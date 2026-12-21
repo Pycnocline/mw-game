@@ -1,0 +1,88 @@
+//! 工厂占用的区块清单：存档边界写出，开服时先登记为常驻，工厂才不会因为没人走近而停转，
+//! 也不会与崩溃重放对不上账（见 `docs/design/foundation/tick-input-log.md` 第 9 节）。
+
+use super::FactoryHost;
+use anyhow::{anyhow, bail, Result};
+use mw_save::StateStore;
+use mw_world::ChunkPos;
+use std::collections::BTreeSet;
+
+/// 清单的存档域名；额外维度写在各自的维度命名空间里。
+pub(super) const CHUNKS_STATE: &str = "authority-factory-chunks";
+const VERSION: u8 = 1;
+
+fn encode(list: &BTreeSet<ChunkPos>) -> Vec<u8> {
+    let mut out = vec![VERSION];
+    out.extend((list.len() as u32).to_le_bytes());
+    for p in list {
+        for v in [p.x, p.y, p.z] {
+            out.extend(v.to_le_bytes());
+        }
+    }
+    out
+}
+
+fn decode(bytes: &[u8]) -> Result<Vec<ChunkPos>> {
+    let (&version, rest) = bytes.split_first().ok_or_else(|| anyhow!("空清单"))?;
+    if version != VERSION {
+        bail!("不支持的清单版本 {version}");
+    }
+    let (count, body) = rest
+        .split_first_chunk::<4>()
+        .ok_or_else(|| anyhow!("清单缺少条数"))?;
+    let count = u32::from_le_bytes(*count) as usize;
+    if body.len() != count.checked_mul(12).ok_or_else(|| anyhow!("条数过大"))? {
+        bail!("清单长度与条数不符");
+    }
+    Ok(body
+        .chunks_exact(12)
+        .map(|c| {
+            let v = |i: usize| i32::from_le_bytes(c[i * 4..i * 4 + 4].try_into().unwrap());
+            ChunkPos::new(v(0), v(1), v(2))
+        })
+        .collect())
+}
+
+/// 读存档里的清单：没有则为空，损坏拒绝开服。
+pub(super) fn load(store: &mut dyn StateStore) -> Result<Vec<ChunkPos>> {
+    match store.read_state(CHUNKS_STATE)? {
+        Some(bytes) => decode(&bytes).map_err(|e| anyhow!("{CHUNKS_STATE} 存档域损坏：{e}")),
+        None => Ok(Vec::new()),
+    }
+}
+
+impl FactoryHost {
+    /// 把当前含工厂方块的区块清单写进当前批次。
+    pub(super) fn save_chunks(&self, store: &mut dyn StateStore) -> Result<()> {
+        let list = self
+            .state
+            .factory_chunks(&self.mirror, &|id| self.containers.is_container_block(id));
+        store.write_state(CHUNKS_STATE, &encode(&list))?;
+        Ok(())
+    }
+
+    /// 开服时从存档读到的清单，只取一次。
+    pub(in crate::authority) fn take_resume(&mut self) -> Vec<ChunkPos> {
+        std::mem::take(&mut self.resume)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_list_round_trips_and_rejects_damage() {
+        let list: BTreeSet<_> = [ChunkPos::new(-3, 0, 7), ChunkPos::new(1, 2, 3)].into();
+        let bytes = encode(&list);
+        assert_eq!(
+            decode(&bytes).unwrap(),
+            list.iter().copied().collect::<Vec<_>>()
+        );
+        for n in 0..bytes.len() {
+            assert!(decode(&bytes[..n]).is_err(), "截到 {n} 字节");
+        }
+        assert!(decode(&[bytes.as_slice(), &[0]].concat()).is_err());
+        assert!(decode(&[VERSION + 1, 0, 0, 0, 0]).is_err());
+    }
+}

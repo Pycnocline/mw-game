@@ -27,6 +27,8 @@ pub(super) struct FactoryHost {
     pending: VecDeque<([i32; 3], String, u32)>,
     /// 没法落成掉落物的流体条目数，仅供诊断。
     pub(super) lost_fluids: u64,
+    /// 开服时从存档读到的含工厂方块的区块，开服后先登记为常驻（见 `chunks.rs`）。
+    resume: Vec<ChunkPos>,
 }
 
 impl FactoryHost {
@@ -42,9 +44,11 @@ impl FactoryHost {
         }
         let (items, recipes) = super::pack_wire::build(plan)?;
         let rev = domain::load_rev(store)?;
+        let resume = chunks::load(store)?;
         let mut host = Self::open(registry, items, &recipes, seed, Some(store), now_ms);
         if let Some(h) = host.as_mut() {
             h.rev = rev;
+            h.resume = resume;
         }
         Ok(host)
     }
@@ -76,6 +80,7 @@ impl FactoryHost {
             rev: 0,
             pending: VecDeque::new(),
             lost_fluids: 0,
+            resume: Vec::new(),
         };
         if let Some(store) = store {
             if let Err(e) = host.state.align(now_ms, store) {
@@ -168,6 +173,7 @@ impl FactoryHost {
     pub(super) fn save(&mut self, store: &mut dyn StateStore) -> Result<()> {
         let failed = self.state.save_domains(store);
         domain::save_rev(self.rev, store)?;
+        self.save_chunks(store)?;
         if failed.is_empty() {
             Ok(())
         } else {
@@ -176,6 +182,7 @@ impl FactoryHost {
     }
 }
 
+mod chunks;
 mod domain;
 pub(super) use domain::{current_rev, redo};
 #[cfg(test)]

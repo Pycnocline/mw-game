@@ -59,6 +59,13 @@ pub(super) fn attach(
         st.dims.mount(def.id.clone());
         handles.insert(def.id.clone(), DimHandle { pubs, loader });
     }
+    if regional {
+        // 区域模式的区块按需载入，崩溃或重启后要先把有工厂的区块登记回来。
+        st.resume_factory_chunks()?;
+        for dim in st.extra_dims() {
+            st.in_dim(&dim, |st| st.resume_factory_chunks())??;
+        }
+    }
     Ok(handles)
 }
 

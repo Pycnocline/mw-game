@@ -27,6 +27,26 @@ impl AuthorityState {
         Ok(())
     }
 
+    /// 开服后把存档里记着的含工厂方块的区块登记为常驻，再同步镜像。区块读不出来只记一行，不挡开服。
+    /// 区块很多时分批同步，免得登记途中被淘汰的区块没来得及进镜像。
+    pub(super) fn resume_factory_chunks(&mut self) -> Result<usize> {
+        let Some(list) = self.factory.as_mut().map(|f| f.take_resume()) else {
+            return Ok(0);
+        };
+        let mut loaded = 0;
+        for (i, pos) in list.iter().enumerate() {
+            match self.ensure_resident(*pos) {
+                Ok(()) => loaded += 1,
+                Err(e) => eprintln!("mw-network: 工厂区块 {pos:?} 没能登记为常驻：{e}"),
+            }
+            if (i + 1) % 256 == 0 {
+                self.sync_factory()?;
+            }
+        }
+        self.sync_factory()?;
+        Ok(loaded)
+    }
+
     /// 按当前世界同步当前维度的工厂镜像，不推进时间。崩溃重放工厂记录之前调用：
     /// 机器要先登记，差量才落得下。没有工厂线什么也不做。
     pub(super) fn sync_factory(&mut self) -> Result<()> {

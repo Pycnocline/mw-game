@@ -150,6 +150,9 @@ fn the_revision_is_saved_with_the_domains_and_survives_reopen() {
         .unwrap()
         .expect("factory");
     assert_eq!(host.rev(), 1);
+    // 存档里记着含机器的区块，开服后只能取一次。
+    assert_eq!(host.take_resume(), vec![ChunkPos::new(0, 0, 0)]);
+    assert!(host.take_resume().is_empty());
     host.step(
         &TerrainSnapshot {
             placements: 0,
