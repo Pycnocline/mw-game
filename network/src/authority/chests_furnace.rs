@@ -85,7 +85,7 @@ impl ChestHost {
                 Write::Remove => {
                     self.sim.clock.remove(pos);
                 }
-                Write::Image(_) => {}
+                Write::Image(_) | Write::Disposal(_) => {}
             }
         }
     }

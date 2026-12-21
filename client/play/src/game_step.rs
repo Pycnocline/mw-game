@@ -162,6 +162,7 @@ impl VoxelGame {
                             .base
                             .chests
                             .is_chest(self.dim.streamer.world(), p)
+                            || self.is_disposal(p)
                     });
                     furnace = Some(p).filter(|&p| {
                         self.dim

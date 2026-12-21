@@ -116,6 +116,16 @@ impl TerrainSnap {
         }
     }
 
+    /// 单机容器只读目标方块，视线沿用玩家射线选中的格子。无放置或区块写入。
+    pub(crate) fn container(world: &World, specs: Arc<SpecTable>, pos: [i32; 3]) -> Self {
+        let mut snap = Self::empty(specs);
+        snap.aim = Aim::Block(pos);
+        if let Some(id) = world.block(BlockPos::new(pos[0], pos[1], pos[2])) {
+            snap.cells.insert(pos, (id, true, false));
+        }
+        snap
+    }
+
     /// 截取 `center` 周围的窗口。准星能选中的植物与火把也算参与视线，
     /// 否则挖它们时射线会穿过去。
     pub(crate) fn capture(

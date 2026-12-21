@@ -24,7 +24,7 @@ pub const MAX_CHEST_BYTES: usize = 256 * 1024;
 pub struct ChestSnapshot {
     /// 该坐标的容器修订，`Container` 命令的 `expect_rev` 用它；从未写过为 0。
     pub revision: u64,
-    /// `chests` v3 编码（只含该坐标一个容器）；该坐标没有箱子时为 `None`。
+    /// `chests` v3 编码（只含该坐标一个容器）；弃置点只发有效记录摘要，无内容时为 `None`。
     pub data: Option<Vec<u8>>,
 }
 
@@ -95,7 +95,8 @@ impl ChestHost {
         let items = self.lookup(pos).1;
         let data = match mw_mod_containers::ContainersRead::chest(&snap, pos) {
             Some(chest) => Some(encode_one(items, pos, chest)?),
-            None => None,
+            None => mw_mod_containers::ContainersRead::disposal(&snap, pos)
+                .map(|s| s.summary(now_ms).encode()),
         };
         Ok(ChestSnapshot { revision, data })
     }

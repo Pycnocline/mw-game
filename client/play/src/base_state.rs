@@ -30,6 +30,7 @@ pub struct BaseSnapshot {
 pub(crate) struct BaseState {
     pub items: Arc<ItemRegistry>,
     pub recipes: Arc<RecipeRegistry>,
+    pub disposals: mw_mod_containers::disposal::Disposals,
     pub chests: Chests,
     pub furnaces: Furnaces,
     pub loose: Loose,
@@ -48,13 +49,21 @@ impl BaseState {
         let mut chests = Chests::new(registry, items.clone());
         let mut furnaces = Furnaces::new(registry);
         furnaces.guards = chests.guards.clone();
+        let mut disposals = Default::default();
         if let Some(saving) = saving.as_deref_mut() {
             crate::container_migration::load(saving, registry, &mut chests, &mut furnaces)?;
+            use mw_mod_containers::disposal::{Disposals, DISPOSAL_STATE};
+            if let Some(data) = saving.with_store(|store| {
+                crate::container_migration::read(store, &saving.dir, DISPOSAL_STATE)
+            })? {
+                disposals = Disposals::decode(&data, &items)?;
+            }
         }
         let loose = Loose::open(saving.as_deref(), items.clone());
         Ok(Self {
             items,
             recipes,
+            disposals,
             chests,
             furnaces,
             loose,

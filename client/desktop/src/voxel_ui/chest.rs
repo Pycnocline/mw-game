@@ -99,6 +99,10 @@ impl VoxelUi {
     }
 
     pub(super) fn open_chest(&mut self, game: &mut VoxelGame, pos: BlockPos) {
+        if game.is_disposal(pos) {
+            self.show_disposal(pos, game.disposal_summary(pos));
+            return;
+        }
         let Some(shared) = game.chest_at(pos) else {
             return;
         };

@@ -7,4 +7,5 @@ publish.workspace = true
 
 [dependencies]
 mw-items.workspace = true
+mw-logistics.workspace = true
 mw-runtime.workspace = true

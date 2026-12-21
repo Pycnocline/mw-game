@@ -125,6 +125,9 @@ fn exec(
         _ => None,
     };
     let snap = match aim {
+        Some(Aim::Block(pos)) if matches!(action, Action::Container { .. }) => {
+            TerrainSnap::container(world, specs.clone(), pos)
+        }
         Some(aim) => TerrainSnap::capture(
             world,
             f.registry,
@@ -154,6 +157,9 @@ fn exec(
         }
         None => (Containers::new(items.clone()), None),
     };
+    if let Some(pos) = box_pos {
+        boxes.disposals.set(pos, p.base.disposals.get(pos).cloned());
+    }
     let request = Request {
         player: LOCAL_PLAYER,
         op: p.actions.next_op + 1,
@@ -207,6 +213,9 @@ fn exec(
         if let (true, Some(shared), Some(pos)) = (sync, &shared, box_pos) {
             sync_box(&boxes, shared, BlockPos::new(pos[0], pos[1], pos[2]));
         }
+    }
+    if let Some(pos) = box_pos {
+        p.base.disposals.set(pos, boxes.disposals.get(pos).cloned());
     }
     if writer.refused > 0 {
         eprintln!("动作钩子：世界拒绝了 {} 格已核对的写入", writer.refused);

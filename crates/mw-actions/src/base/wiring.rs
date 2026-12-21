@@ -49,6 +49,11 @@ impl<'a> Wiring for BaseWiring<'a> {
         plans: &mut BasePlans,
     ) -> Result<Part, Reject> {
         let who = req.player;
+        if let Action::Container { pos, op } = req.action {
+            if super::disposal::handles(op.kind) {
+                return super::disposal::check(v, req, domain, pos, op, plans);
+            }
+        }
         match (domain, &req.action) {
             (PLAYER, Action::Break { pos, face }) => brk::check_player(v, who, *pos, *face, plans),
             (TERRAIN, Action::Break { pos, face }) => {

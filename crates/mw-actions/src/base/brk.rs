@@ -112,6 +112,9 @@ pub(crate) fn check_containers(
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
     let spec = spec_at(views, pos)?;
+    if views.containers.disposal(pos).is_some() {
+        return Ok(super::disposal::clear(views, pos, plans));
+    }
     if spec.container.is_none() || views.containers.chest(pos).is_none() {
         return Ok(Part {
             domain: CONTAINERS,

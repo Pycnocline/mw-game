@@ -31,6 +31,7 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
     hooks.push(Hook(CHESTS_ID, Commands, |p, f, _| {
         f.drops
             .extend(p.base.chests.on_events(f.streamer.world(), f.events));
+        crate::disposal::on_events(&mut p.base.disposals, f.registry, f.events);
         f.times.lap("events.containers");
         !f.events.is_empty()
     }));

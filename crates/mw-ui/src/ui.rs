@@ -38,6 +38,7 @@ pub enum Screen {
     List(Box<ListScreen>),
     Route(Box<RouteScreen>),
     Tank(Box<TankScreen>),
+    Disposal(Box<crate::disposal_screen::Screen>),
     Vault(Box<VaultScreen>),
     Menu(Box<Menu>),
 }
@@ -189,6 +190,7 @@ impl Ui {
             Screen::List(s) => s.event(ev),
             Screen::Route(s) => s.event(ev),
             Screen::Tank(s) => s.event(ev),
+            Screen::Disposal(s) => s.event(ev),
             Screen::Vault(s) => s.event(ev),
             Screen::Menu(s) => s.event(ev),
         };
@@ -279,6 +281,7 @@ impl Ui {
             Screen::List(s) => s.draw(data.items, out),
             Screen::Route(s) => s.draw(data.items, out),
             Screen::Tank(s) => s.draw(out),
+            Screen::Disposal(s) => s.draw(out),
             Screen::Vault(s) => s.draw(out),
             Screen::Menu(s) => s.draw(out),
         }

@@ -32,6 +32,10 @@ pub enum UiAction {
     },
     /// 把手持的物品存入库网。
     VaultPutHeld,
+    /// 玩家明确点下销毁或取回按钮。
+    Dispose {
+        recover: bool,
+    },
     SaveGame,
     QuitToTitle,
     ExitGame,

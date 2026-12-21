@@ -25,7 +25,7 @@ WIRING = {
         "mw-culture", "mw-genome", "mw-runtime",
     }),
     "mw-mod-containers": ("crates/mw-mod-containers", {
-        "mw-items", "mw-runtime",
+        "mw-items", "mw-logistics", "mw-runtime",
     }),
     "mw-mod-diet": ("crates/mw-mod-diet", {
         "mw-diet", "mw-runtime",

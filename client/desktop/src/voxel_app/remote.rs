@@ -180,7 +180,8 @@ impl Play {
                     if open.is_none() && !refresh {
                         continue;
                     }
-                    let Some(data) = data else {
+                    let Some(data) = data.or_else(|| self.game.is_disposal(pos).then(Vec::new))
+                    else {
                         self.push_notice(tr("desk.net.chest_gone"));
                         continue;
                     };
