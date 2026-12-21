@@ -6,6 +6,14 @@ use mw_factory_host::{ChestSource, SourceSlot};
 use mw_items::{ItemId, ItemStack};
 use mw_mod_containers::Containers;
 
+impl super::FactoryHost {
+    /// 重建前把箱罐接到当前维度的权限表。只共享索引，运行中的管线持有单格的权限。
+    pub(in crate::authority) fn bind_locks(&mut self, locks: &mw_mod_containers::Locks) {
+        self.containers.tanks().ports = locks.ports().for_mirror();
+        self.state.tanks.ports = locks.ports().for_mirror();
+    }
+}
+
 /// 借用服务端容器域的箱子来源。
 pub(super) struct ServerChests<'a>(pub(super) &'a mut Containers);
 
