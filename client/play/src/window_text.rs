@@ -11,6 +11,8 @@ fn paused_text(reason: u8) -> String {
         4 => "play.factory.wait.short",
         5 => "play.factory.wait.port_limit",
         6 => "play.factory.wait.overload",
+        7 => "play.factory.wait.remote_full",
+        8 => "play.factory.wait.terminal_full",
         _ => "play.factory.wait.none",
     };
     crate::i18n::tr(key)

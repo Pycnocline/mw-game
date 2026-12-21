@@ -156,6 +156,10 @@ impl Bus {
             .map(|(&a, &b)| (a, b))
     }
 
+    pub(super) fn is_remote(&self, pos: BlockPos) -> bool {
+        self.at.get(&pos) == Some(&BusBlock::Remote)
+    }
+
     pub(super) fn partner(&self, a: BlockPos) -> Option<BlockPos> {
         self.pairs.get(&a).copied()
     }
@@ -177,6 +181,7 @@ impl Bus {
         cables: &BTreeMap<BlockPos, usize>,
         wires: &BTreeMap<BlockPos, CableKind>,
         bus: &BTreeMap<BlockPos, usize>,
+        attach: &BTreeMap<BlockPos, usize>,
     ) -> (Vec<Link>, BTreeMap<BlockPos, usize>) {
         let lines = self.lines();
         let mut links = Vec::new();
@@ -200,12 +205,20 @@ impl Bus {
                 });
             }
         }
+        // A cable first; otherwise the node of a machine or generator beside it.
         let grid_side = |pos: BlockPos| {
-            Face::ALL.iter().find_map(|&f| {
-                wires
-                    .contains_key(&pos.neighbor(f))
-                    .then(|| cables[&pos.neighbor(f)])
-            })
+            Face::ALL
+                .iter()
+                .find_map(|&f| {
+                    wires
+                        .contains_key(&pos.neighbor(f))
+                        .then(|| cables[&pos.neighbor(f)])
+                })
+                .or_else(|| {
+                    Face::ALL
+                        .iter()
+                        .find_map(|&f| attach.get(&pos.neighbor(f)).copied())
+                })
         };
         let mut stations = BTreeMap::new();
         for (&pos, &kind) in &self.at {

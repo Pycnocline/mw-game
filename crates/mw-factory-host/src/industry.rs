@@ -21,6 +21,10 @@ pub struct Industry {
     pub fluid_pipes: FluidPipes,
     /// 使用方块的处理者，见 [`crate::UseHandler`]。
     uses: Vec<crate::UseHandler>,
+    /// 配对远程站时已选中的第一端；不存档，命令按日志顺序重放时结果一致。
+    pub(crate) pending_remote: Option<mw_world::BlockPos>,
+    /// 最近一次使用方块的提示语键；单机客户端取走后显示，联机服务端不用。
+    pub(crate) notice: Option<&'static str>,
 }
 
 impl Industry {
@@ -41,7 +45,14 @@ impl Industry {
             pipes,
             fluid_pipes,
             uses: vec![crate::crank::HANDLER],
+            pending_remote: None,
+            notice: None,
         }
+    }
+
+    /// 取走最近一次使用方块留下的提示语键（语言文件里的键）。
+    pub fn take_notice(&mut self) -> Option<&'static str> {
+        self.notice.take()
     }
 
     pub(crate) fn handlers(&self) -> &[crate::UseHandler] {
@@ -103,6 +114,18 @@ impl Industry {
         if let Err(err) = self.shop.advance(ms) {
             eprintln!("工业时钟推进失败：{err}");
         }
+    }
+
+    /// 电网第 `index` 条链路的种类，机器窗口用它区分线缆、端站与远程链路的过载。
+    pub fn link_kind(&self, index: usize) -> Option<mw_power::LinkKind> {
+        self.shop
+            .factory
+            .plant
+            .grid()
+            .spec()
+            .links
+            .get(index)
+            .map(|l| l.kind)
     }
 
     /// 只读访问指定位置的机器，没有则返回 `None`。

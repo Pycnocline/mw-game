@@ -51,6 +51,7 @@ impl FactoryState {
     ) -> Result<(Self, u64), String> {
         let shop = Workshop::with_catalog(registry, items, recipes)?;
         let mut industry = Industry::from_workshop(shop).with_wells(seed);
+        industry.register_remote_use();
         let mut conduits = Conduits::new(registry);
         let mut tanks = Tanks::new(registry);
         let mut pending = None;

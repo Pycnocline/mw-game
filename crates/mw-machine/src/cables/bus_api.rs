@@ -40,4 +40,9 @@ impl CableMap {
     pub fn remote_pairs(&self) -> Vec<(BlockPos, BlockPos)> {
         self.bus.pairs().collect()
     }
+
+    /// Whether `pos` holds a remote station.
+    pub fn is_remote_station(&self, pos: BlockPos) -> bool {
+        self.bus.is_remote(pos)
+    }
 }

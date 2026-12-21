@@ -169,6 +169,9 @@ impl VoxelGame {
                     #[cfg(feature = "factory")]
                     if opened.is_none() {
                         used_door = self.industry().is_some_and(|i| i.use_block(p));
+                        if let Some(key) = self.industry().and_then(|i| i.take_notice()) {
+                            bed_notes.push(crate::i18n::tr(key));
+                        }
                     }
                     if !used_door
                         && opened.is_none()
