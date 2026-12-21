@@ -176,8 +176,9 @@ def without_credits(text, *, commit=False):
         if tool_credit(line) or session_credit(line, BODY_SESSION_PREFIXES) or (commit and commit_credit(line)):
             lines[i] = "\n"
             removed = True
-        elif removed and not commit and line == "---":
+        elif removed and (bool(re.fullmatch(r"-{3,}", line)) if commit else line == "---"):
             # 署名尾注前可以有一条单独的分隔线（会话链接、分隔线、工具署名）。
+            # 压缩合并在最后一条子提交和共同作者之间插入一串短横线。
             lines[i] = "\n"
         elif not (commit and re.fullmatch(r"[A-Za-z][\w-]*:\s+.+", line)):
             break

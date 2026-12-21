@@ -10,12 +10,9 @@ on:
       - 'Cargo.*'
       - 'assets/**'
       - '**/workflows/showcase.yml'
+  # PR 上只在本工作流自身改动时跑；玩法改动合到 main 后检查，滚动版发版前也会生成一遍。
   pull_request:
     paths:
-      - 'client/**'
-      - 'crates/**'
-      - 'Cargo.*'
-      - 'assets/**'
       - '**/workflows/showcase.yml'
 permissions:
   contents: read

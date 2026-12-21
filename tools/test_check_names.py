@@ -153,6 +153,11 @@ class AttributionTests(unittest.TestCase):
         self.assertEqual(commit(squash), [])
         self.assertTrue(commit(squash.replace("* 二", "后记")))
         self.assertTrue(commit(squash + " zq403x"))
+        # 最后一条子提交和共同作者之间的短横线分隔行不挡住署名尾注。
+        tail = "合并\n\n* 一\n\n" + self.author + "\n" + self.session + "ab12\n\n---------\n\n" + self.author
+        self.assertEqual(commit(tail), [])
+        self.assertTrue(commit(tail.replace("* 一", "zq403x")))
+        self.assertTrue(commit("合并\n\n正文\n" + self.author + "\n\n---------"))
         # 正文末尾的会话链接、分隔线、工具署名。
         link = "https://example.test/s_ab12"
         self.assertEqual(self.reports({"pull_request": {"body": "修订\n\n" + link + "\n\n---\n" + self.footer}}), [])

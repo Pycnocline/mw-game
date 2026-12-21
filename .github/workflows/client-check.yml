@@ -46,14 +46,15 @@ jobs:
         run: |
           rustup toolchain install 1.85.1 --profile minimal --component clippy
           rustup default 1.85.1
-      - uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
+      # 工作区自己的包每次都要重编，缓存里只留外部依赖（原先约 3.5GB，恢复要两分钟）。
+      - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             client/target
-          key: cargo-${{ runner.os }}-client-check-${{ hashFiles('client/Cargo.lock') }}
-          restore-keys: cargo-${{ runner.os }}-client-check-
+          key: cargo-${{ runner.os }}-client-check-deps-v2-${{ hashFiles('client/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-client-check-deps-v2-
       - name: clippy
         working-directory: client
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
@@ -70,6 +71,23 @@ jobs:
           cargo build -p mw-desktop --no-default-features --locked
           cargo test -p mw-desktop --no-default-features --locked -- gameui::tests
           ./target/debug/mw-game --smoke
+      - name: 缓存里只保留外部依赖
+        if: ${{ github.event_name == 'push' }}
+        working-directory: client
+        run: |
+          cargo metadata --locked --format-version 1 |
+            jq -r '.packages[] | select(.source == null) | "-p", .name' |
+            xargs cargo clean --locked
+          rm -rf target/debug/incremental
+          du -sh target
+      - uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        if: ${{ github.event_name == 'push' }}
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            client/target
+          key: cargo-${{ runner.os }}-client-check-deps-v2-${{ hashFiles('client/Cargo.lock') }}
 
   play-tests:
     runs-on: ubuntu-24.04
@@ -88,7 +106,8 @@ jobs:
           rustup default 1.85.1
       # 工作区自己的包每次检出后文件时间戳都变，cargo 的目标目录缓存挡不住整体重编；
       # 改用 sccache 按内容缓存编译结果（本地磁盘模式，缓存目录交给 actions/cache）。
-      - uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
+      # 只在 main 上写缓存：每个 PR 运行各存一份会挤掉别的缓存。
+      - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
         with:
           path: |
             ~/.cargo/registry
@@ -107,3 +126,11 @@ jobs:
         run: |
           cargo test -p mw-play --locked --profile ci-test
           sccache --show-stats
+      - uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        if: ${{ github.event_name == 'push' }}
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cache/sccache
+          key: sccache-${{ runner.os }}-client-play-tests-${{ github.sha }}
