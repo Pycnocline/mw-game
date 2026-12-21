@@ -10,6 +10,8 @@
 //! 生命与世界类操作（开门、睡觉、死亡遗物、进食、受伤、推进）在 [`life`]：
 //! 与 [`base`] 并列，组合基础四域并加入体征、饮食、环境三个域，不改基础五个操作。
 //!
+//! 系统发起的吸取动作（吸物箱）在 [`vacuum`]：只用基础四域里的掉落与容器两域。
+//!
 //! 全部函数都是纯函数：不读时钟、不写状态，毫秒数由 [`Request::now_ms`] 传入。
 #![deny(missing_docs)]
 
@@ -21,6 +23,7 @@ pub mod reach;
 mod request;
 mod run;
 pub mod table;
+pub mod vacuum;
 
 pub use base::brk::{BREAK_NO_DROP, BREAK_TO_GROUND};
 pub use base::throw::{encode_aim, FROM_CURSOR, FROM_HELD};
