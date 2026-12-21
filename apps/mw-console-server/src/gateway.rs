@@ -42,8 +42,9 @@ pub struct Gateway {
     dir: Option<PathBuf>,
 }
 
-const READ_PER_MINUTE: u32 = 120;
-const READ_BURST: u32 = 30;
+// A map view loads a few dozen tiles at once, so reads are generous.
+const READ_PER_MINUTE: u32 = 900;
+const READ_BURST: u32 = 150;
 
 fn random_u64() -> Result<u64, GatewayError> {
     let mut b = [0u8; 8];

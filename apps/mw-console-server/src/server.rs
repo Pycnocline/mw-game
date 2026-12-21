@@ -1,6 +1,8 @@
 use crate::assets::asset;
 use crate::gateway::{Gateway, GatewayError};
 use crate::http::{read_request, reply, Request};
+use crate::map::MapService;
+use crate::map_http;
 use crate::source::ViewSource;
 use crate::ws::{self, Incoming};
 use mw_console_auth::AuthError;
@@ -35,6 +37,14 @@ fn now_ms() -> u64 {
         .map_or(0, |d| d.as_millis() as u64)
 }
 
+/// What a gateway serves besides pairing.
+pub struct Services {
+    /// Overview views.
+    pub view: Arc<dyn ViewSource>,
+    /// Optional world map.
+    pub map: Option<Arc<MapService>>,
+}
+
 /// Accepts connections until the listener fails. Each connection gets a
 /// thread. The gateway speaks plain HTTP: bind loopback, or put a TLS proxy in
 /// front (see `docs/design/web/security.md`).
@@ -44,6 +54,32 @@ pub fn serve(
     source: Arc<dyn ViewSource>,
     cfg: ServeConfig,
 ) -> io::Result<()> {
+    serve_with(
+        listener,
+        gateway,
+        Arc::new(Services {
+            view: source,
+            map: None,
+        }),
+        cfg,
+    )
+}
+
+/// Like [`serve`], with the optional map. A map gets a background thread
+/// that releases dirty tiles every 250 ms.
+pub fn serve_with(
+    listener: TcpListener,
+    gateway: Arc<Gateway>,
+    services: Arc<Services>,
+    cfg: ServeConfig,
+) -> io::Result<()> {
+    if let Some(m) = &services.map {
+        let m = m.clone();
+        std::thread::spawn(move || loop {
+            std::thread::sleep(Duration::from_millis(250));
+            m.refresh(now_ms());
+        });
+    }
     let open = Arc::new(AtomicUsize::new(0));
     for conn in listener.incoming() {
         let mut socket = conn?;
@@ -52,11 +88,11 @@ pub fn serve(
             let _ = reply(&mut socket, "503 Service Unavailable", "text/plain", "忙");
             continue;
         }
-        let (g, s, o) = (gateway.clone(), source.clone(), open.clone());
+        let (g, s, o) = (gateway.clone(), services.clone(), open.clone());
         std::thread::spawn(move || {
             let _ = socket.set_write_timeout(Some(Duration::from_secs(3)));
             let _ = socket.set_read_timeout(Some(Duration::from_secs(3)));
-            if handle(&mut socket, &g, &*s, cfg).is_err() {
+            if handle(&mut socket, &g, &s, cfg).is_err() {
                 let _ = reply(&mut socket, "400 Bad Request", "text/plain", "请求无效");
             }
             o.fetch_sub(1, Ordering::SeqCst);
@@ -80,17 +116,22 @@ fn fail(socket: &mut TcpStream, e: GatewayError) -> io::Result<()> {
     reply(socket, status, "text/plain", text)
 }
 
-fn handle(
-    socket: &mut TcpStream,
-    g: &Gateway,
-    src: &dyn ViewSource,
-    cfg: ServeConfig,
-) -> io::Result<()> {
+fn handle(socket: &mut TcpStream, g: &Gateway, svc: &Services, cfg: ServeConfig) -> io::Result<()> {
+    let src = &*svc.view;
     let req = read_request(socket)?;
     if req.method == "GET" {
         if let Some((mime, body)) = asset(&req.path) {
             return reply(socket, "200 OK", mime, body);
         }
+    }
+    if req.method == "GET" && req.path.starts_with("/api/map/") {
+        let Some(map) = &svc.map else {
+            return reply(socket, "404 Not Found", "text/plain", "没有地图");
+        };
+        return match map_http::authed(g, &req, now_ms()) {
+            Ok(account) => map_http::route(socket, &req, account, map).map(|_| ()),
+            Err(e) => fail(socket, e),
+        };
     }
     match (req.method.as_str(), req.path.as_str()) {
         ("GET", "/api/mode") => reply(
@@ -132,7 +173,7 @@ fn handle(
             Err(e) => fail(socket, e),
         },
         ("GET", "/ws") => match &req.ws_key {
-            Some(key) => subscribe(socket, g, src, key, cfg),
+            Some(key) => subscribe(socket, g, svc, key, cfg),
             None => Err(io::ErrorKind::InvalidInput.into()),
         },
         _ => reply(socket, "404 Not Found", "text/plain", "未知路径"),
@@ -149,10 +190,11 @@ fn auth(g: &Gateway, req: &Request) -> Result<(u64, u32), GatewayError> {
 fn subscribe(
     socket: &mut TcpStream,
     g: &Gateway,
-    src: &dyn ViewSource,
+    svc: &Services,
     key: &str,
     cfg: ServeConfig,
 ) -> io::Result<()> {
+    let src = &*svc.view;
     ws::handshake(socket, key)?;
     let Incoming::Text(first) = ws::read_frame(socket, 125)? else {
         return Ok(());
@@ -161,6 +203,9 @@ fn subscribe(
         .ok()
         .and_then(|v| v["token"].as_str().map(str::to_owned))
         .unwrap_or_default();
+    let map_dim = serde_json::from_str::<Value>(&first)
+        .ok()
+        .and_then(|v| v["map"].as_str().map(str::to_owned));
     let (account, device) = match g.authenticate(&token, now_ms()) {
         Ok(who) => who,
         Err(_) => return ws::send_text(socket, r#"{"type":"error","reason":"unauthorized"}"#),
@@ -168,7 +213,23 @@ fn subscribe(
     let _ = device;
     socket.set_read_timeout(Some(Duration::from_millis(cfg.poll_ms)))?;
     let (mut sent, mut checked) = (None, Instant::now());
+    let mut cursor = match (&svc.map, &map_dim) {
+        (Some(m), Some(d)) => m.updates_since(d, u64::MAX).1,
+        _ => 0,
+    };
     loop {
+        if let (Some(m), Some(d)) = (&svc.map, &map_dim) {
+            let (ups, last) = m.updates_since(d, cursor);
+            for u in ups {
+                let k = u.key;
+                ws::send_text(
+                    socket,
+                    &json!({"type":"tile","dim":u.dim,"tile":[k.level,k.tx,k.tz,u.rev]})
+                        .to_string(),
+                )?;
+            }
+            cursor = last;
+        }
         let version = src.version();
         if sent != Some(version) {
             let data = src.overview(account).unwrap_or(Value::Null);

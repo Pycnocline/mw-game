@@ -164,7 +164,13 @@ impl Survival<'_> {
             if def.food.is_some()
                 || matches!(
                     def.key.as_str(),
-                    "bucket" | "bucket_water" | "bucket_lava" | "flow_tool" | "labeler"
+                    "bucket"
+                        | "bucket_water"
+                        | "bucket_lava"
+                        | "flow_tool"
+                        | "labeler"
+                        | "route_remote_orderer"
+                        | "dispatch_disk"
                 )
             {
                 return None;

@@ -15,6 +15,15 @@ pub(super) struct LocalTerrain {
 }
 
 impl LocalTerrain {
+    /// 不读地形的动作只借用方块表。
+    pub(super) fn empty(table: &Arc<BlockTable>) -> Self {
+        Self {
+            table: table.clone(),
+            chunks: BTreeMap::new(),
+            revs: BTreeMap::new(),
+        }
+    }
+
     /// 拷贝覆盖 `lo..=hi`（含）方块坐标范围的已加载区块。范围由调用方限定在触达距离附近。
     pub(super) fn gather(
         snapshot: &TerrainSnapshot,
@@ -27,11 +36,7 @@ impl LocalTerrain {
             lo.map(|v| v.div_euclid(CHUNK_SIZE)),
             hi.map(|v| v.div_euclid(CHUNK_SIZE)),
         );
-        let mut out = Self {
-            table: table.clone(),
-            chunks: BTreeMap::new(),
-            revs: BTreeMap::new(),
-        };
+        let mut out = Self::empty(table);
         for x in lo[0]..=hi[0] {
             for y in lo[1]..=hi[1] {
                 for z in lo[2]..=hi[2] {

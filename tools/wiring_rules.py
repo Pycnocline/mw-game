@@ -121,6 +121,9 @@ WIRING = {
     "mw-mod-vault": ("crates/mw-mod-vault", {
         "mw-runtime", "mw-vault", "mw-vault-site", "mw-world",
     }),
+    "mw-mod-camera": ("crates/mw-mod-camera", {
+        "mw-runtime",
+    }),
     "mw-mod-waypoints": ("crates/mw-mod-waypoints", {
         "mw-items", "mw-runtime",
     }),
@@ -143,11 +146,11 @@ WIRING = {
     }),
     "mw-packs": ("crates/mw-packs", {
         "mw-content", "mw-items", "mw-machine", "mw-vault",
-        "mw-mod-automation", "mw-mod-blocks", "mw-mod-chronicle", "mw-mod-claims", "mw-mod-combat", "mw-mod-culture", "mw-mod-diet", "mw-mod-drops", "mw-mod-economy", "mw-mod-endgame", "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-gates", "mw-mod-gear", "mw-mod-gridstore", "mw-mod-husbandry", "mw-mod-logistics", "mw-mod-machine", "mw-mod-magic", "mw-mod-power", "mw-mod-reactor", "mw-mod-research", "mw-mod-settle", "mw-mod-structure", "mw-mod-survey", "mw-mod-thermal", "mw-mod-vault", "mw-mod-waypoints", "mw-mod-worldext",
+        "mw-mod-automation", "mw-mod-blocks", "mw-mod-camera", "mw-mod-chronicle", "mw-mod-claims", "mw-mod-combat", "mw-mod-culture", "mw-mod-diet", "mw-mod-drops", "mw-mod-economy", "mw-mod-endgame", "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-gates", "mw-mod-gear", "mw-mod-gridstore", "mw-mod-husbandry", "mw-mod-logistics", "mw-mod-machine", "mw-mod-magic", "mw-mod-power", "mw-mod-reactor", "mw-mod-research", "mw-mod-settle", "mw-mod-structure", "mw-mod-survey", "mw-mod-thermal", "mw-mod-vault", "mw-mod-waypoints", "mw-mod-worldext",
         "mw-runtime", "mw-world",
     }),
     "mw-factory-host": ("crates/mw-factory-host", {
-        "mw-items", "mw-logistics", "mw-machine", "mw-mod-factory", "mw-mod-fluidfield", "mw-mod-logistics", "mw-mod-machine",
+        "mw-items", "mw-logistics", "mw-machine", "mw-mod-camera", "mw-mod-factory", "mw-mod-fluidfield", "mw-mod-logistics", "mw-mod-machine",
         "mw-mod-power", "mw-mod-powerplant", "mw-mod-storage", "mw-mod-structure", "mw-power", "mw-runtime", "mw-save", "mw-world",
     }),
     "mw-pack-host": ("apps/mw-pack-host", {"mw-runtime"}),

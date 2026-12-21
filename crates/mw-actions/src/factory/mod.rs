@@ -17,9 +17,9 @@ mod run;
 mod stages;
 mod views;
 
-pub use mw_mod_factory::{FactoryOp, Kind, PROGRAM_KEY};
+pub use mw_mod_factory::{decode_bind, FactoryOp, Kind, BIND_KEY, PROGRAM_KEY};
 pub use request::FactoryRequest;
-pub use run::{run_factory, FACTORY};
+pub use run::{is_remote_order, run_factory, FACTORY};
 pub use stages::{FactoryPlans, FactoryStages};
 pub use views::FactoryViews;
 

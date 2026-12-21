@@ -57,11 +57,23 @@ impl StateStore for Prefixed<'_> {
     }
 }
 
+/// 一个站点被拆除或破坏时留下的回执，宿主据此发告警。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Dismantled {
+    /// 站点模块的目标名。
+    pub target: &'static str,
+    /// 站点所在的方块位置。
+    pub pos: BlockPos,
+    /// 站点自己给的回执，格式由站点模块定义。
+    pub receipt: Vec<u8>,
+}
+
 /// 站点宿主。
 pub struct SiteHost {
     sim: Sim,
     bound: Vec<(BlockId, SiteBinding)>,
     ops: u64,
+    dismantled: Vec<Dismantled>,
 }
 
 impl SiteHost {
@@ -78,7 +90,12 @@ impl SiteHost {
             .iter()
             .filter_map(|b| Some((registry.lookup(b.block)?, *b)))
             .collect();
-        Ok(Self { sim, bound, ops: 0 })
+        Ok(Self {
+            sim,
+            bound,
+            ops: 0,
+            dismantled: Vec::new(),
+        })
     }
 
     fn binding(&self, block: BlockId) -> Option<SiteBinding> {
@@ -127,8 +144,13 @@ impl SiteHost {
             match *event {
                 WorldEvent::BlockChanged { pos, old, new } if old != new => {
                     if let Some(b) = self.binding(old) {
-                        if let Err(e) = self.command(b.target, "dismantle", pos, "") {
-                            eprintln!("拆除站点失败：{e}");
+                        match self.command(b.target, "dismantle", pos, "") {
+                            Ok(receipt) => self.dismantled.push(Dismantled {
+                                target: b.target,
+                                pos,
+                                receipt,
+                            }),
+                            Err(e) => eprintln!("拆除站点失败：{e}"),
                         }
                     }
                     if let Some(b) = self.binding(new) {
@@ -154,6 +176,17 @@ impl SiteHost {
                 _ => {}
             }
         }
+    }
+
+    /// 取走自上次以来被拆除的站点回执，按发生顺序。
+    pub fn take_dismantled(&mut self) -> Vec<Dismantled> {
+        std::mem::take(&mut self.dismantled)
+    }
+
+    /// 把不属于调用者的回执放回队首，保持原有顺序。
+    pub fn restore_dismantled(&mut self, mut back: Vec<Dismantled>) {
+        back.append(&mut self.dismantled);
+        self.dismantled = back;
     }
 
     /// 按游戏毫秒推进全部站点。

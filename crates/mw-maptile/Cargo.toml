@@ -1,0 +1,9 @@
+[package]
+name = "mw-maptile"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+mw-map = { path = "../mw-map" }

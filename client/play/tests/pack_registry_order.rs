@@ -53,6 +53,9 @@ fn item_order_matches_direct_calls() {
         }
     }
 
+    // 方块状态包的探头物品接在全部后期物品之后。
+    mw_packs::camera::append_item(&mut direct).unwrap();
+
     let plan = plan();
     let mut via = via_base(&plan);
     let known = via_base(&plan).build().unwrap().0;
@@ -221,6 +224,7 @@ fn block_order_matches_direct_calls() {
         def.name = name;
         direct.register(def).unwrap();
     }
+    mw_packs::camera::register_block(&mut direct).unwrap();
 
     use mw_packs::BlockStage::*;
     let (reg, plan) = (mw_packs::builtin(), plan());

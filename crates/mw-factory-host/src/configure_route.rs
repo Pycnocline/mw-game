@@ -121,12 +121,7 @@ impl Industry {
                     && !matches!(p, Plug::Extract { tier, .. } if *tier > 2)
             }
             Route::Del(i) => *i < plugs().len(),
-            Route::Order(item, n) => {
-                *n > 0
-                    && (*item as usize) < self.items().len()
-                    && (self.pipes().is_route_desk(cell)
-                        || plugs().contains(&Plug::Core(Module::Desk)))
-            }
+            Route::Order(item, n) => self.pipes().route_order_fits(cell, *item, *n),
         }
     }
 

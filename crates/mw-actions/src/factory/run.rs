@@ -18,12 +18,24 @@ const ORDER: [&str; 2] = [FACTORY, PLAYER];
 /// 回执首字节。
 pub(super) const RECEIPT: u8 = 17;
 
+/// 手持下单无需取地形。绑定、普通下单与模块设置仍须检查近距触达及视线。
+/// 此处只分流，执行时另查权威背包内的请求器、绑定和玩家位置。
+pub fn is_remote_order(kind: Kind, spec: &str) -> bool {
+    kind == Kind::Configure && spec.starts_with("remote:order:")
+}
+
 /// 执行一次工厂窗口请求。任何一步拒绝都返回 `Err`，此时没有任何状态被改动。
 pub fn run_factory(
     views: &FactoryViews<'_>,
     req: &FactoryRequest,
 ) -> Result<Outcome<FactoryStages>, Reject> {
+    if is_remote_order(req.action.kind, &req.action.item) {
+        return super::held::remote(views, req);
+    }
     guard(views, req)?;
+    if req.action.kind == Kind::Configure && req.action.item == "remote:bind" {
+        return super::held::remote(views, req);
+    }
     if req.action.kind == Kind::Configure && req.action.item.starts_with("disk:") {
         return super::held::disk(views, req);
     }
