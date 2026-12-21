@@ -105,6 +105,7 @@ pub fn pack_sites() -> PackSites {
                 place_args: tier,
             });
         }
+        modules.add(mw_mod_magic::MagicGearModule);
         modules.add(mw_mod_magic::ResearchDeskModule);
         sites.push(PackSite {
             block: mw_mod_magic::RESEARCH_BLOCK,

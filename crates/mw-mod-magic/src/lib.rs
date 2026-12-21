@@ -10,6 +10,9 @@
 mod brew;
 mod codec;
 mod distill;
+mod gear;
+mod gear_codec;
+mod manifest;
 mod net;
 mod net_codec;
 mod net_port;
@@ -30,6 +33,8 @@ use std::collections::BTreeMap;
 
 pub use brew::{BrewCauldron, BrewView, BREW_ID};
 pub use distill::{DistillView, HerbDistillery, DISTILL_ID};
+pub use gear::{MagicGear, MagicGearModule, PlayerGear, GEAR_ID};
+pub use manifest::MANIFEST;
 pub use net::{EssenceNet, NetView, PortView};
 pub use net_port::PortKind;
 pub use research::{research_need, ResearchDesk, ResearchView, RESEARCH_ID};
@@ -276,22 +281,3 @@ impl System for MagicSnapshot {
         Self::decode(bytes)
     }
 }
-
-/// 玩法包静态清单，供依赖解析与离线冲突检查使用。
-pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
-    id: "magic",
-    version: mw_runtime::SemVer::new(0, 2, 0),
-    engine_min: mw_runtime::SemVer::new(0, 2, 0),
-    deps: &[],
-    conflicts: &[],
-    namespaces: &["magic"],
-    domains: &[
-        MAGIC_ID,
-        STORE_ID,
-        TABLE_ID,
-        ALTAR_ID,
-        BREW_ID,
-        DISTILL_ID,
-        RESEARCH_ID,
-    ],
-};

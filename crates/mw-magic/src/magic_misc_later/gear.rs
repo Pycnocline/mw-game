@@ -77,6 +77,16 @@ impl Shield {
     pub fn left(&self) -> u32 {
         self.left
     }
+
+    /// 存档用：（剩余吸收量，脱战累计毫秒）。
+    pub fn parts(&self) -> (u32, u64) {
+        (self.left, self.quiet_ms)
+    }
+
+    /// 从存档还原；剩余量超过上限返回 `None`。
+    pub fn from_parts(left: u32, quiet_ms: u64) -> Option<Self> {
+        (left <= SHIELD_HP).then_some(Self { left, quiet_ms })
+    }
 }
 
 /// 滋养护符：饥饿值低于一半时自动食用背包里指定的食物，每 10 秒至多 1 次。
@@ -86,6 +96,16 @@ pub struct Nourish {
 }
 
 impl Nourish {
+    /// 存档用：剩余冷却毫秒。
+    pub fn cooldown_ms(&self) -> u64 {
+        self.cooldown_ms
+    }
+
+    /// 从存档还原。
+    pub fn from_cooldown(cooldown_ms: u64) -> Self {
+        Self { cooldown_ms }
+    }
+
     /// 经过 `dt_ms` 毫秒；需要进食且有食物且冷却完毕返回 `true` 并重新计冷却。
     pub fn step(&mut self, dt_ms: u64, hunger: u32, max_hunger: u32, has_food: bool) -> bool {
         self.cooldown_ms = self.cooldown_ms.saturating_sub(dt_ms);
@@ -102,95 +122,6 @@ pub fn reach(base: u32, enabled: bool) -> u32 {
     base + if enabled { REACH_BONUS } else { 0 }
 }
 
-/// 随身收纳袋：27 格个人库存，随身携带，不与背包合并。每格一种物品，堆叠上限由调用方给。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Pouch {
-    slots: Vec<Option<(String, u32)>>,
-}
-
-impl Default for Pouch {
-    fn default() -> Self {
-        Self {
-            slots: vec![None; POUCH_SLOTS],
-        }
-    }
-}
-
-impl Pouch {
-    /// 放入物品，先补已有同种的格再占空格，返回放不下的件数。
-    pub fn insert(&mut self, id: &str, mut n: u32, stack_max: u32) -> u32 {
-        for pass in 0..2 {
-            for slot in &mut self.slots {
-                match slot {
-                    Some((k, c)) if pass == 0 && k == id => {
-                        let add = n.min(stack_max - *c);
-                        *c += add;
-                        n -= add;
-                    }
-                    None if pass == 1 && n > 0 => {
-                        let add = n.min(stack_max);
-                        *slot = Some((id.to_owned(), add));
-                        n -= add;
-                    }
-                    _ => {}
-                }
-            }
-        }
-        n
-    }
-
-    /// 某种物品的总件数。
-    pub fn count(&self, id: &str) -> u32 {
-        self.slots
-            .iter()
-            .flatten()
-            .filter(|(k, _)| k == id)
-            .map(|(_, c)| *c)
-            .sum()
-    }
-
-    /// 已用格数。
-    pub fn used(&self) -> usize {
-        self.slots.iter().flatten().count()
-    }
-}
-
-/// 单品囊：只存一种方块，至多 4,096 个，手持直接放置。
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct SingleBag {
-    block: Option<String>,
-    count: u32,
-}
-
-impl SingleBag {
-    /// 放入方块；空囊记住种类，之后只收同种。返回放不下或种类不符的件数。
-    pub fn put(&mut self, id: &str, n: u32) -> u32 {
-        match &self.block {
-            Some(k) if k != id => return n,
-            None => self.block = Some(id.to_owned()),
-            _ => {}
-        }
-        let add = n.min(SINGLE_CAP - self.count);
-        self.count += add;
-        n - add
-    }
-
-    /// 手持放置一个，返回方块标识；空了则种类解除。
-    pub fn place_one(&mut self) -> Option<String> {
-        let id = self.block.clone()?;
-        self.count -= 1;
-        if self.count == 0 {
-            self.block = None;
-        }
-        Some(id)
-    }
-
-    /// 当前件数。
-    pub fn count(&self) -> u32 {
-        self.count
-    }
-}
-
 /// 水行刻印：水中移动速度 +50%，每秒扣 1 毫升，上岸自动停止；账户不足也停止。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Swim {
@@ -199,6 +130,16 @@ pub struct Swim {
 }
 
 impl Swim {
+    /// 存档用：（是否启用，不足 1 毫升的余量，毫升的千分之一）。
+    pub fn parts(&self) -> (bool, u64) {
+        (self.on, self.carry_milli)
+    }
+
+    /// 从存档还原；余量不足 1 毫升才合法。
+    pub fn from_parts(on: bool, carry_milli: u64) -> Option<Self> {
+        (carry_milli < 1000).then_some(Self { on, carry_milli })
+    }
+
     /// 启用。
     pub fn enable(&mut self) {
         self.on = true;

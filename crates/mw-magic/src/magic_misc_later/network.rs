@@ -1,6 +1,7 @@
 //! 谐合金、二级发电机、谐罐标签与同频谐罐、谐质镜、读数口、调谐件、复制模板与同频共享库存。
 
-use super::gear::{Pouch, POUCH_SLOTS};
+use super::gear::POUCH_SLOTS;
+use super::gear_bags::Pouch;
 use crate::bridge::ENERGY_PER_HEAT;
 use crate::essence::{Essence, Spectrum};
 use crate::field::Zone;
