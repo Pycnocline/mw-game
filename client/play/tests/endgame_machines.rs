@@ -2,7 +2,9 @@
 //! 期望值由分片说明与暂定平衡独立推导，不取自实现：
 //! - 压缩机五档、功率 4（每 50 毫秒耗 4 份）：铁 10000 锭、100 秒，耗能 100000 / 50 × 4 = 8000；
 //!   金 2000 锭、20 秒，耗能 1600；石英 5000 粉、50 秒，耗能 4000。
-//!   13 种致密核里玄武岩粉没有登记物品，故接入 12 条。
+//!   玄武岩 5000 粉、50 秒，耗能同石英 4000；13 种致密核全部接入。
+//! - 玄武岩粉是新登记的物品：压碎机（一档、功率 1）粉碎 1 块冷却玄武岩出 2 份，暂定 4 秒，
+//!   耗能 4000 / 50 × 1 = 80。
 //! - 合成器六档、功率 6：100 份原料 + 1 份微粒得 50 份燃料，暂定 20 秒，耗能 20000 / 50 × 6 = 2400。
 #![cfg(feature = "factory")]
 
@@ -47,7 +49,7 @@ fn recipe_of(g: &VoxelGame, id: &str) -> Row {
 }
 
 #[test]
-fn dense_compressor_takes_twelve_recipes() {
+fn dense_compressor_takes_thirteen_recipes() {
     let g = game();
     let n = g
         .recipes()
@@ -55,7 +57,7 @@ fn dense_compressor_takes_twelve_recipes() {
         .iter()
         .filter(|r| r.station == "dense_compressor")
         .count();
-    assert_eq!(n, 12);
+    assert_eq!(n, 13);
     let (ins, ms, energy, out) = recipe_of(&g, "shardm_endgame_dense_dense_core_iron");
     assert_eq!(ins, [("iron_ingot".to_owned(), 10_000)]);
     assert_eq!((ms, energy), (100_000, 8_000));
@@ -66,10 +68,19 @@ fn dense_compressor_takes_twelve_recipes() {
     let (ins, ms, energy, _) = recipe_of(&g, "shardm_endgame_dense_dense_core_quartz");
     assert_eq!(ins, [("powder_quartz".to_owned(), 5_000)]);
     assert_eq!((ms, energy), (50_000, 4_000));
-    assert!(g
-        .recipes()
-        .get("shardm_endgame_dense_dense_core_basalt")
-        .is_none());
+    let (ins, ms, energy, out) = recipe_of(&g, "shardm_endgame_dense_dense_core_basalt");
+    assert_eq!(ins, [("basalt_dust".to_owned(), 5_000)]);
+    assert_eq!((ms, energy), (50_000, 4_000));
+    assert_eq!(out, ("dense_core_basalt".to_owned(), 1));
+}
+
+#[test]
+fn basalt_dust_comes_from_crushing_cooled_basalt() {
+    let g = game();
+    let (ins, ms, energy, out) = recipe_of(&g, "shardm_endgame_crush_basalt");
+    assert_eq!(ins, [("cooled_basalt".to_owned(), 1)]);
+    assert_eq!((ms, energy), (4_000, 80));
+    assert_eq!(out, ("basalt_dust".to_owned(), 2));
 }
 
 #[test]
