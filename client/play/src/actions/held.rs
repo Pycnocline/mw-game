@@ -78,7 +78,11 @@ impl VoxelGame {
         let eye = self.player.body.pos + glam::Vec3::Y * self.player.cfg.eye_height;
         let pos = [p.x, p.y, p.z];
         let mut players = open_players(s, items, eye).ok_or("物品表不一致")?;
-        let terrain = SightCells::capture(self, eye.to_array(), pos);
+        let terrain = if mw_actions::factory::is_remote_order(Kind::Configure, spec) {
+            SightCells::default()
+        } else {
+            SightCells::capture(self, eye.to_array(), pos)
+        };
         let views = FactoryViews {
             base: BaseViews {
                 player: &players,

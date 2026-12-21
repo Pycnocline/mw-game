@@ -126,3 +126,44 @@ pub(super) fn disk(
         .ok_or(Reject::Missing)?;
     rewrite(v, req, target, dest, PROGRAM_KEY, bytes)
 }
+
+pub(super) fn remote(
+    v: &FactoryViews<'_>,
+    req: &FactoryRequest,
+) -> Result<Outcome<FactoryStages>, Reject> {
+    use mw_mod_factory::{decode_bind, encode_bind, remote_order, RemoteError, BIND_KEY};
+
+    if req.action.n != 1 {
+        return Err(Reject::Invalid("一次操作一个请求器"));
+    }
+    let core = v.base.player.core(req.player).ok_or(Reject::Missing)?;
+    let slot = core.active().selected;
+    let held = item(v, req.player, slot, "route_remote_orderer")?;
+    let desk = req.action.pos;
+    if req.action.item == "remote:bind" {
+        if !v.factory.route_desk(desk) {
+            return Err(Reject::Invalid("目标不是请求台"));
+        }
+        return rewrite(v, req, slot, held, BIND_KEY, encode_bind(desk));
+    }
+    let (key, n) = req
+        .action
+        .item
+        .strip_prefix("remote:order:")
+        .and_then(|s| s.split_once(':'))
+        .ok_or(Reject::Invalid("下单格式错误"))?;
+    let count = n.parse().map_err(|_| Reject::Invalid("下单数量错误"))?;
+    let bound = get(&held, BIND_KEY).and_then(decode_bind);
+    let feet = core.pose.pos;
+    if !feet.iter().all(|v| v.is_finite()) {
+        return Err(Reject::Invalid("玩家位置无效"));
+    }
+    // 只转交规则给出的普通订单。目标仍需存在且有请求台，重放不再读玩家位置。
+    let mut order = req.clone();
+    order.action.item = remote_order(bound, desk, feet, key, count).map_err(|e| match e {
+        RemoteError::NotBound | RemoteError::OtherDesk => Reject::Invalid("请求器未绑定此台"),
+        RemoteError::OutOfZone => Reject::Invalid("超出请求台同区范围"),
+        RemoteError::BadCount => Reject::Invalid("下单内容错误"),
+    })?;
+    run_checked(v, &order)
+}

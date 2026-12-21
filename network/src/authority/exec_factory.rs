@@ -86,16 +86,20 @@ fn plan(
         .factory
         .as_ref()
         .ok_or_else(|| anyhow!("no factory line"))?;
-    let terrain = LocalTerrain::gather(
-        st.world
-            .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
-            .ok_or_else(|| anyhow!("terrain unavailable"))?
-            .1,
-        &st.block_table,
-        &st.chunk_revs,
-        pos.map(|c| c - REACH_PAD),
-        pos.map(|c| c + REACH_PAD),
-    );
+    let terrain = if mw_actions::factory::is_remote_order(kind, item) {
+        LocalTerrain::empty(&st.block_table)
+    } else {
+        LocalTerrain::gather(
+            st.world
+                .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+                .ok_or_else(|| anyhow!("terrain unavailable"))?
+                .1,
+            &st.block_table,
+            &st.chunk_revs,
+            pos.map(|c| c.saturating_sub(REACH_PAD)),
+            pos.map(|c| c.saturating_add(REACH_PAD)),
+        )
+    };
     let boxes = st.chests.snap(&[]);
     let drops = super::exec_throw::SpawnView::new(st);
     let view = host.view();

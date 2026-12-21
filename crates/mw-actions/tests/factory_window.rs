@@ -29,6 +29,9 @@ impl FactoryRead for Fake {
             Kind::Withdraw => self.input_held,
         })
     }
+    fn route_desk(&self, pos: [i32; 3]) -> bool {
+        pos == AHEAD
+    }
     fn offers(&self, pos: [i32; 3], recipe: Option<u32>) -> bool {
         pos == AHEAD && recipe.is_none_or(|id| id == 4)
     }
@@ -208,4 +211,52 @@ fn withdraw_returns_the_input_stock_to_the_inventory_and_books_it_out() {
     assert!(out.ledger.check_conservation(&[]).is_ok());
     mw_mod_player::commit(&mut w.players, out.stages.base.player, r.now_ms);
     assert_eq!(w.count_in_inv(ME, "stone"), 14);
+}
+
+#[test]
+fn binding_books_one_original_and_one_replacement_and_pins_both_domains() {
+    use mw_runtime::action::Reason::{Consume, Spawn};
+    const TOOL: &str = "route_remote_orderer";
+    let mut w = World::new();
+    let items = r#"{"items":[{"key":"route_remote_orderer","name":"请求器","category":"tool","max_stack":64}]}"#;
+    w.reg = std::sync::Arc::new(mw_items::ItemRegistry::from_json(items).unwrap());
+    w.players = mw_mod_player::PlayersState::new(w.reg.clone());
+    w.join(ME, &[(TOOL, 3)]);
+    w.put_block(AHEAD, STONE);
+    let mut r = req(&mut w, Kind::Configure, AHEAD, 1);
+    r.action.item = "remote:bind".into();
+    let out = run(&w, &fake(), &r).unwrap();
+    let old = ResKey::plain(TOOL);
+    // AHEAD = (0,65,2) 的三个小端 i32。
+    let new = ResKey::new(
+        TOOL,
+        vec![(
+            "route.desk".into(),
+            vec![0, 0, 0, 0, 65, 0, 0, 0, 2, 0, 0, 0],
+        )],
+    );
+    assert_eq!(
+        out.ledger.0,
+        [
+            (old.clone(), Place::Inventory(ME), -1),
+            (old, Place::Burn(Consume), 1),
+            (new.clone(), Place::Mint(Spawn), -1),
+            (new, Place::Inventory(ME), 1),
+        ]
+    );
+    assert!(out.ledger.check_conservation(&[Consume, Spawn]).is_ok());
+    assert!(out.stages.factory.ops().is_empty());
+    assert!(out
+        .pins
+        .iter()
+        .any(|p| p.scope == Scope::whole(FACTORY_ID) && p.rev == 3));
+    assert!(out.pins.iter().any(|p| p.scope == mw_mod_player::scope(ME)));
+    r.action.n = 2;
+    assert!(run(&w, &fake(), &r).is_err());
+    r.action.n = 1;
+    r.expect.push(Pin {
+        scope: Scope::whole(FACTORY_ID),
+        rev: 2,
+    });
+    assert!(run(&w, &fake(), &r).is_err());
 }

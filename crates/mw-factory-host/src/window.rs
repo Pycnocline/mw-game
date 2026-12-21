@@ -47,6 +47,10 @@ impl FactoryRead for FactoryView<'_> {
         self.state.industry.usable(at(pos))
     }
 
+    fn route_desk(&self, pos: [i32; 3]) -> bool {
+        self.state.industry.pipes().accepts_orders(at(pos))
+    }
+
     fn disk_program(&self, pos: [i32; 3], source: Option<&[u8]>) -> Option<Vec<u8>> {
         self.state.industry.disk_program(at(pos), source)
     }

@@ -140,3 +140,92 @@ fn blank_disk_wrong_slot_and_client_supplied_program_do_not_change_the_node() {
         .data
         .is_none());
 }
+
+const REMOTE: &str = "route_remote_orderer";
+const ORDER: &str = "remote:order:copper_dust:4";
+
+fn stand(st: &mut AuthorityState, feet: [f64; 3]) {
+    let mut core = st.players.core(ME).unwrap().clone();
+    core.pose.pos = feet;
+    st.players.state.insert(ME.0, core, 0);
+}
+
+fn check_remote(st: &AuthorityState) {
+    let items = st.players.registry();
+    let inv = &st.players.core(ME).unwrap().active().inv;
+    assert_eq!(inv.count(items.id(REMOTE).unwrap()), 2);
+    let bound = inv.get(0).unwrap();
+    assert_eq!(bound.count, 1);
+    assert_eq!(
+        items.entry(bound, "route.desk").unwrap(),
+        [2, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]
+    );
+    let spare = inv.get(1).unwrap();
+    assert_eq!(spare.count, 1);
+    assert!(spare.data.is_none());
+    let host = st.factory.as_ref().unwrap();
+    assert_eq!(host.rev(), 3);
+    assert_eq!(
+        host.state.industry.config_of(POS),
+        [
+            "route:kits:0",
+            "route:add:desk",
+            "route:order:copper_dust:8"
+        ]
+    );
+}
+
+#[test]
+fn remote_order_journal_replays_only_the_approved_orders_and_one_binding() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut st = setup(REMOTE, 2);
+    st.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+    assert_eq!(configure(&mut st, 1, POS, "route:add:desk").unwrap(), 1);
+    assert_eq!(configure(&mut st, 2, POS, "remote:bind").unwrap(), 1);
+    // 台中心 (2.5, 1.5)，水平 64 格整。高度和普通触达不限制手持订单。
+    stand(&mut st, [66.5, 180.0, 1.5]);
+    assert_eq!(configure(&mut st, 3, POS, ORDER).unwrap(), 2);
+    assert_eq!(configure(&mut st, 4, POS, ORDER).unwrap(), 3);
+    check_remote(&st);
+    let mut replay = setup(REMOTE, 2);
+    replay.handoff = st.handoff.take();
+    assert_eq!(recover(&mut replay, 0).unwrap().redone, 4);
+    check_remote(&replay);
+}
+
+#[test]
+fn only_an_order_for_the_bound_live_desk_gets_the_zone_check() {
+    let mut st = setup(REMOTE, 1);
+    assert!(configure(&mut st, 1, POS, "remote:bind").is_err());
+    assert!(configure(&mut st, 2, TARGET, ORDER).is_err());
+    configure(&mut st, 3, POS, "route:add:desk").unwrap();
+    configure(&mut st, 4, POS, "remote:bind").unwrap();
+    assert!(configure(&mut st, 5, TARGET, ORDER).is_err());
+    stand(&mut st, [66.501, 1.0, 1.5]);
+    assert!(configure(&mut st, 6, POS, ORDER).is_err());
+    stand(&mut st, [20.0, 1.0, 1.5]);
+    for (i, spec) in [
+        "route:clear",
+        "remote:bind",
+        "route:order:copper_dust:4",
+        "remote:order:copper_dust:0",
+        "remote:order:invalid_item_key:1",
+        "remote:order:copper_dust:2:route:clear",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        assert!(
+            configure(&mut st, i as u64 + 7, POS, spec).is_err(),
+            "{spec}"
+        );
+    }
+    stand(&mut st, [1.5, 1.0, 1.5]);
+    configure(&mut st, 13, POS, "route:del:0").unwrap();
+    assert!(configure(&mut st, 14, POS, ORDER).is_err());
+    configure(&mut st, 15, TARGET, "remote:bind").unwrap();
+    assert_eq!(configure(&mut st, 16, TARGET, ORDER).unwrap(), 3);
+    let mut wrong = setup(DISK, 1);
+    assert!(configure(&mut wrong, 1, TARGET, "remote:bind").is_err());
+    assert!(configure(&mut wrong, 2, TARGET, ORDER).is_err());
+}

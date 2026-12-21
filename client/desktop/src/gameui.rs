@@ -101,6 +101,7 @@ impl GameUi {
         match &self.ui.screen {
             Screen::Recipes(_) | Screen::Label(_) | Screen::Vault(_) => true,
             Screen::Creative(c) => c.typing(),
+            Screen::Route(r) => r.typing(),
             _ => false,
         }
     }
