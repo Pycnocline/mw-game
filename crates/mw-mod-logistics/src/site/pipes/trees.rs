@@ -63,6 +63,24 @@ pub(super) fn key_of(tree: &Tree) -> TreeKey {
     (tree.source, TreeLink::target_cells(tree), cells)
 }
 
+/// 树的每一格和它的六个邻格都已加载。区块只加载一半时，没加载的出口会让出口编号整体错位，
+/// 按出口序号记的分拣名单就落到别的出口上；等剩下的区块加载（会触发重建）再建。
+fn fully_loaded(world: &World, tree: &Tree) -> bool {
+    tree.cells.iter().all(|c| {
+        [
+            [0, 0, 0],
+            [1, 0, 0],
+            [-1, 0, 0],
+            [0, 1, 0],
+            [0, -1, 0],
+            [0, 0, 1],
+            [0, 0, -1],
+        ]
+        .iter()
+        .all(|d| world.block(c.offset(*d)).is_some())
+    })
+}
+
 impl Pipes {
     /// 重建分叉管网。`seeds` 是直链扫描遇到岔口的格子。返回放不下的在途货物。
     pub(super) fn rebuild_trees<C: ChestAccess>(
@@ -88,6 +106,9 @@ impl Pipes {
                 continue;
             };
             seen.extend(tree.cells.iter().copied());
+            if !fully_loaded(world, &tree) {
+                continue;
+            }
             found.push(tree);
         }
         let mut built = Vec::new();
