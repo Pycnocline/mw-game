@@ -1,10 +1,10 @@
 //! `Ui` 与常驻查询栏的衔接：在支持的窗口旁分发事件、叠画查询栏。
 
-use mw_items::PlayerInv;
+use mw_items::{ItemId, PlayerInv};
 
 use crate::action::UiAction;
-use crate::draw::{DrawList, Rect};
-use crate::input::UiEvent;
+use crate::draw::{DrawCmd, DrawList, Rect};
+use crate::input::{Key, UiEvent};
 use crate::lookup_dock::dock_rect;
 use crate::machine::MachineModel;
 use crate::ui::{Data, Screen, Ui};
@@ -36,6 +36,23 @@ impl Ui {
         &mut self.dock
     }
 
+    /// 指针正指着的物品：按画出来的图标找，任何窗口的格子都适用。
+    /// 手上拿着的那一叠画在最后，取第一个命中的即可避开它。
+    fn hovered(
+        &self,
+        data: &Data,
+        player: &PlayerInv,
+        machine: Option<&dyn MachineModel>,
+    ) -> Option<ItemId> {
+        let mut list = DrawList::default();
+        self.draw_screen(data, player, machine, &mut list);
+        let (x, y) = self.dock.pointer;
+        list.cmds.iter().find_map(|c| match c {
+            DrawCmd::Item { rect, item, .. } if rect.contains(x, y) => Some(*item),
+            _ => None,
+        })
+    }
+
     /// `machine` 仅在机器界面打开时使用。
     pub fn event(
         &mut self,
@@ -44,19 +61,32 @@ impl Ui {
         player: &mut PlayerInv,
         machine: Option<&mut dyn MachineModel>,
     ) -> Vec<UiAction> {
-        if let Some(rect) = self.dock_rect() {
-            let scoped = self.scope.scoped_recipes(data.recipes);
-            let scoped_data = Data {
-                items: data.items,
-                recipes: &scoped,
-            };
-            if let Some(actions) = self.dock.event(rect, ev, &scoped_data) {
-                return actions;
-            }
-        } else {
+        let Some(rect) = self.dock_rect() else {
             self.dock.focus = false;
+            return self.screen_event(ev, data, player, machine);
+        };
+        if *ev == UiEvent::Key(Key::Recipes) && !self.dock.focus {
+            if let Some(item) = self.hovered(data, player, machine.as_deref()) {
+                self.dock.look_up(item);
+                return vec![];
+            }
         }
-        self.screen_event(ev, data, player, machine)
+        let scoped = self.scope.scoped_recipes(data.recipes);
+        let scoped_data = Data {
+            items: data.items,
+            recipes: &scoped,
+        };
+        let marks = &mut self.settings.bookmarks;
+        let before = marks.len();
+        match self.dock.event(rect, ev, &scoped_data, marks) {
+            Some(mut actions) => {
+                if self.settings.bookmarks.len() != before {
+                    actions.push(UiAction::SettingsChanged(self.settings.clone()));
+                }
+                actions
+            }
+            None => self.screen_event(ev, data, player, machine),
+        }
     }
 
     /// 只画打开的界面，不画快捷栏和准星；支持的窗口旁再叠画查询栏。
@@ -74,7 +104,8 @@ impl Ui {
                 items: data.items,
                 recipes: &scoped,
             };
-            self.dock.draw(rect, &scoped_data, &player.inv, out);
+            let marks = &self.settings.bookmarks;
+            self.dock.draw(rect, &scoped_data, &player.inv, marks, out);
         }
     }
 }

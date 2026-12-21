@@ -10,7 +10,14 @@ use crate::widgets::{button, panel, slot};
 use crate::Data;
 
 impl LookupDock {
-    pub fn draw(&self, rect: Rect, data: &Data, inv: &Inventory, out: &mut DrawList) {
+    pub fn draw(
+        &self,
+        rect: Rect,
+        data: &Data,
+        inv: &Inventory,
+        marks: &[String],
+        out: &mut DrawList,
+    ) {
         let reg = data.items;
         panel(out, rect, &crate::i18n::tr("ui.recipe.title"));
         let search_box = Self::search_box(rect);
@@ -33,7 +40,7 @@ impl LookupDock {
             color,
             Align::Left,
         );
-        for (r, id) in self.cells(rect, reg) {
+        for (r, id) in self.cells(rect, reg, marks) {
             let hover = r.contains(self.pointer.0, self.pointer.1);
             slot(
                 out,
@@ -43,6 +50,9 @@ impl LookupDock {
                 hover,
                 self.selected == Some(id),
             );
+            if marks.contains(&reg.get(id).key) {
+                out.fill(Rect::new(r.x + 2.0, r.y + 2.0, 5.0, 5.0), ACCENT);
+            }
         }
         for (i, key) in ["ui.recipe.tab.how", "ui.recipe.tab.used"]
             .iter()

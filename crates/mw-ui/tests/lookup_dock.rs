@@ -1,7 +1,7 @@
 //! 常驻查询栏：背包旁能搜索、选物品、看配方，窄窗口不显示。
 use mw_items::PlayerInv;
 use mw_ui::lookup_dock::{dock_rect, DOCK_WIDTH};
-use mw_ui::{Button, Data, DrawList, Settings, Ui, UiEvent};
+use mw_ui::{Button, Data, DrawCmd, DrawList, Key, Settings, Ui, UiAction, UiEvent};
 mod common;
 use common::*;
 
@@ -75,4 +75,45 @@ fn dock_hidden_without_recipe_panel() {
     let mut ui = Ui::new(WIDE, Settings::default());
     ui.open_inventory(false);
     assert!(ui.dock_rect().is_none());
+}
+
+#[test]
+fn hover_key_looks_up_slot_item_and_shift_click_bookmarks() {
+    let w = world();
+    let d = Data {
+        items: &w.items,
+        recipes: &w.recipes,
+    };
+    let (mut ui, mut p) = (Ui::new(WIDE, Settings::default()), PlayerInv::new());
+    ui.enable_recipes();
+    p.inv.set(0, Some(stack(&w, "iron_ingot", 4)));
+    ui.open_inventory(true);
+    // 找到背包里铁锭图标的位置。
+    let mut list = DrawList::default();
+    ui.draw_screen(&d, &p, None, &mut list);
+    let iron = w.items.id("iron_ingot").unwrap();
+    let dock = ui.dock_rect().unwrap();
+    let at = list
+        .cmds
+        .iter()
+        .find_map(|c| match c {
+            DrawCmd::Item { rect, item, .. } if *item == iron && rect.x < dock.x => Some(*rect),
+            _ => None,
+        })
+        .unwrap();
+    mv(&mut ui, &d, &mut p, at.x + 2.0, at.y + 2.0);
+    ui.event(&UiEvent::Key(Key::Recipes), &d, &mut p, None);
+    let mut list = DrawList::default();
+    ui.draw_screen(&d, &p, None, &mut list);
+    assert!(list.texts().any(|t| t == "铁锭"));
+    // Shift 点第一格收藏，动作带回新设置。
+    mv(&mut ui, &d, &mut p, dock.x + 30.0, dock.y + 70.0);
+    let press = UiEvent::Press {
+        button: Button::Left,
+        shift: true,
+    };
+    let actions = ui.event(&press, &d, &mut p, None);
+    assert!(matches!(&actions[..], [UiAction::SettingsChanged(s)] if s.bookmarks.len() == 1));
+    ui.event(&press, &d, &mut p, None);
+    assert!(ui.settings.bookmarks.is_empty());
 }

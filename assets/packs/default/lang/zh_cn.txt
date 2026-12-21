@@ -1026,5 +1026,5 @@ ui.freq.missing = 当前维度没有设为此频码的私人同频箱
 ui.freq.bag = 背包
 ui.freq.data = 带附加数据的物品无法转入
 ui.freq.failed = 同频操作未执行，请检查配对、电荷和空间
-ui.lookup.pick_hint = 选择上方的物品，左键看怎么做，右键看用途
+ui.lookup.pick_hint = 点击查看，Shift 点收藏，指着物品按 U 查询
 ui.lookup.page = {page}/{total}（点卡片翻页）

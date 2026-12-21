@@ -94,16 +94,38 @@ impl LookupDock {
         (self.selected, self.mode, self.page) = (Some(item), mode, 0);
     }
 
+    /// 对某个物品按查询键：第一次看怎么做，同一物品再按一次看能用来做什么。
+    pub(crate) fn look_up(&mut self, item: ItemId) {
+        let again = self.selected == Some(item) && self.mode == DockMode::HowToMake;
+        let mode = if again {
+            DockMode::UsedFor
+        } else {
+            DockMode::HowToMake
+        };
+        self.show(item, mode);
+    }
+
     pub(crate) fn rows(rect: Rect) -> usize {
         (((rect.h - 58.0 - BOTTOM) / (SLOT_SIZE + SLOT_GAP)).floor() as usize).max(2)
     }
 
-    pub(crate) fn cells(&self, rect: Rect, reg: &ItemRegistry) -> Vec<(Rect, ItemId)> {
+    /// 物品格里此刻显示的物品。没在搜索时，收藏的物品按收藏顺序排在最前。
+    pub(crate) fn cells(
+        &self,
+        rect: Rect,
+        reg: &ItemRegistry,
+        marks: &[String],
+    ) -> Vec<(Rect, ItemId)> {
         let rects = grid_rects(rect.x + PAD, rect.y + 58.0, COLS, Self::rows(rect));
-        let list = self.cached(reg);
+        let mut list = self.cached(reg).into_owned();
+        if self.query.is_empty() {
+            let front: Vec<ItemId> = marks.iter().filter_map(|k| reg.id(k)).collect();
+            list.retain(|id| !front.contains(id));
+            list.splice(0..0, front);
+        }
         rects
             .into_iter()
-            .zip(list.iter().skip(self.scroll * COLS).copied())
+            .zip(list.into_iter().skip(self.scroll * COLS))
             .collect()
     }
 

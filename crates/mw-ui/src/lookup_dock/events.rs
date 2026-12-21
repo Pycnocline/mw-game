@@ -1,5 +1,7 @@
 //! 查询栏的输入：点物品看配方、滚轮翻列表、搜索框打字。
 
+use mw_items::ItemId;
+
 use super::{DockMode, LookupDock, COLS};
 use crate::action::UiAction;
 use crate::draw::Rect;
@@ -9,7 +11,14 @@ use crate::Data;
 impl LookupDock {
     /// 处理一个事件。返回 `None` 表示查询栏不要它，交给下面的窗口；
     /// 返回 `Some` 表示已被查询栏吃掉。`rect` 是查询栏位置，`data` 的配方表已按范围过滤。
-    pub fn event(&mut self, rect: Rect, ev: &UiEvent, data: &Data) -> Option<Vec<UiAction>> {
+    /// `marks` 是收藏的物品标识，Shift 点或中键点物品格时改它。
+    pub fn event(
+        &mut self,
+        rect: Rect,
+        ev: &UiEvent,
+        data: &Data,
+        marks: &mut Vec<String>,
+    ) -> Option<Vec<UiAction>> {
         let inside = rect.contains(self.pointer.0, self.pointer.1);
         match *ev {
             UiEvent::Move { x, y } => {
@@ -40,8 +49,11 @@ impl LookupDock {
                 self.scroll = (self.scroll as i32 + d).clamp(0, max as i32) as usize;
                 Some(vec![])
             }
-            UiEvent::Press { button, .. } if inside => {
-                self.press(rect, button, data);
+            UiEvent::Press { button, shift } if inside => {
+                let bookmark = shift || button == Button::Middle;
+                if !(bookmark && self.toggle_mark(rect, data, marks)) {
+                    self.press(rect, button, data, marks);
+                }
                 Some(vec![])
             }
             UiEvent::Press { .. } => {
@@ -53,14 +65,33 @@ impl LookupDock {
         }
     }
 
-    fn press(&mut self, rect: Rect, button: Button, data: &Data) {
+    fn cell_at(&self, rect: Rect, data: &Data, marks: &[String]) -> Option<ItemId> {
         let (x, y) = self.pointer;
-        self.focus = Self::search_box(rect).contains(x, y);
-        if let Some((_, id)) = self
-            .cells(rect, data.items)
+        self.cells(rect, data.items, marks)
             .into_iter()
             .find(|(r, _)| r.contains(x, y))
-        {
+            .map(|(_, id)| id)
+    }
+
+    /// 指针下有物品格时切换它的收藏状态。
+    fn toggle_mark(&mut self, rect: Rect, data: &Data, marks: &mut Vec<String>) -> bool {
+        let Some(id) = self.cell_at(rect, data, marks) else {
+            return false;
+        };
+        let key = &data.items.get(id).key;
+        match marks.iter().position(|k| k == key) {
+            Some(i) => {
+                marks.remove(i);
+            }
+            None => marks.push(key.clone()),
+        }
+        true
+    }
+
+    fn press(&mut self, rect: Rect, button: Button, data: &Data, marks: &[String]) {
+        let (x, y) = self.pointer;
+        self.focus = Self::search_box(rect).contains(x, y);
+        if let Some(id) = self.cell_at(rect, data, marks) {
             // 左键看怎么做，右键看能用来做什么。
             let mode = if button == Button::Right {
                 DockMode::UsedFor
