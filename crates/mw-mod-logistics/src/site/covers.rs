@@ -14,7 +14,11 @@ use mw_world::{BlockPos, World, WorldEvent};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+mod meter;
 mod save;
+
+pub use meter::METER_INTERVAL_MS;
+pub use mw_logistics::logistics_machine_covers::MeterMode;
 
 /// 一个格子有六个面：0 为 +x，1 为 -x，2 为 +y，3 为 -y，4 为 +z，5 为 -z。
 pub const FACES: u8 = 6;
@@ -39,6 +43,8 @@ pub struct CoverCfg {
     pub pull: bool,
     /// 放行的物品编号；空表示不限。
     pub keys: Vec<u32>,
+    /// 定量件：对哪种物品、按什么模式；有它时本件是定量件，级别与白名单不起作用。
+    pub meter: Option<(u32, MeterMode)>,
 }
 
 /// 设置被拒绝的原因。
@@ -50,12 +56,15 @@ pub enum CoverError {
     BadTier,
     /// 白名单项数超过上限。
     TooMany,
+    /// 定量件的数不合规则。
+    BadMeter,
 }
 
 struct Run {
     key: (BlockPos, u8),
     pull: bool,
     cover: PushCover,
+    meter: Option<(u32, MeterMode, u64)>,
     host: Shared<dyn ItemStore>,
     other: Shared<dyn ItemStore>,
 }
@@ -72,7 +81,10 @@ impl PowerClient for SharedRuns {
 
     fn next_event_ms(&self, _now_ms: u64) -> Option<u64> {
         let set = self.0.read().unwrap_or_else(|e| e.into_inner());
-        set.0.iter().map(|r| r.cover.next_ms()).min()
+        set.0
+            .iter()
+            .map(|r| r.meter.map_or(r.cover.next_ms(), |m| m.2))
+            .min()
     }
 
     fn step(&mut self, now_ms: u64, _granted: &[Power]) {
@@ -80,7 +92,21 @@ impl PowerClient for SharedRuns {
         for run in &mut set.0 {
             let mut host = run.host.write().unwrap_or_else(|e| e.into_inner());
             let mut other = run.other.write().unwrap_or_else(|e| e.into_inner());
-            run.cover.run(now_ms, &mut *host, &mut *other);
+            match &mut run.meter {
+                None => {
+                    run.cover.run(now_ms, &mut *host, &mut *other);
+                }
+                Some((item, mode, next)) => {
+                    while *next <= now_ms {
+                        *next += METER_INTERVAL_MS;
+                        if run.pull {
+                            meter::act(*mode, *item, &mut *other, &mut *host);
+                        } else {
+                            meter::act(*mode, *item, &mut *host, &mut *other);
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -116,6 +142,8 @@ impl Covers {
             Err(CoverError::BadTier)
         } else if cfg.keys.len() > WHITELIST_MAX {
             Err(CoverError::TooMany)
+        } else if cfg.meter.is_some_and(|(_, m)| !m.valid()) {
+            Err(CoverError::BadMeter)
         } else {
             Ok(())
         }
@@ -187,10 +215,13 @@ impl Covers {
         }
         let now = factory.plant.now_ms();
         let mut set = self.runs.write().unwrap_or_else(|e| e.into_inner());
-        let old: BTreeMap<(BlockPos, u8), (bool, u8, u64)> = set
+        let old: BTreeMap<(BlockPos, u8), (bool, u8, bool, u64)> = set
             .0
             .drain(..)
-            .map(|r| (r.key, (r.pull, r.cover.tier, r.cover.next_ms())))
+            .map(|r| {
+                let next = r.meter.map_or(r.cover.next_ms(), |m| m.2);
+                (r.key, (r.pull, r.cover.tier, r.meter.is_some(), next))
+            })
             .collect();
         for (&(pos, face), cfg) in &self.cfg {
             let other = pos.offset(STEP[usize::from(face)]);
@@ -221,14 +252,24 @@ impl Covers {
             };
             let mut cover = PushCover::new(cfg.tier, dir);
             cover.whitelist = cfg.keys.clone();
+            let step = if cfg.meter.is_some() {
+                METER_INTERVAL_MS
+            } else {
+                TICK_MS
+            };
             let next = match old.get(&(pos, face)) {
-                Some(&(pull, tier, next)) if pull == cfg.pull && tier == cfg.tier => next,
-                _ => (now / TICK_MS + 1) * TICK_MS,
+                Some(&(pull, tier, meter, next))
+                    if pull == cfg.pull && tier == cfg.tier && meter == cfg.meter.is_some() =>
+                {
+                    next
+                }
+                _ => (now / step + 1) * step,
             };
             set.0.push(Run {
                 key: (pos, face),
                 pull: cfg.pull,
                 cover: cover.resume_at(next),
+                meter: cfg.meter.map(|(item, mode)| (item, mode, next)),
                 host,
                 other: far,
             });

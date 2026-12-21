@@ -193,3 +193,44 @@ fn covers_survive_a_save_and_come_back_working() {
     fresh.run(&[250], 1000);
     assert_eq!(fresh.counts(), [4, 0, 8, 6]);
 }
+
+#[test]
+fn an_exact_meter_moves_the_set_count_once_a_second() {
+    // 定量件每秒一次，每次正好 3 件：2 秒两次，箱里 12 变 6，粉碎机得 6。
+    for steps in [&[1000][..], &[250], &[7, 993, 500]] {
+        let mut s = Site::open();
+        let spec = mw_mod_factory::cover_meter_item(0, true, "exact", 3, "copper_ore");
+        assert!(s.state.industry.configurable(CRUSHER, &spec));
+        s.state.industry.configure(CRUSHER, &spec).unwrap();
+        s.feed();
+        s.run(steps, 2000);
+        assert_eq!(s.counts(), [6, 0, 6, 6], "{steps:?}");
+    }
+}
+
+#[test]
+fn a_keep_meter_on_the_chest_drains_only_what_is_above_the_floor() {
+    // 箱子保留 8 件铜矿，向粉碎机推：第一次搬 4 件，之后箱里只剩 8，不再动。
+    let mut s = Site::open();
+    let spec = mw_mod_factory::cover_meter_item(1, false, "keep", 8, "copper_ore");
+    s.state.industry.configure(CHEST, &spec).unwrap();
+    s.feed();
+    s.run(&[1000], 3000);
+    assert_eq!(s.counts(), [4, 0, 8, 6]);
+}
+
+#[test]
+fn meters_reject_bad_numbers_and_survive_a_save() {
+    let mut s = Site::open();
+    let bad = mw_mod_factory::cover_meter_item(0, true, "exact", 17, "copper_ore");
+    assert!(!s.state.industry.configurable(CRUSHER, &bad));
+    let zero = mw_mod_factory::cover_meter_item(0, true, "topup", 0, "copper_ore");
+    assert!(!s.state.industry.configurable(CRUSHER, &zero));
+    let spec = mw_mod_factory::cover_meter_item(0, true, "exact", 3, "copper_ore");
+    s.state.industry.configure(CRUSHER, &spec).unwrap();
+    let mut store = Mem::default();
+    s.state.industry.save_transit(&mut store).unwrap();
+    let mut fresh = Site::open();
+    fresh.state.industry.load_transit(&mut store).unwrap();
+    assert_eq!(fresh.state.industry.config_of(CRUSHER).last(), Some(&spec));
+}

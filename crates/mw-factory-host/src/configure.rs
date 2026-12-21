@@ -8,7 +8,7 @@
 use crate::configure_route::Route;
 use crate::industry::Industry;
 use mw_mod_factory::{parse_cover, parse_filter, parse_limit, parse_list, parse_node};
-use mw_mod_logistics::site::{CoverCfg, Covers};
+use mw_mod_logistics::site::{CoverCfg, Covers, MeterMode};
 use mw_world::BlockPos;
 
 /// 解析后的设置。
@@ -57,13 +57,28 @@ impl Industry {
             return Ok(Parsed::Node(kits));
         }
         if let Some(c) = parse_cover(spec) {
-            let cfg = match c.set {
-                None => None,
-                Some((pull, tier, keys)) => Some(CoverCfg {
+            let cfg = match (c.set, c.meter) {
+                (Some((pull, tier, keys)), _) => Some(CoverCfg {
                     tier,
                     pull,
                     keys: self.resolve(&keys)?,
+                    meter: None,
                 }),
+                (None, Some((pull, mode, n, key))) => {
+                    let mode = match mode {
+                        "topup" => MeterMode::TopUp(n),
+                        "exact" => MeterMode::Exact(n),
+                        "keep" => MeterMode::Keep(n),
+                        other => return Err(format!("不认识的定量模式 {other}")),
+                    };
+                    Some(CoverCfg {
+                        tier: 0,
+                        pull,
+                        keys: Vec::new(),
+                        meter: Some((self.resolve(&[key])?[0], mode)),
+                    })
+                }
+                (None, None) => None,
             };
             return Ok(Parsed::Cover(c.face, cfg));
         }
@@ -141,6 +156,18 @@ impl Industry {
             out.push(mw_mod_factory::node_item(self.pipes.node_kits(cell)));
         }
         for (face, c) in self.covers.at(cell) {
+            if let Some((item, mode)) = c.meter {
+                let key = keys(&[item]).remove(0);
+                let (name, n) = match mode {
+                    MeterMode::TopUp(n) => ("topup", n),
+                    MeterMode::Exact(n) => ("exact", n),
+                    MeterMode::Keep(n) => ("keep", n),
+                };
+                out.push(mw_mod_factory::cover_meter_item(
+                    face, c.pull, name, n, &key,
+                ));
+                continue;
+            }
             let keys = keys(&c.keys);
             let keys: Vec<&str> = keys.iter().map(String::as_str).collect();
             out.push(mw_mod_factory::cover_item(face, c.pull, c.tier, &keys));
