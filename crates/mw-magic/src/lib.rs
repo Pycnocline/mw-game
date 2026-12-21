@@ -21,6 +21,7 @@ mod field;
 mod furnace;
 mod infusion;
 pub mod magic_automation_arms;
+pub mod magic_essence_network_storage;
 
 pub use bridge::{check_no_arbitrage, Arbitrage, Burner, BURNER_MAX_PER_S, ENERGY_PER_HEAT};
 pub use cauldron::{cauldron, CauldronError, CAULDRON_MS};

@@ -1,0 +1,102 @@
+{
+ "group": "magic-essence-network-storage",
+ "entries": [
+  {
+   "id": "base:essence_pipe",
+   "kind": "block",
+   "fields": {
+    "class": "machine",
+    "tiers": [
+     1,
+     3
+    ],
+    "reuses_rule": "base:fluid_pipe_t*",
+    "per_segment_limit": true,
+    "dyed": true
+   }
+  },
+  {
+   "id": "base:essence_cell_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "component",
+    "kinds": 4,
+    "capacity": 1000
+   }
+  },
+  {
+   "id": "base:essence_cell_t2",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "kinds": 8,
+    "capacity": 8000
+   }
+  },
+  {
+   "id": "base:essence_cell_t3",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "kinds": 11,
+    "capacity": 64000,
+    "accepts": [
+     "base_essences",
+     "compound_essences",
+     "base:essence_free"
+    ]
+   }
+  },
+  {
+   "id": "base:essence_converter",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "machine",
+    "between": [
+     "network",
+     "tank"
+    ]
+   }
+  },
+  {
+   "id": "base:essence_supply_port",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "machine",
+    "claims": "reserved_batch_manifest",
+    "per_s": 20
+   }
+  },
+  {
+   "id": "base:essence_terminal",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "machine",
+    "functions": [
+     "show_stock",
+     "preview_shortfall",
+     "place_order"
+    ]
+   }
+  },
+  {
+   "id": "base:essence_filter",
+   "kind": "item",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "mounted_on": "base:essence_pipe",
+    "passes": "whitelist"
+   }
+  }
+ ]
+}
