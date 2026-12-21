@@ -441,6 +441,16 @@ name = "mw-console-series"
 version = "0.2.0"
 
 [[package]]
+name = "mw-console-server"
+version = "0.2.0"
+dependencies = [
+ "getrandom",
+ "mw-console",
+ "mw-console-auth",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-content"
 version = "0.2.0"
 dependencies = [

@@ -1,0 +1,12 @@
+[package]
+name = "mw-console-server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+getrandom = "0.4"
+mw-console = { path = "../../crates/mw-console" }
+mw-console-auth = { path = "../../crates/mw-console-auth" }
