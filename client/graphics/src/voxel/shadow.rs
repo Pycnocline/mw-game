@@ -1,5 +1,4 @@
 //! Sun shadow map resources for the high tier.
-use super::pack::ShaderPack;
 use crate::pipeline::DEPTH;
 use wgpu::*;
 
@@ -10,7 +9,6 @@ pub const RADIUS: f32 = 64.;
 pub struct Shadow {
     pub view: TextureView,
     pub group: BindGroup,
-    pub pipeline: RenderPipeline,
 }
 
 pub(super) fn layout(device: &Device) -> BindGroupLayout {
@@ -37,87 +35,82 @@ pub(super) fn layout(device: &Device) -> BindGroupLayout {
     })
 }
 
-/// Depth texture, its sampling group and the depth-only pipeline that fills it.
-pub(super) fn create(
+/// Depth texture and the group that samples it.
+pub(super) fn create(device: &Device, layout: &BindGroupLayout) -> Shadow {
+    let texture = device.create_texture(&TextureDescriptor {
+        label: Some("voxel shadow map"),
+        size: Extent3d {
+            width: SIZE,
+            height: SIZE,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: TextureDimension::D2,
+        format: DEPTH,
+        usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING,
+        view_formats: &[],
+    });
+    let view = texture.create_view(&TextureViewDescriptor::default());
+    let sampler = device.create_sampler(&SamplerDescriptor {
+        mag_filter: FilterMode::Linear,
+        min_filter: FilterMode::Linear,
+        compare: Some(CompareFunction::LessEqual),
+        address_mode_u: AddressMode::ClampToEdge,
+        address_mode_v: AddressMode::ClampToEdge,
+        ..Default::default()
+    });
+    let group = device.create_bind_group(&BindGroupDescriptor {
+        label: None,
+        layout,
+        entries: &[
+            BindGroupEntry {
+                binding: 0,
+                resource: BindingResource::TextureView(&view),
+            },
+            BindGroupEntry {
+                binding: 1,
+                resource: BindingResource::Sampler(&sampler),
+            },
+        ],
+    });
+    Shadow { view, group }
+}
+
+/// Depth-only pipeline that fills the shadow map.
+pub(super) fn pipeline(
     device: &Device,
     module: &ShaderModule,
-    layout: &BindGroupLayout,
-    pass_layout: &PipelineLayout,
-    buffers: &[VertexBufferLayout],
-    pack: &ShaderPack,
-) -> Option<Shadow> {
-    (pack.tier == super::pack::Tier::High).then(|| {
-        let texture = device.create_texture(&TextureDescriptor {
-            label: Some("voxel shadow map"),
-            size: Extent3d {
-                width: SIZE,
-                height: SIZE,
-                depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: TextureDimension::D2,
-            format: DEPTH,
-            usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING,
-            view_formats: &[],
-        });
-        let view = texture.create_view(&TextureViewDescriptor::default());
-        let sampler = device.create_sampler(&SamplerDescriptor {
-            mag_filter: FilterMode::Linear,
-            min_filter: FilterMode::Linear,
-            compare: Some(CompareFunction::LessEqual),
-            address_mode_u: AddressMode::ClampToEdge,
-            address_mode_v: AddressMode::ClampToEdge,
+    layout: &PipelineLayout,
+) -> RenderPipeline {
+    device.create_render_pipeline(&RenderPipelineDescriptor {
+        label: Some("voxel shadow"),
+        layout: Some(layout),
+        vertex: VertexState {
+            module,
+            entry_point: Some("shadow_vs"),
+            buffers: &[super::pipeline_set::VERTICES],
+            compilation_options: Default::default(),
+        },
+        primitive: PrimitiveState {
+            cull_mode: Some(Face::Back),
             ..Default::default()
-        });
-        let group = device.create_bind_group(&BindGroupDescriptor {
-            label: None,
-            layout,
-            entries: &[
-                BindGroupEntry {
-                    binding: 0,
-                    resource: BindingResource::TextureView(&view),
-                },
-                BindGroupEntry {
-                    binding: 1,
-                    resource: BindingResource::Sampler(&sampler),
-                },
-            ],
-        });
-        let pipeline = device.create_render_pipeline(&RenderPipelineDescriptor {
-            label: Some("voxel shadow"),
-            layout: Some(pass_layout),
-            vertex: VertexState {
-                module,
-                entry_point: Some("shadow_vs"),
-                buffers,
-                compilation_options: Default::default(),
+        },
+        depth_stencil: Some(DepthStencilState {
+            format: DEPTH,
+            depth_write_enabled: Some(true),
+            depth_compare: Some(CompareFunction::LessEqual),
+            stencil: Default::default(),
+            bias: DepthBiasState {
+                constant: 2,
+                slope_scale: 2.,
+                clamp: 0.,
             },
-            primitive: PrimitiveState {
-                cull_mode: Some(Face::Back),
-                ..Default::default()
-            },
-            depth_stencil: Some(DepthStencilState {
-                format: DEPTH,
-                depth_write_enabled: Some(true),
-                depth_compare: Some(CompareFunction::LessEqual),
-                stencil: Default::default(),
-                bias: DepthBiasState {
-                    constant: 2,
-                    slope_scale: 2.,
-                    clamp: 0.,
-                },
-            }),
-            multisample: MultisampleState::default(),
-            fragment: None,
-            cache: None,
-            multiview_mask: None,
-        });
-        Shadow {
-            view,
-            group,
-            pipeline,
-        }
+        }),
+        multisample: MultisampleState::default(),
+        fragment: None,
+        cache: None,
+        multiview_mask: None,
     })
 }
 
@@ -192,11 +185,10 @@ impl super::VoxelRenderer {
     /// Renders the sun shadow map when dirty, batched by arena page.
     /// Call before the main pass; skips cleanly when clean, baseline tier, or sun too low.
     pub fn draw_shadow(&self, encoder: &mut CommandEncoder) {
-        let Some(shadow) = self
-            .shadow
-            .as_ref()
-            .filter(|_| self.shadow_on && self.shadow_dirty)
-        else {
+        if !(self.shadow_on && self.shadow_dirty) {
+            return;
+        }
+        let (Some(shadow), Some(pipeline)) = (&self.shadow, &self.pipelines.shadow) else {
             return;
         };
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
@@ -212,7 +204,7 @@ impl super::VoxelRenderer {
             }),
             ..Default::default()
         });
-        pass.set_pipeline(&shadow.pipeline);
+        pass.set_pipeline(pipeline);
         pass.set_bind_group(0, &self.groups[0], &[]);
         pass.set_bind_group(1, &self.groups[1], &[]);
         pass.set_bind_group(2, &self.shadow_origin_group, &[]);

@@ -1,6 +1,6 @@
 //! 体素局的画面：材质包到纹理数组、准星目标的线框和裂纹、屏幕上的提示。
 
-use mw_graphics::voxel::pack::ShaderPack;
+use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::Renderer;
 use mw_play::FrameOutput;
 use mw_scene::scene::{crack::crack, outline, Cube};
@@ -13,14 +13,22 @@ pub fn enable(
     high: bool,
 ) -> Result<Vec<String>, String> {
     let (set, mut log) = crate::voxel_pack::tiles(blocks, named);
-    let tier = if high {
-        mw_graphics::voxel::pack::Tier::High
-    } else {
-        mw_graphics::voxel::pack::Tier::Baseline
-    };
-    let pack = ShaderPack::load(None, tier);
+    let pack = ShaderPack::load(None, tier(high));
     log.push(format!("着色器：{}", gpu.enable_voxels(&set, &pack)?));
     Ok(log)
+}
+
+fn tier(high: bool) -> Tier {
+    if high {
+        Tier::High
+    } else {
+        Tier::Baseline
+    }
+}
+
+/// 游戏中换光影档位。失败时画面仍是原来那档。
+pub fn set_shaders(gpu: &mut Renderer, high: bool) -> Result<(), String> {
+    gpu.set_shader_pack(&ShaderPack::load(None, tier(high)))
 }
 
 /// 雾跟着流式加载的视距走：远处的粗网格不会停在雾带里半透明地飘着，

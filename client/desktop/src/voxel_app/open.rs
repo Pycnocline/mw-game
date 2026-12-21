@@ -6,7 +6,7 @@ use glam::Vec2;
 use mw_play::VoxelGame;
 use std::{collections::HashSet, path::PathBuf, time::Instant};
 
-use super::{gamepad, pacing};
+use super::{gamepad, pacing, shaders};
 
 impl Play {
     /// 在已有的窗口上开一局：`world` 为存档目录（没有则不存档），`seed` 与 `profile` 只在新世界时起作用。
@@ -24,7 +24,7 @@ impl Play {
         let settings = crate::storage::load_settings().0;
         crate::storage::apply_locale(&settings.locale);
         let mut radius_h = 0;
-        let setup = (|| -> Result<(VoxelGame, Overlay, VoxelUi), String> {
+        let setup = (|| -> Result<_, String> {
             let (models, problems) = crate::voxel_pack::models();
             problems.iter().for_each(|p| eprintln!("{p}"));
             let (budget, view_cfg) = pacing::requested_view(&settings);
@@ -48,17 +48,10 @@ impl Play {
             );
             overlay.load_vitals(&mut game);
             let vui = VoxelUi::in_world(&game)?;
-            for line in view::enable(
-                &mut shell.gpu,
-                &game.tile_blocks(),
-                &game.tile_names(),
-                high,
-            )? {
-                eprintln!("{line}");
-            }
-            Ok((game, overlay, vui))
+            let shaders = shaders::Shaders::start(&mut shell.gpu, &game, high, settings.shaders)?;
+            Ok((game, overlay, vui, shaders))
         })();
-        let (game, overlay, vui) = match setup {
+        let (game, overlay, vui, shaders) = match setup {
             Ok(ready) => ready,
             Err(e) => {
                 if let Some(dir) = world.as_deref().filter(|_| is_new && !existed) {
@@ -83,6 +76,7 @@ impl Play {
             next_frame: Instant::now(),
             display: Default::default(),
             present: String::new(),
+            shaders,
             start: Instant::now(),
             locked: false,
             mouse: Vec2::ZERO,

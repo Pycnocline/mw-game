@@ -56,18 +56,12 @@ impl Play {
             overlay.start_audio(crate::voxel_pack::pack_dir());
             overlay.net = Some(NetHudState::connecting());
             let vui = VoxelUi::in_world(&game)?;
-            for line in view::enable(
-                &mut shell.gpu,
-                &game.tile_blocks(),
-                &game.tile_names(),
-                high,
-            )? {
-                eprintln!("{line}");
-            }
+            let shaders =
+                super::shaders::Shaders::start(&mut shell.gpu, &game, high, settings.shaders)?;
             let session = NetSession::connect_with_source(cfg, game.registry_arc(), source, req_rx);
-            Ok((game, overlay, vui, session))
+            Ok((game, overlay, vui, shaders, session))
         })();
-        let (game, overlay, vui, session) = match setup {
+        let (game, overlay, vui, shaders, session) = match setup {
             Ok(ready) => ready,
             Err(e) => return Err((shell, e)),
         };
@@ -88,6 +82,7 @@ impl Play {
             next_frame: now,
             display: Default::default(),
             present: String::new(),
+            shaders,
             start: now,
             locked: false,
             mouse: Vec2::ZERO,

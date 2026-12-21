@@ -94,12 +94,19 @@ impl Renderer {
         pack: &voxel::pack::ShaderPack,
     ) -> Result<String, String> {
         let s = &self.screen;
-        let v = voxel::VoxelRenderer::new(
-            &s.device, &s.queue, s.format, s.samples, s.mdi, tiles, pack,
-        )?;
+        let v = voxel::VoxelRenderer::new(&s.device, &s.queue, s.output(), s.mdi, tiles, pack)?;
         let origin = v.pack_origin.clone();
         self.voxel = Some(v);
         Ok(origin)
+    }
+
+    /// 游戏中换着色器包，世界和贴图不重传。失败时返回原因，画面继续用原来那套。
+    pub fn set_shader_pack(&mut self, pack: &voxel::pack::ShaderPack) -> Result<(), String> {
+        let s = &self.screen;
+        match &mut self.voxel {
+            Some(v) => v.set_pack(&s.device, s.output(), pack),
+            None => Ok(()),
+        }
     }
 
     /// Chunk renderer, once enabled. Use it to feed meshes.

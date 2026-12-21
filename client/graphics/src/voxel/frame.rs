@@ -33,7 +33,7 @@ impl VoxelRenderer {
             eye_time: eye.extend(seconds).to_array(),
             sun: f(sky.sun_dir, sky.daylight),
             fog: f(sky.fog, 0.),
-            range: [self.fog[0], self.fog[1], f32::from(self.srgb), 0.],
+            range: [self.fog[0], self.fog[1], f32::from(self.pipelines.srgb), 0.],
             zenith: f(sky.zenith, 0.),
             horizon: f(sky.horizon, 0.),
             light_vp: light_vp.to_cols_array(),
@@ -136,7 +136,7 @@ impl VoxelRenderer {
     }
 
     pub fn draw_sky(&self, pass: &mut RenderPass<'_>) {
-        pass.set_pipeline(&self.sky);
+        pass.set_pipeline(&self.pipelines.sky);
         pass.set_bind_group(0, &self.groups[0], &[]);
         pass.draw(0..3, 0..1);
     }
@@ -146,9 +146,9 @@ impl VoxelRenderer {
     pub fn draw(&self, pass: &mut RenderPass<'_>) {
         for translucent in [false, true] {
             pass.set_pipeline(if translucent {
-                &self.translucent
+                &self.pipelines.translucent
             } else {
-                &self.opaque
+                &self.pipelines.opaque
             });
             pass.set_bind_group(0, &self.groups[0], &[]);
             pass.set_bind_group(1, &self.groups[1], &[]);

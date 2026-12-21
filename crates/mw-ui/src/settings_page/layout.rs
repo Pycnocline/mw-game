@@ -13,6 +13,7 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::RenderDistance),
             Cell::Field(Field::DetailDistance),
             Cell::Field(Field::Fov),
+            Cell::Field(Field::Shaders),
             Cell::Field(Field::Vsync),
             Cell::Field(Field::FpsCap),
             Cell::Field(Field::ShowFps),

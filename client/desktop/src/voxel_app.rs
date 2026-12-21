@@ -32,6 +32,7 @@ mod remote_chat;
 mod remote_inv;
 mod remote_life;
 mod save;
+mod shaders;
 pub(crate) mod shell;
 mod shot;
 mod snapshot;
@@ -52,6 +53,7 @@ struct Play {
     next_frame: Instant,
     display: snapshot::Display,
     present: String,
+    shaders: shaders::Shaders,
     start: Instant,
     locked: bool,
     mouse: Vec2,

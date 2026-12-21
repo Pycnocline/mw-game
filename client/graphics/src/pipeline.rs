@@ -3,6 +3,13 @@ use wgpu::*;
 
 pub const DEPTH: TextureFormat = TextureFormat::Depth32Float;
 
+/// 场景画到哪种贴图上：颜色格式和采样数。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Output {
+    pub format: TextureFormat,
+    pub samples: u32,
+}
+
 pub struct Passes {
     pub sky: RenderPipeline,
     pub terrain: RenderPipeline,

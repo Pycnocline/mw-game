@@ -1,16 +1,15 @@
-//! Pipeline and bind-group construction for the chunk renderer.
+//! 区块渲染器里不随着色器包变化的资源：绑定布局、贴图和缓冲。管线见 [`super::pipeline_set`]。
 use super::pack::ShaderPack;
+use super::pipeline_set::{Layouts, PipelineSet};
 use super::shadow::{self, Shadow};
 use super::textures::{TileArray, TileSet};
 use super::{Globals, INITIAL_DRAWN_CAP, MAX_SHADOW, ORIGIN_BYTES};
-use crate::pipeline::DEPTH;
-use mw_scene::voxel::vertex::VERTEX_BYTES;
+use crate::pipeline::Output;
 use wgpu::*;
 
 pub(super) struct Built {
-    pub opaque: RenderPipeline,
-    pub translucent: RenderPipeline,
-    pub sky: RenderPipeline,
+    pub layouts: Layouts,
+    pub pipelines: PipelineSet,
     pub globals: Buffer,
     pub origins: Buffer,
     pub origin_layout: BindGroupLayout,
@@ -24,16 +23,11 @@ pub(super) struct Built {
 pub(super) fn build(
     device: &Device,
     queue: &Queue,
-    format: TextureFormat,
-    samples: u32,
+    output: Output,
     tiles: &TileSet,
     pack: &ShaderPack,
 ) -> Result<Built, String> {
     let validation = device.push_error_scope(ErrorFilter::Validation);
-    let module = device.create_shader_module(ShaderModuleDescriptor {
-        label: Some("voxel"),
-        source: ShaderSource::Wgsl(pack.source.as_str().into()),
-    });
     let uniform = |binding: u32, dynamic: bool, stage: ShaderStages| BindGroupLayoutEntry {
         binding,
         visibility: stage,
@@ -142,124 +136,21 @@ pub(super) fn build(
             }],
         }),
     ];
-    let sky_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
-        label: None,
-        bind_group_layouts: &[Some(&globals_layout)],
-        immediate_size: 0,
-    });
-    let pass_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
-        label: None,
-        bind_group_layouts: &[
-            Some(&globals_layout),
-            Some(&tiles_layout),
-            Some(&origin_layout),
-        ],
-        immediate_size: 0,
-    });
-    let shadow_layout = shadow::layout(device);
-    let high = pack.tier == super::pack::Tier::High;
-    let high_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
-        label: None,
-        bind_group_layouts: &[
-            Some(&globals_layout),
-            Some(&tiles_layout),
-            Some(&origin_layout),
-            Some(&shadow_layout),
-        ],
-        immediate_size: 0,
-    });
-    let world_layout = if high { &high_layout } else { &pass_layout };
-    let attributes = [
-        VertexAttribute {
-            format: VertexFormat::Float32x3,
-            offset: 0,
-            shader_location: 0,
-        },
-        VertexAttribute {
-            format: VertexFormat::Uint8x4,
-            offset: 12,
-            shader_location: 1,
-        },
-        VertexAttribute {
-            format: VertexFormat::Uint8x4,
-            offset: 16,
-            shader_location: 2,
-        },
-    ];
-    let buffers = [VertexBufferLayout {
-        array_stride: VERTEX_BYTES as u64,
-        step_mode: VertexStepMode::Vertex,
-        attributes: &attributes,
-    }];
-    let make =
-        |label: &str, layout: &PipelineLayout, vs: &str, fs: &str, blend: bool, sky: bool| {
-            device.create_render_pipeline(&RenderPipelineDescriptor {
-                label: Some(label),
-                layout: Some(layout),
-                vertex: VertexState {
-                    module: &module,
-                    entry_point: Some(vs),
-                    buffers: if sky { &[] } else { &buffers },
-                    compilation_options: Default::default(),
-                },
-                primitive: PrimitiveState {
-                    cull_mode: (!blend && !sky).then_some(Face::Back),
-                    ..Default::default()
-                },
-                depth_stencil: Some(DepthStencilState {
-                    format: DEPTH,
-                    depth_write_enabled: Some(!blend && !sky),
-                    depth_compare: Some(if sky {
-                        CompareFunction::Always
-                    } else {
-                        CompareFunction::LessEqual
-                    }),
-                    stencil: Default::default(),
-                    bias: Default::default(),
-                }),
-                multisample: MultisampleState {
-                    count: samples,
-                    ..Default::default()
-                },
-                fragment: Some(FragmentState {
-                    module: &module,
-                    entry_point: Some(fs),
-                    targets: &[Some(ColorTargetState {
-                        format,
-                        blend: blend.then_some(BlendState::ALPHA_BLENDING),
-                        write_mask: ColorWrites::ALL,
-                    })],
-                    compilation_options: Default::default(),
-                }),
-                cache: None,
-                multiview_mask: None,
-            })
-        };
-    let opaque = make("voxel opaque", world_layout, "vs", "opaque", false, false);
-    let translucent = make(
-        "voxel translucent",
-        world_layout,
-        "vs",
-        "translucent",
-        true,
-        false,
-    );
-    let shadow = shadow::create(
+    let layouts = Layouts::new(
         device,
-        &module,
-        &shadow_layout,
-        &pass_layout,
-        &buffers,
-        pack,
+        &globals_layout,
+        &tiles_layout,
+        &origin_layout,
+        shadow::layout(device),
     );
-    let sky = make("voxel sky", &sky_layout, "sky_vs", "sky_fs", false, true);
+    let pipelines = layouts.build(device, pack, output);
+    let shadow = layouts.shadow_map(device, pack);
     if let Some(e) = pollster::block_on(validation.pop()) {
         return Err(e.to_string());
     }
     Ok(Built {
-        opaque,
-        translucent,
-        sky,
+        layouts,
+        pipelines: pipelines?,
         globals,
         origins,
         origin_layout,

@@ -40,8 +40,9 @@ impl Play {
         self.apply_settings();
     }
 
-    /// 把设置里的垂直同步、视距和音频选项应用到显示与音效后端。
+    /// 把设置里的垂直同步、光影、视距和音频选项应用到显示与音效后端。
     pub(super) fn apply_settings(&mut self) {
+        self.apply_shaders();
         let s = &self.vui.ui.ui.settings;
         let (vsync, radius, detail) = (
             s.vsync,

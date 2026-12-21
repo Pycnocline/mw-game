@@ -1,7 +1,7 @@
 //! 设置项与滑块/开关控件之间的映射。
 
 use super::audio::SoundChannel;
-use super::{Field, Settings, FPS_CAPS, MAX_THREADS, MAX_VIEW_CHUNKS};
+use super::{Field, Settings, ShaderTier, FPS_CAPS, MAX_THREADS, MAX_VIEW_CHUNKS};
 use crate::keybinds::accessibility::HoldMode;
 
 fn flip_hold(mode: &mut HoldMode) {
@@ -121,6 +121,7 @@ impl Settings {
             Field::Volume => self.master_volume,
             Field::MuteUnfocused => self.audio.mute_unfocused as u8 as f32,
             Field::Vsync => self.vsync as u8 as f32,
+            Field::Shaders => self.shaders.fraction(),
             Field::FpsCap => {
                 let i = FPS_CAPS
                     .iter()
@@ -170,6 +171,7 @@ impl Settings {
             // 四档：自动、1×、2×、3×。
             Field::GuiScale => self.gui_scale = (t * 3.0).round(),
             Field::Volume => self.master_volume = (t * 20.0).round() / 20.0,
+            Field::Shaders => self.shaders = ShaderTier::at(t),
             Field::FpsCap => {
                 let i = (t * (FPS_CAPS.len() - 1) as f32).round() as usize;
                 self.fps_cap = FPS_CAPS[i];
@@ -237,6 +239,7 @@ impl Settings {
                 n => format!("{n}"),
             },
             Field::Vsync => on_off(self.vsync),
+            Field::Shaders => crate::i18n::tr(self.shaders.label_key()),
             Field::ShowFps => on_off(self.show_fps),
             Field::LookPanel => on_off(self.look_panel),
             Field::AdvancedTips => on_off(self.advanced_tips),

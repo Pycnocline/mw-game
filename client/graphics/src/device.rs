@@ -1,5 +1,5 @@
 use crate::device_select::{pick_mode, supports_mdi, OPTIONAL_FEATURES};
-use crate::pipeline::{attachment, DEPTH};
+use crate::pipeline::{attachment, Output, DEPTH};
 use wgpu::*;
 
 /// 显卡与图形后端的详细参数，供诊断工具记录。不依赖任何遥测库。
@@ -194,6 +194,14 @@ impl Screen {
             surface,
             modes,
         })
+    }
+
+    /// 场景画到窗口时的颜色格式和采样数。
+    pub fn output(&self) -> Output {
+        Output {
+            format: self.format,
+            samples: self.samples,
+        }
     }
 
     /// Whether the window frame can be copied out for a screenshot.
