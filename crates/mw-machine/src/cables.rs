@@ -239,8 +239,6 @@ impl CableMap {
         }
         links.extend(self.transformers.links(&index, &self.wires.at));
         let bus = self.bus.nodes(index.len());
-        let (bus_links, stations) = self.bus.links(&index, &self.wires.at, &bus);
-        links.extend(bus_links);
         let mut nodes = index.len() + bus.len();
         let mut attach = BTreeMap::new();
         let mut sorted = terminals.to_vec();
@@ -255,6 +253,8 @@ impl CableMap {
                 }),
             );
         }
+        let (bus_links, stations) = self.bus.links(&index, &self.wires.at, &bus, &attach);
+        links.extend(bus_links);
         (
             Network {
                 nodes,

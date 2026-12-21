@@ -94,6 +94,18 @@ impl Industry {
         }
     }
 
+    /// 电网第 `index` 条链路的种类，机器窗口用它区分线缆、端站与远程链路的过载。
+    pub fn link_kind(&self, index: usize) -> Option<mw_power::LinkKind> {
+        self.shop
+            .factory
+            .plant
+            .grid()
+            .spec()
+            .links
+            .get(index)
+            .map(|l| l.kind)
+    }
+
     /// 只读访问指定位置的机器，没有则返回 `None`。
     pub fn read_machine<R>(&self, pos: BlockPos, f: impl FnOnce(&Machine) -> R) -> Option<R> {
         self.shop.read_machine(pos, f)

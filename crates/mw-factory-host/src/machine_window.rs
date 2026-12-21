@@ -6,7 +6,7 @@
 
 use crate::FactoryState;
 use mw_machine::{Block, MachineView, Status};
-use mw_power::{TermStatus, Wait};
+use mw_power::{LinkKind, TermStatus, Wait};
 use mw_world::BlockPos;
 
 /// 状态大类：运转、停摆（电网没给够）、闲置（没活干）。
@@ -72,7 +72,8 @@ pub struct GeneratorWindow {
     pub fuel_items: Vec<(String, u64)>,
 }
 
-fn wait_code(w: Wait) -> u8 {
+/// `link` 是被占满的那条链路的种类（若知道）：7 为远程链路，8 为母线端站。
+fn wait_code(w: Wait, link: impl Fn(usize) -> Option<LinkKind>) -> u8 {
     match w {
         Wait::None => 0,
         Wait::Status(TermStatus::Overvoltage) => 1,
@@ -80,7 +81,11 @@ fn wait_code(w: Wait) -> u8 {
         Wait::Status(TermStatus::NoSupply) | Wait::NoPath => 3,
         Wait::Status(TermStatus::Ok) | Wait::SourceShort => 4,
         Wait::PortLimit => 5,
-        Wait::Link(_) => 6,
+        Wait::Link(i) => match link(i) {
+            Some(LinkKind::Remote) => 7,
+            Some(LinkKind::Terminal { .. }) => 8,
+            _ => 6,
+        },
     }
 }
 
@@ -110,7 +115,11 @@ impl FactoryState {
         let machine = ind.read_machine(pos, |m| {
             let (state, reason, item) = match m.status() {
                 Status::Running => (WindowState::Running, 0, None),
-                Status::Paused(w) => (WindowState::Paused, wait_code(w), None),
+                Status::Paused(w) => (
+                    WindowState::Paused,
+                    wait_code(w, |i| ind.link_kind(i)),
+                    None,
+                ),
                 Status::Idle(b) => {
                     let (code, item) = match b {
                         Block::NoOrder => (1, None),
@@ -176,3 +185,6 @@ impl FactoryState {
         })
     }
 }
+
+#[cfg(test)]
+mod wait_tests;
