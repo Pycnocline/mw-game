@@ -58,6 +58,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 223 // 生物类后期分组的分片物品（11 个分组 item 条目合计 17+20+30+30+25+12+15+20+30+18+6）
             + 189 // 生物类首期 14 个分组的分片物品（item 条目合计，减去归属玩法包的 5 个）
             + EXTRA
+            + 1 // 同频箱单独追加一个放置物品，配方数不变。
             + 3 * usize::from(farm)
             + 5 * usize::from(husb)
             + 3 * usize::from(comb)
