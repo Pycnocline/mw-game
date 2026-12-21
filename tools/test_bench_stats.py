@@ -115,8 +115,17 @@ class CompareTests(unittest.TestCase):
         self.assertTrue(bench_judge.undecided(batches))
 
     def test_unconfirmed_slowdown_is_reported(self):
-        rows, _ = self.merged((1, 1.3), (1, 1), (1, 1))
+        rows, batches = self.merged((1, 1.3), (1, 1.3), (1, 1.3))
+        for batch in batches[1:]:
+            batch[0]["metrics"]["mean"]["verdict"] = "same"
+        rows[0]["metrics"]["mean"]["verdict"] = "maybe-slower"
+        bench_judge.merge(rows, batches)
         self.assertIn("变慢但不确定", bench_judge.headline(rows))
+
+    def test_one_odd_batch_is_not_reported_when_pooled_is_flat(self):
+        rows, batches = self.merged((1, 1.3), (1, 1), (1, 1))
+        self.assertEqual(batches[0][0]["metrics"]["mean"]["verdict"], "slower")
+        self.assertEqual(rows[0]["metrics"]["mean"]["verdict"], "same")
 
     def test_alloc_regression_needs_no_repeat(self):
         rows = bench_judge.compare_case(series(rounds(5)), series(rounds(5, seed=2), allocs=20.0))

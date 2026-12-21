@@ -54,10 +54,10 @@ def merge(pooled, batches):
     for n, name, m in timed(pooled):
         seen = [v.get((n, name)) for v in votes]
         settled = [w for w in ("slower", "faster") if seen.count(w) >= 2]
-        changed = m["verdict"] != "same"
         if settled:
             m["verdict"] = settled[0]
-        elif changed or any(w in ("slower", "faster") for w in seen):
+        elif m["verdict"] != "same":
+            # 合并后仍过线才算拿不准；单批过线而合并后持平，是那一批的偶然。
             m["verdict"] = "maybe-slower" if m["head"] > m["base"] else "maybe-faster"
         m["batches"] = seen
 
