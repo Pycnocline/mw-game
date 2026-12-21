@@ -1,0 +1,16 @@
+{
+ "group": "tools-area-builder-later",
+ "entries": [
+  {"id": "base:area_builder_l1", "kind": "block", "tier": 3, "fields": {"class": "tool", "ops": ["fill", "clear", "replace", "copy", "paste"], "region_edge_limit": 16, "blocks_per_second": 20, "energy_per_block": 10, "line_tier": 3, "provisional": true}},
+  {"id": "base:area_builder_l2", "kind": "block", "tier": 4, "fields": {"class": "tool", "ops": ["fill", "clear", "replace", "copy", "paste"], "region_edge_limit": 32, "blocks_per_second": 80, "energy_per_block": 10, "line_tier": 4, "provisional": true}},
+  {"id": "base:area_builder_l3", "kind": "block", "tier": 5, "fields": {"class": "tool", "ops": ["fill", "clear", "replace", "copy", "paste"], "region_edge_limit": 64, "blocks_per_second": 320, "energy_per_block": 10, "line_tier": 5, "provisional": true}},
+  {"id": "base:measure_tape", "kind": "item", "tier": 0, "fields": {"class": "tool", "points": 2, "shows": ["distance_xyz", "volume"], "dotted_line_ms": 60000, "places_blocks": false, "consumed": false}},
+  {"id": "base:area_upgrade_blank", "kind": "item", "tier": 3, "fields": {"class": "upgrade", "base_material": true, "crafted_with_target_upgrade": true, "max_per_builder": 2}},
+  {"id": "base:area_upgrade_rate", "kind": "item", "tier": 4, "fields": {"class": "upgrade", "rate_multiplier": 2, "energy_per_block_multiplier": 1, "max_per_builder": 2}},
+  {"id": "base:area_upgrade_saving", "kind": "item", "tier": 4, "fields": {"class": "upgrade", "energy_per_block_divisor": 2, "conflicts_with_rate": false, "max_per_builder": 2}},
+  {"id": "base:area_link", "kind": "item", "tier": 3, "fields": {"class": "upgrade", "pulls_from_network": true, "returns_to_network": true, "without_link": "backpack_only"}},
+  {"id": "base:ui_area_mode_move", "kind": "data", "fields": {"class": "ui", "clears_source": true, "places_target": true, "counts_undo_both": true, "counts_energy_both": true}},
+  {"id": "base:ui_area_mode_route", "kind": "data", "fields": {"class": "ui", "lays": ["cable", "pipe", "rail"], "auto_corner_shape": true, "stops_when_short": "current_position"}},
+  {"id": "base:surveyor_stake", "kind": "block", "tier": 0, "fields": {"class": "tool", "marks_corner": true, "dotted_frame_between_two": true, "selection_for": ["area_builder", "blueprint"]}}
+ ]
+}
