@@ -3,7 +3,7 @@
 
 use crate::hash::{below, hash2, hash3};
 use crate::palette::{BlockId, Palette};
-use crate::terrain::{HeightSource, SEA_LEVEL};
+use crate::terrain::HeightSource;
 
 const CELL: i64 = 96;
 const MARGIN: i64 = 16;
@@ -19,6 +19,15 @@ pub struct DepositKind {
     pub companions: Vec<(BlockId, u32)>,
     pub trace: Option<(BlockId, u32)>,
     pub root: BlockId,
+    /// 地表露头的方块与列数。`None` 沿用旧规则：写主矿方块、最多 4 列。
+    pub outcrop: Option<Outcrop>,
+}
+
+/// 某种矿床的地表露头。列数待平衡。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Outcrop {
+    pub block: BlockId,
+    pub count: usize,
 }
 
 impl DepositKind {
@@ -86,6 +95,7 @@ impl ScatteredDeposits {
             companions: comp.iter().map(|c| (o(*c), 2)).collect(),
             trace: Some((o(trace), 1)),
             root: p.root[root],
+            outcrop: None,
         };
         ScatteredDeposits {
             kinds: vec![
@@ -152,6 +162,16 @@ impl DepositSource for ScatteredDeposits {
 }
 
 impl Deposit {
+    /// 椭球体判定：格 (x, y, z) 是否在矿体内（不含矿根的特判），含边界抖动。
+    fn in_body(&self, seed: i64, k: &DepositKind, x: i64, y: i64, z: i64) -> bool {
+        let (dx, dy, dz) = (x - self.x, y - self.y, z - self.z);
+        let (r, ry) = (k.radius, (k.radius * 2 / 3).max(2));
+        let scaled = ((dx * dx + dz * dz) * ry * ry + dy * dy * r * r) * 100;
+        // 抖动最大 100：超过这个界限的格不必再算散列。
+        scaled <= r * r * ry * ry * 100
+            && scaled <= r * r * ry * ry * (55 + below(hash3(seed, 0x306, x, y, z), 46) as i64)
+    }
+
     /// 矿体内一格应放的方块；不在矿体内返回 `None`。中心为矿根。
     pub fn block_at(
         &self,
@@ -162,34 +182,28 @@ impl Deposit {
         z: i64,
     ) -> Option<BlockId> {
         let k = &kinds[self.kind];
-        let (dx, dy, dz) = (x - self.x, y - self.y, z - self.z);
-        if (dx, dy, dz) == (0, 0, 0) {
+        if (x - self.x, y - self.y, z - self.z) == (0, 0, 0) {
             return Some(k.root);
         }
-        let (r, ry) = (k.radius, (k.radius * 2 / 3).max(2));
-        let scaled = ((dx * dx + dz * dz) * ry * ry + dy * dy * r * r) * 100;
-        let jitter = 55 + below(hash3(seed, 0x306, x, y, z), 46) as i64;
-        if scaled > r * r * ry * ry * jitter {
-            return None;
-        }
-        Some(k.pick(hash3(seed, 0x307, x, y, z)))
+        self.in_body(seed, k, x, y, z)
+            .then(|| k.pick(hash3(seed, 0x307, x, y, z)))
     }
 
-    /// 地表露头：矿床正上方少量地表列，内含主矿。仅出现在海平面以上。
-    pub fn outcrop_columns(&self, seed: i64, height: &dyn HeightSource) -> Vec<(i64, i64)> {
-        let mut cols = Vec::new();
-        for i in 0..4u64 {
-            let h = hash3(seed, 0x308, self.x, self.z, i as i64);
-            let (dx, dz) = (
-                below(h, 7) as i64 - 3,
-                below(h.rotate_left(32), 7) as i64 - 3,
-            );
-            let (x, z) = (self.x + dx, self.z + dz);
-            if height.surface(seed, x, z) > SEA_LEVEL && !cols.contains(&(x, z)) {
-                cols.push((x, z));
+    /// 矿体的格数（含矿根），即 `block_at` 返回 `Some` 的格数，不挖不放任何方块。
+    pub fn body_cells(&self, seed: i64, kinds: &[DepositKind]) -> u64 {
+        let k = &kinds[self.kind];
+        let r = k.radius;
+        let mut n = 1;
+        for y in self.y - r..=self.y + r {
+            for z in self.z - r..=self.z + r {
+                for x in self.x - r..=self.x + r {
+                    n += u64::from(
+                        (x, y, z) != (self.x, self.y, self.z) && self.in_body(seed, k, x, y, z),
+                    );
+                }
             }
         }
-        cols
+        n
     }
 }
 
@@ -201,37 +215,6 @@ mod tests {
     fn default_table() -> ScatteredDeposits {
         let mut reg = mw_world::Registry::new();
         ScatteredDeposits::native_default(&Palette::register(&mut reg).unwrap())
-    }
-
-    struct Flat;
-    impl HeightSource for Flat {
-        fn surface(&self, _seed: i64, _x: i64, _z: i64) -> i64 {
-            SEA_LEVEL + 10
-        }
-    }
-
-    /// 露头偏移 dx、dz 各自独立，且都覆盖 -3..=3 全部七个取值（旧实现 dz 恒为 -3）。
-    #[test]
-    fn outcrop_offsets_are_independent_on_both_axes() {
-        let (mut xs, mut zs) = (
-            std::collections::BTreeSet::new(),
-            std::collections::BTreeSet::new(),
-        );
-        for i in 0..200 {
-            let d = Deposit {
-                x: i * 97,
-                y: 30,
-                z: -i * 61,
-                kind: 0,
-            };
-            for (x, z) in d.outcrop_columns(9, &Flat) {
-                xs.insert(x - d.x);
-                zs.insert(z - d.z);
-            }
-        }
-        let all: std::collections::BTreeSet<i64> = (-3..=3).collect();
-        assert_eq!(xs, all);
-        assert_eq!(zs, all);
     }
 
     #[test]

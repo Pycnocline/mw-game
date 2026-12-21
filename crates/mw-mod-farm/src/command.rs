@@ -20,6 +20,9 @@ impl FarmSystem {
             .ok_or("未知作物".into())
     }
     pub(super) fn apply(&mut self, args: &[&str]) -> Result<(), String> {
+        if let Some(done) = self.module_command(args) {
+            return done;
+        }
         if let Some(done) = self.seed_command(args) {
             return done;
         }
@@ -120,6 +123,8 @@ impl FarmSystem {
                     return Err("温室里还有作物，不能换控制器".into());
                 }
                 self.house = Greenhouse::new(tier);
+                // 模块跟着旧控制器一起拆下。
+                self.gh_modules = Default::default();
                 self.slots.clear();
             }
             ["shift", t, h] => self.house.set_shift(number(t)?, number(h)?)?,

@@ -36,12 +36,6 @@ fn take(d: &mut Dec<'_>, version: u32) -> Result<Pos, String> {
 
 type Slots = BTreeMap<usize, (u16, Option<u64>)>;
 impl FarmSystem {
-    /// 控制器档位。规则库没有读档位的接口，这里取温室编码的第二个字节（编码版本之后即档位）。
-    pub(super) fn tier(&self) -> u8 {
-        let mut e = Enc::new();
-        self.house.encode(&mut e);
-        e.finish()[1]
-    }
     pub(super) fn inspect(&self) -> Result<Slots, String> {
         let mut e = Enc::new();
         self.house.encode(&mut e);
@@ -137,6 +131,8 @@ impl FarmSystem {
         for (&(c, g, f, r), &n) in &self.seeds {
             e.u16(c).u8(g).u8(f).u8(r).u64(n);
         }
+        e.u8(self.gh_modules.growth)
+            .u8(self.gh_modules.harvest.into());
         e.finish()
     }
     pub(super) fn decode(&self, version: u32, bytes: &[u8]) -> Result<Self, String> {
@@ -256,6 +252,18 @@ impl FarmSystem {
                 {
                     return Err("种子库存档非法".into());
                 }
+            }
+        }
+        s.gh_modules = Default::default();
+        if version >= 4 {
+            s.gh_modules.growth = d.u8()?;
+            s.gh_modules.harvest = match d.u8()? {
+                0 => false,
+                1 => true,
+                _ => return Err("温室模块存档非法".into()),
+            };
+            if !s.gh_modules.fits(s.house.tier()) {
+                return Err("温室模块存档非法".into());
             }
         }
         d.finish()?;

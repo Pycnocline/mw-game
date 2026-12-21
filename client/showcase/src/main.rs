@@ -141,6 +141,7 @@ fn run() -> Result<bool, String> {
     let mut burners = plants::build(&mut game)?;
     let mut atoms = reactors::build(&mut game)?;
     let mut particles = mw_showcase::endgame::build(&mut game)?;
+    let mut tower = mw_showcase::tower::build(&mut game)?;
     let mut spells = mw_showcase::magic::build(&mut game)?;
     lap("zones");
     let (mut big, mods) = mega::build(&mut game, o.mega, mega::WARM_MS)?;
@@ -218,6 +219,7 @@ fn run() -> Result<bool, String> {
         .lines
         .extend(mw_showcase::endgame::verify(&mut game)?);
     spells.lines.extend(mw_showcase::magic::verify(&mut game)?);
+    tower.lines.extend(mw_showcase::tower::verify(&mut game)?);
     lap("verify");
     big.lines
         .extend(mega::sample(&mut game, &mods, 25, "读档后：")?);
@@ -249,6 +251,7 @@ fn run() -> Result<bool, String> {
         burners,
         atoms,
         particles,
+        tower,
         spells,
         big,
     ];

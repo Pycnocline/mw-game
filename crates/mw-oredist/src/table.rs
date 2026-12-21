@@ -14,6 +14,9 @@ impl std::error::Error for TableError {}
 
 pub type Part = (String, u32);
 
+/// 没有写 `outcrop_count` 的矿床的露头列数（待平衡）。
+pub const DEFAULT_OUTCROP_COLUMNS: u32 = 4;
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Kind {
@@ -25,6 +28,12 @@ pub struct Kind {
     pub companions: Vec<Part>,
     pub trace: Option<Part>,
     pub root: u8,
+    /// 地表露头方块名（不含前缀）。缺省时由主矿推出：基础矿用各自的露头，其余用通用露头。
+    #[serde(default)]
+    pub outcrop: Option<String>,
+    /// 每个矿床的露头列数（待平衡），缺省 4。
+    #[serde(default)]
+    pub outcrop_count: Option<u32>,
 }
 
 impl Kind {

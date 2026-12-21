@@ -188,6 +188,12 @@ impl AuthorityGrants {
         }
     }
 
+    /// 玩家能否改这个区块：未被封禁、踢出或不在白名单，且在授权范围内。不看在线与订阅状态，
+    /// 网页指令在玩家离线时也按它核对。
+    pub(super) fn may_edit(&self, player: PlayerId, pos: ChunkPos) -> bool {
+        self.policy.check_allowed(player).is_ok() && self.granted(player, pos)
+    }
+
     fn granted(&self, player: PlayerId, pos: ChunkPos) -> bool {
         self.regions
             .permits(player, pos, false, self.visible.contains(&(player, pos)))

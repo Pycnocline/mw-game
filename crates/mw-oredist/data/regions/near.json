@@ -62,7 +62,9 @@
         "ore_quartz",
         1
       ],
-      "root": 5
+      "root": 5,
+      "outcrop": "outcrop_titanium",
+      "outcrop_count": 4
     },
     {
       "id": "near_silver",

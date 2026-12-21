@@ -111,9 +111,10 @@ impl Stage for OreStage {
                     }
                 }
             }
-            for (x, z) in d.outcrop_columns(ctx.seed, ctx.height) {
+            let block = d.outcrop_block(kinds);
+            for (x, z) in d.columns(ctx.seed, ctx.height, kinds) {
                 let y = ctx.height.surface(ctx.seed, x, z);
-                chunk.set(x, y, z, kinds[d.kind].main.0);
+                chunk.set(x, y, z, block);
             }
         }
     }

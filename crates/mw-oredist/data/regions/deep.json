@@ -62,7 +62,9 @@
         "ore_quartz",
         1
       ],
-      "root": 10
+      "root": 10,
+      "outcrop": "outcrop_iridium",
+      "outcrop_count": 2
     }
   ],
   "specialty": [

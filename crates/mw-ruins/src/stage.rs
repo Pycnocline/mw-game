@@ -18,6 +18,8 @@ pub struct RuinBlocks {
     pub doors: [BlockId; 3],
     /// 与能级封门分开，供探岩杆发现这条捷径。
     pub hidden_door: BlockId,
+    /// 档案柜：近域、远域、深层。
+    pub archives: [BlockId; 3],
 }
 
 impl RuinBlocks {
@@ -35,6 +37,7 @@ impl RuinBlocks {
             Door(n @ 1..=3) => self.doors[usize::from(n - 1)],
             Door(_) => self.brick,
             HiddenDoor => self.hidden_door,
+            Archive(kind) => self.archives[kind as usize],
         }
     }
 }
@@ -48,6 +51,8 @@ pub struct IslandBlocks {
     pub cluster: [BlockId; 3],
     pub specialty: [BlockId; 3],
     pub ore: [BlockId; 3],
+    /// 簇下露头：晶石、熔渣、冻土。冻土没有露头方块，为 `None`。
+    pub outcrop: [Option<BlockId>; 3],
 }
 
 impl IslandBlocks {
@@ -60,6 +65,10 @@ impl IslandBlocks {
             Cluster => self.cluster,
             Specialty => self.specialty,
             Ore => self.ore,
+            Outcrop => {
+                let i = theme as usize;
+                return self.outcrop[i].unwrap_or(self.rock[i]);
+            }
         };
         ids[theme as usize]
     }

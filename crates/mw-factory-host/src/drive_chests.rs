@@ -54,6 +54,12 @@ impl FactoryState {
             device_events,
             |pos| structures.formed_info(pos),
         );
+        self.vault_towers.apply(
+            &mut self.industry.shop.factory,
+            world,
+            device_events,
+            |pos| structures.formed_info(pos),
+        );
         self.endgame
             .apply(&mut self.industry.shop.factory, world, device_events);
         self.drain_endgame();

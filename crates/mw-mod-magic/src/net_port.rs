@@ -1,7 +1,7 @@
 //! 存储网络的四种端口：转换口、供给口、导入口、导出口。
 //!
-//! 端口不存谐质，只有一个罐侧缓冲（总量 [`PORT_BUFFER`]），由宿主把相邻谐罐或管道接到
-//! `fill`（灌入缓冲）与 `drain`（从缓冲取走）上。端口每个整秒对连着的终端结算一次：
+//! 端口接上贴着的谐罐（`set tank x y z`）后直接对罐结算；没接罐时对自己的缓冲
+//! （总量 [`PORT_BUFFER`]，`fill` 灌入、`drain` 取走）。端口每个整秒对连着的终端结算一次：
 //! - 转换口：`set mode in` 把缓冲整个吸进网络；`set mode out 谐质` 把该种自由谐质放进缓冲；
 //! - 导入口：`set allow 谐质…` 白名单，`set keep 谐质 数量` 保留量，每秒至多 20 谐；
 //! - 导出口：`set target 谐质 数量` 把缓冲补到目标量，每秒至多 20 谐；
@@ -45,12 +45,22 @@ impl PortKind {
     }
 }
 
+pub(crate) fn receipt(a: &Amounts) -> Vec<u8> {
+    let list: Vec<String> = a
+        .iter()
+        .map(|(k, n)| format!("{}={n}", kind_key(*k)))
+        .collect();
+    format!("buffer:{}", list.join(",")).into_bytes()
+}
+
 /// 一个端口的全部状态。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Port {
     pub(crate) kind: PortKind,
     pub(crate) link: Option<BlockPos>,
     pub(crate) buf: Amounts,
+    /// 贴着的谐罐；接上后端口直接对罐结算，不经缓冲。
+    pub(crate) tank: Option<BlockPos>,
     /// 转换口放出模式的谐质；`None` 表示吸入模式。
     pub(crate) out: Option<Kind>,
     pub(crate) allow: Vec<Kind>,
@@ -59,8 +69,37 @@ pub struct Port {
     pub(crate) batch: Option<u32>,
 }
 
-fn total(a: &Amounts) -> u32 {
+pub(crate) fn total(a: &Amounts) -> u32 {
     a.values().sum()
+}
+
+pub(crate) fn add(a: &mut Amounts, k: Kind, n: u32) {
+    if n > 0 {
+        *a.entry(k).or_insert(0) += n;
+    }
+}
+
+pub(crate) fn sub(a: &mut Amounts, k: Kind, n: u32) {
+    if let Some(v) = a.get_mut(&k) {
+        *v -= n;
+        if *v == 0 {
+            a.remove(&k);
+        }
+    }
+}
+
+/// 端口本秒对接的一侧：自己的缓冲，或贴着的谐罐。
+pub(crate) struct Side<'a> {
+    pub(crate) held: &'a mut Amounts,
+    pub(crate) cap: u32,
+    /// 谐罐只装一种谐质。
+    pub(crate) single: bool,
+}
+
+impl Side<'_> {
+    fn takes(&self, k: Kind) -> bool {
+        !self.single || self.held.keys().all(|h| *h == k)
+    }
 }
 
 impl Port {
@@ -69,6 +108,7 @@ impl Port {
             kind,
             link: None,
             buf: Amounts::new(),
+            tank: None,
             out: None,
             allow: Vec::new(),
             keep: Amounts::new(),
@@ -79,27 +119,7 @@ impl Port {
 
     /// 拆除回执：缓冲里的谐质，宿主决定怎么还。
     pub(crate) fn receipt(&self) -> Vec<u8> {
-        let list: Vec<String> = self
-            .buf
-            .iter()
-            .map(|(k, n)| format!("{}={n}", kind_key(*k)))
-            .collect();
-        format!("buffer:{}", list.join(",")).into_bytes()
-    }
-
-    fn add(&mut self, k: Kind, n: u32) {
-        if n > 0 {
-            *self.buf.entry(k).or_insert(0) += n;
-        }
-    }
-
-    fn sub(&mut self, k: Kind, n: u32) {
-        if let Some(v) = self.buf.get_mut(&k) {
-            *v -= n;
-            if *v == 0 {
-                self.buf.remove(&k);
-            }
-        }
+        receipt(&self.buf)
     }
 
     /// 端口自己的操作：设置、灌入、取走。
@@ -107,15 +127,14 @@ impl Port {
         match (op, args) {
             ("fill", [k, n]) => {
                 let (k, n): (Kind, u32) = (parse_kind(k)?, parse(n)?);
-                let room = PORT_BUFFER - total(&self.buf);
-                let got = n.min(room);
-                self.add(k, got);
+                let got = n.min(PORT_BUFFER - total(&self.buf));
+                add(&mut self.buf, k, got);
                 Ok(got.to_le_bytes().to_vec())
             }
             ("drain", [k, n]) => {
                 let k = parse_kind(k)?;
                 let got = parse::<u32>(n)?.min(self.buf.get(&k).copied().unwrap_or(0));
-                self.sub(k, got);
+                sub(&mut self.buf, k, got);
                 Ok(got.to_le_bytes().to_vec())
             }
             ("set", rest) => {
@@ -154,89 +173,91 @@ impl Port {
         Ok(())
     }
 
-    /// 对终端的网络结算一个整秒。返回是否有谐质移动。
-    pub(crate) fn step(&mut self, net: &mut Network) -> bool {
-        match self.kind {
-            PortKind::Converter => self.convert(net),
-            PortKind::Import => self.import(net),
-            PortKind::Export => self.export(net),
-            PortKind::Supply => self.supply(net),
-        }
+    /// 对终端的网络结算一个整秒。`side` 是端口接的谐罐，没接罐时用自己的缓冲。
+    /// 返回是否有谐质移动。
+    pub(crate) fn step(&mut self, net: &mut Network, side: Option<Side<'_>>) -> bool {
+        let mut buf = std::mem::take(&mut self.buf);
+        let mut side = side.unwrap_or(Side {
+            held: &mut buf,
+            cap: PORT_BUFFER,
+            single: false,
+        });
+        let moved = match self.kind {
+            PortKind::Converter => self.convert(net, &mut side),
+            PortKind::Import => self.import(net, &mut side),
+            PortKind::Export => self.export(net, &mut side),
+            PortKind::Supply => self.supply(net, &mut side),
+        };
+        self.buf = buf;
+        moved
     }
 
-    fn convert(&mut self, net: &mut Network) -> bool {
+    fn convert(&self, net: &mut Network, side: &mut Side<'_>) -> bool {
         let mut moved = 0;
         match self.out {
             None => {
-                let kinds: Vec<Kind> = self.buf.keys().copied().collect();
+                let kinds: Vec<Kind> = side.held.keys().copied().collect();
                 for k in kinds {
-                    let mut tank = self.buf[&k];
+                    let mut tank = side.held[&k];
                     moved += tank_to_network(net, k, &mut tank);
-                    self.buf.insert(k, tank);
+                    side.held.insert(k, tank);
                 }
-                self.buf.retain(|_, n| *n > 0);
+                side.held.retain(|_, n| *n > 0);
             }
-            Some(k) => {
-                let got = network_to_tank(net, k, PORT_BUFFER - total(&self.buf));
-                self.add(k, got);
-                moved = got;
+            Some(k) if side.takes(k) => {
+                moved = network_to_tank(net, k, side.cap - total(side.held));
+                add(side.held, k, moved);
             }
+            Some(_) => {}
         }
         moved > 0
     }
 
-    fn import(&mut self, net: &mut Network) -> bool {
+    fn import(&self, net: &mut Network, side: &mut Side<'_>) -> bool {
         let mut left = PORT_PER_S;
-        let mut any = false;
-        for k in self.allow.clone() {
+        for &k in &self.allow {
             let keep = self.keep.get(&k).copied().unwrap_or(0);
-            let mut tank = self.buf.get(&k).copied().unwrap_or(0);
-            let before = tank;
+            let before = side.held.get(&k).copied().unwrap_or(0);
             // 把可抽量限在本秒剩余额度内，多种谐质共用每秒 20 谐。
-            let shown = tank.min(keep.saturating_add(left));
+            let mut view = before.min(keep.saturating_add(left));
             let mut port = ImportPort::new(&[k]);
             port.set_keep(k, keep);
-            let mut view = shown;
             let m = port.step(net, k, &mut view, 1000);
-            tank = before - m;
             left -= m;
-            any |= m > 0;
-            self.buf.insert(k, tank);
+            sub(side.held, k, m);
         }
-        self.buf.retain(|_, n| *n > 0);
-        any
+        left < PORT_PER_S
     }
 
-    fn export(&mut self, net: &mut Network) -> bool {
+    fn export(&self, net: &mut Network, side: &mut Side<'_>) -> bool {
         let mut left = PORT_PER_S;
-        let mut any = false;
-        for (k, goal) in self.target.clone() {
-            let have = self.buf.get(&k).copied().unwrap_or(0);
-            let others = total(&self.buf) - have;
+        for (&k, &goal) in &self.target {
+            if !side.takes(k) {
+                continue;
+            }
+            let have = side.held.get(&k).copied().unwrap_or(0);
+            let others = total(side.held) - have;
             let goal = goal.min(have.saturating_add(left));
             let mut tank = have;
-            let m = ExportPort::default().step(net, k, &mut tank, goal, PORT_BUFFER - others, 1000);
+            let m = ExportPort::default().step(net, k, &mut tank, goal, side.cap - others, 1000);
             left -= m;
-            any |= m > 0;
-            if m > 0 {
-                self.add(k, m);
-            }
+            add(side.held, k, m);
         }
-        any
+        left < PORT_PER_S
     }
 
-    fn supply(&mut self, net: &mut Network) -> bool {
+    fn supply(&self, net: &mut Network, side: &mut Side<'_>) -> bool {
         let Some(batch) = self.batch else {
             return false;
         };
         // 一次最多领 SUPPLY_PER_S，缓冲放不下就这秒不领，预留保持原样。
-        if PORT_BUFFER - total(&self.buf) < SUPPLY_PER_S {
+        if side.cap - total(side.held) < SUPPLY_PER_S {
             return false;
         }
         let got = SupplyPort::default().claim(net, batch, 1000);
         let any = !got.is_empty();
         for (k, n) in got {
-            self.add(k, n);
+            add(side.held, k, n);
         }
         any
     }

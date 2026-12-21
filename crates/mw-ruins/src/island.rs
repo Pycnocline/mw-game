@@ -48,6 +48,22 @@ pub struct IslandPlan {
     pub specialty: [[i64; 3]; 3],
 }
 
+impl IslandPlan {
+    /// 露头的两格（岛顶面）：能量簇正下方一格，以及朝岛心的相邻一格。冻土岛没有露头。
+    /// 簇距岛心 d >= 2 且射线只沿一个轴，所以两格恒在岛内、互不相同，也不与岛心、簇、特产重合。
+    pub fn outcrops(&self) -> Option<[[i64; 3]; 2]> {
+        if self.theme == Theme::Tundra {
+            return None;
+        }
+        let [x, y, z] = self.cluster;
+        let [cx, _, cz] = self.center;
+        Some([
+            [x, y - 1, z],
+            [x - (x - cx).signum(), y - 1, z - (z - cz).signum()],
+        ])
+    }
+}
+
 pub fn island_in_cell(cfg: &IslandConfig, r: &dyn Rolls, cx: i64, cz: i64) -> Option<IslandPlan> {
     let roll = |slot| r.roll(SITE + slot, cx, 0, cz);
     if roll(0) >= cfg.present
@@ -93,6 +109,8 @@ pub enum IslandBlock {
     Cluster,
     Specialty,
     Ore,
+    /// 能量簇下方的露头，只出现在晶石与熔渣岛。
+    Outcrop,
 }
 
 /// 圆形平顶，向边缘逐渐变薄。只决定矿格的位置，采集量由调用方另算。
@@ -113,6 +131,9 @@ pub fn island_block_at(
     }
     if p.specialty.contains(&pos) {
         return Some(Specialty);
+    }
+    if p.outcrops().is_some_and(|o| o.contains(&pos)) {
+        return Some(Outcrop);
     }
     let [cx, cy, cz] = p.center;
     if y > cy

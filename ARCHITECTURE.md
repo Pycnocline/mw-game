@@ -39,6 +39,7 @@
 - `mw-magic` 是谐质成长线的内核：谐谱与按配方推导、析谐炉（输出保护）、谐锅、区域谐场与谐场塔、注谐稳定度与进度、谐能发电与防套利检查。只依赖 `mw-power`（仅测试引用 `mw-content` 读分片；析谐炉与发电走 `PowerClient` 与电网对接），物品用字符串键，不读世界、物品表和存档。内容数据与方块接线在后续批次。
 - `mw-reactor` 按整数资源量计算反应堆、堆室和聚变环三个模块的运行与停机。端口资源由调用方给出，不读取世界或电网。内容组规则（`power_*` 模块）测试读内容分片，因此仅测试引用 `mw-content`。
 - `mw-structure` 只识别多方块结构：蓝图、四向旋转、伸缩段、端口、缺口报告，事件触发重新检查，不读机器和电网。成形后的结构做什么由上一层读它的事件决定。 工业结构规则（`industry_structures_1`：炉膛工位、动态炉温、冷却器、端口解析）为纯整数函数，测试读内容分片，因此仅测试引用 `mw-content`。
+- `mw-enclosure` 只做自由围合空间的成形检测（巨型厂房用，见 #1531）：按列保存内部游程，返回缺口坐标与边界摘要，检测按格数预算分步推进，改动只重检碰到的那一间。哪些方块算墙和门由调用方分类，不认识厂房条件、机器与内容分片。
 - `mw-oredist` 加载区域矿表并计算矿团、流体田分布，复用地形与流体田类型，不创建世界或加载区块。
 - `mw-machine` 是加工机器（实现 `mw-payload` 的 `BlockEntityPayload`，域名 `machine`，只带输入、输出库存与未完成批次的投入，物品按键名）：配方、批次、进度、输出预留，以及按整数毫秒驱动机器与电网的 `Plant`。登记层提供工厂物品与方块入口，按旧版顺序穿插 `mw-sandbox` 的建材和家具。单机模拟只通过 `MachineView` 与 `ItemIo` 对外；`MachineFace` 是机器与物流线之间唯一的适配器，`Factory` 把传送带和流体管作为电网客户端与机器同钟运行。 `MachinesSave` 和 `PowerSave` 实现 `mw-save` 的 `Persist`：机器库存、订单、进行中的批次（物品按名称，经 `ItemNames`），以及发电机燃料和储能电量，都按方块位置存；读档时先停放，机器方块出现的那一刻取走，所以不必等区块加载完。
 - `mw-thermal` 结算热力转换及可再生发电，外界提供环境条件、可用燃料和存储空间，发电量交给调用方接入电网。内容组模块（如 `power_fuel_generators`）只做登记 id 到现有预设的查表，测试读内容分片，因此仅测试引用 `mw-content`。
@@ -109,7 +110,7 @@
 - `mw-mod-vault` 是库网、盘架、存储介质与访问权限接线模块，在 `mw-runtime` 中管理通道拓扑、盘架插拔、优先存取、`VaultChanged` 事件与容灾守恒。
 - `mw-mod-thermal` 是锅炉、汽轮机、燃料与可再生发电接线模块，在 `mw-runtime` 中推进锅炉升温产汽、汽轮机发电与转子磨损、风光可再生发电及 `ThermalGenerated` 事件。
 - `mw-mod-powerplant` 是大型多方块发电设备（大型焚烧炉等）的接线模块：结构蓝图在 `mw-structure::power_plants`，成形后这里按游戏时间运转，把每个能量口经 `mw_machine::Factory::set_site_terminals` 登记成电网发电源，口是普通工场机器（管线照常接），存档按控制器位置记设备状态与发电缓冲。不依赖 `mw-runtime` 与其他接线模块，由 `mw-factory-host` 在结构识别之后驱动，单机与服务端共用。
-- `mw-mod-endgame-site` 是终局设备在工场里的站点接线模块，目前接微粒收集器：收集器方块同时是一台无配方的单格机器（输出缓冲供管线与窗口）和电网里的五档负载端子（零容量储能当锚点，与大型发电设备的负载口同法），每个收集单元 `mw-endgame-grid::CollectorUnit` 满额拿到电才走进度，产出由 `mw-factory-host` 在每次推进之后搬进机器输出缓冲，缓冲满了单元攒到上限就停止申请电，存档按方块位置记单元并推进到存档时刻。只依赖 `mw-endgame-grid`、`mw-machine`、`mw-power`、`mw-world` 与 `mw-runtime`（清单），不引用宿主与别的接线模块；单机与服务端两个驱动入口都经 `mw-factory-host::FactoryState` 接入。分层储能塔、解析炉、催化熔炉与恒星熔炉尚未接线。
+- `mw-mod-endgame-site` 是终局设备在工场里的站点接线模块，目前接微粒收集器：收集器方块同时是一台无配方的单格机器（输出缓冲供管线与窗口）和电网里的五档负载端子（零容量储能当锚点，与大型发电设备的负载口同法），每个收集单元 `mw-endgame-grid::CollectorUnit` 满额拿到电才走进度，产出由 `mw-factory-host` 在每次推进之后搬进机器输出缓冲，缓冲满了单元攒到上限就停止申请电，存档按方块位置记单元并推进到存档时刻。只依赖 `mw-endgame`、`mw-endgame-grid`、`mw-machine`、`mw-power`、`mw-structure`、`mw-world` 与 `mw-runtime`（清单），不引用宿主与别的接线模块；单机与服务端两个驱动入口都经 `mw-factory-host::FactoryState` 接入。另接分层储能塔（`VaultSite`）：核心成形（蓝图 `mw-structure::vault_blueprint`，布局暂定）后第一个能量口登记成电网储能，容量取 `mw-endgame::vault_tower` 的层数公式，缺稳定器或拆层致存量超容时停止输入输出、存量按核心位置保留，存档进域 `workshop_vault_tower`；这里没有用 `mw-endgame-grid::TowerSite`，因为工场的电网端子由 `Factory` 统一管理。解析炉、催化熔炉与恒星熔炉尚未接线。
 - `mw-mod-gridstore` 是储能柜、抽水蓄能与输电接线模块，在 `mw-runtime` 中运行储能充放调度、水头调峰、输电容量校验、电力仪表计量与 `GridStoreDispatched` 事件。
 - `mw-mod-research` 是研究解锁图与能级成长接线模块，在 `mw-runtime` 中托管研究拓扑加载、研究台队列与样品扣料、算力按刻推进、能级门禁校验及 `ResearchUnlocked` 事件。
 - `mw-mod-diet` 是饮食与厨房协同接线模块，在 `mw-runtime` 中驱动玩家饥饿与四类营养时间衰减、菜品多样性阶梯加成、本地厨房原子规划扣料与 `MealEaten`/`DishCooked` 事件。

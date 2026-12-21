@@ -55,8 +55,12 @@ impl Growth {
         }
     }
     pub fn reap(&mut self, def: &CropDef, count: u8) -> Payout {
+        self.reap_bonus(def, count, 0)
+    }
+    /// 同 [`Self::reap`]，工效另加 `bonus_points` 个百分点。
+    pub fn reap_bonus(&mut self, def: &CropDef, count: u8, bonus_points: u32) -> Payout {
         let rate = def.rate_milli * u32::from(count);
-        let percent = yield_percent(self.traits.fruit);
+        let percent = yield_percent(self.traits.fruit) + bonus_points;
         let payout = match def.cap_items {
             Some(cap) => self.acc.add_capped(rate, percent, cap * u32::from(count)),
             None => Payout {

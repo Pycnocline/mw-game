@@ -58,7 +58,7 @@ WIRING = {
         "mw-endgame", "mw-endgame-grid", "mw-power", "mw-runtime",
     }),
     "mw-mod-endgame-site": ("crates/mw-mod-endgame-site", {
-        "mw-endgame-grid", "mw-machine", "mw-power", "mw-runtime", "mw-world",
+        "mw-endgame", "mw-endgame-grid", "mw-machine", "mw-power", "mw-runtime", "mw-structure", "mw-world",
     }),
     "mw-mod-factory": ("crates/mw-mod-factory", {
         "mw-runtime",

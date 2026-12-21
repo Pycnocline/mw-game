@@ -123,6 +123,20 @@ impl DrawList {
         self.cmds.push(DrawCmd::Item { rect, item, color });
     }
 
+    /// 把 `other` 横移 `dx` 后接在后面。铺满 `full_width` 的底色不移，避免露边。
+    pub(crate) fn append_shifted(&mut self, other: DrawList, dx: f32, full_width: f32) {
+        self.cmds.extend(other.cmds.into_iter().map(|mut c| {
+            match &mut c {
+                DrawCmd::Fill { rect, .. } if rect.w >= full_width => {}
+                DrawCmd::Fill { rect, .. }
+                | DrawCmd::Frame { rect, .. }
+                | DrawCmd::Item { rect, .. } => rect.x += dx,
+                DrawCmd::Text { x, .. } => *x += dx,
+            }
+            c
+        }));
+    }
+
     pub fn texts(&self) -> impl Iterator<Item = &str> {
         self.cmds.iter().filter_map(|c| match c {
             DrawCmd::Text { text, .. } => Some(text.as_str()),

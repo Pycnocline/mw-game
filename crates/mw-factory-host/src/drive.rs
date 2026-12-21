@@ -40,6 +40,10 @@ impl FactoryState {
             .apply(&mut self.industry.shop.factory, world, events, |pos| {
                 structures.formed_info(pos)
             });
+        self.vault_towers
+            .apply(&mut self.industry.shop.factory, world, events, |pos| {
+                structures.formed_info(pos)
+            });
         self.endgame
             .apply(&mut self.industry.shop.factory, world, events);
         self.drain_endgame();

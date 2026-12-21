@@ -1,4 +1,4 @@
-//! 终局设备的站点接线模块：目前接微粒收集器，放下方块即入网，按游戏时间产出星际微粒。
+//! 终局设备的站点接线模块：目前接微粒收集器与分层储能塔。微粒收集器放下方块即入网，按游戏时间产出星际微粒。
 //!
 //! 规则在 `mw-endgame` 的 `archive::Collector`，电网适配在 `mw-endgame-grid` 的 [`CollectorUnit`]，
 //! 本模块只管它们在世界里的落点：
@@ -13,17 +13,32 @@
 //!   存档字节先推进到存档时刻，事件之间的进度不丢；
 //! - 只依赖游戏时间，不读时钟。
 //!
-//! 只依赖底座与规则库：`mw-machine`、`mw-power`、`mw-world`、`mw-endgame-grid`，不引用宿主与别的接线模块。
-//! 分层储能塔（`TowerSite`）与解析炉、催化熔炉尚未接线，见 ARCHITECTURE.md。
+//! 分层储能塔（[`VaultSite`]）：核心 `base:vault_core` 成形（蓝图在 `mw-structure::vault_blueprint`，布局暂定）后，
+//! 第一个能量口（按位置排序）经 `Factory::set_site_terminals_for` 登记成电网储能，容量取规则库
+//! `mw_endgame::vault_tower::capacity_units(层数)`（每层 4 倍，一至八层），层数从核心往上数、从第 1 层起连续的储能层。
+//! 没有用 `mw-endgame-grid::TowerSite`：它直接往电网加储能，而工场的电网端子由 `Factory` 统一管理换线与退役。
+//!
+//! - 缺稳定器（核心东西南北各一）或存量高于现有层数的容量（拆了层）时，塔停止输入输出、存量按核心位置保留，
+//!   读数给出缺失的坐标或还要放出多少单位；补回后接回，存量不变；
+//! - 存档按核心位置记存量（域 `workshop_vault_tower`），层数由结构现场数出来；
+//! - 只依赖游戏时间，不读时钟。
+//!
+//! 只依赖底座与规则库：`mw-machine`、`mw-power`、`mw-world`、`mw-structure`、`mw-endgame`、`mw-endgame-grid`，
+//! 不引用宿主与别的接线模块。解析炉、催化熔炉尚未接线，见 ARCHITECTURE.md。
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
 mod client;
 mod save;
 mod site;
+mod vault;
+mod vault_parts;
+mod vault_save;
 
 pub use client::HOLD_MAX;
 pub use site::{EndgameSite, COLLECTOR_BLOCK, UNIT_POWER};
+pub use vault::{TowerReading, TowerStatus, VaultSite};
+pub use vault_parts::VaultParts;
 
 /// 玩法包静态清单，供依赖解析与离线冲突检查使用。
 pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
@@ -33,5 +48,5 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
     deps: &[],
     conflicts: &[],
     namespaces: &["endgame_site"],
-    domains: &["workshop_endgame_site"],
+    domains: &["workshop_endgame_site", "workshop_vault_tower"],
 };

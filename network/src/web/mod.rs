@@ -5,10 +5,12 @@
 //! 数据都放在存档目录的 `web/` 下：`gateway/`（设备令牌）、`columns.bin`、`fog.bin`。
 
 mod blocks;
+mod commands;
 mod fog;
 mod provider;
 mod shared;
 
+pub use commands::{Action, Job, WebOps};
 pub use fog::FogStore;
 pub use shared::{Shared, WebSetup};
 

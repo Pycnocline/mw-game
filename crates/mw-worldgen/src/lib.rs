@@ -28,6 +28,7 @@ pub mod lattice;
 pub mod lava;
 pub mod newworld;
 pub mod ores;
+pub mod outcrop;
 pub mod outer;
 pub mod palette;
 pub mod rare_ore;

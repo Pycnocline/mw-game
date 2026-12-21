@@ -1028,3 +1028,5 @@ ui.freq.data = Items with extra data cannot be stored here
 ui.freq.failed = Check the pairing, remaining charge and space
 ui.lookup.pick_hint = Click to view, Shift-click to pin, U on any item
 ui.lookup.page = {page}/{total} (click card)
+ui.lookup.fill = Fill Grid
+ui.lookup.fill_bench = Needs Workbench

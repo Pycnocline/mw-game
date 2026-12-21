@@ -8,7 +8,7 @@ use super::writer::SaveWriter;
 use crate::error::SaveError;
 use crate::generation::{DirIo, GenStore, SaveIo};
 use mw_world::{BlockId, Chunk, ChunkPos};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
@@ -51,7 +51,7 @@ pub struct Saver<Io: SaveIo + Send + 'static> {
     writer: SaveWriter<Io>,
     pending: Pending,
     domains: BTreeMap<String, (u64, Arc<[u8]>)>,
-    removed: BTreeSet<String>,
+    removed: BTreeMap<String, u64>,
     pub(super) dims: DimStage,
     meta: Option<(u64, Arc<[u8]>)>,
     seq: u64,
@@ -82,7 +82,7 @@ impl<Io: SaveIo + Send + 'static> Saver<Io> {
             writer: SaveWriter::spawn_with_unpin(store, unpin),
             pending: Pending::new(),
             domains: BTreeMap::new(),
-            removed: BTreeSet::new(),
+            removed: BTreeMap::new(),
             dims: DimStage::default(),
             meta: None,
             seq: 0,
@@ -121,8 +121,9 @@ impl<Io: SaveIo + Send + 'static> Saver<Io> {
     }
 
     pub fn stage_remove_domain(&mut self, name: &str) {
+        self.seq += 1;
         self.domains.remove(name);
-        self.removed.insert(name.to_string());
+        self.removed.insert(name.to_string(), self.seq);
     }
 
     pub fn stage_meta(&mut self, bytes: Arc<[u8]>) {
@@ -132,7 +133,7 @@ impl<Io: SaveIo + Send + 'static> Saver<Io> {
 
     /// 暂存但尚未提交的状态域：`Some(Some(字节))` 是待写入，`Some(None)` 是待删除，`None` 无暂存。
     pub fn staged_domain(&self, name: &str) -> Option<Option<Arc<[u8]>>> {
-        if self.removed.contains(name) {
+        if self.removed.contains_key(name) {
             return Some(None);
         }
         self.domains.get(name).map(|(_, b)| Some(Arc::clone(b)))
@@ -169,7 +170,7 @@ impl<Io: SaveIo + Send + 'static> Saver<Io> {
                 .collect(),
             chunks: self.pending.snapshot(),
             to_saved: Arc::clone(to_saved),
-            removed: self.removed.iter().cloned().collect(),
+            removed: self.removed.iter().map(|(n, s)| (n.clone(), *s)).collect(),
             dims: self.dims.build(),
         }
     }
@@ -219,8 +220,10 @@ impl<Io: SaveIo + Send + 'static> Saver<Io> {
                 self.domains.remove(n);
             }
         }
-        for n in &c.removed {
-            self.removed.remove(n);
+        for (n, s) in &c.removed {
+            if self.removed.get(n) == Some(s) {
+                self.removed.remove(n);
+            }
         }
         if self.meta.as_ref().map(|m| m.0) == c.meta && c.meta.is_some() {
             self.meta = None;

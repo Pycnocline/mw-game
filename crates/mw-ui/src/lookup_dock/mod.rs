@@ -5,18 +5,21 @@
 mod draw;
 mod events;
 
-use mw_items::lookup::search;
-use mw_items::{ItemId, ItemRegistry};
+use mw_items::lookup::{how_to_make, search, used_for, Availability};
+use mw_items::{Inventory, ItemId, ItemRegistry, Recipe};
 
 use crate::draw::Rect;
 use crate::theme::*;
 use crate::widgets::{grid_rects, grid_width};
+use crate::Data;
 
-/// 物品格每行个数。
-pub(crate) const COLS: usize = 5;
-/// 查询栏宽度：物品格宽度加两侧边距，同时放得下一张配方卡片。
+/// 物品格每行最多个数。
+const MAX_COLS: usize = 5;
+/// 查询栏的常规宽度：五列物品格加两侧边距，同时放得下一张配方卡片。
 pub const DOCK_WIDTH: f32 = 232.0;
-/// 查询栏与屏幕边缘的间距。
+/// 窄到这个宽度（四列）还放不下就不显示。
+pub const DOCK_MIN: f32 = 173.0;
+/// 查询栏与屏幕边缘、窗口之间的间距。
 const EDGE: f32 = 4.0;
 /// 物品格以下留给页签、名称与配方卡片的高度。
 const BOTTOM: f32 = 206.0;
@@ -56,17 +59,25 @@ impl Default for LookupDock {
     }
 }
 
-/// 窗口放得下查询栏时返回它的位置：`panel` 是当前窗口的外框，它右侧的空余
-/// 要容得下查询栏；放不下就返回 `None`，此时仍可用 `U` 打开整页配方查询。
-pub fn dock_rect(size: (f32, f32), panel: Rect) -> Option<Rect> {
-    let free = size.0 - panel.right() - EDGE;
-    (free >= DOCK_WIDTH && size.1 >= 200.0 + BOTTOM / 2.0).then(|| {
-        Rect::new(
-            size.0 - DOCK_WIDTH - EDGE,
-            EDGE,
-            DOCK_WIDTH,
-            size.1 - 2.0 * EDGE,
-        )
+/// 查询栏的摆法：`rect` 是它的位置，`shift` 是当前窗口为它让位要横移的距离（不大于 0）。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Placement {
+    pub rect: Rect,
+    pub shift: f32,
+}
+
+/// `panel` 是当前窗口居中时的外框。右侧够宽就不动窗口；不够就把窗口左移；
+/// 左移到底仍不够再缩窄查询栏；缩到 [`DOCK_MIN`] 还放不下返回 `None`。
+pub fn place(size: (f32, f32), panel: Rect) -> Option<Placement> {
+    let width = (size.0 - panel.w - 3.0 * EDGE).min(DOCK_WIDTH).floor();
+    if width < DOCK_MIN || size.1 < 200.0 + BOTTOM / 2.0 {
+        return None;
+    }
+    let x = size.0 - width - EDGE;
+    let shift = (x - EDGE - panel.right()).min(0.0).floor();
+    Some(Placement {
+        rect: Rect::new(x, EDGE, width, size.1 - 2.0 * EDGE),
+        shift,
     })
 }
 
@@ -94,6 +105,29 @@ impl LookupDock {
         (self.selected, self.mode, self.page) = (Some(item), mode, 0);
     }
 
+    /// 此刻卡片上显示的配方，连同它的缺料情况、页号与总页数。
+    pub(crate) fn current<'a>(
+        &self,
+        data: &Data<'a>,
+        inv: &Inventory,
+    ) -> Option<(&'a Recipe, Availability, usize, usize)> {
+        let item = self.selected?;
+        let mut list = match self.mode {
+            DockMode::HowToMake => how_to_make(data.recipes, item, inv),
+            DockMode::UsedFor => used_for(data.recipes, item, inv),
+        };
+        let total = list.len();
+        let page = self.page.min(total.checked_sub(1)?);
+        let (recipe, avail) = list.swap_remove(page);
+        Some((recipe, avail, page, total))
+    }
+
+    /// “摆进合成格”按钮的位置。
+    pub(crate) fn fill_button(rect: Rect) -> Rect {
+        let w = grid_width(Self::cols(rect));
+        Rect::new(rect.x + PAD, rect.bottom() - PAD - 22.0, w, 22.0)
+    }
+
     /// 对某个物品按查询键：第一次看怎么做，同一物品再按一次看能用来做什么。
     pub(crate) fn look_up(&mut self, item: ItemId) {
         let again = self.selected == Some(item) && self.mode == DockMode::HowToMake;
@@ -103,6 +137,11 @@ impl LookupDock {
             DockMode::HowToMake
         };
         self.show(item, mode);
+    }
+
+    pub(crate) fn cols(rect: Rect) -> usize {
+        let fit = (rect.w - 2.0 * PAD + SLOT_GAP) / (SLOT_SIZE + SLOT_GAP);
+        (fit.floor() as usize).clamp(1, MAX_COLS)
     }
 
     pub(crate) fn rows(rect: Rect) -> usize {
@@ -116,7 +155,12 @@ impl LookupDock {
         reg: &ItemRegistry,
         marks: &[String],
     ) -> Vec<(Rect, ItemId)> {
-        let rects = grid_rects(rect.x + PAD, rect.y + 58.0, COLS, Self::rows(rect));
+        let rects = grid_rects(
+            rect.x + PAD,
+            rect.y + 58.0,
+            Self::cols(rect),
+            Self::rows(rect),
+        );
         let mut list = self.cached(reg).into_owned();
         if self.query.is_empty() {
             let front: Vec<ItemId> = marks.iter().filter_map(|k| reg.id(k)).collect();
@@ -125,18 +169,24 @@ impl LookupDock {
         }
         rects
             .into_iter()
-            .zip(list.into_iter().skip(self.scroll * COLS))
+            .zip(list.into_iter().skip(self.scroll * Self::cols(rect)))
             .collect()
     }
 
     pub(crate) fn search_box(rect: Rect) -> Rect {
-        Rect::new(rect.x + PAD, rect.y + 28.0, grid_width(COLS), 24.0)
+        Rect::new(
+            rect.x + PAD,
+            rect.y + 28.0,
+            grid_width(Self::cols(rect)),
+            24.0,
+        )
     }
 
     /// 页签（0 怎么做，1 能用来做什么）。
     pub(crate) fn tab(rect: Rect, i: usize) -> Rect {
         let y = rect.y + 58.0 + Self::rows(rect) as f32 * (SLOT_SIZE + SLOT_GAP) + 4.0;
-        Rect::new(rect.x + PAD + i as f32 * 98.0, y, 94.0, 22.0)
+        let w = (grid_width(Self::cols(rect)) - 4.0) / 2.0;
+        Rect::new(rect.x + PAD + i as f32 * (w + 4.0), y, w, 22.0)
     }
 
     pub(crate) fn card_y(rect: Rect) -> f32 {

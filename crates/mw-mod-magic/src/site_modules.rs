@@ -29,6 +29,13 @@ pub const PORT_BLOCKS: [(&str, &str); 4] = [
     ("base:essence_export_port", "export"),
 ];
 
+/// 普通、加固、高密度谐罐方块，放置参数依次为 `tank`、`tank_reinforced`、`tank_dense`。
+pub const TANK_BLOCKS: [(&str, &str); 3] = [
+    ("base:essence_tank", "tank"),
+    ("base:essence_tank_reinforced", "tank_reinforced"),
+    ("base:essence_tank_dense", "tank_dense"),
+];
+
 /// 仪式祭台方块。
 pub const ALTAR_BLOCK: &str = "base:ritual_altar";
 
@@ -45,6 +52,7 @@ impl Module for EssenceStoreModule {
             "block",
             std::iter::once(STORE_BLOCK)
                 .chain(PORT_BLOCKS.map(|(b, _)| b))
+                .chain(TANK_BLOCKS.map(|(b, _)| b))
                 .map(str::to_owned),
         )?;
         b.system(EssenceNet::default())

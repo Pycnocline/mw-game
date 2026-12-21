@@ -153,7 +153,7 @@ fn commit<Io: SaveIo>(store: &mut GenStore<Io>, b: &SaveBatch) -> Result<Committ
     for (r, bytes) in regions {
         tx.put_region(r, bytes);
     }
-    for d in &b.removed {
+    for (d, _) in &b.removed {
         tx.remove_domain(d);
     }
     for (d, _, bytes) in &b.domains {
@@ -165,7 +165,7 @@ fn commit<Io: SaveIo>(store: &mut GenStore<Io>, b: &SaveBatch) -> Result<Committ
     for (d, r, _, bytes) in &b.dims.regions {
         tx.put_region_in(d, *r, bytes.to_vec());
     }
-    for (d, n) in &b.dims.removed {
+    for (d, n, _) in &b.dims.removed {
         tx.remove_domain_in(d, n);
     }
     for (d, n, _, bytes) in &b.dims.domains {

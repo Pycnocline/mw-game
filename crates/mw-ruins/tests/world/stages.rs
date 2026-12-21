@@ -44,6 +44,7 @@ fn ruins() -> RuinStage {
             marker: BlockId(2006),
             doors: [BlockId(2007), BlockId(2008), BlockId(2009)],
             hidden_door: BlockId(2010),
+            archives: [BlockId(2011), BlockId(2012), BlockId(2013)],
         },
     }
 }
@@ -58,6 +59,7 @@ fn islands() -> IslandStage {
             core: group(2060),
             cluster: group(2070),
             specialty: group(2080),
+            outcrop: [Some(BlockId(2090)), Some(BlockId(2091)), None],
         },
     }
 }

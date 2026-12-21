@@ -196,7 +196,7 @@ pub fn check_candidate(
         )
         .iter()
         .any(|d| {
-            d.outcrop_columns(wg.seed, &*wg.height)
+            d.columns(wg.seed, &*wg.height, wg.deposits.kinds())
                 .iter()
                 .any(|(ox, oz)| near(r, *ox, *oz))
         });

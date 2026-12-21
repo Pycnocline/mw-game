@@ -1,5 +1,6 @@
 //! 网关线程与权威线程共享的数据：地图列、迷雾、设备令牌和监听地址。
 
+use super::commands::{WebOps, WebSink};
 use super::fog::FogStore;
 use super::provider::{Overview, ServerMap, DIM};
 use mw_console_gateway::{serve_until, Gateway, MapService, ServeConfig, Services};
@@ -47,6 +48,7 @@ pub struct Shared {
     addr: SocketAddr,
     stop: Arc<AtomicBool>,
     dir: PathBuf,
+    ops: Arc<WebOps>,
     state: Mutex<Saved>,
 }
 
@@ -76,10 +78,11 @@ impl Shared {
         let listener = TcpListener::bind(setup.bind).map_err(|e| e.to_string())?;
         let addr = listener.local_addr().map_err(|e| e.to_string())?;
         let stop = Arc::new(AtomicBool::new(false));
+        let ops = Arc::new(WebOps::default());
         let services = Arc::new(Services {
             view: Arc::new(Overview { version }),
             map: Some(service.clone()),
-            commands: None,
+            commands: Some(Arc::new(WebSink { ops: ops.clone() })),
         });
         let (gw, flag) = (gateway.clone(), stop.clone());
         std::thread::Builder::new()
@@ -95,6 +98,7 @@ impl Shared {
             addr,
             stop,
             dir: setup.dir.clone(),
+            ops,
             state: Mutex::new(Saved {
                 columns_dirty: false,
                 fog_dirty: false,
@@ -106,6 +110,11 @@ impl Shared {
     #[cfg(test)]
     pub(super) fn map(&self) -> &ServerMap {
         &self.map
+    }
+
+    /// 网页指令队列，权威线程每刻取走。
+    pub fn ops(&self) -> &Arc<WebOps> {
+        &self.ops
     }
 
     /// 网关实际监听的地址。
