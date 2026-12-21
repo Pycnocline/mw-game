@@ -155,11 +155,16 @@ mod tests {
                     // 混合粉物品：玻璃配料、硅还原混料、硫煤混粉。
                     + 3
                     + EXTRA
+                    // 同频箱物品在原有各包之后单独追加，不挪动旧编号。
+                    + 1
                     - usize::from(mask & 16 != 0)
             } else {
                 0
             };
             assert_eq!(keys.len(), frozen.len() + extra, "组合 {mask}");
+            if mask & 1 != 0 {
+                assert_eq!(keys.last().copied(), Some("freq_chest"), "组合 {mask}");
+            }
             assert_eq!(frozen, keys[..frozen.len()], "组合 {mask}");
         }
     }

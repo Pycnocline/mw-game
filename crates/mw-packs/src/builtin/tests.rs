@@ -114,7 +114,7 @@ fn persisted_pack_records_keep_their_ids_and_versions() {
     assert_eq!(saved, again);
 }
 
-/// 方块状态包：关状态沿用占位编号，“开”状态接在整张方块表末尾，形状留给资源包的 `parts`。
+/// 关状态沿用占位编号，开状态紧跟旧占位。同频箱只能在全部旧状态之后追加。
 #[cfg(all(feature = "blocks", feature = "factory"))]
 #[test]
 fn open_variants_are_appended_after_every_placeholder() {
@@ -125,13 +125,15 @@ fn open_variants_are_appended_after_every_placeholder() {
     reg.register_blocks_at(&plan, crate::BlockStage::Tail, &mut with)
         .unwrap();
     let names = mw_mod_blocks::open_blocks();
-    let len = with.len();
+    let end = with.lookup("base:freq_chest").unwrap().0 as usize;
+    assert_eq!(end + 1, with.len());
+    assert_eq!(crate::register_frequency_chest(&mut with).unwrap(), 0);
     for (i, name) in names.iter().enumerate() {
         let id = with.lookup(name).unwrap_or_else(|| panic!("缺少 {name}"));
         assert_eq!(
             id.0 as usize,
-            len - names.len() + i,
-            "{name} 必须在末尾按序追加"
+            end - names.len() + i,
+            "{name} 在同频箱之前的原有编号不能移动"
         );
     }
     let closed = with.lookup("base:door_wood").unwrap();

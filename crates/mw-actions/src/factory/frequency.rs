@@ -46,7 +46,10 @@ pub(super) fn run(
     let reg = base.player.registry();
     let inv = base.player.core(player).ok_or(Reject::Missing)?.active();
     let mut from = None;
-    let charge = if pos == HAND {
+    // 关窗和换手可在同一帧到达。撤销本人许可不消耗物品，也不依赖当前手持。
+    let charge = if pos == HAND && cmd.op == Operation::Close {
+        0
+    } else if pos == HAND {
         let stack = inv.held().ok_or(Reject::Missing)?;
         let key = res_key(reg, stack);
         let bag = hand(&key).ok_or(Reject::Missing)?;

@@ -166,6 +166,33 @@ fn open_and_deposit(st: &mut AuthorityState) {
 }
 
 #[test]
+fn frequency_close_after_switching_slots_still_revokes_the_paid_window() {
+    use mw_mod_player::{InvKind, InvOp, Op};
+    let mut st = setup();
+    open_and_deposit(&mut st);
+    let select = |st: &mut AuthorityState, slot| {
+        let op = Op::Inv(InvOp {
+            kind: InvKind::Select,
+            slot,
+            slot2: 0,
+            button: 0,
+        });
+        let stage = st.players.plan(ME, op, None).unwrap();
+        st.players.commit_player(ME, stage, 0);
+    };
+    let original = st.players.core(ME).unwrap().active().selected as u16;
+    select(&mut st, 8);
+    assert!(apply(&mut st, 5, HAND, "freq:close:315").is_err());
+    apply(&mut st, 6, HAND, "freq:close:314").unwrap();
+    select(&mut st, original);
+    assert_eq!(window(&st, HAND).stock, None);
+    assert_eq!(window(&st, HAND).charge, Some(15));
+    assert!(apply(&mut st, 7, HAND, "freq:take:314:copper_ore:1").is_err());
+    apply(&mut st, 8, HAND, "freq:open:314").unwrap();
+    assert_eq!(window(&st, HAND).charge, Some(14));
+}
+
+#[test]
 fn frequency_leave_and_replay_keep_the_charge_and_goods_but_close_the_window() {
     let mut st = setup();
     let dir = tempfile::tempdir().unwrap();

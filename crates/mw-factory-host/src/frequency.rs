@@ -131,7 +131,12 @@ impl Frequencies {
                     return None;
                 }
             }
-            Operation::Tune | Operation::Close => {
+            Operation::Close => {
+                if v.pos != HAND || self.opened.get(&v.player)?.0.code != code {
+                    return None;
+                }
+            }
+            Operation::Tune => {
                 if v.pos != HAND {
                     return None;
                 }
