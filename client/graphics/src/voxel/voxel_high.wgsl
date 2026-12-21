@@ -112,16 +112,24 @@ fn sky_colour(dir: vec3<f32>) -> vec3<f32> {
     return c + vec3(1., 0.8, 0.5) * (pow(s, 1200.) * 2.5 + pow(s, 8.) * 0.22 * g.sun.w + pow(s, 3.) * 0.05 * g.sun.w);
 }
 
-fn hash(p: vec2<f32>) -> f32 {
-    return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+// Value in [0, 1) for a lattice point. Integer arithmetic only, so two cells
+// that share a corner get bit-identical values on every GPU. A sin-based float
+// hash does not: drivers may evaluate `dot(i + offset, k)` differently per call
+// site, and the difference shows up as hard seams through the clouds.
+fn hash(c: vec2<i32>) -> f32 {
+    let q = bitcast<vec2<u32>>(c);
+    var h = (q.x * 0x8da6b343u) ^ (q.y * 0xd8163841u);
+    h = (h ^ (h >> 16u)) * 0x7feb352du;
+    h = (h ^ (h >> 15u)) * 0x846ca68bu;
+    return f32((h ^ (h >> 16u)) >> 8u) / 16777216.;
 }
 
 fn vnoise(p: vec2<f32>) -> f32 {
-    let i = floor(p);
+    let i = vec2<i32>(floor(p));
     let f = fract(p);
     let u = f * f * (3. - 2. * f);
-    return mix(mix(hash(i), hash(i + vec2(1., 0.)), u.x),
-               mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), u.x), u.y);
+    return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x),
+               mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
 }
 
 fn fbm(p: vec2<f32>) -> f32 {
@@ -165,7 +173,7 @@ fn shafts(world: vec3<f32>, frag: vec2<f32>) -> f32 {
     let step = len / f32(steps);
     var acc = 0.;
     for (var k = 0; k < steps; k++) {
-        let s = (f32(k) + hash(frag + vec2(f32(k))) ) * step;
+        let s = (f32(k) + hash(vec2<i32>(frag) + vec2(k))) * step;
         acc += visibility(eye + dir * s, 0.002);
     }
     let phase = 0.35 + 0.65 * pow(max(dot(dir, g.sun.xyz), 0.), 4.);
