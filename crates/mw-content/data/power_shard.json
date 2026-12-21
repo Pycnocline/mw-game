@@ -15,7 +15,12 @@
   "residue_k4",
   "coolant",
   "warm_water",
-  "steam"
+  "steam",
+  "enriched_fuel_t1",
+  "enriched_fuel_t2",
+  "enriched_fuel_t3",
+  "enriched_fuel_t4",
+  "hot_plasma"
  ],
  "generators": [
   {
@@ -63,6 +68,22 @@
      "plastic_scrap": 240
     }
    }
+  },
+  {
+   "block": "base:waterwheel_t0",
+   "tier": 0,
+   "width": 1,
+   "max_output": 4,
+   "priority": 1,
+   "free": "flow:1/2"
+  },
+  {
+   "block": "base:waterwheel_t1",
+   "tier": 1,
+   "width": 1,
+   "max_output": 13,
+   "priority": 1,
+   "free": "flow:3/2"
   }
  ],
  "transformers": [
@@ -128,6 +149,41 @@
    "fuels": {
     "steam": 250
    }
+  },
+  {
+   "block": "base:enriched_reactor_controller_t4",
+   "tier": 4,
+   "width": 3,
+   "max_output": 2430,
+   "priority": 3,
+   "tank_ml": 20000,
+   "fuels": {
+    "enriched_fuel_t1": 600000,
+    "enriched_fuel_t2": 1800000,
+    "enriched_fuel_t3": 5400000,
+    "enriched_fuel_t4": 16200000
+   }
+  },
+  {
+   "block": "base:plasma_turbine_controller_t5",
+   "tier": 5,
+   "width": 2,
+   "max_output": 4860,
+   "priority": 3,
+   "tank_ml": 20000,
+   "fuels": {
+    "hot_plasma": 720000
+   }
   }
+ ],
+ "liquids": [
+  "base:water",
+  "base:water_flow1",
+  "base:water_flow2",
+  "base:water_flow3",
+  "base:water_flow4",
+  "base:water_flow5",
+  "base:water_flow6",
+  "base:water_flow7"
  ]
 }

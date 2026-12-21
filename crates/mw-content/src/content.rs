@@ -1,8 +1,8 @@
 use crate::data::*;
 use mw_items::{ItemRegistry, Kind, RecipeRegistry};
 use mw_machine::{
-    CableKind, Factory, FluidFuel, FluidIo, FreeModel, FuelSpec, GeneratorKind, MachineKind, Mode,
-    Recipe, StorageKind,
+    CableKind, Factory, FluidFuel, FluidIo, FuelSpec, GeneratorKind, MachineKind, Mode, Recipe,
+    StorageKind,
 };
 use mw_power::ChargeMode;
 use mw_world::{BlockId, BlockRegistry};
@@ -37,7 +37,8 @@ fn err<T>(msg: String) -> Result<T, ContentError> {
 pub struct Content {
     cables: Vec<(BlockId, CableKind)>,
     generators: Vec<(BlockId, GeneratorKind)>,
-    transformers: Vec<(BlockId, u8)>,
+    pub(crate) transformers: Vec<(BlockId, u8)>,
+    pub(crate) liquids: Vec<BlockId>,
     pub(crate) fluid_generators: Vec<(BlockId, GeneratorKind, FluidFuel)>,
     storages: Vec<(BlockId, StorageKind)>,
     pub(crate) machines: Vec<(BlockId, MachineKind)>,
@@ -111,6 +112,7 @@ impl Content {
             cables: vec![],
             generators: vec![],
             transformers: vec![],
+            liquids: vec![],
             fluid_generators: vec![],
             storages: vec![],
             machines: vec![],
@@ -152,15 +154,16 @@ impl Content {
                 max_output: g.max_output,
                 priority: g.priority,
                 fuel,
-                free: match g.free.as_deref() {
-                    None => None,
-                    Some("sun") => Some(FreeModel::Sun),
-                    Some(other) => return err(format!("unknown free model {other}")),
-                },
+                free: crate::content_fluid_gen::free_model(g.free.as_deref())?,
             };
             out.generators.push((block(&g.block)?, kind));
         }
         out.add_fluid_generators(&d.fluid_generators, &block, &fluid)?;
+        out.liquids = d
+            .liquids
+            .iter()
+            .map(|n| block(n))
+            .collect::<Result<_, _>>()?;
         for t in &d.transformers {
             out.transformers.push((block(&t.block)?, t.high_tier));
         }
@@ -232,14 +235,7 @@ impl Content {
         self.machines
             .iter()
             .for_each(|(b, k)| factory.machines.register(*b, k.clone()));
-        for &(b, tier) in &self.transformers {
-            factory.cables.register_transformer(b, tier);
-        }
-        for (b, k, f) in &self.fluid_generators {
-            factory
-                .power
-                .register_fluid_generator(*b, k.clone(), f.clone());
-        }
+        self.install_site_blocks(factory);
         for (b, k) in &self.generators {
             factory.power.register_generator(*b, k.clone());
         }

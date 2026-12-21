@@ -8,7 +8,13 @@ fn table_holds_fuel_generators_and_transformers() {
     let keys: Vec<_> = d.as_object().unwrap().keys().collect();
     assert_eq!(
         keys,
-        ["fluid_generators", "fluids", "generators", "transformers"]
+        [
+            "fluid_generators",
+            "fluids",
+            "generators",
+            "liquids",
+            "transformers"
+        ]
     );
     let trs = d["transformers"].as_array().unwrap();
     assert_eq!(trs.len(), 7);
@@ -28,7 +34,9 @@ fn table_holds_fuel_generators_and_transformers() {
         [
             "base:generator_t2",
             "base:combustion_chamber_controller_t3",
-            "base:incinerator_t1"
+            "base:incinerator_t1",
+            "base:waterwheel_t0",
+            "base:waterwheel_t1"
         ]
     );
 }
@@ -52,7 +60,9 @@ fn fluid_ids_match_the_chemistry_content() {
         [
             "base:gas_generator_t1",
             "base:gas_generator_t2",
-            "base:steam_engine_t0"
+            "base:steam_engine_t0",
+            "base:enriched_reactor_controller_t4",
+            "base:plasma_turbine_controller_t5"
         ]
     );
 }

@@ -14,6 +14,9 @@ pub struct Tier1 {
     pub cables: Vec<CableDef>,
     #[serde(default)]
     pub generators: Vec<GeneratorDef>,
+    /// Blocks that count as flowing liquid for terrain-driven generators.
+    #[serde(default)]
+    pub liquids: Vec<String>,
     #[serde(default)]
     pub fluid_generators: Vec<FluidGeneratorDef>,
     #[serde(default)]
@@ -68,7 +71,8 @@ pub struct GeneratorDef {
     pub max_output: u64,
     pub priority: u8,
     pub fuel: Option<FuelDef>,
-    /// `"sun"` for a panel whose output follows the day.
+    /// `"sun"` for a panel whose output follows the day, `"flow:N/D"` for a wheel
+    /// that gives N/D units per liquid cell around it.
     #[serde(default)]
     pub free: Option<String>,
 }

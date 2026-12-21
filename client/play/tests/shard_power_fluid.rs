@@ -122,3 +122,51 @@ fn steam_engine_turns_tank_steam_into_power() {
         .unwrap();
     assert!(left < 1000);
 }
+
+/// 富集燃料一号与高温等离子的流体编号：接在蒸汽之后。
+const ENRICHED_T1: u32 = 17;
+const HOT_PLASMA: u32 = 21;
+
+/// 高档电源带同档压碎机：`source` 在 x=0，同档电缆在 x=1、2，压碎机在 x=3。
+fn high_tier_run(source: &str, cable: &str, crusher: &str, fluid: u32) -> (u64, u32) {
+    let g = game();
+    let mut ind = Industry::new(g.registry()).unwrap();
+    let (world, events) = row(&g, &[(0, source), (1, cable), (2, cable), (3, crusher)]);
+    ind.apply(&world, &events);
+    ind.with_machine(at(0), |m| {
+        m.tanks_in[0].write().unwrap().fill(fluid, 100).unwrap()
+    })
+    .unwrap();
+    let ore = ind.items().id("copper_ore").unwrap().0;
+    let dust = ind.items().id("copper_dust").unwrap().0;
+    ind.with_machine(at(3), |m| m.input.insert(ore, 4)).unwrap();
+    for _ in 0..200 {
+        ind.tick(0.1);
+    }
+    let made = ind.with_machine(at(3), |m| m.output.count(dust)).unwrap();
+    (ind.generator_status(at(0)).unwrap().max_output, made)
+}
+
+#[test]
+fn enriched_reactor_is_a_stable_tier4_source() {
+    let (max, made) = high_tier_run(
+        "base:enriched_reactor_controller_t4",
+        "base:cable_t4",
+        "base:crusher_t4",
+        ENRICHED_T1,
+    );
+    assert_eq!(max, 2430, "三个四级发电口共 2430");
+    assert!(made > 0, "四档压碎机应有产出");
+}
+
+#[test]
+fn plasma_turbine_is_a_tier5_source() {
+    let (max, made) = high_tier_run(
+        "base:plasma_turbine_controller_t5",
+        "base:cable_t5",
+        "base:crusher_t5",
+        HOT_PLASMA,
+    );
+    assert_eq!(max, 4860);
+    assert!(made > 0, "五档压碎机应有产出");
+}

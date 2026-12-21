@@ -30,6 +30,11 @@ impl Content {
                 });
             }
         }
+        for section in ["liquids"] {
+            if let Some(Value::Array(list)) = doc.get_mut(section) {
+                list.retain(|e| e.as_str().is_some_and(|b| blocks.lookup(b).is_some()));
+            }
+        }
         if let Some(Value::Array(list)) = doc.get_mut("generators") {
             for g in list {
                 if let Some(Value::Object(fuel)) =

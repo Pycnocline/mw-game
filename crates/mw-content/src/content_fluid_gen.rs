@@ -2,7 +2,7 @@
 
 use crate::content::{Content, ContentError};
 use crate::data::FluidGeneratorDef;
-use mw_machine::{FluidFuel, GeneratorKind, MachineKind};
+use mw_machine::{FluidFuel, FreeModel, GeneratorKind, MachineKind};
 use mw_world::BlockId;
 
 /// 发电机内留存的燃料缓冲：满功率十秒，其余留在罐里。
@@ -11,6 +11,21 @@ const BUFFER_SECONDS: u64 = 10;
 const MILLI: u64 = 1000;
 
 impl Content {
+    /// Register transformers, liquids and fluid-burning generators.
+    pub(crate) fn install_site_blocks(&self, factory: &mut mw_machine::Factory) {
+        self.liquids
+            .iter()
+            .for_each(|&b| factory.power.register_liquid(b));
+        for &(b, tier) in &self.transformers {
+            factory.cables.register_transformer(b, tier);
+        }
+        for (b, k, f) in &self.fluid_generators {
+            factory
+                .power
+                .register_fluid_generator(*b, k.clone(), f.clone());
+        }
+    }
+
     pub(crate) fn add_fluid_generators(
         &mut self,
         defs: &[FluidGeneratorDef],
@@ -48,5 +63,24 @@ impl Content {
             self.fluid_generators.push((id, kind, fuel));
         }
         Ok(())
+    }
+}
+
+/// `flow:N/D` as units per liquid cell.
+fn flow_model(text: &str) -> Result<FreeModel, ContentError> {
+    let parsed = text.strip_prefix("flow:").and_then(|r| r.split_once('/'));
+    match parsed.map(|(n, d)| (n.parse::<u32>(), d.parse::<u32>())) {
+        Some((Ok(num), Ok(den))) if den > 0 => Ok(FreeModel::Flow { num, den }),
+        _ => Err(ContentError(format!("bad flow model {text}"))),
+    }
+}
+
+/// A generator's `free` field: none, `sun`, or `flow:N/D`.
+pub(crate) fn free_model(text: Option<&str>) -> Result<Option<FreeModel>, ContentError> {
+    match text {
+        None => Ok(None),
+        Some("sun") => Ok(Some(FreeModel::Sun)),
+        Some(other) if other.starts_with("flow:") => flow_model(other).map(Some),
+        Some(other) => Err(ContentError(format!("unknown free model {other}"))),
     }
 }

@@ -153,6 +153,11 @@ impl Grid {
         self.fuel[source]
     }
 
+    /// What a free source can deliver now, whether or not anything draws it.
+    pub fn free_output(&self, source: usize) -> Power {
+        self.free[source]
+    }
+
     /// Current output of a free source such as sun or wind.
     pub fn set_free_output(&mut self, source: usize, power: Power) {
         self.free[source] = power;

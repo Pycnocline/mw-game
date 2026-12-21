@@ -45,6 +45,10 @@ impl Factory {
     pub fn on_events(&mut self, world: &World, events: &[WorldEvent]) -> Vec<Dropped> {
         let drops = self.update_wiring(world, events);
         self.power.refresh_sky(world, events);
+        if self.power.has_site_sources() {
+            self.power
+                .refresh_site(self.plant.grid_mut(), world, events);
+        }
         drops
     }
 

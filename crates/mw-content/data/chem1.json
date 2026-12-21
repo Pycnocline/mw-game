@@ -15,7 +15,12 @@
   "residue_k4",
   "coolant",
   "warm_water",
-  "steam"
+  "steam",
+  "enriched_fuel_t1",
+  "enriched_fuel_t2",
+  "enriched_fuel_t3",
+  "enriched_fuel_t4",
+  "hot_plasma"
  ],
  "machines": [
   {

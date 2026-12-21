@@ -17,6 +17,10 @@ const SET_END_MS: u64 = 720_000;
 pub enum FreeModel {
     /// Peak output in daylight, nothing at night or without an open sky.
     Sun,
+    /// Output from the liquid blocks in the 3x3x3 cells around it, `num / den`
+    /// units each, up to the generator's maximum. Liquids are the blocks given to
+    /// [`crate::PowerBlocks::register_liquid`].
+    Flow { num: u32, den: u32 },
 }
 
 /// Sunlight at game time `ms`, in thousandths of the peak. The day starts at the

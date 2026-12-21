@@ -17,6 +17,8 @@ pub struct GeneratorView {
     pub max_output: Power,
     /// What it delivers now.
     pub output: Power,
+    /// What it could deliver now: a free source's current supply, or its maximum.
+    pub available: Power,
     /// A free source (sun, wind) has no tank.
     pub free: bool,
     pub fuel: Energy,
@@ -68,10 +70,15 @@ impl PowerBlocks {
         };
         let rate = if output > 0 { output } else { kind.max_output };
         let runs_for_ms = kind.fuel.as_ref().map(|_| fuel / rate.max(1));
+        let available = match kind.fuel {
+            Some(_) => kind.max_output,
+            None => grid.free_output(i),
+        };
         Some(GeneratorView {
             pos,
             max_output: kind.max_output,
             output,
+            available,
             free: kind.fuel.is_none(),
             fuel,
             fuel_cap: cap,

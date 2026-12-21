@@ -6,7 +6,7 @@ use crate::recipe::ItemId;
 use crate::solar::{sun_permille, FreeModel, PanelSky};
 use mw_power::{ChargeMode, Energy, Grid, Port, Power, Source, SourceKind, Store};
 use mw_world::{BlockAccess, BlockId, BlockPos, WorldEvent};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Weak};
 
 /// A fuel tank: items turn into energy at a fixed value each.
@@ -61,10 +61,13 @@ pub struct PowerBlocks {
     /// Fluid generators: what each block burns from its machine tank.
     fluid_fuel: BTreeMap<BlockId, crate::fuel_feed::FluidFuel>,
     /// Feeds already running, by position: (machine id, grid source).
+    /// Blocks that count as flowing liquid.
+    liquids: BTreeSet<BlockId>,
     pub(crate) feeds: BTreeMap<BlockPos, (usize, usize)>,
 }
 
 mod fuel;
+mod site;
 
 impl PowerBlocks {
     pub(crate) fn layout_token(&self) -> Weak<()> {
