@@ -7,7 +7,6 @@ use mw_save::{Reader, Writer};
 use std::collections::BTreeSet;
 
 const FORMAT_VERSION: u32 = 1;
-const MAX_RECORDS: usize = 1_000_000;
 
 pub(super) fn encode_book(book: &ActorBook, w: &mut Writer) {
     w.u32(FORMAT_VERSION).u64(book.next_id);
@@ -67,10 +66,8 @@ pub(super) fn decode_book(
 }
 
 fn read_count(r: &mut Reader<'_>) -> Result<usize, String> {
-    let count = r.u32()? as usize;
-    (count <= MAX_RECORDS)
-        .then_some(count)
-        .ok_or_else(|| format!("实体数量越界 {count}"))
+    // 不设条数上限：逐条读取，条数虚高时读到末尾即报错。
+    r.u32().map(|n| n as usize)
 }
 
 fn encode_record(w: &mut Writer, rec: &ActorRecord, rem: [i32; 3]) {

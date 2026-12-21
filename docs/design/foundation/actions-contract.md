@@ -113,7 +113,7 @@ tag 1 在 `Use` 落地的同一 PR 删除（`mw/3` 尚未发布，无兼容负�
 
 - 位置：`<世界目录>/journal/j-<首序号:016x>.mwj`，分段上限 8 MiB。
 - 段头：`"MWJ1"`、`u32 版本=1`、`u64 实例号`。
-- 记录：`u32 体长`、`u32 crc32(体)`、体。体长上限 64 KiB，超限的结果在 `run` 阶段拒绝（`Invalid`）。
+- 记录：`u32 体长`、`u32 crc32(体)`、体。体长上限 4 MiB，超限的结果在 `run` 阶段拒绝（`Invalid`）。
 - 体：`u8 种类`（1 `Applied`、2 `Sealed` 封存的未执行、3 `Fault`）、`u64 seq`（实例内单调，即交接号）、`u64 player`、`u64 op`、`u64 now_ms`、`u8 handoff`（0 无、1 拾取、2 拆箱、3 箱包互转、4 遗物）、`u32 摘要数 + (域名 str, u64 提交前修订)`、`u32 域数 + (域名 str, u64 提交后修订, bytes Stage)`、`bytes 回执输出`。`Sealed` 只有头字段加请求摘要。
 - 存档配合：世界批次内新增域 `authority-journal` v1：`u64 实例号, u64 next_seq, u64 applied_upto`。`applied_upto` 是该世代已包含的最大 `seq`；玩家分片与世界同批次提交，所以一条记录对一个世代要么全含要么全不含。
 

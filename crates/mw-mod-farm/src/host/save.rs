@@ -15,7 +15,6 @@ const SAVE_VERSION: u32 = 4;
 // 旧读器读完 v1 的地块列表即返回。新读器还可读取附加的水源采样缓存。
 const WATER_V1: u32 = u32::from_le_bytes(*b"MWI1");
 const UNSAMPLED: u64 = u64::MAX;
-const MAX_PLOTS: usize = 500_000;
 
 /// 水源缓存：键是耕地坐标，值是半径内各区块最近一次采样的水源数。
 pub type WaterCache = BTreeMap<BlockPos, Water>;
@@ -59,10 +58,8 @@ fn decode_legacy(bytes: &[u8], fresh: &FarmSystem) -> Result<(FarmSystem, WaterC
     let mut d = Dec::new(bytes);
     d.u32()?;
     let count = d.u32()? as usize;
-    if count > MAX_PLOTS {
-        return Err(format!("农田数量越界 {count}"));
-    }
-    let mut cells = Vec::with_capacity(count);
+    // 条数不设上限，预分配按剩余数据夹紧，损坏的条数读到末尾即报错。
+    let mut cells = Vec::with_capacity(count.min(bytes.len() / 12));
     for _ in 0..count {
         let pos = BlockPos::new(d.u32()? as i32, d.u32()? as i32, d.u32()? as i32);
         let soil = Soil::decode(&mut d)?;

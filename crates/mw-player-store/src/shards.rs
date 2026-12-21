@@ -7,7 +7,6 @@ use mw_session::{digest, PlayerId};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) const DOMAIN: &str = "authority-players";
-const MAX_PLAYERS: usize = 4096;
 
 #[derive(Default)]
 pub(crate) struct Index(BTreeMap<PlayerId, Entry>);
@@ -78,9 +77,6 @@ impl Index {
         generation: u64,
         states: &[PlayerState],
     ) -> Result<Option<Vec<u8>>, PlayerError> {
-        if states.len() > MAX_PLAYERS {
-            return Err(PlayerError::Invalid("玩家数超限".into()));
-        }
         let mut seen = BTreeSet::new();
         let mut changed = false;
         for state in states {
@@ -100,8 +96,6 @@ impl Index {
                     }
                     return Err(PlayerError::Conflict(id));
                 }
-            } else if self.0.len() == MAX_PLAYERS {
-                return Err(PlayerError::Invalid("玩家数超限".into()));
             }
             let bytes = codec::encode(items, generation, state).map_err(PlayerError::Invalid)?;
             let entry = Entry {
@@ -149,9 +143,6 @@ impl Index {
             return Err("玩家索引格式不兼容".into());
         }
         let count = reader.u32()? as usize;
-        if count > MAX_PLAYERS {
-            return Err("玩家索引数量超限".into());
-        }
         let mut entries = BTreeMap::new();
         for _ in 0..count {
             let id = PlayerId(reader.u64()?);

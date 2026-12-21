@@ -2,8 +2,9 @@
 
 use crate::error::JournalError;
 
-/// Largest encoded body accepted by the journal (64 KiB).
-pub const MAX_BODY: usize = 64 * 1024;
+/// Largest encoded body accepted by the journal (4 MiB). The bound exists so a
+/// corrupt length prefix cannot be mistaken for a real record.
+pub const MAX_BODY: usize = 4 * 1024 * 1024;
 
 /// Record kind.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
