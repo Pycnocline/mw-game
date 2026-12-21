@@ -13,6 +13,7 @@ from pathlib import Path
 
 from pack_door_blocks import door_blocks
 from pack_furniture_blocks import furniture_blocks
+from pack_puzzle_blocks import puzzle_blocks
 from pack_plant_parts import plant_entry, plant_look, plant_twins, window_entry
 from pack_plant_plate import plate_brick_entry, plate_entry
 
@@ -117,4 +118,5 @@ def shell_blocks():
         out.setdefault(key, entry)
     out.update(furniture_blocks())  # furniture, trophy stands, catwalks and lamps get real shapes too
     out.update(door_blocks())  # openable blocks get real thin shapes; `_open` variants are appended at the end
+    out.update(puzzle_blocks())  # vault circuit wires, source and lamps get real shapes; turns and the lit lamp are appended
     return out

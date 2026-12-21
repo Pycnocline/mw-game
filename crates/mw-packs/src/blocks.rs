@@ -2,6 +2,7 @@
 //! 并在末尾追加“开”状态方块。关状态沿用占位阶段的编号，已有编号不变；形状由资源包的 `parts` 给出。
 
 use crate::registry::{BlockStage, PackContent};
+use mw_mod_blocks::puzzles;
 use mw_mod_blocks::{find, has_collision, open_name, Phase, OPENABLES, SALOON_KEY, SHAPED};
 use mw_world::{BlockRegistry, Registry};
 
@@ -59,6 +60,51 @@ impl PackContent for Blocks {
             def.name = name;
             registry.register(def)?;
         }
-        Ok(())
+        register_puzzles(registry)
     }
+}
+
+/// 宝库谜题：导线与裂纹表面可右键使用，导线块与灯换成真实外形，末尾追加朝向与通电状态。
+fn register_puzzles(registry: &mut Registry) -> Result<(), String> {
+    let usable = puzzles::WIRES
+        .iter()
+        .chain(&puzzles::CRACKED)
+        .chain(&[puzzles::CROSS]);
+    for key in usable {
+        let Some(id) = registry.lookup(&format!("base:{key}")) else {
+            continue;
+        };
+        let wire = !key.contains("cracked");
+        registry.update(id, |d| {
+            d.usable = true;
+            if wire {
+                d.opaque = false;
+                d.solid = false;
+            }
+        })?;
+    }
+    for key in [puzzles::SOURCE, puzzles::LAMP, "vault_lamp_broken"] {
+        if let Some(id) = registry.lookup(&format!("base:{key}")) {
+            registry.update(id, |d| d.opaque = false)?;
+        }
+    }
+    for name in puzzles::state_blocks() {
+        if registry.lookup(&name).is_some() {
+            continue;
+        }
+        // 朝向变体沿用对应导线的占位定义，通电灯沿用未通电灯。
+        let base = puzzles::state_base(&name).unwrap_or_default();
+        let Some(mut def) = registry
+            .lookup(&base)
+            .and_then(|id| registry.def(id).cloned())
+        else {
+            continue;
+        };
+        if name.ends_with(puzzles::LAMP_LIT) {
+            def.emission = puzzles::LAMP_LIT_LIGHT;
+        }
+        def.name = name;
+        registry.register(def)?;
+    }
+    Ok(())
 }

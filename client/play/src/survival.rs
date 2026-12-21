@@ -71,6 +71,14 @@ impl Bindings {
                 b.to_item.insert(open, id);
             }
         }
+        // 谜题导线的朝向变体与通电灯拆了掉本名物品，但不能直接放置。
+        for name in mw_mod_blocks::puzzles::state_blocks() {
+            let base = mw_mod_blocks::puzzles::state_base(&name).and_then(|n| blocks.lookup(&n));
+            let item = base.and_then(|id| b.to_item.get(&id).copied());
+            if let (Some(state), Some(item)) = (blocks.lookup(&name), item) {
+                b.to_item.insert(state, item);
+            }
+        }
         for (block, item, place) in mw_sandbox::mapping::RENAMED {
             if let (Some(block), Some(item)) = (blocks.lookup(block), items.id(item)) {
                 b.to_item.insert(block, item);
