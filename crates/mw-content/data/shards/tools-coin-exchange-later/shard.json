@@ -1,0 +1,143 @@
+{
+ "group": "tools-coin-exchange-later",
+ "entries": [
+  {
+   "id": "base:ui_exchange_wallet",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "wallets": [
+     "personal",
+     "team"
+    ],
+    "deposit_destination_choice": true,
+    "refund_destination_choice": true
+   }
+  },
+  {
+   "id": "base:ui_exchange_cooldown",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "limit_period": "game_day",
+    "limit_scales_with_online_teammates": true,
+    "scale_rule": "per_online_member",
+    "provisional": true,
+    "shows": [
+     "remaining_count",
+     "reset_countdown"
+    ]
+   }
+  },
+  {
+   "id": "base:ui_exchange_search",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "search_by": "name",
+    "sorts": [
+     "name",
+     "price_asc",
+     "price_desc"
+    ],
+    "favorites": true,
+    "layouts": [
+     "list",
+     "tiles"
+    ]
+   }
+  },
+  {
+   "id": "base:ui_exchange_require_quest",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "hidden_until_quests_done": true,
+    "shows_missing_quest": true
+   }
+  },
+  {
+   "id": "base:ui_coin_balance",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "unlock_stage": "G2",
+    "is_item": false,
+    "shown_in": [
+     "backpack_screen",
+     "exchange_machine"
+    ],
+    "shows": [
+     "balance",
+     "used_today_quota"
+    ]
+   }
+  },
+  {
+   "id": "base:exchange_machine",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "economy",
+    "power_draw": 0,
+    "direct_to_network_storage": true
+   }
+  },
+  {
+   "id": "base:exchange_stock_t1",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "stage": 1,
+    "contents": [
+     "convenience",
+     "previous_stage_common_material"
+    ],
+    "limit_period": "game_day",
+    "next_stage_visible_not_buyable": true
+   }
+  },
+  {
+   "id": "base:exchange_stock_t2",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "stage": 2,
+    "contents": [
+     "convenience",
+     "previous_stage_common_material"
+    ],
+    "limit_period": "game_day",
+    "next_stage_visible_not_buyable": true
+   }
+  },
+  {
+   "id": "base:exchange_stock_t3",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "stage": 3,
+    "contents": [
+     "convenience",
+     "previous_stage_common_material"
+    ],
+    "limit_period": "game_day",
+    "next_stage_visible_not_buyable": true
+   }
+  },
+  {
+   "id": "base:exchange_stock_t4",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "stage": 4,
+    "contents": [
+     "convenience",
+     "previous_stage_common_material"
+    ],
+    "limit_period": "game_day",
+    "next_stage_visible_not_buyable": true
+   }
+  }
+ ]
+}

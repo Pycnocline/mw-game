@@ -9,6 +9,7 @@ mod page;
 pub mod quest;
 pub mod rng;
 mod save;
+pub mod tools_coin_exchange_later;
 pub mod tools_quest_guidance;
 pub mod trophy;
 
