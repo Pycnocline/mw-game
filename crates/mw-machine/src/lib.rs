@@ -86,7 +86,7 @@ pub use machine::{Batch, Block, Machine};
 pub use machine_blocks::{machine_block_glow, machine_block_names, register_machine_blocks};
 pub use persist::{MachinesSave, PowerSave, MACHINES_DOMAIN, POWER_DOMAIN};
 pub use plant::{ParallelStats, Plant, ProductionOverview, ProductionRow};
-pub use power_blocks::{FuelSpec, GeneratorKind, PowerBlocks, StorageKind};
+pub use power_blocks::{FuelSpec, GeneratorKind, PowerBlocks, SiteKind, SiteSpec, StorageKind};
 pub use power_view::{GeneratorView, StorageView, Trend};
 pub use recipe::{FluidId, FluidIo, ItemId, Mode, Recipe};
 pub use solar::{sun_permille, FreeModel, DAY_MS};

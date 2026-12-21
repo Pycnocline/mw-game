@@ -153,6 +153,12 @@ impl Grid {
         self.fuel[source]
     }
 
+    /// Empty a source's fuel buffer and return what it held, for a host that withdraws
+    /// its supply (a multiblock that lost its structure) without retiring the terminal.
+    pub fn take_fuel(&mut self, source: usize) -> Energy {
+        std::mem::take(&mut self.fuel[source])
+    }
+
     /// What a free source can deliver now, whether or not anything draws it.
     pub fn free_output(&self, source: usize) -> Power {
         self.free[source]

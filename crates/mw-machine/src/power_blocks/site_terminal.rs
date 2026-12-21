@@ -1,0 +1,180 @@
+//! Terminals a host module owns at positions of its own blocks, such as the power port of a
+//! formed multiblock. They join every network build and move with it, but they are not block
+//! generators: the host decides when one exists and how its fuel or charge is fed, and keeps
+//! its own state in its own save domain, so they never appear in [`PowerBlocks::energy_levels`].
+
+use super::PowerBlocks;
+use crate::cables::Network;
+use crate::Factory;
+use mw_power::{ChargeMode, Energy, Grid, Port, Power, Source, SourceKind, Store};
+use mw_world::BlockPos;
+use std::collections::BTreeMap;
+
+/// What a site terminal is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SiteKind {
+    /// A grid source. A fuel source burns what the host adds to its buffer, a free source
+    /// delivers the output the host sets.
+    Source {
+        /// Fuel or free.
+        kind: SourceKind,
+        /// Largest output, units per second.
+        max_output: Power,
+    },
+    /// A grid store.
+    Store {
+        /// Capacity, milliunits.
+        capacity: Energy,
+        /// Loss while holding energy, units per second.
+        leak: Power,
+        /// Which sources may charge it.
+        charge: ChargeMode,
+    },
+}
+
+/// A site terminal's electrical description. Equal specs at one position keep the same terminal.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SiteSpec {
+    /// Energy tier of the port.
+    pub tier: u8,
+    /// Port width, in cables.
+    pub width: u8,
+    /// Lower value is drawn first.
+    pub priority: u8,
+    /// Source or store.
+    pub kind: SiteKind,
+}
+
+#[derive(Clone, Copy)]
+struct Entry {
+    spec: SiteSpec,
+    index: usize,
+}
+
+/// Site terminals by position.
+#[derive(Default)]
+pub(super) struct Terminals(BTreeMap<BlockPos, Entry>);
+
+impl Terminals {
+    pub(super) fn positions(&self) -> impl Iterator<Item = BlockPos> + '_ {
+        self.0.keys().copied()
+    }
+
+    pub(super) fn contains(&self, pos: BlockPos) -> bool {
+        self.0.contains_key(&pos)
+    }
+
+    pub(super) fn rewire(
+        &self,
+        net: &Network,
+        sources: &mut Vec<(usize, usize)>,
+        stores: &mut Vec<(usize, usize)>,
+    ) {
+        for (pos, e) in &self.0 {
+            let Some(&node) = net.attach.get(pos) else {
+                continue;
+            };
+            match e.spec.kind {
+                SiteKind::Source { .. } => sources.push((e.index, node)),
+                SiteKind::Store { .. } => stores.push((e.index, node)),
+            }
+        }
+    }
+}
+
+impl PowerBlocks {
+    pub(crate) fn is_site_terminal(&self, pos: BlockPos) -> bool {
+        self.site.contains(pos)
+    }
+
+    /// The grid source index of the site terminal at `pos`, if it is a source.
+    pub fn site_source(&self, pos: BlockPos) -> Option<usize> {
+        let e = self.site.0.get(&pos)?;
+        matches!(e.spec.kind, SiteKind::Source { .. }).then_some(e.index)
+    }
+
+    /// The grid store index of the site terminal at `pos`, if it is a store.
+    pub fn site_store(&self, pos: BlockPos) -> Option<usize> {
+        let e = self.site.0.get(&pos)?;
+        matches!(e.spec.kind, SiteKind::Store { .. }).then_some(e.index)
+    }
+
+    /// Replace the set of site terminals. Terminals whose position and spec are unchanged keep their
+    /// index and their fuel or charge; removed or changed ones are retired and return what they
+    /// held. Returns the retired terminals as `(position, energy)` and whether the set changed.
+    fn replace_site(
+        &mut self,
+        grid: &mut Grid,
+        want: &[(BlockPos, SiteSpec)],
+    ) -> (Vec<(BlockPos, Energy)>, bool) {
+        let want: BTreeMap<BlockPos, SiteSpec> = want.iter().copied().collect();
+        let mut retired = Vec::new();
+        let mut changed = false;
+        let gone: Vec<BlockPos> = self
+            .site
+            .0
+            .iter()
+            .filter(|(p, e)| want.get(p) != Some(&e.spec))
+            .map(|(p, _)| *p)
+            .collect();
+        for pos in gone {
+            let e = self.site.0.remove(&pos).expect("listed above");
+            let held = match e.spec.kind {
+                SiteKind::Source { .. } => grid.retire_source(e.index),
+                SiteKind::Store { .. } => grid.retire_store(e.index),
+            };
+            retired.push((pos, held));
+            changed = true;
+        }
+        for (pos, spec) in want {
+            if self.site.0.contains_key(&pos) {
+                continue;
+            }
+            let port = Port {
+                node: 0,
+                tier: spec.tier,
+                width: spec.width,
+                seq: self.next_seq,
+            };
+            self.next_seq += 1;
+            let index = match spec.kind {
+                SiteKind::Source { kind, max_output } => grid.add_source(Source {
+                    port,
+                    kind,
+                    priority: spec.priority,
+                    max_output,
+                }),
+                SiteKind::Store {
+                    capacity,
+                    leak,
+                    charge,
+                } => grid.add_store(Store {
+                    port,
+                    capacity,
+                    leak,
+                    charge,
+                    priority: spec.priority,
+                }),
+            };
+            self.site.0.insert(pos, Entry { spec, index });
+            changed = true;
+        }
+        self.layout = std::sync::Arc::default();
+        (retired, changed)
+    }
+}
+
+impl Factory {
+    /// Make the grid terminals of host-owned positions match `want`, then rebuild the network once
+    /// if the set changed. See [`PowerBlocks::site_source`] for the indices. Returns the energy that
+    /// retired terminals still held, by position, so the host can keep or drop it.
+    pub fn set_site_terminals(&mut self, want: &[(BlockPos, SiteSpec)]) -> Vec<(BlockPos, Energy)> {
+        let (retired, changed) = self.power.replace_site(self.plant.grid_mut(), want);
+        if changed {
+            let mut base = self.machines.positions();
+            base.extend(self.power.positions());
+            self.connect_cables(&base);
+        }
+        retired
+    }
+}

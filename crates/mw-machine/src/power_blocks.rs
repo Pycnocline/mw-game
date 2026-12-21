@@ -64,10 +64,13 @@ pub struct PowerBlocks {
     /// Blocks that count as flowing liquid.
     liquids: BTreeSet<BlockId>,
     pub(crate) feeds: BTreeMap<BlockPos, (usize, usize)>,
+    site: site_terminal::Terminals,
 }
 
 mod fuel;
 mod site;
+mod site_terminal;
+pub use site_terminal::{SiteKind, SiteSpec};
 
 impl PowerBlocks {
     pub(crate) fn layout_token(&self) -> Weak<()> {
@@ -152,7 +155,9 @@ impl PowerBlocks {
     }
 
     pub fn positions(&self) -> Vec<BlockPos> {
-        self.at.keys().copied().collect()
+        let mut all: Vec<BlockPos> = self.at.keys().copied().collect();
+        all.extend(self.site.positions());
+        all
     }
 
     pub fn source_at(&self, pos: BlockPos) -> Option<usize> {
@@ -287,6 +292,7 @@ impl PowerBlocks {
                 Terminal::Store(i) => stores.push((i, node)),
             }
         }
+        self.site.rewire(net, &mut sources, &mut stores);
         grid.set_terminal_nodes(&sources, &stores);
     }
 }

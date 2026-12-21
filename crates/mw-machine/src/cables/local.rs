@@ -102,6 +102,7 @@ impl Factory {
         let occupied = |p| {
             self.machines.machine_at(p).is_some()
                 || self.power.terminal(p).is_some()
+                || self.power.is_site_terminal(p)
                 || self.cables.extra.contains_key(&p)
         };
         // A terminal may select a different face even on restoration. Check
