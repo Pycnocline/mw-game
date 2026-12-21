@@ -152,6 +152,7 @@ fn read_machine(r: &mut Reader<'_>) -> Result<SavedMachine, String> {
             input,
             output,
             order,
+            choice: None,
             batches,
             next_seq,
             energy_used,

@@ -57,6 +57,7 @@ pub mod industry_ore;
 mod inventory;
 mod machine;
 pub mod machine_blocks;
+mod machine_eq;
 mod machine_fluids;
 pub mod orders;
 mod payload;

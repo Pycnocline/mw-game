@@ -10,6 +10,7 @@ pub(super) struct Choices(BTreeMap<BlockId, Station>);
 #[derive(Default)]
 struct Station {
     recipes: Vec<Recipe>,
+    by_id: BTreeMap<u32, usize>,
     first: BTreeMap<u32, Vec<usize>>,
     no_item: Vec<usize>,
 }
@@ -31,6 +32,20 @@ impl Choices {
     pub fn order(&self, m: &Machine) -> Option<(Recipe, u64)> {
         self.0.get(&m.recipe_block()?)?.select(m)
     }
+
+    /// Every recipe the machine's block can run, in table order.
+    pub fn recipes(&self, m: &Machine) -> &[Recipe] {
+        m.recipe_block()
+            .and_then(|b| self.0.get(&b))
+            .map_or(&[], |s| &s.recipes)
+    }
+
+    /// Whether `id` is one of the recipes the machine's block can run.
+    pub fn offers(&self, m: &Machine, id: u32) -> bool {
+        m.recipe_block()
+            .and_then(|b| self.0.get(&b))
+            .is_some_and(|s| s.by_id.contains_key(&id))
+    }
 }
 
 impl Station {
@@ -40,10 +55,17 @@ impl Station {
             None => &mut self.no_item,
         };
         bucket.push(self.recipes.len());
+        self.by_id.entry(recipe.id).or_insert(self.recipes.len());
         self.recipes.push(recipe);
     }
 
     fn select(&self, m: &Machine) -> Option<(Recipe, u64)> {
+        // A pinned recipe the block no longer offers falls back to automatic.
+        if let Some(&rank) = m.recipe_choice().and_then(|id| self.by_id.get(&id)) {
+            let recipe = &self.recipes[rank];
+            let n = fit(m, recipe);
+            return (n > 0).then(|| (recipe.clone(), n));
+        }
         let mut best = usize::MAX;
         let mut count = 0;
         let mut consider = |candidates: &[usize]| {

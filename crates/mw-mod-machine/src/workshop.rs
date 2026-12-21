@@ -140,6 +140,32 @@ impl Workshop {
         Some(f(&mut machine))
     }
 
+    /// 该位置机器所在方块能跑的全部配方，按配方表顺序。没有机器时为空。
+    pub fn recipes_at(&self, pos: BlockPos) -> Vec<Recipe> {
+        self.read_machine(pos, |m| self.choices.recipes(m).to_vec())
+            .unwrap_or_default()
+    }
+
+    /// 给该位置的机器指定配方，`None` 恢复按库存自动选。指定会取消当前订单，
+    /// 已在做的批次不受影响。配方不属于这台机器的方块时拒绝。
+    pub fn set_recipe_choice(
+        &mut self,
+        pos: BlockPos,
+        choice: Option<u32>,
+    ) -> Result<(), &'static str> {
+        let id = self
+            .factory
+            .machines
+            .machine_at(pos)
+            .ok_or("该位置没有机器")?;
+        let mut machine = self.factory.plant.machine_mut(id);
+        if choice.is_some_and(|c| !self.choices.offers(&machine, c)) {
+            return Err("这台机器做不了该配方");
+        }
+        machine.set_recipe_choice(choice);
+        Ok(())
+    }
+
     /// 位置上是否存在可用机器。
     pub fn is_machine(&self, pos: BlockPos) -> bool {
         self.factory.machines.machine_at(pos).is_some()

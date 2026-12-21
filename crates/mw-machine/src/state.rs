@@ -37,6 +37,8 @@ pub struct MachineState {
     pub input: Vec<SlotState>,
     pub output: Vec<SlotState>,
     pub order: Option<OrderState>,
+    /// Recipe id the player pinned for this machine, if any.
+    pub choice: Option<u32>,
     pub batches: Vec<Batch>,
     pub next_seq: u64,
     pub energy_used: u64,
@@ -60,6 +62,20 @@ fn slots(inv: &crate::inventory::Inventory) -> Vec<SlotState> {
 }
 
 impl Machine {
+    /// The recipe id the player pinned, or `None` when the host picks by stock.
+    pub fn recipe_choice(&self) -> Option<u32> {
+        self.choice
+    }
+
+    /// Pin a recipe (or `None` for automatic) and drop the standing order, so the
+    /// next one follows the choice. Batches already running keep their recipe.
+    pub fn set_recipe_choice(&mut self, choice: Option<u32>) {
+        if self.choice != choice {
+            self.choice = choice;
+            self.order = None;
+        }
+    }
+
     /// Copy out the state worth saving.
     pub fn capture(&self) -> MachineState {
         self.save_parts(&self.input, &self.output, self.batches.clone().into_vec())
@@ -81,6 +97,7 @@ impl Machine {
                 remaining: o.remaining,
                 mode: o.mode,
             }),
+            choice: self.choice,
             batches,
             next_seq: self.next_seq,
             energy_used: self.energy_used,
@@ -115,6 +132,7 @@ impl Machine {
                 remaining: o.remaining,
                 mode: o.mode,
             });
+        self.choice = s.choice;
         self.batches = crate::batches::Batches::General(s.batches);
         self.next_seq = s.next_seq;
         self.energy_used = s.energy_used;

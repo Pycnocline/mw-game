@@ -113,6 +113,10 @@ fn encode_machine(s: &MachineState, names: &dyn ItemNames) -> Vec<u8> {
     }
     w.u64(s.next_seq).u64(s.energy_used);
     fluid_codec::put_section(&mut w, s);
+    // Only written when pinned, so saves of unpinned machines stay readable by older builds.
+    if let Some(id) = s.choice {
+        w.u8(1).u32(id);
+    }
     w.finish()
 }
 
@@ -164,6 +168,13 @@ fn decode_machine(bytes: &[u8], names: &dyn ItemNames) -> Result<MachineState, S
     let (next_seq, energy_used) = (r.u64()?, r.u64()?);
     let mut order = order;
     let tail = fluid_codec::get_section(&mut r, &mut order, &mut batches)?;
+    let choice = if r.is_empty() {
+        None
+    } else if r.u8()? == 1 {
+        Some(r.u32()?)
+    } else {
+        return Err("机器配方选择标记非法".into());
+    };
     if !r.is_empty() {
         return Err("机器状态末尾有多余字节".into());
     }
@@ -171,6 +182,7 @@ fn decode_machine(bytes: &[u8], names: &dyn ItemNames) -> Result<MachineState, S
         input,
         output,
         order,
+        choice,
         batches,
         next_seq,
         energy_used,

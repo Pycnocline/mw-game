@@ -57,6 +57,8 @@ pub struct Machine {
     pub(crate) reserved_out: Vec<u32>,
     pub(crate) gate: Option<GateRef>,
     pub(crate) order: Option<Order>,
+    /// Recipe id the player pinned; `None` lets the host pick by stock.
+    pub(crate) choice: Option<u32>,
     pub(crate) batches: crate::batches::Batches,
     pub(crate) next_seq: u64,
     pub(crate) energy_used: Energy,
@@ -85,6 +87,7 @@ impl Machine {
             reserved_out: Vec::new(),
             gate: None,
             order: None,
+            choice: None,
             batches: Default::default(),
             next_seq: 0,
             energy_used: 0,
@@ -267,34 +270,3 @@ impl Machine {
         });
     }
 }
-
-fn tanks_eq(a: &[Shared<Tank>], b: &[Shared<Tank>]) -> bool {
-    a.len() == b.len()
-        && a.iter().zip(b).all(|(x, y)| {
-            std::sync::Arc::ptr_eq(x, y)
-                || *x.read().unwrap_or_else(|e| e.into_inner())
-                    == *y.read().unwrap_or_else(|e| e.into_inner())
-        })
-}
-
-impl PartialEq for Machine {
-    fn eq(&self, other: &Self) -> bool {
-        self.recipe_block == other.recipe_block
-            && self.tier == other.tier
-            && self.slots == other.slots
-            && self.port == other.port
-            && self.input == other.input
-            && self.output == other.output
-            && tanks_eq(&self.tanks_in, &other.tanks_in)
-            && tanks_eq(&self.tanks_out, &other.tanks_out)
-            && self.reserved_out == other.reserved_out
-            && self.gate == other.gate
-            && self.order == other.order
-            && self.batches == other.batches
-            && self.next_seq == other.next_seq
-            && self.energy_used == other.energy_used
-            && self.last_wait == other.last_wait
-    }
-}
-
-impl Eq for Machine {}
