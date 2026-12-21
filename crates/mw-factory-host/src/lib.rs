@@ -21,6 +21,7 @@ mod pipe_window;
 mod pipes_run;
 mod power_view;
 mod pump_drive;
+mod recipe_api;
 mod remote_use;
 mod residency;
 mod save;

@@ -14,6 +14,7 @@ mod content_fluid_gen;
 mod content_recipes;
 mod content_shell;
 mod data;
+mod defaults;
 pub mod logistics_blocks;
 mod power_shard;
 pub mod shard;
@@ -25,6 +26,7 @@ pub mod shard_names;
 pub use content::{Content, ContentError, CHEM1_JSON, TIER1_JSON};
 pub use content_cooler::chem_fluid_id;
 pub use content_shell::SHELL_JSON;
+pub use defaults::{DefaultRecipes, DEFAULT_RECIPES_JSON};
 pub use power_shard::POWER_SHARD_JSON;
 pub use shard::*;
 

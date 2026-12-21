@@ -85,7 +85,7 @@ impl VoxelUi {
             valve_set = set;
             if let Some(choice) = chosen {
                 // 指定配方会取消当前订单；这台机器做不了的配方被拒，窗口下一帧仍按机器现状显示。
-                let _ = ind.shop.set_recipe_choice(pos, choice);
+                let _ = ind.set_machine_recipe(pos, choice);
             }
             Some((full, refund))
         });

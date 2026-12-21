@@ -1,0 +1,5 @@
+{
+ "_comment": "同一种料有多条配方时，机器按料自动选的那一条。输出物品键等于 output_keys 或以 output_key_prefixes 开头的配方为默认；同料只有一条配方时不用写，自动就是默认。其余配方只能手动选中或由自动化下发。",
+ "output_keys": ["gear"],
+ "output_key_prefixes": ["gear_"]
+}

@@ -107,10 +107,7 @@ impl FactoryState {
             }
             if op.kind == Kind::Choose {
                 let choice = mw_mod_factory::parse_recipe(&op.item).ok_or("配方编码不对")?;
-                self.industry
-                    .shop
-                    .set_recipe_choice(at(op.pos), choice)
-                    .map_err(str::to_owned)?;
+                self.industry.set_machine_recipe(at(op.pos), choice)?;
                 done.push(1);
                 continue;
             }

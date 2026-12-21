@@ -52,13 +52,17 @@ impl Workshop {
         // 电力分片：已登记的燃料发电机接入同一电网。
         let mut power = Content::load_power_shard(&items, recipes, blocks).map_err(|e| e.0)?;
         power.install(&mut factory);
-        let choices = choices::Choices::new([
-            &mut content,
-            &mut chem,
-            &mut shell,
-            &mut shell_chem,
-            &mut power,
-        ]);
+        let defaults = choices::default_ids(&items, recipes)?;
+        let choices = choices::Choices::new(
+            [
+                &mut content,
+                &mut chem,
+                &mut shell,
+                &mut shell_chem,
+                &mut power,
+            ],
+            &defaults,
+        );
         let choices = std::sync::Arc::new(choices);
         let picker = choices.clone();
         Ok(Self {
@@ -172,6 +176,12 @@ impl Workshop {
     pub fn recipes_at(&self, pos: BlockPos) -> Vec<Recipe> {
         self.read_machine(pos, |m| self.choices.recipes(m).to_vec())
             .unwrap_or_default()
+    }
+
+    /// 该位置的机器放进 `item` 时自动会做的配方（默认配方）。没有机器或不能加工该料为 `None`。
+    pub fn default_recipe_at(&self, pos: BlockPos, item: u32) -> Option<u32> {
+        self.read_machine(pos, |m| self.choices.default_for(m, item))
+            .flatten()
     }
 
     /// 给该位置的机器指定配方，`None` 恢复按库存自动选。指定会取消当前订单，
