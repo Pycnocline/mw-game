@@ -116,6 +116,19 @@ impl StructureSite {
         }
     }
 
+    /// 当前成形的全部结构：控制器位置与它占的全部格。宿主拿它登记整体模型。
+    pub fn formed_cells(&self) -> Vec<(BlockPos, Vec<BlockPos>)> {
+        self.0
+            .controllers()
+            .filter_map(|p| self.formed_info(p).map(|f| (p, f.cells)))
+            .collect()
+    }
+
+    /// 已跑过的结构检查次数，只增不减：值没变就说明成形情况没变。
+    pub fn checks_run(&self) -> u64 {
+        self.0.checks_run()
+    }
+
     /// 本索引不独立持有任何方块，因此 blocks 为零。
     pub fn snapshot(&self) -> StructureSnapshot {
         StructureSnapshot {

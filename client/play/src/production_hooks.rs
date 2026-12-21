@@ -152,6 +152,12 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
         for (pos, block) in edits {
             f.streamer.world_mut().set_block(pos, block);
         }
+        // 成形结构的外壳合并成整板画；结构散了就撤回逐格画法。
+        if let Some(models) = p.models.as_mut() {
+            let structures = &factory.structures;
+            let touched = models.sync(structures.checks_run(), || structures.formed_cells());
+            f.streamer.remesh(touched);
+        }
         f.times.lap("industry");
         edited || t.to != t.from || !f.events.is_empty()
     }));

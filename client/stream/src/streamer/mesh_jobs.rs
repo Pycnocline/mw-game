@@ -38,6 +38,15 @@ impl ChunkStreamer {
             .collect()
     }
 
+    /// 让这些区块在下一次 `update` 里重建网格，方块没变但画法变了时用（如整体模型登记或撤销）。
+    pub fn remesh(&mut self, chunks: impl IntoIterator<Item = ChunkPos>) {
+        let loaded: Vec<_> = chunks
+            .into_iter()
+            .filter(|c| self.world.is_loaded(*c))
+            .collect();
+        self.wanting_mesh.extend(loaded);
+    }
+
     /// 标记玩家直接编辑涉及的区块（含贴边邻区块），下次网格调度走 `Priority::Interactive`
     /// 并旁路 `max_meshing`。未显式标记的常规重建（如初始加载、LOD 切换）受 `max_meshing` 约束。
     pub fn mark_interactive(&mut self, pos: BlockPos) {

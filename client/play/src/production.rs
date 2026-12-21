@@ -49,6 +49,9 @@ pub(crate) struct PlayState {
     #[cfg(feature = "vault")]
     pub vault: Option<crate::vault::VaultNet>,
     pub packs: Vec<Box<dyn GameplayPack>>,
+    /// 成形结构的整体模型登记表；注册表没有整板外观时为空。
+    #[cfg(feature = "factory")]
+    pub models: Option<crate::plates::Models>,
 }
 
 impl PlayState {
@@ -119,6 +122,8 @@ impl PlayState {
                 #[cfg(feature = "vault")]
                 vault,
                 packs: config.packs,
+                #[cfg(feature = "factory")]
+                models: crate::plates::Models::open(registry),
             },
             now,
         )?;

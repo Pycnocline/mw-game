@@ -114,8 +114,25 @@ pub fn register_shell_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String>
         }
         ids.push(reg.register(def)?);
     }
+    // 整体模型的整板外观：只在网格里充当贴图，世界里不放、物品栏里没有（见 `mw_world::model`）。
+    if reg.lookup(PLATE_BLOCK).is_none() {
+        let mut def = slots.solid("plate", TextureLayout::Cube)?;
+        def.name = PLATE_BLOCK.to_owned();
+        ids.push(reg.register(def)?);
+    }
     Ok(ids)
 }
+
+/// 整体模型的整板外观方块（只给网格当贴图用）。
+pub const PLATE_BLOCK: &str = "base:plate_casing";
+
+/// 成形后合并成整板的外壳方块名前缀（不带 `base:`）；与 `tools/pack_plant_parts.py` 的 `CASING_PREFIXES` 一致。
+pub const CASING_PREFIXES: [&str; 4] = [
+    "shell_t",
+    "fission_core_casing",
+    "enriched_reactor_casing",
+    "incinerator_large_liner",
+];
 
 /// 设备部件里有发光变体的方块（不带 `base:`）：焚烧炉、裂变堆芯、聚变环的控制器与聚变环的环体段。
 /// 变体按 [`mw_world::glow`] 的命名约定登记，设备成形与运转时由宿主换上。

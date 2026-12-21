@@ -32,9 +32,9 @@ pub enum Fit {
 }
 
 #[derive(Default)]
-struct ModelSet {
-    by_chunk: BTreeMap<ChunkPos, BTreeSet<BlockPos>>,
-    owners: BTreeMap<u64, Vec<BlockPos>>,
+pub(crate) struct ModelSet {
+    pub(crate) by_chunk: BTreeMap<ChunkPos, BTreeSet<BlockPos>>,
+    pub(crate) owners: BTreeMap<u64, Vec<BlockPos>>,
 }
 
 impl ModelSet {
@@ -52,7 +52,7 @@ impl ModelSet {
                 .any(|c| self.by_chunk.contains_key(c))
     }
 
-    fn drop_owner(&mut self, owner: u64) -> BTreeSet<ChunkPos> {
+    pub(crate) fn drop_owner(&mut self, owner: u64) -> BTreeSet<ChunkPos> {
         let mut touched = BTreeSet::new();
         for pos in self.owners.remove(&owner).unwrap_or_default() {
             let c = pos.chunk();
@@ -71,8 +71,9 @@ impl ModelSet {
 /// 整体模型的登记处，可克隆共享：网格线程读，游戏循环写。
 #[derive(Clone, Default)]
 pub struct ModelLayer {
-    set: Arc<RwLock<ModelSet>>,
+    pub(crate) set: Arc<RwLock<ModelSet>>,
     fit: Fit,
+    plates: Option<Arc<BTreeMap<BlockId, BlockId>>>,
 }
 
 impl ModelLayer {
@@ -80,7 +81,19 @@ impl ModelLayer {
         Self {
             set: Default::default(),
             fit,
+            plates: None,
         }
+    }
+
+    /// 只让表里的方块参与蒙皮，板上用表里对应方块的贴图（专给整板画的外观）；
+    /// 不在表里的方块（控制器、端口等）照常逐格画。不调用时所有不透明整格方块都参与，贴图用自己的。
+    pub fn with_plates(mut self, plates: BTreeMap<BlockId, BlockId>) -> Self {
+        self.plates = Some(Arc::new(plates));
+        self
+    }
+
+    fn skinnable(&self, r: &dyn BlockRegistry, id: BlockId) -> bool {
+        skinnable(r, id) && self.plates.as_ref().is_none_or(|p| p.contains_key(&id))
     }
 
     /// 登记（或替换）`owner` 的整体：`cells` 里的不透明整格方块改按整板画。
@@ -131,16 +144,19 @@ struct Hollow<'a> {
     inner: &'a dyn BlockAccess,
     registry: &'a dyn BlockRegistry,
     set: &'a ModelSet,
+    layer: &'a ModelLayer,
 }
 
 impl BlockAccess for Hollow<'_> {
     fn block(&self, pos: BlockPos) -> Option<BlockId> {
         let b = self.inner.block(pos)?;
-        Some(if self.set.hides(pos) && skinnable(self.registry, b) {
-            GHOST
-        } else {
-            b
-        })
+        Some(
+            if self.set.hides(pos) && self.layer.skinnable(self.registry, b) {
+                GHOST
+            } else {
+                b
+            },
+        )
     }
 
     fn light(&self, pos: BlockPos) -> Light {
@@ -171,18 +187,12 @@ impl ChunkMesher for ModelMesher {
             inner: world,
             registry,
             set: &set,
+            layer: &self.layer,
         };
         let ghost = GhostRegistry(registry);
         let mut out = self.inner.mesh(&hollow, &ghost, chunk);
         if let Some(cells) = set.by_chunk.get(&chunk) {
-            skin(
-                world,
-                registry,
-                chunk,
-                cells,
-                self.layer.fit,
-                &mut out.opaque,
-            );
+            skin(world, registry, chunk, cells, &self.layer, &mut out.opaque);
         }
         out
     }
@@ -196,7 +206,7 @@ fn skin(
     registry: &dyn BlockRegistry,
     chunk: ChunkPos,
     cells: &BTreeSet<BlockPos>,
-    fit: Fit,
+    layer: &ModelLayer,
     out: &mut MeshData,
 ) {
     let s = Sampler::new(world, registry, chunk);
@@ -204,12 +214,18 @@ fn skin(
     let mut plates = Plates::new();
     for &pos in cells {
         let id = s.block(pos);
-        if !skinnable(registry, id) {
+        if !layer.skinnable(registry, id) {
             continue;
         }
+        let look = layer
+            .plates
+            .as_ref()
+            .and_then(|p| p.get(&id))
+            .copied()
+            .unwrap_or(id);
         let at = [pos.x - origin.x, pos.y - origin.y, pos.z - origin.z];
         for (fi, face) in Face::ALL.into_iter().enumerate() {
-            let Some(info) = s.face_info_for(pos, id, face) else {
+            let Some(info) = s.face_info_for(pos, look, face) else {
                 continue;
             };
             let (an, au, av) = axes(face);
@@ -219,7 +235,7 @@ fn skin(
                 .insert(at[au], info);
         }
     }
-    emit_plates(plates, fit, out);
+    emit_plates(plates, layer.fit, out);
 }
 
 fn axes(face: Face) -> (usize, usize, usize) {

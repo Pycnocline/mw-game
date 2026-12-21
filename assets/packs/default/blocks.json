@@ -7030,6 +7030,12 @@
       },
       "model": "faces"
     },
+    "base:plate_casing": {
+      "faces": {
+        "all": "plant_plate"
+      },
+      "model": "faces"
+    },
     "base:player_sensor": {
       "faces": {
         "down": "cooling_rack_top",

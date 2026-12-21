@@ -53,8 +53,12 @@ impl DimensionInstance {
             simulation.now_ms(),
         )?;
         let physics = Physics::open(saving.as_deref(), simulation.now_ms());
-        let streamer = ChunkStreamer::new(source, registry.clone(), Arc::new(GreedyMesher), cfg)
-            .with_slots(slot_of);
+        #[cfg(feature = "factory")]
+        let mesher = crate::plates::mesher(simulation.state().models.as_ref());
+        #[cfg(not(feature = "factory"))]
+        let mesher: Arc<dyn mw_world::ChunkMesher + Send + Sync> = Arc::new(GreedyMesher);
+        let streamer =
+            ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of);
         Ok(Self {
             streamer,
             simulation: Host::Local(Box::new(simulation)),

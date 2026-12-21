@@ -118,3 +118,52 @@ fn transparent_cells_are_left_to_the_cell_mesher() {
     assert!(glass_faces(&with) > 0);
     assert_eq!(glass_faces(&with), glass_faces(&plain));
 }
+
+#[test]
+fn a_plate_table_limits_the_skin_to_listed_blocks_and_swaps_their_texture() {
+    // 同一堵墙，正中一格换成“控制器”（不在板表里，贴图 3）。石头（贴图 1）按表改用整板外观（贴图 9）。
+    let mut r = registry();
+    r.register(BlockDef::solid("base:ctrl", 3)).unwrap();
+    r.register(BlockDef::solid("base:plate", 9)).unwrap();
+    let (mut w, cells) = wall();
+    w.set_block(BlockPos::new(1, 1, 5), BlockId(3));
+    let layer = ModelLayer::new(Fit::Stretch).with_plates([(BlockId(1), BlockId(4))].into());
+    let m = ModelMesher::new(Arc::new(GreedyMesher), layer.clone());
+    layer.set(1, &cells);
+    let v = m.mesh(&w, &r, ChunkPos::new(0, 0, 0)).opaque.vertices;
+    assert!(v.iter().all(|v| v.texture != 1), "石头不再用自己的贴图");
+    assert!(v.iter().any(|v| v.texture == 9), "整板用板表里的贴图");
+    // 控制器格只剩前后两个外露面，四周被墙遮住：2 面 × 4 顶点。
+    assert_eq!(v.iter().filter(|v| v.texture == 3).count(), 8);
+}
+
+#[test]
+fn sync_changes_only_what_differs() {
+    let (w, cells) = wall();
+    let (m, layer) = mesher(Fit::Stretch);
+    let owners = |a: &[BlockPos], b: &[BlockPos]| {
+        std::collections::BTreeMap::from([(1u64, a.to_vec()), (2u64, b.to_vec())])
+    };
+    // 两个整体：整堵墙，和一块不相干的远处格子。
+    let far = [BlockPos::new(30, 1, 30)];
+    assert!(!layer.sync(&owners(&cells, &far)).is_empty());
+    assert_eq!(layer.sync(&owners(&cells, &far)), vec![], "没变就不重建");
+    let plated = m.mesh(&w, &registry(), ChunkPos::new(0, 0, 0)).opaque;
+    assert_eq!(plated.vertices.len(), 24);
+    // 撤掉整体 2，只有它所在区块要重建，墙的画法不变。
+    let mut now = owners(&cells, &far);
+    now.remove(&2);
+    let touched = layer.sync(&now);
+    assert!(touched.contains(&ChunkPos::new(0, 0, 0)));
+    assert!(!touched.contains(&ChunkPos::new(-1, 0, -1)));
+    assert_eq!(
+        m.mesh(&w, &registry(), ChunkPos::new(0, 0, 0)).opaque,
+        plated
+    );
+    // 全部撤掉，回到逐格画法。
+    layer.sync(&Default::default());
+    assert_eq!(
+        m.mesh(&w, &registry(), ChunkPos::new(0, 0, 0)),
+        GreedyMesher.mesh(&w, &registry(), ChunkPos::new(0, 0, 0))
+    );
+}

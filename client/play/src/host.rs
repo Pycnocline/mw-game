@@ -28,6 +28,8 @@ impl Host {
             #[cfg(feature = "vault")]
             vault: None,
             packs: config.packs,
+            #[cfg(feature = "factory")]
+            models: None,
         })))
     }
     fn local(&self) -> Option<&LocalWorld<PlayState>> {

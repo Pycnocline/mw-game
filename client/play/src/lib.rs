@@ -99,6 +99,8 @@ mod loose_api;
 mod models;
 mod output;
 mod overlap;
+#[cfg(feature = "factory")]
+mod plates;
 pub use overlap::FrameTiming;
 mod pack;
 mod pack_ctx;
