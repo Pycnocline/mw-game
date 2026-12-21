@@ -3,7 +3,7 @@
 mod background_common;
 use background_common::temp;
 use mw_save::paged::{is_page_directory, read_paged, write_paged, PageLedger, MAX_PAGE_BYTES};
-use mw_save::paged_entries::{read_entries, write_entries};
+use mw_save::paged_entries::{read_entries, read_records, write_entries, write_records};
 use mw_save::{encode_entries, DirStore, StateStore, WorldMeta};
 use mw_world::{BlockPos, BlockRegistry};
 use std::path::Path;
@@ -115,5 +115,44 @@ fn block_entries_rewrite_only_the_touched_region() {
         write_entries(&mut store, "machines", entries, &mut fresh).unwrap(),
         0
     );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 一条坐标开头的记录，末字节是内容。
+fn record(x: i32, value: u8) -> (BlockPos, Vec<u8>) {
+    let mut bytes = [x, 0, 0]
+        .iter()
+        .flat_map(|v| v.to_le_bytes())
+        .collect::<Vec<_>>();
+    bytes.push(value);
+    (BlockPos::new(x, 0, 0), bytes)
+}
+
+#[test]
+fn record_lists_rewrite_only_the_changed_page_and_read_back_whole() {
+    let dir = temp("paged-records");
+    let mut store = open(&dir);
+    let mut ledger = PageLedger::default();
+    let mut list = vec![record(-40, 1), record(0, 2), record(40, 3)];
+    let mut write = |store: &mut DirStore, list: &[(BlockPos, Vec<u8>)]| {
+        write_records(store, "crates", 7, list, &mut ledger).unwrap()
+    };
+    assert_eq!(write(&mut store, &list), 3);
+    assert_eq!(write(&mut store, &list), 0);
+    list[1] = record(0, 9);
+    assert_eq!(write(&mut store, &list), 1);
+    drop(store);
+
+    let mut store = open(&dir);
+    let whole = read_records(&mut store, "crates", &mut Default::default());
+    let whole = whole.unwrap().unwrap();
+    assert_eq!(whole[..5], [7, 3, 0, 0, 0]);
+    assert_eq!(whole.len(), 5 + 3 * 13);
+    for (_, bytes) in &list {
+        assert!(whole.windows(bytes.len()).any(|w| w == bytes));
+    }
+    assert_eq!(write(&mut store, &[]), 0);
+    let empty = read_records(&mut store, "crates", &mut Default::default());
+    assert_eq!(empty.unwrap().unwrap(), [7, 0, 0, 0, 0]);
     let _ = std::fs::remove_dir_all(&dir);
 }

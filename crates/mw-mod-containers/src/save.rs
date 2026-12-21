@@ -13,10 +13,21 @@ pub const VERSION: u8 = 4;
 impl Containers {
     /// 编码全部容器。任何字段超限整批报错，不截断。
     pub fn encode(&self) -> Result<Vec<u8>, String> {
+        let records = self.encode_records()?;
         let mut out = vec![VERSION];
-        let chests: Vec<_> = self.iter().filter(|(_, c)| !c.is_furnace()).collect();
-        out.extend(len(chests.len())?);
-        for (pos, chest) in chests {
+        out.extend(len(records.len())?);
+        for (_, record) in records {
+            out.extend(record);
+        }
+        Ok(out)
+    }
+
+    /// 逐箱编码，按坐标升序；分页存档按坐标归页。
+    #[allow(clippy::type_complexity)]
+    pub fn encode_records(&self) -> Result<Vec<([i32; 3], Vec<u8>)>, String> {
+        let mut records = Vec::new();
+        for (pos, chest) in self.iter().filter(|(_, c)| !c.is_furnace()) {
+            let mut out = Vec::new();
             for v in pos {
                 out.extend(v.to_le_bytes());
             }
@@ -28,8 +39,9 @@ impl Containers {
             for (i, s) in chest.keyed().iter().enumerate() {
                 slot(&mut out, s).map_err(|e| format!("chests {pos:?} 槽 {i}：{e}"))?;
             }
+            records.push((*pos, out));
         }
-        Ok(out)
+        Ok(records)
     }
 
     /// 解码 v4，物品名在本表找不到、数据乱序、重复坐标、截断或多余字节都报错。

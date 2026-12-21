@@ -61,12 +61,15 @@ pub struct Tanks {
     pub ports: mw_logistics::logistics_x_later::Ports,
     kinds: Vec<(BlockId, u32)>,
     tanks: BTreeMap<BlockPos, Shared<Tank>>,
+    /// 储罐域的页账本。
+    pub(super) pages: mw_runtime::PageLedger,
 }
 
 impl Tanks {
     /// 从方块表提取本局可用的型号。
     pub fn new(registry: &dyn BlockRegistry) -> Self {
         Self {
+            pages: Default::default(),
             ports: Default::default(),
             kinds: TANK_KINDS
                 .iter()

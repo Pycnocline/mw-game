@@ -21,7 +21,7 @@ pub const PLAYER_DIMENSION: &str = "player.dimension";
 pub(crate) struct Encoded {
     disposals: Option<Vec<u8>>,
     locks: Option<Vec<u8>>,
-    chests: Vec<u8>,
+    chests: Vec<(mw_world::BlockPos, Vec<u8>)>,
     furnaces: Vec<u8>,
 }
 
@@ -36,7 +36,7 @@ impl DimensionInstance {
             locks: (!base.chests.locks.is_empty())
                 .then(|| base.chests.locks.encode())
                 .transpose()?,
-            chests: crate::chests_save::encode(&base.chests)?,
+            chests: crate::chests_save::records(&base.chests)?,
             furnaces: crate::furnaces_save::encode(&base.furnaces, &base.items)?,
         })
     }
@@ -55,10 +55,17 @@ impl DimensionInstance {
                 return vec![format!("{key}：{e}")];
             }
         }
-        for (key, data) in [("chests", &enc.chests), ("furnaces", &enc.furnaces)] {
-            if let Err(e) = store.write_state(key, data) {
-                return vec![format!("{key}：{e}")];
-            }
+        if let Err(e) = mw_save::paged_entries::write_records(
+            store,
+            "chests",
+            crate::chests_save::VERSION,
+            &enc.chests,
+            &mut self.chest_pages,
+        ) {
+            return vec![format!("chests：{e}")];
+        }
+        if let Err(e) = store.write_state("furnaces", &enc.furnaces) {
+            return vec![format!("furnaces：{e}")];
         }
         let mut problems = self.simulation.save(store);
         if let Err(e) = self.actors.save(store) {

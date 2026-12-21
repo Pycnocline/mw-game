@@ -23,7 +23,7 @@ fn created(host: &ChestHost) -> ContainersStage {
 #[test]
 fn a_missing_domain_is_empty_and_a_clean_host_writes_nothing() {
     let mut store = MemoryStore::default();
-    let host = ChestHost::load(&mut store, items(), &WorldMeta::default()).unwrap();
+    let mut host = ChestHost::load(&mut store, items(), &WorldMeta::default()).unwrap();
     assert_eq!(host.rev(), 0);
     assert!(host.stage_save(&mut store).unwrap().is_none());
     assert!(store.read_state(CHESTS_STATE).unwrap().is_none());

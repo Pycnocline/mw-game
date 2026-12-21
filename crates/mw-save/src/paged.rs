@@ -17,6 +17,9 @@ use crate::region::checksum;
 use crate::state::StateStore;
 use std::collections::BTreeMap;
 
+/// 按域名取一份状态字节的回调。
+pub type ReadDomain<'a> = dyn FnMut(&str) -> Result<Option<Vec<u8>>, SaveError> + 'a;
+
 /// 页域名前缀。普通域名不得以它开头。
 pub const PAGE_PREFIX: &str = "pg--";
 /// 单页字节上限。超过时拒绝保存，原档不动。
@@ -212,11 +215,19 @@ pub fn read_paged(
     domain: &str,
     directory: &[u8],
 ) -> Result<PagedDomain, SaveError> {
+    read_paged_with(&mut |name| store.read_state(name), domain, directory)
+}
+
+/// 同 [`read_paged`]，由调用方给读域的办法（只读视图等）。
+pub fn read_paged_with(
+    read: &mut ReadDomain<'_>,
+    domain: &str,
+    directory: &[u8],
+) -> Result<PagedDomain, SaveError> {
     let dir = decode_directory(directory)?;
     let mut pages = Vec::with_capacity(dir.entries.len());
     for (&key, e) in &dir.entries {
-        let bytes = store
-            .read_state(&page_name(domain, key))?
+        let bytes = read(&page_name(domain, key))?
             .ok_or_else(|| corrupt(format!("{domain} 缺第 {key} 页")))?;
         if bytes.len() as u64 != e.len || checksum(&bytes) != e.sum {
             return Err(corrupt(format!("{domain} 第 {key} 页长度或校验不符")));

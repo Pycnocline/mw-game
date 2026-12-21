@@ -6,7 +6,8 @@
 
 use crate::bytes::{decode_entries, encode_entries};
 use crate::error::SaveError;
-use crate::paged::{is_page_directory, read_paged, write_paged, PageLedger};
+use crate::paged::{is_page_directory, read_paged, read_paged_with, write_paged};
+use crate::paged::{PageLedger, ReadDomain};
 use crate::state::StateStore;
 use mw_world::BlockPos;
 use std::collections::BTreeMap;
@@ -43,13 +44,23 @@ pub fn write_entries(
     for entry in entries {
         buckets.entry(page_of(entry.0)).or_default().push(entry);
     }
-    let mut pages: BTreeMap<u64, Vec<u8>> = buckets
+    let pages = buckets
         .into_iter()
         .map(|(key, list)| (key, encode_entries(&list)))
         .collect();
+    write_buckets(store, domain, &[], pages, ledger)
+}
+
+fn write_buckets(
+    store: &mut dyn StateStore,
+    domain: &str,
+    root: &[u8],
+    mut pages: BTreeMap<u64, Vec<u8>>,
+    ledger: &mut PageLedger,
+) -> Result<usize, SaveError> {
     let revs: Vec<(u64, u64)> = pages.iter().map(|(k, b)| (*k, digest(b))).collect();
     let opened = store.begin_group();
-    let written = write_paged(store, domain, &[], &revs, ledger, &mut |key| {
+    let written = write_paged(store, domain, root, &revs, ledger, &mut |key| {
         pages.remove(&key).expect("只为列出的页取一次内容")
     });
     let ended = store.end_group(opened, written.is_ok());
@@ -81,6 +92,96 @@ pub fn read_entries(
     }
     *ledger = saved.ledger;
     Ok(Some(encode_entries(&all)))
+}
+
+/// 整域形态：`版本 u8、记录数 u32 小端`，后接各记录。记录自带长度信息，
+/// 且以方块坐标（三个小端 `i32`）开头。箱子与储罐都是这种写法。
+fn assemble(version: u8, count: u32, body: &[u8]) -> Vec<u8> {
+    let mut out = vec![version];
+    out.extend_from_slice(&count.to_le_bytes());
+    out.extend_from_slice(body);
+    out
+}
+
+fn record_count(records: usize) -> Result<u32, SaveError> {
+    u32::try_from(records).map_err(|_| SaveError::Corrupt("记录数超出上限".into()))
+}
+
+/// 按空间页写一个记录域，每页自身就是一份整域形态。返回实际重写的页数；整域写法返回 0。
+///
+/// `records` 按整域写法的顺序给出，每条是坐标开头的完整记录。
+pub fn write_records(
+    store: &mut dyn StateStore,
+    domain: &str,
+    version: u8,
+    records: &[(BlockPos, Vec<u8>)],
+    ledger: &mut PageLedger,
+) -> Result<usize, SaveError> {
+    let mut buckets: BTreeMap<u64, (usize, Vec<u8>)> = BTreeMap::new();
+    for (pos, record) in records {
+        let key = if store.immutable_generations() {
+            page_of(*pos)
+        } else {
+            0
+        };
+        let bucket = buckets.entry(key).or_default();
+        bucket.0 += 1;
+        bucket.1.extend_from_slice(record);
+    }
+    if !store.immutable_generations() {
+        let (n, body) = buckets.remove(&0).unwrap_or_default();
+        store.write_state(domain, &assemble(version, record_count(n)?, &body))?;
+        return Ok(0);
+    }
+    let mut pages = BTreeMap::new();
+    for (key, (n, body)) in buckets {
+        pages.insert(key, assemble(version, record_count(n)?, &body));
+    }
+    write_buckets(store, domain, &[version], pages, ledger)
+}
+
+/// 把记录域的页目录拼回整域形态，返回拼好的字节和页账本。
+/// `read` 用来取各页所在的域。
+pub fn join_records(
+    domain: &str,
+    directory: &[u8],
+    read: &mut ReadDomain<'_>,
+) -> Result<(Vec<u8>, PageLedger), SaveError> {
+    let saved = read_paged_with(read, domain, directory)?;
+    let corrupt = |why: &str| SaveError::Corrupt(format!("{domain}：{why}"));
+    let &[version] = saved.root.as_slice() else {
+        return Err(corrupt("页目录缺版本"));
+    };
+    let (mut count, mut body) = (0u32, Vec::new());
+    for (key, _, page) in &saved.pages {
+        let head = page.get(..17).ok_or_else(|| corrupt("页太短"))?;
+        let word = |at: usize| i32::from_le_bytes(head[at..at + 4].try_into().unwrap());
+        if head[0] != version || page_of(BlockPos::new(word(5), word(9), word(13))) != *key {
+            return Err(corrupt("页版本或归属不符"));
+        }
+        count = count
+            .checked_add(word(1) as u32)
+            .ok_or_else(|| corrupt("记录数超出上限"))?;
+        body.extend_from_slice(&page[5..]);
+    }
+    Ok((assemble(version, count, &body), saved.ledger))
+}
+
+/// 读一个记录域，总是交回整域形态。没存过返回 `None`。
+pub fn read_records(
+    store: &mut dyn StateStore,
+    domain: &str,
+    ledger: &mut PageLedger,
+) -> Result<Option<Vec<u8>>, SaveError> {
+    let Some(bytes) = store.read_state(domain)? else {
+        return Ok(None);
+    };
+    if !is_page_directory(&bytes) {
+        return Ok(Some(bytes));
+    }
+    let (whole, pages) = join_records(domain, &bytes, &mut |name| store.read_state(name))?;
+    *ledger = pages;
+    Ok(Some(whole))
 }
 
 #[cfg(test)]

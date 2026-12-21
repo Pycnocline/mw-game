@@ -30,6 +30,8 @@ pub struct DimensionInstance {
     pub(crate) simulation: Host,
     pub(crate) physics: Physics,
     pub(crate) actors: ActorsState,
+    /// 箱子域的页账本。
+    pub(crate) chest_pages: mw_save::paged::PageLedger,
 }
 
 impl DimensionInstance {
@@ -60,6 +62,7 @@ impl DimensionInstance {
         let streamer =
             ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of);
         Ok(Self {
+            chest_pages: Default::default(),
             streamer,
             simulation: Host::Local(Box::new(simulation)),
             physics,
@@ -85,6 +88,7 @@ impl DimensionInstance {
         let streamer =
             ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of);
         Ok(Self {
+            chest_pages: Default::default(),
             streamer,
             physics: Physics::fresh(simulation.now_ms()),
             simulation,

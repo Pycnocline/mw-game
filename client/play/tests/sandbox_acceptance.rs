@@ -75,7 +75,11 @@ fn state_files(dir: &Path) -> Vec<String> {
     .unwrap();
     store
         .manifest()
-        .map(|m| m.domains.keys().cloned().collect())
+        .map(|m| {
+            // `pg--` 开头的是分页域的页，归属于它的父域。
+            let parents = m.domains.keys().filter(|k| !k.starts_with("pg--"));
+            parents.cloned().collect()
+        })
         .unwrap_or_default()
 }
 

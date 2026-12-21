@@ -56,7 +56,16 @@ pub(crate) fn read(store: &DirStore, dir: &Path, key: &str) -> Result<Option<Vec
             return Err(format!("{key} 仅剩隔离文件，请恢复存档备份"));
         }
     }
-    Ok(data)
+    match data {
+        Some(bytes) if mw_save::paged::is_page_directory(&bytes) => {
+            mw_save::paged_entries::join_records(key, &bytes, &mut |page| {
+                store.read_state_checked(page)
+            })
+            .map(|(whole, _)| Some(whole))
+            .map_err(|e| format!("{key}：{e}"))
+        }
+        data => Ok(data),
+    }
 }
 
 fn prepare(

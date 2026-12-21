@@ -102,21 +102,20 @@ impl Containers {
     /// 写进存储，返回没写成的域和原因。
     pub fn save_state(&mut self, store: &mut dyn StateStore) -> Vec<String> {
         let d = Domain(self);
-        let mut failed = save_all(store, &[&d]);
-        let t = super::tanks_save::Domain(&mut self.tanks);
-        failed.extend(save_all(store, &[&t]));
-        failed
+        let failed = save_all(store, &[&d]);
+        let mut failed: Vec<String> = failed
             .into_iter()
             .map(|(d, e)| format!("{d}：{e}"))
-            .collect()
+            .collect();
+        failed.extend(self.tanks.save_state(store));
+        failed
     }
 
     /// 从存储还原。没存过就保持原样，读不出的记在返回值里。
     pub fn load_state(&mut self, store: &mut dyn StateStore) -> Vec<String> {
         let mut d = Domain(self);
         let mut failed = load_all(store, &mut [&mut d]);
-        let mut t = super::tanks_save::Domain(&mut self.tanks);
-        failed.extend(load_all(store, &mut [&mut t]));
+        failed.extend(self.tanks.load_state(store));
         failed
     }
 }

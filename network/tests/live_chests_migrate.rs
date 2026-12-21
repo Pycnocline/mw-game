@@ -3,7 +3,7 @@
 
 use anyhow::Result;
 use mw_network::authority::{AuthorityConfig, AuthorityService};
-use mw_save::{DirStore, StateStore};
+use mw_save::DirStore;
 
 #[allow(dead_code)]
 mod support;
@@ -37,7 +37,10 @@ fn open(dir: &std::path::Path) -> Result<std::sync::Arc<AuthorityService>> {
 
 fn disk(dir: &std::path::Path, blocks: &mw_world::Registry) -> Result<Vec<u8>> {
     let mut store = DirStore::open_readonly(dir, blocks)?;
-    Ok(store.read_state("chests")?.expect("chests domain"))
+    Ok(
+        mw_save::paged_entries::read_records(&mut store, "chests", &mut Default::default())?
+            .expect("chests domain"),
+    )
 }
 
 #[test]

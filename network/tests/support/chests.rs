@@ -113,7 +113,9 @@ pub fn make_save_raw(
 /// 读盘上的容器域。
 pub fn stored(dir: &Path, blocks: &Registry) -> Result<Containers> {
     let mut store = DirStore::open_readonly(dir, blocks)?;
-    let bytes = store.read_state("chests")?.expect("chests domain");
+    let bytes =
+        mw_save::paged_entries::read_records(&mut store, "chests", &mut Default::default())?
+            .expect("chests domain");
     Containers::decode(&bytes, items()).map_err(|e| anyhow::anyhow!(e))
 }
 

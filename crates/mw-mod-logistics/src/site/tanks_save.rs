@@ -2,17 +2,16 @@
 
 use super::tanks::Tanks;
 use mw_logistics::store::Tank;
-use mw_runtime::Persist;
+use mw_runtime::{read_records, write_records, StateStore};
 use mw_world::BlockPos;
 
 const VERSION: u8 = 1;
+const DOMAIN: &str = "tanks";
 
-pub(crate) struct Domain<'a>(pub(crate) &'a mut Tanks);
-
-fn encode(t: &Tanks) -> Vec<u8> {
-    let mut out = vec![VERSION];
-    out.extend_from_slice(&(t.all().len() as u32).to_le_bytes());
+fn records(t: &Tanks) -> Vec<(BlockPos, Vec<u8>)> {
+    let mut records = Vec::new();
     for (p, tank) in t.all() {
+        let mut out = Vec::new();
         for v in [p.x, p.y, p.z] {
             out.extend_from_slice(&v.to_le_bytes());
         }
@@ -21,8 +20,9 @@ fn encode(t: &Tanks) -> Vec<u8> {
         for v in [tank.capacity(), fluid, amount] {
             out.extend_from_slice(&v.to_le_bytes());
         }
+        records.push((*p, out));
     }
-    out
+    records
 }
 
 fn decode(bytes: &[u8]) -> Result<Vec<(BlockPos, Tank)>, String> {
@@ -59,36 +59,30 @@ fn decode(bytes: &[u8]) -> Result<Vec<(BlockPos, Tank)>, String> {
     Ok(out)
 }
 
-impl Persist for Domain<'_> {
-    fn domain(&self) -> &'static str {
-        "tanks"
-    }
-
-    fn save_state(&self) -> Vec<u8> {
-        encode(self.0)
-    }
-
-    fn load_state(&mut self, bytes: &[u8]) -> Result<(), String> {
-        for (pos, tank) in decode(bytes)? {
-            self.0.restore(pos, tank);
-        }
-        Ok(())
-    }
-}
-
 impl Tanks {
-    /// 把储罐状态写进存储，返回失败的域和原因。
-    pub fn save_state(&mut self, store: &mut dyn mw_runtime::StateStore) -> Vec<String> {
-        let d = Domain(self);
-        mw_runtime::save_all(store, &[&d])
+    /// 把储罐状态按空间页写进存储，返回失败的域和原因。
+    pub fn save_state(&mut self, store: &mut dyn StateStore) -> Vec<String> {
+        let records = records(self);
+        write_records(store, DOMAIN, VERSION, &records, &mut self.pages)
+            .err()
+            .map(|e| format!("{DOMAIN}：{e}"))
             .into_iter()
-            .map(|(d, e)| format!("{d}：{e}"))
             .collect()
     }
 
-    /// 从存储还原储罐状态，返回失败的域和原因。
-    pub fn load_state(&mut self, store: &mut dyn mw_runtime::StateStore) -> Vec<String> {
-        let mut d = Domain(self);
-        mw_runtime::load_all(store, &mut [&mut d])
+    /// 从存储还原储罐状态，返回失败的域和原因。读不出的域保持原样。
+    pub fn load_state(&mut self, store: &mut dyn StateStore) -> Vec<String> {
+        let loaded = read_records(store, DOMAIN, &mut self.pages)
+            .map_err(|e| e.to_string())
+            .and_then(|bytes| bytes.map_or(Ok(Vec::new()), |b| decode(&b)));
+        match loaded {
+            Ok(tanks) => {
+                for (pos, tank) in tanks {
+                    self.restore(pos, tank);
+                }
+                Vec::new()
+            }
+            Err(e) => vec![format!("{DOMAIN}：{e}")],
+        }
     }
 }

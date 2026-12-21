@@ -33,6 +33,9 @@ pub use module::{
 pub use mw_save::{
     load_all, save_all, Persist, Reader, SaveError as StoreError, StateStore, Writer,
 };
+// 按页读写记录域，供不直接依赖存档层的玩法模块使用。
+pub use mw_save::paged::PageLedger;
+pub use mw_save::paged_entries::{read_records, write_records};
 pub use paged::{PagedState, SavedPage};
 pub use persist::{read_saved_packs, LoadReport, SaveError};
 pub use region::{

@@ -17,6 +17,8 @@ use mw_mod_containers::{
     CHEST_SLOTS, CONTAINERS_ID, FURNACE_SLOTS,
 };
 use mw_runtime::action::{Domain, Stage};
+use mw_save::paged::PageLedger;
+use mw_save::paged_entries::{read_records, write_records};
 use mw_save::{StateStore, WorldMeta};
 use mw_world::BlockId;
 use std::sync::Arc;
@@ -37,6 +39,8 @@ pub(super) struct ChestHost {
     migrated: bool,
     /// 熔炉的补算状态：配方、各炉已算到的游戏时间、是否有未落盘的补算结果。
     pub(super) sim: super::chests_furnace::FurnaceSim,
+    /// 箱子域的页账本。
+    pages: PageLedger,
 }
 
 impl ChestHost {
@@ -49,6 +53,7 @@ impl ChestHost {
             saved: 0,
             migrated: false,
             sim: Default::default(),
+            pages: Default::default(),
         }
     }
 
@@ -60,7 +65,8 @@ impl ChestHost {
         meta: &WorldMeta,
     ) -> Result<Self> {
         let mut migrated = false;
-        let containers = match store.read_state(CHESTS_STATE)? {
+        let mut pages = PageLedger::default();
+        let containers = match read_records(store, CHESTS_STATE, &mut pages)? {
             Some(mut bytes) => {
                 if chests_migrate::is_legacy(&bytes) {
                     bytes = chests_migrate::to_v3(&bytes, meta, &items)
@@ -102,6 +108,7 @@ impl ChestHost {
             saved: rev,
             migrated,
             sim: Default::default(),
+            pages,
         })
     }
 
@@ -206,11 +213,11 @@ impl ChestHost {
     }
 
     /// 在世界批次内预写。没有改动不写；返回要在批次成功后登记的修订。
-    pub(super) fn stage_save(&self, store: &mut dyn StateStore) -> Result<Option<u64>> {
+    pub(super) fn stage_save(&mut self, store: &mut dyn StateStore) -> Result<Option<u64>> {
         if self.rev == self.saved && !self.migrated && !self.sim.dirty {
             return Ok(None);
         }
-        let Ok(bytes) = self.containers.encode() else {
+        let Ok(chests) = self.containers.encode_records() else {
             bail!("容器无法编码，保持脏状态");
         };
         let furnaces = self
@@ -226,7 +233,12 @@ impl ChestHost {
         store.write_state(mw_mod_containers::disposal::DISPOSAL_STATE, &records)?;
         let locks = self.containers.locks.encode().map_err(|e| anyhow!(e))?;
         store.write_state(mw_mod_containers::LOCKS_STATE, &locks)?;
-        store.write_state(CHESTS_STATE, &bytes)?;
+        let chests: Vec<_> = chests
+            .into_iter()
+            .map(|([x, y, z], bytes)| (mw_world::BlockPos::new(x, y, z), bytes))
+            .collect();
+        let version = mw_mod_containers::VERSION;
+        write_records(store, CHESTS_STATE, version, &chests, &mut self.pages)?;
         store.write_state(CHESTS_REV_STATE, &self.rev.to_le_bytes())?;
         Ok(Some(self.rev))
     }
