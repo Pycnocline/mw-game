@@ -347,6 +347,26 @@
    "fuels": {
     "hot_plasma": 720000
    }
+  },
+  {
+   "block": "base:fuel_cell_controller_t3",
+   "tier": 3,
+   "width": 1,
+   "max_output": 270,
+   "priority": 2,
+   "tank_ml": 20000,
+   "out_ml": 20000,
+   "fuels": {
+    "hydrogen": 1000
+   },
+   "oxidizer": {
+    "fluid": "oxygen",
+    "permille": 500
+   },
+   "product": {
+    "fluid": "water",
+    "permille": 500
+   }
   }
  ],
  "liquids": [

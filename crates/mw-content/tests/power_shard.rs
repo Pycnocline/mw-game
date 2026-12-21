@@ -80,7 +80,8 @@ fn fluid_ids_match_the_chemistry_content() {
             "base:gas_generator_t2",
             "base:steam_engine_t0",
             "base:enriched_reactor_controller_t4",
-            "base:plasma_turbine_controller_t5"
+            "base:plasma_turbine_controller_t5",
+            "base:fuel_cell_controller_t3"
         ]
     );
 }

@@ -1,7 +1,7 @@
 //! 烧流体的发电机：方块同时是带一个输入罐的机器和一个发电源，管线像接机器一样接它。
 
 use crate::content::{Content, ContentError};
-use crate::data::FluidGeneratorDef;
+use crate::data::{FluidGeneratorDef, ReagentDef};
 use mw_machine::{FluidFuel, FreeModel, GeneratorKind, MachineKind};
 use mw_world::BlockId;
 
@@ -51,10 +51,21 @@ impl Content {
                 fuel: None,
                 free: None,
             };
+            let reagent = |r: &Option<ReagentDef>| -> Result<_, ContentError> {
+                r.as_ref()
+                    .map(|r| Ok((fluid(&r.fluid)?, r.permille)))
+                    .transpose()
+            };
             let fuel = FluidFuel {
                 values,
                 buffer: g.max_output * BUFFER_SECONDS * MILLI,
+                oxidizer: reagent(&g.oxidizer)?,
+                product: reagent(&g.product)?,
             };
+            let mut tanks_in = vec![g.tank_ml];
+            if g.oxidizer.is_some() {
+                tanks_in.push(g.tank_ml);
+            }
             let id = block(&g.block)?;
             let machine = MachineKind {
                 tier: g.tier,
@@ -62,8 +73,12 @@ impl Content {
                 width: g.width,
                 input_cap: 0,
                 output_cap: 0,
-                tanks_in: vec![g.tank_ml],
-                tanks_out: vec![],
+                tanks_in,
+                tanks_out: if g.product.is_some() {
+                    vec![g.out_ml]
+                } else {
+                    vec![]
+                },
             };
             self.machines.push((id, machine));
             self.fluid_generators.push((id, kind, fuel));
