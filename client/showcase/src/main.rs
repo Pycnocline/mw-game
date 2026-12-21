@@ -65,7 +65,7 @@ fn cfg() -> StreamConfig {
 }
 
 fn open(dir: &std::path::Path, seed: i64) -> Result<VoxelGame, String> {
-    VoxelGame::open_with_preset(
+    let mut game = VoxelGame::open_with_preset(
         &Models::default(),
         Some(dir.to_path_buf()),
         seed,
@@ -73,7 +73,10 @@ fn open(dir: &std::path::Path, seed: i64) -> Result<VoxelGame, String> {
         WorldProfile::stable(),
         PackConfig::default(),
         FLAT_PRESET,
-    )
+    )?;
+    // 区块被换出时只交给写盘线程，不在每一帧里等 fsync；`save` 仍会等落盘。
+    game.set_background_save()?;
+    Ok(game)
 }
 
 fn run() -> Result<bool, String> {
@@ -96,13 +99,22 @@ fn run() -> Result<bool, String> {
     let world = out.join("world");
     let _ = std::fs::remove_dir_all(&out);
     std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
+    let t0 = std::time::Instant::now();
+    let timing = std::env::var_os("MW_SHOWCASE_TIMING").is_some();
+    let lap = |n: &str| {
+        if timing {
+            eprintln!("阶段 {n} {:.1}s", t0.elapsed().as_secs_f32());
+        }
+    };
     let mut game = open(&world, o.seed)?;
     ctx::hover(&mut game);
+    lap("open");
     let (mut zone, placed) = factory::build(&mut game, o.run_ms)?;
     let saved: std::collections::BTreeMap<i32, u32> = placed
         .iter()
         .map(|(c, at)| (at.z, factory::outputs(&mut game, c, *at).values().sum()))
         .collect();
+    lap("factory");
     let (mut yard, plots) = garden::build(&mut game)?;
     garden::grow(&mut game);
     yard.lines.extend(garden::verify(&mut game, &plots, "")?);
@@ -117,13 +129,16 @@ fn run() -> Result<bool, String> {
     let mut disks = vault::build(&mut game)?;
     let mut burners = plants::build(&mut game)?;
     let mut atoms = reactors::build(&mut game)?;
+    lap("zones");
     let (mut big, mods) = mega::build(&mut game, o.mega, mega::WARM_MS)?;
     big.lines.push(mega::census_line(&mut game, &mods));
+    lap("mega");
     mega::top_up(&mut game, &mods);
     game.save()?;
+    lap("save1");
     drop(game);
-    // 重新打开存档，确认运转的工厂随存档保存，读回后还在继续产出。
     let mut game = open(&world, o.seed)?;
+    lap("reopen");
     ctx::hover(&mut game);
     for (cell, at) in &placed {
         ctx::goto(&mut game, *at)?;
@@ -167,9 +182,12 @@ fn run() -> Result<bool, String> {
     disks.lines.push(vault::verify(&mut game)?);
     burners.lines.extend(plants::verify(&mut game)?);
     atoms.lines.extend(reactors::verify(&mut game)?);
+    lap("verify");
     big.lines
         .extend(mega::sample(&mut game, &mods, 25, "读档后：")?);
+    lap("sample");
     game.save()?;
+    lap("save2");
     drop(game);
     let zones = [
         zone, yard, ranch, range, field, belt, sorter, oven, disks, burners, atoms, big,

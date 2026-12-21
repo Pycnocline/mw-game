@@ -11,6 +11,8 @@ const LOAD_LIMIT: Duration = Duration::from_secs(180);
 
 /// 让玩家飞行：摔落、窒息不会在搭建中把玩家弄死（死亡会让右键失效）。
 pub fn hover(game: &mut VoxelGame) {
+    // 生成器自己在明确的节点存档；默认每 30 游戏秒的自动存档会随设备数平方增长。
+    game.set_manual_autosave(true);
     game.allow_flight(true);
     game.set_flying(true);
 }
@@ -41,7 +43,7 @@ pub fn wait_loaded(game: &mut VoxelGame, at: BlockPos) -> Result<(), String> {
             return Err(format!("区块迟迟未加载：{},{},{}", at.x, at.y, at.z));
         }
         game.frame(&FrameInput::default(), 1. / 60.);
-        std::thread::sleep(Duration::from_millis(2));
+        std::thread::sleep(Duration::from_micros(300));
     }
     Ok(())
 }

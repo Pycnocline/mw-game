@@ -43,6 +43,24 @@ pub struct Module {
     pub stock: Vec<(BlockPos, Vec<(String, u32)>)>,
 }
 
+/// 刚铺下的模块与它的发电机位置，等放置事件被吸收后再点火、灌料。
+type Placed = (Module, Vec<BlockPos>);
+
+/// 吸收放置事件，再给这批模块的发电机加煤、给设备灌料。吸收一次要重算整张电网，
+/// 成本随已铺设备数增长，所以按“站”批量做，不逐模块做。
+fn commit(game: &mut VoxelGame, batch: &mut Vec<Placed>) {
+    if batch.is_empty() {
+        return;
+    }
+    settle(game, 1);
+    for (m, gens) in batch.drain(..) {
+        gens.into_iter().for_each(|g| fuel(game, g));
+        for (at, inputs) in &m.stock {
+            seed(game, *at, inputs);
+        }
+    }
+}
+
 struct Blocks {
     generator: BlockId,
     cable: BlockId,
@@ -81,7 +99,7 @@ fn single(
     cell: &Cell,
     x: i32,
     z: i32,
-) -> Result<Option<Module>, String> {
+) -> Result<Option<Placed>, String> {
     let Some(machine) = game.registry().lookup(&format!("base:{}", cell.station)) else {
         return Ok(None);
     };
@@ -89,21 +107,21 @@ fn single(
     put(game, p(0), b.generator)?;
     put(game, p(1), b.cable)?;
     put(game, p(2), machine)?;
-    settle(game, 1);
-    fuel(game, p(0));
     let Some(line) = cell.recipes.first() else {
         return Ok(None);
     };
-    seed(game, p(2), &line.inputs);
-    Ok(Some(Module {
-        at: p(2),
+    let at = p(2);
+    let stock = vec![(at, line.inputs.clone())];
+    let module = Module {
+        at,
         product: line.product.clone(),
         machines: 1,
-        stock: vec![(p(2), line.inputs.clone())],
-    }))
+        stock,
+    };
+    Ok(Some((module, vec![p(0)])))
 }
 
-fn linked(game: &mut VoxelGame, b: &Blocks, l: &Line, x: i32, z: i32) -> Result<Module, String> {
+fn linked(game: &mut VoxelGame, b: &Blocks, l: &Line, x: i32, z: i32) -> Result<Placed, String> {
     let p = |d: i32| BlockPos::new(x + d, Y, z);
     let (up, down) = (named(game, &l.from)?, named(game, &l.to)?);
     put(game, p(0), b.generator)?;
@@ -115,20 +133,17 @@ fn linked(game: &mut VoxelGame, b: &Blocks, l: &Line, x: i32, z: i32) -> Result<
     put(game, p(3 + PIPES), down)?;
     put(game, p(4 + PIPES), b.cable)?;
     put(game, p(5 + PIPES), b.generator)?;
-    settle(game, 1);
-    fuel(game, p(0));
-    fuel(game, p(5 + PIPES));
-    seed(game, p(2), &l.up_inputs);
-    seed(game, p(3 + PIPES), &l.down_inputs);
-    Ok(Module {
+    let stock = vec![
+        (p(2), l.up_inputs.clone()),
+        (p(3 + PIPES), l.down_inputs.clone()),
+    ];
+    let module = Module {
         at: p(3 + PIPES),
         product: l.product.clone(),
         machines: 2,
-        stock: vec![
-            (p(2), l.up_inputs.clone()),
-            (p(3 + PIPES), l.down_inputs.clone()),
-        ],
-    })
+        stock,
+    };
+    Ok((module, vec![p(0), p(5 + PIPES)]))
 }
 
 /// 大步推进游戏时间。工业只依赖游戏时间，步长不影响结果，
@@ -169,6 +184,7 @@ pub fn build(
     let mut mods: Vec<Module> = Vec::new();
     let (mut x, mut z, mut count, mut i) = (ORIGIN_X, 0, 0usize, 0usize);
     let mut stood = i32::MIN;
+    let mut batch: Vec<Placed> = Vec::new();
     while count < target {
         let width = if i % 3 == 0 && !lines.is_empty() {
             8
@@ -176,6 +192,7 @@ pub fn build(
             4
         };
         if x + width > ORIGIN_X + ROW_LEN {
+            commit(game, &mut batch);
             warm(game, z, warm_ms)?;
             x = ORIGIN_X;
             z += ROW_PITCH;
@@ -184,6 +201,7 @@ pub fn build(
         revive(game);
         // 人跟着铺设位置走，保证写入的区块已加载。
         if stood == i32::MIN || x - stood >= 24 {
+            commit(game, &mut batch);
             goto(game, BlockPos::new(x + 8, Y, z))?;
             stood = x;
         }
@@ -195,13 +213,15 @@ pub fn build(
         } else {
             single(game, &b, &cells[i % cells.len()], x, z)?
         };
-        if let Some(m) = m {
-            count += m.machines;
-            mods.push(m);
+        if let Some(placed) = m {
+            count += placed.0.machines;
+            mods.push(placed.0.clone());
+            batch.push(placed);
         }
         x += width + 1;
         i += 1;
     }
+    commit(game, &mut batch);
     warm(game, z, warm_ms)?;
     let report = ZoneReport {
         id: "mega".into(),
