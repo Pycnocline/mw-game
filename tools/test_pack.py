@@ -33,7 +33,8 @@ def digest(root):
 ALLOWED = {
     "pack_palette": set(), "pack_canvas": set(), "pack_font": set(), "pack_compose": set(),
     "pack_iso": {"pack_palette"}, "pack_templates": {"pack_palette"}, "pack_gui": {"pack_palette"},
-    "pack_terrain": {"pack_palette"}, "pack_machines": {"pack_palette", "pack_canvas"},
+    "pack_terrain": {"pack_palette"}, "pack_machines": {"pack_palette", "pack_surface"},
+    "pack_surface": {"pack_palette", "pack_canvas"},
     "pack_tubes": {"pack_palette", "pack_canvas"},
     "pack_icons_survival": {"pack_palette", "pack_iso"},
     "pack_icons_tier1": {"pack_palette", "pack_iso"},

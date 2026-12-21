@@ -3,51 +3,11 @@ with exact bevels, a dark recessed window carrying one crisp glowing symbol,
 vent slits and status lights. Every drawer takes a tile size and draws in design
 units, so the same art renders at 16, 32, 64 and beyond. The glow color is the
 role: amber power, cyan processing, violet storage."""
-from pack_canvas import Canvas
 from pack_palette import RAMPS
+from pack_surface import BODY, EDGE, LIGHT, SHADE, casing, status, window  # noqa: F401 re-exported
 
 PEARL, HULL, GLOW, VIOLET = RAMPS["pearl"], RAMPS["hull"], RAMPS["glow"], RAMPS["violet"]
 AMBER, TEAL, STEEL = RAMPS["amber"], RAMPS["teal"], RAMPS["steel"]
-BODY, LIGHT, SHADE, EDGE = PEARL[3], PEARL[4], PEARL[2], PEARL[0]
-
-
-def casing(size, kind, trim=None):
-    """Body with a bright top-left bevel, shaded bottom-right bevel and dark outline."""
-    c = Canvas(size)
-    c.rect(0, 0, 16, 16, EDGE)
-    c.gradient(1, 1, 15, 15, LIGHT if c.hd else BODY, SHADE if c.hd else BODY)
-    if not c.hd:
-        c.rect(1, 12, 15, 15, SHADE)
-    c.rect(1, 1, 15, 2, LIGHT)
-    c.rect(1, 1, 2, 15, LIGHT)
-    c.rect(1, 14, 15, 15, PEARL[1])
-    c.rect(14, 1, 15, 15, PEARL[1])
-    if kind == "side":
-        for y in (5, 8, 11):  # vent slits
-            c.rect(4, y, 12, y + 1, PEARL[1])
-            c.rect(4, y + 1, 12, y + 2, LIGHT)
-    if kind == "top":
-        window(c, 4, 4, 12, 12)
-        c.rect(6, 8, 10, 9, PEARL[1])
-        c.rect(8, 6, 9, 10, PEARL[1])
-    if trim:
-        c.rect(3, 12, 13, 13, trim[3])
-    return c
-
-
-def window(c, x0, y0, x1, y1):
-    """Recessed dark window: outline, bright lower lip, deep fill."""
-    c.rect(x0, y0, x1, y1, HULL[0])
-    c.rect(x0, y0, x1, y0 + 1, HULL[2])
-    c.rect(x0, y0, x0 + 1, y1, HULL[2])
-    c.rect(x0, y1 - 1, x1, y1, HULL[3])
-    c.rect(x1 - 1, y0, x1, y1, HULL[3])
-
-
-def status(c, y, colors, n=3):
-    for k in range(n):
-        c.rect(4 + 2 * k, y, 5 + 2 * k, y + 1, colors[4] if k == 0 else colors[3])
-        c.rect(4 + 2 * k, y + 1, 5 + 2 * k, y + 2, colors[1])
 
 
 def front_generator(size):
@@ -90,9 +50,9 @@ def front_warehouse(size):
     """A drive bay: dark slots with a lit edge and a violet status light each."""
     c = casing(size, "front", VIOLET)
     for y in (3, 6, 9):
-        window(c, 3, y, 13, y + 3)
-        c.rect(4, y + 1, 9, y + 2, HULL[1])
-        c.pixel(11, y + 1, VIOLET[4] if y != 6 else VIOLET[1])
+        window(c, 3, y, 13, y + 2)
+        c.rect(4, y, 9, y + 1, HULL[1])
+        c.pixel(11, y, VIOLET[4] if y != 6 else VIOLET[1])
     c.bloom(0.5)
     return c
 
