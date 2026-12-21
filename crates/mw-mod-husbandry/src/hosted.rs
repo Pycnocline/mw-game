@@ -1,6 +1,6 @@
 //! 按方块位置托管的蜂场站点：每个木蜂箱或工业蜂场各有一份独立的 [`HusbandrySystem`] 状态。
 //! 由工厂宿主的站点宿主（`mw-factory-host::SiteHost`）按坐标登记；放置参数 `wood` 或 `industrial` 决定可用命令。
-//! 木蜂箱接 `queen`、`breed`、`frame`；工业蜂场接 `apiary ...`；两者都接 `site`、`tank`、`take`、`capacity`。
+//! 木蜂箱接 `queen`、`breed`、`frame`；工业蜂场接 `apiary ...`；两者都接 `bees`（后代与个体物品存取）、`site`、`tank`、`take`、`capacity`。
 //! 蜂箱的随机种子取宿主给的世界种子，第一次推进时按种子重建（此前不得已有蜂王）。
 use crate::HusbandrySystem;
 use crate::{HusbandryModule, HusbandrySnapshot};
@@ -41,10 +41,10 @@ pub struct ApiarySite {
     at: u64,
 }
 
-const WOOD_OPS: [&str; 7] = [
-    "queen", "breed", "frame", "site", "tank", "take", "capacity",
+const WOOD_OPS: [&str; 8] = [
+    "queen", "breed", "bees", "frame", "site", "tank", "take", "capacity",
 ];
-const INDUSTRIAL_OPS: [&str; 5] = ["apiary", "site", "tank", "take", "capacity"];
+const INDUSTRIAL_OPS: [&str; 6] = ["apiary", "bees", "site", "tank", "take", "capacity"];
 
 impl Site for ApiarySite {
     const ID: &'static str = APIARY_SITES_ID;
@@ -71,7 +71,11 @@ impl Site for ApiarySite {
         if !ops.contains(&op) {
             return Err("该蜂箱不支持此操作".into());
         }
-        let line = std::iter::once(op)
+        // 两种箱型的个体存取同名，工业蜂场走它自己的后代列表。
+        let prefix = (self.industrial && op == "bees").then_some("apiary");
+        let line = prefix
+            .into_iter()
+            .chain(std::iter::once(op))
             .chain(args.iter().copied())
             .collect::<Vec<_>>()
             .join(" ");

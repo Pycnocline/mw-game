@@ -12,6 +12,8 @@ use std::collections::BTreeMap;
 
 const LEGACY_VERSION: u32 = 1;
 const SAVE_VERSION: u32 = 4;
+/// 温室模块之前的版本，内层状态按自己的版本号读。
+const NO_MODULES_VERSION: u32 = 3;
 // 旧读器读完 v1 的地块列表即返回。新读器还可读取附加的水源采样缓存。
 const WATER_V1: u32 = u32::from_le_bytes(*b"MWI1");
 const UNSAMPLED: u64 = u64::MAX;
@@ -36,8 +38,8 @@ pub fn decode(bytes: &[u8], fresh: &FarmSystem) -> Result<(FarmSystem, WaterCach
     let mut d = Dec::new(bytes);
     match d.u32()? {
         LEGACY_VERSION => decode_legacy(bytes, fresh),
-        SAVE_VERSION => {
-            let farm = fresh.restore(SAVE_VERSION, d.bytes()?)?;
+        v @ (NO_MODULES_VERSION | SAVE_VERSION) => {
+            let farm = fresh.restore(v, d.bytes()?)?;
             let mut cache = WaterCache::new();
             for _ in 0..d.u32()? {
                 let pos = BlockPos::new(d.u32()? as i32, d.u32()? as i32, d.u32()? as i32);
@@ -96,4 +98,20 @@ fn decode_legacy(bytes: &[u8], fresh: &FarmSystem) -> Result<(FarmSystem, WaterC
         .map_err(|_| "重复的耕地坐标".to_string())?;
     }
     Ok((farm, cache))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// v3 的内层状态就是 v4 去掉末尾两个温室模块字节。
+    #[test]
+    fn a_save_from_before_greenhouse_modules_still_loads() {
+        let fresh = crate::host::empty_farm(&crate::host::SharedSite::new());
+        let inner = fresh.save();
+        let mut e = Enc::default();
+        e.u32(NO_MODULES_VERSION).bytes(&inner[..inner.len() - 2]);
+        e.u32(0);
+        assert!(decode(&e.finish(), &fresh).is_ok());
+    }
 }

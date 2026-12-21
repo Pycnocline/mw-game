@@ -268,3 +268,33 @@ fn machine_tier_power_and_fluid_recipes_show_in_window() {
     }
     assert!(shown.iter().any(|t| t.ends_with("（2 级起）")));
 }
+
+#[test]
+fn the_item_list_makes_room_for_a_grown_bag_before_any_input() {
+    let w = world();
+    let d = Data {
+        items: &w.items,
+        recipes: &w.recipes,
+    };
+    let (mut ui, mut p) = (
+        Ui::new((960.0, 540.0), Settings::default()),
+        PlayerInv::new(),
+    );
+    ui.enable_recipes();
+    p.back.set(0, Some(stack(&w, "pouch", 1)));
+    p.sync(&w.items);
+    // 快捷栏最右一格是主窗口里最靠右的格子。
+    p.inv.set(8, Some(stack(&w, "gear", 1)));
+    ui.open_inventory(false);
+    // 第一帧算出让位，第二帧已经按它画。
+    ui.draw(&d, &p, None, &mut DrawList::default());
+    let dock = ui.dock_rect().expect("查询栏还在");
+    let mut out = DrawList::default();
+    ui.draw(&d, &p, None, &mut out);
+    let gear = w.items.id("gear").unwrap();
+    let held = out.cmds.iter().find_map(|c| match c {
+        DrawCmd::Item { rect, item, .. } if *item == gear => Some(*rect),
+        _ => None,
+    });
+    assert!(held.unwrap().right() <= dock.x, "{held:?} {dock:?}");
+}

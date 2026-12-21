@@ -10,6 +10,7 @@ mod apiary;
 mod frames;
 pub mod host;
 mod hosted;
+mod individual;
 mod io;
 mod pasture;
 mod pasture_save;
@@ -21,6 +22,7 @@ pub use frames::{Fitted, Frames};
 pub use hosted::{
     ApiarySite, ApiarySitesModule, ApiarySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK,
 };
+pub use individual::{bee_from_item, bee_item, bee_schema, DRONE_ITEM, QUEEN_ITEM};
 pub use site::Site;
 pub use snapshot::HusbandrySnapshot;
 mod system;

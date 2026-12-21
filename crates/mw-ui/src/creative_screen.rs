@@ -111,15 +111,18 @@ impl CreativeScreen {
 
     /// 标签条的位置：贴着当前面板右上角的标题行。
     pub(crate) fn tab_rects(&self, panel: Rect) -> Vec<Rect> {
-        let x = panel.right() - PAD - self.tabs.len() as f32 * TAB_W;
+        // 窗口窄（背包页）时页签均分标题行，左边留出标题。
+        let n = self.tabs.len() as f32;
+        let w = TAB_W.min(((panel.w - 2.0 * PAD - 40.0) / n).floor());
+        let x = panel.right() - PAD - n * w;
         (0..self.tabs.len())
-            .map(|i| Rect::new(x + i as f32 * TAB_W, panel.y + 5.0, TAB_W - 4.0, 20.0))
+            .map(|i| Rect::new(x + i as f32 * w, panel.y + 5.0, w - 4.0, 20.0))
             .collect()
     }
 
     fn panel_of(&self, data: &Data, player: &PlayerInv) -> Rect {
         if self.tab == self.bag() {
-            self.inner.current_layout(data.items, player).rect
+            self.inner.current_layout(data.items, player).window
         } else {
             self.rect()
         }

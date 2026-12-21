@@ -4,10 +4,9 @@
 //! 交给本宿主。宿主内部是一个独立的运行时世界：方块放下时发 `place x y z <参数>`，
 //! 拆除时发 `dismantle x y z`，窗口操作发 `<操作> x y z <参数>`，每次工厂推进同步推进同样的游戏毫秒。
 //! 存档域名统一加 [`DOMAIN_PREFIX`] 前缀，不与别的运行时域冲突。
-//! 单机与服务端的两个入口都经 [`crate::FactoryState`] 调用，不各接一套。
+//! 读档与写档见 `site_store`。单机与服务端的两个入口都经 [`crate::FactoryState`] 调用，不各接一套。
 
-use crate::site_prefix::Prefixed;
-use mw_runtime::{ModuleSet, RawCmd, StateStore, World as Sim, WorldConfig};
+use mw_runtime::{ModuleSet, RawCmd, World as Sim, WorldConfig};
 use mw_world::{
     BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World, WorldEvent, CHUNK_SIZE,
 };
@@ -39,10 +38,12 @@ pub struct Dismantled {
 
 /// 站点宿主。
 pub struct SiteHost {
-    sim: Sim,
+    pub(crate) sim: Sim,
     bound: Vec<(BlockId, SiteBinding)>,
-    ops: u64,
+    pub(crate) ops: u64,
     dismantled: Vec<Dismantled>,
+    /// 读档失败的原因。非空时宿主停用，存档时不写任何域，原数据原样保留。
+    pub(crate) blocked: Option<String>,
     /// 绑定方块所在的状态族：按变体序号排列，只记有朝向等状态的方块。
     pub(crate) families: Vec<Vec<BlockId>>,
     pub(crate) resolver: Option<crate::SiteResolver>,
@@ -85,6 +86,7 @@ impl SiteHost {
             bound,
             ops: 0,
             dismantled: Vec::new(),
+            blocked: None,
             families,
             resolver: None,
             watches: Vec::new(),
@@ -114,6 +116,7 @@ impl SiteHost {
         pos: BlockPos,
         args: &str,
     ) -> Result<Vec<u8>, String> {
+        self.usable()?;
         let revision = self
             .sim
             .revision(target)
@@ -141,6 +144,7 @@ impl SiteHost {
         player: u64,
         text: &str,
     ) -> Result<Vec<u8>, String> {
+        self.usable()?;
         let revision = self
             .sim
             .revision(target)
@@ -162,6 +166,9 @@ impl SiteHost {
     /// 喂世界事件：绑定的方块放下时建站点，被拆或被换掉时拆站点；区块载入时补建
     /// 还没有站点的绑定方块（旧档或预置世界里已经放好的）。已有站点的格子建站会被拒绝，属正常。
     pub fn apply(&mut self, world: &World, events: &[WorldEvent]) {
+        if self.blocked.is_some() {
+            return;
+        }
         for event in events {
             match *event {
                 WorldEvent::BlockChanged { pos, old, new }
@@ -220,6 +227,9 @@ impl SiteHost {
 
     /// 按游戏毫秒推进全部站点。
     pub fn advance(&mut self, ms: u64) -> Result<(), String> {
+        if self.blocked.is_some() {
+            return Ok(());
+        }
         self.sim
             .advance(ms)
             .map(drop)
@@ -239,35 +249,6 @@ impl SiteHost {
     /// 读某个站点系统的快照类型，例如各站点的视图表。
     pub fn snapshot<S: Send + Sync + 'static>(&self) -> Option<&S> {
         self.sim.snapshot::<S>().map(|(_, s)| s)
-    }
-
-    /// 存档：全部域落在 [`DOMAIN_PREFIX`] 命名空间。
-    ///
-    /// 运行时世界的命令账本按（玩家，操作号）去重，所以操作号计数也要随档，读回后不得重号。
-    pub fn save(&self, store: &mut dyn StateStore) -> Result<(), String> {
-        store
-            .write_state(&format!("{DOMAIN_PREFIX}ops"), &self.ops.to_le_bytes())
-            .map_err(|e| format!("{DOMAIN_PREFIX}ops：{e}"))?;
-        self.sim
-            .save(&mut Prefixed(store))
-            .map_err(|e| format!("{DOMAIN_PREFIX}：{e:?}"))
-    }
-
-    /// 读档。
-    pub fn load(&mut self, store: &mut dyn StateStore) -> Result<(), String> {
-        if let Some(bytes) = store
-            .read_state(&format!("{DOMAIN_PREFIX}ops"))
-            .map_err(|e| format!("{DOMAIN_PREFIX}ops：{e}"))?
-        {
-            let raw: [u8; 8] = bytes
-                .try_into()
-                .map_err(|_| format!("{DOMAIN_PREFIX}ops：长度错误"))?;
-            self.ops = u64::from_le_bytes(raw);
-        }
-        self.sim
-            .load(&mut Prefixed(store))
-            .map(drop)
-            .map_err(|e| format!("{DOMAIN_PREFIX}：{e:?}"))
     }
 }
 

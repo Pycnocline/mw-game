@@ -12,14 +12,11 @@ pub const WINDOW_MS: u64 = 1_000;
 /// 物品与流体隧道每个出口每窗口最多转发的量。
 pub const ITEMS_PER_WINDOW: u64 = 32;
 pub const FLUID_ML_PER_WINDOW: u64 = 4_000;
-/// 通道隧道内的全部出口共用的通道数。
-pub const CHANNEL_CAP: u32 = 24;
 /// 每个端点每秒的待机损耗，能量隧道专用。
 pub const STANDBY: u32 = 1;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
-    Channel,
     Item,
     Fluid,
     Power,
@@ -98,19 +95,6 @@ impl Quota {
     pub fn endpoint_key(e: EndpointId) -> (u8, u32, u32) {
         Self::key(None, e)
     }
-}
-
-/// 通道隧道：出口共用 24 条通道，不能按出口数相乘。按出口顺序给，返回每个出口实际能挂的设备数。
-pub fn channel_split(demands: &[u32]) -> Vec<u32> {
-    let mut left = CHANNEL_CAP;
-    demands
-        .iter()
-        .map(|&d| {
-            let give = d.min(left);
-            left -= give;
-            give
-        })
-        .collect()
 }
 
 /// 能量隧道：多个出口合计转发量不得超过该次实际输入。按出口顺序给，每个出口不超过它要的量。

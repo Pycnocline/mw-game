@@ -1052,6 +1052,8 @@ dependencies = [
  "mw-crops",
  "mw-genome",
  "mw-husbandry",
+ "mw-individual",
+ "mw-items",
  "mw-runtime",
  "mw-world",
 ]
@@ -1530,6 +1532,7 @@ dependencies = [
  "mw-items",
  "mw-world",
  "mw-worldgen",
+ "serde_json",
 ]
 
 [[package]]

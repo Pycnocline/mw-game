@@ -3,7 +3,7 @@
 use super::{FactoryPlans, FactoryRequest, FactoryStages, FactoryViews, FACTORY};
 use crate::base::keys::res_key;
 use crate::base::player_ops::{player_part, Book};
-use crate::reach::{check_aim, Sight};
+use crate::reach::{check_aim_shaped, terrain_sight, Sight, SightBoxes};
 use crate::{merge_allowed, Outcome, Part};
 use mw_mod_factory::frequency::{Command, Hand, Operation, Visit, DATA_KEY, HAND};
 use mw_mod_player::{Op, PlayerDomain};
@@ -13,10 +13,10 @@ use mw_runtime::action::{Domain, Ledger, Pin, Place, Reason, Reject, ResKey, Sco
 pub fn check_frequency_chest(
     mut feet: [f32; 3],
     pos: [i32; 3],
-    solid: &dyn Fn([i32; 3]) -> bool,
+    boxes: &SightBoxes<'_>,
 ) -> Result<(), Reject> {
     feet[1] += mw_player::PlayerConfig::default().eye_height;
-    check_aim(feet, pos, Sight::Block, solid)
+    check_aim_shaped(feet, pos, Sight::Block, boxes)
 }
 
 fn hand(key: &ResKey) -> Option<Hand> {
@@ -70,10 +70,9 @@ pub(super) fn run(
             return Err(Reject::Missing);
         }
         let feet = base.feet(player).ok_or(Reject::Missing)?;
-        let terrain = base.terrain;
-        check_frequency_chest(feet, pos, &|p| {
-            terrain.occludes(p) || (p == pos && terrain.solid(p))
-        })?;
+        let aimed = [pos];
+        let boxes = terrain_sight(base.terrain, &aimed);
+        check_frequency_chest(feet, pos, &boxes)?;
         0
     };
     let visit = Visit {

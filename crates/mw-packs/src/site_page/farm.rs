@@ -1,11 +1,12 @@
-//! 农区站点页：鱼塘、鱼篓、汁嘴、苗圃、集雨桶和农场管理器。
+//! 农区站点页：鱼塘、鱼篓、汁嘴、苗圃、集雨桶、农场管理器和温室（含种子库）。
 //!
 //! 产物还不能进背包，页面只显示待取数量，不给取走按钮。
 
 use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_farm::{
     zone_choices, FarmDeviceSnapshot, FarmDeviceView, FarmManagerSnapshot, FarmManagerView,
-    DEVICE_BLOCKS, FARM_DEVICES_ID, FARM_MANAGER_ID, MANAGER_BLOCK,
+    GreenhouseSnapshot, DEVICE_BLOCKS, FARM_DEVICES_ID, FARM_MANAGER_ID, GREENHOUSE_BLOCKS,
+    MANAGER_BLOCK,
 };
 use mw_runtime::{BlockPos, World};
 use std::borrow::Cow;
@@ -13,7 +14,11 @@ use std::borrow::Cow;
 type Rows = Vec<(Cow<'static, str>, SiteValue)>;
 
 pub(super) fn is_block(name: &str) -> bool {
-    name == MANAGER_BLOCK || DEVICE_BLOCKS.iter().any(|d| d.0 == name)
+    name == MANAGER_BLOCK
+        || DEVICE_BLOCKS
+            .iter()
+            .chain(&GREENHOUSE_BLOCKS)
+            .any(|d| d.0 == name)
 }
 
 pub(super) fn describe(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
@@ -23,15 +28,20 @@ pub(super) fn describe(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
             return Some(device(view));
         }
     }
+    if let Some((_, views)) = sim.snapshot::<GreenhouseSnapshot>() {
+        if let Some(view) = views.get(&pos) {
+            return Some(super::greenhouse::page(view));
+        }
+    }
     let (_, views) = sim.snapshot::<FarmManagerSnapshot>()?;
     views.get(&pos).map(|v| manager(v))
 }
 
-fn text(v: impl ToString) -> SiteValue {
+pub(super) fn text(v: impl ToString) -> SiteValue {
     SiteValue::Text(v.to_string())
 }
 
-fn act(
+pub(super) fn act(
     key: impl Into<Cow<'static, str>>,
     target: &'static str,
     op: &'static str,

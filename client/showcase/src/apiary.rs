@@ -8,6 +8,7 @@
 use crate::ctx::{advance_ms, goto, settle};
 use crate::factory::PLACE_Y;
 use crate::ZoneReport;
+use mw_items::PlayerInv;
 use mw_play::{VoxelGame, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK};
 use mw_world::{BlockPos, BlockRegistry};
 
@@ -61,7 +62,32 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
     }
     advance_ms(game, 340_000);
     report.lines.extend(verify(game, ""));
+    report.lines.push(match round_trip(game) {
+        Ok(()) => "ok 木蜂箱后代取成个体物品后原样放回".into(),
+        Err(e) => format!("FAIL 蜂个体往返：{e}"),
+    });
     Ok(report)
+}
+
+/// 取一只雌蜂后代进空背包再放回，后代数应复原。
+fn round_trip(game: &mut VoxelGame) -> Result<(), String> {
+    goto(game, wood())?;
+    settle(game, 5);
+    let before = offspring(game)?;
+    let mut inv = PlayerInv::new();
+    game.apiary_take_bee(wood(), true, &mut inv)?;
+    let slot = (0..inv.inv.len())
+        .find(|i| inv.inv.get(*i).is_some())
+        .ok_or("背包里没有蜂")?;
+    game.apiary_put_bee(wood(), slot, &mut inv)?;
+    match offspring(game)? {
+        n if n == before && inv.inv.get(slot).is_none() => Ok(()),
+        n => Err(format!("后代应为 {before}，实际 {n}")),
+    }
+}
+
+fn offspring(game: &mut VoxelGame) -> Result<usize, String> {
+    Ok(game.apiary_view(wood()).ok_or("没有站点")?.offspring.len())
 }
 
 fn count(game: &mut VoxelGame, pos: BlockPos, item: &str) -> Option<u32> {

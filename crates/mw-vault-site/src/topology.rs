@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use mw_vault::channels::{DeviceKind, Layout, Verdict};
+use mw_vault::channels::{Allocation, DeviceKind, Layout, NetUsage, Verdict};
 use mw_vault::{Cell, DeviceId};
 use mw_world::BlockPos;
 
@@ -17,9 +17,13 @@ pub(crate) struct Topology {
     pub verdicts: BTreeMap<BlockPos, Verdict>,
     /// 在线终端能用的盘架。没有盘架的终端不列。
     pub nets: BTreeMap<BlockPos, RackList>,
+    /// 每个导电格所属网络的序号。
+    pub labels: BTreeMap<Cell, usize>,
+    /// 按网络序号排列的通道账。
+    pub usage: Vec<NetUsage>,
 }
 
-fn around(p: BlockPos) -> [Cell; 6] {
+pub(crate) fn around(p: BlockPos) -> [Cell; 6] {
     [
         [p.x - 1, p.y, p.z],
         [p.x + 1, p.y, p.z],
@@ -37,7 +41,11 @@ impl Topology {
         layout: &Layout,
     ) -> Self {
         let by_id: BTreeMap<DeviceId, BlockPos> = ids.iter().map(|(&p, &id)| (id, p)).collect();
-        let (allocated, labels) = layout.allocate_labelled();
+        let Allocation {
+            verdicts: allocated,
+            labels,
+            nets: usage,
+        } = layout.allocate_nets();
         let verdicts: BTreeMap<BlockPos, Verdict> = allocated
             .into_iter()
             .filter_map(|(id, v)| by_id.get(&id).map(|&p| (p, v)))
@@ -80,6 +88,11 @@ impl Topology {
             }
         }
         drop(lists);
-        Self { verdicts, nets }
+        Self {
+            verdicts,
+            nets,
+            labels,
+            usage,
+        }
     }
 }

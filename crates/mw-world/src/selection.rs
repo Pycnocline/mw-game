@@ -4,7 +4,7 @@
 use crate::block::{BlockId, BlockRegistry};
 use crate::coords::BlockPos;
 use crate::parts::parts_boxes;
-use crate::state::{Aabb, Shape};
+use crate::state::{Aabb, Shape, UNITS};
 use crate::world::BlockAccess;
 
 /// 方块 `pos` 可点选的盒子，单位 1/32 格。整格（含区块未加载）返回 `None`。
@@ -36,7 +36,20 @@ pub fn selection_boxes(
     hull.map(|h| vec![h])
 }
 
-/// 是否整格实心且不透明，即一定挡住视线。线缆、门、半砖、玻璃都不算。
-pub fn fills_cell(registry: &dyn BlockRegistry, id: BlockId) -> bool {
-    registry.is_opaque(id) && registry.collision_boxes(id) == [Aabb::FULL]
+/// 视线核对用的遮挡盒：实心方块按登记的形状，非实心的不挡。
+///
+/// 整格原样返回（玻璃也挡）。非整格盒子缩在格内的面各收 1/32 作误差余量；
+/// 贴着格边的面不收，相邻方块之间不会漏缝。
+pub fn sight_boxes(registry: &dyn BlockRegistry, id: BlockId) -> Vec<Aabb> {
+    registry
+        .collision_boxes(id)
+        .iter()
+        .map(|b| {
+            Aabb::new(
+                b.min.map(|v| if v == 0 { 0 } else { v + 1 }),
+                b.max.map(|v| if v == UNITS { v } else { v - 1 }),
+            )
+        })
+        .filter(|b| (0..3).all(|i| b.min[i] < b.max[i]))
+        .collect()
 }

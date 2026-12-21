@@ -73,7 +73,7 @@ impl FarmSystem {
         self.site = Some(site);
         self
     }
-    fn next(&self) -> Wake {
+    pub(super) fn next(&self) -> Wake {
         let plots = self.plots.values().filter_map(|p| match p.plot.state() {
             PlotState::Growing { due_ms, .. } => Some(due_ms),
             _ => None,

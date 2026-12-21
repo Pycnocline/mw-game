@@ -2,9 +2,10 @@
 
 use crate::STRUCTURE_ID;
 use mw_runtime::{Context, Reader, Stage, System, Wake, Writer};
-use mw_structure::{Blueprint, Check, StructureEvent, Structures};
+use mw_structure::{Blueprint, StructureEvent, Structures};
 use mw_world::{
-    BlockPos, BlockRegistry, Chunk, Registry as WorldRegistry, World as VoxelWorld, AIR,
+    BlockPos, BlockRegistry, Chunk, ChunkPos, Registry as WorldRegistry, World as VoxelWorld,
+    WorldEvent, AIR,
 };
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -55,18 +56,8 @@ impl StructureSystem {
         }
     }
 
-    fn count_formed(structures: &Structures) -> usize {
-        structures
-            .controllers()
-            .filter(|&c| matches!(structures.state(c), Some(Check::Formed(_))))
-            .count()
-    }
-
-    fn apply_block(
-        &mut self,
-        pos: BlockPos,
-        block_name: Option<&str>,
-    ) -> Result<Vec<StructureEvent>, String> {
+    /// 把一格写进方块副本，不检查结构；写完一批后调用 [`Self::settle`]。
+    fn write_block(&mut self, pos: BlockPos, block_name: Option<&str>) -> Result<(), String> {
         let id = match block_name {
             Some(name) => self
                 .reg
@@ -87,15 +78,54 @@ impl StructureSystem {
                 self.placed.remove(&pos);
             }
         }
+        Ok(())
+    }
+
+    /// 检查上次以来写入的方块碰到的结构，每个只查一次。
+    fn settle(&mut self) -> Vec<StructureEvent> {
         let world_events = self.world.drain_events();
-        let struct_events = self.structures.on_events(&self.world, &world_events);
-        self.formed = Self::count_formed(&self.structures);
-        self.tracked = self.structures.controllers().count();
+        // 这一格可能带出了新区块，别的结构的可空格也许正落在里面。
+        let mut struct_events = self
+            .structures
+            .on_chunks_loaded(&self.world, &loaded(&world_events));
+        struct_events.extend(self.structures.on_events(&self.world, &world_events));
+        self.publish(&struct_events);
+        struct_events
+    }
+
+    /// 读档写完全部方块后统一检查：方块都在新建的区块里，扫一遍区块就够，每个控制器只查一次。
+    fn rebuild(&mut self) {
+        let world_events = self.world.drain_events();
+        let struct_events = self
+            .structures
+            .on_chunks_loaded(&self.world, &loaded(&world_events));
+        self.publish(&struct_events);
+    }
+
+    fn publish(&mut self, struct_events: &[StructureEvent]) {
+        self.formed = self.structures.formed_count();
+        self.tracked = self.structures.tracked_count();
         if !struct_events.is_empty() {
             self.pending_emit = true;
         }
-        Ok(struct_events)
     }
+
+    fn apply_block(
+        &mut self,
+        pos: BlockPos,
+        block_name: Option<&str>,
+    ) -> Result<Vec<StructureEvent>, String> {
+        self.write_block(pos, block_name)?;
+        Ok(self.settle())
+    }
+}
+
+fn loaded(events: &[WorldEvent]) -> Vec<ChunkPos> {
+    let chunk = |e: &WorldEvent| match *e {
+        WorldEvent::ChunkLoaded(c) => Some(c),
+        _ => None,
+    };
+    events.iter().filter_map(chunk).collect()
 }
 
 impl System for StructureSystem {
@@ -196,8 +226,9 @@ impl System for StructureSystem {
             let y = r.i32()?;
             let z = r.i32()?;
             let name = r.str()?.to_owned();
-            next.apply_block(BlockPos::new(x, y, z), Some(&name))?;
+            next.write_block(BlockPos::new(x, y, z), Some(&name))?;
         }
+        next.rebuild();
         if !r.is_empty() {
             return Err("结构存档末尾有多余字节".into());
         }

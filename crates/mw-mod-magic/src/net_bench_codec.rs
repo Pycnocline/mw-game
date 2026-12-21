@@ -1,6 +1,7 @@
 //! 自动工作台的存档编码。
 
 use crate::net_bench::{Bench, BenchStage, Recipe};
+use crate::net_codec::NO_CHEST;
 use crate::store_codec::{put_amounts, Reader};
 use mw_magic::magic_essence_network_storage_later::ExtractPattern;
 use mw_runtime::BlockPos;
@@ -87,7 +88,7 @@ fn get_item(r: &mut Reader<'_>) -> Result<(String, u32), String> {
     Ok((get_str(r)?, r.u32()?))
 }
 
-pub(crate) fn decode_bench(bytes: &[u8]) -> Result<Bench, String> {
+pub(crate) fn decode_bench(bytes: &[u8], version: u8) -> Result<Bench, String> {
     let mut r = Reader(bytes);
     let mut b = Bench::default();
     if r.u8()? == 1 {
@@ -114,17 +115,19 @@ pub(crate) fn decode_bench(bytes: &[u8]) -> Result<Bench, String> {
         let item = get_str(&mut r)?;
         b.scrap.insert(item, r.u32()?);
     }
-    b.held = r.amounts()?;
-    if r.u8()? == 1 {
-        b.chest = Some(BlockPos::new(r.i32()?, r.i32()?, r.i32()?));
-    }
-    if r.u8()? == 1 {
-        let output = get_item(&mut r)?;
-        let mut inputs = Vec::new();
-        for _ in 0..u16::from_le_bytes(r.take(2)?.try_into().unwrap()) {
-            inputs.push(get_item(&mut r)?);
+    if version > NO_CHEST {
+        b.held = r.amounts()?;
+        if r.u8()? == 1 {
+            b.chest = Some(BlockPos::new(r.i32()?, r.i32()?, r.i32()?));
         }
-        b.recipe = Some(Recipe { output, inputs });
+        if r.u8()? == 1 {
+            let output = get_item(&mut r)?;
+            let mut inputs = Vec::new();
+            for _ in 0..u16::from_le_bytes(r.take(2)?.try_into().unwrap()) {
+                inputs.push(get_item(&mut r)?);
+            }
+            b.recipe = Some(Recipe { output, inputs });
+        }
     }
     if !r.0.is_empty() {
         return Err("工作台存档有多余字节".into());

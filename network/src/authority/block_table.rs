@@ -6,6 +6,7 @@
 use anyhow::{anyhow, Result};
 use mw_items::ItemRegistry;
 use mw_mod_terrain::{break_spec_from, BreakSpec};
+use mw_world::state::Aabb;
 use mw_world::{BlockId, BlockRegistry, Registry, AIR};
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
@@ -32,13 +33,43 @@ pub(super) fn reference() -> Result<&'static Registry> {
         .map_err(|e| anyhow!("block reference registry: {e}"))
 }
 
+/// 权威端没有登记外形的方块（工业、库网）按名字给遮挡盒。线缆和管道只算核心（资源包最细的
+/// 核心是 10..22，再收 1/32 余量），连接臂不挡；太阳能板是薄板；其余按整格。
+fn unregistered_sight(name: &str) -> Aabb {
+    let short = name.strip_prefix("base:").unwrap_or(name);
+    // 去掉末尾的等级后缀再整名比对：`cable_junction` 这类整格方块不能算进来。
+    let family = match short.rsplit_once("_t") {
+        Some((head, tier)) if tier.parse::<u8>().is_ok() => head,
+        _ => short,
+    };
+    let conduit = [
+        "wire",
+        "cable",
+        "pipe",
+        "fluid_pipe",
+        "pipe_sealed",
+        "pipe_wide",
+        "pipe_wide_sealed",
+        "vault_line_light",
+        "vault_line_trunk",
+    ]
+    .contains(&family);
+    if conduit {
+        Aabb::new([11; 3], [21; 3])
+    } else if short == "solar_panel_t1" {
+        Aabb::new([0; 3], [32, 5, 32])
+    } else {
+        Aabb::FULL
+    }
+}
+
 /// 按存档方块编号索引的规则表。
 pub(super) struct BlockTable {
     ids: BTreeMap<String, BlockId>,
     names: Vec<String>,
     specs: Vec<Option<BreakSpec>>,
     solid: Vec<bool>,
-    fills: Vec<bool>,
+    sight: Vec<Vec<Aabb>>,
 }
 
 impl BlockTable {
@@ -52,7 +83,7 @@ impl BlockTable {
             names: names.to_vec(),
             specs: Vec::with_capacity(names.len()),
             solid: Vec::with_capacity(names.len()),
-            fills: Vec::with_capacity(names.len()),
+            sight: Vec::with_capacity(names.len()),
         };
         for (i, name) in names.iter().enumerate() {
             table.ids.entry(name.clone()).or_insert(BlockId(i as u32));
@@ -63,9 +94,11 @@ impl BlockTable {
                 })
             });
             table.specs.push(spec);
-            table.fills.push(
-                i != AIR.0 as usize && known.is_none_or(|id| mw_world::fills_cell(reference, id)),
-            );
+            table.sight.push(match known {
+                _ if i == AIR.0 as usize => Vec::new(),
+                Some(id) => mw_world::sight_boxes(reference, id),
+                None => vec![unregistered_sight(name)],
+            });
             table
                 .solid
                 .push(i != AIR.0 as usize && known.is_none_or(|id| reference.is_solid(id)));
@@ -108,9 +141,9 @@ impl BlockTable {
         self.specs.get(block.0 as usize)?.clone()
     }
 
-    /// 是否整格挡住视线。
-    pub(super) fn fills_cell(&self, block: BlockId) -> bool {
-        self.fills.get(block.0 as usize).copied().unwrap_or(false)
+    /// 挡视线的盒子。
+    pub(super) fn sight_boxes(&self, block: BlockId) -> &[Aabb] {
+        self.sight.get(block.0 as usize).map_or(&[], Vec::as_slice)
     }
 
     pub(super) fn is_solid(&self, block: BlockId) -> bool {
@@ -136,5 +169,27 @@ mod tests {
         assert!(stone.tool.is_some(), "stone needs a pickaxe");
         assert!(t.spec(BlockId(2)).unwrap().tool.is_none());
         assert!(t.spec(BlockId(3)).is_none());
+    }
+}
+
+#[cfg(test)]
+mod sight_tests {
+    use super::*;
+
+    /// 名字规则与默认资源包的连接件逐一对上，且遮挡核心不超过任何一个模型核心。
+    #[test]
+    fn conduit_rule_matches_the_default_pack() {
+        let text = include_str!("../../../assets/packs/default/blocks.json");
+        let pack: serde_json::Value = serde_json::from_str(text).unwrap();
+        let core = Aabb::new([11; 3], [21; 3]);
+        for (name, block) in pack["blocks"].as_object().unwrap() {
+            let connector = block["model"] == "connector";
+            assert_eq!(unregistered_sight(name) == core, connector, "{name}");
+            if connector {
+                let p = &block["parts"]["params"];
+                assert!(p["lo"].as_u64().unwrap() * 2 < 11, "{name}");
+                assert!(p["hi"].as_u64().unwrap() * 2 > 21, "{name}");
+            }
+        }
     }
 }

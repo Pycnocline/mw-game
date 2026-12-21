@@ -2,7 +2,8 @@
 use crate::StructureSnapshot;
 use mw_structure::smelter_blueprint::{smelter_block_names, smelter_blueprint_json};
 use mw_structure::{Blueprint, Check, Formed, Structures};
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, World, WorldEvent};
+use mw_world::{BlockPos, BlockRegistry, ChunkPos, World, WorldEvent};
+use std::collections::BTreeSet;
 
 /// 最小窑体所需的三种方块。
 pub const KILN_BLOCKS: [&str; 3] = ["base:kiln_ctrl", "base:kiln_brick", "base:kiln_port"];
@@ -71,6 +72,13 @@ pub fn smelter_blueprint_parts() -> (String, Vec<String>) {
     (smelter_blueprint_json(), smelter_block_names())
 }
 
+fn loaded(event: &WorldEvent) -> Option<ChunkPos> {
+    match *event {
+        WorldEvent::ChunkLoaded(c) => Some(c),
+        _ => None,
+    }
+}
+
 /// 从地形重建的结构索引。存档由保存地形的宿主负责。
 #[derive(Default)]
 pub struct StructureSite(Structures);
@@ -86,26 +94,41 @@ impl StructureSite {
         Ok(site)
     }
 
-    /// 接入本帧的编辑和区块流入。跨区块的端口比控制器后到时也要刷新旧结果。
+    /// 接入本帧的编辑和区块流入流出，返回成形情况是否有变化。跨区块的端口比控制器后到时也要刷新旧结果。
+    ///
+    /// 事件要完整。宿主滤掉了纯地形区块的，用 [`Self::apply_filtered`]。
     pub fn apply(&mut self, world: &World, events: &[WorldEvent]) -> bool {
-        let mut changed = false;
-        let mut reload = Vec::new();
+        let before = self.0.changes();
+        let mut loaded = Vec::new();
         for event in events {
-            if let WorldEvent::ChunkLoaded(chunk) = *event {
-                for pos in self.0.controllers() {
-                    if let Some(id) = world.block(pos) {
-                        reload.push(WorldEvent::BlockChanged {
-                            pos,
-                            old: id,
-                            new: id,
-                        });
-                    }
-                }
-                changed |= !self.0.scan_chunk(world, chunk).is_empty();
+            match *event {
+                WorldEvent::ChunkLoaded(chunk) => loaded.push(chunk),
+                WorldEvent::ChunkUnloaded(chunk) => self.0.defer_chunk(chunk),
+                WorldEvent::BlockChanged { .. } => {}
             }
         }
-        changed |= !self.0.on_events(world, events).is_empty();
-        changed | !self.0.on_events(world, &reload).is_empty()
+        self.0.on_chunks_loaded(world, &loaded);
+        self.0.on_events(world, events);
+        self.0.changes() != before
+    }
+
+    /// 同 [`Self::apply`]，`events` 已滤掉纯地形区块的流入，`all` 是滤之前的完整事件。
+    ///
+    /// 被滤掉的区块不当场触发重查，只记下来：结构的可空格可能落在里面，
+    /// 下次有别的区块流入或附近有编辑时，碰得到它的结构要一并重查。
+    pub fn apply_filtered(
+        &mut self,
+        world: &World,
+        events: &[WorldEvent],
+        all: &[WorldEvent],
+    ) -> bool {
+        let given: BTreeSet<ChunkPos> = events.iter().filter_map(loaded).collect();
+        for chunk in all.iter().filter_map(loaded) {
+            if !given.contains(&chunk) {
+                self.0.defer_chunk(chunk);
+            }
+        }
+        self.apply(world, events)
     }
 
     /// 指定控制器上次增量检查的结果。
@@ -129,7 +152,12 @@ impl StructureSite {
             .collect()
     }
 
-    /// 已跑过的结构检查次数，只增不减：值没变就说明成形情况没变。
+    /// 成形情况的变化次数，只增不减：值没变就说明控制器没有增减、成形结果也没变。
+    pub fn changes(&self) -> u64 {
+        self.0.changes()
+    }
+
+    /// 已跑过的结构检查次数，只增不减，供性能核对。判断有没有变化请用 [`Self::changes`]。
     pub fn checks_run(&self) -> u64 {
         self.0.checks_run()
     }
@@ -137,8 +165,8 @@ impl StructureSite {
     /// 本索引不独立持有任何方块，因此 blocks 为零。
     pub fn snapshot(&self) -> StructureSnapshot {
         StructureSnapshot {
-            formed: self.0.controllers().filter(|&p| self.formed(p)).count(),
-            tracked: self.0.controllers().count(),
+            formed: self.0.formed_count(),
+            tracked: self.0.tracked_count(),
             checks_run: self.0.checks_run(),
             blocks: 0,
         }

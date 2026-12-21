@@ -24,3 +24,7 @@
 - [玩法包清单](gameplay-pack-manifest.md) · [生物生命周期](mobs-lifecycle.md) · [地图与领地](map-survey-claims-boundary.md)
 - [输入与可达性](input-and-accessibility.md) · [本地化](localization.md) · [音频](audio-channels-and-cues.md)
 - [日志与崩溃诊断](logging-and-crash-diagnostics.md)
+
+## 网络与电力
+
+- [会呼吸的网络：分区、算力与借用](breathing-network.md)（[决策 0009](../../decisions/0009-breathing-network.md)）

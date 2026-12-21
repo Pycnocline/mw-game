@@ -2,7 +2,7 @@
 
 use super::{FactoryPlans, FactoryRequest, FactoryStages, FactoryViews};
 use crate::base::player_ops::{player_part, Book};
-use crate::reach::{check_aim, Sight};
+use crate::reach::{check_aim_shaped, terrain_sight, Sight};
 use crate::table::PLAYER;
 use crate::{merge_allowed, Lookup, Outcome, Part};
 use mw_mod_factory::{apply_in, check_in, FactoryDomain, FactoryOp, Intent, Kind, FACTORY_ID};
@@ -88,10 +88,9 @@ pub(super) fn run_checked(
 /// 机器方块要在玩家触达与视线内，与箱子一样。
 fn guard(v: &FactoryViews<'_>, req: &FactoryRequest) -> Result<(), Reject> {
     let eye = v.base.eye(req.player).ok_or(Reject::Missing)?;
-    let (terrain, pos) = (v.base.terrain, req.action.pos);
-    check_aim(eye, pos, Sight::Block, &|p| {
-        terrain.occludes(p) || (p == pos && terrain.solid(p))
-    })
+    let pos = [req.action.pos];
+    let boxes = terrain_sight(v.base.terrain, &pos);
+    check_aim_shaped(eye, req.action.pos, Sight::Block, &boxes)
 }
 
 fn check(

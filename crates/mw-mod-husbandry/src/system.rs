@@ -246,12 +246,18 @@ impl System for HusbandrySystem {
         let mut next = self.clone();
         next.settle(now);
         let args: Vec<_> = line.split_ascii_whitespace().collect();
-        if !next.site.apply(&args)? && !next.apply_apiary(&args)? && !next.apply_frame(&args)? {
+        let mut out = vec![];
+        if let Some(bytes) = next.apply_bees(&args)? {
+            out = bytes;
+        } else if !next.site.apply(&args)?
+            && !next.apply_apiary(&args)?
+            && !next.apply_frame(&args)?
+        {
             next.apply(&args)?;
         }
         next.settle(now);
         *self = next;
-        Ok(vec![])
+        Ok(out)
     }
     fn snapshot(&self) -> HusbandrySnapshot {
         HusbandrySnapshot {

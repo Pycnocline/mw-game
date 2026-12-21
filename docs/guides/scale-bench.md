@@ -43,7 +43,7 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 | 建场景 | 20% | 5 ms | 是 |
 
 - **显著**。慢的一侧用全部轮次去噪，快的一侧任取两轮去噪、用其中最差的结果，仍然相差超过下限才算。这样碰巧抽中几次快轮不会被当成差距。
-- **复现**。耗时变化过线时自动再测一批，仍是一票对一票时测第三批。至少两批同方向显著才判“退化”或“变快”，其余标“变慢？”“变快？”。
+- **复现**。耗时变化过线时自动再测一批，仍是一票对一票时测第三批。至少两批同方向显著才判“退化”或“变快”，合并后仍过线但不够两批的标“变慢？”“变快？”。
 - 分配次数和字节优先于耗时。报告里的数值是全部批次合并后的结果。
 - 备注“末状态摘要不同”表示规则或存档格式变了，耗时变化里含工作量的变化。备注“两侧二进制相同”表示两个版本对该场景没有差别。
 
@@ -57,6 +57,8 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 | `storage_cabinets` 5k | 0.8% | 0.9% |
 | `logistics_*`、`save_world` 1 万 | 10%–20% | 7%–21% |
 | `machines_trunk` 2k、`machines_star` 1 万 | 25%–32% | 12%–28% |
+
+同样的方法在 CI 的托管机器上稳得多：默认档 21 个档位里，生产代码相同的两侧 P99 最大相对差 1.6%，均值最大 1.5%。要判断大档一两成的变化，优先用 CI 手动运行。
 
 大档的误差来自整个进程偏快或偏慢，数据量在二级缓存容量附近时最明显，加长采样去不掉。所以大档只差一两成时常标“变慢？”，此时看分配次数和小档，或加轮数。同一批数据上，同码对比单批误判为退化或变快的比例不超过约 1%；均匀变慢两成时，1k 及以下各档的均值单批检出 68%–100%。
 
@@ -85,7 +87,8 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 - 安全上限写在报告的 `cap_note`：长干线和储能柜的布置随规模明显变慢，网络单帧有体积上限。
 - `tools/check_scale_slope.py` 给出分配次数和耗时的分段斜率（低段 `s_low`、高段 `s_high`）与曲率 `Δs`。1 表示线性，2 表示平方。默认只报告；加 `--fail-above` 才失败。
 - v2 的耗时与分配次数按 50 ms 一刻计，且不含取摘要的开销，不能与 v1 的数字直接比较。
-- 尚未覆盖：管道与流体、熔炉、井、多方块。它们需要世界内容注册，另行补档。
+- 尚未覆盖：管道与流体、熔炉、井。它们需要世界内容注册，另行补档。
+- 多方块另有独立示例，未并入上面的报告：`cargo run --release --locked -p mw-mod-structure --example structure_index`，测 1k / 10k / 100k 台窑体的单次编辑、单个区块加载与读档，主信号是每次的结构检查次数。
 
 ## 新增场景
 
@@ -96,7 +99,7 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 
 ## 库网单项基准
 
-`cargo run --release -p mw-mod-vault --example vault_scale -- <core|net|jobs|soak> <规模> [次数]`，固定种子，逐次记录耗时并给出 P50、P95、P99 和最大值。`core` 测单个库存，`net` 测满配网络的终端存取与改线，`jobs` 测同时进行的制作任务，`soak` 看连续下单时的常驻内存。对比前后版本时把同一份示例放进两个检出，并用 `taskset` 绑到同一个核。
+`cargo run --release -p mw-mod-vault --example vault_scale -- <core|net|big|jobs|soak> <规模> [次数]`，固定种子，逐次记录耗时并给出 P50、P95、P99 和最大值。`core` 测单个库存，`net` 测满配网络的终端存取与改线，`big` 同 `net` 但把所有分支接成一张网，`jobs` 测同时进行的制作任务，`soak` 看连续下单时的常驻内存。对比前后版本时把同一份示例放进两个检出，并用 `taskset` 绑到同一个核。
 
 ## 工厂读档与改线
 

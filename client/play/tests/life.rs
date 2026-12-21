@@ -104,8 +104,8 @@ fn falling_into_the_void_kills() {
     let mut g = VoxelGame::new(7, cfg()).unwrap();
     settle(&mut g);
     let at = g.player().body.pos;
-    // 传送时若落点是实心，会最多往上抬 96 格。起点取得足够深，区块加载与否都停在虚空线以下。
-    g.teleport(glam::Vec3::new(at.x, -200.0, at.z));
+    // 传送落在方块里时游戏会把人抬出来（最多几百格），取足够深的位置，抬升后仍在虚空线以下。
+    g.teleport(glam::Vec3::new(at.x, -4000.0, at.z));
     let mut dead = false;
     for _ in 0..600 {
         dead |= g.frame(&FrameInput::default(), 0.05).vitals.dead;
