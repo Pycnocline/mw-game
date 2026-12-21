@@ -143,7 +143,7 @@ impl RecipeScreen {
             24.0,
         );
         out.fill(search_box, SLOT);
-        out.frame(search_box, ACCENT_DIM, 1.0);
+        out.frame(search_box, PANEL_EDGE, 1.0);
         let hint = crate::i18n::tr("ui.recipe.search_hint");
         let (text, color) = if self.query.is_empty() {
             (hint.as_str(), TEXT_DIM)

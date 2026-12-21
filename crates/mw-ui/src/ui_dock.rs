@@ -13,7 +13,7 @@ impl Ui {
         self.placement().map(|p| p.rect)
     }
 
-    /// 打开的是容器类窗口：用浅灰外观。
+    /// 打开的是容器类窗口或配方页：用浅灰外观。
     fn in_container(&self) -> bool {
         matches!(
             self.screen,
@@ -25,6 +25,7 @@ impl Ui {
                 | Screen::Tank(_)
                 | Screen::Disposal(_)
                 | Screen::Site(_)
+                | Screen::Recipes(_)
         )
     }
 
