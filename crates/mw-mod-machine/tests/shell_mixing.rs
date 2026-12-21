@@ -163,3 +163,59 @@ fn tier_three_air_separator_doubles_its_tanks() {
         .unwrap();
     assert_eq!(caps, (8000, 4000));
 }
+
+fn fill(shop: &Workshop, spot: BlockPos, fluid: &str, ml: u32) {
+    let id = shop.fluid_id(fluid).unwrap();
+    shop.read_machine(spot, |m| {
+        m.tanks_in[0].write().unwrap().fill(id, ml).unwrap();
+    })
+    .unwrap();
+}
+
+#[test]
+fn a_mixer_stirs_powder_into_slurry_without_loss() {
+    // 水 1000 毫升加 2 份石英粉得 1000 毫升石英浆料；体积与粉量一进一出，逐份守恒。
+    let (mut shop, spot) = place("base:mixer_t2");
+    fill(&shop, spot, "water", 1000);
+    let q = item(&shop, "powder_quartz");
+    shop.with_machine(spot, |m| ItemIo::insert(m, q, 2))
+        .unwrap();
+    shop.advance(5_000).unwrap();
+    assert_eq!(
+        tank_out(&shop, spot, 0),
+        Some(("quartz_slurry".into(), 1000))
+    );
+}
+
+#[test]
+fn a_centrifuge_splits_slurry_back_into_water_and_powder() {
+    let (mut shop, spot) = place("base:centrifuge_t2");
+    fill(&shop, spot, "clay_slurry", 1000);
+    shop.advance(6_000).unwrap();
+    assert_eq!(tank_out(&shop, spot, 0), Some(("water".into(), 1000)));
+    let clay = item(&shop, "powder_clay");
+    assert_eq!(
+        shop.read_machine(spot, |m| m.output.count(clay)).unwrap(),
+        2
+    );
+}
+
+#[test]
+fn a_mixer_dissolves_sulfur_and_a_centrifuge_gives_it_back() {
+    let (mut shop, spot) = place("base:mixer_t2");
+    fill(&shop, spot, "water", 1000);
+    let s = item(&shop, "powder_sulfur");
+    shop.with_machine(spot, |m| ItemIo::insert(m, s, 2))
+        .unwrap();
+    shop.advance(5_000).unwrap();
+    assert_eq!(
+        tank_out(&shop, spot, 0),
+        Some(("sulfur_solution".into(), 1000))
+    );
+    let (mut shop, spot) = place("base:centrifuge_t2");
+    fill(&shop, spot, "sulfur_solution", 1000);
+    shop.advance(6_000).unwrap();
+    assert_eq!(tank_out(&shop, spot, 0), Some(("water".into(), 1000)));
+    let s = item(&shop, "powder_sulfur");
+    assert_eq!(shop.read_machine(spot, |m| m.output.count(s)).unwrap(), 2);
+}

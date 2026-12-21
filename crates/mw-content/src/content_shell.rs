@@ -41,7 +41,13 @@ impl Content {
             .filter(|m| m.station == COOLER_STATION)
             .filter_map(|m| Some((blocks.lookup(&m.block)?, m.tier)))
             .collect();
-        let mut out = Self::from_def(d, items, recipes, blocks, crate::content::FLUID_RECIPE_BASE)?;
+        let mut out = Self::from_def(
+            d,
+            items,
+            recipes,
+            blocks,
+            crate::content::SHELL_MACHINE_FLUID_RECIPE_BASE,
+        )?;
         out.add_coolers(items, &coolers)?;
         out.skipped = skipped;
         out.add_byproducts(items, recipes, &ore_byproducts())?;

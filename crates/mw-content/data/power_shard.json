@@ -48,7 +48,11 @@
   "molten_solder",
   "molten_steel",
   "molten_stainless",
-  "nitrogen"
+  "nitrogen",
+  "quartz_slurry",
+  "clay_slurry",
+  "distilled_water",
+  "sulfur_solution"
  ],
  "generators": [
   {

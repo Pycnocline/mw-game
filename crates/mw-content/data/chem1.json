@@ -48,7 +48,11 @@
   "molten_solder",
   "molten_steel",
   "molten_stainless",
-  "nitrogen"
+  "nitrogen",
+  "quartz_slurry",
+  "clay_slurry",
+  "distilled_water",
+  "sulfur_solution"
  ],
  "machines": [
   {
@@ -259,6 +263,24 @@
    ],
    "time_ms": 1000,
    "energy": 20
+  },
+  {
+   "key": "distill_water",
+   "station": "still_t1",
+   "inputs": [
+    [
+     "water",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "distilled_water",
+     900
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 80
   }
  ]
 }

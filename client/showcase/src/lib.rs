@@ -25,6 +25,7 @@ pub mod coverage;
 pub mod ctx;
 pub mod factory;
 pub mod fauna;
+pub mod fluid_cells;
 pub mod garden;
 pub mod kiln;
 pub mod lines;

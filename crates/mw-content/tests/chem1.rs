@@ -31,7 +31,17 @@ fn every_fluid_recipe_conserves_volume() {
         for r in c.recipes_for(reg.lookup(n).unwrap()) {
             let f = &r.fluids;
             if !f.inputs.is_empty() {
-                assert_eq!(sum(&f.inputs), sum(&f.outputs), "{n} recipe {}", r.id);
+                // 蒸馏水是唯一登记了损耗的配方：每 1000 毫升水蒸发 100 毫升，单列在分片里。
+                let evaporated = match c.fluid_id("distilled_water") {
+                    Some(d) if f.outputs.iter().any(|o| o.0 == d) => 100,
+                    _ => 0,
+                };
+                assert_eq!(
+                    sum(&f.inputs),
+                    sum(&f.outputs) + evaporated,
+                    "{n} recipe {}",
+                    r.id
+                );
             }
         }
     }

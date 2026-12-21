@@ -19,6 +19,8 @@ pub(crate) const FLUID_RECIPE_BASE: u32 = 100_000;
 pub(crate) const SHELL_FLUID_RECIPE_BASE: u32 = 110_000;
 /// 电力分片流体配方（锅炉）的编号起点。
 pub(crate) const POWER_FLUID_RECIPE_BASE: u32 = 120_000;
+/// 机器壳行为映射（`shell_machines.json`）自带的流体配方编号起点，如混合机的浆料。
+pub(crate) const SHELL_MACHINE_FLUID_RECIPE_BASE: u32 = 130_000;
 
 /// Energy per unit, in milliunits.
 const MILLI: u64 = 1000;

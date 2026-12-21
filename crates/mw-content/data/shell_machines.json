@@ -666,7 +666,13 @@
    "slots": 1,
    "width": 1,
    "input_cap": 64,
-   "output_cap": 64
+   "output_cap": 64,
+   "tanks_in": [
+    4000
+   ],
+   "tanks_out": [
+    4000
+   ]
   },
   {
    "block": "base:mixer_t3",
@@ -675,7 +681,13 @@
    "slots": 1,
    "width": 1,
    "input_cap": 64,
-   "output_cap": 64
+   "output_cap": 64,
+   "tanks_in": [
+    4000
+   ],
+   "tanks_out": [
+    4000
+   ]
   },
   {
    "block": "base:mixer_t4",
@@ -684,7 +696,13 @@
    "slots": 1,
    "width": 1,
    "input_cap": 64,
-   "output_cap": 64
+   "output_cap": 64,
+   "tanks_in": [
+    4000
+   ],
+   "tanks_out": [
+    4000
+   ]
   },
   {
    "block": "base:centrifuge_t2",
@@ -693,7 +711,13 @@
    "slots": 1,
    "width": 1,
    "input_cap": 64,
-   "output_cap": 64
+   "output_cap": 64,
+   "tanks_in": [
+    4000
+   ],
+   "tanks_out": [
+    4000
+   ]
   },
   {
    "block": "base:centrifuge_t3",
@@ -702,7 +726,13 @@
    "slots": 1,
    "width": 1,
    "input_cap": 64,
-   "output_cap": 64
+   "output_cap": 64,
+   "tanks_in": [
+    4000
+   ],
+   "tanks_out": [
+    4000
+   ]
   },
   {
    "block": "base:centrifuge_t4",
@@ -711,7 +741,13 @@
    "slots": 1,
    "width": 1,
    "input_cap": 64,
-   "output_cap": 64
+   "output_cap": 64,
+   "tanks_in": [
+    4000
+   ],
+   "tanks_out": [
+    4000
+   ]
   },
   {
    "block": "base:dense_compressor",
@@ -730,6 +766,207 @@
    "width": 1,
    "input_cap": 4096,
    "output_cap": 4096
+  }
+ ],
+ "fluids": [
+  "water",
+  "hydrogen",
+  "oxygen",
+  "crude_oil",
+  "light_gas",
+  "naphtha",
+  "light_oil",
+  "heavy_oil",
+  "bitumen",
+  "residue_k1",
+  "residue_k2",
+  "residue_k3",
+  "residue_k4",
+  "coolant",
+  "warm_water",
+  "steam",
+  "enriched_fuel_t1",
+  "enriched_fuel_t2",
+  "enriched_fuel_t3",
+  "enriched_fuel_t4",
+  "hot_plasma",
+  "reactor_coolant",
+  "reactor_booster",
+  "inert_waste_liquid",
+  "fusion_feed_a",
+  "fusion_feed_b",
+  "cooled_plasma",
+  "waste_solvent",
+  "molten_iron",
+  "molten_copper",
+  "molten_tin",
+  "molten_lead",
+  "molten_zinc",
+  "molten_nickel",
+  "molten_chromium",
+  "molten_gold",
+  "molten_silver",
+  "molten_aluminum",
+  "molten_titanium",
+  "molten_tungsten",
+  "molten_platinum",
+  "molten_bronze",
+  "molten_brass",
+  "molten_electrum",
+  "molten_nichrome",
+  "molten_solder",
+  "molten_steel",
+  "molten_stainless",
+  "nitrogen",
+  "quartz_slurry",
+  "clay_slurry",
+  "distilled_water",
+  "sulfur_solution"
+ ],
+ "fluid_recipes": [
+  {
+   "key": "mix_quartz_slurry",
+   "station": "mixer_t2",
+   "inputs": [
+    [
+     "water",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "quartz_slurry",
+     1000
+    ]
+   ],
+   "items": [
+    [
+     "powder_quartz",
+     2
+    ]
+   ],
+   "time_ms": 3000,
+   "energy": 60
+  },
+  {
+   "key": "unmix_quartz_slurry",
+   "station": "centrifuge_t2",
+   "inputs": [
+    [
+     "quartz_slurry",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "water",
+     1000
+    ]
+   ],
+   "item_outputs": [
+    [
+     "powder_quartz",
+     2
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 160
+  },
+  {
+   "key": "mix_clay_slurry",
+   "station": "mixer_t2",
+   "inputs": [
+    [
+     "water",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "clay_slurry",
+     1000
+    ]
+   ],
+   "items": [
+    [
+     "powder_clay",
+     2
+    ]
+   ],
+   "time_ms": 3000,
+   "energy": 60
+  },
+  {
+   "key": "unmix_clay_slurry",
+   "station": "centrifuge_t2",
+   "inputs": [
+    [
+     "clay_slurry",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "water",
+     1000
+    ]
+   ],
+   "item_outputs": [
+    [
+     "powder_clay",
+     2
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 160
+  },
+  {
+   "key": "mix_sulfur_solution",
+   "station": "mixer_t2",
+   "inputs": [
+    [
+     "water",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "sulfur_solution",
+     1000
+    ]
+   ],
+   "items": [
+    [
+     "powder_sulfur",
+     2
+    ]
+   ],
+   "time_ms": 3000,
+   "energy": 60
+  },
+  {
+   "key": "unmix_sulfur_solution",
+   "station": "centrifuge_t2",
+   "inputs": [
+    [
+     "sulfur_solution",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "water",
+     1000
+    ]
+   ],
+   "item_outputs": [
+    [
+     "powder_sulfur",
+     2
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 160
   }
  ]
 }
