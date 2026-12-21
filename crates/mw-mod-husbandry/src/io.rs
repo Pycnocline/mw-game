@@ -4,6 +4,7 @@ use mw_husbandry::{HiveIo, PodIo};
 use std::cell::Cell;
 
 pub(super) struct Ports {
+    pub site: crate::site::Site,
     pub free: Cell<u32>,
     pub medium: u32,
     pub power: u32,
@@ -20,16 +21,16 @@ impl Space for Ports {
 }
 impl SiteView for Ports {
     fn climate(&self) -> Climate {
-        Climate { temp: 2, humid: 1 }
+        self.site.climate()
     }
-    fn block_within(&self, _: &str, _: u8) -> bool {
-        false
+    fn block_within(&self, b: &str, r: u8) -> bool {
+        self.site.block_within(b, r)
     }
-    fn fluid_micro(&self, _: &str) -> u32 {
-        0
+    fn fluid_micro(&self, f: &str) -> u32 {
+        self.site.fluid_micro(f)
     }
     fn region(&self) -> &str {
-        "plain"
+        self.site.region()
     }
 }
 impl HiveIo for Ports {
@@ -57,4 +58,8 @@ impl PodIo for Ports {
         self.medium -= n;
         true
     }
+}
+
+pub(super) fn num(n: &str) -> Result<u32, String> {
+    n.parse().map_err(|_| "无效数量".into())
 }

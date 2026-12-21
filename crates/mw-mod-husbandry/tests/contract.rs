@@ -104,3 +104,36 @@ fn shared_capacity_and_power_cut_preserve_paid_medium() {
     assert!(!run(&mut w, 8, "capacity 0"));
     assert_eq!(w.digest(), before);
 }
+#[test]
+fn late_comb_mutation_needs_site_and_pays_the_tank() {
+    // 场地命令越界或含非法标识时拒绝；带场地与储罐的八周期在线程数与重载下摘要一致。
+    let mut w = world(1);
+    for (i, cmd) in ["site climate 3 1", "queen field nectar"]
+        .iter()
+        .enumerate()
+    {
+        assert!(run(&mut w, i as u64 + 1, cmd));
+    }
+    assert!(!run(&mut w, 3, "site climate 5 1"));
+    assert!(!run(&mut w, 4, "site near not valid"));
+    assert!(run(&mut w, 5, "tank base:fluid_ethanol 2000000"));
+    assert!(run(&mut w, 6, "site near base:composter"));
+    let a = {
+        w.advance(20_000 * 8).unwrap();
+        w.digest()
+    };
+    let mut w2 = world(4);
+    for (i, cmd) in [
+        "site climate 3 1",
+        "queen field nectar",
+        "tank base:fluid_ethanol 2000000",
+        "site near base:composter",
+    ]
+    .iter()
+    .enumerate()
+    {
+        assert!(run(&mut w2, i as u64 + 1, cmd));
+    }
+    w2.advance(20_000 * 8).unwrap();
+    assert_eq!(a, w2.digest());
+}

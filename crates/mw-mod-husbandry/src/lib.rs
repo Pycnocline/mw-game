@@ -11,6 +11,8 @@ mod io;
 mod pasture;
 mod pasture_save;
 mod persist;
+mod site;
+pub use site::Site;
 mod system;
 pub use host::{PastureHost, PenPos, Stray};
 use mw_husbandry::{AnimalDef, Archive, BeeRules, Drop, Hive, Pen, Pod, PodDef, Trough};
@@ -105,6 +107,7 @@ impl HusbandryModule {
             pod_stalled: false,
             hive_stalled: false,
             pasture: Pasture::new(),
+            site: Site::default(),
         })
     }
 }

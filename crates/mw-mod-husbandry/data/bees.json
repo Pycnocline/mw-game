@@ -24,6 +24,74 @@
           {
             "id": "dew",
             "dominant": true
+          },
+          {
+            "id": "frost",
+            "dominant": false
+          },
+          {
+            "id": "marsh",
+            "dominant": true
+          },
+          {
+            "id": "deep",
+            "dominant": false
+          },
+          {
+            "id": "sugar",
+            "dominant": true
+          },
+          {
+            "id": "milk",
+            "dominant": true
+          },
+          {
+            "id": "wax",
+            "dominant": false
+          },
+          {
+            "id": "fruit",
+            "dominant": true
+          },
+          {
+            "id": "seed",
+            "dominant": true
+          },
+          {
+            "id": "compost",
+            "dominant": false
+          },
+          {
+            "id": "bone",
+            "dominant": false
+          },
+          {
+            "id": "oil",
+            "dominant": false
+          },
+          {
+            "id": "ferment",
+            "dominant": false
+          },
+          {
+            "id": "amber",
+            "dominant": false
+          },
+          {
+            "id": "silk",
+            "dominant": false
+          },
+          {
+            "id": "dye_red",
+            "dominant": false
+          },
+          {
+            "id": "dye_yellow",
+            "dominant": false
+          },
+          {
+            "id": "dye_blue",
+            "dominant": false
           }
         ]
       },
@@ -213,6 +281,197 @@
         }
       ],
       "fallback": "shade"
+    },
+    {
+      "allele": "frost",
+      "temp": 0,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_frost",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "marsh",
+      "temp": 2,
+      "humid": 2,
+      "products": [
+        {
+          "item": "base:comb_marsh",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "deep",
+      "temp": 1,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_deep",
+          "rate_milli": 250
+        },
+        {
+          "item": "base:propolis",
+          "rate_milli": 80
+        }
+      ]
+    },
+    {
+      "allele": "sugar",
+      "temp": 3,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_sugar",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "milk",
+      "temp": 1,
+      "humid": 2,
+      "products": [
+        {
+          "item": "base:comb_milk",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "wax",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_wax",
+          "rate_milli": 350
+        }
+      ]
+    },
+    {
+      "allele": "fruit",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_fruit",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "seed",
+      "temp": 2,
+      "humid": 0,
+      "products": [
+        {
+          "item": "base:comb_seed",
+          "rate_milli": 250
+        }
+      ]
+    },
+    {
+      "allele": "compost",
+      "temp": 3,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_compost",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "bone",
+      "temp": 1,
+      "humid": 0,
+      "products": [
+        {
+          "item": "base:comb_bone",
+          "rate_milli": 250
+        }
+      ]
+    },
+    {
+      "allele": "oil",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_oil",
+          "rate_milli": 250
+        }
+      ]
+    },
+    {
+      "allele": "ferment",
+      "temp": 3,
+      "humid": 2,
+      "products": [
+        {
+          "item": "base:comb_ferment",
+          "rate_milli": 250
+        }
+      ]
+    },
+    {
+      "allele": "amber",
+      "temp": 3,
+      "humid": 2,
+      "products": [
+        {
+          "item": "base:comb_amber",
+          "rate_milli": 250
+        }
+      ]
+    },
+    {
+      "allele": "silk",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_silk",
+          "rate_milli": 200
+        }
+      ]
+    },
+    {
+      "allele": "dye_red",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_dye_red",
+          "rate_milli": 250
+        }
+      ]
+    },
+    {
+      "allele": "dye_yellow",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_dye_yellow",
+          "rate_milli": 250
+        }
+      ]
+    },
+    {
+      "allele": "dye_blue",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_dye_blue",
+          "rate_milli": 250
+        }
+      ]
     }
   ],
   "mutations": {
@@ -228,6 +487,196 @@
         "conds": [
           {
             "humid_at_least": 1
+          }
+        ]
+      },
+      {
+        "parents": [
+          "field",
+          "nectar"
+        ],
+        "result": "sugar",
+        "chance": 1200,
+        "conds": [
+          {
+            "humid_at_least": 1
+          }
+        ]
+      },
+      {
+        "parents": [
+          "shade",
+          "nectar"
+        ],
+        "result": "milk",
+        "chance": 1000,
+        "conds": [
+          {
+            "humid_at_least": 2
+          }
+        ]
+      },
+      {
+        "parents": [
+          "sugar",
+          "milk"
+        ],
+        "result": "wax",
+        "chance": 900,
+        "conds": []
+      },
+      {
+        "parents": [
+          "sugar",
+          "shade"
+        ],
+        "result": "fruit",
+        "chance": 900,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:leaves_fruit",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "sugar",
+          "field"
+        ],
+        "result": "seed",
+        "chance": 900,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:crop_stick",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "milk",
+          "field"
+        ],
+        "result": "compost",
+        "chance": 800,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:composter",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "milk",
+          "compost"
+        ],
+        "result": "bone",
+        "chance": 700,
+        "conds": []
+      },
+      {
+        "parents": [
+          "seed",
+          "fruit"
+        ],
+        "result": "oil",
+        "chance": 700,
+        "conds": []
+      },
+      {
+        "parents": [
+          "fruit",
+          "sugar"
+        ],
+        "result": "ferment",
+        "chance": 700,
+        "conds": [
+          {
+            "fluid": {
+              "name": "base:fluid_ethanol",
+              "micro": 1000000
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "wax",
+          "shade"
+        ],
+        "result": "amber",
+        "chance": 700,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:log_resin",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "wax",
+          "compost"
+        ],
+        "result": "silk",
+        "chance": 600,
+        "conds": []
+      },
+      {
+        "parents": [
+          "fruit",
+          "seed"
+        ],
+        "result": "dye_red",
+        "chance": 500,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:flower_red",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "fruit",
+          "seed"
+        ],
+        "result": "dye_yellow",
+        "chance": 500,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:flower_yellow",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "fruit",
+          "seed"
+        ],
+        "result": "dye_blue",
+        "chance": 500,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:flower_blue",
+              "radius": 4
+            }
           }
         ]
       }

@@ -1,5 +1,6 @@
 //! 生物侧单一生产账本，按到期周期结算并分发产物通知。
-use crate::{io::Ports, Rules, HUSBANDRY_ID};
+use crate::io::{num, Ports};
+use crate::{Rules, HUSBANDRY_ID};
 use mw_genome::{Gene, Genome};
 use mw_husbandry::{Hive, HiveEvent, Pen, PenEvent, Pod, Queen, Trough};
 use mw_runtime::{Context, System, Wake};
@@ -56,9 +57,7 @@ pub struct HusbandrySystem {
     pub(super) pod_stalled: bool,
     pub(super) hive_stalled: bool,
     pub(super) pasture: crate::Pasture,
-}
-fn num(n: &str) -> Result<u32, String> {
-    n.parse().map_err(|_| "无效数量".into())
+    pub(super) site: crate::Site,
 }
 impl HusbandrySystem {
     fn wake(&self) -> Wake {
@@ -84,6 +83,7 @@ impl HusbandrySystem {
     }
     fn settle(&mut self, now: u64) -> Vec<Produced> {
         let mut io = Ports {
+            site: self.site.clone(),
             free: self.free.into(),
             power: self.power,
             medium: self.medium,
@@ -101,6 +101,7 @@ impl HusbandrySystem {
             match event {
                 HiveEvent::CycleDone { produced, .. } => goods.extend(produced),
                 HiveEvent::QueenDied { newborn, .. } => {
+                    self.site.consume(&newborn.fluid_used);
                     self.offspring.extend(newborn.princess.map(|g| (true, g)));
                     self.offspring
                         .extend(newborn.drones.into_iter().map(|g| (false, g)));
@@ -261,7 +262,10 @@ impl System for HusbandrySystem {
         let line = std::str::from_utf8(bytes).map_err(|_| "养殖命令不是 UTF-8")?;
         let mut next = self.clone();
         next.settle(now);
-        next.apply(&line.split_ascii_whitespace().collect::<Vec<_>>())?;
+        let args: Vec<_> = line.split_ascii_whitespace().collect();
+        if !next.site.apply(&args)? {
+            next.apply(&args)?;
+        }
         next.settle(now);
         *self = next;
         Ok(vec![])
@@ -282,14 +286,14 @@ impl System for HusbandrySystem {
         }
     }
     fn version(&self) -> u32 {
-        2
+        3
     }
     fn save(&self) -> Vec<u8> {
         self.encode()
     }
     fn restore(&self, v: u32, b: &[u8]) -> Result<Self, String> {
         match v {
-            1 | 2 => self.decode(b, v == 2),
+            1..=3 => self.decode(b, v),
             _ => Err("未知养殖版本".into()),
         }
     }
