@@ -1,0 +1,866 @@
+{
+ "entries": [
+  {
+   "fields": {
+    "class": "machine",
+    "note": "让诱变剂不再靠手工调配；流体与份数按整份计",
+    "period_ms": 40000,
+    "power_per_s": 32,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:fluid_extract",
+        1
+       ],
+       [
+        "痕量碎粉",
+        1
+       ]
+      ],
+      "machine": "base:mutagen_maker_t3",
+      "ms": 40000,
+      "outputs": [
+       [
+        "base:mutagen",
+        1
+       ]
+      ]
+     }
+    ]
+   },
+   "id": "base:mutagen_maker_t3",
+   "kind": "block",
+   "provisional": true,
+   "tier": 3
+  },
+  {
+   "fields": {
+    "class": "machine",
+    "period_ms": 20000,
+    "portions_per_item": 2,
+    "power_per_s": 16,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:meat_raw",
+        1
+       ]
+      ],
+      "machine": "base:liquefier_t2",
+      "ms": 20000,
+      "outputs": [
+       [
+        "base:fluid_protein",
+        2
+       ]
+      ]
+     },
+     {
+      "inputs": [
+       [
+        "base:egg",
+        1
+       ]
+      ],
+      "machine": "base:liquefier_t2",
+      "ms": 20000,
+      "outputs": [
+       [
+        "base:fluid_protein",
+        2
+       ]
+      ]
+     },
+     {
+      "inputs": [
+       [
+        "base:bone_shard",
+        1
+       ]
+      ],
+      "machine": "base:liquefier_t2",
+      "ms": 20000,
+      "outputs": [
+       [
+        "base:fluid_protein",
+        2
+       ]
+      ]
+     },
+     {
+      "inputs": [
+       [
+        "base:fish_raw",
+        1
+       ]
+      ],
+      "machine": "base:liquefier_t2",
+      "ms": 20000,
+      "outputs": [
+       [
+        "base:fluid_protein",
+        2
+       ]
+      ]
+     }
+    ]
+   },
+   "id": "base:liquefier_t2",
+   "kind": "block",
+   "provisional": true,
+   "tier": 2
+  },
+  {
+   "fields": {
+    "carrier": "base:fluid_vector",
+    "carrier_eighths_full": 12,
+    "class": "machine",
+    "max_loci": 3,
+    "period_ms": 150000,
+    "power_per_s": 48,
+    "recipes": [],
+    "saving_percent": 20
+   },
+   "id": "base:injector_array_t3",
+   "kind": "block",
+   "provisional": true,
+   "tier": 3
+  },
+  {
+   "fields": {
+    "class": "machine",
+    "decor": true,
+    "dye_colors": 12,
+    "in_cycles": false
+   },
+   "id": "base:tile_ceramic",
+   "kind": "block",
+   "provisional": false,
+   "tier": 0
+  },
+  {
+   "fields": {
+    "base": "现有玻璃",
+    "class": "machine",
+    "decor": true,
+    "dye_colors": 12,
+    "in_cycles": false
+   },
+   "id": "base:glass_pigmented",
+   "kind": "block",
+   "provisional": false,
+   "tier": 0
+  },
+  {
+   "fields": {
+    "class": "machine",
+    "cover": [
+     3,
+     3
+    ],
+    "effect": "night_crops_count_as_lit_by_day",
+    "hand_made": true,
+    "power_per_s": 0
+   },
+   "id": "base:shade_hood",
+   "kind": "block",
+   "provisional": false,
+   "tier": 0
+  },
+  {
+   "fields": {
+    "class": "machine",
+    "effect": "day_light",
+    "power_per_s": 2,
+    "radius": 3
+   },
+   "id": "base:grow_lamp_t1",
+   "kind": "block",
+   "provisional": false,
+   "tier": 1
+  },
+  {
+   "fields": {
+    "class": "machine",
+    "crossing": false,
+    "decor": true,
+    "grows": false,
+    "pollination": false,
+    "produces": false
+   },
+   "id": "base:bonsai",
+   "kind": "block",
+   "provisional": false,
+   "tier": 0
+  },
+  {
+   "fields": {
+    "class": "machine",
+    "period_ms": 12000,
+    "plank_bonus_percent": 25,
+    "power_per_s": 4,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:log",
+        1
+       ],
+       [
+        "base:water",
+        null
+       ]
+      ],
+      "machine": "base:sawmill_t1",
+      "ms": 12000,
+      "outputs": [
+       [
+        "base:planks",
+        null
+       ],
+       [
+        "base:sawdust",
+        null
+       ]
+      ]
+     }
+    ],
+    "water_per_cycle": null
+   },
+   "id": "base:sawmill_t1",
+   "kind": "block",
+   "provisional": true,
+   "tier": 1
+  },
+  {
+   "fields": {
+    "class": "machine",
+    "needs_bees": false,
+    "needs_mature_tree": false,
+    "note": "两棵树苗品种须不同；水按 1/4 份计",
+    "period_ms": 180000,
+    "power_per_s": 8,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "树苗·品种甲",
+        1
+       ],
+       [
+        "树苗·品种乙",
+        1
+       ],
+       [
+        "base:water",
+        1
+       ]
+      ],
+      "machine": "base:nursery_t2",
+      "ms": 180000,
+      "outputs": [
+       [
+        "混合树苗",
+        1
+       ]
+      ]
+     }
+    ],
+    "water_quarters": 1
+   },
+   "id": "base:nursery_t2",
+   "kind": "block",
+   "provisional": true,
+   "tier": 2
+  },
+  {
+   "fields": {
+    "class": "machine",
+    "period_ms": 10000,
+    "power_per_s": 2,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "成熟收获物",
+        1
+       ]
+      ],
+      "machine": "base:seed_extractor_t1",
+      "ms": 10000,
+      "outputs": [
+       [
+        "同种种子",
+        1
+       ]
+      ]
+     }
+    ],
+    "traits": [
+     0,
+     0,
+     0
+    ]
+   },
+   "id": "base:seed_extractor_t1",
+   "kind": "block",
+   "provisional": true,
+   "tier": 1
+  },
+  {
+   "fields": {
+    "class": "machine",
+    "fertilizer_quarters": 1,
+    "note": "肥料按 1/4 份计；亲本不消耗，归还",
+    "parents_consumed": false,
+    "period_ms": 90000,
+    "power_per_s": 16,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "亲本种子甲",
+        1
+       ],
+       [
+        "亲本种子乙",
+        1
+       ],
+       [
+        "base:fertilizer",
+        1
+       ]
+      ],
+      "machine": "base:crop_breeder_t3",
+      "ms": 90000,
+      "outputs": [
+       [
+        "子代种子",
+        1
+       ]
+      ]
+     }
+    ]
+   },
+   "id": "base:crop_breeder_t3",
+   "kind": "block",
+   "provisional": true,
+   "tier": 3
+  },
+  {
+   "fields": {
+    "class": "machine",
+    "fertilizer_quarters": 2,
+    "note": "浓肥按 1/4 份计；品种取杂交表所列",
+    "period_ms": 300000,
+    "power_per_s": 32,
+    "random": false,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "亲本种子甲",
+        1
+       ],
+       [
+        "亲本种子乙",
+        1
+       ],
+       [
+        "base:fertilizer_rich",
+        2
+       ]
+      ],
+      "machine": "base:crop_synth_t4",
+      "ms": 300000,
+      "outputs": [
+       [
+        "子代种子",
+        1
+       ]
+      ]
+     }
+    ],
+    "traits_rule": "max_minus_1"
+   },
+   "id": "base:crop_synth_t4",
+   "kind": "block",
+   "provisional": true,
+   "tier": 4
+  },
+  {
+   "fields": {
+    "class": "machine",
+    "feed": "base:feed_mix",
+    "feed_quarters": 2,
+    "period_ms": 120000,
+    "pipes_and_logistics": true,
+    "power_per_s": 16,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:feed_mix",
+        2
+       ]
+      ],
+      "machine": "base:fish_pond_t3",
+      "ms": 120000,
+      "outputs": [
+       [
+        "base:fish_raw",
+        1
+       ]
+      ]
+     }
+    ],
+    "water_area": [
+     5,
+     5
+    ]
+   },
+   "id": "base:fish_pond_t3",
+   "kind": "block",
+   "provisional": true,
+   "tier": 3
+  },
+  {
+   "fields": {
+    "can_mark_keep": true,
+    "class": "machine",
+    "ice_consumed": false,
+    "kitchen_linked": true,
+    "power_per_s": 4,
+    "provides": "冻",
+    "slots": 18
+   },
+   "id": "base:cold_cabinet_t1",
+   "kind": "block",
+   "provisional": true,
+   "tier": 1
+  },
+  {
+   "fields": {
+    "class": "machine",
+    "connect_gap": 4,
+    "counts_to_kitchen_cap": true,
+    "decor": true,
+    "dye_colors": 12,
+    "kitchen_cap": 32
+   },
+   "id": "base:kitchen_floor",
+   "kind": "block",
+   "provisional": false,
+   "tier": 0
+  },
+  {
+   "fields": {
+    "capacity_quarters": 4,
+    "class": "machine",
+    "on": "base:log_maple",
+    "period_ms": 600000,
+    "pipe": true,
+    "recipes": [
+     {
+      "inputs": [],
+      "machine": "base:sap_tap",
+      "ms": 600000,
+      "outputs": [
+       [
+        "base:fluid_maple_sap",
+        1
+       ]
+      ]
+     }
+    ],
+    "yield_quarters": 1
+   },
+   "id": "base:sap_tap",
+   "kind": "block",
+   "provisional": true,
+   "tier": 0
+  },
+  {
+   "fields": {
+    "capacity_quarters": 16,
+    "class": "machine",
+    "fills_only_when_raining": true,
+    "hand_made": true,
+    "purpose": "无水源起始区域的早期水来源"
+   },
+   "id": "base:rain_catcher",
+   "kind": "block",
+   "provisional": true,
+   "tier": 0
+  },
+  {
+   "fields": {
+    "class": "machine",
+    "nutrient_cap": 200,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:farmland",
+        1
+       ],
+       [
+        "肥沃土",
+        1
+       ]
+      ],
+      "machine": null,
+      "ms": null,
+      "outputs": [
+       [
+        "base:farmland_rich",
+        1
+       ]
+      ]
+     }
+    ],
+    "upgrade_from": "base:farmland"
+   },
+   "id": "base:farmland_rich",
+   "kind": "block",
+   "provisional": true,
+   "tier": 1
+  },
+  {
+   "fields": {
+    "belongs_to": "农场管理器",
+    "class": "machine",
+    "design_ref": "输出格",
+    "inputs": [
+     "seed",
+     "fertilizer"
+    ],
+    "outputs": [
+     "harvest"
+    ],
+    "port": "item"
+   },
+   "id": "base:farm_port_item_t2",
+   "kind": "block",
+   "provisional": false,
+   "tier": 2
+  },
+  {
+   "fields": {
+    "belongs_to": "农场管理器",
+    "class": "machine",
+    "inputs": [
+     "base:water"
+    ],
+    "port": "fluid"
+   },
+   "id": "base:farm_port_fluid_t2",
+   "kind": "block",
+   "provisional": false,
+   "tier": 2
+  },
+  {
+   "fields": {
+    "class": "machine",
+    "hand_made": true,
+    "power_per_s": 0,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "草",
+        1
+       ]
+      ],
+      "machine": "base:drying_rack",
+      "ms": null,
+      "outputs": [
+       [
+        "base:fodder",
+        1
+       ]
+      ]
+     },
+     {
+      "inputs": [
+       [
+        "香草叶",
+        1
+       ]
+      ],
+      "machine": "base:drying_rack",
+      "ms": null,
+      "outputs": [
+       [
+        "base:spice_herb",
+        1
+       ]
+      ]
+     },
+     {
+      "inputs": [
+       [
+        "辣椒",
+        1
+       ]
+      ],
+      "machine": "base:drying_rack",
+      "ms": null,
+      "outputs": [
+       [
+        "base:spice_chili",
+        1
+       ]
+      ]
+     }
+    ]
+   },
+   "id": "base:drying_rack",
+   "kind": "block",
+   "provisional": false,
+   "tier": 0
+  },
+  {
+   "fields": {
+    "class": "machine",
+    "dye_colors": 12,
+    "light": 8,
+    "power_per_s": 0,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:beeswax",
+        null
+       ],
+       [
+        "base:fiber",
+        null
+       ]
+      ],
+      "machine": null,
+      "ms": null,
+      "outputs": [
+       [
+        "base:candle",
+        null
+       ]
+      ]
+     }
+    ]
+   },
+   "id": "base:candle",
+   "kind": "block",
+   "provisional": false,
+   "tier": 0
+  },
+  {
+   "fields": {
+    "class": "machine",
+    "decor": true,
+    "hive_function": false,
+    "made_of": "base:fiber"
+   },
+   "id": "base:skep",
+   "kind": "block",
+   "provisional": false,
+   "tier": 0
+  },
+  {
+   "fields": {
+    "class": "machine",
+    "in_water": true,
+    "pending_cap": 4,
+    "period_ms": 600000,
+    "recipes": [
+     {
+      "inputs": [],
+      "machine": "base:fish_trap",
+      "ms": 600000,
+      "outputs": [
+       [
+        "base:fish_raw",
+        1
+       ]
+      ]
+     }
+    ]
+   },
+   "id": "base:fish_trap",
+   "kind": "block",
+   "provisional": true,
+   "tier": 0
+  },
+  {
+   "fields": {
+    "class": "machine",
+    "feed": [
+     "谷物",
+     "base:fodder"
+    ],
+    "feed_quarters": 1,
+    "note": "每条鱼吃 1/4 份；饲料按 1/4 份计",
+    "period_ms": 360000,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "谷物或草料",
+        1
+       ]
+      ],
+      "machine": "base:fish_pond_t1",
+      "ms": 360000,
+      "outputs": [
+       [
+        "base:fish_raw",
+        1
+       ]
+      ]
+     }
+    ],
+    "water_area": [
+     3,
+     3
+    ]
+   },
+   "id": "base:fish_pond_t1",
+   "kind": "block",
+   "provisional": true,
+   "tier": 1
+  },
+  {
+   "fields": {
+    "class": "machine",
+    "hand_made": true,
+    "power_per_s": 0,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:fleece",
+        null
+       ]
+      ],
+      "machine": "base:spinner",
+      "ms": null,
+      "outputs": [
+       [
+        "base:yarn",
+        null
+       ]
+      ]
+     },
+     {
+      "inputs": [
+       [
+        "base:produce_cotton",
+        null
+       ]
+      ],
+      "machine": "base:spinner",
+      "ms": null,
+      "outputs": [
+       [
+        "base:yarn",
+        null
+       ]
+      ]
+     },
+     {
+      "inputs": [
+       [
+        "base:fiber",
+        null
+       ]
+      ],
+      "machine": "base:spinner",
+      "ms": null,
+      "outputs": [
+       [
+        "base:yarn",
+        null
+       ]
+      ]
+     }
+    ]
+   },
+   "id": "base:spinner",
+   "kind": "block",
+   "provisional": false,
+   "tier": 0
+  },
+  {
+   "fields": {
+    "class": "machine",
+    "hand_made": true,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:yarn",
+        null
+       ]
+      ],
+      "machine": "base:loom",
+      "ms": null,
+      "outputs": [
+       [
+        "base:cloth",
+        null
+       ]
+      ]
+     }
+    ]
+   },
+   "id": "base:loom",
+   "kind": "block",
+   "provisional": false,
+   "tier": 0
+  },
+  {
+   "fields": {
+    "class": "machine",
+    "counts_to_kitchen_cap": true,
+    "kitchen_cap": 32,
+    "links": [
+     "灶台",
+     "炊具位"
+    ]
+   },
+   "id": "base:kitchen_counter",
+   "kind": "block",
+   "provisional": false,
+   "tier": 0
+  },
+  {
+   "fields": {
+    "class": "machine",
+    "counts_variety_each": true,
+    "input": "已做好的菜",
+    "max_portions": 4,
+    "one_per_diner": true
+   },
+   "id": "base:feast_table",
+   "kind": "block",
+   "provisional": true,
+   "tier": 1
+  },
+  {
+   "fields": {
+    "affects_crossing": false,
+    "affects_yield": false,
+    "beside": "作物架",
+    "class": "machine",
+    "decor": true
+   },
+   "id": "base:trellis",
+   "kind": "block",
+   "provisional": false,
+   "tier": 0
+  }
+ ],
+ "group": "bio-cls-machine-later"
+}
