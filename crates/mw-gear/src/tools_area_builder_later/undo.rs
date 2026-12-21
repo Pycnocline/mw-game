@@ -48,6 +48,19 @@ impl UndoLog {
         }
     }
 
+    /// 全部记录，最旧的在前（存档用）。
+    pub fn records(&self) -> &[Vec<Change>] {
+        &self.records
+    }
+
+    /// 由存档里的记录恢复，只保留最近 [`UNDO_DEPTH`] 条。
+    pub fn from_records(mut records: Vec<Vec<Change>>) -> Self {
+        records.retain(|r| !r.is_empty());
+        let extra = records.len().saturating_sub(UNDO_DEPTH);
+        records.drain(..extra);
+        Self { records }
+    }
+
     /// 现存记录条数。
     pub fn len(&self) -> usize {
         self.records.len()

@@ -1,5 +1,8 @@
 //! 后期规则接线：各后期组的状态、命令、存档与只读视图，按组分文件。
 
+mod area;
+mod area_codec;
+mod area_state;
 mod armor;
 mod armor_codec;
 mod armor_state;
@@ -10,6 +13,7 @@ mod tools;
 mod tools_codec;
 mod tools_state;
 
+pub use area::{AreaBuilderView, AreaLaterView};
 pub use armor::{ArmorLaterView, ArmorPieceView};
 pub use suit::{SuitLaterView, SuitPartView};
 pub use tools::{LaterToolView, ToolsLaterView};
@@ -25,6 +29,7 @@ pub(crate) struct Later {
     pub tools: tools::ToolsLater,
     pub armor: armor_state::ArmorLater,
     pub suit: suit_state::SuitLater,
+    pub area: area_state::AreaLater,
 }
 
 /// 后期组只读视图合集。
@@ -36,10 +41,12 @@ pub struct LaterView {
     pub armor: ArmorLaterView,
     /// 动力服一组。
     pub suit: SuitLaterView,
+    /// 区域建造器一组。
+    pub area: AreaLaterView,
 }
 
 pub(crate) fn handles(op: &str) -> bool {
-    tools::handles(op) || armor::handles(op) || suit::handles(op)
+    tools::handles(op) || armor::handles(op) || suit::handles(op) || area::handles(op)
 }
 
 pub(crate) fn exec(
@@ -57,6 +64,9 @@ pub(crate) fn exec(
     if suit::handles(op) {
         return suit::exec(sys, now_ms, op, parts);
     }
+    if area::handles(op) {
+        return area::exec(sys, now_ms, op, parts);
+    }
     Err(format!("未知装备命令：{op}"))
 }
 
@@ -64,6 +74,7 @@ pub(crate) fn write(later: &Later, table: &MaterialTable, w: &mut Writer) {
     tools_codec::write(&later.tools, table, w);
     armor_codec::write(&later.armor, w);
     suit_codec::write(&later.suit, w);
+    area_codec::write(&later.area, w);
 }
 
 pub(crate) fn read(r: &mut Reader<'_>, table: &MaterialTable) -> Result<Later, String> {
@@ -71,13 +82,15 @@ pub(crate) fn read(r: &mut Reader<'_>, table: &MaterialTable) -> Result<Later, S
         tools: tools_codec::read(r, table)?,
         armor: armor_codec::read(r)?,
         suit: suit_codec::read(r)?,
+        area: area_codec::read(r)?,
     })
 }
 
-pub(crate) fn view(later: &Later, table: &MaterialTable) -> LaterView {
+pub(crate) fn view(later: &Later, table: &MaterialTable, now_ms: u64) -> LaterView {
     LaterView {
         tools: tools::view(&later.tools, table),
         armor: armor::view(&later.armor),
         suit: suit::view(&later.suit),
+        area: area::area_view(&later.area, now_ms),
     }
 }

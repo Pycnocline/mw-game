@@ -21,6 +21,9 @@
 //! 动力服：`suit_fit 部件 [容量]`、`suit_remove 槽位`、`suit_power 槽位 电量`、`suit_charge 秒`、
 //! `suit_switch 槽位 0|1`、`suit_dig area|precise 连挖格数`、`suit_thrust 模式 秒`、`suit_hover 0|1`、
 //! `suit_relay 0|1`、`suit_shield 伤害`、`suit_vials 支数`、`suit_medkit 耗电`、`suit_status`。
+//! 区域建造器：`area_build 编号 l1|l2|l3`、`area_upgrade 编号 rate|saving`、`area_link 编号 0|1`、
+//! `area_run 编号 fill|clear|replace|copy|paste 区域|stakes 方块 毫秒 背包料 背包位 联网料 联网位 能量`、
+//! `area_undo`、`area_measure 两角`、`area_stake x y z`、`area_stake_clear`、`area_cell x y z 方块`。
 //! 材料特性（坚韧、轻巧、自愈、锋利、导热）按刃部材料自动生效，自愈随游戏时间结算。
 #![warn(missing_docs)]
 #![deny(missing_docs)]
@@ -43,8 +46,8 @@ mod system;
 use mw_runtime::{BuildError, Builder, Module};
 
 pub use later::{
-    ArmorLaterView, ArmorPieceView, LaterToolView, LaterView, SuitLaterView, SuitPartView,
-    ToolsLaterView,
+    AreaBuilderView, AreaLaterView, ArmorLaterView, ArmorPieceView, LaterToolView, LaterView,
+    SuitLaterView, SuitPartView, ToolsLaterView,
 };
 pub use model::{BagView, DummyView, GearSnapshot, LampView, ToolEvent, ToolView, TrinketView};
 pub use mw_gear::Shape;

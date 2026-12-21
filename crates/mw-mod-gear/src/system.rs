@@ -188,7 +188,7 @@ impl System for GearSystem {
             lamps,
             trinkets: crate::outfit::view(&self.loadout),
             dummies: crate::outfit::dummies(&self.dummies, self.now_ms),
-            later: crate::later::view(&self.later, &self.table),
+            later: crate::later::view(&self.later, &self.table, self.now_ms),
         }
     }
 
