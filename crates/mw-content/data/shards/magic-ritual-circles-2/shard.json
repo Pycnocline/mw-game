@@ -1,0 +1,192 @@
+{
+ "group": "magic-ritual-circles-2",
+ "entries": [
+  {
+   "id": "base:brew_base_forage",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "points": 2,
+    "potion": "base:potion_forage",
+    "gather_time_pct_delta": -20
+   }
+  },
+  {
+   "id": "base:brew_mod_concentrate",
+   "kind": "item",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "supply",
+    "points": 2,
+    "bottles_per_brew": 2
+   }
+  },
+  {
+   "id": "base:potion_deft",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "family": "work_efficiency"
+   }
+  },
+  {
+   "id": "base:potion_forage",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "family": "work_efficiency"
+   }
+  },
+  {
+   "id": "base:herb_bundle",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "origin": "agriculture",
+    "used_for": "brew_base_ingredient"
+   }
+  },
+  {
+   "id": "base:deco_stone_brick",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "functional": false,
+    "dyeable_by_material": true
+   }
+  },
+  {
+   "id": "base:deco_glass",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "functional": false,
+    "dyeable_by_material": true
+   }
+  },
+  {
+   "id": "base:deco_lamp",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "functional": false,
+    "dyeable_by_material": true
+   }
+  },
+  {
+   "id": "base:deco_pillar",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "functional": false,
+    "dyeable_by_material": true
+   }
+  },
+  {
+   "id": "base:deco_floor",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "functional": false,
+    "dyeable_by_material": true
+   }
+  },
+  {
+   "id": "base:deco_banner",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "functional": false,
+    "dyeable_by_material": true
+   }
+  },
+  {
+   "id": "base:deco_slab",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "functional": false,
+    "dyeable_by_material": true
+   }
+  },
+  {
+   "id": "base:deco_stairs",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "functional": false,
+    "dyeable_by_material": true
+   }
+  },
+  {
+   "id": "base:deco_wall",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "functional": false,
+    "dyeable_by_material": true
+   }
+  },
+  {
+   "id": "base:deco_chandelier",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "functional": false,
+    "glow_only": true
+   }
+  },
+  {
+   "id": "base:deco_glyph_floor",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "functional": false,
+    "counts_for_circle": false
+   }
+  },
+  {
+   "id": "base:deco_crystal_lamp",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "functional": false,
+    "dyeable_by_material": true,
+    "glow_only": true
+   }
+  }
+ ]
+}
