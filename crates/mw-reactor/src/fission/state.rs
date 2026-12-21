@@ -68,6 +68,14 @@ impl Core {
         } else if !was_rod || fresh {
             self.life[row][col] = ROD_LIFE_HALF_MS;
         }
+        // 加固板数量变了，堆壳容量与四条温度线跟着变：把热量夹回容量，模式追到新的线上。
+        self.shell_x24 = self
+            .shell_x24
+            .min(capacity_mheat(self.layout.plates()) * 24);
+        let mut dropped = Vec::new();
+        for _ in 0..3 {
+            self.transition(&mut dropped);
+        }
     }
 
     pub fn take_spent(&mut self, row: usize, col: usize) -> bool {
@@ -87,9 +95,9 @@ impl Core {
             return;
         }
         self.manual_stop = stop;
-        self.mode = if stop || self.shell_x24 >= STOP {
+        self.mode = if stop || self.shell_x24 >= self.layout.lines().stop {
             Mode::Stopped
-        } else if self.shell_x24 >= HIGH {
+        } else if self.shell_x24 >= self.layout.lines().high {
             Mode::Derated
         } else {
             Mode::Full
@@ -124,11 +132,12 @@ impl Core {
             return None;
         }
         let heat = r.shell_heat_x24;
+        let l = self.layout.lines();
         let distance = match self.mode {
-            Mode::Full if heat > 0 => Some(HIGH - self.shell_x24),
-            Mode::Derated if heat > 0 => Some(STOP - self.shell_x24),
-            Mode::Derated if heat < 0 => Some(self.shell_x24 - LOW),
-            Mode::Stopped if heat < 0 => Some(self.shell_x24 - START),
+            Mode::Full if heat > 0 => Some(l.high - self.shell_x24),
+            Mode::Derated if heat > 0 => Some(l.stop - self.shell_x24),
+            Mode::Derated if heat < 0 => Some(self.shell_x24 - l.low),
+            Mode::Stopped if heat < 0 => Some(self.shell_x24 - l.start),
             _ => None,
         };
         let thermal = distance.map(|v| (v as u64).div_ceil(heat.unsigned_abs()));
@@ -202,23 +211,24 @@ impl Core {
             return;
         }
         let heat = self.shell_x24;
+        let l = self.layout.lines();
         match self.mode {
-            Mode::Full if heat >= HIGH => {
+            Mode::Full if heat >= l.high => {
                 self.mode = Mode::Derated;
                 events.push(Event::Derated)
             }
-            Mode::Derated if heat >= STOP => {
+            Mode::Derated if heat >= l.stop => {
                 self.mode = Mode::Stopped;
                 events.push(Event::Stopped);
                 if !self.layout.cells.iter().flatten().any(|&c| c == Cell::Sink) {
                     events.push(Event::NoCooling)
                 }
             }
-            Mode::Derated if heat <= LOW => {
+            Mode::Derated if heat <= l.low => {
                 self.mode = Mode::Full;
                 events.push(Event::Recovered)
             }
-            Mode::Stopped if heat <= START => {
+            Mode::Stopped if heat <= l.start => {
                 self.mode = Mode::Full;
                 events.push(Event::Restarted)
             }

@@ -1,4 +1,4 @@
-use super::{rates, Layout, Mode, HIGH, LOW};
+use super::{rates, Layout, Mode};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Preview {
@@ -33,7 +33,7 @@ pub fn preview(layout: &Layout) -> Preview {
     if half < 0 {
         // The first excursion from the recovery threshold includes the
         // full-power overshoot. Later excursions may differ by one ms.
-        let full_ms = ((HIGH - LOW) as u64).div_ceil(heat as u64);
+        let full_ms = ((layout.lines().high - layout.lines().low) as u64).div_ceil(heat as u64);
         let derated_ms = (full_ms * heat as u64).div_ceil(half.unsigned_abs());
         p.cycle = Some(Cycle {
             full_ms,

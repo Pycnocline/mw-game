@@ -22,6 +22,7 @@ impl Well {
             (bp::FISSION_ROD_BLOCK, Cell::Rod),
             (bp::MODERATOR_BLOCK, Cell::Moderator),
             (bp::SINK_BLOCK, Cell::Sink),
+            (bp::PLATING_BLOCK, Cell::Plating),
         ] {
             if let Some(id) = blocks.lookup(name) {
                 map.insert(id, cell);
