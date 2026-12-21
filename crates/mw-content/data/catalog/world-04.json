@@ -165,7 +165,10 @@
       "tier": "0",
       "role": "按矿种或流体种类高亮图层，其余淡化，可同时选几种；选择只存在本机界面里，不影响共享。",
       "origin": "survey-map",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:survey_filter_panel"
+      ]
     },
     {
       "file": "content-added-a",
@@ -228,7 +231,10 @@
       "tier": "0",
       "role": "遗迹第 2 层以下墙面里的隐藏短路，外观与遗迹砖相近，用探岩杆点击可发现；纯捷径，不藏独占奖励。",
       "origin": "deep-ruins",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:ruin_hidden_door"
+      ]
     },
     {
       "file": "content-added-b",
@@ -278,7 +284,10 @@
       "tier": "0",
       "role": "湿地低洼处的地表，行走减速但不致伤也不会困住玩家；挖起得黏土，是黏土的第二个来源。",
       "origin": "terrain-generation",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:mud"
+      ]
     },
     {
       "file": "content-added-b",
@@ -293,7 +302,10 @@
       "tier": "0",
       "role": "溶洞地面的石柱，与钟乳石成对，外观，标示洞穴走向。",
       "origin": "terrain-generation",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:stalagmite"
+      ]
     },
     {
       "file": "content-added-b",
@@ -776,7 +788,10 @@
       "tier": "0",
       "role": "崖壁与峡谷壁的外观岩层，与岩块并列，挖起得岩块；让崖面层次分明。",
       "origin": "terrain-generation",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:crag_rock"
+      ]
     },
     {
       "file": "content-added-b",
@@ -791,7 +806,10 @@
       "tier": "0",
       "role": "干草原与赤砂带地表下的板结土层，挖掘较慢，破碎得泥土。",
       "origin": "biome-catalog",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:hardpan"
+      ]
     },
     {
       "file": "content-added-b",
@@ -808,7 +826,12 @@
       "tier": "0",
       "role": "香蒲、水下藻与落叶堆三种纯外观植被，分别指示浅水河岸、深水与成熟林地。",
       "origin": "terrain-generation",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:flora_cattail",
+        "base:flora_kelp",
+        "base:flora_leaf_pile"
+      ]
     },
     {
       "file": "content-added-b",
@@ -825,7 +848,12 @@
       "tier": "0",
       "role": "巨石、石针、石拱三种大型自然地标，生成在台地与峡谷，不可开采，供玩家远眺时辨认方位。",
       "origin": "terrain-generation",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:landmark_boulder",
+        "base:landmark_spire",
+        "base:landmark_arch"
+      ]
     },
     {
       "file": "content-added-b",
@@ -840,7 +868,10 @@
       "tier": "1",
       "role": "溶洞内壁的发光晶体，可采集后当作微光照明，不进配方。",
       "origin": "terrain-generation",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:cave_crystal"
+      ]
     },
     {
       "file": "content-extra",
@@ -870,7 +901,10 @@
       "tier": "0",
       "role": "溶洞内壁的发光苔，给地下探索提供微弱照明。",
       "origin": "terrain-generation",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:cave_moss"
+      ]
     },
     {
       "file": "content-extra",
@@ -885,7 +919,10 @@
       "tier": "0",
       "role": "溶洞地面的小型光源，可采集带走当作应急照明。",
       "origin": "terrain-generation",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:glow_mushroom"
+      ]
     },
     {
       "file": "content-extra",
@@ -900,7 +937,10 @@
       "tier": "0",
       "role": "溶洞顶部与底部的石柱，外观，标示洞穴走向。",
       "origin": "terrain-generation",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:stalactite"
+      ]
     },
     {
       "file": "content-extra",
@@ -915,7 +955,10 @@
       "tier": "0",
       "role": "中层岩层的外观变种，让深度带肉眼可辨，辅助判断露头所在层。",
       "origin": "terrain-generation",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:stone_banded"
+      ]
     },
     {
       "file": "content-extra",
@@ -933,7 +976,13 @@
       "tier": "0",
       "role": "与 `base:log` 及三种地貌带原木对应的树苗，让木材可再生，起步区不依赖天然林。",
       "origin": "biome-catalog",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:sapling_oak",
+        "base:sapling_birch",
+        "base:sapling_pine",
+        "base:sapling_steam"
+      ]
     },
     {
       "file": "content-extra",
@@ -953,7 +1002,15 @@
       "tier": "0",
       "role": "六类地貌带各一种小型植物，纯外观，帮玩家从地表认出地貌带。",
       "origin": "biome-catalog",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:flora_meadow",
+        "base:flora_heath",
+        "base:flora_marsh",
+        "base:flora_dune",
+        "base:flora_frost",
+        "base:flora_steam"
+      ]
     },
     {
       "file": "content-extra",
@@ -969,7 +1026,11 @@
       "tier": "0",
       "role": "浅水睡莲与水草，指示水深与水源，纯外观。",
       "origin": "terrain-generation",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:flora_water_lily",
+        "base:flora_water_weed"
+      ]
     },
     {
       "file": "content-extra",
@@ -1057,7 +1118,14 @@
       "tier": "1",
       "role": "外域特产矿床的地表提示方块，让外域首次勘测同样从看见露头开始，档位 1 至 4。",
       "origin": "survey-map",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:outcrop_titanium",
+        "base:outcrop_tungsten",
+        "base:outcrop_iridium",
+        "base:outcrop_reef_crystal",
+        "base:outcrop_reef_slag"
+      ]
     },
     {
       "file": "content-extra",
@@ -1117,7 +1185,10 @@
       "tier": "0",
       "role": "第 3 层产出，读取后标出 1,024 至 2,048 格内 3 个矿床的位置与主矿。",
       "origin": "deep-ruins",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:ruin_archive_far"
+      ]
     },
     {
       "file": "content-extra",
@@ -1132,7 +1203,10 @@
       "tier": "0",
       "role": "第 4 层产出，读取后把 1 个矿床直接升到知识等级 2（完整成分）。",
       "origin": "deep-ruins",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:ruin_archive_deep"
+      ]
     },
     {
       "file": "content-extra",

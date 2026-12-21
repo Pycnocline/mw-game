@@ -202,3 +202,13 @@ pub const MAGIC_GROUPS: &[ShardGroup] = &[
     group!("magic-ritual-circles-2"),
     group!("magic-wand-industrial-assembly"),
 ];
+
+/// 世界扩展包（`worldext`）接入的后期分组：只含会进世界生成的方块（地形、地貌带、勘测露头、深层遗迹），
+/// 按目录名升序。物品早已随 [`INDUSTRY_GROUPS`] 接入，这里只登记方块与同名放置物品。
+/// 新分组只能在表末尾追加，前面的方块编号不变。
+pub const WORLDEXT_GROUPS: &[ShardGroup] = &[
+    group!("world-biome-catalog-later"),
+    group!("world-deep-ruins-later"),
+    group!("world-survey-map-later"),
+    group!("world-terrain-generation-later"),
+];

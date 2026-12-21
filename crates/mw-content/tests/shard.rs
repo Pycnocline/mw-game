@@ -154,6 +154,14 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
                 .filter(|e| e.kind == "item" || e.kind == "block")
                 .map(|e| e.id),
         )
+        // 世界扩展包的后期方块（地形、地貌带、露头、深层遗迹）同样登记为方块与放置物品。
+        .chain(
+            mw_content::shard_items::WORLDEXT_GROUPS
+                .iter()
+                .flat_map(|g| load_shard(g.json).unwrap().entries)
+                .filter(|e| e.kind == "block")
+                .map(|e| e.id),
+        )
         .collect();
     assert!(wired.is_subset(&plan_ids));
     catalog_ids.extend(wired);

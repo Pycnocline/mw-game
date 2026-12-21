@@ -146,7 +146,7 @@ pub fn builtin() -> PackRegistry {
     #[cfg(feature = "worldext")]
     entries.push(PackEntry {
         manifest: mw_mod_worldext::MANIFEST,
-        content: &NoContent,
+        content: &crate::worldext::Worldext,
     });
     PackRegistry::new(entries)
 }

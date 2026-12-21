@@ -2104,7 +2104,11 @@
         "owner:base:outcrop_silver": "world",
         "owner:base:outcrop_titanium": "world",
         "owner:base:outcrop_tungsten": "world"
-      }
+      },
+      "existing": [
+        "base:outcrop_titanium",
+        "base:outcrop_tungsten"
+      ]
     },
     {
       "file": "content-materials",

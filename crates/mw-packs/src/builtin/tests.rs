@@ -113,3 +113,33 @@ fn persisted_pack_records_keep_their_ids_and_versions() {
     let again = saved.merge_with_plan(&plan);
     assert_eq!(saved, again);
 }
+
+/// 世界扩展包只在计划里有它时才登记后期方块，登记在方块表末尾，已有编号不变。
+#[cfg(feature = "worldext")]
+#[test]
+fn worldext_declares_its_late_blocks_at_the_tail() {
+    use super::super::registry::BlockStage;
+    use mw_runtime::{resolve_packs, ENGINE_VERSION};
+    use mw_world::{BlockDef, BlockRegistry, Registry};
+    let reg = builtin();
+    let mut blocks = Registry::new();
+    blocks.register(BlockDef::solid("base:first", 1)).unwrap();
+    let none = resolve_packs(ENGINE_VERSION, &[]).unwrap();
+    reg.register_blocks_at(&none, BlockStage::Tail, &mut blocks)
+        .unwrap();
+    assert_eq!(blocks.len(), 2); // 空气加 first：没有计划就没有新方块。
+    let only: Vec<_> = reg
+        .manifests()
+        .into_iter()
+        .filter(|m| m.id == "worldext")
+        .collect();
+    let plan = resolve_packs(ENGINE_VERSION, &only).unwrap();
+    reg.register_blocks_at(&plan, BlockStage::Tail, &mut blocks)
+        .unwrap();
+    // 世界后期四组共 36 个方块（见 mw-content 的 worldext_groups 测试），按表顺序接在 first 之后。
+    assert_eq!(blocks.len(), 2 + 36);
+    assert_eq!(blocks.lookup("base:first").map(|b| b.0), Some(1));
+    assert_eq!(blocks.lookup("base:hardpan").map(|b| b.0), Some(2));
+    assert!(blocks.lookup("base:mud").is_some());
+    assert!(blocks.lookup("base:outcrop_titanium").is_some());
+}
