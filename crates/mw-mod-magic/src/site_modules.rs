@@ -1,7 +1,7 @@
 //! 站点模块（存储终端、注谐台、仪式祭台、熬釜、研究台）与各自绑定的方块名，供站点宿主装入。
 
 use crate::{
-    BrewCauldron, EssenceStore, InfusionTable, ResearchDesk, RiteAltar, ALTAR_ID, BREW_ID,
+    BrewCauldron, EssenceNet, InfusionTable, ResearchDesk, RiteAltar, ALTAR_ID, BREW_ID,
     RESEARCH_ID, STORE_ID, TABLE_ID,
 };
 use mw_runtime::{BuildError, Builder, Module};
@@ -18,6 +18,14 @@ pub const STORE_BLOCK: &str = "base:essence_terminal";
 /// 熬釜方块。
 pub const BREW_BLOCK: &str = "base:brew_cauldron";
 
+/// 转换口、供给口、导入口、导出口方块，放置参数依次为 `converter`、`supply`、`import`、`export`。
+pub const PORT_BLOCKS: [(&str, &str); 4] = [
+    ("base:essence_converter", "converter"),
+    ("base:essence_supply_port", "supply"),
+    ("base:essence_import_port", "import"),
+    ("base:essence_export_port", "export"),
+];
+
 /// 仪式祭台方块。
 pub const ALTAR_BLOCK: &str = "base:ritual_altar";
 
@@ -30,8 +38,13 @@ impl Module for EssenceStoreModule {
     fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
         let reg = b.registry();
         reg.kind("block");
-        reg.ids("block", [STORE_BLOCK.to_owned()])?;
-        b.system(mw_runtime::sites::Sites::<EssenceStore>::new(b.seed()))
+        reg.ids(
+            "block",
+            std::iter::once(STORE_BLOCK)
+                .chain(PORT_BLOCKS.map(|(b, _)| b))
+                .map(str::to_owned),
+        )?;
+        b.system(EssenceNet::default())
     }
 }
 

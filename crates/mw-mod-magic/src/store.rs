@@ -57,6 +57,10 @@ impl EssenceStore {
     pub(crate) fn from_net(net: Network) -> Self {
         Self { net }
     }
+
+    pub(crate) fn net_mut(&mut self) -> &mut Network {
+        &mut self.net
+    }
 }
 
 impl Site for EssenceStore {

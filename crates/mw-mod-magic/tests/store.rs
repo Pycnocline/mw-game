@@ -1,7 +1,7 @@
 //! 谐质存储终端站点的契约。期望值手算（元件容量 1,000/8,000/64,000，1 级最多 4 种）。
 
-use mw_mod_magic::{EssenceStore, EssenceStoreModule, StoreView, MAX_CELLS, STORE_ID};
-use mw_runtime::sites::{Site, SiteViews};
+use mw_mod_magic::{EssenceStore, EssenceStoreModule, NetView, MAX_CELLS, STORE_ID};
+use mw_runtime::sites::Site;
 use mw_runtime::{BlockPos, ModuleSet, RawCmd, WorldConfig};
 
 fn n(out: Vec<u8>) -> u32 {
@@ -115,7 +115,7 @@ fn runs_through_the_runtime_host() {
     };
     send("place 4 0 0").unwrap();
     assert_eq!(n(send("insert 4 0 0 rigid 250").unwrap()), 250);
-    let (_, snap) = w.snapshot::<SiteViews<StoreView>>().unwrap();
-    let v = snap.get(&BlockPos::new(4, 0, 0)).unwrap();
+    let (_, snap) = w.snapshot::<NetView>().unwrap();
+    let v = snap.terminals.get(&BlockPos::new(4, 0, 0)).unwrap();
     assert_eq!(v.stock.values().sum::<u32>(), 250);
 }

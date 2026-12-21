@@ -90,6 +90,13 @@ pub fn pack_sites() -> PackSites {
             target: mw_mod_magic::STORE_ID,
             place_args: "",
         });
+        for (block, kind) in mw_mod_magic::PORT_BLOCKS {
+            sites.push(PackSite {
+                block,
+                target: mw_mod_magic::STORE_ID,
+                place_args: kind,
+            });
+        }
         modules.add(mw_mod_magic::InfusionTableModule);
         for (block, tier) in mw_mod_magic::TABLE_BLOCKS.into_iter().zip(["1", "2"]) {
             sites.push(PackSite {
