@@ -53,7 +53,7 @@ fn archer_keeps_its_distance_and_shoots_from_range_on_its_own_cooldown() {
 }
 
 #[test]
-fn zombie_has_no_ranged_attack_and_spawns_include_both_kinds() {
+fn zombie_has_no_ranged_attack_and_spawns_include_every_kind() {
     let mut host = open_empty(1);
     let g = Flat { light: 0 };
     let me = [Target {
@@ -77,7 +77,10 @@ fn zombie_has_no_ranged_attack_and_spawns_include_both_kinds() {
         assert_eq!(host.view().enemies[&(100 + i)].kind, plan.kind);
         host.send(now, &format!("despawn {}", 100 + i));
     }
-    assert_eq!(kinds, BTreeSet::from([MOB_WANDERER_KIND, MOB_ARCHER_KIND]));
+    assert_eq!(
+        kinds,
+        BTreeSet::from([MOB_WANDERER_KIND, MOB_ARCHER_KIND, MOB_SHOCKER_KIND])
+    );
 }
 
 /// 地面在 y < 5 实心，另有一堵墙：x 在 3 格（3000..4000 毫米）、y 5 到 12，一直延伸。

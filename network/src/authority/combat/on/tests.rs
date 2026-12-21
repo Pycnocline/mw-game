@@ -111,6 +111,9 @@ fn reference(seed: u64, ticks: u64, step_ms: u64, me: [f32; 3]) -> (CombatHost, 
         for (id, pose) in out.poses {
             mobs.iter_mut().find(|m| m.0 == id).unwrap().1 = pose;
         }
+        for burst in &out.bursts {
+            mobs.retain(|m| m.0 != burst.mob);
+        }
         hits.extend(out.hits);
         last = now;
     }

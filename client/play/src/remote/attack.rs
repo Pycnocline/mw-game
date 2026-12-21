@@ -9,7 +9,11 @@ use crate::VoxelGame;
 use mw_player::{FrameInput, FrameOutput as PlayerOutput};
 
 /// 战斗包敌怪的稳定种类名。不依赖 `combat` 特性，没装战斗包时注册表里查不到它，也就不会命中。
-const MOB_KINDS: [&str; 2] = ["base:mob_wanderer", "base:mob_wanderer_ranged"];
+const MOB_KINDS: [&str; 3] = [
+    "base:mob_wanderer",
+    "base:mob_wanderer_ranged",
+    "base:mob_shocker",
+];
 
 impl VoxelGame {
     /// 每个远端帧调用：冷却走完且按住攻击时，记下视线上最近的敌怪。

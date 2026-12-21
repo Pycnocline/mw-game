@@ -1,6 +1,8 @@
 //! 战斗宿主：持有 [`CombatSystem`]，负责装入存档、旧布局导入、攻击结算与失效清理。
 
-use super::data::{weapon_damage, BASE_MOB_HP, MOB_WANDERER_KIND};
+use super::data::{
+    weapon_damage, BASE_MOB_HP, MOB_SHOCKER_KIND, MOB_WANDERER_KIND, SHOCK_POWDER_COUNT,
+};
 use super::save::{decode, encode, LegacyData, Stored};
 use crate::{CombatSnapshot, CombatSystem};
 use mw_runtime::{ActorPose, System};
@@ -32,6 +34,8 @@ pub enum Strike {
     Killed {
         /// 骨头数量。
         loot: u32,
+        /// 震荡粉数量，只有震荡者掉。
+        powder: u32,
     },
 }
 
@@ -163,7 +167,12 @@ impl CombatHost {
     /// 玩家近战攻击一只敌怪：手持物决定伤害，无记录先登记，扣血后判是否击倒。
     pub fn strike(&mut self, now_ms: u64, id: u64, pose: &ActorPose, held: Option<&str>) -> Strike {
         self.adopt_default(now_ms, id, pose);
-        let Some(elite) = self.view().enemies.get(&id).map(|e| e.elite.is_some()) else {
+        let Some((elite, shocker)) = self
+            .view()
+            .enemies
+            .get(&id)
+            .map(|e| (e.elite.is_some(), e.kind == MOB_SHOCKER_KIND))
+        else {
             return Strike::Void;
         };
         if let Err(e) = self.sys.command(
@@ -178,6 +187,7 @@ impl CombatHost {
         } else {
             Strike::Killed {
                 loot: if elite { 2 } else { 1 },
+                powder: if shocker { SHOCK_POWDER_COUNT } else { 0 },
             }
         }
     }

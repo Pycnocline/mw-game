@@ -6,6 +6,9 @@ use mw_combat::tools_neutral_anger_later::SpawnProtection;
 use mw_combat::{AngerBoard, MobTable};
 use std::collections::BTreeMap;
 
+/// 震荡者的生物种类名：不在怪物表里，宿主刷出后按它登记。
+pub const SHOCKER_KIND: &str = "base:mob_shocker";
+
 /// 一只敌对生物倒下后待宿主取走的掉落。数量由宿主按配置决定，这里只给物品与“少量”标记。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Loot {

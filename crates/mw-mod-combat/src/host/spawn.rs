@@ -1,7 +1,8 @@
 //! 刷怪：落点与光照判定、精英骰序。骰序沿用旧单机包，同一世界刷出同样的精英。
 
 use super::data::{
-    ARCHER_SPAWN_PERCENT, MAX_HOSTILE_MOBS, MOB_ARCHER_KIND, MOB_WANDERER_KIND, SPAWN_INTERVAL_MS,
+    ARCHER_SPAWN_PERCENT, MAX_HOSTILE_MOBS, MOB_ARCHER_KIND, MOB_SHOCKER_KIND, MOB_WANDERER_KIND,
+    SHOCKER_SPAWN_PERCENT, SPAWN_INTERVAL_MS,
 };
 use super::driver::CombatHost;
 use super::ground::{open_above, standable_feet, Ground};
@@ -16,7 +17,7 @@ const SURFACE_OPEN_HEIGHT: i32 = 12;
 pub struct SpawnPlan {
     /// 刷怪序号，也是骰序的第一个输入。
     pub idx: u64,
-    /// 刷出的敌怪种类：近战僵尸类或远程骷髅类。
+    /// 刷出的敌怪种类：近战僵尸类、远程骷髅类或震荡者。
     pub kind: &'static str,
     /// 落脚的整格位置。
     pub feet: [i32; 3],
@@ -80,6 +81,8 @@ pub(super) fn plan(
     // 种类单独用一个骰位，不动旧骰序里的方向与精英判定。
     let kind = if judge(seed, &[idx, 20]) % 100 < ARCHER_SPAWN_PERCENT {
         MOB_ARCHER_KIND
+    } else if judge(seed, &[idx, 21]) % 100 < SHOCKER_SPAWN_PERCENT {
+        MOB_SHOCKER_KIND
     } else {
         MOB_WANDERER_KIND
     };

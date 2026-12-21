@@ -6,6 +6,7 @@ use crate::pack::{ActorTypeReg, GameplayPack};
 use crate::pack_ctx::{InteractionOutcome, PackContext};
 use crate::packs::combat_data::{
     actor_regs, BONE_ITEM, COMBAT_PACK_ID, COMBAT_STATE_DOMAIN, MOB_ARCHER_KIND, MOB_KINDS,
+    MOB_SHOCKER_KIND, SHOCK_POWDER_ITEM,
 };
 use crate::packs::combat_ops::{step_mob_ai, try_spawn_mob, ActorBook};
 use crate::packs::combat_sites;
@@ -135,7 +136,9 @@ impl GameplayPack for CombatPack {
         let now = ctx.now_ms;
         let host = self.core(ctx);
         host.player_struck(now, 0);
-        if let Strike::Killed { loot } = host.strike(now, actor_id, &rec.pose, held.as_deref()) {
+        if let Strike::Killed { loot, powder } =
+            host.strike(now, actor_id, &rec.pose, held.as_deref())
+        {
             ctx.actors.remove(actor_id);
             let drop_pos = BlockPos::new(
                 rec.pose.pos_mm[0].div_euclid(1_000),
@@ -143,6 +146,7 @@ impl GameplayPack for CombatPack {
                 rec.pose.pos_mm[2].div_euclid(1_000),
             );
             let _ = ctx.drop_by_key(drop_pos, BONE_ITEM, loot);
+            let _ = ctx.drop_by_key(drop_pos, SHOCK_POWDER_ITEM, powder);
         }
         InteractionOutcome::Consumed
     }
@@ -163,13 +167,14 @@ impl GameplayPack for CombatPack {
             .and_then(|h| h.view().enemies.get(&actor_id))
         {
             Some(mob) => {
-                let title =
-                    crate::i18n::tr(match (kind_name == MOB_ARCHER_KIND, mob.elite.is_some()) {
-                        (false, true) => "play.combat.elite_wanderer",
-                        (false, false) => "play.combat.wanderer",
-                        (true, true) => "play.combat.elite_archer",
-                        (true, false) => "play.combat.archer",
-                    });
+                let title = crate::i18n::tr(match (kind_name, mob.elite.is_some()) {
+                    (MOB_SHOCKER_KIND, true) => "play.combat.elite_shocker",
+                    (MOB_SHOCKER_KIND, false) => "play.combat.shocker",
+                    (MOB_ARCHER_KIND, true) => "play.combat.elite_archer",
+                    (MOB_ARCHER_KIND, false) => "play.combat.archer",
+                    (_, true) => "play.combat.elite_wanderer",
+                    (_, false) => "play.combat.wanderer",
+                });
                 let (hp_s, max_s) = (mob.fighter.hp.to_string(), mob.fighter.max_hp.to_string());
                 vec![
                     LookLine::brief(title),

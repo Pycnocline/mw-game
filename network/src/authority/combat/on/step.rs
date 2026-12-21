@@ -138,6 +138,10 @@ pub(super) fn advance(
         wildlife.set_pose(id, pose);
     }
     combat.sites.note_broken(&out.broken);
+    // 自爆的震荡者从生物台账拿掉；被震开的生物位姿已在 poses 里。
+    for burst in out.bursts {
+        wildlife.despawn(burst.mob);
+    }
     for hit in out.hits {
         combat.push_hit(MobHit {
             at_ms: now,

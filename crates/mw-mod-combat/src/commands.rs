@@ -23,10 +23,12 @@ fn pos(x: &str, y: &str, z: &str) -> Result<[i32; 3], String> {
 
 impl CombatSystem {
     pub(super) fn known(&self, key: &str) -> bool {
-        self.table
-            .kinds
-            .iter()
-            .any(|k| k.id == key || k.variants.iter().any(|v| v.id == key))
+        key == crate::later::SHOCKER_KIND
+            || self
+                .table
+                .kinds
+                .iter()
+                .any(|k| k.id == key || k.variants.iter().any(|v| v.id == key))
     }
     fn insert_enemy(&mut self, id: u64, key: &str, p: [i32; 3], elite: Option<Elite>, base: u32) {
         let max_hp = elite.as_ref().map_or(base, |e| e.max_hp(base));

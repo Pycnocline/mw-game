@@ -8,8 +8,20 @@ pub const COMBAT_STATE_DOMAIN: &str = "combat_state";
 pub const MOB_WANDERER_KIND: &str = "base:mob_wanderer";
 /// 远程骷髅类敌怪的种类名：沿用怪物表里“远程”变体的编号，保持表不变。
 pub const MOB_ARCHER_KIND: &str = "base:mob_wanderer_ranged";
-/// 所有敌怪种类：近战僵尸类在前，远程骷髅类在后。
-pub const MOB_KINDS: [&str; 2] = [MOB_WANDERER_KIND, MOB_ARCHER_KIND];
+/// 震荡者：近身自爆、只把附近的生物震开，不伤人、不破坏方块。
+pub const MOB_SHOCKER_KIND: &str = crate::later::SHOCKER_KIND;
+/// 所有敌怪种类：近战僵尸类、远程骷髅类、震荡者；只能在末尾追加，顺序决定生物编号。
+pub const MOB_KINDS: [&str; 3] = [MOB_WANDERER_KIND, MOB_ARCHER_KIND, MOB_SHOCKER_KIND];
+/// 震荡者掉落物键名。
+pub const SHOCK_POWDER_ITEM: &str = "shock_powder";
+/// 击倒震荡者掉落的震荡粉数量（待平衡）。
+pub const SHOCK_POWDER_COUNT: u32 = 1;
+/// 刷怪时出震荡者的百分比，在骷髅之外的结果里再掷（待平衡）。
+pub const SHOCKER_SPAWN_PERCENT: u32 = 12;
+/// 震荡者自爆的作用半径（格，待平衡）。
+pub const SHOCK_RADIUS: u32 = 4;
+/// 自爆时每个生物在水平每轴最多被震开的格数（待平衡）。
+pub const SHOCK_MAX_SHIFT: u32 = 3;
 /// 木剑物品键名。
 pub const WOODEN_SWORD: &str = "wooden_sword";
 /// 铁剑物品键名。

@@ -187,7 +187,7 @@ fn strike_reduces_health_by_the_weapon_and_kills_with_loot() {
     assert_eq!(host.view().enemies[&5].fighter.hp, 2);
     assert_eq!(
         host.strike(0, 5, &pose, Some(WOODEN_SWORD)),
-        Strike::Killed { loot: 1 }
+        Strike::Killed { loot: 1, powder: 0 }
     );
     assert!(host.view().enemies.is_empty());
     assert_eq!(host.view().kills, 1);
