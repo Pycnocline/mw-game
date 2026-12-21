@@ -212,7 +212,8 @@ fn a_page_that_does_not_fit_scrolls_and_keeps_title_and_done_fixed() {
         center(&before, last).is_none(),
         "单列放不下，最后一项在视口外"
     );
-    for _ in 0..3 {
+    // 滚到底，多滚无妨。
+    for _ in 0..12 {
         r.ui.event(&UiEvent::Scroll(1), &r.d, &mut r.p, None);
     }
     let after = r.draw();

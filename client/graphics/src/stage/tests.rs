@@ -1,0 +1,77 @@
+//! 画质切换的状态变化。需要设备的部分在没有显卡的机器上自动跳过。
+use super::*;
+use crate::device::Screen;
+use crate::pipeline::Passes;
+use std::time::Duration;
+
+const ON: Quality = Quality {
+    scale: 0.5,
+    temporal: true,
+    sharpness: 0.3,
+};
+
+#[test]
+fn quality_is_clamped() {
+    let c = Quality {
+        scale: 0.1,
+        temporal: true,
+        sharpness: f32::NAN,
+    }
+    .clamped();
+    assert_eq!((c.scale, c.sharpness), (Quality::MIN_SCALE, 0.));
+    assert_eq!(Quality::default().clamped(), Quality::default());
+}
+
+fn advance(stage: &mut Stage, s: &Screen, p: &Passes, backend: Backend) {
+    let recipe = || Recipe {
+        passes: p.layouts.clone(),
+        voxels: None,
+    };
+    stage.advance(&s.device, &s.queue, backend, recipe, false);
+}
+
+/// 编译在后台进行：等待期间每帧都能用普通放大出画面，编好后自动换上。
+#[test]
+fn building_never_blocks_and_then_switches() {
+    let size = [512, 512];
+    let Ok(s) = Screen::open(None, size, false) else {
+        return;
+    };
+    let p = Passes::new(&s.device);
+    let mut stage = Stage::new(&s.device, size, s.output(), &p.layouts);
+    stage.set_quality(ON);
+    if Shared::missing(&s.device, s.backend).is_some() {
+        return;
+    }
+    advance(&mut stage, &s, &p, s.backend);
+    assert!(!stage.fit(&s.device, &s.queue, size), "还没编好");
+    assert_eq!(stage.targets.render, [256, 256], "先用普通放大");
+    let start = Instant::now();
+    while !matches!(stage.temporal, Temporal::Ready(_)) {
+        assert_eq!(stage.problem(), None);
+        assert!(start.elapsed() < Duration::from_secs(60));
+        std::thread::sleep(Duration::from_millis(5));
+        advance(&mut stage, &s, &p, s.backend);
+    }
+    assert!(stage.fit(&s.device, &s.queue, size));
+    assert!(!stage.fit(&s.device, &s.queue, [64, 64]), "窗口太小时不用");
+    assert!(stage.fit(&s.device, &s.queue, size));
+    stage.set_quality(Quality::default());
+    assert!(!stage.fit(&s.device, &s.queue, size));
+    assert!(stage.targets.scene.is_none(), "原生比例直接画到窗口");
+}
+
+#[test]
+fn an_unsupported_backend_scales_plainly_and_says_why() {
+    let size = [512, 512];
+    let Ok(s) = Screen::open(None, size, false) else {
+        return;
+    };
+    let p = Passes::new(&s.device);
+    let mut stage = Stage::new(&s.device, size, s.output(), &p.layouts);
+    stage.set_quality(ON);
+    advance(&mut stage, &s, &p, Backend::Metal);
+    assert!(stage.problem().is_some());
+    assert!(!stage.fit(&s.device, &s.queue, size));
+    assert_eq!(stage.targets.render, [256, 256]);
+}

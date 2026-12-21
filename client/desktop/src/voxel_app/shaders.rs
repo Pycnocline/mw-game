@@ -1,8 +1,10 @@
+//! 光影档位、渲染比例与超分。
+//!
 //! 光影档位：开局按设置或启动参数选，游戏里改设置当场换。出错时退回标准档并提示。
 
 use super::Play;
 use crate::voxel_view as view;
-use mw_graphics::{voxel::pack::Tier, Renderer};
+use mw_graphics::{voxel::pack::Tier, Quality, Renderer};
 use mw_play::VoxelGame;
 use mw_ui::settings::ShaderTier;
 
@@ -12,6 +14,8 @@ pub(super) struct Shaders {
     setting: ShaderTier,
     /// 开局想用高档却没能启用。
     failed: bool,
+    /// 已经提示过超分用不了，重新打开超分前不再提示。
+    warned: bool,
 }
 
 impl Shaders {
@@ -30,6 +34,7 @@ impl Shaders {
         Ok(Self {
             setting,
             failed: high && got != Some(Tier::High),
+            warned: false,
         })
     }
 }
@@ -53,5 +58,24 @@ impl Play {
             self.save_settings_now();
             self.set_notice(mw_ui::i18n::tr("desk.shaders.failed"));
         }
+    }
+    /// 渲染比例和超分交给渲染器。需要的管线在后台编译，编好前先用普通放大。
+    pub(super) fn apply_quality(&mut self) {
+        let u = self.vui.ui.ui.settings.upscale;
+        self.shaders.warned &= u.temporal;
+        self.gpu.set_quality(Quality {
+            scale: u.scale as f32 / 100.,
+            temporal: u.temporal,
+            sharpness: u.sharpness,
+        });
+    }
+
+    /// 每帧看一眼超分有没有启用失败，失败时提示一次；设置保留，换台电脑或驱动后仍可用。
+    pub(super) fn watch_quality(&mut self) {
+        if self.shaders.warned || self.gpu.render_size().1.is_none() {
+            return;
+        }
+        self.shaders.warned = true;
+        self.set_notice(mw_ui::i18n::tr("desk.upscale.unavailable"));
     }
 }

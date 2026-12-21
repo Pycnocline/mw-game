@@ -7,6 +7,8 @@
 //! chunk is drawn with its own first instance. 动态模型的原点恒为 0，世界坐标已预烘焙进顶点。
 //! `shadow_vs` 不保证每帧执行（阴影图按滞回与脏标志缓存复用），高阶着色器包不应在
 //! `shadow_vs` 中依赖随时间逐帧变化的顶点位移。
+//! `range.w` 是贴图细节偏移，超分低分辨率绘制时为负，其余时候为 0；包可以不用它。
+//! 像素运动信息由渲染器自己的着色器生成，包无需输出。
 use std::path::Path;
 
 pub const BUILTIN: &str = include_str!("voxel.wgsl");

@@ -1,4 +1,5 @@
-//! 区块渲染器里不随着色器包变化的资源：绑定布局、贴图和缓冲。管线见 [`super::pipeline_set`]。
+//! 区块渲染的长期资源：布局、全局量、贴图数组和原点缓冲，换着色器包或输出格式时都保留。
+//! 随包和输出格式变化的管线在 [`super::pipeline_set`]。
 use super::pack::ShaderPack;
 use super::pipeline_set::{Layouts, PipelineSet};
 use super::shadow::{self, Shadow};
@@ -64,16 +65,7 @@ pub(super) fn build(
             count: None,
         },
     ]);
-    let origin_layout = layout_of(&[BindGroupLayoutEntry {
-        binding: 0,
-        visibility: ShaderStages::VERTEX,
-        ty: BindingType::Buffer {
-            ty: BufferBindingType::Storage { read_only: true },
-            has_dynamic_offset: false,
-            min_binding_size: None,
-        },
-        count: None,
-    }]);
+    let origin_layout = origin_layout(device);
     let globals = device.create_buffer(&BufferDescriptor {
         label: Some("voxel globals"),
         size: std::mem::size_of::<Globals>() as u64,
@@ -159,5 +151,22 @@ pub(super) fn build(
         dynamic_origin_group,
         groups,
         shadow,
+    })
+}
+
+/// 区块原点缓冲的绑定布局。
+pub(crate) fn origin_layout(device: &Device) -> BindGroupLayout {
+    device.create_bind_group_layout(&BindGroupLayoutDescriptor {
+        label: Some("chunk origins"),
+        entries: &[BindGroupLayoutEntry {
+            binding: 0,
+            visibility: ShaderStages::VERTEX,
+            ty: BindingType::Buffer {
+                ty: BufferBindingType::Storage { read_only: true },
+                has_dynamic_offset: false,
+                min_binding_size: None,
+            },
+            count: None,
+        }],
     })
 }

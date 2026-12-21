@@ -4,9 +4,11 @@ pub mod audio;
 mod control;
 mod fields;
 mod shaders;
+mod upscale;
 
 pub use fields::{Field, FIELDS, FPS_CAPS};
 pub use shaders::ShaderTier;
+pub use upscale::UpscaleSettings;
 
 use serde::{Deserialize, Serialize};
 
@@ -52,6 +54,8 @@ pub struct Settings {
     pub vsync: bool,
     /// 光影档位。
     pub shaders: ShaderTier,
+    /// 渲染比例与超分。
+    pub upscale: UpscaleSettings,
     /// 帧率上限；0 为不限。
     pub fps_cap: u32,
     /// 是否在左上角显示帧率。
@@ -104,6 +108,7 @@ impl Default for Settings {
             master_volume: 0.8,
             vsync: true,
             shaders: ShaderTier::default(),
+            upscale: UpscaleSettings::default(),
             fps_cap: 0,
             show_fps: false,
             look_panel: true,
@@ -142,6 +147,7 @@ impl Settings {
         self.chunk_threads = self.chunk_threads.clamp(1, MAX_THREADS);
         self.accessibility = self.accessibility.clamped();
         self.audio = self.audio.clamped();
+        self.upscale = self.upscale.clamped();
         self.output_device = self
             .output_device
             .map(|d| d.trim().to_owned())

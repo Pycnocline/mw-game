@@ -1,14 +1,5 @@
-//! Renders a small generated landscape through the chunk renderer into a PNG.
-//! Usage: cargo run -p mw-graphics --example voxel_shot -- out.png [time_of_day] [base|high] [shader_dir] [--compat]
-use glam::Vec3;
-use mw_graphics::voxel::{
-    pack::{ShaderPack, Tier},
-    pack_load,
-    textures::TileSet,
-    VoxelRenderer,
-};
-use mw_graphics::Renderer;
-use mw_scene::scene::Frame;
+//! 示例共用的小地形：草坡、石柱、水面和玻璃，只经过区块渲染器。
+use mw_graphics::voxel::{pack_load, textures::TileSet};
 use mw_scene::voxel::light::{corner_ao, flip_diagonal};
 use mw_scene::voxel::vertex::{flags, ChunkVertex, NORMALS};
 use mw_scene::voxel::{ChunkMesh, MeshPart};
@@ -168,7 +159,7 @@ fn quad(
 }
 
 /// Tiles from the resource pack in `MW_PACK`, or flat colours without one.
-fn tiles() -> TileSet {
+pub fn tiles() -> TileSet {
     if let Some(dir) = std::env::var_os("MW_PACK") {
         let pack = pack_load::load_dir(std::path::Path::new(&dir)).expect("材质包");
         let blocks: Vec<_> = NAMES
@@ -201,59 +192,9 @@ fn tiles() -> TileSet {
     set
 }
 
-fn main() -> Result<(), String> {
-    let compat = std::env::args().any(|a| a == "--compat");
-    let mut args = std::env::args().skip(1).filter(|a| a != "--compat");
-    let out = args.next().unwrap_or("voxel.png".into());
-    let time: f32 = args.next().and_then(|t| t.parse().ok()).unwrap_or(0.42);
-    let tier = match args.next().as_deref() {
-        Some("high") => Tier::High,
-        _ => Tier::Baseline,
-    };
-    let dir = args.next().map(std::path::PathBuf::from);
-    let mut r = Renderer::offscreen([960, 540], compat)?;
-    let pack = ShaderPack::load(dir.as_deref(), tier);
-    println!("着色器：{}", r.enable_voxels(&tiles(), &pack)?);
-    r.time_of_day = time;
-    {
-        let (v, device): (&mut VoxelRenderer, _) = r.voxels().unwrap();
-        let meshes: Vec<_> = (0..3)
-            .flat_map(|x| (0..2).flat_map(move |y| (0..3).map(move |z| mesh([x, y, z]))))
-            .collect();
-        v.upload(device, &meshes);
-        println!("区块 {}", v.chunk_count());
-    }
-    let eye = Vec3::new(4., 14., -6.);
-    let frame = Frame {
-        eye,
-        forward: (Vec3::new(24., 7., 20.) - eye).normalize(),
-        seconds: 1.0,
-        landscape: &[],
-        structures: &[],
-        revision: 1,
-        moving: &[],
-        fov: 0.,
-        far: 0.,
-    };
-    let ctx = egui::Context::default();
-    let output = ctx.run_ui(Default::default(), |_| {});
-    r.draw(&frame, &ctx, output, Some(std::path::Path::new(&out)))?;
-    let report = r.gpu_report();
-    let mdi = report
-        .details
-        .iter()
-        .find(|(k, _)| k == "multi_draw_indirect")
-        .unwrap();
-    let stats = r.voxel_stats().unwrap();
-    println!(
-        "backend={} mdi={} chunks={} pages={} draws={} shadows={}",
-        report.backend,
-        mdi.1,
-        stats.drawn_chunks,
-        stats.arena_pages,
-        stats.draw_calls,
-        stats.shadow_redraws
-    );
-    println!("已写入 {out}");
-    Ok(())
+/// 整块地形的区块网格。
+pub fn chunks() -> Vec<ChunkMesh> {
+    (0..3)
+        .flat_map(|x| (0..2).flat_map(move |y| (0..3).map(move |z| mesh([x, y, z]))))
+        .collect()
 }

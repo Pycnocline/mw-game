@@ -1,5 +1,5 @@
 //! 随着色器包、颜色格式和采样数变化的一组管线。整组新建、整组替换，不碰区块网格和贴图，
-//! 所以换着色器包不必重传世界。
+//! 所以换着色器包或画面设置都不必重传世界。[`Layouts`] 可以复制到工作线程，在后台编译。
 use super::pack::{ShaderPack, Tier};
 use super::shadow::Shadow;
 use crate::pipeline::{Output, DEPTH};
@@ -29,6 +29,7 @@ pub(crate) struct PipelineSet {
 }
 
 /// 各管线共用的绑定布局，与包和输出无关。
+#[derive(Clone)]
 pub(crate) struct Layouts {
     sky: PipelineLayout,
     base: PipelineLayout,

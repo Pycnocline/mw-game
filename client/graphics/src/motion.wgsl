@@ -1,0 +1,103 @@
+// 像素运动信息：每个像素的内容上一帧在哪。单位是整幅画面的宽高，指向上一帧，不含抖动。
+// 静态世界由深度反推，移动方块和动态模型按上一帧的顶点补画，半透明表面写进反应遮罩。
+struct Reprojection {
+    world: mat4x4<f32>,   // 本帧裁剪坐标（深度先减一）→ 上一帧裁剪坐标
+    sky: mat4x4<f32>,     // 同上，忽略视点平移
+    raster: mat4x4<f32>,  // 主通道的绘制矩阵，含抖动
+    now: mat4x4<f32>,     // 以本帧视点为原点，不含抖动
+    was: mat4x4<f32>,     // 以上一帧视点为原点
+    eye: vec4<f32>,
+    eye_was: vec4<f32>,
+    size_jitter: vec4<f32>, // 绘制尺寸，抖动（裁剪坐标）
+    planes: vec4<f32>,      // 近、远裁剪面
+}
+@group(0) @binding(0) var<uniform> r: Reprojection;
+@group(0) @binding(1) var depths: texture_depth_2d;
+@group(1) @binding(0) var<storage, read> origins: array<vec4<f32>>;
+
+// 物体一帧里移动超过这么多格，就当作前后不是同一个东西。
+const LEAP = 4.;
+// 水面、玻璃对历史的不信任程度。
+const TRANSLUCENT = 0.5;
+
+struct Moving {
+    @builtin(position) clip: vec4<f32>,
+    @location(0) now: vec4<f32>,
+    @location(1) was: vec4<f32>,
+}
+struct Target {
+    @location(0) motion: vec2<f32>,
+    @location(1) reactive: vec4<f32>,
+}
+
+// 裁剪坐标之差换成画面比例，y 向下。
+fn fraction(d: vec2<f32>) -> vec2<f32> {
+    return d * vec2(0.5, -0.5);
+}
+
+@vertex fn screen(@builtin(vertex_index) k: u32) -> @builtin(position) vec4<f32> {
+    let p = vec2(f32((k << 1u) & 2u), f32(k & 2u)) * 2. - 1.;
+    return vec4(p, 0., 1.);
+}
+
+@fragment fn still(@builtin(position) at: vec4<f32>) -> Target {
+    let d = textureLoad(depths, vec2<i32>(at.xy), 0);
+    let ndc = (at.xy / r.size_jitter.xy * 2. - 1.) * vec2(1., -1.);
+    let clip = vec4(ndc, d - 1., 1.);
+    var back: vec4<f32>;
+    if d >= 1. { back = r.sky * clip; } else { back = r.world * clip; }
+    var motion = vec2(0.);
+    if back.w > 0. { motion = fraction(back.xy / back.w - (ndc - r.size_jitter.zw)); }
+    return Target(motion, vec4(0.));
+}
+
+fn moving(p: vec3<f32>, q: vec3<f32>, leap: bool) -> Moving {
+    let q2 = select(q, p, leap);
+    return Moving(
+        r.raster * vec4(p, 1.),
+        r.now * vec4(p - r.eye.xyz, 1.),
+        r.was * vec4(q2 - r.eye_was.xyz, 1.));
+}
+
+fn orient(q: vec4<f32>, v: vec3<f32>) -> vec3<f32> {
+    let t = 2. * cross(q.xyz, v);
+    return v + q.w * t + cross(q.xyz, t);
+}
+
+struct Cube {
+    @location(0) corner: vec3<f32>,
+    @location(2) center: vec3<f32>,
+    @location(3) size: vec3<f32>,
+    @location(5) turn: vec4<f32>,
+    @location(6) center_was: vec3<f32>,
+    @location(7) size_was: vec3<f32>,
+    @location(8) turn_was: vec4<f32>,
+}
+@vertex fn cube(c: Cube) -> Moving {
+    let p = c.center + orient(c.turn, c.corner * c.size);
+    let q = c.center_was + orient(c.turn_was, c.corner * c.size_was);
+    return moving(p, q, distance(c.center, c.center_was) > LEAP);
+}
+
+@vertex fn model(@location(0) p: vec3<f32>, @location(1) q: vec3<f32>) -> Moving {
+    return moving(p, q, distance(p, q) > LEAP);
+}
+
+// 只在这个表面就是画面上看到的那一层时写：镂空处和被挡住处保留背景的运动。
+@fragment fn shifted(i: Moving) -> Target {
+    let d = textureLoad(depths, vec2<i32>(i.clip.xy), 0);
+    let seen = r.planes.x * r.planes.y / (r.planes.y - d * (r.planes.y - r.planes.x));
+    if abs(seen - i.now.w) > 0.02 + 0.002 * i.now.w || i.was.w <= 0. { discard; }
+    return Target(fraction(i.was.xy / i.was.w - i.now.xy / i.now.w), vec4(0.));
+}
+
+@vertex fn sheet(@location(0) pos: vec3<f32>, @location(1) a: vec4<u32>,
+                 @builtin(instance_index) inst: u32) -> @builtin(position) vec4<f32> {
+    var p = pos + origins[inst].xyz;
+    // 液面比方块顶低一些，与主着色器一致。
+    if ((a.w >> 2u) & 2u) != 0u { p.y -= 0.1; }
+    return r.raster * vec4(p, 1.);
+}
+@fragment fn wary() -> Target {
+    return Target(vec2(0.), vec4(TRANSLUCENT));
+}

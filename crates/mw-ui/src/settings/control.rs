@@ -60,6 +60,7 @@ impl Settings {
         matches!(
             f,
             Field::Vsync
+                | Field::Upscale
                 | Field::ShowFps
                 | Field::LookPanel
                 | Field::AdvancedTips
@@ -80,6 +81,7 @@ impl Settings {
     pub fn toggle(&mut self, f: Field) {
         match f {
             Field::Vsync => self.vsync = !self.vsync,
+            Field::Upscale => self.upscale.temporal = !self.upscale.temporal,
             Field::ShowFps => self.show_fps = !self.show_fps,
             Field::LookPanel => self.look_panel = !self.look_panel,
             Field::AdvancedTips => self.advanced_tips = !self.advanced_tips,
@@ -111,6 +113,9 @@ impl Settings {
     pub fn fraction(&self, f: Field) -> f32 {
         if let Some(ch) = audio_channel(f) {
             return self.audio.channel_volume(ch);
+        }
+        if let Some(t) = self.upscale.fraction(f) {
+            return t;
         }
         match f {
             Field::RenderDistance => view_fraction(self.render_distance),
@@ -152,7 +157,10 @@ impl Settings {
             | Field::AudioBlocks
             | Field::AudioMovement
             | Field::AudioCreatures
-            | Field::AudioUi => unreachable!("handled above"),
+            | Field::AudioUi
+            | Field::RenderScale
+            | Field::Upscale
+            | Field::Sharpness => unreachable!("handled above"),
         }
     }
 
@@ -161,6 +169,9 @@ impl Settings {
         let t = t.clamp(0.0, 1.0);
         if let Some(ch) = audio_channel(f) {
             self.audio.set_channel_volume(ch, (t * 20.0).round() / 20.0);
+            return;
+        }
+        if self.upscale.set_fraction(f, t) {
             return;
         }
         match f {
@@ -203,7 +214,10 @@ impl Settings {
             | Field::AudioBlocks
             | Field::AudioMovement
             | Field::AudioCreatures
-            | Field::AudioUi => unreachable!("handled above"),
+            | Field::AudioUi
+            | Field::RenderScale
+            | Field::Upscale
+            | Field::Sharpness => unreachable!("handled above"),
         }
     }
 
@@ -211,6 +225,9 @@ impl Settings {
     pub fn value_text(&self, f: Field) -> String {
         if let Some(ch) = audio_channel(f) {
             return format!("{}%", (self.audio.channel_volume(ch) * 100.0).round());
+        }
+        if let Some(text) = self.upscale.value_text(f) {
+            return text;
         }
         let on_off = |on: bool| {
             crate::i18n::tr(if on {
@@ -269,7 +286,10 @@ impl Settings {
             | Field::AudioBlocks
             | Field::AudioMovement
             | Field::AudioCreatures
-            | Field::AudioUi => unreachable!("handled above"),
+            | Field::AudioUi
+            | Field::RenderScale
+            | Field::Upscale
+            | Field::Sharpness => unreachable!("handled above"),
         }
     }
 }

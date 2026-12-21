@@ -36,7 +36,7 @@ mw-game 是第一人称体素工业沙盒，本机单人运行，无需联网。
 cargo run --release --locked -p mw-desktop --bin mw-game
 ```
 
-可选参数：`--compat` 关闭多重采样并在 Windows 只用 DX12，`--high` 开局用高档光影（也可在设置的画面页里切换并保存），`--snapshot out.png` 离屏截图（需要图形驱动）。
+可选参数：`--compat` 关闭多重采样并在 Windows 只用 DX12，`--high` 开局用高档光影（也可在设置的画面页里切换并保存），画面页的“渲染比例”降低场景分辨率换帧数，“超分”用多帧信息补回细节（目前需要 Vulkan，用不了时自动改用普通放大），界面始终清晰。`--snapshot out.png` 离屏截图（需要图形驱动）。
 
 图形设备支持时按页间接多绘。设置环境变量 `MW_NO_MDI=1` 后重启可退回逐条绘制，详见[画面对照](../docs/reports/indirect-draws-1103.md)。
 

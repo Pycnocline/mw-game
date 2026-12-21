@@ -7,7 +7,7 @@ struct Globals {
     eye_time: vec4<f32>,    // xyz eye, w seconds
     sun: vec4<f32>,         // xyz direction to the sun, w daylight 0..1
     fog: vec4<f32>,
-    range: vec4<f32>,       // x fog start, y fog end, z 1 when target is sRGB
+    range: vec4<f32>,       // x fog start, y fog end, z 1 when target is sRGB, w mip bias
     zenith: vec4<f32>,
     horizon: vec4<f32>,
     light_vp: mat4x4<f32>,
@@ -226,14 +226,14 @@ fn lit_colour(i: Out, tex: vec4<f32>) -> vec3<f32> {
 }
 
 @fragment fn opaque(i: Out) -> @location(0) vec4<f32> {
-    let tex = textureSample(tiles, tile_sampler, i.uv, i.tile);
+    let tex = textureSampleBias(tiles, tile_sampler, i.uv, i.tile, g.range.w);
     if tex.a < 0.5 { discard; }
     let c = lit_colour(i, tex) + vec3(1., 0.9, 0.7) * shafts(i.world, i.clip.xy);
     return encode(c);
 }
 
 @fragment fn translucent(i: Out) -> @location(0) vec4<f32> {
-    let tex = textureSample(tiles, tile_sampler, i.uv, i.tile);
+    let tex = textureSampleBias(tiles, tile_sampler, i.uv, i.tile, g.range.w);
     var c = lit_colour(i, tex);
     var alpha = tex.a;
     if (i.flags & 2u) != 0u {

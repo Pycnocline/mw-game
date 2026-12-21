@@ -215,6 +215,7 @@ impl Play {
             self.handle_net_action(action);
         }
         // 首次填充只申请下一次重绘；上一份画面还没展示，不能再等一个限帧周期。
+        self.watch_quality();
         if !priming {
             timed("pace", || self.limit_rate());
         }

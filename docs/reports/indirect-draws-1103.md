@@ -25,7 +25,7 @@
 
 ## 相同设备对照
 
-按[决策 0003](../decisions/0003-native-client.md)固定运行框架，只切换图形调用。使用[固定场景](../../client/graphics/examples/voxel_shot.rs)，960×540、时间 0.42、相同镜头和默认材质，基础与高画质各启两个新进程，先多绘再逐条回退。每次冷启动取一帧，不做帧耗时或显存收益推断。
+按[决策 0003](../decisions/0003-native-client.md)固定运行框架，只切换图形调用。使用[固定场景](../../client/graphics/examples/voxel_shot/main.rs)，960×540、时间 0.42、相同镜头和默认材质，基础与高画质各启两个新进程，先多绘再逐条回退。每次冷启动取一帧，不做帧耗时或显存收益推断。
 
 1. 在升级前的主干（`9b79ff0`，合入 #1148）另建工作目录，清除 `MW_PACK`，进入 `client`。运行 `cargo build --locked -p mw-graphics --example voxel_shot`。旧示例没有兼容参数，采集 DX12 基线时先只把示例里 `Renderer::offscreen([960, 540], false)` 的末参改为 `true`，再构建。核对日志中的设备、后端、驱动与多重采样。
 2. 用旧版示例分别执行 `voxel_shot before/vulkan-base.png 0.42 base` 与 `voxel_shot before/vulkan-high.png 0.42 high`。先建立目录，按平台把文件名前缀替换成 `vulkan`、`dx12` 或 `metal`，保存到同一基线目录。

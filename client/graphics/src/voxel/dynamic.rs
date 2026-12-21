@@ -70,6 +70,9 @@ pub(super) struct DynamicRing {
     slots: [RingSlot; RING_SLOTS],
     ring: RingIndex,
     index_count: u32,
+    vertex_bytes: usize,
+    /// 上一帧画出的槽位、索引数和顶点字节数。
+    drawn: Option<(usize, u32, usize)>,
 }
 
 impl DynamicRing {
@@ -92,6 +95,8 @@ impl DynamicRing {
             slots: [make_slot(), make_slot(), make_slot()],
             ring: RingIndex::default(),
             index_count: 0,
+            vertex_bytes: 0,
+            drawn: None,
         }
     }
 
@@ -114,6 +119,27 @@ impl DynamicRing {
         slot.indices
             .write_bytes(device, queue, bytemuck::cast_slice(&indices));
         self.index_count = indices.len() as u32;
+        self.vertex_bytes = vbytes.len();
+    }
+
+    /// 记下这一帧画了什么。
+    pub fn finish_frame(&mut self) {
+        self.drawn = self
+            .has_draw()
+            .then(|| (self.ring.current(), self.index_count, self.vertex_bytes));
+    }
+
+    /// 本帧顶点绑第 0 路、上一帧绑第 1 路再画一次。模型每帧重新合并，没有编号可对应，
+    /// 所以只在两帧的顶点数和索引数都相同时才画；数量变化的那一帧按静止处理。
+    pub fn draw_moved(&self, pass: &mut RenderPass<'_>) {
+        let same = |(_, indices, bytes): &(usize, u32, usize)| {
+            *indices == self.index_count && *bytes == self.vertex_bytes
+        };
+        let Some((was, ..)) = self.drawn.filter(|d| self.has_draw() && same(d)) else {
+            return;
+        };
+        pass.set_vertex_buffer(1, self.slots[was].vertices.buffer().slice(..));
+        self.draw(pass);
     }
 
     pub fn clear(&mut self) {

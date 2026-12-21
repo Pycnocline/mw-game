@@ -1,5 +1,5 @@
 //! 渲染器诊断与运行期控制接口。
-use crate::{DrawTimes, GpuReport, Renderer, VoxelStats};
+use crate::{DrawTimes, GpuReport, Quality, Renderer, VoxelStats};
 
 impl Renderer {
     /// 最近一帧 `draw` 各阶段的 CPU 耗时。
@@ -25,6 +25,16 @@ impl Renderer {
     /// 垂直同步开关；关闭时用显卡支持的最快非同步模式。返回当前模式名。
     pub fn set_vsync(&mut self, on: bool) -> String {
         format!("{:?}", self.screen.set_vsync(on))
+    }
+
+    /// 渲染比例与超分。可以每帧调用；需要新管线时在后台编译，编好前照常出画面。
+    pub fn set_quality(&mut self, quality: Quality) {
+        self.stage.set_quality(quality);
+    }
+
+    /// 实际绘制尺寸，和超分没能启用的原因（没开或正常时为 `None`）。
+    pub fn render_size(&self) -> ([u32; 2], Option<&str>) {
+        (self.stage.targets.render, self.stage.problem())
     }
 
     /// 当前呈现模式名；离屏渲染没有。

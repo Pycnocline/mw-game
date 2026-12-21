@@ -1,4 +1,5 @@
 //! GPU ownership ends here. Render inputs borrow a complete, read-only scene.
+mod blit;
 mod capture;
 mod device;
 mod device_select;
@@ -7,17 +8,23 @@ mod draw_times;
 mod geometry;
 mod gpu_timer;
 mod hud_sync;
+mod motion;
 mod pipeline;
 pub mod players;
+mod scene;
+mod stage;
+mod targets;
+mod upscale;
+mod view;
 pub mod voxel;
 
 pub use device::GpuReport;
 use device::Screen;
 pub use draw_times::DrawTimes;
-use geometry::{cube_mesh, Batch, Camera};
+use geometry::{cube_mesh, Batch};
 use mw_scene::scene::Frame;
-use mw_scene::voxel::sky::DayCycle;
-use pipeline::{depth_attachment, Passes};
+use pipeline::Passes;
+pub use stage::Quality;
 use std::path::Path;
 use std::time::Instant;
 pub use voxel::VoxelStats;
@@ -27,6 +34,7 @@ pub struct Renderer {
     times: DrawTimes,
     screen: Screen,
     pipelines: Passes,
+    stage: stage::Stage,
     mesh: Buffer,
     revision: Option<u64>,
     landscape: Batch,
@@ -62,7 +70,8 @@ impl Renderer {
     fn new(screen: Screen) -> Result<Self, String> {
         let device = &screen.device;
         let validation = device.push_error_scope(ErrorFilter::Validation);
-        let pipelines = Passes::new(device, screen.format, screen.samples);
+        let pipelines = Passes::new(device);
+        let stage = stage::Stage::new(device, screen.size, screen.output(), &pipelines.layouts);
         let mesh = cube_mesh(device);
         let hud = egui_wgpu::Renderer::new(device, screen.format, Default::default());
         if let Some(err) = pollster::block_on(validation.pop()) {
@@ -72,6 +81,7 @@ impl Renderer {
             times: DrawTimes::default(),
             screen,
             pipelines,
+            stage,
             mesh,
             hud,
             voxel: None,
@@ -97,16 +107,18 @@ impl Renderer {
         let v = voxel::VoxelRenderer::new(&s.device, &s.queue, s.output(), s.mdi, tiles, pack)?;
         let origin = v.pack_origin.clone();
         self.voxel = Some(v);
+        self.stage.restart();
         Ok(origin)
     }
 
     /// 游戏中换着色器包，世界和贴图不重传。失败时返回原因，画面继续用原来那套。
     pub fn set_shader_pack(&mut self, pack: &voxel::pack::ShaderPack) -> Result<(), String> {
         let s = &self.screen;
-        match &mut self.voxel {
-            Some(v) => v.set_pack(&s.device, s.output(), pack),
-            None => Ok(()),
+        if let Some(v) = &mut self.voxel {
+            v.set_pack(&s.device, s.output(), pack)?;
+            self.stage.restart();
         }
+        Ok(())
     }
 
     /// Chunk renderer, once enabled. Use it to feed meshes.
@@ -117,88 +129,6 @@ impl Renderer {
 
     pub fn resize(&mut self, size: [u32; 2]) {
         self.screen.resize(size);
-    }
-
-    fn scene(&mut self, encoder: &mut CommandEncoder, frame: &Frame<'_>, target: &TextureView) {
-        let s = &self.screen;
-        let p = &self.pipelines;
-        let camera = Camera::new(frame, s.size, s.format.is_srgb());
-        s.queue
-            .write_buffer(&p.camera, 0, bytemuck::bytes_of(&camera));
-        if self.revision.is_none() {
-            self.landscape.upload(&s.device, &s.queue, frame.landscape);
-            let casters: Vec<_> = frame
-                .landscape
-                .iter()
-                .copied()
-                .filter(|c| c.glow >= 0. && c.center[1] < 14.)
-                .collect();
-            self.casters.upload(&s.device, &s.queue, &casters);
-        }
-        if self.revision != Some(frame.revision) {
-            self.structures
-                .upload(&s.device, &s.queue, frame.structures);
-            self.revision = Some(frame.revision);
-            let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
-                label: Some("sunlight"),
-                color_attachments: &[],
-                depth_stencil_attachment: depth_attachment(&p.shadow, StoreOp::Store),
-                ..Default::default()
-            });
-            pass.set_pipeline(&p.depth);
-            pass.set_bind_group(0, &p.global, &[]);
-            pass.set_vertex_buffer(0, self.mesh.slice(..));
-            self.casters.draw(&mut pass);
-            self.structures.draw(&mut pass);
-        }
-        self.moving
-            .upload_moving(&s.device, &s.queue, frame.moving, &self.avatars);
-        self.avatars.clear();
-        let sky = DayCycle::new(self.time_of_day).state();
-        let active_voxels = self.voxel.as_mut().filter(|v| v.has_chunks()).map(|v| {
-            let vp = Camera::view_proj(frame, s.size);
-            v.prepare(&s.device, &s.queue, vp, frame.eye, frame.seconds, &sky);
-            v.draw_shadow(encoder);
-            &*v
-        });
-        let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
-            label: Some("coast"),
-            color_attachments: &[Some(RenderPassColorAttachment {
-                depth_slice: None,
-                view: s.color.as_ref().unwrap_or(target),
-                resolve_target: s.color.as_ref().map(|_| target),
-                ops: Operations {
-                    load: LoadOp::Clear(Color::BLACK),
-                    store: if s.color.is_some() {
-                        StoreOp::Discard
-                    } else {
-                        StoreOp::Store
-                    },
-                },
-            })],
-            depth_stencil_attachment: depth_attachment(&s.depth, StoreOp::Discard),
-            ..Default::default()
-        });
-        match active_voxels.as_ref() {
-            Some(v) => v.draw_sky(&mut pass),
-            None => {
-                pass.set_pipeline(&p.sky);
-                pass.set_bind_group(0, &p.global, &[]);
-                pass.draw(0..3, 0..1);
-            }
-        }
-        pass.set_pipeline(&p.terrain);
-        pass.set_bind_group(0, &p.global, &[]);
-        pass.set_bind_group(1, &p.sampling, &[]);
-        pass.set_vertex_buffer(0, self.mesh.slice(..));
-        self.structures.draw(&mut pass);
-        self.moving.draw(&mut pass);
-        if active_voxels.is_none() {
-            self.landscape.draw(&mut pass);
-        }
-        if let Some(v) = active_voxels {
-            v.draw(&mut pass);
-        }
     }
 
     pub fn draw(

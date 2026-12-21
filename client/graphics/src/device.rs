@@ -1,5 +1,6 @@
 use crate::device_select::{pick_mode, supports_mdi, OPTIONAL_FEATURES};
-use crate::pipeline::{attachment, Output, DEPTH};
+use crate::pipeline::{Output, DEPTH};
+use crate::upscale::shared::{FEATURES as UPSCALE, STORAGE_TEXTURES};
 use wgpu::*;
 
 /// 显卡与图形后端的详细参数，供诊断工具记录。不依赖任何遥测库。
@@ -25,8 +26,7 @@ pub struct Screen {
     pub size: [u32; 2],
     pub format: TextureFormat,
     pub samples: u32,
-    pub color: Option<TextureView>,
-    pub depth: TextureView,
+    pub backend: Backend,
     surface: Option<(Surface<'static>, SurfaceConfiguration)>,
     /// Present modes the surface supports, for choosing among them later.
     modes: Vec<PresentMode>,
@@ -71,7 +71,7 @@ impl Screen {
                 // 方块贴图一块一层放进纹理数组，默认的 256 层不够用，按显卡能给的来要，
                 // 上限 2048；再多的贴图要分页（见 voxel::textures）。
                 let desc = DeviceDescriptor {
-                    required_features: adapter.features() & OPTIONAL_FEATURES,
+                    required_features: adapter.features() & OPTIONAL_FEATURES.union(UPSCALE),
                     required_limits: Limits {
                         max_texture_array_layers: adapter
                             .limits()
@@ -82,6 +82,11 @@ impl Screen {
                         max_storage_buffer_binding_size: adapter
                             .limits()
                             .max_storage_buffer_binding_size,
+                        // 时域超分的一步要同时写很多张贴图，默认只许 4 张。
+                        max_storage_textures_per_shader_stage: adapter
+                            .limits()
+                            .max_storage_textures_per_shader_stage
+                            .min(STORAGE_TEXTURES),
                         ..Limits::default()
                     },
                     ..DeviceDescriptor::default()
@@ -134,8 +139,6 @@ impl Screen {
             "{} {:?} · {} · {}×{} · MSAA {samples}",
             info.name, info.backend, info.driver_info, size[0], size[1]
         );
-        let color = multisample.then(|| attachment(&device, size, format, samples, false));
-        let depth = attachment(&device, size, DEPTH, samples, false);
         let l = device.limits();
         let gpu = GpuReport {
             name: info.name.clone(),
@@ -189,14 +192,13 @@ impl Screen {
             size,
             format,
             samples,
-            color,
-            depth,
+            backend: info.backend,
             surface,
             modes,
         })
     }
 
-    /// 场景画到窗口时的颜色格式和采样数。
+    /// 直接画到窗口时的颜色格式和采样数。
     pub fn output(&self) -> Output {
         Output {
             format: self.format,
@@ -235,9 +237,6 @@ impl Screen {
             return;
         }
         self.size = size;
-        self.depth = attachment(&self.device, size, DEPTH, self.samples, false);
-        self.color = (self.samples > 1)
-            .then(|| attachment(&self.device, size, self.format, self.samples, false));
         if let Some((surface, config)) = &mut self.surface {
             config.width = size[0];
             config.height = size[1];

@@ -27,16 +27,8 @@ pub fn fovy(fov_degrees: f32, aspect: f32) -> f32 {
 }
 
 impl Camera {
-    pub fn view_proj(frame: &Frame<'_>, size: [u32; 2]) -> Mat4 {
-        let aspect = size[0] as f32 / size[1] as f32;
-        let fovy = fovy(frame.fov, aspect);
-        let far = if frame.far > 0. { frame.far } else { 220. };
-        Mat4::perspective_rh(fovy, aspect, 0.035, far)
-            * Mat4::look_to_rh(frame.eye, frame.forward, Vec3::Y)
-    }
-
-    pub fn new(frame: &Frame<'_>, size: [u32; 2], srgb: bool) -> Self {
-        let view = Self::view_proj(frame, size);
+    /// `view` 是绘制用的视图投影矩阵。
+    pub fn new(frame: &Frame<'_>, view: Mat4, srgb: bool) -> Self {
         let sun = Vec3::new(-0.72, 1., 0.52).normalize();
         let light = Mat4::orthographic_rh(-21., 21., -21., 21., 1., 120.)
             * Mat4::look_at_rh(sun * 60., Vec3::ZERO, Vec3::Y);
@@ -72,18 +64,19 @@ pub fn cube_mesh(device: &Device) -> Buffer {
     })
 }
 
-pub const LAYOUTS: &[VertexBufferLayout<'static>] = &[
-    VertexBufferLayout {
-        array_stride: 24,
-        step_mode: VertexStepMode::Vertex,
-        attributes: &wgpu::vertex_attr_array![0=>Float32x3,1=>Float32x3],
-    },
-    VertexBufferLayout {
-        array_stride: 56,
-        step_mode: VertexStepMode::Instance,
-        attributes: &wgpu::vertex_attr_array![2=>Float32x3,3=>Float32x3,4=>Float32x4,5=>Float32x4],
-    },
-];
+/// 单位方块的顶点。
+pub const MESH: VertexBufferLayout<'static> = VertexBufferLayout {
+    array_stride: 24,
+    step_mode: VertexStepMode::Vertex,
+    attributes: &wgpu::vertex_attr_array![0=>Float32x3,1=>Float32x3],
+};
+/// 方块实例：中心、尺寸、颜色、朝向。
+pub const INSTANCE: VertexBufferLayout<'static> = VertexBufferLayout {
+    array_stride: 56,
+    step_mode: VertexStepMode::Instance,
+    attributes: &wgpu::vertex_attr_array![2=>Float32x3,3=>Float32x3,4=>Float32x4,5=>Float32x4],
+};
+pub const LAYOUTS: &[VertexBufferLayout<'static>] = &[MESH, INSTANCE];
 
 fn pack(c: &Cube, orientation: Quat) -> [f32; 14] {
     let [x, y, z] = c.center;
@@ -111,11 +104,13 @@ fn pack(c: &Cube, orientation: Quat) -> [f32; 14] {
 pub struct Batch {
     buffer: Option<Buffer>,
     data: Vec<[f32; 14]>,
+    /// 上一帧的实例缓冲和个数，只有每帧更新的批次才有。
+    was: Option<(Buffer, usize)>,
 }
 
 impl Batch {
     pub fn upload(&mut self, device: &Device, queue: &Queue, cubes: &[Cube]) {
-        self.upload_moving(device, queue, cubes, &[]);
+        self.write(device, queue, cubes, &[]);
     }
 
     pub fn upload_moving(
@@ -125,6 +120,19 @@ impl Batch {
         cubes: &[Cube],
         rotated: &[(Cube, Quat)],
     ) {
+        self.keep_previous();
+        self.write(device, queue, cubes, rotated);
+    }
+
+    /// 本帧的缓冲留作“上一帧”，原来那份换来写新数据。
+    fn keep_previous(&mut self) {
+        let spare = self.was.take().map(|(b, _)| b);
+        if let Some(b) = std::mem::replace(&mut self.buffer, spare) {
+            self.was = Some((b, self.data.len()));
+        }
+    }
+
+    fn write(&mut self, device: &Device, queue: &Queue, cubes: &[Cube], rotated: &[(Cube, Quat)]) {
         self.data.clear();
         self.data
             .extend(cubes.iter().map(|c| pack(c, Quat::IDENTITY)));
@@ -152,6 +160,14 @@ impl Batch {
         if !self.data.is_empty() {
             pass.set_vertex_buffer(1, self.buffer.as_ref().unwrap().slice(..));
             pass.draw(0..36, 0..self.data.len() as u32);
+        }
+    }
+
+    /// 连同上一帧的实例一起画，给运动通道用。个数变了说明对不上号，这一帧不画。
+    pub fn draw_moved(&self, pass: &mut wgpu::RenderPass<'_>) {
+        if let Some((was, _)) = self.was.as_ref().filter(|w| w.1 == self.data.len()) {
+            pass.set_vertex_buffer(2, was.slice(..));
+            self.draw(pass);
         }
     }
 }
