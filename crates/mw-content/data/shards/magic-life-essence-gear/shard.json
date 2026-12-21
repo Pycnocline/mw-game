@@ -1,0 +1,400 @@
+{
+ "group": "magic-life-essence-gear",
+ "entries": [
+  {
+   "id": "base:harmony_helmet_t1",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "slot": "helmet",
+    "module_slots": 2,
+    "negative_status": false,
+    "protection": "pending"
+   }
+  },
+  {
+   "id": "base:harmony_chest_t1",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "slot": "chest",
+    "module_slots": 2,
+    "negative_status": false,
+    "protection": "pending"
+   }
+  },
+  {
+   "id": "base:harmony_legs_t1",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "slot": "legs",
+    "module_slots": 2,
+    "negative_status": false,
+    "protection": "pending"
+   }
+  },
+  {
+   "id": "base:harmony_boots_t1",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "slot": "boots",
+    "module_slots": 2,
+    "negative_status": false,
+    "protection": "pending"
+   }
+  },
+  {
+   "id": "base:harmony_helmet_t2",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "slot": "helmet",
+    "module_slots": 2,
+    "negative_status": false,
+    "protection": "pending"
+   }
+  },
+  {
+   "id": "base:harmony_chest_t2",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "slot": "chest",
+    "module_slots": 2,
+    "negative_status": false,
+    "protection": "pending"
+   }
+  },
+  {
+   "id": "base:harmony_legs_t2",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "slot": "legs",
+    "module_slots": 2,
+    "negative_status": false,
+    "protection": "pending"
+   }
+  },
+  {
+   "id": "base:harmony_boots_t2",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "slot": "boots",
+    "module_slots": 2,
+    "negative_status": false,
+    "protection": "pending"
+   }
+  },
+  {
+   "id": "base:harmony_helmet_t3",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "slot": "helmet",
+    "module_slots": 2,
+    "negative_status": false,
+    "protection": "pending"
+   }
+  },
+  {
+   "id": "base:harmony_chest_t3",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "slot": "chest",
+    "module_slots": 2,
+    "negative_status": false,
+    "protection": "pending"
+   }
+  },
+  {
+   "id": "base:harmony_legs_t3",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "slot": "legs",
+    "module_slots": 2,
+    "negative_status": false,
+    "protection": "pending"
+   }
+  },
+  {
+   "id": "base:harmony_boots_t3",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "slot": "boots",
+    "module_slots": 2,
+    "negative_status": false,
+    "protection": "pending"
+   }
+  },
+  {
+   "id": "base:harmony_helmet_t4",
+   "kind": "item",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "slot": "helmet",
+    "module_slots": 2,
+    "negative_status": false,
+    "protection": "pending"
+   }
+  },
+  {
+   "id": "base:harmony_chest_t4",
+   "kind": "item",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "slot": "chest",
+    "module_slots": 2,
+    "negative_status": false,
+    "protection": "pending"
+   }
+  },
+  {
+   "id": "base:harmony_legs_t4",
+   "kind": "item",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "slot": "legs",
+    "module_slots": 2,
+    "negative_status": false,
+    "protection": "pending"
+   }
+  },
+  {
+   "id": "base:harmony_boots_t4",
+   "kind": "item",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "slot": "boots",
+    "module_slots": 2,
+    "negative_status": false,
+    "protection": "pending"
+   }
+  },
+  {
+   "id": "base:harmony_helmet_t5",
+   "kind": "item",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "slot": "helmet",
+    "module_slots": 2,
+    "negative_status": false,
+    "protection": "pending"
+   }
+  },
+  {
+   "id": "base:harmony_chest_t5",
+   "kind": "item",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "slot": "chest",
+    "module_slots": 2,
+    "negative_status": false,
+    "protection": "pending"
+   }
+  },
+  {
+   "id": "base:harmony_legs_t5",
+   "kind": "item",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "slot": "legs",
+    "module_slots": 2,
+    "negative_status": false,
+    "protection": "pending"
+   }
+  },
+  {
+   "id": "base:harmony_boots_t5",
+   "kind": "item",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "slot": "boots",
+    "module_slots": 2,
+    "negative_status": false,
+    "protection": "pending"
+   }
+  },
+  {
+   "id": "base:infused_pickaxe_t2",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "tool": "pickaxe",
+    "durability": 1000,
+    "auto_repair_ml_per_point": 5,
+    "repair_per_use": 1,
+    "source": "life_account"
+   }
+  },
+  {
+   "id": "base:infused_axe_t2",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "tool": "axe",
+    "durability": 1000,
+    "auto_repair_ml_per_point": 5,
+    "repair_per_use": 1,
+    "source": "life_account"
+   }
+  },
+  {
+   "id": "base:infused_shovel_t2",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "tool": "shovel",
+    "durability": 1000,
+    "auto_repair_ml_per_point": 5,
+    "repair_per_use": 1,
+    "source": "life_account"
+   }
+  },
+  {
+   "id": "base:infused_hoe_t2",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "tool": "hoe",
+    "durability": 1000,
+    "auto_repair_ml_per_point": 5,
+    "repair_per_use": 1,
+    "source": "life_account"
+   }
+  },
+  {
+   "id": "base:infused_pickaxe_t3",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "tool": "pickaxe",
+    "durability": 1000,
+    "auto_repair_ml_per_point": 5,
+    "repair_per_use": 1,
+    "source": "life_account"
+   }
+  },
+  {
+   "id": "base:infused_axe_t3",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "tool": "axe",
+    "durability": 1000,
+    "auto_repair_ml_per_point": 5,
+    "repair_per_use": 1,
+    "source": "life_account"
+   }
+  },
+  {
+   "id": "base:infused_shovel_t3",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "tool": "shovel",
+    "durability": 1000,
+    "auto_repair_ml_per_point": 5,
+    "repair_per_use": 1,
+    "source": "life_account"
+   }
+  },
+  {
+   "id": "base:infused_hoe_t3",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "tool": "hoe",
+    "durability": 1000,
+    "auto_repair_ml_per_point": 5,
+    "repair_per_use": 1,
+    "source": "life_account"
+   }
+  },
+  {
+   "id": "base:repair_paste_infused",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "repairs": "worn_out_tool",
+    "at": "workbench"
+   }
+  },
+  {
+   "id": "base:infused_steel_ingot",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "from": "steel_ingot",
+    "infuse_ml": 500,
+    "ingots": 1
+   }
+  }
+ ]
+}
