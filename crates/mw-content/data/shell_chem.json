@@ -538,6 +538,66 @@
     16000,
     8000
    ]
+  },
+  {
+   "block": "base:foundry_controller_t3",
+   "station": "foundry_controller_t3",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64,
+   "tanks_in": [
+    4000
+   ],
+   "tanks_out": [
+    4000
+   ]
+  },
+  {
+   "block": "base:foundry_controller_t4",
+   "station": "foundry_controller_t3",
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64,
+   "tanks_in": [
+    4000
+   ],
+   "tanks_out": [
+    4000
+   ]
+  },
+  {
+   "block": "base:foundry_controller_t5",
+   "station": "foundry_controller_t3",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64,
+   "tanks_in": [
+    4000
+   ],
+   "tanks_out": [
+    4000
+   ]
+  },
+  {
+   "block": "base:foundry_controller_t6",
+   "station": "foundry_controller_t3",
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64,
+   "tanks_in": [
+    4000
+   ],
+   "tanks_out": [
+    4000
+   ]
   }
  ],
  "fluid_recipes": [
@@ -2767,6 +2827,1906 @@
    ],
    "time_ms": 4000,
    "energy": 640
+  },
+  {
+   "key": "foundry_melt_iron",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "iron_ingot",
+     1
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_iron",
+     100
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_melt_copper",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "copper_ingot",
+     1
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_copper",
+     100
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_melt_tin",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "ingot_tin",
+     1
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_tin",
+     100
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_melt_lead",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "ingot_lead",
+     1
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_lead",
+     100
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_melt_zinc",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "ingot_zinc",
+     1
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_zinc",
+     100
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_melt_nickel",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "ingot_nickel",
+     1
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_nickel",
+     100
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_melt_chromium",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "ingot_chromium",
+     1
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_chromium",
+     100
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_melt_gold",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "ingot_gold",
+     1
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_gold",
+     100
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_melt_silver",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "ingot_silver",
+     1
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_silver",
+     100
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_melt_aluminum",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "ingot_aluminum",
+     1
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_aluminum",
+     100
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_melt_titanium",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "ingot_titanium",
+     1
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_titanium",
+     100
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_melt_tungsten",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "ingot_tungsten",
+     1
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_tungsten",
+     100
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_melt_platinum",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "ingot_platinum",
+     1
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_platinum",
+     100
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_melt_bronze",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "ingot_bronze",
+     1
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_bronze",
+     100
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_melt_brass",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "ingot_brass",
+     1
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_brass",
+     100
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_melt_electrum",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "ingot_electrum",
+     1
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_electrum",
+     100
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_melt_nichrome",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "ingot_nichrome",
+     1
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_nichrome",
+     100
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_melt_solder",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "ingot_solder",
+     1
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_solder",
+     100
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_melt_steel",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "ingot_steel",
+     1
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_steel",
+     100
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_melt_stainless",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "ingot_stainless",
+     1
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_stainless",
+     100
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_ingot_iron",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_iron",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "iron_ingot",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_plate_iron",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_iron",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "plate_iron",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_rod_iron",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_iron",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "rod_iron",
+     2
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_gear_iron",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_iron",
+     300
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "gear_iron",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_ingot_copper",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_copper",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "copper_ingot",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_plate_copper",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_copper",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "plate_copper",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_rod_copper",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_copper",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "rod_copper",
+     2
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_gear_copper",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_copper",
+     300
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "gear_copper",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_ingot_tin",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_tin",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "ingot_tin",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_plate_tin",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_tin",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "plate_tin",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_rod_tin",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_tin",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "rod_tin",
+     2
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_gear_tin",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_tin",
+     300
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "gear_tin",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_ingot_lead",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_lead",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "ingot_lead",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_plate_lead",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_lead",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "plate_lead",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_rod_lead",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_lead",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "rod_lead",
+     2
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_gear_lead",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_lead",
+     300
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "gear_lead",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_ingot_zinc",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_zinc",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "ingot_zinc",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_plate_zinc",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_zinc",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "plate_zinc",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_rod_zinc",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_zinc",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "rod_zinc",
+     2
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_gear_zinc",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_zinc",
+     300
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "gear_zinc",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_ingot_nickel",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_nickel",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "ingot_nickel",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_plate_nickel",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_nickel",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "plate_nickel",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_rod_nickel",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_nickel",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "rod_nickel",
+     2
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_gear_nickel",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_nickel",
+     300
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "gear_nickel",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_ingot_chromium",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_chromium",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "ingot_chromium",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_plate_chromium",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_chromium",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "plate_chromium",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_rod_chromium",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_chromium",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "rod_chromium",
+     2
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_gear_chromium",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_chromium",
+     300
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "gear_chromium",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_ingot_gold",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_gold",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "ingot_gold",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_plate_gold",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_gold",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "plate_gold",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_rod_gold",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_gold",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "rod_gold",
+     2
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_gear_gold",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_gold",
+     300
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "gear_gold",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_ingot_silver",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_silver",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "ingot_silver",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_plate_silver",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_silver",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "plate_silver",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_rod_silver",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_silver",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "rod_silver",
+     2
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_gear_silver",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_silver",
+     300
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "gear_silver",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_ingot_aluminum",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_aluminum",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "ingot_aluminum",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_plate_aluminum",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_aluminum",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "plate_aluminum",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_rod_aluminum",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_aluminum",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "rod_aluminum",
+     2
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_gear_aluminum",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_aluminum",
+     300
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "gear_aluminum",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_ingot_titanium",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_titanium",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "ingot_titanium",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_plate_titanium",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_titanium",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "plate_titanium",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_rod_titanium",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_titanium",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "rod_titanium",
+     2
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_gear_titanium",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_titanium",
+     300
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "gear_titanium",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_ingot_tungsten",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_tungsten",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "ingot_tungsten",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_plate_tungsten",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_tungsten",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "plate_tungsten",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_rod_tungsten",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_tungsten",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "rod_tungsten",
+     2
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_gear_tungsten",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_tungsten",
+     300
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "gear_tungsten",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_ingot_platinum",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_platinum",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "ingot_platinum",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_plate_platinum",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_platinum",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "plate_platinum",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_rod_platinum",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_platinum",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "rod_platinum",
+     2
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_gear_platinum",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_platinum",
+     300
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "gear_platinum",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_ingot_bronze",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_bronze",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "ingot_bronze",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_plate_bronze",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_bronze",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "plate_bronze",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_rod_bronze",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_bronze",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "rod_bronze",
+     2
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_gear_bronze",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_bronze",
+     300
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "gear_bronze",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_ingot_brass",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_brass",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "ingot_brass",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_plate_brass",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_brass",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "plate_brass",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_rod_brass",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_brass",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "rod_brass",
+     2
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_gear_brass",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_brass",
+     300
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "gear_brass",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_ingot_electrum",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_electrum",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "ingot_electrum",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_plate_electrum",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_electrum",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "plate_electrum",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_rod_electrum",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_electrum",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "rod_electrum",
+     2
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_gear_electrum",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_electrum",
+     300
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "gear_electrum",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_ingot_nichrome",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_nichrome",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "ingot_nichrome",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_plate_nichrome",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_nichrome",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "plate_nichrome",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_rod_nichrome",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_nichrome",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "rod_nichrome",
+     2
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_gear_nichrome",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_nichrome",
+     300
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "gear_nichrome",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_ingot_solder",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_solder",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "ingot_solder",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_plate_solder",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_solder",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "plate_solder",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_rod_solder",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_solder",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "rod_solder",
+     2
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_gear_solder",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_solder",
+     300
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "gear_solder",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_ingot_steel",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_steel",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "ingot_steel",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_plate_steel",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_steel",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "plate_steel",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_rod_steel",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_steel",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "rod_steel",
+     2
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_gear_steel",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_steel",
+     300
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "gear_steel",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_ingot_stainless",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_stainless",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "ingot_stainless",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_plate_stainless",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_stainless",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "plate_stainless",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_rod_stainless",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_stainless",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "rod_stainless",
+     2
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "foundry_cast_gear_stainless",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "molten_stainless",
+     300
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "gear_stainless",
+     1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
   }
  ]
 }
