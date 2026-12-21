@@ -11,14 +11,14 @@ from pack_iso import iso_cube
 from pack_palette import TILE
 
 
-def _tile(root, name):
+def _tile(root, name, size):
     path = root / "textures" / "block" / (name + ".png")
     if not path.is_file():
         return None
     img = Image.open(path).convert("RGBA")
     if img.width != img.height:  # animated strip: first frame
         img = img.crop((0, 0, img.width, img.width))
-    return img.resize((TILE, TILE), Image.NEAREST)
+    return img if img.width == size else img.resize((size, size), Image.NEAREST)
 
 
 def _faces(faces):
@@ -30,7 +30,7 @@ def _faces(faces):
     return pick("up", "all", "top"), pick("front", "side", "all"), pick("side", "all")
 
 
-def block_icons(root, items, skip):
+def block_icons(root, items, skip, size=TILE):
     """Isometric icons for every block-category item whose key is a plain faces block."""
     blocks = json.loads((root / "blocks.json").read_text(encoding="utf-8"))["blocks"]
     out = {}
@@ -40,13 +40,13 @@ def block_icons(root, items, skip):
         if key in skip or item["category"] != "block" or not entry:
             continue
         if entry.get("model") == "cross":  # plants: the plant's own tile as a flat icon
-            tile = _tile(root, entry.get("texture", ""))
+            tile = _tile(root, entry.get("texture", ""), size)
             if tile:
                 out[key] = tile
             continue
         if entry.get("model") != "faces":
             continue
-        top, left, right = (_tile(root, n) if isinstance(n, str) else None for n in _faces(entry["faces"]))
+        top, left, right = (_tile(root, n, size) if isinstance(n, str) else None for n in _faces(entry["faces"]))
         if top and left and right:
             out[key] = iso_cube(top, left, right)
     return out

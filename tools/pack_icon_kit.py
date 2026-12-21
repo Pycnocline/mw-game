@@ -12,6 +12,11 @@ from pack_palette import RAMPS, rgb
 CLEAR = (0, 0, 0, 0)
 
 
+def _r(ramp):
+    """A ramp by name, or a five-tone list as derived from an item color."""
+    return RAMPS[ramp] if isinstance(ramp, str) else ramp
+
+
 def _ring(cx, cy, r, n=24, flat=1.0):
     return [(cx + r * math.cos(2 * math.pi * i / n), cy + r * flat * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
@@ -21,7 +26,7 @@ def _erase(c, pts):
 
 
 def ingot(size, metal):
-    r, c = RAMPS[metal], Canvas(size)
+    r, c = _r(metal), Canvas(size)
     c.poly([(4, 4.5), (14, 4.5), (11.5, 7.5), (2, 7.5)], r[4])          # top face
     c.poly([(2, 7.5), (11.5, 7.5), (11.5, 12.5), (2, 12.5)], r[2])      # front face
     c.poly([(11.5, 7.5), (14, 4.5), (14, 9.5), (11.5, 12.5)], r[1])     # right face
@@ -33,7 +38,7 @@ def ingot(size, metal):
 
 
 def plate(size, metal):
-    r, c = RAMPS[metal], Canvas(size)
+    r, c = _r(metal), Canvas(size)
     c.poly([(3, 5), (14, 5), (12.5, 8), (1.5, 8)], r[4])
     c.poly([(1.5, 8), (12.5, 8), (12.5, 10.5), (1.5, 10.5)], r[2])
     c.poly([(12.5, 8), (14, 5), (14, 7.5), (12.5, 10.5)], r[1])
@@ -65,13 +70,25 @@ def bucket(size, liquid=None):
 
 
 def pick(size, head):
-    h, w, c = RAMPS[head], RAMPS["wood"], Canvas(size)
+    h, w, c = _r(head), RAMPS["wood"], Canvas(size)
     c.line((3, 13.5), (11, 5.5), 1.4, w[2])
     c.line((2.6, 13), (10.6, 5), 0.5, w[4])
     c.line((3.5, 14), (11.5, 6), 0.4, w[0])
     c.poly([(4.5, 5), (8, 2.5), (12.5, 2.5), (14.5, 5.5), (14.5, 8.5), (13, 6.5), (11.5, 4.8), (8.5, 4.5), (6, 6)], h[3])
     c.poly([(4.5, 5), (8, 2.5), (12.5, 2.5), (12, 3.4), (8.4, 3.6), (5.8, 5.4)], h[4])
     c.poly([(14.5, 5.5), (14.5, 8.5), (13, 6.5), (13.6, 5.4)], h[1])
+    return c.image()
+
+
+def dust(size, metal):
+    """A small heap with a few bright grains on the lit slope."""
+    r, c = _r(metal), Canvas(size)
+    c.poly([(2.5, 12.5), (5, 8.5), (8, 6), (11, 8.5), (13.5, 12.5)], r[2])
+    c.poly([(2.5, 12.5), (5, 8.5), (8, 6), (7.5, 9), (5.5, 12.5)], r[3])
+    c.poly([(8, 6), (11, 8.5), (13.5, 12.5), (10, 12.5), (8.5, 9)], r[1])
+    c.rect(2.5, 12, 13.5, 12.8, r[0])
+    for x, y in ((6, 8.5), (8, 7.5), (7, 10.5), (9.5, 10)):
+        c.rect(x, y, x + 0.9, y + 0.9, r[4])
     return c.image()
 
 
@@ -84,7 +101,7 @@ def stick(size):
 
 
 def gear(size, metal="steel"):
-    r, c = RAMPS[metal], Canvas(size)
+    r, c = _r(metal), Canvas(size)
     teeth = []
     for i in range(8):
         a = 2 * math.pi * i / 8
@@ -144,7 +161,7 @@ def circuit(size):
 
 def lump(size, base, flecks=(), seed=0):
     """A faceted rock: a lit upper left facet, a mid body and a shaded lower right."""
-    r, c = RAMPS[base], Canvas(size)
+    r, c = _r(base), Canvas(size)
     body = [(3.5, 9), (4.5, 5.5), (8, 3.5), (12, 5), (13.5, 9), (11.5, 12.5), (6, 12.5)]
     c.poly(body, r[2])
     c.poly([(3.5, 9), (4.5, 5.5), (8, 3.5), (9, 6), (6.5, 8.5)], r[4])
@@ -152,7 +169,7 @@ def lump(size, base, flecks=(), seed=0):
     c.poly([(13.5, 9), (11.5, 12.5), (6, 12.5), (9.5, 9.5)], r[1])
     c.rect(6, 12, 11.5, 12.5, r[0])
     for i, metal in enumerate(flecks):
-        m = RAMPS[metal]
+        m = _r(metal)
         for x, y in ((6.5, 7.5), (10, 7.5), (8.5, 10.5), (5.5, 10))[: 2 + len(flecks) % 2 + 2]:
             c.rect(x, y, x + 1.3, y + 1.3, m[3])
             c.rect(x, y, x + 0.6, y + 0.6, m[4])

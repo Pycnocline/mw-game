@@ -22,7 +22,7 @@ ALLOWED = {
     "pack_fluids": {"pack_palette"},
     "pack_ruins": {"pack_palette"},
     "pack_frontier": {"pack_palette"},
-    "pack_fallback": {"pack_palette", "pack_compose", "pack_iso"},
+    "pack_fallback": {"pack_palette", "pack_compose", "pack_iso", "pack_icon_kit"},
     "pack_block_icons": {"pack_palette", "pack_iso"},
     "pack_crate": {"pack_palette", "pack_canvas"},
     "pack_fluid_fields": {"pack_palette"},

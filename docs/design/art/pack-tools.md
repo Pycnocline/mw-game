@@ -17,9 +17,11 @@
 | `pack_font` | 位图字体图集 | 无 |
 | `pack_compose` | 材料色带推导与图层组合、批量烘焙 | 无 |
 | `pack_terrain` | 地形、矿石、木材贴图 | palette |
-| `pack_machines` | 机器外壳与正面（原生任意尺寸） | palette、canvas |
+| `pack_surface` | 外壳、玻璃屏、指示灯与高清收尾（拉丝、扫描线、反光） | palette、canvas |
+| `pack_machines` | 机器正面图案（原生任意尺寸） | palette、surface |
+| `pack_icon_kit` | 物品图标形体（锭、桶、镐、齿轮等，原生任意尺寸） | palette、canvas |
 | `pack_tubes` | 线缆与管道八档（原生任意尺寸） | palette、canvas |
-| `pack_gui` | 界面皮肤与 `gui.json` 内容 | palette |
+| `pack_gui` | 界面皮肤与 `gui.json` 内容（原生任意尺寸） | palette、canvas |
 | `pack_templates` | 组合纹理的索引模板 | palette |
 | `pack_iso` | 由方块贴图合成等距小方块图标 | palette |
 | `pack_icons_survival` | 生存与背包物品图标 | palette、iso |
