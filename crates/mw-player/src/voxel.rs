@@ -1,6 +1,7 @@
 //! 玩家看到的世界。适配器把真实世界接到这里，未加载区块应报告 `Solid`，
 //! 避免玩家掉出尚未加载的地面。
 
+use crate::collide::Aabb;
 use glam::IVec3;
 use mw_world::HarvestReq;
 
@@ -17,6 +18,11 @@ pub trait VoxelView {
     /// 不是实心、却能被准星选中和徒手挖掉的格子（花草、灌木、火把）。射线穿不过它们。
     fn selectable(&self, _cell: IVec3) -> bool {
         false
+    }
+
+    /// 点选用的盒子，格内坐标 0..=1。`None` 表示整格。只影响准星射线，不影响移动碰撞。
+    fn selection_boxes(&self, _cell: IVec3) -> Option<Vec<Aabb>> {
+        None
     }
 
     /// 实心格的碰撞高度，范围 (0, 1]。半砖等低矮方块返回小于 1 的值。

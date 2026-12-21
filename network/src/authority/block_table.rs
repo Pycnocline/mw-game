@@ -38,6 +38,7 @@ pub(super) struct BlockTable {
     names: Vec<String>,
     specs: Vec<Option<BreakSpec>>,
     solid: Vec<bool>,
+    fills: Vec<bool>,
 }
 
 impl BlockTable {
@@ -51,6 +52,7 @@ impl BlockTable {
             names: names.to_vec(),
             specs: Vec::with_capacity(names.len()),
             solid: Vec::with_capacity(names.len()),
+            fills: Vec::with_capacity(names.len()),
         };
         for (i, name) in names.iter().enumerate() {
             table.ids.entry(name.clone()).or_insert(BlockId(i as u32));
@@ -61,6 +63,9 @@ impl BlockTable {
                 })
             });
             table.specs.push(spec);
+            table.fills.push(
+                i != AIR.0 as usize && known.is_none_or(|id| mw_world::fills_cell(reference, id)),
+            );
             table
                 .solid
                 .push(i != AIR.0 as usize && known.is_none_or(|id| reference.is_solid(id)));
@@ -101,6 +106,11 @@ impl BlockTable {
 
     pub(super) fn spec(&self, block: BlockId) -> Option<BreakSpec> {
         self.specs.get(block.0 as usize)?.clone()
+    }
+
+    /// 是否整格挡住视线。
+    pub(super) fn fills_cell(&self, block: BlockId) -> bool {
+        self.fills.get(block.0 as usize).copied().unwrap_or(false)
     }
 
     pub(super) fn is_solid(&self, block: BlockId) -> bool {

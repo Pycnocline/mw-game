@@ -229,11 +229,8 @@ impl Ui {
             }
             _ => return vec![],
         }
-        if self.wants_pointer() {
-            vec![UiAction::Opened]
-        } else {
-            vec![]
-        }
+        let opened = self.wants_pointer().then_some(UiAction::Opened);
+        opened.into_iter().collect()
     }
 
     /// 快捷栏、准星和当前界面。

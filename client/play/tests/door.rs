@@ -58,12 +58,11 @@ fn door_count(game: &VoxelGame, inv: &PlayerInv) -> u32 {
 
 fn aim_at(game: &mut VoxelGame, target: BlockPos) {
     let eye = game.player().body.pos + Vec3::Y * game.player().cfg.eye_height;
-    let dir = (Vec3::new(
-        target.x as f32 + 0.5,
-        target.y as f32 + 0.5,
-        target.z as f32 + 0.5,
-    ) - eye)
-        .normalize();
+    // 瞄实际形状的中心：门、半砖这类薄方块，格子中心处可能是空的。
+    let (min, max) = game.selection_boxes([target.x, target.y, target.z])[0];
+    let mid = Vec3::from(min).lerp(Vec3::from(max), 0.5);
+    let dir =
+        (Vec3::new(target.x as f32, target.y as f32, target.z as f32) + mid - eye).normalize();
     game.player_mut().look.yaw = dir.x.atan2(-dir.z);
     game.player_mut().look.pitch = dir.y.clamp(-1.0, 1.0).asin();
 }
@@ -233,6 +232,8 @@ fn right_click_place_toggle_break_support_cleanup_and_save_reload() {
         game.frame_with(&use_press, 0.016, &mut s);
         assert_eq!(game.block(door_pos), Some(ids.lower_closed));
         assert_eq!(game.block(upper_pos), Some(ids.upper_closed));
+        // 关上后门扇换了位置，重新瞄准。
+        aim_at(&mut game, upper_pos);
         game.frame_with(&use_press, 0.016, &mut s);
         assert_eq!(game.block(door_pos), Some(ids.lower_open));
         assert_eq!(game.block(upper_pos), Some(ids.upper_open));
