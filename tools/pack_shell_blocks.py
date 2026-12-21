@@ -99,7 +99,8 @@ def shell_blocks():
         shard = json.loads((CONTENT / "data/shards" / group / "shard.json").read_text(encoding="utf-8"))
         tex = look_of(group)
         for e in shard["entries"]:
-            if e["kind"] != "block" or "placement" in e.get("fields", {}):
+            placeable = e["kind"] == "block" or e["id"] == "base:drawer_convert"  # an item that is also a cabinet
+            if not placeable or "placement" in e.get("fields", {}):
                 continue
             key = e["id"].split(":", 1)[1]
             if key in PACK_OWNED:  # registered by the husbandry pack, never a shard block here

@@ -78,6 +78,12 @@ pub(crate) fn click(
             )
         }
         (Button::Right, Some(_), Some((sk, sn))) if *sn > room(sk)? => Err(NOOP),
+        // 大容量格里超过一个堆叠的东西不能整堆换到光标上。
+        (Button::Left, Some(c), Some(s)) | (Button::Right, Some(c), Some(s))
+            if c.0 != s.0 && s.1 > cap(&s.0)? =>
+        {
+            Err(NOOP)
+        }
         (Button::Left, Some(c), Some(s)) | (Button::Right, Some(c), Some(s)) if c.0 != s.0 => {
             done(slot.clone(), cur.clone(), Some(c.clone()), Some(s.clone()))
         }

@@ -50,6 +50,8 @@ impl Chests {
             return;
         };
         let mut chest = shared.write().unwrap_or_else(|e| e.into_inner());
+        let converting = self.convert_block.is_some() && world.block(pos) == self.convert_block;
+        chest.convert = converting.then(|| self.pairs.clone());
         let want = match (base, chest.cap) {
             (Some(b), Some(c)) if c >= b => Some(c),
             (b, _) => b,
@@ -57,6 +59,7 @@ impl Chests {
         if chest.cap != want {
             chest.cap = want;
         }
+        chest.settle_large();
     }
 
     /// 给抽屉柜装一个加深件：每格容量多一份基础容量，最多 [`MAX_DEPTH_KITS`] 个。

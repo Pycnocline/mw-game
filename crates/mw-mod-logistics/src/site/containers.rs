@@ -73,7 +73,7 @@ pub(crate) const CHEST_KINDS: [(&str, usize); 14] = [
 ///
 /// 抽屉柜就是每格容量独立于物品堆叠上限的箱子：管线、窗口、存档、拆毁掉落都走箱子的路径。
 /// 加深件让每格多一份基础容量，最多三个，由后续步骤接入。
-pub(crate) fn drawer_kinds() -> [(&'static str, usize, u32); 5] {
+pub(crate) fn drawer_kinds() -> [(&'static str, usize, u32); 6] {
     use mw_logistics::logistics_drawers::base_capacity;
     use mw_logistics::logistics_drawers_later::slim_base_capacity;
     let std = |n| base_capacity(n).expect("标准柜格数");
@@ -84,6 +84,8 @@ pub(crate) fn drawer_kinds() -> [(&'static str, usize, u32); 5] {
         ("base:drawer_4", 4, std(4)),
         ("base:drawer_slim_2", 2, slim(2)),
         ("base:drawer_slim_4", 4, slim(4)),
+        // 换算抽屉：一格，按小件计；服务端暂按普通抽屉存放，不做换算。
+        ("base:drawer_convert", 1, 2_304),
     ]
 }
 

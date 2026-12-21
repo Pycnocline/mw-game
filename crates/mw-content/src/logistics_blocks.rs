@@ -83,7 +83,7 @@ pub fn logistics_blocks() -> Vec<LogisticsBlock> {
     out.push(block("pipe_fork".into(), LogisticsLook::Fork));
     out.push(block("pipe_sorter".into(), LogisticsLook::Sorter));
     // 抽屉柜（分片 logistics-drawers）：三种柜是每格容量独立的箱子，联柜器暂为占位整格。
-    for key in ["drawer_1", "drawer_2", "drawer_4"] {
+    for key in ["drawer_1", "drawer_2", "drawer_4", "drawer_convert"] {
         out.push(block(key.to_owned(), LogisticsLook::Chest));
     }
     out.push(block("drawer_hub".into(), LogisticsLook::Shell));

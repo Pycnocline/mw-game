@@ -25,6 +25,7 @@ mod bucket_use;
 mod camera_view;
 mod chests;
 mod chests_api;
+mod chests_convert;
 mod chests_drawer;
 mod chests_kinds;
 mod chests_save;
