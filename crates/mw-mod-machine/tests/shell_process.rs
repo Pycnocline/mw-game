@@ -122,8 +122,24 @@ fn cleanroom_controller_cuts_wafers_and_makes_chips() {
     assert_eq!(shop.with_machine(spot, |m| m.output.count(wafer)), Some(2));
     // 一片晶圆出 7 颗芯片。
     assert_eq!(shop.with_machine(spot, |m| m.insert(wafer, 1)), Some(1));
+    // 没有蒸馏水不开工；灌 100 毫升后才出芯片（一片耗 100 毫升）。
+    shop.advance(20_000).unwrap();
+    assert_eq!(shop.with_machine(spot, |m| m.output.count(chip)), Some(0));
+    fill_water(&mut shop, spot, 100);
     shop.advance(20_000).unwrap();
     assert_eq!(shop.with_machine(spot, |m| m.output.count(chip)), Some(7));
+    let left = shop
+        .read_machine(spot, |m| m.tanks_in[0].read().unwrap().amount())
+        .unwrap();
+    assert_eq!(left, 0);
+}
+
+fn fill_water(shop: &mut Workshop, spot: BlockPos, ml: u32) {
+    let water = shop.fluid_id("distilled_water").unwrap();
+    shop.with_machine(spot, |m| {
+        m.tanks_in[0].write().unwrap().fill(water, ml).unwrap();
+    })
+    .unwrap();
 }
 
 #[test]
@@ -202,6 +218,7 @@ fn cleanroom_controller_survives_save_and_load_mid_batch() {
         |s, p| {
             let w = item(s, "wafer_g2");
             s.with_machine(p, |m| m.insert(w, 2)).unwrap();
+            fill_water(s, p, 200);
         },
         3_000,
     );

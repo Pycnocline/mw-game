@@ -36,22 +36,18 @@ pub fn cleanroom_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         let (wafer, chip) = (format!("wafer_g{g}"), format!("chip_g{g}"));
         // 能耗为每 50 毫秒一份乘档位，保证功率为整数。
         let energy = |ms: u64| ms / STEP_MS * u64::from(tier);
-        let rows = [
-            ("rod_silicon", 1, wafer.as_str(), 1, WAFER_MS),
-            (wafer.as_str(), 1, chip.as_str(), CHIPS_PER_WAFER, CHIP_MS),
-        ];
-        for (input, n, output, m, ms) in rows {
-            if !exists(input) || !exists(output) {
-                continue;
-            }
-            out.push(
-                json!({"id": format!("{PROVISIONAL_PREFIX}{output}_t{tier}"),
-                "station": station(tier),
-                "output": {"item": output, "count": m},
-                "inputs": [{"item": input, "count": n}],
-                "time_ms": ms, "energy": energy(ms)}),
-            );
+        // 切片是纯物品配方；制芯片耗蒸馏水，在化工表里（`shell_chem.json` 的 cleanroom_chip_*）。
+        let (input, output) = ("rod_silicon", wafer.as_str());
+        if !exists(input) || !exists(output) || !exists(&chip) {
+            continue;
         }
+        out.push(
+            json!({"id": format!("{PROVISIONAL_PREFIX}{output}_t{tier}"),
+            "station": station(tier),
+            "output": {"item": output, "count": 1},
+            "inputs": [{"item": input, "count": 1}],
+            "time_ms": WAFER_MS, "energy": energy(WAFER_MS)}),
+        );
     }
     out
 }

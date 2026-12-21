@@ -603,6 +603,58 @@
    "tanks_out": [
     4000
    ]
+  },
+  {
+   "block": "base:cleanroom_controller_t3",
+   "station": "cleanroom_controller_t3",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64,
+   "tanks_in": [
+    2000
+   ],
+   "tanks_out": []
+  },
+  {
+   "block": "base:cleanroom_controller_t4",
+   "station": "cleanroom_controller_t4",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64,
+   "tanks_in": [
+    2000
+   ],
+   "tanks_out": []
+  },
+  {
+   "block": "base:cleanroom_controller_t5",
+   "station": "cleanroom_controller_t5",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64,
+   "tanks_in": [
+    2000
+   ],
+   "tanks_out": []
+  },
+  {
+   "block": "base:cleanroom_controller_t6",
+   "station": "cleanroom_controller_t6",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64,
+   "tanks_in": [
+    2000
+   ],
+   "tanks_out": []
   }
  ],
  "fluid_recipes": [
@@ -4754,6 +4806,106 @@
    ],
    "time_ms": 6000,
    "energy": 120
+  },
+  {
+   "key": "cleanroom_chip_g2",
+   "station": "cleanroom_controller_t3",
+   "inputs": [
+    [
+     "distilled_water",
+     100
+    ]
+   ],
+   "outputs": [],
+   "items": [
+    [
+     "wafer_g2",
+     1
+    ]
+   ],
+   "item_outputs": [
+    [
+     "chip_g2",
+     7
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 480
+  },
+  {
+   "key": "cleanroom_chip_g3",
+   "station": "cleanroom_controller_t4",
+   "inputs": [
+    [
+     "distilled_water",
+     100
+    ]
+   ],
+   "outputs": [],
+   "items": [
+    [
+     "wafer_g3",
+     1
+    ]
+   ],
+   "item_outputs": [
+    [
+     "chip_g3",
+     7
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 640
+  },
+  {
+   "key": "cleanroom_chip_g4",
+   "station": "cleanroom_controller_t5",
+   "inputs": [
+    [
+     "distilled_water",
+     100
+    ]
+   ],
+   "outputs": [],
+   "items": [
+    [
+     "wafer_g4",
+     1
+    ]
+   ],
+   "item_outputs": [
+    [
+     "chip_g4",
+     7
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 800
+  },
+  {
+   "key": "cleanroom_chip_g5",
+   "station": "cleanroom_controller_t6",
+   "inputs": [
+    [
+     "distilled_water",
+     100
+    ]
+   ],
+   "outputs": [],
+   "items": [
+    [
+     "wafer_g5",
+     1
+    ]
+   ],
+   "item_outputs": [
+    [
+     "chip_g5",
+     7
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 960
   }
  ]
 }

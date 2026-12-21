@@ -196,7 +196,8 @@ fn report_counts_match_independent_tallies() {
     assert_eq!(r.ore_recipes, 2 + 1 + 2);
     // 洁净车间分片的 8 条配方（4 代切片、4 代制芯片）不走通用转换：制芯片带 fines_rule 附加字段，
     // 切片的工位没有通用平衡表；它们由 cleanroom_recipes 按档位另给 8 条。
-    assert_eq!(r.cleanroom_recipes, 8);
+    // 制芯片改走化工表（耗蒸馏水），这里只剩 4 条切片。
+    assert_eq!(r.cleanroom_recipes, 4);
     assert_eq!(r.recipes_skipped.get("工位无暂定平衡").copied(), Some(4));
     // 其余被跳过的：8 条带 outputs_milli 等附加字段加洁净车间 4 条，1 条格式不符。
     // 后期分组只有一条配方挂在 item 条目上：industry-ore-later 的 grinding_ball（钢板 1 换 4 个，

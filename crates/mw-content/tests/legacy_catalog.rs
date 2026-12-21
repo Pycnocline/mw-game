@@ -150,7 +150,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     );
     assert_eq!(
         recipes.all().len(),
-        old_recipes.all().len() + 3 + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5 + 63 + 6 + 5
+        old_recipes.all().len() + 3 + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5 + 63 + 6 + 5 - 4
     );
     // 混合机与离心机的暂定配方 6 条：三种粉料混合各一条混合、一条拆回。
     // 回收机的暂定拆解配方 63 条：21 种材料（含铁、铜）各有板、齿轮、杆三种成品件。

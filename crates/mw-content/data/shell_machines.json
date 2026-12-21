@@ -498,42 +498,6 @@
    ]
   },
   {
-   "block": "base:cleanroom_controller_t3",
-   "station": "cleanroom_controller_t3",
-   "tier": 3,
-   "slots": 1,
-   "width": 1,
-   "input_cap": 64,
-   "output_cap": 64
-  },
-  {
-   "block": "base:cleanroom_controller_t4",
-   "station": "cleanroom_controller_t4",
-   "tier": 3,
-   "slots": 1,
-   "width": 1,
-   "input_cap": 64,
-   "output_cap": 64
-  },
-  {
-   "block": "base:cleanroom_controller_t5",
-   "station": "cleanroom_controller_t5",
-   "tier": 3,
-   "slots": 1,
-   "width": 1,
-   "input_cap": 64,
-   "output_cap": 64
-  },
-  {
-   "block": "base:cleanroom_controller_t6",
-   "station": "cleanroom_controller_t6",
-   "tier": 3,
-   "slots": 1,
-   "width": 1,
-   "input_cap": 64,
-   "output_cap": 64
-  },
-  {
    "block": "base:assembly_line_controller_t3",
    "station": "assembler",
    "tier": 3,
