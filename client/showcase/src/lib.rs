@@ -11,6 +11,7 @@
 //! - [`mega`]：万台规模的运转工厂，配方派生的模块成片铺开，预热后补料，随存档保存。
 //! - [`wells`]：流体田分区，水田上的抽水站持续出水。
 //! - [`lines`]：物流分区，设备之间用物品管相连。
+//! - [`routing`]：调度分区，仓库节点供货、请求节点按目标数补货。
 //! - [`sorting`]：分拣分区，箱子经分拣口与岔口按名单、轮流分到不同的箱子。
 //! - [`kiln`]：窑炉分区，多方块窑体加热出料。
 //! - [`plants`]：大型发电设备分区，焚烧炉与汽轮机多方块向发电缓冲出电。
@@ -35,6 +36,7 @@ pub mod mega_grid;
 pub mod plants;
 pub mod reactors;
 pub mod report;
+pub mod routing;
 pub mod smelting;
 pub mod sorting;
 pub mod vault;
