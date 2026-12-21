@@ -45,6 +45,35 @@ pub struct SitePage {
     pub actions: Vec<SiteAction>,
 }
 
+/// 取出按钮的键前缀，后接 `物品名:件数`。客户端据此发工厂的取出命令，不走站点命令。
+pub const TAKE_PREFIX: &str = "take:";
+
+impl SitePage {
+    /// 把出货盘的内容列到页面上，每种一个取出按钮。
+    pub fn add_stock(&mut self, stock: &[(String, u32)]) {
+        for (item, n) in stock {
+            self.actions.push(SiteAction {
+                key: format!("{TAKE_PREFIX}{item}:{n}").into(),
+                target: "".into(),
+                op: "".into(),
+                args: "".into(),
+            });
+        }
+    }
+}
+
+/// 解开放入按钮的键（`put:物品名:件数`），客户端据此发工厂的放入命令。
+pub fn parse_put(key: &str) -> Option<(&str, u32)> {
+    let (item, n) = key.strip_prefix("put:")?.rsplit_once(':')?;
+    Some((item, n.parse().ok()?))
+}
+
+/// 解开取出按钮的键。
+pub fn parse_take(key: &str) -> Option<(&str, u32)> {
+    let (item, n) = key.strip_prefix(TAKE_PREFIX)?.rsplit_once(':')?;
+    Some((item, n.parse().ok()?))
+}
+
 /// 有站点页的方块名。联机客户端据此决定右键时向服务端查询。
 pub fn has_site_page(block: &str) -> bool {
     match block {

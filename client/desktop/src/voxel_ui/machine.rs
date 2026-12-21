@@ -7,7 +7,7 @@ mod remote;
 
 pub use remote::MachineCmd;
 pub(super) use remote::RemoteMachine;
-pub(super) use remote::KIND_CONFIGURE;
+pub(super) use remote::{KIND_CONFIGURE, KIND_INSERT, KIND_TAKE};
 
 use super::{title, VoxelUi};
 use mw_items::ItemId;

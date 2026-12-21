@@ -86,6 +86,6 @@ fn zones_split_the_area_and_trees_give_logs_and_saplings_after_reload() {
     r.advance(200_000).unwrap();
     let v = view(&r);
     assert_eq!(v.outputs["base:log"], 16);
-    assert_eq!(v.outputs["base:sapling_oak"], 4);
+    assert_eq!(v.outputs["base:sapling"], 4);
     assert_eq!((v.water_micro, v.planted), (880, 0));
 }

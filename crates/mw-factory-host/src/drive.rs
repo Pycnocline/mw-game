@@ -27,6 +27,7 @@ impl FactoryState {
         self.alarms.apply(world, events);
         if let Some(sites) = &mut self.sites {
             sites.apply(world, events);
+            out.extend(sites.take_spilled());
         }
         let structures = &self.structures;
         self.thermal
@@ -103,6 +104,7 @@ impl FactoryState {
         self.drain_endgame();
         if let Some(sites) = &mut self.sites {
             sites.advance(dt_ms)?;
+            sites.collect(self.industry.shop.items());
         }
         self.apply_camera_power(before)?;
         self.thermal.step_racks(target);

@@ -26,6 +26,9 @@ impl SiteHost {
         store
             .write_state(&format!("{DOMAIN_PREFIX}ops"), &self.ops.to_le_bytes())
             .map_err(|e| format!("{DOMAIN_PREFIX}ops：{e}"))?;
+        store
+            .write_state(&format!("{DOMAIN_PREFIX}trays"), &self.encode_trays())
+            .map_err(|e| format!("{DOMAIN_PREFIX}trays：{e}"))?;
         self.sim
             .save(&mut Prefixed(store))
             .map_err(|e| format!("{DOMAIN_PREFIX}：{e:?}"))
@@ -47,6 +50,12 @@ impl SiteHost {
                 .try_into()
                 .map_err(|_| format!("{DOMAIN_PREFIX}ops：长度错误"))?;
             self.ops = u64::from_le_bytes(raw);
+        }
+        if let Some(bytes) = store
+            .read_state(&format!("{DOMAIN_PREFIX}trays"))
+            .map_err(|e| format!("{DOMAIN_PREFIX}trays：{e}"))?
+        {
+            self.decode_trays(&bytes)?;
         }
         self.sim
             .load(&mut Prefixed(store))

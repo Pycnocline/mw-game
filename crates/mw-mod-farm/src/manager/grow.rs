@@ -11,12 +11,12 @@ const HARVEST_WATER: u32 = 30;
 /// 暂定：树的成材时间与出材。
 const TREE_MS: u64 = 300_000;
 const TREE_LOGS: u64 = 4;
-/// 树苗与它长成后出的原木。
-const TREES: [(&str, &str); 4] = [
-    ("base:sapling_oak", "base:log"),
-    ("base:sapling_birch", "base:log_birch"),
-    ("base:sapling_pine", "base:log_pine"),
-    ("base:sapling_maple", "base:log_maple"),
+/// 树苗、它长成后出的原木、收回的树苗物品（只有枫树有自己的树苗物品，其余是普通树苗）。
+const TREES: [(&str, &str, &str); 4] = [
+    ("base:sapling_oak", "base:log", "base:sapling"),
+    ("base:sapling_birch", "base:log_birch", "base:sapling"),
+    ("base:sapling_pine", "base:log_pine", "base:sapling"),
+    ("base:sapling_maple", "base:log_maple", "base:sapling_maple"),
 ];
 /// 农区按温和气候结算。
 const ENV: PlotEnv<'static> = PlotEnv {
@@ -34,7 +34,7 @@ fn table() -> &'static CropTable {
 pub(super) fn crop(name: &str) -> Option<u16> {
     table().index(name.strip_prefix("base:crop_")?)
 }
-pub(super) fn tree(name: &str) -> Option<(&'static str, &'static str)> {
+pub(super) fn tree(name: &str) -> Option<(&'static str, &'static str, &'static str)> {
     TREES.into_iter().find(|t| t.0 == name)
 }
 /// 一个作物区可选的名字（林木区是树苗，作物区是作物），按固定顺序，供窗口轮换。
@@ -104,7 +104,7 @@ impl FarmManager {
                     }
                 }
                 Cell::Tree(due) if *due <= now && self.water_micro >= HARVEST_WATER => {
-                    if let Some((sapling, log)) = tree(&choice) {
+                    if let Some((_, log, sapling)) = tree(&choice) {
                         self.water_micro -= HARVEST_WATER;
                         *self.outputs.entry(log.into()).or_default() += TREE_LOGS;
                         *self.outputs.entry(sapling.into()).or_default() += 1;

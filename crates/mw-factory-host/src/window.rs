@@ -83,6 +83,19 @@ impl FactoryRead for FactoryView<'_> {
         }
         let id = item_id(self.state, item)?;
         let ind = &self.state.industry;
+        if kind == Kind::Insert {
+            let key = item.strip_prefix("base:").unwrap_or(item);
+            let sites = self.state.sites.as_ref();
+            if let Some(n) = sites.and_then(|s| s.room_for(at(pos), key)) {
+                return Some(n);
+            }
+        }
+        if kind == Kind::Take {
+            let sites = self.state.sites.as_ref();
+            if let Some(n) = sites.and_then(|s| s.tray_count(at(pos), id)) {
+                return Some(n);
+            }
+        }
         match kind {
             Kind::Insert => ind.read_machine(at(pos), |m| m.input.space(id)),
             Kind::Take => ind.read_machine(at(pos), |m| m.output.count(id)),
@@ -153,6 +166,25 @@ impl FactoryState {
                 continue;
             }
             let id = item_id(self, &op.item).ok_or_else(|| format!("未知物品 {}", op.item))?;
+            if op.kind == Kind::Take {
+                let sites = self.sites.as_mut();
+                if let Some(n) = sites.and_then(|s| s.tray_take(at(op.pos), id, op.n)) {
+                    if n != op.n {
+                        return Err(format!("{:?} 实际 {n} 件，差量记 {}", op.pos, op.n));
+                    }
+                    done.push(n);
+                    continue;
+                }
+            }
+            if op.kind == Kind::Insert {
+                let key = op.item.strip_prefix("base:").unwrap_or(&op.item);
+                if let Some(sites) = &mut self.sites {
+                    if sites.store(at(op.pos), key, op.n)? {
+                        done.push(op.n);
+                        continue;
+                    }
+                }
+            }
             let n = match op.kind {
                 Kind::Insert => self
                     .industry

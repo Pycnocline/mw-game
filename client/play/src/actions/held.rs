@@ -66,6 +66,39 @@ impl VoxelGame {
         p: BlockPos,
         spec: &str,
     ) -> Result<(), String> {
+        self.factory_held(s, p, Kind::Configure, spec, 1)
+    }
+
+    /// 从 `p` 处的机器或站点出货盘取出物品到背包，联机时应由服务端执行。
+    pub fn take_output(
+        &mut self,
+        s: &mut Survival<'_>,
+        p: BlockPos,
+        item: &str,
+        n: u32,
+    ) -> Result<(), String> {
+        self.factory_held(s, p, Kind::Take, item, n)
+    }
+
+    /// 把背包里的物品放进 `p` 处的机器或站点，联机时应由服务端执行。
+    pub fn put_input(
+        &mut self,
+        s: &mut Survival<'_>,
+        p: BlockPos,
+        item: &str,
+        n: u32,
+    ) -> Result<(), String> {
+        self.factory_held(s, p, Kind::Insert, item, n)
+    }
+
+    fn factory_held(
+        &mut self,
+        s: &mut Survival<'_>,
+        p: BlockPos,
+        kind: Kind,
+        spec: &str,
+        n: u32,
+    ) -> Result<(), String> {
         if self.remote_life.is_some() {
             return Err("联机设置需由服务端执行".into());
         }
@@ -78,7 +111,7 @@ impl VoxelGame {
         let eye = self.player.body.pos + glam::Vec3::Y * self.player.cfg.eye_height;
         let pos = [p.x, p.y, p.z];
         let mut players = open_players(s, items, eye).ok_or("物品表不一致")?;
-        let terrain = if mw_actions::factory::without_terrain(Kind::Configure, pos, spec) {
+        let terrain = if mw_actions::factory::without_terrain(kind, pos, spec) {
             SightCells::default()
         } else {
             SightCells::capture(self, eye.to_array(), pos)
@@ -98,10 +131,10 @@ impl VoxelGame {
             now_ms,
             seq: state.actions.next_op + 1,
             action: FactoryOp {
-                kind: Kind::Configure,
+                kind,
                 pos,
                 item: spec.to_owned(),
-                n: 1,
+                n,
             },
             expect: Vec::new(),
         };

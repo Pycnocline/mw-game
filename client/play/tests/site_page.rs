@@ -124,3 +124,76 @@ fn greenhouse_page_plants_the_chosen_crop() {
         Some(SiteValue::Text("1 / 8".into()))
     );
 }
+
+#[cfg(feature = "factory")]
+#[test]
+fn greenhouse_produce_can_be_taken_into_the_bag() {
+    use mw_items::PlayerInv;
+    use mw_play::{Mode, Survival};
+    let mut game = VoxelGame::open(None, 940, cfg()).unwrap();
+    let f = game.player().body.pos.floor().as_ivec3();
+    let p = BlockPos::new(f.x + 2, f.y, f.z);
+    run(&mut game, p);
+    let block = game.registry().lookup("base:greenhouse_t3").unwrap();
+    game.set_block(p, block);
+    run(&mut game, p);
+    for key in ["fertilize", "irrigate", "plant"] {
+        let page = game.site_page_at(p).expect("应有页面");
+        let action = page.actions.iter().find(|a| a.key == key).unwrap().clone();
+        game.site_press(p, &action).unwrap();
+        game.frame(&Default::default(), 0.05);
+    }
+    let taken = |game: &VoxelGame| {
+        let page = game.site_page_at(p).expect("应有页面");
+        page.actions
+            .iter()
+            .find_map(|a| mw_play::parse_take(&a.key).map(|(i, n)| (i.to_owned(), n)))
+    };
+    let mut got = None;
+    for _ in 0..40_000 {
+        game.frame(&Default::default(), 0.25);
+        got = taken(&game);
+        if got.is_some() {
+            break;
+        }
+    }
+    let (item, n) = got.expect("成熟后应能取出");
+    assert_eq!(item, "produce_wheat");
+    let (items, _) = mw_play::default_items().unwrap();
+    let mut inv = PlayerInv::new();
+    inv.sync(&items);
+    let mut s = Survival {
+        inv: &mut inv,
+        items: &items,
+        mode: Mode::Survival,
+    };
+    game.take_output(&mut s, p, &item, n).unwrap();
+    let id = items.id(&item).unwrap();
+    let held: u32 = (0..s.inv.inv.len())
+        .filter_map(|i| s.inv.inv.get(i))
+        .filter(|x| x.item == id)
+        .map(|x| x.count)
+        .sum();
+    assert_eq!(held, n);
+    assert_eq!(taken(&game), None);
+    // 种子往返：背包里存进种子库一粒，再取出一粒经出货盘拿回来。
+    let seed = items.id("seed_wheat").unwrap();
+    let count = |inv: &PlayerInv| -> u32 {
+        (0..inv.inv.len())
+            .filter_map(|i| inv.inv.get(i))
+            .filter(|x| x.item == seed)
+            .map(|x| x.count)
+            .sum()
+    };
+    s.inv.inv.set(8, Some(mw_items::ItemStack::new(seed, 1)));
+    game.put_input(&mut s, p, "seed_wheat", 1).unwrap();
+    assert_eq!(count(s.inv), 0);
+    let page = game.site_page_at(p).unwrap();
+    let unbank = page.actions.iter().find(|a| a.key == "unbank").unwrap();
+    game.site_press(p, unbank).unwrap();
+    for _ in 0..5 {
+        game.frame(&Default::default(), 0.25);
+    }
+    game.take_output(&mut s, p, "seed_wheat", 1).unwrap();
+    assert_eq!(count(s.inv), 1);
+}

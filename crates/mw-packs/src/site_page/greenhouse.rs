@@ -92,6 +92,11 @@ pub(super) fn page(view: &GreenhouseView) -> SitePage {
             at("add_harvest", "gh_module", "add harvest".into())
         });
     }
+    if farm.seeds.keys().any(|k| k.0 == "base:crop_wheat") {
+        actions.push(at("unbank", "unbank", String::new()));
+    }
+    // 存入走工厂的放入命令（扣背包），不是站点按钮。
+    actions.push(at("put:seed_wheat:1", "", String::new()));
     if let Some(args) = parents(view) {
         actions.push(at("breed", "breed", args.clone()));
         actions.push(at("synth", "synth", args));

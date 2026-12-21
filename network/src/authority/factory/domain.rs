@@ -100,7 +100,9 @@ impl FactoryHost {
             })
             .or_else(|| {
                 let sites = self.state.sites.as_ref()?;
-                mw_packs::describe_site(sites.sim(), pos).map(|p| p.encode())
+                let mut page = mw_packs::describe_site(sites.sim(), pos)?;
+                page.add_stock(&self.state.site_tray(at));
+                Some(page.encode())
             })
     }
 

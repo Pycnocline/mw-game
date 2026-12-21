@@ -47,3 +47,15 @@ fn crops_grow_into_the_bin_and_extracted_seeds_are_sown_first() {
     assert!(view(&r).farm.seeds.is_empty());
     assert_eq!(view(&r).farm.slots.len(), 2);
 }
+
+#[test]
+fn wheat_seeds_move_between_the_bag_and_the_seed_bank() {
+    let mut w = world();
+    assert!(submit(&mut w, 1, &format!("place {AT} 3")));
+    assert!(!submit(&mut w, 2, &format!("store {AT} seed_rye 1")));
+    assert!(submit(&mut w, 3, &format!("store {AT} seed_wheat 2")));
+    assert_eq!(view(&w).farm.seeds.values().sum::<u64>(), 2);
+    assert!(submit(&mut w, 4, &format!("unbank {AT}")));
+    assert_eq!(view(&w).farm.seeds.values().sum::<u64>(), 1);
+    assert_eq!(view(&w).farm.outputs["base:seed_wheat"], 1);
+}

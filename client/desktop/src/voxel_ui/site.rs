@@ -3,12 +3,19 @@
 //! 单机内容来自 `VoxelGame::site_page_at`，联机来自服务端的窗口查询；这里只做本地化与摆页。
 //! 联机按按钮发 `Configure` 命令，设置文本是 `site:<按钮键>`。
 
-use super::machine::KIND_CONFIGURE;
+use super::machine::{KIND_CONFIGURE, KIND_INSERT, KIND_TAKE};
 use super::{MachineCmd, VoxelUi};
 use mw_play::{SitePage, SiteValue, VoxelGame};
 use mw_ui::i18n::{tr, tr_args};
 use mw_ui::UiAction;
 use mw_world::BlockPos;
+
+/// 搬东西的按钮：文案键、物品名、件数。
+fn transfer(key: &str) -> Option<(&'static str, &str, u32)> {
+    mw_play::parse_take(key)
+        .map(|(item, n)| ("ui.site.act.take", item, n))
+        .or_else(|| mw_play::parse_put(key).map(|(item, n)| ("ui.site.act.put", item, n)))
+}
 
 /// 开着的站点页。
 #[derive(Clone)]
@@ -56,10 +63,18 @@ impl VoxelUi {
                 tr_args(&format!("ui.site.row.{key}"), &[("v", &value)])
             })
             .collect();
+        let items = self.ui.items();
         let buttons = page
             .actions
             .iter()
-            .map(|a| tr(&format!("ui.site.act.{}", a.key)))
+            .map(|a| match transfer(&a.key) {
+                Some((label, item, n)) => {
+                    let name = items.id(item).map(|i| mw_ui::i18n::item_def_name(items.get(i)));
+                    let name = name.unwrap_or_else(|| item.to_owned());
+                    tr_args(label, &[("item", &name), ("n", &n.to_string())])
+                }
+                None => tr(&format!("ui.site.act.{}", a.key)),
+            })
             .collect();
         self.site_at = Some(OpenSite {
             pos,
@@ -78,6 +93,30 @@ impl VoxelUi {
             remote,
         } = self.site_at.clone()?;
         let action = actions.get(index)?;
+        if let Some((_, item, n)) = transfer(&action.key) {
+            let put = mw_play::parse_put(&action.key).is_some();
+            if remote {
+                self.local.machine_cmds.push(MachineCmd {
+                    pos: [pos.x, pos.y, pos.z],
+                    kind: if put { KIND_INSERT } else { KIND_TAKE },
+                    item: item.to_owned(),
+                    count: n,
+                });
+                return None;
+            }
+            let failed = self
+                .ui
+                .with_survival(|s| match put {
+                    true => game.put_input(s, pos, item, n),
+                    false => game.take_output(s, pos, item, n),
+                })
+                .err()
+                .map(|e| tr_args("desk.vui.site_failed", &[("err", &e)]));
+            if let Some(page) = game.site_page_at(pos) {
+                self.show_site(pos, &page, false);
+            }
+            return failed;
+        }
         if remote {
             // 页面等服务端落定后重新查询再刷新。
             self.local.machine_cmds.push(MachineCmd {

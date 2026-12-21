@@ -11,7 +11,9 @@ impl VoxelGame {
     pub fn site_page_at(&self, p: BlockPos) -> Option<SitePage> {
         let factory = self.dim.simulation.state().factory.as_ref()?;
         let sites = factory.sites.as_ref()?;
-        describe_site(sites.sim(), [p.x, p.y, p.z])
+        let mut page = describe_site(sites.sim(), [p.x, p.y, p.z])?;
+        page.add_stock(&factory.site_tray(p));
+        Some(page)
     }
 
     /// 单机：按下页面按钮，向站点发命令。

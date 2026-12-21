@@ -2,12 +2,15 @@
 //!
 //! 命令：`choose 作物`、`plant`（种进第一个空槽，种子库里有这种种子就用性状最高的一粒）、
 //! 以及农田系统已有的 `supply`、`shift`、`gh_module`、`extract`、`breed`、`synth`、`take`。
+//! 还有 `unbank`（把种子库里性状最低的一粒小麦种子做成物品出货）与 `store seed_wheat 件数`
+//! （背包里的小麦种子入库）；露天农田只种小麦，物品不带性状。
 //! 控制器档位由方块决定。每座温室的收获仓与种子库各自独立。
 //! 暂定：每槽一株；杂交取点用固定种子与游戏时刻。
 use crate::{FarmModule, FarmSnapshot, FarmSystem};
 use mw_crops::Greenhouse;
 use mw_genome::{Dec, Enc};
-use mw_runtime::sites::{Site, SiteViews, Sites};
+use mw_runtime::sites::world_link::Stocked;
+use mw_runtime::sites::{parse, Site, SiteViews, Sites};
 use mw_runtime::{BuildError, Builder, Module, System, Wake};
 use std::num::NonZeroU64;
 
@@ -38,6 +41,36 @@ pub struct GreenhouseView {
     pub choice: String,
 }
 
+/// 露天农田认的种子物品与对应作物。
+const FIELD_SEED: &str = "seed_wheat";
+const FIELD_CROP: &str = "base:crop_wheat";
+/// 暂定：一次最多收这么多粒。
+const SEED_ROOM: u64 = 64;
+
+/// 暂定：每种收获物在温室里留一件供取种，多出的出货。
+const KEEP: u64 = 1;
+
+impl Stocked for GreenhouseView {
+    fn stock(&self) -> Vec<(String, u64)> {
+        self.farm
+            .outputs
+            .iter()
+            .filter_map(|(k, &n)| {
+                let name = k.strip_prefix("base:").unwrap_or(k);
+                let keep = if name.starts_with("seed_") { 0 } else { KEEP };
+                (n > keep).then(|| (name.into(), n - keep))
+            })
+            .collect()
+    }
+    fn accepts(&self, item: &str) -> u64 {
+        if item == FIELD_SEED {
+            SEED_ROOM
+        } else {
+            0
+        }
+    }
+}
+
 /// 一座温室站点。
 #[derive(Clone)]
 pub struct GreenhouseStation {
@@ -50,6 +83,47 @@ fn fresh() -> Result<FarmSystem, String> {
 }
 
 impl GreenhouseStation {
+    fn field_crop(&self) -> Result<u16, String> {
+        let id = FIELD_CROP.strip_prefix("base:crop_").unwrap_or(FIELD_CROP);
+        self.farm.crops.index(id).ok_or("未知作物".into())
+    }
+    /// 性状最低的一粒做成种子物品，好种子留在库里。
+    fn unbank(&mut self) -> Result<(), String> {
+        let crop = self.field_crop()?;
+        let (c, growth, fruit, resist) = self
+            .farm
+            .seeds
+            .keys()
+            .filter(|k| k.0 == crop)
+            .min_by_key(|k| (u32::from(k.1) + u32::from(k.2) + u32::from(k.3), **k))
+            .copied()
+            .ok_or("种子库没有小麦种子")?;
+        let traits = mw_crops::Traits {
+            growth,
+            fruit,
+            resist,
+        };
+        self.farm.take_seed((c, traits))?;
+        *self
+            .farm
+            .outputs
+            .entry(format!("base:{FIELD_SEED}"))
+            .or_default() += 1;
+        Ok(())
+    }
+    fn store(&mut self, item: &str, n: u64) -> Result<(), String> {
+        if item != FIELD_SEED || n == 0 || n > SEED_ROOM {
+            return Err("温室只收小麦种子".into());
+        }
+        let crop = self.field_crop()?;
+        for _ in 0..n {
+            self.farm.add_seed(mw_crops::Offspring {
+                crop,
+                traits: mw_crops::WILD_TRAITS,
+            });
+        }
+        Ok(())
+    }
     fn plant(&mut self) -> Result<(), String> {
         let farm = &mut self.farm;
         let slots = if farm.house.tier() == 4 { 32 } else { 8 };
@@ -104,6 +178,14 @@ impl Site for GreenhouseStation {
                     .ok_or("未知作物")?;
             }
             ("plant", []) => draft.plant()?,
+            ("unbank", []) => draft.unbank()?,
+            ("store", [item, n]) => draft.store(item, parse(n)?)?,
+            ("unload", [item, n]) => {
+                let n: u64 = parse(n)?;
+                draft
+                    .farm
+                    .apply(&["take", &format!("base:{item}"), &n.to_string()])?;
+            }
             _ if PASS.contains(&op) => {
                 let line: Vec<&str> = [op].into_iter().chain(args.iter().copied()).collect();
                 draft.farm.apply(&line)?;

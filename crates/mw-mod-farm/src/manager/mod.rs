@@ -12,7 +12,7 @@ mod grow;
 pub use grow::zone_choices;
 
 use mw_crops::Plot;
-use mw_runtime::sites::world_link::{Outbox, WorldRequest, WorldRequests};
+use mw_runtime::sites::world_link::{Outbox, Stocked, WorldRequest, WorldRequests};
 use mw_runtime::sites::{parse, Site, SiteViews, Sites};
 use mw_runtime::{BuildError, Builder, Module};
 use std::collections::BTreeMap;
@@ -71,6 +71,15 @@ pub struct FarmManagerView {
 impl WorldRequests for FarmManagerView {
     fn world_requests(&self) -> Vec<WorldRequest> {
         self.requests.clone()
+    }
+}
+
+impl Stocked for FarmManagerView {
+    fn stock(&self) -> Vec<(String, u64)> {
+        self.outputs
+            .iter()
+            .map(|(k, &n)| (k.strip_prefix("base:").unwrap_or(k).into(), n))
+            .collect()
     }
 }
 
@@ -220,6 +229,12 @@ impl Site for FarmManager {
                 (self.fertilizer, self.water_micro) = (f, w);
             }
             "take" => self.take(args)?,
+            "unload" => {
+                let [item, n] = args else {
+                    return Err("应给出物品名与数量".into());
+                };
+                self.take(&[&format!("base:{item}"), n])?;
+            }
             _ => return Err("农场管理器没有这个操作".into()),
         }
         self.settle(self.now);

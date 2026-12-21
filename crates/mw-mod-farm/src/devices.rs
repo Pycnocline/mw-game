@@ -5,6 +5,7 @@
 //! 暂定：鱼塘正下方 3×3（大型 5×5）须全是水；鱼篓须挨着水；汁嘴须水平挨着枫原木；
 //! 苗圃产物记作一棵混合树苗；集雨桶下雨时每 30 秒进 1/4 份水（不查头顶是否露天）；本宿主没有供电，耗能机器按常开运转。
 use crate::device_kind::Kind;
+use crate::device_stock::unload;
 use mw_crops::bio_cls_machine_later::{
     pond_fish, rain_catcher_fill, sap_stored, trap_fish, FISH_TRAP_CAP, NURSERY_WATER_QUARTERS,
     POND_T1_FEED_QUARTERS, POND_T1_SIDE, POND_T3_FEED_QUARTERS, POND_T3_SIDE,
@@ -186,6 +187,7 @@ impl Site for FarmDevice {
                     _ => return Err("下雨状态应为 0 或 1".into()),
                 };
             }
+            ("unload", _) => unload(self.kind.name(), &mut self.pending, args)?,
             ("take", _) => {
                 if self.pending == 0 {
                     return Err("没有可取的产物".into());

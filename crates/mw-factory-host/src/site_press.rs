@@ -47,3 +47,16 @@ impl SiteHost {
         Ok(())
     }
 }
+
+impl crate::FactoryState {
+    /// 装配站点宿主。读档前调用，这样 [`crate::FactoryState::align`] 才能把站点读回来。
+    pub fn install_sites(
+        &mut self,
+        modules: &mw_runtime::ModuleSet,
+        bindings: &[crate::SiteBinding],
+        registry: &mw_world::Registry,
+    ) -> Result<(), String> {
+        self.sites = Some(SiteHost::new(modules, bindings, registry)?);
+        Ok(())
+    }
+}

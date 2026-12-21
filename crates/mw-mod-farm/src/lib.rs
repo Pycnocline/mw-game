@@ -11,6 +11,7 @@
 #![forbid(unsafe_code)]
 mod command;
 mod device_kind;
+mod device_stock;
 mod devices;
 mod embed;
 mod field;

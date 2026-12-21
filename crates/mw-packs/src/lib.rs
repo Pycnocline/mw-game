@@ -46,13 +46,17 @@ pub use logistics::register_frequency_chest;
 /// 被动农区机器要看周围方块，宿主用这些登记世界读取。
 #[cfg(feature = "farm")]
 pub use mw_mod_farm::{
-    FarmDeviceView, FarmManagerView, DEVICE_PROBES, FARM_DEVICES_ID, FARM_MANAGER_ID, FRAME_BLOCK,
+    FarmDeviceView, FarmManagerView, GreenhouseView, DEVICE_PROBES, FARM_DEVICES_ID,
+    FARM_MANAGER_ID, FRAME_BLOCK, GREENHOUSE_STATION_ID,
 };
 /// 谐质网络的工作台要从箱子取料出货，宿主用这些登记。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{NetView as EssenceNetView, STORE_ID as ESSENCE_NET_ID};
 pub use registry::{ActorKind, BlockStage, PackContent, PackEntry, PackRegistry};
-pub use site_page::{describe_site, has_site_page, site_action, SiteAction, SitePage, SiteValue};
+pub use site_page::{
+    describe_site, has_site_page, parse_put, parse_take, site_action, SiteAction, SitePage,
+    SiteValue,
+};
 #[cfg(feature = "culture")]
 pub use sites::LAB_TERMINAL_BLOCK;
 pub use sites::{pack_sites, PackSite, PackSites};
