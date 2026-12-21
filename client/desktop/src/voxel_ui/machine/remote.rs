@@ -98,6 +98,14 @@ impl VoxelUi {
             }
             return Ok(());
         }
+        if mw_play::TankWindow::is_tank(data) {
+            // 右键的是储罐：服务端回的是连柱内容，开只读的储罐页；窗口之外的刷新不用管。
+            let win = mw_play::TankWindow::decode(data)?;
+            if open {
+                self.show_tank(&win);
+            }
+            return Ok(());
+        }
         let win = MachineWindow::decode(data)?;
         if open {
             let adapter = Adapter::new(self.ui.items(), &win, &title(game, pos));

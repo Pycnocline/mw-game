@@ -24,6 +24,7 @@ mod remote_use;
 mod residency;
 mod save;
 mod state;
+mod tank_window;
 mod use_block;
 mod window;
 mod window_codec;
@@ -38,5 +39,6 @@ pub use mw_mod_factory::{
 };
 pub use pipe_window::PipeWindow;
 pub use state::{FactoryState, SMELTER_IO, THERMAL};
+pub use tank_window::{TankCell, TankWindow};
 pub use use_block::UseHandler;
 pub use window::FactoryView;

@@ -261,4 +261,6 @@ mod replay_tree_tests;
 #[cfg(test)]
 mod scan_tests;
 #[cfg(test)]
+mod tank_tests;
+#[cfg(test)]
 mod tests;

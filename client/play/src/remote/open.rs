@@ -18,6 +18,8 @@ pub(crate) struct WindowAsk {
     pub bench: bool,
     /// 可能是机器，待服务端确认。
     pub opened: Option<BlockPos>,
+    /// 储罐：待服务端回连柱内容。
+    pub tank: Option<BlockPos>,
 }
 
 impl VoxelGame {
@@ -51,9 +53,26 @@ impl VoxelGame {
             ask.furnace = Some(at);
         } else if self.registry.lookup("base:workbench") == Some(id) {
             ask.bench = true;
+        } else if self.tank_here(at) {
+            ask.tank = Some(at);
         } else if self.registry.is_usable(id) {
             ask.opened = Some(at);
         }
         ask
+    }
+}
+
+impl VoxelGame {
+    /// 这一格是不是储罐；工厂包没编进来时永远不是。
+    fn tank_here(&self, at: BlockPos) -> bool {
+        #[cfg(feature = "factory")]
+        {
+            self.is_tank_at(at)
+        }
+        #[cfg(not(feature = "factory"))]
+        {
+            let _ = at;
+            false
+        }
     }
 }

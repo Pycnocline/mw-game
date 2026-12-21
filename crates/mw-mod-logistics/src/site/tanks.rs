@@ -104,22 +104,35 @@ impl Tanks {
     /// 竖向相邻、同型号的罐连在一起；空罐不能连通两种不同液体，遇到异种液体
     /// 或第九个罐时另起一柱。这一格不是储罐时为空。
     pub fn column_at(&mut self, world: &World, pos: BlockPos) -> Vec<Cell> {
+        // 先把连柱里的罐都建出来，读取视图与只读版本共用同一套分组。
+        let mut p = pos;
+        while self.capacity_of(world, p).is_some() && world.block(p) == world.block(pos) {
+            self.tank_at(world, p);
+            p = BlockPos::new(p.x, p.y + 1, p.z);
+        }
+        self.peek_column(world, pos)
+    }
+
+    /// 与 [`Tanks::column_at`] 同一个连柱，但只读：没建过的罐按空罐算，不新建。
+    /// 联机服务端回答窗口查询时用，查询不该改变工厂状态。
+    pub fn peek_column(&self, world: &World, pos: BlockPos) -> Vec<Cell> {
         let Some(cap) = self.capacity_of(world, pos) else {
             return Vec::new();
         };
-        let same = |t: &Self, p: BlockPos| {
-            t.capacity_of(world, p) == Some(cap) && world.block(p) == world.block(pos)
+        let same = |p: BlockPos| {
+            self.capacity_of(world, p) == Some(cap) && world.block(p) == world.block(pos)
         };
         let mut bottom = pos;
-        while same(self, BlockPos::new(bottom.x, bottom.y - 1, bottom.z)) {
+        while same(BlockPos::new(bottom.x, bottom.y - 1, bottom.z)) {
             bottom = BlockPos::new(bottom.x, bottom.y - 1, bottom.z);
         }
         let mut groups: Vec<Vec<Cell>> = vec![Vec::new()];
         let mut fluid: Option<FluidId> = None;
         let mut p = bottom;
-        while same(self, p) {
+        while same(p) {
             let contents = self
-                .tank_at(world, p)
+                .tanks
+                .get(&p)
                 .and_then(|t| t.read().unwrap_or_else(|e| e.into_inner()).contents());
             let full = groups.last().is_some_and(|g| g.len() >= COLUMN_MAX);
             let clash = matches!((fluid, contents), (Some(a), Some((b, _))) if a != b);
@@ -166,6 +179,11 @@ impl Tanks {
             }
         }
         drops
+    }
+
+    /// 已经建出来的罐数（没被用到过的罐不算）。
+    pub fn built(&self) -> usize {
+        self.tanks.len()
     }
 
     pub(crate) fn all(&self) -> &BTreeMap<BlockPos, Shared<Tank>> {

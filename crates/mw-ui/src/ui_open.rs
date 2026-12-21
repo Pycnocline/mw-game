@@ -1,7 +1,8 @@
-//! 打开标签页、名单页和库网终端页。
+//! 打开标签页、名单页、储罐页和库网终端页。
 
 use crate::label_screen::{LabelScreen, TagChoice, TagPalette};
 use crate::list_screen::{ListRow, ListScreen};
+use crate::tank_screen::{TankRow, TankScreen};
 use crate::ui::{Screen, Ui};
 use crate::vault_screen::{VaultRow, VaultScreen};
 
@@ -24,6 +25,11 @@ impl Ui {
         self.screen = Screen::List(Box::new(ListScreen::new(
             self.size, title, rows, candidates, cap,
         )));
+    }
+
+    /// 打开只读的储罐页：`rows` 自上而下，`total` 是合计一行。
+    pub fn open_tank(&mut self, title: String, rows: Vec<TankRow>, total: String) {
+        self.screen = Screen::Tank(Box::new(TankScreen::new(self.size, title, rows, total)));
     }
 
     /// 打开库网终端页。`rows` 是按默认条件查出的条目。

@@ -40,3 +40,19 @@ fn right_click_picks_the_window_by_block() {
     #[cfg(feature = "factory")]
     assert_eq!(game.pick_remote_window(use_at(at(4))).opened, Some(at(4)));
 }
+
+#[cfg(feature = "factory")]
+#[test]
+fn right_clicking_a_tank_asks_for_its_column_and_is_not_a_machine() {
+    let mut game = remote();
+    let tank = game.registry.lookup("base:tank").unwrap();
+    let mut chunk = Chunk::default();
+    let at = BlockPos::new(2, 3, 3);
+    chunk.set(at.local(), tank);
+    game.apply_remote_chunk(ChunkPos::new(0, 0, 0), chunk);
+    assert!(game.is_tank_at(at));
+    let ask = game.pick_remote_window(use_at(at));
+    assert_eq!(ask.tank, Some(at));
+    assert!(ask.opened.is_none() && ask.chest.is_none());
+    assert!(game.pick_remote_window(None).tank.is_none());
+}

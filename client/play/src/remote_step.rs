@@ -89,6 +89,8 @@ impl VoxelGame {
                 #[cfg(feature = "factory")]
                 sorter: None,
                 #[cfg(feature = "factory")]
+                tank: ask.tank,
+                #[cfg(feature = "factory")]
                 label: None,
                 vitals: self.vitals_view(),
                 died: None,

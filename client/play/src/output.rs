@@ -33,6 +33,9 @@ pub struct FrameOutput {
     /// 本帧右键了分拣管：交给名单窗口。
     #[cfg(feature = "factory")]
     pub sorter: Option<BlockPos>,
+    /// 本帧右键了储罐：单机直接开储罐页，联机向服务端查询。
+    #[cfg(feature = "factory")]
+    pub tank: Option<BlockPos>,
     /// 手持打标器右键了管线：要给哪一格、用哪个标签打开选择器。
     #[cfg(feature = "factory")]
     pub label: Option<LabelRequest>,

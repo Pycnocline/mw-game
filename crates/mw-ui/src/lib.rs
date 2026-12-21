@@ -35,6 +35,7 @@ mod slot_click;
 pub mod slot_ops;
 pub mod slot_view;
 pub mod slots;
+pub mod tank_screen;
 pub mod theme;
 pub mod tips;
 pub mod title;
@@ -61,6 +62,7 @@ pub use pack_ui::UiScope;
 pub use pad_nav::{pad_ui_events, route_pad_frame, PadRoute, StickNav};
 pub use scale::{content_min, effective_scale};
 pub use settings::Settings;
+pub use tank_screen::{TankRow, TankScreen};
 pub use title::{
     ConnectMode, CrashBanner, PackSelection, Title, TitleAction, WorldEntry, WorldHealthBadge,
     WorldProfileKind,

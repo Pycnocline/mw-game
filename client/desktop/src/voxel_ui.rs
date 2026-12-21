@@ -12,6 +12,8 @@ mod machine;
 mod restore;
 #[cfg(feature = "factory")]
 mod sorter;
+#[cfg(feature = "factory")]
+mod tank;
 mod title;
 mod window_commit;
 mod window_ops;

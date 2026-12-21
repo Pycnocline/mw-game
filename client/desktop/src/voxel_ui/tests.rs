@@ -4,6 +4,8 @@
 mod open;
 #[cfg(feature = "factory")]
 mod sorter;
+#[cfg(feature = "factory")]
+mod tank;
 use super::*;
 use mw_stream::StreamConfig;
 #[cfg(feature = "factory")]

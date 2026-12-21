@@ -8,7 +8,7 @@ use mw_machine::Machine;
 use mw_world::BlockPos;
 
 /// 已登记液体的本地化名。
-fn fluid_name(key: &str) -> Option<String> {
+pub(crate) fn fluid_name(key: &str) -> Option<String> {
     let lang_key = match key {
         "water" => "play.fluid.water",
         "hydrogen" => "play.fluid.hydrogen",

@@ -1,0 +1,122 @@
+//! 储罐页：只读，列出一根连柱里每个罐的液体和存量。
+//!
+//! 界面不认识物流包，也不认识液体表。它拿到外壳排好的行（已本地化的文字、满度、是否是
+//! 玩家看着的那一格）和一行合计，只负责画出来；Esc、回车或点“关闭”都只关页，不产生设置。
+
+use crate::action::UiAction;
+use crate::draw::{Align, DrawList, Rect};
+use crate::input::{Button, Key, UiEvent};
+use crate::theme::*;
+use crate::widgets::{button, panel};
+
+/// 连柱里的一格：文字、满度（0 到 1）与是否是玩家看着的那一格。
+#[derive(Clone, Debug, PartialEq)]
+pub struct TankRow {
+    pub label: String,
+    pub fill: f32,
+    pub marked: bool,
+}
+
+const WIDTH: f32 = 300.0;
+const ROW_H: f32 = 30.0;
+const BAR_H: f32 = 8.0;
+
+pub struct TankScreen {
+    title: String,
+    rows: Vec<TankRow>,
+    total: String,
+    rect: Rect,
+    size: (f32, f32),
+    pointer: (f32, f32),
+}
+
+impl TankScreen {
+    /// `rows` 自上而下排列（外壳把连柱反过来给，最上面的罐在最上）；`total` 是合计一行。
+    pub fn new(size: (f32, f32), title: String, rows: Vec<TankRow>, total: String) -> Self {
+        let h = 28.0 + rows.len() as f32 * ROW_H + 24.0 + 26.0 + 2.0 * PAD;
+        let rect = Rect::new(
+            ((size.0 - WIDTH) / 2.0).floor().max(0.0),
+            ((size.1 - h) / 2.0).floor().max(0.0),
+            WIDTH,
+            h,
+        );
+        Self {
+            title,
+            rows,
+            total,
+            rect,
+            size,
+            pointer: (0.0, 0.0),
+        }
+    }
+
+    /// 画出来的各行，自上而下。
+    pub fn rows(&self) -> &[TankRow] {
+        &self.rows
+    }
+
+    fn close_button(&self) -> Rect {
+        Rect::new(
+            self.rect.x + PAD,
+            self.rect.bottom() - PAD - 26.0,
+            self.rect.w - 2.0 * PAD,
+            26.0,
+        )
+    }
+
+    pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
+        match *ev {
+            UiEvent::Key(Key::Escape | Key::Enter) => return vec![UiAction::Closed],
+            UiEvent::Move { x, y } => self.pointer = (x, y),
+            UiEvent::Press {
+                button: Button::Left,
+                ..
+            } if self.close_button().contains(self.pointer.0, self.pointer.1) => {
+                return vec![UiAction::Closed];
+            }
+            _ => {}
+        }
+        vec![]
+    }
+
+    pub fn draw(&self, out: &mut DrawList) {
+        out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
+        panel(out, self.rect, &self.title);
+        for (i, row) in self.rows.iter().enumerate() {
+            let y = self.rect.y + 28.0 + i as f32 * ROW_H;
+            let x = self.rect.x + PAD;
+            let w = self.rect.w - 2.0 * PAD;
+            let cell = Rect::new(x, y, w, ROW_H - 4.0);
+            out.fill(cell, SLOT);
+            out.frame(
+                cell,
+                if row.marked { ACCENT } else { PANEL_EDGE },
+                if row.marked { 2.0 } else { 1.0 },
+            );
+            out.text(x + 6.0, y + 4.0, &row.label, TEXT_SIZE, TEXT, Align::Left);
+            let bar = Rect::new(x + 6.0, y + ROW_H - 4.0 - BAR_H - 3.0, w - 12.0, BAR_H);
+            out.fill(bar, PANEL_EDGE);
+            let fill = row.fill.clamp(0.0, 1.0);
+            if fill > 0.0 {
+                out.fill(Rect::new(bar.x, bar.y, bar.w * fill, bar.h), GOOD);
+            }
+        }
+        let y = self.rect.y + 28.0 + self.rows.len() as f32 * ROW_H + 4.0;
+        out.text(
+            self.rect.x + PAD,
+            y,
+            &self.total,
+            TEXT_SIZE,
+            TEXT_DIM,
+            Align::Left,
+        );
+        let close = self.close_button();
+        button(
+            out,
+            close,
+            &crate::i18n::tr("ui.label.close"),
+            close.contains(self.pointer.0, self.pointer.1),
+            true,
+        );
+    }
+}

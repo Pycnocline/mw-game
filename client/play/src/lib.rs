@@ -41,6 +41,8 @@ pub mod dimension;
 mod dimension_api;
 #[cfg(feature = "factory")]
 mod sorter_api;
+#[cfg(feature = "factory")]
+mod tank_api;
 pub use dimension_api::main_dimension_slug;
 mod dimension_clock;
 mod dimension_landing;
@@ -173,12 +175,14 @@ pub use labeler_use::{LabelRequest, LABELER_ITEM};
 pub use life::{Death, VitalsView};
 pub use look_extra::{LookLine, LookProvider, LookTarget};
 pub use look_info::LookInfo;
+#[cfg(feature = "factory")]
+pub use tank_api::fluid_label;
 pub use models::conduit_group;
 pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
 pub use mw_factory_host::{
     filter_item, list_item, recipe_item, use_notice_key, GeneratorFuel, GeneratorWindow, Industry,
-    MachineWindow, PipeWindow, RecipeRow, WindowState, FILTER_PREFIX, LIST_PREFIX,
+    MachineWindow, PipeWindow, RecipeRow, TankCell, TankWindow, WindowState, FILTER_PREFIX, LIST_PREFIX,
 };
 pub use mw_runtime::profile::{SimMode, WorldProfile};
 pub use mw_runtime::{

@@ -58,6 +58,15 @@ impl VoxelUi {
             }
         }
         #[cfg(feature = "factory")]
+        if let Some(pos) = out.tank.take() {
+            if self.local.online {
+                // 联机与机器窗口同一条路：向服务端查询，内容到了再开储罐页。
+                self.local.machine_request = Some(pos);
+            } else {
+                self.open_tank(game, pos);
+            }
+        }
+        #[cfg(feature = "factory")]
         if let Some(req) = out.label.take() {
             self.open_label(game, req.pos, req.tag);
         }

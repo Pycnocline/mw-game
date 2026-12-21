@@ -45,12 +45,17 @@ ui.label.icon = 图标
 ui.label.color = 颜色
 ui.label.apply = 应用
 ui.label.cancel = 取消
+ui.label.close = 关闭
 ui.list.candidates = 点物品加进选中的一行，点名单里的物品取消
 ui.list.title.sorter = 分拣管
 ui.list.row.exit = 出口 {n}
 ui.list.row.filter = 入口过滤
 desk.vui.sorter_applied = 已设置分拣名单
 desk.vui.sorter_failed = 分拣名单没设成：{err}
+ui.tank.title = 储罐
+ui.tank.row_empty = 空 · 容量 {cap} 毫升
+ui.tank.row_fluid = {name} · {amount} / {cap} 毫升
+ui.tank.total = 连柱合计 {amount} / {cap} 毫升
 
 ui.recipe.title = 配方查询
 ui.recipe.search_hint = 输入名称搜索

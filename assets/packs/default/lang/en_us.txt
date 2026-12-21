@@ -45,12 +45,17 @@ ui.label.icon = Icon
 ui.label.color = Color
 ui.label.apply = Apply
 ui.label.cancel = Cancel
+ui.label.close = Close
 ui.list.candidates = Click an item to add it to the selected row; click a listed item to remove it
 ui.list.title.sorter = Sorter pipe
 ui.list.row.exit = Exit {n}
 ui.list.row.filter = Entry filter
 desk.vui.sorter_applied = Sorter lists updated
 desk.vui.sorter_failed = Could not set the sorter lists: {err}
+ui.tank.title = Storage tank
+ui.tank.row_empty = Empty · capacity {cap} mL
+ui.tank.row_fluid = {name} · {amount} / {cap} mL
+ui.tank.total = Column total {amount} / {cap} mL
 
 ui.recipe.title = Recipes
 ui.recipe.search_hint = Search by name
