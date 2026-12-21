@@ -269,6 +269,93 @@
    "tanks_out": [
     16000
    ]
+  },
+  {
+   "block": "base:electrolyzer_t2",
+   "station": "electrolyzer_t2",
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    8000
+   ],
+   "tanks_out": [
+    8000,
+    4000
+   ]
+  },
+  {
+   "block": "base:electrolyzer_t3",
+   "station": "electrolyzer_t3",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    16000
+   ],
+   "tanks_out": [
+    16000,
+    8000
+   ]
+  },
+  {
+   "block": "base:electrolyzer_t4",
+   "station": "electrolyzer_t4",
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    32000
+   ],
+   "tanks_out": [
+    32000,
+    16000
+   ]
+  },
+  {
+   "block": "base:water_pump_t2",
+   "station": "water_pump_t2",
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [],
+   "tanks_out": [
+    8000
+   ]
+  },
+  {
+   "block": "base:water_pump_t3",
+   "station": "water_pump_t3",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [],
+   "tanks_out": [
+    16000
+   ]
+  },
+  {
+   "block": "base:water_pump_t4",
+   "station": "water_pump_t4",
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [],
+   "tanks_out": [
+    32000
+   ]
   }
  ],
  "fluid_recipes": [
@@ -439,6 +526,114 @@
    ],
    "time_ms": 8000,
    "energy": 2560
+  },
+  {
+   "key": "split_water_t2",
+   "station": "electrolyzer_t2",
+   "inputs": [
+    [
+     "water",
+     2000
+    ]
+   ],
+   "outputs": [
+    [
+     "hydrogen",
+     1600
+    ],
+    [
+     "oxygen",
+     400
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 160
+  },
+  {
+   "key": "split_water_t3",
+   "station": "electrolyzer_t3",
+   "inputs": [
+    [
+     "water",
+     4000
+    ]
+   ],
+   "outputs": [
+    [
+     "hydrogen",
+     3200
+    ],
+    [
+     "oxygen",
+     800
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 320
+  },
+  {
+   "key": "split_water_t4",
+   "station": "electrolyzer_t4",
+   "inputs": [
+    [
+     "water",
+     8000
+    ]
+   ],
+   "outputs": [
+    [
+     "hydrogen",
+     6400
+    ],
+    [
+     "oxygen",
+     1600
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 640
+  },
+  {
+   "key": "pump_water_t2",
+   "station": "water_pump_t2",
+   "inputs": [],
+   "outputs": [
+    [
+     "water",
+     2000
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80,
+   "source": true
+  },
+  {
+   "key": "pump_water_t3",
+   "station": "water_pump_t3",
+   "inputs": [],
+   "outputs": [
+    [
+     "water",
+     4000
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 160,
+   "source": true
+  },
+  {
+   "key": "pump_water_t4",
+   "station": "water_pump_t4",
+   "inputs": [],
+   "outputs": [
+    [
+     "water",
+     8000
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 320,
+   "source": true
   }
  ]
 }
