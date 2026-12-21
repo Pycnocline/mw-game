@@ -22,7 +22,31 @@ pub(crate) const LATE: &[&str] = &[
     "landmark_boulder",
     "landmark_spire",
     "landmark_arch",
+    // 放置规则（#1669）追加：遗迹档案柜、外域露头、基础矿露头。只在末尾追加，不改已有顺序。
+    "ruin_archive",
+    "ruin_archive_far",
+    "ruin_archive_deep",
+    "outcrop_titanium",
+    "outcrop_tungsten",
+    "outcrop_iridium",
+    "outcrop_reef_crystal",
+    "outcrop_reef_slag",
+    "outcrop_generic",
+    "outcrop_iron",
+    "outcrop_copper",
+    "outcrop_coal",
+    "outcrop_tin",
+    "outcrop_zinc",
+    "outcrop_nickel",
+    "outcrop_sulfur",
+    "outcrop_quartz",
+    "outcrop_gold",
+    "outcrop_lead",
+    "outcrop_silver",
 ];
+
+/// 由其他模块登记的方块：照常进 `Generators` 的方块表，但不再进运行时的登记名单，免得重复登记。
+pub(crate) const OWNED_ELSEWHERE: &[&str] = &["outcrop_generic"];
 
 /// 按名称查出后期地形阶段的方块编号。
 pub(crate) fn late_blocks(blocks: &Registry) -> Result<LateBlocks, String> {

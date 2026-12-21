@@ -38,8 +38,9 @@ fn late_blocks_are_appended_after_every_existing_block() {
     for n in ["hardpan", "mud", "stalagmite", "landmark_arch"] {
         assert!(id(&plain, n) > last_old, "{n}");
     }
-    // 连续 17 个，顺序同 late.rs 的名单：硬土层在前、石拱在末。
+    // 地形部分连续 17 个，顺序同 late.rs 的名单：硬土层在前、石拱在末；其后追加放置方块。
     assert_eq!(id(&plain, "landmark_arch") - id(&plain, "hardpan"), 16);
+    assert_eq!(id(&plain, "ruin_archive"), id(&plain, "landmark_arch") + 1);
 }
 
 #[test]

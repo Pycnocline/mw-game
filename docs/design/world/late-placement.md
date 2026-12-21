@@ -1,0 +1,28 @@
+# 世界后期放置规则（#1669）
+
+放置规则的设计与取舍见 Issue #1669。本文只登记落地后的固定内容，所有数值是暂定值，标“待平衡”。
+
+## 方块名单
+
+`mw-mod-worldext` 的 `Generators` 自带方块表，后期名单 `LATE` 只在末尾追加。放置规则追加 20 个：
+
+| 组 | 方块 |
+| --- | --- |
+| 遗迹档案柜 | `ruin_archive`、`ruin_archive_far`、`ruin_archive_deep` |
+| 外域露头 | `outcrop_titanium`、`outcrop_tungsten`、`outcrop_iridium`、`outcrop_reef_crystal`、`outcrop_reef_slag` |
+| 基础矿露头 | `outcrop_generic`，及 `outcrop_iron` 到 `outcrop_silver` 共 11 种 |
+
+`ruin_archive`、`outcrop_generic` 与 11 种基础矿露头在前期世界分组里登记，`ruin_archive_far`、`ruin_archive_deep` 与 5 个外域露头在世界扩展包登记。`crates/mw-packs/tests/worldext_ids.rs` 核对两边名称齐全、先后一致。
+
+## 盐值
+
+随机量只经 `hash3(seed, 盐, x, y, z)` 派生，不同用途用不同盐，不写 `below(h >> k, n)`。
+
+| 盐 | 用途 | 所在模块 |
+| --- | --- | --- |
+| `0x308` | 陆地露头候选列的 x 偏移 | `mw-worldgen` `ores.rs` |
+| `0x309` | 陆地露头候选列的 z 偏移（新增） | `mw-worldgen` `ores.rs` |
+| `ROOMS + 9` | 遗迹每层档案柜的房间（新增，后续 PR 落地） | `mw-ruins` `plan.rs` |
+| `0x4f42_0000` + 区域序号 | 轨道位（待定，暂不实现） | `mw-oredist` |
+
+新增盐值在对应 PR 里同步补入本表。
