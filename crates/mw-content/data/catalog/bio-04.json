@@ -649,7 +649,10 @@
       "tier": "0",
       "role": "霜蜂品种的产物（隐性，中心温湿 寒/常）：霜晶蜂巢 300；寒地野蜂巢野外得到，不靠突变；离心得 冰屑 2、蜂蜡 1/4",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:comb_frost"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -664,7 +667,10 @@
       "tier": "0",
       "role": "沼蜂品种的产物（显性，中心温湿 温/湿）：沼泽蜂巢 300；湿地野蜂巢野外得到，不靠突变；离心得 泥炭 1/2、蜂蜡 1/4",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:comb_marsh"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -679,7 +685,10 @@
       "tier": "0",
       "role": "洞蜂品种的产物（隐性，中心温湿 凉/常）：洞穴蜂巢 250、蜂胶 80；深层野蜂巢野外得到，不靠突变；离心得 菇 1、蜂胶 1/4",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:comb_deep"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -694,7 +703,10 @@
       "tier": "2",
       "role": "糖蜂品种的产物（显性，中心温湿 暖/常）：甜蜜蜂巢 300；原野 × 花蜜，概率 1,200，湿度不低于常；离心得 糖 1、蜂蜡 1/4",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:comb_sugar"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -709,7 +721,10 @@
       "tier": "2",
       "role": "乳蜂品种的产物（显性，中心温湿 凉/湿）：乳白蜂巢 300；林荫 × 花蜜，概率 1,000，湿度不低于湿；离心得 鲜奶 1/2、蜂蜡 1/4",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:comb_milk"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -724,7 +739,10 @@
       "tier": "2",
       "role": "蜡蜂品种的产物（隐性，中心温湿 温/常）：蜡质蜂巢 350；糖蜂 × 乳蜂，概率 900；离心得 蜂蜡 1",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:comb_wax"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -739,7 +757,10 @@
       "tier": "2",
       "role": "果蜂品种的产物（显性，中心温湿 温/常）：果香蜂巢 300；糖蜂 × 林荫，概率 900，近旁 4 格内有果木树叶；离心得 果泥 1/2、蜂蜡 1/4",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:comb_fruit"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -754,7 +775,10 @@
       "tier": "2",
       "role": "籽蜂品种的产物（显性，中心温湿 温/干）：谷籽蜂巢 250；糖蜂 × 原野，概率 900，近旁 4 格内有作物架；离心得 野生种子袋 1/4（按所在区域作物表抽取）、蜂蜡 1/4",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:comb_seed"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -769,7 +793,10 @@
       "tier": "3",
       "role": "肥蜂品种的产物（隐性，中心温湿 暖/常）：腐熟蜂巢 300；乳蜂 × 原野，概率 800，近旁 4 格内有堆肥桶；离心得 肥料 1/4、蜂蜡 1/4",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:comb_compost"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -784,7 +811,10 @@
       "tier": "3",
       "role": "骨蜂品种的产物（隐性，中心温湿 凉/干）：骨质蜂巢 250；乳蜂 × 肥蜂，概率 700；离心得 骨粉 1/2、蜂蜡 1/4",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:comb_bone"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -799,7 +829,10 @@
       "tier": "3",
       "role": "油蜂品种的产物（隐性，中心温湿 温/常）：油润蜂巢 250；籽蜂 × 果蜂，概率 700；离心得 植物油 1/2、蜂蜡 1/4",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:comb_oil"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -814,7 +847,10 @@
       "tier": "3",
       "role": "酒蜂品种的产物（隐性，中心温湿 暖/湿）：酒香蜂巢 250；果蜂 × 糖蜂，概率 700，蜂箱接入的储罐内有乙醇 1 份（突变时消耗）；离心得 乙醇 1/2、蜂蜡 1/4",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:comb_ferment"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -829,7 +865,10 @@
       "tier": "3",
       "role": "琥珀蜂品种的产物（隐性，中心温湿 暖/湿）：琥珀蜂巢 250；蜡蜂 × 林荫，概率 700，近旁 4 格内有树脂树原木；离心得 树脂 1/2、蜂蜡 1/4",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:comb_amber"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -844,7 +883,10 @@
       "tier": "3",
       "role": "丝蜂品种的产物（隐性，中心温湿 温/常）：蚕丝蜂巢 200；蜡蜂 × 肥蜂，概率 600；离心得 丝线 1、蜂蜡 1/4",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:comb_silk"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -859,7 +901,10 @@
       "tier": "3",
       "role": "红蜂品种的产物（隐性，中心温湿 温/常）：赤彩蜂巢 250；果蜂 × 籽蜂，概率 500，近旁 4 格内有红花；离心得 红染料 1",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:comb_dye_red"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -874,7 +919,10 @@
       "tier": "3",
       "role": "黄蜂品种的产物（隐性，中心温湿 温/常）：黄彩蜂巢 250；果蜂 × 籽蜂，概率 500，近旁 4 格内有黄花（同组合按表序依次判定）；离心得 黄染料 1",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:comb_dye_yellow"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -889,7 +937,10 @@
       "tier": "3",
       "role": "蓝蜂品种的产物（隐性，中心温湿 温/常）：蓝彩蜂巢 250；果蜂 × 籽蜂，概率 500，近旁 4 格内有蓝花（同组合按表序依次判定）；离心得 蓝染料 1",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:comb_dye_blue"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -904,7 +955,10 @@
       "tier": "0",
       "role": "木制蜂箱的手工模块：湿度带平移一档，耐久同其他蜂框，每周期扣 1 点，共 60 点；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:hive_frame_humid"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -919,7 +973,10 @@
       "tier": "0",
       "role": "木制蜂箱的手工模块：突变概率 ×1.5，寿命 −2 周期，耐久同上；风险与回报并存；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:hive_frame_mutate"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -934,7 +991,10 @@
       "tier": "0",
       "role": "木制蜂箱的手工模块：本箱不发生突变，基因位照常遗传，用于把已纯化的品系保持下去；耐久同上；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:hive_frame_stable"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -949,7 +1009,10 @@
       "tier": "3",
       "role": "工业蜂场模块：突变概率 ×1.5，每 4 次产下后代消耗 1 份诱变剂，追加功率每秒 6，上限 1 个，与稳定模块互斥；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:apiary_module_mutate"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -964,7 +1027,10 @@
       "tier": "3",
       "role": "工业蜂场模块：本场不发生突变，追加功率每秒 2，上限 1 个，与增变模块互斥；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:apiary_module_stable"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -979,7 +1045,10 @@
       "tier": "3",
       "role": "工业蜂场模块：树木授粉半径由 6 格增至 12 格，授粉概率 800 增至 1,600，追加功率每秒 4，上限 1 个；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:apiary_module_pollinate"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -994,7 +1063,10 @@
       "tier": "3",
       "role": "工业蜂场模块：花粉团产出由 200 增至 600 千分件并自动进输出格，追加功率每秒 2，上限 1 个；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:apiary_module_sieve"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -1009,7 +1081,10 @@
       "tier": "0",
       "role": "手持：指向 128 格内最近的野生蜂巢，可按已鉴定过的品种过滤；找不到时提示“范围内没有”；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:tool_hive_locator"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -1159,7 +1234,10 @@
       "tier": "3",
       "role": "调味配料，不计饱足与营养；乙醇经醋菌发酵所得；腌制的可选配料，加入不改变饱足值，只让该道腌菜在食谱图鉴里记为另一道；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:vinegar"
+      ]
     }
   ]
 }

@@ -18,7 +18,10 @@
       "tier": "0",
       "role": "蔬果作物；温度 凉±1，湿度 常±1；3×54,000 毫秒；基础 1,400 千分件；提议",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:crop_leek"
+      ]
     },
     {
       "file": "content-supplement",
@@ -33,7 +36,10 @@
       "tier": "0",
       "role": "蔬果作物，榨糖；温度 凉±1，湿度 常±1；4×60,000 毫秒；基础 1,300 千分件；提议",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:crop_beet"
+      ]
     },
     {
       "file": "content-supplement",
@@ -48,7 +54,10 @@
       "tier": "0",
       "role": "谷物作物，酿造与饲料；温度 凉±1（寒至温），湿度 干±1（干至常）；4×60,000 毫秒；基础 1,400 千分件；提议",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:crop_barley"
+      ]
     },
     {
       "file": "content-supplement",
@@ -63,7 +72,10 @@
       "tier": "0",
       "role": "纤维作物，产棉絮；温度 暖±1（温至炽），湿度 常±1；4×60,000 毫秒；基础 1,000 千分件；提议",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:crop_cotton"
+      ]
     },
     {
       "file": "content-supplement",
@@ -78,7 +90,10 @@
       "tier": "0",
       "role": "油料作物，榨植物油；温度 温±1（凉至暖），湿度 常±1；4×60,000 毫秒；基础 1,100 千分件；提议",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:crop_sunseed"
+      ]
     },
     {
       "file": "content-supplement",
@@ -93,7 +108,10 @@
       "tier": "0",
       "role": "调味作物，只作配料；温度 温±2，湿度 常±1；3×50,000 毫秒；基础 1,200 千分件；提议",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:crop_herb"
+      ]
     },
     {
       "file": "content-supplement",
@@ -108,7 +126,10 @@
       "tier": "0",
       "role": "蔬果作物，要求光照“夜”（头顶无天光或夜间），温室槽内视为满足；温度 凉±1（寒至温），湿度 湿±1（常至湿）；3×50,000 毫秒；基础 1,500 千分件；提议",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:crop_shroom"
+      ]
     },
     {
       "file": "content-supplement",
@@ -123,7 +144,10 @@
       "tier": "0",
       "role": "葱的种子袋，携带长势、结实、抗性三项性状（0–15）；割草或野生菜园偶得",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:seed_leek"
+      ]
     },
     {
       "file": "content-supplement",
@@ -138,7 +162,10 @@
       "tier": "0",
       "role": "甜菜的种子袋，携带长势、结实、抗性三项性状（0–15）；割草或野生菜园偶得",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:seed_beet"
+      ]
     },
     {
       "file": "content-supplement",
@@ -153,7 +180,10 @@
       "tier": "0",
       "role": "大麦的种子袋，携带长势、结实、抗性三项性状（0–15）；割草或野生菜园偶得",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:seed_barley"
+      ]
     },
     {
       "file": "content-supplement",
@@ -168,7 +198,10 @@
       "tier": "0",
       "role": "棉的种子袋，携带长势、结实、抗性三项性状（0–15）；割草或野生菜园偶得",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:seed_cotton"
+      ]
     },
     {
       "file": "content-supplement",
@@ -183,7 +216,10 @@
       "tier": "0",
       "role": "葵籽的种子袋，携带长势、结实、抗性三项性状（0–15）；割草或野生菜园偶得",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:seed_sunseed"
+      ]
     },
     {
       "file": "content-supplement",
@@ -198,7 +234,10 @@
       "tier": "0",
       "role": "香草的种子袋，携带长势、结实、抗性三项性状（0–15）；割草或野生菜园偶得",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:seed_herb"
+      ]
     },
     {
       "file": "content-supplement",
@@ -213,7 +252,10 @@
       "tier": "0",
       "role": "菇的种子袋，携带长势、结实、抗性三项性状（0–15）；割草或野生菜园偶得",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:seed_shroom"
+      ]
     },
     {
       "file": "content-supplement",
@@ -228,7 +270,10 @@
       "tier": "0",
       "role": "蔬果食材，饱足值 1；收获物；可作配料",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:produce_leek"
+      ]
     },
     {
       "file": "content-supplement",
@@ -243,7 +288,10 @@
       "tier": "0",
       "role": "蔬果食材，饱足值 1；收获物；榨得糖",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:produce_beet"
+      ]
     },
     {
       "file": "content-supplement",
@@ -258,7 +306,10 @@
       "tier": "0",
       "role": "谷物食材，饱足值 2；收获物；磨粉或酿造",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:produce_barley"
+      ]
     },
     {
       "file": "content-supplement",
@@ -273,7 +324,10 @@
       "tier": "0",
       "role": "纤维原料，不可食用；收获物；纺车纺成纱线",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:produce_cotton"
+      ]
     },
     {
       "file": "content-supplement",
@@ -288,7 +342,10 @@
       "tier": "0",
       "role": "油料，不可食用；收获物；榨成植物油",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:produce_sunseed"
+      ]
     },
     {
       "file": "content-supplement",
@@ -303,7 +360,10 @@
       "tier": "0",
       "role": "调味配料，饱足值 0，只可作配料；收获物；晾干得香料",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:produce_herb"
+      ]
     },
     {
       "file": "content-supplement",
@@ -318,7 +378,10 @@
       "tier": "0",
       "role": "蔬果食材，饱足值 1；收获物；野外菌丛亦可采",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:produce_shroom"
+      ]
     },
     {
       "file": "content-supplement",
@@ -333,7 +396,10 @@
       "tier": "0",
       "role": "糖枫树苗；凉至温；装上汁嘴后持续渗出枫汁；耐温 温±1；主要产出：枫汁",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:sapling_maple"
+      ]
     },
     {
       "file": "content-supplement",
@@ -378,7 +444,10 @@
       "tier": "0",
       "role": "巨杉树苗；寒至温的湿润区；材积性状基础值高，生长慢；耐温 凉±1；主要产出：木材",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:sapling_giant"
+      ]
     },
     {
       "file": "content-supplement",
@@ -513,7 +582,10 @@
       "tier": "0",
       "role": "枫汁在炊具或熔炉里煮浓所得，4 份枫汁得 1 份；可直接作甜味配料或熬成糖",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:syrup_maple"
+      ]
     },
     {
       "file": "content-supplement",
@@ -528,7 +600,10 @@
       "tier": "0",
       "role": "手持工具：从水源装水，浇灌所点方块 3×3 范围的农田，使其按湿润计 10 分钟；早期补水，不替代水源或照料器",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:tool_watering_can"
+      ]
     },
     {
       "file": "content-supplement",
@@ -573,7 +648,10 @@
       "tier": "1",
       "role": "1/4 份加 50 点养分；由肥料与骨粉合成；提议",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:fertilizer_rich"
+      ]
     },
     {
       "file": "content-supplement",
@@ -588,7 +666,10 @@
       "tier": "0",
       "role": "淘汰家畜所得，也可由模拟舱的骨片磨成；肥料的升级原料",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:bone_meal"
+      ]
     },
     {
       "file": "content-supplement",
@@ -603,7 +684,10 @@
       "tier": "2",
       "role": "插入农场管理器后管理作物；多个模块可处理不同作物区；提议",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:farm_module_crop_t2"
+      ]
     },
     {
       "file": "content-supplement",
@@ -618,7 +702,10 @@
       "tier": "2",
       "role": "插入农场管理器后种植并收获树木，树苗按基因位择优；提议",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:farm_module_tree_t2"
+      ]
     },
     {
       "file": "content-supplement",
@@ -693,7 +780,10 @@
       "tier": "0",
       "role": "手持工具：采集野生蜂巢，得 1 只母蜂与若干只雄蜂，巢保留并在 15 分钟后可再采",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:tool_hive_scoop"
+      ]
     },
     {
       "file": "content-supplement",
@@ -708,7 +798,10 @@
       "tier": "0",
       "role": "木制蜂箱的手工模块：产出加成 +20，每个周期扣 1 点耐久，共 60 点；提议",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:hive_frame_yield"
+      ]
     },
     {
       "file": "content-supplement",
@@ -723,7 +816,10 @@
       "tier": "0",
       "role": "木制蜂箱的手工模块：寿命 +4 周期，耐久同上；提议",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:hive_frame_life"
+      ]
     },
     {
       "file": "content-supplement",
@@ -738,7 +834,10 @@
       "tier": "0",
       "role": "木制蜂箱的手工模块：温度带平移一档，耐久同上；提议",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:hive_frame_climate"
+      ]
     },
     {
       "file": "content-supplement",
@@ -753,7 +852,10 @@
       "tier": "2",
       "role": "花蜜蜂巢离心的次级产物，蜂场延寿模块与驯化剂的原料；基础 100 千分件",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:royal_jelly"
+      ]
     },
     {
       "file": "content-supplement",
@@ -768,7 +870,10 @@
       "tier": "0",
       "role": "蜂箱每周期以 200 千分件附带产出；手持对树叶使用可手工授粉，与蜂群授粉同效",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:pollen_cluster"
+      ]
     },
     {
       "file": "content-supplement",
@@ -873,7 +978,10 @@
       "tier": "0",
       "role": "肉蛋食材，饱足值 2",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:fish_raw"
+      ]
     },
     {
       "file": "content-supplement",
@@ -888,7 +996,10 @@
       "tier": "1",
       "role": "麸皮、草料与谷物混合；1 份代替 2 份草料，家畜周期缩短 10%；提议",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:feed_mix"
+      ]
     },
     {
       "file": "content-supplement",
@@ -903,7 +1014,10 @@
       "tier": "0",
       "role": "磨粉的副产物，可喂家畜或合成配合饲料",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:bran"
+      ]
     },
     {
       "file": "content-supplement",
@@ -918,7 +1032,10 @@
       "tier": "0",
       "role": "淘汰家畜所得，纺织与鞣制原料",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:hide"
+      ]
     },
     {
       "file": "content-supplement",
@@ -933,7 +1050,10 @@
       "tier": "0",
       "role": "淘汰羽禽所得，装饰与填充原料",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:feather"
+      ]
     },
     {
       "file": "content-supplement",
@@ -948,7 +1068,10 @@
       "tier": "0",
       "role": "鲜奶在搅乳桶静置所得，乳品食材，饱足值 2",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:cream"
+      ]
     },
     {
       "file": "content-supplement",
@@ -963,7 +1086,10 @@
       "tier": "0",
       "role": "奶油在搅乳桶搅成，乳品食材，饱足值 1，可作配料",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:butter"
+      ]
     },
     {
       "file": "content-supplement",
@@ -978,7 +1104,10 @@
       "tier": "0",
       "role": "鲜奶在发酵坛凝成，乳品食材，饱足值 3",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:cheese"
+      ]
     },
     {
       "file": "content-supplement",
@@ -1038,7 +1167,10 @@
       "tier": "0",
       "role": "绒毛、棉絮或纤维纺成，织布原料",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:yarn"
+      ]
     },
     {
       "file": "content-supplement",
@@ -1053,7 +1185,10 @@
       "tier": "0",
       "role": "纱线织成；早期过滤、绷带与旗帜原料，归材料类消费",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:cloth"
+      ]
     },
     {
       "file": "content-supplement",
@@ -1143,7 +1278,10 @@
       "tier": "0",
       "role": "谷物食材，饱足值 2，由大麦磨成",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:flour_barley"
+      ]
     },
     {
       "file": "content-supplement",
@@ -1158,7 +1296,10 @@
       "tier": "0",
       "role": "甜味配料，饱足值 1：甜菜榨汁、枫糖浆熬干所得；属“调味”，不计营养类别",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:sugar"
+      ]
     },
     {
       "file": "content-supplement",
@@ -1173,7 +1314,10 @@
       "tier": "1",
       "role": "调味配料，不计饱足与营养；由盐水蒸发所得，来源归矿物与流体类；提议",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:salt"
+      ]
     },
     {
       "file": "content-supplement",
@@ -1203,7 +1347,10 @@
       "tier": "0",
       "role": "香草叶晾干所得，汤的可选配料，不计饱足",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:spice_herb"
+      ]
     },
     {
       "file": "content-supplement",
@@ -1218,7 +1365,10 @@
       "tier": "0",
       "role": "辣椒晾干所得，汤与煎的可选配料；提议",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:spice_chili"
+      ]
     }
   ]
 }

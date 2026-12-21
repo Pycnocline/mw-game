@@ -23,7 +23,10 @@
         "craft": "汤",
         "satiety": "5",
         "groups": "蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_soup_pumpkin"
+      ]
     },
     {
       "file": "content-supplement",
@@ -43,7 +46,10 @@
         "craft": "汤",
         "satiety": "5",
         "groups": "蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_soup_potato"
+      ]
     },
     {
       "file": "content-supplement",
@@ -63,7 +69,10 @@
         "craft": "汤",
         "satiety": "2",
         "groups": "蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_soup_tomato"
+      ]
     },
     {
       "file": "content-supplement",
@@ -83,7 +92,10 @@
         "craft": "汤",
         "satiety": "2",
         "groups": "蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_soup_shroom"
+      ]
     },
     {
       "file": "content-supplement",
@@ -103,7 +115,10 @@
         "craft": "沙拉",
         "satiety": "2",
         "groups": "蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_salad_tomato_cabbage"
+      ]
     },
     {
       "file": "content-supplement",
@@ -123,7 +138,10 @@
         "craft": "沙拉",
         "satiety": "2",
         "groups": "蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_salad_carrot_leek"
+      ]
     },
     {
       "file": "content-supplement",
@@ -143,7 +161,10 @@
         "craft": "沙拉",
         "satiety": "4",
         "groups": "蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_salad_bean_potato"
+      ]
     },
     {
       "file": "content-supplement",
@@ -163,7 +184,10 @@
         "craft": "粥",
         "satiety": "4",
         "groups": "谷物"
-      }
+      },
+      "existing": [
+        "base:dish_porridge_rice"
+      ]
     },
     {
       "file": "content-supplement",
@@ -183,7 +207,10 @@
         "craft": "粥",
         "satiety": "5",
         "groups": "谷物、蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_porridge_rice_berry"
+      ]
     },
     {
       "file": "content-supplement",
@@ -203,7 +230,10 @@
         "craft": "粥",
         "satiety": "6",
         "groups": "谷物、乳品"
-      }
+      },
+      "existing": [
+        "base:dish_porridge_maize_milk"
+      ]
     },
     {
       "file": "content-supplement",
@@ -223,7 +253,10 @@
         "craft": "粥",
         "satiety": "4",
         "groups": "谷物"
-      }
+      },
+      "existing": [
+        "base:dish_porridge_barley"
+      ]
     },
     {
       "file": "content-supplement",
@@ -243,7 +276,10 @@
         "craft": "面",
         "satiety": "5",
         "groups": "谷物"
-      }
+      },
+      "existing": [
+        "base:dish_noodle_wheat"
+      ]
     },
     {
       "file": "content-supplement",
@@ -263,7 +299,10 @@
         "craft": "面",
         "satiety": "7",
         "groups": "谷物、肉蛋"
-      }
+      },
+      "existing": [
+        "base:dish_noodle_wheat_egg"
+      ]
     },
     {
       "file": "content-supplement",
@@ -283,7 +322,10 @@
         "craft": "面",
         "satiety": "9",
         "groups": "谷物、肉蛋"
-      }
+      },
+      "existing": [
+        "base:dish_noodle_wheat_meat"
+      ]
     },
     {
       "file": "content-supplement",
@@ -303,7 +345,10 @@
         "craft": "面",
         "satiety": "6",
         "groups": "谷物、蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_noodle_rye_tomato"
+      ]
     },
     {
       "file": "content-supplement",
@@ -323,7 +368,10 @@
         "craft": "派",
         "satiety": "7",
         "groups": "谷物、蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_pie_wheat_berry"
+      ]
     },
     {
       "file": "content-supplement",
@@ -343,7 +391,10 @@
         "craft": "派",
         "satiety": "10",
         "groups": "谷物、蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_pie_wheat_pumpkin"
+      ]
     },
     {
       "file": "content-supplement",
@@ -363,7 +414,10 @@
         "craft": "派",
         "satiety": "7",
         "groups": "谷物、蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_pie_wheat_fruit"
+      ]
     },
     {
       "file": "content-supplement",
@@ -383,7 +437,10 @@
         "craft": "派",
         "satiety": "10",
         "groups": "谷物、蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_pie_maize_pumpkin"
+      ]
     },
     {
       "file": "content-supplement",
@@ -403,7 +460,10 @@
         "craft": "糖点",
         "satiety": "2",
         "groups": "蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_sweet_berry"
+      ]
     },
     {
       "file": "content-supplement",
@@ -423,7 +483,10 @@
         "craft": "糖点",
         "satiety": "2",
         "groups": "蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_sweet_melon"
+      ]
     },
     {
       "file": "content-supplement",
@@ -443,7 +506,10 @@
         "craft": "糖点",
         "satiety": "3",
         "groups": "蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_sweet_pumpkin"
+      ]
     },
     {
       "file": "content-supplement",
@@ -463,7 +529,10 @@
         "craft": "糖点",
         "satiety": "2",
         "groups": "蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_sweet_fruit"
+      ]
     },
     {
       "file": "content-supplement",
@@ -483,7 +552,10 @@
         "craft": "蒸点",
         "satiety": "4",
         "groups": "谷物"
-      }
+      },
+      "existing": [
+        "base:dish_steam_wheat"
+      ]
     },
     {
       "file": "content-supplement",
@@ -503,7 +575,10 @@
         "craft": "蒸点",
         "satiety": "9",
         "groups": "谷物、肉蛋"
-      }
+      },
+      "existing": [
+        "base:dish_steam_wheat_meat"
+      ]
     },
     {
       "file": "content-supplement",
@@ -523,7 +598,10 @@
         "craft": "蒸点",
         "satiety": "7",
         "groups": "谷物、蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_steam_rice_bean"
+      ]
     },
     {
       "file": "content-supplement",
@@ -543,7 +621,10 @@
         "craft": "酿",
         "satiety": "2",
         "groups": "无（计入饮食多样次数）"
-      }
+      },
+      "existing": [
+        "base:dish_brew_honey"
+      ]
     },
     {
       "file": "content-supplement",
@@ -563,7 +644,10 @@
         "craft": "酿",
         "satiety": "2",
         "groups": "蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_brew_berry"
+      ]
     },
     {
       "file": "content-supplement",
@@ -583,7 +667,10 @@
         "craft": "酿",
         "satiety": "4",
         "groups": "谷物"
-      }
+      },
+      "existing": [
+        "base:dish_brew_barley"
+      ]
     },
     {
       "file": "content-supplement",
@@ -603,7 +690,10 @@
         "craft": "煎",
         "satiety": "2",
         "groups": "肉蛋"
-      }
+      },
+      "existing": [
+        "base:dish_fry_fish"
+      ]
     },
     {
       "file": "content-supplement",
@@ -623,7 +713,10 @@
         "craft": "煎",
         "satiety": "3",
         "groups": "肉蛋、蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_fry_fish_tomato"
+      ]
     },
     {
       "file": "content-supplement",
@@ -653,7 +746,10 @@
       "tier": "0",
       "role": "手持容器，12 格，只能装种子、食材与饲料；采摘时自动入篮；提议",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:tool_basket"
+      ]
     },
     {
       "file": "content-supplement",

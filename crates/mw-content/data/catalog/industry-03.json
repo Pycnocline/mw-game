@@ -89,7 +89,10 @@
       "role": "卤水拆出的盐，作调味与化工原料",
       "origin": "生物类",
       "phase": "later",
-      "owner": "bio"
+      "owner": "bio",
+      "existing": [
+        "base:salt"
+      ]
     },
     {
       "file": "content-supplement",

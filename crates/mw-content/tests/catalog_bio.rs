@@ -175,11 +175,7 @@ fn sample_7_registry_intersection() {
             .flat_map(|e| &e.existing)
             .map(String::as_str)
             .collect::<BTreeSet<_>>(),
-        BTreeSet::from([
-            "base:fiber",
-            "base:specialty_resin_vine",
-            "base:specialty_frost_moss"
-        ])
+        expected_existing()
     );
 }
 
@@ -194,4 +190,23 @@ fn sample_8_batches_stand_alone() {
         let f = parse(&std::fs::read_to_string(path).unwrap()).unwrap();
         assert_eq!(check(&[f], &|id| ids.contains(id)), []);
     }
+}
+
+/// 已存在的生物类标识：三项早先登记的，加上 14 个后期分组里已接线的物品条目。
+fn expected_existing() -> BTreeSet<&'static str> {
+    let mut out = BTreeSet::from([
+        "base:fiber",
+        "base:specialty_resin_vine",
+        "base:specialty_frost_moss",
+    ]);
+    for g in mw_content::shard_items::INDUSTRY_GROUPS
+        .iter()
+        .filter(|g| g.name.starts_with("bio-cls-"))
+    {
+        let shard = mw_content::shard::load_shard(g.json).unwrap();
+        for e in shard.entries.into_iter().filter(|e| e.kind == "item") {
+            out.insert(Box::leak(e.id.into_boxed_str()));
+        }
+    }
+    out
 }

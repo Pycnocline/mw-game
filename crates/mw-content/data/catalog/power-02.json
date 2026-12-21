@@ -1248,7 +1248,10 @@
       "role": "可燃废料，热值 50/份",
       "origin": "waste-to-power.md",
       "phase": "first",
-      "owner": "bio"
+      "owner": "bio",
+      "existing": [
+        "base:sawdust"
+      ]
     },
     {
       "file": "content",

@@ -7,7 +7,14 @@ use mw_content::shard::load_dir;
 use mw_content::shard_items::{append_shard_items, item_key, INDUSTRY_GROUPS};
 use mw_items::Catalog;
 
-const PREFIXES: [&str; 5] = ["industry-", "power-", "logistics-", "world-", "tools-"];
+const PREFIXES: [&str; 6] = [
+    "industry-",
+    "power-",
+    "logistics-",
+    "world-",
+    "tools-",
+    "bio-cls-",
+];
 /// 暂不接入的分组：其物品在 `data/catalog` 登记册里仍记为“尚未存在”，须与登记册同批改动。
 const NOT_WIRED: [&str; 0] = [];
 /// 最后接入的分组：排在其余分组之后，使前面的物品与方块编号不变。
@@ -184,9 +191,10 @@ fn report_counts_match_independent_tallies() {
     // 其余被跳过的：8 条带 outputs_milli 等附加字段加洁净车间 4 条，1 条格式不符。
     // 后期分组只有一条配方挂在 item 条目上：industry-ore-later 的 grinding_ball（钢板 1 换 4 个，
     // 带 suggested、duration 等附加字段），所以附加字段一类再加 1。
+    // 生物类后期分组的 102 条配方（蜂巢离心 17、菜肴 30+30+25 条）都带 unit、machine 等附加字段，同样跳过。
     assert_eq!(
         r.recipes_skipped.get("带附加规则字段").copied(),
-        Some(8 + 4 + 1)
+        Some(8 + 4 + 1 + 102)
     );
     assert_eq!(r.recipes_skipped.get("配方格式不符").copied(), Some(1));
     c.build().unwrap();

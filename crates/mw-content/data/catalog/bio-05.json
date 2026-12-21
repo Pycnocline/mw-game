@@ -18,7 +18,10 @@
       "tier": "0",
       "role": "饮品原料作物；温度 暖±1（温至炽），湿度 常±1；4×60,000 毫秒；基础 1,000 千分件；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:crop_coffee"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -33,7 +36,10 @@
       "tier": "0",
       "role": "饮品原料作物；温度 凉±1（寒至温），湿度 湿±1（常至湿）；3×54,000 毫秒；基础 1,200 千分件；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:crop_tea"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -48,7 +54,10 @@
       "tier": "0",
       "role": "酿造配料作物；温度 凉±1（寒至温），湿度 常±1；3×54,000 毫秒；基础 1,000 千分件；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:crop_hops"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -63,7 +72,10 @@
       "tier": "0",
       "role": "蔬果作物；温度 温±1（凉至暖），湿度 常±1；4×60,000 毫秒；基础 1,200 千分件；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:crop_grape"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -78,7 +90,10 @@
       "tier": "0",
       "role": "糖料作物；温度 暖±1（温至炽），湿度 湿±1（常至湿）；3×50,000 毫秒；基础 1,500 千分件；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:crop_cane"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -93,7 +108,10 @@
       "tier": "0",
       "role": "纤维油料作物；温度 凉±1（寒至温），湿度 常±1；4×60,000 毫秒；基础 1,100 千分件；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:crop_flax"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -108,7 +126,10 @@
       "tier": "0",
       "role": "速生建材作物；温度 暖±1（温至炽），湿度 湿±1（常至湿）；3×40,000 毫秒；基础 1,800 千分件；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:crop_bamboo"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -123,7 +144,10 @@
       "tier": "0",
       "role": "耐旱蔬果作物；温度 炽±1（暖至炽），湿度 干±1（干至常）；4×60,000 毫秒；基础 1,000 千分件；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:crop_cactus"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -138,7 +162,10 @@
       "tier": "0",
       "role": "光源作物；光照 夜（温室槽内视为满足），温度 凉±1（寒至温），湿度 湿±1（常至湿）；3×50,000 毫秒；基础 800 千分件；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:crop_glowcap"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -153,7 +180,10 @@
       "tier": "0",
       "role": "甜品原料作物；温度 炽±1（暖至炽），湿度 湿±1（常至湿）；4×60,000 毫秒；基础 1,000 千分件；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:crop_cocoa"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -168,7 +198,10 @@
       "tier": "0",
       "role": "坚果油料作物；温度 温±1（凉至暖），湿度 常±1；4×60,000 毫秒；基础 1,100 千分件；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:crop_peanut"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -183,7 +216,10 @@
       "tier": "0",
       "role": "蔬果作物；温度 温±1（凉至暖），湿度 常±1；3×50,000 毫秒；基础 1,500 千分件；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:crop_cucumber"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -198,7 +234,10 @@
       "tier": "0",
       "role": "调味作物；温度 凉±1（寒至温），湿度 干±1（干至常）；3×54,000 毫秒；基础 1,200 千分件；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:crop_garlic"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -213,7 +252,10 @@
       "tier": "0",
       "role": "咖啡的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:seed_coffee"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -228,7 +270,10 @@
       "tier": "0",
       "role": "茶的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:seed_tea"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -243,7 +288,10 @@
       "tier": "0",
       "role": "啤酒花的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:seed_hops"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -258,7 +306,10 @@
       "tier": "0",
       "role": "葡萄的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:seed_grape"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -273,7 +324,10 @@
       "tier": "0",
       "role": "甘蔗的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:seed_cane"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -288,7 +342,10 @@
       "tier": "0",
       "role": "亚麻的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:seed_flax"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -303,7 +360,10 @@
       "tier": "0",
       "role": "竹的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:seed_bamboo"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -318,7 +378,10 @@
       "tier": "0",
       "role": "仙人掌的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:seed_cactus"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -333,7 +396,10 @@
       "tier": "0",
       "role": "荧光菇的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:seed_glowcap"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -348,7 +414,10 @@
       "tier": "0",
       "role": "可可的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:seed_cocoa"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -363,7 +432,10 @@
       "tier": "0",
       "role": "花生的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:seed_peanut"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -378,7 +450,10 @@
       "tier": "0",
       "role": "黄瓜的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:seed_cucumber"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -393,7 +468,10 @@
       "tier": "0",
       "role": "蒜的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:seed_garlic"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -408,7 +486,10 @@
       "tier": "0",
       "role": "饮品原料，不可直接食用；磨成咖啡粉后冲泡；收获物",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:produce_coffee"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -423,7 +504,10 @@
       "tier": "0",
       "role": "饮品原料，不可直接食用；晾成干茶叶后冲泡；收获物",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:produce_tea"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -438,7 +522,10 @@
       "tier": "0",
       "role": "酿造配料，饱足值 0，只可作配料；与大麦同酿得酒花麦酒；收获物",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:produce_hops"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -453,7 +540,10 @@
       "tier": "0",
       "role": "蔬果食材，饱足值 1；可酿酒或晾成葡萄干；收获物",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:produce_grape"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -468,7 +558,10 @@
       "tier": "0",
       "role": "糖料与纤维原料，不可食用；榨汁得糖，渣可打成木浆；收获物",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:produce_cane"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -483,7 +576,10 @@
       "tier": "0",
       "role": "纤维原料，不可食用；纺车直接纺成纱线，出纱量为纤维的 1.5 倍，籽可榨植物油；收获物",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:produce_flax"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -498,7 +594,10 @@
       "tier": "0",
       "role": "蔬果食材，饱足值 1；收获时另得竹竿；收获物",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:produce_bamboo"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -513,7 +612,10 @@
       "tier": "0",
       "role": "蔬果食材，饱足值 1；压榨另得 1/8 份水；收获物",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:produce_cactus"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -528,7 +630,10 @@
       "tier": "0",
       "role": "光源材料，不可食用；摆放成亮度 6 的灯光方块，磨粉可作荧光涂料原料；收获物",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:produce_glowcap"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -543,7 +648,10 @@
       "tier": "0",
       "role": "甜品原料，不可直接食用；磨成可可粉；收获物",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:produce_cocoa"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -558,7 +666,10 @@
       "tier": "0",
       "role": "蔬果食材，饱足值 2；可榨植物油，也可作饼干与糖点配料；收获物",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:produce_peanut"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -573,7 +684,10 @@
       "tier": "0",
       "role": "蔬果食材，饱足值 1；腌制模板的主料；收获物",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:produce_cucumber"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -588,7 +702,10 @@
       "tier": "0",
       "role": "调味配料，饱足值 0，只可作配料；炒与腌的可选配料；收获物",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:produce_garlic"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -603,7 +720,10 @@
       "tier": "0",
       "role": "坚果树树苗；凉至暖；结果性状高时每次收获坚果；耐温 温±1；主要产出：坚果",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:sapling_nut"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -648,7 +768,10 @@
       "tier": "0",
       "role": "蔬果食材，饱足值 2；坚果树产出；可榨植物油，也可作饼干与糖点配料",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:nut"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -663,7 +786,10 @@
       "tier": "0",
       "role": "柑橘树树苗；暖至炽；结果性状高时每次收获柑橘；耐温 暖±1；主要产出：柑橘",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:sapling_citrus"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -708,7 +834,10 @@
       "tier": "0",
       "role": "蔬果食材，饱足值 1；柑橘树产出；可蜜饯、冻点与串烤",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:citrus"
+      ]
     },
     {
       "file": "content-extra-crops",

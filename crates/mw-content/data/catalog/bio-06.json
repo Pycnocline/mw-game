@@ -25,7 +25,10 @@
         "craft": "冲",
         "satiety": "0",
         "groups": "无（计入饮食多样次数）"
-      }
+      },
+      "existing": [
+        "base:dish_infuse_tea"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -45,7 +48,10 @@
         "craft": "冲",
         "satiety": "2",
         "groups": "乳品"
-      }
+      },
+      "existing": [
+        "base:dish_infuse_tea_milk"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -65,7 +71,10 @@
         "craft": "冲",
         "satiety": "0",
         "groups": "无（计入饮食多样次数）"
-      }
+      },
+      "existing": [
+        "base:dish_infuse_coffee"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -85,7 +94,10 @@
         "craft": "冲",
         "satiety": "2",
         "groups": "乳品"
-      }
+      },
+      "existing": [
+        "base:dish_infuse_coffee_milk"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -105,7 +117,10 @@
         "craft": "冲",
         "satiety": "1",
         "groups": "无（计入饮食多样次数）"
-      }
+      },
+      "existing": [
+        "base:dish_infuse_coffee_sweet"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -125,7 +140,10 @@
         "craft": "冲",
         "satiety": "3",
         "groups": "乳品"
-      }
+      },
+      "existing": [
+        "base:dish_infuse_cocoa"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -145,7 +163,10 @@
         "craft": "蛋糕",
         "satiety": "9",
         "groups": "谷物、肉蛋、乳品"
-      }
+      },
+      "existing": [
+        "base:dish_cake_plain"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -165,7 +186,10 @@
         "craft": "蛋糕",
         "satiety": "10",
         "groups": "谷物、肉蛋、乳品、蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_cake_berry"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -185,7 +209,10 @@
         "craft": "蛋糕",
         "satiety": "10",
         "groups": "谷物、肉蛋、乳品"
-      }
+      },
+      "existing": [
+        "base:dish_cake_choc"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -205,7 +232,10 @@
         "craft": "蛋糕",
         "satiety": "11",
         "groups": "谷物、肉蛋、乳品"
-      }
+      },
+      "existing": [
+        "base:dish_cake_cheese"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -225,7 +255,10 @@
         "craft": "饼干",
         "satiety": "4",
         "groups": "谷物、乳品"
-      }
+      },
+      "existing": [
+        "base:dish_cookie_plain"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -245,7 +278,10 @@
         "craft": "饼干",
         "satiety": "6",
         "groups": "谷物、乳品、蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_cookie_nut"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -265,7 +301,10 @@
         "craft": "饼干",
         "satiety": "5",
         "groups": "谷物、乳品"
-      }
+      },
+      "existing": [
+        "base:dish_cookie_choc"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -285,7 +324,10 @@
         "craft": "饼干",
         "satiety": "4",
         "groups": "谷物、乳品"
-      }
+      },
+      "existing": [
+        "base:dish_cookie_barley"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -305,7 +347,10 @@
         "craft": "冻",
         "satiety": "3",
         "groups": "乳品"
-      }
+      },
+      "existing": [
+        "base:dish_frozen_plain"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -325,7 +370,10 @@
         "craft": "冻",
         "satiety": "4",
         "groups": "乳品、蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_frozen_berry"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -345,7 +393,10 @@
         "craft": "冻",
         "satiety": "4",
         "groups": "乳品"
-      }
+      },
+      "existing": [
+        "base:dish_frozen_choc"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -365,7 +416,10 @@
         "craft": "冻",
         "satiety": "4",
         "groups": "乳品、蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_frozen_citrus"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -385,7 +439,10 @@
         "craft": "腌",
         "satiety": "2",
         "groups": "蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_pickle_cucumber"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -405,7 +462,10 @@
         "craft": "腌",
         "satiety": "2",
         "groups": "蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_pickle_cabbage"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -425,7 +485,10 @@
         "craft": "腌",
         "satiety": "2",
         "groups": "蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_pickle_carrot"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -445,7 +508,10 @@
         "craft": "腌",
         "satiety": "2",
         "groups": "蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_pickle_chili"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -465,7 +531,10 @@
         "craft": "炒",
         "satiety": "5",
         "groups": "肉蛋、蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_stirfry_egg_tomato"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -485,7 +554,10 @@
         "craft": "炒",
         "satiety": "6",
         "groups": "肉蛋、蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_stirfry_meat_chili"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -505,7 +577,10 @@
         "craft": "炒",
         "satiety": "6",
         "groups": "肉蛋、蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_stirfry_meat_cabbage"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -526,7 +601,10 @@
         "satiety": "7",
         "groups": "肉蛋、蔬果",
         "cd30": "植物蛋白类"
-      }
+      },
+      "existing": [
+        "base:dish_stirfry_tofu_bean"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -546,7 +624,10 @@
         "craft": "炒",
         "satiety": "5",
         "groups": "肉蛋、蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_stirfry_fish_leek"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -566,7 +647,10 @@
         "craft": "串",
         "satiety": "5",
         "groups": "肉蛋、蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_skewer_meat_chili"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -586,7 +670,10 @@
         "craft": "串",
         "satiety": "5",
         "groups": "肉蛋、蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_skewer_meat_shroom"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -606,7 +693,10 @@
         "craft": "串",
         "satiety": "3",
         "groups": "肉蛋、蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_skewer_fish_citrus"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -627,7 +717,10 @@
         "satiety": "3",
         "groups": "肉蛋、蔬果",
         "cd30": "植物蛋白类"
-      }
+      },
+      "existing": [
+        "base:dish_skewer_tofu_leek"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -647,7 +740,10 @@
         "craft": "夹",
         "satiety": "11",
         "groups": "谷物、肉蛋、蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_burger_meat"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -667,7 +763,10 @@
         "craft": "夹",
         "satiety": "10",
         "groups": "谷物、肉蛋、蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_burger_egg"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -687,7 +786,10 @@
         "craft": "夹",
         "satiety": "15",
         "groups": "谷物、肉蛋、蔬果、乳品"
-      }
+      },
+      "existing": [
+        "base:dish_burger_meat_cheese"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -708,7 +810,10 @@
         "satiety": "10",
         "groups": "谷物、肉蛋、蔬果",
         "cd30": "植物蛋白类"
-      }
+      },
+      "existing": [
+        "base:dish_burger_tofu"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -728,7 +833,10 @@
         "craft": "薄饼",
         "satiety": "10",
         "groups": "谷物、蔬果、乳品"
-      }
+      },
+      "existing": [
+        "base:dish_flatbread_cheese"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -748,7 +856,10 @@
         "craft": "薄饼",
         "satiety": "14",
         "groups": "谷物、蔬果、乳品、肉蛋"
-      }
+      },
+      "existing": [
+        "base:dish_flatbread_meat"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -768,7 +879,10 @@
         "craft": "薄饼",
         "satiety": "11",
         "groups": "谷物、蔬果、乳品"
-      }
+      },
+      "existing": [
+        "base:dish_flatbread_shroom"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -788,7 +902,10 @@
         "craft": "饭",
         "satiety": "9",
         "groups": "谷物、肉蛋、蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_rice_egg_leek"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -808,7 +925,10 @@
         "craft": "饭",
         "satiety": "9",
         "groups": "谷物、肉蛋"
-      }
+      },
+      "existing": [
+        "base:dish_rice_meat"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -828,7 +948,10 @@
         "craft": "饭",
         "satiety": "7",
         "groups": "谷物、蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_rice_bean"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -848,7 +971,10 @@
         "craft": "饭",
         "satiety": "7",
         "groups": "谷物、肉蛋"
-      }
+      },
+      "existing": [
+        "base:dish_rice_fish"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -869,7 +995,10 @@
         "satiety": "2",
         "groups": "肉蛋",
         "cd30": "植物蛋白类"
-      }
+      },
+      "existing": [
+        "base:dish_fry_tofu"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -890,7 +1019,10 @@
         "satiety": "3",
         "groups": "肉蛋、蔬果",
         "cd30": "植物蛋白类"
-      }
+      },
+      "existing": [
+        "base:dish_fry_tofu_chili"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -910,7 +1042,10 @@
         "craft": "沙拉",
         "satiety": "2",
         "groups": "蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_salad_berry_fruit"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -930,7 +1065,10 @@
         "craft": "沙拉",
         "satiety": "3",
         "groups": "蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_salad_citrus_nut"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -950,7 +1088,10 @@
         "craft": "酿",
         "satiety": "2",
         "groups": "蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_brew_grape"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -970,7 +1111,10 @@
         "craft": "酿",
         "satiety": "4",
         "groups": "谷物"
-      }
+      },
+      "existing": [
+        "base:dish_brew_hops"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -990,7 +1134,10 @@
         "craft": "汤",
         "satiety": "2",
         "groups": "蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_soup_bamboo"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -1010,7 +1157,10 @@
         "craft": "汤",
         "satiety": "2",
         "groups": "蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_soup_cactus"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -1030,7 +1180,10 @@
         "craft": "糖点",
         "satiety": "2",
         "groups": "蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_sweet_grape"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -1050,7 +1203,10 @@
         "craft": "糖点",
         "satiety": "2",
         "groups": "蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_sweet_citrus"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -1070,7 +1226,10 @@
         "craft": "糖点",
         "satiety": "3",
         "groups": "蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_sweet_nut"
+      ]
     },
     {
       "file": "content-extra-dishes",
@@ -1090,7 +1249,10 @@
         "craft": "蒸点",
         "satiety": "6",
         "groups": "谷物、蔬果"
-      }
+      },
+      "existing": [
+        "base:dish_steam_wheat_bamboo"
+      ]
     },
     {
       "file": "content-extra-field",
@@ -1135,7 +1297,10 @@
       "tier": "0",
       "role": "堆肥桶多放 12 分钟加 1 份水所得；菇与荧光菇种在其上周期缩短 20%，也是沼泽土原料；可作手工燃料，燃烧数值归电力类确认；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:peat"
+      ]
     },
     {
       "file": "content-extra-field",
@@ -1150,7 +1315,10 @@
       "tier": "0",
       "role": "熔炉或篝火烧纤维、草料与木屑所得，1/8 份肥料的养分；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:ash_plant"
+      ]
     },
     {
       "file": "content-extra-field",
@@ -1165,7 +1333,10 @@
       "tier": "0",
       "role": "锯木台的副产物：纤维分解菌的原料，也可压成木浆或当燃料引子；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:sawdust"
+      ]
     },
     {
       "file": "content-extra-field",
@@ -1180,7 +1351,10 @@
       "tier": "0",
       "role": "木屑或甘蔗渣打碎加水所得，压干成纸的原料；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:wood_pulp"
+      ]
     },
     {
       "file": "content-extra-field",
@@ -1195,7 +1369,10 @@
       "tier": "0",
       "role": "木浆压成；数据卡与鉴定记录的原料之一，交研究类确认；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:paper"
+      ]
     },
     {
       "file": "content-extra-field",
@@ -1225,7 +1402,10 @@
       "tier": "0",
       "role": "手持：点选农田或种植槽，显示养分库存、湿润状态、基质与所在格光照；排查停工原因用",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:tool_soil_probe"
+      ]
     },
     {
       "file": "content-extra-field",
@@ -1240,7 +1420,10 @@
       "tier": "0",
       "role": "手持：对被授粉的树叶使用必定掉落混合树苗且树叶保留；对未授粉树叶按 5% 给原生木树苗；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:tool_grafter"
+      ]
     },
     {
       "file": "content-extra-field",
@@ -1375,7 +1558,10 @@
       "tier": "3",
       "role": "插入温室控制器：作物阶段时长 −25%，追加功率每秒 8，上限 2 个；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:greenhouse_module_growth_t3"
+      ]
     },
     {
       "file": "content-extra-field",
@@ -1390,7 +1576,10 @@
       "tier": "3",
       "role": "插入温室控制器：每个槽每周期自动从物品口或流体口取肥，养分库存不足时补满；追加功率每秒 4，上限 1 个；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:greenhouse_module_fert_t3"
+      ]
     },
     {
       "file": "content-extra-field",
@@ -1405,7 +1594,10 @@
       "tier": "4",
       "role": "插入温室控制器：每次收获额外 +20 产出加成，追加功率每秒 12，上限 1 个；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:greenhouse_module_harvest_t4"
+      ]
     },
     {
       "file": "content-extra-field",
@@ -1450,7 +1642,10 @@
       "tier": "0",
       "role": "饮品配料，饱足值 0；石磨把咖啡豆磨成；冲泡模板的主料",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:coffee_ground"
+      ]
     },
     {
       "file": "content-extra-kitchen",
@@ -1465,7 +1660,10 @@
       "tier": "0",
       "role": "饮品配料，饱足值 0；茶叶在晾晒架上晾成；冲泡模板的主料",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:tea_dried"
+      ]
     },
     {
       "file": "content-extra-kitchen",
@@ -1480,7 +1678,10 @@
       "tier": "0",
       "role": "甜品配料，饱足值 0；石磨把可可豆磨成；可冲热可可，也可熬巧克力",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:cocoa_powder"
+      ]
     },
     {
       "file": "content-extra-kitchen",
@@ -1495,7 +1696,10 @@
       "tier": "0",
       "role": "甜品配料，饱足值 1，不计营养类别；1 份糖加 1 份可可粉煮成；蛋糕、饼干、冻点的可选配料",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:chocolate"
+      ]
     },
     {
       "file": "content-extra-kitchen",
@@ -1510,7 +1714,10 @@
       "tier": "0",
       "role": "蔬果食材，饱足值 1；葡萄在晾晒架上晾成；糖点与饼干的可选配料",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:dried_grape"
+      ]
     },
     {
       "file": "content-extra-kitchen",
@@ -1528,7 +1735,10 @@
       "phase": "later",
       "attrs": {
         "cd30": "植物蛋白类"
-      }
+      },
+      "existing": [
+        "base:tofu"
+      ]
     },
     {
       "file": "content-extra-kitchen",
@@ -1543,7 +1753,10 @@
       "tier": "0",
       "role": "冷却配料，不计饱足与营养；霜晶蜂巢离心所得，或在寒带区域采冰磨碎；“冻”工艺的耗材",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:ice_shard"
+      ]
     },
     {
       "file": "content-extra-kitchen",
@@ -1603,7 +1816,10 @@
       "tier": "0",
       "role": "手持容器，9 格，只能装做好的菜品；持盒进食时按格序取用，未吃过的菜优先；便于探险带饭；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:lunch_box"
+      ]
     },
     {
       "file": "content-extra-kitchen",
