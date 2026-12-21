@@ -6,6 +6,7 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod chest_sync;
 mod chunks;
 mod configure;
 mod crank;
@@ -25,6 +26,7 @@ mod use_block;
 mod window;
 mod window_codec;
 
+pub use chest_sync::{ChestSource, ChestSync, SourceSlot, WriteBack};
 pub use fuel::GeneratorFuel;
 pub use industry::Industry;
 pub use machine_window::{GeneratorWindow, MachineWindow, RecipeRow, WindowState};

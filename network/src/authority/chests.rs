@@ -206,6 +206,11 @@ impl ChestHost {
         Ok(Some(self.rev))
     }
 
+    /// 工厂线改过箱子内容（不经差量、不改域修订）：下次存档要写出。
+    pub(super) fn mark_external(&mut self) {
+        self.sim.dirty = true;
+    }
+
     /// 批次成功后登记已存修订。
     pub(super) fn mark_saved(&mut self, rev: u64) {
         self.saved = rev;

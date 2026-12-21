@@ -20,7 +20,11 @@ impl AuthorityState {
             .1;
         let now = self.world.now_ms();
         match self.factory.as_mut() {
-            Some(f) => f.step(snap, &self.chunk_revs, now)?,
+            Some(f) => {
+                if f.step_chests(snap, &self.chunk_revs, now, &mut self.chests.containers)? {
+                    self.chests.mark_external();
+                }
+            }
             None => return Ok(()),
         }
         self.land_factory_drop();
@@ -46,7 +50,10 @@ impl AuthorityState {
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("missing terrain snapshot")?
             .1;
-        f.step(snap, &self.chunk_revs, ms)
+        if f.step_chests(snap, &self.chunk_revs, ms, &mut self.chests.containers)? {
+            self.chests.mark_external();
+        }
+        Ok(())
     }
 
     /// 有工厂线时按游戏时间追加心跳，让崩溃重放知道工厂至少推进到了哪里。没有交接日志什么也不做。

@@ -157,6 +157,16 @@ impl Containers {
         &mut self.tanks
     }
 
+    /// 已建过存储的箱子（管线接过的和打开过的）及其共享句柄，按坐标升序。
+    pub fn cached_chests(&self) -> Vec<(BlockPos, Shared<Chest>)> {
+        self.chests.iter().map(|(p, c)| (*p, c.clone())).collect()
+    }
+
+    /// 每格最多放多少。
+    pub fn stack_limit(&self) -> u32 {
+        self.limit
+    }
+
     pub(crate) fn chests(&self) -> &BTreeMap<BlockPos, Shared<Chest>> {
         &self.chests
     }

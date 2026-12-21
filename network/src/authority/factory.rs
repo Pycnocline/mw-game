@@ -29,6 +29,8 @@ pub(super) struct FactoryHost {
     pub(super) lost_fluids: u64,
     /// 开服时从存档读到的含工厂方块的区块，开服后先登记为常驻（见 `chunks.rs`）。
     resume: Vec<ChunkPos>,
+    /// 物品管借用服务端箱子的同步记录。
+    sync_chests: mw_factory_host::ChestSync,
 }
 
 impl FactoryHost {
@@ -82,6 +84,7 @@ impl FactoryHost {
             pending: VecDeque::new(),
             lost_fluids: 0,
             resume: Vec::new(),
+            sync_chests: Default::default(),
         };
         if let Some(store) = store {
             if let Err(e) = host.state.align(now_ms, store) {
@@ -158,7 +161,40 @@ impl FactoryHost {
         self.last_ms
     }
 
-    /// 宿主每刻调用：同步地形、喂事件、推进到服务端当前游戏时间。
+    /// 同 [`Self::step`]，物品管借用服务端的箱子：推进前刷新箱子内容，推进后写回变化的格子。
+    /// 返回是否改过服务端箱子；放不下的货物排进落地队列。
+    pub(super) fn step_chests(
+        &mut self,
+        snap: &TerrainSnapshot,
+        revs: &BTreeMap<[i32; 3], u64>,
+        now_ms: u64,
+        server: &mut mw_mod_containers::Containers,
+    ) -> Result<bool> {
+        self.sync_chests
+            .clear_removed(&self.containers, &chest_source::ServerChests(server));
+        self.sync_world(snap, revs);
+        self.sync_chests
+            .refresh(&self.containers, &chest_source::ServerChests(server));
+        let dt = now_ms.saturating_sub(self.last_ms);
+        self.last_ms = self.last_ms.max(now_ms);
+        self.state
+            .advance(dt)
+            .map_err(|e| anyhow!("factory advance {e}"))?;
+        let back = self
+            .sync_chests
+            .write_back(&self.containers, &mut chest_source::ServerChests(server));
+        for (pos, item, count) in back.overflow {
+            let items = self.state.industry.items();
+            if (item as usize) < items.len() {
+                let key = items.get(mw_items::ItemId(item)).key.clone();
+                self.pending.push_back(([pos.x, pos.y, pos.z], key, count));
+            }
+        }
+        Ok(back.touched)
+    }
+
+    /// 宿主每刻调用：同步地形、喂事件、推进到服务端当前游戏时间。不借箱子，测试用。
+    #[cfg(test)]
     pub(super) fn step(
         &mut self,
         snap: &TerrainSnapshot,
@@ -198,6 +234,7 @@ impl FactoryHost {
     }
 }
 
+mod chest_source;
 mod chunks;
 mod clock;
 mod domain;
@@ -208,6 +245,8 @@ mod clock_tests;
 mod domain_tests;
 #[cfg(test)]
 mod exec_tests;
+#[cfg(test)]
+mod replay_chest_tests;
 #[cfg(test)]
 mod replay_clock_tests;
 #[cfg(test)]

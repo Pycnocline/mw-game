@@ -7,6 +7,7 @@ publish.workspace = true
 
 [dependencies]
 mw-items.workspace = true
+mw-logistics.workspace = true
 mw-machine.workspace = true
 mw-mod-factory.workspace = true
 mw-mod-fluidfield.workspace = true
@@ -23,4 +24,3 @@ mw-world.workspace = true
 
 [dev-dependencies]
 mw-content.workspace = true
-mw-logistics.workspace = true

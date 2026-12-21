@@ -603,6 +603,7 @@ name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
  "mw-items",
+ "mw-logistics",
  "mw-machine",
  "mw-mod-factory",
  "mw-mod-fluidfield",
