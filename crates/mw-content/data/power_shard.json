@@ -124,6 +124,113 @@
    "high_tier": 7
   }
  ],
+ "cables": [
+  {
+   "block": "base:energy_port_t1_w1",
+   "tier": 1,
+   "capacity": 30
+  },
+  {
+   "block": "base:energy_port_t1_w2",
+   "tier": 1,
+   "capacity": 60
+  },
+  {
+   "block": "base:energy_port_t1_w4",
+   "tier": 1,
+   "capacity": 120
+  },
+  {
+   "block": "base:energy_port_t2_w1",
+   "tier": 2,
+   "capacity": 90
+  },
+  {
+   "block": "base:energy_port_t2_w2",
+   "tier": 2,
+   "capacity": 180
+  },
+  {
+   "block": "base:energy_port_t2_w4",
+   "tier": 2,
+   "capacity": 360
+  },
+  {
+   "block": "base:energy_port_t3_w1",
+   "tier": 3,
+   "capacity": 270
+  },
+  {
+   "block": "base:energy_port_t3_w2",
+   "tier": 3,
+   "capacity": 540
+  },
+  {
+   "block": "base:energy_port_t3_w4",
+   "tier": 3,
+   "capacity": 1080
+  },
+  {
+   "block": "base:energy_port_t4_w1",
+   "tier": 4,
+   "capacity": 810
+  },
+  {
+   "block": "base:energy_port_t4_w2",
+   "tier": 4,
+   "capacity": 1620
+  },
+  {
+   "block": "base:energy_port_t4_w4",
+   "tier": 4,
+   "capacity": 3240
+  },
+  {
+   "block": "base:energy_port_t5_w1",
+   "tier": 5,
+   "capacity": 2430
+  },
+  {
+   "block": "base:energy_port_t5_w2",
+   "tier": 5,
+   "capacity": 4860
+  },
+  {
+   "block": "base:energy_port_t5_w4",
+   "tier": 5,
+   "capacity": 9720
+  },
+  {
+   "block": "base:energy_port_t6_w1",
+   "tier": 6,
+   "capacity": 7290
+  },
+  {
+   "block": "base:energy_port_t6_w2",
+   "tier": 6,
+   "capacity": 14580
+  },
+  {
+   "block": "base:energy_port_t6_w4",
+   "tier": 6,
+   "capacity": 29160
+  },
+  {
+   "block": "base:energy_port_t7_w1",
+   "tier": 7,
+   "capacity": 21870
+  },
+  {
+   "block": "base:energy_port_t7_w2",
+   "tier": 7,
+   "capacity": 43740
+  },
+  {
+   "block": "base:energy_port_t7_w4",
+   "tier": 7,
+   "capacity": 87480
+  }
+ ],
  "fluid_generators": [
   {
    "block": "base:gas_generator_t1",

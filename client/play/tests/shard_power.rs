@@ -146,3 +146,24 @@ fn shard_generator_fuel_survives_a_save_round_trip() {
     back.apply(&world, &events);
     assert_eq!(back.generator_status(at(0)).unwrap().fuel, before);
 }
+
+#[test]
+fn energy_ports_carry_power_like_a_wide_cable() {
+    let g = game();
+    let mut ind = Industry::new(g.registry()).unwrap();
+    // 一级宽 1 能量口上限 30，一级宽 4 为 120，都是一级线路。
+    let (world, events) = row(
+        &g,
+        &[
+            (0, "base:incinerator_t1"),
+            (1, "base:energy_port_t1_w1"),
+            (2, "base:energy_port_t1_w4"),
+            (3, "base:crusher"),
+        ],
+    );
+    ind.apply(&world, &events);
+    assert!(
+        crushed(&mut ind, 0, "straw") > 0,
+        "经能量口供电后压碎机应有产出"
+    );
+}

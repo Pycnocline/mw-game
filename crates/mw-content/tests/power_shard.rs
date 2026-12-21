@@ -9,6 +9,7 @@ fn table_holds_fuel_generators_and_transformers() {
     assert_eq!(
         keys,
         [
+            "cables",
             "fluid_generators",
             "fluid_recipes",
             "fluids",
@@ -17,6 +18,17 @@ fn table_holds_fuel_generators_and_transformers() {
             "machines",
             "transformers"
         ]
+    );
+    // 能量口：一至七级、宽 1、2、4 共 21 个，上限为该级额定功率 10×3^级 乘宽度。
+    let ports = d["cables"].as_array().unwrap();
+    assert_eq!(ports.len(), 21);
+    let p = ports
+        .iter()
+        .find(|c| c["block"] == "base:energy_port_t3_w2")
+        .unwrap();
+    assert_eq!(
+        (p["tier"].as_u64(), p["capacity"].as_u64()),
+        (Some(3), Some(540))
     );
     let trs = d["transformers"].as_array().unwrap();
     assert_eq!(trs.len(), 7);
