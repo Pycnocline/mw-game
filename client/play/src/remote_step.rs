@@ -90,8 +90,7 @@ impl VoxelGame {
             let touched = models.on_remote_events(self.dim.streamer.world(), &events);
             self.dim.streamer.remesh(touched);
         }
-        #[cfg(not(feature = "factory"))]
-        drop(events);
+        self.feed.publish(events);
         let name = self.holding_name(survival.as_deref(), held);
         let alpha = self
             .remote_life

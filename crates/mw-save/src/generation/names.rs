@@ -68,7 +68,7 @@ pub(crate) fn parse_manifest(name: &str) -> Option<u64> {
 
 /// 名字是否属于存档管线管理（只有这些文件允许被回收或清理）。
 ///
-/// 不在白名单里的文件（桌面端侧车文件、玩家自己放的文件，包括 `map.bin`、`map.<slug>.bin`）一律不碰。
+/// 不在白名单里的文件（桌面端侧车文件、玩家自己放的文件，包括地图的 `map.<rx>.<rz>.bin`、`map.<slug>.<rx>.<rz>.bin`）一律不碰。
 pub fn is_managed(name: &str) -> bool {
     let base = name.strip_suffix(".tmp").unwrap_or(name);
     let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());

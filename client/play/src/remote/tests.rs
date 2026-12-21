@@ -65,6 +65,14 @@ fn frozen_until_real_floor_and_headroom_are_installed() {
     assert!(game.player.body.on_ground);
     game.suspend_remote();
     assert!(!game.remote_ready());
+    // 冻结期间换来的区块也要让界面知道。
+    let (before, _) = game.frame_events();
+    let replaced = ChunkPos::new(0, 0, 0);
+    game.apply_remote_chunk(replaced, Chunk::default());
+    let _ = game.frame(&FrameInput::default(), 0.05);
+    let (frame, events) = game.frame_events();
+    assert_eq!(frame, before + 1);
+    assert!(events.contains(&mw_world::WorldEvent::ChunkLoaded(replaced)));
     game.apply_remote_spawn([2.5, 16., 3.5]);
     assert!(!game.remote_ready(), "重连不能沿用旧碰撞");
 }

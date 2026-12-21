@@ -61,6 +61,7 @@ pub struct VoxelGame {
     /// 从当前生效装配计划导出的权威必需玩法包清单。
     pub(crate) pack_requirements: mw_runtime::PackRequirements,
     /// Tile slots by block name, built the first time a drop is drawn.
+    pub(crate) feed: crate::world_feed::WorldFeed,
     pub(crate) block_tiles: std::sync::OnceLock<std::collections::HashMap<String, [u16; 6]>>,
 }
 
@@ -218,6 +219,7 @@ impl VoxelGame {
             pack_plan,
             saved_packs,
             pack_requirements,
+            feed: Default::default(),
             block_tiles: Default::default(),
         }
         .with_container_guards()

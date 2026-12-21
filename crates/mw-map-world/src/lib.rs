@@ -7,12 +7,14 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+mod marks;
 mod store;
 
+pub use marks::{mark_event, mark_height};
 pub use store::{ColumnStore, DecodeError, CHUNK};
 
 use mw_map::{color_of, Column, MapSource};
-use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos, AIR, CHUNK_SIZE};
 
 /// Read-only block access over whatever chunks the host has loaded.
 pub trait BlockSource {
@@ -20,6 +22,11 @@ pub trait BlockSource {
     fn block(&self, pos: BlockPos) -> Option<BlockId>;
     /// Block definitions, for solidity, liquids and names.
     fn registry(&self) -> &dyn BlockRegistry;
+    /// Whether the chunk is loaded and holds nothing but air. Lets a column search
+    /// step over the whole chunk; the default never claims that.
+    fn is_air(&self, _chunk: ChunkPos) -> bool {
+        false
+    }
 }
 
 /// Blocks searched above `near_y`.
@@ -38,10 +45,16 @@ impl<B: BlockSource + ?Sized> MapSource for WorldColumns<'_, B> {
         let reg = src.registry();
         let mut y = near_y + UP;
         let floor = near_y - DOWN;
+        let mut entered = None;
         while y >= floor {
+            let chunk = BlockPos::new(x, y, z).chunk();
+            if entered.replace(chunk.y) != Some(chunk.y) && src.is_air(chunk) {
+                y = chunk.y * CHUNK_SIZE - 1;
+                continue;
+            }
             let Some(b) = src.block(BlockPos::new(x, y, z)) else {
                 // Not loaded: skip the rest of this 16-high slab.
-                y = y.div_euclid(16) * 16 - 1;
+                y = chunk.y * CHUNK_SIZE - 1;
                 continue;
             };
             let def = match if b == AIR { None } else { reg.def(b) } {

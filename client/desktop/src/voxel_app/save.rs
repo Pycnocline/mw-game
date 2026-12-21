@@ -82,7 +82,7 @@ impl Play {
             return false;
         }
         let mut saved = true;
-        for e in waypoints.into_iter().chain(self.overlay.save()) {
+        for e in waypoints.into_iter().chain(self.overlay.save(durable)) {
             crate::diag::log(Level::Error, "voxel_app", &e);
             self.push_notice(e);
             saved = false;

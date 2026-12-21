@@ -1,62 +1,119 @@
-//! 把体素世界适配成地图的数据来源：从上往下找每一列的地表。
+//! 小地图跟着世界更新：按世界事件和玩家移动标记可能变了的列，只重读这些列。
 
-use mw_map::{color_of, Column, MapSource};
+use mw_map::{MapCache, Sweep};
+use mw_map_world::{mark_event, mark_height, BlockSource, WorldColumns};
 use mw_play::VoxelGame;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos};
 
-pub struct WorldColumns<'a>(pub &'a VoxelGame);
+/// 玩家周围多少列以内保持最新。
+const RADIUS: i32 = 80;
+/// 每帧最多重读多少列。
+const BUDGET: usize = 1600;
 
-/// 往下找的最大高度范围。
-const UP: i32 = 80;
-const DOWN: i32 = 160;
+/// 本局已载入的方块，不触发世界生成。
+pub(super) struct Blocks<'a>(pub &'a VoxelGame);
 
-impl MapSource for WorldColumns<'_> {
-    fn column(&self, x: i32, z: i32, near_y: i32) -> Option<Column> {
-        let game = self.0;
-        let reg = game.registry();
-        let mut y = near_y + UP;
-        let floor = near_y - DOWN;
-        while y >= floor {
-            let Some(b) = game.block(BlockPos::new(x, y, z)) else {
-                // 这一格所在区块没加载，整块跳过。
-                y = y.div_euclid(16) * 16 - 1;
-                continue;
-            };
-            let def = match if b == AIR { None } else { reg.def(b) } {
-                Some(d) if d.solid || d.liquid => d,
-                _ => {
-                    y -= 1;
-                    continue;
-                }
-            };
-            if !def.liquid {
-                return Some(Column {
-                    height: y,
-                    color: color_of(&def.name),
-                    water: 0,
-                });
-            }
-            let mut depth = 0u8;
-            let mut bed = (y, color_of(&def.name));
-            let mut yy = y;
-            while depth < 40 {
-                yy -= 1;
-                match game.block(BlockPos::new(x, yy, z)).and_then(|b| reg.def(b)) {
-                    Some(d) if d.liquid => depth += 1,
-                    Some(d) => {
-                        bed = (yy, color_of(&d.name));
-                        break;
-                    }
-                    None => break,
-                }
-            }
-            return Some(Column {
-                height: bed.0,
-                color: bed.1,
-                water: depth.saturating_add(1),
-            });
+impl BlockSource for Blocks<'_> {
+    fn block(&self, p: BlockPos) -> Option<BlockId> {
+        self.0.block(p)
+    }
+    fn registry(&self) -> &dyn BlockRegistry {
+        self.0.registry()
+    }
+    fn is_air(&self, chunk: ChunkPos) -> bool {
+        self.0.chunk_is_air(chunk)
+    }
+}
+
+/// 地图刷新进度：待重读的列，以及读到了哪一帧的事件。
+pub(super) struct MapFeed {
+    sweep: Sweep,
+    seen: Option<u64>,
+}
+
+impl Default for MapFeed {
+    fn default() -> Self {
+        Self {
+            sweep: Sweep::new(RADIUS),
+            seen: None,
         }
-        // 范围内全是空气或没加载，这一列不记录。
-        None
+    }
+}
+
+impl MapFeed {
+    /// 标记这一帧可能变了的列并重读一批，返回内容有变的列数。
+    /// 中间漏过帧（地图关着、刚换维度）时整个方形重读。
+    pub fn step(&mut self, game: &VoxelGame, cache: &mut MapCache) -> usize {
+        let at = game.player().body.pos.floor().as_ivec3();
+        let src = Blocks(game);
+        let (frame, events) = game.frame_events();
+        let seen = self.seen.replace(frame);
+        let old_y = self.sweep.near_y();
+        self.sweep.aim((at.x, at.z), at.y);
+        if seen == Some(frame) || seen.is_some_and(|s| s + 1 == frame) {
+            mark_height(&mut self.sweep, &src, old_y);
+            if seen != Some(frame) {
+                events.iter().for_each(|e| mark_event(&mut self.sweep, e));
+            }
+        } else {
+            self.sweep.mark_all();
+        }
+        cache.refresh(&mut self.sweep, &WorldColumns(&src), BUDGET)
+    }
+
+    /// 还排着队的列数。
+    #[cfg(test)]
+    pub fn pending(&self) -> usize {
+        self.sweep.pending()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::tests::rig;
+    use super::*;
+    use mw_map::MapSource;
+
+    /// 真实游戏里：站着不动后一列都不排，改一格只重读那一列，漏了帧就整体重读。
+    #[test]
+    fn a_still_player_reads_nothing_until_a_block_changes() {
+        let (_, mut game, _) = rig();
+        let (mut feed, mut cache) = (MapFeed::default(), MapCache::default());
+        let mut quiet = 0;
+        for _ in 0..2000 {
+            game.frame(&Default::default(), 1. / 60.);
+            feed.step(&game, &mut cache);
+            let (_, events) = game.frame_events();
+            let calm = events.is_empty() && feed.pending() == 0 && !cache.is_empty();
+            quiet = if calm { quiet + 1 } else { 0 };
+            if quiet > 120 {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+        assert!(quiet > 120, "静止的世界应当停止重读");
+
+        let at = game.player().body.pos.floor().as_ivec3();
+        let (x, z) = (at.x + 3, at.z);
+        let near = |game: &VoxelGame| WorldColumns(&Blocks(game)).column(x, z, at.y);
+        let old = near(&game).unwrap();
+        let stone = game.registry().lookup("base:stone").unwrap();
+        let above = BlockPos::new(x, old.height + i32::from(old.water) + 5, z);
+        game.set_block(above, stone).unwrap();
+        game.frame(&Default::default(), 1. / 60.);
+        assert_eq!(feed.step(&game, &mut cache), 1);
+        assert_eq!(cache.get(x, z).unwrap().height, above.y);
+
+        // 地图关着的几帧里有改动，再打开时也要跟上。
+        game.set_block(above, mw_world::AIR).unwrap();
+        for _ in 0..3 {
+            game.frame(&Default::default(), 1. / 60.);
+        }
+        feed.step(&game, &mut cache);
+        assert!(feed.pending() > 0);
+        while feed.pending() > 0 {
+            feed.step(&game, &mut cache);
+        }
+        assert_eq!(cache.get(x, z), near(&game));
     }
 }

@@ -6,14 +6,15 @@
 
 mod orders;
 
+use super::map_source::Blocks;
 use mw_console_gateway::{
     serve_until, Gateway, MapProvider, MapService, ServeConfig, Services, ViewSource,
 };
 use mw_map::Column;
-use mw_map_world::{BlockSource, ColumnStore};
+use mw_map_world::ColumnStore;
 use mw_mod_waypoints::PlayerView;
 use mw_play::VoxelGame;
-use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos};
+use mw_world::ChunkPos;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::net::{Ipv4Addr, TcpListener};
@@ -78,16 +79,6 @@ impl ViewSource for EmptyOverview {
     }
     fn overview(&self, _account: u64) -> Option<Value> {
         Some(json!({"version": 1, "now_ms": 0, "territories": []}))
-    }
-}
-
-struct Blocks<'a>(&'a VoxelGame);
-impl BlockSource for Blocks<'_> {
-    fn block(&self, p: BlockPos) -> Option<BlockId> {
-        self.0.block(p)
-    }
-    fn registry(&self) -> &dyn BlockRegistry {
-        self.0.registry()
     }
 }
 

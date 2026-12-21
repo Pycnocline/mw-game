@@ -12,14 +12,21 @@ impl MapSource for Hills {
     }
 }
 
+/// 以 `center` 为中心把整个方形读一遍。
+fn explore(c: &mut MapCache, src: &dyn MapSource, center: (i32, i32), radius: i32) -> usize {
+    let mut sweep = Sweep::new(radius);
+    sweep.aim(center, 0);
+    c.refresh(&mut sweep, src, usize::MAX)
+}
+
 #[test]
-fn scan_skips_unloaded_and_remembers() {
+fn refresh_skips_unloaded_and_remembers() {
     let mut c = MapCache::default();
-    assert_eq!(c.scan(&Hills, (0, 0), 0, 2, 100), 15);
+    assert_eq!(explore(&mut c, &Hills, (0, 0), 2), 15);
     assert_eq!(c.get(1, 1).unwrap().height, 2);
     assert!(c.get(-1, 0).is_none());
     assert_eq!(
-        c.scan(&Hills, (0, 0), 0, 2, 100),
+        explore(&mut c, &Hills, (0, 0), 2),
         0,
         "nothing changed the second time"
     );
@@ -29,23 +36,55 @@ fn scan_skips_unloaded_and_remembers() {
             None
         }
     }
-    c.scan(&Nothing, (0, 0), 0, 2, 100);
+    explore(&mut c, &Nothing, (0, 0), 2);
     assert!(c.get(1, 1).is_some(), "explored columns survive unloading");
 }
 
 #[test]
-fn scan_cursor_walks_the_whole_square_in_pieces() {
-    let mut c = MapCache::default();
-    for _ in 0..10 {
-        c.scan(&Hills, (10, 10), 0, 3, 5);
+fn a_still_sweep_reads_nothing_and_moves_read_only_new_columns() {
+    struct Count(std::cell::RefCell<Vec<(i32, i32)>>);
+    impl MapSource for Count {
+        fn column(&self, x: i32, z: i32, _: i32) -> Option<Column> {
+            self.0.borrow_mut().push((x, z));
+            Hills.column(x, z, 0)
+        }
     }
-    assert_eq!(c.len(), 49);
+    let (src, mut c, mut sweep) = (
+        Count(Default::default()),
+        MapCache::default(),
+        Sweep::new(3),
+    );
+    let mut read = |sweep: &mut Sweep, budget| {
+        c.refresh(sweep, &src, budget);
+        let mut got = std::mem::take(&mut *src.0.borrow_mut());
+        got.sort_unstable();
+        got
+    };
+    sweep.aim((10, -10), 0);
+    let whole: usize = (0..10).map(|_| read(&mut sweep, 5).len()).sum();
+    assert_eq!((whole, sweep.pending()), (49, 0));
+    sweep.aim((10, -10), 0);
+    assert!(read(&mut sweep, 100).is_empty(), "静止时读 0 列");
+    sweep.aim((11, -10), 0);
+    let strip: Vec<_> = (-13..=-7).map(|z| (14, z)).collect();
+    assert_eq!(read(&mut sweep, 100), strip);
+    sweep.mark_area((12, -8), (99, -8));
+    sweep.mark_area((13, -8), (13, -8));
+    assert_eq!(read(&mut sweep, 100), [(12, -8), (13, -8), (14, -8)]);
+    // 排着队时移走：离开的列让位给新进入的列，不重不漏。
+    sweep.mark_all();
+    sweep.aim((-500, 700), 0);
+    let mut want: Vec<_> = (-503..=-497)
+        .flat_map(|x| (697..=703).map(move |z| (x, z)))
+        .collect();
+    want.sort_unstable();
+    assert_eq!(read(&mut sweep, 100), want);
 }
 
 #[test]
 fn render_shades_relief_water_and_unknown() {
     let mut c = MapCache::default();
-    c.scan(&Hills, (4, 4), 0, 4, 1000);
+    explore(&mut c, &Hills, (4, 4), 4);
     let v = Viewport::new((4.0, 4.0), 1.0, (8, 8));
     let img = render(&c, &v);
     assert_eq!((img.width, img.height, img.rgba.len()), (8, 8, 256));
@@ -65,7 +104,7 @@ fn render_shades_relief_water_and_unknown() {
         }
     }
     let mut w = MapCache::default();
-    w.scan(&Lake, (0, 0), 0, 2, 100);
+    explore(&mut w, &Lake, (0, 0), 2);
     let lake = render(&w, &Viewport::new((0.0, 0.0), 1.0, (2, 2)));
     assert!(lake.rgba[2] > lake.rgba[0], "deep water is blue");
 }
@@ -93,16 +132,34 @@ fn palette_recognises_names() {
 }
 
 #[test]
-fn cache_round_trips_through_bytes() {
+fn changed_regions_round_trip_through_bytes() {
     let mut c = MapCache::default();
-    c.scan(&Hills, (5, -5), 0, 3, 100);
-    let bytes = c.to_bytes();
-    let back = MapCache::from_bytes(&bytes);
-    assert_eq!(back.len(), c.len());
-    assert_eq!(back.get(6, -4), c.get(6, -4));
-    let torn = MapCache::from_bytes(&bytes[..bytes.len() - 5]);
-    assert_eq!(torn.len(), c.len() - 1);
-    assert!(MapCache::from_bytes(&[1, 2, 3]).is_empty());
+    explore(&mut c, &Hills, (REGION, -5), 3);
+    let changed = c.take_changed();
+    let at: Vec<_> = changed.iter().map(|(p, _)| *p).collect();
+    assert_eq!(at, [(0, -1), (1, -1)], "只有碰到的两个区域");
+    assert!(c.take_changed().is_empty(), "没有新改动就没有要写的区域");
+    let mut back = MapCache::default();
+    for (p, r) in &changed {
+        back.restore(*p, Region::from_bytes(&r.to_bytes()).unwrap());
+    }
+    assert_eq!(back.len(), 49);
+    for x in REGION - 5..REGION + 5 {
+        for z in -10..0 {
+            assert_eq!(back.get(x, z), c.get(x, z));
+        }
+    }
+    assert!(back.take_changed().is_empty(), "读回来的不算改动");
+    c.insert(REGION, -5, Hills.column(1, 1, 0).unwrap());
+    assert_eq!(c.take_changed().len(), 1, "改一列只写一个区域");
+    let bytes = changed[0].1.to_bytes();
+    let torn = Region::from_bytes(&bytes[..bytes.len() - 5]).unwrap();
+    assert_eq!(torn.len(), changed[0].1.len() - 1);
+    assert!(Region::from_bytes(&[1, 2, 3]).is_none());
+    assert!(
+        Region::from_bytes(b"MWR1\xff\xff00000000").is_none(),
+        "格号越界"
+    );
 }
 
 #[test]

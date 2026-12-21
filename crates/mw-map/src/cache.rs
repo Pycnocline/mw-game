@@ -1,87 +1,72 @@
 //! 已探索的列：玩家走过、加载过的地方都会留在地图上，离开后也不消失。
+//!
+//! 列按 [`Region`] 分块存放并记住哪些区域改过，存盘只写改过的区域。
 
 use crate::column::{Column, MapSource};
-use std::collections::HashMap;
+use crate::region::{region_of, Region, RegionPos};
+use crate::sweep::Sweep;
+use std::collections::{BTreeSet, HashMap};
+use std::sync::Arc;
 
 /// 已探索地表列的缓存。
 #[derive(Default)]
 pub struct MapCache {
-    cols: HashMap<(i32, i32), Column>,
-    cursor: usize,
+    /// 写盘线程与缓存共享同一份区域，改动时才复制。
+    regions: HashMap<RegionPos, Arc<Region>>,
+    changed: BTreeSet<RegionPos>,
 }
 
 impl MapCache {
     /// 读取 (x, z) 处已缓存的列。
     pub fn get(&self, x: i32, z: i32) -> Option<Column> {
-        self.cols.get(&(x, z)).copied()
+        self.regions.get(&region_of(x, z))?.get(x, z)
     }
 
     /// 已缓存的列数。
     pub fn len(&self) -> usize {
-        self.cols.len()
+        self.regions.values().map(|r| r.len()).sum()
     }
 
     /// 缓存是否为空。
     pub fn is_empty(&self) -> bool {
-        self.cols.is_empty()
+        self.regions.values().all(|r| r.is_empty())
     }
 
-    /// 存成字节：每列 16 字节（x、z、高度各 4 字节小端，颜色 3 字节，水深 1 字节）。
-    pub fn to_bytes(&self) -> Vec<u8> {
-        let mut out = Vec::with_capacity(self.cols.len() * 16);
-        for (&(x, z), c) in &self.cols {
-            for v in [x, z, c.height] {
-                out.extend_from_slice(&v.to_le_bytes());
-            }
-            out.extend_from_slice(&c.color);
-            out.push(c.water);
+    /// 记下一列，内容有变时返回 `true` 并把所在区域记为改过。
+    pub fn insert(&mut self, x: i32, z: i32, column: Column) -> bool {
+        let at = region_of(x, z);
+        let region = self.regions.entry(at).or_default();
+        if region.get(x, z) == Some(column) {
+            return false;
         }
-        out
+        Arc::make_mut(region).set(x, z, column);
+        self.changed.insert(at);
+        true
     }
 
-    /// 读回 [`Self::to_bytes`] 的结果。末尾不足一列的残片丢弃。
-    pub fn from_bytes(bytes: &[u8]) -> Self {
-        let mut cache = Self::default();
-        for r in bytes.chunks_exact(16) {
-            let n = |i: usize| i32::from_le_bytes([r[i], r[i + 1], r[i + 2], r[i + 3]]);
-            let col = Column {
-                height: n(8),
-                color: [r[12], r[13], r[14]],
-                water: r[15],
-            };
-            cache.cols.insert((n(0), n(4)), col);
-        }
-        cache
+    /// 放入从文件读回的区域，不算改动。
+    pub fn restore(&mut self, at: RegionPos, region: Region) {
+        self.regions.insert(at, Arc::new(region));
+        self.changed.remove(&at);
     }
 
-    /// 清空缓存。
-    pub fn clear(&mut self) {
-        self.cols.clear();
-        self.cursor = 0;
+    /// 取走自上次以来改过的区域，按坐标升序。
+    pub fn take_changed(&mut self) -> Vec<(RegionPos, Arc<Region>)> {
+        std::mem::take(&mut self.changed)
+            .into_iter()
+            .filter_map(|at| Some((at, self.regions.get(&at)?.clone())))
+            .collect()
     }
 
-    /// 以 `(cx, cz)` 为中心、半径 `radius` 的方形里，从游标处起刷新最多 `budget` 列。
-    /// 反复调用会绕着整个方形一圈圈刷新，没加载的列保留旧记录。返回本次改动的列数。
-    pub fn scan(
-        &mut self,
-        src: &dyn MapSource,
-        center: (i32, i32),
-        near_y: i32,
-        radius: i32,
-        budget: usize,
-    ) -> usize {
-        let side = (radius * 2 + 1) as usize;
-        let total = side * side;
+    /// 按 `sweep` 的待刷新名单读最多 `budget` 列。没加载的列保留旧记录。返回内容有变的列数。
+    pub fn refresh(&mut self, sweep: &mut Sweep, src: &dyn MapSource, budget: usize) -> usize {
         let mut changed = 0;
-        for _ in 0..budget.min(total) {
-            let i = self.cursor % total;
-            self.cursor = (self.cursor + 1) % total;
-            let x = center.0 - radius + (i % side) as i32;
-            let z = center.1 - radius + (i / side) as i32;
-            if let Some(col) = src.column(x, z, near_y) {
-                if self.cols.insert((x, z), col) != Some(col) {
-                    changed += 1;
-                }
+        for _ in 0..budget {
+            let Some((x, z)) = sweep.next() else {
+                break;
+            };
+            if let Some(column) = src.column(x, z, sweep.near_y()) {
+                changed += usize::from(self.insert(x, z, column));
             }
         }
         changed

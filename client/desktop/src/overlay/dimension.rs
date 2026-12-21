@@ -2,9 +2,9 @@
 //!
 //! 活动维度由宿主持有（`VoxelGame::active_dimension_slug`）。切换时先把旧维度的地图写回侧车文件，
 //! 再读入新维度的；新维度没有文件就是空白，不会看到上一个维度的格子。路标全在路标域里，
-//! 切维度只换视图的当前维度。文件名规则见 `persist`。
+//! 切维度只换视图的当前维度。文件名规则见 `map_store`。
 
-use super::{persist, Overlay};
+use super::Overlay;
 
 impl Overlay {
     /// 每帧一次：宿主的活动维度变了就换地图缓存与路标。
@@ -17,10 +17,11 @@ impl Overlay {
         if slug == self.dim {
             return;
         }
-        for e in self.save() {
+        for e in self.save(true) {
             self.say_fail(e);
         }
-        self.cache = persist::load_map(self.world.as_deref(), &slug);
+        self.cache = self.map_store.load(&slug);
+        self.map_feed = Default::default();
         self.gfx.borrow_mut().mark_dirty();
         self.waypoints.enter(&slug);
         self.dim = slug;
@@ -38,18 +39,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&p);
         std::fs::create_dir_all(&p).unwrap();
         p
-    }
-
-    #[test]
-    fn sidecar_names_keep_main_and_add_slug_elsewhere() {
-        assert_eq!(
-            persist::sidecar(&mw_play::main_dimension_slug(), "map", "bin"),
-            "map.bin"
-        );
-        assert_eq!(
-            persist::sidecar(NETHER, "map", "bin"),
-            "map.base-nether.bin"
-        );
     }
 
     #[test]

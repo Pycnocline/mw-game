@@ -34,6 +34,18 @@ fn order(op: u64, desk: [i32; 3], item: &str) -> String {
     )
 }
 
+/// 等区块在后台载入后再放。固定跑若干帧不够，机器忙时区块还没到，放置会落空。
+fn place(game: &mut VoxelGame, at: mw_world::BlockPos, id: mw_world::BlockId) {
+    for _ in 0..1000 {
+        if game.set_block(at, id).is_some() {
+            return;
+        }
+        game.frame(&FrameInput::default(), 1. / 60.);
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    panic!("区块一直没有载入");
+}
+
 #[test]
 fn a_web_order_reaches_the_request_desk_and_other_cells_are_refused() {
     let cfg = StreamConfig {
@@ -55,7 +67,7 @@ fn a_web_order_reaches_the_request_desk_and_other_cells_are_refused() {
     );
     let at = mw_world::BlockPos::new(x, y, z);
     let desk = game.registry().lookup("base:route_desk_block").unwrap();
-    game.set_block(at, desk);
+    place(&mut game, at, desk);
     for _ in 0..10 {
         game.frame(&FrameInput::default(), 1. / 60.);
     }
@@ -125,7 +137,7 @@ fn a_web_recipe_choice_locks_a_machine_and_auto_releases_it() {
     );
     let at = mw_world::BlockPos::new(x, y, z);
     let former = game.registry().lookup("base:former_t1").unwrap();
-    game.set_block(at, former);
+    place(&mut game, at, former);
     for _ in 0..10 {
         game.frame(&FrameInput::default(), 1. / 60.);
     }
@@ -193,7 +205,7 @@ fn a_web_target_needs_confirming_then_replaces_the_nodes_old_target() {
     );
     let at = mw_world::BlockPos::new(x, y, z);
     let node = game.registry().lookup("base:route_node").unwrap();
-    game.set_block(at, node);
+    place(&mut game, at, node);
     for _ in 0..10 {
         game.frame(&FrameInput::default(), 1. / 60.);
     }

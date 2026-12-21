@@ -67,6 +67,9 @@ impl VoxelGame {
         } else {
             Default::default()
         };
+        // 冻结时事件留给恢复后的第一帧处理，界面先看到同一批。
+        let waiting = self.dim.streamer.world().pending_events().to_vec();
+        self.feed.publish(waiting);
         FrameOutput {
             camera,
             meshes: update.meshes,

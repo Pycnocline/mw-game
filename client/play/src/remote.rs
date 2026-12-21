@@ -112,6 +112,7 @@ impl VoxelGame {
             pack_plan,
             saved_packs,
             pack_requirements,
+            feed: Default::default(),
             block_tiles: Default::default(),
         }
         .with_container_guards())
