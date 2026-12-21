@@ -84,6 +84,12 @@ pub struct EconomySnapshot {
     pub accounts: Vec<AccountView>,
     /// 任务名、进度、完成者与领取标志。
     pub goals: std::collections::BTreeMap<String, (u32, Option<u64>, bool)>,
+    /// 队伍钱包余额。
+    pub team_coins: u64,
+    /// 已解锁的配方标识。
+    pub unlocked_recipes: std::collections::BTreeSet<String>,
+    /// 后期任务：进度、完成者与是否已被团队领取（每人一份的任务按全队一份之外不计）。
+    pub later_goals: std::collections::BTreeMap<String, (u32, Option<u64>)>,
     /// 已经颁发的奖杯详情。
     pub trophies: Vec<mw_economy::Award>,
     /// 按玩家标识查询待领物品与引导。

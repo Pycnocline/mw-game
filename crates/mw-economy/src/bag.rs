@@ -154,6 +154,11 @@ impl Issuer {
         Self::new(seed, tables)
     }
 
+    /// 某一级的掉落表；没有该级返回 `None`。
+    pub fn table(&self, tier: u8) -> Option<&BagTable> {
+        self.tables.iter().find(|t| t.tier == tier)
+    }
+
     pub fn progress(&self, player: u64, tier: u8) -> (u32, u64) {
         let (misses, seq) = self
             .counters
