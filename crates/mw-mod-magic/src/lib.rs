@@ -8,10 +8,19 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 mod codec;
+mod store;
+mod store_codec;
+mod tuning;
 use mw_magic::{cauldron, Essence, Infusion, Spectrum, CAULDRON_MS, ESSENCE_COUNT};
 use mw_rites::{check_circle, feed_finish_ms, FeedPlan, Source};
 use mw_runtime::{BuildError, Builder, Context, Module, System, Wake};
 use std::collections::BTreeMap;
+
+pub use store::{EssenceStore, StoreView, STORE_ID};
+pub use tuning::MAX_CELLS;
+
+/// 谐质存储终端方块。
+pub const STORE_BLOCK: &str = "base:essence_terminal";
 
 /// 仪式模块、系统与存档标识。
 pub const MAGIC_ID: &str = "base:magic";
@@ -252,5 +261,19 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
     deps: &[],
     conflicts: &[],
     namespaces: &["magic"],
-    domains: &[MAGIC_ID],
+    domains: &[MAGIC_ID, STORE_ID],
 };
+
+/// 谐质存储终端站点模块，供站点宿主装入。
+pub struct EssenceStoreModule;
+impl Module for EssenceStoreModule {
+    fn id(&self) -> &'static str {
+        STORE_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let reg = b.registry();
+        reg.kind("block");
+        reg.ids("block", [STORE_BLOCK.to_owned()])?;
+        b.system(mw_runtime::sites::Sites::<EssenceStore>::new(b.seed()))
+    }
+}

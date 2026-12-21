@@ -1,0 +1,19 @@
+//! 魔法包的站点绑定：谐质存储终端方块绑到存储站点，且模块集合能装配。
+#![cfg(feature = "magic")]
+
+use mw_runtime::WorldConfig;
+
+#[test]
+fn essence_terminal_is_bound_and_modules_build() {
+    let packs = mw_packs::pack_sites();
+    let found = packs
+        .sites
+        .iter()
+        .find(|s| s.block == "base:essence_terminal")
+        .expect("存储终端有绑定");
+    assert_eq!(found.target, "base:essence_store");
+    // 追加在已有站点之后，不挤占前面的位置（服务端测试按下标取第一个）。
+    #[cfg(feature = "culture")]
+    assert_ne!(packs.sites[0].block, "base:essence_terminal");
+    assert!(packs.modules.build(WorldConfig::default()).is_ok());
+}

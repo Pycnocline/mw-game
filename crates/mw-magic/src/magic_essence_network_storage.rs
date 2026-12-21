@@ -69,6 +69,25 @@ impl Cell {
         }
     }
 
+    /// 元件档位（只读）。
+    pub fn tier(&self) -> CellTier {
+        self.tier
+    }
+
+    /// 全部存量（只读，供宿主存档）。
+    pub fn amounts(&self) -> &Amounts {
+        &self.held
+    }
+
+    /// 从存档重建：档位加存量。存量超出容量或种类数时返回 `None`。
+    pub fn restore(tier: CellTier, held: Amounts) -> Option<Cell> {
+        let total: u64 = held.values().map(|&n| u64::from(n)).sum();
+        let ok = held.len() <= tier.max_kinds()
+            && total <= u64::from(tier.capacity())
+            && held.values().all(|&n| n > 0);
+        ok.then_some(Cell { tier, held })
+    }
+
     /// 某种谐质的存量。
     pub fn amount(&self, k: Kind) -> u32 {
         self.held.get(&k).copied().unwrap_or(0)
@@ -137,6 +156,28 @@ impl Network {
             cells,
             reserved: BTreeMap::new(),
         }
+    }
+
+    /// 全部元件（只读，供宿主存档）。
+    pub fn cells(&self) -> &[Cell] {
+        &self.cells
+    }
+
+    /// 按批次号的预留清单（只读，供宿主存档）。
+    pub fn reservations(&self) -> &BTreeMap<u32, Amounts> {
+        &self.reserved
+    }
+
+    /// 从存档重建元件与预留。某批预留超过自由存量时返回 `None`（存档损坏）。
+    pub fn restore(cells: Vec<Cell>, reserved: BTreeMap<u32, Amounts>) -> Option<Network> {
+        let net = Network { cells, reserved };
+        let mut all = Amounts::new();
+        for list in net.reserved.values() {
+            for (&k, &n) in list {
+                *all.entry(k).or_insert(0) += n;
+            }
+        }
+        all.iter().all(|(&k, &n)| n <= net.stock(k)).then_some(net)
     }
 
     /// 某种谐质的总存量（含已预留）。
