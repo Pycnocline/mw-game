@@ -1,0 +1,134 @@
+{
+ "group": "magic-essence-research-2",
+ "entries": [
+  {
+   "id": "base:research_overcharge",
+   "kind": "data",
+   "fields": {
+    "unlocks_names": [
+     "超限台"
+    ]
+   }
+  },
+  {
+   "id": "base:research_merge_equip",
+   "kind": "data",
+   "fields": {
+    "unlocks_names": [
+     "合并台"
+    ]
+   }
+  },
+  {
+   "id": "base:research_augment",
+   "kind": "data",
+   "fields": {
+    "unlocks_names": [
+     "改装舱"
+    ]
+   }
+  },
+  {
+   "id": "base:research_replicate",
+   "kind": "data",
+   "fields": {
+    "unlocks_names": [
+     "复制舱"
+    ]
+   }
+  },
+  {
+   "id": "base:research_wand_craft",
+   "kind": "data",
+   "fields": {
+    "unlocks_names": [
+     "棒身",
+     "端帽"
+    ]
+   }
+  },
+  {
+   "id": "base:research_corrupt_alloy",
+   "kind": "data",
+   "fields": {
+    "unlocks_names": [
+     "蚀钢",
+     "蚀钢工具"
+    ]
+   }
+  },
+  {
+   "id": "base:research_remote_ops",
+   "kind": "data",
+   "fields": {
+    "unlocks_names": [
+     "中继口"
+    ],
+    "unlocks_open_ended": true
+   }
+  },
+  {
+   "id": "base:field_surveyor",
+   "kind": "item",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "hand_held": true,
+    "zones": 9,
+    "shows": [
+     "cur",
+     "cap",
+     "regen_per_s"
+    ],
+    "energy": 0
+   }
+  },
+  {
+   "id": "base:research_weaving",
+   "kind": "data",
+   "fields": {
+    "unlocks_names": [
+     "纺纱机",
+     "织布机",
+     "缝纫台",
+     "谐质富集台",
+     "染色缸"
+    ]
+   }
+  },
+  {
+   "id": "base:harmony_dust",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "source": [
+     "essence_pot",
+     "furnace_byproduct"
+    ],
+    "used_by": [
+     "cauldron",
+     "infusion_aux"
+    ]
+   }
+  },
+  {
+   "id": "base:resonance_crystal",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "stability": 50,
+    "manifest": {
+     "tough": 10,
+     "cast": 10
+    },
+    "used_for": [
+     "wand_head",
+     "amulet",
+     "high_tier_infusion"
+    ],
+    "product_of": "infusion"
+   }
+  }
+ ]
+}
