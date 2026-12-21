@@ -18,7 +18,10 @@
       "tier": "t1",
       "role": "手持，显示物品或方块的谐谱与来源配方",
       "origin": "essence-research",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:harmony_scanner"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -33,7 +36,10 @@
       "tier": "t1",
       "role": "记录已登记样本与待解锁研究，团队共享",
       "origin": "essence-research",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:research_log"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -273,7 +279,10 @@
       "tier": "t1",
       "role": "手持，显示所在区与相邻 8 区的谐场当前值、上限与恢复；不耗能（提议）",
       "origin": "essence-research",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:field_surveyor"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -438,7 +447,10 @@
       "tier": "t1-t3",
       "role": "普通上限 3 级，另可超限至多 2 级",
       "origin": "enchantment-overcharge",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:module_speed"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -453,7 +465,10 @@
       "tier": "t1-t3",
       "role": "普通上限 3 级，另可超限至多 2 级",
       "origin": "enchantment-overcharge",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:module_range"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -468,7 +483,10 @@
       "tier": "t1-t3",
       "role": "普通上限 3 级，另可超限至多 2 级",
       "origin": "enchantment-overcharge",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:module_save"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -528,7 +546,10 @@
       "tier": "t1-t3",
       "role": "压机冲压的模块基座，装入后成各类模块",
       "origin": "enchantment-overcharge",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:module_blank"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -543,7 +564,10 @@
       "tier": "t2",
       "role": "每 4 次采掘额外 +1 份产出，确定性、不掷骰；普通上限 2 级，可超限",
       "origin": "enchantment-overcharge",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:module_yield"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -558,7 +582,10 @@
       "tier": "t2",
       "role": "采掘所得若有熔炼配方则直接熔成，每次多耗 1 点耐久，不耗燃料（提议）",
       "origin": "enchantment-overcharge",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:module_smelt"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -573,7 +600,10 @@
       "tier": "t2",
       "role": "按原样取下方块本体，多耗 2 点耐久（提议）",
       "origin": "enchantment-overcharge",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:module_precise"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -588,7 +618,10 @@
       "tier": "t3",
       "role": "背包有谐导棒时，每 30 秒耗刚 1 修复 1 点耐久（提议）",
       "origin": "enchantment-overcharge",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:module_mend"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -618,7 +651,10 @@
       "tier": "t2",
       "role": "靴子专用，免除摔落伤害（提议）",
       "origin": "enchantment-overcharge",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:module_cushion"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -633,7 +669,10 @@
       "tier": "t2",
       "role": "头盔专用，水下呼吸时长 ×3（提议）",
       "origin": "enchantment-overcharge",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:module_gill"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -648,7 +687,10 @@
       "tier": "t2",
       "role": "护腿专用，步行速度 +10%，不附带负面状态（提议）",
       "origin": "enchantment-overcharge",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:module_pace"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -663,7 +705,10 @@
       "tier": "t2",
       "role": "投入失稳注谐台，计数清零并恢复开工",
       "origin": "warp-events",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:stabilizer_brick"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -678,7 +723,10 @@
       "tier": "t1",
       "role": "占 2 点，决定药剂效果种类",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:brew_base_swift"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -693,7 +741,10 @@
       "tier": "t1",
       "role": "占 2 点，决定药剂效果种类",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:brew_base_light"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -708,7 +759,10 @@
       "tier": "t1",
       "role": "占 2 点，决定药剂效果种类",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:brew_base_hardy"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -723,7 +777,10 @@
       "tier": "t1",
       "role": "占 2 点，决定药剂效果种类",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:brew_base_keen"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -738,7 +795,10 @@
       "tier": "t1",
       "role": "占 1 点，时长 ×2",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:brew_mod_extend"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -753,7 +813,10 @@
       "tier": "t1",
       "role": "占 2 点，强度 +1",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:brew_mod_amplify"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -768,7 +831,10 @@
       "tier": "t1",
       "role": "占 2 点，变范围效果",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:brew_mod_spread"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -783,7 +849,10 @@
       "tier": "t1",
       "role": "熬釜产出的工作效率类药剂",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:potion_swift"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -798,7 +867,10 @@
       "tier": "t1",
       "role": "熬釜产出的工作效率类药剂",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:potion_light"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -813,7 +885,10 @@
       "tier": "t1",
       "role": "熬釜产出的工作效率类药剂",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:potion_hardy"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -828,7 +903,10 @@
       "tier": "t1",
       "role": "熬釜产出的工作效率类药剂",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:potion_keen"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -843,7 +921,10 @@
       "tier": null,
       "role": "腐烂食物、作物残渣等，反应釜原料",
       "origin": "life-essence-altar",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:organic_waste"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -858,7 +939,10 @@
       "tier": "t1",
       "role": "一次性消耗：清除一台装置上的绑定与频码标记（中继口绑定、共享箱频码、谐场核归属），不清除失稳计数、不返还成本（提议）",
       "origin": "node-crafting",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:cleansing_cloth"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -873,7 +957,10 @@
       "tier": "t2",
       "role": "工作台修理“待修”工具",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:repair_paste_infused"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -888,7 +975,10 @@
       "tier": "t1",
       "role": "熬釜出药的容器，空瓶可回收；熬釜一次出 1 瓶（提议）",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:potion_bottle"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -903,7 +993,10 @@
       "tier": "t1",
       "role": "占 2 点，药效为手工制作耗时 −20%",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:brew_base_deft"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -918,7 +1011,10 @@
       "tier": "t1",
       "role": "占 2 点，药效为手工采集耗时 −20%",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:brew_base_forage"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -933,7 +1029,10 @@
       "tier": "t1",
       "role": "占 2 点，一次出 2 瓶（提议）",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:brew_mod_concentrate"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -948,7 +1047,10 @@
       "tier": "t1",
       "role": "熬釜产出的工作效率类药剂",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:potion_deft"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -963,7 +1065,10 @@
       "tier": "t1",
       "role": "熬釜产出的工作效率类药剂",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:potion_forage"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -978,7 +1083,10 @@
       "tier": "t2",
       "role": "谐场核的主材，也有注谐路线",
       "origin": "node-crafting",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:stable_core"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -993,7 +1101,10 @@
       "tier": "t3",
       "role": "注谐产物，稳定度 80，副产游离谐 2",
       "origin": "corruption-tier-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:decay_steel_ingot"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1008,7 +1119,10 @@
       "tier": "t2",
       "role": "1 块钢锭灌注 500 毫升生质",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:infused_steel_ingot"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1023,7 +1137,10 @@
       "tier": "t2",
       "role": "1 块矿石加刚 4，粉碎得 3 份矿粉",
       "origin": "fiber-weaving-equipment",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ore_cluster_iron"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1038,7 +1155,10 @@
       "tier": "t2",
       "role": "同上",
       "origin": "fiber-weaving-equipment",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ore_cluster_copper"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1053,7 +1173,10 @@
       "tier": "t2",
       "role": "同上",
       "origin": "fiber-weaving-equipment",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ore_cluster_tin"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1068,7 +1191,10 @@
       "tier": "t2",
       "role": "同上",
       "origin": "fiber-weaving-equipment",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ore_cluster_lead"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1083,7 +1209,10 @@
       "tier": "t2",
       "role": "同上",
       "origin": "fiber-weaving-equipment",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ore_cluster_gold"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1098,7 +1227,10 @@
       "tier": "t2",
       "role": "同上",
       "origin": "fiber-weaving-equipment",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ore_cluster_zinc"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1113,7 +1245,10 @@
       "tier": "t2",
       "role": "同上",
       "origin": "fiber-weaving-equipment",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ore_cluster_nickel"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1128,7 +1263,10 @@
       "tier": "t2",
       "role": "同上",
       "origin": "fiber-weaving-equipment",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ore_cluster_silver"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1143,7 +1281,10 @@
       "tier": "t1",
       "role": "谐锅与析谐副产的细粉，供熬釜与注谐辅料",
       "origin": "essence-research",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:harmony_dust"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1158,7 +1299,10 @@
       "tier": "t3",
       "role": "放置谐场核的专用底座",
       "origin": "node-crafting",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:node_cap"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1173,7 +1317,10 @@
       "tier": "t2",
       "role": "雕刻容量或速度符文的坯料",
       "origin": "life-essence-altar",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:rune_blank"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1188,7 +1335,10 @@
       "tier": "t1",
       "role": "农业产出的草药捆，熬釜基料的原料（农业类登记其来源）",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:herb_bundle"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1203,7 +1353,10 @@
       "tier": "t2",
       "role": "压机冲压的坯料，刻入后成各类棒头",
       "origin": "wand-industrial-assembly",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:wand_focus_blank"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1218,7 +1371,10 @@
       "tier": "t2",
       "role": "注谐产物，稳定度 50，清单为韧 10、铸 10；棒头、护符与高阶注谐的辅料（提议）",
       "origin": "essence-research",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:resonance_crystal"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1233,7 +1389,10 @@
       "tier": "t0",
       "role": "纯装饰，无功能，同质材可染色",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:deco_stone_brick"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1248,7 +1407,10 @@
       "tier": "t0",
       "role": "纯装饰，无功能，同质材可染色",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:deco_glass"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1263,7 +1425,10 @@
       "tier": "t0",
       "role": "纯装饰，无功能，同质材可染色",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:deco_lamp"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1278,7 +1443,10 @@
       "tier": "t0",
       "role": "纯装饰，无功能，同质材可染色",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:deco_pillar"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1293,7 +1461,10 @@
       "tier": "t0",
       "role": "纯装饰，无功能，同质材可染色",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:deco_floor"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1308,7 +1479,10 @@
       "tier": "t0",
       "role": "纯装饰，无功能，同质材可染色",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:deco_banner"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1323,7 +1497,10 @@
       "tier": "t1",
       "role": "注谐台外观件，不改变功能",
       "origin": "infusion-interface",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:infusion_frame_t1"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1338,7 +1515,10 @@
       "tier": "t2",
       "role": "注谐台外观件，不改变功能",
       "origin": "infusion-interface",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:infusion_frame_t2"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1353,7 +1533,10 @@
       "tier": "t3",
       "role": "注谐台外观件，不改变功能",
       "origin": "infusion-interface",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:infusion_frame_t3"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1368,7 +1551,10 @@
       "tier": "t0",
       "role": "纯装饰，无功能，同质材可染色",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:deco_slab"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1383,7 +1569,10 @@
       "tier": "t0",
       "role": "纯装饰，无功能，同质材可染色",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:deco_stairs"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1398,7 +1587,10 @@
       "tier": "t0",
       "role": "纯装饰，无功能，同质材可染色",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:deco_wall"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1413,7 +1605,10 @@
       "tier": "t0",
       "role": "纯装饰，仅发光",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:deco_chandelier"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1428,7 +1623,10 @@
       "tier": "t0",
       "role": "纯装饰；不参与法阵判定，法阵只认法阵刻线",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:deco_glyph_floor"
+      ]
     },
     {
       "file": "content-knowledge",
@@ -1443,7 +1641,10 @@
       "tier": "t0",
       "role": "纯装饰，仅发光，同质材可染色",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:deco_crystal_lamp"
+      ]
     }
   ]
 }

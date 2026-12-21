@@ -113,8 +113,8 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
         .partition(|id| mw_content::shard_alias::is_alias(item_key(id)));
     assert_eq!(aliased.len(), 10);
     let (reg, recipes) = mw_content::default_items().unwrap();
-    // 终局与魔法分组追加在表尾：item 条目 98 + 51，block 条目的放置物品 149 + 41（推导见 legacy_catalog）。
-    const EXTRA: usize = (98 + 51) + (149 + 41);
+    // 终局与魔法分组追加在表尾：item 条目 98 + 180，block 条目的放置物品 149 + 126（推导见 legacy_catalog）。
+    const EXTRA: usize = (98 + 180) + (149 + 126);
     // 旧表 354 项加遗迹登记的 2 项（见 legacy_catalog），再加分片物品。
     let old = 354 + 2;
     // 机器壳的放置物品接在分片物品之后：233 个机器壳方块（另有洁净车间 6 个、手摇发电机 1 个），其中 8 个已有同名物品。

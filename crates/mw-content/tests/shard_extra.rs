@@ -2,7 +2,9 @@
 
 use std::collections::BTreeSet;
 
-use mw_content::shard_extra::{append_extra_items, extra_blocks, register_extra_blocks};
+use mw_content::shard_extra::{
+    append_extra_items, extra_blocks, register_extra_blocks, DECLARED_BY_MODULE,
+};
 use mw_content::shard_items::{item_key, ENDGAME_GROUPS, INDUSTRY_GROUPS, MAGIC_GROUPS};
 use mw_content::shard_names::zh_name;
 use mw_items::Catalog;
@@ -21,7 +23,7 @@ const ENDGAME: [(&str, usize, usize); 10] = [
     ("endgame-cls-structure-2", 0, 41),
     ("endgame-cls-structure-later", 0, 31),
 ];
-const MAGIC: [(&str, usize, usize); 7] = [
+const MAGIC: [(&str, usize, usize); 23] = [
     ("magic-enchantment-overcharge-later", 6, 0),
     ("magic-essence-network-storage-later", 2, 4),
     ("magic-essence-research-later", 7, 2),
@@ -29,6 +31,22 @@ const MAGIC: [(&str, usize, usize); 7] = [
     ("magic-life-essence-altar-later", 6, 6),
     ("magic-misc-later", 20, 9),
     ("magic-ritual-circles-later", 9, 13),
+    ("magic-automation-arms", 2, 4),
+    ("magic-body-augment-slots", 3, 1),
+    ("magic-corruption-tier-gear", 7, 0),
+    ("magic-enchantment-overcharge", 11, 0),
+    ("magic-essence-network-storage", 4, 4),
+    ("magic-essence-research-1", 4, 8),
+    ("magic-essence-research-2", 3, 0),
+    ("magic-fiber-weaving-equipment", 17, 3),
+    ("magic-flower-mana-network", 0, 8),
+    ("magic-infusion-interface", 0, 8),
+    ("magic-life-essence-altar", 5, 13),
+    ("magic-life-essence-gear", 30, 0),
+    ("magic-misc", 9, 18),
+    ("magic-ritual-circles-1", 14, 7),
+    ("magic-ritual-circles-2", 5, 12),
+    ("magic-wand-industrial-assembly", 15, 2),
 ];
 
 fn keys(groups: &[mw_content::shard_items::ShardGroup], kind: &str) -> Vec<String> {
@@ -67,22 +85,29 @@ fn items_and_placement_items_are_appended_with_chinese_names() {
     let before = known.len();
     let e = append_extra_items(&mut c, &known, ENDGAME_GROUPS).unwrap();
     let m = append_extra_items(&mut c, &known, MAGIC_GROUPS).unwrap();
-    // 终局 item 98 = 33+21+8+13+11+12，block 149 = 32+45+41+31；魔法 item 51 = 6+2+7+1+6+20+9，block 41 = 4+2+7+6+13+9。
+    // 终局 item 98 = 33+21+8+13+11+12，block 149 = 32+45+41+31。
+    // 魔法 23 组：item 180 = 各组 item 之和（组间无重复），block 129 = 各组 block 之和，其中 essence_pot、infusion_pedestal_center、infusion_pedestal_side 3 个由玩法模块声明，跳过。
+    // 故放置物品 129 - 3 = 126，跳过数为 3。
     assert_eq!(
         (e.items_added, e.placement_items_added, e.skipped),
         (98, 149, 0)
     );
     assert_eq!(
         (m.items_added, m.placement_items_added, m.skipped),
-        (51, 41, 0)
+        (180, 126, 3)
     );
     let (reg, _) = c.build().unwrap();
-    assert_eq!(reg.len(), before + 98 + 149 + 51 + 41);
+    assert_eq!(reg.len(), before + 98 + 149 + 180 + 126);
     // 顺序：同表内先全部 item，再全部放置物品，保持分组内条目顺序。
     let mut expect = keys(ENDGAME_GROUPS, "item");
     expect.extend(keys(ENDGAME_GROUPS, "block"));
     expect.extend(keys(MAGIC_GROUPS, "item"));
-    expect.extend(keys(MAGIC_GROUPS, "block"));
+    // 玩法模块声明的 3 个方块不登记，也没有放置物品。
+    expect.extend(
+        keys(MAGIC_GROUPS, "block")
+            .into_iter()
+            .filter(|k| !DECLARED_BY_MODULE.contains(&k.as_str())),
+    );
     for (i, key) in expect.iter().enumerate() {
         assert_eq!(reg.id(key).unwrap().0 as usize, before + i, "{key}");
     }
@@ -110,7 +135,7 @@ fn no_key_collides_with_industry_shards_or_each_other() {
             }
         }
     }
-    assert_eq!(all.len(), 98 + 51 + 149 + 41);
+    assert_eq!(all.len(), 98 + 149 + 180 + 129);
 }
 
 #[test]
@@ -119,8 +144,8 @@ fn blocks_register_after_existing_ones_and_skip_known() {
     let base = reg.len();
     let first = register_extra_blocks(&mut reg, ENDGAME_GROUPS).unwrap();
     let second = register_extra_blocks(&mut reg, MAGIC_GROUPS).unwrap();
-    assert_eq!((first.len(), second.len()), (149, 41));
-    assert_eq!(reg.len(), base + 190);
+    assert_eq!((first.len(), second.len()), (149, 126));
+    assert_eq!(reg.len(), base + 149 + 126);
     let blocks = extra_blocks(ENDGAME_GROUPS).unwrap();
     assert_eq!(reg.lookup(&blocks[0].id).unwrap().0 as usize, base);
     // 重复调用不再登记。

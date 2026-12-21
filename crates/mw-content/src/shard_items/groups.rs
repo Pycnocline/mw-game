@@ -1,6 +1,6 @@
 //! 分片装配用的内置分组表。工业类表 [`INDUSTRY_GROUPS`] 固定顺序为 industry、power、logistics、world，
 //! 组内按目录名升序；`industry-circuits` 是例外，排在最后。魔法与终局各有一张表，只含带 `item` 或
-//! `block` 条目的 -later 分组，由 `shard_extra` 接入。
+//! `block` 条目的分组，由 `shard_extra` 接入。
 
 /// 一个内置分片分组：目录名与随包嵌入的 `shard.json` 文本。
 pub struct ShardGroup {
@@ -174,8 +174,9 @@ pub const ENDGAME_GROUPS: &[ShardGroup] = &[
     group!("endgame-cls-structure-later"),
 ];
 
-/// 魔法包（`magic`）接入的分组：本轮合入的 7 个 -later 分组，按目录名升序。
-/// 更早合入的 15 个魔法分组暂未接入（它们与本表互不重复，之后在表末尾追加即可，前面的编号不变）。
+/// 魔法包（`magic`）接入的分组：先是更早合入的 7 个 -later 分组（PR #1602 接入），
+/// 之后按目录名升序追加其余 16 个魔法分组（只含带 `item` 或 `block` 条目的分组）。
+/// 前面的编号不变；新增分组只能追加在表末尾。
 pub const MAGIC_GROUPS: &[ShardGroup] = &[
     group!("magic-enchantment-overcharge-later"),
     group!("magic-essence-network-storage-later"),
@@ -184,4 +185,20 @@ pub const MAGIC_GROUPS: &[ShardGroup] = &[
     group!("magic-life-essence-altar-later"),
     group!("magic-misc-later"),
     group!("magic-ritual-circles-later"),
+    group!("magic-automation-arms"),
+    group!("magic-body-augment-slots"),
+    group!("magic-corruption-tier-gear"),
+    group!("magic-enchantment-overcharge"),
+    group!("magic-essence-network-storage"),
+    group!("magic-essence-research-1"),
+    group!("magic-essence-research-2"),
+    group!("magic-fiber-weaving-equipment"),
+    group!("magic-flower-mana-network"),
+    group!("magic-infusion-interface"),
+    group!("magic-life-essence-altar"),
+    group!("magic-life-essence-gear"),
+    group!("magic-misc"),
+    group!("magic-ritual-circles-1"),
+    group!("magic-ritual-circles-2"),
+    group!("magic-wand-industrial-assembly"),
 ];

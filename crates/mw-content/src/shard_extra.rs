@@ -16,6 +16,18 @@ use crate::shard::load_shard;
 use crate::shard_items::{item_key, ShardGroup, DEFAULT_COLOR, DEFAULT_STACK};
 use crate::shard_names::zh_name;
 
+/// 已由玩法模块声明句柄的方块标识（`mw-mod-magic` 的 `MagicModule` 登记），分片里的同名条目跳过，
+/// 既不登记方块也不追加放置物品，不重复登记。
+pub const DECLARED_BY_MODULE: &[&str] = &[
+    "essence_pot",
+    "infusion_pedestal_center",
+    "infusion_pedestal_side",
+];
+
+fn declared(id: &str) -> bool {
+    DECLARED_BY_MODULE.contains(&item_key(id))
+}
+
 /// 一次接入的结果统计。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ExtraReport {
@@ -55,6 +67,7 @@ fn entries(groups: &[ShardGroup], kind: &str) -> Result<Vec<(String, String)>, D
 pub fn extra_blocks(groups: &[ShardGroup]) -> Result<Vec<ExtraBlock>, DataError> {
     Ok(entries(groups, "block")?
         .into_iter()
+        .filter(|(id, _)| !declared(id))
         .map(|(id, _)| ExtraBlock {
             key: item_key(&id).to_owned(),
             id,
@@ -93,7 +106,7 @@ pub fn append_extra_items(
     for (kind, category) in [("item", "material"), ("block", "device")] {
         for (id, fallback) in entries(groups, kind)? {
             let key = item_key(&id);
-            if known.id(key).is_some() || !taken.insert(key.to_owned()) {
+            if declared(&id) || known.id(key).is_some() || !taken.insert(key.to_owned()) {
                 report.skipped += 1;
                 continue;
             }

@@ -415,7 +415,10 @@
       "tier": null,
       "role": "首次析谐某物品登记的样本凭证，团队共享，按谐谱合计解锁研究",
       "origin": "essence-research",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:research_sample"
+      ]
     },
     {
       "file": "content-facilities",
@@ -430,7 +433,10 @@
       "tier": null,
       "role": "资料机补录出的第二、第三份样本（每种物品至多补录 2 次）",
       "origin": "knowledge-conversion",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:sample_supplement"
+      ]
     },
     {
       "file": "content-facilities",
@@ -445,7 +451,10 @@
       "tier": "t0",
       "role": "手提小容器，一瓶 16 谐、只装一种；可倒入谐罐或谐锅，首件阶段搬谐质用（提议）",
       "origin": "essence-research",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:essence_vial"
+      ]
     },
     {
       "file": "content-facilities",
@@ -490,7 +499,10 @@
       "tier": "t1",
       "role": "无符文位，基础储量 10,000 毫升、灌注每秒 20 毫升",
       "origin": "life-essence-altar",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:life_altar_core_t1"
+      ]
     },
     {
       "file": "content-facilities",
@@ -505,7 +517,10 @@
       "tier": "t2",
       "role": "8 个符文位，可按符文扩容提速",
       "origin": "life-essence-altar",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:life_altar_core_t2"
+      ]
     },
     {
       "file": "content-facilities",
@@ -520,7 +535,10 @@
       "tier": "t3",
       "role": "12 个符文位，供三级灌注配方（提议）",
       "origin": "life-essence-altar",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:life_altar_core_t3"
+      ]
     },
     {
       "file": "content-facilities",
@@ -538,7 +556,10 @@
       "phase": "first",
       "attrs": {
         "store_ml": "2000"
-      }
+      },
+      "existing": [
+        "base:life_altar_rune_capacity"
+      ]
     },
     {
       "file": "content-facilities",
@@ -556,7 +577,10 @@
       "phase": "first",
       "attrs": {
         "rate_ml_s": "5"
-      }
+      },
+      "existing": [
+        "base:life_altar_rune_speed"
+      ]
     },
     {
       "file": "content-facilities",
@@ -571,7 +595,10 @@
       "tier": "t1-t3",
       "role": "搭建祭坛结构的外壳方块，沿用能级配色",
       "origin": "life-essence-altar",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:life_altar_base"
+      ]
     },
     {
       "file": "content-facilities",
@@ -586,7 +613,10 @@
       "tier": "t1",
       "role": "统计半径 8 格环境方块得出环境分，决定储量与恢复",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ritual_altar"
+      ]
     },
     {
       "file": "content-facilities",
@@ -601,7 +631,10 @@
       "tier": "t1",
       "role": "支持 一 阶仪式的范围法阵",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ritual_circle_r3"
+      ]
     },
     {
       "file": "content-facilities",
@@ -616,7 +649,10 @@
       "tier": "t2",
       "role": "支持 二 阶仪式的范围法阵",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ritual_circle_r5"
+      ]
     },
     {
       "file": "content-facilities",
@@ -631,7 +667,10 @@
       "tier": "t3",
       "role": "支持 三 阶仪式的范围法阵",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ritual_circle_r7"
+      ]
     },
     {
       "file": "content-facilities",
@@ -646,7 +685,10 @@
       "tier": "t1-t3",
       "role": "组成法阵图案的地面方块，数量随半径增加",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ritual_circle_mark"
+      ]
     },
     {
       "file": "content-facilities",
@@ -661,7 +703,10 @@
       "tier": "t1",
       "role": "容量 6 点，一基料加若干修饰，无失败",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:brew_cauldron"
+      ]
     },
     {
       "file": "content-facilities",
@@ -721,7 +766,10 @@
       "tier": "t3",
       "role": "灌注配方的生质消耗每枚 −5%，至多 4 枚生效，结果向上取整（提议）",
       "origin": "life-essence-altar",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:life_altar_rune_efficiency"
+      ]
     },
     {
       "file": "content-facilities",
@@ -736,7 +784,10 @@
       "tier": "t3",
       "role": "宝珠向账户转入的速度每枚 +25%，至多 4 枚生效（提议）",
       "origin": "life-essence-altar",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:life_altar_rune_flow"
+      ]
     },
     {
       "file": "content-facilities",
@@ -751,7 +802,10 @@
       "tier": "t1",
       "role": "摆放仪式所需供奉物的台座，每座法阵至多 4 座，供奉物在仪式开始时一次消耗（提议）",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ritual_offering_stand"
+      ]
     },
     {
       "file": "content-facilities",
@@ -766,7 +820,10 @@
       "tier": "t1",
       "role": "手持，选定法阵与仪式后启动，并从环境祭台扣除储量；界面先预览成本与缺项（提议）",
       "origin": "ritual-circles",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ritual_trigger"
+      ]
     },
     {
       "file": "content-facilities",
@@ -871,7 +928,10 @@
       "tier": "t1",
       "role": "每件 4 秒、每秒 10 能，析出完整谐谱；9 格投料格",
       "origin": "furnace-feed-grate",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:essence_furnace"
+      ]
     },
     {
       "file": "content-facilities",
@@ -886,7 +946,10 @@
       "tier": "t1",
       "role": "按每秒固定量从所在区谐场取用并输出“流”",
       "origin": "essence-research",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:essence_tower"
+      ]
     },
     {
       "file": "content-facilities",
@@ -901,7 +964,10 @@
       "tier": "t1",
       "role": "列出研究所需样本谐质，确认解锁",
       "origin": "essence-research",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:research_desk"
+      ]
     },
     {
       "file": "content-facilities",
@@ -916,7 +982,10 @@
       "tier": "t1",
       "role": "手摆谐罐供料，每秒 5 谐（首件）",
       "origin": "infusion-interface",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:infusion_table_t1"
+      ]
     },
     {
       "file": "content-facilities",
@@ -931,7 +1000,10 @@
       "tier": "t2",
       "role": "接供料口与管道，每秒 10 谐",
       "origin": "infusion-interface",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:infusion_table_t2"
+      ]
     },
     {
       "file": "content-facilities",
@@ -946,7 +1018,10 @@
       "tier": "t3",
       "role": "接存储网络并与机械臂全自动运行",
       "origin": "infusion-interface",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:infusion_table_t3"
+      ]
     },
     {
       "file": "content-facilities",
@@ -961,7 +1036,10 @@
       "tier": "t1",
       "role": "容量 64 谐，一罐一种谐质",
       "origin": "infusion-interface",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:essence_tank"
+      ]
     },
     {
       "file": "content-facilities",
@@ -976,7 +1054,10 @@
       "tier": "t2",
       "role": "容量 256 谐，进出速率同普通罐",
       "origin": "infusion-interface",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:essence_tank_reinforced"
+      ]
     },
     {
       "file": "content-facilities",
@@ -991,7 +1072,10 @@
       "tier": "t3",
       "role": "容量 1,024 谐，出料每秒最多 2 谐，仅作储备",
       "origin": "automation-arms",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:essence_tank_dense"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1006,7 +1090,10 @@
       "tier": "t1",
       "role": "给谐导棒从谐罐补谐每秒 10，或用电补“流”",
       "origin": "wand-industrial-assembly",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:essence_charger"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1021,7 +1108,10 @@
       "tier": "t1",
       "role": "只烧“炽”，每谐 4 能量、每秒至多 2 谐",
       "origin": "essence-power-bridge",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:essence_generator"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1036,7 +1126,10 @@
       "tier": "t1",
       "role": "8 件已登记同种物品换 1 份补录样本",
       "origin": "knowledge-conversion",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:data_press"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1051,7 +1144,10 @@
       "tier": "t2",
       "role": "复制可复制的有机材料，耗 2 倍谐谱，每件 6 秒、每秒 20 能",
       "origin": "sample-replication",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:replicator"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1081,7 +1177,10 @@
       "tier": "t2",
       "role": "两件同部位装备合并一次，耗韧 20、汽 20",
       "origin": "equipment-merge",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:merge_table"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1096,7 +1195,10 @@
       "tier": "t2",
       "role": "多格结构，5 个改装槽",
       "origin": "body-augment-slots",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:augment_pod"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1111,7 +1213,10 @@
       "tier": "t1",
       "role": "把有机废料转为生质，每份 20 毫升",
       "origin": "life-essence-altar",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:life_reactor"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1126,7 +1231,10 @@
       "tier": "t1",
       "role": "不耗能，每秒出水 100 毫升，每区至多 4 个生效",
       "origin": "knowledge-conversion",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:constant_water_tank"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1141,7 +1249,10 @@
       "tier": "t1",
       "role": "同区同频码至多 4 箱共享 27 格库存",
       "origin": "knowledge-conversion",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:freq_vault_harmony"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1156,7 +1267,10 @@
       "tier": "t2",
       "role": "绑定 16 格内同区设备某一面，每台至多被 2 个绑定",
       "origin": "remote-interaction-devices",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:relay_port"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1171,7 +1285,10 @@
       "tier": "t2",
       "role": "拿起设备并保留全部状态，放下后续跑",
       "origin": "remote-interaction-devices",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:machine_mover"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1186,7 +1303,10 @@
       "tier": "t2",
       "role": "按固定间隔执行设备声明的“使用”动作",
       "origin": "remote-interaction-devices",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:timed_arm"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1201,7 +1321,10 @@
       "tier": "t1",
       "role": "燃烧石粉或尾砂，每秒 8 能量",
       "origin": "flower-mana-network",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ash_burner"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1216,7 +1339,10 @@
       "tier": "t2",
       "role": "两侧接热冷流体，每 100 度温差每秒 1 能量",
       "origin": "flower-mana-network",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:thermal_pile"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1231,7 +1357,10 @@
       "tier": "t2",
       "role": "燃烧游离谐，每谐 10 能量，每秒至多 1 谐",
       "origin": "flower-mana-network",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:decay_stack"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1246,7 +1375,10 @@
       "tier": "t1",
       "role": "直线传能，每段最长 12 格，损耗 1/20 带余数",
       "origin": "flower-mana-network",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:beam_relay"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1261,7 +1393,10 @@
       "tier": "t2",
       "role": "从储能池或生质账户取用，范围内自动收割",
       "origin": "life-essence-altar",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:area_harvester"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1276,7 +1411,10 @@
       "tier": "t2",
       "role": "范围内自动种植，同属区域功能装置",
       "origin": "flower-mana-network",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:area_planter"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1291,7 +1429,10 @@
       "tier": "t2",
       "role": "范围内把掉落物吸入指定容器",
       "origin": "life-essence-altar",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:area_collector"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1306,7 +1447,10 @@
       "tier": "t1",
       "role": "8 匹布得 1 件工装外套",
       "origin": "fiber-weaving-equipment",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:sewing_table"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1321,7 +1465,10 @@
       "tier": "t2",
       "role": "1 块矿石加刚 4 得 1 簇矿晶",
       "origin": "fiber-weaving-equipment",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:enrich_table"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1336,7 +1483,10 @@
       "tier": "t1",
       "role": "把杆车成谐导棒棒身（也可复用通用车床）",
       "origin": "wand-industrial-assembly",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:lathe_wand"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1351,7 +1501,10 @@
       "tier": "t2",
       "role": "把游离谐等压制成稳谐砖",
       "origin": "warp-events",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:stability_press"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1366,7 +1519,10 @@
       "tier": "t3",
       "role": "放置后所在区谐场上限 +500、恢复 +3，每区至多 2 个",
       "origin": "node-crafting",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:node_core"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1381,7 +1537,10 @@
       "tier": "t1",
       "role": "两种基谐各 1 谐合成 2 谐合谐，每次 1 秒、耗 5 能；输入输出各走谐质管道，满仓不开工（提议）",
       "origin": "essence-research",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:essence_mixer"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1396,7 +1555,10 @@
       "tier": "t1",
       "role": "合成台，部分配方额外消耗谐质，取自旁侧谐罐或手持谐导棒；谐质不足时只显示缺项、不扣料（提议）",
       "origin": "essence-research",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:essence_workbench"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1411,7 +1573,10 @@
       "tier": "t2",
       "role": "玩家明确允许后销毁游离谐，每销毁 1 谐使所属注谐台失稳计数 +1，每秒至多 4 谐（提议）",
       "origin": "warp-events",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:free_essence_vent"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1426,7 +1591,10 @@
       "tier": "t2",
       "role": "贴在注谐台上，亮灯分预警、停机两色，并输出强度 ⌊15×计数÷40⌋ 的信号",
       "origin": "warp-events",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:instability_indicator"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1441,7 +1609,10 @@
       "tier": "t1",
       "role": "燃烧作物残渣，每件 20 能量、每秒至多 1 件；与同种发生器的间距规则同灰渣炉（提议）",
       "origin": "flower-mana-network",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:chaff_burner"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1456,7 +1627,10 @@
       "tier": "t2",
       "role": "燃烧冶炼炉渣，每件 30 能量、每秒至多 1 件；间距规则同灰渣炉（提议）",
       "origin": "flower-mana-network",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:slag_stack"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1471,7 +1645,10 @@
       "tier": "t2",
       "role": "一入二出，两路各得一半，余数留在镜内并随存档保存；其余损耗规则同光束中继（提议）",
       "origin": "flower-mana-network",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:beam_splitter"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1486,7 +1663,10 @@
       "tier": "t2",
       "role": "范围内暗处按固定间隔补光，自生质账户或储能池取用维持量，只做范围效果（提议）",
       "origin": "life-essence-altar",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:area_lighter"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1501,7 +1681,10 @@
       "tier": "t2",
       "role": "范围内耕地保持湿润，取用恒流水罐或水管之水，只做范围效果（提议）",
       "origin": "life-essence-altar",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:area_irrigator"
+      ]
     },
     {
       "file": "content-facilities",
@@ -1516,7 +1699,10 @@
       "tier": "t1",
       "role": "给布与装饰方块染色，只耗染料与水，不耗谐质（提议）",
       "origin": "fiber-weaving-equipment",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:dye_vat"
+      ]
     }
   ]
 }

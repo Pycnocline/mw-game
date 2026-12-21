@@ -49,12 +49,16 @@ fn missing_and_duplicate_rows_fail() {
 
 use mw_content::catalog::Kind;
 
-/// 本轮接入分组（`MAGIC_GROUPS`）里的 item 与 block 标识：这些条目在登记册里标为已存在。
+/// 已接入分组（`MAGIC_GROUPS`）里的 item 与 block 标识：这些条目在登记册里标为已存在。
+/// 由玩法模块声明的方块（`DECLARED_BY_MODULE`）不登记，不算已存在。
 fn wired_ids() -> std::collections::BTreeSet<String> {
     mw_content::shard_items::MAGIC_GROUPS
         .iter()
         .flat_map(|g| mw_content::shard::load_shard(g.json).unwrap().entries)
         .filter(|e| e.kind == "item" || e.kind == "block")
+        .filter(|e| {
+            !mw_content::shard_extra::DECLARED_BY_MODULE.contains(&e.id.split_once(':').unwrap().1)
+        })
         .map(|e| e.id)
         .collect()
 }

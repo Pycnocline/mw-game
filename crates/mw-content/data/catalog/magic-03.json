@@ -19,7 +19,10 @@
       "tier": "t1-t3",
       "role": "复用 `base:fluid_pipe_t*` 的逐段限速规则，需单独染色标识谐质",
       "origin": "essence-network-storage",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:essence_pipe"
+      ]
     },
     {
       "file": "content-facilities",
@@ -34,7 +37,10 @@
       "tier": "t1",
       "role": "4 种、共 1,000 谐",
       "origin": "essence-network-storage",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:essence_cell_t1"
+      ]
     },
     {
       "file": "content-facilities",
@@ -53,7 +59,10 @@
       "attrs": {
         "kinds": "8",
         "total": "8000"
-      }
+      },
+      "existing": [
+        "base:essence_cell_t2"
+      ]
     },
     {
       "file": "content-facilities",
@@ -72,7 +81,10 @@
       "attrs": {
         "kinds": "11",
         "total": "64000"
-      }
+      },
+      "existing": [
+        "base:essence_cell_t3"
+      ]
     },
     {
       "file": "content-facilities",
@@ -87,7 +99,10 @@
       "tier": "t1",
       "role": "网络与谐罐之间吸入或放出谐质",
       "origin": "essence-network-storage",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:essence_converter"
+      ]
     },
     {
       "file": "content-facilities",
@@ -102,7 +117,10 @@
       "tier": "t1",
       "role": "按设备批次清单领取已预留谐质，每秒上限 20 谐",
       "origin": "essence-network-storage",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:essence_supply_port"
+      ]
     },
     {
       "file": "content-facilities",
@@ -117,7 +135,10 @@
       "tier": "t1",
       "role": "显示谐质存量、预览缺口并下单",
       "origin": "essence-network-storage",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:essence_terminal"
+      ]
     },
     {
       "file": "content-facilities",
@@ -132,7 +153,10 @@
       "tier": "t1",
       "role": "显示所在区谐场当前值、上限与每秒恢复",
       "origin": "essence-research",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:essence_field_meter"
+      ]
     },
     {
       "file": "content-facilities",
@@ -147,7 +171,10 @@
       "tier": "t1",
       "role": "输出 ⌊15×量÷容量⌋ 的强度信号",
       "origin": "signal-essence-automation",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:essence_comparator"
+      ]
     },
     {
       "file": "content-facilities",
@@ -162,7 +189,10 @@
       "tier": "t1",
       "role": "按上下限向上游发出或撤销需求",
       "origin": "signal-essence-automation",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:essence_hysteresis"
+      ]
     },
     {
       "file": "content-facilities",
@@ -177,7 +207,10 @@
       "tier": "t2",
       "role": "把需求信号送至析谐炉跳过模式",
       "origin": "signal-essence-automation",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:essence_demand_link"
+      ]
     },
     {
       "file": "content-facilities",
@@ -192,7 +225,10 @@
       "tier": "t1",
       "role": "装在谐质管道上，只放行白名单内的谐质种类（提议）",
       "origin": "essence-network-storage",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:essence_filter"
+      ]
     },
     {
       "file": "content-facilities",
@@ -207,7 +243,10 @@
       "tier": "t1",
       "role": "受信号控制的通断阀，信号强度 ≥1 放行（提议）",
       "origin": "signal-essence-automation",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:essence_valve"
+      ]
     },
     {
       "file": "content-facilities",
@@ -222,7 +261,10 @@
       "tier": "t1",
       "role": "取主副材摆放底座，每放一件 500 毫秒、每秒 5 能",
       "origin": "automation-arms",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:infusion_arm_t1"
+      ]
     },
     {
       "file": "content-facilities",
@@ -237,7 +279,10 @@
       "tier": "t2",
       "role": "同上，支持 8 副底座与布局预设",
       "origin": "automation-arms",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:infusion_arm_t2"
+      ]
     },
     {
       "file": "content-facilities",
@@ -252,7 +297,10 @@
       "tier": "t3",
       "role": "同上，接存储网络供料",
       "origin": "automation-arms",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:infusion_arm_t3"
+      ]
     },
     {
       "file": "content-facilities",
@@ -267,7 +315,10 @@
       "tier": "t1-t3",
       "role": "记录配方自带的底座布局，保证稳定度",
       "origin": "automation-arms",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:infusion_layout_card"
+      ]
     },
     {
       "file": "content-facilities",
@@ -282,7 +333,10 @@
       "tier": "t1",
       "role": "给析谐炉投料格设白名单",
       "origin": "furnace-feed-grate",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:feed_grate_filter"
+      ]
     },
     {
       "file": "content-facilities",
@@ -297,7 +351,10 @@
       "tier": "t1",
       "role": "顺序或跳过模式切换",
       "origin": "furnace-feed-grate",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:feed_mode_switch"
+      ]
     },
     {
       "file": "content-facilities",
@@ -312,7 +369,10 @@
       "tier": "t2",
       "role": "手持工具，选定设备面与中继口配对",
       "origin": "remote-interaction-devices",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:relay_binder"
+      ]
     },
     {
       "file": "content-facilities",
@@ -327,7 +387,10 @@
       "tier": "t2",
       "role": "写入设备声明的可执行动作与间隔",
       "origin": "remote-interaction-devices",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:arm_action_card"
+      ]
     },
     {
       "file": "content-facilities",
@@ -342,7 +405,10 @@
       "tier": "t3",
       "role": "记录一个注谐配方的底座布局与谐质清单，使存储网络可对注谐产物自动下单（提议）",
       "origin": "automation-arms",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:infusion_pattern"
+      ]
     },
     {
       "file": "content-gear",
@@ -357,7 +423,10 @@
       "tier": "t1",
       "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:harmony_helmet_t1"
+      ]
     },
     {
       "file": "content-gear",
@@ -372,7 +441,10 @@
       "tier": "t1",
       "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:harmony_chest_t1"
+      ]
     },
     {
       "file": "content-gear",
@@ -387,7 +459,10 @@
       "tier": "t1",
       "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:harmony_legs_t1"
+      ]
     },
     {
       "file": "content-gear",
@@ -402,7 +477,10 @@
       "tier": "t1",
       "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:harmony_boots_t1"
+      ]
     },
     {
       "file": "content-gear",
@@ -417,7 +495,10 @@
       "tier": "t2",
       "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:harmony_helmet_t2"
+      ]
     },
     {
       "file": "content-gear",
@@ -432,7 +513,10 @@
       "tier": "t2",
       "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:harmony_chest_t2"
+      ]
     },
     {
       "file": "content-gear",
@@ -447,7 +531,10 @@
       "tier": "t2",
       "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:harmony_legs_t2"
+      ]
     },
     {
       "file": "content-gear",
@@ -462,7 +549,10 @@
       "tier": "t2",
       "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:harmony_boots_t2"
+      ]
     },
     {
       "file": "content-gear",
@@ -477,7 +567,10 @@
       "tier": "t3",
       "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:harmony_helmet_t3"
+      ]
     },
     {
       "file": "content-gear",
@@ -492,7 +585,10 @@
       "tier": "t3",
       "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:harmony_chest_t3"
+      ]
     },
     {
       "file": "content-gear",
@@ -507,7 +603,10 @@
       "tier": "t3",
       "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:harmony_legs_t3"
+      ]
     },
     {
       "file": "content-gear",
@@ -522,7 +621,10 @@
       "tier": "t3",
       "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:harmony_boots_t3"
+      ]
     },
     {
       "file": "content-gear",
@@ -537,7 +639,10 @@
       "tier": "t4",
       "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:harmony_helmet_t4"
+      ]
     },
     {
       "file": "content-gear",
@@ -552,7 +657,10 @@
       "tier": "t4",
       "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:harmony_chest_t4"
+      ]
     },
     {
       "file": "content-gear",
@@ -567,7 +675,10 @@
       "tier": "t4",
       "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:harmony_legs_t4"
+      ]
     },
     {
       "file": "content-gear",
@@ -582,7 +693,10 @@
       "tier": "t4",
       "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:harmony_boots_t4"
+      ]
     },
     {
       "file": "content-gear",
@@ -597,7 +711,10 @@
       "tier": "t5",
       "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:harmony_helmet_t5"
+      ]
     },
     {
       "file": "content-gear",
@@ -612,7 +729,10 @@
       "tier": "t5",
       "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:harmony_chest_t5"
+      ]
     },
     {
       "file": "content-gear",
@@ -627,7 +747,10 @@
       "tier": "t5",
       "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:harmony_legs_t5"
+      ]
     },
     {
       "file": "content-gear",
@@ -642,7 +765,10 @@
       "tier": "t5",
       "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:harmony_boots_t5"
+      ]
     },
     {
       "file": "content-gear",
@@ -657,7 +783,10 @@
       "tier": "t1",
       "role": "四基谐各 50 容量",
       "origin": "wand-industrial-assembly",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:wand_t1"
+      ]
     },
     {
       "file": "content-gear",
@@ -672,7 +801,10 @@
       "tier": "t1",
       "role": "由组装机用板与同级控制板组装，决定容量",
       "origin": "wand-industrial-assembly",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:wand_cap_t1"
+      ]
     },
     {
       "file": "content-gear",
@@ -687,7 +819,10 @@
       "tier": "t2",
       "role": "四基谐各 150 容量",
       "origin": "wand-industrial-assembly",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:wand_t2"
+      ]
     },
     {
       "file": "content-gear",
@@ -702,7 +837,10 @@
       "tier": "t2",
       "role": "由组装机用板与同级控制板组装，决定容量",
       "origin": "wand-industrial-assembly",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:wand_cap_t2"
+      ]
     },
     {
       "file": "content-gear",
@@ -717,7 +855,10 @@
       "tier": "t3",
       "role": "四基谐各 400 容量",
       "origin": "wand-industrial-assembly",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:wand_t3"
+      ]
     },
     {
       "file": "content-gear",
@@ -732,7 +873,10 @@
       "tier": "t3",
       "role": "由组装机用板与同级控制板组装，决定容量",
       "origin": "wand-industrial-assembly",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:wand_cap_t3"
+      ]
     },
     {
       "file": "content-gear",
@@ -747,7 +891,10 @@
       "tier": "t0-t3",
       "role": "车床从杆加工，只影响外观与耐久",
       "origin": "wand-industrial-assembly",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:wand_shaft_iron"
+      ]
     },
     {
       "file": "content-gear",
@@ -762,7 +909,10 @@
       "tier": "t0-t3",
       "role": "车床从杆加工，只影响外观与耐久",
       "origin": "wand-industrial-assembly",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:wand_shaft_copper"
+      ]
     },
     {
       "file": "content-gear",
@@ -777,7 +927,10 @@
       "tier": "t0-t3",
       "role": "车床从杆加工，只影响外观与耐久",
       "origin": "wand-industrial-assembly",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:wand_shaft_bronze"
+      ]
     },
     {
       "file": "content-gear",
@@ -792,7 +945,10 @@
       "tier": "t0-t3",
       "role": "车床从杆加工，只影响外观与耐久",
       "origin": "wand-industrial-assembly",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:wand_shaft_steel"
+      ]
     },
     {
       "file": "content-gear",
@@ -807,7 +963,10 @@
       "tier": "t0-t3",
       "role": "车床从杆加工，只影响外观与耐久",
       "origin": "wand-industrial-assembly",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:wand_shaft_gold"
+      ]
     },
     {
       "file": "content-gear",
@@ -822,7 +981,10 @@
       "tier": "t1",
       "role": "缝纫台制作，2 个模块位，可装改装模块",
       "origin": "fiber-weaving-equipment",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:work_jacket_t1"
+      ]
     },
     {
       "file": "content-gear",
@@ -837,7 +999,10 @@
       "tier": "t2",
       "role": "缝纫台制作，2 个模块位，可装改装模块",
       "origin": "fiber-weaving-equipment",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:work_jacket_t2"
+      ]
     },
     {
       "file": "content-gear",
@@ -852,7 +1017,10 @@
       "tier": "t3",
       "role": "缝纫台制作，2 个模块位，可装改装模块",
       "origin": "fiber-weaving-equipment",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:work_jacket_t3"
+      ]
     },
     {
       "file": "content-gear",
@@ -867,7 +1035,10 @@
       "tier": "t2",
       "role": "耐久 1,000，账户余量够则每次使用后扣 5 毫升修复 1 点",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:infused_pickaxe_t2"
+      ]
     },
     {
       "file": "content-gear",
@@ -882,7 +1053,10 @@
       "tier": "t2",
       "role": "耐久 1,000，账户余量够则每次使用后扣 5 毫升修复 1 点",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:infused_axe_t2"
+      ]
     },
     {
       "file": "content-gear",
@@ -897,7 +1071,10 @@
       "tier": "t2",
       "role": "耐久 1,000，账户余量够则每次使用后扣 5 毫升修复 1 点",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:infused_shovel_t2"
+      ]
     },
     {
       "file": "content-gear",
@@ -912,7 +1089,10 @@
       "tier": "t2",
       "role": "耐久 1,000，账户余量够则每次使用后扣 5 毫升修复 1 点",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:infused_hoe_t2"
+      ]
     },
     {
       "file": "content-gear",
@@ -927,7 +1107,10 @@
       "tier": "t3",
       "role": "耐久 1,000，账户余量够则每次使用后扣 5 毫升修复 1 点",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:infused_pickaxe_t3"
+      ]
     },
     {
       "file": "content-gear",
@@ -942,7 +1125,10 @@
       "tier": "t3",
       "role": "耐久 1,000，账户余量够则每次使用后扣 5 毫升修复 1 点",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:infused_axe_t3"
+      ]
     },
     {
       "file": "content-gear",
@@ -957,7 +1143,10 @@
       "tier": "t3",
       "role": "耐久 1,000，账户余量够则每次使用后扣 5 毫升修复 1 点",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:infused_shovel_t3"
+      ]
     },
     {
       "file": "content-gear",
@@ -972,7 +1161,10 @@
       "tier": "t3",
       "role": "耐久 1,000，账户余量够则每次使用后扣 5 毫升修复 1 点",
       "origin": "life-essence-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:infused_hoe_t3"
+      ]
     },
     {
       "file": "content-gear",
@@ -987,7 +1179,10 @@
       "tier": "t4",
       "role": "相邻同类方块连锁采掘最多 9 格，每格多耗 1 耐久",
       "origin": "corruption-tier-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:decay_steel_pickaxe_t4"
+      ]
     },
     {
       "file": "content-gear",
@@ -1002,7 +1197,10 @@
       "tier": "t4",
       "role": "相邻同类方块连锁采掘最多 9 格，每格多耗 1 耐久",
       "origin": "corruption-tier-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:decay_steel_axe_t4"
+      ]
     },
     {
       "file": "content-gear",
@@ -1017,7 +1215,10 @@
       "tier": "t4",
       "role": "相邻同类方块连锁采掘最多 9 格，每格多耗 1 耐久",
       "origin": "corruption-tier-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:decay_steel_shovel_t4"
+      ]
     },
     {
       "file": "content-gear",
@@ -1032,7 +1233,10 @@
       "tier": "t5",
       "role": "相邻同类方块连锁采掘最多 9 格，每格多耗 1 耐久",
       "origin": "corruption-tier-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:decay_steel_pickaxe_t5"
+      ]
     },
     {
       "file": "content-gear",
@@ -1047,7 +1251,10 @@
       "tier": "t5",
       "role": "相邻同类方块连锁采掘最多 9 格，每格多耗 1 耐久",
       "origin": "corruption-tier-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:decay_steel_axe_t5"
+      ]
     },
     {
       "file": "content-gear",
@@ -1062,7 +1269,10 @@
       "tier": "t5",
       "role": "相邻同类方块连锁采掘最多 9 格，每格多耗 1 耐久",
       "origin": "corruption-tier-gear",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:decay_steel_shovel_t5"
+      ]
     },
     {
       "file": "content-gear",
@@ -1155,7 +1365,10 @@
       "phase": "first",
       "attrs": {
         "cap_ml": "5000"
-      }
+      },
+      "existing": [
+        "base:life_orb_t1"
+      ]
     },
     {
       "file": "content-gear",
@@ -1173,7 +1386,10 @@
       "phase": "first",
       "attrs": {
         "cap_ml": "25000"
-      }
+      },
+      "existing": [
+        "base:life_orb_t2"
+      ]
     },
     {
       "file": "content-gear",
@@ -1188,7 +1404,10 @@
       "tier": "t1",
       "role": "缝纫台制作，2 个模块位，可装改装模块（提议：4 匹布）",
       "origin": "fiber-weaving-equipment",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:work_gloves_t1"
+      ]
     },
     {
       "file": "content-gear",
@@ -1203,7 +1422,10 @@
       "tier": "t2",
       "role": "同上，缝纫用料按能级配比（提议）",
       "origin": "fiber-weaving-equipment",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:work_gloves_t2"
+      ]
     },
     {
       "file": "content-gear",
@@ -1218,7 +1440,10 @@
       "tier": "t3",
       "role": "同上（提议）",
       "origin": "fiber-weaving-equipment",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:work_gloves_t3"
+      ]
     },
     {
       "file": "content-gear",
@@ -1233,7 +1458,10 @@
       "tier": "t1",
       "role": "缝纫台制作，2 个模块位，可装改装模块（提议：4 匹布）",
       "origin": "fiber-weaving-equipment",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:work_hood_t1"
+      ]
     },
     {
       "file": "content-gear",
@@ -1248,7 +1476,10 @@
       "tier": "t2",
       "role": "同上（提议）",
       "origin": "fiber-weaving-equipment",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:work_hood_t2"
+      ]
     },
     {
       "file": "content-gear",
@@ -1263,7 +1494,10 @@
       "tier": "t3",
       "role": "同上（提议）",
       "origin": "fiber-weaving-equipment",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:work_hood_t3"
+      ]
     },
     {
       "file": "content-gear",
@@ -1293,7 +1527,10 @@
       "tier": "t2",
       "role": "随身储 128 谐、只装一种，谐导棒与谐工作台优先从中取用（提议）",
       "origin": "body-augment-slots",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:charm_pouch"
+      ]
     },
     {
       "file": "content-gear",
@@ -1308,7 +1545,10 @@
       "tier": "t2",
       "role": "在界面角落持续显示所在区谐场值与恢复，不耗能（提议）",
       "origin": "body-augment-slots",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:charm_sensor"
+      ]
     },
     {
       "file": "content-gear",
@@ -1323,7 +1563,10 @@
       "tier": "t2",
       "role": "自动吸附 3 格内掉落物，可在界面关闭（提议）",
       "origin": "body-augment-slots",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:charm_magnet"
+      ]
     },
     {
       "file": "content-gear",
@@ -1353,7 +1596,10 @@
       "tier": "t2",
       "role": "对手持工具点击，耗刚 2 修复 10 点耐久（提议）",
       "origin": "wand-industrial-assembly",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:wand_focus_mend"
+      ]
     },
     {
       "file": "content-gear",
@@ -1368,7 +1614,10 @@
       "tier": "t2",
       "role": "点击作物，耗流 4 使其推进一个生长阶段（提议）",
       "origin": "wand-industrial-assembly",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:wand_focus_grow"
+      ]
     },
     {
       "file": "content-gear",
@@ -1383,7 +1632,10 @@
       "tier": "t2",
       "role": "点击容器，耗流 1 把 4 格内同种掉落物吸入该容器（提议）",
       "origin": "wand-industrial-assembly",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:wand_focus_gather"
+      ]
     },
     {
       "file": "content-gear",
@@ -1401,7 +1653,10 @@
       "phase": "first",
       "attrs": {
         "cap_ml": "125000"
-      }
+      },
+      "existing": [
+        "base:life_orb_t3"
+      ]
     }
   ]
 }
