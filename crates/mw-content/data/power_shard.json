@@ -99,6 +99,18 @@
    "max_output": 24,
    "priority": 1,
    "free": "wind"
+  },
+  {
+   "block": "base:hand_crank_t0",
+   "tier": 0,
+   "width": 1,
+   "max_output": 5,
+   "priority": 3,
+   "turn_units": 100,
+   "fuel": {
+    "tank_units": 300,
+    "items": {}
+   }
   }
  ],
  "transformers": [

@@ -44,4 +44,30 @@ impl PowerBlocks {
         grid.add_fuel(i, taken * value);
         taken as u32
     }
+
+    /// A generator the player turns by hand: each turn adds `energy` (milliunits) to its buffer.
+    pub fn register_manual(&mut self, block: BlockId, energy: mw_power::Energy) {
+        self.manual.insert(block, energy);
+    }
+
+    /// Whether the block at `pos` is a hand-turned generator.
+    pub fn is_manual(&self, pos: BlockPos) -> bool {
+        matches!(self.at.get(&pos), Some(Terminal::Source(_, b)) if self.manual.contains_key(b))
+    }
+
+    /// Turn the hand generator at `pos` once. Returns whether any energy fitted in the buffer.
+    pub fn turn(&self, grid: &mut Grid, pos: BlockPos) -> bool {
+        let Some(Terminal::Source(i, block)) = self.at.get(&pos).copied() else {
+            return false;
+        };
+        let (Some(&energy), Some(fuel)) = (
+            self.manual.get(&block),
+            self.generators.get(&block).and_then(|g| g.fuel.as_ref()),
+        ) else {
+            return false;
+        };
+        let added = energy.min(fuel.tank.saturating_sub(grid.fuel(i)));
+        grid.add_fuel(i, added);
+        added > 0
+    }
 }

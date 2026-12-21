@@ -264,7 +264,10 @@
       "tier": "0",
       "role": "玩家站在旁边手动转动，短时间给能级 0 设备供电，输出待定；解决“没有电就造不出第一台设备”的冷启动",
       "origin": "查漏（steam-boilers.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:hand_crank_t0"
+      ]
     },
     {
       "file": "content",

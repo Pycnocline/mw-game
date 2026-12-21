@@ -75,4 +75,6 @@ pub const INDUSTRY_GROUPS: &[ShardGroup] = &[
     group!("world-underground-fluids"),
     // 洁净车间分组最后接入：排在它前面的物品与方块编号保持不变。
     group!("industry-circuits"),
+    // 手摇发电机：放在最后，前面的物品与方块编号保持不变。
+    group!("power-hand-crank"),
 ];

@@ -43,6 +43,7 @@ pub struct Content {
     pub(crate) transformers: Vec<(BlockId, u8)>,
     pub(crate) bus: Vec<(BlockId, mw_machine::BusBlock)>,
     pub(crate) liquids: Vec<BlockId>,
+    pub(crate) manual: Vec<(BlockId, u64)>,
     pub(crate) fluid_generators: Vec<(BlockId, GeneratorKind, FluidFuel)>,
     storages: Vec<(BlockId, StorageKind)>,
     pub(crate) machines: Vec<(BlockId, MachineKind)>,
@@ -118,6 +119,7 @@ impl Content {
             transformers: vec![],
             bus: vec![],
             liquids: vec![],
+            manual: vec![],
             fluid_generators: vec![],
             storages: vec![],
             machines: vec![],
@@ -161,6 +163,9 @@ impl Content {
                 fuel,
                 free: crate::content_fluid_gen::free_model(g.free.as_deref())?,
             };
+            if let Some(n) = g.turn_units {
+                out.manual.push((block(&g.block)?, n * MILLI));
+            }
             out.generators.push((block(&g.block)?, kind));
         }
         out.add_fluid_generators(&d.fluid_generators, &block, &fluid)?;

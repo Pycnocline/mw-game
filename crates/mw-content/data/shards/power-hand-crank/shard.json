@@ -1,0 +1,15 @@
+{
+ "group": "power-hand-crank",
+ "entries": [
+  {
+   "id": "base:hand_crank_t0",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "class": "generator",
+    "max_out": 5,
+    "provisional": true
+   }
+  }
+ ]
+}
