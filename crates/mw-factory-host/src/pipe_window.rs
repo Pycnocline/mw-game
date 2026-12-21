@@ -9,6 +9,9 @@ use mw_world::BlockPos;
 /// 首字节标记，与机器窗口的版本字节不同。
 pub const TAG: u8 = b'P';
 
+/// 面件设置附在任意窗口内容前面时的标记。
+const COVERS: &[u8] = b"\xffCVR";
+
 /// 一格管件上的设置。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PipeWindow {
@@ -22,6 +25,20 @@ impl PipeWindow {
     /// 这段字节是不是管件窗口（而不是机器窗口）。
     pub fn is_pipe(bytes: &[u8]) -> bool {
         bytes.first() == Some(&TAG)
+    }
+
+    /// 拆开窗口内容前面附带的面件设置：返回设置行（没有附带即空）与原内容。
+    pub fn split_covers(bytes: &[u8]) -> Result<(Vec<String>, &[u8]), String> {
+        let Some(rest) = bytes.strip_prefix(COVERS) else {
+            return Ok((Vec::new(), bytes));
+        };
+        let (len, rest) = rest.split_first_chunk::<4>().ok_or("面件设置被截断")?;
+        let len = u32::from_le_bytes(*len) as usize;
+        if rest.len() < len {
+            return Err("面件设置被截断".into());
+        }
+        let (head, inner) = rest.split_at(len);
+        Ok((Self::decode(head)?.lines, inner))
     }
 
     /// 编码为规范小端字节。
@@ -66,13 +83,32 @@ impl PipeWindow {
 }
 
 impl FactoryState {
+    /// 这一格装着面件时，把设置附在窗口内容 `data` 前面，联机客户端据此按现值开面件窗口；
+    /// 没装面件时原样返回。
+    pub fn with_covers(&self, pos: BlockPos, rev: u64, data: Option<Vec<u8>>) -> Option<Vec<u8>> {
+        let lines: Vec<String> = (self.industry.covers.at(pos))
+            .map(|(face, c)| self.industry.cover_text(face, c))
+            .collect();
+        if lines.is_empty() {
+            return data;
+        }
+        let head = PipeWindow { rev, lines }.encode();
+        let mut out = COVERS.to_vec();
+        out.extend((head.len() as u32).to_le_bytes());
+        out.extend(head);
+        out.extend(data.unwrap_or_default());
+        Some(out)
+    }
+
     /// 一格管件的设置窗口；那里不是物品管为 `None`。`rev` 由宿主传入。
     pub fn pipe_window(&self, pos: BlockPos, rev: u64) -> Option<PipeWindow> {
-        (self.industry.pipes().has_cell(pos) || self.industry.pipes().is_route(pos)).then(|| {
-            PipeWindow {
-                rev,
-                lines: self.industry.config_of(pos),
-            }
+        let industry = &self.industry;
+        let settings = industry.pipes().has_cell(pos)
+            || industry.pipes().is_route(pos)
+            || industry.inline.has(pos);
+        settings.then(|| PipeWindow {
+            rev,
+            lines: self.industry.config_of(pos),
         })
     }
 }

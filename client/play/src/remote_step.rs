@@ -104,6 +104,8 @@ impl VoxelGame {
                 #[cfg(feature = "factory")]
                 sorter: None,
                 #[cfg(feature = "factory")]
+                cover: None,
+                #[cfg(feature = "factory")]
                 tank: ask.tank,
                 #[cfg(feature = "factory")]
                 label: None,

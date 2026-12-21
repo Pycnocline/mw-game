@@ -45,6 +45,19 @@ impl Ui {
         )));
     }
 
+    /// 打开设置表单页。
+    pub fn open_form(
+        &mut self,
+        title: String,
+        fields: Vec<crate::form_screen::FormField>,
+        candidates: Vec<mw_items::ItemId>,
+        removable: bool,
+    ) {
+        self.screen = Screen::Form(Box::new(crate::form_screen::FormScreen::new(
+            self.size, title, fields, candidates, removable,
+        )));
+    }
+
     /// 打开调度节点页：`config` 是节点现有的设置行，`slots` 是不含扩位件的模块位数。
     pub fn open_route(
         &mut self,

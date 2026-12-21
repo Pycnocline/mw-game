@@ -51,7 +51,7 @@ mod pipe_cargo;
 #[cfg(feature = "factory")]
 mod site_api;
 #[cfg(feature = "factory")]
-mod sorter_api;
+pub mod sorter_api;
 #[cfg(feature = "factory")]
 mod tank_api;
 #[cfg(feature = "factory")]

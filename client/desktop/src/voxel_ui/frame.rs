@@ -64,6 +64,10 @@ impl VoxelUi {
             }
         }
         #[cfg(feature = "factory")]
+        if let Some(target) = out.cover.take() {
+            self.open_cover(game, target);
+        }
+        #[cfg(feature = "factory")]
         if let Some(pos) = out.sorter.take() {
             if self.local.online {
                 // 联机与机器窗口同一条路：向服务端查询，内容到了再开名单页。

@@ -35,6 +35,9 @@ pub(super) struct Local {
     /// 联机局：右键机器先记下坐标，宿主向服务端查询窗口内容。
     #[cfg(feature = "factory")]
     pub(super) machine_request: Option<BlockPos>,
+    /// 联机时等服务端给现值的面件窗口；后一项表示查询已发出。
+    #[cfg(feature = "factory")]
+    pub(super) cover_query: Option<(mw_play::sorter_api::cover::CoverTarget, bool)>,
     /// 联机机器窗口这一帧攒下的命令，宿主取走后发给服务端。
     #[cfg(feature = "factory")]
     pub(super) machine_cmds: Vec<super::machine::MachineCmd>,

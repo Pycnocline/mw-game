@@ -64,6 +64,9 @@ pub(super) fn forward(session: &NetSession, vui: &mut VoxelUi, inv: &mut RemoteI
         session.query_machine([pos.x, pos.y, pos.z]);
         inv.machine.awaiting = Some(pos);
     }
+    if let Some(pos) = vui.take_cover_query() {
+        session.query_machine([pos.x, pos.y, pos.z]);
+    }
     if let Some(pos) = inv.machine.use_at.take() {
         // 被拒（那里没有可使用的方块）时静默：命令进待落定集合，不提示。
         let cmd = SessionCmd::Factory {
@@ -138,6 +141,19 @@ impl Play {
         data: Option<Vec<u8>>,
     ) {
         let pos = BlockPos::new(pos[0], pos[1], pos[2]);
+        match self.vui.cover_arrived(pos, data.as_deref()) {
+            Ok(true) => return,
+            Ok(false) => {}
+            Err(e) => {
+                self.push_notice(tr_args("desk.net.machine_failed", &[("error", &e)]));
+                return;
+            }
+        }
+        // 面件设置只给面件窗口用；别的窗口看附在后面的原内容。
+        let data = data.and_then(|d| match mw_play::PipeWindow::split_covers(&d) {
+            Ok((_, inner)) => (!inner.is_empty()).then(|| inner.to_vec()),
+            Err(_) => Some(d),
+        });
         let open = self.remote_inv.machine_arrived(pos);
         // 还有命令在途时，窗口里的内容比这份旧快照新；落定后会再取一次。
         let refresh = self.vui.open_machine_pos() == Some(pos) && self.remote_inv.machine_settled();
@@ -163,6 +179,7 @@ impl Play {
     /// 机器窗口查询失败。
     pub(in crate::voxel_app) fn on_machine_failed(&mut self, pos: [i32; 3], error: &str) {
         self.vui.close_lock_target(pos);
+        self.vui.cover_failed(BlockPos::new(pos[0], pos[1], pos[2]));
         self.remote_inv
             .machine_failed(BlockPos::new(pos[0], pos[1], pos[2]));
         self.push_notice(tr_args("desk.net.machine_failed", &[("error", error)]));

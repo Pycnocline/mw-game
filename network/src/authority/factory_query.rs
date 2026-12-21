@@ -113,14 +113,16 @@ pub(super) fn answer(
                     None
                 }
             } else {
-                host.window_for(pos, |p| locks.allows(p, player.0))
+                let data = host
+                    .window_for(pos, |p| locks.allows(p, player.0))
                     .map(|data| {
                         if let Some(row) = locks.get(pos) {
                             row.owner_window(data, player.0)
                         } else {
                             data
                         }
-                    })
+                    });
+                host.with_covers(pos, data)
             },
         },
         None => MachineSnapshot {

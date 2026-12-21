@@ -1,6 +1,8 @@
 //! 体素界面的窗口测试。
 
 #[cfg(feature = "factory")]
+mod covers;
+#[cfg(feature = "factory")]
 mod frequency;
 #[cfg(feature = "factory")]
 mod open;

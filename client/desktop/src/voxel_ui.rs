@@ -3,6 +3,8 @@
 use crate::{gameui::GameUi, storage};
 
 mod chest;
+#[cfg(feature = "factory")]
+mod covers;
 mod disposal;
 mod frame;
 #[cfg(feature = "factory")]
@@ -63,6 +65,8 @@ pub struct VoxelUi {
     #[cfg(feature = "factory")]
     sorter_at: Option<(BlockPos, usize)>,
     #[cfg(feature = "factory")]
+    form_at: Option<covers::FormTarget>,
+    #[cfg(feature = "factory")]
     site_at: Option<site::OpenSite>,
     /// 调度节点页对应的节点位置；应用时写回这一格。
     #[cfg(feature = "factory")]
@@ -109,6 +113,8 @@ impl VoxelUi {
             label_at: None,
             #[cfg(feature = "factory")]
             sorter_at: None,
+            #[cfg(feature = "factory")]
+            form_at: None,
             #[cfg(feature = "factory")]
             site_at: None,
             #[cfg(feature = "factory")]

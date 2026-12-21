@@ -115,3 +115,25 @@ impl VoxelGame {
         }
     }
 }
+
+impl VoxelGame {
+    /// 右键能开库网窗口的格：终端，或盘架（空手或手持非盘物品开驱动器窗口，手持盘照旧是插入）。
+    pub(crate) fn vault_window_target(
+        &self,
+        p: mw_world::BlockPos,
+        survival: Option<&crate::survival::Survival>,
+    ) -> Option<mw_world::BlockPos> {
+        let holds_disk = survival.is_some_and(|s| {
+            s.inv
+                .held()
+                .is_some_and(|h| crate::vault::disk_for(&s.items.get(h.item).key).is_some())
+        });
+        self.dim
+            .simulation
+            .state()
+            .vault
+            .as_ref()
+            .filter(|v| v.is_terminal(p) || (v.is_rack(p) && !holds_disk))
+            .map(|_| p)
+    }
+}

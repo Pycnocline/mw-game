@@ -33,6 +33,9 @@ pub struct FrameOutput {
     /// 本帧右键了分拣管：交给名单窗口。
     #[cfg(feature = "factory")]
     pub sorter: Option<BlockPos>,
+    /// 本帧手持面件右键了宿主的一个面：交给面件窗口。
+    #[cfg(feature = "factory")]
+    pub cover: Option<crate::sorter_api::cover::CoverTarget>,
     /// 本帧右键了储罐（单机也含基因实验室终端这类站点页）：单机直接开页，联机向服务端查询。
     #[cfg(feature = "factory")]
     pub tank: Option<BlockPos>,

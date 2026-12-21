@@ -29,6 +29,9 @@ impl VoxelUi {
         if game.is_route_node(pos) {
             return self.show_route(game, pos, config);
         }
+        if let Some(device) = game.inline_device(pos) {
+            return self.show_inline(pos, device, config);
+        }
         let filter_pipe = game.is_filter_pipe(pos);
         let exits = if filter_pipe {
             0

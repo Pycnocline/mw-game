@@ -1,5 +1,6 @@
 use mw_items::ItemStack;
 
+use crate::form_screen::FormChoice;
 use crate::label_screen::TagChoice;
 use crate::list_screen::ListChoice;
 use crate::route_screen::RouteChoice;
@@ -20,6 +21,8 @@ pub enum UiAction {
     ApplyTag(TagChoice),
     /// 玩家在名单页点了应用：各行名单按打开时的顺序。
     ApplyLists(ListChoice),
+    /// 玩家在设置表单点了应用或取下。
+    ApplyForm(FormChoice),
     /// 玩家在调度节点页点了应用：完整的新设置行，第一条是清空。
     ApplyRoute(RouteChoice),
     /// 同频窗口向宿主提交设置或存取，等待权威快照后刷新。

@@ -74,6 +74,16 @@ impl FactoryHost {
         self.window_for(pos, |_| true)
     }
 
+    /// 这一格装着面件时，把面件设置附在窗口内容前面。
+    pub(in crate::authority) fn with_covers(
+        &self,
+        pos: [i32; 3],
+        data: Option<Vec<u8>>,
+    ) -> Option<Vec<u8>> {
+        let at = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
+        self.state.with_covers(at, self.rev, data)
+    }
+
     pub(in crate::authority) fn window_for(
         &self,
         pos: [i32; 3],
