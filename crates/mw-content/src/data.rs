@@ -113,6 +113,9 @@ pub struct FluidRecipeDef {
     pub station: String,
     pub inputs: Vec<(String, u32)>,
     pub outputs: Vec<(String, u32)>,
+    /// Items the batch also takes (a boiler's fuel), by item key.
+    #[serde(default)]
+    pub items: Vec<(String, u32)>,
     pub time_ms: u32,
     pub energy: u32,
     /// Outputs come out of the ground; the world's source gate limits them.

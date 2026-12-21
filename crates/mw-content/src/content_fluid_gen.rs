@@ -75,11 +75,12 @@ fn flow_model(text: &str) -> Result<FreeModel, ContentError> {
     }
 }
 
-/// A generator's `free` field: none, `sun`, or `flow:N/D`.
+/// A generator's `free` field: none, `sun`, `wind`, or `flow:N/D`.
 pub(crate) fn free_model(text: Option<&str>) -> Result<Option<FreeModel>, ContentError> {
     match text {
         None => Ok(None),
         Some("sun") => Ok(Some(FreeModel::Sun)),
+        Some("wind") => Ok(Some(FreeModel::Wind)),
         Some(other) if other.starts_with("flow:") => flow_model(other).map(Some),
         Some(other) => Err(ContentError(format!("unknown free model {other}"))),
     }

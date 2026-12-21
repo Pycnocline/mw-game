@@ -21,6 +21,24 @@ pub enum FreeModel {
     /// units each, up to the generator's maximum. Liquids are the blocks given to
     /// [`crate::PowerBlocks::register_liquid`].
     Flow { num: u32, den: u32 },
+    /// Gusts from [`crate::wind::wind_permille`], nothing without an open sky.
+    Wind,
+}
+
+impl FreeModel {
+    /// Whether the output needs the cells above the block to be open.
+    pub fn uses_sky(self) -> bool {
+        matches!(self, FreeModel::Sun | FreeModel::Wind)
+    }
+
+    /// Open-sky output at game time `ms`, in thousandths of the maximum.
+    pub fn sky_permille(self, ms: u64) -> u64 {
+        match self {
+            FreeModel::Sun => sun_permille(ms),
+            FreeModel::Wind => crate::wind::wind_permille(ms),
+            FreeModel::Flow { .. } => 0,
+        }
+    }
 }
 
 /// Sunlight at game time `ms`, in thousandths of the peak. The day starts at the

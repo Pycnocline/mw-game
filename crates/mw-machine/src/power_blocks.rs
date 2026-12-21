@@ -3,7 +3,7 @@
 
 use crate::cables::Network;
 use crate::recipe::ItemId;
-use crate::solar::{sun_permille, FreeModel, PanelSky};
+use crate::solar::{FreeModel, PanelSky};
 use mw_power::{ChargeMode, Energy, Grid, Port, Power, Source, SourceKind, Store};
 use mw_world::{BlockAccess, BlockId, BlockPos, WorldEvent};
 use std::collections::{BTreeMap, BTreeSet};
@@ -80,7 +80,7 @@ impl PowerBlocks {
 
     pub fn register_generator(&mut self, block: BlockId, kind: GeneratorKind) {
         self.layout = Arc::default();
-        let sun = kind.free == Some(FreeModel::Sun);
+        let sun = kind.free.is_some_and(FreeModel::uses_sky);
         if self.generators.insert(block, kind).is_some() {
             for (&pos, &terminal) in &self.at {
                 if matches!(terminal, Terminal::Source(_, b) if b == block) {
@@ -216,7 +216,7 @@ impl PowerBlocks {
                 if let (Some(e), Some(fuel)) = (saved, g.fuel.as_ref()) {
                     grid.add_fuel(i, e.min(fuel.tank));
                 }
-                if g.free == Some(FreeModel::Sun) {
+                if g.free.is_some_and(FreeModel::uses_sky) {
                     self.sky.add(pos);
                 }
                 self.at.insert(pos, Terminal::Source(i, new));
@@ -258,10 +258,10 @@ impl PowerBlocks {
             let Some(g) = self.generators.get(&b) else {
                 continue;
             };
-            if g.free == Some(FreeModel::Sun) {
+            if let Some(free) = g.free.filter(|f| f.uses_sky()) {
                 let open = self.sky.open(*pos);
                 let out = if open {
-                    g.max_output * sun_permille(ms) / 1000
+                    g.max_output * free.sky_permille(ms) / 1000
                 } else {
                     0
                 };

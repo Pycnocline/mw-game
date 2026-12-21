@@ -84,6 +84,14 @@
    "max_output": 13,
    "priority": 1,
    "free": "flow:3/2"
+  },
+  {
+   "block": "base:wind_hub",
+   "tier": 1,
+   "width": 1,
+   "max_output": 24,
+   "priority": 1,
+   "free": "wind"
   }
  ],
  "transformers": [
@@ -185,5 +193,96 @@
   "base:water_flow5",
   "base:water_flow6",
   "base:water_flow7"
+ ],
+ "machines": [
+  {
+   "block": "base:boiler_small_t0",
+   "station": "boiler_small",
+   "tier": 0,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 0,
+   "tanks_in": [
+    2400
+   ],
+   "tanks_out": [
+    2400
+   ]
+  }
+ ],
+ "fluid_recipes": [
+  {
+   "key": "boil_coal",
+   "station": "boiler_small",
+   "inputs": [
+    [
+     "water",
+     1200
+    ]
+   ],
+   "outputs": [
+    [
+     "steam",
+     1200
+    ]
+   ],
+   "items": [
+    [
+     "coal",
+     1
+    ]
+   ],
+   "time_ms": 60000,
+   "energy": 0
+  },
+  {
+   "key": "boil_charcoal",
+   "station": "boiler_small",
+   "inputs": [
+    [
+     "water",
+     960
+    ]
+   ],
+   "outputs": [
+    [
+     "steam",
+     960
+    ]
+   ],
+   "items": [
+    [
+     "charcoal",
+     1
+    ]
+   ],
+   "time_ms": 48000,
+   "energy": 0
+  },
+  {
+   "key": "boil_log",
+   "station": "boiler_small",
+   "inputs": [
+    [
+     "water",
+     360
+    ]
+   ],
+   "outputs": [
+    [
+     "steam",
+     360
+    ]
+   ],
+   "items": [
+    [
+     "log",
+     1
+    ]
+   ],
+   "time_ms": 18000,
+   "energy": 0
+  }
  ]
 }

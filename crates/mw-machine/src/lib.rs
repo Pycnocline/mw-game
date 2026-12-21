@@ -69,6 +69,7 @@ mod recipe;
 pub mod solar;
 mod state;
 mod view;
+pub mod wind;
 
 pub use cables::{CableKind, CableMap, Network, TIER_CAPACITY};
 pub use cooling::{Cooler, CoolerSpec, CoolingRack, CoolingRackState};

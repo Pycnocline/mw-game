@@ -16,6 +16,8 @@ pub const CHEM1_JSON: &str = include_str!("../data/chem1.json");
 pub(crate) const FLUID_RECIPE_BASE: u32 = 100_000;
 /// 机器壳化工配方的编号起点，与一档化工配方的编号段错开。
 pub(crate) const SHELL_FLUID_RECIPE_BASE: u32 = 110_000;
+/// 电力分片流体配方（锅炉）的编号起点。
+pub(crate) const POWER_FLUID_RECIPE_BASE: u32 = 120_000;
 
 /// Energy per unit, in milliunits.
 const MILLI: u64 = 1000;
@@ -209,7 +211,11 @@ impl Content {
                 list.push(Recipe {
                     id: fluid_base + n as u32,
                     min_tier: m.tier,
-                    inputs: vec![],
+                    inputs: r
+                        .items
+                        .iter()
+                        .map(|(k, n)| Ok((item(k)?, *n)))
+                        .collect::<Result<_, ContentError>>()?,
                     outputs: vec![],
                     fluids: FluidIo {
                         inputs: side(&r.inputs)?,

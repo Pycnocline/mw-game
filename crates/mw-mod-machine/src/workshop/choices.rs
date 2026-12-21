@@ -16,7 +16,7 @@ struct Station {
 }
 
 impl Choices {
-    pub fn new(tables: [&mut Content; 4]) -> Self {
+    pub fn new(tables: [&mut Content; 5]) -> Self {
         let mut choices = Self::default();
         for table in tables {
             for (block, recipes) in table.take_recipes() {

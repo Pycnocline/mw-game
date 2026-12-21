@@ -4,6 +4,7 @@
 //! 数值取自 `docs/design/power/content.md` 的条目描述（额定输出、容量、热值乘效率）。分片方块或物品缺失的条目会被跳过，
 //! 这样没有登记分片的世界（无头测试、旧存档）照常启动。
 
+use crate::content::POWER_FLUID_RECIPE_BASE;
 use crate::{Content, ContentError};
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_world::BlockRegistry;
@@ -21,7 +22,7 @@ impl Content {
     ) -> Result<Self, ContentError> {
         let mut doc: Value =
             serde_json::from_str(POWER_SHARD_JSON).map_err(|e| ContentError(e.to_string()))?;
-        for section in ["generators", "fluid_generators", "transformers"] {
+        for section in ["generators", "fluid_generators", "transformers", "machines"] {
             if let Some(Value::Array(list)) = doc.get_mut(section) {
                 list.retain(|e| {
                     e.get("block")
@@ -44,6 +45,7 @@ impl Content {
                 }
             }
         }
-        Self::from_json(&doc.to_string(), items, recipes, blocks)
+        let d = serde_json::from_value(doc).map_err(|e| ContentError(e.to_string()))?;
+        Self::from_def(d, items, recipes, blocks, POWER_FLUID_RECIPE_BASE)
     }
 }

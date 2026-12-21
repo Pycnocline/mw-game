@@ -10,9 +10,11 @@ fn table_holds_fuel_generators_and_transformers() {
         keys,
         [
             "fluid_generators",
+            "fluid_recipes",
             "fluids",
             "generators",
             "liquids",
+            "machines",
             "transformers"
         ]
     );
@@ -36,7 +38,8 @@ fn table_holds_fuel_generators_and_transformers() {
             "base:combustion_chamber_controller_t3",
             "base:incinerator_t1",
             "base:waterwheel_t0",
-            "base:waterwheel_t1"
+            "base:waterwheel_t1",
+            "base:wind_hub"
         ]
     );
 }
