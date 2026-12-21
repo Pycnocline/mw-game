@@ -139,35 +139,6 @@ impl Drops {
         self.prune();
     }
 
-    /// 相邻的同种掉落物合并到较老的那个里，不超过堆叠上限。
-    fn merge(&mut self, max_stack: &dyn Fn(u32) -> u32) {
-        let r2 = self.params.merge_radius * self.params.merge_radius;
-        let mut i = 0;
-        while i < self.list.len() {
-            let mut j = i + 1;
-            while j < self.list.len() {
-                let (a, b) = (self.list[i], self.list[j]);
-                let close = (0..3).map(|k| (a.pos[k] - b.pos[k]).powi(2)).sum::<f32>() <= r2;
-                let room = max_stack(a.item).saturating_sub(a.count);
-                if a.item == b.item && self.data_of(a.id) == self.data_of(b.id) && close && room > 0
-                {
-                    let moved = room.min(b.count);
-                    self.list[i].count += moved;
-                    // 合并后沿用更晚的拾取冷却和更小的年龄，避免刚丢出的东西被立刻吸回。
-                    self.list[i].delay = a.delay.max(b.delay);
-                    self.list[i].age = a.age.min(b.age);
-                    if moved == b.count {
-                        self.list.swap_remove(j);
-                        continue;
-                    }
-                    self.list[j].count -= moved;
-                }
-                j += 1;
-            }
-            i += 1;
-        }
-    }
-
     /// 玩家身体中心在 `player`：近处的被吸过来，够近且冷却过了的交给 `accept(物品, 件数)`，
     /// 它返回没收下的件数。返回本次拾取的 `(物品, 件数)` 列表，供提示和统计。
     pub fn collect(

@@ -69,7 +69,7 @@ impl Drops {
         self.list[at].count -= taken;
         if self.list[at].count == 0 {
             self.list.swap_remove(at);
-            self.prune();
+            self.data.remove(&id);
         }
         taken
     }
