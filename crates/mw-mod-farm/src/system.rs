@@ -1,4 +1,5 @@
 //! 安排田地、杂交、再生和温室的下一次到期事件。
+use crate::modules::GhModules;
 use crate::{
     field::{Bed, CropView},
     FarmSite, Pos, FARM_ID,
@@ -29,7 +30,9 @@ pub struct FarmSnapshot {
     pub slots: BTreeMap<usize, (String, Option<u64>)>,
     /// 温室控制器档位：3 档 8 槽，4 档 32 槽。
     pub tier: u8,
-    /// 温室功率。
+    /// 温室里装着的模块。
+    pub modules: GhModules,
+    /// 温室功率（含模块追加）。
     pub power_w: u32,
     /// 温室剩余物资。
     pub stock: GhStock,
@@ -62,6 +65,7 @@ pub struct FarmSystem {
     pub(super) spots: [RegenSpot; 2],
     pub(super) outputs: BTreeMap<String, u64>,
     pub(super) seeds: BTreeMap<crate::seedbank::SeedKey, u64>,
+    pub(super) gh_modules: GhModules,
 }
 impl FarmSystem {
     /// 接入宿主现场：此后各地块按位置取气候，并按灌溉与降雨的有效区间成长。
@@ -107,12 +111,13 @@ impl FarmSystem {
         self.grow(now);
         self.cross(now);
         self.grow(now);
-        let events = self.house.advance_to(
+        let events = self.house.advance_with_bonus(
             now,
             self.climate,
             &mut self.stock,
             &self.crops,
-            100,
+            self.gh_modules.pacing_percent(),
+            self.gh_modules.yield_bonus(),
             &Capacity(u32::MAX),
         );
         self.slots = self.inspect().expect("合法温室的规则库记录");
@@ -132,7 +137,7 @@ impl System for FarmSystem {
         FARM_ID
     }
     fn version(&self) -> u32 {
-        3
+        4
     }
     fn first_wake(&self) -> Wake {
         Wake::Idle
@@ -190,8 +195,9 @@ impl System for FarmSystem {
                 .iter()
                 .map(|(&i, &(c, due))| (i, (key(c), due)))
                 .collect(),
-            power_w: self.house.power_w(),
-            tier: self.tier(),
+            power_w: self.house.power_w() + self.gh_modules.power_w(),
+            modules: self.gh_modules,
+            tier: self.house.tier(),
             stock: self.stock.clone(),
             ready_at: self.spots.map(|s| s.remaining_ms(0)),
             outputs: self.outputs.clone(),
@@ -207,7 +213,7 @@ impl System for FarmSystem {
     }
     fn restore(&self, version: u32, bytes: &[u8]) -> Result<Self, String> {
         match version {
-            1..=3 => self.decode(version, bytes),
+            1..=4 => self.decode(version, bytes),
             _ => Err("未知农田版本".into()),
         }
     }

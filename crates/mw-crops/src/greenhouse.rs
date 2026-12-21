@@ -79,9 +79,9 @@ impl Slot {
         *pool = *pool + 100 * fertilizer - need;
         Ok(())
     }
-    fn harvest(&mut self, def: &CropDef, out: &dyn Space) -> Result<u32, GhBlock> {
+    fn harvest(&mut self, def: &CropDef, bonus: u32, out: &dyn Space) -> Result<u32, GhBlock> {
         let mut preview = self.growth.clone();
-        let items = preview.reap(def, self.count).items;
+        let items = preview.reap_bonus(def, self.count, bonus).items;
         let shortage = out.short_by(&[(&def.produce, items)]);
         if !shortage.is_empty() {
             return Err(GhBlock::Output(shortage));
@@ -156,6 +156,10 @@ impl Greenhouse {
         let steps = self.shift.0.unsigned_abs() + self.shift.1.unsigned_abs();
         32 + 2 * self.slots.iter().flatten().count() as u32 + 8 * u32::from(steps)
     }
+    /// 控制器档位：3 档 8 槽，4 档 32 槽。
+    pub fn tier(&self) -> u8 {
+        self.tier
+    }
     pub fn pool(&self) -> u32 {
         self.pool
     }
@@ -196,6 +200,21 @@ impl Greenhouse {
         pacing_percent: u32,
         out: &dyn Space,
     ) -> Vec<GhEvent> {
+        self.advance_with_bonus(now_ms, base, stock, t, pacing_percent, 0, out)
+    }
+    /// 同 [`Self::advance_to`]，收获工效另加 `yield_bonus_points` 个百分点（收获模块用）。
+    /// 节奏与加成只影响此后结算的收获和新开始的阶段，宿主应先按旧设置结算到当前时刻再改设置。
+    #[allow(clippy::too_many_arguments)]
+    pub fn advance_with_bonus(
+        &mut self,
+        now_ms: u64,
+        base: Climate,
+        stock: &mut GhStock,
+        t: &CropTable,
+        pacing_percent: u32,
+        yield_bonus_points: u32,
+        out: &dyn Space,
+    ) -> Vec<GhEvent> {
         let c = base.shifted(self.shift.0, self.shift.1);
         let mut events = Vec::new();
         let mut paused = 0;
@@ -205,7 +224,7 @@ impl Greenhouse {
             s.growth.complete(def);
             let result = (|| {
                 if s.growth.phase == Phase::Ripe {
-                    let items = s.harvest(def, out)?;
+                    let items = s.harvest(def, yield_bonus_points, out)?;
                     s.blocked = None;
                     events.push(GhEvent::Harvest { slot, at_ms, items });
                 }
