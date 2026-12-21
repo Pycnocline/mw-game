@@ -34,6 +34,7 @@ pub mod mega_grid;
 pub mod plants;
 pub mod reactors;
 pub mod report;
+pub mod smelting;
 pub mod sorting;
 pub mod vault;
 pub mod wells;
