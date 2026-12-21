@@ -177,7 +177,7 @@ impl Overlay {
         );
         let brief = [
             format!("mw-game {}", info.build),
-            format!("{:.0} FPS", self.fps),
+            format!("{:.0} FPS", info.fps),
             format!(
                 "XYZ  {:.2}  {:.2}  {:.2}",
                 info.pos.x, info.pos.y, info.pos.z
@@ -190,7 +190,7 @@ impl Overlay {
         };
         let full = [
             format!("mw-game {}", info.build),
-            format!("{:.0} FPS", self.fps),
+            format!("{:.0} FPS", info.fps),
             tr_args(
                 "desk.hud.dbg_frame",
                 &[

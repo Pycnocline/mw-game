@@ -6,6 +6,9 @@
 //! inside with [`LinkSet::replace`]. Cargo in the old lines comes back with
 //! them, so a rebuild can return it instead of dropping it.
 
+mod passive;
+pub use passive::PassiveItems;
+
 use crate::client::{FluidLink, ItemLink, Shared};
 use crate::Stack;
 use mw_power::{LoadReq, Power as Watts, PowerClient};

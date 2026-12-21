@@ -104,7 +104,7 @@ impl Factory {
     /// A shared end for a link, backed by the machine with this plant id. `outputs`
     /// lists the items worth pulling from it, best first. `None` for an unknown id.
     pub fn machine_face(&self, id: usize, outputs: Vec<ItemId>) -> Option<Shared<dyn ItemStore>> {
-        let face = MachineFace::new(self.plant.machine_handle(id)?, outputs);
+        let face = MachineFace::new(self.plant.face_handle(id)?, outputs);
         Some(Arc::new(RwLock::new(face)))
     }
 

@@ -2,6 +2,7 @@
 //! 本模块只含纯数据划分与受控并行原语，不依赖任何玩法模块。设计见
 //! `docs/design/simulation/region-workers.md`。
 
+mod overlap;
 mod pages;
 use crate::{BlockPos, ChunkPos};
 use rayon::prelude::*;

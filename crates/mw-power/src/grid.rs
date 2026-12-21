@@ -1,10 +1,12 @@
 //! Settlement layer: owns fuel and stored energy and applies an allocation over time.
 
+mod settlement;
 mod slot;
 use crate::alloc::{AllocInput, Allocation, Allocator};
 use crate::mesh::Cycle;
 use crate::topology::{build_topology, Topology};
 use crate::types::*;
+pub use settlement::SourceIndex;
 use std::sync::Arc;
 
 #[derive(Clone, Debug)]
@@ -12,6 +14,7 @@ pub struct Grid {
     spec: GridSpec,
     topo: Topology,
     layout: Arc<()>,
+    supply: Arc<()>,
     detached: Option<slot::Detached>,
     pub(crate) cycle: Option<Cycle>,
     fuel: Vec<Energy>,
@@ -30,6 +33,7 @@ impl Grid {
             topo,
             cycle: None,
             layout: Arc::new(()),
+            supply: Arc::new(()),
             detached: None,
         }
     }
@@ -146,7 +150,11 @@ impl Grid {
     }
 
     pub fn add_fuel(&mut self, source: usize, energy: Energy) {
+        let before = self.source_available(source);
         self.fuel[source] += energy;
+        if before != self.source_available(source) {
+            Arc::make_mut(&mut self.supply);
+        }
     }
 
     pub fn fuel(&self, source: usize) -> Energy {
@@ -166,7 +174,10 @@ impl Grid {
 
     /// Current output of a free source such as sun or wind.
     pub fn set_free_output(&mut self, source: usize, power: Power) {
-        self.free[source] = power;
+        if self.free[source] != power {
+            self.free[source] = power;
+            Arc::make_mut(&mut self.supply);
+        }
     }
 
     pub fn stored(&self, store: usize) -> Energy {
@@ -174,7 +185,11 @@ impl Grid {
     }
 
     pub fn set_stored(&mut self, store: usize, energy: Energy) {
-        self.stored[store] = energy.min(self.spec.stores[store].capacity);
+        let value = energy.min(self.spec.stores[store].capacity);
+        if self.stored[store] != value {
+            self.stored[store] = value;
+            Arc::make_mut(&mut self.supply);
+        }
     }
 
     /// Dispatch using the default priority-preserving flow allocator.
@@ -243,44 +258,6 @@ impl Grid {
                 .map(|(s, e)| s.capacity - e)
                 .collect(),
             loads,
-        }
-    }
-
-    /// Milliseconds until a fuel tank or store changes regime under this allocation.
-    pub fn next_event_ms(&self, alloc: &Allocation) -> Option<u64> {
-        let mut best: Option<u64> = None;
-        let mut note = |dt: u64| best = Some(best.map_or(dt, |b| b.min(dt)).max(1));
-        for (i, &out) in alloc.source_out.iter().enumerate() {
-            if out > 0 && self.spec.sources[i].kind == SourceKind::Fuel {
-                note(self.fuel[i] / out);
-            }
-        }
-        for (i, store) in self.spec.stores.iter().enumerate() {
-            let held = self.stored[i];
-            let drain = alloc.store_out[i] + if held > 0 { store.leak } else { 0 };
-            let fill = alloc.store_in[i];
-            if drain > fill && held > 0 {
-                note(held / (drain - fill));
-            } else if fill > drain {
-                note((store.capacity - held) / (fill - drain));
-            }
-        }
-        best
-    }
-
-    /// Apply the allocation for `dt_ms`. Callers cap `dt_ms` by [`Grid::next_event_ms`].
-    pub fn advance(&mut self, alloc: &Allocation, dt_ms: u64) {
-        for (i, &out) in alloc.source_out.iter().enumerate() {
-            if self.spec.sources[i].kind == SourceKind::Fuel {
-                self.fuel[i] = self.fuel[i].saturating_sub(out * dt_ms);
-            }
-        }
-        for (i, store) in self.spec.stores.iter().enumerate() {
-            let gain = alloc.store_in[i] * dt_ms;
-            let loss = (alloc.store_out[i] + store.leak) * dt_ms;
-            self.stored[i] = (self.stored[i] + gain)
-                .saturating_sub(loss)
-                .min(store.capacity);
         }
     }
 }

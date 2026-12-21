@@ -34,7 +34,7 @@ fn get() -> Option<&'static Dev> {
     DEV.get()
 }
 
-/// 每帧开头调用。
+/// 每轮完成展示后封存本帧。仅填充快照时不调用，耗时并入下次展示。
 pub fn frame() {
     if let Some(d) = get() {
         d.hub.frame();
@@ -244,4 +244,16 @@ fn hardware_lines(hub: &Telemetry) -> Vec<String> {
         out.push(format!("驱动 {} {}", g.driver, g.driver_info));
     }
     out
+}
+
+/// 重叠帧分别记录模拟、暴露的等待和调度交接。update 与 render 存在重叠，不可相加。
+pub fn frame_join(timing: mw_play::FrameTiming, elapsed: std::time::Duration) {
+    if let Some(d) = get() {
+        let handoff = elapsed.saturating_sub(timing.presentation + timing.wait);
+        let update = timing.simulation + handoff;
+        d.hub.add_span("update", update.as_micros() as u64);
+        d.hub
+            .add_span("frame.simulation", timing.simulation.as_micros() as u64);
+        d.hub.add_span("frame.wait", timing.wait.as_micros() as u64);
+    }
 }

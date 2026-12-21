@@ -18,6 +18,13 @@ impl Grid {
         Arc::downgrade(&self.layout)
     }
 
+    /// Identity of the variable allocation inputs, valid with [Grid::layout_token].
+    /// Weak observers are detached when availability or stored energy changes.
+    /// A cloned grid shares the token until the first divergent write.
+    pub fn supply_token(&self) -> Weak<()> {
+        Arc::downgrade(&self.supply)
+    }
+
     /// Isolate one terminal-free degree-two cable node. Reject stale or
     /// partial edits before touching either link. Other nodes keep their IDs.
     pub fn unplug_cable_block(&mut self, node: usize, edges: [usize; 2]) -> bool {

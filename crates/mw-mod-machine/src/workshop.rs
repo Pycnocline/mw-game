@@ -16,7 +16,8 @@ pub struct Workshop {
     pub factory: Factory,
     content: Content,
     chem: Content,
-    choices: choices::Choices,
+    choices: std::sync::Arc<choices::Choices>,
+    selector: std::sync::Arc<mw_machine::OrderSelector>,
     items: ItemRegistry,
 }
 
@@ -57,11 +58,14 @@ impl Workshop {
             &mut shell_chem,
             &mut power,
         ]);
+        let choices = std::sync::Arc::new(choices);
+        let picker = choices.clone();
         Ok(Self {
             factory,
             content,
             chem,
             choices,
+            selector: std::sync::Arc::new(move |_, machine| picker.order(machine)),
             items,
         })
     }
@@ -102,7 +106,7 @@ impl Workshop {
     pub fn advance(&mut self, ms: u64) -> Result<(), &'static str> {
         let target = self.now_ms().checked_add(ms).ok_or("游戏时钟溢出")?;
         self.factory
-            .tick_with_orders(target, |_, machine| self.choices.order(machine))
+            .tick_with_orders(target, self.selector.as_ref())
     }
 
     /// 在宿主预算内跑完整事件循环。共享端口的交接仍在阶段屏障处按顺序发生。
@@ -113,15 +117,15 @@ impl Workshop {
         phase: impl FnMut(&'static str) + Send,
     ) -> Result<(), &'static str> {
         let target = self.now_ms().checked_add(ms).ok_or("游戏时钟溢出")?;
+        // 用上个事件的申请数预判是否值得把整个循环搬到池内。
+        // 突发补货依旧可以在本次调用中通过 par 分派大批次。
+        let small = self.factory.plant.flows().loads.len() < 1536;
         let run = |par| {
-            self.factory.tick_scheduled(
-                target,
-                &Pages(par),
-                |_, machine| self.choices.order(machine),
-                phase,
-            )
+            self.factory
+                .tick_indexed(target, &Pages(par), &self.selector, phase)
         };
         match pool {
+            Some(pool) if small => run(pool.par()),
             Some(pool) => pool.install(|| run(pool.par())),
             None => run(mw_runtime::Par::serial()),
         }
@@ -243,5 +247,22 @@ impl mw_power::PageExecutor for Pages<'_> {
         f: F,
     ) {
         self.0.pages(data, size, f);
+    }
+
+    fn generate<T: Send, F: Fn(usize) -> T + Send + Sync>(
+        &self,
+        len: usize,
+        size: usize,
+        f: F,
+    ) -> Vec<T> {
+        self.0.generate(len, size, f)
+    }
+
+    fn join<A: Send, B: Send>(
+        &self,
+        left: impl FnOnce() -> A + Send,
+        right: impl FnOnce() -> B + Send,
+    ) -> (A, B) {
+        self.0.pair(left, right)
     }
 }

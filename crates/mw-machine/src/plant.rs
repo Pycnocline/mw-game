@@ -5,6 +5,8 @@ mod dense;
 mod events;
 mod exchange;
 mod live;
+pub(crate) use live::Notice;
+pub use live::OrderSelector;
 mod networks;
 mod parallel;
 mod reuse;
@@ -51,6 +53,7 @@ pub struct Plant {
     flows: Arc<Allocation>,
     parallel: Parallel,
     live: live::Schedule,
+    watches: live::Watches,
     previous: Option<Box<reuse::Decision>>,
 }
 
@@ -74,6 +77,7 @@ impl Plant {
             flows: Arc::default(),
             parallel: Parallel::default(),
             live: Default::default(),
+            watches: Default::default(),
             previous: None,
         }
     }
@@ -87,6 +91,7 @@ impl Plant {
         let id = self.next_id;
         self.next_id += 1;
         let cell = self.parallel.add(machine, self.machines.len(), id);
+        self.watches.add(id);
         self.machines.insert(id, cell);
         id
     }
@@ -103,6 +108,7 @@ impl Plant {
     /// Faces made for it stop working at once: they give and take nothing.
     pub fn remove_machine(&mut self, id: usize) -> Option<Machine> {
         let arc = self.machines.remove(&id)?;
+        self.watches.remove(id);
         self.parallel.removed();
         Some(match Arc::try_unwrap(arc) {
             Ok(cell) => cell.into_inner().unwrap_or_else(|e| e.into_inner()),
@@ -122,6 +128,7 @@ impl Plant {
     pub fn machine_mut(&mut self, index: usize) -> RwLockWriteGuard<'_, Machine> {
         self.parallel.invalidate();
         self.parallel.edit_site(index);
+        self.watches.notice(index).changed();
         write_lock(&self.machines[&index])
     }
 
@@ -129,10 +136,16 @@ impl Plant {
     /// is removed, then reports nothing. The plant must not be stepped while the
     /// caller holds a lock on the machine.
     pub fn machine_handle(&self, index: usize) -> Option<Weak<RwLock<Machine>>> {
+        let (cell, _) = self.face_handle(index)?;
+        self.watches.expose(index);
+        Some(cell)
+    }
+
+    pub(crate) fn face_handle(&self, index: usize) -> Option<(Weak<RwLock<Machine>>, Notice)> {
         let cell = self.machines.get(&index)?;
         self.parallel.publish(index);
         self.parallel.expose();
-        Some(Arc::downgrade(cell))
+        Some((Arc::downgrade(cell), self.watches.notice(index)))
     }
 
     pub fn grid(&self) -> &Grid {
@@ -159,6 +172,7 @@ impl Plant {
         self.parallel.bound = None;
         self.parallel.sites = None;
         m.set_node(node);
+        self.watches.notice(index).changed();
         drop(m);
         if let Some(batch) = &mut self.parallel.admission {
             batch.loads[index].port.node = node;

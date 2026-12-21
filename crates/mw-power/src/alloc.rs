@@ -64,6 +64,12 @@ pub trait Allocator: Send + Sync {
         false
     }
 
+    /// Allow exact component isolation and paged bus allocation. The default
+    /// preserves external strategies, even when they allow star windows.
+    fn supports_scheduled_flow(&self) -> bool {
+        false
+    }
+
     /// Also allow grouping multiple sources by stable priority on a path
     /// or cycle. Only valid for the same signed residual flow semantics.
     fn supports_multi_source_windows(&self) -> bool {
@@ -116,6 +122,10 @@ impl Allocator for FlowAllocator {
     }
 
     fn supports_flow_windows(&self) -> bool {
+        true
+    }
+
+    fn supports_scheduled_flow(&self) -> bool {
         true
     }
 

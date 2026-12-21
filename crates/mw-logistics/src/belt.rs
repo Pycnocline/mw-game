@@ -88,16 +88,25 @@ impl Line {
     /// Game time of the next change inside the line, or `None` when every
     /// packet is already waiting or the next event exceeds the game clock.
     pub fn next_event_ms(&self) -> Option<u64> {
-        let left = self
-            .slots
+        self.now_ms.checked_add(u64::from(self.next_service()?))
+    }
+
+    fn next_service(&self) -> Option<u32> {
+        self.slots
             .iter()
             .zip(&self.segs)
             .filter_map(|(s, g)| {
                 s.filter(|s| s.elapsed < g.service_ms)
                     .map(|s| g.service_ms - s.elapsed)
             })
-            .min()?;
-        self.now_ms.checked_add(u64::from(left))
+            .min()
+    }
+
+    // 即使最后一段起初为空，也可能在本次起点进货。
+    pub(crate) fn can_reach_exit(&self, dt: u64) -> bool {
+        let last = self.slots.len() - 1;
+        let elapsed = self.slots[last].map_or(0, |s| s.elapsed);
+        dt >= u64::from(self.segs[last].service_ms.saturating_sub(elapsed))
     }
 
     /// Takes every packet out of the line, entry side first. Nothing is lost:
@@ -119,7 +128,8 @@ impl Line {
             s.map(|s| PacketView {
                 segment: i,
                 stack: s.stack,
-                permille: s.elapsed * 1_000 / self.segs[i].service_ms,
+                permille: (u64::from(s.elapsed) * 1_000 / u64::from(self.segs[i].service_ms))
+                    as u32,
             })
         })
     }
@@ -127,29 +137,35 @@ impl Line {
     /// Advances game time by `dt` ms. `src` is offered the entry whenever it
     /// is free; `dst` receives from the last segment. Whatever `dst` refuses
     /// stays in the last segment.
-    pub fn advance(&mut self, mut dt: u64, src: &mut dyn ItemStore, dst: &mut dyn ItemStore) {
+    pub fn advance(&mut self, dt: u64, src: &mut dyn ItemStore, dst: &mut dyn ItemStore) {
+        self.advance_with(dt, |line, dst| line.pull(src, dst), dst);
+    }
+
+    pub(crate) fn advance_with(
+        &mut self,
+        mut dt: u64,
+        mut pull: impl FnMut(&mut Self, &mut dyn ItemStore),
+        dst: &mut dyn ItemStore,
+    ) {
         loop {
-            self.settle(src, dst);
+            self.settle(dst);
+            if self.entry_free() {
+                pull(self, dst);
+            }
             if dt == 0 {
                 return;
             }
-            let next = self
-                .slots
-                .iter()
-                .zip(&self.segs)
-                .filter_map(|(s, g)| {
-                    s.filter(|s| s.elapsed < g.service_ms)
-                        .map(|s| g.service_ms - s.elapsed)
-                })
-                .min();
-            match next {
-                Some(n) if u64::from(n) <= dt => self.step(n),
-                _ => {
-                    self.step(dt.min(u64::from(u32::MAX)) as u32);
-                    return;
-                }
+            let Some(next) = self.next_service() else {
+                // 空线或所有包裹都在等出口，事件时钟仍须走完整个区间。
+                self.now_ms += dt;
+                return;
+            };
+            if dt < u64::from(next) {
+                self.step(dt as u32);
+                return;
             }
-            dt -= u64::from(next.unwrap());
+            self.step(next);
+            dt -= u64::from(next);
         }
     }
 
@@ -178,12 +194,12 @@ impl Line {
         self.now_ms += u64::from(ms);
         for (s, g) in self.slots.iter_mut().zip(&self.segs) {
             if let Some(s) = s {
-                s.elapsed = (s.elapsed + ms).min(g.service_ms);
+                s.elapsed = s.elapsed.saturating_add(ms).min(g.service_ms);
             }
         }
     }
 
-    fn settle(&mut self, src: &mut dyn ItemStore, dst: &mut dyn ItemStore) {
+    fn settle(&mut self, dst: &mut dyn ItemStore) {
         let n = self.slots.len();
         for i in (0..n).rev() {
             let Some(mut s) = self.slots[i] else { continue };
@@ -208,39 +224,39 @@ impl Line {
                 self.slots[i] = (s.stack.count > 0).then_some(s);
             }
         }
-        if self.slots[0].is_none() {
-            let wl = &self.whitelist;
-            let max = self.segs[0].packet;
-            let packet = match self.limit {
-                None if wl.is_empty() => src.take_any(max),
-                None => src.take(max, &|i| wl.contains(&i)),
-                Some(cap) => {
-                    // Only items the far end still has room for are pulled, so an item
-                    // that hit its cap never keeps the others from entering.
-                    let room = |i: ItemId| {
-                        cap.saturating_sub(
-                            dst.held(i).unwrap_or(0).saturating_add(self.cargo_of(i)),
-                        )
-                    };
-                    let got = src.take(max, &|i| (wl.is_empty() || wl.contains(&i)) && room(i) > 0);
-                    got.and_then(|st| {
-                        let keep = st.count.min(room(st.item));
-                        if keep < st.count {
-                            src.give(Stack {
-                                item: st.item,
-                                count: st.count - keep,
-                            });
-                        }
-                        (keep > 0).then_some(Stack { count: keep, ..st })
-                    })
-                }
-            };
-            if let Some(st) = packet {
-                self.slots[0] = Some(Slot {
-                    stack: st,
-                    elapsed: 0,
-                });
+    }
+
+    // 限量管要看目标还有多少空位，所以取货时需要出口一端的库。
+    pub(crate) fn pull(&mut self, src: &mut dyn ItemStore, dst: &dyn ItemStore) {
+        let wl = &self.whitelist;
+        let max = self.segs[0].packet;
+        let packet = match self.limit {
+            None if wl.is_empty() => src.take_any(max),
+            None => src.take(max, &|i| wl.contains(&i)),
+            Some(cap) => {
+                // Only items the far end still has room for are pulled, so an item
+                // that hit its cap never keeps the others from entering.
+                let room = |i: ItemId| {
+                    cap.saturating_sub(dst.held(i).unwrap_or(0).saturating_add(self.cargo_of(i)))
+                };
+                let got = src.take(max, &|i| (wl.is_empty() || wl.contains(&i)) && room(i) > 0);
+                got.and_then(|st| {
+                    let keep = st.count.min(room(st.item));
+                    if keep < st.count {
+                        src.give(Stack {
+                            item: st.item,
+                            count: st.count - keep,
+                        });
+                    }
+                    (keep > 0).then_some(Stack { count: keep, ..st })
+                })
             }
+        };
+        if let Some(st) = packet {
+            self.slots[0] = Some(Slot {
+                stack: st,
+                elapsed: 0,
+            });
         }
     }
 

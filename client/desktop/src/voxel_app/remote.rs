@@ -86,8 +86,7 @@ impl Play {
             keys: HashSet::new(),
             last: now,
             next_frame: now,
-            frame_ms: 0.,
-            fps: 0.,
+            display: Default::default(),
             present: String::new(),
             start: now,
             locked: false,
@@ -116,6 +115,8 @@ impl Play {
             last_loaded_sync: now - LOADED_SYNC_INTERVAL,
             remote_inv: Default::default(),
             thread_auto: settings.thread_auto,
+            ready: None,
+            immediate: true,
         };
         crate::diag::set_world_meta("remote", false, play.game.enabled_modules());
         play.notices.extend(play.vui.take_notices(), now);

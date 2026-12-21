@@ -75,17 +75,10 @@ impl Play {
         (self.game.view_distance() as f32 * 16. * 1.5).max(220.)
     }
 
-    /// 记下这一帧的真实间隔，平滑成显示用的帧率。
-    pub(super) fn note_frame(&mut self, dt: f32) {
-        if dt > 0. {
-            self.fps += (1. / dt - self.fps) * 0.1;
-        }
-    }
-
     /// 设置里开了“显示帧率”就把它交给 HUD。
     pub(super) fn show_fps(&self, hud: &mut HudInfo<'_>) {
         hud.show_fps = self.vui.ui.ui.settings.show_fps;
-        hud.fps = self.fps;
+        hud.fps = self.display.fps();
     }
 }
 

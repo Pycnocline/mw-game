@@ -45,10 +45,18 @@ impl ItemLink {
         if pumped {
             let mut dst = write_lock(&self.dst);
             self.line.advance(dt, &mut Nothing, &mut *dst);
-        } else {
-            let mut dst = write_lock(&self.dst);
+        } else if !self.line.can_reach_exit(dt) {
             let mut src = write_lock(&self.src);
-            self.line.advance(dt, &mut *src, &mut *dst);
+            self.line.advance(dt, &mut *src, &mut Nothing);
+        } else {
+            // 保持先目标后来源的锁序。出口堵塞时，只有入口腾空才需要锁来源。
+            let mut dst = write_lock(&self.dst);
+            let mut src = None;
+            self.line.advance_with(
+                dt,
+                |line, dst| line.pull(&mut **src.get_or_insert_with(|| write_lock(&self.src)), dst),
+                &mut *dst,
+            );
         }
     }
 
