@@ -5,13 +5,17 @@ use mw_items::{ItemId, PlayerInv};
 use crate::action::UiAction;
 use crate::draw::{DrawCmd, DrawList, Rect};
 use crate::input::{Key, UiEvent};
-use crate::lookup_dock::dock_rect;
+use crate::lookup_dock::{place, Placement};
 use crate::machine::MachineModel;
 use crate::ui::{Data, Screen, Ui};
 
 impl Ui {
-    /// 查询栏此刻的位置；没启用、窗口太窄或当前界面不适合时为 `None`。
+    /// 查询栏此刻的位置；没启用、放不下或当前界面不适合时为 `None`。
     pub fn dock_rect(&self) -> Option<Rect> {
+        self.placement().map(|p| p.rect)
+    }
+
+    fn placement(&self) -> Option<Placement> {
         let panel = match &self.screen {
             Screen::Inventory(s) => s.panel_rect(),
             Screen::Creative(s) => s.panel_rect(),
@@ -22,8 +26,26 @@ impl Ui {
         };
         self.scope
             .recipe_panel
-            .then(|| dock_rect(self.size, panel))
+            .then(|| place(self.size, panel))
             .flatten()
+    }
+
+    /// 窗口为查询栏让位后画出来的内容（不含查询栏）。
+    fn shifted_screen(
+        &self,
+        data: &Data,
+        player: &PlayerInv,
+        machine: Option<&dyn MachineModel>,
+        out: &mut DrawList,
+    ) {
+        match self.placement() {
+            Some(p) if p.shift < 0.0 => {
+                let mut list = DrawList::default();
+                self.screen_draw(data, player, machine, &mut list);
+                out.append_shifted(list, p.shift, self.size.0);
+            }
+            _ => self.screen_draw(data, player, machine, out),
+        }
     }
 
     /// 搜索框正在接收打字：窗口层此时应把字母键当文字，而不是动作键。
@@ -61,7 +83,7 @@ impl Ui {
         player: &mut PlayerInv,
         machine: Option<&mut dyn MachineModel>,
     ) -> Vec<UiAction> {
-        let Some(rect) = self.dock_rect() else {
+        let Some(Placement { rect, shift }) = self.placement() else {
             self.dock.focus = false;
             return self.screen_event(ev, data, player, machine);
         };
@@ -85,7 +107,14 @@ impl Ui {
                 }
                 actions
             }
-            None => self.screen_event(ev, data, player, machine),
+            // 窗口画在左移后的位置上，指针坐标要换回它自己的坐标。
+            None => {
+                let ev = match *ev {
+                    UiEvent::Move { x, y } => UiEvent::Move { x: x - shift, y },
+                    other => other,
+                };
+                self.screen_event(&ev, data, player, machine)
+            }
         }
     }
 
@@ -97,7 +126,7 @@ impl Ui {
         machine: Option<&dyn MachineModel>,
         out: &mut DrawList,
     ) {
-        self.screen_draw(data, player, machine, out);
+        self.shifted_screen(data, player, machine, out);
         if let Some(rect) = self.dock_rect() {
             let scoped = self.scope.scoped_recipes(data.recipes);
             let scoped_data = Data {

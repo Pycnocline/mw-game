@@ -2,7 +2,7 @@
 
 use mw_items::ItemId;
 
-use super::{DockMode, LookupDock, COLS};
+use super::{DockMode, LookupDock};
 use crate::action::UiAction;
 use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
@@ -45,7 +45,9 @@ impl LookupDock {
             }
             UiEvent::Scroll(d) if inside => {
                 let total = self.cached(data.items).len();
-                let max = total.div_ceil(COLS).saturating_sub(Self::rows(rect));
+                let max = total
+                    .div_ceil(Self::cols(rect))
+                    .saturating_sub(Self::rows(rect));
                 self.scroll = (self.scroll as i32 + d).clamp(0, max as i32) as usize;
                 Some(vec![])
             }
