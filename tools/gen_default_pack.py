@@ -32,6 +32,7 @@ from pack_templates import templates
 from pack_vault import vault_tiles
 from pack_vault_icons import vault_icons
 from pack_terrain import terrain_tiles, water_frames
+from pack_terrain_hd import terrain_tiles_hd
 
 
 # Item keys whose icon is a form template tinted with a material ramp.
@@ -54,14 +55,16 @@ def generate(out, size=16):
         raise ValueError("size must be a multiple of 16")
     out, k = Path(out), size // TILE
     legacy = {**terrain_tiles(), **extra_tiles(), **vault_tiles()}
+    if size > TILE:  # terrain above 16 px is sampled finer, not enlarged
+        legacy.update(terrain_tiles_hd(size))
     machines = {**machine_tiles(size), **heavy_machine_tiles(size), **plant_part_tiles(size)}
     for name, img in legacy.items():
-        save(upscale(img, k), out / "textures" / "block" / (name + ".png"))
+        save(upscale(img, size // img.width), out / "textures" / "block" / (name + ".png"))
     for name, img in {**machines, **tube_tiles(size), **crate_tiles(size)}.items():
         save(img, out / "textures" / "block" / (name + ".png"))
     save(water_frames(size=size), out / "textures" / "block" / "water.png")
     save(lava_frames(size=size), out / "textures" / "block" / "lava.png")
-    icon_tiles = {**{n: upscale(i, k) for n, i in legacy.items()}, **machines,
+    icon_tiles = {**{n: upscale(i, size // i.width) for n, i in legacy.items()}, **machines,
                   **tube_tiles(size), **crate_tiles(size)}  # isometric icons sample tiles at the target size
     drawn = {**item_icons(icon_tiles), **vault_icons(icon_tiles)}
     native = kit_icons(size)  # drawn at the target size; they replace the 16-native versions

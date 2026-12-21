@@ -119,7 +119,36 @@ RAMPS["ui"] = ramp("#0e1418", "#121b21", "#1d2830", "#2a3b46", "#34454f", "#4a60
 RAMPS["accent"] = ramp("#5a3418", "#8f5524", "#c26f2c", "#e0883a", "#f4b878")
 
 
-def upscale(img, k):
-    """Integer nearest-neighbor enlargement, the fallback for 16-native art."""
+def _scale2x(img):
+    """EPX pixel-art enlargement: each pixel becomes four, a corner takes a neighbor's
+    color only where two neighbors agree and form a diagonal edge. No new colors."""
     from PIL import Image
-    return img if k == 1 else img.resize((img.width * k, img.height * k), Image.NEAREST)
+    w, hh = img.size
+    src = list(img.getdata())
+    out = Image.new("RGBA", (w * 2, hh * 2))
+    px = out.load()
+    for y in range(hh):
+        for x in range(w):
+            p = src[y * w + x]
+            a = src[(y - 1) * w + x] if y else p
+            d = src[(y + 1) * w + x] if y < hh - 1 else p
+            c = src[y * w + x - 1] if x else p
+            b = src[y * w + x + 1] if x < w - 1 else p
+            px[2 * x, 2 * y] = a if c == a and c != d and a != b else p
+            px[2 * x + 1, 2 * y] = b if a == b and a != c and b != d else p
+            px[2 * x, 2 * y + 1] = c if d == c and d != b and c != a else p
+            px[2 * x + 1, 2 * y + 1] = d if b == d and b != a and d != c else p
+    return out
+
+
+def upscale(img, k):
+    """Enlarge 16-native art by a whole factor. Powers of two use EPX smoothing, so
+    stair-steps on diagonals soften without adding colors; other factors repeat pixels."""
+    from PIL import Image
+    if k == 1:
+        return img
+    if k & (k - 1) == 0:
+        while k > 1:
+            img, k = _scale2x(img), k // 2
+        return img
+    return img.resize((img.width * k, img.height * k), Image.NEAREST)
