@@ -37,3 +37,33 @@ impl Pipes {
         Some((End::Chest(pos, identity), store))
     }
 }
+
+/// 一条旧线拆掉时把在途货物退回源端；源箱子已经拆掉时存储没人认领，货物交给调用方。
+pub(super) fn give_back<C: ChestAccess>(
+    chests: &C,
+    run: &Run,
+    link: &mut ItemLink,
+    back: &mut Vec<Dropped>,
+) {
+    let alive = match run.ends.0 {
+        End::Chest(pos, id) => chests.chest_identity(pos) == Some(id),
+        End::Machine(_) => true,
+    };
+    for stack in link.line.drain() {
+        let taken = if alive {
+            link.src
+                .write()
+                .unwrap_or_else(|e| e.into_inner())
+                .give(stack)
+        } else {
+            0
+        };
+        if taken < stack.count {
+            back.push(Dropped {
+                pos: run.chain.source,
+                items: vec![(stack.item, stack.count - taken)],
+                fluids: Vec::new(),
+            });
+        }
+    }
+}
