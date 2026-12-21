@@ -12,6 +12,19 @@ use mw_mod_structure::{kiln_blueprint_json, StructureSite};
 use mw_save::{DirStore, StateStore};
 use mw_world::Registry;
 
+/// 宿主要跟踪的全部多方块蓝图：窑体、冶炼、大型发电设备与阵列存储，方块表缺方块的不装。
+///
+/// 服务端、单机与联机客户端（只用它认出成形结构来画整体模型）共用这一份。
+pub fn structure_blueprints(registry: &Registry) -> Vec<String> {
+    let mut out = vec![kiln_blueprint_json()];
+    // 冶炼结构蓝图（暂定布局）：方块表缺少它用到的方块时不装，旧宿主照常运行。
+    out.extend(mw_mod_structure::smelter_blueprint(registry));
+    // 大型发电设备蓝图（暂定布局）：同样只装方块表里齐全的。
+    out.extend(PowerPlantSite::blueprints(registry));
+    out.extend(StorageSite::blueprint(registry));
+    out
+}
+
 /// 工厂热力站点在存档里的域名。
 pub const THERMAL: &str = "workshop_thermal";
 /// 冶炼炉的物料状态域；旧存档没有它，按没有在制货物读入。
@@ -72,16 +85,8 @@ impl FactoryState {
         industry.shop.factory.plant.advance_to(now)?;
         let mut thermal = ThermalSite::install(&mut industry.shop.factory, registry);
         thermal.bind_items(industry.items());
-        // 冶炼结构蓝图（暂定布局）：方块表缺少它用到的方块时不装，旧宿主照常运行。
-        let smelter = mw_mod_structure::smelter_blueprint(registry);
-        let kiln = kiln_blueprint_json();
-        let mut blueprints = vec![kiln.as_str()];
-        blueprints.extend(smelter.as_deref());
-        // 大型发电设备蓝图（暂定布局）：同样只装方块表里齐全的。
-        let plants = PowerPlantSite::blueprints(registry);
-        blueprints.extend(plants.iter().map(String::as_str));
-        let array = StorageSite::blueprint(registry);
-        blueprints.extend(array.as_deref());
+        let blueprints = structure_blueprints(registry);
+        let blueprints: Vec<&str> = blueprints.iter().map(String::as_str).collect();
         let structures = StructureSite::new(registry, &blueprints)?;
         let ids = Ids::resolve(
             |k| industry.items().id(k).map(|i| i.0),

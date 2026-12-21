@@ -136,6 +136,9 @@ pub struct FluidRecipeDef {
     pub items: Vec<(String, u32)>,
     pub time_ms: u32,
     pub energy: u32,
+    /// Items the batch also makes (a caster's ingots, plates and gears), by item key.
+    #[serde(default)]
+    pub item_outputs: Vec<(String, u32)>,
     /// Outputs come out of the ground; the world's source gate limits them.
     #[serde(default)]
     pub source: bool,

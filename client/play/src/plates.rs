@@ -4,8 +4,12 @@
 //! 登记表本身在 `mw_world::model`，这里只决定哪些方块参与、何时同步。
 
 use mw_content::shard_blocks::{CASING_PREFIXES, PLATE_BLOCK};
+use mw_mod_structure::StructureSite;
 use mw_world::model::{Fit, ModelLayer, ModelMesher};
-use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkMesher, GreedyMesher, Registry};
+use mw_world::{
+    BlockId, BlockPos, BlockRegistry, ChunkMesher, ChunkPos, GreedyMesher, Registry, World,
+    WorldEvent,
+};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -13,6 +17,8 @@ use std::sync::Arc;
 pub(crate) struct Models {
     pub layer: ModelLayer,
     seen: u64,
+    /// 远程局自己认结构用的跟踪器：单机直接问工厂，联机没有工厂，按收到的方块认。
+    site: Option<StructureSite>,
 }
 
 impl Models {
@@ -33,7 +39,35 @@ impl Models {
         Some(Self {
             layer: ModelLayer::new(Fit::Stretch).with_plates(table),
             seen: u64::MAX,
+            site: None,
         })
+    }
+
+    /// 远程局的登记表：服务端把成形与否直接写进方块（外观变体），整体模型则由收到的方块在本地认出。
+    /// 认结构只看方块，不涉及任何生产状态，不会和服务端分歧。
+    pub fn open_remote(reg: &Registry) -> Option<Self> {
+        let mut m = Self::open(reg)?;
+        let blueprints = mw_factory_host::structure_blueprints(reg);
+        let blueprints: Vec<&str> = blueprints.iter().map(String::as_str).collect();
+        m.site = StructureSite::new(reg, &blueprints).ok();
+        Some(m)
+    }
+
+    /// 远程局每帧：把收到的方块事件交给跟踪器，成形情况变了就同步整体，返回要重建网格的区块。
+    pub fn on_remote_events(&mut self, world: &World, events: &[WorldEvent]) -> Vec<ChunkPos> {
+        let Some(site) = self.site.as_mut() else {
+            return Vec::new();
+        };
+        if events.is_empty() {
+            return Vec::new();
+        }
+        site.apply(world, events);
+        let checks = site.checks_run();
+        if checks == self.seen {
+            return Vec::new();
+        }
+        let formed = site.formed_cells();
+        self.sync(checks, || formed)
     }
 
     /// 成形情况变了才同步，返回要重建网格的区块。`checks` 是结构检查累计次数。
@@ -41,7 +75,7 @@ impl Models {
         &mut self,
         checks: u64,
         formed: impl FnOnce() -> Vec<(BlockPos, Vec<BlockPos>)>,
-    ) -> Vec<mw_world::ChunkPos> {
+    ) -> Vec<ChunkPos> {
         if checks == self.seen {
             return Vec::new();
         }
@@ -113,6 +147,22 @@ mod tests {
         let mut r = Registry::new();
         r.register(BlockDef::solid("base:shell_t1", 1)).unwrap();
         assert!(Models::open(&r).is_none());
+    }
+
+    #[cfg(feature = "factory")]
+    #[test]
+    fn remote_tracker_forms_nothing_in_an_empty_world_and_survives_events() {
+        // 完整的工厂注册表：整板外观方块在，蓝图跟踪器装得起来；空世界里什么都不成形。
+        let (reg, _, _) =
+            crate::registry_setup::build_with(&Default::default(), true, false, &[]).unwrap();
+        let mut m = Models::open_remote(&reg).expect("工厂注册表里有整板外观方块");
+        assert!(m.site.is_some(), "蓝图都装得起来");
+        let mut w = mw_world::World::new();
+        w.insert_chunk(ChunkPos::new(0, 0, 0), mw_world::Chunk::default());
+        let events = w.drain_events();
+        // 第一次同步登记为空：没有整体要撤，也没有要重建的区块。
+        assert!(m.on_remote_events(&w, &events).is_empty());
+        assert!(m.on_remote_events(&w, &[]).is_empty());
     }
 
     #[test]

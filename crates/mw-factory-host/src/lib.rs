@@ -41,6 +41,7 @@ pub use mw_mod_factory::{
     FILTER_PREFIX, LIST_PREFIX,
 };
 pub use pipe_window::PipeWindow;
+pub use state::structure_blueprints;
 pub use state::{FactoryState, SMELTER_IO, THERMAL};
 pub use tank_window::{TankCell, TankWindow};
 pub use use_block::UseHandler;

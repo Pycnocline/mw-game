@@ -1,7 +1,6 @@
 //! 阵列站点：跟踪控制器，按结构识别结果登记或撤掉电网储能，并在改建与失效时保留存量。
 
 use crate::parts::{Part, Parts};
-use mw_gridstore::UNITS;
 use mw_machine::{Factory, SiteKind, SiteSpec};
 use mw_power::{ChargeMode, Energy};
 use mw_structure::Formed;
@@ -109,11 +108,15 @@ impl StorageSite {
             .unwrap_or(0);
         let (mut capacity, mut leak) = (0u64, 0u64);
         for (_, p) in &parts {
-            if let Part::Cell(i) = p {
-                let unit = UNITS[*i];
-                if unit.min_shell <= shell {
-                    capacity += unit.capacity_units * MILLI;
-                    leak += unit.leak;
+            if let Part::Cell {
+                min_shell,
+                capacity_units,
+                leak: cell_leak,
+            } = p
+            {
+                if *min_shell <= shell {
+                    capacity += capacity_units * MILLI;
+                    leak += cell_leak;
                 }
             }
         }
