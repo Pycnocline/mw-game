@@ -27,7 +27,27 @@
   "fusion_feed_a",
   "fusion_feed_b",
   "cooled_plasma",
-  "waste_solvent"
+  "waste_solvent",
+  "molten_iron",
+  "molten_copper",
+  "molten_tin",
+  "molten_lead",
+  "molten_zinc",
+  "molten_nickel",
+  "molten_chromium",
+  "molten_gold",
+  "molten_silver",
+  "molten_aluminum",
+  "molten_titanium",
+  "molten_tungsten",
+  "molten_platinum",
+  "molten_bronze",
+  "molten_brass",
+  "molten_electrum",
+  "molten_nichrome",
+  "molten_solder",
+  "molten_steel",
+  "molten_stainless"
  ],
  "generators": [
   {

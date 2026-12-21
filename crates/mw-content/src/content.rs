@@ -225,7 +225,11 @@ impl Content {
                         .iter()
                         .map(|(k, n)| Ok((item(k)?, *n)))
                         .collect::<Result<_, ContentError>>()?,
-                    outputs: vec![],
+                    outputs: r
+                        .item_outputs
+                        .iter()
+                        .map(|(k, n)| Ok((item(k)?, *n)))
+                        .collect::<Result<_, ContentError>>()?,
                     fluids: FluidIo {
                         inputs: side(&r.inputs)?,
                         outputs: side(&r.outputs)?,
