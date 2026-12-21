@@ -22,6 +22,7 @@
 //! - [`endgame`]：终局分区，微粒收集器接五档电源，持续产出星际微粒。
 //! - [`lab`]：基因实验室分区，终端的供电、营养液按钮与库存读数。
 //! - [`magic`]：魔法分区，存储终端、注谐台、仪式祭台、熬釜、药草蒸馏器经站点宿主运转，另有一张谐质存储网络。
+//! - [`resolver`]：解析炉分区，一份区域样本出一批三种产物，读档后余量续算。
 //! - [`tower`]：分层储能塔分区，三层塔成形入网，存量读档后保留。
 //! - [`vault`]：库网分区，盘架、线路、终端联网。
 //! - [`coverage`]：玩法包与分区的对照检查。
@@ -55,6 +56,7 @@ pub mod plants;
 mod port_tanks;
 pub mod reactors;
 pub mod report;
+pub mod resolver;
 pub mod routing;
 pub mod smelting;
 pub mod sorting;

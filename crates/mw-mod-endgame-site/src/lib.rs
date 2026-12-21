@@ -1,4 +1,4 @@
-//! 终局设备的站点接线模块：目前接微粒收集器与分层储能塔。微粒收集器放下方块即入网，按游戏时间产出星际微粒。
+//! 终局设备的站点接线模块：目前接微粒收集器、分层储能塔与天体解析炉。微粒收集器放下方块即入网，按游戏时间产出星际微粒。
 //!
 //! 规则在 `mw-endgame` 的 `archive::Collector`，电网适配在 `mw-endgame-grid` 的 [`CollectorUnit`]，
 //! 本模块只管它们在世界里的落点：
@@ -23,12 +23,23 @@
 //! - 存档按核心位置记存量（域 `workshop_vault_tower`），层数由结构现场数出来；
 //! - 只依赖游戏时间，不读时钟。
 //!
+//! 天体解析炉（[`ResolverSite`]）：结构成形（蓝图在 `mw-structure::resolver_blueprint`，每级一张，布局暂定）后
+//! 建一台 `mw-endgame-grid` 的 `ResolverUnit`；四个物料与工质口是普通机器，能量口登记成零容量端子，
+//! 功率在能量口间均分。开工要同时备齐样本（等级不高于结构等级）、20,000 毫升轻质工质气体与高温工质出口
+//! 16,000 毫升空位；产物出口放不下的留在炉里，出清前不开下一批。样本产出表暂定（[`SAMPLE_YIELDS`]，
+//! 各级样本共用）。控制器被拆掉时炉内状态一并丢弃，其余方块缺失时按控制器位置保留（域 `workshop_resolver`）。
+//!
 //! 只依赖底座与规则库：`mw-machine`、`mw-power`、`mw-world`、`mw-structure`、`mw-endgame`、`mw-endgame-grid`，
-//! 不引用宿主与别的接线模块。解析炉、催化熔炉尚未接线，见 ARCHITECTURE.md。
+//! 不引用宿主与别的接线模块。催化熔炉、恒星熔炉尚未接线，见 ARCHITECTURE.md。
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
 mod client;
+mod resolver;
+mod resolver_client;
+mod resolver_parts;
+mod resolver_row;
+mod resolver_save;
 mod save;
 mod site;
 mod vault;
@@ -36,6 +47,9 @@ mod vault_parts;
 mod vault_save;
 
 pub use client::HOLD_MAX;
+pub use mw_endgame::resolver::Blocked;
+pub use resolver::{ResolverReading, ResolverSite};
+pub use resolver_parts::{ResolverIds, MEDIUM_GAS, MEDIUM_HOT, SAMPLE_YIELDS};
 pub use site::{EndgameSite, COLLECTOR_BLOCK, UNIT_POWER};
 pub use vault::{TowerReading, TowerStatus, VaultSite};
 pub use vault_parts::VaultParts;
@@ -48,5 +62,9 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
     deps: &[],
     conflicts: &[],
     namespaces: &["endgame_site"],
-    domains: &["workshop_endgame_site", "workshop_vault_tower"],
+    domains: &[
+        "workshop_endgame_site",
+        "workshop_vault_tower",
+        "workshop_resolver",
+    ],
 };

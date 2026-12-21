@@ -24,6 +24,7 @@ mod domains;
 mod drive;
 mod drive_chests;
 mod endgame_drain;
+mod endgame_state;
 pub mod frequency;
 mod fuel;
 mod industry;
@@ -60,7 +61,7 @@ mod world_pump;
 pub use blueprints::structure_blueprints;
 pub use cargo_mark::{item_color, CargoMark};
 pub use chest_sync::{ChestSource, ChestSync, SourceSlot, WriteBack};
-pub use domains::{ENDGAME_SITE, SMELTER_IO, THERMAL, VAULT_TOWER};
+pub use domains::{ENDGAME_SITE, RESOLVER, SMELTER_IO, THERMAL, VAULT_TOWER};
 pub use fuel::GeneratorFuel;
 pub use industry::Industry;
 pub use machine_window::{

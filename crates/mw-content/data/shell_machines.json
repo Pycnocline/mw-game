@@ -1082,6 +1082,78 @@
    "tanks_in": [
     14000
    ]
+  },
+  {
+   "block": "base:resolver_sample_port",
+   "station": "smelter_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 0
+  },
+  {
+   "block": "base:resolver_output_port",
+   "station": "smelter_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 4096
+  },
+  {
+   "block": "base:resolver_medium_in",
+   "station": "smelter_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    20000
+   ]
+  },
+  {
+   "block": "base:resolver_medium_out",
+   "station": "smelter_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_out": [
+    16000
+   ]
+  },
+  {
+   "block": "base:resolver_medium_mixer",
+   "station": "resolver_medium_mixer",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    4000
+   ],
+   "tanks_out": [
+    4000
+   ]
+  },
+  {
+   "block": "base:hot_medium_cooler",
+   "station": "hot_medium_cooler",
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    4000
+   ],
+   "tanks_out": [
+    4000
+   ]
   }
  ],
  "fluids": [
@@ -1141,7 +1213,10 @@
   "fuel_oil",
   "plant_oil",
   "ethanol",
-  "fresh_milk"
+  "fresh_milk",
+  "nutrient",
+  "resolver_medium_gas",
+  "resolver_medium_hot"
  ],
  "fluid_recipes": [
   {
@@ -1362,6 +1437,42 @@
    ],
    "time_ms": 6000,
    "energy": 240
+  },
+  {
+   "key": "mix_resolver_medium",
+   "station": "resolver_medium_mixer",
+   "inputs": [
+    [
+     "hydrogen",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "resolver_medium_gas",
+     1000
+    ]
+   ],
+   "time_ms": 1000,
+   "energy": 40
+  },
+  {
+   "key": "cool_hot_medium",
+   "station": "hot_medium_cooler",
+   "inputs": [
+    [
+     "resolver_medium_hot",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "resolver_medium_gas",
+     1000
+    ]
+   ],
+   "time_ms": 1000,
+   "energy": 40
   }
  ]
 }
