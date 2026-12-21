@@ -9,6 +9,7 @@ mod access;
 mod flow;
 mod ports;
 mod skin;
+pub(crate) use ports::Epoch;
 pub use ports::{Permit, Ports, PORTS};
 
 pub use access::*;

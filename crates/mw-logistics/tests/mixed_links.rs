@@ -59,7 +59,7 @@ fn pumps_limits_and_filters_among_sleeping_lines_match_polling() {
     let (lines, fast) = fixture();
     let (items, slow) = fixture();
     let mut hybrid = LinkSet::new(lines, Vec::new());
-    let mut direct = LinkSet::polling(items);
+    let mut direct = LinkSet::polling(items, Vec::new());
     let mut now = 0;
     for n in 0..600 {
         now += [0, 1, 0, 31, 135, 2, 499, 0, 2003, 500][n % 10];

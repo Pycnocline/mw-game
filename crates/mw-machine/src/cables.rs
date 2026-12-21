@@ -1,8 +1,8 @@
 //! Cable blocks to grid nodes. Each cable block is one node; touching cables are
 //! linked; a machine touches the cable on its first connected face.
 
-use mw_power::{Link, LinkKind, Power};
-use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, Face, World, WorldEvent};
+use mw_power::{Link, Power};
+use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, World, WorldEvent};
 use std::collections::BTreeMap;
 
 mod bus;
@@ -12,6 +12,7 @@ mod diode;
 mod extra;
 mod local;
 mod meter;
+mod skeleton;
 mod switch;
 mod transformer;
 
@@ -214,76 +215,12 @@ impl CableMap {
     /// Nodes follow cable position order, so every run builds the same network.
     /// Terminals with no cable on any face get a node of their own.
     pub fn network(&self, terminals: &[BlockPos]) -> Network {
-        self.build_network(terminals).0
+        self.build_network(terminals).net
     }
 
-    fn indexed_network(&self, terminals: &[BlockPos]) -> (Network, BTreeMap<BlockPos, usize>) {
-        let (net, index, stations) = self.build_network(terminals);
-        self.upkeep.set(stations.into_values().collect());
-        (net, index)
-    }
-
-    fn build_network(
-        &self,
-        terminals: &[BlockPos],
-    ) -> (
-        Network,
-        BTreeMap<BlockPos, usize>,
-        BTreeMap<BlockPos, usize>,
-    ) {
-        let index: BTreeMap<BlockPos, usize> = self
-            .wires
-            .at
-            .keys()
-            .enumerate()
-            .map(|(i, &p)| (p, i))
-            .collect();
-        let mut links = Vec::new();
-        for (&pos, kind) in &self.wires.at {
-            for face in [Face::PosX, Face::PosY, Face::PosZ] {
-                let Some(other) = self.wires.at.get(&pos.neighbor(face)) else {
-                    continue;
-                };
-                if self.switches.is_open(pos) || self.switches.is_open(pos.neighbor(face)) {
-                    continue;
-                }
-                links.push(Link {
-                    a: index[&pos],
-                    b: index[&pos.neighbor(face)],
-                    kind: LinkKind::Cable {
-                        rated_tier: kind.rated_tier.min(other.rated_tier),
-                    },
-                    capacity: kind.capacity.min(other.capacity),
-                });
-            }
-        }
-        links.extend(self.transformers.links(&index, &self.wires.at));
-        links.extend(self.diodes.links(&index, &self.wires.at));
-        let bus = self.bus.nodes(index.len());
-        let mut nodes = index.len() + bus.len();
-        let mut attach = BTreeMap::new();
-        let mut sorted = terminals.to_vec();
-        sorted.sort();
-        for pos in sorted {
-            let found = Face::ALL.iter().find_map(|&f| index.get(&pos.neighbor(f)));
-            attach.insert(
-                pos,
-                found.copied().unwrap_or_else(|| {
-                    nodes += 1;
-                    nodes - 1
-                }),
-            );
-        }
-        let (bus_links, stations) = self.bus.links(&index, &self.wires.at, &bus, &attach);
-        links.extend(bus_links);
-        (
-            Network {
-                nodes,
-                links,
-                attach,
-            },
-            index,
-            stations,
-        )
+    fn indexed_network(&self, terminals: &[BlockPos]) -> (Network, skeleton::CableIndex) {
+        let built = self.build_network(terminals);
+        self.upkeep.set(built.stations.into_values().collect());
+        (built.net, built.index)
     }
 }

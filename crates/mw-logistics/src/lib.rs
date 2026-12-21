@@ -77,6 +77,7 @@ pub mod tree_link;
 pub mod tree_set;
 pub mod view;
 pub mod voxel;
+mod watch;
 
 /// Item kind id. Content tables outside this crate give it a name.
 pub type ItemId = u32;

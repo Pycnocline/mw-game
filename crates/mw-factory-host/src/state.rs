@@ -7,6 +7,7 @@ use mw_mod_endgame_site::{EndgameSite, VaultSite};
 use mw_mod_logistics::site::Conduits;
 use mw_mod_logistics::site::Tanks;
 use mw_mod_machine::{ThermalSite, Workshop};
+use mw_mod_plant::PlantFactory;
 use mw_mod_powerplant::{Ids, PowerPlantSite};
 use mw_mod_storage::StorageSite;
 use mw_mod_structure::{kiln_blueprint_json, StructureSite};
@@ -33,6 +34,9 @@ pub const THERMAL: &str = "workshop_thermal";
 pub const SMELTER_IO: &str = "workshop_smelter_io";
 /// 大型发电设备（焚烧炉等）的状态域；旧存档没有它，按没有设备读入。
 pub const POWERPLANTS: &str = "workshop_powerplants";
+
+/// 巨型工厂厂房域。
+pub const PLANT_HALLS: &str = "workshop_plant_halls";
 /// 储能阵列的存量域；旧存档没有它，按没有阵列读入。
 pub const STORAGE: &str = "workshop_storage";
 
@@ -60,6 +64,8 @@ pub struct FactoryState {
     pub thermal: ThermalSite,
     /// 大型多方块发电设备。
     pub powerplants: PowerPlantSite,
+    /// 巨型工厂厂房。
+    pub(crate) plant: PlantFactory,
     /// 报警灯与蜂鸣器。
     pub alarms: crate::alarms::Alarms,
     /// 储能阵列。
@@ -119,6 +125,8 @@ impl FactoryState {
         );
         let powerplants = PowerPlantSite::install(&mut industry.shop.factory, registry, ids);
         let endgame = EndgameSite::install(&mut industry.shop.factory, registry);
+        let catalog = crate::plant_catalog::catalog(registry, &industry);
+        let plant = PlantFactory::install(&mut industry.shop.factory, catalog);
         Ok((
             Self {
                 industry,
@@ -129,6 +137,7 @@ impl FactoryState {
                 structures,
                 thermal,
                 powerplants,
+                plant,
                 alarms: crate::alarms::Alarms::new(registry),
                 storage: StorageSite::new(registry),
                 endgame,
@@ -171,6 +180,15 @@ impl FactoryState {
             }
             Ok(None) => {}
             Err(e) => eprintln!("存档里的发电设备状态读取失败，已跳过：{e}"),
+        }
+        match store.read_state(PLANT_HALLS) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self.plant.site.load(&bytes) {
+                    eprintln!("存档里的厂房状态读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的厂房状态读取失败，已跳过：{e}"),
         }
         match store.read_state(STORAGE) {
             Ok(Some(bytes)) => {
@@ -237,6 +255,9 @@ impl FactoryState {
         let plants = self.powerplants.save(&self.industry.shop.factory);
         if let Err(e) = store.write_state(POWERPLANTS, &plants) {
             failed.push(format!("{POWERPLANTS}：{e}"));
+        }
+        if let Err(e) = store.write_state(PLANT_HALLS, &self.plant.site.save()) {
+            failed.push(format!("{PLANT_HALLS}：{e}"));
         }
         let array = self.storage.save(&self.industry.shop.factory);
         if let Err(e) = store.write_state(STORAGE, &array) {

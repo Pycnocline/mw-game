@@ -177,11 +177,13 @@ impl Blocks {
     }
 
     fn levels(&self) -> BTreeMap<BlockPos, u64> {
-        self.factory
-            .power
-            .energy_levels(self.factory.plant.grid())
-            .into_iter()
-            .collect()
+        self.energies().into_iter().collect()
+    }
+
+    // 按坐标有序，只用于推进前后比较，不必建成树。
+    fn energies(&self) -> Vec<(BlockPos, u64)> {
+        let grid = self.factory.plant.grid();
+        self.factory.power.energy_levels(grid)
     }
 
     fn next(&self, now: u64) -> Wake {
@@ -207,9 +209,9 @@ impl System for Blocks {
     }
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
         let now = ctx.now_ms();
-        let before = self.levels();
+        let before = self.energies();
         self.factory.tick_to(now).expect("底座时钟应单调");
-        if self.levels() != before {
+        if self.energies() != before {
             ctx.emit(PowerChanged);
             ctx.changed();
         }

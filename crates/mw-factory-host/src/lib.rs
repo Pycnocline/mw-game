@@ -26,6 +26,8 @@ mod machine_window;
 mod pipe_cycle;
 mod pipe_window;
 mod pipes_run;
+mod plant_catalog;
+mod plant_host;
 mod power_view;
 mod pump_drive;
 mod recipe_api;
@@ -52,6 +54,7 @@ pub use mw_mod_factory::{
     filter_item, list_item, recipe_item, use_notice_code, use_notice_key, valve_item,
     FILTER_PREFIX, LIST_PREFIX,
 };
+pub use mw_mod_plant::{HallView, PortKind as PlantPort};
 pub use pipe_window::PipeWindow;
 pub use site_host::{Dismantled, SiteBinding, SiteHost, DOMAIN_PREFIX};
 pub use site_press::{SiteCommand, SiteResolver, SITE_SPEC};

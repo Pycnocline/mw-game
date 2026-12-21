@@ -1716,6 +1716,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-enclosure"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+]
+
+[[package]]
 name = "mw-endgame"
 version = "0.2.0"
 
@@ -1740,10 +1747,13 @@ dependencies = [
  "mw-mod-fluidfield",
  "mw-mod-logistics",
  "mw-mod-machine",
+ "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",
  "mw-mod-storage",
  "mw-mod-structure",
+ "mw-plant-hall",
+ "mw-plant-line",
  "mw-power",
  "mw-runtime",
  "mw-save",
@@ -2075,6 +2085,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-plant"
+version = "0.2.0"
+dependencies = [
+ "mw-enclosure",
+ "mw-machine",
+ "mw-plant-hall",
+ "mw-plant-line",
+ "mw-power",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-player"
 version = "0.2.0"
 dependencies = [
@@ -2275,6 +2298,21 @@ version = "0.2.0"
 [[package]]
 name = "mw-payload"
 version = "0.2.0"
+
+[[package]]
+name = "mw-plant-hall"
+version = "0.2.0"
+dependencies = [
+ "mw-enclosure",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-plant-line"
+version = "0.2.0"
+dependencies = [
+ "mw-machine",
+]
 
 [[package]]
 name = "mw-play"

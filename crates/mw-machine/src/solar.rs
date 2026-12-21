@@ -136,8 +136,13 @@ impl PanelSky {
         }
     }
 
-    pub fn open(&self, pos: BlockPos) -> bool {
-        self.mask(pos) == Some(0)
+    /// Every panel and whether its sky is known to be open.
+    pub fn panels(&self) -> impl Iterator<Item = (BlockPos, bool)> + '_ {
+        let known = move |pos| self.pending.is_empty() || !self.pending.contains(pos);
+        self.chunks
+            .values()
+            .flatten()
+            .map(move |(pos, shade)| (*pos, shade.0 == 0 && known(pos)))
     }
 
     pub fn mask(&self, pos: BlockPos) -> Option<u64> {

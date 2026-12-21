@@ -4,7 +4,7 @@
 //! here stays resident while its chunk is unloaded, like cables do.
 
 use super::bus_rules::broken_runs;
-use super::CableKind;
+use super::skeleton::{chunk_span, CableIndex};
 use mw_power::{rated_power, Link, LinkKind, Power, MAX_TIER};
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, Face};
 use std::collections::BTreeMap;
@@ -90,7 +90,12 @@ impl Bus {
     }
 
     pub(super) fn reconcile(&mut self, c: ChunkPos, chunk: &Chunk) -> bool {
-        let stale: Vec<BlockPos> = self.at.keys().copied().filter(|p| p.chunk() == c).collect();
+        let stale: Vec<BlockPos> = self
+            .at
+            .range(chunk_span(c))
+            .map(|(&p, _)| p)
+            .filter(|p| p.chunk() == c)
+            .collect();
         let origin = c.origin();
         let mut found = BTreeMap::new();
         if chunk.palette().iter().any(|b| self.kinds.contains_key(b)) {
@@ -178,8 +183,7 @@ impl Bus {
     /// line. Returns the links and the grid node each paired station uses.
     pub(super) fn links(
         &self,
-        cables: &BTreeMap<BlockPos, usize>,
-        wires: &BTreeMap<BlockPos, CableKind>,
+        cables: &CableIndex,
         bus: &BTreeMap<BlockPos, usize>,
         attach: &BTreeMap<BlockPos, usize>,
     ) -> (Vec<Link>, BTreeMap<BlockPos, usize>) {
@@ -209,11 +213,7 @@ impl Bus {
         let grid_side = |pos: BlockPos| {
             Face::ALL
                 .iter()
-                .find_map(|&f| {
-                    wires
-                        .contains_key(&pos.neighbor(f))
-                        .then(|| cables[&pos.neighbor(f)])
-                })
+                .find_map(|&f| cables.get(pos.neighbor(f)))
                 .or_else(|| {
                     Face::ALL
                         .iter()

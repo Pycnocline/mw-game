@@ -9,11 +9,13 @@
 #![forbid(unsafe_code)]
 
 mod catalog;
+mod factory;
 mod hall;
 mod save;
 mod site;
 
 pub use catalog::{Catalog, DeviceSpec, Part};
+pub use factory::PlantFactory;
 pub use hall::{HallIo, HallView, PortKind};
 pub use site::{PlantSite, CELLS_PER_TICK};
 

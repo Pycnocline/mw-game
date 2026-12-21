@@ -265,9 +265,13 @@ impl PowerBlocks {
 
     /// Move terminals to their nodes in a rebuilt network, with one grid rebuild.
     pub fn rewire(&self, grid: &mut Grid, net: &Network) {
+        self.bind(grid, &net.attach);
+    }
+
+    pub(crate) fn bind(&self, grid: &mut Grid, attach: &BTreeMap<BlockPos, usize>) {
         let (mut sources, mut stores) = (Vec::new(), Vec::new());
         for (pos, t) in &self.at {
-            let Some(&node) = net.attach.get(pos) else {
+            let Some(&node) = attach.get(pos) else {
                 continue;
             };
             match *t {
@@ -275,7 +279,7 @@ impl PowerBlocks {
                 Terminal::Store(i) => stores.push((i, node)),
             }
         }
-        self.site.rewire(net, &mut sources, &mut stores);
+        self.site.rewire(attach, &mut sources, &mut stores);
         grid.set_terminal_nodes(&sources, &stores);
     }
 }

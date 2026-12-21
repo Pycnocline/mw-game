@@ -9,6 +9,14 @@ use crate::ui::{Screen, Ui};
 use crate::vault_screen::{VaultPreview, VaultRow, VaultScreen};
 
 impl Ui {
+    /// 打开普通背包；`workbench` 为真时合成格是 3×3。
+    pub fn open_inventory(&mut self, workbench: bool) {
+        self.screen = Screen::Inventory(Box::new(crate::inventory_screen::InventoryScreen::new(
+            self.size,
+            if workbench { 3 } else { 2 },
+        )));
+    }
+
     /// 打开管线标签页。`choice` 是这个标签现有的设置，`palette` 由材质包给出。
     pub fn open_label(&mut self, choice: TagChoice, palette: TagPalette, name_max: usize) {
         self.screen = Screen::Label(Box::new(LabelScreen::new(

@@ -7,6 +7,7 @@ use crate::power_blocks::Terminal;
 use crate::recipe::FluidId;
 use crate::{Factory, Machine};
 use mw_power::{Energy, Grid, LoadReq, Power, PowerClient};
+use std::collections::BTreeMap;
 use std::sync::{RwLock, Weak};
 
 /// What a fluid generator burns: milliunits per millilitre for each fuel, and
@@ -112,7 +113,7 @@ impl Factory {
     /// A feed is kept while the same machine and source stay in place, and a feed
     /// whose machine is gone does nothing.
     pub(crate) fn refresh_fuel_feeds(&mut self) {
-        let mut wanted = Vec::new();
+        let mut wanted = BTreeMap::new();
         for pos in self.power.positions() {
             let Some(Terminal::Source(source, block)) = self.power.terminal(pos).copied() else {
                 continue;
@@ -122,14 +123,14 @@ impl Factory {
             else {
                 continue;
             };
-            wanted.push((pos, id, source, fuel.clone()));
+            wanted.insert(pos, (id, source, fuel.clone()));
         }
         self.power.feeds.retain(|pos, &mut (id, source)| {
             wanted
-                .iter()
-                .any(|w| w.0 == *pos && w.1 == id && w.2 == source)
+                .get(pos)
+                .is_some_and(|&(i, s, _)| (i, s) == (id, source))
         });
-        for (pos, id, source, fuel) in wanted {
+        for (pos, (id, source, fuel)) in wanted {
             if self.power.feeds.get(&pos) == Some(&(id, source)) {
                 continue;
             }

@@ -6,7 +6,9 @@
 //! inside with [`LinkSet::replace`]. Cargo in the old lines comes back with
 //! them, so a rebuild can return it instead of dropping it.
 
+mod flow;
 mod passive;
+pub use flow::FluidSchedule;
 pub use passive::PassiveItems;
 use passive::Sleepers;
 
@@ -21,6 +23,8 @@ pub struct LinkSet {
     pub fluids: Vec<FluidLink>,
     // 无泵物品线休眠到下一段到期，带泵的线每次回调都处理。
     sleepers: Sleepers,
+    // 流体线走到不再变化就休眠，储罐或端口授权变了才醒。
+    flow: FluidSchedule,
     // 逐线轮询的对照模式，只给测试当参照。
     polling: bool,
 }
@@ -37,9 +41,10 @@ impl LinkSet {
 
     /// A set that settles every line at every callback. Slower, and the
     /// reference the sleeping schedule must match.
-    pub fn polling(items: Vec<ItemLink>) -> Self {
+    pub fn polling(items: Vec<ItemLink>, fluids: Vec<FluidLink>) -> Self {
         Self {
             items,
+            fluids,
             polling: true,
             ..Self::default()
         }
@@ -54,6 +59,7 @@ impl LinkSet {
     ) -> (Vec<ItemLink>, Vec<FluidLink>) {
         self.materialize();
         self.sleepers.reset(items.len());
+        self.flow.reset(&fluids, |l| l.line.elapsed_ms());
         (
             std::mem::replace(&mut self.items, items),
             std::mem::replace(&mut self.fluids, fluids),
@@ -61,10 +67,11 @@ impl LinkSet {
     }
 
     /// Brings every sleeping line's in-segment progress up to the clock the
-    /// set has been driven to, so that readers of `items` see the same lines
-    /// as a polling set would. Touches no port.
+    /// set has been driven to, so that readers of `items` and `fluids` see the
+    /// same lines as a polling set would. Touches no port.
     pub fn materialize(&mut self) {
         self.sleepers.materialize(&mut self.items);
+        self.flow.materialize(&mut self.fluids);
     }
 
     fn deliver_items(&mut self, now_ms: u64) {
@@ -76,6 +83,24 @@ impl LinkSet {
             self.sleepers.advance(&mut self.items, now_ms);
         }
     }
+
+    // 流体线不申请供电，推进和供电后的一步是同一件事。
+    fn deliver_fluids(&mut self, now_ms: u64) {
+        if self.polling {
+            for line in &mut self.fluids {
+                line.deliver(now_ms);
+            }
+            return;
+        }
+        if self.flow.len() > self.fluids.len() {
+            self.flow = FluidSchedule::default();
+        }
+        if self.flow.len() < self.fluids.len() {
+            self.flow.extend(&self.fluids, |l| l.line.elapsed_ms());
+        }
+        self.flow
+            .advance(&mut self.fluids, now_ms, |_, line, dt| line.advance(dt));
+    }
 }
 
 /// Takes all cargo out of retired item lines.
@@ -85,9 +110,8 @@ pub fn drain_cargo(old: &mut [ItemLink]) -> Vec<Stack> {
 
 impl PowerClient for LinkSet {
     fn requests(&self, now_ms: u64) -> Vec<LoadReq> {
-        let items = self.items.iter().flat_map(|l| l.requests(now_ms));
-        let fluids = self.fluids.iter().flat_map(|l| l.requests(now_ms));
-        items.chain(fluids).collect()
+        // 流体线从不申请供电。
+        self.items.iter().flat_map(|l| l.requests(now_ms)).collect()
     }
 
     fn next_event_ms(&self, now_ms: u64) -> Option<u64> {
@@ -99,15 +123,20 @@ impl PowerClient for LinkSet {
         } else {
             self.sleepers.next_event_ms(&self.items, now_ms)
         };
-        let fluids = self.fluids.iter().filter_map(|l| l.next_event_ms(now_ms));
+        let fluids = if self.polling || self.flow.len() != self.fluids.len() {
+            self.fluids
+                .iter()
+                .filter_map(|l| l.next_event_ms(now_ms))
+                .min()
+        } else {
+            self.flow.next_event_ms(&self.fluids, now_ms)
+        };
         items.into_iter().chain(fluids).min()
     }
 
     fn deliver(&mut self, now_ms: u64) {
         self.deliver_items(now_ms);
-        for line in &mut self.fluids {
-            line.deliver(now_ms);
-        }
+        self.deliver_fluids(now_ms);
     }
 
     fn step(&mut self, now_ms: u64, granted: &[Watts]) {
@@ -129,11 +158,7 @@ impl PowerClient for LinkSet {
                 at += n;
             });
         }
-        for l in &mut self.fluids {
-            let n = l.requests(now_ms).len();
-            l.step(now_ms, &granted[at..at + n]);
-            at += n;
-        }
+        self.deliver_fluids(now_ms);
     }
 }
 

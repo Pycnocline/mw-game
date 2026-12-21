@@ -111,6 +111,18 @@ pub struct FluidLink {
     pub dst: Shared<Tank>,
 }
 
+impl AsRef<FluidLink> for FluidLink {
+    fn as_ref(&self) -> &FluidLink {
+        self
+    }
+}
+
+impl AsMut<FluidLink> for FluidLink {
+    fn as_mut(&mut self) -> &mut FluidLink {
+        self
+    }
+}
+
 impl PowerClient for FluidLink {
     fn requests(&self, _: u64) -> Vec<LoadReq> {
         Vec::new()
@@ -136,16 +148,23 @@ impl PowerClient for FluidLink {
     }
 
     fn deliver(&mut self, now_ms: u64) {
+        self.advance(now_ms.saturating_sub(self.line.elapsed_ms()));
+    }
+}
+
+impl FluidLink {
+    /// Runs the line for `dt` ms. True when it reached a state that stays the
+    /// same until one of the tanks or a port lock changes.
+    pub(crate) fn advance(&mut self, dt: u64) -> bool {
         assert!(
             !Arc::ptr_eq(&self.src, &self.dst),
             "FluidLink src and dst cannot alias"
         );
-        let dt = now_ms.saturating_sub(self.line.elapsed_ms());
         if dt == 0 || self.line.defer_partial(dt) {
-            return;
+            return false;
         }
         let mut src = write_lock(&self.src);
         let mut dst = write_lock(&self.dst);
-        self.line.advance(dt, &mut src, &mut dst);
+        self.line.advance(dt, &mut src, &mut dst)
     }
 }

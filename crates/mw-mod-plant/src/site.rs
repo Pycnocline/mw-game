@@ -127,18 +127,11 @@ impl PlantSite {
         }
     }
 
-    /// 按游戏时间推进 `ms` 毫秒。`power` 给出每个终端本段实得电力。
-    pub fn advance<W: BlockAccess + ?Sized>(
-        &mut self,
-        world: &W,
-        ms: u64,
-        power: impl Fn(BlockPos) -> u64,
-        io: &mut dyn HallIo,
-    ) {
+    /// 按游戏时间推进 `ms` 毫秒的洁净度与生产。`power` 给出每个终端本段实得电力。
+    pub fn run(&mut self, ms: u64, power: impl Fn(BlockPos) -> u64, io: &mut dyn HallIo) {
         self.remainder_ms += ms;
         while self.remainder_ms >= TICK_MS {
             self.remainder_ms -= TICK_MS;
-            self.recheck(world);
             for (&pos, hall) in &mut self.halls {
                 let checking = self.rooms.get(hall.room).is_some_and(|r| r.checking());
                 hall.tick(&self.catalog, checking, power(pos), io);
@@ -146,7 +139,8 @@ impl PlantSite {
         }
     }
 
-    fn recheck<W: BlockAccess + ?Sized>(&mut self, world: &W) {
+    /// 推进一刻份额的成形重检，并重新汇总变过的厂房。
+    pub fn recheck<W: BlockAccess + ?Sized>(&mut self, world: &W) {
         let catalog = &self.catalog;
         let done = self.rooms.step(world, |b| catalog.shell(b), CELLS_PER_TICK);
         if done.is_empty() {
@@ -176,6 +170,19 @@ impl PlantSite {
         for hall in self.halls.values_mut().filter(|h| h.stale) {
             hall.survey(world, &self.catalog);
         }
+    }
+
+    /// 装配时给定的对照表。
+    pub fn catalog(&self) -> &Catalog {
+        &self.catalog
+    }
+
+    /// 全部实物出入口。
+    pub fn item_ports(&self) -> impl Iterator<Item = (BlockPos, crate::PortKind)> + '_ {
+        let ports = self.halls.values().flat_map(|h| h.ports.iter());
+        ports
+            .filter(|(_, &k)| k != crate::PortKind::Power)
+            .map(|(&p, &k)| (p, k))
     }
 
     /// 重算嵌套层数与各层开工洁净度。

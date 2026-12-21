@@ -4,7 +4,6 @@
 //! its own state in its own save domain, so they never appear in [`PowerBlocks::energy_levels`].
 
 use super::PowerBlocks;
-use crate::cables::Network;
 use crate::Factory;
 use mw_power::{ChargeMode, Energy, Grid, Port, Power, Source, SourceKind, Store};
 use mw_world::BlockPos;
@@ -68,12 +67,12 @@ impl Terminals {
 
     pub(super) fn rewire(
         &self,
-        net: &Network,
+        attach: &BTreeMap<BlockPos, usize>,
         sources: &mut Vec<(usize, usize)>,
         stores: &mut Vec<(usize, usize)>,
     ) {
         for (pos, e) in &self.0 {
-            let Some(&node) = net.attach.get(pos) else {
+            let Some(&node) = attach.get(pos) else {
                 continue;
             };
             match e.spec.kind {
@@ -184,8 +183,12 @@ impl Factory {
         owner: &'static str,
         want: &[(BlockPos, SiteSpec)],
     ) -> Vec<(BlockPos, Energy)> {
-        let (retired, changed) = self.power.replace_site(self.plant.grid_mut(), owner, want);
-        if changed {
+        let grid = self.plant.grid_mut();
+        grid.defer_topology();
+        let (retired, changed) = self.power.replace_site(grid, owner, want);
+        if !changed {
+            grid.finish_topology();
+        } else {
             let mut base = self.machines.positions();
             base.extend(self.power.positions());
             self.connect_cables(&base);

@@ -24,21 +24,42 @@ pub(super) fn spec(set: &BTreeMap<BlockPos, u8>, pos: BlockPos, g: &GeneratorKin
 impl PowerBlocks {
     /// Set every sun-driven source's output for game time `ms`.
     pub fn apply_free(&self, grid: &mut Grid, ms: u64) {
-        for (pos, t) in &self.at {
-            let Terminal::Source(i, b) = *t else { continue };
-            let Some(g) = self.generators.get(&b) else {
+        for (source, power) in self.free_changes(grid, ms) {
+            grid.set_free_output(source, power);
+        }
+    }
+
+    /// Sun-driven sources whose output at game time `ms` differs from what the
+    /// grid holds. Empty through the night and most of the day, so the caller
+    /// need not borrow the grid for writing, which revokes settled power grants.
+    pub fn free_changes(&self, grid: &Grid, ms: u64) -> Vec<(usize, Power)> {
+        let mut last = None;
+        let mut out = Vec::new();
+        for (pos, open) in self.sky.panels() {
+            let Some(&Terminal::Source(i, block)) = self.at.get(&pos) else {
                 continue;
             };
-            if let Some(free) = g.free.filter(|f| f.uses_sky()) {
-                let open = self.sky.open(*pos);
-                let out = if open {
-                    g.max_output * free.sky_permille(ms) / 1000
-                } else {
-                    0
+            let Some(g) = self.generators.get(&block) else {
+                continue;
+            };
+            let Some(free) = g.free.filter(|f| f.uses_sky()) else {
+                continue;
+            };
+            let power = if open {
+                let permille = match last {
+                    Some((model, value)) if model == free => value,
+                    _ => free.sky_permille(ms),
                 };
-                grid.set_free_output(i, out);
+                last = Some((free, permille));
+                g.max_output * permille / 1000
+            } else {
+                0
+            };
+            if grid.free_output(i) != power {
+                out.push((i, power));
             }
         }
+        out
     }
 
     /// Whether any sun-driven source exists, so the factory knows to step by seconds.
@@ -100,7 +121,10 @@ impl Factory {
             old: block,
             new: block,
         }];
-        self.power.sync(self.plant.grid_mut(), |_| 0, &event);
+        // 接线会补上这次登记推迟的拓扑重算。
+        let grid = self.plant.grid_mut();
+        grid.defer_topology();
+        self.power.sync(grid, |_| 0, &event);
         self.rewire_all();
     }
 }

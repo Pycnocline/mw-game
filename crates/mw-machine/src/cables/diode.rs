@@ -3,6 +3,7 @@
 //! flows toward the positive side of the axis unless the valve was flipped by hand. The flip is kept
 //! by position and survives a chunk unload.
 
+use super::skeleton::{chunk_span, CableIndex};
 use super::{CableKind, CableMap};
 use mw_power::{Link, LinkKind};
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, Face};
@@ -39,19 +40,24 @@ impl Diodes {
         if self.kinds.is_empty() {
             return false;
         }
+        let stale: Vec<BlockPos> = self
+            .at
+            .range(chunk_span(c))
+            .chain(self.flipped.range(chunk_span(c)))
+            .copied()
+            .filter(|p| p.chunk() == c)
+            .collect();
+        let has = chunk.palette().iter().any(|b| self.kinds.contains(b));
+        if !has && stale.is_empty() {
+            return false;
+        }
         let origin = c.origin();
         let found: BTreeSet<BlockPos> = chunk
             .iter()
-            .filter(|(_, b)| self.kinds.contains(b))
+            .filter(|(_, b)| has && self.kinds.contains(b))
             .map(|(l, _)| origin.offset([l.x.into(), l.y.into(), l.z.into()]))
             .collect();
-        let stale: Vec<BlockPos> = self
-            .at
-            .iter()
-            .chain(&self.flipped)
-            .copied()
-            .filter(|p| p.chunk() == c && !found.contains(p))
-            .collect();
+        let stale: Vec<BlockPos> = stale.into_iter().filter(|p| !found.contains(p)).collect();
         let mut changed = !stale.is_empty();
         for p in stale {
             self.at.remove(&p);
@@ -66,7 +72,7 @@ impl Diodes {
     /// One link per valve that touches two different cables.
     pub(super) fn links(
         &self,
-        index: &BTreeMap<BlockPos, usize>,
+        index: &CableIndex,
         wires: &BTreeMap<BlockPos, CableKind>,
     ) -> Vec<Link> {
         let mut out = Vec::new();
@@ -74,7 +80,7 @@ impl Diodes {
             let mut ends = Face::ALL.iter().filter_map(|&f| {
                 let p = pos.neighbor(f);
                 let capacity = wires.get(&p)?.capacity;
-                Some((index[&p], capacity))
+                Some((index.get(p)?, capacity))
             });
             let (Some(first), Some(second)) = (ends.next(), ends.next()) else {
                 continue;

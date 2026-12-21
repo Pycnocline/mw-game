@@ -1,6 +1,7 @@
 //! 物流运行时系统：推进物品管线、流体管线并维护箱罐及管道标签。
 
 use crate::codec::{decode_system, encode_system};
+use crate::flow::Flow;
 use crate::snapshot::Changes;
 use crate::transfer::Schedule;
 use crate::types::LogisticsSnapshot;
@@ -52,6 +53,7 @@ pub struct LogisticsSystem {
     pub(super) schedule: Schedule,
     pub(super) fluid_sources: BTreeSet<BlockPos>,
     pub(super) fluid_running: bool,
+    pub(super) flow: Flow,
     pub(super) changes: Changes,
 }
 
@@ -59,24 +61,6 @@ impl LogisticsSystem {
     /// 构造空物流系统，便于测试独立恢复校验。
     pub fn empty() -> Self {
         Self::default()
-    }
-
-    // 命令只能追加线路和注液，拆除、读档时重建。避免每次发命令都遍历空管。
-    pub(super) fn rebuild_fluid_index(&mut self) {
-        self.fluid_sources = self.fluid_links.iter().map(|e| e.src_pos).collect();
-        self.fluid_running = self.has_fluid_work();
-    }
-
-    fn has_fluid_work(&self) -> bool {
-        self.fluid_links.iter().any(|e| {
-            e.link.line.in_transit() > 0
-                || e.link
-                    .src
-                    .read()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .amount()
-                    > 0
-        })
     }
 
     fn wake(&self, now: u64, fluid_active: bool) -> Wake {
@@ -90,35 +74,6 @@ impl LogisticsSystem {
             .chain(fluid)
             .min()
             .map_or(Wake::Idle, Wake::At)
-    }
-
-    fn fluid_tick(&mut self) -> bool {
-        let position = |v: &[u32]| {
-            v.iter()
-                .enumerate()
-                .map(|(i, &n)| i as u64 * u64::from(n))
-                .sum::<u64>()
-        };
-        let mut moved = false;
-        for e in &mut self.fluid_links {
-            let mut src = e.link.src.write().unwrap_or_else(|e| e.into_inner());
-            let mut dst = e.link.dst.write().unwrap_or_else(|e| e.into_inner());
-            // 内部只向下游移动，即使端点没变也能从位置加权和识别移动。
-            let before = (src.amount(), dst.amount(), position(e.link.line.volumes()));
-            e.link.line.advance(TICK_MS, &mut src, &mut dst);
-            if before.0 != src.amount() {
-                self.changes.tanks.insert(e.src_pos);
-            }
-            if before.1 != dst.amount() {
-                self.changes.tanks.insert(e.dst_pos);
-            }
-            moved |= before != (src.amount(), dst.amount(), position(e.link.line.volumes()));
-        }
-        if moved {
-            self.fluid_running = self.has_fluid_work();
-            self.changes.fluid_moved = true;
-        }
-        moved
     }
 }
 

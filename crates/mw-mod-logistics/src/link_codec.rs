@@ -1,5 +1,6 @@
 //! 物品和流体管线存档。分配状态前先核对段数、格内数量与剩余预算。
 use crate::codec::{read_pos, write_pos};
+use crate::flow::Flow;
 use crate::system::{ChestEntry, FluidLinkEntry, ItemLinkEntry, TankEntry};
 use mw_logistics::belt::{Line, LineState, Segment, SlotState};
 use mw_logistics::client::{FluidLink, ItemLink};
@@ -13,6 +14,7 @@ pub(crate) fn encode_links(
     items: &[ItemLinkEntry],
     fluids: &[FluidLinkEntry],
     settled_ms: Option<u64>,
+    flow: &Flow,
 ) {
     w.u32(items.len() as u32);
     for e in items {
@@ -37,11 +39,11 @@ pub(crate) fn encode_links(
         }
     }
     w.u32(fluids.len() as u32);
-    for e in fluids {
+    for (i, e) in fluids.iter().enumerate() {
         write_pos(w, e.src_pos);
         write_pos(w, e.dst_pos);
         w.u32(e.tier).u32(e.segs as u32);
-        let st = e.link.line.capture();
+        let st = flow.capture(i, e);
         w.u64(st.now_ms).u64(st.pending_ms).u32(st.entry_budget);
         match st.fluid {
             Some(f) => {
