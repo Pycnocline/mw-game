@@ -1,0 +1,16 @@
+[package]
+name = "mw-seed-preview"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+mw-map = { path = "../../crates/mw-map" }
+mw-map-world = { path = "../../crates/mw-map-world" }
+mw-maptile = { path = "../../crates/mw-maptile" }
+mw-world = { path = "../../crates/mw-world" }
+mw-worldgen = { path = "../../crates/mw-worldgen" }

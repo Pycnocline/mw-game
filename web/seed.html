@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>种子预览</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="console.css">
+  <script type="module" src="seed.js"></script>
+</head>
+<body>
+  <header><a href="seed.html">种子预览</a><span class="tag">浏览器内生成</span></header>
+  <main>
+    <form class="card map-bar" id="form">
+      <label>种子 <input id="seed" value="12345" inputmode="numeric" size="22"></label>
+      <label>范围 <select id="span"><option value="4">256 × 256 格</option><option value="6" selected>384 × 384 格</option><option value="8">512 × 512 格</option></select></label>
+      <button>生成</button>
+    </form>
+    <p id="status" role="status" class="dim"></p>
+    <canvas id="view" style="max-width:100%;background:#1b1d22;image-rendering:pixelated"></canvas>
+  </main>
+</body>
+</html>

@@ -55,3 +55,7 @@ cargo run -p mw-console-server -- --account 1 --views web/mock/views.json --stat
 网关带 `MapService` 时开放 `/api/map/...`（只读，同样要令牌）：`GET /api/map/dims`、`/api/map/{dim}/meta`、`/api/map/{dim}/tile/{level}/{tx}/{tz}`（列数据瓦片，`ETag` 加 `If-None-Match` 走 304）、`/api/map/{dim}/layer/{kind}`。WebSocket 首帧加 `"map": "<维度>"` 后，瓦片变化时收到 `{"type":"tile","dim":..,"tile":[级别,tx,tz,修订号]}`。宿主实现 `MapProvider`（按列读已加载或已落盘的地表，绝不触发生成；可选提供迷雾与图层），区块变化时调用 `MapService::invalidate_chunk`，瓦片由限速队列（默认每秒 8 块）重算。
 
 试用：`cargo run -p mw-console-server -- --account 1 --views web/mock/views.json --demo-map`，配对后点“地图”。`--demo-map` 是合成地形，只用于联调。网页瓦片目前只缓存在内存里，离线缓存、机器与线网图层留待后续。
+
+### 种子预览（浏览器内生成）
+
+`python3 -B tools/build_seed_preview.py` 把 `apps/mw-seed-preview` 编成 `web/seed-preview.wasm`（不入库），在 `web/` 下 `python3 -m http.server 8080`，打开 `seed.html`，输入种子即可看地形俯视图。不需要服务端。实测数据见 `docs/design/web/browser-play.md` 的“A0 实测”。
