@@ -86,7 +86,13 @@ impl Adapter {
                     slots: Vec::new(),
                     gauges: Vec::new(),
                 };
-                (spec, BTreeMap::new(), BTreeMap::new(), Vec::new(), [(0, 1); 2])
+                (
+                    spec,
+                    BTreeMap::new(),
+                    BTreeMap::new(),
+                    Vec::new(),
+                    [(0, 1); 2],
+                )
             }
             (Shape::Machine, _) | (_, None) => {
                 let shown_in = fill(items, &mut slots, 0..IN_SLOTS, ids(items, &win.inputs));
