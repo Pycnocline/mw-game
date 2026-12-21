@@ -7,11 +7,12 @@ use crate::saving::Saving;
 use mw_items::ItemRegistry;
 pub use mw_mod_vault::disk_for;
 use mw_mod_vault::Network;
-use mw_save::{load_all, save_all, Persist, StateStore};
+use mw_save::paged::{is_page_directory, PageLedger};
+use mw_save::paged_entries::{read_entries, write_entries};
+use mw_save::{decode_entries, StateStore};
 use mw_vault::media::Medium;
 use mw_vault::terminal::{Entry, Terminal};
 use mw_vault::Key;
-use mw_vault_site::Racks;
 use mw_world::{BlockPos, BlockRegistry};
 
 /// 盘架状态在存档里的域名。
@@ -21,35 +22,12 @@ pub struct VaultNet {
     network: Network,
     /// 拆盘架得到、背包暂时放不下的盘，下一帧再给玩家。
     pub(crate) pending: Vec<crate::vault_disks::Pending>,
+    /// 盘架分页域最后一次写出或读入的记录。
+    pages: PageLedger,
 }
 
-struct RacksSave<'a> {
-    racks: &'a mut Racks,
-    items: &'a ItemRegistry,
-}
-
-impl Persist for RacksSave<'_> {
-    fn domain(&self) -> &'static str {
-        RACKS_DOMAIN
-    }
-
-    fn save_state(&self) -> Vec<u8> {
-        let items = self.items;
-        self.racks.save(&|k: Key| {
-            ((k as usize) < items.len()).then(|| items.get(mw_items::ItemId(k)).key.clone())
-        })
-    }
-
-    fn load_state(&mut self, bytes: &[u8]) -> Result<(), String> {
-        let items = self.items;
-        let dropped = self
-            .racks
-            .load(bytes, &|n: &str| items.id(n).map(|i| i.0))?;
-        if dropped > 0 {
-            eprintln!("库网存档里有 {dropped} 项物品当前不存在，已丢弃");
-        }
-        Ok(())
-    }
+fn name_of(items: &ItemRegistry) -> impl Fn(Key) -> Option<String> + '_ {
+    |k| ((k as usize) < items.len()).then(|| items.get(mw_items::ItemId(k)).key.clone())
 }
 
 impl std::ops::Deref for VaultNet {
@@ -82,6 +60,7 @@ impl VaultNet {
         Self {
             network: Network::new(blocks),
             pending: Vec::new(),
+            pages: PageLedger::default(),
         }
     }
 
@@ -101,14 +80,10 @@ impl VaultNet {
     }
 
     pub fn save_state(&mut self, store: &mut dyn StateStore, items: &ItemRegistry) -> Vec<String> {
-        let save = RacksSave {
-            racks: self.network.racks(),
-            items,
-        };
-        let mut failed: Vec<_> = save_all(store, &[&save])
-            .into_iter()
-            .map(|(d, e)| format!("{d}：{e}"))
-            .collect();
+        let mut failed = Vec::new();
+        if let Err(e) = self.save_racks(store, items) {
+            failed.push(format!("{RACKS_DOMAIN}：{e}"));
+        }
         if let Err(e) = self.save_pending(items, store) {
             failed.push(e);
         }
@@ -116,14 +91,54 @@ impl VaultNet {
     }
 
     pub fn load_state(&mut self, store: &mut dyn StateStore, items: &ItemRegistry) -> Vec<String> {
-        let mut save = RacksSave {
-            racks: self.network.racks(),
-            items,
-        };
-        let mut failed = load_all(store, &mut [&mut save]);
+        let mut failed = Vec::new();
+        if let Err(e) = self.load_racks(store, items) {
+            failed.push(format!("{RACKS_DOMAIN}：{e}"));
+        }
         if let Err(e) = self.load_pending(items, store) {
             failed.push(e);
         }
         failed
+    }
+
+    /// 按代提交的存储里盘架分页保存，一页覆盖一小片空间；其他存储整域写。
+    fn save_racks(
+        &mut self,
+        store: &mut dyn StateStore,
+        items: &ItemRegistry,
+    ) -> Result<(), mw_save::SaveError> {
+        if !store.immutable_generations() {
+            let bytes = self.network.racks().save(&name_of(items));
+            return store.write_state(RACKS_DOMAIN, &bytes);
+        }
+        let entries = self.network.racks().entries(&name_of(items));
+        write_entries(store, RACKS_DOMAIN, entries, &mut self.pages).map(|_| ())
+    }
+
+    fn load_racks(
+        &mut self,
+        store: &mut dyn StateStore,
+        items: &ItemRegistry,
+    ) -> Result<(), String> {
+        let text = |e: mw_save::SaveError| e.to_string();
+        let Some(mut bytes) = store.read_state(RACKS_DOMAIN).map_err(text)? else {
+            return Ok(());
+        };
+        let paged = is_page_directory(&bytes);
+        if paged {
+            let read = read_entries(store, RACKS_DOMAIN, &mut self.pages).map_err(text)?;
+            bytes = read.ok_or("目录读取后消失")?;
+        }
+        let key_of = |n: &str| items.id(n).map(|i| i.0);
+        let racks = self.network.racks();
+        let dropped = if paged {
+            racks.load_entries(&decode_entries(&bytes)?, &key_of)?
+        } else {
+            racks.load(&bytes, &key_of)?
+        };
+        if dropped > 0 {
+            eprintln!("库网存档里有 {dropped} 项物品当前不存在，已丢弃");
+        }
+        Ok(())
     }
 }

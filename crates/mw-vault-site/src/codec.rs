@@ -151,12 +151,7 @@ impl Racks {
             for v in [pos.x, pos.y, pos.z] {
                 o.u32(v as u32);
             }
-            o.u8(slots.iter().flatten().count() as u8);
-            for (i, disk) in slots.iter().enumerate() {
-                let Some(d) = disk else { continue };
-                o.u8(i as u8);
-                write_disk(&mut o, d, name_of);
-            }
+            write_rack(&mut o, slots, name_of);
         }
         o.0
     }
@@ -175,15 +170,69 @@ impl Racks {
         let mut fresh = Racks::new();
         for _ in 0..i.u32()? {
             let pos = BlockPos::new(i.u32()? as i32, i.u32()? as i32, i.u32()? as i32);
-            for _ in 0..i.u8()? {
-                let slot = usize::from(i.u8()?);
-                let disk = read_disk(&mut i, key_of, &mut dropped)?;
-                if slot >= SLOTS || fresh.insert(pos, slot, disk).is_err() {
-                    return Err("盘位重复或越界".into());
-                }
+            read_rack(&mut i, pos, &mut fresh, key_of, &mut dropped)?;
+        }
+        *self = fresh;
+        Ok(dropped)
+    }
+
+    /// 每个盘架一条 `(位置, 字节)`，供按页保存。内容与 [`Racks::save`] 里的同一盘架段相同。
+    pub fn entries(&self, name_of: &dyn Fn(Key) -> Option<String>) -> Vec<(BlockPos, Vec<u8>)> {
+        let one = |(pos, slots): (&BlockPos, &Slots)| {
+            let mut o = Out(vec![VERSION]);
+            write_rack(&mut o, slots, name_of);
+            (*pos, o.0)
+        };
+        self.raw().iter().map(one).collect()
+    }
+
+    /// [`Racks::entries`] 的逆，覆盖现有内容。任何一条读不出时保持原样。
+    pub fn load_entries(
+        &mut self,
+        entries: &[(BlockPos, Vec<u8>)],
+        key_of: &dyn Fn(&str) -> Option<Key>,
+    ) -> Result<usize, String> {
+        let mut dropped = 0;
+        let mut fresh = Racks::new();
+        for (pos, bytes) in entries {
+            let mut i = In(bytes);
+            if i.u8()? != VERSION {
+                return Err("盘架存档版本不认识".into());
+            }
+            read_rack(&mut i, *pos, &mut fresh, key_of, &mut dropped)?;
+            if !i.0.is_empty() {
+                return Err("盘架记录末尾有多余字节".into());
             }
         }
         *self = fresh;
         Ok(dropped)
     }
+}
+
+type Slots = [Option<Store>; SLOTS];
+
+fn write_rack(o: &mut Out, slots: &Slots, name_of: &dyn Fn(Key) -> Option<String>) {
+    o.u8(slots.iter().flatten().count() as u8);
+    for (i, disk) in slots.iter().enumerate() {
+        let Some(d) = disk else { continue };
+        o.u8(i as u8);
+        write_disk(o, d, name_of);
+    }
+}
+
+fn read_rack(
+    i: &mut In,
+    pos: BlockPos,
+    into: &mut Racks,
+    key_of: &dyn Fn(&str) -> Option<Key>,
+    dropped: &mut usize,
+) -> Result<(), String> {
+    for _ in 0..i.u8()? {
+        let slot = usize::from(i.u8()?);
+        let disk = read_disk(i, key_of, dropped)?;
+        if slot >= SLOTS || into.insert(pos, slot, disk).is_err() {
+            return Err("盘位重复或越界".into());
+        }
+    }
+    Ok(())
 }
