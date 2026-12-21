@@ -80,7 +80,8 @@ python3 -B -m unittest discover -s tools
 | `mw-diet` | 无 |
 | `mw-gear` | 无 |
 | `mw-research` | 无 |
-| `mw-ui` | `mw-core`、`mw-items`，仅测试可引用 `mw-sandbox` |
+| `mw-keymap` | 无 |
+| `mw-ui` | `mw-core`、`mw-items`、`mw-keymap`，仅测试可引用 `mw-sandbox` |
 | `mw-rites` | 无 |
 | `mw-world` | 无 |
 | `mw-chronicle` | 无 |
@@ -163,7 +164,7 @@ python3 -B -m unittest discover -s tools
 | `mw-play` | 底座：`glam`、`mw-actions`、`mw-core`、`mw-diet`、`mw-items`、`mw-migrate`、`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-environment`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`、`mw-pack-host`、`mw-player`、`mw-runtime`、`mw-sandbox`、`mw-save`、`mw-scene`、`mw-stream`、`mw-vitals`、`mw-world`、`mw-worldgen`；默认特性 `factory` 另用 `mw-mod-blocks`、`mw-content`、`mw-fluidfield`、`mw-logistics`、`mw-machine`、`mw-mod-fluidfield`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-power`、`mw-mod-structure`、`mw-power`；默认特性 `vault`（含 `factory`）另用 `mw-mod-vault`、`mw-vault`、`mw-vault-site`；默认特性 `husbandry` 另用 `mw-mod-husbandry`；默认特性 `farm` 另用 `mw-crops`、`mw-genome`、`mw-mod-farm`；默认特性 `combat` 另用 `mw-combat`、`mw-mod-combat`、`mw-mod-economy` |
 | `mw-showcase` | `glam`、`mw-fluidfield`、`mw-items`、`mw-runtime`、`mw-play`、`mw-player`、`mw-scene`、`mw-stream`、`mw-world`、`mw-worldgen`；只经 `mw-play` 公开接口读写世界，位于客户端工作区 |
 | `mw-graphics` | `mw-scene` |
-| `mw-uipaint` | `mw-ui`、`mw-items`，仅测试可引用 `mw-sandbox`，位于客户端工作区 |
+| `mw-uipaint` | `mw-keymap`、`mw-ui`、`mw-items`，仅测试可引用 `mw-sandbox`，位于客户端工作区 |
 | `mw-desktop` | 底座：`egui`、`egui-winit`、`glam`、`mw-audio`、`mw-audio-out`、`mw-chat`、`mw-graphics`、`mw-items`、`mw-map`、`mw-mod-waypoints`、`mw-play`（无默认特性）、`mw-player`、`mw-scene`、`mw-stream`、`mw-telemetry`、`mw-crashdump`、`mw-ui`、`mw-uipaint`、`mw-world`、`serde_json`、`winit`；可选 `gamepad`（默认开）用 `gilrs`；可选 `factory` 另用 `mw-play/factory`、`mw-machine-ui`；可选 `vault` 含 `factory` 并用 `mw-play/vault`；可选 `claims` 另用 `mw-mod-claims`、`mw-runtime`、`mw-save` |
 
 客户端的场景数据与存档不得依赖窗口、任务框架或图形库。检查器按锁文件检查间接依赖。按常规声明组织源文件，避免用路径属性、内嵌源码或符号链接绕过依赖关系。试玩的工厂调用由会话层管理，三维上下文由渲染器创建。脚本对常见的越界写法做静态检查，仍需人工复核间接依赖和实际数据流。

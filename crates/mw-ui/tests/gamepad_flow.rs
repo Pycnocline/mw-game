@@ -164,10 +164,10 @@ fn title_keyboard_rebind_listens_binds_and_round_trips_json() {
     title.event(&UiEvent::Key(Key::NextPage));
     title.event(&UiEvent::Key(Key::Right));
     title.event(&UiEvent::Key(Key::Enter));
-    title.event(&UiEvent::Key(Key::NextPage));
-    title.event(&UiEvent::Key(Key::NextPage));
-    title.event(&UiEvent::Key(Key::Down));
-    title.event(&UiEvent::Key(Key::Down));
+    // 按键页按登记顺序列出动作；标题里不列配方查询，探针面板排第 14。
+    for _ in 0..14 {
+        title.event(&UiEvent::Key(Key::Down));
+    }
     title.event(&UiEvent::Key(Key::Enter));
     assert!(title.listening_key());
 

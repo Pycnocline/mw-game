@@ -74,6 +74,12 @@ pub fn new_world_dir() -> Option<PathBuf> {
 
 /// 设置文件缺失或损坏时返回默认值，并在后者时把原因交给调用方记录。
 pub fn load_settings() -> (mw_ui::Settings, Option<String>) {
+    let (mut settings, problem) = read_settings();
+    crate::extensions::build().install(settings.keys.keymap_mut());
+    (settings, problem)
+}
+
+fn read_settings() -> (mw_ui::Settings, Option<String>) {
     let Ok(dir) = directory() else {
         return (Default::default(), None);
     };
@@ -124,6 +130,16 @@ mod shot_tests {
         assert_eq!(second, root.join("screenshots/screenshot-100-1.png"));
         let _ = fs::remove_dir_all(&root);
     }
+}
+
+/// 按键方案文件的位置。
+pub fn keymap_path() -> Option<PathBuf> {
+    Some(directory().ok()?.join("keymap.json"))
+}
+
+/// 写按键方案；失败返回 `false`。
+pub fn write_keymap(path: &Path, text: &str) -> bool {
+    path.parent().is_some_and(|d| fs::create_dir_all(d).is_ok()) && fs::write(path, text).is_ok()
 }
 
 pub fn save_settings(settings: &mw_ui::Settings) -> Result<(), String> {

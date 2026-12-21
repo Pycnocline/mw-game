@@ -27,6 +27,7 @@ pub struct TitleScene {
     pad: super::gamepad::GamepadInput,
     pad_last: Instant,
     notice: Option<String>,
+    input: super::binds::InputState,
 }
 
 impl TitleScene {
@@ -66,6 +67,7 @@ impl TitleScene {
             pad: super::gamepad::GamepadInput::new(),
             pad_last: Instant::now(),
             notice,
+            input: Default::default(),
             shell,
         })
     }
@@ -205,6 +207,7 @@ impl TitleScene {
                     }
                 }
             }
+            self.serve_keymap_request();
             self.title.draw(&mut list);
             let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-title"));
             paint(

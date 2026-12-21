@@ -1675,6 +1675,7 @@ dependencies = [
  "mw-graphics",
  "mw-hudlayout",
  "mw-items",
+ "mw-keymap",
  "mw-machine-ui",
  "mw-map",
  "mw-map-world",
@@ -1835,6 +1836,10 @@ dependencies = [
 
 [[package]]
 name = "mw-journal"
+version = "0.2.0"
+
+[[package]]
+name = "mw-keymap"
 version = "0.2.0"
 
 [[package]]
@@ -2534,6 +2539,7 @@ version = "0.2.0"
 dependencies = [
  "mw-core",
  "mw-items",
+ "mw-keymap",
  "serde",
  "serde_json",
 ]
@@ -2544,6 +2550,7 @@ version = "0.2.0"
 dependencies = [
  "egui",
  "mw-items",
+ "mw-keymap",
  "mw-sandbox",
  "mw-ui",
  "png",

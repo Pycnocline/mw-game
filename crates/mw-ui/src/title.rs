@@ -131,7 +131,10 @@ impl Title {
 
     /// 当前是否处于文本框编辑状态（新建种子、联机连接、重命名或删除确认输入）。
     pub fn is_text_editing(&self) -> bool {
-        self.in_create || self.in_connect || (self.in_manage && self.manage.is_typing())
+        self.in_create
+            || self.in_connect
+            || (self.in_manage && self.manage.is_typing())
+            || (self.in_settings && self.menu.typing())
     }
 
     pub fn set_size(&mut self, size: (f32, f32)) {

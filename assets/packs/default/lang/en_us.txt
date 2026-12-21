@@ -144,11 +144,6 @@ ui.tips.durability = Durability: {cur}/{max}
 ui.tips.source = Base game
 
 # --- Keybinds & Gamepad ---
-key.group.move = Movement
-key.group.ui = Interface
-key.group.fn = Function
-key.group.hotbar = Hotbar
-key.group.mouse = Mouse
 
 key.action.forward = Forward
 key.action.back = Back
@@ -224,14 +219,50 @@ key.pad.dpad_right = D-Pad Right
 key.pad.select = Select
 key.pad.start = Start
 
-key.page.title = Keybinds · {group}
-key.page.listen = Press a new key...
-key.page.next_group = Switch to: {group}
+key.action.fullscreen = Fullscreen
+key.action.camera_view = Change View
+key.action.player_list = Player List (Hold)
+key.action.interact = Interact Menu
+key.action.wheel = Wheel (Hold)
+key.action.palette = Action Search
+key.wheel.empty = Empty
+key.wheel.help = Scroll: page, right click: change
+key.wheel.assign = Put in this slot
+key.wheel.clear = Clear this slot
+key.interact.use = Open / Use
+key.interact.pick = Pick Block
+key.interact.how = How to Make
+key.interact.uses = Uses
+key.interact.none = Not looking at anything
+key.run.unavailable = This action cannot be run from here yet
+key.name.unbound = Unbound
+key.scene.all = All
+key.scene.global = General
+key.scene.play = In World
+key.scene.window = In Window
+key.scene.vehicle = Vehicle
+key.scene.tool = Tool
+key.page.title = Keybinds
+key.page.listen = Press a key...
+key.page.search = Search actions
+key.page.only_conflicts = Conflicts only
+key.page.empty = No matching actions
+key.page.help = Click a binding to change it. Delete unbinds. Ctrl / Alt / Shift combos work.
+key.page.clash = Conflicts with {other}
+key.page.fixed_escape = Esc  Menu / Close (fixed)
 key.page.reset = Reset Defaults
+key.page.export = Export
+key.page.import = Import
 key.page.back = Back
+key.page.reset_one = Reset
 key.page.reset_done = Default keybinds restored
-key.page.swap = {key} swapped with [{other}]
 key.page.bound = {name} bound to {key}
+key.page.bound_clash = {key} conflicts with {other}
+key.page.unbound = {name} unbound
+key.page.exported = Exported to {path}
+key.page.imported = Keybinds imported
+key.page.import_failed = Import failed: no keybinds in {path}
+key.page.export_failed = Export failed: cannot write {path}
 
 # --- Settings ---
 settings.title = Settings

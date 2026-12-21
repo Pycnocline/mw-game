@@ -6,6 +6,7 @@ rust-version = "1.92"
 publish.workspace = true
 
 [dependencies]
+mw-keymap = { path = "../../crates/mw-keymap" }
 mw-ui = { path = "../../crates/mw-ui" }
 mw-items = { path = "../../crates/mw-items" }
 egui.workspace = true

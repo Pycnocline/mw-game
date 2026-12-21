@@ -8,6 +8,8 @@ pub struct KeyMap {
     pub inventory: Option<K>,
     pub recipes: Option<K>,
     pub swap_hands: Option<K>,
+    /// 上面三个键各自要求的 `(ctrl, alt, shift)`；全假表示单键绑定，不挑修饰键。
+    pub mods: [(bool, bool, bool); 3],
 }
 
 impl Default for KeyMap {
@@ -16,6 +18,7 @@ impl Default for KeyMap {
             inventory: Some(K::E),
             recipes: Some(K::U),
             swap_hands: Some(K::F),
+            mods: [(false, false, false); 3],
         }
     }
 }
@@ -68,10 +71,13 @@ impl KeyMap {
     /// 由物理键名（`KeyE`、`F2`、`BracketLeft` 等）建键位表；
     /// 无法映射为键盘键的绑定保持为 `None`，不回退默认键。
     pub fn from_names(inventory: &str, recipes: &str, swap_hands: &str) -> Self {
+        let split = [inventory, recipes, swap_hands].map(mw_keymap::split_chord);
+        let [a, b, c] = split.map(|(_, _, _, key)| parse_key(key));
         Self {
-            inventory: parse_key(inventory),
-            recipes: parse_key(recipes),
-            swap_hands: parse_key(swap_hands),
+            inventory: a,
+            recipes: b,
+            swap_hands: c,
+            mods: split.map(|(ctrl, alt, shift, _)| (ctrl, alt, shift)),
         }
     }
 }
@@ -194,7 +200,30 @@ impl Translator {
         double
     }
 
-    fn key(&self, key: K, repeat: bool, _mods: Modifiers, typing: bool) -> Option<UiEvent> {
+    /// 绑定的界面动作：组合键先认，修饰键要完全一致；单键绑定不挑修饰键。
+    fn bound(&self, key: K, held: Modifiers) -> Option<Key> {
+        let keys = &self.keys;
+        let binds = [
+            (keys.inventory, Key::Inventory),
+            (keys.recipes, Key::Recipes),
+            (keys.swap_hands, Key::SwapHands),
+        ];
+        let plain = (false, false, false);
+        let held = (held.ctrl, held.alt, held.shift);
+        let find = |want_plain: bool| {
+            binds.iter().zip(keys.mods).find_map(|(&(k, event), m)| {
+                let fits = if want_plain {
+                    m == plain
+                } else {
+                    m != plain && m == held
+                };
+                (k == Some(key) && fits).then_some(event)
+            })
+        };
+        find(false).or_else(|| find(true))
+    }
+
+    fn key(&self, key: K, repeat: bool, mods: Modifiers, typing: bool) -> Option<UiEvent> {
         let mapped = match key {
             K::Escape if !repeat => Key::Escape,
             K::Backspace => Key::Backspace,
@@ -205,10 +234,10 @@ impl Translator {
             K::ArrowUp => Key::Up,
             K::ArrowDown => Key::Down,
             _ if typing || repeat => return None,
-            k if Some(k) == self.keys.inventory => Key::Inventory,
-            k if Some(k) == self.keys.recipes => Key::Recipes,
-            k if Some(k) == self.keys.swap_hands => Key::SwapHands,
-            k => Key::Number(number(k)?),
+            k => match self.bound(k, mods) {
+                Some(event) => event,
+                None => Key::Number(number(k)?),
+            },
         };
         Some(UiEvent::Key(mapped))
     }

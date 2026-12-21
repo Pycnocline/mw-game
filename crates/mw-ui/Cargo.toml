@@ -8,6 +8,7 @@ publish.workspace = true
 [dependencies]
 mw-core = { workspace = true, features = ["client-i18n"] }
 mw-items.workspace = true
+mw-keymap.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 

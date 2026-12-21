@@ -25,6 +25,26 @@ impl Title {
             .collect()
     }
 
+    /// 取走标题设置按键页上刚点的导出或导入请求。
+    pub fn take_keymap_request(&mut self) -> Option<crate::KeymapRequest> {
+        self.menu.take_keymap_request()
+    }
+
+    /// 当前按键方案的文本。
+    pub fn export_keys(&self) -> String {
+        self.menu.export_keys()
+    }
+
+    /// 换上读进来的方案；文本不对时返回 `false`。
+    pub fn import_keys(&mut self, text: &str) -> bool {
+        self.menu.import_keys(text)
+    }
+
+    /// 在按键页底部显示一句话。
+    pub fn set_keymap_note(&mut self, note: String) {
+        self.menu.set_keymap_note(note);
+    }
+
     /// 标题设置里的手柄改键页是否正在等待手柄按键。
     pub fn listening_pad(&self) -> bool {
         self.in_settings && self.menu.listening_pad()

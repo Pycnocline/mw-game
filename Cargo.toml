@@ -96,6 +96,7 @@ mw-session = { path = "crates/mw-session" }
 mw-board = { path = "crates/mw-board" }
 mw-gear = { path = "crates/mw-gear" }
 mw-bench = { path = "crates/mw-bench" }
+mw-keymap = { path = "crates/mw-keymap" }
 mw-ui = { path = "crates/mw-ui" }
 mw-ruins = { path = "crates/mw-ruins" }
 mw-machine-ui = { path = "crates/mw-machine-ui" }

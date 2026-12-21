@@ -144,11 +144,6 @@ ui.tips.durability = 耐久：{cur}/{max}
 ui.tips.source = 本体
 
 # --- 按键与手柄 ---
-key.group.move = 移动
-key.group.ui = 界面
-key.group.fn = 功能键
-key.group.hotbar = 快捷栏
-key.group.mouse = 鼠标
 
 key.action.forward = 前进
 key.action.back = 后退
@@ -224,14 +219,50 @@ key.pad.dpad_right = 十字键右
 key.pad.select = 选择键
 key.pad.start = 开始键
 
-key.page.title = 按键 · {group}
+key.action.fullscreen = 全屏
+key.action.camera_view = 切换视角
+key.action.player_list = 玩家列表（按住）
+key.action.interact = 交互菜单
+key.action.wheel = 轮盘（按住）
+key.action.palette = 动作搜索
+key.wheel.empty = 空
+key.wheel.help = 滚轮翻页，右键换动作
+key.wheel.assign = 放进这一格
+key.wheel.clear = 清空这一格
+key.interact.use = 打开 / 使用
+key.interact.pick = 选取到手上
+key.interact.how = 查怎么做
+key.interact.uses = 查能做什么
+key.interact.none = 没有对着任何东西
+key.run.unavailable = 这个动作现在还不能从这里执行
+key.name.unbound = 未绑定
+key.scene.all = 全部
+key.scene.global = 通用
+key.scene.play = 走动
+key.scene.window = 窗口
+key.scene.vehicle = 载具
+key.scene.tool = 工具
+key.page.title = 按键
 key.page.listen = 按下新键…
-key.page.next_group = 切换到：{group}
+key.page.search = 搜索动作
+key.page.only_conflicts = 只看冲突
+key.page.empty = 没有符合条件的动作
+key.page.help = 点键位改键，Delete 解绑，支持 Ctrl / Alt / Shift 组合
+key.page.clash = 与“{other}”冲突
+key.page.fixed_escape = Esc  菜单 / 关闭（固定）
 key.page.reset = 恢复默认
+key.page.export = 导出方案
+key.page.import = 导入方案
 key.page.back = 返回
+key.page.reset_one = 默认
 key.page.reset_done = 已恢复默认按键
-key.page.swap = {key} 与「{other}」互换
-key.page.bound = {name} 改为 {key}
+key.page.bound = {name} 绑到了 {key}
+key.page.bound_clash = {key} 与“{other}”冲突，已标红
+key.page.unbound = {name} 已解绑
+key.page.exported = 已导出到 {path}
+key.page.imported = 已导入方案
+key.page.import_failed = 导入失败：{path} 读不出方案
+key.page.export_failed = 导出失败：写不了 {path}
 
 # --- 设置 ---
 settings.title = 设置

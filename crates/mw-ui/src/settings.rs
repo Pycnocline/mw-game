@@ -69,6 +69,9 @@ pub struct Settings {
     pub chunk_threads: u32,
     /// 按键绑定。
     pub keys: crate::keybinds::KeyBinds,
+    /// 轮盘各格的动作 id，空串为空格。
+    #[serde(default = "crate::quick::default_wheel")]
+    pub wheel: Vec<String>,
     /// 手柄按键绑定。
     #[serde(default)]
     pub pad_binds: crate::keybinds::gamepad::PadBinds,
@@ -105,6 +108,7 @@ impl Default for Settings {
             sim_threads: 1,
             chunk_threads: 1,
             keys: Default::default(),
+            wheel: crate::quick::default_wheel(),
             pad_binds: Default::default(),
             accessibility: Default::default(),
             audio: audio::AudioSettings::default(),

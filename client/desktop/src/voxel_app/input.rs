@@ -34,16 +34,24 @@ impl Play {
         };
         self.pad.notify_keyboard_mouse();
         let down = event.state == ElementState::Pressed;
-        match raw {
-            Key::ControlLeft => self.ctrl[0] = down,
-            Key::ControlRight => self.ctrl[1] = down,
-            Key::F11 => {
-                if down && !event.repeat {
-                    self.toggle_fullscreen();
-                }
-                return;
+        self.input.track(raw, down);
+        let chord = self.input.chord(raw);
+        let window = self.vui.ui.open();
+        // 按键设置页等新键时，这个键只用来改键（Esc 留给界面取消）。
+        if self.vui.ui.ui.listening_key() && raw != Key::Escape {
+            if let Some(name) = self.input.capture(raw, down).filter(|_| !event.repeat) {
+                self.vui.ui.ui.bind_key(&name);
+                self.save_settings_now();
             }
-            _ => {}
+            return;
+        }
+        let keys = &self.vui.ui.ui.settings.keys;
+        // 全屏切换任何时候都认，聊天框开着也一样。
+        if super::binds::translate(keys, raw, &chord, window) == Some(Key::F11) {
+            if down && !event.repeat {
+                self.toggle_fullscreen();
+            }
+            return;
         }
         // 聊天框开着时键盘只属于输入：不经过改键翻译，输入法组字期间的编辑键留给输入法。
         if self.overlay.chat.is_open() {
@@ -52,26 +60,28 @@ impl Play {
             }
             return;
         }
-        // 按键设置页等新键时，这个键只用来改键（Esc 留给界面取消）。
-        if event.state == ElementState::Pressed
-            && !event.repeat
-            && raw != winit::keyboard::KeyCode::Escape
-            && self.vui.ui.ui.listening_key()
-        {
-            self.vui.ui.ui.bind_key(&format!("{raw:?}"));
-            self.save_settings_now();
+        // 正在按键页搜索框里打字时，不触发任何快捷键。
+        if self.vui.ui.ui.keys_typing() {
             return;
         }
-        let name = format!("{raw:?}");
-        if let Some(a) = super::binds::pointer_action(&self.vui.ui.ui.settings.keys, &name) {
+        if let Some(a) = super::binds::pointer_action(keys, &chord, window) {
             if !event.repeat {
                 self.pointer_button(a, down);
             }
             return;
         }
-        let Some(k) = super::binds::translate(&self.vui.ui.ui.settings.keys, raw) else {
+        if !event.repeat && self.extension_key(&chord, down) {
+            return;
+        }
+        let released = if down { None } else { self.input.release(raw) };
+        let keys = &self.vui.ui.ui.settings.keys;
+        let Some(k) = released.or_else(|| super::binds::translate(keys, raw, &chord, window))
+        else {
             return;
         };
+        if down {
+            self.input.press(raw, k);
+        }
         self.press_key(k, event.text.as_deref(), event.repeat, down);
     }
 
@@ -96,6 +106,7 @@ impl Play {
             self.left_down = down;
         }
         let name = super::binds::mouse_name(button);
+        let window = self.vui.ui.open();
         // 设置里等新键时，侧键等界面认不出的鼠标键直接拿来绑。
         let plain = matches!(
             button,
@@ -115,12 +126,12 @@ impl Play {
             self.grab(true);
         } else {
             let keys = &self.vui.ui.ui.settings.keys;
-            match keys.action_of(&name) {
+            match keys.action_in(&name, window) {
                 Some(
                     a @ (mw_ui::Action::Attack | mw_ui::Action::Use | mw_ui::Action::PickBlock),
                 ) => self.pointer_button(a, down),
                 Some(_) => {
-                    if let Some(k) = super::binds::mapped_key(keys, &name) {
+                    if let Some(k) = super::binds::mapped_key(keys, &name, window) {
                         self.press_key(k, None, false, down);
                     }
                 }
@@ -152,6 +163,9 @@ impl Play {
         down: bool,
     ) {
         if !down {
+            if k == winit::keyboard::KeyCode::KeyV {
+                self.vui.ui.release_wheel();
+            }
             self.keys.remove(&k);
             self.overlay.key_up(k);
             return;
@@ -179,7 +193,7 @@ impl Play {
         if !self.locked || self.vui.ui.open() {
             return;
         }
-        let whole = self.ctrl[0] || self.ctrl[1];
+        let whole = self.input.ctrl();
         let game = &mut self.game;
         if self.net.is_some() {
             self.vui.ui.with_survival(|s| game.throw_held(s, whole));
@@ -261,9 +275,13 @@ impl Play {
                 self.keys.insert(key);
             }
             Key::KeyQ => self.throw_key(),
+            Key::KeyR => self.open_interact(),
+            Key::KeyV => self.open_wheel(),
+            Key::KeyP => self.open_palette(),
             Key::F2 => self.shot = true,
             Key::F7 => self.toggle_look_panel(),
-            Key::KeyC => self.toggle_mode_key(),
+            // 在搜索框里打字时 C 只是一个字母。
+            Key::KeyC if !self.vui.ui.typing() => self.toggle_mode_key(),
             k => {
                 self.keys.insert(k);
                 if !self.vui.ui.open() {

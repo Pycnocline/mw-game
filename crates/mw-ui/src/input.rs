@@ -52,3 +52,14 @@ pub enum UiEvent {
     Key(Key),
     Char(char),
 }
+
+/// 是不是一次左键按下。
+pub(crate) fn is_left_press(ev: &UiEvent) -> bool {
+    matches!(
+        ev,
+        UiEvent::Press {
+            button: Button::Left,
+            ..
+        }
+    )
+}

@@ -1,14 +1,18 @@
-//! 按键绑定：每个动作绑一个物理键，改键、冲突互换、恢复默认都在这里。
+//! 按键绑定：自带动作登记进 [`mw_keymap::Keymap`]，改键、解绑、冲突查询、恢复默认都在这里。
 //!
-//! 键用物理键名保存（`KeyW`、`ShiftLeft` 这类），与窗口库无关，旧设置文件缺字段时取默认。
+//! 键用物理键名保存（`KeyW`、`Ctrl+KeyG` 这类），与窗口库无关；设置里只存改过的键。
 
+use mw_keymap::{ActionDef, Keymap, Scene};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 pub mod accessibility;
 pub mod gamepad;
+mod label;
 pub mod pad_adapter;
+pub use label::{function_hint, hud_hint, key_label};
 
-/// 可以改键的动作。数字键 1 至 9 选快捷栏，聊天、地图、调试键不在此列。
+/// 底座自带、可以改键的动作。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
     Forward,
@@ -47,26 +51,22 @@ pub enum Action {
     Screenshot,
     /// 选取准星对着的方块或物品，默认鼠标中键。
     PickBlock,
-}
-
-/// 设置页里的分组 i18n 键名，每组一页。
-pub const GROUPS: [&str; 5] = [
-    "key.group.move",
-    "key.group.ui",
-    "key.group.fn",
-    "key.group.hotbar",
-    "key.group.mouse",
-];
-
-/// 返回分组下标对应的本地化名称。
-pub fn group_label(i: usize) -> String {
-    GROUPS
-        .get(i)
-        .map_or_else(String::new, |k| crate::i18n::tr(k))
+    /// 全屏切换，默认 F11。
+    Fullscreen,
+    /// 切换视角，默认 F5。
+    CameraView,
+    /// 按住显示联机玩家列表，默认 Tab。
+    PlayerList,
+    /// 对准星指着的东西打开交互菜单，默认 R。
+    Interact,
+    /// 按住弹出轮盘，默认 V。
+    Wheel,
+    /// 动作搜索，默认 P。
+    Palette,
 }
 
 /// 动作、界面名称的 i18n 键和默认键。
-pub const ACTIONS: [(Action, &str, &str); 32] = [
+pub const ACTIONS: [(Action, &str, &str); 38] = [
     (Action::Forward, "key.action.forward", "KeyW"),
     (Action::Back, "key.action.back", "KeyS"),
     (Action::Left, "key.action.left", "KeyA"),
@@ -99,20 +99,105 @@ pub const ACTIONS: [(Action, &str, &str); 32] = [
     (Action::Use, "key.action.use", "MouseRight"),
     (Action::Screenshot, "key.action.screenshot", "F2"),
     (Action::PickBlock, "key.action.pick_block", "MouseMiddle"),
+    (Action::Fullscreen, "key.action.fullscreen", "F11"),
+    (Action::CameraView, "key.action.camera_view", "F5"),
+    (Action::PlayerList, "key.action.player_list", "Tab"),
+    (Action::Interact, "key.action.interact", "KeyR"),
+    (Action::Wheel, "key.action.wheel", "KeyV"),
+    (Action::Palette, "key.action.palette", "KeyP"),
 ];
 
+/// 当前键位。
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(from = "Stored", into = "Stored")]
 pub struct KeyBinds {
-    /// 与 `ACTIONS` 一一对应的键名。
-    keys: Vec<String>,
+    map: Keymap,
+}
+
+/// 设置文件里的样子：只存玩家改过的键。
+#[derive(Serialize, Deserialize, Default)]
+#[serde(default)]
+struct Stored {
+    overrides: BTreeMap<String, String>,
+}
+
+impl From<Stored> for KeyBinds {
+    fn from(s: Stored) -> Self {
+        let mut out = Self::default();
+        out.map.set_overrides(s.overrides);
+        out
+    }
+}
+
+impl From<KeyBinds> for Stored {
+    fn from(k: KeyBinds) -> Self {
+        Stored {
+            overrides: k.map.overrides().clone(),
+        }
+    }
 }
 
 impl Default for KeyBinds {
     fn default() -> Self {
-        Self {
-            keys: ACTIONS.iter().map(|a| a.2.to_string()).collect(),
+        let mut map = Keymap::default();
+        for (action, name, key) in ACTIONS {
+            let def = ActionDef {
+                id: action.id(),
+                name: name.to_string(),
+                scene: action.scene(),
+                suggested: key.to_string(),
+            };
+            // 自带动作的 id 由本表生成，不会重复。
+            let _ = map.add_builtin(def);
         }
+        Self { map }
+    }
+}
+
+impl KeyBinds {
+    /// 动作当前绑定的键名；解绑了返回空串。
+    pub fn key(&self, a: Action) -> &str {
+        self.map.binding(&a.id())
+    }
+
+    /// 键名对应的自带动作；走动层优先。
+    pub fn action_of(&self, key: &str) -> Option<Action> {
+        self.action_in(key, false)
+    }
+
+    /// 按当前场景找键名对应的自带动作：`window` 为真时窗口层优先于走动层。
+    /// 当前层没有就看别的层，这样开着窗口时按住的走动键关窗后仍然有效。
+    pub fn action_in(&self, key: &str, window: bool) -> Option<Action> {
+        let (first, second) = if window {
+            (Scene::Window, Scene::Play)
+        } else {
+            (Scene::Play, Scene::Window)
+        };
+        let def = self.map.lookup(key, &[first, Scene::Global, second])?;
+        Action::from_id(&def.id)
+    }
+
+    /// 把键绑给动作。允许撞键，返回同层里被撞上的第一个自带动作。
+    pub fn rebind(&mut self, a: Action, key: &str) -> Option<Action> {
+        self.map.bind(&a.id(), key);
+        self.map
+            .conflicts(&a.id())
+            .iter()
+            .find_map(|d| Action::from_id(&d.id))
+    }
+
+    /// 动作登记表（含扩展动作）。
+    pub fn keymap(&self) -> &Keymap {
+        &self.map
+    }
+
+    /// 改键、登记扩展动作用。
+    pub fn keymap_mut(&mut self) -> &mut Keymap {
+        &mut self.map
+    }
+
+    pub fn reset(&mut self) {
+        self.map.reset_all();
     }
 }
 
@@ -120,60 +205,27 @@ fn index(a: Action) -> usize {
     ACTIONS.iter().position(|x| x.0 == a).unwrap_or(0)
 }
 
-impl KeyBinds {
-    /// 动作当前绑定的键名。文件被改坏、长度不对时回落到默认。
-    pub fn key(&self, a: Action) -> &str {
-        let i = index(a);
-        match self.keys.get(i) {
-            Some(k) if !k.is_empty() => k,
-            _ => ACTIONS[i].2,
-        }
-    }
-
-    /// 键名对应的动作；没绑定返回 `None`。
-    pub fn action_of(&self, key: &str) -> Option<Action> {
-        ACTIONS.iter().map(|a| a.0).find(|a| self.key(*a) == key)
-    }
-
-    /// 把键绑给动作。键已被别的动作占用时两者互换，返回被换走的动作。
-    pub fn rebind(&mut self, a: Action, key: &str) -> Option<Action> {
-        // 旧文件只存了前面的动作：补齐成默认再改。
-        let have = self.keys.len();
-        self.keys
-            .extend(ACTIONS[have..].iter().map(|a| a.2.to_string()));
-        let old = self.key(a).to_string();
-        let other = self.action_of(key).filter(|o| *o != a);
-        if let Some(o) = other {
-            self.keys[index(o)] = old;
-        }
-        self.keys[index(a)] = key.to_string();
-        other
-    }
-
-    pub fn reset(&mut self) {
-        *self = Self::default();
-    }
-}
-
 impl Action {
-    /// 设置页里属于哪一组，对应 `GROUPS` 的下标。
-    pub fn group(self) -> usize {
+    /// 登记表里的 id。
+    pub fn id(self) -> String {
+        let name = ACTIONS[index(self)].1;
+        format!("mw:{}", name.trim_start_matches("key.action."))
+    }
+
+    /// 由 id 找回自带动作。
+    pub fn from_id(id: &str) -> Option<Self> {
+        ACTIONS.iter().map(|a| a.0).find(|a| a.id() == id)
+    }
+
+    /// 动作在哪个场景生效。
+    pub fn scene(self) -> Scene {
         match self {
-            Action::Forward
-            | Action::Back
-            | Action::Left
-            | Action::Right
-            | Action::Jump
-            | Action::Sneak
-            | Action::Sprint => 0,
-            Action::HideHud
-            | Action::DebugInfo
-            | Action::ProbePanel
-            | Action::LookPanel
-            | Action::Screenshot => 2,
-            Action::Slot(_) => 3,
-            Action::Attack | Action::Use | Action::PickBlock => 4,
-            _ => 1,
+            Action::Inventory
+            | Action::Recipes
+            | Action::SwapHands
+            | Action::Slot(_)
+            | Action::Fullscreen => Scene::Global,
+            _ => Scene::Play,
         }
     }
 
@@ -192,88 +244,5 @@ impl Action {
     /// 动作的默认键名。
     pub fn default_key(self) -> &'static str {
         ACTIONS[index(self)].2
-    }
-}
-
-/// 功能键一行提示，给暂停菜单用：`F1 HUD · F3 调试 · F6 探针 · F7 信息`。
-pub fn function_hint(keys: &KeyBinds) -> String {
-    let short = |a: Action| {
-        crate::i18n::tr(match a {
-            Action::HideHud => "key.hint.hud",
-            Action::DebugInfo => "key.hint.debug",
-            Action::ProbePanel => "key.hint.probe",
-            _ => "key.hint.info",
-        })
-    };
-    [
-        Action::HideHud,
-        Action::DebugInfo,
-        Action::ProbePanel,
-        Action::LookPanel,
-    ]
-    .iter()
-    .map(|a| format!("{} {}", key_label(keys.key(*a)), short(*a)))
-    .collect::<Vec<_>>()
-    .join(" · ")
-}
-
-/// 按当前输入提示模式生成 HUD 底部简短操作提示。
-pub fn hud_hint(
-    mode: pad_adapter::InputPromptMode,
-    keys: &KeyBinds,
-    pad: &gamepad::PadBinds,
-) -> String {
-    let inv = mode.action_label(Action::Inventory, keys, pad);
-    let drop = mode.action_label(Action::Drop, keys, pad);
-    let jump = mode.action_label(Action::Jump, keys, pad);
-    let menu = match mode {
-        pad_adapter::InputPromptMode::KeyboardMouse => "Esc".to_string(),
-        pad_adapter::InputPromptMode::Gamepad => gamepad::PadButton::Start.label(),
-    };
-    [
-        (inv, "key.hint.inv"),
-        (drop, "key.hint.drop"),
-        (jump, "key.hint.jump"),
-        (menu, "key.hint.menu"),
-    ]
-    .into_iter()
-    .map(|(btn, label)| format!("{btn} {}", crate::i18n::tr(label)))
-    .collect::<Vec<_>>()
-    .join(" · ")
-}
-
-/// 键名的中文显示：`KeyE` 显示为 E，`ShiftLeft` 显示为左 Shift。
-pub fn key_label(name: &str) -> String {
-    if let Some(c) = name.strip_prefix("Key").filter(|c| c.len() == 1) {
-        return c.to_string();
-    }
-    if let Some(d) = name.strip_prefix("Digit") {
-        return d.to_string();
-    }
-    if let Some(m) = name.strip_prefix("Mouse") {
-        return match m {
-            "Left" => crate::i18n::tr("key.mouse.left"),
-            "Right" => crate::i18n::tr("key.mouse.right"),
-            "Middle" => crate::i18n::tr("key.mouse.middle"),
-            "Back" => crate::i18n::tr("key.mouse.back"),
-            "Forward" => crate::i18n::tr("key.mouse.forward"),
-            n => crate::i18n::tr_args("key.mouse.other", &[("id", n)]),
-        };
-    }
-    match name {
-        "Slash" => "/".into(),
-        "Space" => crate::i18n::tr("key.name.space"),
-        "ShiftLeft" => crate::i18n::tr("key.name.shift_left"),
-        "ShiftRight" => crate::i18n::tr("key.name.shift_right"),
-        "ControlLeft" => crate::i18n::tr("key.name.ctrl_left"),
-        "ControlRight" => crate::i18n::tr("key.name.ctrl_right"),
-        "AltLeft" => crate::i18n::tr("key.name.alt_left"),
-        "AltRight" => crate::i18n::tr("key.name.alt_right"),
-        "Tab" => "Tab".into(),
-        "ArrowUp" => "↑".into(),
-        "ArrowDown" => "↓".into(),
-        "ArrowLeft" => "←".into(),
-        "ArrowRight" => "→".into(),
-        other => other.to_string(),
     }
 }

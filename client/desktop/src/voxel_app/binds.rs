@@ -4,8 +4,11 @@ use mw_ui::keybinds::ACTIONS;
 use mw_ui::{Action, KeyBinds};
 use winit::keyboard::KeyCode;
 
+mod state;
+pub use state::InputState;
+
 /// 动作原本认的键。攻击和使用没有键盘原键，由鼠标路径处理。
-fn canonical(a: Action) -> Option<KeyCode> {
+pub(super) fn canonical(a: Action) -> Option<KeyCode> {
     const DIGITS: [KeyCode; 9] = [
         KeyCode::Digit1,
         KeyCode::Digit2,
@@ -39,20 +42,33 @@ fn canonical(a: Action) -> Option<KeyCode> {
         Action::Chat => KeyCode::KeyT,
         Action::Command => KeyCode::Slash,
         Action::Map => KeyCode::KeyM,
+        Action::Fullscreen => KeyCode::F11,
+        Action::CameraView => KeyCode::F5,
+        Action::PlayerList => KeyCode::Tab,
+        Action::Interact => KeyCode::KeyR,
+        Action::Wheel => KeyCode::KeyV,
+        Action::Palette => KeyCode::KeyP,
         Action::Attack | Action::Use | Action::PickBlock => return None,
     })
 }
 
-/// 键名对应的攻击或使用动作；其余动作返回 `None`。
-pub fn pointer_action(binds: &KeyBinds, name: &str) -> Option<Action> {
+/// 按当前场景认键：先认带修饰键的组合，没绑再认单键。
+fn action_for(binds: &KeyBinds, chord: &str, window: bool) -> Option<Action> {
+    let plain = mw_keymap::split_chord(chord).3;
     binds
-        .action_of(name)
+        .action_in(chord, window)
+        .or_else(|| binds.action_in(plain, window))
+}
+
+/// 键名对应的攻击或使用动作；其余动作返回 `None`。
+pub fn pointer_action(binds: &KeyBinds, chord: &str, window: bool) -> Option<Action> {
+    action_for(binds, chord, window)
         .filter(|a| matches!(a, Action::Attack | Action::Use | Action::PickBlock))
 }
 
 /// 绑在键名（多半是鼠标键）上的键盘类动作，翻成它原本认的键。
-pub fn mapped_key(binds: &KeyBinds, name: &str) -> Option<KeyCode> {
-    binds.action_of(name).and_then(canonical)
+pub fn mapped_key(binds: &KeyBinds, chord: &str, window: bool) -> Option<KeyCode> {
+    action_for(binds, chord, window).and_then(canonical)
 }
 
 /// 鼠标键的键名。
@@ -68,11 +84,10 @@ pub fn mouse_name(b: winit::event::MouseButton) -> String {
     }
 }
 
-/// 物理键翻成功能认的键。键绑给了某个动作，就当成那个动作的原键；
-/// 键原本属于某个动作、现在被改走了，就当没按（`None`）；其余键原样放行。
-pub fn translate(binds: &KeyBinds, key: KeyCode) -> Option<KeyCode> {
-    let name = format!("{key:?}");
-    if let Some(a) = binds.action_of(&name) {
+/// 物理键翻成功能认的键。`chord` 是带上按着的修饰键后的名字。键绑给了某个动作，
+/// 就当成那个动作的原键；键原本属于某个动作、现在被改走了，就当没按（`None`）；其余键原样放行。
+pub fn translate(binds: &KeyBinds, key: KeyCode, chord: &str, window: bool) -> Option<KeyCode> {
+    if let Some(a) = action_for(binds, chord, window) {
         return canonical(a);
     }
     if ACTIONS.iter().any(|a| canonical(a.0) == Some(key)) {
@@ -85,20 +100,24 @@ pub fn translate(binds: &KeyBinds, key: KeyCode) -> Option<KeyCode> {
 mod tests {
     use super::*;
 
+    fn go(b: &KeyBinds, key: KeyCode) -> Option<KeyCode> {
+        translate(b, key, &format!("{key:?}"), false)
+    }
+
     #[test]
     fn rebound_keys_act_as_the_original_and_vacated_keys_do_nothing() {
         let mut b = KeyBinds::default();
-        assert_eq!(translate(&b, KeyCode::KeyW), Some(KeyCode::KeyW));
+        assert_eq!(go(&b, KeyCode::KeyW), Some(KeyCode::KeyW));
         b.rebind(Action::Forward, "ArrowUp");
         b.rebind(Action::ProbePanel, "F9");
-        assert_eq!(translate(&b, KeyCode::ArrowUp), Some(KeyCode::KeyW));
-        assert_eq!(translate(&b, KeyCode::F9), Some(KeyCode::F6));
+        assert_eq!(go(&b, KeyCode::ArrowUp), Some(KeyCode::KeyW));
+        assert_eq!(go(&b, KeyCode::F9), Some(KeyCode::F6));
         // 原键空出来：W 和 F6 不再触发。
-        assert_eq!(translate(&b, KeyCode::KeyW), None);
-        assert_eq!(translate(&b, KeyCode::F6), None);
+        assert_eq!(go(&b, KeyCode::KeyW), None);
+        assert_eq!(go(&b, KeyCode::F6), None);
         // 与动作无关的键原样放行。
-        assert_eq!(translate(&b, KeyCode::KeyT), Some(KeyCode::KeyT));
-        assert_eq!(translate(&b, KeyCode::Digit3), Some(KeyCode::Digit3));
+        assert_eq!(go(&b, KeyCode::KeyT), Some(KeyCode::KeyT));
+        assert_eq!(go(&b, KeyCode::Digit3), Some(KeyCode::Digit3));
     }
 
     #[test]
@@ -107,23 +126,41 @@ mod tests {
         b.rebind(Action::Slot(0), "KeyZ");
         b.rebind(Action::Map, "KeyN");
         b.rebind(Action::Chat, "Enter");
-        assert_eq!(translate(&b, KeyCode::KeyZ), Some(KeyCode::Digit1));
-        assert_eq!(translate(&b, KeyCode::Digit1), None);
-        assert_eq!(translate(&b, KeyCode::KeyN), Some(KeyCode::KeyM));
-        assert_eq!(translate(&b, KeyCode::KeyM), None);
+        assert_eq!(go(&b, KeyCode::KeyZ), Some(KeyCode::Digit1));
+        assert_eq!(go(&b, KeyCode::Digit1), None);
+        assert_eq!(go(&b, KeyCode::KeyN), Some(KeyCode::KeyM));
+        assert_eq!(go(&b, KeyCode::KeyM), None);
         // 默认的鼠标键认作攻击与使用，改到键盘键后键盘键也认。
-        assert_eq!(pointer_action(&b, "MouseLeft"), Some(Action::Attack));
-        assert_eq!(pointer_action(&b, "MouseMiddle"), Some(Action::PickBlock));
+        assert_eq!(pointer_action(&b, "MouseLeft", false), Some(Action::Attack));
+        assert_eq!(
+            pointer_action(&b, "MouseMiddle", false),
+            Some(Action::PickBlock)
+        );
         b.rebind(Action::Attack, "KeyX");
-        assert_eq!(pointer_action(&b, "KeyX"), Some(Action::Attack));
-        assert_eq!(translate(&b, KeyCode::KeyX), None);
+        assert_eq!(pointer_action(&b, "KeyX", false), Some(Action::Attack));
+        assert_eq!(go(&b, KeyCode::KeyX), None);
         // 截图默认 F2，可改键。
         b.rebind(Action::Screenshot, "F10");
-        assert_eq!(translate(&b, KeyCode::F10), Some(KeyCode::F2));
-        assert_eq!(translate(&b, KeyCode::F2), None);
+        assert_eq!(go(&b, KeyCode::F10), Some(KeyCode::F2));
+        assert_eq!(go(&b, KeyCode::F2), None);
         // 鼠标键绑给走路时，翻成走路的原键。
         b.rebind(Action::Forward, "MouseMiddle");
-        assert_eq!(mapped_key(&b, "MouseMiddle"), Some(KeyCode::KeyW));
+        assert_eq!(mapped_key(&b, "MouseMiddle", false), Some(KeyCode::KeyW));
         assert_eq!(mouse_name(winit::event::MouseButton::Other(7)), "Mouse7");
+    }
+
+    #[test]
+    fn chords_win_over_plain_keys_only_when_bound() {
+        let mut b = KeyBinds::default();
+        let chord = |key, name| translate(&b, key, name, false);
+        // 没绑的组合落回单键：潜行时照样能走、Ctrl+Q 照样是丢出。
+        assert_eq!(chord(KeyCode::KeyQ, "Ctrl+KeyQ"), Some(KeyCode::KeyQ));
+        b.rebind(Action::Map, "Ctrl+KeyQ");
+        let chord = |key, name| translate(&b, key, name, false);
+        assert_eq!(chord(KeyCode::KeyQ, "Ctrl+KeyQ"), Some(KeyCode::KeyM));
+        assert_eq!(chord(KeyCode::KeyQ, "KeyQ"), Some(KeyCode::KeyQ));
+        // 解绑后原键失效。
+        b.keymap_mut().unbind(&Action::Drop.id());
+        assert_eq!(translate(&b, KeyCode::KeyQ, "KeyQ", false), None);
     }
 }

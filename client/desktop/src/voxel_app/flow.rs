@@ -23,7 +23,7 @@ impl Play {
             // 失去捕获时松开的键收不到，清掉才不会松键后继续走。
             self.keys.clear();
             self.sprint_tap = false;
-            self.ctrl = [false; 2];
+            self.input.clear();
             self.overlay.show_players = false;
         }
     }
@@ -55,6 +55,8 @@ impl Play {
                 self.save_settings_now();
             }
             UiAction::Dispose { recover } => self.vui.apply_disposal(&mut self.game, recover),
+            UiAction::RunAction(id) => self.run_action(&id),
+            UiAction::WheelChanged(_) => self.save_settings_now(),
             UiAction::SaveGame => self.save(),
             UiAction::QuitToTitle => {
                 self.save_on_exit();

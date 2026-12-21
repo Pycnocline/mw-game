@@ -1,15 +1,18 @@
 //! 准星信息面板：每帧算出要显示的行，F7 开关。
 
+use super::quick::Looked;
 use super::Play;
 use mw_items::ItemId;
 use mw_play::FrameOutput;
 use mw_ui::LookCard;
+use mw_world::{BlockPos, BlockRegistry};
 use std::time::Duration;
 
 impl Play {
     /// 算出本帧的准星信息卡交给界面。面板关着时没有卡；掉落物比目标方块近时显示掉落物。
     /// 按住 Shift（`expand`）展开详细行。顺便把“物品高级提示”开关同步给界面。
     pub(super) fn update_look(&mut self, out: &FrameOutput, expand: bool) {
+        self.note_looked_at(out);
         let settings = &self.vui.ui.ui.settings;
         mw_ui::tips::set_advanced(settings.advanced_tips);
         let card = settings
@@ -17,6 +20,19 @@ impl Play {
             .then(|| self.look_card(out, expand))
             .flatten();
         self.vui.ui.ui.set_look(card);
+    }
+
+    /// 记下准星指着什么（与信息面板开关无关），交互菜单按它列项。
+    fn note_looked_at(&mut self, out: &FrameOutput) {
+        let held = self.vui.ui.with_survival(|s| mw_play::held_mining_tool(s));
+        self.looked_at = out.target.and_then(|hit| {
+            let info = self.game.look_info_held(out.target, false, held)?;
+            let pos = [hit.cell.x, hit.cell.y, hit.cell.z];
+            let block = self.game.block(BlockPos::new(pos[0], pos[1], pos[2]))?;
+            let name = self.game.registry().def(block)?.name.clone();
+            let title = info.lines.first()?.clone();
+            Some(Looked::new(title, info.icon.map(ItemId), name, pos))
+        });
     }
 
     fn look_card(&mut self, out: &FrameOutput, expand: bool) -> Option<LookCard> {

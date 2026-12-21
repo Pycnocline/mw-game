@@ -1,11 +1,12 @@
 //! 暂停菜单和设置页。
 
+mod keys;
 mod nav;
 
 use crate::action::UiAction;
 use crate::draw::{Align, DrawList, Rect};
-use crate::input::{Button, Key, UiEvent};
-use crate::keys_page::{is_left_press, KeysPage};
+use crate::input::{is_left_press, Button, Key, UiEvent};
+use crate::keys_page::KeysPage;
 use crate::pad_binds_page::PadBindsPage;
 use crate::settings::Settings;
 use crate::settings_page::{Outcome, SettingsPage};
@@ -104,19 +105,9 @@ impl Menu {
         (0..rows).find(|&i| self.row(rows, i).contains(self.pointer.0, self.pointer.1))
     }
 
-    /// 按键页正在等新键。窗口层此时应把下一个物理键交给 `bind_key`，而不是当作游戏输入。
-    pub fn listening(&self) -> bool {
-        self.page == Page::Keys && self.keys.listening.is_some()
-    }
-
     /// 手柄改键页正在等新手柄键。
     pub fn listening_pad(&self) -> bool {
         self.page == Page::PadBinds && self.pad_binds.listening.is_some()
-    }
-
-    /// 把物理键名（`KeyE` 这类）绑给正在等待的动作。
-    pub fn bind_key(&mut self, key: &str) -> Vec<UiAction> {
-        self.keys.bind(key, &mut self.settings)
     }
 
     /// 把通用手柄按键绑给手柄改键页中正在等待的动作。
@@ -148,9 +139,7 @@ impl Menu {
 
     pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
         if self.page == Page::Keys {
-            if let Some(actions) = self.keys_nav_event(ev) {
-                return actions;
-            }
+            return self.keys_event(ev);
         } else if self.page == Page::PadBinds {
             if let Some(actions) = self.pad_binds_nav_event(ev) {
                 return actions;
@@ -170,29 +159,11 @@ impl Menu {
                 self.page = Page::Main;
                 vec![]
             }
-            (UiEvent::Key(Key::Escape), Page::Keys) => {
-                if self.keys.listening.take().is_none() {
-                    self.page = Page::Settings;
-                }
-                vec![]
-            }
             (UiEvent::Key(Key::Escape), Page::PadBinds) => {
                 if self.pad_binds.listening.take().is_none() {
                     self.page = Page::Settings;
                 }
                 vec![]
-            }
-            (UiEvent::Press { button, .. }, Page::Keys) if self.keys.listening.is_some() => {
-                self.keys.mouse(button, &mut self.settings);
-                vec![UiAction::SettingsChanged(self.settings.clone())]
-            }
-            (ev, Page::Keys) if is_left_press(&ev) => {
-                match self.keys.click(self.size, self.pointer, &mut self.settings) {
-                    Some(true) => self.page = Page::Settings,
-                    Some(false) => {}
-                    None => self.keys.listening = None,
-                }
-                vec![UiAction::SettingsChanged(self.settings.clone())]
             }
             (ev, Page::PadBinds) if is_left_press(&ev) => {
                 match self

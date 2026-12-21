@@ -107,6 +107,8 @@ impl GameUi {
             Screen::Recipes(_) | Screen::Label(_) | Screen::Vault(_) => true,
             Screen::Creative(c) => c.typing() || self.ui.dock_typing(),
             Screen::Route(r) => r.typing(),
+            Screen::Menu(_) => self.ui.keys_typing(),
+            Screen::Quick(q) => q.typing(),
             _ => self.ui.dock_typing(),
         }
     }
@@ -132,6 +134,22 @@ impl GameUi {
 
     pub fn paused(&self) -> bool {
         self.active && self.ui.pauses_game()
+    }
+
+    /// 轮盘键松开：轮盘开着时执行指着的那一格。
+    pub fn release_wheel(&mut self) {
+        let got = self.ui.release_wheel();
+        self.actions.extend(got);
+    }
+
+    /// 打开某个物品的配方页。
+    pub fn open_recipes_for(&mut self, item: mw_items::ItemId, uses: bool) {
+        let data = Data {
+            items: &self.items,
+            recipes: &self.recipes,
+        };
+        self.ui.open_recipes_for(&data, item, uses);
+        self.actions.push(UiAction::Opened);
     }
 
     /// 取走本帧积累的、需要游戏处理的动作。

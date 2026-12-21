@@ -7,42 +7,32 @@ mod common;
 use common::*;
 
 #[test]
-fn defaults_rebinding_swaps_conflicts_and_old_files_still_load() {
+fn defaults_rebinding_conflicts_unbinding_and_save_format() {
     let mut k = KeyBinds::default();
     assert_eq!(k.key(Action::Forward), "KeyW");
     assert_eq!(k.action_of("F6"), Some(Action::ProbePanel));
-    // 绑到空闲键：只改这一个。
     assert_eq!(k.rebind(Action::Forward, "ArrowUp"), None);
     assert_eq!(k.action_of("KeyW"), None);
-    // 绑到别人的键：两者互换。
+    // 撞键不互换：两个都留着，报出被撞的那个。
     assert_eq!(k.rebind(Action::Back, "ArrowUp"), Some(Action::Forward));
-    assert_eq!(k.key(Action::Forward), "KeyS");
+    assert_eq!(k.key(Action::Forward), "ArrowUp");
     assert_eq!(k.key(Action::Back), "ArrowUp");
+    // 设置文件只存改过的键。
+    let json = serde_json::to_value(&k).unwrap();
+    assert_eq!(json["overrides"].as_object().unwrap().len(), 2);
+    let again: KeyBinds = serde_json::from_value(json).unwrap();
+    assert_eq!(again, k);
+    k.keymap_mut().unbind(&Action::Jump.id());
+    assert_eq!(k.key(Action::Jump), "");
     k.reset();
     assert_eq!(k, KeyBinds::default());
-    // 旧设置文件没有按键字段；字段被改坏时回落默认。
     let s: Settings = serde_json::from_str(r#"{"fov":80.0}"#).unwrap();
     assert_eq!(s.keys.key(Action::LookPanel), "F7");
-    let bad: KeyBinds = serde_json::from_str(r#"{"keys":["KeyZ"]}"#).unwrap();
-    assert_eq!(bad.key(Action::Jump), "Space");
-    assert_eq!(bad.key(Action::Screenshot), "F2");
-    assert_eq!(bad.key(Action::PickBlock), "MouseMiddle");
-    assert_eq!(bad.key(Action::Forward), "KeyZ");
-    // 只有旧版 16 个动作的文件：保留已改的键，新动作取默认，再改键时补齐。
-    let mut old = KeyBinds::default();
-    old.rebind(Action::Forward, "ArrowUp");
-    let mut json: serde_json::Value = serde_json::to_value(&old).unwrap();
-    json["keys"].as_array_mut().unwrap().truncate(16);
-    let mut old: KeyBinds = serde_json::from_value(json).unwrap();
-    assert_eq!(old.key(Action::Forward), "ArrowUp");
-    assert_eq!(old.key(Action::Slot(4)), "Digit5");
-    assert_eq!(old.key(Action::Attack), "MouseLeft");
-    assert_eq!(old.rebind(Action::Map, "KeyN"), None);
-    assert_eq!(old.key(Action::Map), "KeyN");
-    // 鼠标键与功能键的显示。
+    // 鼠标键、组合键与功能键的显示。
     assert_eq!(key_label("MouseMiddle"), "鼠标中键");
+    assert_eq!(key_label("Ctrl+Shift+KeyG"), "Ctrl+Shift+G");
+    assert_eq!(key_label(""), "未绑定");
     assert_eq!(key_label("Slash"), "/");
-    assert_eq!(key_label("KeyE"), "E");
     assert_eq!(key_label("ShiftLeft"), "左Shift");
     assert_eq!(function_hint(&k), "F1 HUD · F3 调试 · F6 探针 · F7 信息");
 }
@@ -104,20 +94,15 @@ fn keys_page_rebinds_a_function_key_and_saves_it_in_settings() {
     click(&mut ui, &mut p, (at.0, at.1 + 8.0));
     list = DrawList::default();
     ui.draw(&d, &p, None, &mut list);
-    // 分组依次是 移动、界面、功能键：点两次“切换到”。
-    for _ in 0..2 {
-        let at = center(
-            &list,
-            if list.texts().any(|t| t == "切换到：界面") {
-                "切换到：界面"
-            } else {
-                "切换到：功能键"
-            },
-        );
-        click(&mut ui, &mut p, (at.0, at.1 + 8.0));
-        list = DrawList::default();
-        ui.draw(&d, &p, None, &mut list);
+    // 用搜索框把列表缩到一行。
+    let at = center(&list, "搜索动作");
+    click(&mut ui, &mut p, (at.0, at.1 + 6.0));
+    assert!(ui.keys_typing());
+    for c in "探针".chars() {
+        ui.event(&UiEvent::Char(c), &d, &mut p, None);
     }
+    list = DrawList::default();
+    ui.draw(&d, &p, None, &mut list);
     let row = center(&list, "探针面板");
     // 行文字在行左侧，点击行中间。
     click(&mut ui, &mut p, (row.0 + 60.0, row.1 + 6.0));
@@ -140,7 +125,7 @@ fn keys_page_rebinds_a_function_key_and_saves_it_in_settings() {
 }
 
 #[test]
-fn a_mouse_button_can_be_bound_and_swaps_with_the_one_it_takes() {
+fn a_mouse_button_can_be_bound_and_a_taken_one_is_reported() {
     let w = world();
     let d = Data {
         items: &w.items,
@@ -172,18 +157,18 @@ fn a_mouse_button_can_be_bound_and_swaps_with_the_one_it_takes() {
     press(&mut ui, &mut p, (at.0, at.1 + 8.0), Button::Left);
     let at = center(&draw(&ui, &p), "按键设置…");
     press(&mut ui, &mut p, (at.0, at.1 + 8.0), Button::Left);
-    // 走到“鼠标”分组：移动 → 界面 → 功能键 → 快捷栏 → 鼠标。
-    for next in ["界面", "功能键", "快捷栏", "鼠标"] {
-        let at = center(&draw(&ui, &p), &format!("切换到：{next}"));
-        press(&mut ui, &mut p, (at.0, at.1 + 8.0), Button::Left);
+    let at = center(&draw(&ui, &p), "搜索动作");
+    press(&mut ui, &mut p, (at.0, at.1 + 6.0), Button::Left);
+    for c in "攻击".chars() {
+        ui.event(&UiEvent::Char(c), &d, &mut p, None);
     }
     let row = center(&draw(&ui, &p), "攻击 / 挖掘");
     press(&mut ui, &mut p, (row.0 + 60.0, row.1 + 6.0), Button::Left);
     assert!(ui.listening_key());
     press(&mut ui, &mut p, (0.0, 0.0), Button::Middle);
     assert_eq!(ui.settings.keys.key(Action::Attack), "MouseMiddle");
-    // 鼠标键被占用时与原键互换。
+    // 鼠标键被占用时两边都留着，页面标红。
     let mut k = KeyBinds::default();
     assert_eq!(k.rebind(Action::Attack, "MouseRight"), Some(Action::Use));
-    assert_eq!(k.key(Action::Use), "MouseLeft");
+    assert_eq!(k.key(Action::Use), "MouseRight");
 }

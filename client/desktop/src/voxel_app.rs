@@ -19,12 +19,14 @@ mod flow;
 mod flow_pad;
 mod gamepad;
 mod input;
+mod keymap_file;
 mod life;
 mod lookat;
 mod open;
 mod pacing;
 mod pick;
 mod players;
+mod quick;
 mod remote;
 mod remote_chat;
 mod remote_inv;
@@ -68,8 +70,14 @@ struct Play {
     free: bool,
     ime: bool,
     sprint_tap: bool,
-    /// 物理左右 Ctrl 是否按下，和疾跑绑定无关（Ctrl+Q 整组丢弃用）。
-    ctrl: [bool; 2],
+    /// 准星指着的东西，交互菜单用。
+    looked_at: Option<quick::Looked>,
+    /// 扩展登记的动作与订阅。
+    extensions: mw_keymap::Extensions,
+    /// 交互菜单打开时指着的物品。
+    interact_item: Option<mw_items::ItemId>,
+    /// 按着的修饰键与按下时的翻译结果，和疾跑绑定无关（Ctrl+Q 整组丢弃用）。
+    input: binds::InputState,
     /// 输入法正在组字：这时的回车、方向键属于输入法，不能提交命令。
     preedit: bool,
     cursor: (f32, f32),
@@ -199,6 +207,7 @@ impl Play {
         for action in self.vui.take_actions() {
             self.ui_action(events, action);
         }
+        self.serve_keymap_request();
         if let Some(action) = self.overlay.take_net_action() {
             self.handle_net_action(action);
         }

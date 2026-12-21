@@ -19,6 +19,21 @@ impl TitleScene {
         }
     }
 
+    /// 处理标题设置按键页上的导出导入。
+    pub(super) fn serve_keymap_request(&mut self) {
+        let Some(request) = self.title.take_keymap_request() else {
+            return;
+        };
+        let export = self.title.export_keys();
+        let title = &mut self.title;
+        let (note, imported) =
+            crate::voxel_app::keymap_file::serve(request, export, |t| title.import_keys(t));
+        title.set_keymap_note(note);
+        if imported {
+            self.save_title_settings();
+        }
+    }
+
     /// 在交给 egui 前拦截改键监听期间的键盘与侧键输入，并更新提示模式。
     ///
     /// 返回 `true` 表示本次事件已被改键逻辑消费，不应再送入界面翻译器。
@@ -27,16 +42,16 @@ impl TitleScene {
             WindowEvent::Focused(false) => self.pad.reset(),
             WindowEvent::KeyboardInput { event, .. } => {
                 self.pad.notify_keyboard_mouse();
-                if event.state == ElementState::Pressed
-                    && !event.repeat
-                    && self.title.listening_key()
-                {
-                    if let PhysicalKey::Code(raw) = event.physical_key {
-                        if raw != KeyCode::Escape {
-                            self.title.bind_key(&format!("{raw:?}"));
+                if let PhysicalKey::Code(raw) = event.physical_key {
+                    let down = event.state == ElementState::Pressed;
+                    self.input.track(raw, down);
+                    if self.title.listening_key() && raw != KeyCode::Escape {
+                        if let Some(name) = self.input.capture(raw, down).filter(|_| !event.repeat)
+                        {
+                            self.title.bind_key(&name);
                             self.save_title_settings();
-                            return true;
                         }
+                        return true;
                     }
                 }
             }

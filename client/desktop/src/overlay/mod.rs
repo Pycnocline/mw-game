@@ -162,6 +162,11 @@ impl Overlay {
             .with(modal, Layer::Modal, "net")
     }
 
+    /// 让本帧的按键和文字不进物品界面（用按键弹出带搜索框的页面时）。
+    pub fn swallow_keys(&mut self) {
+        self.swallow = true;
+    }
+
     /// 本帧是否该把按键挡在物品界面之外；读一次就清掉。
     pub fn take_swallow(&mut self) -> bool {
         std::mem::take(&mut self.swallow) || self.captures()

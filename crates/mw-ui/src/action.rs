@@ -58,6 +58,10 @@ pub enum UiAction {
     Dispose {
         recover: bool,
     },
+    /// 玩家在轮盘、交互菜单或动作搜索里选了一个动作；宿主按 id 执行。
+    RunAction(String),
+    /// 轮盘摆法改了，设置里已换上新的，宿主落盘。
+    WheelChanged(Vec<String>),
     SaveGame,
     QuitToTitle,
     ExitGame,

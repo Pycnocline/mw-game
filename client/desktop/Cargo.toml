@@ -35,6 +35,7 @@ mw-stream = { path = "../stream" }
 mw-world = { path = "../../crates/mw-world" }
 mw-graphics = { path = "../graphics" }
 mw-uipaint = { path = "../uipaint" }
+mw-keymap = { path = "../../crates/mw-keymap" }
 mw-ui = { path = "../../crates/mw-ui" }
 mw-telemetry = { path = "../../crates/mw-telemetry" }
 mw-crashdump = { path = "../../crates/mw-crashdump" }
