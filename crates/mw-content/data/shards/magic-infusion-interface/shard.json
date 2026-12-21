@@ -1,0 +1,80 @@
+{
+ "group": "magic-infusion-interface",
+ "entries": [
+  {
+   "id": "base:infusion_table_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "supply": "hand_placed_tank",
+    "rate_per_s": 5,
+    "first_piece": true
+   }
+  },
+  {
+   "id": "base:infusion_table_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "supply": "port_and_pipe",
+    "rate_per_s": 10
+   }
+  },
+  {
+   "id": "base:infusion_table_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "supply": "storage_network",
+    "automation": "robot_arm",
+    "full_auto": true
+   }
+  },
+  {
+   "id": "base:essence_tank",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "capacity": 64,
+    "kinds_per_tank": 1
+   }
+  },
+  {
+   "id": "base:essence_tank_reinforced",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "capacity": 256,
+    "kinds_per_tank": 1,
+    "rate_same_as": "base:essence_tank"
+   }
+  },
+  {
+   "id": "base:infusion_frame_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "decor": true,
+    "changes_function": false
+   }
+  },
+  {
+   "id": "base:infusion_frame_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "decor": true,
+    "changes_function": false
+   }
+  },
+  {
+   "id": "base:infusion_frame_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "decor": true,
+    "changes_function": false
+   }
+  }
+ ]
+}
