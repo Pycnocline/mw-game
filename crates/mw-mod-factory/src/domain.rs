@@ -69,7 +69,11 @@ pub fn check_in(view: &dyn FactoryRead, intent: &Intent) -> Result<Checked<Plan>
     }
     let plan = plan_of(view, &FactoryStage::default(), &intent.op)?;
     let n = i64::from(plan.op.n);
-    let delta = if plan.op.kind == Kind::Take { -n } else { n };
+    let delta = if matches!(plan.op.kind, Kind::Take | Kind::Withdraw) {
+        -n
+    } else {
+        n
+    };
     let mut ledger = Ledger::default();
     // 选配方不动库存，不记账。
     if plan.op.kind != Kind::Choose {

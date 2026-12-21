@@ -217,3 +217,18 @@ fn choosing_a_recipe_goes_through_the_journal_path_and_shows_in_the_window() {
     send(&mut st, 3, &cmd(Kind::Choose, &recipe_item(None), 1, 0)).unwrap();
     assert_eq!(window(&st).choice, None);
 }
+
+#[test]
+fn withdrawing_gives_the_input_stock_back_and_never_more_than_is_there() {
+    let mut st = state(10);
+    send(&mut st, 1, &cmd(Kind::Insert, "copper_ore", 4, 0)).unwrap();
+    let in_machine = ore_in_machine(st.factory.as_mut().unwrap());
+    assert!(in_machine > 0);
+    send(&mut st, 2, &cmd(Kind::Withdraw, "copper_ore", 100, 0)).unwrap();
+    assert_eq!(ore_in_machine(st.factory.as_mut().unwrap()), 0);
+    assert_eq!(in_bag(&st), 10, "一件不多一件不少");
+    assert!(
+        send(&mut st, 3, &cmd(Kind::Withdraw, "copper_ore", 1, 0)).is_err(),
+        "没有存货了"
+    );
+}

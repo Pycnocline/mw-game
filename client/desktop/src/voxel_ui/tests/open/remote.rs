@@ -1,7 +1,6 @@
 //! 联机机器窗口：服务端内容装进窗口，格子里的变化翻成工厂命令。
 
 use super::*;
-use crate::voxel_ui::{MachineCmd, KIND_TAKE};
 use mw_play::{GeneratorWindow, MachineWindow, WindowState};
 
 fn window(inputs: &[(&str, u32)], outputs: &[(&str, u32)]) -> MachineWindow {
@@ -88,15 +87,4 @@ fn a_free_generator_window_has_no_slots_to_command() {
         &|_| {},
     );
     assert!(vui.take_machine_cmds().is_empty());
-}
-
-#[test]
-fn command_kinds_match_the_wire_codes() {
-    let cmd = MachineCmd {
-        pos: [1, 2, 3],
-        kind: KIND_TAKE,
-        item: "gear".into(),
-        count: 2,
-    };
-    assert_eq!(cmd.kind, 2);
 }

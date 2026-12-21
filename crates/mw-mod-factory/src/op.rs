@@ -9,18 +9,21 @@ pub enum Kind {
     Fuel,
     /// 从机器输出口取出物品。
     Take,
+    /// 把输入口里的物品取回背包。
+    Withdraw,
     /// 给机器指定配方：物品名是 [`recipe_item`] 的编码，件数固定为 1，不动任何库存。
     Choose,
 }
 
 impl Kind {
-    /// 线上与日志里的一字节编码：0 放入、1 加燃料、2 取走、3 选配方。
+    /// 线上与日志里的一字节编码：0 放入、1 加燃料、2 取走、3 选配方、4 从输入口取回。
     pub fn code(self) -> u8 {
         match self {
             Self::Insert => 0,
             Self::Fuel => 1,
             Self::Take => 2,
             Self::Choose => 3,
+            Self::Withdraw => 4,
         }
     }
 
@@ -31,6 +34,7 @@ impl Kind {
             1 => Self::Fuel,
             2 => Self::Take,
             3 => Self::Choose,
+            4 => Self::Withdraw,
             _ => return None,
         })
     }

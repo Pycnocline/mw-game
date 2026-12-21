@@ -5,7 +5,7 @@ mod generator;
 mod remote;
 
 pub(super) use remote::RemoteMachine;
-pub use remote::{MachineCmd, KIND_CHOOSE, KIND_TAKE};
+pub use remote::MachineCmd;
 
 use super::{title, VoxelUi};
 use mw_items::ItemId;

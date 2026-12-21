@@ -109,7 +109,7 @@ fn check_player(
     let FactoryOp { kind, item, n, .. } = &plan.op;
     let key = key_of(item);
     let op = match kind {
-        Kind::Take => Op::Give { key, count: *n },
+        Kind::Take | Kind::Withdraw => Op::Give { key, count: *n },
         Kind::Insert | Kind::Fuel => Op::Take { key, count: *n },
         // 选配方与背包无关。
         Kind::Choose => return player_part(&v.base, req.player, Vec::new(), &mut plans.base),

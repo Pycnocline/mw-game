@@ -10,8 +10,16 @@ use mw_ui::machine::{MachineModel, MachineSpec};
 use mw_ui::machine_recipe::RecipePick;
 use std::collections::BTreeMap;
 
-/// 一帧的差额：(放入或加燃料, 取走)，各为 (物品编号, 件数)。
-pub(super) type Deltas = (Vec<(u32, u32)>, Vec<(u32, u32)>);
+/// 一帧的差额，各为 (物品编号, 件数)。
+#[derive(Default)]
+pub(super) struct Deltas {
+    /// 放入或加燃料。
+    pub put: Vec<(u32, u32)>,
+    /// 从输出口取走。
+    pub took: Vec<(u32, u32)>,
+    /// 从输入口取回。
+    pub withdrawn: Vec<(u32, u32)>,
+}
 
 /// 窗口形态：普通机器、烧燃料的发电机、没有油箱的免费电源。
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -130,7 +138,7 @@ impl Adapter {
         }
     }
 
-    /// 画完这一帧后与摆进去时相比的差额：(放入或加燃料, 取走)，按物品编号。
+    /// 画完这一帧后与摆进去时相比的差额。
     pub(super) fn deltas(&self) -> Deltas {
         let diff = |now: BTreeMap<u32, u32>, was: &BTreeMap<u32, u32>, grew: bool| {
             let mut out = Vec::new();
@@ -154,10 +162,16 @@ impl Adapter {
             _ => totals(&self.slots, 0..IN_SLOTS),
         };
         let output = totals(&self.slots, IN_SLOTS..IN_SLOTS + OUT_SLOTS);
-        (
-            diff(input, &self.shown_in, true),
-            diff(output, &self.shown_out, false),
-        )
+        Deltas {
+            put: diff(input.clone(), &self.shown_in, true),
+            // 油箱格只是中转，没有“存货”可取回。
+            withdrawn: if self.shape == Shape::Machine {
+                diff(input, &self.shown_in, false)
+            } else {
+                Vec::new()
+            },
+            took: diff(output, &self.shown_out, false),
+        }
     }
 }
 

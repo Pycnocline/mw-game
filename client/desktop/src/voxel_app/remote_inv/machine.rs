@@ -3,7 +3,7 @@
 
 use super::RemoteInv;
 use crate::voxel_app::Play;
-use crate::voxel_ui::{MachineCmd, VoxelUi, KIND_CHOOSE, KIND_TAKE};
+use crate::voxel_ui::{MachineCmd, VoxelUi};
 use mw_net::{NetSession, SessionCmd};
 use mw_ui::i18n::{tr, tr_args};
 use mw_world::BlockPos;
@@ -72,10 +72,7 @@ pub(super) fn forward(session: &NetSession, vui: &mut VoxelUi, inv: &mut RemoteI
 
 fn send_all(session: &NetSession, inv: &mut RemoteInv, cmds: Vec<MachineCmd>) {
     // 放入与加燃料取的是背包里的东西；光标上拿着的那堆服务端还算在光标里，先收回背包。
-    if cmds
-        .iter()
-        .any(|c| c.kind != KIND_TAKE && c.kind != KIND_CHOOSE)
-    {
+    if cmds.iter().any(MachineCmd::takes_from_bag) {
         if let Some(key) = session.send(SessionCmd::GridClear) {
             inv.pending.insert(key);
         }

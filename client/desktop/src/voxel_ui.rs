@@ -21,7 +21,7 @@ use mw_world::BlockRegistry;
 use title::title;
 pub use window_ops::translate_each;
 #[cfg(feature = "factory")]
-pub use machine::{MachineCmd, KIND_CHOOSE, KIND_TAKE};
+pub use machine::MachineCmd;
 
 pub struct VoxelUi {
     pub ui: GameUi,

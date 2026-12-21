@@ -51,6 +51,7 @@ impl FactoryRead for FactoryView<'_> {
         match kind {
             Kind::Insert => ind.read_machine(at(pos), |m| m.input.space(id)),
             Kind::Take => ind.read_machine(at(pos), |m| m.output.count(id)),
+            Kind::Withdraw => ind.read_machine(at(pos), |m| m.input.count(id)),
             Kind::Choose => None,
             Kind::Fuel => {
                 let gen = ind.generator_status(at(pos))?;
@@ -90,6 +91,9 @@ impl FactoryState {
                 Kind::Take => self
                     .industry
                     .with_machine(at(op.pos), |m| m.output.extract(id, op.n)),
+                Kind::Withdraw => self
+                    .industry
+                    .with_machine(at(op.pos), |m| m.input.extract(id, op.n)),
                 Kind::Fuel => {
                     let key = op.item.strip_prefix("base:").unwrap_or(&op.item);
                     Some(self.industry.add_fuel(at(op.pos), key, op.n))

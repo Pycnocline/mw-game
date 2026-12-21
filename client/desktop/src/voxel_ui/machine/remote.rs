@@ -18,6 +18,8 @@ pub const KIND_INSERT: u8 = 0;
 pub const KIND_FUEL: u8 = 1;
 /// 从机器输出口取走。
 pub const KIND_TAKE: u8 = 2;
+/// 把输入口里的物品取回背包。
+pub const KIND_WITHDRAW: u8 = 4;
 /// 给机器指定配方，物品名用 `mw_play::recipe_item` 编码。
 pub const KIND_CHOOSE: u8 = 3;
 
@@ -50,6 +52,13 @@ fn merged(
         .into_iter()
         .map(|(id, n)| (items.get(ItemId(id)).key.clone(), n))
         .collect()
+}
+
+impl MachineCmd {
+    /// 命令要从背包里拿东西（放入、加燃料），发之前得先把光标上的物品收回背包。
+    pub fn takes_from_bag(&self) -> bool {
+        matches!(self.kind, KIND_INSERT | KIND_FUEL)
+    }
 }
 
 impl VoxelUi {
@@ -112,7 +121,7 @@ impl VoxelUi {
             ui.run_with(c, Some(&mut adapter));
             extra(c);
         });
-        let (put, took) = adapter.deltas();
+        let delta = adapter.deltas();
         let items = self.ui.items();
         let key = |id: u32| items.get(ItemId(id)).key.clone();
         let at = [pos.x, pos.y, pos.z];
@@ -121,10 +130,17 @@ impl VoxelUi {
         } else {
             KIND_INSERT
         };
-        let cmds = put
+        let cmds = delta
+            .put
             .into_iter()
             .map(|(id, n)| (put_kind, id, n))
-            .chain(took.into_iter().map(|(id, n)| (KIND_TAKE, id, n)))
+            .chain(delta.took.into_iter().map(|(id, n)| (KIND_TAKE, id, n)))
+            .chain(
+                delta
+                    .withdrawn
+                    .into_iter()
+                    .map(|(id, n)| (KIND_WITHDRAW, id, n)),
+            )
             .map(|(kind, id, count)| MachineCmd {
                 pos: at,
                 kind,
