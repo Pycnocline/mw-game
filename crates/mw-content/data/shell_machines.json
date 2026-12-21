@@ -468,6 +468,24 @@
    "output_cap": 64
   },
   {
+   "block": "base:port_supply",
+   "station": "smelter_port",
+   "tier": 1,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0
+  },
+  {
+   "block": "base:port_exhaust",
+   "station": "smelter_port",
+   "tier": 1,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 64
+  },
+  {
    "block": "base:port_fluid_in_t1",
    "station": "smelter_port",
    "tier": 1,

@@ -62,3 +62,66 @@ fn port_and_cooler_machine_rows_follow_the_balance_table() {
         assert_eq!(m["slots"], want, "{tier} 档");
     }
 }
+
+#[test]
+fn the_warm_water_return_recipe_matches_the_balance_table_and_conserves_volume() {
+    use mw_content::shard_items::warm_return_balance as ret;
+    let d: serde_json::Value = serde_json::from_str(mw_content::CHEM1_JSON).unwrap();
+    let r = d["fluid_recipes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["key"] == "recover_coolant")
+        .expect("暖水回流配方");
+    assert_eq!(r["station"], ret::STATION);
+    assert_eq!(
+        r["inputs"],
+        serde_json::json!([["warm_water", ret::BATCH_ML]])
+    );
+    // 体积一比一：暖水进多少，冷却液出多少。
+    assert_eq!(
+        r["outputs"],
+        serde_json::json!([["coolant", ret::BATCH_ML]])
+    );
+    assert_eq!(
+        (r["time_ms"].as_u64(), r["energy"].as_u64()),
+        (Some(ret::TIME_MS as u64), Some(ret::ENERGY as u64))
+    );
+    // 一批正好是冷却器一块热锭放出的暖水量。
+    assert_eq!(
+        ret::BATCH_ML,
+        mw_content::shard_items::cooler_timing().unwrap().coolant_ml
+    );
+    // 一档蒸馏釜的入罐收这种暖水（罐容足够放下一批）。
+    let m = d["machines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["station"] == ret::STATION)
+        .unwrap();
+    assert!(m["tanks_in"][0].as_u64().unwrap() >= ret::BATCH_ML as u64);
+}
+
+#[test]
+fn supply_and_exhaust_port_rows_follow_the_balance_table_and_the_new_items_exist() {
+    // 耗材口的入料容量对每种物品默认 0，由炉子给耐火砖与炉衬开容量；排放口只出不进。
+    let supply = machine("base:port_supply");
+    assert_eq!(
+        (supply["input_cap"].as_u64(), supply["output_cap"].as_u64()),
+        (Some(0), Some(0))
+    );
+    let exhaust = machine("base:port_exhaust");
+    assert_eq!(exhaust["input_cap"], 0);
+    assert_eq!(exhaust["output_cap"], bal::SUPPLY_CAP);
+    // 烟尘、耐火砖与三档炉衬都是分片已声明的物品，没有新增。
+    let (items, _) = default_items().unwrap();
+    for key in [
+        "soot",
+        "refractory_brick",
+        "liner_t1",
+        "liner_t2",
+        "liner_t3",
+    ] {
+        assert!(items.id(key).is_some(), "{key}");
+    }
+}

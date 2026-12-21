@@ -29,16 +29,17 @@ fn the_thermal_domain_alone_loads_an_old_save_and_the_item_domain_is_strict() {
     let thermal = site().save(0);
     let mut fresh = site();
     fresh.load(&thermal, 0).unwrap();
-    // 新版本写出的空物料域（版本 2、0 条）可读回；旧版本 1 的空域同样可读；
+    // 新版本写出的空物料域（版本 3、0 条）可读回；旧版本 1、2 的空域同样可读；
     // 未来版本、残缺、多余字节都拒绝。
     let io = fresh.save_io();
-    assert_eq!(io, [2, 0, 0, 0, 0]);
+    assert_eq!(io, [3, 0, 0, 0, 0]);
     fresh.load_io(&io).unwrap();
     fresh.load_io(&[1, 0, 0, 0, 0]).unwrap();
+    fresh.load_io(&[2, 0, 0, 0, 0]).unwrap();
     assert!(fresh.load_io(&[0, 0, 0, 0, 0]).is_err());
-    assert!(fresh.load_io(&[3, 0, 0, 0, 0]).is_err());
-    assert!(fresh.load_io(&[2, 1, 0, 0, 0]).is_err());
-    assert!(fresh.load_io(&[2, 0, 0, 0, 0, 9]).is_err());
+    assert!(fresh.load_io(&[4, 0, 0, 0, 0]).is_err());
+    assert!(fresh.load_io(&[3, 1, 0, 0, 0]).is_err());
+    assert!(fresh.load_io(&[3, 0, 0, 0, 0, 9]).is_err());
 }
 
 fn bound_site() -> ThermalSite {
@@ -57,8 +58,8 @@ fn entry(w: &mut mw_runtime::Writer) {
 }
 
 #[test]
-fn a_version_one_item_domain_still_loads_and_is_rewritten_as_version_two_without_slag() {
-    // 版本 1（还没有炉渣）：一条记录，读入后待放炉渣为 0；再存出的是版本 2，只在每条末尾多一个 0。
+fn a_version_one_item_domain_still_loads_and_is_rewritten_as_version_three_without_slag_or_soot() {
+    // 版本 1（还没有炉渣）：一条记录，读入后待放炉渣与烟尘为 0；再存出的是版本 3，每条末尾多两个 0。
     let mut w = mw_runtime::Writer::new();
     w.u8(1).u32(1);
     entry(&mut w);
@@ -67,24 +68,40 @@ fn a_version_one_item_domain_still_loads_and_is_rewritten_as_version_two_without
     thermal.load(&site().save(0), 0).unwrap();
     thermal.load_io(&v1).unwrap();
     let mut w = mw_runtime::Writer::new();
-    w.u8(2).u32(1);
+    w.u8(3).u32(1);
     entry(&mut w);
-    w.u32(0);
+    w.u32(0).u32(0);
     assert_eq!(thermal.save_io(), w.finish());
 }
 
 #[test]
-fn held_slag_round_trips_through_the_version_two_domain() {
+fn held_slag_and_soot_round_trip_through_the_version_three_domain() {
+    let mut w = mw_runtime::Writer::new();
+    w.u8(3).u32(1);
+    entry(&mut w);
+    w.u32(3).u32(5);
+    let v3 = w.finish();
+    let mut thermal = bound_site();
+    thermal.load(&site().save(0), 0).unwrap();
+    thermal.load_io(&v3).unwrap();
+    assert_eq!(thermal.save_io(), v3);
+    // 截断与多余字节都拒绝。
+    assert!(thermal.load_io(&v3[..v3.len() - 1]).is_err());
+    assert!(thermal.load_io(&[v3.as_slice(), &[0]].concat()).is_err());
+}
+
+#[test]
+fn a_version_two_item_domain_with_slag_loads_without_soot_and_is_rewritten_as_version_three() {
     let mut w = mw_runtime::Writer::new();
     w.u8(2).u32(1);
     entry(&mut w);
     w.u32(3);
-    let v2 = w.finish();
     let mut thermal = bound_site();
     thermal.load(&site().save(0), 0).unwrap();
-    thermal.load_io(&v2).unwrap();
-    assert_eq!(thermal.save_io(), v2);
-    // 截断与多余字节都拒绝。
-    assert!(thermal.load_io(&v2[..v2.len() - 1]).is_err());
-    assert!(thermal.load_io(&[v2.as_slice(), &[0]].concat()).is_err());
+    thermal.load_io(&w.finish()).unwrap();
+    let mut w = mw_runtime::Writer::new();
+    w.u8(3).u32(1);
+    entry(&mut w);
+    w.u32(3).u32(0);
+    assert_eq!(thermal.save_io(), w.finish());
 }

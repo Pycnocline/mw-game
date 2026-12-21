@@ -15,7 +15,11 @@
 //! （见 [`ITEM_IN_BLOCK`]、[`ITEM_OUT_BLOCK`]）。
 //!
 //! 流体入口（暂定）：控制器上方（+y）一格既可放外壳，也可放 `base:port_fluid_in_t1`，作炉衬冷却用的
-//! 冷却液入口；不放就仍是外壳，没有流体口的炉子不要求冷却液。耗材口与排放口目前不在蓝图里，待设计。
+//! 冷却液入口；不放就仍是外壳，没有流体口的炉子不要求冷却液。
+//!
+//! 耗材口与排放口（暂定）：控制器背向炉膛一侧（-x）可放 `base:port_supply`，其上方可放 `base:port_exhaust`；
+//! 两格都可以空着（空气），旧结构不受影响。炉衬在目录里只是物品，所以“炉衬格”不占结构格，
+//! 是耗材口里装炉衬物品的一格（见 `mw_mod_machine` 的冶炼炉口规则）。
 
 use crate::industry_structures_1::{CHAMBER_MAX, CHAMBER_MIN};
 use crate::industry_structures_2::controllers_of;
@@ -30,6 +34,10 @@ pub const ITEM_IN_BLOCK: &str = "base:port_item_in";
 pub const ITEM_OUT_BLOCK: &str = "base:port_item_out";
 /// 流体入口方块，放在控制器上方（暂定），炉衬冷却用的冷却液入口。
 pub const FLUID_IN_BLOCK: &str = "base:port_fluid_in_t1";
+/// 耗材口方块，放在控制器背向炉膛的一侧（-x，暂定）：存耐火砖，并有一格装炉衬。
+pub const SUPPLY_BLOCK: &str = "base:port_supply";
+/// 排放口方块，放在耗材口上方（暂定）：接每批副产的烟尘，放不下就不放行新批。
+pub const EXHAUST_BLOCK: &str = "base:port_exhaust";
 /// 蓝图表里冶炼结构的蓝图物品。
 pub const SMELTER_BLUEPRINT_ITEM: &str = "base:blueprint_smelter";
 
@@ -53,11 +61,17 @@ pub fn smelter_blueprint_json() -> String {
     let around = side("[0,-1,0]");
     let top = io("[0,1,0]", FLUID_IN_BLOCK, "fluid_in");
     let back = io("[0,0,-1]", ITEM_IN_BLOCK, "item_in");
+    // 耗材口与排放口是可空的口位：不放就是空气，旧结构照旧成形，放了才成为口。
+    let opt = |at: &str, block: &str, kind: &str| {
+        format!(r#"{{"at":{at},"blocks":["{block}"],"port":"{kind}","optional":true}}"#)
+    };
+    let supply = opt("[-1,0,0]", SUPPLY_BLOCK, "supply");
+    let exhaust = opt("[-1,1,0]", EXHAUST_BLOCK, "exhaust");
     let ring = ["[1,1,0]", "[1,-1,0]", "[1,0,1]", "[1,0,-1]"]
         .map(side)
         .join(",");
     format!(
-        r#"{{"id":"{SMELTER_ID}","controllers":[{}],"cells":[{around},{top},{back},
+        r#"{{"id":"{SMELTER_ID}","controllers":[{}],"cells":[{around},{top},{back},{supply},{exhaust},
  {{"at":[0,0,1],"blocks":[{port}],"port":"power","optional":false}}],
  "telescope":{{"step":[1,0,0],"min":{CHAMBER_MIN},"max":{CHAMBER_MAX},
   "cells":[{{"at":[1,0,0],"blocks":["{CHAMBER_BLOCK}"]}},{ring}],
@@ -67,12 +81,21 @@ pub fn smelter_blueprint_json() -> String {
     )
 }
 
-/// 蓝图用到的全部方块名：控制器、炉膛、七档外壳、七档能量口、两种物料口与流体入口。
+/// 蓝图用到的全部方块名：控制器、炉膛、七档外壳、七档能量口、两种物料口、流体入口、耗材口与排放口。
 pub fn smelter_block_names() -> Vec<String> {
     let mut out = controllers_of(SMELTER_BLUEPRINT_ITEM);
     out.push(CHAMBER_BLOCK.to_owned());
     out.extend((1..=7).map(|t| format!("base:shell_t{t}")));
     out.extend((1..=7).map(|t| format!("base:port_energy_t{t}")));
-    out.extend([ITEM_IN_BLOCK, ITEM_OUT_BLOCK, FLUID_IN_BLOCK].map(str::to_owned));
+    out.extend(
+        [
+            ITEM_IN_BLOCK,
+            ITEM_OUT_BLOCK,
+            FLUID_IN_BLOCK,
+            SUPPLY_BLOCK,
+            EXHAUST_BLOCK,
+        ]
+        .map(str::to_owned),
+    );
     out
 }

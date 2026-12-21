@@ -23,10 +23,13 @@ mod ore_recipes;
 mod shell_recipes;
 pub use balance::{
     assembled_cost, cooler as cooler_balance, energy_for, smelter as smelter_balance,
-    station_balance, AssembledCost, StationBalance, PROVISIONAL_PREFIX, STATION_BALANCE, STEP_MS,
-    UPGRADE_PARTS,
+    station_balance, warm_return as warm_return_balance, AssembledCost, StationBalance,
+    PROVISIONAL_PREFIX, STATION_BALANCE, STEP_MS, UPGRADE_PARTS,
 };
-pub use cooler::{cooler_timing, hot_item_rows, CoolerTiming, HOT_INGOTS, SMELT_ORES, SMELT_SLAG};
+pub use cooler::{
+    cooler_timing, hot_item_rows, CoolerTiming, HOT_INGOTS, LINERS, SMELT_BRICK, SMELT_ORES,
+    SMELT_SLAG, SMELT_SOOT,
+};
 pub use groups::{ShardGroup, INDUSTRY_GROUPS};
 pub use ore_recipes::{ore_byproducts, ore_recipes};
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};

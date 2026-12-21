@@ -2,6 +2,7 @@
 mod ops;
 mod save;
 mod smelter;
+mod smelter_extras;
 mod smelter_io;
 mod smelter_io_save;
 mod smelter_ports;
@@ -257,9 +258,7 @@ impl ThermalSite {
                         .and_then(|f| smelter::wiring(tier, f.segments, &f.ports, at))
                         .map(|(port, eff, stations)| h.fit(eff, stations, port));
                     if let (Some(f), Some(_)) = (&info, term) {
-                        let ports = self
-                            .port_blocks
-                            .ports_of(f, world, factory, &self.kinds.ores);
+                        let ports = self.port_blocks.ports_of(f, world, factory, &self.kinds);
                         h.io.kinds = self.kinds.clone();
                         if ports.is_none() {
                             if h.io.item_mode() {

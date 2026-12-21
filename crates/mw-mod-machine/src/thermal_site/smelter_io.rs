@@ -40,6 +40,8 @@ pub(super) struct Io {
     pub(super) held: BTreeMap<u8, u32>,
     /// 已出炉、还没放进出料口的炉渣。
     pub(super) held_slag: u32,
+    /// 已出炉、还没放进排放口的烟尘。
+    pub(super) held_soot: u32,
 }
 
 impl Io {
@@ -55,12 +57,16 @@ impl Io {
             && self.back.is_empty()
             && self.held.is_empty()
             && self.held_slag == 0
+            && self.held_soot == 0
     }
 
     /// 物料模式下的订单：批数先记在这里，随矿石到位再交给炉子。目标炉温不得低于配方温度。
     pub(super) fn order(&mut self, batches: u64, deg: u32, min_deg: u32) -> Result<(), String> {
         if deg < min_deg {
             return Err("target below the recipe temperature".into());
+        }
+        if self.liner_cap().is_some_and(|cap| deg > cap) {
+            return Err("target above the liner limit".into());
         }
         self.want = batches;
         self.deg = deg;
@@ -92,6 +98,9 @@ impl Io {
         if let Some(slag) = self.kinds.slag {
             add(slag, std::mem::take(&mut self.held_slag));
         }
+        if let Some(soot) = self.kinds.soot {
+            add(soot, std::mem::take(&mut self.held_soot));
+        }
         self.want = 0;
         out.into_iter().filter(|&(_, n)| n > 0).collect()
     }
@@ -120,14 +129,18 @@ impl Io {
                 if self.kinds.slag.is_some() {
                     self.held_slag += bal::SLAG_PER_BATCH;
                 }
+                if self.soot_free().is_some() {
+                    self.held_soot += bal::SOOT_PER_BATCH;
+                }
             }
         }
         self.flush();
+        self.feed_bricks(furnace);
         let free = (stations as u64).saturating_sub(st.runs.len() as u64 + st.left);
         let plan = self.plan(free.min(self.want).min(self.coolant_batches()));
         if plan.is_empty()
             || furnace
-                .order(st.left + plan.len() as u64, self.deg)
+                .order(st.left + plan.len() as u64, self.deg_now())
                 .is_err()
         {
             return;
@@ -168,6 +181,13 @@ impl Io {
                 self.held_slag -= m.output.insert(slag, self.held_slag);
             }
         }
+        if let (Some(soot), Some(m)) = (
+            self.kinds.soot,
+            ports.exhaust.as_ref().and_then(Weak::upgrade),
+        ) {
+            let mut m = m.write().unwrap_or_else(|e| e.into_inner());
+            self.held_soot -= m.output.insert(soot, self.held_soot);
+        }
         if let Some(m) = ports.input.as_ref().and_then(Weak::upgrade) {
             let mut m = m.write().unwrap_or_else(|e| e.into_inner());
             for (k, n) in self.back.iter_mut() {
@@ -200,6 +220,10 @@ impl Io {
             let slag_room = self.kinds.slag.is_none_or(|s| {
                 output.output.space(s) >= self.held_slag + bal::SLAG_PER_BATCH * batches
             });
+            // 有排放口时烟尘也要留位：在制与已选的每一批都占一份。
+            let soot_room = self
+                .soot_free()
+                .is_none_or(|f| f >= self.held_soot + bal::SOOT_PER_BATCH * batches);
             for (k, ore) in self.kinds.ores.iter().enumerate() {
                 let k = k as u8;
                 let mine = |v: &[u8]| v.iter().filter(|&&x| x == k).count() as u32;
@@ -209,7 +233,7 @@ impl Io {
                 let held = self.held.get(&k).copied().unwrap_or(0);
                 let room = output.output.space(ore.hot)
                     >= held + bal::HOT_PER_BATCH * (queued + planned + 1);
-                if ore_ok && room && slag_room {
+                if ore_ok && room && slag_room && soot_room {
                     plan.push(k);
                     continue 'batch;
                 }

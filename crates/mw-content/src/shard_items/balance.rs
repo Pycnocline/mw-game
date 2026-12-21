@@ -140,7 +140,7 @@ pub mod cooler {
     pub const RECIPE_BASE: u32 = 200_000;
 
     /// 第 `tier` 档（2 至 4）冷却器同时冷却的热锭块数，即机器的工位数（待平衡）：二档 1、三档 2、四档 4。
-    /// 与 `shell_machines.json` 里三档冷却器的 `slots` 一致。暖水回流不做，待设计。
+    /// 与 `shell_machines.json` 里三档冷却器的 `slots` 一致。
     pub const fn parallel(tier: u8) -> u32 {
         match tier {
             3 => 2,
@@ -148,6 +148,20 @@ pub mod cooler {
             _ => 1,
         }
     }
+}
+
+/// 暖水回流（暂定，待平衡）：冷却器放出的暖水经流体管送进一档蒸馏釜（`still_t1`），
+/// 按 `chem1.json` 的配方 `recover_coolant` 恢复成冷却液，再经管送回冷却器。体积一比一，
+/// 不损耗，所以整条循环里冷却液与暖水总量守恒；一批 30 毫升正好是冷却器一块热锭放出的暖水量。数值只在此一处声明，`tests/smelter_balance.rs` 核对数据表。
+pub mod warm_return {
+    /// 回流配方每批处理的暖水毫升数，也是产出的冷却液毫升数。
+    pub const BATCH_ML: u32 = 30;
+    /// 回流配方的工时，毫秒。
+    pub const TIME_MS: u32 = 1000;
+    /// 回流配方的能耗（毫秒制下的总量，与 `chem1.json` 的 `energy` 一致）。
+    pub const ENERGY: u32 = 20;
+    /// 回流配方所在工位，即一档蒸馏釜。
+    pub const STATION: &str = "still_t1";
 }
 
 /// 冶炼控制器成形后的暂定炉参数（待平衡，暂定值）。升温、降温、保温与超温奖励取自分片，
@@ -178,6 +192,15 @@ pub mod smelter {
     pub const COOLANT_ML_PER_BATCH: u32 = 10;
     /// 流体入口口的罐容，毫升（待平衡），与 `shell_machines.json` 的 `port_fluid_in_t1` 一致。
     pub const FLUID_PORT_ML: u32 = 2000;
+    /// 一批副产的烟尘件数（待平衡）：批完成时放进排放口；排放口放不下本批就不放行新批。
+    /// 没有排放口的炉子不产烟尘（不凭空造物），烟尘物品是分片 `industry-structures-2` 已声明的 `soot`。
+    pub const SOOT_PER_BATCH: u32 = 1;
+    /// 耗材口与排放口的单种物品容量（待平衡），与 `shell_machines.json` 的 `port_supply`、`port_exhaust` 一致。
+    pub const SUPPLY_CAP: u32 = 64;
+    /// 炉衬格每种炉衬最多装的件数：装一块就生效，不消耗。
+    pub const LINER_SLOT_CAP: u32 = 1;
+    /// 炉里一次最多备的耐火砖块数：耗材口里的砖在炉子缺砖前补进炉里，补到这个数为止。
+    pub const BRICK_BUFFER: u32 = 1;
     /// 物料入口、出料口的单种物品容量（待平衡），与 `shell_machines.json` 的 `port_item_*` 一致。
     pub const PORT_CAP: u32 = 64;
 

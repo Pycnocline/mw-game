@@ -1,6 +1,7 @@
 //! 炉与冷却架的命令入口和按位置排列的摘要。
 use super::smelter_io::Ore;
 use super::*;
+use mw_machine::FurnaceBlock;
 
 impl ThermalSite {
     /// 接受与加工系统一致的炉衬、批次和架上装卸命令。放置与拆除以地形为准。
@@ -56,6 +57,10 @@ impl ThermalSite {
                     } else if h.io.item_mode() && h.io.want > 0 && f.blocked().is_some() {
                         let why = if h.io.waiting_fluid() {
                             "WaitingFluid"
+                        } else if h.io.waiting_exhaust() {
+                            "ExhaustFull"
+                        } else if f.blocked() == Some(FurnaceBlock::MissingBricks) {
+                            "MissingBricks"
                         } else {
                             "WaitingItems"
                         };
@@ -97,6 +102,13 @@ impl ThermalSite {
         self.kinds = Kinds {
             ores: ores.into(),
             slag: items.id(mw_content::shard_items::SMELT_SLAG).map(|i| i.0),
+            soot: items.id(mw_content::shard_items::SMELT_SOOT).map(|i| i.0),
+            brick: items.id(mw_content::shard_items::SMELT_BRICK).map(|i| i.0),
+            liners: mw_content::shard_items::LINERS
+                .iter()
+                .enumerate()
+                .filter_map(|(i, k)| Some((items.id(k)?.0, i as u8 + 1)))
+                .collect(),
             coolant: mw_content::chem_fluid_id("coolant"),
         };
     }
@@ -123,7 +135,7 @@ impl ThermalSite {
     pub fn relink(&mut self, factory: &Factory) {
         let mut rows = self.loads.0.write().unwrap_or_else(|e| e.into_inner());
         for ports in rows.values_mut().filter_map(|h| h.io.ports.as_mut()) {
-            ports.relink(factory, &self.kinds.ores);
+            ports.relink(factory, &self.kinds);
         }
     }
 }

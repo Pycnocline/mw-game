@@ -213,6 +213,24 @@
    ],
    "time_ms": 8000,
    "energy": 640
+  },
+  {
+   "key": "recover_coolant",
+   "station": "still_t1",
+   "inputs": [
+    [
+     "warm_water",
+     30
+    ]
+   ],
+   "outputs": [
+    [
+     "coolant",
+     30
+    ]
+   ],
+   "time_ms": 1000,
+   "energy": 20
   }
  ]
 }
