@@ -100,7 +100,7 @@ PACKAGES = {
     "mw-desktop": ("client/desktop", {
         "egui", "egui-winit", "glam", "mw-audio",
         "mw-audio-out", "mw-chat", "mw-graphics", "mw-hudlayout", "mw-items",
-        "mw-machine-ui", "mw-map", "mw-map-world", "mw-console-gateway", "mw-mod-claims", "mw-net", "mw-play",
+        "mw-machine-ui", "mw-map", "mw-map-world", "mw-console-gateway", "mw-mod-claims", "mw-mod-waypoints", "mw-net", "mw-play",
         "mw-player", "mw-runtime", "mw-save", "mw-scene",
         "mw-stream", "mw-telemetry", "mw-crashdump", "mw-ui", "mw-uipaint",
         "mw-world", "serde_json", "winit", "gilrs",

@@ -127,3 +127,4 @@ fn unavailable_items_stop_open_without_quarantining_a_valid_inventory() {
 }
 
 mod import_tests;
+mod waypoint_tests;

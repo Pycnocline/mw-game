@@ -72,6 +72,7 @@ impl AuthorityState {
         receipt: &[u8],
     ) -> Result<Hurt> {
         let (notice, died) = (plan.notice, plan.died);
+        let death_at = self.player_position(who.0);
         for (i, step) in plan.steps.into_iter().enumerate() {
             let done = self.commit_step(step, who, ledger, if i == 0 { receipt } else { &[] });
             match done {
@@ -82,6 +83,12 @@ impl AuthorityState {
                     eprintln!("mw-network: death scatter stopped: {e:#}");
                     break;
                 }
+            }
+        }
+        if let (true, Some(at)) = (died, death_at) {
+            let dim = self.dims.current(who.0).dim.as_str().to_owned();
+            if let Some(w) = self.waypoints.as_mut() {
+                w.record_death(who.0 .0, &dim, at);
             }
         }
         Ok(match notice.filter(|_| died) {

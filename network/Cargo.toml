@@ -20,11 +20,12 @@ mw-factory-host = { path = "../crates/mw-factory-host" }
 mw-mod-factory = { path = "../crates/mw-mod-factory" }
 mw-mod-logistics = { path = "../crates/mw-mod-logistics" }
 mw-pack-host = { path = "../apps/mw-pack-host" }
-mw-packs = { path = "../crates/mw-packs", features = ["farm", "husbandry", "combat", "factory", "vault", "endgame", "magic", "blocks", "culture"] }
+mw-packs = { path = "../crates/mw-packs", features = ["farm", "husbandry", "combat", "factory", "vault", "endgame", "magic", "blocks", "culture", "waypoints"] }
 mw-mod-farm = { path = "../crates/mw-mod-farm", optional = true }
 mw-mod-husbandry = { path = "../crates/mw-mod-husbandry", optional = true }
 mw-mod-combat = { path = "../crates/mw-mod-combat", optional = true }
 mw-mod-economy = { path = "../crates/mw-mod-economy" }
+mw-mod-waypoints = { path = "../crates/mw-mod-waypoints" }
 anyhow = "1"
 quinn = { version = "0.11.12", default-features = false, features = ["runtime-tokio", "rustls-aws-lc-rs"] }
 rcgen = { version = "0.14.7", default-features = false, features = ["aws_lc_rs", "pem"] }

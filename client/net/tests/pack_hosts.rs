@@ -27,6 +27,7 @@ fn both_hosts_open_identical_order_and_the_client_reads_the_scene() {
         vec![
             "blocks",
             "combat",
+            "economy",
             "endgame",
             "fluidfield",
             "logistics",

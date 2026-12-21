@@ -49,16 +49,16 @@ impl Overlay {
         match op {
             WaypointOp::Add(name) => {
                 let at = cell(here);
-                if self.waypoints.add(&name, at) {
-                    self.save_waypoints();
-                    self.ok(tr_xyz("desk.exec.wp_added", at, &[("name", name.trim())]));
-                } else {
-                    self.fail(tr("desk.exec.wp_empty_name"));
+                if name.trim().is_empty() {
+                    return self.fail(tr("desk.exec.wp_empty_name"));
+                }
+                match self.waypoints.add(&name, at) {
+                    Ok(()) => self.ok(tr_xyz("desk.exec.wp_added", at, &[("name", name.trim())])),
+                    Err(e) => self.fail(e),
                 }
             }
             WaypointOp::Remove(name) => {
                 if self.waypoints.remove(&name) {
-                    self.save_waypoints();
                     self.ok(tr_args("desk.exec.wp_removed", &[("name", &name)]));
                 } else {
                     self.fail(tr_args("desk.exec.wp_unknown", &[("name", &name)]));

@@ -1,7 +1,6 @@
 //! 实时权威服务独占模拟线程的状态定义与启动装配。
 
-pub(super) use self::dim_slot::Built;
-pub(super) use self::dim_slot::{qualify, split_qualified};
+pub(super) use self::dim_slot::{qualify, split_qualified, Built};
 pub(crate) use self::dim_slot::{DimHandle, Pubs};
 pub(super) use self::refresh::refresh_publications;
 use super::chat_hub::ChatHub;
@@ -10,8 +9,7 @@ use super::publish::{build_items, build_publications};
 use super::service::AuthorityConfig;
 use super::srv_cmd_parse::ServerWorldState;
 use super::terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID};
-use super::wildlife::Wildlife;
-use super::{grants::AuthorityGrants, packs::Resolved, pool::prepare_world};
+use super::{grants::AuthorityGrants, packs::Resolved, pool::prepare_world, wildlife::Wildlife};
 use crate::save_read::load_consistent_save;
 use crate::sync::{Entity, Publication};
 use anyhow::{anyhow, Context, Result};
@@ -32,6 +30,7 @@ pub(super) struct AuthorityState {
     pub(super) husbandry: Option<super::husbandry::HusbandryServer>,
     pub(super) combat: Option<super::combat::CombatServer>,
     pub(super) economy: Option<super::economy::EconomyServer>,
+    pub(super) waypoints: Option<super::waypoints::WaypointsServer>,
     /// 工厂线宿主（机器、电力、物流、结构）；计划里没有机器包或方块表缺机器方块时为空。
     pub(super) factory: Option<super::factory::FactoryHost>,
     pub(super) spawn: Option<[i64; 3]>,
@@ -226,6 +225,7 @@ pub(super) fn build_state(
             husbandry: hosts.husbandry,
             combat,
             economy: hosts.economy,
+            waypoints: hosts.waypoints,
             factory,
             spawn: save.meta.spawn,
             resident: Default::default(),

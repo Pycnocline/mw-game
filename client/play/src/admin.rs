@@ -5,7 +5,7 @@
 //! - 世界出生点归本模块（`Admin::spawn`），不得被个人回家点或个人重生点覆盖；
 //! - 个人重生点归 `mw-play::life`；
 //! - 个人回家点与领地/队伍权限归 `mw-claims` / `mw-mod-claims`（未启用 `claims` 时由
-//!   `mw-map::Waypoints::home` 作为纯底座回退）。
+//!   路标域 `mw-mod-waypoints` 的家回退存储作为纯底座回退）。
 
 use crate::game::VoxelGame;
 use glam::Vec3;

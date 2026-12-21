@@ -119,3 +119,18 @@ pub(super) fn parse_kill(args: &[&str]) -> Result<ServerCommand> {
     ensure!(args.is_empty(), "usage: /kill");
     Ok(ServerCommand::Kill)
 }
+
+/// `/waypoint` 能用的子命令；其余在这里就拒绝，不进路标域。
+const WAYPOINT_OPS: &[&str] = &[
+    "add", "remove", "list", "shared", "beam", "team", "enable", "color", "icon", "select",
+];
+
+pub(super) fn parse_waypoint(args: &[&str]) -> Result<ServerCommand> {
+    ensure!(
+        args.first().is_some_and(|op| WAYPOINT_OPS.contains(op)),
+        "usage: /waypoint <add name|remove name|list|shared|beam|team|enable|color|icon|select ...>"
+    );
+    let line = args.join(" ");
+    ensure!(line.len() <= 128, "waypoint command too long");
+    Ok(ServerCommand::Waypoint(line))
+}

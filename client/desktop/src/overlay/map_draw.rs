@@ -177,9 +177,8 @@ impl Overlay {
             StrokeKind::Outside,
         );
         let view = Viewport::new((info.pos.x, info.pos.z), 1., (MINI_PX, MINI_PX));
-        let marks = self
-            .waypoints
-            .list()
+        let points = self.waypoints.list();
+        let marks = points
             .iter()
             .map(|w| (w.pos, Color32::from_rgb(255, 120, 90)));
         let home = self

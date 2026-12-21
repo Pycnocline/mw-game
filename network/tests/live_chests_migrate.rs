@@ -51,7 +51,7 @@ fn v1_and_v2_are_migrated_at_start_and_written_back_as_v3_on_the_next_save() -> 
         // 启动本身不改盘；下次存档才写回。
         assert_eq!(disk(&dir, &blocks)?[0], version, "v{version} 启动不写盘");
         auth.save_at_boundary(&dir)?;
-        assert_eq!(disk(&dir, &blocks)?[0], 3, "v{version} 写回为 v3");
+        assert_eq!(disk(&dir, &blocks)?[0], 4, "v{version} 写回为当前的 v4");
         let all = stored(&dir, &blocks)?;
         assert_eq!(held(&all, CHEST, "cobble"), Some(8));
         assert_eq!(held(&all, CHEST, "sand"), Some(4));

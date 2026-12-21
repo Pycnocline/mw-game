@@ -20,6 +20,8 @@ pub enum CommandPerm {
     Web,
     /// 管理员命令（`/kick`、`/ban`、`/unban`、`/whitelist`）。
     Admin,
+    /// `/waypoint` 个人路标，只改发令玩家自己的路标，所有玩家默认可用。
+    Waypoint,
 }
 
 impl CommandPerm {
@@ -34,6 +36,7 @@ impl CommandPerm {
             "dim" => Some(Self::Dim),
             "web" => Some(Self::Web),
             "admin" => Some(Self::Admin),
+            "waypoint" => Some(Self::Waypoint),
             _ => None,
         }
     }
@@ -49,6 +52,7 @@ impl CommandPerm {
             Self::Dim => "dim",
             Self::Web => "web",
             Self::Admin => "admin",
+            Self::Waypoint => "waypoint",
         }
     }
 }
@@ -77,6 +81,9 @@ impl AuthorityGrants {
     pub fn has_command(&self, player: PlayerId, perm: CommandPerm) -> bool {
         if perm == CommandPerm::Admin {
             return self.policy.is_admin(player);
+        }
+        if perm == CommandPerm::Waypoint {
+            return true;
         }
         self.command_perms
             .get(&player)

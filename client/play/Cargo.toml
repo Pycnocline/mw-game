@@ -33,7 +33,7 @@ combat = ["dep:mw-combat", "dep:mw-mod-combat", "dep:mw-mod-economy", "mw-packs/
 
 [dependencies]
 mw-pack-host = { path = "../../apps/mw-pack-host" }
-mw-packs = { path = "../../crates/mw-packs" }
+mw-packs = { path = "../../crates/mw-packs", features = ["waypoints"] }
 mw-mod-blocks = { path = "../../crates/mw-mod-blocks" }
 mw-core = { path = "../../crates/mw-core", features = ["client-i18n"] }
 mw-runtime = { path = "../../crates/mw-runtime" }

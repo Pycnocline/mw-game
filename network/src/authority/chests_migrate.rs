@@ -147,7 +147,7 @@ mod tests {
         let mut cells = cells;
         cells[3] = (999_999, 0);
         let v3 = to_v3(&old(1, &[(AT, &cells)]), &meta(None), &items()).unwrap();
-        assert_eq!(v3[0], 3);
+        assert_eq!(v3[0], 4, "箱子存档已升到 v4，迁移结果直接是当前版本");
         let got = keys(&v3);
         assert_eq!(got.len(), CHEST_SLOTS);
         assert_eq!(got[0], Some(("cobble".into(), 8)));
@@ -235,7 +235,7 @@ mod tests {
             let rev = host.stage_save(&mut store).unwrap();
             assert_eq!(rev, Some(0), "内容没变也要写回");
             let disk = store.read_state(CHESTS_STATE).unwrap().unwrap();
-            assert_eq!(disk[0], 3);
+            assert_eq!(disk[0], 4);
             assert_eq!(keys(&disk)[0], Some(("cobble".into(), 8)));
             assert_eq!(
                 store.read_state(CHESTS_REV_STATE).unwrap().unwrap(),

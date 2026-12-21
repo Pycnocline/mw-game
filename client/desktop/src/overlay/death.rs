@@ -1,13 +1,9 @@
-//! 死亡的记录：聊天提示、死亡画面的死因，以及地图上保留最近三个死亡点。
+//! 死亡的记录：聊天提示、死亡画面的死因，以及地图上保留最近几个死亡点（个数与命名在路标域）。
 
 use super::Overlay;
 use mw_chat::Kind;
 use mw_play::Death;
 use mw_ui::i18n::tr_args;
-
-/// 地图上最多保留的死亡点个数。
-const KEEP: usize = 3;
-const PREFIX: &str = "死亡点";
 
 impl Overlay {
     /// 玩家死了：写进聊天、显示死亡画面，并在地图上记一个死亡点。
@@ -35,23 +31,9 @@ impl Overlay {
             ),
             self.now,
         );
-        let mut marks: Vec<(u32, String)> = self
-            .waypoints
-            .list()
-            .iter()
-            .filter_map(|w| {
-                let n = w.name.strip_prefix(PREFIX)?.trim().parse::<u32>().ok()?;
-                Some((n, w.name.clone()))
-            })
-            .collect();
-        marks.sort();
-        let next = marks.last().map_or(1, |m| m.0 + 1);
-        while marks.len() >= KEEP {
-            let (_, old) = marks.remove(0);
-            self.waypoints.remove(&old);
+        if let Err(e) = self.waypoints.record_death(at) {
+            self.say_fail(tr_args("desk.overlay.waypoints_failed", &[("err", &e)]));
         }
-        self.waypoints.add(&format!("{PREFIX} {next}"), at);
-        self.save_waypoints();
     }
 
     /// 重生后收起死亡画面。

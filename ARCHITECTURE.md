@@ -75,7 +75,7 @@
 - `mw-endgame` 是终局巨构的无图形规则核心（天体解析炉等），整数毫秒推进、不读世界与电网，库存、供电和结构成形由机器层经公开类型传入，规则见 `docs/design/endgame/`。内容组规则（`endgame_cls_*` 模块）测试读内容分片，因此仅测试引用 `mw-content` 与 `serde_json`。
 - `mw-endgame-grid` 把 `mw-endgame` 的规则接到电网：解析炉、催化熔炉、微粒收集器是 `PowerClient`（满额拿到电才走进度，字节快照由上层按方块位置存档），储能塔是电网里的一个 `Store`（加层、拆层保护、充满/耗尽时刻）。只依赖 `mw-endgame` 与 `mw-power`，不读世界。
 - `mw-vault-site` 把库网接进世界：从方块事件记下线缆、控制核和设备的摆放，交给 `mw-vault` 算通道并按位置给出结果，保管盘架里的盘并编成按名称记物品的字节。不含窗口、输入和存档文件格式。
-- `mw-survey` 维护勘探记录、知识等级、探测器扫描、勘测卷、已见区块集合与只读查询，按存档接口持久化，不依赖 `mw-world` 或地图绘制；个人路标、死亡点、聊天坐标解析与地表瓦片缓存归 `mw-map`。
+- `mw-survey` 维护勘探记录、知识等级、探测器扫描、勘测卷、已见区块集合与只读查询，按存档接口持久化，不依赖 `mw-world` 或地图绘制；聊天坐标解析与地表瓦片缓存归 `mw-map`，个人路标与死亡点归 `mw-mod-waypoints`。
 - `mw-items` 提供物品、背包、合成格和配方的数据模型。初始目录为空，注册表只解析宿主给出的内容，存档只写字符串标识。
 - `mw-sandbox` 单独提供基础物品、手工和熔炼配方、建材与家具，仅依赖 `mw-items` 和 `mw-world`。基础沙盒可以独立装配。
 - `mw-content::default_items` 是当前试玩的完整装配入口，依次追加基础沙盒、区域、工厂及库网声明。宿主和界面用同一顺序生成编号。
@@ -121,14 +121,14 @@
 - `mw-mod-environment` 是时间与天气域的领域契约实现（状态域 `base:environment` v1，载荷与单机 `environment` v1 逐字节相同），唯一写者：`Advance{until_ms}` 按 `mw-world::environment` 确定性推进天气（切段与一次推进一致）、`SetTime`、`FreezeDaylight`、`SetWeather` 与睡眠 `SkipNight`。跳夜只改太阳相位，不快进熔炉、生物或工业，全员入睡与床有效由编排层校验；全局时钟由宿主传入，每个维度实例可各持一份状态；单机 `mw-play` 已切换为经这些操作独占写环境（#1198），各维度暂共用一份。作用域为整域 `Whole`，守恒账为空，`commit` 不可失败。
 - `mw-mod-economy` 是工分兑换、奖励袋与奖杯引导接线模块，在 `mw-runtime` 中托管工分账本与日限额兑换、保底奖励袋发放与防重开启、里程碑奖杯颁发及四类经济事件。`host` 模块是宿主无关的精英奖励袋账本：按词缀数与离基地距离定档，签发、开袋并从收件仓提走物品，单机经济包与服务端 `economy_state` 域共用；战斗击倒精英后经宿主通知（单机 `PackEvent`、服务端攻击提交）接入，两个接线模块互不依赖。
 - `mw-mod-farm` 是田地、杂交、温室与野生植物接线模块，在 `mw-runtime` 中推进作物生长、相邻杂交、温室供给与收获，并持久化各格状态。地块按世界位置存放，灌溉、降雨和气候经 `FarmSite` 由宿主输入；单机的农耕玩法包只是它的世界侧适配器，持有水源采样和方块同步，不再保存另一份农田规则与状态。
-- `mw-mod-survey` 是勘探图层接线模块，按场地键投影已发现的矿床、流体田和遗迹，并处理探测器扫描与区块可见性；个人路标仍归地图模块。
+- `mw-mod-survey` 是勘探图层接线模块，按场地键投影已发现的矿床、流体田和遗迹，并处理探测器扫描与区块可见性；个人路标归 `mw-mod-waypoints`。
 - `mw-mod-claims` 是领地、队伍与个人回家点接线模块，按底座传入的身份校验访客与成员权限，旧档回家点只导入、不覆盖。
 - `mw-mod-husbandry` 是蜂箱、家畜栏与生物模拟舱接线模块，共用按件预留的产物仓，停电时保留已支付的模拟周期。
 - `mw-mod-culture` 是培养罐与基因实验室接线模块，共享站点仓库并分路限功率，批次输入由规则库一次扣除。
 - `mw-mod-reactor` 是裂变、富集燃料与聚变接线模块，在 `mw-runtime` 中结算棋盘热量、燃料耗尽与环形机组供料。
 - `mw-mod-combat` 是敌对生物、精英与守卫塔接线模块，按整秒结算伤害，命令只接受宿主算好的伤害和落点。
 - `mw-mod-worldext` 是世界扩展接线模块，从 `mw-machine` 和 `mw-vault` 获取方块与矿种，宿主选定生成器版本后写入存档，已保存的区块与出生地覆盖不会被回写。
-- `mw-mod-waypoints` 是个人路标簿接线模块：每个玩家一本，规则取自 `mw-items` 的地图路标模块（编号、光柱、队伍可见、指南针目标），存档域 `base:waypoints`，单机与服务端共用，不读旧版 `waypoints.txt`；个人家归领地域。
+- `mw-mod-waypoints` 是个人路标簿接线模块：每个玩家一本，规则取自 `mw-items` 的地图路标模块（编号、光柱、队伍可见、指南针目标），存档域 `base:waypoints`，单机与服务端共用，不读旧版 `waypoints.txt`；个人家归领地域。规则并入了管理器的维度、启用、颜色、图标与死亡点（每维度留最近 3 个），`WaypointsSnapshot` 不依赖运行时，单机桌面经 `PlayerView` 按名字读写、服务端经 `/waypoint` 命令由服务端裁决，两边都把状态写进存档域 `waypoints_state`。桌面旧的 `waypoints.txt` 与 `mw-map::Waypoints` 已删除，不迁移。
 - `mw-mod-blocks` 是方块状态与形状接线模块：门、活板、栅栏门、推拉门、卷帘、布帘的开合换编号（关状态沿用占位编号，“开”状态末尾追加），规则取自 `mw-items` 的动画门模块，形状由资源包 `parts` 给出，宝库谜题（`puzzles`）同样用编号记状态：电路板导线转向换 `_r1` 到 `_r3`、谜题灯通电换 `_lit`，裂纹墙顶地带镐凿开；数独、序列记忆、排查需要窗口，暂未接。实用方块（`utility`）接了升降台（同纵列跳跃上行、潜行下行）、弹跳垫（免坠落伤害并弹起）与门铃。无存档域。
 - `mw-mod-camera` 是监控探头站点模块（设计见 `docs/design/web/cctv.md`）：朝向、8/16/32 格三档视距、名称、通电与最后画面时刻、被破坏时的拆除回执；设置文本 `camera:` 走统一的设置命令，由 `mw-factory-host` 的站点宿主托管（单机与服务端同一份）。只管探头自己的状态，不读世界、不渲染；视体内容的帧编码另见后续的 `mw-camera`。
 - `mw-mod-gates` 是区域通行、货运门与封印区接线模块，门端点的能量、发送槽与接收空间由宿主交接。
@@ -168,7 +168,7 @@
 - `mw-desktop` 组合窗口、界面、存档文件与会话。初始地形和工场模型可并行生成或串行重建。运行中按修订号重建工场，动画只读生产快照。小场景尚未拆分为异步区块任务。
 - `mw-player` 提供第一人称手感：固定步长移动与碰撞、方块射线、挖掘进度、贴面放置和快捷栏，参数集中在 `PlayerConfig`。它只读取 `VoxelView`（`WorldView` 适配 `mw-world`），只输出挖开和放置命令，由唯一写入者执行。
 - `mw-player` 另管创造飞行（`Body::flying`，只有 `can_fly` 为真才能进入；双击空格开关，向下飞到地面自动结束）和疾跑锁定（按一下 Ctrl 或双击前进键，直到停止前进、潜行或撞停）。移速倍率 `PlayerConfig::speed_scale` 由 `/speed` 调。
-- `mw-chat` 是聊天框与斜杠命令的纯逻辑：消息记录、输入行编辑、命令解析与补全，不碰窗口、世界和玩家；命令表在 `spec`，解析在 `parse`，结果是 `Command` 枚举。`mw-map` 是俯视地图的纯逻辑：`MapSource` 一列一列读世界、`MapCache` 记住已探索的列、`render` 画成 RGBA 像素、`Waypoints` 管理个人路标（及未启用 `claims` 时的回家点回退）、`parse_coords` 解析聊天坐标、`OverlayMarker` 接收只读叠加投影，零依赖。桌面客户端的 `overlay` 把两者接到游戏上：`exec` 执行命令（位置与时间走 `VoxelGame`，背包与模式走 `GameUi`），`map_source` 把体素世界适配成 `MapSource`，`hud`、`chat_draw`、`map_draw`、`map_full` 用 egui 画 HUD、聊天和地图，`keys` 分流键盘。`VoxelGame` 的传送执行、世界出生点、种子、飞行许可在 `play/src/admin.rs`。
+- `mw-chat` 是聊天框与斜杠命令的纯逻辑：消息记录、输入行编辑、命令解析与补全，不碰窗口、世界和玩家；命令表在 `spec`，解析在 `parse`，结果是 `Command` 枚举。`mw-map` 是俯视地图的纯逻辑：`MapSource` 一列一列读世界、`MapCache` 记住已探索的列、`render` 画成 RGBA 像素、`parse_coords` 解析聊天坐标、`OverlayMarker` 接收只读叠加投影，零依赖。桌面客户端的 `overlay` 把两者接到游戏上：`exec` 执行命令（位置与时间走 `VoxelGame`，背包与模式走 `GameUi`），`map_source` 把体素世界适配成 `MapSource`，`hud`、`chat_draw`、`map_draw`、`map_full` 用 egui 画 HUD、聊天和地图，`keys` 分流键盘。`VoxelGame` 的传送执行、世界出生点、种子、飞行许可在 `play/src/admin.rs`。
 - `mw-audio` 是音效框架的纯逻辑，不依赖任何包、不碰声卡：`Sound`（事件）与 `Surface`（材质，按方块名猜）、`SoundTable`（资源包 `sounds.txt`：音效名到文件，找不到就退到上一级名字）、`Mixer`（总音量与分类音量、同名 80 毫秒冷却、同时 16 个声音）、`Stepper`（按走过的距离出脚步）、`synth::placeholder`（资源包没有文件时合成的确定性占位音）、`Backend` trait（真正出声的一层，只有记录用的 `Recorder`）。桌面 `sfx.rs` 把每帧游戏状态变化（脚步、落地、入水、挖掘、破坏、放置、受伤、死亡、进食）翻译成提示；声卡后端在 `client/audio-out`（`mw-audio-out`，rodio 的 `Speaker`，只此一处依赖 rodio；换自研混音只需另写一个 `Backend`）。开局时 `Overlay::start_audio` 读资源包 `sounds.txt` 并接声卡，打不开声卡或设了 `MW_MUTE` 就退回不出声的 `Silent`。默认包 `assets/packs/default/sounds/` 的 46 个 WAV 全由 `synth` 程序合成（`cargo run -p mw-audio --example gen_pack -- assets/packs/default` 重新生成，测试核对一致），不含外部素材。当前不做方位，只有音量和音高。
 - `mw-vitals` 是玩家生命的纯规则，不依赖任何包：`DamageSource` 伤害来源枚举、`Vitals::apply_damage` 统一的伤害入口（熔岩、战斗、命令都从这里进）、摔落、着火、溺水与氧气、窒息、虚空、自然回复，以及创造模式免伤、死亡与重生；全部用整数毫秒和整点生命，所有数值在 `VitalsConfig`。`mw-play` 的 `life.rs` 负责接到世界上：按脚下和头部的方块判断环境、落地时报摔落、生存死亡时把背包收进遗物箱（`base:chest_iron`，附近空格，放不下的留在背包里）、`VoxelGame::apply_damage`、`respawn`、`set_respawn` 是对外入口，`FrameOutput.vitals/died` 交给界面。桌面 `overlay` 的 `vitals_draw`（生命条、氧气条、死亡画面）和 `death`（聊天提示与最近三个死亡点）只读这些快照；`/kill`、`/heal`、`/spawnpoint` 在 `exec`，生命状态与重生点存在世界目录 `vitals.txt`。饥饿接 `mw-diet`：`play/src/hunger.rs` 持有饱腹条，按饮食强度预设（轻松默认无条，标准、严格有条）随游戏时间下降；物品数据的 `food` 字段声明饱足和营养类别；手持食物右键长按 1.6 秒吃掉一件；饱腹为 0 时向 `Surroundings.regen` 传假停自然回复，严格强度还禁疾跑，任何强度都不扣血；创造模式不消耗。`/diet` 查看或设置强度（只能调低，作弊或创造可调高），状态存 `diet.txt`。营养与多样性增益（`Nutrients`、`Variety`）尚未接。
 - `mw-stream` 围绕玩家流式加载区块：工作线程生成、算光照、生成网格，主线程只做放入世界与收取结果；输出 `StreamUpdate`（新网格与待移除的区块键），由会话层交给渲染器。区块光照在工作线程用 5×5×5 快照计算，结果与线程数无关。

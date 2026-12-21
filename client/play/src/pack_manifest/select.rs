@@ -33,7 +33,9 @@ pub fn pack_config_from_requirements(req: &PackRequirements) -> Result<PackConfi
     feature = "combat"
 )))]
 fn select_required_packs(required: &[mw_runtime::RequiredPack]) -> Result<PackConfig, String> {
-    if let Some(entry) = required.first() {
+    let mut cfg = PackConfig::sandbox_only();
+    cfg.enable_waypoints = required.iter().any(|e| e.id == "waypoints");
+    if let Some(entry) = required.iter().find(|e| e.id != "waypoints") {
         return Err(if entry.version != ENGINE_VERSION {
             format!(
                 "玩法包版本不匹配：{} 服务端 {}，本地 {}",
@@ -46,7 +48,7 @@ fn select_required_packs(required: &[mw_runtime::RequiredPack]) -> Result<PackCo
             )
         });
     }
-    Ok(PackConfig::sandbox_only())
+    Ok(cfg)
 }
 
 #[cfg(any(
@@ -85,6 +87,7 @@ fn select_required_packs(required: &[mw_runtime::RequiredPack]) -> Result<PackCo
             // 经济包随战斗开关挂载，本身没有独立开关。
             #[cfg(feature = "combat")]
             "economy" => {}
+            "waypoints" => cfg.enable_waypoints = true,
             other => {
                 return Err(format!(
                     "本地未包含服务端必需的玩法包：{other}@{}",
@@ -137,6 +140,7 @@ pub fn pack_config_from_saved(saved: &SavedPacks) -> PackConfig {
                 "husbandry" => cfg.enable_husbandry = true,
                 #[cfg(feature = "combat")]
                 "combat" => cfg.enable_combat = true,
+                "waypoints" => cfg.enable_waypoints = true,
                 _ => {}
             }
         }

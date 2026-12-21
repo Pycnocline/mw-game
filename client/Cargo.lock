@@ -1679,6 +1679,7 @@ dependencies = [
  "mw-map",
  "mw-map-world",
  "mw-mod-claims",
+ "mw-mod-waypoints",
  "mw-net",
  "mw-play",
  "mw-player",
@@ -2155,6 +2156,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-waypoints"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-net"
 version = "0.2.0"
 dependencies = [
@@ -2200,6 +2209,7 @@ dependencies = [
  "mw-mod-player",
  "mw-mod-terrain",
  "mw-mod-vitals",
+ "mw-mod-waypoints",
  "mw-pack-host",
  "mw-packs",
  "mw-player-store",
@@ -2250,6 +2260,7 @@ dependencies = [
  "mw-mod-power",
  "mw-mod-structure",
  "mw-mod-vault",
+ "mw-mod-waypoints",
  "mw-runtime",
  "mw-vault",
  "mw-world",

@@ -9,8 +9,9 @@ mod orders;
 use mw_console_gateway::{
     serve_until, Gateway, MapProvider, MapService, ServeConfig, Services, ViewSource,
 };
-use mw_map::{Column, Waypoints};
+use mw_map::Column;
 use mw_map_world::{BlockSource, ColumnStore};
+use mw_mod_waypoints::PlayerView;
 use mw_play::VoxelGame;
 use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos};
 use serde_json::{json, Value};
@@ -195,7 +196,7 @@ impl WebConsole {
     }
 
     /// 每帧调用。自己限速：约每 100 毫秒发布几列，每 2 秒重新列一遍已加载区块。
-    pub fn tick(&mut self, game: &VoxelGame, waypoints: &Waypoints) {
+    pub fn tick(&mut self, game: &VoxelGame, waypoints: &PlayerView) {
         if self.last_tick.elapsed() < TICK_EVERY {
             return;
         }

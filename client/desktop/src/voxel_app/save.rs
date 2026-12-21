@@ -67,6 +67,7 @@ impl Play {
         }
         // 背包、体征、饮食与世界同代提交：先暂存，再由世界存档一起写入。
         self.vui.stage(&mut self.game);
+        let waypoints = self.overlay.flush_waypoints(&mut self.game);
         let saved = if durable {
             self.game.save()
         } else {
@@ -81,7 +82,7 @@ impl Play {
             return false;
         }
         let mut saved = true;
-        for e in self.overlay.save() {
+        for e in waypoints.into_iter().chain(self.overlay.save()) {
             crate::diag::log(Level::Error, "voxel_app", &e);
             self.push_notice(e);
             saved = false;
