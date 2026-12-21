@@ -135,7 +135,7 @@ impl JunctionKind {
     }
 }
 
-/// Parts that sit beside an extractor and drive it. They are not pipes.
+/// Parts that sit beside pipes: extractor drives and the transfer node. They are not pipes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Part {
     /// `base:hand_crank`: one pulse per right click.
@@ -144,11 +144,18 @@ pub enum Part {
     ClockworkBox,
     /// `base:small_driver`: one pulse per second on grid power.
     SmallDriver,
+    /// `base:transfer_node`: sits on a chest and hands out packets to the pipe network around it.
+    TransferNode,
 }
 
 impl Part {
     /// Every drive part.
-    pub const ALL: [Part; 3] = [Part::HandCrank, Part::ClockworkBox, Part::SmallDriver];
+    pub const ALL: [Part; 4] = [
+        Part::HandCrank,
+        Part::ClockworkBox,
+        Part::SmallDriver,
+        Part::TransferNode,
+    ];
 
     /// The block name.
     pub fn block(self) -> &'static str {
@@ -156,6 +163,7 @@ impl Part {
             Part::HandCrank => "base:hand_crank",
             Part::ClockworkBox => "base:clockwork_box",
             Part::SmallDriver => "base:small_driver",
+            Part::TransferNode => "base:transfer_node",
         }
     }
 }

@@ -13,6 +13,7 @@ const FILTERS: &str = "pipes_filters";
 const LISTS: &str = "pipes_lists";
 const LIMITS: &str = "pipes_limits";
 const DRIVES: &str = "pipes_drives";
+const NODES: &str = "pipes_nodes";
 
 impl Industry {
     /// 各管网保存跨区块在途包裹和速率余量，物品与流体使用工场登记名。
@@ -41,6 +42,9 @@ impl Industry {
             .map_err(|e| e.to_string())?;
         store
             .write_state(DRIVES, &self.pipes.save_drives())
+            .map_err(|e| e.to_string())?;
+        store
+            .write_state(NODES, &self.pipes.save_nodes())
             .map_err(|e| e.to_string())?;
         store
             .write_state(ITEMS, &packets)
@@ -103,6 +107,15 @@ impl Industry {
             }
             Ok(None) => {}
             Err(e) => eprintln!("存档里的管线驱动读取失败，已跳过：{e}"),
+        }
+        match store.read_state(NODES) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self.pipes.load_nodes(&bytes) {
+                    eprintln!("存档里的传输节点读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的传输节点读取失败，已跳过：{e}"),
         }
         match store.read_state(FLUIDS) {
             Ok(Some(bytes)) => {

@@ -5,11 +5,25 @@
 //! 超出的货留在源端，不会丢，也不会挡住别的物品。
 
 use super::*;
-use mw_logistics::conduit::Special;
+use mw_logistics::conduit::{Part, Special};
 
 const LIMIT_VERSION: u8 = 1;
 
 impl Pipes {
+    /// 这一格是不是限量管。
+    pub fn is_limiter(&self, cell: BlockPos) -> bool {
+        self.special_at(cell) == Some(Special::Limiter)
+    }
+
+    /// 这一格最多能设几项过滤：筛管 9 项，别的管 6 项。
+    pub fn filter_max(&self, cell: BlockPos) -> usize {
+        if self.special_at(cell) == Some(Special::Filter) {
+            mw_logistics::logistics_transfer_nodes::FILTER_MAX
+        } else {
+            mw_logistics::tag::MAX_FILTER
+        }
+    }
+
     /// 这一格是哪种特殊管件，普通管返回 `None`。
     pub fn special_at(&self, cell: BlockPos) -> Option<Special> {
         self.specials.get(&cell).copied()
@@ -26,6 +40,9 @@ impl Pipes {
             match *event {
                 WorldEvent::BlockChanged { pos, old, new } => {
                     let part = conduits.blocks().part(new);
+                    if self.touches_node(pos) {
+                        self.dirty = true;
+                    }
                     if part.is_some() || conduits.blocks().part(old).is_some() {
                         self.dirty = true;
                     }
@@ -65,6 +82,20 @@ impl Pipes {
                 _ => {}
             }
         }
+    }
+
+    /// 这一格的六个邻格里有没有传输节点：节点的源箱和目的地换了要重算。
+    fn touches_node(&self, pos: BlockPos) -> bool {
+        [
+            [1, 0, 0],
+            [-1, 0, 0],
+            [0, 1, 0],
+            [0, -1, 0],
+            [0, 0, 1],
+            [0, 0, -1],
+        ]
+        .iter()
+        .any(|s| self.parts.get(&pos.offset(*s)) == Some(&Part::TransferNode))
     }
 
     /// 设一格限量管的每种物品上限；0 清除。非限量管拒绝。

@@ -5304,6 +5304,15 @@
       },
       "model": "faces"
     },
+    "base:transfer_node": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
     "base:transformer_t1": {
       "faces": {
         "down": "generator_top",

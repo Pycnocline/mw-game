@@ -126,6 +126,32 @@ pub fn parse_list(item: &str) -> Option<(u8, Vec<&str>)> {
     Some((exit.parse().ok()?, split_keys(keys)))
 }
 
+/// 限量管的前缀：`limit:<上限>`，每种物品最多保有的件数，0 清除。
+pub const LIMIT_PREFIX: &str = "limit:";
+
+/// 传输节点的前缀：`node:<提速件数>`。
+pub const NODE_PREFIX: &str = "node:";
+
+/// 限量管的设置文本。
+pub fn limit_item(cap: u32) -> String {
+    format!("{LIMIT_PREFIX}{cap}")
+}
+
+/// [`limit_item`] 的逆：不是这种编码或不是数为 `None`。
+pub fn parse_limit(item: &str) -> Option<u32> {
+    item.strip_prefix(LIMIT_PREFIX)?.parse().ok()
+}
+
+/// 传输节点的设置文本。
+pub fn node_item(kits: u8) -> String {
+    format!("{NODE_PREFIX}{kits}")
+}
+
+/// [`node_item`] 的逆：不是这种编码或不是数为 `None`。
+pub fn parse_node(item: &str) -> Option<u8> {
+    item.strip_prefix(NODE_PREFIX)?.parse().ok()
+}
+
 fn split_keys(s: &str) -> Vec<&str> {
     s.split(',').filter(|k| !k.is_empty()).collect()
 }

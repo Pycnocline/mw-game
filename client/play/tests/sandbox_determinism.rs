@@ -37,11 +37,11 @@ fn default_features_preserve_deterministic_seed_behavior() {
         cfg!(feature = "husbandry"),
         cfg!(feature = "combat"),
     );
-    // 物品：旧表 356，分片 507+13（含洁净车间）减 10 个与旧表重复的别名，加机器壳 225+6+1（含手摇发电机）、物流方块 43、热锭 2 共 787；
+    // 物品：旧表 356，分片 507+13（含洁净车间）减 10 个与旧表重复的别名，加机器壳 225+6+1（含手摇发电机）、物流方块 46、热锭 2 共 790；
     // 配方：旧表 264，分片徒手 30、机器 251，机器壳暂定合成 225+6，冶炼线暂定机器配方 5（洗选 2、分离 1、熔炼 2），洁净车间配方 8；分片接在玩法包之后。
     assert_eq!(
         a.items().len(),
-        356 + 787 + 3 * usize::from(farm) + 5 * usize::from(husb) + 3 * usize::from(comb)
+        356 + 790 + 3 * usize::from(farm) + 5 * usize::from(husb) + 3 * usize::from(comb)
     );
     let packs = 2 * usize::from(farm) + 3 * usize::from(husb) + 2 * usize::from(comb);
     assert_eq!(

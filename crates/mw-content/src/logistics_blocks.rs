@@ -63,8 +63,13 @@ pub fn logistics_blocks() -> Vec<LogisticsBlock> {
     for key in ["pipe_filter", "pipe_limiter", "pipe_extractor"] {
         out.push(block(key.to_owned(), LogisticsLook::Pipe));
     }
-    // 抽取管的驱动件：手摇柄、发条盒、小型动力机。
-    for key in ["hand_crank", "clockwork_box", "small_driver"] {
+    // 抽取管的驱动件（手摇柄、发条盒、小型动力机）和传输节点。
+    for key in [
+        "hand_crank",
+        "clockwork_box",
+        "small_driver",
+        "transfer_node",
+    ] {
         out.push(block(key.to_owned(), LogisticsLook::Part));
     }
     // 分叉管与分拣管放在最后，已有方块的编号不变。

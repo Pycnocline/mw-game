@@ -1014,7 +1014,10 @@
       "tier": "单档",
       "role": "贴在来源容器上，每 1,000 毫秒抽一包，维护有序目的地列表",
       "origin": "transfer-nodes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:transfer_node"
+      ]
     },
     {
       "file": "content",

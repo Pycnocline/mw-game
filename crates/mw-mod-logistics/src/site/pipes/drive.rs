@@ -52,6 +52,7 @@ impl Pipes {
         neighbours(head)
             .into_iter()
             .filter_map(|n| self.parts.get(&n).copied())
+            .filter(|p| *p != Part::TransferNode)
             .min()
     }
 

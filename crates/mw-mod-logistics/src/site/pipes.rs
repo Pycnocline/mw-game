@@ -62,6 +62,9 @@ pub struct Pipes {
     parts: BTreeMap<BlockPos, mw_logistics::conduit::Part>,
     /// 抽取管源端泵的状态，线重建后接着用。
     drive_state: BTreeMap<BlockPos, drive::DriveState>,
+    /// 传输节点的运行集，和它们的设置与进度。
+    nodes: Shared<node::NodeSet>,
+    node_cfg: BTreeMap<BlockPos, node::NodeCfg>,
 }
 
 impl Pipes {
@@ -71,6 +74,10 @@ impl Pipes {
         factory
             .plant
             .add_client(Box::new(SharedLinks(links.clone())));
+        let nodes: Shared<node::NodeSet> = Arc::new(RwLock::new(node::NodeSet::default()));
+        factory
+            .plant
+            .add_client(Box::new(node::SharedNodes(nodes.clone())));
         Self {
             links,
             runs: Vec::new(),
@@ -84,6 +91,8 @@ impl Pipes {
             limits: BTreeMap::new(),
             parts: BTreeMap::new(),
             drive_state: BTreeMap::new(),
+            nodes,
+            node_cfg: BTreeMap::new(),
         }
     }
 
@@ -141,6 +150,7 @@ impl Pipes {
         if !std::mem::take(&mut self.dirty) {
             return Vec::new();
         }
+        let covered = self.node_covered(world, conduits, factory, chests);
         let mut chains: Vec<Chain> = Vec::new();
         let mut seen = BTreeSet::new();
         for &seed in &self.cells {
@@ -163,6 +173,9 @@ impl Pipes {
                 continue;
             };
             seen.extend(chain.cells.iter().copied());
+            if chain.cells.iter().any(|c| covered.contains(c)) {
+                continue;
+            }
             chains.push(chain);
         }
         let mut found: Vec<Run> = Vec::new();
@@ -260,24 +273,8 @@ impl Pipes {
             .unwrap_or_else(|e| e.into_inner())
             .replace(items, Vec::new());
         self.apply_filters();
+        self.rebuild_nodes(world, conduits, factory, chests);
         back
-    }
-
-    /// 一端的身份和存储句柄。`source` 为真时机器取货按物品表，否则只收货。
-    fn open_end<C: ChestAccess>(
-        &self,
-        factory: &Factory,
-        chests: &mut C,
-        world: &World,
-        pos: BlockPos,
-        source: bool,
-    ) -> Option<(End, Shared<dyn ItemStore>)> {
-        if let Some(id) = factory.machines.machine_at(pos) {
-            let end = if source { self.item_count } else { 0 };
-            return Some((End::Machine(id), factory.machine_face_range(id, end)?));
-        }
-        let (identity, store) = chests.chest_endpoint(world, pos)?;
-        Some((End::Chest(pos, identity), store))
     }
 }
 
@@ -287,6 +284,9 @@ mod filter;
 mod item_transit;
 mod link;
 mod lists;
+mod node;
+mod node_net;
+mod node_save;
 mod special;
 use ends::WorldEnds;
 pub use filter::FilterError;
