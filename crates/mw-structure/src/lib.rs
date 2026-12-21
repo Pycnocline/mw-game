@@ -12,6 +12,7 @@
 //!   change can touch, never by polling.
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
+pub mod array_blueprint;
 mod blueprint;
 mod check;
 mod data;
