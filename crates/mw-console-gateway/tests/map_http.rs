@@ -1,4 +1,4 @@
-use mw_console_server::{
+use mw_console_gateway::{
     serve_with, FileSource, Gateway, MapProvider, MapService, ServeConfig, Services,
 };
 use mw_map::Column;

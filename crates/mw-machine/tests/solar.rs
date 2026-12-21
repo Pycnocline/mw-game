@@ -261,3 +261,29 @@ fn only_registered_panels_accept_a_saved_shade_and_future_edits_override_it() {
     f.restore_panel_shade(panel, u64::MAX);
     assert_eq!(f.panel_shade(panel), None);
 }
+
+#[test]
+fn a_constant_source_gives_its_maximum_day_and_night_under_a_roof() {
+    // 恒定源：每秒 6 单位，不看昼夜也不看屋顶；十秒 60 单位 = 60,000 毫单位，与切片无关。
+    let (mut f, store, mut world, ..) = site(true, 1);
+    let panel = mw_world::BlockAccess::block(&world, BlockPos::new(0, 1, 1)).unwrap();
+    f.power.register_generator(
+        panel,
+        GeneratorKind {
+            tier: 1,
+            width: 1,
+            max_output: 6,
+            priority: 1,
+            fuel: None,
+            free: Some(FreeModel::Constant),
+        },
+    );
+    // 重新放置以登记新规格。
+    world.set_block(BlockPos::new(0, 1, 1), AIR);
+    apply(&mut f, &mut world);
+    world.set_block(BlockPos::new(0, 1, 1), panel);
+    apply(&mut f, &mut world);
+    f.tick_to(3_000).unwrap();
+    f.tick_to(10_000).unwrap();
+    assert_eq!(f.plant.grid().stored(store), 60_000);
+}

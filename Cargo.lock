@@ -437,11 +437,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "mw-console-series"
-version = "0.2.0"
-
-[[package]]
-name = "mw-console-server"
+name = "mw-console-gateway"
 version = "0.2.0"
 dependencies = [
  "getrandom",
@@ -450,6 +446,17 @@ dependencies = [
  "mw-map",
  "mw-maptile",
  "serde_json",
+]
+
+[[package]]
+name = "mw-console-series"
+version = "0.2.0"
+
+[[package]]
+name = "mw-console-server"
+version = "0.2.0"
+dependencies = [
+ "mw-console-gateway",
 ]
 
 [[package]]

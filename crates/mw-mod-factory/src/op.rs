@@ -160,14 +160,30 @@ pub const COVER_PREFIX: &str = "cover:";
 pub struct CoverSpec<'a> {
     /// 面序号，0 至 5（+x、-x、+y、-y、+z、-z）。
     pub face: u8,
-    /// 要贴的件：是否从邻格拉入、级别、白名单物品键。
+    /// 要贴的推送件：是否从邻格拉入、级别、白名单物品键。
     pub set: Option<(bool, u8, Vec<&'a str>)>,
+    /// 要贴的定量件：是否从邻格拉入、模式（`topup`、`exact`、`keep`）、件数、物品键。
+    pub meter: Option<(bool, &'a str, u32, &'a str)>,
+    /// 要贴的泵件：是否从邻格拉入、级别。
+    pub pump: Option<(bool, u8)>,
 }
 
 /// 贴上一个推送件的设置文本。
 pub fn cover_item(face: u8, pull: bool, tier: u8, keys: &[&str]) -> String {
     let dir = if pull { "pull" } else { "push" };
     format!("{COVER_PREFIX}{face}:{dir}:{tier}:{}", keys.join(","))
+}
+
+/// 贴上一个定量件的设置文本：`cover:<面>:meter:<push|pull>:<模式>:<件数>:<物品键>`。
+pub fn cover_meter_item(face: u8, pull: bool, mode: &str, n: u32, key: &str) -> String {
+    let dir = if pull { "pull" } else { "push" };
+    format!("{COVER_PREFIX}{face}:meter:{dir}:{mode}:{n}:{key}")
+}
+
+/// 贴上一个泵件的设置文本：`cover:<面>:pump:<push|pull>:<级别>`。
+pub fn cover_pump_item(face: u8, pull: bool, tier: u8) -> String {
+    let dir = if pull { "pull" } else { "push" };
+    format!("{COVER_PREFIX}{face}:pump:{dir}:{tier}")
 }
 
 /// 取下一个面上的面件的设置文本。
@@ -177,7 +193,37 @@ pub fn cover_off_item(face: u8) -> String {
 
 /// [`cover_item`]、[`cover_off_item`] 的逆：不是这种编码为 `None`。
 pub fn parse_cover(item: &str) -> Option<CoverSpec<'_>> {
-    let mut it = item.strip_prefix(COVER_PREFIX)?.splitn(4, ':');
+    let rest = item.strip_prefix(COVER_PREFIX)?;
+    if let Some((face, m)) = rest.split_once(":pump:") {
+        let (dir, tier) = m.split_once(':')?;
+        let pull = match dir {
+            "pull" => true,
+            "push" => false,
+            _ => return None,
+        };
+        return Some(CoverSpec {
+            face: face.parse().ok()?,
+            set: None,
+            meter: None,
+            pump: Some((pull, tier.parse().ok()?)),
+        });
+    }
+    if let Some((face, m)) = rest.split_once(":meter:") {
+        let mut p = m.splitn(4, ':');
+        let pull = match p.next()? {
+            "pull" => true,
+            "push" => false,
+            _ => return None,
+        };
+        let (mode, n, key) = (p.next()?, p.next()?.parse().ok()?, p.next()?);
+        return Some(CoverSpec {
+            face: face.parse().ok()?,
+            set: None,
+            meter: Some((pull, mode, n, key)),
+            pump: None,
+        });
+    }
+    let mut it = rest.splitn(4, ':');
     let face = it.next()?.parse().ok()?;
     let set = match it.next()? {
         "off" => None,
@@ -187,7 +233,12 @@ pub fn parse_cover(item: &str) -> Option<CoverSpec<'_>> {
         }
         _ => return None,
     };
-    Some(CoverSpec { face, set })
+    Some(CoverSpec {
+        face,
+        set,
+        meter: None,
+        pump: None,
+    })
 }
 
 fn split_keys(s: &str) -> Vec<&str> {

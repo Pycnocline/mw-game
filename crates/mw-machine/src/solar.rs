@@ -23,6 +23,8 @@ pub enum FreeModel {
     Flow { num: u32, den: u32 },
     /// Gusts from [`crate::wind::wind_permille`], nothing without an open sky.
     Wind,
+    /// Always the generator's maximum, day and night, sky or not (creative sources).
+    Constant,
 }
 
 impl FreeModel {
@@ -31,12 +33,19 @@ impl FreeModel {
         matches!(self, FreeModel::Sun | FreeModel::Wind)
     }
 
+    /// Set the output of a source whose output never changes (nothing for the others).
+    pub(crate) fn seed(self, grid: &mut mw_power::Grid, source: usize, max: u64) {
+        if self == FreeModel::Constant {
+            grid.set_free_output(source, max);
+        }
+    }
+
     /// Open-sky output at game time `ms`, in thousandths of the maximum.
     pub fn sky_permille(self, ms: u64) -> u64 {
         match self {
             FreeModel::Sun => sun_permille(ms),
             FreeModel::Wind => crate::wind::wind_permille(ms),
-            FreeModel::Flow { .. } => 0,
+            FreeModel::Flow { .. } | FreeModel::Constant => 0,
         }
     }
 }

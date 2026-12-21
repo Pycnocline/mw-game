@@ -3,7 +3,7 @@
 
 use crate::look_extra::LookLine;
 use crate::pack::{ActorTypeReg, GameplayPack};
-use crate::pack_ctx::{InteractionOutcome, PackContext};
+use crate::pack_ctx::{InteractionOutcome, PackContext, PackEvent};
 use crate::packs::combat_data::{
     actor_regs, BONE_ITEM, COMBAT_PACK_ID, COMBAT_STATE_DOMAIN, HOUND_KIND, HOUND_TAME_ITEM,
     MOB_ARCHER_KIND, MOB_BLINKER_KIND, MOB_KINDS, MOB_SHOCKER_KIND, SHOCK_POWDER_ITEM,
@@ -180,8 +180,11 @@ impl GameplayPack for CombatPack {
         let now = ctx.now_ms;
         let host = self.core(ctx);
         host.player_struck(now, 0);
-        if let Strike::Killed { loot, powder } =
-            host.strike(now, actor_id, &rec.pose, held.as_deref())
+        if let Strike::Killed {
+            loot,
+            powder,
+            affixes,
+        } = host.strike(now, actor_id, &rec.pose, held.as_deref())
         {
             ctx.actors.remove(actor_id);
             let drop_pos = BlockPos::new(
@@ -191,6 +194,14 @@ impl GameplayPack for CombatPack {
             );
             let _ = ctx.drop_by_key(drop_pos, BONE_ITEM, loot);
             let _ = ctx.drop_by_key(drop_pos, SHOCK_POWDER_ITEM, powder);
+            if affixes > 0 {
+                ctx.emit(PackEvent::EliteKilled {
+                    actor_id,
+                    affixes,
+                    pos: drop_pos,
+                    dist: mw_mod_economy::host::horizontal_blocks(rec.pose.pos_mm.map(i64::from)),
+                });
+            }
         }
         InteractionOutcome::Consumed
     }

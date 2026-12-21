@@ -19,6 +19,7 @@ pub(super) fn check_mount_ids(cfg: &PackConfig) -> Result<(), String> {
     #[cfg(feature = "combat")]
     if cfg.enable_combat {
         ids.insert(crate::packs::COMBAT_PACK_ID);
+        ids.insert(crate::packs::ECONOMY_PACK_ID);
     }
     for pack in &cfg.packs {
         if !ids.insert(pack.id()) {

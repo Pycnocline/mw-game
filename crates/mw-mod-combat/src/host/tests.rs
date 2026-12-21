@@ -1,5 +1,4 @@
 //! 宿主规则的测试：期望值按规则手算，不从被测实现回填。
-
 use super::*;
 use mw_runtime::{ActorPose, Residency};
 use std::collections::BTreeSet;
@@ -187,7 +186,11 @@ fn strike_reduces_health_by_the_weapon_and_kills_with_loot() {
     assert_eq!(host.view().enemies[&5].fighter.hp, 2);
     assert_eq!(
         host.strike(0, 5, &pose, Some(WOODEN_SWORD)),
-        Strike::Killed { loot: 1, powder: 0 }
+        Strike::Killed {
+            loot: 1,
+            powder: 0,
+            affixes: 0
+        }
     );
     assert!(host.view().enemies.is_empty());
     assert_eq!(host.view().kills, 1);

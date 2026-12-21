@@ -102,6 +102,20 @@ impl Feeder {
         })
     }
 
+    /// 不满 1 谐的零头（毫单位，只读，供宿主存档）。
+    pub fn carry_milli(&self) -> u64 {
+        self.carry_milli
+    }
+
+    /// 从存档重建：档位与零头。零头必须小于 1000。
+    pub fn restore(tier: u8, carry_milli: u64) -> Option<Feeder> {
+        let mut f = Self::for_tier(tier)?;
+        (carry_milli < 1000).then(|| {
+            f.carry_milli = carry_milli;
+            f
+        })
+    }
+
     /// 推进 `dt_ms`：本次额度是每秒速率乘时间，取的是罐里谐质且注谐仍缺的部分；
     /// 额度用不上不累积，只带走不满 1 谐的零头。返回注谐是否已全部到齐。
     pub fn step(&mut self, dt_ms: u64, inf: &mut Infusion, tank: &mut Tank) -> bool {

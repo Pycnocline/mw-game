@@ -70,6 +70,7 @@ pub(super) fn actor_kinds(plan: &PackPlan) -> Vec<(&'static str, ActorSpec)> {
 pub(super) struct Hosts {
     pub farm: Option<farm::FarmServer>,
     pub husbandry: Option<husbandry::HusbandryServer>,
+    pub economy: Option<super::economy::EconomyServer>,
 }
 
 /// 装配各包宿主并建好方块规则表：宿主接线时把各包方块的破坏规格补进表里。
@@ -98,5 +99,13 @@ pub(super) fn open(
             table.override_block(name, spec, true);
         }
     }
-    Ok((Hosts { farm, husbandry }, Arc::new(table)))
+    let economy = super::economy::open(plan, store, seed)?;
+    Ok((
+        Hosts {
+            farm,
+            husbandry,
+            economy,
+        },
+        Arc::new(table),
+    ))
 }

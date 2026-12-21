@@ -905,6 +905,7 @@ play.combat.dir_w = 西
 play.combat.dir_nw = 西北
 play.combat.hp = 生命 {hp}/{max}
 play.combat.siren = 警报器响了
+play.economy.elite_bag = 精英敌怪掉落了奖励袋，开出 {n} 件物品
 play.vault.rack_full = 盘架已满
 play.vault.disk_inserted = 盘已插入
 play.vault.disk_ejected = 取出一张盘

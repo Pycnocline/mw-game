@@ -85,11 +85,40 @@ fn killing_a_shocker_drops_powder_but_a_zombie_does_not() {
     assert_eq!(host.strike(0, 1, &p, Some(IRON_SWORD)), Strike::Hit);
     assert_eq!(
         host.strike(0, 1, &p, Some(IRON_SWORD)),
-        Strike::Killed { loot: 1, powder: 1 }
+        Strike::Killed {
+            loot: 1,
+            powder: 1,
+            affixes: 0
+        }
     );
     host.strike(0, 2, &p, Some(IRON_SWORD));
     assert_eq!(
         host.strike(0, 2, &p, Some(IRON_SWORD)),
-        Strike::Killed { loot: 1, powder: 0 }
+        Strike::Killed {
+            loot: 1,
+            powder: 0,
+            affixes: 0
+        }
+    );
+}
+
+#[test]
+fn elite_kill_reports_affix_count_and_double_loot() {
+    let mut host = open_empty(1);
+    let p = at(2_000, 0);
+    let [x, y, z] = p.pos_mm.map(|v| v.div_euclid(1_000));
+    // 词缀码 1、2（轻快、沉重）：生命不翻倍，仍是 10；铁剑 7 伤害，两下击倒。
+    host.send(
+        0,
+        &format!("adopt 7 {MOB_WANDERER_KIND} {x} {y} {z} {BASE_MOB_HP} {BASE_MOB_HP} 0 1,2"),
+    );
+    assert_eq!(host.strike(0, 7, &p, Some(IRON_SWORD)), Strike::Hit);
+    assert_eq!(
+        host.strike(0, 7, &p, Some(IRON_SWORD)),
+        Strike::Killed {
+            loot: 2,
+            powder: 0,
+            affixes: 2
+        }
     );
 }

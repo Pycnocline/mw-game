@@ -1628,6 +1628,14 @@ name = "mw-drops"
 version = "0.2.0"
 
 [[package]]
+name = "mw-economy"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-endgame"
 version = "0.2.0"
 
@@ -1849,6 +1857,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-economy"
+version = "0.2.0"
+dependencies = [
+ "mw-economy",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-endgame"
 version = "0.2.0"
 dependencies = [
@@ -2064,6 +2080,7 @@ dependencies = [
  "mw-mod-containers",
  "mw-mod-diet",
  "mw-mod-drops",
+ "mw-mod-economy",
  "mw-mod-environment",
  "mw-mod-factory",
  "mw-mod-farm",
@@ -2111,6 +2128,7 @@ dependencies = [
  "mw-mod-camera",
  "mw-mod-combat",
  "mw-mod-culture",
+ "mw-mod-economy",
  "mw-mod-endgame",
  "mw-mod-farm",
  "mw-mod-fluidfield",
@@ -2158,6 +2176,7 @@ dependencies = [
  "mw-mod-containers",
  "mw-mod-diet",
  "mw-mod-drops",
+ "mw-mod-economy",
  "mw-mod-environment",
  "mw-mod-farm",
  "mw-mod-fluidfield",

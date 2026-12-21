@@ -1,4 +1,4 @@
-use super::{Mode, COLS, ROWS};
+use super::{Lines, Mode, COLS, ROWS};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Cell {
@@ -7,6 +7,8 @@ pub enum Cell {
     Rod,
     Moderator,
     Sink,
+    /// 堆壳加固板：占一格，不发电，给堆壳加容量。
+    Plating,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -38,6 +40,16 @@ fn neighbors(r: usize, c: usize) -> impl Iterator<Item = (usize, usize)> {
 }
 
 impl Layout {
+    pub fn plates(&self) -> usize {
+        self.cells
+            .iter()
+            .flatten()
+            .filter(|&&c| c == Cell::Plating)
+            .count()
+    }
+    pub fn lines(&self) -> Lines {
+        Lines::for_plates(self.plates())
+    }
     pub fn live_rods(&self) -> [[bool; COLS]; ROWS] {
         self.cells.map(|row| row.map(|v| v == Cell::Rod))
     }

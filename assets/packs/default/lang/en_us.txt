@@ -905,6 +905,7 @@ play.combat.dir_w = west
 play.combat.dir_nw = northwest
 play.combat.hp = HP {hp}/{max}
 play.combat.siren = Alarm siren sounds
+play.economy.elite_bag = The elite dropped a reward bag: {n} items
 play.vault.rack_full = Drive rack is full
 play.vault.disk_inserted = Disk inserted
 play.vault.disk_ejected = Ejected a disk

@@ -28,14 +28,6 @@ impl Core {
         let manual_stop = d.flag()?;
         let shell_x24 = d.word()? as i64;
         let half_mu = d.flag()?;
-        let valid = match mode {
-            Mode::Full => !manual_stop && shell_x24 < HIGH,
-            Mode::Derated => !manual_stop && (LOW + 1..STOP).contains(&shell_x24),
-            Mode::Stopped => manual_stop || shell_x24 > START,
-        };
-        if !valid || !(0..=SHELL_CAPACITY_MHEAT * 24).contains(&shell_x24) {
-            return Err(DecodeError::Invalid);
-        }
         let mut layout = Layout::default();
         let mut life = [[0; COLS]; ROWS];
         for (cells, row) in layout.cells.iter_mut().zip(&mut life) {
@@ -45,6 +37,7 @@ impl Core {
                     1 => Cell::Rod,
                     2 => Cell::Moderator,
                     3 => Cell::Sink,
+                    4 => Cell::Plating,
                     _ => return Err(DecodeError::Invalid),
                 };
                 *value = d.word()?;
@@ -54,6 +47,15 @@ impl Core {
             }
         }
         d.finish()?;
+        let l = layout.lines();
+        let valid = match mode {
+            Mode::Full => !manual_stop && shell_x24 < l.high,
+            Mode::Derated => !manual_stop && (l.low + 1..l.stop).contains(&shell_x24),
+            Mode::Stopped => manual_stop || shell_x24 > l.start,
+        };
+        if !valid || !(0..=capacity_mheat(layout.plates()) * 24).contains(&shell_x24) {
+            return Err(DecodeError::Invalid);
+        }
         Ok(Self {
             mode,
             manual_stop,

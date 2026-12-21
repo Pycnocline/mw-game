@@ -23,7 +23,7 @@ pub use enriched::{
 };
 pub use fission::{
     fission_blueprint_json, well_cell, FISSION_ID, FISSION_ROD_BLOCK, FISSION_ROWS,
-    MODERATOR_BLOCK, SINK_BLOCK,
+    MODERATOR_BLOCK, PLATING_BLOCK, SINK_BLOCK,
 };
 pub use fusion::{
     fusion_blueprint_json, plasma_blueprint_json, FUEL_PORT_BLOCK, FUSION_ID, PLASMA_ID,

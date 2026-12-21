@@ -29,7 +29,7 @@ factory = [
 vault = ["factory", "dep:mw-mod-vault", "dep:mw-vault", "dep:mw-vault-site", "mw-packs/vault"]
 farm = ["dep:mw-crops", "dep:mw-genome", "dep:mw-mod-farm", "mw-packs/farm"]
 husbandry = ["dep:mw-mod-husbandry", "mw-packs/husbandry"]
-combat = ["dep:mw-combat", "dep:mw-mod-combat", "mw-packs/combat"]
+combat = ["dep:mw-combat", "dep:mw-mod-combat", "dep:mw-mod-economy", "mw-packs/combat", "mw-packs/economy"]
 
 [dependencies]
 mw-pack-host = { path = "../../apps/mw-pack-host" }
@@ -82,3 +82,4 @@ mw-genome = { path = "../../crates/mw-genome", optional = true }
 mw-mod-husbandry = { path = "../../crates/mw-mod-husbandry", optional = true }
 mw-combat = { path = "../../crates/mw-combat", optional = true }
 mw-mod-combat = { path = "../../crates/mw-mod-combat", optional = true }
+mw-mod-economy = { path = "../../crates/mw-mod-economy", optional = true }

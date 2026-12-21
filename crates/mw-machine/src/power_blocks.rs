@@ -23,9 +23,8 @@ pub struct GeneratorKind {
     pub width: u8,
     pub max_output: Power,
     pub priority: u8,
-    /// `None` is a free source such as sun or wind, whose output is set from outside.
     pub fuel: Option<FuelSpec>,
-    /// How a free source (no fuel) gets its output. `None` leaves it to the caller.
+    /// Without fuel the source is free (sun, wind, ...); this says how it gets its output.
     pub free: Option<FreeModel>,
 }
 
@@ -226,6 +225,7 @@ impl PowerBlocks {
                 if g.free.is_some_and(FreeModel::uses_sky) {
                     self.sky.add(pos);
                 }
+                g.free.inspect(|f| f.seed(grid, i, g.max_output));
                 self.at.insert(pos, Terminal::Source(i, new));
             } else if let Some(s) = self.storages.get(&new) {
                 let store = Store {

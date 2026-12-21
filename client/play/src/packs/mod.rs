@@ -29,6 +29,8 @@ mod combat_data;
 mod combat_ops;
 #[cfg(feature = "combat")]
 mod combat_sites;
+#[cfg(feature = "combat")]
+pub mod economy;
 
 #[cfg(feature = "farm")]
 pub use farm::{farm_pack, FarmPack};
@@ -52,6 +54,8 @@ pub use combat::{combat_pack, CombatPack};
 pub use combat_data::{
     BONE_ITEM, COMBAT_PACK_ID, COMBAT_STATE_DOMAIN, IRON_SWORD, MOB_WANDERER_KIND, WOODEN_SWORD,
 };
+#[cfg(feature = "combat")]
+pub use economy::{economy_pack, EconomyPack, ECONOMY_PACK_ID};
 
 /// 单机适配层构造函数：包标识、单机玩法包标识与构造。工厂线的包还没有单机玩法包实例（块 G）。
 type Adapter = (&'static str, fn() -> Box<dyn crate::pack::GameplayPack>);
@@ -65,6 +69,8 @@ fn adapter(id: &str) -> Option<Adapter> {
         "husbandry" => Some((HUSBANDRY_PACK_ID, husbandry_pack)),
         #[cfg(feature = "combat")]
         "combat" => Some((COMBAT_PACK_ID, combat_pack)),
+        #[cfg(feature = "combat")]
+        "economy" => Some((ECONOMY_PACK_ID, economy_pack)),
         _ => None,
     }
 }
