@@ -38,6 +38,11 @@ pub const SWITCH_OPEN: &str = "play.factory.switch.open";
 /// 线路开关接通。
 pub const SWITCH_CLOSED: &str = "play.factory.switch.closed";
 
+/// 单向阀改为反方向（相对默认朝正轴一侧）。
+pub const DIODE_FLIPPED: &str = "play.factory.diode.flipped";
+/// 单向阀回到默认方向（朝正轴一侧）。
+pub const DIODE_DEFAULT: &str = "play.factory.diode.default";
+
 /// 创造电源每右键一次换一档能级（零至七档），各档的提示语键。
 pub const CREATIVE_NOTICES: [&str; 8] = [
     "play.factory.creative.t0",
@@ -51,7 +56,7 @@ pub const CREATIVE_NOTICES: [&str; 8] = [
 ];
 
 /// 全部使用提示语键，顺序即编码。
-pub const USE_NOTICES: [&str; 26] = [
+pub const USE_NOTICES: [&str; 28] = [
     REMOTE_SELECTED,
     REMOTE_CANCELLED,
     REMOTE_PAIRED,
@@ -78,6 +83,8 @@ pub const USE_NOTICES: [&str; 26] = [
     CREATIVE_NOTICES[5],
     CREATIVE_NOTICES[6],
     CREATIVE_NOTICES[7],
+    DIODE_FLIPPED,
+    DIODE_DEFAULT,
 ];
 
 /// 提示语键对应的回执编码；不在表里为 0。

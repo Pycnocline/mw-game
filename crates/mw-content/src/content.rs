@@ -44,6 +44,7 @@ pub struct Content {
     generators: Vec<(BlockId, GeneratorKind)>,
     pub(crate) transformers: Vec<(BlockId, u8)>,
     switches: Vec<BlockId>,
+    diodes: Vec<BlockId>,
     pub(crate) bus: Vec<(BlockId, mw_machine::BusBlock)>,
     pub(crate) liquids: Vec<BlockId>,
     pub(crate) manual: Vec<(BlockId, u64)>,
@@ -122,6 +123,7 @@ impl Content {
             generators: vec![],
             transformers: vec![],
             switches: vec![],
+            diodes: vec![],
             bus: vec![],
             liquids: vec![],
             manual: vec![],
@@ -149,6 +151,9 @@ impl Content {
             if c.switch {
                 out.switches.push(block(&c.block)?);
             }
+        }
+        for name in &d.diodes {
+            out.diodes.push(block(name)?);
         }
         for g in &d.generators {
             let fuel = match &g.fuel {
@@ -269,6 +274,9 @@ impl Content {
         self.switches
             .iter()
             .for_each(|&b| factory.cables.register_switch(b));
+        self.diodes
+            .iter()
+            .for_each(|&b| factory.cables.register_diode(b));
         self.machines
             .iter()
             .for_each(|(b, k)| factory.machines.register(*b, k.clone()));

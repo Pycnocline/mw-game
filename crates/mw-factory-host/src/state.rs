@@ -78,6 +78,7 @@ impl FactoryState {
         let mut industry = Industry::from_workshop(shop).with_wells(seed);
         industry.register_remote_use();
         industry.register_switch_use();
+        industry.register_diode_use();
         industry.register_creative_use();
         let mut conduits = Conduits::new(registry);
         let mut tanks = Tanks::new(registry);

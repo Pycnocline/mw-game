@@ -41,6 +41,10 @@ pub enum LinkKind {
     /// same tier, anywhere in the world. A segment with no tier takes its
     /// partner's.
     Remote,
+    /// One-way valve: energy flows only from side `a` to side `b`. Both sides are grid
+    /// segments of the same tier (a segment with no tier takes its partner's), as for a
+    /// remote link, and `capacity` limits the forward flow.
+    Diode,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

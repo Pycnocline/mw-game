@@ -23,9 +23,9 @@ mod view;
 
 pub use domain::{apply_in, check_in, FactoryDomain, Plan};
 pub use notice::{
-    use_notice_code, use_notice_key, CREATIVE_NOTICES, KIT_NOTICES, LIMIT_NOTICES, LIMIT_STEPS,
-    REMOTE_CANCELLED, REMOTE_FAILED, REMOTE_PAIRED, REMOTE_SELECTED, REMOTE_UNPAIRED,
-    SWITCH_CLOSED, SWITCH_OPEN, USE_NOTICES,
+    use_notice_code, use_notice_key, CREATIVE_NOTICES, DIODE_DEFAULT, DIODE_FLIPPED, KIT_NOTICES,
+    LIMIT_NOTICES, LIMIT_STEPS, REMOTE_CANCELLED, REMOTE_FAILED, REMOTE_PAIRED, REMOTE_SELECTED,
+    REMOTE_UNPAIRED, SWITCH_CLOSED, SWITCH_OPEN, USE_NOTICES,
 };
 pub use op::{
     cover_item, cover_meter_item, cover_off_item, cover_pump_item, filter_item, limit_item,

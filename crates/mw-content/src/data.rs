@@ -21,6 +21,9 @@ pub struct Tier1 {
     pub fluid_generators: Vec<FluidGeneratorDef>,
     #[serde(default)]
     pub transformers: Vec<TransformerDef>,
+    /// One-way valve blocks.
+    #[serde(default)]
+    pub diodes: Vec<String>,
     #[serde(default)]
     pub bus: Vec<BusDef>,
     #[serde(default)]

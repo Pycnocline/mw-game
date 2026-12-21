@@ -150,6 +150,9 @@
    "free": "constant"
   }
  ],
+ "diodes": [
+  "base:grid_diode"
+ ],
  "transformers": [
   {
    "block": "base:transformer_t1",

@@ -61,3 +61,24 @@ fn clicking_a_creative_source_steps_its_tier_around() {
     assert_eq!(ind.take_notice(), Some("play.factory.creative.t0"));
     assert_eq!(ind.shop.factory.power.creative_tier(at), Some(0));
 }
+
+#[test]
+fn clicking_a_one_way_valve_flips_it() {
+    let reg = registry();
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let (mut state, _) = FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
+    let valve = reg.lookup("base:grid_diode").expect("valve block");
+    let mut world = World::new();
+    let at = BlockPos::new(1, 1, 1);
+    world.insert_chunk(at.chunk(), Chunk::filled(AIR));
+    world.set_block(at, valve);
+    let events = world.drain_events();
+    state.industry.apply(&world, &events);
+    let ind = &mut state.industry;
+    assert!(ind.usable(at));
+    assert!(ind.use_block(at));
+    assert_eq!(ind.take_notice(), Some("play.factory.diode.flipped"));
+    assert!(ind.shop.factory.cables.diode_flipped(at));
+    assert!(ind.use_block(at));
+    assert_eq!(ind.take_notice(), Some("play.factory.diode.default"));
+}

@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 mod bus;
 mod bus_api;
 mod bus_rules;
+mod diode;
 mod extra;
 mod local;
 mod switch;
@@ -37,6 +38,7 @@ pub struct CableMap {
     wires: Wires,
     transformers: transformer::Transformers,
     switches: switch::Switches,
+    diodes: diode::Diodes,
     bus: bus::Bus,
     /// Grid nodes of paired remote stations, shared with the upkeep client.
     pub(crate) upkeep: bus_rules::Upkeep,
@@ -151,12 +153,17 @@ impl CableMap {
         self.transformers.is_transformer(block)
     }
 
+    pub fn is_diode(&self, block: BlockId) -> bool {
+        self.diodes.is_diode(block)
+    }
+
     pub(crate) fn positions(&self) -> impl Iterator<Item = BlockPos> + '_ {
         self.wires
             .at
             .keys()
             .copied()
             .chain(self.transformers.positions())
+            .chain(self.diodes.positions())
             .chain(self.bus.positions())
     }
 
@@ -178,6 +185,7 @@ impl CableMap {
                     changed |= self.wires.set(pos, self.kinds.get(&new).copied());
                     changed |= self.transformers.set(pos, new);
                     changed |= self.switches.set(pos, new);
+                    changed |= self.diodes.set(pos, new);
                     changed |= self.bus.set(pos, new);
                 }
                 WorldEvent::ChunkLoaded(c) => {
@@ -185,6 +193,7 @@ impl CableMap {
                         changed |= self.wires.reconcile(c, chunk, &self.kinds);
                         changed |= self.transformers.reconcile(c, chunk);
                         changed |= self.switches.reconcile(c, chunk);
+                        changed |= self.diodes.reconcile(c, chunk);
                         changed |= self.bus.reconcile(c, chunk);
                     }
                 }
@@ -245,6 +254,7 @@ impl CableMap {
             }
         }
         links.extend(self.transformers.links(&index, &self.wires.at));
+        links.extend(self.diodes.links(&index, &self.wires.at));
         let bus = self.bus.nodes(index.len());
         let mut nodes = index.len() + bus.len();
         let mut attach = BTreeMap::new();

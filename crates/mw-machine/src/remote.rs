@@ -73,6 +73,14 @@ impl Factory {
         Some(open)
     }
 
+    /// Flip the one-way valve at `pos` and rebuild the network at once; returns whether it is
+    /// flipped now, `None` when no valve stands there.
+    pub fn flip_diode(&mut self, pos: BlockPos) -> Option<bool> {
+        let flipped = self.cables.flip_diode(pos)?;
+        self.rewire_all();
+        Some(flipped)
+    }
+
     pub(crate) fn rewire_all(&mut self) {
         let mut all = self.machines.positions();
         all.extend(self.power.positions());

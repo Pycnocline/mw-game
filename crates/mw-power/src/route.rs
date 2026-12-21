@@ -2,7 +2,7 @@
 //! a supply. Each link has one capacity shared by both directions.
 
 use crate::components::{Components, Graph};
-use crate::{GridSpec, Power, Topology, Wait};
+use crate::{GridSpec, LinkKind, Power, Topology, Wait};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Method {
@@ -86,7 +86,23 @@ impl<'a> Routes<'a> {
         }
     }
 
+    /// Whether a one-way valve blocks a search step from `from` across `edge`. The search
+    /// runs from the load to the supply, so power crosses the valve against the step:
+    /// stepping out of side `a` would send power from `b` to `a`.
+    fn against_valve(&self, edge: usize, from: usize) -> bool {
+        let link = &self.graph.links[edge];
+        link.kind == LinkKind::Diode && link.a == from
+    }
+
     fn room(&self, edge: usize, from: usize) -> i128 {
+        if self.against_valve(edge, from) {
+            // Only earlier forward flow can be taken back, and only when reversals are allowed.
+            return if self.method == Method::Flow {
+                -self.flow[edge]
+            } else {
+                0
+            };
+        }
         let taken = if self.method == Method::Flow {
             self.flow[edge] * self.direction(edge, from)
         } else {
@@ -109,7 +125,10 @@ impl<'a> Routes<'a> {
                 return true;
             }
             for &(edge, other) in &self.graph.adj[n] {
-                if self.seen[other] || (respect_capacity && self.room(edge, n) == 0) {
+                if self.seen[other]
+                    || (respect_capacity && self.room(edge, n) == 0)
+                    || (!respect_capacity && self.against_valve(edge, n))
+                {
                     continue;
                 }
                 self.seen[other] = true;

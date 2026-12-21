@@ -29,7 +29,7 @@ impl ScheduledFlow {
         loads: &[LoadReq],
         pool: &impl PageExecutor,
     ) -> Allocation {
-        if allocator.supports_scheduled_flow() && !loads.is_empty() {
+        if allocator.supports_scheduled_flow() && !loads.is_empty() && !grid.topology().directed {
             let layout = grid.layout_token();
             if !self.layout.ptr_eq(&layout) {
                 self.layout = layout;
