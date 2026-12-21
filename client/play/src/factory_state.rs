@@ -3,6 +3,7 @@
 
 use crate::chests::{ChestStack, Chests, SharedChest};
 use crate::dropped::Dropped;
+use crate::hub_store::HubStore;
 use mw_logistics::client::Shared;
 use mw_logistics::store::ItemStore;
 use mw_logistics::Stack;
@@ -68,35 +69,6 @@ impl ItemStore for ChestBridge {
     }
 }
 
-/// 联柜器端点：只把货放进已经装着同种物品的抽屉柜格，按坐标顺序；不出货。
-struct HubStore(Vec<SharedChest>);
-
-impl ItemStore for HubStore {
-    fn give(&mut self, stack: Stack) -> u32 {
-        let mut left = stack.count;
-        for m in &self.0 {
-            if left == 0 {
-                break;
-            }
-            let mut c = m.write().unwrap_or_else(|e| e.into_inner());
-            if c.count_of(stack.item) == 0 {
-                continue;
-            }
-            let put = c.give(ChestStack::new(mw_items::ItemId(stack.item), left));
-            left -= put;
-        }
-        stack.count - left
-    }
-
-    fn take(&mut self, _max: u32, _filter: &dyn Fn(u32) -> bool) -> Option<Stack> {
-        None
-    }
-
-    fn peek(&self, _filter: &dyn Fn(u32) -> bool) -> Option<Stack> {
-        None
-    }
-}
-
 fn hub_identity(pos: BlockPos) -> usize {
     // 联柜器没有自己的存储，用坐标折成一个稳定的端点身份。
     let h = (pos.x as i64).wrapping_mul(73_856_093)
@@ -135,9 +107,12 @@ impl ChestAccess for ChestsAdapter<'_> {
         }
         if self.chests.is_hub(world, pos) {
             self.chests.hubs_seen.insert(pos);
-            let store: Shared<dyn ItemStore> = std::sync::Arc::new(std::sync::RwLock::new(
-                HubStore(self.chests.hub_members(world, pos)),
-            ));
+            let store: Shared<dyn ItemStore> =
+                std::sync::Arc::new(std::sync::RwLock::new(HubStore::new(
+                    self.chests.roster.clone(),
+                    pos,
+                    self.chests.hub_reach(world, pos),
+                )));
             return Some((hub_identity(pos), store));
         }
         let chest: SharedChest = self.chests.chest_at(world, pos)?;

@@ -28,6 +28,7 @@ mod chests_api;
 mod chests_drawer;
 mod chests_kinds;
 mod chests_save;
+mod chests_stack;
 #[cfg(feature = "factory")]
 mod conduits;
 mod conduits_api;
@@ -83,6 +84,8 @@ mod furnaces;
 mod furnaces_api;
 mod furnaces_save;
 mod furnaces_sim;
+#[cfg(feature = "factory")]
+mod hub_store;
 #[cfg(feature = "factory")]
 pub use frequency::{FrequencyWindow, POUCH};
 mod game;

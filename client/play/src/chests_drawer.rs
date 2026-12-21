@@ -9,37 +9,38 @@ pub(crate) const MAX_DEPTH_KITS: u32 = 3;
 #[cfg(feature = "factory")]
 pub(crate) const HUB_MAX_CABINETS: usize = 32;
 
+/// 箱子名册：联柜器端点在放货时实时读取，后放的柜子也能收货。
+pub(crate) type Roster =
+    std::sync::Arc<std::sync::RwLock<std::collections::BTreeMap<BlockPos, SharedChest>>>;
+
 impl Chests {
+    /// 登记一个箱子，名册同步。
+    pub(crate) fn insert_entry(&mut self, pos: BlockPos, chest: SharedChest) {
+        let mut roster = self.roster.write().unwrap_or_else(|e| e.into_inner());
+        roster.insert(pos, chest.clone());
+        drop(roster);
+        self.chests.insert(pos, chest);
+    }
+
+    /// 移除一个箱子，名册同步。
+    pub(crate) fn remove_entry(&mut self, pos: BlockPos) -> Option<SharedChest> {
+        let mut roster = self.roster.write().unwrap_or_else(|e| e.into_inner());
+        roster.remove(&pos);
+        drop(roster);
+        self.chests.remove(&pos)
+    }
+
     /// 这一格是不是联柜器。
     pub fn is_hub(&self, world: &World, pos: BlockPos) -> bool {
         self.hub.is_some() && world.block(pos) == self.hub
     }
 
-    /// 联柜器连接的抽屉柜：三轴最大距离不超过 12 格加延伸件（每个 6 格），最多 [`HUB_MAX_CABINETS`] 个，按坐标顺序。
-    /// 只算已经建立过存储的抽屉柜（空柜也会在第一次被用到时建立）。
+    /// 联柜器当前的连接范围：12 格加延伸件（每个 6 格）。
     #[cfg(feature = "factory")]
-    pub(crate) fn hub_members(&self, world: &World, hub: BlockPos) -> Vec<SharedChest> {
-        let reach =
-            mw_logistics::logistics_drawers_later::relay_reach([hub.x, hub.y, hub.z], |c| {
-                self.relay.is_some() && world.block(BlockPos::new(c[0], c[1], c[2])) == self.relay
-            });
-        let near = |p: &BlockPos| {
-            (p.x - hub.x)
-                .abs()
-                .max((p.y - hub.y).abs())
-                .max((p.z - hub.z).abs())
-                <= reach
-        };
-        self.chests
-            .iter()
-            .filter(|(p, c)| {
-                near(p)
-                    && self.is_chest(world, **p)
-                    && c.read().unwrap_or_else(|e| e.into_inner()).cap.is_some()
-            })
-            .take(HUB_MAX_CABINETS)
-            .map(|(_, c)| c.clone())
-            .collect()
+    pub(crate) fn hub_reach(&self, world: &World, hub: BlockPos) -> i32 {
+        mw_logistics::logistics_drawers_later::relay_reach([hub.x, hub.y, hub.z], |c| {
+            self.relay.is_some() && world.block(BlockPos::new(c[0], c[1], c[2])) == self.relay
+        })
     }
 
     /// 把方块型号的基础容量写进已实例化的箱子：抽屉柜容量不低于基础值（装过加深件的保持更大值，

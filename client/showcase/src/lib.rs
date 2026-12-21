@@ -13,6 +13,7 @@
 //! - [`lines`]：物流分区，设备之间用物品管相连。
 //! - [`routing`]：调度分区，仓库节点供货、请求节点按目标数补货。
 //! - [`sorting`]：分拣分区，箱子经分拣口与岔口按名单、轮流分到不同的箱子。
+//! - [`drawer_hub`]：联柜器与延伸件分区，管道把煤送进范围内已装煤的抽屉柜。
 //! - [`drawers`]：抽屉柜分区，每格容量、加深件与一种物品只占一格。
 //! - [`vacuum`]：吸物箱分区，地面石框标出六格吸取范围，名单只收煤。
 //! - [`kiln`]：窑炉分区，多方块窑体加热出料。
@@ -30,6 +31,7 @@ pub mod apiary;
 pub mod coverage;
 pub mod ctx;
 pub mod disposal;
+pub mod drawer_hub;
 pub mod drawers;
 pub mod endgame;
 pub mod factory;

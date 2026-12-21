@@ -10,8 +10,8 @@
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
 use mw_showcase::{
-    apiary, coverage, ctx, disposal, drawers, factory, fauna, fluid_cells, garden, kiln, lines,
-    mega, plants, reactors, report, routing, smelting, sorting, vacuum, vault, wells,
+    apiary, coverage, ctx, disposal, drawer_hub, drawers, factory, fauna, fluid_cells, garden,
+    kiln, lines, mega, plants, reactors, report, routing, smelting, sorting, vacuum, vault, wells,
 };
 use mw_stream::StreamConfig;
 use mw_worldgen::FLAT_PRESET;
@@ -125,6 +125,7 @@ fn run() -> Result<bool, String> {
     let mut fluids = fluid_cells::build(&mut game)?;
     let mut bees = apiary::build(&mut game)?;
     let mut cabinets = drawers::build(&mut game)?;
+    let mut cabinet_hub = drawer_hub::build(&mut game)?;
     let (mut field, pump) = wells::build(&mut game, o.seed)?;
     let (mut belt, belts) = lines::build(&mut game)?;
     let mut sorter = sorting::build(&mut game)?;
@@ -200,6 +201,9 @@ fn run() -> Result<bool, String> {
     cabinets
         .lines
         .extend(drawers::verify(&mut game, "读档后：")?);
+    cabinet_hub
+        .lines
+        .extend(drawer_hub::verify(&mut game, "读档后：")?);
     burners.lines.extend(plants::verify(&mut game)?);
     atoms.lines.extend(reactors::verify(&mut game)?);
     // 这两个分区都要推进游戏时间，放前面会改变冶炼分区核对时的炉况。
@@ -222,8 +226,31 @@ fn run() -> Result<bool, String> {
     lap("save2");
     drop(game);
     let zones = [
-        zone, fluids, bees, cabinets, yard, ranch, range, field, belt, sorter, router, bin, sink,
-        locked, frequency, collector, oven, foundry, disks, burners, atoms, particles, spells, big,
+        zone,
+        fluids,
+        bees,
+        cabinets,
+        cabinet_hub,
+        yard,
+        ranch,
+        range,
+        field,
+        belt,
+        sorter,
+        router,
+        bin,
+        sink,
+        locked,
+        frequency,
+        collector,
+        oven,
+        foundry,
+        disks,
+        burners,
+        atoms,
+        particles,
+        spells,
+        big,
     ];
     let pending: Vec<String> = cov
         .pending
@@ -249,47 +276,5 @@ fn main() -> ExitCode {
     }
 }
 
-#[test]
-fn vacuum_zone_keeps_its_filter_and_contents_after_reopen() -> Result<(), String> {
-    let world = std::env::temp_dir().join(format!("mw-vacuum-zone-{}", std::process::id()));
-    std::fs::create_dir(&world).map_err(|e| e.to_string())?;
-    let run = || {
-        let mut game = open(&world, 1)?;
-        ctx::hover(&mut game);
-        let mut report = vacuum::build(&mut game)?;
-        game.save()?;
-        drop(game);
-        let mut game = open(&world, 1)?;
-        ctx::hover(&mut game);
-        report.lines.push(vacuum::verify(&mut game)?);
-        Ok::<_, String>(report)
-    };
-    let report = run();
-    std::fs::remove_dir_all(&world).map_err(|e| e.to_string())?;
-    let report = report?;
-    assert!(!report.failed(), "{:?}", report.lines);
-    Ok(())
-}
-
-#[test]
-fn drawers_zone_keeps_its_capacity_and_contents_after_reopen() -> Result<(), String> {
-    let world = std::env::temp_dir().join(format!("mw-drawers-zone-{}", std::process::id()));
-    std::fs::create_dir(&world).map_err(|e| e.to_string())?;
-    let run = || {
-        let mut game = open(&world, 1)?;
-        ctx::hover(&mut game);
-        let mut report = drawers::build(&mut game)?;
-        game.save()?;
-        drop(game);
-        let mut game = open(&world, 1)?;
-        ctx::hover(&mut game);
-        report.lines.extend(drawers::verify(&mut game, "读档后：")?);
-        Ok::<_, String>(report)
-    };
-    let report = run();
-    std::fs::remove_dir_all(&world).map_err(|e| e.to_string())?;
-    let report = report?;
-    assert!(!report.failed(), "{:?}", report.lines);
-    assert_eq!(report.lines.len(), 7, "{:?}", report.lines);
-    Ok(())
-}
+#[cfg(test)]
+mod zone_tests;
