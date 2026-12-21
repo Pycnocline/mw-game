@@ -129,6 +129,47 @@ fn block_order_matches_direct_calls() {
             d.solid = false;
         })
         .unwrap();
+    // 家具、奖杯台、走道件与灯具只换标志；名单与是否挡路同样逐个写出。
+    for (key, solid) in [
+        ("table", true),
+        ("dining_table", true),
+        ("feast_table", true),
+        ("chair", true),
+        ("cabinet", true),
+        ("tool_rack", true),
+        ("display_rack", true),
+        ("desk_bell", false),
+        ("picture_frame", false),
+        ("item_frame", false),
+        ("map_frame", false),
+        ("trophy_plinth", true),
+        ("trophy_plaque", false),
+        ("catwalk", true),
+        ("catwalk_iron", true),
+        ("catwalk_steel", true),
+        ("catwalk_titanium", true),
+        ("catwalk_wood", true),
+        ("catwalk_glass", true),
+        ("catwalk_cable", true),
+        ("catwalk_rail_iron", true),
+        ("catwalk_rail_steel", true),
+        ("catwalk_rail_titanium", true),
+        ("catwalk_stair_iron", true),
+        ("catwalk_stair_steel", true),
+        ("catwalk_stair_titanium", true),
+        ("floodlight", true),
+        ("ceiling_lamp", false),
+        ("grow_lamp", false),
+        ("uv_lamp", false),
+    ] {
+        let id = direct.lookup(&format!("base:{key}")).unwrap();
+        direct
+            .update(id, |d| {
+                d.opaque = false;
+                d.solid = solid;
+            })
+            .unwrap();
+    }
     for key in DOORS {
         let mut def = direct
             .def(direct.lookup(&format!("base:{key}")).unwrap())
