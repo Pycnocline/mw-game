@@ -1,0 +1,109 @@
+{
+ "group": "tools-utility-blocks-later",
+ "entries": [
+  {
+   "id": "base:safe",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "claims",
+    "slots": 27,
+    "built_in_lock": true,
+    "automation_modes": [
+     "in_only",
+     "out_only",
+     "off"
+    ],
+    "open_by": [
+     "owner",
+     "team_members"
+    ]
+   }
+  },
+  {
+   "id": "base:desk_bell",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "on_press": [
+     "sound",
+     "short_pulse"
+    ],
+    "used_at": [
+     "vault_door",
+     "base_door"
+    ]
+   }
+  },
+  {
+   "id": "base:fluid_gauge",
+   "kind": "fluid",
+   "tier": 1,
+   "fields": {
+    "mount": "wall_plate_beside_tank",
+    "shows": [
+     "amount",
+     "flow"
+    ],
+    "read_only": true
+   }
+  },
+  {
+   "id": "base:heal_pad",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "heals": "slowly_while_standing",
+    "powered": true,
+    "interrupted_by": "being_attacked",
+    "changes_combat_values": false
+   }
+  },
+  {
+   "id": "base:lift_pad",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "same_column": true,
+    "max_span": 32,
+    "up": "jump",
+    "down": "sneak",
+    "instant": true
+   }
+  },
+  {
+   "id": "base:glider",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "deploy": "held",
+    "fall_per_second": 2,
+    "forward_per_second": 8
+   }
+  },
+  {
+   "id": "base:sponge",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "absorbs": "water_source",
+    "radius": 4,
+    "when_full": "wet_sponge",
+    "dries_in": "furnace",
+    "reusable": true,
+    "use": "construction_drainage"
+   }
+  },
+  {
+   "id": "base:bounce_pad",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "fall_damage": false,
+    "bounce_height": 6,
+    "sneak": "pass_through",
+    "keeps_horizontal_speed": true
+   }
+  }
+ ]
+}

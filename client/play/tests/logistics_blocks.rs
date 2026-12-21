@@ -96,7 +96,7 @@ fn sealed_and_wide_pipes_are_registered_after_the_old_blocks_with_items() {
     let ids = register_logistics_blocks(&mut reg).unwrap();
     // 三档箱 + 两档罐 + 八档大容量罐 + 三种管各八档 + 筛管、限量管、抽取管。
     // 另加后期物流分组的 44 个占位方块：drawers 5、machine-covers 4、misc 29、routed-pipes 2、x 4。
-    assert_eq!(ids.len(), 3 + 2 + 8 + 24 + 7 + 2 + 44);
+    assert_eq!(ids.len(), 3 + 2 + 8 + 24 + 7 + 2 + 44 + 49);
     assert_eq!(reg.len(), old + ids.len());
     assert!(register_logistics_blocks(&mut reg).unwrap().is_empty());
     let (items, _) = mw_content::default_items().unwrap();

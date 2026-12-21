@@ -1,0 +1,184 @@
+{
+ "group": "tools-powered-suit-later",
+ "entries": [
+  {
+   "id": "base:suit_battery_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "slot": "battery",
+    "shares_slot_with": "base:suit_battery_t2",
+    "charges_suit_parts": true,
+    "charges_handheld_tools": true,
+    "capacity": null
+   }
+  },
+  {
+   "id": "base:suit_battery_t4",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "class": "gear",
+    "slot": "battery",
+    "shares_slot_with": "base:suit_battery_t2",
+    "charges_suit_parts": true,
+    "charges_handheld_tools": true,
+    "capacity": null
+   }
+  },
+  {
+   "id": "base:suit_drill_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "slot": "drill",
+    "capacity": null,
+    "cost_per_dig": null,
+    "efficiency": null,
+    "chain_range": null,
+    "precise_mode": false
+   }
+  },
+  {
+   "id": "base:suit_drill_t4",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "class": "gear",
+    "slot": "drill",
+    "capacity": null,
+    "cost_per_dig": null,
+    "efficiency": null,
+    "chain_range": null,
+    "precise_mode": true
+   }
+  },
+  {
+   "id": "base:ui_drill_precise",
+   "kind": "data",
+   "fields": {
+    "class": "gear",
+    "blocks_taken": 1,
+    "drops_block_as_is": true,
+    "affects_chain_mining": false,
+    "replaces_area_clear": false,
+    "requires_drill_tier": 4
+   }
+  },
+  {
+   "id": "base:ui_suit_hover",
+   "kind": "data",
+   "fields": {
+    "class": "gear",
+    "toggle": true,
+    "holds_altitude_within_limit": true,
+    "altitude_limit": null,
+    "cost_percent_of_ascend": 50,
+    "depleted_slow_fall_unchanged": true
+   }
+  },
+  {
+   "id": "base:suit_medkit_t4",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "class": "gear",
+    "attaches_to": "suit_chest",
+    "uses_vials": 1,
+    "cooldown_s": 300,
+    "heal": "most_of_health_instantly",
+    "heal_amount": null,
+    "power_cost": null,
+    "vial_source": "production_line"
+   }
+  },
+  {
+   "id": "base:nano_vial",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "class": "gear",
+    "carry_max": 3,
+    "source": "factory",
+    "from_mob_drop": false
+   }
+  },
+  {
+   "id": "base:ui_suit_status",
+   "kind": "data",
+   "fields": {
+    "class": "gear",
+    "lists": [
+     "part_switch",
+     "remaining_charge",
+     "shield_link"
+    ],
+    "warn_when_shield_without_relay": true
+   }
+  },
+  {
+   "id": "base:suit_battery_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "slot": "battery",
+    "capacity": 100000,
+    "charge_others_per_s_max": 200
+   }
+  },
+  {
+   "id": "base:suit_drill_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "slot": "drill",
+    "capacity": 40000,
+    "cost_per_dig": 50,
+    "efficiency": 12
+   }
+  },
+  {
+   "id": "base:suit_thruster_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "slot": "thruster",
+    "capacity": 200000,
+    "hover_per_s": 100,
+    "ascend_per_s": 100,
+    "glide_per_s": 20
+   }
+  },
+  {
+   "id": "base:suit_shield_chest_t4",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "class": "gear",
+    "slot": "shield_chest",
+    "capacity": 500000,
+    "cost_per_damage": 200,
+    "needs_shield_relay": true
+   }
+  },
+  {
+   "id": "base:charge_dock",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "device",
+    "checks_input_face_power_tier": true,
+    "charges": [
+     "suit_parts",
+     "batteries"
+    ],
+    "required_power_tier": null
+   }
+  }
+ ]
+}

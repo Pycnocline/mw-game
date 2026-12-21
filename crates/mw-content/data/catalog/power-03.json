@@ -717,7 +717,10 @@
       "role": "旋转设备朝向，调整能量口方向与配置",
       "origin": "隐含（grid-transmission.md）",
       "phase": "later",
-      "owner": "tools"
+      "owner": "tools",
+      "existing": [
+        "base:wrench"
+      ]
     },
     {
       "file": "content",

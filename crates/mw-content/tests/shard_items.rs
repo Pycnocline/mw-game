@@ -7,18 +7,38 @@ use mw_content::shard::load_dir;
 use mw_content::shard_items::{append_shard_items, item_key, INDUSTRY_GROUPS};
 use mw_items::Catalog;
 
-const PREFIXES: [&str; 4] = ["industry-", "power-", "logistics-", "world-"];
+const PREFIXES: [&str; 5] = ["industry-", "power-", "logistics-", "world-", "tools-"];
 /// 暂不接入的分组：其物品在 `data/catalog` 登记册里仍记为“尚未存在”，须与登记册同批改动。
 const NOT_WIRED: [&str; 0] = [];
 /// 最后接入的分组：排在其余分组之后，使前面的物品与方块编号不变。
 const LAST: &str = "industry-circuits";
 
 fn is_later(group: &str) -> bool {
-    group.ends_with("-later")
+    group.contains("-later")
 }
 
+/// 已接入的工具类后期分组；其余工具类分组（含首版）尚未接线。
+const TOOLS_WIRED: [&str; 15] = [
+    "tools-look-at-info-later",
+    "tools-map-waypoints-later",
+    "tools-misc-later-1",
+    "tools-misc-later-2",
+    "tools-mob-variants-later",
+    "tools-modular-armor-later",
+    "tools-modular-tools-later",
+    "tools-neutral-anger-later",
+    "tools-powered-suit-later",
+    "tools-puzzle-vaults-later",
+    "tools-quest-guidance-later",
+    "tools-reward-bags-later",
+    "tools-tool-material-traits-later",
+    "tools-trophies-later",
+    "tools-utility-blocks-later",
+];
+
 fn wired(group: &str) -> bool {
-    PREFIXES.iter().any(|p| group.starts_with(p)) && !NOT_WIRED.contains(&group)
+    let tools_later = !group.starts_with("tools-") || TOOLS_WIRED.contains(&group);
+    PREFIXES.iter().any(|p| group.starts_with(p)) && tools_later && !NOT_WIRED.contains(&group)
 }
 
 fn wired_entries(kind: &str) -> Vec<String> {
@@ -76,7 +96,7 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
     // 后期分组：145 个新机器壳放置物品（147 减 electrolyzer_t1、water_pump_t1）、44 个物流占位方块的放置物品。
     assert_eq!(
         reg.len(),
-        old + items.len() + (233 + 6 + 1 - 8 + 145) + (46 + 44) + 2
+        old + items.len() + (233 + 6 + 1 - 8 + 145) + (46 + 44 + 49) + 2
     );
     // 再接物流方块的 46 个放置物品：三档箱、两档罐、八档大容量罐、三种物品管各八档，加筛管、限量管、抽取管与驱动件与传输节点，再加分叉管与分拣管。
     let mut keys = BTreeSet::new();
@@ -118,7 +138,7 @@ fn report_counts_match_independent_tallies() {
     assert_eq!(r.aliased, 10);
     assert_eq!(r.items_added, wired_entries("item").len() - 10);
     assert_eq!(r.shell_items_added, 225 + 6 + 1 + 145);
-    assert_eq!(r.logistics_items_added, 46 + 44);
+    assert_eq!(r.logistics_items_added, 46 + 44 + 49);
     assert_eq!(r.materials_skipped, wired_entries("material").len());
     assert_eq!(r.blocks_skipped, wired_entries("block").len());
     // 徒手配方 30 条（#1427）。机器配方按分片目录统计：压碎机 140、成型机 42、车床 24、

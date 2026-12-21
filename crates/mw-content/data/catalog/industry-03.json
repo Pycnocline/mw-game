@@ -107,6 +107,7 @@
       "origin": "工具类",
       "phase": "later",
       "existing": [
+        "base:wrench",
         "base:tool_wrench"
       ],
       "owner": "tools",
@@ -129,7 +130,11 @@
       "role": "首次成形结构与首张蓝图的里程碑",
       "origin": "工具类",
       "phase": "later",
-      "owner": "tools"
+      "owner": "tools",
+      "existing": [
+        "base:trophy_first_structure",
+        "base:trophy_first_blueprint"
+      ]
     },
     {
       "file": "content-supplement",

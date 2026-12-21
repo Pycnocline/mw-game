@@ -1,0 +1,540 @@
+{
+ "group": "tools-misc-later-1",
+ "entries": [
+  {
+   "id": "base:ui_trinket_slot_hint",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "class": "gear",
+    "shows": [
+     "allowed_slot_classes",
+     "fit_color"
+    ],
+    "colors": [
+     "fits",
+     "misfit"
+    ],
+    "dedicated_key": true
+   }
+  },
+  {
+   "id": "base:trinket_antidote_ring",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "effect_class": "antidote",
+    "immune": [
+     "poison_status"
+    ],
+    "immune_sources": [
+     "toxic_variant",
+     "affix_toxic"
+    ],
+    "affects_other_damage": false,
+    "slot": "ring"
+   }
+  },
+  {
+   "id": "base:ui_pack_rename",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "class": "wear",
+    "shows_in": "tooltip",
+    "purpose": "tell_packs_apart"
+   }
+  },
+  {
+   "id": "base:ui_pack_skin",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "class": "wear",
+    "tint_prefix": "base:tint_",
+    "tint_colors": 8,
+    "patterns": 3,
+    "separate_item": false
+   }
+  },
+  {
+   "id": "base:ui_pack_trash_filter",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "class": "wear",
+    "when": "pack_full",
+    "listed_items": "not_picked_up",
+    "left_on_ground": true,
+    "destroys": false
+   }
+  },
+  {
+   "id": "base:pack_workbench",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "wear",
+    "slots": 18,
+    "craft_grid": [
+     3,
+     3
+    ],
+    "craft_when_open": true,
+    "placeable_as_chest": false
+   }
+  },
+  {
+   "id": "base:pack_linked",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "class": "wear",
+    "needs": "networked_storage_coverage",
+    "access": "one_partition",
+    "out_of_coverage": "grayed",
+    "remote_anywhere": false
+   }
+  },
+  {
+   "id": "base:ui_wand_axis_lock",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "modes": [
+     "north_south",
+     "east_west",
+     "horizontal",
+     "vertical"
+    ]
+   }
+  },
+  {
+   "id": "base:ui_wand_fluid_mode",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "modes": [
+     "stop_at_fluid",
+     "pass_through"
+    ],
+    "pass_through_places": "under_still_water_surface_only"
+   }
+  },
+  {
+   "id": "base:ui_wand_undo",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "undoes": "last_placement",
+    "refund_materials": true,
+    "multiplayer": "own_placements_only"
+   }
+  },
+  {
+   "id": "base:ui_wand_mirror",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "gate": "G2",
+    "mirror_axes": 1,
+    "one_shot_symmetric": true,
+    "changes_limit": false
+   }
+  },
+  {
+   "id": "base:wand_wood",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "tool",
+    "place_limit": 9,
+    "connectivity": "four_way",
+    "same_block_kind": true,
+    "consumes": "held_block",
+    "durability_cost": 0
+   }
+  },
+  {
+   "id": "base:wand_copper",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "tool",
+    "place_limit": 25,
+    "connectivity": "four_way",
+    "same_block_kind": true,
+    "consumes": "held_block",
+    "durability_cost": 0
+   }
+  },
+  {
+   "id": "base:wand_steel",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "tool",
+    "place_limit": 64,
+    "connectivity": "four_way",
+    "same_block_kind": true,
+    "consumes": "held_block",
+    "durability_cost": 0
+   }
+  },
+  {
+   "id": "base:bridge_arm",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "internal_slots": 1,
+    "capacity": 64,
+    "step_ms": 250,
+    "retracts": "own_blocks_only",
+    "signal": "extend_on_signal"
+   }
+  },
+  {
+   "id": "base:ignition_port",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "trigger": "signal",
+    "flame_ms": 5000,
+    "fuel_cost": 0
+   }
+  },
+  {
+   "id": "base:lever",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "output": "signal",
+    "mode": "sustained_toggle",
+    "feeds": [
+     "base:bridge_arm",
+     "doors"
+    ]
+   }
+  },
+  {
+   "id": "base:affix_scorch",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "class": "combat",
+    "elite_affix": true,
+    "effect": "near_body_ignite"
+   }
+  },
+  {
+   "id": "base:affix_clone",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "class": "combat",
+    "elite_affix": true,
+    "effect": "clone_at_half_hp",
+    "clones": 1,
+    "clone_weakened": true,
+    "hp_threshold_pct": 50
+   }
+  },
+  {
+   "id": "base:affix_blink",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "class": "combat",
+    "elite_affix": true,
+    "effect": "short_blink_behind"
+   }
+  },
+  {
+   "id": "base:affix_stalker",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "class": "combat",
+    "elite_affix": true,
+    "effect": "translucent_in_darkness",
+    "only_in_darkness": true
+   }
+  },
+  {
+   "id": "base:affix_bomber",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "class": "combat",
+    "elite_affix": true,
+    "effect": "throws_exploding_block",
+    "breaks_blocks": false
+   }
+  },
+  {
+   "id": "base:affix_repel",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "class": "combat",
+    "elite_affix": true,
+    "effect": "knockback"
+   }
+  },
+  {
+   "id": "base:affix_toxic",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "class": "combat",
+    "elite_affix": true,
+    "effect": "applies_poison_over_time",
+    "blocked_by": "base:trinket_antidote_ring"
+   }
+  },
+  {
+   "id": "base:affix_drain",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "class": "combat",
+    "elite_affix": true,
+    "effect": "heals_self_small"
+   }
+  },
+  {
+   "id": "base:affix_sturdy",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "class": "combat",
+    "elite_affix": true,
+    "effect": "hp_multiplier",
+    "hp_mul": 2
+   }
+  },
+  {
+   "id": "base:affix_swift",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "class": "combat",
+    "elite_affix": true,
+    "effect": "speed_bonus",
+    "speed_pct": 30
+   }
+  },
+  {
+   "id": "base:affix_heavy",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "class": "combat",
+    "elite_affix": true,
+    "effect": "damage_bonus",
+    "damage_pct": 50
+   }
+  },
+  {
+   "id": "base:affix_regen",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "class": "combat",
+    "elite_affix": true,
+    "effect": "regen_per_second",
+    "hp_per_s": 1
+   }
+  },
+  {
+   "id": "base:affix_guard",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "class": "combat",
+    "elite_affix": true,
+    "effect": "summon_same_kind",
+    "summons": 2,
+    "summon_kind": "normal"
+   }
+  },
+  {
+   "id": "base:affix_fireproof",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "class": "combat",
+    "elite_affix": true,
+    "effect": "fire_immunity",
+    "immune": [
+     "fire"
+    ]
+   }
+  },
+  {
+   "id": "base:elite_reward_t1",
+   "kind": "data",
+   "tier": 1,
+   "fields": {
+    "class": "combat",
+    "drops": "reward_bag",
+    "bag_tier": 1,
+    "bag_count": 1
+   }
+  },
+  {
+   "id": "base:elite_reward_t2",
+   "kind": "data",
+   "tier": 2,
+   "fields": {
+    "class": "combat",
+    "drops": "reward_bag",
+    "bag_tier": 2,
+    "bag_count": 1
+   }
+  },
+  {
+   "id": "base:elite_reward_t3",
+   "kind": "data",
+   "tier": 3,
+   "fields": {
+    "class": "combat",
+    "drops": "reward_bag",
+    "bag_tier": 3,
+    "bag_count": 1
+   }
+  },
+  {
+   "id": "base:elite_reward_t4",
+   "kind": "data",
+   "tier": 4,
+   "fields": {
+    "class": "combat",
+    "drops": "reward_bag",
+    "bag_tier": 4,
+    "bag_count": 1
+   }
+  },
+  {
+   "id": "base:field_bedroll",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "wear",
+    "use": "hold_to_unfold",
+    "changes_respawn": false,
+    "auto_stow_on_wake": true,
+    "multiplayer_sleep": "majority_count"
+   }
+  },
+  {
+   "id": "base:ui_find_block",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "pairs_with": "base:ui_find_item",
+    "match": "block_name",
+    "highlights_in_radius": true
+   }
+  },
+  {
+   "id": "base:ui_find_item",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "gate": "G3/I3",
+    "default_key": "Y",
+    "radius": 16,
+    "searches": [
+     "containers",
+     "devices"
+    ],
+    "networked_storage": "via_authorized_terminal",
+    "highlight_ms": 5000
+   }
+  },
+  {
+   "id": "base:frame_slope",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "shape": "slope",
+    "physics_from": "facing_block",
+    "drop_on_break": [
+     "frame",
+     "facing_block"
+    ],
+    "drop_each": 1
+   }
+  },
+  {
+   "id": "base:frame_inner_corner",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "shape": "inner_corner",
+    "physics_from": "facing_block",
+    "drop_on_break": [
+     "frame",
+     "facing_block"
+    ],
+    "drop_each": 1
+   }
+  },
+  {
+   "id": "base:frame_outer_corner",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "shape": "outer_corner",
+    "physics_from": "facing_block",
+    "drop_on_break": [
+     "frame",
+     "facing_block"
+    ],
+    "drop_each": 1
+   }
+  },
+  {
+   "id": "base:frame_slab",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "shape": "slab",
+    "physics_from": "facing_block",
+    "drop_on_break": [
+     "frame",
+     "facing_block"
+    ],
+    "drop_each": 1
+   }
+  },
+  {
+   "id": "base:frame_stair",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "shape": "stair",
+    "physics_from": "facing_block",
+    "drop_on_break": [
+     "frame",
+     "facing_block"
+    ],
+    "drop_each": 1
+   }
+  },
+  {
+   "id": "base:frame_layer",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "frame_kind": "layer",
+    "layers_min": 1,
+    "layers_max": 8,
+    "right_click": "layers_plus_one",
+    "facing_rule": "same_as_frame"
+   }
+  }
+ ]
+}

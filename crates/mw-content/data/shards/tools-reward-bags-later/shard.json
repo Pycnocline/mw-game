@@ -1,0 +1,189 @@
+{
+ "group": "tools-reward-bags-later",
+ "entries": [
+  {
+   "id": "base:reward_bag_boost",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "economy",
+    "combine_with": "base:reward_bag_t1",
+    "max_boosts_per_bag": 1,
+    "halves_groups": [
+     "common"
+    ],
+    "weight_divisor": 2,
+    "pity_still_applies": true
+   }
+  },
+  {
+   "id": "base:ui_bag_preview",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "shows": [
+     "weight",
+     "count_range",
+     "pity"
+    ],
+    "advances_rng": false
+   }
+  },
+  {
+   "id": "base:reward_bag_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "economy",
+    "bag_tier": 1,
+    "sources": [
+     "quest",
+     "elite",
+     "vault"
+    ],
+    "open_rolls": false
+   }
+  },
+  {
+   "id": "base:reward_bag_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "economy",
+    "bag_tier": 2,
+    "sources": [
+     "quest",
+     "elite",
+     "vault"
+    ],
+    "open_rolls": false
+   }
+  },
+  {
+   "id": "base:reward_bag_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "economy",
+    "bag_tier": 3,
+    "sources": [
+     "quest",
+     "elite",
+     "vault"
+    ],
+    "open_rolls": false
+   }
+  },
+  {
+   "id": "base:reward_bag_t4",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "class": "economy",
+    "bag_tier": 4,
+    "sources": [
+     "quest",
+     "elite",
+     "vault"
+    ],
+    "open_rolls": false
+   }
+  },
+  {
+   "id": "base:loot_table_bag_t1",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "bag_tier": 1,
+    "groups": 3,
+    "registered_items_only": true,
+    "mainline_firsts": false
+   }
+  },
+  {
+   "id": "base:loot_table_bag_t2",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "bag_tier": 2,
+    "groups": 3,
+    "registered_items_only": true,
+    "mainline_firsts": false
+   }
+  },
+  {
+   "id": "base:loot_table_bag_t3",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "bag_tier": 3,
+    "groups": 3,
+    "registered_items_only": true,
+    "mainline_firsts": false
+   }
+  },
+  {
+   "id": "base:loot_table_bag_t4",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "bag_tier": 4,
+    "groups": 3,
+    "registered_items_only": true,
+    "mainline_firsts": false
+   }
+  },
+  {
+   "id": "base:loot_group_common",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "common",
+    "index": 0,
+    "weight": 70
+   }
+  },
+  {
+   "id": "base:loot_group_uncommon",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "uncommon",
+    "index": 1,
+    "weight": 25
+   }
+  },
+  {
+   "id": "base:loot_group_rare",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "rare",
+    "index": 2,
+    "weight": 5
+   }
+  },
+  {
+   "id": "base:loot_table_bag_decor",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "contains": [
+     "decor",
+     "dye"
+    ],
+    "registered_items_only": true
+   }
+  }
+ ]
+}

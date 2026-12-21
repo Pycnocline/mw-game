@@ -11,6 +11,8 @@ pub mod rng;
 mod save;
 pub mod tools_coin_exchange_later;
 pub mod tools_quest_guidance;
+pub mod tools_quest_guidance_later;
+pub mod tools_reward_bags_later;
 pub mod trophy;
 
 pub use bag::*;

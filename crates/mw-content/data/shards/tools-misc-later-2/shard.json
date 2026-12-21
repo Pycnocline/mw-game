@@ -1,0 +1,316 @@
+{
+ "group": "tools-misc-later-2",
+ "entries": [
+  {
+   "id": "base:frame_overlay_snow",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "overlay": "snow",
+    "applies_to": "frame_top_face",
+    "changes_physics": false
+   }
+  },
+  {
+   "id": "base:frame_overlay_vine",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "overlay": "vine",
+    "applies_to": "frame_top_face",
+    "changes_physics": false
+   }
+  },
+  {
+   "id": "base:frame_overlay_moss",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "overlay": "moss",
+    "applies_to": "frame_top_face",
+    "changes_physics": false
+   }
+  },
+  {
+   "id": "base:frame_tool",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "ops": [
+     "switch_shape",
+     "strip_facing",
+     "copy_facing"
+    ],
+    "covers_all_frame_ops": true
+   }
+  },
+  {
+   "id": "base:target_block",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "output": "signal",
+    "shows_hit_count": true,
+    "uses": [
+     "training",
+     "mechanisms"
+    ]
+   }
+  },
+  {
+   "id": "base:drop_collector",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "size_x": 5,
+    "size_y": 3,
+    "size_z": 5,
+    "slots": 9,
+    "extract_by": "logistics",
+    "energy": 0
+   }
+  },
+  {
+   "id": "base:pedometer",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "held_display": [
+     "total_steps",
+     "current_speed"
+    ],
+    "writes_to": "personal_stats"
+   }
+  },
+  {
+   "id": "base:machete",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "area": [
+     3,
+     3
+    ],
+    "clears": [
+     "grass",
+     "leaf",
+     "vine"
+    ],
+    "drops": "normal_drops_of_cleared_plants_only",
+    "wear": "low",
+    "uses": [
+     "open_path",
+     "clear_camp"
+    ]
+   }
+  },
+  {
+   "id": "base:wrench",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "rotate": "right_click",
+    "dismantle_preview": "sneak_right_click",
+    "recheck": [
+     "identity",
+     "version",
+     "permission"
+    ],
+    "keeps_face_settings": 6
+   }
+  },
+  {
+   "id": "base:daylight_sensor",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "wear",
+    "output": "signal_by_day",
+    "night": "inverse",
+    "invertible": true,
+    "use": "auto_night_lights"
+   }
+  },
+  {
+   "id": "base:moon_sensor",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "wear",
+    "output": "signal_by_moon_phase",
+    "strength_min": 1,
+    "strength_max": 8,
+    "links": [
+     "night_lights",
+     "guards"
+    ]
+   }
+  },
+  {
+   "id": "base:ui_spawn_overlay",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "class": "wear",
+    "marks": "dark_ground_cells_where_hostiles_may_spawn",
+    "use": "night_lighting_plan"
+   }
+  },
+  {
+   "id": "base:ui_diagram_tier_ladder",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "diagram": "flow_chart",
+    "lists_by_tier": [
+     "main_production_lines",
+     "power",
+     "storage"
+    ],
+    "use": "compare_next_tier"
+   }
+  },
+  {
+   "id": "base:ui_process_diagram",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "gate": "I1",
+    "direction": "downstream",
+    "byproduct_without_sink": "red"
+   }
+  },
+  {
+   "id": "base:ui_recipe_overlay",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "click_recipe": "fill_crafting_grid_from_pack",
+    "missing_cell": "red_frame"
+   }
+  },
+  {
+   "id": "base:ui_recipe_usage",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "reverse_lookup": "recipes_using_item",
+    "sort": "unlocked_first"
+   }
+  },
+  {
+   "id": "base:ui_item_tags",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "shows": [
+     "generic_tags",
+     "burn_duration"
+    ],
+    "in": "tooltip"
+   }
+  },
+  {
+   "id": "base:ui_loot_lookup",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "class": "economy",
+    "sources": [
+     "mob",
+     "vault",
+     "reward_bag"
+    ],
+    "shows": [
+     "drops",
+     "probability"
+    ],
+    "read_only": true
+   }
+  },
+  {
+   "id": "base:mod_bench",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "consumes": "base:precision_kit",
+    "kit_count": 1,
+    "duration_ms": 60000,
+    "adds_slots": 1,
+    "per_tool_limit": 1,
+    "needs_power": true
+   }
+  },
+  {
+   "id": "base:precision_kit",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "consumed_by": "base:mod_bench",
+    "produced_by": "tier3_line_order"
+   }
+  },
+  {
+   "id": "base:mastery_level_2",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "class": "gear",
+    "level": 2,
+    "reward": "slot",
+    "slots": 1
+   }
+  },
+  {
+   "id": "base:mastery_level_3",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "class": "gear",
+    "level": 3,
+    "reward": "efficiency",
+    "efficiency_pct": 10
+   }
+  },
+  {
+   "id": "base:mastery_level_4",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "class": "gear",
+    "level": 4,
+    "reward": "slot",
+    "slots": 1
+   }
+  },
+  {
+   "id": "base:mastery_level_5",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "class": "gear",
+    "level": 5,
+    "reward": "temper",
+    "hardness_tier": 1,
+    "once": true
+   }
+  },
+  {
+   "id": "base:ui_mastery_progress",
+   "kind": "data",
+   "tier": null,
+   "fields": {
+    "class": "gear",
+    "gate": "G2",
+    "shows": [
+     "mastery_level",
+     "progress_to_next"
+    ],
+    "level_up_notice": "screen_edge_once",
+    "popup": false
+   }
+  }
+ ]
+}

@@ -381,7 +381,13 @@
       "tier": "t1–t4",
       "role": "任务、精英与宝库奖励，开袋只兑现已确定内容",
       "origin": "reward-bags",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:reward_bag_t1",
+        "base:reward_bag_t2",
+        "base:reward_bag_t3",
+        "base:reward_bag_t4"
+      ]
     },
     {
       "file": "content-guide",
@@ -494,7 +500,10 @@
       "tier": null,
       "role": "里程碑，底座显示达成时间（游戏日）与达成者",
       "origin": "trophies",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:trophy_first_structure"
+      ]
     },
     {
       "file": "content-guide",
@@ -514,7 +523,15 @@
       "tier": "t1–t6",
       "role": "里程碑",
       "origin": "trophies",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:trophy_tier_t1",
+        "base:trophy_tier_t2",
+        "base:trophy_tier_t3",
+        "base:trophy_tier_t4",
+        "base:trophy_tier_t5",
+        "base:trophy_tier_t6"
+      ]
     },
     {
       "file": "content-guide",
@@ -529,7 +546,10 @@
       "tier": null,
       "role": "首次订单产量超过某值",
       "origin": "trophies",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:trophy_output_record"
+      ]
     },
     {
       "file": "content-guide",
@@ -545,7 +565,11 @@
       "tier": null,
       "role": "需开局主动报名，避免事后才发现失去资格",
       "origin": "trophies",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:trophy_challenge_no_area_builder",
+        "base:trophy_challenge_low_energy"
+      ]
     },
     {
       "file": "content-guide",
@@ -562,7 +586,12 @@
       "tier": null,
       "role": "里程碑：对应首次击败一只精英、首次开启宝库奖励台、首次按蓝图投影完成整座结构（补充）",
       "origin": "trophies",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:trophy_first_elite",
+        "base:trophy_first_vault",
+        "base:trophy_first_blueprint"
+      ]
     },
     {
       "file": "content-guide",
@@ -577,7 +606,10 @@
       "tier": "t0",
       "role": "放置奖杯用，显示达成时间和达成者",
       "origin": "trophies",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:trophy_plinth"
+      ]
     },
     {
       "file": "content-guide",
@@ -592,7 +624,11 @@
       "tier": null,
       "role": "世界生成模板，进入一次后关闭",
       "origin": "puzzle-vaults",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:vault_room_sequence",
+        "base:vault_room_circuit"
+      ]
     },
     {
       "file": "content-guide",
@@ -607,7 +643,11 @@
       "tier": null,
       "role": "序列 4 关长度 4、6、8、10，允许失误 2 次；电路为 6×6，步数越少奖励越多",
       "origin": "puzzle-vaults",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:vault_board_sequence",
+        "base:vault_board_circuit"
+      ]
     },
     {
       "file": "content-guide",
@@ -621,7 +661,10 @@
       "tier": null,
       "role": "第三种模板：5×5 地砖，翻开显示邻格危险数，标出全部危险格即通过；踩中危险格只重置，无伤害（补充）",
       "origin": "puzzle-vaults",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:vault_room_sweep"
+      ]
     },
     {
       "file": "content-guide",
@@ -635,7 +678,10 @@
       "tier": null,
       "role": "排查谜题的板面，危险格数量 4、6、8 随区域阶段增加，布局由世界种子与坐标派生（补充）",
       "origin": "puzzle-vaults",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:vault_board_sweep"
+      ]
     },
     {
       "file": "content-guide",
@@ -649,7 +695,10 @@
       "tier": null,
       "role": "按所在区域阶段选择奖励袋等级",
       "origin": "puzzle-vaults",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:vault_pedestal"
+      ]
     },
     {
       "file": "content-guide",
@@ -666,7 +715,13 @@
       "tier": null,
       "role": "电路谜题可旋转的导线块",
       "origin": "puzzle-vaults",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:vault_wire_straight",
+        "base:vault_wire_corner",
+        "base:vault_wire_tee",
+        "base:vault_wire_cross"
+      ]
     },
     {
       "file": "content-guide",
@@ -680,7 +735,10 @@
       "tier": null,
       "role": "电路谜题的起点",
       "origin": "puzzle-vaults",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:vault_source"
+      ]
     },
     {
       "file": "content-guide",
@@ -694,7 +752,10 @@
       "tier": null,
       "role": "电路谜题需全部连通的目标",
       "origin": "puzzle-vaults",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:vault_lamp"
+      ]
     },
     {
       "file": "content-mobs",
@@ -1270,7 +1331,10 @@
       "tier": "t1",
       "role": "来自雪原驼鹿（每个游戏日换角时在地上留下一对，不杀也能拾到）；非战斗来源：骨粉压制；装饰与工具握柄的骨材料替代（补充）",
       "origin": "neutral-anger",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:antler"
+      ]
     },
     {
       "file": "content-utility",
@@ -1284,7 +1348,10 @@
       "tier": "t1",
       "role": "同一纵列、相隔不超过 32 格的两块之间，跳跃上行、潜行下行，瞬间到达",
       "origin": "utility-blocks",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:lift_pad"
+      ]
     },
     {
       "file": "content-utility",
@@ -1312,7 +1379,10 @@
       "tier": "t1",
       "role": "手持展开，下落每秒 2 格，水平每秒 8 格",
       "origin": "utility-blocks",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:glider"
+      ]
     },
     {
       "file": "content-utility",
@@ -1326,7 +1396,10 @@
       "tier": "t1",
       "role": "右键旋转，潜行右键预览拆卸并重新检查目标身份、版本与权限；拆下的设备保留六面设置",
       "origin": "misc-gadgets",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:wrench"
+      ]
     },
     {
       "file": "content-utility",
@@ -1340,7 +1413,10 @@
       "tier": "t1",
       "role": "把 5×5×3 范围内的掉落物吸入内置 9 格仓库，可被物流抽取，不耗电",
       "origin": "misc-gadgets",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:drop_collector"
+      ]
     },
     {
       "file": "content-utility",
@@ -1369,7 +1445,10 @@
       "tier": "t0",
       "role": "放下后吸走半径 4 格内的水源块，吸满变湿海绵，在熔炉里烘干复用；施工排水用（补充）",
       "origin": "utility-blocks",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:sponge"
+      ]
     },
     {
       "file": "content-utility",
@@ -1383,7 +1462,10 @@
       "tier": "t1",
       "role": "落上去不受坠落伤害并弹起 6 格，潜行穿过；不改变水平速度（补充）",
       "origin": "utility-blocks",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:bounce_pad"
+      ]
     },
     {
       "file": "content-utility",

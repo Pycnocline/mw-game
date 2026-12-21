@@ -1,0 +1,345 @@
+{
+ "group": "tools-mob-variants-later",
+ "entries": [
+  {
+   "id": "base:variant_armored",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "combat",
+    "key": "armored",
+    "max_per_mob": 1,
+    "new_model": false,
+    "stacks_on": "hostile_variant"
+   }
+  },
+  {
+   "id": "base:variant_giant",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "combat",
+    "key": "giant",
+    "max_per_mob": 1,
+    "new_model": false,
+    "stacks_on": "hostile_variant"
+   }
+  },
+  {
+   "id": "base:variant_mini",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "combat",
+    "key": "mini",
+    "max_per_mob": 1,
+    "new_model": false,
+    "stacks_on": "hostile_variant"
+   }
+  },
+  {
+   "id": "base:variant_brood",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "combat",
+    "key": "brood",
+    "max_per_mob": 1,
+    "new_model": false,
+    "stacks_on": "hostile_variant"
+   }
+  },
+  {
+   "id": "base:variant_web",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "combat",
+    "key": "web",
+    "max_per_mob": 1,
+    "new_model": false,
+    "stacks_on": "hostile_variant"
+   }
+  },
+  {
+   "id": "base:variant_toxic",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "combat",
+    "key": "toxic",
+    "max_per_mob": 1,
+    "new_model": false,
+    "stacks_on": "hostile_variant"
+   }
+  },
+  {
+   "id": "base:variant_splitting",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "combat",
+    "key": "splitting",
+    "max_per_mob": 1,
+    "new_model": false,
+    "stacks_on": "hostile_variant"
+   }
+  },
+  {
+   "id": "base:variant_quake",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "combat",
+    "key": "quake",
+    "max_per_mob": 1,
+    "new_model": false,
+    "stacks_on": "hostile_variant"
+   }
+  },
+  {
+   "id": "base:variant_biome_desert",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "combat",
+    "key": "desert",
+    "replaces": [
+     "appearance",
+     "trait"
+    ],
+    "drop_table_changed": false
+   }
+  },
+  {
+   "id": "base:variant_biome_frost",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "combat",
+    "key": "frost",
+    "replaces": [
+     "appearance",
+     "trait"
+    ],
+    "drop_table_changed": false
+   }
+  },
+  {
+   "id": "base:mob_wanderer_leap",
+   "kind": "entity",
+   "tier": 0,
+   "fields": {
+    "class": "combat",
+    "base_mob": "base:mob_wanderer",
+    "ability": "leap",
+    "tier_max": 2,
+    "configured_by": "region_biome"
+   }
+  },
+  {
+   "id": "base:mob_wanderer_ranged",
+   "kind": "entity",
+   "tier": 0,
+   "fields": {
+    "class": "combat",
+    "base_mob": "base:mob_wanderer",
+    "ability": "ranged",
+    "tier_max": 2,
+    "configured_by": "region_biome"
+   }
+  },
+  {
+   "id": "base:mob_wanderer_pack",
+   "kind": "entity",
+   "tier": 0,
+   "fields": {
+    "class": "combat",
+    "base_mob": "base:mob_wanderer",
+    "ability": "pack",
+    "tier_max": 2,
+    "configured_by": "region_biome"
+   }
+  },
+  {
+   "id": "base:mob_slinger_leap",
+   "kind": "entity",
+   "tier": 1,
+   "fields": {
+    "class": "combat",
+    "base_mob": "base:mob_slinger",
+    "ability": "leap",
+    "tier_max": 3,
+    "configured_by": "region_biome"
+   }
+  },
+  {
+   "id": "base:mob_slinger_dash",
+   "kind": "entity",
+   "tier": 1,
+   "fields": {
+    "class": "combat",
+    "base_mob": "base:mob_slinger",
+    "ability": "dash",
+    "tier_max": 3,
+    "configured_by": "region_biome"
+   }
+  },
+  {
+   "id": "base:mob_slinger_pack",
+   "kind": "entity",
+   "tier": 1,
+   "fields": {
+    "class": "combat",
+    "base_mob": "base:mob_slinger",
+    "ability": "pack",
+    "tier_max": 3,
+    "configured_by": "region_biome"
+   }
+  },
+  {
+   "id": "base:mob_crawler_leap",
+   "kind": "entity",
+   "tier": 1,
+   "fields": {
+    "class": "combat",
+    "base_mob": "base:mob_crawler",
+    "ability": "leap",
+    "tier_max": 3,
+    "configured_by": "region_biome"
+   }
+  },
+  {
+   "id": "base:mob_crawler_dash",
+   "kind": "entity",
+   "tier": 1,
+   "fields": {
+    "class": "combat",
+    "base_mob": "base:mob_crawler",
+    "ability": "dash",
+    "tier_max": 3,
+    "configured_by": "region_biome"
+   }
+  },
+  {
+   "id": "base:mob_crawler_pack",
+   "kind": "entity",
+   "tier": 1,
+   "fields": {
+    "class": "combat",
+    "base_mob": "base:mob_crawler",
+    "ability": "pack",
+    "tier_max": 3,
+    "configured_by": "region_biome"
+   }
+  },
+  {
+   "id": "base:mob_lurker_ranged",
+   "kind": "entity",
+   "tier": 2,
+   "fields": {
+    "class": "combat",
+    "base_mob": "base:mob_lurker",
+    "ability": "ranged",
+    "tier_max": 4,
+    "configured_by": "region_biome"
+   }
+  },
+  {
+   "id": "base:mob_lurker_dash",
+   "kind": "entity",
+   "tier": 2,
+   "fields": {
+    "class": "combat",
+    "base_mob": "base:mob_lurker",
+    "ability": "dash",
+    "tier_max": 4,
+    "configured_by": "region_biome"
+   }
+  },
+  {
+   "id": "base:mob_lurker_pack",
+   "kind": "entity",
+   "tier": 2,
+   "fields": {
+    "class": "combat",
+    "base_mob": "base:mob_lurker",
+    "ability": "pack",
+    "tier_max": 4,
+    "configured_by": "region_biome"
+   }
+  },
+  {
+   "id": "base:mob_burrower_leap",
+   "kind": "entity",
+   "tier": 2,
+   "fields": {
+    "class": "combat",
+    "base_mob": "base:mob_burrower",
+    "ability": "leap",
+    "tier_max": 4,
+    "configured_by": "region_biome"
+   }
+  },
+  {
+   "id": "base:mob_burrower_ranged",
+   "kind": "entity",
+   "tier": 2,
+   "fields": {
+    "class": "combat",
+    "base_mob": "base:mob_burrower",
+    "ability": "ranged",
+    "tier_max": 4,
+    "configured_by": "region_biome"
+   }
+  },
+  {
+   "id": "base:mob_burrower_pack",
+   "kind": "entity",
+   "tier": 2,
+   "fields": {
+    "class": "combat",
+    "base_mob": "base:mob_burrower",
+    "ability": "pack",
+    "tier_max": 4,
+    "configured_by": "region_biome"
+   }
+  },
+  {
+   "id": "base:mob_glider_ranged",
+   "kind": "entity",
+   "tier": 3,
+   "fields": {
+    "class": "combat",
+    "base_mob": "base:mob_glider",
+    "ability": "ranged",
+    "tier_max": 5,
+    "configured_by": "region_biome"
+   }
+  },
+  {
+   "id": "base:mob_glider_dash",
+   "kind": "entity",
+   "tier": 3,
+   "fields": {
+    "class": "combat",
+    "base_mob": "base:mob_glider",
+    "ability": "dash",
+    "tier_max": 5,
+    "configured_by": "region_biome"
+   }
+  },
+  {
+   "id": "base:mob_glider_pack",
+   "kind": "entity",
+   "tier": 3,
+   "fields": {
+    "class": "combat",
+    "base_mob": "base:mob_glider",
+    "ability": "pack",
+    "tier_max": 5,
+    "configured_by": "region_biome"
+   }
+  }
+ ]
+}

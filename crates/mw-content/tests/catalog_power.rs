@@ -167,6 +167,10 @@ fn sample_6_current_inventory() {
             ["industry-", "power-", "logistics-", "world-"]
                 .iter()
                 .any(|p| s.group.starts_with(p))
+                // 工具类只接入后期分组。
+                || mw_content::shard_items::INDUSTRY_GROUPS
+                    .iter()
+                    .any(|g| g.name == s.group && g.name.starts_with("tools-"))
         })
         .flat_map(|s| s.entries)
         .filter(|e| e.kind == "item")

@@ -1,0 +1,334 @@
+{
+ "group": "tools-modular-tools-later",
+ "entries": [
+  {
+   "id": "base:tool_mattock",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "shape": "mattock",
+    "can_dig": [
+     "dirt",
+     "sand",
+     "gravel",
+     "wood"
+    ],
+    "cannot_dig": [
+     "rock"
+    ],
+    "parts": [
+     "blade",
+     "handle",
+     "binding"
+    ]
+   }
+  },
+  {
+   "id": "base:tool_cleaver",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "shape": "cleaver",
+    "melee_slot": true,
+    "damage": null,
+    "attack_interval_ms": null,
+    "parts": [
+     "blade",
+     "handle",
+     "binding"
+    ]
+   }
+  },
+  {
+   "id": "base:blade_mattock_wood",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "gear",
+    "shape": "mattock",
+    "material": "wood",
+    "material_units": 2
+   }
+  },
+  {
+   "id": "base:blade_mattock_flint",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "gear",
+    "shape": "mattock",
+    "material": "flint",
+    "material_units": 2
+   }
+  },
+  {
+   "id": "base:blade_mattock_bone",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "gear",
+    "shape": "mattock",
+    "material": "bone",
+    "material_units": 2
+   }
+  },
+  {
+   "id": "base:blade_mattock_bronze",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "shape": "mattock",
+    "material": "bronze",
+    "material_units": 2
+   }
+  },
+  {
+   "id": "base:blade_mattock_iron",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "shape": "mattock",
+    "material": "iron",
+    "material_units": 2
+   }
+  },
+  {
+   "id": "base:blade_mattock_steel",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "shape": "mattock",
+    "material": "steel",
+    "material_units": 2
+   }
+  },
+  {
+   "id": "base:blade_mattock_nickel_steel",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "shape": "mattock",
+    "material": "nickel_steel",
+    "material_units": 2
+   }
+  },
+  {
+   "id": "base:blade_mattock_titanium",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "class": "gear",
+    "shape": "mattock",
+    "material": "titanium",
+    "material_units": 2
+   }
+  },
+  {
+   "id": "base:blade_mattock_tungsten",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "class": "gear",
+    "shape": "mattock",
+    "material": "tungsten",
+    "material_units": 2
+   }
+  },
+  {
+   "id": "base:blade_cleaver_wood",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "gear",
+    "shape": "cleaver",
+    "material": "wood",
+    "material_units": 2
+   }
+  },
+  {
+   "id": "base:blade_cleaver_flint",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "gear",
+    "shape": "cleaver",
+    "material": "flint",
+    "material_units": 2
+   }
+  },
+  {
+   "id": "base:blade_cleaver_bone",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "gear",
+    "shape": "cleaver",
+    "material": "bone",
+    "material_units": 2
+   }
+  },
+  {
+   "id": "base:blade_cleaver_bronze",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "shape": "cleaver",
+    "material": "bronze",
+    "material_units": 2
+   }
+  },
+  {
+   "id": "base:blade_cleaver_iron",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "shape": "cleaver",
+    "material": "iron",
+    "material_units": 2
+   }
+  },
+  {
+   "id": "base:blade_cleaver_steel",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "shape": "cleaver",
+    "material": "steel",
+    "material_units": 2
+   }
+  },
+  {
+   "id": "base:blade_cleaver_nickel_steel",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "shape": "cleaver",
+    "material": "nickel_steel",
+    "material_units": 2
+   }
+  },
+  {
+   "id": "base:blade_cleaver_titanium",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "class": "gear",
+    "shape": "cleaver",
+    "material": "titanium",
+    "material_units": 2
+   }
+  },
+  {
+   "id": "base:blade_cleaver_tungsten",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "class": "gear",
+    "shape": "cleaver",
+    "material": "tungsten",
+    "material_units": 2
+   }
+  },
+  {
+   "id": "base:pattern_mattock",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "gear",
+    "shape": "mattock",
+    "used_at": "carving_bench"
+   }
+  },
+  {
+   "id": "base:pattern_cleaver",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "gear",
+    "shape": "cleaver",
+    "used_at": "carving_bench"
+   }
+  },
+  {
+   "id": "base:mold_mattock",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "shape": "mattock",
+    "used_at": "casting_bench",
+    "first_press_from": "wood_part"
+   }
+  },
+  {
+   "id": "base:mold_cleaver",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "shape": "cleaver",
+    "used_at": "casting_bench",
+    "first_press_from": "wood_part"
+   }
+  },
+  {
+   "id": "base:tool_shard",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "gear",
+    "from": "dismantle_broken_part",
+    "per_dismantle": 1,
+    "shards_per_unit": 4,
+    "smelt_at": "melting_pool",
+    "dismantle_forced": false
+   }
+  },
+  {
+   "id": "base:pattern_chest",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "gear",
+    "accepts": [
+     "pattern",
+     "mold"
+    ],
+    "paged_by": "part",
+    "shows": [
+     "have",
+     "missing"
+    ],
+    "networked_storage_supply": true
+   }
+  },
+  {
+   "id": "base:ui_tool_tooltip",
+   "kind": "data",
+   "fields": {
+    "class": "gear",
+    "trigger": "function_key_hold",
+    "per_part": [
+     "material",
+     "durability",
+     "traits",
+     "repair_material",
+     "enemy_bonus"
+    ],
+    "pattern_mold_shows": "usable_materials",
+    "repair_material": null,
+    "enemy_bonus": null
+   }
+  }
+ ]
+}

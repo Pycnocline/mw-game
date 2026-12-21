@@ -95,7 +95,10 @@
       "tier": "t0–t5",
       "role": "近战主武器，锋利特性加伤害（补充：原稿只写“攻击伤害”，需一种正式武器形状）",
       "origin": "tool-material-traits",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:tool_sword"
+      ]
     },
     {
       "file": "content-equipment",
@@ -110,7 +113,10 @@
       "tier": "t0–t5",
       "role": "近战长距，打击范围多半格（补充）",
       "origin": "tool-material-traits",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:tool_spear"
+      ]
     },
     {
       "file": "content-equipment",
@@ -155,7 +161,10 @@
       "tier": "t0",
       "role": "放置后挨打显示每次伤害与每秒伤害，不掉血不反击；用来比较材料、特性与改装的实际效果（补充）",
       "origin": "tool-material-traits、tool-extra-slots",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:training_dummy"
+      ]
     },
     {
       "file": "content-equipment",
@@ -283,7 +292,10 @@
       "tier": "t3",
       "role": "消耗 1 个精密改装套件，60 秒为工具加 1 个改装槽，每把工具限一次，需供电",
       "origin": "tool-extra-slots",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:mod_bench"
+      ]
     },
     {
       "file": "content-equipment",
@@ -298,7 +310,10 @@
       "tier": "t3",
       "role": "改装台的消耗品，三级产线可订单生产",
       "origin": "tool-extra-slots",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:precision_kit"
+      ]
     },
     {
       "file": "content-equipment",
@@ -738,7 +753,10 @@
       "tier": "t0",
       "role": "框架方块的一种：1 至 8 层可调厚度，右键层数加一，贴面规则同框架",
       "origin": "frame-blocks",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:frame_layer"
+      ]
     },
     {
       "file": "content-extra-build",
@@ -752,7 +770,10 @@
       "tier": "t0",
       "role": "在框架上切换形态、拆下贴面、复制贴面；一件工具覆盖所有框架操作",
       "origin": "frame-blocks",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:frame_tool"
+      ]
     },
     {
       "file": "content-extra-build",
@@ -783,7 +804,10 @@
       "tier": "t2",
       "role": "27 格并自带锁，有“只进、只出、禁自动化”三档自动化开关；所有者与队伍成员可开（补充）",
       "origin": "utility-blocks、claims-and-homes",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:safe"
+      ]
     },
     {
       "file": "content-extra-build",
@@ -853,7 +877,10 @@
       "tier": "t0",
       "role": "按一下发出声响并输出短脉冲，用于宝库与基地门口（补充）",
       "origin": "utility-blocks",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:desk_bell"
+      ]
     },
     {
       "file": "content-extra-build",
@@ -867,7 +894,10 @@
       "tier": "t0",
       "role": "被击中输出信号并显示命中次数；用于训练与机关（补充）",
       "origin": "misc-gadgets",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:target_block"
+      ]
     },
     {
       "file": "content-extra-build",
@@ -939,7 +969,10 @@
       "tier": "t1",
       "role": "白天输出信号，夜晚相反，可翻转；用于夜间自动亮灯（补充）",
       "origin": "night-darkness、floodlights",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:daylight_sensor"
+      ]
     },
     {
       "file": "content-extra-build",
@@ -954,7 +987,10 @@
       "tier": "t2",
       "role": "按月相输出 1 至 8 档强度信号，夜间灯光与守卫联动（补充）",
       "origin": "night-darkness",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:moon_sensor"
+      ]
     },
     {
       "file": "content-extra-build",
@@ -1109,7 +1145,10 @@
       "tier": "t0",
       "role": "手持显示累计步数与当前速度，写入个人统计",
       "origin": "misc-gadgets",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:pedometer"
+      ]
     },
     {
       "file": "content-extra-build",
@@ -1123,7 +1162,10 @@
       "tier": "t3",
       "role": "站上去按电量缓慢恢复血量，被攻击即中断，不改战斗数值（补充）",
       "origin": "utility-blocks",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:heal_pad"
+      ]
     },
     {
       "file": "content-extra-build",
@@ -1321,7 +1363,10 @@
       "tier": "t2",
       "role": "一把顶斧与锹：挖土、沙、砾与木类方块，不能挖岩石；一件工具减少换手，部件为 `base:blade_mattock_{mat}`、握柄与箍件（补充）",
       "origin": "modular-tools",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:tool_mattock"
+      ]
     },
     {
       "file": "content-extra-gear",
@@ -1336,7 +1381,10 @@
       "tier": "t3",
       "role": "重型近战：出手慢、单次伤害高，与剑、矛同占近战位，适合清理守护区域之外的成群敌人（补充）",
       "origin": "modular-tools",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:tool_cleaver"
+      ]
     },
     {
       "file": "content-extra-gear",
@@ -1368,7 +1416,27 @@
       "tier": "t0–t5",
       "role": "刃部 2 份材料，规则同其他刃部，共 18 条",
       "origin": "modular-tools",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:blade_mattock_wood",
+        "base:blade_mattock_flint",
+        "base:blade_mattock_bone",
+        "base:blade_mattock_bronze",
+        "base:blade_mattock_iron",
+        "base:blade_mattock_steel",
+        "base:blade_mattock_nickel_steel",
+        "base:blade_mattock_titanium",
+        "base:blade_mattock_tungsten",
+        "base:blade_cleaver_wood",
+        "base:blade_cleaver_flint",
+        "base:blade_cleaver_bone",
+        "base:blade_cleaver_bronze",
+        "base:blade_cleaver_iron",
+        "base:blade_cleaver_steel",
+        "base:blade_cleaver_nickel_steel",
+        "base:blade_cleaver_titanium",
+        "base:blade_cleaver_tungsten"
+      ]
     },
     {
       "file": "content-extra-gear",
@@ -1384,7 +1452,11 @@
       "tier": "t0",
       "role": "刻模台用纸样，共 2 条",
       "origin": "modular-tools",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:pattern_mattock",
+        "base:pattern_cleaver"
+      ]
     },
     {
       "file": "content-extra-gear",
@@ -1400,7 +1472,11 @@
       "tier": "t2",
       "role": "浇铸用铸模，共 2 条（与 `base:mold_{part}` 同规则）",
       "origin": "modular-tools",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:mold_mattock",
+        "base:mold_cleaver"
+      ]
     },
     {
       "file": "content-extra-gear",
@@ -1415,7 +1491,10 @@
       "tier": "t1",
       "role": "在修复台“拆解”一件已损坏部件得到 1 个，同材质 4 个碎片在熔炼池得 1 份材料；让报废部件有归宿，不强制拆解（补充）",
       "origin": "modular-tools、tool-material-traits",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:tool_shard"
+      ]
     },
     {
       "file": "content-extra-gear",
@@ -1430,7 +1509,10 @@
       "tier": "t1",
       "role": "只接纸样与铸模的专用箱，按部件分页并显示已有与缺失，接联网存储时供刻模台与浇铸台直接取用（补充）",
       "origin": "modular-tools",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:pattern_chest"
+      ]
     },
     {
       "file": "content-extra-gear",
@@ -1444,7 +1526,10 @@
       "tier": "t1",
       "role": "一击清除身前 3×3 的草、叶、藤，只产生这些植被的普通掉落，耐久低耗；用于开路与清理营地（补充）",
       "origin": "misc-gadgets",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:machete"
+      ]
     },
     {
       "file": "content-extra-gear",

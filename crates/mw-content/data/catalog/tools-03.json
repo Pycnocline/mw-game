@@ -19,7 +19,10 @@
       "tier": "t3",
       "role": "护甲脚部改装：行走时可直接迈上 1 格高的方块，不加跳跃高度，不影响坠落；适合工厂区贴墙行走（补充）",
       "origin": "modular-armor",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:armor_mod_step"
+      ]
     },
     {
       "file": "content-extra-gear",
@@ -35,7 +38,11 @@
       "tier": "t3–t4",
       "role": "容量逐级提高，同时可给动力服其他部件、手持电动工具充电；与二级共用同一槽位（补充）",
       "origin": "powered-suit",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:suit_battery_t3",
+        "base:suit_battery_t4"
+      ]
     },
     {
       "file": "content-extra-gear",
@@ -51,7 +58,11 @@
       "tier": "t3–t4",
       "role": "逐级提高每秒挖掘速度与连挖范围；四级可用精准模式只取一格（补充）",
       "origin": "powered-suit",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:suit_drill_t3",
+        "base:suit_drill_t4"
+      ]
     },
     {
       "file": "content-extra-gear",
@@ -96,7 +107,10 @@
       "tier": "t4",
       "role": "动力服胸甲的附件，耗电与 1 支急救药剂立即恢复大半血量，冷却 5 分钟；药剂由生产线制造，不依赖生物掉落（补充）",
       "origin": "powered-suit",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:suit_medkit_t4"
+      ]
     },
     {
       "file": "content-extra-gear",
@@ -111,7 +125,10 @@
       "tier": "t4",
       "role": "急救注射器的消耗品，工厂产出；背包内最多带 3 支（补充）",
       "origin": "powered-suit",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:nano_vial"
+      ]
     },
     {
       "file": "content-extra-gear",
@@ -141,7 +158,10 @@
       "tier": "t2",
       "role": "效果类“解毒”：免疫毒性状态（毒性变种与毒性词条的持续伤害），不影响其他伤害（补充）",
       "origin": "accessory-slots、accessory-trinkets",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:trinket_antidote_ring"
+      ]
     },
     {
       "file": "content-extra-gear",
@@ -186,7 +206,10 @@
       "tier": "t1",
       "role": "18 格并内置 3×3 手工台，打开即可合成，不能放置成箱子；适合没带远行背囊时作业（补充）",
       "origin": "backpacks",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:pack_workbench"
+      ]
     },
     {
       "file": "content-extra-gear",
@@ -201,7 +224,10 @@
       "tier": "t4",
       "role": "在联网存储覆盖范围内可打开，直接读写仓库的一个分区；离开覆盖范围灰掉，避免全图远程存取（补充）",
       "origin": "backpacks",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:pack_linked"
+      ]
     },
     {
       "file": "content-extra-gear",
@@ -628,7 +654,10 @@
       "tier": "t0",
       "role": "世界中的方块，统一提交物品与液体，到数后自动勾选；不会吞掉没要求的物品（补充）",
       "origin": "quest-guidance",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:quest_submit_station"
+      ]
     },
     {
       "file": "content-extra-guide",
@@ -643,7 +672,10 @@
       "tier": "t0",
       "role": "世界中的方块，放在目标机器旁，机器首次工作后算作“观察”完成，不取走物品（补充）",
       "origin": "quest-guidance",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:quest_observe_station"
+      ]
     },
     {
       "file": "content-extra-guide",
@@ -688,7 +720,10 @@
       "tier": "t2",
       "role": "与一级奖励袋合成，使低档掉落组的权重减半；每个袋最多强化一次，开出的仍受保底规则约束",
       "origin": "reward-bags",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:reward_bag_boost"
+      ]
     },
     {
       "file": "content-extra-guide",
@@ -778,7 +813,10 @@
       "tier": "t0",
       "role": "奖杯底座上的铭牌，记录获得者与获得时间，联机显示所有者",
       "origin": "trophies",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:trophy_plaque"
+      ]
     },
     {
       "file": "content-extra-guide",
@@ -808,7 +846,10 @@
       "tier": "t4",
       "role": "把电钻升到最高级时发放，不提供属性",
       "origin": "trophies、powered-suit",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:trophy_drill_max"
+      ]
     },
     {
       "file": "content-extra-guide",
@@ -823,7 +864,10 @@
       "tier": "t3",
       "role": "第一次用推进背带悬停到限定高度时发放",
       "origin": "trophies、powered-suit",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:trophy_first_hover"
+      ]
     },
     {
       "file": "content-extra-guide",
@@ -838,7 +882,10 @@
       "tier": "t4",
       "role": "护盾胸甲挡下一次重击时发放；不提供属性",
       "origin": "trophies、powered-suit",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:trophy_shield_block"
+      ]
     },
     {
       "file": "content-extra-guide",
@@ -880,7 +927,10 @@
       "tier": "t0",
       "role": "宝库专用墙，敌对生物不能在其上生成",
       "origin": "puzzle-vaults",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:vault_wall"
+      ]
     },
     {
       "file": "content-extra-guide",
@@ -894,7 +944,10 @@
       "tier": "t0",
       "role": "宝库专用顶板，同墙规则",
       "origin": "puzzle-vaults",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:vault_ceiling"
+      ]
     },
     {
       "file": "content-extra-guide",
@@ -908,7 +961,10 @@
       "tier": "t0",
       "role": "宝库专用地面，同墙规则",
       "origin": "puzzle-vaults",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:vault_floor"
+      ]
     },
     {
       "file": "content-extra-guide",
@@ -922,7 +978,10 @@
       "tier": "t0",
       "role": "外观提示隐藏通道，用镐可凿开，凿开后不可复原",
       "origin": "puzzle-vaults",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:vault_wall_cracked"
+      ]
     },
     {
       "file": "content-extra-guide",
@@ -936,7 +995,10 @@
       "tier": "t0",
       "role": "同上，位于顶板",
       "origin": "puzzle-vaults",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:vault_ceiling_cracked"
+      ]
     },
     {
       "file": "content-extra-guide",
@@ -950,7 +1012,10 @@
       "tier": "t0",
       "role": "同上，位于地面",
       "origin": "puzzle-vaults",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:vault_floor_cracked"
+      ]
     },
     {
       "file": "content-extra-guide",
@@ -964,7 +1029,10 @@
       "tier": "t0",
       "role": "谜题灯的损坏外观，作线索与装饰，不发光",
       "origin": "puzzle-vaults",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:vault_lamp_broken"
+      ]
     },
     {
       "file": "content-extra-guide",
@@ -978,7 +1046,10 @@
       "tier": "t0",
       "role": "围住游戏板，使板面不被误踩；失败后板面重置",
       "origin": "puzzle-vaults",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:vault_board_border"
+      ]
     },
     {
       "file": "content-extra-guide",
@@ -1193,7 +1264,10 @@
       "tier": "t3",
       "role": "戴上后看向容器就在空中显示其内容，只读，不会开箱；对已上锁的容器只显示物品种类（补充）",
       "origin": "look-at-info",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:holo_glasses"
+      ]
     },
     {
       "file": "content-extra-guide",
@@ -1293,7 +1367,10 @@
       "tier": "t2",
       "role": "收纳多张地图，打开自动翻到所在位置，可手动缩放与居中；联机时可共享给队伍",
       "origin": "map-waypoints、display-furniture",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:atlas"
+      ]
     },
     {
       "file": "content-extra-guide",
@@ -1308,7 +1385,10 @@
       "tier": "t2",
       "role": "指针指向最近一次遗物箱，没有遗物箱时指向家标记；不显示距离（补充）",
       "origin": "map-waypoints、claims-and-homes",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:death_compass"
+      ]
     },
     {
       "file": "content-extra-guide",
@@ -1322,7 +1402,10 @@
       "tier": "t3",
       "role": "把已探索区域的地形高度显示为立体沙盘，可缩放，只显示探索过的部分（补充）",
       "origin": "map-waypoints",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:relief_table"
+      ]
     },
     {
       "file": "content-extra-guide",

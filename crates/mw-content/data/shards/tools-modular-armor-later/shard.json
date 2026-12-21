@@ -1,0 +1,385 @@
+{
+ "group": "tools-modular-armor-later",
+ "entries": [
+  {
+   "id": "base:armor_mod_step",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "slot_only": "feet",
+    "auto_step_blocks": 1,
+    "jump_bonus": 0,
+    "affects_fall": false
+   }
+  },
+  {
+   "id": "base:armor_set_bonus",
+   "kind": "data",
+   "fields": {
+    "class": "gear",
+    "pieces_required": 4,
+    "same_tier": true,
+    "wear_reduction_percent": 20,
+    "combat_stat_bonus": false
+   }
+  },
+  {
+   "id": "base:plate_head_leather",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "slot": "head",
+    "material": "leather",
+    "plates_per_armor": 2
+   }
+  },
+  {
+   "id": "base:plate_head_bronze",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "slot": "head",
+    "material": "bronze",
+    "plates_per_armor": 2
+   }
+  },
+  {
+   "id": "base:plate_head_steel",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "slot": "head",
+    "material": "steel",
+    "plates_per_armor": 2
+   }
+  },
+  {
+   "id": "base:plate_head_titanium",
+   "kind": "item",
+   "tier": 4,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "slot": "head",
+    "material": "titanium",
+    "plates_per_armor": 2
+   }
+  },
+  {
+   "id": "base:plate_chest_leather",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "slot": "chest",
+    "material": "leather",
+    "plates_per_armor": 4
+   }
+  },
+  {
+   "id": "base:plate_chest_bronze",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "slot": "chest",
+    "material": "bronze",
+    "plates_per_armor": 4
+   }
+  },
+  {
+   "id": "base:plate_chest_steel",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "slot": "chest",
+    "material": "steel",
+    "plates_per_armor": 4
+   }
+  },
+  {
+   "id": "base:plate_chest_titanium",
+   "kind": "item",
+   "tier": 4,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "slot": "chest",
+    "material": "titanium",
+    "plates_per_armor": 4
+   }
+  },
+  {
+   "id": "base:plate_legs_leather",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "slot": "legs",
+    "material": "leather",
+    "plates_per_armor": 3
+   }
+  },
+  {
+   "id": "base:plate_legs_bronze",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "slot": "legs",
+    "material": "bronze",
+    "plates_per_armor": 3
+   }
+  },
+  {
+   "id": "base:plate_legs_steel",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "slot": "legs",
+    "material": "steel",
+    "plates_per_armor": 3
+   }
+  },
+  {
+   "id": "base:plate_legs_titanium",
+   "kind": "item",
+   "tier": 4,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "slot": "legs",
+    "material": "titanium",
+    "plates_per_armor": 3
+   }
+  },
+  {
+   "id": "base:plate_feet_leather",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "slot": "feet",
+    "material": "leather",
+    "plates_per_armor": 2
+   }
+  },
+  {
+   "id": "base:plate_feet_bronze",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "slot": "feet",
+    "material": "bronze",
+    "plates_per_armor": 2
+   }
+  },
+  {
+   "id": "base:plate_feet_steel",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "slot": "feet",
+    "material": "steel",
+    "plates_per_armor": 2
+   }
+  },
+  {
+   "id": "base:plate_feet_titanium",
+   "kind": "item",
+   "tier": 4,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "slot": "feet",
+    "material": "titanium",
+    "plates_per_armor": 2
+   }
+  },
+  {
+   "id": "base:lining_leather",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "durability": 100
+   }
+  },
+  {
+   "id": "base:lining_cloth",
+   "kind": "item",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "durability": 150
+   }
+  },
+  {
+   "id": "base:lining_wire_mesh",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "durability": 300
+   }
+  },
+  {
+   "id": "base:fastener_plain",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "trait_count": 1,
+    "trait": null
+   }
+  },
+  {
+   "id": "base:fastener_bronze",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "trait_count": 1,
+    "trait": null
+   }
+  },
+  {
+   "id": "base:fastener_steel",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "trait_count": 1,
+    "trait": null
+   }
+  },
+  {
+   "id": "base:fastener_titanium",
+   "kind": "item",
+   "tier": 4,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "trait_count": 1,
+    "trait": null
+   }
+  },
+  {
+   "id": "base:armor_head",
+   "kind": "item",
+   "fields": {
+    "class": "gear",
+    "slot": "head",
+    "plates_needed": 2,
+    "mod_slots": 2,
+    "keeps_when_broken": true,
+    "tier_min": 0,
+    "tier_max": 4
+   }
+  },
+  {
+   "id": "base:armor_chest",
+   "kind": "item",
+   "fields": {
+    "class": "gear",
+    "slot": "chest",
+    "plates_needed": 4,
+    "mod_slots": 2,
+    "keeps_when_broken": true,
+    "tier_min": 0,
+    "tier_max": 4
+   }
+  },
+  {
+   "id": "base:armor_legs",
+   "kind": "item",
+   "fields": {
+    "class": "gear",
+    "slot": "legs",
+    "plates_needed": 3,
+    "mod_slots": 2,
+    "keeps_when_broken": true,
+    "tier_min": 0,
+    "tier_max": 4
+   }
+  },
+  {
+   "id": "base:armor_feet",
+   "kind": "item",
+   "fields": {
+    "class": "gear",
+    "slot": "feet",
+    "plates_needed": 2,
+    "mod_slots": 2,
+    "keeps_when_broken": true,
+    "tier_min": 0,
+    "tier_max": 4
+   }
+  },
+  {
+   "id": "base:armor_mod_fireproof",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "immune": "lava_contact",
+    "cooldown_s": 5
+   }
+  },
+  {
+   "id": "base:armor_mod_featherfall",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "fall_damage_percent": 50
+   }
+  },
+  {
+   "id": "base:armor_mod_breath",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "slot_only": "head",
+    "underwater_extension": null,
+    "separate_diving_necklace": false
+   }
+  },
+  {
+   "id": "base:wire_mesh",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "lining_material": true
+   }
+  }
+ ]
+}

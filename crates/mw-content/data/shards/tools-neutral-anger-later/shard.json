@@ -1,0 +1,108 @@
+{
+ "group": "tools-neutral-anger-later",
+ "entries": [
+  {
+   "id": "base:ui_spawn_protection",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "combat",
+    "duration_ms": 600000,
+    "hostile_targeting": false,
+    "damage_rules_changed": false,
+    "ends_on_first_strike": true
+   }
+  },
+  {
+   "id": "base:fauna_snow_elk",
+   "kind": "entity",
+   "tier": 1,
+   "fields": {
+    "class": "combat",
+    "temperament": "neutral",
+    "role": "guardian",
+    "guards": "base:specialty_frost_moss"
+   }
+  },
+  {
+   "id": "base:fauna_crystal_beetle",
+   "kind": "entity",
+   "tier": 2,
+   "fields": {
+    "class": "combat",
+    "temperament": "neutral",
+    "role": "guardian",
+    "guards": "base:specialty_red_crystal"
+   }
+  },
+  {
+   "id": "base:fauna_vine_sloth",
+   "kind": "entity",
+   "tier": 2,
+   "fields": {
+    "class": "combat",
+    "temperament": "neutral",
+    "role": "guardian",
+    "guards": "base:specialty_resin_vine"
+   }
+  },
+  {
+   "id": "base:guard_link_frost_moss",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "combat",
+    "block": "base:specialty_frost_moss",
+    "creature": "base:fauna_snow_elk",
+    "radius": 16,
+    "hostile_ms": 60000,
+    "crosshair_warning": true
+   }
+  },
+  {
+   "id": "base:guard_link_red_crystal",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "combat",
+    "block": "base:specialty_red_crystal",
+    "creature": "base:fauna_crystal_beetle",
+    "radius": 16,
+    "hostile_ms": 60000,
+    "crosshair_warning": true
+   }
+  },
+  {
+   "id": "base:guard_link_resin_vine",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "combat",
+    "block": "base:specialty_resin_vine",
+    "creature": "base:fauna_vine_sloth",
+    "radius": 16,
+    "hostile_ms": 60000,
+    "crosshair_warning": true,
+    "explosion": false
+   }
+  },
+  {
+   "id": "base:antler",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "combat",
+    "source": "base:fauna_snow_elk",
+    "shed_pairs_per_game_day": 1,
+    "requires_kill": false,
+    "noncombat_sources": [
+     "bone_meal_press"
+    ],
+    "replaces_bone_in": [
+     "decor",
+     "tool_handle"
+    ]
+   }
+  }
+ ]
+}

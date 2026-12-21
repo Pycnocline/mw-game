@@ -1,0 +1,149 @@
+{
+ "group": "tools-look-at-info-later",
+ "entries": [
+  {
+   "id": "base:ui_mob_drops",
+   "kind": "data",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "data",
+    "page": "drop_table",
+    "columns": [
+     "item",
+     "per_mille",
+     "condition"
+    ],
+    "conditions": [
+     "always",
+     "region",
+     "night_only"
+    ],
+    "unlock": "first_kill"
+   }
+  },
+  {
+   "id": "base:ui_bestiary",
+   "kind": "data",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "economy",
+    "records": [
+     "encountered",
+     "defeated"
+    ],
+    "detail": [
+     "variants",
+     "traits",
+     "drops"
+    ],
+    "grants_stats": false,
+    "sorted_by": "id"
+   }
+  },
+  {
+   "id": "base:ui_look_harvest",
+   "kind": "data",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "data",
+    "shows": [
+     "tool_class",
+     "tool_tier",
+     "held_qualified"
+    ],
+    "results": [
+     "qualified",
+     "no_tool",
+     "wrong_class",
+     "tier_too_low"
+    ]
+   }
+  },
+  {
+   "id": "base:ui_look_machine",
+   "kind": "data",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "data",
+    "shows": [
+     "progress",
+     "energy",
+     "input_faces",
+     "output_faces",
+     "missing_inputs"
+    ],
+    "unit": "per_mille"
+   }
+  },
+  {
+   "id": "base:ui_look_growth",
+   "kind": "data",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "data",
+    "shows": [
+     "stage",
+     "remaining_ticks"
+    ],
+    "mature_remaining": 0
+   }
+  },
+  {
+   "id": "base:ui_look_owner",
+   "kind": "data",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "claims",
+    "targets": [
+     "container",
+     "door"
+    ],
+    "shows": [
+     "owner",
+     "locked",
+     "access"
+    ],
+    "access": [
+     "free",
+     "owner",
+     "member",
+     "guest",
+     "denied"
+    ]
+   }
+  },
+  {
+   "id": "base:ui_look_layout",
+   "kind": "data",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "data",
+    "draggable": true,
+    "scalable": true,
+    "storage": "local",
+    "unit": "per_mille",
+    "scale_unit": "percent"
+   }
+  },
+  {
+   "id": "base:holo_glasses",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "item",
+    "worn": true,
+    "read_only": true,
+    "opens_container": false,
+    "locked_shows": "kinds_only"
+   }
+  }
+ ]
+}

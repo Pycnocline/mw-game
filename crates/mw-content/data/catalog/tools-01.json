@@ -20,7 +20,12 @@
       "tier": "t0/t1/t3",
       "role": "一次放置 9 / 25 / 64 块，四向相连、同种方块；消耗手中方块，不耗耐久",
       "origin": "builder-wand",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:wand_wood",
+        "base:wand_copper",
+        "base:wand_steel"
+      ]
     },
     {
       "file": "content-building",
@@ -134,7 +139,10 @@
       "tier": "t1",
       "role": "内置 1 格最多 64 块，每 250 毫秒放出或收回 1 格，只收回自己放出的方块",
       "origin": "drawbridge",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:bridge_arm"
+      ]
     },
     {
       "file": "content-building",
@@ -148,7 +156,10 @@
       "tier": "t1",
       "role": "收到信号放出 5 秒火焰，不耗燃料",
       "origin": "drawbridge",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:ignition_port"
+      ]
     },
     {
       "file": "content-building",
@@ -162,7 +173,10 @@
       "tier": "t0",
       "role": "持续信号开关（补充：伸缩臂与门需要信号源）",
       "origin": "drawbridge、animated-doors",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:lever"
+      ]
     },
     {
       "file": "content-building",
@@ -310,7 +324,14 @@
       "tier": "t0",
       "role": "形状方块，物理属性取贴上的方块；挖下后返还框架与贴面各 1 个",
       "origin": "frame-blocks",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:frame_slope",
+        "base:frame_inner_corner",
+        "base:frame_outer_corner",
+        "base:frame_slab",
+        "base:frame_stair"
+      ]
     },
     {
       "file": "content-building",

@@ -1,0 +1,168 @@
+{
+ "group": "tools-quest-guidance-later",
+ "entries": [
+  {
+   "id": "base:quest_task_hunt",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "hunt",
+    "target": "mob",
+    "judged_by": "game_event"
+   }
+  },
+  {
+   "id": "base:quest_task_break",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "break",
+    "target": "block",
+    "judged_by": "game_event"
+   }
+  },
+  {
+   "id": "base:quest_task_fluid",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "fluid",
+    "target": "fluid",
+    "judged_by": "submit_station"
+   }
+  },
+  {
+   "id": "base:quest_task_tame",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "tame",
+    "target": "mob",
+    "judged_by": "game_event"
+   }
+  },
+  {
+   "id": "base:quest_task_interact",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "interact",
+    "target": "item_or_mob",
+    "judged_by": "game_event"
+   }
+  },
+  {
+   "id": "base:quest_task_checkbox",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "checkbox",
+    "target": "none",
+    "judged_by": "player_click"
+   }
+  },
+  {
+   "id": "base:quest_optional",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "blocks_followers": false,
+    "extra_reward_only": true
+   }
+  },
+  {
+   "id": "base:quest_prereq",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "modes": [
+     "any",
+     "all"
+    ],
+    "readable_by_guide": true
+   }
+  },
+  {
+   "id": "base:quest_reward_choice",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "choice",
+    "pick": 1
+   }
+  },
+  {
+   "id": "base:quest_reward_unlock",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "unlock",
+    "unlocks": "recipe",
+    "count": 1
+   }
+  },
+  {
+   "id": "base:quest_party_share",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "default": "once",
+    "option": "per_member"
+   }
+  },
+  {
+   "id": "base:quest_submit_station",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "accepts": [
+     "item",
+     "fluid"
+    ],
+    "auto_check": true,
+    "swallows_unrequested": false
+   }
+  },
+  {
+   "id": "base:quest_observe_station",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "trigger": "machine_first_work",
+    "takes_items": false
+   }
+  },
+  {
+   "id": "base:ui_quest_claim_all",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "choice_prompt_first": true
+   }
+  },
+  {
+   "id": "base:ui_quest_recover",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "source": "teammate_save",
+    "mark_claimed": true
+   }
+  }
+ ]
+}

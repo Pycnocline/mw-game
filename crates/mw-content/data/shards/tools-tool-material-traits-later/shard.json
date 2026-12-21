@@ -1,0 +1,139 @@
+{
+ "group": "tools-tool-material-traits-later",
+ "entries": [
+  {
+   "id": "base:toolmat_iron",
+   "kind": "data",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "hardness": 2,
+    "traits": [],
+    "same_tier_as": "base:toolmat_bronze",
+    "price_vs_bronze": "lower"
+   }
+  },
+  {
+   "id": "base:toolmat_nickel_steel",
+   "kind": "data",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "hardness": 3,
+    "traits": [
+     "keen"
+    ],
+    "durability_vs_steel": "higher",
+    "efficiency_vs_steel": "lower"
+   }
+  },
+  {
+   "id": "base:toolmat_titanium",
+   "kind": "data",
+   "tier": 4,
+   "fields": {
+    "class": "gear",
+    "hardness": 4,
+    "traits": [
+     "regen"
+    ]
+   }
+  },
+  {
+   "id": "base:toolmat_tungsten",
+   "kind": "data",
+   "tier": 5,
+   "fields": {
+    "class": "gear",
+    "hardness": 4,
+    "hardness_rule": "min(tier,4)",
+    "durability_rank": "highest",
+    "traits": [
+     "tough"
+    ]
+   }
+  },
+  {
+   "id": "base:tool_sword",
+   "kind": "item",
+   "fields": {
+    "class": "gear",
+    "shape": "sword",
+    "tier_min": 0,
+    "tier_max": 5,
+    "melee": true,
+    "keen_adds_damage": true,
+    "base_damage": null
+   }
+  },
+  {
+   "id": "base:tool_spear",
+   "kind": "item",
+   "fields": {
+    "class": "gear",
+    "shape": "spear",
+    "tier_min": 0,
+    "tier_max": 5,
+    "melee": true,
+    "extra_reach": "more_than_half_block",
+    "base_damage": null
+   }
+  },
+  {
+   "id": "base:training_dummy",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "class": "gear",
+    "shows": [
+     "per_hit_damage",
+     "damage_per_second"
+    ],
+    "takes_damage": false,
+    "retaliates": false
+   }
+  },
+  {
+   "id": "base:trait_tough",
+   "kind": "data",
+   "fields": {
+    "class": "gear",
+    "every_uses": 4,
+    "charged_uses": 3
+   }
+  },
+  {
+   "id": "base:trait_light",
+   "kind": "data",
+   "fields": {
+    "class": "gear",
+    "efficiency_bonus": 1
+   }
+  },
+  {
+   "id": "base:trait_conductive",
+   "kind": "data",
+   "fields": {
+    "class": "gear",
+    "ore_drops_smelted": true
+   }
+  },
+  {
+   "id": "base:trait_regen",
+   "kind": "data",
+   "fields": {
+    "class": "gear",
+    "interval_s": 60,
+    "restore": 1
+   }
+  },
+  {
+   "id": "base:trait_keen",
+   "kind": "data",
+   "fields": {
+    "class": "gear",
+    "attack_bonus": 2
+   }
+  }
+ ]
+}

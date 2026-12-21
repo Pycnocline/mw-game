@@ -327,7 +327,25 @@
       "tier": "t0–t4",
       "role": "4 部位 × 4 材料；甲片用量头 2、胸 4、腿 3、脚 2 份",
       "origin": "modular-armor",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:plate_head_leather",
+        "base:plate_head_bronze",
+        "base:plate_head_steel",
+        "base:plate_head_titanium",
+        "base:plate_chest_leather",
+        "base:plate_chest_bronze",
+        "base:plate_chest_steel",
+        "base:plate_chest_titanium",
+        "base:plate_legs_leather",
+        "base:plate_legs_bronze",
+        "base:plate_legs_steel",
+        "base:plate_legs_titanium",
+        "base:plate_feet_leather",
+        "base:plate_feet_bronze",
+        "base:plate_feet_steel",
+        "base:plate_feet_titanium"
+      ]
     },
     {
       "file": "content-wear",
@@ -344,7 +362,12 @@
       "tier": "t0–t3",
       "role": "决定耐久：皮 100、布 150、钢丝网 300",
       "origin": "modular-armor",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:lining_leather",
+        "base:lining_cloth",
+        "base:lining_wire_mesh"
+      ]
     },
     {
       "file": "content-wear",
@@ -362,7 +385,13 @@
       "tier": "t0–t4",
       "role": "每件一个特性，由扣件材料决定",
       "origin": "modular-armor",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:fastener_plain",
+        "base:fastener_bronze",
+        "base:fastener_steel",
+        "base:fastener_titanium"
+      ]
     },
     {
       "file": "content-wear",
@@ -380,7 +409,13 @@
       "tier": "t0–t4",
       "role": "组装产物，损坏后保留，修复后可用；每件 2 个改装槽",
       "origin": "modular-armor",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:armor_head",
+        "base:armor_chest",
+        "base:armor_legs",
+        "base:armor_feet"
+      ]
     },
     {
       "file": "content-wear",
@@ -395,7 +430,10 @@
       "tier": "t2",
       "role": "免疫熔岩接触伤害，5 秒冷却",
       "origin": "modular-armor",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:armor_mod_fireproof"
+      ]
     },
     {
       "file": "content-wear",
@@ -410,7 +448,10 @@
       "tier": "t2",
       "role": "坠落伤害减半",
       "origin": "modular-armor",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:armor_mod_featherfall"
+      ]
     },
     {
       "file": "content-wear",
@@ -440,7 +481,10 @@
       "tier": "t3",
       "role": "仅头盔，延长水下停留；饰品栏不再另做潜水项链（补充）",
       "origin": "modular-armor",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:armor_mod_breath"
+      ]
     },
     {
       "file": "content-wear",
@@ -473,7 +517,10 @@
       "tier": "t2",
       "role": "容量 100,000，每秒最多给身上其他部件充 200",
       "origin": "powered-suit",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:suit_battery_t2"
+      ]
     },
     {
       "file": "content-wear",
@@ -488,7 +535,10 @@
       "tier": "t2",
       "role": "容量 40,000，每次挖掘耗 50，效率 12",
       "origin": "powered-suit",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:suit_drill_t2"
+      ]
     },
     {
       "file": "content-wear",
@@ -503,7 +553,10 @@
       "tier": "t3",
       "role": "容量 200,000，悬停与上升每秒 100，滑翔每秒 20",
       "origin": "powered-suit",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:suit_thruster_t3"
+      ]
     },
     {
       "file": "content-wear",
@@ -518,7 +571,10 @@
       "tier": "t4",
       "role": "容量 500,000，每挡 1 点伤害耗 200",
       "origin": "powered-suit",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:suit_shield_chest_t4"
+      ]
     },
     {
       "file": "content-wear",
@@ -533,7 +589,10 @@
       "tier": "t2",
       "role": "普通设备，按输入面检查供电等级，给动力服部件与电池充电",
       "origin": "powered-suit",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:charge_dock"
+      ]
     },
     {
       "file": "content-wear",
@@ -608,7 +667,10 @@
       "tier": "t1",
       "role": "手持展开，不改变重生点，醒来自动收回；联机按多数人睡觉计数",
       "origin": "field-bedroll",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:field_bedroll"
+      ]
     },
     {
       "file": "content-wear",
@@ -653,7 +715,10 @@
       "tier": "t3",
       "role": "护甲衬里的高耐久材料，工厂拉丝编网",
       "origin": "modular-armor",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:wire_mesh"
+      ]
     },
     {
       "file": "content-wear",

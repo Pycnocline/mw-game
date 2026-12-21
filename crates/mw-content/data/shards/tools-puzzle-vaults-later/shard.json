@@ -1,0 +1,232 @@
+{
+ "group": "tools-puzzle-vaults-later",
+ "entries": [
+  {
+   "id": "base:vault_room_sudoku",
+   "kind": "data",
+   "fields": {
+    "room": "third",
+    "size": 9,
+    "prefill": "by_seed",
+    "unique_solution": true
+   }
+  },
+  {
+   "id": "base:vault_board_sudoku",
+   "kind": "data",
+   "fields": {
+    "right_click": "plus_one",
+    "sneak_right_click": "minus_one",
+    "verify": "on_submit"
+   }
+  },
+  {
+   "id": "base:vault_wall",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "hostile_spawn": false
+   }
+  },
+  {
+   "id": "base:vault_ceiling",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "hostile_spawn": false,
+    "rule": "same_as_wall"
+   }
+  },
+  {
+   "id": "base:vault_floor",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "hostile_spawn": false,
+    "rule": "same_as_wall"
+   }
+  },
+  {
+   "id": "base:vault_wall_cracked",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "hint": "hidden_passage",
+    "breaks_with": "pickaxe",
+    "restorable": false
+   }
+  },
+  {
+   "id": "base:vault_ceiling_cracked",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "same_as": "base:vault_wall_cracked",
+    "position": "ceiling",
+    "breaks_with": "pickaxe",
+    "restorable": false
+   }
+  },
+  {
+   "id": "base:vault_floor_cracked",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "same_as": "base:vault_wall_cracked",
+    "position": "floor",
+    "breaks_with": "pickaxe",
+    "restorable": false
+   }
+  },
+  {
+   "id": "base:vault_lamp_broken",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "role": "clue_and_decor",
+    "emits_light": false
+   }
+  },
+  {
+   "id": "base:vault_board_border",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "encloses_board": true,
+    "reset_board_on_fail": true
+   }
+  },
+  {
+   "id": "base:ui_vault_attempts",
+   "kind": "data",
+   "fields": {
+    "shows": "remaining_attempts",
+    "on_exhausted": "room_unresponsive_for_a_while",
+    "penalty": false
+   }
+  },
+  {
+   "id": "base:vault_room_sequence",
+   "kind": "block",
+   "fields": {
+    "role": "world_gen_template",
+    "closes_after_first_entry": true
+   }
+  },
+  {
+   "id": "base:vault_room_circuit",
+   "kind": "block",
+   "fields": {
+    "role": "world_gen_template",
+    "closes_after_first_entry": true
+   }
+  },
+  {
+   "id": "base:vault_board_sequence",
+   "kind": "block",
+   "fields": {
+    "levels": 4,
+    "lengths": [
+     4,
+     6,
+     8,
+     10
+    ],
+    "mistakes_allowed": 2
+   }
+  },
+  {
+   "id": "base:vault_board_circuit",
+   "kind": "block",
+   "fields": {
+    "grid": [
+     6,
+     6
+    ],
+    "reward": "fewer_steps_more_reward"
+   }
+  },
+  {
+   "id": "base:vault_room_sweep",
+   "kind": "block",
+   "fields": {
+    "role": "world_gen_template",
+    "template": "third",
+    "grid": [
+     5,
+     5
+    ],
+    "reveal_shows": "adjacent_danger_count",
+    "pass_when": "all_danger_flagged",
+    "on_hit": "reset_only",
+    "damage": false
+   }
+  },
+  {
+   "id": "base:vault_board_sweep",
+   "kind": "block",
+   "fields": {
+    "danger_by_stage": [
+     4,
+     6,
+     8
+    ],
+    "layout": "from_world_seed_and_coords"
+   }
+  },
+  {
+   "id": "base:vault_pedestal",
+   "kind": "block",
+   "fields": {
+    "reward_bag_tier": "by_region_stage"
+   }
+  },
+  {
+   "id": "base:vault_wire_straight",
+   "kind": "block",
+   "fields": {
+    "role": "rotatable_wire",
+    "shape": "straight"
+   }
+  },
+  {
+   "id": "base:vault_wire_corner",
+   "kind": "block",
+   "fields": {
+    "role": "rotatable_wire",
+    "shape": "corner"
+   }
+  },
+  {
+   "id": "base:vault_wire_tee",
+   "kind": "block",
+   "fields": {
+    "role": "rotatable_wire",
+    "shape": "tee"
+   }
+  },
+  {
+   "id": "base:vault_wire_cross",
+   "kind": "block",
+   "fields": {
+    "role": "rotatable_wire",
+    "shape": "cross"
+   }
+  },
+  {
+   "id": "base:vault_source",
+   "kind": "block",
+   "fields": {
+    "role": "circuit_start"
+   }
+  },
+  {
+   "id": "base:vault_lamp",
+   "kind": "block",
+   "fields": {
+    "role": "circuit_target",
+    "must_all_connect": true
+   }
+  }
+ ]
+}

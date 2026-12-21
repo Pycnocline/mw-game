@@ -1,0 +1,246 @@
+{
+ "group": "tools-trophies-later",
+ "entries": [
+  {
+   "id": "base:trophy_plaque",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "economy",
+    "records": [
+     "owner",
+     "time"
+    ],
+    "owner_shown": "multiplayer_only",
+    "placed_on": "base:trophy_plinth"
+   }
+  },
+  {
+   "id": "base:ui_trophy_tree",
+   "kind": "data",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "economy",
+    "layout": "tree",
+    "arrow_states": [
+     "done",
+     "available",
+     "locked"
+    ],
+    "arrow_colors": 3,
+    "scrollable": true,
+    "zoomable": true
+   }
+  },
+  {
+   "id": "base:trophy_drill_max",
+   "kind": "item",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "economy",
+    "grants_stats": false,
+    "trigger": "drill_max_level"
+   }
+  },
+  {
+   "id": "base:trophy_first_hover",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "economy",
+    "grants_stats": false,
+    "trigger": "hover_to_limit_height",
+    "limit_height": null
+   }
+  },
+  {
+   "id": "base:trophy_shield_block",
+   "kind": "item",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "economy",
+    "grants_stats": false,
+    "trigger": "shield_blocks_heavy_hit"
+   }
+  },
+  {
+   "id": "base:trophy_first_structure",
+   "kind": "item",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "economy",
+    "grants_stats": false,
+    "trigger": "first_large_structure",
+    "plinth_shows": [
+     "day",
+     "owner"
+    ]
+   }
+  },
+  {
+   "id": "base:trophy_tier_t1",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "economy",
+    "grants_stats": false,
+    "trigger": "first_reach_tier",
+    "reach_tier": 1
+   }
+  },
+  {
+   "id": "base:trophy_tier_t2",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "economy",
+    "grants_stats": false,
+    "trigger": "first_reach_tier",
+    "reach_tier": 2
+   }
+  },
+  {
+   "id": "base:trophy_tier_t3",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "economy",
+    "grants_stats": false,
+    "trigger": "first_reach_tier",
+    "reach_tier": 3
+   }
+  },
+  {
+   "id": "base:trophy_tier_t4",
+   "kind": "item",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "economy",
+    "grants_stats": false,
+    "trigger": "first_reach_tier",
+    "reach_tier": 4
+   }
+  },
+  {
+   "id": "base:trophy_tier_t5",
+   "kind": "item",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "economy",
+    "grants_stats": false,
+    "trigger": "first_reach_tier",
+    "reach_tier": 5
+   }
+  },
+  {
+   "id": "base:trophy_tier_t6",
+   "kind": "item",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "economy",
+    "grants_stats": false,
+    "trigger": "first_reach_tier",
+    "reach_tier": 6
+   }
+  },
+  {
+   "id": "base:trophy_output_record",
+   "kind": "item",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "economy",
+    "grants_stats": false,
+    "trigger": "first_order_output_over_line",
+    "line": null
+   }
+  },
+  {
+   "id": "base:trophy_challenge_no_area_builder",
+   "kind": "item",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "economy",
+    "grants_stats": false,
+    "trigger": "complete_challenge",
+    "challenge": "no_area_builder",
+    "enroll_at_start": true,
+    "lost_on_violation": true
+   }
+  },
+  {
+   "id": "base:trophy_challenge_low_energy",
+   "kind": "item",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "economy",
+    "grants_stats": false,
+    "trigger": "complete_challenge",
+    "challenge": "low_energy",
+    "enroll_at_start": true,
+    "lost_on_violation": true
+   }
+  },
+  {
+   "id": "base:trophy_first_elite",
+   "kind": "item",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "economy",
+    "grants_stats": false,
+    "trigger": "defeat_first_elite"
+   }
+  },
+  {
+   "id": "base:trophy_first_vault",
+   "kind": "item",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "economy",
+    "grants_stats": false,
+    "trigger": "open_first_vault_reward_table"
+   }
+  },
+  {
+   "id": "base:trophy_first_blueprint",
+   "kind": "item",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "economy",
+    "grants_stats": false,
+    "trigger": "complete_first_blueprint_projection"
+   }
+  },
+  {
+   "id": "base:trophy_plinth",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "economy",
+    "holds": "one_trophy",
+    "shows": [
+     "day",
+     "owner"
+    ]
+   }
+  }
+ ]
+}

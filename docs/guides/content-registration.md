@@ -37,6 +37,8 @@ let (items, recipes) = catalog.build()?;
 
 后期（phase:later）的 18 个分组排在分组表最末，接在手摇发电机之后，前面的编号不变：工业 6 个、电力 7 个（`industry-*-later`、`power-*-later`）走同一条机器壳路径，新增 56 个分片物品与 145 个机器壳方块及放置物品（147 个壳中 `electrolyzer_t1`、`water_pump_t1` 已是旧表物品）；物流 5 个（`logistics-*-later`）的 44 个方块由 `mw_content::logistics_blocks::later_blocks` 登记为整格占位方块，放置物品同名，没有合成配方。这些方块只能放置，规则模块（`mw-gridstore`、`mw-reactor` 等的 `*_later` 模块）尚未接进运转。
 
+工具与装备的 15 个后期分组（`tools-*-later`、`tools-misc-later-1/2`，规则模块在 `mw-items`、`mw-gear`、`mw-combat`、`mw-economy`）接在其后：107 个 `item` 条目照常追加，49 个 `block` 条目同样由 `mw_content::logistics_blocks::later_blocks` 登记为占位整格方块，放置物品同名，中文名在 `names-zh.json`；`data`、`entity`、`fluid` 条目只作规则数据，不进物品表。规则模块同样尚未接进运转。
+
 [`Catalog::append`](../../crates/mw-items/src/catalog.rs) 接受两份 JSON 文本，顶层分别为 `{"items":[...]}` 和 `{"recipes":[...]}`，允许空列表。重复键、格式错误或无效分段会拒绝整次追加。`build` 最后统一分配编号，校验堆叠上限与配方引用，构造正向及反向索引。若缺少某个包所需的物品，装配失败。不要将不完整的表交给存档读取器，也不要按另一套组合的数字编号读取背包。
 
 新包默认追加到表尾。迁移历史数据时，旧表可能交错排列。可在文件顶层给出 `"insert_before":[{"through":"circuit","before":"glass"}]`。这会将新表开头至 `circuit` 的连续行插在已有 `glass` 前，下一段从上段之后开始，最后未指定的行仍追加到末尾。物品和配方各自分段。独立单表读取器拒绝这种声明，以免忽略顺序约束。

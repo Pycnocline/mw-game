@@ -1,0 +1,131 @@
+{
+ "group": "tools-map-waypoints-later",
+ "entries": [
+  {
+   "id": "base:ui_map_type",
+   "kind": "data",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "data",
+    "views": [
+     "day",
+     "night",
+     "contour",
+     "cave"
+    ],
+    "cycle": true
+   }
+  },
+  {
+   "id": "base:ui_map_grid",
+   "kind": "data",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "claims",
+    "overlay": "chunk_boundary_grid",
+    "purpose": [
+     "claim",
+     "territory_planning"
+    ]
+   }
+  },
+  {
+   "id": "base:ui_map_region_name",
+   "kind": "data",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "data",
+    "shown_at": [
+     "map",
+     "screen_corner"
+    ],
+    "shows": [
+     "region_name",
+     "tier_hint"
+    ]
+   }
+  },
+  {
+   "id": "base:ui_waypoint_manager",
+   "kind": "data",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "data",
+    "sort_by": [
+     "distance",
+     "name",
+     "dimension"
+    ],
+    "toggle": true,
+    "colors": 8,
+    "icon_editable": true,
+    "death_point": {
+     "auto_create": true,
+     "clearable": true
+    }
+   }
+  },
+  {
+   "id": "base:ui_waypoint_share",
+   "kind": "data",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "data",
+    "recipient": "teammate",
+    "receive_as": [
+     "save",
+     "temporary_beam"
+    ],
+    "format": "copyable_short_code",
+    "code_prefix": "W1-",
+    "checksum": true
+   }
+  },
+  {
+   "id": "base:atlas",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "item",
+    "holds": "multiple_maps",
+    "open_behavior": "auto_page_to_position",
+    "zoom": "manual",
+    "recenter": true,
+    "share_with_team": "multiplayer_only"
+   }
+  },
+  {
+   "id": "base:death_compass",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "claims",
+    "points_to": [
+     "latest_relic_chest",
+     "home_marker"
+    ],
+    "fallback": "home_marker",
+    "shows_distance": false
+   }
+  },
+  {
+   "id": "base:relief_table",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "block",
+    "shows": "terrain_height",
+    "explored_only": true,
+    "zoomable": true
+   }
+  }
+ ]
+}
