@@ -90,6 +90,11 @@ impl Inventory {
         }
     }
 
+    /// Capacity a slot gets when nothing overrode it.
+    pub(crate) fn default_cap(&self) -> u32 {
+        self.default_cap
+    }
+
     pub fn set_capacity(&mut self, item: ItemId, cap: u32) {
         self.slot(item).cap = cap;
     }
