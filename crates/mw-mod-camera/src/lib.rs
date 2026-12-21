@@ -6,7 +6,7 @@
 //! 帧编码包负责（见 `docs/design/web/cctv.md`）。
 //!
 //! 站点命令（宿主发 `<操作> x y z <参数>`）：
-//! `facing 0..5`、`range 8|16|32`、`name 名称…`、`power 0|1 游戏毫秒`。
+//! `config 设置文本`、`power 0|1 游戏毫秒`（通电带这次通电的时刻，断电带最后一次有电的时刻）。
 //! 设置文本（统一的设置命令，物品名位置）：`camera:facing=2,range=16,name=东门`，字段可省略，
 //! `name=` 必须放最后，其后的整段都是名称。电量只由宿主按电网状态用 `power` 喂入，本模块不看电网。
 #![warn(missing_docs)]
@@ -18,11 +18,14 @@ mod site;
 mod spec;
 
 pub use manifest::MANIFEST;
-pub use site::{Camera, CameraView, Lost, CAMERA_ID, NAME_MAX, RANGES};
+pub use site::{draw_of, Camera, CameraView, Lost, CAMERA_ID, NAME_MAX, RANGES};
 pub use spec::{encode_spec, parse_spec, Spec, SPEC_PREFIX};
 
 /// 探头方块。
 pub const CAMERA_BLOCK: &str = "base:camera_probe";
+
+/// 朝向个数：北、东、南、西、上、下。方块的状态变体序号与之一致。
+pub const FACINGS: u8 = 6;
 
 use mw_runtime::sites::{SiteViews, Sites};
 use mw_runtime::{BuildError, Builder, Module};

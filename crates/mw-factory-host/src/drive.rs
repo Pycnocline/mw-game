@@ -21,6 +21,8 @@ impl FactoryState {
         self.conduits.on_events(world, events);
         let mut out = self.tanks.on_events(world, events);
         out.extend(self.industry.apply(world, events));
+        self.outage
+            .apply(&self.industry.shop.factory, world, events);
         self.structures.apply(world, events);
         self.alarms.apply(world, events);
         if let Some(sites) = &mut self.sites {
@@ -47,6 +49,8 @@ impl FactoryState {
             });
         self.endgame
             .apply(&mut self.industry.shop.factory, world, events);
+        self.compute.apply(world, events);
+        self.drain_compute();
         self.drain_endgame();
         out.extend(self.plant_events(world, events));
         out.extend(
@@ -68,24 +72,33 @@ impl FactoryState {
             self.thermal
                 .take_appearance_edits(world, now, |pos| structures.formed_info(pos)),
         );
+        edits.extend(self.camera_block_edits(world));
         edits.extend(self.alarms.edits(world, &self.industry));
         edits
     }
 
     /// 按游戏时间推进工厂 `dt_ms` 毫秒：电网结算、机器生产、冷却架与井口。
     pub fn advance(&mut self, dt_ms: u64) -> Result<(), String> {
+        self.sliced(dt_ms, Self::step)
+    }
+
+    fn step(&mut self, dt_ms: u64) -> Result<(), String> {
         self.thermal.relink(&self.industry.shop.factory);
         self.powerplants.relink(&self.industry.shop.factory);
         let target = self.industry.now_ms().saturating_add(dt_ms);
         if let Some(wells) = &self.industry.wells {
             wells.settle_to(target);
         }
+        self.sync_camera_loads();
+        let before = self.industry.now_ms();
         self.industry.shop.advance(dt_ms)?;
         self.plant.advance(dt_ms);
+        self.drain_compute();
         self.drain_endgame();
         if let Some(sites) = &mut self.sites {
             sites.advance(dt_ms)?;
         }
+        self.apply_camera_power(before)?;
         self.thermal.step_racks(target);
         Ok(())
     }

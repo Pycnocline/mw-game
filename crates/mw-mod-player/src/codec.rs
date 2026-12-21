@@ -49,7 +49,7 @@ fn write_player_inv(w: &mut Writer, reg: &ItemRegistry, p: &PlayerInv) {
         w.u32(i as u32);
     }
     write_opt(w, p.cursor.0.map(|s| to_rec(reg, s)).as_ref());
-    for inv in [&p.inv, &p.upgrades, &p.back, &p.pack, &p.off] {
+    for inv in [&p.inv, &p.upgrades, &p.back, &p.pack, &p.off, &p.trinkets] {
         write_inv(w, reg, inv);
     }
 }
@@ -78,6 +78,7 @@ fn read_player_inv(r: &mut Reader<'_>, reg: &ItemRegistry) -> Result<PlayerInv, 
         back: read_inv(r, reg)?,
         pack: read_inv(r, reg)?,
         off: read_inv(r, reg)?,
+        trinkets: read_inv(r, reg)?,
         grid: Inventory::new(mw_items::player::GRID_SLOTS),
     })
 }

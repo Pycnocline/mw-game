@@ -97,14 +97,8 @@ impl VaultScreen {
             (true, n) => format!("{}B", short_count(n / BUCKET_ML)),
             (false, n) => short_count(n),
         };
-        out.text(
-            r.right() - 2.0,
-            r.bottom() - 12.0,
-            label,
-            10.0,
-            TEXT,
-            Align::Right,
-        );
+        let at = (r.right() - 2.0, r.bottom() - 12.0);
+        crate::widgets::count_text(out, at, &label, 10.0);
         if row.craftable {
             out.fill(Rect::new(r.x + 2.0, r.y + 2.0, 4.0, 4.0), CYAN);
         }

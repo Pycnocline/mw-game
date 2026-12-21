@@ -4,7 +4,7 @@
 //! 由 `tests/logistics_blocks.rs` 对照分片目录核对。登记顺序固定，调用方应把它放在
 //! 现有全部方块之后，旧编号不变。方块与放置物品同名（去掉 `base:`）。
 
-use mw_world::{BlockDef, BlockId, BlockRegistry, Registry, TextureLayout};
+use mw_world::{BlockDef, BlockId, BlockRegistry, Registry, StateKind, TextureLayout};
 
 use crate::shard::load_shard;
 use crate::shard_items::{is_pack_owned, INDUSTRY_GROUPS};
@@ -26,6 +26,8 @@ pub enum LogisticsLook {
     Part,
     /// 后期分片的占位方块：整格实心，不可交互，规则模块尚未接入运转。
     Shell,
+    /// 直插方块：六向整格，正面出货、背面进货。
+    Inline,
 }
 
 /// 一个待登记的物流方块。
@@ -81,7 +83,7 @@ pub fn logistics_blocks() -> Vec<LogisticsBlock> {
     out.push(block("pipe_fork".into(), LogisticsLook::Fork));
     out.push(block("pipe_sorter".into(), LogisticsLook::Sorter));
     // 抽屉柜（分片 logistics-drawers）：三种柜是每格容量独立的箱子，联柜器暂为占位整格。
-    for key in ["drawer_1", "drawer_2", "drawer_4"] {
+    for key in ["drawer_1", "drawer_2", "drawer_4", "drawer_convert"] {
         out.push(block(key.to_owned(), LogisticsLook::Chest));
     }
     out.push(block("drawer_hub".into(), LogisticsLook::Shell));
@@ -131,6 +133,9 @@ fn later_look(key: &str) -> LogisticsLook {
             LogisticsLook::Chest
         }
         "tank_blast" => LogisticsLook::Tank,
+        "inline_filter" | "inline_regulator" | "inline_splitter" | "inline_recipe_filter" => {
+            LogisticsLook::Inline
+        }
         // 单向管：与物品管同形，方向由流向箭头给出。
         "pipe_check" => LogisticsLook::Pipe,
         _ => LogisticsLook::Shell,
@@ -146,7 +151,9 @@ pub fn register_logistics_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, Str
             continue;
         }
         let mut def: BlockDef = match b.look {
-            LogisticsLook::Chest => slots.solid(&b.id, TextureLayout::Faced)?,
+            LogisticsLook::Chest | LogisticsLook::Inline => {
+                slots.solid(&b.id, TextureLayout::Faced)?
+            }
             LogisticsLook::Tank => slots.solid(&b.id, TextureLayout::Capped)?,
             LogisticsLook::Part | LogisticsLook::Shell => {
                 slots.solid(&b.id, TextureLayout::Cube)?
@@ -169,7 +176,11 @@ pub fn register_logistics_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, Str
             b.key.as_str(),
             "pipe_filter" | "pipe_limiter" | "disposal_bin" | "disposal_sink"
         );
-        ids.push(reg.register(def)?);
+        ids.push(if b.look == LogisticsLook::Inline {
+            reg.register_stateful(def, StateKind::Facing6)?
+        } else {
+            reg.register(def)?
+        });
     }
     Ok(ids)
 }

@@ -99,7 +99,7 @@ fn bad_index_never_decodes_to_an_empty_roster() {
     future[8] = 2;
     assert!(Index::decode(&future, 2).is_err());
     let mut oversized = bytes.clone();
-    oversized[12..16].copy_from_slice(&4097_u32.to_le_bytes());
+    oversized[12..16].copy_from_slice(&u32::MAX.to_le_bytes());
     assert!(Index::decode(&oversized, 2).is_err());
     let mut trailing = bytes;
     trailing.push(1);

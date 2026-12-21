@@ -35,6 +35,7 @@ impl VoxelGame {
         let pouch = crate::frequency::use_pouch(&mut input, survival.as_deref());
         input.holds_block = held.is_some();
         crate::creative::prepare(&mut input, survival.as_deref());
+        self.wear_effects(survival.as_deref());
         let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
         let mut out = self.player.update(&view, &input, dt);
         if let MiningEvent::Break(cell) = out.mining {

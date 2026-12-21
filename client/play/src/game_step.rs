@@ -60,6 +60,7 @@ impl VoxelGame {
         self.tick_hunger(&mut input, survival.as_deref_mut(), player_ms);
         crate::creative::prepare(&mut input, survival.as_deref());
         self.times.lap("hunger");
+        self.wear_effects(survival.as_deref());
         let out = {
             let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
             self.player.update(&view, &input, dt)
@@ -176,7 +177,7 @@ impl VoxelGame {
                     // 通用“使用方块”：工业线登记的右键交互（转动之类），不开窗口。
                     #[cfg(feature = "factory")]
                     if opened.is_none() {
-                        used_block = self.industry().is_some_and(|i| i.use_block(p));
+                        used_block = self.use_factory_block(p);
                         if let Some(key) = self.industry().and_then(|i| i.take_notice()) {
                             use_notes.push(crate::i18n::tr(key));
                         }

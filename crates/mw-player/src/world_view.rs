@@ -1,7 +1,8 @@
 //! 把 `mw-world` 的世界和注册表接成玩家看到的 [`VoxelView`]。
 
+use crate::collide::Aabb;
 use crate::voxel::{Medium, VoxelView};
-use glam::IVec3;
+use glam::{IVec3, Vec3};
 use mw_world::block::UNBREAKABLE;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, HarvestReq};
 
@@ -38,6 +39,18 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
                 .def(id)
                 .is_some_and(|d| d.visible && !d.solid && !d.liquid)
         })
+    }
+
+    fn selection_boxes(&self, c: IVec3) -> Option<Vec<Aabb>> {
+        let boxes = mw_world::selection_boxes(self.world, self.registry, pos(c))?;
+        let local = |b: mw_world::state::Aabb| {
+            let (min, max) = b.to_f32();
+            Aabb {
+                min: Vec3::from(min),
+                max: Vec3::from(max),
+            }
+        };
+        Some(boxes.into_iter().map(local).collect())
     }
 
     fn break_seconds(&self, c: IVec3) -> Option<f32> {

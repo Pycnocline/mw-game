@@ -159,6 +159,13 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
         if let Err(e) = factory.advance_scheduled(t.to - t.from, f.industry_pool, phase) {
             eprintln!("工场推进失败：{e}");
         }
+        let crafted = factory.craft_sites(
+            f.streamer.world(),
+            &mut crate::factory_state::ChestsAdapter {
+                chests: &mut p.base.chests,
+                vacuum: f.registry.lookup(mw_factory_host::VACUUM_BLOCK),
+            },
+        );
         // 设备部件按成形与运转状态换外观，写进世界后的方块事件下一刻喂回工厂。
         let edits = factory.take_block_edits(f.streamer.world());
         let edited = !edits.is_empty();
@@ -172,6 +179,6 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
             f.streamer.remesh(touched);
         }
         f.times.lap("industry");
-        edited || t.to != t.from || !f.events.is_empty()
+        edited || crafted > 0 || t.to != t.from || !f.events.is_empty()
     }));
 }

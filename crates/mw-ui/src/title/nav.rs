@@ -1,0 +1,78 @@
+//! 标题主菜单的按钮位置、命中和点选结果。
+#![forbid(unsafe_code)]
+
+use super::{Title, TitleAction, CREDITS, GAP, ITEMS, ROW, WIDTH};
+use crate::draw::{DrawList, Rect};
+use crate::widgets::{button, draw_focus_ring};
+
+impl Title {
+    pub(super) fn row(&self, i: usize) -> Rect {
+        let top = (self.size.1 * 0.32).floor();
+        Rect::new(
+            ((self.size.0 - WIDTH) / 2.0).floor(),
+            top + i as f32 * (ROW + GAP),
+            WIDTH,
+            ROW,
+        )
+    }
+
+    pub(super) fn enabled(&self, i: usize) -> bool {
+        i != 1 || self.has_save
+    }
+
+    fn credits_rect(&self) -> Rect {
+        Rect::new(self.size.0 - 98.0, self.size.1 - 38.0, 88.0, 28.0)
+    }
+
+    pub(super) fn hit(&self) -> Option<usize> {
+        if self.credits_rect().contains(self.pointer.0, self.pointer.1) {
+            return Some(CREDITS);
+        }
+        (0..ITEMS.len()).find(|&i| self.row(i).contains(self.pointer.0, self.pointer.1))
+    }
+
+    pub(super) fn draw_credits_button(&self, out: &mut DrawList) {
+        let r = self.credits_rect();
+        let focused = self.focus == Some(CREDITS);
+        let active = focused || r.contains(self.pointer.0, self.pointer.1);
+        button(out, r, &crate::i18n::tr("ui.title.credits"), active, true);
+        if focused {
+            draw_focus_ring(out, r);
+        }
+    }
+
+    pub(super) fn activate(&mut self, item: Option<usize>) -> Vec<TitleAction> {
+        match item.filter(|&i| self.enabled(i)) {
+            Some(0) => {
+                self.open_create();
+                vec![]
+            }
+            Some(1) => vec![TitleAction::Continue],
+            Some(2) => {
+                self.connect.reset();
+                self.in_connect = true;
+                vec![]
+            }
+            Some(3) => {
+                self.in_manage = true;
+                vec![]
+            }
+            Some(4) => {
+                self.in_settings = true;
+                vec![]
+            }
+            Some(5) => vec![TitleAction::Exit],
+            Some(CREDITS) => {
+                self.credits.reset();
+                self.in_credits = true;
+                vec![]
+            }
+            _ => vec![],
+        }
+    }
+
+    pub(super) fn open_create(&mut self) {
+        self.create.reset();
+        self.in_create = true;
+    }
+}

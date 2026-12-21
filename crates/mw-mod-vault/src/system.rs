@@ -83,10 +83,7 @@ impl VaultSystem {
     pub fn empty() -> Self {
         Self {
             now_ms: 0,
-            net: Network {
-                site: Site::default(),
-                racks: Racks::new(),
-            },
+            net: Network::from_parts(Site::default(), Racks::new()),
             detached: BTreeMap::new(),
             issued: 0,
             acl: Acl::new(1),

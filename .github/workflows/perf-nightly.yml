@@ -1,5 +1,5 @@
 name: 性能基准定时运行
-# 独立于发版流程 nightly.yml。固定游戏刻与分配计数斜率判定，不依赖墙钟时长。
+# 独立于发版流程 nightly.yml。在同一台机器上交替测量当前版本与基线，有退化则失败。
 # 每天一次（UTC 03:30），也可在 Actions 页面手动运行，勾选“满档”追加更高规模档。
 on:
   schedule:
@@ -10,6 +10,10 @@ on:
         description: 满档（追加更高规模档）
         type: boolean
         default: false
+      base:
+        description: 对照的提交或分支，留空用 tools/perf-baseline.json
+        type: string
+        default: ''
 permissions:
   contents: read
 concurrency:
@@ -22,22 +26,44 @@ env:
 jobs:
   scale:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: 准备工具链
         run: |
           rustup toolchain install 1.85.1 --profile minimal
           rustup default 1.85.1
       - name: 脚本自测
-        run: python3 -B -m unittest discover -s tools -p 'test_check_scale_slope.py'
-      - name: 规模曲线与内存斜率
         run: |
-          flag=""
-          if [ "${{ inputs.full }}" = "true" ]; then flag="--full"; fi
-          python3 -B tools/run_scale_bench.py $flag --out-dir target/scale-bench
+          python3 -B -m unittest discover -s tools -p 'test_check_scale_slope.py'
+          python3 -B -m unittest discover -s tools -p 'test_bench_stats.py'
+      - name: 判定器自检（注入已知退化）
+        run: python3 -B tools/compare_bench.py --self-check
+      - name: 与基线对比
+        if: ${{ !cancelled() }}
+        env:
+          FULL: ${{ inputs.full && '--full' || '' }}
+          BASE: ${{ inputs.base }}
+        run: |
+          if [ -n "$BASE" ]; then
+            git rev-parse --verify --quiet "$BASE^{commit}" >/dev/null || BASE="origin/$BASE"
+            against=(--base "$BASE")
+          else
+            against=(--base-file tools/perf-baseline.json)
+          fi
+          code=0
+          python3 -B tools/compare_bench.py "${against[@]}" $FULL --out-dir target/scale-bench || code=$?
+          if [ "$code" = 3 ]; then
+            echo "::warning::有变慢但不确定的项目，见报告开头"
+          else
+            exit "$code"
+          fi
+      - name: 混合工厂与内存斜率
+        if: ${{ !cancelled() }}
+        run: python3 -B tools/run_scale_bench.py --skip-curve ${{ inputs.full && '--full' || '' }} --out-dir target/scale-bench
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:

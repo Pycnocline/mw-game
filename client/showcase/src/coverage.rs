@@ -22,6 +22,7 @@ pub const COVERED: &[&str] = &[
     "vault",
     "endgame",
     "magic",
+    "culture",
 ];
 
 /// 解析暂缓清单为 标识 → 原因。

@@ -18,7 +18,6 @@ use std::collections::BTreeMap;
 
 const VERSION: u8 = 1;
 const INDEX_DOMAIN: &str = "authority-vitals-index";
-const MAX_SHARDS: u32 = 4096;
 
 fn shard_domain(player: u64) -> String {
     format!("authority-vitals-{player}")
@@ -99,7 +98,6 @@ fn decode_index(bytes: &[u8]) -> Result<Vec<u64>> {
     let mut r = Reader::new(bytes);
     ensure!(r.u8().map_err(bad)? == VERSION, "体征索引版本不支持");
     let n = r.u32().map_err(bad)?;
-    ensure!(n <= MAX_SHARDS, "体征索引过长");
     let ids = (0..n)
         .map(|_| r.u64().map_err(bad))
         .collect::<Result<Vec<_>>>()?;
@@ -140,7 +138,6 @@ impl VitalsHost {
         if dirty.iter().any(|(id, _)| !self.indexed.contains(id)) {
             let mut all = self.indexed.clone();
             all.extend(dirty.iter().map(|(id, _)| *id));
-            ensure!(all.len() as u32 <= MAX_SHARDS, "体征分片过多");
             store.write_state(INDEX_DOMAIN, &encode_index(all.into_iter()))?;
         }
         Ok(dirty)

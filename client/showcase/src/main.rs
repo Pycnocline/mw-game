@@ -143,6 +143,7 @@ fn run() -> Result<bool, String> {
     let mut particles = mw_showcase::endgame::build(&mut game)?;
     let mut tower = mw_showcase::tower::build(&mut game)?;
     let mut spells = mw_showcase::magic::build(&mut game)?;
+    let mut genes = mw_showcase::lab::build(&mut game)?;
     lap("zones");
     let (mut big, mods) = mega::build(&mut game, o.mega, mega::WARM_MS)?;
     big.lines.push(mega::census_line(&mut game, &mods));
@@ -219,6 +220,9 @@ fn run() -> Result<bool, String> {
         .lines
         .extend(mw_showcase::endgame::verify(&mut game)?);
     spells.lines.extend(mw_showcase::magic::verify(&mut game)?);
+    genes
+        .lines
+        .extend(mw_showcase::lab::verify(&mut game, "读档后："));
     tower.lines.extend(mw_showcase::tower::verify(&mut game)?);
     lap("verify");
     big.lines
@@ -253,6 +257,7 @@ fn run() -> Result<bool, String> {
         particles,
         tower,
         spells,
+        genes,
         big,
     ];
     let pending: Vec<String> = cov

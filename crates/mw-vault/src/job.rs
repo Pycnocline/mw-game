@@ -83,15 +83,18 @@ impl Job {
 
     /// 在 `now` 时刻尽量发批次。`busy` 是此刻被占用的机器，发出后立即加入。
     pub fn issue(&mut self, now: u64, book: &CardBook, busy: &mut BTreeSet<MachineId>) {
-        self.issue_ready(now, book, busy, None);
+        self.issue_ready(now, book, busy, None, &mut Vec::new());
     }
 
+    /// `blocked` 收下原料和并行位都够、只因占用而没发出的机器。除了这些机器空出来，
+    /// 只有本任务自己的批次回流才可能让它再发新批次。
     pub(crate) fn issue_ready(
         &mut self,
         now: u64,
         book: &CardBook,
         busy: &mut BTreeSet<MachineId>,
         mut claims: Option<&mut Claims>,
+        blocked: &mut Vec<MachineId>,
     ) {
         if self.state != State::Running {
             return;
@@ -103,7 +106,11 @@ impl Job {
                 let Some(card) = book.get(self.pending[idx].card) else {
                     break;
                 };
-                if !self.has_inputs(card) || card.machine.is_some_and(|m| busy.contains(&m)) {
+                if !self.has_inputs(card) {
+                    break;
+                }
+                if let Some(m) = card.machine.filter(|m| busy.contains(m)) {
+                    blocked.push(m);
                     break;
                 }
                 let Some(due) = now.checked_add(card.duration_ms) else {

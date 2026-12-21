@@ -4,6 +4,7 @@ use super::cfg::STEP;
 use super::signal::SignalSet;
 use super::{meter, CoverCfg, Covers, METER_INTERVAL_MS};
 use crate::site::containers::ChestAccess;
+use crate::site::endpoint::open_store as open;
 use mw_logistics::client::Shared;
 use mw_logistics::logistics_machine_covers::{Direction, MeterMode, PushCover, TICK_MS};
 use mw_logistics::store::ItemStore;
@@ -156,19 +157,4 @@ impl Covers {
             });
         }
     }
-}
-
-/// 一格的存储句柄：`source` 是取货端时给出物品表大小，机器据此取货；箱子取底座句柄。
-pub(super) fn open<C: ChestAccess>(
-    factory: &Factory,
-    chests: &mut C,
-    world: &World,
-    pos: BlockPos,
-    peer: BlockPos,
-    source: Option<u32>,
-) -> Option<Shared<dyn ItemStore>> {
-    if let Some(id) = factory.machines.machine_at(pos) {
-        return factory.machine_face_range(id, source.unwrap_or(0));
-    }
-    crate::site::endpoint::open(chests, world, pos, peer).map(|(_, store)| store)
 }

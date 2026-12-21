@@ -31,7 +31,7 @@ fn workbench_recipes_are_rejected_in_2x2_grid() {
     let cases = [
         ("kiln_brick", ["cobble", "sand", "sand", "cobble"]),
         ("labeler", ["iron_ingot", "circuit", "", "iron_plate"]),
-        ("flow_tool", ["iron_ingot", "gear", "", "iron_plate"]),
+        ("flow_tool", ["iron_ingot", "", "stick", ""]),
         ("circuit", ["iron_ingot", "wire", "wire", "glass"]),
     ];
     for (id, cells) in cases {

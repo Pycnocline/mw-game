@@ -42,12 +42,11 @@ pub fn settle(g: &mut VoxelGame) {
 
 pub fn aim_at(g: &mut VoxelGame, target: BlockPos) {
     let eye = g.player().body.pos + Vec3::Y * g.player().cfg.eye_height;
-    let dir = (Vec3::new(
-        target.x as f32 + 0.5,
-        target.y as f32 + 0.5,
-        target.z as f32 + 0.5,
-    ) - eye)
-        .normalize();
+    // 瞄实际形状的中心：门、半砖这类薄方块，格子中心处可能是空的。
+    let (min, max) = g.selection_boxes([target.x, target.y, target.z])[0];
+    let mid = Vec3::from(min).lerp(Vec3::from(max), 0.5);
+    let dir =
+        (Vec3::new(target.x as f32, target.y as f32, target.z as f32) + mid - eye).normalize();
     g.player_mut().look.yaw = dir.x.atan2(-dir.z);
     g.player_mut().look.pitch = dir.y.clamp(-1.0, 1.0).asin();
 }

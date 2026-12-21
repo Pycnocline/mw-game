@@ -127,6 +127,10 @@ impl TerrainRead for OnlyCell {
         !self.hidden.contains(&pos) && self.inner.solid(pos)
     }
 
+    fn occludes(&self, pos: BlockPos) -> bool {
+        !self.hidden.contains(&pos) && self.inner.occludes(pos)
+    }
+
     fn block_id(&self, name: &str) -> Option<BlockId> {
         self.inner.block_id(name)
     }

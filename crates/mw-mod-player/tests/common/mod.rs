@@ -13,7 +13,8 @@ const ITEMS: &str = r#"{"items":[
  {"key":"log","name":"原木","category":"block","max_stack":64},
  {"key":"stone","name":"石头","category":"block","max_stack":64},
  {"key":"pick","name":"镐","category":"tool","max_stack":1,
-  "tool":{"kind":"pickaxe","tier":1,"speed_pct":100,"max_durability":3}}
+  "tool":{"kind":"pickaxe","tier":1,"speed_pct":100,"max_durability":3}},
+ {"key":"base:trinket_swift_belt_1","name":"腰带","category":"material","max_stack":1}
 ]}"#;
 
 pub fn reg() -> Arc<ItemRegistry> {

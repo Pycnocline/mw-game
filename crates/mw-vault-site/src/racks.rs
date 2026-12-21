@@ -1,13 +1,16 @@
 //! 盘架里的盘：每个盘架固定 [`SLOTS`] 个盘位，盘按介质和级别记账，内容随盘走。
 //!
-//! 同一网络里在线盘架的盘合成一个 [`Vault`]，存取经 `Vault` 的优先级规则。
+//! 同一网络里在线盘架的盘经 [`Racks::net`] 合并存取，内容就地修改，不复制盘。
 //! 盘架被拆时盘不丢，由调用方通过 [`Racks::take_all`] 取回还给玩家。
 
 use std::collections::BTreeMap;
 
 use mw_vault::media::{Medium, Store};
-use mw_vault::vault::Vault;
+use mw_vault::vault::StoreId;
 use mw_world::BlockPos;
+
+use crate::nets::{NetStock, Nets};
+use crate::topology::RackList;
 
 /// 一个盘架的盘位数。
 pub const SLOTS: usize = 8;
@@ -16,7 +19,9 @@ pub type Disk = Store;
 
 #[derive(Clone, Debug, Default)]
 pub struct Racks {
-    racks: BTreeMap<BlockPos, [Option<Disk>; SLOTS]>,
+    pub(crate) racks: BTreeMap<BlockPos, [Option<Disk>; SLOTS]>,
+    /// 用过的网络各有一份索引。盘位的每次变化都要同步进来。
+    pub(crate) nets: Nets,
 }
 
 impl Racks {
@@ -29,6 +34,7 @@ impl Racks {
         let slots = self.racks.entry(rack).or_default();
         match slots.get_mut(slot) {
             Some(s @ None) => {
+                self.nets.track(rack, slot, &disk, true);
                 *s = Some(disk);
                 Ok(())
             }
@@ -37,7 +43,9 @@ impl Racks {
     }
 
     pub fn eject(&mut self, rack: BlockPos, slot: usize) -> Option<Disk> {
-        self.racks.get_mut(&rack)?.get_mut(slot)?.take()
+        let disk = self.racks.get_mut(&rack)?.get_mut(slot)?.take()?;
+        self.nets.track(rack, slot, &disk, false);
+        Some(disk)
     }
 
     /// 放进第一个空盘位，返回盘位号。没有空位时原样退回。
@@ -45,6 +53,7 @@ impl Racks {
         let slots = self.racks.entry(rack).or_default();
         match slots.iter().position(Option::is_none) {
             Some(i) => {
+                self.nets.track(rack, i, &disk, true);
                 slots[i] = Some(disk);
                 Ok(i)
             }
@@ -54,11 +63,8 @@ impl Racks {
 
     /// 取出编号最大的那张盘。
     pub fn eject_last(&mut self, rack: BlockPos) -> Option<Disk> {
-        self.racks
-            .get_mut(&rack)?
-            .iter_mut()
-            .rev()
-            .find_map(Option::take)
+        let slot = self.racks.get(&rack)?.iter().rposition(Option::is_some)?;
+        self.eject(rack, slot)
     }
 
     /// 有盘的盘架位置。
@@ -68,10 +74,13 @@ impl Racks {
 
     /// 取走一个盘架上的全部盘，盘架拆除时用。
     pub fn take_all(&mut self, rack: BlockPos) -> Vec<Disk> {
-        self.racks
-            .remove(&rack)
-            .map(|s| s.into_iter().flatten().collect())
-            .unwrap_or_default()
+        let slots = self.racks.remove(&rack).unwrap_or_default();
+        for (slot, disk) in slots.iter().enumerate() {
+            if let Some(d) = disk {
+                self.nets.track(rack, slot, d, false);
+            }
+        }
+        slots.into_iter().flatten().collect()
     }
 
     pub fn disks_in(&self, rack: BlockPos) -> usize {
@@ -85,36 +94,22 @@ impl Racks {
     }
 
     /// 稳定的存储编号：位置与盘位混合，同一个盘永远同一个编号。
-    pub fn store_id(rack: BlockPos, slot: usize) -> u64 {
+    pub fn store_id(rack: BlockPos, slot: usize) -> StoreId {
         let k = |v: i32| u64::from(v as u32);
         (((k(rack.x) << 40) ^ (k(rack.y) << 20) ^ k(rack.z)) << 3) | slot as u64
     }
 
-    /// 把给定盘架的盘合成一张库网，取用后用 [`Racks::write_back`] 写回。
-    pub fn assemble(&self, online: &[BlockPos]) -> Vault {
-        let mut vault = Vault::new();
-        for &rack in online {
-            for (slot, disk) in self.racks.get(&rack).into_iter().flatten().enumerate() {
-                if let Some(d) = disk {
-                    vault.add_disk(Self::store_id(rack, slot), d.clone());
-                }
-            }
-        }
-        vault
+    /// 把给定盘架合并成一张库网来存取。首次使用时建索引，之后沿用。
+    /// 名单为空，或极远坐标压缩后有两个盘架得到同一个存储编号时返回 `None`。
+    pub fn net(&mut self, online: &RackList) -> Option<NetStock<'_>> {
+        let view = self.nets.open(&self.racks, online)?;
+        Some(NetStock { racks: self, view })
     }
 
-    /// 把库网里改过的盘内容写回盘架。
-    pub fn write_back(&mut self, online: &[BlockPos], vault: &Vault) {
-        for &rack in online {
-            let Some(slots) = self.racks.get_mut(&rack) else {
-                continue;
-            };
-            for (slot, disk) in slots.iter_mut().enumerate() {
-                if let (Some(d), Some(s)) = (disk, vault.store(Self::store_id(rack, slot))) {
-                    *d = s.clone();
-                }
-            }
-        }
+    /// 摆放变化后调用，`current` 是现有的全部名单。名单只差几个盘架的索引就地增减，
+    /// 不再存在的网络丢掉索引。不调用不影响存取结果，只是旧索引会一直占内存。
+    pub fn retarget<'a>(&mut self, current: impl Iterator<Item = &'a RackList>) {
+        self.nets.retarget(&self.racks, current);
     }
 
     pub(crate) fn raw(&self) -> &BTreeMap<BlockPos, [Option<Disk>; SLOTS]> {

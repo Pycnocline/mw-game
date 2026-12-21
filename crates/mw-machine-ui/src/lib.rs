@@ -88,6 +88,8 @@ pub struct MachineAdapter<'a> {
     /// 进汽阀按钮的设定与本次窗口里点出的进汽量。
     valve: Option<ValveSetting>,
     valve_set: Option<u64>,
+    /// 宿主给出的状态行。
+    note: Option<String>,
 }
 
 /// 把物品摆进 `range` 内的格子，每格不超过堆叠上限；返回实际摆入的数量。放不下的部分丢弃。
@@ -144,12 +146,19 @@ impl<'a> MachineAdapter<'a> {
             chosen: None,
             valve: None,
             valve_set: None,
+            note: None,
         }
     }
 
     /// 给窗口加上配方按钮。
     pub fn with_recipes(mut self, pick: Option<RecipePick>) -> Self {
         self.pick = pick;
+        self
+    }
+
+    /// 用宿主给出的状态行（带缺哪种料、差多少）代替默认的简短状态。
+    pub fn with_status(mut self, status: Option<String>) -> Self {
+        self.note = status;
         self
     }
 
@@ -240,7 +249,9 @@ impl MachineModel for MachineAdapter<'_> {
     }
 
     fn status(&self) -> Option<String> {
-        Some(status_text(self.machine.status()))
+        self.note
+            .clone()
+            .or_else(|| Some(status_text(self.machine.status())))
     }
 
     fn accepts(&self, slot: usize, item: ItemId) -> bool {

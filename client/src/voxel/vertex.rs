@@ -40,7 +40,7 @@ pub struct ChunkVertex {
     /// backend samples with repeat addressing so every block shows one tile.
     pub u: u8,
     pub v: u8,
-    /// Layer in the block texture array.
+    /// Resident texture slot; the renderer maps it to an array layer on upload.
     pub tile: u16,
     /// Smoothed block light, 0..=255.
     pub block_light: u8,

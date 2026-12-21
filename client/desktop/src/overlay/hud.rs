@@ -119,6 +119,7 @@ impl Overlay {
             );
             stage.reserve("clock", Layer::Hud, super::stage::to_layout(r));
             self.draw_net_badge(&p, screen, r.bottom() + 6.);
+            self.draw_goal(&p, info);
             self.draw_status(&p, &mut stage, info);
             if let Some(hint) = info.prompt_hint.as_deref() {
                 let at = Pos2::new(screen.right() - 12., screen.bottom() - 12.);

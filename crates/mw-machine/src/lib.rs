@@ -33,6 +33,7 @@
 mod batches;
 mod cables;
 mod cooling;
+mod diagnosis;
 mod entities;
 mod faces;
 mod factory;
@@ -86,6 +87,7 @@ pub use cables::{
     BusBlock, CableKind, CableMap, Network, MAX_SPAN, REMOTE_CAPACITY, REMOTE_UPKEEP, TIER_CAPACITY,
 };
 pub use cooling::{Cooler, CoolerSpec, CoolingRack, CoolingRackState};
+pub use diagnosis::{Diagnosis, Resource, Shortfall};
 pub use entities::{BlockEntities, Dropped, MachineKind};
 pub use faces::MachineFace;
 pub use factory::{Factory, ResidentKind};

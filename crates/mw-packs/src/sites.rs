@@ -36,7 +36,8 @@ pub fn pack_sites() -> PackSites {
             feature = "husbandry",
             feature = "farm",
             feature = "blocks",
-            feature = "magic"
+            feature = "magic",
+            feature = "research"
         )),
         allow(unused_mut)
     )]
@@ -87,6 +88,9 @@ pub fn pack_sites() -> PackSites {
             place_args: "",
         });
     }
+    // 工业研究是世界级系统（研究台方块只是入口），不绑站点。
+    #[cfg(feature = "research")]
+    modules.add(mw_mod_research::ResearchModule);
     #[cfg(feature = "husbandry")]
     {
         modules.add(mw_mod_husbandry::ApiarySitesModule);

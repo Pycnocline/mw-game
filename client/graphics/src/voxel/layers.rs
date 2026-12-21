@@ -1,0 +1,103 @@
+//! 贴图槽位到纹理数组层的映射：图像相同的槽位共用一层。
+//!
+//! 网格里带的是槽位号，上传顶点时按表换成层号。层数超过显卡上限时，多出来的图像
+//! 画成缺失贴图（第 0 层），让玩家仍能进世界。
+
+use super::textures::TileSet;
+use mw_scene::voxel::vertex::ChunkVertex;
+use std::collections::HashMap;
+
+/// 一套贴图去重后的结果。
+pub struct Layers {
+    /// 只含互不相同的图像，第 0 层仍是缺失贴图。
+    pub set: TileSet,
+    /// 下标是槽位号，值是层号。
+    pub table: LayerTable,
+    /// 因层数不够而画成缺失贴图的不同图像数。
+    pub dropped: usize,
+}
+
+/// 槽位号到层号的表。
+#[derive(Clone, Debug, Default)]
+pub struct LayerTable(Vec<u16>);
+
+impl LayerTable {
+    /// 槽位对应的层；表外的槽位显示缺失贴图。
+    pub fn layer(&self, slot: u16) -> u16 {
+        self.0.get(usize::from(slot)).copied().unwrap_or(0)
+    }
+
+    /// 按上传字节布局打包顶点，贴图字段换成层号。
+    pub fn pack(&self, vertices: &[ChunkVertex]) -> Vec<u8> {
+        vertices
+            .iter()
+            .flat_map(|v| {
+                let mut v = *v;
+                v.tile = self.layer(v.tile);
+                v.to_bytes()
+            })
+            .collect()
+    }
+}
+
+/// 按像素内容合并相同的层，保持首次出现的顺序，最多保留 `limit` 层。
+pub fn dedupe(set: &TileSet, limit: usize) -> Layers {
+    let mut seen: HashMap<&[u8], Option<u16>> = HashMap::new();
+    let mut layers = Vec::new();
+    let mut dropped = 0;
+    let limit = limit.min(usize::from(u16::MAX));
+    let table = set
+        .layers
+        .iter()
+        .map(|pixels| {
+            let layer = *seen.entry(pixels).or_insert_with(|| {
+                if layers.len() < limit {
+                    layers.push(pixels.clone());
+                    Some((layers.len() - 1) as u16)
+                } else {
+                    dropped += 1;
+                    None
+                }
+            });
+            layer.unwrap_or(0)
+        })
+        .collect();
+    Layers {
+        set: TileSet {
+            size: set.size,
+            layers,
+        },
+        table: LayerTable(table),
+        dropped,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn set(values: &[u8]) -> TileSet {
+        TileSet {
+            size: 1,
+            layers: values.iter().map(|&v| vec![v; 4]).collect(),
+        }
+    }
+
+    #[test]
+    fn identical_images_share_a_layer() {
+        let got = dedupe(&set(&[0, 7, 9, 7, 0]), 2048);
+        assert_eq!(got.set.layers, set(&[0, 7, 9]).layers);
+        let layers: Vec<u16> = (0..6).map(|s| got.table.layer(s)).collect();
+        assert_eq!(layers, [0, 1, 2, 1, 0, 0]);
+        assert_eq!(got.dropped, 0);
+    }
+
+    #[test]
+    fn overflowing_images_fall_back_to_the_missing_layer() {
+        let got = dedupe(&set(&[0, 1, 2, 3, 1, 3]), 3);
+        assert_eq!(got.set.layers.len(), 3);
+        let layers: Vec<u16> = (0..6).map(|s| got.table.layer(s)).collect();
+        assert_eq!(layers, [0, 1, 2, 0, 1, 0]);
+        assert_eq!(got.dropped, 1);
+    }
+}

@@ -7,6 +7,7 @@ use crate::net_port::PortKind;
 use crate::net_tank::TankKind;
 use crate::store::StoreView;
 use mw_magic::magic_essence_network_storage::Kind;
+use mw_runtime::sites::craft_link::{CraftRequest, CraftRequests};
 use mw_runtime::sites::Site;
 use mw_runtime::BlockPos;
 use std::collections::BTreeMap;
@@ -39,6 +40,9 @@ pub struct NetView {
     pub benches: BTreeMap<BlockPos, BenchView>,
 }
 
+/// （箱子，原料，产物，批次）。
+pub type CraftOrder = (BlockPos, Vec<(String, u32)>, (String, u32), u32);
+
 /// 自动工作台的只读视图。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BenchView {
@@ -50,6 +54,8 @@ pub struct BenchView {
     pub done: u32,
     /// 缺料时建议析谐的（物品，件数）。
     pub extract: Vec<(String, u32)>,
+    /// 等着取料出货的单子：（箱子，原料，产物，批次）。
+    pub craft: Option<CraftOrder>,
 }
 
 /// 谐罐的只读视图。
@@ -104,10 +110,27 @@ impl EssenceNet {
                         stage: b.stage.clone(),
                         done: b.done,
                         extract: b.extract_plan().0,
+                        craft: b.order(),
                     };
                     (*p, view)
                 })
                 .collect(),
         }
+    }
+}
+
+impl CraftRequests for NetView {
+    fn craft_requests(&self) -> Vec<CraftRequest> {
+        self.benches
+            .iter()
+            .filter_map(|(&pos, b)| b.craft.clone().map(|c| (pos, c)))
+            .map(|(pos, (chest, inputs, output, batch))| CraftRequest {
+                pos,
+                chest,
+                inputs,
+                output,
+                batch,
+            })
+            .collect()
     }
 }

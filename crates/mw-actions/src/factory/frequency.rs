@@ -70,7 +70,10 @@ pub(super) fn run(
             return Err(Reject::Missing);
         }
         let feet = base.feet(player).ok_or(Reject::Missing)?;
-        check_frequency_chest(feet, pos, &|p| base.terrain.solid(p))?;
+        let terrain = base.terrain;
+        check_frequency_chest(feet, pos, &|p| {
+            terrain.occludes(p) || (p == pos && terrain.solid(p))
+        })?;
         0
     };
     let visit = Visit {

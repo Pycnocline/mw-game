@@ -63,3 +63,30 @@ fn drawer_hub_zone_feeds_only_cabinets_in_reach() -> Result<(), String> {
     assert!(!report.failed(), "{:?}", report.lines);
     Ok(())
 }
+
+#[test]
+fn magic_zone_runs_and_keeps_its_results_after_reopen() -> Result<(), String> {
+    let world = std::env::temp_dir().join(format!("mw-magic-zone-{}", std::process::id()));
+    std::fs::create_dir(&world).map_err(|e| e.to_string())?;
+    let run = || {
+        let mut game = open(&world, 1)?;
+        ctx::hover(&mut game);
+        let mut report = mw_showcase::magic::build(&mut game)?;
+        game.save()?;
+        drop(game);
+        let mut game = open(&world, 1)?;
+        ctx::hover(&mut game);
+        report.lines.extend(mw_showcase::magic::verify(&mut game)?);
+        Ok::<_, String>(report)
+    };
+    let report = run();
+    std::fs::remove_dir_all(&world).map_err(|e| e.to_string())?;
+    let report = report?;
+    assert!(!report.failed(), "{:?}", report.lines);
+    assert!(
+        !report.lines.iter().any(|l| l.contains("FAIL")),
+        "{:?}",
+        report.lines
+    );
+    Ok(())
+}

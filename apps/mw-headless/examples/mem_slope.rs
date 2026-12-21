@@ -8,6 +8,7 @@
 mod scale_curve {
     pub(super) mod alloc;
     pub(super) mod slope;
+    pub(super) mod tick;
     pub(super) mod world_cases;
 }
 

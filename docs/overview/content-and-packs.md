@@ -64,7 +64,7 @@
 | `gui.json`、`font/` | 界面与字体 |
 | `environment.json` | 环境参数；**尚未接入** |
 
-- 贴图用**纹理数组**，每个槽位一层，层之间不串色，也不需要图集边距。
+- 贴图用**纹理数组**，图像相同的槽位共用一层，层之间不串色，也不需要图集边距。
 - 着色器（`voxel.wgsl`、`voxel_high.wgsl`）也来自资源包目录，缺文件或校验失败时回落到内置基础档。
 - 默认包的贴图由 `tools/` 下的 `pack_*.py` 脚本生成并检查（`gen_default_pack.py`、`check_pack.py`）；预览图在项目文件的 `art/` 下。格式说明见 `docs/design/art/resource-pack-format.md`、`pack-tools.md`、`style-guide.md`。
 - **尚未接入**：动画帧选择、`environment.json`、热重载。

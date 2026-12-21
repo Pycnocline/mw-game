@@ -99,6 +99,8 @@ flowchart LR
 - **做什么**：联网存储的无图形核心：通道分配、存储盘、优先级存取、外部容器、隔离口和供电。全整数，不用随机或计时。规则见 `docs/design/logistics/storage-network.md`、`fluid-network.md`。
 - **依赖 / 被依赖**：依赖 `mw-world`、`mw-worldgen`、`mw-items`。被 `mw-vault-site`、`mw-content`、`mw-mod-vault`、`mw-mod-worldext`、`mw-play`（`vault` 特性）使用。
 - **负责方**：本方（库网线程）。
+- **性能约束**：`Vault` 用 `index::Index` 决定存取顺序，不逐盘扫描。`container_mut` 与 `store_mut` 返回凭据，放手时按新内容重新登记。制作引擎用到期时刻的最小堆推进，只处理受影响的任务。
+- **历史裁剪**：制作引擎保留最近 4,096 个已结束任务及其操作编号，随身终端保留最近 1,024 次操作结果，隧道通过量保留 10 秒。被裁掉的操作编号再次提交时按新操作处理，进行中的任务不裁剪。
 - **完成度与缺口**：核心和桌面接线已完成（默认启用 `vault` 特性）。`tools/gen_vault_data.py` 生成库网方块表、160 个物品和 161 条配方，`vault_ores` 提供两种共振晶矿的生成规格。
 
 ## mw-vault-site　库网落到世界
@@ -106,6 +108,7 @@ flowchart LR
 - **做什么**：把方块摆放（线缆、控制核、设备）翻译成 `mw-vault` 能算的布局，保管盘架里的盘，盘架状态编成字节由调用方存取。不含窗口、输入和存档文件格式。
 - **依赖 / 被依赖**：依赖 `mw-vault`、`mw-world`；被 `mw-mod-vault` 与 `mw-play`（`vault` 特性）使用。
 - **负责方**：本方。
+- **性能约束**：`Site` 缓存通道结果和盘架名单，只在库网方块变化后重算。`Racks::net` 就地修改盘，每张用过的网络保留一份索引，装卸盘时同步。摆放变化后由接线模块调用 `Racks::retarget` 清理旧索引，刚断开的最多留 4 份供接回时沿用。
 - **完成度与缺口**：已接入桌面 `vault` 特性与运行时。
 
 ## mw-steward　自动管家

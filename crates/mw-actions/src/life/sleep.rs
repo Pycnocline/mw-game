@@ -17,7 +17,10 @@ use mw_sandbox::bed::BED_BLOCK;
 pub(crate) fn guard(v: &LifeViews<'_>, player: u64, bed: [i32; 3]) -> Result<(), Reject> {
     v.alive(player)?;
     let eye = v.base.eye(player).ok_or(Reject::Missing)?;
-    check_aim(eye, bed, Sight::Block, &|p| v.base.terrain.solid(p))
+    let terrain = v.base.terrain;
+    check_aim(eye, bed, Sight::Block, &|p| {
+        terrain.occludes(p) || (p == bed && terrain.solid(p))
+    })
 }
 
 pub(crate) fn check_player(

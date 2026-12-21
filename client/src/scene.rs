@@ -10,6 +10,7 @@ mod equipment;
 mod ground;
 #[cfg(feature = "workshop")]
 mod motion;
+pub mod outline;
 #[cfg(feature = "workshop")]
 mod port;
 #[cfg(all(test, feature = "workshop"))]

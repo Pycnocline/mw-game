@@ -66,6 +66,8 @@ pub struct Store {
     pub whitelist: Option<BTreeSet<Key>>,
     pub read_only: bool,
     contents: BTreeMap<Key, u64>,
+    /// 各种数量之和，随存取更新。
+    used: u64,
 }
 
 impl Store {
@@ -77,6 +79,7 @@ impl Store {
             whitelist: None,
             read_only: false,
             contents: BTreeMap::new(),
+            used: 0,
         }
     }
 
@@ -96,7 +99,7 @@ impl Store {
     }
 
     pub fn used(&self) -> u64 {
-        self.contents.values().sum()
+        self.used
     }
 
     pub fn kinds(&self) -> u32 {
@@ -143,6 +146,7 @@ impl Store {
         let out = self.room_for(key, n);
         if out.taken > 0 {
             *self.contents.entry(key).or_insert(0) += out.taken;
+            self.used += out.taken;
         }
         out
     }
@@ -157,6 +161,7 @@ impl Store {
         };
         let got = n.min(*have);
         *have -= got;
+        self.used -= got;
         if *have == 0 {
             self.contents.remove(&key);
         }

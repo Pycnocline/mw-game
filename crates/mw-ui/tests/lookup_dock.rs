@@ -1,9 +1,12 @@
 //! 常驻查询栏：背包旁能搜索、选物品、看配方，窄窗口不显示。
 use mw_items::PlayerInv;
 use mw_ui::lookup_dock::{place, DOCK_MIN, DOCK_WIDTH};
+use mw_ui::recipe_window::Target;
 use mw_ui::{Button, Data, DrawCmd, DrawList, Key, Settings, Ui, UiAction, UiEvent};
 mod common;
+mod dock_helpers;
 use common::*;
+use dock_helpers::*;
 
 const WIDE: (f32, f32) = (1100.0, 540.0);
 
@@ -23,7 +26,7 @@ fn window_moves_left_then_dock_narrows() {
     assert!(panel(960.0, 615.0).right() + p.shift <= p.rect.x);
     assert!(panel(960.0, 615.0).x + p.shift >= 0.0);
     // 左移到底仍不够：缩窄。
-    let p = place((820.0, 540.0), panel(820.0, 615.0)).unwrap();
+    let p = place((780.0, 540.0), panel(780.0, 615.0)).unwrap();
     assert!(p.rect.w < DOCK_WIDTH && p.rect.w >= DOCK_MIN);
     // 实在放不下才不显示。
     assert!(place(SIZE, panel(SIZE.0, 615.0)).is_none());
@@ -64,7 +67,7 @@ fn shifted_window_still_takes_clicks_where_it_is_drawn() {
 }
 
 #[test]
-fn dock_searches_and_shows_recipe_beside_inventory() {
+fn dock_searches_and_opens_recipe_window_beside_inventory() {
     let w = world();
     let d = Data {
         items: &w.items,
@@ -74,43 +77,51 @@ fn dock_searches_and_shows_recipe_beside_inventory() {
     ui.enable_recipes();
     ui.open_inventory(true);
     let rect = ui.dock_rect().unwrap();
-    // 点搜索框，打字不会让背包关闭。
-    mv(&mut ui, &d, &mut p, rect.x + 20.0, rect.y + 38.0);
-    ui.event(
-        &UiEvent::Press {
-            button: Button::Left,
-            shift: false,
-        },
-        &d,
-        &mut p,
-        None,
-    );
+    // 点底部搜索框，打字不会让背包关闭。
+    mv(&mut ui, &d, &mut p, rect.x + 40.0, rect.bottom() - 12.0);
+    tap(&mut ui, &d, &mut p, Button::Left);
     assert!(ui.dock_typing());
     for c in "齿轮".chars() {
         ui.event(&UiEvent::Char(c), &d, &mut p, None);
     }
     // 第一格是命中的物品，左键看怎么做。
-    mv(&mut ui, &d, &mut p, rect.x + 30.0, rect.y + 70.0);
-    ui.event(
-        &UiEvent::Press {
-            button: Button::Left,
-            shift: false,
-        },
-        &d,
-        &mut p,
-        None,
-    );
-    let mut list = DrawList::default();
-    ui.draw(&d, &p, None, &mut list);
-    assert!(list.texts().any(|t| t == "齿轮"));
-    assert!(
-        list.texts().any(|t| t == "缺少材料"),
-        "{:?}",
-        list.texts().collect::<Vec<_>>()
-    );
+    let gear = w.items.id("gear").unwrap();
+    let at = icon_at(&ui, &d, &p, gear, rect.x);
+    mv(&mut ui, &d, &mut p, at.0, at.1);
+    tap(&mut ui, &d, &mut p, Button::Left);
+    let shown = texts(&ui, &d, &p);
+    assert!(shown.iter().any(|t| t == "缺少材料"), "{shown:?}");
+    assert!(shown.iter().any(|t| t == "1/1"));
     assert!(ui.wants_pointer());
-    // 点在查询栏上不会落进背包的光标。
     assert!(p.cursor.0.is_none());
+    // 点卡片里的材料接着查，返回键回到齿轮，再按一次关掉窗口但背包还在。
+    let iron = w.items.id("iron_ingot").unwrap();
+    let at = icon_at(&ui, &d, &p, iron, 0.0);
+    mv(&mut ui, &d, &mut p, at.0, at.1);
+    tap(&mut ui, &d, &mut p, Button::Right);
+    assert_eq!(
+        ui.dock_mut().window.target(),
+        Some(&Target::Item {
+            item: iron,
+            uses: true
+        })
+    );
+    ui.dock_mut().window.go_back();
+    assert_eq!(
+        ui.dock_mut().window.target(),
+        Some(&Target::Item {
+            item: gear,
+            uses: false
+        })
+    );
+    mv(&mut ui, &d, &mut p, 500.0, 2.0);
+    ui.event(&UiEvent::Key(Key::Escape), &d, &mut p, None);
+    // 第一次 Esc 让搜索框失焦或关窗。
+    if ui.dock_mut().window.is_open() {
+        ui.event(&UiEvent::Key(Key::Escape), &d, &mut p, None);
+    }
+    assert!(!ui.dock_mut().window.is_open());
+    assert!(ui.dock_rect().is_some());
 }
 
 #[test]
@@ -150,7 +161,7 @@ fn hover_key_looks_up_slot_item_and_shift_click_bookmarks() {
     ui.draw_screen(&d, &p, None, &mut list);
     assert!(list.texts().any(|t| t == "铁锭"));
     // Shift 点第一格收藏，动作带回新设置。
-    mv(&mut ui, &d, &mut p, dock.x + 30.0, dock.y + 70.0);
+    mv(&mut ui, &d, &mut p, dock.right() - 208.0, dock.y + 40.0);
     let press = UiEvent::Press {
         button: Button::Left,
         shift: true,
@@ -176,22 +187,21 @@ fn fill_button_places_recipe_through_recorded_slot_clicks() {
     let gear = w.items.id("gear").unwrap();
     ui.dock_mut()
         .show(gear, mw_ui::lookup_dock::DockMode::HowToMake);
-    let mut list = DrawList::default();
-    ui.draw_screen(&d, &p, None, &mut list);
-    let at = list
-        .cmds
-        .iter()
-        .find_map(|c| match c {
-            DrawCmd::Text { x, y, text, .. } if text == "摆进合成格" => Some((*x, *y)),
-            _ => None,
-        })
-        .unwrap();
-    mv(&mut ui, &d, &mut p, at.0, at.1 + 2.0);
-    let press = UiEvent::Press {
-        button: Button::Left,
-        shift: false,
-    };
-    ui.event(&press, &d, &mut p, None);
+    // 扫一遍窗口找出“+”：指上去会提示“摆进合成格”。
+    let dock = ui.dock_rect().unwrap();
+    let mut plus = None;
+    'scan: for y in (0..540).step_by(6) {
+        for x in (0..dock.x as i32).step_by(6) {
+            mv(&mut ui, &d, &mut p, x as f32, y as f32);
+            if texts(&ui, &d, &p).iter().any(|t| t == "摆进合成格") {
+                plus = Some((x as f32, y as f32));
+                break 'scan;
+            }
+        }
+    }
+    let (x, y) = plus.expect("找不到加号按钮");
+    mv(&mut ui, &d, &mut p, x, y);
+    tap(&mut ui, &d, &mut p, Button::Left);
     // 铁齿轮用四枚铁锭：第一堆 3 枚用完，再从第二堆取 1 枚，剩下的放回。
     assert_eq!(p.grid.count(w.items.id("iron_ingot").unwrap()), 4);
     assert_eq!(p.inv.count(w.items.id("iron_ingot").unwrap()), 2);
@@ -212,11 +222,7 @@ fn card_follows_inventory_and_recipe_scope_after_caching() {
     let gear = w.items.id("gear").unwrap();
     ui.dock_mut()
         .show(gear, mw_ui::lookup_dock::DockMode::HowToMake);
-    let draw = |ui: &Ui, p: &PlayerInv| {
-        let mut list = DrawList::default();
-        ui.draw_screen(&d, p, None, &mut list);
-        list.texts().map(str::to_owned).collect::<Vec<_>>()
-    };
+    let draw = |ui: &Ui, p: &PlayerInv| texts(ui, &d, p);
     // 同一状态画两次结果一致，背包变了卡片跟着变。
     assert_eq!(draw(&ui, &p), draw(&ui, &p));
     assert!(draw(&ui, &p).iter().any(|t| t == "缺少材料"));
@@ -225,9 +231,8 @@ fn card_follows_inventory_and_recipe_scope_after_caching() {
 }
 
 #[test]
-fn machine_tier_power_and_fluid_recipes_show_in_dock() {
+fn machine_tier_power_and_fluid_recipes_show_in_window() {
     use mw_items::{FluidRecipe, StationBook};
-    use mw_ui::lookup_dock::DockMode;
     let w = world();
     let d = Data {
         items: &w.items,
@@ -247,42 +252,19 @@ fn machine_tier_power_and_fluid_recipes_show_in_dock() {
     });
     ui.set_station_book(book);
     ui.open_inventory(true);
-    let gear = w.items.id("gear").unwrap();
-    ui.dock_mut().show(gear, DockMode::Fluids);
-    let texts = |ui: &Ui, p: &PlayerInv| {
-        let mut list = DrawList::default();
-        ui.draw_screen(&d, p, None, &mut list);
-        list.texts().map(str::to_owned).collect::<Vec<_>>()
-    };
-    // 齿轮不参与任何流体配方。
-    assert!(texts(&ui, &p).iter().any(|t| t == "没有相关配方"));
-    // 点流体页签清掉物品筛选。
-    let at = texts_at(&ui, &d, &p, "流体");
-    mv(&mut ui, &d, &mut p, at.0, at.1 + 2.0);
-    let press = UiEvent::Press {
-        button: Button::Left,
-        shift: false,
-    };
-    ui.event(&press, &d, &mut p, None);
-    let shown = texts(&ui, &p);
-    for want in [
-        "水 100 毫升",
-        "氢气 66 毫升",
-        "耗时 2.0 秒　能量 30　功率 15/秒",
-    ] {
+    // 底部“流体配方”按钮打开全部流体配方。
+    let dock = ui.dock_rect().unwrap();
+    mv(
+        &mut ui,
+        &d,
+        &mut p,
+        dock.right() - 12.0,
+        dock.bottom() - 12.0,
+    );
+    tap(&mut ui, &d, &mut p, Button::Left);
+    let shown = texts(&ui, &d, &p);
+    for want in ["100", "66", "耗时 2.0 秒　能量 30　功率 15/秒"] {
         assert!(shown.iter().any(|t| t == want), "{want} {shown:?}");
     }
     assert!(shown.iter().any(|t| t.ends_with("（2 级起）")));
-}
-
-fn texts_at(ui: &Ui, d: &Data, p: &PlayerInv, label: &str) -> (f32, f32) {
-    let mut list = DrawList::default();
-    ui.draw_screen(d, p, None, &mut list);
-    list.cmds
-        .iter()
-        .find_map(|c| match c {
-            DrawCmd::Text { x, y, text, .. } if text == label => Some((*x, *y)),
-            _ => None,
-        })
-        .unwrap()
 }

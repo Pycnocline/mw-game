@@ -6,6 +6,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+mw-gridstore.workspace = true
 mw-items.workspace = true
 mw-logistics.workspace = true
 mw-machine.workspace = true
@@ -28,4 +29,5 @@ mw-save.workspace = true
 mw-world.workspace = true
 
 [dev-dependencies]
+mw-mod-research.workspace = true
 mw-content.workspace = true

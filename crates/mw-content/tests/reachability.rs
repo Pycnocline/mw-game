@@ -53,6 +53,8 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "vault_ore_resonite_charged",
         "vault_disk_creative",
         // 食物：来自农田与饲养，那些玩法接入前由创造背包提供。
+        // 算力单元：机房控制器按流体配方产出，宿主随即取走投给研究系统。
+        "compute_unit",
         "berry",
         "roast_meat",
         // 满桶：从机器流体槽灌装，或用空桶在世界里舀起，不走配方。

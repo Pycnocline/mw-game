@@ -1,10 +1,9 @@
 //! 体素局的画面：材质包到纹理数组、准星目标的线框和裂纹、屏幕上的提示。
 
-use glam::Vec3;
 use mw_graphics::voxel::pack::ShaderPack;
 use mw_graphics::Renderer;
 use mw_play::FrameOutput;
-use mw_scene::scene::{crack::crack, Cube};
+use mw_scene::scene::{crack::crack, outline, Cube};
 
 /// 打开体素渲染器。`shader_dir` 为空时用内置基础档。
 pub fn enable(
@@ -43,43 +42,46 @@ pub fn upload(gpu: &mut Renderer, out: &mut FrameOutput) {
     }
 }
 
-/// 目标方块的细线框，加上挖掘进度的裂纹。
-pub fn marks(out: &FrameOutput) -> Vec<Cube> {
+/// 目标方块沿实际形状的细线框，加上挖掘进度的裂纹。
+pub fn marks(out: &FrameOutput, game: &mw_play::VoxelGame) -> Vec<Cube> {
     let mut cubes = Vec::new();
     let Some(hit) = out.target else {
         return cubes;
     };
     let cell = hit.cell.to_array();
-    let base = Vec3::from(cell.map(|v| v as f32));
-    const T: f32 = 0.012;
-    for axis in 0..3 {
-        for corner in 0..4 {
-            let mut at = [0.5f32; 3];
-            let (a, b) = ((axis + 1) % 3, (axis + 2) % 3);
-            at[a] = if corner & 1 == 0 {
-                -T / 2.
-            } else {
-                1. + T / 2.
-            };
-            at[b] = if corner & 2 == 0 {
-                -T / 2.
-            } else {
-                1. + T / 2.
-            };
-            let mut size = [T; 3];
-            size[axis] = 1. + T * 2.;
-            cubes.push(Cube {
-                center: (base + Vec3::from(at)).to_array(),
-                size,
-                color: 0x0b0f13,
-                glow: 0.,
-            });
-        }
-    }
+    let boxes = game.selection_boxes(cell);
+    outline::outline(cell, &boxes, &mut cubes);
     if let mw_player::MiningEvent::Progress { fraction, .. } = out.mining {
+        let start = cubes.len();
         crack(cell, fraction, &mut cubes);
+        outline::fit(&mut cubes[start..], cell, outline::bounds(&boxes));
     }
     cubes
+}
+
+/// 停工机器头顶的小色块：红缺电、黄缺料、橙输出堵塞、紫等级不够、灰没配方、蓝开关停机。
+#[cfg(feature = "factory")]
+pub fn stall_cubes(stalls: &[(mw_world::BlockPos, mw_play::stall_marks::StallKind)]) -> Vec<Cube> {
+    use mw_play::stall_marks::StallKind as K;
+    stalls
+        .iter()
+        .map(|&(p, kind)| {
+            let color = match kind {
+                K::NoPower => 0xff4a3c,
+                K::Missing => 0xffd23c,
+                K::Blocked | K::PipeJam => 0xff8a1e,
+                K::TierTooLow => 0xb46cff,
+                K::Idle => 0x9aa4ad,
+                K::Switched => 0x4aa8ff,
+            };
+            Cube {
+                center: [p.x as f32 + 0.5, p.y as f32 + 1.3, p.z as f32 + 0.5],
+                size: [0.18; 3],
+                color,
+                glow: 1.,
+            }
+        })
+        .collect()
 }
 
 /// 把环境快照转换为天空与日光参数交给体素渲染器。

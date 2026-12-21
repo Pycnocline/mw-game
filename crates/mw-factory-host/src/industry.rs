@@ -24,6 +24,8 @@ pub struct Industry {
     pub buffers: Buffers,
     /// 贴在机器或箱子面上的推送件。
     pub covers: mw_mod_logistics::site::Covers,
+    /// 直插过滤、调节、分配、配方过滤方块。
+    pub inline: mw_mod_logistics::site::Inline,
     /// 使用方块的处理者，见 [`crate::UseHandler`]。
     uses: Vec<crate::UseHandler>,
     /// 配对远程站时已选中的第一端；不存档，命令按日志顺序重放时结果一致。
@@ -35,7 +37,9 @@ pub struct Industry {
 impl Industry {
     /// 以方块表新建一个空工场。
     pub fn new(blocks: &dyn BlockRegistry) -> Result<Self, String> {
-        Ok(Self::from_workshop(Workshop::new(blocks)?))
+        let mut industry = Self::from_workshop(Workshop::new(blocks)?);
+        industry.inline.bind_blocks(blocks);
+        Ok(industry)
     }
 
     /// 从调用方构造好的 [`Workshop`] 建立工业运行态。
@@ -45,6 +49,7 @@ impl Industry {
         let fluid_pipes = FluidPipes::new(&mut shop.factory);
         let buffers = Buffers::new(&mut shop.factory);
         let covers = mw_mod_logistics::site::Covers::new(&mut shop.factory, count);
+        let inline = mw_mod_logistics::site::Inline::new(&mut shop.factory, count);
         Self {
             shop,
             carry: 0.,
@@ -53,6 +58,7 @@ impl Industry {
             fluid_pipes,
             buffers,
             covers,
+            inline,
             uses: vec![
                 crate::crank::HANDLER,
                 crate::pump_drive::HANDLER,

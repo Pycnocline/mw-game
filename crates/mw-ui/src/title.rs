@@ -10,8 +10,10 @@ mod crash_banner;
 #[cfg(test)]
 mod crash_banner_tests;
 mod create;
+mod credits;
 mod manage;
 mod manage_draw;
+mod nav;
 mod pad;
 
 pub use action::{ConnectMode, PackSelection, TitleAction, WorldProfileKind};
@@ -27,6 +29,7 @@ use crate::widgets::{button, draw_focus_ring};
 use connect::ConnectPage;
 use crash_banner::CrashBannerView;
 use create::CreatePage;
+use credits::CreditsPage;
 use manage::WorldManager;
 
 const ITEMS: [&str; 6] = [
@@ -37,6 +40,8 @@ const ITEMS: [&str; 6] = [
     "ui.title.settings",
     "ui.title.exit",
 ];
+/// 角落里的致谢按钮排在主菜单各项之后，键盘和手柄焦点按这个序号走到它。
+const CREDITS: usize = ITEMS.len();
 const WIDTH: f32 = 260.0;
 const ROW: f32 = 34.0;
 const GAP: f32 = 10.0;
@@ -46,9 +51,11 @@ pub struct Title {
     manage: WorldManager,
     create: CreatePage,
     connect: ConnectPage,
+    credits: CreditsPage,
     crash: CrashBannerView,
     in_create: bool,
     in_connect: bool,
+    in_credits: bool,
     in_settings: bool,
     in_manage: bool,
     has_save: bool,
@@ -66,9 +73,11 @@ impl Title {
             manage: WorldManager::new(size),
             create: CreatePage::new(size),
             connect: ConnectPage::new(size),
+            credits: CreditsPage::new(size),
             crash: CrashBannerView::new(size),
             in_create: false,
             in_connect: false,
+            in_credits: false,
             in_settings: false,
             in_manage: false,
             has_save,
@@ -131,29 +140,12 @@ impl Title {
         self.manage.set_size(size);
         self.create.set_size(size);
         self.connect.set_size(size);
+        self.credits.set_size(size);
         self.crash.set_size(size);
     }
 
     pub fn settings(&self) -> &Settings {
         &self.menu.settings
-    }
-
-    fn row(&self, i: usize) -> Rect {
-        let top = (self.size.1 * 0.32).floor();
-        Rect::new(
-            ((self.size.0 - WIDTH) / 2.0).floor(),
-            top + i as f32 * (ROW + GAP),
-            WIDTH,
-            ROW,
-        )
-    }
-
-    fn enabled(&self, i: usize) -> bool {
-        i != 1 || self.has_save
-    }
-
-    fn hit(&self) -> Option<usize> {
-        (0..ITEMS.len()).find(|&i| self.row(i).contains(self.pointer.0, self.pointer.1))
     }
 
     pub fn event(&mut self, ev: &UiEvent) -> Vec<TitleAction> {
@@ -185,6 +177,10 @@ impl Title {
                 self.in_connect = false;
             }
             return actions;
+        }
+        if self.in_credits {
+            self.in_credits = !self.credits.event(ev);
+            return vec![];
         }
         if self.in_manage {
             let (actions, close) = self.manage.event(ev);
@@ -221,36 +217,6 @@ impl Title {
         }
     }
 
-    fn activate(&mut self, item: Option<usize>) -> Vec<TitleAction> {
-        match item.filter(|&i| self.enabled(i)) {
-            Some(0) => {
-                self.open_create();
-                vec![]
-            }
-            Some(1) => vec![TitleAction::Continue],
-            Some(2) => {
-                self.connect.reset();
-                self.in_connect = true;
-                vec![]
-            }
-            Some(3) => {
-                self.in_manage = true;
-                vec![]
-            }
-            Some(4) => {
-                self.in_settings = true;
-                vec![]
-            }
-            Some(5) => vec![TitleAction::Exit],
-            _ => vec![],
-        }
-    }
-
-    fn open_create(&mut self) {
-        self.create.reset();
-        self.in_create = true;
-    }
-
     pub fn draw(&self, out: &mut DrawList) {
         if self.in_create {
             self.create.draw(out);
@@ -262,6 +228,10 @@ impl Title {
         }
         if self.in_settings {
             self.menu.draw(out);
+            return;
+        }
+        if self.in_credits {
+            self.credits.draw(out);
             return;
         }
         if self.in_manage {
@@ -293,5 +263,6 @@ impl Title {
                 draw_focus_ring(out, r);
             }
         }
+        self.draw_credits_button(out);
     }
 }

@@ -8,14 +8,15 @@ use std::sync::Mutex;
 pub const CHUNK: i32 = 16;
 
 const MAGIC: [u8; 2] = *b"CS";
-/// Most chunk columns a saved store may claim.
-const MAX_COLUMNS: usize = 1 << 20;
 
 /// Bytes are not a valid saved store.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DecodeError;
 
 type Chunk = Box<[Option<Column>; 256]>;
+
+/// 一列在编码里的最少字节数：8 字节坐标加 256 个空格子。
+const MIN_COLUMN_BYTES: usize = 8 + 256;
 
 /// Surface columns of chunk columns `(cx, cz)`, written by the thread that owns
 /// the world and read by any other (the web gateway). Reads and writes take a
@@ -106,16 +107,13 @@ impl ColumnStore {
             return Err(DecodeError);
         }
         let count = u32::from_le_bytes(n.try_into().unwrap()) as usize;
-        if count > MAX_COLUMNS {
-            return Err(DecodeError);
-        }
         let mut at = MAGIC.len() + 4;
         let mut take = |len: usize| -> Result<&[u8], DecodeError> {
             let s = b.get(at..at + len).ok_or(DecodeError)?;
             at += len;
             Ok(s)
         };
-        let mut map = HashMap::with_capacity(count);
+        let mut map = HashMap::with_capacity(count.min(b.len() / MIN_COLUMN_BYTES));
         for _ in 0..count {
             let head = take(8)?;
             let key = (

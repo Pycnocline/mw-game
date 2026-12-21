@@ -1,172 +1,122 @@
-//! 查询栏的绘制。
+//! 查询栏的绘制：没有底板，图标直接铺在变暗的画面上。
 
-use mw_items::{Inventory, ItemRegistry, ItemStack};
+use mw_items::{ItemRegistry, ItemStack};
 
-use super::{DockMode, LookupDock};
-use crate::draw::{Align, DrawList, Rect};
+use super::{LookupDock, Placement};
+use crate::draw::{Align, Color, DrawList, Rect};
+use crate::pixel::{arrow, raised, RAISED};
+use crate::skin::INK;
 use crate::theme::*;
-use crate::widgets::{button, grid_width, panel, slot, tooltip_lines};
-use crate::Data;
+use crate::widgets::{durability_bar, tooltip_lines};
+
+fn key_button(out: &mut DrawList, r: Rect, hover: bool) {
+    raised(out, r, RAISED);
+    if hover {
+        out.frame(r.inset(2.0), Color::rgb(0x5a6bc0), 2.0);
+    }
+}
 
 impl LookupDock {
-    /// 画整栏；指针停在物品格上时最后叠画物品名提示。
-    pub fn draw(
+    /// 画整栏（不含提示框，见 [`LookupDock::draw_tip`]）。
+    pub(crate) fn draw(
         &self,
-        rect: Rect,
-        data: &Data,
-        inv: &Inventory,
-        marks: &[String],
-        screen: (f32, f32),
-        out: &mut DrawList,
-    ) {
-        self.draw_body(rect, data, inv, marks, out);
-        self.draw_scrollbar(rect, data.items, marks, out);
-        let (x, y) = self.pointer;
-        if let Some((_, id)) = self
-            .cells(rect, data.items, marks)
-            .into_iter()
-            .find(|(r, _)| r.contains(x, y))
-        {
-            let lines = crate::tips::item_lines(data.items, id);
-            let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
-            tooltip_lines(out, &lines, x, y, screen);
-        }
-    }
-
-    /// 物品格右侧的位置条，列表放得下时不画。
-    fn draw_scrollbar(&self, rect: Rect, reg: &ItemRegistry, marks: &[String], out: &mut DrawList) {
-        let cols = Self::cols(rect);
-        let rows = Self::rows(rect);
-        let total = self
-            .cache
-            .order(reg, &self.query, marks)
-            .len()
-            .div_ceil(cols);
-        if total <= rows {
-            return;
-        }
-        let h = rows as f32 * (SLOT_SIZE + SLOT_GAP) - SLOT_GAP;
-        let x = rect.x + PAD + grid_width(cols) + 4.0;
-        let track = Rect::new(x, rect.y + 58.0, 4.0, h);
-        out.fill(track, SLOT);
-        let thumb = (h * rows as f32 / total as f32).max(8.0);
-        let at = (h - thumb) * self.scroll as f32 / (total - rows) as f32;
-        out.fill(Rect::new(x, track.y + at, 4.0, thumb), ACCENT_DIM);
-    }
-
-    fn draw_body(
-        &self,
-        rect: Rect,
-        data: &Data,
-        inv: &Inventory,
+        place: Placement,
+        reg: &ItemRegistry,
         marks: &[String],
         out: &mut DrawList,
     ) {
-        let reg = data.items;
-        panel(out, rect, &crate::i18n::tr("ui.recipe.title"));
-        let search_box = Self::search_box(rect);
-        out.fill(search_box, SLOT);
-        out.frame(
-            search_box,
-            if self.focus { ACCENT } else { ACCENT_DIM },
-            1.0,
+        let (rect, over) = (place.rect, |r: Rect| {
+            r.contains(self.pointer.0, self.pointer.1)
+        });
+        let pages = self.pages(rect, reg, marks);
+        let (prev, next) = Self::arrows(rect);
+        for (b, right) in [(prev, false), (next, true)] {
+            key_button(out, b, over(b));
+            arrow(out, b, right, INK);
+        }
+        let page = format!("{}/{pages}", self.page.min(pages - 1) + 1);
+        out.text(
+            rect.x + rect.w / 2.0,
+            rect.y + 6.0,
+            page,
+            TITLE_SIZE,
+            TEXT,
+            Align::Center,
         );
+        for (r, id) in self.cells(rect, reg, marks) {
+            if over(r) {
+                out.fill(r, Color(255, 255, 255, 60));
+            }
+            let stack = ItemStack::new(id, 1);
+            out.item(r.inset(3.0), id, Color::rgb(reg.get(id).color));
+            durability_bar(out, reg, r, stack);
+            if marks.contains(&reg.get(id).key) {
+                out.fill(Rect::new(r.x + 2.0, r.y + 2.0, 5.0, 5.0), ACCENT);
+            }
+        }
+        let search = Self::search_box(rect, place.mark);
+        out.fill(search, Color::rgb(0x0b0e11));
+        let edge = if self.focus {
+            Color::rgb(0xf4f5f7)
+        } else {
+            Color::rgb(0x8b8f99)
+        };
+        out.frame(search, edge, 2.0);
         let (text, color) = if self.query.is_empty() {
             (crate::i18n::tr("ui.recipe.search_hint"), TEXT_DIM)
         } else {
             (self.query.clone(), TEXT)
         };
         out.text(
-            search_box.x + 6.0,
-            search_box.y + 6.0,
+            search.x + 6.0,
+            search.y + 6.0,
             text,
             TEXT_SIZE,
             color,
             Align::Left,
         );
-        for (r, id) in self.cells(rect, reg, marks) {
-            let hover = r.contains(self.pointer.0, self.pointer.1);
-            slot(
-                out,
-                reg,
-                r,
-                Some(ItemStack::new(id, 1)),
-                hover,
-                self.selected == Some(id),
-            );
-            if marks.contains(&reg.get(id).key) {
-                out.fill(Rect::new(r.x + 2.0, r.y + 2.0, 5.0, 5.0), ACCENT);
-            }
+        let fluids = Self::fluids_button(rect);
+        key_button(out, fluids, over(fluids));
+        // 一滴液体。
+        let (cx, cy) = (fluids.x + fluids.w / 2.0, fluids.y + 6.0);
+        for (i, half) in [1.0, 2.0, 3.0, 4.0, 4.0, 3.0].into_iter().enumerate() {
+            let line = Rect::new(cx - half, cy + 2.0 * i as f32, 2.0 * half, 2.0);
+            out.fill(line, Color::rgb(0x2f6fd0));
         }
-        for (i, key) in [
-            "ui.lookup.tab.how",
-            "ui.lookup.tab.used",
-            "ui.lookup.tab.fluid",
-        ]
-        .iter()
-        .enumerate()
+        let mark = place.mark;
+        key_button(out, mark, over(mark) || self.only_marks);
+        // 书签：下端开叉的长条。
+        let ribbon = if self.only_marks { ACCENT } else { INK };
+        let (x, y) = (mark.x + 7.0, mark.y + 5.0);
+        out.fill(Rect::new(x, y, 10.0, 10.0), ribbon);
+        out.fill(Rect::new(x, y + 10.0, 4.0, 4.0), ribbon);
+        out.fill(Rect::new(x + 6.0, y + 10.0, 4.0, 4.0), ribbon);
+    }
+
+    /// 指针下的物品或按钮的提示。
+    pub(crate) fn draw_tip(
+        &self,
+        place: Placement,
+        reg: &ItemRegistry,
+        marks: &[String],
+        screen: (f32, f32),
+        out: &mut DrawList,
+    ) {
+        let (x, y) = self.pointer;
+        let lines = if Self::fluids_button(place.rect).contains(x, y) {
+            vec![crate::i18n::tr("ui.lookup.all_fluids")]
+        } else if place.mark.contains(x, y) {
+            vec![crate::i18n::tr("ui.lookup.bookmarks")]
+        } else if let Some((_, id)) = self
+            .cells(place.rect, reg, marks)
+            .into_iter()
+            .find(|(r, _)| r.contains(x, y))
         {
-            let t = Self::tab(rect, i);
-            let on = i == self.mode as usize || t.contains(self.pointer.0, self.pointer.1);
-            button(out, t, &crate::i18n::tr(key), on, true);
-        }
-        let y = Self::tab(rect, 0).bottom() + 6.0;
-        if self.mode == DockMode::Fluids {
-            self.draw_fluids(rect, reg, y, out);
-            return;
-        }
-        let Some(item) = self.selected else {
-            out.text(
-                rect.x + PAD,
-                y + 4.0,
-                crate::i18n::tr("ui.lookup.pick_hint"),
-                TEXT_SIZE,
-                TEXT_DIM,
-                Align::Left,
-            );
+            crate::tips::sourced_lines(reg, id)
+        } else {
             return;
         };
-        out.text(
-            rect.x + PAD,
-            y,
-            crate::i18n::item_def_name(reg.get(item)),
-            TEXT_SIZE,
-            TEXT,
-            Align::Left,
-        );
-        let Some((recipe, avail, page, total)) = self.current(data, inv) else {
-            out.text(
-                rect.x + PAD,
-                y + 20.0,
-                crate::i18n::tr("ui.recipe.none"),
-                TEXT_SIZE,
-                TEXT_DIM,
-                Align::Left,
-            );
-            return;
-        };
-        let total = total.to_string();
-        let label = crate::i18n::tr_args(
-            "ui.lookup.page",
-            &[("page", &(page + 1).to_string()), ("total", &total)],
-        );
-        out.text(
-            rect.right() - PAD,
-            y,
-            label,
-            TEXT_SIZE,
-            TEXT_DIM,
-            Align::Right,
-        );
-        crate::recipe_card::draw(
-            out,
-            reg,
-            recipe,
-            &avail,
-            self.book.tier(&recipe.station),
-            rect.x + PAD,
-            Self::card_y(rect) - 8.0,
-            rect.right() - PAD,
-        );
+        let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+        tooltip_lines(out, &lines, x, y, screen);
     }
 }

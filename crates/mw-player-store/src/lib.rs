@@ -22,7 +22,7 @@ pub const MAX_REMEMBERED: usize = codec::MAX_AT;
 pub use inv_wire::{decode_inv, encode_inv, MAX_INV_BYTES};
 
 use mw_items::{ItemRegistry, PlayerInv};
-use mw_save::generation::DirIo;
+use mw_save::generation::{DirIo, SaveIo};
 use mw_save::{DirStore, SaveError, StateStore};
 use mw_session::PlayerId;
 use std::fmt;
@@ -122,6 +122,9 @@ pub trait PlayerStore {
     fn stage(self, base_generation: u64, changes: &[PlayerState]) -> Result<(), PlayerError>;
 }
 
+/// 声明玩家分片放在别处的状态域，内容由对应后端解释。
+pub const BACKEND_DOMAIN: &str = "player-backend";
+
 /// 使用世界目录下 `players/` 和世界批次内的一个索引域。
 pub struct LocalPlayers<'a> {
     world: &'a mut DirStore,
@@ -131,12 +134,12 @@ pub struct LocalPlayers<'a> {
 
 impl<'a> LocalPlayers<'a> {
     /// 读取已恢复世界的索引，不打开离线玩家分片。仅支持代文件布局。
+    /// 世界声明了别的后端时拒绝，避免两处各写一份。
     pub fn open(world: &'a mut DirStore, items: &'a ItemRegistry) -> Result<Self, PlayerError> {
-        let generation = world.generation().ok_or(PlayerError::WrongBatch)?;
-        let index = match world.read_state(shards::DOMAIN)? {
-            None => shards::Index::default(),
-            Some(bytes) => shards::Index::decode(&bytes, generation)?,
-        };
+        if world.read_state(BACKEND_DOMAIN)?.is_some() {
+            return Err(PlayerError::Invalid("世界的玩家分片不在文件后端".into()));
+        }
+        let index = open_index(world)?;
         Ok(Self {
             world,
             items,
@@ -155,23 +158,84 @@ impl PlayerStore for LocalPlayers<'_> {
     }
 
     fn stage(self, base_generation: u64, changes: &[PlayerState]) -> Result<(), PlayerError> {
-        let next = self
-            .world
-            .batch_generation()
-            .ok_or(PlayerError::WrongBatch)?;
-        if self.world.generation() != Some(base_generation)
-            || next <= base_generation
-            || next == u64::MAX
-        {
-            return Err(PlayerError::WrongBatch);
-        }
+        let next = next_generation(self.world, base_generation)?;
         if changes.is_empty() {
             return Ok(());
         }
-        let mut io = DirIo::new(self.world.dir().join("players"))?;
-        if let Some(bytes) = self.index.prepare(&mut io, self.items, next, changes)? {
-            self.world.write_state(shards::DOMAIN, &bytes)?;
-        }
-        Ok(())
+        let io = DirIo::new(self.world.dir().join("players"))?;
+        publish(self.world, self.items, self.index, io, next, changes)
     }
+}
+
+/// 同一套索引与编码，分片字节存进调用方给的 [`SaveIo`]（如数据库适配包）。
+/// `fsync_dir` 返回时，本次写入的分片必须已经持久。
+pub struct BlobPlayers<'a, Io: SaveIo> {
+    world: &'a mut DirStore,
+    items: &'a ItemRegistry,
+    index: shards::Index,
+    io: &'a mut Io,
+}
+
+impl<'a, Io: SaveIo> BlobPlayers<'a, Io> {
+    /// 读取已恢复世界的索引。后端与世界是否匹配由后端自己核对。
+    pub fn open(
+        world: &'a mut DirStore,
+        items: &'a ItemRegistry,
+        io: &'a mut Io,
+    ) -> Result<Self, PlayerError> {
+        let index = open_index(world)?;
+        Ok(Self {
+            world,
+            items,
+            index,
+            io,
+        })
+    }
+}
+
+impl<Io: SaveIo> PlayerStore for BlobPlayers<'_, Io> {
+    fn load(&self, player: PlayerId) -> Result<Option<PlayerState>, PlayerError> {
+        let entry = self.index.get(player);
+        entry
+            .map(|e| e.load(&*self.io, self.items, player))
+            .transpose()
+    }
+
+    fn stage(self, base_generation: u64, changes: &[PlayerState]) -> Result<(), PlayerError> {
+        let next = next_generation(self.world, base_generation)?;
+        if changes.is_empty() {
+            return Ok(());
+        }
+        publish(self.world, self.items, self.index, self.io, next, changes)
+    }
+}
+
+fn open_index(world: &mut DirStore) -> Result<shards::Index, PlayerError> {
+    let generation = world.generation().ok_or(PlayerError::WrongBatch)?;
+    Ok(match world.read_state(shards::DOMAIN)? {
+        None => shards::Index::default(),
+        Some(bytes) => shards::Index::decode(&bytes, generation)?,
+    })
+}
+
+fn next_generation(world: &DirStore, base: u64) -> Result<u64, PlayerError> {
+    let next = world.batch_generation().ok_or(PlayerError::WrongBatch)?;
+    if world.generation() != Some(base) || next <= base || next == u64::MAX {
+        return Err(PlayerError::WrongBatch);
+    }
+    Ok(next)
+}
+
+fn publish(
+    world: &mut DirStore,
+    items: &ItemRegistry,
+    index: shards::Index,
+    mut io: impl SaveIo,
+    next: u64,
+    changes: &[PlayerState],
+) -> Result<(), PlayerError> {
+    if let Some(bytes) = index.prepare(&mut io, items, next, changes)? {
+        world.write_state(shards::DOMAIN, &bytes)?;
+    }
+    Ok(())
 }

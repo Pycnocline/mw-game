@@ -1,5 +1,6 @@
 //! 魔法分区：存储终端、注谐台、仪式祭台、熬釜、药草蒸馏器各一座，全部经站点宿主托管；
-//! 团队研究与谐质装备两行见 [`crate::magic_team`]。
+//! 团队研究与谐质装备两行见 [`crate::magic_team`]，
+//! 谐质存储网络见 [`crate::magic_net`]。
 //!
 //! 搭建时下命令并推进 30 秒，读档后再逐座核对结果；核对会取走产物，所以只在读档后调用一次。
 //! 期望值由规则独立推导（站点命令的返回值就是实收或实出量）：
@@ -50,7 +51,7 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
     let mut report = ZoneReport {
         id: "magic".into(),
         center: [ORIGIN_X, PLACE_Y, ORIGIN_Z + 6],
-        title: "魔法：存储终端、注谐台、仪式祭台、熬釜、药草蒸馏器各一座".into(),
+        title: "魔法：存储终端、注谐台、仪式祭台、熬釜、药草蒸馏器各一座，另有谐质存储网络".into(),
         lines: Vec::new(),
     };
     for (i, (block, _)) in [STORE, TABLE, ALTAR, BREW, STILL].into_iter().enumerate() {
@@ -84,6 +85,7 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
         }
     }
     report.lines.extend(crate::magic_team::build(game));
+    report.lines.extend(crate::magic_net::build(game));
     advance_ms(game, RUN_MS);
     report
         .lines
@@ -142,5 +144,6 @@ pub fn verify(game: &mut VoxelGame) -> Result<Vec<String>, String> {
         "1",
     );
     lines.extend(crate::magic_team::verify(game));
+    lines.extend(crate::magic_net::verify(game));
     Ok(lines)
 }

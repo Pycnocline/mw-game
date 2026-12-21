@@ -12,7 +12,6 @@ use crate::net_port::{receipt, Port, PortKind, Side};
 use crate::net_tank::{Tank, TankKind};
 use crate::net_view::NetView;
 use crate::store::{EssenceStore, STORE_ID};
-use crate::tuning::LINK_RANGE;
 use mw_runtime::sites::{parse, Site};
 use mw_runtime::{BlockPos, Context, System, Wake};
 use std::collections::BTreeMap;
@@ -79,55 +78,6 @@ impl EssenceNet {
         Ok(())
     }
 
-    fn link(&mut self, pos: BlockPos, args: &[&str]) -> Result<(), String> {
-        let [x, y, z] = args else {
-            return Err("连线要三个终端坐标".into());
-        };
-        let to = BlockPos::new(parse(x)?, parse(y)?, parse(z)?);
-        if !self.terminals.contains_key(&to) {
-            return Err("那里没有存储终端".into());
-        }
-        let far = [pos.x - to.x, pos.y - to.y, pos.z - to.z]
-            .iter()
-            .any(|d| d.abs() > LINK_RANGE);
-        if far {
-            return Err(format!("超出连线距离（{LINK_RANGE} 格）"));
-        }
-        if let Some(p) = self.ports.get_mut(&pos) {
-            p.link = Some(to);
-        } else {
-            let b = self.benches.get_mut(&pos).ok_or("此位置没有端口或工作台")?;
-            b.link = Some(to);
-        }
-        Ok(())
-    }
-
-    /// `set tank x y z` 把端口接到贴着的谐罐上，`set tank none` 拆开。
-    fn attach(&mut self, pos: BlockPos, args: &[&str]) -> Result<(), String> {
-        let to = match args {
-            ["none"] => None,
-            [x, y, z] => Some(BlockPos::new(parse(x)?, parse(y)?, parse(z)?)),
-            _ => return Err("接罐要三个坐标或 none".into()),
-        };
-        let port = self.ports.get_mut(&pos).ok_or("此位置没有端口")?;
-        if let Some(t) = to {
-            if port.kind == PortKind::Supply {
-                return Err("供给口贴在设备上，不接谐罐".into());
-            }
-            if !self.tanks.contains_key(&t) {
-                return Err("那里没有谐罐".into());
-            }
-            let apart = i64::from(pos.x).abs_diff(t.x.into())
-                + i64::from(pos.y).abs_diff(t.y.into())
-                + i64::from(pos.z).abs_diff(t.z.into());
-            if apart != 1 {
-                return Err("端口要贴着谐罐".into());
-            }
-        }
-        port.tank = to;
-        Ok(())
-    }
-
     fn dismantle(&mut self, pos: BlockPos) -> Result<Vec<u8>, String> {
         if let Some(t) = self.terminals.get(&pos) {
             let receipt = t.clone().dismantle(None)?;
@@ -151,6 +101,9 @@ impl EssenceNet {
             return Ok(Vec::new());
         }
         if let Some(b) = self.benches.remove(&pos) {
+            for p in self.ports.values_mut().filter(|p| p.tank == Some(pos)) {
+                p.tank = None;
+            }
             return Ok(b.receipt());
         }
         let port = self.ports.remove(&pos).ok_or("此位置没有设备")?;
@@ -164,11 +117,22 @@ impl EssenceNet {
         };
         let pos = BlockPos::new(parse(x)?, parse(y)?, parse(z)?);
         match *op {
+            "crafted" => {
+                let [batch] = args else {
+                    return Err("答复要带批次号".into());
+                };
+                let batch = parse(batch)?;
+                let bench = self.benches.get_mut(&pos).ok_or("此位置没有工作台")?;
+                bench.crafted(batch).map(|()| Vec::new())
+            }
             "place" => self.place(pos, args).map(|()| Vec::new()),
             "dismantle" => self.dismantle(pos),
             "link" => self.link(pos, args).map(|()| Vec::new()),
-            "set" if args.first() == Some(&"tank") => {
-                self.attach(pos, &args[1..]).map(|()| Vec::new())
+            "set" if matches!(args.first(), Some(&("tank" | "bench"))) => {
+                self.attach(pos, args[0], &args[1..]).map(|()| Vec::new())
+            }
+            "set" if args.first() == Some(&"chest") => {
+                self.chest(pos, &args[1..]).map(|()| Vec::new())
             }
             _ => {
                 if let Some(b) = self.benches.get_mut(&pos) {
@@ -210,14 +174,17 @@ impl EssenceNet {
         }
         for port in self.ports.values_mut() {
             if let Some(t) = port.link.and_then(|l| self.terminals.get_mut(&l)) {
-                let side = port
-                    .tank
-                    .and_then(|p| self.tanks.get_mut(&p))
-                    .map(|tank| Side {
+                let at = port.tank;
+                let side = if let Some(tank) = at.and_then(|p| self.tanks.get_mut(&p)) {
+                    Some(Side {
                         cap: tank.kind.capacity(),
                         single: true,
+                        batch: None,
                         held: &mut tank.held,
-                    });
+                    })
+                } else {
+                    at.and_then(|p| self.benches.get_mut(&p)).map(Bench::side)
+                };
                 moved |= port.step(t.net_mut(), side);
             }
         }

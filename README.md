@@ -67,6 +67,10 @@ cargo run --release --locked -p mw-desktop --bin mw-game
 
 详细排期见 [ROADMAP.md](ROADMAP.md)，设计文档索引见 [docs/README.md](docs/README.md)。
 
+## 致谢
+
+很多玩法想法受社区里的模组和整合包启发，名单见 [CREDITS.md](CREDITS.md)，游戏主菜单的“致谢”页显示同一份内容。
+
 ## 参与开发
 
 开发前请阅读[协作约定](CONTRIBUTING.md)：先用 Issue 明确验收条件，在任务分支提交，再通过 PR 评审并合入 main。本地检查：

@@ -87,10 +87,9 @@ fn config_applies_only_given_fields_and_is_atomic() {
 fn losing_power_keeps_the_last_live_moment() {
     let mut c = Camera::place(&[]).unwrap();
     c.edit("power", &["1", "5000"]).unwrap();
-    c.edit("power", &["1", "9000"]).unwrap();
-    c.edit("power", &["0", "12000"]).unwrap();
+    c.edit("power", &["0", "9000"]).unwrap();
     let v = c.view();
-    // 最后有电的时刻是 9000，不是断电命令到达的 12000。
+    // 断电命令带的是最后一次有电的时刻。
     assert!(!v.powered);
     assert_eq!(v.last_on_ms, 9000);
     assert!(c.edit("power", &["1", "8000"]).is_err());
@@ -99,8 +98,8 @@ fn losing_power_keeps_the_last_live_moment() {
 
 #[test]
 fn draw_grows_with_range() {
-    let draw = |r: &str| Camera::place(&["0", r]).unwrap().draw_milli();
-    assert_eq!((draw("8"), draw("16"), draw("32")), (2_000, 4_000, 8_000));
+    let draw = |r: &str| Camera::place(&["0", r]).unwrap().draw();
+    assert_eq!((draw("8"), draw("16"), draw("32")), (5, 10, 20));
 }
 
 #[test]

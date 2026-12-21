@@ -1,21 +1,30 @@
-//! 监控探头：方块放下建站点，设置走统一的设置命令，断电与破坏告警。期望值手算。
+//! 监控探头：方块放下建站点，设置走统一的设置命令，从电网取电，朝向换方块，破坏告警。期望值手算。
 
 use mw_factory_host::{FactoryState, FactoryView, SiteBinding};
 use mw_mod_camera::{CameraModule, CAMERA_BLOCK, CAMERA_ID};
 use mw_mod_factory::{FactoryOp, FactoryRead, FactoryStage, Kind};
 use mw_runtime::action::Stage;
 use mw_runtime::ModuleSet;
-use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{
+    BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, StateKind, World, AIR,
+};
 
 const AT: BlockPos = BlockPos::new(3, 4, 3);
 
 fn setup() -> (World, FactoryState) {
+    let (world, state, _) = setup_with_blocks();
+    (world, state)
+}
+
+fn setup_with_blocks() -> (World, FactoryState, Registry) {
     let mut reg = Registry::new();
     mw_machine::register_machine_blocks(&mut reg).unwrap();
     for name in mw_mod_structure::KILN_BLOCKS {
         reg.register(BlockDef::solid(name, 0)).unwrap();
     }
-    reg.register(BlockDef::solid(CAMERA_BLOCK, 0)).unwrap();
+    mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
+    reg.register_stateful(BlockDef::solid(CAMERA_BLOCK, 0), StateKind::Facing6)
+        .unwrap();
     let (items, recipes) = mw_content::default_items().unwrap();
     let mut state = FactoryState::open(&reg, items, &recipes, 1, None)
         .unwrap()
@@ -35,7 +44,19 @@ fn setup() -> (World, FactoryState) {
     let mut chests = mw_mod_logistics::site::Containers::new(&reg, 64);
     let events = world.drain_events();
     state.on_events(&world, &events, &mut chests);
-    (world, state)
+    (world, state, reg)
+}
+
+fn put(world: &mut World, state: &mut FactoryState, reg: &Registry, pos: BlockPos, block: BlockId) {
+    world.set_block(pos, block);
+    let mut chests = mw_mod_logistics::site::Containers::new(reg, 64);
+    let events = world.drain_events();
+    state.on_events(world, &events, &mut chests);
+}
+
+fn camera_variant(reg: &Registry, facing: u8) -> BlockId {
+    reg.variant(reg.lookup(CAMERA_BLOCK).unwrap(), facing)
+        .unwrap()
 }
 
 fn configure_stage(spec: &str) -> FactoryStage {
@@ -86,21 +107,53 @@ fn configure_goes_through_the_shared_command_path() {
 }
 
 #[test]
-fn power_loss_is_remembered_and_breaking_the_block_raises_one_alert() {
-    let (mut world, mut state) = setup();
+fn a_cable_from_a_fuelled_generator_powers_the_camera() {
+    let (mut world, mut state, reg) = setup_with_blocks();
+    let cable = AT.offset([1, 0, 0]);
+    let generator = AT.offset([2, 0, 0]);
+    state.advance(1000).unwrap();
+    assert!(!state.camera_at(AT).unwrap().powered, "没接线没有电");
+    for (pos, name) in [(cable, "base:cable"), (generator, "base:generator")] {
+        let id = reg.lookup(name).unwrap();
+        put(&mut world, &mut state, &reg, pos, id);
+    }
+    assert_eq!(state.industry.add_fuel(generator, "coal", 4), 4);
+    state.advance(1000).unwrap();
+    assert!(state.camera_at(AT).unwrap().powered);
+    // 剪断线缆：下一段推进就断电，记下的是还有电的时刻（已走到 2000 毫秒）。
+    put(&mut world, &mut state, &reg, cable, AIR);
+    state.advance(1000).unwrap();
+    let v = state.camera_at(AT).unwrap();
+    assert_eq!((v.powered, v.last_on_ms), (false, 2000));
+}
+
+#[test]
+fn facing_is_shown_by_the_block_variant() {
+    let (mut world, mut state, reg) = setup_with_blocks();
+    state.camera_configure(AT, "camera:facing=2").unwrap();
+    let edits = state.take_block_edits(&world);
+    assert_eq!(edits, vec![(AT, camera_variant(&reg, 2))]);
+    put(&mut world, &mut state, &reg, AT, camera_variant(&reg, 2));
+    assert_eq!(state.camera_at(AT).unwrap().facing, 2, "换变体不重建站点");
+    assert!(state.take_camera_alerts().is_empty());
+    assert!(state.rotate_camera(AT).unwrap());
+    assert_eq!(state.camera_at(AT).unwrap().facing, 3);
+    assert!(!state.rotate_camera(BlockPos::new(0, 0, 0)).unwrap());
+    // 直接放下朝西的变体，站点的朝向就是西。
+    let other = AT.offset([0, 2, 0]);
+    put(&mut world, &mut state, &reg, other, camera_variant(&reg, 3));
+    assert_eq!(state.camera_at(other).unwrap().facing, 3);
+}
+
+#[test]
+fn breaking_the_block_raises_one_alert() {
+    let (mut world, mut state, reg) = setup_with_blocks();
     state
         .camera_configure(AT, "camera:range=8,name=仓库")
         .unwrap();
-    state.set_camera_power(AT, true).unwrap();
-    assert!(state.camera_at(AT).unwrap().powered);
-    state.set_camera_power(AT, false).unwrap();
-    assert!(!state.camera_at(AT).unwrap().powered);
     assert!(state.take_camera_alerts().is_empty());
     // 拆掉方块：站点没了，告警带名称和视距，只发一次。
-    world.set_block(AT, AIR);
-    let mut chests = mw_mod_logistics::site::Containers::new(&Registry::new(), 64);
-    let events = world.drain_events();
-    state.on_events(&world, &events, &mut chests);
+    put(&mut world, &mut state, &reg, AT, AIR);
     let alerts = state.take_camera_alerts();
     assert_eq!(alerts.len(), 1);
     assert_eq!(

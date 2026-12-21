@@ -259,6 +259,9 @@ fn install_pack_sites(
         })
         .collect();
     state.install_sites(&packs.modules, &bindings, registry)?;
+    if let Some(sites) = &mut state.sites {
+        sites.watch_crafts::<mw_packs::EssenceNetView>(mw_packs::ESSENCE_NET_ID);
+    }
     #[cfg(feature = "farm")]
     if let Some(sites) = &mut state.sites {
         sites.watch_world::<mw_packs::FarmDeviceView>(

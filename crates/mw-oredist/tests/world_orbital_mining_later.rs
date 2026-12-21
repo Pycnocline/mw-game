@@ -1,6 +1,7 @@
 //! Group `world-orbital-mining-later`: shard coverage, siphon depth rules, motor slots,
 //! tower formation, filter panel, booster and drone dock. Numbers come from the catalog text.
 
+use mw_oredist::orbit::{OrbitKind, OrbitSlot};
 use mw_oredist::orbital::{schedule, ClumpType};
 use mw_oredist::world_orbital_mining_later::*;
 use serde_json::Value;
@@ -54,23 +55,48 @@ fn shard_ids_equal_plan() {
     assert_eq!(want.len(), 16);
 }
 
+fn gas(region: &'static str) -> OrbitSlot {
+    OrbitSlot {
+        region,
+        kind: OrbitKind::Gas,
+        pos: [0, 128, 0],
+    }
+}
+
 #[test]
 fn siphon_needs_four_pipes_per_depth_and_reports_shortfall() {
     assert_eq!(entry("base:station_siphon_pipe")["fields"]["per_depth"], 4);
     assert_eq!((pipes_needed(1), pipes_needed(4)), (4, 16));
     assert_eq!(
-        siphon_start("deep", 1, 4),
+        siphon_start(&gas("deep"), 1, 4),
         Ok(("light_gas", 400)),
         "深度 1 四段即可"
     );
     assert_eq!(
-        siphon_start("deep", 2, 5),
+        siphon_start(&gas("deep"), 2, 5),
         Err(SiphonError::MissingPipes { missing: 3 })
     );
-    assert_eq!(siphon_start("reef", 2, 8), Ok(("fluid_noble_near", 800)));
-    assert_eq!(siphon_start("near", 1, 99), Err(SiphonError::NotGasOrbit));
-    assert_eq!(siphon_start("deep", 5, 99), Err(SiphonError::BadDepth));
-    assert_eq!(siphon_start("deep", 0, 99), Err(SiphonError::BadDepth));
+    assert_eq!(
+        siphon_start(&gas("reef"), 2, 8),
+        Ok(("fluid_noble_near", 800))
+    );
+    assert_eq!(
+        siphon_start(&gas("near"), 1, 99),
+        Err(SiphonError::NotGasOrbit)
+    );
+    assert_eq!(
+        siphon_start(&gas("deep"), 5, 99),
+        Err(SiphonError::BadDepth)
+    );
+    assert_eq!(
+        siphon_start(&gas("deep"), 0, 99),
+        Err(SiphonError::BadDepth)
+    );
+    let rock = OrbitSlot {
+        kind: OrbitKind::Rock,
+        ..gas("deep")
+    };
+    assert_eq!(siphon_start(&rock, 1, 4), Err(SiphonError::NotGasOrbit));
 }
 
 #[test]

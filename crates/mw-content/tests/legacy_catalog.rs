@@ -41,6 +41,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     assert_eq!(
         items.len(),
         original.len()
+            // 代码追加的算力单元。
+            + 1
             + 2
             + (507 + 13 + 56 + 45 + 107 + 46 + 223 + 189 - 10)
             + (225 + 6 + 145)

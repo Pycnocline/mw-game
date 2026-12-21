@@ -4,16 +4,16 @@ use mw_vault::access::Perm;
 use mw_vault::channels::{DeviceKind, Verdict};
 use mw_vault::media::{Medium, Store};
 use mw_vault::terminal::{Denied, Entry, Terminal};
-use mw_vault::vault::Vault;
 use mw_vault::Key;
-use mw_vault_site::{Racks, Role, Site};
+use mw_vault_site::{NetStock, Racks, Role, Site};
 use mw_world::{BlockPos, BlockRegistry, World, WorldEvent};
-use std::collections::BTreeSet;
 
 /// 一份库网布局和所有盘位，物品编号由装配方映射到稳定名称。
 pub struct Network {
     pub(crate) site: Site,
     pub(crate) racks: Racks,
+    /// 盘架索引对应的摆放版本。
+    synced: u64,
 }
 
 /// 存储盘物品对应的盘：`vault_disk_N` 是物品盘，`vault_disk_fluid_N` 是流体盘，N 为 1 至 4。
@@ -29,9 +29,14 @@ pub fn disk_for(item_key: &str) -> Option<Store> {
 impl Network {
     /// 从方块表解析库网角色。
     pub fn new(blocks: &dyn BlockRegistry) -> Self {
+        Self::from_parts(Site::new(blocks), Racks::new())
+    }
+
+    pub(crate) fn from_parts(site: Site, racks: Racks) -> Self {
         Self {
-            site: Site::new(blocks),
-            racks: Racks::new(),
+            site,
+            racks,
+            synced: 0,
         }
     }
 
@@ -60,16 +65,16 @@ impl Network {
 
     /// 一台设备当前的通道结果。
     pub fn verdict(&self, pos: BlockPos) -> Option<Verdict> {
-        self.site.verdicts().remove(&pos)
+        self.site.verdicts().get(&pos).cloned()
     }
 
-    /// 在终端所在网络的合并库上做一件事，改动写回盘架。终端不在线返回 `None`。
-    fn with_net<R>(&mut self, term: BlockPos, f: impl FnOnce(&mut Vault) -> R) -> Option<R> {
-        let racks = self.online(term)?;
-        let mut vault = self.racks.assemble(&racks);
-        let out = f(&mut vault);
-        self.racks.write_back(&racks, &vault);
-        Some(out)
+    /// 终端所在网络的合并库存，改动直接落在盘架里的盘上。终端不在线返回 `None`。
+    pub(crate) fn stock(&mut self, term: BlockPos) -> Option<NetStock<'_>> {
+        if self.synced != self.site.revision() {
+            self.synced = self.site.revision();
+            self.racks.retarget(self.site.nets());
+        }
+        self.racks.net(self.site.net_of(term)?)
     }
 
     /// 这个位置是否为盘架。
@@ -79,24 +84,13 @@ impl Network {
 
     /// 读取在线盘架并按终端规则筛选。未联网时返回空值。
     pub fn entries(
-        &self,
+        &mut self,
         term: BlockPos,
         view: &Terminal,
         name: &dyn Fn(Medium, Key) -> String,
     ) -> Option<Vec<Entry>> {
-        let racks = self.online(term)?;
-        let vault = self.racks.assemble(&racks);
-        Some(view.entries(&vault, Perm::ALL, name, &|_, _| false))
-    }
-
-    pub(crate) fn online(&self, term: BlockPos) -> Option<Vec<BlockPos>> {
-        let racks = self.site.racks_for(term);
-        // 极远坐标压缩后可能得到同一个存储编号，避免把同一份盘内容写回两处。
-        let mut seen = BTreeSet::new();
-        if racks.is_empty() || !racks.iter().all(|p| seen.insert(Racks::store_id(*p, 0))) {
-            return None;
-        }
-        Some(racks)
+        let stock = self.stock(term)?;
+        Some(view.entries(&stock, Perm::ALL, name, &|_, _| false))
     }
 
     /// 从手上存入终端所在网络，返回存入量，装不下的留在手上。
@@ -107,9 +101,8 @@ impl Network {
         key: Key,
         n: u64,
     ) -> Option<Result<u64, Denied>> {
-        self.with_net(term, |v| {
-            Terminal::default().put(v, Perm::ALL, medium, key, n)
-        })
+        let mut stock = self.stock(term)?;
+        Some(Terminal::default().put(&mut stock, Perm::ALL, medium, key, n))
     }
 
     /// 从网络取出至多 `n`，不超过 `limit`。
@@ -121,8 +114,7 @@ impl Network {
         n: u64,
         limit: u64,
     ) -> Option<Result<u64, Denied>> {
-        self.with_net(term, |v| {
-            Terminal::default().take(v, Perm::ALL, medium, key, n, limit)
-        })
+        let mut stock = self.stock(term)?;
+        Some(Terminal::default().take(&mut stock, Perm::ALL, medium, key, n, limit))
     }
 }

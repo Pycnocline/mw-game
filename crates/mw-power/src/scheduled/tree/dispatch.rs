@@ -1,14 +1,15 @@
 //! Ranked residual dispatch. Only a fully delivered request changes the
 //! active supply lists. Partial routes are reversible in exact reverse order.
 
-use super::{Paths, Tree, EMPTY, NONE};
+use super::charge::charge;
+use super::{Paths, Terminal, Tree, EMPTY, NONE};
 use crate::supplies::Supplies;
 use crate::{AllocInput, Allocation, Power, Wait};
 
-struct Supply {
-    source: usize,
-    node: usize,
-    left: Power,
+pub(super) struct Supply {
+    pub(super) terminal: Terminal,
+    pub(super) node: usize,
+    pub(super) left: Power,
     next: usize,
 }
 
@@ -30,16 +31,20 @@ impl Tree {
     pub(in crate::scheduled) fn solve(&self, input: &AllocInput) -> Option<Allocation> {
         let mut active = Supplies::new(self.groups, self.order.len());
         let mut supplies = Vec::with_capacity(self.order.len());
-        for &source in &self.order {
-            let s = &input.spec.sources[source];
-            let left = input.source_avail[source]
-                .min(s.max_output)
-                .min(s.port.capacity());
+        for &terminal in &self.order {
+            let (port, left) = match terminal {
+                Terminal::Source(i) => {
+                    let s = &input.spec.sources[i];
+                    (s.port, input.source_avail[i].min(s.max_output))
+                }
+                Terminal::Store(i) => (input.spec.stores[i].port, input.store_avail[i]),
+            };
+            let left = left.min(port.capacity());
             if left != 0 {
-                let node = self.index[s.port.node];
+                let node = self.index[port.node];
                 active.append(self.branches[node].root, supplies.len());
                 supplies.push(Supply {
-                    source,
+                    terminal,
                     node,
                     left,
                     next: NONE,
@@ -67,27 +72,30 @@ impl Tree {
             paths,
             trial: Vec::new(),
         };
-        let mut source_out = vec![0; input.spec.sources.len()];
-        let loads = crate::solve::serve(input, |load| {
-            dispatch.request(self.index[load.port.node], load.demand, &mut source_out)
+        let mut out = Allocation {
+            source_out: vec![0; input.spec.sources.len()],
+            store_out: vec![0; input.spec.stores.len()],
+            store_in: vec![0; input.spec.stores.len()],
+            ..Allocation::default()
+        };
+        out.loads = crate::solve::serve(input, |load| {
+            dispatch.request(self.index[load.port.node], load.demand, &mut out)
         });
-        let mut link_used = vec![0; input.spec.links.len()];
-        for (b, s) in self.branches.iter().zip(dispatch.paths.state) {
+        // Charging adds to what delivery already uses and never reverses it.
+        let mut used: Vec<i128> = dispatch.paths.state.iter().map(|s| s.flow.abs()).collect();
+        charge(self, input, &mut dispatch.supplies, &mut used, &mut out);
+        out.link_used = vec![0; input.spec.links.len()];
+        for (b, used) in self.branches.iter().zip(used) {
             if b.edge != NONE {
-                link_used[b.edge] = s.flow.unsigned_abs() as Power;
+                out.link_used[b.edge] = used as Power;
             }
         }
-        Some(Allocation {
-            loads,
-            source_out,
-            link_used,
-            ..Allocation::default()
-        })
+        Some(out)
     }
 }
 
 impl Dispatch<'_> {
-    fn request(&mut self, load: usize, mut need: Power, output: &mut [Power]) -> Wait {
+    fn request(&mut self, load: usize, mut need: Power, out: &mut Allocation) -> Wait {
         let root = self.paths.branches[load].root;
         let first = self.active.local(root).next();
         let Some(mut lower_bound) = first else {
@@ -123,7 +131,10 @@ impl Dispatch<'_> {
         for draw in self.trial.drain(..) {
             let s = &mut self.supplies[draw.rank];
             s.left -= draw.amount;
-            output[s.source] += draw.amount;
+            match s.terminal {
+                Terminal::Source(i) => out.source_out[i] += draw.amount,
+                Terminal::Store(i) => out.store_out[i] += draw.amount,
+            }
             if s.left == 0 {
                 self.active.exhaust(root, draw.rank);
             }

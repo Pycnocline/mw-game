@@ -11,6 +11,15 @@ pub const RANGES: [u8; 3] = [8, 16, 32];
 /// 名称最多的字数。
 pub const NAME_MAX: usize = 24;
 
+/// 视距 `range` 的探头需要的功率，单位每秒（暂定，待平衡）。
+pub fn draw_of(range: u8) -> u64 {
+    match range {
+        8 => 5,
+        16 => 10,
+        _ => 20,
+    }
+}
+
 /// 名称合法：非空、不超过 [`NAME_MAX`] 个字、没有控制字符。
 pub(crate) fn valid_name(name: &str) -> bool {
     let n = name.chars().count();
@@ -38,7 +47,7 @@ pub struct CameraView {
     pub name: String,
     /// 是否通电。断电时画面应为黑屏。
     pub powered: bool,
-    /// 最后一次有电的游戏毫秒；通电中等于最近一次喂入的时刻。
+    /// 断电时是最后一次有电的游戏毫秒；通电中是这次通电的时刻。
     pub last_on_ms: u64,
 }
 
@@ -64,13 +73,9 @@ impl Lost {
 }
 
 impl Camera {
-    /// 通电时每秒耗电，毫单位（暂定，待平衡）：视距越远越费。
-    pub fn draw_milli(&self) -> u64 {
-        match self.range {
-            8 => 2_000,
-            16 => 4_000,
-            _ => 8_000,
-        }
+    /// 通电需要的功率，单位每秒（暂定，待平衡）：视距越远越费。
+    pub fn draw(&self) -> u64 {
+        draw_of(self.range)
     }
 }
 
@@ -107,13 +112,11 @@ impl Site for Camera {
             }
             ("power", [on, ms]) => {
                 let (on, ms) = (parse_flag(on)?, parse::<u64>(ms)?);
+                // 通电带这次通电的时刻，断电带最后一次有电的时刻。
                 if ms < self.last_on_ms {
                     return Err("通电时刻不能早于上次记录".into());
                 }
-                // 断电那一刻不更新最后画面时刻：它停在断电前最后一次通电时。
-                if on {
-                    self.last_on_ms = ms;
-                }
+                self.last_on_ms = ms;
                 self.powered = on;
             }
             _ => return Err("探头命令无效".into()),

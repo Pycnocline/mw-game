@@ -157,6 +157,22 @@ impl InlineSplitter {
         self.cursor
     }
 
+    /// Items the exit having its turn has already received, for saving.
+    pub fn given(&self) -> u32 {
+        self.given
+    }
+
+    /// Restores a saved turn; a turn that does not fit the shares is ignored.
+    pub fn resume(&mut self, cursor: usize, given: u32) {
+        if self
+            .shares
+            .get(cursor)
+            .is_some_and(|&s| given < u32::from(s))
+        {
+            (self.cursor, self.given) = (cursor, given);
+        }
+    }
+
     fn advance(&mut self) {
         self.cursor = (self.cursor + 1) % self.shares.len();
         self.given = 0;

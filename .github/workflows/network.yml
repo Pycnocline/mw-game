@@ -1,8 +1,27 @@
 name: 加密连接快检
-# 路径要覆盖 mw-network 的全部路径依赖（crates、apps/mw-pack-host）及其编译期嵌入的 web、语言文件。
+# PR 上只在服务端自身、协议与会话等直接依赖变动时跑；其余共享包的改动合到 main 后按全部路径依赖检查
+# （crates、apps/mw-pack-host 及编译期嵌入的 web、语言文件）。
 on:
   pull_request:
-    paths: &inputs
+    paths:
+      - 'network/**'
+      - 'apps/mw-pack-host/**'
+      - 'crates/mw-actions/**'
+      - 'crates/mw-console-gateway/**'
+      - 'crates/mw-factory-host/**'
+      - 'crates/mw-journal/**'
+      - 'crates/mw-player-store/**'
+      - 'crates/mw-session/**'
+      - 'crates/mw-wire/**'
+      - 'Cargo.toml'
+      - 'tools/verify_server.sh'
+      - '!**/*.md'
+      - '.cargo/**'
+      - 'rust-toolchain*'
+      - '**/workflows/network.yml'
+  push:
+    branches: [main]
+    paths:
       - 'network/**'
       - 'crates/**'
       - 'apps/mw-pack-host/**'
@@ -15,16 +34,14 @@ on:
       - '.cargo/**'
       - 'rust-toolchain*'
       - '**/workflows/network.yml'
-  push:
-    branches: [main]
-    paths: *inputs
 permissions:
   contents: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
   CARGO_TERM_COLOR: always
 
 jobs:
@@ -39,4 +56,11 @@ jobs:
         run: |
           rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
           rustup default 1.85.1
-      - run: bash network/check.sh x86_64-unknown-linux-gnu
+      - name: 检查与测试
+        run: |
+          # 测试程序多，时间主要花在链接：用工具链自带的链接器。
+          export PATH="$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/gcc-ld:$PATH"
+          if command -v ld.lld; then
+            export RUSTFLAGS="-C link-arg=-fuse-ld=lld"
+          fi
+          bash network/check.sh x86_64-unknown-linux-gnu

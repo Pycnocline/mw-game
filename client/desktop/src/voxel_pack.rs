@@ -1,6 +1,6 @@
 //! 体素局用的材质包：找目录、读三维模型、生成纹理数组。
 
-use mw_graphics::voxel::{pack_load, textures::TileSet};
+use mw_graphics::voxel::{compose, pack_load, textures::TileSet};
 use mw_scene::voxel::{models::Models, parts_spec::Templates};
 use std::{env, fs, path::PathBuf};
 
@@ -45,7 +45,13 @@ pub fn tiles(blocks: &[(String, [u16; 6])], named: &[(u16, String)]) -> (TileSet
         .and_then(|dir| pack_load::load_dir(&dir));
     match loaded {
         Ok(pack) => {
-            pack_load::PackStack::new(vec![pack]).build_tiles_named(blocks, named, (0.6, 0.5))
+            let (mut set, log) =
+                pack_load::PackStack::new(vec![pack]).build_tiles_named(blocks, named, (0.6, 0.5));
+            // 槽位 0 留给缺失贴图。编号超出一页的面也落在这里，不能被它们的贴图占掉。
+            if let Some(first) = set.layers.first_mut() {
+                *first = compose::missing(set.size).px;
+            }
+            (set, log)
         }
         Err(e) => {
             let count = blocks
@@ -61,3 +67,6 @@ pub fn tiles(blocks: &[(String, [u16; 6])], named: &[(u16, String)]) -> (TileSet
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

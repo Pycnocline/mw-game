@@ -1,19 +1,18 @@
-//! 分子系统规模曲线：每个子系统取三档规模，分别测每步耗时与分配次数。
-//! cargo run --release --locked -p mw-headless --example scale_curve -- --help
+//! 分子系统规模曲线：每个子系统取三档规模，输出每刻原始耗时与分配次数。
+//! 平时经 `tools/run_scale_bench.py` 或 `tools/compare_bench.py` 运行，见 docs/guides/scale-bench.md。
 #![deny(missing_docs, unsafe_code)]
 
 mod scale_curve {
     pub(super) mod alloc;
     pub(super) mod joint;
     pub(super) mod machines;
-    pub(super) mod measure;
-    pub(super) mod report;
+    pub(super) mod probe;
+    pub(super) mod tick;
     pub(super) mod world_cases;
 }
 
-use mw_telemetry::SystemInfo;
-use scale_curve::measure::tier;
-use scale_curve::report::{print_table, to_json, Curve};
+use scale_curve::probe::{Degrade, Probe};
+use scale_curve::tick::{case_json, report_json, tier, Plan, Tier};
 use scale_curve::{machines::*, world_cases::*};
 
 #[global_allocator]
@@ -26,7 +25,9 @@ struct Case {
     tiers: &'static [usize],
     full: &'static [usize],
     cap_note: &'static str,
-    run: fn(usize, usize) -> scale_curve::measure::Tier,
+    /// 采样刻数。整个窗口内场景都在工作，不会跑空。
+    ticks: usize,
+    run: fn(usize, Plan) -> Tier,
 }
 
 const CASES: &[Case] = &[
@@ -36,7 +37,8 @@ const CASES: &[Case] = &[
         tiers: &[1_000, 10_000, 100_000],
         full: &[],
         cap_note: "",
-        run: |n, steps| tier(n, steps, Star::build, Star::step),
+        ticks: 400,
+        run: |n, plan| tier(n, plan, Star::build, Star::step, Star::digest),
     },
     Case {
         name: "machines_trunk",
@@ -44,7 +46,8 @@ const CASES: &[Case] = &[
         tiers: &[100, 500, 2_000],
         full: &[8_000],
         cap_note: "长干线供电求解随机器数约平方增长（Issue 1049）；默认上限 2000，--full 到 8000，十万台在修复前不可跑。",
-        run: |n, steps| tier(n, steps, Trunk::build, Trunk::step),
+        ticks: 400,
+        run: |n, plan| tier(n, plan, Trunk::build, Trunk::step, Trunk::digest),
     },
     Case {
         name: "logistics_links",
@@ -52,7 +55,8 @@ const CASES: &[Case] = &[
         tiers: &[1_000, 10_000, 100_000],
         full: &[],
         cap_note: "",
-        run: |n, steps| tier(n, steps, Chain::build, Chain::step),
+        ticks: 400,
+        run: |n, plan| tier(n, plan, Chain::build, Chain::step, Chain::digest),
     },
     Case {
         name: "logistics_command",
@@ -60,7 +64,8 @@ const CASES: &[Case] = &[
         tiers: &[1_000, 10_000, 100_000],
         full: &[],
         cap_note: "",
-        run: |n, steps| tier(n, steps, Chain::build, Chain::command),
+        ticks: 400,
+        run: |n, plan| tier(n, plan, Chain::build, Chain::command, Chain::digest),
     },
     Case {
         name: "storage_cabinets",
@@ -68,7 +73,8 @@ const CASES: &[Case] = &[
         tiers: &[1_000, 5_000, 20_000],
         full: &[50_000],
         cap_note: "布置命令使 setup 随柜数平方增长（50000 柜约 19 秒）；默认上限 20000，--full 到 50000。",
-        run: |n, steps| tier(n, steps, Cabinets::build, Cabinets::step),
+        ticks: 400,
+        run: |n, plan| tier(n, plan, Cabinets::build, Cabinets::step, Cabinets::digest),
     },
     Case {
         name: "save_world",
@@ -76,20 +82,54 @@ const CASES: &[Case] = &[
         tiers: &[1_000, 10_000, 100_000],
         full: &[],
         cap_note: "存档对象为物流世界，规模与 logistics_links 相同。",
-        run: |n, steps| tier(n, steps, Chain::build, Chain::save),
+        ticks: 120,
+        run: |n, plan| tier(n, plan, Chain::build, Chain::save, Chain::digest),
     },
 ];
 
+/// 只供判定器自检，不进默认清单。
+const PROBE_TIERS: [usize; 2] = [200, 800];
+
+const HELP: &str = "scale_curve [--full] [--only 名称,名称] [--out 文件.json] [--list]
+  --warmup 40       每档丢弃的预热刻数
+  --ticks N         覆盖每档采样刻数（默认按场景固定）
+  --max-n N         跳过更大的档
+  --time-only       跳过分配计数轮
+  --probe 方式      只跑判定器自检负载：none、slower、quadratic、alloc
+scale_curve --joint-commands 2000 [--steps 20]   单独测量联合命令";
+
+fn probe(kind: &str, plan: Plan) -> String {
+    let degrade = match kind {
+        "none" => Degrade::None,
+        "slower" => Degrade::Slower,
+        "quadratic" => Degrade::Quadratic,
+        "alloc" => Degrade::Alloc,
+        _ => panic!("unknown probe {kind}"),
+    };
+    let tiers = PROBE_TIERS.map(|n| {
+        let build = |n| Probe::build(n, degrade);
+        tier(n, plan, build, Probe::step, Probe::digest)
+    });
+    case_json("selfcheck_probe", "cells", "", &tiers)
+}
+
 fn main() {
-    let (mut full, mut steps, mut only, mut out) = (false, 20_usize, None::<String>, None);
-    let mut joint = None;
+    let (mut full, mut only, mut out, mut kind) = (false, None::<String>, None, None);
+    let (mut joint, mut steps, mut ticks) = (None, 20_usize, None);
+    let (mut warmup, mut max_n, mut time_only) = (40_usize, usize::MAX, false);
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
+        let mut number = || args.next().unwrap().parse::<usize>().unwrap();
         match arg.as_str() {
-            "--joint-commands" => joint = Some(args.next().unwrap().parse::<usize>().unwrap()),
+            "--joint-commands" => joint = Some(number()),
+            "--steps" => steps = number(),
+            "--warmup" => warmup = number(),
+            "--ticks" => ticks = Some(number()),
+            "--max-n" => max_n = number(),
             "--full" => full = true,
-            "--steps" => steps = args.next().unwrap().parse().unwrap(),
+            "--time-only" => time_only = true,
             "--only" => only = args.next(),
+            "--probe" => kind = args.next(),
             "--out" => out = args.next(),
             "--list" => {
                 for c in CASES {
@@ -97,38 +137,40 @@ fn main() {
                 }
                 return;
             }
-            "--help" | "-h" => {
-                println!("scale_curve [--full] [--steps 20] [--only 名称,名称] [--out 文件.json] [--list]");
-                println!("scale_curve --joint-commands 2000 [--steps 20]   单独测量联合命令");
-                println!("默认每个子系统三档；--full 追加修复前仍可跑的更高档。输出 mw-game/scale-curve/v1。");
-                return;
-            }
+            "--help" | "-h" => return println!("{HELP}"),
             _ => panic!("unknown option {arg}"),
         }
     }
-    assert!(steps > 0);
+    assert!(steps > 0 && ticks != Some(0));
     if let Some(n) = joint {
         assert!(n > 0 && !full && only.is_none() && out.is_none());
         return scale_curve::joint::measure(n, steps);
     }
-    let curves: Vec<Curve> = CASES
-        .iter()
-        .filter(|c| {
-            only.as_ref()
-                .is_none_or(|o| o.split(',').any(|x| x == c.name))
-        })
-        .map(|c| {
-            let sizes = c.tiers.iter().chain(if full { c.full } else { &[] });
-            Curve {
-                name: c.name,
-                unit: c.unit,
-                cap_note: c.cap_note,
-                tiers: sizes.map(|&n| (c.run)(n, steps)).collect(),
-            }
-        })
-        .collect();
-    print_table(&curves);
-    let json = to_json(&curves, full, SystemInfo::collect().to_json());
+    let plan = |default| Plan {
+        warmup,
+        ticks: ticks.unwrap_or(default),
+        time_only,
+    };
+    let picked = |name| {
+        only.as_ref()
+            .is_none_or(|o| o.split(',').any(|x| x == name))
+    };
+    let cases: Vec<String> = match kind {
+        Some(kind) => vec![probe(&kind, plan(400))],
+        None => CASES
+            .iter()
+            .filter(|c| picked(c.name))
+            .map(|c| {
+                let sizes = c.tiers.iter().chain(if full { c.full } else { &[] });
+                let tiers: Vec<_> = sizes
+                    .filter(|&&n| n <= max_n)
+                    .map(|&n| (c.run)(n, plan(c.ticks)))
+                    .collect();
+                case_json(c.name, c.unit, c.cap_note, &tiers)
+            })
+            .collect(),
+    };
+    let json = report_json(&cases);
     match out {
         Some(path) => std::fs::write(path, json).unwrap(),
         None => println!("{json}"),

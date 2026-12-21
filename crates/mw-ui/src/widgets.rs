@@ -3,12 +3,17 @@
 use mw_items::{ItemRegistry, ItemStack};
 
 use crate::draw::{Align, Color, DrawList, Rect};
+use crate::pixel::{raised, sunken, RAISED, SUNKEN};
 use crate::theme::*;
 
 pub fn panel(out: &mut DrawList, rect: Rect, title: &str) {
-    out.fill(rect, PANEL);
-    out.frame(rect, PANEL_EDGE, 2.0);
-    out.frame(rect.inset(2.0), PANEL_LIGHT, 1.0);
+    if out.light {
+        raised(out, rect, RAISED);
+    } else {
+        out.fill(rect, PANEL);
+        out.frame(rect, PANEL_EDGE, 2.0);
+        out.frame(rect.inset(2.0), PANEL_LIGHT, 1.0);
+    }
     if !title.is_empty() {
         out.text(
             rect.x + PAD,
@@ -24,15 +29,16 @@ pub fn panel(out: &mut DrawList, rect: Rect, title: &str) {
 /// 物品数量角标，只在多于一件时显示。
 pub fn count_label(out: &mut DrawList, rect: Rect, count: u32) {
     if count > 1 {
-        out.text(
-            rect.right() - 3.0,
-            rect.bottom() - 13.0,
-            count.to_string(),
-            TEXT_SIZE,
-            TEXT,
-            Align::Right,
-        );
+        let at = (rect.right() - 2.0, rect.bottom() - 13.0);
+        count_text(out, at, &count.to_string(), TEXT_SIZE + 1.0);
     }
+}
+
+/// 右对齐的格子数量：白字带阴影，深浅两种底上都看得清。
+pub(crate) fn count_text(out: &mut DrawList, at: (f32, f32), label: &str, size: f32) {
+    let shade = Color::rgb(0x23252b);
+    out.plain_text(at.0 + 1.0, at.1 + 1.0, label, size, shade, Align::Right);
+    out.plain_text(at.0, at.1, label, size, TEXT, Align::Right);
 }
 
 /// 工具耐久条：仅在已损耗且未完全损坏时于格子底部绘制。
@@ -69,12 +75,23 @@ pub fn slot(
     hover: bool,
     mark: bool,
 ) {
-    out.fill(rect, if hover { SLOT_HOVER } else { SLOT });
-    out.frame(
-        rect,
-        if mark { ACCENT } else { PANEL_EDGE },
-        if mark { 2.0 } else { 1.0 },
-    );
+    if out.light {
+        let mut style = SUNKEN;
+        if hover {
+            style.fill = crate::skin::SLOT_LIT;
+        }
+        sunken(out, rect, style);
+        if mark {
+            out.frame(rect, ACCENT, 2.0);
+        }
+    } else {
+        out.fill(rect, if hover { SLOT_HOVER } else { SLOT });
+        out.frame(
+            rect,
+            if mark { ACCENT } else { PANEL_EDGE },
+            if mark { 2.0 } else { 1.0 },
+        );
+    }
     if let Some(s) = stack {
         out.item(rect.inset(5.0), s.item, Color::rgb(reg.get(s.item).color));
         durability_bar(out, reg, rect, s);
@@ -83,12 +100,19 @@ pub fn slot(
 }
 
 pub fn button(out: &mut DrawList, rect: Rect, label: &str, hover: bool, enabled: bool) {
-    out.fill(rect, if hover && enabled { PANEL_LIGHT } else { SLOT });
-    out.frame(
-        rect,
-        if hover && enabled { ACCENT } else { PANEL_EDGE },
-        2.0,
-    );
+    if out.light {
+        raised(out, rect, RAISED);
+        if hover && enabled {
+            out.frame(rect.inset(2.0), Color::rgb(0x5a6bc0), 2.0);
+        }
+    } else {
+        out.fill(rect, if hover && enabled { PANEL_LIGHT } else { SLOT });
+        out.frame(
+            rect,
+            if hover && enabled { ACCENT } else { PANEL_EDGE },
+            2.0,
+        );
+    }
     let color = if enabled { TEXT } else { TEXT_DIM };
     out.text(
         rect.x + rect.w / 2.0,
@@ -141,11 +165,12 @@ pub fn tooltip_lines(out: &mut DrawList, lines: &[&str], x: f32, y: f32, screen:
         y + 14.0
     };
     let r = Rect::new(tx, ty, w, h);
-    out.fill(r, PANEL_EDGE.with_alpha(235));
-    out.frame(r, ACCENT_DIM, 1.0);
+    let light = std::mem::replace(&mut out.light, false);
+    out.fill(r, Color(24, 8, 32, 240));
+    out.frame(r.inset(1.0), Color::rgb(0x4a1d8f), 2.0);
     for (i, line) in lines.iter().enumerate() {
-        let color = if i == 0 { TEXT } else { ACCENT_DIM };
-        out.text(
+        let color = if i == 0 { TEXT } else { Color::rgb(0x8a86ff) };
+        out.plain_text(
             tx + 6.0,
             ty + 4.0 + 16.0 * i as f32,
             *line,
@@ -154,6 +179,7 @@ pub fn tooltip_lines(out: &mut DrawList, lines: &[&str], x: f32, y: f32, screen:
             Align::Left,
         );
     }
+    out.light = light;
 }
 
 /// 把 `cols × rows` 个格子排成网格，返回行优先的格子矩形。

@@ -1,11 +1,14 @@
 //! 监控探头的宿主入口：设置、通电、读视图与取破坏告警，单机与服务端共用。
 //!
 //! 探头是站点宿主托管的站点（`mw-mod-camera`），设置走统一的设置命令（[`mw_mod_factory::Kind::Configure`]），
-//! 文本是 `camera:` 开头的一行。电量由宿主按电网状态喂入 [`FactoryState::set_camera_power`]。
+//! 文本是 `camera:` 开头的一行。电量由工厂推进时按电网分配结果喂入（见 `camera_power`）。朝向同时体现在方块的状态变体上，
+//! 设置改了朝向后由 [`FactoryState::take_block_edits`] 换方块。
 
 use crate::FactoryState;
-use mw_mod_camera::{parse_spec, CameraSnapshot, CameraView, Lost, CAMERA_ID};
-use mw_world::BlockPos;
+use mw_mod_camera::{
+    encode_spec, parse_spec, CameraSnapshot, CameraView, Lost, Spec, CAMERA_ID, FACINGS,
+};
+use mw_world::{BlockAccess, BlockId, BlockPos, World};
 
 impl FactoryState {
     /// 该格是不是探头。
@@ -30,10 +33,57 @@ impl FactoryState {
         self.camera_command(pos, "config", spec)
     }
 
-    /// 喂入探头的通电状态，时刻取站点世界的游戏时钟。断电不改最后画面时刻。
-    pub fn set_camera_power(&mut self, pos: BlockPos, on: bool) -> Result<(), String> {
-        let now = self.sites.as_ref().ok_or("没有站点宿主")?.now_ms();
-        self.camera_command(pos, "power", &format!("{} {now}", u8::from(on)))
+    /// 喂入探头的通电状态。通电时 `at_ms` 是这次通电的时刻，断电时是最后一次有电的时刻。
+    pub(crate) fn set_camera_power(
+        &mut self,
+        pos: BlockPos,
+        on: bool,
+        at_ms: u64,
+    ) -> Result<(), String> {
+        self.camera_command(pos, "power", &format!("{} {at_ms}", u8::from(on)))
+    }
+
+    /// 全部探头的位置与视图，按位置排序。
+    pub fn cameras(&self) -> Vec<(BlockPos, CameraView)> {
+        let Some(views) = self
+            .sites
+            .as_ref()
+            .and_then(|s| s.snapshot::<CameraSnapshot>())
+        else {
+            return Vec::new();
+        };
+        views
+            .iter()
+            .map(|(p, v)| (BlockPos::new(p.x, p.y, p.z), (**v).clone()))
+            .collect()
+    }
+
+    /// 右键探头：朝向按北、东、南、西、上、下轮换。不是探头返回 `false`。
+    pub fn rotate_camera(&mut self, pos: BlockPos) -> Result<bool, String> {
+        let Some(view) = self.camera_at(pos) else {
+            return Ok(false);
+        };
+        let spec = Spec {
+            facing: Some((view.facing + 1) % FACINGS),
+            ..Spec::default()
+        };
+        self.camera_command(pos, "config", &encode_spec(&spec))?;
+        Ok(true)
+    }
+
+    /// 方块朝向与探头设置不一致的格子该换成哪个变体。
+    pub(crate) fn camera_block_edits(&self, world: &World) -> Vec<(BlockPos, BlockId)> {
+        let Some(sites) = &self.sites else {
+            return Vec::new();
+        };
+        self.cameras()
+            .into_iter()
+            .filter_map(|(pos, view)| {
+                let now = world.block(pos)?;
+                let want = sites.variant_of(now, view.facing)?;
+                (want != now).then_some((pos, want))
+            })
+            .collect()
     }
 
     /// 取走自上次以来被破坏或拆掉的探头，按发生顺序。

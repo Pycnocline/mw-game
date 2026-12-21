@@ -37,6 +37,18 @@ pub(super) fn crop(name: &str) -> Option<u16> {
 pub(super) fn tree(name: &str) -> Option<(&'static str, &'static str)> {
     TREES.into_iter().find(|t| t.0 == name)
 }
+/// 一个作物区可选的名字（林木区是树苗，作物区是作物），按固定顺序，供窗口轮换。
+pub fn zone_choices(trees: bool) -> Vec<String> {
+    if trees {
+        TREES.iter().map(|t| t.0.to_owned()).collect()
+    } else {
+        table()
+            .defs
+            .iter()
+            .map(|d| format!("base:crop_{}", d.id))
+            .collect()
+    }
+}
 fn soil() -> Soil {
     Soil { nutrient: 100 }
 }

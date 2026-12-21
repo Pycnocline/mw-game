@@ -156,7 +156,6 @@ pub(crate) fn restore_state(
         dirty: dirty_flag == 1,
         queued,
         extras: ext.extras,
-        loadout: ext.loadout,
         kits: ext.kits,
         dummies: ext.dummies,
         later,

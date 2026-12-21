@@ -57,7 +57,7 @@ const INV_CLICK: u8 = 0;
 const INV_DRAG: u8 = 1;
 const INV_QUICK: u8 = 2;
 
-/// 副手、收纳包、升级槽、背部槽的点选，`slot2` 选区：0 副手、1 收纳包、2 升级槽、3 背部槽；按键 2 是整堆移进主背包。
+/// 副手、收纳包、升级槽、背部槽的点选，`slot2` 选区：0 副手、1 收纳包、2 升级槽、3 背部槽、6 饰品槽；按键 2 是整堆移进主背包。
 const INV_SECTION: u8 = 4;
 const SECTION_OFF: u16 = 0;
 const SECTION_PACK: u16 = 1;
@@ -73,6 +73,7 @@ const INV_GRID_CLEAR: u8 = 7;
 /// 从光标向一格放下若干件；`SECTION_MAIN` 是主背包。
 const INV_PLACE: u8 = 8;
 const SECTION_MAIN: u16 = 5;
+const SECTION_TRINKET: u16 = 6;
 
 /// 箱包互转种类：取出整份、左键点选、右键点选、从光标放下。
 const BOX_TAKE: u8 = 0;
@@ -134,18 +135,27 @@ fn translate_one(op: &SlotOp, window: Window) -> Option<Action> {
             dim: u8::try_from(op.slot2).ok()?,
             mode: op.button.min(1),
         }),
-        (Region::Off | Region::Pack | Region::Upgrade | Region::Back | Region::Grid, _) => {
+        (
+            Region::Off
+            | Region::Pack
+            | Region::Upgrade
+            | Region::Back
+            | Region::Trinket
+            | Region::Grid,
+            _,
+        ) => {
             let section = match op.region {
                 Region::Off => SECTION_OFF,
                 Region::Pack => SECTION_PACK,
                 Region::Upgrade => SECTION_UPGRADE,
                 Region::Back => SECTION_BACK,
+                Region::Trinket => SECTION_TRINKET,
                 _ => SECTION_GRID,
             };
             match op.kind {
                 KIND_CLICK if op.button <= 1 => Some(inv(INV_SECTION, op, section, op.button)),
                 KIND_QUICK => Some(inv(INV_SECTION, op, section, SECTION_QUICK)),
-                KIND_PLACE => place(op, section),
+                KIND_PLACE if op.region != Region::Trinket => place(op, section),
                 _ => None,
             }
         }

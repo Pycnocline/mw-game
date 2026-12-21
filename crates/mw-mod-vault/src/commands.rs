@@ -4,6 +4,7 @@ use crate::system::{VaultChanged, VaultSystem};
 use mw_vault::access::{Perm, PlayerId};
 use mw_vault::channels::DeviceKind;
 use mw_vault::media::{Medium, Store};
+use mw_vault::vault::Stock;
 use mw_vault_site::{role_of, Role, SLOTS};
 use mw_world::BlockPos;
 
@@ -232,14 +233,8 @@ pub(crate) fn exec_cmd(
                 "insert" => sys.net.put(term, medium, key, amount),
                 "extract" => sys.net.take(term, medium, key, amount, amount),
                 _ => {
-                    let online = sys.net.online(term).ok_or("终端离线")?;
-                    return Ok(sys
-                        .net
-                        .racks
-                        .assemble(&online)
-                        .total(medium, key)
-                        .to_le_bytes()
-                        .to_vec());
+                    let stock = sys.net.stock(term).ok_or("终端离线")?;
+                    return Ok(stock.total(medium, key).to_le_bytes().to_vec());
                 }
             }
             .ok_or("终端离线")?

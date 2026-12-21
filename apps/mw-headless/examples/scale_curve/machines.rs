@@ -1,4 +1,5 @@
 //! 电网与机器：分支星形（Plant 直驱）与实体长干线（世界命令布置，走生产接线）。
+use super::tick::{SEED, TICK_MS};
 use mw_machine::{Inventory, Machine, Mode, Plant, Recipe};
 use mw_mod_machine::{AllocStrategy, MachineModule, RecipeSpec, MACHINE_ID};
 use mw_mod_power::{BlockPowerModule, BLOCK_POWER_ID};
@@ -69,10 +70,17 @@ impl Star {
         Self(plant)
     }
 
-    /// 推进一个游戏秒，返回剩余燃料作摘要。
-    pub fn step(&mut self) -> u64 {
-        self.0.advance_to(self.0.now_ms() + 1_000).unwrap();
-        self.0.grid().fuel(0)
+    /// 推进一刻。
+    pub fn step(&mut self) {
+        self.0.advance_to(self.0.now_ms() + TICK_MS).unwrap();
+    }
+
+    /// 剩余燃料与全部产物数量混成的摘要。
+    pub fn digest(&self) -> u64 {
+        (0..self.0.next_machine_id()).fold(self.0.grid().fuel(0), |hash, id| {
+            let made = self.0.machine(id).output.count(2);
+            hash.rotate_left(5).wrapping_mul(31) ^ u64::from(made)
+        })
     }
 }
 
@@ -114,9 +122,9 @@ impl Trunk {
             .add(MachineModule::new(AllocStrategy::Flow, vec![recipe]).wired());
         mw_headless::wire_circuit(&mut modules);
         let cfg = WorldConfig {
-            tick_ms: 50,
+            tick_ms: TICK_MS as _,
             threads: 1,
-            seed: 42,
+            seed: SEED,
         };
         let mut world = modules.build(cfg).unwrap();
         let mut op = 0;
@@ -138,9 +146,13 @@ impl Trunk {
         Self { world }
     }
 
-    /// 推进一个游戏秒，返回世界摘要。
-    pub fn step(&mut self) -> u64 {
-        self.world.advance(1_000).unwrap();
+    /// 推进一刻。
+    pub fn step(&mut self) {
+        self.world.advance(TICK_MS).unwrap();
+    }
+
+    /// 世界摘要。
+    pub fn digest(&self) -> u64 {
         self.world.digest()
     }
 }

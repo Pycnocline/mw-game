@@ -1,7 +1,8 @@
 //! 隧道名册：网络的一部分，不依赖任何工具。负责绑定、回路检查、额度归属与统计。
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
+use crate::rings::on_ring;
 use crate::tunnel::{EndpointId, Kind, Quota, Slot, Tunnel, TunnelId, MAX_OUTPUTS, STANDBY};
 use crate::Cell;
 
@@ -16,6 +17,9 @@ pub enum TunnelError {
     Kind,
 }
 
+/// 通过量只展示最近这么久，更早的记录在下次转发时丢弃。
+const RECENT_MS: u64 = 10_000;
+
 #[derive(Default)]
 pub struct Roster {
     tunnels: BTreeMap<TunnelId, Tunnel>,
@@ -24,7 +28,8 @@ pub struct Roster {
     edges: BTreeMap<TunnelId, BTreeSet<TunnelId>>,
     /// 环内被暂停的隧道，断环后恢复。
     paused: BTreeSet<TunnelId>,
-    log: BTreeMap<TunnelId, Vec<(u64, u64)>>,
+    /// 最近的通过量，按时刻升序，同一时刻合并成一条。
+    log: BTreeMap<TunnelId, VecDeque<(u64, u64)>>,
 }
 
 impl Roster {
@@ -116,15 +121,11 @@ impl Roster {
     }
 
     /// 重新给出全部连线关系（接线、改端口、恢复供电、重连或读档后），
-    /// 环内的隧道暂停并标出，断环后恢复。返回暂停的隧道。
+    /// 环内的隧道暂停并标出，断环后恢复。返回暂停的隧道。耗时与连线总数成正比。
     pub fn rewire(&mut self, edges: BTreeMap<TunnelId, BTreeSet<TunnelId>>) -> BTreeSet<TunnelId> {
         self.edges = edges;
-        self.paused = self
-            .tunnels
-            .keys()
-            .copied()
-            .filter(|&t| self.reaches(t, &self.edges.get(&t).cloned().unwrap_or_default()))
-            .collect();
+        self.paused = on_ring(&self.edges);
+        self.paused.retain(|t| self.tunnels.contains_key(t));
         self.paused.clone()
     }
 
@@ -233,18 +234,25 @@ impl Roster {
         }
         self.tunnels.get_mut(&id).unwrap().pointer = pointer;
         if moved > 0 {
-            self.log.entry(id).or_default().push((now, moved));
+            let log = self.log.entry(id).or_default();
+            while log.front().is_some_and(|&(t, _)| t + RECENT_MS <= now) {
+                log.pop_front();
+            }
+            match log.back_mut() {
+                Some((t, n)) if *t == now => *n += moved,
+                _ => log.push_back((now, moved)),
+            }
         }
         moved
     }
 
-    /// 最近 10 秒的通过量，只用于展示。
+    /// 最近 10 秒的通过量，只用于展示。`now` 不早于最近一次转发的时刻。
     pub fn recent(&self, id: TunnelId, now: u64) -> u64 {
         self.log
             .get(&id)
             .into_iter()
             .flatten()
-            .filter(|&&(t, _)| t + 10_000 > now && t <= now)
+            .filter(|&&(t, _)| t + RECENT_MS > now && t <= now)
             .map(|&(_, n)| n)
             .sum()
     }

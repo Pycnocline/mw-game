@@ -88,8 +88,9 @@ pub(super) fn run_checked(
 /// 机器方块要在玩家触达与视线内，与箱子一样。
 fn guard(v: &FactoryViews<'_>, req: &FactoryRequest) -> Result<(), Reject> {
     let eye = v.base.eye(req.player).ok_or(Reject::Missing)?;
-    check_aim(eye, req.action.pos, Sight::Block, &|p| {
-        v.base.terrain.solid(p)
+    let (terrain, pos) = (v.base.terrain, req.action.pos);
+    check_aim(eye, pos, Sight::Block, &|p| {
+        terrain.occludes(p) || (p == pos && terrain.solid(p))
     })
 }
 

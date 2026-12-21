@@ -5,9 +5,6 @@ use mw_genome::{Dec, Enc};
 use mw_husbandry::{Pen, Trough};
 use std::collections::{BTreeMap, BTreeSet};
 
-const MAX_PENS: usize = 100_000;
-const MAX_ITEMS: usize = 10_000;
-
 fn count(d: &mut Dec<'_>, max: usize, what: &str) -> Result<usize, String> {
     let n = d.u32()? as usize;
     if n > max {
@@ -25,15 +22,15 @@ fn read_entry(d: &mut Dec<'_>) -> Result<PenEntry, String> {
     let pen = Pen::decode(d)?;
     bounded_species(&pen)?;
     let mut trough = Trough::default();
-    for _ in 0..count(d, MAX_ITEMS, "饲槽条目")? {
+    for _ in 0..d.u32()? {
         trough.0.insert(d.str()?.to_owned(), d.u32()?);
     }
     let mut actors = BTreeSet::new();
-    for _ in 0..count(d, MAX_ITEMS, "畜栏生物")? {
+    for _ in 0..d.u32()? {
         actors.insert(d.u64()?);
     }
     let mut produced = BTreeMap::new();
-    for _ in 0..count(d, MAX_ITEMS, "畜栏产出")? {
+    for _ in 0..d.u32()? {
         produced.insert(d.str()?.to_owned(), d.u32()?);
     }
     Ok(PenEntry {
@@ -59,7 +56,7 @@ fn write_entry(e: &mut Enc, entry: &PenEntry) {
     }
 }
 fn read_pens(d: &mut Dec<'_>, p: &mut Pasture) -> Result<(), String> {
-    for _ in 0..count(d, MAX_PENS, "畜栏")? {
+    for _ in 0..d.u32()? {
         let pos: PenPos = [d.u32()? as i32, d.u32()? as i32, d.u32()? as i32];
         if p.pens.insert(pos, read_entry(d)?).is_some() {
             return Err(format!("畜栏坐标重复 {pos:?}"));

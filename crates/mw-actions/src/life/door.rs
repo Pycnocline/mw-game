@@ -12,7 +12,7 @@ pub(crate) fn guard(v: &LifeViews<'_>, player: u64, lower: [i32; 3]) -> Result<(
     let eye = v.base.eye(player).ok_or(Reject::Missing)?;
     let mut upper = lower;
     upper[1] = upper[1].checked_add(1).ok_or(Reject::Invalid("坐标越界"))?;
-    let solid = |p: [i32; 3]| p == lower || p == upper || v.base.terrain.solid(p);
+    let solid = |p: [i32; 3]| p == lower || p == upper || v.base.terrain.occludes(p);
     check_aim(eye, lower, Sight::Block, &solid)
         .or_else(|_| check_aim(eye, upper, Sight::Block, &solid))
 }

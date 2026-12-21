@@ -5,6 +5,9 @@ use crate::chests::{Chest, ChestStack};
 impl Chest {
     /// 优先补齐同种未满格，再填空格；返回实际放入的件数。
     pub fn give(&mut self, stack: ChestStack) -> u32 {
+        if let Some(taken) = self.give_large(&stack) {
+            return taken;
+        }
         let mut left = stack.count;
         let (cap, items) = (self.cap, self.items.clone());
         let limit = |item| cap.unwrap_or_else(|| items.max_stack(item));
@@ -31,6 +34,9 @@ impl Chest {
 
     /// 从第一个满足 `filter` 的无数据槽位取出至多 `max` 件。
     pub fn take(&mut self, max: u32, filter: &dyn Fn(u32) -> bool) -> Option<ChestStack> {
+        if let Some(large) = self.take_large(max, filter) {
+            return Some(large);
+        }
         let slot = self
             .slots
             .iter_mut()
@@ -47,6 +53,9 @@ impl Chest {
 
     /// 查看第一个满足 `filter` 的无数据槽位内容，不改变箱子。
     pub fn peek(&self, filter: &dyn Fn(u32) -> bool) -> Option<ChestStack> {
+        if let Some((large, n)) = self.large_view(filter) {
+            return Some(ChestStack::new(large, n));
+        }
         self.slots
             .iter()
             .flatten()

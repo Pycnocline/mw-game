@@ -8,6 +8,7 @@ mod containers_save;
 mod covers;
 mod endpoint;
 mod fluid_pipes;
+mod inline;
 mod pipes;
 pub(crate) mod tanks;
 mod tanks_save;
@@ -21,6 +22,9 @@ pub use covers::{
     CoverCfg, CoverError, Covers, MeterMode, SignalSource, FACES, METER_INTERVAL_MS, WHITELIST_MAX,
 };
 pub use fluid_pipes::FluidPipes;
+pub use inline::{
+    Inline, InlineCfg, InlineKind, RecipeInputs, INLINE_INTERVAL_MS, REGULATOR_INTERVAL_MS,
+};
 /// 调度网的模块与扩位件规则，设置调度节点时用。
 pub use mw_pathfind::logistics_routed_pipes::Module;
 pub use mw_pathfind::logistics_routed_pipes_later::{

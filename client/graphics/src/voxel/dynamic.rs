@@ -1,5 +1,6 @@
 //! 动态模型（掉落物与生物）的 3 槽环形缓冲，合并为单次绘制提交，不再走 `PLACEHOLDER`。
 use super::gpu_buf::GrowBuffer;
+use super::layers::LayerTable;
 use mw_scene::voxel::vertex::VERTEX_BYTES;
 use mw_scene::voxel::ChunkMesh;
 use wgpu::*;
@@ -33,7 +34,7 @@ impl RingIndex {
 /// 将本帧所有动态网格按世界坐标合并为单个顶点字节流与重基址索引列表。
 /// 由于着色器 `origins[0]` 绑定为零向量，此处将 `m.key * 16` 预烘焙进顶点坐标，
 /// 从而在不改动 `pack.rs` 契约的前提下把所有掉落物与生物合成为 1 次绘制。
-pub fn pack_dynamic_meshes(meshes: &[ChunkMesh]) -> (Vec<u8>, Vec<u32>) {
+pub fn pack_dynamic_meshes(meshes: &[ChunkMesh], layers: &LayerTable) -> (Vec<u8>, Vec<u32>) {
     let mut vertex_bytes = Vec::new();
     let mut indices = Vec::new();
     let mut base_vertex: u32 = 0;
@@ -46,6 +47,7 @@ pub fn pack_dynamic_meshes(meshes: &[ChunkMesh]) -> (Vec<u8>, Vec<u32>) {
         vertex_bytes.reserve(part.vertices.len() * VERTEX_BYTES);
         for v in &part.vertices {
             let mut shifted = *v;
+            shifted.tile = layers.layer(v.tile);
             shifted.pos[0] += origin[0];
             shifted.pos[1] += origin[1];
             shifted.pos[2] += origin[2];
@@ -94,8 +96,14 @@ impl DynamicRing {
     }
 
     /// 切换至下一环形槽位并上传本帧合并后的动态网格；空切片则跳过上传与绘制。
-    pub fn upload(&mut self, device: &Device, queue: &Queue, meshes: &[ChunkMesh]) {
-        let (vbytes, indices) = pack_dynamic_meshes(meshes);
+    pub fn upload(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        meshes: &[ChunkMesh],
+        layers: &LayerTable,
+    ) {
+        let (vbytes, indices) = pack_dynamic_meshes(meshes, layers);
         if indices.is_empty() {
             self.index_count = 0;
             return;
@@ -130,6 +138,8 @@ impl DynamicRing {
 
 #[cfg(test)]
 mod tests {
+    use super::super::layers::dedupe;
+    use super::super::textures::TileSet;
     use super::*;
     use mw_scene::voxel::vertex::ChunkVertex;
     use mw_scene::voxel::MeshPart;
@@ -169,7 +179,7 @@ mod tests {
     #[test]
     fn pack_dynamic_meshes_bakes_origin_and_rebases_indices() {
         let meshes = vec![sample_mesh([1, 0, -2], 0.5), sample_mesh([0, 2, 0], 1.0)];
-        let (vbytes, indices) = pack_dynamic_meshes(&meshes);
+        let (vbytes, indices) = pack_dynamic_meshes(&meshes, &LayerTable::default());
         assert_eq!(vbytes.len(), 6 * VERTEX_BYTES);
         assert_eq!(indices, vec![0, 1, 2, 3, 4, 5]);
         let mut first = [0u8; VERTEX_BYTES];
@@ -183,8 +193,24 @@ mod tests {
     }
 
     #[test]
+    fn pack_dynamic_meshes_maps_slots_to_layers() {
+        // 槽位 1 和 2 图像相同，槽位 2 应当换成第 1 层。
+        let set = TileSet {
+            size: 1,
+            layers: vec![vec![0; 4], vec![5; 4], vec![5; 4]],
+        };
+        let table = dedupe(&set, 16).table;
+        let mut mesh = sample_mesh([0, 0, 0], 0.0);
+        mesh.opaque.vertices.iter_mut().for_each(|v| v.tile = 2);
+        let (vbytes, _) = pack_dynamic_meshes(&[mesh], &table);
+        let mut first = [0u8; VERTEX_BYTES];
+        first.copy_from_slice(&vbytes[0..VERTEX_BYTES]);
+        assert_eq!(ChunkVertex::from_bytes(&first).tile, 1);
+    }
+
+    #[test]
     fn empty_dynamic_meshes_produce_empty_output() {
-        let (vbytes, indices) = pack_dynamic_meshes(&[]);
+        let (vbytes, indices) = pack_dynamic_meshes(&[], &LayerTable::default());
         assert!(vbytes.is_empty());
         assert!(indices.is_empty());
     }

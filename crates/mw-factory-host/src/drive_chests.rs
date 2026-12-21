@@ -29,6 +29,8 @@ impl FactoryState {
         self.conduits.on_events(world, device_events);
         let mut out = self.tanks.on_events(world, device_events);
         out.extend(self.industry.apply(world, machine_events));
+        self.outage
+            .apply(&self.industry.shop.factory, world, machine_events);
         self.structures.apply(world, device_events);
         if let Some(sites) = &mut self.sites {
             sites.apply(world, device_events);
@@ -62,6 +64,8 @@ impl FactoryState {
         );
         self.endgame
             .apply(&mut self.industry.shop.factory, world, device_events);
+        self.compute.apply(world, device_events);
+        self.drain_compute();
         self.drain_endgame();
         out.extend(self.plant_events(world, device_events));
         out.extend(self.industry.run_pipes_with_chests(
@@ -79,6 +83,17 @@ impl FactoryState {
         &mut self,
         dt_ms: u64,
         pool: Option<&SimPool>,
+        mut phase: impl FnMut(&'static str) + Send,
+    ) -> Result<(), String> {
+        self.sliced(dt_ms, |state, ms| {
+            state.step_scheduled(ms, pool, &mut phase)
+        })
+    }
+
+    fn step_scheduled(
+        &mut self,
+        dt_ms: u64,
+        pool: Option<&SimPool>,
         phase: impl FnMut(&'static str) + Send,
     ) -> Result<(), String> {
         self.thermal.relink(&self.industry.shop.factory);
@@ -92,6 +107,7 @@ impl FactoryState {
             .advance_scheduled(dt_ms, pool, phase)
             .map_err(str::to_string)?;
         self.plant.advance(dt_ms);
+        self.drain_compute();
         self.drain_endgame();
         self.thermal.step_racks(target);
         if let Some(sites) = &mut self.sites {

@@ -65,6 +65,15 @@ impl MachineProbe {
             .unwrap_or(false)
     }
 
+    /// The pinned recipe, or else the one being worked on.
+    pub fn current_recipe(&self) -> Option<u32> {
+        self.read(|m| {
+            m.recipe_choice()
+                .or_else(|| m.batches().first().map(|b| b.recipe_id))
+        })
+        .flatten()
+    }
+
     /// Switches the machine off or back on. Contents and progress stay.
     pub fn set_paused(&self, paused: bool) {
         let Some(machine) = self.machine.upgrade() else {

@@ -9,6 +9,8 @@
 mod codec;
 mod grow;
 
+pub use grow::zone_choices;
+
 use mw_crops::Plot;
 use mw_runtime::sites::world_link::{Outbox, WorldRequest, WorldRequests};
 use mw_runtime::sites::{parse, Site, SiteViews, Sites};

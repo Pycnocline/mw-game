@@ -9,14 +9,15 @@ use std::collections::BTreeSet;
 const MAX_SLOTS: usize = 1024;
 const MAX_FIELDS: usize = 1024;
 
-fn inventories(p: &PlayerInv) -> [&Inventory; 5] {
-    [&p.inv, &p.upgrades, &p.back, &p.pack, &p.off]
+fn inventories(p: &PlayerInv) -> [&Inventory; 6] {
+    [&p.inv, &p.upgrades, &p.back, &p.pack, &p.off, &p.trinkets]
 }
 
 pub(crate) fn validate(reg: &ItemRegistry, p: &PlayerInv) -> Result<(), String> {
     if p.upgrades.len() != UPGRADE_SLOTS
         || p.back.len() != 1
         || p.off.len() != 1
+        || p.trinkets.len() != mw_items::player_trinkets::TRINKET_SLOTS
         || p.selected >= HOTBAR
         || p.locked.len() > MAX_SLOTS
         || inventories(p).iter().any(|inv| inv.len() > MAX_SLOTS)
@@ -202,6 +203,7 @@ pub(crate) fn read(r: &mut Reader<'_>, reg: &ItemRegistry) -> Result<PlayerInv, 
         back: inventory()?,
         pack: inventory()?,
         off: inventory()?,
+        trinkets: inventory()?,
         cursor: Cursor(read_stack(r, reg)?),
         grid: Inventory::new(mw_items::player::GRID_SLOTS),
     };

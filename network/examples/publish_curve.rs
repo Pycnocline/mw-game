@@ -1,34 +1,32 @@
 //! 联机发布规模曲线：服务端每刻把 N 个生物的位姿增量编码入帧并供客户端追赶。
-//! cargo run --release --locked --example publish_curve -- [--steps 20] [--full] [--out 文件.json]
-//! 输出的 `cases` 条目与根工作区 `scale_curve` 的 `mw-game/scale-curve/v1` 同形。
+//! cargo run --release --locked --example publish_curve -- [--ticks 400] [--out 文件.json]
+//! 输出的 `cases` 条目与根工作区 `scale_curve` 同形，统计由 `tools/` 下的脚本完成。
 #![deny(missing_docs, unsafe_code)]
 
 #[allow(dead_code)]
 mod scale_curve {
     pub(super) mod alloc;
+    pub(super) mod tick;
 }
 
 use scale_curve::alloc;
+use scale_curve::tick::{case_json, report_json, tier, Plan};
 
 use mw_network::sync::{ActorPublication, MAX_REPLY_BYTES};
 use mw_runtime::{ActorDelta, ActorPose, NameTable};
-use std::time::Instant;
 
 #[global_allocator]
 static GLOBAL: alloc::CountingAlloc = alloc::CountingAlloc;
 
-struct Tier {
-    n: usize,
-    setup_ns: u64,
-    median_ns: u64,
-    p99_ns: u64,
-    allocs: f64,
-    bytes: f64,
-    live: i64,
+const SIZES: [usize; 3] = [1_000, 10_000, 40_000];
+
+struct Scene {
+    publication: ActorPublication,
+    deltas: Vec<ActorDelta>,
     digest: u64,
 }
 
-fn scene(n: usize) -> (ActorPublication, Vec<ActorDelta>) {
+fn scene(n: usize) -> Scene {
     let kinds = NameTable::from_names(vec!["base:air".into(), "base:sheep".into()]).unwrap();
     let publication = ActorPublication::new(&kinds).unwrap();
     let deltas = (0..n as u64)
@@ -41,74 +39,53 @@ fn scene(n: usize) -> (ActorPublication, Vec<ActorDelta>) {
             },
         })
         .collect();
-    (publication, deltas)
-}
-
-// 一刻：发布一批增量，再按预算组装一份追赶回复。返回帧长与修订号混成的摘要。
-fn step(p: &mut ActorPublication, deltas: &[ActorDelta]) -> u64 {
-    let frame = p.publish_deltas(deltas).unwrap().unwrap();
-    let have = p.revision().saturating_sub(1);
-    let reply = p.updates_within(2, have, MAX_REPLY_BYTES).unwrap();
-    ((frame.len() as u64) << 32) ^ p.revision() ^ reply.len() as u64
-}
-
-fn tier(n: usize, steps: usize) -> Tier {
-    let start = Instant::now();
-    let (mut p, deltas) = scene(n);
-    let setup_ns = start.elapsed().as_nanos() as u64;
-    let mut digest = 0;
-    let mut times: Vec<u64> = (0..steps)
-        .map(|_| {
-            let t = Instant::now();
-            digest = step(&mut p, &deltas);
-            t.elapsed().as_nanos() as u64
-        })
-        .collect();
-    drop((p, deltas));
-    alloc::start();
-    let (mut p, deltas) = scene(n);
-    let before = alloc::read();
-    let check = (0..steps).map(|_| step(&mut p, &deltas)).last().unwrap();
-    let after = alloc::stop();
-    assert_eq!(digest, check, "两轮摘要不同");
-    times.sort_unstable();
-    let q = |per_mille: usize| times[((steps * per_mille).div_ceil(1000)).max(1) - 1];
-    Tier {
-        n,
-        setup_ns,
-        median_ns: q(500),
-        p99_ns: q(990),
-        allocs: (after.allocs - before.allocs) as f64 / steps as f64,
-        bytes: (after.bytes - before.bytes) as f64 / steps as f64,
-        live: after.live,
-        digest,
+    Scene {
+        publication,
+        deltas,
+        digest: 0,
     }
 }
 
+// 一刻：发布一批增量，再按预算组装一份追赶回复。帧长与修订号混入摘要。
+fn step(s: &mut Scene) {
+    let p = &mut s.publication;
+    let frame = p.publish_deltas(&s.deltas).unwrap().unwrap();
+    let have = p.revision().saturating_sub(1);
+    let reply = p.updates_within(2, have, MAX_REPLY_BYTES).unwrap();
+    let mark = ((frame.len() as u64) << 32) ^ p.revision() ^ reply.len() as u64;
+    s.digest = s.digest.rotate_left(7) ^ mark;
+}
+
 fn main() {
-    let (mut steps, mut full, mut out) = (20_usize, false, None);
+    let (mut warmup, mut ticks, mut out) = (40_usize, 400_usize, None);
+    let (mut max_n, mut time_only) = (usize::MAX, false);
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
+        let mut number = || args.next().unwrap().parse::<usize>().unwrap();
         match arg.as_str() {
-            "--steps" => steps = args.next().unwrap().parse().unwrap(),
-            "--full" => full = true,
+            "--warmup" => warmup = number(),
+            "--ticks" => ticks = number(),
+            "--max-n" => max_n = number(),
+            "--time-only" => time_only = true,
+            "--full" => {} // 不追加档位，只为与其他工作区的参数一致。
+            "--list" => return println!("network_publish actors {SIZES:?} full+[]"),
+            "--only" => assert_eq!(args.next().as_deref(), Some("network_publish")),
             "--out" => out = args.next(),
             _ => panic!("unknown option {arg}"),
         }
     }
-    // --full 不追加档位，只为与其他工作区的参数一致。
-    let sizes = [1_000, 10_000, 40_000];
-    let tiers: Vec<Tier> = sizes.iter().map(|&n| tier(n, steps)).collect();
-    let rows: Vec<String> = tiers.iter().map(|t| {
-        println!("network_publish n={:>7} median={:.3}ms p99={:.3}ms allocs/step={:.1}",
-            t.n, t.median_ns as f64 / 1e6, t.p99_ns as f64 / 1e6, t.allocs);
-        format!(r#"{{"n":{},"setup_ns":{},"step":{{"n":{steps},"median_ns":{},"p99_ns":{}}},"allocs_per_step":{},"bytes_per_step":{},"live_bytes":{},"digest":"{:016x}"}}"#,
-            t.n, t.setup_ns, t.median_ns, t.p99_ns, t.allocs, t.bytes, t.live, t.digest)
-    }).collect();
-    let json = format!(
-        r#"{{"format":"mw-game/scale-curve/v1","full":{full},"cases":[{{"name":"network_publish","unit":"actors","cap_note":"单帧受协议体积上限限制，十万个增量单批会被拒绝（TooLarge）；默认上限 4 万，分片发布见 1073。","tiers":[{}]}}]}}"#,
-        rows.join(",")
-    );
+    let plan = Plan {
+        warmup,
+        ticks,
+        time_only,
+    };
+    let tiers: Vec<_> = SIZES
+        .into_iter()
+        .filter(|&n| n <= max_n)
+        .map(|n| tier(n, plan, scene, step, |s| s.digest))
+        .collect();
+    let note = "单帧受协议体积上限限制，十万个增量单批会被拒绝（TooLarge）；默认上限 4 万，分片发布见 1073。";
+    let json = report_json(&[case_json("network_publish", "actors", note, &tiers)]);
     match out {
         Some(path) => std::fs::write(path, json).unwrap(),
         None => println!("{json}"),

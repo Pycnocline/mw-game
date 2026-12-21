@@ -1,6 +1,7 @@
 //! 工厂玩法包运行态：把工业、管线、储罐、多方块结构与热力站点收归可选包状态。
 
 use crate::industry::Industry;
+use crate::outage::OutageSite;
 use crate::residency;
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_mod_endgame_site::{EndgameSite, VaultSite};
@@ -72,10 +73,16 @@ pub struct FactoryState {
     pub storage: StorageSite,
     /// 终局设备（微粒收集器）。
     pub endgame: EndgameSite,
+    /// 机房控制器位置。
+    pub(crate) compute: crate::compute::ComputeRooms,
     /// 分层储能塔。
     pub vault_towers: VaultSite,
+    /// 断电记录仪。
+    pub(crate) outage: OutageSite,
     /// 站点型玩法模块（实验室、蜂场等）的宿主，装配后才有。
     pub sites: Option<crate::SiteHost>,
+    /// 监控探头接在电网上的用电口，放下第一个探头时才挂上。
+    pub(crate) camera_loads: crate::camera_power::CameraLoads,
     pending: Option<residency::Pending>,
 }
 
@@ -94,6 +101,7 @@ impl FactoryState {
         industry.register_switch_use();
         industry.register_diode_use();
         industry.register_creative_use();
+        industry.inline.bind_blocks(registry);
         let mut conduits = Conduits::new(registry);
         let mut tanks = Tanks::new(registry);
         let mut frequencies = crate::frequency::Frequencies::new(registry);
@@ -141,8 +149,11 @@ impl FactoryState {
                 alarms: crate::alarms::Alarms::new(registry),
                 storage: StorageSite::new(registry),
                 endgame,
+                compute: crate::compute::ComputeRooms::new(registry),
                 vault_towers: VaultSite::new(registry),
+                outage: OutageSite::new(registry),
                 sites: None,
+                camera_loads: Default::default(),
                 pending,
             },
             now,
@@ -217,6 +228,7 @@ impl FactoryState {
             Ok(None) => {}
             Err(e) => eprintln!("存档里的储能塔状态读取失败，已跳过：{e}"),
         }
+        self.load_outage(store);
         if let Some(sites) = &mut self.sites {
             if let Err(e) = sites.load(store) {
                 eprintln!("存档里的站点状态读不出，已跳过：{e}");
@@ -271,6 +283,7 @@ impl FactoryState {
         if let Err(e) = store.write_state(VAULT_TOWER, &towers) {
             failed.push(format!("{VAULT_TOWER}：{e}"));
         }
+        self.save_outage(store, &mut failed);
         if let Some(sites) = &self.sites {
             if let Err(e) = sites.save(store) {
                 failed.push(e);

@@ -8,7 +8,7 @@ use mw_mod_terrain::{
 use mw_world::{
     placed_variant, BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, StateInfo, World, AIR,
 };
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 /// 全部方块的破坏规格与名称表，随方块表一次建好，之后只读。
@@ -99,6 +99,8 @@ pub(crate) struct TerrainSnap {
     specs: Arc<SpecTable>,
     /// 每格：方块、是否参与视线、能否被放置直接替换。
     cells: HashMap<[i32; 3], (BlockId, bool, bool)>,
+    /// 放得过视线的格（线缆、门、半砖之类）。
+    open: HashSet<[i32; 3]>,
     revs: HashMap<[i32; 3], u64>,
     aim: Aim,
 }
@@ -112,6 +114,7 @@ impl TerrainSnap {
         Self {
             specs,
             cells: HashMap::new(),
+            open: HashSet::new(),
             revs: HashMap::new(),
             aim: Aim::Free,
         }
@@ -152,6 +155,9 @@ impl TerrainSnap {
                     let replaceable =
                         id != AIR && reg.def(id).is_some_and(|d| !d.solid && !d.liquid);
                     snap.cells.insert(pos, (id, solid, replaceable));
+                    if !mw_world::fills_cell(reg, id) {
+                        snap.open.insert(pos);
+                    }
                     let chunk = chunk_of(pos);
                     snap.revs.entry(chunk).or_insert_with(|| state.rev(chunk));
                 }
@@ -188,6 +194,12 @@ impl TerrainRead for TerrainSnap {
                 pos == backstop || ((pos == at || pos == above) && real())
             }
         }
+    }
+
+    fn occludes(&self, pos: [i32; 3]) -> bool {
+        // 放置时的垫底格是虚拟的实心格，与它现在放着什么无关。
+        let backstop = matches!(self.aim, Aim::Place { backstop, .. } if backstop == pos);
+        backstop || (self.solid(pos) && !self.open.contains(&pos))
     }
 
     fn block_id(&self, name: &str) -> Option<BlockId> {

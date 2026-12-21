@@ -19,6 +19,18 @@ async fn serve(id: &Identity, mode: Mode) -> Result<SocketAddr> {
     Ok(addr)
 }
 
+/// 只开 TCP 的服务端，加一个占住同号 UDP 口、从不应答的套接字。
+/// 端口号由 TCP 侧分配，同号 UDP 可能正被别的测试占用，占用时换一个端口。
+async fn serve_tcp_with_silent_udp(id: &Identity) -> Result<(SocketAddr, UdpSocket)> {
+    for _ in 0..16 {
+        let addr = serve(id, Mode::Tcp).await?;
+        if let Ok(udp) = UdpSocket::bind(addr).await {
+            return Ok((addr, udp));
+        }
+    }
+    anyhow::bail!("找不到 TCP 与 UDP 同时空闲的端口")
+}
+
 #[tokio::test]
 async fn both_protocols_share_one_identity_and_port() -> Result<()> {
     let home = tempfile::tempdir()?;
@@ -39,9 +51,8 @@ async fn both_protocols_share_one_identity_and_port() -> Result<()> {
 async fn silent_udp_falls_back_to_authenticated_tcp() -> Result<()> {
     let home = tempfile::tempdir()?;
     let id = Identity::load_or_create(home.path())?;
-    let addr = serve(&id, Mode::Tcp).await?;
     // Hold the UDP port open without responding. No connection-refused shortcut.
-    let blackhole = UdpSocket::bind(addr).await?;
+    let (addr, blackhole) = serve_tcp_with_silent_udp(&id).await?;
     let reply = timeout(
         Duration::from_secs(5),
         probe(addr, Mode::Auto, Trust::Pinned(id.fingerprint())),
@@ -112,8 +123,7 @@ async fn plaintext_cannot_reach_the_application() -> Result<()> {
 async fn fallback_does_not_waive_the_invitation() -> Result<()> {
     let home = tempfile::tempdir()?;
     let id = Identity::load_or_create(home.path())?;
-    let addr = serve(&id, Mode::Tcp).await?;
-    let _blackhole = UdpSocket::bind(addr).await?;
+    let (addr, _blackhole) = serve_tcp_with_silent_udp(&id).await?;
     let bad = Trust::Pinned("00".repeat(32));
     let err = probe(addr, Mode::Auto, bad).await.unwrap_err();
     assert!(err.to_string().contains("changed"), "{err}");
@@ -123,9 +133,16 @@ async fn fallback_does_not_waive_the_invitation() -> Result<()> {
 #[tokio::test]
 async fn unavailable_transports_have_a_deadline() -> Result<()> {
     // Keep both ports bound but never answer either handshake.
-    let tcp = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
+    let mut pair = None;
+    for _ in 0..16 {
+        let tcp = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
+        if let Ok(udp) = UdpSocket::bind(tcp.local_addr()?).await {
+            pair = Some((tcp, udp));
+            break;
+        }
+    }
+    let (tcp, _udp) = pair.ok_or_else(|| anyhow::anyhow!("找不到 TCP 与 UDP 同时空闲的端口"))?;
     let addr = tcp.local_addr()?;
-    let _udp = UdpSocket::bind(addr).await?;
     let err = timeout(
         Duration::from_secs(12),
         probe(addr, Mode::Auto, Trust::Inspect),

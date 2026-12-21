@@ -8,7 +8,6 @@ use mw_runtime::{Reader, System, Writer};
 
 const CURRENT: u32 = 3;
 const LEGACY: u32 = 1;
-const MAX_MOBS: usize = 50_000;
 
 /// 旧存档里的一只敌怪。词缀沿用旧编号 0–5，与 `adopt` 命令一致。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -71,10 +70,8 @@ fn decode_legacy(r: &mut Reader<'_>) -> Result<LegacyData, String> {
     let spawn_counter = r.u64()?;
     let last_spawn_ms = r.u64()?;
     let count = r.u32()? as usize;
-    if count > MAX_MOBS {
-        return Err(format!("敌怪数量越界 {count}"));
-    }
-    let mut mobs = Vec::with_capacity(count);
+    // 条数不设上限，预分配夹紧，损坏的条数读到末尾即报错。
+    let mut mobs = Vec::with_capacity(count.min(1024));
     for _ in 0..count {
         let (id, hp, max_hp, regen_per_s) = (r.u64()?, r.u32()?, r.u32()?, r.u32()?);
         let last_attack_ms = r.u64()?;

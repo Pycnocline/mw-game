@@ -137,6 +137,7 @@ impl VoxelGame {
         let mut died = self.life.pending.take();
         if let Some(l) = report.landed.filter(|l| !self.bounce_on_pad(l)) {
             let amount = fall_damage(self.life.dom.vitals.config(), l.fall);
+            let amount = crate::trinket_effects::fall_reduced(survival.as_deref(), amount);
             let hit = self.life_damage(DamageSource::Fall, amount);
             died = died.or(hit.filter(|h| h.died).map(|h| h.source));
         }

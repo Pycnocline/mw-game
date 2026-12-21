@@ -69,17 +69,6 @@ pub struct LampView {
     pub energy_used: u64,
 }
 
-/// 饰品栏的只读视图。
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct TrinketView {
-    /// 已戴饰品的标识。
-    pub worn: Vec<String>,
-    /// 被同类更高数值覆盖、不生效的饰品标识。
-    pub covered: Vec<String>,
-    /// 各效果类生效的数值（同类只取最高），按效果类名升序。
-    pub effects: Vec<(String, u32)>,
-}
-
 /// 训练木桩的只读视图。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DummyView {
@@ -118,8 +107,6 @@ pub struct GearSnapshot {
     pub bags: Vec<BagView>,
     /// 全部灯具视图，按编号升序。
     pub lamps: Vec<LampView>,
-    /// 饰品栏当前状态。
-    pub trinkets: TrinketView,
     /// 训练木桩，按编号升序。
     pub dummies: Vec<DummyView>,
     /// 后期各组的只读视图。
@@ -140,7 +127,6 @@ impl Default for GearSnapshot {
             tools: Vec::new(),
             bags: Vec::new(),
             lamps: Vec::new(),
-            trinkets: TrinketView::default(),
             dummies: Vec::new(),
             later: Default::default(),
         }

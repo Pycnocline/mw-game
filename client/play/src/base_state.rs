@@ -47,6 +47,7 @@ impl BaseState {
         let items = Arc::new(items);
         let recipes = Arc::new(recipes);
         let mut chests = Chests::new(registry, items.clone());
+        chests.pairs = crate::chests_convert::pairs(&recipes);
         let mut furnaces = Furnaces::new(registry);
         furnaces.guards = chests.guards.clone();
         let mut disposals = Default::default();

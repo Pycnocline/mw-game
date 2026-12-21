@@ -1,8 +1,10 @@
 //! 机器窗口的规范小端编码：版本字节在前，解码拒绝截断与多余字节。
 
-use crate::machine_window::{GeneratorWindow, MachineWindow, RecipeRow, WindowState};
+use crate::machine_window::{
+    GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState,
+};
 
-const VERSION: u8 = 4;
+const VERSION: u8 = 5;
 
 fn put_str(out: &mut Vec<u8>, s: &str) {
     out.extend((s.len() as u16).to_le_bytes());
@@ -23,6 +25,13 @@ impl MachineWindow {
         let mut out = vec![VERSION, self.state as u8, self.reason];
         out.extend(self.rev.to_le_bytes());
         put_str(&mut out, &self.reason_item);
+        out.extend((self.missing.len() as u16).to_le_bytes());
+        for m in &self.missing {
+            put_str(&mut out, &m.key);
+            out.push(u8::from(m.fluid));
+            out.extend(m.have.to_le_bytes());
+            out.extend(m.need.to_le_bytes());
+        }
         out.extend(self.progress.0.to_le_bytes());
         out.extend(self.progress.1.to_le_bytes());
         out.extend(self.energy.to_le_bytes());
@@ -53,6 +62,16 @@ impl MachineWindow {
         }
         out.push(u8::from(self.meter.is_some()));
         out.extend(self.meter.unwrap_or(0).to_le_bytes());
+        let rows = self.outages.as_deref().unwrap_or_default();
+        out.push(u8::from(self.outages.is_some()));
+        out.push(rows.len() as u8);
+        for row in rows {
+            out.extend(row.age_ms.to_le_bytes());
+            for v in row.pos {
+                out.extend(v.to_le_bytes());
+            }
+            out.push(u8::from(row.blackout));
+        }
         out
     }
 
@@ -71,6 +90,21 @@ impl MachineWindow {
         let reason = r.u8()?;
         let rev = r.u64()?;
         let reason_item = r.str()?;
+        let mut missing = Vec::new();
+        for _ in 0..r.u16()? {
+            let key = r.str()?;
+            let fluid = match r.u8()? {
+                0 => false,
+                1 => true,
+                _ => return Err("未知的缺料种类".into()),
+            };
+            missing.push(MissingRow {
+                key,
+                fluid,
+                have: r.u32()?,
+                need: r.u32()?,
+            });
+        }
         let progress = (r.u64()?, r.u64()?);
         let energy = r.u64()?;
         let inputs = r.stacks(Reader::u32)?;
@@ -114,6 +148,7 @@ impl MachineWindow {
             1 => Some(power),
             _ => return Err("计量表标记不对".into()),
         };
+        let outages = r.outages()?;
         if !r.0.is_empty() {
             return Err("机器窗口有多余数据".into());
         }
@@ -122,6 +157,7 @@ impl MachineWindow {
             state,
             reason,
             reason_item,
+            missing,
             progress,
             energy,
             inputs,
@@ -131,6 +167,7 @@ impl MachineWindow {
             choice,
             valve,
             meter,
+            outages,
         })
     }
 }
@@ -160,6 +197,32 @@ impl Reader<'_> {
         Ok(u64::from_le_bytes(
             self.take(8)?.try_into().map_err(|_| "长度")?,
         ))
+    }
+    fn outages(&mut self) -> Result<Option<Vec<OutageRow>>, String> {
+        let flag = self.u8()?;
+        let n = self.u8()?;
+        if flag > 1 || (flag == 0 && n != 0) || usize::from(n) > crate::outage::SHOWN {
+            return Err("断电记录标记不对".into());
+        }
+        let mut rows = Vec::with_capacity(usize::from(n));
+        for _ in 0..n {
+            let age_ms = self.u64()?;
+            let mut pos = [0; 3];
+            for v in &mut pos {
+                *v = i32::from_le_bytes(self.u32()?.to_le_bytes());
+            }
+            let blackout = match self.u8()? {
+                0 => false,
+                1 => true,
+                _ => return Err("停摆原因标记不对".into()),
+            };
+            rows.push(OutageRow {
+                age_ms,
+                pos,
+                blackout,
+            });
+        }
+        Ok((flag == 1).then_some(rows))
     }
     fn str(&mut self) -> Result<String, String> {
         let n = usize::from(self.u16()?);

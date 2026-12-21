@@ -79,6 +79,10 @@ impl TerrainRead for LocalTerrain {
         self.block(pos).is_some_and(|b| self.table.is_solid(b))
     }
 
+    fn occludes(&self, pos: BlockPos) -> bool {
+        self.block(pos).is_some_and(|b| self.table.fills_cell(b))
+    }
+
     fn block_id(&self, name: &str) -> Option<BlockId> {
         self.table.id(name)
     }

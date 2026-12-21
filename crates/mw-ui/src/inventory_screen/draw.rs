@@ -51,6 +51,7 @@ impl InventoryScreen {
             Region::Back => player.back.get(t.index),
             Region::Off => player.off.get(t.index),
             Region::Pack => player.pack.get(t.index),
+            Region::Trinket => player.trinkets.get(t.index),
             Region::Machine => None,
         };
         draw_slots(out, reg, &view, &stack_at, &|t| {

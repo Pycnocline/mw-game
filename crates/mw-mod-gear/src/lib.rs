@@ -10,7 +10,7 @@
 //!
 //! 随身工具另有 `tool_mod 编号 haste|reinforce 等级`（或 `timber`）、`kit_use 编号 游戏日`、
 //! `tool_dig 编号 硬度等级 方块值`、`tool_attack 编号 基础伤害`、`dummy_hit 木桩 编号 基础伤害`、
-//! `tool_ore 编号 矿石 熔炼产物|-`、`trinket_equip 饰品`、`trinket_unequip 饰品`；
+//! `tool_ore 编号 矿石 熔炼产物|-`；
 //! 后期组：`later_craft 编号 mattock|cleaver 刃 柄 箍`、`later_use 编号 磨损`、
 //! `later_dig 编号 dirt|sand|gravel|wood|rock 硬度等级 方块值`、`later_dismantle 编号`、`shard_smelt 材料`、
 //! `mold_press 形状 有木部件0|1`、`blade_cast 材料 形状`、`melee_equip sword|spear|cleaver`、
@@ -56,7 +56,7 @@ pub use later::{
     AreaBuilderView, AreaLaterView, ArmorLaterView, ArmorPieceView, BlueprintLaterView,
     LaterToolView, LaterView, ProjectionView, SuitLaterView, SuitPartView, ToolsLaterView,
 };
-pub use model::{BagView, DummyView, GearSnapshot, LampView, ToolEvent, ToolView, TrinketView};
+pub use model::{BagView, DummyView, GearSnapshot, LampView, ToolEvent, ToolView};
 pub use mw_gear::Shape;
 pub use mw_wear::{BagTier, Darkness, Dir};
 pub use system::GearSystem;

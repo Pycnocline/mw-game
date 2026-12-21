@@ -30,6 +30,8 @@ pub struct PlayerInv {
     pub off: Inventory,
     /// 合成格：窗口里摆的材料，关窗时退回背包。
     pub grid: Inventory,
+    /// 饰品槽，见 `player_trinkets`。死亡不掉落。
+    pub trinkets: Inventory,
 }
 
 impl Default for PlayerInv {
@@ -50,6 +52,7 @@ impl PlayerInv {
             pack: Inventory::new(0),
             off: Inventory::new(1),
             grid: Inventory::new(GRID_SLOTS),
+            trinkets: Inventory::new(crate::player_trinkets::TRINKET_SLOTS),
         }
     }
 

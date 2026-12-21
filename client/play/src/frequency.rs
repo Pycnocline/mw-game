@@ -20,6 +20,7 @@ impl VoxelGame {
                 f.industry.is_machine(p)
                     || f.industry.is_generator(p)
                     || f.industry.is_meter(p)
+                    || f.is_outage_recorder(p)
                     || self.is_frequency_chest(p)
             })
             .map(|_| p)

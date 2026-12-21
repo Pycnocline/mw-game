@@ -71,6 +71,24 @@ impl Choices {
         self.0.get(&m.recipe_block()?)?.select(m)
     }
 
+    /// 诊断时可考虑的配方：指定的那条可以是任意一条，自动时不含被默认配方盖住的。
+    pub fn candidates<'a>(&'a self, m: &Machine) -> impl Iterator<Item = &'a Recipe> {
+        let pinned = m.recipe_choice();
+        m.recipe_block()
+            .and_then(|b| self.0.get(&b))
+            .into_iter()
+            .flat_map(move |s| {
+                let open = move |rank: &usize, r: &Recipe| {
+                    pinned == Some(r.id) || !s.shadowed.contains(rank)
+                };
+                s.recipes
+                    .iter()
+                    .enumerate()
+                    .filter(move |(rank, r)| open(rank, r))
+                    .map(|(_, r)| r)
+            })
+    }
+
     /// Every recipe the machine's block can run, in table order.
     pub fn recipes(&self, m: &Machine) -> &[Recipe] {
         m.recipe_block()

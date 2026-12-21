@@ -1,8 +1,7 @@
-//! 工具附加状态、饰品栏、修补包台账与木桩的存档编码，接在主存档之后。
+//! 工具附加状态、修补包台账与木桩的存档编码，接在主存档之后。
 
 use crate::extra::ToolExtra;
 use crate::system::GearSystem;
-use mw_gear::tools_accessory_slots::{trinket, Loadout};
 use mw_gear::tools_modular_tools_3::{KitLedger, Mod};
 use mw_gear::tools_tool_material_traits_later::{RegenClock, ToughCounter, TrainingDummy};
 use mw_gear::ToolState;
@@ -12,7 +11,6 @@ use std::collections::BTreeMap;
 /// 恢复出的附加状态。
 pub(crate) struct Ext {
     pub extras: BTreeMap<u32, ToolExtra>,
-    pub loadout: Loadout,
     pub kits: KitLedger,
     pub dummies: BTreeMap<u32, TrainingDummy>,
 }
@@ -31,11 +29,6 @@ pub(crate) fn write(sys: &GearSystem, w: &mut Writer) {
             };
             w.u32(tag).u32(u32::from(level));
         }
-    }
-    let worn = sys.loadout.worn();
-    w.u32(worn.len() as u32);
-    for t in worn {
-        w.str(&t.id);
     }
     let kits = sys.kits.entries();
     w.u32(kits.len() as u32);
@@ -84,13 +77,6 @@ pub(crate) fn read(r: &mut Reader<'_>, tools: &BTreeMap<u32, ToolState>) -> Resu
             return Err("附加状态编号重复".into());
         }
     }
-    let mut loadout = Loadout::default();
-    for _ in 0..r.u32()? {
-        let t = trinket(r.str()?).ok_or("饰品记录无效")?;
-        loadout
-            .equip(t)
-            .map_err(|e| format!("饰品栏记录无效：{e:?}"))?;
-    }
     let mut entries = Vec::new();
     for _ in 0..r.u32()? {
         entries.push((r.u64()?, r.u64()?, r.u32()?));
@@ -112,7 +98,6 @@ pub(crate) fn read(r: &mut Reader<'_>, tools: &BTreeMap<u32, ToolState>) -> Resu
     }
     Ok(Ext {
         extras,
-        loadout,
         kits: KitLedger::from_entries(&entries),
         dummies,
     })

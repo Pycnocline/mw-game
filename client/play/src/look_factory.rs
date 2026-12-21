@@ -44,13 +44,25 @@ fn tank_rows(m: &Machine) -> Vec<TankRow> {
     tanks
 }
 
+fn item_name(items: &ItemRegistry, key: &str) -> String {
+    items
+        .id(key)
+        .and_then(|id| crate::dropped::item_def(items, id.0))
+        .map_or_else(|| key.to_owned(), crate::i18n::item_def_name)
+}
+
 impl VoxelGame {
-    /// 单机读计量表的窗口内容；那里不是计量表为 `None`。
-    pub fn meter_window(&self, pos: BlockPos) -> Option<crate::MachineWindow> {
+    /// 机器窗口的状态行，和准星信息、联机窗口用同一套原因；那里没有机器为 `None`。
+    pub fn machine_status(&self, pos: BlockPos, items: &ItemRegistry) -> Option<String> {
         let factory = self.dim.simulation.state().factory.as_ref()?;
-        factory
-            .industry
-            .is_meter(pos)
+        let w = factory.machine_window(pos, 0)?;
+        Some(status_text(&w, &|key| item_name(items, key)))
+    }
+
+    /// 单机读计量表或断电记录仪的窗口内容；两者都不是为 `None`。
+    pub fn readout_window(&self, pos: BlockPos) -> Option<crate::MachineWindow> {
+        let factory = self.dim.simulation.state().factory.as_ref()?;
+        (factory.industry.is_meter(pos) || factory.is_outage_recorder(pos))
             .then(|| factory.machine_window(pos, 0))?
     }
 
@@ -79,14 +91,9 @@ impl VoxelGame {
             .industry
             .read_machine(pos, tank_rows)
             .unwrap_or_default();
-        let item_name = |key: &str| {
-            items
-                .id(key)
-                .and_then(|id| crate::dropped::item_def(items, id.0))
-                .map_or_else(|| key.to_owned(), crate::i18n::item_def_name)
-        };
+        let item_name = |key: &str| item_name(items, key);
         let mut rows = vec![LookLine::brief(status_text(&w, &item_name))];
-        if w.meter.is_some() {
+        if w.meter.is_some() || w.outages.is_some() {
             return rows;
         }
         rows.extend(progress_text(&w).map(LookLine::detail));

@@ -7,7 +7,10 @@
 
 use crate::configure_route::Route;
 use crate::industry::Industry;
-use mw_mod_factory::{parse_cover, parse_filter, parse_limit, parse_list, parse_node};
+use crate::inline_host::InlineEdit;
+use mw_mod_factory::{
+    parse_cover, parse_filter, parse_inline, parse_limit, parse_list, parse_node,
+};
 use mw_mod_logistics::site::{CoverCfg, Covers};
 use mw_world::BlockPos;
 
@@ -25,6 +28,8 @@ enum Parsed {
     Route(Route),
     /// 机器面件：面序号与要贴的件（`None` 为取下）。
     Cover(u8, Option<CoverCfg>),
+    /// 直插方块的一项设置。
+    Inline(InlineEdit),
 }
 
 impl Industry {
@@ -60,6 +65,9 @@ impl Industry {
             let cfg = c.want.map(|w| self.cover_cfg(w)).transpose()?;
             return Ok(Parsed::Cover(c.face, cfg));
         }
+        if let Some(want) = parse_inline(spec) {
+            return Ok(Parsed::Inline(self.inline_edit(want)?));
+        }
         Err(format!("不认识的设置 {spec}"))
     }
 
@@ -82,6 +90,7 @@ impl Industry {
                 Some(cfg) => Covers::check(face, &cfg).is_ok(),
                 None => face < mw_mod_logistics::site::FACES,
             },
+            Ok(Parsed::Inline(edit)) => self.inline_fits(cell, &edit),
             Err(_) => false,
         }
     }
@@ -94,6 +103,7 @@ impl Industry {
             Parsed::Limit(cap) => self.pipes.set_limit(cell, cap),
             Parsed::Node(kits) => self.pipes.set_node_kits(cell, kits),
             Parsed::Route(op) => return self.configure_route(cell, op),
+            Parsed::Inline(edit) => return self.configure_inline(cell, edit),
             Parsed::Cover(face, Some(cfg)) => {
                 return self
                     .covers
@@ -117,6 +127,9 @@ impl Industry {
                 .map(|&i| items.get(mw_items::ItemId(i)).key.clone())
                 .collect()
         };
+        if self.inline.has(cell) {
+            return self.inline_config_of(cell);
+        }
         if self.pipes().is_route(cell) {
             return self.route_config_of(cell);
         }

@@ -25,6 +25,8 @@ pub enum Region {
     Pack,
     /// 副手格。
     Off,
+    /// 饰品槽，一格一件。
+    Trinket,
     /// 合成成品格，只能取。
     Result,
 }
@@ -42,6 +44,10 @@ pub trait Containers {
     /// 玩家能否把该物品放进这一格。输出格返回 false。
     fn allows(&self, t: Target, _item: ItemId) -> bool {
         t.region != Region::Result
+    }
+    /// 自带放取规则的格子在这里处理点击并返回 `true`，其余走通用的堆叠逻辑。
+    fn click_slot(&mut self, _reg: &ItemRegistry, _t: Target) -> bool {
+        false
     }
     /// Shift 加左键的去向。
     fn quick_move(&mut self, reg: &ItemRegistry, t: Target);
@@ -130,7 +136,10 @@ impl SlotPanel {
             }
             UiEvent::DoubleClick { shift: false } => {
                 self.drag = None;
-                if let Some(t) = self.hit().filter(|t| t.region != Region::Result) {
+                if let Some(t) = self
+                    .hit()
+                    .filter(|t| !matches!(t.region, Region::Result | Region::Trinket))
+                {
                     if let Some((inv, cur)) = ctx.parts(t.region) {
                         collect_to_cursor(reg, inv, cur);
                         record(&mut self.ops, t, KIND_CLICK, 0, 2);

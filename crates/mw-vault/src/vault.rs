@@ -1,7 +1,9 @@
 //! 一张库网里的全部存储：盘架里的盘和外部容器，按优先级存取。
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::{Deref, DerefMut};
 
+use crate::index::{refusal, Access, Index, Mark};
 use crate::media::{Medium, Refusal, Store};
 use crate::Key;
 
@@ -30,11 +32,16 @@ impl Slot {
 
     /// 至少有一条具有写权限的路径才能存入或取出。
     fn writable(&self) -> bool {
-        self.visible()
-            && self
-                .ports
-                .as_ref()
-                .is_none_or(|p| p.values().any(|a| !a.read_only))
+        self.access() == Access::Full
+    }
+
+    fn access(&self) -> Access {
+        match &self.ports {
+            None => Access::Full,
+            Some(p) if p.values().any(|a| !a.read_only) => Access::Full,
+            Some(p) if p.is_empty() => Access::Hidden,
+            Some(_) => Access::ViewOnly,
+        }
     }
 }
 
@@ -46,14 +53,73 @@ pub struct Deposit {
     pub reason: Option<Refusal>,
 }
 
+/// 终端对一张网络库存的读写接口。独立的 [`Vault`] 和世界里的盘架各有一份实现，
+/// 存取顺序都由 [`Index`] 决定。
+pub trait Stock {
+    /// 某种资源的可见总量。
+    fn total(&self, medium: Medium, key: Key) -> u64;
+    /// 全部可见种类及数量。
+    fn listing(&self, medium: Medium) -> BTreeMap<Key, u64>;
+    /// 按优先级存入，装不下的留在来源。
+    fn insert(&mut self, medium: Medium, key: Key, n: u64) -> Deposit;
+    /// 按优先级取出至多 `n`。
+    fn extract(&mut self, medium: Medium, key: Key, n: u64) -> u64;
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Vault {
     slots: BTreeMap<StoreId, Slot>,
+    index: Index,
+}
+
+/// 直接修改一个存储位置的凭据。持有期间该位置不在索引里，放手时按新内容重新登记。
+pub struct StoreMut<'a> {
+    vault: &'a mut Vault,
+    id: StoreId,
+}
+
+impl<'a> StoreMut<'a> {
+    fn new(vault: &'a mut Vault, id: StoreId) -> Self {
+        vault.track(id, false);
+        Self { vault, id }
+    }
+}
+
+impl Deref for StoreMut<'_> {
+    type Target = Store;
+
+    fn deref(&self) -> &Store {
+        &self.vault.slots[&self.id].store
+    }
+}
+
+impl DerefMut for StoreMut<'_> {
+    fn deref_mut(&mut self) -> &mut Store {
+        let slot = self.vault.slots.get_mut(&self.id);
+        &mut slot.expect("凭据只在位置存在时发放").store
+    }
+}
+
+impl Drop for StoreMut<'_> {
+    fn drop(&mut self) {
+        self.vault.track(self.id, true);
+    }
 }
 
 impl Vault {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// 按当前状态登记或撤掉一个位置。改动权限或内容前撤掉，改完再登记。
+    fn track(&mut self, id: StoreId, on: bool) {
+        if let Some(s) = self.slots.get(&id) {
+            if on {
+                self.index.add(id, &s.store, s.access());
+            } else {
+                self.index.remove(id, &s.store, s.access());
+            }
+        }
     }
 
     /// 插入一张盘。编号已存在返回 `false`，原内容不动。
@@ -62,15 +128,15 @@ impl Vault {
             return false;
         }
         self.slots.insert(id, Slot { store, ports: None });
+        self.track(id, true);
         true
     }
 
     /// 取下一张盘，内容随盘带走，插回任一盘架原样可见。
     pub fn remove_disk(&mut self, id: StoreId) -> Option<Store> {
-        match self.slots.get(&id) {
-            Some(s) if s.ports.is_none() => self.slots.remove(&id).map(|s| s.store),
-            _ => None,
-        }
+        self.slots.get(&id).filter(|s| s.ports.is_none())?;
+        self.track(id, false);
+        self.slots.remove(&id).map(|s| s.store)
     }
 
     /// 用一个接口接入外部容器。容器首次出现时用 `container` 建立，
@@ -82,6 +148,7 @@ impl Vault {
         access: PortAccess,
         container: impl FnOnce() -> Store,
     ) {
+        self.track(id, false);
         let slot = self.slots.entry(id).or_insert_with(|| Slot {
             store: container(),
             ports: Some(BTreeMap::new()),
@@ -89,92 +156,63 @@ impl Vault {
         if let Some(ports) = slot.ports.as_mut() {
             ports.insert(port, access);
         }
+        self.track(id, true);
     }
 
     /// 拆掉一个接口。最后一个接口断开后容器从网络里消失，内容不删，重连后回来。
     pub fn detach(&mut self, id: StoreId, port: PortId) {
+        self.track(id, false);
         if let Some(ports) = self.slots.get_mut(&id).and_then(|s| s.ports.as_mut()) {
             ports.remove(&port);
         }
+        self.track(id, true);
     }
 
     /// 容器自己的内容变化时由容器通知网络，不做周期扫描。
-    pub fn container_mut(&mut self, id: StoreId) -> Option<&mut Store> {
-        self.slots
-            .get_mut(&id)
-            .filter(|s| s.ports.is_some())
-            .map(|s| &mut s.store)
+    /// 每次调用都重新登记整个容器，耗时与种类数成正比，多项变化应合并到一次凭据里。
+    pub fn container_mut(&mut self, id: StoreId) -> Option<StoreMut<'_>> {
+        self.slots.get(&id).filter(|s| s.ports.is_some())?;
+        Some(StoreMut::new(self, id))
     }
 
     pub fn store(&self, id: StoreId) -> Option<&Store> {
         self.slots.get(&id).map(|s| &s.store)
     }
 
-    pub fn store_mut(&mut self, id: StoreId) -> Option<&mut Store> {
-        self.slots
-            .get_mut(&id)
-            .filter(|s| s.ports.is_none())
-            .map(|s| &mut s.store)
-    }
-
-    fn visible_of(&self, medium: Medium) -> impl Iterator<Item = &Slot> {
-        self.slots
-            .values()
-            .filter(move |s| s.visible() && s.store.medium == medium)
+    pub fn store_mut(&mut self, id: StoreId) -> Option<StoreMut<'_>> {
+        self.slots.get(&id).filter(|s| s.ports.is_none())?;
+        Some(StoreMut::new(self, id))
     }
 
     /// 网络里某种资源的可见总量。只读来源也计入，同一容器只计一次。
     pub fn total(&self, medium: Medium, key: Key) -> u64 {
-        self.visible_of(medium).map(|s| s.store.count(key)).sum()
+        self.index.total(medium, key)
     }
 
     /// 制作规划只使用实际可取出的库存。终端的可见清单仍包括只读来源。
     pub fn available(&self) -> BTreeMap<(Medium, Key), u64> {
-        let mut out = BTreeMap::new();
-        for slot in self
-            .slots
-            .values()
-            .filter(|s| s.writable() && !s.store.read_only)
-        {
-            for (k, n) in slot.store.contents() {
-                let count = out.entry((slot.store.medium, k)).or_insert(0u64);
-                *count = count.saturating_add(n);
-            }
-        }
-        out
+        self.index.available()
     }
 
     /// 全部可见种类及数量，终端据此列表。
     pub fn listing(&self, medium: Medium) -> BTreeMap<Key, u64> {
-        let mut out = BTreeMap::new();
-        for s in self.visible_of(medium) {
-            for (k, n) in s.store.contents() {
-                *out.entry(k).or_insert(0) += n;
-            }
-        }
-        out
+        self.index.listing(medium)
     }
 
     /// 存入：先按优先级从高到低，同优先级里已有该种资源的优先，再按编号升序。
     /// 可以分给多处，装不下的留在来源。
     pub fn insert(&mut self, medium: Medium, key: Key, n: u64) -> Deposit {
-        let mut order: Vec<(StoreId, i8, bool)> = self
-            .slots
-            .iter()
-            .filter(|(_, s)| s.writable() && s.store.medium == medium)
-            .map(|(&id, s)| (id, s.store.priority, s.store.count(key) > 0))
-            .collect();
-        order.sort_by_key(|&(id, p, has)| (std::cmp::Reverse(p), !has, id));
         let mut left = n;
-        for (id, _, _) in order {
-            if left == 0 {
+        while left > 0 {
+            let Some(id) = self.index.next_deposit(medium, key) else {
                 break;
-            }
-            if let Some(s) = self.slots.get_mut(&id) {
-                left -= s.store.insert(key, left).taken;
-            }
+            };
+            left -= self.change(id, key, |s| s.insert(key, left).taken);
         }
-        let reason = (left > 0).then(|| self.why_not(medium, key));
+        let reason = (left > 0).then(|| {
+            let seen = self.slots.values().filter(|s| s.visible());
+            refusal(seen.map(|s| (s.writable(), &s.store)), medium, key)
+        });
         Deposit {
             stored: n - left,
             rest: left,
@@ -182,42 +220,26 @@ impl Vault {
         }
     }
 
-    /// 没存完时的整体原因：优先报总量或种类，其次只读，最后是白名单不收。
-    fn why_not(&self, medium: Medium, key: Key) -> Refusal {
-        let mut found = Refusal::NotAllowed;
-        for s in self.visible_of(medium) {
-            if !s.writable() {
-                found = Refusal::ReadOnly;
-            } else if let Some(r) = s.store.room_for(key, 1).reason {
-                if r != Refusal::NotAllowed {
-                    return r;
-                }
-            }
-        }
-        found
-    }
-
     /// 取出：先按优先级从低到高，同优先级按编号升序。高优先级通常是专用盘或缓冲区，
     /// 从低处先取能让它们保持满仓。只读来源取不出。
     pub fn extract(&mut self, medium: Medium, key: Key, n: u64) -> u64 {
-        let mut order: Vec<(StoreId, i8)> = self
-            .slots
-            .iter()
-            .filter(|(_, s)| s.writable() && s.store.medium == medium && s.store.count(key) > 0)
-            .map(|(&id, s)| (id, s.store.priority))
-            .collect();
-        order.sort_by_key(|&(id, p)| (p, id));
         let mut got = 0;
-        for (id, _) in order {
-            if got == n {
+        while got < n {
+            let Some(id) = self.index.next_withdraw(medium, key) else {
                 break;
-            }
-            got += self
-                .slots
-                .get_mut(&id)
-                .map_or(0, |s| s.store.extract(key, n - got));
+            };
+            got += self.change(id, key, |s| s.extract(key, n - got));
         }
         got
+    }
+
+    /// 就地改一个位置里的一种资源，并同步索引。
+    fn change(&mut self, id: StoreId, key: Key, f: impl FnOnce(&mut Store) -> u64) -> u64 {
+        let slot = self.slots.get_mut(&id).expect("索引只指向现有位置");
+        let before = Mark::of(&slot.store, key);
+        let n = f(&mut slot.store);
+        self.index.moved(id, &slot.store, key, before);
+        n
     }
 
     /// 可见的存储编号，供诊断和界面。
@@ -227,5 +249,23 @@ impl Vault {
             .filter(|(_, s)| s.visible())
             .map(|(&id, _)| id)
             .collect()
+    }
+}
+
+impl Stock for Vault {
+    fn total(&self, medium: Medium, key: Key) -> u64 {
+        Vault::total(self, medium, key)
+    }
+
+    fn listing(&self, medium: Medium) -> BTreeMap<Key, u64> {
+        Vault::listing(self, medium)
+    }
+
+    fn insert(&mut self, medium: Medium, key: Key, n: u64) -> Deposit {
+        Vault::insert(self, medium, key, n)
+    }
+
+    fn extract(&mut self, medium: Medium, key: Key, n: u64) -> u64 {
+        Vault::extract(self, medium, key, n)
     }
 }

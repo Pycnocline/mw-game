@@ -180,6 +180,7 @@ impl FactoryHost {
         self.state
             .advance(dt)
             .map_err(|e| anyhow!("factory advance {e}"))?;
+        self.state.craft_sites(&self.mirror, &mut self.containers);
         let back = self
             .sync_chests
             .write_back(&self.containers, &mut chest_source::ServerChests(server));
