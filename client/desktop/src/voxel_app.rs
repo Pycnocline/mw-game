@@ -126,6 +126,7 @@ impl Play {
         self.sync_overlay();
         let notice = self.notices.current(now).map(str::to_owned);
         self.update_look(&out, input.movement.sneak);
+        let cargo = self.cargo_marks();
         let perf = (
             self.present.as_str(),
             self.display.frame_ms,
@@ -133,7 +134,7 @@ impl Play {
         );
         let mut hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref(), perf);
         self.finish_hud(&mut hud, &out);
-        let (marks, (eye, forward)) = (self.frame_marks(&out), self.camera_view(&out));
+        let (marks, (eye, forward)) = (self.frame_marks(&out, cargo), self.camera_view(&out));
         view::set_drops(&mut self.gpu, &self.game, &out.actors);
         let ctx = self.gui.egui_ctx().clone();
         let mut raw = self.gui.take_egui_input(&self.window);

@@ -83,6 +83,11 @@ impl Industry {
         &self.fluid_pipes
     }
 
+    /// 管里所有在途货现在的位置，画面读。
+    pub fn pipe_cargo(&self) -> Vec<mw_mod_logistics::site::CargoPlace> {
+        self.pipes.cargo_places(self.shop.factory.plant.now_ms())
+    }
+
     /// 管线状态，测试和界面读。
     pub fn pipes(&self) -> &Pipes {
         &self.pipes

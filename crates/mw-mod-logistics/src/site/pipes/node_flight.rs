@@ -31,6 +31,10 @@ pub struct NodeCargo {
     pub node: BlockPos,
     /// 货所在的管格。
     pub at: BlockPos,
+    /// 货从哪一格来：路径上一格，第一格时是节点。
+    pub from: BlockPos,
+    /// 货往哪一格去：路径下一格，最后一格时是目的地。
+    pub to: BlockPos,
     /// 在这一格里走了千分之几。
     pub permille: u32,
     /// 这包货的物品和件数。
@@ -54,7 +58,7 @@ pub(super) fn travel_ms(path: &[(BlockPos, u8)], kits: u8) -> u64 {
 }
 
 impl Flight {
-    fn place(&self, now_ms: u64) -> Option<(BlockPos, u32)> {
+    fn place(&self, now_ms: u64, node: BlockPos) -> Option<(BlockPos, BlockPos, BlockPos, u32)> {
         let len = self.path.len() as u64;
         if len == 0 {
             return None;
@@ -62,7 +66,10 @@ impl Flight {
         let span = self.arrive_ms.saturating_sub(self.depart_ms).max(1);
         let done = now_ms.clamp(self.depart_ms, self.arrive_ms) - self.depart_ms;
         let at = (done * len * 1000 / span).min(len * 1000 - 1);
-        Some((self.path[(at / 1000) as usize], (at % 1000) as u32))
+        let i = (at / 1000) as usize;
+        let from = i.checked_sub(1).map_or(node, |j| self.path[j]);
+        let to = self.path.get(i + 1).copied().unwrap_or(self.dest);
+        Some((self.path[i], from, to, (at % 1000) as u32))
     }
 }
 
@@ -112,10 +119,12 @@ impl Pipes {
             .chain(parked)
             .flat_map(|(node, list)| {
                 list.iter().filter_map(move |f| {
-                    let (at, permille) = f.place(now_ms)?;
+                    let (at, from, to, permille) = f.place(now_ms, node)?;
                     Some(NodeCargo {
                         node,
                         at,
+                        from,
+                        to,
                         permille,
                         stack: f.stack,
                     })

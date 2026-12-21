@@ -276,6 +276,7 @@ impl Pipes {
     }
 }
 
+mod cargo_view;
 mod drive;
 mod ends;
 mod filter;
@@ -292,6 +293,7 @@ mod special;
 mod tree_settings;
 mod trees;
 mod trees_codec;
+pub use cargo_view::CargoPlace;
 use ends::{give_back, WorldEnds};
 pub use filter::FilterError;
 pub use lists::{MAX_EXITS, MAX_ITEMS};

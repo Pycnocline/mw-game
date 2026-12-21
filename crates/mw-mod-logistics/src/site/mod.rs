@@ -13,7 +13,7 @@ mod transit;
 pub use conduits::{Conduits, LabelerAction};
 pub use containers::{ChestAccess, Containers, CHEST_SLOTS};
 pub use fluid_pipes::FluidPipes;
-pub use pipes::{FilterError, NodeCargo, Pipes, MAX_EXITS, MAX_ITEMS};
+pub use pipes::{CargoPlace, FilterError, NodeCargo, Pipes, MAX_EXITS, MAX_ITEMS};
 /// 传输节点最多装的提速件数。
 pub const MAX_KITS: u8 = mw_logistics::logistics_transfer_nodes::BOOST_MAX;
 pub use tanks::{Cell, Tanks, COLUMN_MAX};
