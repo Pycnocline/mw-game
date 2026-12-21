@@ -33,5 +33,7 @@ fn waypoints_survive_a_reopen_per_dimension_and_clean_state_writes_nothing() {
     let gen = game.with_save_store(|s| s.generation()).unwrap();
     assert!(overlay.flush_waypoints(&mut game).is_none());
     assert_eq!(game.with_save_store(|s| s.generation()).unwrap(), gen);
-    std::fs::remove_dir_all(dir).unwrap();
+    // Windows 不允许删掉还开着的存档文件：先关游戏，清理临时目录失败不算测试失败。
+    drop(game);
+    let _ = std::fs::remove_dir_all(dir);
 }
