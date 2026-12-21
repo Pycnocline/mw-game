@@ -5,7 +5,7 @@
 # 结果：最后一行打印合并后的档案路径（原生路径格式），供 RUSTFLAGS=-Cprofile-use=<路径> 使用。
 #
 # 原则：
-#   - 训练只用无界面场景（CI 运行器没有显卡）：世界生成与流式加载、真实游戏帧、服务端黑盒收发。
+#   - 训练只用无界面场景（CI 运行器没有显卡）：世界生成与流式加载、真实游戏帧、展示世界的工厂与物流、服务端黑盒收发。
 #   - 训练与最终构建必须在同一个工作区里做，函数名才对得上；因此客户端与服务端各训练一次。
 #   - 训练构建单独放在临时目录，不污染 target 缓存；显式指定 --target，构建脚本与宏不被插桩。
 #   - 档案数据与平台相关，所以三个平台各在本平台收数据。macOS 通用包的两半共用 Apple 芯片的档案。
@@ -58,7 +58,8 @@ exe=""
 step() { echo "== PGO 训练：$*" >&2; }
 
 if [[ "$kind" == client ]]; then
-    cargo build --release --locked --target "$host" -p mw-play --example load_bench --example mem_slope
+    cargo build --release --locked --target "$host" -p mw-play --example load_bench --example mem_slope \
+        -p mw-showcase --bin mw-showcase --example mega_probe
     # 世界生成、地形流式加载、连续探索（含多线程与冷热缓存）。
     step "加载与探索"
     "$bin/examples/load_bench$exe" --mode headless --runs 3 --explore-secs 20 --threads 2 \
@@ -66,6 +67,15 @@ if [[ "$kind" == client ]]; then
     # 真实游戏帧与被动生物。
     step "游戏帧"
     "$bin/examples/mem_slope$exe" --ticks 600 > /dev/null
+    # 工业与物流是 CPU 大头：展示世界生成器在真实游戏里搭起运转的工厂、物流、调度、发电与反应堆分区，
+    # 探针再读同一份存档，按帧推进万级以内的设备，覆盖工业求解、管网与供电。
+    step "展示世界工厂"
+    show="$(mktemp -d)"
+    "$bin/mw-showcase$exe" --out "$show/show" --mega 3000 --run-ms 30000 > /dev/null
+    step "展示世界帧推进"
+    "$bin/examples/mega_probe$exe" --world "$show/show/world" --threads 2 --fps 60 \
+        --warmup 60 --frames 300 --radius-h 6 --radius-v 3 > /dev/null
+    rm -rf "$show"
 else
     cargo build --release --locked --target "$host" --bin mw-network --example publish_curve
     step "联机发布"
