@@ -43,7 +43,8 @@ impl VoxelGame {
                 out.mining = MiningEvent::Idle;
             }
         }
-        // 移动由本机走、服务端按速度预算核对，弹跳垫在这里起作用。
+        // 移动由本机走、服务端核对位姿，升降台与弹跳垫在这里起作用。
+        self.tick_lift(&out.report);
         if let Some(landing) = out.report.landed {
             self.bounce_on_pad(&landing);
         }
