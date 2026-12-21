@@ -43,12 +43,56 @@ fn decode(bytes: &[u8]) -> Result<Vec<ChunkPos>> {
         .collect())
 }
 
-/// 读存档里的清单：没有则为空，损坏拒绝开服。
-pub(super) fn load(store: &mut dyn StateStore) -> Result<Vec<ChunkPos>> {
+/// 读存档里的清单：没有这个域（单机存档、旧服务端存档）为 `None`，损坏拒绝开服。
+pub(super) fn load(store: &mut dyn StateStore) -> Result<Option<Vec<ChunkPos>>> {
     match store.read_state(CHUNKS_STATE)? {
-        Some(bytes) => decode(&bytes).map_err(|e| anyhow!("{CHUNKS_STATE} 存档域损坏：{e}")),
-        None => Ok(Vec::new()),
+        Some(bytes) => decode(&bytes)
+            .map(Some)
+            .map_err(|e| anyhow!("{CHUNKS_STATE} 存档域损坏：{e}")),
+        None => Ok(None),
     }
+}
+
+/// 存档里区域文件的坐标：目录里 `r.X.Y.Z[.代].mwr` 的文件。
+fn region_files(dir: &std::path::Path) -> Vec<[i32; 3]> {
+    let mut out = BTreeSet::new();
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let parts: Vec<_> = name.split('.').collect();
+        if parts.len() < 5 || parts[0] != "r" || parts.last() != Some(&"mwr") {
+            continue;
+        }
+        if let (Ok(x), Ok(y), Ok(z)) = (parts[1].parse(), parts[2].parse(), parts[3].parse()) {
+            out.insert([x, y, z]);
+        }
+    }
+    out.into_iter().collect()
+}
+
+impl FactoryHost {
+    /// 存档里没有区块清单时（单机存档第一次交给服务端）扫一遍区域文件，找出含工厂方块的区块。
+    /// 只看调色板，不逐格扫描；读不出的区块跳过，不挡开服。
+    pub(super) fn scan_saved(&self, store: &mut mw_save::DirStore) -> Vec<ChunkPos> {
+        use mw_save::ChunkStore;
+        let is_container = |id| self.containers.is_container_block(id);
+        let mut out = Vec::new();
+        for r in region_files(store.dir()) {
+            for (dx, dy, dz) in region_offsets() {
+                let pos = ChunkPos::new(r[0] * 8 + dx, r[1] * 8 + dy, r[2] * 8 + dz);
+                if let Ok(Some(chunk)) = store.get(pos) {
+                    if self.state.chunk_has_factory(&chunk, &is_container) {
+                        out.push(pos);
+                    }
+                }
+            }
+        }
+        out
+    }
+}
+
+/// 一个区域里的 8×8×8 个区块偏移。
+fn region_offsets() -> impl Iterator<Item = (i32, i32, i32)> {
+    (0..8).flat_map(|x| (0..8).flat_map(move |y| (0..8).map(move |z| (x, y, z))))
 }
 
 impl FactoryHost {

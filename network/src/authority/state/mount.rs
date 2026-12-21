@@ -49,6 +49,36 @@ impl AuthorityState {
         self.install(pos, loader.load(pos)?)
     }
 
+    /// 同 [`Self::ensure_resident`]，一批区块共用一次存档打开。返回成功登记的个数，
+    /// 读不出的区块只记一行，不挡其余的。
+    pub(in crate::authority) fn ensure_resident_many(
+        &mut self,
+        list: &[ChunkPos],
+        mut progress: impl FnMut(&mut Self, usize),
+    ) -> Result<usize> {
+        let loader =
+            self.loaders.get(&self.cur_dim).cloned().ok_or_else(|| {
+                anyhow!("no chunk source for dimension {}", self.cur_dim.as_str())
+            })?;
+        let mut store = loader.open_store()?;
+        let mut loaded = 0;
+        for (i, pos) in list.iter().enumerate() {
+            if self.publications.read().unwrap().contains_key(pos) {
+                loaded += 1;
+                continue;
+            }
+            match loader
+                .load_in(&mut store, *pos)
+                .and_then(|chunk| self.install(*pos, chunk))
+            {
+                Ok(()) => loaded += 1,
+                Err(e) => eprintln!("mw-network: 区块 {pos:?} 没能登记为常驻：{e}"),
+            }
+            progress(self, i + 1);
+        }
+        Ok(loaded)
+    }
+
     fn install(&mut self, pos: ChunkPos, chunk: Chunk) -> Result<()> {
         if self.publications.read().unwrap().contains_key(&pos) {
             return Ok(());

@@ -74,17 +74,26 @@ impl AuthorityState {
         let Some(list) = self.factory.as_mut().map(|f| f.take_resume()) else {
             return Ok(0);
         };
-        let mut loaded = 0;
-        for (i, pos) in list.iter().enumerate() {
-            match self.ensure_resident(*pos) {
-                Ok(()) => loaded += 1,
-                Err(e) => eprintln!("mw-network: 工厂区块 {pos:?} 没能登记为常驻：{e}"),
+        let started = std::time::Instant::now();
+        let mut failed = None;
+        let loaded = self.ensure_resident_many(&list, |st, done| {
+            if done % 256 == 0 {
+                if let Err(e) = st.sync_factory() {
+                    failed.get_or_insert(e);
+                }
             }
-            if (i + 1) % 256 == 0 {
-                self.sync_factory()?;
-            }
+        })?;
+        if let Some(e) = failed {
+            return Err(e);
         }
         self.sync_factory()?;
+        if !list.is_empty() {
+            eprintln!(
+                "mw-network: 工厂区块 {loaded}/{} 个已登记为常驻，用时 {:?}",
+                list.len(),
+                started.elapsed()
+            );
+        }
         Ok(loaded)
     }
 

@@ -143,8 +143,9 @@ async fn a_far_machine_chunk_is_resident_again_after_a_restart_without_visitors(
 
     let up = start(&dir, &id).await?;
     up.client.fetch_spawn(Mode::Tcp).await?;
-    // 没有人走近之前，远处区块没驻留，镜像里没有机器。
-    assert_eq!(machine_ore(&up).await?, None);
+    // 存档里还没有工厂区块清单（单机存档第一次交给服务端）：开服扫描补上，
+    // 没人走近远处区块，机器也已登记为常驻。
+    assert_eq!(machine_ore(&up).await?, Some(0));
     up.client.prepare_chunk(Mode::Tcp, FAR_CHUNK).await?;
     for _ in 0..2 {
         up.auth.tick()?;

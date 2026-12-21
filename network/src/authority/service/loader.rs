@@ -77,10 +77,14 @@ impl Loader {
         let mut catalog = GeneratorCatalog::new();
         catalog
             .register(1, move |seed, preset| {
-                if preset != DEFAULT_PRESET {
-                    return Err(format!("unsupported preset {preset}"));
+                match preset {
+                    DEFAULT_PRESET => Ok(restore_world(seed, palette.clone(), overrides.clone())),
+                    // 展示世界等单机存档钉选的超平坦预设，服务端同样能续生成。
+                    mw_worldgen::FLAT_PRESET => {
+                        Ok(mw_worldgen::WorldGen::flat(seed, palette.clone()))
+                    }
+                    _ => Err(format!("unsupported preset {preset}")),
                 }
-                Ok(restore_world(seed, palette.clone(), overrides.clone()))
             })
             .map_err(anyhow::Error::msg)?;
         let generator = catalog.create(&pin, seed).map_err(anyhow::Error::msg)?;
@@ -93,8 +97,19 @@ impl Loader {
         })
     }
     pub(in crate::authority) fn load(&self, p: ChunkPos) -> Result<Chunk> {
-        let mut store = DirStore::open_readonly(&self.dir, &self.registry)?;
+        self.load_in(&mut self.open_store()?, p)
+    }
+
+    /// 只读打开该维度的存档。要连续读很多区块时只开一次，再用 [`Self::load_in`]：
+    /// 每次重新打开要重读区域文件，万台规模的区域一次就要两百多毫秒。
+    pub(in crate::authority) fn open_store(&self) -> Result<DirStore> {
+        let store = DirStore::open_readonly(&self.dir, &self.registry)?;
         ensure!(store.problems().is_empty(), "ambiguous save generation");
+        Ok(store)
+    }
+
+    /// 同 [`Self::load`]，复用已打开的存档。
+    pub(in crate::authority) fn load_in(&self, store: &mut DirStore, p: ChunkPos) -> Result<Chunk> {
         let saved = match &self.slug {
             Some(slug) => store.in_dimension(slug, |s| s.read_checked(p))?,
             None => store.read_checked(p)?,

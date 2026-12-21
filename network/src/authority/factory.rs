@@ -46,12 +46,15 @@ impl FactoryHost {
         }
         let (items, recipes) = super::pack_wire::build(plan)?;
         let rev = domain::load_rev(store)?;
-        let resume = chunks::load(store)?;
+        let saved_chunks = chunks::load(store)?;
         let clock = clock::load(store)?.unwrap_or(now_ms);
         let mut host = Self::open(registry, items, &recipes, seed, Some(store), clock);
         if let Some(h) = host.as_mut() {
             h.rev = rev;
-            h.resume = resume;
+            h.resume = match saved_chunks {
+                Some(list) => list,
+                None => h.scan_saved(store),
+            };
         }
         Ok(host)
     }
@@ -253,5 +256,7 @@ mod replay_chest_tests;
 mod replay_clock_tests;
 #[cfg(test)]
 mod replay_equivalence_tests;
+#[cfg(test)]
+mod scan_tests;
 #[cfg(test)]
 mod tests;
