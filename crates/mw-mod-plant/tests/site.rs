@@ -132,7 +132,10 @@ fn built() -> (Grid, PlantSite) {
 }
 
 fn run(world: &Grid, site: &mut PlantSite, io: &mut Io, ms: u64) {
-    site.advance(world, ms, |_| 5, io);
+    for _ in 0..ms / 50 {
+        site.recheck(world);
+        site.run(50, |_| 5, io);
+    }
 }
 
 #[test]

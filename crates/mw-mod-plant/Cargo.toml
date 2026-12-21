@@ -10,5 +10,6 @@ mw-enclosure.workspace = true
 mw-machine.workspace = true
 mw-plant-hall = { path = "../mw-plant-hall" }
 mw-plant-line = { path = "../mw-plant-line" }
+mw-power.workspace = true
 mw-runtime.workspace = true
 mw-world.workspace = true

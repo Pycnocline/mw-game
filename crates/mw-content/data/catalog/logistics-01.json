@@ -257,7 +257,10 @@
       "tier": "单档",
       "role": "18 格，按三位频码共享一份库存",
       "origin": "frequency-storage",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:freq_chest"
+      ]
     },
     {
       "file": "content",

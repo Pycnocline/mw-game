@@ -1,0 +1,95 @@
+//! 厂房部件的方块名与暂定数值。方块表里没有的名字不会进对照表。
+
+use mw_machine::{FluidIo, Mode, Recipe};
+use mw_mod_plant::{Catalog, DeviceSpec, Part, PortKind};
+use mw_plant_hall::{Capability, HallType};
+use mw_world::BlockRegistry;
+
+use crate::Industry;
+
+/// 晶圆厂终端。
+const TERMINAL: &str = "base:plant_terminal_wafer";
+/// 每块过滤单元的风量（暂定）。
+const FILTER_AIRFLOW: u64 = 500;
+/// 制芯片工时（暂定），单位毫秒。
+const CHIP_MS: u64 = 8000;
+/// 每档设备每秒用电（暂定），乘以档位。
+const CHIP_POWER_PER_TIER: u64 = 20;
+/// 每批耗蒸馏水（暂定），单位毫升。
+const CHIP_WATER_ML: u32 = 100;
+/// 晶圆厂开工最低洁净度。
+const WAFER_CLEAN: u8 = 90;
+
+/// 按方块名与当前物品表装配对照表。
+pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalog {
+    let mut out = Catalog {
+        halls: vec![HallType {
+            name: "wafer".into(),
+            min_cleanliness: WAFER_CLEAN,
+            needs: Vec::new(),
+        }],
+        ..Catalog::default()
+    };
+    let mut put = |name: &str, part: Part| {
+        if let Some(id) = blocks.lookup(name) {
+            out.parts.insert(id, part);
+        }
+    };
+    put(TERMINAL, Part::Terminal(0));
+    put("base:cleanroom_panel", Part::Wall);
+    put("base:cleanroom_door", Part::Door { open: false });
+    put("base:cleanroom_door_open", Part::Door { open: true });
+    for grade in 1..=3 {
+        let filter = Part::Provider {
+            capability: Capability::Filter(grade),
+            amount: FILTER_AIRFLOW,
+            shell: true,
+        };
+        put(&format!("base:plant_filter_t{grade}"), filter);
+    }
+    put("base:port_item_in", Part::Port(PortKind::In));
+    put("base:port_item_out", Part::Port(PortKind::Out));
+    for tier in 1..=7 {
+        put(
+            &format!("base:port_fluid_in_t{tier}"),
+            Part::Port(PortKind::In),
+        );
+        put(
+            &format!("base:port_energy_t{tier}"),
+            Part::Port(PortKind::Power),
+        );
+    }
+    let item = |key: &str| industry.items().id(key).map(|i| i.0);
+    let water = industry.shop.fluid_id("distilled_water");
+    for tier in 3..=6_u32 {
+        let generation = tier - 1;
+        let wafer = item(&format!("wafer_g{generation}"));
+        let chip = item(&format!("chip_g{generation}"));
+        let (Some(wafer), Some(chip), Some(water)) = (wafer, chip, water) else {
+            continue;
+        };
+        let Some(block) = blocks.lookup(&format!("base:wafer_stepper_t{tier}")) else {
+            continue;
+        };
+        out.parts.insert(block, Part::Device(out.devices.len()));
+        out.devices.push(DeviceSpec {
+            model: format!("wafer_stepper_t{tier}"),
+            recipe: Recipe {
+                id: generation,
+                min_tier: tier as u8,
+                inputs: vec![(wafer, 1)],
+                outputs: vec![(chip, 8)],
+                fluids: FluidIo {
+                    inputs: vec![(water, CHIP_WATER_ML)],
+                    ..FluidIo::default()
+                },
+                modes: vec![Mode {
+                    duration_ms: CHIP_MS,
+                    power: CHIP_POWER_PER_TIER * u64::from(tier),
+                }],
+            },
+            graded: true,
+        });
+    }
+    out
+}
