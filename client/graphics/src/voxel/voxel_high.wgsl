@@ -47,8 +47,9 @@ fn displaced(i: In, origin: vec3<f32>) -> vec3<f32> {
     var p = i.pos + origin;
     let t = g.eye_time.w;
     if ((i.a.w >> 2u) & 1u) != 0u {
-        p.x += sin(t * 1.7 + p.z * 0.9 + p.y) * 0.04;
-        p.z += cos(t * 1.3 + p.x * 0.8) * 0.04;
+        let gust = 0.6 + 0.4 * sin(t * 0.35 + p.x * 0.05 + p.z * 0.04);
+        p.x += (sin(t * 1.7 + p.z * 0.9 + p.y) * 0.05 + sin(t * 3.1 + p.x * 1.7) * 0.015) * gust;
+        p.z += cos(t * 1.3 + p.x * 0.8) * 0.05 * gust;
     }
     if ((i.a.w >> 2u) & 2u) != 0u {
         p.y += sin(t * 1.1 + p.x * 0.7 + p.z * 0.5) * 0.03 - 0.1;
@@ -103,13 +104,52 @@ fn visibility(p: vec3<f32>, bias: f32) -> f32 {
 
 fn sky_colour(dir: vec3<f32>) -> vec3<f32> {
     let up = clamp(dir.y, 0., 1.);
-    var c = mix(g.horizon.rgb, g.zenith.rgb, pow(up, 0.55));
+    var c = mix(g.horizon.rgb, g.zenith.rgb, pow(up, 0.45));
     let s = max(dot(dir, g.sun.xyz), 0.);
-    return c + vec3(1., 0.85, 0.6) * (pow(s, 900.) * 2. + pow(s, 12.) * 0.18 * g.sun.w);
+    // Warm haze around the sun, a hard disc in the middle.
+    return c + vec3(1., 0.8, 0.5) * (pow(s, 1200.) * 2.5 + pow(s, 8.) * 0.22 * g.sun.w + pow(s, 3.) * 0.05 * g.sun.w);
 }
 
 fn hash(p: vec2<f32>) -> f32 {
     return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+fn vnoise(p: vec2<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let u = f * f * (3. - 2. * f);
+    return mix(mix(hash(i), hash(i + vec2(1., 0.)), u.x),
+               mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), u.x), u.y);
+}
+
+fn fbm(p: vec2<f32>) -> f32 {
+    var a = 0.5;
+    var q = p;
+    var v = 0.;
+    for (var k = 0; k < 5; k++) {
+        v += a * vnoise(q);
+        q = q * 2.03 + vec2(17.1, 9.2);
+        a *= 0.5;
+    }
+    return v;
+}
+
+// Soft drifting cloud deck: a lit top with a shaded underside, tinted by the sun.
+fn clouds(dir: vec3<f32>, base: vec3<f32>) -> vec3<f32> {
+    if dir.y < 0.02 { return base; }
+    let t = g.eye_time.w;
+    let plane = dir.xz / (dir.y + 0.25);
+    let p = plane * 2.2 + vec2(t * 0.012, t * 0.004);
+    let n = fbm(p);
+    let cover = smoothstep(0.40, 0.66, n);
+    // Sample a little toward the sun to darken the cloud's far side.
+    let toward = fbm(p + g.sun.xz * 0.12);
+    let shade = clamp(0.55 + (n - toward) * 3., 0.35, 1.);
+    let lit = mix(vec3(0.62, 0.68, 0.8), vec3(1., 0.97, 0.92), shade);
+    let tint = lit * mix(vec3(0.35, 0.38, 0.5), vec3(1., 0.97, 0.94), g.sun.w);
+    // Thin out toward the horizon so the deck fades into the haze.
+    let fade = smoothstep(0.04, 0.4, dir.y);
+    return mix(base, tint, cover * 0.92 * fade);
 }
 
 // Light shafts: march from the eye to the fragment and count sunlit samples.
@@ -136,12 +176,26 @@ fn lit_colour(i: Out, tex: vec4<f32>) -> vec3<f32> {
     let base = mix(0.07, 1., pow(ambient, 1.35));
     let sun = max(dot(n, g.sun.xyz), 0.) * i.light.z * g.sun.w;
     let direct = sun * visibility(i.world + n * 0.04, 0.0006);
-    let warm = vec3(1., 0.93, 0.82) * i.light.x + vec3(1.) * (1. - i.light.x);
-    let sun_tint = vec3(1., 0.96, 0.88);
-    let light = base * (0.62 + 0.5 * direct) * sun_tint;
-    let c = tex.rgb * light * i.shade * mix(vec3(1.), warm, 0.5);
-    let f = smoothstep(g.range.x, g.range.y, distance(i.world, g.eye_time.xyz));
-    return mix(c, g.fog.rgb, f);
+    // Lantern light is a warm amber that only shows where block light beats the sky.
+    let lamp = clamp(i.light.x - i.light.y * 0.8, 0., 1.);
+    let warm = mix(vec3(1.), vec3(1.25, 0.9, 0.58), lamp);
+    // Sun is warm and golden; shadow and ambient take the sky's colour.
+    let sun_tint = mix(vec3(1.), vec3(1.12, 0.98, 0.8), g.sun.w);
+    let cool = mix(vec3(1.), mix(vec3(0.82, 0.9, 1.08), g.zenith.rgb * 1.6 + 0.35, 0.3), i.light.y * g.sun.w);
+    let ambient_light = base * cool * 0.84;
+    let sun_light = direct * sun_tint * 0.7 * base;
+    let light = ambient_light + sun_light;
+    var c = tex.rgb * light * i.shade * warm;
+    // Gentle filmic lift: more saturation and contrast like a graded render.
+    let luma = dot(c, vec3(0.299, 0.587, 0.114));
+    c = mix(vec3(luma), c, 1.12);
+    c = c * (1. + 0.05 * smoothstep(0.4, 1., luma));
+    let d = distance(i.world, g.eye_time.xyz);
+    let f = smoothstep(g.range.x, g.range.y, d);
+    // Distant haze brightens toward the sun.
+    let sunward = pow(max(dot(normalize(i.world - g.eye_time.xyz), g.sun.xyz), 0.), 6.);
+    let haze = g.fog.rgb + vec3(0.18, 0.1, 0.02) * sunward * g.sun.w;
+    return mix(c, haze, f * f * (3. - 2. * f));
 }
 
 @fragment fn opaque(i: Out) -> @location(0) vec4<f32> {
@@ -179,5 +233,7 @@ struct Sky { @builtin(position) clip: vec4<f32>, @location(0) ndc: vec2<f32> }
     let far = g.inv_view_proj * vec4(s.ndc, 1., 1.);
     let dir = normalize(far.xyz / far.w - g.eye_time.xyz);
     let below = smoothstep(0., -0.15, dir.y);
-    return encode(mix(sky_colour(dir), g.fog.rgb, below));
+    var c = sky_colour(dir);
+    c = clouds(dir, c);
+    return encode(mix(c, g.fog.rgb, below));
 }
