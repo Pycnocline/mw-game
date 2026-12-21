@@ -76,7 +76,7 @@ const STACK: [[f32; 3]; 5] = [
 
 /// Face frames `(normal, right, up)` with `right x up = normal`, so corners
 /// taken as (-r,-u) (+r,-u) (+r,+u) (-r,+u) wind counter-clockwise from outside.
-const FACES: [([f32; 3], [f32; 3], [f32; 3]); 6] = [
+pub(crate) const FACES: [([f32; 3], [f32; 3], [f32; 3]); 6] = [
     ([1., 0., 0.], [0., 0., -1.], [0., 1., 0.]),
     ([-1., 0., 0.], [0., 0., 1.], [0., 1., 0.]),
     ([0., 1., 0.], [1., 0., 0.], [0., 0., -1.]),
@@ -91,7 +91,7 @@ fn rotate_y(v: [f32; 3], yaw: f32) -> [f32; 3] {
 }
 
 /// The axis normal closest to `n`, as an index into [`NORMALS`].
-fn nearest_normal(n: [f32; 3]) -> u8 {
+pub(crate) fn nearest_normal(n: [f32; 3]) -> u8 {
     let dot = |a: &[i32; 3]| a[0] as f32 * n[0] + a[1] as f32 * n[1] + a[2] as f32 * n[2];
     (0..6)
         .max_by(|&a, &b| {

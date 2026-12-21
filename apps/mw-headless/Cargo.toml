@@ -38,6 +38,7 @@ mw-mod-structure = { path = "../../crates/mw-mod-structure" }
 mw-mod-survey = { path = "../../crates/mw-mod-survey" }
 mw-mod-thermal = { path = "../../crates/mw-mod-thermal" }
 mw-mod-vault = { path = "../../crates/mw-mod-vault" }
+mw-mod-waypoints = { path = "../../crates/mw-mod-waypoints" }
 mw-mod-worldext = { path = "../../crates/mw-mod-worldext" }
 mw-packs = { workspace = true, features = ["all"] }
 mw-content.workspace = true

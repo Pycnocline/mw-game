@@ -12,6 +12,8 @@ mod actors_api;
 mod actors_ops;
 mod actors_reg;
 mod actors_view;
+#[cfg(feature = "factory")]
+mod sites_api;
 use mw_runtime::actors_save;
 mod admin;
 #[cfg(feature = "factory")]
@@ -201,6 +203,8 @@ pub use mw_factory_host::{
     WindowState, FILTER_PREFIX, LIST_PREFIX,
 };
 pub use mw_mod_containers::Access as LockWindow;
+#[cfg(feature = "husbandry")]
+pub use mw_mod_husbandry::{HusbandrySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK};
 pub use mw_runtime::profile::{SimMode, WorldProfile};
 pub use mw_runtime::{
     MissingPackPolicy, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,

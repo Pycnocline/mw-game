@@ -204,3 +204,36 @@ fn necklace_points_to_nearest_waypoint() {
         "距离相同取编号小者"
     );
 }
+
+#[test]
+fn restore_keeps_ids_and_refuses_unordered_or_out_of_range_lists() {
+    let wp = |id| Waypoint {
+        id,
+        name: format!("p{id}"),
+        pos: (id as i32, 0, 0),
+        beam: true,
+        team: false,
+    };
+    // 编号 1 与 4 存在、已发到 5：恢复后新增得 6，且编号 4 仍可查到。
+    let mut book = WaypointBook::restore(vec![wp(1), wp(4)], 5).unwrap();
+    assert_eq!(book.last_id(), 5);
+    assert_eq!(book.get(4).unwrap().pos, (4, 0, 0));
+    assert_eq!(book.add("new", (0, 0, 0)), 6);
+    assert!(
+        WaypointBook::restore(vec![wp(4), wp(1)], 5).is_none(),
+        "乱序"
+    );
+    assert!(
+        WaypointBook::restore(vec![wp(2), wp(2)], 5).is_none(),
+        "重复"
+    );
+    assert!(
+        WaypointBook::restore(vec![wp(6)], 5).is_none(),
+        "超过已发号"
+    );
+    assert!(
+        WaypointBook::restore(vec![wp(0)], 5).is_none(),
+        "0 不是有效编号"
+    );
+    assert!(WaypointBook::restore(vec![], 0).is_some());
+}
