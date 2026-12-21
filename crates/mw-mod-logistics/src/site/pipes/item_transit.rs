@@ -4,7 +4,9 @@ use super::*;
 impl Pipes {
     /// 保存正在运行和等待区块载入的整条管线。货物用稳定名称。
     pub fn save_transit(&self, name: impl Fn(u32) -> Option<String>) -> Result<Vec<u8>, String> {
-        let links = self.links.read().unwrap_or_else(|e| e.into_inner());
+        // 休眠的线要先补齐段内进度，存档才与逐线结算一致。
+        let mut links = self.links.write().unwrap_or_else(|e| e.into_inner());
+        links.materialize();
         transit::save(
             &self.parked,
             self.runs

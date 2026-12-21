@@ -7,23 +7,49 @@ use mw_power::{LoadReq, Power, PowerClient};
 use std::collections::BTreeMap;
 use std::ops::Bound::{Excluded, Unbounded};
 
+/// 休眠索引：每次回调只处理需要尝试取货或重试交付的线，其余线在到期桶里等到期。
+/// 带泵的线永远留在待处理里，由泵的脉冲和供电申请驱动。
 #[derive(Default)]
-struct Schedule {
-    lines: Vec<ItemLink>,
+pub(crate) struct Sleepers {
     // 需要尝试取货或重试交付的线，同一毫秒内的每次回调都要按原顺序处理。
     ready: Vec<usize>,
     // 其余线各自在一个到期桶里，换线时整个索引失效。
     due: BTreeMap<u64, Vec<usize>>,
     now: u64,
+    // 已索引的线数。线集被直接增删时与实际不符，索引整体重建。
+    known: usize,
 }
 
-impl Schedule {
-    fn advance(&mut self, now: u64) {
+impl Sleepers {
+    /// 换线后重新索引：所有线先进入待处理。
+    pub(crate) fn reset(&mut self, count: usize) {
+        self.ready.clear();
+        self.ready.extend(0..count);
+        self.due.clear();
+        self.now = 0;
+        self.known = count;
+    }
+
+    pub(crate) fn advance(&mut self, lines: &mut [ItemLink], now: u64) {
+        self.advance_with(lines, now, |link| link.deliver(now));
+    }
+
+    /// 与 [`Self::advance`] 相同，但每次处理一条线时交给 `visit`，
+    /// 供泵的脉冲在原来的线序里穿插。
+    pub(crate) fn advance_with(
+        &mut self,
+        lines: &mut [ItemLink],
+        now: u64,
+        mut visit: impl FnMut(&mut ItemLink),
+    ) {
+        if self.known != lines.len() {
+            self.reset(lines.len());
+        }
         // 同一时刻开工可能腾出空间。没有休眠线时连续扫描，下一次时间推进
         // 再分桶，避免空管或全线堵塞时在每次回调中都重建索引。
         if now == self.now && self.due.is_empty() {
-            for line in &mut self.lines {
-                line.deliver(now);
+            for line in lines {
+                visit(line);
             }
             return;
         }
@@ -40,29 +66,49 @@ impl Schedule {
             // 可能有多条线抢同一个箱子。到期顺序不替代原有的端口访问顺序。
             self.ready.sort_unstable();
         }
+        let due = &mut self.due;
         self.ready.retain(|&i| {
-            let link = &mut self.lines[i];
-            link.deliver(now);
-            if !link.line.advance_in_flight(0, false) {
+            let link = &mut lines[i];
+            visit(link);
+            if link.pump.is_some() || !link.line.advance_in_flight(0, false) {
                 return true;
             }
             let Some(t) = link.line.next_event_ms() else {
                 return true;
             };
-            self.due.entry(t).or_default().push(i);
+            due.entry(t).or_default().push(i);
             false
         });
     }
 
-    fn materialize(&mut self) {
-        for link in &mut self.lines {
+    /// 把休眠线的段内进度补到当前时钟。只动未到期的包裹，不碰端口。
+    pub(crate) fn materialize(&mut self, lines: &mut [ItemLink]) {
+        for link in lines {
             let dt = self.now.saturating_sub(link.line.now_ms());
-            if dt != 0 {
-                // 只有未到期的包裹可能落后。这里不可读写端口或提前投递。
+            if dt != 0 && link.pump.is_none() {
                 assert!(link.line.advance_in_flight(dt, false));
             }
         }
     }
+
+    pub(crate) fn next_event_ms(&self, lines: &[ItemLink], now: u64) -> Option<u64> {
+        let later = self
+            .due
+            .range((Excluded(now), Unbounded))
+            .next()
+            .map(|(&t, _)| t);
+        self.ready
+            .iter()
+            .filter_map(|&i| lines.get(i)?.next_event_ms(now))
+            .chain(later)
+            .min()
+    }
+}
+
+#[derive(Default)]
+struct Schedule {
+    lines: Vec<ItemLink>,
+    sleepers: Sleepers,
 }
 
 /// 世界无泵管网及其时钟接口。克隆的句柄共享货物与到期索引。
@@ -76,19 +122,21 @@ impl PassiveItems {
     pub fn replace(&self, lines: Vec<ItemLink>) -> Vec<ItemLink> {
         assert!(lines.iter().all(|l| l.pump.is_none()));
         let mut s = self.0.write().unwrap_or_else(|e| e.into_inner());
-        s.materialize();
-        s.ready.clear();
-        s.ready.extend(0..lines.len());
-        s.due.clear();
-        s.now = 0;
-        std::mem::replace(&mut s.lines, lines)
+        let Schedule {
+            lines: old,
+            sleepers,
+        } = &mut *s;
+        sleepers.materialize(old);
+        sleepers.reset(lines.len());
+        std::mem::replace(old, lines)
     }
 
     /// 按安装顺序复制管线状态，补齐当前时钟的段内进度后再交给调用方。
     pub fn capture(&self) -> Vec<LineState> {
         let mut s = self.0.write().unwrap_or_else(|e| e.into_inner());
-        s.materialize();
-        s.lines.iter().map(|l| l.line.capture()).collect()
+        let Schedule { lines, sleepers } = &mut *s;
+        sleepers.materialize(lines);
+        lines.iter().map(|l| l.line.capture()).collect()
     }
 
     /// 在途总量不受段内进度影响，无需补算。
@@ -110,23 +158,13 @@ impl PowerClient for PassiveItems {
 
     fn next_event_ms(&self, now: u64) -> Option<u64> {
         let s = self.0.read().unwrap_or_else(|e| e.into_inner());
-        let later = s
-            .due
-            .range((Excluded(now), Unbounded))
-            .next()
-            .map(|(&t, _)| t);
-        s.ready
-            .iter()
-            .filter_map(|&i| s.lines[i].next_event_ms(now))
-            .chain(later)
-            .min()
+        s.sleepers.next_event_ms(&s.lines, now)
     }
 
     fn deliver(&mut self, now: u64) {
-        self.0
-            .write()
-            .unwrap_or_else(|e| e.into_inner())
-            .advance(now);
+        let mut s = self.0.write().unwrap_or_else(|e| e.into_inner());
+        let Schedule { lines, sleepers } = &mut *s;
+        sleepers.advance(lines, now);
     }
 
     fn step(&mut self, now: u64, _: &[Power]) {

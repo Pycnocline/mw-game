@@ -8,6 +8,7 @@
 
 mod passive;
 pub use passive::PassiveItems;
+use passive::Sleepers;
 
 use crate::client::{FluidLink, ItemLink, Shared};
 use crate::Stack;
@@ -18,19 +19,62 @@ use mw_power::{LoadReq, Power as Watts, PowerClient};
 pub struct LinkSet {
     pub items: Vec<ItemLink>,
     pub fluids: Vec<FluidLink>,
+    // 无泵物品线休眠到下一段到期，带泵的线每次回调都处理。
+    sleepers: Sleepers,
+    // 逐线轮询的对照模式，只给测试当参照。
+    polling: bool,
 }
 
 impl LinkSet {
+    /// A set with these lines.
+    pub fn new(items: Vec<ItemLink>, fluids: Vec<FluidLink>) -> Self {
+        Self {
+            items,
+            fluids,
+            ..Self::default()
+        }
+    }
+
+    /// A set that settles every line at every callback. Slower, and the
+    /// reference the sleeping schedule must match.
+    pub fn polling(items: Vec<ItemLink>) -> Self {
+        Self {
+            items,
+            polling: true,
+            ..Self::default()
+        }
+    }
+
     /// Swaps in new lines and hands back the old ones, with their cargo.
+    /// Sleeping lines are brought up to the current clock first.
     pub fn replace(
         &mut self,
         items: Vec<ItemLink>,
         fluids: Vec<FluidLink>,
     ) -> (Vec<ItemLink>, Vec<FluidLink>) {
+        self.materialize();
+        self.sleepers.reset(items.len());
         (
             std::mem::replace(&mut self.items, items),
             std::mem::replace(&mut self.fluids, fluids),
         )
+    }
+
+    /// Brings every sleeping line's in-segment progress up to the clock the
+    /// set has been driven to, so that readers of `items` see the same lines
+    /// as a polling set would. Touches no port.
+    pub fn materialize(&mut self) {
+        self.sleepers.materialize(&mut self.items);
+    }
+
+    fn deliver_items(&mut self, now_ms: u64) {
+        if self.polling {
+            for line in &mut self.items {
+                line.deliver(now_ms);
+            }
+        } else {
+            self.sleepers.advance(&mut self.items, now_ms);
+        }
     }
 }
 
@@ -47,15 +91,20 @@ impl PowerClient for LinkSet {
     }
 
     fn next_event_ms(&self, now_ms: u64) -> Option<u64> {
-        let items = self.items.iter().filter_map(|l| l.next_event_ms(now_ms));
+        let items = if self.polling {
+            self.items
+                .iter()
+                .filter_map(|l| l.next_event_ms(now_ms))
+                .min()
+        } else {
+            self.sleepers.next_event_ms(&self.items, now_ms)
+        };
         let fluids = self.fluids.iter().filter_map(|l| l.next_event_ms(now_ms));
-        items.chain(fluids).min()
+        items.into_iter().chain(fluids).min()
     }
 
     fn deliver(&mut self, now_ms: u64) {
-        for line in &mut self.items {
-            line.deliver(now_ms);
-        }
+        self.deliver_items(now_ms);
         for line in &mut self.fluids {
             line.deliver(now_ms);
         }
@@ -63,10 +112,22 @@ impl PowerClient for LinkSet {
 
     fn step(&mut self, now_ms: u64, granted: &[Watts]) {
         let mut at = 0;
-        for l in &mut self.items {
-            let n = l.requests(now_ms).len();
-            l.step(now_ms, &granted[at..at + n]);
-            at += n;
+        if self.polling {
+            for l in &mut self.items {
+                let n = l.requests(now_ms).len();
+                l.step(now_ms, &granted[at..at + n]);
+                at += n;
+            }
+        } else {
+            // 无泵线只推进，不申请供电；泵的脉冲按线序穿插在同一遍里。
+            self.sleepers.advance_with(&mut self.items, now_ms, |l| {
+                if l.pump.is_none() {
+                    return l.deliver(now_ms);
+                }
+                let n = l.requests(now_ms).len();
+                l.step(now_ms, &granted[at..at + n]);
+                at += n;
+            });
         }
         for l in &mut self.fluids {
             let n = l.requests(now_ms).len();

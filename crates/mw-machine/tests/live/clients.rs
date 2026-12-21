@@ -72,16 +72,16 @@ fn rig() -> Rig {
         item: ORE,
         count: 4,
     });
-    let links = Arc::new(RwLock::new(LinkSet {
-        items: vec![ItemLink {
+    let links = Arc::new(RwLock::new(LinkSet::new(
+        vec![ItemLink {
             line: Line::new(vec![Segment::FAST]),
             pump: None,
             motor: None,
             src: Arc::new(RwLock::new(chest)),
             dst: f.machine_face(id, vec![PLATE]).unwrap(),
         }],
-        fluids: vec![],
-    }));
+        vec![],
+    )));
     let grants = std::array::from_fn(|_| Arc::new(RwLock::new(Vec::new())));
     f.plant.add_client(Box::new(Meter {
         start: 100,
@@ -109,6 +109,10 @@ fn simultaneous_arrival_completion_and_retries_match_at_every_cut() {
         }
         live.f.tick_scheduled(t, &Reverse, orders, |_| {}).unwrap();
         same(&reference.f, &live.f);
+        // 休眠线读取前先补齐进度。
+        for rig in [&reference, &live] {
+            rig.links.write().unwrap().materialize();
+        }
         assert_eq!(
             reference.links.read().unwrap().items[0].line.capture(),
             live.links.read().unwrap().items[0].line.capture()

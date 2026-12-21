@@ -115,10 +115,7 @@ fn mixed_speeds_partial_acceptance_and_rewiring_match_polling() {
     let (items, slow) = fixture();
     let mut indexed = PassiveItems::default();
     indexed.replace(lines);
-    let mut direct = LinkSet {
-        items,
-        ..Default::default()
-    };
+    let mut direct = LinkSet::polling(items);
     let mut now = 0;
     for n in 0..500 {
         now += [0, 1, 0, 31, 135, 2, 499, 0, 2003][n % 9];

@@ -150,8 +150,8 @@ fn item_arrival_and_departure_obey_their_own_clock() {
         let id = f.plant.add_machine(machine(3, 1, 0, 100));
         let face = f.machine_face(id, vec![PLATE]).unwrap();
         let out = chest(PLATE, 0);
-        let links = LinkSet {
-            items: vec![
+        let links = LinkSet::new(
+            vec![
                 ItemLink {
                     line: Line::new(vec![Segment::FAST]),
                     pump: None,
@@ -167,8 +167,8 @@ fn item_arrival_and_departure_obey_their_own_clock() {
                     dst: out.clone(),
                 },
             ],
-            fluids: vec![],
-        };
+            vec![],
+        );
         let shared = Arc::new(RwLock::new(links));
         f.plant.add_client(Box::new(SharedLinks(shared.clone())));
         for &ms in steps {
@@ -178,6 +178,7 @@ fn item_arrival_and_departure_obey_their_own_clock() {
             .unwrap();
         }
         let arrived = out.read().unwrap().count_of(PLATE);
+        shared.write().unwrap().materialize();
         let line = shared.read().unwrap().items[1].line.capture();
         let machine = f.plant.machine(id).capture();
         (machine, arrived, line)
