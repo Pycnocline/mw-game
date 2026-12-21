@@ -49,6 +49,8 @@ pub struct VoxelGame {
     pub(crate) generator: mw_worldgen::versioning::GeneratorPin,
     pub(crate) admin: Admin,
     pub(crate) life: Life,
+    /// 实用方块的本机临时状态。
+    pub(crate) utility: crate::utility::UtilityState,
     pub(crate) env: crate::environment::EnvState,
     pub(crate) times: crate::step_times::StepTimes,
     pub(crate) attack_cooldown_ms: u64,
@@ -188,6 +190,7 @@ impl VoxelGame {
         life.respawn_bed = opened.respawn_bed;
         Self {
             remote_edits: None,
+            utility: Default::default(),
             dim,
             dims,
             registry,

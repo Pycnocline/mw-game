@@ -2,8 +2,8 @@
 //! 并在末尾追加“开”状态方块。关状态沿用占位阶段的编号，已有编号不变；形状由资源包的 `parts` 给出。
 
 use crate::registry::{BlockStage, PackContent};
-use mw_mod_blocks::puzzles;
 use mw_mod_blocks::{find, has_collision, open_name, Phase, OPENABLES, SALOON_KEY, SHAPED};
+use mw_mod_blocks::{puzzles, utility};
 use mw_world::{BlockRegistry, Registry};
 
 /// 方块状态包。
@@ -60,6 +60,7 @@ impl PackContent for Blocks {
             def.name = name;
             registry.register(def)?;
         }
+        register_utility(registry)?;
         register_puzzles(registry)
     }
 }
@@ -105,6 +106,24 @@ fn register_puzzles(registry: &mut Registry) -> Result<(), String> {
         }
         def.name = name;
         registry.register(def)?;
+    }
+    Ok(())
+}
+
+/// 实用方块：升降台与弹跳垫是踩得上去的薄板，门铃可右键使用。
+fn register_utility(registry: &mut Registry) -> Result<(), String> {
+    for (key, usable, solid) in [
+        (utility::LIFT_PAD, false, true),
+        (utility::BOUNCE_PAD, false, true),
+        (utility::DESK_BELL, true, false),
+    ] {
+        if let Some(id) = registry.lookup(&format!("base:{key}")) {
+            registry.update(id, |d| {
+                d.opaque = false;
+                d.solid = solid;
+                d.usable = usable;
+            })?;
+        }
     }
     Ok(())
 }

@@ -1,4 +1,5 @@
-//! 宝库谜题的右键：电路导线转向、裂纹墙顶地凿开。薄适配，规则在 `mw-mod-blocks::puzzles`。
+//! 宝库谜题的右键：电路导线转向、裂纹墙顶地凿开，都不是则交给实用方块（显示板、门铃）。
+//! 薄适配，规则在 `mw-mod-blocks::puzzles` 与 `utility`。
 //!
 //! 方块状态就是编号，结果直接写本机世界并重画网格。联机时这类方块仍由服务端裁决，本机暂不预测。
 
@@ -32,7 +33,7 @@ impl VoxelGame {
             return true;
         }
         let Some(r) = rotate(world, &*reg, at) else {
-            return false;
+            return self.use_utility(at, notes);
         };
         if r.solved {
             notes.push(crate::i18n::tr("play.puzzle.solved"));

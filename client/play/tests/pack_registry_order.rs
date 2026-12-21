@@ -178,6 +178,21 @@ fn block_order_matches_direct_calls() {
         def.name = format!("base:{key}_open");
         direct.register(def).unwrap();
     }
+    // 实用方块：薄板与贴墙件不再遮挡邻格，门铃可右键使用。
+    for (key, usable, solid) in [
+        ("lift_pad", false, true),
+        ("bounce_pad", false, true),
+        ("desk_bell", true, false),
+    ] {
+        let id = direct.lookup(&format!("base:{key}")).unwrap();
+        direct
+            .update(id, |d| {
+                d.opaque = false;
+                d.solid = solid;
+                d.usable = usable;
+            })
+            .unwrap();
+    }
     // 宝库谜题：先改占位方块的标志，再在末尾追加朝向与通电状态（沿用已改过的定义）。
     use mw_mod_blocks::puzzles as pz;
     for key in pz::WIRES.iter().chain(&pz::CRACKED).chain(&[pz::CROSS]) {

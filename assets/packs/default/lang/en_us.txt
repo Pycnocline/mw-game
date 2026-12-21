@@ -741,6 +741,7 @@ play.openable.need_key = Needs a signal or a key to open
 play.openable.blocked = Something is in the way, it will not close
 play.puzzle.chiselled = The cracked surface breaks open
 play.puzzle.solved = Every lamp is lit, the circuit is solved
+play.utility.bell = Ding!
 play.bed.missing = Bound bed was broken or removed; returned to world spawn
 play.respawn.dim_missing = The respawn dimension no longer exists; returned to world spawn
 play.setblock.out_of_range = Coordinates out of range
