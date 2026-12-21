@@ -1,0 +1,22 @@
+{
+ "group": "tools-display-furniture-later",
+ "entries": [
+  {"id": "base:display_rack", "kind": "block", "tier": 0, "fields": {"class": "display", "slots": 4, "shows_items": true, "logistics_extract": true}},
+  {"id": "base:tool_rack", "kind": "block", "tier": 0, "fields": {"class": "display", "slots": 4, "accepts": ["tool", "weapon"], "right_click": "quick_swap", "logistics_extract": false}},
+  {"id": "base:notice_board", "kind": "block", "tier": 0, "fields": {"class": "display", "multiline_text": true, "bind_device": {"min_tier": "I2", "count": 1, "shows": "status_summary"}}},
+  {"id": "base:table", "kind": "block", "tier": 0, "fields": {"class": "furniture", "decor": true, "surface_items": true}},
+  {"id": "base:chair", "kind": "block", "tier": 0, "fields": {"class": "furniture", "seat": true, "changes_spawn": false}},
+  {"id": "base:carpet_white", "kind": "block", "tier": 0, "fields": {"class": "furniture", "color": "white", "colors": 8, "collision": false}},
+  {"id": "base:carpet_black", "kind": "block", "tier": 0, "fields": {"class": "furniture", "color": "black", "colors": 8, "collision": false}},
+  {"id": "base:carpet_red", "kind": "block", "tier": 0, "fields": {"class": "furniture", "color": "red", "colors": 8, "collision": false}},
+  {"id": "base:carpet_orange", "kind": "block", "tier": 0, "fields": {"class": "furniture", "color": "orange", "colors": 8, "collision": false}},
+  {"id": "base:carpet_yellow", "kind": "block", "tier": 0, "fields": {"class": "furniture", "color": "yellow", "colors": 8, "collision": false}},
+  {"id": "base:carpet_green", "kind": "block", "tier": 0, "fields": {"class": "furniture", "color": "green", "colors": 8, "collision": false}},
+  {"id": "base:carpet_blue", "kind": "block", "tier": 0, "fields": {"class": "furniture", "color": "blue", "colors": 8, "collision": false}},
+  {"id": "base:carpet_purple", "kind": "block", "tier": 0, "fields": {"class": "furniture", "color": "purple", "colors": 8, "collision": false}},
+  {"id": "base:item_frame", "kind": "block", "tier": 0, "fields": {"class": "display", "wall_mounted": true, "items": 1, "rotatable": true, "rotation_steps": 4, "logistics_extract": false, "stores": false}, "provisional": true},
+  {"id": "base:armor_stand", "kind": "block", "tier": 0, "fields": {"class": "display", "slots": ["head", "chest", "legs", "feet", "main_hand"], "right_click": "swap_whole_outfit"}},
+  {"id": "base:picture_frame", "kind": "block", "tier": 0, "fields": {"class": "display", "embeds": ["fixed_pattern", "map"], "border_styles": 5, "mounts": ["wall", "standing"]}},
+  {"id": "base:map_frame", "kind": "block", "tier": 1, "fields": {"class": "display", "auto_update": "with_exploration", "hands_free": true, "wall_mosaic": true}}
+ ]
+}
