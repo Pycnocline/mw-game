@@ -22,6 +22,7 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+pub mod apiary;
 pub mod coverage;
 pub mod ctx;
 pub mod factory;

@@ -10,8 +10,8 @@
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
 use mw_showcase::{
-    coverage, ctx, factory, fauna, fluid_cells, garden, kiln, lines, mega, plants, reactors,
-    report, routing, smelting, sorting, vault, wells,
+    apiary, coverage, ctx, factory, fauna, fluid_cells, garden, kiln, lines, mega, plants,
+    reactors, report, routing, smelting, sorting, vault, wells,
 };
 use mw_stream::StreamConfig;
 use mw_worldgen::FLAT_PRESET;
@@ -123,6 +123,7 @@ fn run() -> Result<bool, String> {
     let (mut range, mobs) = fauna::range(&mut game)?;
     range.lines.extend(fauna::verify(&mut game, &mobs, "")?);
     let mut fluids = fluid_cells::build(&mut game)?;
+    let mut bees = apiary::build(&mut game)?;
     let (mut field, pump) = wells::build(&mut game, o.seed)?;
     let (mut belt, belts) = lines::build(&mut game)?;
     let mut sorter = sorting::build(&mut game)?;
@@ -187,6 +188,7 @@ fn run() -> Result<bool, String> {
     fluids
         .lines
         .extend(fluid_cells::verify(&mut game, "读档后："));
+    bees.lines.extend(apiary::verify(&mut game, "读档后："));
     burners.lines.extend(plants::verify(&mut game)?);
     atoms.lines.extend(reactors::verify(&mut game)?);
     // 调度分区最后核对：它要推进游戏时间，放前面会改变冶炼分区核对时的炉况。
@@ -199,7 +201,7 @@ fn run() -> Result<bool, String> {
     lap("save2");
     drop(game);
     let zones = [
-        zone, fluids, yard, ranch, range, field, belt, sorter, router, oven, foundry, disks,
+        zone, fluids, bees, yard, ranch, range, field, belt, sorter, router, oven, foundry, disks,
         burners, atoms, big,
     ];
     let pending: Vec<String> = cov
