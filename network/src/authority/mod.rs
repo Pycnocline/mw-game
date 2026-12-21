@@ -66,6 +66,7 @@ mod handoff;
 mod handoff_beat_tests;
 mod handoff_hook;
 mod handoff_replay;
+mod handoff_rev;
 mod handshake;
 mod husbandry;
 mod inv_query;

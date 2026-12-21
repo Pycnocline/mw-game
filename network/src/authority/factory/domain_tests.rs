@@ -51,7 +51,7 @@ pub(super) fn host_with_crusher(reg: &Registry, store: Option<&mut DirStore>) ->
 }
 
 /// 在宿主的视图上核对“向粉碎机放入 n 个铜矿”，得到暂存差量。
-fn insert_stage(
+pub(super) fn insert_stage(
     host: &FactoryHost,
     n: u32,
     expect_rev: Option<u64>,
@@ -182,12 +182,23 @@ fn a_malformed_revision_domain_refuses_to_open() {
     assert!(FactoryHost::for_plan(&plan(), &reg, (1, 0), &mut store).is_err());
 }
 
-fn host_state(factory: Option<FactoryHost>) -> AuthorityState {
+pub(super) fn host_state(factory: Option<FactoryHost>) -> AuthorityState {
+    host_state_with(factory, &[])
+}
+
+/// 同 [`host_state`]，世界里再多放几个方块（名字 → 位置）。
+pub(super) fn host_state_with(
+    factory: Option<FactoryHost>,
+    extra: &[(&str, BlockPos)],
+) -> AuthorityState {
     let reg = registry();
     let names = Arc::new(NameTable::from_registry(&reg));
     // 世界里在 POS 放着粉碎机：崩溃重放前要先按这份地形登记机器。
     let mut chunk = Chunk::filled(AIR);
     chunk.set(POS.local(), reg.lookup("base:crusher").unwrap());
+    for (name, at) in extra {
+        chunk.set(at.local(), reg.lookup(name).unwrap());
+    }
     let mut set = ModuleSet::new();
     set.add(crate::authority::terrain::TerrainModule::new(
         (*names).clone(),

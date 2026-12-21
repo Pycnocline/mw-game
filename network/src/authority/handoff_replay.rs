@@ -7,6 +7,7 @@
 use super::dim_switch::{ADMIT_DOMAIN, DIM_DOMAIN};
 use super::exec_life::ENV_JOURNAL_DOMAIN;
 use super::handoff::{split_output, HandoffLog, Ledger};
+use super::handoff_rev::current_rev;
 use super::state::AuthorityState;
 use anyhow::{anyhow, bail, Result};
 use mw_journal::{Kind, Record};
@@ -30,6 +31,8 @@ pub(super) struct Replayed {
     pub(super) sealed: usize,
     /// 被作废的记录数。
     pub(super) voided: usize,
+    /// 重放结束时工厂被推进到的游戏毫秒（日志里最晚的记录或心跳）；没有记录为 0。
+    pub(super) factory_ms: u64,
 }
 
 #[derive(PartialEq)]
@@ -65,6 +68,8 @@ pub(super) fn recover(st: &mut AuthorityState, applied_upto: u64) -> Result<Repl
                 out.sealed += 1;
             }
             Kind::Applied => {
+                // 记录是在这个游戏时刻作用于工厂的：先把工厂推进到那一刻，再重做。
+                st.replay_factory_to(rec.now_ms)?;
                 match redo(st, rec).map_err(|e| anyhow!("journal seq {}: {e}", rec.seq))? {
                     Status::Pending => out.redone += 1,
                     Status::Included => out.skipped += 1,
@@ -72,6 +77,9 @@ pub(super) fn recover(st: &mut AuthorityState, applied_upto: u64) -> Result<Repl
             }
         }
     }
+    // 日志里最后一条记录或心跳是工厂至少推进到的时刻。
+    out.factory_ms = records.iter().map(|r| r.now_ms).max().unwrap_or(0);
+    st.replay_factory_to(out.factory_ms)?;
     Ok(out)
 }
 
@@ -80,61 +88,6 @@ fn read_all(log: &HandoffLog, after: u64) -> Result<Vec<Record>> {
         .scan(after)
         .collect::<Result<Vec<_>, _>>()
         .map_err(|e| anyhow!("journal scan: {e}"))
-}
-
-fn current_rev(st: &mut AuthorityState, rec: &Record, name: &str) -> Result<u64> {
-    if name == ADMIT_DOMAIN {
-        // 已在场或分片里有记录就算已含；分片损坏则报错，不当作首次登录。
-        let player = PlayerId(rec.player);
-        if st.players.is_present(player) {
-            return Ok(1);
-        }
-        return match st.load_player_shard(player)? {
-            Some(shard) => {
-                let spawn = st.world_spawn();
-                st.admit_player(player, Some(shard), spawn, rec.now_ms);
-                Ok(1)
-            }
-            None => Ok(0),
-        };
-    }
-    if name == <PlayerDomain as Domain>::ID || name == DIM_DOMAIN {
-        st.ensure_player_replay(PlayerId(rec.player), rec.now_ms)?;
-        Ok(st.players.stable_rev(PlayerId(rec.player)))
-    } else if name == super::vitals::JOURNAL_DOMAIN {
-        // 体征与玩家表同时入场；崩溃前的伤害与死亡只在日志里，修订从分片起算。
-        st.ensure_player_replay(PlayerId(rec.player), rec.now_ms)?;
-        Ok(st.vitals.stable_rev(rec.player))
-    } else if name == super::diet::JOURNAL_DOMAIN {
-        st.ensure_player_replay(PlayerId(rec.player), rec.now_ms)?;
-        Ok(st.diets.stable_rev(rec.player))
-    } else if name == ENV_JOURNAL_DOMAIN {
-        // 环境域修订不跨重启，且时间与天气的管理命令不进日志：睡觉跳夜以太阳偏移（补码）作修订，
-        // 等于提交后的值算已含，其余一律当作未含而重做（绝对写入），不因环境偏离而拒绝开服。
-        let cur = st.wildlife.environment_state_mut().env().solar_offset_ms() as u64;
-        let pre = rec
-            .pre
-            .iter()
-            .find(|(n, _)| n == name)
-            .map_or(cur, |(_, p)| *p);
-        let post = rec
-            .domains
-            .iter()
-            .find(|d| d.name == *name)
-            .map_or(cur, |d| d.post_rev);
-        Ok(if cur == post { post } else { pre })
-    } else if super::state::split_qualified(name)?.0 == CONTAINERS_ID {
-        let (_, dim) = super::state::split_qualified(name)?;
-        Ok(st.in_dim(&dim, |st| st.chests.rev())?)
-    } else if super::state::split_qualified(name)?.0 == FACTORY_ID {
-        super::factory::current_rev(st, name)
-    } else {
-        // 世界里的域（地形、掉落，以及之后注册的容器等）：修订由该维度的世界给出，
-        // 额外维度的域名带 `@维度标识`。
-        let (domain, dim) = super::state::split_qualified(name)?;
-        st.in_dim(&dim, |st| st.world.revision(domain))?
-            .ok_or_else(|| anyhow!("domain {name} is not mounted, cannot replay"))
-    }
 }
 
 fn redo(st: &mut AuthorityState, rec: &Record) -> Result<Status> {

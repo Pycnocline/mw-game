@@ -146,7 +146,6 @@ impl FactoryHost {
     }
 
     /// 工厂时钟（游戏毫秒）。
-    #[cfg(test)]
     pub(super) fn clock_ms(&self) -> u64 {
         self.last_ms
     }
@@ -201,5 +200,9 @@ mod clock_tests;
 mod domain_tests;
 #[cfg(test)]
 mod exec_tests;
+#[cfg(test)]
+mod replay_clock_tests;
+#[cfg(test)]
+mod replay_equivalence_tests;
 #[cfg(test)]
 mod tests;

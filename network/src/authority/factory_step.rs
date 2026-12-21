@@ -27,6 +27,28 @@ impl AuthorityState {
         Ok(())
     }
 
+    /// 崩溃重放用：把各维度的工厂推进到 `ms`。工厂钟只前进，早于工厂钟的时间点什么也不做。
+    /// 退回的货物只留在队里不落地：崩溃前落过的掉落没进日志、已经丢了，重放结束后随现场运行落地。
+    pub(super) fn replay_factory_to(&mut self, ms: u64) -> Result<()> {
+        self.advance_factory_quiet(ms)?;
+        for dim in self.extra_dims() {
+            self.in_dim(&dim, |st| st.advance_factory_quiet(ms))??;
+        }
+        Ok(())
+    }
+
+    fn advance_factory_quiet(&mut self, ms: u64) -> Result<()> {
+        let Some(f) = self.factory.as_mut().filter(|f| ms > f.clock_ms()) else {
+            return Ok(());
+        };
+        let snap = self
+            .world
+            .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+            .context("missing terrain snapshot")?
+            .1;
+        f.step(snap, &self.chunk_revs, ms)
+    }
+
     /// 有工厂线时按游戏时间追加心跳，让崩溃重放知道工厂至少推进到了哪里。没有交接日志什么也不做。
     pub(super) fn beat_journal(&mut self) -> Result<()> {
         if self.factory.is_none() {
