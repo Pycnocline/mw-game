@@ -65,10 +65,14 @@ fn in_reach(st: &AuthorityState, player: mw_session::PlayerId, pos: [i32; 3]) ->
     };
     mw_actions::factory::check_frequency_chest(feet, pos, &|[x, y, z]| {
         let p = mw_world::BlockPos::new(x, y, z);
-        terrain.chunks.get(&p.chunk()).is_some_and(|c| {
-            let id = c.get(p.local());
-            st.block_table.fills_cell(id) || ([x, y, z] == pos && st.block_table.is_solid(id))
-        })
+        let Some(chunk) = terrain.chunks.get(&p.chunk()) else {
+            return Vec::new();
+        };
+        let id = chunk.get(p.local());
+        if [x, y, z] == pos && st.block_table.is_solid(id) {
+            return vec![mw_world::state::Aabb::FULL];
+        }
+        st.block_table.sight_boxes(id).to_vec()
     })
     .is_ok()
 }

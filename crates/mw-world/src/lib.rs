@@ -70,7 +70,7 @@ pub use mount::support_face;
 pub use names::{IdRemap, NameTable};
 pub use parts::{connection_mask, parts_boxes, rotate_arm, Arms, PartBox, PartsShape};
 pub use placement_code::{placed_variant, LOOK_NONE};
-pub use selection::{fills_cell, selection_boxes};
+pub use selection::{selection_boxes, sight_boxes};
 pub use state::{merge_slab, placement_index, Aabb, Placement, Shape, StateInfo, StateKind, UNITS};
 pub use support::{can_stand, Broke, Support};
 pub use textures::{TextureLayout, TextureSlots};

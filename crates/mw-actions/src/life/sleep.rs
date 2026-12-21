@@ -5,7 +5,7 @@
 
 use super::{LifePlans, LifeViews};
 use crate::base::player_ops::{player_part, Book};
-use crate::reach::{check_aim, Sight};
+use crate::reach::{check_aim_shaped, terrain_sight, Sight};
 use crate::table::TERRAIN;
 use crate::Part;
 use mw_mod_environment::{EnvironmentDomain, Intent, Op as EnvOp, ENVIRONMENT_ID};
@@ -17,10 +17,9 @@ use mw_sandbox::bed::BED_BLOCK;
 pub(crate) fn guard(v: &LifeViews<'_>, player: u64, bed: [i32; 3]) -> Result<(), Reject> {
     v.alive(player)?;
     let eye = v.base.eye(player).ok_or(Reject::Missing)?;
-    let terrain = v.base.terrain;
-    check_aim(eye, bed, Sight::Block, &|p| {
-        terrain.occludes(p) || (p == bed && terrain.solid(p))
-    })
+    let aimed = [bed];
+    let boxes = terrain_sight(v.base.terrain, &aimed);
+    check_aim_shaped(eye, bed, Sight::Block, &boxes)
 }
 
 pub(crate) fn check_player(

@@ -1,8 +1,10 @@
 //! 触达距离与视线：以权威眼位为准，射线复用 `mw-player`。
 
 use glam::{IVec3, Vec3};
+use mw_mod_terrain::TerrainRead;
 use mw_player::{raycast, Medium, PlayerConfig, VoxelView};
 use mw_runtime::action::Reject;
+use mw_world::state::Aabb;
 
 /// 拾取的触达距离，米。
 pub const PICKUP_REACH: f32 = 2.5;
@@ -45,14 +47,46 @@ pub fn check_pickup(player: [f32; 3], drop: [f32; 3]) -> Result<(), Reject> {
     }
 }
 
-struct Solid<'a>(&'a dyn Fn([i32; 3]) -> bool);
+/// 一格里挡视线的盒子；空表示不挡。
+pub type SightBoxes<'a> = dyn Fn([i32; 3]) -> Vec<Aabb> + 'a;
 
-impl VoxelView for Solid<'_> {
+struct Shaped<'a, 'b>(&'a SightBoxes<'b>);
+
+impl VoxelView for Shaped<'_, '_> {
     fn medium(&self, cell: IVec3) -> Medium {
-        if (self.0)(cell.to_array()) {
-            Medium::Solid
-        } else {
+        if (self.0)(cell.to_array()).is_empty() {
             Medium::Air
+        } else {
+            Medium::Solid
+        }
+    }
+
+    fn selection_boxes(&self, cell: IVec3) -> Option<Vec<mw_player::Aabb>> {
+        let boxes = (self.0)(cell.to_array());
+        if boxes == [Aabb::FULL] {
+            return None;
+        }
+        let local = |b: Aabb| {
+            let (min, max) = b.to_f32();
+            mw_player::Aabb {
+                min: Vec3::from(min),
+                max: Vec3::from(max),
+            }
+        };
+        Some(boxes.into_iter().map(local).collect())
+    }
+}
+
+/// 地形上的视线遮挡：按实际形状；`aimed` 里的实心格按整格算，被点的薄方块总能被射线碰到。
+pub fn terrain_sight<'a>(
+    terrain: &'a dyn TerrainRead,
+    aimed: &'a [[i32; 3]],
+) -> impl Fn([i32; 3]) -> Vec<Aabb> + 'a {
+    move |p| {
+        if aimed.contains(&p) && terrain.solid(p) {
+            vec![Aabb::FULL]
+        } else {
+            terrain.sight_boxes(p)
         }
     }
 }
@@ -92,6 +126,23 @@ pub fn check_sight(
     mode: Sight,
     solid: &dyn Fn([i32; 3]) -> bool,
 ) -> Result<(), Reject> {
+    let full = |p| {
+        if solid(p) {
+            vec![Aabb::FULL]
+        } else {
+            Vec::new()
+        }
+    };
+    check_sight_shaped(eye, target, mode, &full)
+}
+
+/// 同 [`check_sight`]，遮挡物按给出的盒子算。
+pub fn check_sight_shaped(
+    eye: [f32; 3],
+    target: [i32; 3],
+    mode: Sight,
+    boxes: &SightBoxes<'_>,
+) -> Result<(), Reject> {
     let origin = Vec3::from_array(eye);
     // 放置时被点的实心方块在目标之后，射线要多走一格。
     let slack = match mode {
@@ -100,7 +151,7 @@ pub fn check_sight(
     };
     let seen = samples(target).any(|point| {
         let to = point - origin;
-        let hit = raycast(&Solid(solid), origin, to, to.length() + slack);
+        let hit = raycast(&Shaped(boxes), origin, to, to.length() + slack);
         hit.is_some_and(|h| match mode {
             Sight::Block => h.cell.to_array() == target,
             Sight::Place => h.cell.to_array() != target && h.adjacent().to_array() == target,
@@ -122,4 +173,15 @@ pub fn check_aim(
 ) -> Result<(), Reject> {
     check_reach(eye, target, block_reach())?;
     check_sight(eye, target, mode, solid)
+}
+
+/// 同 [`check_aim`]，遮挡物按给出的盒子算。
+pub fn check_aim_shaped(
+    eye: [f32; 3],
+    target: [i32; 3],
+    mode: Sight,
+    boxes: &SightBoxes<'_>,
+) -> Result<(), Reject> {
+    check_reach(eye, target, block_reach())?;
+    check_sight_shaped(eye, target, mode, boxes)
 }

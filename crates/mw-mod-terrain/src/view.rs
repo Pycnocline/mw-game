@@ -1,6 +1,7 @@
 //! 宿主实现的只读视图与写入口。
 
 use crate::BreakSpec;
+use mw_world::state::Aabb;
 use mw_world::{BlockId, CHUNK_SIZE};
 
 /// 方块世界坐标。
@@ -21,9 +22,13 @@ pub trait TerrainRead {
     fn break_spec(&self, block: BlockId) -> Option<BreakSpec>;
     /// 该格是否实心（参与碰撞与视线）。未加载按非实心处理。
     fn solid(&self, pos: BlockPos) -> bool;
-    /// 该格是否整格挡住视线。线缆、门、半砖这类放得过视线的方块返回 `false`。
-    fn occludes(&self, pos: BlockPos) -> bool {
-        self.solid(pos)
+    /// 该格挡视线的盒子，单位 1/32 格。默认实心即整格；线缆、门、半砖只给有形状的部分。
+    fn sight_boxes(&self, pos: BlockPos) -> Vec<Aabb> {
+        if self.solid(pos) {
+            vec![Aabb::FULL]
+        } else {
+            Vec::new()
+        }
     }
     /// 该格的方块能否被放置的方块直接替换：非空气、非实心、非流体的植物之类。
     /// 实心判定（`solid`）对它们仍可能为真（准星能选中），默认一律不可替换。

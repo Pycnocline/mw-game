@@ -3,6 +3,7 @@
 use super::block_table::BlockTable;
 use super::terrain::TerrainSnapshot;
 use mw_mod_terrain::{BlockPos, BreakSpec, TerrainRead};
+use mw_world::state::Aabb;
 use mw_world::{BlockId, Chunk, ChunkPos, LocalPos, CHUNK_SIZE};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -79,8 +80,9 @@ impl TerrainRead for LocalTerrain {
         self.block(pos).is_some_and(|b| self.table.is_solid(b))
     }
 
-    fn occludes(&self, pos: BlockPos) -> bool {
-        self.block(pos).is_some_and(|b| self.table.fills_cell(b))
+    fn sight_boxes(&self, pos: BlockPos) -> Vec<Aabb> {
+        self.block(pos)
+            .map_or_else(Vec::new, |b| self.table.sight_boxes(b).to_vec())
     }
 
     fn block_id(&self, name: &str) -> Option<BlockId> {

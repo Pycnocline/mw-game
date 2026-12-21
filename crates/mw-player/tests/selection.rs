@@ -3,7 +3,7 @@
 use glam::{IVec3, Vec3};
 use mw_player::{raycast, WorldView};
 use mw_world::state::Aabb;
-use mw_world::{fills_cell, BlockDef, BlockPos, Chunk, ChunkPos, Registry, World};
+use mw_world::{BlockDef, BlockPos, Chunk, ChunkPos, Registry, World};
 
 fn setup() -> (World, Registry) {
     let mut reg = Registry::new();
@@ -16,7 +16,6 @@ fn setup() -> (World, Registry) {
     world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::default());
     world.set_block(BlockPos::new(2, 0, 0), post);
     world.set_block(BlockPos::new(4, 0, 0), stone);
-    assert!(!fills_cell(&reg, post) && fills_cell(&reg, stone));
     (world, reg)
 }
 
