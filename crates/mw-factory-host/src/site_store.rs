@@ -1,0 +1,56 @@
+//! 站点宿主的读档与写档：全部域落在 [`DOMAIN_PREFIX`] 命名空间。
+//!
+//! 读档是整组的：任一域读不出，整组都没装进来。这时宿主停用，之后的写档什么都不写，
+//! 盘上原有的域随新一代原样带过去，换回能读它的版本即可恢复。
+
+use crate::site_host::{SiteHost, DOMAIN_PREFIX};
+use crate::site_prefix::Prefixed;
+use mw_runtime::StateStore;
+
+impl SiteHost {
+    /// 读档失败后为 `Err`，附原因。
+    pub(crate) fn usable(&self) -> Result<(), String> {
+        match &self.blocked {
+            None => Ok(()),
+            Some(why) => Err(format!("站点存档读不出，已停用以保护原数据：{why}")),
+        }
+    }
+
+    /// 存档。运行时世界的命令账本按（玩家，操作号）去重，所以操作号计数也要随档，读回后不得重号。
+    ///
+    /// 读档失败过则什么都不写并返回成功：写空状态会丢数据，返回失败会让整个世界存不了盘。
+    pub fn save(&self, store: &mut dyn StateStore) -> Result<(), String> {
+        if self.blocked.is_some() {
+            return Ok(());
+        }
+        store
+            .write_state(&format!("{DOMAIN_PREFIX}ops"), &self.ops.to_le_bytes())
+            .map_err(|e| format!("{DOMAIN_PREFIX}ops：{e}"))?;
+        self.sim
+            .save(&mut Prefixed(store))
+            .map_err(|e| format!("{DOMAIN_PREFIX}：{e:?}"))
+    }
+
+    /// 读档。失败后宿主停用，见模块说明。
+    pub fn load(&mut self, store: &mut dyn StateStore) -> Result<(), String> {
+        let result = self.read(store);
+        self.blocked = result.clone().err();
+        result
+    }
+
+    fn read(&mut self, store: &mut dyn StateStore) -> Result<(), String> {
+        if let Some(bytes) = store
+            .read_state(&format!("{DOMAIN_PREFIX}ops"))
+            .map_err(|e| format!("{DOMAIN_PREFIX}ops：{e}"))?
+        {
+            let raw: [u8; 8] = bytes
+                .try_into()
+                .map_err(|_| format!("{DOMAIN_PREFIX}ops：长度错误"))?;
+            self.ops = u64::from_le_bytes(raw);
+        }
+        self.sim
+            .load(&mut Prefixed(store))
+            .map(drop)
+            .map_err(|e| format!("{DOMAIN_PREFIX}：{e:?}"))
+    }
+}

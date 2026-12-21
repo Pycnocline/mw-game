@@ -12,6 +12,12 @@ use mw_runtime::sites::Site;
 use mw_runtime::BlockPos;
 
 const VERSION: u8 = 5;
+/// 旧格式版本，读入后下次写成当前版本：v1 没有谐罐段、端口不带罐位置，v2 没有管段表和泵表，
+/// v3 没有工作台表，v4 的工作台不带缓存、箱子与配方。
+const NO_TANKS: u8 = 1;
+const NO_PIPES: u8 = 2;
+const NO_BENCHES: u8 = 3;
+pub(crate) const NO_CHEST: u8 = 4;
 const NONE: u8 = 254;
 
 fn put_pos(out: &mut Vec<u8>, p: BlockPos) {
@@ -77,14 +83,14 @@ fn encode_port(p: &Port) -> Vec<u8> {
     out
 }
 
-fn decode_port(bytes: &[u8]) -> Result<Port, String> {
+fn decode_port(bytes: &[u8], version: u8) -> Result<Port, String> {
     let mut r = Reader(bytes);
     let mut p = Port::new(code_kind(r.u8()?)?);
     if r.u8()? == 1 {
         p.link = Some(get_pos(&mut r)?);
     }
     p.buf = r.amounts()?;
-    if r.u8()? == 1 {
+    if version > NO_TANKS && r.u8()? == 1 {
         p.tank = Some(get_pos(&mut r)?);
     }
     let o = r.u8()?;
@@ -194,7 +200,8 @@ impl EssenceNet {
 
     pub(crate) fn decode(bytes: &[u8]) -> Result<Self, String> {
         let mut r = Reader(bytes);
-        if r.u8()? != VERSION {
+        let version = r.u8()?;
+        if !(NO_TANKS..=VERSION).contains(&version) {
             return Err("存档版本不符".into());
         }
         let mut out = Self {
@@ -210,7 +217,8 @@ impl EssenceNet {
             }
             out.terminals.insert(p, t);
         }
-        for _ in 0..r.u32()? {
+        let tanks = if version > NO_TANKS { r.u32()? } else { 0 };
+        for _ in 0..tanks {
             let p = get_pos(&mut r)?;
             let t = get_tank(&mut r)?;
             if out.occupied(p) {
@@ -218,7 +226,8 @@ impl EssenceNet {
             }
             out.tanks.insert(p, t);
         }
-        for _ in 0..r.u32()? {
+        let pipes = if version > NO_PIPES { r.u32()? } else { 0 };
+        for _ in 0..pipes {
             let p = get_pos(&mut r)?;
             let pipe = get_pipe(&mut r)?;
             if out.occupied(p) {
@@ -226,7 +235,8 @@ impl EssenceNet {
             }
             out.pipes.insert(p, pipe);
         }
-        for _ in 0..r.u32()? {
+        let pumps = if version > NO_PIPES { r.u32()? } else { 0 };
+        for _ in 0..pumps {
             let p = get_pos(&mut r)?;
             let dir = *Dir::ALL.get(usize::from(r.u8()?)).ok_or("未知朝向")?;
             if out.occupied(p) {
@@ -234,9 +244,10 @@ impl EssenceNet {
             }
             out.pumps.insert(p, PumpUnit { dir });
         }
-        for _ in 0..r.u32()? {
+        let benches = if version > NO_BENCHES { r.u32()? } else { 0 };
+        for _ in 0..benches {
             let p = get_pos(&mut r)?;
-            let bench = decode_bench(&get_block(&mut r)?)?;
+            let bench = decode_bench(&get_block(&mut r)?, version)?;
             if out.occupied(p) {
                 return Err("存档重复占用同一位置".into());
             }
@@ -247,7 +258,7 @@ impl EssenceNet {
         }
         for _ in 0..r.u32()? {
             let p = get_pos(&mut r)?;
-            let port = decode_port(&get_block(&mut r)?)?;
+            let port = decode_port(&get_block(&mut r)?, version)?;
             if out.occupied(p) {
                 return Err("存档重复占用同一位置".into());
             }
@@ -265,3 +276,6 @@ impl EssenceNet {
         Ok(out)
     }
 }
+
+#[cfg(test)]
+mod tests;

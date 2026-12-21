@@ -9,6 +9,7 @@ use mw_runtime::local::{Hook, LocalState, LocalWorld};
 use mw_runtime::{RawCmd, StateStore};
 use mw_stream::ChunkStreamer;
 use mw_world::{Registry, WorldEvent};
+use std::collections::BTreeSet;
 
 pub(crate) struct Frame<'a> {
     pub streamer: &'a mut ChunkStreamer,
@@ -53,6 +54,8 @@ pub(crate) struct PlayState {
     #[cfg(feature = "vault")]
     pub vault: Option<crate::vault::VaultNet>,
     pub packs: Vec<Box<dyn GameplayPack>>,
+    /// 读档失败的玩法包：内存里是空状态，存档时跳过它，盘上原数据保留。
+    pub(crate) unreadable: BTreeSet<String>,
     /// 成形结构的整体模型登记表；注册表没有整板外观时为空。
     #[cfg(feature = "factory")]
     pub models: Option<crate::plates::Models>,
@@ -113,10 +116,12 @@ impl PlayState {
         } else {
             None
         };
+        let mut unreadable = BTreeSet::new();
         if let Some(s) = saving {
             for pack in &mut config.packs {
                 if let Err(e) = s.with_store(|store| pack.load(now, store)) {
                     eprintln!("玩法包 {} 读档失败：{e}", pack.id());
+                    unreadable.insert(pack.id().to_string());
                 }
             }
         }
@@ -129,6 +134,7 @@ impl PlayState {
                 #[cfg(feature = "vault")]
                 vault,
                 packs: config.packs,
+                unreadable,
                 #[cfg(feature = "factory")]
                 models: crate::plates::Models::open(registry),
             },
@@ -193,8 +199,14 @@ impl LocalState for PlayState {
             }
         }
         for pack in &mut self.packs {
-            if let Err(e) = pack.load(now_ms, store) {
-                eprintln!("玩法包 {} 读档失败，已跳过：{e}", pack.id());
+            match pack.load(now_ms, store) {
+                Ok(()) => {
+                    self.unreadable.remove(pack.id());
+                }
+                Err(e) => {
+                    eprintln!("玩法包 {} 读档失败，保留原存档不覆盖：{e}", pack.id());
+                    self.unreadable.insert(pack.id().to_string());
+                }
             }
         }
         Ok(())
@@ -235,7 +247,12 @@ impl LocalState for PlayState {
         if let Some(vault) = self.vault.as_mut() {
             failed.extend(vault.save_state(store, &self.base.items));
         }
-        for pack in &mut self.packs {
+        let unreadable = &self.unreadable;
+        for pack in self
+            .packs
+            .iter_mut()
+            .filter(|p| !unreadable.contains(p.id()))
+        {
             failed.extend(pack.save(store));
         }
         failed

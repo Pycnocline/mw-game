@@ -21,6 +21,8 @@ pub struct ApiaryReadout {
     pub life: u32,
     /// 剩余诱变剂份数。
     pub mutagen: u32,
+    /// 待取出的后代个数。
+    pub offspring: usize,
     /// 授粉半径（格）与概率（万分点）。
     pub pollinate: (u32, u32),
     /// 已接入功率。
@@ -90,6 +92,7 @@ impl Apiary {
             modules: self.modules.iter().map(|m| m.id().into()).collect(),
             life: self.hive.life_left(),
             mutagen: self.mutagen,
+            offspring: self.offspring.len(),
             pollinate: (radius, bp),
             power: self.power,
             need_w: self.need_w(),

@@ -1816,6 +1816,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-individual"
+version = "0.2.0"
+dependencies = [
+ "mw-genome",
+ "mw-items",
+]
+
+[[package]]
 name = "mw-items"
 version = "0.2.0"
 dependencies = [
@@ -2047,6 +2055,8 @@ dependencies = [
  "mw-crops",
  "mw-genome",
  "mw-husbandry",
+ "mw-individual",
+ "mw-items",
  "mw-runtime",
  "mw-world",
 ]

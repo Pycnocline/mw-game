@@ -92,7 +92,10 @@ fn farm_machines_have_pages_and_buttons_work() {
     game.set_block(p, nursery);
     run(&mut game, p);
     press(&mut game, "water");
-    assert_eq!(row(&game, p, "farm_water"), Some(SiteValue::Text("4".into())));
+    assert_eq!(
+        row(&game, p, "farm_water"),
+        Some(SiteValue::Text("4".into()))
+    );
 }
 
 #[cfg(feature = "factory")]
