@@ -1,15 +1,14 @@
 //! 区域建造器后期组的状态与只读视图。
 //!
-//! 世界宿主还没有接进来：建造器改动的格子记在本组自带的“格子账本”里（方块编号与格子版本），
-//! 撤销按账本里的版本复核。账本总格数有上限，超过就拒绝，不静默截断。
+//! 世界、背包与能量都在宿主里（见 `crate::host`），本组只记建造器、撤销记录、复制记录与测绘桩。
 
 use mw_gear::tools_area_builder_later::modes::{dotted_line_visible, DOTTED_LINE_MS};
 use mw_gear::tools_area_builder_later::undo::UndoLog;
 use mw_gear::tools_area_builder_later::{Builder, Cell, Tier, Upgrade};
 use std::collections::BTreeMap;
 
-/// 账本最多记多少格。
-pub(crate) const LEDGER_CAP: usize = 4096;
+/// 一条撤销记录或复制记录最多的格数：三型每边 64 的立方。
+pub(crate) const MAX_CELLS: u64 = 64 * 64 * 64;
 
 pub(crate) const UPGRADES: [(Upgrade, &str); 2] =
     [(Upgrade::Rate, "rate"), (Upgrade::Saving, "saving")];
@@ -36,8 +35,6 @@ pub(crate) struct Clip {
 #[derive(Default)]
 pub(crate) struct AreaLater {
     pub builders: BTreeMap<u32, Builder>,
-    /// 格子账本：格坐标到（方块编号，格子版本）。
-    pub world: BTreeMap<Cell, (u32, u32)>,
     pub undo: UndoLog,
     pub clip: Option<Clip>,
     pub stakes: Vec<Cell>,
@@ -71,8 +68,6 @@ pub struct AreaBuilderView {
 pub struct AreaLaterView {
     /// 建造器，按编号升序。
     pub builders: Vec<AreaBuilderView>,
-    /// 格子账本里非空的格：（坐标，方块编号，格子版本）。
-    pub cells: Vec<(Cell, u32, u32)>,
     /// 现存撤销记录条数。
     pub undo_depth: usize,
     /// 复制记录的三轴边长。
@@ -100,7 +95,6 @@ pub(crate) fn view(a: &AreaLater, now_ms: u64) -> AreaLaterView {
                 power_per_s: b.power_per_s(),
             })
             .collect(),
-        cells: a.world.iter().map(|(c, &(b, v))| (*c, b, v)).collect(),
         undo_depth: a.undo.len(),
         clip_dims: a.clip.as_ref().map(|c| c.dims),
         stakes: a.stakes.clone(),

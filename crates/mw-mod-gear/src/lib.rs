@@ -22,12 +22,14 @@
 //! `suit_switch 槽位 0|1`、`suit_dig area|precise 连挖格数`、`suit_thrust 模式 秒`、`suit_hover 0|1`、
 //! `suit_relay 0|1`、`suit_shield 伤害`、`suit_vials 支数`、`suit_medkit 耗电`、`suit_status`。
 //! 区域建造器：`area_build 编号 l1|l2|l3`、`area_upgrade 编号 rate|saving`、`area_link 编号 0|1`、
-//! `area_run 编号 fill|clear|replace|copy|paste 区域|stakes 方块 毫秒 背包料 背包位 联网料 联网位 能量`、
-//! `area_undo`、`area_measure 两角`、`area_stake x y z`、`area_stake_clear`、`area_cell x y z 方块`。
-//! 蓝图与投影：`bp_cell x y z 方块|- 朝向`、`bp_scan 名称 作者 overwrite|save_as 两角`、
-//! `bp_import overwrite|save_as 文本`、`bp_export|bp_share 名称`、`bp_switch 名称`、
+//! `area_measure 两角`、`area_stake x y z`、`area_stake_clear`。
+//! 蓝图与投影：`bp_import overwrite|save_as 文本`、`bp_export|bp_share 名称`、`bp_switch 名称`、
 //! `bp_load 名称 旋转次数 翻转 x y z`、`bp_unload`、`bp_reload`、`bp_mode`、`bp_layer 增量`、
-//! `bp_display visible|opacity|highlight 值`、`bp_status`、`bp_materials 背包库存 仓库库存`。
+//! `bp_display visible|opacity|highlight 值`。
+//!
+//! 要读写真实世界、背包与能量的操作不走文本命令，而是 `GearSystem` 上带宿主参数的方法：
+//! `area_run`、`area_undo`、`bp_scan`、`bp_projection`、`bp_status`、`bp_materials`。宿主实现
+//! [`host`] 里的小接口（[`host::AreaHost`]、[`host::BlueprintHost`]），本模块不认识世界或背包的具体类型。
 //! 材料特性（坚韧、轻巧、自愈、锋利、导热）按刃部材料自动生效，自愈随游戏时间结算。
 #![warn(missing_docs)]
 #![deny(missing_docs)]
@@ -39,6 +41,7 @@ mod codec_ext;
 mod commands;
 mod extra;
 mod forge;
+pub mod host;
 mod later;
 mod model;
 mod outfit;

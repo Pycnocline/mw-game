@@ -2,12 +2,14 @@
 
 mod area;
 mod area_codec;
+mod area_run;
 mod area_state;
 mod armor;
 mod armor_codec;
 mod armor_state;
 mod bp;
 mod bp_codec;
+mod bp_host;
 mod bp_state;
 mod suit;
 mod suit_codec;

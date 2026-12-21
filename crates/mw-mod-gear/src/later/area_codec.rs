@@ -1,6 +1,6 @@
 //! 区域建造器后期组的存档编码。
 
-use super::area_state::{tier_key, AreaLater, Clip, LEDGER_CAP, UPGRADES};
+use super::area_state::{tier_key, AreaLater, Clip, MAX_CELLS, UPGRADES};
 use mw_gear::tools_area_builder_later::undo::{Change, UndoLog, UNDO_DEPTH};
 use mw_gear::tools_area_builder_later::{Builder, Cell, Tier};
 use mw_runtime::{Reader, Writer};
@@ -21,11 +21,6 @@ pub(crate) fn write(a: &AreaLater, w: &mut Writer) {
         for u in &b.upgrades {
             w.str(super::area_state::upgrade_key(*u));
         }
-    }
-    w.u32(a.world.len() as u32);
-    for (c, &(block, v)) in &a.world {
-        put_cell(w, *c);
-        w.u32(block).u32(v);
     }
     w.u32(a.undo.records().len() as u32);
     for rec in a.undo.records() {
@@ -84,14 +79,6 @@ pub(crate) fn read(r: &mut Reader<'_>) -> Result<AreaLater, String> {
             return Err("建造器编号重复".into());
         }
     }
-    let n = r.u32()? as usize;
-    if n > LEDGER_CAP {
-        return Err("格子账本超过上限".into());
-    }
-    for _ in 0..n {
-        let c = get_cell(r)?;
-        a.world.insert(c, (r.u32()?, r.u32()?));
-    }
     let recs = r.u32()? as usize;
     if recs > UNDO_DEPTH {
         return Err("撤销记录超过深度".into());
@@ -108,7 +95,7 @@ pub(crate) fn read(r: &mut Reader<'_>) -> Result<AreaLater, String> {
                 version_after: r.u32()?,
             });
         }
-        if rec.is_empty() || rec.len() > LEDGER_CAP {
+        if rec.is_empty() || rec.len() as u64 > MAX_CELLS {
             return Err("撤销记录非法".into());
         }
         records.push(rec);
@@ -117,7 +104,7 @@ pub(crate) fn read(r: &mut Reader<'_>) -> Result<AreaLater, String> {
     if r.u32()? == 1 {
         let dims = [r.u32()?, r.u32()?, r.u32()?];
         let total = dims.iter().map(|&d| u64::from(d)).product::<u64>();
-        if total == 0 || total > LEDGER_CAP as u64 {
+        if total == 0 || total > MAX_CELLS {
             return Err("复制记录非法".into());
         }
         let blocks = (0..total).map(|_| r.u32()).collect::<Result<Vec<_>, _>>()?;

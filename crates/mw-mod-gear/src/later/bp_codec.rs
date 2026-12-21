@@ -1,6 +1,6 @@
 //! 蓝图与投影后期组的存档编码。蓝图用文本蓝图格式，读回时重新校验。
 
-use super::bp_state::{mode_key, BpLater, LEDGER_CAP, MODES};
+use super::bp_state::{mode_key, BpLater, MODES};
 use mw_gear::tools_blueprint_projection_later::{
     Blueprint, LoadedRecord, ProjectionSlot, SaveMode, Transform, ViewState,
 };
@@ -58,14 +58,6 @@ pub(crate) fn write(b: &BpLater, w: &mut Writer) {
     w.u32(u32::from(b.display.visible))
         .u32(u32::from(b.display.opacity))
         .u32(u32::from(b.display.highlight_missing));
-    w.u32(b.blocks.len() as u32);
-    for (p, (id, f)) in &b.blocks {
-        w.u32(p[0] as u32)
-            .u32(p[1] as u32)
-            .u32(p[2] as u32)
-            .str(id)
-            .u32(u32::from(*f));
-    }
 }
 
 pub(crate) fn read(r: &mut Reader<'_>) -> Result<BpLater, String> {
@@ -112,18 +104,5 @@ pub(crate) fn read(r: &mut Reader<'_>) -> Result<BpLater, String> {
     b.display
         .set_opacity(u8::try_from(r.u32()?).map_err(|_| "透明度非法")?);
     b.display.highlight_missing = flag(r.u32()?)?;
-    let n = r.u32()? as usize;
-    if n > LEDGER_CAP {
-        return Err("方块账本超过上限".into());
-    }
-    for _ in 0..n {
-        let p = [r.u32()? as i32, r.u32()? as i32, r.u32()? as i32];
-        let id = r.str()?.to_string();
-        let f = u8::try_from(r.u32()?).map_err(|_| "朝向非法")?;
-        if f > 3 {
-            return Err("朝向非法".into());
-        }
-        b.blocks.insert(p, (id, f));
-    }
     Ok(b)
 }
