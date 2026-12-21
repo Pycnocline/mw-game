@@ -5,6 +5,7 @@ mod claims;
 mod home;
 mod save;
 mod team;
+pub mod tools_claims_and_homes_later;
 pub use home::*;
 use mw_world::BlockPos;
 use serde::{Deserialize, Serialize};

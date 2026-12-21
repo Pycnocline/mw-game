@@ -1,0 +1,246 @@
+{
+ "group": "tools-claims-and-homes-later",
+ "entries": [
+  {
+   "id": "base:door_lock",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "claims",
+    "targets": [
+     "door",
+     "trapdoor",
+     "gate",
+     "chest"
+    ],
+    "binds": [
+     "setter",
+     "setter_team"
+    ],
+    "works_outside_claim": true,
+    "immune_to": [
+     "explosion",
+     "digging"
+    ],
+    "removed_by": "owner_wrench"
+   }
+  },
+  {
+   "id": "base:key",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "claims",
+    "pairs_with": "one_door_lock",
+    "copy_at": "workbench",
+    "reset_at_lock_voids_old": true
+   }
+  },
+  {
+   "id": "base:ui_team_chat",
+   "kind": "data",
+   "fields": {
+    "class": "claims",
+    "channel": "team_only",
+    "shows": [
+     "system_message",
+     "waypoint_share"
+    ]
+   }
+  },
+  {
+   "id": "base:mailbox",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "claims",
+    "placed_in_claim": true,
+    "receives_while_offline": true,
+    "take_all_once_on_open": true
+   }
+  },
+  {
+   "id": "base:letter",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "claims",
+    "attachment_slots": 4,
+    "fixed_text_template": true,
+    "free_text": false
+   }
+  },
+  {
+   "id": "base:ui_afk_mark",
+   "kind": "data",
+   "fields": {
+    "class": "claims",
+    "excluded_from_sleep_majority": true
+   }
+  },
+  {
+   "id": "base:ui_claim_enter_title",
+   "kind": "data",
+   "fields": {
+    "class": "claims",
+    "shows": [
+     "team_name",
+     "team_color"
+    ],
+    "team_customizable": true
+   }
+  },
+  {
+   "id": "base:ui_claim_flags",
+   "kind": "data",
+   "fields": {
+    "class": "claims",
+    "flags": [
+     "no_hostile_spawn",
+     "use_item_min_tier",
+     "free_join"
+    ]
+   }
+  },
+  {
+   "id": "base:ui_player_stats",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "tracks": [
+     "play_time",
+     "distance_walked",
+     "kills_by_kind",
+     "blocks_placed"
+    ],
+    "read_only": true,
+    "saved_with_world": true
+   }
+  },
+  {
+   "id": "base:ui_cleanup_notice",
+   "kind": "data",
+   "fields": {
+    "class": "claims",
+    "notice_secs": 30,
+    "excludes": [
+     "just_dropped_by_player",
+     "relic_chest_contents"
+    ]
+   }
+  },
+  {
+   "id": "base:ui_death_return",
+   "kind": "data",
+   "fields": {
+    "class": "claims",
+    "shows": [
+     "relic_chest_position"
+    ],
+    "one_shot_waypoint": true,
+    "teleport": false
+   }
+  },
+  {
+   "id": "base:ui_home_warmup",
+   "kind": "data",
+   "fields": {
+    "class": "claims",
+    "warmup_secs": 10,
+    "cancel_on_damage": true,
+    "shows_remaining_secs": true
+   }
+  },
+  {
+   "id": "base:home_anchor",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "class": "claims",
+    "per_player_limit": 1,
+    "warmup_secs": 10,
+    "cooldown_secs": 600,
+    "cancel_on_damage": true
+   }
+  },
+  {
+   "id": "base:claim_boundary",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "class": "claims",
+    "base_quota_chunks": 16,
+    "quota_shared_by_team": true,
+    "shows": "chunk_boundary_light_pillar",
+    "foreign_boundary_in_claimed_area": false
+   }
+  },
+  {
+   "id": "base:perm_member",
+   "kind": "data",
+   "fields": {
+    "class": "claims",
+    "tier": "member",
+    "allows": [
+     "all"
+    ]
+   }
+  },
+  {
+   "id": "base:perm_guest",
+   "kind": "data",
+   "fields": {
+    "class": "claims",
+    "tier": "guest",
+    "allows": [
+     "open_door",
+     "use_public_terminal"
+    ]
+   }
+  },
+  {
+   "id": "base:perm_other",
+   "kind": "data",
+   "fields": {
+    "class": "claims",
+    "tier": "other",
+    "allows": [
+     "view"
+    ]
+   }
+  },
+  {
+   "id": "base:ui_claim_map",
+   "kind": "data",
+   "fields": {
+    "class": "claims",
+    "grade": "G4",
+    "pick_by_chunk": true,
+    "shows": [
+     "quota",
+     "foreign_claims"
+    ],
+    "hidden_in_single_player": true
+   }
+  },
+  {
+   "id": "base:ui_team_panel",
+   "kind": "data",
+   "fields": {
+    "class": "claims",
+    "grade": "G4",
+    "actions": [
+     "create",
+     "invite",
+     "remove",
+     "set_tier"
+    ],
+    "shows": [
+     "shared_quota",
+     "team_waypoints"
+    ],
+    "replaces": "team_banner"
+   }
+  }
+ ]
+}
