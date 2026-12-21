@@ -34,3 +34,24 @@ fn inventory_container_pickup_and_break_map_to_their_wire_commands() {
         AuthorityCommand::Pickup { drop_id: 9, .. }
     ));
 }
+
+#[test]
+fn factory_window_commands_keep_every_field() {
+    assert_eq!(
+        SessionCmd::Factory {
+            pos: [1, 2, 3],
+            kind: 2,
+            item: "iron_plate".into(),
+            count: 7,
+            expect_rev: 9,
+        }
+        .into_authority(),
+        AuthorityCommand::Factory {
+            pos: [1, 2, 3],
+            kind: 2,
+            item: "iron_plate".into(),
+            count: 7,
+            expect_rev: 9,
+        }
+    );
+}

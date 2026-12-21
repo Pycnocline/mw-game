@@ -1,0 +1,48 @@
+//! 联机右键：点在箱子、工作台或其他可使用的方块上，决定开哪一种窗口。
+//!
+//! 本机没有工厂状态，不知道哪些方块是机器。凡是可使用、又不是门、床、箱子、工作台的方块
+//! 都登记为“可能的机器”，由宿主向服务端查询；服务端说那里没有机器就什么也不开。
+
+use crate::VoxelGame;
+use mw_player::UseAction;
+use mw_world::{BlockPos, BlockRegistry};
+
+/// 这一帧右键请求的窗口。
+#[derive(Default)]
+pub(crate) struct WindowAsk {
+    /// 箱子。
+    pub chest: Option<BlockPos>,
+    /// 三乘三合成台。
+    pub bench: bool,
+    /// 可能是机器，待服务端确认。
+    pub opened: Option<BlockPos>,
+}
+
+impl VoxelGame {
+    /// 把这一帧的右键翻成窗口请求，写进 `out` 的 `chest`、`bench`、`opened`。门与床已在前面被拿走（见 `pick_remote_use`）。
+    pub(crate) fn pick_remote_window(&self, action: Option<UseAction>) -> WindowAsk {
+        let mut ask = WindowAsk::default();
+        let Some(UseAction::Use(c)) = action else {
+            return ask;
+        };
+        let at = BlockPos::new(c.x, c.y, c.z);
+        let Some(id) = self.block(at) else {
+            return ask;
+        };
+        if self
+            .dim
+            .simulation
+            .state()
+            .base
+            .chests
+            .is_chest(self.dim.streamer.world(), at)
+        {
+            ask.chest = Some(at);
+        } else if self.registry.lookup("base:workbench") == Some(id) {
+            ask.bench = true;
+        } else if self.registry.is_usable(id) {
+            ask.opened = Some(at);
+        }
+        ask
+    }
+}

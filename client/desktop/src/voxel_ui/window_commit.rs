@@ -30,6 +30,12 @@ pub(super) struct Local {
     /// 联机局：右键箱子不直接开窗，先记下坐标等宿主向服务端查询内容。
     pub(super) online: bool,
     pub(super) chest_request: Option<BlockPos>,
+    /// 联机局：右键机器先记下坐标，宿主向服务端查询窗口内容。
+    #[cfg(feature = "factory")]
+    pub(super) machine_request: Option<BlockPos>,
+    /// 联机机器窗口这一帧攒下的命令，宿主取走后发给服务端。
+    #[cfg(feature = "factory")]
+    pub(super) machine_cmds: Vec<super::machine::MachineCmd>,
 }
 
 /// 预测只许动主格、光标、副手格、收纳包格和锁定标记，其余背包字段须不变。

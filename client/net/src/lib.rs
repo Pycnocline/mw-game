@@ -92,6 +92,7 @@ pub(crate) enum WorkerMsg {
     },
     SetLoadedChunks(Vec<ChunkPos>),
     QueryChest([i32; 3]),
+    QueryMachine([i32; 3]),
     EnableActors(usize, ActorNameTable, Vec<ChunkPos>, actors::ActorFeed),
     SetActorChunks(Vec<ChunkPos>),
     DisableActors,
@@ -205,6 +206,12 @@ impl NetSession {
     /// [`SessionEvent::ChestQueryFailed`] 回到 [`Self::poll_events`]。坐标须在已授权区块内。
     pub fn query_chest(&self, pos: [i32; 3]) {
         let _ = self.cmd_tx.send(WorkerMsg::QueryChest(pos));
+    }
+
+    /// 异步查询某坐标处机器的权威窗口内容，结果以 [`SessionEvent::MachineContents`] 或
+    /// [`SessionEvent::MachineQueryFailed`] 回到 [`Self::poll_events`]。坐标须在已授权区块内。
+    pub fn query_machine(&self, pos: [i32; 3]) {
+        let _ = self.cmd_tx.send(WorkerMsg::QueryMachine(pos));
     }
 
     /// 同步客户端当前已加载区块集合，供后台轮询增量更新。

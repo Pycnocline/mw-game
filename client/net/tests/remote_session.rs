@@ -94,6 +94,12 @@ where
                     format!("ChestContents({pos:?}, {revision})")
                 }
                 SessionEvent::ChestQueryFailed { pos, .. } => format!("ChestQueryFailed({pos:?})"),
+                SessionEvent::MachineContents { pos, revision, .. } => {
+                    format!("MachineContents({pos:?}, {revision})")
+                }
+                SessionEvent::MachineQueryFailed { pos, .. } => {
+                    format!("MachineQueryFailed({pos:?})")
+                }
                 SessionEvent::CommandAck { op, .. } => format!("CommandAck({op:?})"),
                 SessionEvent::CommandErr { op, error, .. } => {
                     format!("CommandErr({op:?}, {error})")

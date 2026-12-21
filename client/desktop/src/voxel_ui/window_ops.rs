@@ -22,6 +22,10 @@ pub enum Window {
     Inventory,
     /// 箱子或熔炉窗口，参数是容器方块坐标。
     Container([i32; 3]),
+    /// 联机机器窗口：机器一侧的变化由窗口自己翻成工厂命令，背包一侧照常；
+    /// 整格移进机器也由那边按差额处理，所以这里不翻。
+    #[cfg(feature = "factory")]
+    Machine,
     /// 熔炉窗口：整格移进去要按各格的角色挑格，动作表达不了，所以不翻译。
     Furnace([i32; 3]),
 }
@@ -36,6 +40,10 @@ impl super::VoxelUi {
 
     /// 当前窗口的种类，翻译格子操作时用。箱子窗口开着就按箱子窗口算。
     pub fn window(&self) -> Window {
+        #[cfg(feature = "factory")]
+        if self.open_machine_pos().is_some() {
+            return Window::Machine;
+        }
         match self.container_pos() {
             Some(pos) if self.chest.is_none() => Window::Furnace([pos.x, pos.y, pos.z]),
             Some(pos) => Window::Container([pos.x, pos.y, pos.z]),

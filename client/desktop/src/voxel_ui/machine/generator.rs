@@ -8,7 +8,7 @@ use mw_ui::machine::{GaugeKind, GaugeSpec, MachineModel, MachineSpec, SlotRole, 
 use mw_ui::{Rect, UiAction};
 use mw_world::BlockPos;
 
-fn layout(title: &str) -> MachineSpec {
+pub(super) fn layout(title: &str) -> MachineSpec {
     MachineSpec {
         title: title.to_string(),
         height: 98.0,

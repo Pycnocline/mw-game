@@ -72,6 +72,10 @@ pub trait MachineModel {
     fn sortable(&self) -> bool {
         false
     }
+    /// 标题栏右侧的一行状态文字，例如“运转中”或“停摆：电量不足”。默认没有。
+    fn status(&self) -> Option<String> {
+        None
+    }
 }
 
 pub struct MachineScreen {
@@ -214,6 +218,16 @@ impl MachineScreen {
         let reg = data.items;
         out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
         panel(out, self.rect, &machine.spec().title);
+        if let Some(text) = machine.status() {
+            out.text(
+                self.rect.right() - PAD,
+                self.rect.y + 8.0,
+                text,
+                TEXT_SIZE,
+                TEXT_DIM,
+                Align::Right,
+            );
+        }
         let stack_at = |t: Target| match t.region {
             Region::Player => player.inv.get(t.index),
             Region::Machine => machine.inv().get(t.index),

@@ -3,6 +3,7 @@
 use super::*;
 
 mod generator;
+mod remote;
 use mw_items::ItemStack;
 use mw_play::default_items;
 use mw_play::Mode;

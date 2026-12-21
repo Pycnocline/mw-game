@@ -190,6 +190,14 @@ impl Play {
                         self.push_notice(tr_args("desk.net.chest_failed", &[("error", &e)]));
                     }
                 }
+                #[cfg(feature = "factory")]
+                SessionEvent::MachineContents { pos, data, .. } => {
+                    self.on_machine_contents(pos, data)
+                }
+                #[cfg(feature = "factory")]
+                SessionEvent::MachineQueryFailed { pos, error } => {
+                    self.on_machine_failed(pos, &error)
+                }
                 SessionEvent::ChestQueryFailed { pos, error } => {
                     self.remote_inv
                         .chest_failed(mw_world::BlockPos::new(pos[0], pos[1], pos[2]));

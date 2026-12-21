@@ -2,9 +2,9 @@
 
 use crate::game::VoxelGame;
 use crate::look_extra::LookLine;
-use mw_items::{ItemId, ItemRegistry};
-use mw_machine::{Block, Machine, MachineView, Status};
-use mw_power::{TermStatus, Wait};
+use crate::window_text::{progress_text, status_text};
+use mw_items::ItemRegistry;
+use mw_machine::Machine;
 use mw_world::BlockPos;
 
 /// 已登记液体的本地化名。
@@ -24,41 +24,24 @@ fn fluid_name(key: &str) -> Option<String> {
     Some(crate::i18n::tr(lang_key))
 }
 
-/// 机器上要显示的原始数据：状态、进度、能耗、输入输出槽、流体罐。
-struct MachineRows {
-    status: Status,
-    progress: Option<String>,
-    energy: u64,
-    inputs: Vec<(u32, u32)>,
-    outputs: Vec<(u32, u32)>,
-    tanks: Vec<(&'static str, usize, Option<u32>, u32, u32)>,
-}
+/// 机器上要显示的流体罐：标签键、序号、液体、现量、容量。
+type TankRow = (&'static str, usize, Option<u32>, u32, u32);
 
-impl MachineRows {
-    fn of(m: &Machine) -> Self {
-        let tank =
-            |tag: &'static str,
-             list: &[mw_logistics::client::Shared<mw_logistics::store::Tank>]| {
-                list.iter()
-                    .enumerate()
-                    .map(|(i, t)| {
-                        let t = t.read().unwrap_or_else(|e| e.into_inner());
-                        let fluid = t.contents().map(|(f, _)| f);
-                        (tag, i + 1, fluid, t.amount(), t.capacity())
-                    })
-                    .collect::<Vec<_>>()
-            };
-        let mut tanks = tank("play.factory.tank_in", &m.tanks_in);
-        tanks.extend(tank("play.factory.tank_out", &m.tanks_out));
-        Self {
-            status: m.status(),
-            progress: progress_line(m),
-            energy: m.energy_used(),
-            inputs: m.input.items(),
-            outputs: m.output.items(),
-            tanks,
-        }
-    }
+fn tank_rows(m: &Machine) -> Vec<TankRow> {
+    let tank = |tag: &'static str,
+                list: &[mw_logistics::client::Shared<mw_logistics::store::Tank>]| {
+        list.iter()
+            .enumerate()
+            .map(|(i, t)| {
+                let t = t.read().unwrap_or_else(|e| e.into_inner());
+                let fluid = t.contents().map(|(f, _)| f);
+                (tag, i + 1, fluid, t.amount(), t.capacity())
+            })
+            .collect::<Vec<_>>()
+    };
+    let mut tanks = tank("play.factory.tank_in", &m.tanks_in);
+    tanks.extend(tank("play.factory.tank_out", &m.tanks_out));
+    tanks
 }
 
 impl VoxelGame {
@@ -79,25 +62,46 @@ impl VoxelGame {
         let Some(factory) = self.dim.simulation.state().factory.as_ref() else {
             return Vec::new();
         };
-        let Some(m) = factory.industry.read_machine(pos, MachineRows::of) else {
+        // 状态、进度、能耗与槽位和联机窗口共用同一份 `MachineWindow`。
+        let Some(w) = factory.machine_window(pos, 0) else {
             return Vec::new();
         };
-        let item_name = |i: u32| {
-            crate::dropped::item_def(items, i)
-                .map_or_else(|| format!("#{i}"), crate::i18n::item_def_name)
+        let tanks = factory
+            .industry
+            .read_machine(pos, tank_rows)
+            .unwrap_or_default();
+        let item_name = |key: &str| {
+            items
+                .id(key)
+                .and_then(|id| crate::dropped::item_def(items, id.0))
+                .map_or_else(|| key.to_owned(), crate::i18n::item_def_name)
         };
-        let mut rows = vec![LookLine::brief(status_line(m.status, &item_name))];
-        rows.extend(m.progress.map(LookLine::detail));
-        let energy_s = (m.energy / 1000).to_string();
+        let mut rows = vec![LookLine::brief(status_text(&w, &item_name))];
+        rows.extend(progress_text(&w).map(LookLine::detail));
+        if let Some(g) = &w.generator {
+            let (now, max) = (g.output.0.to_string(), g.output.1.to_string());
+            rows.push(LookLine::detail(crate::i18n::tr_args(
+                "play.factory.gen_output",
+                &[("now", &now), ("max", &max)],
+            )));
+            if !g.free {
+                let (fuel, cap) = ((g.fuel.0 / 1000).to_string(), (g.fuel.1 / 1000).to_string());
+                rows.push(LookLine::detail(crate::i18n::tr_args(
+                    "play.factory.gen_fuel",
+                    &[("fuel", &fuel), ("cap", &cap)],
+                )));
+            }
+        }
+        let energy_s = (w.energy / 1000).to_string();
         rows.push(LookLine::detail(crate::i18n::tr_args(
             "play.factory.energy",
             &[("energy", &energy_s)],
         )));
-        let stacks = |tag_key: &str, v: &[(u32, u32)]| -> Vec<LookLine> {
+        let stacks = |tag_key: &str, v: &[(String, u32)]| -> Vec<LookLine> {
             let tag = crate::i18n::tr(tag_key);
             v.iter()
-                .map(|&(i, n)| {
-                    let (name, count) = (item_name(i), n.to_string());
+                .map(|(key, n)| {
+                    let (name, count) = (item_name(key), n.to_string());
                     LookLine::detail(crate::i18n::tr_args(
                         "play.factory.slot_row",
                         &[("tag", &tag), ("name", &name), ("count", &count)],
@@ -105,9 +109,9 @@ impl VoxelGame {
                 })
                 .collect()
         };
-        rows.extend(stacks("play.factory.slot_in", &m.inputs));
-        rows.extend(stacks("play.factory.slot_out", &m.outputs));
-        for (tag_key, n, fluid, amount, cap) in &m.tanks {
+        rows.extend(stacks("play.factory.slot_in", &w.inputs));
+        rows.extend(stacks("play.factory.slot_out", &w.outputs));
+        for (tag_key, n, fluid, amount, cap) in &tanks {
             let tag = crate::i18n::tr(tag_key);
             let name = fluid.map_or_else(
                 || crate::i18n::tr("play.factory.empty"),
@@ -125,7 +129,6 @@ impl VoxelGame {
                 ],
             )));
         }
-        let _ = ItemId(0);
         rows
     }
 
@@ -168,61 +171,5 @@ impl VoxelGame {
             }
             None => format!("base:{key}"),
         }
-    }
-}
-
-/// 机器状态的一行字。`item` 把物品编号换成名字。
-pub(crate) fn status_line(status: Status, item: &dyn Fn(u32) -> String) -> String {
-    match status {
-        Status::Running => crate::i18n::tr("play.factory.running"),
-        Status::Paused(w) => {
-            let reason = wait_text(w);
-            crate::i18n::tr_args("play.factory.paused", &[("reason", &reason)])
-        }
-        Status::Idle(b) => {
-            let reason = block_text(b, item);
-            crate::i18n::tr_args("play.factory.idle", &[("reason", &reason)])
-        }
-    }
-}
-
-/// 潜行时多给的一行：最靠前的批次进度。
-pub(crate) fn progress_line(view: &dyn MachineView) -> Option<String> {
-    let b = view.batches().into_iter().next()?;
-    let (cur_s, total_s) = (b.progress_ms.to_string(), b.duration_ms.to_string());
-    Some(crate::i18n::tr_args(
-        "play.look.furnace.progress",
-        &[("cur", &cur_s), ("total", &total_s)],
-    ))
-}
-
-fn wait_text(w: Wait) -> String {
-    let key = match w {
-        Wait::None => "play.factory.wait.none",
-        Wait::Status(TermStatus::Overvoltage) => "play.factory.wait.overvoltage",
-        Wait::Status(TermStatus::TierTooLow | TermStatus::TierConflict) => "play.factory.wait.tier",
-        Wait::Status(TermStatus::NoSupply) | Wait::NoPath => "play.factory.wait.no_supply",
-        Wait::Status(TermStatus::Ok) | Wait::SourceShort => "play.factory.wait.short",
-        Wait::PortLimit => "play.factory.wait.port_limit",
-        Wait::Link(_) => "play.factory.wait.overload",
-    };
-    crate::i18n::tr(key)
-}
-
-fn block_text(b: Block, item: &dyn Fn(u32) -> String) -> String {
-    match b {
-        Block::NoOrder => crate::i18n::tr("play.factory.block.no_order"),
-        Block::TierTooLow => crate::i18n::tr("play.factory.block.tier_low"),
-        Block::MissingInput(i) => {
-            let name = item(i);
-            crate::i18n::tr_args("play.factory.block.missing_input", &[("name", &name)])
-        }
-        Block::OutputFull(i) => {
-            let name = item(i);
-            crate::i18n::tr_args("play.factory.block.output_full", &[("name", &name)])
-        }
-        Block::SlotsBusy => crate::i18n::tr("play.factory.block.slots_busy"),
-        Block::MissingFluid(_) => crate::i18n::tr("play.factory.block.missing_fluid"),
-        Block::FluidFull(_) => crate::i18n::tr("play.factory.block.fluid_full"),
     }
 }

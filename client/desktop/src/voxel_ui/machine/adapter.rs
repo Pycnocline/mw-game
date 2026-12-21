@@ -1,0 +1,174 @@
+//! 联机机器窗口的适配：把服务端的 [`MachineWindow`] 摆成格子，并算出画完后的差额。
+
+use super::generator::layout as generator_layout;
+use mw_items::{Inventory, ItemId, ItemRegistry};
+use mw_machine_ui::{fill, layout, totals, IN_SLOTS, OUT_SLOTS};
+use mw_play::window_text::status_text;
+use mw_play::{MachineWindow, WindowState};
+use mw_ui::i18n::{item_def_name, tr_args};
+use mw_ui::machine::{MachineModel, MachineSpec};
+use std::collections::BTreeMap;
+
+/// 一帧的差额：(放入或加燃料, 取走)，各为 (物品编号, 件数)。
+pub(super) type Deltas = (Vec<(u32, u32)>, Vec<(u32, u32)>);
+
+/// 窗口形态：普通机器、烧燃料的发电机、没有油箱的免费电源。
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Shape {
+    Machine,
+    Fuel,
+    Free,
+}
+
+pub(super) fn shape(win: &MachineWindow) -> Shape {
+    match &win.generator {
+        None => Shape::Machine,
+        Some(g) if g.free => Shape::Free,
+        Some(_) => Shape::Fuel,
+    }
+}
+
+pub(super) struct Adapter {
+    spec: MachineSpec,
+    pub(super) slots: Inventory,
+    pub(super) shape: Shape,
+    fuels: Vec<ItemId>,
+    status: String,
+    gauges: [(u64, u64); 2],
+    /// 摆进格子的输入与输出，用来算这一帧的差额。
+    shown_in: BTreeMap<u32, u32>,
+    shown_out: BTreeMap<u32, u32>,
+}
+
+fn ids(items: &ItemRegistry, stacks: &[(String, u32)]) -> Vec<(u32, u32)> {
+    stacks
+        .iter()
+        .filter_map(|(key, n)| Some((items.id(key)?.0, *n)))
+        .collect()
+}
+
+impl Adapter {
+    pub(super) fn new(items: &ItemRegistry, win: &MachineWindow, name: &str) -> Self {
+        let shape = shape(win);
+        let item_name = |key: &str| {
+            items
+                .id(key)
+                .map_or_else(|| key.to_owned(), |id| item_def_name(items.get(id)))
+        };
+        // 进度条已经画出进度，状态行只说运转、停摆或闲置的原因。
+        let mut status = status_text(win, &item_name);
+        let mut slots = Inventory::new(IN_SLOTS + OUT_SLOTS);
+        let (spec, shown_in, shown_out, fuels, gauges) = match (shape, &win.generator) {
+            (Shape::Machine, _) | (_, None) => {
+                let shown_in = fill(items, &mut slots, 0..IN_SLOTS, ids(items, &win.inputs));
+                let shown_out = fill(
+                    items,
+                    &mut slots,
+                    IN_SLOTS..IN_SLOTS + OUT_SLOTS,
+                    ids(items, &win.outputs),
+                );
+                let (cur, total) = win.progress;
+                let power = u64::from(win.state == WindowState::Running);
+                let gauges = [(cur, total.max(1)), (power, 1)];
+                (layout(name), shown_in, shown_out, Vec::new(), gauges)
+            }
+            (Shape::Fuel, Some(g)) => {
+                let fuels = g
+                    .fuel_items
+                    .iter()
+                    .filter_map(|(k, _)| items.id(k))
+                    .collect();
+                let gauges = [(g.fuel.0, g.fuel.1.max(1)), (0, 1)];
+                (
+                    generator_layout(name),
+                    BTreeMap::new(),
+                    BTreeMap::new(),
+                    fuels,
+                    gauges,
+                )
+            }
+            (Shape::Free, Some(g)) => {
+                let spec = MachineSpec {
+                    title: name.to_owned(),
+                    height: 24.0,
+                    slots: Vec::new(),
+                    gauges: Vec::new(),
+                };
+                let gauges = [(g.output.0, g.output.1.max(1)), (0, 1)];
+                (spec, BTreeMap::new(), BTreeMap::new(), Vec::new(), gauges)
+            }
+        };
+        if let Some(g) = &win.generator {
+            let (now, max) = (g.output.0.to_string(), g.output.1.to_string());
+            status = format!(
+                "{status}  {}",
+                tr_args("play.factory.gen_output", &[("now", &now), ("max", &max)])
+            );
+        }
+        Self {
+            spec,
+            slots,
+            shape,
+            fuels,
+            status,
+            gauges,
+            shown_in,
+            shown_out,
+        }
+    }
+
+    /// 画完这一帧后与摆进去时相比的差额：(放入或加燃料, 取走)，按物品编号。
+    pub(super) fn deltas(&self) -> Deltas {
+        let diff = |now: BTreeMap<u32, u32>, was: &BTreeMap<u32, u32>, grew: bool| {
+            let mut out = Vec::new();
+            for (&id, &a) in &now {
+                let b = was.get(&id).copied().unwrap_or(0);
+                if grew && a > b {
+                    out.push((id, a - b));
+                } else if !grew && a < b {
+                    out.push((id, b - a));
+                }
+            }
+            for (&id, &b) in was {
+                if !grew && !now.contains_key(&id) {
+                    out.push((id, b));
+                }
+            }
+            out
+        };
+        let input = match self.shape {
+            Shape::Fuel => totals(&self.slots, 0..1),
+            _ => totals(&self.slots, 0..IN_SLOTS),
+        };
+        let output = totals(&self.slots, IN_SLOTS..IN_SLOTS + OUT_SLOTS);
+        (
+            diff(input, &self.shown_in, true),
+            diff(output, &self.shown_out, false),
+        )
+    }
+}
+
+impl MachineModel for Adapter {
+    fn spec(&self) -> &MachineSpec {
+        &self.spec
+    }
+    fn inv(&self) -> &Inventory {
+        &self.slots
+    }
+    fn inv_mut(&mut self) -> &mut Inventory {
+        &mut self.slots
+    }
+    fn gauge(&self, index: usize) -> (u64, u64) {
+        self.gauges.get(index).copied().unwrap_or((0, 1))
+    }
+    fn accepts(&self, slot: usize, item: ItemId) -> bool {
+        match self.shape {
+            Shape::Machine => slot < IN_SLOTS,
+            Shape::Fuel => self.fuels.contains(&item),
+            Shape::Free => false,
+        }
+    }
+    fn status(&self) -> Option<String> {
+        Some(self.status.clone())
+    }
+}

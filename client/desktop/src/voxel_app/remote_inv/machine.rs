@@ -1,0 +1,127 @@
+//! 联机机器窗口的转发：右键机器先向服务端查询，窗口里的放入、加燃料、取走发成工厂命令，
+//! 命令落定后重新查询，覆盖本机预测。窗口开着时还按固定间隔刷新，进度与状态才会动。
+
+use super::RemoteInv;
+use crate::voxel_app::Play;
+use crate::voxel_ui::{MachineCmd, VoxelUi, KIND_TAKE};
+use mw_net::{NetSession, SessionCmd};
+use mw_ui::i18n::{tr, tr_args};
+use mw_world::BlockPos;
+
+/// 窗口开着时的刷新间隔，毫秒。
+const REFRESH_MS: f32 = 1000.0;
+
+#[derive(Default)]
+pub(super) struct MachineSync {
+    /// 已经问过服务端、等着开窗的机器。
+    awaiting: Option<BlockPos>,
+    /// 窗口里发过命令，等命令落定后重新取一次服务端内容。
+    dirty: bool,
+    /// 距上次刷新过去的毫秒。
+    since_ms: f32,
+}
+
+impl RemoteInv {
+    /// 服务端窗口内容到了。返回是否要开窗（本机正等着这一台）；窗口里已开着的机器是刷新。
+    pub(in crate::voxel_app) fn machine_arrived(&mut self, pos: BlockPos) -> bool {
+        if self.machine.awaiting == Some(pos) {
+            self.machine.awaiting = None;
+            return true;
+        }
+        false
+    }
+
+    /// 查询失败：不再等这一台。
+    pub(in crate::voxel_app) fn machine_failed(&mut self, pos: BlockPos) {
+        if self.machine.awaiting == Some(pos) {
+            self.machine.awaiting = None;
+        }
+    }
+
+    /// 窗口里的机器命令都已落定。
+    pub(in crate::voxel_app) fn machine_settled(&self) -> bool {
+        self.settled()
+    }
+}
+
+/// 每帧在背包操作发完之后调用：登记查询、发窗口命令，并在命令落定后安排刷新。
+pub(super) fn forward(session: &NetSession, vui: &mut VoxelUi, inv: &mut RemoteInv, dt: f32) {
+    if let Some(pos) = vui.take_machine_request() {
+        session.query_machine([pos.x, pos.y, pos.z]);
+        inv.machine.awaiting = Some(pos);
+    }
+    let cmds = vui.take_machine_cmds();
+    if !cmds.is_empty() {
+        inv.machine.dirty = true;
+        send_all(session, inv, cmds);
+    }
+    if !inv.settled() {
+        return;
+    }
+    let Some(pos) = vui.open_machine_pos() else {
+        inv.machine = MachineSync::default();
+        return;
+    };
+    inv.machine.since_ms += dt * 1000.0;
+    if inv.machine.dirty || inv.machine.since_ms >= REFRESH_MS {
+        inv.machine.dirty = false;
+        inv.machine.since_ms = 0.0;
+        session.query_machine([pos.x, pos.y, pos.z]);
+    }
+}
+
+fn send_all(session: &NetSession, inv: &mut RemoteInv, cmds: Vec<MachineCmd>) {
+    // 放入与加燃料取的是背包里的东西；光标上拿着的那堆服务端还算在光标里，先收回背包。
+    if cmds.iter().any(|c| c.kind != KIND_TAKE) {
+        if let Some(key) = session.send(SessionCmd::GridClear) {
+            inv.pending.insert(key);
+        }
+    }
+    for c in cmds {
+        let cmd = SessionCmd::Factory {
+            pos: c.pos,
+            kind: c.kind,
+            item: c.item,
+            count: c.count,
+            expect_rev: 0,
+        };
+        if let Some(key) = session.send(cmd) {
+            inv.pending.insert(key);
+        }
+    }
+}
+
+impl Play {
+    /// 服务端机器窗口内容到了：本机正等着就开窗，窗口开着同一台且命令都落定了就刷新。
+    pub(in crate::voxel_app) fn on_machine_contents(
+        &mut self,
+        pos: [i32; 3],
+        data: Option<Vec<u8>>,
+    ) {
+        let pos = BlockPos::new(pos[0], pos[1], pos[2]);
+        let open = self.remote_inv.machine_arrived(pos);
+        // 还有命令在途时，窗口里的内容比这份旧快照新；落定后会再取一次。
+        let refresh = self.vui.open_machine_pos() == Some(pos) && self.remote_inv.machine_settled();
+        if !open && !refresh {
+            return;
+        }
+        let Some(data) = data else {
+            // 右键的不是机器，什么也不开；窗口开着的机器没了就关窗。
+            if refresh {
+                self.vui.close_remote_machine();
+                self.push_notice(tr("desk.net.machine_gone"));
+            }
+            return;
+        };
+        if let Err(e) = self.vui.adopt_remote_machine(&self.game, pos, &data, open) {
+            self.push_notice(tr_args("desk.net.machine_failed", &[("error", &e)]));
+        }
+    }
+
+    /// 机器窗口查询失败。
+    pub(in crate::voxel_app) fn on_machine_failed(&mut self, pos: [i32; 3], error: &str) {
+        self.remote_inv
+            .machine_failed(BlockPos::new(pos[0], pos[1], pos[2]));
+        self.push_notice(tr_args("desk.net.machine_failed", &[("error", error)]));
+    }
+}

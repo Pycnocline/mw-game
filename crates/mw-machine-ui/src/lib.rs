@@ -19,7 +19,8 @@ use mw_ui::Rect;
 pub const IN_SLOTS: usize = 4;
 pub const OUT_SLOTS: usize = 4;
 
-fn layout(title: &str) -> MachineSpec {
+/// 机器窗口的槽位与量表布局：左四格输入、右四格输出，中间进度条，左侧供电条。
+pub fn layout(title: &str) -> MachineSpec {
     let slot = |col: usize, row: usize, base: f32, role| SlotSpec {
         x: base + col as f32 * 39.0,
         y: 6.0 + row as f32 * 39.0,
@@ -61,7 +62,8 @@ pub struct MachineAdapter<'a> {
     shown_out: BTreeMap<u32, u32>,
 }
 
-fn fill(
+/// 把物品摆进 `range` 内的格子，每格不超过堆叠上限；返回实际摆入的数量。放不下的部分丢弃。
+pub fn fill(
     reg: &ItemRegistry,
     slots: &mut Inventory,
     range: std::ops::Range<usize>,
@@ -85,7 +87,8 @@ fn fill(
     shown
 }
 
-fn totals(slots: &Inventory, range: std::ops::Range<usize>) -> BTreeMap<u32, u32> {
+/// 统计 `range` 内各物品的总件数。
+pub fn totals(slots: &Inventory, range: std::ops::Range<usize>) -> BTreeMap<u32, u32> {
     let mut t = BTreeMap::new();
     for s in range.filter_map(|i| slots.get(i)) {
         *t.entry(s.item.0).or_insert(0) += s.count;

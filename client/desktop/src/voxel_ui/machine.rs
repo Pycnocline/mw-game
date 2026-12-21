@@ -1,6 +1,11 @@
 //! 工厂机器窗口接线：仅在启用 `factory` 特性时依赖 `mw-machine-ui`。
 
+mod adapter;
 mod generator;
+mod remote;
+
+pub(super) use remote::RemoteMachine;
+pub use remote::{MachineCmd, KIND_TAKE};
 
 use super::{title, VoxelUi};
 use mw_machine_ui::MachineAdapter;

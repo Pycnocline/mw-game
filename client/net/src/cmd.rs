@@ -95,6 +95,19 @@ pub enum SessionCmd {
         /// 按键，见 [`AuthorityCommand::Palette`]。
         button: u8,
     },
+    /// 工厂窗口操作：放入机器、给发电机加燃料、从机器取走成品。映射见 `cmd_factory`。
+    Factory {
+        /// 机器方块的世界坐标。
+        pos: [i32; 3],
+        /// 操作种类编码，见 `mw_mod_factory::Kind::code`：0 放入、1 加燃料、2 取走。
+        kind: u8,
+        /// 物品稳定名称。
+        item: String,
+        /// 请求件数，至少 1。
+        count: u32,
+        /// 客户端所见的工厂域修订，0 表示不核对。
+        expect_rev: u64,
+    },
     /// 点击方块的一面放置手持方块，带放置环境编码；服务端据此选状态族变体。
     UseBlock {
         /// 被点击方块的世界坐标。
@@ -145,6 +158,19 @@ impl SessionCmd {
                 slot,
                 slot2,
                 button,
+                expect_rev,
+            },
+            Self::Factory {
+                pos,
+                kind,
+                item,
+                count,
+                expect_rev,
+            } => AuthorityCommand::Factory {
+                pos,
+                kind,
+                item,
+                count,
                 expect_rev,
             },
             life @ (Self::Eat { .. } | Self::Door { .. } | Self::Sleep { .. } | Self::Respawn) => {

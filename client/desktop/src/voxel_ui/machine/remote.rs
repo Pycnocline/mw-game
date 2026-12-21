@@ -1,0 +1,158 @@
+//! 联机机器窗口：内容以服务端的 [`MachineWindow`] 为准，打开前先查询。
+//!
+//! 窗口里的格子照常在本地预测。每帧画完后，把输入格、燃料格的增加翻成放入（加燃料）命令，
+//! 输出格的减少翻成取走命令，交给宿主发给服务端；命令落定后宿主重新查询并覆盖本机内容。
+//! 输入格里取出的东西没有对应命令，下一次刷新会放回去。
+
+use super::adapter::{Adapter, Shape};
+use crate::voxel_ui::{title, VoxelUi};
+use mw_items::{Inventory, ItemId, ItemRegistry};
+use mw_machine_ui::{totals, IN_SLOTS, OUT_SLOTS};
+use mw_play::{MachineWindow, VoxelGame};
+use mw_ui::UiAction;
+use mw_world::BlockPos;
+
+/// 工厂窗口命令的种类编码，与线上命令（标签 18）一致：放入、加燃料、取走。
+pub const KIND_INSERT: u8 = 0;
+/// 给发电机加燃料。
+pub const KIND_FUEL: u8 = 1;
+/// 从机器输出口取走。
+pub const KIND_TAKE: u8 = 2;
+
+/// 窗口要发给服务端的一条命令。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MachineCmd {
+    /// 机器方块坐标。
+    pub pos: [i32; 3],
+    /// 操作种类。
+    pub kind: u8,
+    /// 物品稳定名称。
+    pub item: String,
+    /// 件数。
+    pub count: u32,
+}
+
+/// 窗口开着的那台机器。
+pub(in crate::voxel_ui) struct RemoteMachine {
+    pos: BlockPos,
+    win: MachineWindow,
+}
+
+/// 把窗口里的现状写回内容：输入格与输出格各自合并成 (键, 件数)。
+fn merged(
+    items: &ItemRegistry,
+    slots: &Inventory,
+    range: std::ops::Range<usize>,
+) -> Vec<(String, u32)> {
+    totals(slots, range)
+        .into_iter()
+        .map(|(id, n)| (items.get(ItemId(id)).key.clone(), n))
+        .collect()
+}
+
+impl VoxelUi {
+    /// 联机局里右键机器只登记请求；宿主向服务端查询，内容到了再开窗。
+    pub fn take_machine_request(&mut self) -> Option<BlockPos> {
+        self.local.machine_request.take()
+    }
+
+    /// 取走窗口里这一帧攒下的机器命令。
+    pub fn take_machine_cmds(&mut self) -> Vec<MachineCmd> {
+        std::mem::take(&mut self.local.machine_cmds)
+    }
+
+    /// 正在显示的联机机器窗口的位置。
+    pub fn open_machine_pos(&self) -> Option<BlockPos> {
+        self.remote_machine
+            .as_ref()
+            .filter(|_| self.ui.machine_open())
+            .map(|m| m.pos)
+    }
+
+    /// 服务端窗口内容到了。`open` 为真时开窗；窗口已开着同一台机器就是刷新。内容无法解码时返回错误说明。
+    pub fn adopt_remote_machine(
+        &mut self,
+        game: &VoxelGame,
+        pos: BlockPos,
+        data: &[u8],
+        open: bool,
+    ) -> Result<(), String> {
+        let win = MachineWindow::decode(data)?;
+        if open {
+            let adapter = Adapter::new(self.ui.items(), &win, &title(game, pos));
+            let capacity = self.ui.player().inv.len();
+            self.ui.ui.open_machine(&adapter, capacity);
+            self.ui.notify(UiAction::Opened);
+            self.remote_machine = Some(RemoteMachine { pos, win });
+        } else if let Some(m) = self.remote_machine.as_mut().filter(|m| m.pos == pos) {
+            m.win = win;
+        }
+        Ok(())
+    }
+
+    /// 画一帧联机机器窗口。没开着返回 `None`，由调用方走别的路径。
+    pub(in crate::voxel_ui) fn run_remote_machine(
+        &mut self,
+        game: &VoxelGame,
+        ctx: &egui::Context,
+        raw: &mut Option<egui::RawInput>,
+        extra: &dyn Fn(&egui::Context),
+    ) -> Option<egui::FullOutput> {
+        let machine = self.remote_machine.as_ref()?;
+        if !self.ui.machine_open() {
+            return None;
+        }
+        let pos = machine.pos;
+        let mut adapter = Adapter::new(self.ui.items(), &machine.win, &title(game, pos));
+        let ui = &mut self.ui;
+        let full = ctx.run_ui(raw.take().unwrap_or_default(), |root| {
+            let c = root.ctx();
+            ui.run_with(c, Some(&mut adapter));
+            extra(c);
+        });
+        let (put, took) = adapter.deltas();
+        let items = self.ui.items();
+        let key = |id: u32| items.get(ItemId(id)).key.clone();
+        let at = [pos.x, pos.y, pos.z];
+        let put_kind = if adapter.shape == Shape::Fuel {
+            KIND_FUEL
+        } else {
+            KIND_INSERT
+        };
+        let cmds = put
+            .into_iter()
+            .map(|(id, n)| (put_kind, id, n))
+            .chain(took.into_iter().map(|(id, n)| (KIND_TAKE, id, n)))
+            .map(|(kind, id, count)| MachineCmd {
+                pos: at,
+                kind,
+                item: key(id),
+                count,
+            });
+        self.local.machine_cmds.extend(cmds);
+        // 本机内容跟着窗口走，下一帧的差额才从这里算起。
+        if let Some(m) = self.remote_machine.as_mut() {
+            if adapter.shape == Shape::Machine {
+                m.win.inputs = merged(self.ui.items(), &adapter.slots, 0..IN_SLOTS);
+                m.win.outputs = merged(
+                    self.ui.items(),
+                    &adapter.slots,
+                    IN_SLOTS..IN_SLOTS + OUT_SLOTS,
+                );
+            }
+        }
+        Some(full)
+    }
+
+    /// 机器在窗口开着时没了：关窗。
+    pub fn close_remote_machine(&mut self) {
+        self.remote_machine = None;
+        self.ui.ui.close();
+        self.ui.notify(UiAction::Closed);
+    }
+
+    /// 窗口关了就忘掉那台机器。
+    pub(in crate::voxel_ui) fn forget_remote_machine(&mut self) {
+        self.remote_machine = None;
+    }
+}

@@ -3,6 +3,9 @@
 //! 命令都经同一条有序队列发出，所以背包操作不带修订核对。只要还有命令在途，就先攒着服务端
 //! 背包，等全部落定后再装上，避免把尚未执行的操作画回去。
 
+#[cfg(feature = "factory")]
+mod machine;
+
 use super::Play;
 use mw_net::{PredictionId, SessionCmd};
 use mw_play::{Action, RemoteCmd, Tell};
@@ -21,6 +24,9 @@ pub(super) struct RemoteInv {
     chest_dirty: bool,
     /// 结论要告诉玩家的命令（进食、开门、睡觉）。
     tell: BTreeMap<PredictionId, Tell>,
+    /// 联机机器窗口的同步状态。
+    #[cfg(feature = "factory")]
+    machine: machine::MachineSync,
 }
 
 impl RemoteInv {
@@ -155,6 +161,8 @@ impl Play {
             session.query_chest([pos.x, pos.y, pos.z]);
             self.remote_inv.awaiting_chest = Some(pos);
         }
+        #[cfg(feature = "factory")]
+        machine::forward(session, &mut self.vui, &mut self.remote_inv, dt);
         if !self.remote_inv.pending.is_empty() {
             return;
         }
