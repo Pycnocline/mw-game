@@ -324,6 +324,28 @@
    }
   },
   {
+   "block": "base:steam_engine_t1",
+   "tier": 1,
+   "width": 1,
+   "max_output": 30,
+   "priority": 3,
+   "tank_ml": 4000,
+   "fuels": {
+    "steam": 250
+   }
+  },
+  {
+   "block": "base:steam_engine_t2",
+   "tier": 2,
+   "width": 1,
+   "max_output": 90,
+   "priority": 3,
+   "tank_ml": 16000,
+   "fuels": {
+    "steam": 250
+   }
+  },
+  {
    "block": "base:enriched_reactor_controller_t4",
    "tier": 4,
    "width": 3,
