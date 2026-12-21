@@ -15,6 +15,8 @@ pub enum Write {
     Remove,
     /// 整个容器的新内容，格数即长度。原本不存在则同时创建。
     Image(Vec<Slot>),
+    /// 新建一座熔炉：四格内容，燃烧状态为空。只用于创建，已有容器不会收到它。
+    Furnace(Vec<Slot>),
 }
 
 /// 容器域的暂存差量，可编码。
@@ -50,8 +52,12 @@ fn encode_into(stage: &ContainersStage, out: &mut Vec<u8>) -> Result<(), String>
         }
         match write {
             Write::Remove => out.push(0),
-            Write::Image(slots) => {
-                out.push(1);
+            Write::Image(slots) | Write::Furnace(slots) => {
+                out.push(if matches!(write, Write::Furnace(_)) {
+                    2
+                } else {
+                    1
+                });
                 out.extend(len(slots.len())?);
                 for s in slots {
                     slot(out, s)?;
@@ -84,13 +90,17 @@ impl Stage for ContainersStage {
             let pos = r.pos()?;
             let write = match r.take(1)?[0] {
                 0 => Write::Remove,
-                1 => {
+                tag @ (1 | 2) => {
                     let n = r.word()?;
                     if !(1..=MAX_SLOTS).contains(&n) || n as usize > r.0.len() / 2 {
                         return Err(format!("{pos:?} 格数不合理或数据被截断"));
                     }
                     let slots: Result<Vec<Slot>, String> = (0..n).map(|_| r.slot()).collect();
-                    Write::Image(slots?)
+                    if tag == 2 {
+                        Write::Furnace(slots?)
+                    } else {
+                        Write::Image(slots?)
+                    }
                 }
                 t => return Err(format!("未知写入类型 {t}")),
             };

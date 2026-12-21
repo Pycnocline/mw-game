@@ -11,6 +11,7 @@ mod chat;
 mod chat_hub;
 mod chest_query;
 mod chests;
+mod chests_furnace;
 mod chests_legacy;
 mod chests_migrate;
 mod chests_view;

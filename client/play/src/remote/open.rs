@@ -12,6 +12,8 @@ use mw_world::{BlockPos, BlockRegistry};
 pub(crate) struct WindowAsk {
     /// 箱子。
     pub chest: Option<BlockPos>,
+    /// 底座燃料熔炉。
+    pub furnace: Option<BlockPos>,
     /// 三乘三合成台。
     pub bench: bool,
     /// 可能是机器，待服务端确认。
@@ -19,7 +21,7 @@ pub(crate) struct WindowAsk {
 }
 
 impl VoxelGame {
-    /// 把这一帧的右键翻成窗口请求，写进 `out` 的 `chest`、`bench`、`opened`。门与床已在前面被拿走（见 `pick_remote_use`）。
+    /// 把这一帧的右键翻成窗口请求，写进 `out` 的 `chest`、`furnace`、`bench`、`opened`。门与床已在前面被拿走（见 `pick_remote_use`）。
     pub(crate) fn pick_remote_window(&self, action: Option<UseAction>) -> WindowAsk {
         let mut ask = WindowAsk::default();
         let Some(UseAction::Use(c)) = action else {
@@ -38,6 +40,15 @@ impl VoxelGame {
             .is_chest(self.dim.streamer.world(), at)
         {
             ask.chest = Some(at);
+        } else if self
+            .dim
+            .simulation
+            .state()
+            .base
+            .furnaces
+            .is_furnace(self.dim.streamer.world(), at)
+        {
+            ask.furnace = Some(at);
         } else if self.registry.lookup("base:workbench") == Some(id) {
             ask.bench = true;
         } else if self.registry.is_usable(id) {

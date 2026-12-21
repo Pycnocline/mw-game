@@ -2,13 +2,15 @@
 
 use mw_runtime::action::ResKey;
 
-/// 容器种类。创建后不再区分，存档里都是普通箱子；遗物箱只是由死亡流程创建。
+/// 容器种类。箱子与遗物箱创建后不再区分，存档里都是普通箱子；遗物箱只是由死亡流程创建。熔炉带燃烧状态。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     /// 普通箱子。
     Chest,
     /// 遗物箱。
     Relic,
+    /// 熔炉：固定四格，带空燃烧状态。创建时格数必须是 [`crate::FURNACE_SLOTS`]。
+    Furnace,
 }
 
 /// 转移方向。
@@ -88,6 +90,8 @@ pub enum Plan {
         pos: [i32; 3],
         /// 格数。
         slots: u32,
+        /// 是否熔炉：提交时带上空的燃烧状态。
+        furnace: bool,
     },
     /// 清空移除。
     Clear {

@@ -6,8 +6,6 @@ mod chat_tests;
 mod chests;
 #[cfg(test)]
 mod chests_tests;
-#[cfg(test)]
-mod machines_tests;
 mod death;
 #[cfg(test)]
 mod death_tests;
@@ -16,6 +14,8 @@ mod dim_tests;
 mod dims;
 mod inv;
 mod machines;
+#[cfg(test)]
+mod machines_tests;
 mod ops;
 mod presence;
 #[cfg(test)]

@@ -85,7 +85,7 @@ impl VoxelGame {
                 opened_vault: None,
                 notices: vec![],
                 chest: ask.chest,
-                furnace: None,
+                furnace: ask.furnace,
                 #[cfg(feature = "factory")]
                 label: None,
                 vitals: self.vitals_view(),

@@ -15,12 +15,18 @@ impl VoxelUi {
         self.local.chest_request.take()
     }
 
-    /// 正在显示的箱子窗口的位置。
-    pub fn open_chest_pos(&self) -> Option<BlockPos> {
-        self.chest.filter(|_| self.ui.machine_open())
+    /// 正在显示的箱子或熔炉窗口的位置。
+    pub fn open_box_pos(&self) -> Option<BlockPos> {
+        self.container_pos()
     }
 
-    /// 服务端内容到了：装进本机箱子，`open` 为真时再开窗。装不进就不开，返回错误说明。
+    /// 正在显示的熔炉窗口的位置。
+    pub fn open_furnace_pos(&self) -> Option<BlockPos> {
+        self.furnace.filter(|_| self.ui.machine_open())
+    }
+
+    /// 服务端内容到了：装进本机同一位置的箱子或熔炉（按本机那一格是什么方块选），
+    /// `open` 为真时再开窗。装不进就不开，返回错误说明。
     pub fn adopt_remote_chest(
         &mut self,
         game: &mut VoxelGame,
@@ -28,9 +34,16 @@ impl VoxelUi {
         data: &[u8],
         open: bool,
     ) -> Result<(), String> {
-        game.install_remote_chest(pos, data)?;
-        if open {
-            self.open_chest(game, pos);
+        if game.is_furnace_block(pos) {
+            game.install_remote_furnace(pos, data)?;
+            if open {
+                self.open_furnace(game, pos);
+            }
+        } else {
+            game.install_remote_chest(pos, data)?;
+            if open {
+                self.open_chest(game, pos);
+            }
         }
         Ok(())
     }

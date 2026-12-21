@@ -26,6 +26,7 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
         .map(|s| staged = s)
         .and_then(|()| {
             // 容器、体征、饮食分片与玩家分片、世界同一批次，只写有变化的。
+            st.chests.catch_up_all(st.world.now_ms());
             chest_rev = st.chests.stage_save(&mut store)?;
             vitals_saved = st.vitals.stage_save(&mut store)?;
             diet_saved = st.diets.stage_save(&mut store)?;

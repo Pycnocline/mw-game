@@ -1,10 +1,10 @@
 //! 容器内容同步查询（`MWB1`）：客户端按票据和坐标取回服务端权威的箱子内容与修订。
 //!
 //! 请求为标记、32 字节票据与三个小端 `i32` 坐标。鉴权先验票据与访问策略，再要求坐标所在区块
-//! 在该玩家的授权范围内，与读取该区块的场景同步一致。内容用 `chests` v3 编码（只含这一个容器），
+//! 在该玩家的授权范围内，与读取该区块的场景同步一致。箱子内容用 `chests` v3 编码（只含这一个容器），
 //! 由持有物品表的客户端经 `Containers::decode` 解码，本层只搬运字节。
 //! 回复固定为 `修订 u64 · 有无 u8 · 长度 u32 · 字节`：修订是该坐标的容器修订，
-//! 与 `Container` 命令的 `expect_rev` 同一计数；没有容器或该坐标是熔炉时有无为 0、长度为 0。
+//! 与 `Container` 命令的 `expect_rev` 同一计数；没有容器时有无为 0、长度为 0。该坐标是熔炉时内容是 `furnaces` v2 编码（只含这一座，燃烧状态已补算到查询时刻）。
 
 use super::chests::ChestHost;
 use super::service::AuthorityService;
@@ -87,11 +87,13 @@ fn decode_pos(raw: [u8; 12]) -> [i32; 3] {
 }
 
 impl ChestHost {
-    /// 读取某坐标的内容快照；熔炉不走本协议。
-    pub(super) fn query(&self, pos: [i32; 3]) -> Result<ChestSnapshot> {
+    /// 读取某坐标的内容快照。熔炉先补算到 `now_ms`，内容用 `furnaces` v2 编码；
+    /// 客户端按本机那一格是熔炉还是箱子选解码方式。
+    pub(super) fn query(&self, pos: [i32; 3], now_ms: u64) -> Result<ChestSnapshot> {
         let revision = self.pos_rev(pos);
-        let (chest, items) = self.lookup(pos);
-        let data = match chest.filter(|c| !c.is_furnace()) {
+        let snap = self.snap_at(&[pos], now_ms);
+        let items = self.lookup(pos).1;
+        let data = match mw_mod_containers::ContainersRead::chest(&snap, pos) {
             Some(chest) => Some(encode_one(items, pos, chest)?),
             None => None,
         };
@@ -106,9 +108,12 @@ fn encode_one(
 ) -> Result<Vec<u8>> {
     let mut one = Containers::new(items.clone());
     one.insert(pos, chest.clone());
-    let bytes = one
-        .encode()
-        .map_err(|e| anyhow::anyhow!("encode chest: {e}"))?;
+    let bytes = if chest.is_furnace() {
+        one.encode_furnaces()
+    } else {
+        one.encode()
+    }
+    .map_err(|e| anyhow::anyhow!("encode chest: {e}"))?;
     ensure!(bytes.len() <= MAX_CHEST_BYTES, "chest too large");
     Ok(bytes)
 }
@@ -122,7 +127,7 @@ pub(super) fn answer(
     st.grants
         .authorize(ticket, super::command::chunk_of_block(&pos))
         .context("chest access denied")?;
-    st.chests.query(pos)
+    st.chests.query(pos, st.world.now_ms())
 }
 
 impl AuthorityService {

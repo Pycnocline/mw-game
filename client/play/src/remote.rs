@@ -4,6 +4,7 @@ mod attack;
 mod chest;
 mod dimension;
 mod edits;
+mod furnace;
 mod inv;
 mod open;
 mod place;

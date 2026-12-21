@@ -60,7 +60,7 @@ pub fn make_save_raw(
     records: &[(&str, &str)],
 ) -> Result<Registry> {
     let mut blocks = Registry::new();
-    for name in ["base:stone", "base:sand", "base:chest"] {
+    for name in ["base:stone", "base:sand", "base:chest", "base:furnace"] {
         blocks.register(BlockDef::solid(name, 1)).unwrap();
     }
     let meta = WorldMeta {

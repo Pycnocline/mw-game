@@ -158,7 +158,8 @@ pub(super) fn build_state(
     }
     let (item_reg, recipes) = super::pack_wire::catalog(&packs.plan, cfg.items.clone())?;
     // 容器域损坏则拒绝开服；旧存档没有该域则为空。
-    let chests = super::chests::ChestHost::load(&mut store, item_reg.clone(), &save.meta)?;
+    let chests = super::chests::ChestHost::load(&mut store, item_reg.clone(), &save.meta)?
+        .with_sim(recipes.clone(), world.now_ms());
     // 体征与饮食分片：损坏拒绝开服，缺失按新玩家默认（饮食用配置强度）。
     let vitals = super::vitals::VitalsHost::load(&mut store)?;
     let diets = super::diet::DietHost::load(&mut store, &item_reg, cfg.diet_level)?;

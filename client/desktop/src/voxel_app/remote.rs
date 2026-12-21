@@ -174,8 +174,7 @@ impl Play {
                     let pos = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
                     let open = self.remote_inv.chest_arrived(pos);
                     // 还有命令在途时，窗口里的内容比这份旧快照新；落定后会再取一次。
-                    let refresh =
-                        self.vui.open_chest_pos() == Some(pos) && self.remote_inv.settled();
+                    let refresh = self.vui.open_box_pos() == Some(pos) && self.remote_inv.settled();
                     if open.is_none() && !refresh {
                         continue;
                     }

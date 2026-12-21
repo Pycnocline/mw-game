@@ -31,6 +31,20 @@ impl ChestSnap {
     }
 }
 
+impl ChestSnap {
+    /// 副本里 `pos` 处的熔炉推进 `dt_ms` 毫秒；不是熔炉则什么也不做。
+    pub(super) fn advance(
+        &mut self,
+        pos: [i32; 3],
+        recipes: &mw_items::RecipeRegistry,
+        dt_ms: u64,
+    ) {
+        if let Some(chest) = self.chests.get_mut(&pos) {
+            chest.advance_furnace(recipes, dt_ms);
+        }
+    }
+}
+
 impl ContainersRead for ChestSnap {
     fn chest(&self, pos: [i32; 3]) -> Option<&Chest> {
         self.chests.get(&pos)

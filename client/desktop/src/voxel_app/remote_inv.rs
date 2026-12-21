@@ -12,6 +12,9 @@ use mw_play::{Action, RemoteCmd, Tell};
 use mw_world::BlockPos;
 use std::collections::{BTreeMap, BTreeSet};
 
+/// 熔炉窗口开着时向服务端取一次内容的间隔（秒），两次之间本机按同一条规则推进。
+const FURNACE_POLL_SECS: f32 = 2.0;
+
 #[derive(Default)]
 pub(super) struct RemoteInv {
     /// 已发出、回执还没到的背包与拾取命令。
@@ -20,8 +23,10 @@ pub(super) struct RemoteInv {
     latest: Option<(bool, Vec<u8>)>,
     /// 已经问过服务端、等着开窗的箱子。
     awaiting_chest: Option<BlockPos>,
-    /// 窗口开着的箱子发过命令，等命令落定后重新取一次服务端内容。
+    /// 窗口开着的箱子或熔炉发过命令，等命令落定后重新取一次服务端内容。
     chest_dirty: bool,
+    /// 熔炉窗口开着时，距上次向服务端取内容过去的秒数。
+    furnace_poll: f32,
     /// 结论要告诉玩家的命令（进食、开门、睡觉）。
     tell: BTreeMap<PredictionId, Tell>,
     /// 联机机器窗口的同步状态。
@@ -117,7 +122,13 @@ impl Play {
         // 丢出的方向取发出这一刻的视线。
         let aim = self.game.throw_aim();
         let ops = self.vui.ui.take_slot_ops();
-        let mut cmds: Vec<RemoteCmd> = crate::voxel_ui::translate_each(&ops, window)
+        let actions = crate::voxel_ui::translate_each(&ops, window);
+        // 箱子或熔炉窗口里有翻不成命令的操作（如整格快速移入熔炉）：本机的预测服务端不认，落定后重取内容覆盖。
+        let boxed = self.vui.open_box_pos().is_some();
+        if boxed && actions.len() < ops.len() {
+            self.remote_inv.chest_dirty = true;
+        }
+        let mut cmds: Vec<RemoteCmd> = actions
             .into_iter()
             .filter_map(|action| match action {
                 Action::Inv(op) => Some(RemoteCmd::Inv {
@@ -163,11 +174,22 @@ impl Play {
         }
         #[cfg(feature = "factory")]
         machine::forward(session, &mut self.vui, &mut self.remote_inv, dt);
+        // 熔炉窗口开着：本机按同一条规则往前推，量表才走动；隔一阵向服务端要一次，以它为准。
+        if let Some(pos) = self.vui.open_furnace_pos() {
+            self.game.step_remote_furnace(pos, (dt * 1000.) as u64);
+            self.remote_inv.furnace_poll += dt;
+        } else {
+            self.remote_inv.furnace_poll = 0.0;
+        }
         if !self.remote_inv.pending.is_empty() {
             return;
         }
+        if self.remote_inv.furnace_poll >= FURNACE_POLL_SECS {
+            self.remote_inv.furnace_poll = 0.0;
+            self.remote_inv.chest_dirty = true;
+        }
         // 箱子窗口里的操作都落定了：重新取服务端内容，覆盖本机预测。
-        match self.vui.open_chest_pos() {
+        match self.vui.open_box_pos() {
             Some(pos) if self.remote_inv.chest_dirty => {
                 self.remote_inv.chest_dirty = false;
                 session.query_chest([pos.x, pos.y, pos.z]);

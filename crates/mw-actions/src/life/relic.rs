@@ -69,7 +69,17 @@ fn fit(
     want: BTreeMap<ResKey, u32>,
 ) -> Vec<(ResKey, u32)> {
     let mut stage = ContainersStage::default();
-    if ContainersDomain::apply(view, &mut stage, &Plan::Create { pos, slots }).is_err() {
+    if ContainersDomain::apply(
+        view,
+        &mut stage,
+        &Plan::Create {
+            pos,
+            slots,
+            furnace: false,
+        },
+    )
+    .is_err()
+    {
         return Vec::new();
     }
     let put = |stage: &mut ContainersStage, key: &ResKey, n: u32| {

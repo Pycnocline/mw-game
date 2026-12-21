@@ -221,7 +221,7 @@ fn plan(
             LocalTerrain::gather(snapshot, table, &st.chunk_revs, lo, hi)
         }
     };
-    let boxes = st.chests.snap(&cells);
+    let boxes = st.chests.snap_at(&cells, st.world.now_ms());
     let views = BaseViews {
         player: &snap,
         terrain: &terrain,

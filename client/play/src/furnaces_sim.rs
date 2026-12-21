@@ -1,7 +1,9 @@
-//! 底座熔炉的熔炼推进与配方匹配逻辑。
+//! 底座熔炉的熔炼推进：规则在 `mw-mod-containers` 的 `step_furnace`，单机与服务端共用，
+//! 这里只在本地熔炉结构与共用规则的槽位、燃烧状态之间搬运。
 
-use crate::furnaces::{fuel_burn_ms, Furnace, FurnaceStack, FURNACE_INPUTS};
-use mw_items::{ItemRegistry, ItemStack, Kind, Recipe, RecipeRegistry};
+use crate::furnaces::{Furnace, FURNACE_FUEL_SLOT, FURNACE_OUTPUT_SLOT, FURNACE_SLOTS};
+use mw_items::{ItemRegistry, RecipeRegistry};
+use mw_mod_containers::{step_furnace, Burn};
 
 impl Furnace {
     /// 按模拟时间增量 `dt_ms` 推进熔炼与燃料消耗；返回状态是否发生变化。
@@ -9,197 +11,23 @@ impl Furnace {
         if dt_ms == 0 {
             return false;
         }
-        let before = self.clone();
-        let mut remaining = dt_ms;
-        while remaining > 0 {
-            let matched = self.match_recipe(items, recipes);
-            let can_smelt = matched.is_some();
-            if self.fuel_left_ms == 0 && (!can_smelt || !self.consume_one_fuel(items)) {
-                // 燃料耗尽：保留当前 active_recipe 与 progress_ms 以便续烧。
-                if matched.is_none() && !self.active_still_valid(recipes) {
-                    self.clear_progress();
-                }
-                break;
-            }
-            if let Some((recipe_id, duration_ms)) = matched {
-                if self.active_recipe.as_deref() != Some(recipe_id.as_str()) {
-                    self.active_recipe = Some(recipe_id);
-                    self.progress_ms = 0;
-                    self.duration_ms = duration_ms;
-                } else {
-                    self.duration_ms = duration_ms;
-                }
-                if self.duration_ms == 0 {
-                    self.complete_recipe(items, recipes);
-                    continue;
-                }
-                let need = self.duration_ms.saturating_sub(self.progress_ms);
-                let step = remaining.min(self.fuel_left_ms).min(need);
-                self.fuel_left_ms -= step;
-                self.progress_ms += step;
-                remaining -= step;
-                if self.progress_ms >= self.duration_ms {
-                    self.complete_recipe(items, recipes);
-                }
-            } else {
-                // 没有可熔炼配方，但已点燃的燃料继续烧尽。
-                if !self.active_still_valid(recipes) {
-                    self.clear_progress();
-                }
-                let step = remaining.min(self.fuel_left_ms);
-                self.fuel_left_ms -= step;
-                remaining -= step;
-            }
-        }
-        if self.fuel_left_ms == 0 && !self.active_still_valid(recipes) {
-            self.clear_progress();
-        }
-        *self != before
-    }
-
-    fn clear_progress(&mut self) {
-        self.active_recipe = None;
-        self.progress_ms = 0;
-        self.duration_ms = 0;
-    }
-
-    fn consume_one_fuel(&mut self, items: &ItemRegistry) -> bool {
-        let Some(f) = self.fuel else {
-            return false;
+        let mut slots: [_; FURNACE_SLOTS] = std::array::from_fn(|i| self.slot(i));
+        let mut burn = Burn {
+            fuel_left_ms: self.fuel_left_ms,
+            fuel_max_ms: self.fuel_max_ms,
+            progress_ms: self.progress_ms,
+            duration_ms: self.duration_ms,
+            recipe: self.active_recipe.take(),
         };
-        if f.data.is_some() || f.count == 0 {
-            return false;
-        }
-        let key = &items.get(f.item).key;
-        let Some(burn_ms) = fuel_burn_ms(key) else {
-            return false;
-        };
-        self.fuel = if f.count <= 1 {
-            None
-        } else {
-            Some(f.with_count(f.count - 1))
-        };
-        self.fuel_left_ms = burn_ms;
-        self.fuel_max_ms = burn_ms;
-        true
-    }
-
-    fn active_still_valid(&self, recipes: &RecipeRegistry) -> bool {
-        let Some(id) = self.active_recipe.as_deref() else {
-            return false;
-        };
-        let Some(r) = recipes.get(id) else {
-            return false;
-        };
-        if r.station != "furnace" {
-            return false;
-        }
-        match &r.kind {
-            Kind::Process { inputs, .. } => has_inputs(&self.inputs, inputs),
-            _ => false,
-        }
-    }
-
-    fn match_recipe(
-        &self,
-        items: &ItemRegistry,
-        recipes: &RecipeRegistry,
-    ) -> Option<(String, u64)> {
-        if let Some(id) = self.active_recipe.as_deref() {
-            if let Some(r) = recipes.get(id) {
-                if r.station == "furnace" && recipe_fits(self, items, r) {
-                    if let Kind::Process { time_ms, .. } = &r.kind {
-                        return Some((r.id.clone(), u64::from(*time_ms)));
-                    }
-                }
-            }
-        }
-        let mut best: Option<(usize, String, u64)> = None;
-        for r in recipes.all() {
-            if r.station != "furnace" {
-                continue;
-            }
-            let Kind::Process {
-                inputs, time_ms, ..
-            } = &r.kind
-            else {
-                continue;
-            };
-            if !recipe_fits(self, items, r) {
-                continue;
-            }
-            let rank = inputs.len();
-            if best.as_ref().is_none_or(|(b_rank, _, _)| rank > *b_rank) {
-                best = Some((rank, r.id.clone(), u64::from(*time_ms)));
-            }
-        }
-        best.map(|(_, id, ms)| (id, ms))
-    }
-
-    fn complete_recipe(&mut self, items: &ItemRegistry, recipes: &RecipeRegistry) {
-        let Some(id) = self.active_recipe.clone() else {
-            self.clear_progress();
-            return;
-        };
-        let Some(r) = recipes.get(&id) else {
-            self.clear_progress();
-            return;
-        };
-        if let Kind::Process { inputs, .. } = &r.kind {
-            if has_inputs(&self.inputs, inputs) && can_accept_output(self.output, items, r) {
-                take_inputs(&mut self.inputs, inputs);
-                let count = self.output.map_or(0, |cur| cur.count) + r.output.count;
-                self.output = Some(r.output.with_count(count));
-            }
-        }
-        self.clear_progress();
-    }
-}
-
-fn has_inputs(slots: &[Option<FurnaceStack>; FURNACE_INPUTS], req: &[ItemStack]) -> bool {
-    let mut available = *slots;
-    take_inputs(&mut available, req)
-}
-
-fn take_inputs(slots: &mut [Option<FurnaceStack>; FURNACE_INPUTS], req: &[ItemStack]) -> bool {
-    for need in req {
-        let mut left = need.count;
-        for slot in slots.iter_mut() {
-            if let Some(s) = slot {
-                if s.same_kind(need) {
-                    let take = left.min(s.count);
-                    s.count -= take;
-                    left -= take;
-                    if s.count == 0 {
-                        *slot = None;
-                    }
-                }
-            }
-        }
-        if left > 0 {
-            return false;
-        }
-    }
-    true
-}
-
-fn can_accept_output(output: Option<FurnaceStack>, items: &ItemRegistry, r: &Recipe) -> bool {
-    let max_stack = items.max_stack(r.output.item);
-    match output {
-        None => r.output.count <= max_stack,
-        Some(cur) => {
-            cur.same_kind(&r.output) && r.output.count <= max_stack.saturating_sub(cur.count)
-        }
-    }
-}
-
-fn recipe_fits(f: &Furnace, items: &ItemRegistry, r: &Recipe) -> bool {
-    match &r.kind {
-        Kind::Process { inputs, .. } => {
-            !inputs.is_empty()
-                && has_inputs(&f.inputs, inputs)
-                && can_accept_output(f.output, items, r)
-        }
-        _ => false,
+        let changed = step_furnace(&mut slots, &mut burn, items, recipes, dt_ms);
+        self.inputs = [slots[0], slots[1]];
+        self.fuel = slots[FURNACE_FUEL_SLOT];
+        self.output = slots[FURNACE_OUTPUT_SLOT];
+        self.fuel_left_ms = burn.fuel_left_ms;
+        self.fuel_max_ms = burn.fuel_max_ms;
+        self.progress_ms = burn.progress_ms;
+        self.duration_ms = burn.duration_ms;
+        self.active_recipe = burn.recipe;
+        changed
     }
 }

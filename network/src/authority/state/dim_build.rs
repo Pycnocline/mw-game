@@ -114,9 +114,11 @@ fn build_slot(
         )
     })?;
     // 容器在该维度的命名空间里读写；新维度没有旧版记录，不需要迁移元数据。
-    let chests = store.in_dimension(&slug, |s| {
-        ChestHost::load(s, Arc::clone(st.chests.items()), &WorldMeta::default())
-    })?;
+    let chests = store
+        .in_dimension(&slug, |s| {
+            ChestHost::load(s, Arc::clone(st.chests.items()), &WorldMeta::default())
+        })?
+        .with_sim(st.players.recipes.clone(), world.now_ms());
     // 工厂线在该维度的命名空间里读写，种子与生物同一派生；计划里没有机器包则没有。
     let factory = match &plan {
         Some(plan) => store.in_dimension(&slug, |s| {

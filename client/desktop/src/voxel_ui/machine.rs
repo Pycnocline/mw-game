@@ -4,8 +4,8 @@ mod adapter;
 mod generator;
 mod remote;
 
-pub(super) use remote::RemoteMachine;
 pub use remote::MachineCmd;
+pub(super) use remote::RemoteMachine;
 
 use super::{title, VoxelUi};
 use mw_items::ItemId;

@@ -3,7 +3,7 @@
 use crate::furnace;
 use crate::ops::{self, Limit};
 use crate::{
-    ContainersRead, ContainersStage, Dir, Intent, Plan, Slot, Write, CONTAINERS_ID, MAX_SLOTS,
+    ContainersRead, ContainersStage, Dir, Intent, Kind, Plan, Slot, Write, CONTAINERS_ID, MAX_SLOTS,
 };
 use mw_runtime::action::{Checked, Domain, Ledger, Pin, Place, Reject, ResKey, Scope, ScopeKey};
 
@@ -21,7 +21,7 @@ fn scope(pos: [i32; 3]) -> Scope {
 fn image(view: &dyn ContainersRead, stage: &ContainersStage, pos: [i32; 3]) -> Option<Vec<Slot>> {
     match stage.write(pos) {
         Some(Write::Remove) => None,
-        Some(Write::Image(slots)) => Some(slots.clone()),
+        Some(Write::Image(slots) | Write::Furnace(slots)) => Some(slots.clone()),
         None => view.chest(pos).map(|c| c.keyed()),
     }
 }
@@ -35,7 +35,11 @@ fn run(
     let max = |k: &ResKey| view.max_stack(&k.item);
     let max: Limit<'_> = &max;
     match plan {
-        Plan::Create { pos, slots } => {
+        Plan::Create {
+            pos,
+            slots,
+            furnace,
+        } => {
             if image(view, stage, *pos).is_some() {
                 return Err(Reject::Invalid("容器已存在"));
             }
@@ -43,7 +47,13 @@ fn run(
             if view.chest(*pos).is_some_and(|c| c.is_furnace()) {
                 return Err(Reject::Conflict);
             }
-            Ok((Write::Image(vec![None; *slots as usize]), Vec::new()))
+            let empty = vec![None; *slots as usize];
+            let write = if *furnace {
+                Write::Furnace(empty)
+            } else {
+                Write::Image(empty)
+            };
+            Ok((write, Vec::new()))
         }
         Plan::Clear { pos, .. } => {
             let img = image(view, stage, *pos).ok_or(Reject::Missing)?;
@@ -106,13 +116,18 @@ fn plan_of(
     intent: &Intent,
 ) -> Result<(Plan, [i32; 3], Option<u64>), Reject> {
     Ok(match intent {
-        Intent::Create { pos, slots, .. } => {
+        Intent::Create { pos, slots, kind } => {
             if !(1..=MAX_SLOTS).contains(slots) {
                 return Err(Reject::Invalid("格数须在 1 至 1024 之间"));
+            }
+            let furnace = *kind == Kind::Furnace;
+            if furnace && *slots as usize != furnace::FURNACE_SLOTS {
+                return Err(Reject::Invalid("熔炉固定四格"));
             }
             let plan = Plan::Create {
                 pos: *pos,
                 slots: *slots,
+                furnace,
             };
             (plan, *pos, None)
         }

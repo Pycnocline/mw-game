@@ -17,6 +17,7 @@ mod chest;
 mod domain;
 mod furnace;
 mod furnace_save;
+mod furnace_sim;
 mod intent;
 mod ops;
 mod save;
@@ -31,6 +32,7 @@ pub use furnace::{
     fuel_burn_ms, Burn, FURNACE_FUEL_SLOT, FURNACE_INPUTS, FURNACE_OUTPUT_SLOT, FURNACE_SLOTS,
 };
 pub use furnace_save::FURNACES_VERSION;
+pub use furnace_sim::step_furnace;
 pub use intent::{Dir, Intent, Kind, Plan};
 pub use stage::{ContainersStage, Slot, Write};
 pub use state::{commit, Containers};

@@ -12,6 +12,8 @@ mod restore;
 mod title;
 mod window_commit;
 mod window_ops;
+#[cfg(feature = "factory")]
+pub use machine::MachineCmd;
 use mw_play::{FrameOutput, VoxelGame};
 use mw_player::FrameInput;
 use mw_ui::UiAction;
@@ -20,8 +22,6 @@ use mw_world::BlockPos;
 use mw_world::BlockRegistry;
 use title::title;
 pub use window_ops::translate_each;
-#[cfg(feature = "factory")]
-pub use machine::MachineCmd;
 
 pub struct VoxelUi {
     pub ui: GameUi,
@@ -105,7 +105,12 @@ impl VoxelUi {
         self.open_requested_terminal(game, out.opened_vault.take());
         self.open_chest_or_bench(game, &mut out);
         if let Some(pos) = out.furnace.take() {
-            self.open_furnace(game, pos);
+            if self.local.online {
+                // 联机熔炉与箱子同一条路：登记请求，宿主查询服务端内容，到了再开窗。
+                self.local.chest_request = Some(pos);
+            } else {
+                self.open_furnace(game, pos);
+            }
         }
         #[cfg(feature = "factory")]
         if let Some(req) = out.label.take() {

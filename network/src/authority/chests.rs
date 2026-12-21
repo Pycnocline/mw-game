@@ -14,7 +14,7 @@ use anyhow::{anyhow, bail, Result};
 use mw_items::ItemRegistry;
 use mw_mod_containers::{
     commit, Containers, ContainersDomain, ContainersRead, ContainersStage, Intent, Kind,
-    CHEST_SLOTS, CONTAINERS_ID,
+    CHEST_SLOTS, CONTAINERS_ID, FURNACE_SLOTS,
 };
 use mw_runtime::action::{Domain, Stage};
 use mw_save::{StateStore, WorldMeta};
@@ -28,13 +28,15 @@ pub(super) const CHESTS_REV_STATE: &str = "authority-chests-rev";
 
 /// 容器状态加域修订。
 pub(super) struct ChestHost {
-    containers: Containers,
+    pub(super) containers: Containers,
     /// 整个容器域的修订，跨重启稳定。
     rev: u64,
     /// 已落盘的修订，与当前不同即为脏。
     saved: u64,
     /// 域是从旧版编码迁来的：内容未变也要在下次存档写成 v3。
     migrated: bool,
+    /// 熔炉的补算状态：配方、各炉已算到的游戏时间、是否有未落盘的补算结果。
+    pub(super) sim: super::chests_furnace::FurnaceSim,
 }
 
 impl ChestHost {
@@ -46,6 +48,7 @@ impl ChestHost {
             rev: 0,
             saved: 0,
             migrated: false,
+            sim: Default::default(),
         }
     }
 
@@ -69,6 +72,12 @@ impl ChestHost {
             }
             None => Containers::new(items),
         };
+        let mut containers = containers;
+        if let Some(bytes) = store.read_state(super::chests_furnace::FURNACES_STATE)? {
+            containers
+                .decode_furnaces(&bytes)
+                .map_err(|e| anyhow!("furnaces 存档域损坏：{e}"))?;
+        }
         let rev = match store.read_state(CHESTS_REV_STATE)? {
             Some(bytes) => u64::from_le_bytes(
                 bytes
@@ -83,13 +92,14 @@ impl ChestHost {
             rev,
             saved: rev,
             migrated,
+            sim: Default::default(),
         })
     }
 
     /// 没有待写回的内容（测试用）。
     #[cfg(test)]
     pub(super) fn clone_clean(&self) -> bool {
-        self.rev == self.saved && !self.migrated
+        self.rev == self.saved && !self.migrated && !self.sim.dirty
     }
 
     /// 本宿主的物品表。
@@ -138,10 +148,12 @@ impl ChestHost {
             if snap.chest(pos).is_some() {
                 continue;
             }
+            let furnace = table.spec(block).and_then(|s| s.container)
+                == Some(mw_mod_terrain::ContainerKind::Furnace);
             let intent = Intent::Create {
                 pos,
-                kind: Kind::Chest,
-                slots: CHEST_SLOTS as u32,
+                kind: if furnace { Kind::Furnace } else { Kind::Chest },
+                slots: if furnace { FURNACE_SLOTS } else { CHEST_SLOTS } as u32,
             };
             let checked = ContainersDomain::check(&snap, &intent)
                 .map_err(|r| anyhow!("create rejected: {r:?}"))?;
@@ -156,8 +168,11 @@ impl ChestHost {
         if Stage::is_empty(&stage) {
             return;
         }
+        self.catch_up_written(&stage, now_ms);
+        let written: Vec<_> = stage.writes().map(|(p, w)| (*p, w.clone())).collect();
         commit(&mut self.containers, stage, now_ms);
         self.rev += 1;
+        self.after_commit(&written, now_ms);
     }
 
     /// 差量对应的日志部分；差量为空时没有。
@@ -175,12 +190,17 @@ impl ChestHost {
 
     /// 在世界批次内预写。没有改动不写；返回要在批次成功后登记的修订。
     pub(super) fn stage_save(&self, store: &mut dyn StateStore) -> Result<Option<u64>> {
-        if self.rev == self.saved && !self.migrated {
+        if self.rev == self.saved && !self.migrated && !self.sim.dirty {
             return Ok(None);
         }
         let Ok(bytes) = self.containers.encode() else {
             bail!("容器无法编码，保持脏状态");
         };
+        let furnaces = self
+            .containers
+            .encode_furnaces()
+            .map_err(|e| anyhow!("熔炉无法编码，保持脏状态：{e}"))?;
+        store.write_state(super::chests_furnace::FURNACES_STATE, &furnaces)?;
         store.write_state(CHESTS_STATE, &bytes)?;
         store.write_state(CHESTS_REV_STATE, &self.rev.to_le_bytes())?;
         Ok(Some(self.rev))
@@ -190,6 +210,7 @@ impl ChestHost {
     pub(super) fn mark_saved(&mut self, rev: u64) {
         self.saved = rev;
         self.migrated = false;
+        self.sim.dirty = false;
     }
 }
 

@@ -30,6 +30,7 @@ pub(super) fn save_extra_dims(
                 if let Some(f) = st.factory.as_mut() {
                     f.save(s)?;
                 }
+                st.chests.catch_up_all(st.world.now_ms());
                 let rev = st.chests.stage_save(s)?;
                 st.world
                     .save_at_boundary(s)

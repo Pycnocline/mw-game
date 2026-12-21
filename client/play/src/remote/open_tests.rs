@@ -14,6 +14,7 @@ fn right_click_picks_the_window_by_block() {
     let mut game = remote();
     let id = |name: &str| game.registry.lookup(name).unwrap();
     let (chest, bench, stone) = (id("base:chest"), id("base:workbench"), id("base:stone"));
+    let furnace = id("base:furnace");
     #[cfg(feature = "factory")]
     let press = id("base:press");
     let mut chunk = Chunk::default();
@@ -21,11 +22,18 @@ fn right_click_picks_the_window_by_block() {
     chunk.set(at(1).local(), chest);
     chunk.set(at(2).local(), bench);
     chunk.set(at(3).local(), stone);
+    chunk.set(at(5).local(), furnace);
     #[cfg(feature = "factory")]
     chunk.set(at(4).local(), press);
     game.apply_remote_chunk(ChunkPos::new(0, 0, 0), chunk);
     assert_eq!(game.pick_remote_window(use_at(at(1))).chest, Some(at(1)));
     assert!(game.pick_remote_window(use_at(at(2))).bench);
+    let ask = game.pick_remote_window(use_at(at(5)));
+    assert_eq!(ask.furnace, Some(at(5)));
+    assert!(
+        ask.chest.is_none() && ask.opened.is_none(),
+        "熔炉不当作可能的机器"
+    );
     let plain = game.pick_remote_window(use_at(at(3)));
     assert!(plain.chest.is_none() && !plain.bench && plain.opened.is_none());
     assert!(game.pick_remote_window(None).opened.is_none());

@@ -1,6 +1,6 @@
 //! 容器状态与提交。提交不可失败，修订按坐标递增。
 
-use crate::{Chest, ContainersStage, Write};
+use crate::{Burn, Chest, ContainersStage, Write};
 use mw_items::{ItemData, ItemRegistry, ItemStack};
 use mw_runtime::action::ResKey;
 use std::collections::BTreeMap;
@@ -10,7 +10,7 @@ use std::sync::Arc;
 #[derive(Clone, Debug)]
 pub struct Containers {
     items: Arc<ItemRegistry>,
-    chests: BTreeMap<[i32; 3], Chest>,
+    pub(crate) chests: BTreeMap<[i32; 3], Chest>,
     revs: BTreeMap<[i32; 3], u64>,
 }
 
@@ -85,6 +85,16 @@ pub fn commit(state: &mut Containers, stage: ContainersStage, _now_ms: u64) {
         match write {
             Write::Remove => {
                 state.chests.remove(&pos);
+            }
+            Write::Furnace(slots) => {
+                let empty = Chest::furnace(Vec::new(), Burn::default(), state.items.clone());
+                let mut chest = Chest::new(slots.len(), state.items.clone());
+                chest.burn = empty.burn;
+                for (i, s) in slots.iter().enumerate() {
+                    let Some((key, count)) = s else { continue };
+                    chest.slots[i] = state.stack_of(key, *count);
+                }
+                state.chests.insert(pos, chest);
             }
             Write::Image(slots) => {
                 let old = state.chests.remove(&pos);

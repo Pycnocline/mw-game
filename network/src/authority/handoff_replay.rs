@@ -202,8 +202,11 @@ fn redo(st: &mut AuthorityState, rec: &Record) -> Result<Status> {
             let (_, dim) = super::state::split_qualified(&d.name)?;
             let stage =
                 ContainersStage::decode(&d.stage).map_err(|e| anyhow!("containers stage: {e}"))?;
+            // 记录里的时间是服务运行的墙钟毫秒，不是游戏时间；重放不补算熔炉，
+            // 燃烧状态从最近一次存档起算，槽位以日志里的绝对内容为准。
             let rev = st.in_dim(&dim, |st| {
-                st.chests.commit(stage, rec.now_ms);
+                let now = st.world.now_ms();
+                st.chests.commit(stage, now);
                 st.chests.rev()
             })?;
             if rev != d.post_rev {
