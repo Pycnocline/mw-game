@@ -14,6 +14,8 @@ pub enum Kind {
     Sealed = 2,
     /// A fault marker written by the host.
     Fault = 3,
+    /// A heartbeat: the simulation reached `now_ms`. Carries no domains and is not synced.
+    Tick = 4,
 }
 
 /// Cross-shard handoff class of an operation.
@@ -103,6 +105,7 @@ impl Record {
             1 => Kind::Applied,
             2 => Kind::Sealed,
             3 => Kind::Fault,
+            4 => Kind::Tick,
             k => return Err(bad(format!("unknown kind {k}"))),
         };
         let (seq, player, op, now_ms) = (r.u64()?, r.u64()?, r.u64()?, r.u64()?);

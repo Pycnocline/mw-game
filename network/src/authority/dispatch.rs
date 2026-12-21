@@ -106,6 +106,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
                 .and_then(|_| st.step_husbandry())
                 .and_then(|_| st.step_combat())
                 .and_then(|_| st.step_factory())
+                .and_then(|_| st.beat_journal())
                 .and_then(|_| refresh_publications(st).map(|_| ()))
                 .and_then(|()| tick_extra(st));
             let _ = reply.send(res);

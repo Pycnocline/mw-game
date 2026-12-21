@@ -39,9 +39,14 @@ pub(super) struct AppliedOp<'a> {
     pub(super) receipt: &'a [u8],
 }
 
+/// 心跳间隔，单位游戏毫秒。
+const BEAT_MS: u64 = 1000;
+
 /// 服务端的交接日志。
 pub(super) struct HandoffLog {
     journal: Journal,
+    /// 最近一条心跳的游戏毫秒；0 表示还没写过。
+    last_beat: u64,
 }
 
 fn with_digest(ledger: Ledger, digest: Digest, receipt: &[u8]) -> Vec<u8> {
@@ -95,7 +100,10 @@ impl HandoffLog {
     pub(super) fn open(dir: &Path) -> Result<Self> {
         let instance = instance_id(dir)?;
         let journal = Journal::open(dir, instance).map_err(|e| anyhow!("journal open: {e}"))?;
-        Ok(Self { journal })
+        Ok(Self {
+            journal,
+            last_beat: 0,
+        })
     }
 
     pub(super) fn journal(&self) -> &Journal {
@@ -122,6 +130,26 @@ impl HandoffLog {
                 .map_err(|e| anyhow!("journal sync: {e}"))?;
         }
         Ok(seq)
+    }
+
+    /// 游戏时间每过 [`BEAT_MS`] 追加一条心跳，不落盘：崩溃丢掉最后几条只会让重放少推进几刻。
+    pub(super) fn beat(&mut self, now_ms: u64) -> Result<()> {
+        if now_ms < self.last_beat + BEAT_MS {
+            return Ok(());
+        }
+        self.last_beat = now_ms;
+        self.append(&Record {
+            kind: Kind::Tick,
+            seq: 0,
+            player: 0,
+            op: 0,
+            now_ms,
+            handoff: Handoff::None,
+            pre: Vec::new(),
+            domains: Vec::new(),
+            output: Vec::new(),
+        })?;
+        Ok(())
     }
 
     /// 追加封存的“未执行”结论。

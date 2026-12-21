@@ -45,7 +45,8 @@ impl FactoryHost {
         let (items, recipes) = super::pack_wire::build(plan)?;
         let rev = domain::load_rev(store)?;
         let resume = chunks::load(store)?;
-        let mut host = Self::open(registry, items, &recipes, seed, Some(store), now_ms);
+        let clock = clock::load(store)?.unwrap_or(now_ms);
+        let mut host = Self::open(registry, items, &recipes, seed, Some(store), clock);
         if let Some(h) = host.as_mut() {
             h.rev = rev;
             h.resume = resume;
@@ -144,6 +145,12 @@ impl FactoryHost {
         }
     }
 
+    /// 工厂时钟（游戏毫秒）。
+    #[cfg(test)]
+    pub(super) fn clock_ms(&self) -> u64 {
+        self.last_ms
+    }
+
     /// 宿主每刻调用：同步地形、喂事件、推进到服务端当前游戏时间。
     pub(super) fn step(
         &mut self,
@@ -153,7 +160,8 @@ impl FactoryHost {
     ) -> Result<()> {
         self.sync_world(snap, revs);
         let dt = now_ms.saturating_sub(self.last_ms);
-        self.last_ms = now_ms;
+        // 工厂钟只前进：重放后可能领先世界钟，世界追上之前工厂不动。
+        self.last_ms = self.last_ms.max(now_ms);
         self.state
             .advance(dt)
             .map_err(|e| anyhow!("factory advance {e}"))
@@ -173,6 +181,7 @@ impl FactoryHost {
     pub(super) fn save(&mut self, store: &mut dyn StateStore) -> Result<()> {
         let failed = self.state.save_domains(store);
         domain::save_rev(self.rev, store)?;
+        clock::save(self.last_ms, store)?;
         self.save_chunks(store)?;
         if failed.is_empty() {
             Ok(())
@@ -183,8 +192,11 @@ impl FactoryHost {
 }
 
 mod chunks;
+mod clock;
 mod domain;
 pub(super) use domain::{current_rev, redo};
+#[cfg(test)]
+mod clock_tests;
 #[cfg(test)]
 mod domain_tests;
 #[cfg(test)]

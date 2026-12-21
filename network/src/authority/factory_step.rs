@@ -27,6 +27,18 @@ impl AuthorityState {
         Ok(())
     }
 
+    /// 有工厂线时按游戏时间追加心跳，让崩溃重放知道工厂至少推进到了哪里。没有交接日志什么也不做。
+    pub(super) fn beat_journal(&mut self) -> Result<()> {
+        if self.factory.is_none() {
+            return Ok(());
+        }
+        let now = self.world.now_ms();
+        match self.handoff.as_mut() {
+            Some(log) => log.beat(now),
+            None => Ok(()),
+        }
+    }
+
     /// 开服后把存档里记着的含工厂方块的区块登记为常驻，再同步镜像。区块读不出来只记一行，不挡开服。
     /// 区块很多时分批同步，免得登记途中被淘汰的区块没来得及进镜像。
     pub(super) fn resume_factory_chunks(&mut self) -> Result<usize> {

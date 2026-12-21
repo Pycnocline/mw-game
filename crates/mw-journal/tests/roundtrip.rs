@@ -14,6 +14,7 @@ fn body_roundtrip_all_kinds() {
         (Kind::Applied, Handoff::Relic),
         (Kind::Sealed, Handoff::None),
         (Kind::Fault, Handoff::Transfer),
+        (Kind::Tick, Handoff::None),
     ] {
         let r = Record {
             kind,

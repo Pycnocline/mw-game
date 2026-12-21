@@ -52,7 +52,7 @@ pub(super) fn recover(st: &mut AuthorityState, applied_upto: u64) -> Result<Repl
     let mut out = Replayed::default();
     for rec in &records {
         match rec.kind {
-            Kind::Fault => {}
+            Kind::Fault | Kind::Tick => {}
             _ if voided.contains(&rec.seq) => out.voided += 1,
             Kind::Sealed => {
                 let (_, digest, _) = split_output(&rec.output)?;

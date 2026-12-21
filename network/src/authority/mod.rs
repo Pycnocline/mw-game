@@ -62,6 +62,8 @@ mod farm;
 mod grants;
 mod grants_policy;
 mod handoff;
+#[cfg(test)]
+mod handoff_beat_tests;
 mod handoff_hook;
 mod handoff_replay;
 mod handshake;
