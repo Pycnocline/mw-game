@@ -6,9 +6,13 @@ use mw_worldgen::{
     hash::{below, hash3},
     ores::DepositSource,
     palette::BlockId,
+    stages::OreStage,
     terrain::HeightSource,
+    ChunkAccess, Palette, Stage, WorldGen,
 };
 use serde_json::Value;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
 
 fn fixture() -> Value {
     let path = concat!(
@@ -79,4 +83,144 @@ fn region_anchors_match_the_reference() {
         }
     }
     assert!(checked > 150, "{checked}");
+}
+
+/// 给每个方块名分配一个互不相同的编号，便于反查。
+#[derive(Default)]
+struct Names(RefCell<Vec<String>>);
+impl Names {
+    fn id(&self, n: &str) -> Option<BlockId> {
+        let mut v = self.0.borrow_mut();
+        let i = v.iter().position(|x| x == n).unwrap_or_else(|| {
+            v.push(n.to_owned());
+            v.len() - 1
+        });
+        Some(BlockId(1000 + i as u32))
+    }
+    fn name(&self, id: BlockId) -> Option<String> {
+        let i = id.0.checked_sub(1000)? as usize;
+        self.0.borrow().get(i).cloned()
+    }
+}
+
+#[test]
+fn outcrop_columns_and_blocks_match_the_reference() {
+    let tables = builtin_tables().unwrap();
+    let names = Names::default();
+    let mut seen = BTreeSet::new();
+    for c in fixture()["deposits"].as_array().unwrap() {
+        let region = c["region"].as_str().unwrap();
+        let t = tables.iter().find(|t| t.region == region).unwrap();
+        let src = RegionDeposits::from_table(t, &|n| names.id(n), 96, 16, 65).unwrap();
+        let r: Vec<i64> = c["rect"].as_array().unwrap().iter().map(int).collect();
+        let height = Model("terrace");
+        let got = src.anchors_in(int(&c["seed"]), &height, r[0], r[1], r[2], r[3]);
+        for (g, w) in got.iter().zip(c["anchors"].as_array().unwrap()) {
+            let out = src.kinds()[g.kind].outcrop.unwrap();
+            assert_eq!(
+                names.name(out.block).unwrap(),
+                w["outcrop"].as_str().unwrap()
+            );
+            assert_eq!(out.count as i64, int(&w["count"]));
+            let cols = g.columns(int(&c["seed"]), &height, src.kinds());
+            let want: Vec<(i64, i64)> = w["columns"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|p| (int(&p[0]), int(&p[1])))
+                .collect();
+            assert_eq!(cols, want, "{region} {g:?}");
+            seen.insert(w["outcrop"].as_str().unwrap().to_owned());
+        }
+    }
+    for n in [
+        "outcrop_titanium",
+        "outcrop_tungsten",
+        "outcrop_iridium",
+        "outcrop_generic",
+        "outcrop_iron",
+    ] {
+        assert!(seen.contains(n), "{n}");
+    }
+}
+
+#[test]
+fn generated_chunks_carry_exactly_the_reference_outcrops() {
+    let tables = builtin_tables().unwrap();
+    let names = Names::default();
+    let case = |region: &str, seed: i64| {
+        fixture()["deposits"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["region"] == region && int(&c["seed"]) == seed && c["rect"][0] == -200)
+            .cloned()
+            .unwrap()
+    };
+    for region in ["near", "home"] {
+        let c = case(region, 42);
+        let t = tables.iter().find(|t| t.region == region).unwrap();
+        let src = RegionDeposits::from_table(t, &|n| names.id(n), 96, 16, 65).unwrap();
+        let mut g = WorldGen::standard(42, Palette::register(&mut Default::default()).unwrap());
+        g.height = Box::new(Model("terrace"));
+        g.deposits = Box::new(src);
+        g.stages = vec![Box::new(OreStage)];
+        // 只比对远离矩形边缘的区域，边缘外锚点的露头列最多伸进 3 格。
+        let inside = |x: i64, z: i64| x.abs() <= 196 && z.abs() <= 196;
+        let mut want = BTreeSet::new();
+        for w in c["anchors"].as_array().unwrap() {
+            for p in w["columns"].as_array().unwrap() {
+                let (x, z) = (int(&p[0]), int(&p[1]));
+                if inside(x, z) {
+                    want.insert((x, z, w["outcrop"].as_str().unwrap().to_owned()));
+                }
+            }
+        }
+        let mut got = BTreeSet::new();
+        let ctx = g.ctx();
+        for cz in -13..=12 {
+            for cx in -13..=12 {
+                for cy in 3..=4 {
+                    let mut chunk = Writes {
+                        origin: [cx * 16, cy * 16, cz * 16],
+                        writes: BTreeMap::new(),
+                    };
+                    OreStage.apply(&ctx, &mut chunk);
+                    for ([x, _, z], b) in chunk.writes {
+                        let n = names.name(b).filter(|n| n.starts_with("outcrop_"));
+                        if let (Some(n), true) = (n, inside(x, z)) {
+                            got.insert((x, z, n));
+                        }
+                    }
+                }
+            }
+        }
+        assert!(want.len() > 20, "{region} {}", want.len());
+        assert_eq!(got, want, "{region}");
+    }
+}
+
+/// 记录阶段写入的位置；区块内未写的格读作编号 0。
+struct Writes {
+    origin: [i64; 3],
+    writes: BTreeMap<[i64; 3], BlockId>,
+}
+impl ChunkAccess for Writes {
+    fn origin(&self) -> (i64, i64, i64) {
+        let [x, y, z] = self.origin;
+        (x, y, z)
+    }
+    fn get(&self, x: i64, y: i64, z: i64) -> Option<BlockId> {
+        let p = [x, y, z];
+        (0..3)
+            .all(|i| (self.origin[i]..self.origin[i] + 16).contains(&p[i]))
+            .then(|| *self.writes.get(&p).unwrap_or(&BlockId(0)))
+    }
+    fn set(&mut self, x: i64, y: i64, z: i64, id: BlockId) -> bool {
+        let inside = self.get(x, y, z).is_some();
+        if inside {
+            self.writes.insert([x, y, z], id);
+        }
+        inside
+    }
 }

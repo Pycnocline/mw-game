@@ -48,6 +48,8 @@ pub struct IslandBlocks {
     pub cluster: [BlockId; 3],
     pub specialty: [BlockId; 3],
     pub ore: [BlockId; 3],
+    /// 簇下露头：晶石、熔渣、冻土。冻土没有露头方块，为 `None`。
+    pub outcrop: [Option<BlockId>; 3],
 }
 
 impl IslandBlocks {
@@ -60,6 +62,10 @@ impl IslandBlocks {
             Cluster => self.cluster,
             Specialty => self.specialty,
             Ore => self.ore,
+            Outcrop => {
+                let i = theme as usize;
+                return self.outcrop[i].unwrap_or(self.rock[i]);
+            }
         };
         ids[theme as usize]
     }

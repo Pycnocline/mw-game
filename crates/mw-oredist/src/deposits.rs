@@ -1,7 +1,7 @@
-use crate::{Part, RegionTable, TableError};
+use crate::{world_ore::outcrop_id, Part, RegionTable, TableError, DEFAULT_OUTCROP_COLUMNS};
 use mw_worldgen::{
     hash::{below, hash2},
-    ores::{Deposit, DepositKind, DepositSource},
+    ores::{Deposit, DepositKind, DepositSource, Outcrop},
     palette::BlockId,
     terrain::HeightSource,
 };
@@ -33,6 +33,12 @@ impl RegionDeposits {
         let part = |p: &Part| Ok::<_, TableError>((id(&p.0)?, p.1));
         let mut kinds = vec![];
         for k in &t.kinds {
+            let name = match (&k.outcrop, outcrop_id(&k.main.0)) {
+                (Some(n), _) => n.clone(),
+                (None, Some(n)) => n.strip_prefix("base:").unwrap_or(&n).to_owned(),
+                (None, None) => "outcrop_generic".to_owned(),
+            };
+            let count = k.outcrop_count.unwrap_or(DEFAULT_OUTCROP_COLUMNS) as usize;
             kinds.push(DepositKind {
                 weight: k.weight,
                 y_min: k.y.0,
@@ -42,6 +48,10 @@ impl RegionDeposits {
                 companions: k.companions.iter().map(part).collect::<Result<_, _>>()?,
                 trace: k.trace.as_ref().map(part).transpose()?,
                 root: id(&format!("ore_root_{}", k.root))?,
+                outcrop: Some(Outcrop {
+                    block: id(&name)?,
+                    count,
+                }),
             });
         }
         Ok(Self {

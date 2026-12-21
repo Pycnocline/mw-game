@@ -58,6 +58,7 @@ fn islands() -> IslandStage {
             core: group(2060),
             cluster: group(2070),
             specialty: group(2080),
+            outcrop: [Some(BlockId(2090)), Some(BlockId(2091)), None],
         },
     }
 }

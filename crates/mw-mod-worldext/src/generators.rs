@@ -221,6 +221,11 @@ fn region(
                 id("ore_reef_slag")?,
                 id("ore_root_11")?,
             ],
+            outcrop: [
+                Some(id("outcrop_reef_crystal")?),
+                Some(id("outcrop_reef_slag")?),
+                None,
+            ],
         };
         return Ok(island_worldgen(
             seed,

@@ -1,5 +1,5 @@
 use crate::{names, RegionTable};
-use mw_worldgen::ores::MAX_RADIUS;
+use mw_worldgen::{ores::MAX_RADIUS, outcrop::MAX_OUTCROP_COLUMNS};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 允许分别装入单区表；跨区的矿根与特产冲突在组合时再检查。
@@ -113,6 +113,17 @@ fn validate_region(t: &RegionTable, out: &mut Vec<String>) {
             || k.parts().any(|(id, w)| id.is_empty() || *w == 0)
         {
             out.push(format!("{name}矿床 {} 的编号、层位、半径或成分无效", k.id));
+        }
+        let max = MAX_OUTCROP_COLUMNS as u32;
+        let named = k.outcrop.as_deref().is_none_or(|n| {
+            n.strip_prefix("outcrop_").is_some_and(|r| {
+                !r.is_empty()
+                    && r.bytes()
+                        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+            })
+        });
+        if !named || k.outcrop_count.is_some_and(|n| !(1..=max).contains(&n)) {
+            out.push(format!("{name}矿床 {} 的露头方块名或列数无效", k.id));
         }
     }
     let b = &t.bands;

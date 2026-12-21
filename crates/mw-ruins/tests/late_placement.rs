@@ -1,7 +1,10 @@
 //! 放置规则（#1669）与参考实现的比对。期望值全部来自 fixtures/worldgen/late-placement-v1.json，
 //! 该文件由 tools/worldgen_oracle.py 独立推导，不取自本实现。
 
-use mw_ruins::{anchor_in_cell, island_in_cell, plan_ruin, RuinConfig, SeededRolls, Theme};
+use mw_ruins::{
+    anchor_in_cell, island_block_at, island_in_cell, plan_ruin, IslandBlock, RuinConfig,
+    SeededRolls, Theme,
+};
 use mw_worldgen::terrain::HeightSource;
 use serde_json::Value;
 
@@ -55,6 +58,29 @@ fn islands_match_the_reference() {
                 Theme::Crystal | Theme::Slag | Theme::Tundra
             ));
             assert_eq!(p.cluster, triple(&w["cluster"]));
+            let want: Vec<[i64; 3]> = w["outcrops"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(triple)
+                .collect();
+            assert_eq!(p.outcrops().map(|o| o.to_vec()).unwrap_or_default(), want);
+            // 逐格扫描岛的包围盒：露头方块恰好出现在期望位置，其余格不是露头。
+            let [cx, cy, cz] = p.center;
+            let mut found = vec![];
+            for x in cx - p.radius..=cx + p.radius {
+                for z in cz - p.radius..=cz + p.radius {
+                    for y in cy - 12..=cy + 2 {
+                        if island_block_at(&p, &rolls, x, y, z) == Some(IslandBlock::Outcrop) {
+                            found.push([x, y, z]);
+                        }
+                    }
+                }
+            }
+            found.sort();
+            let mut sorted = want.clone();
+            sorted.sort();
+            assert_eq!(found, sorted);
             let spec = w["specialty"].as_array().unwrap();
             for (g, e) in p.specialty.iter().zip(spec) {
                 assert_eq!(*g, triple(e));
