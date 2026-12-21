@@ -1,0 +1,508 @@
+{
+ "group": "bio-genetics-lab",
+ "entries": [
+  {
+   "id": "base:sampler_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "sampler",
+    "ms": 30000,
+    "extract_micro": 120,
+    "consumes_individual": true,
+    "reads": "expressed_allele",
+    "always_succeeds": true,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:fluid_extract",
+        120
+       ]
+      ],
+      "unit": "micro",
+      "ms": 30000,
+      "machine": "base:sampler_t2"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:gene_bank_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "gene_bank",
+    "key": [
+     "kind",
+     "locus",
+     "allele"
+    ],
+    "owner": "player_team",
+    "doubles_as": "atlas"
+   }
+  },
+  {
+   "id": "base:injector_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "injector",
+    "ms": 60000,
+    "vector_micro": 60,
+    "sets": "both_alleles",
+    "from": "registered_alleles",
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:fluid_vector",
+        60
+       ]
+      ],
+      "unit": "micro",
+      "ms": 60000,
+      "machine": "base:injector_t2"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:acclimator_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "acclimator",
+    "dose_ms": 600000,
+    "agent_micro": 120,
+    "doses_per_step": 4,
+    "tolerance_cap": 2,
+    "axes": [
+     "temp",
+     "humid"
+    ]
+   }
+  },
+  {
+   "id": "base:mixer_t1",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "mixer",
+    "note": "general_industrial_device",
+    "registered_use": "base:fluid_vector"
+   }
+  },
+  {
+   "id": "base:fluid_extract",
+   "kind": "fluid",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "fluid",
+    "role": "extract",
+    "made_from": "base:honey",
+    "by": "enzyme_fungus",
+    "used_by": "base:sampler_t2"
+   }
+  },
+  {
+   "id": "base:fluid_vector",
+   "kind": "fluid",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "fluid",
+    "role": "vector",
+    "used_by": "base:injector_t2",
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:beeswax",
+        60
+       ],
+       [
+        "base:fluid_extract",
+        60
+       ]
+      ],
+      "unit": "micro",
+      "machine": "base:mixer_t1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:acclimation_temp",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "role": "acclimation_agent",
+    "axis": "temp",
+    "tolerance_step": 1,
+    "used_by": "base:acclimator_t3"
+   }
+  },
+  {
+   "id": "base:acclimation_humid",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "role": "acclimation_agent",
+    "axis": "humid",
+    "tolerance_step": 1,
+    "used_by": "base:acclimator_t3"
+   }
+  },
+  {
+   "id": "base:flower_red",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "flower",
+    "hue": 0,
+    "hue_count": 12,
+    "brightness_levels": 3,
+    "brightness_is_block_state": true,
+    "cross": "color_wheel_midpoint"
+   }
+  },
+  {
+   "id": "base:flower_orange",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "flower",
+    "hue": 1,
+    "hue_count": 12,
+    "brightness_levels": 3,
+    "brightness_is_block_state": true,
+    "cross": "color_wheel_midpoint"
+   }
+  },
+  {
+   "id": "base:flower_yellow",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "flower",
+    "hue": 2,
+    "hue_count": 12,
+    "brightness_levels": 3,
+    "brightness_is_block_state": true,
+    "cross": "color_wheel_midpoint"
+   }
+  },
+  {
+   "id": "base:flower_lime",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "flower",
+    "hue": 3,
+    "hue_count": 12,
+    "brightness_levels": 3,
+    "brightness_is_block_state": true,
+    "cross": "color_wheel_midpoint"
+   }
+  },
+  {
+   "id": "base:flower_green",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "flower",
+    "hue": 4,
+    "hue_count": 12,
+    "brightness_levels": 3,
+    "brightness_is_block_state": true,
+    "cross": "color_wheel_midpoint"
+   }
+  },
+  {
+   "id": "base:flower_teal",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "flower",
+    "hue": 5,
+    "hue_count": 12,
+    "brightness_levels": 3,
+    "brightness_is_block_state": true,
+    "cross": "color_wheel_midpoint"
+   }
+  },
+  {
+   "id": "base:flower_cyan",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "flower",
+    "hue": 6,
+    "hue_count": 12,
+    "brightness_levels": 3,
+    "brightness_is_block_state": true,
+    "cross": "color_wheel_midpoint"
+   }
+  },
+  {
+   "id": "base:flower_azure",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "flower",
+    "hue": 7,
+    "hue_count": 12,
+    "brightness_levels": 3,
+    "brightness_is_block_state": true,
+    "cross": "color_wheel_midpoint"
+   }
+  },
+  {
+   "id": "base:flower_blue",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "flower",
+    "hue": 8,
+    "hue_count": 12,
+    "brightness_levels": 3,
+    "brightness_is_block_state": true,
+    "cross": "color_wheel_midpoint"
+   }
+  },
+  {
+   "id": "base:flower_violet",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "flower",
+    "hue": 9,
+    "hue_count": 12,
+    "brightness_levels": 3,
+    "brightness_is_block_state": true,
+    "cross": "color_wheel_midpoint"
+   }
+  },
+  {
+   "id": "base:flower_magenta",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "flower",
+    "hue": 10,
+    "hue_count": 12,
+    "brightness_levels": 3,
+    "brightness_is_block_state": true,
+    "cross": "color_wheel_midpoint"
+   }
+  },
+  {
+   "id": "base:flower_rose",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "flower",
+    "hue": 11,
+    "hue_count": 12,
+    "brightness_levels": 3,
+    "brightness_is_block_state": true,
+    "cross": "color_wheel_midpoint"
+   }
+  },
+  {
+   "id": "base:dye_red",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "dye",
+    "hue": 0,
+    "from": "base:flower_red"
+   }
+  },
+  {
+   "id": "base:dye_orange",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "dye",
+    "hue": 1,
+    "from": "base:flower_orange"
+   }
+  },
+  {
+   "id": "base:dye_yellow",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "dye",
+    "hue": 2,
+    "from": "base:flower_yellow"
+   }
+  },
+  {
+   "id": "base:dye_lime",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "dye",
+    "hue": 3,
+    "from": "base:flower_lime"
+   }
+  },
+  {
+   "id": "base:dye_green",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "dye",
+    "hue": 4,
+    "from": "base:flower_green"
+   }
+  },
+  {
+   "id": "base:dye_teal",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "dye",
+    "hue": 5,
+    "from": "base:flower_teal"
+   }
+  },
+  {
+   "id": "base:dye_cyan",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "dye",
+    "hue": 6,
+    "from": "base:flower_cyan"
+   }
+  },
+  {
+   "id": "base:dye_azure",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "dye",
+    "hue": 7,
+    "from": "base:flower_azure"
+   }
+  },
+  {
+   "id": "base:dye_blue",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "dye",
+    "hue": 8,
+    "from": "base:flower_blue"
+   }
+  },
+  {
+   "id": "base:dye_violet",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "dye",
+    "hue": 9,
+    "from": "base:flower_violet"
+   }
+  },
+  {
+   "id": "base:dye_magenta",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "dye",
+    "hue": 10,
+    "from": "base:flower_magenta"
+   }
+  },
+  {
+   "id": "base:dye_rose",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "dye",
+    "hue": 11,
+    "from": "base:flower_rose"
+   }
+  },
+  {
+   "id": "base:flower_pot",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "flower_pot",
+    "holds": "single_flower"
+   }
+  }
+ ]
+}
