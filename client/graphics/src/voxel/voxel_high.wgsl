@@ -68,6 +68,8 @@ fn displaced(i: In, origin: vec3<f32>) -> vec3<f32> {
     var o: Out;
     o.clip = g.view_proj * vec4(p, 1.);
     o.uv = vec2(f32(i.a.y), f32(i.a.z));
+    // Flag 8: sub-block model box, uv counted in 1/32 block steps.
+    if ((i.a.w >> 2u) & 8u) != 0u { o.uv = o.uv / 32.; }
     o.tile = i.l.x | (i.l.y << 8u);
     var block = f32(i.l.z) / 255.;
     if ((i.a.w >> 2u) & 4u) != 0u { block = 1.; }
