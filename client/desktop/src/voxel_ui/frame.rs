@@ -46,6 +46,8 @@ impl VoxelUi {
         if let Some(pos) = out.opened.take() {
             if self.local.online {
                 self.local.machine_request = Some(pos);
+            } else if pos == mw_play::POUCH || game.is_frequency_chest(pos) {
+                self.local_frequency(game, pos, true);
             } else {
                 self.open_machine(game, pos);
             }

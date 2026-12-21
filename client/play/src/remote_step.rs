@@ -31,6 +31,8 @@ impl VoxelGame {
             }
             None => Some(self.hotbar.blocks[self.player.hotbar.selected()]),
         };
+        #[cfg(feature = "factory")]
+        let pouch = crate::frequency::use_pouch(&mut input, survival.as_deref());
         input.holds_block = held.is_some();
         crate::creative::prepare(&mut input, survival.as_deref());
         let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
@@ -48,6 +50,10 @@ impl VoxelGame {
             ask = self.pick_remote_window(out.action);
             let ms = (dt.max(0.) * 1000.) as u32;
             self.tick_remote_eating(&input, survival.as_deref(), ms);
+        }
+        #[cfg(feature = "factory")]
+        if pouch {
+            ask.opened = Some(crate::POUCH);
         }
         let mut placed = None;
         if let (Some(UseAction::Place(cell)), Some(block)) = (

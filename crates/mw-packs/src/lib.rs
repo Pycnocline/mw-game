@@ -35,4 +35,6 @@ mod vault;
 mod worldext;
 
 pub use builtin::builtin;
+#[cfg(feature = "logistics")]
+pub use logistics::register_frequency_chest;
 pub use registry::{ActorKind, BlockStage, PackContent, PackEntry, PackRegistry};

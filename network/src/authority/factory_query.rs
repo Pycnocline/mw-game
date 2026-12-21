@@ -1,7 +1,7 @@
 //! 机器窗口内容查询（`MWF1`）：客户端按票据和坐标取回服务端权威的机器窗口与工厂域修订。
 //!
-//! 请求为标记、32 字节票据与三个小端 `i32` 坐标，鉴权同容器查询：坐标所在区块要在该玩家的
-//! 授权范围内。内容是 `mw_factory_host::MachineWindow` 的规范编码，本层只搬运字节。
+//! 请求为标记、32 字节票据与三个小端 `i32` 坐标。实体窗口要求区块授权，手持袋窗口
+//! 以票据和玩家手持格为准。回复携带对应工厂窗口的规范编码。
 //! 回复版式同容器查询：`修订 u64 · 有无 u8 · 长度 u32 · 字节`。修订是工厂域修订，与 `Factory`
 //! 命令的 `expect_rev` 同一计数；该坐标没有机器（或服务端没有工厂线）时有无为 0、长度为 0，
 //! 修订仍给出当前值（没有工厂线为 0）。
@@ -50,30 +50,74 @@ impl MachineSnapshot {
     }
 }
 
-/// 在模拟线程上鉴权并读取。区块不在该玩家授权范围内一律拒绝，不区分有无机器。
+// 实体箱只能在近处查看。直接借用地形快照做短射线检查，无需复制区块或玩家背包。
+fn in_reach(st: &AuthorityState, player: mw_session::PlayerId, pos: [i32; 3]) -> bool {
+    use super::terrain::{TerrainSnapshot, TERRAIN_ID};
+    let feet = st.player_position(player).or_else(|| {
+        st.players
+            .state
+            .core(player.0)
+            .map(|p| p.pose.pos.map(|v| v as f32))
+    });
+    let Some(feet) = feet else { return false };
+    let Some((_, terrain)) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
+        return false;
+    };
+    mw_actions::factory::check_frequency_chest(feet, pos, &|[x, y, z]| {
+        let p = mw_world::BlockPos::new(x, y, z);
+        terrain
+            .chunks
+            .get(&p.chunk())
+            .is_some_and(|c| st.block_table.is_solid(c.get(p.local())))
+    })
+    .is_ok()
+}
+
+/// 在模拟线程上鉴权并读取。实体窗口要求区块授权，手持入口要求有效票据和权威手持物。
 pub(super) fn answer(
     st: &AuthorityState,
     ticket: &[u8; 32],
     pos: [i32; 3],
 ) -> Result<MachineSnapshot> {
-    let (player, _) = st
-        .grants
-        .authorize(ticket, super::command::chunk_of_block(&pos))
-        .context("machine access denied")?;
+    let held = pos == mw_mod_factory::frequency::HAND;
+    let (player, _) = if held {
+        st.grants.authorize_any(ticket)
+    } else {
+        st.grants
+            .authorize(ticket, super::command::chunk_of_block(&pos))
+    }
+    .context("machine access denied")?;
     let locks = &st.chests.containers.locks;
     anyhow::ensure!(locks.allows(pos, player.0), "容器已上锁");
     Ok(match &st.factory {
         Some(host) => MachineSnapshot {
             revision: host.rev(),
-            data: host
-                .window_for(pos, |p| locks.allows(p, player.0))
-                .map(|data| {
-                    if let Some(row) = locks.get(pos) {
-                        row.owner_window(data, player.0)
-                    } else {
-                        data
-                    }
-                }),
+            data: if held || host.is_frequency_chest(&st.world, pos) {
+                if held {
+                    let hand = st
+                        .players
+                        .state
+                        .core(player.0)
+                        .and_then(|p| p.active().held())
+                        .and_then(|s| {
+                            mw_factory_host::frequency::held_pouch(st.players.registry(), s)
+                        });
+                    host.frequency_data(pos, player.0, st.world.now_ms(), hand)
+                } else if in_reach(st, player, pos) {
+                    host.frequency_data(pos, player.0, st.world.now_ms(), None)
+                } else {
+                    None
+                }
+            } else {
+                host.window_for(pos, |p| locks.allows(p, player.0))
+                    .map(|data| {
+                        if let Some(row) = locks.get(pos) {
+                            row.owner_window(data, player.0)
+                        } else {
+                            data
+                        }
+                    })
+            },
         },
         None => MachineSnapshot {
             revision: 0,

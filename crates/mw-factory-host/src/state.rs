@@ -50,6 +50,7 @@ pub struct FactoryState {
     pub powerplants: PowerPlantSite,
     /// 储能阵列。
     pub storage: StorageSite,
+    pub(crate) frequencies: crate::frequency::Frequencies,
     pending: Option<residency::Pending>,
 }
 
@@ -67,8 +68,10 @@ impl FactoryState {
         industry.register_remote_use();
         let mut conduits = Conduits::new(registry);
         let mut tanks = Tanks::new(registry);
+        let mut frequencies = crate::frequency::Frequencies::new(registry);
         let mut pending = None;
         if let Some(store) = store {
+            frequencies.load(store, industry.items())?;
             let problems = industry.load_state(store);
             pending = residency::Pending::read(store, &industry.shop.factory, problems.is_empty())?;
             for problem in problems {
@@ -102,6 +105,7 @@ impl FactoryState {
                 thermal,
                 powerplants,
                 storage: StorageSite::new(registry),
+                frequencies,
                 pending,
             },
             now,
@@ -183,6 +187,9 @@ impl FactoryState {
         let array = self.storage.save(&self.industry.shop.factory);
         if let Err(e) = store.write_state(STORAGE, &array) {
             failed.push(format!("{STORAGE}：{e}"));
+        }
+        if let Err(e) = self.frequencies.save(store, self.industry.items()) {
+            failed.push(format!("同频库存：{e}"));
         }
         failed.extend(self.conduits.save_state(store));
         failed.extend(self.tanks.save_state(store));

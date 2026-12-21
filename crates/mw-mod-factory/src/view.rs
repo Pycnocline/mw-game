@@ -4,6 +4,16 @@ use crate::Kind;
 
 /// 工厂域的只读视图。
 pub trait FactoryRead {
+    /// 是否当前物品表配套的同频箱方块。
+    fn frequency_chest(&self, _id: u32) -> bool {
+        false
+    }
+
+    /// 预检同频窗口操作，成功返回操作后的电荷（实体箱为 0）。
+    fn frequency(&self, _visit: crate::frequency::Visit<'_>) -> Option<u8> {
+        None
+    }
+
     /// 整个工厂域的修订。
     fn rev(&self) -> u64;
 

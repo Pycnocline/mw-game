@@ -5,6 +5,8 @@ use crate::{gameui::GameUi, storage};
 mod chest;
 mod disposal;
 mod frame;
+#[cfg(feature = "factory")]
+mod frequency;
 mod furnace;
 #[cfg(feature = "factory")]
 mod label;
