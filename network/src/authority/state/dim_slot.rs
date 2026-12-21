@@ -32,6 +32,8 @@ pub(in crate::authority) struct DimSlot {
     pub(super) chests: crate::authority::chests::ChestHost,
     /// 该维度的生物、环境与物理。
     pub(super) wildlife: crate::authority::wildlife::Wildlife,
+    /// 该维度的工厂线：机器按坐标属于所在维度，各维度有自己的工厂状态与域修订。
+    pub(super) factory: Option<crate::authority::factory::FactoryHost>,
 }
 
 impl DimSlot {
@@ -40,6 +42,7 @@ impl DimSlot {
         publications: Pubs,
         chests: crate::authority::chests::ChestHost,
         wildlife: crate::authority::wildlife::Wildlife,
+        factory: Option<crate::authority::factory::FactoryHost>,
     ) -> Self {
         Self {
             last_terrain_rev: world.revision(super::TERRAIN_ID).unwrap_or(0),
@@ -54,6 +57,7 @@ impl DimSlot {
             publications,
             chests,
             wildlife,
+            factory,
         }
     }
 }
@@ -73,6 +77,7 @@ impl AuthorityState {
         swap(&mut self.publications, &mut slot.publications);
         swap(&mut self.chests, &mut slot.chests);
         swap(&mut self.wildlife, &mut slot.wildlife);
+        swap(&mut self.factory, &mut slot.factory);
     }
 
     /// 容器差量对应的日志部分；额外维度的域名带 `@维度标识`。
@@ -81,6 +86,17 @@ impl AuthorityState {
         stage: &mw_mod_containers::ContainersStage,
     ) -> Option<crate::authority::handoff_hook::Part> {
         self.chests.part(stage).map(|mut part| {
+            part.name = qualify(&part.name, &self.cur_dim);
+            part
+        })
+    }
+
+    /// 工厂差量对应的日志部分；额外维度的域名带 `@维度标识`。
+    pub(in crate::authority) fn factory_part(
+        &self,
+        stage: &mw_mod_factory::FactoryStage,
+    ) -> Option<crate::authority::handoff_hook::Part> {
+        self.factory.as_ref()?.part(stage).map(|mut part| {
             part.name = qualify(&part.name, &self.cur_dim);
             part
         })

@@ -41,7 +41,7 @@ pub enum FactoryOp {
 ## 4. 操作表与命令
 
 - `mw-actions` 新增 `factory` 模块（与 `life` 并列，不改 `Action` 与基础操作表）：玩家发令的窗口操作，触及玩家域（扣放）与工厂域（接受）。守恒白名单不含任何 `Mint` / `Burn`。
-- 服务端命令新增 tag 7 `Factory`（规范小端编码：操作种类、坐标、物品名长度与字节、件数、预期工厂修订），回执是实际接受件数加新修订。触达与视线沿用 `mw-actions::reach`（机器方块要在玩家触达内）。
+- 服务端命令新增 tag 18 `Factory`（7 已被攻击命令占用）（规范小端编码：操作种类、坐标、物品名长度与字节、件数、预期工厂修订），回执是实际接受件数加新修订。触达与视线沿用 `mw-actions::reach`（机器方块要在玩家触达内）。
 - 只读查询新增请求标记 `MWF1`（先查重，`MWI1` 已被兴趣占用）：返回某位置机器的窗口视图（输入输出库存、配方进度、功率状态），客户端 250 ms 轮询、修订变才发，做法与背包同步查询（`MWK1`）一致。
 - 箱子存取不是命令：每刻工厂宿主根据管线重建结果生成 `Chest` 操作，作为“玩家无关”的暂存差量，与容器域差量一起走同一次日志与提交。
 
@@ -60,8 +60,9 @@ pub enum FactoryOp {
 | F3b | 新领域包 `mw-mod-factory`（只依赖 `mw-runtime`）：`FactoryOp`、`Intent`、`Plan`、`FactoryStage`、`FactoryRead`、`FactoryDomain`，以及 `Place::Machine`，纯数据与核对，带单元测试；改工厂状态的 `FactoryRead` 实现与应用留在 `mw-factory-host`（F3c） | 本文 |
 | F3c | 服务端工厂域：修订、存档域、`log_parts` 与重放、`FactoryRead` 视图实现 | F3b |
 | F3d-1 | `mw-actions::factory`（与 `life` 并列，不动基础操作）：工厂窗口操作的操作表、检查、应用与回执，带账平衡测试 | F3c |
-| F3d-2 | 服务端命令 tag 7 的编码、执行（先日志后提交）与 `MWF1` 窗口视图 | F3d-1 |
-| F3d-3 | 客户端发令与窗口 | F3d-2 |
+| F3d-2a（已合 #1464） | 服务端命令 tag 18 的编码与执行（先日志后提交） | F3d-1 |
+| F3d-2b | `MWF1` 窗口视图查询：`mw-factory-host::MachineWindow`（物品用稳定键，单机与联机共用）与服务端、客户端查询 | F3d-2a |
+| F3d-3 | 客户端发令与窗口 | F3d-2b |
 | F3e | 底座箱子作为物流端点：`Chest` 操作与每刻生成 | F3c |
 | F3f | 额外维度的工厂（`DimSlot.factory`、`dim_build` 读、`save_extra_dims` 写、日志域名 `@维度`） | F3c |
 

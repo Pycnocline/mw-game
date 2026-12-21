@@ -110,10 +110,26 @@ fn build_slot(
     let chests = store.in_dimension(&slug, |s| {
         ChestHost::load(s, Arc::clone(st.chests.items()), &WorldMeta::default())
     })?;
+    // 工厂线在该维度的命名空间里读写，种子与生物同一派生；计划里没有机器包则没有。
+    let factory = match &plan {
+        Some(plan) => store.in_dimension(&slug, |s| {
+            crate::authority::factory::FactoryHost::for_plan(
+                plan,
+                &reg,
+                (
+                    mw_worldgen::dimension::derive_seed(host.seed, &def.id),
+                    world.now_ms(),
+                ),
+                s,
+            )
+        })?,
+        None => None,
+    };
     Ok(DimSlot::new(
         world,
         Arc::new(RwLock::new(BTreeMap::new())),
         chests,
         wildlife,
+        factory,
     ))
 }

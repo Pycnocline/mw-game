@@ -14,6 +14,7 @@ mw-mod-logistics.workspace = true
 mw-mod-machine.workspace = true
 mw-mod-power.workspace = true
 mw-mod-structure.workspace = true
+mw-power.workspace = true
 mw-save.workspace = true
 mw-world.workspace = true
 

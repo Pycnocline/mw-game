@@ -3,7 +3,7 @@
 //! 工厂规则只读 `mw_world::World`，而服务端的地形是区块快照，所以这里维护一份镜像：
 //! 区块修订变了就逐格比对写入，由 `World` 自己产生方块事件，再交给 `FactoryState`。
 //! 规则与单机共用 `mw-factory-host`，这里只做喂事件、推进与存取存档域。
-//! 限制：只服务主维度（窗口命令的日志域见 `factory/domain.rs`）；退回的货物排队后每刻提交一堆给掉落域（见 `factory_step`），流体只记数；
+//! 每个维度各有一份工厂宿主（见 `DimSlot`），日志域名额外维度带 `@维度标识`（窗口命令的日志域见 `factory/domain.rs`）；退回的货物排队后每刻提交一堆给掉落域（见 `factory_step`），流体只记数；
 //! 底座箱子尚未接入物流端点。
 
 use super::terrain::TerrainSnapshot;
@@ -118,13 +118,9 @@ impl FactoryHost {
         }
     }
 
-    /// 宿主每刻调用：同步地形、喂事件、推进到服务端当前游戏时间。
-    pub(super) fn step(
-        &mut self,
-        snap: &TerrainSnapshot,
-        revs: &BTreeMap<[i32; 3], u64>,
-        now_ms: u64,
-    ) -> Result<()> {
+    /// 同步地形、喂事件，退回的货物排队；不推进游戏时间。重放工厂记录前用它，
+    /// 让机器先按当前世界登记，也不会在重放中途提交掉落。
+    pub(super) fn sync_world(&mut self, snap: &TerrainSnapshot, revs: &BTreeMap<[i32; 3], u64>) {
         self.sync(snap, revs);
         let events = self.mirror.drain_events();
         let dropped = self
@@ -141,6 +137,16 @@ impl FactoryHost {
                 }
             }
         }
+    }
+
+    /// 宿主每刻调用：同步地形、喂事件、推进到服务端当前游戏时间。
+    pub(super) fn step(
+        &mut self,
+        snap: &TerrainSnapshot,
+        revs: &BTreeMap<[i32; 3], u64>,
+        now_ms: u64,
+    ) -> Result<()> {
+        self.sync_world(snap, revs);
         let dt = now_ms.saturating_sub(self.last_ms);
         self.last_ms = now_ms;
         self.state

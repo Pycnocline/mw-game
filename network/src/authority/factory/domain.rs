@@ -39,6 +39,15 @@ impl FactoryHost {
         self.rev
     }
 
+    /// 某坐标机器的窗口内容，带当前工厂域修订；那里没有机器为 `None`。
+    pub(in crate::authority) fn window(
+        &self,
+        pos: [i32; 3],
+    ) -> Option<mw_factory_host::MachineWindow> {
+        self.state
+            .machine_window(mw_world::BlockPos::new(pos[0], pos[1], pos[2]), self.rev)
+    }
+
     /// 核对用的只读视图。
     pub(in crate::authority) fn view(&self) -> FactoryView<'_> {
         FactoryView::new(&self.state, self.rev)
@@ -87,6 +96,8 @@ pub(in crate::authority) fn redo(
     let (_, dim) = split_qualified(name)?;
     let stage = FactoryStage::decode(stage).map_err(|e| anyhow!("factory stage: {e}"))?;
     let rev = st.in_dim(&dim, |st| {
+        // 重放发生在第一次推进之前：先按当前世界登记机器，差量才落得下。
+        st.sync_factory()?;
         let host = st
             .factory
             .as_mut()

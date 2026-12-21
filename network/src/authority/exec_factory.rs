@@ -153,7 +153,7 @@ fn commit(
     };
     let mut parts = Vec::new();
     parts.extend(st.player_part(player, &player_stage));
-    parts.extend(host.part(&factory_stage));
+    parts.extend(st.factory_part(&factory_stage));
     if parts.is_empty() {
         bail!("empty outcome");
     }

@@ -9,6 +9,7 @@
 mod drive;
 mod fuel;
 mod industry;
+mod machine_window;
 mod pipes_run;
 mod power_view;
 mod residency;
@@ -18,5 +19,6 @@ mod window;
 
 pub use fuel::GeneratorFuel;
 pub use industry::Industry;
+pub use machine_window::{GeneratorWindow, MachineWindow, WindowState};
 pub use state::{FactoryState, SMELTER_IO, THERMAL};
 pub use window::FactoryView;

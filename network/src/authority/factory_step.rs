@@ -8,9 +8,9 @@ use anyhow::{Context, Result};
 const FACTORY_WRITER: u64 = u64::MAX - 1;
 
 impl AuthorityState {
-    /// 主维度的工厂线推进；没有装配工厂时什么也不做。
+    /// 当前维度的工厂线推进；没有装配工厂时什么也不做。
     pub(super) fn step_factory(&mut self) -> Result<()> {
-        if self.factory.is_none() || !self.cur_dim.is_main() {
+        if self.factory.is_none() {
             return Ok(());
         }
         let snap = self
@@ -24,6 +24,21 @@ impl AuthorityState {
             None => return Ok(()),
         }
         self.land_factory_drop();
+        Ok(())
+    }
+
+    /// 按当前世界同步当前维度的工厂镜像，不推进时间。崩溃重放工厂记录之前调用：
+    /// 机器要先登记，差量才落得下。没有工厂线什么也不做。
+    pub(super) fn sync_factory(&mut self) -> Result<()> {
+        let Some(host) = self.factory.as_mut() else {
+            return Ok(());
+        };
+        let snap = self
+            .world
+            .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+            .context("missing terrain snapshot")?
+            .1;
+        host.sync_world(snap, &self.chunk_revs);
         Ok(())
     }
 

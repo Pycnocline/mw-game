@@ -27,6 +27,9 @@ pub(super) fn save_extra_dims(
                     }
                 }
                 st.wildlife.save(s)?;
+                if let Some(f) = st.factory.as_mut() {
+                    f.save(s)?;
+                }
                 let rev = st.chests.stage_save(s)?;
                 st.world
                     .save_at_boundary(s)

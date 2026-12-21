@@ -180,13 +180,15 @@ fn a_malformed_revision_domain_refuses_to_open() {
 }
 
 fn host_state(factory: Option<FactoryHost>) -> AuthorityState {
-    let names = Arc::new(NameTable::from_names(
-        ["air", "stone"].map(|n| format!("base:{n}")).into(),
-    ));
+    let reg = registry();
+    let names = Arc::new(NameTable::from_registry(&reg));
+    // 世界里在 POS 放着粉碎机：崩溃重放前要先按这份地形登记机器。
+    let mut chunk = Chunk::filled(AIR);
+    chunk.set(POS.local(), reg.lookup("base:crusher").unwrap());
     let mut set = ModuleSet::new();
     set.add(crate::authority::terrain::TerrainModule::new(
         (*names).clone(),
-        [(ChunkPos::new(0, 0, 0), Chunk::filled(AIR))].into(),
+        [(ChunkPos::new(0, 0, 0), chunk)].into(),
     ));
     let world = set.build(WorldConfig::default()).unwrap();
     let mut st = AuthorityState::for_test(
@@ -196,6 +198,7 @@ fn host_state(factory: Option<FactoryHost>) -> AuthorityState {
         Default::default(),
         Default::default(),
     );
+    st.chunk_revs.insert([0, 0, 0], 1);
     st.factory = factory;
     st
 }

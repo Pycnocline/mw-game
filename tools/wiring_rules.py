@@ -136,7 +136,7 @@ WIRING = {
     }),
     "mw-factory-host": ("crates/mw-factory-host", {
         "mw-items", "mw-machine", "mw-mod-factory", "mw-mod-fluidfield", "mw-mod-logistics", "mw-mod-machine",
-        "mw-mod-power", "mw-mod-structure", "mw-save", "mw-world",
+        "mw-mod-power", "mw-mod-structure", "mw-power", "mw-save", "mw-world",
     }),
     "mw-pack-host": ("apps/mw-pack-host", {"mw-runtime"}),
     "mw-play": ("client/play", {

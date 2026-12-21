@@ -1,0 +1,58 @@
+//! 机器窗口内容的规范编码：往返、拒绝截断与多余字节、拒绝未知版本。
+
+use mw_factory_host::{GeneratorWindow, MachineWindow, WindowState};
+
+fn sample() -> MachineWindow {
+    MachineWindow {
+        rev: 0x0102_0304_0506_0708,
+        state: WindowState::Idle,
+        reason: 3,
+        reason_item: "copper_ore".into(),
+        progress: (40, 100),
+        energy: 12_345,
+        inputs: vec![("copper_ore".into(), 3)],
+        outputs: vec![("copper_dust".into(), 6), ("slag".into(), 1)],
+        generator: Some(GeneratorWindow {
+            output: (5, 20),
+            free: false,
+            fuel: (7000, 9000),
+            fuel_items: vec![("coal".into(), 4000)],
+        }),
+    }
+}
+
+#[test]
+fn a_window_round_trips_with_and_without_a_generator() {
+    let w = sample();
+    assert_eq!(MachineWindow::decode(&w.encode()).unwrap(), w);
+    let plain = MachineWindow {
+        generator: None,
+        state: WindowState::Running,
+        reason: 0,
+        reason_item: String::new(),
+        ..sample()
+    };
+    assert_eq!(MachineWindow::decode(&plain.encode()).unwrap(), plain);
+}
+
+#[test]
+fn the_header_is_version_state_reason_then_the_revision() {
+    let bytes = sample().encode();
+    assert_eq!(&bytes[..3], &[1, 2, 3]);
+    assert_eq!(&bytes[3..11], &0x0102_0304_0506_0708u64.to_le_bytes());
+}
+
+#[test]
+fn truncated_extended_and_unknown_frames_are_rejected() {
+    let bytes = sample().encode();
+    for cut in 0..bytes.len() {
+        assert!(MachineWindow::decode(&bytes[..cut]).is_err(), "cut {cut}");
+    }
+    assert!(MachineWindow::decode(&[&bytes[..], &[0]].concat()).is_err());
+    let mut wrong_version = bytes.clone();
+    wrong_version[0] = 9;
+    assert!(MachineWindow::decode(&wrong_version).is_err());
+    let mut wrong_state = bytes;
+    wrong_state[1] = 7;
+    assert!(MachineWindow::decode(&wrong_state).is_err());
+}

@@ -538,6 +538,7 @@ dependencies = [
  "mw-mod-machine",
  "mw-mod-power",
  "mw-mod-structure",
+ "mw-power",
  "mw-save",
  "mw-world",
 ]

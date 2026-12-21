@@ -4,6 +4,7 @@ use super::domain_tests::{host_with_crusher, ore_in_machine, plan, registry, POS
 use super::*;
 use crate::authority::command::AuthorityCommand;
 use crate::authority::exec_factory::run_factory_cmd;
+use crate::authority::factory_query::MachineSnapshot;
 use crate::authority::pack_wire;
 use crate::authority::players::Players;
 use crate::authority::state::AuthorityState;
@@ -133,4 +134,52 @@ fn rejected_commands_change_nothing() {
     assert_eq!(in_bag(&st), 10);
     assert_eq!(ore_in_machine(st.factory.as_mut().unwrap()), 0);
     assert_eq!(st.factory.as_ref().unwrap().rev(), 0);
+}
+
+#[test]
+fn the_window_shows_what_a_command_put_into_the_machine() {
+    let mut st = state(10);
+    let before = st
+        .factory
+        .as_ref()
+        .unwrap()
+        .window([POS.x, POS.y, POS.z])
+        .unwrap();
+    assert_eq!((before.rev, before.inputs.len()), (0, 0));
+    send(&mut st, 1, &cmd(Kind::Insert, "copper_ore", 4, 0)).unwrap();
+    let w = st
+        .factory
+        .as_ref()
+        .unwrap()
+        .window([POS.x, POS.y, POS.z])
+        .unwrap();
+    assert_eq!(w.rev, 1);
+    assert_eq!(w.inputs, vec![("copper_ore".to_owned(), 4)]);
+    // 编码经快照往返：客户端按同一份字节解出同样的窗口。
+    let snap = MachineSnapshot {
+        revision: w.rev,
+        data: Some(w.encode()),
+    };
+    let back = MachineSnapshot::decode(&snap.encode().unwrap()).unwrap();
+    assert_eq!(
+        mw_factory_host::MachineWindow::decode(&back.data.unwrap()).unwrap(),
+        w
+    );
+    // 没有机器的坐标没有窗口。
+    assert!(st
+        .factory
+        .as_ref()
+        .unwrap()
+        .window([POS.x, POS.y, POS.z + 3])
+        .is_none());
+}
+
+#[test]
+fn the_machine_request_carries_the_ticket_and_the_position() {
+    let ticket = [7u8; 32];
+    let req = crate::authority::factory_query::request_bytes(&ticket, [1, -2, 3]);
+    assert_eq!(&req[..4], b"MWF1");
+    assert_eq!(crate::serve::ticket_of(&req), Some(ticket));
+    assert_eq!(req.len(), 4 + 32 + 12);
+    assert!(crate::session_tcp::lane_of(&req) == 0, "小请求走小通道");
 }
