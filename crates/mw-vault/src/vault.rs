@@ -64,6 +64,8 @@ pub trait Stock {
     fn insert(&mut self, medium: Medium, key: Key, n: u64) -> Deposit;
     /// 按优先级取出至多 `n`。
     fn extract(&mut self, medium: Medium, key: Key, n: u64) -> u64;
+    /// 实际可取出的库存，制作规划只用这部分。只读来源不算。
+    fn available(&self) -> BTreeMap<(Medium, Key), u64>;
 }
 
 #[derive(Clone, Debug, Default)]
@@ -267,5 +269,9 @@ impl Stock for Vault {
 
     fn extract(&mut self, medium: Medium, key: Key, n: u64) -> u64 {
         Vault::extract(self, medium, key, n)
+    }
+
+    fn available(&self) -> BTreeMap<(Medium, Key), u64> {
+        Vault::available(self)
     }
 }

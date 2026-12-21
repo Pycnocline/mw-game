@@ -14,11 +14,13 @@ use crate::job::{Job, JobId, Receipt, State};
 use crate::media::Medium;
 use crate::plan::{expand, Chooser, Claims, Expansion, Plan, Request};
 use crate::processor::{Processor, Shortage};
-use crate::vault::Vault;
+use crate::vault::Stock;
 
+mod external;
 #[cfg(test)]
 mod oracle;
 mod returns;
+mod save;
 mod schedule;
 #[cfg(test)]
 mod tests;
@@ -82,6 +84,8 @@ pub struct Engine {
     pub overflow: BTreeMap<(Medium, u32), u64>,
     next_job: JobId,
     now: u64,
+    /// 加工卡的产物只等外部回执，见 [`Engine::wait_for_machines`]。
+    external: bool,
 }
 
 impl Engine {
@@ -108,7 +112,7 @@ impl Engine {
     }
 
     /// 预览：只读，不扣料、不占位。
-    pub fn preview(&self, vault: &Vault, requests: &[Request], chooser: &dyn Chooser) -> Plan {
+    pub fn preview(&self, vault: &dyn Stock, requests: &[Request], chooser: &dyn Chooser) -> Plan {
         expand(&self.book, &vault.available(), requests, chooser)
     }
 
@@ -116,7 +120,7 @@ impl Engine {
     pub fn submit(
         &mut self,
         op: u64,
-        vault: &mut Vault,
+        vault: &mut dyn Stock,
         requests: &[Request],
         chooser: &dyn Chooser,
         processor: Processor,
@@ -240,7 +244,7 @@ impl Engine {
     }
 
     /// 恢复后最早只能在当前时刻回流，不能追回受阻期间的加工时间。
-    pub fn advance(&mut self, now: u64, vault: &mut Vault) {
+    pub fn advance(&mut self, now: u64, vault: &mut dyn Stock) {
         if now < self.now {
             return;
         }

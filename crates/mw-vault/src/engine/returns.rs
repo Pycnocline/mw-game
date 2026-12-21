@@ -1,8 +1,10 @@
-use super::{Engine, JobId, Medium, Receipt, State, Vault};
+use super::{Engine, JobId, Medium, Receipt, State};
+use crate::card::CardKind;
+use crate::vault::Stock;
 
 impl Engine {
     /// 结算此刻到期的批次，按任务编号、再按批号升序。
-    pub(super) fn settle(&mut self, vault: &mut Vault) {
+    pub(super) fn settle(&mut self, vault: &mut dyn Stock) {
         let due = self.schedule.take_due(self.now);
         let mut done = due.into_iter().peekable();
         while let Some((id, batch)) = done.next() {
@@ -11,7 +13,7 @@ impl Engine {
                 self.active.get(&id)?.book.get(f.card)
             });
             // 已由外部供料口提前确认的批次不在了。
-            if let Some(card) = flight {
+            if let Some(card) = flight.filter(|c| !self.external || c.kind != CardKind::Process) {
                 let outputs = card.outputs.clone();
                 for (i, o) in outputs.into_iter().enumerate() {
                     let r = Receipt {
@@ -36,7 +38,7 @@ impl Engine {
         medium: Medium,
         key: u32,
         qty: u64,
-        vault: &mut Vault,
+        vault: &mut dyn Stock,
     ) -> bool {
         let Some(expected) = self.active.get(&r.job).and_then(|exec| {
             let flight = self.jobs[&r.job]
@@ -64,7 +66,7 @@ impl Engine {
         medium: Medium,
         key: u32,
         qty: u64,
-        vault: &mut Vault,
+        vault: &mut dyn Stock,
     ) -> bool {
         let Some(exec) = self.active.get_mut(&r.job) else {
             return false;
@@ -73,11 +75,14 @@ impl Engine {
         let Some(f) = job.flights.iter().find(|f| f.batch == r.batch) else {
             return false;
         };
-        let outputs = &exec.book.get(f.card).unwrap().outputs;
+        let card = exec.book.get(f.card).unwrap();
+        // 接真实机器时，时长只是估计，机器早做完就早收。
+        let early = f.due > self.now && !(self.external && card.kind == CardKind::Process);
+        let outputs = &card.outputs;
         let Some(out) = outputs.get(r.output as usize) else {
             return false;
         };
-        if f.due > self.now || out.medium != medium || out.key != key || qty < out.qty {
+        if early || out.medium != medium || out.key != key || qty < out.qty {
             return false;
         }
         if !exec.receipts.insert(r) {
@@ -115,14 +120,20 @@ impl Engine {
         owed + u128::from(held) + u128::from(qty) <= u128::from(u64::MAX)
     }
 
-    fn hand_to_vault(&mut self, medium: Medium, key: u32, qty: u64, vault: &mut Vault) {
+    pub(super) fn hand_to_vault(
+        &mut self,
+        medium: Medium,
+        key: u32,
+        qty: u64,
+        vault: &mut dyn Stock,
+    ) {
         let dep = vault.insert(medium, key, qty);
         if dep.rest > 0 {
             *self.overflow.entry((medium, key)).or_insert(0) += dep.rest;
         }
     }
 
-    fn finish(&mut self, id: JobId, vault: &mut Vault) {
+    pub(super) fn finish(&mut self, id: JobId, vault: &mut dyn Stock) {
         let Some(job) = self.jobs.get_mut(&id).filter(|j| j.finished()) else {
             return;
         };
@@ -148,7 +159,7 @@ impl Engine {
     }
 
     /// 未发批次释放预留，已发批次继续加工，产物进公共存储。重复撤单不退料。
-    pub fn cancel(&mut self, id: JobId, vault: &mut Vault) -> bool {
+    pub fn cancel(&mut self, id: JobId, vault: &mut dyn Stock) -> bool {
         let Some(job) = self.jobs.get_mut(&id).filter(|j| j.state == State::Running) else {
             return false;
         };

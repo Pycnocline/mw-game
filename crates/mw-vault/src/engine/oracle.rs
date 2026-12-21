@@ -1,6 +1,7 @@
 //! 逐个扫描全部任务的参照实现，只供测试核对 [`Engine`] 的每一步。
 
 use super::*;
+use crate::vault::Vault;
 
 pub struct Oracle {
     pub book: CardBook,

@@ -7,6 +7,8 @@
 pub mod access;
 pub mod card;
 pub mod channels;
+pub mod codec;
+pub mod dispatch;
 pub mod engine;
 pub mod federation;
 pub mod feed;

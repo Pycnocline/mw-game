@@ -3,6 +3,7 @@
 
 use super::Res;
 use crate::card::{Card, CardId};
+use crate::codec::{In, Names, Out};
 use std::collections::{BTreeMap, VecDeque};
 
 #[derive(Clone, Default, Debug)]
@@ -57,5 +58,44 @@ impl Claims {
             *self.assigned.get_mut(&key(a)).unwrap() -= a.qty;
         }
         true
+    }
+}
+
+impl Claims {
+    pub(crate) fn save(&self, o: &mut Out, names: &dyn Names) -> Result<(), String> {
+        o.len(self.waiting.len());
+        for (&(m, k), queue) in &self.waiting {
+            o.res(m, k, names)?;
+            o.len(queue.len());
+            for &(card, n) in queue {
+                o.u32(card);
+                o.u64(n);
+            }
+        }
+        o.len(self.assigned.len());
+        for (&(card, (m, k)), &n) in &self.assigned {
+            o.u32(card);
+            o.res(m, k, names)?;
+            o.u64(n);
+        }
+        Ok(())
+    }
+
+    pub(crate) fn load(i: &mut In, names: &dyn Names) -> Result<Self, String> {
+        let mut out = Self::default();
+        for _ in 0..i.len()? {
+            let res = i.res(names)?;
+            let mut queue = VecDeque::new();
+            for _ in 0..i.len()? {
+                queue.push_back((i.u32()?, i.u64()?));
+            }
+            out.waiting.insert(res, queue);
+        }
+        for _ in 0..i.len()? {
+            let card = i.u32()?;
+            let res = i.res(names)?;
+            out.assigned.insert((card, res), i.u64()?);
+        }
+        Ok(out)
     }
 }

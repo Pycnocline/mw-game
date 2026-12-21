@@ -251,6 +251,10 @@ impl Stock for NetStock<'_> {
         }
         got
     }
+
+    fn available(&self) -> BTreeMap<(Medium, Key), u64> {
+        self.view().index.available()
+    }
 }
 
 #[cfg(test)]

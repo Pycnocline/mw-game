@@ -5,6 +5,7 @@ use super::*;
 use crate::card::{Amount, Card, CardKind};
 use crate::media::{Limits, Store};
 use crate::plan::FirstMaker;
+use crate::vault::Vault;
 
 const ITEM: Medium = Medium::Item;
 
