@@ -9,6 +9,8 @@ pub enum Cell {
     Sink,
     /// 堆壳加固板：占一格，不发电，给堆壳加容量。
     Plating,
+    /// 冷却剂缓存块：占一格，堆壳热到降功率线时一次吸走至多 600 热，之后失效。
+    Coolant,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

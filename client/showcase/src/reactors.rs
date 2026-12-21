@@ -8,6 +8,7 @@
 use crate::ctx::{advance_ms, goto, put, revive, settle};
 use crate::looks;
 use crate::plants::{block, buffered, off};
+use crate::port_tanks::{out_tank, pour};
 use crate::ZoneReport;
 use mw_play::VoxelGame;
 use mw_world::BlockPos;
@@ -50,45 +51,6 @@ const FISSION_POWER: [([i32; 3], &str); 2] = [
 fn set(game: &mut VoxelGame, o: BlockPos, d: [i32; 3], name: &str) -> Result<(), String> {
     let id = block(game, name)?;
     put(game, off(o, d), id)
-}
-
-/// 往 `d` 处口机器的第一个入罐灌 `ml` 毫升流体；罐里已有料装不下时算补过料。
-fn pour(
-    game: &mut VoxelGame,
-    o: BlockPos,
-    d: [i32; 3],
-    fluid: &str,
-    ml: u32,
-) -> Result<(), String> {
-    let ind = game.industry().ok_or("工业未装配")?;
-    let id = ind
-        .shop
-        .fluid_id(fluid)
-        .ok_or(format!("缺少流体 {fluid}"))?;
-    ind.with_machine(off(o, d), |mach| {
-        mach.tanks_in[0]
-            .write()
-            .ok()
-            .and_then(|mut t| (t.fill(id, ml).is_ok() || t.contents().is_some()).then_some(()))
-    })
-    .flatten()
-    .map(drop)
-    .ok_or(format!("{d:?} 处灌不进 {fluid}"))
-}
-
-/// 口机器出罐里的流体毫升数。
-fn out_tank(game: &mut VoxelGame, o: BlockPos, d: [i32; 3]) -> u64 {
-    let Some(ind) = game.industry() else {
-        return 0;
-    };
-    ind.read_machine(off(o, d), |mach| {
-        mach.tanks_out[0]
-            .read()
-            .ok()
-            .and_then(|t| t.contents().map(|(_, n)| u64::from(n)))
-    })
-    .flatten()
-    .unwrap_or(0)
 }
 
 /// 外壳三乘三乘三、中心空的小型结构（富集燃料堆与等离子涡轮共用）。
@@ -165,7 +127,13 @@ fn build_fusion(game: &mut VoxelGame) -> Result<(), String> {
     for x in -3i32..=3 {
         for z in 0..=6 {
             if (x.abs() == 3 || z == 0 || z == 6) && [x, z] != [0, 0] {
-                set(game, FUSION, [x, 0, z], "fusion_ring_segment_t5")?;
+                let corner = x.abs() == 3 && (z == 0 || z == 6);
+                let name = if corner {
+                    "fusion_magnet_t5"
+                } else {
+                    "fusion_ring_segment_t5"
+                };
+                set(game, FUSION, [x, 0, z], name)?;
             }
         }
     }
@@ -215,6 +183,9 @@ fn feed(game: &mut VoxelGame) -> Vec<String> {
 
 /// 裂变堆芯井里插一根燃料棒（第二行第二列）。
 fn insert_rod(game: &mut VoxelGame) -> Result<(), String> {
+    // 井角再放一块加固板和一块冷却剂缓存块。
+    set(game, FISSION, [-2, 0, 1], "fission_plating")?;
+    set(game, FISSION, [2, 0, 5], "fission_coolant_cell")?;
     set(game, FISSION, [0, 0, 3], "fission_fuel_rod")
 }
 

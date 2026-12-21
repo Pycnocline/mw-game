@@ -25,6 +25,8 @@ pub const MODERATOR_BLOCK: &str = "base:fission_moderator";
 pub const SINK_BLOCK: &str = "base:fission_heat_sink";
 /// 堆壳加固板方块：放进堆芯井的一格，给堆壳加容量。
 pub const PLATING_BLOCK: &str = "base:fission_plating";
+/// 冷却剂缓存块方块：放进堆芯井的一格，应急吸热一次。
+pub const COOLANT_CELL_BLOCK: &str = "base:fission_coolant_cell";
 
 pub(super) fn block_names() -> Vec<String> {
     let mut out = vec![CONTROLLER.to_owned(), CASING.to_owned()];
@@ -34,6 +36,7 @@ pub(super) fn block_names() -> Vec<String> {
             MODERATOR_BLOCK,
             SINK_BLOCK,
             PLATING_BLOCK,
+            COOLANT_CELL_BLOCK,
         ]
         .map(str::to_owned),
     );

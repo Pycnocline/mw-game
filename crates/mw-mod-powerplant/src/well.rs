@@ -23,6 +23,7 @@ impl Well {
             (bp::MODERATOR_BLOCK, Cell::Moderator),
             (bp::SINK_BLOCK, Cell::Sink),
             (bp::PLATING_BLOCK, Cell::Plating),
+            (bp::COOLANT_CELL_BLOCK, Cell::Coolant),
         ] {
             if let Some(id) = blocks.lookup(name) {
                 map.insert(id, cell);
@@ -54,5 +55,37 @@ impl Well {
                 );
             }
         }
+    }
+}
+
+/// 聚变环的约束磁体格：位置由蓝图给定，这里读出方块名交给设备核对级别。
+#[derive(Clone, Default)]
+pub(crate) struct Magnets(BTreeMap<BlockId, String>);
+
+impl Magnets {
+    /// 按当前世界的登记表解析。
+    pub(crate) fn new(blocks: &dyn BlockRegistry) -> Self {
+        Self(
+            bp::fusion_magnet_blocks()
+                .into_iter()
+                .filter_map(|n| Some((blocks.lookup(&n)?, n)))
+                .collect(),
+        )
+    }
+
+    /// 把 `pos` 处控制器四个磁体格现有的磁体交给设备。
+    pub(crate) fn sync(
+        &self,
+        device: &mut dyn Device,
+        world: &World,
+        pos: BlockPos,
+        facing: Facing,
+    ) {
+        let found: Vec<&str> = bp::FUSION_MAGNET_CELLS
+            .iter()
+            .filter_map(|&d| world.block(pos.offset(facing.rotate(d))))
+            .filter_map(|b| self.0.get(&b).map(String::as_str))
+            .collect();
+        device.set_magnets(&found);
     }
 }

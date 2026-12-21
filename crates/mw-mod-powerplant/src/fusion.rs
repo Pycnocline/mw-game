@@ -8,7 +8,11 @@
 use crate::balance::FUSION_RECIPE;
 use crate::device::{Device, Run, Supply};
 use crate::ports::Role;
-use mw_reactor::fusion::{Ring, RingState, RINGS};
+use mw_reactor::fusion::RINGS;
+use mw_reactor::fusion::{Ring, RingState};
+use mw_reactor::power_fusion::RING_SPECS;
+use mw_reactor::power_fusion_later::check_ring_magnets;
+use mw_structure::power_plants::FUSION_MAGNET_CELLS;
 
 /// 一座聚变环的状态。
 #[derive(Clone, Debug)]
@@ -18,6 +22,8 @@ pub struct FusionRing {
     ring: Ring,
     /// 最近一次推进时电网授予的功率（单位/秒），只用来算下一个事件，不进存档。
     supply: u64,
+    /// 四个磁体格是否放齐了与环同级的约束磁体；每次结构复检重读，不进存档。
+    magnets_ok: bool,
 }
 
 impl FusionRing {
@@ -28,6 +34,7 @@ impl FusionRing {
             gen,
             ring: Ring::new(gen, FUSION_RECIPE),
             supply: 0,
+            magnets_ok: false,
         }
     }
 
@@ -40,6 +47,7 @@ impl FusionRing {
             gen,
             ring: Ring::decode(rest).ok()?,
             supply: 0,
+            magnets_ok: false,
         })
     }
 
@@ -62,6 +70,9 @@ impl Device for FusionRing {
             return Supply::Fuel(0);
         }
         self.supply = r.grid_units;
+        if !self.magnets_ok {
+            return Supply::Fuel(0);
+        }
         let rec = FUSION_RECIPE;
         // 出口放得下几批就最多进几批料。
         let batches = u64::from(r.ports.fluid_space(Role::Plasma, hot)) / rec.plasma_ml;
@@ -84,6 +95,9 @@ impl Device for FusionRing {
     }
 
     fn demand(&self, cap: u64) -> u64 {
+        if !self.magnets_ok {
+            return 0;
+        }
         let spec = RINGS[self.gen];
         match self.ring.state() {
             RingState::Charging => cap.min(spec.port_cap),
@@ -113,6 +127,11 @@ impl Device for FusionRing {
         ))
     }
 
+    fn set_magnets(&mut self, magnets: &[&str]) {
+        self.magnets_ok = magnets.len() == FUSION_MAGNET_CELLS.len()
+            && check_ring_magnets(RING_SPECS[self.gen], magnets).is_ok();
+    }
+
     fn save(&self) -> Vec<u8> {
         let mut v = vec![self.gen as u8];
         v.extend(self.ring.encode());
@@ -137,7 +156,11 @@ mod tests {
 
     #[test]
     fn a_fresh_ring_asks_for_the_full_port_rating_then_only_the_upkeep() {
-        let f = FusionRing::new(5);
+        let mut f = FusionRing::new(5);
+        assert_eq!(f.demand(4_860), 0, "没放磁体的环不取电");
+        f.set_magnets(&["base:fusion_magnet_t6"; 4]);
+        assert_eq!(f.demand(4_860), 0, "磁体级别不对也不取电");
+        f.set_magnets(&["base:fusion_magnet_t5"; 4]);
         assert_eq!(f.demand(4_860), 4_860, "充电时按两个五档口的额定功率");
         assert_eq!(f.demand(100), 100, "口不够就只要口的额定");
     }

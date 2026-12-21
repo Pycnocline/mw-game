@@ -8,6 +8,8 @@ pub struct Core {
     pub(super) manual_stop: bool,
     pub(super) shell_x24: i64,
     pub(super) half_mu: bool,
+    /// 已失效的冷却剂缓存块，按 `行 * COLS + 列` 一位一格。
+    pub(super) spent_coolant: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -42,6 +44,7 @@ impl Core {
             manual_stop: false,
             shell_x24: 0,
             half_mu: false,
+            spent_coolant: 0,
         }
     }
 
@@ -62,6 +65,10 @@ impl Core {
             return;
         }
         let was_rod = self.layout.cells[row][col] == Cell::Rod;
+        // 缓存块重放或换成别的方块后重新可用。
+        if cell != Cell::Coolant || self.layout.cells[row][col] != Cell::Coolant || fresh {
+            self.spent_coolant &= !bit(row, col);
+        }
         self.layout.cells[row][col] = cell;
         if cell != Cell::Rod {
             self.life[row][col] = 0;
@@ -104,6 +111,26 @@ impl Core {
         };
     }
 
+    /// 这一格是不是已经吸满失效的冷却剂缓存块。
+    pub fn coolant_spent(&self, row: usize, col: usize) -> bool {
+        row < ROWS && col < COLS && self.spent_coolant & bit(row, col) != 0
+    }
+
+    /// 堆壳热到降功率线时，按行列顺序用掉还没失效的缓存块，直到热量回到线下。
+    fn absorb_coolant(&mut self) {
+        let high = self.layout.lines().high;
+        for row in 0..ROWS {
+            for col in 0..COLS {
+                if self.shell_x24 < high {
+                    return;
+                }
+                if self.layout.cells[row][col] == Cell::Coolant && !self.coolant_spent(row, col) {
+                    self.shell_x24 = (self.shell_x24 - COOLANT_MHEAT * 24).max(0);
+                    self.spent_coolant |= bit(row, col);
+                }
+            }
+        }
+    }
     pub fn mode(&self) -> Mode {
         self.mode
     }
@@ -210,6 +237,7 @@ impl Core {
         if self.manual_stop {
             return;
         }
+        self.absorb_coolant();
         let heat = self.shell_x24;
         let l = self.layout.lines();
         match self.mode {
@@ -235,4 +263,8 @@ impl Core {
             _ => {}
         }
     }
+}
+
+fn bit(row: usize, col: usize) -> u32 {
+    1 << (row * COLS + col)
 }

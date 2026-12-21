@@ -11,7 +11,8 @@ impl Core {
         for r in 0..ROWS {
             for c in 0..COLS {
                 e.byte(self.layout.cells[r][c] as u8);
-                e.word(self.life[r][c]);
+                let spent = self.layout.cells[r][c] == Cell::Coolant && self.coolant_spent(r, c);
+                e.word(if spent { 1 } else { self.life[r][c] });
             }
         }
         e.finish()
@@ -30,17 +31,23 @@ impl Core {
         let half_mu = d.flag()?;
         let mut layout = Layout::default();
         let mut life = [[0; COLS]; ROWS];
-        for (cells, row) in layout.cells.iter_mut().zip(&mut life) {
-            for (cell, value) in cells.iter_mut().zip(row) {
+        let mut spent_coolant = 0;
+        for (r, (cells, row)) in layout.cells.iter_mut().zip(&mut life).enumerate() {
+            for (c, (cell, value)) in cells.iter_mut().zip(row).enumerate() {
                 *cell = match d.byte()? {
                     0 => Cell::Empty,
                     1 => Cell::Rod,
                     2 => Cell::Moderator,
                     3 => Cell::Sink,
                     4 => Cell::Plating,
+                    5 => Cell::Coolant,
                     _ => return Err(DecodeError::Invalid),
                 };
                 *value = d.word()?;
+                if *cell == Cell::Coolant && *value == 1 {
+                    spent_coolant |= 1 << (r * COLS + c);
+                    *value = 0;
+                }
                 if *value > ROD_LIFE_HALF_MS || *cell != Cell::Rod && *value != 0 {
                     return Err(DecodeError::Invalid);
                 }
@@ -63,6 +70,7 @@ impl Core {
             half_mu,
             layout,
             life,
+            spent_coolant,
         })
     }
 }

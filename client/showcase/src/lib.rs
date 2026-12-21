@@ -52,6 +52,7 @@ pub mod magic_team;
 pub mod mega;
 pub mod mega_grid;
 pub mod plants;
+mod port_tanks;
 pub mod reactors;
 pub mod report;
 pub mod routing;

@@ -72,7 +72,13 @@ impl Site {
             for z in 0..=6 {
                 let ring = x.abs() == 3 || z == 0 || z == 6;
                 if ring && [x, 0, z] != [0, 0, 0] {
-                    self.put([x, 0, z], "fusion_ring_segment_t5");
+                    let corner = x.abs() == 3 && (z == 0 || z == 6);
+                    let name = if corner {
+                        "fusion_magnet_t5"
+                    } else {
+                        "fusion_ring_segment_t5"
+                    };
+                    self.put([x, 0, z], name);
                 }
             }
         }
@@ -193,4 +199,19 @@ fn without_a_source_the_ring_never_charges_and_breaking_it_drops_the_load() {
     s.world.set_block(at([2, 0, 0]), AIR);
     s.flush();
     assert_eq!(s.state.powerplants.count(), 0);
+}
+
+#[test]
+fn a_ring_with_the_wrong_tier_magnet_never_draws_power() {
+    let mut s = Site::open(None);
+    s.start();
+    s.put([3, 0, 6], "fusion_magnet_t6");
+    s.flush();
+    assert_eq!(s.state.powerplants.count(), 1, "结构仍成形");
+    s.run(1000, 60_000);
+    assert_eq!(s.charge(), (0, false));
+    s.put([3, 0, 6], "fusion_magnet_t5");
+    s.flush();
+    s.run(1000, 60_000);
+    assert!(s.charge().0 > 0);
 }

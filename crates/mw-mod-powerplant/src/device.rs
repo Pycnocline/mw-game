@@ -136,6 +136,9 @@ pub trait Device: Send + Sync {
         None
     }
 
+    /// 聚变环四个磁体格现在的方块名（不是磁体的格不列）；只有聚变环关心。
+    fn set_magnets(&mut self, _magnets: &[&str]) {}
+
     /// 存档字节，格式随设备种类，由 [`crate::Kind::restore`] 读回。
     fn save(&self) -> Vec<u8>;
 }

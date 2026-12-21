@@ -33,6 +33,19 @@ fn controllers() -> Vec<String> {
         .collect()
 }
 
+/// 环上放约束磁体的格子（中层四角）相对控制器的位置。
+pub const FUSION_MAGNET_CELLS: [[i32; 3]; 4] = [[-3, 0, 0], [3, 0, 0], [-3, 0, 6], [3, 0, 6]];
+
+/// 各能级约束磁体的方块名。
+pub fn fusion_magnet_blocks() -> Vec<String> {
+    (5..=7)
+        .map(|t| format!("base:fusion_magnet_t{t}"))
+        .collect()
+}
+
+/// 等离子涡轮外壳方块：涡轮的外壳格可以换成它。
+pub const TURBINE_CASING_BLOCK: &str = "base:plasma_turbine_casing_t5";
+
 fn segments() -> Vec<String> {
     (5..=7)
         .map(|t| format!("base:fusion_ring_segment_t{t}"))
@@ -42,6 +55,7 @@ fn segments() -> Vec<String> {
 pub(super) fn ring_block_names() -> Vec<String> {
     let mut out = controllers();
     out.extend(segments());
+    out.extend(fusion_magnet_blocks());
     out.extend([FUEL_PORT_BLOCK, PLASMA_PORT_BLOCK].map(str::to_owned));
     out.extend(tiers(ENERGY_PORT_PREFIX));
     out.extend(tiers(SHELL_PREFIX));
@@ -49,7 +63,10 @@ pub(super) fn ring_block_names() -> Vec<String> {
 }
 
 pub(super) fn plasma_block_names() -> Vec<String> {
-    let mut out = vec![PLASMA_CONTROLLER.to_owned()];
+    let mut out = vec![
+        PLASMA_CONTROLLER.to_owned(),
+        TURBINE_CASING_BLOCK.to_owned(),
+    ];
     out.extend([FUEL_PORT_BLOCK, PLASMA_PORT_BLOCK, FLUID_IN_BLOCK].map(str::to_owned));
     out.extend(tiers(SHELL_PREFIX));
     out.extend(tiers(ENERGY_PORT_PREFIX));
@@ -81,7 +98,9 @@ pub fn fusion_blueprint_json() -> String {
             continue;
         }
         if y == 0 {
-            if at != [0, 0, 0] {
+            if FUSION_MAGNET_CELLS.contains(&at) {
+                plan.shell(at, &fusion_magnet_blocks());
+            } else if at != [0, 0, 0] {
                 plan.shell(at, &seg);
             }
         } else {
@@ -93,7 +112,8 @@ pub fn fusion_blueprint_json() -> String {
 
 /// 等离子涡轮蓝图 JSON。
 pub fn plasma_blueprint_json() -> String {
-    let shell = tiers(SHELL_PREFIX);
+    let mut shell = tiers(SHELL_PREFIX);
+    shell.push(TURBINE_CASING_BLOCK.to_owned());
     let power = tiers(ENERGY_PORT_PREFIX);
     let mut plan = Plan::new(PLASMA_ID, &[PLASMA_CONTROLLER.to_owned()]);
     plan.port(

@@ -14,6 +14,8 @@ pub const ROD_LIFE_HALF_MS: u64 = 14_400_000;
 
 /// 每块加固板给堆壳增加的容量（毫热）。
 pub const PLATING_MHEAT: i64 = 500_000;
+/// 一块冷却剂缓存块一次最多吸走的热量（毫热）。
+pub const COOLANT_MHEAT: i64 = 600_000;
 
 /// 带 `plates` 块加固板时的堆壳容量（毫热）。
 pub fn capacity_mheat(plates: usize) -> i64 {

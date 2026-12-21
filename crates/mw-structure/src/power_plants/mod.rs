@@ -22,12 +22,12 @@ pub use enriched::{
     enriched_blueprint_json, BOOSTER_BLOCK, COOLANT_BLOCK, ENRICHED_ID, WASTE_BLOCK,
 };
 pub use fission::{
-    fission_blueprint_json, well_cell, FISSION_ID, FISSION_ROD_BLOCK, FISSION_ROWS,
-    MODERATOR_BLOCK, PLATING_BLOCK, SINK_BLOCK,
+    fission_blueprint_json, well_cell, COOLANT_CELL_BLOCK, FISSION_ID, FISSION_ROD_BLOCK,
+    FISSION_ROWS, MODERATOR_BLOCK, PLATING_BLOCK, SINK_BLOCK,
 };
 pub use fusion::{
-    fusion_blueprint_json, plasma_blueprint_json, FUEL_PORT_BLOCK, FUSION_ID, PLASMA_ID,
-    PLASMA_PORT_BLOCK,
+    fusion_blueprint_json, fusion_magnet_blocks, plasma_blueprint_json, FUEL_PORT_BLOCK, FUSION_ID,
+    FUSION_MAGNET_CELLS, PLASMA_ID, PLASMA_PORT_BLOCK, TURBINE_CASING_BLOCK,
 };
 pub use incinerator::{incinerator_blueprint_json, INCINERATOR_ID};
 pub use plan::{tiers, WINDOW};
