@@ -1,5 +1,7 @@
 //! Ordered residual routing on many-source forests. DFS numbers put each
 //! subtree in one interval, so the child summaries need no per-node lists.
+//! Stores discharge as ordinary ranked supplies, then charge from what is left.
+mod charge;
 mod dispatch;
 
 use crate::components::{Components, Graph};
@@ -30,22 +32,26 @@ const EMPTY: State = State {
     best: NONE,
 };
 
+/// A dischargeable terminal, by its index in the grid.
+#[derive(Clone, Copy)]
+enum Terminal {
+    Source(usize),
+    Store(usize),
+}
+
 pub(super) struct Tree {
     groups: usize,
     index: Vec<usize>,
     branches: Vec<Branch>,
-    // Sorted once by (priority, source index), independent of current fuel.
-    order: Vec<usize>,
+    // Sorted once by priority, sources before stores and then by index,
+    // independent of current fuel and charge.
+    order: Vec<Terminal>,
 }
 
 impl Tree {
     pub(super) fn build(grid: &Grid) -> Option<Self> {
         let spec = grid.spec();
-        if spec.sources.len() < 64
-            || !spec.stores.is_empty()
-            || spec.links.is_empty()
-            || spec.links.len() >= spec.nodes
-        {
+        if spec.sources.len() < 64 || spec.links.is_empty() || spec.links.len() >= spec.nodes {
             return None;
         }
         let graph = Graph::new(spec, grid.topology());
@@ -91,10 +97,19 @@ impl Tree {
             }
             b.root = groups - 1;
         }
-        let mut order: Vec<_> = (0..spec.sources.len())
-            .filter(|&i| grid.topology().source_status[i] == TermStatus::Ok)
-            .collect();
-        order.sort_by_key(|&i| spec.sources[i].priority);
+        let topo = grid.topology();
+        let sources = (0..spec.sources.len())
+            .filter(|&i| topo.source_status[i] == TermStatus::Ok)
+            .map(Terminal::Source);
+        // Retired stores keep their slot but leave the grid.
+        let stores = (0..spec.stores.len())
+            .filter(|&i| topo.store_status[i] == TermStatus::Ok)
+            .map(Terminal::Store);
+        let mut order: Vec<_> = sources.chain(stores).collect();
+        order.sort_by_key(|&t| match t {
+            Terminal::Source(i) => spec.sources[i].priority,
+            Terminal::Store(i) => spec.stores[i].priority,
+        });
         Some(Self {
             groups,
             index,
