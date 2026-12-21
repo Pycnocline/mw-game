@@ -26,6 +26,8 @@ pub mod loader;
 pub mod lod;
 pub mod lod_view;
 pub mod mesh;
+pub mod model;
+mod model_ghost;
 pub mod mount;
 pub mod names;
 pub mod parts;
