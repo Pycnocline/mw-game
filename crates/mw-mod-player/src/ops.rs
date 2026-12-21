@@ -171,6 +171,27 @@ pub(crate) fn run_op(
             l.push(key.clone(), Place::Mint(Reason::Spawn), -n);
             l.push(key.clone(), Place::Inventory(player), n);
         }
+        Op::Exchange {
+            slot,
+            key,
+            returned,
+        } => {
+            let count =
+                u32::try_from(returned.len()).map_err(|_| Reject::Invalid("换回数量过大"))?;
+            if let Some(i) = slot {
+                take_slot(reg, core, *i, key, count)?;
+            } else {
+                take(reg, core, key, count)?;
+            }
+            let n = i64::from(count);
+            l.push(key.clone(), Place::Inventory(player), -n);
+            l.push(key.clone(), Place::Burn(Reason::Consume), n);
+            for k in returned {
+                give(reg, core, k, 1)?;
+                l.push(k.clone(), Place::Mint(Reason::Spawn), -1);
+                l.push(k.clone(), Place::Inventory(player), 1);
+            }
+        }
         Op::Take { key, count } => {
             take(reg, core, key, *count)?;
             let n = i64::from(*count);

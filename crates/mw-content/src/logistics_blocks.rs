@@ -165,7 +165,7 @@ pub fn register_logistics_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, Str
                 | LogisticsLook::Sorter
         ) || matches!(
             b.key.as_str(),
-            "pipe_filter" | "pipe_limiter" | "disposal_bin"
+            "pipe_filter" | "pipe_limiter" | "disposal_bin" | "disposal_sink"
         );
         ids.push(reg.register(def)?);
     }

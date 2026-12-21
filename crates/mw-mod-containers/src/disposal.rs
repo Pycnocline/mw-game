@@ -12,6 +12,16 @@ pub const DISPOSAL_STATE: &str = "disposals";
 /// 对应的实心方块。
 pub const BIN_BLOCK: &str = "base:disposal_bin";
 
+/// 只接受游戏中已有的两种满桶，一桶一千毫升。
+pub const SINK_BLOCK: &str = "base:disposal_sink";
+const BUCKET_ML: u32 = 1_000;
+/// 摘要和存档中的槽号按水、熔岩固定排列，与运行时注册顺序无关。
+pub fn fluid(key: &str) -> Option<usize> {
+    ["bucket_water", "bucket_lava"]
+        .iter()
+        .position(|&k| k == key)
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Entry {
     at: u64,
@@ -29,9 +39,41 @@ impl Entry {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Disposal {
     recent: Arc<[Entry]>,
+    lost: [u64; 2],
 }
 
 impl Disposal {
+    /// 当前有液体统计的点不允许混作弃物槽。
+    pub fn is_sink(&self) -> bool {
+        self.lost != [0; 2]
+    }
+
+    /// 倒入一桶。规则给出计入的毫升数，撤销队列以物品键保留液体种类和附加数据。
+    pub fn pour(&mut self, at: u64, key: ResKey) -> Result<(), &'static str> {
+        let i = fluid(&key.item).ok_or("只接受满桶")?;
+        let mut sink = mw_logistics::logistics_misc_later::DisposalSink::default();
+        sink.pour(i as u32, BUCKET_ML, true).map_err(|_| "未确认")?;
+        let n = self.lost[i]
+            .checked_add(sink.lost_ml())
+            .ok_or("弃液量溢出")?;
+        self.append(at, key, 1)?;
+        self.lost[i] = n;
+        Ok(())
+    }
+
+    /// 只退回有效记录，过期和被挤出队列的液体仍计入净销毁量。
+    pub fn refill(&mut self, now: u64) -> Result<Vec<ResKey>, &'static str> {
+        let mut out = Vec::new();
+        for (key, _) in self.recover(now) {
+            let i = fluid(&key.item).ok_or("液体无效")?;
+            self.lost[i] = self.lost[i]
+                .checked_sub(u64::from(BUCKET_ML))
+                .ok_or("弃液量不足")?;
+            out.push(key);
+        }
+        Ok(out)
+    }
+
     /// 追加一次已经确认的整堆投入，淘汰最早的一堆。只检查本点的至多十条记录。
     pub fn append(&mut self, at: u64, key: ResKey, count: u32) -> Result<(), &'static str> {
         if count == 0 || self.recent.last().is_some_and(|e| e.at > at) {
@@ -70,12 +112,19 @@ impl Disposal {
     /// 玩家可见的摘要。过期在读取时立即生效，无需每帧遍历全部弃置点。
     pub fn summary(&self, now: u64) -> DisposalSummary {
         DisposalSummary {
+            lost: self.lost,
             stacks: self.recent.iter().filter(|e| e.fresh(now)).count() as u8,
         }
     }
 
     pub(crate) fn encode(&self, out: &mut Vec<u8>) -> Result<(), String> {
-        out.push(self.recent.len() as u8);
+        // 原有弃物槽的长度为 0 到 10。高位标识有两种液体的净损耗。
+        out.push(self.recent.len() as u8 | if self.is_sink() { 128 } else { 0 });
+        if self.is_sink() {
+            for ml in self.lost {
+                out.extend(ml.to_le_bytes());
+            }
+        }
         for e in self.recent.iter() {
             out.extend(e.at.to_le_bytes());
             slot(out, &Some((e.key.clone(), e.count)))?;
@@ -84,7 +133,17 @@ impl Disposal {
     }
 
     pub(crate) fn read(r: &mut Reader<'_>) -> Result<Self, String> {
-        let n = r.take(1)?[0] as usize;
+        let flags = r.take(1)?[0];
+        let n = usize::from(flags & 127);
+        let mut lost = [0; 2];
+        let mut remaining = [0; 2];
+        if flags & 128 != 0 {
+            lost = [r.time()?, r.time()?];
+            if lost == [0; 2] || lost.iter().any(|v| v % u64::from(BUCKET_ML) != 0) {
+                return Err("弃液量无效".into());
+            }
+            remaining = lost;
+        }
         if n > BIN_RECOVER_MAX {
             return Err("超出弃置记录上限".into());
         }
@@ -97,10 +156,20 @@ impl Disposal {
             }
             last = at;
             let (key, count) = r.slot()?.ok_or("弃置记录不允许空堆")?;
+            if flags & 128 != 0 {
+                let i = fluid(&key.item).ok_or("液体无效")?;
+                if count != 1 {
+                    return Err("弃液记录必须为一桶".into());
+                }
+                remaining[i] = remaining[i]
+                    .checked_sub(u64::from(BUCKET_ML))
+                    .ok_or("弃液量不足")?;
+            }
             entries.push(Entry { at, key, count });
         }
         Ok(Self {
             recent: entries.into(),
+            lost,
         })
     }
 }
@@ -110,6 +179,8 @@ impl Disposal {
 pub struct DisposalSummary {
     /// 可撤销的堆数。
     pub stacks: u8,
+    /// 净销毁量，按水、熔岩排列，单位毫升。
+    pub lost: [u64; 2],
 }
 
 impl DisposalSummary {
@@ -117,15 +188,26 @@ impl DisposalSummary {
     pub fn encode(self) -> Vec<u8> {
         let mut out = b"DSQ1".to_vec();
         out.push(self.stacks);
+        if self.lost != [0; 2] {
+            for ml in self.lost {
+                out.extend(ml.to_le_bytes());
+            }
+        }
         out
     }
 
     /// 严格解析窗口摘要。
     pub fn decode(bytes: &[u8]) -> Option<Self> {
-        let &[stacks] = bytes.strip_prefix(b"DSQ1")? else {
-            return None;
+        let (&stacks, tail) = bytes.strip_prefix(b"DSQ1")?.split_first()?;
+        let lost = match tail.len() {
+            0 => [0; 2],
+            16 => [
+                u64::from_le_bytes(tail[..8].try_into().ok()?),
+                u64::from_le_bytes(tail[8..].try_into().ok()?),
+            ],
+            _ => return None,
         };
-        (usize::from(stacks) <= BIN_RECOVER_MAX).then_some(Self { stacks })
+        (usize::from(stacks) <= BIN_RECOVER_MAX).then_some(Self { stacks, lost })
     }
 }
 
@@ -146,7 +228,7 @@ impl Disposals {
 
     /// 替换、清空或移除单点。
     pub fn set(&mut self, pos: [i32; 3], site: Option<Disposal>) {
-        if let Some(site) = site.filter(|s| !s.recent.is_empty()) {
+        if let Some(site) = site.filter(|s| !s.recent.is_empty() || s.is_sink()) {
             self.0.insert(pos, site);
         } else {
             self.0.remove(&pos);
@@ -176,7 +258,9 @@ impl Disposals {
         for _ in 0..r.word()? {
             let pos = r.pos()?;
             let d = Disposal::read(&mut r)?;
-            if d.recent.is_empty() || d.recent.iter().any(|e| items.id(&e.key.item).is_none()) {
+            if (!d.is_sink() && d.recent.is_empty())
+                || d.recent.iter().any(|e| items.id(&e.key.item).is_none())
+            {
                 return Err(format!("弃置记录 {pos:?} 为空或物品缺失"));
             }
             if out.0.insert(pos, d).is_some() {

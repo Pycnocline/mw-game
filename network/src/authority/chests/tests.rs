@@ -107,3 +107,30 @@ fn disposal_journal_replays_and_save_restores_only_a_small_window_summary() {
         assert_eq!(DisposalSummary::decode(&data).unwrap().stacks, n);
     }
 }
+
+#[test]
+fn sink_journal_keeps_the_net_loss_after_expiry_and_refill() {
+    use mw_mod_containers::disposal::{Disposal, DisposalSummary};
+    use mw_runtime::action::ResKey;
+    let mut store = MemoryStore::default();
+    let mut host = ChestHost::load(&mut store, items(), &WorldMeta::default()).unwrap();
+    let pos = [7, 65, 0];
+    let mut d = Disposal::default();
+    d.pour(0, ResKey::plain("bucket_water")).unwrap();
+    d.pour(500, ResKey::plain("bucket_lava")).unwrap();
+    for at in [500, 60_000] {
+        if at == 60_000 {
+            assert_eq!(d.refill(at).unwrap().len(), 1)
+        }
+        let mut stage = ContainersStage::default();
+        stage.set_disposal(pos, d.clone());
+        let part = host.part(&stage).unwrap();
+        host.commit(ContainersStage::decode(&part.stage).unwrap(), at);
+    }
+    host.stage_save(&mut store).unwrap();
+    let back = ChestHost::load(&mut store, items(), &WorldMeta::default()).unwrap();
+    let bytes = back.query(pos, 65_000).unwrap().data.unwrap();
+    let summary = DisposalSummary::decode(&bytes).unwrap();
+    assert_eq!(summary.lost, [1000, 0]);
+    assert_eq!(summary.stacks, 0);
+}

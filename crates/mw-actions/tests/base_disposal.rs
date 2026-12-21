@@ -131,3 +131,72 @@ fn last_ten_keep_distinct_data_newest_first_and_fail_closed_on_bad_bytes() {
         assert!(DisposalSummary::decode(data).is_none())
     }
 }
+
+use basekit::terrain::SINK;
+use mw_actions::base::disposal::{confirm_sink, RECOVER_SINK};
+
+fn pour(w: &mut World) -> Request {
+    let op = confirm_sink(&w.reg, w.players.core(ME).unwrap().active()).unwrap();
+    req(w, op)
+}
+
+#[test]
+fn pour_and_refill_reuse_the_last_slot_without_duplicating_buckets() {
+    let mut w = setup();
+    assert!(confirm_sink(&w.reg, w.players.core(ME).unwrap().active()).is_none());
+    w.join(ME, &[("bucket_lava", 1)]);
+    w.fill_inventory(ME, 1, 0);
+    let r = pour(&mut w);
+    assert!(w.exec(&r).is_err(), "弃物槽拒绝倒液");
+    w.put_block(AHEAD, SINK);
+    w.exec(&r).unwrap();
+    assert_eq!(w.count_in_inv(ME, "bucket"), 1);
+    assert_eq!(w.count_in_inv(ME, "bucket_lava"), 0);
+    let r = req(&mut w, RECOVER_SINK);
+    w.exec(&r).unwrap();
+    assert_eq!(w.count_in_inv(ME, "bucket"), 0);
+    assert_eq!(w.count_in_inv(ME, "bucket_lava"), 1);
+    assert!(w.chests.disposals.get(AHEAD).is_none());
+}
+
+#[test]
+fn stacked_bucket_needs_a_free_slot_and_refill_needs_enough_empties() {
+    let mut w = setup();
+    w.put_block(AHEAD, SINK);
+    w.join(ME, &[("bucket_water", 2)]);
+    w.fill_inventory(ME, 1, 0);
+    let r = pour(&mut w);
+    assert!(w.exec(&r).is_err());
+    assert!(w.chests.disposals.get(AHEAD).is_none());
+    assert_eq!(w.count_in_inv(ME, "bucket_water"), 2);
+    w.join(ME, &[("bucket_water", 2)]);
+    w.exec(&r).unwrap();
+    assert_eq!(w.count_in_inv(ME, "bucket_water"), 1);
+    let r = pour(&mut w);
+    w.exec(&r).unwrap();
+    w.join(ME, &[("bucket", 1)]);
+    let r = req(&mut w, RECOVER_SINK);
+    assert!(w.exec(&r).is_err());
+    assert_eq!(w.count_in_inv(ME, "bucket"), 1);
+    assert_eq!(
+        w.chests.disposals.get(AHEAD).unwrap().summary(2000).lost,
+        [2000, 0]
+    );
+}
+
+#[test]
+fn expired_water_stays_counted_when_newer_lava_is_recovered() {
+    let mut d = Disposal::default();
+    d.pour(11, ResKey::plain("bucket_water")).unwrap();
+    d.pour(12, ResKey::plain("bucket_lava")).unwrap();
+    let summary = d.summary(60_011);
+    assert_eq!(summary.stacks, 1);
+    assert_eq!(summary.lost, [1000, 1000]);
+    assert_eq!(DisposalSummary::decode(&summary.encode()), Some(summary));
+    assert_eq!(d.refill(60_011).unwrap(), [ResKey::plain("bucket_lava")]);
+    let mut sites = Disposals::default();
+    sites.set(AHEAD, Some(d));
+    let w = setup();
+    let restored = Disposals::decode(&sites.encode().unwrap(), &w.reg).unwrap();
+    assert_eq!(restored.get(AHEAD).unwrap().summary(70_000).lost, [1000, 0]);
+}

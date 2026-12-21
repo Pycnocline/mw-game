@@ -48,6 +48,13 @@ impl Ui {
         )));
     }
 
+    /// 显示净弃液量和取回所需的空桶数量。
+    pub fn open_sink(&mut self, held: Option<String>, buckets: u8, lost: [u64; 2]) {
+        self.screen = Screen::Disposal(Box::new(crate::disposal_screen::Screen::sink(
+            self.size, held, buckets, lost,
+        )));
+    }
+
     /// 打开只读的储罐页：`rows` 自上而下，`total` 是合计一行。
     pub fn open_tank(&mut self, title: String, rows: Vec<TankRow>, total: String) {
         self.screen = Screen::Tank(Box::new(TankScreen::new(self.size, title, rows, total)));
