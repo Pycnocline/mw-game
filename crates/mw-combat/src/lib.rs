@@ -10,8 +10,8 @@ mod hound;
 mod mobs;
 mod save;
 mod shield;
-pub mod tools_hostile_fauna_later;
 pub mod tools_base_turrets_later;
+pub mod tools_hostile_fauna_later;
 mod turret;
 
 pub use anger::*;
