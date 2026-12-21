@@ -6,7 +6,7 @@ use mw_world::{BlockId, BlockRegistry};
 pub const CHEST_SLOTS: usize = 27;
 
 /// 箱子方块名与格数。`base:warehouse` 仅在工厂包登记了该方块时才会生效。
-pub(crate) const CHEST_KINDS: [(&str, usize); 13] = [
+pub(crate) const CHEST_KINDS: [(&str, usize); 14] = [
     ("base:chest", CHEST_SLOTS),
     ("base:chest_copper", 36),
     ("base:chest_iron", 54),
@@ -18,6 +18,7 @@ pub(crate) const CHEST_KINDS: [(&str, usize); 13] = [
     // 后期容器：展示箱 24 格、防爆柜 54 格（分片 logistics-misc-later）。
     ("base:chest_display", 24),
     ("base:chest_blast", 54),
+    ("base:chest_vacuum", CHEST_SLOTS),
     // 缓冲箱 t0 至 t3：格数是 64 件一组的组数，排出由工厂线的缓冲箱宿主负责。
     ("base:buffer_chest_t0", 1),
     ("base:buffer_chest_t1", 2),

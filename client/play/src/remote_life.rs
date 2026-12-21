@@ -3,7 +3,7 @@ use crate::VoxelGame;
 use mw_mod_drops::ItemDrop;
 use mw_runtime::{ActorPose, ActorRecord};
 use mw_scene::voxel::actors::{interpolate_actors, ActorMotion, ActorRenderInstance};
-use mw_world::{environment::Environment, Chunk, ChunkPos, CHUNK_SIZE};
+use mw_world::{environment::Environment, BlockId, BlockPos, Chunk, ChunkPos, CHUNK_SIZE};
 use std::collections::BTreeMap;
 
 /// 一个已解析稳定种类名的远端生物。
@@ -36,6 +36,10 @@ pub(crate) struct RemoteLife {
     pub(crate) records: BTreeMap<u64, ActorRecord>,
     motions: Vec<ActorMotion>,
     pub(crate) drops: BTreeMap<u64, (ChunkPos, u64, ItemDrop)>,
+    /// 只保留最后一扇窗口的权威副本，撤权或换维时清空。
+    pub(crate) chest: Option<(BlockPos, BlockId, crate::chests::SharedChest)>,
+    /// 全局发布号，合并同一轮场景差量和在线列表带来的吸物箱通知。
+    vacuum_revision: u64,
     scenes: BTreeMap<ChunkPos, u64>,
     revision: u64,
     serial: u64,
@@ -127,15 +131,47 @@ impl VoxelGame {
         terrain: Chunk,
         drops: impl IntoIterator<Item = RemoteDrop>,
     ) {
+        self.apply_remote_scene_for_box(pos, revision, terrain, drops, None);
+    }
+    /// 与 [Self::apply_remote_scene] 一样装入权威场景。窗口开着的吸物箱附近若有掉落
+    /// 消失或变少，通知宿主合并刷新请求。仅移动、加量、旧版或远处的场景不触发。
+    pub fn apply_remote_scene_for_box(
+        &mut self,
+        pos: ChunkPos,
+        revision: u64,
+        terrain: Chunk,
+        drops: impl IntoIterator<Item = RemoteDrop>,
+        _open_box: Option<BlockPos>,
+    ) -> bool {
+        #[cfg(feature = "factory")]
+        let watch = _open_box.filter(|&at| self.is_vacuum_chest(at)).map(|p| {
+            (
+                [p.x, p.y, p.z],
+                mw_logistics::logistics_misc_later::VACUUM_RANGE as u32,
+            )
+        });
+        #[cfg(not(feature = "factory"))]
+        let watch: Option<([i32; 3], u32)> = None;
         let Some(state) = &mut self.remote_life else {
-            return;
+            return false;
         };
         if state.scenes.get(&pos).is_some_and(|r| *r > revision) {
-            return;
+            return false;
         }
         let items = &self.dim.simulation.state().base.items;
         state.scenes.insert(pos, revision);
-        state.drops.retain(|_, (p, _, _)| *p != pos);
+        let mut old = Vec::new();
+        state.drops.retain(|&id, (p, _, pile)| {
+            if *p != pos {
+                return true;
+            }
+            if watch.is_some_and(|(at, range)| {
+                (0..3).all(|i| at[i].abs_diff(pile.pos[i].floor() as i32) <= range)
+            }) {
+                old.push((id, pile.count));
+            }
+            false
+        });
         for d in drops {
             if chunk(d.pos_mm) != pos
                 || state
@@ -164,7 +200,38 @@ impl VoxelGame {
                 ),
             );
         }
+        let reduced = old.into_iter().any(|(id, count)| {
+            state
+                .drops
+                .get(&id)
+                .is_none_or(|(_, _, pile)| pile.count < count)
+        });
         self.apply_remote_chunk(pos, terrain);
+        reduced && self.remote_vacuum_publication(revision, _open_box)
+    }
+
+    /// 短暂的掉落可能在两份场景之间就已入箱。在线列表携带的全局发布号也包含这些提交。
+    /// 只在窗口开着吸物箱且见到新发布号时请求一次内容，与场景差量共享去重记录。
+    pub fn remote_vacuum_publication(
+        &mut self,
+        revision: u64,
+        _open_box: Option<BlockPos>,
+    ) -> bool {
+        let Some(state) = &mut self.remote_life else {
+            return false;
+        };
+        if revision <= state.vacuum_revision {
+            return false;
+        }
+        state.vacuum_revision = revision;
+        #[cfg(feature = "factory")]
+        {
+            _open_box.is_some_and(|at| self.is_vacuum_chest(at))
+        }
+        #[cfg(not(feature = "factory"))]
+        {
+            false
+        }
     }
     /// 授权撤销后清理区块及其剩余驻留。
     pub fn revoke_remote_scene(&mut self, pos: ChunkPos) {
@@ -172,6 +239,13 @@ impl VoxelGame {
             return;
         };
         state.scenes.remove(&pos);
+        if state
+            .chest
+            .as_ref()
+            .is_some_and(|(at, _, _)| at.chunk() == pos)
+        {
+            state.chest = None;
+        }
         state.drops.retain(|_, (p, _, _)| *p != pos);
         state.records.retain(|_, rec| chunk(rec.pose.pos_mm) != pos);
         state.motions.retain(|a| chunk(a.curr_pos_mm) != pos);

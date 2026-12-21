@@ -166,6 +166,9 @@ impl Play {
                         .apply(&mut self.game, correction, players, received);
                 }
                 SessionEvent::Roster { revision, players } => {
+                    self.remote_inv.chest_dirty |= self
+                        .game
+                        .remote_vacuum_publication(revision, self.vui.open_box_pos());
                     let ids = players.into_iter().map(|p| p.id.0).collect();
                     self.overlay.set_net_roster(revision, ids);
                 }
@@ -174,19 +177,17 @@ impl Play {
                 }
                 SessionEvent::ChestContents { pos, data, .. } => {
                     let pos = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
-                    let open = self.remote_inv.chest_arrived(pos);
-                    // 还有命令在途时，窗口里的内容比这份旧快照新；落定后会再取一次。
-                    let refresh = self.vui.open_box_pos() == Some(pos) && self.remote_inv.settled();
-                    if open.is_none() && !refresh {
+                    let Some(open) = self.remote_inv.chest_arrived(pos, self.vui.open_box_pos())
+                    else {
                         continue;
-                    }
+                    };
                     let Some(data) = data else {
                         self.push_notice(tr("desk.net.chest_gone"));
                         continue;
                     };
-                    if let Err(e) =
-                        self.vui
-                            .adopt_remote_chest(&mut self.game, pos, &data, open.is_some())
+                    if let Err(e) = self
+                        .vui
+                        .adopt_remote_chest(&mut self.game, pos, &data, open)
                     {
                         self.push_notice(tr_args("desk.net.chest_failed", &[("error", &e)]));
                     }

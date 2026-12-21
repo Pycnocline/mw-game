@@ -12,6 +12,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 /// 全部方块的破坏规格与名称表，随方块表一次建好，之后只读。
+#[derive(Default)]
 pub(crate) struct SpecTable {
     specs: Vec<Option<BreakSpec>>,
     names: HashMap<String, BlockId>,

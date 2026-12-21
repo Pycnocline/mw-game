@@ -133,6 +133,8 @@ impl VoxelGame {
         {
             return;
         }
+        #[cfg(feature = "factory")]
+        crate::vacuum::settle(simulation, world, events);
         let mut drops = Vec::new();
         if let Some(state) = simulation.edit(CHESTS_ID) {
             drops.extend(state.base.chests.on_events(world, events));

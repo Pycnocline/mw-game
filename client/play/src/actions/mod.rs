@@ -17,6 +17,8 @@ mod bridge;
 mod pickup;
 mod run;
 mod snapshot;
+#[cfg(feature = "factory")]
+pub(crate) mod vacuum;
 
 pub(crate) use bridge::{close_players, open_players};
 pub use mw_actions::{

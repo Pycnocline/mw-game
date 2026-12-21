@@ -163,3 +163,44 @@ fn placement_click_is_the_clicked_block_face_and_environment_code() {
         .remote_click(at, hit([4, 2, 3], [0, 1, 0]), &cam, Some(stone), sand)
         .is_none());
 }
+
+#[cfg(feature = "factory")]
+#[test]
+fn using_a_card_only_asks_the_server_to_toggle_its_vacuum() {
+    let mut game = remote();
+    let at = BlockPos::new(2, 3, 3);
+    let ordinary = at.offset([1, 0, 0]);
+    let mut chunk = Chunk::default();
+    chunk.set(
+        at.local(),
+        game.registry.lookup(mw_factory_host::VACUUM_BLOCK).unwrap(),
+    );
+    chunk.set(
+        ordinary.local(),
+        game.registry.lookup("base:chest").unwrap(),
+    );
+    game.apply_remote_chunk(at.chunk(), chunk);
+    let items = game.chests().items().clone();
+    let mut inv = PlayerInv::new();
+    inv.sync(&items);
+    inv.inv.set(
+        0,
+        Some(ItemStack::new(items.id("filter_card_snapshot").unwrap(), 1)),
+    );
+    let s = Survival {
+        inv: &mut inv,
+        items: &items,
+        mode: Mode::Survival,
+    };
+    assert!(!game.pick_remote_card(use_at(at), None));
+    assert!(!game.pick_remote_card(use_at(ordinary), Some(&s)));
+    assert!(game.pick_remote_card(use_at(at), Some(&s)));
+    assert_eq!(
+        game.remote_use_cmds(),
+        [RemoteCmd::VacuumCard { pos: [2, 3, 3] }]
+    );
+    assert!(game
+        .set_vacuum_filter(at, Some(vec!["coal".into()]))
+        .is_err());
+    assert!(game.chest_at(at).is_none());
+}
