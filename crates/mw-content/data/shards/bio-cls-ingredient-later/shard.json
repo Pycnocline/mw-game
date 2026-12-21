@@ -1,0 +1,213 @@
+{
+ "group": "bio-cls-ingredient-later",
+ "entries": [
+  {
+   "id": "base:coffee_ground",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "brew_main": true,
+    "category": "drink",
+    "class": "ingredient",
+    "from": "base:produce_coffee",
+    "made_in": "base:cookware_quern",
+    "role": "ingredient",
+    "satiety": 0
+   }
+  },
+  {
+   "id": "base:tea_dried",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "brew_main": true,
+    "category": "drink",
+    "class": "ingredient",
+    "from": "base:produce_tea",
+    "made_in": "base:drying_rack",
+    "role": "ingredient",
+    "satiety": 0
+   }
+  },
+  {
+   "id": "base:cocoa_powder",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "category": "dessert",
+    "class": "ingredient",
+    "from": "base:produce_cocoa",
+    "made_in": "base:cookware_quern",
+    "role": "ingredient",
+    "satiety": 0,
+    "uses": [
+     "hot_cocoa",
+     "base:chocolate"
+    ]
+   }
+  },
+  {
+   "id": "base:chocolate",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "category": "dessert",
+    "class": "ingredient",
+    "counts_nutrition": false,
+    "optional_for": [
+     "cake",
+     "biscuit",
+     "frozen_dessert"
+    ],
+    "recipe_hint": {
+     "base:sugar": 1,
+     "base:cocoa_powder": 1
+    },
+    "role": "ingredient",
+    "satiety": 1
+   }
+  },
+  {
+   "id": "base:dried_grape",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "from": "base:produce_grape",
+    "group": "produce",
+    "made_in": "base:drying_rack",
+    "optional_for": [
+     "sweet_snack",
+     "biscuit"
+    ],
+    "role": "ingredient",
+    "satiety": 1
+   }
+  },
+  {
+   "id": "base:tofu",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "group": "meat_egg",
+    "method": "boil_to_curd",
+    "recipe_hint": {
+     "soy_slurry": 2,
+     "base:salt": 1
+    },
+    "role": "ingredient",
+    "satiety": 2,
+    "vegetarian_meat_egg_source": true
+   }
+  },
+  {
+   "id": "base:ice_shard",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "category": "cooling",
+    "class": "ingredient",
+    "consumable_for": "freeze",
+    "counts_nutrition": false,
+    "role": "ingredient",
+    "satiety": 0,
+    "sources": [
+     "frost_crystal_hive_centrifuge",
+     "cold_region_ice_ground"
+    ]
+   }
+  },
+  {
+   "id": "base:flour_barley",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "from": "base:produce_barley",
+    "group": "grain",
+    "role": "ingredient",
+    "satiety": 2
+   }
+  },
+  {
+   "id": "base:sugar",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "category": "sweet",
+    "class": "ingredient",
+    "counts_nutrition": false,
+    "from": [
+     "base:produce_beet",
+     "base:syrup_maple"
+    ],
+    "methods": [
+     "juice",
+     "boil_dry"
+    ],
+    "role": "ingredient",
+    "satiety": 1,
+    "seasoning": true
+   }
+  },
+  {
+   "id": "base:salt",
+   "kind": "item",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "category": "seasoning",
+    "class": "ingredient",
+    "counts_nutrition": false,
+    "from": "brine_evaporation",
+    "role": "ingredient",
+    "satiety": 0,
+    "source_class": "mineral_and_fluid"
+   }
+  },
+  {
+   "id": "base:spice_herb",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "category": "seasoning",
+    "class": "ingredient",
+    "from": "base:produce_herb",
+    "made_in": "base:drying_rack",
+    "optional_for": [
+     "soup"
+    ],
+    "role": "ingredient",
+    "satiety": 0
+   }
+  },
+  {
+   "id": "base:spice_chili",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "category": "seasoning",
+    "class": "ingredient",
+    "from": "chili",
+    "made_in": "drying",
+    "optional_for": [
+     "soup",
+     "fry"
+    ],
+    "role": "ingredient"
+   }
+  }
+ ]
+}
