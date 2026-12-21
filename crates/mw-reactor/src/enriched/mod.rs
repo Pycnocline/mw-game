@@ -68,6 +68,10 @@ impl Reactor {
             rate_tenths: 0,
         }
     }
+    /// 是否正是这档富集液、这个增益设定的堆。
+    pub fn is(&self, fuel: usize, booster: bool) -> bool {
+        self.fuel == fuel && self.booster == booster
+    }
     pub fn tanks_mut(&mut self) -> &mut Tanks {
         &mut self.tanks
     }

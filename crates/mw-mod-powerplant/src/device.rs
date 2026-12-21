@@ -22,7 +22,18 @@ pub const ITEM_KEYS: &[&str] = &[
     "turbine_rotor_refractory",
 ];
 /// 设备认识的流体键（不带 `base:` 前缀）。
-pub const FLUID_KEYS: &[&str] = &["waste_solvent", "steam", "water"];
+pub const FLUID_KEYS: &[&str] = &[
+    "waste_solvent",
+    "steam",
+    "water",
+    "enriched_fuel_t1",
+    "enriched_fuel_t2",
+    "enriched_fuel_t3",
+    "enriched_fuel_t4",
+    "reactor_coolant",
+    "reactor_booster",
+    "inert_waste_liquid",
+];
 
 impl Ids {
     /// 用宿主的名称表解析全部键。

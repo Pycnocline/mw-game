@@ -1,6 +1,7 @@
 //! 设备种类：控制器方块、蓝图编号、存档标签，以及成形后是否满足运转条件。
 
 use crate::device::{Device, Ids};
+use crate::enriched::EnrichedReactor;
 use crate::fission::FissionCore;
 use crate::incinerator::Incinerator;
 use crate::ports::{Ports, Role};
@@ -21,10 +22,17 @@ pub enum Kind {
     Turbine,
     /// 裂变堆芯。
     Fission,
+    /// 富集燃料堆。
+    Enriched,
 }
 
 /// 全部种类，存档标签按此顺序编号。
-pub const ALL: [Kind; 3] = [Kind::Incinerator, Kind::Turbine, Kind::Fission];
+pub const ALL: [Kind; 4] = [
+    Kind::Incinerator,
+    Kind::Turbine,
+    Kind::Fission,
+    Kind::Enriched,
+];
 
 impl Kind {
     /// 存档标签。
@@ -43,6 +51,7 @@ impl Kind {
             Self::Incinerator => bp::INCINERATOR_ID,
             Self::Turbine => bp::TURBINE_ID,
             Self::Fission => bp::FISSION_ID,
+            Self::Enriched => bp::ENRICHED_ID,
         }
     }
 
@@ -52,13 +61,14 @@ impl Kind {
             Self::Incinerator => vec![("base:incinerator_large_controller_t3".to_owned(), 3)],
             Self::Turbine => vec![("base:turbine_controller_t3".to_owned(), 3)],
             Self::Fission => vec![("base:fission_core_controller_t3".to_owned(), 3)],
+            Self::Enriched => vec![("base:enriched_reactor_controller_t4".to_owned(), 4)],
         }
     }
 
     /// 发电口在电网里是缓冲发电源还是常开的发电源。
     pub fn source_kind(self) -> SourceKind {
         match self {
-            Self::Incinerator | Self::Turbine | Self::Fission => SourceKind::Fuel,
+            Self::Incinerator | Self::Turbine | Self::Fission | Self::Enriched => SourceKind::Fuel,
         }
     }
 
@@ -71,6 +81,7 @@ impl Kind {
                 Self::Incinerator => has(Role::ItemIn) || has(Role::FluidIn),
                 Self::Turbine => has(Role::SteamIn) && has(Role::Condensate),
                 Self::Fission => true,
+                Self::Enriched => has(Role::FluidIn) && has(Role::Coolant) && has(Role::Waste),
             }
     }
 
@@ -98,6 +109,7 @@ impl Kind {
             Self::Incinerator => Box::new(Incinerator::new()),
             Self::Turbine => Box::new(SteamTurbine::new()),
             Self::Fission => Box::new(FissionCore::new()),
+            Self::Enriched => Box::new(EnrichedReactor::new()),
         }
     }
 
@@ -107,6 +119,7 @@ impl Kind {
             Self::Incinerator => Some(Box::new(Incinerator::restore(bytes)?)),
             Self::Turbine => Some(Box::new(SteamTurbine::restore(bytes)?)),
             Self::Fission => Some(Box::new(FissionCore::restore(bytes)?)),
+            Self::Enriched => Some(Box::new(EnrichedReactor::restore(bytes)?)),
         }
     }
 
