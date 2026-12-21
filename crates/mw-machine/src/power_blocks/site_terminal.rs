@@ -49,6 +49,8 @@ pub struct SiteSpec {
 struct Entry {
     spec: SiteSpec,
     index: usize,
+    /// The host module that owns the terminal; modules replace only their own.
+    owner: &'static str,
 }
 
 /// Site terminals by position.
@@ -105,6 +107,7 @@ impl PowerBlocks {
     fn replace_site(
         &mut self,
         grid: &mut Grid,
+        owner: &'static str,
         want: &[(BlockPos, SiteSpec)],
     ) -> (Vec<(BlockPos, Energy)>, bool) {
         let want: BTreeMap<BlockPos, SiteSpec> = want.iter().copied().collect();
@@ -114,7 +117,7 @@ impl PowerBlocks {
             .site
             .0
             .iter()
-            .filter(|(p, e)| want.get(p) != Some(&e.spec))
+            .filter(|(p, e)| e.owner == owner && want.get(p) != Some(&e.spec))
             .map(|(p, _)| *p)
             .collect();
         for pos in gone {
@@ -156,7 +159,7 @@ impl PowerBlocks {
                     priority: spec.priority,
                 }),
             };
-            self.site.0.insert(pos, Entry { spec, index });
+            self.site.0.insert(pos, Entry { spec, index, owner });
             changed = true;
         }
         self.layout = std::sync::Arc::default();
@@ -168,8 +171,20 @@ impl Factory {
     /// Make the grid terminals of host-owned positions match `want`, then rebuild the network once
     /// if the set changed. See [`PowerBlocks::site_source`] for the indices. Returns the energy that
     /// retired terminals still held, by position, so the host can keep or drop it.
+    /// This is the set of the unnamed owner; modules that share a factory use
+    /// [`Self::set_site_terminals_for`] with their own name so they never retire each other's.
     pub fn set_site_terminals(&mut self, want: &[(BlockPos, SiteSpec)]) -> Vec<(BlockPos, Energy)> {
-        let (retired, changed) = self.power.replace_site(self.plant.grid_mut(), want);
+        self.set_site_terminals_for("", want)
+    }
+
+    /// Like [`Self::set_site_terminals`], but only the terminals registered under `owner` are
+    /// replaced. A position another owner holds is left alone and `want` entries on it are ignored.
+    pub fn set_site_terminals_for(
+        &mut self,
+        owner: &'static str,
+        want: &[(BlockPos, SiteSpec)],
+    ) -> Vec<(BlockPos, Energy)> {
+        let (retired, changed) = self.power.replace_site(self.plant.grid_mut(), owner, want);
         if changed {
             let mut base = self.machines.positions();
             base.extend(self.power.positions());

@@ -31,6 +31,10 @@ impl FactoryState {
                 structures.formed_info(pos)
             });
         self.powerplants.relink(&self.industry.shop.factory);
+        self.storage
+            .apply(&mut self.industry.shop.factory, world, events, |pos| {
+                structures.formed_info(pos)
+            });
         out.extend(
             self.industry
                 .run_pipes(world, &mut self.conduits, containers, events),

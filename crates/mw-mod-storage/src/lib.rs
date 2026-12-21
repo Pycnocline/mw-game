@@ -1,0 +1,33 @@
+//! 储能结构的接线模块：成形的储能阵列在电网里登记成一个储能，存量随存档保留。
+//!
+//! 结构由 `mw-structure` 的 [`mw_structure::array_blueprint`] 蓝图识别，成形后这里负责入网：
+//!
+//! - 控制器位置不带电网端子；第一个真能量口（按位置排序）登记成一个电网储能
+//!   （`mw_machine::Factory::set_site_terminals`），容量与自放电按已装单元累加，
+//!   单元要外壳够档（一代三档、二代五档、三代七档），不够档的单元不计；
+//! - 口的档位和宽度取自口方块名；兼作壳格的口位放着外壳时不算口；
+//! - 结构失效、改建时存量按控制器位置保留，修好后接回，容量变小则截到新容量；
+//! - 只依赖电网的游戏时间结算，本模块不读时钟；存档域由宿主持有，按控制器位置记存量。
+//!
+//! 只依赖底座与规则库：`mw-machine`、`mw-power`、`mw-structure`、`mw-gridstore`、`mw-world`。
+//! 宿主把结构识别的结果以闭包交给 [`StorageSite::apply`]。
+#![warn(missing_docs)]
+#![forbid(unsafe_code)]
+
+mod parts;
+mod save;
+mod site;
+
+pub use parts::{Part, Parts};
+pub use site::StorageSite;
+
+/// 玩法包静态清单，供依赖解析与离线冲突检查使用。
+pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
+    id: "storage",
+    version: mw_runtime::SemVer::new(0, 2, 0),
+    engine_min: mw_runtime::SemVer::new(0, 2, 0),
+    deps: &[],
+    conflicts: &[],
+    namespaces: &["storage"],
+    domains: &["workshop_storage"],
+};

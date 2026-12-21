@@ -7,6 +7,7 @@ use mw_mod_logistics::site::Conduits;
 use mw_mod_logistics::site::Tanks;
 use mw_mod_machine::{ThermalSite, Workshop};
 use mw_mod_powerplant::{Ids, PowerPlantSite};
+use mw_mod_storage::StorageSite;
 use mw_mod_structure::{StructureSite, MINI_KILN};
 use mw_save::{DirStore, StateStore};
 use mw_world::Registry;
@@ -17,6 +18,8 @@ pub const THERMAL: &str = "workshop_thermal";
 pub const SMELTER_IO: &str = "workshop_smelter_io";
 /// 大型发电设备（焚烧炉等）的状态域；旧存档没有它，按没有设备读入。
 pub const POWERPLANTS: &str = "workshop_powerplants";
+/// 储能阵列的存量域；旧存档没有它，按没有阵列读入。
+pub const STORAGE: &str = "workshop_storage";
 
 /// 完整工厂状态：单机与独立服务端共用，宿主只负责喂世界事件、推进时间与存取域。
 pub struct FactoryState {
@@ -32,6 +35,8 @@ pub struct FactoryState {
     pub thermal: ThermalSite,
     /// 大型多方块发电设备。
     pub powerplants: PowerPlantSite,
+    /// 储能阵列。
+    pub storage: StorageSite,
     pending: Option<residency::Pending>,
 }
 
@@ -73,6 +78,8 @@ impl FactoryState {
         // 大型发电设备蓝图（暂定布局）：同样只装方块表里齐全的。
         let plants = PowerPlantSite::blueprints(registry);
         blueprints.extend(plants.iter().map(String::as_str));
+        let array = StorageSite::blueprint(registry);
+        blueprints.extend(array.as_deref());
         let structures = StructureSite::new(registry, &blueprints)?;
         let ids = Ids::resolve(
             |k| industry.items().id(k).map(|i| i.0),
@@ -87,6 +94,7 @@ impl FactoryState {
                 structures,
                 thermal,
                 powerplants,
+                storage: StorageSite::new(registry),
                 pending,
             },
             now,
@@ -125,6 +133,15 @@ impl FactoryState {
             Ok(None) => {}
             Err(e) => eprintln!("存档里的发电设备状态读取失败，已跳过：{e}"),
         }
+        match store.read_state(STORAGE) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self.storage.load(&bytes) {
+                    eprintln!("存档里的储能阵列状态读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的储能阵列状态读取失败，已跳过：{e}"),
+        }
         match store.read_state(SMELTER_IO) {
             Ok(Some(bytes)) => {
                 if let Err(e) = self.thermal.load_io(&bytes) {
@@ -155,6 +172,10 @@ impl FactoryState {
         let plants = self.powerplants.save(&self.industry.shop.factory);
         if let Err(e) = store.write_state(POWERPLANTS, &plants) {
             failed.push(format!("{POWERPLANTS}：{e}"));
+        }
+        let array = self.storage.save(&self.industry.shop.factory);
+        if let Err(e) = store.write_state(STORAGE, &array) {
+            failed.push(format!("{STORAGE}：{e}"));
         }
         failed.extend(self.conduits.save_state(store));
         failed.extend(self.tanks.save_state(store));

@@ -149,3 +149,29 @@ fn a_site_store_is_a_store_and_not_a_source() {
         .energy_levels(site.factory.plant.grid())
         .is_empty());
 }
+
+#[test]
+fn modules_with_different_owners_never_retire_each_other() {
+    let mut site = Site::new();
+    let a = at(0, 2).neighbor(Face::PosY);
+    let b = at(0, -2).neighbor(Face::PosY);
+    site.factory
+        .set_site_terminals_for("plants", &[(a, source(3, 270))]);
+    let i = site.factory.power.site_source(a).unwrap();
+    site.factory.plant.grid_mut().add_fuel(i, 900);
+    // Another module sets its own set: the first module's terminal stays, with its fuel.
+    site.factory
+        .set_site_terminals_for("storage", &[(b, source(3, 90))]);
+    assert_eq!(site.factory.power.site_source(a), Some(i));
+    assert_eq!(site.factory.plant.grid().fuel(i), 900);
+    assert!(site.factory.power.site_source(b).is_some());
+    // Emptying one module's set retires only its terminals.
+    let retired = site.factory.set_site_terminals_for("plants", &[]);
+    assert_eq!(retired, vec![(a, 900)]);
+    assert!(site.factory.power.site_source(b).is_some());
+    // A position another owner holds is left alone by a want on it.
+    site.factory
+        .set_site_terminals_for("plants", &[(b, source(3, 270))]);
+    assert!(site.factory.power.site_source(b).is_some());
+    assert_eq!(site.factory.power.site_source(a), None);
+}
