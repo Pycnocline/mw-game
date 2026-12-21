@@ -11,12 +11,7 @@ fn p(x: i32, z: i32) -> BlockPos {
     BlockPos::new(x, 1, z)
 }
 
-fn settle(
-    world: &mut World,
-    cond: &mut Conduits,
-    cont: &mut Containers,
-    ind: &mut Industry,
-) {
+fn settle(world: &mut World, cond: &mut Conduits, cont: &mut Containers, ind: &mut Industry) {
     let events = world.drain_events();
     cond.on_events(world, &events);
     cont.on_events(world, &events);

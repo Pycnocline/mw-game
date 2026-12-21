@@ -190,7 +190,7 @@ impl Pipes {
                 Err(_) => continue,
             };
             seen.extend(chain.cells.iter().copied());
-            if chain.cells.iter().any(|c| covered.contains(c)) {
+            if self.chain_blocked(&chain, &covered, conduits) {
                 continue;
             }
             chains.push(chain);
