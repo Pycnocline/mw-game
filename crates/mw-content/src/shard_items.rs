@@ -18,6 +18,7 @@ mod balance;
 mod charge_recipes;
 pub mod cleanroom_recipes;
 mod comb_recipes;
+mod component_recipes;
 mod cooler;
 mod extra_items;
 mod farm_recipes;
@@ -36,6 +37,7 @@ pub use balance::{
 };
 pub use charge_recipes::charge_recipes;
 pub use comb_recipes::{comb_byproducts, comb_recipes, COMB_STATION};
+pub use component_recipes::{component_recipes, culture_supply_recipes, line_station};
 pub use cooler::{
     cooler_timing, hot_item_rows, CoolerTiming, HOT_INGOTS, LINERS, SMELT_BRICK, SMELT_ORES,
     SMELT_SLAG, SMELT_SOOT,
@@ -269,6 +271,12 @@ pub fn append_shard_items(
     let charged = charge_recipes(&all_known);
     report.charge_recipes = charged.len();
     recipes.extend(charged);
+    let parts = component_recipes(&all_known);
+    report.component_recipes = parts.len();
+    recipes.extend(parts);
+    let culture = culture_supply_recipes(&all_known);
+    report.culture_recipes = culture.len();
+    recipes.extend(culture);
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(

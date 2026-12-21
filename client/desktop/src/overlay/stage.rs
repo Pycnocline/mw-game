@@ -21,7 +21,10 @@ pub(super) fn hud_stage(screen: Rect, hotbar: Rect, info: &HudInfo) -> Stage {
     let mut stage = Stage::new(to_layout(screen), 4.);
     stage.reserve("hotbar", Layer::Hud, to_layout(hotbar));
     if let Some(v) = info.vitals.as_ref().filter(|v| !v.dead) {
-        let r = vitals_rects(hotbar, info.gui_scale.max(0.5), v, info.hunger.as_ref());
+        let scale = info.gui_scale.max(0.5);
+        // 按名义尺寸预留：实际图标对齐到整像素后只会更小。
+        let art = mw_ui::hud::ART * scale;
+        let r = vitals_rects(hotbar, scale, art, v, info.hunger.as_ref());
         stage.reserve("hearts", Layer::Hud, to_layout(r.hearts));
         for (id, rect) in [("hunger", r.hunger), ("air", r.air)] {
             if let Some(rect) = rect {

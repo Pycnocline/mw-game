@@ -56,7 +56,8 @@
   "fuel_oil",
   "plant_oil",
   "ethanol",
-  "fresh_milk"
+  "fresh_milk",
+  "nutrient"
  ],
  "machines": [
   {
@@ -658,6 +659,51 @@
     2000
    ],
    "tanks_out": []
+  },
+  {
+   "block": "base:culture_controller_t2",
+   "station": "culture_controller_t2",
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64,
+   "tanks_in": [
+    2000
+   ],
+   "tanks_out": [
+    2000
+   ]
+  },
+  {
+   "block": "base:culture_controller_t3",
+   "station": "culture_controller_t2",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64,
+   "tanks_in": [
+    2000
+   ],
+   "tanks_out": [
+    2000
+   ]
+  },
+  {
+   "block": "base:culture_controller_t4",
+   "station": "culture_controller_t2",
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64,
+   "tanks_in": [
+    2000
+   ],
+   "tanks_out": [
+    2000
+   ]
   }
  ],
  "fluid_recipes": [
@@ -4909,6 +4955,55 @@
    ],
    "time_ms": 8000,
    "energy": 960
+  },
+  {
+   "key": "brew_nutrient",
+   "station": "culture_controller_t2",
+   "inputs": [
+    [
+     "distilled_water",
+     100
+    ]
+   ],
+   "outputs": [
+    [
+     "nutrient",
+     100
+    ]
+   ],
+   "items": [
+    [
+     "bone_meal",
+     2
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 80
+  },
+  {
+   "key": "culture_double",
+   "station": "culture_controller_t2",
+   "inputs": [
+    [
+     "nutrient",
+     100
+    ]
+   ],
+   "outputs": [],
+   "items": [
+    [
+     "culture_sample",
+     1
+    ]
+   ],
+   "item_outputs": [
+    [
+     "culture_sample",
+     2
+    ]
+   ],
+   "time_ms": 10000,
+   "energy": 200
   }
  ]
 }

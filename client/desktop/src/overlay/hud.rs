@@ -273,9 +273,10 @@ impl Overlay {
 
 /// 没有给出快捷栏矩形时，按未缩放的默认尺寸估一个。
 fn default_hotbar(screen: Rect) -> Rect {
-    let (w, h) = (9. * 36. + 8. * 3., 36.);
+    let h = mw_ui::hud::HOTBAR_SLOT;
+    let w = 9. * h;
     Rect::from_min_size(
-        Pos2::new(screen.center().x - w / 2., screen.bottom() - h - 10.),
+        Pos2::new(screen.center().x - w / 2., screen.bottom() - h - 8.),
         egui::vec2(w, h),
     )
 }

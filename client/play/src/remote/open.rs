@@ -56,7 +56,7 @@ impl VoxelGame {
             ask.bench = true;
         } else if self.tank_here(at) {
             ask.tank = Some(at);
-        } else if self.registry.is_usable(id) {
+        } else if self.registry.is_usable(id) || self.site_here(id) {
             ask.opened = Some(at);
         }
         ask
@@ -64,6 +64,20 @@ impl VoxelGame {
 }
 
 impl VoxelGame {
+    /// 这种方块有没有站点页；工厂包没编进来时永远没有。
+    fn site_here(&self, id: mw_world::BlockId) -> bool {
+        #[cfg(feature = "factory")]
+        {
+            let def = self.registry.def(id);
+            def.is_some_and(|d| mw_packs::has_site_page(&d.name))
+        }
+        #[cfg(not(feature = "factory"))]
+        {
+            let _ = id;
+            false
+        }
+    }
+
     /// 这一格是不是储罐；工厂包没编进来时永远不是。
     fn tank_here(&self, at: BlockPos) -> bool {
         #[cfg(feature = "factory")]

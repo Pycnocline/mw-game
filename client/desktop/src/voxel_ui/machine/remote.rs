@@ -84,6 +84,7 @@ impl VoxelUi {
             .filter(|_| self.ui.machine_open())
             .map(|m| m.pos)
             .or_else(|| self.lock.tank_pos().filter(|_| self.ui.window_open()))
+            .or_else(|| self.open_site_pos())
     }
 
     /// 服务端窗口内容到了。`open` 为真时开窗；窗口已开着同一台机器就是刷新。内容无法解码时返回错误说明。
@@ -116,6 +117,10 @@ impl VoxelUi {
                 self.lock.open(pos, true, access);
                 self.show_tank(&win, open);
             }
+            return Ok(());
+        }
+        if mw_play::SitePage::matches(data) {
+            self.adopt_site(pos, &mw_play::SitePage::decode(data)?, open);
             return Ok(());
         }
         let win = MachineWindow::decode(data)?;

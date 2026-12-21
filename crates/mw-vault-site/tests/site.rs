@@ -123,6 +123,15 @@ fn racks_assemble_store_and_persist() {
     let d = back.disk(rack, 0).unwrap();
     assert_eq!((d.count(5), d.count(6), d.priority), (500, 40, 3));
     assert_eq!(back.save(&names), bytes, "saving again is byte-identical");
+
+    // 按盘架分条的写法读回同样的内容；坏条目整体拒绝，原状态不变。
+    let mut entries = racks.entries(&names);
+    let mut paged = Racks::new();
+    assert_eq!(paged.load_entries(&entries, &keys), Ok(0));
+    assert_eq!(paged.save(&names), bytes);
+    entries[0].1.push(0);
+    assert!(paged.load_entries(&entries, &keys).is_err());
+    assert_eq!(paged.save(&names), bytes);
 }
 
 #[test]

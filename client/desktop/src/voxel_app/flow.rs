@@ -79,6 +79,14 @@ impl Play {
             #[cfg(not(feature = "factory"))]
             UiAction::ApplyLists(_) => {}
             #[cfg(feature = "factory")]
+            UiAction::SitePress(i) => {
+                if let Some(note) = self.vui.press_site(&mut self.game, i) {
+                    self.push_notice(note);
+                }
+            }
+            #[cfg(not(feature = "factory"))]
+            UiAction::SitePress(_) => {}
+            #[cfg(feature = "factory")]
             UiAction::ApplyRoute(c) => {
                 let note = self.vui.apply_route(&mut self.game, c);
                 self.push_notice(note);

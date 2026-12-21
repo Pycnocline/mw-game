@@ -51,7 +51,7 @@ fn hotbar_and_inventory_show_bar_only_when_damaged() {
     player.sync(&items);
     player.inv.set(0, Some(fresh));
     let mut out = DrawList::default();
-    hud::draw(&data, &player, (800.0, 600.0), &mut out);
+    hud::draw(&data, &player, (800.0, 600.0), true, &mut out);
     assert!(!has_durability_bar_bg(&out));
 
     // 受损工具在快捷栏中按剩余比例着三档颜色。
@@ -62,7 +62,7 @@ fn hotbar_and_inventory_show_bar_only_when_damaged() {
     ] {
         player.inv.set(0, Some(stack));
         let mut out = DrawList::default();
-        hud::draw(&data, &player, (800.0, 600.0), &mut out);
+        hud::draw(&data, &player, (800.0, 600.0), true, &mut out);
         assert!(has_durability_bar_bg(&out));
         assert!(has_durability_bar_fill(&out, expected));
     }

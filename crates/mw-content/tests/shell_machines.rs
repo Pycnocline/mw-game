@@ -157,9 +157,8 @@ fn recipe_split_follows_machine_families() {
         want_mapped.insert(k.to_string());
     }
     // 洁净车间控制器带蒸馏水罐，行为映射在化工表里，不在这张表里。
-    (3..=7).for_each(|t| {
-        want_mapped.insert(format!("assembly_line_controller_t{t}"));
-    });
+    want_mapped.extend((3..=7).map(|t| format!("assembly_line_controller_t{t}")));
+    want_mapped.extend((2..=7).map(|t| format!("port_fluid_in_t{t}")));
     for k in ["item_in", "item_out", "fluid_in_t1", "supply", "exhaust"] {
         want_mapped.insert(format!("port_{k}"));
     }
@@ -169,6 +168,8 @@ fn recipe_split_follows_machine_families() {
             want_mapped.insert(format!("{fam}_t{t}"));
         });
     }
+    // 组件线控制器 3 至 7 档 5 台。
+    want_mapped.extend((3..=7).map(|t| format!("component_line_controller_t{t}")));
     // 终局包的两台配方机器与微粒收集器（不在机器壳分片里，方块由终局分片登记）。
     want_mapped.extend(
         [
@@ -282,7 +283,7 @@ fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
     // 再加一档离心机（蜂巢离心）1 台，农业物品机器 4 台（锯木台、晾晒架、纺车、织机）。
     assert_eq!(
         c.skipped_blocks().len(),
-        38 + 2 + 2 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10
+        38 + 2 + 2 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10 + 5 + 6
     );
 }
 

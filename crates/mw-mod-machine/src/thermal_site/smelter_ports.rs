@@ -24,11 +24,11 @@ pub(super) struct Kinds {
 }
 
 /// 口方块的登记编号：物料入口、出料口、流体入口、耗材口、排放口。方块表里没有的当作没有。
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub(super) struct PortBlocks {
     item_in: Option<BlockId>,
     item_out: Option<BlockId>,
-    fluid_in: Option<BlockId>,
+    fluid_in: Vec<BlockId>,
     supply: Option<BlockId>,
     exhaust: Option<BlockId>,
 }
@@ -39,7 +39,10 @@ impl PortBlocks {
         Self {
             item_in: blocks.lookup(ITEM_IN_BLOCK),
             item_out: blocks.lookup(ITEM_OUT_BLOCK),
-            fluid_in: blocks.lookup(FLUID_IN_BLOCK),
+            fluid_in: fluid_in_blocks()
+                .iter()
+                .filter_map(|n| blocks.lookup(n))
+                .collect(),
             supply: blocks.lookup(SUPPLY_BLOCK),
             exhaust: blocks.lookup(EXHAUST_BLOCK),
         }
@@ -66,7 +69,14 @@ impl PortBlocks {
             let mut ports = Ports {
                 input_at,
                 output_at,
-                fluid_at: find(PortKind::FluidIn, self.fluid_in),
+                fluid_at: f
+                    .ports
+                    .iter()
+                    .find(|(p, k)| {
+                        *k == PortKind::FluidIn
+                            && world.block(*p).is_some_and(|b| self.fluid_in.contains(&b))
+                    })
+                    .map(|(p, _)| *p),
                 supply_at: find(PortKind::Supply, self.supply),
                 exhaust_at: find(PortKind::Exhaust, self.exhaust),
                 ..Ports::default()

@@ -255,9 +255,9 @@ fn shell_machines_open_as_machines_and_pure_shells_do_not() {
             .unwrap()
             .is_machine(BlockPos::new(base.x, base.y, base.z + 2 * i))
     };
-    // 高档加工机可右键开窗口；外壳与二档流体口等端口只放置。
+    // 高档加工机可右键开窗口；外壳只放置；二档流体入口口和一档一样是带罐的口。
     assert!(is(0) && is(1));
-    assert!(!is(2) && !is(3));
+    assert!(!is(2) && is(3));
     // 冶炼线的洗选机、分离机与二档熔炉同样可右键开窗口。
     assert!(is(4) && is(5) && is(6));
     // 冷却器同样可右键开窗口，接冷却液与暖水管。

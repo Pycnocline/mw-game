@@ -221,7 +221,8 @@ impl GameUi {
             .draw_screen(&data, self.host.inv(), shown, &mut list);
         if self.hud && matches!(self.ui.screen, Screen::Hud) {
             let size = (points.0 / scale, points.1 / scale);
-            mw_ui::hud::draw(&data, self.host.inv(), size, &mut list);
+            let survival = self.host.mode() != Mode::Creative;
+            mw_ui::hud::draw(&data, self.host.inv(), size, survival, &mut list);
         }
         let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-ui"));
         paint(

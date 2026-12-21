@@ -80,6 +80,10 @@ impl FactoryHost {
                     .tank_window_for(&self.mirror, at, self.rev, allowed)
                     .map(|w| w.encode())
             })
+            .or_else(|| {
+                let sites = self.state.sites.as_ref()?;
+                mw_packs::describe_site(sites.sim(), pos).map(|p| p.encode())
+            })
     }
 
     pub(in crate::authority) fn is_frequency_chest(
@@ -202,4 +206,18 @@ pub(in crate::authority) fn redo(
         bail!("domain {name} redone to revision {rev}");
     }
     Ok(())
+}
+
+/// 站点宿主的按钮查找：按页面当前内容核对按钮键。
+pub(super) fn site_button(
+    sim: &mw_runtime::World,
+    pos: [i32; 3],
+    key: &str,
+) -> Option<mw_factory_host::SiteCommand> {
+    let a = mw_packs::site_action(sim, pos, key)?;
+    Some(mw_factory_host::SiteCommand {
+        target: a.target.into_owned(),
+        op: a.op.into_owned(),
+        args: a.args.into_owned(),
+    })
 }
