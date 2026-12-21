@@ -1,9 +1,7 @@
 //! 服务端战斗测试的共用存档、客户端与读数。
 
 use anyhow::Result;
-use mw_mod_combat::host::{
-    CombatHost, COMBAT_ITEMS_JSON, COMBAT_RECIPES_JSON, COMBAT_STATE_DOMAIN,
-};
+use mw_mod_combat::host::{CombatHost, COMBAT_STATE_DOMAIN};
 use mw_network::authority::{
     hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService, CommandPerm,
     LiveClient, PlayerMove, WildActor, WildlifeClient,
@@ -53,9 +51,27 @@ fn write_night(store: &mut DirStore) -> Result<()> {
     Ok(())
 }
 
-/// 建档。`state` 是已有的 `combat_state` 域（单机存档带来的）。
-pub fn make_save(dir: &Path, state: Option<Vec<u8>>) -> Result<Registry> {
-    let blocks = registry();
+/// 建档。`state` 是已有的 `combat_state` 域（单机存档带来的）；清单带工业线时一并注册它的方块。
+fn make_save(
+    dir: &Path,
+    state: Option<Vec<u8>>,
+    packs: &[mw_runtime::PackManifest],
+) -> Result<Registry> {
+    let mut blocks = registry();
+    if packs.iter().any(|m| m.id == "machine") {
+        let plan = mw_runtime::PackPlan {
+            ordered: packs.to_vec(),
+        };
+        for stage in [
+            mw_packs::BlockStage::Foundation,
+            mw_packs::BlockStage::Structures,
+            mw_packs::BlockStage::Tail,
+        ] {
+            mw_packs::builtin()
+                .register_blocks_at(&plan, stage, &mut blocks)
+                .map_err(|e| anyhow::anyhow!("{e}"))?;
+        }
+    }
     let meta = WorldMeta {
         spawn: Some([0, 0, 0]),
         seed: SEED,
@@ -85,6 +101,7 @@ pub struct Rig {
     pub _home: tempfile::TempDir,
     pub dir: std::path::PathBuf,
     pub blocks: Registry,
+    items: Arc<mw_items::ItemRegistry>,
     pub auth: Arc<AuthorityService>,
     pub client: LiveClient,
     pub op: std::sync::atomic::AtomicU64,
@@ -92,9 +109,19 @@ pub struct Rig {
 }
 
 pub async fn rig(state: Option<Vec<u8>>, packs: bool) -> Result<Rig> {
+    let combat = [mw_mod_combat::MANIFEST, mw_mod_economy::MANIFEST];
+    rig_packs(state, if packs { combat.to_vec() } else { Vec::new() }).await
+}
+
+/// 同 [`rig`]，装配清单由调用方给。
+pub async fn rig_packs(
+    state: Option<Vec<u8>>,
+    packs: Vec<mw_runtime::PackManifest>,
+) -> Result<Rig> {
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");
-    let blocks = make_save(&dir, state)?;
+    let blocks = make_save(&dir, state, &packs)?;
+    let items = Arc::new(super::items::item_table(&packs));
     let id = Identity::load_or_create(&home.path().join("id"))?;
     let mut grants = AuthorityGrants::new();
     for pos in chunks() {
@@ -103,8 +130,8 @@ pub async fn rig(state: Option<Vec<u8>>, packs: bool) -> Result<Rig> {
     grants.grant_commands(PlayerId(7), [CommandPerm::Give]);
     let mut cfg = AuthorityConfig::new(&dir, grants);
     cfg.tick_ms = TICK_MS;
-    if packs {
-        cfg.packs = vec![mw_mod_combat::MANIFEST, mw_mod_economy::MANIFEST];
+    if !packs.is_empty() {
+        cfg.packs = packs;
     }
     let auth = AuthorityService::open(cfg)?;
     let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, &id)
@@ -116,6 +143,7 @@ pub async fn rig(state: Option<Vec<u8>>, packs: bool) -> Result<Rig> {
         _home: home,
         dir,
         blocks,
+        items,
         auth,
         client,
         op: 1000.into(),
@@ -195,12 +223,7 @@ impl Rig {
         self.auth.save_at_boundary(&self.dir)?;
         let mut store = DirStore::open_readonly(&self.dir, &self.blocks)?;
         let bytes = store.read_state(COMBAT_STATE_DOMAIN)?;
-        let mut catalog = mw_items::Catalog::default();
-        mw_sandbox::append_items(&mut catalog).unwrap();
-        catalog
-            .append(COMBAT_ITEMS_JSON, COMBAT_RECIPES_JSON)
-            .unwrap();
-        let (items, _) = catalog.build().unwrap();
+        let items = self.items.clone();
         use mw_player_store::{LocalPlayers, PlayerStore};
         let local = LocalPlayers::open(&mut store, &items).map_err(|e| anyhow::anyhow!("{e}"))?;
         let state = local

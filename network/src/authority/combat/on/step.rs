@@ -73,6 +73,10 @@ impl AuthorityState {
             self.wildlife.despawn(id);
         }
         self.land_block_edits(edits);
+        let told = self.combat.as_mut().map(|c| std::mem::take(&mut c.told));
+        for (player, text) in told.unwrap_or_default() {
+            let _ = self.chat.tell(player, text);
+        }
         Ok(())
     }
 
@@ -142,6 +146,14 @@ pub(super) fn advance(
     for burst in out.bursts {
         wildlife.despawn(burst.mob);
     }
+    let told = super::hound::advance(
+        (&mut combat.host, &mut combat.owners),
+        wildlife,
+        &ground,
+        players,
+        (now, dt),
+    );
+    combat.told.extend(told);
     for hit in out.hits {
         combat.push_hit(MobHit {
             at_ms: now,

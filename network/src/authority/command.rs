@@ -76,6 +76,11 @@ pub enum AuthorityCommand {
         /// 被攻击生物的编号。
         actor_id: u64,
     },
+    /// 用手持物喂工作犬（选装战斗包）。手持物、触达与进度都由服务端判定。
+    FeedHound {
+        /// 工作犬的生物编号。
+        actor_id: u64,
+    },
     /// 箱包互转或光标点选箱格，作用于发令玩家与目标容器。
     ///
     /// `kind`：0 取出整份、1 放入手持、2 左键点选箱格、3 右键点选箱格、4 从光标放下 `count` 件。
@@ -183,6 +188,7 @@ impl AuthorityCommand {
             | Self::Pickup { .. }
             | Self::Eat { .. }
             | Self::Attack { .. }
+            | Self::FeedHound { .. }
             | Self::Craft { .. }
             | Self::GridClear
             | Self::Throw { .. }
@@ -221,6 +227,7 @@ impl AuthorityCommand {
             | Self::Pickup { .. }
             | Self::Eat { .. }
             | Self::Attack { .. }
+            | Self::FeedHound { .. }
             | Self::Craft { .. }
             | Self::GridClear
             | Self::Throw { .. }

@@ -9,7 +9,7 @@ use crate::authority::state::AuthorityState;
 use anyhow::{anyhow, bail, Context, Result};
 use mw_actions::reach::block_reach;
 use mw_journal::Handoff;
-use mw_mod_combat::host::{Strike, BONE_ITEM, MOB_KINDS, SHOCK_POWDER_ITEM};
+use mw_mod_combat::host::{Strike, BONE_ITEM, HOUND_KIND, MOB_KINDS, SHOCK_POWDER_ITEM};
 use mw_mod_economy::host::horizontal_blocks;
 use mw_mod_player::{Intent, Op, PlayerDomain, PlayerRead, PlayerStage};
 use mw_runtime::action::{Domain, ResKey, Stage};
@@ -37,6 +37,39 @@ fn player_stage(
     Ok(stage)
 }
 
+/// 脚底到脚底的距离：身高相近，免得依赖眼高常量。
+pub(super) fn within_reach(feet: [f64; 3], pos_mm: [i32; 3]) -> bool {
+    let dist = (0..3)
+        .map(|k| (pos_mm[k] as f64 / 1_000.0 - feet[k]).powi(2))
+        .sum::<f64>()
+        .sqrt();
+    dist <= f64::from(block_reach() + REACH_SLACK)
+}
+
+/// 工作犬不会死，被打只倒下一分钟；不改任何背包，不进日志。
+fn strike_hound(st: &mut AuthorityState, feet: [f64; 3], actor_id: u64) -> Result<CommandReceipt> {
+    let hound = st
+        .wildlife
+        .active_of(HOUND_KIND)
+        .into_iter()
+        .find(|&(id, _)| id == actor_id)
+        .map(|(_, pose)| pose)
+        .context("no such hostile mob")?;
+    if !within_reach(feet, hound.pos_mm) {
+        bail!("out of reach");
+    }
+    let now = st.world.now_ms();
+    let combat = st.combat.as_mut().context("combat")?;
+    if !combat.host.hurt_hound(now, actor_id) {
+        bail!("attack had no effect");
+    }
+    Ok(CommandReceipt {
+        chunk: ChunkPos::new(0, 0, 0),
+        revision: combat.host.view().kills,
+        placements: 0,
+    })
+}
+
 pub(in crate::authority) fn run(
     st: &mut AuthorityState,
     ticket: &[u8; 32],
@@ -58,6 +91,9 @@ pub(in crate::authority) fn run(
         .active()
         .held()
         .map(|s| snap.registry().get(s.item).key.clone());
+    if st.wildlife.is_kind(actor_id, HOUND_KIND) {
+        return strike_hound(st, feet, actor_id);
+    }
     let mob = st
         .wildlife
         .active_of_any(&MOB_KINDS)
@@ -65,12 +101,7 @@ pub(in crate::authority) fn run(
         .find(|&(id, _)| id == actor_id)
         .map(|(_, pose)| pose)
         .context("no such hostile mob")?;
-    // 脚底到脚底的距离：身高相近，免得依赖眼高常量。
-    let dist = (0..3)
-        .map(|k| (mob.pos_mm[k] as f64 / 1_000.0 - feet[k]).powi(2))
-        .sum::<f64>()
-        .sqrt();
-    if dist > f64::from(block_reach() + REACH_SLACK) {
+    if !within_reach(feet, mob.pos_mm) {
         bail!("out of reach");
     }
     let chunk = {

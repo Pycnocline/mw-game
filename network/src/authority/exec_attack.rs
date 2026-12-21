@@ -32,3 +32,16 @@ pub(super) fn run_attack(
         }
     }
 }
+
+/// 喂工作犬：与攻击同样的会话收尾。
+pub(super) fn run_feed(
+    st: &mut AuthorityState,
+    ticket: &[u8; 32],
+    who: (PlayerId, OpId, Digest),
+    cmd: &AuthorityCommand,
+    now: u64,
+) -> Result<CommandReceipt> {
+    let (player, op, digest) = who;
+    let done = super::combat::hound::feed(st, ticket, (player, op, now, digest), cmd);
+    super::exec_life::settle(st, who, now, done)
+}

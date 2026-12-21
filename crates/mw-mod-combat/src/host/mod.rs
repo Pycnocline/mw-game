@@ -33,7 +33,7 @@ pub use ground::{
     line_clear, open_above, sky_penalty, standable_feet, Cell, Ground, NIGHT_SKY_PENALTY,
 };
 pub use hound::{Feed, HoundBark, HoundOutput};
-pub use mw_combat::tools_hostile_fauna_later::{Bark, Compass};
+pub use mw_combat::tools_hostile_fauna_later::{Bark, Compass, HOUND_MIN_STAGE};
 pub use save::{is_current_layout, validate, version_of};
 pub use sites::{site_of, Settled, SiteKind, MAX_CATCH_UP_STEPS};
 pub use spawn::{roll_elite, SpawnPlan};

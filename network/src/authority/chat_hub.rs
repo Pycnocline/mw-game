@@ -14,6 +14,8 @@ pub(super) struct ChatHub {
     history: VecDeque<ChatMessage>,
     dedup: BTreeMap<(PlayerId, u64), (u64, Digest)>,
     dedup_order: VecDeque<(PlayerId, u64)>,
+    /// 只给某一名玩家看的消息：序号到玩家。
+    private: BTreeMap<u64, PlayerId>,
 }
 
 impl Default for ChatHub {
@@ -23,6 +25,7 @@ impl Default for ChatHub {
             history: VecDeque::new(),
             dedup: BTreeMap::new(),
             dedup_order: VecDeque::new(),
+            private: BTreeMap::new(),
         }
     }
 }
@@ -73,6 +76,13 @@ impl ChatHub {
         self.push_message(PlayerId(0), 0, ChatKind::System, text)
     }
 
+    /// 只让 `player` 看到的系统通知（例如工作犬的吠叫与喂食结果）。
+    pub(super) fn tell(&mut self, player: PlayerId, text: String) -> Result<u64> {
+        let seq = self.system_notice(text)?;
+        self.private.insert(seq, player);
+        Ok(seq)
+    }
+
     fn push_message(
         &mut self,
         sender: PlayerId,
@@ -86,7 +96,9 @@ impl ChatHub {
             .checked_add(1)
             .context("chat sequence overflow")?;
         if self.history.len() >= MAX_CHAT_HISTORY {
-            self.history.pop_front();
+            if let Some(old) = self.history.pop_front() {
+                self.private.remove(&old.seq);
+            }
         }
         self.history.push_back(ChatMessage {
             seq,
@@ -99,7 +111,12 @@ impl ChatHub {
     }
 
     /// 按 `since_seq` 增量拉取广播消息，最多返回 `max_count.min(MAX_CHAT_POLL)` 条。
-    pub(super) fn poll_since(&self, since_seq: u64, max_count: usize) -> ChatBatch {
+    pub(super) fn poll_since(
+        &self,
+        viewer: PlayerId,
+        since_seq: u64,
+        max_count: usize,
+    ) -> ChatBatch {
         let cap = max_count.clamp(1, MAX_CHAT_POLL);
         let latest_seq = self.next_seq.saturating_sub(1);
         let truncated = self
@@ -110,6 +127,7 @@ impl ChatHub {
             .history
             .iter()
             .filter(|m| m.seq > since_seq)
+            .filter(|m| self.private.get(&m.seq).is_none_or(|&p| p == viewer))
             .take(cap)
             .cloned()
             .collect();
@@ -118,5 +136,27 @@ impl ChatHub {
             truncated,
             messages,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_private_notice_reaches_only_its_player() {
+        let mut hub = ChatHub::default();
+        hub.system_notice("all".into()).unwrap();
+        hub.tell(PlayerId(7), "mine".into()).unwrap();
+        let texts = |who| {
+            let batch = hub.poll_since(PlayerId(who), 0, 16);
+            batch
+                .messages
+                .into_iter()
+                .map(|m| m.text)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(texts(7), ["all", "mine"]);
+        assert_eq!(texts(8), ["all"]);
     }
 }

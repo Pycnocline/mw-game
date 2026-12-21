@@ -176,7 +176,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
                 .map(|(player, _)| {
                     let now = st.started.elapsed().as_millis() as u64;
                     st.active_players.insert(player, now);
-                    st.chat.poll_since(since_seq, max_count)
+                    st.chat.poll_since(player, since_seq, max_count)
                 });
             let _ = reply.send(res);
         }

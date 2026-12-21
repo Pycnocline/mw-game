@@ -53,6 +53,11 @@ pub enum SessionCmd {
         /// 主背包格号。
         slot: u16,
     },
+    /// 用手持物喂工作犬。
+    FeedHound {
+        /// 工作犬编号。
+        actor_id: u64,
+    },
     /// 右键状态方块（开合、转导线、凿裂纹面）。
     Interact {
         /// 被点击方块的世界坐标。
@@ -162,6 +167,7 @@ impl SessionCmd {
             },
             Self::Attack { actor_id } => AuthorityCommand::Attack { actor_id },
             Self::Interact { pos } => AuthorityCommand::Interact { pos },
+            Self::FeedHound { actor_id } => AuthorityCommand::FeedHound { actor_id },
             Self::Inv {
                 kind,
                 slot,

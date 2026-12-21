@@ -50,6 +50,11 @@ impl VoxelGame {
         }
         self.pick_remote_attack(&input, &out, dt);
         let mut ask = Default::default();
+        // 喂到工作犬上的这次按键不再开门、开窗或放方块。
+        let holding = survival.as_deref().is_some_and(|s| s.inv.held().is_some());
+        if self.pick_remote_feed(&input, &out, holding) {
+            out.action = None;
+        }
         let used = self.pick_remote_use(out.action);
         // 门铃没有状态，只在本机提示。
         let mut notes = Vec::new();

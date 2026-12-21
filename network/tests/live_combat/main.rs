@@ -2,6 +2,8 @@
 //! 攻击走新增的 `Attack` 命令，对生命的扣减与单机的宿主结算一致。
 #![cfg(feature = "combat")]
 
+mod hound;
+mod items;
 mod rig;
 use anyhow::Result;
 use mw_mod_combat::host::{ActorInfo, ActorLookup, CombatHost, Strike, FIST_DAMAGE};

@@ -8,6 +8,9 @@ use crate::pack_dispatch::MELEE_COOLDOWN_MS;
 use crate::VoxelGame;
 use mw_player::{FrameInput, FrameOutput as PlayerOutput};
 
+/// 工作犬：可喂食，挨打只倒下。
+const HOUND_KIND: &str = "base:fauna_work_hound";
+
 /// 战斗包敌怪的稳定种类名。不依赖 `combat` 特性，没装战斗包时注册表里查不到它，也就不会命中。
 const MOB_KINDS: [&str; 4] = [
     "base:mob_wanderer",
@@ -24,29 +27,46 @@ impl VoxelGame {
         if !input.attack_held || self.attack_cooldown_ms > 0 {
             return;
         }
-        let Some(hit) = self.hit_actor(
+        let Some(id) = self.aimed_actor(out, |k| MOB_KINDS.contains(&k) || k == HOUND_KIND) else {
+            return;
+        };
+        let Some(edits) = self.remote_edits.as_mut() else {
+            return;
+        };
+        edits.sync.attack = Some(id);
+        self.attack_cooldown_ms = MELEE_COOLDOWN_MS;
+    }
+
+    /// 视线上最近、没被方块挡住且种类符合 `wanted` 的生物。
+    fn aimed_actor(&self, out: &PlayerOutput, wanted: impl Fn(&str) -> bool) -> Option<u64> {
+        let hit = self.hit_actor(
             out.camera.eye.to_array(),
             self.player.look.direction().to_array(),
             self.player.cfg.reach,
-        ) else {
-            return;
-        };
+        )?;
         if out.target.is_some_and(|bt| bt.distance <= hit.distance) {
-            return;
+            return None;
         }
-        let is_mob = self.remote_life.as_ref().is_some_and(|life| {
-            life.records.get(&hit.id).is_some_and(|rec| {
-                self.dim
-                    .actors
-                    .kind_name(rec.kind)
-                    .is_some_and(|k| MOB_KINDS.contains(&k))
-            })
-        });
-        let Some(edits) = self.remote_edits.as_mut().filter(|_| is_mob) else {
-            return;
+        let rec = self.remote_life.as_ref()?.records.get(&hit.id)?;
+        let kind = self.dim.actors.kind_name(rec.kind)?;
+        wanted(kind).then_some(hit.id)
+    }
+
+    /// 手里拿着东西对工作犬按使用键：排一条喂食命令。返回这次按键是否已有去处。
+    pub(crate) fn pick_remote_feed(
+        &mut self,
+        input: &FrameInput,
+        out: &PlayerOutput,
+        holding: bool,
+    ) -> bool {
+        if !input.use_pressed || !holding {
+            return false;
+        }
+        let Some(actor_id) = self.aimed_actor(out, |k| k == HOUND_KIND) else {
+            return false;
         };
-        edits.sync.attack = Some(hit.id);
-        self.attack_cooldown_ms = MELEE_COOLDOWN_MS;
+        self.push_remote_use(RemoteCmd::FeedHound { actor_id });
+        true
     }
 
     /// 取走本帧选中的攻击目标；没有则不发命令。

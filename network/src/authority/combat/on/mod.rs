@@ -11,6 +11,7 @@
 
 pub(in crate::authority) mod attack;
 mod ground;
+pub(in crate::authority) mod hound;
 mod sites;
 mod step;
 #[cfg(test)]
@@ -19,6 +20,7 @@ mod tests;
 use crate::authority::wildlife::Wildlife;
 use anyhow::{anyhow, Result};
 use mw_items::ItemRegistry;
+use mw_mod_combat::host::HOUND_MIN_STAGE;
 use mw_mod_combat::host::{
     ActorInfo, ActorLookup, CombatHost, BONE_ITEM, COMBAT_STATE_DOMAIN, IRON_SWORD, MOB_KINDS,
     WOODEN_SWORD,
@@ -46,6 +48,10 @@ pub(in crate::authority) struct CombatServer {
     passive: BTreeSet<PlayerId>,
     /// 地面设施的扫描状态与待落地的路障损毁。
     sites: sites::SiteScan,
+    /// 工作犬的主人。
+    owners: hound::Owners,
+    /// 待单独告诉某名玩家的话。
+    told: Vec<(PlayerId, String)>,
 }
 
 /// 生物台账读数，导入旧布局用。
@@ -86,7 +92,12 @@ pub(in crate::authority) fn open(
     if let Some(note) = note {
         eprintln!("{note}, starting empty");
     }
+    let mut host = host;
+    // 服务端还没有进度系统给阶段，工作犬从一开始就会出现（与单机一致）。
+    host.set_stage(HOUND_MIN_STAGE);
     Ok(Some(CombatServer {
+        owners: hound::load(store)?,
+        told: Vec::new(),
         host,
         last_ms: now,
         hits: VecDeque::new(),
@@ -109,12 +120,15 @@ impl CombatServer {
             weather: WeatherRegistry::new(),
             passive: BTreeSet::new(),
             sites: sites::SiteScan::new(&[]),
+            owners: Default::default(),
+            told: Vec::new(),
         }
     }
 
     /// 写 `combat_state` 域，字节与单机相同。
     pub(in crate::authority) fn save(&self, store: &mut dyn StateStore) -> Result<()> {
         store.write_state(COMBAT_STATE_DOMAIN, &self.host.save())?;
+        hound::save(&self.owners, store)?;
         Ok(())
     }
 

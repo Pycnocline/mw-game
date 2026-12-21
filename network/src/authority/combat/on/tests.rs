@@ -72,6 +72,8 @@ fn server(seed: i64) -> (CombatServer, Wildlife) {
         weather: WeatherRegistry::new(),
         passive: Default::default(),
         sites: super::sites::SiteScan::new(&names()),
+        owners: Default::default(),
+        told: Vec::new(),
     };
     (combat, wildlife)
 }
