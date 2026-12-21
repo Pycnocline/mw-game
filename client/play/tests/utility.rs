@@ -24,6 +24,11 @@ fn settle(g: &mut VoxelGame) {
         g.frame(&FrameInput::default(), 1. / 60.);
         std::thread::sleep(Duration::from_millis(5));
     }
+    // 平台可能跨到邻近区块，多等一会儿让周围也流入。
+    for _ in 0..100 {
+        g.frame(&FrameInput::default(), 1. / 60.);
+        std::thread::sleep(Duration::from_millis(5));
+    }
 }
 
 fn put(g: &mut VoxelGame, name: &str, at: BlockPos) {

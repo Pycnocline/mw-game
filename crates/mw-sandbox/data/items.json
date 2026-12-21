@@ -642,6 +642,111 @@
    "color": 9083480
   },
   {
+   "key": "biome_surface_lavender",
+   "name": "紫穗草地",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8033884
+  },
+  {
+   "key": "biome_surface_blossom",
+   "name": "花原草地",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8302140
+  },
+  {
+   "key": "biome_surface_redwood",
+   "name": "杉林地表",
+   "category": "block",
+   "max_stack": 64,
+   "color": 6715962
+  },
+  {
+   "key": "biome_surface_rain",
+   "name": "雨林草地",
+   "category": "block",
+   "max_stack": 64,
+   "color": 3051584
+  },
+  {
+   "key": "biome_surface_grove",
+   "name": "疏林草地",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9088074
+  },
+  {
+   "key": "biome_surface_birch",
+   "name": "白桦林草地",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7515750
+  },
+  {
+   "key": "biome_surface_golden",
+   "name": "落叶地表",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11574336
+  },
+  {
+   "key": "log_redwood",
+   "name": "赤杉原木",
+   "category": "block",
+   "max_stack": 64,
+   "color": 6958110
+  },
+  {
+   "key": "leaves_redwood",
+   "name": "赤杉叶",
+   "category": "block",
+   "max_stack": 64,
+   "color": 2642486
+  },
+  {
+   "key": "leaves_violet",
+   "name": "紫冠叶",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7620780
+  },
+  {
+   "key": "leaves_golden",
+   "name": "金叶",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13663266
+  },
+  {
+   "key": "leaves_rain",
+   "name": "雨林叶",
+   "category": "block",
+   "max_stack": 64,
+   "color": 1863732
+  },
+  {
+   "key": "lavender",
+   "name": "紫穗花",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9070784
+  },
+  {
+   "key": "bloom_red",
+   "name": "红花",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13125692
+  },
+  {
+   "key": "bloom_pink",
+   "name": "粉花",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14444696
+  },
+  {
    "key": "volcanic_glass",
    "name": "火山玻璃",
    "category": "block",

@@ -33,6 +33,13 @@ fn biome_id(biome: Biome) -> &'static str {
         Biome::SteamForest => "steam_forest",
         Biome::SnowRidge => "snow_ridge",
         Biome::GravelFlat => "gravel_flat",
+        Biome::LavenderHills => "lavender_hills",
+        Biome::FlowerPlain => "flower_plain",
+        Biome::Redwood => "redwood",
+        Biome::Rainforest => "rainforest",
+        Biome::Grove => "grove",
+        Biome::BirchForest => "birch_forest",
+        Biome::GoldenWood => "golden_wood",
     }
 }
 
@@ -55,6 +62,14 @@ impl VoxelGame {
         let climate = LatticeClimate::default();
         let biome = climate.biome(self.seed(), i64::from(cell.x), i64::from(cell.z));
         Some(biome_id(biome))
+    }
+
+    /// `cell` 处生态的中文名，小地图下方显示。
+    pub fn biome_label_at(&self, cell: IVec3) -> &'static str {
+        let climate = LatticeClimate::default();
+        climate
+            .biome(self.seed(), i64::from(cell.x), i64::from(cell.z))
+            .name_zh()
     }
 
     /// 当前生效的天气标识（如 `base:clear`）。

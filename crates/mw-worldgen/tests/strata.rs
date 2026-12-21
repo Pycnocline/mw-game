@@ -55,8 +55,15 @@ fn strata_appear_in_the_biomes_they_belong_to() {
 #[test]
 fn moss_stone_grows_in_damp_biomes() {
     let g = make(0);
-    let at = find(&g, &[Biome::Wetland, Biome::SteamForest, Biome::Highland]);
-    assert!(count_near(&g, at, g.palette.decor.moss_stone) > 20);
+    // 苔石是成片斑块，单个取样点可能正好落在斑块之间，所以看一片区域里的若干处。
+    let damp = [Biome::Wetland, Biome::SteamForest, Biome::Highland];
+    let mut spots = (-12..12)
+        .flat_map(|i| (-12..12).map(move |j| (i * 96, j * 96)))
+        .filter(|&(x, z)| damp.contains(&g.climate.biome(g.seed, x, z)));
+    assert!(spots
+        .by_ref()
+        .take(6)
+        .any(|at| count_near(&g, at, g.palette.decor.moss_stone) > 20));
 }
 
 #[test]

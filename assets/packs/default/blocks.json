@@ -656,6 +656,22 @@
       },
       "model": "faces"
     },
+    "base:biome_surface_birch": {
+      "faces": {
+        "down": "dirt",
+        "side": "biome_surface_birch_side",
+        "up": "biome_surface_birch"
+      },
+      "model": "faces"
+    },
+    "base:biome_surface_blossom": {
+      "faces": {
+        "down": "dirt",
+        "side": "biome_surface_blossom_side",
+        "up": "biome_surface_blossom"
+      },
+      "model": "faces"
+    },
     "base:biome_surface_boreal": {
       "faces": {
         "down": "dirt",
@@ -672,6 +688,14 @@
       },
       "model": "faces"
     },
+    "base:biome_surface_golden": {
+      "faces": {
+        "down": "dirt",
+        "side": "biome_surface_golden_side",
+        "up": "biome_surface_golden"
+      },
+      "model": "faces"
+    },
     "base:biome_surface_gravel_flat": {
       "faces": {
         "down": "dirt",
@@ -680,11 +704,43 @@
       },
       "model": "faces"
     },
+    "base:biome_surface_grove": {
+      "faces": {
+        "down": "dirt",
+        "side": "biome_surface_grove_side",
+        "up": "biome_surface_grove"
+      },
+      "model": "faces"
+    },
     "base:biome_surface_highland": {
       "faces": {
         "down": "dirt",
         "side": "dirt",
         "up": "biome_surface_highland"
+      },
+      "model": "faces"
+    },
+    "base:biome_surface_lavender": {
+      "faces": {
+        "down": "dirt",
+        "side": "biome_surface_lavender_side",
+        "up": "biome_surface_lavender"
+      },
+      "model": "faces"
+    },
+    "base:biome_surface_rain": {
+      "faces": {
+        "down": "dirt",
+        "side": "biome_surface_rain_side",
+        "up": "biome_surface_rain"
+      },
+      "model": "faces"
+    },
+    "base:biome_surface_redwood": {
+      "faces": {
+        "down": "dirt",
+        "side": "biome_surface_redwood_side",
+        "up": "biome_surface_redwood"
       },
       "model": "faces"
     },
@@ -721,6 +777,16 @@
       "model": "cross",
       "render": "cutout",
       "texture": "bloom_gold"
+    },
+    "base:bloom_pink": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "bloom_pink"
+    },
+    "base:bloom_red": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "bloom_red"
     },
     "base:bloom_violet": {
       "model": "cross",
@@ -8686,6 +8752,12 @@
       "model": "faces",
       "render": "opaque"
     },
+    "base:lavender": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "lavender"
+    },
     "base:leaf_burner": {
       "faces": {
         "down": "assembler_top",
@@ -8751,6 +8823,13 @@
       },
       "model": "faces"
     },
+    "base:leaves_golden": {
+      "faces": {
+        "all": "leaves_golden"
+      },
+      "model": "faces",
+      "render": "cutout"
+    },
     "base:leaves_maple": {
       "faces": {
         "down": "cooling_rack_top",
@@ -8788,6 +8867,20 @@
       "model": "faces",
       "render": "cutout"
     },
+    "base:leaves_rain": {
+      "faces": {
+        "all": "leaves_rain"
+      },
+      "model": "faces",
+      "render": "cutout"
+    },
+    "base:leaves_redwood": {
+      "faces": {
+        "all": "leaves_redwood"
+      },
+      "model": "faces",
+      "render": "cutout"
+    },
     "base:leaves_resin": {
       "faces": {
         "down": "cooling_rack_top",
@@ -8803,6 +8896,13 @@
           "texture": "leaves_steam",
           "tint": "foliage"
         }
+      },
+      "model": "faces",
+      "render": "cutout"
+    },
+    "base:leaves_violet": {
+      "faces": {
+        "all": "leaves_violet"
       },
       "model": "faces",
       "render": "cutout"
@@ -9128,6 +9228,14 @@
         "down": "log_pine_top",
         "side": "log_pine_side",
         "up": "log_pine_top"
+      },
+      "model": "faces"
+    },
+    "base:log_redwood": {
+      "faces": {
+        "down": "log_redwood_top",
+        "side": "log_redwood_side",
+        "up": "log_redwood_top"
       },
       "model": "faces"
     },

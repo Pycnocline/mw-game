@@ -14,6 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pack_camera_blocks import camera_tiles
 from pack_crate import crate_tiles
+from pack_biomes import biome_tiles
 from pack_block_icons import block_icons
 from pack_fallback import fallback_icons
 from pack_food import food_icons
@@ -72,6 +73,7 @@ def generate(out, size=16):
     legacy.update(vault_tiles_native(size))
     legacy.update(plant_tiles(size))  # plants are drawn natively at every size
     legacy.update(specialty_tiles(size))
+    legacy.update(biome_tiles(size))
     if size > TILE:  # terrain above 16 px is sampled finer, not enlarged
         legacy.update(terrain_tiles_hd(size))
         legacy.update(world_tiles_hd(size))

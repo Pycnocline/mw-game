@@ -140,6 +140,17 @@ fn experiment(kind: &str) -> Run {
     let sand = g.registry().lookup("base:sand").expect("沙已登记");
     g.set_block(src, water);
     g.set_block(sand_at, sand);
+    // 沙下方的花草先拔掉：下落方块砸在花草上会碎成掉落物。
+    for dy in (-7..=0).rev() {
+        let below = sand_at.offset([0, dy - 1, 0]);
+        let Some(b) = g.block(below).filter(|&b| b != AIR) else {
+            continue;
+        };
+        if g.registry().def(b).is_some_and(|d| d.solid) {
+            break;
+        }
+        g.set_block(below, AIR);
+    }
     let start = g.global_time_ms();
     frames(&mut g, &schedule(kind, 4.0));
     assert_eq!(g.global_time_ms() - start, 4_000, "{kind} 总时长");
@@ -179,7 +190,8 @@ fn fluids_and_falling_blocks_reach_the_same_world_at_any_frame_rate_and_after_la
         "水往下流"
     );
     assert_ne!(g.block(sand_at), Some(sand), "沙离开半空");
-    let landed = (0..=4)
+    // 沙所在的那一列可能比量地面的那一列低几格。
+    let landed = (-3..=4)
         .map(|dy| BlockPos::new(sand_at.x, ground.y + dy, sand_at.z))
         .any(|p| g.block(p) == Some(sand));
     assert!(landed, "沙落到了地上");

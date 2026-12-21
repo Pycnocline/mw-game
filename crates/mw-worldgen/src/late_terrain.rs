@@ -79,7 +79,11 @@ pub fn depth_band(depth: i64) -> DepthBand {
 }
 
 fn is_forest(b: Biome) -> bool {
-    matches!(b, Biome::Highland | Biome::SteamForest | Biome::Taiga)
+    use Biome::*;
+    matches!(
+        b,
+        Highland | SteamForest | Taiga | Redwood | Rainforest | BirchForest | GoldenWood
+    )
 }
 
 impl Stage for LateTerrainStage {

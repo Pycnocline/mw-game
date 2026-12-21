@@ -168,6 +168,11 @@ impl Palette {
         self
     }
 
+    /// 是不是树干或树叶。
+    pub fn is_tree(&self, id: BlockId) -> bool {
+        id == self.log || id == self.leaves || self.land.is_tree(id)
+    }
+
     /// 岩石：普通岩石与深层岩，矿体、洞穴、矿点都只在岩石里生成。
     pub fn is_rock(&self, id: BlockId) -> bool {
         [

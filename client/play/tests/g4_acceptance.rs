@@ -79,6 +79,10 @@ fn g4_farm_husbandry_combat_end_to_end() {
         let crop_s4 = g.registry().lookup(CROP_STAGE_BLOCKS[3]).unwrap();
         let trough = g.registry().lookup(TROUGH_BLOCK).unwrap();
 
+        // 清掉农场一带的花草，免得挡住瞄准的射线。
+        for (dx, dz) in (-3..=3).flat_map(|x| (-3..=3).map(move |z| (x, z))) {
+            g.set_block(farm_pos.offset([dx, 0, dz]), AIR);
+        }
         g.set_block(farm_pos, dirt).unwrap();
         g.set_block(farm_pos.offset([0, 1, 0]), AIR).unwrap();
         g.set_block(farm_pos.offset([1, 0, 0]), water).unwrap();

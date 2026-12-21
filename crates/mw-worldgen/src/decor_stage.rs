@@ -50,6 +50,49 @@ fn table(biome: Biome) -> &'static [(Flora, u64)] {
         Biome::SnowRidge => &[(SnowTuft, 25), (IceBloom, 6)],
         Biome::GravelFlat => &[(DryTuft, 25), (Shrub, 14), (BloomWhite, 4)],
         Biome::RedSand => &[(DryTuft, 14), (DryBush, 10)],
+        Biome::LavenderHills => &[(Lavender, 420), (TallGrass, 120), (GrassTuft, 120)],
+        Biome::FlowerPlain => &[
+            (GrassTuft, 160),
+            (TallGrass, 60),
+            (BloomRed, 45),
+            (BloomPink, 45),
+            (BloomGold, 40),
+            (BloomBlue, 30),
+            (BloomWhite, 40),
+        ],
+        Biome::Redwood => &[
+            (Fern, 160),
+            (TallGrass, 140),
+            (GrassTuft, 90),
+            (ShroomBrown, 8),
+        ],
+        Biome::Rainforest => &[
+            (TallGrass, 180),
+            (Fern, 120),
+            (GrassTuft, 100),
+            (BloomRed, 8),
+            (Shrub, 30),
+        ],
+        Biome::Grove => &[
+            (GrassTuft, 110),
+            (TallGrass, 30),
+            (BloomWhite, 10),
+            (Shrub, 6),
+        ],
+        Biome::BirchForest => &[
+            (GrassTuft, 100),
+            (TallGrass, 40),
+            (BloomWhite, 20),
+            (BloomPink, 12),
+            (Fern, 20),
+        ],
+        Biome::GoldenWood => &[
+            (GrassTuft, 80),
+            (DryTuft, 60),
+            (ShroomRed, 12),
+            (ShroomBrown, 12),
+            (BloomGold, 16),
+        ],
     }
 }
 
@@ -136,19 +179,7 @@ mod tests {
 
     #[test]
     fn tables_fit_within_a_thousand_and_pick_follows_order() {
-        for b in [
-            Biome::Meadow,
-            Biome::Highland,
-            Biome::Riverbank,
-            Biome::SnowRidge,
-            Biome::GravelFlat,
-            Biome::Taiga,
-            Biome::Tundra,
-            Biome::Wetland,
-            Biome::SteamForest,
-            Biome::Scrub,
-            Biome::RedSand,
-        ] {
+        for b in Biome::ALL {
             let t = table(b);
             assert!(t.iter().map(|e| e.1).sum::<u64>() <= 1000, "{b:?}");
             assert_eq!(pick(t, 0), Some(t[0].0));

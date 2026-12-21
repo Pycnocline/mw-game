@@ -1,6 +1,8 @@
 //! 高度来源：多层整数噪声叠加，山体遮罩和河流切入。
 
+use crate::climate::LatticeClimate;
 use crate::lattice::{sum_layers, Layer};
+use crate::relief::relief_at;
 
 pub const SEA_LEVEL: i64 = 62;
 
@@ -22,6 +24,10 @@ pub struct LayeredTerrain {
     pub continent: Layer,
     /// 山脊：山脉里取 `RIDGE_AMP - |值|` 作为脊线，脊线最高。
     pub ridge: Layer,
+    /// 决定各处起伏强弱的气候，与生态选择用同一份默认参数。
+    pub climate: LatticeClimate,
+    /// 孤立岩丘的位置。
+    pub crag: Layer,
 }
 
 impl Default for LayeredTerrain {
@@ -39,6 +45,8 @@ impl Default for LayeredTerrain {
             terrace_step: 6,
             continent: Layer::new(0x140, 640, 100),
             ridge: Layer::new(0x141, 112, 48),
+            climate: LatticeClimate::default(),
+            crag: Layer::new(0x150, 40, 100),
         }
     }
 }
@@ -56,6 +64,11 @@ const DEEP_DROP: i64 = 34;
 /// 原点附近的平缓区：内圈没有大陆尺度的起伏，外圈之间线性放开。
 const CALM_NEAR: i64 = 200;
 const CALM_FAR: i64 = 600;
+
+/// 岩丘噪声高于此值才隆起。
+const CRAG_FROM: i64 = 42;
+/// 岩丘在离海面这么高以内渐入。
+const CRAG_SHORE: i64 = 12;
 
 /// 台地里丘陵起伏保留的百分比。
 const TERRACE_RELIEF: i64 = 45;
@@ -86,7 +99,8 @@ fn mix(from: i64, to: i64, weight: i64) -> i64 {
 
 impl HeightSource for LayeredTerrain {
     fn surface(&self, seed: i64, x: i64, z: i64) -> i64 {
-        let hills = sum_layers(&self.hills, seed, x, z);
+        let relief = relief_at(&self.climate, seed, x, z);
+        let hills = sum_layers(&self.hills, seed, x, z) * relief.hills / 100;
         // 台地遮罩从 -10 到 0 渐变：台地里丘陵起伏减半，再压成平台，台地与丘陵之间没有断崖。
         let mask = self.terrace.sample(seed, x, z);
         let w = if mask > -10 {
@@ -97,6 +111,12 @@ impl HeightSource for LayeredTerrain {
         let mut h = self.base + mix(hills, hills * TERRACE_RELIEF / 100, w);
         if w > 0 {
             h = mix(h, self.terraced(h), w);
+        }
+        // 岩丘：噪声高处缓缓隆起，只在有岩丘的生态。
+        let crag = self.crag.sample(seed, x, z) - CRAG_FROM;
+        if crag > 0 && h > SEA_LEVEL {
+            // 岸边按离海面的高度渐入，水线处不会突然拔起一堵墙。
+            h += crag * relief.peaks / 200 * (h - SEA_LEVEL).min(CRAG_SHORE) / CRAG_SHORE;
         }
         // 出生地附近保持平缓：离原点 CALM_NEAR 以内没有海盆和山脉，到 CALM_FAR 才完全放开。
         let dist = (x * x + z * z).isqrt();

@@ -72,6 +72,9 @@ pub fn candidates(p: &SpawnPreset) -> Vec<(i64, i64)> {
     v
 }
 
+/// 出生点周围没有树干、树叶的半径（格）。
+const CLEARING: i64 = 4;
+
 struct Cache<'a> {
     wg: &'a WorldGen,
     chunks: HashMap<ChunkPos, Chunk>,
@@ -93,7 +96,7 @@ impl Cache<'_> {
         let ground = [p.air, p.water, p.leaves, p.log].contains(&feet);
         let air = p.air;
         let flora = |b: mw_world::BlockId| p.decor.is_flora(b);
-        // 脚下是实地，头顶留出余量；周围一圈不能有树叶或树干挡住视线，矮草可以。
+        // 脚下是实地，头顶留出余量；周围一圈只许矮草，几步之内没有树，落地就有空地。
         !ground
             && (1..=4).all(|d| self.block(x, y + d, z) == air)
             && (-1..=1).all(|dz| {
@@ -104,6 +107,15 @@ impl Cache<'_> {
                     })
                 })
             })
+            && self.clear_of_trees(x, y, z)
+    }
+
+    fn clear_of_trees(&mut self, x: i64, y: i64, z: i64) -> bool {
+        let p = &self.wg.palette;
+        (-CLEARING..=CLEARING).all(|dz| {
+            (-CLEARING..=CLEARING)
+                .all(|dx| (1..=8).all(|d| !p.is_tree(self.block(x + dx, y + d, z + dz))))
+        })
     }
 }
 
@@ -234,10 +246,12 @@ pub fn find_spawn_with_dispatch<T: Send>(
     dispatch: &impl WorkDispatch,
     extra: impl Fn(Spawn) -> Result<T, Reject> + Sync,
 ) -> Result<T, SpawnFailure> {
-    let list = candidates(preset);
+    // 落在宜居生态里的候选先查，其余按原顺序兜底；序号仍是原候选序号。
+    let mut list: Vec<(usize, (i64, i64))> = candidates(preset).into_iter().enumerate().collect();
+    list.sort_by_key(|(_, c)| !wg.climate.biome(wg.seed, c.0, c.1).habitable());
     let step = batch_size.max(1);
     let mut reasons = Vec::new();
-    for (round, batch) in list.chunks(step).enumerate() {
+    for batch in list.chunks(step) {
         struct Slot<U> {
             idx: usize,
             c: (i64, i64),
@@ -245,12 +259,7 @@ pub fn find_spawn_with_dispatch<T: Send>(
         }
         let mut slots: Vec<Slot<T>> = batch
             .iter()
-            .enumerate()
-            .map(|(i, &c)| Slot {
-                idx: round * step + i,
-                c,
-                out: None,
-            })
+            .map(|&(idx, c)| Slot { idx, c, out: None })
             .collect();
         dispatch.for_each(&mut slots, |slot| {
             slot.out = Some(check_candidate(wg, slot.idx, slot.c, preset).and_then(&extra));

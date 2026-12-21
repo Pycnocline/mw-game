@@ -13,6 +13,7 @@ from pack_ruins import ruin_blocks
 from pack_shell_blocks import shell_blocks
 from pack_steam import steam_blocks
 from pack_steam_parts import steam_templates
+from pack_biomes import biome_blocks
 from pack_world import world_blocks
 from pack_parts import (MACHINES, VAULT_LINES, conduit_parts, machine_parts, slab_parts, tag_overlay,
                         templates as part_templates, vault_line_parts)
@@ -143,6 +144,7 @@ def blocks():
     ae_blocks(b)
     b.update(fluid_field_blocks())
     b.update(world_blocks())
+    b.update(biome_blocks())
     b.update(ruin_blocks())
     b.update(fluid_blocks())
     b.update(frontier_blocks())

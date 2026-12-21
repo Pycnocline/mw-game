@@ -243,9 +243,22 @@ def cactus_flower(size):
     return c.image()
 
 
+def lavender(size):
+    """Three spikes of small violet buds on thin stems."""
+    c = Cutout(size)
+    violet = RAMPS["violet"]
+    for x, top, lean in ((4, 4, -0.5), (8, 1.5, 0.2), (12, 5, 0.6)):
+        stem(c, x, top + 3, lean)
+        for i in range(5):
+            y = top + i * 1.5
+            ellipse(c, x + (i % 2 - 0.5) * 1.4, y, 1.3, 1.1, violet[4 if i < 2 else 3 if i < 4 else 2])
+    return c.image()
+
+
 def plant_tiles(size):
     gold, blue, white, violet = RAMPS["amber"], RAMPS["water"], RAMPS["snow"], RAMPS["violet"]
     ember = [(74, 20, 24, 255), (138, 42, 40, 255), (200, 72, 60, 255), (240, 122, 90, 255), (255, 200, 168, 255)]
+    pink = [(122, 40, 82, 255), (176, 64, 116, 255), (220, 104, 152, 255), (244, 156, 190, 255), (255, 212, 228, 255)]
     ice = [(90, 136, 184, 255), (120, 168, 208, 255), (156, 202, 228, 255), (196, 228, 242, 255), (234, 248, 255, 255)]
     return {
         "tall_grass": tall_grass(size), "grass_tuft": grass_tuft(size),
@@ -260,4 +273,6 @@ def plant_tiles(size):
         "reed": reed(size), "cattail": cattail(size), "spore_bulb": spore_bulb(size),
         "dry_bush": dry_bush(size), "thorn_shrub": dry_bush(size, 506, True),
         "dry_tuft": grass_tuft(size, SAND, 508), "cactus_flower": cactus_flower(size),
+        "lavender": lavender(size), "bloom_red": bloom(size, ember, gold[4], 528),
+        "bloom_pink": bloom(size, pink, gold[4], 529),
     }

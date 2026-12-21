@@ -19,6 +19,14 @@
       "texture": "item/berry"
     },
     {
+      "key": "base:biome_surface_birch",
+      "texture": "item/biome_surface_birch"
+    },
+    {
+      "key": "base:biome_surface_blossom",
+      "texture": "item/biome_surface_blossom"
+    },
+    {
       "key": "base:biome_surface_boreal",
       "texture": "item/biome_surface_boreal"
     },
@@ -27,12 +35,32 @@
       "texture": "item/biome_surface_dry_steppe"
     },
     {
+      "key": "base:biome_surface_golden",
+      "texture": "item/biome_surface_golden"
+    },
+    {
       "key": "base:biome_surface_gravel_flat",
       "texture": "item/biome_surface_gravel_flat"
     },
     {
+      "key": "base:biome_surface_grove",
+      "texture": "item/biome_surface_grove"
+    },
+    {
       "key": "base:biome_surface_highland",
       "texture": "item/biome_surface_highland"
+    },
+    {
+      "key": "base:biome_surface_lavender",
+      "texture": "item/biome_surface_lavender"
+    },
+    {
+      "key": "base:biome_surface_rain",
+      "texture": "item/biome_surface_rain"
+    },
+    {
+      "key": "base:biome_surface_redwood",
+      "texture": "item/biome_surface_redwood"
     },
     {
       "key": "base:biome_surface_riverbank",
@@ -53,6 +81,14 @@
     {
       "key": "base:bloom_gold",
       "texture": "item/bloom_gold"
+    },
+    {
+      "key": "base:bloom_pink",
+      "texture": "item/bloom_pink"
+    },
+    {
+      "key": "base:bloom_red",
+      "texture": "item/bloom_red"
     },
     {
       "key": "base:bloom_violet",
@@ -1071,6 +1107,10 @@
       "texture": "item/lathe_t1"
     },
     {
+      "key": "base:lavender",
+      "texture": "item/lavender"
+    },
+    {
       "key": "base:leather_pack",
       "texture": "item/leather_pack"
     },
@@ -1083,12 +1123,28 @@
       "texture": "item/leaves_birch"
     },
     {
+      "key": "base:leaves_golden",
+      "texture": "item/leaves_golden"
+    },
+    {
       "key": "base:leaves_pine",
       "texture": "item/leaves_pine"
     },
     {
+      "key": "base:leaves_rain",
+      "texture": "item/leaves_rain"
+    },
+    {
+      "key": "base:leaves_redwood",
+      "texture": "item/leaves_redwood"
+    },
+    {
       "key": "base:leaves_steam",
       "texture": "item/leaves_steam"
+    },
+    {
+      "key": "base:leaves_violet",
+      "texture": "item/leaves_violet"
     },
     {
       "key": "base:limestone",
@@ -1105,6 +1161,10 @@
     {
       "key": "base:log_pine",
       "texture": "item/log_pine"
+    },
+    {
+      "key": "base:log_redwood",
+      "texture": "item/log_redwood"
     },
     {
       "key": "base:log_steam",

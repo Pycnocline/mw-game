@@ -131,9 +131,14 @@ fn stage_only_adds_late_blocks_and_is_repeatable() {
     let d = diffs(3, 6, 0..6);
     assert!(!d.is_empty());
     // 其余差异只有一种：石柱与光源先占了格，洞穴植物让位，该格由植物变成空气（0）或被后期方块占住。
-    assert!(d
-        .iter()
-        .all(|(_, _, now)| late_ids.contains(now) || *now == 0));
+    // 另一种：后期方块占了沙下面的空气格，支撑阶段就不必把沙换成砂岩。
+    let id = |g: &WorldGen, n: fn(&Palette) -> mw_world::BlockId| n(&g.palette).0;
+    let (base, _, _) = worlds(3);
+    let sand = id(&base, |p| p.sand);
+    let sandstone = id(&base, |p| p.decor.sandstone);
+    assert!(d.iter().all(|(_, was, now)| late_ids.contains(now)
+        || *now == 0
+        || (*was == sandstone && *now == sand)));
     for c in [ChunkPos::new(1, 3, -2), ChunkPos::new(-4, 1, 5)] {
         assert_eq!(late.chunk(c), late.chunk(c));
     }

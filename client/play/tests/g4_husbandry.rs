@@ -100,6 +100,10 @@ fn husbandry_feed_unload_restore_produce_breed_and_save() {
             feet.z.floor() as i32,
         );
         let trough_id = g.registry().lookup(TROUGH_BLOCK).unwrap();
+        // 清掉饲槽一带的花草，免得挡住瞄准的射线。
+        for (dx, dz) in (-3..=3).flat_map(|x| (-3..=3).map(move |z| (x, z))) {
+            g.set_block(trough_pos.offset([dx - 2, 0, dz]), mw_world::AIR);
+        }
         g.set_block(trough_pos, trough_id).unwrap();
 
         let p1 = [

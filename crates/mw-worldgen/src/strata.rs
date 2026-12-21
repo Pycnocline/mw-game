@@ -29,7 +29,12 @@ impl Strata {
         let patchy = CAP_PATCH.sample(ctx.seed, x, z) > -40;
         let moss = matches!(
             biome,
-            Biome::Wetland | Biome::SteamForest | Biome::Highland | Biome::Riverbank
+            Biome::Wetland
+                | Biome::SteamForest
+                | Biome::Highland
+                | Biome::Riverbank
+                | Biome::Redwood
+                | Biome::Rainforest
         ) && MOSS_PATCH.sample(ctx.seed, x, z) > 35;
         Strata {
             cap: if dry { d.sandstone } else { d.limestone },

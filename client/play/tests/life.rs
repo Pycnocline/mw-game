@@ -112,6 +112,8 @@ fn falling_into_the_void_kills() {
         if dead {
             break;
         }
+        // 传送后要等区块流入，给后台线程时间。
+        std::thread::sleep(Duration::from_millis(2));
     }
     assert!(dead, "掉出世界应当致死");
 }

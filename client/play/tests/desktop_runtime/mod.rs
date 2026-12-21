@@ -8,17 +8,20 @@ use mw_world::{BlockPos, BlockRegistry, AIR};
 use std::path::PathBuf;
 use std::time::Duration;
 
-struct Save(PathBuf);
+struct Save(PathBuf, i64);
 impl Save {
     fn create(key: &str) -> (Self, VoxelGame) {
+        Self::create_seeded(key, 7)
+    }
+    fn create_seeded(key: &str, seed: i64) -> (Self, VoxelGame) {
         let path = std::env::temp_dir().join(format!("mw-host-{key}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&path);
-        let mut game = VoxelGame::open(Some(path.clone()), 7, cfg()).unwrap();
+        let mut game = VoxelGame::open(Some(path.clone()), seed, cfg()).unwrap();
         run(&mut game, 300);
-        (Self(path), game)
+        (Self(path, seed), game)
     }
     fn reopen(&self, pos: BlockPos) -> VoxelGame {
-        let mut g = VoxelGame::open(Some(self.0.clone()), 7, cfg()).unwrap();
+        let mut g = VoxelGame::open(Some(self.0.clone()), self.1, cfg()).unwrap();
         for _ in 0..2000 {
             g.frame(&Default::default(), 0.);
             if (-3..=3).all(|dx| g.block(pos.offset([dx, 0, 0])).is_some()) {

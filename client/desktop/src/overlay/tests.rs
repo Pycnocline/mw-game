@@ -1,5 +1,4 @@
 //! 叠加界面的测试：命令对真实游戏生效，各种状态的画面画得出来。
-
 use super::{HudInfo, Overlay};
 use crate::{gameui::GameUi, survival::Mode};
 use glam::Vec3;
@@ -7,7 +6,6 @@ use mw_chat::{parse, Submitted};
 use mw_play::VoxelGame;
 use mw_stream::StreamConfig;
 use mw_ui::Settings;
-
 pub(super) fn rig() -> (Overlay, VoxelGame, GameUi) {
     let cfg = StreamConfig {
         radius_h: 2,
@@ -138,6 +136,7 @@ pub(super) fn frame_with2(
     hunger: Option<mw_play::HungerView>,
 ) -> usize {
     let info = HudInfo {
+        biome: "",
         pos: Vec3::new(10.5, 64., -3.2),
         yaw: 1.0,
         pitch: 0.2,
@@ -214,6 +213,7 @@ fn update_explores_the_map_and_right_click_adds_a_waypoint() {
     assert!(explored, "loaded chunks should show up on the map");
     o.map.open_at_player();
     let info = super::hud::HudInfo {
+        biome: "",
         pos: g.player().body.pos,
         yaw: 0.,
         pitch: 0.,

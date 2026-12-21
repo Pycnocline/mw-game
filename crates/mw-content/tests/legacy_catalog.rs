@@ -44,6 +44,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             // 代码追加的算力单元。
             + 1
             + 2
+            // 生态方块：七种地表、赤杉原木、四种树叶、三种花。
+            + 15
             + (507 + 13 + 56 + 45 + 107 + 46 + 223 + 189 - 10)
             + (225 + 6 + 145)
             + (51 + 44 + 49 + 91 + 54 + 91)
@@ -76,11 +78,17 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
 
     for id in original.ids() {
         let old = original.get(id);
-        let expected_id = if id.0 < door_id.0 {
+        let expected_id = if id.0 < door_id.0 - 15 {
             id
         } else {
             // 门和床之外，沙盒目录末尾还有 3 种储块。
             ItemId(id.0 + 2 + 3)
+        };
+        // 生态方块 15 种插在蒸汽木叶之后，排在它后面的旧物品一起后移。
+        let expected_id = if expected_id.0 > items.id("leaves_steam").unwrap().0 {
+            ItemId(expected_id.0 + 15)
+        } else {
+            expected_id
         };
         assert_eq!(items.id(&old.key), Some(expected_id), "{}", old.key);
         let cur = items.get(expected_id);
@@ -105,6 +113,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             .filter(|r| !r.id.starts_with("shardm_") && !r.id.starts_with("shard_"))
             // 储块拆回材料只是多一个来源。
             .filter(|r| !r.id.ends_with("_from_block"))
+            // 赤杉原木同样劈成木板。
+            .filter(|r| r.id != "plank_from_redwood")
             .map(|r| recipe_signature(&items, r))
             .collect();
         let old_makers: Vec<_> = old_recipes
@@ -116,6 +126,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         let uses: Vec<_> = recipes
             .uses(expected_id)
             .into_iter()
+            .filter(|r| r.id != "plank_from_redwood")
             .filter(|r| {
                 // 机器壳的暂定配方只是新增用途，旧物品的旧用途一项不少。
                 let is_new_use = r.id.starts_with("shardm_")
@@ -162,7 +173,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     );
     assert_eq!(
         recipes.all().len(),
-        old_recipes.all().len() + 3 + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5 + 63 + 6 + 5 - 4
+        // 末尾的 1 是赤杉原木劈木板。
+        1 + old_recipes.all().len() + 3 + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5 + 63 + 6 + 5 - 4
             // 四种组件七档各一条装配机、一条组件线配方，再加首件菌种样本 1 条
             + 4 * 7 * 2 + 1
             // 蜂巢离心 17 条里产出已登记的 14 条（乳白蜂巢出鲜奶、油润蜂巢出植物油、酒香蜂巢出乙醇，三者的产出未登记，见 comb_recipes 测试）
@@ -195,7 +207,10 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         .all()
         .iter()
         .filter(|r| {
-            !matches!(r.id.as_str(), "wooden_door" | "torch_from_charcoal" | "bed")
+            !matches!(
+                r.id.as_str(),
+                "wooden_door" | "torch_from_charcoal" | "bed" | "plank_from_redwood"
+            )
                 && !r.id.starts_with("shard_")
                 && !r.id.starts_with("shardm_")
                 // 储块的压制与拆回。
@@ -247,8 +262,8 @@ fn bare_sandbox_and_extensions_do_not_cross_register() {
     assert!(regions.id("press").is_none());
     assert!(regions.id("vault_term").is_none());
     // 装配另一个世界不能污染已存在的沙盒。
-    assert_eq!(items.len(), 92);
-    assert_eq!(recipes.all().len(), 32);
+    assert_eq!(items.len(), 107);
+    assert_eq!(recipes.all().len(), 33);
 }
 
 #[test]

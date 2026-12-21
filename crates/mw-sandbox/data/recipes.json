@@ -23,6 +23,17 @@
    }
   },
   {
+   "id": "plank_from_redwood",
+   "station": "hand",
+   "shapeless": [
+    "log_redwood"
+   ],
+   "output": {
+    "item": "plank",
+    "count": 4
+   }
+  },
+  {
    "id": "plank_from_pine",
    "station": "hand",
    "shapeless": [
