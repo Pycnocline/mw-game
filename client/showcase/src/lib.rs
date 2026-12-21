@@ -12,6 +12,7 @@
 //! - [`wells`]：流体田分区，水田上的抽水站持续出水。
 //! - [`lines`]：物流分区，设备之间用物品管相连。
 //! - [`kiln`]：窑炉分区，多方块窑体加热出料。
+//! - [`plants`]：大型发电设备分区，焚烧炉与汽轮机多方块向发电缓冲出电。
 //! - [`vault`]：库网分区，盘架、线路、终端联网。
 //! - [`coverage`]：玩法包与分区的对照检查。
 //! - [`report`]：写出分区坐标说明。
@@ -26,6 +27,7 @@ pub mod garden;
 pub mod kiln;
 pub mod lines;
 pub mod mega;
+pub mod plants;
 pub mod report;
 pub mod vault;
 pub mod wells;

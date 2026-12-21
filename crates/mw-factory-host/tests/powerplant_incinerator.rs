@@ -57,6 +57,15 @@ impl Site {
         assert!(self.flush_dropping().is_empty());
     }
 
+    /// 单机的事件入口：同一批事件走 `on_events_with_chests`。
+    fn flush_single_player(&mut self) {
+        let events = self.world.drain_events();
+        let back =
+            self.state
+                .on_events_with_chests(&self.world, &events, &events, &mut self.chests);
+        assert!(back.is_empty());
+    }
+
     fn flush_dropping(&mut self) -> Vec<mw_machine::Dropped> {
         let events = self.world.drain_events();
         self.state.on_events(&self.world, &events, &mut self.chests)
@@ -275,4 +284,17 @@ fn without_waste_the_plant_gives_no_power() {
         .read_machine(at([3, 0, 1]), |m| m.output.count(dust))
         .unwrap();
     assert_eq!(made, 0);
+}
+
+#[test]
+fn the_single_player_event_path_forms_the_plant_too() {
+    let mut s = Site::open(None);
+    s.build();
+    // 上面 build 走服务端入口；这里把同样的方块再经单机入口拆掉重搭一遍，成形数要回到 1。
+    s.put([0, 0, 0], "incinerator_large_liner_t3");
+    s.flush_single_player();
+    assert_eq!(s.state.powerplants.count(), 0);
+    s.put([0, 0, 0], "incinerator_large_controller_t3");
+    s.flush_single_player();
+    assert_eq!(s.state.powerplants.count(), 1);
 }

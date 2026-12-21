@@ -33,6 +33,13 @@ impl FactoryState {
             |pos| structures.formed_info(pos),
         );
         out.extend(self.thermal.take_dropped());
+        self.powerplants.apply(
+            &mut self.industry.shop.factory,
+            world,
+            device_events,
+            |pos| structures.formed_info(pos),
+        );
+        self.powerplants.relink(&self.industry.shop.factory);
         out.extend(self.industry.run_pipes_with_chests(
             world,
             &mut self.conduits,
@@ -51,6 +58,7 @@ impl FactoryState {
         phase: impl FnMut(&'static str) + Send,
     ) -> Result<(), String> {
         self.thermal.relink(&self.industry.shop.factory);
+        self.powerplants.relink(&self.industry.shop.factory);
         let target = self.industry.now_ms().saturating_add(dt_ms);
         if let Some(wells) = &self.industry.wells {
             wells.settle_to(target);
