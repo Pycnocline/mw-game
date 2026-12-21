@@ -1,0 +1,490 @@
+{
+ "group": "bio-cls-supply-later-1",
+ "entries": [
+  {
+   "id": "base:vinegar",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "category": "seasoning",
+    "changes_satiety": false,
+    "class": "supply",
+    "counts_nutrition": false,
+    "from": "ethanol",
+    "method": "acetic_fermentation",
+    "optional_for": [
+     "pickle"
+    ],
+    "recipe_book_variant": true,
+    "role": "seasoning",
+    "satiety": 0
+   }
+  },
+  {
+   "id": "base:produce_coffee",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "category": "drink_material",
+    "class": "supply",
+    "edible": false,
+    "next": "base:coffee_ground",
+    "role": "produce",
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:produce_tea",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "category": "drink_material",
+    "class": "supply",
+    "edible": false,
+    "next": "base:tea_dried",
+    "role": "produce",
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:produce_hops",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "brews_into": "hop_barley_ale",
+    "brews_with": "base:produce_barley",
+    "category": "brewing",
+    "class": "supply",
+    "ingredient_only": true,
+    "role": "produce",
+    "satiety": 0,
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:produce_grape",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "group": "produce",
+    "role": "produce",
+    "satiety": 1,
+    "source": "harvest",
+    "uses": [
+     "wine",
+     "base:dried_grape"
+    ]
+   }
+  },
+  {
+   "id": "base:produce_cane",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "category": "sugar_and_fiber",
+    "class": "supply",
+    "edible": false,
+    "juice_gives": "sugar",
+    "residue_to": "base:wood_pulp",
+    "role": "produce",
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:produce_flax",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "category": "fiber",
+    "class": "supply",
+    "edible": false,
+    "role": "produce",
+    "seed_press": "plant_oil",
+    "source": "harvest",
+    "spun_by": "base:spinner",
+    "yarn_per_fiber_milli": 1500
+   }
+  },
+  {
+   "id": "base:produce_bamboo",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "extra_on_harvest": "bamboo_pole",
+    "group": "produce",
+    "role": "produce",
+    "satiety": 1,
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:produce_cactus",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "group": "produce",
+    "press_extra_water_eighth": 1,
+    "role": "produce",
+    "satiety": 1,
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:produce_glowcap",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "category": "light",
+    "class": "supply",
+    "edible": false,
+    "ground_for": "glow_paint",
+    "placed_light_level": 6,
+    "role": "produce",
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:produce_cocoa",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "category": "dessert_material",
+    "class": "supply",
+    "edible": false,
+    "next": "base:cocoa_powder",
+    "role": "produce",
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:produce_peanut",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "group": "produce",
+    "role": "produce",
+    "satiety": 2,
+    "source": "harvest",
+    "uses": [
+     "plant_oil",
+     "biscuit",
+     "sweet_snack"
+    ]
+   }
+  },
+  {
+   "id": "base:produce_cucumber",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "group": "produce",
+    "pickle_main": true,
+    "role": "produce",
+    "satiety": 1,
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:produce_garlic",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "category": "seasoning",
+    "class": "supply",
+    "ingredient_only": true,
+    "optional_for": [
+     "stir_fry",
+     "pickle"
+    ],
+    "role": "produce",
+    "satiety": 0,
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:sapling_nut",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "climate_from": "cool",
+    "climate_to": "warm",
+    "fruit_trait_high_each_harvest": "base:nut",
+    "main_output": "base:nut",
+    "role": "sapling",
+    "temp_tol": {
+     "center": "temperate",
+     "tol": 1
+    }
+   }
+  },
+  {
+   "id": "base:nut",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "group": "produce",
+    "role": "produce",
+    "satiety": 2,
+    "source": "nut_tree",
+    "uses": [
+     "plant_oil",
+     "biscuit",
+     "sweet_snack"
+    ]
+   }
+  },
+  {
+   "id": "base:sapling_citrus",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "climate_from": "warm",
+    "climate_to": "hot",
+    "fruit_trait_high_each_harvest": "base:citrus",
+    "main_output": "base:citrus",
+    "role": "sapling",
+    "temp_tol": {
+     "center": "warm",
+     "tol": 1
+    }
+   }
+  },
+  {
+   "id": "base:citrus",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "group": "produce",
+    "role": "produce",
+    "satiety": 1,
+    "source": "citrus_tree",
+    "uses": [
+     "candied",
+     "frozen_dessert",
+     "skewer"
+    ]
+   }
+  },
+  {
+   "id": "base:peat",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "boosts": [
+     "shroom",
+     "base:produce_glowcap"
+    ],
+    "class": "supply",
+    "cycle_cut_pct": 20,
+    "fuel_value_owner": "power",
+    "hand_fuel": true,
+    "ingredient_of": "bog_soil",
+    "made_from": {
+     "compost_extra_minutes": 12,
+     "water": 1
+    },
+    "role": "material"
+   }
+  },
+  {
+   "id": "base:ash_plant",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "burns": [
+     "fiber",
+     "forage",
+     "sawdust"
+    ],
+    "class": "supply",
+    "fertilizer_equiv_eighth": 1,
+    "made_in": [
+     "furnace",
+     "campfire"
+    ],
+    "role": "material"
+   }
+  },
+  {
+   "id": "base:sawdust",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "byproduct_of": "base:saw_bench",
+    "class": "supply",
+    "feeds": [
+     "fiber_decomposer"
+    ],
+    "fuel_primer": true,
+    "pressed_into": "base:wood_pulp",
+    "role": "material"
+   }
+  },
+  {
+   "id": "base:wood_pulp",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "supply",
+    "from": [
+     "wood_chips",
+     "cane_residue"
+    ],
+    "needs_water": true,
+    "pressed_into": "base:paper",
+    "role": "material"
+   }
+  },
+  {
+   "id": "base:paper",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "supply",
+    "consumer_owner": "research",
+    "from": "base:wood_pulp",
+    "ingredient_of": [
+     "data_card",
+     "appraisal_record"
+    ],
+    "role": "material"
+   }
+  },
+  {
+   "id": "base:lunch_box",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "accepts": "cooked_dishes_only",
+    "class": "supply",
+    "eat_order": "slot_order_unseen_first",
+    "handheld": true,
+    "role": "container",
+    "slots": 9,
+    "use_case": "expedition_meal"
+   }
+  },
+  {
+   "id": "base:produce_leek",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "group": "produce",
+    "ingredient": true,
+    "role": "produce",
+    "satiety": 1,
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:produce_beet",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "group": "produce",
+    "juice_gives": "base:sugar",
+    "role": "produce",
+    "satiety": 1,
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:produce_barley",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "group": "grain",
+    "mills_into": "base:flour_barley",
+    "role": "produce",
+    "satiety": 2,
+    "source": "harvest",
+    "uses": [
+     "mill",
+     "brew"
+    ]
+   }
+  },
+  {
+   "id": "base:produce_cotton",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "category": "fiber",
+    "class": "supply",
+    "edible": false,
+    "role": "produce",
+    "source": "harvest",
+    "spun_by": "base:spinner"
+   }
+  },
+  {
+   "id": "base:produce_sunseed",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "category": "oil",
+    "class": "supply",
+    "edible": false,
+    "press_gives": "plant_oil",
+    "role": "produce",
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:produce_herb",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "category": "seasoning",
+    "class": "supply",
+    "dried_gives": "base:spice_herb",
+    "ingredient_only": true,
+    "role": "produce",
+    "satiety": 0,
+    "source": "harvest"
+   }
+  }
+ ]
+}
