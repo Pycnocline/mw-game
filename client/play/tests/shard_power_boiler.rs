@@ -115,3 +115,86 @@ fn roofed_wind_hub_gives_nothing() {
         assert_eq!(hub_output(&ind), 0, "头顶有顶盖，风进不来");
     }
 }
+
+/// 按键名找游戏里的流体编号（编号随流体表增长，不写死）。
+fn fluid_id(ind: &Industry, key: &str) -> u32 {
+    (0..400).find(|&i| ind.fluid_key(i) == Some(key)).unwrap()
+}
+
+fn tank_amount(ind: &Industry, out: bool) -> u32 {
+    ind.read_machine(at(0), |m| {
+        let t = if out { &m.tanks_out[0] } else { &m.tanks_in[0] };
+        t.read().unwrap().amount()
+    })
+    .unwrap()
+}
+
+fn rig(block: &str, fill: &[(usize, u32, u32)]) -> Industry {
+    let g = game();
+    let mut ind = Industry::new(g.registry()).unwrap();
+    let (world, events) = row(&g, &[(0, block)]);
+    ind.apply(&world, &events);
+    ind.with_machine(at(0), |m| {
+        for &(tank, fluid, ml) in fill {
+            m.tanks_in[tank].write().unwrap().fill(fluid, ml).unwrap();
+        }
+    })
+    .unwrap();
+    ind
+}
+
+#[test]
+fn steam_tank_passes_steam_through_a_buffer() {
+    let mut ind = rig("base:steam_tank_t0", &[(0, STEAM, 1000)]);
+    run(&mut ind, 200, 0.1);
+    assert_eq!(
+        tank_amount(&ind, true),
+        1000,
+        "十秒内一千毫升蒸汽全部进了输出罐"
+    );
+    assert_eq!(tank_amount(&ind, false), 0);
+}
+
+#[test]
+fn liquid_boiler_burns_fuel_oil_for_steam() {
+    let oil_id = fluid_id(&rig("base:steam_tank_t0", &[]), "fuel_oil");
+    let mut ind = rig(
+        "base:boiler_firebox_liquid_t2",
+        &[(0, WATER, 2400), (1, oil_id, 80)],
+    );
+    run(&mut ind, 450, 0.1);
+    assert_eq!(
+        tank_amount(&ind, true),
+        2400,
+        "两批各 1200 毫升蒸汽，每批二十秒"
+    );
+    let oil = ind
+        .read_machine(at(0), |m| m.tanks_in[1].read().unwrap().amount())
+        .unwrap();
+    assert_eq!(oil, 0, "每批耗燃油 40 毫升");
+}
+
+#[test]
+fn relief_valve_vents_steam_without_output() {
+    let mut ind = rig("base:steam_relief_valve_t0", &[(0, STEAM, 3000)]);
+    run(&mut ind, 100, 0.1);
+    assert_eq!(tank_amount(&ind, false), 0, "十秒放空三千毫升");
+}
+
+#[test]
+fn solar_still_makes_distilled_water_slowly() {
+    let mut ind = rig("base:solar_still_t0", &[]);
+    let distilled = fluid_id(&ind, "distilled_water");
+    run(&mut ind, 300, 0.1);
+    assert_eq!(
+        tank_amount(&ind, true),
+        300,
+        "每十秒一百毫升，三十秒三百毫升"
+    );
+    let kind = ind
+        .read_machine(at(0), |m| {
+            m.tanks_out[0].read().unwrap().contents().map(|c| c.0)
+        })
+        .unwrap();
+    assert_eq!(kind, Some(distilled));
+}

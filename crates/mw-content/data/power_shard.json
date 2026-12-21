@@ -503,6 +503,76 @@
    "tanks_out": [
     2400
    ]
+  },
+  {
+   "block": "base:steam_tank_t0",
+   "station": "steam_tank",
+   "tier": 0,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 0,
+   "tanks_in": [
+    10000
+   ],
+   "tanks_out": [
+    10000
+   ]
+  },
+  {
+   "block": "base:water_pump_t0",
+   "station": "water_pump_t0",
+   "tier": 0,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 0,
+   "tanks_in": [],
+   "tanks_out": [
+    2000
+   ]
+  },
+  {
+   "block": "base:solar_still_t0",
+   "station": "solar_still",
+   "tier": 0,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 0,
+   "tanks_in": [],
+   "tanks_out": [
+    2000
+   ]
+  },
+  {
+   "block": "base:boiler_firebox_liquid_t2",
+   "station": "boiler_liquid",
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 0,
+   "tanks_in": [
+    4800,
+    2000
+   ],
+   "tanks_out": [
+    4800
+   ]
+  },
+  {
+   "block": "base:steam_relief_valve_t0",
+   "station": "steam_relief",
+   "tier": 0,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 0,
+   "tanks_in": [
+    4000
+   ],
+   "tanks_out": []
   }
  ],
  "fluid_recipes": [
@@ -576,6 +646,86 @@
     ]
    ],
    "time_ms": 18000,
+   "energy": 0
+  },
+  {
+   "key": "steam_buffer",
+   "station": "steam_tank",
+   "inputs": [
+    [
+     "steam",
+     100
+    ]
+   ],
+   "outputs": [
+    [
+     "steam",
+     100
+    ]
+   ],
+   "time_ms": 100,
+   "energy": 0
+  },
+  {
+   "key": "pump_water_t0",
+   "station": "water_pump_t0",
+   "inputs": [],
+   "outputs": [
+    [
+     "water",
+     500
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 0,
+   "source": true
+  },
+  {
+   "key": "still_water",
+   "station": "solar_still",
+   "inputs": [],
+   "outputs": [
+    [
+     "distilled_water",
+     100
+    ]
+   ],
+   "time_ms": 10000,
+   "energy": 0
+  },
+  {
+   "key": "boil_fuel_oil",
+   "station": "boiler_liquid",
+   "inputs": [
+    [
+     "water",
+     1200
+    ],
+    [
+     "fuel_oil",
+     40
+    ]
+   ],
+   "outputs": [
+    [
+     "steam",
+     1200
+    ]
+   ],
+   "time_ms": 20000,
+   "energy": 0
+  },
+  {
+   "key": "vent_steam",
+   "station": "steam_relief",
+   "inputs": [
+    [
+     "steam",
+     1000
+    ]
+   ],
+   "outputs": [],
+   "time_ms": 2000,
    "energy": 0
   }
  ]
