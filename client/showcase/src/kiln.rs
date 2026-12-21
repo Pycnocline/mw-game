@@ -1,7 +1,7 @@
 //! 窑炉分区：控制器、三圈耐火砖外壁和电力端口组成的多方块窑体，连上发电机后加热、出料，
 //! 旁边的冷却架同时计时。窑体要成形、有产出、存档重读后继续跑才算通过。
 
-use crate::ctx::{advance_ms, goto, put, revive, settle};
+use crate::ctx::{advance_ms, goto, put, revive, settle, wait_loaded};
 use crate::ZoneReport;
 use mw_play::VoxelGame;
 use mw_runtime::RawCmd;
@@ -10,12 +10,12 @@ use mw_world::{BlockPos, BlockRegistry};
 /// 每次下的订单数：一张订单出一批料，多下几张让窑持续开工。
 const ORDERS: usize = 30;
 
-/// 窑炉区的控制器位置。窑体外壁向两侧各伸一格，z 取 8 让整座窑落在同一个区块里：
-/// 跨区块边界的窑读档后在单机里不成形，见 后续 Issue。
+/// 窑炉区的控制器位置。窑体外壁向两侧各伸一格，z 取 0 让外壁跨 z=-1 的相邻区块，
+/// 同时检验跨区块的多方块读档后仍成形。
 pub const AT: BlockPos = BlockPos {
     x: 250,
     y: 65,
-    z: 8,
+    z: 0,
 };
 
 fn command(
@@ -118,6 +118,10 @@ pub fn check(game: &mut VoxelGame, label: &str) -> String {
 /// 读档后再推进，出料数要继续增加。
 pub fn verify(game: &mut VoxelGame) -> Result<String, String> {
     goto(game, AT)?;
+    // 窑体跨 z=-1 的相邻区块：读档后那一块比控制器所在区块晚流入，成形要等它到齐。
+    for d in mw_play::kiln_bricks() {
+        wait_loaded(game, AT.offset(d))?;
+    }
     settle(game, 30);
     let before = game
         .production_snapshot()

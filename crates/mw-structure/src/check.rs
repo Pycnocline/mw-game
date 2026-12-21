@@ -88,7 +88,15 @@ fn issues(
             } => (allowed, *optional),
         };
         let found = world.block(pos);
-        let ok = found.is_some_and(|b| allowed.contains(&b) || (optional && b == AIR));
+        // 可空的外壳格是装饰（烟囱）：放了允许的方块就成为结构的一部分，别的方块（山坡里的石头、
+        // 邻近的建筑）不碍事，只是不算它的一部分。可空的口位仍只认空气或口方块。
+        let ok = found.is_some_and(|b| {
+            allowed.contains(&b)
+                || match &c.slot {
+                    Slot::Shell { .. } => optional,
+                    Slot::Port { .. } => optional && b == AIR,
+                }
+        });
         if !ok {
             out.push(Issue {
                 pos,
@@ -119,6 +127,19 @@ pub fn check(bp: &Blueprint, origin: BlockPos, world: &dyn BlockAccess) -> Check
                 all.insert(origin);
                 for c in &cells {
                     let pos = at(origin, facing, c.at);
+                    if let Slot::Shell {
+                        allowed,
+                        optional: true,
+                    } = &c.slot
+                    {
+                        // 可空的外壳格里是别的方块：不属于这个结构。
+                        if !world
+                            .block(pos)
+                            .is_some_and(|b| allowed.contains(&b) || b == AIR)
+                        {
+                            continue;
+                        }
+                    }
                     all.insert(pos);
                     if let Slot::Port { kind, .. } = &c.slot {
                         // An empty optional port is not a port yet.

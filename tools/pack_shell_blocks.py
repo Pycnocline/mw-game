@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 
 from pack_plant_parts import plant_entry, plant_look, plant_twins, window_entry
-from pack_plant_plate import plate_entry
+from pack_plant_plate import plate_brick_entry, plate_entry
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT = ROOT / "crates" / "mw-content"
@@ -72,7 +72,8 @@ def shell_blocks():
                 "front": tex + "_front", "side": tex + "_side", "up": tex + "_top", "down": tex + "_top"}})
     for key, entry in extra_blocks().items():
         out.setdefault(key, entry)
-    out.setdefault("plate_casing", plate_entry())  # whole-plate look, never placed
+    out.setdefault("plate_casing", plate_entry())  # whole-plate looks, never placed
+    out.setdefault("plate_brick", plate_brick_entry())
     for key, entry in plant_twins().items():  # `_ready` / `_lit` twins of the glow parts
         out.setdefault(key, entry)
     return out
