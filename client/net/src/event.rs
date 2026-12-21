@@ -80,6 +80,8 @@ pub enum SessionEvent {
     },
     /// 可见生物和权威环境。
     Wildlife(WildlifeView),
+    /// 玩家附近管里在途货的位置，每次都是完整的一份。
+    PipeCargo(Vec<mw_network::authority::CargoMark>),
     /// 区块撤权或卸载，丢弃对应的本地显示。
     ChunkRevoked {
         /// 失效的场景坐标。

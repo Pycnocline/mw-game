@@ -6,6 +6,7 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod cargo_mark;
 mod chest_sync;
 mod chunks;
 mod configure;
@@ -29,6 +30,7 @@ mod use_block;
 mod window;
 mod window_codec;
 
+pub use cargo_mark::{item_color, CargoMark};
 pub use chest_sync::{ChestSource, ChestSync, SourceSlot, WriteBack};
 pub use fuel::GeneratorFuel;
 pub use industry::Industry;

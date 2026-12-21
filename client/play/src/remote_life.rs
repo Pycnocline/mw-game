@@ -40,6 +40,9 @@ pub(crate) struct RemoteLife {
     revision: u64,
     serial: u64,
     alpha: f32,
+    /// 服务端最近回来的管里在途货位置。
+    #[cfg(feature = "factory")]
+    pub(crate) cargo: Vec<mw_factory_host::CargoMark>,
 }
 impl RemoteLife {
     pub(crate) fn instances(&self, alpha: f32) -> Vec<ActorRenderInstance> {

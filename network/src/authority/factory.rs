@@ -243,6 +243,8 @@ mod clock;
 mod domain;
 pub(super) use domain::{current_rev, redo};
 #[cfg(test)]
+mod cargo_codec_tests;
+#[cfg(test)]
 mod clock_tests;
 #[cfg(test)]
 mod domain_tests;

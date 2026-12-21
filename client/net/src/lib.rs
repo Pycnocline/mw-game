@@ -12,7 +12,7 @@ pub use mw_network::authority::{
     RequirementMismatch, SemVer, ServerCommandOutcome, ServerCommandReceipt, ENGINE_VERSION,
     LOOK_NONE,
 };
-pub use mw_network::authority::{PlayerPose, VisiblePlayer};
+pub use mw_network::authority::{CargoMark, PlayerPose, VisiblePlayer};
 pub use mw_network::dimension::DimScope;
 pub use mw_network::sync::SceneDrop;
 pub use mw_network::{trust::Trust, Mode, Transport};

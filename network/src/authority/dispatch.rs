@@ -83,6 +83,7 @@ pub(super) enum SimRequest {
         pos: [i32; 3],
         reply: oneshot::Sender<Result<super::factory_query::MachineSnapshot>>,
     },
+    CargoQuery(super::cargo_query::Query),
 }
 
 pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
@@ -209,6 +210,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
                 .and_then(|r| r);
             let _ = reply.send(res);
         }
+        SimRequest::CargoQuery(q) => q.respond(st),
         SimRequest::DeathQuery {
             ticket,
             after,

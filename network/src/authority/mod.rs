@@ -7,6 +7,7 @@ mod act_views;
 mod block_table;
 mod boundary;
 mod boundary_dims;
+mod cargo_query;
 mod chat;
 mod chat_hub;
 mod chest_query;
@@ -16,6 +17,7 @@ mod chests_legacy;
 mod chests_migrate;
 mod chests_view;
 mod client;
+mod client_cargo;
 mod client_chat;
 mod client_chest;
 mod client_death;
@@ -107,6 +109,8 @@ mod wildlife;
 pub(crate) use wildlife::REQUEST as WILDLIFE_REQUEST;
 pub use wildlife::{WildActor, WildlifeClient, WildlifeLimits, WildlifeView};
 
+pub(crate) use cargo_query::CARGO_REQUEST;
+pub use cargo_query::{decode_marks, encode_marks, MAX_MARKS};
 pub use chat::{
     validate_chat_text, ChatBatch, ChatKind, ChatMessage, ChatSendAck, MAX_CHAT_BYTES,
     MAX_CHAT_HISTORY, MAX_CHAT_POLL,
@@ -126,6 +130,7 @@ pub use handshake::HandshakeReply;
 pub(crate) use handshake::REQUIREMENTS_REQUEST;
 pub use inv_query::InvSnapshot;
 pub(crate) use inv_query::INV_REQUEST;
+pub use mw_factory_host::CargoMark;
 pub use mw_runtime::{
     PackManifest, PackRequirements, RequiredPack, RequirementMismatch, SemVer, ENGINE_VERSION,
 };

@@ -122,3 +122,22 @@ fn node_cargo_in_the_pipe_replays_to_the_same_ledger() {
         assert_eq!(totals(host, &st.chests.containers), want, "{at} 毫秒");
     }
 }
+
+#[test]
+fn the_host_reports_node_cargo_with_cells_and_the_wire_round_trips_it() {
+    use crate::authority::{decode_marks, encode_marks};
+    let mut server = server_chests();
+    let mut host = line_host();
+    for now in (0..=1_500).step_by(STEP_MS as usize) {
+        host.step_chests(&snapshot(), &revs(), now, &mut server)
+            .unwrap();
+    }
+    let marks = host.pipe_cargo();
+    assert_eq!(marks.len(), 1, "一包货在管里");
+    assert_eq!(marks[0].cell, arr(PIPE_A));
+    assert_eq!(marks[0].from, Some(arr(NODE)), "第一格从节点来");
+    assert_eq!(marks[0].to, Some(arr(PIPE_B)));
+    assert_eq!((marks[0].permille, marks[0].count), (500, 4));
+    let wire = encode_marks(&marks).unwrap();
+    assert_eq!(decode_marks(&wire).unwrap(), marks);
+}

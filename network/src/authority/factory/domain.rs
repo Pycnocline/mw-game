@@ -61,6 +61,11 @@ impl FactoryHost {
             })
     }
 
+    /// 管里所有在途货的画面位置。
+    pub(in crate::authority) fn pipe_cargo(&self) -> Vec<mw_factory_host::CargoMark> {
+        self.state.industry.pipe_cargo_marks()
+    }
+
     /// 核对用的只读视图。
     pub(in crate::authority) fn view(&self) -> FactoryView<'_> {
         FactoryView::new(&self.state, self.rev)
