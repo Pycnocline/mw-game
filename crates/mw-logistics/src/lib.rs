@@ -13,6 +13,7 @@
 //! | [`fluid`] | fluid line in whole millilitres | a [`store::Tank`] at each end |
 //! | [`pump`] | hand, clockwork and motor extraction | [`pump::Power`] for motors |
 //! | [`junction`] | splitter and sorter exit choice | the caller says which exits have room |
+//! | [`net_tree`], [`tree_link`] | scan and run a branching pipe run (forks, sorters) | one `ItemStore` per endpoint |
 //! | [`route`] | route finding and channel sharing traits | [`route::Topology`] |
 //! | [`tier`] | speed and heat limits from material tier | nothing, rules swap via `PipeRules` |
 //! | [`conduit`] | block names, tier and family of each conduit block | a world block registry |
@@ -68,6 +69,7 @@ pub mod tag_codec;
 pub mod tag_look;
 pub mod tag_machine;
 pub mod tier;
+pub mod tree_link;
 pub mod view;
 pub mod voxel;
 

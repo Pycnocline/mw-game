@@ -60,12 +60,21 @@
 2026-12-20 Jerry 选定“先做网络引擎再接线”。分叉和分拣之前只有核心规则（`junction`、`logistics_early_pipes`），没有接进世界。接线分几个 PR，每步独立可审：
 
 1. **扫描（已做）**：`mw-logistics::net_tree::scan_tree` 读同一份世界与标签，认出带岔口（连着三个及以上同类管线格的格子）的树形管网，输出按固定顺序排列的段：干线从源端点旁的叶子格开始，到岔口或目标端点为止；岔口自己不在段里，相邻岔口之间是空段。规则：必须是树（有环拒绝）；每个叶子格恰好贴一个端点；源取容器优先、其次坐标较小的叶子端点，其余叶子端点都是目标。没有岔口的交还 `net::scan`。
-2. **运行**：`TreeLink` 把每段做成一条 `Line`，岔口做成一格缓冲加 `Junction` 轮流指针，整张网只作为一个工厂时钟客户端，按全局事件时间推进，所以切步长不影响结果。岔口按出口面编号轮流，跳过入口占用的出口，指针存档。
+2. **运行（已做）**：`TreeLink` 把每段做成一条 `Line`，岔口做成一格缓冲加 `Junction` 轮流指针，整张网只作为一个工厂时钟客户端，按全局事件时间推进，所以切步长不影响结果。岔口按出口面编号轮流，跳过入口占用的出口，指针存档。
 3. **存档与重建**：在途货物按路线键存档，沿用 `Route` 的档位字节编码；管网变了先把在途货物退回源端，放不下的交给调用方。
 4. **接线与方块**：`pipe_fork`、`pipe_sorter` 放下后作为岔口，分拣名单每面最多 6 项，用窗口配置；`mw-mod-logistics::site` 的 `Pipes` 在直链之外多管树形网。
 5. **其余管件**：`pipe_filter`、`pipe_limiter`、`pipe_extractor`（含手摇柄、发条盒、小型动力机）、`transfer_node`，各自带配置窗口。
 
 验收样例（第 2 步起补）：箱子经三通接两台机器，5 包货按 1、2、1、2、1 轮流分配；一路机器满了全部改走另一路；切不同步长结果一致；拆岔口后货物退回源箱。
+
+### 引擎接口（第 2 步已定）
+
+- `net_tree::scan_tree(world, blocks, tags, ends, seed) -> Result<Tree, TreeError>`：见第 1 步。`TreeLink::target_cells(&tree)` 给出目标端点方块，顺序固定。
+- `tree_link::TreeLink::new(&tree, source_store, target_stores) -> Result<TreeLink, Blocked>`：源和每个目标各一个 `Shared<dyn ItemStore>`，目标按 `target_cells` 的顺序。它实现 `PowerClient`（不要电），挂到工厂上与 `ItemLink` 一样。
+- `set_list(fork_cell, exit_index, Vec<ItemId>) -> bool`：给分拣管的某个出口设白名单（至多 6 项）；不设名单就是分叉管（出口按顺序轮流）。出口序号是该岔口各出口段在 `Tree.segments` 里的先后。
+- `capture() -> TreeState` / `restore(TreeState)`：在途货物与岔口指针；形状不同则拒绝。`drain()` 取出全部货物供重建时退回源端。`in_transit()` 供界面与测试。
+- 规则：岔口只在出口线入口空闲时选它，名单优先于轮流，轮流指针存档；出口线末端放不下的货物留在线里，不丢。岔口格自己不耗时（相邻岔口之间的空段用下游岔口格的档位计时）。
+- 还没做：存档域编码（第 3 步）、世界里的重建与方块（第 4 步）、过滤管等其余管件（第 5 步）。
 
 ## 入口过滤
 
