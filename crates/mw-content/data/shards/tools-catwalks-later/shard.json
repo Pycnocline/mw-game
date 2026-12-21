@@ -1,0 +1,27 @@
+{
+ "group": "tools-catwalks-later",
+ "entries": [
+  {"id": "base:scaffold", "kind": "block", "tier": 0, "fields": {"class": "temporary", "climbable": true, "standable": true, "place": "stack_up_from_top", "dig_bare_hand": "whole_column", "refund": "scaffold_only"}},
+  {"id": "base:boardwalk_plank", "kind": "block", "tier": 0, "fields": {"class": "walkway", "attach": "cliff_wall", "speed_bonus_permille": 0}},
+  {"id": "base:rope_bridge", "kind": "block", "tier": 0, "fields": {"class": "walkway", "walkable": true, "sways": true, "parts": ["rope", "plank"]}},
+  {"id": "base:fence_wood", "kind": "block", "tier": 0, "fields": {"class": "fence", "height_milli": 1500, "jumpable": false, "auto_connect": ["fence", "wall"], "see_through": false}},
+  {"id": "base:fence_steel", "kind": "block", "tier": 2, "fields": {"class": "fence", "height_milli": 1500, "jumpable": false, "auto_connect": ["fence", "wall"], "see_through": true}},
+  {"id": "base:ladder_wood", "kind": "block", "tier": 0, "fields": {"class": "ladder", "attach": "wall", "place": "stack_up"}},
+  {"id": "base:rope_ladder", "kind": "block", "tier": 0, "fields": {"class": "ladder", "hangs_from": "above", "collect": "whole_from_bottom", "collect_with": ["bare_hand", "wrench"], "use": ["cliff_descent", "cave_descent"]}},
+  {"id": "base:catwalk_iron", "kind": "block", "tier": 1, "fields": {"class": "catwalk", "thin_plate": true, "material": "iron"}},
+  {"id": "base:catwalk_steel", "kind": "block", "tier": 3, "fields": {"class": "catwalk", "thin_plate": true, "material": "steel"}},
+  {"id": "base:catwalk_titanium", "kind": "block", "tier": 4, "fields": {"class": "catwalk", "thin_plate": true, "material": "titanium"}},
+  {"id": "base:catwalk_rail_iron", "kind": "block", "tier": 1, "fields": {"class": "catwalk_rail", "auto_connect": "adjacent_catwalk", "wrench": "toggle_one_side", "material": "iron"}},
+  {"id": "base:catwalk_rail_steel", "kind": "block", "tier": 3, "fields": {"class": "catwalk_rail", "auto_connect": "adjacent_catwalk", "wrench": "toggle_one_side", "material": "steel"}},
+  {"id": "base:catwalk_rail_titanium", "kind": "block", "tier": 4, "fields": {"class": "catwalk_rail", "auto_connect": "adjacent_catwalk", "wrench": "toggle_one_side", "material": "titanium"}},
+  {"id": "base:catwalk_ladder_iron", "kind": "block", "tier": 1, "fields": {"class": "catwalk_ladder", "joins_catwalk": true, "material": "iron"}},
+  {"id": "base:catwalk_ladder_steel", "kind": "block", "tier": 3, "fields": {"class": "catwalk_ladder", "joins_catwalk": true, "material": "steel"}},
+  {"id": "base:catwalk_ladder_titanium", "kind": "block", "tier": 4, "fields": {"class": "catwalk_ladder", "joins_catwalk": true, "material": "titanium"}},
+  {"id": "base:catwalk_stair_iron", "kind": "block", "tier": 1, "fields": {"class": "catwalk_stair", "joins": "upper_and_lower_catwalk", "material": "iron"}},
+  {"id": "base:catwalk_stair_steel", "kind": "block", "tier": 3, "fields": {"class": "catwalk_stair", "joins": "upper_and_lower_catwalk", "material": "steel"}},
+  {"id": "base:catwalk_stair_titanium", "kind": "block", "tier": 4, "fields": {"class": "catwalk_stair", "joins": "upper_and_lower_catwalk", "material": "titanium"}},
+  {"id": "base:catwalk_wood", "kind": "block", "tier": 0, "fields": {"class": "catwalk", "thin_plate": true, "material": "wood_frame", "use": ["bridge", "boardwalk"]}},
+  {"id": "base:catwalk_glass", "kind": "block", "tier": 2, "fields": {"class": "catwalk", "thin_plate": true, "see_through": true, "use": ["decor", "viewing_window"]}},
+  {"id": "base:catwalk_cable", "kind": "block", "tier": 1, "fields": {"class": "catwalk_accessory", "placed_from": "catwalk_end", "runs_to": "ground", "diagonal": true, "decor_hint": "load_bearing"}}
+ ]
+}
