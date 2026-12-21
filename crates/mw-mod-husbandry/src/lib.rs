@@ -9,6 +9,7 @@
 mod apiary;
 mod frames;
 pub mod host;
+mod hosted;
 mod io;
 mod pasture;
 mod pasture_save;
@@ -17,6 +18,9 @@ mod site;
 mod snapshot;
 pub use apiary::{Apiary, ApiaryReadout};
 pub use frames::{Fitted, Frames};
+pub use hosted::{
+    ApiarySite, ApiarySitesModule, ApiarySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK,
+};
 pub use site::Site;
 pub use snapshot::HusbandrySnapshot;
 mod system;

@@ -1,0 +1,88 @@
+//! 实用方块的宿主适配：升降台、弹跳垫、门铃。薄适配，规则在 `mw-mod-blocks::utility`。
+//!
+//! 升降台与弹跳垫按帧看玩家脚下，门铃走右键。保险箱、疗养垫、滑翔翼、海绵与液位显示板暂未接。
+//! 联机时这些方块仍由服务端裁决，本机暂不预测。
+
+use crate::game::VoxelGame;
+use glam::Vec3;
+use mw_items::tools_utility_blocks_later::{bounce_land, Lift};
+use mw_mod_blocks::utility::{lift_to, pad_under, BOUNCE_PAD, DESK_BELL, LIFT_PAD};
+use mw_player::{Landing, StepReport};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry};
+
+/// 升降台的本机临时状态，不进存档。
+#[derive(Default)]
+pub(crate) struct UtilityState {
+    /// 上一帧是否按着潜行：下行只在按下的那一帧触发。
+    sneaking: bool,
+}
+
+/// 站稳后脚底比薄板顶高出的距离，格。
+const PAD_TOP: f32 = 0.25;
+
+impl VoxelGame {
+    fn feet_cell(&self) -> BlockPos {
+        let p = self.player.body.pos;
+        BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32)
+    }
+
+    /// 每帧玩家更新后：踩着升降台时，跳跃上行、潜行下行到同一纵列最近的另一块。
+    pub(crate) fn tick_lift(&mut self, report: &StepReport) {
+        let sneak = self.player.body.crouching;
+        let pressed = sneak && !self.utility.sneaking;
+        self.utility.sneaking = sneak;
+        let dir = match (report.jumped, pressed) {
+            (true, _) => Lift::Up,
+            (_, true) => Lift::Down,
+            _ => return,
+        };
+        let reg = self.registry.clone();
+        let world = self.dim.streamer.world();
+        let Some(pad) = pad_under(world, &*reg, self.feet_cell(), LIFT_PAD) else {
+            return;
+        };
+        if let Some(y) = lift_to(world, &*reg, pad, dir) {
+            let at = self.player.body.pos;
+            self.teleport(Vec3::new(at.x, y as f32 + PAD_TOP, at.z));
+        }
+    }
+
+    /// 落地时踩着弹跳垫：免坠落伤害并弹起（潜行时穿过，照常受伤）。返回是否弹起。
+    pub(crate) fn bounce_on_pad(&mut self, _landing: &Landing) -> bool {
+        let reg = self.registry.clone();
+        let world = self.dim.streamer.world();
+        if pad_under(world, &*reg, self.feet_cell(), BOUNCE_PAD).is_none() {
+            return false;
+        }
+        let Some(b) = bounce_land(self.player.body.crouching) else {
+            return false;
+        };
+        // 水平速度保持不变，只改竖直速度：v = sqrt(2 g h)，多留 0.2 格余量抵消离散步长。
+        let h = b.rise as f32 + 0.2;
+        self.player.body.vel.y = (2.0 * self.player.cfg.gravity * h).sqrt();
+        b.fall_damage_free
+    }
+}
+
+impl VoxelGame {
+    /// 右键门铃（发声）；是则返回真。
+    pub(crate) fn use_utility(&mut self, at: BlockPos, notes: &mut Vec<String>) -> bool {
+        let Some(name) = self
+            .dim
+            .streamer
+            .world()
+            .block(at)
+            .and_then(|id| self.registry.def(id).map(|d| d.name.clone()))
+        else {
+            return false;
+        };
+        match name.strip_prefix("base:") {
+            Some(DESK_BELL) => {
+                // 短脉冲输出要信号接口，现在只发声提示。
+                notes.push(crate::i18n::tr("play.utility.bell"));
+                true
+            }
+            _ => false,
+        }
+    }
+}
