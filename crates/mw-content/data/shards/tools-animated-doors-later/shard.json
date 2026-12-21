@@ -1,0 +1,223 @@
+{
+ "group": "tools-animated-doors-later",
+ "entries": [
+  {
+   "id": "base:button",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "role": "短脉冲信号"
+   }
+  },
+  {
+   "id": "base:pressure_plate_wood",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "role": "踩上触发信号",
+    "default_filter": "all"
+   }
+  },
+  {
+   "id": "base:pressure_plate_steel",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "role": "踩上触发信号，只识别玩家",
+    "only": "player"
+   }
+  },
+  {
+   "id": "base:door_wood",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "role": "普通单扇门"
+   }
+  },
+  {
+   "id": "base:door_steel",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "role": "普通单扇门，需信号或钥匙",
+    "needs": "signal_or_key"
+   }
+  },
+  {
+   "id": "base:hatch_wood",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "role": "地面或墙面的活板"
+   }
+  },
+  {
+   "id": "base:hatch_steel",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "role": "地面或墙面的活板",
+    "needs": "signal_or_key"
+   }
+  },
+  {
+   "id": "base:door_sliding",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "role": "离散开关，门内有实体则不关并提示受阻",
+    "blocked_when_occupied": true
+   }
+  },
+  {
+   "id": "base:door_shutter",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "role": "宽门，卷帘动画仅客户端",
+    "animation": "client_only"
+   }
+  },
+  {
+   "id": "base:gate_segment",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "role": "拼成宽 2 至 8、高 2 至 6 的大门，整体作为一个结构",
+    "width": [
+     2,
+     8
+    ],
+    "height": [
+     2,
+     6
+    ],
+    "single_structure": true
+   }
+  },
+  {
+   "id": "base:door_gate_controller",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "role": "检测门框并统一开合"
+   }
+  },
+  {
+   "id": "base:fence_gate_wood",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "role": "嵌在栅栏中的小门，规则同普通门"
+   }
+  },
+  {
+   "id": "base:fence_gate_steel",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "role": "嵌在栅栏中的小门，规则同普通门",
+    "needs": "signal_or_key"
+   }
+  },
+  {
+   "id": "base:curtain",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "role": "可染 8 色，右键开合",
+    "dye_colors": 8,
+    "toggle": "right_click",
+    "affects_physics": false
+   }
+  },
+  {
+   "id": "base:clock_block",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "role": "每隔设定秒数输出一次脉冲或持续信号",
+    "seconds": [
+     1,
+     600
+    ],
+    "outputs": [
+     "pulse",
+     "level"
+    ]
+   }
+  },
+  {
+   "id": "base:ui_plate_trigger",
+   "kind": "data",
+   "fields": {
+    "role": "压力板触发对象选项",
+    "options": [
+     "player",
+     "hostile",
+     "animal",
+     "all"
+    ]
+   }
+  },
+  {
+   "id": "base:player_sensor",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "role": "半径内有玩家时输出信号，可限定队伍成员",
+    "team_filter": true,
+    "trigger_source_for": "auto_door"
+   }
+  },
+  {
+   "id": "base:wireless_lever",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "与同一领地内一根配对拉杆同步状态",
+    "same_claim": true,
+    "paired": true
+   }
+  },
+  {
+   "id": "base:phase_frame",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "收到信号时变为可穿过的透明态，信号撤去恢复",
+    "passable_on_signal": true
+   }
+  },
+  {
+   "id": "base:door_bars",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "role": "钢制栅栏门，隔开但不挡视线，可上锁",
+    "blocks_sight": false,
+    "lockable": true
+   }
+  },
+  {
+   "id": "base:door_saloon",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "role": "半高双开摆门，推过即开，不接信号",
+    "signal": false
+   }
+  },
+  {
+   "id": "base:door_airlock",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "一对联锁门：一扇开着时另一扇锁住",
+    "interlock": true,
+    "pair": 2
+   }
+  }
+ ]
+}

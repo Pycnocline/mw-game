@@ -16,6 +16,7 @@ pub mod recipe_data;
 pub mod save;
 pub mod sort;
 pub mod tool;
+pub mod tools_animated_doors_later;
 pub mod tools_backpacks;
 pub mod tools_floor_markings_later;
 pub mod tools_floodlights_later;
