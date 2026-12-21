@@ -63,12 +63,19 @@ async fn go(up: &Up, op: u64, dim: &str) -> Result<()> {
 }
 
 /// 当前维度里 `CHEST` 处箱内圆石件数；没有容器为 `None`。
-async fn cobble(up: &Up) -> Result<Option<u32>> {
+async fn cobble(up: &Up, owner: Option<u64>) -> Result<Option<u32>> {
     let (_, snap) = up.client.fetch_container(Mode::Tcp, CHEST).await?;
     Ok(match snap.data {
         None => None,
         Some(bytes) => {
-            let all = Containers::decode(&bytes, items()).map_err(|e| anyhow::anyhow!(e))?;
+            let (access, contents) =
+                mw_mod_containers::Access::window(&bytes).map_err(anyhow::Error::msg)?;
+            assert_eq!(
+                access.as_ref().map(|a| a.owner()),
+                owner,
+                "归属必须跟随维度和存档"
+            );
+            let all = Containers::decode(contents, items()).map_err(|e| anyhow::anyhow!(e))?;
             held(&all, CHEST, "cobble")
         }
     })
@@ -84,11 +91,11 @@ async fn same_position_holds_a_different_chest_in_each_dimension() -> Result<()>
 
     let up = start(&dir, &id).await?;
     up.client.fetch_spawn(Mode::Tcp).await?;
-    assert_eq!(cobble(&up).await?, Some(8));
+    assert_eq!(cobble(&up, None).await?, Some(8));
     give(&up.client, 1, "chest", 1).await?;
     go(&up, 2, "expedition:deep").await?;
     // 深层维度同一坐标没有箱子；放一个下去，是新的空箱子，不动主维度的那个。
-    assert_eq!(cobble(&up).await?, None);
+    assert_eq!(cobble(&up, None).await?, None);
     let place = AuthorityCommand::PlaceBlock {
         pos: CHEST,
         block: "base:chest".into(),
@@ -97,20 +104,20 @@ async fn same_position_holds_a_different_chest_in_each_dimension() -> Result<()>
         .client
         .submit_command(Mode::Quic, OpId(3), &place)
         .await?;
-    assert_eq!(cobble(&up).await?, Some(0));
+    assert_eq!(cobble(&up, Some(7)).await?, Some(0));
     go(&up, 4, "base:overworld").await?;
-    assert_eq!(cobble(&up).await?, Some(8));
+    assert_eq!(cobble(&up, None).await?, Some(8));
     go(&up, 5, "expedition:deep").await?;
     crash(up).await;
 
     // 崩溃重放：深层的箱子还在，原号重试得到原回执。
     let up = start(&dir, &id).await?;
     up.client.fetch_spawn(Mode::Tcp).await?;
-    assert_eq!(cobble(&up).await?, Some(0));
+    assert_eq!(cobble(&up, Some(7)).await?, Some(0));
     let (_, again) = up.client.submit_command(Mode::Tcp, OpId(3), &place).await?;
     assert_eq!(again, placed);
     go(&up, 6, "base:overworld").await?;
-    assert_eq!(cobble(&up).await?, Some(8));
+    assert_eq!(cobble(&up, None).await?, Some(8));
     go(&up, 7, "expedition:deep").await?;
     up.auth.save_at_boundary(&dir)?;
     crash(up).await;
@@ -118,9 +125,9 @@ async fn same_position_holds_a_different_chest_in_each_dimension() -> Result<()>
     // 存档边界之后重启：两个维度各自的箱子从各自的命名空间读回。
     let up = start(&dir, &id).await?;
     up.client.fetch_spawn(Mode::Tcp).await?;
-    assert_eq!(cobble(&up).await?, Some(0));
+    assert_eq!(cobble(&up, Some(7)).await?, Some(0));
     go(&up, 8, "base:overworld").await?;
-    assert_eq!(cobble(&up).await?, Some(8));
+    assert_eq!(cobble(&up, None).await?, Some(8));
     up.handle.abort();
     Ok(())
 }
