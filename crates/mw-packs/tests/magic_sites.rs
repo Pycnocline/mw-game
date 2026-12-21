@@ -56,6 +56,7 @@ fn port_blocks_bind_to_the_same_network_with_their_kind() {
     for (block, kind) in mw_mod_magic::PORT_BLOCKS
         .into_iter()
         .chain(mw_mod_magic::TANK_BLOCKS)
+        .chain(mw_mod_magic::PIPE_BLOCKS)
     {
         let found = packs
             .sites

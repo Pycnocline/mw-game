@@ -17,11 +17,13 @@ use std::path::Path;
 /// 世界批次里的状态域名。
 pub(super) const JOURNAL_DOMAIN: &str = "authority-journal";
 
-/// 回执放在哪张会话账本里：玩家命令，或服务端斜杠命令（独立账本）。
+/// 回执放在哪张账本里：玩家命令、服务端斜杠命令（独立账本），或网页控制台。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Ledger {
     Command = 0,
     Server = 1,
+    /// 回执是 [`crate::web::WebReceipt`]，归网关保管，不进会话账本。
+    Web = 2,
 }
 
 /// 一条成功操作的描述。
@@ -66,6 +68,7 @@ pub(super) fn split_output(output: &[u8]) -> Result<(Ledger, Digest, &[u8])> {
     let ledger = match head[0] {
         0 => Ledger::Command,
         1 => Ledger::Server,
+        2 => Ledger::Web,
         other => bail!("unknown session ledger {other}"),
     };
     Ok((

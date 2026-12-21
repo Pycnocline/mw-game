@@ -8,7 +8,6 @@ use crate::authority::handoff_replay::recover;
 use crate::web::{Action, Job};
 use mw_mod_factory::FactoryOp;
 use serde_json::Value;
-use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::channel;
 
 const NODE: BlockPos = POS;
@@ -46,7 +45,8 @@ fn run(st: &mut AuthorityState, player: PlayerId, action: Action) -> Result<Valu
         player: player.0,
         action,
         reply,
-        abandoned: Arc::new(AtomicBool::new(false)),
+        id: (1, 1, 0),
+        claim: Default::default(),
     };
     let result = st.run_web_job(&job).map_err(|e| e.to_string());
     assert!(

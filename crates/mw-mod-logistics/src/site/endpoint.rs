@@ -53,6 +53,16 @@ impl ItemStore for Guarded {
             .unwrap_or_else(|e| e.into_inner())
             .held(item)
     }
+
+    fn fill_level(&self) -> Option<(u32, u32)> {
+        if !self.permit.allows() {
+            return None;
+        }
+        self.store
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .fill_level()
+    }
 }
 
 pub(super) fn open(

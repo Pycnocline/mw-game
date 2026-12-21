@@ -30,6 +30,7 @@ mod gens_fork;
 mod gens_ops;
 pub mod manage;
 mod meta;
+pub mod paged;
 mod region;
 mod source;
 mod state;

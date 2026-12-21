@@ -1,5 +1,5 @@
 use crate::assets::asset;
-use crate::command::{CommandSink, Commands};
+use crate::command::CommandSink;
 use crate::gateway::{Gateway, GatewayError};
 use crate::http::{read_request, reply, Request};
 use crate::map::MapService;
@@ -107,7 +107,6 @@ pub fn serve_until(
     }
     listener.set_nonblocking(true)?;
     let open = Arc::new(AtomicUsize::new(0));
-    let commands = Arc::new(Commands::new());
     while !stop.load(Ordering::Relaxed) {
         let mut socket = match listener.accept() {
             Ok((socket, _)) => socket,
@@ -123,16 +122,11 @@ pub fn serve_until(
             let _ = reply(&mut socket, "503 Service Unavailable", "text/plain", "忙");
             continue;
         }
-        let (g, s, o, c) = (
-            gateway.clone(),
-            services.clone(),
-            open.clone(),
-            commands.clone(),
-        );
+        let (g, s, o) = (gateway.clone(), services.clone(), open.clone());
         std::thread::spawn(move || {
             let _ = socket.set_write_timeout(Some(Duration::from_secs(3)));
             let _ = socket.set_read_timeout(Some(Duration::from_secs(3)));
-            if handle(&mut socket, (&g, &s, &c), cfg).is_err() {
+            if handle(&mut socket, (&g, &s), cfg).is_err() {
                 let _ = reply(&mut socket, "400 Bad Request", "text/plain", "请求无效");
             }
             o.fetch_sub(1, Ordering::SeqCst);
@@ -158,7 +152,7 @@ fn fail(socket: &mut TcpStream, e: GatewayError) -> io::Result<()> {
 
 fn handle(
     socket: &mut TcpStream,
-    (g, svc, cmds): (&Gateway, &Services, &Commands),
+    (g, svc): (&Gateway, &Services),
     cfg: ServeConfig,
 ) -> io::Result<()> {
     let src = &*svc.view;
@@ -212,13 +206,13 @@ fn handle(
             },
             Err(e) => fail(socket, e),
         },
-        ("POST", "/api/command") => command(socket, g, (svc, cmds), &req, None),
+        ("POST", "/api/command") => command(socket, g, svc, &req, None),
         ("POST", "/api/command/confirm") => {
             let parsed: Option<(u64, String)> = serde_json::from_slice::<Value>(&req.body)
                 .ok()
                 .and_then(|v| Some((v["ticket"].as_u64()?, v.get("envelope")?.to_string())));
             match parsed {
-                Some(p) => command(socket, g, (svc, cmds), &req, Some(p)),
+                Some(p) => command(socket, g, svc, &req, Some(p)),
                 None => reply(
                     socket,
                     "400 Bad Request",
@@ -244,7 +238,7 @@ fn handle(
 fn command(
     socket: &mut TcpStream,
     g: &Gateway,
-    (svc, cmds): (&Services, &Commands),
+    svc: &Services,
     req: &Request,
     confirm: Option<(u64, String)>,
 ) -> io::Result<()> {
@@ -259,7 +253,9 @@ fn command(
         Some((t, envelope)) => (envelope.as_bytes(), Some(*t)),
         None => (req.body.as_slice(), None),
     };
-    let (status, out) = cmds.submit(&**sink, who, svc.view.version(), (body, ticket), now_ms());
+    let (status, out) =
+        g.commands
+            .submit(&**sink, who, svc.view.version(), (body, ticket), now_ms());
     reply(socket, status, "application/json", &out)
 }
 

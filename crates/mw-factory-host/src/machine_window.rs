@@ -131,6 +131,7 @@ impl FactoryState {
                         Block::SlotsBusy => (5, None),
                         Block::MissingFluid(_) => (6, None),
                         Block::FluidFull(_) => (7, None),
+                        Block::Switched => (8, None),
                     };
                     (WindowState::Idle, code, item)
                 }

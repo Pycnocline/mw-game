@@ -72,6 +72,7 @@ mod persist_remote;
 mod plant;
 mod power_blocks;
 mod power_view;
+mod probe;
 mod recipe;
 mod remote;
 pub mod solar;
@@ -103,6 +104,7 @@ pub use plant::{
 };
 pub use power_blocks::{FuelSpec, GeneratorKind, PowerBlocks, SiteKind, SiteSpec, StorageKind};
 pub use power_view::{GeneratorView, StorageView, Trend};
+pub use probe::MachineProbe;
 pub use recipe::{FluidId, FluidIo, ItemId, Mode, Recipe};
 pub use solar::{sun_permille, FreeModel, DAY_MS};
 pub use state::{ItemNames, MachineState, OrderState, SlotState};

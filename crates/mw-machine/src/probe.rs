@@ -1,0 +1,75 @@
+//! A host's handle for reading one machine and switching it off, used by covers.
+
+use crate::machine::Machine;
+use crate::view::{MachineView, Status};
+use std::sync::{RwLock, Weak};
+
+/// Reads and switches one machine while the plant owns it. A removed machine
+/// reads as empty and ignores the switch.
+pub struct MachineProbe {
+    machine: Weak<RwLock<Machine>>,
+    notice: crate::plant::Notice,
+}
+
+impl crate::Factory {
+    /// A probe on machine `id`.
+    pub fn machine_probe(&self, id: usize) -> Option<MachineProbe> {
+        let (machine, notice) = self.plant.face_handle(id)?;
+        Some(MachineProbe { machine, notice })
+    }
+}
+
+impl MachineProbe {
+    fn read<T>(&self, f: impl FnOnce(&Machine) -> T) -> Option<T> {
+        let machine = self.machine.upgrade()?;
+        let guard = machine.read().unwrap_or_else(|e| e.into_inner());
+        Some(f(&guard))
+    }
+
+    /// The fullest output slot as (items, slot capacity).
+    pub fn stock(&self) -> (u32, u32) {
+        self.read(|m| {
+            m.output
+                .stock()
+                .map(|(item, n)| {
+                    let cap = n
+                        .saturating_add(m.output.space(item))
+                        .saturating_add(m.output.reserved(item));
+                    (n, cap)
+                })
+                .max_by_key(|&(n, cap)| u64::from(n) * 1_000_000 / u64::from(cap.max(1)))
+                .unwrap_or((0, 0))
+        })
+        .unwrap_or((0, 0))
+    }
+
+    /// The first running batch as (elapsed, duration) in milliseconds.
+    pub fn progress(&self) -> (u32, u32) {
+        let clamp = |v: u64| u32::try_from(v).unwrap_or(u32::MAX);
+        self.read(|m| {
+            m.batches()
+                .first()
+                .map_or((0, 0), |b| (clamp(b.progress_ms), clamp(b.duration_ms)))
+        })
+        .unwrap_or((0, 0))
+    }
+
+    /// Whether the machine has a batch and power for it.
+    pub fn working(&self) -> bool {
+        self.read(|m| m.status() == Status::Running)
+            .unwrap_or(false)
+    }
+
+    /// Switches the machine off or back on. Contents and progress stay.
+    pub fn set_paused(&self, paused: bool) {
+        let Some(machine) = self.machine.upgrade() else {
+            return;
+        };
+        let mut guard = machine.write().unwrap_or_else(|e| e.into_inner());
+        if guard.paused != paused {
+            guard.paused = paused;
+            drop(guard);
+            self.notice.changed();
+        }
+    }
+}

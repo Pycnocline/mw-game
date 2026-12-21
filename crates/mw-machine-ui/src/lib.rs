@@ -70,6 +70,7 @@ fn status_text(status: Status) -> String {
         Status::Idle(Block::SlotsBusy) => "忙碌：工位已占满".into(),
         Status::Idle(Block::MissingFluid(_)) => "待机：缺流体".into(),
         Status::Idle(Block::FluidFull(_)) => "停摆：流体槽已满".into(),
+        Status::Idle(Block::Switched) => "停机：开关件信号不够".into(),
     }
 }
 

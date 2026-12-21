@@ -46,6 +46,15 @@ impl Chest {
             .fold(0u32, |n, s| n.saturating_add(s.count))
     }
 
+    /// (件数, 容量)：空格按抽屉容量或 64 计，供信号件读库存。
+    pub fn fill_level(&self) -> (u32, u32) {
+        let capacity = self.slots.iter().fold(0u32, |n, s| {
+            let limit = s.map_or_else(|| self.cap.unwrap_or(64), |s| self.limit_of(s.item));
+            n.saturating_add(limit)
+        });
+        (self.total(), capacity)
+    }
+
     /// 指定物品编号在箱内的总件数。
     pub fn count_of(&self, item: u32) -> u32 {
         self.slots

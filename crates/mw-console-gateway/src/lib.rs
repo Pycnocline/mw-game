@@ -16,12 +16,13 @@ mod gateway;
 mod http;
 mod map;
 mod map_http;
+mod receipts;
 mod server;
 mod source;
 mod subscribe;
 mod ws;
 
-pub use command::{CommandSink, Refusal};
+pub use command::{fingerprint, CommandSink, Refusal};
 pub use demo::DemoMap;
 pub use gateway::{Gateway, GatewayError, Paired};
 pub use map::{MapProvider, MapService, Served, TileUpdate};

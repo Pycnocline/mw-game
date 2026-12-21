@@ -26,11 +26,11 @@ impl LookupDock {
                 None
             }
             UiEvent::Char(c) if self.focus && !c.is_control() => {
-                self.requery(data.items, |q| q.push(c));
+                self.requery(|q| q.push(c));
                 Some(vec![])
             }
             UiEvent::Key(Key::Backspace) if self.focus => {
-                self.requery(data.items, |q| {
+                self.requery(|q| {
                     q.pop();
                 });
                 Some(vec![])
@@ -44,7 +44,7 @@ impl LookupDock {
                 Some(vec![])
             }
             UiEvent::Scroll(d) if inside => {
-                let total = self.cached(data.items).len();
+                let total = self.cache.order(data.items, &self.query, marks).len();
                 let max = total
                     .div_ceil(Self::cols(rect))
                     .saturating_sub(Self::rows(rect));

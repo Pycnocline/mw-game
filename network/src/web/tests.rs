@@ -37,6 +37,7 @@ fn a_paired_browser_command_reaches_the_authority_queue_and_gets_its_reply() {
     let dir = tempfile::tempdir().unwrap();
     let setup = WebSetup::new("127.0.0.1:0".parse().unwrap(), false, dir.path()).unwrap();
     let shared = Shared::open(&setup).unwrap();
+    shared.resume(&[]);
     let addr = shared.addr();
     let post = move |path: &str, token: Option<&str>, body: &str| {
         let auth = token.map_or(String::new(), |t| format!("Authorization: Bearer {t}\r\n"));

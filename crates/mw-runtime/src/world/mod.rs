@@ -73,6 +73,8 @@ pub struct World {
     pub(crate) kept_domains: BTreeMap<String, (u64, Option<u64>)>,
     pub(crate) pack_plan: Option<PackPlan>,
     pub(crate) saved_packs: SavedPacks,
+    /// 各分页系统最后一次写出或读入的页记录。
+    pub(crate) page_ledgers: std::sync::Mutex<BTreeMap<&'static str, mw_save::paged::PageLedger>>,
     pub(crate) pool: Option<Arc<rayon::ThreadPool>>,
     #[cfg(feature = "telemetry")]
     pub(crate) telemetry: Option<mw_telemetry::Telemetry>,
@@ -119,6 +121,7 @@ impl World {
             kept_domains: BTreeMap::new(),
             pack_plan: None,
             saved_packs: SavedPacks::default(),
+            page_ledgers: Default::default(),
             pool,
             #[cfg(feature = "telemetry")]
             telemetry: None,

@@ -9,6 +9,7 @@ rust-version = "1.85"
 publish = false
 
 [workspace.dependencies]
+mw-enclosure = { path = "crates/mw-enclosure" }
 mw-mod-terrain = { path = "crates/mw-mod-terrain" }
 mw-mod-physics = { path = "crates/mw-mod-physics" }
 mw-mod-environment = { path = "crates/mw-mod-environment" }

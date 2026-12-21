@@ -1,3 +1,4 @@
+use crate::command::Commands;
 use mw_console::Limiter;
 use mw_console_auth::{AuthError, Devices, PairCodes};
 use std::collections::BTreeMap;
@@ -40,6 +41,7 @@ struct State {
 pub struct Gateway {
     state: Mutex<State>,
     dir: Option<PathBuf>,
+    pub(crate) commands: Commands,
 }
 
 // A map view loads a few dozen tiles at once, so reads are generous.
@@ -53,7 +55,8 @@ fn random_u64() -> Result<u64, GatewayError> {
 }
 
 impl Gateway {
-    /// New gateway. With `dir`, devices and open codes survive restarts.
+    /// New gateway. With `dir`, devices, open codes and command receipts
+    /// survive restarts.
     pub fn open(dir: Option<PathBuf>) -> Result<Self, String> {
         let (mut codes, mut devices) = (PairCodes::new(), Devices::new());
         if let Some(d) = &dir {
@@ -65,7 +68,9 @@ impl Gateway {
                 devices = Devices::decode(&b).map_err(|e| format!("devices.bin: {e:?}"))?;
             }
         }
+        let commands = Commands::open(dir.clone())?;
         Ok(Self {
+            commands,
             state: Mutex::new(State {
                 codes,
                 devices,
@@ -126,6 +131,23 @@ impl Gateway {
             device,
             token,
         })
+    }
+
+    /// Marks an operation as already applied, so a browser that resends it
+    /// gets `result` back and the host is not asked again. Hosts call this
+    /// while recovering from their own journal; `hash` is
+    /// [`fingerprint`](crate::fingerprint) of the original command. Returns
+    /// `false` if the record could not be saved.
+    pub fn restore_command(
+        &self,
+        (account, device): (u64, u32),
+        op: u64,
+        hash: u64,
+        result: &serde_json::Value,
+        now_ms: u64,
+    ) -> bool {
+        self.commands
+            .restore((account, device), op, hash, result, now_ms)
     }
 
     /// Checks a hex token and charges the device's read limit.

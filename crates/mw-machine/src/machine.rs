@@ -19,6 +19,8 @@ pub enum Block {
     MissingFluid(FluidId),
     /// The output tank lacks room, or holds another fluid.
     FluidFull(FluidId),
+    /// Stopped from outside by a switch; contents and batch progress stay as they are.
+    Switched,
 }
 
 /// A running batch. Its recipe, mode and reserved outputs are fixed at start, so a
@@ -67,6 +69,8 @@ pub struct Machine {
     pub(crate) warmup_ms: u64,
     /// 已经付过的升温时间（毫秒），到 `warmup_ms` 就是热态。
     pub(crate) warm_ms: u64,
+    /// Set by the host's switch, never saved: the host derives it from its own state.
+    pub(crate) paused: bool,
 }
 
 impl Machine {
@@ -98,6 +102,7 @@ impl Machine {
             last_wait: Wait::None,
             warmup_ms: 0,
             warm_ms: 0,
+            paused: false,
         }
     }
 
@@ -135,6 +140,9 @@ impl Machine {
 
     /// How many new batches could start now, or the reason none can.
     pub fn startable(&self) -> Result<u64, Block> {
+        if self.paused {
+            return Err(Block::Switched);
+        }
         let order = self
             .order
             .as_ref()
@@ -224,11 +232,13 @@ impl Machine {
     }
 
     pub(crate) fn load(&self, id: usize, mode: Mode, min_tier: u8) -> LoadReq {
+        // A paused machine asks for a tier no port has, so it is never granted and
+        // every scheduling path leaves its batches where they are.
         LoadReq {
             id,
             port: self.port,
-            min_tier,
-            demand: mode.power,
+            min_tier: if self.paused { u8::MAX } else { min_tier },
+            demand: mode.power.max(u64::from(self.paused)),
         }
     }
 

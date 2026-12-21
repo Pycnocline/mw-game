@@ -258,5 +258,14 @@ fn install_pack_sites(
             place_args: s.place_args,
         })
         .collect();
-    state.install_sites(&packs.modules, &bindings, registry)
+    state.install_sites(&packs.modules, &bindings, registry)?;
+    #[cfg(feature = "farm")]
+    if let Some(sites) = &mut state.sites {
+        sites.watch_world::<mw_packs::FarmDeviceView>(
+            mw_packs::FARM_DEVICES_ID,
+            &mw_packs::DEVICE_PROBES,
+            registry,
+        );
+    }
+    Ok(())
 }
