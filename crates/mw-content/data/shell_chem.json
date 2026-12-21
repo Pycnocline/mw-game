@@ -53,7 +53,10 @@
   "clay_slurry",
   "distilled_water",
   "sulfur_solution",
-  "fuel_oil"
+  "fuel_oil",
+  "plant_oil",
+  "ethanol",
+  "fresh_milk"
  ],
  "machines": [
   {

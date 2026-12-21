@@ -831,7 +831,10 @@
   "clay_slurry",
   "distilled_water",
   "sulfur_solution",
-  "fuel_oil"
+  "fuel_oil",
+  "plant_oil",
+  "ethanol",
+  "fresh_milk"
  ],
  "fluid_recipes": [
   {
@@ -977,6 +980,81 @@
    ],
    "time_ms": 4000,
    "energy": 160
+  },
+  {
+   "key": "spin_comb_oil",
+   "station": "centrifuge_t2",
+   "inputs": [],
+   "outputs": [
+    [
+     "plant_oil",
+     500
+    ]
+   ],
+   "items": [
+    [
+     "comb_oil",
+     1
+    ]
+   ],
+   "item_outputs": [
+    [
+     "beeswax",
+     1
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 240
+  },
+  {
+   "key": "spin_comb_ferment",
+   "station": "centrifuge_t2",
+   "inputs": [],
+   "outputs": [
+    [
+     "ethanol",
+     500
+    ]
+   ],
+   "items": [
+    [
+     "comb_ferment",
+     1
+    ]
+   ],
+   "item_outputs": [
+    [
+     "beeswax",
+     1
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 240
+  },
+  {
+   "key": "spin_comb_milk",
+   "station": "centrifuge_t2",
+   "inputs": [],
+   "outputs": [
+    [
+     "fresh_milk",
+     500
+    ]
+   ],
+   "items": [
+    [
+     "comb_milk",
+     1
+    ]
+   ],
+   "item_outputs": [
+    [
+     "beeswax",
+     1
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 240
   }
  ]
 }
