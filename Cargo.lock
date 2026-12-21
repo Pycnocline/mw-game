@@ -1281,6 +1281,7 @@ version = "0.2.0"
 dependencies = [
  "mw-world",
  "mw-worldgen",
+ "serde_json",
 ]
 
 [[package]]

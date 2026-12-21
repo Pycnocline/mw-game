@@ -26,3 +26,12 @@
 | `0x4f42_0000` + 区域序号 | 轨道位（待定，暂不实现） | `mw-oredist` |
 
 新增盐值在对应 PR 里同步补入本表。
+
+## 参考实现与固件
+
+`tools/worldgen_oracle.py`（及 `worldgen_oracle_*.py`）按本文规则独立重写散列与各公式，不调用 Rust 实现。
+`python3 -B tools/worldgen_oracle.py` 写出 `fixtures/worldgen/late-placement-v1.json`，`--check` 核对文件未过期；
+`python3 -B tools/test_worldgen_oracle.py` 做自测（已知向量、解析可算的数量、二项区间、性质）。
+Rust 测试读固件比对：`crates/mw-oredist/tests/late_placement.rs`、`crates/mw-ruins/tests/late_placement.rs`。
+固件里的高度模型是固定整数公式（`flat70`、`terrace`、`gentle`），Rust 测试里按同样公式实现。
+规则改动时先改参考实现与说明，再重生成固件，最后改被测代码。
