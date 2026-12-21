@@ -103,6 +103,11 @@ mod tests {
         run(&mut g, &mut s, BIN, RECOVER_BIN);
         assert_eq!(s.inv.held(), Some(item));
         assert_eq!(g.disposal_summary(BIN).stacks, 0);
+        g.save().unwrap();
+        drop(g);
+        let mut g = open(&dir);
+        goto(&mut g, BIN).unwrap();
+        assert_eq!(g.disposal_summary(BIN).stacks, 0);
         drop(g);
         std::fs::remove_dir_all(dir).unwrap();
     }

@@ -19,7 +19,7 @@ pub const PLAYER_DIMENSION: &str = "player.dimension";
 
 /// 容器域已编码的字节，编码通过后才取走脏区块或写任何域。
 pub(crate) struct Encoded {
-    disposals: Vec<u8>,
+    disposals: Option<Vec<u8>>,
     chests: Vec<u8>,
     furnaces: Vec<u8>,
 }
@@ -29,7 +29,9 @@ impl DimensionInstance {
         let base = &self.simulation.state().base;
         crate::container_migration::validate_positions(&base.chests, &base.furnaces)?;
         Ok(Encoded {
-            disposals: base.disposals.encode()?,
+            disposals: (!base.disposals.is_empty())
+                .then(|| base.disposals.encode())
+                .transpose()?,
             chests: crate::chests_save::encode(&base.chests)?,
             furnaces: crate::furnaces_save::encode(&base.furnaces, &base.items)?,
         })
@@ -37,11 +39,15 @@ impl DimensionInstance {
 
     /// 把本实例的状态域写进 `store` 当前作用域（主维度或某个额外维度），返回失败说明。
     pub(crate) fn write_domains(&mut self, store: &mut DirStore, enc: &Encoded) -> Vec<String> {
-        for (key, data) in [
-            (mw_mod_containers::disposal::DISPOSAL_STATE, &enc.disposals),
-            ("chests", &enc.chests),
-            ("furnaces", &enc.furnaces),
-        ] {
+        let key = mw_mod_containers::disposal::DISPOSAL_STATE;
+        let result = match &enc.disposals {
+            Some(bytes) => store.write_state(key, bytes),
+            None => store.remove_state(key),
+        };
+        if let Err(e) = result {
+            return vec![format!("{key}：{e}")];
+        }
+        for (key, data) in [("chests", &enc.chests), ("furnaces", &enc.furnaces)] {
             if let Err(e) = store.write_state(key, data) {
                 return vec![format!("{key}：{e}")];
             }

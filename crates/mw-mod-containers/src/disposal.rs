@@ -134,6 +134,11 @@ impl DisposalSummary {
 pub struct Disposals(BTreeMap<[i32; 3], Disposal>);
 
 impl Disposals {
+    /// 无记录时无需在存档中建立此域。
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
     /// 单点快照，不复制其他坐标。
     pub fn get(&self, pos: [i32; 3]) -> Option<&Disposal> {
         self.0.get(&pos)
