@@ -35,14 +35,10 @@ impl FactoryState {
             .apply(&mut self.industry.shop.factory, world, events, |pos| {
                 structures.formed_info(pos)
             });
-        // 液管与窗口、存档必须指向同一个储罐实例。
-        out.extend(self.industry.run_pipes_with_chests(
-            world,
-            &mut self.conduits,
-            containers,
-            &mut self.tanks,
-            events,
-        ));
+        out.extend(
+            self.industry
+                .run_pipes(world, &mut self.conduits, containers, events),
+        );
         out
     }
 

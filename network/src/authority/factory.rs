@@ -143,9 +143,10 @@ impl FactoryHost {
     pub(super) fn sync_world(&mut self, snap: &TerrainSnapshot, revs: &BTreeMap<[i32; 3], u64>) {
         self.sync(snap, revs);
         let events = self.mirror.drain_events();
-        let dropped = self
-            .state
-            .on_events(&self.mirror, &events, &mut self.containers);
+        // 服务端同单机一样，箱子由宿主提供，液管直连窗口和存档使用的储罐。
+        let dropped =
+            self.state
+                .on_events_with_chests(&self.mirror, &events, &events, &mut self.containers);
         for d in &dropped {
             self.lost_fluids += d.fluids.len() as u64;
             for &(id, count) in &d.items {
@@ -162,12 +163,6 @@ impl FactoryHost {
     /// 设备部件该换的外观（位置，方块编号），由服务端写进地形；每刻按镜像重算，没写成下一刻再来。
     pub(super) fn take_looks(&mut self) -> Vec<(BlockPos, mw_world::BlockId)> {
         self.state.take_block_edits(&self.mirror)
-    }
-
-    /// 重建前把箱罐接到当前维度的权限表。只共享索引，运行中的管线持有单格的权限。
-    pub(super) fn bind_locks(&mut self, locks: &mw_mod_containers::Locks) {
-        self.containers.tanks().ports = locks.ports().for_mirror();
-        self.state.tanks.ports = locks.ports().for_mirror();
     }
 
     /// 工厂时钟（游戏毫秒）。
