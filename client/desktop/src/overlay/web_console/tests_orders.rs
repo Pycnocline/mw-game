@@ -34,6 +34,25 @@ fn order(op: u64, desk: [i32; 3], item: &str) -> String {
     )
 }
 
+/// 区块在后台线程生成：脚边没加载好时 `set_block` 会落空，固定跑几帧在慢机器上不够。
+fn wait_for_spawn(game: &mut VoxelGame) {
+    let t0 = Instant::now();
+    loop {
+        game.frame(&FrameInput::default(), 1. / 60.);
+        let p = game.player().body.pos;
+        let near = mw_world::BlockPos::new(
+            p.x.floor() as i32 + 2,
+            p.y.floor() as i32,
+            p.z.floor() as i32,
+        );
+        if game.block(near).is_some() {
+            return;
+        }
+        assert!(t0.elapsed() < Duration::from_secs(30), "spawn never loaded");
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
 #[test]
 fn a_web_order_reaches_the_request_desk_and_other_cells_are_refused() {
     let cfg = StreamConfig {
@@ -44,9 +63,7 @@ fn a_web_order_reaches_the_request_desk_and_other_cells_are_refused() {
     };
     let mut game = VoxelGame::new(7, cfg).unwrap();
     let web = WebConsole::start(0, None).unwrap();
-    for _ in 0..60 {
-        game.frame(&FrameInput::default(), 1. / 60.);
-    }
+    wait_for_spawn(&mut game);
     let p = game.player().body.pos;
     let (x, y, z) = (
         p.x.floor() as i32 + 2,
@@ -114,9 +131,7 @@ fn a_web_recipe_choice_locks_a_machine_and_auto_releases_it() {
     };
     let mut game = VoxelGame::new(7, cfg).unwrap();
     let web = WebConsole::start(0, None).unwrap();
-    for _ in 0..60 {
-        game.frame(&FrameInput::default(), 1. / 60.);
-    }
+    wait_for_spawn(&mut game);
     let p = game.player().body.pos;
     let (x, y, z) = (
         p.x.floor() as i32 + 2,
@@ -182,9 +197,7 @@ fn a_web_target_needs_confirming_then_replaces_the_nodes_old_target() {
     };
     let mut game = VoxelGame::new(7, cfg).unwrap();
     let web = WebConsole::start(0, None).unwrap();
-    for _ in 0..60 {
-        game.frame(&FrameInput::default(), 1. / 60.);
-    }
+    wait_for_spawn(&mut game);
     let p = game.player().body.pos;
     let (x, y, z) = (
         p.x.floor() as i32 + 2,
