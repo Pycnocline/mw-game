@@ -3,6 +3,20 @@ use crate::game::VoxelGame;
 use mw_world::BlockPos;
 
 impl VoxelGame {
+    /// 把当前是否下雨告诉站点宿主（集雨桶用）。
+    #[cfg(feature = "factory")]
+    pub(crate) fn report_rain(&mut self, raining: bool) {
+        if let Some(sites) = self
+            .dim
+            .simulation
+            .edit(mw_mod_machine::MACHINE_ID)
+            .and_then(|s| s.factory.as_mut())
+            .and_then(|f| f.sites.as_mut())
+        {
+            sites.set_raining(raining);
+        }
+    }
+
     /// 向 `target` 站点模块在 `pos` 处的站点发一条命令，`args` 为空白分隔的参数。站点宿主未装配时报错。
     pub fn site_command(
         &mut self,

@@ -1,16 +1,17 @@
-//! 被动农区机器：养鱼塘、大型养鱼塘、鱼篓、汁嘴、苗圃。每块方块一座独立站点。
+//! 被动农区机器：养鱼塘、大型养鱼塘、鱼篓、汁嘴、苗圃、集雨桶。每块方块一座独立站点。
 //! 周期、产量和容量取自 `mw_crops::bio_cls_machine_later`；周围方块经站点的世界读取请求查看。
 //!
 //! 命令：`feed 份`（养鱼塘，1/4 份饲料）、`water 份` 与 `load 树苗甲 树苗乙`（苗圃）、`take`（取走产物，回执是数量）。
 //! 暂定：鱼塘正下方 3×3（大型 5×5）须全是水；鱼篓须挨着水；汁嘴须水平挨着枫原木；
-//! 苗圃产物记作一棵混合树苗；本宿主没有供电，耗能机器按常开运转。
+//! 苗圃产物记作一棵混合树苗；集雨桶下雨时每 30 秒进 1/4 份水（不查头顶是否露天）；本宿主没有供电，耗能机器按常开运转。
 use crate::device_kind::Kind;
 use mw_crops::bio_cls_machine_later::{
-    pond_fish, sap_stored, trap_fish, FISH_TRAP_CAP, NURSERY_WATER_QUARTERS, POND_T1_FEED_QUARTERS,
-    POND_T1_SIDE, POND_T3_FEED_QUARTERS, POND_T3_SIDE, SAP_CAPACITY_QUARTERS,
+    pond_fish, rain_catcher_fill, sap_stored, trap_fish, FISH_TRAP_CAP, NURSERY_WATER_QUARTERS,
+    POND_T1_FEED_QUARTERS, POND_T1_SIDE, POND_T3_FEED_QUARTERS, POND_T3_SIDE,
+    RAIN_CATCHER_CAPACITY_QUARTERS, SAP_CAPACITY_QUARTERS,
 };
 use mw_genome::{Dec, Enc};
-use mw_runtime::sites::world_link::{Outbox, WorldRequest, WorldRequests};
+use mw_runtime::sites::world_link::{Outbox, RainAware, WorldRequest, WorldRequests};
 use mw_runtime::sites::{parse, Site, SiteViews, Sites};
 use mw_runtime::{BuildError, Builder, Module};
 use std::num::NonZeroU64;
@@ -18,12 +19,13 @@ use std::num::NonZeroU64;
 /// 站点系统与存档域标识。
 pub const FARM_DEVICES_ID: &str = "base:farm_devices";
 /// 方块与放置参数。
-pub const DEVICE_BLOCKS: [(&str, &str); 5] = [
+pub const DEVICE_BLOCKS: [(&str, &str); 6] = [
     ("base:fish_pond_t1", "pond"),
     ("base:fish_pond_t3", "large_pond"),
     ("base:fish_trap", "trap"),
     ("base:sap_tap", "sap_tap"),
     ("base:nursery_t2", "nursery"),
+    ("base:rain_catcher", "rain_catcher"),
 ];
 /// 宿主读世界时需要认得出的方块。
 pub const DEVICE_PROBES: [&str; 2] = [WATER, MAPLE];
@@ -49,11 +51,18 @@ pub struct FarmDeviceView {
     /// 本周期已走的游戏毫秒。
     pub progress_ms: u64,
     requests: Vec<WorldRequest>,
+    rain_seen: Option<bool>,
 }
 
 impl WorldRequests for FarmDeviceView {
     fn world_requests(&self) -> Vec<WorldRequest> {
         self.requests.clone()
+    }
+}
+
+impl RainAware for FarmDeviceView {
+    fn rain_seen(&self) -> Option<bool> {
+        self.rain_seen
     }
 }
 
@@ -66,6 +75,7 @@ pub struct FarmDevice {
     pending: u32,
     progress: u64,
     probe: u64,
+    raining: bool,
     saplings: Option<(String, String)>,
     out: Outbox,
 }
@@ -86,6 +96,7 @@ impl FarmDevice {
                 Kind::Trap => self.pending < FISH_TRAP_CAP,
                 Kind::SapTap => self.pending < SAP_CAPACITY_QUARTERS,
                 Kind::Nursery => self.saplings.is_some() && self.supply >= NURSERY_WATER_QUARTERS,
+                Kind::RainCatcher => self.raining && self.pending < RAIN_CATCHER_CAPACITY_QUARTERS,
             }
     }
     fn complete(&mut self) {
@@ -100,6 +111,7 @@ impl FarmDevice {
             }
             Kind::Trap => self.pending = trap_fish(self.pending, period),
             Kind::SapTap => self.pending = sap_stored(self.pending, period),
+            Kind::RainCatcher => self.pending = rain_catcher_fill(self.pending, 1, self.raining),
             Kind::Nursery => {
                 self.supply -= NURSERY_WATER_QUARTERS;
                 self.saplings = None;
@@ -130,11 +142,12 @@ impl Site for FarmDevice {
             .ok_or("未知农区机器")?;
         let mut d = Self {
             kind,
-            placed_well: kind == Kind::Nursery,
+            placed_well: kind.offsets().is_empty(),
             supply: 0,
             pending: 0,
             progress: 0,
             probe: 0,
+            raining: false,
             saplings: None,
             out: Outbox::default(),
         };
@@ -166,6 +179,13 @@ impl Site for FarmDevice {
                 }
                 self.saplings = Some(((*a).into(), (*b).into()));
             }
+            ("rain", Kind::RainCatcher) => {
+                self.raining = match args {
+                    ["0"] => false,
+                    ["1"] => true,
+                    _ => return Err("下雨状态应为 0 或 1".into()),
+                };
+            }
             ("take", _) => {
                 if self.pending == 0 {
                     return Err("没有可取的产物".into());
@@ -177,7 +197,7 @@ impl Site for FarmDevice {
         Ok(Vec::new())
     }
     fn delay_ms(&self, _: u64) -> Option<NonZeroU64> {
-        let look = (self.kind != Kind::Nursery).then(|| PROBE_MS - self.probe);
+        let look = (!self.kind.offsets().is_empty()).then(|| PROBE_MS - self.probe);
         let work = self
             .runnable()
             .then(|| self.kind.period_ms() - self.progress);
@@ -186,7 +206,7 @@ impl Site for FarmDevice {
     fn advance(&mut self, from: u64, to: u64, _: u64) -> bool {
         let mut left = to - from;
         let mut changed = false;
-        if self.kind != Kind::Nursery {
+        if !self.kind.offsets().is_empty() {
             let waited = self.probe + left;
             if waited >= PROBE_MS {
                 self.look();
@@ -214,6 +234,7 @@ impl Site for FarmDevice {
             pending: self.pending,
             progress_ms: self.progress,
             requests: self.out.pending().to_vec(),
+            rain_seen: (self.kind == Kind::RainCatcher).then_some(self.raining),
         }
     }
     fn encode(&self) -> Vec<u8> {
@@ -227,7 +248,7 @@ impl Site for FarmDevice {
             .u64(self.progress)
             .u64(self.probe);
         let (a, b) = self.saplings.clone().unwrap_or_default();
-        e.str(&a).str(&b);
+        e.str(&a).str(&b).u8(self.raining.into());
         bytes.extend(e.finish());
         bytes
     }
@@ -240,6 +261,7 @@ impl Site for FarmDevice {
         let (supply, pending) = (d.u32()?, d.u32()?);
         let (progress, probe) = (d.u64()?, d.u64()?);
         let (a, b) = (d.str()?.to_owned(), d.str()?.to_owned());
+        let raining = d.u8()? == 1;
         d.finish()?;
         if progress >= kind.period_ms() || probe >= PROBE_MS {
             return Err("农区机器进度非法".into());
@@ -251,6 +273,7 @@ impl Site for FarmDevice {
             pending,
             progress,
             probe,
+            raining,
             saplings: (!a.is_empty()).then_some((a, b)),
             out,
         })
