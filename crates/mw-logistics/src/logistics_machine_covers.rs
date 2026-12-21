@@ -63,6 +63,18 @@ impl PushCover {
         }
     }
 
+    /// Time of the next tick, in game milliseconds.
+    pub fn next_ms(&self) -> u64 {
+        self.next_ms
+    }
+
+    /// The same cover with its next tick at `ms`, for a host that rebuilds its
+    /// covers and must keep each one's place in the tick schedule.
+    pub fn resume_at(mut self, ms: u64) -> Self {
+        self.next_ms = ms;
+        self
+    }
+
     /// Runs every tick due up to `until_ms`. Returns items moved.
     pub fn run(
         &mut self,
