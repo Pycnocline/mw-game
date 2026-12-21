@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pack_crate import crate_tiles
 from pack_block_icons import block_icons
 from pack_fallback import fallback_icons
+from pack_food import food_icons
 from pack_fluids import lava_frames
 from pack_extra import extra_tiles, tube_tiles
 from pack_font import build as build_font
@@ -52,6 +53,14 @@ def registered_items():
     return items
 
 
+def shard_item_keys():
+    """Keys of every shard item entry; a data dependency only."""
+    keys = []
+    for path in sorted((Path(__file__).resolve().parent.parent / "crates").glob("*/data/shards/*/shard.json")):
+        keys += [e["id"].split(":", 1)[-1] for e in json.loads(path.read_text(encoding="utf-8"))["entries"] if e.get("kind") == "item"]
+    return keys
+
+
 def generate(out, size=16):
     if size % TILE:
         raise ValueError("size must be a multiple of 16")
@@ -78,6 +87,7 @@ def generate(out, size=16):
     native = {**kit_icons(size), **native_icons(size, FLUID_COLORS)}  # drawn at the target size; they replace the 16-native versions
     if size > TILE:  # a turned arm texture is only clean with room to rotate
         native.update(conduit_icons(icon_tiles))
+    native.update(food_icons(size, shard_item_keys()))  # foods: outlined, saturated, any size
     for name in native:
         drawn.pop(name, None)
     hand_drawn = set(drawn) | set(native) | set(ICON_SOURCES)

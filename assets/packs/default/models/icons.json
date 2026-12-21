@@ -171,6 +171,10 @@
       "texture": "item/chest_iron"
     },
     {
+      "key": "base:chocolate",
+      "texture": "item/chocolate"
+    },
+    {
       "key": "base:circuit",
       "texture": "item/circuit"
     },
@@ -193,6 +197,14 @@
     {
       "key": "base:cobble",
       "texture": "item/cobble"
+    },
+    {
+      "key": "base:cocoa_powder",
+      "texture": "item/cocoa_powder"
+    },
+    {
+      "key": "base:coffee_ground",
+      "texture": "item/coffee_ground"
     },
     {
       "key": "base:cooled_basalt",
@@ -243,8 +255,636 @@
       "texture": "item/dirt"
     },
     {
+      "key": "base:dish_bake_maize",
+      "texture": "item/dish_bake_maize"
+    },
+    {
+      "key": "base:dish_bake_maize_berry",
+      "texture": "item/dish_bake_maize_berry"
+    },
+    {
+      "key": "base:dish_bake_maize_carrot",
+      "texture": "item/dish_bake_maize_carrot"
+    },
+    {
+      "key": "base:dish_bake_maize_egg",
+      "texture": "item/dish_bake_maize_egg"
+    },
+    {
+      "key": "base:dish_bake_maize_milk",
+      "texture": "item/dish_bake_maize_milk"
+    },
+    {
+      "key": "base:dish_bake_maize_pumpkin",
+      "texture": "item/dish_bake_maize_pumpkin"
+    },
+    {
+      "key": "base:dish_bake_rice",
+      "texture": "item/dish_bake_rice"
+    },
+    {
+      "key": "base:dish_bake_rice_berry",
+      "texture": "item/dish_bake_rice_berry"
+    },
+    {
+      "key": "base:dish_bake_rice_carrot",
+      "texture": "item/dish_bake_rice_carrot"
+    },
+    {
+      "key": "base:dish_bake_rice_egg",
+      "texture": "item/dish_bake_rice_egg"
+    },
+    {
+      "key": "base:dish_bake_rice_milk",
+      "texture": "item/dish_bake_rice_milk"
+    },
+    {
+      "key": "base:dish_bake_rice_pumpkin",
+      "texture": "item/dish_bake_rice_pumpkin"
+    },
+    {
+      "key": "base:dish_bake_rye",
+      "texture": "item/dish_bake_rye"
+    },
+    {
+      "key": "base:dish_bake_rye_berry",
+      "texture": "item/dish_bake_rye_berry"
+    },
+    {
+      "key": "base:dish_bake_rye_carrot",
+      "texture": "item/dish_bake_rye_carrot"
+    },
+    {
+      "key": "base:dish_bake_rye_egg",
+      "texture": "item/dish_bake_rye_egg"
+    },
+    {
+      "key": "base:dish_bake_rye_milk",
+      "texture": "item/dish_bake_rye_milk"
+    },
+    {
+      "key": "base:dish_bake_rye_pumpkin",
+      "texture": "item/dish_bake_rye_pumpkin"
+    },
+    {
+      "key": "base:dish_bake_wheat",
+      "texture": "item/dish_bake_wheat"
+    },
+    {
+      "key": "base:dish_bake_wheat_berry",
+      "texture": "item/dish_bake_wheat_berry"
+    },
+    {
+      "key": "base:dish_bake_wheat_carrot",
+      "texture": "item/dish_bake_wheat_carrot"
+    },
+    {
+      "key": "base:dish_bake_wheat_egg",
+      "texture": "item/dish_bake_wheat_egg"
+    },
+    {
+      "key": "base:dish_bake_wheat_milk",
+      "texture": "item/dish_bake_wheat_milk"
+    },
+    {
+      "key": "base:dish_bake_wheat_pumpkin",
+      "texture": "item/dish_bake_wheat_pumpkin"
+    },
+    {
+      "key": "base:dish_brew_barley",
+      "texture": "item/dish_brew_barley"
+    },
+    {
+      "key": "base:dish_brew_berry",
+      "texture": "item/dish_brew_berry"
+    },
+    {
+      "key": "base:dish_brew_grape",
+      "texture": "item/dish_brew_grape"
+    },
+    {
+      "key": "base:dish_brew_honey",
+      "texture": "item/dish_brew_honey"
+    },
+    {
+      "key": "base:dish_brew_hops",
+      "texture": "item/dish_brew_hops"
+    },
+    {
+      "key": "base:dish_burger_egg",
+      "texture": "item/dish_burger_egg"
+    },
+    {
+      "key": "base:dish_burger_meat",
+      "texture": "item/dish_burger_meat"
+    },
+    {
+      "key": "base:dish_burger_meat_cheese",
+      "texture": "item/dish_burger_meat_cheese"
+    },
+    {
+      "key": "base:dish_burger_tofu",
+      "texture": "item/dish_burger_tofu"
+    },
+    {
+      "key": "base:dish_cake_berry",
+      "texture": "item/dish_cake_berry"
+    },
+    {
+      "key": "base:dish_cake_cheese",
+      "texture": "item/dish_cake_cheese"
+    },
+    {
+      "key": "base:dish_cake_choc",
+      "texture": "item/dish_cake_choc"
+    },
+    {
+      "key": "base:dish_cake_plain",
+      "texture": "item/dish_cake_plain"
+    },
+    {
+      "key": "base:dish_cookie_barley",
+      "texture": "item/dish_cookie_barley"
+    },
+    {
+      "key": "base:dish_cookie_choc",
+      "texture": "item/dish_cookie_choc"
+    },
+    {
+      "key": "base:dish_cookie_nut",
+      "texture": "item/dish_cookie_nut"
+    },
+    {
+      "key": "base:dish_cookie_plain",
+      "texture": "item/dish_cookie_plain"
+    },
+    {
+      "key": "base:dish_drink_berry",
+      "texture": "item/dish_drink_berry"
+    },
+    {
+      "key": "base:dish_drink_berry_milk",
+      "texture": "item/dish_drink_berry_milk"
+    },
+    {
+      "key": "base:dish_drink_carrot",
+      "texture": "item/dish_drink_carrot"
+    },
+    {
+      "key": "base:dish_drink_carrot_milk",
+      "texture": "item/dish_drink_carrot_milk"
+    },
+    {
+      "key": "base:dish_drink_melon",
+      "texture": "item/dish_drink_melon"
+    },
+    {
+      "key": "base:dish_drink_melon_milk",
+      "texture": "item/dish_drink_melon_milk"
+    },
+    {
+      "key": "base:dish_drink_pumpkin",
+      "texture": "item/dish_drink_pumpkin"
+    },
+    {
+      "key": "base:dish_drink_pumpkin_milk",
+      "texture": "item/dish_drink_pumpkin_milk"
+    },
+    {
+      "key": "base:dish_drink_tomato",
+      "texture": "item/dish_drink_tomato"
+    },
+    {
+      "key": "base:dish_drink_tomato_milk",
+      "texture": "item/dish_drink_tomato_milk"
+    },
+    {
+      "key": "base:dish_flatbread_cheese",
+      "texture": "item/dish_flatbread_cheese"
+    },
+    {
+      "key": "base:dish_flatbread_meat",
+      "texture": "item/dish_flatbread_meat"
+    },
+    {
+      "key": "base:dish_flatbread_shroom",
+      "texture": "item/dish_flatbread_shroom"
+    },
+    {
+      "key": "base:dish_frozen_berry",
+      "texture": "item/dish_frozen_berry"
+    },
+    {
+      "key": "base:dish_frozen_choc",
+      "texture": "item/dish_frozen_choc"
+    },
+    {
+      "key": "base:dish_frozen_citrus",
+      "texture": "item/dish_frozen_citrus"
+    },
+    {
+      "key": "base:dish_frozen_plain",
+      "texture": "item/dish_frozen_plain"
+    },
+    {
+      "key": "base:dish_fry_bean_egg",
+      "texture": "item/dish_fry_bean_egg"
+    },
+    {
+      "key": "base:dish_fry_bean_meat",
+      "texture": "item/dish_fry_bean_meat"
+    },
+    {
+      "key": "base:dish_fry_chili_egg",
+      "texture": "item/dish_fry_chili_egg"
+    },
+    {
+      "key": "base:dish_fry_chili_meat",
+      "texture": "item/dish_fry_chili_meat"
+    },
+    {
+      "key": "base:dish_fry_egg",
+      "texture": "item/dish_fry_egg"
+    },
+    {
+      "key": "base:dish_fry_fish",
+      "texture": "item/dish_fry_fish"
+    },
+    {
+      "key": "base:dish_fry_fish_tomato",
+      "texture": "item/dish_fry_fish_tomato"
+    },
+    {
+      "key": "base:dish_fry_meat",
+      "texture": "item/dish_fry_meat"
+    },
+    {
+      "key": "base:dish_fry_potato_egg",
+      "texture": "item/dish_fry_potato_egg"
+    },
+    {
+      "key": "base:dish_fry_potato_meat",
+      "texture": "item/dish_fry_potato_meat"
+    },
+    {
+      "key": "base:dish_fry_tofu",
+      "texture": "item/dish_fry_tofu"
+    },
+    {
+      "key": "base:dish_fry_tofu_chili",
+      "texture": "item/dish_fry_tofu_chili"
+    },
+    {
+      "key": "base:dish_fry_tomato_egg",
+      "texture": "item/dish_fry_tomato_egg"
+    },
+    {
+      "key": "base:dish_fry_tomato_meat",
+      "texture": "item/dish_fry_tomato_meat"
+    },
+    {
+      "key": "base:dish_infuse_cocoa",
+      "texture": "item/dish_infuse_cocoa"
+    },
+    {
+      "key": "base:dish_infuse_coffee",
+      "texture": "item/dish_infuse_coffee"
+    },
+    {
+      "key": "base:dish_infuse_coffee_milk",
+      "texture": "item/dish_infuse_coffee_milk"
+    },
+    {
+      "key": "base:dish_infuse_coffee_sweet",
+      "texture": "item/dish_infuse_coffee_sweet"
+    },
+    {
+      "key": "base:dish_infuse_tea",
+      "texture": "item/dish_infuse_tea"
+    },
+    {
+      "key": "base:dish_infuse_tea_milk",
+      "texture": "item/dish_infuse_tea_milk"
+    },
+    {
+      "key": "base:dish_noodle_rye_tomato",
+      "texture": "item/dish_noodle_rye_tomato"
+    },
+    {
+      "key": "base:dish_noodle_wheat",
+      "texture": "item/dish_noodle_wheat"
+    },
+    {
+      "key": "base:dish_noodle_wheat_egg",
+      "texture": "item/dish_noodle_wheat_egg"
+    },
+    {
+      "key": "base:dish_noodle_wheat_meat",
+      "texture": "item/dish_noodle_wheat_meat"
+    },
+    {
+      "key": "base:dish_paste_bean",
+      "texture": "item/dish_paste_bean"
+    },
+    {
+      "key": "base:dish_paste_berry",
+      "texture": "item/dish_paste_berry"
+    },
+    {
+      "key": "base:dish_paste_cabbage",
+      "texture": "item/dish_paste_cabbage"
+    },
+    {
+      "key": "base:dish_paste_carrot",
+      "texture": "item/dish_paste_carrot"
+    },
+    {
+      "key": "base:dish_paste_chili",
+      "texture": "item/dish_paste_chili"
+    },
+    {
+      "key": "base:dish_paste_melon",
+      "texture": "item/dish_paste_melon"
+    },
+    {
+      "key": "base:dish_paste_pumpkin",
+      "texture": "item/dish_paste_pumpkin"
+    },
+    {
+      "key": "base:dish_paste_tomato",
+      "texture": "item/dish_paste_tomato"
+    },
+    {
+      "key": "base:dish_pickle_cabbage",
+      "texture": "item/dish_pickle_cabbage"
+    },
+    {
+      "key": "base:dish_pickle_carrot",
+      "texture": "item/dish_pickle_carrot"
+    },
+    {
+      "key": "base:dish_pickle_chili",
+      "texture": "item/dish_pickle_chili"
+    },
+    {
+      "key": "base:dish_pickle_cucumber",
+      "texture": "item/dish_pickle_cucumber"
+    },
+    {
+      "key": "base:dish_pie_maize_pumpkin",
+      "texture": "item/dish_pie_maize_pumpkin"
+    },
+    {
+      "key": "base:dish_pie_wheat_berry",
+      "texture": "item/dish_pie_wheat_berry"
+    },
+    {
+      "key": "base:dish_pie_wheat_fruit",
+      "texture": "item/dish_pie_wheat_fruit"
+    },
+    {
+      "key": "base:dish_pie_wheat_pumpkin",
+      "texture": "item/dish_pie_wheat_pumpkin"
+    },
+    {
+      "key": "base:dish_porridge_barley",
+      "texture": "item/dish_porridge_barley"
+    },
+    {
+      "key": "base:dish_porridge_maize_milk",
+      "texture": "item/dish_porridge_maize_milk"
+    },
+    {
+      "key": "base:dish_porridge_rice",
+      "texture": "item/dish_porridge_rice"
+    },
+    {
+      "key": "base:dish_porridge_rice_berry",
+      "texture": "item/dish_porridge_rice_berry"
+    },
+    {
+      "key": "base:dish_rice_bean",
+      "texture": "item/dish_rice_bean"
+    },
+    {
+      "key": "base:dish_rice_egg_leek",
+      "texture": "item/dish_rice_egg_leek"
+    },
+    {
+      "key": "base:dish_rice_fish",
+      "texture": "item/dish_rice_fish"
+    },
+    {
+      "key": "base:dish_rice_meat",
+      "texture": "item/dish_rice_meat"
+    },
+    {
+      "key": "base:dish_salad_bean_potato",
+      "texture": "item/dish_salad_bean_potato"
+    },
+    {
+      "key": "base:dish_salad_berry_fruit",
+      "texture": "item/dish_salad_berry_fruit"
+    },
+    {
+      "key": "base:dish_salad_carrot_leek",
+      "texture": "item/dish_salad_carrot_leek"
+    },
+    {
+      "key": "base:dish_salad_citrus_nut",
+      "texture": "item/dish_salad_citrus_nut"
+    },
+    {
+      "key": "base:dish_salad_tomato_cabbage",
+      "texture": "item/dish_salad_tomato_cabbage"
+    },
+    {
+      "key": "base:dish_skewer_fish_citrus",
+      "texture": "item/dish_skewer_fish_citrus"
+    },
+    {
+      "key": "base:dish_skewer_meat_chili",
+      "texture": "item/dish_skewer_meat_chili"
+    },
+    {
+      "key": "base:dish_skewer_meat_shroom",
+      "texture": "item/dish_skewer_meat_shroom"
+    },
+    {
+      "key": "base:dish_skewer_tofu_leek",
+      "texture": "item/dish_skewer_tofu_leek"
+    },
+    {
+      "key": "base:dish_soup_bamboo",
+      "texture": "item/dish_soup_bamboo"
+    },
+    {
+      "key": "base:dish_soup_cactus",
+      "texture": "item/dish_soup_cactus"
+    },
+    {
+      "key": "base:dish_soup_potato",
+      "texture": "item/dish_soup_potato"
+    },
+    {
+      "key": "base:dish_soup_pumpkin",
+      "texture": "item/dish_soup_pumpkin"
+    },
+    {
+      "key": "base:dish_soup_shroom",
+      "texture": "item/dish_soup_shroom"
+    },
+    {
+      "key": "base:dish_soup_tomato",
+      "texture": "item/dish_soup_tomato"
+    },
+    {
+      "key": "base:dish_steam_rice_bean",
+      "texture": "item/dish_steam_rice_bean"
+    },
+    {
+      "key": "base:dish_steam_wheat",
+      "texture": "item/dish_steam_wheat"
+    },
+    {
+      "key": "base:dish_steam_wheat_bamboo",
+      "texture": "item/dish_steam_wheat_bamboo"
+    },
+    {
+      "key": "base:dish_steam_wheat_meat",
+      "texture": "item/dish_steam_wheat_meat"
+    },
+    {
+      "key": "base:dish_stew_bean_egg",
+      "texture": "item/dish_stew_bean_egg"
+    },
+    {
+      "key": "base:dish_stew_bean_meat",
+      "texture": "item/dish_stew_bean_meat"
+    },
+    {
+      "key": "base:dish_stew_berry_egg",
+      "texture": "item/dish_stew_berry_egg"
+    },
+    {
+      "key": "base:dish_stew_berry_meat",
+      "texture": "item/dish_stew_berry_meat"
+    },
+    {
+      "key": "base:dish_stew_cabbage_egg",
+      "texture": "item/dish_stew_cabbage_egg"
+    },
+    {
+      "key": "base:dish_stew_cabbage_meat",
+      "texture": "item/dish_stew_cabbage_meat"
+    },
+    {
+      "key": "base:dish_stew_carrot_egg",
+      "texture": "item/dish_stew_carrot_egg"
+    },
+    {
+      "key": "base:dish_stew_carrot_meat",
+      "texture": "item/dish_stew_carrot_meat"
+    },
+    {
+      "key": "base:dish_stew_chili_egg",
+      "texture": "item/dish_stew_chili_egg"
+    },
+    {
+      "key": "base:dish_stew_chili_meat",
+      "texture": "item/dish_stew_chili_meat"
+    },
+    {
+      "key": "base:dish_stew_melon_egg",
+      "texture": "item/dish_stew_melon_egg"
+    },
+    {
+      "key": "base:dish_stew_melon_meat",
+      "texture": "item/dish_stew_melon_meat"
+    },
+    {
+      "key": "base:dish_stew_potato_egg",
+      "texture": "item/dish_stew_potato_egg"
+    },
+    {
+      "key": "base:dish_stew_potato_meat",
+      "texture": "item/dish_stew_potato_meat"
+    },
+    {
+      "key": "base:dish_stew_pumpkin_egg",
+      "texture": "item/dish_stew_pumpkin_egg"
+    },
+    {
+      "key": "base:dish_stew_pumpkin_meat",
+      "texture": "item/dish_stew_pumpkin_meat"
+    },
+    {
+      "key": "base:dish_stew_tomato_egg",
+      "texture": "item/dish_stew_tomato_egg"
+    },
+    {
+      "key": "base:dish_stew_tomato_meat",
+      "texture": "item/dish_stew_tomato_meat"
+    },
+    {
+      "key": "base:dish_stirfry_egg_tomato",
+      "texture": "item/dish_stirfry_egg_tomato"
+    },
+    {
+      "key": "base:dish_stirfry_fish_leek",
+      "texture": "item/dish_stirfry_fish_leek"
+    },
+    {
+      "key": "base:dish_stirfry_meat_cabbage",
+      "texture": "item/dish_stirfry_meat_cabbage"
+    },
+    {
+      "key": "base:dish_stirfry_meat_chili",
+      "texture": "item/dish_stirfry_meat_chili"
+    },
+    {
+      "key": "base:dish_stirfry_tofu_bean",
+      "texture": "item/dish_stirfry_tofu_bean"
+    },
+    {
+      "key": "base:dish_sweet_berry",
+      "texture": "item/dish_sweet_berry"
+    },
+    {
+      "key": "base:dish_sweet_citrus",
+      "texture": "item/dish_sweet_citrus"
+    },
+    {
+      "key": "base:dish_sweet_fruit",
+      "texture": "item/dish_sweet_fruit"
+    },
+    {
+      "key": "base:dish_sweet_grape",
+      "texture": "item/dish_sweet_grape"
+    },
+    {
+      "key": "base:dish_sweet_melon",
+      "texture": "item/dish_sweet_melon"
+    },
+    {
+      "key": "base:dish_sweet_nut",
+      "texture": "item/dish_sweet_nut"
+    },
+    {
+      "key": "base:dish_sweet_pumpkin",
+      "texture": "item/dish_sweet_pumpkin"
+    },
+    {
+      "key": "base:dried_grape",
+      "texture": "item/dried_grape"
+    },
+    {
       "key": "base:dry_bush",
       "texture": "item/dry_bush"
+    },
+    {
+      "key": "base:egg",
+      "texture": "item/egg"
     },
     {
       "key": "base:electrolyzer_t1",
@@ -253,6 +893,26 @@
     {
       "key": "base:fiber",
       "texture": "item/fiber"
+    },
+    {
+      "key": "base:flour_barley",
+      "texture": "item/flour_barley"
+    },
+    {
+      "key": "base:flour_maize",
+      "texture": "item/flour_maize"
+    },
+    {
+      "key": "base:flour_rice",
+      "texture": "item/flour_rice"
+    },
+    {
+      "key": "base:flour_rye",
+      "texture": "item/flour_rye"
+    },
+    {
+      "key": "base:flour_wheat",
+      "texture": "item/flour_wheat"
     },
     {
       "key": "base:flow_tool",
@@ -347,6 +1007,10 @@
       "texture": "item/ice_bloom"
     },
     {
+      "key": "base:ice_shard",
+      "texture": "item/ice_shard"
+    },
+    {
       "key": "base:iron_dust",
       "texture": "item/iron_dust"
     },
@@ -435,6 +1099,14 @@
       "texture": "item/log_steam"
     },
     {
+      "key": "base:meat_raw",
+      "texture": "item/meat_raw"
+    },
+    {
+      "key": "base:milk",
+      "texture": "item/milk"
+    },
+    {
       "key": "base:moss_stone",
       "texture": "item/moss_stone"
     },
@@ -505,6 +1177,138 @@
     {
       "key": "base:press",
       "texture": "item/press"
+    },
+    {
+      "key": "base:produce_bamboo",
+      "texture": "item/produce_bamboo"
+    },
+    {
+      "key": "base:produce_barley",
+      "texture": "item/produce_barley"
+    },
+    {
+      "key": "base:produce_bean",
+      "texture": "item/produce_bean"
+    },
+    {
+      "key": "base:produce_beet",
+      "texture": "item/produce_beet"
+    },
+    {
+      "key": "base:produce_berry",
+      "texture": "item/produce_berry"
+    },
+    {
+      "key": "base:produce_cabbage",
+      "texture": "item/produce_cabbage"
+    },
+    {
+      "key": "base:produce_cactus",
+      "texture": "item/produce_cactus"
+    },
+    {
+      "key": "base:produce_cane",
+      "texture": "item/produce_cane"
+    },
+    {
+      "key": "base:produce_carrot",
+      "texture": "item/produce_carrot"
+    },
+    {
+      "key": "base:produce_chili",
+      "texture": "item/produce_chili"
+    },
+    {
+      "key": "base:produce_cocoa",
+      "texture": "item/produce_cocoa"
+    },
+    {
+      "key": "base:produce_coffee",
+      "texture": "item/produce_coffee"
+    },
+    {
+      "key": "base:produce_cotton",
+      "texture": "item/produce_cotton"
+    },
+    {
+      "key": "base:produce_cucumber",
+      "texture": "item/produce_cucumber"
+    },
+    {
+      "key": "base:produce_flax",
+      "texture": "item/produce_flax"
+    },
+    {
+      "key": "base:produce_garlic",
+      "texture": "item/produce_garlic"
+    },
+    {
+      "key": "base:produce_glowcap",
+      "texture": "item/produce_glowcap"
+    },
+    {
+      "key": "base:produce_grape",
+      "texture": "item/produce_grape"
+    },
+    {
+      "key": "base:produce_herb",
+      "texture": "item/produce_herb"
+    },
+    {
+      "key": "base:produce_hops",
+      "texture": "item/produce_hops"
+    },
+    {
+      "key": "base:produce_leek",
+      "texture": "item/produce_leek"
+    },
+    {
+      "key": "base:produce_maize",
+      "texture": "item/produce_maize"
+    },
+    {
+      "key": "base:produce_melon",
+      "texture": "item/produce_melon"
+    },
+    {
+      "key": "base:produce_peanut",
+      "texture": "item/produce_peanut"
+    },
+    {
+      "key": "base:produce_potato",
+      "texture": "item/produce_potato"
+    },
+    {
+      "key": "base:produce_pumpkin",
+      "texture": "item/produce_pumpkin"
+    },
+    {
+      "key": "base:produce_rice",
+      "texture": "item/produce_rice"
+    },
+    {
+      "key": "base:produce_rye",
+      "texture": "item/produce_rye"
+    },
+    {
+      "key": "base:produce_shroom",
+      "texture": "item/produce_shroom"
+    },
+    {
+      "key": "base:produce_sunseed",
+      "texture": "item/produce_sunseed"
+    },
+    {
+      "key": "base:produce_tea",
+      "texture": "item/produce_tea"
+    },
+    {
+      "key": "base:produce_tomato",
+      "texture": "item/produce_tomato"
+    },
+    {
+      "key": "base:produce_wheat",
+      "texture": "item/produce_wheat"
     },
     {
       "key": "base:quartz",
@@ -605,6 +1409,10 @@
     {
       "key": "base:ruin_stair",
       "texture": "item/ruin_stair"
+    },
+    {
+      "key": "base:salt",
+      "texture": "item/salt"
     },
     {
       "key": "base:sand",
@@ -719,6 +1527,14 @@
       "texture": "item/specialty_resin_vine"
     },
     {
+      "key": "base:spice_chili",
+      "texture": "item/spice_chili"
+    },
+    {
+      "key": "base:spice_herb",
+      "texture": "item/spice_herb"
+    },
+    {
       "key": "base:spore_bulb",
       "texture": "item/spore_bulb"
     },
@@ -737,6 +1553,10 @@
     {
       "key": "base:strap",
       "texture": "item/strap"
+    },
+    {
+      "key": "base:sugar",
+      "texture": "item/sugar"
     },
     {
       "key": "base:sulfur",
@@ -759,12 +1579,20 @@
       "texture": "item/tank"
     },
     {
+      "key": "base:tea_dried",
+      "texture": "item/tea_dried"
+    },
+    {
       "key": "base:thorn_shrub",
       "texture": "item/thorn_shrub"
     },
     {
       "key": "base:tin_ore",
       "texture": "item/tin_ore"
+    },
+    {
+      "key": "base:tofu",
+      "texture": "item/tofu"
     },
     {
       "key": "base:topsoil_loam",
