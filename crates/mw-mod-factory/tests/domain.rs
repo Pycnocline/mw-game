@@ -18,6 +18,9 @@ impl FactoryRead for Fake {
     fn offers(&self, pos: [i32; 3], recipe: Option<u32>) -> bool {
         pos == [1, 2, 3] && recipe.is_none_or(|id| id == 5)
     }
+    fn usable(&self, pos: [i32; 3]) -> bool {
+        pos == [1, 2, 3]
+    }
 }
 
 fn intent(kind: Kind, n: u32, expect_rev: Option<u64>) -> Intent {
@@ -145,4 +148,22 @@ fn a_choice_survives_the_stage_encoding() {
     let back = FactoryStage::decode(&stage.encode()).unwrap();
     assert_eq!(back, stage);
     assert_eq!(back.ops()[0].op.kind, Kind::Choose);
+}
+
+#[test]
+fn using_a_block_needs_a_claimed_position_moves_no_goods_and_has_wire_code_five() {
+    let view = Fake { rev: 7, room: 0 };
+    let mut at_crank = intent(Kind::Use, 9, Some(7));
+    at_crank.op.item = "ignored".into();
+    let c = FactoryDomain::check(&view, &at_crank).unwrap();
+    assert_eq!((c.plan.op.n, c.plan.op.item.as_str()), (1, "use"));
+    assert!(c.ledger.0.is_empty(), "使用不记账");
+    let mut elsewhere = intent(Kind::Use, 1, None);
+    elsewhere.op.pos = [9, 9, 9];
+    assert_eq!(
+        FactoryDomain::check(&view, &elsewhere).unwrap_err(),
+        Reject::Missing
+    );
+    assert_eq!(Kind::Use.code(), 5);
+    assert_eq!(Kind::from_code(5), Some(Kind::Use));
 }

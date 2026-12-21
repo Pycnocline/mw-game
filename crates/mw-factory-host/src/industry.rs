@@ -19,6 +19,8 @@ pub struct Industry {
     pub pipes: Pipes,
     /// 流体管线。
     pub fluid_pipes: FluidPipes,
+    /// 使用方块的处理者，见 [`crate::UseHandler`]。
+    uses: Vec<crate::UseHandler>,
 }
 
 impl Industry {
@@ -38,7 +40,16 @@ impl Industry {
             wells: None,
             pipes,
             fluid_pipes,
+            uses: Vec::new(),
         }
+    }
+
+    pub(crate) fn handlers(&self) -> &[crate::UseHandler] {
+        &self.uses
+    }
+
+    pub(crate) fn handlers_mut(&mut self) -> &mut Vec<crate::UseHandler> {
+        &mut self.uses
     }
 
     /// 装上流体田井口。

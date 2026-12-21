@@ -17,7 +17,7 @@ mod stage;
 mod view;
 
 pub use domain::{apply_in, check_in, FactoryDomain, Plan};
-pub use op::{parse_recipe, recipe_item, FactoryOp, Intent, Kind};
+pub use op::{parse_recipe, recipe_item, FactoryOp, Intent, Kind, USE_ITEM};
 pub use stage::{Applied, FactoryStage};
 pub use view::FactoryRead;
 

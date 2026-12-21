@@ -1,7 +1,7 @@
 //! 工厂域：`check` 按空位截断并记账，`apply` 在已暂存差量上叠加。
 
 use crate::{
-    parse_recipe, Applied, FactoryOp, FactoryRead, FactoryStage, Intent, Kind, FACTORY_ID,
+    parse_recipe, Applied, FactoryOp, FactoryRead, FactoryStage, Intent, Kind, FACTORY_ID, USE_ITEM,
 };
 use mw_runtime::action::{Checked, Domain, Ledger, Pin, Place, Reject, ResKey, Scope};
 
@@ -30,6 +30,18 @@ fn available(view: &dyn FactoryRead, stage: &FactoryStage, op: &FactoryOp) -> Re
 fn plan_of(view: &dyn FactoryRead, stage: &FactoryStage, op: &FactoryOp) -> Result<Plan, Reject> {
     if op.n == 0 {
         return Err(Reject::Invalid("数量须为正"));
+    }
+    if op.kind == Kind::Use {
+        if !view.usable(op.pos) {
+            return Err(Reject::Missing);
+        }
+        return Ok(Plan {
+            op: FactoryOp {
+                n: 1,
+                item: USE_ITEM.to_owned(),
+                ..op.clone()
+            },
+        });
     }
     if op.kind == Kind::Choose {
         let choice = parse_recipe(&op.item).ok_or(Reject::Invalid("配方编码不对"))?;
@@ -75,8 +87,8 @@ pub fn check_in(view: &dyn FactoryRead, intent: &Intent) -> Result<Checked<Plan>
         n
     };
     let mut ledger = Ledger::default();
-    // 选配方不动库存，不记账。
-    if plan.op.kind != Kind::Choose {
+    // 选配方与使用方块不动库存，不记账。
+    if !matches!(plan.op.kind, Kind::Choose | Kind::Use) {
         ledger.push(
             ResKey::plain(plan.op.item.clone()),
             Place::Machine(plan.op.pos),

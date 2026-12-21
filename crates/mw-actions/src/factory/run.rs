@@ -112,7 +112,9 @@ fn check_player(
         Kind::Take | Kind::Withdraw => Op::Give { key, count: *n },
         Kind::Insert | Kind::Fuel => Op::Take { key, count: *n },
         // 选配方与背包无关。
-        Kind::Choose => return player_part(&v.base, req.player, Vec::new(), &mut plans.base),
+        Kind::Choose | Kind::Use => {
+            return player_part(&v.base, req.player, Vec::new(), &mut plans.base)
+        }
     };
     player_part(
         &v.base,

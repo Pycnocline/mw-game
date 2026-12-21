@@ -232,3 +232,39 @@ fn withdrawing_gives_the_input_stock_back_and_never_more_than_is_there() {
         "没有存货了"
     );
 }
+
+/// 测试用处理者：认领机器所在格，使用一次往输入口塞一个铜矿。
+fn crank_usable(_: &mw_factory_host::Industry, cell: mw_world::BlockPos) -> bool {
+    cell == POS
+}
+
+fn crank_act(shop: &mut mw_factory_host::Industry, cell: mw_world::BlockPos) -> bool {
+    let id = shop.items().id("copper_ore").unwrap().0;
+    let moved = shop.with_machine(cell, |m| m.input.insert(id, 1));
+    moved.is_some_and(|n| n > 0)
+}
+
+#[test]
+fn using_a_block_runs_its_handler_through_the_journal_and_unclaimed_blocks_are_refused() {
+    let mut st = state(1);
+    let use_cmd = || cmd(Kind::Use, mw_mod_factory::USE_ITEM, 1, 0);
+    // 没有处理者认领：整条拒绝，修订不动。
+    assert!(send(&mut st, 1, &use_cmd()).is_err());
+    assert_eq!(st.factory.as_ref().unwrap().rev(), 0);
+    st.factory
+        .as_mut()
+        .unwrap()
+        .state_mut()
+        .industry
+        .register_use(mw_factory_host::UseHandler {
+            usable: crank_usable,
+            act: crank_act,
+        });
+    let receipt = send(&mut st, 2, &use_cmd()).unwrap();
+    assert_eq!(receipt.revision, 1);
+    assert_eq!(ore_in_machine(st.factory.as_mut().unwrap()), 1);
+    send(&mut st, 3, &use_cmd()).unwrap();
+    assert_eq!(ore_in_machine(st.factory.as_mut().unwrap()), 2);
+    // 使用不动背包。
+    assert_eq!(in_bag(&st), 1);
+}

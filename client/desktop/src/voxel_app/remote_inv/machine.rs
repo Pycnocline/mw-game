@@ -8,6 +8,11 @@ use mw_net::{NetSession, SessionCmd};
 use mw_ui::i18n::{tr, tr_args};
 use mw_world::BlockPos;
 
+/// 工厂命令种类：使用方块（`mw_mod_factory::Kind::Use` 的线上编码）。
+const KIND_USE: u8 = 5;
+/// 使用方块命令的物品名。
+const USE_ITEM: &str = "use";
+
 /// 窗口开着时的刷新间隔，毫秒。
 const REFRESH_MS: f32 = 1000.0;
 
@@ -19,6 +24,8 @@ pub(super) struct MachineSync {
     dirty: bool,
     /// 距上次刷新过去的毫秒。
     since_ms: f32,
+    /// 右键的方块服务端说不是机器：改发一次“使用方块”，由服务端判定有没有处理者。
+    use_at: Option<BlockPos>,
 }
 
 impl RemoteInv {
@@ -29,6 +36,11 @@ impl RemoteInv {
             return true;
         }
         false
+    }
+
+    /// 右键的不是机器：登记一次使用，下一次转发时发出。
+    pub(in crate::voxel_app) fn machine_not_found(&mut self, pos: BlockPos) {
+        self.machine.use_at = Some(pos);
     }
 
     /// 查询失败：不再等这一台。
@@ -49,6 +61,19 @@ pub(super) fn forward(session: &NetSession, vui: &mut VoxelUi, inv: &mut RemoteI
     if let Some(pos) = vui.take_machine_request() {
         session.query_machine([pos.x, pos.y, pos.z]);
         inv.machine.awaiting = Some(pos);
+    }
+    if let Some(pos) = inv.machine.use_at.take() {
+        // 被拒（那里没有可使用的方块）时静默：命令进待落定集合，不提示。
+        let cmd = SessionCmd::Factory {
+            pos: [pos.x, pos.y, pos.z],
+            kind: KIND_USE,
+            item: USE_ITEM.to_owned(),
+            count: 1,
+            expect_rev: 0,
+        };
+        if let Some(key) = session.send(cmd) {
+            inv.pending.insert(key);
+        }
     }
     let cmds = vui.take_machine_cmds();
     if !cmds.is_empty() {
@@ -106,7 +131,10 @@ impl Play {
             return;
         }
         let Some(data) = data else {
-            // 右键的不是机器，什么也不开；窗口开着的机器没了就关窗。
+            // 右键的不是机器：不开窗，改试一次通用的“使用方块”；窗口开着的机器没了就关窗。
+            if open {
+                self.remote_inv.machine_not_found(pos);
+            }
             if refresh {
                 self.vui.close_remote_machine();
                 self.push_notice(tr("desk.net.machine_gone"));

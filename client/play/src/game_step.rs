@@ -165,7 +165,13 @@ impl VoxelGame {
                     }
                     bench = self.dim.streamer.world().block(p)
                         == self.registry().lookup("base:workbench");
-                    if opened.is_none()
+                    // 通用“使用方块”：工业线登记的右键交互（转动之类），不开窗口。
+                    #[cfg(feature = "factory")]
+                    if opened.is_none() {
+                        used_door = self.industry().is_some_and(|i| i.use_block(p));
+                    }
+                    if !used_door
+                        && opened.is_none()
                         && chest.is_none()
                         && furnace.is_none()
                         && opened_vault.is_none()

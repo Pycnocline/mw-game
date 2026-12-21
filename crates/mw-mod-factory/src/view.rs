@@ -17,4 +17,9 @@ pub trait FactoryRead {
     fn offers(&self, _pos: [i32; 3], _recipe: Option<u32>) -> bool {
         false
     }
+
+    /// 该坐标上的方块是否登记了“使用”行为（[`Kind::Use`]）。默认都没有。
+    fn usable(&self, _pos: [i32; 3]) -> bool {
+        false
+    }
 }
