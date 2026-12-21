@@ -1,4 +1,5 @@
 //! 物流链路、电网储能与存档：全部走世界命令，与真实宿主同一路径。
+use super::tick::{SEED, TICK_MS};
 use mw_mod_gridstore::{GridStoreModule, GRIDSTORE_ID};
 use mw_mod_logistics::{LogisticsModule, LOGISTICS_ID};
 use mw_runtime::{ModuleSet, RawCmd, World, WorldConfig};
@@ -11,7 +12,8 @@ fn world<M: mw_runtime::Module + 'static>(module: M) -> World {
     modules
         .build(WorldConfig {
             threads: 1,
-            ..Default::default()
+            tick_ms: TICK_MS as _,
+            seed: SEED,
         })
         .unwrap()
 }
@@ -86,28 +88,32 @@ impl Chain {
         Self(w, op)
     }
 
-    /// 推进 100 ms，返回世界摘要。
-    pub fn step(&mut self) -> u64 {
-        self.0.advance(100).unwrap();
+    /// 推进一刻。
+    pub fn step(&mut self) {
+        self.0.advance(TICK_MS).unwrap();
+    }
+
+    /// 世界摘要。
+    pub fn digest(&self) -> u64 {
         self.0.digest()
     }
 
-    /// 玩家在运行中放入一件物品：每条命令都要结算全部链路。
-    pub fn command(&mut self) -> u64 {
+    /// 推进一刻，再由玩家放入一件物品。
+    pub fn command(&mut self) {
+        self.step();
         submit(
             &mut self.0,
             &mut self.1,
             LOGISTICS_ID,
             "chest_put 0 0 0 1 1".into(),
         );
-        self.0.digest()
     }
 
-    /// 把整个世界状态写入内存存储，返回写入字节数。
-    pub fn save(&mut self) -> u64 {
+    /// 把整个世界状态写入内存存储。
+    pub fn save(&mut self) {
         let mut store = MemStore::default();
         self.0.save(&mut store).unwrap();
-        store.bytes()
+        assert!(std::hint::black_box(store.bytes()) > 0);
     }
 }
 
@@ -115,7 +121,7 @@ impl Chain {
 pub struct Cabinets(World);
 
 impl Cabinets {
-    /// 布置 `n` 个储能柜并设置充放电。
+    /// 布置 `n` 个空储能柜并持续充电，采样窗口内充不满。
     pub fn build(n: usize) -> Self {
         let mut w = world(GridStoreModule);
         let mut op = 0;
@@ -130,15 +136,19 @@ impl Cabinets {
                 &mut w,
                 &mut op,
                 GRIDSTORE_ID,
-                format!("cabinet_mode {id} 10 5"),
+                format!("cabinet_mode {id} 10 0"),
             );
         }
         Self(w)
     }
 
-    /// 推进一个游戏秒，返回世界摘要。
-    pub fn step(&mut self) -> u64 {
-        self.0.advance(1_000).unwrap();
+    /// 推进一刻。
+    pub fn step(&mut self) {
+        self.0.advance(TICK_MS).unwrap();
+    }
+
+    /// 世界摘要。
+    pub fn digest(&self) -> u64 {
         self.0.digest()
     }
 }
