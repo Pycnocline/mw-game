@@ -98,6 +98,45 @@ fn block_order_matches_direct_calls() {
         mw_content::shard_items::MAGIC_GROUPS,
     )
     .unwrap();
+    // 方块状态包：先改关状态的交互与遮挡标志（布帘与摆门不挡路），再按固定顺序在末尾追加“开”状态。
+    // 名单与顺序按设计逐个写出，不取自被测实现。
+    const DOORS: [&str; 10] = [
+        "door_wood",
+        "door_steel",
+        "hatch_wood",
+        "hatch_steel",
+        "fence_gate_wood",
+        "fence_gate_steel",
+        "door_bars",
+        "door_sliding",
+        "door_shutter",
+        "curtain",
+    ];
+    for key in DOORS {
+        let id = direct.lookup(&format!("base:{key}")).unwrap();
+        direct
+            .update(id, |d| {
+                d.opaque = false;
+                d.usable = true;
+                d.solid = key != "curtain";
+            })
+            .unwrap();
+    }
+    let saloon = direct.lookup("base:door_saloon").unwrap();
+    direct
+        .update(saloon, |d| {
+            d.opaque = false;
+            d.solid = false;
+        })
+        .unwrap();
+    for key in DOORS {
+        let mut def = direct
+            .def(direct.lookup(&format!("base:{key}")).unwrap())
+            .unwrap()
+            .clone();
+        def.name = format!("base:{key}_open");
+        direct.register(def).unwrap();
+    }
 
     use mw_packs::BlockStage::*;
     let (reg, plan) = (mw_packs::builtin(), plan());

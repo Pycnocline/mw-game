@@ -1771,6 +1771,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-blocks"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-claims"
 version = "0.2.0"
 dependencies = [
@@ -2071,6 +2080,7 @@ dependencies = [
  "mw-content",
  "mw-items",
  "mw-machine",
+ "mw-mod-blocks",
  "mw-mod-combat",
  "mw-mod-endgame",
  "mw-mod-farm",
@@ -2114,6 +2124,7 @@ dependencies = [
  "mw-machine",
  "mw-migrate",
  "mw-mod-actors",
+ "mw-mod-blocks",
  "mw-mod-combat",
  "mw-mod-containers",
  "mw-mod-diet",

@@ -2597,12 +2597,72 @@
     },
     "base:curtain": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "planks"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              0,
+              7
+            ],
+            "to": [
+              16,
+              16,
+              9
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:curtain_open": {
+      "faces": {
+        "all": "planks"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              0,
+              6
+            ],
+            "to": [
+              4,
+              16,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              12,
+              0,
+              6
+            ],
+            "to": [
+              16,
+              16,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:dam_wall_block": {
       "faces": {
@@ -3311,12 +3371,192 @@
     },
     "base:door_bars": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              1,
+              0,
+              7
+            ],
+            "to": [
+              3,
+              16,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              5,
+              0,
+              7
+            ],
+            "to": [
+              7,
+              16,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              9,
+              0,
+              7
+            ],
+            "to": [
+              11,
+              16,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              13,
+              0,
+              7
+            ],
+            "to": [
+              15,
+              16,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              7
+            ],
+            "to": [
+              16,
+              2,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              14,
+              7
+            ],
+            "to": [
+              16,
+              16,
+              9
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:door_bars_open": {
+      "faces": {
+        "all": "plate"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              7
+            ],
+            "to": [
+              2,
+              16,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              2,
+              0,
+              7
+            ],
+            "to": [
+              4,
+              16,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              4,
+              0,
+              7
+            ],
+            "to": [
+              6,
+              16,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              7
+            ],
+            "to": [
+              4,
+              2,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              14,
+              7
+            ],
+            "to": [
+              4,
+              16,
+              9
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:door_gate_controller": {
       "faces": {
@@ -3338,48 +3578,381 @@
     },
     "base:door_saloon": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "planks"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              0,
+              7
+            ],
+            "to": [
+              8,
+              8,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              8,
+              0,
+              7
+            ],
+            "to": [
+              16,
+              8,
+              9
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:door_shutter": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "planks"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              0,
+              6
+            ],
+            "to": [
+              16,
+              3,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              4,
+              6
+            ],
+            "to": [
+              16,
+              7,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              8,
+              6
+            ],
+            "to": [
+              16,
+              11,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              12,
+              6
+            ],
+            "to": [
+              16,
+              15,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:door_shutter_open": {
+      "faces": {
+        "all": "planks"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              12,
+              4
+            ],
+            "to": [
+              16,
+              16,
+              12
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:door_sliding": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "planks"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              0,
+              6
+            ],
+            "to": [
+              16,
+              16,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              6,
+              10
+            ],
+            "to": [
+              10,
+              10,
+              11
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:door_sliding_open": {
+      "faces": {
+        "all": "planks"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              0,
+              6
+            ],
+            "to": [
+              4,
+              16,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:door_steel": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              12,
+              7,
+              3
+            ],
+            "to": [
+              14,
+              9,
+              4.5
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:door_steel_open": {
+      "faces": {
+        "all": "plate"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              3,
+              16,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              7,
+              12
+            ],
+            "to": [
+              4.5,
+              9,
+              14
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:door_wood": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "planks"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              12,
+              7,
+              3
+            ],
+            "to": [
+              14,
+              9,
+              4.5
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:door_wood_open": {
+      "faces": {
+        "all": "planks"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              3,
+              16,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              7,
+              12
+            ],
+            "to": [
+              4.5,
+              9,
+              14
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:drawer_1": {
       "faces": {
@@ -4216,21 +4789,291 @@
     },
     "base:fence_gate_steel": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              6
+            ],
+            "to": [
+              2,
+              16,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              14,
+              0,
+              6
+            ],
+            "to": [
+              16,
+              16,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              2,
+              4,
+              7
+            ],
+            "to": [
+              14,
+              7,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              2,
+              10,
+              7
+            ],
+            "to": [
+              14,
+              13,
+              9
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:fence_gate_steel_open": {
+      "faces": {
+        "all": "plate"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              6
+            ],
+            "to": [
+              2,
+              16,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              14,
+              0,
+              6
+            ],
+            "to": [
+              16,
+              16,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              4,
+              0
+            ],
+            "to": [
+              2,
+              7,
+              6
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              10,
+              0
+            ],
+            "to": [
+              2,
+              13,
+              6
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:fence_gate_wood": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "planks"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              0,
+              6
+            ],
+            "to": [
+              2,
+              16,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14,
+              0,
+              6
+            ],
+            "to": [
+              16,
+              16,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              2,
+              4,
+              7
+            ],
+            "to": [
+              14,
+              7,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              2,
+              10,
+              7
+            ],
+            "to": [
+              14,
+              13,
+              9
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:fence_gate_wood_open": {
+      "faces": {
+        "all": "planks"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              0,
+              6
+            ],
+            "to": [
+              2,
+              16,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14,
+              0,
+              6
+            ],
+            "to": [
+              16,
+              16,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              4,
+              0
+            ],
+            "to": [
+              2,
+              7,
+              6
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              10,
+              0
+            ],
+            "to": [
+              2,
+              13,
+              6
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:fence_steel": {
       "faces": {
@@ -5917,21 +6760,171 @@
     },
     "base:hatch_steel": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              3,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              3,
+              12
+            ],
+            "to": [
+              10,
+              4.5,
+              14
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:hatch_steel_open": {
+      "faces": {
+        "all": "plate"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              3
+            ],
+            "to": [
+              10,
+              2,
+              4.5
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:hatch_wood": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "planks"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              3,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              3,
+              12
+            ],
+            "to": [
+              10,
+              4.5,
+              14
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:hatch_wood_open": {
+      "faces": {
+        "all": "planks"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              3
+            ],
+            "to": [
+              10,
+              2,
+              4.5
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:hay_bale": {
       "faces": {

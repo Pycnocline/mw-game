@@ -17,6 +17,7 @@ power = ["dep:mw-mod-power"]
 structure = ["dep:mw-mod-structure"]
 vault = ["dep:mw-mod-vault", "dep:mw-vault"]
 automation = ["dep:mw-mod-automation"]
+blocks = ["dep:mw-mod-blocks"]
 chronicle = ["dep:mw-mod-chronicle"]
 claims = ["dep:mw-mod-claims"]
 culture = ["dep:mw-mod-culture"]
@@ -36,7 +37,7 @@ thermal = ["dep:mw-mod-thermal"]
 worldext = ["dep:mw-mod-worldext", "dep:mw-content"]
 factory = ["fluidfield", "logistics", "machine", "power", "structure"]
 extras = ["automation", "chronicle", "claims", "culture", "diet", "drops", "economy", "endgame", "gates", "gear", "gridstore", "magic", "reactor", "research", "settle", "survey", "thermal", "worldext"]
-all = ["farm", "husbandry", "combat", "factory", "vault", "extras"]
+all = ["farm", "husbandry", "combat", "factory", "vault", "extras", "blocks"]
 
 [dependencies]
 mw-items.workspace = true
@@ -55,6 +56,7 @@ mw-mod-vault = { workspace = true, optional = true }
 mw-mod-husbandry = { workspace = true, optional = true }
 mw-mod-combat = { workspace = true, optional = true }
 mw-mod-automation = { workspace = true, optional = true }
+mw-mod-blocks = { workspace = true, optional = true }
 mw-mod-chronicle = { workspace = true, optional = true }
 mw-mod-claims = { workspace = true, optional = true }
 mw-mod-culture = { workspace = true, optional = true }

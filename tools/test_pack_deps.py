@@ -36,7 +36,7 @@ ALLOWED = {
     "pack_tag_icons": {"pack_palette", "pack_canvas"},
     "pack_decor": {"pack_palette"}, "pack_strata": {"pack_palette", "pack_terrain"}, "pack_decor_blocks": set(),
     "pack_plant_parts": {"pack_palette", "pack_canvas", "pack_machines"}, "pack_plant_plate": {"pack_palette", "pack_canvas"},
-    "pack_shell_blocks": {"pack_plant_parts", "pack_plant_plate"},
+    "pack_shell_blocks": {"pack_plant_parts", "pack_plant_plate", "pack_door_blocks"}, "pack_door_blocks": set(),
     "pack_manifest": {"pack_palette", "pack_shell_blocks", "pack_gui", "pack_templates", "pack_tubes", "pack_parts", "pack_tags",
                       "pack_vault", "pack_decor_blocks", "pack_fluid_fields", "pack_world", "pack_ruins", "pack_frontier", "pack_fluids"},
     "gen_default_pack": {"pack_icons_index", "pack_palette", "pack_compose", "pack_extra", "pack_font", "pack_gui", "pack_items",

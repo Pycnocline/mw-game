@@ -52,8 +52,12 @@ pub fn item_for_block(items: &ItemRegistry, block: &str) -> Option<String> {
     if items.id(name).is_some() {
         return Some(name.to_owned());
     }
-    // 设备部件的发光变体拆下来是本名的物品。
+    // 设备部件的发光变体、门类的“开”状态拆下来是本名的物品。
     let base = mw_world::glow::base_name(name);
+    let base = base
+        .strip_suffix("_open")
+        .filter(|b| items.id(b).is_some())
+        .unwrap_or(base);
     items.id(base).map(|_| base.to_owned())
 }
 

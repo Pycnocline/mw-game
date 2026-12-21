@@ -65,6 +65,11 @@ impl Bindings {
                 b.to_item.insert(block, id);
                 b.to_block.insert(id, block);
             }
+            // 门类的“开”状态拆了掉本名物品，但不能直接放置。
+            if let Some(open) = blocks.lookup(&format!("base:{key}{}", mw_mod_blocks::OPEN_SUFFIX))
+            {
+                b.to_item.insert(open, id);
+            }
         }
         for (block, item, place) in mw_sandbox::mapping::RENAMED {
             if let (Some(block), Some(item)) = (blocks.lookup(block), items.id(item)) {

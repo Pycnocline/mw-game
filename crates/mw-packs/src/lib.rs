@@ -9,6 +9,8 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+#[cfg(feature = "blocks")]
+mod blocks;
 mod builtin;
 #[cfg(feature = "combat")]
 mod combat;

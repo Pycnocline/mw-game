@@ -11,6 +11,7 @@ import json
 import re
 from pathlib import Path
 
+from pack_door_blocks import door_blocks
 from pack_plant_parts import plant_entry, plant_look, plant_twins, window_entry
 from pack_plant_plate import plate_brick_entry, plate_entry
 
@@ -113,4 +114,5 @@ def shell_blocks():
     out.setdefault("plate_brick", plate_brick_entry())
     for key, entry in plant_twins().items():  # `_ready` / `_lit` twins of the glow parts
         out.setdefault(key, entry)
+    out.update(door_blocks())  # openable blocks get real thin shapes; `_open` variants are appended at the end
     return out

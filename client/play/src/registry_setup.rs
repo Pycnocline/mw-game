@@ -141,7 +141,7 @@ pub(crate) fn build_with(
 #[cfg(feature = "factory")]
 fn factory_plan(enable_factory: bool, enable_vault: bool) -> mw_runtime::PackPlan {
     // 终局与魔法随工厂开关一起装配：它们的分片物品与占位方块接在工业分片之后。
-    const FACTORY: [&str; 7] = [
+    const FACTORY: [&str; 8] = [
         "machine",
         "logistics",
         "structure",
@@ -149,6 +149,7 @@ fn factory_plan(enable_factory: bool, enable_vault: bool) -> mw_runtime::PackPla
         "fluidfield",
         "endgame",
         "magic",
+        "blocks",
     ];
     let ordered = mw_packs::builtin()
         .manifests()

@@ -200,8 +200,7 @@ fn run() -> Result<bool, String> {
     drop(game);
     let zones = [
         zone, fluids, yard, ranch, range, field, belt, sorter, router, oven, foundry, disks,
-        burners,
-        atoms, big,
+        burners, atoms, big,
     ];
     let pending: Vec<String> = cov
         .pending

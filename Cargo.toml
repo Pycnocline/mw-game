@@ -18,6 +18,7 @@ mw-mod-reactor = { path = "crates/mw-mod-reactor" }
 mw-mod-magic = { path = "crates/mw-mod-magic" }
 mw-mod-husbandry = { path = "crates/mw-mod-husbandry" }
 mw-mod-gates = { path = "crates/mw-mod-gates" }
+mw-mod-blocks = { path = "crates/mw-mod-blocks" }
 mw-mod-farm = { path = "crates/mw-mod-farm" }
 mw-packs = { path = "crates/mw-packs" }
 mw-mod-endgame = { path = "crates/mw-mod-endgame" }

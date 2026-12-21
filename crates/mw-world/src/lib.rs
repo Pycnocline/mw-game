@@ -34,6 +34,7 @@ pub mod mount;
 pub mod names;
 pub mod parts;
 mod placement_code;
+mod registry_edit;
 pub mod shape_mesh;
 pub mod special;
 pub mod state;

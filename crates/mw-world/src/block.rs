@@ -209,7 +209,7 @@ pub trait BlockRegistry {
 
 /// 默认注册表。创建时已含空气。
 pub struct Registry {
-    defs: Vec<BlockDef>,
+    pub(crate) defs: Vec<BlockDef>,
     names: HashMap<String, BlockId>,
     pub(crate) fluid_kinds: Vec<FluidKindDef>,
     pub(crate) fluid_blocks: Vec<[BlockId; 8]>,

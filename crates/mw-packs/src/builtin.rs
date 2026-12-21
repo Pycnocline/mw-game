@@ -148,6 +148,12 @@ pub fn builtin() -> PackRegistry {
         manifest: mw_mod_worldext::MANIFEST,
         content: &crate::worldext::Worldext,
     });
+    // 方块状态包排在最后：它在 Tail 阶段改占位方块并追加“开”状态，编号接在全部方块之后。
+    #[cfg(feature = "blocks")]
+    entries.push(PackEntry {
+        manifest: mw_mod_blocks::MANIFEST,
+        content: &crate::blocks::Blocks,
+    });
     PackRegistry::new(entries)
 }
 

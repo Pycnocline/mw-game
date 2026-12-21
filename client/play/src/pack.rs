@@ -168,13 +168,14 @@ impl Default for PackConfig {
 }
 
 impl PackConfig {
-    /// 开着的内置开关对应的包标识（工厂开关对应七个包）。
+    /// 开着的内置开关对应的包标识（工厂开关对应八个包）。
     /// 开关到包标识的映射只在这里写一次，清单和实例装配都从它出发。
     pub fn enabled_ids(&self) -> Vec<&'static str> {
         let mut ids = Vec::new();
         if self.enable_factory {
-            // 工厂开关带七个包：五个接线包，加上终局与魔法（分片物品与占位方块）。
+            // 工厂开关带八个包：五个接线包，加上终局与魔法（分片物品与占位方块）和方块状态。
             ids.extend([
+                "blocks",
                 "endgame",
                 "fluidfield",
                 "logistics",

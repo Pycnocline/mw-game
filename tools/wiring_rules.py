@@ -9,6 +9,9 @@ WIRING = {
     "mw-mod-automation": ("crates/mw-mod-automation", {
         "mw-pathfind", "mw-runtime", "mw-steward",
     }),
+    "mw-mod-blocks": ("crates/mw-mod-blocks", {
+        "mw-items", "mw-runtime", "mw-world",
+    }),
     "mw-mod-chronicle": ("crates/mw-mod-chronicle", {
         "mw-bridge", "mw-chronicle", "mw-runtime",
     }),
@@ -137,7 +140,7 @@ WIRING = {
     }),
     "mw-packs": ("crates/mw-packs", {
         "mw-content", "mw-items", "mw-machine", "mw-vault",
-        "mw-mod-automation", "mw-mod-chronicle", "mw-mod-claims", "mw-mod-combat", "mw-mod-culture", "mw-mod-diet", "mw-mod-drops", "mw-mod-economy", "mw-mod-endgame", "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-gates", "mw-mod-gear", "mw-mod-gridstore", "mw-mod-husbandry", "mw-mod-logistics", "mw-mod-machine", "mw-mod-magic", "mw-mod-power", "mw-mod-reactor", "mw-mod-research", "mw-mod-settle", "mw-mod-structure", "mw-mod-survey", "mw-mod-thermal", "mw-mod-vault", "mw-mod-worldext",
+        "mw-mod-automation", "mw-mod-blocks", "mw-mod-chronicle", "mw-mod-claims", "mw-mod-combat", "mw-mod-culture", "mw-mod-diet", "mw-mod-drops", "mw-mod-economy", "mw-mod-endgame", "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-gates", "mw-mod-gear", "mw-mod-gridstore", "mw-mod-husbandry", "mw-mod-logistics", "mw-mod-machine", "mw-mod-magic", "mw-mod-power", "mw-mod-reactor", "mw-mod-research", "mw-mod-settle", "mw-mod-structure", "mw-mod-survey", "mw-mod-thermal", "mw-mod-vault", "mw-mod-worldext",
         "mw-runtime", "mw-world",
     }),
     "mw-factory-host": ("crates/mw-factory-host", {
@@ -148,7 +151,7 @@ WIRING = {
     "mw-play": ("client/play", {
         "glam", "mw-actions", "mw-combat", "mw-content", "mw-core", "mw-crops", "mw-diet", "mw-factory-host", "mw-fluidfield",
         "mw-genome", "mw-items", "mw-logistics", "mw-machine",
-        "mw-mod-actors", "mw-mod-combat", "mw-mod-containers", "mw-mod-diet", "mw-mod-drops",
+        "mw-mod-actors", "mw-mod-blocks", "mw-mod-combat", "mw-mod-containers", "mw-mod-diet", "mw-mod-drops",
         "mw-mod-environment", "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-husbandry", "mw-mod-logistics",
         "mw-mod-machine", "mw-mod-physics", "mw-mod-player", "mw-mod-power",
         "mw-mod-structure", "mw-mod-terrain", "mw-mod-vault", "mw-mod-vitals",

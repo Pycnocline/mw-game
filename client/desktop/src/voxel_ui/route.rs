@@ -26,12 +26,9 @@ impl VoxelUi {
                 candidates.push((id, items.get(id).key.clone()));
             }
         }
-        self.ui.ui.open_route(
-            tr("ui.route.title"),
-            config,
-            game.route_slots(),
-            candidates,
-        );
+        self.ui
+            .ui
+            .open_route(tr("ui.route.title"), config, game.route_slots(), candidates);
         self.route_at = Some(pos);
         self.ui.notify(UiAction::Opened);
     }

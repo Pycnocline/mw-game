@@ -1,0 +1,30 @@
+//! 方块状态与形状接线：把 `mw_items` 里门、活板、栅栏门、布帘等规则模块接到方块表。
+//!
+//! 状态就是方块编号：每个可开合的方块有“关”（占位阶段已登记的编号，保持不变）和
+//! “开”（`<名>_open`，末尾追加）两个编号，开合就是换编号，区块存储与存档不需要额外状态。
+//! 形状由资源包的 `parts` 给出（盒子 1/32 格精度），碰撞走 `Shape::Parts` 的主体盒子，
+//! 所以门是薄板而不是整格。开关规则与世界读写分在 [`toggle`]，宿主只传入钥匙、信号与受阻人数。
+//! 暂定数值与时间一律取规则模块常量，本模块不含计时：开合是离散状态，动画只在客户端。
+#![warn(missing_docs)]
+#![deny(missing_docs)]
+#![forbid(unsafe_code)]
+
+mod openable;
+mod toggle;
+
+pub use openable::{
+    find, has_collision, open_blocks, open_name, Kind, Openable, Phase, OPENABLES, OPEN_SUFFIX,
+    SALOON_KEY,
+};
+pub use toggle::{toggle, Outcome, UseCtx};
+
+/// 玩法包静态清单。本模块不拥有运行期系统，也没有存档域：状态写在方块编号里。
+pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
+    id: "blocks",
+    version: mw_runtime::SemVer::new(0, 2, 0),
+    engine_min: mw_runtime::SemVer::new(0, 2, 0),
+    deps: &[],
+    conflicts: &[],
+    namespaces: &["blocks"],
+    domains: &[],
+};

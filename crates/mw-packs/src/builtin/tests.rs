@@ -114,6 +114,34 @@ fn persisted_pack_records_keep_their_ids_and_versions() {
     assert_eq!(saved, again);
 }
 
+/// 方块状态包：关状态沿用占位编号，“开”状态接在整张方块表末尾，形状留给资源包的 `parts`。
+#[cfg(all(feature = "blocks", feature = "factory"))]
+#[test]
+fn open_variants_are_appended_after_every_placeholder() {
+    use mw_world::{BlockRegistry, Registry};
+    let reg = builtin();
+    let plan = mw_runtime::resolve_packs(mw_runtime::ENGINE_VERSION, &reg.manifests()).unwrap();
+    let mut with = Registry::new();
+    reg.register_blocks_at(&plan, crate::BlockStage::Tail, &mut with)
+        .unwrap();
+    let names = mw_mod_blocks::open_blocks();
+    let len = with.len();
+    for (i, name) in names.iter().enumerate() {
+        let id = with.lookup(name).unwrap_or_else(|| panic!("缺少 {name}"));
+        assert_eq!(
+            id.0 as usize,
+            len - names.len() + i,
+            "{name} 必须在末尾按序追加"
+        );
+    }
+    let closed = with.lookup("base:door_wood").unwrap();
+    assert!(with.is_usable(closed) && !with.is_opaque(closed) && with.is_solid(closed));
+    let curtain = with.lookup("base:curtain").unwrap();
+    assert!(!with.is_solid(curtain), "布帘不挡路");
+    let open = with.lookup("base:door_wood_open").unwrap();
+    assert!(with.is_solid(open) && !with.is_opaque(open));
+}
+
 /// 世界扩展包只在计划里有它时才登记后期方块，登记在方块表末尾，已有编号不变。
 #[cfg(feature = "worldext")]
 #[test]

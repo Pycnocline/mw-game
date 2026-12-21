@@ -25,6 +25,7 @@ fn both_hosts_open_identical_order_and_the_client_reads_the_scene() {
         vec![],
         vec!["farm", "husbandry"],
         vec![
+            "blocks",
             "combat",
             "endgame",
             "fluidfield",

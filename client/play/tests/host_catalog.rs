@@ -26,6 +26,7 @@ fn every_compiled_selection_matches_the_standalone_catalog() {
             continue;
         }
         let expected = [
+            ("blocks", 0),
             ("combat", 4),
             ("endgame", 0),
             ("farm", 2),
@@ -74,8 +75,8 @@ fn every_compiled_selection_matches_the_standalone_catalog() {
 #[test]
 fn manifests_come_from_the_modules_and_disk_domains_keep_their_names() {
     let plan = resolve_packs(ENGINE_VERSION, &builtin().manifests()).unwrap();
-    // 九个旧包加终局、魔法（工厂开关一并启用）。
-    assert_eq!(plan.len(), 9 + 2);
+    // 九个旧包加终局、魔法、方块状态（工厂开关一并启用）。
+    assert_eq!(plan.len(), 9 + 3);
     #[cfg(feature = "combat")]
     {
         assert_eq!(
@@ -110,10 +111,10 @@ fn manifests_come_from_the_modules_and_disk_domains_keep_their_names() {
     feature = "combat"
 ))]
 #[test]
-fn profile_groups_factory_but_requirements_keep_all_eleven_manifests() {
+fn profile_groups_factory_but_requirements_keep_all_twelve_manifests() {
     let plan = resolve_packs(ENGINE_VERSION, &builtin().manifests()).unwrap();
-    // 九个旧包加终局、魔法。
-    assert_eq!(plan.ordered.len(), 9 + 2);
+    // 九个旧包加终局、魔法、方块状态。
+    assert_eq!(plan.ordered.len(), 9 + 3);
     assert_eq!(
         mw_pack_host::profile_packs(&plan)
             .into_iter()
