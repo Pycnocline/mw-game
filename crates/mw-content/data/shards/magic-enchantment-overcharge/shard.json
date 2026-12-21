@@ -1,0 +1,209 @@
+{
+ "group": "magic-enchantment-overcharge",
+ "entries": [
+  {
+   "id": "base:overcharge_table",
+   "kind": "data",
+   "tier": 2,
+   "fields": {
+    "class": "rule",
+    "max_over_levels": 2
+   }
+  },
+  {
+   "id": "base:research_module_adv",
+   "kind": "data",
+   "fields": {
+    "class": "rule",
+    "unlocks": [
+     "base:module_yield",
+     "base:module_smelt",
+     "base:module_precise",
+     "base:module_mend",
+     "base:module_slot_armor",
+     "base:module_cushion",
+     "base:module_gill",
+     "base:module_pace"
+    ]
+   }
+  },
+  {
+   "id": "base:module_speed",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "tiers": [
+     1,
+     3
+    ],
+    "normal_cap": 3,
+    "max_over_levels": 2
+   }
+  },
+  {
+   "id": "base:module_range",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "tiers": [
+     1,
+     3
+    ],
+    "normal_cap": 3,
+    "max_over_levels": 2
+   }
+  },
+  {
+   "id": "base:module_save",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "tiers": [
+     1,
+     3
+    ],
+    "normal_cap": 3,
+    "max_over_levels": 2
+   }
+  },
+  {
+   "id": "base:overcharge_1",
+   "kind": "data",
+   "fields": {
+    "class": "rule",
+    "cost": {
+     "rigid": 16,
+     "heat": 16
+    },
+    "tool_over_total": 3
+   }
+  },
+  {
+   "id": "base:overcharge_2",
+   "kind": "data",
+   "fields": {
+    "class": "rule",
+    "cost": {
+     "rigid": 32,
+     "heat": 32
+    },
+    "refund": "half_cost"
+   }
+  },
+  {
+   "id": "base:module_slot_tool",
+   "kind": "data",
+   "fields": {
+    "class": "rule",
+    "holds": "tool_module"
+   }
+  },
+  {
+   "id": "base:module_blank",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "tiers": [
+     1,
+     3
+    ],
+    "made_by": "press",
+    "becomes": "any_module"
+   }
+  },
+  {
+   "id": "base:module_yield",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "component",
+    "every": 4,
+    "extra": 1,
+    "deterministic": true,
+    "normal_cap": 2,
+    "overchargeable": true
+   }
+  },
+  {
+   "id": "base:module_smelt",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "extra_wear": 1,
+    "fuel": 0,
+    "needs": "smelting_recipe"
+   }
+  },
+  {
+   "id": "base:module_precise",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "extra_wear": 2,
+    "drops": "block_itself"
+   }
+  },
+  {
+   "id": "base:module_mend",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "period_ms": 30000,
+    "cost": {
+     "rigid": 1
+    },
+    "restores": 1,
+    "needs_in_pack": "resonance_rod"
+   }
+  },
+  {
+   "id": "base:module_slot_armor",
+   "kind": "data",
+   "fields": {
+    "class": "rule",
+    "per_piece": 2,
+    "on": "woven_armor"
+   }
+  },
+  {
+   "id": "base:module_cushion",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "piece": "boots",
+    "effect": "no_fall_damage"
+   }
+  },
+  {
+   "id": "base:module_gill",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "piece": "helmet",
+    "breath_multiplier": 3
+   }
+  },
+  {
+   "id": "base:module_pace",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "piece": "leggings",
+    "walk_speed_pct": 10,
+    "side_effects": false
+   }
+  }
+ ]
+}

@@ -8,6 +8,7 @@
 pub mod cast;
 pub mod magic_body_augment_slots;
 pub mod magic_corruption_tier_gear;
+pub mod magic_enchantment_overcharge;
 pub mod magic_fiber_weaving_equipment;
 pub mod magic_wand_industrial_assembly;
 pub mod material;
