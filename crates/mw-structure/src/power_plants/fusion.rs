@@ -1,7 +1,9 @@
 //! 聚变环与等离子涡轮（暂定布局）。
 //!
-//! **聚变环**：水平面上的方环，`x∈[-3,3]`、`z∈[0,6]` 的外圈共 24 格，控制器占前面中心 `(0,0,0)`，
-//! 其余 23 格是环体段 `base:fusion_ring_segment_t5..t7`（三档可以混用，环的档位取控制器）。环心不是蓝图格。
+//! **聚变环**：三层的方环，`x∈[-3,3]`、`z∈[0,6]` 的外圈每层 24 格。中层 `y=0` 是等离子管：控制器占前面中心
+//! `(0,0,0)`，其余 23 格是环体段 `base:fusion_ring_segment_t5..t7`（三档可以混用，环的档位取控制器）；上下两层
+//! `y=±1` 是通用外壳 `base:shell_t1..t7` 夹出的托架与盖板，共 48 格，所以从侧面看是两层暗色外壳夹着发光的
+//! 线圈。环心不是蓝图格。
 //! 口位置（壳格兼作口位，不放口方块就仍是环体段）：
 //! - 左右两边中心 `(±3,0,3)`：聚变料入口 `base:fusion_fuel_port_t5`，一个进甲料一个进乙料；
 //! - 后面中心 `(0,0,6)`：等离子出口 `base:fusion_plasma_port_t5`；
@@ -42,6 +44,7 @@ pub(super) fn ring_block_names() -> Vec<String> {
     out.extend(segments());
     out.extend([FUEL_PORT_BLOCK, PLASMA_PORT_BLOCK].map(str::to_owned));
     out.extend(tiers(ENERGY_PORT_PREFIX));
+    out.extend(tiers(SHELL_PREFIX));
     out
 }
 
@@ -70,11 +73,19 @@ pub fn fusion_blueprint_json() -> String {
     );
     plan.port([-1, 0, 0], &power, &seg, "power", false);
     plan.port([1, 0, 0], &power, &seg, "power", false);
-    for at in surface([-3, 0, 0], [3, 0, 6]) {
-        let [x, _, z] = at;
+    let casing = tiers(SHELL_PREFIX);
+    for at in surface([-3, -1, 0], [3, 1, 6]) {
+        let [x, y, z] = at;
         let ring = x.abs() == 3 || z == 0 || z == 6;
-        if at != [0, 0, 0] && ring && !plan.taken(at) {
-            plan.shell(at, &seg);
+        if !ring || plan.taken(at) {
+            continue;
+        }
+        if y == 0 {
+            if at != [0, 0, 0] {
+                plan.shell(at, &seg);
+            }
+        } else {
+            plan.shell(at, &casing);
         }
     }
     plan.json()

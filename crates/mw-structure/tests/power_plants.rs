@@ -77,22 +77,22 @@ fn every_blueprint_parses_and_forms_with_its_ports() {
                 (PortKind::Power, 2),
             ],
         ),
-        // 3×3×4 表面：3·3·4 − 1·1·2 = 34 格。
+        // 3×3×6 表面：3·3·6 − 1·1·4 = 50 格。
         (
             TURBINE_ID,
             "base:turbine_controller_t3",
-            34,
+            50,
             vec![
                 (PortKind::FluidIn, 1),
                 (PortKind::FluidOut, 1),
                 (PortKind::Power, 2),
             ],
         ),
-        // 底 49，中层外圈 24，顶层外圈 24。
+        // 底 49，中层外圈 24，顶层外圈 24，另有四根角柱 4。
         (
             FISSION_ID,
             "base:fission_core_controller_t3",
-            49 + 24 + 24,
+            49 + 24 + 24 + 4,
             vec![(PortKind::Power, 2)],
         ),
         (
@@ -105,11 +105,11 @@ fn every_blueprint_parses_and_forms_with_its_ports() {
                 (PortKind::Power, 3),
             ],
         ),
-        // 方环外圈 7·4 − 4 = 24 格。
+        // 方环外圈 7·4 − 4 = 24 格，三层共 72 格。
         (
             FUSION_ID,
             "base:fusion_ring_controller_t5",
-            24,
+            72,
             vec![
                 (PortKind::FluidIn, 2),
                 (PortKind::FluidOut, 1),

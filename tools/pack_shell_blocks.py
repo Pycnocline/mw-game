@@ -2,11 +2,13 @@
 
 Mirrors `mw_content::shard_blocks`: `block` entries of the `industry-` and `power-` groups listed in
 `shard_items/groups.rs`, minus those with a `placement` field (outcrops). Every shell reuses one of
-four existing machine texture sets, so no new image is drawn.
+four existing machine texture sets; parts of the large power plants use the role sets of `pack_plant_parts`.
 """
 import json
 import re
 from pathlib import Path
+
+from pack_plant_parts import plant_entry, plant_look
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT = ROOT / "crates" / "mw-content"
@@ -34,6 +36,8 @@ def shell_blocks():
         for e in shard["entries"]:
             if e["kind"] != "block" or "placement" in e.get("fields", {}):
                 continue
-            out.setdefault(e["id"].split(":", 1)[1], {"model": "faces", "faces": {
+            key = e["id"].split(":", 1)[1]
+            part = plant_look(key)  # parts of the large plants get a role look of their own
+            out.setdefault(key, plant_entry(part) if part else {"model": "faces", "faces": {
                 "front": tex + "_front", "side": tex + "_side", "up": tex + "_top", "down": tex + "_top"}})
     return out

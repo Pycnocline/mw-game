@@ -33,10 +33,10 @@ const BURNER_PORTS: [([i32; 3], &str); 4] = [
 
 /// 汽轮机的口：进汽、冷凝水出口、两个能量口。
 const TURBINE_PORTS: [([i32; 3], &str); 4] = [
-    ([0, 0, 3], "turbine_steam_inlet_t3"),
-    ([0, -1, 2], "turbine_condensate_outlet_t3"),
-    ([-1, 0, 2], "port_energy_t3"),
-    ([1, 0, 2], "port_energy_t3"),
+    ([0, 0, 5], "turbine_steam_inlet_t3"),
+    ([0, -1, 3], "turbine_condensate_outlet_t3"),
+    ([-1, 0, 3], "port_energy_t3"),
+    ([1, 0, 3], "port_energy_t3"),
 ];
 
 pub(crate) fn off(o: BlockPos, d: [i32; 3]) -> BlockPos {
@@ -161,9 +161,9 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
     assemble(
         game,
         TURBINE,
-        ("shell_t1", 4),
+        ("shell_t1", 6),
         "turbine_controller_t3",
-        &[[0, 0, 0], [0, 0, 3]],
+        &[[0, 0, 0], [0, 0, 5]],
         &TURBINE_PORTS,
     )?;
     advance_ms(game, 200);

@@ -5,6 +5,7 @@
 //! - 顶层 `y=1`：外圈一圈堆壳，井口不封，玩家从上面放入或取出燃料棒、慢化块与散热片；
 //! - 堆芯井 `x∈[-2,2]`、`z∈[1,5]`、`y=0`：25 格，**不是蓝图格**。接线模块读这 25 格里放的是燃料棒、慢化块、
 //!   散热片还是别的，由此得到堆芯布局；
+//! - 四角 `y=2`：四根堆壳立柱 `(±3,2,0)`、`(±3,2,6)`，让堆体有四根高出井口的角柱；
 //! - 能量口：左右面中心 `(±3,0,3)`，口方块排在堆壳前面，不放就仍是堆壳。
 
 use super::plan::{surface, tiers, Plan};
@@ -48,6 +49,11 @@ pub fn fission_blueprint_json() -> String {
         let floor = y == -1;
         if at != [0, 0, 0] && !plan.taken(at) && (floor || ring) {
             plan.shell(at, &casing);
+        }
+    }
+    for x in [-3, 3] {
+        for z in [0, 6] {
+            plan.shell([x, 2, z], &casing);
         }
     }
     plan.json()

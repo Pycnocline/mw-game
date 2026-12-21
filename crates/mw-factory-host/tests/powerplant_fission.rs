@@ -77,6 +77,11 @@ impl Site {
                 }
             }
         }
+        for x in [-3, 3] {
+            for z in [0, 6] {
+                self.put([x, 2, z], "fission_core_casing_t3");
+            }
+        }
         self.put([0, 0, 0], "fission_core_controller_t3");
         self.put([3, 0, 3], "port_energy_t3");
         self.put([-3, 0, 3], "port_energy_t3");

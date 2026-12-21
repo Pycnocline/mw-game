@@ -26,6 +26,7 @@ from pack_icons_index import write_icons
 from pack_manifest import ICON_SOURCES, write_manifests
 from pack_compose import compose
 from pack_palette import TILE, save, upscale
+from pack_plant_parts import plant_part_tiles
 from pack_templates import templates
 from pack_vault import vault_tiles
 from pack_vault_icons import vault_icons
@@ -52,10 +53,10 @@ def generate(out, size=16):
         raise ValueError("size must be a multiple of 16")
     out, k = Path(out), size // TILE
     legacy = {**terrain_tiles(), **extra_tiles(), **vault_tiles()}
-    small_machines = {**machine_tiles(TILE), **heavy_machine_tiles(TILE)}  # 16 px copies feed the item icons
+    small_machines = {**machine_tiles(TILE), **heavy_machine_tiles(TILE), **plant_part_tiles(TILE)}  # 16 px copies feed the item icons
     for name, img in legacy.items():
         save(upscale(img, k), out / "textures" / "block" / (name + ".png"))
-    for name, img in {**machine_tiles(size), **heavy_machine_tiles(size), **tube_tiles(size), **crate_tiles(size)}.items():
+    for name, img in {**machine_tiles(size), **heavy_machine_tiles(size), **plant_part_tiles(size), **tube_tiles(size), **crate_tiles(size)}.items():
         save(img, out / "textures" / "block" / (name + ".png"))
     save(upscale(water_frames(), k), out / "textures" / "block" / "water.png")
     save(upscale(lava_frames(), k), out / "textures" / "block" / "lava.png")

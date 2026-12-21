@@ -20,8 +20,8 @@ fn at(d: [i32; 3]) -> BlockPos {
     O.offset(d)
 }
 
-const INLET: [i32; 3] = [0, 0, 3];
-const OUTLET: [i32; 3] = [0, -1, 2];
+const INLET: [i32; 3] = [0, 0, 5];
+const OUTLET: [i32; 3] = [0, -1, 3];
 const CONTROLLER: [i32; 3] = [0, 0, 0];
 
 struct Site {
@@ -72,8 +72,9 @@ impl Site {
     fn build(&mut self, rotor: bool) {
         for x in -1..=1 {
             for y in -1..=1 {
-                for z in 0..=3 {
-                    if (x, y, z) != (0, 0, 0) && !(x == 0 && y == 0 && z == 3) {
+                for z in 0..=5 {
+                    let inside = x == 0 && y == 0 && (1..=4).contains(&z);
+                    if (x, y, z) != (0, 0, 0) && !inside && !(x == 0 && y == 0 && z == 5) {
                         self.put([x, y, z], "shell_t1");
                     }
                 }
@@ -82,8 +83,8 @@ impl Site {
         self.put(CONTROLLER, "turbine_controller_t3");
         self.put(INLET, "turbine_steam_inlet_t3");
         self.put(OUTLET, "turbine_condensate_outlet_t3");
-        self.put([-1, 0, 2], "port_energy_t3");
-        self.put([1, 0, 2], "port_energy_t3");
+        self.put([-1, 0, 3], "port_energy_t3");
+        self.put([1, 0, 3], "port_energy_t3");
         self.flush();
         if rotor {
             let id = self

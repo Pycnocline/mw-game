@@ -145,6 +145,11 @@ fn build_fission(game: &mut VoxelGame) -> Result<(), String> {
             }
         }
     }
+    for x in [-3, 3] {
+        for z in [0, 6] {
+            set(game, FISSION, [x, 2, z], "fission_core_casing_t3")?;
+        }
+    }
     set(game, FISSION, [0, 0, 0], "fission_core_controller_t3")?;
     for (d, name) in FISSION_POWER {
         set(game, FISSION, d, name)?;
@@ -157,6 +162,16 @@ fn build_fusion(game: &mut VoxelGame) -> Result<(), String> {
         for z in 0..=6 {
             if (x.abs() == 3 || z == 0 || z == 6) && [x, z] != [0, 0] {
                 set(game, FUSION, [x, 0, z], "fusion_ring_segment_t5")?;
+            }
+        }
+    }
+    // 上下两层外壳夹住发光的线圈环。
+    for x in -3i32..=3 {
+        for z in 0..=6 {
+            if x.abs() == 3 || z == 0 || z == 6 {
+                for y in [-1, 1] {
+                    set(game, FUSION, [x, y, z], "shell_t5")?;
+                }
             }
         }
     }

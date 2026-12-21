@@ -76,6 +76,16 @@ impl Site {
                 }
             }
         }
+        // 上下两层外壳夹住等离子管。
+        for x in -3i32..=3 {
+            for z in 0..=6 {
+                if x.abs() == 3 || z == 0 || z == 6 {
+                    for y in [-1, 1] {
+                        self.put([x, y, z], "shell_t5");
+                    }
+                }
+            }
+        }
         self.put([0, 0, 0], "fusion_ring_controller_t5");
         self.put(FUEL_A, "fusion_fuel_port_t5");
         self.put(FUEL_B, "fusion_fuel_port_t5");
