@@ -88,11 +88,18 @@ fn prepare(
         let mut old = Legacy::new(original.as_ref().unwrap_or(store.meta()));
         chest::decode(&b, c, &mut old).map_err(|e| format!("chests：{e}"))?;
         if b[0] != chest::VERSION {
-            steps.push(Step {
-                name: "chests",
-                before: b,
-                after: chest::encode(c)?,
-            });
+            // 迁移框架逐版本推进：中间版本只改版本字节，最后一步落到现行编码。
+            let last = chest::encode(c)?;
+            let mut before = b.clone();
+            for v in b[0]..chest::VERSION {
+                let mut after = last.clone();
+                after[0] = v + 1;
+                steps.push(Step {
+                    name: "chests",
+                    before: std::mem::replace(&mut before, after.clone()),
+                    after,
+                });
+            }
         }
     }
     if let Some(b) = read(store, dir, "furnaces")? {

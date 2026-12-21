@@ -68,6 +68,43 @@ impl ItemStore for ChestBridge {
     }
 }
 
+/// 联柜器端点：只把货放进已经装着同种物品的抽屉柜格，按坐标顺序；不出货。
+struct HubStore(Vec<SharedChest>);
+
+impl ItemStore for HubStore {
+    fn give(&mut self, stack: Stack) -> u32 {
+        let mut left = stack.count;
+        for m in &self.0 {
+            if left == 0 {
+                break;
+            }
+            let mut c = m.write().unwrap_or_else(|e| e.into_inner());
+            if c.count_of(stack.item) == 0 {
+                continue;
+            }
+            let put = c.give(ChestStack::new(mw_items::ItemId(stack.item), left));
+            left -= put;
+        }
+        stack.count - left
+    }
+
+    fn take(&mut self, _max: u32, _filter: &dyn Fn(u32) -> bool) -> Option<Stack> {
+        None
+    }
+
+    fn peek(&self, _filter: &dyn Fn(u32) -> bool) -> Option<Stack> {
+        None
+    }
+}
+
+fn hub_identity(pos: BlockPos) -> usize {
+    // 联柜器没有自己的存储，用坐标折成一个稳定的端点身份。
+    let h = (pos.x as i64).wrapping_mul(73_856_093)
+        ^ (pos.y as i64).wrapping_mul(19_349_663)
+        ^ (pos.z as i64).wrapping_mul(83_492_791);
+    h as usize | 1
+}
+
 /// 让工厂物品管网络直接借用底座 [`Chests`] 的包装器。
 pub(crate) struct ChestsAdapter<'a> {
     pub chests: &'a mut Chests,
@@ -79,7 +116,8 @@ impl ChestAccess for ChestsAdapter<'_> {
         Some(self.chests.locks.ports())
     }
     fn is_chest_block(&self, world: &World, pos: BlockPos) -> bool {
-        world.block(pos) != self.vacuum && self.chests.is_chest(world, pos)
+        world.block(pos) != self.vacuum
+            && (self.chests.is_chest(world, pos) || self.chests.is_hub(world, pos))
     }
 
     fn vacuum_chest(&mut self, world: &World, pos: BlockPos) {
@@ -95,6 +133,13 @@ impl ChestAccess for ChestsAdapter<'_> {
         if self.vacuum.is_some() && world.block(pos) == self.vacuum {
             return None;
         }
+        if self.chests.is_hub(world, pos) {
+            self.chests.hubs_seen.insert(pos);
+            let store: Shared<dyn ItemStore> = std::sync::Arc::new(std::sync::RwLock::new(
+                HubStore(self.chests.hub_members(world, pos)),
+            ));
+            return Some((hub_identity(pos), store));
+        }
         let chest: SharedChest = self.chests.chest_at(world, pos)?;
         let identity = std::sync::Arc::as_ptr(&chest) as *const () as usize;
         let bridged: Shared<dyn ItemStore> =
@@ -103,6 +148,9 @@ impl ChestAccess for ChestsAdapter<'_> {
     }
 
     fn chest_identity(&self, pos: BlockPos) -> Option<usize> {
+        if self.chests.hubs_seen.contains(&pos) {
+            return Some(hub_identity(pos));
+        }
         self.chests.identity_at(pos)
     }
 
@@ -142,5 +190,73 @@ mod tests {
         let (identity, _) = adapter.chest_endpoint(&world, other).unwrap();
         world.remove_chunk(other.chunk());
         assert_eq!(adapter.chest_endpoint(&world, other).unwrap().0, identity);
+    }
+}
+
+#[cfg(test)]
+mod hub_tests {
+    use super::*;
+    use mw_world::{BlockRegistry, Chunk, ChunkPos, Registry, AIR};
+    use std::sync::Arc;
+
+    #[test]
+    fn a_hub_feeds_only_cabinets_in_range_that_already_hold_the_kind() {
+        let mut reg = Registry::new();
+        mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
+        let (items, _) = mw_content::default_items().unwrap();
+        let mut chests = Chests::new(&reg, Arc::new(items));
+        let mut world = World::new();
+        world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
+        let (hub, holds, empty, far) = (
+            BlockPos::new(1, 1, 1),
+            BlockPos::new(2, 1, 1),
+            BlockPos::new(3, 1, 1),
+            BlockPos::new(15, 1, 1),
+        );
+        world.set_block(hub, reg.lookup("base:drawer_hub").unwrap());
+        for p in [holds, empty, far] {
+            world.set_block(p, reg.lookup("base:drawer_1").unwrap());
+        }
+        // 已装着物品 3 的柜子、空柜、超出 12 格的柜子（也装着物品 3）。
+        for (p, n) in [(holds, 10), (far, 10)] {
+            let c = chests.chest_at(&world, p).unwrap();
+            c.write()
+                .unwrap()
+                .give(ChestStack::new(mw_items::ItemId(3), n));
+        }
+        chests.chest_at(&world, empty).unwrap();
+        let mut a = ChestsAdapter {
+            chests: &mut chests,
+            vacuum: None,
+        };
+        assert!(a.is_chest_block(&world, hub));
+        let (_, store) = a.chest_endpoint(&world, hub).unwrap();
+        let put = store.write().unwrap().give(Stack {
+            item: 3,
+            count: 3000,
+        });
+        // 只有范围内且已有同种物品的那个柜子收货：2048 - 10。
+        assert_eq!(put, 2038);
+        let mut count = |p| {
+            chests
+                .chest_at(&world, p)
+                .unwrap()
+                .read()
+                .unwrap()
+                .count_of(3)
+        };
+        assert_eq!((count(holds), count(empty), count(far)), (2048, 0, 10));
+        // 联柜器不出货。
+        assert!(a_take(&mut chests, &world, hub).is_none());
+    }
+
+    fn a_take(chests: &mut Chests, world: &World, hub: BlockPos) -> Option<Stack> {
+        let mut a = ChestsAdapter {
+            chests,
+            vacuum: None,
+        };
+        let (_, store) = a.chest_endpoint(world, hub).unwrap();
+        let out = store.write().unwrap().take(10, &|_| true);
+        out
     }
 }

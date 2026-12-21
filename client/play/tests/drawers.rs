@@ -93,3 +93,51 @@ fn a_cabinet_keeps_its_capacity_across_a_save_and_spills_when_broken() {
     assert_eq!(spilled, 2048, "拆掉抽屉柜，里面的东西全部掉出");
     let _ = std::fs::remove_dir_all(&d);
 }
+
+#[test]
+fn depth_kits_add_one_base_capacity_each_up_to_three_and_survive_a_save() {
+    let d: PathBuf = std::env::temp_dir().join(format!("mw-play-kit-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    let (at, chest_at) = {
+        let mut g = VoxelGame::open(Some(d.clone()), 2026, cfg()).unwrap();
+        run(&mut g, 300);
+        let (at, chest_at) = (spot(&g, 2), spot(&g, 4));
+        g.set_block(at, g.registry().lookup("base:drawer_2").unwrap());
+        g.set_block(chest_at, g.registry().lookup("base:chest").unwrap());
+        assert!(!g.install_depth_kit(chest_at), "普通箱子装不了加深件");
+        // 双格柜基础每格 1024：装 1、2、3 个后每格 2048、3072、4096，第 4 个装不上。
+        for kits in 1..=3u32 {
+            assert!(g.install_depth_kit(at), "第 {kits} 个");
+        }
+        assert!(!g.install_depth_kit(at), "最多 3 个");
+        // 总容量 2 格 × 4096。
+        assert_eq!(
+            g.chest_at(at)
+                .unwrap()
+                .write()
+                .unwrap()
+                .give(stack(3, 9000)),
+            8192
+        );
+        g.save().unwrap();
+        (at, chest_at)
+    };
+    let mut g = VoxelGame::open(Some(d.clone()), 2026, cfg()).unwrap();
+    run(&mut g, 300);
+    let store = g.chest_at(at).unwrap();
+    assert_eq!(
+        store.read().unwrap().count_of(3),
+        8192,
+        "读档后内容与容量都还在"
+    );
+    assert_eq!(store.read().unwrap().slot_cap(), Some(4096));
+    assert!(!g.install_depth_kit(at));
+    assert!(g
+        .chest_at(chest_at)
+        .unwrap()
+        .read()
+        .unwrap()
+        .slot_cap()
+        .is_none());
+    let _ = std::fs::remove_dir_all(&d);
+}

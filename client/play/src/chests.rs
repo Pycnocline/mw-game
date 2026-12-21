@@ -159,10 +159,14 @@ pub type SharedChest = Arc<RwLock<Chest>>;
 pub struct Chests {
     pub(crate) locks: mw_mod_containers::Locks,
     pub(crate) guards: crate::container_edits::Guards,
-    kinds: Vec<(BlockId, usize, Option<u32>)>,
+    pub(crate) kinds: Vec<(BlockId, usize, Option<u32>)>,
     buffers: Vec<(BlockId, u8)>,
+    pub(crate) hub: Option<BlockId>,
+    /// 管线接过的联柜器位置，用来稳定地给出端点身份。
+    #[cfg_attr(not(feature = "factory"), allow(dead_code))]
+    pub(crate) hubs_seen: std::collections::BTreeSet<BlockPos>,
     pub(crate) items: Arc<mw_items::ItemRegistry>,
-    chests: BTreeMap<BlockPos, SharedChest>,
+    pub(crate) chests: BTreeMap<BlockPos, SharedChest>,
 }
 
 impl Chests {
@@ -178,6 +182,8 @@ impl Chests {
                         .map(|b| (b, t))
                 })
                 .collect(),
+            hub: registry.lookup("base:drawer_hub"),
+            hubs_seen: Default::default(),
             items,
             chests: BTreeMap::new(),
             guards: Default::default(),
@@ -202,17 +208,6 @@ impl Chests {
     pub(crate) fn slots_of(&self, world: &World, pos: BlockPos) -> Option<(usize, Option<u32>)> {
         let block = world.block(pos)?;
         self.kinds.iter().find(|k| k.0 == block).map(|k| (k.1, k.2))
-    }
-
-    /// 把方块型号的每格容量写进已实例化的箱子（存档不存容量，读档后第一次取用时补上）。
-    pub(crate) fn apply_cap(&self, world: &World, pos: BlockPos, shared: &SharedChest) {
-        let Some((_, cap)) = self.slots_of(world, pos) else {
-            return;
-        };
-        let mut chest = shared.write().unwrap_or_else(|e| e.into_inner());
-        if chest.cap != cap {
-            chest.cap = cap;
-        }
     }
 
     /// 取得这一格的箱子存储；方块是箱子但尚未创建存储时惰性建一个空箱。

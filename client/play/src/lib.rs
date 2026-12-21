@@ -25,6 +25,7 @@ mod bucket_use;
 mod camera_view;
 mod chests;
 mod chests_api;
+mod chests_drawer;
 mod chests_kinds;
 mod chests_save;
 #[cfg(feature = "factory")]
@@ -43,6 +44,7 @@ mod debug_probe;
 pub mod dimension;
 mod dimension_api;
 pub mod disposal;
+mod drawer_use;
 #[cfg(feature = "factory")]
 mod pipe_cargo;
 #[cfg(feature = "factory")]

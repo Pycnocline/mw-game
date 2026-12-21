@@ -279,6 +279,7 @@ impl VoxelGame {
                 crate::arrow_use::arrow_use(self, input, survival, &mut out);
             }
         }
+        crate::drawer_use::depth_kit_use(self, input, survival, &mut out);
         if !used_door {
             bucket_use(self, input, survival, &mut out);
         }

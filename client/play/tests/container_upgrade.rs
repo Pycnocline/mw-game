@@ -127,7 +127,7 @@ fn both_layouts_upgrade_together_and_preserve_old_counts_and_clocks() {
                 assert_eq!(store.generation(), Some(old.unwrap_or(0) + 1));
                 assert!(!d.0.join("state.chests.mws").exists());
                 assert!(!d.0.join("state.furnaces.mws").exists());
-                assert_eq!(store.read_state_checked("chests").unwrap().unwrap()[0], 3);
+                assert_eq!(store.read_state_checked("chests").unwrap().unwrap()[0], 4);
                 assert_eq!(store.read_state_checked("furnaces").unwrap().unwrap()[0], 2);
                 assert_eq!(
                     store.read_state_checked("witness").unwrap().unwrap(),

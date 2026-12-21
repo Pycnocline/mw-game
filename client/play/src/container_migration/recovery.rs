@@ -39,11 +39,16 @@ fn old_layout_recovers_the_pair_after_every_write() {
             });
             b = after;
         }
-        steps.push(Step {
-            name,
-            before: b,
-            after: pair(3)[i].clone(),
-        });
+        // 逐版本推进：箱子域从 2 经 3 到现行版本，熔炉域一步到位。
+        let top = if name == "chests" { chest::VERSION } else { 2 };
+        for v in b[0]..top {
+            let after = pair(v + 1)[i].clone();
+            steps.push(Step {
+                name,
+                before: std::mem::replace(&mut b, after.clone()),
+                after,
+            });
+        }
     }
     let (reg, targets, opts) = plan(steps).unwrap();
     let run = |f: &mut MemFs| migrate(f, &reg, &targets, &opts);
@@ -57,7 +62,7 @@ fn old_layout_recovers_the_pair_after_every_write() {
         recover(&mut fs).unwrap();
         let got = NAMES.map(|n| fs.files[&format!("state.{n}.mws")].clone());
         assert!(
-            got == pair(1).map(|b| framed(&b)) || got == pair(3).map(|b| framed(&b)),
+            got == pair(1).map(|b| framed(&b)) || got == pair(chest::VERSION).map(|b| framed(&b)),
             "写入 {at}"
         );
         assert!(!recover(&mut fs).unwrap());
