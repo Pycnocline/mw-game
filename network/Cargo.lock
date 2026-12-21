@@ -1226,6 +1226,7 @@ dependencies = [
  "mw-map-world",
  "mw-maptile",
  "mw-mod-actors",
+ "mw-mod-blocks",
  "mw-mod-combat",
  "mw-mod-containers",
  "mw-mod-diet",

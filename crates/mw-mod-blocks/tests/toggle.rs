@@ -82,3 +82,21 @@ fn plain_blocks_are_not_openable() {
         Outcome::NotOpenable
     );
 }
+
+#[test]
+fn only_open_panels_and_thin_parts_let_a_body_through() {
+    use mw_mod_blocks::{interactive, passable};
+    for name in [
+        "base:door_wood_open",
+        "base:curtain",
+        "base:desk_bell",
+        "base:lift_pad",
+    ] {
+        assert!(passable(name), "{name}");
+    }
+    for name in ["base:door_wood", "base:stone", "base:vault_wall_cracked"] {
+        assert!(!passable(name), "{name}");
+    }
+    assert!(interactive("base:vault_wire_tee_r3") && interactive("base:vault_floor_cracked"));
+    assert!(!interactive("base:vault_lamp") && !interactive("base:stone"));
+}

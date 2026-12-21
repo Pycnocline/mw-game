@@ -120,6 +120,7 @@ fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
         },
         RemoteCmd::Eat { slot } => SessionCmd::Eat { slot },
         RemoteCmd::Door { lower } => SessionCmd::Door { lower },
+        RemoteCmd::Interact { pos } => SessionCmd::Interact { pos },
         RemoteCmd::Sleep { bed } => SessionCmd::Sleep { bed },
         RemoteCmd::Respawn => SessionCmd::Respawn,
         RemoteCmd::Intent { system, verb, arg } => SessionCmd::Intent { system, verb, arg },

@@ -98,6 +98,9 @@ pub(super) fn execute_command(
         | AuthorityCommand::Sleep { .. } => {
             super::exec_life::run_life_cmd(st, ticket, (player, op, digest), cmd, now)
         }
+        AuthorityCommand::Interact { .. } => {
+            super::exec_blocks::run_interact(st, ticket, (player, op, digest), cmd, now)
+        }
         AuthorityCommand::Break { .. }
         | AuthorityCommand::Use { .. }
         | AuthorityCommand::Pickup { .. }

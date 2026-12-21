@@ -146,6 +146,15 @@ impl BlockTable {
         self.sight.get(block.0 as usize).map_or(&[], Vec::as_slice)
     }
 
+    /// 身体能否站进这一格：空气，以及开着的门帘、导线、门铃与实用薄板（贴边或贴地的薄件）。
+    pub(super) fn passable(&self, block: BlockId) -> bool {
+        block == AIR
+            || self
+                .names
+                .get(block.0 as usize)
+                .is_some_and(|n| mw_mod_blocks::passable(n))
+    }
+
     pub(super) fn is_solid(&self, block: BlockId) -> bool {
         self.solid.get(block.0 as usize).copied().unwrap_or(false)
     }

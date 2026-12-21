@@ -80,6 +80,11 @@ pub enum RemoteCmd {
         /// 下半格的世界坐标。
         lower: [i32; 3],
     },
+    /// 右键状态方块：开合、转导线或凿裂纹面，由服务端裁决。
+    Interact {
+        /// 方块坐标。
+        pos: [i32; 3],
+    },
     /// 睡在 `bed` 处的床上。
     Sleep {
         /// 床的世界坐标。
@@ -124,7 +129,7 @@ impl RemoteCmd {
     /// 这条命令的结论怎么告诉玩家。
     pub fn tell(&self) -> Tell {
         match self {
-            Self::Eat { .. } | Self::Door { .. } => Tell::Fail,
+            Self::Eat { .. } | Self::Door { .. } | Self::Interact { .. } => Tell::Fail,
             Self::Sleep { .. } => Tell::Slept,
             Self::VacuumCard { .. } => Tell::VacuumCard,
             Self::Respawn => Tell::Respawn,

@@ -8,7 +8,9 @@
 mod chisel;
 mod circuit;
 
+pub(crate) use chisel::plan_chisel;
 pub use chisel::{chisel, CRACKED};
+pub(crate) use circuit::plan_rotate;
 pub use circuit::{rotate, Rotated};
 
 /// 谜题电路板标记块。

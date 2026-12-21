@@ -1,0 +1,147 @@
+//! 右键状态方块（开合、电路导线、裂纹表面）：规则在 `mw-mod-blocks::interact`，这里只给权威条件。
+//!
+//! 钥匙看创造模式，镐看服务端手持，门洞受阻看在线玩家的身体；客户端什么都不预测。
+//! 改动按地形命令先落交接日志再提交；回执是地形修订加一与累计放置数。
+
+use super::command::{chunk_of_block, AuthorityCommand, CommandReceipt};
+use super::handoff::Ledger;
+use super::state::AuthorityState;
+use super::terrain::{TerrainSnapshot, TERRAIN_ID};
+use anyhow::{anyhow, bail, ensure, Context, Result};
+use mw_items::ToolKind;
+use mw_journal::Handoff;
+use mw_mod_blocks::{interact, InteractCtx, UseCtx};
+use mw_mod_player::{Mode, PlayerRead};
+use mw_runtime::RawCmd;
+use mw_session::{Digest, OpId, PlayerId};
+use mw_world::BlockPos;
+
+/// 站立眼高与身体尺寸，与单机玩家配置一致。
+const EYE_HEIGHT: f64 = 1.62;
+const HALF_WIDTH: f32 = 0.3;
+const HEIGHT: f32 = 1.8;
+
+pub(super) fn run_interact(
+    st: &mut AuthorityState,
+    ticket: &[u8; 32],
+    who: (PlayerId, OpId, Digest),
+    cmd: &AuthorityCommand,
+    now: u64,
+) -> Result<CommandReceipt> {
+    let (player, op, digest) = who;
+    let done = commit(st, ticket, (player, op, now, digest), cmd);
+    super::exec_life::settle(st, who, now, done)
+}
+
+/// 身体与 `cell` 相交的在线玩家数。
+fn inside(players: &[(PlayerId, [f32; 3])], cell: BlockPos) -> usize {
+    let c = [cell.x, cell.y, cell.z].map(|v| v as f32);
+    players
+        .iter()
+        .filter(|(_, f)| {
+            f[0] + HALF_WIDTH > c[0]
+                && f[0] - HALF_WIDTH < c[0] + 1.0
+                && f[1] + HEIGHT > c[1]
+                && f[1] < c[1] + 1.0
+                && f[2] + HALF_WIDTH > c[2]
+                && f[2] - HALF_WIDTH < c[2] + 1.0
+        })
+        .count()
+}
+
+fn commit(
+    st: &mut AuthorityState,
+    ticket: &[u8; 32],
+    who: (PlayerId, OpId, u64, Digest),
+    cmd: &AuthorityCommand,
+) -> Result<CommandReceipt> {
+    let (player, op, now, _) = who;
+    let AuthorityCommand::Interact { pos } = *cmd else {
+        bail!("not an interact command");
+    };
+    st.ensure_player(player, ticket, now)?;
+    let at = BlockPos::new(pos[0], pos[1], pos[2]);
+    let snap = st.players.snap(player, st.player_position(player));
+    let core = snap.core(player.0).context("player missing")?;
+    let feet = core.pose.pos;
+    let creative = core.mode == Mode::Creative;
+    let has_pickaxe = creative
+        || core.active().held().is_some_and(|s| {
+            let tool = snap.registry().get(s.item).tool;
+            tool.is_some_and(|t| t.kind == ToolKind::Pickaxe)
+        });
+    let eye = [feet[0], feet[1] + EYE_HEIGHT, feet[2]];
+    let dist = (0..3)
+        .map(|k| (f64::from(pos[k]) + 0.5 - eye[k]).powi(2))
+        .sum::<f64>()
+        .sqrt();
+    ensure!(
+        dist <= f64::from(mw_actions::reach::block_reach()) + 1.0,
+        "out of reach"
+    );
+    // 别人看上报位姿；自己用同一份权威位姿（没上报过也算在场）。
+    let mut players = st.online_positions();
+    players.retain(|(id, _)| *id != player);
+    players.push((player, feet.map(|v| v as f32)));
+    let ctx = InteractCtx {
+        open: UseCtx {
+            has_key: creative,
+            signal: false,
+            inside: inside(&players, at),
+        },
+        has_pickaxe,
+    };
+    let (_, terrain) = st
+        .world
+        .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+        .context("terrain unavailable")?;
+    let names = &st.block_names;
+    let name_at = |p: BlockPos| {
+        let id = terrain.chunks.get(&p.chunk())?.get(p.local());
+        names.get(id.0 as usize).cloned()
+    };
+    let writes = interact(&name_at, at, ctx).context("nothing to do")?;
+    let placed = terrain.placements;
+    let mut lines = Vec::with_capacity(writes.len());
+    let mut touched = Vec::with_capacity(writes.len());
+    for (p, name) in &writes {
+        let cell = [p.x, p.y, p.z];
+        let chunk = chunk_of_block(&cell);
+        st.grants
+            .can_edit(ticket, chunk)
+            .ok_or_else(|| anyhow!("chunk access denied"))?;
+        ensure!(st.block_names.contains(name), "block state not in world");
+        lines.push(format!("place {} {} {} {name}", p.x, p.y, p.z));
+        touched.push(chunk);
+    }
+    let expected = CommandReceipt {
+        chunk: chunk_of_block(&pos),
+        revision: st.world.revision(TERRAIN_ID).unwrap_or(0) + 1,
+        placements: placed + lines.len() as u64,
+    };
+    let payload = lines.join("\n").into_bytes();
+    let part = st.world_part(TERRAIN_ID, (player.0, op.0), &payload);
+    let logged = st.log_parts(
+        Ledger::Command,
+        who,
+        Handoff::None,
+        vec![part],
+        &expected.encode(),
+    )?;
+    let expected_revision = st.world.revision(TERRAIN_ID).unwrap_or(0);
+    let sent = st.world.submit(RawCmd {
+        target: TERRAIN_ID.into(),
+        player: player.0,
+        op: op.0,
+        expected_revision,
+        payload,
+    });
+    if let Err(e) = sent {
+        st.void_logged(logged, player, op, now);
+        bail!("submit failed: {e:?}");
+    }
+    for chunk in touched {
+        st.mark_chunk_dirty(chunk);
+    }
+    Ok(expected)
+}

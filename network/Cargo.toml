@@ -50,6 +50,7 @@ mw-worldgen = { path = "../crates/mw-worldgen" }
 mw-world = { path = "../crates/mw-world" }
 mw-save = { path = "../crates/mw-save" }
 mw-runtime = { path = "../crates/mw-runtime" }
+mw-mod-blocks = { path = "../crates/mw-mod-blocks" }
 mw-mod-drops = { path = "../crates/mw-mod-drops" }
 mw-items = { path = "../crates/mw-items" }
 mw-mod-player = { path = "../crates/mw-mod-player" }

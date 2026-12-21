@@ -204,3 +204,20 @@ fn using_a_card_only_asks_the_server_to_toggle_its_vacuum() {
         .is_err());
     assert!(game.chest_at(at).is_none());
 }
+
+#[test]
+#[cfg(feature = "factory")]
+fn right_click_on_a_state_block_asks_the_server_and_changes_nothing_locally() {
+    let mut game = remote();
+    let gate = game.registry.lookup("base:door_wood").unwrap();
+    let at = BlockPos::new(4, 3, 3);
+    let mut chunk = Chunk::default();
+    chunk.set(at.local(), gate);
+    game.apply_remote_chunk(ChunkPos::new(0, 0, 0), chunk);
+    assert!(game.pick_remote_use(use_at(at)));
+    assert_eq!(
+        game.remote_use_cmds(),
+        [RemoteCmd::Interact { pos: [4, 3, 3] }]
+    );
+    assert_eq!(game.block(at), Some(gate), "不预测开合");
+}

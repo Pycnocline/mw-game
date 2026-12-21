@@ -1,7 +1,7 @@
 //! 位移速度预算由模拟时间补充，重复请求和墙钟等待都不能额外获得位移。
 use super::AuthorityState;
 use crate::authority::{TerrainSnapshot, TERRAIN_ID};
-use mw_world::{BlockPos, ChunkPos, AIR};
+use mw_world::{BlockPos, ChunkPos};
 
 /// 分别限制水平、上升与下落速度。涵盖普通行走、疾跑、跳跃和飞行。
 #[derive(Clone, Copy)]
@@ -91,7 +91,7 @@ pub(in crate::authority) fn clear(
                 if terrain
                     .chunks
                     .get(&p.chunk())
-                    .is_none_or(|c| c.get(p.local()) != AIR)
+                    .is_none_or(|c| !st.block_table.passable(c.get(p.local())))
                 {
                     return false;
                 }

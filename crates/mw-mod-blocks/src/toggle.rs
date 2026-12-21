@@ -30,16 +30,10 @@ pub enum Outcome {
     Blocked,
 }
 
-/// 处理 `at` 处方块的右键开合，成功时直接写世界。
-pub fn toggle(world: &mut World, reg: &dyn BlockRegistry, at: BlockPos, ctx: UseCtx) -> Outcome {
-    let Some(id) = world.block(at) else {
-        return Outcome::NotOpenable;
-    };
-    let Some(name) = reg.def(id).map(|d| d.name.clone()) else {
-        return Outcome::NotOpenable;
-    };
-    let Some((entry, phase)) = find(&name) else {
-        return Outcome::NotOpenable;
+/// 名为 `name` 的方块右键后的结果；开合成功时附带目标方块全名。
+pub(crate) fn plan_toggle(name: &str, ctx: UseCtx) -> (Outcome, Option<String>) {
+    let Some((entry, phase)) = find(name) else {
+        return (Outcome::NotOpenable, None);
     };
     let open = phase == Phase::Open;
     let now_open = match entry.kind {
@@ -49,7 +43,7 @@ pub fn toggle(world: &mut World, reg: &dyn BlockRegistry, at: BlockPos, ctx: Use
                 open,
             };
             if !d.interact(ctx.has_key, ctx.signal) {
-                return Outcome::NeedKey;
+                return (Outcome::NeedKey, None);
             }
             d.open
         }
@@ -57,7 +51,7 @@ pub fn toggle(world: &mut World, reg: &dyn BlockRegistry, at: BlockPos, ctx: Use
             let mut d = SlidingDoor { open };
             if open {
                 if d.close(ctx.inside).is_err() {
-                    return Outcome::Blocked;
+                    return (Outcome::Blocked, None);
                 }
             } else {
                 d.open();
@@ -71,18 +65,29 @@ pub fn toggle(world: &mut World, reg: &dyn BlockRegistry, at: BlockPos, ctx: Use
             c.open
         }
     };
-    let target = if now_open {
-        open_name(entry.key)
+    if now_open {
+        (Outcome::Opened, Some(open_name(entry.key)))
     } else {
-        format!("base:{}", entry.key)
+        (Outcome::Closed, Some(format!("base:{}", entry.key)))
+    }
+}
+
+/// 处理 `at` 处方块的右键开合，成功时直接写世界。
+pub fn toggle(world: &mut World, reg: &dyn BlockRegistry, at: BlockPos, ctx: UseCtx) -> Outcome {
+    let Some(name) = world
+        .block(at)
+        .and_then(|id| reg.def(id))
+        .map(|d| d.name.clone())
+    else {
+        return Outcome::NotOpenable;
+    };
+    let (out, target) = plan_toggle(&name, ctx);
+    let Some(target) = target else {
+        return out;
     };
     let Some(next) = reg.lookup(&target) else {
         return Outcome::NotOpenable;
     };
     world.set_block_with(at, next, reg);
-    if now_open {
-        Outcome::Opened
-    } else {
-        Outcome::Closed
-    }
+    out
 }
