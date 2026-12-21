@@ -162,6 +162,16 @@ impl DepositSource for ScatteredDeposits {
 }
 
 impl Deposit {
+    /// 椭球体判定：格 (x, y, z) 是否在矿体内（不含矿根的特判），含边界抖动。
+    fn in_body(&self, seed: i64, k: &DepositKind, x: i64, y: i64, z: i64) -> bool {
+        let (dx, dy, dz) = (x - self.x, y - self.y, z - self.z);
+        let (r, ry) = (k.radius, (k.radius * 2 / 3).max(2));
+        let scaled = ((dx * dx + dz * dz) * ry * ry + dy * dy * r * r) * 100;
+        // 抖动最大 100：超过这个界限的格不必再算散列。
+        scaled <= r * r * ry * ry * 100
+            && scaled <= r * r * ry * ry * (55 + below(hash3(seed, 0x306, x, y, z), 46) as i64)
+    }
+
     /// 矿体内一格应放的方块；不在矿体内返回 `None`。中心为矿根。
     pub fn block_at(
         &self,
@@ -172,17 +182,28 @@ impl Deposit {
         z: i64,
     ) -> Option<BlockId> {
         let k = &kinds[self.kind];
-        let (dx, dy, dz) = (x - self.x, y - self.y, z - self.z);
-        if (dx, dy, dz) == (0, 0, 0) {
+        if (x - self.x, y - self.y, z - self.z) == (0, 0, 0) {
             return Some(k.root);
         }
-        let (r, ry) = (k.radius, (k.radius * 2 / 3).max(2));
-        let scaled = ((dx * dx + dz * dz) * ry * ry + dy * dy * r * r) * 100;
-        let jitter = 55 + below(hash3(seed, 0x306, x, y, z), 46) as i64;
-        if scaled > r * r * ry * ry * jitter {
-            return None;
+        self.in_body(seed, k, x, y, z)
+            .then(|| k.pick(hash3(seed, 0x307, x, y, z)))
+    }
+
+    /// 矿体的格数（含矿根），即 `block_at` 返回 `Some` 的格数，不挖不放任何方块。
+    pub fn body_cells(&self, seed: i64, kinds: &[DepositKind]) -> u64 {
+        let k = &kinds[self.kind];
+        let r = k.radius;
+        let mut n = 1;
+        for y in self.y - r..=self.y + r {
+            for z in self.z - r..=self.z + r {
+                for x in self.x - r..=self.x + r {
+                    n += u64::from(
+                        (x, y, z) != (self.x, self.y, self.z) && self.in_body(seed, k, x, y, z),
+                    );
+                }
+            }
         }
-        Some(k.pick(hash3(seed, 0x307, x, y, z)))
+        n
     }
 }
 

@@ -16,6 +16,20 @@ pub struct RegionDeposits {
 }
 
 impl RegionDeposits {
+    /// 区块阶段使用的标准单元、边距与出现率。
+    pub fn standard(
+        t: &RegionTable,
+        resolve: &dyn Fn(&str) -> Option<BlockId>,
+    ) -> Result<Self, TableError> {
+        Self::from_table(
+            t,
+            resolve,
+            crate::DEPOSIT_CELL,
+            crate::DEPOSIT_MARGIN,
+            crate::DEPOSIT_PRESENT,
+        )
+    }
+
     pub fn from_table(
         t: &RegionTable,
         resolve: &dyn Fn(&str) -> Option<BlockId>,

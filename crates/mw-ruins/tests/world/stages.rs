@@ -44,6 +44,7 @@ fn ruins() -> RuinStage {
             marker: BlockId(2006),
             doors: [BlockId(2007), BlockId(2008), BlockId(2009)],
             hidden_door: BlockId(2010),
+            archives: [BlockId(2011), BlockId(2012), BlockId(2013)],
         },
     }
 }

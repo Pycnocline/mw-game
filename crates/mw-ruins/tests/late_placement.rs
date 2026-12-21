@@ -2,8 +2,8 @@
 //! 该文件由 tools/worldgen_oracle.py 独立推导，不取自本实现。
 
 use mw_ruins::{
-    anchor_in_cell, island_block_at, island_in_cell, plan_ruin, IslandBlock, RuinConfig,
-    SeededRolls, Theme,
+    anchor_in_cell, island_block_at, island_in_cell, plan_ruin, ruin_anchors_in, ruin_block_at,
+    ArchiveKind, IslandBlock, RuinBlock, RuinConfig, SeededRolls, Theme,
 };
 use mw_worldgen::terrain::HeightSource;
 use serde_json::Value;
@@ -131,4 +131,88 @@ fn ruin_anchors_and_plans_match_the_reference() {
         }
     }
     assert!(n > 100);
+}
+
+#[test]
+fn ruin_anchor_query_matches_the_reference() {
+    let cfg = RuinConfig::default();
+    for c in fixture()["ruins"].as_array().unwrap() {
+        let (seed, height) = (int(&c["seed"]), Model(c["height"].as_str().unwrap().into()));
+        let r: Vec<i64> = c["rect"].as_array().unwrap().iter().map(int).collect();
+        let got = ruin_anchors_in(&cfg, seed, &height, [r[0], r[1]], [r[2], r[3]]);
+        let want = c["anchors"].as_array().unwrap();
+        assert_eq!(got.len(), want.len());
+        for (a, w) in got.iter().zip(want) {
+            assert_eq!(
+                (a.x, a.z, a.surface),
+                (int(&w["x"]), int(&w["z"]), int(&w["surface"]))
+            );
+        }
+    }
+}
+
+#[test]
+fn archive_rooms_and_blocks_match_the_reference() {
+    let cfg = RuinConfig::default();
+    let mut ruins = 0;
+    for c in fixture()["ruins"].as_array().unwrap() {
+        let (seed, height) = (int(&c["seed"]), Model(c["height"].as_str().unwrap().into()));
+        let rolls = SeededRolls { seed };
+        for w in c["anchors"].as_array().unwrap() {
+            let a = anchor_in_cell(
+                &cfg,
+                &rolls,
+                &height,
+                seed,
+                int(&w["x"]).div_euclid(128),
+                int(&w["z"]).div_euclid(128),
+            )
+            .unwrap();
+            let plan = plan_ruin(a, &rolls, a.x.div_euclid(128), a.z.div_euclid(128));
+            for (l, e) in plan.layers.iter().zip(w["layers"].as_array().unwrap()) {
+                assert_eq!(l.archive.map(i64::from), e["archive_room"].as_i64());
+                let name = match ArchiveKind::of_layer(l.k) {
+                    Some(ArchiveKind::Near) => Some("ruin_archive"),
+                    Some(ArchiveKind::Far) => Some("ruin_archive_far"),
+                    Some(ArchiveKind::Deep) => Some("ruin_archive_deep"),
+                    None => None,
+                };
+                assert_eq!(name, e["archive"].as_str());
+            }
+            // 逐格扫描整个足迹：每个遗迹恰好 3 个档案柜（第 1、3、4 层）和 8 个箱子，
+            // 位置在房间中心、层内最低一格，且互不重合。
+            let (mut chests, mut archives) = (0, vec![]);
+            for x in a.x - 9..=a.x + 9 {
+                for z in a.z - 9..=a.z + 9 {
+                    for y in a.surface - 24..=a.surface + 3 {
+                        match ruin_block_at(&plan, &rolls, x, y, z) {
+                            Some(RuinBlock::Chest) => chests += 1,
+                            Some(RuinBlock::Archive(k)) => archives.push((k, [x, y, z])),
+                            _ => {}
+                        }
+                    }
+                }
+            }
+            assert_eq!(chests, 8);
+            let kinds: Vec<_> = archives.iter().map(|a| a.0).collect();
+            assert_eq!(kinds.len(), 3);
+            for k in [ArchiveKind::Near, ArchiveKind::Far, ArchiveKind::Deep] {
+                assert!(kinds.contains(&k));
+            }
+            for (k, [x, y, z]) in archives {
+                let layer = plan
+                    .layers
+                    .iter()
+                    .position(|l| ArchiveKind::of_layer(l.k) == Some(k));
+                let plate = layer.unwrap() as i64;
+                // 层内最低一格：深度 = 4 + 5 * 层 + 4。
+                assert_eq!(a.surface - y, 8 + 5 * plate);
+                let room = plan.layers[plate as usize].archive.unwrap() as i64;
+                assert_eq!(x - a.x + 9, room % 3 * 6 + 3);
+                assert_eq!(z - a.z + 9, room / 3 * 6 + 3);
+            }
+            ruins += 1;
+        }
+    }
+    assert!(ruins > 100);
 }

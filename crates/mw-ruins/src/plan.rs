@@ -70,6 +70,26 @@ pub fn anchor_in_cell(
     (max.abs_diff(min) <= cfg.max_slope as u64).then_some(Anchor { x, z, surface })
 }
 
+/// 档案柜的种类：第 1 层近域矿床、第 3 层远域、第 4 层深层。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ArchiveKind {
+    Near,
+    Far,
+    Deep,
+}
+
+impl ArchiveKind {
+    /// 第 `k` 层（1 起）放哪种档案柜；第 2 层没有。
+    pub const fn of_layer(k: u8) -> Option<Self> {
+        match k {
+            1 => Some(Self::Near),
+            3 => Some(Self::Far),
+            4 => Some(Self::Deep),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LayerPlan {
     pub k: u8,
@@ -77,6 +97,8 @@ pub struct LayerPlan {
     pub stair: Option<u8>,
     pub door: Option<u8>,
     pub chests: [u8; 2],
+    /// 档案柜所在房间。第 1、3、4 层各 1 间，第 2 层没有（层图随各层档案附带）。
+    pub archive: Option<u8>,
     pub opened: Vec<(u8, u8)>,
     pub hidden: Option<(u8, u8)>,
 }
@@ -104,6 +126,9 @@ pub fn plan_ruin(a: Anchor, r: &dyn Rolls, cx: i64, cz: i64) -> RuinPlan {
             .collect();
         let chests =
             std::array::from_fn(|n| candidates.remove(roll(1 + n as u32) % candidates.len()));
+        // 档案房在箱子房之后再取一间（盐 9，已有的 0..=8 不变），到达房、楼梯房、箱子房都不受影响。
+        // 第 2 层也照常取，只是不放柜，这样各层的取值互不影响。
+        let archive_room = candidates.remove(roll(9) % candidates.len());
         let mut opened = vec![];
         let mut closed = vec![];
         for (n, pair) in [(0, 3), (1, 4), (4, 7), (5, 8)].into_iter().enumerate() {
@@ -121,6 +146,7 @@ pub fn plan_ruin(a: Anchor, r: &dyn Rolls, cx: i64, cz: i64) -> RuinPlan {
             stair,
             door: (k > 1).then_some(k - 1),
             chests,
+            archive: ArchiveKind::of_layer(k).map(|_| archive_room),
             opened,
             hidden,
         };

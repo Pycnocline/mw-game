@@ -7,6 +7,7 @@ mod blocks;
 mod island;
 mod loot;
 mod plan;
+mod query;
 mod stage;
 pub mod world_deep_ruins;
 pub mod world_deep_ruins_later;
@@ -18,6 +19,7 @@ pub use blocks::*;
 pub use island::*;
 pub use loot::*;
 pub use plan::*;
+pub use query::*;
 pub use stage::*;
 
 use mw_worldgen::hash::{below, hash3};

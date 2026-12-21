@@ -1,4 +1,4 @@
-use crate::{ruin_reach, LayerPlan, Rolls, RuinPlan};
+use crate::{ruin_reach, ArchiveKind, LayerPlan, Rolls, RuinPlan};
 
 const MARKER: u32 = 0x5255_0200;
 const CRACK: u32 = MARKER + 1;
@@ -15,6 +15,7 @@ pub enum RuinBlock {
     Marker,
     Door(u8),
     HiddenDoor,
+    Archive(ArchiveKind),
 }
 
 use RuinBlock::*;
@@ -96,8 +97,13 @@ pub fn ruin_block_at(p: &RuinPlan, r: &dyn Rolls, x: i64, y: i64, z: i64) -> Opt
     if room == layer.arrival && (dx, dz) == (-1, 0) {
         return Some(Stair);
     }
-    if height == 1 && dx == 0 && dz == 0 && layer.chests.contains(&room) {
-        return Some(Chest);
+    if height == 1 && dx == 0 && dz == 0 {
+        if layer.chests.contains(&room) {
+            return Some(Chest);
+        }
+        if layer.archive == Some(room) {
+            return Some(Archive(ArchiveKind::of_layer(layer.k)?));
+        }
     }
     Some(Air)
 }

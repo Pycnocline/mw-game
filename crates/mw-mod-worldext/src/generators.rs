@@ -253,8 +253,7 @@ fn region(
         g.stages = vec![Box::new(stage)];
         return Ok(g);
     }
-    g.deposits =
-        Box::new(RegionDeposits::from_table(t, &lookup, 96, 16, 65).map_err(|e| e.to_string())?);
+    g.deposits = Box::new(RegionDeposits::standard(t, &lookup).map_err(|e| e.to_string())?);
     g.stages
         .retain(|s| !matches!(s.name(), "scatter" | "rare-ores"));
     if t.scatter.is_some() {
@@ -281,6 +280,11 @@ fn region(
                 id("ruin_door_t3")?,
             ],
             hidden_door: id("ruin_hidden_door")?,
+            archives: [
+                id("ruin_archive")?,
+                id("ruin_archive_far")?,
+                id("ruin_archive_deep")?,
+            ],
         };
         g.stages.push(Box::new(RuinStage {
             cfg: Default::default(),
