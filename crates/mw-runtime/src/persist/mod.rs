@@ -1,12 +1,13 @@
 //! 世界与系统状态持久化。各系统独立编解码并通过版本迁移升级，未启用模块域与休眠玩法包原样保留。
 
 mod codec;
+mod paged;
 mod restore;
 mod slots;
 
 use crate::module::{MissingPackPolicy, PackError, PackPlan};
 use crate::world::World;
-use codec::{decode_meta, encode_domain, encode_meta, CommitNode};
+use codec::{decode_meta, encode_domain, CommitNode};
 use mw_save::StateStore;
 use restore::restore_domain;
 use std::collections::{BTreeMap, BTreeSet};
@@ -98,6 +99,7 @@ pub(crate) fn save_world(world: &World, store: &mut dyn StateStore) -> Result<()
     let fixed_slot = store.immutable_generations();
     let mut nodes = BTreeMap::new();
     let mut staged = Vec::new();
+    let mut paged_nodes = Vec::new();
     for batch in &world.batches {
         for node in &batch.nodes {
             let slot = if fixed_slot {
@@ -105,9 +107,16 @@ pub(crate) fn save_world(world: &World, store: &mut dyn StateStore) -> Result<()
             } else {
                 slots::next_slot(prev.as_ref(), node.name)
             };
-            let encoded = encode_domain(node, &slots);
-            let checksum = slots::fnv1a64(&encoded);
-            staged.push((slots::slot_key(node.name, slot), encoded));
+            // 分页系统在下面的分组里逐页写出，校验和随后补上。
+            let checksum = if fixed_slot && node.system.paged().is_some() {
+                paged_nodes.push(node);
+                0
+            } else {
+                let encoded = encode_domain(node, &slots);
+                let checksum = slots::fnv1a64(&encoded);
+                staged.push((slots::slot_key(node.name, slot), encoded));
+                checksum
+            };
             nodes.insert(
                 node.name.to_owned(),
                 CommitNode {
@@ -133,15 +142,16 @@ pub(crate) fn save_world(world: &World, store: &mut dyn StateStore) -> Result<()
         );
     }
 
-    // 先写全部活跃域的备用槽位，最后原子提交运行时元数据。
-    for (key, bytes) in staged {
-        store.write_state(&key, &bytes)?;
-    }
-    store.write_state(codec::META_DOMAIN, &encode_meta(world, &tables, &nodes))?;
+    paged::commit(world, store, &tables, &slots, nodes, staged, paged_nodes)?;
     if fixed_slot {
         // 提交点已经落下，旧布局遗留的备用槽位不再被元数据引用，回收失败不影响存档。
-        for node in nodes.iter().filter(|(_, m)| m.slot == 0) {
-            let _ = store.remove_state(&slots::slot_key(node.0, 1));
+        for batch in &world.batches {
+            for node in &batch.nodes {
+                let _ = store.remove_state(&slots::slot_key(node.name, 1));
+            }
+        }
+        for name in world.kept_domains.keys() {
+            let _ = store.remove_state(&slots::slot_key(name, 1));
         }
     }
     Ok(())
@@ -185,6 +195,7 @@ fn load_world_inner(
 
     let mut active = BTreeSet::new();
     let mut staged = Vec::new();
+    let mut ledgers = BTreeMap::new();
     for (b_idx, batch) in world.batches.iter().enumerate() {
         for (n_idx, node) in batch.nodes.iter().enumerate() {
             active.insert(node.name.to_owned());
@@ -212,7 +223,13 @@ fn load_world_inner(
                     });
                 }
             }
-            let restored = restore_domain(node, &bytes, &world.migrations, &remap)?;
+            let restored = if mw_save::paged::is_page_directory(&bytes) {
+                let (system, ledger) = paged::restore_node(node, &key, &bytes, &remap, store)?;
+                ledgers.insert(node.name, ledger);
+                system
+            } else {
+                restore_domain(node, &bytes, &world.migrations, &remap)?
+            };
             staged.push((b_idx, n_idx, restored, node_meta));
         }
     }
@@ -230,6 +247,10 @@ fn load_world_inner(
         }
     }
 
+    *world
+        .page_ledgers
+        .get_mut()
+        .unwrap_or_else(|e| e.into_inner()) = ledgers;
     world.now_ms = meta.now_ms;
     world.dropped_events = meta.dropped_events;
     world.commands = meta.commands;

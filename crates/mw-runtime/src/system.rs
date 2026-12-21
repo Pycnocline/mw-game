@@ -1,5 +1,7 @@
 //! 一个系统持有自己的状态。只有系统本身可以推进、处理命令和编码这份状态。
-use crate::context::{Event, Value};
+use crate::context::Event;
+pub(crate) use crate::erased::Erased;
+use crate::paged::{PagedState, SavedPage};
 use crate::Context;
 
 /// 固定的阶段次序。到期事件在同刻新的外部命令之前处理。
@@ -137,88 +139,24 @@ pub trait System: Send + Sync + 'static {
         let _ = remap;
         self.restore(version, bytes)
     }
-}
-
-pub(crate) trait Erased: Send + Sync {
-    fn system_mut(&mut self) -> &mut dyn std::any::Any;
-    fn tick(&mut self, ctx: &mut Context<'_>) -> Wake;
-    fn preflight_command(&self, player: u64, now: u64, payload: &[u8]) -> Result<(), String>;
-    fn command_as(&mut self, player: u64, now: u64, payload: &[u8]) -> Result<Vec<u8>, String>;
-    fn wake_after_command(&self, now: u64) -> Option<Wake>;
-    fn steady_span(&self, ctx: &crate::SteadyContext<'_>) -> Option<crate::SteadySpan>;
-    fn steady_after(&self, ctx: &crate::SteadyContext<'_>, ms: u64) -> Option<Box<dyn Erased>>;
-    fn snapshot(&self) -> Box<Value>;
-    fn refresh_snapshot(&mut self, previous: &mut Value);
-    fn save(&self) -> Vec<u8>;
-    fn restore(&self, version: u32, bytes: &[u8]) -> Result<Box<dyn Erased>, String>;
-    fn save_mapped(&self, slots: &crate::NameRemap) -> Vec<u8>;
-    fn restore_mapped(
+    /// 状态很大、每次只改少数记录的系统返回分页入口，见 [PagedState]。
+    /// 只在存储按代提交时启用；其他存储仍走 [System::save_mapped]。
+    fn paged(&self) -> Option<&dyn PagedState> {
+        None
+    }
+    /// 用分页读回的根数据与页构造新实例。实现了 [System::paged] 的系统必须覆盖。
+    fn restore_paged(
         &self,
         version: u32,
-        bytes: &[u8],
+        root: &[u8],
+        pages: &[SavedPage],
         remap: &crate::NameRemap,
-    ) -> Result<Box<dyn Erased>, String>;
-}
-
-impl<T: System> Erased for T {
-    fn system_mut(&mut self) -> &mut dyn std::any::Any {
-        self
-    }
-    fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
-        System::tick(self, ctx)
-    }
-    fn preflight_command(&self, player: u64, now: u64, payload: &[u8]) -> Result<(), String> {
-        System::preflight_command(self, player, now, payload)
-    }
-    fn command_as(&mut self, player: u64, now: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
-        System::command_as(self, player, now, payload)
-    }
-    fn wake_after_command(&self, now: u64) -> Option<Wake> {
-        System::wake_after_command(self, now)
-    }
-    fn steady_span(&self, ctx: &crate::SteadyContext<'_>) -> Option<crate::SteadySpan> {
-        System::steady_span(self, ctx)
-    }
-    fn steady_after(&self, ctx: &crate::SteadyContext<'_>, ms: u64) -> Option<Box<dyn Erased>> {
-        let next = System::steady_after(self, ctx, ms)?;
-        if next.name() != self.name() || next.version() != self.version() {
-            return None;
-        }
-        Some(Box::new(next))
-    }
-    fn snapshot(&self) -> Box<Value> {
-        Box::new(System::snapshot(self))
-    }
-    fn refresh_snapshot(&mut self, previous: &mut Value) {
-        let previous = previous
-            .downcast_mut::<T::Snapshot>()
-            .expect("系统快照类型不变");
-        System::refresh_snapshot(self, previous);
-    }
-    fn save(&self) -> Vec<u8> {
-        System::save(self)
-    }
-    fn restore(&self, version: u32, bytes: &[u8]) -> Result<Box<dyn Erased>, String> {
-        let next = System::restore(self, version, bytes)?;
-        if next.name() != self.name() || next.version() != self.version() {
-            return Err("还原后系统的标识或版本变化".into());
-        }
-        Ok(Box::new(next))
-    }
-    fn save_mapped(&self, slots: &crate::NameRemap) -> Vec<u8> {
-        System::save_mapped(self, slots)
-    }
-    fn restore_mapped(
-        &self,
-        version: u32,
-        bytes: &[u8],
-        remap: &crate::NameRemap,
-    ) -> Result<Box<dyn Erased>, String> {
-        let next = System::restore_mapped(self, version, bytes, remap)?;
-        if next.name() != self.name() || next.version() != self.version() {
-            return Err("还原后系统的标识或版本变化".into());
-        }
-        Ok(Box::new(next))
+    ) -> Result<Self, String>
+    where
+        Self: Sized,
+    {
+        let _ = (version, root, pages, remap);
+        Err("不支持分页读档".into())
     }
 }
 

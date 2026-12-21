@@ -55,6 +55,12 @@ impl StateStore for Prefixed<'_> {
     fn remove_state(&mut self, domain: &str) -> Result<(), StoreError> {
         self.0.remove_state(&Self::key(domain))
     }
+    fn begin_group(&mut self) -> bool {
+        self.0.begin_group()
+    }
+    fn end_group(&mut self, opened: bool, commit: bool) -> Result<(), StoreError> {
+        self.0.end_group(opened, commit)
+    }
 }
 
 /// 一个站点被拆除或破坏时留下的回执，宿主据此发告警。

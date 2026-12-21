@@ -136,6 +136,11 @@ impl DirStore {
         }
     }
 
+    /// 是否正在缓冲一个批次。
+    pub(crate) fn in_batch(&self) -> bool {
+        self.gens.as_ref().is_some_and(|g| g.batch.is_some())
+    }
+
     /// 放弃当前尚未提交的批次缓冲。旧布局下不起作用。
     pub fn abort_batch(&mut self) {
         if let Some(g) = self.gens.as_mut() {

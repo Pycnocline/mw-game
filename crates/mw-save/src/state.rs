@@ -31,6 +31,15 @@ pub trait StateStore {
     fn remove_state(&mut self, _domain: &str) -> Result<(), SaveError> {
         Ok(())
     }
+    /// 让之后的写入和删除合成一次提交。返回 `true` 表示本次调用开启了分组，
+    /// 须原样交给 [`StateStore::end_group`]。没有分组能力或已在分组里时返回 `false`。
+    fn begin_group(&mut self) -> bool {
+        false
+    }
+    /// 结束 [`StateStore::begin_group`] 开启的分组：`commit` 为假时丢弃缓冲。
+    fn end_group(&mut self, _opened: bool, _commit: bool) -> Result<(), SaveError> {
+        Ok(())
+    }
 }
 
 /// 持有可存档状态的对象实现它。
@@ -122,6 +131,25 @@ impl DirStore {
 impl StateStore for DirStore {
     fn immutable_generations(&self) -> bool {
         self.is_generational()
+    }
+
+    fn begin_group(&mut self) -> bool {
+        if !self.is_generational() || self.in_batch() {
+            return false;
+        }
+        self.begin_batch();
+        true
+    }
+
+    fn end_group(&mut self, opened: bool, commit: bool) -> Result<(), SaveError> {
+        if !opened {
+            return Ok(());
+        }
+        if !commit {
+            self.abort_batch();
+            return Ok(());
+        }
+        self.commit_batch()
     }
 
     fn remove_state(&mut self, domain: &str) -> Result<(), SaveError> {
