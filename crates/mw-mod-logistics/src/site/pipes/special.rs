@@ -60,8 +60,8 @@ impl Pipes {
                     if part.is_some() || conduits.blocks().part(old).is_some() {
                         self.dirty = true;
                     }
-                    if conduits.blocks().part(old) == Some(Part::RouteNode)
-                        && part != Some(Part::RouteNode)
+                    if conduits.blocks().part(old).is_some_and(Part::is_route)
+                        && !part.is_some_and(Part::is_route)
                     {
                         self.forget_route(pos);
                     }
@@ -117,7 +117,7 @@ impl Pipes {
         .any(|s| {
             matches!(
                 self.parts.get(&pos.offset(*s)),
-                Some(Part::TransferNode | Part::RouteNode)
+                Some(Part::TransferNode | Part::RouteNode | Part::RouteDesk)
             )
         })
     }

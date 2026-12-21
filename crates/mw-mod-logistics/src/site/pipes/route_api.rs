@@ -8,7 +8,7 @@ use mw_pathfind::logistics_routed_pipes_later::{Plug, WideNode, BASE_SLOTS};
 impl Pipes {
     /// 这一格是不是调度节点。
     pub fn is_route(&self, cell: BlockPos) -> bool {
-        self.parts.get(&cell) == Some(&Part::RouteNode)
+        self.parts.get(&cell).is_some_and(|p| p.is_route())
     }
 
     /// 调度节点上的模块，按插入顺序。
@@ -79,11 +79,12 @@ impl Pipes {
     /// 向网络下单：要这个节点的容器收到 `count` 件 `item`。节点上要有请求台模块。
     pub fn route_order(&mut self, cell: BlockPos, item: u32, count: u32) -> Result<(), RouteError> {
         use mw_pathfind::logistics_routed_pipes::Module;
+        let is_desk = self.parts.get(&cell) == Some(&Part::RouteDesk);
         self.with_route(cell, |c, known| {
             if count == 0 || !known(item) {
                 return Err(RouteError::BadOrder);
             }
-            if !c.node.plugs().contains(&Plug::Core(Module::Desk)) {
+            if !is_desk && !c.node.plugs().contains(&Plug::Core(Module::Desk)) {
                 return Err(RouteError::NoDesk);
             }
             if let Some(o) = c.orders.iter_mut().find(|o| o.0 == item) {
@@ -101,7 +102,11 @@ impl Pipes {
     pub fn route_report(&self, cell: BlockPos) -> Option<RouteReport> {
         let set = self.routes.read().unwrap_or_else(|e| e.into_inner());
         let run = set.runs.iter().find(|r| r.pos == cell)?;
+        let stats = set.stats_of(cell);
         Some(RouteReport {
+            sent: stats.sent,
+            received: stats.received,
+            failures: set.failures(),
             reachable: run.links.len(),
             in_flight: run.flights.iter().map(|f| f.stack.count).sum(),
             orders: set
@@ -109,6 +114,17 @@ impl Pipes {
                 .get(&cell)
                 .map_or_else(Vec::new, |c| c.orders.clone()),
         })
+    }
+
+    /// 请求桌方块。它不用装请求台模块，随时能下单。
+    pub fn is_route_desk(&self, cell: BlockPos) -> bool {
+        self.parts.get(&cell) == Some(&Part::RouteDesk)
+    }
+
+    /// 从节点 `cell` 看网络里现在能供的物品和件数（超出保留量的部分），按物品编号排。
+    pub fn route_catalog(&self, cell: BlockPos) -> Vec<(u32, u32)> {
+        let set = self.routes.read().unwrap_or_else(|e| e.into_inner());
+        set.catalog(cell)
     }
 
     /// 调度网管里所有在途货现在的位置，给画面读。

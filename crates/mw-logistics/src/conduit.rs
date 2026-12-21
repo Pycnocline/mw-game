@@ -157,17 +157,25 @@ pub enum Part {
     TransferNode,
     /// `base:route_node`: sits on a container and takes part in a routed network.
     RouteNode,
+    /// `base:route_desk_block`: a route node that is always a desk and lists what the network can supply.
+    RouteDesk,
 }
 
 impl Part {
     /// Every drive part.
-    pub const ALL: [Part; 5] = [
+    pub const ALL: [Part; 6] = [
         Part::HandCrank,
         Part::ClockworkBox,
         Part::SmallDriver,
         Part::TransferNode,
         Part::RouteNode,
+        Part::RouteDesk,
     ];
+
+    /// Whether the part is a node of a routed network.
+    pub fn is_route(self) -> bool {
+        matches!(self, Part::RouteNode | Part::RouteDesk)
+    }
 
     /// The block name.
     pub fn block(self) -> &'static str {
@@ -177,6 +185,7 @@ impl Part {
             Part::SmallDriver => "base:small_driver",
             Part::TransferNode => "base:transfer_node",
             Part::RouteNode => "base:route_node",
+            Part::RouteDesk => "base:route_desk_block",
         }
     }
 }

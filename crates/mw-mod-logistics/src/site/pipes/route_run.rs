@@ -10,7 +10,7 @@ use super::*;
 use mw_logistics::belt::PACKET;
 use mw_logistics::Stack;
 use mw_pathfind::logistics_routed_pipes::Module;
-use mw_pathfind::logistics_routed_pipes_later::Plug;
+use mw_pathfind::logistics_routed_pipes_later::{Failure, Plug};
 use mw_pathfind::supply::{maintain_request, plan_supply, Source};
 
 impl RouteSet {
@@ -80,6 +80,8 @@ impl RouteSet {
         };
         let got = self.take_n(s, item, n);
         if got > 0 {
+            let src = self.runs[s].pos;
+            self.note_sent(at_ms, src, got);
             self.runs[s].flights.push(Flight {
                 dest,
                 stack: Stack { item, count: got },
@@ -101,6 +103,7 @@ impl RouteSet {
         for x in 0..self.runs.len() {
             self.push_out(x, at_ms, &idx);
         }
+        self.settle_book(at_ms);
     }
 
     /// 满足节点 `r` 的维持和下单。
@@ -174,7 +177,13 @@ impl RouteSet {
             }
         }
         let mut sent = 0;
-        for (sid, amount) in plan_supply(want, &sources) {
+        let plan = plan_supply(want, &sources);
+        if self.runs[r].links.is_empty() {
+            self.note_failed(at_ms, pos, Failure::NoRoute);
+        } else if plan.is_empty() {
+            self.note_failed(at_ms, pos, Failure::NoSupply);
+        }
+        for (sid, amount) in plan {
             let s = sid as usize;
             let n = amount.min(budget[s]);
             if n == 0 {
@@ -199,9 +208,13 @@ impl RouteSet {
                 .unwrap_or_else(|e| e.into_inner())
                 .give(f.stack)
         });
+        if took > 0 {
+            self.note_received(at_ms, f.dest, took);
+        }
         if took >= f.stack.count {
             return;
         }
+        self.note_failed(at_ms, f.dest, Failure::ReceiversFull);
         if let Some(d) = dest {
             self.runs[d].full_until = at_ms + FULL_BACKOFF_MS;
         }

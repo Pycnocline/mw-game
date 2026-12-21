@@ -6,14 +6,13 @@
 
 use super::route::{Link, RouteRun};
 use super::*;
-use mw_logistics::conduit::Part;
 use mw_machine::Dropped;
 
 impl Pipes {
     fn route_cells(&self) -> Vec<BlockPos> {
         self.parts
             .iter()
-            .filter(|(_, p)| **p == Part::RouteNode)
+            .filter(|(_, p)| p.is_route())
             .map(|(&c, _)| c)
             .collect()
     }
@@ -29,7 +28,7 @@ impl Pipes {
         let holds = |p: BlockPos| {
             factory.machines.machine_at(p).is_some() || chests.is_chest_block(world, p)
         };
-        let is_route = |p: BlockPos| self.parts.get(&p) == Some(&Part::RouteNode);
+        let is_route = |p: BlockPos| self.parts.get(&p).is_some_and(|p| p.is_route());
         self.search_ends(world, conduits, cell, &holds, &is_route)
     }
 

@@ -8,7 +8,7 @@
 
 use super::node_flight::Flight;
 use super::*;
-use mw_pathfind::logistics_routed_pipes_later::{NodeError, Sweeper, WideNode};
+use mw_pathfind::logistics_routed_pipes_later::{Failure, NodeError, Sweeper, WideNode};
 use mw_power::{LoadReq, Power as Watts, PowerClient};
 
 /// 调度网每隔多久规划一次，毫秒。
@@ -88,6 +88,9 @@ pub struct RouteSet {
     pub(super) next_ms: u64,
     /// 节点拆掉后交还调用方的货，下次重建返回。
     pub(super) released: Vec<mw_machine::Dropped>,
+    pub(super) book: super::route_ledger::Book,
+    /// 最近一次规划或落地的时间，账本按它算十分钟窗口。
+    pub(super) last_ms: u64,
 }
 
 impl PowerClient for RouteSet {
@@ -175,4 +178,10 @@ pub struct RouteReport {
     pub in_flight: u32,
     /// 还没送完的下单（物品编号，剩余件数）。
     pub orders: Vec<(u32, u32)>,
+    /// 近十分钟这个节点发出的件数。
+    pub sent: u32,
+    /// 近十分钟这个节点收到的件数。
+    pub received: u32,
+    /// 全网近十分钟没送成的原因，次数多的在前。
+    pub failures: Vec<(Failure, u32)>,
 }

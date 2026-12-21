@@ -270,6 +270,7 @@ mod node_save;
 mod route;
 mod route_api;
 mod route_codec;
+mod route_ledger;
 mod route_net;
 mod route_push;
 mod route_run;

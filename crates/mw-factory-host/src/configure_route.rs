@@ -75,7 +75,8 @@ impl Industry {
             Route::Order(item, n) => {
                 *n > 0
                     && (*item as usize) < self.items().len()
-                    && plugs.contains(&Plug::Core(Module::Desk))
+                    && (self.pipes().is_route_desk(cell)
+                        || plugs.contains(&Plug::Core(Module::Desk)))
             }
         }
     }

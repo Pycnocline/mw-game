@@ -125,3 +125,30 @@ impl RouteSet {
         }
     }
 }
+
+impl RouteSet {
+    /// 节点 `cell` 能到的供货点里，每种物品超出保留量的件数，合并后按物品编号排。
+    pub(super) fn catalog(&self, cell: BlockPos) -> Vec<(u32, u32)> {
+        let idx = self.index();
+        let Some(&r) = idx.get(&cell) else {
+            return Vec::new();
+        };
+        let mut offers: Vec<(u32, u32)> = Vec::new();
+        for l in &self.runs[r].links {
+            let (Some(&s), Some(cfg)) = (idx.get(&l.to), self.cfgs.get(&l.to)) else {
+                continue;
+            };
+            for (item, have) in self.contents(s) {
+                if !l.allows(item) {
+                    continue;
+                }
+                if let Some(src) = cfg.node.source(item, have, 0, 0) {
+                    offers.push((item, src.have.saturating_sub(src.reserve)));
+                }
+            }
+        }
+        let mut desk = mw_pathfind::logistics_routed_pipes_later::DeskBlock::default();
+        desk.refresh(&offers);
+        desk.list()
+    }
+}
