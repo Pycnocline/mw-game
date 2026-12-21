@@ -22,7 +22,7 @@ SOURCE = {
 PACKAGES = {
     "mw-core": ("crates/mw-core", set()),
     "mw-settle": ("crates/mw-settle", {"serde", "serde_json"}),
-    "mw-genome": ("crates/mw-genome", {"serde", "serde_json"}),
+    "mw-genome": ("crates/mw-genome", {"serde", "serde_json"}), "mw-individual": ("crates/mw-individual", {"mw-genome", "mw-items"}),
     "mw-power": ("crates/mw-power", set()),
     "mw-bridge": ("crates/mw-bridge", {"serde", "serde_json"}),
     "mw-power-opt": ("crates/mw-power-opt", {"mw-power"}),
