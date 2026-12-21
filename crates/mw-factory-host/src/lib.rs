@@ -18,9 +18,11 @@ mod residency;
 mod save;
 mod state;
 mod window;
+mod window_codec;
 
 pub use fuel::GeneratorFuel;
 pub use industry::Industry;
-pub use machine_window::{GeneratorWindow, MachineWindow, WindowState};
+pub use machine_window::{GeneratorWindow, MachineWindow, RecipeRow, WindowState};
+pub use mw_mod_factory::recipe_item;
 pub use state::{FactoryState, SMELTER_IO, THERMAL};
 pub use window::FactoryView;

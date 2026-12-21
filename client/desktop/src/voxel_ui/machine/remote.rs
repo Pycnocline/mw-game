@@ -18,6 +18,8 @@ pub const KIND_INSERT: u8 = 0;
 pub const KIND_FUEL: u8 = 1;
 /// 从机器输出口取走。
 pub const KIND_TAKE: u8 = 2;
+/// 给机器指定配方，物品名用 `mw_play::recipe_item` 编码。
+pub const KIND_CHOOSE: u8 = 3;
 
 /// 窗口要发给服务端的一条命令。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -130,8 +132,19 @@ impl VoxelUi {
                 count,
             });
         self.local.machine_cmds.extend(cmds);
+        if let Some(choice) = adapter.chosen {
+            self.local.machine_cmds.push(MachineCmd {
+                pos: at,
+                kind: KIND_CHOOSE,
+                item: mw_play::recipe_item(choice),
+                count: 1,
+            });
+        }
         // 本机内容跟着窗口走，下一帧的差额才从这里算起。
         if let Some(m) = self.remote_machine.as_mut() {
+            if let Some(choice) = adapter.chosen {
+                m.win.choice = choice;
+            }
             if adapter.shape == Shape::Machine {
                 m.win.inputs = merged(self.ui.items(), &adapter.slots, 0..IN_SLOTS);
                 m.win.outputs = merged(

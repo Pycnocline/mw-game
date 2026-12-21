@@ -35,6 +35,9 @@ ui.inv.back = Back Pack
 ui.inv.offhand = Offhand
 
 ui.machine.sort = Sort
+ui.machine.recipe_auto = Auto
+ui.machine.recipe_hint = Click to change recipe, right-click to go back
+ui.machine.recipe_auto_tip = Picks a recipe from what is in the machine
 
 ui.label.title = Conduit Label {tag}
 ui.label.name_hint = Enter name

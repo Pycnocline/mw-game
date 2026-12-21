@@ -15,6 +15,9 @@ impl FactoryRead for Fake {
     fn room(&self, _: Kind, pos: [i32; 3], item: &str) -> Option<u32> {
         (pos == [1, 2, 3] && item == "copper_ore").then_some(self.room)
     }
+    fn offers(&self, pos: [i32; 3], recipe: Option<u32>) -> bool {
+        pos == [1, 2, 3] && recipe.is_none_or(|id| id == 5)
+    }
 }
 
 fn intent(kind: Kind, n: u32, expect_rev: Option<u64>) -> Intent {
@@ -108,4 +111,38 @@ fn stage_codec_round_trips_and_rejects_damage() {
     bad[5] = 9;
     assert!(FactoryStage::decode(&bad).is_err());
     assert!(FactoryStage::default().is_empty() && !stage.is_empty());
+}
+
+fn choose(item: &str) -> Intent {
+    Intent {
+        expect_rev: None,
+        op: FactoryOp {
+            kind: Kind::Choose,
+            pos: [1, 2, 3],
+            item: item.into(),
+            n: 1,
+        },
+    }
+}
+
+#[test]
+fn choosing_a_recipe_books_nothing_and_needs_the_machine_to_offer_it() {
+    let view = Fake { rev: 7, room: 0 };
+    let c = FactoryDomain::check(&view, &choose("recipe:5")).unwrap();
+    assert!(c.ledger.0.is_empty(), "选配方不动库存");
+    assert!(FactoryDomain::check(&view, &choose("recipe:auto")).is_ok());
+    assert!(FactoryDomain::check(&view, &choose("recipe:6")).is_err());
+    assert!(FactoryDomain::check(&view, &choose("recipe:x")).is_err());
+    assert!(FactoryDomain::check(&view, &choose("iron_ingot")).is_err());
+}
+
+#[test]
+fn a_choice_survives_the_stage_encoding() {
+    let view = Fake { rev: 7, room: 0 };
+    let c = FactoryDomain::check(&view, &choose("recipe:5")).unwrap();
+    let mut stage = FactoryStage::default();
+    FactoryDomain::apply(&view, &mut stage, &c.plan).unwrap();
+    let back = FactoryStage::decode(&stage.encode()).unwrap();
+    assert_eq!(back, stage);
+    assert_eq!(back.ops()[0].op.kind, Kind::Choose);
 }

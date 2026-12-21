@@ -82,7 +82,7 @@ fn check_factory(
     let mut op = req.action.clone();
     op.item = key_of(&op.item).item;
     // 放入与加燃料不能超过背包里的现有量。取走由工厂域按输出口库存截断，背包放不下由玩家域整条拒绝。
-    if op.kind != Kind::Take {
+    if matches!(op.kind, Kind::Insert | Kind::Fuel) {
         let stock = v
             .stock(&Place::Inventory(req.player), &key_of(&op.item))
             .ok_or(Reject::Missing)?;
@@ -111,6 +111,8 @@ fn check_player(
     let op = match kind {
         Kind::Take => Op::Give { key, count: *n },
         Kind::Insert | Kind::Fuel => Op::Take { key, count: *n },
+        // 选配方与背包无关。
+        Kind::Choose => return player_part(&v.base, req.player, Vec::new(), &mut plans.base),
     };
     player_part(
         &v.base,

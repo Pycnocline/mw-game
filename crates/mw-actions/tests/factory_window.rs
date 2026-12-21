@@ -24,7 +24,11 @@ impl FactoryRead for Fake {
             Kind::Insert => self.input_room,
             Kind::Take => self.output,
             Kind::Fuel => self.fuel_room,
+            Kind::Choose => 0,
         })
+    }
+    fn offers(&self, pos: [i32; 3], recipe: Option<u32>) -> bool {
+        pos == AHEAD && recipe.is_none_or(|id| id == 4)
     }
 }
 
@@ -169,4 +173,19 @@ fn far_missing_and_stale_requests_are_refused() {
     }];
     let err = run(&w, &f, &r).unwrap_err();
     assert!(matches!(err, Reject::Stale { .. }), "{err:?}");
+}
+
+#[test]
+fn choosing_a_recipe_leaves_the_inventory_and_the_books_alone() {
+    let mut w = ready();
+    let f = fake();
+    let mut r = req(&mut w, Kind::Choose, AHEAD, 1);
+    r.action.item = "recipe:4".into();
+    let out = run(&w, &f, &r).unwrap();
+    assert!(out.ledger.0.is_empty());
+    assert_eq!(out.stages.factory.ops().len(), 1);
+    mw_mod_player::commit(&mut w.players, out.stages.base.player, r.now_ms);
+    assert_eq!(w.count_in_inv(ME, "stone"), 10, "背包原样");
+    r.action.item = "recipe:5".into();
+    assert!(run(&w, &f, &r).is_err(), "机器不做的配方被拒");
 }

@@ -35,6 +35,9 @@ ui.inv.back = 背部收纳
 ui.inv.offhand = 副手
 
 ui.machine.sort = 整理
+ui.machine.recipe_auto = 自动
+ui.machine.recipe_hint = 点击切换配方，右键反向
+ui.machine.recipe_auto_tip = 按库存里有的料自动选配方
 
 ui.label.title = 管线标签 {tag}
 ui.label.name_hint = 输入名称

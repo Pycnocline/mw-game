@@ -6,6 +6,9 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod chest;
+mod recipes;
+
+pub use recipes::{recipe_pick, RecipeRow};
 
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
@@ -13,6 +16,7 @@ use std::collections::BTreeMap;
 use mw_items::{Inventory, ItemId, ItemRegistry, ItemStack};
 use mw_machine::{Machine, MachineView, Status};
 use mw_ui::machine::{GaugeKind, GaugeSpec, MachineModel, MachineSpec, SlotRole, SlotSpec};
+use mw_ui::machine_recipe::RecipePick;
 use mw_ui::Rect;
 
 /// 输入格和输出格的数量，各排成两行两列。
@@ -60,6 +64,9 @@ pub struct MachineAdapter<'a> {
     /// 摆进格子的数量。机器里放不下格子的部分不在其中，也就不会被误取走。
     shown_in: BTreeMap<u32, u32>,
     shown_out: BTreeMap<u32, u32>,
+    /// 配方按钮的选项与本次窗口里点出的选择。
+    pick: Option<RecipePick>,
+    chosen: Option<Option<u32>>,
 }
 
 /// 把物品摆进 `range` 内的格子，每格不超过堆叠上限；返回实际摆入的数量。放不下的部分丢弃。
@@ -112,7 +119,20 @@ impl<'a> MachineAdapter<'a> {
             slots,
             shown_in,
             shown_out,
+            pick: None,
+            chosen: None,
         }
+    }
+
+    /// 给窗口加上配方按钮。
+    pub fn with_recipes(mut self, pick: Option<RecipePick>) -> Self {
+        self.pick = pick;
+        self
+    }
+
+    /// 玩家在窗口里点出的配方选择：没点过为 `None`，点到自动为 `Some(None)`。
+    pub fn chosen(&self) -> Option<Option<u32>> {
+        self.chosen
     }
 
     /// 把界面里的变化写回机器，返回机器放不下、应退还给玩家的物品。
@@ -187,5 +207,17 @@ impl MachineModel for MachineAdapter<'_> {
 
     fn accepts(&self, slot: usize, item: ItemId) -> bool {
         slot < IN_SLOTS && self.machine.input.space(item.0) > 0
+    }
+
+    fn recipes(&self) -> Option<RecipePick> {
+        let mut pick = self.pick.clone()?;
+        if let Some(c) = self.chosen {
+            pick.current = c;
+        }
+        Some(pick)
+    }
+
+    fn choose_recipe(&mut self, choice: Option<u32>) {
+        self.chosen = Some(choice);
     }
 }

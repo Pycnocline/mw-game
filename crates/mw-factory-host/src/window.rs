@@ -35,12 +35,23 @@ impl FactoryRead for FactoryView<'_> {
         self.rev
     }
 
+    fn offers(&self, pos: [i32; 3], recipe: Option<u32>) -> bool {
+        let shop = &self.state.industry.shop;
+        let pos = at(pos);
+        shop.is_machine(pos)
+            && recipe.is_none_or(|id| shop.recipes_at(pos).iter().any(|r| r.id == id))
+    }
+
     fn room(&self, kind: Kind, pos: [i32; 3], item: &str) -> Option<u32> {
+        if kind == Kind::Choose {
+            return None; // 选配方不看库存，由 `offers` 判断
+        }
         let id = item_id(self.state, item)?;
         let ind = &self.state.industry;
         match kind {
             Kind::Insert => ind.read_machine(at(pos), |m| m.input.space(id)),
             Kind::Take => ind.read_machine(at(pos), |m| m.output.count(id)),
+            Kind::Choose => None,
             Kind::Fuel => {
                 let gen = ind.generator_status(at(pos))?;
                 let each = gen.fuel_items.iter().find(|(i, _)| *i == id)?.1;
@@ -62,6 +73,15 @@ impl FactoryState {
         let mut done = Vec::with_capacity(stage.ops().len());
         for a in stage.ops() {
             let op = &a.op;
+            if op.kind == Kind::Choose {
+                let choice = mw_mod_factory::parse_recipe(&op.item).ok_or("配方编码不对")?;
+                self.industry
+                    .shop
+                    .set_recipe_choice(at(op.pos), choice)
+                    .map_err(str::to_owned)?;
+                done.push(1);
+                continue;
+            }
             let id = item_id(self, &op.item).ok_or_else(|| format!("未知物品 {}", op.item))?;
             let n = match op.kind {
                 Kind::Insert => self
@@ -74,6 +94,7 @@ impl FactoryState {
                     let key = op.item.strip_prefix("base:").unwrap_or(&op.item);
                     Some(self.industry.add_fuel(at(op.pos), key, op.n))
                 }
+                Kind::Choose => unreachable!("选配方已在上面处理"),
             }
             .ok_or_else(|| format!("{:?} 处没有机器", op.pos))?;
             if n != op.n {

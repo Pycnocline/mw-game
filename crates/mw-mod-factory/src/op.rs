@@ -9,15 +9,18 @@ pub enum Kind {
     Fuel,
     /// 从机器输出口取出物品。
     Take,
+    /// 给机器指定配方：物品名是 [`recipe_item`] 的编码，件数固定为 1，不动任何库存。
+    Choose,
 }
 
 impl Kind {
-    /// 线上与日志里的一字节编码：0 放入、1 加燃料、2 取走。
+    /// 线上与日志里的一字节编码：0 放入、1 加燃料、2 取走、3 选配方。
     pub fn code(self) -> u8 {
         match self {
             Self::Insert => 0,
             Self::Fuel => 1,
             Self::Take => 2,
+            Self::Choose => 3,
         }
     }
 
@@ -27,6 +30,7 @@ impl Kind {
             0 => Self::Insert,
             1 => Self::Fuel,
             2 => Self::Take,
+            3 => Self::Choose,
             _ => return None,
         })
     }
@@ -52,4 +56,17 @@ pub struct Intent {
     pub expect_rev: Option<u64>,
     /// 操作。
     pub op: FactoryOp,
+}
+
+/// 选配方操作的物品名：`recipe:<配方编号>`，`None`（按库存自动选）为 `recipe:auto`。
+pub fn recipe_item(choice: Option<u32>) -> String {
+    choice.map_or_else(|| "recipe:auto".to_owned(), |id| format!("recipe:{id}"))
+}
+
+/// [`recipe_item`] 的逆：不是这种编码为 `None`，否则给出选择（`Some(None)` 为自动）。
+pub fn parse_recipe(item: &str) -> Option<Option<u32>> {
+    match item.strip_prefix("recipe:")? {
+        "auto" => Some(None),
+        id => id.parse().ok().map(Some),
+    }
 }

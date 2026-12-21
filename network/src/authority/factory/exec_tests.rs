@@ -183,3 +183,37 @@ fn the_machine_request_carries_the_ticket_and_the_position() {
     assert_eq!(req.len(), 4 + 32 + 12);
     assert!(crate::session_tcp::lane_of(&req) == 0, "小请求走小通道");
 }
+
+#[test]
+fn choosing_a_recipe_goes_through_the_journal_path_and_shows_in_the_window() {
+    use mw_mod_factory::recipe_item;
+    let mut st = state(1);
+    let window = |st: &AuthorityState| {
+        st.factory
+            .as_ref()
+            .unwrap()
+            .window([POS.x, POS.y, POS.z])
+            .unwrap()
+    };
+    let first = window(&st).recipes.first().expect("破碎机有配方").id;
+    assert_eq!(window(&st).choice, None);
+    let receipt = send(
+        &mut st,
+        1,
+        &cmd(Kind::Choose, &recipe_item(Some(first)), 1, 0),
+    )
+    .unwrap();
+    assert_eq!(receipt.revision, 1);
+    assert_eq!(window(&st).choice, Some(first));
+    // 不属于这台机器的配方整条拒绝，修订不变。
+    assert!(send(
+        &mut st,
+        2,
+        &cmd(Kind::Choose, &recipe_item(Some(u32::MAX)), 1, 0)
+    )
+    .is_err());
+    assert_eq!(st.factory.as_ref().unwrap().rev(), 1);
+    assert_eq!(window(&st).choice, Some(first));
+    send(&mut st, 3, &cmd(Kind::Choose, &recipe_item(None), 1, 0)).unwrap();
+    assert_eq!(window(&st).choice, None);
+}

@@ -1,6 +1,6 @@
 //! 机器窗口内容的规范编码：往返、拒绝截断与多余字节、拒绝未知版本。
 
-use mw_factory_host::{GeneratorWindow, MachineWindow, WindowState};
+use mw_factory_host::{GeneratorWindow, MachineWindow, RecipeRow, WindowState};
 
 fn sample() -> MachineWindow {
     MachineWindow {
@@ -18,6 +18,19 @@ fn sample() -> MachineWindow {
             fuel: (7000, 9000),
             fuel_items: vec![("coal".into(), 4000)],
         }),
+        recipes: vec![
+            RecipeRow {
+                id: 7,
+                inputs: vec![("iron_ingot".into(), 2)],
+                outputs: vec![("gear".into(), 1)],
+            },
+            RecipeRow {
+                id: 9,
+                inputs: vec![],
+                outputs: vec![("slag".into(), 4)],
+            },
+        ],
+        choice: Some(9),
     }
 }
 
@@ -30,6 +43,8 @@ fn a_window_round_trips_with_and_without_a_generator() {
         state: WindowState::Running,
         reason: 0,
         reason_item: String::new(),
+        recipes: vec![],
+        choice: None,
         ..sample()
     };
     assert_eq!(MachineWindow::decode(&plain.encode()).unwrap(), plain);
@@ -38,7 +53,7 @@ fn a_window_round_trips_with_and_without_a_generator() {
 #[test]
 fn the_header_is_version_state_reason_then_the_revision() {
     let bytes = sample().encode();
-    assert_eq!(&bytes[..3], &[1, 2, 3]);
+    assert_eq!(&bytes[..3], &[2, 2, 3]);
     assert_eq!(&bytes[3..11], &0x0102_0304_0506_0708u64.to_le_bytes());
 }
 
@@ -55,4 +70,20 @@ fn truncated_extended_and_unknown_frames_are_rejected() {
     let mut wrong_state = bytes;
     wrong_state[1] = 7;
     assert!(MachineWindow::decode(&wrong_state).is_err());
+}
+
+#[test]
+fn the_recipe_choice_flag_is_zero_or_one() {
+    let plain = MachineWindow {
+        generator: None,
+        recipes: vec![],
+        choice: None,
+        ..sample()
+    };
+    let mut bytes = plain.encode();
+    // 尾部依次是：选择标记（1）、选择编号（4）、配方条数（2）；没有配方时尾部正好 7 字节。
+    let flag = bytes.len() - 7;
+    assert_eq!(&bytes[flag..], &[0, 0, 0, 0, 0, 0, 0]);
+    bytes[flag] = 2;
+    assert!(MachineWindow::decode(&bytes).is_err());
 }

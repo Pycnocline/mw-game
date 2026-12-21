@@ -140,8 +140,8 @@ mod tests;
 #[cfg(test)]
 mod inv_tests;
 #[cfg(test)]
-mod respawn_tests;
-#[cfg(test)]
 mod open_tests;
+#[cfg(test)]
+mod respawn_tests;
 #[cfg(test)]
 mod uses_tests;

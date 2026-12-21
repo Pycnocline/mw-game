@@ -5,10 +5,11 @@ mod generator;
 mod remote;
 
 pub(super) use remote::RemoteMachine;
-pub use remote::{MachineCmd, KIND_TAKE};
+pub use remote::{MachineCmd, KIND_CHOOSE, KIND_TAKE};
 
 use super::{title, VoxelUi};
-use mw_machine_ui::MachineAdapter;
+use mw_items::ItemId;
+use mw_machine_ui::{recipe_pick, MachineAdapter};
 use mw_play::VoxelGame;
 use mw_ui::UiAction;
 use mw_world::BlockPos;
@@ -48,16 +49,35 @@ impl VoxelUi {
         let name = title(game, pos);
         let ui = &mut self.ui;
         let ran = game.industry().and_then(|ind| {
-            ind.with_machine(pos, |m| {
-                let mut adapter = MachineAdapter::new(m, ui.items(), &name);
+            // 配方先取出来：机器被借走之后就不能再查工场的配方表。
+            let rows: Vec<_> = ind
+                .shop
+                .recipes_at(pos)
+                .into_iter()
+                .map(|r| {
+                    let ids = |v: &[(u32, u32)]| v.iter().map(|&(i, n)| (ItemId(i), n)).collect();
+                    (r.id, ids(&r.inputs), ids(&r.outputs))
+                })
+                .collect();
+            let current = ind.read_machine(pos, |m| m.recipe_choice()).flatten();
+            let pick = recipe_pick(ui.items(), rows, current);
+            let ran = ind.with_machine(pos, |m| {
+                let mut adapter = MachineAdapter::new(m, ui.items(), &name).with_recipes(pick);
                 let input = raw.take().unwrap_or_default();
                 let full = ctx.run_ui(input, |root| {
                     let c = root.ctx();
                     ui.run_with(c, Some(&mut adapter));
                     extra(c);
                 });
-                (full, adapter.finish())
-            })
+                let chosen = adapter.chosen();
+                (full, adapter.finish(), chosen)
+            });
+            let (full, refund, chosen) = ran?;
+            if let Some(choice) = chosen {
+                // 指定配方会取消当前订单；这台机器做不了的配方被拒，窗口下一帧仍按机器现状显示。
+                let _ = ind.shop.set_recipe_choice(pos, choice);
+            }
+            Some((full, refund))
         });
         match ran {
             Some((full, refund)) => {

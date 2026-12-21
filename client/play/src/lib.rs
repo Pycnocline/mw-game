@@ -79,8 +79,6 @@ mod life_run;
 mod look_extra;
 #[cfg(feature = "factory")]
 mod look_factory;
-#[cfg(feature = "factory")]
-pub mod window_text;
 mod look_info;
 #[cfg(feature = "factory")]
 mod look_power;
@@ -109,6 +107,8 @@ mod registry_setup;
 mod remote;
 mod remote_life;
 mod remote_step;
+#[cfg(feature = "factory")]
+pub mod window_text;
 pub use remote::{decode_server_inventory, RemoteClick, RemoteCmd, Tell};
 pub use remote_life::{RemoteActor, RemoteDrop};
 mod saving;
@@ -172,7 +172,9 @@ pub use look_info::LookInfo;
 pub use models::conduit_group;
 pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
-pub use mw_factory_host::{GeneratorFuel, GeneratorWindow, Industry, MachineWindow, WindowState};
+pub use mw_factory_host::{
+    recipe_item, GeneratorFuel, GeneratorWindow, Industry, MachineWindow, RecipeRow, WindowState,
+};
 pub use mw_runtime::profile::{SimMode, WorldProfile};
 pub use mw_runtime::{
     MissingPackPolicy, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,

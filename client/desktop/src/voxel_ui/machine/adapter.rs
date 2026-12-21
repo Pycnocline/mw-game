@@ -2,11 +2,12 @@
 
 use super::generator::layout as generator_layout;
 use mw_items::{Inventory, ItemId, ItemRegistry};
-use mw_machine_ui::{fill, layout, totals, IN_SLOTS, OUT_SLOTS};
+use mw_machine_ui::{fill, layout, recipe_pick, totals, IN_SLOTS, OUT_SLOTS};
 use mw_play::window_text::status_text;
 use mw_play::{MachineWindow, WindowState};
 use mw_ui::i18n::{item_def_name, tr_args};
 use mw_ui::machine::{MachineModel, MachineSpec};
+use mw_ui::machine_recipe::RecipePick;
 use std::collections::BTreeMap;
 
 /// 一帧的差额：(放入或加燃料, 取走)，各为 (物品编号, 件数)。
@@ -38,6 +39,9 @@ pub(super) struct Adapter {
     /// 摆进格子的输入与输出，用来算这一帧的差额。
     shown_in: BTreeMap<u32, u32>,
     shown_out: BTreeMap<u32, u32>,
+    /// 配方按钮的选项与本次窗口里点出的选择。
+    pick: Option<RecipePick>,
+    pub(super) chosen: Option<Option<u32>>,
 }
 
 fn ids(items: &ItemRegistry, stacks: &[(String, u32)]) -> Vec<(u32, u32)> {
@@ -105,7 +109,16 @@ impl Adapter {
                 tr_args("play.factory.gen_output", &[("now", &now), ("max", &max)])
             );
         }
+        let rows = win.recipes.iter().filter_map(|r| {
+            let ids = |v: &[(String, u32)]| -> Option<Vec<_>> {
+                v.iter().map(|(k, n)| Some((items.id(k)?, *n))).collect()
+            };
+            Some((r.id, ids(&r.inputs)?, ids(&r.outputs)?))
+        });
+        let pick = recipe_pick(items, rows, win.choice).filter(|_| shape == Shape::Machine);
         Self {
+            pick,
+            chosen: None,
             spec,
             slots,
             shape,
@@ -171,4 +184,17 @@ impl MachineModel for Adapter {
     fn status(&self) -> Option<String> {
         Some(self.status.clone())
     }
+    fn recipes(&self) -> Option<RecipePick> {
+        let mut pick = self.pick.clone()?;
+        if let Some(c) = self.chosen {
+            pick.current = c;
+        }
+        Some(pick)
+    }
+    fn choose_recipe(&mut self, choice: Option<u32>) {
+        self.chosen = Some(choice);
+    }
 }
+
+#[cfg(test)]
+mod tests;

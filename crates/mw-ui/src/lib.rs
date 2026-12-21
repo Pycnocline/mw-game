@@ -18,6 +18,7 @@ pub mod label_screen;
 pub mod look_card;
 pub mod machine;
 mod machine_ctx;
+pub mod machine_recipe;
 pub mod menu;
 pub mod notice;
 pub mod pack_ui;

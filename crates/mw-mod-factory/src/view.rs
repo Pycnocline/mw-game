@@ -11,4 +11,10 @@ pub trait FactoryRead {
     /// 没有这种机器、物品不被接受（配方不吃它、不是燃料）时为 `None`；
     /// [`Kind::Take`] 时返回输出口里现有的件数。
     fn room(&self, kind: Kind, pos: [i32; 3], item: &str) -> Option<u32>;
+
+    /// 该坐标上的机器是否做得了配方 `recipe`；`None`（自动）只要那里有机器就行。
+    /// 默认都不行，只有支持选配方的宿主覆盖它。
+    fn offers(&self, _pos: [i32; 3], _recipe: Option<u32>) -> bool {
+        false
+    }
 }
