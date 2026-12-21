@@ -3,7 +3,7 @@
 
 use crate::block::{BlockId, BlockRegistry};
 use crate::coords::BlockPos;
-use crate::parts::parts_boxes;
+use crate::parts::{connection_mask, parts_boxes};
 use crate::state::{Aabb, Shape, UNITS};
 use crate::world::BlockAccess;
 
@@ -27,13 +27,45 @@ pub fn selection_boxes(
     if def.solid {
         return (!boxes.is_empty()).then_some(boxes);
     }
-    let hull = boxes.into_iter().reduce(|a, b| {
+    hull(boxes).map(|h| vec![h])
+}
+
+fn hull(boxes: impl IntoIterator<Item = Aabb>) -> Option<Aabb> {
+    boxes.into_iter().reduce(|a, b| {
         Aabb::new(
             std::array::from_fn(|i| a.min[i].min(b.min[i])),
             std::array::from_fn(|i| a.max[i].max(b.max[i])),
         )
-    });
-    hull.map(|h| vec![h])
+    })
+}
+
+/// 线框分组，每组单独描一个轮廓。点选判定仍用 [`selection_boxes`]，这里只决定画法。
+///
+/// 带连接臂的形状（线缆、管道）为中心一组、每条已连接的臂各一组，组内只取外接盒，
+/// 免得细节盒子的棱挤成一团。其他形状整个一组。整格返回 `None`。
+pub fn outline_groups(
+    world: &dyn BlockAccess,
+    registry: &dyn BlockRegistry,
+    pos: BlockPos,
+) -> Option<Vec<Vec<Aabb>>> {
+    let def = registry.def(world.block(pos)?)?;
+    let Shape::Parts(shape) = &def.shape else {
+        return selection_boxes(world, registry, pos).map(|b| vec![b]);
+    };
+    let Some(arms) = shape.arms() else {
+        return selection_boxes(world, registry, pos).map(|b| vec![b]);
+    };
+    let mask = connection_mask(world, registry, pos);
+    let connected = (0..6)
+        .filter(|i| mask & (1 << i) != 0)
+        .filter_map(|i| hull(arms.boxes[i].iter().map(|p| p.tilt.bounds(&p.aabb))));
+    Some(
+        hull(shape.core_aabbs().iter().copied())
+            .into_iter()
+            .chain(connected)
+            .map(|b| vec![b])
+            .collect(),
+    )
 }
 
 /// 视线核对用的遮挡盒：实心方块按登记的形状，非实心的不挡。

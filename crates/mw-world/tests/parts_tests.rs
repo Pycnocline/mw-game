@@ -265,3 +265,27 @@ fn a_dim_glow_does_not_make_the_model_self_lit() {
     assert!(!lit(dim), "发光值 4 的模型按世界光照着色");
     assert!(lit(lamp), "发光值 14 的光源自发光");
 }
+
+#[test]
+fn a_connector_is_outlined_as_a_core_box_plus_one_box_per_arm() {
+    let (r, stone, link, post) = registry();
+    let at = BlockPos::new(1, 1, 1);
+    let w = world(&[
+        (at, link),
+        (BlockPos::new(2, 1, 1), link),
+        (BlockPos::new(1, 2, 1), post),
+    ]);
+    let groups = outline_groups(&w, &r, at).unwrap();
+    assert_eq!(groups.len(), 3);
+    assert_eq!(groups[0], vec![Aabb::new([12; 3], [20; 3])]);
+    assert!(groups.iter().all(|g| g.len() == 1));
+    // 没有连接臂的形状整个一组；整格不分组。
+    assert_eq!(
+        outline_groups(&w, &r, BlockPos::new(1, 2, 1))
+            .unwrap()
+            .len(),
+        1
+    );
+    let w = world(&[(at, stone)]);
+    assert_eq!(outline_groups(&w, &r, at), None);
+}

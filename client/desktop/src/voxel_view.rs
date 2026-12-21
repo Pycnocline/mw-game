@@ -49,12 +49,14 @@ pub fn marks(out: &FrameOutput, game: &mw_play::VoxelGame) -> Vec<Cube> {
         return cubes;
     };
     let cell = hit.cell.to_array();
-    let boxes = game.selection_boxes(cell);
-    outline::outline(cell, &boxes, &mut cubes);
+    let groups = game.outline_groups(cell);
+    for boxes in &groups {
+        outline::outline(cell, boxes, &mut cubes);
+    }
     if let mw_player::MiningEvent::Progress { fraction, .. } = out.mining {
         let start = cubes.len();
         crack(cell, fraction, &mut cubes);
-        outline::fit(&mut cubes[start..], cell, outline::bounds(&boxes));
+        outline::fit(&mut cubes[start..], cell, outline::bounds(&groups.concat()));
     }
     cubes
 }

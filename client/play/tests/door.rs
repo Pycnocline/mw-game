@@ -59,7 +59,7 @@ fn door_count(game: &VoxelGame, inv: &PlayerInv) -> u32 {
 fn aim_at(game: &mut VoxelGame, target: BlockPos) {
     let eye = game.player().body.pos + Vec3::Y * game.player().cfg.eye_height;
     // 瞄实际形状的中心：门、半砖这类薄方块，格子中心处可能是空的。
-    let (min, max) = game.selection_boxes([target.x, target.y, target.z])[0];
+    let (min, max) = game.outline_groups([target.x, target.y, target.z])[0][0];
     let mid = Vec3::from(min).lerp(Vec3::from(max), 0.5);
     let dir =
         (Vec3::new(target.x as f32, target.y as f32, target.z as f32) + mid - eye).normalize();

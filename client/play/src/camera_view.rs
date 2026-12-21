@@ -11,12 +11,17 @@ impl VoxelGame {
         render_view(&view, mode, eye, forward)
     }
 
-    /// 格内可点选的盒子（0..=1），整格给一个满盒。线框和裂纹按它画。
-    pub fn selection_boxes(&self, cell: [i32; 3]) -> Vec<([f32; 3], [f32; 3])> {
+    /// 格内线框的盒子组（0..=1），每组单独描轮廓；整格给一个满盒。线框和裂纹按它画。
+    pub fn outline_groups(&self, cell: [i32; 3]) -> Vec<Vec<([f32; 3], [f32; 3])>> {
         let at = mw_world::BlockPos::new(cell[0], cell[1], cell[2]);
-        mw_world::selection_boxes(self.dim.streamer.world(), &*self.registry, at).map_or_else(
-            || vec![([0.0; 3], [1.0; 3])],
-            |b| b.into_iter().map(|b| b.to_f32()).collect(),
+        mw_world::outline_groups(self.dim.streamer.world(), &*self.registry, at).map_or_else(
+            || vec![vec![([0.0; 3], [1.0; 3])]],
+            |groups| {
+                groups
+                    .into_iter()
+                    .map(|g| g.into_iter().map(|b| b.to_f32()).collect())
+                    .collect()
+            },
         )
     }
 }
