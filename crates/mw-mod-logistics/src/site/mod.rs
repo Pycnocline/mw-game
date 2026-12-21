@@ -1,4 +1,5 @@
 //! 沙盒区块与工厂之间的机器端点、管网扫描、标签和箱罐存储。
+mod buffers;
 mod conduits;
 mod conduits_save;
 pub(crate) mod containers;
@@ -10,6 +11,7 @@ mod tanks_save;
 mod track;
 mod transit;
 
+pub use buffers::Buffers;
 pub use conduits::{Conduits, LabelerAction};
 pub use containers::{ChestAccess, Containers, CHEST_SLOTS};
 pub use fluid_pipes::FluidPipes;

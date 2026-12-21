@@ -30,6 +30,8 @@ impl Industry {
         let mut back = self
             .pipes
             .rebuild(world, conduits, &self.shop.factory, containers);
+        self.buffers
+            .refresh(world, events, &self.shop.factory, containers);
         back.extend(
             self.fluid_pipes
                 .rebuild(world, conduits, &self.shop.factory, containers),
@@ -56,6 +58,8 @@ impl Industry {
         let mut back = self
             .pipes
             .rebuild_with_chests(world, conduits, &self.shop.factory, chests);
+        self.buffers
+            .refresh(world, events, &self.shop.factory, chests);
         back.extend(self.fluid_pipes.rebuild_with_tanks(
             world,
             conduits,

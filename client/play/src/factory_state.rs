@@ -91,4 +91,8 @@ impl ChestAccess for ChestsAdapter<'_> {
     fn chest_identity(&self, pos: BlockPos) -> Option<usize> {
         self.0.identity_at(pos)
     }
+
+    fn buffer_tier(&self, block: mw_world::BlockId) -> Option<u8> {
+        self.0.buffer_tier(block)
+    }
 }
