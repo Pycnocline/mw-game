@@ -110,6 +110,17 @@ impl Hive {
         self.stalled = false;
         self.active.take().map(|(q, _)| q)
     }
+    /// 在位蜂王的剩余寿命增减若干周期，有蜂王时至少留 1 个周期。
+    pub fn adjust_life(&mut self, delta: i32) {
+        if self.active.is_some() {
+            let n = (i64::from(self.life) + i64::from(delta)).max(1);
+            self.life = u32::try_from(n).unwrap_or(u32::MAX);
+        }
+    }
+    /// 在位蜂王。
+    pub fn queen(&self) -> Option<&Queen> {
+        self.active.as_ref().map(|(q, _)| q)
+    }
     pub fn life_left(&self) -> u32 {
         self.life
     }

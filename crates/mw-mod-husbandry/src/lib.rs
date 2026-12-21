@@ -7,6 +7,7 @@
 #![forbid(unsafe_code)]
 
 mod apiary;
+mod frames;
 pub mod host;
 mod io;
 mod pasture;
@@ -15,6 +16,7 @@ mod persist;
 mod site;
 mod snapshot;
 pub use apiary::{Apiary, ApiaryReadout};
+pub use frames::{Fitted, Frames};
 pub use site::Site;
 pub use snapshot::HusbandrySnapshot;
 mod system;
@@ -113,6 +115,7 @@ impl HusbandryModule {
             pasture: Pasture::new(),
             site: Site::default(),
             apiary: Apiary::new(seed),
+            frames: Frames::default(),
         })
     }
 }

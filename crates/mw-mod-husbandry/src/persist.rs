@@ -45,6 +45,7 @@ impl HusbandrySystem {
             e.u8((*female).into());
             write_genome(&mut e, &self.rules.bees.schema, g);
         }
+        self.frames.encode(&mut e);
         e.finish()
     }
     pub(super) fn decode(&self, b: &[u8], v: u32) -> Result<Self, String> {
@@ -126,6 +127,9 @@ impl HusbandrySystem {
                 )?;
                 s.apiary.offspring.push((female, g));
             }
+        }
+        if v >= 5 {
+            s.frames = crate::Frames::decode(&mut d)?;
         }
         d.finish()?;
         used += s.apiary.offspring.len() as u64;

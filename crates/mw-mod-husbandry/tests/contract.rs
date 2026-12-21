@@ -207,3 +207,47 @@ fn apiary_state_survives_save_and_reload_mid_cycle() {
     assert_eq!(snap(&b).outputs["base:pollen_cluster"], 3);
     assert_eq!(snap(&b).apiary.modules, ["base:apiary_module_sieve"]);
 }
+#[test]
+fn life_and_yield_frames_extend_the_queen_and_add_a_fifth_of_the_comb() {
+    // 原野蜂每周期 0.4 件蜂巢，寿命 12 周期；延寿蜂框 +4 周期共 16 周期，增产蜂框每周期再加 0.08 件。
+    // 基础 16 × 0.4 = 6.4，取 6；增产 16 × 0.08 = 1.28，取 1；合计 7。
+    let w = apiary_run(
+        &["frame add life", "frame add yield", "queen field field"],
+        320_000,
+    );
+    assert_eq!(snap(&w).outputs["base:comb_field"], 7);
+    assert_eq!(snap(&w).life, 0);
+    // 没有蜂框：12 周期，4.8 取 4。
+    let plain = apiary_run(&["queen field field"], 320_000);
+    assert_eq!(snap(&plain).outputs["base:comb_field"], 4);
+}
+#[test]
+fn climate_frame_rescues_an_out_of_window_hive_and_stepping_does_not_matter() {
+    // 原野蜂中心为温 2、湿 1，容忍 1；温 4 超窗口停摆，调温蜂框 −1 平移到温 3 后可产。
+    let cmds = [
+        "site climate 4 1",
+        "frame add climate -1",
+        "queen field field",
+    ];
+    let one = apiary_run(&cmds, 100_000);
+    assert_eq!(snap(&one).outputs["base:comb_field"], 2);
+    let mut many = apiary_run(&cmds, 0);
+    for _ in 0..5 {
+        many.advance(20_000).unwrap();
+    }
+    assert_eq!(one.digest(), many.digest());
+    assert!(
+        apiary_run(&["site climate 4 1", "queen field field"], 100_000)
+            .snapshot::<HusbandrySnapshot>()
+            .unwrap()
+            .1
+            .outputs
+            .is_empty()
+    );
+    let mut bad = world(1);
+    assert!(!run(&mut bad, 1, "frame add bogus"));
+    assert!(run(&mut bad, 2, "frame add life"));
+    assert!(!run(&mut bad, 3, "frame add life"));
+    assert!(run(&mut bad, 4, "frame remove life"));
+    assert!(!run(&mut bad, 5, "frame remove life"));
+}

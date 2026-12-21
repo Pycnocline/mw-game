@@ -33,6 +33,7 @@ pub struct HusbandrySystem {
     pub(super) pasture: crate::Pasture,
     pub(super) site: crate::Site,
     pub(super) apiary: crate::Apiary,
+    pub(super) frames: crate::Frames,
 }
 impl HusbandrySystem {
     fn wake(&self) -> Wake {
@@ -50,7 +51,8 @@ impl HusbandrySystem {
             })
             .flatten();
         let apiary = self.apiary.wake(self.now, self.rules.bees.cycle_ms);
-        [hive, pod, self.next_pen, apiary]
+        let frame = self.frames.next_expiry(self.now);
+        [hive, pod, self.next_pen, apiary, frame]
             .into_iter()
             .flatten()
             .filter(|&t| t > self.now)
@@ -65,7 +67,8 @@ impl HusbandrySystem {
             medium: self.medium,
         };
         let mut goods = vec![];
-        let bees = self.house.advance_to(now, &self.rules.bees, &io);
+        let (bees, extra) = self.advance_house(now, &io);
+        goods.extend(extra);
         if now > self.now
             && bees.events.is_empty()
             && self.house.progress_ms() == 0
@@ -144,6 +147,7 @@ impl HusbandrySystem {
                     },
                     &self.rules.bees,
                 )?;
+                self.fit_life(self.now);
                 self.hive_stalled = false;
             }
             ["breed"] if self.offspring.len() >= 2 && self.house.life_left() == 0 => {
@@ -161,6 +165,7 @@ impl HusbandrySystem {
                     &self.rules.bees,
                 )?;
                 self.free += 2;
+                self.fit_life(self.now);
                 self.hive_stalled = false;
             }
             ["adult", kind] => {
@@ -241,7 +246,7 @@ impl System for HusbandrySystem {
         let mut next = self.clone();
         next.settle(now);
         let args: Vec<_> = line.split_ascii_whitespace().collect();
-        if !next.site.apply(&args)? && !next.apply_apiary(&args)? {
+        if !next.site.apply(&args)? && !next.apply_apiary(&args)? && !next.apply_frame(&args)? {
             next.apply(&args)?;
         }
         next.settle(now);
@@ -265,14 +270,14 @@ impl System for HusbandrySystem {
         }
     }
     fn version(&self) -> u32 {
-        4
+        5
     }
     fn save(&self) -> Vec<u8> {
         self.encode()
     }
     fn restore(&self, v: u32, b: &[u8]) -> Result<Self, String> {
         match v {
-            1..=4 => self.decode(b, v),
+            1..=5 => self.decode(b, v),
             _ => Err("未知养殖版本".into()),
         }
     }
