@@ -1,0 +1,233 @@
+{
+ "group": "bio-misc",
+ "entries": [
+  {
+   "id": "base:climate_probe",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "role": "probe",
+    "handheld": true,
+    "reads": [
+     "temp_band",
+     "humid_band"
+    ],
+    "supplement": true
+   }
+  },
+  {
+   "id": "base:atlas_breeding",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "role": "atlas",
+    "needs_both_parents_identified": true,
+    "unobtained": "question_mark",
+    "shared_with": "gene_bank"
+   }
+  },
+  {
+   "id": "base:tool_genome_scanner",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "role": "scanner",
+    "handheld": true,
+    "reads": [
+     "seed_bag",
+     "bee_colony",
+     "sapling"
+    ],
+    "shows": [
+     "expression",
+     "identified_alleles"
+    ],
+    "optional": true
+   }
+  },
+  {
+   "id": "base:buff_variety_t1",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "role": "variety",
+    "window": 12,
+    "distinct_min": 4,
+    "distinct_max": 6,
+    "regen_pct": 10
+   }
+  },
+  {
+   "id": "base:buff_variety_t2",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "role": "variety",
+    "window": 12,
+    "distinct_min": 7,
+    "distinct_max": 9,
+    "craft_mine_pct": 5,
+    "adds_to": "base:buff_variety_t1"
+   }
+  },
+  {
+   "id": "base:buff_variety_t3",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "role": "variety",
+    "window": 12,
+    "distinct_min": 10,
+    "distinct_max": 12,
+    "regen_pct": 20,
+    "craft_mine_pct": 10
+   }
+  },
+  {
+   "id": "base:preset_diet_relaxed",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "role": "preset",
+    "default": true,
+    "satiety": false
+   }
+  },
+  {
+   "id": "base:preset_diet_standard",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "role": "preset",
+    "satiety": true,
+    "decay_ms": 240000,
+    "regen_stops_at_zero": true
+   }
+  },
+  {
+   "id": "base:preset_diet_strict",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "role": "preset",
+    "satiety": true,
+    "decay_ms": 120000,
+    "dish_satiety_percent": 75,
+    "crop_and_breeding_cycle_percent": 150
+   }
+  },
+  {
+   "id": "base:stove_hub",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "role": "kitchen_hub",
+    "aggregates": "connected_cookware_stock",
+    "one_click_recipe": true,
+    "in_place": true,
+    "orders": false
+   }
+  },
+  {
+   "id": "base:cabinet",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "role": "storage",
+    "slots": 18,
+    "reservable": true
+   }
+  },
+  {
+   "id": "base:sink",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "role": "water",
+    "capacity_portions": 8,
+    "pipe": true,
+    "boil_portions_per_use_quarter": 1
+   }
+  },
+  {
+   "id": "base:cookware_slot",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "role": "cookware_slot",
+    "enables": "cookware_processes"
+   }
+  },
+  {
+   "id": "base:dining_table",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "role": "decor",
+    "affects_diet": false
+   }
+  },
+  {
+   "id": "base:buff_nutrient_grain",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "role": "nutrient",
+    "group": "grain",
+    "min": 50,
+    "move_pct": 5
+   }
+  },
+  {
+   "id": "base:buff_nutrient_produce",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "role": "nutrient",
+    "group": "produce",
+    "min": 50,
+    "regen_pct": 10
+   }
+  },
+  {
+   "id": "base:buff_nutrient_meat",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "role": "nutrient",
+    "group": "meat_egg",
+    "min": 50,
+    "melee_pct": 10
+   }
+  },
+  {
+   "id": "base:buff_nutrient_dairy",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "role": "nutrient",
+    "group": "dairy",
+    "min": 50,
+    "fall_pct": -20
+   }
+  },
+  {
+   "id": "base:buff_nutrient_balanced",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "role": "nutrient",
+    "group": "all",
+    "min": 50,
+    "craft_speed_pct": 5
+   }
+  }
+ ]
+}
