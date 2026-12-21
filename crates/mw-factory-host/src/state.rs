@@ -60,6 +60,8 @@ pub struct FactoryState {
     pub thermal: ThermalSite,
     /// 大型多方块发电设备。
     pub powerplants: PowerPlantSite,
+    /// 报警灯与蜂鸣器。
+    pub alarms: crate::alarms::Alarms,
     /// 储能阵列。
     pub storage: StorageSite,
     /// 终局设备（微粒收集器）。
@@ -127,6 +129,7 @@ impl FactoryState {
                 structures,
                 thermal,
                 powerplants,
+                alarms: crate::alarms::Alarms::new(registry),
                 storage: StorageSite::new(registry),
                 endgame,
                 vault_towers: VaultSite::new(registry),

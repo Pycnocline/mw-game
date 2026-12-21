@@ -147,7 +147,7 @@ pub const CASING_PREFIXES: [&str; 4] = [
 ///
 /// 汽轮机、富集堆、等离子涡轮的控制器同时是工场机器（装叶轮、收流体）：变体在工场的登记表里是本名的别名
 /// （`mw_machine::Factory::alias_block`），换外观不算机器变化，机器里的东西留着。
-pub const GLOW_PARTS: [&str; 20] = [
+pub const GLOW_PARTS: [&str; 22] = [
     "incinerator_large_controller_t3",
     "turbine_controller_t3",
     "enriched_reactor_controller_t4",
@@ -168,6 +168,8 @@ pub const GLOW_PARTS: [&str; 20] = [
     "smelter_controller_t5",
     "smelter_controller_t6",
     "smelter_controller_t7",
+    "alarm_lamp",
+    "alarm_horn",
 ];
 
 /// 给 [`GLOW_PARTS`] 里已登记的方块追加 `_ready`、`_lit` 两个发光变体，返回新登记的编号。
@@ -182,7 +184,11 @@ pub fn register_glow_twins(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
         let Some(base) = reg.lookup(&name).and_then(|id| reg.def(id).cloned()) else {
             continue;
         };
-        let light = if key.contains("segment") { 9 } else { 4 };
+        let light = if key.contains("segment") || key.starts_with("alarm_") {
+            9
+        } else {
+            4
+        };
         for (suffix, emission) in [(READY_SUFFIX, 2), (LIT_SUFFIX, light)] {
             let twin = format!("{name}{suffix}");
             if reg.lookup(&twin).is_some() {
