@@ -21,6 +21,8 @@ impl FactoryState {
         self.conduits.on_events(world, events);
         let mut out = self.tanks.on_events(world, events);
         out.extend(self.industry.apply(world, events));
+        self.outage
+            .apply(&self.industry.shop.factory, world, events);
         self.structures.apply(world, events);
         self.alarms.apply(world, events);
         if let Some(sites) = &mut self.sites {
@@ -74,6 +76,10 @@ impl FactoryState {
 
     /// 按游戏时间推进工厂 `dt_ms` 毫秒：电网结算、机器生产、冷却架与井口。
     pub fn advance(&mut self, dt_ms: u64) -> Result<(), String> {
+        self.sliced(dt_ms, Self::step)
+    }
+
+    fn step(&mut self, dt_ms: u64) -> Result<(), String> {
         self.thermal.relink(&self.industry.shop.factory);
         self.powerplants.relink(&self.industry.shop.factory);
         let target = self.industry.now_ms().saturating_add(dt_ms);

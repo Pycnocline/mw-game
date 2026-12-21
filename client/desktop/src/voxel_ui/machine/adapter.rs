@@ -3,10 +3,10 @@
 use super::generator::layout as generator_layout;
 use mw_items::{Inventory, ItemId, ItemRegistry};
 use mw_machine_ui::{fill, layout, recipe_pick, totals, IN_SLOTS, OUT_SLOTS};
-use mw_play::window_text::status_text;
+use mw_play::window_text::{outage_lines, status_text};
 use mw_play::{MachineWindow, WindowState};
 use mw_ui::i18n::{item_def_name, tr_args};
-use mw_ui::machine::{MachineModel, MachineSpec};
+use mw_ui::machine::{MachineModel, MachineSpec, ROW_HEIGHT};
 use mw_ui::machine_recipe::RecipePick;
 use mw_ui::machine_valve::ValveSetting;
 use std::collections::BTreeMap;
@@ -31,8 +31,8 @@ pub(super) enum Shape {
 }
 
 pub(super) fn shape(win: &MachineWindow) -> Shape {
-    // 计量表没有格子，和免费电源一样只有读数。
-    if win.meter.is_some() {
+    // 计量表和断电记录仪没有格子，和免费电源一样只有读数。
+    if win.meter.is_some() || win.outages.is_some() {
         return Shape::Free;
     }
     match &win.generator {
@@ -48,6 +48,8 @@ pub(super) struct Adapter {
     pub(super) shape: Shape,
     fuels: Vec<ItemId>,
     status: String,
+    /// 断电记录仪的逐条文字。
+    rows: Vec<String>,
     gauges: [(u64, u64); 2],
     /// 摆进格子的输入与输出，用来算这一帧的差额。
     shown_in: BTreeMap<u32, u32>,
@@ -78,11 +80,12 @@ impl Adapter {
         // 进度条已经画出进度，状态行只说运转、停摆或闲置的原因。
         let mut status = status_text(win, &item_name);
         let mut slots = Inventory::new(IN_SLOTS + OUT_SLOTS);
+        let lines = outage_lines(win);
         let (spec, shown_in, shown_out, fuels, gauges) = match (shape, &win.generator) {
-            _ if win.meter.is_some() => {
+            _ if win.meter.is_some() || win.outages.is_some() => {
                 let spec = MachineSpec {
                     title: name.to_owned(),
-                    height: 24.0,
+                    height: 24.0_f32.max(lines.len() as f32 * ROW_HEIGHT),
                     slots: Vec::new(),
                     gauges: Vec::new(),
                 };
@@ -161,6 +164,7 @@ impl Adapter {
             shape,
             fuels,
             status,
+            rows: lines,
             gauges,
             shown_in,
             shown_out,
@@ -223,6 +227,9 @@ impl MachineModel for Adapter {
             Shape::Fuel => self.fuels.contains(&item),
             Shape::Free => false,
         }
+    }
+    fn rows(&self) -> &[String] {
+        &self.rows
     }
     fn status(&self) -> Option<String> {
         Some(self.status.clone())

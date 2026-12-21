@@ -33,6 +33,7 @@ fn sample() -> MachineWindow {
         choice: Some(9),
         valve: Some((200_000, 200_000, 300_000)),
         meter: None,
+        outages: None,
     }
 }
 
@@ -55,7 +56,7 @@ fn a_window_round_trips_with_and_without_a_generator() {
 #[test]
 fn the_header_is_version_state_reason_then_the_revision() {
     let bytes = sample().encode();
-    assert_eq!(&bytes[..3], &[4, 2, 3]);
+    assert_eq!(&bytes[..3], &[5, 2, 3]);
     assert_eq!(&bytes[3..11], &0x0102_0304_0506_0708u64.to_le_bytes());
 }
 
@@ -86,9 +87,10 @@ fn the_recipe_choice_flag_is_zero_or_one() {
     };
     let mut bytes = plain.encode();
     // 尾部依次是：选择标记（1）、选择编号（4）、配方条数（2）、阀门标记（1）、阀门三个数（24）、
-    // 计量表标记（1）、读数（8）；没有配方、阀门和计量表时尾部正好 41 字节。
-    let flag = bytes.len() - 41;
-    assert_eq!(&bytes[flag..], &[0; 41]);
+    // 计量表标记（1）、读数（8）、断电记录标记（1）、条数（1）；
+    // 没有配方、阀门、计量表和记录仪时尾部正好 43 字节。
+    let flag = bytes.len() - 43;
+    assert_eq!(&bytes[flag..], &[0; 43]);
     bytes[flag] = 2;
     assert!(MachineWindow::decode(&bytes).is_err());
 }
@@ -101,7 +103,7 @@ fn the_valve_flag_is_zero_or_one() {
         ..sample()
     }
     .encode();
-    let flag = bytes.len() - 34;
+    let flag = bytes.len() - 36;
     assert_eq!(bytes[flag], 0);
     bytes[flag] = 2;
     assert!(MachineWindow::decode(&bytes).is_err());
@@ -114,8 +116,29 @@ fn the_meter_flag_is_zero_or_one() {
         ..sample()
     }
     .encode();
-    let flag = bytes.len() - 9;
+    let flag = bytes.len() - 11;
     assert_eq!(bytes[flag], 0);
     bytes[flag] = 2;
     assert!(MachineWindow::decode(&bytes).is_err());
+}
+
+#[test]
+fn outage_rows_round_trip_and_bad_flags_are_rejected() {
+    let row = mw_factory_host::OutageRow {
+        age_ms: 5_000,
+        pos: [-1, 2, 3],
+        blackout: true,
+    };
+    for rows in [vec![], vec![row; 8]] {
+        let w = MachineWindow {
+            outages: Some(rows),
+            ..sample()
+        };
+        assert_eq!(MachineWindow::decode(&w.encode()).unwrap(), w);
+    }
+    let too_many = MachineWindow {
+        outages: Some(vec![row; 9]),
+        ..sample()
+    };
+    assert!(MachineWindow::decode(&too_many.encode()).is_err());
 }

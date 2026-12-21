@@ -46,7 +46,7 @@ impl VoxelUi {
         extra: &dyn Fn(&egui::Context),
     ) -> Option<egui::FullOutput> {
         let pos = self.machine.filter(|_| self.ui.machine_open())?;
-        if game.industry().is_some_and(|i| i.is_meter(pos)) {
+        if game.readout_window(pos).is_some() {
             return self.run_meter(game, ctx, raw, extra, pos);
         }
         if game.industry().is_some_and(|i| i.is_generator(pos)) {

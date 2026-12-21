@@ -19,6 +19,7 @@ fn window(inputs: &[(&str, u32)], outputs: &[(&str, u32)]) -> MachineWindow {
         choice: None,
         valve: None,
         meter: None,
+        outages: None,
     }
 }
 

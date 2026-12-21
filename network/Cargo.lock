@@ -715,6 +715,7 @@ dependencies = [
 name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
+ "mw-gridstore",
  "mw-items",
  "mw-logistics",
  "mw-machine",

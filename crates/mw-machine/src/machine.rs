@@ -106,6 +106,11 @@ impl Machine {
         }
     }
 
+    /// The grid node this machine draws power from.
+    pub fn node(&self) -> usize {
+        self.port.node
+    }
+
     /// Move the power port to another grid node after the network was rebuilt.
     pub fn set_node(&mut self, node: usize) {
         self.port.node = node;

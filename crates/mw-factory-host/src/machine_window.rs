@@ -5,6 +5,7 @@
 //! 解码拒绝截断与多余字节。
 
 use crate::FactoryState;
+use mw_gridstore::power_monitoring_later::OutageReason;
 use mw_machine::{Block, MachineView, Status};
 use mw_power::{LinkKind, TermStatus, Wait};
 use mw_world::BlockPos;
@@ -50,6 +51,19 @@ pub struct MachineWindow {
     pub valve: Option<(u64, u64, u64)>,
     /// 电网计量表的通过功率（单位/秒）；不是计量表为 `None`。
     pub meter: Option<u64>,
+    /// 断电记录仪最近的记录（最新在前，最多 8 条）；不是记录仪为 `None`。
+    pub outages: Option<Vec<OutageRow>>,
+}
+
+/// 窗口里列出的一条停摆记录。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OutageRow {
+    /// 距现在的游戏毫秒。
+    pub age_ms: u64,
+    /// 停摆机器的位置。
+    pub pos: [i32; 3],
+    /// 是断电（无供电、无路径）；否则是其他原因的暂停。
+    pub blackout: bool,
 }
 
 /// 窗口里列出的一条配方：编号、需要的与产出的物品（稳定物品键与件数）。
@@ -153,7 +167,17 @@ impl FactoryState {
             )
         });
         let meter = ind.shop.factory.meter_power(pos);
-        if machine.is_none() && generator.is_none() && meter.is_none() {
+        let now = ind.now_ms();
+        let outages = self.outage.recent(pos, now).map(|list| {
+            list.into_iter()
+                .map(|e| OutageRow {
+                    age_ms: now.saturating_sub(e.at_ms),
+                    pos: e.pos,
+                    blackout: e.reason == OutageReason::Blackout,
+                })
+                .collect()
+        });
+        if machine.is_none() && generator.is_none() && meter.is_none() && outages.is_none() {
             return None;
         }
         let recipes = ind
@@ -190,6 +214,7 @@ impl FactoryState {
             choice,
             valve: self.powerplants.valve_range(pos),
             meter,
+            outages,
         })
     }
 }

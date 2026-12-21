@@ -38,6 +38,10 @@ fn idle_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
 
 /// 机器状态的一行字：运行中、暂停（原因）、空闲（原因）。
 pub fn status_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
+    if let Some(rows) = &w.outages {
+        let n = rows.len().to_string();
+        return crate::i18n::tr_args("play.factory.outage.title", &[("count", &n)]);
+    }
     if let Some(power) = w.meter {
         let now = power.to_string();
         return crate::i18n::tr_args("play.factory.meter", &[("now", &now)]);
@@ -64,4 +68,41 @@ pub fn progress_text(w: &MachineWindow) -> Option<String> {
             &[("cur", &cur), ("total", &total)],
         )
     })
+}
+
+/// 断电记录仪的逐条文字，最新在前；没有记录时给一行说明，别的设备为空。
+pub fn outage_lines(w: &MachineWindow) -> Vec<String> {
+    let Some(rows) = &w.outages else {
+        return Vec::new();
+    };
+    if rows.is_empty() {
+        return vec![crate::i18n::tr("play.factory.outage.none")];
+    }
+    rows.iter()
+        .map(|row| {
+            let secs = row.age_ms / 1000;
+            let (key, n) = match secs {
+                0..=59 => ("play.factory.outage.seconds", secs),
+                60..=3599 => ("play.factory.outage.minutes", secs / 60),
+                _ => ("play.factory.outage.hours", secs / 3600),
+            };
+            let ago = crate::i18n::tr_args(key, &[("n", &n.to_string())]);
+            let reason = crate::i18n::tr(if row.blackout {
+                "play.factory.outage.blackout"
+            } else {
+                "play.factory.outage.paused"
+            });
+            let [x, y, z] = row.pos.map(|v| v.to_string());
+            crate::i18n::tr_args(
+                "play.factory.outage.row",
+                &[
+                    ("ago", &ago),
+                    ("x", &x),
+                    ("y", &y),
+                    ("z", &z),
+                    ("reason", &reason),
+                ],
+            )
+        })
+        .collect()
 }

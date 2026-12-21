@@ -19,6 +19,9 @@ use crate::Data;
 
 pub use crate::machine_spec::{GaugeKind, GaugeSpec, MachineSpec, SlotRole, SlotSpec};
 
+/// 只读文字行的行高（像素）。
+pub const ROW_HEIGHT: f32 = 16.0;
+
 /// 设备对界面的全部要求。槽位下标对应 `inv()` 的格下标。
 pub trait MachineModel {
     fn spec(&self) -> &MachineSpec;
@@ -33,6 +36,10 @@ pub trait MachineModel {
     /// 窗口上是否显示“整理”按钮。箱子这类纯存放的容器返回 true。
     fn sortable(&self) -> bool {
         false
+    }
+    /// 窗口内容区逐行显示的只读文字（每行高 [`ROW_HEIGHT`]）；默认没有。
+    fn rows(&self) -> &[String] {
+        &[]
     }
     /// 标题栏右侧的一行状态文字，例如“运转中”或“停摆：电量不足”。默认没有。
     fn status(&self) -> Option<String> {
@@ -212,6 +219,16 @@ impl MachineScreen {
         out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
         panel(out, self.rect, &machine.spec().title);
         machine_recipe::status_note(out, self.rect, machine.status());
+        for (i, row) in machine.rows().iter().enumerate() {
+            out.text(
+                self.origin.0,
+                self.origin.1 + i as f32 * ROW_HEIGHT,
+                row.clone(),
+                TEXT_SIZE,
+                TEXT_DIM,
+                Align::Left,
+            );
+        }
         let stack_at = |t: Target| match t.region {
             Region::Player => player.inv.get(t.index),
             Region::Machine => machine.inv().get(t.index),
