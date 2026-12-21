@@ -1,6 +1,7 @@
 //! 展示世界的外观核对：运转中的设备，控制器与线圈应换上运转外观（`_lit`），见 `mw_world::glow`。
 
-use crate::plants::off;
+use crate::ctx::put;
+use crate::plants::{block, off};
 use crate::reactors::{ENRICHED, FISSION, FUSION, PLASMA};
 use mw_play::VoxelGame;
 use mw_world::{BlockPos, BlockRegistry};
@@ -34,4 +35,18 @@ pub fn check_reactors(game: &mut VoxelGame) -> Vec<String> {
         ("聚变环环体段", off(FUSION, [-3, 0, 1])),
     ];
     check(game, &parts)
+}
+
+/// 裂变堆芯两侧墙上各嵌两扇观察窗。
+pub fn fission_windows(game: &mut VoxelGame, o: BlockPos) -> Result<(), String> {
+    windows(game, o, &[[3, 0, 2], [3, 0, 4], [-3, 0, 2], [-3, 0, 4]])
+}
+
+/// 在 `o` 的设备外壳上嵌几扇观察窗（`base:shell_window` 是外壳墙格的可选替身，不影响成形）。
+pub fn windows(game: &mut VoxelGame, o: BlockPos, cells: &[[i32; 3]]) -> Result<(), String> {
+    let id = block(game, "shell_window")?;
+    for &d in cells {
+        put(game, off(o, d), id)?;
+    }
+    Ok(())
 }

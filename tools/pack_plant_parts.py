@@ -125,9 +125,29 @@ def port(size, kind, ring):
     return c
 
 
+def window_tile(size):
+    """An observation window: a plating frame around open glass with two glints, so the glow of the
+    parts behind it shows through (the tile is cut out around the frame and glints)."""
+    c = Canvas(size)
+    c.rect(0, 0, 16, 16, HULL[0])
+    c.rect(1, 1, 15, 15, HULL[2])
+    c.rect(2, 2, 14, 14, (0, 0, 0, 0))
+    c.rect(2, 2, 14, 3, HULL[1])
+    c.rect(2, 2, 3, 14, HULL[1])
+    for k in range(3):  # diagonal glints
+        c.rect(5 + k, 10 - k, 7 + k, 11 - k, TEAL[4])
+    c.rect(10, 5, 12, 6, TEAL[3])
+    return c
+
+
+def window_entry():
+    """blocks.json entry of `base:shell_window`: one cut-out tile on every face."""
+    return {"model": "faces", "faces": {"all": "plant_window"}, "render": "cutout"}
+
+
 def plant_part_tiles(size=16):
     """Texture name -> image for every plant part set (`plant_<role>_front|side|top`)."""
-    out = {}
+    out = {"plant_window": window_tile(size).image()}
     for k in ("front", "side", "top"):
         out[f"plant_casing_{k}"] = casing(size, k).image()
         out[f"plant_controller_{k}"] = controller(size, k).image()

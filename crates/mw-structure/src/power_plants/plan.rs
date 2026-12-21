@@ -2,6 +2,9 @@
 
 use std::collections::BTreeSet;
 
+/// 观察窗，可选的外壳替身：方块表里没有就不收（名字前的 `?` 见 `data::blocks`）。
+pub const WINDOW: &str = "?base:shell_window";
+
 /// `prefix_t1` 至 `prefix_t7` 的方块名。
 pub fn tiers(prefix: &str) -> Vec<String> {
     (1..=7).map(|t| format!("{prefix}_t{t}")).collect()
@@ -43,6 +46,13 @@ impl Plan {
             at[2],
             list(blocks)
         ));
+    }
+
+    /// 外壳墙格：外壳之外还可以换成观察窗（方块表里有才算，见 [`WINDOW`]），窗不影响成形。
+    pub(super) fn wall(&mut self, at: [i32; 3], blocks: &[String]) {
+        let mut all = blocks.to_vec();
+        all.push(WINDOW.to_owned());
+        self.shell(at, &all);
     }
 
     /// 口格：口方块排在外壳前面，缺口方块时该格放外壳也成形；`optional` 的口可空着（空气）。

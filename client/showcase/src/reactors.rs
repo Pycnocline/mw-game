@@ -6,6 +6,7 @@
 //! 411 秒，所以推进 450 秒后看出料口里有没有热等离子。
 
 use crate::ctx::{advance_ms, goto, put, revive, settle};
+use crate::looks;
 use crate::plants::{block, buffered, off};
 use crate::ZoneReport;
 use mw_play::VoxelGame;
@@ -157,7 +158,7 @@ fn build_fission(game: &mut VoxelGame) -> Result<(), String> {
     for (d, name) in FISSION_POWER {
         set(game, FISSION, d, name)?;
     }
-    Ok(())
+    looks::fission_windows(game, FISSION)
 }
 
 fn build_fusion(game: &mut VoxelGame) -> Result<(), String> {

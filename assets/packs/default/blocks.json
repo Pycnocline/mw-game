@@ -6141,12 +6141,10 @@
     },
     "base:shell_window": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plant_window"
       },
-      "model": "faces"
+      "model": "faces",
+      "render": "cutout"
     },
     "base:shroom_brown": {
       "model": "cross",

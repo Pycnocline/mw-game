@@ -55,7 +55,7 @@ pub fn turbine_blueprint_json() -> String {
     plan.shell([0, 1, 1], &valve_or_shell);
     for at in surface([-1, -1, 0], [1, 1, 5]) {
         if at != [0, 0, 0] && !plan.taken(at) {
-            plan.shell(at, &shell);
+            plan.wall(at, &shell);
         }
     }
     plan.json()

@@ -30,7 +30,7 @@ pub use fusion::{
     PLASMA_PORT_BLOCK,
 };
 pub use incinerator::{incinerator_blueprint_json, INCINERATOR_ID};
-pub use plan::tiers;
+pub use plan::{tiers, WINDOW};
 pub use turbine::{turbine_blueprint_json, INLET_BLOCK, OUTLET_BLOCK, TURBINE_ID, VALVE_BLOCK};
 
 /// 通用外壳方块名前缀，加 `_t1` 至 `_t7`。

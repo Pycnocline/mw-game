@@ -67,7 +67,7 @@ pub fn enriched_blueprint_json() -> String {
     }
     for at in surface([-1, -1, 0], [1, 1, 2]) {
         if at != [0, 0, 0] && !plan.taken(at) {
-            plan.shell(at, &casing);
+            plan.wall(at, &casing);
         }
     }
     for x in [-1, 1] {

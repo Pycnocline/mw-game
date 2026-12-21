@@ -23,6 +23,7 @@
 
 use crate::industry_structures_1::{CHAMBER_MAX, CHAMBER_MIN};
 use crate::industry_structures_2::controllers_of;
+use crate::power_plants::WINDOW;
 
 /// 蓝图编号。
 pub const SMELTER_ID: &str = "base:smelter";
@@ -53,7 +54,7 @@ pub fn smelter_blueprint_json() -> String {
         .collect();
     let shell = names("base:shell").join(",");
     let port = names("base:port_energy").join(",");
-    let side = |at: &str| format!(r#"{{"at":{at},"blocks":[{shell}]}}"#);
+    let side = |at: &str| format!(r#"{{"at":{at},"blocks":[{shell},"{WINDOW}"]}}"#);
     // 壳格兼作口位：口方块排在外壳前面，该格放哪个都成形。
     let io = |at: &str, block: &str, kind: &str| {
         format!(r#"{{"at":{at},"blocks":["{block}",{shell}],"port":"{kind}","optional":false}}"#)

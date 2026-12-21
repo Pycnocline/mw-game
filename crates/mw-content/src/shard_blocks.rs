@@ -108,6 +108,10 @@ pub fn register_shell_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String>
         let mut def: BlockDef = looks[&s.look].clone();
         def.name = s.id;
         def.usable = true;
+        // 观察窗是透明的：不挡邻格的面，也不挡光之外的视线，能看见窗后部件的发光。
+        if s.key == "shell_window" {
+            def.opaque = false;
+        }
         ids.push(reg.register(def)?);
     }
     Ok(ids)

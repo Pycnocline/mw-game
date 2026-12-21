@@ -53,11 +53,15 @@ struct BlueprintDef {
     telescope: Option<TelescopeDef>,
 }
 
-/// 蓝图里的方块名换成编号。方块表里有 `_ready`、`_lit` 发光变体（见 [`mw_world::glow`]）的，
+/// 蓝图里的方块名换成编号。名字前加 `?` 表示可选：方块表里没有这个方块就跳过（观察窗用它）。方块表里有 `_ready`、`_lit` 发光变体（见 [`mw_world::glow`]）的，
 /// 变体排在本名之后一并收下，设备成形与运转时部件换了外观，结构照样成形。
 fn blocks(reg: &dyn BlockRegistry, names: &[String]) -> Result<Vec<BlockId>, BlueprintError> {
     let mut out = Vec::new();
     for n in names {
+        if let Some(optional) = n.strip_prefix('?') {
+            out.extend(reg.lookup(optional));
+            continue;
+        }
         out.push(
             reg.lookup(n)
                 .ok_or_else(|| BlueprintError(format!("unknown block {n}")))?,

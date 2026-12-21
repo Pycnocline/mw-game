@@ -3,7 +3,7 @@
 use mw_structure::power_plants::*;
 use mw_structure::{check, Blueprint, Check, Facing, PortKind};
 use mw_world::{
-    BlockAccess, BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR,
+    BlockAccess, BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR,
 };
 
 fn registry(bp: &PlantBlueprint) -> Registry {
@@ -214,4 +214,41 @@ fn every_block_a_blueprint_names_is_listed_with_it() {
         Blueprint::from_json(&p.json, &reg)
             .unwrap_or_else(|e| panic!("{} 里有未列出的方块：{e}", p.id));
     }
+}
+
+/// 观察窗是外壳墙格的可选替身：方块表里有它，墙格换成窗照样成形；方块表里没有，蓝图照常解析，
+/// 窗不被收。预期：裂变堆芯墙是外壳表面格（见 fission.rs 开头的布局），换一格墙成窗不改格数。
+#[test]
+fn a_wall_cell_may_be_an_observation_window_when_the_block_exists() {
+    let p = plant(FISSION_ID);
+    let mut reg = registry(&p);
+    let window = reg
+        .register(BlockDef::solid("base:shell_window", 900))
+        .unwrap();
+    let bp = Blueprint::from_json(&p.json, &reg).unwrap();
+    let mut w = world();
+    build(&reg, &mut w, &bp, CENTRE, "base:fission_core_controller_t3");
+    // 找一格允许观察窗的外壳墙，换成观察窗。
+    let cells = mw_structure::industry_structures_2::preview(&bp, CENTRE, Facing::North, 0);
+    let wall = cells
+        .iter()
+        .find(|c| c.allowed.contains(&window))
+        .expect("有外壳墙格")
+        .pos;
+    w.set_block(wall, window);
+    assert!(matches!(check(&bp, CENTRE, &w), Check::Formed(_)));
+
+    // 方块表里没有观察窗：蓝图照样解析，窗不是允许的方块，这一格不成形。
+    let plain = registry(&p);
+    let bp2 = Blueprint::from_json(&p.json, &plain).unwrap();
+    let mut w2 = world();
+    build(
+        &plain,
+        &mut w2,
+        &bp2,
+        CENTRE,
+        "base:fission_core_controller_t3",
+    );
+    w2.set_block(wall, BlockId(500));
+    assert!(!matches!(check(&bp2, CENTRE, &w2), Check::Formed(_)));
 }

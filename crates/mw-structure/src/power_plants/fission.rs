@@ -48,7 +48,7 @@ pub fn fission_blueprint_json() -> String {
         let ring = x.abs() == 3 || z == 0 || z == 6;
         let floor = y == -1;
         if at != [0, 0, 0] && !plan.taken(at) && (floor || ring) {
-            plan.shell(at, &casing);
+            plan.wall(at, &casing);
         }
     }
     for x in [-3, 3] {

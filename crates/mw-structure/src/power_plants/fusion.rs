@@ -85,7 +85,7 @@ pub fn fusion_blueprint_json() -> String {
                 plan.shell(at, &seg);
             }
         } else {
-            plan.shell(at, &casing);
+            plan.wall(at, &casing);
         }
     }
     plan.json()
@@ -114,7 +114,7 @@ pub fn plasma_blueprint_json() -> String {
     plan.port([1, 0, 1], &power, &shell, "power", false);
     for at in surface([-1, -1, 0], [1, 1, 2]) {
         if at != [0, 0, 0] && !plan.taken(at) {
-            plan.shell(at, &shell);
+            plan.wall(at, &shell);
         }
     }
     plan.json()

@@ -52,7 +52,7 @@ pub fn incinerator_blueprint_json() -> String {
     plan.port([0, 0, 2], &power, &liner, "power", false);
     for at in surface([-1, -1, 0], [1, 1, 2]) {
         if at != [0, 0, 0] && !plan.taken(at) {
-            plan.shell(at, &liner);
+            plan.wall(at, &liner);
         }
     }
     for y in 2..=4 {
