@@ -1,0 +1,110 @@
+{
+ "group": "magic-flower-mana-network",
+ "entries": [
+  {
+   "id": "base:ash_burner",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "fuel": [
+     "stone_powder",
+     "tailings"
+    ],
+    "out_per_s": 8
+   }
+  },
+  {
+   "id": "base:thermal_pile",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "sides": [
+     "hot_fluid",
+     "cold_fluid"
+    ],
+    "degrees_per_unit": 100,
+    "out_per_s_per_step": 1
+   }
+  },
+  {
+   "id": "base:decay_stack",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "fuel": "free_essence",
+    "energy_per_item": 10,
+    "max_items_per_s": 1
+   }
+  },
+  {
+   "id": "base:beam_relay",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "max_len": 12,
+    "loss": "1/20",
+    "loss_remainder": "carry"
+   }
+  },
+  {
+   "id": "base:area_planter",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "group": "area_device",
+    "auto_plants": true
+   }
+  },
+  {
+   "id": "base:chaff_burner",
+   "kind": "block",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "fuel": "crop_residue",
+    "energy_per_item": 20,
+    "max_items_per_s": 1,
+    "spacing": "same_as:base:ash_burner"
+   }
+  },
+  {
+   "id": "base:slag_stack",
+   "kind": "block",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "fuel": "smelter_slag",
+    "energy_per_item": 30,
+    "max_items_per_s": 1,
+    "spacing": "same_as:base:ash_burner"
+   }
+  },
+  {
+   "id": "base:beam_splitter",
+   "kind": "block",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "inputs": 1,
+    "outputs": 2,
+    "split": "half_each",
+    "remainder": "kept_in_block_saved",
+    "loss": "same_as:base:beam_relay"
+   }
+  },
+  {
+   "id": "base:research_small_gen",
+   "kind": "data",
+   "fields": {
+    "unlocks_names": [
+     "灰渣炉",
+     "温差桩",
+     "秸秆炉",
+     "熔渣堆",
+     "光束中继",
+     "光束分流镜"
+    ]
+   }
+  }
+ ]
+}
