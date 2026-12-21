@@ -129,10 +129,14 @@ fn report_counts_match_independent_tallies() {
     // 38 = 原 30 台，加洗选机 2 至 4 档 3 台、分离机 4 至 6 档 3 台、熔炉 2 至 3 档 2 台。
     // 冷却器 3 至 4 档 2 台（上一档是已有的二档冷却器）也走工作台升级，工作台共 40；
     // 装配机 = 231 - 40 = 191（主线 193 减去这 2 台）。
-    assert_eq!(r.shell_recipes.workbench, 30 + 3 + 3 + 2 + 2);
+    // 合金炉 2 至 5 档 4 台（上一档是一档合金炉）也走工作台升级。
+    assert_eq!(r.shell_recipes.workbench, 30 + 3 + 3 + 2 + 2 + 4);
     // 手摇发电机是零档，没有上一档，走装配机，再加 1。
     // 后期分组的 145 个新壳全部走装配机。
-    assert_eq!(r.shell_recipes.assembler, 195 - 8 - 2 + 6 + 1 + 145);
+    // 其中合金炉 2 至 5 档 4 台改走工作台升级，所以后期壳里走装配机的是 145 - 4。
+    assert_eq!(r.shell_recipes.assembler, 195 - 8 - 2 + 6 + 1 + 145 - 4);
+    // 合金炉配方：青铜、黄铜、琥珀金、镍铬、焊料。
+    assert_eq!(r.alloy_recipes, 5);
     // 热锭物品：铁、铜各一种。
     assert_eq!(r.hot_items_added, 2);
     // 冶炼线暂定机器配方：铁、铜各一条洗选与熔炼，分离只给铁一条，共 5 条。

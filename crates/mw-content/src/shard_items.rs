@@ -15,12 +15,14 @@ use crate::shard_alias::{canonical_key, is_alias, SHARD_ALIASES};
 use crate::shard_blocks::shell_blocks;
 use crate::shard_names::zh_name;
 
+mod alloy_recipes;
 mod balance;
 pub mod cleanroom_recipes;
 mod cooler;
 mod groups;
 mod ore_recipes;
 mod shell_recipes;
+pub use alloy_recipes::{alloy_recipes, ALLOYER_STATION};
 pub use balance::{
     assembled_cost, cooler as cooler_balance, energy_for, smelter as smelter_balance,
     station_balance, warm_return as warm_return_balance, AssembledCost, StationBalance,
@@ -54,6 +56,8 @@ pub struct ShardReport {
     pub shell_items_added: usize,
     /// 冶炼线（洗选、分离、直接熔炼）的暂定机器配方数，见 `ore_recipes`。
     pub ore_recipes: usize,
+    /// 合金炉的暂定合金配方数，见 `alloy_recipes`。
+    pub alloy_recipes: usize,
     /// 机器壳放置物品的暂定配方：工作台升级配方与装配机配方各多少条。
     pub shell_recipes: ShellRecipeCount,
     /// 洁净车间的暂定配方数（切片与制芯片，见 `cleanroom_recipes`）。
@@ -272,6 +276,9 @@ pub fn append_shard_items(
     let ore = ore_recipes(&all_known);
     report.ore_recipes = ore.len();
     recipes.extend(ore);
+    let alloys = alloy_recipes(&all_known);
+    report.alloy_recipes = alloys.len();
+    recipes.extend(alloys);
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(

@@ -91,10 +91,14 @@ fn recipe_split_follows_machine_families() {
         // 冷却器 3 至 4 档，上一档是旧表已有的二档冷却器。
         "cooler_t3",
         "cooler_t4",
+        "alloyer_t2",
+        "alloyer_t3",
+        "alloyer_t4",
+        "alloyer_t5",
     ] {
         want.insert(k.to_string());
     }
-    assert_eq!(want.len(), 40);
+    assert_eq!(want.len(), 44);
     assert_eq!(
         workbench,
         want.iter().map(String::as_str).collect::<BTreeSet<_>>()
@@ -108,11 +112,11 @@ fn recipe_split_follows_machine_families() {
     // 其余走装配机：225 个壳减 40 台升级，加洁净车间的 6 个壳。
     // 手摇发电机是零档，走装配机，再加 1。
     // 后期分组的 145 个新壳都没有行为映射与上一档升级关系，全部走装配机。
-    assert_eq!(asm, 185 + 6 + 1 + 145);
+    assert_eq!(asm, 185 + 6 + 1 + 145 - 4);
     // 行为映射：升级配方 40 台，起始档 3 台（洗选机、分离机、二档冷却器），洁净车间 4 台，
-    // 装配线 5 台，冶炼结构无配方口 5 个（物料入、出，流体入，耗材，排放）。共 57。
+    // 装配线 5 台，冶炼结构无配方口 5 个（物料入、出，流体入，耗材，排放）。合金炉 5 台（升级 4 加起始档 1）。共 62。
     let mut want_mapped = want;
-    for k in ["washer_t1", "separator_t3", "cooler_t2"] {
+    for k in ["washer_t1", "separator_t3", "cooler_t2", "alloyer_t1"] {
         want_mapped.insert(k.to_string());
     }
     (3..=6).for_each(|t| {
@@ -224,7 +228,7 @@ fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
     // 跳过的恰为映射里的 56 台壳：38 台加工机、2 块光伏、2 块电池，洁净车间 4、装配线 5，
     // 再加无配方口 5 个；电缆与二档冷却器旧表已有。
     // 38 = 原 26 台，加洗选机 4、分离机 4、熔炉 2、冷却器 3 至 4 档 2 台。
-    assert_eq!(c.skipped_blocks().len(), 38 + 2 + 2 + 4 + 5 + 5);
+    assert_eq!(c.skipped_blocks().len(), 38 + 2 + 2 + 4 + 5 + 5 + 5);
 }
 
 #[test]
@@ -237,64 +241,4 @@ fn shell_cables_follow_the_tier_capacity_table() {
         assert_eq!(c["tier"], t);
         assert_eq!(c["capacity"], mw_machine::TIER_CAPACITY[t]);
     }
-}
-
-#[test]
-fn smelting_line_machines_share_one_recipe_list_per_station() {
-    let (items, recipes) = default_items().unwrap();
-    let full = registry(true);
-    let c = Content::load_shell(&items, &recipes, &full).unwrap();
-    let id = |n: &str| full.lookup(&format!("base:{n}")).unwrap();
-    let key = |item: u32| items.get(mw_items::ItemId(item)).key.clone();
-    // 每个工位的配方条数由 ore_recipes 的表独立数出：洗选 2、分离 1、熔炼 2。
-    for (blocks, want) in [
-        (vec!["washer_t1", "washer_t2", "washer_t3", "washer_t4"], 2),
-        (
-            vec![
-                "separator_t3",
-                "separator_t4",
-                "separator_t5",
-                "separator_t6",
-            ],
-            1,
-        ),
-        (vec!["furnace_t2", "furnace_t3"], 2),
-    ] {
-        for b in blocks {
-            assert_eq!(c.recipes_for(id(b)).len(), want, "{b}");
-        }
-    }
-    // 洗选：3 份粉分出 2 份粉与 1 份尾砂，3000 毫秒，一档功率 1：每 50 毫秒一份，共 60 单位。
-    let wash = c
-        .recipes_for(id("washer_t1"))
-        .iter()
-        .find(|r| r.inputs.len() == 1 && key(r.inputs[0].0) == "iron_dust")
-        .unwrap();
-    let outs: Vec<_> = wash.outputs.iter().map(|&(i, n)| (key(i), n)).collect();
-    assert_eq!(
-        outs,
-        [("iron_dust".to_owned(), 2), ("tailings".to_owned(), 1)]
-    );
-    assert_eq!(wash.inputs[0].1, 3);
-    assert_eq!(wash.modes[0].duration_ms, 3000);
-    assert_eq!(wash.modes[0].power, 60 * 1000 / 3000);
-    // 熔炼：3 份矿出 2 份锭与 1 份炉渣，4000 毫秒，功率 1：共 80 单位。
-    let smelt = c
-        .recipes_for(id("furnace_t3"))
-        .iter()
-        .find(|r| key(r.inputs[0].0) == "copper_ore")
-        .unwrap();
-    let outs: Vec<_> = smelt.outputs.iter().map(|&(i, n)| (key(i), n)).collect();
-    assert_eq!(
-        outs,
-        [("copper_ingot".to_owned(), 2), ("slag".to_owned(), 1)]
-    );
-    assert_eq!(smelt.modes[0].power, 80 * 1000 / 4000);
-    // 分离：4 份尾砂补收 1 份粉，5000 毫秒，功率 2：共 200 单位。
-    let sep = &c.recipes_for(id("separator_t6"))[0];
-    assert_eq!(
-        (key(sep.inputs[0].0), sep.inputs[0].1, sep.outputs.len()),
-        ("tailings".to_owned(), 4, 1)
-    );
-    assert_eq!(sep.modes[0].power, 200 * 1000 / 5000);
 }

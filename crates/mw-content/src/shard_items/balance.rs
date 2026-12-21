@@ -75,6 +75,13 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         power: 1,
         default_ms: 4000,
     },
+    // 合金炉：同系列各档共用一份配方（分片未给比例与工时，全部暂定）。
+    StationBalance {
+        station: "alloyer_t1",
+        tier: 1,
+        power: 1,
+        default_ms: 4000,
+    },
 ];
 
 /// 查工位的暂定参数。
