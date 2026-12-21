@@ -1,6 +1,7 @@
 //! 设备种类：控制器方块、蓝图编号、存档标签，以及成形后是否满足运转条件。
 
 use crate::device::{Device, Ids};
+use crate::fission::FissionCore;
 use crate::incinerator::Incinerator;
 use crate::ports::{Ports, Role};
 use crate::turbine::{SteamTurbine, ROTOR_KEYS};
@@ -18,10 +19,12 @@ pub enum Kind {
     Incinerator,
     /// 大型汽轮机。
     Turbine,
+    /// 裂变堆芯。
+    Fission,
 }
 
 /// 全部种类，存档标签按此顺序编号。
-pub const ALL: [Kind; 2] = [Kind::Incinerator, Kind::Turbine];
+pub const ALL: [Kind; 3] = [Kind::Incinerator, Kind::Turbine, Kind::Fission];
 
 impl Kind {
     /// 存档标签。
@@ -39,6 +42,7 @@ impl Kind {
         match self {
             Self::Incinerator => bp::INCINERATOR_ID,
             Self::Turbine => bp::TURBINE_ID,
+            Self::Fission => bp::FISSION_ID,
         }
     }
 
@@ -47,13 +51,14 @@ impl Kind {
         match self {
             Self::Incinerator => vec![("base:incinerator_large_controller_t3".to_owned(), 3)],
             Self::Turbine => vec![("base:turbine_controller_t3".to_owned(), 3)],
+            Self::Fission => vec![("base:fission_core_controller_t3".to_owned(), 3)],
         }
     }
 
     /// 发电口在电网里是缓冲发电源还是常开的发电源。
     pub fn source_kind(self) -> SourceKind {
         match self {
-            Self::Incinerator | Self::Turbine => SourceKind::Fuel,
+            Self::Incinerator | Self::Turbine | Self::Fission => SourceKind::Fuel,
         }
     }
 
@@ -65,6 +70,7 @@ impl Kind {
             && match self {
                 Self::Incinerator => has(Role::ItemIn) || has(Role::FluidIn),
                 Self::Turbine => has(Role::SteamIn) && has(Role::Condensate),
+                Self::Fission => true,
             }
     }
 
@@ -91,6 +97,7 @@ impl Kind {
         match self {
             Self::Incinerator => Box::new(Incinerator::new()),
             Self::Turbine => Box::new(SteamTurbine::new()),
+            Self::Fission => Box::new(FissionCore::new()),
         }
     }
 
@@ -99,6 +106,7 @@ impl Kind {
         match self {
             Self::Incinerator => Some(Box::new(Incinerator::restore(bytes)?)),
             Self::Turbine => Some(Box::new(SteamTurbine::restore(bytes)?)),
+            Self::Fission => Some(Box::new(FissionCore::restore(bytes)?)),
         }
     }
 

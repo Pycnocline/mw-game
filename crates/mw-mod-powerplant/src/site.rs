@@ -4,6 +4,7 @@ use crate::client::{Outlet, Plant, Plants};
 use crate::device::Ids;
 use crate::kind::{port_rating, Kind};
 use crate::ports::{PortBlocks, Ports, Role};
+use crate::well::Well;
 use mw_machine::{Factory, SiteKind, SiteSpec};
 use mw_power::MAX_TIER;
 use mw_structure::Formed;
@@ -26,6 +27,8 @@ pub struct PowerPlantSite {
     controllers: BTreeMap<BlockId, (Kind, u8)>,
     port_blocks: PortBlocks,
     tracked: BTreeSet<BlockPos>,
+    well: Well,
+    changed: BTreeSet<BlockPos>,
     pub(crate) plants: Plants,
     pub(crate) pending: BTreeMap<BlockPos, Saved>,
 }
@@ -42,6 +45,8 @@ impl PowerPlantSite {
             controllers: Kind::lookup(blocks),
             port_blocks: PortBlocks::new(blocks),
             tracked: BTreeSet::new(),
+            well: Well::new(blocks),
+            changed: BTreeSet::new(),
             plants,
             pending: BTreeMap::new(),
         }
@@ -76,6 +81,7 @@ impl PowerPlantSite {
         for event in events {
             match *event {
                 WorldEvent::BlockChanged { pos, old, new } => {
+                    self.changed.insert(pos);
                     if old != new && self.controllers.contains_key(&old) {
                         self.tracked.remove(&pos);
                     }
@@ -97,6 +103,7 @@ impl PowerPlantSite {
             }
         }
         self.refresh(factory, world, formed);
+        self.changed.clear();
     }
 
     fn refresh(
@@ -140,6 +147,7 @@ impl PowerPlantSite {
                 })
                 .collect();
             keep.insert(pos);
+            let facing = info.facing;
             match rows.get_mut(&pos) {
                 Some(plant) if plant.kind == kind => {
                     plant.ports = ports;
@@ -166,6 +174,12 @@ impl PowerPlantSite {
                             last_ms,
                         },
                     );
+                }
+            }
+            if kind == Kind::Fission {
+                if let Some(plant) = rows.get_mut(&pos) {
+                    self.well
+                        .sync(plant.device.as_mut(), world, pos, facing, &self.changed);
                 }
             }
         }
@@ -239,5 +253,11 @@ impl PowerPlantSite {
             .unwrap_or_else(|e| e.into_inner())
             .get(&pos)
             .map(|p| p.kind)
+    }
+
+    /// 裂变堆芯某格燃料棒的剩余寿命（半毫秒），按控制器位置；不是裂变堆芯返回 `None`。
+    pub fn fission_life(&self, pos: BlockPos, row: usize, col: usize) -> Option<u64> {
+        let rows = self.plants.rows.read().unwrap_or_else(|e| e.into_inner());
+        rows.get(&pos)?.device.rod_life(row, col)
     }
 }

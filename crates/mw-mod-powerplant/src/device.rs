@@ -86,6 +86,14 @@ pub trait Device: Send + Sync {
         None
     }
 
+    /// 堆芯井第 `index` 格（行优先）现在是什么；只有裂变堆芯用，`fresh` 表示这格刚被重放过。
+    fn set_cell(&mut self, _index: usize, _cell: mw_reactor::fission::Cell, _fresh: bool) {}
+
+    /// 堆芯井某格燃料棒的剩余寿命（半毫秒），只有裂变堆芯有；界面与测试读。
+    fn rod_life(&self, _row: usize, _col: usize) -> Option<u64> {
+        None
+    }
+
     /// 存档字节，格式随设备种类，由 [`crate::Kind::restore`] 读回。
     fn save(&self) -> Vec<u8>;
 }

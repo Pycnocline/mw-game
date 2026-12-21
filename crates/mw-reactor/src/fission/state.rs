@@ -55,6 +55,21 @@ impl Core {
         }
     }
 
+    /// 把堆芯井的一格换成 `cell`。放燃料棒时：格里原来不是燃料棒，或 `fresh`（玩家刚把这格重放过），
+    /// 就装一根全新的；原样还是燃料棒且没重放就保留寿命（含耗尽的）。别的方块清掉这格的寿命。
+    pub fn place(&mut self, row: usize, col: usize, cell: Cell, fresh: bool) {
+        if row >= ROWS || col >= COLS {
+            return;
+        }
+        let was_rod = self.layout.cells[row][col] == Cell::Rod;
+        self.layout.cells[row][col] = cell;
+        if cell != Cell::Rod {
+            self.life[row][col] = 0;
+        } else if !was_rod || fresh {
+            self.life[row][col] = ROD_LIFE_HALF_MS;
+        }
+    }
+
     pub fn take_spent(&mut self, row: usize, col: usize) -> bool {
         if row >= ROWS
             || col >= COLS
