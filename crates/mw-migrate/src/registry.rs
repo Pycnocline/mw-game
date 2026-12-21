@@ -31,7 +31,7 @@ pub enum Payload {
 pub struct Context<'a> {
     pub meta_text: &'a str,
 }
-pub trait Migration {
+pub trait Migration: Send {
     fn scope(&self) -> Scope;
     fn from(&self) -> u32;
     fn apply(&self, input: Payload, cx: &Context) -> Result<Payload, MigrateError>;

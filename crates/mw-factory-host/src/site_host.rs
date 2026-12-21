@@ -1,0 +1,176 @@
+//! 站点宿主：按方块坐标托管 `mw_runtime::sites::Site` 型玩法模块（命令文本式）。
+//!
+//! 基因实验室、蜂场这类“一格一个独立站点”的模块各自实现 `Site`，装进一份 [`ModuleSet`]
+//! 交给本宿主。宿主内部是一个独立的运行时世界：方块放下时发 `place x y z <参数>`，
+//! 拆除时发 `dismantle x y z`，窗口操作发 `<操作> x y z <参数>`，每次工厂推进同步推进同样的游戏毫秒。
+//! 存档域名统一加 [`DOMAIN_PREFIX`] 前缀，不与别的运行时域冲突。
+//! 单机与服务端的两个入口都经 [`crate::FactoryState`] 调用，不各接一套。
+
+use mw_runtime::{ModuleSet, RawCmd, StateStore, StoreError, World as Sim, WorldConfig};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Registry, WorldEvent};
+
+/// 站点宿主占用的存档域前缀。
+pub const DOMAIN_PREFIX: &str = "workshop_sites_";
+
+/// 一种方块与站点模块的绑定。
+#[derive(Clone, Copy, Debug)]
+pub struct SiteBinding {
+    /// 方块名，例如 `base:sampler_t2`。方块表里没有就不绑定。
+    pub block: &'static str,
+    /// 站点模块的目标名（即 `Site::ID`）。
+    pub target: &'static str,
+    /// 放下时附在 `place x y z` 后面的参数，可为空。
+    pub place_args: &'static str,
+}
+
+/// 加了前缀的存档视图，让运行时世界的内部域落在本宿主的命名空间里。
+struct Prefixed<'a>(&'a mut dyn StateStore);
+
+impl StateStore for Prefixed<'_> {
+    fn read_state(&mut self, domain: &str) -> Result<Option<Vec<u8>>, StoreError> {
+        self.0.read_state(&format!("{DOMAIN_PREFIX}{domain}"))
+    }
+    fn write_state(&mut self, domain: &str, bytes: &[u8]) -> Result<(), StoreError> {
+        self.0
+            .write_state(&format!("{DOMAIN_PREFIX}{domain}"), bytes)
+    }
+    fn immutable_generations(&self) -> bool {
+        self.0.immutable_generations()
+    }
+    fn remove_state(&mut self, domain: &str) -> Result<(), StoreError> {
+        self.0.remove_state(&format!("{DOMAIN_PREFIX}{domain}"))
+    }
+}
+
+/// 站点宿主。
+pub struct SiteHost {
+    sim: Sim,
+    bound: Vec<(BlockId, SiteBinding)>,
+    ops: u64,
+}
+
+impl SiteHost {
+    /// 用站点模块集合建立宿主；方块表里找不到的绑定被跳过。
+    pub fn new(
+        modules: &ModuleSet,
+        bindings: &[SiteBinding],
+        registry: &Registry,
+    ) -> Result<Self, String> {
+        let sim = modules
+            .build(WorldConfig::default())
+            .map_err(|e| format!("站点宿主装配失败：{e:?}"))?;
+        let bound = bindings
+            .iter()
+            .filter_map(|b| Some((registry.lookup(b.block)?, *b)))
+            .collect();
+        Ok(Self { sim, bound, ops: 0 })
+    }
+
+    fn binding(&self, block: BlockId) -> Option<SiteBinding> {
+        self.bound
+            .iter()
+            .find(|(id, _)| *id == block)
+            .map(|(_, b)| *b)
+    }
+
+    /// 这个方块是否由本宿主托管。
+    pub fn owns(&self, block: BlockId) -> bool {
+        self.binding(block).is_some()
+    }
+
+    /// 向站点发一条命令：`<op> x y z <args>`。返回站点的回执数据。
+    pub fn command(
+        &mut self,
+        target: &str,
+        op: &str,
+        pos: BlockPos,
+        args: &str,
+    ) -> Result<Vec<u8>, String> {
+        let revision = self
+            .sim
+            .revision(target)
+            .ok_or_else(|| format!("没有站点模块 {target}"))?;
+        self.ops += 1;
+        let text = format!("{op} {} {} {} {args}", pos.x, pos.y, pos.z);
+        let cmd = RawCmd {
+            player: 1,
+            op: self.ops,
+            expected_revision: revision,
+            target: target.to_owned(),
+            payload: text.trim_end().as_bytes().to_vec(),
+        };
+        self.sim
+            .submit(cmd)
+            .map(|r| r.output)
+            .map_err(|e| format!("站点命令被拒绝：{e:?}"))
+    }
+
+    /// 喂世界事件：绑定的方块放下时建站点，被拆或被换掉时拆站点。
+    pub fn apply(&mut self, events: &[WorldEvent]) {
+        for event in events {
+            let WorldEvent::BlockChanged { pos, old, new } = *event else {
+                continue;
+            };
+            if old == new {
+                continue;
+            }
+            if let Some(b) = self.binding(old) {
+                if let Err(e) = self.command(b.target, "dismantle", pos, "") {
+                    eprintln!("拆除站点失败：{e}");
+                }
+            }
+            if let Some(b) = self.binding(new) {
+                if let Err(e) = self.command(b.target, "place", pos, b.place_args) {
+                    eprintln!("建立站点失败：{e}");
+                }
+            }
+        }
+    }
+
+    /// 按游戏毫秒推进全部站点。
+    pub fn advance(&mut self, ms: u64) -> Result<(), String> {
+        self.sim
+            .advance(ms)
+            .map(drop)
+            .map_err(|e| format!("站点推进失败：{e:?}"))
+    }
+
+    /// 站点世界的游戏时钟，毫秒。
+    pub fn now_ms(&self) -> u64 {
+        self.sim.now_ms()
+    }
+
+    /// 读某个站点系统的快照类型，例如各站点的视图表。
+    pub fn snapshot<S: Send + Sync + 'static>(&self) -> Option<&S> {
+        self.sim.snapshot::<S>().map(|(_, s)| s)
+    }
+
+    /// 存档：全部域落在 [`DOMAIN_PREFIX`] 命名空间。
+    ///
+    /// 运行时世界的命令账本按（玩家，操作号）去重，所以操作号计数也要随档，读回后不得重号。
+    pub fn save(&self, store: &mut dyn StateStore) -> Result<(), String> {
+        store
+            .write_state(&format!("{DOMAIN_PREFIX}ops"), &self.ops.to_le_bytes())
+            .map_err(|e| format!("{DOMAIN_PREFIX}ops：{e}"))?;
+        self.sim
+            .save(&mut Prefixed(store))
+            .map_err(|e| format!("{DOMAIN_PREFIX}：{e:?}"))
+    }
+
+    /// 读档。
+    pub fn load(&mut self, store: &mut dyn StateStore) -> Result<(), String> {
+        if let Some(bytes) = store
+            .read_state(&format!("{DOMAIN_PREFIX}ops"))
+            .map_err(|e| format!("{DOMAIN_PREFIX}ops：{e}"))?
+        {
+            let raw: [u8; 8] = bytes
+                .try_into()
+                .map_err(|_| format!("{DOMAIN_PREFIX}ops：长度错误"))?;
+            self.ops = u64::from_le_bytes(raw);
+        }
+        self.sim
+            .load(&mut Prefixed(store))
+            .map(drop)
+            .map_err(|e| format!("{DOMAIN_PREFIX}：{e:?}"))
+    }
+}
