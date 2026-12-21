@@ -146,6 +146,7 @@ fn serve_until_returns_after_stop_and_frees_the_port() {
     let svc = Arc::new(Services {
         view: Arc::new(FileSource::new(&path)),
         map: None,
+        commands: None,
     });
     let gw = Arc::new(Gateway::open(None).unwrap());
     let s2 = stop.clone();

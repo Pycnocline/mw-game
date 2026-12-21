@@ -146,6 +146,7 @@ impl WebConsole {
         let services = Arc::new(Services {
             view: Arc::new(EmptyOverview),
             map: Some(map.clone()),
+            commands: None,
         });
         let stop = Arc::new(AtomicBool::new(false));
         let flag = stop.clone();
