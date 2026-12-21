@@ -143,6 +143,11 @@ pub fn builtin() -> PackRegistry {
         manifest: mw_mod_thermal::MANIFEST,
         content: &NoContent,
     });
+    #[cfg(feature = "waypoints")]
+    entries.push(PackEntry {
+        manifest: mw_mod_waypoints::MANIFEST,
+        content: &NoContent,
+    });
     #[cfg(feature = "worldext")]
     entries.push(PackEntry {
         manifest: mw_mod_worldext::MANIFEST,

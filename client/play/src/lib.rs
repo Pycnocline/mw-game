@@ -12,6 +12,8 @@ mod actors_api;
 mod actors_ops;
 mod actors_reg;
 mod actors_view;
+#[cfg(feature = "factory")]
+mod sites_api;
 use mw_runtime::actors_save;
 mod admin;
 #[cfg(feature = "factory")]
@@ -105,6 +107,8 @@ mod output;
 mod overlap;
 #[cfg(feature = "factory")]
 mod plates;
+mod puzzle;
+mod utility;
 pub use overlap::FrameTiming;
 mod pack;
 mod pack_ctx;
@@ -197,6 +201,8 @@ pub use mw_factory_host::{
     GeneratorWindow, Industry, MachineWindow, PipeWindow, RecipeRow, TankCell, TankWindow,
     WindowState, FILTER_PREFIX, LIST_PREFIX,
 };
+#[cfg(feature = "husbandry")]
+pub use mw_mod_husbandry::{HusbandrySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK};
 pub use mw_runtime::profile::{SimMode, WorldProfile};
 pub use mw_runtime::{
     MissingPackPolicy, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,

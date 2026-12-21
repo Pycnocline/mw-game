@@ -33,10 +33,11 @@ reactor = ["dep:mw-mod-reactor"]
 research = ["dep:mw-mod-research"]
 settle = ["dep:mw-mod-settle"]
 survey = ["dep:mw-mod-survey"]
+waypoints = ["dep:mw-mod-waypoints"]
 thermal = ["dep:mw-mod-thermal"]
 worldext = ["dep:mw-mod-worldext", "dep:mw-content"]
 factory = ["fluidfield", "logistics", "machine", "power", "structure"]
-extras = ["automation", "chronicle", "claims", "culture", "diet", "drops", "economy", "endgame", "gates", "gear", "gridstore", "magic", "reactor", "research", "settle", "survey", "thermal", "worldext"]
+extras = ["automation", "chronicle", "claims", "culture", "diet", "drops", "economy", "endgame", "gates", "gear", "gridstore", "magic", "reactor", "research", "settle", "survey", "thermal", "waypoints", "worldext"]
 all = ["farm", "husbandry", "combat", "factory", "vault", "extras", "blocks"]
 
 [dependencies]
@@ -72,5 +73,6 @@ mw-mod-reactor = { workspace = true, optional = true }
 mw-mod-research = { workspace = true, optional = true }
 mw-mod-settle = { workspace = true, optional = true }
 mw-mod-survey = { workspace = true, optional = true }
+mw-mod-waypoints = { workspace = true, optional = true }
 mw-mod-thermal = { workspace = true, optional = true }
 mw-mod-worldext = { workspace = true, optional = true }

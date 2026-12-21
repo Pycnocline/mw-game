@@ -51,6 +51,7 @@ scenarios!(
     automation,
     settle,
     chronicle,
+    waypoints,
 );
 
 fn roundtrip(c: Scenario) {

@@ -94,6 +94,8 @@ impl PlayState {
                 ),
             }?;
             now = clock;
+            let mut state = state;
+            install_pack_sites(&mut state, registry)?;
             Some(state)
         } else {
             None
@@ -233,4 +235,23 @@ impl LocalState for PlayState {
         }
         failed
     }
+}
+
+/// 装配站点型玩法模块（基因实验室、蜂场）的宿主，与服务端同一份汇总。
+#[cfg(feature = "factory")]
+fn install_pack_sites(
+    state: &mut crate::factory_state::FactoryState,
+    registry: &mw_world::Registry,
+) -> Result<(), String> {
+    let packs = mw_packs::pack_sites();
+    let bindings: Vec<mw_factory_host::SiteBinding> = packs
+        .sites
+        .iter()
+        .map(|s| mw_factory_host::SiteBinding {
+            block: s.block,
+            target: s.target,
+            place_args: s.place_args,
+        })
+        .collect();
+    state.install_sites(&packs.modules, &bindings, registry)
 }

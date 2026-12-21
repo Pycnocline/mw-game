@@ -115,6 +115,21 @@ impl WaypointBook {
         }
     }
 
+    /// 下一个路标编号减一，即已发出的最大编号；存档恢复用。
+    pub fn last_id(&self) -> u32 {
+        self.next
+    }
+
+    /// 从存档恢复：编号须严格升序且不超过 `last_id`，否则返回 `None`。
+    pub fn restore(list: Vec<Waypoint>, last_id: u32) -> Option<Self> {
+        let ordered = list.windows(2).all(|w| w[0].id < w[1].id);
+        let bounded = list.iter().all(|w| w.id >= 1 && w.id <= last_id);
+        (ordered && bounded).then_some(WaypointBook {
+            list,
+            next: last_id,
+        })
+    }
+
     /// 全部路标。
     pub fn all(&self) -> &[Waypoint] {
         &self.list
