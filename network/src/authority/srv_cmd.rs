@@ -85,6 +85,8 @@ pub enum ServerCommand {
     /// 让发令玩家自己立即死亡：体征域判死，生存模式在同一次提交里放遗物箱并搬走背包。
     /// 同一操作号重试得到原回执，不再执行。需要 `give` 级权限。
     Kill,
+    /// 为发令玩家生成网页控制台配对码，回执消息里带码。需要 `web` 权限。
+    WebPair,
 }
 
 impl ServerCommand {
@@ -110,6 +112,10 @@ impl ServerCommand {
             "unban" => parse_unban(&parts[1..]),
             "whitelist" => parse_whitelist(&parts[1..]),
             "kill" => parse_kill(&parts[1..]),
+            "webpair" => {
+                ensure!(parts.len() == 1, "usage: /webpair");
+                Ok(Self::WebPair)
+            }
             other => bail!("unknown server command: {other}"),
         }
     }
@@ -123,6 +129,7 @@ impl ServerCommand {
             Self::Time(_) => CommandPerm::Time,
             Self::Weather(_) => CommandPerm::Weather,
             Self::Dim { .. } => CommandPerm::Dim,
+            Self::WebPair => CommandPerm::Web,
             Self::Kick { .. } | Self::Ban { .. } | Self::Unban { .. } | Self::Whitelist(_) => {
                 CommandPerm::Admin
             }

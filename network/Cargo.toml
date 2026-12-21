@@ -34,6 +34,11 @@ tokio = { version = "1", features = ["macros", "net", "io-util", "rt-multi-threa
 tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs"] }
 webpki-roots = "1"
 tempfile = "3"
+mw-console-gateway = { path = "../crates/mw-console-gateway" }
+mw-map = { path = "../crates/mw-map" }
+mw-map-world = { path = "../crates/mw-map-world" }
+mw-maptile = { path = "../crates/mw-maptile" }
+serde_json = "1"
 mw-session = { path = "../crates/mw-session" }
 mw-journal = { path = "../crates/mw-journal" }
 mw-wire = { path = "../crates/mw-wire" }

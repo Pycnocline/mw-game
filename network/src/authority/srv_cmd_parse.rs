@@ -13,6 +13,8 @@ pub(super) struct ServerWorldState {
     pub(super) teleport_revision: u64,
     /// 踢出、封禁和白名单命令回执的修订号。
     pub(super) admin_revision: u64,
+    /// 网页控制台的权威线程一侧；没开网页控制台时为空。
+    pub(super) web: Option<crate::web::Feed>,
 }
 
 pub(super) fn parse_setblock(args: &[&str]) -> Result<ServerCommand> {

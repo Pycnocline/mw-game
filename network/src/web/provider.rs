@@ -1,0 +1,59 @@
+//! 网关读世界的两个入口：地图提供者和总览视图。它们只读共享存储，不碰权威世界。
+
+use super::fog::FogStore;
+use mw_console_gateway::{MapProvider, ViewSource};
+use mw_map::Column;
+use mw_map_world::ColumnStore;
+use mw_maptile::FogMap;
+use serde_json::{json, Value};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
+
+/// 网页地图里主世界的名字。
+pub const DIM: &str = "overworld";
+
+/// 权威线程写、网关线程读的地图数据。
+pub struct ServerMap {
+    /// 已发布的地表列。
+    pub columns: Arc<ColumnStore>,
+    /// 各队伍到过的区块。
+    pub fog: Arc<FogStore>,
+    /// 数据变化计数，总览视图据此推送。
+    pub version: Arc<AtomicU64>,
+}
+
+impl MapProvider for ServerMap {
+    fn dimensions(&self) -> Vec<String> {
+        vec![DIM.to_owned()]
+    }
+    fn column(&self, dim: &str, x: i32, z: i32) -> Option<Column> {
+        (dim == DIM).then(|| self.columns.column(x, z)).flatten()
+    }
+    /// 队伍编号等于账户编号：每个玩家自成一队，直到服务端有真正的队伍表。
+    fn fog(&self, account: u64, dim: &str) -> Option<FogMap> {
+        Some(if dim == DIM {
+            self.fog.team(account)
+        } else {
+            FogMap::new()
+        })
+    }
+    fn layer(&self, _account: u64, _dim: &str, kind: &str) -> Option<Value> {
+        // 服务端暂时没有路标和领地数据，图层存在但为空。
+        matches!(kind, "waypoints" | "claims").then(|| json!([]))
+    }
+}
+
+/// 总览视图：版本号随地图数据变化，领地列表等服务端有数据源后再填。
+pub struct Overview {
+    /// 与 [`ServerMap::version`] 共用的计数。
+    pub version: Arc<AtomicU64>,
+}
+
+impl ViewSource for Overview {
+    fn version(&self) -> u64 {
+        self.version.load(Ordering::Relaxed)
+    }
+    fn overview(&self, _account: u64) -> Option<Value> {
+        Some(json!({"version": self.version(), "now_ms": 0, "territories": []}))
+    }
+}

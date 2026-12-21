@@ -16,6 +16,8 @@ pub enum CommandPerm {
     Weather,
     /// `/dim` 切换自己所在的维度。
     Dim,
+    /// `/webpair` 为自己生成网页控制台配对码。
+    Web,
     /// 管理员命令（`/kick`、`/ban`、`/unban`、`/whitelist`）。
     Admin,
 }
@@ -30,6 +32,7 @@ impl CommandPerm {
             "time" => Some(Self::Time),
             "weather" => Some(Self::Weather),
             "dim" => Some(Self::Dim),
+            "web" => Some(Self::Web),
             "admin" => Some(Self::Admin),
             _ => None,
         }
@@ -44,6 +47,7 @@ impl CommandPerm {
             Self::Time => "time",
             Self::Weather => "weather",
             Self::Dim => "dim",
+            Self::Web => "web",
             Self::Admin => "admin",
         }
     }

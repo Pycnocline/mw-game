@@ -5,6 +5,7 @@ use crate::authority::state::Mount;
 use crate::RequestError;
 use anyhow::anyhow;
 use mw_session::PlayerId;
+use std::path::PathBuf;
 use std::sync::Mutex;
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::Semaphore;

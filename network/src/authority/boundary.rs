@@ -13,6 +13,9 @@ use std::path::Path;
 
 /// 打开存档目录并在安全边界提交脏区块、会话账本与运行时系统域。
 pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
+    if let Some(web) = &st.srv_world.web {
+        web.shared().save();
+    }
     let names = st.block_names.iter().skip(1).map(String::as_str);
     let reg = block_registry(std::iter::once("base:air").chain(names))?;
     let mut store = DirStore::open(dir, &reg)?;

@@ -80,6 +80,7 @@ pub(super) async fn wait_shutdown(stop_file: Option<&Path>) -> Result<&'static s
 pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String]) -> Result<()> {
     let diag = diag::init();
     let (stop_file, stripped) = extract_stop_file(options)?;
+    let (web, stripped) = crate::web_cli::extract(&stripped)?;
     let mut publish = PublishOptions::default();
     let mut thread_auto = false;
     let mut missing_pack_policy = None;
@@ -152,6 +153,7 @@ pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String])
         cfg.missing_pack_policy = policy;
     }
     cfg.wildlife = Default::default();
+    cfg.web = web.map(|w| w.setup(world_dir)).transpose()?;
     let authority = AuthorityService::open(cfg)?;
     if !authority.dormant_packs().is_empty() {
         eprintln!(
@@ -167,6 +169,9 @@ pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String])
     let drain_limit = server.limiter().limits().shutdown_grace + Duration::from_secs(2);
     let local = server.local_addr();
     let pin = identity.fingerprint();
+    if let Some(web) = authority.web_addr() {
+        println!("WEB {web}");
+    }
     let b = authority.thread_budget();
     diag::log_info(&diag, &format!("live startup mode={mode:?}"));
     diag::log_info(&diag, &format!("live ready addr={local} spki={pin}"));

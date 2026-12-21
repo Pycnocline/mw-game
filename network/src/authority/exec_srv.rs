@@ -120,6 +120,7 @@ fn run_inner(
         }
         ServerCommand::Dim { dim } => run_dim(st, player, ticket, who, dim),
         ServerCommand::Kill => super::exec_kill::run_kill(st, player, ticket, who),
+        ServerCommand::WebPair => super::web_step::run_webpair(st, player),
         ServerCommand::Tp { pos } => {
             let rev = st
                 .srv_world
