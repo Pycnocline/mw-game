@@ -38,6 +38,7 @@ from pack_plants import plant_tiles
 from pack_terrain_hd import terrain_tiles_hd
 from pack_world_hd import world_tiles_hd
 from pack_site_hd import site_tiles_hd
+from pack_specialty import specialty_tiles
 from pack_frontier_hd import frontier_tiles_hd
 
 
@@ -57,6 +58,7 @@ def generate(out, size=16):
     legacy = {**terrain_tiles(), **extra_tiles(), **vault_tiles()}
     legacy.update(vault_tiles_native(size))
     legacy.update(plant_tiles(size))  # plants are drawn natively at every size
+    legacy.update(specialty_tiles(size))
     if size > TILE:  # terrain above 16 px is sampled finer, not enlarged
         legacy.update(terrain_tiles_hd(size))
         legacy.update(world_tiles_hd(size))
