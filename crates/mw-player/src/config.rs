@@ -18,6 +18,8 @@ pub struct PlayerConfig {
     pub step_height: f32,
     /// 全部移动速度的倍率，命令 /speed 改它。
     pub speed_scale: f32,
+    /// 装备给地面与游泳移动的倍率（疾行腰带），宿主每帧按穿戴写入。
+    pub gear_scale: f32,
     // 水平速度与加速度
     pub walk_speed: f32,
     pub sprint_speed: f32,
@@ -76,6 +78,7 @@ impl Default for PlayerConfig {
             eye_speed: 6.0,
             step_height: 0.6,
             speed_scale: 1.0,
+            gear_scale: 1.0,
             walk_speed: 4.3,
             sprint_speed: 5.6,
             crouch_speed: 1.4,

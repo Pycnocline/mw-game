@@ -2,7 +2,6 @@
 
 use crate::extra::ToolExtra;
 use crate::{codec, commands, GEAR_ID};
-use mw_gear::tools_accessory_slots::Loadout;
 use mw_gear::tools_modular_tools_3::KitLedger;
 use mw_gear::tools_tool_material_traits_later::TrainingDummy;
 use mw_gear::{builtin, MaterialTable, ToolState};
@@ -24,7 +23,6 @@ pub struct GearSystem {
     pub(crate) dirty: bool,
     pub(crate) queued: Vec<ToolEvent>,
     pub(crate) extras: BTreeMap<u32, ToolExtra>,
-    pub(crate) loadout: Loadout,
     pub(crate) kits: KitLedger,
     pub(crate) dummies: BTreeMap<u32, TrainingDummy>,
     pub(crate) later: crate::later::Later,
@@ -49,7 +47,6 @@ impl GearSystem {
             dirty: false,
             queued: Vec::new(),
             extras: BTreeMap::new(),
-            loadout: Loadout::default(),
             kits: KitLedger::default(),
             dummies: BTreeMap::new(),
             later: Default::default(),
@@ -186,7 +183,6 @@ impl System for GearSystem {
             tools,
             bags,
             lamps,
-            trinkets: crate::outfit::view(&self.loadout),
             dummies: crate::outfit::dummies(&self.dummies, self.now_ms),
             later: crate::later::view(&self.later, &self.table, self.now_ms),
         }

@@ -121,6 +121,7 @@ mod overlap;
 #[cfg(feature = "factory")]
 mod plates;
 mod puzzle;
+mod trinket_effects;
 mod utility;
 pub use overlap::FrameTiming;
 mod pack;

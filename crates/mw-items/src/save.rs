@@ -117,6 +117,9 @@ struct PlayerData {
     /// 合成格；只在非空时写出，旧存档没有这一项。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     grid: Option<InventoryData>,
+    /// 饰品槽；只在非空时写出。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    trinkets: Option<InventoryData>,
 }
 
 fn data_of(reg: &ItemRegistry, inv: &Inventory) -> InventoryData {
@@ -144,6 +147,12 @@ pub fn player_to_json(reg: &ItemRegistry, p: &crate::PlayerInv) -> String {
             .iter()
             .any(Option::is_some)
             .then(|| data_of(reg, &p.grid)),
+        trinkets: p
+            .trinkets
+            .slots()
+            .iter()
+            .any(Option::is_some)
+            .then(|| data_of(reg, &p.trinkets)),
     })
     .expect("玩家物品可序列化")
 }
@@ -181,6 +190,12 @@ pub fn player_from_json(reg: &ItemRegistry, text: &str) -> Result<crate::PlayerI
         p.grid = inv_of(reg, grid)?;
         if p.grid.len() != crate::player::GRID_SLOTS {
             return Err(DataError("合成格数量不对".into()));
+        }
+    }
+    if let Some(worn) = &data.trinkets {
+        p.trinkets = inv_of(reg, worn)?;
+        if p.trinkets.len() != crate::player_trinkets::TRINKET_SLOTS {
+            return Err(DataError("饰品槽数量不对".into()));
         }
     }
     p.select(data.selected);

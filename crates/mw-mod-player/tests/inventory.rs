@@ -157,3 +157,20 @@ fn sort_rules_merge_and_respect_locks() {
     assert!(run(&mut st, &intent(7, inv(InvKind::Sort, 0, 0, 9))).is_err());
     assert_eq!(held(&st, 20), Some(("stone".into(), 20)));
 }
+
+#[test]
+fn trinket_slots_are_reachable_through_the_section_op() {
+    let mut st = state_with(&[]);
+    let r = st.registry_arc();
+    let belt = stack(&r, "base:trinket_swift_belt_1", 1);
+    let mut core = PlayerCore::new(pose());
+    core.survival.cursor.0 = Some(belt);
+    st.insert(7, core, 0);
+    // 4 号格是腰带槽。
+    run(&mut st, &intent(7, inv(InvKind::Section, 4, 6, 0))).unwrap();
+    assert_eq!(st.core(7).unwrap().survival.trinkets.get(4), Some(belt));
+    run(&mut st, &intent(7, inv(InvKind::Section, 4, 6, 2))).unwrap();
+    let after = &st.core(7).unwrap().survival;
+    assert_eq!(after.trinkets.get(4), None);
+    assert_eq!(total(&st, 7, "base:trinket_swift_belt_1"), 1);
+}

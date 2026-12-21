@@ -60,6 +60,7 @@ impl VoxelGame {
         self.tick_hunger(&mut input, survival.as_deref_mut(), player_ms);
         crate::creative::prepare(&mut input, survival.as_deref());
         self.times.lap("hunger");
+        self.wear_effects(survival.as_deref());
         let out = {
             let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
             self.player.update(&view, &input, dt)

@@ -765,6 +765,7 @@ dependencies = [
 name = "mw-items"
 version = "0.2.0"
 dependencies = [
+ "mw-gear",
  "mw-payload",
  "serde",
  "serde_json",

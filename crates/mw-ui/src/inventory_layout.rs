@@ -2,6 +2,7 @@
 
 use mw_items::expand::UPGRADE_SLOTS;
 use mw_items::player::{HOTBAR, PLAYER_SLOTS};
+use mw_items::player_trinkets::TRINKET_SLOTS;
 
 use crate::draw::Rect;
 use crate::slots::{Region, Target};
@@ -28,7 +29,7 @@ pub(crate) fn layout(size: (f32, f32), dim: usize, capacity: usize, pack: usize)
     let left_w = grid_width(9);
     let side_w = grid_width(PACK_COLS);
     let left_h = 28.0 + dim as f32 * step + 14.0 + main_rows as f32 * step + 8.0 + SLOT_SIZE;
-    let side_h = 28.0 + 16.0 + step + 16.0 + step + 16.0 + pack_rows as f32 * step;
+    let side_h = 28.0 + 16.0 + step + 16.0 + step + 16.0 + step + 4.0 + pack_rows as f32 * step;
     let w = left_w + 16.0 + side_w + 2.0 * PAD;
     let h = left_h.max(side_h) + PAD + 4.0;
     let rect = Rect::new(
@@ -86,6 +87,12 @@ pub(crate) fn layout(size: (f32, f32), dim: usize, capacity: usize, pack: usize)
         Rect::new(sx + 3.0 * step, y, SLOT_SIZE, SLOT_SIZE),
         target(Region::Off, 0),
     ));
+    y += step + 8.0;
+    labels.push((sx, y - 2.0, "ui.inv.trinkets"));
+    y += 16.0;
+    for (i, r) in grid_rects(sx, y, TRINKET_SLOTS, 1).into_iter().enumerate() {
+        slots.push((r, target(Region::Trinket, i)));
+    }
     y += step + 4.0;
     for (i, r) in grid_rects(sx, y, PACK_COLS, pack_rows)
         .into_iter()

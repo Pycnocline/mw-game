@@ -11,6 +11,7 @@ pub mod item;
 pub mod lookup;
 pub mod payload;
 pub mod player;
+pub mod player_trinkets;
 pub mod recipe;
 pub mod recipe_data;
 pub mod save;

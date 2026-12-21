@@ -5,7 +5,7 @@ use mw_items::ItemRegistry;
 
 use crate::input::Button;
 use crate::slot_ops::{record, record_drag, SlotOp, KIND_CLICK};
-use crate::slots::{Containers, Drag, Target};
+use crate::slots::{Containers, Drag, Region, Target};
 
 pub(crate) fn finish_drag(
     reg: &ItemRegistry,
@@ -14,7 +14,8 @@ pub(crate) fn finish_drag(
     ops: &mut Vec<SlotOp>,
 ) {
     let region = d.cells[0].region;
-    if d.cells.len() == 1 {
+    // 饰品槽不参与拖动分配。
+    if d.cells.len() == 1 || region == Region::Trinket {
         click(reg, ctx, d.cells[0], d.button, ops);
     } else {
         let item = ctx.cursor().0.map(|c| c.item);
@@ -55,6 +56,9 @@ pub(crate) fn click(
     ops: &mut Vec<SlotOp>,
 ) {
     record(ops, t, KIND_CLICK, 0, u8::from(button == Button::Right));
+    if ctx.click_slot(reg, t) {
+        return;
+    }
     let allowed = ctx.cursor().0.is_none_or(|c| ctx.allows(t, c.item));
     let Some((inv, cur)) = ctx.parts(t.region) else {
         return;

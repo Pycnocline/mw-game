@@ -51,7 +51,7 @@ fn mods_scale_stats_and_take_highest_per_kind() {
 }
 
 #[test]
-fn light_trait_trinkets_and_mining_time() {
+fn light_trait_and_mining_time() {
     let mut s = GearSystem::empty();
     // 骨斧：效率 3 + 轻巧 1 = 4；硬度 1。
     run(&mut s, 0, "tool_craft 1 axe bone wood wood");
@@ -59,21 +59,9 @@ fn light_trait_trinkets_and_mining_time() {
     // 方块硬度值 8：8000 / 4 = 2000 毫秒。
     assert_eq!(num(run(&mut s, 0, "tool_dig 1 1 8")), 2000);
     assert!(s.command(0, b"tool_dig 1 2 8").is_err());
-    // 钢镐 效率 7；两枚挖掘戒指同类只取最高 30%：7 * 130 / 100 = 9。
+    // 钢镐 效率 7。
     run(&mut s, 0, "tool_craft 2 pickaxe steel wood wood");
     assert_eq!(num(run(&mut s, 0, "tool_dig 2 3 18")), 2572);
-    run(&mut s, 0, "trinket_equip base:trinket_miner_ring_1");
-    run(&mut s, 0, "trinket_equip base:trinket_miner_ring_3");
-    assert_eq!(num(run(&mut s, 0, "tool_dig 2 3 18")), 2000);
-    let t = s.snapshot().trinkets;
-    assert_eq!(t.effects, vec![("dig".to_string(), 30)]);
-    assert_eq!(t.covered, vec!["base:trinket_miner_ring_1".to_string()]);
-    // 戒指槽 2，已满；同一件不可重复；摘下后同类效果回落。
-    assert!(s
-        .command(0, b"trinket_equip base:trinket_miner_ring_2")
-        .is_err());
-    run(&mut s, 0, "trinket_unequip base:trinket_miner_ring_3");
-    assert_eq!(s.snapshot().trinkets.effects, vec![("dig".to_string(), 10)]);
 }
 
 #[test]
@@ -156,7 +144,6 @@ fn full_state_roundtrips() {
     run(&mut s, 0, "tool_craft 1 pickaxe steel wood wood");
     run(&mut s, 0, "tool_mod 1 reinforce 1");
     run(&mut s, 0, "tool_use 1 5");
-    run(&mut s, 0, "trinket_equip base:trinket_swift_belt_2");
     run(&mut s, 0, "tool_craft 2 sword nickel_steel wood wood");
     run(&mut s, 700, "dummy_hit 4 2 3");
     let r = s.restore(s.version(), &s.save()).unwrap();

@@ -33,6 +33,7 @@ ui.inv.clear = Clear
 ui.inv.upgrades = Harness & Cores
 ui.inv.back = Back Pack
 ui.inv.offhand = Offhand
+ui.inv.trinkets = Trinkets
 
 ui.machine.sort = Sort
 ui.machine.recipe_auto = Auto

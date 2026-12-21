@@ -146,7 +146,8 @@ impl Body {
             (_, _, true) => c.sprint_speed,
             _ => c.walk_speed,
         } * amount
-            * c.speed_scale;
+            * c.speed_scale
+            * c.gear_scale;
         let h = Vec2::new(self.vel.x, self.vel.z);
         let target = wish * speed;
         let h = if self.in_liquid {

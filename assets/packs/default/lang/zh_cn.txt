@@ -33,6 +33,7 @@ ui.inv.clear = 清空
 ui.inv.upgrades = 背带与增容核
 ui.inv.back = 背部收纳
 ui.inv.offhand = 副手
+ui.inv.trinkets = 饰品
 
 ui.machine.sort = 整理
 ui.machine.recipe_auto = 自动

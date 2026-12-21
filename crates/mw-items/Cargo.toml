@@ -6,6 +6,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+mw-gear.workspace = true
 mw-payload.workspace = true
 serde.workspace = true
 serde_json.workspace = true

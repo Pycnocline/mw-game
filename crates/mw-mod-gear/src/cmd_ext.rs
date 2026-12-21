@@ -1,23 +1,20 @@
-//! 工具改装、修补包、特性结算、训练木桩与饰品栏命令。
+//! 工具改装、修补包、特性结算、训练木桩命令。
 
 use crate::commands::{ensure_end, next_num};
 use crate::system::{GearSystem, ToolEvent};
-use mw_gear::tools_accessory_slots::trinket;
 use mw_gear::tools_modular_tools_3::{KitError, Mod};
 use mw_gear::tools_tool_material_traits_later::{attack_with, ore_drop};
 use mw_gear::{break_time_ms, Shape};
 
 type Parts<'a> = std::str::SplitAsciiWhitespace<'a>;
 
-const OPS: [&str; 8] = [
+const OPS: [&str; 6] = [
     "tool_mod",
     "kit_use",
     "tool_dig",
     "tool_attack",
     "tool_ore",
     "dummy_hit",
-    "trinket_equip",
-    "trinket_unequip",
 ];
 
 pub(crate) fn handles(op: &str) -> bool {
@@ -115,9 +112,10 @@ pub(crate) fn exec(
             if !sys.tools[&id].can_mine(&stats, level) {
                 return Err("工具已损坏或硬度等级不足".into());
             }
-            let eff = sys.loadout.dig_efficiency(stats.efficiency);
             wear_once(sys, id)?;
-            Ok(break_time_ms(value, eff).to_le_bytes().to_vec())
+            Ok(break_time_ms(value, stats.efficiency)
+                .to_le_bytes()
+                .to_vec())
         }
         "tool_attack" => {
             let id: u32 = next_num(parts, "id")?;
@@ -136,7 +134,7 @@ pub(crate) fn exec(
             d.damage_per_second(now_ms);
             Ok(damage.to_le_bytes().to_vec())
         }
-        "tool_ore" => {
+        _ => {
             let id: u32 = next_num(parts, "id")?;
             let ore = parts.next().ok_or("缺少矿石")?.to_string();
             let smelted = parts.next().ok_or("缺少熔炼产物（无则写 -）")?.to_string();
@@ -144,26 +142,6 @@ pub(crate) fn exec(
             let (_, traits) = sys.tool_stats(id)?;
             let smelted = (smelted != "-").then_some(smelted.as_str());
             Ok(ore_drop(&traits, &ore, smelted).as_bytes().to_vec())
-        }
-        "trinket_equip" => {
-            let id = parts.next().ok_or("缺少饰品")?;
-            ensure_end(parts)?;
-            let t = trinket(id).ok_or("未知饰品")?;
-            if sys.loadout.worn().iter().any(|w| w.id == id) {
-                return Err("该饰品已戴上".into());
-            }
-            sys.loadout.equip(t).map_err(|_| "该槽类的槽位已满")?;
-            sys.dirty = true;
-            Ok(Vec::new())
-        }
-        _ => {
-            let id = parts.next().ok_or("缺少饰品")?;
-            ensure_end(parts)?;
-            if !sys.loadout.unequip(id) {
-                return Err("该饰品未戴上".into());
-            }
-            sys.dirty = true;
-            Ok(Vec::new())
         }
     }
 }

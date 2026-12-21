@@ -50,6 +50,7 @@ fn only_covered_changed(pre: &PlayerInv, post: &PlayerInv) -> bool {
     probe.upgrades = pre.upgrades.clone();
     probe.back = pre.back.clone();
     probe.grid = pre.grid.clone();
+    probe.trinkets = pre.trinkets.clone();
     probe.locked = pre.locked.clone();
     probe == *pre
 }
