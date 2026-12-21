@@ -12,7 +12,7 @@ use std::sync::{Arc, RwLock};
 pub const CHEST_SLOTS: usize = 27;
 
 /// 箱子方块名与格数。`base:warehouse` 仅在工厂包登记了该方块时才会生效。
-pub(crate) const CHEST_KINDS: [(&str, usize); 9] = [
+pub(crate) const CHEST_KINDS: [(&str, usize); 13] = [
     ("base:chest", CHEST_SLOTS),
     ("base:chest_copper", 36),
     ("base:chest_iron", 54),
@@ -24,6 +24,11 @@ pub(crate) const CHEST_KINDS: [(&str, usize); 9] = [
     // 后期容器：展示箱 24 格、防爆柜 54 格（分片 logistics-misc-later）。
     ("base:chest_display", 24),
     ("base:chest_blast", 54),
+    // 缓冲箱 t0 至 t3：格数是 64 件一组的组数，排出由工厂线的缓冲箱宿主负责。
+    ("base:buffer_chest_t0", 1),
+    ("base:buffer_chest_t1", 2),
+    ("base:buffer_chest_t2", 4),
+    ("base:buffer_chest_t3", 9),
 ];
 
 /// 与背包共用同一种物品栈，附加数据只在本世界的表内比较。
@@ -164,6 +169,7 @@ pub type SharedChest = Arc<RwLock<Chest>>;
 pub struct Chests {
     pub(crate) guards: crate::container_edits::Guards,
     kinds: Vec<(BlockId, usize)>,
+    buffers: Vec<(BlockId, u8)>,
     pub(crate) items: Arc<mw_items::ItemRegistry>,
     chests: BTreeMap<BlockPos, SharedChest>,
 }
@@ -176,10 +182,22 @@ impl Chests {
                 .iter()
                 .filter_map(|&(name, n)| registry.lookup(name).map(|b| (b, n)))
                 .collect(),
+            buffers: (0..4u8)
+                .filter_map(|t| {
+                    registry
+                        .lookup(&format!("base:buffer_chest_t{t}"))
+                        .map(|b| (b, t))
+                })
+                .collect(),
             items,
             chests: BTreeMap::new(),
             guards: Default::default(),
         }
+    }
+
+    /// 这个方块是缓冲箱时返回它的档位（0 到 3）。
+    pub fn buffer_tier(&self, block: BlockId) -> Option<u8> {
+        self.buffers.iter().find(|b| b.0 == block).map(|b| b.1)
     }
 
     /// 箱子与背包共用的物品表。

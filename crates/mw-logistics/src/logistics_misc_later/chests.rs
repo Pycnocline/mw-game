@@ -28,7 +28,8 @@ pub const BUFFER_GROUPS: [usize; 4] = [1, 2, 4, 9];
 pub const BUFFER_PER_S: [u32; 4] = [4, 8, 16, 32];
 /// Items in one buffer group.
 pub const BUFFER_GROUP_ITEMS: u32 = 64;
-const BUFFER_TICK_MS: u64 = 250;
+/// Milliseconds between two buffer chest releases.
+pub const BUFFER_TICK_MS: u64 = 250;
 
 /// The vacuum chest: pulls dropped items from nearby, never throws any out.
 #[derive(Clone, Debug)]
