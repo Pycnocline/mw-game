@@ -7,7 +7,7 @@ python3 -B tools/run_scale_bench.py            # 默认档，CI 机器上不超�
 python3 -B tools/run_scale_bench.py --full     # 追加修复前仍可跑的更高档
 ```
 
-产物在 `target/scale-bench/`：`scale-curve.json`（`mw-game/scale-curve/v1`）、`scale-slope.json`、`report.md`、`mem-slope.jsonl`。
+产物在 `target/scale-bench/`：`scale-curve.json`（`mw-game/scale-curve/v1`）、`scale-slope.json`、`report.md`、`mem-slope.jsonl`、`mixed-factory.json`、`mixed-factory-no-storage.json`。
 
 ## 规模曲线
 
@@ -23,6 +23,24 @@ python3 -B tools/run_scale_bench.py --full     # 追加修复前仍可跑的更�
 - 安全上限写在报告的 `cap_note`：长干线和储能柜的布置随规模明显变慢，网络单帧有体积上限。
 - `tools/check_scale_slope.py` 读取报告，给出分配次数和耗时的分段斜率（低段 `s_low`、高段 `s_high`）与曲率 `Δs`。1 表示线性，2 表示平方。分配次数为主信号。默认只报告；加 `--fail-above` 才失败。
 - 尚未覆盖：管道与流体、熔炉、井、多方块。它们需要世界内容注册，另开 Issue 补档。
+
+## 混合工厂
+
+`apps/mw-headless/examples/mixed_factory.rs` 经生产宿主（`mw-factory-host`）布置一座异构工厂：一张电网，多种机器与配方，带分叉口的物品管线，电池。默认 1k、10k 台，`--full` 加 100k；线程数 1、2、4、8。有电池和无电池（`--no-storage`）各跑一遍，因为储能会改变电网走哪条求解路径。
+
+```bash
+cargo run --release --locked -p mw-headless --example mixed_factory -- --sizes 1000,10000 --check
+```
+
+每步 50 毫秒游戏时间，分项记录中位数、P99 和最大值：`events`（喂事件与重建检查）、`orders`、`solve`（电网求解）、`event_limits`、`logistics`、`advance`、`total`，另记存档耗时与字节数。分项来自生产推进自带的阶段通知。
+
+回归门禁只用不随机器快慢变化的量：
+
+- 同一规模下各线程数的存档域字节摘要必须一致。
+- 单线程每步分配次数随机器数的增长指数不超过 1.3。
+- 物流线要有货物在途或已入箱，防止场景没跑起来还照样通过。
+
+耗时只记录，不设门禁。
 
 ## 内存斜率短测
 

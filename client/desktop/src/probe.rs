@@ -88,7 +88,7 @@ pub fn draw_times(t: mw_graphics::DrawTimes) {
 /// 一帧 `update` 总耗时里不在这些部分里的，如打开界面、手持物品的使用。
 pub fn step_times(parts: &[(&'static str, std::time::Duration)], total: std::time::Duration) {
     let Some(d) = get() else { return };
-    const NAMES: [(&str, &str); 19] = [
+    const NAMES: [(&str, &str); 20] = [
         ("input", "update.input"),
         ("hunger", "update.hunger"),
         ("player", "update.player"),
@@ -103,6 +103,7 @@ pub fn step_times(parts: &[(&'static str, std::time::Duration)], total: std::tim
         ("industry.orders", "update.industry.orders"),
         ("industry.solve", "update.industry.solve"),
         ("industry.event_limits", "update.industry.event_limits"),
+        ("industry.clients", "update.industry.clients"),
         ("industry.advance", "update.industry.advance"),
         ("events.machines", "update.events.machines"),
         ("disks", "update.disks"),
