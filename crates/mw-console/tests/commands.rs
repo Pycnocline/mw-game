@@ -42,6 +42,7 @@ fn exhaustive_command_roles_and_roundtrips() {
                 recipe: "gear".into(),
                 qty: 10,
                 deadline_ms: None,
+                desk: None,
             },
             Operate,
         ),

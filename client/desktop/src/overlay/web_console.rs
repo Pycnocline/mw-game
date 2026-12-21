@@ -4,6 +4,8 @@
 //! 游戏线程每帧最多把少量区块列的地表写进共享的 [`ColumnStore`]，网关线程只读这份存储，
 //! 不碰世界，也不会让世界生成新区块。配对码在启动时打印到标准错误，5 分钟内有效。
 
+mod orders;
+
 use mw_console_gateway::{
     serve_until, Gateway, MapProvider, MapService, ServeConfig, Services, ViewSource,
 };
@@ -91,6 +93,7 @@ pub struct WebConsole {
     last_tick: Instant,
     last_scan: Option<Instant>,
     stop: Arc<AtomicBool>,
+    orders: Arc<orders::Orders>,
     /// 已探索地表的存档位置，单机才有。
     file: Option<PathBuf>,
     dirty: bool,
@@ -143,10 +146,14 @@ impl WebConsole {
             .map_err(|e| format!("{e:?}"))?;
         eprintln!("网页控制台 http://{addr}/  配对码 {code}（5 分钟内有效，只能用一次）");
         let gw = gateway.clone();
+        let orders = Arc::new(orders::Orders::default());
         let services = Arc::new(Services {
             view: Arc::new(EmptyOverview),
             map: Some(map.clone()),
-            commands: None,
+            commands: Some(Arc::new(orders::OrderSink {
+                orders: orders.clone(),
+                account: ACCOUNT,
+            })),
         });
         let stop = Arc::new(AtomicBool::new(false));
         let flag = stop.clone();
@@ -164,6 +171,7 @@ impl WebConsole {
             last_tick: Instant::now(),
             last_scan: None,
             stop,
+            orders,
             file,
             dirty: false,
             last_save: Instant::now(),
@@ -179,6 +187,11 @@ impl WebConsole {
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| d.as_millis() as u64);
         self.gateway.issue_code(ACCOUNT, now).ok()
+    }
+
+    /// 游戏线程每帧调用：执行网页排进来的请求桌订单。
+    pub fn run_orders(&self, game: &mut VoxelGame) {
+        self.orders.run(game);
     }
 
     /// 每帧调用。自己限速：约每 100 毫秒发布几列，每 2 秒重新列一遍已加载区块。
@@ -249,3 +262,6 @@ fn load(file: Option<&std::path::Path>) -> ColumnStore {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(all(test, feature = "factory"))]
+mod tests_orders;

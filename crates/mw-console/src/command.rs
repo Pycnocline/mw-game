@@ -25,9 +25,13 @@ pub enum ConsoleCommand {
         label: String,
     },
     PlaceOrder {
+        /// 制作处理器下单时是配方名；请求桌下单时是要的物品键。
         recipe: String,
         qty: u32,
         deadline_ms: Option<u64>,
+        /// 请求桌的方块坐标。宿主核对该桌属于指令范围内的队伍；缺省表示不指定。
+        #[serde(default)]
+        desk: Option<[i32; 3]>,
     },
     CancelOrder {
         order: u64,

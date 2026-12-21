@@ -234,6 +234,13 @@ impl Overlay {
         self.chat.restrict_privileged = !ok;
     }
 
+    /// 每帧一次，需要可写的游戏：执行网页排进来的订单。
+    pub fn run_web_orders(&mut self, game: &mut mw_play::VoxelGame) {
+        if let Some(web) = &self.web {
+            web.run_orders(game);
+        }
+    }
+
     /// 每帧一次：同步环境时钟，刷新地图缓存。帧率由窗口按实际展示间隔提供。
     pub fn update(&mut self, game: &mw_play::VoxelGame, _dt: f32, now: f64, _paused: bool) {
         self.now = now;
