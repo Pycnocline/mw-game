@@ -33,7 +33,7 @@ impl LogisticsSystem {
                 .iter()
                 .position(|l| (l.src_pos, l.dst_pos) == (src, dst))
                 .ok_or("流体线不存在")?;
-            let mut old = self.fluid_links.remove(i);
+            let mut old = self.take_fluid_link(i);
             if let Some((kind, amount)) = old.link.line.drain() {
                 let mut source = old.link.src.write().unwrap_or_else(|e| e.into_inner());
                 let left = amount - source.fill(kind, amount).unwrap_or(0);

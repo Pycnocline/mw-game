@@ -57,7 +57,7 @@ fn build(
             })
             .collect();
         let set = if polling {
-            LinkSet::polling(items)
+            LinkSet::polling(items, Vec::new())
         } else {
             LinkSet::new(items, Vec::new())
         };

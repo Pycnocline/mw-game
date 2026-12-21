@@ -78,13 +78,6 @@ fn volume(t: &TankDiag) -> u64 {
 }
 
 impl LogisticsSystem {
-    fn fluid_in_transit(&self) -> u64 {
-        self.fluid_links
-            .iter()
-            .map(|e| u64::from(e.link.line.in_transit()))
-            .sum()
-    }
-
     pub(super) fn full_snapshot(&self) -> LogisticsSnapshot {
         let chests: Vec<_> = self.chests.iter().map(|(&pos, c)| c.view(pos)).collect();
         let tanks: Vec<_> = self.tanks.iter().map(|(&pos, t)| t.view(pos)).collect();
@@ -102,7 +95,7 @@ impl LogisticsSystem {
                 .map(|e| u64::from(e.link.line.in_transit()))
                 .sum(),
             fluid_stored_ml: tanks.iter().map(volume).sum(),
-            fluid_in_transit_ml: self.fluid_in_transit(),
+            fluid_in_transit_ml: self.flow.in_transit,
             tag_count: self.tags.entries().count(),
             chests,
             tanks,
@@ -165,7 +158,7 @@ impl LogisticsSystem {
             view.items_in_transit = self.schedule.in_transit;
         }
         if changes.fluid_moved {
-            view.fluid_in_transit_ml = self.fluid_in_transit();
+            view.fluid_in_transit_ml = self.flow.in_transit;
         }
         view.now_ms = self.now_ms;
         view.chest_count = self.chests.len();

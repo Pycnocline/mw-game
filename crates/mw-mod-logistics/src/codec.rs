@@ -56,7 +56,13 @@ pub(crate) fn encode_system(s: &LogisticsSystem) -> Vec<u8> {
             }
         }
     }
-    super::link_codec::encode_links(&mut w, &s.item_links, &s.fluid_links, s.schedule.settled_ms);
+    super::link_codec::encode_links(
+        &mut w,
+        &s.item_links,
+        &s.fluid_links,
+        s.schedule.settled_ms,
+        &s.flow,
+    );
     w.bytes(&encode_tags(&s.tags))
         .bytes(&encode_looks(&s.looks));
     w.finish()

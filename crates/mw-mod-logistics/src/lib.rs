@@ -9,6 +9,7 @@
 
 mod cmd;
 mod codec;
+mod flow;
 mod link_codec;
 mod remove;
 pub mod site;
