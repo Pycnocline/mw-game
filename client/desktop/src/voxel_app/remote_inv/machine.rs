@@ -21,7 +21,7 @@ pub(super) struct MachineSync {
     /// 已经问过服务端、等着开窗的机器。
     awaiting: Option<BlockPos>,
     /// 窗口里发过命令，等命令落定后重新取一次服务端内容。
-    dirty: bool,
+    pub(super) dirty: bool,
     /// 距上次刷新过去的毫秒。
     since_ms: f32,
     /// 右键的方块服务端说不是机器：改发一次“使用方块”，由服务端判定有没有处理者。
@@ -85,7 +85,9 @@ pub(super) fn forward(session: &NetSession, vui: &mut VoxelUi, inv: &mut RemoteI
         return;
     }
     let Some(pos) = vui.open_machine_pos() else {
-        inv.machine = MachineSync::default();
+        if inv.machine.awaiting.is_none() {
+            inv.machine = MachineSync::default();
+        }
         return;
     };
     inv.machine.since_ms += dt * 1000.0;
@@ -149,6 +151,7 @@ impl Play {
 
     /// 机器窗口查询失败。
     pub(in crate::voxel_app) fn on_machine_failed(&mut self, pos: [i32; 3], error: &str) {
+        self.vui.close_lock_target(pos);
         self.remote_inv
             .machine_failed(BlockPos::new(pos[0], pos[1], pos[2]));
         self.push_notice(tr_args("desk.net.machine_failed", &[("error", error)]));

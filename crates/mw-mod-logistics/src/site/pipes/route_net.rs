@@ -63,7 +63,9 @@ impl Pipes {
             };
             let store = match factory.machines.machine_at(found.source) {
                 Some(id) => factory.machine_face_range(id, 0),
-                None => chests.chest_endpoint(world, found.source).map(|(_, s)| s),
+                None => {
+                    crate::site::endpoint::open(chests, world, found.source, cell).map(|(_, s)| s)
+                }
             };
             let Some(store) = store else { continue };
             let links = found

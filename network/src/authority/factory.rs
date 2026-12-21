@@ -4,7 +4,7 @@
 //! 区块修订变了就逐格比对写入，由 `World` 自己产生方块事件，再交给 `FactoryState`。
 //! 规则与单机共用 `mw-factory-host`，这里只做喂事件、推进与存取存档域。
 //! 每个维度各有一份工厂宿主（见 `DimSlot`），日志域名额外维度带 `@维度标识`（窗口命令的日志域见 `factory/domain.rs`）；退回的货物排队后每刻提交一堆给掉落域（见 `factory_step`），流体只记数；
-//! 底座箱子尚未接入物流端点。
+//! 底座箱子每刻经缓存与物品管同步，储罐直接共用窗口的存储。
 
 use super::terrain::TerrainSnapshot;
 use anyhow::{anyhow, Result};
@@ -157,9 +157,10 @@ impl FactoryHost {
     pub(super) fn sync_world(&mut self, snap: &TerrainSnapshot, revs: &BTreeMap<[i32; 3], u64>) {
         self.sync(snap, revs);
         let events = self.mirror.drain_events();
-        let dropped = self
-            .state
-            .on_events(&self.mirror, &events, &mut self.containers);
+        // 服务端同单机一样，箱子由宿主提供，液管直连窗口和存档使用的储罐。
+        let dropped =
+            self.state
+                .on_events_with_chests(&self.mirror, &events, &events, &mut self.containers);
         for d in &dropped {
             self.lost_fluids += d.fluids.len() as u64;
             for &(id, count) in &d.items {
@@ -192,6 +193,7 @@ impl FactoryHost {
         now_ms: u64,
         server: &mut mw_mod_containers::Containers,
     ) -> Result<bool> {
+        self.bind_locks(&server.locks);
         self.sync_chests
             .clear_removed(&self.containers, &chest_source::ServerChests(server));
         self.sync_world(snap, revs);
@@ -269,6 +271,8 @@ mod clock_tests;
 mod domain_tests;
 #[cfg(test)]
 mod exec_tests;
+#[cfg(test)]
+mod locked_tank_tests;
 #[cfg(test)]
 mod look_tests;
 #[cfg(test)]

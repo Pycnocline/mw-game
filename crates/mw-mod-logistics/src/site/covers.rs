@@ -199,6 +199,7 @@ impl Covers {
                 chests,
                 world,
                 pos,
+                other,
                 (!cfg.pull).then_some(self.item_count),
             ) else {
                 continue;
@@ -208,6 +209,7 @@ impl Covers {
                 chests,
                 world,
                 other,
+                pos,
                 cfg.pull.then_some(self.item_count),
             ) else {
                 continue;
@@ -244,10 +246,11 @@ fn open<C: ChestAccess>(
     chests: &mut C,
     world: &World,
     pos: BlockPos,
+    device: BlockPos,
     source: Option<u32>,
 ) -> Option<Shared<dyn ItemStore>> {
     if let Some(id) = factory.machines.machine_at(pos) {
         return factory.machine_face_range(id, source.unwrap_or(0));
     }
-    chests.chest_endpoint(world, pos).map(|(_, store)| store)
+    super::endpoint::open(chests, world, pos, device).map(|(_, store)| store)
 }

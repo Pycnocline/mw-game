@@ -130,6 +130,7 @@ fn run() -> Result<bool, String> {
     let mut router = routing::build(&mut game)?;
     let bin = disposal::build(&mut game)?;
     let sink = disposal::sink(&mut game)?;
+    let mut locked = mw_showcase::locks::build(&mut game)?;
     let mut oven = kiln::build(&mut game)?;
     let mut foundry = smelting::build(&mut game)?;
     let mut disks = vault::build(&mut game)?;
@@ -195,6 +196,7 @@ fn run() -> Result<bool, String> {
     atoms.lines.extend(reactors::verify(&mut game)?);
     // 调度分区最后核对：它要推进游戏时间，放前面会改变冶炼分区核对时的炉况。
     router.lines.extend(routing::verify(&mut game)?);
+    locked.lines.extend(mw_showcase::locks::verify(&mut game)?);
     lap("verify");
     big.lines
         .extend(mega::sample(&mut game, &mods, 25, "读档后：")?);
@@ -203,8 +205,8 @@ fn run() -> Result<bool, String> {
     lap("save2");
     drop(game);
     let zones = [
-        zone, fluids, bees, yard, ranch, range, field, belt, sorter, router, bin, sink, oven,
-        foundry, disks, burners, atoms, big,
+        zone, fluids, bees, yard, ranch, range, field, belt, sorter, router, bin, sink, locked,
+        oven, foundry, disks, burners, atoms, big,
     ];
     let pending: Vec<String> = cov
         .pending

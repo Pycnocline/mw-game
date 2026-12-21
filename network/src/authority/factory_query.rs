@@ -56,13 +56,24 @@ pub(super) fn answer(
     ticket: &[u8; 32],
     pos: [i32; 3],
 ) -> Result<MachineSnapshot> {
-    st.grants
+    let (player, _) = st
+        .grants
         .authorize(ticket, super::command::chunk_of_block(&pos))
         .context("machine access denied")?;
+    let locks = &st.chests.containers.locks;
+    anyhow::ensure!(locks.allows(pos, player.0), "容器已上锁");
     Ok(match &st.factory {
         Some(host) => MachineSnapshot {
             revision: host.rev(),
-            data: host.window_data(pos),
+            data: host
+                .window_for(pos, |p| locks.allows(p, player.0))
+                .map(|data| {
+                    if let Some(row) = locks.get(pos) {
+                        row.owner_window(data, player.0)
+                    } else {
+                        data
+                    }
+                }),
         },
         None => MachineSnapshot {
             revision: 0,

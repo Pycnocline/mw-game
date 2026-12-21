@@ -1,6 +1,6 @@
 //! `Wiring` 的实现：按操作与域分派到各操作模块。
 
-use crate::base::{apply, brk, inv, output, pickup, throw, use_block};
+use crate::base::{apply, brk, inv, locks, output, pickup, throw, use_block};
 use crate::base::{BasePlans, BaseStages, BaseViews};
 use crate::reach::{check_aim, Sight};
 use crate::table::{CONTAINERS, DROPS, PLAYER, TERRAIN};
@@ -24,7 +24,22 @@ impl<'a> Wiring for BaseWiring<'a> {
 
     fn guard(&self, views: &BaseViews<'a>, req: &Request) -> Result<(), Reject> {
         let (target, mode) = match req.action {
-            Action::Break { pos, .. } | Action::Container { pos, .. } => (pos, Sight::Block),
+            Action::Break { pos, .. } => {
+                if views.containers.access(pos).is_some_and(|a| a.locked()) {
+                    return Err(Reject::Invalid("须由所有者先取下容器锁"));
+                }
+                (pos, Sight::Block)
+            }
+            Action::Container { pos, .. } => {
+                if views
+                    .containers
+                    .access(pos)
+                    .is_some_and(|a| !a.allows(req.player))
+                {
+                    return Err(Reject::Invalid("容器已上锁"));
+                }
+                (pos, Sight::Block)
+            }
             Action::UseBlock { pos, face, .. } => {
                 let target = use_block::offset(pos, face)?;
                 // 放进可替换的方块（草丛之类，射线会停在它身上）时，射线首个命中就是目标格。
@@ -60,7 +75,8 @@ impl<'a> Wiring for BaseWiring<'a> {
                 brk::check_terrain(v, who, *pos, *face, plans)
             }
             (DROPS, Action::Break { pos, face }) => brk::check_drops(v, who, *pos, *face, plans),
-            (CONTAINERS, Action::Break { pos, .. }) => brk::check_containers(v, *pos, plans),
+            (CONTAINERS, Action::Break { pos, .. }) => locks::remove(v, *pos, plans),
+            (CONTAINERS, Action::UseBlock { .. }) => locks::place(v, who, plans),
             (PLAYER, Action::UseBlock { hand, .. }) => {
                 use_block::check_player(v, who, *hand, plans)
             }
@@ -89,6 +105,15 @@ impl<'a> Wiring for BaseWiring<'a> {
             (PLAYER, Action::Pickup { drop_id }) => pickup::check_player(v, who, *drop_id, plans),
             (DROPS, Action::Pickup { drop_id }) => pickup::check_drops(v, *drop_id, plans),
             (PLAYER, Action::Inv(op)) => inv::check_inv(v, who, op, plans),
+            (_, Action::Container { pos, op })
+                if (locks::INSTALL..=locks::UNINSTALL).contains(&op.kind) =>
+            {
+                if domain == CONTAINERS {
+                    locks::change(v, who, *pos, op, plans)
+                } else {
+                    locks::player(v, who, op.kind, plans)
+                }
+            }
             (CONTAINERS, Action::Container { pos, op }) => {
                 inv::check_boxes(v, who, *pos, op, plans)
             }

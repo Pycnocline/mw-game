@@ -20,6 +20,7 @@ mod cursor;
 pub mod disposal;
 mod inv;
 pub(crate) mod keys;
+pub mod locks;
 mod output;
 mod pickup;
 pub(crate) mod player_ops;

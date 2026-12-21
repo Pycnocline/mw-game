@@ -78,6 +78,10 @@ impl ChestHost {
             containers.disposals =
                 Disposals::decode(&bytes, containers.items()).map_err(anyhow::Error::msg)?;
         }
+        if let Some(bytes) = store.read_state(mw_mod_containers::LOCKS_STATE)? {
+            containers.locks = mw_mod_containers::Locks::decode(&bytes)
+                .map_err(|e| anyhow!("容器锁存档损坏：{e}"))?;
+        }
         if let Some(bytes) = store.read_state(super::chests_furnace::FURNACES_STATE)? {
             containers
                 .decode_furnaces(&bytes)
@@ -137,7 +141,7 @@ impl ChestHost {
 
     /// 放置了带容器的方块（箱子）时，把创建空容器补进同一次提交的差量。
     ///
-    /// base 的使用方块操作表只改玩家与地形，容器创建由宿主在核对通过后补上。
+    /// 动作已核对放置和归属，空槽位由宿主一并补上。
     /// 该坐标已有容器（方块被其他途径移除后遗留）时沿用它，不覆盖里面的东西。
     pub(super) fn create_placed(
         &self,
@@ -146,7 +150,11 @@ impl ChestHost {
         stage: &mut ContainersStage,
     ) -> Result<()> {
         for &(pos, block) in placed {
-            if table.spec(block).is_none_or(|s| s.container.is_none()) {
+            let Some(spec) = table.spec(block) else {
+                continue;
+            };
+            let slots = mw_mod_containers::lock_slots(&spec.name);
+            if spec.container.is_none() && slots.unwrap_or(0) == 0 {
                 continue;
             }
             let snap = self.snap(&[pos]);
@@ -158,7 +166,11 @@ impl ChestHost {
             let intent = Intent::Create {
                 pos,
                 kind: if furnace { Kind::Furnace } else { Kind::Chest },
-                slots: if furnace { FURNACE_SLOTS } else { CHEST_SLOTS } as u32,
+                slots: if furnace {
+                    FURNACE_SLOTS
+                } else {
+                    slots.unwrap_or(CHEST_SLOTS)
+                } as u32,
             };
             let checked = ContainersDomain::check(&snap, &intent)
                 .map_err(|r| anyhow!("create rejected: {r:?}"))?;
@@ -212,6 +224,8 @@ impl ChestHost {
             .encode()
             .map_err(anyhow::Error::msg)?;
         store.write_state(mw_mod_containers::disposal::DISPOSAL_STATE, &records)?;
+        let locks = self.containers.locks.encode().map_err(|e| anyhow!(e))?;
+        store.write_state(mw_mod_containers::LOCKS_STATE, &locks)?;
         store.write_state(CHESTS_STATE, &bytes)?;
         store.write_state(CHESTS_REV_STATE, &self.rev.to_le_bytes())?;
         Ok(Some(self.rev))

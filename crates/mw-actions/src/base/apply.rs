@@ -29,6 +29,9 @@ pub(crate) fn apply_domain(
             if let Some(plan) = &plans.disposal {
                 stages.containers.set_disposal(plan.pos, plan.site.clone());
             }
+            if let Some((pos, row)) = &plans.access {
+                stages.containers.set_access(*pos, row.clone());
+            }
             if let Some(plan) = &plans.containers {
                 ContainersDomain::apply(views.containers, &mut stages.containers, plan)?;
             }

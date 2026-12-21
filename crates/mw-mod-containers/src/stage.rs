@@ -21,13 +21,21 @@ pub enum Write {
     Furnace(Vec<Slot>),
 }
 
+type AccessUpdate = ([i32; 3], Option<std::sync::Arc<crate::Access>>);
+
 /// 容器域的暂存差量，可编码。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ContainersStage {
+    pub(crate) access: Option<AccessUpdate>,
     pub(crate) writes: BTreeMap<[i32; 3], Write>,
 }
 
 impl ContainersStage {
+    /// 一次方块动作至多改一个箱罐的归属或名单；与同格槽位共用一次修订。
+    pub fn set_access(&mut self, pos: [i32; 3], row: Option<crate::Access>) {
+        self.access = Some((pos, row.map(Into::into)));
+    }
+
     /// 该坐标上的写入。
     pub fn write(&self, pos: [i32; 3]) -> Option<&Write> {
         self.writes.get(&pos)
@@ -51,7 +59,18 @@ impl ContainersStage {
 const VERSION: u8 = 1;
 
 fn encode_into(stage: &ContainersStage, out: &mut Vec<u8>) -> Result<(), String> {
-    out.push(VERSION);
+    if let Some((pos, row)) = &stage.access {
+        out.push(2);
+        for v in pos {
+            out.extend(v.to_le_bytes());
+        }
+        out.push(u8::from(row.is_some()));
+        if let Some(row) = row {
+            row.write(out);
+        }
+    } else {
+        out.push(VERSION);
+    }
     out.extend(len(stage.writes.len())?);
     for (pos, write) in &stage.writes {
         for v in pos {
@@ -81,7 +100,7 @@ fn encode_into(stage: &ContainersStage, out: &mut Vec<u8>) -> Result<(), String>
 
 impl Stage for ContainersStage {
     fn is_empty(&self) -> bool {
-        self.writes.is_empty()
+        self.writes.is_empty() && self.access.is_none()
     }
 
     /// 编码。差量来自已核对的计划，不会超限；超限视为程序错误。
@@ -93,10 +112,20 @@ impl Stage for ContainersStage {
 
     fn decode(bytes: &[u8]) -> Result<Self, String> {
         let mut r = Reader(bytes);
-        if r.take(1)?[0] != VERSION {
-            return Err("不支持的暂存差量版本".into());
-        }
         let mut stage = Self::default();
+        match r.take(1)?[0] {
+            VERSION => {}
+            2 => {
+                let pos = r.pos()?;
+                let next = match r.take(1)?[0] {
+                    0 => None,
+                    1 => Some(crate::Access::read(&mut r)?),
+                    _ => return Err("无效锁记录".into()),
+                };
+                stage.set_access(pos, next);
+            }
+            _ => return Err("不支持的暂存差量版本".into()),
+        }
         for _ in 0..r.word()? {
             let pos = r.pos()?;
             let write = match r.take(1)?[0] {

@@ -125,7 +125,7 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-research` | `mw-runtime`、`mw-research` |
 | `mw-mod-diet` | `mw-runtime`、`mw-diet` |
 | `mw-mod-gear` | `mw-runtime`、`mw-gear`、`mw-wear` |
-| `mw-mod-containers` | `mw-runtime`、`mw-items`、`mw-logistics`（手动弃置规则） |
+| `mw-mod-containers` | `mw-runtime`、`mw-items`、`mw-logistics`（手动弃置与容器锁规则） |
 | `mw-mod-vitals` | `mw-runtime`、`mw-vitals` |
 | `mw-mod-economy` | `mw-runtime`、`mw-economy` |
 | `mw-mod-terrain` | `mw-runtime`、`mw-sandbox`、`mw-world` |

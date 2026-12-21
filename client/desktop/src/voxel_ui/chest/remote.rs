@@ -49,7 +49,9 @@ impl VoxelUi {
                 self.open_furnace(game, pos);
             }
         } else {
+            let (access, data) = mw_play::LockWindow::window(data)?;
             game.install_remote_chest(pos, data)?;
+            self.lock.open(pos, false, access);
             if open {
                 self.open_chest(game, pos);
             }

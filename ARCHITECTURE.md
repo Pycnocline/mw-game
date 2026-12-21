@@ -113,7 +113,7 @@
 - `mw-mod-research` 是研究解锁图与能级成长接线模块，在 `mw-runtime` 中托管研究拓扑加载、研究台队列与样品扣料、算力按刻推进、能级门禁校验及 `ResearchUnlocked` 事件。
 - `mw-mod-diet` 是饮食与厨房协同接线模块，在 `mw-runtime` 中驱动玩家饥饿与四类营养时间衰减、菜品多样性阶梯加成、本地厨房原子规划扣料与 `MealEaten`/`DishCooked` 事件。
 - `mw-mod-gear` 是组装工具、扩展背包与夜间照明接线模块，在 `mw-runtime` 中管理工具锻造与磨损修复、背包扩容过滤吸附、泛光灯能耗积分与暗度档位切换及 `ToolEvent` 事件。
-- `mw-mod-containers` 是箱子与遗物箱领域包，实现 `mw_runtime::action::Domain`：槽位转移、整箱清空、遗物放入，以 `base:chests` v3 编码持久化，容器是否存在由编排层传入，不读地形。手动弃置复用 `mw-logistics` 规则，撤销记录按坐标保存在独立的 `disposals` 域，与玩家变更共用交接日志。
+- `mw-mod-containers` 是箱子与遗物箱领域包，实现 `mw_runtime::action::Domain`：槽位转移、整箱清空、遗物放入，以 `base:chests` v3 编码持久化，容器是否存在由编排层传入，不读地形。箱罐放置者与授权名单独立持久化，管线按接入面查授权位。手动弃置复用 `mw-logistics` 规则，撤销记录按坐标保存在独立的 `disposals` 域，与玩家变更共用交接日志。
 - `mw-mod-terrain` 是地形域的领域契约实现（状态域 `base:terrain` v1），唯一写格子：放置、移除、木门两半一并切换，`BreakSpec` 给出硬度、工具门槛、掉落表与容器种类。只通过宿主实现的 `TerrainRead`/`TerrainWrite` 访问区块，`check`/`apply` 为纯函数，`commit` 推进区块修订且不可失败；v1 编码与旧服务端 `TerrainSystem` 逐字节一致。方块与物品的名字对应、掉落表在 `mw-sandbox::mapping`。旧 `TerrainSystem` 暂留，由接线 PR 删除。
 - `mw-mod-vitals` 是玩家体征领域包，实现 `mw_runtime::action::Domain`：伤害、回复、按游戏毫秒固定步长的时间推进（溺水、熔岩、自然回复，任意切分结果一致）、重生与创造免伤，死亡产生按玩家单调递增的死亡序号供 `mw-actions` 编排遗物；规则全部来自 `mw-vitals`，以 `base:vitals` v1 编码持久化，并可导入旧 `vitals.txt`。
 - `mw-mod-physics` 是流体、下落与支撑的物理域（状态域 `base:physics` v1）：保存待查队列、到期时刻和欠时，整数游戏毫秒固定步长（流体 50 ms，下落与支撑 60 ms），一次调度至多 4 个流体步、3 个下落步，按到期先后执行、同刻先流体，预算用尽把队列与欠时顺延。只经宿主实现的 `PhysicsRead` 读格子，不写格子：`PhysicsState::advance` 产出拟议的“位置 := 方块”交地形域提交；`PhysicsDomain` 以 `Advance`/`Notify` 意图接入契约，`commit` 不可失败。规则移植自 `mw-world` 的流体、重力与支撑；宿主可用 `skip_to` 跳过停放期间的冻结时间、用 `adopt_chunks` 把旧档区块按坐标并入队列。单机 `mw-play` 已切换为经 `advance` 推进、拟议格子经地形域提交（#1198），`f32` 累加器已删，服务端路径暂留。

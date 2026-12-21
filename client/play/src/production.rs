@@ -79,7 +79,7 @@ impl PlayState {
                 &config.packs,
             )
             .map_err(|e| format!("工场物品表：{e:?}"))?;
-            let (state, clock) = match saving {
+            let (mut state, clock) = match saving {
                 Some(s) => s.with_store(|store| {
                     crate::factory_state::FactoryState::open(
                         registry,
@@ -93,6 +93,7 @@ impl PlayState {
                     registry, f_items, &f_recipes, seed, None,
                 ),
             }?;
+            state.tanks.ports = base.chests.locks.ports().clone();
             now = clock;
             let mut state = state;
             install_pack_sites(&mut state, registry)?;

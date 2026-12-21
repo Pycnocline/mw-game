@@ -259,6 +259,19 @@ impl VoxelGame {
         if is_door {
             self.dim.streamer.mark_interactive(at.offset([0, 1, 0]));
         }
+        if self
+            .registry
+            .def(block)
+            .and_then(|d| mw_mod_containers::lock_slots(&d.name))
+            .is_some()
+        {
+            if let Some(state) = self.dim.simulation.edit(ACTIONS_ID) {
+                state.base.chests.locks.set(
+                    [at.x, at.y, at.z],
+                    Some(mw_mod_containers::Access::placed(crate::actions::LOCAL_PLAYER).into()),
+                );
+            }
+        }
         if let Some(s) = survival {
             s.consume_from(hand);
         }

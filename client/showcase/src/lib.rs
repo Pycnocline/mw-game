@@ -32,6 +32,7 @@ pub mod fluid_cells;
 pub mod garden;
 pub mod kiln;
 pub mod lines;
+pub mod locks;
 pub mod looks;
 pub mod mega;
 pub mod mega_grid;

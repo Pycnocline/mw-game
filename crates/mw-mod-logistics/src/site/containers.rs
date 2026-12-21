@@ -13,6 +13,10 @@ use std::sync::{Arc, RwLock};
 
 /// 管网访问箱子端点的最小接口，让底座箱子不必依赖物流库的 `Containers`。
 pub trait ChestAccess {
+    /// 本维度的设备权限。未装配容器锁的宿主保持原行为。
+    fn ports(&self) -> Option<&mw_logistics::logistics_x_later::Ports> {
+        None
+    }
     /// 这一格是不是可接管的箱子方块。
     fn is_chest_block(&self, world: &World, pos: BlockPos) -> bool;
     /// 取得这一格箱子的身份编号和共享存储句柄。
@@ -30,6 +34,9 @@ pub trait ChestAccess {
 }
 
 impl ChestAccess for Containers {
+    fn ports(&self) -> Option<&mw_logistics::logistics_x_later::Ports> {
+        Some(&self.tanks.ports)
+    }
     fn buffer_tier(&self, block: BlockId) -> Option<u8> {
         self.buffers.iter().find(|b| b.0 == block).map(|b| b.1)
     }

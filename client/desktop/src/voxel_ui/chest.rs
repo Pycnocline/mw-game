@@ -113,6 +113,9 @@ impl VoxelUi {
             .ui
             .open_machine(&ChestAdapter::new(&mut chest, &name), capacity);
         self.chest = Some(pos);
+        if !self.local.online {
+            self.lock.open(pos, false, None);
+        }
         self.ui.notify(UiAction::Opened);
     }
 
@@ -139,6 +142,7 @@ impl VoxelUi {
         let full = ctx.run_ui(raw.take().unwrap_or_default(), |root| {
             let c = root.ctx();
             ui.run_with(c, Some(&mut adapter));
+            self.lock.draw(c, game, self.local.online, false);
             extra(c);
         });
         let refund = adapter.finish();

@@ -179,7 +179,7 @@ impl Buffers {
         let mut set = self.set.write().unwrap_or_else(|e| e.into_inner());
         let mut old = std::mem::take(&mut set.runs);
         for (&cell, &tier) in &self.cells {
-            let Some((_, source)) = chests.chest_endpoint(world, cell) else {
+            let Some((_, source)) = super::endpoint::open(chests, world, cell, cell) else {
                 continue;
             };
             let mut dests = Vec::new();
@@ -191,7 +191,7 @@ impl Buffers {
                 }
                 if let Some(id) = factory.machines.machine_at(p) {
                     dests.extend(factory.machine_face_range(id, 0));
-                } else if let Some((_, s)) = chests.chest_endpoint(world, p) {
+                } else if let Some((_, s)) = super::endpoint::open(chests, world, p, cell) {
                     dests.push(s);
                 }
             }

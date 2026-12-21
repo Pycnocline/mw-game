@@ -140,6 +140,12 @@ fn exec(
     };
     let (box_pos, create) = match action {
         Action::Break { pos, .. } => (Some(pos), false),
+        Action::Container { op, .. }
+            if (mw_actions::base::locks::INSTALL..=mw_actions::base::locks::UNINSTALL)
+                .contains(&op.kind) =>
+        {
+            (None, false)
+        }
         Action::Container { pos, .. } => (Some(pos), true),
         _ => (None, false),
     };
@@ -168,6 +174,8 @@ fn exec(
         action,
         expect: Vec::new(),
     };
+    // 单机容器视图只装一个箱子。权限表在动作期间整体借出，避免复制名单。
+    std::mem::swap(&mut boxes.locks, &mut p.base.chests.locks);
     let outcome = {
         let views = BaseViews {
             player: &*players,
@@ -175,7 +183,13 @@ fn exec(
             containers: &boxes,
             drops: p.base.loose.all(),
         };
-        run_base(&views, &request)?
+        match run_base(&views, &request) {
+            Ok(out) => out,
+            Err(e) => {
+                std::mem::swap(&mut boxes.locks, &mut p.base.chests.locks);
+                return Err(e);
+            }
+        }
     };
     let kind = action.kind();
     let BaseStages {
@@ -217,6 +231,7 @@ fn exec(
     if let Some(pos) = box_pos {
         p.base.disposals.set(pos, boxes.disposals.get(pos).cloned());
     }
+    std::mem::swap(&mut boxes.locks, &mut p.base.chests.locks);
     if writer.refused > 0 {
         eprintln!("动作钩子：世界拒绝了 {} 格已核对的写入", writer.refused);
     }

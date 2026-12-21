@@ -236,10 +236,19 @@ impl VoxelGame {
 
     /// 改一格方块。玩家挖放之外的写入（机器、命令等）走这里，和玩家编辑一样会存档。
     pub fn set_block(&mut self, p: BlockPos, id: BlockId) -> Option<BlockId> {
-        self.dim
+        let old = self
+            .dim
             .streamer
             .world_mut()
-            .set_block_with(p, id, &*self.registry)
+            .set_block_with(p, id, &*self.registry)?;
+        // 玩家动作经共享容器域清理。编辑工具和非玩家写入也不能遗留归属。
+        let pos = [p.x, p.y, p.z];
+        if old != id && self.chests().locks.get(pos).is_some() {
+            if let Some(state) = self.dim.simulation.edit(crate::actions::ACTIONS_ID) {
+                state.base.chests.locks.set(pos, None);
+            }
+        }
+        Some(old)
     }
 
     /// 只读访问方块注册表。

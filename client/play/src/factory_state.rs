@@ -72,6 +72,9 @@ impl ItemStore for ChestBridge {
 pub(crate) struct ChestsAdapter<'a>(pub &'a mut Chests);
 
 impl ChestAccess for ChestsAdapter<'_> {
+    fn ports(&self) -> Option<&mw_logistics::logistics_x_later::Ports> {
+        Some(self.0.locks.ports())
+    }
     fn is_chest_block(&self, world: &World, pos: BlockPos) -> bool {
         self.0.is_chest(world, pos)
     }

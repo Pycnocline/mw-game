@@ -30,6 +30,7 @@ impl FluidSegment {
 
 #[derive(Clone, Debug)]
 pub struct FluidLine {
+    permits: [Option<crate::logistics_x_later::Permit>; 2],
     segs: Vec<FluidSegment>,
     volume: Vec<u32>,
     budget: Vec<u32>,
@@ -49,6 +50,7 @@ impl FluidLine {
     pub fn new(segs: Vec<FluidSegment>) -> Self {
         let n = segs.len();
         Self {
+            permits: [None, None],
             segs,
             volume: vec![0; n],
             budget: vec![0; n],
@@ -106,7 +108,31 @@ impl FluidLine {
         true
     }
 
+    /// Rebind runtime permissions without changing transit or its saved state.
+    pub fn bind_ports(
+        &mut self,
+        source: Option<crate::logistics_x_later::Permit>,
+        target: Option<crate::logistics_x_later::Permit>,
+    ) {
+        self.permits = [source, target];
+    }
+
+    /// The source may supply fluid or receive a return during dismantling.
+    pub fn source_open(&self) -> bool {
+        self.permits[0].as_ref().is_none_or(|p| p.allows())
+    }
+
     pub fn advance(&mut self, dt: u64, src: &mut Tank, dst: &mut Tank) {
+        // Denied ports act as an empty source or a full receiver. Already
+        // transported liquid stays metered by the original line clock.
+        let mut empty = Tank::new(0);
+        let mut full = Tank::new(0);
+        let src = if self.source_open() { src } else { &mut empty };
+        let dst = if self.permits[1].as_ref().is_none_or(|p| p.allows()) {
+            dst
+        } else {
+            &mut full
+        };
         self.pending_ms += dt;
         if self.pending_ms >= 2 * TICK_MS
             && self.fluid.is_none()

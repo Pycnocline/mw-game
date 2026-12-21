@@ -13,12 +13,13 @@ impl VoxelUi {
     /// 单机右键储罐：读本机连柱并开页。那里没有工厂线时什么也不开。
     pub(super) fn open_tank(&mut self, game: &VoxelGame, pos: BlockPos) {
         if let Some(win) = game.tank_window_at(pos) {
-            self.show_tank(&win);
+            self.lock.open(pos, true, None);
+            self.show_tank(&win, true);
         }
     }
 
     /// 摆出储罐页：最上面的罐在最上，玩家看着的那一格描边。
-    pub(super) fn show_tank(&mut self, win: &TankWindow) {
+    pub(super) fn show_tank(&mut self, win: &TankWindow, open: bool) {
         let ml = |n: u32| n.to_string();
         let rows = win
             .cells
@@ -57,6 +58,8 @@ impl VoxelUi {
             ],
         );
         self.ui.ui.open_tank(tr("ui.tank.title"), rows, total);
-        self.ui.notify(UiAction::Opened);
+        if open {
+            self.ui.notify(UiAction::Opened);
+        }
     }
 }

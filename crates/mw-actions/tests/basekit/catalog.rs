@@ -6,6 +6,7 @@ pub(super) const ITEMS: &str = r#"{"items":[
  {"key":"cobble","name":"圆石","category":"block","max_stack":64},
  {"key":"dirt","name":"泥土","category":"block","max_stack":64},
  {"key":"stone","name":"石头","category":"block","max_stack":64},
+ {"key":"container_lock","name":"容器锁","category":"block","max_stack":64},
  {"key":"chest","name":"箱子","category":"block","max_stack":64},
  {"key":"slab","name":"半砖","category":"block","max_stack":64},
  {"key":"pick_stone","name":"石镐","category":"tool","max_stack":1,

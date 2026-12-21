@@ -7,7 +7,9 @@
 
 mod access;
 mod flow;
+mod ports;
 mod skin;
+pub use ports::{Permit, Ports, PORTS};
 
 pub use access::*;
 pub use flow::*;

@@ -8,6 +8,7 @@ mod frame;
 mod furnace;
 #[cfg(feature = "factory")]
 mod label;
+mod locks;
 #[cfg(feature = "factory")]
 mod machine;
 mod restore;
@@ -33,6 +34,7 @@ use title::title;
 pub use window_ops::translate_each;
 
 pub struct VoxelUi {
+    lock: locks::LockPanel,
     pub ui: GameUi,
     /// 正在显示的机器窗口对应的位置。
     #[cfg(feature = "factory")]
@@ -87,6 +89,7 @@ impl VoxelUi {
             machine: None,
             #[cfg(feature = "factory")]
             remote_machine: None,
+            lock: Default::default(),
             chest: None,
             furnace: None,
             #[cfg(feature = "vault")]
@@ -135,6 +138,7 @@ impl VoxelUi {
         ctx.run_ui(raw.take().unwrap_or_default(), |root| {
             let c = root.ctx();
             ui.run(c);
+            self.lock.draw(c, game, self.local.online, true);
             extra(c);
         })
     }
@@ -148,6 +152,7 @@ impl VoxelUi {
                 self.machine = None;
                 self.forget_remote_machine();
             }
+            self.lock = Default::default();
             self.chest = None;
             self.furnace = None;
             #[cfg(feature = "vault")]

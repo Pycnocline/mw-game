@@ -113,13 +113,28 @@ impl Pipes {
         }
         let mut built = Vec::new();
         for tree in found {
-            let Some((src_end, src)) = self.open_end(factory, chests, world, tree.source, true)
+            let Some(&head) = tree
+                .segments
+                .iter()
+                .find(|s| s.from == Start::Root)
+                .and_then(|s| s.cells.first())
+            else {
+                continue;
+            };
+            let Some((src_end, src)) =
+                self.open_end(factory, chests, world, tree.source, head, true)
             else {
                 continue;
             };
             let (mut ends, mut faces) = (vec![src_end], Vec::new());
-            for t in TreeLink::target_cells(&tree) {
-                if let Some((e, f)) = self.open_end(factory, chests, world, t, false) {
+            for seg in &tree.segments {
+                let mw_logistics::net_tree::End::Target(t) = seg.to else {
+                    continue;
+                };
+                let Some(&tail) = seg.cells.last() else {
+                    continue;
+                };
+                if let Some((e, f)) = self.open_end(factory, chests, world, t, tail, false) {
                     ends.push(e);
                     faces.push(f);
                 }
