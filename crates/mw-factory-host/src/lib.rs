@@ -30,6 +30,7 @@ mod site_host;
 mod state;
 mod tank_window;
 mod use_block;
+mod vacuum;
 mod window;
 mod window_codec;
 
@@ -48,4 +49,8 @@ pub use state::structure_blueprints;
 pub use state::{FactoryState, SMELTER_IO, THERMAL};
 pub use tank_window::{TankCell, TankWindow};
 pub use use_block::UseHandler;
+pub use vacuum::{
+    is_vacuum_card, vacuum_samples, VacuumCandidate, VacuumSite, SNAPSHOT_CARD, VACUUM,
+    VACUUM_BLOCK,
+};
 pub use window::FactoryView;
