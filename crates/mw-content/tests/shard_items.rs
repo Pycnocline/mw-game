@@ -187,6 +187,8 @@ fn report_counts_match_independent_tallies() {
     assert_eq!(r.recycle_recipes, 21 * 3);
     // 混合机与离心机：三种混合，各一条混合、一条拆回，共 6 条；混合机与离心机 3 至 4 档各 2 台走工作台升级（上面已计）。
     assert_eq!((r.mix_items_added, r.mix_recipes), (3, 3 * 2));
+    // 蜂巢离心 17 条，产出缺失的 3 条（乳白、油润、酒香）跳过。
+    assert_eq!(r.comb_recipes, 17 - 3);
     // 热锭物品：铁、铜各一种。
     assert_eq!(r.hot_items_added, 2);
     // 冶炼线暂定机器配方：铁、铜各一条洗选与熔炼，分离只给铁一条，共 5 条。

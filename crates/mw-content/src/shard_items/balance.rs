@@ -109,6 +109,13 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         power: 2,
         default_ms: 4000,
     },
+    // 蜂巢离心机一档：分片没给工时与功率，暂定一档功率、6 秒一批（待平衡）。
+    StationBalance {
+        station: "centrifuge_t1",
+        tier: 1,
+        power: 1,
+        default_ms: 6000,
+    },
     // 终局机器（分片只给批量与工时，功率全部暂定）：致密压缩机五档、星核燃料合成器六档。
     StationBalance {
         station: "dense_compressor",
