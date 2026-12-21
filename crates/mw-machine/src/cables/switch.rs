@@ -2,6 +2,7 @@
 //! node but has no links, so the grid splits there; closing it joins the two sides again.
 //! The open state is kept by position and survives a chunk unload.
 
+use super::skeleton::chunk_span;
 use super::CableMap;
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos};
 use std::collections::BTreeSet;
@@ -16,6 +17,10 @@ pub(super) struct Switches {
 impl Switches {
     pub(super) fn is_open(&self, pos: BlockPos) -> bool {
         self.open.contains(&pos)
+    }
+
+    pub(super) fn any_open(&self) -> bool {
+        !self.open.is_empty()
     }
 
     /// Track one block change. Returns whether a switch appeared or went away.
@@ -33,19 +38,24 @@ impl Switches {
         if self.kinds.is_empty() {
             return false;
         }
+        let stale: Vec<BlockPos> = self
+            .at
+            .range(chunk_span(c))
+            .chain(self.open.range(chunk_span(c)))
+            .copied()
+            .filter(|p| p.chunk() == c)
+            .collect();
+        let has = chunk.palette().iter().any(|b| self.kinds.contains(b));
+        if !has && stale.is_empty() {
+            return false;
+        }
         let origin = c.origin();
         let found: BTreeSet<BlockPos> = chunk
             .iter()
-            .filter(|(_, b)| self.kinds.contains(b))
+            .filter(|(_, b)| has && self.kinds.contains(b))
             .map(|(l, _)| origin.offset([l.x.into(), l.y.into(), l.z.into()]))
             .collect();
-        let stale: Vec<BlockPos> = self
-            .at
-            .iter()
-            .chain(&self.open)
-            .copied()
-            .filter(|p| p.chunk() == c && !found.contains(p))
-            .collect();
+        let stale: Vec<BlockPos> = stale.into_iter().filter(|p| !found.contains(p)).collect();
         let mut changed = !stale.is_empty();
         for p in stale {
             self.at.remove(&p);

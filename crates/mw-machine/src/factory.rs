@@ -86,7 +86,11 @@ impl Factory {
         }
         // Provisional node 0 is replaced by `rewire` below, in the same call.
         let drops = self.machines.sync(&mut self.plant, |_| 0, events);
-        self.power.sync(self.plant.grid_mut(), |_| 0, events);
+        // One batch may add thousands of terminals. `connect_cables` settles the
+        // topology once, after every one of them has its node.
+        let grid = self.plant.grid_mut();
+        grid.defer_topology();
+        self.power.sync(grid, |_| 0, events);
         let mut terminals = self.machines.positions();
         terminals.extend(self.power.positions());
         self.connect_cables(&terminals);
@@ -188,7 +192,13 @@ impl Factory {
         let mut t = self.plant.now_ms();
         while t < target_ms {
             let second = t / 1000 * 1000;
-            self.power.apply_free(self.plant.grid_mut(), second);
+            let changed = self.power.free_changes(self.plant.grid(), second);
+            if !changed.is_empty() {
+                let grid = self.plant.grid_mut();
+                for (source, power) in changed {
+                    grid.set_free_output(source, power);
+                }
+            }
             let next = second.saturating_add(1000).min(target_ms);
             advance(&mut self.plant, next)?;
             t = next;

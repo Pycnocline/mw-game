@@ -129,12 +129,18 @@ impl BlockEntities {
     /// Move every machine to its node in a rebuilt network, then install the
     /// network. Batches, stock and fuel are untouched.
     pub fn rewire(&self, plant: &mut Plant, net: &crate::Network) {
+        self.bind(plant, &net.attach);
+        plant.grid_mut().set_network(net.nodes, net.links.clone());
+    }
+
+    /// Move every machine to its node without touching the grid. The caller
+    /// installs the matching network before the next settlement.
+    pub(crate) fn bind(&self, plant: &mut Plant, attach: &BTreeMap<BlockPos, usize>) {
         for (pos, &id) in &self.at {
-            if let Some(&node) = net.attach.get(pos) {
+            if let Some(&node) = attach.get(pos) {
                 plant.set_machine_node(id, node);
             }
         }
-        plant.grid_mut().set_network(net.nodes, net.links.clone());
     }
 
     /// Apply world events in order. `node_of` says which grid node a block position

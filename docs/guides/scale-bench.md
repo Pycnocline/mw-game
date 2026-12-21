@@ -24,6 +24,12 @@ python3 -B tools/run_scale_bench.py --full     # 追加修复前仍可跑的更�
 - `tools/check_scale_slope.py` 读取报告，给出分配次数和耗时的分段斜率（低段 `s_low`、高段 `s_high`）与曲率 `Δs`。1 表示线性，2 表示平方。分配次数为主信号。默认只报告；加 `--fail-above` 才失败。
 - 尚未覆盖：管道与流体、熔炉、井、多方块。它们需要世界内容注册，另开 Issue 补档。
 
+## 工厂读档与改线
+
+`cargo run --release --locked -p mw-headless --example factory_load -- --cables 1000,10000,100000 --repeat 5`
+
+真实方块场景（每 200 格电缆配 20 块光伏板、5 台机器、1 个电池），走生产的事件入口，分别测一次登记全部设备、区块原样装回、区块带改动装回、各类单格与多格改线、日出／正午／夜间各推进一秒。每项给出中位数、最大值和分配次数。`digest` 是电网、流量、电量和机器状态的摘要，同规模、同 `--repeat` 下优化前后应完全相同。
+
 ## 混合工厂
 
 `apps/mw-headless/examples/mixed_factory.rs` 经生产宿主（`mw-factory-host`）布置一座异构工厂：一张电网，多种机器与配方，带分叉口的物品管线，电池。默认 1k、10k 台，`--full` 加 100k；线程数 1、2、4、8。有电池和无电池（`--no-storage`）各跑一遍，因为储能会改变电网走哪条求解路径。

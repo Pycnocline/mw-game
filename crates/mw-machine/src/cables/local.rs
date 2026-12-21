@@ -1,9 +1,9 @@
 //! Fixed cable slots for one verified break and repair. The normal network
 //! builder remains authoritative for changed terminals and larger edits.
 
+use super::skeleton::CableIndex;
 use crate::Factory;
 use mw_world::{BlockId, BlockPos, Face, WorldEvent, AIR};
-use std::collections::BTreeMap;
 use std::sync::Weak;
 
 #[derive(Clone, Default)]
@@ -22,7 +22,7 @@ impl Junction {
 }
 
 pub(super) struct Layout {
-    nodes: BTreeMap<BlockPos, usize>,
+    nodes: CableIndex,
     joints: Vec<Junction>,
     removed: Option<(BlockPos, BlockId)>,
     grid: Weak<()>,
@@ -41,14 +41,19 @@ impl Factory {
         for (pos, node) in &mut self.cables.extra {
             *node = net.attach[pos];
         }
-        self.machines.rewire(&mut self.plant, &net);
-        self.power.rewire(self.plant.grid_mut(), &net);
         let mut joints = vec![Junction::default(); net.nodes];
         // Original edge order is the tie-breaker for equal-length paths.
         for (index, edge) in net.links.iter().enumerate() {
             joints[edge.a].add(index);
             joints[edge.b].add(index);
         }
+        // 链路、机器和端子全部换到新编号后只重算一次拓扑。
+        self.machines.bind(&mut self.plant, &net.attach);
+        let grid = self.plant.grid_mut();
+        grid.defer_topology();
+        grid.set_network(net.nodes, net.links);
+        self.power.bind(grid, &net.attach);
+        grid.finish_topology();
         self.cables.layout = Some(Layout {
             nodes,
             joints,
@@ -76,7 +81,7 @@ impl Factory {
         {
             return None;
         }
-        layout.nodes.get(&pos).copied()
+        layout.nodes.get(pos)
     }
 
     pub(crate) fn try_cable_edit(&mut self, events: &[WorldEvent]) -> bool {
@@ -95,7 +100,7 @@ impl Factory {
         {
             return false;
         }
-        let Some(&node) = layout.nodes.get(&pos) else {
+        let Some(node) = layout.nodes.get(pos) else {
             return false;
         };
         let joint = &layout.joints[node];

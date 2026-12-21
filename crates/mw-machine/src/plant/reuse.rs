@@ -43,7 +43,7 @@ impl Plant {
         loads: &[LoadReq],
         allocate: impl FnOnce(&Grid, &dyn Allocator, &mut ScheduledFlow) -> Allocation,
     ) -> Arc<Allocation> {
-        if !self.allocator.supports_flow_windows() || loads.is_empty() {
+        if !self.allocator.supports_flow_windows() {
             return Arc::new(self.grid.allocate(self.allocator.as_ref(), loads));
         }
         let layout = self.grid.layout_token();

@@ -163,10 +163,28 @@ fn source_priority_and_load_order_are_part_of_the_key() {
 }
 
 #[test]
-fn empty_requests_and_opted_out_allocators_always_dispatch() {
-    let mut p = Probe::new(grid(), true);
+fn empty_requests_reuse_until_supply_or_layout_changes_and_opted_out_allocators_never_do() {
+    // 空闲电网仍会给电池充电，存量、余量或接线一变就要重新配电。
+    let mut g = grid();
+    g.add_store(Store {
+        port: port(0),
+        capacity: 40,
+        leak: 0,
+        charge: ChargeMode::Any,
+        priority: 2,
+    });
+    let mut p = Probe::new(g, true);
+    assert_eq!(p.check(&[], 1).store_in, [30]);
     p.check(&[], 1);
-    p.check(&[], 2);
+    p.plant.grid_mut().set_stored(0, 35);
+    assert_eq!(p.check(&[], 2).store_in, [5]);
+    p.plant.grid_mut().take_fuel(0);
+    assert_eq!(p.check(&[], 3).store_in, [0]);
+    p.check(&[], 3);
+    p.plant.grid_mut().set_network(3, vec![cable(2)]);
+    p.check(&[], 4);
+    p.check(&[load(0)], 5);
+    p.check(&[], 6);
     let mut external = Probe::new(grid(), false);
     external.check(&[load(0)], 1);
     external.check(&[load(0)], 2);

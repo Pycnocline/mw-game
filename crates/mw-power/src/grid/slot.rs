@@ -43,7 +43,8 @@ impl Grid {
     /// partial edits before touching either link. Other nodes keep their IDs.
     pub fn unplug_cable_block(&mut self, node: usize, edges: [usize; 2]) -> bool {
         let [a, b] = edges;
-        if self.detached.is_some()
+        if self.deferred.is_some()
+            || self.detached.is_some()
             || a >= b
             || b >= self.spec.links.len()
             || node >= self.spec.nodes
@@ -96,7 +97,7 @@ impl Grid {
 
     /// Restore both saved links of the one detached through-cable.
     pub fn restore_cable_block(&mut self, node: usize, edges: [usize; 2]) -> bool {
-        let Some(gap) = &self.detached else {
+        let Some(gap) = self.detached.as_ref().filter(|_| self.deferred.is_none()) else {
             return false;
         };
         if (gap.node, gap.edges) != (node, edges) {
