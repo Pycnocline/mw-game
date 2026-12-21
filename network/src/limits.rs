@@ -58,6 +58,52 @@ impl Default for Limits {
     }
 }
 
+/// 单项上限允许填到的最大值，挡住会让信号量或分配失败的数。
+const MAX_SETTING: usize = 1_000_000;
+
+impl Limits {
+    /// 从命令行参数里取出所有 `--limit 名字=数值`，返回调整后的上限和剩下的参数。
+    /// 名字与字段同名，只开放数量类字段，超时不开放。
+    pub fn take_flags(args: &[String]) -> Result<(Self, Vec<String>), String> {
+        let (mut limits, mut rest) = (Self::default(), Vec::new());
+        let mut args = args.iter();
+        while let Some(arg) = args.next() {
+            if arg != "--limit" {
+                rest.push(arg.clone());
+                continue;
+            }
+            let spec = args.next().ok_or("--limit 后缺少 名字=数值")?;
+            limits.set(spec)?;
+        }
+        Ok((limits, rest))
+    }
+
+    fn set(&mut self, spec: &str) -> Result<(), String> {
+        let (name, value) = spec.split_once('=').ok_or("--limit 要写成 名字=数值")?;
+        let n = value
+            .parse::<usize>()
+            .ok()
+            .filter(|n| (1..=MAX_SETTING).contains(n))
+            .ok_or_else(|| format!("--limit {name} 的数值要在 1 到 {MAX_SETTING} 之间"))?;
+        let slot = match name {
+            "handshaking" => &mut self.handshaking,
+            "connections" => &mut self.connections,
+            "peer_connections" => &mut self.peer_connections,
+            "peer_requests" => &mut self.peer_requests,
+            "requests" => &mut self.requests,
+            "unauthenticated" => &mut self.unauthenticated,
+            "player_requests" => &mut self.player_requests,
+            "streams" => {
+                self.streams = n as u32;
+                return Ok(());
+            }
+            _ => return Err(format!("未知的上限名字 {name}")),
+        };
+        *slot = n;
+        Ok(())
+    }
+}
+
 /// 客户端：单个请求从发出到读完回复的期限。
 pub(crate) const REQUEST_DEADLINE: Duration = Duration::from_secs(15);
 /// 客户端：持有连接期间的传输层保活间隔（QUIC）；TCP 连接闲置超过它时先发 PING 确认存活。
@@ -82,4 +128,40 @@ pub(crate) fn clamp_to_fd_limit(want: usize) -> usize {
         })
         .and_then(|v| v.parse::<usize>().ok());
     soft.map_or(want, |n| want.min(n.saturating_sub(128).max(16)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn args(a: &[&str]) -> Vec<String> {
+        a.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn limit_flags_are_taken_out_and_validated() {
+        let line = args(&[
+            "a",
+            "--limit",
+            "connections=5000",
+            "b",
+            "--limit",
+            "streams=64",
+        ]);
+        let (l, rest) = Limits::take_flags(&line).unwrap();
+        assert_eq!((l.connections, l.streams, l.requests), (5000, 64, 256));
+        assert_eq!(rest, args(&["a", "b"]));
+        for bad in [
+            "connections=0",
+            "connections=9999999",
+            "nope=1",
+            "connections",
+        ] {
+            assert!(
+                Limits::take_flags(&args(&["--limit", bad])).is_err(),
+                "{bad}"
+            );
+        }
+        assert!(Limits::take_flags(&args(&["--limit"])).is_err());
+    }
 }

@@ -13,13 +13,13 @@ use mw_network::{
     probe,
     save_read::PublishOptions,
     trust::{private_trust, remember, Trust},
-    Mode, Server,
+    Limits, Mode, Server,
 };
 use std::{env, io::Write, net::SocketAddr, path::Path};
 
-const USAGE: &str = "mw-network serve ADDR MODE DIR [--world SAVE --access FILE [--disable MODULE]...] [--stop-file PATH]
-mw-network serve ADDR MODE --cert CHAIN.pem KEY.pem [--world SAVE --access FILE [--disable MODULE]...] [--stop-file PATH]
-mw-network live ADDR MODE (DIR | --cert CHAIN.pem KEY.pem) --world SAVE --access FILE [--disable MODULE]... [--missing-packs refuse|keep-dormant] [--threads auto | --sim-threads N --chunk-threads M] [--web-console ADDR [--web-console-expose]] [--backup-every MINUTES [--backup-keep N]] [--stop-file PATH]
+const USAGE: &str = "mw-network serve ADDR MODE DIR [--world SAVE --access FILE [--disable MODULE]...] [--stop-file PATH] [--limit NAME=N]...
+mw-network serve ADDR MODE --cert CHAIN.pem KEY.pem [--world SAVE --access FILE [--disable MODULE]...] [--stop-file PATH] [--limit NAME=N]...
+mw-network live ADDR MODE (DIR | --cert CHAIN.pem KEY.pem) --world SAVE --access FILE [--disable MODULE]... [--missing-packs refuse|keep-dormant] [--threads auto | --sim-threads N --chunk-threads M] [--web-console ADDR [--web-console-expose]] [--backup-every MINUTES [--backup-keep N]] [--stop-file PATH] [--limit NAME=N]...
 mw-network init-demo DIR
 mw-network player-db SAVE
 mw-network probe ADDR MODE DIR [--pin SHA256]
@@ -27,7 +27,8 @@ mw-network probe ADDR MODE --public HOST
 mw-network scene ADDR MODE (DIR [--pin SHA256] | --public HOST) --table FILE --ticket FILE OP X Y Z
 mw-network place ADDR MODE (DIR [--pin SHA256] | --public HOST) --ticket FILE OP X Y Z BLOCK
 mw-network command ADDR MODE (DIR [--pin SHA256] | --public HOST) --ticket FILE OP LINE
-ADDR = IP:port, MODE = auto | quic | tcp";
+ADDR = IP:port, MODE = auto | quic | tcp
+--limit NAME: connections peer_connections requests peer_requests player_requests unauthenticated handshaking streams";
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -62,7 +63,8 @@ async fn main() -> Result<()> {
     match action.as_str() {
         "serve" => {
             let diag = diag::init();
-            let (stop_file, stripped) = live_cli::extract_stop_file(options)?;
+            let (limits, options) = Limits::take_flags(options).map_err(anyhow::Error::msg)?;
+            let (stop_file, stripped) = live_cli::extract_stop_file(&options)?;
             let mut opts = PublishOptions::default();
             let mut rest = stripped.as_slice();
             while let [head @ .., flag, module] = rest {
@@ -91,7 +93,9 @@ async fn main() -> Result<()> {
                 }
                 _ => bail!("{USAGE}"),
             };
-            let server = Server::bind(addr, mode, &identity).await?;
+            let server = Server::bind(addr, mode, &identity)
+                .await?
+                .with_limits(limits)?;
             let server = match service {
                 Some(service) => server.with_sync(service),
                 None => server,

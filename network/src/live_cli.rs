@@ -7,7 +7,7 @@ use mw_network::{
     identity::Identity,
     save_read::PublishOptions,
     trust::Trust,
-    Mode, Server,
+    Limits, Mode, Server,
 };
 use mw_runtime::ThreadMode;
 use mw_session::OpId;
@@ -79,7 +79,8 @@ pub(super) async fn wait_shutdown(stop_file: Option<&Path>) -> Result<&'static s
 
 pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String]) -> Result<()> {
     let diag = diag::init();
-    let (stop_file, stripped) = extract_stop_file(options)?;
+    let (limits, options) = Limits::take_flags(options).map_err(anyhow::Error::msg)?;
+    let (stop_file, stripped) = extract_stop_file(&options)?;
     let (web, stripped) = crate::web_cli::extract(&stripped)?;
     let (backups, stripped) = crate::backup_cli::extract(&stripped)?;
     let mut publish = PublishOptions::default();
@@ -166,6 +167,7 @@ pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String])
     let backup_task = backups.map(|b| b.spawn(authority.clone(), world_dir));
     let server = Server::bind(addr, mode, &identity)
         .await?
+        .with_limits(limits)?
         .with_authority(authority.clone());
     let shutdown = server.shutdown_handle();
     let drain_limit = server.limiter().limits().shutdown_grace + Duration::from_secs(2);
