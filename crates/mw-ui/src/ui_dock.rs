@@ -4,10 +4,12 @@ use mw_items::{ItemId, PlayerInv};
 
 use crate::action::UiAction;
 use crate::draw::{DrawCmd, DrawList, Rect};
-use crate::input::{Key, UiEvent};
-use crate::lookup_dock::{place, Placement};
+use crate::input::{Button, Key, UiEvent};
+use crate::inventory_screen::fill::FillState;
+use crate::lookup_dock::{place, LookupDock, Placement};
 use crate::machine::MachineModel;
 use crate::ui::{Data, Screen, Ui};
+use crate::widgets::button;
 
 impl Ui {
     /// 查询栏此刻的位置；没启用、放不下或当前界面不适合时为 `None`。
@@ -58,6 +60,27 @@ impl Ui {
         &mut self.dock
     }
 
+    /// 背包界面里、当前配方是合成配方时画“摆进合成格”按钮。
+    fn draw_fill(&self, rect: Rect, data: &Data, player: &PlayerInv, out: &mut DrawList) {
+        let Screen::Inventory(s) = &self.screen else {
+            return;
+        };
+        let Some((recipe, ..)) = self.dock.current(data, &player.inv) else {
+            return;
+        };
+        let Some(state) = s.fill_state(player, recipe) else {
+            return;
+        };
+        let label = match state {
+            FillState::NeedsBench => "ui.lookup.fill_bench",
+            _ => "ui.lookup.fill",
+        };
+        let b = LookupDock::fill_button(rect);
+        let hover = b.contains(self.dock.pointer.0, self.dock.pointer.1);
+        let ready = state == FillState::Ready;
+        button(out, b, &crate::i18n::tr(label), hover, ready);
+    }
+
     /// 指针正指着的物品：按画出来的图标找，任何窗口的格子都适用。
     /// 手上拿着的那一叠画在最后，取第一个命中的即可避开它。
     fn hovered(
@@ -98,6 +121,22 @@ impl Ui {
             items: data.items,
             recipes: &scoped,
         };
+        let (px, py) = self.dock.pointer;
+        if matches!(
+            ev,
+            UiEvent::Press {
+                button: Button::Left,
+                ..
+            }
+        ) && LookupDock::fill_button(rect).contains(px, py)
+        {
+            if let (Screen::Inventory(s), Some((recipe, ..))) = (
+                &mut self.screen,
+                self.dock.current(&scoped_data, &player.inv),
+            ) {
+                return s.fill(data, player, recipe);
+            }
+        }
         let marks = &mut self.settings.bookmarks;
         let before = marks.len();
         match self.dock.event(rect, ev, &scoped_data, marks) {
@@ -135,6 +174,7 @@ impl Ui {
             };
             let marks = &self.settings.bookmarks;
             self.dock.draw(rect, &scoped_data, &player.inv, marks, out);
+            self.draw_fill(rect, &scoped_data, player, out);
         }
     }
 }

@@ -160,3 +160,41 @@ fn hover_key_looks_up_slot_item_and_shift_click_bookmarks() {
     ui.event(&press, &d, &mut p, None);
     assert!(ui.settings.bookmarks.is_empty());
 }
+
+#[test]
+fn fill_button_places_recipe_through_recorded_slot_clicks() {
+    let w = world();
+    let d = Data {
+        items: &w.items,
+        recipes: &w.recipes,
+    };
+    let (mut ui, mut p) = (Ui::new(WIDE, Settings::default()), PlayerInv::new());
+    ui.enable_recipes();
+    p.inv.set(0, Some(stack(&w, "iron_ingot", 3)));
+    p.inv.set(1, Some(stack(&w, "iron_ingot", 3)));
+    ui.open_inventory(true);
+    let gear = w.items.id("gear").unwrap();
+    ui.dock_mut()
+        .show(gear, mw_ui::lookup_dock::DockMode::HowToMake);
+    let mut list = DrawList::default();
+    ui.draw_screen(&d, &p, None, &mut list);
+    let at = list
+        .cmds
+        .iter()
+        .find_map(|c| match c {
+            DrawCmd::Text { x, y, text, .. } if text == "摆进合成格" => Some((*x, *y)),
+            _ => None,
+        })
+        .unwrap();
+    mv(&mut ui, &d, &mut p, at.0, at.1 + 2.0);
+    let press = UiEvent::Press {
+        button: Button::Left,
+        shift: false,
+    };
+    ui.event(&press, &d, &mut p, None);
+    // 铁齿轮用四枚铁锭：第一堆 3 枚用完，再从第二堆取 1 枚，剩下的放回。
+    assert_eq!(p.grid.count(w.items.id("iron_ingot").unwrap()), 4);
+    assert_eq!(p.inv.count(w.items.id("iron_ingot").unwrap()), 2);
+    assert!(p.cursor.0.is_none());
+    assert!(!ui.take_slot_ops().is_empty());
+}

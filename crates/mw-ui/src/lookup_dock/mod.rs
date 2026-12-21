@@ -5,12 +5,13 @@
 mod draw;
 mod events;
 
-use mw_items::lookup::search;
-use mw_items::{ItemId, ItemRegistry};
+use mw_items::lookup::{how_to_make, search, used_for, Availability};
+use mw_items::{Inventory, ItemId, ItemRegistry, Recipe};
 
 use crate::draw::Rect;
 use crate::theme::*;
 use crate::widgets::{grid_rects, grid_width};
+use crate::Data;
 
 /// 物品格每行最多个数。
 const MAX_COLS: usize = 5;
@@ -102,6 +103,29 @@ impl LookupDock {
     /// 直接看某个物品，例如以后在窗口里对物品按查询键。
     pub fn show(&mut self, item: ItemId, mode: DockMode) {
         (self.selected, self.mode, self.page) = (Some(item), mode, 0);
+    }
+
+    /// 此刻卡片上显示的配方，连同它的缺料情况、页号与总页数。
+    pub(crate) fn current<'a>(
+        &self,
+        data: &Data<'a>,
+        inv: &Inventory,
+    ) -> Option<(&'a Recipe, Availability, usize, usize)> {
+        let item = self.selected?;
+        let mut list = match self.mode {
+            DockMode::HowToMake => how_to_make(data.recipes, item, inv),
+            DockMode::UsedFor => used_for(data.recipes, item, inv),
+        };
+        let total = list.len();
+        let page = self.page.min(total.checked_sub(1)?);
+        let (recipe, avail) = list.swap_remove(page);
+        Some((recipe, avail, page, total))
+    }
+
+    /// “摆进合成格”按钮的位置。
+    pub(crate) fn fill_button(rect: Rect) -> Rect {
+        let w = grid_width(Self::cols(rect));
+        Rect::new(rect.x + PAD, rect.bottom() - PAD - 22.0, w, 22.0)
     }
 
     /// 对某个物品按查询键：第一次看怎么做，同一物品再按一次看能用来做什么。

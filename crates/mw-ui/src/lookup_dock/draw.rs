@@ -1,9 +1,8 @@
 //! 查询栏的绘制。
 
-use mw_items::lookup::{how_to_make, used_for};
 use mw_items::{Inventory, ItemStack};
 
-use super::{DockMode, LookupDock};
+use super::LookupDock;
 use crate::draw::{Align, DrawList, Rect};
 use crate::theme::*;
 use crate::widgets::{button, panel, slot};
@@ -82,11 +81,7 @@ impl LookupDock {
             TEXT,
             Align::Left,
         );
-        let list = match self.mode {
-            DockMode::HowToMake => how_to_make(data.recipes, item, inv),
-            DockMode::UsedFor => used_for(data.recipes, item, inv),
-        };
-        if list.is_empty() {
+        let Some((recipe, avail, page, total)) = self.current(data, inv) else {
             out.text(
                 rect.x + PAD,
                 y + 20.0,
@@ -96,9 +91,8 @@ impl LookupDock {
                 Align::Left,
             );
             return;
-        }
-        let page = self.page.min(list.len() - 1);
-        let total = list.len().to_string();
+        };
+        let total = total.to_string();
         let label = crate::i18n::tr_args(
             "ui.lookup.page",
             &[("page", &(page + 1).to_string()), ("total", &total)],
@@ -111,12 +105,11 @@ impl LookupDock {
             TEXT_DIM,
             Align::Right,
         );
-        let (recipe, avail) = &list[page];
         crate::recipe_card::draw(
             out,
             reg,
             recipe,
-            avail,
+            &avail,
             rect.x + PAD,
             Self::card_y(rect) - 8.0,
             rect.right() - PAD,

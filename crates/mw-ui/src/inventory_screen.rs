@@ -266,4 +266,5 @@ impl InventoryScreen {
 }
 
 mod draw;
+pub(crate) mod fill;
 mod nav;
