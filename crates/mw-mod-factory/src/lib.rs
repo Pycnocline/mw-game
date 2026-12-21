@@ -14,6 +14,7 @@
 mod cover_spec;
 mod domain;
 pub mod frequency;
+mod inline_spec;
 mod notice;
 mod op;
 mod route_op;
@@ -24,6 +25,7 @@ mod view;
 
 pub use cover_spec::{cover_item, parse_cover, CoverSpec, CoverWant, COVER_PREFIX};
 pub use domain::{apply_in, check_in, FactoryDomain, Plan};
+pub use inline_spec::{inline_item, parse_inline, InlineWant, INLINE_PREFIX};
 pub use notice::{
     use_notice_code, use_notice_key, CREATIVE_NOTICES, DIODE_DEFAULT, DIODE_FLIPPED, KIT_NOTICES,
     LIMIT_NOTICES, LIMIT_STEPS, REMOTE_CANCELLED, REMOTE_FAILED, REMOTE_PAIRED, REMOTE_SELECTED,

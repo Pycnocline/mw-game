@@ -18,6 +18,7 @@ const NODES: &str = "pipes_nodes";
 const FLIGHTS: &str = "pipes_flights";
 const ROUTES: &str = "pipes_routes";
 const COVERS: &str = "pipes_covers";
+const INLINE: &str = "pipes_inline";
 
 impl Industry {
     /// 各管网保存跨区块在途包裹和速率余量，物品与流体使用工场登记名。
@@ -64,6 +65,12 @@ impl Industry {
         });
         store
             .write_state(COVERS, &covers)
+            .map_err(|e| e.to_string())?;
+        let inline = self
+            .inline
+            .save(|i| items.get(mw_items::ItemId(i)).key.clone());
+        store
+            .write_state(INLINE, &inline)
             .map_err(|e| e.to_string())?;
         store
             .write_state(FLIGHTS, &flights)
@@ -192,6 +199,18 @@ impl Industry {
             }
             Ok(None) => {}
             Err(e) => eprintln!("存档里的机器面件读取失败，已跳过：{e}"),
+        }
+        match store.read_state(INLINE) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self
+                    .inline
+                    .load(&bytes, |key| self.shop.items().id(key).map(|i| i.0))
+                {
+                    eprintln!("存档里的直插方块读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的直插方块读取失败，已跳过：{e}"),
         }
         match store.read_state(FLUIDS) {
             Ok(Some(bytes)) => {

@@ -5,6 +5,7 @@ use mw_logistics::client::Shared;
 use mw_logistics::logistics_x_later::Permit;
 use mw_logistics::store::ItemStore;
 use mw_logistics::Stack;
+use mw_machine::Factory;
 use mw_world::{BlockPos, World};
 use std::sync::{Arc, RwLock};
 
@@ -76,6 +77,21 @@ pub(super) fn open(
         return Some((id, store));
     };
     Some((id, Arc::new(RwLock::new(Guarded { store, permit }))))
+}
+
+/// 一格的存储句柄：`source` 是取货端时给出物品表大小，机器据此取货；箱子按接入方向取句柄。
+pub(super) fn open_store<C: ChestAccess>(
+    factory: &Factory,
+    chests: &mut C,
+    world: &World,
+    pos: BlockPos,
+    peer: BlockPos,
+    source: Option<u32>,
+) -> Option<Shared<dyn ItemStore>> {
+    if let Some(id) = factory.machines.machine_at(pos) {
+        return factory.machine_face_range(id, source.unwrap_or(0));
+    }
+    open(chests, world, pos, peer).map(|(_, store)| store)
 }
 
 #[cfg(test)]
