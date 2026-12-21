@@ -167,6 +167,8 @@ fn sample_6_current_inventory() {
             ["industry-", "power-", "logistics-", "world-"]
                 .iter()
                 .any(|p| s.group.starts_with(p))
+                // 工具与装备只接入后期分组（目录名含 -later）。
+                || (s.group.starts_with("tools-") && s.group.contains("-later"))
         })
         .flat_map(|s| s.entries)
         .filter(|e| e.kind == "item")
@@ -192,6 +194,8 @@ fn sample_6_current_inventory() {
             .filter(|id| shells.contains(*id))
             .cloned(),
     );
+    // 工具与装备后期分组（block-variants）把砖登记为占位方块与放置物品，电力清单也引用它。
+    expected.insert("base:brick".to_owned());
     assert_eq!(known, expected);
 }
 

@@ -1471,9 +1471,9 @@
       "origin": "region-access",
       "phase": "later",
       "existing": [
-        "base:rover_part_cargo_box",
         "base:rover_part_chassis",
-        "base:rover_part_wheel"
+        "base:rover_part_wheel",
+        "base:rover_part_cargo_box"
       ]
     },
     {
