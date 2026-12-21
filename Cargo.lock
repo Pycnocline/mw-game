@@ -1234,6 +1234,14 @@ name = "mw-payload"
 version = "0.2.0"
 
 [[package]]
+name = "mw-plant-hall"
+version = "0.2.0"
+dependencies = [
+ "mw-enclosure",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-player"
 version = "0.2.0"
 dependencies = [
