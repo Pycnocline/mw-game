@@ -18,7 +18,8 @@
 //! 冷却液入口；不放就仍是外壳，没有流体口的炉子不要求冷却液。
 //!
 //! 耗材口与排放口（暂定）：控制器背向炉膛一侧（-x）可放 `base:port_supply`，其上方可放 `base:port_exhaust`；
-//! 两格都可以空着（空气），旧结构不受影响。炉衬在目录里只是物品，所以“炉衬格”不占结构格，
+//! 两格都可以空着（空气），旧结构不受影响。排放口上方再有两格可空的外壳（-x 方向立柱，y 为 2、3），
+//! 放满就是一根烟囱；它们只是外观部位，不参与任何口规则。炉衬在目录里只是物品，所以“炉衬格”不占结构格，
 //! 是耗材口里装炉衬物品的一格（见 `mw_mod_machine` 的冶炼炉口规则）。
 
 use crate::industry_structures_1::{CHAMBER_MAX, CHAMBER_MIN};
@@ -68,11 +69,15 @@ pub fn smelter_blueprint_json() -> String {
     };
     let supply = opt("[-1,0,0]", SUPPLY_BLOCK, "supply");
     let exhaust = opt("[-1,1,0]", EXHAUST_BLOCK, "exhaust");
+    // 烟囱：排放口上方两格外壳，可空；放了就是一根立在炉尾的烟道，没有烟囱的旧结构照旧成形。
+    let flue = ["[-1,2,0]", "[-1,3,0]"]
+        .map(|at| format!(r#"{{"at":{at},"blocks":[{shell}],"optional":true}}"#));
+    let flue = flue.join(",");
     let ring = ["[1,1,0]", "[1,-1,0]", "[1,0,1]", "[1,0,-1]"]
         .map(side)
         .join(",");
     format!(
-        r#"{{"id":"{SMELTER_ID}","controllers":[{}],"cells":[{around},{top},{back},{supply},{exhaust},
+        r#"{{"id":"{SMELTER_ID}","controllers":[{}],"cells":[{around},{top},{back},{supply},{exhaust},{flue},
  {{"at":[0,0,1],"blocks":[{port}],"port":"power","optional":false}}],
  "telescope":{{"step":[1,0,0],"min":{CHAMBER_MIN},"max":{CHAMBER_MAX},
   "cells":[{{"at":[1,0,0],"blocks":["{CHAMBER_BLOCK}"]}},{ring}],

@@ -91,8 +91,9 @@ fn three_to_seven_chambers_form_with_the_stations_the_shard_rule_gives() {
         };
         assert_eq!(f.segments, n);
         assert_eq!(chamber_stations(f.segments), Some(stations));
-        // 控制器 1，侧面外壳 3，能量口 1，每节炉膛 1 加外壳 4，端盖 1，再加耗材口与排放口两个口位。
-        assert_eq!(f.cells.len() as u32, 1 + 3 + 1 + 5 * n + 1 + 2);
+        // 控制器 1，侧面外壳 3，能量口 1，每节炉膛 1 加外壳 4，端盖 1，再加耗材口与排放口两个口位，
+        // 以及排放口上方烟囱两格外壳（搭满）。
+        assert_eq!(f.cells.len() as u32, 1 + 3 + 1 + 5 * n + 1 + 2 + 2);
         // 口位四个：能量口，加背面、端盖两个兼作壳格的物料口位与控制器上方的流体入口位
         // （预览里口方块排第一，这里搭成口）。
         let mut kinds: Vec<_> = f.ports.iter().map(|p| p.1).collect();
@@ -245,4 +246,39 @@ fn any_shell_tier_and_any_energy_port_tier_are_accepted() {
         reg.lookup("base:port_energy_t7").unwrap(),
     );
     assert!(matches!(check(&bp, at, &w), Check::Formed(_)));
+}
+
+#[test]
+fn the_flue_is_optional_and_may_be_left_out() {
+    let reg = registry();
+    let bp = Blueprint::from_json(&smelter_blueprint_json(), &reg).unwrap();
+    let (mut w, at) = (world(), BlockPos::new(2, 10, 2));
+    build(
+        &reg,
+        &mut w,
+        &bp,
+        at,
+        Facing::North,
+        3,
+        "base:smelter_controller_t2",
+    );
+    // 烟囱在排放口（-1,1,0）之上两格；朝北时 -x 是控制器西侧，直接按偏移取格。
+    let Check::Formed(full) = check(&bp, at, &w) else {
+        panic!("搭满应成形");
+    };
+    let flue: Vec<_> = full
+        .cells
+        .iter()
+        .filter(|c| c.y >= at.y + 2)
+        .copied()
+        .collect();
+    assert_eq!(flue.len(), 2, "烟囱两格");
+    for c in flue {
+        w.set_block(c, AIR);
+    }
+    let Check::Formed(bare) = check(&bp, at, &w) else {
+        panic!("没有烟囱也应成形");
+    };
+    // 可空格不论放没放都记在成形格里，所以格数不变。
+    assert_eq!(bare.cells.len(), full.cells.len());
 }
