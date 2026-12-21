@@ -27,6 +27,8 @@ pub struct FarmSnapshot {
     pub tilled: BTreeMap<Pos, u32>,
     /// 各槽的作物标识与下次成长时刻，缺料或气候阻塞时为 None。
     pub slots: BTreeMap<usize, (String, Option<u64>)>,
+    /// 温室控制器档位：3 档 8 槽，4 档 32 槽。
+    pub tier: u8,
     /// 温室功率。
     pub power_w: u32,
     /// 温室剩余物资。
@@ -186,6 +188,7 @@ impl System for FarmSystem {
                 .map(|(&i, &(c, due))| (i, (key(c), due)))
                 .collect(),
             power_w: self.house.power_w(),
+            tier: self.tier(),
             stock: self.stock.clone(),
             ready_at: self.spots.map(|s| s.remaining_ms(0)),
             outputs: self.outputs.clone(),

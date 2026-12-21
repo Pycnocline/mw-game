@@ -3,7 +3,8 @@
 //! “格”是旧版槽号或 `x,y,z` 坐标；接入 [`FarmSite`] 后按位置取气候、灌溉与降雨。
 //! `till 格`、`untill 格`、`clear 格` 开垦、撤销耕地与清除作物（保留土壤）。
 //! `plant 格 作物名 [基质]`、`harvest 格`、`cross 格`、`feed 格`、`weather 温 湿 浇水开关`。
-//! `greenhouse 槽 作物名 株数 [基质]`、`supply 肥料 微桶水`、`shift 温差 湿差`。
+//! `greenhouse 槽 作物名 株数 [基质]`、`supply 肥料 微桶水`、`shift 温差 湿差`、
+//! `controller 3|4` 换温室控制器（3 档 8 槽、4 档 32 槽；只在温室为空时可换，换后气候平移与养分池清零）。
 //! `wild berry|fiber` 采集对应再生点，`take 物品名 数量` 从收获仓取走物品。
 #![warn(missing_docs)]
 #![deny(missing_docs)]

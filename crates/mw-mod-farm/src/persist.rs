@@ -36,19 +36,28 @@ fn take(d: &mut Dec<'_>, version: u32) -> Result<Pos, String> {
 
 type Slots = BTreeMap<usize, (u16, Option<u64>)>;
 impl FarmSystem {
+    /// 控制器档位。规则库没有读档位的接口，这里取温室编码的第二个字节（编码版本之后即档位）。
+    pub(super) fn tier(&self) -> u8 {
+        let mut e = Enc::new();
+        self.house.encode(&mut e);
+        e.finish()[1]
+    }
     pub(super) fn inspect(&self) -> Result<Slots, String> {
         let mut e = Enc::new();
         self.house.encode(&mut e);
         let bytes = e.finish();
         let mut d = Dec::new(&bytes);
-        if d.u8()? != 1 || d.u8()? != 3 {
-            return Err("温室版本或等级非法".into());
-        }
+        let version = d.u8()?;
+        let slot_count = match (version, d.u8()?) {
+            (1, 3) => 8,
+            (1, 4) => 32,
+            _ => return Err("温室版本或等级非法".into()),
+        };
         d.u8()?;
         d.u8()?;
         d.u32()?;
         let mut slots = Slots::new();
-        for i in 0..8 {
+        for i in 0..slot_count {
             if d.u8()? == 0 {
                 continue;
             }
