@@ -7,6 +7,7 @@ mod blocks;
 mod island;
 mod loot;
 mod plan;
+mod plot_layout;
 mod query;
 mod stage;
 pub mod world_deep_ruins;
@@ -19,6 +20,7 @@ pub use blocks::*;
 pub use island::*;
 pub use loot::*;
 pub use plan::*;
+pub use plot_layout::*;
 pub use query::*;
 pub use stage::*;
 
