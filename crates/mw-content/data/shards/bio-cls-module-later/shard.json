@@ -1,0 +1,270 @@
+{
+ "group": "bio-cls-module-later",
+ "entries": [
+  {
+   "id": "base:hive_frame_humid",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "module",
+    "role": "hive_frame",
+    "host": "base:apiary_wood",
+    "durability": 60,
+    "wear_per_cycle": 1,
+    "effect": {
+     "humid_shift": 1,
+     "direction": "caller"
+    }
+   }
+  },
+  {
+   "id": "base:hive_frame_mutate",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "module",
+    "role": "hive_frame",
+    "host": "base:apiary_wood",
+    "durability": 60,
+    "wear_per_cycle": 1,
+    "effect": {
+     "mutation_percent": 150,
+     "life_cycles": -2
+    }
+   }
+  },
+  {
+   "id": "base:hive_frame_stable",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "module",
+    "role": "hive_frame",
+    "host": "base:apiary_wood",
+    "durability": 60,
+    "wear_per_cycle": 1,
+    "effect": {
+     "mutation": "none",
+     "genes_inherit": true
+    }
+   }
+  },
+  {
+   "id": "base:apiary_module_mutate",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "module",
+    "role": "apiary_module",
+    "host": "base:apiary_industrial_t3",
+    "max_count": 1,
+    "extra_power_per_s": 6,
+    "effect": {
+     "mutation_percent": 150,
+     "mutagen_per": {
+      "offspring": 4,
+      "parts": 1
+     }
+    },
+    "exclusive_with": [
+     "base:apiary_module_stable"
+    ]
+   }
+  },
+  {
+   "id": "base:apiary_module_stable",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "module",
+    "role": "apiary_module",
+    "host": "base:apiary_industrial_t3",
+    "max_count": 1,
+    "extra_power_per_s": 2,
+    "effect": {
+     "mutation": "none"
+    },
+    "exclusive_with": [
+     "base:apiary_module_mutate"
+    ]
+   }
+  },
+  {
+   "id": "base:apiary_module_pollinate",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "module",
+    "role": "apiary_module",
+    "host": "base:apiary_industrial_t3",
+    "max_count": 1,
+    "extra_power_per_s": 4,
+    "effect": {
+     "pollinate_radius": {
+      "from": 6,
+      "to": 12
+     },
+     "pollinate_bp": {
+      "from": 800,
+      "to": 1600
+     }
+    }
+   }
+  },
+  {
+   "id": "base:apiary_module_sieve",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "module",
+    "role": "apiary_module",
+    "host": "base:apiary_industrial_t3",
+    "max_count": 1,
+    "extra_power_per_s": 2,
+    "effect": {
+     "pollen_milli": {
+      "from": 200,
+      "to": 600
+     },
+     "auto_output": true
+    }
+   }
+  },
+  {
+   "id": "base:greenhouse_module_growth_t3",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "module",
+    "role": "greenhouse_module",
+    "extra_power_per_s": 8,
+    "max_count": 2,
+    "effect": {
+     "stage_ms_percent": -25
+    }
+   }
+  },
+  {
+   "id": "base:greenhouse_module_fert_t3",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "module",
+    "role": "greenhouse_module",
+    "extra_power_per_s": 4,
+    "max_count": 1,
+    "effect": {
+     "auto_fertilize": "per_slot_per_cycle",
+     "sources": [
+      "item_port",
+      "fluid_port"
+     ],
+     "top_up": "full"
+    }
+   }
+  },
+  {
+   "id": "base:greenhouse_module_harvest_t4",
+   "kind": "item",
+   "tier": 4,
+   "provisional": true,
+   "fields": {
+    "class": "module",
+    "role": "greenhouse_module",
+    "extra_power_per_s": 12,
+    "max_count": 1,
+    "effect": {
+     "yield_bonus_points": 20
+    }
+   }
+  },
+  {
+   "id": "base:farm_module_crop_t2",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "module",
+    "role": "farm_module",
+    "host": "base:farm_manager_t2",
+    "effect": {
+     "manages": "crops",
+     "multiple_zones": true
+    }
+   }
+  },
+  {
+   "id": "base:farm_module_tree_t2",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "module",
+    "role": "farm_module",
+    "host": "base:farm_manager_t2",
+    "effect": {
+     "manages": "trees",
+     "sapling_pick": "by_locus"
+    }
+   }
+  },
+  {
+   "id": "base:hive_frame_yield",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "module",
+    "role": "hive_frame",
+    "host": "base:apiary_wood",
+    "durability": 60,
+    "wear_per_cycle": 1,
+    "effect": {
+     "yield_bonus_points": 20
+    }
+   }
+  },
+  {
+   "id": "base:hive_frame_life",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "module",
+    "role": "hive_frame",
+    "host": "base:apiary_wood",
+    "durability": 60,
+    "wear_per_cycle": 1,
+    "effect": {
+     "life_cycles": 4
+    }
+   }
+  },
+  {
+   "id": "base:hive_frame_climate",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "module",
+    "role": "hive_frame",
+    "host": "base:apiary_wood",
+    "durability": 60,
+    "wear_per_cycle": 1,
+    "effect": {
+     "temp_shift": 1,
+     "direction": "caller"
+    }
+   }
+  }
+ ]
+}
