@@ -1,4 +1,4 @@
-//! 由代码直接给出的额外物品：冷却器的热锭、混合机的混合粉。
+//! 由代码直接给出的额外物品：冷却器的热锭、混合机的混合粉、机房的算力单元。
 //!
 //! 它们没有对应的分片条目，所以不从分片读，而是在这里追加到物品表尾部；物品表里已有同名物品则不重复追加。
 
@@ -28,5 +28,13 @@ pub(super) fn push_extra_items(
                 report.mix_items_added += 1;
             }
         }
+    }
+    // 机房控制器的产出记号；宿主每次推进后取走交给研究台，玩家手里一般见不到。
+    let key = "compute_unit".to_owned();
+    if !is_known(&key) && shell_keys.insert(key.clone()) {
+        items.push(
+            serde_json::json!({"key": key, "name": "算力单元", "category": "material",
+            "max_stack": super::DEFAULT_STACK, "color": 0x3A_7B_D5}),
+        );
     }
 }

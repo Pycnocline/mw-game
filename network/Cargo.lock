@@ -1082,6 +1082,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-research"
+version = "0.2.0"
+dependencies = [
+ "mw-research",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-storage"
 version = "0.2.0"
 dependencies = [
@@ -1217,6 +1225,7 @@ dependencies = [
  "mw-mod-machine",
  "mw-mod-magic",
  "mw-mod-power",
+ "mw-mod-research",
  "mw-mod-structure",
  "mw-mod-vault",
  "mw-mod-waypoints",
@@ -1278,6 +1287,10 @@ dependencies = [
 
 [[package]]
 name = "mw-reactor"
+version = "0.2.0"
+
+[[package]]
+name = "mw-research"
 version = "0.2.0"
 
 [[package]]

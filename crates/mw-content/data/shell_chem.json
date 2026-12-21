@@ -704,6 +704,58 @@
    "tanks_out": [
     2000
    ]
+  },
+  {
+   "block": "base:server_room_controller_t2",
+   "station": "server_room_controller_t2",
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 100000,
+   "tanks_in": [
+    4000
+   ],
+   "tanks_out": []
+  },
+  {
+   "block": "base:server_room_controller_t3",
+   "station": "server_room_controller_t3",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 100000,
+   "tanks_in": [
+    4000
+   ],
+   "tanks_out": []
+  },
+  {
+   "block": "base:server_room_controller_t4",
+   "station": "server_room_controller_t4",
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 100000,
+   "tanks_in": [
+    4000
+   ],
+   "tanks_out": []
+  },
+  {
+   "block": "base:server_room_controller_t5",
+   "station": "server_room_controller_t5",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 100000,
+   "tanks_in": [
+    4000
+   ],
+   "tanks_out": []
   }
  ],
  "fluid_recipes": [
@@ -5004,6 +5056,86 @@
    ],
    "time_ms": 10000,
    "energy": 200
+  },
+  {
+   "key": "server_compute_t2",
+   "station": "server_room_controller_t2",
+   "inputs": [
+    [
+     "distilled_water",
+     10
+    ]
+   ],
+   "outputs": [],
+   "items": [],
+   "item_outputs": [
+    [
+     "compute_unit",
+     8
+    ]
+   ],
+   "time_ms": 1000,
+   "energy": 40
+  },
+  {
+   "key": "server_compute_t3",
+   "station": "server_room_controller_t3",
+   "inputs": [
+    [
+     "distilled_water",
+     20
+    ]
+   ],
+   "outputs": [],
+   "items": [],
+   "item_outputs": [
+    [
+     "compute_unit",
+     16
+    ]
+   ],
+   "time_ms": 1000,
+   "energy": 80
+  },
+  {
+   "key": "server_compute_t4",
+   "station": "server_room_controller_t4",
+   "inputs": [
+    [
+     "distilled_water",
+     40
+    ]
+   ],
+   "outputs": [],
+   "items": [],
+   "item_outputs": [
+    [
+     "compute_unit",
+     32
+    ]
+   ],
+   "time_ms": 1000,
+   "energy": 160
+  },
+  {
+   "key": "server_compute_t5",
+   "station": "server_room_controller_t5",
+   "inputs": [
+    [
+     "distilled_water",
+     80
+    ]
+   ],
+   "outputs": [],
+   "items": [],
+   "item_outputs": [
+    [
+     "compute_unit",
+     64
+    ]
+   ],
+   "time_ms": 1000,
+   "energy": 320
   }
  ]
 }

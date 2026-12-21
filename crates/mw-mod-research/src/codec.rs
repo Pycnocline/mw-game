@@ -119,6 +119,7 @@ pub(crate) fn restore_state(
         benches,
         materials,
         last_pauses,
+        finished: Vec::new(),
         dirty: dirty_flag == 1,
     })
 }

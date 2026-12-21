@@ -18,6 +18,8 @@ pub struct ResearchSystem {
     pub(crate) benches: BTreeMap<u32, bool>,
     pub(crate) materials: BTreeMap<String, u32>,
     pub(crate) last_pauses: Vec<(u32, Pause)>,
+    /// `compute_feed` 中完成、等下一次推进发布的解锁事件。
+    pub(crate) finished: Vec<ResearchUnlocked>,
     pub(crate) dirty: bool,
 }
 
@@ -41,12 +43,46 @@ impl ResearchSystem {
             benches: BTreeMap::new(),
             materials: BTreeMap::new(),
             last_pauses: Vec::new(),
+            finished: Vec::new(),
             dirty: false,
         }
     }
 
     pub(crate) fn has_active_jobs(&self) -> bool {
         self.benches.keys().any(|&b| self.lab.job(b).is_some())
+    }
+
+    /// 推进实验室 `dt_ms`，算力按 `compute_per_s` 分给各研究台。
+    fn run_lab(&mut self, dt_ms: u64, compute_per_s: u64) {
+        let inputs: Vec<BenchInput> = self
+            .benches
+            .iter()
+            .map(|(&bench, &sample_present)| BenchInput {
+                bench,
+                sample_present,
+            })
+            .collect();
+        let step = self.lab.advance(dt_ms, compute_per_s, &inputs);
+        self.last_pauses = step.pauses;
+        for research_id in step.finished {
+            let unlocks = self
+                .graph
+                .get(&research_id)
+                .map(|n| n.unlocks.clone())
+                .unwrap_or_default();
+            self.finished.push(ResearchUnlocked {
+                research_id,
+                unlocks,
+            });
+        }
+        self.benches.retain(|&b, _| self.lab.job(b).is_some());
+    }
+
+    /// 按量投入算力点（机房完成批次时给出），与游戏时间步长无关；没有任务时点数作废。
+    pub(crate) fn feed_compute(&mut self, points: u64) {
+        // 一次投入按 1000 毫秒、每秒 `points` 点结算，恰好是 `points` 点。
+        self.run_lab(1000, points);
+        self.dirty = true;
     }
 
     fn wake(&self) -> Wake {
@@ -81,29 +117,11 @@ impl System for ResearchSystem {
         // 快照含 now_ms：dt > 0 必然改变快照；dt == 0 不改任何状态，只剩命令留下的脏标记。
         let advanced = dt > 0;
         if advanced {
-            let inputs: Vec<BenchInput> = self
-                .benches
-                .iter()
-                .map(|(&bench, &sample_present)| BenchInput {
-                    bench,
-                    sample_present,
-                })
-                .collect();
-            let step = self.lab.advance(dt, self.compute_per_s, &inputs);
-            self.last_pauses = step.pauses;
-            for research_id in step.finished {
-                let unlocks = self
-                    .graph
-                    .get(&research_id)
-                    .map(|n| n.unlocks.clone())
-                    .unwrap_or_default();
-                ctx.emit(ResearchUnlocked {
-                    research_id,
-                    unlocks,
-                });
-            }
-            self.benches.retain(|&b, _| self.lab.job(b).is_some());
+            self.run_lab(dt, self.compute_per_s);
             self.now_ms = now;
+        }
+        for event in self.finished.drain(..) {
+            ctx.emit(event);
         }
         if self.dirty || advanced {
             self.dirty = false;

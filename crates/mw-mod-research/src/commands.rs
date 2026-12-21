@@ -101,6 +101,12 @@ pub(crate) fn exec_cmd(sys: &mut ResearchSystem, payload: &[u8]) -> Result<Vec<u
             sys.dirty = true;
             Ok(Vec::new())
         }
+        "compute_feed" => {
+            let points: u64 = next_num(&mut parts, "points")?;
+            ensure_end(&mut parts)?;
+            sys.feed_compute(points);
+            Ok(Vec::new())
+        }
         "tier_set" => {
             let tier: u8 = next_num(&mut parts, "power_tier")?;
             ensure_end(&mut parts)?;

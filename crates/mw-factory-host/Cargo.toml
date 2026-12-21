@@ -29,4 +29,5 @@ mw-save.workspace = true
 mw-world.workspace = true
 
 [dev-dependencies]
+mw-mod-research.workspace = true
 mw-content.workspace = true

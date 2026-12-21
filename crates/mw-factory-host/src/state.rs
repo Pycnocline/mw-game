@@ -73,6 +73,8 @@ pub struct FactoryState {
     pub storage: StorageSite,
     /// 终局设备（微粒收集器）。
     pub endgame: EndgameSite,
+    /// 机房控制器位置。
+    pub(crate) compute: crate::compute::ComputeRooms,
     /// 分层储能塔。
     pub vault_towers: VaultSite,
     /// 断电记录仪。
@@ -147,6 +149,7 @@ impl FactoryState {
                 alarms: crate::alarms::Alarms::new(registry),
                 storage: StorageSite::new(registry),
                 endgame,
+                compute: crate::compute::ComputeRooms::new(registry),
                 vault_towers: VaultSite::new(registry),
                 outage: OutageSite::new(registry),
                 sites: None,

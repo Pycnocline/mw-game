@@ -49,6 +49,8 @@ impl FactoryState {
             });
         self.endgame
             .apply(&mut self.industry.shop.factory, world, events);
+        self.compute.apply(world, events);
+        self.drain_compute();
         self.drain_endgame();
         out.extend(self.plant_events(world, events));
         out.extend(
@@ -91,6 +93,7 @@ impl FactoryState {
         let before = self.industry.now_ms();
         self.industry.shop.advance(dt_ms)?;
         self.plant.advance(dt_ms);
+        self.drain_compute();
         self.drain_endgame();
         if let Some(sites) = &mut self.sites {
             sites.advance(dt_ms)?;

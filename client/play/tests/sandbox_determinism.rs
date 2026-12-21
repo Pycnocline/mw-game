@@ -46,6 +46,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
     assert_eq!(
         a.items().len(),
         356 + 795
+            + 1 // 机房产出的算力单元
             // 储块：铜、铁、煤。
             + 3
             + 245

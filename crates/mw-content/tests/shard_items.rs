@@ -118,7 +118,13 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
     // 生物类首期 14 个分组的 91 个占位方块（93 减去归属玩法包的 trough、pen_fence）也各有放置物品。
     assert_eq!(
         reg.len(),
-        old + items.len() + (233 + 6 + 1 - 8 + 145) + (51 + 44 + 49 + 91 + 54 + 91) + 2 + 3 + EXTRA
+        old + items.len()
+            + 1
+            + (233 + 6 + 1 - 8 + 145)
+            + (51 + 44 + 49 + 91 + 54 + 91)
+            + 2
+            + 3
+            + EXTRA
     );
     // 再接物流方块的 51 个放置物品：三档箱、两档罐、八档大容量罐、三种物品管各八档，加筛管、限量管、抽取管与驱动件与传输节点，再加分叉管与分拣管，以及三种抽屉柜与联柜器。
     let mut keys = BTreeSet::new();
