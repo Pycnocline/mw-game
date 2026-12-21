@@ -22,6 +22,7 @@ pub mod industry_structures_later;
 pub mod power_plants;
 pub mod smelter_blueprint;
 mod tracker;
+pub mod vault_blueprint;
 
 pub use blueprint::{Blueprint, Cell, Facing, PortKind, Slot, Telescope};
 pub use check::{check, Check, Formed, Issue, Report};

@@ -3,7 +3,7 @@
 use crate::industry::Industry;
 use crate::residency;
 use mw_items::{ItemRegistry, RecipeRegistry};
-use mw_mod_endgame_site::EndgameSite;
+use mw_mod_endgame_site::{EndgameSite, VaultSite};
 use mw_mod_logistics::site::Conduits;
 use mw_mod_logistics::site::Tanks;
 use mw_mod_machine::{ThermalSite, Workshop};
@@ -23,6 +23,7 @@ pub fn structure_blueprints(registry: &Registry) -> Vec<String> {
     // 大型发电设备蓝图（暂定布局）：同样只装方块表里齐全的。
     out.extend(PowerPlantSite::blueprints(registry));
     out.extend(StorageSite::blueprint(registry));
+    out.extend(VaultSite::blueprint(registry));
     out
 }
 
@@ -37,6 +38,9 @@ pub const STORAGE: &str = "workshop_storage";
 
 /// 终局设备（微粒收集器）的状态域；旧存档没有它，按没有设备读入。
 pub const ENDGAME_SITE: &str = "workshop_endgame_site";
+
+/// 分层储能塔的存量域；旧存档没有它，按没有塔读入。
+pub const VAULT_TOWER: &str = "workshop_vault_tower";
 
 /// 完整工厂状态：单机与独立服务端共用，宿主只负责喂世界事件、推进时间与存取域。
 pub struct FactoryState {
@@ -60,6 +64,8 @@ pub struct FactoryState {
     pub storage: StorageSite,
     /// 终局设备（微粒收集器）。
     pub endgame: EndgameSite,
+    /// 分层储能塔。
+    pub vault_towers: VaultSite,
     /// 站点型玩法模块（实验室、蜂场等）的宿主，装配后才有。
     pub sites: Option<crate::SiteHost>,
     pending: Option<residency::Pending>,
@@ -123,6 +129,7 @@ impl FactoryState {
                 powerplants,
                 storage: StorageSite::new(registry),
                 endgame,
+                vault_towers: VaultSite::new(registry),
                 sites: None,
                 pending,
             },
@@ -180,6 +187,15 @@ impl FactoryState {
             Ok(None) => {}
             Err(e) => eprintln!("存档里的终局设备状态读取失败，已跳过：{e}"),
         }
+        match store.read_state(VAULT_TOWER) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self.vault_towers.load(&bytes) {
+                    eprintln!("存档里的储能塔状态读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的储能塔状态读取失败，已跳过：{e}"),
+        }
         if let Some(sites) = &mut self.sites {
             if let Err(e) = sites.load(store) {
                 eprintln!("存档里的站点状态读不出，已跳过：{e}");
@@ -226,6 +242,10 @@ impl FactoryState {
         let endgame = self.endgame.save(&self.industry.shop.factory);
         if let Err(e) = store.write_state(ENDGAME_SITE, &endgame) {
             failed.push(format!("{ENDGAME_SITE}：{e}"));
+        }
+        let towers = self.vault_towers.save(&self.industry.shop.factory);
+        if let Err(e) = store.write_state(VAULT_TOWER, &towers) {
+            failed.push(format!("{VAULT_TOWER}：{e}"));
         }
         if let Some(sites) = &self.sites {
             if let Err(e) = sites.save(store) {

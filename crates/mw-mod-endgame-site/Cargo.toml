@@ -6,8 +6,10 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+mw-endgame.workspace = true
 mw-endgame-grid.workspace = true
 mw-machine.workspace = true
 mw-power.workspace = true
 mw-runtime.workspace = true
+mw-structure.workspace = true
 mw-world.workspace = true

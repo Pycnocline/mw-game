@@ -21,6 +21,7 @@
 //! - [`reactors`]：反应堆分区，裂变、富集、等离子涡轮与聚变环。
 //! - [`endgame`]：终局分区，微粒收集器接五档电源，持续产出星际微粒。
 //! - [`magic`]：魔法分区，存储终端、注谐台、仪式祭台、熬釜、药草蒸馏器经站点宿主运转。
+//! - [`tower`]：分层储能塔分区，三层塔成形入网，存量读档后保留。
 //! - [`vault`]：库网分区，盘架、线路、终端联网。
 //! - [`coverage`]：玩法包与分区的对照检查。
 //! - [`report`]：写出分区坐标说明。
@@ -53,6 +54,7 @@ pub mod report;
 pub mod routing;
 pub mod smelting;
 pub mod sorting;
+pub mod tower;
 pub mod vacuum;
 pub mod vault;
 pub mod wells;
