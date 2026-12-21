@@ -13,5 +13,5 @@ mod transit;
 pub use conduits::{Conduits, LabelerAction};
 pub use containers::{ChestAccess, Containers, CHEST_SLOTS};
 pub use fluid_pipes::FluidPipes;
-pub use pipes::{FilterError, Pipes};
+pub use pipes::{FilterError, Pipes, MAX_EXITS, MAX_ITEMS};
 pub use tanks::{Cell, Tanks, COLUMN_MAX};

@@ -693,7 +693,10 @@
       "tier": "单档",
       "role": "按出口面编号轮流分配，跳过已满出口",
       "origin": "early-pipes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:pipe_fork"
+      ]
     },
     {
       "file": "content",
@@ -708,7 +711,10 @@
       "tier": "单档",
       "role": "每个出口面一份白名单，最多 6 项",
       "origin": "early-pipes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:pipe_sorter"
+      ]
     },
     {
       "file": "content",

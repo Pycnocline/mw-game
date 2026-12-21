@@ -15,10 +15,12 @@ pub enum Kind {
     Choose,
     /// 使用方块（右键转动之类）：物品名固定为 [`USE_ITEM`]，件数固定为 1，不动任何库存。
     Use,
+    /// 设置管件：物品名是带类型前缀的文本（`filter:`、`list:` 等），件数固定为 1，不动任何库存。
+    Configure,
 }
 
 impl Kind {
-    /// 线上与日志里的一字节编码：0 放入、1 加燃料、2 取走、3 选配方、4 从输入口取回、5 使用方块。
+    /// 线上与日志里的一字节编码：0 放入、1 加燃料、2 取走、3 选配方、4 从输入口取回、5 使用方块、6 设置管件。
     pub fn code(self) -> u8 {
         match self {
             Self::Insert => 0,
@@ -27,6 +29,7 @@ impl Kind {
             Self::Choose => 3,
             Self::Withdraw => 4,
             Self::Use => 5,
+            Self::Configure => 6,
         }
     }
 
@@ -39,6 +42,7 @@ impl Kind {
             3 => Self::Choose,
             4 => Self::Withdraw,
             5 => Self::Use,
+            6 => Self::Configure,
             _ => return None,
         })
     }
@@ -80,4 +84,35 @@ pub fn parse_recipe(item: &str) -> Option<Option<u32>> {
         "auto" => Some(None),
         id => id.parse().ok().map(Some),
     }
+}
+
+/// 入口过滤的前缀：`filter:<键>,<键>`，空名单清除过滤。
+pub const FILTER_PREFIX: &str = "filter:";
+
+/// 分拣名单的前缀：`list:<出口序号>:<键>,<键>`，空名单清除这个出口的名单。
+pub const LIST_PREFIX: &str = "list:";
+
+/// 入口过滤的设置文本。
+pub fn filter_item(keys: &[&str]) -> String {
+    format!("{FILTER_PREFIX}{}", keys.join(","))
+}
+
+/// [`filter_item`] 的逆：不是这种编码为 `None`。
+pub fn parse_filter(item: &str) -> Option<Vec<&str>> {
+    Some(split_keys(item.strip_prefix(FILTER_PREFIX)?))
+}
+
+/// 分拣名单的设置文本。
+pub fn list_item(exit: u8, keys: &[&str]) -> String {
+    format!("{LIST_PREFIX}{exit}:{}", keys.join(","))
+}
+
+/// [`list_item`] 的逆：出口序号加物品键。不是这种编码或序号不是数为 `None`。
+pub fn parse_list(item: &str) -> Option<(u8, Vec<&str>)> {
+    let (exit, keys) = item.strip_prefix(LIST_PREFIX)?.split_once(':')?;
+    Some((exit.parse().ok()?, split_keys(keys)))
+}
+
+fn split_keys(s: &str) -> Vec<&str> {
+    s.split(',').filter(|k| !k.is_empty()).collect()
 }

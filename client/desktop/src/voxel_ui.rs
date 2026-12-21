@@ -9,6 +9,8 @@ mod label;
 #[cfg(feature = "factory")]
 mod machine;
 mod restore;
+#[cfg(feature = "factory")]
+mod sorter;
 mod title;
 mod window_commit;
 mod window_ops;
@@ -41,6 +43,9 @@ pub struct VoxelUi {
     /// 标签选择器对应的管线位置；应用时对这一整张网络打标。
     #[cfg(feature = "factory")]
     label_at: Option<BlockPos>,
+    /// 名单窗口对应的分拣管位置和它的出口数；应用时写回这一格。
+    #[cfg(feature = "factory")]
+    sorter_at: Option<(BlockPos, usize)>,
     /// 单机窗口的预测快照与待提交动作。
     local: window_commit::Local,
     /// 打开界面时产生的告警（例如损坏 `player.json`），交由窗口循环推入 HUD 队列。
@@ -78,6 +83,8 @@ impl VoxelUi {
             terminal: None,
             #[cfg(feature = "factory")]
             label_at: None,
+            #[cfg(feature = "factory")]
+            sorter_at: None,
             local: window_commit::Local::default(),
             startup_notices,
         })
@@ -110,6 +117,14 @@ impl VoxelUi {
                 self.local.chest_request = Some(pos);
             } else {
                 self.open_furnace(game, pos);
+            }
+        }
+        #[cfg(feature = "factory")]
+        if let Some(pos) = out.sorter.take() {
+            if self.local.online {
+                out.notices.push(mw_ui::i18n::tr("desk.vui.sorter_online"));
+            } else {
+                self.open_sorter(game, pos);
             }
         }
         #[cfg(feature = "factory")]

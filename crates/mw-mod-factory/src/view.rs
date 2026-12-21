@@ -22,4 +22,9 @@ pub trait FactoryRead {
     fn usable(&self, _pos: [i32; 3]) -> bool {
         false
     }
+
+    /// 该坐标上的管件能否接受设置 `spec`（[`Kind::Configure`] 的物品名）。默认都不能。
+    fn configurable(&self, _pos: [i32; 3], _spec: &str) -> bool {
+        false
+    }
 }

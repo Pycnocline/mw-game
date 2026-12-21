@@ -43,6 +43,14 @@ fn plan_of(view: &dyn FactoryRead, stage: &FactoryStage, op: &FactoryOp) -> Resu
             },
         });
     }
+    if op.kind == Kind::Configure {
+        if !view.configurable(op.pos, &op.item) {
+            return Err(Reject::Missing);
+        }
+        return Ok(Plan {
+            op: FactoryOp { n: 1, ..op.clone() },
+        });
+    }
     if op.kind == Kind::Choose {
         let choice = parse_recipe(&op.item).ok_or(Reject::Invalid("配方编码不对"))?;
         if !view.offers(op.pos, choice) {
@@ -87,8 +95,8 @@ pub fn check_in(view: &dyn FactoryRead, intent: &Intent) -> Result<Checked<Plan>
         n
     };
     let mut ledger = Ledger::default();
-    // 选配方与使用方块不动库存，不记账。
-    if !matches!(plan.op.kind, Kind::Choose | Kind::Use) {
+    // 选配方、使用方块与设置管件不动库存，不记账。
+    if !matches!(plan.op.kind, Kind::Choose | Kind::Use | Kind::Configure) {
         ledger.push(
             ResKey::plain(plan.op.item.clone()),
             Place::Machine(plan.op.pos),

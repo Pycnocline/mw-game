@@ -1,6 +1,7 @@
 use mw_items::ItemStack;
 
 use crate::label_screen::TagChoice;
+use crate::list_screen::ListChoice;
 use crate::settings::Settings;
 use crate::vault_screen::VaultQuery;
 
@@ -16,6 +17,8 @@ pub enum UiAction {
     SettingsChanged(Settings),
     /// 玩家在标签页点了应用。游戏把它写进标签表并给手持打标机对准的线路打标。
     ApplyTag(TagChoice),
+    /// 玩家在名单页点了应用：各行名单按打开时的顺序。
+    ApplyLists(ListChoice),
     /// 库网终端的查询条件变了，游戏重新查询并换上新条目。
     VaultQuery(VaultQuery),
     /// 从库网取出，流体 `amount` 是毫升。取出的东西放进背包由游戏处理。

@@ -1,0 +1,46 @@
+//! 分拣管与管线设置的会话入口：窗口读写入口过滤与分拣名单。
+//!
+//! 设置文本的编码与规则在 `mw_mod_factory::op` 和 `Industry::configure`，这里只转交，
+//! 单机与联机共用同一套文本。
+
+use crate::game::VoxelGame;
+use mw_world::BlockPos;
+
+const NEIGHBOURS: [[i32; 3]; 6] = [
+    [1, 0, 0],
+    [-1, 0, 0],
+    [0, 1, 0],
+    [0, -1, 0],
+    [0, 0, 1],
+    [0, 0, -1],
+];
+
+impl VoxelGame {
+    /// 分拣管有几个出口：相邻的物品管格数减去一个入口，至少 1。孤立的分拣管按 2 个出口显示。
+    pub fn sorter_exits(&self, p: BlockPos) -> usize {
+        let Some(blocks) = self.conduits().map(|c| c.blocks()) else {
+            return 2;
+        };
+        let pipes = NEIGHBOURS
+            .iter()
+            .filter(|d| {
+                self.block(p.offset(**d))
+                    .and_then(|b| blocks.get(b))
+                    .is_some_and(|(f, _)| f == mw_logistics::conduit::Family::ItemPipe)
+            })
+            .count();
+        pipes.saturating_sub(1).max(1)
+    }
+
+    /// 一格管件现有的设置文本：第一行入口过滤，之后每个设过的出口一行。
+    pub fn pipe_config(&mut self, p: BlockPos) -> Vec<String> {
+        self.industry().map_or_else(Vec::new, |i| i.config_of(p))
+    }
+
+    /// 给一格管件设置 `spec`。工厂包没启用时返回错误文本。
+    pub fn configure_pipe(&mut self, p: BlockPos, spec: &str) -> Result<(), String> {
+        self.industry()
+            .ok_or_else(|| "工厂包未启用".to_owned())?
+            .configure(p, spec)
+    }
+}

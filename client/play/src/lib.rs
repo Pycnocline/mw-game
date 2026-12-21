@@ -39,6 +39,8 @@ mod creative;
 mod debug_probe;
 pub mod dimension;
 mod dimension_api;
+#[cfg(feature = "factory")]
+mod sorter_api;
 pub use dimension_api::main_dimension_slug;
 mod dimension_clock;
 mod dimension_landing;
@@ -173,8 +175,8 @@ pub use models::conduit_group;
 pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
 pub use mw_factory_host::{
-    recipe_item, use_notice_key, GeneratorFuel, GeneratorWindow, Industry, MachineWindow,
-    RecipeRow, WindowState,
+    filter_item, list_item, recipe_item, use_notice_key, GeneratorFuel, GeneratorWindow, Industry,
+    MachineWindow, RecipeRow, WindowState, FILTER_PREFIX, LIST_PREFIX,
 };
 pub use mw_runtime::profile::{SimMode, WorldProfile};
 pub use mw_runtime::{

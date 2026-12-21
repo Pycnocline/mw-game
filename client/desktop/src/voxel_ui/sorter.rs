@@ -1,0 +1,86 @@
+//! 分拣管名单窗口：第一行是入口过滤，之后每个出口一行。
+//!
+//! 窗口只摆名单；写入走 `VoxelGame::configure_pipe`，与联机共用 `mw_play::filter_item`、
+//! `mw_play::list_item` 编码的设置文本。
+
+use super::VoxelUi;
+use mw_items::ItemId;
+use mw_play::{filter_item, list_item, VoxelGame, FILTER_PREFIX, LIST_PREFIX};
+use mw_ui::i18n::{tr, tr_args};
+use mw_ui::{ListChoice, ListRow, UiAction};
+use mw_world::BlockPos;
+
+/// 一份名单至多几项，与引擎一致（过滤与分拣同一个上限）。
+const CAP: usize = 6;
+
+/// 分拣管至多这么多出口行，对应引擎的出口序号上限。
+const MAX_EXITS: usize = 5;
+
+impl VoxelUi {
+    /// 右键分拣管：把现有设置摆成行，候选是背包里有的物品种类和已在名单里的物品。
+    pub(super) fn open_sorter(&mut self, game: &mut VoxelGame, pos: BlockPos) {
+        let exits = game.sorter_exits(pos).min(MAX_EXITS);
+        let config = game.pipe_config(pos);
+        let items = self.ui.items();
+        let lookup =
+            |keys: &str| -> Vec<ItemId> { keys.split(',').filter_map(|k| items.id(k)).collect() };
+        let mut rows = vec![ListRow {
+            label: tr("ui.list.row.filter"),
+            items: Vec::new(),
+        }];
+        rows.extend((0..exits).map(|i| ListRow {
+            label: tr_args("ui.list.row.exit", &[("n", &(i + 1).to_string())]),
+            items: Vec::new(),
+        }));
+        for line in &config {
+            if let Some(keys) = line.strip_prefix(FILTER_PREFIX) {
+                rows[0].items = lookup(keys);
+            } else if let Some((exit, keys)) = line
+                .strip_prefix(LIST_PREFIX)
+                .and_then(|r| r.split_once(':'))
+            {
+                if let Some(row) = exit.parse::<usize>().ok().and_then(|e| rows.get_mut(e + 1)) {
+                    row.items = lookup(keys);
+                }
+            }
+        }
+        let mut candidates: Vec<ItemId> = Vec::new();
+        let bag = &self.ui.player().inv;
+        let listed = rows.iter().flat_map(|r| r.items.iter().copied());
+        let held = (0..bag.len()).filter_map(|i| bag.get(i).map(|s| s.item));
+        for id in held.chain(listed) {
+            if !candidates.contains(&id) {
+                candidates.push(id);
+            }
+        }
+        self.ui
+            .ui
+            .open_list(tr("ui.list.title.sorter"), rows, candidates, CAP);
+        self.sorter_at = Some((pos, exits));
+        self.ui.notify(UiAction::Opened);
+    }
+
+    /// 名单页点了“应用”：入口过滤和各出口名单逐条写进这一格，返回给玩家看的提示。
+    pub fn apply_lists(&mut self, game: &mut VoxelGame, choice: ListChoice) -> String {
+        let Some((pos, exits)) = self.sorter_at.take() else {
+            return String::new();
+        };
+        let items = self.ui.items();
+        let keys = |row: &[ItemId]| -> Vec<String> {
+            row.iter().map(|&i| items.get(i).key.clone()).collect()
+        };
+        for (i, row) in choice.rows.iter().enumerate().take(exits + 1) {
+            let names = keys(row);
+            let names: Vec<&str> = names.iter().map(String::as_str).collect();
+            let spec = if i == 0 {
+                filter_item(&names)
+            } else {
+                list_item((i - 1) as u8, &names)
+            };
+            if let Err(e) = game.configure_pipe(pos, &spec) {
+                return tr_args("desk.vui.sorter_failed", &[("err", &e)]);
+            }
+        }
+        tr("desk.vui.sorter_applied")
+    }
+}

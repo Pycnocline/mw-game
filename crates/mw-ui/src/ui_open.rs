@@ -1,0 +1,40 @@
+//! 打开标签页、名单页和库网终端页。
+
+use crate::label_screen::{LabelScreen, TagChoice, TagPalette};
+use crate::list_screen::{ListRow, ListScreen};
+use crate::ui::{Screen, Ui};
+use crate::vault_screen::{VaultRow, VaultScreen};
+
+impl Ui {
+    /// 打开管线标签页。`choice` 是这个标签现有的设置，`palette` 由材质包给出。
+    pub fn open_label(&mut self, choice: TagChoice, palette: TagPalette, name_max: usize) {
+        self.screen = Screen::Label(Box::new(LabelScreen::new(
+            self.size, choice, palette, name_max,
+        )));
+    }
+
+    /// 打开物品名单页：`rows` 是各行现有名单，`candidates` 是可加的物品，`cap` 是一行的上限。
+    pub fn open_list(
+        &mut self,
+        title: String,
+        rows: Vec<ListRow>,
+        candidates: Vec<mw_items::ItemId>,
+        cap: usize,
+    ) {
+        self.screen = Screen::List(Box::new(ListScreen::new(
+            self.size, title, rows, candidates, cap,
+        )));
+    }
+
+    /// 打开库网终端页。`rows` 是按默认条件查出的条目。
+    pub fn open_vault(&mut self, rows: Vec<VaultRow>) {
+        self.screen = Screen::Vault(Box::new(VaultScreen::new(self.size, rows)));
+    }
+
+    /// 换上重新查询后的条目。终端页没开着时什么也不做。
+    pub fn set_vault_rows(&mut self, rows: Vec<VaultRow>) {
+        if let Screen::Vault(s) = &mut self.screen {
+            s.set_rows(rows);
+        }
+    }
+}

@@ -25,7 +25,7 @@ impl FactoryRead for Fake {
             Kind::Insert => self.input_room,
             Kind::Take => self.output,
             Kind::Fuel => self.fuel_room,
-            Kind::Choose | Kind::Use => 0,
+            Kind::Choose | Kind::Use | Kind::Configure => 0,
             Kind::Withdraw => self.input_held,
         })
     }

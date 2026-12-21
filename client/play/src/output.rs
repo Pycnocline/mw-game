@@ -30,6 +30,9 @@ pub struct FrameOutput {
     pub chest: Option<BlockPos>,
     /// 本帧右键打开的底座熔炉位置，交给熔炉窗口。
     pub furnace: Option<BlockPos>,
+    /// 本帧右键了分拣管：交给名单窗口。
+    #[cfg(feature = "factory")]
+    pub sorter: Option<BlockPos>,
     /// 手持打标器右键了管线：要给哪一格、用哪个标签打开选择器。
     #[cfg(feature = "factory")]
     pub label: Option<LabelRequest>,

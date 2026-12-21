@@ -22,7 +22,10 @@ pub use notice::{
     use_notice_code, use_notice_key, REMOTE_CANCELLED, REMOTE_FAILED, REMOTE_PAIRED,
     REMOTE_SELECTED, REMOTE_UNPAIRED, USE_NOTICES,
 };
-pub use op::{parse_recipe, recipe_item, FactoryOp, Intent, Kind, USE_ITEM};
+pub use op::{
+    filter_item, list_item, parse_filter, parse_list, parse_recipe, recipe_item, FactoryOp, Intent,
+    Kind, FILTER_PREFIX, LIST_PREFIX, USE_ITEM,
+};
 pub use stage::{Applied, FactoryStage};
 pub use view::FactoryRead;
 

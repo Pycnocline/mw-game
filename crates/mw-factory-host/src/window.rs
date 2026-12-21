@@ -46,8 +46,12 @@ impl FactoryRead for FactoryView<'_> {
         self.state.industry.usable(at(pos))
     }
 
+    fn configurable(&self, pos: [i32; 3], spec: &str) -> bool {
+        self.state.industry.configurable(at(pos), spec)
+    }
+
     fn room(&self, kind: Kind, pos: [i32; 3], item: &str) -> Option<u32> {
-        if matches!(kind, Kind::Choose | Kind::Use) {
+        if matches!(kind, Kind::Choose | Kind::Use | Kind::Configure) {
             return None; // 选配方不看库存，由 `offers` 判断
         }
         let id = item_id(self.state, item)?;
@@ -56,7 +60,7 @@ impl FactoryRead for FactoryView<'_> {
             Kind::Insert => ind.read_machine(at(pos), |m| m.input.space(id)),
             Kind::Take => ind.read_machine(at(pos), |m| m.output.count(id)),
             Kind::Withdraw => ind.read_machine(at(pos), |m| m.input.count(id)),
-            Kind::Choose | Kind::Use => None,
+            Kind::Choose | Kind::Use | Kind::Configure => None,
             Kind::Fuel => {
                 let gen = ind.generator_status(at(pos))?;
                 let each = gen.fuel_items.iter().find(|(i, _)| *i == id)?.1;
@@ -85,6 +89,11 @@ impl FactoryState {
                 done.push(1);
                 continue;
             }
+            if op.kind == Kind::Configure {
+                self.industry.configure(at(op.pos), &op.item)?;
+                done.push(1);
+                continue;
+            }
             if op.kind == Kind::Choose {
                 let choice = mw_mod_factory::parse_recipe(&op.item).ok_or("配方编码不对")?;
                 self.industry
@@ -109,7 +118,9 @@ impl FactoryState {
                     let key = op.item.strip_prefix("base:").unwrap_or(&op.item);
                     Some(self.industry.add_fuel(at(op.pos), key, op.n))
                 }
-                Kind::Choose | Kind::Use => unreachable!("选配方与使用已在上面处理"),
+                Kind::Choose | Kind::Use | Kind::Configure => {
+                    unreachable!("选配方、使用与设置已在上面处理")
+                }
             }
             .ok_or_else(|| format!("{:?} 处没有机器", op.pos))?;
             if n != op.n {

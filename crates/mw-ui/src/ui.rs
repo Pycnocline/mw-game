@@ -8,13 +8,14 @@ use crate::draw::DrawList;
 use crate::hud;
 use crate::input::{Key, UiEvent};
 use crate::inventory_screen::InventoryScreen;
-use crate::label_screen::{LabelScreen, TagChoice, TagPalette};
+use crate::label_screen::LabelScreen;
+use crate::list_screen::ListScreen;
 use crate::machine::{MachineModel, MachineScreen};
 use crate::menu::Menu;
 use crate::pack_ui::UiScope;
 use crate::recipe_view::RecipeScreen;
 use crate::settings::Settings;
-use crate::vault_screen::{VaultRow, VaultScreen};
+use crate::vault_screen::VaultScreen;
 
 /// 界面读取的只读数据。
 #[derive(Clone, Copy)]
@@ -32,6 +33,7 @@ pub enum Screen {
     Machine(Box<MachineScreen>),
     Recipes(Box<RecipeScreen>),
     Label(Box<LabelScreen>),
+    List(Box<ListScreen>),
     Vault(Box<VaultScreen>),
     Menu(Box<Menu>),
 }
@@ -39,7 +41,7 @@ pub enum Screen {
 pub struct Ui {
     pub screen: Screen,
     pub settings: Settings,
-    size: (f32, f32),
+    pub(crate) size: (f32, f32),
     /// 创造模式：按 E 打开创造物品栏而不是普通背包。
     creative: bool,
     /// 准星信息卡；只在没有打开界面时画。
@@ -151,25 +153,6 @@ impl Ui {
         self.screen = Screen::Machine(Box::new(MachineScreen::new(self.size, machine, capacity)));
     }
 
-    /// 打开管线标签页。`choice` 是这个标签现有的设置，`palette` 由材质包给出。
-    pub fn open_label(&mut self, choice: TagChoice, palette: TagPalette, name_max: usize) {
-        self.screen = Screen::Label(Box::new(LabelScreen::new(
-            self.size, choice, palette, name_max,
-        )));
-    }
-
-    /// 打开库网终端页。`rows` 是按默认条件查出的条目。
-    pub fn open_vault(&mut self, rows: Vec<VaultRow>) {
-        self.screen = Screen::Vault(Box::new(VaultScreen::new(self.size, rows)));
-    }
-
-    /// 换上重新查询后的条目。终端页没开着时什么也不做。
-    pub fn set_vault_rows(&mut self, rows: Vec<VaultRow>) {
-        if let Screen::Vault(s) = &mut self.screen {
-            s.set_rows(rows);
-        }
-    }
-
     pub fn open_recipes(&mut self, data: &Data) {
         self.screen = Screen::Recipes(Box::new(RecipeScreen::new(self.size, data.items)));
     }
@@ -199,6 +182,7 @@ impl Ui {
                 s.event(ev, &scoped_data)
             }
             Screen::Label(s) => s.event(ev),
+            Screen::List(s) => s.event(ev),
             Screen::Vault(s) => s.event(ev),
             Screen::Menu(s) => s.event(ev),
         };
@@ -286,6 +270,7 @@ impl Ui {
                 s.draw(&scoped_data, &player.inv, out)
             }
             Screen::Label(s) => s.draw(out),
+            Screen::List(s) => s.draw(data.items, out),
             Screen::Vault(s) => s.draw(out),
             Screen::Menu(s) => s.draw(out),
         }

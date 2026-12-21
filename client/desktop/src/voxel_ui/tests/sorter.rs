@@ -1,0 +1,56 @@
+//! 分拣管名单窗口：右键的出口数、应用后写进这一格、再打开能读回。
+
+use super::*;
+use mw_ui::ListChoice;
+
+/// 一格分拣管，三面接管：入口加两个出口。
+fn t_junction(g: &mut VoxelGame) -> BlockPos {
+    let feet = g.player().body.pos;
+    let at = BlockPos::new(feet.x as i32 + 2, feet.y as i32, feet.z as i32);
+    let pipe = g.registry().lookup("base:pipe_t0").unwrap();
+    let sorter = g.registry().lookup("base:pipe_sorter").unwrap();
+    g.set_block(at, sorter);
+    for d in [[1, 0, 0], [-1, 0, 0], [0, 0, 1]] {
+        g.set_block(at.offset(d), pipe);
+    }
+    g.frame(&FrameInput::default(), 0.016);
+    at
+}
+
+#[test]
+fn the_sorter_window_writes_lists_to_the_cell_and_reads_them_back() {
+    let mut g = game();
+    let at = t_junction(&mut g);
+    assert_eq!(g.sorter_exits(at), 2, "三面接管，减去入口剩两个出口");
+    let mut vui = VoxelUi::new(&g).unwrap();
+    vui.open_sorter(&mut g, at);
+    assert!(matches!(vui.ui.ui.screen, mw_ui::Screen::List(_)));
+    assert!(vui.take_actions().contains(&UiAction::Opened));
+    let coal = vui.ui.items().id("coal").unwrap();
+    let stick = vui.ui.items().id("stick").unwrap();
+    // 第一行入口过滤，之后两个出口。
+    let choice = ListChoice {
+        rows: vec![vec![coal], vec![], vec![coal, stick]],
+    };
+    let note = vui.apply_lists(&mut g, choice);
+    assert_eq!(note, mw_ui::i18n::tr("desk.vui.sorter_applied"));
+    assert_eq!(
+        g.pipe_config(at),
+        vec!["filter:coal".to_owned(), "list:1:coal,stick".to_owned()]
+    );
+    // 再打开：现有设置回到各行里，名单页画出三个已选物品加两个候选。
+    vui.open_sorter(&mut g, at);
+    assert!(matches!(vui.ui.ui.screen, mw_ui::Screen::List(_)));
+    let mut list = mw_ui::DrawList::default();
+    let data = mw_ui::Data {
+        items: g.items(),
+        recipes: g.recipes(),
+    };
+    vui.ui.ui.draw(&data, vui.ui.player(), None, &mut list);
+    let icons = list
+        .cmds
+        .iter()
+        .filter(|c| matches!(c, mw_ui::DrawCmd::Item { .. }))
+        .count();
+    assert_eq!(icons, 3 + 2);
+}
