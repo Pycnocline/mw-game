@@ -108,6 +108,16 @@ pub struct Fireproof {
 }
 
 impl Fireproof {
+    /// 冷却结束的游戏毫秒（存档用）。
+    pub fn ready_at_ms(&self) -> u64 {
+        self.ready_at_ms
+    }
+
+    /// 由存档里的冷却结束毫秒恢复。
+    pub fn from_ready_at_ms(ready_at_ms: u64) -> Self {
+        Self { ready_at_ms }
+    }
+
     /// 熔岩接触时调用：冷却已过则免疫这一次并开始 5 秒冷却，返回 `true`；冷却中返回 `false`。
     pub fn absorb(&mut self, now_ms: u64) -> bool {
         if now_ms < self.ready_at_ms {

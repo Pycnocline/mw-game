@@ -207,7 +207,7 @@ pub(crate) fn exec_cmd(
     let result = match op {
         "tool_craft" | "tool_use" | "tool_repair" => exec_tool(sys, op, &mut parts),
         "bag_add" | "bag_upgrade" | "bag_filter" | "bag_absorb" => exec_bag(sys, op, &mut parts),
-        o if crate::later::handles(o) => crate::later::exec(sys, o, &mut parts),
+        o if crate::later::handles(o) => crate::later::exec(sys, now_ms, o, &mut parts),
         o if crate::cmd_ext::handles(o) => crate::cmd_ext::exec(sys, now_ms, o, &mut parts),
         "lamp_add" => {
             let id: u32 = next_num(&mut parts, "id")?;

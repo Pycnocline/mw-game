@@ -15,6 +15,9 @@
 //! `later_dig 编号 dirt|sand|gravel|wood|rock 硬度等级 方块值`、`later_dismantle 编号`、`shard_smelt 材料`、
 //! `mold_press 形状 有木部件0|1`、`blade_cast 材料 形状`、`melee_equip sword|spear|cleaver`、
 //! `chest_put 标识`、`later_tip 编号`。
+//! 护甲：`armor_assemble 编号 部位 甲片 衬里 扣件 甲片份数`、`armor_mod 编号 step|fireproof|featherfall|breath`、
+//! `armor_equip 编号`、`armor_unequip 部位`、`armor_wear 编号 磨损`、`armor_repair 编号 点数`、
+//! `armor_fall 基础伤害`、`armor_lava`、`armor_scrap 编号`。
 //! 材料特性（坚韧、轻巧、自愈、锋利、导热）按刃部材料自动生效，自愈随游戏时间结算。
 #![warn(missing_docs)]
 #![deny(missing_docs)]
@@ -36,7 +39,7 @@ mod system;
 
 use mw_runtime::{BuildError, Builder, Module};
 
-pub use later::{LaterToolView, LaterView, ToolsLaterView};
+pub use later::{ArmorLaterView, ArmorPieceView, LaterToolView, LaterView, ToolsLaterView};
 pub use model::{BagView, DummyView, GearSnapshot, LampView, ToolEvent, ToolView, TrinketView};
 pub use mw_gear::Shape;
 pub use mw_wear::{BagTier, Darkness, Dir};

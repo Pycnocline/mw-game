@@ -1,9 +1,13 @@
 //! 后期规则接线：各后期组的状态、命令、存档与只读视图，按组分文件。
 
+mod armor;
+mod armor_codec;
+mod armor_state;
 mod tools;
 mod tools_codec;
 mod tools_state;
 
+pub use armor::{ArmorLaterView, ArmorPieceView};
 pub use tools::{LaterToolView, ToolsLaterView};
 
 use crate::commands::Parts;
@@ -15,6 +19,7 @@ use mw_runtime::{Reader, Writer};
 #[derive(Default)]
 pub(crate) struct Later {
     pub tools: tools::ToolsLater,
+    pub armor: armor_state::ArmorLater,
 }
 
 /// 后期组只读视图合集。
@@ -22,35 +27,44 @@ pub(crate) struct Later {
 pub struct LaterView {
     /// 鹤嘴锄与重劈刀一组。
     pub tools: ToolsLaterView,
+    /// 整件护甲一组。
+    pub armor: ArmorLaterView,
 }
 
 pub(crate) fn handles(op: &str) -> bool {
-    tools::handles(op)
+    tools::handles(op) || armor::handles(op)
 }
 
 pub(crate) fn exec(
     sys: &mut GearSystem,
+    now_ms: u64,
     op: &str,
     parts: &mut Parts<'_>,
 ) -> Result<Vec<u8>, String> {
     if tools::handles(op) {
         return tools::exec(sys, op, parts);
     }
+    if armor::handles(op) {
+        return armor::exec(sys, now_ms, op, parts);
+    }
     Err(format!("未知装备命令：{op}"))
 }
 
 pub(crate) fn write(later: &Later, table: &MaterialTable, w: &mut Writer) {
     tools_codec::write(&later.tools, table, w);
+    armor_codec::write(&later.armor, w);
 }
 
 pub(crate) fn read(r: &mut Reader<'_>, table: &MaterialTable) -> Result<Later, String> {
     Ok(Later {
         tools: tools_codec::read(r, table)?,
+        armor: armor_codec::read(r)?,
     })
 }
 
 pub(crate) fn view(later: &Later, table: &MaterialTable) -> LaterView {
     LaterView {
         tools: tools::view(&later.tools, table),
+        armor: armor::view(&later.armor),
     }
 }
