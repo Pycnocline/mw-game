@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/mw-*", "apps/mw-simulator", "apps/mw-mcp", "apps/mw-demo", "apps/mw-headless", "apps/mw-pack-host", "apps/mw-console-server"]
+members = ["crates/mw-*", "apps/mw-simulator", "apps/mw-mcp", "apps/mw-demo", "apps/mw-headless", "apps/mw-pack-host", "apps/mw-console-server", "apps/mw-seed-preview"]
 resolver = "2"
 
 [workspace.package]

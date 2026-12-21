@@ -191,6 +191,15 @@ impl AuthorityCommand {
     /// 需要区块写权限的目标区块；只改自己背包的命令没有。
     pub fn grant_chunk(&self) -> Option<ChunkPos> {
         match self {
+            // 手持同频入口既不读写目标格，也不要求订阅远端箱区块。实体箱命令仍核对区块。
+            Self::Factory {
+                pos, kind, item, ..
+            } if *pos == mw_mod_factory::frequency::HAND
+                && *kind == mw_mod_factory::Kind::Configure.code()
+                && mw_mod_factory::frequency::Command::parse(item).is_some() =>
+            {
+                None
+            }
             Self::Inv { .. }
             | Self::Pickup { .. }
             | Self::Eat { .. }

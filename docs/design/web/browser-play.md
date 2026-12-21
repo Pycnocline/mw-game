@@ -98,3 +98,20 @@ A1 一旦完成，[监控](cctv.md)就能换成和游戏一致的画面，游戏
 ## 待维护者确认
 
 1. 若做 A，需要新开一条平台决策（浏览器作为桌面键鼠的第二个运行环境）。
+
+## A0 实测（种子预览器，#1709）
+
+`apps/mw-seed-preview` 把 `mw-worldgen`、`mw-map-world`、`mw-maptile` 编到 `wasm32-unknown-unknown`，只导出四个 C 接口（出一块瓦片、取结果指针与长度、已生成区块数），不需要 `wasm-bindgen`。页面 `web/seed.html` 用和网关相同的瓦片格式解码。构建：`python3 -B tools/build_seed_preview.py`，再在 `web/` 下起静态服务器打开 `seed.html`。
+
+| 项 | 实测（Linux，无头 Chromium，单线程） |
+| --- | --- |
+| 生成器体积 | 133,605 字节，未压缩，未做 `wasm-opt` |
+| 工具链 | 只需 `rustup target add wasm32-unknown-unknown`，`mw-worldgen` 与 `mw-world` 不用改一行就能编过 |
+| 6 × 6 块（384 × 384 格）种子 12345 | 36 块瓦片、约 3,970 个区块、约 3.0 秒 |
+| 内存与线程 | 区块缓存上限 1,500 个，超过整体丢弃；全程单线程，没用共享内存，所以不需要跨源隔离响应头 |
+
+观察：
+
+- 每块瓦片要生成约 110 个区块，因为地表查找从 `y = 144` 往下逐个区块试，纵向十几层大多是空气或岩石。给生成器加“每列地表高度”查询、绕过逐区块生成，预计能降一个数量级；这属于 `mw-worldgen` 的优化，这次没动。
+- 页面颜色是地表方块色，不是群系色。群系图需要 `mw-worldgen` 公开气候查询，留给后续。
+- 没有测其他浏览器、Windows 和 macOS，也没测 WebGL 或 WebGPU，因为预览不画三维。

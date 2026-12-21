@@ -63,6 +63,13 @@ fn item_order_matches_direct_calls() {
         .append_late_items(&plan, &mut via, &known)
         .unwrap();
 
+    // 同频箱在所有历史分片之后追加，不为其增加配方。
+    direct
+        .append(
+            r#"{"items":[{"key":"freq_chest","name":"同频箱","category":"device","color":3238053}]}"#,
+            r#"{"recipes":[]}"#,
+        )
+        .unwrap();
     let (a, ar) = direct.build().unwrap();
     let (b, br) = via.build().unwrap();
     assert_eq!(a.len(), b.len());
@@ -233,6 +240,12 @@ fn block_order_matches_direct_calls() {
     reg.register_blocks_at(&plan, Structures, &mut via).unwrap();
     reg.register_blocks_at(&plan, Packs, &mut via).unwrap();
     reg.register_blocks_at(&plan, Tail, &mut via).unwrap();
+    let mut chest = direct
+        .texture_slots()
+        .solid("base:freq_chest", mw_world::TextureLayout::Faced)
+        .unwrap();
+    chest.usable = true;
+    direct.register(chest).unwrap();
     assert_eq!(names(&direct), names(&via));
 }
 

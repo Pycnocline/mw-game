@@ -88,7 +88,7 @@ PACKAGES = {
     "mw-scene": ("client", {"mw-machine", "mw-player", "mw-world", "glam", "serde", "serde_json"}),
     "mw-player": ("crates/mw-player", {"glam", "mw-world"}),
     "mw-chat": ("client/chat", {"mw-core"}),
-    "mw-map": ("crates/mw-map", set()), "mw-map-world": ("crates/mw-map-world", {"mw-map", "mw-world"}), "mw-maptile": ("crates/mw-maptile", {"mw-map"}),
+    "mw-map": ("crates/mw-map", set()), "mw-seed-preview": ("apps/mw-seed-preview", {"mw-map", "mw-map-world", "mw-maptile", "mw-world", "mw-worldgen"}), "mw-map-world": ("crates/mw-map-world", {"mw-map", "mw-world"}), "mw-maptile": ("crates/mw-maptile", {"mw-map"}),
     "mw-hudlayout": ("client/hudlayout", set()), "mw-vitals": ("crates/mw-vitals", set()),
     "mw-audio": ("client/audio", set()),
     "mw-audio-out": ("client/audio-out", {"mw-audio", "rodio"}),

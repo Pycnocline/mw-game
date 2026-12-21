@@ -32,6 +32,18 @@ pub fn run_factory(
     if is_remote_order(req.action.kind, &req.action.item) {
         return super::held::remote(views, req);
     }
+    if req.action.kind == Kind::Configure && req.action.item.starts_with("freq:") {
+        return super::frequency::run(views, req);
+    }
+    if req.action.kind == Kind::Configure
+        && req
+            .action
+            .item
+            .trim_start_matches("base:")
+            .starts_with(mw_mod_factory::frequency::RECORD)
+    {
+        return Err(Reject::Invalid("同频日志不能作为设置命令"));
+    }
     guard(views, req)?;
     if req.action.kind == Kind::Configure && req.action.item == "remote:bind" {
         return super::held::remote(views, req);

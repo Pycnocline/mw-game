@@ -83,6 +83,7 @@ impl AuthorityState {
     }
 
     pub(super) fn leave(&mut self, id: PlayerId) {
+        self.close_frequency_windows(id.0);
         self.presence.0.remove(&id);
         self.active_players.remove(&id);
         self.grants.clear_position(id);

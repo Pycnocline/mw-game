@@ -6,6 +6,7 @@
 use super::FactoryHost;
 use crate::authority::handoff_hook::Part;
 use crate::authority::state::{split_qualified, AuthorityState};
+use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
 use mw_factory_host::FactoryView;
 use mw_mod_factory::{FactoryStage, FACTORY_ID};
@@ -70,6 +71,49 @@ impl FactoryHost {
             })
     }
 
+    pub(in crate::authority) fn is_frequency_chest(
+        &self,
+        world: &mw_runtime::World,
+        pos: [i32; 3],
+    ) -> bool {
+        use mw_mod_factory::FactoryRead;
+        let p = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
+        world
+            .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+            .and_then(|(_, s)| s.chunks.get(&p.chunk()))
+            .is_some_and(|c| self.view().frequency_chest(c.get(p.local()).0))
+    }
+
+    pub(in crate::authority) fn reconcile_frequency_chunk(
+        &mut self,
+        world: &mw_runtime::World,
+        pos: mw_world::ChunkPos,
+    ) {
+        self.state.reconcile_frequency_chunk(pos, || {
+            world
+                .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)?
+                .1
+                .chunks
+                .get(&pos)
+        });
+    }
+
+    pub(in crate::authority) fn close_frequency_window(&mut self, player: u64) {
+        self.state.close_frequency_window(player);
+    }
+
+    pub(in crate::authority) fn frequency_data(
+        &self,
+        pos: [i32; 3],
+        player: u64,
+        now: u64,
+        hand: Option<mw_factory_host::frequency::Hand>,
+    ) -> Option<Vec<u8>> {
+        self.state
+            .frequency_window(player, now, pos, hand)
+            .map(|w| w.encode())
+    }
+
     /// 管里所有在途货的画面位置。
     pub(in crate::authority) fn pipe_cargo(&self) -> Vec<mw_factory_host::CargoMark> {
         self.state.industry.pipe_cargo_marks()
@@ -130,6 +174,12 @@ pub(in crate::authority) fn redo(
             .as_mut()
             .ok_or_else(|| anyhow!("no factory line to redo {name}"))?;
         host.commit(&stage)?;
+        // 扣电由玩家差量恢复。窗口许可只属于当时那次在线会话，后续已获准的存取可独立重放。
+        for entry in stage.ops() {
+            if let Some(visit) = mw_mod_factory::frequency::Visit::logged(&entry.op) {
+                host.close_frequency_window(visit.player);
+            }
+        }
         Ok::<_, anyhow::Error>(host.rev())
     })??;
     if rev != post_rev {

@@ -73,10 +73,14 @@ mod environment;
 mod factory_state;
 #[cfg(feature = "factory")]
 mod fluid_pipes;
+#[cfg(feature = "factory")]
+mod frequency;
 mod furnaces;
 mod furnaces_api;
 mod furnaces_save;
 mod furnaces_sim;
+#[cfg(feature = "factory")]
+pub use frequency::{FrequencyWindow, POUCH};
 mod game;
 mod game_budget;
 mod game_edit;

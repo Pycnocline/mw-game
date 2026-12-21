@@ -1291,6 +1291,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-seed-preview"
+version = "0.2.0"
+dependencies = [
+ "mw-map",
+ "mw-map-world",
+ "mw-maptile",
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-session"
 version = "0.2.0"
 

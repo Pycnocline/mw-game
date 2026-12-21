@@ -86,7 +86,7 @@ fn plan(
         .factory
         .as_ref()
         .ok_or_else(|| anyhow!("no factory line"))?;
-    let terrain = if mw_actions::factory::is_remote_order(kind, item) {
+    let terrain = if mw_actions::factory::without_terrain(kind, *pos, item) {
         LocalTerrain::empty(&st.block_table)
     } else {
         LocalTerrain::gather(

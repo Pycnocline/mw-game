@@ -76,6 +76,9 @@ impl VoxelUi {
 
     /// 正在显示的联机机器窗口的位置。
     pub fn open_machine_pos(&self) -> Option<BlockPos> {
+        if let Some(pos) = self.frequency_pos() {
+            return Some(pos);
+        }
         self.remote_machine
             .as_ref()
             .filter(|_| self.ui.machine_open())
@@ -92,6 +95,10 @@ impl VoxelUi {
         open: bool,
     ) -> Result<(), String> {
         let (access, data) = mw_play::LockWindow::window(data)?;
+        if mw_play::FrequencyWindow::matches(data) {
+            self.show_frequency(pos, mw_play::FrequencyWindow::decode(data)?, open);
+            return Ok(());
+        }
         if mw_play::PipeWindow::is_pipe(data) {
             // 右键的是分拣管：服务端回的是管件设置，开名单页；窗口之外的刷新不用管。
             let win = mw_play::PipeWindow::decode(data)?;

@@ -260,3 +260,23 @@ fn binding_books_one_original_and_one_replacement_and_pins_both_domains() {
     });
     assert!(run(&w, &fake(), &r).is_err());
 }
+
+#[test]
+fn only_handheld_frequency_operations_and_remote_orders_skip_terrain() {
+    use mw_actions::factory::without_terrain;
+    use mw_mod_factory::frequency::HAND;
+    assert!(without_terrain(Kind::Configure, HAND, "freq:open:7"));
+    assert!(without_terrain(
+        Kind::Configure,
+        AHEAD,
+        "remote:order:dirt:2"
+    ));
+    assert!(!without_terrain(
+        Kind::Configure,
+        AHEAD,
+        "freq:put:7:dirt:1"
+    ));
+    assert!(!without_terrain(Kind::Configure, AHEAD, "remote:bind"));
+    assert!(!without_terrain(Kind::Configure, HAND, "disk:load"));
+    assert!(!without_terrain(Kind::Insert, HAND, "freq:open:7"));
+}
