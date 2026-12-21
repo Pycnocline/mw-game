@@ -136,12 +136,96 @@ fn block_order_matches_direct_calls() {
             d.solid = false;
         })
         .unwrap();
+    // 家具、奖杯台、走道件与灯具只换标志；名单与是否挡路同样逐个写出。
+    for (key, solid) in [
+        ("table", true),
+        ("dining_table", true),
+        ("feast_table", true),
+        ("chair", true),
+        ("cabinet", true),
+        ("tool_rack", true),
+        ("display_rack", true),
+        ("desk_bell", false),
+        ("picture_frame", false),
+        ("item_frame", false),
+        ("map_frame", false),
+        ("trophy_plinth", true),
+        ("trophy_plaque", false),
+        ("catwalk", true),
+        ("catwalk_iron", true),
+        ("catwalk_steel", true),
+        ("catwalk_titanium", true),
+        ("catwalk_wood", true),
+        ("catwalk_glass", true),
+        ("catwalk_cable", true),
+        ("catwalk_rail_iron", true),
+        ("catwalk_rail_steel", true),
+        ("catwalk_rail_titanium", true),
+        ("catwalk_stair_iron", true),
+        ("catwalk_stair_steel", true),
+        ("catwalk_stair_titanium", true),
+        ("floodlight", true),
+        ("ceiling_lamp", false),
+        ("grow_lamp", false),
+        ("uv_lamp", false),
+    ] {
+        let id = direct.lookup(&format!("base:{key}")).unwrap();
+        direct
+            .update(id, |d| {
+                d.opaque = false;
+                d.solid = solid;
+            })
+            .unwrap();
+    }
     for key in DOORS {
         let mut def = direct
             .def(direct.lookup(&format!("base:{key}")).unwrap())
             .unwrap()
             .clone();
         def.name = format!("base:{key}_open");
+        direct.register(def).unwrap();
+    }
+    // 实用方块：薄板与贴墙件不再遮挡邻格，门铃可右键使用。
+    for (key, usable, solid) in [
+        ("lift_pad", false, true),
+        ("bounce_pad", false, true),
+        ("desk_bell", true, false),
+    ] {
+        let id = direct.lookup(&format!("base:{key}")).unwrap();
+        direct
+            .update(id, |d| {
+                d.opaque = false;
+                d.solid = solid;
+                d.usable = usable;
+            })
+            .unwrap();
+    }
+    // 宝库谜题：先改占位方块的标志，再在末尾追加朝向与通电状态（沿用已改过的定义）。
+    use mw_mod_blocks::puzzles as pz;
+    for key in pz::WIRES.iter().chain(&pz::CRACKED).chain(&[pz::CROSS]) {
+        let id = direct.lookup(&format!("base:{key}")).unwrap();
+        let wire = !key.contains("cracked");
+        direct
+            .update(id, |d| {
+                d.usable = true;
+                if wire {
+                    d.opaque = false;
+                    d.solid = false;
+                }
+            })
+            .unwrap();
+    }
+    for key in [pz::SOURCE, pz::LAMP, "vault_lamp_broken"] {
+        let id = direct.lookup(&format!("base:{key}")).unwrap();
+        direct.update(id, |d| d.opaque = false).unwrap();
+    }
+    for name in pz::state_blocks() {
+        let base = pz::state_base(&name).unwrap();
+        let mut def = direct.def(direct.lookup(&base).unwrap()).unwrap().clone();
+        if name.ends_with(pz::LAMP_LIT) {
+            def.emission = pz::LAMP_LIT_LIGHT;
+        }
+        def.name = name;
         direct.register(def).unwrap();
     }
 

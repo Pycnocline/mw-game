@@ -126,6 +126,7 @@ impl VoxelGame {
         survival: Option<&mut Survival<'_>>,
         ms: u32,
     ) -> Option<Death> {
+        self.tick_lift(report);
         let creative = survival.as_ref().is_some_and(|s| s.mode == Mode::Creative);
         let now = self.dim.simulation.now_ms();
         self.life.dom.sync_mode(
@@ -134,7 +135,7 @@ impl VoxelGame {
             now,
         );
         let mut died = self.life.pending.take();
-        if let Some(l) = report.landed {
+        if let Some(l) = report.landed.filter(|l| !self.bounce_on_pad(l)) {
             let amount = fall_damage(self.life.dom.vitals.config(), l.fall);
             let hit = self.life_damage(DamageSource::Fall, amount);
             died = died.or(hit.filter(|h| h.died).map(|h| h.source));

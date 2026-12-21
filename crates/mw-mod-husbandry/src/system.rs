@@ -36,7 +36,7 @@ pub struct HusbandrySystem {
     pub(super) frames: crate::Frames,
 }
 impl HusbandrySystem {
-    fn wake(&self) -> Wake {
+    pub(super) fn wake(&self) -> Wake {
         let hive = (self.house.life_left() != 0 && !self.hive_stalled)
             .then(|| {
                 self.now.checked_add(u64::from(
@@ -59,7 +59,7 @@ impl HusbandrySystem {
             .min()
             .map_or(Wake::Idle, Wake::At)
     }
-    fn settle(&mut self, now: u64) -> Vec<Produced> {
+    pub(super) fn settle(&mut self, now: u64) -> Vec<Produced> {
         let mut io = Ports {
             site: self.site.clone(),
             free: self.free.into(),

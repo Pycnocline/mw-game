@@ -19,6 +19,7 @@ const HISTORIC_MODULES: &[(&str, &str)] = &[
     ("base:claims", "claims"),
     ("base:survey", "survey"),
     ("base:worldext", "worldext"),
+    ("base:waypoints", "waypoints"),
     ("base:settle", "settle"),
     ("base:husbandry", "husbandry"),
     ("base:culture", "culture"),
@@ -128,7 +129,8 @@ fn open_variants_are_appended_after_every_placeholder() {
     assert_eq!(end + 1, with.len());
     assert_eq!(crate::register_frequency_chest(&mut with).unwrap(), 0);
     let names = mw_mod_blocks::open_blocks();
-    let len = with.len();
+    // 谜题状态方块紧随其后，“开”状态在它们之前。
+    let len = with.len() - mw_mod_blocks::puzzles::state_blocks().len();
     for (i, name) in names.iter().enumerate() {
         let id = with.lookup(name).unwrap_or_else(|| panic!("缺少 {name}"));
         assert_eq!(

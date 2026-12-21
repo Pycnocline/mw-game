@@ -52,6 +52,8 @@ pub struct FactoryState {
     pub powerplants: PowerPlantSite,
     /// 储能阵列。
     pub storage: StorageSite,
+    /// 站点型玩法模块（实验室、蜂场等）的宿主，装配后才有。
+    pub sites: Option<crate::SiteHost>,
     pending: Option<residency::Pending>,
 }
 
@@ -107,6 +109,7 @@ impl FactoryState {
                 thermal,
                 powerplants,
                 storage: StorageSite::new(registry),
+                sites: None,
                 pending,
             },
             now,
@@ -154,6 +157,11 @@ impl FactoryState {
             Ok(None) => {}
             Err(e) => eprintln!("存档里的储能阵列状态读取失败，已跳过：{e}"),
         }
+        if let Some(sites) = &mut self.sites {
+            if let Err(e) = sites.load(store) {
+                eprintln!("存档里的站点状态读不出，已跳过：{e}");
+            }
+        }
         match store.read_state(SMELTER_IO) {
             Ok(Some(bytes)) => {
                 if let Err(e) = self.thermal.load_io(&bytes) {
@@ -188,6 +196,11 @@ impl FactoryState {
         let array = self.storage.save(&self.industry.shop.factory);
         if let Err(e) = store.write_state(STORAGE, &array) {
             failed.push(format!("{STORAGE}：{e}"));
+        }
+        if let Some(sites) = &self.sites {
+            if let Err(e) = sites.save(store) {
+                failed.push(e);
+            }
         }
         failed.extend(self.conduits.save_state(store));
         failed.extend(self.tanks.save_state(store));

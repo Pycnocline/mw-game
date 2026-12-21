@@ -12,6 +12,15 @@ pub(super) fn more() -> Vec<Scenario> {
             commands: &["discover deposit 0 4 0", "reveal 0 0 2"],
         },
         Scenario {
+            name: "module/waypoints",
+            id: "base:waypoints",
+            add: |s| {
+                s.add(mw_mod_waypoints::WaypointsModule);
+            },
+            ms: 250,
+            commands: &["add 1 2 3 base", "beam 1 0", "select 1"],
+        },
+        Scenario {
             name: "module/worldext",
             id: "base:worldext",
             add: |s| {

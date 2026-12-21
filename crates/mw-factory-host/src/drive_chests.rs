@@ -26,6 +26,9 @@ impl FactoryState {
         let mut out = self.tanks.on_events(world, device_events);
         out.extend(self.industry.apply(world, machine_events));
         self.structures.apply(world, device_events);
+        if let Some(sites) = &mut self.sites {
+            sites.apply(world, device_events);
+        }
         let structures = &self.structures;
         self.thermal.apply_formed(
             &mut self.industry.shop.factory,
@@ -75,6 +78,9 @@ impl FactoryState {
             .advance_scheduled(dt_ms, pool, phase)
             .map_err(str::to_string)?;
         self.thermal.step_racks(target);
+        if let Some(sites) = &mut self.sites {
+            sites.advance(dt_ms)?;
+        }
         Ok(())
     }
 }
