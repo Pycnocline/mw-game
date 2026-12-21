@@ -22,7 +22,7 @@ impl FactoryState {
         out.extend(self.industry.apply(world, events));
         self.structures.apply(world, events);
         if let Some(sites) = &mut self.sites {
-            sites.apply(events);
+            sites.apply(world, events);
         }
         let structures = &self.structures;
         self.thermal

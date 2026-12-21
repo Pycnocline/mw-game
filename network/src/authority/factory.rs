@@ -12,7 +12,7 @@ use mw_factory_host::FactoryState;
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_mod_logistics::site::Containers;
 use mw_save::{DirStore, StateStore};
-use mw_world::{BlockPos, ChunkPos, LocalPos, Registry, World, CHUNK_SIZE};
+use mw_world::{BlockPos, ChunkPos, Registry, World};
 use std::collections::{BTreeMap, VecDeque};
 
 pub(super) struct FactoryHost {
@@ -91,6 +91,20 @@ impl FactoryHost {
                     return Ok(None);
                 }
             };
+        let mut state = state;
+        let packs = mw_packs::pack_sites();
+        let bindings: Vec<mw_factory_host::SiteBinding> = packs
+            .sites
+            .iter()
+            .map(|s| mw_factory_host::SiteBinding {
+                block: s.block,
+                target: s.target,
+                place_args: s.place_args,
+            })
+            .collect();
+        if let Err(e) = state.install_sites(&packs.modules, &bindings, registry) {
+            eprintln!("mw-network: 站点宿主未装配：{e}");
+        }
         let mut host = Self {
             state,
             mirror: World::new(),
@@ -124,34 +138,6 @@ impl FactoryHost {
     #[cfg(test)]
     pub(super) fn state_mut(&mut self) -> &mut FactoryState {
         &mut self.state
-    }
-
-    /// 把快照里的新区块与已变区块同步进镜像，再处理产生的方块事件。
-    fn sync(&mut self, snap: &TerrainSnapshot, revs: &BTreeMap<[i32; 3], u64>) {
-        for (&pos, chunk) in &snap.chunks {
-            let rev = revs.get(&[pos.x, pos.y, pos.z]).copied().unwrap_or(0);
-            if self.mirror.chunk(pos).is_none() {
-                self.mirror.insert_chunk(pos, chunk.clone());
-            } else if self.seen.get(&pos) != Some(&rev) {
-                for x in 0..CHUNK_SIZE as u8 {
-                    for y in 0..CHUNK_SIZE as u8 {
-                        for z in 0..CHUNK_SIZE as u8 {
-                            let local = LocalPos::new(x, y, z);
-                            let new = chunk.get(local);
-                            let at = BlockPos::new(
-                                pos.x * CHUNK_SIZE + i32::from(x),
-                                pos.y * CHUNK_SIZE + i32::from(y),
-                                pos.z * CHUNK_SIZE + i32::from(z),
-                            );
-                            if self.mirror.chunk(pos).is_some_and(|c| c.get(local) != new) {
-                                self.mirror.set_block(at, new);
-                            }
-                        }
-                    }
-                }
-            }
-            self.seen.insert(pos, rev);
-        }
     }
 
     /// 同步地形、喂事件，退回的货物排队；不推进游戏时间。重放工厂记录前用它，
@@ -288,6 +274,8 @@ mod replay_node_tests;
 mod replay_tree_tests;
 #[cfg(test)]
 mod scan_tests;
+#[cfg(test)]
+mod site_tests;
 #[cfg(test)]
 mod tank_tests;
 #[cfg(test)]

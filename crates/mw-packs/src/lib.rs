@@ -27,6 +27,7 @@ mod machine;
 #[cfg(feature = "magic")]
 mod magic;
 mod registry;
+mod sites;
 #[cfg(feature = "structure")]
 mod structure;
 #[cfg(feature = "vault")]
@@ -36,3 +37,6 @@ mod worldext;
 
 pub use builtin::builtin;
 pub use registry::{ActorKind, BlockStage, PackContent, PackEntry, PackRegistry};
+#[cfg(feature = "culture")]
+pub use sites::LAB_TERMINAL_BLOCK;
+pub use sites::{pack_sites, PackSite, PackSites};

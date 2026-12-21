@@ -587,6 +587,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-culture"
+version = "0.2.0"
+dependencies = [
+ "mw-genome",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-diet"
 version = "0.2.0"
 dependencies = [
@@ -740,6 +749,15 @@ name = "mw-mod-containers"
 version = "0.2.0"
 dependencies = [
  "mw-items",
+ "mw-runtime",
+]
+
+[[package]]
+name = "mw-mod-culture"
+version = "0.2.0"
+dependencies = [
+ "mw-culture",
+ "mw-genome",
  "mw-runtime",
 ]
 
@@ -1005,6 +1023,7 @@ dependencies = [
  "mw-machine",
  "mw-mod-blocks",
  "mw-mod-combat",
+ "mw-mod-culture",
  "mw-mod-endgame",
  "mw-mod-farm",
  "mw-mod-fluidfield",
