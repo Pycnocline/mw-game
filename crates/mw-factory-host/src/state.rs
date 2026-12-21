@@ -79,6 +79,8 @@ pub struct FactoryState {
     pub(crate) outage: OutageSite,
     /// 站点型玩法模块（实验室、蜂场等）的宿主，装配后才有。
     pub sites: Option<crate::SiteHost>,
+    /// 监控探头接在电网上的用电口，放下第一个探头时才挂上。
+    pub(crate) camera_loads: crate::camera_power::CameraLoads,
     pending: Option<residency::Pending>,
 }
 
@@ -148,6 +150,7 @@ impl FactoryState {
                 vault_towers: VaultSite::new(registry),
                 outage: OutageSite::new(registry),
                 sites: None,
+                camera_loads: Default::default(),
                 pending,
             },
             now,

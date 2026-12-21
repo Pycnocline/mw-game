@@ -70,6 +70,7 @@ impl FactoryState {
             self.thermal
                 .take_appearance_edits(world, now, |pos| structures.formed_info(pos)),
         );
+        edits.extend(self.camera_block_edits(world));
         edits.extend(self.alarms.edits(world, &self.industry));
         edits
     }
@@ -86,12 +87,15 @@ impl FactoryState {
         if let Some(wells) = &self.industry.wells {
             wells.settle_to(target);
         }
+        self.sync_camera_loads();
+        let before = self.industry.now_ms();
         self.industry.shop.advance(dt_ms)?;
         self.plant.advance(dt_ms);
         self.drain_endgame();
         if let Some(sites) = &mut self.sites {
             sites.advance(dt_ms)?;
         }
+        self.apply_camera_power(before)?;
         self.thermal.step_racks(target);
         Ok(())
     }

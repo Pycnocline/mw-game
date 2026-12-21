@@ -8,6 +8,7 @@
 
 mod alarms;
 mod camera;
+mod camera_power;
 mod cargo_mark;
 mod chest_sync;
 mod chunks;
@@ -36,7 +37,9 @@ mod recipe_api;
 mod remote_use;
 mod residency;
 mod save;
+mod site_family;
 mod site_host;
+mod site_prefix;
 mod site_press;
 mod slices;
 mod state;

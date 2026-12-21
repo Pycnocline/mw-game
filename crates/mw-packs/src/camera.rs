@@ -1,18 +1,21 @@
 //! 监控探头的内容声明：方块与放置物品，随方块状态包装配，单机与服务端共用。
 
 use mw_items::{Catalog, DataError};
-use mw_world::{BlockRegistry, Registry, TextureLayout};
+use mw_world::{BlockRegistry, Registry, StateKind, TextureLayout};
 
-/// 探头方块：追加到方块表末尾，薄壳外形由资源包的 `parts` 给出，所以不遮挡邻格。已有同名方块时跳过。
+/// 探头方块：追加到方块表末尾的六向状态族（北、东、南、西、上、下），放下时按玩家朝向选变体，
+/// 右键轮换朝向。前面是镜头。已有同名方块时跳过。
 pub fn register_block(registry: &mut Registry) -> Result<(), String> {
     if registry.lookup(mw_mod_camera::CAMERA_BLOCK).is_some() {
         return Ok(());
     }
     let mut def = registry
         .texture_slots()
-        .solid(mw_mod_camera::CAMERA_BLOCK, TextureLayout::Cube)?;
-    def.opaque = false;
-    registry.register(def).map(drop)
+        .solid(mw_mod_camera::CAMERA_BLOCK, TextureLayout::Faced)?;
+    def.usable = true;
+    registry
+        .register_stateful(def, StateKind::Facing6)
+        .map(drop)
 }
 
 /// 探头的放置物品与暂定配方（待平衡）：两块铁板夹电路板与玻璃镜头。
