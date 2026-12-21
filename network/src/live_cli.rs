@@ -81,6 +81,7 @@ pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String])
     let diag = diag::init();
     let (stop_file, stripped) = extract_stop_file(options)?;
     let (web, stripped) = crate::web_cli::extract(&stripped)?;
+    let (backups, stripped) = crate::backup_cli::extract(&stripped)?;
     let mut publish = PublishOptions::default();
     let mut thread_auto = false;
     let mut missing_pack_policy = None;
@@ -162,6 +163,7 @@ pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String])
         );
     }
     let ticker = authority.spawn_ticker(Duration::from_millis(50));
+    let backup_task = backups.map(|b| b.spawn(authority.clone(), world_dir));
     let server = Server::bind(addr, mode, &identity)
         .await?
         .with_authority(authority.clone());
@@ -214,6 +216,9 @@ pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String])
         }
     };
     ticker.abort();
+    if let Some(task) = backup_task {
+        task.abort();
+    }
     authority.save_at_boundary(world_dir)?;
     diag::log_info(&diag, "live boundary save completed");
     run_res

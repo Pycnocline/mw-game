@@ -114,6 +114,7 @@ impl Frozen {
             io::copy(&mut File::open(src)?, &mut File::create_new(&dst)?)?;
             job.unsynced.push(dst);
         }
+        crate::backup_dirs::copy_subdirs(dir, &job.temp)?;
         Ok(job)
     }
 

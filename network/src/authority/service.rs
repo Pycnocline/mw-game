@@ -193,6 +193,15 @@ impl AuthorityService {
         rx.recv().context("authority stopped")?
     }
 
+    /// 运行中备份到 `dir/backups/b.<stamp>`，返回备份名。`keep` 为 0 时不裁剪旧备份。
+    ///
+    /// `dir` 必须是本服务打开的世界。拷贝占用模拟线程，期间不推进世界。
+    pub fn backup(&self, dir: &Path, stamp: u64, keep: usize) -> Result<String> {
+        let (reply, rx) = mpsc::channel();
+        self.control(SimRequest::Backup(dir.to_path_buf(), stamp, keep, reply))?;
+        rx.recv().context("authority stopped")?
+    }
+
     /// 读取权威地形当前累计的放置次数。
     pub fn placements(&self) -> Result<u64> {
         let (reply, rx) = mpsc::channel();

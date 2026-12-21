@@ -1,4 +1,4 @@
-//! 真实会话的容器内容查询：内容字节与手推的 `chests` v3 编码一致，无容器与越权各有明确事件。
+//! 真实会话的容器内容查询：内容字节与手推的 `chests` v4 编码一致，无容器与越权各有明确事件。
 
 use mw_net::{Mode, NetSession, RemoteConfig, SessionEvent, Trust};
 use mw_network::{
@@ -16,14 +16,15 @@ use std::{
 
 const CHEST: [i32; 3] = [4, 1, 0];
 
-/// 只含一个箱子的 v3 域：版本 3、记录数 1、坐标、格数 2；格 0 为 8 个 `cobble`，格 1 为空。
-fn expected_v3() -> Vec<u8> {
-    let mut out = vec![3];
+/// 只含一个箱子的 v4 域：版本 4、记录数 1、坐标、格数 2、格容量覆盖 0（没有）；格 0 为 8 个 `cobble`，格 1 为空。
+fn expected_v4() -> Vec<u8> {
+    let mut out = vec![4];
     out.extend(1u32.to_le_bytes());
     for v in CHEST {
         out.extend(v.to_le_bytes());
     }
     out.extend(2u32.to_le_bytes());
+    out.extend(0u32.to_le_bytes());
     let key = b"cobble";
     out.extend((key.len() as u16).to_le_bytes());
     out.extend(key);
@@ -52,7 +53,7 @@ fn session_query_returns_contents_empties_and_refusals() {
     let mut chunk = Chunk::default();
     chunk.set(LocalPos::new(2, 1, 3), stone);
     store.put(ChunkPos::new(0, 0, 0), &chunk);
-    store.write_state("chests", &expected_v3()).unwrap();
+    store.write_state("chests", &expected_v4()).unwrap();
     store.flush().unwrap();
     drop(store);
     let mut key = String::new();
@@ -120,7 +121,7 @@ fn session_query_returns_contents_empties_and_refusals() {
             }
             full.is_some() && empty.is_some() && refused
         });
-        assert_eq!(full, Some((0, Some(expected_v3()))), "{mode:?}");
+        assert_eq!(full, Some((0, Some(expected_v4()))), "{mode:?}");
         assert_eq!(empty, Some((0, None)), "{mode:?}");
         session.disconnect();
     }

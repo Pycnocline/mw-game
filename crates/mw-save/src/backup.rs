@@ -112,6 +112,7 @@ fn snapshot_into(world_dir: &Path, backups_dir: &Path, name: &str) -> Result<(),
             crate::gens_ops::current_files(world_dir).as_ref(),
             true,
         )?;
+        crate::backup_dirs::copy_subdirs(world_dir, &tmp_dir)?;
         fs::rename(&tmp_dir, &final_dir).map_err(SaveError::from)
     })();
     if res.is_err() {
@@ -197,7 +198,7 @@ pub(crate) fn is_real_file(path: &Path) -> bool {
 
 /// 创建一次常规备份 `backups/b.<stamp>`，返回备份目录名。
 ///
-/// 复制除 `backups/` 和临时文件外的所有普通存档文件到 `backups/b.<stamp>.tmp`，完成后原子改名。
+/// 复制顶层存档文件和状态子目录到 `backups/b.<stamp>.tmp`，完成后原子改名。
 /// 当 `keep_last > 0` 时，按时间戳数值裁剪最旧的 `b.<stamp>` 目录（不影响 `pre-restore.*`）。
 /// 若缺少 `world.txt` 或目标时间戳已存在，则直接返回错误。
 pub fn create_backup(world_dir: &Path, stamp: u64, keep_last: usize) -> Result<String, SaveError> {
@@ -275,6 +276,8 @@ pub fn restore_backup(
         let bytes = fs::read(src_dir.join(&name))?;
         write_atomic(&world_dir.join(&name), &bytes)?;
     }
+
+    crate::backup_dirs::restore_subdirs(&src_dir, world_dir)?;
 
     Ok(pre_name)
 }

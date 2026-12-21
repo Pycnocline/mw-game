@@ -112,6 +112,13 @@ impl HandoffLog {
         })
     }
 
+    /// 把已追加的记录落盘；备份前调用。
+    pub(super) fn sync(&mut self) -> Result<()> {
+        self.journal
+            .sync()
+            .map_err(|e| anyhow!("journal sync: {e}"))
+    }
+
     pub(super) fn journal(&self) -> &Journal {
         &self.journal
     }

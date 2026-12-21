@@ -90,6 +90,7 @@ mod packs;
 mod players;
 mod players_io;
 pub use players_io::enable_player_db;
+mod backup;
 mod policy;
 mod policy_log;
 mod pool;

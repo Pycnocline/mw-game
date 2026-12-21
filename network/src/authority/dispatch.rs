@@ -58,6 +58,7 @@ pub(super) enum SimRequest {
         reply: oneshot::Sender<Result<ChatBatch>>,
     },
     Save(PathBuf, mpsc::Sender<Result<()>>),
+    Backup(PathBuf, u64, usize, mpsc::Sender<Result<String>>),
     Placements(mpsc::Sender<Result<u64>>),
     Roster(mpsc::Sender<Result<RosterSnapshot>>),
     RosterQuery {
@@ -182,6 +183,9 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
         SimRequest::Save(dir, reply) => {
             let res = save_boundary(st, &dir);
             let _ = reply.send(res);
+        }
+        SimRequest::Backup(dir, stamp, keep, reply) => {
+            let _ = reply.send(super::backup::run(st, &dir, stamp, keep));
         }
         SimRequest::Placements(reply) => {
             let count = st

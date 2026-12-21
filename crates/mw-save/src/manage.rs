@@ -235,6 +235,7 @@ pub fn copy_world(
     fs::create_dir(&tmp)?;
     let res = (|| {
         copy_dir_files(&src, &tmp, None, false)?;
+        crate::backup_dirs::copy_subdirs(&src, &tmp)?;
         if let Some(name) = display_name {
             update_display_name(&tmp, name)?;
         }
