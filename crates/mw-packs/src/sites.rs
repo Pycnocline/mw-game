@@ -1,0 +1,67 @@
+//! 站点型玩法模块的汇总：命令文本式、一格一站点的模块（基因实验室、蜂场）与它们绑定的方块。
+//!
+//! 单机与服务端都经本函数取得同一份模块集合和方块绑定，再交给工厂宿主的 `SiteHost`；
+//! 本包不依赖宿主，只给描述。按特性开关编译，特性全关时集合为空。
+
+use mw_runtime::ModuleSet;
+
+/// 一种方块与站点模块的绑定描述。字段含义同工厂宿主的 `SiteBinding`。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PackSite {
+    /// 方块名。
+    pub block: &'static str,
+    /// 站点模块的目标名。
+    pub target: &'static str,
+    /// 放下时附在 `place x y z` 后面的参数。
+    pub place_args: &'static str,
+}
+
+/// 站点模块集合与方块绑定。
+pub struct PackSites {
+    /// 全部站点模块，放在同一个运行时世界里。
+    pub modules: ModuleSet,
+    /// 方块绑定。
+    pub sites: Vec<PackSite>,
+}
+
+/// 基因实验室终端：一座站点里有培养罐、实验台和基因库，窗口从这块方块打开。
+#[cfg(feature = "culture")]
+pub const LAB_TERMINAL_BLOCK: &str = "base:gene_bank_t2";
+
+/// 按特性开关汇总站点型模块。
+pub fn pack_sites() -> PackSites {
+    #[cfg_attr(
+        not(any(feature = "culture", feature = "husbandry")),
+        allow(unused_mut)
+    )]
+    let mut modules = ModuleSet::new();
+    #[cfg_attr(
+        not(any(feature = "culture", feature = "husbandry")),
+        allow(unused_mut)
+    )]
+    let mut sites = Vec::new();
+    #[cfg(feature = "culture")]
+    {
+        modules.add(mw_mod_culture::CultureModule);
+        sites.push(PackSite {
+            block: LAB_TERMINAL_BLOCK,
+            target: mw_mod_culture::CULTURE_ID,
+            place_args: "",
+        });
+    }
+    #[cfg(feature = "husbandry")]
+    {
+        modules.add(mw_mod_husbandry::ApiarySitesModule);
+        sites.push(PackSite {
+            block: mw_mod_husbandry::WOOD_BLOCK,
+            target: mw_mod_husbandry::APIARY_SITES_ID,
+            place_args: "wood",
+        });
+        sites.push(PackSite {
+            block: mw_mod_husbandry::INDUSTRIAL_BLOCK,
+            target: mw_mod_husbandry::APIARY_SITES_ID,
+            place_args: "industrial",
+        });
+    }
+    PackSites { modules, sites }
+}

@@ -4,6 +4,7 @@
 //! 联机时这类方块仍由服务端裁决，本机暂不预测。
 
 use crate::game::VoxelGame;
+use crate::survival::{Mode, Survival};
 use glam::IVec3;
 use mw_mod_blocks::{toggle, Outcome, UseCtx};
 use mw_world::BlockPos;
@@ -13,9 +14,10 @@ impl VoxelGame {
     pub(crate) fn use_openable(
         &mut self,
         at: BlockPos,
-        has_key: bool,
+        survival: Option<&Survival<'_>>,
         notes: &mut Vec<String>,
     ) -> bool {
+        let has_key = survival.is_none_or(|s| s.mode == Mode::Creative);
         let body = self.player.body.aabb(&self.player.cfg);
         let inside = usize::from(body.overlaps_cell(IVec3::new(at.x, at.y, at.z)));
         let ctx = UseCtx {

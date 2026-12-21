@@ -750,12 +750,45 @@
     },
     "base:bounce_pad": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "planks"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              4,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              2,
+              4,
+              2
+            ],
+            "to": [
+              14,
+              5,
+              14
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:brew_cauldron": {
       "faces": {
@@ -966,12 +999,45 @@
     },
     "base:cabinet": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "planks"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              16,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              7,
+              7,
+              15
+            ],
+            "to": [
+              9,
+              9,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:cable": {
       "arm": "cable_t0_arm",
@@ -1561,39 +1627,126 @@
     },
     "base:catwalk": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              2,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:catwalk_cable": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              2,
+              0,
+              0
+            ],
+            "to": [
+              5,
+              2,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              11,
+              0,
+              0
+            ],
+            "to": [
+              14,
+              2,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:catwalk_glass": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "glass"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "glass"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              2,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:catwalk_iron": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              2,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:catwalk_ladder_iron": {
       "faces": {
@@ -1624,84 +1777,426 @@
     },
     "base:catwalk_rail_iron": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              2,
+              16,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              14,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              14,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              8,
+              0
+            ],
+            "to": [
+              16,
+              9.5,
+              1.5
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:catwalk_rail_steel": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              2,
+              16,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              14,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              14,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              8,
+              0
+            ],
+            "to": [
+              16,
+              9.5,
+              1.5
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:catwalk_rail_titanium": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              2,
+              16,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              14,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              14,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              8,
+              0
+            ],
+            "to": [
+              16,
+              9.5,
+              1.5
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:catwalk_stair_iron": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              8,
+              8
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              8
+            ],
+            "to": [
+              16,
+              16,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:catwalk_stair_steel": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              8,
+              8
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              8
+            ],
+            "to": [
+              16,
+              16,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:catwalk_stair_titanium": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              8,
+              8
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              8
+            ],
+            "to": [
+              16,
+              16,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:catwalk_steel": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              2,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:catwalk_titanium": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              2,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:catwalk_wood": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "planks"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              2,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:cave_crystal": {
       "faces": {
@@ -1717,12 +2212,45 @@
     },
     "base:ceiling_lamp": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              3,
+              13,
+              3
+            ],
+            "to": [
+              13,
+              16,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "glass"
+            },
+            "from": [
+              4,
+              12,
+              4
+            ],
+            "to": [
+              12,
+              13,
+              12
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:centrifuge_t1": {
       "faces": {
@@ -1780,12 +2308,105 @@
     },
     "base:chair": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "planks"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              3,
+              0,
+              3
+            ],
+            "to": [
+              5,
+              7,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              3,
+              0,
+              11
+            ],
+            "to": [
+              5,
+              7,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              11,
+              0,
+              3
+            ],
+            "to": [
+              13,
+              7,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              11,
+              0,
+              11
+            ],
+            "to": [
+              13,
+              7,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              2,
+              7,
+              2
+            ],
+            "to": [
+              14,
+              9,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              2,
+              9,
+              12
+            ],
+            "to": [
+              14,
+              16,
+              14
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:chamber_oxidizer_port_t3": {
       "faces": {
@@ -3275,21 +3896,132 @@
     },
     "base:desk_bell": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              5,
+              0,
+              5
+            ],
+            "to": [
+              11,
+              2,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6.5,
+              2,
+              6.5
+            ],
+            "to": [
+              9.5,
+              4,
+              9.5
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:dining_table": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "planks"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              13,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              3,
+              13,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              1,
+              0,
+              13
+            ],
+            "to": [
+              3,
+              13,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              13,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              13,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              13,
+              0,
+              13
+            ],
+            "to": [
+              15,
+              13,
+              15
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:dirt": {
       "faces": {
@@ -3335,12 +4067,105 @@
     },
     "base:display_rack": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "planks"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              0,
+              4
+            ],
+            "to": [
+              2,
+              16,
+              6
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              0,
+              10
+            ],
+            "to": [
+              2,
+              16,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14,
+              0,
+              4
+            ],
+            "to": [
+              16,
+              16,
+              6
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14,
+              0,
+              10
+            ],
+            "to": [
+              16,
+              16,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              3,
+              4
+            ],
+            "to": [
+              16,
+              5,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              9,
+              4
+            ],
+            "to": [
+              16,
+              11,
+              12
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:disposal_bin": {
       "faces": {
@@ -4762,12 +5587,90 @@
     },
     "base:feast_table": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "planks"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              13,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              3,
+              13,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              1,
+              0,
+              13
+            ],
+            "to": [
+              3,
+              13,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              13,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              13,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              13,
+              0,
+              13
+            ],
+            "to": [
+              15,
+              13,
+              15
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:feed_mode_switch": {
       "faces": {
@@ -5266,12 +6169,60 @@
     },
     "base:floodlight": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              4,
+              0,
+              4
+            ],
+            "to": [
+              12,
+              3,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              3,
+              3,
+              3
+            ],
+            "to": [
+              13,
+              11,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "glass"
+            },
+            "from": [
+              4,
+              4,
+              11
+            ],
+            "to": [
+              12,
+              10,
+              12.5
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:floor_grate": {
       "faces": {
@@ -6664,12 +7615,45 @@
     },
     "base:grow_lamp": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              3,
+              13,
+              3
+            ],
+            "to": [
+              13,
+              16,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "glass"
+            },
+            "from": [
+              4,
+              12,
+              4
+            ],
+            "to": [
+              12,
+              13,
+              12
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:grow_lamp_t1": {
       "faces": {
@@ -7254,12 +8238,30 @@
     },
     "base:item_frame": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "planks"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              2,
+              3,
+              15
+            ],
+            "to": [
+              14,
+              13,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:kiln_brick": {
       "faces": {
@@ -7799,12 +8801,45 @@
     },
     "base:lift_pad": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              3,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "glass"
+            },
+            "from": [
+              4,
+              3,
+              4
+            ],
+            "to": [
+              12,
+              4,
+              12
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:limestone": {
       "faces": {
@@ -8053,12 +9088,30 @@
     },
     "base:map_frame": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "planks"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              2,
+              3,
+              15
+            ],
+            "to": [
+              14,
+              13,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:marble": {
       "faces": {
@@ -8661,12 +9714,30 @@
     },
     "base:picture_frame": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "planks"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              2,
+              3,
+              15
+            ],
+            "to": [
+              14,
+              13,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:pine_sprout": {
       "model": "cross",
@@ -12624,12 +13695,90 @@
     },
     "base:table": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "planks"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              13,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              3,
+              13,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              1,
+              0,
+              13
+            ],
+            "to": [
+              3,
+              13,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              13,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              13,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              13,
+              0,
+              13
+            ],
+            "to": [
+              15,
+              13,
+              15
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:tall_grass": {
       "model": "cross",
@@ -12785,12 +13934,105 @@
     },
     "base:tool_rack": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "planks"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              0,
+              4
+            ],
+            "to": [
+              2,
+              16,
+              6
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              0,
+              10
+            ],
+            "to": [
+              2,
+              16,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14,
+              0,
+              4
+            ],
+            "to": [
+              16,
+              16,
+              6
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14,
+              0,
+              10
+            ],
+            "to": [
+              16,
+              16,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              3,
+              4
+            ],
+            "to": [
+              16,
+              5,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              9,
+              4
+            ],
+            "to": [
+              16,
+              11,
+              12
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:topsoil_loam": {
       "faces": {
@@ -13153,21 +14395,87 @@
     },
     "base:trophy_plaque": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              2,
+              3,
+              15
+            ],
+            "to": [
+              14,
+              13,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:trophy_plinth": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              2,
+              0,
+              2
+            ],
+            "to": [
+              14,
+              3,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              4,
+              3,
+              4
+            ],
+            "to": [
+              12,
+              11,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              2,
+              11,
+              2
+            ],
+            "to": [
+              14,
+              13,
+              14
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:turbine_condensate_outlet_t3": {
       "faces": {
@@ -13269,12 +14577,45 @@
     },
     "base:uv_lamp": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              3,
+              13,
+              3
+            ],
+            "to": [
+              13,
+              16,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "glass"
+            },
+            "from": [
+              4,
+              12,
+              4
+            ],
+            "to": [
+              12,
+              13,
+              12
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:vacuum_dust": {
       "faces": {
@@ -13541,21 +14882,133 @@
     },
     "base:vault_lamp": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "glass"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              3,
+              0,
+              3
+            ],
+            "to": [
+              13,
+              2,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "glass"
+            },
+            "from": [
+              5,
+              2,
+              5
+            ],
+            "to": [
+              11,
+              10,
+              11
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:vault_lamp_broken": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "glass"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              3,
+              0,
+              3
+            ],
+            "to": [
+              13,
+              2,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "glass"
+            },
+            "from": [
+              6,
+              2,
+              6
+            ],
+            "to": [
+              10,
+              5,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:vault_lamp_lit": {
+      "faces": {
+        "all": "glass"
+      },
+      "feature": "factory",
+      "light": {
+        "color": "#ffd88a",
+        "level": 10
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              3,
+              0,
+              3
+            ],
+            "to": [
+              13,
+              2,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "glass"
+            },
+            "from": [
+              5,
+              2,
+              5
+            ],
+            "to": [
+              11,
+              10,
+              11
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:vault_layer_t1": {
       "faces": {
@@ -14114,12 +15567,45 @@
     },
     "base:vault_source": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              2,
+              0,
+              2
+            ],
+            "to": [
+              14,
+              2,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              5,
+              2,
+              5
+            ],
+            "to": [
+              11,
+              9,
+              11
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:vault_spatial_io": {
       "faces": {
@@ -14293,39 +15779,639 @@
     },
     "base:vault_wire_corner": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              0
+            ],
+            "to": [
+              10,
+              2,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "to": [
+              16,
+              2,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:vault_wire_corner_r1": {
+      "faces": {
+        "all": "plate"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "to": [
+              16,
+              2,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "to": [
+              10,
+              2,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:vault_wire_corner_r2": {
+      "faces": {
+        "all": "plate"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "to": [
+              10,
+              2,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              6
+            ],
+            "to": [
+              10,
+              2,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:vault_wire_corner_r3": {
+      "faces": {
+        "all": "plate"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              6
+            ],
+            "to": [
+              10,
+              2,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              0
+            ],
+            "to": [
+              10,
+              2,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:vault_wire_cross": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              0
+            ],
+            "to": [
+              10,
+              2,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "to": [
+              16,
+              2,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "to": [
+              10,
+              2,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              6
+            ],
+            "to": [
+              10,
+              2,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:vault_wire_straight": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              0
+            ],
+            "to": [
+              10,
+              2,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "to": [
+              10,
+              2,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:vault_wire_straight_r1": {
+      "faces": {
+        "all": "plate"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "to": [
+              16,
+              2,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              6
+            ],
+            "to": [
+              10,
+              2,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:vault_wire_straight_r2": {
+      "faces": {
+        "all": "plate"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "to": [
+              10,
+              2,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              0
+            ],
+            "to": [
+              10,
+              2,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:vault_wire_straight_r3": {
+      "faces": {
+        "all": "plate"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              6
+            ],
+            "to": [
+              10,
+              2,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "to": [
+              16,
+              2,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:vault_wire_tee": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              0
+            ],
+            "to": [
+              10,
+              2,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "to": [
+              16,
+              2,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              6
+            ],
+            "to": [
+              10,
+              2,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:vault_wire_tee_r1": {
+      "faces": {
+        "all": "plate"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "to": [
+              16,
+              2,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "to": [
+              10,
+              2,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              0
+            ],
+            "to": [
+              10,
+              2,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:vault_wire_tee_r2": {
+      "faces": {
+        "all": "plate"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "to": [
+              10,
+              2,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              6
+            ],
+            "to": [
+              10,
+              2,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "to": [
+              16,
+              2,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:vault_wire_tee_r3": {
+      "faces": {
+        "all": "plate"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              0,
+              0,
+              6
+            ],
+            "to": [
+              10,
+              2,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              0
+            ],
+            "to": [
+              10,
+              2,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "to": [
+              10,
+              2,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:vault_wireless_point": {
       "faces": {

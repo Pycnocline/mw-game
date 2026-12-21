@@ -6,6 +6,7 @@
 //! [`ChunkMesh`] values grouped by chunk so the backend draws them through the
 //! same dynamic path as dropped items.
 
+use crate::voxel::actor_humanoid::{push_humanoid, ActorSkin};
 use crate::voxel::actors::ActorRenderInstance;
 use crate::voxel::drops::push_box;
 use crate::voxel::mesh::ChunkMesh;
@@ -21,6 +22,8 @@ pub struct ActorDraw {
     pub tile: u16,
     /// Texture slot for the two eyes on the head's front.
     pub eye_tile: u16,
+    /// Humanoid skin; `None` draws the plain box model.
+    pub skin: Option<ActorSkin>,
     /// Block light at the actor, 0..=255.
     pub block_light: u8,
     /// Sky light at the actor, 0..=255.
@@ -47,6 +50,10 @@ pub fn actor_meshes(actors: &[ActorDraw], revision: u64) -> Vec<ChunkMesh> {
             a.pos[2] - origin[2],
         ];
         let light = [d.block_light, d.sky_light];
+        if let Some(skin) = &d.skin {
+            push_humanoid(&mut mesh.opaque, feet, a, skin, light);
+            continue;
+        }
         let body_h = a.height * 0.7;
         let body = [a.half_width, body_h / 2., a.half_width * 1.3];
         let centre = [feet[0], feet[1] + body_h / 2. + a.height * 0.05, feet[2]];
@@ -125,6 +132,7 @@ mod tests {
             },
             tile: 3,
             eye_tile: 4,
+            skin: None,
             block_light: 0,
             sky_light: 255,
         }

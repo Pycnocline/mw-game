@@ -1,9 +1,10 @@
 //! What actors look like: the play layer picks a tile and light, the renderer draws.
 //!
-//! Every actor is a plain box model (see `mw_scene::voxel::actor_mesh`) painted
-//! with one block's tile; no GPU type reaches the game logic.
+//! Passive actors are plain box models (see `mw_scene::voxel::actor_mesh`) painted
+//! with one block's tile; hostile mobs are blocky humanoids (`actor_humanoid`); no GPU type reaches the game logic.
 
 use crate::game::VoxelGame;
+use mw_scene::voxel::actor_humanoid::ActorSkin;
 use mw_scene::voxel::actor_mesh::ActorDraw;
 use mw_scene::voxel::actors::ActorRenderInstance;
 use mw_world::{BlockAccess, BlockPos};
@@ -40,6 +41,7 @@ impl VoxelGame {
                 let light = world.light(at);
                 ActorDraw {
                     actor: a.clone(),
+                    skin: self.actor_skin(&a.kind_name),
                     tile,
                     eye_tile,
                     block_light: light.block * 17,
@@ -47,5 +49,63 @@ impl VoxelGame {
                 }
             })
             .collect()
+    }
+
+    /// Humanoid skin of a hostile kind, from the pack's `mob_*` textures;
+    /// `None` (plain box) for other kinds or a pack that lacks them.
+    fn actor_skin(&self, kind: &str) -> Option<ActorSkin> {
+        let slot = |name: &str| {
+            self.models
+                .icon_id(&format!("base:mob_{name}"))
+                .map(|id| self.slots.slot(id))
+        };
+        match kind {
+            "base:mob_wanderer" => {
+                let (side, back) = (slot("walker_head_side")?, slot("walker_head_back")?);
+                let torso_side = slot("walker_torso_side")?;
+                Some(ActorSkin {
+                    head: [
+                        side,
+                        side,
+                        slot("walker_head_bottom")?,
+                        slot("walker_head_bottom")?,
+                        slot("walker_face")?,
+                        back,
+                    ],
+                    cap: Some([slot("cap_front")?, slot("cap_side")?, slot("cap_top")?]),
+                    torso: [
+                        torso_side,
+                        torso_side,
+                        torso_side,
+                        torso_side,
+                        slot("walker_torso_front")?,
+                        slot("walker_torso_back")?,
+                    ],
+                    arm: slot("walker_arm")?,
+                    leg: slot("walker_leg")?,
+                    arm_pitch: [-1.35, -1.45],
+                })
+            }
+            "base:mob_wanderer_ranged" => {
+                let side = slot("archer_head_side")?;
+                let torso_side = slot("archer_torso_side")?;
+                Some(ActorSkin {
+                    head: [side, side, side, side, slot("archer_face")?, side],
+                    cap: None,
+                    torso: [
+                        torso_side,
+                        torso_side,
+                        torso_side,
+                        torso_side,
+                        slot("archer_torso_front")?,
+                        torso_side,
+                    ],
+                    arm: slot("archer_arm")?,
+                    leg: slot("archer_leg")?,
+                    arm_pitch: [-1.2, -0.3],
+                })
+            }
+            _ => None,
+        }
     }
 }
