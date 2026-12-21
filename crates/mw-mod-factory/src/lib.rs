@@ -23,8 +23,8 @@ pub use notice::{
     REMOTE_SELECTED, REMOTE_UNPAIRED, USE_NOTICES,
 };
 pub use op::{
-    filter_item, list_item, parse_filter, parse_list, parse_recipe, recipe_item, FactoryOp, Intent,
-    Kind, FILTER_PREFIX, LIST_PREFIX, USE_ITEM,
+    filter_item, list_item, parse_filter, parse_list, parse_recipe, parse_valve, recipe_item,
+    valve_item, FactoryOp, Intent, Kind, FILTER_PREFIX, LIST_PREFIX, USE_ITEM, VALVE_PREFIX,
 };
 pub use stage::{Applied, FactoryStage};
 pub use view::FactoryRead;

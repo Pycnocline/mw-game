@@ -92,6 +92,19 @@ pub const FILTER_PREFIX: &str = "filter:";
 /// 分拣名单的前缀：`list:<出口序号>:<键>,<键>`，空名单清除这个出口的名单。
 pub const LIST_PREFIX: &str = "list:";
 
+/// 汽轮机进汽阀的前缀：`valve:<毫升/秒>`，作用在汽轮机控制器上。
+pub const VALVE_PREFIX: &str = "valve:";
+
+/// 进汽阀的设置文本。
+pub fn valve_item(ml_s: u64) -> String {
+    format!("{VALVE_PREFIX}{ml_s}")
+}
+
+/// [`valve_item`] 的逆：不是这种编码或不是数为 `None`。
+pub fn parse_valve(item: &str) -> Option<u64> {
+    item.strip_prefix(VALVE_PREFIX)?.parse().ok()
+}
+
 /// 入口过滤的设置文本。
 pub fn filter_item(keys: &[&str]) -> String {
     format!("{FILTER_PREFIX}{}", keys.join(","))

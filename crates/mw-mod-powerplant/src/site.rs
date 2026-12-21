@@ -276,6 +276,18 @@ impl PowerPlantSite {
         rows.get(&pos)?.device.rod_life(row, col)
     }
 
+    /// 设定汽轮机进汽阀（毫升/秒），按控制器位置；不是汽轮机返回 `false`。
+    pub fn set_valve(&self, pos: BlockPos, ml_s: u64) -> bool {
+        let mut rows = self.plants.rows.write().unwrap_or_else(|e| e.into_inner());
+        rows.get_mut(&pos).is_some_and(|p| p.device.set_valve(ml_s))
+    }
+
+    /// 汽轮机进汽阀的手动设定，按控制器位置；没设过或不是汽轮机为 `None`。
+    pub fn valve_at(&self, pos: BlockPos) -> Option<u64> {
+        let rows = self.plants.rows.read().unwrap_or_else(|e| e.into_inner());
+        rows.get(&pos)?.device.valve()
+    }
+
     /// 聚变环的充能进度，按控制器位置：缓冲能量（毫单位）与是否已启动；不是聚变环返回 `None`。
     pub fn fusion_charge(&self, pos: BlockPos) -> Option<(u64, bool)> {
         let rows = self.plants.rows.read().unwrap_or_else(|e| e.into_inner());

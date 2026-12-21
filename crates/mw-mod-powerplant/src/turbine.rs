@@ -6,7 +6,9 @@
 
 use crate::device::{Device, Run, Supply};
 use crate::ports::Role;
-use mw_thermal::power_large_turbines::{rotor_for, turbine_with, valve_default_ml_s, ROTOR_IDS};
+use mw_thermal::power_large_turbines::{
+    clamp_valve_ml_s, rotor_for, turbine_with, valve_default_ml_s, ROTOR_IDS,
+};
 use mw_thermal::{Turbine, TurbineIo};
 
 /// 叶轮物品键（不带 `base:` 前缀），与 `ROTOR_IDS` 同序，能级升序。
@@ -22,6 +24,8 @@ pub const ROTOR_KEYS: [&str; 4] = [
 pub struct SteamTurbine {
     /// 当前装着的叶轮序号（`ROTOR_KEYS` 里的位置）与汽轮机账本。
     fitted: Option<(u8, Turbine)>,
+    /// 手动设定的进汽阀（毫升/秒），运转时按当前叶轮上限截断；`None` 用叶轮默认。
+    valve: Option<u64>,
 }
 
 impl SteamTurbine {
@@ -31,7 +35,15 @@ impl SteamTurbine {
     }
 
     /// 读回 [`Device::save`] 的字节。
+    ///
+    /// 带进汽阀设定的存档以 2 开头加八字节阀值，其后是不带设定时的格式。
     pub fn restore(bytes: &[u8]) -> Option<Self> {
+        if bytes.first() == Some(&2) {
+            let valve = u64::from_le_bytes(bytes.get(1..9)?.try_into().ok()?);
+            let mut t = Self::restore(bytes.get(9..)?)?;
+            t.valve = Some(valve);
+            return Some(t);
+        }
         match *bytes.first()? {
             0 if bytes.len() == 1 => Some(Self::default()),
             1 => {
@@ -39,6 +51,7 @@ impl SteamTurbine {
                 let t = Turbine::decode(bytes.get(2..)?).ok()?;
                 (usize::from(idx) < ROTOR_KEYS.len()).then_some(Self {
                     fitted: Some((idx, t)),
+                    valve: None,
                 })
             }
             _ => None,
@@ -80,7 +93,10 @@ impl Device for SteamTurbine {
         ) else {
             return Supply::Fuel(0);
         };
-        let valve = rotor_for(ROTOR_IDS[usize::from(*idx)].0).map_or(0, valve_default_ml_s);
+        let valve = rotor_for(ROTOR_IDS[usize::from(*idx)].0).map_or(0, |rotor| {
+            self.valve
+                .map_or_else(|| valve_default_ml_s(rotor), |v| clamp_valve_ml_s(rotor, v))
+        });
         let load = (r.room_mu / r.dt_ms).min(r.cap);
         let io = TurbineIo {
             valve_ml_s: valve,
@@ -104,15 +120,28 @@ impl Device for SteamTurbine {
         Supply::Fuel(out.energy_mu.min(r.room_mu))
     }
 
+    fn set_valve(&mut self, ml_s: u64) -> bool {
+        self.valve = Some(ml_s);
+        true
+    }
+
+    fn valve(&self) -> Option<u64> {
+        self.valve
+    }
+
     fn save(&self) -> Vec<u8> {
+        let mut v = match self.valve {
+            Some(ml_s) => [&[2u8][..], &ml_s.to_le_bytes()].concat(),
+            None => Vec::new(),
+        };
         match &self.fitted {
-            None => vec![0],
+            None => v.push(0),
             Some((i, t)) => {
-                let mut v = vec![1, *i];
+                v.extend([1, *i]);
                 v.extend(t.encode());
-                v
             }
         }
+        v
     }
 }
 
@@ -127,9 +156,15 @@ mod tests {
         assert!(SteamTurbine::restore(&[0]).is_some_and(|t| t.rotor().is_none()));
         let fitted = SteamTurbine {
             fitted: turbine_with("base:turbine_rotor_steel").map(|t| (1, t)),
+            valve: None,
         };
         let back = SteamTurbine::restore(&fitted.save()).unwrap();
         assert_eq!(back.rotor(), Some((1, 0)));
+        let mut set = fitted.clone();
+        assert!(set.set_valve(123));
+        let back = SteamTurbine::restore(&set.save()).unwrap();
+        assert_eq!((back.valve(), back.rotor()), (Some(123), Some((1, 0))));
+        assert!(SteamTurbine::restore(&[2, 1, 2]).is_none());
         assert!(SteamTurbine::restore(&[1, 9]).is_none());
         assert!(SteamTurbine::restore(&[]).is_none());
     }

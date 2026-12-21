@@ -121,6 +121,16 @@ pub trait Device: Send + Sync {
         None
     }
 
+    /// 设定进汽阀（毫升/秒），超出叶轮上限的按上限；只有汽轮机接受，返回是否接受。
+    fn set_valve(&mut self, _ml_s: u64) -> bool {
+        false
+    }
+
+    /// 进汽阀的手动设定（毫升/秒），没设过为 `None`（用叶轮默认）；只有汽轮机有。
+    fn valve(&self) -> Option<u64> {
+        None
+    }
+
     /// 存档字节，格式随设备种类，由 [`crate::Kind::restore`] 读回。
     fn save(&self) -> Vec<u8>;
 }

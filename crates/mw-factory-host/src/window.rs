@@ -4,7 +4,8 @@
 //! [`FactoryState::apply_stage`] 把已核对的差量原样落到机器与发电机上，单机与服务端共用。
 
 use crate::FactoryState;
-use mw_mod_factory::{FactoryRead, FactoryStage, Kind};
+use mw_mod_factory::{parse_valve, FactoryRead, FactoryStage, Kind};
+use mw_mod_powerplant::Kind as PlantKind;
 use mw_world::BlockPos;
 
 fn at(pos: [i32; 3]) -> BlockPos {
@@ -47,6 +48,9 @@ impl FactoryRead for FactoryView<'_> {
     }
 
     fn configurable(&self, pos: [i32; 3], spec: &str) -> bool {
+        if parse_valve(spec).is_some() {
+            return self.state.powerplants.kind_at(at(pos)) == Some(PlantKind::Turbine);
+        }
         self.state.industry.configurable(at(pos), spec)
     }
 
@@ -90,6 +94,13 @@ impl FactoryState {
                 continue;
             }
             if op.kind == Kind::Configure {
+                if let Some(ml_s) = parse_valve(&op.item) {
+                    if !self.powerplants.set_valve(at(op.pos), ml_s) {
+                        return Err(format!("{:?} 处不是汽轮机", op.pos));
+                    }
+                    done.push(1);
+                    continue;
+                }
                 self.industry.configure(at(op.pos), &op.item)?;
                 done.push(1);
                 continue;

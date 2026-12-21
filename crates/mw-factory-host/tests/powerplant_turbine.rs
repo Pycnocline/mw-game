@@ -5,6 +5,9 @@
 //! 每毫秒进汽 0.2 毫升，每毫升按 效率/2 毫单位出电：200 毫升/秒 × 700/2 = 70,000 毫单位/秒（70 单位/秒），
 //! 低于两口合计 540 单位/秒，所以不受口限制。十秒进汽 2,000 毫升，出电 700,000 毫单位，
 //! 冷凝水按 9/10 排出 1,800 毫升。罐里先装 3,000 毫升蒸汽，十秒后剩 1,000。
+//!
+//! 进汽阀设定：设 100 毫升/秒，十秒进汽 1,000，罐剩 2,000，冷凝水 900；设 1,000 超过铁叶轮上限
+//! 1.5F = 300 毫升/秒，按 300 截断，十秒进汽 3,000，罐空，冷凝水 2,700。
 
 use mw_factory_host::FactoryState;
 use mw_mod_logistics::site::Containers;
@@ -219,4 +222,38 @@ fn a_full_buffer_stops_the_turbine_and_keeps_the_steam() {
         8_000 - 2_600_000 / 350,
         "7428 毫升进汽后缓冲满，剩 572 毫升留在口里"
     );
+}
+
+fn spin_valve(ml_s: u64, step_ms: u64) -> [u64; 2] {
+    let mut s = Site::open(None);
+    s.build(true);
+    s.state.advance(50).unwrap();
+    assert!(s.state.powerplants.set_valve(at(CONTROLLER), ml_s));
+    s.steam(3_000);
+    s.run(step_ms, 10_000);
+    [s.tank(INLET, false), s.tank(OUTLET, true)]
+}
+
+#[test]
+fn the_valve_setting_limits_the_steam_and_is_capped_by_the_rotor() {
+    assert_eq!(spin_valve(100, 50), [2_000, 900]);
+    assert_eq!(spin_valve(100, 1000), [2_000, 900]);
+    assert_eq!(spin_valve(1_000, 50), [0, 2_700]);
+}
+
+#[test]
+fn only_a_turbine_controller_accepts_a_valve_setting() {
+    use mw_mod_factory::{valve_item, FactoryRead};
+    let mut s = Site::open(None);
+    s.build(true);
+    s.state.advance(50).unwrap();
+    let view = mw_factory_host::FactoryView::new(&s.state, 0);
+    let abs = |d: [i32; 3]| {
+        let p = at(d);
+        [p.x, p.y, p.z]
+    };
+    let spec = valve_item(100);
+    assert!(view.configurable(abs(CONTROLLER), &spec));
+    assert!(!view.configurable(abs(INLET), &spec));
+    assert!(!s.state.powerplants.set_valve(at(INLET), 100));
 }
