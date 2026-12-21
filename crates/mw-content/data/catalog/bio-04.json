@@ -19,7 +19,10 @@
       "tier": "0",
       "role": "红色观赏花，明度作为方块状态分 3 档；杂交按色环取中点",
       "origin": "genetics-lab",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:flower_red"
+      ]
     },
     {
       "file": "content",
@@ -34,7 +37,10 @@
       "tier": "0",
       "role": "橙色观赏花，明度作为方块状态分 3 档；杂交按色环取中点",
       "origin": "genetics-lab",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:flower_orange"
+      ]
     },
     {
       "file": "content",
@@ -49,7 +55,10 @@
       "tier": "0",
       "role": "黄色观赏花，明度作为方块状态分 3 档；杂交按色环取中点",
       "origin": "genetics-lab",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:flower_yellow"
+      ]
     },
     {
       "file": "content",
@@ -64,7 +73,10 @@
       "tier": "0",
       "role": "黄绿色观赏花，明度作为方块状态分 3 档；杂交按色环取中点",
       "origin": "genetics-lab",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:flower_lime"
+      ]
     },
     {
       "file": "content",
@@ -79,7 +91,10 @@
       "tier": "0",
       "role": "绿色观赏花，明度作为方块状态分 3 档；杂交按色环取中点",
       "origin": "genetics-lab",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:flower_green"
+      ]
     },
     {
       "file": "content",
@@ -94,7 +109,10 @@
       "tier": "0",
       "role": "青绿色观赏花，明度作为方块状态分 3 档；杂交按色环取中点",
       "origin": "genetics-lab",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:flower_teal"
+      ]
     },
     {
       "file": "content",
@@ -109,7 +127,10 @@
       "tier": "0",
       "role": "青色观赏花，明度作为方块状态分 3 档；杂交按色环取中点",
       "origin": "genetics-lab",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:flower_cyan"
+      ]
     },
     {
       "file": "content",
@@ -124,7 +145,10 @@
       "tier": "0",
       "role": "天蓝色观赏花，明度作为方块状态分 3 档；杂交按色环取中点",
       "origin": "genetics-lab",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:flower_azure"
+      ]
     },
     {
       "file": "content",
@@ -139,7 +163,10 @@
       "tier": "0",
       "role": "蓝色观赏花，明度作为方块状态分 3 档；杂交按色环取中点",
       "origin": "genetics-lab",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:flower_blue"
+      ]
     },
     {
       "file": "content",
@@ -154,7 +181,10 @@
       "tier": "0",
       "role": "紫色观赏花，明度作为方块状态分 3 档；杂交按色环取中点",
       "origin": "genetics-lab",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:flower_violet"
+      ]
     },
     {
       "file": "content",
@@ -169,7 +199,10 @@
       "tier": "0",
       "role": "品红色观赏花，明度作为方块状态分 3 档；杂交按色环取中点",
       "origin": "genetics-lab",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:flower_magenta"
+      ]
     },
     {
       "file": "content",
@@ -184,7 +217,10 @@
       "tier": "0",
       "role": "玫红色观赏花，明度作为方块状态分 3 档；杂交按色环取中点",
       "origin": "genetics-lab",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:flower_rose"
+      ]
     },
     {
       "file": "content",
@@ -199,7 +235,10 @@
       "tier": "0",
       "role": "红色染料，由对应色相的花加工",
       "origin": "genetics-lab",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:dye_red"
+      ]
     },
     {
       "file": "content",
@@ -214,7 +253,10 @@
       "tier": "0",
       "role": "橙色染料，由对应色相的花加工",
       "origin": "genetics-lab",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:dye_orange"
+      ]
     },
     {
       "file": "content",
@@ -229,7 +271,10 @@
       "tier": "0",
       "role": "黄色染料，由对应色相的花加工",
       "origin": "genetics-lab",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:dye_yellow"
+      ]
     },
     {
       "file": "content",
@@ -244,7 +289,10 @@
       "tier": "0",
       "role": "黄绿色染料，由对应色相的花加工",
       "origin": "genetics-lab",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:dye_lime"
+      ]
     },
     {
       "file": "content",
@@ -259,7 +307,10 @@
       "tier": "0",
       "role": "绿色染料，由对应色相的花加工",
       "origin": "genetics-lab",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:dye_green"
+      ]
     },
     {
       "file": "content",
@@ -274,7 +325,10 @@
       "tier": "0",
       "role": "青绿色染料，由对应色相的花加工",
       "origin": "genetics-lab",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:dye_teal"
+      ]
     },
     {
       "file": "content",
@@ -289,7 +343,10 @@
       "tier": "0",
       "role": "青色染料，由对应色相的花加工",
       "origin": "genetics-lab",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:dye_cyan"
+      ]
     },
     {
       "file": "content",
@@ -304,7 +361,10 @@
       "tier": "0",
       "role": "天蓝色染料，由对应色相的花加工",
       "origin": "genetics-lab",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:dye_azure"
+      ]
     },
     {
       "file": "content",
@@ -319,7 +379,10 @@
       "tier": "0",
       "role": "蓝色染料，由对应色相的花加工",
       "origin": "genetics-lab",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:dye_blue"
+      ]
     },
     {
       "file": "content",
@@ -334,7 +397,10 @@
       "tier": "0",
       "role": "紫色染料，由对应色相的花加工",
       "origin": "genetics-lab",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:dye_violet"
+      ]
     },
     {
       "file": "content",
@@ -349,7 +415,10 @@
       "tier": "0",
       "role": "品红色染料，由对应色相的花加工",
       "origin": "genetics-lab",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:dye_magenta"
+      ]
     },
     {
       "file": "content",
@@ -364,7 +433,10 @@
       "tier": "0",
       "role": "玫红色染料，由对应色相的花加工",
       "origin": "genetics-lab",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:dye_rose"
+      ]
     },
     {
       "file": "content",
@@ -379,7 +451,10 @@
       "tier": "0",
       "role": "摆放单株观赏花的装饰方块",
       "origin": "genetics-lab",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:flower_pot"
+      ]
     },
     {
       "file": "content",
@@ -394,7 +469,10 @@
       "tier": "0",
       "role": "装饰型种植容器，不参与杂交与自动化",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:planter_box"
+      ]
     },
     {
       "file": "content",
@@ -409,7 +487,10 @@
       "tier": "0",
       "role": "草料的压缩储存方块",
       "origin": "creature-yield",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:hay_bale"
+      ]
     },
     {
       "file": "content",
@@ -424,7 +505,10 @@
       "tier": "0",
       "role": "谷物与食材的装饰储存方块",
       "origin": "garden-and-dishes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:grain_bin"
+      ]
     },
     {
       "file": "content",
@@ -439,7 +523,10 @@
       "tier": "0",
       "role": "装饰方块，设计篇无功能，纯装饰",
       "origin": "garden-and-dishes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:scarecrow"
+      ]
     },
     {
       "file": "content",
@@ -454,7 +541,10 @@
       "tier": "0",
       "role": "装饰方块，不影响饮食规则",
       "origin": "kitchen-network",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:dining_table"
+      ]
     },
     {
       "file": "content",

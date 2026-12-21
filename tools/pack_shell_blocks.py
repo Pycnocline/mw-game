@@ -2,7 +2,8 @@
 
 Mirrors `mw_content::shard_blocks`: `block` entries of the `industry-` and `power-` groups listed in
 `shard_items/groups.rs`, minus those with a `placement` field (outcrops), plus the `block` entries of the
-`logistics-*-later`, `tools-*-later` and `bio-cls-*-later` groups (`mw_content::logistics_blocks::later_blocks`), plus every `block` entry of the
+`logistics-*-later` and `tools-*-later` groups and every `bio-` group (`mw_content::logistics_blocks::later_blocks`, minus the
+`PACK_OWNED` keys `trough` and `pen_fence`, which the husbandry pack registers), plus every `block` entry of the
 `ENDGAME_GROUPS` and `MAGIC_GROUPS` tables (`mw_content::shard_extra`). Every shell reuses one of
 four existing machine texture sets; parts of the large power plants use the role sets of `pack_plant_parts`.
 """
@@ -15,10 +16,12 @@ from pack_plant_plate import plate_brick_entry, plate_entry
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT = ROOT / "crates" / "mw-content"
+# Mirrors `mw_content::shard_items::PACK_OWNED`: the block keys among them (`trough`, `pen_fence`) are skipped here.
+PACK_OWNED = {"milk", "egg", "fodder", "trough", "pen_fence", "seed_wheat", "produce_wheat"}
 
 
 def look_of(group):
-    if group.startswith(("logistics-", "tools-", "bio-cls-")):  # later blocks are placeholder cubes (`mw_content::logistics_blocks::later_blocks`)
+    if group.startswith(("logistics-", "tools-", "bio-")):  # later blocks are placeholder cubes (`mw_content::logistics_blocks::later_blocks`)
         return "cooling_rack"
     if group.startswith("industry-structures"):
         return "cooling_rack"
@@ -84,9 +87,9 @@ def shell_blocks():
     groups = table(source, "INDUSTRY_GROUPS")
     out = {}
     for group in groups:
-        later_logistics = group.startswith(("logistics-", "tools-", "bio-cls-")) and "-later" in group
+        later_logistics = group.startswith(("logistics-", "tools-")) and "-later" in group
         later_logistics = later_logistics or group == "logistics-drawers"  # drawer cabinets (`logistics_blocks`)
-        if not (group.startswith(("industry-", "power-")) or later_logistics):
+        if not (group.startswith(("industry-", "power-", "bio-")) or later_logistics):
             continue
         shard = json.loads((CONTENT / "data/shards" / group / "shard.json").read_text(encoding="utf-8"))
         tex = look_of(group)
@@ -94,6 +97,8 @@ def shell_blocks():
             if e["kind"] != "block" or "placement" in e.get("fields", {}):
                 continue
             key = e["id"].split(":", 1)[1]
+            if key in PACK_OWNED:  # registered by the husbandry pack, never a shard block here
+                continue
             part = plant_look(key)  # parts of the large plants get a role look of their own
             if key == "shell_window":
                 out.setdefault(key, window_entry())

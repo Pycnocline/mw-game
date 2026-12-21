@@ -41,6 +41,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
     // 终局与魔法分组再加：item 条目 98+180，block 条目的放置物品 149+126（魔法 block 129 减去玩法模块声明的 3 个）（推导见 mw-content 的 legacy_catalog 测试），都没有配方。
     const EXTRA: usize = (98 + 180) + (149 + 126);
     // 物品：旧表 356，分片 507+13（含洁净车间）减 10 个与旧表重复的别名，加机器壳 225+6+1（含手摇发电机）、物流方块 51、热锭 2 共 795；生物类后期分组另加分片物品 223 与占位方块 54（场地 23、机器 31）。
+    // 生物类首期 14 个分组另加分片物品 189（194 减归属玩法包的 5 个）与占位方块 91（93 减归属玩法包的 2 个）的放置物品。
     // 配方：旧表 264，分片徒手 30、机器 251，机器壳暂定合成 225+6，冶炼线暂定机器配方 5（洗选 2、分离 1、熔炼 2），洁净车间配方 8；分片接在玩法包之后。
     assert_eq!(
         a.items().len(),
@@ -52,8 +53,10 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 49
             + 91
             + 54
+            + 91
             + 3 // 缓冲箱 t0 至 t3 接进运转后新增的放置物品（见 mw-content 的 shard_items 测试）
             + 223 // 生物类后期分组的分片物品（11 个分组 item 条目合计 17+20+30+30+25+12+15+20+30+18+6）
+            + 189 // 生物类首期 14 个分组的分片物品（item 条目合计，减去归属玩法包的 5 个）
             + EXTRA
             + 3 * usize::from(farm)
             + 5 * usize::from(husb)
@@ -64,7 +67,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
     let packs = 2 * usize::from(farm) + 3 * usize::from(husb) + 2 * usize::from(comb);
     assert_eq!(
         a.recipes().all().len(),
-        264 + 30 + 251 + (225 + 6 + 1 + 145) + 5 + 8 + 5 + 63 + packs // 63 为回收机拆解配方（21 种材料各板、齿轮、杆三种）
+        264 + 30 + 251 + (225 + 6 + 1 + 145) + 5 + 4 + 5 + 63 + (13 + 5 + 3 + 3) + packs // 63 为回收机拆解配方（21 种材料各板、齿轮、杆三种）；洁净车间只剩 4 条切片配方（制芯片改走化工表）；24 为终局机器 13、铸造控制器 5、混合 3、离心分离 3 条暂定配方（按配方编号前缀 shardm_endgame、shardm_foundry、shardm_mix、shardm_unmix 统计）
     );
     assert_eq!(a.registry().len(), b.registry().len());
     assert_eq!(a.player().body.pos, b.player().body.pos);

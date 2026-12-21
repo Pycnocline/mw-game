@@ -193,7 +193,8 @@ fn sample_8_batches_stand_alone() {
     }
 }
 
-/// 已存在的生物类标识：三项早先登记的，加上 14 个后期分组里已接线的物品条目，以及场地与机器两个后期分组的 54 个方块条目（23 + 31，占位整格方块）。
+/// 已存在的生物类标识：三项早先登记的，加上全部生物类分组（后期 14 个与首期 14 个）接入的物品与方块条目。
+/// 归属玩法包的 7 个键（milk、egg、fodder、trough、pen_fence、seed_wheat、produce_wheat）不在默认表里，不标为已存在。
 fn expected_existing() -> BTreeSet<&'static str> {
     let mut out = BTreeSet::from([
         "base:fiber",
@@ -202,13 +203,16 @@ fn expected_existing() -> BTreeSet<&'static str> {
     ]);
     for g in mw_content::shard_items::INDUSTRY_GROUPS
         .iter()
-        .filter(|g| g.name.starts_with("bio-cls-"))
+        .filter(|g| g.name.starts_with("bio-"))
     {
         let shard = mw_content::shard::load_shard(g.json).unwrap();
         for e in shard
             .entries
             .into_iter()
             .filter(|e| e.kind == "item" || e.kind == "block")
+            .filter(|e| {
+                !mw_content::shard_items::is_pack_owned(mw_content::shard_items::item_key(&e.id))
+            })
         {
             out.insert(Box::leak(e.id.into_boxed_str()));
         }

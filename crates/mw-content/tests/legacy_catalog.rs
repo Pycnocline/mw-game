@@ -42,9 +42,9 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         items.len(),
         original.len()
             + 2
-            + (507 + 13 + 56 + 45 + 107 + 46 + 223 - 10)
+            + (507 + 13 + 56 + 45 + 107 + 46 + 223 + 189 - 10)
             + (225 + 6 + 145)
-            + (51 + 44 + 49 + 91 + 54)
+            + (51 + 44 + 49 + 91 + 54 + 91)
             + 2
             + 1
             // 混合粉物品：玻璃配料、硅还原混料、硫煤混粉。
@@ -58,6 +58,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     // 生物类后期分组（14 个 bio-cls-*-later）新增：223 为其 item 条目（各分片 shard.json 里 kind 为 item 的条目逐组相加；其余 block、data 等条目不登记）。
     // 工具类后期分组（31 个 tools-*-later，后 15 个 + 前 16 个）新增：107 + 46 为其 item 条目（前 16 个分组：区域建造器 5、炮台 4、外观 1 与 2、蓝图 3、领地 2、背囊 4、灯具 5、标线 12、指南 1、敌对生物 7），49 + 91 为其 block 条目（前 16 个分组：门 21、区域建造器 4、炮台 8、外观 3 与 2、蓝图 1、栈道 22、领地 4、兑换 1、展示 17、灯具 8）（占位整格方块，放置物品同名）。
     // 生物类后期分组里的 block 条目（场地 23、机器 31，共 54）同样登记为占位整格方块，放置物品同名，接在工具类之后。
+    // 生物类首期 14 个分组（bio-breeding-genome 至 bio-wild-flora）新增：189 为其 item 条目（194 减去归属玩法包的 milk、egg、fodder、seed_wheat、produce_wheat 五项，按分片 kind 为 item 逐组计数）；
+    // 91 为其 block 条目（93 减去归属玩法包的 trough、pen_fence），登记为占位整格方块，放置物品同名，接在生物类后期 54 之后。
     // 2 为冷却器配套的热锭物品：热铁锭、热铜锭。最后的 1 为手摇发电机的放置物品（最后接入的分组）。
     let door_id = items.id("wooden_door").unwrap();
     assert_eq!(items.get(door_id).name, "木门");

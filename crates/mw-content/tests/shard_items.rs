@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use mw_content::shard::load_dir;
-use mw_content::shard_items::{append_shard_items, item_key, INDUSTRY_GROUPS};
+use mw_content::shard_items::{append_shard_items, is_pack_owned, item_key, INDUSTRY_GROUPS};
 use mw_items::Catalog;
 
 const PREFIXES: [&str; 6] = [
@@ -13,16 +13,10 @@ const PREFIXES: [&str; 6] = [
     "logistics-",
     "world-",
     "tools-",
-    "bio-cls-",
+    "bio-",
 ];
 /// 暂不接入的分组：其物品在 `data/catalog` 登记册里仍记为“尚未存在”，须与登记册同批改动。
 const NOT_WIRED: [&str; 0] = [];
-/// 最后接入的分组：排在其余分组之后，使前面的物品与方块编号不变。
-const LAST: &str = "industry-circuits";
-
-fn is_later(group: &str) -> bool {
-    group.contains("-later")
-}
 
 /// 已接入的工具类后期分组；其余工具类分组（含首版）尚未接线。
 const TOOLS_WIRED: [&str; 31] = [
@@ -67,23 +61,18 @@ fn wired(group: &str) -> bool {
 fn wired_entries(kind: &str) -> Vec<String> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/shards");
     let shards = load_dir(&dir).unwrap();
-    // 接入顺序：按前缀 industry、power、logistics、world，组内按目录名升序。
-    let first = PREFIXES.iter().flat_map(|p| {
-        shards.iter().filter(move |s| {
-            s.group.starts_with(p) && wired(&s.group) && s.group != LAST && !is_later(&s.group)
+    // 接入顺序即分组表顺序，与装配函数读取 INDUSTRY_GROUPS 的顺序一致。
+    INDUSTRY_GROUPS
+        .iter()
+        .filter(|g| wired(g.name))
+        .flat_map(|g| {
+            shards
+                .iter()
+                .find(|s| s.group == g.name)
+                .unwrap_or_else(|| panic!("缺少分组 {}", g.name))
+                .entries
+                .iter()
         })
-    });
-    let last = shards.iter().filter(|s| s.group == LAST);
-    // 后期（-later）分组追加在最后，仍按前缀顺序、组内按目录名升序。
-    let later = PREFIXES.iter().flat_map(|p| {
-        shards
-            .iter()
-            .filter(move |s| s.group.starts_with(p) && wired(&s.group) && is_later(&s.group))
-    });
-    first
-        .chain(last)
-        .chain(later)
-        .flat_map(|s| s.entries.iter())
         .filter(|e| e.kind == kind)
         .map(|e| e.id.clone())
         .collect()
@@ -112,6 +101,11 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
         .into_iter()
         .partition(|id| mw_content::shard_alias::is_alias(item_key(id)));
     assert_eq!(aliased.len(), 10);
+    // 归属玩法包的 5 个物品条目（milk、egg、fodder、seed_wheat、produce_wheat）不由分片追加，由玩法包登记。
+    let (owned, items): (Vec<_>, Vec<_>) = items
+        .into_iter()
+        .partition(|id| is_pack_owned(item_key(id)));
+    assert_eq!(owned.len(), 5);
     let (reg, recipes) = mw_content::default_items().unwrap();
     // 终局与魔法分组追加在表尾：item 条目 98 + 180，block 条目的放置物品 149 + 126（推导见 legacy_catalog）。
     const EXTRA: usize = (98 + 180) + (149 + 126);
@@ -120,9 +114,10 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
     // 机器壳的放置物品接在分片物品之后：233 个机器壳方块（另有洁净车间 6 个、手摇发电机 1 个），其中 8 个已有同名物品。
     // 后期分组：145 个新机器壳放置物品（147 减 electrolyzer_t1、water_pump_t1）、44 个物流占位方块的放置物品。
     // 生物类后期分组的 54 个占位方块（场地 23、机器 31）也各有放置物品，接在工具类之后。
+    // 生物类首期 14 个分组的 91 个占位方块（93 减去归属玩法包的 trough、pen_fence）也各有放置物品。
     assert_eq!(
         reg.len(),
-        old + items.len() + (233 + 6 + 1 - 8 + 145) + (51 + 44 + 49 + 91 + 54) + 2 + 3 + EXTRA
+        old + items.len() + (233 + 6 + 1 - 8 + 145) + (51 + 44 + 49 + 91 + 54 + 91) + 2 + 3 + EXTRA
     );
     // 再接物流方块的 51 个放置物品：三档箱、两档罐、八档大容量罐、三种物品管各八档，加筛管、限量管、抽取管与驱动件与传输节点，再加分叉管与分拣管，以及三种抽屉柜与联柜器。
     let mut keys = BTreeSet::new();
@@ -162,9 +157,11 @@ fn report_counts_match_independent_tallies() {
     mw_vault::append_items(&mut c).unwrap();
     let r = append_shard_items(&mut c, &known, INDUSTRY_GROUPS).unwrap();
     assert_eq!(r.aliased, 10);
-    assert_eq!(r.items_added, wired_entries("item").len() - 10);
+    // 物品条目 = 全部 item 条目 - 10 个别名 - 5 个归属玩法包的条目（milk、egg、fodder、seed_wheat、produce_wheat）。
+    assert_eq!(r.items_added, wired_entries("item").len() - 10 - 5);
     assert_eq!(r.shell_items_added, 225 + 6 + 1 + 145);
-    assert_eq!(r.logistics_items_added, 51 + 44 + 49 + 91 + 54);
+    // 物流方块放置物品：51 + 44 + 49 + 91 + 54，另加生物类首期 14 个分组的 91 个占位方块。
+    assert_eq!(r.logistics_items_added, 51 + 44 + 49 + 91 + 54 + 91);
     assert_eq!(r.materials_skipped, wired_entries("material").len());
     assert_eq!(r.blocks_skipped, wired_entries("block").len());
     // 徒手配方 30 条（#1427）。机器配方按分片目录统计：压碎机 140、成型机 42、车床 24、
@@ -198,14 +195,20 @@ fn report_counts_match_independent_tallies() {
     // 切片的工位没有通用平衡表；它们由 cleanroom_recipes 按档位另给 8 条。
     // 制芯片改走化工表（耗蒸馏水），这里只剩 4 条切片。
     assert_eq!(r.cleanroom_recipes, 4);
-    assert_eq!(r.recipes_skipped.get("工位无暂定平衡").copied(), Some(4));
+    // 工位无暂定平衡：原 4 条，加生物类首期 bio-wild-flora 的 2 条（绳子用工作台、粘合胶用熔炉，两工位都不在平衡表）。
+    assert_eq!(
+        r.recipes_skipped.get("工位无暂定平衡").copied(),
+        Some(4 + 2)
+    );
     // 其余被跳过的：8 条带 outputs_milli 等附加字段加洁净车间 4 条，1 条格式不符。
     // 后期分组只有一条配方挂在 item 条目上：industry-ore-later 的 grinding_ball（钢板 1 换 4 个，
     // 带 suggested、duration 等附加字段），所以附加字段一类再加 1。
     // 生物类后期分组的 102 条配方（蜂巢离心 17、菜肴 30+30+25 条）都带 unit、machine 等附加字段，同样跳过。
+    // 生物类首期分组的 85 条配方（培育 8、菜肴 30+30+10、其余 7）同样带附加字段，跳过。
+    // 引用归属玩法包键的配方只有 bio-cls-machine-later 的两条（液化机、晒架），都先因工位无平衡而跳过，“未登记物品”计数不变。
     assert_eq!(
         r.recipes_skipped.get("带附加规则字段").copied(),
-        Some(8 + 4 + 1 + 102)
+        Some(8 + 4 + 1 + 102 + 85)
     );
     assert_eq!(r.recipes_skipped.get("配方格式不符").copied(), Some(1));
     c.build().unwrap();

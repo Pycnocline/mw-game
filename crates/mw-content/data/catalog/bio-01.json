@@ -18,7 +18,10 @@
       "tier": "0",
       "role": "谷物作物；温度 温±1（凉至暖），湿度 常±1；4×60,000 毫秒；基础 1,500 千分件；暂定",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:crop_wheat"
+      ]
     },
     {
       "file": "content",
@@ -33,7 +36,10 @@
       "tier": "0",
       "role": "谷物作物；温度 凉±1（寒至温），湿度 干±1（干至常）；4×60,000 毫秒；基础 1,300 千分件；暂定",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:crop_rye"
+      ]
     },
     {
       "file": "content",
@@ -48,7 +54,10 @@
       "tier": "0",
       "role": "谷物作物；温度 暖±1（温至炽），湿度 湿±0；4×66,000 毫秒；基础 1,800 千分件；暂定",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:crop_rice"
+      ]
     },
     {
       "file": "content",
@@ -63,7 +72,10 @@
       "tier": "0",
       "role": "谷物作物；温度 暖±1（温至炽），湿度 常±1；4×60,000 毫秒；基础 1,600 千分件；暂定",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:crop_maize"
+      ]
     },
     {
       "file": "content",
@@ -78,7 +90,10 @@
       "tier": "0",
       "role": "蔬果作物；温度 凉±1（寒至温），湿度 常±1；3×60,000 毫秒；基础 1,400 千分件；暂定",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:crop_carrot"
+      ]
     },
     {
       "file": "content",
@@ -93,7 +108,10 @@
       "tier": "0",
       "role": "蔬果作物；温度 寒±1（寒至凉），湿度 常±1；4×54,000 毫秒；基础 1,500 千分件；暂定",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:crop_cabbage"
+      ]
     },
     {
       "file": "content",
@@ -108,7 +126,10 @@
       "tier": "0",
       "role": "蔬果作物；温度 凉±1（寒至温），湿度 常±1；4×60,000 毫秒；基础 1,700 千分件；暂定",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:crop_potato"
+      ]
     },
     {
       "file": "content",
@@ -123,7 +144,10 @@
       "tier": "0",
       "role": "蔬果作物；温度 温±1（凉至暖），湿度 常±0；3×60,000 毫秒；基础 1,200 千分件；暂定",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:crop_bean"
+      ]
     },
     {
       "file": "content",
@@ -138,7 +162,10 @@
       "tier": "0",
       "role": "蔬果作物；温度 温±1（凉至暖），湿度 常±1；5×60,000 毫秒；基础 1,000 千分件；暂定",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:crop_pumpkin"
+      ]
     },
     {
       "file": "content",
@@ -153,7 +180,10 @@
       "tier": "0",
       "role": "蔬果作物；温度 暖±1（温至炽），湿度 常±1；4×60,000 毫秒；基础 1,500 千分件；暂定",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:crop_tomato"
+      ]
     },
     {
       "file": "content",
@@ -168,7 +198,10 @@
       "tier": "0",
       "role": "蔬果作物；温度 炽±1（暖至炽），湿度 干±1（干至常）；4×60,000 毫秒；基础 1,100 千分件；暂定",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:crop_chili"
+      ]
     },
     {
       "file": "content",
@@ -183,7 +216,10 @@
       "tier": "0",
       "role": "蔬果作物；温度 炽±1（暖至炽），湿度 常±1；5×60,000 毫秒；基础 1,000 千分件；暂定",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:crop_melon"
+      ]
     },
     {
       "file": "content",
@@ -198,7 +234,10 @@
       "tier": "0",
       "role": "蔬果作物；温度 温±1（凉至暖），湿度 湿±1（常至湿）；3×50,000 毫秒；基础 1,500 千分件；暂定",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:crop_berry"
+      ]
     },
     {
       "file": "content",
@@ -213,7 +252,10 @@
       "tier": "0",
       "role": "基质作物：正下方第二格需放同种矿块 base:ore_iron；基础 600 千分件，每次收获至多 1 碎粉；暂定",
       "origin": "themed-species、crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:crop_ore_iron"
+      ]
     },
     {
       "file": "content",
@@ -228,7 +270,10 @@
       "tier": "0",
       "role": "基质作物：正下方第二格需放同种矿块 base:ore_copper；基础 550 千分件，每次收获至多 1 碎粉；暂定",
       "origin": "themed-species、crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:crop_ore_copper"
+      ]
     },
     {
       "file": "content",
@@ -243,7 +288,10 @@
       "tier": "0",
       "role": "基质作物：正下方第二格需放同种矿块 base:ore_tin；基础 550 千分件，每次收获至多 1 碎粉；暂定",
       "origin": "themed-species、crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:crop_ore_tin"
+      ]
     },
     {
       "file": "content",
@@ -258,7 +306,10 @@
       "tier": "0",
       "role": "基质作物：正下方第二格需放同种矿块 base:ore_lead；基础 500 千分件，每次收获至多 1 碎粉；暂定",
       "origin": "themed-species、crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:crop_ore_lead"
+      ]
     },
     {
       "file": "content",
@@ -273,7 +324,10 @@
       "tier": "0",
       "role": "基质作物：正下方第二格需放同种矿块 base:ore_zinc；基础 500 千分件，每次收获至多 1 碎粉；暂定",
       "origin": "themed-species、crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:crop_ore_zinc"
+      ]
     },
     {
       "file": "content",
@@ -288,7 +342,10 @@
       "tier": "0",
       "role": "基质作物：正下方第二格需放同种矿块 base:ore_nickel；基础 450 千分件，每次收获至多 1 碎粉；暂定",
       "origin": "themed-species、crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:crop_ore_nickel"
+      ]
     },
     {
       "file": "content",
@@ -303,7 +360,10 @@
       "tier": "0",
       "role": "基质作物：正下方第二格需放同种矿块 base:ore_gold；基础 300 千分件，每次收获至多 1 碎粉；暂定",
       "origin": "themed-species、crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:crop_ore_gold"
+      ]
     },
     {
       "file": "content",
@@ -318,7 +378,10 @@
       "tier": "0",
       "role": "纤维作物；温度 温±2，湿度 常±1；产纤维；野生品系移栽后可杂交",
       "origin": "wild-flora",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:crop_fiber"
+      ]
     },
     {
       "file": "content",
@@ -348,7 +411,10 @@
       "tier": "0",
       "role": "黑麦的种子袋；袋上直接显示长势、结实、抗性三项性状（0–15）",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:seed_rye"
+      ]
     },
     {
       "file": "content",
@@ -363,7 +429,10 @@
       "tier": "0",
       "role": "稻的种子袋；袋上直接显示长势、结实、抗性三项性状（0–15）",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:seed_rice"
+      ]
     },
     {
       "file": "content",
@@ -378,7 +447,10 @@
       "tier": "0",
       "role": "玉米的种子袋；袋上直接显示长势、结实、抗性三项性状（0–15）",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:seed_maize"
+      ]
     },
     {
       "file": "content",
@@ -393,7 +465,10 @@
       "tier": "0",
       "role": "胡萝卜的种子袋；袋上直接显示长势、结实、抗性三项性状（0–15）",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:seed_carrot"
+      ]
     },
     {
       "file": "content",
@@ -408,7 +483,10 @@
       "tier": "0",
       "role": "甘蓝的种子袋；袋上直接显示长势、结实、抗性三项性状（0–15）",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:seed_cabbage"
+      ]
     },
     {
       "file": "content",
@@ -423,7 +501,10 @@
       "tier": "0",
       "role": "薯的种子袋；袋上直接显示长势、结实、抗性三项性状（0–15）",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:seed_potato"
+      ]
     },
     {
       "file": "content",
@@ -438,7 +519,10 @@
       "tier": "0",
       "role": "豆的种子袋；袋上直接显示长势、结实、抗性三项性状（0–15）",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:seed_bean"
+      ]
     },
     {
       "file": "content",
@@ -453,7 +537,10 @@
       "tier": "0",
       "role": "南瓜的种子袋；袋上直接显示长势、结实、抗性三项性状（0–15）",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:seed_pumpkin"
+      ]
     },
     {
       "file": "content",
@@ -468,7 +555,10 @@
       "tier": "0",
       "role": "番茄的种子袋；袋上直接显示长势、结实、抗性三项性状（0–15）",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:seed_tomato"
+      ]
     },
     {
       "file": "content",
@@ -483,7 +573,10 @@
       "tier": "0",
       "role": "辣椒的种子袋；袋上直接显示长势、结实、抗性三项性状（0–15）",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:seed_chili"
+      ]
     },
     {
       "file": "content",
@@ -498,7 +591,10 @@
       "tier": "0",
       "role": "甜瓜的种子袋；袋上直接显示长势、结实、抗性三项性状（0–15）",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:seed_melon"
+      ]
     },
     {
       "file": "content",
@@ -513,7 +609,10 @@
       "tier": "0",
       "role": "浆果的种子袋；袋上直接显示长势、结实、抗性三项性状（0–15）",
       "origin": "crop-crossing",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:seed_berry"
+      ]
     },
     {
       "file": "content",
@@ -528,7 +627,10 @@
       "tier": "2",
       "role": "基质作物种子；来源为野生菜园或杂交突变",
       "origin": "themed-species",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:seed_ore_iron"
+      ]
     },
     {
       "file": "content",
@@ -543,7 +645,10 @@
       "tier": "2",
       "role": "基质作物种子；来源为野生菜园或杂交突变",
       "origin": "themed-species",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:seed_ore_copper"
+      ]
     },
     {
       "file": "content",
@@ -558,7 +663,10 @@
       "tier": "2",
       "role": "基质作物种子；来源为野生菜园或杂交突变",
       "origin": "themed-species",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:seed_ore_tin"
+      ]
     },
     {
       "file": "content",
@@ -573,7 +681,10 @@
       "tier": "2",
       "role": "基质作物种子；来源为野生菜园或杂交突变",
       "origin": "themed-species",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:seed_ore_lead"
+      ]
     },
     {
       "file": "content",
@@ -588,7 +699,10 @@
       "tier": "2",
       "role": "基质作物种子；来源为野生菜园或杂交突变",
       "origin": "themed-species",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:seed_ore_zinc"
+      ]
     },
     {
       "file": "content",
@@ -603,7 +717,10 @@
       "tier": "2",
       "role": "基质作物种子；来源为野生菜园或杂交突变",
       "origin": "themed-species",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:seed_ore_nickel"
+      ]
     },
     {
       "file": "content",
@@ -618,7 +735,10 @@
       "tier": "2",
       "role": "基质作物种子；来源为野生菜园或杂交突变",
       "origin": "themed-species",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:seed_ore_gold"
+      ]
     },
     {
       "file": "content",
@@ -633,7 +753,10 @@
       "tier": "0",
       "role": "纤维草的种子袋，割草时偶得",
       "origin": "wild-flora",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:seed_fiber"
+      ]
     },
     {
       "file": "content",
@@ -648,7 +771,10 @@
       "tier": "0",
       "role": "野生菜园采摘所得，性状固定为长势 2、结实 2、抗性 2；打开后按区域作物表确定作物种类",
       "origin": "garden-and-dishes、wild-flora",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:seed_bag_wild"
+      ]
     },
     {
       "file": "content",
@@ -678,7 +804,10 @@
       "tier": "0",
       "role": "谷物食材，饱足值 2；收获物",
       "origin": "garden-and-dishes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:produce_rye"
+      ]
     },
     {
       "file": "content",
@@ -693,7 +822,10 @@
       "tier": "0",
       "role": "谷物食材，饱足值 2；收获物",
       "origin": "garden-and-dishes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:produce_rice"
+      ]
     },
     {
       "file": "content",
@@ -708,7 +840,10 @@
       "tier": "0",
       "role": "谷物食材，饱足值 2；收获物",
       "origin": "garden-and-dishes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:produce_maize"
+      ]
     },
     {
       "file": "content",
@@ -723,7 +858,10 @@
       "tier": "0",
       "role": "蔬果食材，饱足值 1；收获物",
       "origin": "garden-and-dishes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:produce_carrot"
+      ]
     },
     {
       "file": "content",
@@ -738,7 +876,10 @@
       "tier": "0",
       "role": "蔬果食材，饱足值 1；收获物",
       "origin": "garden-and-dishes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:produce_cabbage"
+      ]
     },
     {
       "file": "content",
@@ -753,7 +894,10 @@
       "tier": "0",
       "role": "蔬果食材，饱足值 2；收获物",
       "origin": "garden-and-dishes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:produce_potato"
+      ]
     },
     {
       "file": "content",
@@ -768,7 +912,10 @@
       "tier": "0",
       "role": "蔬果食材，饱足值 2；收获物",
       "origin": "garden-and-dishes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:produce_bean"
+      ]
     },
     {
       "file": "content",
@@ -783,7 +930,10 @@
       "tier": "0",
       "role": "蔬果食材，饱足值 2；收获物",
       "origin": "garden-and-dishes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:produce_pumpkin"
+      ]
     },
     {
       "file": "content",
@@ -798,7 +948,10 @@
       "tier": "0",
       "role": "蔬果食材，饱足值 1；收获物",
       "origin": "garden-and-dishes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:produce_tomato"
+      ]
     },
     {
       "file": "content",
@@ -813,7 +966,10 @@
       "tier": "0",
       "role": "蔬果食材，饱足值 1；收获物",
       "origin": "garden-and-dishes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:produce_chili"
+      ]
     },
     {
       "file": "content",
@@ -828,7 +984,10 @@
       "tier": "0",
       "role": "蔬果食材，饱足值 1；收获物",
       "origin": "garden-and-dishes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:produce_melon"
+      ]
     },
     {
       "file": "content",
@@ -843,7 +1002,10 @@
       "tier": "0",
       "role": "蔬果食材，饱足值 1；收获物",
       "origin": "garden-and-dishes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:produce_berry"
+      ]
     },
     {
       "file": "content",
@@ -858,7 +1020,10 @@
       "tier": "0",
       "role": "原生木树苗，携带五个基因位（品种、生长、结果、材积、耐温）；原生木原木与树叶沿用现有 base:log、base:leaves",
       "origin": "breeding-genome",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:sapling"
+      ]
     },
     {
       "file": "content",
@@ -873,7 +1038,10 @@
       "tier": "0",
       "role": "树脂树树苗；暖至炽的湿润区；用刮刀取树脂；耐温 暖±1；主要产出：树脂",
       "origin": "breeding-genome、wild-flora",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:sapling_resin"
+      ]
     },
     {
       "file": "content",
@@ -888,7 +1056,10 @@
       "tier": "0",
       "role": "果木树苗；凉至暖；结果性状高时每次收获野果；耐温 温±1；主要产出：野果",
       "origin": "breeding-genome",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:sapling_fruit"
+      ]
     },
     {
       "file": "content",
@@ -903,7 +1074,10 @@
       "tier": "0",
       "role": "寒杉树苗；寒至凉；耐寒，材积大；耐温 寒±1；主要产出：木材",
       "origin": "breeding-genome",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:sapling_frost"
+      ]
     },
     {
       "file": "content",
@@ -918,7 +1092,10 @@
       "tier": "0",
       "role": "暖榈树苗；暖至炽；叶可割纤维；耐温 暖±1；主要产出：纤维",
       "origin": "breeding-genome",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:sapling_palm"
+      ]
     },
     {
       "file": "content",
@@ -933,7 +1110,10 @@
       "tier": "0",
       "role": "树脂树的原木，可加工为木板与燃料",
       "origin": "breeding-genome",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:log_resin"
+      ]
     },
     {
       "file": "content",
@@ -948,7 +1128,10 @@
       "tier": "0",
       "role": "树脂树的树叶；被授粉后下次收获掉落混合树苗",
       "origin": "breeding-genome",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:leaves_resin"
+      ]
     },
     {
       "file": "content",
@@ -963,7 +1146,10 @@
       "tier": "0",
       "role": "果木的原木，可加工为木板与燃料",
       "origin": "breeding-genome",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:log_fruit"
+      ]
     },
     {
       "file": "content",
@@ -978,7 +1164,10 @@
       "tier": "0",
       "role": "果木的树叶；被授粉后下次收获掉落混合树苗",
       "origin": "breeding-genome",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:leaves_fruit"
+      ]
     },
     {
       "file": "content",
@@ -993,7 +1182,10 @@
       "tier": "0",
       "role": "寒杉的原木，可加工为木板与燃料",
       "origin": "breeding-genome",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:log_frost"
+      ]
     },
     {
       "file": "content",
@@ -1008,7 +1200,10 @@
       "tier": "0",
       "role": "寒杉的树叶；被授粉后下次收获掉落混合树苗",
       "origin": "breeding-genome",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:leaves_frost"
+      ]
     },
     {
       "file": "content",
@@ -1023,7 +1218,10 @@
       "tier": "0",
       "role": "暖榈的原木，可加工为木板与燃料",
       "origin": "breeding-genome",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:log_palm"
+      ]
     },
     {
       "file": "content",
@@ -1038,7 +1236,10 @@
       "tier": "0",
       "role": "暖榈的树叶；被授粉后下次收获掉落混合树苗",
       "origin": "breeding-genome",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:leaves_palm"
+      ]
     },
     {
       "file": "content",
@@ -1053,7 +1254,10 @@
       "tier": "0",
       "role": "树脂树原木加工所得，略带防潮；其余新树种木板沿用 base:planks 形态模板按材质生成",
       "origin": "breeding-genome",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:planks_resin"
+      ]
     },
     {
       "file": "content",
@@ -1068,7 +1272,10 @@
       "tier": "0",
       "role": "蜂群个体：携带六个基因位，与雄蜂合成蜂王；寿命归零时产下",
       "origin": "breeding-genome",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:bee_princess"
+      ]
     },
     {
       "file": "content",
@@ -1083,7 +1290,10 @@
       "tier": "0",
       "role": "蜂群个体：六个基因位，一份等位来自蜂王，一份来自父本",
       "origin": "breeding-genome",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:bee_drone"
+      ]
     },
     {
       "file": "content",
@@ -1098,7 +1308,10 @@
       "tier": "0",
       "role": "工作中的蜂群个体，放入蜂箱后按周期产出蜂巢",
       "origin": "breeding-genome",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:bee_queen"
+      ]
     },
     {
       "file": "content",
@@ -1113,7 +1326,10 @@
       "tier": "0",
       "role": "原野品种产物（中心温湿 温/常）；原野蜂巢，基础 400；野外可得；离心后得蜂蜜、蜂蜡等",
       "origin": "breeding-genome",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:comb_field"
+      ]
     },
     {
       "file": "content",
@@ -1128,7 +1344,10 @@
       "tier": "0",
       "role": "林荫品种产物（中心温湿 凉/湿）；林荫蜂巢，基础 350；野外可得；离心后得蜂蜜、蜂蜡等",
       "origin": "breeding-genome",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:comb_shade"
+      ]
     },
     {
       "file": "content",
@@ -1143,7 +1362,10 @@
       "tier": "0",
       "role": "花蜜品种产物（中心温湿 暖/常）；花蜜蜂巢 300 与蜂胶 100；由原野与林荫突变得到，隐性；离心后得蜂蜜、蜂蜡等",
       "origin": "breeding-genome",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:comb_nectar"
+      ]
     },
     {
       "file": "content",
@@ -1158,7 +1380,10 @@
       "tier": "2",
       "role": "含矿品种“赤铁息”的蜂巢（基础约 500 千分件）；离心得 1 碎粉与尾砂；每蜂箱每周期至多 1 碎粉",
       "origin": "themed-species",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:comb_ore_iron"
+      ]
     },
     {
       "file": "content",
@@ -1173,7 +1398,10 @@
       "tier": "2",
       "role": "含矿品种“赤铜息”的蜂巢（基础约 500 千分件）；离心得 1 碎粉与尾砂；每蜂箱每周期至多 1 碎粉",
       "origin": "themed-species",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:comb_ore_copper"
+      ]
     },
     {
       "file": "content",
@@ -1188,7 +1416,10 @@
       "tier": "2",
       "role": "含矿品种“白锡息”的蜂巢（基础约 500 千分件）；离心得 1 碎粉与尾砂；每蜂箱每周期至多 1 碎粉",
       "origin": "themed-species",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:comb_ore_tin"
+      ]
     },
     {
       "file": "content",
@@ -1203,7 +1434,10 @@
       "tier": "2",
       "role": "含矿品种“青铅息”的蜂巢（基础约 500 千分件）；离心得 1 碎粉与尾砂；每蜂箱每周期至多 1 碎粉",
       "origin": "themed-species",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:comb_ore_lead"
+      ]
     },
     {
       "file": "content",
@@ -1218,7 +1452,10 @@
       "tier": "2",
       "role": "含矿品种“锌白息”的蜂巢（基础约 500 千分件）；离心得 1 碎粉与尾砂；每蜂箱每周期至多 1 碎粉",
       "origin": "themed-species",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:comb_ore_zinc"
+      ]
     },
     {
       "file": "content",
@@ -1233,7 +1470,10 @@
       "tier": "2",
       "role": "含矿品种“镍灰息”的蜂巢（基础约 500 千分件）；离心得 1 碎粉与尾砂；每蜂箱每周期至多 1 碎粉",
       "origin": "themed-species",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:comb_ore_nickel"
+      ]
     },
     {
       "file": "content",
@@ -1248,7 +1488,10 @@
       "tier": "2",
       "role": "含矿品种“金黄息”的蜂巢（基础约 500 千分件）；离心得 1 碎粉与尾砂；每蜂箱每周期至多 1 碎粉",
       "origin": "themed-species",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:comb_ore_gold"
+      ]
     },
     {
       "file": "content",
@@ -1263,7 +1506,10 @@
       "tier": "0",
       "role": "野外浆果丛，每次采 3 个浆果，采后 10 分钟再结果；可用移栽铲挖回",
       "origin": "wild-flora",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:wild_berry_bush"
+      ]
     },
     {
       "file": "content",
@@ -1278,7 +1524,10 @@
       "tier": "0",
       "role": "每次割 2 份纤维，偶得种子，15 分钟长回",
       "origin": "wild-flora",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:wild_fiber_grass"
+      ]
     },
     {
       "file": "content",
@@ -1331,7 +1580,10 @@
       "tier": "0",
       "role": "野外世界方块，采摘得 3 包野生种子，每包按所在区域作物表等权抽取",
       "origin": "garden-and-dishes、wild-flora",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:wild_garden"
+      ]
     },
     {
       "file": "content",
@@ -1346,7 +1598,10 @@
       "tier": "0",
       "role": "野外世界方块，采集得 1 只母蜂和若干只雄蜂，品种按区域气候取原野或林荫",
       "origin": "breeding-genome",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:wild_hive"
+      ]
     },
     {
       "file": "content",
@@ -1361,7 +1616,10 @@
       "tier": "0",
       "role": "野外成树，掉落野果与树苗；果木品种的野生来源",
       "origin": "breeding-genome、wild-flora",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:wild_fruit_tree"
+      ]
     },
     {
       "file": "content",

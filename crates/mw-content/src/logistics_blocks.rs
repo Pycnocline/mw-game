@@ -7,7 +7,7 @@
 use mw_world::{BlockDef, BlockId, BlockRegistry, Registry, TextureLayout};
 
 use crate::shard::load_shard;
-use crate::shard_items::INDUSTRY_GROUPS;
+use crate::shard_items::{is_pack_owned, INDUSTRY_GROUPS};
 
 /// 物流方块的外观与交互类别。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -96,21 +96,25 @@ pub fn logistics_blocks() -> Vec<LogisticsBlock> {
     out
 }
 
-/// 后期物流、工具与生物类分组（目录名以 `logistics-`、`tools-` 或 `bio-cls-` 开头、含 `-later`，含 `-later-N` 编号分组）里的 `block` 条目，按分组表顺序与组内顺序。
+/// 后期物流与工具分组（目录名以 `logistics-`、`tools-` 开头、含 `-later`，含 `-later-N` 编号分组），
+/// 以及全部生物类分组（目录名以 `bio-` 开头，含首期组）里的 `block` 条目，按分组表顺序与组内顺序。
 ///
-/// 全部是占位外观的整格方块，只能放置，机器行为待规则模块接线。与已列名单同名的条目跳过。
+/// 全部是占位外观的整格方块，只能放置，机器行为待规则模块接线。与已列名单同名的条目跳过，
+/// 归属玩法包的键（见 [`is_pack_owned`]）也跳过。
 pub fn later_blocks() -> Vec<LogisticsBlock> {
     let mut out: Vec<LogisticsBlock> = Vec::new();
     for g in INDUSTRY_GROUPS {
-        let wanted = g.name.starts_with("logistics-")
-            || g.name.starts_with("tools-")
-            || g.name.starts_with("bio-cls-");
-        if !(wanted && g.name.contains("-later")) {
+        let late = (g.name.starts_with("logistics-") || g.name.starts_with("tools-"))
+            && g.name.contains("-later");
+        if !(late || g.name.starts_with("bio-")) {
             continue;
         }
         let shard = load_shard(g.json).expect("内置分片应能解析");
         for e in shard.entries.iter().filter(|e| e.kind == "block") {
             let key = e.id.strip_prefix("base:").unwrap_or(&e.id);
+            if is_pack_owned(key) {
+                continue;
+            }
             if out.iter().all(|b| b.key != key) {
                 out.push(block(key.to_owned(), later_look(key)));
             }

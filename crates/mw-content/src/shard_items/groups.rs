@@ -157,6 +157,20 @@ pub const INDUSTRY_GROUPS: &[ShardGroup] = &[
     group!("bio-cls-supply-later-1"),
     group!("bio-cls-supply-later-2"),
     group!("bio-cls-tool-later"),
+    group!("bio-breeding-genome"),
+    group!("bio-creature-yield"),
+    group!("bio-crop-crossing"),
+    group!("bio-culture-vat"),
+    group!("bio-garden-and-dishes-1"),
+    group!("bio-garden-and-dishes-2"),
+    group!("bio-garden-and-dishes-3"),
+    group!("bio-garden-and-dishes-4"),
+    group!("bio-gene-industry"),
+    group!("bio-genetics-lab"),
+    group!("bio-greenhouse-array"),
+    group!("bio-misc"),
+    group!("bio-themed-species"),
+    group!("bio-wild-flora"),
 ];
 
 /// 终局包（`endgame`）接入的分组：只含带 `item` 或 `block` 条目的分组，按目录名升序。

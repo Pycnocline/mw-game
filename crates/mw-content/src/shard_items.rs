@@ -1,19 +1,17 @@
 //! 分片装配：把工业类内容分片里的物品与配方追加到物品表尾部，不改变已有编号。
 //!
-//! 只接入 `kind = "item"` 条目；`material` 是材料性质说明，不是可持有物，方块与机器本体
-//! 需要贴图和编号策略，均不在此装配。配方只在输入输出都已登记时接入，其余跳过并计入报告。
-//! 机器配方的能耗与工时取自 [`balance`] 的暂定平衡表，编号带 `shardm_` 前缀。
+//! 只接入 `kind = "item"` 条目；`material` 不是可持有物，方块与机器本体需要贴图和编号策略，均不在此装配。
+//! 配方只在输入输出都已登记时接入，其余跳过并计入报告。机器配方的能耗与工时取自 [`balance`] 的暂定平衡表，编号带 `shardm_` 前缀。
 
 use std::collections::{BTreeMap, BTreeSet};
-
-use mw_items::{Catalog, DataError, ItemRegistry};
-use serde_json::{json, Value};
 
 use crate::logistics_blocks::logistics_blocks;
 use crate::shard::{load_shard, ShardEntry};
 use crate::shard_alias::{canonical_key, is_alias, SHARD_ALIASES};
 use crate::shard_blocks::shell_blocks;
 use crate::shard_names::zh_name;
+use mw_items::{Catalog, DataError, ItemRegistry};
+use serde_json::{json, Value};
 
 mod alloy_recipes;
 mod balance;
@@ -23,6 +21,7 @@ mod extra_items;
 mod groups;
 mod mix_recipes;
 mod ore_recipes;
+mod pack_owned;
 mod recycle_recipes;
 mod shell_recipes;
 pub use alloy_recipes::{alloy_recipes, ALLOYER_STATION};
@@ -38,6 +37,7 @@ pub use cooler::{
 pub use groups::{ShardGroup, ENDGAME_GROUPS, INDUSTRY_GROUPS, MAGIC_GROUPS, WORLDEXT_GROUPS};
 pub use mix_recipes::{mix_byproducts, mix_recipes, CENTRIFUGE_STATION, MIXER_STATION};
 pub use ore_recipes::{ore_byproducts, ore_recipes};
+pub use pack_owned::{is_pack_owned, PACK_OWNED}; // 玩法包已有同名物品（含战斗包的骨头）时分片不再追加
 pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
 
@@ -191,7 +191,7 @@ pub fn append_shard_items(
     let new_keys: BTreeSet<&str> = rows.iter().map(|(k, _)| k.as_str()).collect();
     let is_known = |key: &str| {
         let key = canonical_key(key);
-        known.id(key).is_some() || new_keys.contains(key)
+        !is_pack_owned(key) && (known.id(key).is_some() || new_keys.contains(key))
     };
     for (alias, target) in SHARD_ALIASES {
         catalog.alias(alias, target);
@@ -199,8 +199,7 @@ pub fn append_shard_items(
 
     let items: Vec<Value> = rows
         .iter()
-        // 玩法包（如战斗包的骨头）先装入时已有同名物品，分片不再重复追加。
-        .filter(|(key, _)| !is_alias(key) && known.id(key).is_none())
+        .filter(|(key, _)| !is_alias(key) && known.id(key).is_none() && !is_pack_owned(key))
         .map(|(key, e)| {
             // 名称表优先：分片自带的 name 多为组名，不是单件物品名。
             let name = zh_name(key)

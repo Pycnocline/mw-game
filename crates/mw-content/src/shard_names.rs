@@ -34,14 +34,23 @@ mod tests {
         let mut keys = Vec::new();
         for g in INDUSTRY_GROUPS {
             for e in load_shard(g.json).unwrap().entries {
+                let key = crate::shard_items::item_key(&e.id);
+                // 归属玩法包的键由玩法包命名，不在本表里。
                 if e.kind == "item"
-                    && !crate::shard_alias::is_alias(crate::shard_items::item_key(&e.id))
+                    && !crate::shard_alias::is_alias(key)
+                    && !crate::shard_items::is_pack_owned(key)
                 {
-                    keys.push(crate::shard_items::item_key(&e.id).to_owned());
+                    keys.push(key.to_owned());
                 }
             }
         }
         keys.extend(shell_blocks().unwrap().into_iter().map(|s| s.key));
+        // 物流与生物类后期占位方块的放置物品同样需要中文名（生物类首期的 91 个也在其中）。
+        keys.extend(
+            crate::logistics_blocks::later_blocks()
+                .into_iter()
+                .map(|b| b.key),
+        );
         assert!(keys.len() > 700);
         for k in keys {
             let n = zh_name(&k).unwrap_or_else(|| panic!("缺少中文名 {k}"));

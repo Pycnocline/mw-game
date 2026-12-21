@@ -50,7 +50,11 @@
       "role": "作为通用设备的一档，二至四档见 15.1",
       "origin": "生物类",
       "phase": "later",
-      "owner": "bio"
+      "owner": "bio",
+      "existing": [
+        "base:centrifuge_t1",
+        "base:mixer_t1"
+      ]
     },
     {
       "file": "content-supplement",
