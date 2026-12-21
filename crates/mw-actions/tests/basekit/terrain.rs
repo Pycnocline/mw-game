@@ -15,7 +15,9 @@ pub const SLAB: BlockId = BlockId(5);
 pub const SLAB_TOP: BlockId = BlockId(6);
 
 pub const BIN: BlockId = BlockId(7);
-const NAMES: [(&str, BlockId); 6] = [
+pub const SINK: BlockId = BlockId(8);
+const NAMES: [(&str, BlockId); 7] = [
+    ("base:disposal_sink", SINK),
     ("base:disposal_bin", BIN),
     ("base:slab", SLAB),
     ("base:stone", STONE),
@@ -51,6 +53,7 @@ impl TerrainRead for Terrain {
     fn break_spec(&self, block: BlockId) -> Option<BreakSpec> {
         Some(match block {
             STONE => spec("base:stone", 1000, Some(ToolKind::Pickaxe), "cobble"),
+            SINK => spec("base:disposal_sink", 100, None, "chest"),
             BIN => spec("base:disposal_bin", 100, None, "chest"),
             DIRT => spec("base:dirt", 300, None, "dirt"),
             CHEST => BreakSpec {

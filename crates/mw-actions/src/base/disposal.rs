@@ -10,7 +10,7 @@ use crate::{
 };
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_mod_containers::{
-    disposal::{Disposal, BIN_BLOCK},
+    disposal::{fluid, Disposal, BIN_BLOCK, SINK_BLOCK},
     CONTAINERS_ID,
 };
 use mw_mod_player::Op;
@@ -24,8 +24,55 @@ pub const RECOVER_BIN: ContainerOp = ContainerOp {
     count: 1,
 };
 
+/// 用同样多的空桶取回所有仍有效的液体。
+pub const RECOVER_SINK: ContainerOp = ContainerOp {
+    kind: 23,
+    slot: 0,
+    count: 1,
+};
+
+/// 只有水桶和熔岩桶能提交。一次倒一桶，复核整个手持堆的摘要。
+pub fn confirm_sink(reg: &ItemRegistry, inv: &PlayerInv) -> Option<ContainerOp> {
+    fluid(&reg.get(inv.held()?.item).key)?;
+    Some(ContainerOp {
+        kind: 22,
+        ..confirm_bin(reg, inv)?
+    })
+}
+
+fn sink(
+    site: &mut Disposal,
+    now: u64,
+    reg: &ItemRegistry,
+    inv: &PlayerInv,
+    op: ContainerOp,
+) -> Result<Op, Reject> {
+    let empty = ResKey::plain("bucket");
+    if op == RECOVER_SINK {
+        let returned = site.refill(now).map_err(Reject::Invalid)?;
+        if returned.is_empty() {
+            return Err(Reject::Missing);
+        }
+        Ok(Op::Exchange {
+            slot: None,
+            key: empty,
+            returned,
+        })
+    } else if confirm_sink(reg, inv) == Some(op) {
+        let key = res_key(reg, inv.held().ok_or(Reject::Missing)?);
+        site.pour(now, key.clone()).map_err(Reject::Invalid)?;
+        Ok(Op::Exchange {
+            slot: Some(op.slot),
+            key,
+            returned: vec![empty],
+        })
+    } else {
+        Err(Reject::Invalid("弃液确认已失效"))
+    }
+}
+
 pub(crate) fn handles(kind: u8) -> bool {
-    matches!(kind, 20 | 21)
+    matches!(kind, 20..=23)
 }
 
 #[derive(Clone, Debug)]
@@ -106,13 +153,22 @@ pub(super) fn check(
         return player_part(v, req.player, ops, plans);
     }
     let block = v.terrain.block(pos).ok_or(Reject::Missing)?;
-    if domain != CONTAINERS || v.terrain.block_id(BIN_BLOCK) != Some(block) {
-        return Err(Reject::Invalid("目标不是弃物槽"));
+    let liquid = op.kind >= 22;
+    let name = if liquid { SINK_BLOCK } else { BIN_BLOCK };
+    if domain != CONTAINERS
+        || v.terrain.block_id(name) != Some(block)
+        || v.containers
+            .disposal(pos)
+            .is_some_and(|d| d.is_sink() != liquid)
+    {
+        return Err(Reject::Invalid("弃置点类型不符"));
     }
     let mut site = v.containers.disposal(pos).cloned().unwrap_or_default();
     let reg = v.player.registry();
     let inv = v.player.core(req.player).ok_or(Reject::Missing)?.active();
-    let ops = if op == RECOVER_BIN {
+    let ops = if liquid {
+        vec![sink(&mut site, req.now_ms, reg, inv, op)?]
+    } else if op == RECOVER_BIN {
         let items = site.recover(req.now_ms);
         if items.is_empty() {
             return Err(Reject::Missing);

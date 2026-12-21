@@ -1,7 +1,7 @@
 //! 记住玩家实际看到的手持堆。在确认帧只提交对应命令，背包由共享动作修改。
 use super::VoxelUi;
 use mw_play::{
-    disposal::{confirm_bin, DisposalSummary, RECOVER_BIN},
+    disposal::{confirm_bin, confirm_sink, DisposalSummary, RECOVER_BIN, RECOVER_SINK},
     Action, ContainerOp, VoxelGame,
 };
 use mw_ui::{
@@ -13,33 +13,46 @@ use mw_world::BlockPos;
 pub(super) struct Pending {
     pos: BlockPos,
     confirm: Option<ContainerOp>,
+    sink: bool,
 }
 
 impl VoxelUi {
-    pub(super) fn show_disposal(&mut self, pos: BlockPos, summary: DisposalSummary) {
+    pub(super) fn show_disposal(&mut self, pos: BlockPos, summary: DisposalSummary, sink: bool) {
         let inv = self.ui.player();
         let items = self.ui.items();
-        let confirm = confirm_bin(items, inv);
-        let held = inv.held().map(|stack| {
+        let confirm = if sink {
+            confirm_sink(items, inv)
+        } else {
+            confirm_bin(items, inv)
+        };
+        let held = inv.held().filter(|_| confirm.is_some()).map(|stack| {
             tr_args(
                 "ui.disposal.held",
                 &[
                     ("name", &item_def_name(items.get(stack.item))),
-                    ("n", &stack.count.to_string()),
+                    ("n", &(if sink { 1 } else { stack.count }).to_string()),
                 ],
             )
         });
-        self.local.disposal = Some(Pending { pos, confirm });
-        self.ui.ui.open_disposal(held, summary.stacks);
+        self.local.disposal = Some(Pending { pos, confirm, sink });
+        if sink {
+            self.ui.ui.open_sink(held, summary.stacks, summary.lost);
+        } else {
+            self.ui.ui.open_disposal(held, summary.stacks);
+        }
         self.ui.notify(UiAction::Opened);
     }
 
     pub fn apply_disposal(&mut self, game: &mut VoxelGame, recover: bool) {
-        let Some(Pending { pos, confirm }) = self.local.disposal.take() else {
+        let Some(Pending { pos, confirm, sink }) = self.local.disposal.take() else {
             return;
         };
         let op = if recover {
-            RECOVER_BIN
+            if sink {
+                RECOVER_SINK
+            } else {
+                RECOVER_BIN
+            }
         } else if let Some(op) = confirm {
             op
         } else {

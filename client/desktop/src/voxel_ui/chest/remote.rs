@@ -41,7 +41,7 @@ impl VoxelUi {
                 mw_play::disposal::DisposalSummary::decode(data).ok_or("弃置记录摘要无效")?
             };
             if open {
-                self.show_disposal(pos, summary);
+                self.show_disposal(pos, summary, game.is_sink(pos));
             }
         } else if game.is_furnace_block(pos) {
             game.install_remote_furnace(pos, data)?;

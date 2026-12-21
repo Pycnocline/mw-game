@@ -12,6 +12,7 @@ pub struct Screen {
     pointer: (f32, f32),
     held: Option<String>,
     stacks: u8,
+    lost: Option<[u64; 2]>,
 }
 
 impl Screen {
@@ -29,13 +30,22 @@ impl Screen {
             pointer: (-1., -1.),
             held,
             stacks,
+            lost: None,
         }
+    }
+
+    pub fn sink(size: (f32, f32), held: Option<String>, buckets: u8, lost: [u64; 2]) -> Self {
+        let mut screen = Self::new(size, held, buckets);
+        screen.lost = Some(lost);
+        screen.rect.h += 52.;
+        screen.rect.y = ((size.1 - screen.rect.h) / 2.).max(0.);
+        screen
     }
 
     fn controls(&self) -> [(Rect, bool, &'static str); 3] {
         let x = self.rect.x + PAD;
         let w = self.rect.w - 2. * PAD;
-        let y = self.rect.y + 86.;
+        let y = self.rect.bottom() - 76.;
         [
             (
                 Rect::new(x, y, w / 2. - 3., 26.),
@@ -75,17 +85,43 @@ impl Screen {
 
     pub fn draw(&self, out: &mut DrawList) {
         out.fill(Rect::new(0., 0., self.size.0, self.size.1), SCRIM);
-        panel(out, self.rect, &tr("ui.disposal.title"));
-        let held = self.held.clone().unwrap_or_else(|| tr("ui.disposal.empty"));
+        let (title, empty) = if self.lost.is_some() {
+            (tr("ui.sink.title"), tr("ui.sink.empty"))
+        } else {
+            (tr("ui.disposal.title"), tr("ui.disposal.empty"))
+        };
+        panel(out, self.rect, &title);
+        let held = self.held.as_deref().unwrap_or(&empty);
         out.text(
             self.rect.x + PAD,
             self.rect.y + 32.,
-            &held,
+            held,
             TEXT_SIZE,
             TEXT,
             Align::Left,
         );
-        let recent = tr_args("ui.disposal.recent", &[("n", &self.stacks.to_string())]);
+        let n = self.stacks.to_string();
+        let recent = if let Some([water, lava]) = self.lost {
+            for (i, label) in [
+                tr_args("ui.sink.water", &[("ml", &water.to_string())]),
+                tr_args("ui.sink.lava", &[("ml", &lava.to_string())]),
+            ]
+            .iter()
+            .enumerate()
+            {
+                let row = Rect::new(
+                    self.rect.x + PAD,
+                    self.rect.y + 78. + 25. * i as f32,
+                    self.rect.w - 2. * PAD,
+                    23.,
+                );
+                out.fill(row, SLOT);
+                out.text(row.x + 6., row.y + 3., label, TEXT_SIZE, TEXT, Align::Left);
+            }
+            tr_args("ui.sink.recent", &[("n", &n)])
+        } else {
+            tr_args("ui.disposal.recent", &[("n", &n)])
+        };
         out.text(
             self.rect.x + PAD,
             self.rect.y + 56.,
@@ -131,6 +167,21 @@ mod tests {
         );
         assert_eq!(click(&mut s, 90., 129.), [UiAction::Closed]);
         assert_eq!(s.event(&UiEvent::Key(Key::Escape)), [UiAction::Closed]);
+    }
+    #[test]
+    fn sink_rows_do_not_trigger_disposal() {
+        let mut s = Screen::sink((392., 214.), None, 1, [1000, 0]);
+        assert!(click(&mut s, 90., 99.).is_empty());
+        assert!(click(&mut s, 90., 150.).is_empty());
+        assert_eq!(
+            click(&mut s, 310., 150.),
+            [UiAction::Dispose { recover: true }, UiAction::Closed]
+        );
+        let mut s = Screen::sink((392., 214.), Some("水桶".into()), 0, [0, 0]);
+        assert_eq!(
+            click(&mut s, 90., 150.),
+            [UiAction::Dispose { recover: false }, UiAction::Closed]
+        );
     }
     #[test]
     fn no_held_item_and_no_records_disable_both_buttons() {
