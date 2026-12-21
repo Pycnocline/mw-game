@@ -5,7 +5,7 @@ use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
 
 /// 工厂退回货物落成掉落物用的世界写者编号，不与玩家号和死亡散落（`u64::MAX`）相撞。
-const FACTORY_WRITER: u64 = u64::MAX - 1;
+pub(super) const FACTORY_WRITER: u64 = u64::MAX - 1;
 
 impl AuthorityState {
     /// 当前维度的工厂线推进；没有装配工厂时什么也不做。
@@ -28,6 +28,7 @@ impl AuthorityState {
             None => return Ok(()),
         }
         self.land_factory_drop();
+        self.land_factory_looks();
         Ok(())
     }
 

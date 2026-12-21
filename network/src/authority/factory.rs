@@ -159,6 +159,11 @@ impl FactoryHost {
         }
     }
 
+    /// 设备部件该换的外观（位置，方块编号），由服务端写进地形；每刻按镜像重算，没写成下一刻再来。
+    pub(super) fn take_looks(&mut self) -> Vec<(BlockPos, mw_world::BlockId)> {
+        self.state.take_block_edits(&self.mirror)
+    }
+
     /// 工厂时钟（游戏毫秒）。
     pub(super) fn clock_ms(&self) -> u64 {
         self.last_ms
@@ -250,6 +255,8 @@ mod clock_tests;
 mod domain_tests;
 #[cfg(test)]
 mod exec_tests;
+#[cfg(test)]
+mod look_tests;
 #[cfg(test)]
 mod pipe_tests;
 #[cfg(test)]

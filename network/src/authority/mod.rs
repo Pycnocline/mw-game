@@ -58,6 +58,7 @@ mod exec_respawn;
 mod exec_srv;
 mod exec_throw;
 mod factory;
+mod factory_look;
 mod factory_query;
 mod factory_step;
 mod farm;
