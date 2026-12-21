@@ -14,6 +14,7 @@ mod embed;
 mod field;
 pub mod host;
 mod persist;
+mod seedbank;
 mod site;
 mod system;
 
@@ -53,6 +54,7 @@ impl FarmModule {
             slots: BTreeMap::new(),
             spots: [RegenSpot::default(); 2],
             outputs: BTreeMap::new(),
+            seeds: BTreeMap::new(),
             now: 0,
         }
     }

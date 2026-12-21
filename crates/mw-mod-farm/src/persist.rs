@@ -133,6 +133,10 @@ impl FarmSystem {
         for (id, n) in &self.outputs {
             e.str(id).u64(*n);
         }
+        e.u32(self.seeds.len() as u32);
+        for (&(c, g, f, r), &n) in &self.seeds {
+            e.u16(c).u8(g).u8(f).u8(r).u64(n);
+        }
         e.finish()
     }
     pub(super) fn decode(&self, version: u32, bytes: &[u8]) -> Result<Self, String> {
@@ -236,6 +240,22 @@ impl FarmSystem {
                 || s.outputs.insert(id.into(), n).is_some()
             {
                 return Err("收获仓存档非法".into());
+            }
+        }
+        s.seeds.clear();
+        if version >= 3 {
+            for _ in 0..d.u32()? {
+                let k = (d.u16()?, d.u8()?, d.u8()?, d.u8()?);
+                let n = d.u64()?;
+                let max = mw_crops::TRAIT_MAX;
+                if n == 0
+                    || n > u64::MAX / 2
+                    || usize::from(k.0) >= s.crops.defs.len()
+                    || k.1.max(k.2).max(k.3) > max
+                    || s.seeds.insert(k, n).is_some()
+                {
+                    return Err("种子库存档非法".into());
+                }
             }
         }
         d.finish()?;

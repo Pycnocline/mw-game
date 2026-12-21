@@ -129,7 +129,7 @@ fn tilled_soil_is_kept_by_clear_and_used_by_plant() {
 
 // 旧版 v1 以槽号保存：槽 21 即第 1 行第 5 列，读入后位于 (5, 0, 1)，重存为 v2 再读一致。
 #[test]
-fn v1_slots_import_to_the_slot_plane_and_resave_as_v2() {
+fn v1_slots_import_to_the_slot_plane_and_resave_as_v3() {
     let farm = FarmModule::system(0).unwrap();
     let names: Vec<String> = CropTable::from_json(include_str!("../data/crops.json"))
         .unwrap()
@@ -158,7 +158,7 @@ fn v1_slots_import_to_the_slot_plane_and_resave_as_v2() {
     let snap = old.snapshot();
     assert_eq!(snap.plots[&Pos::new(5, 0, 1)].nutrient, 77);
     assert_eq!(snap.sticks[&Pos::slot(3)], 30_000);
-    let again = old.restore(2, &old.save()).unwrap().snapshot();
+    let again = old.restore(3, &old.save()).unwrap().snapshot();
     assert_eq!(again, snap);
 }
 

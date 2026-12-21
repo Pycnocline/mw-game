@@ -6,7 +6,7 @@ use mw_genome::Climate;
 fn number<T: std::str::FromStr>(s: &str) -> Result<T, String> {
     s.parse().map_err(|_| "数值参数错误".into())
 }
-fn cell(s: &str) -> Result<Pos, String> {
+pub(super) fn cell(s: &str) -> Result<Pos, String> {
     if let Some((x, rest)) = s.split_once(',') {
         let (y, z) = rest.split_once(',').ok_or("坐标格式错误")?;
         return Ok(Pos::new(number(x)?, number(y)?, number(z)?));
@@ -20,6 +20,9 @@ impl FarmSystem {
             .ok_or("未知作物".into())
     }
     pub(super) fn apply(&mut self, args: &[&str]) -> Result<(), String> {
+        if let Some(done) = self.seed_command(args) {
+            return done;
+        }
         match args {
             ["plant", i, id, rest @ ..] if rest.len() <= 1 => {
                 self.plant(cell(i)?, self.crop(id)?, rest.first().map(|v| (*v).into()))?;

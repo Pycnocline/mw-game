@@ -37,6 +37,8 @@ pub struct FarmSnapshot {
     pub ready_at: [u64; 2],
     /// 已收获、尚未取走的物品。
     pub outputs: BTreeMap<String, u64>,
+    /// 种子库：作物编号与三项性状对应的粒数。
+    pub seeds: BTreeMap<(String, u8, u8, u8), u64>,
     /// 基础气候。
     pub climate: Climate,
     /// 田地是否有水。
@@ -59,6 +61,7 @@ pub struct FarmSystem {
     pub(super) slots: BTreeMap<usize, (u16, Option<u64>)>,
     pub(super) spots: [RegenSpot; 2],
     pub(super) outputs: BTreeMap<String, u64>,
+    pub(super) seeds: BTreeMap<crate::seedbank::SeedKey, u64>,
 }
 impl FarmSystem {
     /// 接入宿主现场：此后各地块按位置取气候，并按灌溉与降雨的有效区间成长。
@@ -129,7 +132,7 @@ impl System for FarmSystem {
         FARM_ID
     }
     fn version(&self) -> u32 {
-        2
+        3
     }
     fn first_wake(&self) -> Wake {
         Wake::Idle
@@ -192,6 +195,11 @@ impl System for FarmSystem {
             stock: self.stock.clone(),
             ready_at: self.spots.map(|s| s.remaining_ms(0)),
             outputs: self.outputs.clone(),
+            seeds: self
+                .seeds
+                .iter()
+                .map(|(&(c, g, f, r), &n)| ((key(c), g, f, r), n))
+                .collect(),
         }
     }
     fn save(&self) -> Vec<u8> {
@@ -199,7 +207,7 @@ impl System for FarmSystem {
     }
     fn restore(&self, version: u32, bytes: &[u8]) -> Result<Self, String> {
         match version {
-            1 | 2 => self.decode(version, bytes),
+            1..=3 => self.decode(version, bytes),
             _ => Err("未知农田版本".into()),
         }
     }

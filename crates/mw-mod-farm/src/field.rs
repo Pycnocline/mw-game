@@ -55,7 +55,7 @@ pub(super) fn wild(i: usize) -> WildDef {
 }
 
 /// 某块地的杂交取样视图：气候取自该位置。
-struct Here(Climate);
+pub(super) struct Here(pub(super) Climate);
 impl SiteView for Here {
     fn climate(&self) -> Climate {
         self.0
@@ -151,10 +151,19 @@ impl FarmSystem {
         crop: u16,
         below: Option<String>,
     ) -> Result<(), String> {
+        self.plant_with(pos, crop, WILD_TRAITS, below)
+    }
+    pub(super) fn plant_with(
+        &mut self,
+        pos: Pos,
+        crop: u16,
+        traits: Traits,
+        below: Option<String>,
+    ) -> Result<(), String> {
         self.empty(pos)?;
         let soil = self.tilled.remove(&pos).unwrap_or(Soil { nutrient: 100 });
         self.plots
-            .insert(pos, Bed::new(self.now, crop, WILD_TRAITS, below, soil));
+            .insert(pos, Bed::new(self.now, crop, traits, below, soil));
         Ok(())
     }
     pub(super) fn empty(&self, pos: Pos) -> Result<(), String> {
