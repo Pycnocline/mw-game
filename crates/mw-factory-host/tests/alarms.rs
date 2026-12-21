@@ -37,3 +37,27 @@ fn an_alarm_lamp_lights_while_a_neighbour_signals() {
     s.run(&[50], 500);
     assert_eq!(s.state.take_block_edits(&s.world), vec![(lamp, off)]);
 }
+
+/// 单机入口 `on_events_with_chests` 也要认得新放下的报警灯。
+#[test]
+fn an_alarm_lamp_is_tracked_by_the_single_player_entry() {
+    let mut s = Site::open();
+    let lamp = BlockPos::new(4, 4, 8);
+    s.world
+        .set_block(lamp, s.reg.lookup("base:alarm_lamp").unwrap());
+    let events = s.world.drain_events();
+    let lost = s
+        .state
+        .on_events_with_chests(&s.world, &events, &events, &mut s.chests);
+    assert!(lost.is_empty());
+    let cover = mw_mod_factory::cover_item(2, Some(&CoverWant::Signal("stock")));
+    s.state.industry.configure(CHEST, &cover).unwrap();
+    s.feed();
+    let item = s.id("copper_ore");
+    let chest = s.chests.chest_at(&s.world, CHEST).unwrap();
+    let stack = mw_logistics::Stack { item, count: 864 };
+    assert_eq!(chest.write().unwrap().give(stack), 864);
+    s.run(&[50], 500);
+    let lit = s.reg.lookup("base:alarm_lamp_lit").unwrap();
+    assert_eq!(s.state.take_block_edits(&s.world), vec![(lamp, lit)]);
+}
