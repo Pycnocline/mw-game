@@ -90,7 +90,8 @@ jobs:
             client/target
           key: cargo-${{ runner.os }}-client-play-tests-${{ hashFiles('client/Cargo.lock') }}
           restore-keys: cargo-${{ runner.os }}-client-play-tests-
-      # 发布配置：地形流式加载的测试在调试配置、双核运行器上会超时（同“正式发版”）。
+      # 地形流式加载的测试在调试配置、双核运行器上会超时，所以不用调试配置；
+      # 用 ci-test（发布配置降到 opt-level 1）省编译时间。
       - name: mw-play 测试
         working-directory: client
-        run: cargo test -p mw-play --locked --release
+        run: cargo test -p mw-play --locked --profile ci-test

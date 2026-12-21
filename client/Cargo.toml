@@ -37,3 +37,9 @@ mw-world = { path = "../crates/mw-world" }
 [profile.release]
 # 保留符号表（不含调试信息），崩溃报告的调用栈才有函数名。
 strip = "debuginfo"
+
+# 持续集成里跑 mw-play 集成测试用：比发布配置少做优化，编译快得多，
+# 又比调试配置快得多（地形流式加载的测试在调试配置下会超时）。
+[profile.ci-test]
+inherits = "release"
+opt-level = 1
