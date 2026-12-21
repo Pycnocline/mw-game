@@ -10,8 +10,8 @@
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
 use mw_showcase::{
-    coverage, ctx, factory, fauna, garden, kiln, lines, mega, plants, reactors, report, sorting,
-    vault, wells,
+    coverage, ctx, factory, fauna, garden, kiln, lines, mega, plants, reactors, report, smelting,
+    sorting, vault, wells,
 };
 use mw_stream::StreamConfig;
 use mw_worldgen::FLAT_PRESET;
@@ -126,6 +126,7 @@ fn run() -> Result<bool, String> {
     let (mut belt, belts) = lines::build(&mut game)?;
     let mut sorter = sorting::build(&mut game)?;
     let mut oven = kiln::build(&mut game)?;
+    let mut foundry = smelting::build(&mut game)?;
     let mut disks = vault::build(&mut game)?;
     let mut burners = plants::build(&mut game)?;
     let mut atoms = reactors::build(&mut game)?;
@@ -179,6 +180,7 @@ fn run() -> Result<bool, String> {
     belt.lines.extend(lines::verify(&mut game, &belts)?);
     sorter.lines.extend(sorting::verify(&mut game)?);
     oven.lines.push(kiln::verify(&mut game)?);
+    foundry.lines.push(smelting::verify(&mut game)?);
     disks.lines.push(vault::verify(&mut game)?);
     burners.lines.extend(plants::verify(&mut game)?);
     atoms.lines.extend(reactors::verify(&mut game)?);
@@ -190,7 +192,7 @@ fn run() -> Result<bool, String> {
     lap("save2");
     drop(game);
     let zones = [
-        zone, yard, ranch, range, field, belt, sorter, oven, disks, burners, atoms, big,
+        zone, yard, ranch, range, field, belt, sorter, oven, foundry, disks, burners, atoms, big,
     ];
     let pending: Vec<String> = cov
         .pending

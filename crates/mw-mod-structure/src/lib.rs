@@ -11,7 +11,8 @@ mod shard_adapter;
 mod site;
 mod system;
 pub use site::{
-    kiln_blueprint_json, kiln_bricks, smelter_blueprint, StructureSite, KILN_BLOCKS, MINI_KILN,
+    kiln_blueprint_json, kiln_bricks, smelter_blueprint, smelter_blueprint_parts, StructureSite,
+    KILN_BLOCKS, MINI_KILN,
 };
 
 use mw_content::Shard;

@@ -3,7 +3,7 @@
 use crate::content::{Content, ContentError};
 use crate::content_cooler::COOLER_STATION;
 use crate::data::Tier1;
-use crate::shard_items::{ore_byproducts, recycle_byproducts};
+use crate::shard_items::{mix_byproducts, ore_byproducts, recycle_byproducts};
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_world::BlockRegistry;
 
@@ -49,6 +49,11 @@ impl Content {
             items,
             recipes,
             &recycle_byproducts(&|k: &str| items.id(k).is_some()),
+        )?;
+        out.add_byproducts(
+            items,
+            recipes,
+            &mix_byproducts(&|k: &str| items.id(k).is_some()),
         )?;
         Ok(out)
     }

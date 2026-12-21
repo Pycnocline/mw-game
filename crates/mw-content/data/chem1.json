@@ -47,7 +47,8 @@
   "molten_nichrome",
   "molten_solder",
   "molten_steel",
-  "molten_stainless"
+  "molten_stainless",
+  "nitrogen"
  ],
  "machines": [
   {

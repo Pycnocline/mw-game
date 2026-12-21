@@ -36,12 +36,12 @@ fn machine() -> MachineModule {
 }
 
 fn structure(shards: Vec<mw_content::Shard>) -> StructureModule {
-    use mw_mod_structure::{KILN_BLOCKS, MINI_KILN};
-    StructureModule::new(
-        vec![MINI_KILN.into()],
-        KILN_BLOCKS.map(String::from).to_vec(),
-        shards,
-    )
+    use mw_mod_structure::{smelter_blueprint_parts, KILN_BLOCKS, MINI_KILN};
+    // 窑体与冶炼结构两套蓝图：无窗口宿主按名字登记蓝图用到的方块，没有方块表可查。
+    let (smelter, smelter_blocks) = smelter_blueprint_parts();
+    let mut blocks = KILN_BLOCKS.map(String::from).to_vec();
+    blocks.extend(smelter_blocks);
+    StructureModule::new(vec![MINI_KILN.into(), smelter], blocks, shards)
 }
 
 #[derive(Clone, Copy)]

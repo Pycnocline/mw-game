@@ -47,7 +47,8 @@
   "molten_nichrome",
   "molten_solder",
   "molten_steel",
-  "molten_stainless"
+  "molten_stainless",
+  "nitrogen"
  ],
  "machines": [
   {
@@ -495,6 +496,48 @@
     4000
    ],
    "tanks_out": []
+  },
+  {
+   "block": "base:air_separator_t2",
+   "station": "air_separator_t2",
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [],
+   "tanks_out": [
+    4000,
+    2000
+   ]
+  },
+  {
+   "block": "base:air_separator_t3",
+   "station": "air_separator_t3",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [],
+   "tanks_out": [
+    8000,
+    4000
+   ]
+  },
+  {
+   "block": "base:air_separator_t4",
+   "station": "air_separator_t4",
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [],
+   "tanks_out": [
+    16000,
+    8000
+   ]
   }
  ],
  "fluid_recipes": [
@@ -2673,6 +2716,57 @@
    ],
    "time_ms": 2000,
    "energy": 80
+  },
+  {
+   "key": "air_split_t2",
+   "station": "air_separator_t2",
+   "inputs": [],
+   "outputs": [
+    [
+     "nitrogen",
+     780
+    ],
+    [
+     "oxygen",
+     210
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 160
+  },
+  {
+   "key": "air_split_t3",
+   "station": "air_separator_t3",
+   "inputs": [],
+   "outputs": [
+    [
+     "nitrogen",
+     1560
+    ],
+    [
+     "oxygen",
+     420
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 320
+  },
+  {
+   "key": "air_split_t4",
+   "station": "air_separator_t4",
+   "inputs": [],
+   "outputs": [
+    [
+     "nitrogen",
+     3120
+    ],
+    [
+     "oxygen",
+     840
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 640
   }
  ]
 }

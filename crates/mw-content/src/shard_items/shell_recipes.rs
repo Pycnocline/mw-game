@@ -29,6 +29,8 @@ const FAMILIES: &[(&str, &str)] = &[
     ("cooler", "cooler_t2"),
     ("alloyer", "alloyer_t1"),
     ("recycler", "recycler_t2"),
+    ("mixer", "mixer_t2"),
+    ("centrifuge", "centrifuge_t2"),
 ];
 
 /// 一批机器壳配方的数量统计。

@@ -115,16 +115,24 @@ pub fn register_shell_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String>
         ids.push(reg.register(def)?);
     }
     // 整体模型的整板外观：只在网格里充当贴图，世界里不放、物品栏里没有（见 `mw_world::model`）。
-    if reg.lookup(PLATE_BLOCK).is_none() {
-        let mut def = slots.solid("plate", TextureLayout::Cube)?;
-        def.name = PLATE_BLOCK.to_owned();
-        ids.push(reg.register(def)?);
+    for name in [PLATE_BLOCK, PLATE_BRICK_BLOCK] {
+        if reg.lookup(name).is_none() {
+            let mut def = slots.solid("plate", TextureLayout::Cube)?;
+            def.name = name.to_owned();
+            ids.push(reg.register(def)?);
+        }
     }
     Ok(ids)
 }
 
 /// 整体模型的整板外观方块（只给网格当贴图用）。
 pub const PLATE_BLOCK: &str = "base:plate_casing";
+
+/// 窑砖的整板外观方块：暖色砖面，同样只给网格当贴图用。
+pub const PLATE_BRICK_BLOCK: &str = "base:plate_brick";
+
+/// 成形后合并成整板的窑砖方块名前缀（不带 `base:`），板用 [`PLATE_BRICK_BLOCK`]。
+pub const BRICK_PREFIXES: [&str; 1] = ["kiln_brick"];
 
 /// 成形后合并成整板的外壳方块名前缀（不带 `base:`）；与 `tools/pack_plant_parts.py` 的 `CASING_PREFIXES` 一致。
 pub const CASING_PREFIXES: [&str; 4] = [

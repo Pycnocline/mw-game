@@ -152,6 +152,44 @@ pub fn parse_node(item: &str) -> Option<u8> {
     item.strip_prefix(NODE_PREFIX)?.parse().ok()
 }
 
+/// 机器面件的前缀：`cover:<面>:<push|pull>:<级别>:<键>,<键>` 贴上或换掉，`cover:<面>:off` 取下。
+pub const COVER_PREFIX: &str = "cover:";
+
+/// 面件设置：面序号和要贴的件；`None` 表示取下。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CoverSpec<'a> {
+    /// 面序号，0 至 5（+x、-x、+y、-y、+z、-z）。
+    pub face: u8,
+    /// 要贴的件：是否从邻格拉入、级别、白名单物品键。
+    pub set: Option<(bool, u8, Vec<&'a str>)>,
+}
+
+/// 贴上一个推送件的设置文本。
+pub fn cover_item(face: u8, pull: bool, tier: u8, keys: &[&str]) -> String {
+    let dir = if pull { "pull" } else { "push" };
+    format!("{COVER_PREFIX}{face}:{dir}:{tier}:{}", keys.join(","))
+}
+
+/// 取下一个面上的面件的设置文本。
+pub fn cover_off_item(face: u8) -> String {
+    format!("{COVER_PREFIX}{face}:off")
+}
+
+/// [`cover_item`]、[`cover_off_item`] 的逆：不是这种编码为 `None`。
+pub fn parse_cover(item: &str) -> Option<CoverSpec<'_>> {
+    let mut it = item.strip_prefix(COVER_PREFIX)?.splitn(4, ':');
+    let face = it.next()?.parse().ok()?;
+    let set = match it.next()? {
+        "off" => None,
+        dir @ ("push" | "pull") => {
+            let tier = it.next()?.parse().ok()?;
+            Some((dir == "pull", tier, split_keys(it.next().unwrap_or(""))))
+        }
+        _ => return None,
+    };
+    Some(CoverSpec { face, set })
+}
+
 fn split_keys(s: &str) -> Vec<&str> {
     s.split(',').filter(|k| !k.is_empty()).collect()
 }

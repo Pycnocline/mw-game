@@ -5,6 +5,8 @@ use crate::system::{GearSystem, LampEntry, ToolEvent};
 use mw_gear::{Shape, ToolParts, ToolState};
 use mw_wear::{set_darkness, Bag, BagTier, Cell, Darkness, Dir, Lamp};
 
+pub(crate) type Parts<'a> = std::str::SplitAsciiWhitespace<'a>;
+
 pub(crate) fn next_num<T: std::str::FromStr>(
     parts: &mut std::str::SplitAsciiWhitespace<'_>,
     name: &str,
@@ -205,6 +207,7 @@ pub(crate) fn exec_cmd(
     let result = match op {
         "tool_craft" | "tool_use" | "tool_repair" => exec_tool(sys, op, &mut parts),
         "bag_add" | "bag_upgrade" | "bag_filter" | "bag_absorb" => exec_bag(sys, op, &mut parts),
+        o if crate::later::handles(o) => crate::later::exec(sys, now_ms, o, &mut parts),
         o if crate::cmd_ext::handles(o) => crate::cmd_ext::exec(sys, now_ms, o, &mut parts),
         "lamp_add" => {
             let id: u32 = next_num(&mut parts, "id")?;

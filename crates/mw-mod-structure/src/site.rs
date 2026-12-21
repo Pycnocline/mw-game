@@ -66,6 +66,11 @@ pub fn smelter_blueprint(blocks: &dyn BlockRegistry) -> Option<String> {
         .then(smelter_blueprint_json)
 }
 
+/// 冶炼结构蓝图 JSON 与它用到的全部方块名，给没有方块表的宿主（无窗口宿主）按名字装蓝图。
+pub fn smelter_blueprint_parts() -> (String, Vec<String>) {
+    (smelter_blueprint_json(), smelter_block_names())
+}
+
 /// 从地形重建的结构索引。存档由保存地形的宿主负责。
 #[derive(Default)]
 pub struct StructureSite(Structures);

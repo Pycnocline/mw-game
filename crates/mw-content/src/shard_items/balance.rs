@@ -89,6 +89,19 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         power: 1,
         default_ms: 3000,
     },
+    // 混合机与离心机：同系列各档共用一份配方（比例、工时与功率分片未给，全部暂定）。
+    StationBalance {
+        station: "mixer_t2",
+        tier: 2,
+        power: 1,
+        default_ms: 3000,
+    },
+    StationBalance {
+        station: "centrifuge_t2",
+        tier: 2,
+        power: 2,
+        default_ms: 4000,
+    },
 ];
 
 /// 查工位的暂定参数。

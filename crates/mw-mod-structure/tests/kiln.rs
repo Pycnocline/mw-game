@@ -70,3 +70,22 @@ fn the_chimney_is_optional_and_a_window_may_replace_a_side_brick() {
     assert!(!formed(&w, &bp));
     let _: BlockId = id("base:kiln_ctrl");
 }
+
+#[test]
+fn foreign_blocks_in_the_chimney_cells_do_not_stop_the_kiln_forming() {
+    // 窑搭进山坡：烟囱格被石头占着，窑照样成形；石头不算窑的一部分。烟囱在控制器上方 2、3 格。
+    let reg = registry(false);
+    let (mut w, bp) = built(&reg);
+    let stone = BlockId(99);
+    for y in [2, 3] {
+        w.set_block(O.offset([0, y, 0]), stone);
+    }
+    let Check::Formed(f) = check(&bp, O, &w) else {
+        panic!("烟囱格里是别的方块也应成形");
+    };
+    for y in [2, 3] {
+        assert!(!f.cells.contains(&O.offset([0, y, 0])), "石头不属于窑体");
+    }
+    // 十五块砖、控制器与能量口共 17 格；被别的方块占着的两格烟囱不算。
+    assert_eq!(f.cells.len(), 17);
+}

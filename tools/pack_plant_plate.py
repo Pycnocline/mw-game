@@ -25,10 +25,30 @@ def plate(size):
     return c
 
 
+def brick_plate(size):
+    """Warm kiln-brick panel: the same rims and gradient as `plate`, with mortar lines every four grid units."""
+    soil = RAMPS["soil"]
+    c = Canvas(size)
+    c.rect(0, 0, 16, 16, soil[0])
+    c.gradient(1, 1, 15, 15, soil[2], soil[1])
+    for y in (5, 9, 13):  # mortar courses
+        c.rect(1, y, 15, y + 1, soil[0])
+    c.rect(1, 1, 15, 2, soil[3])
+    c.rect(1, 1, 2, 15, soil[3])
+    c.rect(1, 14, 15, 15, soil[0])
+    c.rect(14, 1, 15, 15, soil[0])
+    return c
+
+
 def plate_tiles(size=16):
-    return {"plant_plate": plate(size).image()}
+    return {"plant_plate": plate(size).image(), "plant_plate_brick": brick_plate(size).image()}
 
 
 def plate_entry():
     """blocks.json entry of `base:plate_casing`: the same tile on every face."""
     return {"model": "faces", "faces": {"all": "plant_plate"}}
+
+
+def plate_brick_entry():
+    """blocks.json entry of `base:plate_brick`."""
+    return {"model": "faces", "faces": {"all": "plant_plate_brick"}}

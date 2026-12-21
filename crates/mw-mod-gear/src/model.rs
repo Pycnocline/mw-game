@@ -122,6 +122,8 @@ pub struct GearSnapshot {
     pub trinkets: TrinketView,
     /// 训练木桩，按编号升序。
     pub dummies: Vec<DummyView>,
+    /// 后期各组的只读视图。
+    pub later: crate::later::LaterView,
 }
 
 impl Default for GearSnapshot {
@@ -140,6 +142,7 @@ impl Default for GearSnapshot {
             lamps: Vec::new(),
             trinkets: TrinketView::default(),
             dummies: Vec::new(),
+            later: Default::default(),
         }
     }
 }

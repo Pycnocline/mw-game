@@ -1,9 +1,9 @@
 //! 整体模型的单机接线：成形结构的外壳合并成整板画，结构散了就撤回逐格画法。
 //!
-//! 板表只收外壳方块（`mw_content::shard_blocks::CASING_PREFIXES`），控制器、端口、玻璃等照常逐格画。
+//! 板表只收外壳与窑砖方块（`CASING_PREFIXES`、`BRICK_PREFIXES`，各配一种整板外观），控制器、端口、玻璃等照常逐格画。
 //! 登记表本身在 `mw_world::model`，这里只决定哪些方块参与、何时同步。
 
-use mw_content::shard_blocks::{CASING_PREFIXES, PLATE_BLOCK};
+use mw_content::shard_blocks::{BRICK_PREFIXES, CASING_PREFIXES, PLATE_BLOCK, PLATE_BRICK_BLOCK};
 use mw_mod_structure::StructureSite;
 use mw_world::model::{Fit, ModelLayer, ModelMesher};
 use mw_world::{
@@ -25,15 +25,20 @@ impl Models {
     /// 注册表里没有整板外观方块时返回 `None`，网格照旧逐格画。
     pub fn open(reg: &Registry) -> Option<Self> {
         let plate = reg.lookup(PLATE_BLOCK)?;
+        // 窑砖有自己的暖色板；没有它的注册表（老测试表）里窑砖照常逐格画。
+        let brick_plate = reg.lookup(PLATE_BRICK_BLOCK);
         let mut table = BTreeMap::new();
         for i in 1..reg.len() {
             let id = BlockId(i as u32);
             let name = reg.def(id).map_or("", |d| d.name.as_str());
-            if name
-                .strip_prefix("base:")
-                .is_some_and(|k| CASING_PREFIXES.iter().any(|p| k.starts_with(p)))
-            {
+            let key = name.strip_prefix("base:").unwrap_or("");
+            if CASING_PREFIXES.iter().any(|p| key.starts_with(p)) {
                 table.insert(id, plate);
+            } else if let (Some(b), true) = (
+                brick_plate,
+                BRICK_PREFIXES.iter().any(|p| key.starts_with(p)),
+            ) {
+                table.insert(id, b);
             }
         }
         Some(Self {
