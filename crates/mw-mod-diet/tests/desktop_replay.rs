@@ -27,7 +27,7 @@ fn menu_kitchen_and_segmented_decay() {
     let mut baseline = None;
     for (threads, tick_ms) in [(1, 50), (2, 10), (4, 1000), (8, 25)] {
         let mut w = world(threads, tick_ms);
-        assert_eq!(w.registry().names("item").unwrap().names().len(), 70);
+        assert_eq!(w.registry().names("item").unwrap().names().len(), 155);
         w.submit(cmd(&w, 1, "player_join 1")).unwrap();
         let add = cmd(&w, 2, "bag_put 1 base:produce_berry 2");
         let r = w.submit(add.clone()).unwrap();

@@ -87,5 +87,6 @@ fn build() -> Menu {
     ] {
         register(&mut m, "paste", &["切", "发酵"], &[(v, 2)]);
     }
+    crate::menu_later::add_later(&mut m);
     m
 }
