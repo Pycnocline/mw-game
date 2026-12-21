@@ -40,6 +40,12 @@ impl FactoryState {
             |pos| structures.formed_info(pos),
         );
         self.powerplants.relink(&self.industry.shop.factory);
+        self.storage.apply(
+            &mut self.industry.shop.factory,
+            world,
+            device_events,
+            |pos| structures.formed_info(pos),
+        );
         out.extend(self.industry.run_pipes_with_chests(
             world,
             &mut self.conduits,

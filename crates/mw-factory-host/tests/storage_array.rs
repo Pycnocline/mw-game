@@ -45,6 +45,15 @@ impl Site {
         }
     }
 
+    /// 单机入口（带宿主箱子）；默认走服务端入口。
+    fn flush_single_player(&mut self) {
+        let events = self.world.drain_events();
+        let dropped =
+            self.state
+                .on_events_with_chests(&self.world, &events, &events, &mut self.chests);
+        assert!(dropped.is_empty());
+    }
+
     fn flush(&mut self) {
         let events = self.world.drain_events();
         let dropped = self.state.on_events(&self.world, &events, &mut self.chests);
@@ -157,4 +166,23 @@ fn the_energy_survives_a_save_and_load() {
     assert_eq!(r.state.storage.count(), 1);
     assert_eq!(r.store().map(|(_, _, e)| e), Some(777_000_000));
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_single_player_entry_forms_the_array_too() {
+    let mut s = Site::open(None);
+    for k in 0..2 {
+        s.put([k + 1, 0, 0], "array_cell_t3");
+        for d in [[k + 1, 1, 0], [k + 1, -1, 0], [k + 1, 0, -1], [k + 1, 0, 1]] {
+            s.put(d, "structure_shell_t3");
+        }
+    }
+    for d in [[0, 1, 0], [0, -1, 0], [0, 0, -1], [3, 0, 0]] {
+        s.put(d, "structure_shell_t3");
+    }
+    s.put([0, 0, 0], "storage_array_controller");
+    s.put([0, 0, 1], "energy_port_t3_w1");
+    s.flush_single_player();
+    assert_eq!(s.state.storage.count(), 1);
+    assert_eq!(s.store().map(|(c, l, _)| (c, l)), Some((4_000_000_000, 2)));
 }
