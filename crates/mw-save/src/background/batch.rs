@@ -19,8 +19,8 @@ pub struct SaveBatch {
     pub chunks: Vec<(ChunkPos, u64, Arc<Chunk>)>,
     /// 方块编号到存档编号的只增映射表快照。
     pub to_saved: Arc<[BlockId]>,
-    /// 显式删除的状态域。
-    pub removed: Vec<String>,
+    /// 显式删除的 `(域名, 序号)`。
+    pub removed: Vec<(String, u64)>,
     /// 非主维度的区域、状态域与声明，与主维度同一代提交。
     pub dims: DimBatch,
 }
@@ -33,7 +33,7 @@ pub struct Committed {
     pub meta: Option<u64>,
     pub chunks: Vec<(ChunkPos, u64)>,
     pub domains: Vec<(String, u64)>,
-    pub removed: Vec<String>,
+    pub removed: Vec<(String, u64)>,
     pub dims: DimAck,
 }
 

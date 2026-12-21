@@ -13,8 +13,8 @@ pub struct DimBatch {
     pub regions: Vec<(String, Pos3, u64, Arc<[u8]>)>,
     /// `(维度, 域名, 序号, 字节)`。
     pub domains: Vec<(String, String, u64, Arc<[u8]>)>,
-    /// 显式删除的 `(维度, 域名)`。
-    pub removed: Vec<(String, String)>,
+    /// 显式删除的 `(维度, 域名, 序号)`。
+    pub removed: Vec<(String, String, u64)>,
     /// 需要声明的维度（含没有文件的空维度）。
     pub declared: Vec<String>,
 }
@@ -24,7 +24,7 @@ pub struct DimBatch {
 pub struct DimAck {
     pub regions: Vec<(String, Pos3, u64)>,
     pub domains: Vec<(String, String, u64)>,
-    pub removed: Vec<(String, String)>,
+    pub removed: Vec<(String, String, u64)>,
     pub declared: Vec<String>,
 }
 
@@ -54,7 +54,7 @@ type Bytes = (u64, Arc<[u8]>);
 pub(super) struct DimStage {
     regions: BTreeMap<(String, Pos3), Bytes>,
     domains: BTreeMap<(String, String), Bytes>,
-    removed: BTreeSet<(String, String)>,
+    removed: BTreeMap<(String, String), u64>,
     declared: BTreeSet<String>,
     seq: u64,
 }
@@ -81,8 +81,9 @@ impl DimStage {
 
     pub(super) fn remove(&mut self, dim: &str, name: &str) {
         let key = (dim.to_string(), name.to_string());
+        self.seq += 1;
         self.domains.remove(&key);
-        self.removed.insert(key);
+        self.removed.insert(key, self.seq);
     }
 
     pub(super) fn declare(&mut self, dim: &str) {
@@ -91,7 +92,7 @@ impl DimStage {
 
     pub(super) fn staged_domain(&self, dim: &str, name: &str) -> Option<Option<Arc<[u8]>>> {
         let key = (dim.to_string(), name.to_string());
-        if self.removed.contains(&key) {
+        if self.removed.contains_key(&key) {
             return Some(None);
         }
         self.domains.get(&key).map(|(_, b)| Some(Arc::clone(b)))
@@ -114,7 +115,11 @@ impl DimStage {
                 .iter()
                 .map(|((d, n), (s, b))| (d.clone(), n.clone(), *s, Arc::clone(b)))
                 .collect(),
-            removed: self.removed.iter().cloned().collect(),
+            removed: self
+                .removed
+                .iter()
+                .map(|((d, n), s)| (d.clone(), n.clone(), *s))
+                .collect(),
             declared: self.declared.iter().cloned().collect(),
         }
     }
@@ -132,8 +137,11 @@ impl DimStage {
                 self.domains.remove(&key);
             }
         }
-        for k in &a.removed {
-            self.removed.remove(k);
+        for (d, n, s) in &a.removed {
+            let key = (d.clone(), n.clone());
+            if self.removed.get(&key) == Some(s) {
+                self.removed.remove(&key);
+            }
         }
         for d in &a.declared {
             self.declared.remove(d);
