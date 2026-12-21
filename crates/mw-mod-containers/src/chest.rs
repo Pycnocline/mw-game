@@ -11,11 +11,17 @@ pub const CHEST_SLOTS: usize = 27;
 /// 与背包共用同一种物品栈，附加数据只在本世界的表内比较。
 pub type ChestStack = ItemStack;
 
+fn limit_for(cap: Option<u32>, items: &ItemRegistry, item: mw_items::ItemId) -> u32 {
+    cap.unwrap_or_else(|| items.max_stack(item))
+}
+
 /// 固定格数的箱子。
 #[derive(Clone, Debug)]
 pub struct Chest {
     pub(crate) slots: Vec<Option<ChestStack>>,
     pub(crate) burn: Option<Burn>,
+    /// 每格容量，覆盖物品的堆叠上限（抽屉柜）；`None` 按物品堆叠上限。
+    slot_cap: Option<u32>,
     items: Arc<ItemRegistry>,
 }
 
@@ -25,6 +31,7 @@ impl Chest {
         Self {
             slots: vec![None; slots],
             burn: None,
+            slot_cap: None,
             items,
         }
     }
@@ -35,6 +42,7 @@ impl Chest {
         Self {
             slots,
             burn: None,
+            slot_cap: None,
             items,
         }
     }
@@ -44,8 +52,24 @@ impl Chest {
         Self {
             slots,
             burn: Some(burn),
+            slot_cap: None,
             items,
         }
+    }
+
+    /// 设定每格容量，抽屉柜用。容量超过物品堆叠上限时，一格就是一大堆同种物品。
+    pub fn with_slot_cap(mut self, cap: Option<u32>) -> Self {
+        self.slot_cap = cap.filter(|c| *c > 0);
+        self
+    }
+
+    /// 每格容量覆盖值，普通箱子为 `None`。
+    pub fn slot_cap(&self) -> Option<u32> {
+        self.slot_cap
+    }
+
+    fn limit_of(&self, item: mw_items::ItemId) -> u32 {
+        limit_for(self.slot_cap, &self.items, item)
     }
 
     /// 是否熔炉：有燃烧状态的容器。
@@ -97,7 +121,7 @@ impl Chest {
         // 旧版允许超出单品上限，原地减少时不得把未取出的余量截断。
         let limit = match *slot {
             Some(old) if old.same_kind(&s) && s.count <= old.count => old.count,
-            _ => self.items.max_stack(s.item),
+            _ => limit_for(self.slot_cap, &self.items, s.item),
         };
         let kept = s.count.min(limit);
         *slot = Some(s.with_count(kept));
@@ -110,9 +134,9 @@ impl Chest {
             .iter()
             .map(|s| match s {
                 Some(s) if s.data.is_none() && s.item.0 == item => {
-                    self.items.max_stack(s.item).saturating_sub(s.count)
+                    self.limit_of(s.item).saturating_sub(s.count)
                 }
-                None => self.items.max_stack(mw_items::ItemId(item)),
+                None => self.limit_of(mw_items::ItemId(item)),
                 _ => 0,
             })
             .sum()
@@ -121,9 +145,11 @@ impl Chest {
     /// 优先补齐同种未满格，再填空格；返回实际放入的件数。
     pub fn give(&mut self, stack: ChestStack) -> u32 {
         let mut left = stack.count;
+        let (cap, items) = (self.slot_cap, self.items.clone());
+        let items = &items;
         for s in self.slots.iter_mut().flatten() {
             if s.same_kind(&stack) && left > 0 {
-                let n = left.min(self.items.max_stack(s.item).saturating_sub(s.count));
+                let n = left.min(limit_for(cap, items, s.item).saturating_sub(s.count));
                 s.count += n;
                 left -= n;
             }
@@ -132,7 +158,7 @@ impl Chest {
             if left == 0 {
                 break;
             }
-            let n = left.min(self.items.max_stack(stack.item));
+            let n = left.min(limit_for(cap, items, stack.item));
             *slot = Some(stack.with_count(n));
             left -= n;
         }

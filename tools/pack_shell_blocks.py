@@ -60,6 +60,7 @@ def shell_blocks():
     out = {}
     for group in groups:
         later_logistics = group.startswith(("logistics-", "tools-", "bio-cls-")) and "-later" in group
+        later_logistics = later_logistics or group == "logistics-drawers"  # drawer cabinets (`logistics_blocks`)
         if not (group.startswith(("industry-", "power-")) or later_logistics):
             continue
         shard = json.loads((CONTENT / "data/shards" / group / "shard.json").read_text(encoding="utf-8"))

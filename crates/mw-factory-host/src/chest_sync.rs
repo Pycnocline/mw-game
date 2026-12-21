@@ -72,13 +72,11 @@ impl ChestSync {
     pub fn clear_removed(&mut self, cache: &Containers, source: &dyn ChestSource) {
         for (pos, handle) in cache.cached_chests() {
             if source.slots(arr(pos)).is_none() && self.loaded.remove(&pos).is_some() {
-                let len = handle
-                    .read()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .slots()
-                    .len();
-                *handle.write().unwrap_or_else(|e| e.into_inner()) =
-                    Chest::new(len, cache.stack_limit());
+                let (len, limit) = {
+                    let c = handle.read().unwrap_or_else(|e| e.into_inner());
+                    (c.slots().len(), c.stack_limit())
+                };
+                *handle.write().unwrap_or_else(|e| e.into_inner()) = Chest::new(len, limit);
             }
         }
     }
@@ -89,7 +87,12 @@ impl ChestSync {
             let Some(slots) = source.slots(arr(pos)) else {
                 continue;
             };
-            let mut chest = Chest::new(slots.len(), cache.stack_limit());
+            // 抽屉柜每格容量与普通箱不同，沿用句柄原有的格容量。
+            let limit = handle
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .stack_limit();
+            let mut chest = Chest::new(slots.len(), limit);
             for (i, slot) in slots.iter().enumerate() {
                 let stack = match slot {
                     None => continue,

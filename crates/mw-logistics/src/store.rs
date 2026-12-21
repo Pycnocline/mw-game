@@ -39,6 +39,11 @@ impl Chest {
         }
     }
 
+    /// Most items one slot holds.
+    pub fn stack_limit(&self) -> u32 {
+        self.stack_limit
+    }
+
     pub fn total(&self) -> u32 {
         self.slots.iter().flatten().map(|s| s.count).sum()
     }

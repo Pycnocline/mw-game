@@ -32,7 +32,11 @@ fn run(
     stage: &ContainersStage,
     plan: &Plan,
 ) -> Result<(Write, Vec<(ResKey, i64)>), Reject> {
-    let max = |k: &ResKey| view.max_stack(&k.item);
+    // 抽屉柜每格容量独立于物品堆叠上限。
+    let cap = plan_pos(plan)
+        .and_then(|p| view.chest(p))
+        .and_then(|c| c.slot_cap());
+    let max = |k: &ResKey| view.max_stack(&k.item).map(|top| cap.unwrap_or(top));
     let max: Limit<'_> = &max;
     match plan {
         Plan::Create {
@@ -108,6 +112,16 @@ fn run(
             let rows = stacks.iter().map(|(k, n)| (k.clone(), i64::from(*n)));
             Ok((Write::Image(img), rows.collect()))
         }
+    }
+}
+
+fn plan_pos(plan: &Plan) -> Option<[i32; 3]> {
+    match plan {
+        Plan::Create { .. } => None,
+        Plan::Clear { pos, .. }
+        | Plan::Transfer { pos, .. }
+        | Plan::Swap { pos, .. }
+        | Plan::Put { pos, .. } => Some(*pos),
     }
 }
 

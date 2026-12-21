@@ -7,7 +7,8 @@ use mw_runtime::{load_all, save_all, Persist, StateStore};
 use mw_world::BlockPos;
 
 /// 版本 2 起每个箱子带自己的格数；版本 1 的箱子一律 27 格。
-const VERSION: u8 = 2;
+/// 版本 3 起每个箱子再带每格容量（抽屉柜的格容量不同于物品堆叠上限）。
+const VERSION: u8 = 3;
 
 struct Domain<'a>(&'a mut Containers);
 
@@ -20,6 +21,7 @@ fn encode(c: &Containers) -> Vec<u8> {
         }
         let chest = chest.read().unwrap_or_else(|e| e.into_inner());
         out.extend_from_slice(&(chest.slots().len() as u32).to_le_bytes());
+        out.extend_from_slice(&chest.stack_limit().to_le_bytes());
         for slot in chest.slots() {
             let (item, count) = slot.map_or((0, 0), |s| (s.item, s.count));
             out.extend_from_slice(&item.to_le_bytes());
@@ -39,7 +41,7 @@ fn decode(bytes: &[u8], limit: u32) -> Result<Vec<(BlockPos, Chest)>, String> {
     };
     let word = |b: &[u8]| u32::from_le_bytes([b[0], b[1], b[2], b[3]]);
     let version = next(1)?[0];
-    if version != 1 && version != VERSION {
+    if !(1..=VERSION).contains(&version) {
         return Err("箱子存档版本不认识".into());
     }
     let n = word(next(4)?);
@@ -58,7 +60,11 @@ fn decode(bytes: &[u8], limit: u32) -> Result<Vec<(BlockPos, Chest)>, String> {
         if slots == 0 || slots > 1024 {
             return Err("箱子存档里的格数不合理".into());
         }
-        let mut chest = Chest::new(slots, limit);
+        let cap = if version >= 3 { word(next(4)?) } else { limit };
+        if cap == 0 {
+            return Err("箱子存档里的格容量不合理".into());
+        }
+        let mut chest = Chest::new(slots, cap);
         for i in 0..slots {
             let (item, count) = (word(next(4)?), word(next(4)?));
             if count > 0 {

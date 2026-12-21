@@ -129,7 +129,12 @@
       "tier": "按格数",
       "role": "每格基础容量 2,048、1,024、512",
       "origin": "drawers",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:drawer_1",
+        "base:drawer_2",
+        "base:drawer_4"
+      ]
     },
     {
       "file": "content",
@@ -162,7 +167,10 @@
       "tier": "单档",
       "role": "连接 12 格内最多 32 个柜子，只进已有品种的格",
       "origin": "drawers",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:drawer_hub"
+      ]
     },
     {
       "file": "content",

@@ -137,12 +137,15 @@ pub(crate) fn open_boxes(
             .cloned()
     };
     if let Some(shared) = chest {
-        let slots = shared
-            .read()
-            .unwrap_or_else(|e| e.into_inner())
-            .slots()
-            .to_vec();
-        boxes.insert(key, DomainChest::from_slots(slots, items.clone()));
+        chests.apply_cap(world, pos, &shared);
+        let (slots, cap) = {
+            let c = shared.read().unwrap_or_else(|e| e.into_inner());
+            (c.slots().to_vec(), c.slot_cap())
+        };
+        boxes.insert(
+            key,
+            DomainChest::from_slots(slots, items.clone()).with_slot_cap(cap),
+        );
         return (boxes, Some(Shared::Chest(shared)));
     }
     let furnace = if create {

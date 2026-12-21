@@ -43,7 +43,10 @@ fn the_reserve_of_a_supply_module_stays_home() {
     fx.conf(at(5, 1), "route:add:maintain:copper_dust:12");
     fx.give(at(0, 1), dust, 14);
     fx.run(20.0);
-    assert_eq!((fx.count(at(6, 1), dust), fx.count(at(0, 1), dust)), (4, 10));
+    assert_eq!(
+        (fx.count(at(6, 1), dust), fx.count(at(0, 1), dust)),
+        (4, 10)
+    );
 }
 
 #[test]
@@ -61,7 +64,10 @@ fn a_node_without_a_supply_module_never_gives_anything() {
 fn a_desk_order_is_filled_once_and_needs_a_desk_module() {
     let mut fx = line();
     let dust = fx.id("copper_dust");
-    assert!(fx.ind.configure(at(5, 1), "route:order:copper_dust:5").is_err());
+    assert!(fx
+        .ind
+        .configure(at(5, 1), "route:order:copper_dust:5")
+        .is_err());
     fx.conf(at(1, 1), "route:add:supply:*:0");
     fx.conf(at(5, 1), "route:add:desk");
     fx.give(at(0, 1), dust, 20);
@@ -69,7 +75,13 @@ fn a_desk_order_is_filled_once_and_needs_a_desk_module() {
     fx.run(20.0);
     assert_eq!(fx.count(at(6, 1), dust), 5, "4 件加 1 件，送完就不再送");
     assert_eq!(fx.count(at(0, 1), dust), 15);
-    assert!(fx.ind.pipes().route_report(at(5, 1)).unwrap().orders.is_empty());
+    assert!(fx
+        .ind
+        .pipes()
+        .route_report(at(5, 1))
+        .unwrap()
+        .orders
+        .is_empty());
 }
 
 #[test]

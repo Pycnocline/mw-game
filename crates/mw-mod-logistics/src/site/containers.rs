@@ -85,6 +85,24 @@ pub(crate) const CHEST_KINDS: [(&str, usize); 13] = [
     ("base:buffer_chest_t3", 9),
 ];
 
+/// 抽屉柜方块的名字、格数与每格容量（分片 logistics-drawers 与 logistics-drawers-later）。
+///
+/// 抽屉柜就是每格容量独立于物品堆叠上限的箱子：管线、窗口、存档、拆毁掉落都走箱子的路径。
+/// 加深件让每格多一份基础容量，最多三个，由后续步骤接入。
+pub(crate) fn drawer_kinds() -> [(&'static str, usize, u32); 5] {
+    use mw_logistics::logistics_drawers::base_capacity;
+    use mw_logistics::logistics_drawers_later::slim_base_capacity;
+    let std = |n| base_capacity(n).expect("标准柜格数");
+    let slim = |n| slim_base_capacity(n).expect("薄型柜格数");
+    [
+        ("base:drawer_1", 1, std(1)),
+        ("base:drawer_2", 2, std(2)),
+        ("base:drawer_4", 4, std(4)),
+        ("base:drawer_slim_2", 2, slim(2)),
+        ("base:drawer_slim_4", 4, slim(4)),
+    ]
+}
+
 /// 缓冲箱的方块名前缀；后面接档位 0 到 3。
 pub const BUFFER_PREFIX: &str = "base:buffer_chest_t";
 
@@ -103,6 +121,8 @@ pub fn buffer_kinds(registry: &dyn BlockRegistry) -> Vec<(BlockId, u8)> {
 pub struct Containers {
     /// 各箱子方块和它的格数；注册表里没有的型号不在其中。
     kinds: Vec<(BlockId, usize)>,
+    /// 抽屉柜型号：方块、格数、每格容量。
+    drawers: Vec<(BlockId, usize, u32)>,
     /// 每格最多放多少，取物品表里最大的堆叠，免得管线放进去的东西被截断。
     limit: u32,
     /// 缓冲箱方块和它的档位。
@@ -120,6 +140,10 @@ impl Containers {
                 .iter()
                 .filter_map(|&(name, n)| registry.lookup(name).map(|b| (b, n)))
                 .collect(),
+            drawers: drawer_kinds()
+                .iter()
+                .filter_map(|&(name, n, cap)| registry.lookup(name).map(|b| (b, n, cap)))
+                .collect(),
             limit: stack_limit.max(1),
             buffers: buffer_kinds(registry),
             chests: BTreeMap::new(),
@@ -129,7 +153,9 @@ impl Containers {
 
     /// 这个方块是不是箱子或储罐型号，只看方块不看位置。
     pub fn is_container_block(&self, block: BlockId) -> bool {
-        self.kinds.iter().any(|k| k.0 == block) || self.tanks.is_tank_block(block)
+        self.kinds.iter().any(|k| k.0 == block)
+            || self.drawers.iter().any(|k| k.0 == block)
+            || self.tanks.is_tank_block(block)
     }
 
     /// 这一格是不是箱子方块。
@@ -138,9 +164,13 @@ impl Containers {
     }
 
     /// 这一格是箱子方块时，它应有多少格。
-    fn slots_of(&self, world: &World, pos: BlockPos) -> Option<usize> {
+    fn slots_of(&self, world: &World, pos: BlockPos) -> Option<(usize, u32)> {
         let block = world.block(pos)?;
-        self.kinds.iter().find(|k| k.0 == block).map(|k| k.1)
+        let chest = self.kinds.iter().find(|k| k.0 == block);
+        let drawer = self.drawers.iter().find(|k| k.0 == block);
+        chest
+            .map(|k| (k.1, self.limit))
+            .or(drawer.map(|k| (k.1, k.2)))
     }
 
     /// 这一格箱子的存储。方块是箱子但还没建过存储时现建一个空的。
@@ -148,8 +178,8 @@ impl Containers {
         if let Some(c) = self.chests.get(&pos) {
             return Some(c.clone());
         }
-        let slots = self.slots_of(world, pos)?;
-        let chest = Arc::new(RwLock::new(Chest::new(slots, self.limit)));
+        let (slots, limit) = self.slots_of(world, pos)?;
+        let chest = Arc::new(RwLock::new(Chest::new(slots, limit)));
         self.chests.insert(pos, chest.clone());
         Some(chest)
     }

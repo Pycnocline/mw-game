@@ -142,7 +142,7 @@ fn cursor_click(
             .max_stack(&k.item)
             .ok_or(Reject::Invalid("物品未登记"))
     };
-    click(&slot, &cursor, button, &cap)
+    click(&slot, &cursor, button, &cap, chest.slot_cap())
 }
 
 pub(crate) fn check_boxes(

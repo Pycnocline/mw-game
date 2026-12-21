@@ -35,12 +35,13 @@ fn plan(
         .containers
         .max_stack(&key.item)
         .ok_or(Reject::Invalid("物品未登记"))?;
+    let room_cap = chest.slot_cap().unwrap_or(top);
     let room: u64 = chest
         .keyed()
         .into_iter()
         .map(|c| match c {
-            None => u64::from(top),
-            Some((k, n)) if k == key => u64::from(top.saturating_sub(n)),
+            None => u64::from(room_cap),
+            Some((k, n)) if k == key => u64::from(room_cap.saturating_sub(n)),
             Some(_) => 0,
         })
         .sum();

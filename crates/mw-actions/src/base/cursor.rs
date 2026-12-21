@@ -42,17 +42,20 @@ fn some(key: &ResKey, n: u32) -> Stack {
     (n > 0).then(|| (key.clone(), n))
 }
 
-/// 计算点选结果。`cap` 给物品的单格堆叠上限。
+/// 计算点选结果。`cap` 给物品的单格堆叠上限，也是光标一次能拿起的上限；
+/// `slot_cap` 是这个箱格的容量覆盖值（抽屉柜），`None` 时箱格容量就是 `cap`。
 pub(crate) fn click(
     slot: &Stack,
     cur: &Stack,
     button: Button,
     cap: &dyn Fn(&ResKey) -> Result<u32, Reject>,
+    slot_cap: Option<u32>,
 ) -> Result<Click, Reject> {
     let (slot, cur) = (slot.clone(), cur.clone());
+    let room = |k: &ResKey| -> Result<u32, Reject> { slot_cap.map_or_else(|| cap(k), Ok) };
     match (button, &cur, &slot) {
         (Button::Left, None, None) | (Button::Right, None, None) => Err(NOOP),
-        (Button::Left, c, Some((sk, sn))) if *sn > cap(sk)? => {
+        (Button::Left, c, Some((sk, sn))) if *sn > room(sk)? => {
             // 旧箱里超限的堆：空手时每次只取一格合法数量，否则不动。
             if c.is_some() {
                 return Err(NOOP);
@@ -60,10 +63,13 @@ pub(crate) fn click(
             let top = cap(sk)?;
             done(slot.clone(), cur, some(sk, sn - top), some(sk, top))
         }
-        (Button::Left, None, Some(s)) => done(slot.clone(), cur, None, Some(s.clone())),
+        (Button::Left, None, Some((sk, sn))) => {
+            let take = (*sn).min(cap(sk)?);
+            done(slot.clone(), cur, some(sk, sn - take), some(sk, take))
+        }
         (Button::Left, Some(c), None) => done(slot, cur.clone(), Some(c.clone()), None),
         (Button::Left, Some((ck, cn)), Some((sk, sn))) if ck == sk => {
-            let moved = cap(sk)?.saturating_sub(*sn).min(*cn);
+            let moved = room(sk)?.saturating_sub(*sn).min(*cn);
             done(
                 slot.clone(),
                 cur.clone(),
@@ -71,7 +77,7 @@ pub(crate) fn click(
                 some(ck, cn - moved),
             )
         }
-        (Button::Right, Some(_), Some((sk, sn))) if *sn > cap(sk)? => Err(NOOP),
+        (Button::Right, Some(_), Some((sk, sn))) if *sn > room(sk)? => Err(NOOP),
         (Button::Left, Some(c), Some(s)) | (Button::Right, Some(c), Some(s)) if c.0 != s.0 => {
             done(slot.clone(), cur.clone(), Some(c.clone()), Some(s.clone()))
         }
@@ -83,7 +89,7 @@ pub(crate) fn click(
             done(slot, cur.clone(), Some((ck.clone(), 1)), some(ck, cn - 1))
         }
         (Button::Right, Some((ck, cn)), Some((sk, sn))) if ck == sk => {
-            if *sn >= cap(sk)? {
+            if *sn >= room(sk)? {
                 return Err(NOOP);
             }
             done(
@@ -102,10 +108,10 @@ pub(crate) fn click(
                 Some((sk, sn)) if sk == ck => *sn,
                 Some(_) => return Err(NOOP),
             };
-            if have + n > cap(ck)? {
+            if have + n > room(ck)? {
                 return Err(Reject::NoSpace {
                     key: ck.clone(),
-                    short: have + n - cap(ck)?,
+                    short: have + n - room(ck)?,
                 });
             }
             done(
