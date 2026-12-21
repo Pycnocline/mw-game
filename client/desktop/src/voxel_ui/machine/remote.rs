@@ -110,8 +110,12 @@ impl VoxelUi {
         if mw_play::TankWindow::is_tank(data) {
             // 储罐连柱按本次授权重新筛选，原已打开的窗口也要更新。
             let win = mw_play::TankWindow::decode(data)?;
-            self.lock.open(pos, true, access);
-            self.show_tank(&win, open);
+            // 窗口之外的刷新不开页，也不登记授权。
+            let showing = self.lock.tank_pos() == Some(pos) && self.ui.window_open();
+            if open || showing {
+                self.lock.open(pos, true, access);
+                self.show_tank(&win, open);
+            }
             return Ok(());
         }
         let win = MachineWindow::decode(data)?;
