@@ -1,0 +1,425 @@
+{
+ "group": "bio-cls-seed-later",
+ "entries": [
+  {
+   "id": "base:seed_coffee",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_coffee",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ],
+    "source": [
+     "wild_garden",
+     "seed_extractor"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_tea",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_tea",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ],
+    "source": [
+     "wild_garden",
+     "seed_extractor"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_hops",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_hops",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ],
+    "source": [
+     "wild_garden",
+     "seed_extractor"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_grape",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_grape",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ],
+    "source": [
+     "wild_garden",
+     "seed_extractor"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_cane",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_cane",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ],
+    "source": [
+     "wild_garden",
+     "seed_extractor"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_flax",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_flax",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ],
+    "source": [
+     "wild_garden",
+     "seed_extractor"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_bamboo",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_bamboo",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ],
+    "source": [
+     "wild_garden",
+     "seed_extractor"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_cactus",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_cactus",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ],
+    "source": [
+     "wild_garden",
+     "seed_extractor"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_glowcap",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_glowcap",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ],
+    "source": [
+     "wild_garden",
+     "seed_extractor"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_cocoa",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_cocoa",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ],
+    "source": [
+     "wild_garden",
+     "seed_extractor"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_peanut",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_peanut",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ],
+    "source": [
+     "wild_garden",
+     "seed_extractor"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_cucumber",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_cucumber",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ],
+    "source": [
+     "wild_garden",
+     "seed_extractor"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_garlic",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_garlic",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ],
+    "source": [
+     "wild_garden",
+     "seed_extractor"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_leek",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_leek",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ],
+    "source": [
+     "grass_cut",
+     "wild_garden"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_beet",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_beet",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ],
+    "source": [
+     "grass_cut",
+     "wild_garden"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_barley",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_barley",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ],
+    "source": [
+     "grass_cut",
+     "wild_garden"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_cotton",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_cotton",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ],
+    "source": [
+     "grass_cut",
+     "wild_garden"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_sunseed",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_sunseed",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ],
+    "source": [
+     "grass_cut",
+     "wild_garden"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_herb",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_herb",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ],
+    "source": [
+     "grass_cut",
+     "wild_garden"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_shroom",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_shroom",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ],
+    "source": [
+     "grass_cut",
+     "wild_garden"
+    ]
+   }
+  }
+ ]
+}
