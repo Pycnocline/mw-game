@@ -11,6 +11,8 @@ mod label;
 mod machine;
 mod restore;
 #[cfg(feature = "factory")]
+mod route;
+#[cfg(feature = "factory")]
 mod sorter;
 #[cfg(feature = "factory")]
 mod tank;
@@ -50,6 +52,9 @@ pub struct VoxelUi {
     /// 名单窗口对应的分拣管位置和它的出口数；应用时写回这一格。
     #[cfg(feature = "factory")]
     sorter_at: Option<(BlockPos, usize)>,
+    /// 调度节点页对应的节点位置；应用时写回这一格。
+    #[cfg(feature = "factory")]
+    route_at: Option<BlockPos>,
     /// 单机窗口的预测快照与待提交动作。
     local: window_commit::Local,
     /// 打开界面时产生的告警（例如损坏 `player.json`），交由窗口循环推入 HUD 队列。
@@ -89,6 +94,8 @@ impl VoxelUi {
             label_at: None,
             #[cfg(feature = "factory")]
             sorter_at: None,
+            #[cfg(feature = "factory")]
+            route_at: None,
             local: window_commit::Local::default(),
             startup_notices,
         })

@@ -2,6 +2,7 @@ use mw_items::ItemStack;
 
 use crate::label_screen::TagChoice;
 use crate::list_screen::ListChoice;
+use crate::route_screen::RouteChoice;
 use crate::settings::Settings;
 use crate::vault_screen::VaultQuery;
 
@@ -19,6 +20,8 @@ pub enum UiAction {
     ApplyTag(TagChoice),
     /// 玩家在名单页点了应用：各行名单按打开时的顺序。
     ApplyLists(ListChoice),
+    /// 玩家在调度节点页点了应用：完整的新设置行，第一条是清空。
+    ApplyRoute(RouteChoice),
     /// 库网终端的查询条件变了，游戏重新查询并换上新条目。
     VaultQuery(VaultQuery),
     /// 从库网取出，流体 `amount` 是毫升。取出的东西放进背包由游戏处理。

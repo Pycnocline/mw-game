@@ -26,6 +26,9 @@ impl VoxelUi {
 
     /// 摆出名单页：`config` 是这一格现有的设置文本行（单机读本机，联机由服务端给）。
     pub(super) fn show_sorter(&mut self, game: &VoxelGame, pos: BlockPos, config: &[String]) {
+        if game.is_route_node(pos) {
+            return self.show_route(game, pos, config);
+        }
         let filter_pipe = game.is_filter_pipe(pos);
         let exits = if filter_pipe {
             0

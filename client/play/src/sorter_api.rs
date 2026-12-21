@@ -38,6 +38,18 @@ impl VoxelGame {
             .is_some_and(|id| self.block(p) == Some(id))
     }
 
+    /// 这一格是不是调度节点：右键开调度节点页而不是名单页。
+    pub fn is_route_node(&self, p: BlockPos) -> bool {
+        self.registry()
+            .lookup("base:route_node")
+            .is_some_and(|id| self.block(p) == Some(id))
+    }
+
+    /// 调度节点不含扩位件的模块位数。
+    pub fn route_slots(&self) -> usize {
+        mw_mod_logistics::site::BASE_SLOTS
+    }
+
     /// 一格管件现有的设置文本：第一行入口过滤，之后每个设过的出口一行。
     pub fn pipe_config(&mut self, p: BlockPos) -> Vec<String> {
         self.industry().map_or_else(Vec::new, |i| i.config_of(p))

@@ -2,6 +2,7 @@
 
 use crate::label_screen::{LabelScreen, TagChoice, TagPalette};
 use crate::list_screen::{ListRow, ListScreen};
+use crate::route_screen::RouteScreen;
 use crate::tank_screen::{TankRow, TankScreen};
 use crate::ui::{Screen, Ui};
 use crate::vault_screen::{VaultRow, VaultScreen};
@@ -24,6 +25,19 @@ impl Ui {
     ) {
         self.screen = Screen::List(Box::new(ListScreen::new(
             self.size, title, rows, candidates, cap,
+        )));
+    }
+
+    /// 打开调度节点页：`config` 是节点现有的设置行，`slots` 是不含扩位件的模块位数。
+    pub fn open_route(
+        &mut self,
+        title: String,
+        config: &[String],
+        slots: usize,
+        candidates: Vec<(mw_items::ItemId, String)>,
+    ) {
+        self.screen = Screen::Route(Box::new(RouteScreen::new(
+            self.size, title, config, slots, candidates,
         )));
     }
 
