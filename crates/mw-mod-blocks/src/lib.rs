@@ -5,12 +5,14 @@
 //! 形状由资源包的 `parts` 给出（盒子 1/32 格精度），碰撞走 `Shape::Parts` 的主体盒子，
 //! 所以门是薄板而不是整格。开关规则与世界读写分在 [`toggle`]，宿主只传入钥匙、信号与受阻人数。
 //! 家具、奖杯台、走道件与灯具只换外形（[`SHAPED`]）：编号不变，不遮挡邻格，贴墙件与吸顶灯不挡路。
+//! 宝库谜题见 [`puzzles`]：电路板导线转向与谜题灯通电同样换编号，裂纹墙顶地用镐凿开。
 //! 暂定数值与时间一律取规则模块常量，本模块不含计时：开合是离散状态，动画只在客户端。
 #![warn(missing_docs)]
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
 mod openable;
+pub mod puzzles;
 mod shaped;
 mod toggle;
 

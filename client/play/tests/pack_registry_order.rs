@@ -178,6 +178,34 @@ fn block_order_matches_direct_calls() {
         def.name = format!("base:{key}_open");
         direct.register(def).unwrap();
     }
+    // 宝库谜题：先改占位方块的标志，再在末尾追加朝向与通电状态（沿用已改过的定义）。
+    use mw_mod_blocks::puzzles as pz;
+    for key in pz::WIRES.iter().chain(&pz::CRACKED).chain(&[pz::CROSS]) {
+        let id = direct.lookup(&format!("base:{key}")).unwrap();
+        let wire = !key.contains("cracked");
+        direct
+            .update(id, |d| {
+                d.usable = true;
+                if wire {
+                    d.opaque = false;
+                    d.solid = false;
+                }
+            })
+            .unwrap();
+    }
+    for key in [pz::SOURCE, pz::LAMP, "vault_lamp_broken"] {
+        let id = direct.lookup(&format!("base:{key}")).unwrap();
+        direct.update(id, |d| d.opaque = false).unwrap();
+    }
+    for name in pz::state_blocks() {
+        let base = pz::state_base(&name).unwrap();
+        let mut def = direct.def(direct.lookup(&base).unwrap()).unwrap().clone();
+        if name.ends_with(pz::LAMP_LIT) {
+            def.emission = pz::LAMP_LIT_LIGHT;
+        }
+        def.name = name;
+        direct.register(def).unwrap();
+    }
 
     use mw_packs::BlockStage::*;
     let (reg, plan) = (mw_packs::builtin(), plan());

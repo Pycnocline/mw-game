@@ -3,7 +3,7 @@
 use crate::game::{FrameOutput, VoxelGame};
 use crate::game_interact::StepFrameEnv;
 use crate::production::Frame;
-use crate::survival::{Hand, Mode, Survival};
+use crate::survival::{Hand, Survival};
 use glam::IVec3;
 use mw_player::{FrameInput, UseAction, WorldView};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry};
@@ -119,8 +119,9 @@ impl VoxelGame {
         if !used_actor {
             if let Some(UseAction::Use(cell)) = out.action {
                 let p = pos(cell);
-                let key = survival.as_deref().is_none_or(|s| s.mode == Mode::Creative);
-                used_door = self.life_toggle_door(p) || self.use_openable(p, key, &mut bed_notes);
+                used_door = self.life_toggle_door(p)
+                    || self.use_openable(p, survival.as_deref(), &mut bed_notes)
+                    || self.use_puzzle(p, survival.as_deref(), &mut bed_notes);
                 if !used_door
                     && self.registry.lookup(mw_sandbox::bed::BED_BLOCK).is_some()
                     && self.dim.streamer.world().block(p)

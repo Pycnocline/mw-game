@@ -125,7 +125,8 @@ fn open_variants_are_appended_after_every_placeholder() {
     reg.register_blocks_at(&plan, crate::BlockStage::Tail, &mut with)
         .unwrap();
     let names = mw_mod_blocks::open_blocks();
-    let len = with.len();
+    // 谜题状态方块紧随其后，“开”状态在它们之前。
+    let len = with.len() - mw_mod_blocks::puzzles::state_blocks().len();
     for (i, name) in names.iter().enumerate() {
         let id = with.lookup(name).unwrap_or_else(|| panic!("缺少 {name}"));
         assert_eq!(

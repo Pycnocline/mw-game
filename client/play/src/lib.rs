@@ -104,6 +104,7 @@ mod output;
 mod overlap;
 #[cfg(feature = "factory")]
 mod plates;
+mod puzzle;
 pub use overlap::FrameTiming;
 mod pack;
 mod pack_ctx;
