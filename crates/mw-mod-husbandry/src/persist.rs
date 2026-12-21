@@ -39,6 +39,12 @@ impl HusbandrySystem {
         }
         self.pasture.encode(&mut e);
         self.site.encode(&mut e);
+        self.apiary.encode(&mut e);
+        e.u32(self.apiary.offspring.len() as u32);
+        for (female, g) in &self.apiary.offspring {
+            e.u8((*female).into());
+            write_genome(&mut e, &self.rules.bees.schema, g);
+        }
         e.finish()
     }
     pub(super) fn decode(&self, b: &[u8], v: u32) -> Result<Self, String> {
@@ -106,7 +112,23 @@ impl HusbandrySystem {
         } else {
             crate::Site::default()
         };
+        if v >= 4 {
+            let rules = s.rules.bees.clone();
+            s.apiary.decode_tail(&mut d, &rules)?;
+            s.apiary.offspring.clear();
+            for _ in 0..d.u32()? {
+                let female = flag(&mut d)?;
+                let g = read_genome(
+                    &mut d,
+                    &rules.schema,
+                    &rules.fallbacks(),
+                    &mut RewriteLog::default(),
+                )?;
+                s.apiary.offspring.push((female, g));
+            }
+        }
         d.finish()?;
+        used += s.apiary.offspring.len() as u64;
         if used > u64::from(s.capacity) || s.progress >= s.rules.pod.cycle_ms {
             return Err("预留或周期进度错误".into());
         }

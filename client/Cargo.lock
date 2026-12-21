@@ -1863,6 +1863,7 @@ dependencies = [
 name = "mw-mod-husbandry"
 version = "0.2.0"
 dependencies = [
+ "mw-crops",
  "mw-genome",
  "mw-husbandry",
  "mw-runtime",

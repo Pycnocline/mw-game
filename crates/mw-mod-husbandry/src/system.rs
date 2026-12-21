@@ -1,6 +1,6 @@
 //! 生物侧单一生产账本，按到期周期结算并分发产物通知。
 use crate::io::{num, Ports};
-use crate::{Rules, HUSBANDRY_ID};
+use crate::{HusbandrySnapshot, Rules, HUSBANDRY_ID};
 use mw_genome::{Gene, Genome};
 use mw_husbandry::{Hive, HiveEvent, Pen, PenEvent, Pod, Queen, Trough};
 use mw_runtime::{Context, System, Wake};
@@ -9,32 +9,6 @@ use std::{collections::BTreeMap, sync::Arc};
 /// 仅通知已入库的产物。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Produced(pub String, pub u32);
-/// 生物设备运行读数。
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HusbandrySnapshot {
-    /// 未消耗的饲料。
-    pub feed: Trough,
-    /// 当前家畜的稳定标识。
-    pub adult: Option<String>,
-    /// 剩余培养基微份。
-    pub medium: u32,
-    /// 模拟舱累计用能，毫单位。
-    pub energy: u64,
-    /// 已支付周期的有效进度，毫秒。
-    pub progress: u64,
-    /// 蜂王剩余周期数。
-    pub life: u32,
-    /// 可用于下一代的遗传记录，按出生顺序，true 表示母蜂。
-    pub offspring: Vec<(bool, Genome)>,
-    /// 产物列表。
-    pub outputs: BTreeMap<String, u32>,
-    /// 已扣除库存与预留的可用空间。
-    pub free: u32,
-    /// 下一批家畜产物的时刻，缺饲料或空间时为空。
-    pub pen_due: Option<u64>,
-    /// 模拟舱是否因供电、培养基或空间暂停。
-    pub pod_stalled: bool,
-}
 /// 木蜂箱、饲养栏、模拟舱和统一收集仓。
 #[derive(Clone)]
 pub struct HusbandrySystem {
@@ -58,6 +32,7 @@ pub struct HusbandrySystem {
     pub(super) hive_stalled: bool,
     pub(super) pasture: crate::Pasture,
     pub(super) site: crate::Site,
+    pub(super) apiary: crate::Apiary,
 }
 impl HusbandrySystem {
     fn wake(&self) -> Wake {
@@ -74,7 +49,8 @@ impl HusbandrySystem {
                     .checked_add(self.rules.pod.cycle_ms - self.progress)
             })
             .flatten();
-        [hive, pod, self.next_pen]
+        let apiary = self.apiary.wake(self.now, self.rules.bees.cycle_ms);
+        [hive, pod, self.next_pen, apiary]
             .into_iter()
             .flatten()
             .filter(|&t| t > self.now)
@@ -138,6 +114,8 @@ impl HusbandrySystem {
             % self.rules.pod.cycle_ms;
         self.energy = self.energy.saturating_add(pod.power_ms);
         goods.extend(pod.produced);
+        let apiary = self.settle_apiary(now, &io);
+        goods.extend(apiary);
         self.now = now;
         self.free = io.free.get();
         self.medium = io.medium;
@@ -149,7 +127,7 @@ impl HusbandrySystem {
             })
             .collect()
     }
-    fn parent(&self, name: &str) -> Result<Genome, String> {
+    pub(super) fn parent(&self, name: &str) -> Result<Genome, String> {
         let s = self.rules.bees.schema.allele(0, name).ok_or("未知蜂种")?;
         Ok(Genome {
             genes: [s, 1, 1, 1, 1, 1].map(Gene::pure).to_vec(),
@@ -263,7 +241,7 @@ impl System for HusbandrySystem {
         let mut next = self.clone();
         next.settle(now);
         let args: Vec<_> = line.split_ascii_whitespace().collect();
-        if !next.site.apply(&args)? {
+        if !next.site.apply(&args)? && !next.apply_apiary(&args)? {
             next.apply(&args)?;
         }
         next.settle(now);
@@ -283,17 +261,18 @@ impl System for HusbandrySystem {
             free: self.free,
             pen_due: self.next_pen,
             pod_stalled: self.pod_stalled,
+            apiary: self.apiary.readout(),
         }
     }
     fn version(&self) -> u32 {
-        3
+        4
     }
     fn save(&self) -> Vec<u8> {
         self.encode()
     }
     fn restore(&self, v: u32, b: &[u8]) -> Result<Self, String> {
         match v {
-            1..=3 => self.decode(b, v),
+            1..=4 => self.decode(b, v),
             _ => Err("未知养殖版本".into()),
         }
     }

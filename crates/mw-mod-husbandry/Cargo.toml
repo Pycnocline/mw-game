@@ -6,10 +6,8 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+mw-crops.workspace = true
 mw-runtime.workspace = true
 mw-genome.workspace = true
 mw-husbandry.workspace = true
 mw-world.workspace = true
-
-[dev-dependencies]
-mw-crops.workspace = true

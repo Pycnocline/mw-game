@@ -137,3 +137,73 @@ fn late_comb_mutation_needs_site_and_pays_the_tank() {
     w2.advance(20_000 * 8).unwrap();
     assert_eq!(a, w2.digest());
 }
+fn apiary_run(cmds: &[&str], ms: u64) -> World {
+    let mut w = world(1);
+    for (i, c) in cmds.iter().enumerate() {
+        assert!(run(&mut w, i as u64 + 1, c), "{c}");
+    }
+    w.advance(ms).unwrap();
+    w
+}
+#[test]
+fn apiary_sieve_triples_pollen_and_costs_two_more_watts() {
+    // 周期 20 秒，原野蜂每周期 0.4 件蜂巢：五周期 2 件。花粉团每周期 0.2 件，装筛粉后 0.6 件：五周期 1 件与 3 件。
+    let base = apiary_run(&["apiary power 8", "apiary queen field field"], 100_000);
+    assert_eq!(snap(&base).outputs["base:comb_field"], 2);
+    assert_eq!(snap(&base).outputs["base:pollen_cluster"], 1);
+    let sieve = apiary_run(
+        &[
+            "apiary power 10",
+            "apiary module add sieve",
+            "apiary queen field field",
+        ],
+        100_000,
+    );
+    assert_eq!(snap(&sieve).outputs["base:pollen_cluster"], 3);
+    assert_eq!(snap(&sieve).apiary.need_w, 10);
+    // 功率差 1 瓦：整座蜂场停摆，什么也不产。
+    let short = apiary_run(
+        &[
+            "apiary power 9",
+            "apiary module add sieve",
+            "apiary queen field field",
+        ],
+        100_000,
+    );
+    assert!(snap(&short).outputs.is_empty());
+}
+#[test]
+fn apiary_modules_are_exclusive_and_pollination_is_a_readout() {
+    let mut w = world(1);
+    assert!(run(&mut w, 1, "apiary module add mutate"));
+    assert!(!run(&mut w, 2, "apiary module add stable"));
+    assert!(!run(&mut w, 3, "apiary module add mutate"));
+    assert!(!run(&mut w, 4, "apiary module add bogus"));
+    assert_eq!(snap(&w).apiary.pollinate, (6, 800));
+    assert!(run(&mut w, 5, "apiary module add pollinate"));
+    assert_eq!(snap(&w).apiary.pollinate, (12, 1600));
+    assert_eq!(snap(&w).apiary.need_w, 8 + 6 + 4);
+    assert!(run(&mut w, 6, "apiary module remove pollinate"));
+    assert_eq!(snap(&w).apiary.pollinate, (6, 800));
+}
+#[test]
+fn apiary_state_survives_save_and_reload_mid_cycle() {
+    let mut a = apiary_run(
+        &[
+            "apiary power 10",
+            "apiary module add sieve",
+            "apiary queen field field",
+        ],
+        50_000,
+    );
+    let mut store = MemoryStore::default();
+    a.save(&mut store).unwrap();
+    let mut b = world(1);
+    b.load(&mut store).unwrap();
+    assert_eq!(a.digest(), b.digest());
+    a.advance(50_000).unwrap();
+    b.advance(50_000).unwrap();
+    assert_eq!(a.digest(), b.digest());
+    assert_eq!(snap(&b).outputs["base:pollen_cluster"], 3);
+    assert_eq!(snap(&b).apiary.modules, ["base:apiary_module_sieve"]);
+}
