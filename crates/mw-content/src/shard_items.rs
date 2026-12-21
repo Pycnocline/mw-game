@@ -19,7 +19,9 @@ mod alloy_recipes;
 mod balance;
 pub mod cleanroom_recipes;
 mod cooler;
+mod extra_items;
 mod groups;
+mod mix_recipes;
 mod ore_recipes;
 mod recycle_recipes;
 mod shell_recipes;
@@ -34,6 +36,7 @@ pub use cooler::{
     SMELT_SLAG, SMELT_SOOT,
 };
 pub use groups::{ShardGroup, ENDGAME_GROUPS, INDUSTRY_GROUPS, MAGIC_GROUPS};
+pub use mix_recipes::{mix_byproducts, mix_recipes, CENTRIFUGE_STATION, MIXER_STATION};
 pub use ore_recipes::{ore_byproducts, ore_recipes};
 pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
@@ -62,6 +65,10 @@ pub struct ShardReport {
     pub alloy_recipes: usize,
     /// 回收机的暂定拆解配方数，见 `recycle_recipes`。
     pub recycle_recipes: usize,
+    /// 混合机与离心机的暂定配方数，见 `mix_recipes`。
+    pub mix_recipes: usize,
+    /// 混合粉物品数，见 `mix_item_rows`。
+    pub mix_items_added: usize,
     /// 机器壳放置物品的暂定配方：工作台升级配方与装配机配方各多少条。
     pub shell_recipes: ShellRecipeCount,
     /// 洁净车间的暂定配方数（切片与制芯片，见 `cleanroom_recipes`）。
@@ -231,15 +238,8 @@ pub fn append_shard_items(
         report.logistics_items_added += 1;
     }
 
-    // 热锭物品（冷却器的输入），同样不重复追加。
-    for row in hot_item_rows() {
-        let key = row["key"].as_str().unwrap_or_default().to_owned();
-        if is_known(&key) || !shell_keys.insert(key) {
-            continue;
-        }
-        items.push(row);
-        report.hot_items_added += 1;
-    }
+    // 热锭物品（冷却器的输入）与混合粉物品（混合机的产出），同样不重复追加。
+    extra_items::push_extra_items(&mut items, &mut shell_keys, &is_known, &mut report);
 
     let mut seen = BTreeSet::new();
     let mut recipes = Vec::new();
@@ -287,6 +287,9 @@ pub fn append_shard_items(
     let recycled = recycle_recipes(&all_known);
     report.recycle_recipes = recycled.len();
     recipes.extend(recycled);
+    let mixed = mix_recipes(&all_known);
+    report.mix_recipes = mixed.len();
+    recipes.extend(mixed);
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(
