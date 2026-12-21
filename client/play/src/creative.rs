@@ -23,6 +23,12 @@ pub(crate) fn mining_tool(spec: mw_items::ToolSpec) -> mw_world::MiningTool {
     }
 }
 
+/// 当前手持物品对应的挖掘工具；空手或手持的不是工具时为空。
+pub fn held_mining_tool(s: &Survival<'_>) -> Option<mw_world::MiningTool> {
+    let held = s.inv.held()?;
+    s.items.get(held.item).tool.map(mining_tool)
+}
+
 /// 按当前模式和手持物品补全本帧输入里与破坏有关的字段。
 pub(crate) fn prepare(input: &mut FrameInput, survival: Option<&Survival<'_>>) {
     let Some(s) = survival else {

@@ -1,0 +1,80 @@
+//! 准星信息的采集需求行：方块要什么工具、手持够不够。判定规则在 `mw_items::tools_look_at_info_later`。
+
+use crate::look_extra::LookLine;
+use mw_items::tools_look_at_info_later::{harvest_check, HarvestCheck};
+use mw_world::{HarvestReq, MiningTool, ToolKind};
+
+fn class_key(kind: ToolKind) -> &'static str {
+    match kind {
+        ToolKind::Pickaxe => "pickaxe",
+        ToolKind::Axe => "axe",
+        ToolKind::Shovel => "shovel",
+    }
+}
+
+/// 方块没有采集门槛时不出这一行。
+pub(crate) fn harvest_line(req: Option<HarvestReq>, held: Option<MiningTool>) -> Option<LookLine> {
+    let req = req?;
+    let class = class_key(req.kind);
+    let check = harvest_check(
+        class,
+        req.min_tier,
+        held.map(|t| (class_key(t.kind), t.tier)),
+    );
+    let name = crate::i18n::tr(&format!("play.look.tool.{class}"));
+    let need = req.min_tier.to_string();
+    let args = [("class", name.as_str()), ("need", need.as_str())];
+    let text = match check {
+        HarvestCheck::Qualified => crate::i18n::tr_args("play.look.harvest.ok", &args),
+        HarvestCheck::NoTool => crate::i18n::tr_args("play.look.harvest.no_tool", &args),
+        HarvestCheck::WrongClass => crate::i18n::tr_args("play.look.harvest.wrong_class", &args),
+        HarvestCheck::TierTooLow { have, .. } => {
+            let have = have.to_string();
+            crate::i18n::tr_args(
+                "play.look.harvest.low_tier",
+                &[
+                    ("class", name.as_str()),
+                    ("need", need.as_str()),
+                    ("have", have.as_str()),
+                ],
+            )
+        }
+    };
+    Some(LookLine::brief(text))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tool(kind: ToolKind, tier: u8) -> MiningTool {
+        MiningTool {
+            kind,
+            tier,
+            speed_pct: 100,
+        }
+    }
+
+    #[test]
+    fn harvest_line_reports_each_outcome() {
+        let req = Some(HarvestReq {
+            kind: ToolKind::Pickaxe,
+            min_tier: 2,
+        });
+        let text = |held| harvest_line(req, held).unwrap().text;
+        assert_eq!(
+            text(Some(tool(ToolKind::Pickaxe, 3))),
+            "采集：已满足（镐 2 级）"
+        );
+        assert_eq!(text(None), "采集：需要镐 2 级，当前没拿工具");
+        assert_eq!(
+            text(Some(tool(ToolKind::Axe, 3))),
+            "采集：需要镐 2 级，手持工具类别不符"
+        );
+        assert_eq!(
+            text(Some(tool(ToolKind::Pickaxe, 1))),
+            "采集：需要镐 2 级，手持只有 1 级"
+        );
+        assert!(harvest_line(None, None).is_none());
+    }
+}

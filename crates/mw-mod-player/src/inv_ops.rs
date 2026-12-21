@@ -2,9 +2,20 @@
 
 use crate::{InvKind, InvOp};
 use mw_items::player::HOTBAR;
+use mw_items::tools_inventory_sorting_later::{sort_with, SortRule};
 use mw_items::transfer::{click_left, click_right, collect_to_cursor, drag, quick_move_within};
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_runtime::Reject;
+
+/// 整理规则编号：0 按类别（默认）、1 按物品标识、2 数量多的在前。
+fn sort_rule(code: u8) -> Result<SortRule, Reject> {
+    match code {
+        0 => Ok(SortRule::Category),
+        1 => Ok(SortRule::Name),
+        2 => Ok(SortRule::CountDesc),
+        _ => Err(Reject::Invalid("未知整理规则")),
+    }
+}
 
 pub(crate) fn run_inv(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Result<(), Reject> {
     let slot = usize::from(op.slot);
@@ -33,7 +44,11 @@ pub(crate) fn run_inv(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Resu
         InvKind::Section | InvKind::GridClear | InvKind::Place => {
             unreachable!("选区与清格已在上面处理")
         }
-        InvKind::Sort => p.sort_main(reg),
+        InvKind::Sort => {
+            let rule = sort_rule(op.button)?;
+            let end = p.inv.len();
+            sort_with(reg, &mut p.inv, HOTBAR..end, &p.locked, rule);
+        }
         InvKind::Lock => p.toggle_lock(slot),
         InvKind::Select => {
             if slot >= HOTBAR {

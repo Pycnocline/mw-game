@@ -114,3 +114,46 @@ fn inv_ops_act_on_the_active_mode_only() {
     assert!(c.creative.cursor.0.is_none() && c.survival.cursor.0.is_none());
     assert_eq!(c.survival.inv.get(0).unwrap().count, 60);
 }
+
+/// 整理规则：按物品标识（log 在 stone 前）合并并把空格落在末尾，锁定的格不动；
+/// 数量多的在前时 stone 25 排在 log 之前。期望值手算。
+#[test]
+fn sort_rules_merge_and_respect_locks() {
+    let build = || {
+        let mut st = state_with(&[]);
+        let r = st.registry();
+        let mut core = PlayerCore::new(pose());
+        core.survival.inv.set(10, Some(stack(r, "stone", 5)));
+        core.survival.inv.set(12, Some(stack(r, "log", 20)));
+        core.survival.inv.set(15, Some(stack(r, "log", 3)));
+        core.survival.inv.set(20, Some(stack(r, "stone", 20)));
+        core.survival.locked = vec![12];
+        st.insert(7, core, 0);
+        st
+    };
+    let held = |st: &mw_mod_player::PlayersState, i: usize| {
+        st.core(7)
+            .unwrap()
+            .survival
+            .inv
+            .get(i)
+            .map(|s| (st.registry().get(s.item).key.clone(), s.count))
+    };
+    // 按物品标识：未锁的 log 3、stone 25 依次排进第 9、10 格；锁定的第 12 格仍是 log 20。
+    let mut st = build();
+    run(&mut st, &intent(7, inv(InvKind::Sort, 0, 0, 1))).unwrap();
+    assert_eq!(held(&st, 9), Some(("log".into(), 3)));
+    assert_eq!(held(&st, 10), Some(("stone".into(), 25)));
+    assert_eq!(held(&st, 12), Some(("log".into(), 20)));
+    assert_eq!(held(&st, 15), None);
+    assert_eq!(held(&st, 20), None);
+    // 数量多的在前：stone 25 先于 log 3。
+    let mut st = build();
+    run(&mut st, &intent(7, inv(InvKind::Sort, 0, 0, 2))).unwrap();
+    assert_eq!(held(&st, 9), Some(("stone".into(), 25)));
+    assert_eq!(held(&st, 10), Some(("log".into(), 3)));
+    // 未知规则编号被拒绝，背包不变。
+    let mut st = build();
+    assert!(run(&mut st, &intent(7, inv(InvKind::Sort, 0, 0, 9))).is_err());
+    assert_eq!(held(&st, 20), Some(("stone".into(), 20)));
+}
