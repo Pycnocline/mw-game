@@ -28,6 +28,10 @@ impl VoxelGame {
 
     /// 取得指定位置箱子的共享句柄；方块不是箱子或箱子模块停用时返回 `None`。
     pub fn chest_at(&mut self, pos: BlockPos) -> Option<SharedChest> {
+        if let Some(life) = &self.remote_life {
+            let (at, block, shared) = life.chest.as_ref()?;
+            return (*at == pos && self.block(pos) == Some(*block)).then(|| shared.clone());
+        }
         if !self.allowed(pos) {
             return None;
         }

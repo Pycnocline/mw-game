@@ -13,6 +13,9 @@ use std::sync::{Arc, RwLock};
 
 /// 管网访问箱子端点的最小接口，让底座箱子不必依赖物流库的 `Containers`。
 pub trait ChestAccess {
+    /// 宿主可在首次加载吸物箱时建立库存句柄。它不作为管线端点。
+    fn vacuum_chest(&mut self, _world: &World, _pos: BlockPos) {}
+
     /// 本维度的设备权限。未装配容器锁的宿主保持原行为。
     fn ports(&self) -> Option<&mw_logistics::logistics_x_later::Ports> {
         None
@@ -42,7 +45,7 @@ impl ChestAccess for Containers {
     }
 
     fn is_chest_block(&self, world: &World, pos: BlockPos) -> bool {
-        self.is_chest(world, pos)
+        self.is_chest(world, pos) && world.block(pos) != self.vacuum
     }
 
     fn chest_endpoint(
@@ -50,6 +53,10 @@ impl ChestAccess for Containers {
         world: &World,
         pos: BlockPos,
     ) -> Option<(usize, Shared<dyn ItemStore>)> {
+        // 吸物箱只有掉落入口与手动存取。不能被缓冲箱、面件或物品管接管。
+        if self.vacuum.is_some() && world.block(pos) == self.vacuum {
+            return None;
+        }
         let chest = self.chest_at(world, pos)?;
         let identity = Arc::as_ptr(&chest) as *const () as usize;
         let store: Shared<dyn ItemStore> = chest;
@@ -66,7 +73,7 @@ impl ChestAccess for Containers {
 /// 普通箱子的格数。
 pub const CHEST_SLOTS: usize = 27;
 /// 箱子方块的名字和格数，由小到大。更大的型号用更好的材料做，格数止于设计里的上限。
-pub(crate) const CHEST_KINDS: [(&str, usize); 13] = [
+pub(crate) const CHEST_KINDS: [(&str, usize); 14] = [
     ("base:chest", CHEST_SLOTS),
     ("base:chest_copper", 36),
     ("base:chest_iron", 54),
@@ -76,7 +83,11 @@ pub(crate) const CHEST_KINDS: [(&str, usize); 13] = [
     ("base:chest_t3", 72),
     // 订单入库口：单档 72 格，存取和箱子一样（设计：logistics/content.md 第 12 节）。
     ("base:warehouse", 72),
-    // 后期容器（分片 logistics-misc-later）：展示箱与防爆柜，格数取自规则模块常量。
+    // 后期容器（分片 logistics-misc-later）：吸物箱、展示箱与防爆柜，格数取自规则模块常量。
+    (
+        "base:chest_vacuum",
+        mw_logistics::logistics_misc_later::VACUUM_SLOTS,
+    ),
     (
         "base:chest_display",
         mw_logistics::logistics_misc_later::DISPLAY_SLOTS,
@@ -128,6 +139,7 @@ pub fn buffer_kinds(registry: &dyn BlockRegistry) -> Vec<(BlockId, u8)> {
 pub struct Containers {
     /// 各箱子方块和它的格数；注册表里没有的型号不在其中。
     kinds: Vec<(BlockId, usize)>,
+    vacuum: Option<BlockId>,
     /// 抽屉柜型号：方块、格数、每格容量。
     drawers: Vec<(BlockId, usize, u32)>,
     /// 每格最多放多少，取物品表里最大的堆叠，免得管线放进去的东西被截断。
@@ -143,6 +155,7 @@ impl Containers {
     /// 从方块表提取本局可用的型号。
     pub fn new(registry: &dyn BlockRegistry, stack_limit: u32) -> Self {
         Self {
+            vacuum: registry.lookup("base:chest_vacuum"),
             kinds: CHEST_KINDS
                 .iter()
                 .filter_map(|&(name, n)| registry.lookup(name).map(|b| (b, n)))
@@ -263,7 +276,7 @@ mod later_kinds {
     use mw_world::{BlockDef, Registry};
 
     #[test]
-    fn display_and_blast_chests_and_blast_tank_are_containers() {
+    fn later_chests_and_blast_tank_are_containers() {
         let mut reg = Registry::new();
         for (name, _) in CHEST_KINDS {
             reg.register(BlockDef::solid(name, 1)).unwrap();
@@ -271,7 +284,11 @@ mod later_kinds {
         reg.register(BlockDef::solid("base:tank_blast", 1)).unwrap();
         let c = Containers::new(&reg, 64);
         let t = Tanks::new(&reg);
-        for (name, slots) in [("base:chest_display", 24), ("base:chest_blast", 54)] {
+        for (name, slots) in [
+            ("base:chest_vacuum", 27),
+            ("base:chest_display", 24),
+            ("base:chest_blast", 54),
+        ] {
             let id = reg.lookup(name).unwrap();
             assert!(c.is_container_block(id), "{name}");
             assert_eq!(c.kinds.iter().find(|k| k.0 == id).map(|k| k.1), Some(slots));

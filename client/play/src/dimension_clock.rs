@@ -73,6 +73,10 @@ impl VoxelGame {
                     requests: Vec::new(),
                     results: Vec::new(),
                     #[cfg(feature = "factory")]
+                    vacuum_enabled: false,
+                    #[cfg(feature = "factory")]
+                    vacuum_changed: false,
+                    #[cfg(feature = "factory")]
                     industry_pool: self.industry_pool.as_ref(),
                     times: &mut times,
                     notices: &mut notices,

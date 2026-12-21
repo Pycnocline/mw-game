@@ -4,7 +4,7 @@
 //! 账目依据（分片 README 与 balance.rs）：每批耗 3 块矿、出 2 块热锭，升温约 10 秒，
 //! 一批 4 秒；冷却器每块热锭 5 秒。布局与 `client/play` 的 `smelter_io` 测试相同。
 
-use crate::ctx::{advance_ms, goto, put, revive, settle};
+use crate::ctx::{advance_ms, goto, put, revive, settle, wait_loaded};
 use crate::looks;
 use crate::ZoneReport;
 use mw_items::ItemStack;
@@ -24,6 +24,12 @@ const BATCHES: u32 = 3;
 
 fn at(d: [i32; 3]) -> BlockPos {
     AT.offset(d)
+}
+
+fn visit(game: &mut VoxelGame) -> Result<(), String> {
+    goto(game, AT)?;
+    // 结构检查须读到西邻区块里的空气。区块没到时，即使端口可空也不能下单。
+    wait_loaded(game, at([-1, 0, 0]))
 }
 
 fn block(game: &mut VoxelGame, d: [i32; 3], key: &str) -> Result<(), String> {
@@ -55,7 +61,7 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
         lines: Vec::new(),
     };
     revive(game);
-    goto(game, AT)?;
+    visit(game)?;
     block(game, [0, 0, 0], "smelter_controller_t1")?;
     for (d, key) in [
         ([0, 1, 0], "shell_t1"),
@@ -178,7 +184,7 @@ pub fn check(game: &mut VoxelGame, label: &str) -> String {
 
 /// 读档后再灌一轮料，冷锭数要继续增加。
 pub fn verify(game: &mut VoxelGame) -> Result<String, String> {
-    goto(game, AT)?;
+    visit(game)?;
     settle(game, 30);
     let before = cold(game);
     fuel(game);

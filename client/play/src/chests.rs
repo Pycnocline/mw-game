@@ -199,7 +199,7 @@ impl Chests {
         self.slots_of(world, pos).is_some()
     }
 
-    fn slots_of(&self, world: &World, pos: BlockPos) -> Option<(usize, Option<u32>)> {
+    pub(crate) fn slots_of(&self, world: &World, pos: BlockPos) -> Option<(usize, Option<u32>)> {
         let block = world.block(pos)?;
         self.kinds.iter().find(|k| k.0 == block).map(|k| (k.1, k.2))
     }

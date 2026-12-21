@@ -43,6 +43,23 @@ impl VoxelGame {
         true
     }
 
+    #[cfg(feature = "factory")]
+    pub(crate) fn pick_remote_card(
+        &mut self,
+        action: Option<UseAction>,
+        survival: Option<&Survival<'_>>,
+    ) -> bool {
+        let Some(UseAction::Use(c)) = action else {
+            return false;
+        };
+        let pos = BlockPos::new(c.x, c.y, c.z);
+        if self.vacuum_card_at(pos, survival).is_none() {
+            return false;
+        }
+        self.push_remote_use(RemoteCmd::VacuumCard { pos: c.to_array() });
+        true
+    }
+
     /// 手持食物按住右键，累计满 [`crate::EAT_MS`] 发一次 `Eat`。饱腹不同步到本机，
     /// 吃不吃得下由服务端判定，被拒的原因由宿主提示。创造模式不吃。
     pub(crate) fn tick_remote_eating(

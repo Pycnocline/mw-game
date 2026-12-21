@@ -44,6 +44,8 @@ const BEAT_MS: u64 = 1000;
 
 /// 服务端的交接日志。
 pub(super) struct HandoffLog {
+    /// 本次开服的首个序号；跨崩溃时区分回退的世界钟与前一次运行。
+    pub(super) first_seq: u64,
     journal: Journal,
     /// 最近一条心跳的游戏毫秒；0 表示还没写过。
     last_beat: u64,
@@ -101,6 +103,7 @@ impl HandoffLog {
         let instance = instance_id(dir)?;
         let journal = Journal::open(dir, instance).map_err(|e| anyhow!("journal open: {e}"))?;
         Ok(Self {
+            first_seq: journal.next_seq(),
             journal,
             last_beat: 0,
         })

@@ -11,7 +11,7 @@ pub const MAX_ROSTER_PLAYERS: usize = 4096;
 /// 服务端返回的当前在线玩家与发布修订号快照。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RosterSnapshot {
-    /// 服务端当前已发布的场景修订号。
+    /// 服务端当前发布修订号。场景发布和吸物箱收到物品都会推进此值。
     pub revision: u64,
     /// 当前活跃的授权玩家编号（按编号升序去重）。
     pub players: Vec<PlayerId>,

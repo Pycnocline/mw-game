@@ -44,9 +44,10 @@ impl VoxelGame {
         }
         self.pick_remote_attack(&input, &out, dt);
         let mut ask = Default::default();
-        if self.pick_remote_use(out.action) {
-            // 门与床已有去处。
-        } else {
+        let used = self.pick_remote_use(out.action);
+        #[cfg(feature = "factory")]
+        let used = used || self.pick_remote_card(out.action, survival.as_deref());
+        if !used {
             ask = self.pick_remote_window(out.action);
             let ms = (dt.max(0.) * 1000.) as u32;
             self.tick_remote_eating(&input, survival.as_deref(), ms);

@@ -81,6 +81,23 @@ impl Module for ImportedDrops {
         install(b, drops)
     }
 }
+/// 需要在世界刻之间定时采样的宿主用的掉落域。物理对齐到全局 64 Hz，支持接管旧档。
+pub struct FixedDrops(pub Option<Vec<u8>>);
+
+impl Module for FixedDrops {
+    fn id(&self) -> &'static str {
+        DROPS_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let mut drops = DropsSystem::empty();
+        drops.fixed = true;
+        if let Some(bytes) = &self.0 {
+            drops.load_legacy(bytes).map_err(BuildError::Invalid)?;
+        }
+        install(b, drops)
+    }
+}
+
 fn install(b: &mut Builder, drops: DropsSystem) -> Result<(), BuildError> {
     b.registry().kind("entity");
     b.registry().ids("entity", ["base:item_drop".into()])?;

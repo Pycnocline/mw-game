@@ -10,7 +10,7 @@ use super::roster::{RosterSnapshot, MAX_ROSTER_PLAYERS};
 use super::srv_cmd::{ServerCommand, ServerCommandReceipt};
 use super::state::{refresh_publications, AuthorityState};
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
-use anyhow::{anyhow, Context, Result};
+use anyhow::{Context, Result};
 use mw_session::OpId;
 use mw_world::ChunkPos;
 use std::path::PathBuf;
@@ -97,9 +97,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
         SimRequest::Tick(reply) => {
             st.expire_players();
             let res = st
-                .world
-                .step()
-                .map_err(|e| anyhow!("authority step {e:?}"))
+                .step_world()
                 .and_then(|_| st.wildlife.tick(st.world.tick_ms().into()))
                 .and_then(|_| st.step_physics())
                 .and_then(|_| st.tick_life())

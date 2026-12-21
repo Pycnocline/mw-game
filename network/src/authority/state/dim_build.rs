@@ -6,7 +6,6 @@ use crate::authority::chests::ChestHost;
 use crate::authority::service::loader::Loader;
 use crate::authority::wildlife::Wildlife;
 use anyhow::{anyhow, Result};
-use mw_mod_drops::DropsModule;
 use mw_runtime::{ModuleSet, WorldConfig};
 use mw_save::{DirStore, StateStore, WorldMeta};
 use mw_world::ChunkPos;
@@ -77,11 +76,11 @@ fn build_slot(
 ) -> Result<DimSlot> {
     let mut set = ModuleSet::new();
     set.add(TerrainModule::new((*st.blocks).clone(), BTreeMap::new()));
-    if st.drops_enabled {
-        set.add(DropsModule);
-    }
     // 玩法包与主维度同一份装配计划：每个维度的世界里各有一份玩法域状态。
     let plan = st.world.pack_plan().cloned();
+    if st.drops_enabled {
+        crate::authority::pack_wire::add_drops(&mut set, plan.as_ref(), &st.blocks, None);
+    }
     if let Some(plan) = &plan {
         set.with_pack_plan(plan.clone());
     }

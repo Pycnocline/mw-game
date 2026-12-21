@@ -4,7 +4,7 @@
 //! 区块修订变了就逐格比对写入，由 `World` 自己产生方块事件，再交给 `FactoryState`。
 //! 规则与单机共用 `mw-factory-host`，这里只做喂事件、推进与存取存档域。
 //! 每个维度各有一份工厂宿主（见 `DimSlot`），日志域名额外维度带 `@维度标识`（窗口命令的日志域见 `factory/domain.rs`）；退回的货物排队后每刻提交一堆给掉落域（见 `factory_step`），流体只记数；
-//! 底座箱子每刻经缓存与物品管同步，储罐直接共用窗口的存储。
+//! 物品管同步容器镜像，吸物箱直接通过两域交接写入权威容器；底座箱子每刻经缓存与物品管同步，储罐直接共用窗口的存储。
 
 use super::terrain::TerrainSnapshot;
 use anyhow::{anyhow, Result};
@@ -12,7 +12,7 @@ use mw_factory_host::FactoryState;
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_mod_logistics::site::Containers;
 use mw_save::{DirStore, StateStore};
-use mw_world::{BlockPos, ChunkPos, LocalPos, Registry, World, CHUNK_SIZE};
+use mw_world::{BlockPos, ChunkPos, Registry, World};
 use std::collections::{BTreeMap, VecDeque};
 
 pub(super) struct FactoryHost {
@@ -25,6 +25,8 @@ pub(super) struct FactoryHost {
     rev: u64,
     /// 等着落成掉落物的货物（方块坐标、物品键、件数），每刻最多提交一堆。
     pending: VecDeque<([i32; 3], String, u32)>,
+    /// 队首本次开服内无法落地的条目数。
+    return_skip: usize,
     /// 没法落成掉落物的流体条目数，仅供诊断。
     pub(super) lost_fluids: u64,
     /// 开服时从存档读到的含工厂方块的区块，开服后先登记为常驻（见 `chunks.rs`）。
@@ -48,7 +50,7 @@ impl FactoryHost {
         let rev = domain::load_rev(store)?;
         let saved_chunks = chunks::load(store)?;
         let clock = clock::load(store)?.unwrap_or(now_ms);
-        let mut host = Self::open(registry, items, &recipes, seed, Some(store), clock);
+        let mut host = Self::open_checked(registry, items, &recipes, seed, Some(store), clock)?;
         if let Some(h) = host.as_mut() {
             h.rev = rev;
             h.resume = match saved_chunks {
@@ -60,6 +62,7 @@ impl FactoryHost {
     }
 
     /// 开服时装配；方块表缺少机器方块（旧存档、纯底座）时返回 `None`，服务端照常运行。
+    #[cfg(test)]
     pub(super) fn open(
         registry: &Registry,
         items: ItemRegistry,
@@ -68,13 +71,24 @@ impl FactoryHost {
         store: Option<&mut DirStore>,
         now_ms: u64,
     ) -> Option<Self> {
+        Self::open_checked(registry, items, recipes, seed, store, now_ms).unwrap()
+    }
+
+    fn open_checked(
+        registry: &Registry,
+        items: ItemRegistry,
+        recipes: &RecipeRegistry,
+        seed: i64,
+        store: Option<&mut DirStore>,
+        now_ms: u64,
+    ) -> Result<Option<Self>> {
         let mut store = store;
-        let (state, _) =
+        let (state, industrial_ms) =
             match FactoryState::open(registry, items, recipes, seed, store.as_deref_mut()) {
                 Ok(v) => v,
                 Err(e) => {
                     eprintln!("mw-network: 工厂线未装配：{e}");
-                    return None;
+                    return Ok(None);
                 }
             };
         let mut state = state;
@@ -99,16 +113,18 @@ impl FactoryHost {
             last_ms: now_ms,
             rev: 0,
             pending: VecDeque::new(),
+            return_skip: 0,
             lost_fluids: 0,
             resume: Vec::new(),
             sync_chests: Default::default(),
         };
         if let Some(store) = store {
-            if let Err(e) = host.state.align(now_ms, store) {
-                eprintln!("mw-network: 工厂状态对齐失败，已跳过：{e}");
-            }
+            host.load_returns(store)?;
+            host.state
+                .align(now_ms.max(industrial_ms), store)
+                .map_err(|e| anyhow!("工厂状态对齐失败：{e}"))?;
         }
-        Some(host)
+        Ok(Some(host))
     }
 
     /// 刚提交的使用方块留下的提示编码；没有提示为 0。联机回执借 `placements` 位带给客户端。
@@ -122,34 +138,6 @@ impl FactoryHost {
     #[cfg(test)]
     pub(super) fn state_mut(&mut self) -> &mut FactoryState {
         &mut self.state
-    }
-
-    /// 把快照里的新区块与已变区块同步进镜像，再处理产生的方块事件。
-    fn sync(&mut self, snap: &TerrainSnapshot, revs: &BTreeMap<[i32; 3], u64>) {
-        for (&pos, chunk) in &snap.chunks {
-            let rev = revs.get(&[pos.x, pos.y, pos.z]).copied().unwrap_or(0);
-            if self.mirror.chunk(pos).is_none() {
-                self.mirror.insert_chunk(pos, chunk.clone());
-            } else if self.seen.get(&pos) != Some(&rev) {
-                for x in 0..CHUNK_SIZE as u8 {
-                    for y in 0..CHUNK_SIZE as u8 {
-                        for z in 0..CHUNK_SIZE as u8 {
-                            let local = LocalPos::new(x, y, z);
-                            let new = chunk.get(local);
-                            let at = BlockPos::new(
-                                pos.x * CHUNK_SIZE + i32::from(x),
-                                pos.y * CHUNK_SIZE + i32::from(y),
-                                pos.z * CHUNK_SIZE + i32::from(z),
-                            );
-                            if self.mirror.chunk(pos).is_some_and(|c| c.get(local) != new) {
-                                self.mirror.set_block(at, new);
-                            }
-                        }
-                    }
-                }
-            }
-            self.seen.insert(pos, rev);
-        }
     }
 
     /// 同步地形、喂事件，退回的货物排队；不推进游戏时间。重放工厂记录前用它，
@@ -235,13 +223,10 @@ impl FactoryHost {
     }
 
     /// 取走下一堆待落地的货物。
+    #[cfg(test)]
     pub(super) fn next_drop(&mut self) -> Option<([i32; 3], String, u32)> {
+        self.return_skip = self.return_skip.saturating_sub(1);
         self.pending.pop_front()
-    }
-
-    /// 放回没提交成的货物，排在最前。
-    pub(super) fn requeue(&mut self, drop: ([i32; 3], String, u32)) {
-        self.pending.push_front(drop);
     }
 
     /// 写出全部工厂域，返回失败的域与原因。
@@ -250,6 +235,7 @@ impl FactoryHost {
         domain::save_rev(self.rev, store)?;
         clock::save(self.last_ms, store)?;
         self.save_chunks(store)?;
+        self.save_returns(store)?;
         if failed.is_empty() {
             Ok(())
         } else {
@@ -258,10 +244,13 @@ impl FactoryHost {
     }
 }
 
+pub(super) mod card;
 mod chest_source;
 mod chunks;
 mod clock;
 mod domain;
+mod replayed_returns;
+mod vacuum;
 pub(super) use domain::{current_rev, redo};
 #[cfg(test)]
 mod cargo_codec_tests;
@@ -295,3 +284,8 @@ mod site_tests;
 mod tank_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod vacuum_tests;
+
+#[cfg(test)]
+mod vacuum_use_tests;

@@ -199,7 +199,7 @@ fn run_setblock(
     let part = st.world_part(TERRAIN_ID, (0, world_op), &payload);
     let logged = st.log_parts(
         Ledger::Server,
-        who,
+        (who.0, who.1, st.world.now_ms(), who.3),
         mw_journal::Handoff::None,
         vec![part],
         &planned.encode()?,
@@ -229,6 +229,7 @@ fn run_setblock(
     );
     if world_receipt.revision > expected_revision {
         st.mark_chunk_dirty(chunk);
+        st.track_vacuum_block(pos, block == mw_factory_host::VACUUM_BLOCK);
     }
     Ok(ServerCommandReceipt {
         outcome: ServerCommandOutcome::Applied,

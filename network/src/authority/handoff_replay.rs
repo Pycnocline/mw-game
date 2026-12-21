@@ -53,6 +53,7 @@ pub(super) fn recover(st: &mut AuthorityState, applied_upto: u64) -> Result<Repl
         .filter_map(|r| Some(u64::from_le_bytes(r.output.as_slice().try_into().ok()?)))
         .collect();
     let mut out = Replayed::default();
+    let mut clocks = super::drop_replay::Clocks::default();
     for rec in &records {
         match rec.kind {
             Kind::Fault | Kind::Tick => {}
@@ -70,7 +71,9 @@ pub(super) fn recover(st: &mut AuthorityState, applied_upto: u64) -> Result<Repl
             Kind::Applied => {
                 // 记录是在这个游戏时刻作用于工厂的：先把工厂推进到那一刻，再重做。
                 st.replay_factory_to(rec.now_ms)?;
-                match redo(st, rec).map_err(|e| anyhow!("journal seq {}: {e}", rec.seq))? {
+                match redo(st, rec, &mut clocks)
+                    .map_err(|e| anyhow!("journal seq {}: {e}", rec.seq))?
+                {
                     Status::Pending => out.redone += 1,
                     Status::Included => out.skipped += 1,
                 }
@@ -90,7 +93,11 @@ fn read_all(log: &HandoffLog, after: u64) -> Result<Vec<Record>> {
         .map_err(|e| anyhow!("journal scan: {e}"))
 }
 
-fn redo(st: &mut AuthorityState, rec: &Record) -> Result<Status> {
+fn redo(
+    st: &mut AuthorityState,
+    rec: &Record,
+    clocks: &mut super::drop_replay::Clocks,
+) -> Result<Status> {
     let (ledger, digest, logged_receipt) = split_output(&rec.output)?;
     let (mut before, mut after) = (0, 0);
     for (name, pre) in &rec.pre {
@@ -99,6 +106,7 @@ fn redo(st: &mut AuthorityState, rec: &Record) -> Result<Status> {
             .iter()
             .find(|d| &d.name == name)
             .map_or(*pre, |d| d.post_rev);
+        super::drop_replay::before(st, rec, name, *pre, clocks)?;
         let now = current_rev(st, rec, name)?;
         if now == *pre && post != *pre {
             before += 1;
@@ -165,6 +173,8 @@ fn redo(st: &mut AuthorityState, rec: &Record) -> Result<Status> {
             if rev != d.post_rev {
                 bail!("domain {} redone to revision {rev}", d.name);
             }
+        } else if super::state::split_qualified(&d.name)?.0 == super::factory::card::DOMAIN {
+            super::factory::card::redo(st, &d.name, &d.stage, d.post_rev)?;
         } else if super::state::split_qualified(&d.name)?.0 == FACTORY_ID {
             super::factory::redo(st, &d.name, &d.stage, d.post_rev)?;
         } else {
@@ -178,6 +188,11 @@ fn redo(st: &mut AuthorityState, rec: &Record) -> Result<Status> {
                 u64::from_le_bytes(head[8..].try_into()?),
             );
             let revision = st.in_dim(&dim, |st| {
+                let payload = if domain == mw_mod_drops::DROPS_ID {
+                    super::drop_replay::payload(payload)?
+                } else {
+                    payload
+                };
                 redo_world(st, domain, writer, writer_op, payload)
             })??;
             if revision != d.post_rev {
@@ -209,14 +224,20 @@ fn redo_world(
     writer_op: u64,
     payload: &[u8],
 ) -> Result<u64> {
-    let chunks = if domain == super::terrain::TERRAIN_ID {
-        terrain_chunks(payload)
+    let cells = if domain == super::terrain::TERRAIN_ID {
+        terrain_cells(payload)
     } else {
         Vec::new()
     };
-    for chunk in &chunks {
-        st.ensure_resident(*chunk)?;
+    for (pos, _) in &cells {
+        st.ensure_resident(pos.chunk())?;
     }
+    let returned =
+        if domain == mw_mod_drops::DROPS_ID && writer == super::factory_step::RETURN_WRITER {
+            Some(st.check_return(payload)?)
+        } else {
+            None
+        };
     let expected_revision = st.world.revision(domain).unwrap_or(0);
     let done = st
         .world
@@ -228,24 +249,30 @@ fn redo_world(
             payload: payload.to_vec(),
         })
         .map_err(|e| anyhow!("redo submit: {e:?}"))?;
-    for chunk in chunks {
-        st.mark_chunk_dirty(chunk);
+    if let Some(index) = returned {
+        st.finish_return(index);
+    }
+    for (pos, placed) in cells {
+        st.mark_chunk_dirty(pos.chunk());
+        st.track_vacuum_block([pos.x, pos.y, pos.z], placed);
     }
     Ok(done.revision)
 }
 
-/// 地形载荷里每行 `place x y z 名称` 触及的区块。
-fn terrain_chunks(payload: &[u8]) -> Vec<mw_world::ChunkPos> {
-    let size = mw_world::CHUNK_SIZE;
+/// 地形载荷里每行 `place x y z 名称` 触及的位置与是否是吸物箱。
+fn terrain_cells(payload: &[u8]) -> Vec<(mw_world::BlockPos, bool)> {
     String::from_utf8_lossy(payload)
         .lines()
         .filter_map(|line| {
             let mut it = line.split_whitespace().skip(1);
             let mut c = [0i32; 3];
             for v in &mut c {
-                *v = it.next()?.parse::<i32>().ok()?.div_euclid(size);
+                *v = it.next()?.parse().ok()?;
             }
-            Some(mw_world::ChunkPos::new(c[0], c[1], c[2]))
+            Some((
+                mw_world::BlockPos::new(c[0], c[1], c[2]),
+                it.next()? == mw_factory_host::VACUUM_BLOCK,
+            ))
         })
         .collect()
 }

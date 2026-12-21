@@ -126,8 +126,10 @@ pub fn later_blocks() -> Vec<LogisticsBlock> {
 /// 后期分组里已经接上运转的方块外观；其余仍是占位整格。
 fn later_look(key: &str) -> LogisticsLook {
     match key {
-        "chest_display" | "chest_blast" | "drawer_slim_2" | "drawer_slim_4" | "buffer_chest_t0"
-        | "buffer_chest_t1" | "buffer_chest_t2" | "buffer_chest_t3" => LogisticsLook::Chest,
+        "chest_vacuum" | "chest_display" | "chest_blast" | "drawer_slim_2" | "drawer_slim_4"
+        | "buffer_chest_t0" | "buffer_chest_t1" | "buffer_chest_t2" | "buffer_chest_t3" => {
+            LogisticsLook::Chest
+        }
         "tank_blast" => LogisticsLook::Tank,
         // 单向管：与物品管同形，方向由流向箭头给出。
         "pipe_check" => LogisticsLook::Pipe,

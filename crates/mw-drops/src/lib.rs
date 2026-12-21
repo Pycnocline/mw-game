@@ -11,6 +11,7 @@
 mod bytes;
 mod drops;
 mod keyed;
+mod merge;
 mod physics;
 
 pub use bytes::DecodeError;
