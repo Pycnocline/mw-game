@@ -40,7 +40,9 @@ impl RemoteInv {
 
     /// 右键的不是机器：登记一次使用，下一次转发时发出。
     pub(in crate::voxel_app) fn machine_not_found(&mut self, pos: BlockPos) {
-        self.machine.use_at = Some(pos);
+        if pos != mw_play::POUCH {
+            self.machine.use_at = Some(pos);
+        }
     }
 
     /// 查询失败：不再等这一台。
@@ -84,17 +86,26 @@ pub(super) fn forward(session: &NetSession, vui: &mut VoxelUi, inv: &mut RemoteI
     if !inv.settled() {
         return;
     }
-    let Some(pos) = vui.open_machine_pos() else {
-        if inv.machine.awaiting.is_none() {
-            inv.machine = MachineSync::default();
-        }
-        return;
-    };
-    inv.machine.since_ms += dt * 1000.0;
-    if inv.machine.dirty || inv.machine.since_ms >= REFRESH_MS {
-        inv.machine.dirty = false;
-        inv.machine.since_ms = 0.0;
+    if let Some(pos) = inv.machine.refresh(vui.open_machine_pos(), dt) {
         session.query_machine([pos.x, pos.y, pos.z]);
+    }
+}
+
+impl MachineSync {
+    fn refresh(&mut self, open: Option<BlockPos>, dt: f32) -> Option<BlockPos> {
+        let Some(pos) = open else {
+            // 初次查询时窗口尚未打开，只复位刷新计时，不能清掉等候中的目标。
+            self.dirty = false;
+            self.since_ms = 0.0;
+            return None;
+        };
+        self.since_ms += dt * 1000.0;
+        if self.dirty || self.since_ms >= REFRESH_MS {
+            self.dirty = false;
+            self.since_ms = 0.0;
+            return Some(pos);
+        }
+        None
     }
 }
 
@@ -155,5 +166,26 @@ impl Play {
         self.remote_inv
             .machine_failed(BlockPos::new(pos[0], pos[1], pos[2]));
         self.push_notice(tr_args("desk.net.machine_failed", &[("error", error)]));
+    }
+}
+
+#[test]
+fn frequency_and_machine_queries_survive_frames_before_the_first_reply() {
+    let mut inv = RemoteInv::default();
+    for pos in [mw_play::POUCH, BlockPos::new(3, 4, 5)] {
+        inv.machine.awaiting = Some(pos);
+        for _ in 0..3 {
+            assert_eq!(inv.machine.refresh(None, 0.016), None);
+        }
+        assert!(inv.machine_arrived(pos));
+        assert!(!inv.machine_arrived(pos));
+        assert_eq!(inv.machine.refresh(Some(pos), 0.016), None);
+        inv.machine.dirty = true;
+        assert_eq!(inv.machine.refresh(Some(pos), 0.016), Some(pos));
+        inv.machine_not_found(pos);
+        assert_eq!(
+            inv.machine.use_at.take(),
+            (pos != mw_play::POUCH).then_some(pos)
+        );
     }
 }

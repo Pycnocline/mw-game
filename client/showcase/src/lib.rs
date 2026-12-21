@@ -29,6 +29,7 @@ pub mod disposal;
 pub mod factory;
 pub mod fauna;
 pub mod fluid_cells;
+pub mod frequency;
 pub mod garden;
 pub mod kiln;
 pub mod lines;

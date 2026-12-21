@@ -21,6 +21,7 @@ impl FactoryState {
         machine_events: &[WorldEvent],
         chests: &mut impl ChestAccess,
     ) -> Vec<Dropped> {
+        self.remove_frequency_entries(device_events);
         self.conduits.on_events(world, device_events);
         let mut out = self.tanks.on_events(world, device_events);
         out.extend(self.industry.apply(world, machine_events));

@@ -15,6 +15,7 @@ mod configure_route;
 mod crank;
 mod drive;
 mod drive_chests;
+pub mod frequency;
 mod fuel;
 mod industry;
 mod machine_window;

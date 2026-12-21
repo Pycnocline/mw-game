@@ -12,6 +12,7 @@
 #![forbid(unsafe_code)]
 
 mod domain;
+pub mod frequency;
 mod notice;
 mod op;
 mod route_op;

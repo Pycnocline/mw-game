@@ -173,7 +173,23 @@ pub(in crate::authority) type Built = (
 );
 
 impl AuthorityState {
+    // 离场事件可能在主维度处理，也可能在切换维度时处理。每个维度只查此玩家的许可。
+    pub(in crate::authority) fn close_frequency_windows(&mut self, player: u64) {
+        if let Some(host) = &mut self.factory {
+            host.close_frequency_window(player);
+        }
+        for slot in self.parked.values_mut() {
+            if let Some(host) = &mut slot.factory {
+                host.close_frequency_window(player);
+            }
+        }
+    }
+
     pub(in crate::authority) fn mark_chunk_dirty(&mut self, pos: ChunkPos) {
+        // 正常地形写入和日志重做共用此处。先撤已拆除的入口，再允许同刻的下一次访问。
+        if let Some(host) = &mut self.factory {
+            host.reconcile_frequency_chunk(&self.world, pos);
+        }
         self.dirty_chunks.insert(pos);
         self.publish_dirty.insert(pos);
         let rev = self.chunk_revs.entry([pos.x, pos.y, pos.z]).or_insert(0);

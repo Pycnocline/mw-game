@@ -11,12 +11,14 @@
 //!
 //! 回执：首字节 17，其后实际件数（`u32`）与提交后的工厂修订（`u64`），均为小端。
 
+mod frequency;
 mod held;
 mod request;
 mod run;
 mod stages;
 mod views;
 
+pub use frequency::check_frequency_chest;
 pub use mw_mod_factory::{decode_bind, FactoryOp, Kind, BIND_KEY, PROGRAM_KEY};
 pub use request::FactoryRequest;
 pub use run::{is_remote_order, run_factory, FACTORY};
@@ -28,4 +30,13 @@ pub fn is_disk_program(spec: &str) -> bool {
     spec.strip_prefix("base:")
         .unwrap_or(spec)
         .starts_with(mw_mod_factory::PROGRAM_MAGIC)
+}
+
+/// 只有手持同频袋和远程下单分支不需要地形快照。
+/// 手持物、身份、频码、绑定和距离仍由各自的动作核对。
+pub fn without_terrain(kind: Kind, pos: [i32; 3], spec: &str) -> bool {
+    is_remote_order(kind, spec)
+        || (kind == Kind::Configure
+            && pos == mw_mod_factory::frequency::HAND
+            && spec.starts_with("freq:"))
 }

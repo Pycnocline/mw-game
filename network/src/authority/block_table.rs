@@ -21,6 +21,7 @@ static REFERENCE: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
     for name in [BIN_BLOCK, SINK_BLOCK] {
         reg.register(mw_world::BlockDef::solid(name, 1))?;
     }
+    mw_packs::register_frequency_chest(&mut reg)?;
     Ok(reg)
 });
 

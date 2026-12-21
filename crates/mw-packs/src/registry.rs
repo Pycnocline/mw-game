@@ -62,6 +62,16 @@ pub trait PackContent: Sync {
         Ok(())
     }
 
+    /// 追加后续版本新增的方块，保留旧的尾部编号。
+    fn finish_blocks(&self, _registry: &mut Registry) -> Result<(), String> {
+        Ok(())
+    }
+
+    /// 追加后续版本新增的物品，保留旧的尾部编号。
+    fn finish_items(&self, _catalog: &mut Catalog) -> Result<(), DataError> {
+        Ok(())
+    }
+
     /// 本包需要在生物域登记的种类。
     fn actor_kinds(&self) -> Vec<ActorKind> {
         Vec::new()
@@ -157,6 +167,11 @@ impl PackRegistry {
         for e in self.planned(plan) {
             e.content.register_blocks_at(stage, registry)?;
         }
+        if stage == BlockStage::Tail {
+            for e in self.planned(plan) {
+                e.content.finish_blocks(registry)?;
+            }
+        }
         Ok(())
     }
 
@@ -169,6 +184,9 @@ impl PackRegistry {
     ) -> Result<(), DataError> {
         for e in self.planned(plan) {
             e.content.append_late_items(catalog, known)?;
+        }
+        for e in self.planned(plan) {
+            e.content.finish_items(catalog)?;
         }
         Ok(())
     }

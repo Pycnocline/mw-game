@@ -85,6 +85,14 @@ impl Play {
             }
             #[cfg(not(feature = "factory"))]
             UiAction::ApplyRoute(_) => {}
+            #[cfg(feature = "factory")]
+            UiAction::Frequency { pos, spec } => {
+                if !self.vui.apply_frequency(&mut self.game, pos, spec) {
+                    self.push_notice(mw_ui::i18n::tr("ui.freq.failed"));
+                }
+            }
+            #[cfg(not(feature = "factory"))]
+            UiAction::Frequency { .. } => {}
             // 库网终端的动作在 `VoxelUi::vault_action` 里处理。
             UiAction::VaultQuery(_) | UiAction::VaultTake { .. } | UiAction::VaultPutHeld => {}
             UiAction::SettingsChanged(_) => self.apply_settings(),

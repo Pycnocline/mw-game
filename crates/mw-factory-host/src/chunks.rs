@@ -39,6 +39,7 @@ impl FactoryState {
                 || factory.cables.is_cable(id)
                 || factory.power.is_terminal(id)
                 || self.conduits.blocks().get(id).is_some()
+                || self.frequencies.is_chest(id)
                 || is_container(id)
         })
     }
