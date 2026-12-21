@@ -180,6 +180,8 @@ fn report_counts_match_independent_tallies() {
     assert_eq!(
         r.shell_recipes.assembler,
         195 - 8 - 2 + 6 + 1 + 145 - 4 - 3 - 4
+            // 创造电源只能从创造物品栏取得，不给装配机配方
+            - 1
     );
     // 合金炉配方：青铜、黄铜、琥珀金、镍铬、焊料；铸造控制器工位再各一份。
     assert_eq!(r.alloy_recipes, 10);

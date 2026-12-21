@@ -40,6 +40,11 @@ fn every_shell_item_has_exactly_one_provisional_recipe() {
             .iter()
             .filter(|r| r.id.starts_with("shardm_shell_"))
             .collect();
+        // 创造电源只能从创造物品栏取得，不给任何合成配方。
+        if s.key == "creative_source" {
+            assert!(makers.is_empty());
+            continue;
+        }
         assert!(!makers.is_empty(), "{} 没有来源", s.key);
         assert!(ours.len() <= 1, "{} 配方重复", s.key);
         made += ours.len();
@@ -48,14 +53,15 @@ fn every_shell_item_has_exactly_one_provisional_recipe() {
     // 另有洁净车间 6 个、手摇发电机 1 个。
     // 后期分组再加 147 个壳（工业 79、电力 68），其中 electrolyzer_t1、water_pump_t1 已有旧物品与旧配方，新增配方 145 条。
     assert_eq!(shells.len(), 233 + 6 + 1 + 147);
-    assert_eq!(made, 225 + 6 + 1 + 145);
+    // 创造电源不给配方，少 1 条。
+    assert_eq!(made, 225 + 6 + 1 + 145 - 1);
     assert_eq!(
         recipes
             .all()
             .iter()
             .filter(|r| r.id.starts_with("shardm_shell_"))
             .count(),
-        225 + 6 + 1 + 145
+        225 + 6 + 1 + 145 - 1
     );
 }
 
@@ -127,7 +133,8 @@ fn recipe_split_follows_machine_families() {
     // 其余走装配机：225 个壳减 40 台升级，加洁净车间的 6 个壳。
     // 手摇发电机是零档，走装配机，再加 1。
     // 后期分组的 145 个新壳都没有行为映射与上一档升级关系，全部走装配机。
-    assert_eq!(asm, 185 + 6 + 1 + 145 - 4 - 3 - 4);
+    // 创造电源不给配方，少 1 条。
+    assert_eq!(asm, 185 + 6 + 1 + 145 - 4 - 3 - 4 - 1);
     // 行为映射：升级配方 40 台，起始档 3 台（洗选机、分离机、二档冷却器），洁净车间 4 台，
     // 装配线 5 台，冶炼结构无配方口 5 个（物料入、出，流体入，耗材，排放）。合金炉 5 台（升级 4 加起始档 1）。共 62。
     let mut want_mapped = want;
@@ -235,6 +242,7 @@ fn every_shell_item_is_reachable_from_raw_resources() {
     let missing: Vec<_> = shell_blocks()
         .unwrap()
         .into_iter()
+        .filter(|s| s.key != "creative_source")
         .filter(|s| !have.contains(&items.id(&s.key).unwrap()))
         .map(|s| s.key)
         .collect();

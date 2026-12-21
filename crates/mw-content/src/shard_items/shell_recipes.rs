@@ -33,6 +33,9 @@ const FAMILIES: &[(&str, &str)] = &[
     ("centrifuge", "centrifuge_t2"),
 ];
 
+/// 只能从创造物品栏取得的壳，不给合成配方。
+const CREATIVE_ONLY: &str = "creative_source";
+
 /// 一批机器壳配方的数量统计。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ShellRecipeCount {
@@ -128,6 +131,10 @@ pub fn shell_recipes(
     let mut count = ShellRecipeCount::default();
     let mut out = Vec::with_capacity(shells.len());
     for key in shells {
+        // 创造电源不可合成，只能从创造物品栏取得。
+        if key == CREATIVE_ONLY {
+            continue;
+        }
         let upgraded = mapped
             .contains(key)
             .then(|| predecessor(key))
