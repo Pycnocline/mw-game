@@ -19,6 +19,7 @@ from pack_fluids import lava_frames
 from pack_extra import extra_tiles, tube_tiles
 from pack_font import build as build_font
 from pack_gui import gui_tiles
+from pack_icon_kit import kit_icons
 from pack_items import item_icons
 from pack_machines import machine_tiles
 from pack_machines_heavy import heavy_machine_tiles
@@ -62,13 +63,18 @@ def generate(out, size=16):
     save(upscale(lava_frames(), k), out / "textures" / "block" / "lava.png")
     icon_tiles = {**legacy, **small_machines, **tube_tiles(TILE), **crate_tiles(TILE)}
     drawn = {**item_icons(icon_tiles), **vault_icons(icon_tiles)}
-    hand_drawn = set(drawn) | set(COMPOSED_ITEMS) | set(ICON_SOURCES)
+    native = kit_icons(size)  # drawn at the target size; they replace the 16-native versions
+    for name in native:
+        drawn.pop(name, None)
+    hand_drawn = set(drawn) | set(native) | set(COMPOSED_ITEMS) | set(ICON_SOURCES)
     # Hand-drawn icons win; registered items still without one get a category fallback.
     drawn.update(fallback_icons(registered_items(), hand_drawn))
     for name, img in drawn.items():
         save(upscale(img, k), out / "textures" / "item" / (name + ".png"))
-    for name, img in gui_tiles().items():
-        save(upscale(img, k), out / "textures" / "gui" / (name + ".png"))
+    for name, img in native.items():
+        save(img, out / "textures" / "item" / (name + ".png"))
+    for name, img in gui_tiles(size).items():
+        save(img, out / "textures" / "gui" / (name + ".png"))
     atlas, advance = build_font()
     save(upscale(atlas, k), out / "font" / "default.png")
     write_manifests(out, advance, size, templates())

@@ -11,13 +11,14 @@ GRID = 16
 
 
 class Canvas:
-    def __init__(self, size=16, base=None):
+    def __init__(self, size=16, base=None, rows=GRID):
         self.size = size
+        self.rows = rows  # design rows; 16 is square, 8 is a half-height strip
         self.hd = size > GRID
         self.ss = 4 if self.hd else 1
         self.k = size * self.ss / GRID  # device pixels per design unit
         mode_base = base if base else (0, 0, 0, 0)
-        self.img = Image.new("RGBA", (size * self.ss, size * self.ss), mode_base)
+        self.img = Image.new("RGBA", (size * self.ss, size * self.ss * rows // GRID), mode_base)
         self.draw = ImageDraw.Draw(self.img)
 
     def _px(self, v):
@@ -62,4 +63,4 @@ class Canvas:
     def image(self):
         if self.ss == 1:
             return self.img
-        return self.img.resize((self.size, self.size), Image.BOX)
+        return self.img.resize((self.size, self.size * self.rows // GRID), Image.BOX)

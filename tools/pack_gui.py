@@ -1,11 +1,12 @@
 """UI skin: nine-slice panels, slots, buttons, bars, tooltip and crosshair.
-Drawn at 1x; the renderer scales by `scale` in gui.json (nearest neighbor)."""
-from PIL import Image
-
-from pack_palette import RAMPS, h, ramp, rgb
+Drawn natively at any tile size in design units (16 per tile; slots are 18 wide,
+bars 8 tall). Raised parts are lit from the top left, recessed parts from the
+bottom right; high detail adds a soft vertical gradient and a glossy edge.
+The renderer scales by `scale` in gui.json (nearest neighbor)."""
+from pack_canvas import Canvas
+from pack_palette import RAMPS, ramp, rgb
 
 UI, ACC = RAMPS["ui"], RAMPS["accent"]
-CLEAR = (0, 0, 0, 0)
 BAR = {
     "amber": RAMPS["amber"], "teal": RAMPS["teal"],
     "good": ramp("#1f4a2c", "#2f7a3e", "#4fa85a", "#6cbf7a", "#a6e0a6"),
@@ -13,100 +14,115 @@ BAR = {
 }
 
 
-def box(w, hgt, fill, light, dark, notch=True, grain=0):
-    """Beveled box: dark outline, light top/left edge, shaded bottom/right edge."""
-    img = Image.new("RGBA", (w, hgt), CLEAR)
-    for y in range(hgt):
-        for x in range(w):
-            c = fill
-            if grain and h(x, y, 77) > 1 - grain:
-                c = light
-            if y == 1 and 1 <= x < w - 1:
-                c = light
-            if x == 1 and 1 <= y < hgt - 1:
-                c = light
-            if y == hgt - 2 and 1 <= x < w - 1 or x == w - 2 and 1 <= y < hgt - 1:
-                c = dark
-            if x in (0, w - 1) or y in (0, hgt - 1):
-                c = UI[0]
-            img.putpixel((x, y), c)
+def _mix(a, b, t):
+    return tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(4))
+
+
+def box(size, w, hgt, fill, light, dark, notch=True, tone=0.10, rows=None):
+    """Beveled box: dark outline, light top/left edge, shaded bottom/right edge.
+    `tone` is how far the fill shifts from top to bottom in high detail."""
+    c = Canvas(size, rows=rows or hgt)
+    c.rect(0, 0, w, hgt, UI[0])
+    c.rect(1, 1, w - 1, hgt - 1, fill)
+    if c.hd and tone:
+        c.gradient(1, 1, w - 1, hgt - 1, _mix(fill, light, tone), _mix(fill, dark, tone))
+    c.rect(1, 1, w - 1, 2, light)
+    c.rect(1, 1, 2, hgt - 1, light)
+    c.rect(1, hgt - 2, w - 1, hgt - 1, dark)
+    c.rect(w - 2, 1, w - 1, hgt - 1, dark)
     if notch:
-        for p in ((0, 0), (w - 1, 0), (0, hgt - 1), (w - 1, hgt - 1)):
-            img.putpixel(p, CLEAR)
-    return img
+        for x, y in ((0, 0), (w - 1, 0), (0, hgt - 1), (w - 1, hgt - 1)):
+            c.rect(x, y, x + 1, y + 1, (0, 0, 0, 0))
+    return c
 
 
-def panel():
-    return box(16, 16, UI[2], UI[4], UI[1], grain=0.06)
+def _speckle(c, size_w, seed=77):
+    from pack_palette import h
+    if c.hd:
+        return
+    for y in range(2, 14):
+        for x in range(2, size_w - 2):
+            if h(x, y, seed) > 0.94:
+                c.pixel(x, y, UI[4])
 
 
-def panel_inset():
-    return box(16, 16, UI[1], UI[0], UI[3], notch=False)
+def panel(size):
+    c = box(size, 16, 16, UI[2], UI[4], UI[1], tone=0.06)
+    _speckle(c, 16)
+    return c.image()
 
 
-def slot(state="normal"):
+def panel_inset(size):
+    return box(size, 16, 16, UI[1], UI[0], UI[3], notch=False, tone=0.14).image()
+
+
+def slot(size, state="normal"):
     fill = UI[3] if state == "hover" else UI[1]
-    img = box(18, 18, fill, UI[0], UI[4], notch=False)
+    c = box(size, 18, 18, fill, UI[0], UI[4], notch=False, tone=0.16)
     if state == "selected":
-        for i in range(18):
-            for p in ((i, 0), (i, 17), (0, i), (17, i)):
-                img.putpixel(p, ACC[3])
-            for p in ((i, 1), (i, 16), (1, i), (16, i)):
-                img.putpixel(p, ACC[1])
-    return img
+        c.rect(0, 0, 18, 18, ACC[3])
+        c.rect(1, 1, 17, 17, ACC[1])
+        c.rect(2, 2, 16, 16, UI[1])
+        c.rect(2, 2, 16, 3, UI[0])
+        c.rect(2, 2, 3, 16, UI[0])
+        if c.hd:
+            c.gradient(3, 3, 15, 15, UI[1], UI[2])
+        c.rect(0, 0, 18, 1, ACC[4])
+        c.rect(0, 0, 1, 18, ACC[4])
+    return c.image()
 
 
-def button(state="normal"):
+def button(size, state="normal"):
     fills = {"normal": (UI[4], UI[5], UI[2]), "hover": (UI[5], rgb("#6a8497"), UI[3]),
              "pressed": (UI[2], UI[1], UI[4]), "disabled": (UI[2], UI[3], UI[1])}
     fill, light, dark = fills[state]
-    img = box(16, 16, fill, light, dark)
     if state == "pressed":
-        img = box(16, 16, fill, dark, light)
-    return img
+        return box(size, 16, 16, fill, dark, light, tone=0.12).image()
+    return box(size, 16, 16, fill, light, dark, tone=0.14 if state != "disabled" else 0.04).image()
 
 
-def bar_bg():
-    return box(16, 8, UI[1], UI[0], UI[3], notch=False)
+def bar_bg(size):
+    return box(size, 16, 8, UI[1], UI[0], UI[3], notch=False, tone=0.16).image()
 
 
-def bar_fill(ramp_name):
-    c = BAR[ramp_name]
-    img = Image.new("RGBA", (16, 8), CLEAR)
-    for y in range(1, 7):
-        for x in range(16):
-            img.putpixel((x, y), c[4] if y == 1 else c[3] if y < 4 else c[2] if y < 6 else c[1])
-    return img
+def bar_fill(size, name):
+    r = BAR[name]
+    c = Canvas(size, rows=8)
+    for y0, y1, col in ((1, 2, r[4]), (2, 4, r[3]), (4, 6, r[2]), (6, 7, r[1])):
+        c.rect(0, y0, 16, y1, col)
+    if c.hd:
+        c.gradient(0, 2, 16, 6, r[3], r[2])
+        c.rect(0, 1, 16, 1.5, _mix(r[4], (255, 255, 255, 255), 0.35))
+    return c.image()
 
 
-def tab(active):
-    return box(16, 16, UI[4] if active else UI[2], UI[5] if active else UI[3], UI[1])
+def tab(size, active):
+    return box(size, 16, 16, UI[4] if active else UI[2], UI[5] if active else UI[3], UI[1], tone=0.12).image()
 
 
-def tooltip():
-    img = box(16, 16, rgb("#0a1014"), ACC[1], UI[0])
-    return img
+def tooltip(size):
+    return box(size, 16, 16, rgb("#0a1014"), ACC[1], UI[0], tone=0.0).image()
 
 
-def crosshair():
-    img = Image.new("RGBA", (16, 16), CLEAR)
-    for i in list(range(3, 7)) + list(range(9, 13)):
-        for p in ((i, 7), (i, 8), (7, i), (8, i)):
-            img.putpixel(p, (233, 228, 216, 255))
-    for i in (6, 9):
-        img.putpixel((i, 7), (14, 20, 24, 255))
-    return img
+def crosshair(size):
+    c = Canvas(size)
+    ink, edge = (233, 228, 216, 255), (14, 20, 24, 255)
+    for x0, y0, x1, y1 in ((3, 7, 7, 9), (9, 7, 13, 9), (7, 3, 9, 7), (7, 9, 9, 13)):
+        c.rect(x0, y0, x1, y1, ink)
+    for x, y in ((6, 7), (9, 7)):
+        c.rect(x, y, x + 1, y + 1, edge)
+    return c.image()
 
 
-def gui_tiles():
+def gui_tiles(size=16):
     return {
-        "panel": panel(), "panel_inset": panel_inset(),
-        "slot": slot(), "slot_hover": slot("hover"), "slot_selected": slot("selected"),
-        "button": button(), "button_hover": button("hover"),
-        "button_pressed": button("pressed"), "button_disabled": button("disabled"),
-        "bar_bg": bar_bg(), "bar_energy": bar_fill("amber"), "bar_progress": bar_fill("teal"),
-        "bar_good": bar_fill("good"), "bar_warn": bar_fill("warn"),
-        "tab": tab(False), "tab_active": tab(True), "tooltip": tooltip(), "crosshair": crosshair(),
+        "panel": panel(size), "panel_inset": panel_inset(size),
+        "slot": slot(size), "slot_hover": slot(size, "hover"), "slot_selected": slot(size, "selected"),
+        "button": button(size), "button_hover": button(size, "hover"),
+        "button_pressed": button(size, "pressed"), "button_disabled": button(size, "disabled"),
+        "bar_bg": bar_bg(size), "bar_energy": bar_fill(size, "amber"), "bar_progress": bar_fill(size, "teal"),
+        "bar_good": bar_fill(size, "good"), "bar_warn": bar_fill(size, "warn"),
+        "tab": tab(size, False), "tab_active": tab(size, True), "tooltip": tooltip(size), "crosshair": crosshair(size),
     }
 
 

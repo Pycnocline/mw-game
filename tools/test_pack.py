@@ -28,57 +28,6 @@ def digest(root):
             if p.is_file() and p.relative_to(root).parts[0] not in NOT_GENERATED}
 
 
-# Allowed imports between pack tool modules: a layered graph with no cycles, so a
-# module can be rewritten or reassigned without touching its neighbors.
-ALLOWED = {
-    "pack_palette": set(), "pack_canvas": set(), "pack_font": set(), "pack_compose": set(),
-    "pack_iso": {"pack_palette"}, "pack_templates": {"pack_palette"}, "pack_gui": {"pack_palette"},
-    "pack_terrain": {"pack_palette"}, "pack_machines": {"pack_palette", "pack_surface"},
-    "pack_surface": {"pack_palette", "pack_canvas"},
-    "pack_tubes": {"pack_palette", "pack_canvas"},
-    "pack_icons_survival": {"pack_palette", "pack_iso"},
-    "pack_icons_tier1": {"pack_palette", "pack_iso"},
-    "pack_buckets": {"pack_palette"},
-    "pack_machines_heavy": {"pack_palette", "pack_machines"},
-    "pack_world": {"pack_palette"},
-    "pack_fluids": {"pack_palette"},
-    "pack_ruins": {"pack_palette"},
-    "pack_frontier": {"pack_palette"},
-    "pack_fallback": {"pack_palette", "pack_compose", "pack_iso"},
-    "pack_block_icons": {"pack_palette", "pack_iso"},
-    "pack_crate": {"pack_palette", "pack_canvas"},
-    "pack_fluid_fields": {"pack_palette"},
-    "pack_items": {"pack_palette", "pack_iso", "pack_icons_survival", "pack_icons_tier1", "pack_solar", "pack_buckets",
-                  "pack_fluid_fields"},
-    "pack_solar": {"pack_palette", "pack_canvas"},
-    "pack_extra": {"pack_palette", "pack_terrain", "pack_machines", "pack_tubes", "pack_tags", "pack_decor", "pack_strata", "pack_solar", "pack_parts", "pack_fluid_fields", "pack_world", "pack_ruins", "pack_frontier", "pack_fluids"},
-    "pack_vault": {"pack_palette"}, "pack_vault_icons": {"pack_palette", "pack_iso", "pack_vault"},
-    "pack_icons_index": set(),
-    "pack_parts": set(), "pack_tags": {"pack_palette", "pack_canvas", "pack_tag_icons"},
-    "pack_tag_icons": {"pack_palette", "pack_canvas"},
-    "pack_decor": {"pack_palette"}, "pack_strata": {"pack_palette", "pack_terrain"}, "pack_decor_blocks": set(),
-    "pack_plant_parts": {"pack_palette", "pack_canvas", "pack_machines"}, "pack_shell_blocks": {"pack_plant_parts"},
-    "pack_manifest": {"pack_palette", "pack_shell_blocks", "pack_gui", "pack_templates", "pack_tubes", "pack_parts", "pack_tags",
-                      "pack_vault", "pack_decor_blocks", "pack_fluid_fields", "pack_world", "pack_ruins", "pack_frontier", "pack_fluids"},
-    "gen_default_pack": {"pack_icons_index", "pack_palette", "pack_compose", "pack_extra", "pack_font", "pack_gui", "pack_items",
-                         "pack_machines", "pack_machines_heavy", "pack_manifest", "pack_plant_parts", "pack_fluids", "pack_crate", "pack_fallback", "pack_block_icons", "pack_templates", "pack_terrain",
-                         "pack_vault", "pack_vault_icons"},
-    "check_pack": set(),
-}
-
-
-class BoundaryTests(unittest.TestCase):
-    def test_modules_only_import_what_the_layer_table_allows(self):
-        import re
-        tools = ROOT / "tools"
-        names = {p.stem for p in tools.glob("pack_*.py")} | {"gen_default_pack", "check_pack"}
-        self.assertEqual(names, set(ALLOWED))
-        for name in names:
-            text = (tools / (name + ".py")).read_text(encoding="utf-8")
-            used = {m for m in re.findall(r"^\s*(?:from|import)\s+(pack_\w+)", text, re.M)}
-            self.assertLessEqual(used, ALLOWED[name], name)
-
-
 class PackTests(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())

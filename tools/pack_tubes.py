@@ -80,42 +80,66 @@ def tube_ring(size, tier):
     return c.image()
 
 
+def _fill(c, x0, y0, x1, y1, top, bottom):
+    """Vertical gradient in high detail, a flat fill at 16 pixels."""
+    if c.hd:
+        c.gradient(x0, y0, x1, y1, top, bottom)
+    else:
+        c.rect(x0, y0, x1, y1, top)
+
+
 def tube_rail3d(size, tier):
     """Opaque rail texture for the 3D boxes: black steel with a tier-colored bevel.
-    Every pixel is filled, so thin boxes never show holes."""
+    Every pixel is filled, so thin boxes never show holes. Studs are recessed
+    (dark top, lit lower lip) and the bevel carries a thin specular line."""
     c = Canvas(size)
     shade, light = _rail(tier)
-    c.rect(0, 0, 16, 16, HULL[1])
+    _fill(c, 0, 0, 16, 16, HULL[2], HULL[1])
     c.rect(0, 0, 16, 3, light)
     c.rect(0, 3, 16, 5, shade)
     c.rect(0, 13, 16, 16, HULL[0])
+    if c.hd:
+        c.rect(0, 0.5, 16, 1, _lift(light))
     for x in range(0, 16, 4):
-        c.rect(x, 6, x + 2, 11, HULL[2])
+        c.rect(x, 6, x + 2, 11, HULL[0])
+        c.rect(x, 6.5, x + 2, 10.5, HULL[1])
+        c.rect(x, 10.5, x + 2, 11, HULL[3])
     return c.image()
 
 
+def _lift(color, t=0.4):
+    return tuple(round(v + (255 - v) * t) for v in color[:3]) + (255,)
+
+
 def tube_cube3d(size, ramp, tier):
-    """Opaque core cube texture: steel frame around a glowing window."""
+    """Opaque core cube texture: a steel frame around a recessed glowing window
+    that carries a soft inner glow and one diagonal reflection."""
     c = Canvas(size)
     shade, light = _rail(tier)
     bright = LOOK[tier][2]
-    c.rect(0, 0, 16, 16, HULL[1])
+    _fill(c, 0, 0, 16, 16, HULL[2], HULL[1])
     c.rect(0, 0, 16, 2, light)
     c.rect(0, 14, 16, 16, HULL[0])
     c.rect(0, 0, 2, 16, shade)
     c.rect(14, 0, 16, 16, HULL[0])
-    c.rect(4, 4, 12, 12, HULL[0])
-    c.rect(5, 5, 11, 11, ramp[bright])
+    c.rect(3.5, 3.5, 12.5, 12.5, HULL[0])
+    c.rect(4, 4, 12, 12, HULL[3])
+    c.rect(4, 4, 12, 5, HULL[0])
+    c.rect(4, 4, 5, 12, HULL[0])
+    _fill(c, 5, 5, 11.5, 11.5, ramp[min(4, bright + 1)], ramp[bright])
     c.rect(6, 6, 10, 8, ramp[min(4, bright + 1)])
+    if c.hd:
+        c.line((5.5, 9), (9, 5.5), 0.6, _lift(ramp[min(4, bright + 1)], 0.55))
     c.bloom(0.45, 150)
     return c.image()
 
 
 def tube_glow3d(size, ramp, tier):
-    """Opaque glowing inner line: a flat ramp color with a brighter streak."""
+    """Opaque glowing inner line: a ramp color, brighter along the middle."""
     c = Canvas(size)
     bright = LOOK[tier][2]
     c.rect(0, 0, 16, 16, ramp[bright])
+    _fill(c, 0, 3, 16, 13, ramp[bright], ramp[min(4, bright + 1)])
     c.rect(0, 5, 16, 8, ramp[min(4, bright + 1)])
     return c.image()
 
