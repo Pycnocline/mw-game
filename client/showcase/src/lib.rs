@@ -17,6 +17,7 @@
 //! - [`kiln`]：窑炉分区，多方块窑体加热出料。
 //! - [`plants`]：大型发电设备分区，焚烧炉与汽轮机多方块向发电缓冲出电。
 //! - [`reactors`]：反应堆分区，裂变、富集、等离子涡轮与聚变环。
+//! - [`endgame`]：终局分区，微粒收集器接五档电源，持续产出星际微粒。
 //! - [`vault`]：库网分区，盘架、线路、终端联网。
 //! - [`coverage`]：玩法包与分区的对照检查。
 //! - [`report`]：写出分区坐标说明。
@@ -27,6 +28,7 @@ pub mod apiary;
 pub mod coverage;
 pub mod ctx;
 pub mod disposal;
+pub mod endgame;
 pub mod factory;
 pub mod fauna;
 pub mod fluid_cells;

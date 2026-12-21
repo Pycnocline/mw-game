@@ -138,6 +138,7 @@ fn run() -> Result<bool, String> {
     let mut disks = vault::build(&mut game)?;
     let mut burners = plants::build(&mut game)?;
     let mut atoms = reactors::build(&mut game)?;
+    let mut particles = mw_showcase::endgame::build(&mut game)?;
     lap("zones");
     let (mut big, mods) = mega::build(&mut game, o.mega, mega::WARM_MS)?;
     big.lines.push(mega::census_line(&mut game, &mods));
@@ -203,6 +204,10 @@ fn run() -> Result<bool, String> {
         .lines
         .push(mw_showcase::frequency::verify(&mut game)?);
     collector.lines.push(vacuum::verify(&mut game)?);
+    // 终局分区也要推进游戏时间（一份微粒 300 秒），排在最后。
+    particles
+        .lines
+        .extend(mw_showcase::endgame::verify(&mut game)?);
     lap("verify");
     big.lines
         .extend(mega::sample(&mut game, &mods, 25, "读档后：")?);
@@ -212,7 +217,7 @@ fn run() -> Result<bool, String> {
     drop(game);
     let zones = [
         zone, fluids, bees, yard, ranch, range, field, belt, sorter, router, bin, sink, locked,
-        frequency, collector, oven, foundry, disks, burners, atoms, big,
+        frequency, collector, oven, foundry, disks, burners, atoms, particles, big,
     ];
     let pending: Vec<String> = cov
         .pending

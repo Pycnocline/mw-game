@@ -160,8 +160,15 @@ fn recipe_split_follows_machine_families() {
             want_mapped.insert(format!("{fam}_t{t}"));
         });
     }
-    // 终局包的两台配方机器（不在机器壳分片里，方块由终局分片登记）。
-    want_mapped.extend(["dense_compressor", "star_fuel_synthesizer"].map(String::from));
+    // 终局包的两台配方机器与微粒收集器（不在机器壳分片里，方块由终局分片登记）。
+    want_mapped.extend(
+        [
+            "dense_compressor",
+            "star_fuel_synthesizer",
+            "particle_collector",
+        ]
+        .map(String::from),
+    );
     assert_eq!(mapped_shell_keys(), want_mapped.into_iter().collect());
 }
 
@@ -261,11 +268,11 @@ fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
     let c = Content::load_shell(&items, &recipes, &old).unwrap();
     // 跳过的恰为映射里的 58 台壳：38 台加工机、2 块光伏、2 块电池，洁净车间 4、装配线 5，
     // 再加无配方口 5 个；电缆与二档冷却器旧表已有。
-    // 38 = 原 26 台，加洗选机 4、分离机 4、熔炉 2、冷却器 3 至 4 档 2 台；再加终局两台（致密压缩机、星核燃料合成器）。
+    // 38 = 原 26 台，加洗选机 4、分离机 4、熔炉 2、冷却器 3 至 4 档 2 台；再加终局三台（致密压缩机、星核燃料合成器、微粒收集器）。
     // 再加一档离心机（蜂巢离心）1 台，农业物品机器 4 台（锯木台、晾晒架、纺车、织机）。
     assert_eq!(
         c.skipped_blocks().len(),
-        38 + 2 + 2 + 5 + 5 + 5 + 4 + 6 + 2 + 1 + 4 + 10
+        38 + 2 + 2 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 10
     );
 }
 

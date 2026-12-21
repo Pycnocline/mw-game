@@ -557,6 +557,7 @@ dependencies = [
  "mw-logistics",
  "mw-machine",
  "mw-mod-camera",
+ "mw-mod-endgame-site",
  "mw-mod-factory",
  "mw-mod-fluidfield",
  "mw-mod-logistics",
@@ -880,6 +881,17 @@ dependencies = [
  "mw-endgame-grid",
  "mw-power",
  "mw-runtime",
+]
+
+[[package]]
+name = "mw-mod-endgame-site"
+version = "0.2.0"
+dependencies = [
+ "mw-endgame-grid",
+ "mw-machine",
+ "mw-power",
+ "mw-runtime",
+ "mw-world",
 ]
 
 [[package]]

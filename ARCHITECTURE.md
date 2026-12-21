@@ -109,6 +109,7 @@
 - `mw-mod-vault` 是库网、盘架、存储介质与访问权限接线模块，在 `mw-runtime` 中管理通道拓扑、盘架插拔、优先存取、`VaultChanged` 事件与容灾守恒。
 - `mw-mod-thermal` 是锅炉、汽轮机、燃料与可再生发电接线模块，在 `mw-runtime` 中推进锅炉升温产汽、汽轮机发电与转子磨损、风光可再生发电及 `ThermalGenerated` 事件。
 - `mw-mod-powerplant` 是大型多方块发电设备（大型焚烧炉等）的接线模块：结构蓝图在 `mw-structure::power_plants`，成形后这里按游戏时间运转，把每个能量口经 `mw_machine::Factory::set_site_terminals` 登记成电网发电源，口是普通工场机器（管线照常接），存档按控制器位置记设备状态与发电缓冲。不依赖 `mw-runtime` 与其他接线模块，由 `mw-factory-host` 在结构识别之后驱动，单机与服务端共用。
+- `mw-mod-endgame-site` 是终局设备在工场里的站点接线模块，目前接微粒收集器：收集器方块同时是一台无配方的单格机器（输出缓冲供管线与窗口）和电网里的五档负载端子（零容量储能当锚点，与大型发电设备的负载口同法），每个收集单元 `mw-endgame-grid::CollectorUnit` 满额拿到电才走进度，产出由 `mw-factory-host` 在每次推进之后搬进机器输出缓冲，缓冲满了单元攒到上限就停止申请电，存档按方块位置记单元并推进到存档时刻。只依赖 `mw-endgame-grid`、`mw-machine`、`mw-power`、`mw-world` 与 `mw-runtime`（清单），不引用宿主与别的接线模块；单机与服务端两个驱动入口都经 `mw-factory-host::FactoryState` 接入。分层储能塔、解析炉、催化熔炉与恒星熔炉尚未接线。
 - `mw-mod-gridstore` 是储能柜、抽水蓄能与输电接线模块，在 `mw-runtime` 中运行储能充放调度、水头调峰、输电容量校验、电力仪表计量与 `GridStoreDispatched` 事件。
 - `mw-mod-research` 是研究解锁图与能级成长接线模块，在 `mw-runtime` 中托管研究拓扑加载、研究台队列与样品扣料、算力按刻推进、能级门禁校验及 `ResearchUnlocked` 事件。
 - `mw-mod-diet` 是饮食与厨房协同接线模块，在 `mw-runtime` 中驱动玩家饥饿与四类营养时间衰减、菜品多样性阶梯加成、本地厨房原子规划扣料与 `MealEaten`/`DishCooked` 事件。

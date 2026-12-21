@@ -20,6 +20,7 @@ pub const COVERED: &[&str] = &[
     "fluidfield",
     "structure",
     "vault",
+    "endgame",
 ];
 
 /// 解析暂缓清单为 标识 → 原因。
