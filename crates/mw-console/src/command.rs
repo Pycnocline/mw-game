@@ -45,6 +45,9 @@ pub enum ConsoleCommand {
         item: String,
         keep_at_least: u64,
         keep_at_most: Option<u64>,
+        /// 维持库存的调度节点坐标；缺省表示不指定。
+        #[serde(default)]
+        node: Option<[i32; 3]>,
     },
     SetAlertSubscription {
         rule: u32,

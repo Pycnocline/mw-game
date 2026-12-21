@@ -25,6 +25,6 @@ pub use command::{CommandSink, Refusal};
 pub use demo::DemoMap;
 pub use gateway::{Gateway, GatewayError, Paired};
 pub use map::{MapProvider, MapService, Served, TileUpdate};
-pub use mw_console::{ConsoleCommand, Envelope, Role, Scope};
+pub use mw_console::{ConsoleCommand, Envelope, RiskCtx, Role, Scope};
 pub use server::{serve, serve_until, serve_with, ServeConfig, Services};
 pub use source::{FileSource, ViewSource};

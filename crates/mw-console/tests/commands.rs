@@ -52,6 +52,7 @@ fn exhaustive_command_roles_and_roundtrips() {
                 item: "gear".into(),
                 keep_at_least: 15,
                 keep_at_most: Some(20),
+                node: None,
             },
             Manage,
         ),
@@ -173,6 +174,7 @@ fn confirmation_thresholds() {
         item: "gear".into(),
         keep_at_least: 5,
         keep_at_most: None,
+        node: None,
     };
     assert_eq!(risk(&target, &ctx), Risk::Normal);
     ctx.target_triggers_orders = true;

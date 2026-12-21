@@ -4,7 +4,7 @@
 //! 校验和账本；选配方走 `Industry::set_machine_recipe`，与机器窗口同一入口。网关线程等游戏线程的结果最多 [`WAIT`]，所以网页收到的
 //! 回执就是游戏规则的真实结果。
 
-use mw_console_gateway::{CommandSink, ConsoleCommand, Envelope, Refusal, Role, Scope};
+use mw_console_gateway::{CommandSink, ConsoleCommand, Envelope, Refusal, RiskCtx, Role, Scope};
 use mw_play::VoxelGame;
 use mw_world::BlockPos;
 #[cfg(feature = "factory")]
@@ -39,6 +39,11 @@ enum Action {
     Recipe {
         at: BlockPos,
         recipe: Option<u32>,
+    },
+    Target {
+        node: BlockPos,
+        item: String,
+        keep: u32,
     },
 }
 
@@ -83,7 +88,40 @@ fn execute(game: &mut VoxelGame, job: &Job) -> Result<Value, String> {
             .set_machine_recipe(*at, *recipe)
             .map(|()| json!({"at": [at.x, at.y, at.z], "recipe": recipe}))
             .map_err(|_| "recipe_refused".to_owned()),
+        Action::Target { node, item, keep } => set_target(game, *node, item, *keep),
     }
+}
+
+/// 维持目标落成节点上的维持模块：已有这种物品的就换掉，换失败则装回原来的。
+#[cfg(feature = "factory")]
+fn set_target(
+    game: &mut VoxelGame,
+    node: BlockPos,
+    item: &str,
+    keep: u32,
+) -> Result<Value, String> {
+    if !game.is_route_node(node) {
+        return Err("not_a_route_node".to_owned());
+    }
+    let prefix = format!("route:add:maintain:{item}:");
+    let lines = game.pipe_config(node);
+    let adds: Vec<&String> = lines
+        .iter()
+        .filter(|l| l.starts_with("route:add:"))
+        .collect();
+    let old = adds.iter().position(|l| l.starts_with(&prefix));
+    let old_line = old.map(|i| adds[i].clone());
+    if let Some(i) = old {
+        game.configure_pipe(node, &format!("route:del:{i}"))?;
+    }
+    let spec = format!("{prefix}{keep}");
+    if let Err(e) = game.configure_pipe(node, &spec) {
+        if let Some(line) = old_line {
+            let _ = game.configure_pipe(node, &line);
+        }
+        return Err(e);
+    }
+    Ok(json!({"node": [node.x, node.y, node.z], "item": item, "keep_at_least": keep}))
 }
 
 #[cfg(not(feature = "factory"))]
@@ -104,6 +142,14 @@ fn valid_key(k: &str) -> bool {
 impl CommandSink for OrderSink {
     fn role(&self, account: u64, scope: Scope) -> Option<Role> {
         (account == self.account && scope.team == 1 && scope.base == 1).then_some(Role::Manage)
+    }
+
+    /// 维持目标低于库存时会自动下单，宿主不预先推算，一律要求确认。
+    fn risk_ctx(&self, e: &Envelope) -> RiskCtx {
+        RiskCtx {
+            target_triggers_orders: matches!(e.cmd, ConsoleCommand::SetTarget { .. }),
+            ..RiskCtx::default()
+        }
     }
 
     fn apply(&self, e: &Envelope) -> Result<Value, Refusal> {
@@ -131,6 +177,28 @@ impl CommandSink for OrderSink {
                 at: BlockPos::new(*x, *y, *z),
                 recipe: *recipe,
             },
+            ConsoleCommand::SetTarget {
+                item,
+                keep_at_least,
+                keep_at_most,
+                node,
+            } => {
+                let Some([x, y, z]) = *node else {
+                    return Err(refuse("node_required"));
+                };
+                if keep_at_most.is_some() {
+                    return Err(refuse("keep_at_most_unsupported"));
+                }
+                if !valid_key(item) {
+                    return Err(refuse("bad_item"));
+                }
+                let keep = u32::try_from(*keep_at_least).map_err(|_| refuse("bad_target"))?;
+                Action::Target {
+                    node: BlockPos::new(x, y, z),
+                    item: item.clone(),
+                    keep,
+                }
+            }
             _ => return Err(refuse("not_supported")),
         };
         let (reply, wait) = channel();
