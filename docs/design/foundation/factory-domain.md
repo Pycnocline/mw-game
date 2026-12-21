@@ -63,7 +63,7 @@ pub enum FactoryOp {
 | F3d-2a（已合 #1464） | 服务端命令 tag 18 的编码与执行（先日志后提交） | F3d-1 |
 | F3d-2b | `MWF1` 窗口视图查询：`mw-factory-host::MachineWindow`（物品用稳定键，单机与联机共用）与服务端、客户端查询 | F3d-2a |
 | F3d-3 | 客户端发令与窗口 | F3d-2b |
-| F3e | 底座箱子作为物流端点：`Chest` 操作与每刻生成 | F3c |
+| F3e | 底座箱子作为物流端点。原设想的“箱子镜像入日志”无法保证管线在途货物的一致，改为等[按刻输入日志](tick-input-log.md)的 T4 后接入 | F3c、T4 |
 | F3f | 额外维度的工厂（`DimSlot.factory`、`dim_build` 读、`save_extra_dims` 写、日志域名 `@维度`） | F3c |
 
 每步保持单机行为不变、带服务端测试；崩溃重放用 `tests/live_journal.rs` 的做法加一条“放入机器后崩溃”的集成测试。
