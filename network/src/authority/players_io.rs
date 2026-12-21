@@ -1,10 +1,11 @@
-//! 玩家分片的读取与随世界批次预写。
+//! 玩家分片的读取与随世界批次预写。后端由世界自己声明：绑定了玩家数据库就用它，否则用文件分片。
 
 use super::state::AuthorityState;
 use crate::save_read::block_registry;
-use anyhow::{anyhow, Context, Result};
-use mw_player_store::{LocalPlayers, PlayerError, PlayerState, PlayerStore};
-use mw_save::DirStore;
+use anyhow::{anyhow, ensure, Context, Result};
+use mw_items::ItemRegistry;
+use mw_player_store::{LocalPlayers, PlayerError, PlayerState, PlayerStore, BACKEND_DOMAIN};
+use mw_save::{ChunkStore, DirStore, StateStore};
 use mw_session::PlayerId;
 
 impl AuthorityState {
@@ -60,13 +61,11 @@ impl AuthorityState {
         let names = self.block_names.iter().skip(1).map(String::as_str);
         let reg = block_registry(std::iter::once("base:air").chain(names))?;
         let mut store = DirStore::open_readonly(&self.save_dir, &reg)?;
-        match LocalPlayers::open(&mut store, self.players.registry()) {
-            Ok(local) => local
-                .load(player)
-                .map_err(|e| anyhow!("player shard unavailable: {e}")),
+        match load(&mut store, self.players.registry(), player) {
+            Ok(state) => Ok(state),
             // 旧布局没有代文件，无法保存玩家分片，只能按新玩家处理。
             Err(PlayerError::WrongBatch) => Ok(None),
-            Err(e) => Err(anyhow!("player index unavailable: {e}")),
+            Err(e) => Err(anyhow!("player shard unavailable: {e}")),
         }
     }
 
@@ -104,8 +103,111 @@ pub(super) fn stage_players(
         return Ok(Vec::new());
     };
     let changes: Vec<_> = dirty.iter().map(|(s, _)| s.clone()).collect();
-    LocalPlayers::open(store, st.players.registry())
-        .and_then(|local| local.stage(base, &changes))
-        .context("player shard stage")?;
+    stage(store, st.players.registry(), base, &changes).context("player shard stage")?;
     Ok(dirty)
+}
+
+fn bound(store: &mut DirStore) -> Result<bool, PlayerError> {
+    Ok(store.read_state(BACKEND_DOMAIN)?.is_some())
+}
+
+fn load(
+    store: &mut DirStore,
+    items: &ItemRegistry,
+    player: PlayerId,
+) -> Result<Option<PlayerState>, PlayerError> {
+    if bound(store)? {
+        database::load(store, items, player)
+    } else {
+        LocalPlayers::open(store, items)?.load(player)
+    }
+}
+
+fn stage(
+    store: &mut DirStore,
+    items: &ItemRegistry,
+    base: u64,
+    changes: &[PlayerState],
+) -> Result<(), PlayerError> {
+    if bound(store)? {
+        database::stage(store, items, base, changes)
+    } else {
+        LocalPlayers::open(store, items)?.stage(base, changes)
+    }
+}
+
+#[cfg(feature = "player-db")]
+mod database {
+    use super::*;
+    use mw_player_db::PlayerDb;
+    use mw_player_store::BlobPlayers;
+
+    pub(super) fn load(
+        store: &mut DirStore,
+        items: &ItemRegistry,
+        player: PlayerId,
+    ) -> Result<Option<PlayerState>, PlayerError> {
+        let mut db = PlayerDb::open(store)?;
+        BlobPlayers::open(store, items, &mut db)?.load(player)
+    }
+
+    pub(super) fn stage(
+        store: &mut DirStore,
+        items: &ItemRegistry,
+        base: u64,
+        changes: &[PlayerState],
+    ) -> Result<(), PlayerError> {
+        let mut db = PlayerDb::open(store)?;
+        BlobPlayers::open(store, items, &mut db)?.stage(base, changes)
+    }
+
+    pub(super) fn bind(store: &mut DirStore) -> Result<(), PlayerError> {
+        PlayerDb::open(store).map(drop)
+    }
+}
+
+/// 不带数据库后端的构建：绑定了数据库的世界一律拒绝，不能退回文件分片另写一份。
+#[cfg(not(feature = "player-db"))]
+mod database {
+    use super::*;
+
+    fn missing() -> PlayerError {
+        PlayerError::Invalid("本构建不带玩家数据库".into())
+    }
+
+    pub(super) fn load(
+        _: &mut DirStore,
+        _: &ItemRegistry,
+        _: PlayerId,
+    ) -> Result<Option<PlayerState>, PlayerError> {
+        Err(missing())
+    }
+
+    pub(super) fn stage(
+        _: &mut DirStore,
+        _: &ItemRegistry,
+        _: u64,
+        _: &[PlayerState],
+    ) -> Result<(), PlayerError> {
+        Err(missing())
+    }
+
+    pub(super) fn bind(_: &mut DirStore) -> Result<(), PlayerError> {
+        Err(missing())
+    }
+}
+
+/// 让一个还没有玩家分片的世界改用本地数据库保存玩家。停服时执行；已经绑定则只核对。
+pub fn enable_player_db(dir: &std::path::Path) -> Result<()> {
+    let save =
+        crate::save_read::load_consistent_save(dir, &Default::default(), &Default::default())?;
+    let mut store = DirStore::open(dir, &save.blocks)?;
+    ensure!(
+        store.generation().is_some(),
+        "旧布局的世界不能绑定玩家数据库"
+    );
+    store.begin_batch();
+    database::bind(&mut store)?;
+    store.flush()?;
+    Ok(())
 }

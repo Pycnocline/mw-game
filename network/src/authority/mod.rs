@@ -89,6 +89,7 @@ mod pack_wire;
 mod packs;
 mod players;
 mod players_io;
+pub use players_io::enable_player_db;
 mod policy;
 mod policy_log;
 mod pool;
