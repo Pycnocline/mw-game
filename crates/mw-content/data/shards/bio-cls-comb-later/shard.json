@@ -1,0 +1,819 @@
+{
+ "group": "bio-cls-comb-later",
+ "entries": [
+  {
+   "id": "base:comb_frost",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "dominance": "recessive",
+    "center": {
+     "temp": 0,
+     "humid": 1
+    },
+    "comb_milli": 300,
+    "origin": {
+     "kind": "wild",
+     "source": "寒地野蜂巢"
+    },
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:comb_frost",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:ice_shard",
+        8
+       ],
+       [
+        "base:beeswax",
+        1
+       ]
+      ],
+      "unit": "quarter",
+      "machine": "base:centrifuge_t1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:comb_marsh",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "dominance": "dominant",
+    "center": {
+     "temp": 2,
+     "humid": 2
+    },
+    "comb_milli": 300,
+    "origin": {
+     "kind": "wild",
+     "source": "湿地野蜂巢"
+    },
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:comb_marsh",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:peat",
+        2
+       ],
+       [
+        "base:beeswax",
+        1
+       ]
+      ],
+      "unit": "quarter",
+      "machine": "base:centrifuge_t1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:comb_deep",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "dominance": "recessive",
+    "center": {
+     "temp": 1,
+     "humid": 1
+    },
+    "comb_milli": 250,
+    "propolis_milli": 80,
+    "origin": {
+     "kind": "wild",
+     "source": "深层野蜂巢"
+    },
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:comb_deep",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:produce_shroom",
+        4
+       ],
+       [
+        "base:propolis",
+        1
+       ]
+      ],
+      "unit": "quarter",
+      "machine": "base:centrifuge_t1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:comb_sugar",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "dominance": "dominant",
+    "center": {
+     "temp": 3,
+     "humid": 1
+    },
+    "comb_milli": 300,
+    "origin": {
+     "kind": "mutation",
+     "parents": [
+      "原野",
+      "花蜜"
+     ],
+     "chance_bp": 1200
+    },
+    "conds": [
+     {
+      "humid_at_least": 1
+     }
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:comb_sugar",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:sugar",
+        4
+       ],
+       [
+        "base:beeswax",
+        1
+       ]
+      ],
+      "unit": "quarter",
+      "machine": "base:centrifuge_t1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:comb_milk",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "dominance": "dominant",
+    "center": {
+     "temp": 1,
+     "humid": 2
+    },
+    "comb_milli": 300,
+    "origin": {
+     "kind": "mutation",
+     "parents": [
+      "林荫",
+      "花蜜"
+     ],
+     "chance_bp": 1000
+    },
+    "conds": [
+     {
+      "humid_at_least": 2
+     }
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:comb_milk",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:milk",
+        2
+       ],
+       [
+        "base:beeswax",
+        1
+       ]
+      ],
+      "unit": "quarter",
+      "machine": "base:centrifuge_t1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:comb_wax",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "dominance": "recessive",
+    "center": {
+     "temp": 2,
+     "humid": 1
+    },
+    "comb_milli": 350,
+    "origin": {
+     "kind": "mutation",
+     "parents": [
+      "base:comb_sugar",
+      "base:comb_milk"
+     ],
+     "chance_bp": 900
+    },
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:comb_wax",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:beeswax",
+        4
+       ]
+      ],
+      "unit": "quarter",
+      "machine": "base:centrifuge_t1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:comb_fruit",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "dominance": "dominant",
+    "center": {
+     "temp": 2,
+     "humid": 1
+    },
+    "comb_milli": 300,
+    "origin": {
+     "kind": "mutation",
+     "parents": [
+      "base:comb_sugar",
+      "林荫"
+     ],
+     "chance_bp": 900
+    },
+    "conds": [
+     {
+      "near": "base:leaves_fruit",
+      "radius": 4
+     }
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:comb_fruit",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:fruit_puree",
+        2
+       ],
+       [
+        "base:beeswax",
+        1
+       ]
+      ],
+      "unit": "quarter",
+      "machine": "base:centrifuge_t1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:comb_seed",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "dominance": "dominant",
+    "center": {
+     "temp": 2,
+     "humid": 0
+    },
+    "comb_milli": 250,
+    "origin": {
+     "kind": "mutation",
+     "parents": [
+      "base:comb_sugar",
+      "原野"
+     ],
+     "chance_bp": 900
+    },
+    "conds": [
+     {
+      "near": "base:crop_stick",
+      "radius": 4
+     }
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:comb_seed",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:seed_bag_wild",
+        1
+       ],
+       [
+        "base:beeswax",
+        1
+       ]
+      ],
+      "unit": "quarter",
+      "machine": "base:centrifuge_t1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:comb_compost",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "dominance": "recessive",
+    "center": {
+     "temp": 3,
+     "humid": 1
+    },
+    "comb_milli": 300,
+    "origin": {
+     "kind": "mutation",
+     "parents": [
+      "base:comb_milk",
+      "原野"
+     ],
+     "chance_bp": 800
+    },
+    "conds": [
+     {
+      "near": "base:composter",
+      "radius": 4
+     }
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:comb_compost",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:fertilizer",
+        1
+       ],
+       [
+        "base:beeswax",
+        1
+       ]
+      ],
+      "unit": "quarter",
+      "machine": "base:centrifuge_t1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:comb_bone",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "dominance": "recessive",
+    "center": {
+     "temp": 1,
+     "humid": 0
+    },
+    "comb_milli": 250,
+    "origin": {
+     "kind": "mutation",
+     "parents": [
+      "base:comb_milk",
+      "base:comb_compost"
+     ],
+     "chance_bp": 700
+    },
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:comb_bone",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:bone_meal",
+        2
+       ],
+       [
+        "base:beeswax",
+        1
+       ]
+      ],
+      "unit": "quarter",
+      "machine": "base:centrifuge_t1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:comb_oil",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "dominance": "recessive",
+    "center": {
+     "temp": 2,
+     "humid": 1
+    },
+    "comb_milli": 250,
+    "origin": {
+     "kind": "mutation",
+     "parents": [
+      "base:comb_seed",
+      "base:comb_fruit"
+     ],
+     "chance_bp": 700
+    },
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:comb_oil",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:plant_oil",
+        2
+       ],
+       [
+        "base:beeswax",
+        1
+       ]
+      ],
+      "unit": "quarter",
+      "machine": "base:centrifuge_t1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:comb_ferment",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "dominance": "recessive",
+    "center": {
+     "temp": 3,
+     "humid": 2
+    },
+    "comb_milli": 250,
+    "origin": {
+     "kind": "mutation",
+     "parents": [
+      "base:comb_fruit",
+      "base:comb_sugar"
+     ],
+     "chance_bp": 700
+    },
+    "conds": [
+     {
+      "tank_has": "base:fluid_ethanol",
+      "parts": 1,
+      "consumed": true
+     }
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:comb_ferment",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:fluid_ethanol",
+        2
+       ],
+       [
+        "base:beeswax",
+        1
+       ]
+      ],
+      "unit": "quarter",
+      "machine": "base:centrifuge_t1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:comb_amber",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "dominance": "recessive",
+    "center": {
+     "temp": 3,
+     "humid": 2
+    },
+    "comb_milli": 250,
+    "origin": {
+     "kind": "mutation",
+     "parents": [
+      "base:comb_wax",
+      "林荫"
+     ],
+     "chance_bp": 700
+    },
+    "conds": [
+     {
+      "near": "base:log_resin",
+      "radius": 4
+     }
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:comb_amber",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:resin",
+        2
+       ],
+       [
+        "base:beeswax",
+        1
+       ]
+      ],
+      "unit": "quarter",
+      "machine": "base:centrifuge_t1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:comb_silk",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "dominance": "recessive",
+    "center": {
+     "temp": 2,
+     "humid": 1
+    },
+    "comb_milli": 200,
+    "origin": {
+     "kind": "mutation",
+     "parents": [
+      "base:comb_wax",
+      "base:comb_compost"
+     ],
+     "chance_bp": 600
+    },
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:comb_silk",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:silk_thread",
+        4
+       ],
+       [
+        "base:beeswax",
+        1
+       ]
+      ],
+      "unit": "quarter",
+      "machine": "base:centrifuge_t1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:comb_dye_red",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "dominance": "recessive",
+    "center": {
+     "temp": 2,
+     "humid": 1
+    },
+    "comb_milli": 250,
+    "origin": {
+     "kind": "mutation",
+     "parents": [
+      "base:comb_fruit",
+      "base:comb_seed"
+     ],
+     "chance_bp": 500
+    },
+    "conds": [
+     {
+      "near": "base:flower_red",
+      "radius": 4
+     }
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:comb_dye_red",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dye_red",
+        4
+       ]
+      ],
+      "unit": "quarter",
+      "machine": "base:centrifuge_t1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:comb_dye_yellow",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "dominance": "recessive",
+    "center": {
+     "temp": 2,
+     "humid": 1
+    },
+    "comb_milli": 250,
+    "origin": {
+     "kind": "mutation",
+     "parents": [
+      "base:comb_fruit",
+      "base:comb_seed"
+     ],
+     "chance_bp": 500
+    },
+    "conds": [
+     {
+      "near": "base:flower_yellow",
+      "radius": 4
+     }
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:comb_dye_yellow",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dye_yellow",
+        4
+       ]
+      ],
+      "unit": "quarter",
+      "machine": "base:centrifuge_t1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:comb_dye_blue",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "dominance": "recessive",
+    "center": {
+     "temp": 2,
+     "humid": 1
+    },
+    "comb_milli": 250,
+    "origin": {
+     "kind": "mutation",
+     "parents": [
+      "base:comb_fruit",
+      "base:comb_seed"
+     ],
+     "chance_bp": 500
+    },
+    "conds": [
+     {
+      "near": "base:flower_blue",
+      "radius": 4
+     }
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:comb_dye_blue",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dye_blue",
+        4
+       ]
+      ],
+      "unit": "quarter",
+      "machine": "base:centrifuge_t1"
+     }
+    ]
+   }
+  }
+ ]
+}
