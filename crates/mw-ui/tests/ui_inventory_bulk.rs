@@ -70,34 +70,6 @@ fn shift_double_click_moves_every_stack_of_the_same_item() {
 }
 
 #[test]
-fn spread_and_clear_buttons_rearrange_the_crafting_grid() {
-    let w = world();
-    let d = Data {
-        items: &w.items,
-        recipes: &w.recipes,
-    };
-    let (mut ui, mut p) = (Ui::new(SIZE, Settings::default()), PlayerInv::new());
-    ui.open_inventory(false);
-    // 合成格在玩家状态里，行宽 3：随身 2×2 的右下格是第 4 格。
-    p.grid.set(0, Some(stack(&w, "log", 7)));
-    p.grid.set(4, Some(stack(&w, "log", 2)));
-    let at = |ui: &mut Ui, p: &mut PlayerInv, x: f32, y: f32| {
-        ui.event(&UiEvent::Move { x, y }, &d, p, None);
-        press(ui, &d, p, Button::Left, false);
-        release(ui, &d, p, Button::Left);
-    };
-    // 按钮在合成格左侧：取第 0 格的位置往左，再用布局给的位置。
-    let r = slot_rect(&ui, Region::Grid, 0);
-    let (sx, sy) = (r.x - 40.0, r.y + 8.0);
-    at(&mut ui, &mut p, sx, sy);
-    assert_eq!(p.grid.get(0).map(|x| x.count), Some(5));
-    assert_eq!(p.grid.get(4).map(|x| x.count), Some(4));
-    at(&mut ui, &mut p, sx, sy + 24.0);
-    assert!(p.grid.slots().iter().all(|c| c.is_none()));
-    assert_eq!(p.inv.count(w.items.id("log").unwrap()), 9);
-}
-
-#[test]
 fn f_swaps_hands_and_the_offhand_slot_takes_items() {
     let w = world();
     let d = Data {

@@ -163,7 +163,7 @@ fn the_bag_tab_shows_the_normal_inventory_and_escape_closes() {
     ui.draw(&d, &p, None, &mut list);
     let texts: Vec<&str> = list.texts().collect();
     assert!(
-        texts.contains(&"背带与增容核") && texts.contains(&"背包"),
+        texts.contains(&"合成") && texts.contains(&"背包"),
         "{texts:?}"
     );
     let acts = ui.event(&UiEvent::Key(mw_ui::Key::Escape), &d, &mut p, None);

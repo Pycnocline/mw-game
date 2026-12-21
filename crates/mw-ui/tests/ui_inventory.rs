@@ -142,7 +142,9 @@ fn inventory_layout_is_inside_screen_and_slots_do_not_overlap() {
                 assert!(apart, "格子重叠 {a:?} {b:?}");
             }
         }
-        assert_eq!(rects.len(), 36 + dim * dim + 1 + 5 + 1 + 1 + 6);
+        // 装备槽、副手和饰品只在随身界面，工作台界面只放合成。
+        let equipment = if dim == 2 { 5 + 1 + 1 + 6 } else { 0 };
+        assert_eq!(rects.len(), 36 + dim * dim + 1 + equipment);
     }
 }
 

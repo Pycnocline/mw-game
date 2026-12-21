@@ -29,12 +29,16 @@ ui.creative.tab.bag = Bag
 
 ui.inv.personal = Inventory
 ui.inv.workbench = Workbench
-ui.inv.spread = Spread
-ui.inv.clear = Clear
-ui.inv.upgrades = Harness & Cores
+ui.inv.strap_slot = Strap slot
+ui.inv.core_slot = Core slot
 ui.inv.back = Back Pack
 ui.inv.offhand = Offhand
 ui.inv.trinkets = Trinkets
+ui.inv.trinket.head = Head trinket
+ui.inv.trinket.necklace = Necklace
+ui.inv.trinket.ring = Ring
+ui.inv.trinket.belt = Belt
+ui.inv.trinket.charm = Charm
 
 ui.machine.sort = Sort
 ui.machine.recipe_auto = Auto
