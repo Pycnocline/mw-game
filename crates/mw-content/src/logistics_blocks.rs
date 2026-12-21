@@ -103,11 +103,20 @@ pub fn later_blocks() -> Vec<LogisticsBlock> {
         for e in shard.entries.iter().filter(|e| e.kind == "block") {
             let key = e.id.strip_prefix("base:").unwrap_or(&e.id);
             if out.iter().all(|b| b.key != key) {
-                out.push(block(key.to_owned(), LogisticsLook::Shell));
+                out.push(block(key.to_owned(), later_look(key)));
             }
         }
     }
     out
+}
+
+/// 后期分组里已经接上运转的方块外观；其余仍是占位整格。
+fn later_look(key: &str) -> LogisticsLook {
+    match key {
+        "chest_display" | "chest_blast" => LogisticsLook::Chest,
+        "tank_blast" => LogisticsLook::Tank,
+        _ => LogisticsLook::Shell,
+    }
 }
 
 /// 把物流方块追加到方块表末尾，返回新登记的编号。表里已有的同名方块跳过。

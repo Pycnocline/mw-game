@@ -12,7 +12,7 @@ use std::sync::{Arc, RwLock};
 pub const CHEST_SLOTS: usize = 27;
 
 /// 箱子方块名与格数。`base:warehouse` 仅在工厂包登记了该方块时才会生效。
-pub(crate) const CHEST_KINDS: [(&str, usize); 7] = [
+pub(crate) const CHEST_KINDS: [(&str, usize); 9] = [
     ("base:chest", CHEST_SLOTS),
     ("base:chest_copper", 36),
     ("base:chest_iron", 54),
@@ -21,6 +21,9 @@ pub(crate) const CHEST_KINDS: [(&str, usize); 7] = [
     ("base:chest_t2", 54),
     ("base:chest_t3", 72),
     ("base:warehouse", 72),
+    // 后期容器：展示箱 24 格、防爆柜 54 格（分片 logistics-misc-later）。
+    ("base:chest_display", 24),
+    ("base:chest_blast", 54),
 ];
 
 /// 与背包共用同一种物品栈，附加数据只在本世界的表内比较。
