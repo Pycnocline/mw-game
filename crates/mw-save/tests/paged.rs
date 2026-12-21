@@ -3,8 +3,9 @@
 mod background_common;
 use background_common::temp;
 use mw_save::paged::{is_page_directory, read_paged, write_paged, PageLedger, MAX_PAGE_BYTES};
-use mw_save::{DirStore, StateStore, WorldMeta};
-use mw_world::BlockRegistry;
+use mw_save::paged_entries::{read_entries, write_entries};
+use mw_save::{encode_entries, DirStore, StateStore, WorldMeta};
+use mw_world::{BlockPos, BlockRegistry};
 use std::path::Path;
 
 struct NoBlocks;
@@ -80,5 +81,39 @@ fn oversized_page_is_rejected_before_anything_changes() {
     store.end_group(opened, false).unwrap();
     assert_eq!(store.generation(), generation);
     assert_eq!(load(&mut store).len(), 1);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn block_entries_rewrite_only_the_touched_region() {
+    let dir = temp("paged-entries");
+    let mut store = open(&dir);
+    let mut ledger = PageLedger::default();
+    let mut entries: Vec<(BlockPos, Vec<u8>)> = (0..200)
+        .map(|i| (BlockPos::new(i * 40 - 4000, 0, 0), vec![1; 4]))
+        .collect();
+    let n = write_entries(&mut store, "machines", entries.clone(), &mut ledger).unwrap();
+    assert_eq!(n, 200);
+    entries[7].1 = vec![2; 4];
+    assert_eq!(
+        write_entries(&mut store, "machines", entries.clone(), &mut ledger).unwrap(),
+        1
+    );
+    entries.remove(9);
+    assert_eq!(
+        write_entries(&mut store, "machines", entries.clone(), &mut ledger).unwrap(),
+        0
+    );
+    drop(store);
+    let mut store = open(&dir);
+    let mut fresh = PageLedger::default();
+    let bytes = read_entries(&mut store, "machines", &mut fresh)
+        .unwrap()
+        .unwrap();
+    assert_eq!(bytes, encode_entries(&entries));
+    assert_eq!(
+        write_entries(&mut store, "machines", entries, &mut fresh).unwrap(),
+        0
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }

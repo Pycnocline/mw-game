@@ -17,8 +17,6 @@ const VERSION: u8 = 1;
 
 /// Domain for machine inventories, orders and running batches.
 pub const MACHINES_DOMAIN: &str = "machines";
-/// Domain for generator fuel and storage charge.
-pub const POWER_DOMAIN: &str = "power-blocks";
 
 fn put_items(w: &mut Writer, names: &dyn ItemNames, items: &[(ItemId, u32)]) {
     let known: Vec<_> = items
@@ -211,23 +209,7 @@ impl Persist for MachinesSave<'_> {
     }
 
     fn save_state(&self) -> Vec<u8> {
-        let f = &*self.factory;
-        let mut entries: Vec<(BlockPos, Vec<u8>)> = f
-            .machines
-            .positions()
-            .into_iter()
-            .filter_map(|pos| {
-                let id = f.machines.machine_at(pos)?;
-                let state = f.plant.machine_state(id);
-                Some((pos, encode_machine(&state, self.names)))
-            })
-            .collect();
-        entries.extend(
-            f.machines
-                .parked()
-                .map(|(p, s)| (*p, encode_machine(s, self.names))),
-        );
-        encode_entries(&entries)
+        encode_entries(&self.entries())
     }
 
     fn load_state(&mut self, bytes: &[u8]) -> Result<(), String> {
@@ -245,46 +227,25 @@ impl Persist for MachinesSave<'_> {
     }
 }
 
-/// Saves generator fuel and storage charge, by block position.
-pub struct PowerSave<'a> {
-    pub factory: &'a mut Factory,
-}
-
-impl Persist for PowerSave<'_> {
-    fn domain(&self) -> &'static str {
-        POWER_DOMAIN
-    }
-
-    fn save_state(&self) -> Vec<u8> {
+impl MachinesSave<'_> {
+    /// 每台机器一条 `(位置, 状态字节)`，含停放的。
+    pub(crate) fn entries(&self) -> Vec<(BlockPos, Vec<u8>)> {
         let f = &*self.factory;
         let mut entries: Vec<(BlockPos, Vec<u8>)> = f
-            .power
-            .energy_levels(f.plant.grid())
+            .machines
+            .positions()
             .into_iter()
-            .map(|(p, e)| (p, Writer::new().u8(VERSION).u64(e).finish()))
+            .filter_map(|pos| {
+                let id = f.machines.machine_at(pos)?;
+                let state = f.plant.machine_state(id);
+                Some((pos, encode_machine(&state, self.names)))
+            })
             .collect();
         entries.extend(
-            f.power
+            f.machines
                 .parked()
-                .map(|(p, e)| (*p, Writer::new().u8(VERSION).u64(*e).finish())),
+                .map(|(p, s)| (*p, encode_machine(s, self.names))),
         );
-        encode_entries(&entries)
-    }
-
-    fn load_state(&mut self, bytes: &[u8]) -> Result<(), String> {
-        let mut parked = Vec::new();
-        for (pos, data) in decode_entries(bytes)? {
-            let mut r = Reader::new(&data);
-            if r.u8()? != VERSION {
-                return Err("电力方块状态版本不认识".into());
-            }
-            parked.push((pos, r.u64()?));
-        }
-        // Blocks already in the factory keep their live level; the world just
-        // loaded them, so the saved one is parked for the next block at that spot.
-        for (pos, energy) in parked {
-            self.factory.power.park(pos, energy);
-        }
-        Ok(())
+        entries
     }
 }

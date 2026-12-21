@@ -1,9 +1,11 @@
 //! 方块工场。配方、加工状态和工厂时钟归工场所有，设备和管线在同一工厂内推进。
+mod blocks_save;
 mod choices;
 mod regions;
 use mw_content::default_items;
 use mw_content::Content;
 use mw_items::{ItemRegistry, RecipeRegistry};
+use mw_machine::ItemId;
 use mw_machine::{Factory, Machine, Plant, Recipe};
 use mw_power::{FlowAllocator, Grid, GridSpec};
 use mw_world::{BlockPos, BlockRegistry};
@@ -20,6 +22,7 @@ pub struct Workshop {
     choices: std::sync::Arc<choices::Choices>,
     selector: std::sync::Arc<mw_machine::OrderSelector>,
     items: ItemRegistry,
+    pub(crate) pages: mw_machine::BlockPages,
 }
 
 impl Workshop {
@@ -73,6 +76,7 @@ impl Workshop {
             choices,
             selector: std::sync::Arc::new(move |_, machine| picker.order(machine)),
             items,
+            pages: Default::default(),
         })
     }
 
@@ -208,56 +212,6 @@ impl Workshop {
     /// 位置上是否存在可用机器。
     pub fn is_machine(&self, pos: BlockPos) -> bool {
         self.factory.machines.machine_at(pos).is_some()
-    }
-}
-
-use mw_items::ItemId as Item;
-use mw_machine::{ItemId, ItemNames, MachinesSave, PowerSave};
-use mw_runtime::{load_all, save_all, StateStore, StoreError};
-
-struct Names<'a>(&'a ItemRegistry);
-
-impl ItemNames for Names<'_> {
-    fn name(&self, id: ItemId) -> Option<String> {
-        ((id as usize) < self.0.len()).then(|| self.0.get(Item(id)).key.clone())
-    }
-
-    fn id(&self, name: &str) -> Option<ItemId> {
-        self.0.id(name).map(|i| i.0)
-    }
-}
-
-impl Workshop {
-    /// 按名称和方块坐标保存加工状态与发电机、电池的旧存档域。
-    pub fn save_blocks(&mut self, store: &mut dyn StateStore) -> Vec<(String, StoreError)> {
-        let names = Names(&self.items);
-        let machines = MachinesSave {
-            factory: &mut self.factory,
-            names: &names,
-        };
-        // 两个域各借一次工厂：先存机器，再存电力。
-        let mut failed = save_all(store, &[&machines]);
-        let power = PowerSave {
-            factory: &mut self.factory,
-        };
-        failed.extend(save_all(store, &[&power]));
-        failed.extend(self.save_wires(store));
-        failed
-    }
-    /// 区块加载之前读取旧域，等待相应的方块到位。
-    pub fn load_blocks(&mut self, store: &mut dyn StateStore) -> Vec<String> {
-        let names = Names(&self.items);
-        let mut machines = MachinesSave {
-            factory: &mut self.factory,
-            names: &names,
-        };
-        let mut problems = load_all(store, &mut [&mut machines]);
-        let mut power = PowerSave {
-            factory: &mut self.factory,
-        };
-        problems.extend(load_all(store, &mut [&mut power]));
-        problems.extend(self.load_wires(store));
-        problems
     }
 }
 
