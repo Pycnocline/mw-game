@@ -4,6 +4,7 @@
 //! 抽吸表与单趟时序沿用 [`crate::orbital`]（深度 1 至 4，每周期 400、800、1600、3200 份）。
 //! 全部整数运算，只依赖游戏时间与调用方给的账面数量。
 
+use crate::orbit::{OrbitKind, OrbitSlot};
 use crate::orbital::{schedule, siphon, ClumpType, Trip};
 
 /// 抽吸深度范围的上限（下限为 1）。
@@ -30,16 +31,19 @@ pub fn pipes_needed(depth: u8) -> u32 {
     PIPES_PER_DEPTH * u32::from(depth)
 }
 
-/// 抽吸器开工检查：区域、深度与已装管段齐全时返回流体名与每周期份数。
+/// 抽吸器开工检查：站在气态轨道位、深度与已装管段齐全时返回流体名与每周期份数。
 pub fn siphon_start(
-    region: &str,
+    slot: &OrbitSlot,
     depth: u8,
     pipes: u32,
 ) -> Result<(&'static str, u32), SiphonError> {
     if !(1..=MAX_DEPTH).contains(&depth) {
         return Err(SiphonError::BadDepth);
     }
-    let (fluid, per_cycle) = siphon(region, depth).ok_or(SiphonError::NotGasOrbit)?;
+    let (fluid, per_cycle) = (slot.kind == OrbitKind::Gas)
+        .then(|| siphon(slot.region, depth))
+        .flatten()
+        .ok_or(SiphonError::NotGasOrbit)?;
     match pipes_needed(depth).saturating_sub(pipes) {
         0 => Ok((fluid, per_cycle)),
         missing => Err(SiphonError::MissingPipes { missing }),

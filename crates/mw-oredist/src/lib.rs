@@ -7,6 +7,7 @@ mod deposits;
 pub mod extractor;
 mod fields;
 pub mod names;
+pub mod orbit;
 pub mod orbital;
 mod query;
 pub mod rig;

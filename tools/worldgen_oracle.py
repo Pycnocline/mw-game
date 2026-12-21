@@ -9,6 +9,7 @@ import json
 import sys
 from pathlib import Path
 
+import worldgen_oracle_orbit as orbit
 import worldgen_oracle_ore as ore
 import worldgen_oracle_ruin as ruin
 from worldgen_oracle_core import below, hash3, height_model
@@ -95,10 +96,21 @@ def compass_cases():
             for seed in SEEDS for x in (-500, 0, 333) for z in (-90, 410, 1000)]
 
 
+def orbit_cases():
+    cases = []
+    for region in ("home", "deep", "reef"):
+        for seed in SEEDS:
+            for rect in ([-2000, -2000, 2000, 2000], [100, -900, 1900, 700]):
+                cases.append({"region": region, "seed": seed, "rect": rect,
+                              "slots": orbit.orbit_slots_in(region, seed, rect)})
+    return cases
+
+
 def build():
     return {"version": 1, "hash": hash_cases(), "deposits": deposit_cases(),
             "islands": island_cases(), "ruins": ruin_cases(),
-            "archives": archive_cases(), "compass": compass_cases()}
+            "archives": archive_cases(), "compass": compass_cases(),
+            "orbits": orbit_cases()}
 
 
 def main(argv):
