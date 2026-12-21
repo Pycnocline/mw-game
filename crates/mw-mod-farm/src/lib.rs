@@ -15,6 +15,7 @@ mod devices;
 mod embed;
 mod field;
 pub mod host;
+mod manager;
 mod modules;
 mod persist;
 mod seedbank;
@@ -27,6 +28,10 @@ pub use devices::{
 };
 pub use embed::CellView;
 pub use field::CropView;
+pub use manager::{
+    FarmManager, FarmManagerModule, FarmManagerSnapshot, FarmManagerView, Zone, FARM_MANAGER_ID,
+    FRAME_BLOCK, MANAGER_BLOCK,
+};
 pub use modules::GhModules;
 use mw_crops::{CropTable, GhStock, Greenhouse, RegenSpot};
 use mw_genome::Climate;
