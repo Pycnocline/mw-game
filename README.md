@@ -69,7 +69,7 @@ cargo run --release --locked -p mw-desktop --bin mw-game
 
 ## 致谢
 
-很多玩法想法受社区里的模组和整合包启发，名单见 [CREDITS.md](CREDITS.md)，游戏主菜单的“致谢”页显示同一份内容。
+很多玩法想法受社区里的模组和整合包启发，名单见 [CREDITS.md](CREDITS.md)，游戏主菜单的“致谢”页显示同一份内容。独立声明也在这份文件里。
 
 ## 参与开发
 
