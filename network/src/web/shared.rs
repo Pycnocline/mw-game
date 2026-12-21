@@ -2,10 +2,12 @@
 
 use super::commands::{WebOps, WebSink};
 use super::fog::FogStore;
+use super::marks::Mark;
 use super::provider::{Overview, ServerMap, DIM};
 use super::receipt::WebReceipt;
 use mw_console_gateway::{serve_until, Gateway, MapService, ServeConfig, Services};
 use mw_map_world::{BlockSource, ColumnStore};
+use std::collections::BTreeMap;
 use std::net::{SocketAddr, TcpListener};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -72,6 +74,7 @@ impl Shared {
         let map = Arc::new(ServerMap {
             columns: Arc::new(columns),
             fog: Arc::new(fog),
+            marks: Arc::default(),
             version: version.clone(),
         });
         let service = Arc::new(MapService::new(map.clone(), TILES_PER_SECOND));
@@ -126,6 +129,11 @@ impl Shared {
             }
         }
         self.ops.open();
+    }
+
+    /// 换上一份新的路标副本。
+    pub(super) fn set_marks(&self, marks: BTreeMap<u64, Vec<Mark>>) {
+        self.map.marks.set(marks);
     }
 
     /// 网页指令队列，权威线程每刻取走。

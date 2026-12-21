@@ -100,3 +100,28 @@ fn a_paired_browser_command_reaches_the_authority_queue_and_gets_its_reply() {
         [(7, "route:order:copper_dust:4".to_owned())]
     );
 }
+
+#[test]
+fn each_account_reads_only_its_own_waypoints_and_only_after_a_change() {
+    let dir = tempfile::tempdir().unwrap();
+    let setup = WebSetup::new("127.0.0.1:0".parse().unwrap(), false, dir.path()).unwrap();
+    let shared = Shared::open(&setup).unwrap();
+    let mut feed = Feed::new(shared.clone(), &[], None);
+    let marks = |name: &str| BTreeMap::from([(3, vec![(name.to_owned(), 1, 2)])]);
+    feed.marks(0, || marks("家"));
+    feed.marks(0, || panic!("unchanged revision is not read again"));
+    let layer = |account| {
+        use mw_console_gateway::MapProvider;
+        shared
+            .map()
+            .layer(account, "overworld", "waypoints")
+            .unwrap()
+    };
+    assert_eq!(
+        layer(3),
+        serde_json::json!([{"x": 1, "z": 2, "name": "家"}])
+    );
+    assert_eq!(layer(4), serde_json::json!([]));
+    feed.marks(1, || marks("矿"));
+    assert_eq!(layer(3)[0]["name"], "矿");
+}

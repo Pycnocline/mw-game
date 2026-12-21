@@ -1,6 +1,7 @@
 //! 网关读世界的两个入口：地图提供者和总览视图。它们只读共享存储，不碰权威世界。
 
 use super::fog::FogStore;
+use super::marks::MarkStore;
 use mw_console_gateway::{MapProvider, ViewSource};
 use mw_map::Column;
 use mw_map_world::ColumnStore;
@@ -18,6 +19,8 @@ pub struct ServerMap {
     pub columns: Arc<ColumnStore>,
     /// 各队伍到过的区块。
     pub fog: Arc<FogStore>,
+    /// 各账户的路标。
+    pub marks: Arc<MarkStore>,
     /// 数据变化计数，总览视图据此推送。
     pub version: Arc<AtomicU64>,
 }
@@ -37,9 +40,19 @@ impl MapProvider for ServerMap {
             FogMap::new()
         })
     }
-    fn layer(&self, _account: u64, _dim: &str, kind: &str) -> Option<Value> {
-        // 服务端暂时没有路标和领地数据，图层存在但为空。
-        matches!(kind, "waypoints" | "claims").then(|| json!([]))
+    fn layer(&self, account: u64, dim: &str, kind: &str) -> Option<Value> {
+        match kind {
+            "waypoints" if dim == DIM => Some(Value::Array(
+                self.marks
+                    .of(account)
+                    .into_iter()
+                    .map(|(name, x, z)| json!({"x": x, "z": z, "name": name}))
+                    .collect(),
+            )),
+            // 游戏里还没有圈地入口（`mw-claims` 未接进服务端），领地图层是空的。
+            "waypoints" | "claims" => Some(json!([])),
+            _ => None,
+        }
     }
 }
 

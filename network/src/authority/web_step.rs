@@ -40,6 +40,9 @@ impl AuthorityState {
         if self.srv_world.web.is_none() || !self.cur_dim.is_main() {
             return Ok(());
         }
+        if let (Some(feed), Some(w)) = (self.srv_world.web.as_mut(), self.waypoints.as_ref()) {
+            feed.marks(w.revision(), || w.web_marks());
+        }
         let players = self.online_positions();
         let Some((_, snap)) = self.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
             return Ok(());
