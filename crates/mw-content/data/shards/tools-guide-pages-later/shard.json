@@ -1,0 +1,197 @@
+{
+ "group": "tools-guide-pages-later",
+ "entries": [
+  {
+   "id": "base:ui_guide_search",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "scope": "all_pages",
+    "match": "all_terms_any_of_title_or_body",
+    "case_sensitive": false,
+    "result": [
+     "summary",
+     "section"
+    ]
+   }
+  },
+  {
+   "id": "base:ui_guide_history",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "back": true,
+    "history": true,
+    "bookmarks": true,
+    "bookmarks_saved": true
+   }
+  },
+  {
+   "id": "base:guide_widget_scene",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "rotatable": true,
+    "layer_slider": true,
+    "annotations": true,
+    "purpose": "large_structure_howto"
+   }
+  },
+  {
+   "id": "base:guide_book",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "opens": "illustrated_guide",
+    "reads_game_data": true,
+    "tooltip_entry": "?"
+   }
+  },
+  {
+   "id": "base:guide_page_items",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "page_class": "items",
+    "open_by_default": true,
+    "machine_link_required": false,
+    "missing_link_warns_build": false
+   }
+  },
+  {
+   "id": "base:guide_page_machines",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "page_class": "machines",
+    "open_by_default": true,
+    "machine_link_required": true,
+    "missing_link_warns_build": true
+   }
+  },
+  {
+   "id": "base:guide_page_mechanics",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "page_class": "mechanics",
+    "open_by_default": true,
+    "machine_link_required": false,
+    "missing_link_warns_build": false
+   }
+  },
+  {
+   "id": "base:guide_page_hostile",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "page_class": "hostile",
+    "open_by_default": true,
+    "machine_link_required": false,
+    "missing_link_warns_build": false
+   }
+  },
+  {
+   "id": "base:guide_page_regions",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "page_class": "regions",
+    "open_by_default": true,
+    "machine_link_required": false,
+    "missing_link_warns_build": false
+   }
+  },
+  {
+   "id": "base:guide_page_tools",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "page_class": "tools",
+    "open_by_default": false,
+    "unlock": "first_obtained_matching_item"
+   }
+  },
+  {
+   "id": "base:guide_page_wear",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "page_class": "wear",
+    "open_by_default": false,
+    "unlock": "first_obtained_matching_item"
+   }
+  },
+  {
+   "id": "base:guide_page_building",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "page_class": "building",
+    "open_by_default": false,
+    "unlock": "first_obtained_matching_item"
+   }
+  },
+  {
+   "id": "base:guide_page_navigation",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "page_class": "navigation",
+    "open_by_default": false,
+    "unlock": "first_obtained_matching_item"
+   }
+  },
+  {
+   "id": "base:guide_page_team",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "page_class": "team",
+    "open_by_default": false,
+    "unlock": "first_obtained_matching_item"
+   }
+  },
+  {
+   "id": "base:guide_widget_item",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "widget": "item",
+    "reads_game_data": true,
+    "hand_written_values": false
+   }
+  },
+  {
+   "id": "base:guide_widget_recipe",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "widget": "recipe",
+    "reads_game_data": true,
+    "hand_written_values": false
+   }
+  },
+  {
+   "id": "base:guide_widget_structure",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "widget": "structure",
+    "reads_game_data": true,
+    "hand_written_values": false
+   }
+  },
+  {
+   "id": "base:guide_widget_order_sample",
+   "kind": "data",
+   "fields": {
+    "class": "economy",
+    "widget": "order_sample",
+    "reads_game_data": true,
+    "hand_written_values": false
+   }
+  }
+ ]
+}

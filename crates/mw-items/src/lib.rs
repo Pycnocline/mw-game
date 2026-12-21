@@ -17,6 +17,7 @@ pub mod save;
 pub mod sort;
 pub mod tool;
 pub mod tools_backpacks;
+pub mod tools_guide_pages_later;
 pub mod tools_display_furniture_later;
 pub mod tools_catwalks_later;
 pub mod tools_expedition_pack_later;
