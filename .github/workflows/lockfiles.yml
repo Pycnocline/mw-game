@@ -1,0 +1,40 @@
+name: 锁文件检查
+# 三个工作区各有自己的锁文件。改了共享包依赖却漏更新下游锁文件时，几十秒内报出来，
+# 不必等各工作区的编译任务（网络快检在 PR 上也不随所有共享包触发）。
+on:
+  pull_request:
+    paths: &inputs
+      - '**/Cargo.toml'
+      - '**/Cargo.lock'
+      - '**/workflows/lockfiles.yml'
+  push:
+    branches: [main]
+    paths: *inputs
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  locked:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 准备工具链
+        run: |
+          rustup toolchain install 1.92.0 --profile minimal
+          rustup default 1.92.0
+      - name: 根、客户端、网络三个锁文件与清单一致
+        run: |
+          status=0
+          for manifest in Cargo.toml client/Cargo.toml network/Cargo.toml; do
+            cargo metadata --locked --format-version 1 --manifest-path "$manifest" > /dev/null || {
+              echo "::error::$manifest 的锁文件过期：去掉 --locked 重跑同一条命令并提交 Cargo.lock" >&2
+              status=1
+            }
+          done
+          exit "$status"
