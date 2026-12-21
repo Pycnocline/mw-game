@@ -206,7 +206,12 @@ pub fn connection_mask(world: &dyn BlockAccess, registry: &dyn BlockRegistry, po
         return 0;
     };
     let mut mask = 0;
+    let cut = world.cut_faces(pos);
     for (i, f) in Face::ALL.iter().enumerate() {
+        // 任一侧断开就不连。`i ^ 1` 是对面的下标。
+        if cut & (1 << i) != 0 || world.cut_faces(pos.neighbor(*f)) & (1 << (i ^ 1)) != 0 {
+            continue;
+        }
         let Some(nb) = world.block(pos.neighbor(*f)) else {
             continue;
         };

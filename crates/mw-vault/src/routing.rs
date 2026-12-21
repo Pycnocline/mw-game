@@ -17,11 +17,15 @@ pub(crate) fn neighbors(c: Cell) -> [Cell; 6] {
 }
 
 /// 以 `sources` 为 0 的广度遍历，只走 `comp` 里的格。
-pub(crate) fn distances(comp: &BTreeSet<Cell>, sources: &BTreeSet<Cell>) -> BTreeMap<Cell, u32> {
+pub(crate) fn distances<I: Iterator<Item = Cell>>(
+    comp: &BTreeSet<Cell>,
+    sources: &BTreeSet<Cell>,
+    around: impl Fn(Cell) -> I,
+) -> BTreeMap<Cell, u32> {
     let mut dist: BTreeMap<Cell, u32> = sources.iter().map(|&c| (c, 0)).collect();
     let mut queue: VecDeque<Cell> = sources.iter().copied().collect();
     while let Some(c) = queue.pop_front() {
-        for n in neighbors(c) {
+        for n in around(c) {
             if comp.contains(&n) && !dist.contains_key(&n) {
                 dist.insert(n, dist[&c] + 1);
                 queue.push_back(n);

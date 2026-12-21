@@ -13,7 +13,7 @@ use mw_world::{
 };
 
 use crate::role::{classify, Role};
-use crate::topology::{around, RackList, Topology};
+use crate::topology::{RackList, Topology};
 
 #[derive(Clone, Debug, Default)]
 pub struct Site {
@@ -22,6 +22,9 @@ pub struct Site {
     ids: BTreeMap<BlockPos, DeviceId>,
     next_id: DeviceId,
     revision: u64,
+    pub(crate) cuts: BTreeMap<BlockPos, u8>,
+    /// 还没写给世界的断面变化。
+    pub(crate) cut_changes: Vec<BlockPos>,
     /// 首次查询时计算，摆放变化时清空。
     topology: OnceLock<Topology>,
 }
@@ -73,6 +76,10 @@ impl Site {
         if self.placed.get(&pos).copied() == role {
             return;
         }
+        // 读档后第一次扫到方块时保留断面，换掉或拆掉才清除。
+        if self.placed.contains_key(&pos) {
+            self.drop_cuts(pos);
+        }
         self.touch();
         match role {
             Some(role) => {
@@ -94,7 +101,7 @@ impl Site {
         }
     }
 
-    fn touch(&mut self) {
+    pub(crate) fn touch(&mut self) {
         self.revision += 1;
         self.topology.take();
     }
@@ -143,7 +150,10 @@ impl Site {
     }
 
     pub fn layout(&self) -> Layout {
-        let mut out = Layout::default();
+        let mut out = Layout {
+            cuts: self.cuts.iter().map(|(&p, &m)| (cell(p), m)).collect(),
+            ..Layout::default()
+        };
         for (&pos, &role) in &self.placed {
             match role {
                 Role::Line(kind) => {
@@ -185,15 +195,15 @@ impl Site {
     /// `pos` 所在网络的通道账。线缆和控制核看自己那张网，设备看它归属的那张。
     pub fn usage_at(&self, pos: BlockPos) -> Option<NetUsage> {
         let topology = self.topology();
-        let cell = cell(pos);
         let label = match self.placed.get(&pos)? {
-            Role::Device(_) => around(pos)
-                .iter()
-                .filter_map(|n| topology.labels.get(n))
+            Role::Device(_) => self
+                .layout()
+                .around(cell(pos))
+                .filter_map(|n| topology.labels.get(&n).copied())
                 .min()?,
-            Role::Line(_) | Role::Core => topology.labels.get(&cell)?,
+            Role::Line(_) | Role::Core => *topology.labels.get(&cell(pos))?,
         };
-        topology.usage.get(*label).cloned()
+        topology.usage.get(label).cloned()
     }
 
     /// 编号对应的设备位置。

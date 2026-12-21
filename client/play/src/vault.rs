@@ -17,6 +17,8 @@ use mw_world::{BlockPos, BlockRegistry};
 
 /// 盘架状态在存档里的域名。
 const RACKS_DOMAIN: &str = "vault-racks";
+/// 线缆断面在存档里的域名。
+const CUTS_DOMAIN: &str = "vault-cuts";
 
 pub struct VaultNet {
     network: Network,
@@ -84,6 +86,9 @@ impl VaultNet {
         if let Err(e) = self.save_racks(store, items) {
             failed.push(format!("{RACKS_DOMAIN}：{e}"));
         }
+        if let Err(e) = store.write_state(CUTS_DOMAIN, &self.network.save_cuts()) {
+            failed.push(format!("{CUTS_DOMAIN}：{e}"));
+        }
         if let Err(e) = self.save_pending(items, store) {
             failed.push(e);
         }
@@ -94,6 +99,10 @@ impl VaultNet {
         let mut failed = Vec::new();
         if let Err(e) = self.load_racks(store, items) {
             failed.push(format!("{RACKS_DOMAIN}：{e}"));
+        }
+        let cuts = store.read_state(CUTS_DOMAIN).map_err(|e| e.to_string());
+        if let Err(e) = cuts.and_then(|b| b.map_or(Ok(()), |b| self.network.load_cuts(&b))) {
+            failed.push(format!("{CUTS_DOMAIN}：{e}"));
         }
         if let Err(e) = self.load_pending(items, store) {
             failed.push(e);

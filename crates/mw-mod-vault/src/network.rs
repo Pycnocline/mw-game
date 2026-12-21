@@ -6,7 +6,7 @@ use mw_vault::media::{Medium, Store};
 use mw_vault::terminal::{Denied, Entry, Terminal};
 use mw_vault::Key;
 use mw_vault_site::{NetStock, Racks, Role, Site};
-use mw_world::{BlockPos, BlockRegistry, World, WorldEvent};
+use mw_world::{BlockPos, BlockRegistry, Face, World, WorldEvent};
 
 /// 一份库网布局和所有盘位，物品编号由装配方映射到稳定名称。
 pub struct Network {
@@ -51,6 +51,26 @@ impl Network {
             self.site.role_at(pos),
             Some(Role::Device(DeviceKind::Terminal))
         )
+    }
+
+    /// 扳手断开或接回线缆的一面，见 [`Site::toggle_cut`]。
+    pub fn toggle_cut(&mut self, pos: BlockPos, face: Face) -> Option<bool> {
+        self.site.toggle_cut(pos, face)
+    }
+
+    /// 把断面变化写给世界，连接臂随之增减。
+    pub fn sync_cuts(&mut self, world: &mut World) {
+        self.site.sync_cuts(world);
+    }
+
+    /// 断面表的字节，供存档。
+    pub fn save_cuts(&self) -> Vec<u8> {
+        self.site.save_cuts()
+    }
+
+    /// 读回断面表，替换现有内容。
+    pub fn load_cuts(&mut self, bytes: &[u8]) -> Result<(), String> {
+        self.site.load_cuts(bytes)
     }
 
     /// 当前布局，用于显示通道和设备诊断。

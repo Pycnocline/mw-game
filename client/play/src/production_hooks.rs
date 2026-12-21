@@ -25,6 +25,7 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
             return false;
         };
         vault.apply(f.streamer.world(), f.events);
+        vault.sync_cuts(f.streamer.world_mut());
         f.times.lap("events.vault");
         !f.events.is_empty()
     }));

@@ -18,6 +18,8 @@ pub struct SharedChunk {
     pub light_revision: u64,
     /// 区块参与上次光照计算时的方块内容，供增量光照比对编辑。
     pub lit: Option<Arc<Chunk>>,
+    /// 区块里的连接断面。
+    pub cuts: Option<crate::links::ChunkCuts>,
 }
 
 impl World {
@@ -35,6 +37,7 @@ impl World {
                             light: self.light.get(&pos).cloned(),
                             light_revision: self.light_revision(pos),
                             lit: self.lit.get(&pos).cloned(),
+                            cuts: self.cuts.get(&pos).cloned(),
                         });
                     }
                 }
@@ -50,6 +53,9 @@ impl World {
             world.chunks.insert(part.pos, part.chunk);
             if let Some(light) = part.light {
                 world.light.insert(part.pos, light);
+            }
+            if let Some(cuts) = part.cuts {
+                world.cuts.insert(part.pos, cuts);
             }
             if let Some(lit) = part.lit {
                 world.lit.insert(part.pos, lit);

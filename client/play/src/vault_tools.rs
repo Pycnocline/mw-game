@@ -6,7 +6,7 @@
 use crate::production::Frame;
 use crate::survival::{Mode, Survival};
 use mw_vault::channels::Verdict;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, Face, AIR};
 
 /// 矿脉罗盘的搜索半径。
 const COMPASS_RADIUS: i32 = 24;
@@ -17,6 +17,28 @@ const CRYSTALS: [&str; 3] = [
     "base:vault_crystal_ribbed",
     "base:vault_crystal_chiseled",
 ];
+
+/// 点中处相对方块中心偏得最多的方向。点在连接臂的侧面时也能认出是哪一臂。
+fn side_of(d: glam::Vec3) -> Face {
+    let a = d.abs();
+    if a.x >= a.y && a.x >= a.z {
+        if d.x >= 0.0 {
+            Face::PosX
+        } else {
+            Face::NegX
+        }
+    } else if a.y >= a.z {
+        if d.y >= 0.0 {
+            Face::PosY
+        } else {
+            Face::NegY
+        }
+    } else if d.z >= 0.0 {
+        Face::PosZ
+    } else {
+        Face::NegZ
+    }
+}
 
 fn verdict_text(v: &Verdict) -> String {
     match v {
@@ -34,14 +56,14 @@ impl Frame<'_> {
     /// 手持库网工具右键 `at`。不相干时返回 `None`。
     pub(crate) fn tool_round(
         &mut self,
-        vault: &crate::VaultNet,
+        vault: &mut crate::VaultNet,
         s: &mut Survival<'_>,
         at: BlockPos,
     ) -> Option<String> {
         let key = s.items.get(s.inv.held()?.item).key.clone();
         match key.as_str() {
             "vault_tool_probe" => Some(Self::probe(vault, at)),
-            "vault_tool_wrench" => self.wrench(s, at),
+            "vault_tool_wrench" => self.toggle_face(vault, at).or_else(|| self.wrench(s, at)),
             "vault_tool_cutter" => self.cut(at),
             "vault_tool_compass" => Some(self.compass()),
             _ => None,
@@ -86,6 +108,25 @@ impl Frame<'_> {
             "play.vault.probe.offline",
             &[("count", &count), ("places", &places.join(" "))],
         ))
+    }
+
+    /// 扳手右键线缆：断开或接回点到的那一面。潜行时不处理，照常拆下。
+    fn toggle_face(&mut self, vault: &mut crate::VaultNet, at: BlockPos) -> Option<String> {
+        if self.player.body.crouching {
+            return None;
+        }
+        let hit = self.target?;
+        let point = self.eye + self.player.look.direction() * hit.distance;
+        let centre = glam::Vec3::new(at.x as f32, at.y as f32, at.z as f32) + 0.5;
+        let cut = vault.toggle_cut(at, side_of(point - centre))?;
+        vault.sync_cuts(self.streamer.world_mut());
+        self.streamer.mark_interactive(at);
+        let key = if cut {
+            "play.vault.wrench.cut"
+        } else {
+            "play.vault.wrench.joined"
+        };
+        Some(crate::i18n::tr(key))
     }
 
     /// 拆下库网方块收进背包。背包放不下就不拆。

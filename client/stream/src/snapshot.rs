@@ -1,10 +1,16 @@
 //! 网格任务用的世界快照：目标区块与其 26 个邻居的方块和光照副本。
 
-use mw_world::{BlockAccess, BlockId, BlockPos, Chunk, ChunkPos, Light, SharedChunk, CHUNK_VOLUME};
+use mw_world::{
+    BlockAccess, BlockId, BlockPos, Chunk, ChunkCuts, ChunkPos, Light, SharedChunk, CHUNK_VOLUME,
+};
 use std::collections::HashMap;
 use std::sync::Arc;
 
-type Entry = (Arc<Chunk>, Option<Arc<[u8; CHUNK_VOLUME]>>);
+type Entry = (
+    Arc<Chunk>,
+    Option<Arc<[u8; CHUNK_VOLUME]>>,
+    Option<ChunkCuts>,
+);
 
 /// 网格任务用的世界快照：目标区块与其 26 个邻居。数据与世界共享（写时复制），
 /// 主线程只收集指针，由工作线程用 [`Snapshot::from_shared`] 拼出来。
@@ -23,7 +29,7 @@ impl Snapshot {
         Snapshot {
             chunks: parts
                 .into_iter()
-                .map(|p| (p.pos, (p.chunk, p.light)))
+                .map(|p| (p.pos, (p.chunk, p.light, p.cuts)))
                 .collect(),
         }
     }
@@ -33,13 +39,21 @@ impl BlockAccess for Snapshot {
     fn block(&self, pos: BlockPos) -> Option<BlockId> {
         self.chunks
             .get(&pos.chunk())
-            .map(|(c, _)| c.get(pos.local()))
+            .map(|(c, ..)| c.get(pos.local()))
+    }
+
+    fn cut_faces(&self, pos: BlockPos) -> u8 {
+        self.chunks
+            .get(&pos.chunk())
+            .and_then(|(.., cuts)| cuts.as_ref())
+            .and_then(|c| c.get(&(pos.local().index() as u16)).copied())
+            .unwrap_or(0)
     }
 
     /// 与 [`World`] 的约定一致：有光照数据时按位解包，没有时为 0。
     fn light(&self, pos: BlockPos) -> Light {
         match self.chunks.get(&pos.chunk()) {
-            Some((_, Some(d))) => {
+            Some((_, Some(d), _)) => {
                 let v = d[pos.local().index()];
                 Light {
                     sky: v >> 4,
@@ -51,11 +65,11 @@ impl BlockAccess for Snapshot {
     }
 
     fn chunk_ref(&self, pos: ChunkPos) -> Option<&Chunk> {
-        self.chunks.get(&pos).map(|(c, _)| &**c)
+        self.chunks.get(&pos).map(|(c, ..)| &**c)
     }
 
     fn light_ref(&self, pos: ChunkPos) -> Option<&[u8; CHUNK_VOLUME]> {
-        self.chunks.get(&pos).and_then(|(_, l)| l.as_deref())
+        self.chunks.get(&pos).and_then(|(_, l, _)| l.as_deref())
     }
 }
 

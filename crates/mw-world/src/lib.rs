@@ -22,6 +22,7 @@ pub mod glow;
 pub mod gravity;
 pub mod greedy;
 pub mod light;
+mod links;
 pub mod loader;
 pub mod lod;
 pub mod lod_view;
@@ -59,6 +60,7 @@ pub use greedy::GreedyMesher;
 pub use light::{
     apply_region, compute_region, estimate_sky, FloodLight, LightEngine, PlainLight, RegionLight,
 };
+pub use links::ChunkCuts;
 pub use loader::{ChunkLoader, ChunkSource, LoadPlan};
 pub use lod::LodMesher;
 pub use lod_view::CoarseView;

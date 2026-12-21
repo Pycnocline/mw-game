@@ -23,17 +23,6 @@ pub(crate) struct Topology {
     pub usage: Vec<NetUsage>,
 }
 
-pub(crate) fn around(p: BlockPos) -> [Cell; 6] {
-    [
-        [p.x - 1, p.y, p.z],
-        [p.x + 1, p.y, p.z],
-        [p.x, p.y - 1, p.z],
-        [p.x, p.y + 1, p.z],
-        [p.x, p.y, p.z - 1],
-        [p.x, p.y, p.z + 1],
-    ]
-}
-
 impl Topology {
     pub fn compute(
         placed: &BTreeMap<BlockPos, Role>,
@@ -51,9 +40,9 @@ impl Topology {
             .filter_map(|(id, v)| by_id.get(&id).map(|&p| (p, v)))
             .collect();
         let touching = |p: BlockPos| -> BTreeSet<usize> {
-            around(p)
-                .iter()
-                .filter_map(|n| labels.get(n))
+            layout
+                .around([p.x, p.y, p.z])
+                .filter_map(|n| labels.get(&n))
                 .copied()
                 .collect()
         };

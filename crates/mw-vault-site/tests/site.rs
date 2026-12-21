@@ -3,7 +3,7 @@ use mw_vault::media::{Medium, Store};
 use mw_vault::register_vault_blocks;
 use mw_vault::vault::Stock;
 use mw_vault_site::{Racks, Role, Site};
-use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World};
+use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Face, Registry, World};
 
 struct Rig {
     world: World,
@@ -199,4 +199,33 @@ fn usage_names_the_devices_left_off_from_any_block_of_the_network() {
     r.put("hub_core", [8, 0, 0]);
     let usage = r.site.usage_at(terms[0]).unwrap();
     assert_eq!((usage.used, usage.total, usage.offline.len()), (7, 32, 0));
+}
+
+#[test]
+fn a_cut_face_separates_the_cable_until_toggled_back_and_survives_a_save() {
+    let mut r = Rig::new();
+    let a = r.put("line_light", [0, 0, 0]);
+    let b = r.put("line_light", [1, 0, 0]);
+    let term = r.put("term", [0, 1, 0]);
+    let far = r.put("term", [2, 0, 0]);
+    assert!(r.site.online(term) && r.site.online(far));
+    assert_eq!(r.site.toggle_cut(a, Face::PosX), Some(true));
+    r.site.sync_cuts(&mut r.world);
+    assert_eq!(mw_world::connection_mask(&r.world, &r.reg, a) & 1, 0);
+    assert_eq!(r.site.usage_at(a).unwrap().used, 1, "两半各成一张网");
+    assert_eq!(r.site.usage_at(b).unwrap().used, 1);
+    let saved = r.site.save_cuts();
+    // 从任一侧都能接回。
+    assert_eq!(r.site.toggle_cut(b, Face::NegX), Some(false));
+    assert_eq!(r.site.usage_at(a).unwrap().used, 2);
+    r.site.load_cuts(&saved).unwrap();
+    assert_eq!(r.site.usage_at(a).unwrap().used, 1);
+    assert!(r.site.load_cuts(&saved[1..]).is_err());
+    // 设备那一面也能断。
+    assert_eq!(r.site.toggle_cut(a, Face::PosY), Some(true));
+    assert_eq!(r.site.verdicts()[&term], Verdict::Unreachable);
+    // 拆掉线缆后断面清除。
+    r.world.set_block(a, mw_world::AIR);
+    r.sync();
+    assert_eq!(r.site.cut_mask(a), 0);
 }
