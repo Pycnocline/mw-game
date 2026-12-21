@@ -1,4 +1,4 @@
-use mw_console_server::{serve, FileSource, Gateway, ServeConfig};
+use mw_console_gateway::{serve, FileSource, Gateway, ServeConfig};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;

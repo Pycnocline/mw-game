@@ -1,5 +1,5 @@
 //! Standalone gateway: `mw-console-server --account 1 --views web/mock/views.json`.
-use mw_console_server::{
+use mw_console_gateway::{
     serve_with, DemoMap, FileSource, Gateway, MapService, ServeConfig, Services,
 };
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener};

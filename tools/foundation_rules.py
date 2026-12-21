@@ -10,7 +10,7 @@ RUNTIME = "mw-runtime"
 # 编排层：可依赖底座、接线模块与规则库，自身不得被接线模块或规则库引用。
 ORCHESTRATION = {"mw-actions", "mw-packs", "mw-factory-host"}
 RUNTIME_SUPPORT = {"mw-save", "mw-migrate", "mw-telemetry"}
-HOST_SERVICES = {"mw-bench", "mw-session"}
+HOST_SERVICES = {"mw-bench", "mw-session", "mw-console-gateway"}
 TIMING_TOOLS = {"mw-telemetry", "mw-bench"}
 ASYNC_RUNTIME = {"tokio", "async-std", "smol", "glommio", "async-executor", "monoio"}
 GRAPHICS = {"ash", "bevy", "egui", "glow", "glutin", "metal", "naga", "softbuffer", "wgpu", "winit"}
@@ -73,7 +73,8 @@ def source_errors(path, data):
     if len(parts) < 3 or parts[0] != "crates" or not parts[1].startswith("mw-"):
         return
     owner = parts[1]
-    if parts[2] == "tests" or owner == RUNTIME or adapter(owner):
+    # 网页网关自带网络线程与墙钟，是宿主服务，不是规则库。
+    if parts[2] == "tests" or owner == RUNTIME or adapter(owner) or owner == "mw-console-gateway":
         return
     for call in forbidden_paths(data.decode("utf-8"), allow_clock=owner in TIMING_TOOLS):
         yield f"{path} 规则不应调用 {call}，由宿主传入游戏时间和调度任务"

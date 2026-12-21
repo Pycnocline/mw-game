@@ -1,0 +1,14 @@
+[package]
+name = "mw-console-gateway"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+getrandom = "0.4"
+mw-console = { path = "../mw-console" }
+mw-console-auth = { path = "../mw-console-auth" }
+mw-map = { path = "../mw-map" }
+mw-maptile = { path = "../mw-maptile" }
