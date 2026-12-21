@@ -99,5 +99,14 @@ pub fn pack_sites() -> PackSites {
             });
         }
     }
+    #[cfg(feature = "magic")]
+    {
+        modules.add(mw_mod_magic::RiteAltarModule);
+        sites.push(PackSite {
+            block: mw_mod_magic::ALTAR_BLOCK,
+            target: mw_mod_magic::ALTAR_ID,
+            place_args: "",
+        });
+    }
     PackSites { modules, sites }
 }

@@ -24,6 +24,12 @@ fn essence_terminal_is_bound_and_modules_build() {
             .expect("注谐台有绑定");
         assert_eq!((t.target, t.place_args), ("base:infusion_table", tier));
     }
+    let altar = packs
+        .sites
+        .iter()
+        .find(|s| s.block == "base:ritual_altar")
+        .expect("祭台有绑定");
+    assert_eq!(altar.target, "base:ritual_altar_site");
     // 追加在已有站点之后，不挤占前面的位置（服务端测试按下标取第一个）。
     #[cfg(feature = "culture")]
     assert_ne!(packs.sites[0].block, "base:essence_terminal");
