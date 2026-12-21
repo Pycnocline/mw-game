@@ -37,6 +37,7 @@ from pack_vault_native import vault_tiles_native
 from pack_terrain import terrain_tiles, water_frames
 from pack_plants import plant_tiles
 from pack_terrain_hd import terrain_tiles_hd
+from pack_world_hd import world_tiles_hd
 
 
 # Item keys whose icon is a form template tinted with a material ramp.
@@ -63,6 +64,7 @@ def generate(out, size=16):
     legacy.update(plant_tiles(size))  # plants are drawn natively at every size
     if size > TILE:  # terrain above 16 px is sampled finer, not enlarged
         legacy.update(terrain_tiles_hd(size))
+        legacy.update(world_tiles_hd(size))
     machines = {**machine_tiles(size), **heavy_machine_tiles(size), **plant_part_tiles(size)}
     for name, img in legacy.items():
         save(upscale(img, size // img.width), out / "textures" / "block" / (name + ".png"))
