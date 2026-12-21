@@ -25,6 +25,24 @@ pub fn check(game: &mut VoxelGame, parts: &[(&str, BlockPos)]) -> Vec<String> {
     lines
 }
 
+/// 成形的设备控制器至少换上待机外观（`_ready` 或 `_lit`）：窑体出完料后可能已停下。
+pub fn check_formed(game: &mut VoxelGame, parts: &[(&str, BlockPos)]) -> Vec<String> {
+    parts
+        .iter()
+        .map(|&(label, pos)| {
+            let n = game
+                .block(pos)
+                .and_then(|id| game.registry().def(id).map(|d| d.name.clone()))
+                .unwrap_or_default();
+            if n.ends_with("_ready") || n.ends_with("_lit") {
+                format!("ok {label}已换成形外观 {n}")
+            } else {
+                format!("FAIL {label}没有换成形外观（现为 {n}）")
+            }
+        })
+        .collect()
+}
+
 /// 反应堆分区里运转中的设备与聚变环的环体段。
 pub fn check_reactors(game: &mut VoxelGame) -> Vec<String> {
     let parts = [

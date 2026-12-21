@@ -72,3 +72,7 @@ mw-world ← mw-structure ← mw-machine（后续：成形的结构生成一台�
 ## 观察窗
 
 `base:shell_window`（观察窗）是外壳墙格的可选替身：焚烧炉、汽轮机、裂变堆芯、富集堆、聚变环与等离子涡轮的外壳墙格、冶炼炉的炉膛侧壁都允许放它，窗不影响成形。蓝图 JSON 里名字前加 `?`（`power_plants::WINDOW`）表示可选方块，方块表里没有它就不收，所以没有窗的方块表照常解析。窗是透明方块（不挡邻格的面），贴图是镂空的框加高光，能看见窗后部件的发光；占位贴图由 `tools/pack_plant_parts.py` 生成，正式贴图归美术 Issue。
+
+## 窑与冶炼炉的外观
+
+窑控制器（`kiln_ctrl`）、冶炼控制器（七档）与炉膛节（`smelter_chamber`）也有 `_ready`、`_lit` 变体：结构成形换待机，炉里有批次在跑换运转（停下后再亮 3 秒），不成形换回本名。由热力站点（`ThermalSite::take_appearance_edits`）算出，和发电设备一起经 `FactoryState::take_block_edits` 交给宿主写进世界；热力站点把变体当本名处理（`Factory::base_block`），换外观不会拆炉，炉里的批次与炉衬都留着。

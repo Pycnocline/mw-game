@@ -148,6 +148,8 @@ def blocks():
         b[m]["parts"] = machine_parts(m)
     for part, source in KILN_PARTS.items():
         b[part] = dict(b[source])
+    for state, level in (("ready", 3), ("lit", 10)):  # glow twins of the kiln controller: same faces, dimmer or brighter light
+        b[f"kiln_ctrl_{state}"] = {**b["kiln_ctrl"], "light": {**b["kiln_ctrl"]["light"], "level": level}}
     for key, entry in shell_blocks().items():  # placeholder machine shells never replace a real look
         b.setdefault(key, entry)
     # Flowing fluid blocks (`base:<fluid>_flow1` .. `flow7`) look like their source.

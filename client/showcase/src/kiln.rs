@@ -84,6 +84,9 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
     }
     advance_ms(game, 30_000);
     report.lines.push(check(game, ""));
+    report
+        .lines
+        .extend(crate::looks::check_formed(game, &[("窑控制器", AT)]));
     Ok(report)
 }
 

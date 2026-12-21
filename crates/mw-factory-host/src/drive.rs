@@ -48,7 +48,13 @@ impl FactoryState {
     /// 单机每刻在推进之后调用并写入；联机服务端的写入路径另行接。
     pub fn take_block_edits(&mut self, world: &World) -> Vec<(BlockPos, BlockId)> {
         let now = self.industry.now_ms();
-        self.powerplants.take_appearance_edits(world, now)
+        let mut edits = self.powerplants.take_appearance_edits(world, now);
+        let structures = &self.structures;
+        edits.extend(
+            self.thermal
+                .take_appearance_edits(world, now, |pos| structures.formed_info(pos)),
+        );
+        edits
     }
 
     /// 按游戏时间推进工厂 `dt_ms` 毫秒：电网结算、机器生产、冷却架与井口。

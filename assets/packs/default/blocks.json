@@ -3341,6 +3341,50 @@
         "template": "machine"
       }
     },
+    "base:kiln_ctrl_lit": {
+      "faces": {
+        "down": "smelting_furnace_t1_top",
+        "front": "smelting_furnace_t1_front",
+        "side": "smelting_furnace_t1_side",
+        "up": "smelting_furnace_t1_top"
+      },
+      "feature": "factory",
+      "light": {
+        "color": "#ff9a4a",
+        "level": 10
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "smelting_furnace_t1_front",
+          "side": "smelting_furnace_t1_side",
+          "top": "smelting_furnace_t1_top"
+        },
+        "template": "machine"
+      }
+    },
+    "base:kiln_ctrl_ready": {
+      "faces": {
+        "down": "smelting_furnace_t1_top",
+        "front": "smelting_furnace_t1_front",
+        "side": "smelting_furnace_t1_side",
+        "up": "smelting_furnace_t1_top"
+      },
+      "feature": "factory",
+      "light": {
+        "color": "#ff9a4a",
+        "level": 3
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "smelting_furnace_t1_front",
+          "side": "smelting_furnace_t1_side",
+          "top": "smelting_furnace_t1_top"
+        },
+        "template": "machine"
+      }
+    },
     "base:kiln_port": {
       "faces": {
         "down": "vault_top_amber",
@@ -6213,12 +6257,64 @@
       },
       "model": "faces"
     },
+    "base:smelter_chamber_lit": {
+      "faces": {
+        "down": "plant_core_lit_top",
+        "front": "plant_core_lit_front",
+        "side": "plant_core_lit_side",
+        "up": "plant_core_lit_top"
+      },
+      "light": {
+        "color": "#ff9a3c",
+        "level": 8
+      },
+      "model": "faces"
+    },
+    "base:smelter_chamber_ready": {
+      "faces": {
+        "down": "plant_core_ready_top",
+        "front": "plant_core_ready_front",
+        "side": "plant_core_ready_side",
+        "up": "plant_core_ready_top"
+      },
+      "light": {
+        "color": "#ff9a3c",
+        "level": 2
+      },
+      "model": "faces"
+    },
     "base:smelter_controller_t1": {
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
         "side": "plant_controller_side",
         "up": "plant_controller_top"
+      },
+      "model": "faces"
+    },
+    "base:smelter_controller_t1_lit": {
+      "faces": {
+        "down": "plant_controller_lit_top",
+        "front": "plant_controller_lit_front",
+        "side": "plant_controller_lit_side",
+        "up": "plant_controller_lit_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 4
+      },
+      "model": "faces"
+    },
+    "base:smelter_controller_t1_ready": {
+      "faces": {
+        "down": "plant_controller_ready_top",
+        "front": "plant_controller_ready_front",
+        "side": "plant_controller_ready_side",
+        "up": "plant_controller_ready_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 2
       },
       "model": "faces"
     },
@@ -6231,6 +6327,32 @@
       },
       "model": "faces"
     },
+    "base:smelter_controller_t2_lit": {
+      "faces": {
+        "down": "plant_controller_lit_top",
+        "front": "plant_controller_lit_front",
+        "side": "plant_controller_lit_side",
+        "up": "plant_controller_lit_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 4
+      },
+      "model": "faces"
+    },
+    "base:smelter_controller_t2_ready": {
+      "faces": {
+        "down": "plant_controller_ready_top",
+        "front": "plant_controller_ready_front",
+        "side": "plant_controller_ready_side",
+        "up": "plant_controller_ready_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 2
+      },
+      "model": "faces"
+    },
     "base:smelter_controller_t3": {
       "faces": {
         "down": "plant_controller_top",
@@ -6240,12 +6362,142 @@
       },
       "model": "faces"
     },
+    "base:smelter_controller_t3_lit": {
+      "faces": {
+        "down": "plant_controller_lit_top",
+        "front": "plant_controller_lit_front",
+        "side": "plant_controller_lit_side",
+        "up": "plant_controller_lit_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 4
+      },
+      "model": "faces"
+    },
+    "base:smelter_controller_t3_ready": {
+      "faces": {
+        "down": "plant_controller_ready_top",
+        "front": "plant_controller_ready_front",
+        "side": "plant_controller_ready_side",
+        "up": "plant_controller_ready_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 2
+      },
+      "model": "faces"
+    },
     "base:smelter_controller_t4": {
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
         "side": "plant_controller_side",
         "up": "plant_controller_top"
+      },
+      "model": "faces"
+    },
+    "base:smelter_controller_t4_lit": {
+      "faces": {
+        "down": "plant_controller_lit_top",
+        "front": "plant_controller_lit_front",
+        "side": "plant_controller_lit_side",
+        "up": "plant_controller_lit_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 4
+      },
+      "model": "faces"
+    },
+    "base:smelter_controller_t4_ready": {
+      "faces": {
+        "down": "plant_controller_ready_top",
+        "front": "plant_controller_ready_front",
+        "side": "plant_controller_ready_side",
+        "up": "plant_controller_ready_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 2
+      },
+      "model": "faces"
+    },
+    "base:smelter_controller_t5_lit": {
+      "faces": {
+        "down": "plant_controller_lit_top",
+        "front": "plant_controller_lit_front",
+        "side": "plant_controller_lit_side",
+        "up": "plant_controller_lit_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 4
+      },
+      "model": "faces"
+    },
+    "base:smelter_controller_t5_ready": {
+      "faces": {
+        "down": "plant_controller_ready_top",
+        "front": "plant_controller_ready_front",
+        "side": "plant_controller_ready_side",
+        "up": "plant_controller_ready_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 2
+      },
+      "model": "faces"
+    },
+    "base:smelter_controller_t6_lit": {
+      "faces": {
+        "down": "plant_controller_lit_top",
+        "front": "plant_controller_lit_front",
+        "side": "plant_controller_lit_side",
+        "up": "plant_controller_lit_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 4
+      },
+      "model": "faces"
+    },
+    "base:smelter_controller_t6_ready": {
+      "faces": {
+        "down": "plant_controller_ready_top",
+        "front": "plant_controller_ready_front",
+        "side": "plant_controller_ready_side",
+        "up": "plant_controller_ready_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 2
+      },
+      "model": "faces"
+    },
+    "base:smelter_controller_t7_lit": {
+      "faces": {
+        "down": "plant_controller_lit_top",
+        "front": "plant_controller_lit_front",
+        "side": "plant_controller_lit_side",
+        "up": "plant_controller_lit_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 4
+      },
+      "model": "faces"
+    },
+    "base:smelter_controller_t7_ready": {
+      "faces": {
+        "down": "plant_controller_ready_top",
+        "front": "plant_controller_ready_front",
+        "side": "plant_controller_ready_side",
+        "up": "plant_controller_ready_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 2
       },
       "model": "faces"
     },

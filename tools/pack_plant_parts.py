@@ -20,12 +20,14 @@ PORT_RING = {"energy": AMBER, "fluid_in": TEAL, "fluid_out": COPPER, "item": VIO
 LIGHT = {"coil": {"level": 9, "color": "#58c8ff"}, "core": {"level": 8, "color": "#ff9a3c"},
          "controller": {"level": 4, "color": "#7ef0ff"}}
 # Standby (formed, idle) variants glow faintly; the running ones use the full level above.
-READY_LIGHT = {"coil": {"level": 2, "color": "#58c8ff"}, "controller": {"level": 2, "color": "#7ef0ff"}}
+READY_LIGHT = {"coil": {"level": 2, "color": "#58c8ff"}, "controller": {"level": 2, "color": "#7ef0ff"},
+               "core": {"level": 2, "color": "#ff9a3c"}}
 # Blocks with `_ready` / `_lit` twins; mirrors `mw_content::shard_blocks::GLOW_PARTS`.
 GLOW_PARTS = ("incinerator_large_controller_t3", "turbine_controller_t3", "enriched_reactor_controller_t4",
               "plasma_turbine_controller_t5", "fission_core_controller_t3", "fusion_ring_controller_t5",
               "fusion_ring_controller_t6", "fusion_ring_controller_t7", "fusion_ring_segment_t5",
-              "fusion_ring_segment_t6", "fusion_ring_segment_t7")
+              "fusion_ring_segment_t6", "fusion_ring_segment_t7", "kiln_ctrl", "smelter_chamber",
+              *(f"smelter_controller_t{t}" for t in range(1, 8)))
 
 
 def _plate(size, trim=None):
@@ -99,16 +101,18 @@ def coil(size, kind, state="off"):
     return c
 
 
-def core(size, kind):
-    """A hot rod lattice for fuel rods."""
+def core(size, kind, state="off"):
+    """A rod lattice for fuel rods and furnace chambers: dark when cold, a faint ember when formed, white-hot when running."""
     c = Canvas(size)
     c.rect(0, 0, 16, 16, HULL[0])
     c.rect(1, 1, 15, 15, HULL[2])
+    rod = {"off": (AMBER[2], AMBER[4]), "ready": (AMBER[1], AMBER[2]), "lit": (AMBER[3], AMBER[4])}[state]
     for x in (3, 7, 11):
-        c.rect(x, 1, x + 2, 15, AMBER[2])
-        c.rect(x, 1, x + 1, 15, AMBER[4])
+        c.rect(x, 1, x + 2, 15, rod[0])
+        c.rect(x, 1, x + 1, 15, rod[1])
     c.rect(1, 7, 15, 9, HULL[1])
-    c.bloom(0.7)
+    if state != "ready":
+        c.bloom(0.7)
     return c
 
 
@@ -156,6 +160,8 @@ def plant_part_tiles(size=16):
             out[f"plant_controller_{state}_{k}"] = controller(size, k, state).image()
             out[f"plant_coil_{state}_{k}"] = coil(size, k, state).image()
         out[f"plant_core_{k}"] = core(size, k).image()
+        for state in ("ready", "lit"):
+            out[f"plant_core_{state}_{k}"] = core(size, k, state).image()
         for kind, ring in PORT_RING.items():
             out[f"plant_port_{kind}_{k}"] = port(size, k, ring).image()
     return out
@@ -202,9 +208,12 @@ def plant_entry(look, state=None):
 
 
 def plant_twins():
-    """blocks.json entries of the `_ready` and `_lit` twins of the glow parts."""
+    """blocks.json entries of the `_ready` and `_lit` twins of the glow parts. The kiln controller keeps
+    its furnace look (its twins are patched in `blocks.json` with the same faces and a dimmer or brighter light)."""
     out = {}
     for key in GLOW_PARTS:
+        if key == "kiln_ctrl":
+            continue
         look = plant_look(key)
         for state in ("ready", "lit"):
             out[f"{key}_{state}"] = plant_entry(look, state)

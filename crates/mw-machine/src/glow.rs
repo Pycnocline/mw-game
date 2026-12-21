@@ -14,6 +14,11 @@ impl Factory {
         self.glow.insert(variant, base);
     }
 
+    /// The base block of a look variant (the block itself when it is not a variant).
+    pub fn base_block(&self, id: BlockId) -> BlockId {
+        self.glow.get(&id).copied().unwrap_or(id)
+    }
+
     /// Whether a block change only swaps one look of a block for another.
     pub fn is_look_swap(&self, old: BlockId, new: BlockId) -> bool {
         let base = |b: BlockId| self.glow.get(&b).copied().unwrap_or(b);

@@ -1,4 +1,6 @@
 //! 地形中的温控熔炉与冷却架。所有炉共用工厂的一条负载入口，拆炉即从负载表移除。
+mod loads;
+mod looks;
 mod ops;
 mod save;
 mod smelter;
@@ -8,15 +10,15 @@ mod smelter_io_save;
 mod smelter_ports;
 use crate::cmd::{parse_cmd, MachineCmd};
 use crate::{FurnaceDiag, RackDiag};
+use loads::Loads;
 use mw_machine::{CoolingRack, Dropped, Factory, Furnace, FurnaceRecipe, FurnaceSpec};
-use mw_power::{LoadReq, Port, Power, PowerClient};
+use mw_power::{Port, PowerClient};
 use mw_structure::{Facing, Formed};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent, CHUNK_SIZE};
 use smelter::SmelterBlocks;
 use smelter_io::Io;
 use smelter_ports::{Kinds, PortBlocks};
 use std::collections::BTreeMap;
-use std::sync::{Arc, RwLock};
 
 const SPEC: FurnaceSpec = FurnaceSpec {
     port: Port {
@@ -44,66 +46,8 @@ struct Heater {
     terminal: Option<BlockPos>,
     node: Option<usize>,
     io: Io,
-}
-
-#[derive(Default, Clone)]
-struct Loads(Arc<RwLock<BTreeMap<BlockPos, Heater>>>);
-
-impl PowerClient for Loads {
-    fn requests(&self, now: u64) -> Vec<LoadReq> {
-        let rows = self.0.read().unwrap_or_else(|e| e.into_inner());
-        let mut loads = Vec::new();
-        for h in rows.values() {
-            if let Some(node) = h.node {
-                for mut req in h.furnace.requests(now) {
-                    req.port.node = node;
-                    loads.push(req);
-                }
-            }
-        }
-        loads
-    }
-
-    fn next_event_ms(&self, now: u64) -> Option<u64> {
-        self.0
-            .read()
-            .unwrap_or_else(|e| e.into_inner())
-            .values()
-            .filter(|h| h.node.is_some())
-            .filter_map(|h| h.furnace.next_event_ms(now))
-            .min()
-    }
-
-    fn deliver(&mut self, now: u64) {
-        for h in self
-            .0
-            .write()
-            .unwrap_or_else(|e| e.into_inner())
-            .values_mut()
-        {
-            if h.node.is_some() {
-                h.io.deliver(now, &mut h.furnace, h.spec.stations);
-            }
-        }
-    }
-
-    fn step(&mut self, now: u64, granted: &[Power]) {
-        let mut start = 0;
-        for h in self
-            .0
-            .write()
-            .unwrap_or_else(|e| e.into_inner())
-            .values_mut()
-        {
-            let n = if h.node.is_some() {
-                h.furnace.requests(now).len()
-            } else {
-                0
-            };
-            h.furnace.step(now, &granted[start..start + n]);
-            start += n;
-        }
-    }
+    /// 外观保持“运转”到这个游戏毫秒（见 `looks`）。
+    lit_until: u64,
 }
 
 /// 按真实方块位置维护的温控设备。多方块窑必须成形，并通过蓝图指定的端口取电。
@@ -117,6 +61,7 @@ pub struct ThermalSite {
     kinds: Kinds,
     port_blocks: PortBlocks,
     spilled: Vec<Dropped>,
+    looks: looks::Looks,
 }
 
 impl ThermalSite {
@@ -134,6 +79,7 @@ impl ThermalSite {
             kinds: Kinds::default(),
             port_blocks: PortBlocks::new(blocks),
             spilled: Vec::new(),
+            looks: looks::Looks::new(blocks),
         }
     }
 
@@ -166,6 +112,7 @@ impl ThermalSite {
                         terminal: None,
                         node: None,
                         io: Io::default(),
+                        lit_until: 0,
                     }
                 });
         }
@@ -206,6 +153,11 @@ impl ThermalSite {
         for event in events {
             match *event {
                 WorldEvent::BlockChanged { pos, old, new } => {
+                    // 换外观不是变化：炉照旧（见 `mw_world::glow`）。
+                    if factory.is_look_swap(old, new) {
+                        continue;
+                    }
+                    let (old, new) = (factory.base_block(old), factory.base_block(new));
                     if old != new {
                         if Some(old) == self.rack {
                             self.racks.remove(&pos);
@@ -233,7 +185,7 @@ impl ThermalSite {
                             for z in 0..CHUNK_SIZE {
                                 let p = c.origin().offset([x, y, z]);
                                 if let Some(b) = world.block(p) {
-                                    self.observe(p, b, now);
+                                    self.observe(p, factory.base_block(b), now);
                                 }
                             }
                         }
@@ -246,12 +198,12 @@ impl ThermalSite {
         let mut rows = loads.0.write().unwrap_or_else(|e| e.into_inner());
         let mut terminals = Vec::new();
         for (&p, h) in rows.iter_mut() {
-            if let Some(b) = world.block(p) {
+            if let Some(b) = world.block(p).map(|b| factory.base_block(b)) {
                 h.terminal = if Some(b) == self.controller {
                     formed(p).map(|_| p.offset([-1, 0, 0]))
                 } else if let Some(tier) = self.smelters.controller_tier(b) {
                     let smelters = &self.smelters;
-                    let at = |q| smelters.port_tier(world.block(q)?);
+                    let at = |q| smelters.port_tier(factory.base_block(world.block(q)?));
                     let info = formed(p);
                     let term = info
                         .as_ref()

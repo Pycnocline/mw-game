@@ -75,6 +75,7 @@ impl ThermalSite {
                     terminal: None,
                     node: None,
                     io: Default::default(),
+                    lit_until: 0,
                 },
             );
         }
