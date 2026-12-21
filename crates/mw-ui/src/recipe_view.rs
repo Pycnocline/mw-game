@@ -27,6 +27,8 @@ pub struct RecipeScreen {
     pub selected: Option<ItemId>,
     pub mode: Mode,
     pub page: usize,
+    /// 机器等级资料。
+    pub(crate) book: std::rc::Rc<mw_items::StationBook>,
     results: Vec<ItemId>,
     scroll: usize,
     rect: Rect,
@@ -45,6 +47,7 @@ impl RecipeScreen {
             selected: None,
             mode: Mode::HowToMake,
             page: 0,
+            book: Default::default(),
             results: search(reg, ""),
             scroll: 0,
             rect: Rect::new(
@@ -253,6 +256,7 @@ impl RecipeScreen {
             reg,
             recipe,
             avail,
+            self.book.tier(&recipe.station),
             x,
             self.rect.y + 90.0,
             self.rect.right() - PAD,

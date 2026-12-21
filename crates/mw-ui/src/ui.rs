@@ -164,7 +164,9 @@ impl Ui {
     }
 
     pub fn open_recipes(&mut self, data: &Data) {
-        self.screen = Screen::Recipes(Box::new(RecipeScreen::new(self.size, data.items)));
+        let mut screen = RecipeScreen::new(self.size, data.items);
+        screen.book = self.dock.book.clone();
+        self.screen = Screen::Recipes(Box::new(screen));
     }
 
     /// `machine` 仅在机器界面打开时使用。

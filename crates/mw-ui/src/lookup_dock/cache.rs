@@ -81,6 +81,7 @@ impl Cache {
         let list = match mode {
             DockMode::HowToMake => how_to_make(recipes, item, inv),
             DockMode::UsedFor => used_for(recipes, item, inv),
+            DockMode::Fluids => Vec::new(),
         };
         let total = list.len();
         let card = total.checked_sub(1).map(|last| {

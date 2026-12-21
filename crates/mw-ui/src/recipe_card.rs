@@ -7,12 +7,27 @@ use crate::draw::{Align, DrawList, Rect};
 use crate::theme::*;
 use crate::widgets::slot;
 
-/// 在 (x, y) 处绘制，成品格靠 `right` 对齐。
+/// 加工配方的功率：整批能量除以耗时（秒）。
+pub(crate) fn power(energy: u32, time_ms: u32) -> String {
+    if time_ms == 0 {
+        return "0".into();
+    }
+    let p = f64::from(energy) * 1000.0 / f64::from(time_ms);
+    if (p - p.round()).abs() < 0.05 {
+        format!("{p:.0}")
+    } else {
+        format!("{p:.1}")
+    }
+}
+
+/// 在 (x, y) 处绘制，成品格靠 `right` 对齐。`tier` 是能跑它的最低机器等级。
+#[allow(clippy::too_many_arguments)]
 pub fn draw(
     out: &mut DrawList,
     reg: &ItemRegistry,
     r: &Recipe,
     avail: &Availability,
+    tier: Option<u8>,
     x: f32,
     y: f32,
     right: f32,
@@ -25,6 +40,13 @@ pub fn draw(
         },
         |id| crate::i18n::item_def_name(reg.get(id)),
     );
+    let station = match tier {
+        Some(t) => crate::i18n::tr_args(
+            "ui.lookup.station_tier",
+            &[("station", &station), ("tier", &t.to_string())],
+        ),
+        None => station,
+    };
     out.text(x, y, station, TEXT_SIZE, ACCENT, Align::Left);
     let (label, color) = if avail.craftable {
         (crate::i18n::tr("ui.recipe.avail.ok"), GOOD)
@@ -36,7 +58,7 @@ pub fn draw(
     // 卡片窄时每行少排几格，给箭头和成品留位置。
     let per_row = (((right - x - SLOT_SIZE - 16.0) / step).floor() as usize).clamp(1, 4);
     let needs = r.ingredients();
-    let rows = needs.len().div_ceil(per_row).max(2);
+    let rows = needs.len().div_ceil(per_row).max(1);
     for (i, need) in needs.iter().enumerate() {
         let rect = Rect::new(
             x + (i % per_row) as f32 * step,
@@ -65,8 +87,11 @@ pub fn draw(
     {
         let sec = format!("{:.1}", *time_ms as f32 / 1000.0);
         let energy_s = energy.to_string();
-        let line =
-            crate::i18n::tr_args("ui.recipe.process", &[("sec", &sec), ("energy", &energy_s)]);
+        let watts = power(*energy, *time_ms);
+        let line = crate::i18n::tr_args(
+            "ui.recipe.process",
+            &[("sec", &sec), ("energy", &energy_s), ("power", &watts)],
+        );
         out.text(
             x,
             y + 20.0 + rows as f32 * step + 4.0,

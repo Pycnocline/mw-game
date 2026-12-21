@@ -223,3 +223,66 @@ fn card_follows_inventory_and_recipe_scope_after_caching() {
     p.inv.set(0, Some(stack(&w, "iron_ingot", 4)));
     assert!(draw(&ui, &p).iter().any(|t| t == "材料齐全"));
 }
+
+#[test]
+fn machine_tier_power_and_fluid_recipes_show_in_dock() {
+    use mw_items::{FluidRecipe, StationBook};
+    use mw_ui::lookup_dock::DockMode;
+    let w = world();
+    let d = Data {
+        items: &w.items,
+        recipes: &w.recipes,
+    };
+    let (mut ui, mut p) = (Ui::new(WIDE, Settings::default()), PlayerInv::new());
+    ui.enable_recipes();
+    let mut book = StationBook::default();
+    book.add_station("electrolyzer", 2);
+    book.add_fluid(FluidRecipe {
+        station: "electrolyzer".into(),
+        fluids_in: vec![("water".into(), 100)],
+        fluids_out: vec![("hydrogen".into(), 66)],
+        time_ms: 2000,
+        energy: 30,
+        ..Default::default()
+    });
+    ui.set_station_book(book);
+    ui.open_inventory(true);
+    let gear = w.items.id("gear").unwrap();
+    ui.dock_mut().show(gear, DockMode::Fluids);
+    let texts = |ui: &Ui, p: &PlayerInv| {
+        let mut list = DrawList::default();
+        ui.draw_screen(&d, p, None, &mut list);
+        list.texts().map(str::to_owned).collect::<Vec<_>>()
+    };
+    // 齿轮不参与任何流体配方。
+    assert!(texts(&ui, &p).iter().any(|t| t == "没有相关配方"));
+    // 点流体页签清掉物品筛选。
+    let at = texts_at(&ui, &d, &p, "流体");
+    mv(&mut ui, &d, &mut p, at.0, at.1 + 2.0);
+    let press = UiEvent::Press {
+        button: Button::Left,
+        shift: false,
+    };
+    ui.event(&press, &d, &mut p, None);
+    let shown = texts(&ui, &p);
+    for want in [
+        "水 100 毫升",
+        "氢气 66 毫升",
+        "耗时 2.0 秒　能量 30　功率 15/秒",
+    ] {
+        assert!(shown.iter().any(|t| t == want), "{want} {shown:?}");
+    }
+    assert!(shown.iter().any(|t| t.ends_with("（2 级起）")));
+}
+
+fn texts_at(ui: &Ui, d: &Data, p: &PlayerInv, label: &str) -> (f32, f32) {
+    let mut list = DrawList::default();
+    ui.draw_screen(d, p, None, &mut list);
+    list.cmds
+        .iter()
+        .find_map(|c| match c {
+            DrawCmd::Text { x, y, text, .. } if text == label => Some((*x, *y)),
+            _ => None,
+        })
+        .unwrap()
+}
