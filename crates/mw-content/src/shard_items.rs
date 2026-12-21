@@ -19,6 +19,7 @@ pub mod cleanroom_recipes;
 mod comb_recipes;
 mod cooler;
 mod extra_items;
+mod farm_recipes;
 mod groups;
 mod mix_recipes;
 mod ore_recipes;
@@ -37,6 +38,7 @@ pub use cooler::{
     cooler_timing, hot_item_rows, CoolerTiming, HOT_INGOTS, LINERS, SMELT_BRICK, SMELT_ORES,
     SMELT_SLAG, SMELT_SOOT,
 };
+pub use farm_recipes::{farm_byproducts, farm_recipes, SAWMILL_PLANKS};
 pub use groups::{ShardGroup, ENDGAME_GROUPS, INDUSTRY_GROUPS, MAGIC_GROUPS, WORLDEXT_GROUPS};
 pub use mix_recipes::{mix_byproducts, mix_recipes, CENTRIFUGE_STATION, MIXER_STATION};
 pub use ore_recipes::{ore_byproducts, ore_recipes};
@@ -259,6 +261,9 @@ pub fn append_shard_items(
     let combs = comb_recipes(&all_known);
     report.comb_recipes = combs.len();
     recipes.extend(combs);
+    let farmed = farm_recipes(&all_known);
+    report.farm_recipes = farmed.len();
+    recipes.extend(farmed);
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(

@@ -27,6 +27,8 @@ pub struct ShardReport {
     pub mix_items_added: usize,
     /// 蜂巢离心机（一档）的暂定配方数，见 `comb_recipes`。
     pub comb_recipes: usize,
+    /// 农业物品机器（锯木台、晾晒架、纺车、织机）的暂定配方数，见 `farm_recipes`。
+    pub farm_recipes: usize,
     /// 机器壳放置物品的暂定配方：工作台升级配方与装配机配方各多少条。
     pub shell_recipes: ShellRecipeCount,
     /// 洁净车间的暂定配方数（切片与制芯片，见 `cleanroom_recipes`）。

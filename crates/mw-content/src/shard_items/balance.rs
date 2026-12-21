@@ -116,6 +116,31 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         power: 1,
         default_ms: 6000,
     },
+    // 农业物品机器（分片未给耗时与功率，全部暂定）：锯木台一档功率，晾晒架与织机是手工设备不耗电，纺车一档功率。
+    StationBalance {
+        station: "sawmill_t1",
+        tier: 1,
+        power: 1,
+        default_ms: 12_000,
+    },
+    StationBalance {
+        station: "drying_rack",
+        tier: 0,
+        power: 0,
+        default_ms: 8_000,
+    },
+    StationBalance {
+        station: "spinner",
+        tier: 1,
+        power: 1,
+        default_ms: 3_000,
+    },
+    StationBalance {
+        station: "loom",
+        tier: 0,
+        power: 0,
+        default_ms: 4_000,
+    },
     // 终局机器（分片只给批量与工时，功率全部暂定）：致密压缩机五档、星核燃料合成器六档。
     StationBalance {
         station: "dense_compressor",

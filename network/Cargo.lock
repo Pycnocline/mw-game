@@ -814,6 +814,7 @@ version = "0.2.0"
 dependencies = [
  "mw-logistics",
  "mw-machine",
+ "mw-pathfind",
  "mw-power",
  "mw-runtime",
  "mw-world",
@@ -1007,6 +1008,10 @@ dependencies = [
  "mw-vault",
  "mw-world",
 ]
+
+[[package]]
+name = "mw-pathfind"
+version = "0.2.0"
 
 [[package]]
 name = "mw-payload"

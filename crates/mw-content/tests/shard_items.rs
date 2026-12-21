@@ -189,6 +189,8 @@ fn report_counts_match_independent_tallies() {
     assert_eq!((r.mix_items_added, r.mix_recipes), (3, 3 * 2));
     // 蜂巢离心 17 条，产出缺失的 3 条（乳白、油润、酒香）跳过。
     assert_eq!(r.comb_recipes, 17 - 3);
+    // 农业物品机器：锯木台 2（原木、桦木）、晾晒架 2（香草、辣椒）、纺车 3、织机 1。
+    assert_eq!(r.farm_recipes, 2 + 2 + 3 + 1);
     // 热锭物品：铁、铜各一种。
     assert_eq!(r.hot_items_added, 2);
     // 冶炼线暂定机器配方：铁、铜各一条洗选与熔炼，分离只给铁一条，共 5 条。

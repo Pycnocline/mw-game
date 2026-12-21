@@ -144,7 +144,7 @@ fn every_mapped_shell_becomes_a_machine_or_a_power_terminal() {
     // 本分支增量为冷却器 2 至 4 档 3 台，再加物料入口、出料口、一档流体入口、耗材口与排放口 5 个，共 57。
     // 再加合金炉 1 至 5 档 5 台，回收机 2 至 5 档 4 台，混合机与离心机 2 至 4 档各 3 台共 6 台，终局两台（致密压缩机、星核燃料合成器）。
     // 再加一档离心机 1 台（蜂巢离心）。
-    assert_eq!(keys.len(), 40 + 3 + 5 + 5 + 5 + 4 + 6 + 2 + 1);
+    assert_eq!(keys.len(), 40 + 3 + 5 + 5 + 5 + 4 + 6 + 2 + 1 + 4);
     for (i, key) in keys.iter().enumerate() {
         let spot = BlockPos::new(i as i32 % 16, 1 + (i as i32 / 16) * 2, 1);
         world.set_block(spot, reg.lookup(&format!("base:{key}")).unwrap());
@@ -163,5 +163,6 @@ fn every_mapped_shell_becomes_a_machine_or_a_power_terminal() {
     // 再加装配线 5 台与口 5 个（物料入口、出料口、流体入口、耗材口、排放口）；电池 2 块、光伏 2 块是电力端子。
     // 合金炉 5 台、回收机 4 台、混合机与离心机共 6 台、终局两台也是机器。
     // 再加一档离心机 1 台。
-    assert_eq!(machines, 36 + 3 + 5 + 5 + 5 + 4 + 6 + 2 + 1);
+    // 农业物品机器 4 台（锯木台、晾晒架、纺车、织机）。
+    assert_eq!(machines, 36 + 3 + 5 + 5 + 5 + 4 + 6 + 2 + 1 + 4);
 }
