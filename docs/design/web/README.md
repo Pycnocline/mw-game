@@ -39,6 +39,10 @@
 | [features.md](features.md) | 功能清单、首版范围、分阶段路线、其他可能性 |
 | [security.md](security.md) | 威胁模型、反作弊、审计、限流、隐私 |
 | [modules.md](modules.md) | crate 划分、依赖方向、公开接口摘要、可交给实现方独立开发的部分 |
+| [world-map.md](world-map.md) | 网页世界地图：列数据瓦片、图层、迷雾与隐私（2026-12-21 补充） |
+| [cctv.md](cctv.md) | 网页监控：监控探头方块、场景数据而非视频、浏览器渲染（2026-12-21 补充） |
+| [browser-play.md](browser-play.md) | “离线用网页玩”的两种含义、浏览器完整客户端的可行性与分步（2026-12-21 补充） |
+| [ideas.md](ideas.md) | 订单接入请求桌与选配方、数据面板、点子清单与建议拆分的 Issue（2026-12-21 补充） |
 
 ## 范围与排期
 
