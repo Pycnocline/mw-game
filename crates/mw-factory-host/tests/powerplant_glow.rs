@@ -51,9 +51,11 @@ impl Site {
         self.reg.lookup(&format!("base:{name}")).unwrap()
     }
 
-    fn flush(&mut self) {
+    fn flush(&mut self) -> usize {
         let events = self.world.drain_events();
-        self.state.on_events(&self.world, &events, &mut self.chests);
+        self.state
+            .on_events(&self.world, &events, &mut self.chests)
+            .len()
     }
 
     fn put(&mut self, d: [i32; 3], name: &str) {
@@ -68,7 +70,7 @@ impl Site {
         for (pos, block) in edits {
             self.world.set_block(pos, block);
         }
-        self.flush();
+        assert_eq!(self.flush(), 0, "换外观不退回任何东西");
         n
     }
 
@@ -136,4 +138,70 @@ fn the_controller_changes_look_with_the_state_of_the_plant() {
     s.dress();
     assert_eq!(s.controller(), base);
     assert_eq!(s.dress(), 0);
+}
+
+/// 汽轮机的控制器同时是工场机器（装着叶轮）：换外观不能让机器被拆了重建，叶轮与发电都得留着。
+#[test]
+fn a_machine_controller_keeps_its_rotor_when_its_look_changes() {
+    let mut s = Site::open();
+    let base = s.id("turbine_controller_t3");
+    for x in -1..=1 {
+        for y in -1..=1 {
+            for z in 0..=5 {
+                if (x, y) != (0, 0) || z == 0 || z == 5 {
+                    s.put([x, y, z], "shell_t1");
+                }
+            }
+        }
+    }
+    s.put([0, 0, 0], "turbine_controller_t3");
+    s.put([0, 0, 5], "turbine_steam_inlet_t3");
+    s.put([0, -1, 3], "turbine_condensate_outlet_t3");
+    s.put([-1, 0, 3], "port_energy_t3");
+    s.put([1, 0, 3], "port_energy_t3");
+    s.flush();
+    assert_eq!(s.state.powerplants.count(), 1);
+    s.state.advance(50).unwrap();
+    let rotor = s.state.industry.items().id("turbine_rotor_iron").unwrap().0;
+    let put = |m: &mut mw_machine::Machine| m.input.insert(rotor, 1);
+    assert_eq!(s.state.industry.with_machine(O, put), Some(1));
+    let steam = s.state.industry.shop.fluid_id("steam").unwrap();
+    s.state
+        .industry
+        .with_machine(at([0, 0, 5]), |m| {
+            m.tanks_in[0].write().unwrap().fill(steam, 3_000).unwrap();
+        })
+        .unwrap();
+    let buffered = |s: &Site| {
+        let grid = s.state.industry.shop.factory.plant.grid();
+        (0..grid.spec().sources.len())
+            .map(|i| grid.fuel(i))
+            .sum::<u64>()
+    };
+    for _ in 0..40 {
+        s.state.advance(50).unwrap();
+    }
+    s.dress();
+    s.dress();
+    assert_ne!(s.controller(), base, "换成了变体外观");
+    assert!(s.state.industry.is_machine(O), "机器还在");
+    let steam_left = |s: &Site| {
+        s.state
+            .industry
+            .read_machine(at([0, 0, 5]), |m| {
+                m.tanks_in[0]
+                    .read()
+                    .unwrap()
+                    .contents()
+                    .map_or(0, |(_, n)| u64::from(n))
+            })
+            .unwrap()
+    };
+    let (energy, steam_before) = (buffered(&s), steam_left(&s));
+    assert!(energy > 0);
+    // 变体外观上接着推进：叶轮还在，继续耗蒸汽。
+    for _ in 0..20 {
+        s.state.advance(50).unwrap();
+    }
+    assert!(steam_left(&s) < steam_before, "继续耗蒸汽");
 }

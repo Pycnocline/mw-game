@@ -27,6 +27,8 @@ pub struct Factory {
     pub machines: BlockEntities,
     pub power: PowerBlocks,
     pub plant: Plant,
+    /// Look variants (see `mw_world::glow`) to the block they look like.
+    pub(crate) glow: std::collections::BTreeMap<BlockId, BlockId>,
 }
 
 impl Factory {
@@ -36,6 +38,7 @@ impl Factory {
             machines: BlockEntities::default(),
             power: PowerBlocks::default(),
             plant,
+            glow: Default::default(),
         }
     }
 

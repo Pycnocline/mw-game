@@ -94,7 +94,16 @@ impl Industry {
 
     /// 把世界事件交给工厂，返回退回的物品与流体。
     pub fn apply(&mut self, world: &World, events: &[WorldEvent]) -> Vec<Dropped> {
-        site::apply(&mut self.shop.factory, world, events)
+        // 部件只是换了外观（待机、运转）不是机器变化，别让机器当成拆了又放。
+        let factory = &mut self.shop.factory;
+        let events: Vec<WorldEvent> = events
+            .iter()
+            .filter(|e| {
+                !matches!(**e, WorldEvent::BlockChanged { old, new, .. } if factory.is_look_swap(old, new))
+            })
+            .copied()
+            .collect();
+        site::apply(factory, world, &events)
     }
 
     /// 按秒推进工业时钟。

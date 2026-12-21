@@ -22,7 +22,8 @@ LIGHT = {"coil": {"level": 9, "color": "#58c8ff"}, "core": {"level": 8, "color":
 # Standby (formed, idle) variants glow faintly; the running ones use the full level above.
 READY_LIGHT = {"coil": {"level": 2, "color": "#58c8ff"}, "controller": {"level": 2, "color": "#7ef0ff"}}
 # Blocks with `_ready` / `_lit` twins; mirrors `mw_content::shard_blocks::GLOW_PARTS`.
-GLOW_PARTS = ("incinerator_large_controller_t3", "fission_core_controller_t3", "fusion_ring_controller_t5",
+GLOW_PARTS = ("incinerator_large_controller_t3", "turbine_controller_t3", "enriched_reactor_controller_t4",
+              "plasma_turbine_controller_t5", "fission_core_controller_t3", "fusion_ring_controller_t5",
               "fusion_ring_controller_t6", "fusion_ring_controller_t7", "fusion_ring_segment_t5",
               "fusion_ring_segment_t6", "fusion_ring_segment_t7")
 

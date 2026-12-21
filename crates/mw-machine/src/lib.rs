@@ -42,6 +42,7 @@ mod furnace;
 mod furnace_handle;
 mod furnace_state;
 mod gate;
+mod glow;
 pub mod industry_chemistry;
 pub mod industry_circuits;
 pub mod industry_materials_1;

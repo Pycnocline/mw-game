@@ -12,6 +12,7 @@ mod circuit;
 mod cmd;
 mod decode;
 mod encode;
+mod glow;
 mod steady;
 mod system;
 mod system_cmd;

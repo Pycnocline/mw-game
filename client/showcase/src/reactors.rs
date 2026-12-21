@@ -246,7 +246,7 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
     insert_rod(game)?;
     advance_ms(game, 450_000);
     report.lines.extend(check(game, "", [0; 3]));
-    report.lines.extend(crate::looks::check(game));
+    report.lines.extend(crate::looks::check_reactors(game));
     Ok(report)
 }
 

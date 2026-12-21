@@ -47,6 +47,8 @@ pub struct Dropped {
 pub struct BlockEntities {
     layout: Arc<()>,
     kinds: BTreeMap<BlockId, MachineKind>,
+    /// Look variants of a machine block (see `mw_world::glow`) to the block they look like.
+    bases: BTreeMap<BlockId, BlockId>,
     at: BTreeMap<BlockPos, usize>,
     pub(crate) observed: crate::factory::Terminals,
     next_port_seq: u32,
@@ -67,6 +69,16 @@ impl BlockEntities {
     pub fn register(&mut self, block: BlockId, kind: MachineKind) {
         self.layout = Arc::default();
         self.kinds.insert(block, kind);
+    }
+
+    /// Let `variant` (a different look of `base`) be the same kind of machine. A machine at a variant
+    /// block recipes as `base`, so swapping the look in place leaves the machine alone.
+    pub fn alias(&mut self, base: BlockId, variant: BlockId) {
+        if let Some(kind) = self.kinds.get(&base).cloned() {
+            self.layout = Arc::default();
+            self.kinds.insert(variant, kind);
+            self.bases.insert(variant, base);
+        }
     }
 
     /// Connect every machine, now and later, to the world's source gate.
@@ -164,7 +176,7 @@ impl BlockEntities {
                     Inventory::new(kind.output_cap),
                 )
                 .with_tanks(&kind.tanks_in, &kind.tanks_out);
-                machine.recipe_block = Some(new);
+                machine.recipe_block = Some(self.bases.get(&new).copied().unwrap_or(new));
                 if let Some(g) = &self.gate {
                     machine.set_gate(g.clone(), pos);
                 }

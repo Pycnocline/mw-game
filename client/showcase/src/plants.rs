@@ -182,6 +182,8 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
     report
         .lines
         .push(check(game, "汽轮机", TURBINE, &TURBINE_PORTS, 0));
+    let parts = [("焚烧炉控制器", BURNER), ("汽轮机控制器", TURBINE)];
+    report.lines.extend(crate::looks::check(game, &parts));
     Ok(report)
 }
 

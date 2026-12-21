@@ -52,6 +52,7 @@ impl Workshop {
         // 电力分片：已登记的燃料发电机接入同一电网。
         let mut power = Content::load_power_shard(&items, recipes, blocks).map_err(|e| e.0)?;
         power.install(&mut factory);
+        crate::glow::alias_glow_blocks(&mut factory, blocks);
         let defaults = choices::default_ids(&items, recipes)?;
         let choices = choices::Choices::new(
             [

@@ -24,6 +24,22 @@ impl PowerBlocks {
         self.fluid_fuel.insert(block, fuel);
     }
 
+    /// Let `variant` (a different look of `base`) be the same generator, storage and fuel feed.
+    pub fn alias(&mut self, base: BlockId, variant: BlockId) {
+        if let Some(kind) = self.generators.get(&base).cloned() {
+            self.register_generator(variant, kind);
+        }
+        if let Some(kind) = self.storages.get(&base).cloned() {
+            self.register_storage(variant, kind);
+        }
+        if let Some(fuel) = self.fluid_fuel.get(&base).cloned() {
+            self.fluid_fuel.insert(variant, fuel);
+        }
+        if let Some(&energy) = self.manual.get(&base) {
+            self.manual.insert(variant, energy);
+        }
+    }
+
     pub(crate) fn fluid_fuel(&self, block: BlockId) -> Option<&crate::fuel_feed::FluidFuel> {
         self.fluid_fuel.get(&block)
     }
