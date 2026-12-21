@@ -116,6 +116,8 @@ fn later_look(key: &str) -> LogisticsLook {
     match key {
         "chest_display" | "chest_blast" => LogisticsLook::Chest,
         "tank_blast" => LogisticsLook::Tank,
+        // 单向管：与物品管同形，方向由流向箭头给出。
+        "pipe_check" => LogisticsLook::Pipe,
         _ => LogisticsLook::Shell,
     }
 }
