@@ -6,14 +6,12 @@ pub(crate) use self::dim_slot::{DimHandle, Pubs};
 pub(super) use self::refresh::refresh_publications;
 use super::chat_hub::ChatHub;
 pub(super) use super::dispatch::{handle_request, SimRequest};
-use super::grants::AuthorityGrants;
-use super::packs::Resolved;
-use super::pool::prepare_world;
 use super::publish::{build_items, build_publications};
 use super::service::AuthorityConfig;
 use super::srv_cmd_parse::ServerWorldState;
 use super::terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID};
 use super::wildlife::Wildlife;
+use super::{grants::AuthorityGrants, packs::Resolved, pool::prepare_world};
 use crate::save_read::load_consistent_save;
 use crate::sync::{Entity, Publication};
 use anyhow::{anyhow, Context, Result};
@@ -33,6 +31,7 @@ pub(super) struct AuthorityState {
     pub(super) farm: Option<super::farm::FarmServer>,
     pub(super) husbandry: Option<super::husbandry::HusbandryServer>,
     pub(super) combat: Option<super::combat::CombatServer>,
+    pub(super) economy: Option<super::economy::EconomyServer>,
     /// 工厂线宿主（机器、电力、物流、结构）；计划里没有机器包或方块表缺机器方块时为空。
     pub(super) factory: Option<super::factory::FactoryHost>,
     pub(super) spawn: Option<[i64; 3]>,
@@ -230,6 +229,7 @@ pub(super) fn build_state(
             farm: hosts.farm,
             husbandry: hosts.husbandry,
             combat,
+            economy: hosts.economy,
             factory,
             spawn: save.meta.spawn,
             resident: Default::default(),

@@ -104,7 +104,7 @@ pub async fn rig(state: Option<Vec<u8>>, packs: bool) -> Result<Rig> {
     let mut cfg = AuthorityConfig::new(&dir, grants);
     cfg.tick_ms = TICK_MS;
     if packs {
-        cfg.packs = vec![mw_mod_combat::MANIFEST];
+        cfg.packs = vec![mw_mod_combat::MANIFEST, mw_mod_economy::MANIFEST];
     }
     let auth = AuthorityService::open(cfg)?;
     let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, &id)
@@ -222,6 +222,17 @@ impl Rig {
             })
         };
         Ok((bytes, Box::new(count)))
+    }
+
+    /// 落盘后的经济账本，按共享宿主读出；没有该域返回 `None`。
+    pub fn economy(&self) -> Result<Option<mw_mod_economy::host::EconomyHost>> {
+        self.auth.save_at_boundary(&self.dir)?;
+        let mut store = DirStore::open_readonly(&self.dir, &self.blocks)?;
+        let bytes = store.read_state(mw_mod_economy::host::ECONOMY_STATE_DOMAIN)?;
+        bytes
+            .map(|b| mw_mod_economy::host::EconomyHost::open(SEED as u64, Some(&b)))
+            .transpose()
+            .map_err(anyhow::Error::msg)
     }
 
     /// 落盘后的战斗状态，按共享宿主读出。

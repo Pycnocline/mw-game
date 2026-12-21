@@ -138,6 +138,10 @@ fn killing_a_blinker_drops_nothing() {
     host.strike(0, 1, &p, Some(IRON_SWORD));
     assert_eq!(
         host.strike(0, 1, &p, Some(IRON_SWORD)),
-        Strike::Killed { loot: 0, powder: 0 }
+        Strike::Killed {
+            loot: 0,
+            powder: 0,
+            affixes: 0
+        }
     );
 }

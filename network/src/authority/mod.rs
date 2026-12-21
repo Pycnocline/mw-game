@@ -44,6 +44,7 @@ mod diet_io;
 mod dim_route;
 mod dim_switch;
 mod dispatch;
+mod economy;
 mod exec;
 mod exec_act;
 mod exec_act_commit;

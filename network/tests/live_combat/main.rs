@@ -104,6 +104,21 @@ async fn killing_a_mob_removes_it_counts_the_kill_and_hands_over_bones() -> Resu
 }
 
 #[tokio::test]
+async fn economy_ledger_is_saved_and_a_plain_kill_issues_no_elite_bag() -> Result<()> {
+    let r = rig(Some(struck_state()), true).await?;
+    let id = mob_next_to_player(&r).await?;
+    r.give("iron_sword", 1).await?;
+    r.select(0).await?;
+    while r.mobs().await?.iter().any(|m| m.id == id) {
+        r.attack(id).await?;
+    }
+    // 近基地刷出的是普通怪：击倒不发袋，账本域在，且该怪的签发键还没用过。
+    let mut ledger = r.economy()?.expect("计划里有经济包，账本域应已落盘");
+    assert_eq!(ledger.elite_kill(1, (id, 7), (1, 0)).unwrap().len(), 1);
+    Ok(())
+}
+
+#[tokio::test]
 async fn single_player_save_opens_and_keeps_its_counters() -> Result<()> {
     // 单机在第 35 秒存下的当前布局，原样交给服务端。
     let sp = CombatHost::open(SEED as u64, 0, None, &Nobody).unwrap().0;

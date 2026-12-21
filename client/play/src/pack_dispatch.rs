@@ -5,7 +5,7 @@ use crate::dropped::Dropped;
 use crate::game::VoxelGame;
 use crate::look_extra::LookLine;
 use crate::pack::PACKS_ID;
-use crate::pack_ctx::{InteractionOutcome, PackContext};
+use crate::pack_ctx::{InteractionOutcome, PackContext, PackEvent};
 use crate::survival::{Mode, Survival};
 use glam::{IVec3, Vec3};
 use mw_runtime::local::Interval;
@@ -46,31 +46,47 @@ impl VoxelGame {
         let bindings = &self.bindings;
         let mode = io.survival.as_deref().map_or(Mode::Creative, |s| s.mode);
         let mut results = Vec::with_capacity(packs.len());
+        let mut outbox: Vec<PackEvent> = Vec::new();
+        // 同一份上下文字段要建多次（正常派发与事件广播），用宏避免借用闭包。
+        macro_rules! ctx {
+            ($inv:expr, $events:expr) => {
+                PackContext {
+                    world: &mut *world,
+                    registry,
+                    bindings,
+                    items,
+                    inv: $inv,
+                    mode,
+                    actors: ActorHost::new(&mut self.dim.actors),
+                    drops: &mut *io.drops,
+                    notices: &mut *io.notices,
+                    pending_damage: &mut *io.pending_damage,
+                    env: io.env,
+                    weather: &self.env.weather,
+                    player_pos: io.player_pos,
+                    player_eye: io.player_eye,
+                    seed: self.admin.seed,
+                    now_ms,
+                    events: $events,
+                }
+            };
+        }
         for pack in packs.iter_mut() {
             let inv = io.survival.as_deref_mut().map(|s| &mut *s.inv);
-            let mut ctx = PackContext {
-                world,
-                registry,
-                bindings,
-                items,
-                inv,
-                mode,
-                actors: ActorHost::new(&mut self.dim.actors),
-                drops: io.drops,
-                notices: io.notices,
-                pending_damage: io.pending_damage,
-                env: io.env,
-                weather: &self.env.weather,
-                player_pos: io.player_pos,
-                player_eye: io.player_eye,
-                seed: self.admin.seed,
-                now_ms,
-            };
+            let mut ctx = ctx!(inv, &mut outbox);
             let res = f(pack.as_mut(), &mut ctx);
             let should_stop = stop(&res);
             results.push(res);
             if should_stop {
                 break;
+            }
+        }
+        // 把本次派发里各包发出的事件广播给全部包；广播中再发的事件丢弃，避免互相触发。
+        for ev in std::mem::take(&mut outbox) {
+            for pack in packs.iter_mut() {
+                let inv = io.survival.as_deref_mut().map(|s| &mut *s.inv);
+                let mut sink = Vec::new();
+                pack.on_event(&ev, &mut ctx!(inv, &mut sink));
             }
         }
         results

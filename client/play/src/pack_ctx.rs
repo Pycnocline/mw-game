@@ -9,6 +9,22 @@ use mw_vitals::DamageSource;
 use mw_world::environment::{EnvironmentView, WeatherRegistry};
 use mw_world::{BlockPos, Registry, World};
 
+/// 玩法包之间的单向通知：发出方不依赖接收方，接收方按需忽略。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PackEvent {
+    /// 精英敌怪被玩家击倒。`pos` 为倒下位置的方块坐标，`dist` 为离基地的水平距离（格）。
+    EliteKilled {
+        /// 生物编号。
+        actor_id: u64,
+        /// 精英词缀数。
+        affixes: u32,
+        /// 倒下的方块位置。
+        pos: BlockPos,
+        /// 离基地的水平距离（格）。
+        dist: u32,
+    },
+}
+
 /// 玩法包处理方块或生物交互后的结果。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum InteractionOutcome {
@@ -52,6 +68,8 @@ pub struct PackContext<'a> {
     pub player_eye: Vec3,
     pub seed: i64,
     pub now_ms: u64,
+    /// 本次派发结束后广播给全部玩法包的事件。
+    pub events: &'a mut Vec<PackEvent>,
 }
 
 impl PackContext<'_> {
@@ -98,6 +116,11 @@ impl PackContext<'_> {
         if amount > 0 {
             self.pending_damage.push((source, amount));
         }
+    }
+
+    /// 发出一条跨包通知，派发结束后由 `GameplayPack::on_event` 收到。
+    pub fn emit(&mut self, event: PackEvent) {
+        self.events.push(event);
     }
 
     /// 追加一条面向玩家的简短提示。

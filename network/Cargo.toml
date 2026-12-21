@@ -13,7 +13,7 @@ resolver = "3"
 default = ["farm", "husbandry", "combat"]
 farm = ["dep:mw-mod-farm"]
 husbandry = ["dep:mw-mod-husbandry"]
-combat = ["dep:mw-mod-combat"]
+combat = ["dep:mw-mod-combat", "mw-packs/economy"]
 
 [dependencies]
 mw-factory-host = { path = "../crates/mw-factory-host" }
@@ -24,6 +24,7 @@ mw-packs = { path = "../crates/mw-packs", features = ["farm", "husbandry", "comb
 mw-mod-farm = { path = "../crates/mw-mod-farm", optional = true }
 mw-mod-husbandry = { path = "../crates/mw-mod-husbandry", optional = true }
 mw-mod-combat = { path = "../crates/mw-mod-combat", optional = true }
+mw-mod-economy = { path = "../crates/mw-mod-economy" }
 anyhow = "1"
 quinn = { version = "0.11.12", default-features = false, features = ["runtime-tokio", "rustls-aws-lc-rs"] }
 rcgen = { version = "0.14.7", default-features = false, features = ["aws_lc_rs", "pem"] }

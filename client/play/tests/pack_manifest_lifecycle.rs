@@ -133,12 +133,17 @@ fn combinations_missing_policy_dormant_preservation_and_order_parity() {
     let combo = PackConfig::from_flags(false, false, true, false, true);
     let plan = resolve_pack_plan(&combo).unwrap();
     let ids: Vec<&str> = plan.ordered.iter().map(|p| p.id).collect();
-    assert_eq!(ids, vec!["combat", "farm"]);
+    // 战斗开关带经济包。
+    assert_eq!(ids, vec!["combat", "economy", "farm"]);
 
     // 与底座 resolve_packs 逆序输入核对加载顺序逐项一致。
     let direct = mw_runtime::resolve_packs(
         ENGINE_VERSION,
-        &[mw_play::FARM_MANIFEST, mw_play::COMBAT_MANIFEST],
+        &[
+            mw_play::FARM_MANIFEST,
+            mw_mod_economy::MANIFEST,
+            mw_play::COMBAT_MANIFEST,
+        ],
     )
     .unwrap();
     assert_eq!(plan, direct);
@@ -150,7 +155,7 @@ fn combinations_missing_policy_dormant_preservation_and_order_parity() {
 
     let meta = read_world_meta(&dir).unwrap();
     let raw = meta.records.get(SAVED_PACKS_RECORD_KEY).unwrap();
-    assert_eq!(raw, "combat@0.2.0,farm@0.2.0");
+    assert_eq!(raw, "combat@0.2.0,economy@0.2.0,farm@0.2.0");
 
     // 缺少已存包时 Refuse 必须明确报错。
     let err = open_with(
@@ -177,7 +182,7 @@ fn combinations_missing_policy_dormant_preservation_and_order_parity() {
             _ => None,
         })
         .collect();
-    assert_eq!(dormant_names, vec!["combat", "farm"]);
+    assert_eq!(dormant_names, vec!["combat", "economy", "farm"]);
     assert!(dormant.pack_requirements().required.is_empty());
     dormant.save().unwrap();
     drop(dormant);
@@ -191,6 +196,7 @@ fn combinations_missing_policy_dormant_preservation_and_order_parity() {
     )
     .unwrap();
     assert_eq!(saved.version_of("combat"), Some(ENGINE_VERSION));
+    assert_eq!(saved.version_of("economy"), Some(ENGINE_VERSION));
     assert_eq!(saved.version_of("farm"), Some(ENGINE_VERSION));
     let _ = std::fs::remove_dir_all(&dir);
 }

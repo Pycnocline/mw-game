@@ -21,6 +21,7 @@ mod rules_later;
 pub use actions::PlayerView;
 const CHALLENGE: &str = "base:trophy_challenge_low_energy";
 mod commands;
+pub mod host;
 mod model;
 mod system;
 

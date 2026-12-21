@@ -82,6 +82,9 @@ fn select_required_packs(required: &[mw_runtime::RequiredPack]) -> Result<PackCo
             "husbandry" => cfg.enable_husbandry = true,
             #[cfg(feature = "combat")]
             "combat" => cfg.enable_combat = true,
+            // 经济包随战斗开关挂载，本身没有独立开关。
+            #[cfg(feature = "combat")]
+            "economy" => {}
             other => {
                 return Err(format!(
                     "本地未包含服务端必需的玩法包：{other}@{}",

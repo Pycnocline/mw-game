@@ -37,6 +37,8 @@ pub enum Strike {
         loot: u32,
         /// 震荡粉数量，只有震荡者掉。
         powder: u32,
+        /// 精英词缀数；非精英为 0。宿主据此发精英奖励袋。
+        affixes: u32,
     },
 }
 
@@ -194,7 +196,7 @@ impl CombatHost {
         self.adopt_default(now_ms, id, pose);
         let Some((elite, shocker, blinker)) = self.view().enemies.get(&id).map(|e| {
             (
-                e.elite.is_some(),
+                e.elite.as_ref().map(|el| el.affixes.len() as u32),
                 e.kind == MOB_SHOCKER_KIND,
                 e.kind == MOB_BLINKER_KIND,
             )
@@ -220,12 +222,13 @@ impl CombatHost {
                 // 瞬移幼体没有掉落表（loot.rs 里只有区域敌对生物与中立动物）。
                 loot: if blinker {
                     0
-                } else if elite {
+                } else if elite.is_some() {
                     2
                 } else {
                     1
                 },
                 powder: if shocker { SHOCK_POWDER_COUNT } else { 0 },
+                affixes: elite.unwrap_or(0),
             }
         }
     }

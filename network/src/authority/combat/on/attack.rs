@@ -10,6 +10,7 @@ use anyhow::{anyhow, bail, Context, Result};
 use mw_actions::reach::block_reach;
 use mw_journal::Handoff;
 use mw_mod_combat::host::{Strike, BONE_ITEM, MOB_KINDS, SHOCK_POWDER_ITEM};
+use mw_mod_economy::host::horizontal_blocks;
 use mw_mod_player::{Intent, Op, PlayerDomain, PlayerRead, PlayerStage};
 use mw_runtime::action::{Domain, ResKey, Stage};
 use mw_session::{Digest, OpId, PlayerId};
@@ -85,10 +86,15 @@ pub(in crate::authority) fn run(
     let strike = draft.strike(world_now, actor_id, &mob, held.as_deref());
     let kills = draft.view().kills;
     // 骨头放不下就丢，不让满包的玩家打不死怪。创造模式与单机一样照掉。
+    let mut eco_draft = None;
     let loot = match strike {
         Strike::Void => bail!("attack had no effect"),
         Strike::Hit => None,
-        Strike::Killed { loot, powder } => {
+        Strike::Killed {
+            loot,
+            powder,
+            affixes,
+        } => {
             let mut gives = vec![Op::Give {
                 key: ResKey::plain(BONE_ITEM.to_owned()),
                 count: loot,
@@ -99,10 +105,30 @@ pub(in crate::authority) fn run(
                     count: powder,
                 });
             }
-            // 震荡粉放不下或物品表没有它时，只给骨头。
-            player_stage(&snap, player, gives.clone())
-                .or_else(|_| player_stage(&snap, player, gives[..1].to_vec()))
-                .ok()
+            // 精英奖励袋：在账本副本上开袋，袋内物品并入同一次入包；入包失败时账本副本不换入。
+            let bag = match st.economy.as_ref() {
+                Some(eco) if affixes > 0 => {
+                    let dist = horizontal_blocks(mob.pos_mm.map(i64::from));
+                    Some(
+                        eco.elite_bag(world_now, (actor_id, player.0), (affixes, dist), |op| {
+                            player_stage(&snap, player, vec![op.clone()]).is_ok()
+                        }),
+                    )
+                }
+                _ => None,
+            };
+            let bag_gives = bag.as_ref().map_or(Vec::new(), |(_, g)| g.clone());
+            let with_bag = [gives.clone(), bag_gives].concat();
+            match player_stage(&snap, player, with_bag) {
+                Ok(stage) => {
+                    eco_draft = bag.map(|(ledger, _)| ledger);
+                    Some(stage)
+                }
+                // 放不下就丢，不让满包的玩家打不死怪；震荡粉放不下或物品表没有它时，只给骨头。
+                Err(_) => player_stage(&snap, player, gives.clone())
+                    .or_else(|_| player_stage(&snap, player, gives[..1].to_vec()))
+                    .ok(),
+            }
         }
     };
     let placements = st
@@ -129,6 +155,9 @@ pub(in crate::authority) fn run(
     }
     if let Some(combat) = st.combat.as_mut() {
         combat.host = draft;
+    }
+    if let (Some(eco), Some(ledger)) = (st.economy.as_mut(), eco_draft) {
+        eco.host = ledger;
     }
     if matches!(strike, Strike::Killed { .. }) {
         st.wildlife.despawn(actor_id);
