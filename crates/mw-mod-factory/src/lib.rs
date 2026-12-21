@@ -15,6 +15,7 @@ mod domain;
 mod notice;
 mod op;
 mod route_op;
+mod route_program;
 mod stage;
 mod view;
 
@@ -30,6 +31,9 @@ pub use op::{
     LIST_PREFIX, NODE_PREFIX, USE_ITEM, VALVE_PREFIX,
 };
 pub use route_op::{parse_route, route_keys, RouteAdd, RouteOp, ROUTE_PREFIX};
+pub use route_program::{
+    decode_program, encode_program, PROGRAM_BYTES_MAX, PROGRAM_LINES_MAX, PROGRAM_MAGIC,
+};
 pub use stage::{Applied, FactoryStage};
 pub use view::FactoryRead;
 
