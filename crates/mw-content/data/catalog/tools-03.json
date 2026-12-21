@@ -332,7 +332,10 @@
       "tier": "t3",
       "role": "震荡者掉落，用作探测器、警报器的灵敏度配方材料",
       "origin": "hostile-fauna",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:shock_powder"
+      ]
     },
     {
       "file": "content-extra-gear",
@@ -347,7 +350,10 @@
       "tier": "t3",
       "role": "瞬移幼体掉落，新增用途：家标记的配方材料之一（补充）",
       "origin": "hostile-fauna、claims-and-homes",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:warp_shard"
+      ]
     },
     {
       "file": "content-extra-gear",
@@ -422,7 +428,10 @@
       "tier": "t0",
       "role": "地面障碍，敌对生物踩上受少量伤害并减速；玩家与中立生物绕行不触发，可由扳手收回（补充）",
       "origin": "base-turrets",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:spike_stake"
+      ]
     },
     {
       "file": "content-extra-gear",
@@ -437,7 +446,10 @@
       "tier": "t1",
       "role": "木质或钢质路障，阻挡敌对生物的路径，被攻击会损坏，可以修复；与捕兽夹、守卫塔配合形成防线（补充）",
       "origin": "base-turrets",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:barricade"
+      ]
     },
     {
       "file": "content-extra-gear",
@@ -452,7 +464,10 @@
       "tier": "t3",
       "role": "射程 32 格，每次 16 点伤害，每次耗 800 能量，只攻击敌对生物（补充）",
       "origin": "base-turrets",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:guard_turret_t3"
+      ]
     },
     {
       "file": "content-extra-gear",
@@ -469,7 +484,12 @@
       "tier": "t3",
       "role": "各一槽：射速 +25%、射程 +8 格、耗能 −25%；每座塔最多 2 件，同种不叠加（补充）",
       "origin": "base-turrets",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:turret_upgrade_rate",
+        "base:turret_upgrade_range",
+        "base:turret_upgrade_efficiency"
+      ]
     },
     {
       "file": "content-extra-gear",
@@ -484,7 +504,10 @@
       "tier": "t2",
       "role": "贴在塔底的缓冲，缺电时多撑 20 次发射，避免夜里断续（补充）",
       "origin": "base-turrets",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:turret_power_expander"
+      ]
     },
     {
       "file": "content-extra-gear",
@@ -499,7 +522,10 @@
       "tier": "t2",
       "role": "围在塔周的加固墙，承受敌人攻击而不让塔受损，可被修复（补充）",
       "origin": "base-turrets",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:turret_wall"
+      ]
     },
     {
       "file": "content-extra-gear",

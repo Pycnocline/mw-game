@@ -1588,7 +1588,10 @@
       "role": "小锅炉和锅炉配方用",
       "origin": "steam-boilers.md",
       "phase": "first",
-      "owner": "tools"
+      "owner": "tools",
+      "existing": [
+        "base:brick"
+      ]
     },
     {
       "file": "content",

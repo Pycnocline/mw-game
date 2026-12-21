@@ -151,7 +151,11 @@
       "role": "蓝图旋转、镜像与分层查看",
       "origin": "工具类",
       "phase": "later",
-      "owner": "tools"
+      "owner": "tools",
+      "existing": [
+        "base:blueprint_scanner",
+        "base:projection_marker"
+      ]
     }
   ]
 }

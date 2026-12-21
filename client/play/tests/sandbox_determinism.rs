@@ -46,15 +46,20 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 245
             + 45
             + 107
+            + 46
             + 49
+            + 91
             + 3 * usize::from(farm)
             + 5 * usize::from(husb)
             + 3 * usize::from(comb)
+            - usize::from(comb) // 战斗包先装入骨头，同名分片物品不再追加
     );
     let packs = 2 * usize::from(farm) + 3 * usize::from(husb) + 2 * usize::from(comb);
     assert_eq!(
         a.recipes().all().len(),
         264 + 30 + 251 + (225 + 6 + 1 + 145) + 5 + 8 + packs
+            // 战斗包装入骨头后，工具类后期分片里用骨头的 5 条配方输入才都已知，得以接入。
+            + 5 * usize::from(comb)
     );
     assert_eq!(a.registry().len(), b.registry().len());
     assert_eq!(a.player().body.pos, b.player().body.pos);

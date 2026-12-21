@@ -18,7 +18,23 @@ fn is_later(group: &str) -> bool {
 }
 
 /// 已接入的工具类后期分组；其余工具类分组（含首版）尚未接线。
-const TOOLS_WIRED: [&str; 15] = [
+const TOOLS_WIRED: [&str; 31] = [
+    "tools-animated-doors-later",
+    "tools-area-builder-later",
+    "tools-base-turrets-later",
+    "tools-block-variants-later-1",
+    "tools-block-variants-later-2",
+    "tools-blueprint-projection-later",
+    "tools-catwalks-later",
+    "tools-claims-and-homes-later",
+    "tools-coin-exchange-later",
+    "tools-display-furniture-later",
+    "tools-expedition-pack-later",
+    "tools-floodlights-later",
+    "tools-floor-markings-later",
+    "tools-guide-pages-later",
+    "tools-hostile-fauna-later",
+    "tools-inventory-sorting-later",
     "tools-look-at-info-later",
     "tools-map-waypoints-later",
     "tools-misc-later-1",
@@ -96,7 +112,7 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
     // 后期分组：145 个新机器壳放置物品（147 减 electrolyzer_t1、water_pump_t1）、44 个物流占位方块的放置物品。
     assert_eq!(
         reg.len(),
-        old + items.len() + (233 + 6 + 1 - 8 + 145) + (46 + 44 + 49) + 2
+        old + items.len() + (233 + 6 + 1 - 8 + 145) + (46 + 44 + 49 + 91) + 2
     );
     // 再接物流方块的 46 个放置物品：三档箱、两档罐、八档大容量罐、三种物品管各八档，加筛管、限量管、抽取管与驱动件与传输节点，再加分叉管与分拣管。
     let mut keys = BTreeSet::new();
@@ -138,7 +154,7 @@ fn report_counts_match_independent_tallies() {
     assert_eq!(r.aliased, 10);
     assert_eq!(r.items_added, wired_entries("item").len() - 10);
     assert_eq!(r.shell_items_added, 225 + 6 + 1 + 145);
-    assert_eq!(r.logistics_items_added, 46 + 44 + 49);
+    assert_eq!(r.logistics_items_added, 46 + 44 + 49 + 91);
     assert_eq!(r.materials_skipped, wired_entries("material").len());
     assert_eq!(r.blocks_skipped, wired_entries("block").len());
     // 徒手配方 30 条（#1427）。机器配方按分片目录统计：压碎机 140、成型机 42、车床 24、

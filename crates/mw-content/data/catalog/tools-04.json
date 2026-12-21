@@ -36,7 +36,10 @@
       "tier": "t1",
       "role": "放在领地内的方块，收下队友寄来的信件；离线时也能收，打开后一次性取出（补充）",
       "origin": "claims-and-homes",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:mailbox"
+      ]
     },
     {
       "file": "content-extra-guide",
@@ -51,7 +54,10 @@
       "tier": "t0",
       "role": "写给队友的信，带最多 4 格物品附件与一段固定文字模板，不开放自由文字",
       "origin": "claims-and-homes",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:letter"
+      ]
     },
     {
       "file": "content-extra-guide",
@@ -186,7 +192,10 @@
       "tier": "t0",
       "role": "打开图文指南，页面直接读取游戏数据，物品提示上的“?”可进入",
       "origin": "guide-pages",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:guide_book"
+      ]
     },
     {
       "file": "content-guide",
@@ -467,7 +476,10 @@
       "tier": "t1",
       "role": "一级设备，不耗电；接入联网存储后可直接送入存储",
       "origin": "coin-exchange",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:exchange_machine"
+      ]
     },
     {
       "file": "content-guide",
@@ -1166,7 +1178,10 @@
       "tier": "t1",
       "role": "射程 16 格，每秒 1 次，每次 6 点伤害，每次耗 200 能量",
       "origin": "base-turrets",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:guard_turret_t1"
+      ]
     },
     {
       "file": "content-mobs",
@@ -1181,7 +1196,10 @@
       "tier": "t2",
       "role": "射程 24 格，每次 10 点伤害，每次耗 400 能量",
       "origin": "base-turrets",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:guard_turret_t2"
+      ]
     },
     {
       "file": "content-mobs",
@@ -1226,7 +1244,10 @@
       "tier": "t1",
       "role": "收到信号发出响声与屏幕提示，范围 32 格；不影响生物行为（补充）",
       "origin": "base-turrets",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:alarm_siren"
+      ]
     },
     {
       "file": "content-mobs",
@@ -1241,7 +1262,10 @@
       "tier": "t0",
       "role": "地面陷阱，敌对生物踩上受 4 点伤害并定身 3 秒，之后需用扳手重新张开；玩家与中立生物不触发（补充）",
       "origin": "base-turrets",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:snare_trap"
+      ]
     },
     {
       "file": "content-mobs",
@@ -1256,7 +1280,10 @@
       "tier": "t0",
       "role": "来自绵羊；非战斗来源：作物纤维纺线",
       "origin": "hostile-fauna",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:wool"
+      ]
     },
     {
       "file": "content-mobs",
@@ -1271,7 +1298,10 @@
       "tier": "t0",
       "role": "来自野兔与敌对生物；非战斗来源：骨粉压制",
       "origin": "hostile-fauna",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:bone"
+      ]
     },
     {
       "file": "content-mobs",
@@ -1286,7 +1316,10 @@
       "tier": "t0",
       "role": "来自野猪；非战斗来源：作物压榨",
       "origin": "hostile-fauna",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:fat"
+      ]
     },
     {
       "file": "content-mobs",
@@ -1301,7 +1334,10 @@
       "tier": "t2",
       "role": "来自晶甲虫与爬行者；非战斗来源：陶瓷与树脂压板；只用于装饰与普通合成，不是任何主线必需首件（补充）",
       "origin": "hostile-fauna",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:chitin"
+      ]
     },
     {
       "file": "content-mobs",
@@ -1316,7 +1352,10 @@
       "tier": "t3",
       "role": "来自滑翔蝠；非战斗来源：合成布；用于滑翔翼的备用布料（补充）",
       "origin": "hostile-fauna、utility-blocks",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:membrane"
+      ]
     },
     {
       "file": "content-mobs",
@@ -1522,7 +1561,10 @@
       "tier": "t0",
       "role": "设置回家点的方块，每名玩家 1 个，回家需 10 秒不受伤的引导，冷却 10 分钟",
       "origin": "claims-and-homes",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:home_anchor"
+      ]
     },
     {
       "file": "content-utility",
@@ -1537,7 +1579,10 @@
       "tier": "t0",
       "role": "在地图界面圈地后显示区块边界的标记（补充），基础 16 区块，队伍共享额度；可放置的边界光柱，被圈区域内不能放置他人的界碑",
       "origin": "claims-and-homes",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:claim_boundary"
+      ]
     },
     {
       "file": "content-utility",

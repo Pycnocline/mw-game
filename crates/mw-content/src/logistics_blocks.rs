@@ -88,15 +88,14 @@ pub fn logistics_blocks() -> Vec<LogisticsBlock> {
     out
 }
 
-/// 后期物流与工具分组（目录名以 `logistics-` 或 `tools-` 开头、`-later` 结尾，含 `tools-misc-later-N`）里的 `block` 条目，按分组表顺序与组内顺序。
+/// 后期物流与工具分组（目录名以 `logistics-` 或 `tools-` 开头、`-later` 结尾，含 `-later-N` 编号分组）里的 `block` 条目，按分组表顺序与组内顺序。
 ///
 /// 全部是占位外观的整格方块，只能放置，机器行为待规则模块接线。与已列名单同名的条目跳过。
 pub fn later_blocks() -> Vec<LogisticsBlock> {
     let mut out: Vec<LogisticsBlock> = Vec::new();
     for g in INDUSTRY_GROUPS {
         if !((g.name.starts_with("logistics-") || g.name.starts_with("tools-"))
-            && g.name.ends_with("-later")
-            || g.name.starts_with("tools-misc-later-"))
+            && g.name.contains("-later"))
         {
             continue;
         }

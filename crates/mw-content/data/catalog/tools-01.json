@@ -41,7 +41,12 @@
       "tier": "t3/t4/t5",
       "role": "填充、清除、替换、复制、粘贴；区域上限 16 / 32 / 64 立方，每秒 20 / 80 / 320 块，每块耗 10 能量；一型在三级产线解锁，二、三型随四、五级产线出现（提议，见总览）",
       "origin": "area-builder",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:area_builder_l1",
+        "base:area_builder_l2",
+        "base:area_builder_l3"
+      ]
     },
     {
       "file": "content-building",
@@ -55,7 +60,10 @@
       "tier": "t0",
       "role": "记录尺寸、方块表、每格编号与可选机器配置的文本蓝图",
       "origin": "blueprint-projection",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:blueprint_sheet"
+      ]
     },
     {
       "file": "content-building",
@@ -69,7 +77,10 @@
       "tier": "t1",
       "role": "把选区保存成蓝图，带格式版本",
       "origin": "blueprint-projection",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:blueprint_scanner"
+      ]
     },
     {
       "file": "content-building",
@@ -83,7 +94,10 @@
       "tier": "t1",
       "role": "世界中的标记物，随存档保存，队伍共享；显示全部/当前层/仅错误",
       "origin": "blueprint-projection",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:projection_marker"
+      ]
     },
     {
       "file": "content-building",
@@ -97,7 +111,10 @@
       "tier": "t0",
       "role": "滚轮切换外观，右键已放置方块改变外观，不耗材料与耐久",
       "origin": "block-variants",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:chisel"
+      ]
     },
     {
       "file": "content-building",
@@ -111,7 +128,10 @@
       "tier": "t0",
       "role": "右键两点显示三向距离与体积，可在世界里留 60 秒虚线；不放置不消耗，用来规划蓝图与区域（补充）",
       "origin": "area-builder、blueprint-projection",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:measure_tape"
+      ]
     },
     {
       "file": "content-building",
@@ -125,7 +145,10 @@
       "tier": "t1",
       "role": "收纳最多 16 张蓝图并按名称切换，队伍共享时按原作者保留署名（补充）",
       "origin": "blueprint-projection",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:blueprint_book"
+      ]
     },
     {
       "file": "content-building",
@@ -190,7 +213,10 @@
       "tier": "t0",
       "role": "短脉冲信号（补充）",
       "origin": "animated-doors",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:button"
+      ]
     },
     {
       "file": "content-building",
@@ -205,7 +231,11 @@
       "tier": "t0/t2",
       "role": "踩上触发信号，钢板只识别玩家（补充）",
       "origin": "animated-doors",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:pressure_plate_wood",
+        "base:pressure_plate_steel"
+      ]
     },
     {
       "file": "content-building",
@@ -220,7 +250,10 @@
       "tier": "t1",
       "role": "装在门、活板、大门或箱子上；绑定设置者与其队伍，持有对应钥匙或成员身份才能开；不在领地内也生效；爆炸与挖掘不受影响，由所有者用扳手拆下（补充，权限规则以领地篇为准）",
       "origin": "claims-and-homes、animated-doors",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:door_lock"
+      ]
     },
     {
       "file": "content-building",
@@ -235,7 +268,10 @@
       "tier": "t1",
       "role": "与一把门锁配对，可在工作台复制；丢失后可在门锁处重置并作废旧钥匙（补充）",
       "origin": "claims-and-homes",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:key"
+      ]
     },
     {
       "file": "content-building",
@@ -249,7 +285,10 @@
       "tier": "t1",
       "role": "新增的无色基础建材，作为外观系统的一个底（补充）",
       "origin": "block-variants",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:concrete"
+      ]
     },
     {
       "file": "content-building",
@@ -263,7 +302,10 @@
       "tier": "t0",
       "role": "新增的黏土砖块，作为外观系统的一个底（补充）",
       "origin": "block-variants",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:brick"
+      ]
     },
     {
       "file": "content-building",
@@ -277,7 +319,10 @@
       "tier": "t1",
       "role": "新增的陶瓷基础建材，室内洁净风格的底，窑内烧制（补充）",
       "origin": "block-variants",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:ceramic_tile"
+      ]
     },
     {
       "file": "content-building",
@@ -306,7 +351,10 @@
       "tier": "t0",
       "role": "可攀爬、可站立的临时块；从顶部向上连续放置，空手挖一块整根收回，不返还以外的材料（补充）",
       "origin": "catwalks",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:scaffold"
+      ]
     },
     {
       "file": "content-building",
@@ -576,7 +624,10 @@
       "tier": "t0",
       "role": "4 格容器，物品显示在架上，可被物流抽取",
       "origin": "display-furniture",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:display_rack"
+      ]
     },
     {
       "file": "content-building",
@@ -590,7 +641,10 @@
       "tier": "t0",
       "role": "挂 4 件工具或武器，右键快速取放",
       "origin": "display-furniture",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:tool_rack"
+      ]
     },
     {
       "file": "content-building",
@@ -604,7 +658,10 @@
       "tier": "t0",
       "role": "多行文字；I2 起可绑定一台设备显示状态摘要",
       "origin": "display-furniture",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:notice_board"
+      ]
     },
     {
       "file": "content-building",
@@ -618,7 +675,10 @@
       "tier": "t0",
       "role": "装饰，台面可放小物件（补充）",
       "origin": "display-furniture",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:table"
+      ]
     },
     {
       "file": "content-building",
@@ -632,7 +692,10 @@
       "tier": "t0",
       "role": "可坐下，不改变重生点（补充）",
       "origin": "display-furniture",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:chair"
+      ]
     },
     {
       "file": "content-building",
@@ -653,7 +716,17 @@
       "tier": "t0",
       "role": "8 色，不影响碰撞（补充）",
       "origin": "display-furniture",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:carpet_white",
+        "base:carpet_black",
+        "base:carpet_red",
+        "base:carpet_orange",
+        "base:carpet_yellow",
+        "base:carpet_green",
+        "base:carpet_blue",
+        "base:carpet_purple"
+      ]
     },
     {
       "file": "content-building",
@@ -667,7 +740,10 @@
       "tier": "t0",
       "role": "贴墙放一件物品，可旋转，不被物流抽取；与展示架分工：框只看，架可存（补充）",
       "origin": "display-furniture",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:item_frame"
+      ]
     },
     {
       "file": "content-building",
@@ -682,7 +758,10 @@
       "tier": "t0",
       "role": "摆一整套护甲与主手物品，右键整体换装，用来给护甲搭配留位（补充）",
       "origin": "display-furniture、modular-armor",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:armor_stand"
+      ]
     },
     {
       "file": "content-building",
@@ -719,7 +798,11 @@
       "tier": "t0/t2",
       "role": "普通单扇门；钢门需信号或钥匙（补充）",
       "origin": "animated-doors",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:door_wood",
+        "base:door_steel"
+      ]
     },
     {
       "file": "content-building",
@@ -734,7 +817,11 @@
       "tier": "t0/t2",
       "role": "地面或墙面的活板（补充）",
       "origin": "animated-doors",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:hatch_wood",
+        "base:hatch_steel"
+      ]
     },
     {
       "file": "content-building",
@@ -748,7 +835,10 @@
       "tier": "t1",
       "role": "离散开关，门内有实体则不关并提示受阻",
       "origin": "animated-doors",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:door_sliding"
+      ]
     },
     {
       "file": "content-building",
@@ -762,7 +852,10 @@
       "tier": "t1",
       "role": "宽门，卷帘动画仅客户端",
       "origin": "animated-doors",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:door_shutter"
+      ]
     },
     {
       "file": "content-building",
@@ -776,7 +869,10 @@
       "tier": "t1",
       "role": "拼成宽 2 至 8、高 2 至 6 的大门，整体作为一个结构",
       "origin": "animated-doors",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:gate_segment"
+      ]
     },
     {
       "file": "content-building",
@@ -790,7 +886,10 @@
       "tier": "t1",
       "role": "检测门框并统一开合",
       "origin": "animated-doors",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:door_gate_controller"
+      ]
     },
     {
       "file": "content-building",
@@ -804,7 +903,10 @@
       "tier": "t0",
       "role": "贴崖壁的木栈道，不加移速（补充）",
       "origin": "catwalks",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:boardwalk_plank"
+      ]
     },
     {
       "file": "content-building",
@@ -818,7 +920,10 @@
       "tier": "t0",
       "role": "由绳与木板组成的悬索桥，可踩可摇晃（补充）",
       "origin": "catwalks",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:rope_bridge"
+      ]
     },
     {
       "file": "content-building",
@@ -833,7 +938,11 @@
       "tier": "t0/t2",
       "role": "高度 1.5 格，不能跳过，自动连接相邻栅栏与墙体；钢栅栏透视（补充）",
       "origin": "catwalks",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:fence_wood",
+        "base:fence_steel"
+      ]
     },
     {
       "file": "content-building",
@@ -848,7 +957,11 @@
       "tier": "t0/t2",
       "role": "嵌在栅栏中的小门，规则同普通门（补充）",
       "origin": "animated-doors",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:fence_gate_wood",
+        "base:fence_gate_steel"
+      ]
     },
     {
       "file": "content-building",
@@ -862,7 +975,10 @@
       "tier": "t0",
       "role": "贴墙梯子，可连续向上放置（补充）",
       "origin": "catwalks",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:ladder_wood"
+      ]
     },
     {
       "file": "content-building",
@@ -876,7 +992,10 @@
       "tier": "t0",
       "role": "从上方悬垂，空手或扳手点最下端整根收回；崖壁与洞穴下降用（补充）",
       "origin": "catwalks",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:rope_ladder"
+      ]
     },
     {
       "file": "content-building",
@@ -892,7 +1011,12 @@
       "tier": "t1/t3/t4",
       "role": "薄板方块",
       "origin": "catwalks",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:catwalk_iron",
+        "base:catwalk_steel",
+        "base:catwalk_titanium"
+      ]
     },
     {
       "file": "content-building",
@@ -908,7 +1032,12 @@
       "tier": "t1/t3/t4",
       "role": "按相邻走道自动连接，扳手可切单边",
       "origin": "catwalks",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:catwalk_rail_iron",
+        "base:catwalk_rail_steel",
+        "base:catwalk_rail_titanium"
+      ]
     },
     {
       "file": "content-building",
@@ -924,7 +1053,12 @@
       "tier": "t1/t3/t4",
       "role": "可和走道相连的梯子",
       "origin": "catwalks",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:catwalk_ladder_iron",
+        "base:catwalk_ladder_steel",
+        "base:catwalk_ladder_titanium"
+      ]
     },
     {
       "file": "content-building",
@@ -940,7 +1074,12 @@
       "tier": "t1/t3/t4",
       "role": "连接上下层走道（补充）",
       "origin": "catwalks",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:catwalk_stair_iron",
+        "base:catwalk_stair_steel",
+        "base:catwalk_stair_titanium"
+      ]
     },
     {
       "file": "content-building",
@@ -988,7 +1127,10 @@
       "tier": "t1",
       "role": "探照灯、守卫塔的光学部件，由玻璃磨制",
       "origin": "floodlights、base-turrets",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:lens"
+      ]
     },
     {
       "file": "content-building",
@@ -1003,7 +1145,10 @@
       "tier": "t1",
       "role": "吸顶灯、壁灯、路灯的发光部件",
       "origin": "floodlights",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:lamp_bulb"
+      ]
     },
     {
       "file": "content-building",
@@ -1018,7 +1163,10 @@
       "tier": "t1",
       "role": "每秒耗 1 能量，亮度 15 的点光源",
       "origin": "floodlights",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:ceiling_lamp"
+      ]
     },
     {
       "file": "content-building",
@@ -1048,7 +1196,10 @@
       "tier": "t1",
       "role": "室外立柱灯（补充）",
       "origin": "floodlights",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:lamp_post"
+      ]
     },
     {
       "file": "content-building",
@@ -1063,7 +1214,10 @@
       "tier": "t1",
       "role": "沿走道和管线铺设的线状光源（补充）",
       "origin": "floodlights",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:strip_light"
+      ]
     },
     {
       "file": "content-building",
@@ -1078,7 +1232,10 @@
       "tier": "t2",
       "role": "每秒耗 5 能量，沿朝向照亮 32 格长、3×3 截面",
       "origin": "floodlights",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:floodlight"
+      ]
     },
     {
       "file": "content-building",
@@ -1092,7 +1249,10 @@
       "tier": "t1",
       "role": "画贴花，每次耗 1 点涂料",
       "origin": "floor-markings",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:spray_can"
+      ]
     },
     {
       "file": "content-building",
@@ -1113,7 +1273,17 @@
       "tier": "t1",
       "role": "8 色，一级产线可生产",
       "origin": "floor-markings",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:paint_white",
+        "base:paint_black",
+        "base:paint_red",
+        "base:paint_orange",
+        "base:paint_yellow",
+        "base:paint_green",
+        "base:paint_blue",
+        "base:paint_purple"
+      ]
     },
     {
       "file": "content-building",
@@ -1200,7 +1370,10 @@
       "tier": "t1",
       "role": "清除贴花，不返还涂料，不伤方块（补充）",
       "origin": "floor-markings",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:scraper"
+      ]
     },
     {
       "file": "content-building",
@@ -1214,7 +1387,10 @@
       "tier": "t1",
       "role": "给方块染色（染色属性 `base:tint_{color8}`），每次耗 1 点涂料，可连续刷同种方块（补充）",
       "origin": "block-variants、floor-markings",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:brush_paint"
+      ]
     },
     {
       "file": "content-building",

@@ -652,7 +652,10 @@
       "tier": "t2",
       "role": "24 格物品加 2 个液体罐（每罐 8,000 毫升），内置 3×3 手工台，可放置成上锁箱子",
       "origin": "expedition-pack",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:pack_expedition"
+      ]
     },
     {
       "file": "content-wear",
@@ -749,7 +752,10 @@
       "tier": "t2",
       "role": "远行背囊的液体罐部件，只装水、燃油、冷却液",
       "origin": "expedition-pack",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:canister_copper"
+      ]
     },
     {
       "file": "content-wear",
@@ -764,7 +770,10 @@
       "tier": "t2",
       "role": "手持，三种模式：从方块或地面吸取液体入罐、向外倾倒、饮用清水；一次 1,000 毫升；只对远行背囊起效（补充）",
       "origin": "expedition-pack",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:pack_hose"
+      ]
     },
     {
       "file": "content-wear",

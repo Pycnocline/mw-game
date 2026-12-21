@@ -1391,11 +1391,11 @@
       "origin": "region-ore-tables",
       "phase": "later",
       "existing": [
-        "base:item_specialty_deep_glow",
+        "base:item_specialty_near_spore",
+        "base:item_specialty_near_rime",
         "base:item_specialty_far_ash",
         "base:item_specialty_far_slag",
-        "base:item_specialty_near_rime",
-        "base:item_specialty_near_spore",
+        "base:item_specialty_deep_glow",
         "base:item_specialty_reef_crystal",
         "base:item_specialty_reef_slag",
         "base:item_specialty_reef_tundra"
