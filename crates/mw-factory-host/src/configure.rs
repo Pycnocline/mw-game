@@ -57,14 +57,22 @@ impl Industry {
             return Ok(Parsed::Node(kits));
         }
         if let Some(c) = parse_cover(spec) {
-            let cfg = match (c.set, c.meter) {
-                (Some((pull, tier, keys)), _) => Some(CoverCfg {
+            let cfg = match (c.set, c.meter, c.pump) {
+                (Some((pull, tier, keys)), _, _) => Some(CoverCfg {
                     tier,
                     pull,
                     keys: self.resolve(&keys)?,
                     meter: None,
+                    pump: false,
                 }),
-                (None, Some((pull, mode, n, key))) => {
+                (None, None, Some((pull, tier))) => Some(CoverCfg {
+                    tier,
+                    pull,
+                    keys: Vec::new(),
+                    meter: None,
+                    pump: true,
+                }),
+                (None, Some((pull, mode, n, key)), _) => {
                     let mode = match mode {
                         "topup" => MeterMode::TopUp(n),
                         "exact" => MeterMode::Exact(n),
@@ -76,9 +84,10 @@ impl Industry {
                         pull,
                         keys: Vec::new(),
                         meter: Some((self.resolve(&[key])?[0], mode)),
+                        pump: false,
                     })
                 }
-                (None, None) => None,
+                (None, None, None) => None,
             };
             return Ok(Parsed::Cover(c.face, cfg));
         }
@@ -156,6 +165,10 @@ impl Industry {
             out.push(mw_mod_factory::node_item(self.pipes.node_kits(cell)));
         }
         for (face, c) in self.covers.at(cell) {
+            if c.pump {
+                out.push(mw_mod_factory::cover_pump_item(face, c.pull, c.tier));
+                continue;
+            }
             if let Some((item, mode)) = c.meter {
                 let key = keys(&[item]).remove(0);
                 let (name, n) = match mode {

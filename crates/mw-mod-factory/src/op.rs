@@ -164,6 +164,8 @@ pub struct CoverSpec<'a> {
     pub set: Option<(bool, u8, Vec<&'a str>)>,
     /// 要贴的定量件：是否从邻格拉入、模式（`topup`、`exact`、`keep`）、件数、物品键。
     pub meter: Option<(bool, &'a str, u32, &'a str)>,
+    /// 要贴的泵件：是否从邻格拉入、级别。
+    pub pump: Option<(bool, u8)>,
 }
 
 /// 贴上一个推送件的设置文本。
@@ -178,6 +180,12 @@ pub fn cover_meter_item(face: u8, pull: bool, mode: &str, n: u32, key: &str) -> 
     format!("{COVER_PREFIX}{face}:meter:{dir}:{mode}:{n}:{key}")
 }
 
+/// 贴上一个泵件的设置文本：`cover:<面>:pump:<push|pull>:<级别>`。
+pub fn cover_pump_item(face: u8, pull: bool, tier: u8) -> String {
+    let dir = if pull { "pull" } else { "push" };
+    format!("{COVER_PREFIX}{face}:pump:{dir}:{tier}")
+}
+
 /// 取下一个面上的面件的设置文本。
 pub fn cover_off_item(face: u8) -> String {
     format!("{COVER_PREFIX}{face}:off")
@@ -186,6 +194,20 @@ pub fn cover_off_item(face: u8) -> String {
 /// [`cover_item`]、[`cover_off_item`] 的逆：不是这种编码为 `None`。
 pub fn parse_cover(item: &str) -> Option<CoverSpec<'_>> {
     let rest = item.strip_prefix(COVER_PREFIX)?;
+    if let Some((face, m)) = rest.split_once(":pump:") {
+        let (dir, tier) = m.split_once(':')?;
+        let pull = match dir {
+            "pull" => true,
+            "push" => false,
+            _ => return None,
+        };
+        return Some(CoverSpec {
+            face: face.parse().ok()?,
+            set: None,
+            meter: None,
+            pump: Some((pull, tier.parse().ok()?)),
+        });
+    }
     if let Some((face, m)) = rest.split_once(":meter:") {
         let mut p = m.splitn(4, ':');
         let pull = match p.next()? {
@@ -198,6 +220,7 @@ pub fn parse_cover(item: &str) -> Option<CoverSpec<'_>> {
             face: face.parse().ok()?,
             set: None,
             meter: Some((pull, mode, n, key)),
+            pump: None,
         });
     }
     let mut it = rest.splitn(4, ':');
@@ -214,6 +237,7 @@ pub fn parse_cover(item: &str) -> Option<CoverSpec<'_>> {
         face,
         set,
         meter: None,
+        pump: None,
     })
 }
 

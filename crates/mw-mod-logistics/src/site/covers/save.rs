@@ -17,6 +17,7 @@ impl Covers {
                 Some((k, MeterMode::TopUp(n))) => format!("topup:{n}:{k}"),
                 Some((k, MeterMode::Exact(n))) => format!("exact:{n}:{k}"),
                 Some((k, MeterMode::Keep(n))) => format!("keep:{n}:{k}"),
+                None if c.pump => "pump".to_owned(),
                 None => "-".to_owned(),
             };
             out.push_str(&format!(
@@ -54,8 +55,9 @@ impl Covers {
                 "push" => false,
                 _ => return Err(bad()),
             };
+            let pump = f[6] == "pump";
             let meter = match f[6] {
-                "-" => None,
+                "-" | "pump" => None,
                 m => {
                     let mut p = m.splitn(3, ':');
                     let (kind, n, key) = (p.next(), p.next(), p.next());
@@ -80,12 +82,14 @@ impl Covers {
                 pull,
                 keys,
                 meter,
+                pump,
             };
             Covers::check(face, &cfg).map_err(|_| bad())?;
             map.insert((pos, face), cfg);
         }
         self.cfg = map;
         self.dirty = true;
+        self.fluid_dirty = true;
         Ok(())
     }
 }

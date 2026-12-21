@@ -14,51 +14,15 @@ use mw_world::{BlockPos, World, WorldEvent};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+mod cfg;
 mod meter;
+mod pump;
 mod save;
 
+use cfg::STEP;
+pub use cfg::{CoverCfg, CoverError, FACES, WHITELIST_MAX};
 pub use meter::METER_INTERVAL_MS;
 pub use mw_logistics::logistics_machine_covers::MeterMode;
-
-/// 一个格子有六个面：0 为 +x，1 为 -x，2 为 +y，3 为 -y，4 为 +z，5 为 -z。
-pub const FACES: u8 = 6;
-/// 一个推送件的白名单最多几项。
-pub const WHITELIST_MAX: usize = 9;
-
-const STEP: [[i32; 3]; 6] = [
-    [1, 0, 0],
-    [-1, 0, 0],
-    [0, 1, 0],
-    [0, -1, 0],
-    [0, 0, 1],
-    [0, 0, -1],
-];
-
-/// 一个推送件的设置。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct CoverCfg {
-    /// 级别 0 至 3。
-    pub tier: u8,
-    /// 从机器推出，或从邻格拉入。
-    pub pull: bool,
-    /// 放行的物品编号；空表示不限。
-    pub keys: Vec<u32>,
-    /// 定量件：对哪种物品、按什么模式；有它时本件是定量件，级别与白名单不起作用。
-    pub meter: Option<(u32, MeterMode)>,
-}
-
-/// 设置被拒绝的原因。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CoverError {
-    /// 面序号不在 0 至 5。
-    BadFace,
-    /// 级别高于 3。
-    BadTier,
-    /// 白名单项数超过上限。
-    TooMany,
-    /// 定量件的数不合规则。
-    BadMeter,
-}
 
 struct Run {
     key: (BlockPos, u8),
@@ -115,6 +79,8 @@ impl PowerClient for SharedRuns {
 pub struct Covers {
     cfg: BTreeMap<(BlockPos, u8), CoverCfg>,
     runs: Shared<RunSet>,
+    fluids: Shared<pump::FluidSet>,
+    fluid_dirty: bool,
     touched: Vec<BlockPos>,
     item_count: u32,
     dirty: bool,
@@ -125,9 +91,15 @@ impl Covers {
     pub fn new(factory: &mut Factory, item_count: usize) -> Self {
         let runs: Shared<RunSet> = Arc::default();
         factory.plant.add_client(Box::new(SharedRuns(runs.clone())));
+        let fluids = pump::new_set();
+        factory
+            .plant
+            .add_client(Box::new(pump::SharedFluids(fluids.clone())));
         Self {
             cfg: BTreeMap::new(),
             runs,
+            fluids,
+            fluid_dirty: false,
             touched: Vec::new(),
             item_count: item_count as u32,
             dirty: false,
@@ -154,6 +126,7 @@ impl Covers {
         Self::check(face, &cfg)?;
         self.cfg.insert((pos, face), cfg);
         self.dirty = true;
+        self.fluid_dirty = true;
         Ok(())
     }
 
@@ -161,6 +134,7 @@ impl Covers {
     pub fn remove(&mut self, pos: BlockPos, face: u8) -> Option<CoverCfg> {
         let old = self.cfg.remove(&(pos, face));
         self.dirty |= old.is_some();
+        self.fluid_dirty |= old.is_some();
         old
     }
 
@@ -190,9 +164,14 @@ impl Covers {
                     if near.into_iter().any(|p| self.has(p)) {
                         self.touched.push(pos);
                         self.dirty = true;
+                        self.fluid_dirty = true;
                     }
                 }
-                WorldEvent::ChunkLoaded(_) => self.dirty = !self.cfg.is_empty() || self.dirty,
+                WorldEvent::ChunkLoaded(_) => {
+                    let any = !self.cfg.is_empty();
+                    self.dirty |= any;
+                    self.fluid_dirty |= any;
+                }
                 _ => {}
             }
         }
@@ -203,10 +182,12 @@ impl Covers {
         if !std::mem::take(&mut self.dirty) {
             return;
         }
-        let touched = std::mem::take(&mut self.touched);
+        let touched = &self.touched;
         let host_gone: Vec<(BlockPos, u8)> = self
             .cfg
-            .keys()
+            .iter()
+            .filter(|(_, c)| !c.pump)
+            .map(|(k, _)| k)
             .filter(|(p, _)| touched.contains(p) && !is_end(factory, chests, world, *p))
             .copied()
             .collect();
@@ -223,7 +204,7 @@ impl Covers {
                 (r.key, (r.pull, r.cover.tier, r.meter.is_some(), next))
             })
             .collect();
-        for (&(pos, face), cfg) in &self.cfg {
+        for (&(pos, face), cfg) in self.cfg.iter().filter(|(_, c)| !c.pump) {
             let other = pos.offset(STEP[usize::from(face)]);
             let Some(host) = open(
                 factory,

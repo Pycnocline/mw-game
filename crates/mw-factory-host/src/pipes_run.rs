@@ -29,6 +29,8 @@ impl Industry {
         self.pipes.sync_drivers(&mut self.shop.factory);
         self.covers.note(events);
         self.covers.rebuild(world, &self.shop.factory, containers);
+        self.covers
+            .rebuild_fluids(world, &self.shop.factory, containers.tanks());
         let mut back = self
             .pipes
             .rebuild(world, conduits, &self.shop.factory, containers);
@@ -59,6 +61,7 @@ impl Industry {
         self.pipes.sync_drivers(&mut self.shop.factory);
         self.covers.note(events);
         self.covers.rebuild(world, &self.shop.factory, chests);
+        self.covers.rebuild_fluids(world, &self.shop.factory, tanks);
         let mut back = self
             .pipes
             .rebuild_with_chests(world, conduits, &self.shop.factory, chests);
