@@ -1,6 +1,6 @@
 //! 坏档恢复、陈旧锁回收与半成品新建世界目录清理测试。
 
-use mw_play::VoxelGame;
+use mw_play::{SaveNotice, VoxelGame};
 use mw_save::{ChunkStore, DirStore, StateStore, WorldMeta};
 use mw_stream::StreamConfig;
 use mw_world::Registry;
@@ -87,8 +87,16 @@ fn corrupt_newest_generation_falls_back_to_previous_and_world_opens() {
     )
     .unwrap();
 
-    let reopened = VoxelGame::open(Some(d.clone()), 999, cfg())
+    let mut reopened = VoxelGame::open(Some(d.clone()), 999, cfg())
         .expect("corrupt newest manifest should fall back to previous generation");
+    let notices = reopened.take_save_notices();
+    assert!(
+        notices.iter().any(|n| matches!(
+            n,
+            SaveNotice::ReadProblem(reason) if reason.contains(&format!("第 {latest} 代"))
+        )),
+        "回退到上一代必须提示：{notices:?}"
+    );
     drop(reopened);
     let _ = fs::remove_dir_all(d);
 }
