@@ -1,0 +1,19 @@
+{
+ "group": "tools-floodlights-later",
+ "entries": [
+  {"id": "base:lens", "kind": "item", "tier": 1, "fields": {"class": "combat", "made_from": ["base:glass"], "used_by": ["floodlight", "guard_tower"]}},
+  {"id": "base:lamp_bulb", "kind": "item", "tier": 1, "fields": {"class": "wear", "made_from": ["base:filament", "base:glass"], "used_by": ["ceiling_lamp", "wall_lamp", "lamp_post"]}},
+  {"id": "base:ceiling_lamp", "kind": "block", "tier": 1, "fields": {"class": "wear", "light": "point", "brightness": 15, "power_per_sec": 1}},
+  {"id": "base:lamp_post", "kind": "block", "tier": 1, "fields": {"class": "wear", "placement": "outdoor_post", "uses": "lamp_bulb"}},
+  {"id": "base:strip_light", "kind": "block", "tier": 1, "fields": {"class": "wear", "light": "line", "placement": "along_corridors_and_pipes"}},
+  {"id": "base:floodlight", "kind": "block", "tier": 2, "fields": {"class": "wear", "power_per_sec": 5, "beam_length": 32, "beam_section": [3, 3], "modes": ["direct", "narrow_cone", "wide_cone"], "uses": "lens"}},
+  {"id": "base:filament", "kind": "item", "tier": 1, "fields": {"class": "wear", "made_from": ["thin_wire"], "process": "draw_and_fire", "used_by": ["lamp_bulb"]}},
+  {"id": "base:mantle", "kind": "item", "tier": 1, "fields": {"class": "wear", "used_by": ["floodlight_fuel"], "replace_when": "worn_out"}},
+  {"id": "base:floodlight_fuel", "kind": "item", "tier": 1, "fields": {"class": "wear", "power_per_sec": 0, "goes_out_when": "fuel_empty", "dimmer_than": "floodlight", "uses": "mantle"}},
+  {"id": "base:fluorescent_tube", "kind": "block", "tier": 2, "fields": {"class": "wear", "slot_rule_like": "ceiling_lamp", "traits": ["low_power", "even_light"]}},
+  {"id": "base:fluorescent_panel", "kind": "block", "tier": 2, "fields": {"class": "wear", "slot_rule_like": "ceiling_lamp", "traits": ["low_power", "even_light"]}},
+  {"id": "base:grow_lamp", "kind": "block", "tier": 3, "fields": {"class": "wear", "needs_power": true, "plant_light": "daylight_equivalent", "read_by": "agriculture"}},
+  {"id": "base:uv_lamp", "kind": "block", "tier": 2, "fields": {"class": "wear", "reveals": "uv_paint_marks", "used_for": ["vaults", "base_signals"]}},
+  {"id": "base:ui_floodlight_mode", "kind": "data", "provisional": true, "fields": {"class": "wear", "modes": ["direct", "narrow_cone", "wide_cone"], "signal_invert_switch": true}}
+ ]
+}
