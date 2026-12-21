@@ -1,7 +1,7 @@
-//! 网页下单：网关线程把请求桌订单排进队列，游戏线程在帧内执行。
+//! 网页指令：网关线程把请求桌订单和机器配方排进队列，游戏线程在帧内执行。
 //!
-//! 执行走 `VoxelGame::configure_pipe` 的 `route:order:<键>:<件数>` 设置行，与游戏内窗口同一条
-//! 校验和账本，网页只多了一个入口。网关线程等游戏线程的结果最多 [`WAIT`]，所以网页收到的
+//! 下单走 `VoxelGame::configure_pipe` 的 `route:order:<键>:<件数>` 设置行，与游戏内窗口同一条
+//! 校验和账本；选配方走 `Industry::set_machine_recipe`，与机器窗口同一入口。网关线程等游戏线程的结果最多 [`WAIT`]，所以网页收到的
 //! 回执就是游戏规则的真实结果。
 
 use mw_console_gateway::{CommandSink, ConsoleCommand, Envelope, Refusal, Role, Scope};
@@ -23,12 +23,23 @@ const MAX_QUEUE: usize = 32;
 
 #[cfg_attr(not(feature = "factory"), allow(dead_code))]
 struct Job {
-    desk: BlockPos,
-    item: String,
-    qty: u32,
+    action: Action,
     reply: Sender<Result<Value, String>>,
     /// 网关线程超时放弃后置位，游戏线程不再执行，免得重试时下两次单。
     abandoned: Arc<AtomicBool>,
+}
+
+#[cfg_attr(not(feature = "factory"), allow(dead_code))]
+enum Action {
+    Order {
+        desk: BlockPos,
+        item: String,
+        qty: u32,
+    },
+    Recipe {
+        at: BlockPos,
+        recipe: Option<u32>,
+    },
 }
 
 /// 游戏线程和网关线程共享的订单队列。
@@ -54,16 +65,25 @@ impl Orders {
     }
 }
 
-/// 请求桌订单依赖工厂包；没带工厂包的构建一律拒绝。
+/// 请求桌订单和机器配方依赖工厂包；没带工厂包的构建一律拒绝。
 #[cfg(feature = "factory")]
 fn execute(game: &mut VoxelGame, job: &Job) -> Result<Value, String> {
-    if !game.is_route_desk(job.desk) {
-        return Err("not_a_desk".to_owned());
+    match &job.action {
+        Action::Order { desk, item, qty } => {
+            if !game.is_route_desk(*desk) {
+                return Err("not_a_desk".to_owned());
+            }
+            let spec = format!("route:order:{item}:{qty}");
+            game.configure_pipe(*desk, &spec)
+                .map(|()| json!({"desk": [desk.x, desk.y, desk.z], "item": item, "qty": qty}))
+        }
+        Action::Recipe { at, recipe } => game
+            .industry()
+            .ok_or_else(|| "not_supported".to_owned())?
+            .set_machine_recipe(*at, *recipe)
+            .map(|()| json!({"at": [at.x, at.y, at.z], "recipe": recipe}))
+            .map_err(|_| "recipe_refused".to_owned()),
     }
-    let spec = format!("route:order:{}:{}", job.item, job.qty);
-    game.configure_pipe(job.desk, &spec).map(|()| {
-        json!({"desk": [job.desk.x, job.desk.y, job.desk.z], "item": job.item, "qty": job.qty})
-    })
 }
 
 #[cfg(not(feature = "factory"))]
@@ -88,18 +108,31 @@ impl CommandSink for OrderSink {
 
     fn apply(&self, e: &Envelope) -> Result<Value, Refusal> {
         let refuse = |r: &str| Refusal { reason: r.into() };
-        let ConsoleCommand::PlaceOrder {
-            recipe, qty, desk, ..
-        } = &e.cmd
-        else {
-            return Err(refuse("not_supported"));
+        let action = match &e.cmd {
+            ConsoleCommand::PlaceOrder {
+                recipe, qty, desk, ..
+            } => {
+                let Some([x, y, z]) = *desk else {
+                    return Err(refuse("desk_required"));
+                };
+                if !valid_key(recipe) {
+                    return Err(refuse("bad_item"));
+                }
+                Action::Order {
+                    desk: BlockPos::new(x, y, z),
+                    item: recipe.clone(),
+                    qty: *qty,
+                }
+            }
+            ConsoleCommand::SetRecipe {
+                at: [x, y, z],
+                recipe,
+            } => Action::Recipe {
+                at: BlockPos::new(*x, *y, *z),
+                recipe: *recipe,
+            },
+            _ => return Err(refuse("not_supported")),
         };
-        let Some([x, y, z]) = *desk else {
-            return Err(refuse("desk_required"));
-        };
-        if !valid_key(recipe) {
-            return Err(refuse("bad_item"));
-        }
         let (reply, wait) = channel();
         let abandoned = Arc::new(AtomicBool::new(false));
         {
@@ -112,9 +145,7 @@ impl CommandSink for OrderSink {
                 return Err(refuse("busy"));
             }
             q.push_back(Job {
-                desk: BlockPos::new(x, y, z),
-                item: recipe.clone(),
-                qty: *qty,
+                action,
                 reply,
                 abandoned: abandoned.clone(),
             });

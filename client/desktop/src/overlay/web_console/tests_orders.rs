@@ -103,3 +103,71 @@ fn a_web_order_reaches_the_request_desk_and_other_cells_are_refused() {
         "{lines:?}"
     );
 }
+
+#[test]
+fn a_web_recipe_choice_locks_a_machine_and_auto_releases_it() {
+    let cfg = StreamConfig {
+        radius_h: 2,
+        radius_v: 1,
+        threads: 2,
+        ..StreamConfig::default()
+    };
+    let mut game = VoxelGame::new(7, cfg).unwrap();
+    let web = WebConsole::start(0, None).unwrap();
+    for _ in 0..60 {
+        game.frame(&FrameInput::default(), 1. / 60.);
+    }
+    let p = game.player().body.pos;
+    let (x, y, z) = (
+        p.x.floor() as i32 + 2,
+        p.y.floor() as i32,
+        p.z.floor() as i32,
+    );
+    let at = mw_world::BlockPos::new(x, y, z);
+    let former = game.registry().lookup("base:former_t1").unwrap();
+    game.set_block(at, former);
+    for _ in 0..10 {
+        game.frame(&FrameInput::default(), 1. / 60.);
+    }
+    let options = game.industry().unwrap().machine_recipe_options(at);
+    assert!(options.len() > 1, "the former can make several things");
+    let pick = options[options.len() - 1];
+    let code = web.pair_code().unwrap();
+    let addr = web.addr;
+    let cmd = move |op: u64, recipe: String| {
+        format!(
+            r#"{{"account":1,"device":1,"op":{op},"scope":{{"team":1,"base":1}},"expect":null,"cmd":{{"type":"SetRecipe","at":[{x},{y},{z}],"recipe":{recipe}}}}}"#
+        )
+    };
+    let (_, paired) = {
+        let c = code.clone();
+        let client = std::thread::spawn(move || {
+            post(addr, "/api/pair", None, &format!(r#"{{"code":"{c}"}}"#))
+        });
+        client.join().unwrap()
+    };
+    let token = serde_json::from_str::<Value>(&paired).unwrap()["token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let mut send = |op: u64, recipe: String| {
+        let (token, body) = (token.clone(), cmd(op, recipe));
+        let client = std::thread::spawn(move || post(addr, "/api/command", Some(&token), &body));
+        let t0 = Instant::now();
+        while !client.is_finished() && t0.elapsed() < Duration::from_secs(10) {
+            web.run_orders(&mut game);
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let out = client.join().unwrap();
+        (out, game.industry().unwrap().machine_recipe(at))
+    };
+    let (lock, locked) = send(1, pick.to_string());
+    assert!(lock.0.contains("200"), "{lock:?}");
+    assert_eq!(locked, Some(pick), "the machine is really locked");
+    let (bad, still) = send(2, u32::MAX.to_string());
+    assert!(bad.1.contains("recipe_refused"), "{bad:?}");
+    assert_eq!(still, Some(pick), "a refused choice changes nothing");
+    let (auto, released) = send(3, "null".into());
+    assert!(auto.0.contains("200"), "{auto:?}");
+    assert_eq!(released, None);
+}

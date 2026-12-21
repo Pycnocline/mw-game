@@ -105,6 +105,7 @@ pub fn required_role(cmd: &ConsoleCommand) -> Role {
         | SetPriority { .. }
         | SetLabel { .. }
         | PlaceOrder { .. }
+        | SetRecipe { .. }
         | CancelOrder { .. }
         | SetAlertRule { shared: false }
         | SetStewardRule

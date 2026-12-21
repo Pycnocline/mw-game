@@ -33,6 +33,11 @@ pub enum ConsoleCommand {
         #[serde(default)]
         desk: Option<[i32; 3]>,
     },
+    /// 给 `at` 处的机器锁定配方编号；`None` 回到按料自动。
+    SetRecipe {
+        at: [i32; 3],
+        recipe: Option<u32>,
+    },
     CancelOrder {
         order: u64,
     },
@@ -149,6 +154,7 @@ fn diagnose(s: &str) -> ParseError {
                 | "SetPriority"
                 | "SetLabel"
                 | "PlaceOrder"
+                | "SetRecipe"
                 | "CancelOrder"
                 | "SetTarget"
                 | "SetAlertSubscription"
