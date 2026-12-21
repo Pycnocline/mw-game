@@ -4,7 +4,7 @@ use crate::container_codec::{len, slot, Reader};
 use crate::container_legacy::Legacy;
 use mw_items::ItemStack;
 
-pub(crate) const VERSION: u8 = 3;
+pub(crate) const VERSION: u8 = 4;
 
 pub(crate) fn encode(chests: &Chests) -> Result<Vec<u8>, String> {
     let mut out = vec![VERSION];
@@ -20,6 +20,7 @@ pub(crate) fn encode(chests: &Chests) -> Result<Vec<u8>, String> {
             return Err(format!("chests {pos:?} 格数不合理"));
         }
         out.extend(len(c.slots.len())?);
+        out.extend(c.cap.unwrap_or(0).to_le_bytes());
         for (i, s) in c.slots.iter().enumerate() {
             slot(&mut out, *s, &chests.items).map_err(|e| format!("chests {pos:?} 槽 {i}：{e}"))?;
         }
@@ -52,12 +53,18 @@ pub(crate) fn decode(
 ) -> Result<(), String> {
     let mut r = Reader(bytes);
     let v = r.take(1)?[0];
-    if v != 2 && v != VERSION {
+    if !(2..=VERSION).contains(&v) {
         return Err(format!("不支持的版本 {v}"));
     }
     for _ in 0..r.word()? {
         let pos = r.pos()?;
         let slots = r.word()? as usize;
+        // 版本 4 起带每格容量覆盖值（抽屉柜），0 为没有。
+        let cap = if v >= 4 {
+            Some(r.word()?).filter(|c| *c > 0)
+        } else {
+            None
+        };
         if chests.entries().contains_key(&pos) {
             return Err(format!("重复位置 {pos:?}"));
         }
@@ -65,9 +72,10 @@ pub(crate) fn decode(
             return Err(format!("{pos:?} 格数不合理或数据被截断"));
         }
         let mut chest = Chest::new(slots, chests.items.clone());
+        chest.cap = cap;
         for (i, s) in chest.slots.iter_mut().enumerate() {
             let mut read = || -> Result<Option<ItemStack>, String> {
-                if v == VERSION {
+                if v >= 3 {
                     return r.slot(&chests.items, false);
                 }
                 let id = r.word()?;

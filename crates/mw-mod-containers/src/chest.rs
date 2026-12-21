@@ -154,13 +154,18 @@ impl Chest {
                 left -= n;
             }
         }
-        for slot in self.slots.iter_mut().filter(|s| s.is_none()) {
+        // 抽屉柜一种物品只占一格：已有同种就不再开新格。
+        let held = cap.is_some() && self.slots.iter().flatten().any(|s| s.same_kind(&stack));
+        for slot in self.slots.iter_mut().filter(|s| s.is_none() && !held) {
             if left == 0 {
                 break;
             }
             let n = left.min(limit_for(cap, items, stack.item));
             *slot = Some(stack.with_count(n));
             left -= n;
+            if cap.is_some() {
+                break;
+            }
         }
         stack.count - left
     }

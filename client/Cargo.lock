@@ -1679,6 +1679,7 @@ dependencies = [
  "mw-map",
  "mw-map-world",
  "mw-mod-claims",
+ "mw-mod-waypoints",
  "mw-net",
  "mw-play",
  "mw-player",
@@ -1734,6 +1735,7 @@ dependencies = [
  "mw-logistics",
  "mw-machine",
  "mw-mod-camera",
+ "mw-mod-endgame-site",
  "mw-mod-factory",
  "mw-mod-fluidfield",
  "mw-mod-logistics",
@@ -1969,6 +1971,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-endgame-site"
+version = "0.2.0"
+dependencies = [
+ "mw-endgame-grid",
+ "mw-machine",
+ "mw-power",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-environment"
 version = "0.2.0"
 dependencies = [
@@ -2143,6 +2156,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-waypoints"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-net"
 version = "0.2.0"
 dependencies = [
@@ -2165,10 +2186,14 @@ dependencies = [
  "anyhow",
  "aws-lc-rs",
  "mw-actions",
+ "mw-console-gateway",
  "mw-crashdump",
  "mw-factory-host",
  "mw-items",
  "mw-journal",
+ "mw-map",
+ "mw-map-world",
+ "mw-maptile",
  "mw-mod-actors",
  "mw-mod-combat",
  "mw-mod-containers",
@@ -2184,6 +2209,7 @@ dependencies = [
  "mw-mod-player",
  "mw-mod-terrain",
  "mw-mod-vitals",
+ "mw-mod-waypoints",
  "mw-pack-host",
  "mw-packs",
  "mw-player-store",
@@ -2198,6 +2224,7 @@ dependencies = [
  "quinn",
  "rcgen",
  "rustls",
+ "serde_json",
  "tempfile",
  "tokio",
  "tokio-rustls",
@@ -2233,6 +2260,7 @@ dependencies = [
  "mw-mod-power",
  "mw-mod-structure",
  "mw-mod-vault",
+ "mw-mod-waypoints",
  "mw-runtime",
  "mw-vault",
  "mw-world",

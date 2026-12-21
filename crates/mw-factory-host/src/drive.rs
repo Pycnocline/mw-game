@@ -40,6 +40,9 @@ impl FactoryState {
             .apply(&mut self.industry.shop.factory, world, events, |pos| {
                 structures.formed_info(pos)
             });
+        self.endgame
+            .apply(&mut self.industry.shop.factory, world, events);
+        self.drain_endgame();
         out.extend(
             self.industry
                 .run_pipes(world, &mut self.conduits, containers, events),
@@ -71,6 +74,7 @@ impl FactoryState {
             wells.settle_to(target);
         }
         self.industry.shop.advance(dt_ms)?;
+        self.drain_endgame();
         if let Some(sites) = &mut self.sites {
             sites.advance(dt_ms)?;
         }

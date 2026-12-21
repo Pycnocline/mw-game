@@ -60,8 +60,10 @@ fn a_disk_goes_into_a_rack_comes_out_and_returns_when_the_rack_is_broken() {
     let in_rack = g.vault().unwrap().racks().disk(at, 0).expect("盘在盘架里");
     assert_eq!((in_rack.medium, in_rack.count(coal)), (Medium::Item, 321));
 
-    assert_eq!(use_once(&mut g, &mut s), ["取出一张盘"]);
-    let back = s.inv.held().expect("空手右键取回盘");
+    // 空手右键开驱动器窗口，盘留在盘架里；取盘在窗口里做。
+    assert!(use_once(&mut g, &mut s).is_empty());
+    assert!(g.vault().unwrap().racks().disk(at, 0).is_some());
+    let back = g.drive_eject(at, 0).expect("窗口里取回盘");
     assert_eq!(stack_disk(&items, back).unwrap().count(coal), 321);
     assert!(g.vault().unwrap().racks().disk(at, 0).is_none());
 

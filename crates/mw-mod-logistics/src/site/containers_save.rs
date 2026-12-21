@@ -64,7 +64,8 @@ fn decode(bytes: &[u8], limit: u32) -> Result<Vec<(BlockPos, Chest)>, String> {
         if cap == 0 {
             return Err("箱子存档里的格容量不合理".into());
         }
-        let mut chest = Chest::new(slots, cap);
+        // 格容量与普通箱不同的就是抽屉柜（容量都不等于单品堆叠上限）。
+        let mut chest = Chest::new(slots, cap).with_unique_kind(version >= 3 && cap != limit);
         for i in 0..slots {
             let (item, count) = (word(next(4)?), word(next(4)?));
             if count > 0 {

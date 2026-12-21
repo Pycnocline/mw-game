@@ -1,6 +1,8 @@
 //! 底座保存完整成分、投入缺口与绝对交期。恢复时验证容量、非负消耗与待领数量。
-use super::*;
+use crate::pot::{Brew, MagicSnapshot, Ritual};
+use mw_magic::{cauldron, Spectrum};
 use mw_runtime::{Reader, Writer};
+use std::collections::BTreeMap;
 fn write(w: &mut Writer, s: Spectrum) {
     for n in s.0 {
         w.u32(n);

@@ -16,8 +16,12 @@ pub enum CommandPerm {
     Weather,
     /// `/dim` 切换自己所在的维度。
     Dim,
+    /// `/webpair` 为自己生成网页控制台配对码。
+    Web,
     /// 管理员命令（`/kick`、`/ban`、`/unban`、`/whitelist`）。
     Admin,
+    /// `/waypoint` 个人路标，只改发令玩家自己的路标，所有玩家默认可用。
+    Waypoint,
 }
 
 impl CommandPerm {
@@ -30,7 +34,9 @@ impl CommandPerm {
             "time" => Some(Self::Time),
             "weather" => Some(Self::Weather),
             "dim" => Some(Self::Dim),
+            "web" => Some(Self::Web),
             "admin" => Some(Self::Admin),
+            "waypoint" => Some(Self::Waypoint),
             _ => None,
         }
     }
@@ -44,7 +50,9 @@ impl CommandPerm {
             Self::Time => "time",
             Self::Weather => "weather",
             Self::Dim => "dim",
+            Self::Web => "web",
             Self::Admin => "admin",
+            Self::Waypoint => "waypoint",
         }
     }
 }
@@ -73,6 +81,9 @@ impl AuthorityGrants {
     pub fn has_command(&self, player: PlayerId, perm: CommandPerm) -> bool {
         if perm == CommandPerm::Admin {
             return self.policy.is_admin(player);
+        }
+        if perm == CommandPerm::Waypoint {
+            return true;
         }
         self.command_perms
             .get(&player)

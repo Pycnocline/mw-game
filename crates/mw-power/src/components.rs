@@ -58,12 +58,12 @@ impl<'a> Graph<'a> {
 }
 
 #[derive(Clone, Copy)]
-struct Vertex {
+pub(super) struct Vertex {
     root: usize,
-    parent: usize,
-    edge: usize,
-    first: usize,
-    end: usize,
+    pub(super) parent: usize,
+    pub(super) edge: usize,
+    pub(super) first: usize,
+    pub(super) end: usize,
 }
 
 pub(super) struct Components {
@@ -121,6 +121,10 @@ impl Components {
             }
         }
         Self { nodes, cyclic }
+    }
+
+    pub(super) fn into_forest(self) -> Option<Vec<Vertex>> {
+        (!self.cyclic.contains(&true)).then_some(self.nodes)
     }
 
     pub(super) fn root(&self, node: usize) -> usize {

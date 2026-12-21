@@ -88,7 +88,7 @@ flowchart TB
 
 - **mw-uipaint**：把 `mw-ui` 的绘制命令画成 egui，并把 egui 输入翻译成界面事件；图标经 `IconSource` 提供，默认是平面图标，换材质包图标只换实现。
 - **mw-chat**：聊天框与斜杠命令的纯逻辑（消息记录、输入行编辑、命令解析与补全），不依赖任何包，文案已迁入语言包（#1001）。命令表在 `spec`，新增命令要同时改 `command`、`parse`、`spec`。
-- **mw-map**：俯视地图纯逻辑：`MapSource` 一列一列读世界、`MapCache` 记已探索的列、`render` 画成 RGBA 像素、`Waypoints` 管理个人路标（及纯底座模式回家点回退）、`parse_coords` 解析聊天坐标、`OverlayMarker` 接收只读叠加投影；北为 -Z，东为 +X。
+- **mw-map**：俯视地图纯逻辑：`MapSource` 一列一列读世界、`MapCache` 记已探索的列、`render` 画成 RGBA 像素、`parse_coords` 解析聊天坐标、`OverlayMarker` 接收只读叠加投影；北为 -Z，东为 +X。
 - 三者都不碰窗口、世界和玩家，由 `mw-desktop` 的 `overlay` 接到游戏上。**负责方**：本方。**边界（#1050）**：勘探图层归 `mw-survey`，详见[职责边界](../design/foundation/map-survey-claims-boundary.md)。
 
 ## mw-desktop　窗口与入口（`client/desktop`）

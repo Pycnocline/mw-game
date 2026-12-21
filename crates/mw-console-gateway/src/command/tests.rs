@@ -3,6 +3,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 struct Sink {
     role: Option<Role>,
+    risky: bool,
     applied: AtomicUsize,
     refuse: bool,
 }
@@ -10,6 +11,12 @@ struct Sink {
 impl CommandSink for Sink {
     fn role(&self, _: u64, _: Scope) -> Option<Role> {
         self.role
+    }
+    fn risk_ctx(&self, _: &Envelope) -> RiskCtx {
+        RiskCtx {
+            target_triggers_orders: self.risky,
+            ..RiskCtx::default()
+        }
     }
     fn apply(&self, _: &Envelope) -> Result<Value, Refusal> {
         if self.refuse {
@@ -25,6 +32,7 @@ impl CommandSink for Sink {
 fn sink(role: Option<Role>) -> Sink {
     Sink {
         role,
+        risky: false,
         applied: AtomicUsize::new(0),
         refuse: false,
     }
@@ -40,7 +48,7 @@ const ORDER: &str = r#"{"type":"PlaceOrder","recipe":"gear","qty":4,"deadline_ms
 const TARGET: &str = r#"{"type":"SetTarget","item":"gear","keep_at_least":5,"keep_at_most":null}"#;
 
 fn run(c: &Commands, s: &Sink, who: (u64, u32), version: u64, b: &str, now: u64) -> Outcome {
-    c.submit(s, who, version, b.as_bytes(), now)
+    c.submit(s, who, version, (b.as_bytes(), None), now)
 }
 
 #[test]
@@ -134,4 +142,65 @@ fn malformed_input_and_floods_are_rejected() {
         }
     }
     assert!(limited > 20);
+}
+
+fn ticket_of(out: &Outcome) -> u64 {
+    serde_json::from_str::<Value>(&out.1).unwrap()["ticket"]
+        .as_u64()
+        .unwrap()
+}
+
+fn confirm(c: &Commands, s: &Sink, who: (u64, u32), t: u64, b: &str, now: u64) -> Outcome {
+    c.submit(s, who, 3, (b.as_bytes(), Some(t)), now)
+}
+
+#[test]
+fn a_risky_command_needs_its_ticket_once_and_only_from_the_same_device() {
+    let c = Commands::new();
+    let mut s = sink(Some(Role::Manage));
+    s.risky = true;
+    let b = body(1, 1, "null", TARGET);
+    let first = run(&c, &s, (9, 1), 3, &b, 1000);
+    assert_eq!(first.0, "202 Accepted");
+    assert!(first.1.contains("confirm_required"));
+    assert_eq!(s.applied.load(Ordering::SeqCst), 0);
+    let t = ticket_of(&first);
+    // A different device, a different command and an unknown ticket all fail.
+    let other = body(2, 1, "null", TARGET);
+    assert!(confirm(&c, &s, (9, 2), t, &other, 1100)
+        .1
+        .contains("ticket_mismatch"));
+    let changed = body(1, 1, "null", &TARGET.replace('5', "6"));
+    assert!(confirm(&c, &s, (9, 1), t, &changed, 1200)
+        .1
+        .contains("ticket_mismatch"));
+    assert!(confirm(&c, &s, (9, 1), t ^ 1, &b, 1300)
+        .1
+        .contains("ticket_unknown"));
+    assert_eq!(s.applied.load(Ordering::SeqCst), 0);
+    let done = confirm(&c, &s, (9, 1), t, &b, 1400);
+    assert_eq!(done.0, "200 OK");
+    assert_eq!(s.applied.load(Ordering::SeqCst), 1);
+    // The receipt replays; the ticket cannot run it a second time.
+    assert_eq!(confirm(&c, &s, (9, 1), t, &b, 1500), done);
+    assert_eq!(s.applied.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn an_old_ticket_expires() {
+    let c = Commands::new();
+    let mut s = sink(Some(Role::Manage));
+    s.risky = true;
+    let b = body(1, 1, "null", TARGET);
+    let t = ticket_of(&run(&c, &s, (9, 1), 3, &b, 0));
+    let late = confirm(&c, &s, (9, 1), t, &b, TICKET_MS + 1);
+    assert!(late.1.contains("ticket_unknown") || late.1.contains("ticket_expired"));
+    assert_eq!(s.applied.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn commands_the_host_calls_safe_never_ask_for_a_ticket() {
+    let (c, s) = (Commands::new(), sink(Some(Role::Manage)));
+    let out = run(&c, &s, (9, 1), 3, &body(1, 1, "null", TARGET), 0);
+    assert_eq!(out.0, "200 OK");
 }

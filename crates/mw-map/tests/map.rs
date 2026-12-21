@@ -93,23 +93,6 @@ fn palette_recognises_names() {
 }
 
 #[test]
-fn waypoints_round_trip_and_survive_junk() {
-    let mut w = Waypoints::default();
-    w.home = Some([1, 2, 3]);
-    assert!(w.add("Iron Cave", [10, 20, 30]));
-    assert!(w.add("iron cave", [11, 21, 31]), "same name overwrites");
-    assert!(!w.add("  ", [0, 0, 0]));
-    assert_eq!(w.list().len(), 1);
-    assert_eq!(w.find("IRON CAVE").unwrap().pos, [11, 21, 31]);
-    let back = Waypoints::from_text(&w.to_text());
-    assert_eq!(back, w);
-    let junk = Waypoints::from_text("garbage\nhome x\nwp nopos\nwp A\t1 2 3\n");
-    assert_eq!(junk.list().len(), 1);
-    assert_eq!(junk.home, None);
-    assert!(w.remove("iron cave") && !w.remove("iron cave"));
-}
-
-#[test]
 fn cache_round_trips_through_bytes() {
     let mut c = MapCache::default();
     c.scan(&Hills, (5, -5), 0, 3, 100);

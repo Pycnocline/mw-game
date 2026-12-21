@@ -13,10 +13,14 @@
 //! - [`lines`]：物流分区，设备之间用物品管相连。
 //! - [`routing`]：调度分区，仓库节点供货、请求节点按目标数补货。
 //! - [`sorting`]：分拣分区，箱子经分拣口与岔口按名单、轮流分到不同的箱子。
+//! - [`drawer_hub`]：联柜器与延伸件分区，管道把煤送进范围内已装煤的抽屉柜。
+//! - [`drawers`]：抽屉柜分区，每格容量、加深件与一种物品只占一格。
 //! - [`vacuum`]：吸物箱分区，地面石框标出六格吸取范围，名单只收煤。
 //! - [`kiln`]：窑炉分区，多方块窑体加热出料。
 //! - [`plants`]：大型发电设备分区，焚烧炉与汽轮机多方块向发电缓冲出电。
 //! - [`reactors`]：反应堆分区，裂变、富集、等离子涡轮与聚变环。
+//! - [`endgame`]：终局分区，微粒收集器接五档电源，持续产出星际微粒。
+//! - [`magic`]：魔法分区，存储终端、注谐台、仪式祭台、熬釜、药草蒸馏器经站点宿主运转。
 //! - [`vault`]：库网分区，盘架、线路、终端联网。
 //! - [`coverage`]：玩法包与分区的对照检查。
 //! - [`report`]：写出分区坐标说明。
@@ -27,6 +31,9 @@ pub mod apiary;
 pub mod coverage;
 pub mod ctx;
 pub mod disposal;
+pub mod drawer_hub;
+pub mod drawers;
+pub mod endgame;
 pub mod factory;
 pub mod fauna;
 pub mod fluid_cells;
@@ -36,6 +43,8 @@ pub mod kiln;
 pub mod lines;
 pub mod locks;
 pub mod looks;
+pub mod magic;
+pub mod magic_team;
 pub mod mega;
 pub mod mega_grid;
 pub mod plants;

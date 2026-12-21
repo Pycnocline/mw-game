@@ -2,7 +2,7 @@
 //! 绝不走本地 `Overlay::submit` 分支或产生本地副作用。
 
 use super::Play;
-use mw_chat::{Command, Coord, Kind, Submitted, TimeOp, TpTarget};
+use mw_chat::{Command, Coord, Kind, Submitted, TimeOp, TpTarget, WaypointOp};
 use mw_net::{ChatKind, PlayerId, SessionEvent};
 use mw_ui::i18n::{tr, tr_args};
 
@@ -57,6 +57,14 @@ impl Play {
                 }
                 Command::Weather(id) => {
                     session.send_server_command(format!("/weather {id}"));
+                }
+                Command::Waypoint(op) => {
+                    let line = match op {
+                        WaypointOp::Add(name) => format!("/waypoint add {name}"),
+                        WaypointOp::Remove(name) => format!("/waypoint remove {name}"),
+                        WaypointOp::List => "/waypoint list".to_owned(),
+                    };
+                    session.send_server_command(line);
                 }
                 Command::Help(_) => {
                     self.overlay.say(Kind::System, tr("desk.net.cmd_help"));

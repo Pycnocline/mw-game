@@ -20,6 +20,7 @@ pub mod sync;
 #[cfg(test)]
 mod tcp_regress;
 pub mod trust;
+pub mod web;
 
 pub use client::{fetch_chunk, probe};
 pub use error::RequestError;

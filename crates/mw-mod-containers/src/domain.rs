@@ -80,6 +80,7 @@ fn run(
                 furnace::admit(*slot, *dir, key)?;
             }
             ops::transfer(&mut img, *slot, *count, *dir, key, max)?;
+            one_kind_per_slot(cap, &img)?;
             let n = i64::from(*count);
             let delta = if *dir == Dir::ToPlayer { -n } else { n };
             Ok((Write::Image(img), vec![(key.clone(), delta)]))
@@ -95,6 +96,7 @@ fn run(
                 furnace::admit_swap(*slot, from, to)?;
             }
             ops::swap(&mut img, *slot, from, to, max)?;
+            one_kind_per_slot(cap, &img)?;
             let mut rows: Vec<(ResKey, i64)> = Vec::new();
             for (stack, sign) in [(from, -1i64), (to, 1)] {
                 if let Some((k, n)) = stack {
@@ -109,10 +111,26 @@ fn run(
                 return Err(Reject::Invalid("熔炉不接收整批放入"));
             }
             ops::put(&mut img, stacks, max)?;
+            one_kind_per_slot(cap, &img)?;
             let rows = stacks.iter().map(|(k, n)| (k.clone(), i64::from(*n)));
             Ok((Write::Image(img), rows.collect()))
         }
     }
+}
+
+/// 抽屉柜（有格容量覆盖值）一种物品只占一格；普通箱子不限。
+fn one_kind_per_slot(cap: Option<u32>, img: &[Slot]) -> Result<(), Reject> {
+    if cap.is_none() {
+        return Ok(());
+    }
+    let mut seen: Vec<&ResKey> = Vec::new();
+    for (k, _) in img.iter().flatten() {
+        if seen.contains(&k) {
+            return Err(Reject::Invalid("抽屉柜里一种物品只占一格"));
+        }
+        seen.push(k);
+    }
+    Ok(())
 }
 
 fn plan_pos(plan: &Plan) -> Option<[i32; 3]> {

@@ -55,6 +55,8 @@ pub struct BlockEntities {
     /// Saved state waiting for the machine block at that position to appear.
     parked: BTreeMap<BlockPos, MachineState>,
     gate: Option<Gate>,
+    /// 机器方块冷启动的升温毫秒数；没登记的机器没有升温。
+    warmups: BTreeMap<BlockId, u64>,
 }
 
 impl BlockEntities {
@@ -69,6 +71,11 @@ impl BlockEntities {
     pub fn register(&mut self, block: BlockId, kind: MachineKind) {
         self.layout = Arc::default();
         self.kinds.insert(block, kind);
+    }
+
+    /// 给机器方块设冷启动升温时间（毫秒），新放下的机器按它升温。
+    pub fn set_warmup(&mut self, block: BlockId, ms: u64) {
+        self.warmups.insert(block, ms);
     }
 
     /// Let `variant` (a different look of `base`) be the same kind of machine. A machine at a variant
@@ -175,7 +182,13 @@ impl BlockEntities {
                     Inventory::new(kind.input_cap),
                     Inventory::new(kind.output_cap),
                 )
-                .with_tanks(&kind.tanks_in, &kind.tanks_out);
+                .with_tanks(&kind.tanks_in, &kind.tanks_out)
+                .with_warmup(
+                    self.warmups
+                        .get(&self.bases.get(&new).copied().unwrap_or(new))
+                        .copied()
+                        .unwrap_or(0),
+                );
                 machine.recipe_block = Some(self.bases.get(&new).copied().unwrap_or(new));
                 if let Some(g) = &self.gate {
                     machine.set_gate(g.clone(), pos);

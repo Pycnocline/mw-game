@@ -6,6 +6,7 @@ use mw_content::shard_items::{item_key, INDUSTRY_GROUPS};
 
 /// 地形、植物与特产方块：只能在世界里开采或采集。
 const WILD: &str = "\
+    creative_source \
     ore_sulfur specialty_red_crystal specialty_resin_vine specialty_frost_moss bloom_gold \
     bloom_blue bloom_white bloom_violet shroom_brown shroom_red shroom_pale needle_shrub \
     pine_sprout ice_bloom bog_flower glow_fern spore_bulb dry_bush thorn_shrub \

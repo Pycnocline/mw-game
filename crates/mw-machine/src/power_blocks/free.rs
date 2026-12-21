@@ -1,0 +1,106 @@
+//! Free sources: sun-driven output each second, and creative sources whose tier is set by hand.
+//! A creative source (`FreeModel::Constant`) gives the rated power of one port of its tier (10 x 3^tier); the tier
+//! comes from the block's kind until someone changes it.
+
+use super::{GeneratorKind, PowerBlocks, Terminal};
+use crate::factory::Factory;
+use crate::solar::FreeModel;
+use mw_power::{rated_power, Grid, Power};
+use mw_world::{BlockPos, WorldEvent};
+use std::collections::BTreeMap;
+
+/// Highest tier a creative source can be set to.
+pub const CREATIVE_MAX_TIER: u8 = 7;
+
+/// Tier and maximum output of a source at `pos`: the hand-set tier for a creative source,
+/// else what its kind says.
+pub(super) fn spec(set: &BTreeMap<BlockPos, u8>, pos: BlockPos, g: &GeneratorKind) -> (u8, Power) {
+    match (g.free, set.get(&pos)) {
+        (Some(FreeModel::Constant), Some(&t)) => (t, rated_power(t)),
+        _ => (g.tier, g.max_output),
+    }
+}
+
+impl PowerBlocks {
+    /// Set every sun-driven source's output for game time `ms`.
+    pub fn apply_free(&self, grid: &mut Grid, ms: u64) {
+        for (pos, t) in &self.at {
+            let Terminal::Source(i, b) = *t else { continue };
+            let Some(g) = self.generators.get(&b) else {
+                continue;
+            };
+            if let Some(free) = g.free.filter(|f| f.uses_sky()) {
+                let open = self.sky.open(*pos);
+                let out = if open {
+                    g.max_output * free.sky_permille(ms) / 1000
+                } else {
+                    0
+                };
+                grid.set_free_output(i, out);
+            }
+        }
+    }
+
+    /// Whether any sun-driven source exists, so the factory knows to step by seconds.
+    pub fn has_sun(&self) -> bool {
+        !self.sky.is_empty()
+    }
+
+    /// Whether `pos` holds a creative source.
+    pub fn is_creative_at(&self, pos: BlockPos) -> bool {
+        matches!(self.at.get(&pos), Some(&Terminal::Source(_, b))
+            if self.generators.get(&b).is_some_and(|g| g.free == Some(FreeModel::Constant)))
+    }
+
+    /// Tier of the creative source at `pos`.
+    pub fn creative_tier(&self, pos: BlockPos) -> Option<u8> {
+        let Some(&Terminal::Source(_, b)) = self.at.get(&pos) else {
+            return None;
+        };
+        let g = self
+            .generators
+            .get(&b)
+            .filter(|g| g.free == Some(FreeModel::Constant))?;
+        Some(spec(&self.creative, pos, g).0)
+    }
+
+    /// Creative sources with a hand-set tier, in position order, for saving.
+    pub fn creative_tiers(&self) -> Vec<(BlockPos, u8)> {
+        self.creative.iter().map(|(&p, &t)| (p, t)).collect()
+    }
+}
+
+impl Factory {
+    /// Set the tier of the creative source at `pos` (0 to 7) and rebuild the network at once.
+    /// Returns the tier now in force, `None` when no creative source is there.
+    pub fn set_creative_tier(&mut self, pos: BlockPos, tier: u8) -> Option<u8> {
+        let &Terminal::Source(_, block) = self.power.at.get(&pos)? else {
+            return None;
+        };
+        if !self.power.is_creative_at(pos) {
+            return None;
+        }
+        let tier = tier.min(CREATIVE_MAX_TIER);
+        self.power.creative.insert(pos, tier);
+        self.replace_source(pos, block);
+        Some(tier)
+    }
+
+    /// Restore a saved tier; the source is replaced when its block is already there.
+    pub(crate) fn restore_creative_tier(&mut self, pos: BlockPos, tier: u8) {
+        self.power.creative.insert(pos, tier.min(CREATIVE_MAX_TIER));
+        if let Some(&Terminal::Source(_, block)) = self.power.at.get(&pos) {
+            self.replace_source(pos, block);
+        }
+    }
+
+    fn replace_source(&mut self, pos: BlockPos, block: mw_world::BlockId) {
+        let event = [WorldEvent::BlockChanged {
+            pos,
+            old: block,
+            new: block,
+        }];
+        self.power.sync(self.plant.grid_mut(), |_| 0, &event);
+        self.rewire_all();
+    }
+}

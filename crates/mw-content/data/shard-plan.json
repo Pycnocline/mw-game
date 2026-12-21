@@ -2009,6 +2009,9 @@
 "base:cell_t1",
 "base:cell_t2",
 "base:cell_t3",
+"base:cell_t1_empty",
+"base:cell_t2_empty",
+"base:cell_t3_empty",
 "base:battery_pack_t1",
 "base:battery_pack_t2",
 "base:capacitor_pack_t3"

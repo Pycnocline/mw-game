@@ -59,7 +59,7 @@
 
 1. **两条产线是否合并**（均属工厂玩法包）：`mw-machine::orders`（订单与交期，M0/M1 验收用）与 `mw-machine`（沙盒里的真实机器）并行存在。保留作回归场景，还是让前者变成后者的验证视图？
 2. **接线节奏**：29 个规则库等接线，先接哪条线？接线要同时做方块、物品、界面、存档，成本远大于规则本身。建议按“能让试玩更完整”排序：热力与储能 → 作物与饮食 → 研究 → 勘探与领地。
-3. **两处重复已划分职责（#1050）**：`mw-survey`（勘探知识层与已见集合）与 `mw-map`（地表缓存、个人路标、聊天坐标与叠加投影）已完成去重；`mw-claims`（个人回家点与领地）、`mw-play::admin`（世界出生点与传送执行）、`mw-play::life`（个人重生点）与 `mw-map::Waypoints::home`（纯底座回退）的单一来源边界已明确，见[职责边界](../design/foundation/map-survey-claims-boundary.md)。
+3. **两处重复已划分职责（#1050）**：`mw-survey`（勘探知识层与已见集合）与 `mw-map`（地表缓存、聊天坐标与叠加投影；个人路标后来并入 `mw-mod-waypoints`）已完成去重；`mw-claims`（个人回家点与领地）、`mw-play::admin`（世界出生点与传送执行）、`mw-play::life`（个人重生点）与路标域 `mw-mod-waypoints` 的家回退存储的单一来源边界已明确，见[职责边界](../design/foundation/map-survey-claims-boundary.md)。
 4. **内容登记册只登记不生效**：2695 条里，哪些进首版？已确认取舍 1 规定首版只做工具类首版优先项，其他类别需要重新排序。
 5. **登记册里的 13 个跨类重复 id**（chest、cloth、fiber、freq_chest、gate_controller、hide、loom、rope、specialty_frost_moss、specialty_resin_vine、spinner、warehouse、yarn）**已统一**：每个展开 id 只有一个登记方，其他类别以 `owner` 引用，测试 `catalog_one_owner` 逐一核对，不需要别名迁移。
 6. **决策 0004、0005、0006 已于 2026-12-19 确认（历史记录：盘点时为“提案待确认”）**，而代码已按其方向在做，需要正式确认。产品定位已由[决策 0007](../decisions/0007-platform-and-dlc.md)确认：先底座后工厂 DLC，原先“双线并行”的说法作废。

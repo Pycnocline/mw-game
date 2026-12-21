@@ -5,6 +5,7 @@ use mw_items::{ItemRegistry, PlayerInv, RecipeRegistry};
 use crate::action::UiAction;
 use crate::creative_screen::CreativeScreen;
 use crate::draw::DrawList;
+use crate::drive_screen::DriveScreen;
 use crate::hud;
 use crate::input::{Key, UiEvent};
 use crate::inventory_screen::InventoryScreen;
@@ -41,6 +42,7 @@ pub enum Screen {
     Tank(Box<TankScreen>),
     Disposal(Box<crate::disposal_screen::Screen>),
     Vault(Box<VaultScreen>),
+    Drive(Box<DriveScreen>),
     Menu(Box<Menu>),
 }
 
@@ -57,6 +59,7 @@ pub struct Ui {
     pub(crate) scope: UiScope,
     /// 刚离开的界面还没被取走的格子操作（关窗时的退回记录）。
     pub(crate) left_ops: Vec<crate::slot_ops::SlotOp>,
+    pub(crate) dock: crate::lookup_dock::LookupDock,
 }
 
 impl Ui {
@@ -76,6 +79,7 @@ impl Ui {
             audio_notice: None,
             scope: UiScope::default(),
             left_ops: Vec::new(),
+            dock: Default::default(),
         }
     }
 
@@ -164,7 +168,7 @@ impl Ui {
     }
 
     /// `machine` 仅在机器界面打开时使用。
-    pub fn event(
+    pub(crate) fn screen_event(
         &mut self,
         ev: &UiEvent,
         data: &Data,
@@ -194,6 +198,7 @@ impl Ui {
             Screen::Tank(s) => s.event(ev),
             Screen::Disposal(s) => s.event(ev),
             Screen::Vault(s) => s.event(ev),
+            Screen::Drive(s) => s.event(ev),
             Screen::Menu(s) => s.event(ev),
         };
         if let Screen::Menu(m) = &self.screen {
@@ -250,7 +255,7 @@ impl Ui {
     }
 
     /// 只画打开的界面，不画快捷栏和准星。外壳另有常驻界面时使用。
-    pub fn draw_screen(
+    pub(crate) fn screen_draw(
         &self,
         data: &Data,
         player: &PlayerInv,
@@ -285,7 +290,8 @@ impl Ui {
             Screen::Frequency(s) => s.draw(data.items, player, out),
             Screen::Tank(s) => s.draw(out),
             Screen::Disposal(s) => s.draw(out),
-            Screen::Vault(s) => s.draw(out),
+            Screen::Vault(s) => s.draw(data.items, out),
+            Screen::Drive(s) => s.draw(data.items, out),
             Screen::Menu(s) => s.draw(out),
         }
     }

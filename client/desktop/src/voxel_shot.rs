@@ -102,10 +102,14 @@ fn demo_row(game: &mut VoxelGame) {
         "base:press",
         "base:pipe_t2",
         "base:assembler",
+        "base:steam_engine_t0",
+        "base:steam_engine_t1",
+        "base:boiler_small_t0",
+        "base:steam_tank_t0",
     ];
     for (i, name) in row.iter().enumerate() {
         if let Some(id) = game.registry().lookup(name) {
-            game.set_block(BlockPos::new(x - 3 + i as i32, y, z), id);
+            game.set_block(BlockPos::new(x - 6 + i as i32, y, z), id);
         }
     }
 }

@@ -8,3 +8,6 @@ publish.workspace = true
 [dependencies]
 mw-world.workspace = true
 mw-worldgen = { path = "../mw-worldgen" }
+
+[dev-dependencies]
+serde_json.workspace = true

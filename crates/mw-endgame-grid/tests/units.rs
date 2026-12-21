@@ -159,3 +159,21 @@ fn collector_matches_design() {
     d.restore(&bytes).unwrap();
     assert_eq!(d.snapshot(), bytes);
 }
+
+#[test]
+fn collector_snapshot_at_credits_progress_between_events_and_take_up_to_keeps_the_rest() {
+    // 一个单元，供电：到 450,000 毫秒产出 1 份，进度 150,000（300,000 毫秒一份）。
+    let mut u = CollectorUnit::new(port(), 1);
+    let g = [mw_endgame_grid::collector::POWER_PER_UNIT];
+    u.step(0, &g);
+    // 事件之间（下一次事件在 300,000）存档：快照要算到 250,000，而不是停在 0。
+    let mut at = CollectorUnit::new(port(), 1);
+    at.restore(&u.snapshot_at(250_000)).unwrap();
+    assert_eq!((at.progress_ms(), at.made()), (250_000, 0));
+    u.step(450_000, &g);
+    assert_eq!((u.progress_ms(), u.made()), (150_000, 1));
+    // 容器只装得下 0 份时一份也不取走。
+    assert_eq!(u.take_up_to(0), 0);
+    assert_eq!(u.take_up_to(5), 1);
+    assert_eq!(u.made(), 0);
+}

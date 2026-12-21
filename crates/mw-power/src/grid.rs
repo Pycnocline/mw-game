@@ -220,7 +220,8 @@ impl Grid {
 
     pub fn allocate(&self, allocator: &dyn Allocator, loads: &[LoadReq]) -> Allocation {
         let spec = &self.spec;
-        if spec.links.len() >= spec.nodes.saturating_sub(2)
+        if !self.topo.directed
+            && spec.links.len() >= spec.nodes.saturating_sub(2)
             && (spec.sources.len() == 1 || allocator.supports_multi_source_windows())
             && allocator.supports_mesh_windows()
             && allocator.supports_flow_windows()
@@ -229,7 +230,8 @@ impl Grid {
                 return allocation;
             }
         }
-        if allocator.supports_greedy_line()
+        if !self.topo.directed
+            && allocator.supports_greedy_line()
             && spec.links.len() >= spec.nodes.saturating_sub(2)
             && spec.links.len() <= spec.nodes
         {

@@ -71,6 +71,7 @@ pub(super) struct Hosts {
     pub farm: Option<farm::FarmServer>,
     pub husbandry: Option<husbandry::HusbandryServer>,
     pub economy: Option<super::economy::EconomyServer>,
+    pub waypoints: Option<super::waypoints::WaypointsServer>,
 }
 
 /// 装配各包宿主并建好方块规则表：宿主接线时把各包方块的破坏规格补进表里。
@@ -111,11 +112,13 @@ pub(super) fn open(
         }
     }
     let economy = super::economy::open(plan, store, seed)?;
+    let waypoints = super::waypoints::open(plan, store)?;
     Ok((
         Hosts {
             farm,
             husbandry,
             economy,
+            waypoints,
         },
         Arc::new(table),
     ))

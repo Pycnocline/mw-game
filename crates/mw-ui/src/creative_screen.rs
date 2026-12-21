@@ -39,6 +39,11 @@ pub struct CreativeScreen {
 }
 
 impl CreativeScreen {
+    /// 窗口外框，查询栏据此避开它。
+    pub(crate) fn panel_rect(&self) -> Rect {
+        self.inner.panel_rect()
+    }
+
     pub fn new(size: (f32, f32), reg: &ItemRegistry) -> Self {
         Self::with_tabs(size, reg, &UiScope::base_tabs())
     }

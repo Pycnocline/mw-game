@@ -47,6 +47,7 @@ fn role_changes_and_denials() {
         recipe: "gear".into(),
         qty: 10,
         deadline_ms: None,
+        desk: None,
     };
     assert_eq!(authorize(View, &cmd), Err(Denied { need: Operate }));
     let old = t.clone();

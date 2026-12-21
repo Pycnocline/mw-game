@@ -145,10 +145,13 @@
    "block": "base:creative_source",
    "tier": 4,
    "width": 1,
-   "max_output": 3000,
+   "max_output": 810,
    "priority": 1,
    "free": "constant"
   }
+ ],
+ "diodes": [
+  "base:grid_diode"
  ],
  "transformers": [
   {
@@ -502,7 +505,8 @@
    ],
    "tanks_out": [
     2400
-   ]
+   ],
+   "warmup_ms": 100000
   },
   {
    "block": "base:steam_tank_t0",

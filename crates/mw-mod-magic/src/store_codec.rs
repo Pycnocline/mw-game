@@ -26,21 +26,21 @@ pub(crate) fn parse_kind(s: &str) -> Result<Kind, String> {
         .ok_or_else(|| format!("未知谐质 {s}"))
 }
 
-fn kind_byte(k: Kind) -> u8 {
+pub(crate) fn kind_byte(k: Kind) -> u8 {
     match k {
         Kind::Ess(e) => Essence::ALL.iter().position(|x| *x == e).unwrap_or(0) as u8,
         Kind::Free => FREE,
     }
 }
 
-fn byte_kind(b: u8) -> Option<Kind> {
+pub(crate) fn byte_kind(b: u8) -> Option<Kind> {
     if b == FREE {
         return Some(Kind::Free);
     }
     Essence::ALL.get(usize::from(b)).copied().map(Kind::Ess)
 }
 
-fn put_amounts(out: &mut Vec<u8>, a: &Amounts) {
+pub(crate) fn put_amounts(out: &mut Vec<u8>, a: &Amounts) {
     out.push(a.len() as u8);
     for (&k, &n) in a {
         out.push(kind_byte(k));
@@ -66,10 +66,10 @@ pub(crate) fn encode_net(net: &Network) -> Vec<u8> {
     out
 }
 
-struct Reader<'a>(&'a [u8]);
+pub(crate) struct Reader<'a>(pub(crate) &'a [u8]);
 
 impl Reader<'_> {
-    fn take(&mut self, n: usize) -> Result<&[u8], String> {
+    pub(crate) fn take(&mut self, n: usize) -> Result<&[u8], String> {
         if self.0.len() < n {
             return Err("存档过短".into());
         }
@@ -77,13 +77,16 @@ impl Reader<'_> {
         self.0 = b;
         Ok(a)
     }
-    fn u8(&mut self) -> Result<u8, String> {
+    pub(crate) fn u8(&mut self) -> Result<u8, String> {
         Ok(self.take(1)?[0])
     }
-    fn u32(&mut self) -> Result<u32, String> {
+    pub(crate) fn u32(&mut self) -> Result<u32, String> {
         Ok(u32::from_le_bytes(self.take(4)?.try_into().unwrap()))
     }
-    fn amounts(&mut self) -> Result<Amounts, String> {
+    pub(crate) fn i32(&mut self) -> Result<i32, String> {
+        Ok(i32::from_le_bytes(self.take(4)?.try_into().unwrap()))
+    }
+    pub(crate) fn amounts(&mut self) -> Result<Amounts, String> {
         let mut a = Amounts::new();
         for _ in 0..self.u8()? {
             let k = byte_kind(self.u8()?).ok_or("未知谐质编号")?;

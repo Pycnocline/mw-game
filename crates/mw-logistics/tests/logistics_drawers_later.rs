@@ -207,3 +207,12 @@ fn frame_bench_changes_look_only() {
     assert_eq!(look.get(Part::Front), Some(99));
     assert_eq!(look.get(Part::Edge), Some(13));
 }
+
+#[test]
+fn relays_chained_to_the_hub_extend_reach_by_six_each() {
+    use std::collections::BTreeSet;
+    // 手算：中继在 (1,0,0)、(2,0,0) 与枢纽连成一串，(5,0,0) 不相连。
+    let relays: BTreeSet<[i32; 3]> = [[1, 0, 0], [2, 0, 0], [5, 0, 0]].into();
+    assert_eq!(relay_reach([0, 0, 0], |c| relays.contains(&c)), 12 + 6 * 2);
+    assert_eq!(relay_reach([0, 0, 0], |_| false), 12);
+}

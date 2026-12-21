@@ -13,6 +13,9 @@ use std::path::Path;
 
 /// 打开存档目录并在安全边界提交脏区块、会话账本与运行时系统域。
 pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
+    if let Some(web) = &st.srv_world.web {
+        web.shared().save();
+    }
     let names = st.block_names.iter().skip(1).map(String::as_str);
     let reg = block_registry(std::iter::once("base:air").chain(names))?;
     let mut store = DirStore::open(dir, &reg)?;
@@ -38,6 +41,7 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
         .and_then(|()| st.husbandry.as_ref().map_or(Ok(()), |h| h.save(&mut store)))
         .and_then(|()| st.combat.as_ref().map_or(Ok(()), |c| c.save(&mut store)))
         .and_then(|()| st.economy.as_ref().map_or(Ok(()), |e| e.save(&mut store)))
+        .and_then(|()| st.waypoints.as_ref().map_or(Ok(()), |w| w.save(&mut store)))
         .and_then(|()| st.factory.as_mut().map_or(Ok(()), |f| f.save(&mut store)))
         .and_then(|()| {
             // 玩家分片与世界同一批次提交，所以本代已含日志里到当前最后一条为止的全部记录。

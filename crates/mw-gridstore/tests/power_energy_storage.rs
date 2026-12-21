@@ -39,7 +39,7 @@ fn plan_ids() -> BTreeSet<String> {
 #[test]
 fn shard_covers_plan_exactly() {
     assert_eq!(shard_ids(), plan_ids());
-    assert_eq!(shard_ids().len(), 16);
+    assert_eq!(shard_ids().len(), 16 + 3); // 3 为空电池一至三级
 }
 
 #[test]

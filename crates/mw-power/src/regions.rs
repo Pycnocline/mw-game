@@ -126,7 +126,11 @@ impl RegionalGrid {
         pool: &impl PageExecutor,
         fixed: bool,
     ) -> Option<usize> {
-        let result = self.allocate(grid, count, page, out, pool, fixed);
+        let result = if grid.topology().directed {
+            None
+        } else {
+            self.allocate(grid, count, page, out, pool, fixed)
+        };
         if result.is_none() {
             self.clear();
         }

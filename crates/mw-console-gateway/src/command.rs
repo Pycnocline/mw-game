@@ -4,7 +4,10 @@
 //! device binding, rate, idempotency, view version, role) and hands the
 //! accepted command to the host's [`CommandSink`]. The sink applies it through
 //! the same validation as in-game input; the gateway never writes the world.
-use mw_console::{authorize, Envelope, Ledger, LedgerCheck, Limiter, ParseError, Role, Scope};
+use mw_console::{
+    authorize, risk, Envelope, Ledger, LedgerCheck, Limiter, ParseError, Risk, RiskCtx, Role,
+    Scope, TicketError, Tickets, TICKET_MS,
+};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::sync::Mutex;
@@ -21,6 +24,12 @@ pub trait CommandSink: Send + Sync {
     /// Role `account` currently holds in `scope`, or `None` if it may not see
     /// the base. Checked again for every command.
     fn role(&self, account: u64, scope: Scope) -> Option<Role>;
+    /// What the host knows about the command's consequences, for deciding
+    /// whether it needs a one-time confirmation. The default says nothing is
+    /// risky.
+    fn risk_ctx(&self, _envelope: &Envelope) -> RiskCtx {
+        RiskCtx::default()
+    }
     /// Applies a command that passed the gateway's checks. Refusals are not
     /// recorded, so the browser may retry the same operation number.
     fn apply(&self, envelope: &Envelope) -> Result<Value, Refusal>;
@@ -37,6 +46,7 @@ pub(crate) struct Commands {
 #[derive(Default)]
 struct State {
     ledger: Ledger,
+    tickets: BTreeMap<u64, Tickets>,
     limits: BTreeMap<(u64, u32), Limiter>,
 }
 
@@ -47,6 +57,12 @@ fn fnv(text: &str) -> u64 {
     text.bytes().fold(0xcbf29ce484222325, |h, b| {
         (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
     })
+}
+
+fn random_ticket() -> Option<u64> {
+    let mut b = [0u8; 8];
+    getrandom::fill(&mut b).ok()?;
+    Some(u64::from_le_bytes(b))
 }
 
 fn no(status: &'static str, reason: &str) -> Outcome {
@@ -61,13 +77,15 @@ impl Commands {
     }
 
     /// Runs one command for the paired `(account, device)`. `version` is the
-    /// current view version, for `expect`.
+    /// current view version, for `expect`. A command the host calls risky is
+    /// answered with a ticket; sending the same envelope again with that
+    /// `ticket` runs it.
     pub(crate) fn submit(
         &self,
         sink: &dyn CommandSink,
         who: (u64, u32),
         version: u64,
-        body: &[u8],
+        (body, ticket): (&[u8], Option<u64>),
         now_ms: u64,
     ) -> Outcome {
         let Ok(text) = std::str::from_utf8(body) else {
@@ -118,6 +136,28 @@ impl Commands {
         };
         if authorize(role, &env.cmd).is_err() {
             return no("403 Forbidden", "role_too_low");
+        }
+        if risk(&env.cmd, &sink.risk_ctx(&env)) == Risk::Confirm {
+            let table = st.tickets.entry(env.account).or_default();
+            table.prune(now_ms);
+            let Some(id) = ticket else {
+                let Some(id) = random_ticket() else {
+                    return no("500 Internal Server Error", "unavailable");
+                };
+                table.issue(id, env.device, hash, now_ms);
+                return (
+                    "202 Accepted",
+                    json!({"ok": false, "reason": "confirm_required", "ticket": id, "valid_ms": TICKET_MS})
+                        .to_string(),
+                );
+            };
+            if let Err(e) = table.redeem(id, env.device, hash, now_ms) {
+                return match e {
+                    TicketError::Expired => no("410 Gone", "ticket_expired"),
+                    TicketError::Mismatch => no("409 Conflict", "ticket_mismatch"),
+                    TicketError::Unknown => no("403 Forbidden", "ticket_unknown"),
+                };
+            }
         }
         match sink.apply(&env) {
             Ok(result) => {

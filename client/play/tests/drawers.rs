@@ -53,11 +53,17 @@ fn each_cabinet_slot_holds_far_more_than_a_stack() {
         let store = g.chest_at(at).expect(name);
         let mut c = store.write().unwrap();
         assert_eq!(c.slots().len(), slots, "{name}");
-        // 一种物品能放满它占的格：多余的放进别的空格（箱子规则），所以只塞一种时总量不超过格数乘容量。
-        let put = c.give(stack(3, slots as u32 * cap + 100));
-        assert_eq!(put, slots as u32 * cap, "{name} 总容量");
-        assert_eq!(c.count_of(3), slots as u32 * cap, "{name}");
+        // 一种物品只占一格：同种物品最多放满一格，多的退回；不同物品各占一格。
+        for k in 0..slots as u32 {
+            assert_eq!(
+                c.give(stack(3 + k, cap + 100)),
+                cap,
+                "{name} 第 {k} 种物品占一格"
+            );
+            assert_eq!(c.count_of(3 + k), cap, "{name}");
+        }
         assert_eq!(c.space_for(3), 0, "{name} 已满");
+        assert_eq!(c.give(stack(3, 1)), 0, "{name} 同种不再开新格");
     }
 }
 
@@ -91,5 +97,53 @@ fn a_cabinet_keeps_its_capacity_across_a_save_and_spills_when_broken() {
     let out = g.frame(&FrameInput::default(), 0.016);
     let spilled: u32 = out.drops.iter().flat_map(|d| &d.items).map(|i| i.1).sum();
     assert_eq!(spilled, 2048, "拆掉抽屉柜，里面的东西全部掉出");
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn depth_kits_add_one_base_capacity_each_up_to_three_and_survive_a_save() {
+    let d: PathBuf = std::env::temp_dir().join(format!("mw-play-kit-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    let (at, chest_at) = {
+        let mut g = VoxelGame::open(Some(d.clone()), 2026, cfg()).unwrap();
+        run(&mut g, 300);
+        let (at, chest_at) = (spot(&g, 2), spot(&g, 4));
+        g.set_block(at, g.registry().lookup("base:drawer_2").unwrap());
+        g.set_block(chest_at, g.registry().lookup("base:chest").unwrap());
+        assert!(!g.install_depth_kit(chest_at), "普通箱子装不了加深件");
+        // 双格柜基础每格 1024：装 1、2、3 个后每格 2048、3072、4096，第 4 个装不上。
+        for kits in 1..=3u32 {
+            assert!(g.install_depth_kit(at), "第 {kits} 个");
+        }
+        assert!(!g.install_depth_kit(at), "最多 3 个");
+        // 一种物品只占一格，所以同种物品最多放满一格 4096。
+        assert_eq!(
+            g.chest_at(at)
+                .unwrap()
+                .write()
+                .unwrap()
+                .give(stack(3, 9000)),
+            4096
+        );
+        g.save().unwrap();
+        (at, chest_at)
+    };
+    let mut g = VoxelGame::open(Some(d.clone()), 2026, cfg()).unwrap();
+    run(&mut g, 300);
+    let store = g.chest_at(at).unwrap();
+    assert_eq!(
+        store.read().unwrap().count_of(3),
+        4096,
+        "读档后内容与容量都还在"
+    );
+    assert_eq!(store.read().unwrap().slot_cap(), Some(4096));
+    assert!(!g.install_depth_kit(at));
+    assert!(g
+        .chest_at(chest_at)
+        .unwrap()
+        .read()
+        .unwrap()
+        .slot_cap()
+        .is_none());
     let _ = std::fs::remove_dir_all(&d);
 }

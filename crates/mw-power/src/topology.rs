@@ -8,6 +8,8 @@ pub struct Topology {
     pub segment_tier: Vec<Option<u8>>,
     pub source_status: Vec<TermStatus>,
     pub store_status: Vec<TermStatus>,
+    /// Whether any link is one-way. Solvers that treat links as two-way must stand aside.
+    pub directed: bool,
 }
 
 fn find(parent: &mut [usize], mut x: usize) -> usize {
@@ -94,7 +96,7 @@ pub fn build_topology(spec: &GridSpec) -> Topology {
                     }
                     segment_tier[sa] = Some(tier);
                 }
-                LinkKind::Remote => match (segment_tier[sa], segment_tier[sb]) {
+                LinkKind::Remote | LinkKind::Diode => match (segment_tier[sa], segment_tier[sb]) {
                     (Some(t), None) => segment_tier[sb] = Some(t),
                     (None, Some(t)) => segment_tier[sa] = Some(t),
                     _ => continue,
@@ -112,6 +114,7 @@ pub fn build_topology(spec: &GridSpec) -> Topology {
         segment_tier,
         source_status,
         store_status,
+        directed: spec.links.iter().any(|l| l.kind == LinkKind::Diode),
     }
 }
 
@@ -142,7 +145,7 @@ impl Topology {
                 ta == Some(high_tier) && tb == Some(high_tier.saturating_sub(1))
             }
             LinkKind::Terminal { tier } => ta == Some(tier),
-            LinkKind::Remote => ta.is_some() && ta == tb,
+            LinkKind::Remote | LinkKind::Diode => ta.is_some() && ta == tb,
         }
     }
 }

@@ -16,7 +16,7 @@ pub struct Chest {
     pub(crate) slots: Vec<Option<ChestStack>>,
     /// 每格容量覆盖值（抽屉柜）；`None` 按物品堆叠上限。
     pub(crate) cap: Option<u32>,
-    items: Arc<mw_items::ItemRegistry>,
+    pub(crate) items: Arc<mw_items::ItemRegistry>,
 }
 
 impl Chest {
@@ -102,54 +102,6 @@ impl Chest {
             })
             .sum()
     }
-
-    /// 优先补齐同种未满格，再填空格；返回实际放入的件数。
-    pub fn give(&mut self, stack: ChestStack) -> u32 {
-        let mut left = stack.count;
-        let (cap, items) = (self.cap, self.items.clone());
-        let limit = |item| cap.unwrap_or_else(|| items.max_stack(item));
-        for s in self.slots.iter_mut().flatten() {
-            if s.same_kind(&stack) && left > 0 {
-                let n = left.min(limit(s.item).saturating_sub(s.count));
-                s.count += n;
-                left -= n;
-            }
-        }
-        for slot in self.slots.iter_mut().filter(|s| s.is_none()) {
-            if left == 0 {
-                break;
-            }
-            let n = left.min(limit(stack.item));
-            *slot = Some(stack.with_count(n));
-            left -= n;
-        }
-        stack.count - left
-    }
-
-    /// 从第一个满足 `filter` 的无数据槽位取出至多 `max` 件。
-    pub fn take(&mut self, max: u32, filter: &dyn Fn(u32) -> bool) -> Option<ChestStack> {
-        let slot = self
-            .slots
-            .iter_mut()
-            .find(|s| s.is_some_and(|s| s.data.is_none() && filter(s.item.0)))?;
-        let s = slot.as_mut()?;
-        let n = max.min(s.count);
-        let out = s.with_count(n);
-        s.count -= n;
-        if s.count == 0 {
-            *slot = None;
-        }
-        (n > 0).then_some(out)
-    }
-
-    /// 查看第一个满足 `filter` 的无数据槽位内容，不改变箱子。
-    pub fn peek(&self, filter: &dyn Fn(u32) -> bool) -> Option<ChestStack> {
-        self.slots
-            .iter()
-            .flatten()
-            .find(|s| s.data.is_none() && filter(s.item.0))
-            .copied()
-    }
 }
 
 /// 窗口与可选管网共用的箱子句柄。
@@ -159,10 +111,18 @@ pub type SharedChest = Arc<RwLock<Chest>>;
 pub struct Chests {
     pub(crate) locks: mw_mod_containers::Locks,
     pub(crate) guards: crate::container_edits::Guards,
-    kinds: Vec<(BlockId, usize, Option<u32>)>,
+    pub(crate) kinds: Vec<(BlockId, usize, Option<u32>)>,
     buffers: Vec<(BlockId, u8)>,
+    pub(crate) hub: Option<BlockId>,
+    #[cfg_attr(not(feature = "factory"), allow(dead_code))]
+    pub(crate) relay: Option<BlockId>,
+    /// 管线接过的联柜器位置，用来稳定地给出端点身份。
+    #[cfg_attr(not(feature = "factory"), allow(dead_code))]
+    pub(crate) hubs_seen: std::collections::BTreeSet<BlockPos>,
+    /// 联柜器端点实时读取的箱子名册，与 `chests` 同步。
+    pub(crate) roster: crate::chests_drawer::Roster,
     pub(crate) items: Arc<mw_items::ItemRegistry>,
-    chests: BTreeMap<BlockPos, SharedChest>,
+    pub(crate) chests: BTreeMap<BlockPos, SharedChest>,
 }
 
 impl Chests {
@@ -178,6 +138,10 @@ impl Chests {
                         .map(|b| (b, t))
                 })
                 .collect(),
+            hub: registry.lookup("base:drawer_hub"),
+            relay: registry.lookup("base:drawer_hub_relay"),
+            hubs_seen: Default::default(),
+            roster: Default::default(),
             items,
             chests: BTreeMap::new(),
             guards: Default::default(),
@@ -204,17 +168,6 @@ impl Chests {
         self.kinds.iter().find(|k| k.0 == block).map(|k| (k.1, k.2))
     }
 
-    /// 把方块型号的每格容量写进已实例化的箱子（存档不存容量，读档后第一次取用时补上）。
-    pub(crate) fn apply_cap(&self, world: &World, pos: BlockPos, shared: &SharedChest) {
-        let Some((_, cap)) = self.slots_of(world, pos) else {
-            return;
-        };
-        let mut chest = shared.write().unwrap_or_else(|e| e.into_inner());
-        if chest.cap != cap {
-            chest.cap = cap;
-        }
-    }
-
     /// 取得这一格的箱子存储；方块是箱子但尚未创建存储时惰性建一个空箱。
     pub fn chest_at(&mut self, world: &World, pos: BlockPos) -> Option<SharedChest> {
         if let Some(c) = self.chests.get(&pos) {
@@ -229,7 +182,7 @@ impl Chests {
         new.cap = cap;
         let chest = Arc::new(RwLock::new(new));
         self.guards.chest(pos, &chest);
-        self.chests.insert(pos, chest.clone());
+        self.insert_entry(pos, chest.clone());
         Some(chest)
     }
 
@@ -264,7 +217,7 @@ impl Chests {
             if self.kinds.iter().any(|&(b, _, _)| Some(b) == block) {
                 continue;
             }
-            let Some(chest) = self.chests.remove(&pos) else {
+            let Some(chest) = self.remove_entry(pos) else {
                 continue;
             };
             self.guards.remove_chest(pos, &chest);
@@ -294,6 +247,6 @@ impl Chests {
     pub(crate) fn restore(&mut self, pos: BlockPos, chest: Chest) {
         let shared = Arc::new(RwLock::new(chest));
         self.guards.chest(pos, &shared);
-        self.chests.insert(pos, shared);
+        self.insert_entry(pos, shared);
     }
 }

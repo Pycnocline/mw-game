@@ -1,0 +1,129 @@
+//! 容器作为管网端点：箱子、抽屉柜与联柜器。联柜器没有自己的存储，端点是范围内抽屉柜的合集。
+
+use super::containers::{ChestAccess, Containers};
+use mw_logistics::client::Shared;
+use mw_logistics::logistics_drawers::HUB_MAX_CABINETS;
+use mw_logistics::logistics_drawers_later::relay_reach;
+use mw_logistics::store::{Chest, ItemStore};
+use mw_logistics::Stack;
+use mw_world::{BlockAccess, BlockId, BlockPos, World};
+use std::sync::{Arc, RwLock};
+
+/// 联柜器端点：只把货放进已经装着同种物品的抽屉柜，按坐标顺序；不出货。
+struct HubStore(Vec<Shared<Chest>>);
+
+impl ItemStore for HubStore {
+    fn give(&mut self, stack: Stack) -> u32 {
+        let mut left = stack.count;
+        for m in &self.0 {
+            if left == 0 {
+                break;
+            }
+            let mut c = m.write().unwrap_or_else(|e| e.into_inner());
+            if c.count_of(stack.item) > 0 {
+                left -= c.give(Stack {
+                    item: stack.item,
+                    count: left,
+                });
+            }
+        }
+        stack.count - left
+    }
+
+    fn take(&mut self, _max: u32, _filter: &dyn Fn(u32) -> bool) -> Option<Stack> {
+        None
+    }
+
+    fn peek(&self, _filter: &dyn Fn(u32) -> bool) -> Option<Stack> {
+        None
+    }
+}
+
+fn hub_identity(pos: BlockPos) -> usize {
+    // 联柜器没有自己的存储，用坐标折成一个稳定的端点身份。
+    let h = (pos.x as i64).wrapping_mul(73_856_093)
+        ^ (pos.y as i64).wrapping_mul(19_349_663)
+        ^ (pos.z as i64).wrapping_mul(83_492_791);
+    h as usize | 1
+}
+
+impl Containers {
+    /// 这一格是不是联柜器。
+    pub fn is_hub(&self, world: &World, pos: BlockPos) -> bool {
+        self.hub.is_some() && world.block(pos) == self.hub
+    }
+
+    pub(super) fn is_drawer_at(&self, world: &World, pos: BlockPos) -> bool {
+        let block = world.block(pos);
+        self.drawers.iter().any(|d| Some(d.0) == block)
+    }
+
+    /// 联柜器的端点：三轴最大距离不超过 [`HUB_RANGE`] 格、最多 [`HUB_MAX_CABINETS`] 个、
+    /// 已建立存储的抽屉柜（按坐标顺序）。
+    fn hub_endpoint(&self, world: &World, hub: BlockPos) -> Shared<dyn ItemStore> {
+        let reach = relay_reach([hub.x, hub.y, hub.z], |c| {
+            self.relay.is_some() && world.block(BlockPos::new(c[0], c[1], c[2])) == self.relay
+        });
+        let near = |p: &BlockPos| {
+            (p.x - hub.x)
+                .abs()
+                .max((p.y - hub.y).abs())
+                .max((p.z - hub.z).abs())
+                <= reach
+        };
+        let members = self
+            .chests
+            .iter()
+            .filter(|(p, c)| {
+                near(p)
+                    && self.is_chest(world, **p)
+                    && self.is_drawer_at(world, **p)
+                    && c.read().is_ok()
+            })
+            .take(HUB_MAX_CABINETS)
+            .map(|(_, c)| c.clone())
+            .collect();
+        Arc::new(RwLock::new(HubStore(members)))
+    }
+}
+
+impl ChestAccess for Containers {
+    fn ports(&self) -> Option<&mw_logistics::logistics_x_later::Ports> {
+        Some(&self.tanks.ports)
+    }
+    fn buffer_tier(&self, block: BlockId) -> Option<u8> {
+        self.buffers.iter().find(|b| b.0 == block).map(|b| b.1)
+    }
+
+    fn is_chest_block(&self, world: &World, pos: BlockPos) -> bool {
+        (self.is_chest(world, pos) && world.block(pos) != self.vacuum) || self.is_hub(world, pos)
+    }
+
+    fn chest_endpoint(
+        &mut self,
+        world: &World,
+        pos: BlockPos,
+    ) -> Option<(usize, Shared<dyn ItemStore>)> {
+        // 吸物箱只有掉落入口与手动存取。不能被缓冲箱、面件或物品管接管。
+        if self.vacuum.is_some() && world.block(pos) == self.vacuum {
+            return None;
+        }
+        if self.is_hub(world, pos) {
+            self.hubs_seen.insert(pos);
+            return Some((hub_identity(pos), self.hub_endpoint(world, pos)));
+        }
+        let chest = self.chest_at(world, pos)?;
+        let identity = Arc::as_ptr(&chest) as *const () as usize;
+        let store: Shared<dyn ItemStore> = chest;
+        Some((identity, store))
+    }
+
+    fn chest_identity(&self, pos: BlockPos) -> Option<usize> {
+        if self.hubs_seen.contains(&pos) {
+            return Some(hub_identity(pos));
+        }
+        self.chests
+            .get(&pos)
+            .map(|c| Arc::as_ptr(c) as *const () as usize)
+    }
+}

@@ -3,9 +3,11 @@
 //! 数值只取登记册说明列（均为“提议”）；纯整数，时间由宿主传入。
 
 mod gear;
+mod gear_bags;
 mod network;
 mod parcel;
 
 pub use gear::*;
+pub use gear_bags::*;
 pub use network::*;
 pub use parcel::*;

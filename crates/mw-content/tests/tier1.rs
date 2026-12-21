@@ -249,7 +249,8 @@ fn the_assembler_makes_circuits_and_the_machines_that_use_them() {
     // 手摇发电机是零档壳，没有上一档，也走装配机，再加 1。
     // 后期分组的 145 个新壳（147 减去已在旧表的 2 个）也走装配机。
     // 其中合金炉 2 至 5 档 4 台走工作台升级，所以减 4；混合机与离心机 3 至 4 档 4 台同样走工作台升级，再减 4。
-    assert_eq!(rs.len(), 6 + 7 + 7 + 185 + 6 + 1 + 145 - 4 - 3 - 4);
+    // 创造电源不给配方，再减 1。
+    assert_eq!(rs.len(), 6 + 7 + 7 + 185 + 6 + 1 + 145 - 4 - 3 - 4 - 1);
     let circuit = items.id("circuit").unwrap();
     let r = rs
         .iter()

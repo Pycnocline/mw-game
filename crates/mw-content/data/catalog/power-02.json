@@ -278,6 +278,60 @@
     {
       "file": "content",
       "section": "6",
+      "listed_as": "cell_t1_empty",
+      "ids": [
+        "base:cell_t1_empty"
+      ],
+      "name": "一级电池（空）",
+      "kind": "item",
+      "class": "storage",
+      "tier": "1",
+      "role": "空电池，放进充电垫充成同级满电池（容量 2,000）",
+      "origin": "energy-storage.md",
+      "phase": "first",
+      "existing": [
+        "base:cell_t1_empty"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "cell_t2_empty",
+      "ids": [
+        "base:cell_t2_empty"
+      ],
+      "name": "二级电池（空）",
+      "kind": "item",
+      "class": "storage",
+      "tier": "2",
+      "role": "空电池，放进充电垫充成同级满电池（容量 16,000）",
+      "origin": "energy-storage.md",
+      "phase": "first",
+      "existing": [
+        "base:cell_t2_empty"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "cell_t3_empty",
+      "ids": [
+        "base:cell_t3_empty"
+      ],
+      "name": "三级电池（空）",
+      "kind": "item",
+      "class": "storage",
+      "tier": "3",
+      "role": "空电池，放进充电垫充成同级满电池（容量 120,000）",
+      "origin": "energy-storage.md",
+      "phase": "first",
+      "existing": [
+        "base:cell_t3_empty"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "6",
       "listed_as": "battery_pack_t1",
       "ids": [
         "base:battery_pack_t1"

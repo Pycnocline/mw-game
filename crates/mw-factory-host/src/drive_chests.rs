@@ -54,6 +54,9 @@ impl FactoryState {
             device_events,
             |pos| structures.formed_info(pos),
         );
+        self.endgame
+            .apply(&mut self.industry.shop.factory, world, device_events);
+        self.drain_endgame();
         out.extend(self.industry.run_pipes_with_chests(
             world,
             &mut self.conduits,
@@ -81,6 +84,7 @@ impl FactoryState {
             .shop
             .advance_scheduled(dt_ms, pool, phase)
             .map_err(str::to_string)?;
+        self.drain_endgame();
         self.thermal.step_racks(target);
         if let Some(sites) = &mut self.sites {
             sites.advance(dt_ms)?;

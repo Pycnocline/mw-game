@@ -212,17 +212,19 @@ fn handle(
             },
             Err(e) => fail(socket, e),
         },
-        ("POST", "/api/command") => {
-            let Some(sink) = &svc.commands else {
-                return reply(socket, "404 Not Found", "text/plain", "指令未启用");
-            };
-            match auth(g, &req) {
-                Ok(who) => {
-                    let (status, body) =
-                        cmds.submit(&**sink, who, src.version(), &req.body, now_ms());
-                    reply(socket, status, "application/json", &body)
-                }
-                Err(e) => fail(socket, e),
+        ("POST", "/api/command") => command(socket, g, (svc, cmds), &req, None),
+        ("POST", "/api/command/confirm") => {
+            let parsed: Option<(u64, String)> = serde_json::from_slice::<Value>(&req.body)
+                .ok()
+                .and_then(|v| Some((v["ticket"].as_u64()?, v.get("envelope")?.to_string())));
+            match parsed {
+                Some(p) => command(socket, g, (svc, cmds), &req, Some(p)),
+                None => reply(
+                    socket,
+                    "400 Bad Request",
+                    "text/plain",
+                    "需要 ticket 与 envelope",
+                ),
             }
         }
         ("POST", "/api/logout") => match auth(g, &req).and_then(|(a, d)| g.revoke(a, d)) {
@@ -235,6 +237,30 @@ fn handle(
         },
         _ => reply(socket, "404 Not Found", "text/plain", "未知路径"),
     }
+}
+
+/// `POST /api/command` and `/api/command/confirm`. For the confirm form the
+/// envelope and its ticket come out of the wrapper body.
+fn command(
+    socket: &mut TcpStream,
+    g: &Gateway,
+    (svc, cmds): (&Services, &Commands),
+    req: &Request,
+    confirm: Option<(u64, String)>,
+) -> io::Result<()> {
+    let Some(sink) = &svc.commands else {
+        return reply(socket, "404 Not Found", "text/plain", "指令未启用");
+    };
+    let who = match auth(g, req) {
+        Ok(who) => who,
+        Err(e) => return fail(socket, e),
+    };
+    let (body, ticket) = match &confirm {
+        Some((t, envelope)) => (envelope.as_bytes(), Some(*t)),
+        None => (req.body.as_slice(), None),
+    };
+    let (status, out) = cmds.submit(&**sink, who, svc.view.version(), (body, ticket), now_ms());
+    reply(socket, status, "application/json", &out)
 }
 
 fn auth(g: &Gateway, req: &Request) -> Result<(u64, u32), GatewayError> {

@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/mw-*", "apps/mw-simulator", "apps/mw-mcp", "apps/mw-demo", "apps/mw-headless", "apps/mw-pack-host", "apps/mw-console-server", "apps/mw-seed-preview"]
+members = ["crates/mw-*", "apps/mw-simulator", "apps/mw-mcp", "apps/mw-demo", "apps/mw-headless", "apps/mw-pack-host", "apps/mw-console-server", "apps/mw-seed-preview", "apps/mw-wiki"]
 resolver = "2"
 
 [workspace.package]
@@ -47,6 +47,7 @@ mw-mod-vault = { path = "crates/mw-mod-vault" }
 mw-mod-thermal = { path = "crates/mw-mod-thermal" }
 mw-mod-powerplant = { path = "crates/mw-mod-powerplant" }
 mw-mod-storage = { path = "crates/mw-mod-storage" }
+mw-mod-endgame-site = { path = "crates/mw-mod-endgame-site" }
 mw-mod-gridstore = { path = "crates/mw-mod-gridstore" }
 mw-mod-research = { path = "crates/mw-mod-research" }
 mw-mod-diet = { path = "crates/mw-mod-diet" }

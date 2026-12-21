@@ -158,6 +158,21 @@ impl Research {
     pub fn is_unlocked(&self, id: &str) -> bool {
         self.unlocked.contains(id)
     }
+
+    /// 全部已登记样本，按物品键升序（供宿主存档与视图）。
+    pub fn samples(&self) -> &BTreeMap<String, Spectrum> {
+        &self.samples
+    }
+
+    /// 全部已解锁研究项，升序。
+    pub fn unlocked(&self) -> &BTreeSet<String> {
+        &self.unlocked
+    }
+
+    /// 从存档还原。
+    pub fn restore(samples: BTreeMap<String, Spectrum>, unlocked: BTreeSet<String>) -> Self {
+        Self { samples, unlocked }
+    }
 }
 
 /// 一只手提谐质瓶：16 谐、只装一种。

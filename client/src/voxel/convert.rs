@@ -6,7 +6,7 @@
 //! [`RawVertex`] lives in the client session layer, so this crate stays free
 //! of world types.
 use crate::voxel::mesh::MeshPart;
-use crate::voxel::vertex::ChunkVertex;
+use crate::voxel::vertex::{flags, ChunkVertex, FINE_UV_STEPS};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RawVertex {
@@ -55,13 +55,27 @@ pub fn to_part(vertices: &[RawVertex], indices: &[u32]) -> MeshPart {
                 .fold(f32::MAX, f32::min)
         };
         let (min_u, min_v) = (low(u_axis, u_sign), low(v_axis, v_sign));
+        // A quad that is not a block-aligned merge (a box of a multi-box model)
+        // keeps its place inside the cell in 1/32 steps, so a narrow box samples
+        // its own strip of the tile instead of collapsing to one texel.
+        let fine = quad.len() == 4
+            && quad
+                .iter()
+                .any(|v| v.pos.iter().any(|c| (c - c.round()).abs() > 1e-4));
+        let steps = if fine { FINE_UV_STEPS } else { 1. };
+        let (min_u, min_v) = if fine {
+            (min_u.floor(), min_v.floor())
+        } else {
+            (min_u, min_v)
+        };
         let coord = |v: &RawVertex, axis: usize, sign: f32, min: f32| {
             if whole {
-                ((v.pos[axis] * sign - min).round() as i64).clamp(0, 255) as u8
+                (((v.pos[axis] * sign - min) * steps).round() as i64).clamp(0, 255) as u8
             } else {
                 0
             }
         };
+        let extra = if fine { flags::FINE_UV } else { 0 };
         for v in quad {
             out.push(ChunkVertex {
                 pos: v.pos,
@@ -72,7 +86,7 @@ pub fn to_part(vertices: &[RawVertex], indices: &[u32]) -> MeshPart {
                 block_light: v.block_light,
                 sky_light: v.sky_light,
                 ao: v.ao.min(3),
-                flags: v.flags,
+                flags: v.flags | extra,
             });
         }
     }
@@ -147,5 +161,21 @@ mod tests {
     fn incomplete_trailing_group_is_tolerated() {
         let q = quad(4, [[0., 0., 1.], [1., 0., 1.], [1., 1., 1.], [0., 1., 1.]]);
         assert_eq!(uvs(&to_part(&q[..3], &[])), [[0, 0]; 3]);
+    }
+
+    #[test]
+    fn narrow_box_face_keeps_its_strip_of_the_cell() {
+        // A 10/32-wide, 12/32-tall back (-z) face of a box inside the cell.
+        let (x0, x1, y0, y1) = (0.25f32, 0.5625, 0.1875, 0.5); // seen from outside u runs against +x
+        let q = quad(
+            5,
+            [[x1, y0, 0.0], [x0, y0, 0.0], [x0, y1, 0.0], [x1, y1, 0.0]],
+        );
+        let part = to_part(&q, &[0, 1, 2, 0, 2, 3]);
+        assert!(part.vertices.iter().all(|v| v.flags & flags::FINE_UV != 0));
+        let us: Vec<u8> = part.vertices.iter().map(|v| v.u).collect();
+        let vs: Vec<u8> = part.vertices.iter().map(|v| v.v).collect();
+        assert_eq!((us.iter().min(), us.iter().max()), (Some(&14), Some(&24)));
+        assert_eq!((vs.iter().min(), vs.iter().max()), (Some(&16), Some(&26)));
     }
 }

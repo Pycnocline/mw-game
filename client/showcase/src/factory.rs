@@ -56,8 +56,11 @@ pub fn power_tier(station: &str) -> u8 {
     if station.starts_with("cleanroom_controller") {
         return 3;
     }
-    // 终局机器的名字不带档位后缀：致密压缩机五档、星核燃料合成器六档（按五档供电）。
-    if matches!(station, "dense_compressor" | "star_fuel_synthesizer") {
+    // 终局机器的名字不带档位后缀：致密压缩机与微粒收集器五档、星核燃料合成器六档（按五档供电）。
+    if matches!(
+        station,
+        "dense_compressor" | "star_fuel_synthesizer" | "particle_collector"
+    ) {
         return MAX_POWER_TIER;
     }
     station

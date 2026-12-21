@@ -1,0 +1,63 @@
+//! 网页控制台在权威线程的接线：每刻发布地图列、`/webpair` 配对码。
+
+use super::srv_cmd::{ServerCommandOutcome, ServerCommandReceipt};
+use super::state::AuthorityState;
+use super::terrain::{TerrainSnapshot, TERRAIN_ID};
+use crate::web::{Feed, Shared};
+use anyhow::{anyhow, Result};
+use mw_session::PlayerId;
+use std::net::SocketAddr;
+use std::sync::Arc;
+
+/// 把网页控制台接到刚建好的权威状态上。没开网页控制台时什么都不做。
+pub(super) fn attach(st: &mut AuthorityState, shared: Option<Arc<Shared>>) {
+    let Some(shared) = shared else { return };
+    let reference = super::block_table::reference()
+        .ok()
+        .map(|r| r as &dyn mw_world::BlockRegistry);
+    st.srv_world.web = Some(Feed::new(shared, &st.block_names, reference));
+}
+
+impl AuthorityState {
+    /// 每刻限量发布已加载区块的地表，并把在线玩家周围记入所属队伍的迷雾。
+    /// 额外维度运行期间不发布：网页地图目前只有主世界。
+    pub(super) fn step_web(&mut self) -> Result<()> {
+        if self.srv_world.web.is_none() || !self.cur_dim.is_main() {
+            return Ok(());
+        }
+        let players = self.online_positions();
+        let Some((_, snap)) = self.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
+            return Ok(());
+        };
+        if let Some(feed) = self.srv_world.web.as_mut() {
+            feed.tick(&snap.chunks, &players);
+        }
+        Ok(())
+    }
+}
+
+/// `/webpair`：给发令玩家发一个 5 分钟内有效的配对码。
+pub(super) fn run_webpair(
+    st: &mut AuthorityState,
+    player: PlayerId,
+) -> Result<ServerCommandReceipt> {
+    let feed = st
+        .srv_world
+        .web
+        .as_ref()
+        .ok_or_else(|| anyhow!("web console is not enabled"))?;
+    let code = feed.shared().issue_code(player.0).map_err(|e| anyhow!(e))?;
+    Ok(ServerCommandReceipt {
+        outcome: ServerCommandOutcome::Applied,
+        revision: 0,
+        chunk: None,
+        message: format!("web pairing code {code} (valid 5 minutes, one use)"),
+    })
+}
+
+impl super::AuthorityService {
+    /// 网页控制台实际监听的地址；没开则为 `None`。
+    pub fn web_addr(&self) -> Option<SocketAddr> {
+        self.web.as_ref().map(|w| w.addr())
+    }
+}

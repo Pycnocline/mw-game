@@ -104,80 +104,60 @@ pub(crate) fn allocate(input: &AllocInput, method: Method) -> Allocation {
         };
         active.append(routes.root(node), rank);
     }
-    let mut ports = Ports::new(spec.nodes, input.loads.len());
-    let mut loads = Vec::with_capacity(input.loads.len());
-    for load in input.loads {
-        let status = topo.load_status(load);
-        let mut result = LoadResult {
-            id: load.id,
-            granted: 0,
-            wait: Wait::None,
-        };
-        if status != TermStatus::Ok {
-            result.wait = Wait::Status(status);
-            loads.push(result);
-            continue;
-        }
-        let remaining = ports.left(load.port);
-        if load.demand > *remaining {
-            result.wait = Wait::PortLimit;
-        } else if load.demand > 0 {
-            trial.clear();
-            let mut need = load.demand;
-            let root = routes.root(load.port.node);
-            let mut failure = None;
-            for rank in active.local(root) {
-                if need == 0 {
+    let loads = serve(input, |load| {
+        trial.clear();
+        let mut need = load.demand;
+        let root = routes.root(load.port.node);
+        let mut failure = None;
+        for rank in active.local(root) {
+            if need == 0 {
+                break;
+            }
+            let supply = order[rank];
+            let (node, have) = match supply {
+                Supply::Source(i) => (spec.sources[i].port.node, sources[i]),
+                Supply::Store(i) => (spec.stores[i].port.node, stores[i]),
+            };
+            if have < need && active.single(root) {
+                if let Some(reason) = routes.shortfall(load.port.node, node, have) {
+                    if reason != Wait::SourceShort {
+                        failure = Some((rank, reason));
+                    }
                     break;
                 }
-                let supply = order[rank];
-                let (node, have) = match supply {
-                    Supply::Source(i) => (spec.sources[i].port.node, sources[i]),
-                    Supply::Store(i) => (spec.stores[i].port.node, stores[i]),
-                };
-                if have < need && active.single(root) {
-                    if let Some(reason) = routes.shortfall(load.port.node, node, have) {
-                        if reason != Wait::SourceShort {
-                            failure = Some((rank, reason));
-                        }
-                        break;
-                    }
-                }
-                let (moved, blocked) = routes.push(load.port.node, node, have.min(need));
-                if moved > 0 {
-                    trial.push((rank, moved, moved == have));
-                }
-                need -= moved;
-                if moved == 0 || blocked.is_some() {
-                    failure = Some((rank, blocked.map_or(Wait::NoPath, Wait::Link)));
-                }
             }
-            routes.finish_batch(need == 0);
-            if need == 0 {
-                routes.consumed(root);
-                for &(rank, moved, exhausted) in &trial {
-                    if exhausted {
-                        active.exhaust(root, rank);
-                    }
-                    match order[rank] {
-                        Supply::Source(i) => {
-                            sources[i] -= moved;
-                            source_out[i] += moved;
-                        }
-                        Supply::Store(i) => {
-                            stores[i] -= moved;
-                            store_out[i] += moved;
-                        }
-                    }
-                }
-                result.granted = load.demand;
-                *remaining -= load.demand;
-            } else {
-                result.wait = active.wait(root, failure);
+            let (moved, blocked) = routes.push(load.port.node, node, have.min(need));
+            if moved > 0 {
+                trial.push((rank, moved, moved == have));
+            }
+            need -= moved;
+            if moved == 0 || blocked.is_some() {
+                failure = Some((rank, blocked.map_or(Wait::NoPath, Wait::Link)));
             }
         }
-        loads.push(result);
-    }
+        routes.finish_batch(need == 0);
+        if need == 0 {
+            routes.consumed(root);
+            for &(rank, moved, exhausted) in &trial {
+                if exhausted {
+                    active.exhaust(root, rank);
+                }
+                match order[rank] {
+                    Supply::Source(i) => {
+                        sources[i] -= moved;
+                        source_out[i] += moved;
+                    }
+                    Supply::Store(i) => {
+                        stores[i] -= moved;
+                        store_out[i] += moved;
+                    }
+                }
+            }
+            Wait::None
+        } else {
+            active.wait(root, failure)
+        }
+    });
 
     // Surplus charges stores, lowest index first. Stores never feed stores.
     routes.begin_charging();
@@ -212,4 +192,39 @@ pub(crate) fn allocate(input: &AllocInput, method: Method) -> Allocation {
         store_in,
         link_used: routes.usage(),
     }
+}
+
+/// Port budgets span requests sharing (node, seq), even if a later request
+/// has a different width. Debit only fully delivered batches.
+pub(super) fn serve(
+    input: &AllocInput,
+    mut dispatch: impl FnMut(&LoadReq) -> Wait,
+) -> Vec<LoadResult> {
+    let mut ports = Ports::new(input.spec.nodes, input.loads.len());
+    let mut results = Vec::with_capacity(input.loads.len());
+    for load in input.loads {
+        let status = input.topo.load_status(load);
+        let wait = if status != TermStatus::Ok {
+            Wait::Status(status)
+        } else {
+            let left = ports.left(load.port);
+            if load.demand > *left {
+                Wait::PortLimit
+            } else if load.demand == 0 {
+                Wait::None
+            } else {
+                let reason = dispatch(load);
+                if reason == Wait::None {
+                    *left -= load.demand;
+                }
+                reason
+            }
+        };
+        results.push(LoadResult {
+            id: load.id,
+            granted: if wait == Wait::None { load.demand } else { 0 },
+            wait,
+        });
+    }
+    results
 }

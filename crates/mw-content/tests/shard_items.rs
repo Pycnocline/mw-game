@@ -180,6 +180,8 @@ fn report_counts_match_independent_tallies() {
     assert_eq!(
         r.shell_recipes.assembler,
         195 - 8 - 2 + 6 + 1 + 145 - 4 - 3 - 4
+            // 创造电源只能从创造物品栏取得，不给装配机配方
+            - 1
     );
     // 合金炉配方：青铜、黄铜、琥珀金、镍铬、焊料；铸造控制器工位再各一份。
     assert_eq!(r.alloy_recipes, 10);
@@ -191,6 +193,8 @@ fn report_counts_match_independent_tallies() {
     assert_eq!(r.comb_recipes, 17 - 3);
     // 农业物品机器：锯木台 2（原木、桦木）、晾晒架 2（香草、辣椒）、纺车 3、织机 1。
     assert_eq!(r.farm_recipes, 2 + 2 + 3 + 1);
+    // 充电垫：一档充一级电池 1 条，三档充一至三级 3 条。
+    assert_eq!(r.charge_recipes, 1 + 3);
     // 热锭物品：铁、铜各一种。
     assert_eq!(r.hot_items_added, 2);
     // 冶炼线暂定机器配方：铁、铜各一条洗选与熔炼，分离只给铁一条，共 5 条。

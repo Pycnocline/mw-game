@@ -1,15 +1,18 @@
-//! 库网终端页：搜索、栏目、排序、分页浏览库存，点一行取出。
+//! 库网合成终端窗口：钢板外壳里一块物品网格，左侧栏切栏目与排序，顶部搜索，右侧滚动条。
 //!
 //! 界面不认识库网。它只显示调用方给的 [`VaultRow`]，把玩家的查询条件和取放意图
 //! 作为 [`UiAction`] 交出去；外壳重新查询后用 [`VaultScreen::set_rows`] 换上新条目。
+//! 点一格取出一组（右键半组、Shift 全部），滚轮按行翻页。
+
+mod craft;
+mod draw;
 
 use crate::action::UiAction;
-use crate::draw::{Align, DrawList, Rect};
+use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
-use crate::widgets::{button, panel};
 
-/// 终端显示的一行库存。流体的数量单位是毫升。
+/// 终端显示的一格库存。流体的数量单位是毫升。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VaultRow {
     pub key: u32,
@@ -17,6 +20,15 @@ pub struct VaultRow {
     pub name: String,
     pub count: u64,
     pub craftable: bool,
+}
+
+/// 合成区当前摆放能做出的东西，由外壳按配方和网络库存算出。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct VaultPreview {
+    pub item: u32,
+    pub count: u32,
+    /// 网络里的材料够做一份。
+    pub ready: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -41,28 +53,44 @@ pub struct VaultQuery {
     pub descending: bool,
 }
 
-const VISIBLE: usize = 10;
-const ROW_H: f32 = 20.0;
-const WIDTH: f32 = 380.0;
+/// 网格每行的格数与可见行数。
+pub const COLS: usize = 9;
+pub const VISIBLE_ROWS: usize = 5;
+const CELL: f32 = SLOT_SIZE;
+const PITCH: f32 = CELL + 2.0;
+const SIDE: f32 = 28.0;
+const BAR_W: f32 = 12.0;
 const STACK: u64 = 64;
 const BUCKET_ML: u64 = 1_000;
 
 pub struct VaultScreen {
     pub query: VaultQuery,
     rows: Vec<VaultRow>,
+    /// 网格顶端的行号。
     first: usize,
     rect: Rect,
     size: (f32, f32),
     pointer: (f32, f32),
+    /// 合成区 3×3 的摆放，只记物品编号，不占真实物品。
+    pattern: [Option<u32>; 9],
+    /// 中键从网络格里选中的物品，点合成格时放下。
+    ghost: Option<u32>,
+    preview: Option<VaultPreview>,
 }
 
 impl VaultScreen {
+    /// 窗口外框，查询栏据此避开它。
+    pub(crate) fn panel_rect(&self) -> Rect {
+        self.rect
+    }
+
     pub fn new(size: (f32, f32), rows: Vec<VaultRow>) -> Self {
-        let h = 28.0 + 26.0 + 8.0 + VISIBLE as f32 * ROW_H + 8.0 + 26.0 + PAD;
+        let w = 2.0 * PAD + COLS as f32 * PITCH - 2.0 + 6.0 + BAR_W;
+        let h = 58.0 + VISIBLE_ROWS as f32 * PITCH - 2.0 + 8.0 + craft::AREA_H + 26.0 + PAD;
         let rect = Rect::new(
-            ((size.0 - WIDTH) / 2.0).floor().max(0.0),
+            ((size.0 - w) / 2.0).floor().max(0.0),
             ((size.1 - h) / 2.0).floor().max(0.0),
-            WIDTH,
+            w,
             h,
         );
         Self {
@@ -77,46 +105,70 @@ impl VaultScreen {
             rect,
             size,
             pointer: (0.0, 0.0),
+            pattern: [None; 9],
+            ghost: None,
+            preview: None,
         }
     }
 
     pub fn set_rows(&mut self, rows: Vec<VaultRow>) {
         self.rows = rows;
-        self.first = self.first.min(self.rows.len().saturating_sub(VISIBLE));
+        self.first = self.first.min(self.max_first());
     }
 
     pub fn rows(&self) -> &[VaultRow] {
         &self.rows
     }
 
-    fn search_box(&self) -> Rect {
-        Rect::new(self.rect.x + PAD, self.rect.y + 28.0, 150.0, 22.0)
+    fn total_rows(&self) -> usize {
+        self.rows.len().div_ceil(COLS)
     }
 
-    fn tab_buttons(&self) -> [Rect; 3] {
-        let x = self.search_box().right() + 6.0;
-        [0.0, 1.0, 2.0].map(|i| Rect::new(x + i * 44.0, self.rect.y + 28.0, 42.0, 22.0))
+    fn max_first(&self) -> usize {
+        self.total_rows().saturating_sub(VISIBLE_ROWS)
     }
 
-    fn sort_button(&self) -> Rect {
+    /// 搜索框。
+    pub fn search_rect(&self) -> Rect {
         Rect::new(
-            self.rect.right() - PAD - 66.0,
-            self.rect.y + 28.0,
-            66.0,
+            self.rect.x + 100.0,
+            self.rect.y + 30.0,
+            self.rect.w - 100.0 - PAD,
             22.0,
         )
     }
 
-    fn row_rect(&self, i: usize) -> Rect {
+    /// 左侧栏第 `i` 个按钮：0 栏目、1 排序字段、2 升降序。
+    pub fn side_rect(&self, i: usize) -> Rect {
         Rect::new(
-            self.rect.x + PAD,
-            self.rect.y + 58.0 + i as f32 * ROW_H,
-            self.rect.w - 2.0 * PAD,
-            ROW_H - 2.0,
+            self.rect.x - SIDE - 6.0,
+            self.rect.y + 30.0 + i as f32 * (SIDE + 6.0),
+            SIDE,
+            SIDE,
         )
     }
 
-    fn put_button(&self) -> Rect {
+    /// 可见网格里第 `i` 格（行优先）。
+    pub fn cell_rect(&self, i: usize) -> Rect {
+        Rect::new(
+            self.rect.x + PAD + (i % COLS) as f32 * PITCH,
+            self.rect.y + 58.0 + (i / COLS) as f32 * PITCH,
+            CELL,
+            CELL,
+        )
+    }
+
+    fn track(&self) -> Rect {
+        Rect::new(
+            self.rect.right() - PAD - BAR_W,
+            self.rect.y + 58.0,
+            BAR_W,
+            VISIBLE_ROWS as f32 * PITCH - 2.0,
+        )
+    }
+
+    /// 底部“存入手持物品”按钮。
+    pub fn put_rect(&self) -> Rect {
         Rect::new(
             self.rect.x + PAD,
             self.rect.bottom() - PAD - 26.0,
@@ -125,14 +177,18 @@ impl VaultScreen {
         )
     }
 
+    fn row_at(&self, i: usize) -> Option<&VaultRow> {
+        self.rows.get(self.first * COLS + i)
+    }
+
     fn changed(&self) -> Vec<UiAction> {
         vec![UiAction::VaultQuery(self.query.clone())]
     }
 
     fn click(&mut self, shift: bool, button: Button) -> Vec<UiAction> {
         let (x, y) = self.pointer;
-        if let Some(i) = (0..VISIBLE).find(|&i| self.row_rect(i).contains(x, y)) {
-            let Some(row) = self.rows.get(self.first + i) else {
+        if let Some(i) = (0..COLS * VISIBLE_ROWS).find(|&i| self.cell_rect(i).contains(x, y)) {
+            let Some(row) = self.row_at(i) else {
                 return vec![];
             };
             let unit = if row.fluid { BUCKET_ML } else { STACK };
@@ -147,23 +203,36 @@ impl VaultScreen {
                 amount: amount.min(row.count),
             }];
         }
-        if let Some(i) = self.tab_buttons().iter().position(|r| r.contains(x, y)) {
-            self.query.tab = [VaultTab::Both, VaultTab::Items, VaultTab::Fluids][i];
+        if let Some(i) = (0..3).find(|&i| self.side_rect(i).contains(x, y)) {
+            match i {
+                0 => {
+                    self.query.tab = match self.query.tab {
+                        VaultTab::Both => VaultTab::Items,
+                        VaultTab::Items => VaultTab::Fluids,
+                        VaultTab::Fluids => VaultTab::Both,
+                    }
+                }
+                1 => {
+                    self.query.sort = match self.query.sort {
+                        VaultSort::Name => VaultSort::Count,
+                        VaultSort::Count => VaultSort::Name,
+                    }
+                }
+                _ => self.query.descending = !self.query.descending,
+            }
             self.first = 0;
             return self.changed();
         }
-        if self.sort_button().contains(x, y) {
-            if shift {
-                self.query.descending = !self.query.descending;
-            } else {
-                self.query.sort = match self.query.sort {
-                    VaultSort::Name => VaultSort::Count,
-                    VaultSort::Count => VaultSort::Name,
-                };
-            }
-            return self.changed();
+        if let Some(a) = self.craft_click(shift, button) {
+            return a;
         }
-        if self.put_button().contains(x, y) {
+        let track = self.track();
+        if track.contains(x, y) {
+            let frac = ((y - track.y) / track.h).clamp(0.0, 1.0);
+            self.first = (frac * self.max_first() as f32).round() as usize;
+            return vec![];
+        }
+        if self.put_rect().contains(x, y) {
             return vec![UiAction::VaultPutHeld];
         }
         vec![]
@@ -174,7 +243,7 @@ impl VaultScreen {
             UiEvent::Key(Key::Escape) => return vec![UiAction::Closed],
             UiEvent::Move { x, y } => self.pointer = (x, y),
             UiEvent::Scroll(d) => {
-                let max = self.rows.len().saturating_sub(VISIBLE);
+                let max = self.max_first();
                 self.first = (self.first as i64 + i64::from(d)).clamp(0, max as i64) as usize;
             }
             UiEvent::Char(c) if !c.is_control() && self.query.search.chars().count() < 24 => {
@@ -188,89 +257,13 @@ impl VaultScreen {
                     return self.changed();
                 }
             }
-            UiEvent::Press { button, shift } if button != Button::Middle => {
-                return self.click(shift, button)
-            }
+            UiEvent::Press {
+                button: Button::Middle,
+                ..
+            } => self.pick_ghost(),
+            UiEvent::Press { button, shift } => return self.click(shift, button),
             _ => {}
         }
         vec![]
-    }
-
-    pub fn draw(&self, out: &mut DrawList) {
-        out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
-        panel(out, self.rect, &crate::i18n::tr("ui.vault.title"));
-        let hover = |r: Rect| r.contains(self.pointer.0, self.pointer.1);
-        let sb = self.search_box();
-        out.fill(sb, SLOT);
-        out.frame(sb, ACCENT_DIM, 1.0);
-        let (text, color) = if self.query.search.is_empty() {
-            (crate::i18n::tr("ui.vault.search_hint"), TEXT_DIM)
-        } else {
-            (format!("{}_", self.query.search), TEXT)
-        };
-        out.text(
-            sb.x + 5.0,
-            sb.y + 4.0,
-            &text,
-            TEXT_SIZE + 1.0,
-            color,
-            Align::Left,
-        );
-        let tabs = [
-            ("ui.vault.tab.all", VaultTab::Both),
-            ("ui.vault.tab.items", VaultTab::Items),
-            ("ui.vault.tab.fluids", VaultTab::Fluids),
-        ];
-        for (r, (key, tab)) in self.tab_buttons().iter().zip(tabs) {
-            button(
-                out,
-                *r,
-                &crate::i18n::tr(key),
-                hover(*r) || self.query.tab == tab,
-                true,
-            );
-        }
-        let sort = self.sort_button();
-        let label = crate::i18n::tr(match (self.query.sort, self.query.descending) {
-            (VaultSort::Name, false) => "ui.vault.sort.name_asc",
-            (VaultSort::Name, true) => "ui.vault.sort.name_desc",
-            (VaultSort::Count, false) => "ui.vault.sort.count_asc",
-            (VaultSort::Count, true) => "ui.vault.sort.count_desc",
-        });
-        button(out, sort, &label, hover(sort), true);
-        for i in 0..VISIBLE {
-            let r = self.row_rect(i);
-            out.fill(r, if hover(r) { SLOT_HOVER } else { SLOT });
-            let Some(row) = self.rows.get(self.first + i) else {
-                continue;
-            };
-            let name = if row.craftable {
-                crate::i18n::tr_args("ui.vault.craftable", &[("name", &row.name)])
-            } else {
-                row.name.clone()
-            };
-            out.text(r.x + 6.0, r.y + 4.0, &name, TEXT_SIZE, TEXT, Align::Left);
-            let count = if row.fluid {
-                format!("{} mL", row.count)
-            } else {
-                row.count.to_string()
-            };
-            out.text(
-                r.right() - 6.0,
-                r.y + 4.0,
-                &count,
-                TEXT_SIZE,
-                TEXT_DIM,
-                Align::Right,
-            );
-        }
-        let put = self.put_button();
-        button(
-            out,
-            put,
-            &crate::i18n::tr("ui.vault.deposit"),
-            hover(put),
-            true,
-        );
     }
 }

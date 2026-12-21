@@ -36,6 +36,27 @@ impl CollectorUnit {
         self.c.progress_ms()
     }
 
+    /// 已产出、还没取走的份数。
+    pub fn made(&self) -> u64 {
+        self.made
+    }
+
+    /// 取走 `n` 份（不超过已产出的），返回实际取走的份数。容器装不下时只取装得下的，余下留着。
+    pub fn take_up_to(&mut self, n: u64) -> u64 {
+        let n = n.min(self.made);
+        self.made -= n;
+        n
+    }
+
+    /// 方块在电网里的端口随电缆改动变，宿主每次求解前换成最新的。
+    pub fn set_port(&mut self, port: Port) {
+        self.port = port;
+    }
+
+    pub fn units(&self) -> u32 {
+        self.c.units
+    }
+
     fn advance_to(&mut self, now: u64) {
         let dt = now.saturating_sub(self.now);
         self.now = now.max(self.now);
@@ -46,6 +67,13 @@ impl CollectorUnit {
         let mut w = W::default();
         w.u32(self.c.units).u64(self.c.save()).u64(self.made);
         w.0
+    }
+
+    /// 按已知的供电状态推进到 `now_ms` 再取字节快照：事件之间存档不丢这段进度。
+    pub fn snapshot_at(&self, now_ms: u64) -> Vec<u8> {
+        let mut at = self.clone();
+        at.advance_to(now_ms);
+        at.snapshot()
     }
 
     pub fn restore(&mut self, bytes: &[u8]) -> Result<(), String> {

@@ -18,7 +18,13 @@ pub mod flags {
     pub const LIQUID: u8 = 2;
     /// Ignores sun and shadow (light-emitting block).
     pub const EMISSIVE: u8 = 4;
+    /// `u`/`v` are 1/32 block steps inside the cell (sub-block model boxes),
+    /// not whole blocks; shaders divide by [`FINE_UV_STEPS`].
+    pub const FINE_UV: u8 = 8;
 }
+
+/// Steps per block of `u`/`v` when [`flags::FINE_UV`] is set.
+pub const FINE_UV_STEPS: f32 = 32.;
 
 /// Size in bytes of one packed vertex.
 pub const VERTEX_BYTES: usize = 20;

@@ -107,6 +107,7 @@ mod bucket;
 mod command;
 mod shard;
 mod views;
+pub mod world_link;
 
 use bucket::Storage;
 use views::Views;

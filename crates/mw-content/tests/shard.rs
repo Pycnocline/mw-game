@@ -95,7 +95,7 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
             assert!(plan_ids.insert(id.clone()), "shard-plan 存在重复 id: {id}");
         }
     }
-    assert_eq!(plan_ids.len(), 3717);
+    assert_eq!(plan_ids.len(), 3720);
 
     let catalog_dir = Path::new(ROOT).join("data/catalog");
     let mut catalog_ids = BTreeSet::new();

@@ -8,6 +8,7 @@ use crate::mesh::{ChunkMesh, Vertex, FLAG_EMISSIVE, FLAG_WAVING};
 use crate::parts::{parts_boxes, PartBox};
 use crate::state::{Aabb, Shape, UNITS};
 use crate::tilt::Tilt;
+use crate::world::Light;
 
 /// 多盒模型的发光值达到这个等级才整体自发光（火把一类的明亮光源）。
 const SELF_LIT_MIN: u8 = 12;
@@ -24,6 +25,22 @@ fn hidden_by(b: &Aabb, o: &Aabb, a: usize, u: usize, v: usize, positive: bool) -
         && o.max[u] >= b.max[u]
         && o.min[v] <= b.min[v]
         && o.max[v] >= b.max[v]
+}
+
+/// 多盒方块自己所在格的光照。方块若挡光（不透明的多盒模型），
+/// 格内存的光是 0，直接取会让所有内部面和倾斜盒子全黑，所以改取自己和六个邻格里最亮的。
+fn cell_light(s: &Sampler, pos: BlockPos, id: BlockId) -> Light {
+    let own = s.light(pos);
+    if !s.registry.is_opaque(id) && s.registry.light_filter(id) == 0 {
+        return own;
+    }
+    Face::ALL.iter().fold(own, |acc, &f| {
+        let l = s.light(pos.neighbor(f));
+        Light {
+            sky: acc.sky.max(l.sky),
+            block: acc.block.max(l.block),
+        }
+    })
 }
 
 /// 输出格 `pos`（区块内坐标 `local`）里 `id` 的全部可见面。
@@ -66,7 +83,7 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
     for (bi, pb) in parts.iter().enumerate() {
         let b = &pb.aabb;
         if !pb.tilt.is_none() {
-            mesh_tilted(s, pos, local, pb, flags, mesh);
+            mesh_tilted(s, id, pos, local, pb, flags, mesh);
             continue;
         }
         for (fi, &face) in Face::ALL.iter().enumerate() {
@@ -90,7 +107,11 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
                 continue;
             }
             let sample_pos = if boundary { pos.neighbor(face) } else { pos };
-            let light = s.light(sample_pos);
+            let light = if boundary {
+                s.light(sample_pos)
+            } else {
+                cell_light(s, pos, id)
+            };
             let tint = s.tint.at(sample_pos);
             let (sky, block) = (
                 (light.sky as u32 * 17) as u8,
@@ -123,6 +144,7 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
 /// 法线编号用转之前的面，光照取方块自己所在格。
 fn mesh_tilted(
     s: &Sampler,
+    id: BlockId,
     pos: BlockPos,
     local: [i32; 3],
     pb: &PartBox,
@@ -130,7 +152,7 @@ fn mesh_tilted(
     mesh: &mut crate::mesh::MeshData,
 ) {
     let b = &pb.aabb;
-    let light = s.light(pos);
+    let light = cell_light(s, pos, id);
     let tint = s.tint.at(pos);
     let (sky, block) = (
         (light.sky as u32 * 17) as u8,

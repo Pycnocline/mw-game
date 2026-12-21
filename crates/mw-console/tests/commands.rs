@@ -42,6 +42,7 @@ fn exhaustive_command_roles_and_roundtrips() {
                 recipe: "gear".into(),
                 qty: 10,
                 deadline_ms: None,
+                desk: None,
             },
             Operate,
         ),
@@ -51,6 +52,7 @@ fn exhaustive_command_roles_and_roundtrips() {
                 item: "gear".into(),
                 keep_at_least: 15,
                 keep_at_most: Some(20),
+                node: None,
             },
             Manage,
         ),
@@ -172,9 +174,25 @@ fn confirmation_thresholds() {
         item: "gear".into(),
         keep_at_least: 5,
         keep_at_most: None,
+        node: None,
     };
     assert_eq!(risk(&target, &ctx), Risk::Normal);
     ctx.target_triggers_orders = true;
     assert_eq!(risk(&target, &ctx), Risk::Confirm);
     assert_eq!(risk(&SetStewardRule, &ctx), Risk::Normal);
+}
+
+#[test]
+fn set_recipe_parses_and_needs_the_operate_role() {
+    let text = r#"{"account":1,"device":1,"op":3,"scope":{"team":1,"base":1},"cmd":{"type":"SetRecipe","at":[1,2,3],"recipe":null}}"#;
+    let parsed = Envelope::from_json(text).unwrap();
+    assert_eq!(
+        parsed.cmd,
+        SetRecipe {
+            at: [1, 2, 3],
+            recipe: None
+        }
+    );
+    assert_eq!(required_role(&parsed.cmd), Operate);
+    assert!(Envelope::from_json(&text.replace("\"at\":[1,2,3],", "")).is_err());
 }

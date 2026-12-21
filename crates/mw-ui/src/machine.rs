@@ -60,6 +60,11 @@ pub struct MachineScreen {
 }
 
 impl MachineScreen {
+    /// 窗口外框，查询栏据此避开它。
+    pub(crate) fn panel_rect(&self) -> Rect {
+        self.rect
+    }
+
     /// `capacity` 是玩家背包的格数；背带加格后主背包不止三行。
     pub fn new(size: (f32, f32), machine: &dyn MachineModel, capacity: usize) -> Self {
         let spec = machine.spec();

@@ -244,8 +244,35 @@ jobs:
           cargo build --release --locked --manifest-path network/Cargo.toml
           bash tools/verify_server.sh network/target/release/mw-network
 
+  wiki:
+    needs: prepare
+    if: needs.prepare.outputs.tag == 'true'
+    name: 物品与配方百科
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 准备工具链
+        run: |
+          rustup toolchain install 1.85.1 --profile minimal
+          rustup default 1.85.1
+      - name: 生成静态百科（纯静态，浏览器直接打开 index.html）
+        run: |
+          d=mw-wiki
+          cargo run --release --locked -p mw-wiki -- "$d"
+          zip -qr "$d.zip" "$d"
+          echo "asset=$d.zip" >> "$GITHUB_ENV"
+      - name: 上传到正式发版草稿
+        run: gh release upload "${GITHUB_REF#refs/tags/}" --clobber --repo "$GITHUB_REPOSITORY"
+
   publish:
-    needs: [prepare, build, debian-server]
+    needs: [prepare, build, debian-server, wiki]
     if: needs.prepare.outputs.tag == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -255,10 +282,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       RC: ${{ needs.prepare.outputs.rc }}
     steps:
-      - name: 三个平台都已上传，正式发布
+      - name: 三个平台与百科都已上传，正式发布
         run: |
           tag="${GITHUB_REF#refs/tags/}"
-          [ "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets | length')" -eq 3 ]
+          [ "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets | length')" -eq 4 ]
           if [ "$RC" = true ]; then
             gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
           else

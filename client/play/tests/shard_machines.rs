@@ -48,8 +48,8 @@ fn provisional_machine_recipes_reach_the_crusher_station() {
         .iter()
         .filter(|r| r.id.starts_with("shardm_") && r.station == "crusher")
         .count();
-    // 分片目录里压碎机配方共 140 条。
-    assert_eq!(n, 140);
+    // 分片目录里压碎机配方共 140 条，加终局的粉碎冷却玄武岩 1 条。
+    assert_eq!(n, 141);
 }
 
 mod shell_machine_line {

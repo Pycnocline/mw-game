@@ -163,8 +163,9 @@ impl Overlay {
         let name = (1..)
             .map(|n| format!("路标{n}"))
             .find(|n| self.waypoints.find(n).is_none())?;
-        self.waypoints.add(&name, [x, y, z]);
-        self.save_waypoints();
+        if let Err(e) = self.waypoints.add(&name, [x, y, z]) {
+            return Some(e);
+        }
         Some(tr_args(
             "desk.map.added",
             &[

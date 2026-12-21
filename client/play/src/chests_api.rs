@@ -42,4 +42,13 @@ impl VoxelGame {
             .chests
             .chest_at(self.dim.streamer.world(), pos)
     }
+
+    /// 给指定位置的抽屉柜装一个加深件，成功返回真（由调用方扣手持物品）。
+    pub fn install_depth_kit(&mut self, pos: BlockPos) -> bool {
+        let Some(shared) = self.chest_at(pos) else {
+            return false;
+        };
+        self.chests()
+            .install_depth_kit(self.dim.streamer.world(), pos, &shared)
+    }
 }

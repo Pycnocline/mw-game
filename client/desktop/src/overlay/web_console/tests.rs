@@ -37,7 +37,7 @@ fn real_world_columns_reach_the_browser_as_tiles() {
     while web.store.is_empty() && t0.elapsed() < Duration::from_secs(20) {
         game.frame(&FrameInput::default(), 1. / 60.);
         web.last_tick = Instant::now() - TICK_EVERY;
-        web.tick(&game, &Waypoints::default());
+        web.tick(&game, &PlayerView::new(1, "base-overworld", false));
         std::thread::sleep(Duration::from_millis(5));
     }
     assert!(!web.store.is_empty(), "loaded chunks were published");
@@ -45,7 +45,7 @@ fn real_world_columns_reach_the_browser_as_tiles() {
     for _ in 0..40 {
         game.frame(&FrameInput::default(), 1. / 60.);
         web.last_tick = Instant::now() - TICK_EVERY;
-        web.tick(&game, &Waypoints::default());
+        web.tick(&game, &PlayerView::new(1, "base-overworld", false));
     }
     let code = web.pair_code().unwrap();
     let body = format!(r#"{{"code":"{code}","name":"test"}}"#);
@@ -96,7 +96,7 @@ fn explored_ground_survives_leaving_and_reopening_the_world() {
     while web.store.is_empty() && t0.elapsed() < Duration::from_secs(20) {
         game.frame(&FrameInput::default(), 1. / 60.);
         web.last_tick = Instant::now() - TICK_EVERY;
-        web.tick(&game, &Waypoints::default());
+        web.tick(&game, &PlayerView::new(1, "base-overworld", false));
         std::thread::sleep(Duration::from_millis(5));
     }
     let seen = web.store.explored();

@@ -40,6 +40,9 @@ impl VoxelUi {
     }
 
     pub(crate) fn open_terminal(&mut self, game: &mut VoxelGame, pos: BlockPos) {
+        if self.open_drive(game, pos) {
+            return;
+        }
         let f = VaultFilter {
             items: true,
             fluids: true,
@@ -58,8 +61,22 @@ impl VoxelUi {
         let Some((pos, f)) = self.terminal.as_ref() else {
             return;
         };
-        match game.vault_lines(*pos, f) {
-            Some(lines) => self.ui.ui.set_vault_rows(rows(lines)),
+        let pos = *pos;
+        match game.vault_lines(pos, f) {
+            Some(lines) => {
+                self.ui.ui.set_vault_rows(rows(lines));
+                // 库存变了，合成区的“材料够不够”也要重算。
+                if let mw_ui::Screen::Vault(s) = &self.ui.ui.screen {
+                    let preview = game.vault_craft_preview(pos, &s.pattern());
+                    self.ui
+                        .ui
+                        .set_vault_preview(preview.map(|p| mw_ui::VaultPreview {
+                            item: p.item,
+                            count: p.count,
+                            ready: p.ready,
+                        }));
+                }
+            }
             None => {
                 // 网络在页面开着时断了。
                 self.terminal = None;
@@ -69,8 +86,9 @@ impl VoxelUi {
         }
     }
 
-    /// 处理终端页的动作。其他动作不看。
+    /// 处理终端页和驱动器窗口的动作。其他动作不看。
     pub(crate) fn vault_action(&mut self, game: &mut VoxelGame, action: &UiAction) {
+        self.drive_action(game, action);
         let Some((pos, _)) = self.terminal.as_ref() else {
             return;
         };
@@ -107,6 +125,20 @@ impl VoxelUi {
                             let at = s.inv.selected;
                             s.inv.inv.take_from(at, put)
                         });
+                    }
+                }
+            }
+            // 摆放变了：下面的刷新会重算成品预览。
+            UiAction::VaultPattern(_) => {}
+            UiAction::VaultCraft { pattern, all } => {
+                if let Some(made) = game.vault_craft(pos, pattern, *all) {
+                    let rest = self.ui.with_survival(|s| s.give_all([made]));
+                    // 背包放不下的退回网络，网络也满了才丢在地上。
+                    for st in rest {
+                        let put = game.vault_put_item(pos, st.item.0, st.count);
+                        if put < st.count {
+                            game.throw_stack(ItemStack::new(st.item, st.count - put));
+                        }
                     }
                 }
             }
