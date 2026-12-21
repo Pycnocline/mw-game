@@ -7,6 +7,7 @@
 #![forbid(unsafe_code)]
 
 mod drive;
+mod drive_chests;
 mod fuel;
 mod industry;
 mod machine_window;

@@ -106,67 +106,32 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
 #[cfg(feature = "factory")]
 fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
     use Stage::*;
-    hooks.push(Hook(mw_mod_logistics::LOGISTICS_ID, Commands, |p, f, _| {
+    // 世界事件一次交给工厂：管线标签、储罐、机器入账、结构成形、热力与管线重建，
+    // 顺序由 `FactoryState::on_events_with_chests` 保证；箱子钩子已在前面提交。
+    hooks.push(Hook(mw_mod_machine::MACHINE_ID, Commands, |p, f, _| {
         let Some(factory) = p.factory.as_mut() else {
             return false;
         };
-        let world = f.streamer.world();
-        factory.conduits.on_events(world, f.events);
-        f.times.lap("conduits");
-        let tank_drops = factory.tanks.on_events(world, f.events);
-        f.drops
-            .extend(crate::factory_state::into_base_drops(tank_drops));
-        !f.events.is_empty()
-    }));
-    hooks.push(Hook(mw_mod_power::BLOCK_POWER_ID, Commands, |p, f, _| {
-        let Some(factory) = p.factory.as_mut() else {
-            return false;
-        };
-        // 纯石头屋顶和已清空的线路区块也会改变供电。
-        let drops = factory.industry.apply(f.streamer.world(), f.terrain_events);
-        f.drops.extend(crate::factory_state::into_base_drops(drops));
-        f.times.lap("events.machines");
-        !f.terrain_events.is_empty()
-    }));
-    hooks.push(Hook(mw_mod_structure::STRUCTURE_ID, PreSim, |p, f, _| {
-        let Some(factory) = p.factory.as_mut() else {
-            return false;
-        };
-        factory.structures.apply(f.streamer.world(), f.events)
-    }));
-    hooks.push(Hook(mw_mod_machine::MACHINE_ID, PreSim, |p, f, _| {
-        let Some(factory) = p.factory.as_mut() else {
-            return false;
-        };
-        let structures = &factory.structures;
-        factory.thermal.apply_formed(
-            &mut factory.industry.shop.factory,
+        let back = factory.on_events_with_chests(
             f.streamer.world(),
             f.events,
-            |pos| structures.formed_info(pos),
-        );
-        let spilled = factory.thermal.take_dropped();
-        f.drops
-            .extend(crate::factory_state::into_base_drops(spilled));
-        !f.events.is_empty()
-    }));
-    hooks.push(Hook(mw_mod_logistics::LOGISTICS_ID, PreSim, |p, f, _| {
-        let Some(factory) = p.factory.as_mut() else {
-            return false;
-        };
-        f.times.lap("events.thermal");
-        let back = factory.industry.run_pipes_with_chests(
-            f.streamer.world(),
-            &mut factory.conduits,
+            f.terrain_events,
             &mut crate::factory_state::ChestsAdapter(&mut p.base.chests),
-            &mut factory.tanks,
-            f.events,
         );
         let changed = !back.is_empty();
         f.drops.extend(crate::factory_state::into_base_drops(back));
         f.times.lap("events");
-        changed
+        changed || !f.events.is_empty() || !f.terrain_events.is_empty()
     }));
+    // 下面三个只登记模块编号：状态访问（`edit`）、停用与写入声明都按编号找模块，
+    // 实际工作由上面的机器钩子经 `FactoryState` 完成。
+    for id in [
+        mw_mod_power::BLOCK_POWER_ID,
+        mw_mod_logistics::LOGISTICS_ID,
+        mw_mod_structure::STRUCTURE_ID,
+    ] {
+        hooks.push(Hook(id, Commands, |_, _, _| false));
+    }
     hooks.push(Hook(mw_mod_fluidfield::FLUIDFIELD_ID, PreSim, |p, _, t| {
         p.factory
             .as_ref()
@@ -177,17 +142,10 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
         let Some(factory) = p.factory.as_mut() else {
             return false;
         };
-        factory.thermal.relink(&factory.industry.shop.factory);
         let phase = f.times.substeps();
-        if let Err(e) =
-            factory
-                .industry
-                .shop
-                .advance_scheduled(t.to - t.from, f.industry_pool, phase)
-        {
+        if let Err(e) = factory.advance_scheduled(t.to - t.from, f.industry_pool, phase) {
             eprintln!("工场推进失败：{e}");
         }
-        factory.thermal.step_racks(t.to);
         f.times.lap("industry");
         t.to != t.from || !f.events.is_empty()
     }));

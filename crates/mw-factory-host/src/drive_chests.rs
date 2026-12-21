@@ -1,0 +1,65 @@
+//! 带宿主箱子与并行预算的驱动入口：单机把底座箱子经 `ChestAccess` 接进来，并在线程池里推进。
+//!
+//! 与 [`FactoryState::on_events`]、[`FactoryState::advance`] 的顺序一致，只是管线重建改走宿主箱子、
+//! 流体改走储罐，推进改用宿主给的线程池。
+
+use crate::FactoryState;
+use mw_machine::Dropped;
+use mw_mod_logistics::site::ChestAccess;
+use mw_runtime::SimPool;
+use mw_world::{World, WorldEvent};
+
+impl FactoryState {
+    /// 同 [`FactoryState::on_events`]，物品管线经宿主箱子重建。
+    ///
+    /// `device_events` 供管线标签、储罐、结构、热力与管线使用（宿主可先滤掉纯地形区块加载）；
+    /// `machine_events` 供机器与电网使用，须是完整事件，纯石头屋顶和清空的线路区块也会改变供电。
+    pub fn on_events_with_chests(
+        &mut self,
+        world: &World,
+        device_events: &[WorldEvent],
+        machine_events: &[WorldEvent],
+        chests: &mut impl ChestAccess,
+    ) -> Vec<Dropped> {
+        self.conduits.on_events(world, device_events);
+        let mut out = self.tanks.on_events(world, device_events);
+        out.extend(self.industry.apply(world, machine_events));
+        self.structures.apply(world, device_events);
+        let structures = &self.structures;
+        self.thermal.apply_formed(
+            &mut self.industry.shop.factory,
+            world,
+            device_events,
+            |pos| structures.formed_info(pos),
+        );
+        out.extend(self.thermal.take_dropped());
+        out.extend(self.industry.run_pipes_with_chests(
+            world,
+            &mut self.conduits,
+            chests,
+            &mut self.tanks,
+            device_events,
+        ));
+        out
+    }
+
+    /// 同 [`FactoryState::advance`]，在宿主预算内按阶段并行推进，`phase` 记录子阶段耗时。
+    pub fn advance_scheduled(
+        &mut self,
+        dt_ms: u64,
+        pool: Option<&SimPool>,
+        phase: impl FnMut(&'static str) + Send,
+    ) -> Result<(), String> {
+        self.thermal.relink(&self.industry.shop.factory);
+        let target = self.industry.now_ms().saturating_add(dt_ms);
+        if let Some(wells) = &self.industry.wells {
+            wells.settle_to(target);
+        }
+        self.industry
+            .shop
+            .advance_scheduled(dt_ms, pool, phase)
+            .map_err(str::to_string)?;
+        self.thermal.step_racks(target);
+        Ok(())
+    }
+}
