@@ -1,0 +1,125 @@
+{
+ "group": "magic-flower-mana-network-later",
+ "entries": [
+  {
+   "id": "base:compost_burner",
+   "kind": "block",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "name": "腐料炉",
+    "energy_per_item": 15,
+    "max_items_per_s": 1,
+    "fuel": "organic_waste",
+    "contends_with": "base:reactor",
+    "spacing_rule": "same_as:base:ash_burner"
+   }
+  },
+  {
+   "id": "base:leaf_burner",
+   "kind": "block",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "name": "落叶炉",
+    "energy_per_item": 6,
+    "max_items_per_s": 2,
+    "fuel": [
+     "leaves",
+     "saplings",
+     "dry_grass"
+    ],
+    "spacing_rule": "same_as:base:ash_burner"
+   }
+  },
+  {
+   "id": "base:lattice_core",
+   "kind": "block",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "name": "元胞阵核",
+    "plane": [
+     13,
+     13
+    ],
+    "rule": "neighbour_count",
+    "mature_generations": 5,
+    "energy_per_cell_per_generation": 4,
+    "max_per_zone": 1
+   }
+  },
+  {
+   "id": "base:lattice_cell",
+   "kind": "block",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "name": "活格",
+    "placed_by": "player",
+    "dies_removed": true,
+    "random": false,
+    "belongs_to": "base:lattice_core"
+   }
+  },
+  {
+   "id": "base:beam_detector",
+   "kind": "block",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "name": "光束探测器",
+    "attaches_to": "base:beam_relay",
+    "signal_max": 15,
+    "reads": "line_flow"
+   }
+  },
+  {
+   "id": "base:beam_lens_long",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "name": "远射透镜",
+    "installs_in": "base:beam_relay",
+    "segment_max_len": 24,
+    "loss_den": 10,
+    "replaces": {
+     "segment_max_len": 12,
+     "loss_den": 20
+    }
+   }
+  },
+  {
+   "id": "base:beam_sink",
+   "kind": "block",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "name": "光束泄放口",
+    "absorbs_surplus_at_line_end": true,
+    "effect": "none"
+   }
+  },
+  {
+   "id": "base:beam_turntable",
+   "kind": "block",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "name": "光束转台",
+    "degrees_per_pulse": 22.5,
+    "steps_per_turn": 16,
+    "carries": "base:beam_relay"
+   }
+  }
+ ]
+}

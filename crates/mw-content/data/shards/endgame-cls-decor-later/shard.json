@@ -1,0 +1,549 @@
+{
+ "group": "endgame-cls-decor-later",
+ "entries": [
+  {
+   "id": "base:deco_star_forge_graviton_panel",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "panel",
+    "place": "star_forge_ring_outside",
+    "shape": "streamlined"
+   }
+  },
+  {
+   "id": "base:deco_star_forge_phonon_conduit",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "conduit",
+    "place": "between_star_forge_ring_segments",
+    "glow": true,
+    "conducts_heat": false
+   }
+  },
+  {
+   "id": "base:deco_star_ceramic_cracked",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "brick",
+    "variant_of": "base:deco_star_ceramic_brick",
+    "look": "worn"
+   }
+  },
+  {
+   "id": "base:deco_star_ceramic_chiseled",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "block",
+    "variant_of": "base:deco_star_ceramic_block",
+    "look": "relief",
+    "use": [
+     "capital",
+     "wall_band"
+    ]
+   }
+  },
+  {
+   "id": "base:deco_star_ceramic_overgrown",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "brick",
+    "variant_of": "base:deco_star_ceramic_brick",
+    "look": "mossy",
+    "style": "ruin"
+   }
+  },
+  {
+   "id": "base:deco_stellar_alloy_grate",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "grate",
+    "use": [
+     "vent",
+     "walkway"
+    ]
+   }
+  },
+  {
+   "id": "base:deco_catalyst_alloy_grate",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "grate",
+    "use": [
+     "vent",
+     "walkway"
+    ]
+   }
+  },
+  {
+   "id": "base:deco_star_ceramic_block",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "block",
+    "use": [
+     "structure_look",
+     "building"
+    ]
+   }
+  },
+  {
+   "id": "base:deco_star_ceramic_pillar",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "pillar",
+    "load_bearing_look": true
+   }
+  },
+  {
+   "id": "base:deco_star_ceramic_brick",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "brick",
+    "use": [
+     "wall"
+    ]
+   }
+  },
+  {
+   "id": "base:deco_void_glass_block",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "glass",
+    "transparent": true,
+    "use": [
+     "building"
+    ]
+   }
+  },
+  {
+   "id": "base:deco_resolver_walkway",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "walkway",
+    "place": "resolver_ring",
+    "use": [
+     "maintenance"
+    ]
+   }
+  },
+  {
+   "id": "base:deco_star_lamp",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "lamp",
+    "light": "high",
+    "light_level": "pending"
+   }
+  },
+  {
+   "id": "base:deco_vault_plinth",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "plinth",
+    "place": "vault_body"
+   }
+  },
+  {
+   "id": "base:deco_vault_pillar",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "pillar",
+    "place": "vault_body"
+   }
+  },
+  {
+   "id": "base:deco_catalyst_pipe_frame",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "frame",
+    "look": "exposed_pipes"
+   }
+  },
+  {
+   "id": "base:deco_catalyst_glow_conduit",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "conduit",
+    "glow": true
+   }
+  },
+  {
+   "id": "base:deco_primal_alloy_block",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "block",
+    "recipes": [
+     {
+      "machine": null,
+      "inputs": [
+       [
+        "base:primal_alloy_ingot",
+        9
+       ]
+      ],
+      "outputs": [
+       [
+        "base:deco_primal_alloy_block",
+        1
+       ]
+      ],
+      "ms": null
+     }
+    ],
+    "unpack": {
+     "inputs": [
+      [
+       "base:deco_primal_alloy_block",
+       1
+      ]
+     ],
+     "outputs": [
+      [
+       "base:primal_alloy_ingot",
+       9
+      ]
+     ]
+    },
+    "storage": true,
+    "building": true
+   }
+  },
+  {
+   "id": "base:deco_primal_alloy_grate",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "grate",
+    "use": [
+     "vent",
+     "walkway"
+    ]
+   }
+  },
+  {
+   "id": "base:deco_stellar_alloy_block",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "block",
+    "recipes": [
+     {
+      "machine": null,
+      "inputs": [
+       [
+        "base:stellar_alloy_ingot",
+        9
+       ]
+      ],
+      "outputs": [
+       [
+        "base:deco_stellar_alloy_block",
+        1
+       ]
+      ],
+      "ms": null
+     }
+    ],
+    "unpack": {
+     "inputs": [
+      [
+       "base:deco_stellar_alloy_block",
+       1
+      ]
+     ],
+     "outputs": [
+      [
+       "base:stellar_alloy_ingot",
+       9
+      ]
+     ]
+    },
+    "storage": true,
+    "building": true
+   }
+  },
+  {
+   "id": "base:deco_catalyst_alloy_block",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "block",
+    "recipes": [
+     {
+      "machine": null,
+      "inputs": [
+       [
+        "base:catalyst_alloy_ingot",
+        9
+       ]
+      ],
+      "outputs": [
+       [
+        "base:deco_catalyst_alloy_block",
+        1
+       ]
+      ],
+      "ms": null
+     }
+    ],
+    "unpack": {
+     "inputs": [
+      [
+       "base:deco_catalyst_alloy_block",
+       1
+      ]
+     ],
+     "outputs": [
+      [
+       "base:catalyst_alloy_ingot",
+       9
+      ]
+     ]
+    },
+    "storage": true,
+    "building": true
+   }
+  },
+  {
+   "id": "base:deco_dense_core_pedestal",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "display",
+    "holds_dense_cores": 1
+   }
+  },
+  {
+   "id": "base:deco_dense_atlas_wall",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "display",
+    "shows": [
+     "dense_cores_by_family",
+     "family_stamps"
+    ]
+   }
+  },
+  {
+   "id": "base:deco_resolver_ring_lamp",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "lamp",
+    "place": "resolver_ring",
+    "brightness_follows_batch_progress": true
+   }
+  },
+  {
+   "id": "base:deco_resolver_pillar",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "pillar",
+    "place": "outside_resolver_ring",
+    "load_bearing_look": true
+   }
+  },
+  {
+   "id": "base:deco_star_forge_sun_model",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "display",
+    "glow": true,
+    "burns_fuel": false,
+    "produces_heat": false
+   }
+  },
+  {
+   "id": "base:deco_star_forge_catwalk",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "walkway",
+    "place": "between_star_forge_ring_segments"
+   }
+  },
+  {
+   "id": "base:deco_catalyst_display_tank",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "display",
+    "transparent": true,
+    "stores_fluid": false
+   }
+  },
+  {
+   "id": "base:deco_vault_core_model",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "display",
+    "stores_energy": false
+   }
+  },
+  {
+   "id": "base:deco_particle_dish",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "antenna",
+    "place": "beside_particle_array"
+   }
+  },
+  {
+   "id": "base:deco_primal_alloy_pillar",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "pillar",
+    "load_bearing_look": true,
+    "recipes": [
+     {
+      "machine": null,
+      "inputs": [
+       [
+        "base:primal_alloy_ingot",
+        9
+       ]
+      ],
+      "outputs": [
+       [
+        "base:deco_primal_alloy_pillar",
+        1
+       ]
+      ],
+      "ms": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:deco_medal_case",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "structural": false,
+    "replaces_shell": false,
+    "role": "display",
+    "shows": [
+     "endgame_medals",
+     "family_stamps"
+    ]
+   }
+  }
+ ]
+}

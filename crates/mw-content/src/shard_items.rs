@@ -32,7 +32,7 @@ pub use cooler::{
     cooler_timing, hot_item_rows, CoolerTiming, HOT_INGOTS, LINERS, SMELT_BRICK, SMELT_ORES,
     SMELT_SLAG, SMELT_SOOT,
 };
-pub use groups::{ShardGroup, INDUSTRY_GROUPS};
+pub use groups::{ShardGroup, ENDGAME_GROUPS, INDUSTRY_GROUPS, MAGIC_GROUPS};
 pub use ore_recipes::{ore_byproducts, ore_recipes};
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
 

@@ -1,0 +1,434 @@
+{
+ "group": "endgame-cls-dense-core",
+ "entries": [
+  {
+   "id": "base:dense_core_iron",
+   "kind": "item",
+   "provisional": true,
+   "fields": {
+    "class": "dense_core",
+    "family": "base_metal",
+    "family_id": 1,
+    "material": "iron",
+    "target": 10000,
+    "target_proposed": 20000,
+    "recipes": [
+     {
+      "machine": "base:dense_compressor",
+      "inputs": [
+       [
+        "iron",
+        10000
+       ]
+      ],
+      "unit": "share",
+      "outputs": [
+       [
+        "base:dense_core_iron",
+        1
+       ]
+      ],
+      "ms": 100000,
+      "rate_per_s": 100
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dense_core_copper",
+   "kind": "item",
+   "provisional": true,
+   "fields": {
+    "class": "dense_core",
+    "family": "base_metal",
+    "family_id": 1,
+    "material": "copper",
+    "target": 10000,
+    "target_proposed": 15000,
+    "recipes": [
+     {
+      "machine": "base:dense_compressor",
+      "inputs": [
+       [
+        "copper",
+        10000
+       ]
+      ],
+      "unit": "share",
+      "outputs": [
+       [
+        "base:dense_core_copper",
+        1
+       ]
+      ],
+      "ms": 100000,
+      "rate_per_s": 100
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dense_core_tin",
+   "kind": "item",
+   "provisional": true,
+   "fields": {
+    "class": "dense_core",
+    "family": "base_metal",
+    "family_id": 1,
+    "material": "tin",
+    "target": 10000,
+    "target_proposed": 10000,
+    "recipes": [
+     {
+      "machine": "base:dense_compressor",
+      "inputs": [
+       [
+        "tin",
+        10000
+       ]
+      ],
+      "unit": "share",
+      "outputs": [
+       [
+        "base:dense_core_tin",
+        1
+       ]
+      ],
+      "ms": 100000,
+      "rate_per_s": 100
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dense_core_zinc",
+   "kind": "item",
+   "provisional": true,
+   "fields": {
+    "class": "dense_core",
+    "family": "base_metal",
+    "family_id": 1,
+    "material": "zinc",
+    "target": 10000,
+    "target_proposed": 10000,
+    "recipes": [
+     {
+      "machine": "base:dense_compressor",
+      "inputs": [
+       [
+        "zinc",
+        10000
+       ]
+      ],
+      "unit": "share",
+      "outputs": [
+       [
+        "base:dense_core_zinc",
+        1
+       ]
+      ],
+      "ms": 100000,
+      "rate_per_s": 100
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dense_core_lead",
+   "kind": "item",
+   "provisional": true,
+   "fields": {
+    "class": "dense_core",
+    "family": "base_metal",
+    "family_id": 1,
+    "material": "lead",
+    "target": 10000,
+    "target_proposed": 10000,
+    "recipes": [
+     {
+      "machine": "base:dense_compressor",
+      "inputs": [
+       [
+        "lead",
+        10000
+       ]
+      ],
+      "unit": "share",
+      "outputs": [
+       [
+        "base:dense_core_lead",
+        1
+       ]
+      ],
+      "ms": 100000,
+      "rate_per_s": 100
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dense_core_nickel",
+   "kind": "item",
+   "provisional": true,
+   "fields": {
+    "class": "dense_core",
+    "family": "base_metal",
+    "family_id": 1,
+    "material": "nickel",
+    "target": 10000,
+    "target_proposed": 8000,
+    "recipes": [
+     {
+      "machine": "base:dense_compressor",
+      "inputs": [
+       [
+        "nickel",
+        10000
+       ]
+      ],
+      "unit": "share",
+      "outputs": [
+       [
+        "base:dense_core_nickel",
+        1
+       ]
+      ],
+      "ms": 100000,
+      "rate_per_s": 100
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dense_core_gold",
+   "kind": "item",
+   "provisional": true,
+   "fields": {
+    "class": "dense_core",
+    "family": "rare_metal",
+    "family_id": 2,
+    "material": "gold",
+    "target": 2000,
+    "target_proposed": 2000,
+    "recipes": [
+     {
+      "machine": "base:dense_compressor",
+      "inputs": [
+       [
+        "gold",
+        2000
+       ]
+      ],
+      "unit": "share",
+      "outputs": [
+       [
+        "base:dense_core_gold",
+        1
+       ]
+      ],
+      "ms": 20000,
+      "rate_per_s": 100
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dense_core_quartz",
+   "kind": "item",
+   "provisional": true,
+   "fields": {
+    "class": "dense_core",
+    "family": "crystal",
+    "family_id": 3,
+    "material": "quartz",
+    "target": 5000,
+    "target_proposed": 5000,
+    "recipes": [
+     {
+      "machine": "base:dense_compressor",
+      "inputs": [
+       [
+        "quartz",
+        5000
+       ]
+      ],
+      "unit": "share",
+      "outputs": [
+       [
+        "base:dense_core_quartz",
+        1
+       ]
+      ],
+      "ms": 50000,
+      "rate_per_s": 100
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dense_core_red_crystal",
+   "kind": "item",
+   "provisional": true,
+   "fields": {
+    "class": "dense_core",
+    "family": "crystal",
+    "family_id": 3,
+    "material": "red_crystal",
+    "target": 5000,
+    "target_proposed": 3000,
+    "recipes": [
+     {
+      "machine": "base:dense_compressor",
+      "inputs": [
+       [
+        "red_crystal",
+        5000
+       ]
+      ],
+      "unit": "share",
+      "outputs": [
+       [
+        "base:dense_core_red_crystal",
+        1
+       ]
+      ],
+      "ms": 50000,
+      "rate_per_s": 100
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dense_core_basalt",
+   "kind": "item",
+   "provisional": true,
+   "fields": {
+    "class": "dense_core",
+    "family": "mineral",
+    "family_id": 4,
+    "material": "basalt_dust",
+    "target": 5000,
+    "target_proposed": 20000,
+    "recipes": [
+     {
+      "machine": "base:dense_compressor",
+      "inputs": [
+       [
+        "basalt_dust",
+        5000
+       ]
+      ],
+      "unit": "share",
+      "outputs": [
+       [
+        "base:dense_core_basalt",
+        1
+       ]
+      ],
+      "ms": 50000,
+      "rate_per_s": 100
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dense_core_sulfur",
+   "kind": "item",
+   "provisional": true,
+   "fields": {
+    "class": "dense_core",
+    "family": "mineral",
+    "family_id": 4,
+    "material": "sulfur",
+    "target": 5000,
+    "target_proposed": 5000,
+    "recipes": [
+     {
+      "machine": "base:dense_compressor",
+      "inputs": [
+       [
+        "sulfur",
+        5000
+       ]
+      ],
+      "unit": "share",
+      "outputs": [
+       [
+        "base:dense_core_sulfur",
+        1
+       ]
+      ],
+      "ms": 50000,
+      "rate_per_s": 100
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dense_core_resin",
+   "kind": "item",
+   "provisional": true,
+   "fields": {
+    "class": "dense_core",
+    "family": "polymer",
+    "family_id": 5,
+    "material": "resin",
+    "target": 5000,
+    "target_proposed": 5000,
+    "recipes": [
+     {
+      "machine": "base:dense_compressor",
+      "inputs": [
+       [
+        "resin",
+        5000
+       ]
+      ],
+      "unit": "share",
+      "outputs": [
+       [
+        "base:dense_core_resin",
+        1
+       ]
+      ],
+      "ms": 50000,
+      "rate_per_s": 100
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dense_core_coal",
+   "kind": "item",
+   "provisional": true,
+   "fields": {
+    "class": "dense_core",
+    "family": "energy",
+    "family_id": 6,
+    "material": "coal",
+    "target": 10000,
+    "target_proposed": 20000,
+    "recipes": [
+     {
+      "machine": "base:dense_compressor",
+      "inputs": [
+       [
+        "coal",
+        10000
+       ]
+      ],
+      "unit": "share",
+      "outputs": [
+       [
+        "base:dense_core_coal",
+        1
+       ]
+      ],
+      "ms": 100000,
+      "rate_per_s": 100
+     }
+    ]
+   }
+  }
+ ]
+}

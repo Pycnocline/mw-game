@@ -7,6 +7,18 @@
 
 pub mod archive;
 pub mod catalyst;
+pub mod endgame_cls_component_1;
+pub mod endgame_cls_component_2;
+pub mod endgame_cls_component_later;
+pub mod endgame_cls_dense_core;
+pub mod endgame_cls_preset_later;
+pub mod endgame_cls_quest_later;
+pub mod endgame_cls_reward;
+pub mod endgame_cls_reward_later;
+pub mod endgame_cls_structure_1;
+pub mod endgame_cls_structure_2;
+pub mod endgame_cls_structure_later;
+pub mod endgame_cls_upgrade;
 pub mod resolver;
 pub mod star_core;
 pub mod star_forge;

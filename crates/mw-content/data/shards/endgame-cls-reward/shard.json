@@ -1,0 +1,141 @@
+{
+ "group": "endgame-cls-reward",
+ "entries": [
+  {
+   "id": "base:blueprint_resolver",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "reward",
+    "source": "research",
+    "projects_structure": "base:resolver",
+    "lists_missing": true,
+    "consumable": false,
+    "material_list": "pending",
+    "research_id": "pending"
+   }
+  },
+  {
+   "id": "base:blueprint_star_forge",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "reward",
+    "source": "research",
+    "projects_structure": "base:star_forge",
+    "lists_missing": true,
+    "consumable": false,
+    "material_list": "pending",
+    "research_id": "pending"
+   }
+  },
+  {
+   "id": "base:blueprint_catalyst_forge",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "reward",
+    "source": "research",
+    "projects_structure": "base:catalyst_forge",
+    "lists_missing": true,
+    "consumable": false,
+    "material_list": "pending",
+    "research_id": "pending"
+   }
+  },
+  {
+   "id": "base:blueprint_vault",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "reward",
+    "source": "research",
+    "projects_structure": "base:vault",
+    "lists_missing": true,
+    "consumable": false,
+    "material_list": "pending",
+    "research_id": "pending"
+   }
+  },
+  {
+   "id": "base:blueprint_particle_array",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "reward",
+    "source": "research",
+    "projects_structure": "base:particle_array",
+    "lists_missing": true,
+    "consumable": false,
+    "material_list": "pending",
+    "research_id": "pending"
+   }
+  },
+  {
+   "id": "base:primal_medal",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "reward",
+    "trigger": "first_primal_alloy_order_completed",
+    "stat_bonus": false,
+    "note": "progress_period"
+   }
+  },
+  {
+   "id": "base:medal_resolver",
+   "kind": "item",
+   "provisional": true,
+   "fields": {
+    "class": "reward",
+    "trigger": "first_resolver_batch_completed",
+    "stat_bonus": false,
+    "commemorative": true
+   }
+  },
+  {
+   "id": "base:medal_star_forge",
+   "kind": "item",
+   "provisional": true,
+   "fields": {
+    "class": "reward",
+    "trigger": "first_ignite_and_smelt_batch_completed",
+    "stat_bonus": false,
+    "commemorative": true
+   }
+  },
+  {
+   "id": "base:medal_catalyst_forge",
+   "kind": "item",
+   "provisional": true,
+   "fields": {
+    "class": "reward",
+    "trigger": "first_batch_completed_and_all_residue_regenerated",
+    "stat_bonus": false,
+    "commemorative": true
+   }
+  },
+  {
+   "id": "base:medal_vault",
+   "kind": "item",
+   "provisional": true,
+   "fields": {
+    "class": "reward",
+    "trigger": "first_tower_filled",
+    "stat_bonus": false,
+    "commemorative": true
+   }
+  },
+  {
+   "id": "base:medal_particle_array",
+   "kind": "item",
+   "provisional": true,
+   "fields": {
+    "class": "reward",
+    "trigger": "first_particle_produced",
+    "stat_bonus": false,
+    "commemorative": true
+   }
+  }
+ ]
+}

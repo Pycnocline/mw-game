@@ -12,6 +12,8 @@
 mod builtin;
 #[cfg(feature = "combat")]
 mod combat;
+#[cfg(feature = "endgame")]
+mod endgame;
 #[cfg(feature = "farm")]
 mod farm;
 #[cfg(feature = "husbandry")]
@@ -20,6 +22,8 @@ mod husbandry;
 mod logistics;
 #[cfg(feature = "machine")]
 mod machine;
+#[cfg(feature = "magic")]
+mod magic;
 mod registry;
 #[cfg(feature = "structure")]
 mod structure;

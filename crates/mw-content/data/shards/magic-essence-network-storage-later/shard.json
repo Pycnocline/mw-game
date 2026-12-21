@@ -1,0 +1,88 @@
+{
+ "group": "magic-essence-network-storage-later",
+ "entries": [
+  {
+   "id": "base:essence_pump",
+   "kind": "block",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "name": "谐质泵",
+    "rate_per_s": 20,
+    "direction": "arrow",
+    "keeps_segment_limit": true,
+    "keeps_full_rule": true
+   }
+  },
+  {
+   "id": "base:essence_import_port",
+   "kind": "block",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "name": "谐质导入口",
+    "rate_per_s": 20,
+    "whitelist": true,
+    "keep_amount_settable": true
+   }
+  },
+  {
+   "id": "base:essence_export_port",
+   "kind": "block",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "name": "谐质导出口",
+    "rate_per_s": 20,
+    "target_amount_settable": true
+   }
+  },
+  {
+   "id": "base:essence_extract_pattern",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "name": "析谐样板",
+    "records": "extract_of_item",
+    "auto_order_on_shortage": true,
+    "source": "scrap_in_stock"
+   }
+  },
+  {
+   "id": "base:essence_terminal_portable",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "tool",
+    "name": "便携谐质终端",
+    "hand_held": true,
+    "range_blocks": 64,
+    "energy": 0,
+    "abilities": [
+     "read_stock",
+     "preview_shortfall",
+     "order"
+    ]
+   }
+  },
+  {
+   "id": "base:essence_auto_workbench",
+   "kind": "block",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "name": "自动谐工作台",
+    "uses_pattern": true,
+    "essence_from": "supply_port",
+    "on_shortage": "pause_and_explain"
+   }
+  }
+ ]
+}

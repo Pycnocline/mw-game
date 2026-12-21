@@ -1,0 +1,476 @@
+{
+ "group": "endgame-cls-component-1",
+ "entries": [
+  {
+   "id": "base:catalyst_precursor_t4",
+   "kind": "item",
+   "tier": 4,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "role": "catalyst_precursor",
+    "brews": "base:catalyst_fluid_t4",
+    "particles_per_1000ml": 0
+   }
+  },
+  {
+   "id": "base:catalyst_precursor_t5",
+   "kind": "item",
+   "tier": 5,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "role": "catalyst_precursor",
+    "brews": "base:catalyst_fluid_t5",
+    "particles_per_1000ml": 0
+   }
+  },
+  {
+   "id": "base:catalyst_precursor_t6",
+   "kind": "item",
+   "tier": 6,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "role": "catalyst_precursor",
+    "brews": "base:catalyst_fluid_t6",
+    "particles_per_1000ml": 0
+   }
+  },
+  {
+   "id": "base:catalyst_precursor_t7",
+   "kind": "item",
+   "tier": 7,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "role": "catalyst_precursor",
+    "brews": "base:catalyst_fluid_t7",
+    "particles_per_1000ml": 1
+   }
+  },
+  {
+   "id": "base:catalyst_regen_agent",
+   "kind": "item",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "role": "regen_agent",
+    "used_by": "base:catalyst_regenerator",
+    "per_regen": "pending"
+   }
+  },
+  {
+   "id": "base:star_core_fuel",
+   "kind": "item",
+   "tier": 6,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "role": "core_fuel",
+    "burn_per_min_formula": "10*k^2",
+    "burn_per_min_by_level": [
+     10,
+     40,
+     90,
+     160,
+     250
+    ],
+    "recipes": [
+     {
+      "machine": "base:star_fuel_synthesizer",
+      "inputs": [
+       [
+        "base:star_fuel_feedstock",
+        100
+       ],
+       [
+        "base:stellar_particle",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:star_core_fuel",
+        50
+       ]
+      ],
+      "ms": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:stellar_particle",
+   "kind": "item",
+   "tier": 7,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "role": "particle",
+    "produced_by": "base:particle_collector",
+    "collector_ms": 300000,
+    "uses": [
+     "star_core_fuel",
+     "catalyst_precursor_t7",
+     "primal_core"
+    ],
+    "per_use": {
+     "star_core_fuel_batch": 1,
+     "catalyst_precursor_t7_per_1000ml": 1,
+     "primal_core": 4
+    }
+   }
+  },
+  {
+   "id": "base:stellar_alloy_dust",
+   "kind": "item",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "stellar_alloy",
+    "form": "dust",
+    "micro": 120
+   }
+  },
+  {
+   "id": "base:stellar_alloy_tiny_dust",
+   "kind": "item",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "stellar_alloy",
+    "form": "tiny_dust",
+    "micro": 30
+   }
+  },
+  {
+   "id": "base:stellar_alloy_ingot",
+   "kind": "item",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "stellar_alloy",
+    "form": "ingot",
+    "micro": 120,
+    "process_tier": 7,
+    "hot": true,
+    "cooling_only": true,
+    "produced_by": "base:star_forge_smelt_bay"
+   }
+  },
+  {
+   "id": "base:stellar_alloy_plate",
+   "kind": "item",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "stellar_alloy",
+    "form": "plate",
+    "micro": 120
+   }
+  },
+  {
+   "id": "base:stellar_alloy_rod",
+   "kind": "item",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "stellar_alloy",
+    "form": "rod",
+    "micro": 60
+   }
+  },
+  {
+   "id": "base:stellar_alloy_wire",
+   "kind": "item",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "stellar_alloy",
+    "form": "wire",
+    "micro": 60
+   }
+  },
+  {
+   "id": "base:stellar_alloy_gear",
+   "kind": "item",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "stellar_alloy",
+    "form": "gear",
+    "micro": 360
+   }
+  },
+  {
+   "id": "base:stellar_alloy_tube",
+   "kind": "item",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "stellar_alloy",
+    "form": "tube",
+    "micro": 240
+   }
+  },
+  {
+   "id": "base:catalyst_alloy_dust",
+   "kind": "item",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "catalyst_alloy",
+    "form": "dust",
+    "micro": 120
+   }
+  },
+  {
+   "id": "base:catalyst_alloy_tiny_dust",
+   "kind": "item",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "catalyst_alloy",
+    "form": "tiny_dust",
+    "micro": 30
+   }
+  },
+  {
+   "id": "base:catalyst_alloy_ingot",
+   "kind": "item",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "catalyst_alloy",
+    "form": "ingot",
+    "micro": 120,
+    "process_tier": 6,
+    "produced_by": "base:catalyst_forge_item_out",
+    "used_for": [
+     "furnace_lining",
+     "regenerator"
+    ]
+   }
+  },
+  {
+   "id": "base:catalyst_alloy_plate",
+   "kind": "item",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "catalyst_alloy",
+    "form": "plate",
+    "micro": 120
+   }
+  },
+  {
+   "id": "base:catalyst_alloy_rod",
+   "kind": "item",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "catalyst_alloy",
+    "form": "rod",
+    "micro": 60
+   }
+  },
+  {
+   "id": "base:catalyst_alloy_wire",
+   "kind": "item",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "catalyst_alloy",
+    "form": "wire",
+    "micro": 60
+   }
+  },
+  {
+   "id": "base:catalyst_alloy_gear",
+   "kind": "item",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "catalyst_alloy",
+    "form": "gear",
+    "micro": 360
+   }
+  },
+  {
+   "id": "base:catalyst_alloy_tube",
+   "kind": "item",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "catalyst_alloy",
+    "form": "tube",
+    "micro": 240
+   }
+  },
+  {
+   "id": "base:primal_alloy_dust",
+   "kind": "item",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "primal_alloy",
+    "form": "dust",
+    "micro": 120
+   }
+  },
+  {
+   "id": "base:primal_alloy_tiny_dust",
+   "kind": "item",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "primal_alloy",
+    "form": "tiny_dust",
+    "micro": 30
+   }
+  },
+  {
+   "id": "base:primal_alloy_ingot",
+   "kind": "item",
+   "tier": 7,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "material": "primal_alloy",
+    "form": "ingot",
+    "micro": 120,
+    "process_tier": 7,
+    "recipes": [
+     {
+      "machine": null,
+      "inputs": [
+       [
+        "base:stellar_alloy_ingot",
+        1
+       ]
+      ],
+      "per_family_dense_core": 1,
+      "families": 6,
+      "outputs": [
+       [
+        "base:primal_alloy_ingot",
+        null
+       ]
+      ],
+      "ms": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:primal_alloy_plate",
+   "kind": "item",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "primal_alloy",
+    "form": "plate",
+    "micro": 120
+   }
+  },
+  {
+   "id": "base:primal_alloy_rod",
+   "kind": "item",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "primal_alloy",
+    "form": "rod",
+    "micro": 60
+   }
+  },
+  {
+   "id": "base:primal_alloy_wire",
+   "kind": "item",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "primal_alloy",
+    "form": "wire",
+    "micro": 60
+   }
+  },
+  {
+   "id": "base:primal_alloy_gear",
+   "kind": "item",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "primal_alloy",
+    "form": "gear",
+    "micro": 360
+   }
+  },
+  {
+   "id": "base:primal_alloy_tube",
+   "kind": "item",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "primal_alloy",
+    "form": "tube",
+    "micro": 240
+   }
+  },
+  {
+   "id": "base:star_ceramic_dust",
+   "kind": "item",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "star_ceramic",
+    "form": "dust",
+    "category": "mineral",
+    "used_for": [
+     "shell",
+     "furnace_lining"
+    ]
+   }
+  },
+  {
+   "id": "base:star_ceramic_ingot",
+   "kind": "item",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "star_ceramic",
+    "form": "ingot",
+    "made_from": "base:star_ceramic_dust",
+    "process": "sinter",
+    "heat_resistance": "extreme"
+   }
+  }
+ ]
+}

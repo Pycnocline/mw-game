@@ -22,7 +22,12 @@
       "tier": "t5–t7",
       "role": "一件物品装入至多 32 种物品，总量上限依次 4,096、16,384、65,536 件；按住查看内容清单",
       "origin": "提议",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:bulk_capsule_t5",
+        "base:bulk_capsule_t6",
+        "base:bulk_capsule_t7"
+      ]
     },
     {
       "file": "content-additions",
@@ -37,7 +42,10 @@
       "tier": "t5",
       "role": "接在产物出口后，把出口缓冲里的物品按设定顺序装入胶囊；默认关闭，需手动开启",
       "origin": "提议",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:bulk_packer"
+      ]
     },
     {
       "file": "content-additions",
@@ -52,7 +60,10 @@
       "tier": "t5",
       "role": "把胶囊按种类顺序以每秒 64 件释放进物流，胶囊空了自动回收",
       "origin": "提议",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:bulk_unpacker"
+      ]
     },
     {
       "file": "content-additions",
@@ -67,7 +78,10 @@
       "tier": null,
       "role": "随研究逐页解锁：五座结构的可投影结构图、本批预览计算器（输入档位得出功率、时长、耗量）、常见停机原因对照表",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:endgame_manual"
+      ]
     },
     {
       "file": "content-additions",
@@ -277,7 +291,10 @@
       "tier": null,
       "role": "挑战：燃烧档全程不超过 2 完成一块星熔合金锭；奖杯不提供属性",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:endgame_trophy_low_burn"
+      ]
     },
     {
       "file": "content-additions",
@@ -292,7 +309,10 @@
       "tier": null,
       "role": "挑战：连续 20 批不调配新催化液，全靠再生",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:endgame_trophy_zero_waste"
+      ]
     },
     {
       "file": "content-additions",
@@ -307,7 +327,10 @@
       "tier": null,
       "role": "挑战：13 颗致密核全部点亮",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:endgame_trophy_full_atlas"
+      ]
     },
     {
       "file": "content-additions",
@@ -322,7 +345,10 @@
       "tier": null,
       "role": "挑战：储能塔 8 层同时存满",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:endgame_trophy_tower_full"
+      ]
     },
     {
       "file": "content-additions",
@@ -337,7 +363,10 @@
       "tier": null,
       "role": "挑战：解析炉连续 10 批无停机",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:endgame_trophy_steady_resolve"
+      ]
     },
     {
       "file": "content-additions",
@@ -352,7 +381,10 @@
       "tier": "t4",
       "role": "串在线缆上，按红石信号强度线性限定每秒通过量，信号 0 为全关，15 为全开",
       "origin": "提议",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:vault_flow_gate"
+      ]
     },
     {
       "file": "content-additions",
@@ -382,7 +414,10 @@
       "tier": "t4",
       "role": "按存量占比输出红石信号强度 0 到 15，用来接报警灯或自动停产",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:vault_signal_port"
+      ]
     },
     {
       "file": "content-additions",
@@ -397,7 +432,10 @@
       "tier": null,
       "role": "纯外观：选恒星颜色预设、自转快慢、光晕大小；不耗燃料、不影响任何数值",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:star_forge_cosmetic_console"
+      ]
     },
     {
       "file": "content-additions",
@@ -627,7 +665,10 @@
       "tier": "t7",
       "role": "兑换后的实物；原初稳定芯与原初汇聚芯各另耗 2 枚，兑换不可逆",
       "origin": "提议",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:star_mark_crystal"
+      ]
     },
     {
       "file": "content-additions",
@@ -642,7 +683,10 @@
       "tier": null,
       "role": "外观：恒星熔炉环段外侧的流线型板，不参与结构",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:deco_star_forge_graviton_panel"
+      ]
     },
     {
       "file": "content-additions",
@@ -657,7 +701,10 @@
       "tier": null,
       "role": "外观：环段之间的发光导管，不传热",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:deco_star_forge_phonon_conduit"
+      ]
     },
     {
       "file": "content-additions",
@@ -672,7 +719,10 @@
       "tier": "t7",
       "role": "提议：解析炉可加装至多 4 个，每个使同时处理的样本数 +1，功率同步按 +1 计；炉工作中不可取回，取回后回到物品栏",
       "origin": "提议",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:resolver_parallel_unit"
+      ]
     },
     {
       "file": "content-additions",
@@ -687,7 +737,10 @@
       "tier": "t5",
       "role": "按样本产出表把各产物分到最多 8 个出口，每个出口一份过滤列表；某出口满时整批暂停并写明是哪个出口",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:resolver_output_sorter"
+      ]
     },
     {
       "file": "content-additions",
@@ -702,7 +755,10 @@
       "tier": null,
       "role": "按材料显示进度条、近 10 分钟吸收速率与预计达标时间，可贴墙",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:dense_progress_board"
+      ]
     },
     {
       "file": "content-additions",
@@ -717,7 +773,10 @@
       "tier": null,
       "role": "陶瓷砖的旧损外观",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:deco_star_ceramic_cracked"
+      ]
     },
     {
       "file": "content-additions",
@@ -732,7 +791,10 @@
       "tier": null,
       "role": "带浮雕的陶瓷块，作柱头或墙腰线",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:deco_star_ceramic_chiseled"
+      ]
     },
     {
       "file": "content-additions",
@@ -747,7 +809,10 @@
       "tier": null,
       "role": "带苔藓的陶瓷砖，作废弃遗迹风格",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:deco_star_ceramic_overgrown"
+      ]
     },
     {
       "file": "content-additions",
@@ -762,7 +827,10 @@
       "tier": null,
       "role": "通风与走道",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:deco_stellar_alloy_grate"
+      ]
     },
     {
       "file": "content-additions",
@@ -777,7 +845,10 @@
       "tier": null,
       "role": "通风与走道",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:deco_catalyst_alloy_grate"
+      ]
     },
     {
       "file": "content-items",
@@ -795,7 +866,13 @@
       "tier": "t4–t7",
       "role": "调配催化液的基础原料，每档一种",
       "origin": "终局 03",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:catalyst_precursor_t4",
+        "base:catalyst_precursor_t5",
+        "base:catalyst_precursor_t6",
+        "base:catalyst_precursor_t7"
+      ]
     },
     {
       "file": "content-items",
@@ -846,7 +923,10 @@
       "tier": "t6",
       "role": "再生槽每次还原消耗的少量补料",
       "origin": "终局 03",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:catalyst_regen_agent"
+      ]
     },
     {
       "file": "content-items",
@@ -861,7 +941,10 @@
       "tier": "t6",
       "role": "合成星核燃料的原料",
       "origin": "补全",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:star_fuel_feedstock"
+      ]
     },
     {
       "file": "content-items",
@@ -876,7 +959,10 @@
       "tier": "t6",
       "role": "恒星核心每分钟耗 10 × k² 份",
       "origin": "终局 02",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:star_core_fuel"
+      ]
     },
     {
       "file": "content-items",
@@ -921,7 +1007,10 @@
       "tier": "t7",
       "role": "微粒收集器的产出；用途提议见 `content.md` 占位项提议 C：合成星核燃料、调配 t7 催化前体、制作原初部件",
       "origin": "终局 05",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:stellar_particle"
+      ]
     },
     {
       "file": "content-items",
@@ -943,7 +1032,10 @@
       "attrs": {
         "orig_target": "10000",
         "target": "20000"
-      }
+      },
+      "existing": [
+        "base:dense_core_iron"
+      ]
     },
     {
       "file": "content-items",
@@ -965,7 +1057,10 @@
       "attrs": {
         "orig_target": "10000",
         "target": "15000"
-      }
+      },
+      "existing": [
+        "base:dense_core_copper"
+      ]
     },
     {
       "file": "content-items",
@@ -987,7 +1082,10 @@
       "attrs": {
         "orig_target": "10000",
         "target": "10000"
-      }
+      },
+      "existing": [
+        "base:dense_core_tin"
+      ]
     },
     {
       "file": "content-items",
@@ -1009,7 +1107,10 @@
       "attrs": {
         "orig_target": "10000",
         "target": "10000"
-      }
+      },
+      "existing": [
+        "base:dense_core_zinc"
+      ]
     },
     {
       "file": "content-items",
@@ -1031,7 +1132,10 @@
       "attrs": {
         "orig_target": "10000",
         "target": "10000"
-      }
+      },
+      "existing": [
+        "base:dense_core_lead"
+      ]
     },
     {
       "file": "content-items",
@@ -1053,7 +1157,10 @@
       "attrs": {
         "orig_target": "10000",
         "target": "8000"
-      }
+      },
+      "existing": [
+        "base:dense_core_nickel"
+      ]
     },
     {
       "file": "content-items",
@@ -1075,7 +1182,10 @@
       "attrs": {
         "orig_target": "2000",
         "target": "2000"
-      }
+      },
+      "existing": [
+        "base:dense_core_gold"
+      ]
     },
     {
       "file": "content-items",
@@ -1097,7 +1207,10 @@
       "attrs": {
         "orig_target": "5000",
         "target": "5000"
-      }
+      },
+      "existing": [
+        "base:dense_core_quartz"
+      ]
     },
     {
       "file": "content-items",
@@ -1119,7 +1232,10 @@
       "attrs": {
         "orig_target": "5000",
         "target": "3000"
-      }
+      },
+      "existing": [
+        "base:dense_core_red_crystal"
+      ]
     },
     {
       "file": "content-items",
@@ -1141,7 +1257,10 @@
       "attrs": {
         "orig_target": "5000",
         "target": "20000"
-      }
+      },
+      "existing": [
+        "base:dense_core_basalt"
+      ]
     },
     {
       "file": "content-items",
@@ -1163,7 +1282,10 @@
       "attrs": {
         "orig_target": "5000",
         "target": "5000"
-      }
+      },
+      "existing": [
+        "base:dense_core_sulfur"
+      ]
     },
     {
       "file": "content-items",
@@ -1185,7 +1307,10 @@
       "attrs": {
         "orig_target": "5000",
         "target": "5000"
-      }
+      },
+      "existing": [
+        "base:dense_core_resin"
+      ]
     },
     {
       "file": "content-items",
@@ -1207,7 +1332,10 @@
       "attrs": {
         "orig_target": "10000",
         "target": "20000"
-      }
+      },
+      "existing": [
+        "base:dense_core_coal"
+      ]
     }
   ]
 }

@@ -12,7 +12,8 @@ pub fn profile_packs(plan: &mw_runtime::PackPlan) -> std::collections::BTreeSet<
         .iter()
         .map(|m| {
             match m.id {
-                "fluidfield" | "logistics" | "machine" | "power" | "structure" => "factory",
+                "endgame" | "fluidfield" | "logistics" | "machine" | "magic" | "power"
+                | "structure" => "factory",
                 id => id,
             }
             .to_owned()

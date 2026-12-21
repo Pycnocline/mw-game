@@ -1,0 +1,476 @@
+{
+ "group": "endgame-cls-structure-later",
+ "entries": [
+  {
+   "id": "base:bulk_packer",
+   "kind": "block",
+   "tier": 5,
+   "provisional": true,
+   "fields": {
+    "class": "structure",
+    "structure": "bulk",
+    "role": "packer",
+    "after": "product_out",
+    "packs": "output_buffer_in_set_order",
+    "default_enabled": false,
+    "capsule_kinds_max": 32
+   }
+  },
+  {
+   "id": "base:bulk_unpacker",
+   "kind": "block",
+   "tier": 5,
+   "provisional": true,
+   "fields": {
+    "class": "structure",
+    "structure": "bulk",
+    "role": "unpacker",
+    "items_per_s": 64,
+    "order": "by_kind",
+    "recycles_empty_capsule": true
+   }
+  },
+  {
+   "id": "base:vault_flow_gate",
+   "kind": "block",
+   "tier": 4,
+   "provisional": true,
+   "fields": {
+    "class": "structure",
+    "structure": "vault",
+    "role": "gate",
+    "medium": "energy_cable",
+    "signal_min": 0,
+    "signal_max": 15,
+    "limit": "linear_by_signal",
+    "closed_at": 0,
+    "open_at": 15,
+    "max_per_s": "pending"
+   }
+  },
+  {
+   "id": "base:vault_signal_port",
+   "kind": "block",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "vault",
+    "role": "signal_port",
+    "signal_min": 0,
+    "signal_max": 15,
+    "source": "stored_ratio",
+    "uses": [
+     "alarm_light",
+     "auto_stop"
+    ]
+   }
+  },
+  {
+   "id": "base:star_forge_cosmetic_console",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "star_forge",
+    "role": "console",
+    "cosmetic_only": true,
+    "options": [
+     "color_preset",
+     "spin_speed",
+     "halo_size"
+    ],
+    "fuel_cost": 0,
+    "affects_numbers": false
+   }
+  },
+  {
+   "id": "base:resolver_output_sorter",
+   "kind": "block",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "sorter",
+    "max_outputs": 8,
+    "filter_per_output": true,
+    "split_by": "sample_yield_table",
+    "on_output_full": "pause_whole_batch_and_name_output"
+   }
+  },
+  {
+   "id": "base:dense_progress_board",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "dense",
+    "role": "board",
+    "shows": [
+     "progress_bar",
+     "absorb_rate_10min",
+     "eta"
+    ],
+    "window_ms": 600000,
+    "wall_mountable": true
+   }
+  },
+  {
+   "id": "base:resolver_ring_frame",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "frame",
+    "carries_rings": [
+     "compress",
+     "lag",
+     "stab"
+    ],
+    "ring_slots": "pending"
+   }
+  },
+  {
+   "id": "base:resolver_medium_mixer",
+   "kind": "block",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "machine",
+    "output": "light_medium_gas",
+    "source_of_ml_per_batch": 20000,
+    "input": "base_gases",
+    "ratio": "pending"
+   }
+  },
+  {
+   "id": "base:resolver_medium_tank",
+   "kind": "block",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "tank",
+    "fluid": "light_medium_gas",
+    "min_capacity_ml": 20000,
+    "no_mixing": true
+   }
+  },
+  {
+   "id": "base:resolver_hot_tank",
+   "kind": "block",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "tank",
+    "fluid": "hot_medium",
+    "blocks_new_batch_when_no_space": true
+   }
+  },
+  {
+   "id": "base:resolver_status_panel",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "panel",
+    "shows": [
+     "batch_progress",
+     "product_remainders",
+     "medium_loss",
+     "gap_reason"
+    ]
+   }
+  },
+  {
+   "id": "base:resolver_sample_archive",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "terminal",
+    "lists": [
+     "sampled_regions",
+     "sample_level",
+     "sample_yield_table",
+     "cumulative_output"
+    ],
+    "feeds": "order_preview_missing_sample"
+   }
+  },
+  {
+   "id": "base:star_fuel_synthesizer",
+   "kind": "block",
+   "tier": 6,
+   "provisional": true,
+   "fields": {
+    "class": "structure",
+    "structure": "star_forge",
+    "role": "machine",
+    "consumes": [
+     "base:star_fuel_feedstock",
+     "base:stellar_particle"
+    ],
+    "produces": "base:star_core_fuel",
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:star_fuel_feedstock",
+        100
+       ],
+       [
+        "base:stellar_particle",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:star_core_fuel",
+        50
+       ]
+      ],
+      "ms": "pending",
+      "machine": "base:star_fuel_synthesizer",
+      "source": "content_proposal_c"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:star_fuel_depot",
+   "kind": "block",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "star_forge",
+    "role": "depot",
+    "stores": "base:star_core_fuel",
+    "shows": "burn_time_at_current_level",
+    "feeds": "star_forge_fuel_port",
+    "alarm": "before_supply_cut"
+   }
+  },
+  {
+   "id": "base:star_forge_item_in",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "star_forge",
+    "role": "port",
+    "port": "item_in"
+   }
+  },
+  {
+   "id": "base:star_forge_item_out",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "star_forge",
+    "role": "port",
+    "port": "item_out"
+   }
+  },
+  {
+   "id": "base:star_forge_fluid_in",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "star_forge",
+    "role": "port",
+    "port": "fluid_in",
+    "for_recipes": "plasma_inputs"
+   }
+  },
+  {
+   "id": "base:star_forge_plasma_out",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "star_forge",
+    "role": "port",
+    "port": "plasma_out",
+    "from_bay": "plasma"
+   }
+  },
+  {
+   "id": "base:plasma_condenser",
+   "kind": "block",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "plasma",
+    "role": "machine",
+    "input": "plasma_flow",
+    "output": "plasma_condensate",
+    "ratio": "pending"
+   }
+  },
+  {
+   "id": "base:plasma_vaporizer",
+   "kind": "block",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "plasma",
+    "role": "machine",
+    "input": "plasma_condensate",
+    "output": "plasma_flow",
+    "ratio": "pending"
+   }
+  },
+  {
+   "id": "base:plasma_tank",
+   "kind": "block",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "plasma",
+    "role": "tank",
+    "stores": [
+     "plasma_flow",
+     "plasma_condensate"
+    ],
+    "no_mixing": true,
+    "capacity_ml": "pending"
+   }
+  },
+  {
+   "id": "base:star_forge_energy_port_t6",
+   "kind": "block",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "star_forge",
+    "role": "port",
+    "port": "energy_in",
+    "rate_cap": "pending"
+   }
+  },
+  {
+   "id": "base:star_forge_energy_port_t7",
+   "kind": "block",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "star_forge",
+    "role": "port",
+    "port": "energy_in",
+    "rate_cap": "pending"
+   }
+  },
+  {
+   "id": "base:catalyst_forge_energy_port_t6",
+   "kind": "block",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "catalyst_forge",
+    "role": "port",
+    "port": "energy_in",
+    "rate_cap": "pending"
+   }
+  },
+  {
+   "id": "base:catalyst_forge_energy_port_t7",
+   "kind": "block",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "catalyst_forge",
+    "role": "port",
+    "port": "energy_in",
+    "rate_cap": "pending"
+   }
+  },
+  {
+   "id": "base:catalyst_tank",
+   "kind": "block",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "catalyst_forge",
+    "role": "tank",
+    "stores": "catalyst",
+    "no_mixing": true,
+    "capacity_ml": "pending"
+   }
+  },
+  {
+   "id": "base:vault_shell",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "vault",
+    "role": "shell"
+   }
+  },
+  {
+   "id": "base:vault_charge_dock",
+   "kind": "block",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "vault",
+    "role": "dock",
+    "charges": [
+     "handheld_battery",
+     "powered_gear"
+    ],
+    "occupies_energy_port": false,
+    "rate": "pending"
+   }
+  },
+  {
+   "id": "base:dense_core_shelf",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "dense",
+    "role": "shelf",
+    "stores": "dense_core",
+    "separate_from_inventory_categories": true,
+    "reserve_for": "primal_alloy_order",
+    "withdraw_to": "inventory"
+   }
+  },
+  {
+   "id": "base:particle_array_energy_port",
+   "kind": "block",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "particle",
+    "role": "port",
+    "port": "energy_in",
+    "rate_cap": "pending"
+   }
+  }
+ ]
+}

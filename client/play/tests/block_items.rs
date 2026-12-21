@@ -69,7 +69,17 @@ fn every_breakable_block_drops_an_item() {
         if REGION_OWNED.iter().any(|p| def.name.starts_with(p)) {
             continue;
         }
-        if game.bindings().item_of(id).is_none() {
+        // 设备部件的发光变体（`_ready`、`_lit`）拆下来是本名的物品。
+        let base = def
+            .name
+            .strip_prefix("base:")
+            .map(mw_world::glow::base_name)
+            .and_then(|name| reg.lookup(&format!("base:{name}")));
+        let bound = game
+            .bindings()
+            .item_of(id)
+            .or_else(|| base.and_then(|b| game.bindings().item_of(b)));
+        if bound.is_none() {
             missing.push(def.name.clone());
         }
     }

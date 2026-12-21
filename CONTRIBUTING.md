@@ -64,7 +64,7 @@ python3 -B -m unittest discover -s tools
 | `mw-vault` | `mw-world`、`mw-worldgen`、`mw-items` |
 | `mw-culture` | `mw-genome` |
 | `mw-console` | 无 |
-| `mw-endgame` | 无 |
+| `mw-endgame` | 无，仅测试可引用 `mw-content` 与 `serde_json` |
 | `mw-gates` | 无 |
 | `mw-endgame-grid` | `mw-endgame`、`mw-power` |
 | `mw-vault-site` | `mw-vault`、`mw-world` |

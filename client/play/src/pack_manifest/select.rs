@@ -69,7 +69,8 @@ fn select_required_packs(required: &[mw_runtime::RequiredPack]) -> Result<PackCo
         }
         match entry.id.as_str() {
             #[cfg(feature = "factory")]
-            "fluidfield" | "logistics" | "machine" | "power" | "structure" => {
+            "endgame" | "fluidfield" | "logistics" | "machine" | "magic" | "power"
+            | "structure" => {
                 cfg.enable_factory = true;
                 factory_parts += 1;
             }
@@ -90,7 +91,7 @@ fn select_required_packs(required: &[mw_runtime::RequiredPack]) -> Result<PackCo
         }
     }
     #[cfg(feature = "factory")]
-    if cfg.enable_factory && factory_parts != 5 {
+    if cfg.enable_factory && factory_parts != 7 {
         return Err("服务端工厂玩法包清单不完整".into());
     }
     Ok(cfg)
@@ -121,7 +122,8 @@ pub fn pack_config_from_saved(saved: &SavedPacks) -> PackConfig {
         for (id, _) in saved.iter() {
             match id {
                 #[cfg(feature = "factory")]
-                "fluidfield" | "logistics" | "machine" | "power" | "structure" => {
+                "endgame" | "fluidfield" | "logistics" | "machine" | "magic" | "power"
+                | "structure" => {
                     cfg.enable_factory = true;
                 }
                 #[cfg(feature = "vault")]

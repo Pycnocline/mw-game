@@ -145,6 +145,15 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
                 .into_iter()
                 .map(|b| b.id),
         )
+        // 终局与魔法分组里的物品与方块的放置物品暂无合成配方，规则模块接线时补。
+        .chain(
+            mw_content::shard_items::ENDGAME_GROUPS
+                .iter()
+                .chain(mw_content::shard_items::MAGIC_GROUPS)
+                .flat_map(|g| load_shard(g.json).unwrap().entries)
+                .filter(|e| e.kind == "item" || e.kind == "block")
+                .map(|e| e.id),
+        )
         .collect();
     assert!(wired.is_subset(&plan_ids));
     catalog_ids.extend(wired);

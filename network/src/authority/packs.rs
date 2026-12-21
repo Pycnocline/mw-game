@@ -110,7 +110,15 @@ impl Resolved {
 
 // 桌面工厂是五个接线模块的组合，库网配方必须有该组合。不能发布客户端无法装配的半组。
 fn validate_groups(plan: &PackPlan) -> Result<()> {
-    let factory = ["fluidfield", "logistics", "machine", "power", "structure"];
+    let factory = [
+        "endgame",
+        "fluidfield",
+        "logistics",
+        "machine",
+        "magic",
+        "power",
+        "structure",
+    ];
     let count = factory.iter().filter(|id| plan.contains(id)).count();
     ensure!(
         count == 0 || count == factory.len(),

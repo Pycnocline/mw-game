@@ -1,0 +1,128 @@
+{
+ "group": "endgame-cls-component-later",
+ "entries": [
+  {
+   "id": "base:bulk_capsule_t5",
+   "kind": "item",
+   "tier": 5,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "role": "bulk_capsule",
+    "max_kinds": 32,
+    "max_total": 4096,
+    "solids_only": true,
+    "view_contents": "hold"
+   }
+  },
+  {
+   "id": "base:bulk_capsule_t6",
+   "kind": "item",
+   "tier": 6,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "role": "bulk_capsule",
+    "max_kinds": 32,
+    "max_total": 16384,
+    "solids_only": true,
+    "view_contents": "hold"
+   }
+  },
+  {
+   "id": "base:bulk_capsule_t7",
+   "kind": "item",
+   "tier": 7,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "role": "bulk_capsule",
+    "max_kinds": 32,
+    "max_total": 65536,
+    "solids_only": true,
+    "view_contents": "hold"
+   }
+  },
+  {
+   "id": "base:star_mark_crystal",
+   "kind": "item",
+   "tier": 7,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "role": "star_mark_crystal",
+    "from_points": 1,
+    "to_crystals": 1,
+    "irreversible": true,
+    "confirm_required": true,
+    "requires_node": "base:star_forge_up_shard_export",
+    "spent_by": [
+     {
+      "item": "base:primal_stabilizer_core",
+      "crystals": 2
+     },
+     {
+      "item": "base:primal_converge_core",
+      "crystals": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:resolver_parallel_unit",
+   "kind": "item",
+   "tier": 7,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "role": "resolver_parallel_unit",
+    "max_units": 4,
+    "extra_samples": 1,
+    "extra_power_rings": 1,
+    "removable_while_working": false,
+    "returns_to_inventory": true
+   }
+  },
+  {
+   "id": "base:star_fuel_feedstock",
+   "kind": "item",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "role": "feedstock",
+    "used_by": "base:star_fuel_synthesizer",
+    "makes": "base:star_core_fuel"
+   }
+  },
+  {
+   "id": "base:void_glass_plate",
+   "kind": "item",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "void_glass",
+    "form": "plate",
+    "micro": 120,
+    "transparent": true,
+    "used_for": [
+     "observation_window",
+     "high_temp_shell"
+    ]
+   }
+  },
+  {
+   "id": "base:sample_case",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "role": "sample_case",
+    "compartment": "per_region",
+    "mix_regions": false,
+    "capacity": "pending"
+   }
+  }
+ ]
+}

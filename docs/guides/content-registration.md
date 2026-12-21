@@ -8,7 +8,7 @@
 | --- | --- | ---: | ---: |
 | 空内核 | `mw_items::Catalog::default().build()?` | 0 | 0 |
 | 基础沙盒 | `mw_sandbox::builtin()?` | 87 | 23 |
-| 现有试玩 | `mw_content::default_items()?`，桌面可用 `mw_play::default_items()?` | 1088（桌面再加玩法包） | 770（同） |
+| 现有试玩 | `mw_content::default_items()?`，桌面可用 `mw_play::default_items()?` | 1931（桌面再加玩法包） | 770（同） |
 
 `mw-items` 只提供类型、校验、背包和合成能力，没有内容表。`mw-world` 的新注册表保留编号 0 的空气。`mw-worldgen` 的常规地形调色板不安装外部稀有矿种。当前桌面仍选择完整试玩，客户端的玩法开关和界面拆分由 #954 另行跟进。
 
@@ -38,6 +38,8 @@ let (items, recipes) = catalog.build()?;
 后期（phase:later）的 18 个分组排在分组表最末，接在手摇发电机之后，前面的编号不变：工业 6 个、电力 7 个（`industry-*-later`、`power-*-later`）走同一条机器壳路径，新增 56 个分片物品与 145 个机器壳方块及放置物品（147 个壳中 `electrolyzer_t1`、`water_pump_t1` 已是旧表物品）；物流 5 个（`logistics-*-later`）的 44 个方块由 `mw_content::logistics_blocks::later_blocks` 登记为整格占位方块，放置物品同名，没有合成配方。这些方块只能放置，规则模块（`mw-gridstore`、`mw-reactor` 等的 `*_later` 模块）尚未接进运转。
 
 工具与装备的 15 个后期分组（`tools-*-later`、`tools-misc-later-1/2`，规则模块在 `mw-items`、`mw-gear`、`mw-combat`、`mw-economy`）接在其后：107 个 `item` 条目照常追加，49 个 `block` 条目同样由 `mw_content::logistics_blocks::later_blocks` 登记为占位整格方块，放置物品同名，中文名在 `names-zh.json`；`data`、`entity`、`fluid` 条目只作规则数据，不进物品表。规则模块同样尚未接进运转。
+
+终局与魔法分片经 `mw_content::shard_extra` 接入，分组表是 `shard_items::ENDGAME_GROUPS`（10 个分组）与 `MAGIC_GROUPS`（7 个 -later 分组），只含带 `item` 或 `block` 条目的分组；`fluid`、`data` 条目（流体、预设、任务、升级）不接，更早合入的 15 个魔法分组也暂未接入。单机与服务端都只经 `mw-packs` 的 `endgame`、`magic` 内容声明读这两张表：`append_late_items` 在工业分片之后先追加终局、再追加魔法的 98 + 51 个 `item` 条目物品，再追加 149 + 41 个 `block` 条目的同名放置物品（共 339，无配方）；`BlockStage::Tail` 在物流方块之后登记同样 190 个占位整格方块（只能放置，外观是资源包里按键名查的占位贴图，中文名在 `names-zh.json`）。两个包随工厂开关一起装配（`PackConfig::enabled_ids` 的工厂组为七个包），握手与存档的包记录里各列一项。规则模块（`mw-endgame`、`mw-magic`、`mw-rites`、`mw-gear` 等的 `*_later` 模块）尚未接进运转。
 
 [`Catalog::append`](../../crates/mw-items/src/catalog.rs) 接受两份 JSON 文本，顶层分别为 `{"items":[...]}` 和 `{"recipes":[...]}`，允许空列表。重复键、格式错误或无效分段会拒绝整次追加。`build` 最后统一分配编号，校验堆叠上限与配方引用，构造正向及反向索引。若缺少某个包所需的物品，装配失败。不要将不完整的表交给存档读取器，也不要按另一套组合的数字编号读取背包。
 

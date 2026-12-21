@@ -1,0 +1,291 @@
+{
+ "group": "endgame-cls-component-2",
+ "entries": [
+  {
+   "id": "base:dense_lattice_ingot",
+   "kind": "item",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "dense_lattice",
+    "category": "crystal",
+    "form": "ingot",
+    "alias": "晶块",
+    "micro": 120,
+    "used_for": [
+     "compression_ring",
+     "vault_layer_frame"
+    ]
+   }
+  },
+  {
+   "id": "base:dense_lattice_plate",
+   "kind": "item",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "material": "dense_lattice",
+    "category": "crystal",
+    "form": "plate",
+    "alias": "切片",
+    "micro": 120,
+    "used_for": [
+     "vault_layer",
+     "shell_lining"
+    ]
+   }
+  },
+  {
+   "id": "base:primal_ring_core",
+   "kind": "item",
+   "tier": 7,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "role": "primal_core",
+    "final_stage_of": [
+     "resolver_ring_level_3",
+     "star_forge_ring_3"
+    ],
+    "particles_per_core": 4,
+    "star_mark_crystals": 0
+   }
+  },
+  {
+   "id": "base:primal_stabilizer_core",
+   "kind": "item",
+   "tier": 7,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "role": "primal_core",
+    "final_stage_of": [
+     "vault_layer_8",
+     "vault_stabilizer"
+    ],
+    "particles_per_core": 4,
+    "star_mark_crystals": 2
+   }
+  },
+  {
+   "id": "base:primal_converge_core",
+   "kind": "item",
+   "tier": 7,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "role": "primal_core",
+    "final_stage_of": [
+     "converge_array"
+    ],
+    "particles_per_core": 4,
+    "star_mark_crystals": 2
+   }
+  },
+  {
+   "id": "base:primal_cell_core",
+   "kind": "item",
+   "tier": 7,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "role": "primal_core",
+    "final_stage_of": [
+     "collector_array_cell_after_n"
+    ],
+    "particles_per_core": 4,
+    "star_mark_crystals": 0,
+    "threshold_n": "pending"
+   }
+  },
+  {
+   "id": "base:core_drill_t1",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "role": "core_drill",
+    "takes_sample_tier": 1,
+    "on_site_only": true
+   }
+  },
+  {
+   "id": "base:core_drill_t2",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "role": "core_drill",
+    "takes_sample_tier": 2,
+    "on_site_only": true
+   }
+  },
+  {
+   "id": "base:core_drill_t3",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "role": "core_drill",
+    "takes_sample_tier": 3,
+    "on_site_only": true
+   }
+  },
+  {
+   "id": "base:core_drill_t4",
+   "kind": "item",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "role": "core_drill",
+    "takes_sample_tier": 4,
+    "on_site_only": true
+   }
+  },
+  {
+   "id": "base:core_drill_t5",
+   "kind": "item",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "role": "core_drill",
+    "takes_sample_tier": 5,
+    "on_site_only": true
+   }
+  },
+  {
+   "id": "base:core_drill_t6",
+   "kind": "item",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "role": "core_drill",
+    "takes_sample_tier": 6,
+    "on_site_only": true
+   }
+  },
+  {
+   "id": "base:core_drill_t7",
+   "kind": "item",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "role": "core_drill",
+    "takes_sample_tier": 7,
+    "on_site_only": true
+   }
+  },
+  {
+   "id": "base:region_sample_t1",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "role": "region_sample",
+    "level": 1,
+    "regions": "pending",
+    "copyable": false
+   }
+  },
+  {
+   "id": "base:region_sample_t2",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "role": "region_sample",
+    "level": 2,
+    "regions": "pending",
+    "copyable": false
+   }
+  },
+  {
+   "id": "base:region_sample_t3",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "role": "region_sample",
+    "level": 3,
+    "regions": "pending",
+    "copyable": false
+   }
+  },
+  {
+   "id": "base:region_sample_t4",
+   "kind": "item",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "role": "region_sample",
+    "level": 4,
+    "regions": "pending",
+    "copyable": false
+   }
+  },
+  {
+   "id": "base:region_sample_t5",
+   "kind": "item",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "role": "region_sample",
+    "level": 5,
+    "regions": "pending",
+    "copyable": false
+   }
+  },
+  {
+   "id": "base:region_sample_t6",
+   "kind": "item",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "role": "region_sample",
+    "level": 6,
+    "regions": "pending",
+    "copyable": false
+   }
+  },
+  {
+   "id": "base:region_sample_t7",
+   "kind": "item",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "role": "region_sample",
+    "level": 7,
+    "regions": "pending",
+    "copyable": false
+   }
+  },
+  {
+   "id": "base:catalyst_hand_flask",
+   "kind": "item",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "role": "hand_flask",
+    "makes": "catalyst_fluid",
+    "capacity_ml": "pending"
+   }
+  }
+ ]
+}

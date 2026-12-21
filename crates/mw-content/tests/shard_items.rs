@@ -113,13 +113,15 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
         .partition(|id| mw_content::shard_alias::is_alias(item_key(id)));
     assert_eq!(aliased.len(), 10);
     let (reg, recipes) = mw_content::default_items().unwrap();
+    // 终局与魔法分组追加在表尾：item 条目 98 + 51，block 条目的放置物品 149 + 41（推导见 legacy_catalog）。
+    const EXTRA: usize = (98 + 51) + (149 + 41);
     // 旧表 354 项加遗迹登记的 2 项（见 legacy_catalog），再加分片物品。
     let old = 354 + 2;
     // 机器壳的放置物品接在分片物品之后：233 个机器壳方块（另有洁净车间 6 个、手摇发电机 1 个），其中 8 个已有同名物品。
     // 后期分组：145 个新机器壳放置物品（147 减 electrolyzer_t1、water_pump_t1）、44 个物流占位方块的放置物品。
     assert_eq!(
         reg.len(),
-        old + items.len() + (233 + 6 + 1 - 8 + 145) + (46 + 44 + 49 + 91) + 2
+        old + items.len() + (233 + 6 + 1 - 8 + 145) + (46 + 44 + 49 + 91) + 2 + EXTRA
     );
     // 再接物流方块的 46 个放置物品：三档箱、两档罐、八档大容量罐、三种物品管各八档，加筛管、限量管、抽取管与驱动件与传输节点，再加分叉管与分拣管。
     let mut keys = BTreeSet::new();

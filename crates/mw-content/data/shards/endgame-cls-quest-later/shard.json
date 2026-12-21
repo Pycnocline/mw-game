@@ -1,0 +1,202 @@
+{
+ "group": "endgame-cls-quest-later",
+ "entries": [
+  {
+   "id": "base:endgame_quest_chapter",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "quest_chapter",
+    "book": "quest_book",
+    "count": 12,
+    "order": [
+     "base:endgame_quest_first_sample",
+     "base:endgame_quest_first_resolve",
+     "base:endgame_quest_ignite",
+     "base:endgame_quest_first_hot_ingot",
+     "base:endgame_quest_first_plasma",
+     "base:endgame_quest_first_catalyst",
+     "base:endgame_quest_first_regen",
+     "base:endgame_quest_vault_layers",
+     "base:endgame_quest_first_particle",
+     "base:endgame_quest_first_dense_core",
+     "base:endgame_quest_family_set",
+     "base:endgame_quest_primal_order"
+    ],
+    "order_enforced": false,
+    "consumes_items": false
+   }
+  },
+  {
+   "id": "base:endgame_quest_first_sample",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "quest",
+    "chapter": "base:endgame_quest_chapter",
+    "objective": "arrive",
+    "condition": "visit_region_and_core",
+    "consumes_items": false,
+    "once": true,
+    "index": 1
+   }
+  },
+  {
+   "id": "base:endgame_quest_first_resolve",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "quest",
+    "chapter": "base:endgame_quest_chapter",
+    "objective": "deliver",
+    "condition": "resolver_batch_done_and_taken",
+    "consumes_items": false,
+    "once": true,
+    "index": 2
+   }
+  },
+  {
+   "id": "base:endgame_quest_ignite",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "quest",
+    "chapter": "base:endgame_quest_chapter",
+    "objective": "place",
+    "condition": "core_lit_held",
+    "consumes_items": false,
+    "once": true,
+    "index": 3,
+    "hold_ms": 600000
+   }
+  },
+  {
+   "id": "base:endgame_quest_first_hot_ingot",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "quest",
+    "chapter": "base:endgame_quest_chapter",
+    "objective": "craft",
+    "condition": "smelt_bay_makes_stellar_alloy_ingot",
+    "consumes_items": false,
+    "once": true,
+    "index": 4
+   }
+  },
+  {
+   "id": "base:endgame_quest_first_plasma",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "quest",
+    "chapter": "base:endgame_quest_chapter",
+    "objective": "craft",
+    "condition": "plasma_bay_outputs_stream",
+    "consumes_items": false,
+    "once": true,
+    "index": 5
+   }
+  },
+  {
+   "id": "base:endgame_quest_first_catalyst",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "quest",
+    "chapter": "base:endgame_quest_chapter",
+    "objective": "deliver",
+    "condition": "catalyst_forge_batch_done",
+    "consumes_items": false,
+    "once": true,
+    "index": 6
+   }
+  },
+  {
+   "id": "base:endgame_quest_first_regen",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "quest",
+    "chapter": "base:endgame_quest_chapter",
+    "objective": "observe",
+    "condition": "residue_restored_to_catalyst",
+    "consumes_items": false,
+    "once": true,
+    "index": 7
+   }
+  },
+  {
+   "id": "base:endgame_quest_vault_layers",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "quest",
+    "chapter": "base:endgame_quest_chapter",
+    "objective": "place",
+    "condition": "tower_has_layers",
+    "consumes_items": false,
+    "once": true,
+    "index": 8,
+    "layers": 4
+   }
+  },
+  {
+   "id": "base:endgame_quest_first_particle",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "quest",
+    "chapter": "base:endgame_quest_chapter",
+    "objective": "craft",
+    "condition": "collector_or_array_first_output",
+    "consumes_items": false,
+    "once": true,
+    "index": 9
+   }
+  },
+  {
+   "id": "base:endgame_quest_first_dense_core",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "quest",
+    "chapter": "base:endgame_quest_chapter",
+    "objective": "craft",
+    "condition": "any_dense_core_made",
+    "consumes_items": false,
+    "once": true,
+    "index": 10
+   }
+  },
+  {
+   "id": "base:endgame_quest_family_set",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "quest",
+    "chapter": "base:endgame_quest_chapter",
+    "objective": "observe",
+    "condition": "atlas_family_all_lit",
+    "consumes_items": false,
+    "once": true,
+    "index": 11
+   }
+  },
+  {
+   "id": "base:endgame_quest_primal_order",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "quest",
+    "chapter": "base:endgame_quest_chapter",
+    "objective": "deliver",
+    "condition": "primal_alloy_order_done",
+    "consumes_items": false,
+    "once": true,
+    "index": 12,
+    "last_of_endgame": true
+   }
+  }
+ ]
+}

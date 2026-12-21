@@ -180,12 +180,31 @@ fn sample_6_confirmed_new_structures() {
         .contains("不销毁"));
 }
 
+/// 本轮接入分组（`ENDGAME_GROUPS`）里的 item 与 block 标识：这些条目在登记册里标为已存在。
+fn wired_ids() -> std::collections::BTreeSet<String> {
+    mw_content::shard_items::ENDGAME_GROUPS
+        .iter()
+        .flat_map(|g| mw_content::shard::load_shard(g.json).unwrap().entries)
+        .filter(|e| e.kind == "item" || e.kind == "block")
+        .map(|e| e.id)
+        .collect()
+}
+
 #[test]
-fn sample_7_no_existing_registrations() {
+fn sample_7_only_wired_ids_are_existing() {
     let f = files("endgame");
+    let wired = wired_ids();
     let mut supplementary = 0;
     for e in f.iter().flat_map(|f| &f.entries) {
-        assert!(e.existing.is_empty() && e.owner.is_none());
+        // 已存在的只能是接入分组里的标识，且条目里接入的标识全部列出。
+        let want: Vec<_> = e
+            .ids
+            .iter()
+            .filter(|i| wired.contains(*i))
+            .cloned()
+            .collect();
+        assert_eq!(e.existing, want, "{}", e.listed_as);
+        assert!(e.owner.is_none());
         // 交接统计把 36 条“补全”计入后续阶段。
         if e.origin == "补全" {
             supplementary += 1;

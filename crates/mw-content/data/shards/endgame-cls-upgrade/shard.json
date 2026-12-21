@@ -1,0 +1,178 @@
+{
+ "group": "endgame-cls-upgrade",
+ "entries": [
+  {
+   "id": "base:star_forge_up_smelt_parallel",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "upgrade",
+    "cost_points": 3,
+    "branch": "output",
+    "prerequisites": [],
+    "prerequisites_provisional": true,
+    "effect": "smelt_bay_parallel_plus_k"
+   }
+  },
+  {
+   "id": "base:star_forge_up_molten_parallel",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "upgrade",
+    "cost_points": 3,
+    "branch": "output",
+    "prerequisites": [],
+    "prerequisites_provisional": true,
+    "effect": "molten_bay_parallel_plus_k"
+   }
+  },
+  {
+   "id": "base:star_forge_up_plasma_parallel",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "upgrade",
+    "cost_points": 4,
+    "branch": "output",
+    "prerequisites": [],
+    "prerequisites_provisional": true,
+    "other_requirement": "plasma_bay_built",
+    "effect": "plasma_bay_parallel_plus",
+    "amount": 1
+   }
+  },
+  {
+   "id": "base:star_forge_up_fuel_saving_1",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "upgrade",
+    "cost_points": 2,
+    "branch": "saving",
+    "prerequisites": [],
+    "prerequisites_provisional": true,
+    "effect": "fuel_per_minute_percent",
+    "amount": -5
+   }
+  },
+  {
+   "id": "base:star_forge_up_fuel_saving_2",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "upgrade",
+    "cost_points": 3,
+    "branch": "saving",
+    "prerequisites": [
+     "base:star_forge_up_fuel_saving_1"
+    ],
+    "prerequisites_provisional": true,
+    "effect": "fuel_per_minute_percent",
+    "amount": -5
+   }
+  },
+  {
+   "id": "base:star_forge_up_heat_boost",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "upgrade",
+    "cost_points": 3,
+    "branch": "core",
+    "prerequisites": [],
+    "prerequisites_provisional": true,
+    "effect": "core_temp_degrees",
+    "amount": 500
+   }
+  },
+  {
+   "id": "base:star_forge_up_cycle_cut_1",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "upgrade",
+    "cost_points": 2,
+    "branch": "output",
+    "prerequisites": [],
+    "prerequisites_provisional": true,
+    "effect": "batch_time_percent",
+    "amount": -10
+   }
+  },
+  {
+   "id": "base:star_forge_up_cycle_cut_2",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "upgrade",
+    "cost_points": 3,
+    "branch": "output",
+    "prerequisites": [
+     "base:star_forge_up_cycle_cut_1"
+    ],
+    "prerequisites_provisional": true,
+    "effect": "batch_time_percent",
+    "amount": -10
+   }
+  },
+  {
+   "id": "base:star_forge_up_ignite_saving",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "upgrade",
+    "cost_points": 1,
+    "branch": "saving",
+    "prerequisites": [],
+    "prerequisites_provisional": true,
+    "effect": "ignite_fuel",
+    "amount": -50
+   }
+  },
+  {
+   "id": "base:star_forge_up_mark_boost",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "upgrade",
+    "cost_points": 4,
+    "branch": "saving",
+    "prerequisites": [],
+    "prerequisites_provisional": true,
+    "other_requirement": "branch_points_saving_3",
+    "effect": "fuel_milestone_threshold",
+    "amount": 800
+   }
+  },
+  {
+   "id": "base:star_forge_up_heat_recycle",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "upgrade",
+    "cost_points": 2,
+    "branch": "saving",
+    "prerequisites": [],
+    "prerequisites_provisional": true,
+    "effect": "no_transition_fuel"
+   }
+  },
+  {
+   "id": "base:star_forge_up_final_license",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "upgrade",
+    "cost_points": 5,
+    "branch": "core",
+    "prerequisites": [
+     "base:star_forge_up_heat_boost",
+     "base:star_forge_up_plasma_parallel"
+    ],
+    "prerequisites_provisional": true,
+    "effect": "open_final_material_recipes"
+   }
+  }
+ ]
+}

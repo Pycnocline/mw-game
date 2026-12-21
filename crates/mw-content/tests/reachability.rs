@@ -75,6 +75,15 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
                 .into_iter()
                 .map(|b| b.key),
         )
+        // 终局与魔法分组里的物品与方块的放置物品暂无合成配方，规则模块接线时补。
+        .chain(
+            mw_content::shard_items::ENDGAME_GROUPS
+                .iter()
+                .chain(mw_content::shard_items::MAGIC_GROUPS)
+                .flat_map(|g| load_shard(g.json).unwrap().entries)
+                .filter(|e| e.kind == "item" || e.kind == "block")
+                .map(|e| item_key(&e.id).to_owned()),
+        )
         // 热锭是冷却器的输入，目前没有产出途径（待设计），同样只统计数量。
         .chain(
             mw_content::shard_items::HOT_INGOTS

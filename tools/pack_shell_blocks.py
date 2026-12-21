@@ -2,7 +2,8 @@
 
 Mirrors `mw_content::shard_blocks`: `block` entries of the `industry-` and `power-` groups listed in
 `shard_items/groups.rs`, minus those with a `placement` field (outcrops), plus the `block` entries of the
-`logistics-*-later` and `tools-*-later` groups (`mw_content::logistics_blocks::later_blocks`). Every shell reuses one of
+`logistics-*-later` and `tools-*-later` groups (`mw_content::logistics_blocks::later_blocks`), plus every `block` entry of the
+`ENDGAME_GROUPS` and `MAGIC_GROUPS` tables (`mw_content::shard_extra`). Every shell reuses one of
 four existing machine texture sets; parts of the large power plants use the role sets of `pack_plant_parts`.
 """
 import json
@@ -27,9 +28,30 @@ def look_of(group):
     return "generator"
 
 
+def table(source, name):
+    """Group names of one `pub const NAME: &[ShardGroup]` table in `groups.rs`."""
+    body = re.search(r"pub const " + name + r": &\[ShardGroup\] = &\[(.*?)\n\];", source, re.S).group(1)
+    return re.findall(r'group!\("([a-z0-9-]+)"\)', body)
+
+
+def extra_blocks():
+    """Placeholder cubes of the endgame and magic tables (registration order: endgame, then magic)."""
+    source = (CONTENT / "src/shard_items/groups.rs").read_text(encoding="utf-8")
+    out = {}
+    for name, tex in (("ENDGAME_GROUPS", "cooling_rack"), ("MAGIC_GROUPS", "assembler")):
+        for group in table(source, name):
+            shard = json.loads((CONTENT / "data/shards" / group / "shard.json").read_text(encoding="utf-8"))
+            for e in shard["entries"]:
+                if e["kind"] == "block":
+                    out.setdefault(e["id"].split(":", 1)[1], {"model": "faces", "faces": {
+                        "front": tex + "_front", "side": tex + "_side", "up": tex + "_top", "down": tex + "_top"}})
+    return out
+
+
 def shell_blocks():
     """Keys (without the base: prefix) in registration order, mapped to their entry."""
-    groups = re.findall(r'group!\("([a-z0-9-]+)"\)', (CONTENT / "src/shard_items/groups.rs").read_text(encoding="utf-8"))
+    source = (CONTENT / "src/shard_items/groups.rs").read_text(encoding="utf-8")
+    groups = table(source, "INDUSTRY_GROUPS")
     out = {}
     for group in groups:
         later_logistics = group.startswith(("logistics-", "tools-")) and "-later" in group
@@ -47,6 +69,8 @@ def shell_blocks():
                 continue
             out.setdefault(key, plant_entry(part) if part else {"model": "faces", "faces": {
                 "front": tex + "_front", "side": tex + "_side", "up": tex + "_top", "down": tex + "_top"}})
+    for key, entry in extra_blocks().items():
+        out.setdefault(key, entry)
     for key, entry in plant_twins().items():  # `_ready` / `_lit` twins of the glow parts
         out.setdefault(key, entry)
     return out

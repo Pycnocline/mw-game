@@ -20,6 +20,8 @@ factory = [
     "dep:mw-mod-structure",
     "dep:mw-power",
     "mw-packs/factory",
+    "mw-packs/endgame",
+    "mw-packs/magic",
 ]
 # 库网配方依赖工厂材料与设备（见 docs/guides/content-registration.md）。
 vault = ["factory", "dep:mw-mod-vault", "dep:mw-vault", "dep:mw-vault-site", "mw-packs/vault"]

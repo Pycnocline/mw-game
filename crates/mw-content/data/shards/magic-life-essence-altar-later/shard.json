@@ -1,0 +1,173 @@
+{
+ "group": "magic-life-essence-altar-later",
+ "entries": [
+  {
+   "id": "base:stasis_crate",
+   "kind": "block",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "name": "保鲜箱",
+    "slots": 27,
+    "spoils": false,
+    "reactor_auto_take": false,
+    "manual_take_only": true
+   }
+  },
+  {
+   "id": "base:life_altar_portable",
+   "kind": "block",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "name": "便携祭坛",
+    "cap_ml": 2000,
+    "speed_ml_per_s": 10,
+    "rune_slots": 0,
+    "movable": true
+   }
+  },
+  {
+   "id": "base:clay_jar",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "name": "陶罐",
+    "cap_ml": 1000,
+    "one_liquid": true,
+    "liquids": [
+     "water",
+     "biomass"
+    ],
+    "made_by": "hand_fired"
+   }
+  },
+  {
+   "id": "base:area_grower",
+   "kind": "block",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "name": "区域催长装置",
+    "period_ms": 10000,
+    "plants_per_tick": 1,
+    "stages_per_tick": 1,
+    "cost_ml": 3,
+    "pick": "random_crop"
+   }
+  },
+  {
+   "id": "base:area_placer",
+   "kind": "block",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "name": "区域放置装置",
+    "range": [
+     9,
+     9,
+     9
+    ],
+    "source": "adjacent_container",
+    "uses": "preset_card",
+    "on_shortage": "pause"
+   }
+  },
+  {
+   "id": "base:area_leveler",
+   "kind": "block",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "name": "区域整地装置",
+    "target": "set_height",
+    "surplus_to": "container",
+    "on_shortage": "pause_and_explain",
+    "range_note": "unspecified"
+   }
+  },
+  {
+   "id": "base:life_altar_rune_orb",
+   "kind": "block",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "name": "宝珠符文",
+    "account_cap_pct": 10,
+    "max_effective": 4
+   }
+  },
+  {
+   "id": "base:sigil_haste",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "name": "速采刻印",
+    "hand_held": true,
+    "ml_per_s": 2,
+    "mining_speed_pct": 20,
+    "auto_off_when_short": true
+   }
+  },
+  {
+   "id": "base:sigil_compress",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "name": "压缩刻印",
+    "count": 9,
+    "result": "block",
+    "cost_ml": 1
+   }
+  },
+  {
+   "id": "base:sigil_light",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "name": "照明刻印",
+    "toggle_point": true,
+    "cost_ml": 1
+   }
+  },
+  {
+   "id": "base:sigil_grow",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "name": "催长刻印",
+    "stages": 1,
+    "cost_ml": 5
+   }
+  },
+  {
+   "id": "base:sigil_water",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "name": "注水刻印",
+    "toggle_source": true,
+    "cost_ml": 2,
+    "blocked_in": "hot_zone"
+   }
+  }
+ ]
+}

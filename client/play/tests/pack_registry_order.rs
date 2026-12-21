@@ -41,6 +41,13 @@ fn item_order_matches_direct_calls() {
         mw_content::shard_items::INDUSTRY_GROUPS,
     )
     .unwrap();
+    // 终局、魔法的分片物品接在工业分片之后，顺序与注册表一致（终局在前）。
+    for groups in [
+        mw_content::shard_items::ENDGAME_GROUPS,
+        mw_content::shard_items::MAGIC_GROUPS,
+    ] {
+        mw_content::shard_extra::append_extra_items(&mut direct, &known, groups).unwrap();
+    }
 
     let plan = plan();
     let mut via = via_base(&plan);
@@ -75,7 +82,18 @@ fn block_order_matches_direct_calls() {
         direct.register(mw_world::BlockDef::solid(n, 0)).unwrap();
     }
     mw_content::shard_blocks::register_shell_blocks(&mut direct).unwrap();
+    mw_content::shard_blocks::register_glow_twins(&mut direct).unwrap();
     mw_content::logistics_blocks::register_logistics_blocks(&mut direct).unwrap();
+    mw_content::shard_extra::register_extra_blocks(
+        &mut direct,
+        mw_content::shard_items::ENDGAME_GROUPS,
+    )
+    .unwrap();
+    mw_content::shard_extra::register_extra_blocks(
+        &mut direct,
+        mw_content::shard_items::MAGIC_GROUPS,
+    )
+    .unwrap();
 
     use mw_packs::BlockStage::*;
     let (reg, plan) = (mw_packs::builtin(), plan());

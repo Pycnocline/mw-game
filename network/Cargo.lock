@@ -599,6 +599,18 @@ name = "mw-drops"
 version = "0.2.0"
 
 [[package]]
+name = "mw-endgame"
+version = "0.2.0"
+
+[[package]]
+name = "mw-endgame-grid"
+version = "0.2.0"
+dependencies = [
+ "mw-endgame",
+ "mw-power",
+]
+
+[[package]]
 name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
@@ -686,6 +698,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-magic"
+version = "0.2.0"
+dependencies = [
+ "mw-power",
+]
+
+[[package]]
 name = "mw-migrate"
 version = "0.2.0"
 dependencies = [
@@ -729,6 +748,16 @@ version = "0.2.0"
 dependencies = [
  "mw-drops",
  "mw-items",
+ "mw-runtime",
+]
+
+[[package]]
+name = "mw-mod-endgame"
+version = "0.2.0"
+dependencies = [
+ "mw-endgame",
+ "mw-endgame-grid",
+ "mw-power",
  "mw-runtime",
 ]
 
@@ -802,6 +831,15 @@ dependencies = [
  "mw-runtime",
  "mw-structure",
  "mw-world",
+]
+
+[[package]]
+name = "mw-mod-magic"
+version = "0.2.0"
+dependencies = [
+ "mw-magic",
+ "mw-rites",
+ "mw-runtime",
 ]
 
 [[package]]
@@ -955,11 +993,13 @@ dependencies = [
  "mw-items",
  "mw-machine",
  "mw-mod-combat",
+ "mw-mod-endgame",
  "mw-mod-farm",
  "mw-mod-fluidfield",
  "mw-mod-husbandry",
  "mw-mod-logistics",
  "mw-mod-machine",
+ "mw-mod-magic",
  "mw-mod-power",
  "mw-mod-structure",
  "mw-mod-vault",
@@ -1003,6 +1043,14 @@ dependencies = [
 [[package]]
 name = "mw-reactor"
 version = "0.2.0"
+
+[[package]]
+name = "mw-rites"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "mw-runtime"

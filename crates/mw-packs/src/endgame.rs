@@ -1,0 +1,27 @@
+//! 终局包的内容声明：分片里的物品与占位方块，接在全部旧方块与物品之后。
+
+use crate::registry::{BlockStage, PackContent};
+use mw_content::shard_extra::{append_extra_items, register_extra_blocks};
+use mw_content::shard_items::ENDGAME_GROUPS;
+use mw_items::{Catalog, DataError, ItemRegistry};
+use mw_world::Registry;
+
+/// 终局包。
+pub(crate) struct Endgame;
+
+impl PackContent for Endgame {
+    fn register_blocks_at(&self, stage: BlockStage, registry: &mut Registry) -> Result<(), String> {
+        match stage {
+            BlockStage::Tail => register_extra_blocks(registry, ENDGAME_GROUPS).map(drop),
+            _ => Ok(()),
+        }
+    }
+
+    fn append_late_items(
+        &self,
+        catalog: &mut Catalog,
+        known: &ItemRegistry,
+    ) -> Result<(), DataError> {
+        append_extra_items(catalog, known, ENDGAME_GROUPS).map(drop)
+    }
+}

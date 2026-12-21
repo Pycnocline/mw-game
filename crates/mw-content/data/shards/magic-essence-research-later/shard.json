@@ -1,0 +1,394 @@
+{
+ "group": "magic-essence-research-later",
+ "entries": [
+  {
+   "id": "base:mortar_pestle",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "tool",
+    "name": "研钵",
+    "hand_held": true,
+    "energy": 0,
+    "inputs": [
+     "herb_bundle",
+     "crystal"
+    ],
+    "output": "harmony_dust",
+    "slower_than_machine": true
+   }
+  },
+  {
+   "id": "base:harmony_guide",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "name": "谐学图鉴",
+    "hand_held": true,
+    "shows": [
+     "entries",
+     "tutorial",
+     "gap_hints"
+    ],
+    "needs": [
+     "registered_samples",
+     "unlocked_research"
+    ]
+   }
+  },
+  {
+   "id": "base:research_essence_transport",
+   "kind": "data",
+   "fields": {
+    "class": "rule",
+    "name": "研究项：谐质传输",
+    "unlocks_names": [
+     "谐质泵",
+     "谐质镜",
+     "导入口",
+     "导出口",
+     "谐罐标签",
+     "同频谐罐"
+    ]
+   }
+  },
+  {
+   "id": "base:research_craft_auto",
+   "kind": "data",
+   "fields": {
+    "class": "rule",
+    "name": "研究项：自动合成",
+    "unlocks_names": [
+     "自动谐工作台",
+     "自动合成箱",
+     "打包机",
+     "拆包机",
+     "析谐样板",
+     "便携终端"
+    ]
+   }
+  },
+  {
+   "id": "base:research_field_tune",
+   "kind": "data",
+   "fields": {
+    "class": "rule",
+    "name": "研究项：谐场调谐",
+    "unlocks_names": [
+     "容量调谐件",
+     "恢复调谐件",
+     "第二级谐能发电机"
+    ]
+   }
+  },
+  {
+   "id": "base:research_lattice",
+   "kind": "data",
+   "fields": {
+    "class": "rule",
+    "name": "研究项：元胞发电",
+    "unlocks_names": [
+     "元胞阵核",
+     "活格",
+     "腐料炉",
+     "落叶炉",
+     "缓转台"
+    ]
+   }
+  },
+  {
+   "id": "base:research_alloy",
+   "kind": "data",
+   "fields": {
+    "class": "rule",
+    "name": "研究项：谐合金",
+    "unlocks_names": [
+     "谐合金锭",
+     "谐金线",
+     "谐金布",
+     "多用工具"
+    ]
+   }
+  },
+  {
+   "id": "base:research_harmony_wood",
+   "kind": "data",
+   "fields": {
+    "class": "rule",
+    "name": "研究项：谐木与谐植",
+    "unlocks_names": [
+     "谐木",
+     "谐植种子",
+     "谐肥",
+     "研钵之外的进阶配方"
+    ]
+   }
+  },
+  {
+   "id": "base:research_sigil",
+   "kind": "data",
+   "fields": {
+    "class": "rule",
+    "name": "研究项：生质刻印",
+    "unlocks_names": [
+     "速采刻印",
+     "压缩刻印",
+     "照明刻印",
+     "催长刻印",
+     "注水刻印",
+     "水行刻印",
+     "便携祭坛",
+     "宝珠符文"
+    ]
+   }
+  },
+  {
+   "id": "base:research_area_adv",
+   "kind": "data",
+   "fields": {
+    "class": "rule",
+    "name": "研究项：区域装置进阶",
+    "unlocks_names": [
+     "区域催长装置",
+     "区域放置装置",
+     "区域整地装置",
+     "仪式：晴空",
+     "仪式：伐林",
+     "法阵规划杖"
+    ]
+   }
+  },
+  {
+   "id": "base:research_distill",
+   "kind": "data",
+   "fields": {
+    "class": "rule",
+    "name": "研究项：药草蒸馏",
+    "unlocks_names": [
+     "药草蒸馏器",
+     "药草精",
+     "新增熬釜基料"
+    ]
+   }
+  },
+  {
+   "id": "base:research_tool_adv",
+   "kind": "data",
+   "fields": {
+    "class": "rule",
+    "name": "研究项：野外进阶",
+    "unlocks_names": [
+     "新增棒头",
+     "护甲模块",
+     "工具模块",
+     "随身收纳袋",
+     "护符"
+    ]
+   }
+  },
+  {
+   "id": "base:milestone_first_extract",
+   "kind": "data",
+   "provisional": true,
+   "fields": {
+    "class": "rule",
+    "name": "里程碑：首次析谐",
+    "trigger": "first_extract",
+    "once": true,
+    "unlocks": "guide_first_page"
+   }
+  },
+  {
+   "id": "base:milestone_first_infuse",
+   "kind": "data",
+   "provisional": true,
+   "fields": {
+    "class": "rule",
+    "name": "里程碑：首件注谐",
+    "trigger": "first_infused_product",
+    "once": true
+   }
+  },
+  {
+   "id": "base:milestone_first_wand",
+   "kind": "data",
+   "provisional": true,
+   "fields": {
+    "class": "rule",
+    "name": "里程碑：首根谐导棒",
+    "trigger": "first_wand_assembled",
+    "once": true
+   }
+  },
+  {
+   "id": "base:milestone_network",
+   "kind": "data",
+   "provisional": true,
+   "fields": {
+    "class": "rule",
+    "name": "里程碑：谐质联网",
+    "trigger": "first_network_order_done",
+    "once": true
+   }
+  },
+  {
+   "id": "base:milestone_field_core",
+   "kind": "data",
+   "provisional": true,
+   "fields": {
+    "class": "rule",
+    "name": "里程碑：造核",
+    "trigger": "first_field_core_placed",
+    "once": true
+   }
+  },
+  {
+   "id": "base:milestone_altar",
+   "kind": "data",
+   "provisional": true,
+   "fields": {
+    "class": "rule",
+    "name": "里程碑：祭坛启用",
+    "trigger": "first_life_infusion",
+    "once": true
+   }
+  },
+  {
+   "id": "base:milestone_ritual",
+   "kind": "data",
+   "provisional": true,
+   "fields": {
+    "class": "rule",
+    "name": "里程碑：首场仪式",
+    "trigger": "first_ritual_done",
+    "once": true
+   }
+  },
+  {
+   "id": "base:milestone_stable_run",
+   "kind": "data",
+   "provisional": true,
+   "fields": {
+    "class": "rule",
+    "name": "里程碑：稳定运转",
+    "trigger": "infusion_bench_no_instability",
+    "duration_ms": 36000000
+   }
+  },
+  {
+   "id": "base:harmony_wood_log",
+   "kind": "block",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "resource",
+    "name": "谐木原木",
+    "grows_in": "zone_cur_at_least_cap_pct",
+    "min_cap_pct": 25
+   }
+  },
+  {
+   "id": "base:harmony_wood_planks",
+   "kind": "block",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "resource",
+    "name": "谐木板",
+    "dyeable": true,
+    "used_for": [
+     "building",
+     "wand_shaft"
+    ],
+    "made_from": "base:harmony_wood_log"
+   }
+  },
+  {
+   "id": "base:harmony_wood_sapling",
+   "kind": "item",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "name": "谐木树苗",
+    "made_from": [
+     "base:harmony_wood_log",
+     "base:harmony_dust"
+    ],
+    "mature_ms": 480000,
+    "drops_dust_per_tree": 1
+   }
+  },
+  {
+   "id": "base:crop_seed_rigid",
+   "kind": "item",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "name": "谐植种子：刚",
+    "min_cap_pct": 25,
+    "mature_ms": 600000,
+    "harvest": {
+     "harmony_dust": 2,
+     "essence": "rigid",
+     "essence_amount": 1
+    }
+   }
+  },
+  {
+   "id": "base:crop_seed_flow",
+   "kind": "item",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "name": "谐植种子：流",
+    "min_cap_pct": 25,
+    "mature_ms": 600000,
+    "harvest": {
+     "essence": "flow",
+     "essence_amount": 1
+    },
+    "same_as": "base:crop_seed_rigid"
+   }
+  },
+  {
+   "id": "base:crop_seed_blaze",
+   "kind": "item",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "name": "谐植种子：炽",
+    "min_cap_pct": 25,
+    "mature_ms": 600000,
+    "harvest": {
+     "essence": "heat",
+     "essence_amount": 1
+    },
+    "same_as": "base:crop_seed_rigid"
+   }
+  },
+  {
+   "id": "base:crop_seed_decay",
+   "kind": "item",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "name": "谐植种子：蚀",
+    "min_cap_pct": 25,
+    "mature_ms": 600000,
+    "harvest": {
+     "essence": "decay",
+     "essence_amount": 1
+    },
+    "same_as": "base:crop_seed_rigid"
+   }
+  }
+ ]
+}

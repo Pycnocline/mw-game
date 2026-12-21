@@ -20,6 +20,7 @@ mod power_shard;
 pub mod shard;
 pub mod shard_alias;
 pub mod shard_blocks;
+pub mod shard_extra;
 pub mod shard_items;
 pub mod shard_names;
 
@@ -44,6 +45,9 @@ pub fn default_items() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
     let known = catalog_base()?.build()?.0;
     let mut catalog = catalog_base()?;
     shard_items::append_shard_items(&mut catalog, &known, shard_items::INDUSTRY_GROUPS)?;
+    // 终局、魔法的分片物品接在工业分片之后，顺序与 mw-packs 注册表一致（终局在前）。
+    shard_extra::append_extra_items(&mut catalog, &known, shard_items::ENDGAME_GROUPS)?;
+    shard_extra::append_extra_items(&mut catalog, &known, shard_items::MAGIC_GROUPS)?;
     catalog.build()
 }
 

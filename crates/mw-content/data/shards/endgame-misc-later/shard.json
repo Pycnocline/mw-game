@@ -1,0 +1,25 @@
+{
+ "group": "endgame-misc-later",
+ "entries": [
+  {
+   "id": "base:fluid_flow_gate",
+   "kind": "fluid",
+   "tier": 4,
+   "provisional": true,
+   "fields": {
+    "class": "fluid",
+    "role": "flow_gate",
+    "medium": "fluid_pipe",
+    "placement": "in_series_on_pipe",
+    "limit": "linear_by_signal",
+    "signal_min": 0,
+    "signal_max": 15,
+    "closed_at": 0,
+    "open_at": 15,
+    "rate_basis": "per_second",
+    "max_per_s": "pending",
+    "same_rule_as": "base:vault_flow_gate"
+   }
+  }
+ ]
+}

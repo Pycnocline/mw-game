@@ -1,0 +1,157 @@
+{
+ "group": "endgame-cls-reward-later",
+ "entries": [
+  {
+   "id": "base:endgame_manual",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "reward",
+    "pages": [
+     "structures",
+     "calculator",
+     "stop_reasons"
+    ],
+    "unlock": "research_per_page",
+    "research_ids": "pending",
+    "calculator_inputs": [
+     "burn_level",
+     "rings"
+    ],
+    "calculator_outputs": [
+     "power",
+     "duration",
+     "consumption"
+    ]
+   }
+  },
+  {
+   "id": "base:endgame_trophy_low_burn",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "reward",
+    "stat_bonus": false,
+    "trigger": "star_melt_alloy_ingot_made",
+    "max_burn_level": 2,
+    "ingots": 1
+   }
+  },
+  {
+   "id": "base:endgame_trophy_zero_waste",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "reward",
+    "stat_bonus": false,
+    "trigger": "consecutive_batches_without_new_catalyst",
+    "streak_batches": 20
+   }
+  },
+  {
+   "id": "base:endgame_trophy_full_atlas",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "reward",
+    "stat_bonus": false,
+    "trigger": "dense_cores_lit",
+    "cores": 13
+   }
+  },
+  {
+   "id": "base:endgame_trophy_tower_full",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "reward",
+    "stat_bonus": false,
+    "trigger": "tower_layers_full",
+    "layers": 8
+   }
+  },
+  {
+   "id": "base:endgame_trophy_steady_resolve",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "reward",
+    "stat_bonus": false,
+    "trigger": "consecutive_resolver_batches_without_stop",
+    "streak_batches": 10
+   }
+  },
+  {
+   "id": "base:dense_atlas_stamp_base_metal",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "reward",
+    "trigger": "family_collected",
+    "family": "base_metal",
+    "family_index": 0,
+    "commemorative": true
+   }
+  },
+  {
+   "id": "base:dense_atlas_stamp_rare_metal",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "reward",
+    "trigger": "family_collected",
+    "family": "rare_metal",
+    "family_index": 1,
+    "commemorative": true
+   }
+  },
+  {
+   "id": "base:dense_atlas_stamp_crystal",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "reward",
+    "trigger": "family_collected",
+    "family": "crystal",
+    "family_index": 2,
+    "commemorative": true
+   }
+  },
+  {
+   "id": "base:dense_atlas_stamp_mineral",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "reward",
+    "trigger": "family_collected",
+    "family": "mineral",
+    "family_index": 3,
+    "commemorative": true
+   }
+  },
+  {
+   "id": "base:dense_atlas_stamp_polymer",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "reward",
+    "trigger": "family_collected",
+    "family": "polymer",
+    "family_index": 4,
+    "commemorative": true
+   }
+  },
+  {
+   "id": "base:dense_atlas_stamp_energy",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "reward",
+    "trigger": "family_collected",
+    "family": "energy",
+    "family_index": 5,
+    "commemorative": true
+   }
+  }
+ ]
+}

@@ -19,7 +19,10 @@
       "tier": "t0",
       "role": "纯装饰，无功能，可染色（提议）",
       "origin": "ritual-circles",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:deco_quartz_block"
+      ]
     },
     {
       "file": "content-coverage-b",
@@ -34,7 +37,10 @@
       "tier": "t0",
       "role": "纯装饰，无功能，可染色（提议）",
       "origin": "ritual-circles",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:deco_quartz_pillar"
+      ]
     },
     {
       "file": "content-coverage-b",
@@ -49,7 +55,10 @@
       "tier": "t0",
       "role": "纯装饰，无功能，可染色（提议）",
       "origin": "ritual-circles",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:deco_quartz_chiseled"
+      ]
     },
     {
       "file": "content-coverage-b",
@@ -64,7 +73,10 @@
       "tier": "t0",
       "role": "纯装饰，仅发光，可染色，漂浮在方块上方（提议）",
       "origin": "ritual-circles",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:deco_float_candle"
+      ]
     },
     {
       "file": "content-coverage-b",
@@ -79,7 +91,10 @@
       "tier": "t0",
       "role": "纯装饰，四色对应四基谐，不改变谐场也不加稳定度（提议）",
       "origin": "ritual-circles",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:deco_crystal_block"
+      ]
     },
     {
       "file": "content-coverage-b",
@@ -94,7 +109,10 @@
       "tier": "t0",
       "role": "纯装饰，无功能（提议）",
       "origin": "ritual-circles",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:deco_crystal_slab"
+      ]
     },
     {
       "file": "content-coverage-b",
@@ -109,7 +127,10 @@
       "tier": "t0",
       "role": "纯装饰，无功能（提议）",
       "origin": "ritual-circles",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:deco_aged_brick"
+      ]
     },
     {
       "file": "content-coverage-b",
@@ -124,7 +145,10 @@
       "tier": "t0",
       "role": "纯装饰，无功能（提议）",
       "origin": "ritual-circles",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:deco_aged_cobble"
+      ]
     },
     {
       "file": "content-coverage-b",
@@ -139,7 +163,10 @@
       "tier": "t0",
       "role": "纯装饰，无功能（提议）",
       "origin": "ritual-circles",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:deco_aged_slab"
+      ]
     },
     {
       "file": "content-coverage-b",
@@ -154,7 +181,10 @@
       "tier": "t0",
       "role": "纯装饰，仅发光，同质材可染色（提议）",
       "origin": "ritual-circles",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:deco_glow_stone"
+      ]
     },
     {
       "file": "content-coverage-b",
@@ -169,7 +199,10 @@
       "tier": "t0",
       "role": "纯装饰，三种姿态，可染色（提议）",
       "origin": "ritual-circles",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:deco_statue"
+      ]
     },
     {
       "file": "content-coverage-b",
@@ -184,7 +217,10 @@
       "tier": "t1",
       "role": "底座外观，不改变功能（提议）",
       "origin": "infusion-interface",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:deco_pedestal_skin"
+      ]
     },
     {
       "file": "content-facilities",

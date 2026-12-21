@@ -1,0 +1,95 @@
+{
+ "group": "magic-enchantment-overcharge-later",
+ "entries": [
+  {
+   "id": "base:module_fell",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "name": "工具模块：伐木",
+    "tool_shape": "axe",
+    "max_logs": 32,
+    "extra_wear_per_block": 1
+   }
+  },
+  {
+   "id": "base:module_survey",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "name": "护甲模块：勘测",
+    "slot": "helmet",
+    "shows": [
+     "block_spectrum",
+     "zone_cur",
+     "zone_cap"
+    ],
+    "energy": 0
+   }
+  },
+  {
+   "id": "base:module_step",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "name": "护甲模块：踏阶",
+    "slot": "boots",
+    "max_rise": 1
+   }
+  },
+  {
+   "id": "base:module_spring",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "name": "护甲模块：弹跳",
+    "slot": "boots",
+    "jump_bonus_pct": 50,
+    "compatible_with": [
+     "base:module_cushion"
+    ]
+   }
+  },
+  {
+   "id": "base:module_tread",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "name": "护甲模块：稳行",
+    "slot": "boots",
+    "ignores": [
+     "ice_slip",
+     "mire_slow"
+    ]
+   }
+  },
+  {
+   "id": "base:multi_tool_t3",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "name": "谐能多用工具 三级",
+    "forms": [
+     "pickaxe",
+     "axe",
+     "shovel",
+     "hoe"
+    ],
+    "durability": 1500,
+    "module_slots": 2
+   }
+  }
+ ]
+}

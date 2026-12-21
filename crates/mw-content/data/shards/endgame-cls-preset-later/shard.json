@@ -1,0 +1,143 @@
+{
+ "group": "endgame-cls-preset-later",
+ "entries": [
+  {
+   "id": "base:star_forge_look_default",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "preset",
+    "target": "star_forge_look",
+    "palette": "white_gold",
+    "palette_note": "白金色，出厂预设",
+    "unlock": null,
+    "cosmetic_only": true,
+    "costs_fuel": false,
+    "affects_numbers": false
+   }
+  },
+  {
+   "id": "base:star_forge_look_rainbow",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "preset",
+    "target": "star_forge_look",
+    "palette": "cycle_with_batch_progress",
+    "palette_note": "颜色随批次进度循环",
+    "unlock": {
+     "event": "first_smelt_batch_done"
+    },
+    "cosmetic_only": true,
+    "costs_fuel": false,
+    "affects_numbers": false
+   }
+  },
+  {
+   "id": "base:star_forge_look_ember",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "preset",
+    "target": "star_forge_look",
+    "palette": "dark_red_orange",
+    "palette_note": "暗红偏橙",
+    "unlock": {
+     "event": "first_ignite"
+    },
+    "cosmetic_only": true,
+    "costs_fuel": false,
+    "affects_numbers": false
+   }
+  },
+  {
+   "id": "base:star_forge_look_azure",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "preset",
+    "target": "star_forge_look",
+    "palette": "blue_white",
+    "palette_note": "蓝白色",
+    "unlock": {
+     "event": "burn_level_reached",
+     "value": 3
+    },
+    "cosmetic_only": true,
+    "costs_fuel": false,
+    "affects_numbers": false
+   }
+  },
+  {
+   "id": "base:star_forge_look_verdant",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "preset",
+    "target": "star_forge_look",
+    "palette": "cyan_green",
+    "palette_note": "青绿色",
+    "unlock": {
+     "event": "first_plasma_stream"
+    },
+    "cosmetic_only": true,
+    "costs_fuel": false,
+    "affects_numbers": false
+   }
+  },
+  {
+   "id": "base:star_forge_look_violet",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "preset",
+    "target": "star_forge_look",
+    "palette": "purple_halo",
+    "palette_note": "紫色光晕",
+    "unlock": {
+     "event": "star_points_total",
+     "value": 10
+    },
+    "cosmetic_only": true,
+    "costs_fuel": false,
+    "affects_numbers": false
+   }
+  },
+  {
+   "id": "base:star_forge_look_mono",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "preset",
+    "target": "star_forge_look",
+    "palette": "mono_grey",
+    "palette_note": "单色灰",
+    "unlock": {
+     "event": "shutdown_count",
+     "value": 1
+    },
+    "cosmetic_only": true,
+    "costs_fuel": false,
+    "affects_numbers": false
+   }
+  },
+  {
+   "id": "base:star_forge_look_dusk",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "preset",
+    "target": "star_forge_look",
+    "palette": "orange_purple_gradient",
+    "palette_note": "橙紫渐变",
+    "unlock": {
+     "event": "rings_built",
+     "value": 3
+    },
+    "cosmetic_only": true,
+    "costs_fuel": false,
+    "affects_numbers": false
+   }
+  }
+ ]
+}

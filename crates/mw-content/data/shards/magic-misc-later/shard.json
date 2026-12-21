@@ -1,0 +1,428 @@
+{
+ "group": "magic-misc-later",
+ "entries": [
+  {
+   "id": "base:parcel_packer",
+   "kind": "block",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "name": "打包机",
+    "max_kinds": 8,
+    "max_per_kind": 64,
+    "output": "base:parcel",
+    "pipe_slots": 1
+   }
+  },
+  {
+   "id": "base:parcel_unpacker",
+   "kind": "block",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "name": "拆包机",
+    "input": "base:parcel",
+    "on_output_full": "pause_keep_parcel"
+   }
+  },
+  {
+   "id": "base:crafting_crate",
+   "kind": "block",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "name": "自动合成箱",
+    "grid": [
+     3,
+     3
+    ],
+    "output_slots": 1,
+    "only": "unlocked_shaped_recipes",
+    "excludes": "essence_recipes",
+    "trigger": "materials_ready"
+   }
+  },
+  {
+   "id": "base:parcel",
+   "kind": "item",
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "name": "包裹",
+    "data_item": true,
+    "stackable": false,
+    "nestable": false,
+    "records": "content_list"
+   }
+  },
+  {
+   "id": "base:charm_shield",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "name": "谐盾护符",
+    "absorb": 20,
+    "recover_ms": 30000,
+    "recover_when": "out_of_combat",
+    "essence_cost": 0
+   }
+  },
+  {
+   "id": "base:charm_nourish",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "name": "滋养护符",
+    "hunger_below_fraction": [
+     1,
+     2
+    ],
+    "cooldown_ms": 10000,
+    "source": "designated_food_in_inventory"
+   }
+  },
+  {
+   "id": "base:charm_reach",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "name": "远伸护符",
+    "reach_bonus_blocks": 2,
+    "toggle_in_ui": true
+   }
+  },
+  {
+   "id": "base:bag_pouch",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "name": "随身收纳袋",
+    "slots": 27,
+    "carried": true,
+    "merged_with_inventory": false
+   }
+  },
+  {
+   "id": "base:bag_single",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "name": "单品囊",
+    "one_block_kind": true,
+    "cap": 4096,
+    "place_from_hand": true
+   }
+  },
+  {
+   "id": "base:harmony_alloy_block",
+   "kind": "block",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "resource",
+    "name": "谐合金块",
+    "made_from": {
+     "base:harmony_alloy_ingot": 9
+    },
+    "reversible": true,
+    "use": [
+     "building",
+     "storage"
+    ]
+   }
+  },
+  {
+   "id": "base:harmony_alloy_ingot",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "name": "谐合金锭",
+    "process": "infusion",
+    "stability": 60,
+    "manifest": {
+     "tough": 12,
+     "cast": 12
+    },
+    "main_material": "steel_ingot",
+    "used_for": [
+     "harmony_armor_t2_t3",
+     "wand_heads"
+    ]
+   }
+  },
+  {
+   "id": "base:essence_generator_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "name": "谐能发电机 2 级",
+    "fuel": "heat",
+    "energy_per_heat": 4,
+    "max_heat_per_s": 6,
+    "energy_ratio_unchanged": true
+   }
+  },
+  {
+   "id": "base:thread_alloy",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "name": "谐金线",
+    "machine": "spinning_machine",
+    "input_ids": [
+     "yarn",
+     "base:harmony_alloy_ingot"
+    ],
+    "used_for": [
+     "gear_t2_t3",
+     "charms"
+    ]
+   }
+  },
+  {
+   "id": "base:cloth_alloy",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "name": "谐金布",
+    "recipes": [
+     {
+      "inputs": {
+       "base:thread_alloy": 6
+      },
+      "output": {
+       "base:cloth_alloy": 1
+      },
+      "machine": "loom"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:deco_pedestal_skin",
+   "kind": "block",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "decor",
+    "name": "注谐底座外观件",
+    "function": "none",
+    "appearance_of": "infusion_pedestal"
+   }
+  },
+  {
+   "id": "base:essence_tank_label",
+   "kind": "item",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "name": "谐罐标签",
+    "locks_to_one_essence": true,
+    "change_when_empty": true
+   }
+  },
+  {
+   "id": "base:essence_tank_linked",
+   "kind": "block",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "name": "同频谐罐",
+    "max_per_group": 4,
+    "total_cap": 256,
+    "same_zone": true,
+    "same_frequency_code": true,
+    "rule_like": "frequency_chest"
+   }
+  },
+  {
+   "id": "base:bag_linked",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "name": "同频背包",
+    "hand_held_open": true,
+    "slots": 27,
+    "shared_with": "frequency_chest_same_code"
+   }
+  },
+  {
+   "id": "base:sigil_swim",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "name": "水行刻印",
+    "underwater_speed_pct": 50,
+    "ml_per_s": 1,
+    "stops_on_shore": true
+   }
+  },
+  {
+   "id": "base:node_tuner_cap",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "name": "容量调谐件",
+    "inserts_into": "field_core_base",
+    "cap_bonus": 800,
+    "regen_bonus": 1,
+    "replaces_default_bonus": true
+   }
+  },
+  {
+   "id": "base:node_tuner_regen",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "name": "恢复调谐件",
+    "inserts_into": "field_core_base",
+    "cap_bonus": 200,
+    "regen_bonus": 6,
+    "replaces_default_bonus": true
+   }
+  },
+  {
+   "id": "base:essence_mirror",
+   "kind": "block",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "name": "谐质镜",
+    "paired": true,
+    "range_blocks": 32,
+    "same_zone": true,
+    "rate_per_s": 10,
+    "acts_as": "essence_pipe_segment"
+   }
+  },
+  {
+   "id": "base:relay_reader",
+   "kind": "block",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "name": "中继读数口",
+    "binds_to": "device_face",
+    "signal_max": 15,
+    "reads": "inventory_fill_ratio"
+   }
+  },
+  {
+   "id": "base:temp_platform",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "tool",
+    "name": "谐台踏板",
+    "hand_held": true,
+    "lifetime_ms": 60000,
+    "cost_flow": 1,
+    "translucent": true
+   }
+  },
+  {
+   "id": "base:replicate_template",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "name": "复制模板卡",
+    "writes": "one_target_item",
+    "skips_manual_sample": true,
+    "spectrum_cost_multiplier": 2
+   }
+  },
+  {
+   "id": "base:wand_focus_light",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "name": "照明棒头",
+    "places_recoverable_light": true,
+    "dyeable": true,
+    "cost_flow": 1
+   }
+  },
+  {
+   "id": "base:wand_focus_swap",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "name": "换位棒头",
+    "max_connected": 9,
+    "cost_rigid": 2,
+    "original_to_inventory": true
+   }
+  },
+  {
+   "id": "base:wand_focus_fill",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "name": "铺设棒头",
+    "area": [
+     3,
+     3
+    ],
+    "source": "inventory_same_block",
+    "cost_flow": 3
+   }
+  },
+  {
+   "id": "base:wand_shaft_wood",
+   "kind": "item",
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "name": "谐导棒棒身（谐木）",
+    "made_by": "lathe",
+    "affects": [
+     "appearance",
+     "durability"
+    ],
+    "same_as": "other_shafts"
+   }
+  }
+ ]
+}

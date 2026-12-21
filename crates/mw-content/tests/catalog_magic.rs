@@ -49,12 +49,30 @@ fn missing_and_duplicate_rows_fail() {
 
 use mw_content::catalog::Kind;
 
+/// 本轮接入分组（`MAGIC_GROUPS`）里的 item 与 block 标识：这些条目在登记册里标为已存在。
+fn wired_ids() -> std::collections::BTreeSet<String> {
+    mw_content::shard_items::MAGIC_GROUPS
+        .iter()
+        .flat_map(|g| mw_content::shard::load_shard(g.json).unwrap().entries)
+        .filter(|e| e.kind == "item" || e.kind == "block")
+        .map(|e| e.id)
+        .collect()
+}
+
 #[test]
 fn sample_2_facilities_and_declarations() {
     let f = files("magic");
+    let wired = wired_ids();
     for e in f.iter().flat_map(|f| &f.entries) {
         assert!(e.owner.is_none());
-        assert!(e.existing.is_empty());
+        // 已存在的只能是接入分组里的标识，且条目里接入的标识全部列出。
+        let want: Vec<_> = e
+            .ids
+            .iter()
+            .filter(|i| wired.contains(*i))
+            .cloned()
+            .collect();
+        assert_eq!(e.existing, want, "{}", e.listed_as);
     }
     for (key, tier, origin) in [
         ("base:node_core", "t3", "node-crafting"),

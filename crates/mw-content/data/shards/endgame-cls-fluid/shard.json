@@ -1,0 +1,271 @@
+{
+ "group": "endgame-cls-fluid",
+ "entries": [
+  {
+   "id": "base:catalyst_fluid_t4",
+   "kind": "fluid",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "fluid",
+    "role": "catalyst",
+    "unit": "ml",
+    "batch_cost_ml": {
+     "normal": 1000,
+     "converge": 600
+    },
+    "brewed_from": "base:catalyst_precursor_t4",
+    "regenerated_from": "base:catalyst_residue_t4"
+   }
+  },
+  {
+   "id": "base:catalyst_fluid_t5",
+   "kind": "fluid",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "fluid",
+    "role": "catalyst",
+    "unit": "ml",
+    "batch_cost_ml": {
+     "normal": 1000,
+     "converge": 600
+    },
+    "brewed_from": "base:catalyst_precursor_t5",
+    "regenerated_from": "base:catalyst_residue_t5"
+   }
+  },
+  {
+   "id": "base:catalyst_fluid_t6",
+   "kind": "fluid",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "fluid",
+    "role": "catalyst",
+    "unit": "ml",
+    "batch_cost_ml": {
+     "normal": 1000,
+     "converge": 600
+    },
+    "brewed_from": "base:catalyst_precursor_t6",
+    "regenerated_from": "base:catalyst_residue_t6"
+   }
+  },
+  {
+   "id": "base:catalyst_fluid_t7",
+   "kind": "fluid",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "fluid",
+    "role": "catalyst",
+    "unit": "ml",
+    "batch_cost_ml": {
+     "normal": 1000,
+     "converge": 600
+    },
+    "brewed_from": "base:catalyst_precursor_t7",
+    "regenerated_from": "base:catalyst_residue_t7"
+   }
+  },
+  {
+   "id": "base:catalyst_residue_t4",
+   "kind": "fluid",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "fluid",
+    "role": "residue",
+    "unit": "ml",
+    "batch_output_ml": {
+     "normal": 900,
+     "converge": 570
+    },
+    "regenerable": true,
+    "regenerates_to": "base:catalyst_fluid_t4",
+    "regen_ratio": "1:1",
+    "regen_ml_per_s_per_unit": 100,
+    "stored_in": "base:catalyst_residue_tank"
+   }
+  },
+  {
+   "id": "base:catalyst_residue_t5",
+   "kind": "fluid",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "fluid",
+    "role": "residue",
+    "unit": "ml",
+    "batch_output_ml": {
+     "normal": 900,
+     "converge": 570
+    },
+    "regenerable": true,
+    "regenerates_to": "base:catalyst_fluid_t5",
+    "regen_ratio": "1:1",
+    "regen_ml_per_s_per_unit": 100,
+    "stored_in": "base:catalyst_residue_tank"
+   }
+  },
+  {
+   "id": "base:catalyst_residue_t6",
+   "kind": "fluid",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "fluid",
+    "role": "residue",
+    "unit": "ml",
+    "batch_output_ml": {
+     "normal": 900,
+     "converge": 570
+    },
+    "regenerable": true,
+    "regenerates_to": "base:catalyst_fluid_t6",
+    "regen_ratio": "1:1",
+    "regen_ml_per_s_per_unit": 100,
+    "stored_in": "base:catalyst_residue_tank"
+   }
+  },
+  {
+   "id": "base:catalyst_residue_t7",
+   "kind": "fluid",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "fluid",
+    "role": "residue",
+    "unit": "ml",
+    "batch_output_ml": {
+     "normal": 900,
+     "converge": 570
+    },
+    "regenerable": true,
+    "regenerates_to": "base:catalyst_fluid_t7",
+    "regen_ratio": "1:1",
+    "regen_ml_per_s_per_unit": 100,
+    "stored_in": "base:catalyst_residue_tank"
+   }
+  },
+  {
+   "id": "base:resolver_medium_gas",
+   "kind": "fluid",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "fluid",
+    "role": "resolver_medium",
+    "unit": "l",
+    "batch_l": 20000,
+    "consumed_by": "base:resolver_medium_in",
+    "returns_as": "base:resolver_medium_hot",
+    "made_by": "base:resolver_medium_mixer"
+   }
+  },
+  {
+   "id": "base:resolver_medium_hot",
+   "kind": "fluid",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "fluid",
+    "role": "resolver_medium_return",
+    "unit": "l",
+    "batch_return_l": 16000,
+    "loss_l_per_batch": 4000,
+    "uses": [
+     "generate_power",
+     "cool_to_gas"
+    ],
+    "cools_to": "base:resolver_medium_gas"
+   }
+  },
+  {
+   "id": "base:stellar_alloy_molten",
+   "kind": "fluid",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "fluid",
+    "role": "molten",
+    "material": "stellar_alloy",
+    "form": "molten",
+    "ml_per_unit": 120,
+    "solid_form": "base:stellar_alloy_ingot"
+   }
+  },
+  {
+   "id": "base:catalyst_alloy_molten",
+   "kind": "fluid",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "fluid",
+    "role": "molten",
+    "material": "catalyst_alloy",
+    "form": "molten",
+    "ml_per_unit": 120,
+    "solid_form": "base:catalyst_alloy_ingot"
+   }
+  },
+  {
+   "id": "base:primal_alloy_molten",
+   "kind": "fluid",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "fluid",
+    "role": "molten",
+    "material": "primal_alloy",
+    "form": "molten",
+    "ml_per_unit": 120,
+    "solid_form": "base:primal_alloy_ingot"
+   }
+  },
+  {
+   "id": "base:plasma_stream",
+   "kind": "fluid",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "fluid",
+    "role": "plasma",
+    "made_by": "base:star_forge_plasma_bay",
+    "output_port": "base:star_forge_plasma_out",
+    "condenses_to": "base:plasma_condensate",
+    "transport": "condense_first"
+   }
+  },
+  {
+   "id": "base:plasma_condensate",
+   "kind": "fluid",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "fluid",
+    "role": "plasma_condensed",
+    "made_from": "base:plasma_stream",
+    "made_by": "base:plasma_condenser",
+    "transportable": true,
+    "vaporizes_to": "base:plasma_stream",
+    "vaporized_by": "base:plasma_vaporizer",
+    "mix_with_stream_in_tank": false
+   }
+  },
+  {
+   "id": "base:catalyst_residue_tank",
+   "kind": "fluid",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "fluid",
+    "role": "residue_tank",
+    "stores": "catalyst_residue",
+    "capacity_ml": "pending",
+    "blocks_new_batch_when_no_space": true
+   }
+  }
+ ]
+}

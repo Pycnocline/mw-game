@@ -1,0 +1,688 @@
+{
+ "group": "endgame-cls-structure-1",
+ "entries": [
+  {
+   "id": "base:endgame_overview_screen",
+   "kind": "block",
+   "provisional": true,
+   "fields": {
+    "class": "structure",
+    "structure": "endgame",
+    "role": "overview_screen",
+    "read_only": true,
+    "readouts": [
+     "fuel_burn_time",
+     "catalyst_stock",
+     "residue_stock",
+     "tower_stored",
+     "tower_eta",
+     "particle_progress",
+     "resolver_batch_progress"
+    ],
+    "alarm_output": true,
+    "reading_source": "shared_with_power_monitor"
+   }
+  },
+  {
+   "id": "base:resolver_controller_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "controller",
+    "structure_level": 3,
+    "saves": [
+     "remainders",
+     "batch_progress"
+    ],
+    "sample_level_rule": "structure_level_not_below_sample_level"
+   }
+  },
+  {
+   "id": "base:resolver_controller_t4",
+   "kind": "block",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "controller",
+    "structure_level": 4,
+    "saves": [
+     "remainders",
+     "batch_progress"
+    ],
+    "sample_level_rule": "structure_level_not_below_sample_level"
+   }
+  },
+  {
+   "id": "base:resolver_controller_t5",
+   "kind": "block",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "controller",
+    "structure_level": 5,
+    "saves": [
+     "remainders",
+     "batch_progress"
+    ],
+    "sample_level_rule": "structure_level_not_below_sample_level"
+   }
+  },
+  {
+   "id": "base:resolver_controller_t6",
+   "kind": "block",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "controller",
+    "structure_level": 6,
+    "saves": [
+     "remainders",
+     "batch_progress"
+    ],
+    "sample_level_rule": "structure_level_not_below_sample_level"
+   }
+  },
+  {
+   "id": "base:resolver_controller_t7",
+   "kind": "block",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "controller",
+    "structure_level": 7,
+    "saves": [
+     "remainders",
+     "batch_progress"
+    ],
+    "sample_level_rule": "structure_level_not_below_sample_level"
+   }
+  },
+  {
+   "id": "base:resolver_shell_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "shell",
+    "structure_level": 3,
+    "must_match_controller_level": true
+   }
+  },
+  {
+   "id": "base:resolver_shell_t4",
+   "kind": "block",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "shell",
+    "structure_level": 4,
+    "must_match_controller_level": true
+   }
+  },
+  {
+   "id": "base:resolver_shell_t5",
+   "kind": "block",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "shell",
+    "structure_level": 5,
+    "must_match_controller_level": true
+   }
+  },
+  {
+   "id": "base:resolver_shell_t6",
+   "kind": "block",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "shell",
+    "structure_level": 6,
+    "must_match_controller_level": true
+   }
+  },
+  {
+   "id": "base:resolver_shell_t7",
+   "kind": "block",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "shell",
+    "structure_level": 7,
+    "must_match_controller_level": true
+   }
+  },
+  {
+   "id": "base:resolver_compress_ring_t1",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "ring",
+    "ring": "compress",
+    "ring_level": 1,
+    "samples_per_batch": 1
+   }
+  },
+  {
+   "id": "base:resolver_compress_ring_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "ring",
+    "ring": "compress",
+    "ring_level": 2,
+    "samples_per_batch": 2
+   }
+  },
+  {
+   "id": "base:resolver_compress_ring_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "ring",
+    "ring": "compress",
+    "ring_level": 3,
+    "samples_per_batch": 3
+   }
+  },
+  {
+   "id": "base:resolver_lag_ring_t1",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "ring",
+    "ring": "lag",
+    "ring_level": 1,
+    "base_batch_ms": 600000,
+    "batch_ms": 300000,
+    "uninstalled_level": 0
+   }
+  },
+  {
+   "id": "base:resolver_lag_ring_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "ring",
+    "ring": "lag",
+    "ring_level": 2,
+    "base_batch_ms": 600000,
+    "batch_ms": 200000,
+    "uninstalled_level": 0
+   }
+  },
+  {
+   "id": "base:resolver_lag_ring_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "ring",
+    "ring": "lag",
+    "ring_level": 3,
+    "base_batch_ms": 600000,
+    "batch_ms": 150000,
+    "uninstalled_level": 0
+   }
+  },
+  {
+   "id": "base:resolver_stab_ring_t1",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "ring",
+    "ring": "stab",
+    "ring_level": 1,
+    "yield_permille": 800,
+    "uninstalled_level": 0
+   }
+  },
+  {
+   "id": "base:resolver_stab_ring_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "ring",
+    "ring": "stab",
+    "ring_level": 2,
+    "yield_permille": 900,
+    "uninstalled_level": 0
+   }
+  },
+  {
+   "id": "base:resolver_stab_ring_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "ring",
+    "ring": "stab",
+    "ring_level": 3,
+    "yield_permille": 1000,
+    "uninstalled_level": 0
+   }
+  },
+  {
+   "id": "base:resolver_sample_port",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "port",
+    "port": "sample_in",
+    "reserves_by_order": true
+   }
+  },
+  {
+   "id": "base:resolver_output_port",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "port",
+    "port": "product_out",
+    "capacity_check": "default_protection",
+    "outputs": "sample_yield_table"
+   }
+  },
+  {
+   "id": "base:resolver_medium_in",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "port",
+    "port": "medium_in",
+    "fluid": "light_medium_gas",
+    "ml_per_batch": 20000
+   }
+  },
+  {
+   "id": "base:resolver_medium_out",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "port",
+    "port": "medium_out",
+    "fluid": "hot_medium",
+    "ml_per_batch": 16000
+   }
+  },
+  {
+   "id": "base:resolver_energy_port_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "port",
+    "port": "energy_in",
+    "base_power_per_s": 1000,
+    "power_terms": [
+     "1",
+     "compress",
+     "lag",
+     "stab"
+    ],
+    "rate_cap": "pending"
+   }
+  },
+  {
+   "id": "base:resolver_energy_port_t4",
+   "kind": "block",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "port",
+    "port": "energy_in",
+    "base_power_per_s": 1000,
+    "power_terms": [
+     "1",
+     "compress",
+     "lag",
+     "stab"
+    ],
+    "rate_cap": "pending"
+   }
+  },
+  {
+   "id": "base:resolver_energy_port_t5",
+   "kind": "block",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "port",
+    "port": "energy_in",
+    "base_power_per_s": 1000,
+    "power_terms": [
+     "1",
+     "compress",
+     "lag",
+     "stab"
+    ],
+    "rate_cap": "pending"
+   }
+  },
+  {
+   "id": "base:resolver_energy_port_t6",
+   "kind": "block",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "port",
+    "port": "energy_in",
+    "base_power_per_s": 1000,
+    "power_terms": [
+     "1",
+     "compress",
+     "lag",
+     "stab"
+    ],
+    "rate_cap": "pending"
+   }
+  },
+  {
+   "id": "base:resolver_energy_port_t7",
+   "kind": "block",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "port",
+    "port": "energy_in",
+    "base_power_per_s": 1000,
+    "power_terms": [
+     "1",
+     "compress",
+     "lag",
+     "stab"
+    ],
+    "rate_cap": "pending"
+   }
+  },
+  {
+   "id": "base:hot_medium_cooler",
+   "kind": "block",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "machine",
+    "input_fluid": "hot_medium",
+    "output_fluid": "light_medium_gas",
+    "ratio": "pending",
+    "power_per_s": "pending"
+   }
+  },
+  {
+   "id": "base:hot_medium_generator",
+   "kind": "block",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "resolver",
+    "role": "machine",
+    "category": "power",
+    "input_fluid": "hot_medium",
+    "lowers_resolver_net_energy": true,
+    "output_power": "pending"
+   }
+  },
+  {
+   "id": "base:star_forge_core_controller",
+   "kind": "block",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "star_forge",
+    "role": "controller",
+    "saves": [
+     "burn_level",
+     "remainder",
+     "star_mark_progress"
+    ]
+   }
+  },
+  {
+   "id": "base:star_forge_core",
+   "kind": "block",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "star_forge",
+    "role": "core",
+    "consumes": "star_core_fuel",
+    "base_temp": 5000,
+    "temp_per_level": 2000,
+    "burn_levels": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "base:star_forge_core_shell",
+   "kind": "block",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "star_forge",
+    "role": "shell",
+    "wraps": "star_forge_core",
+    "high_temp": true
+   }
+  },
+  {
+   "id": "base:star_forge_ring_t1",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "star_forge",
+    "role": "ring",
+    "ring_index": 1,
+    "module_slots": 2
+   }
+  },
+  {
+   "id": "base:star_forge_ring_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "star_forge",
+    "role": "ring",
+    "ring_index": 2,
+    "module_slots": 2
+   }
+  },
+  {
+   "id": "base:star_forge_ring_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "star_forge",
+    "role": "ring",
+    "ring_index": 3,
+    "module_slots": 2
+   }
+  },
+  {
+   "id": "base:star_forge_module_socket",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "star_forge",
+    "role": "socket",
+    "holds_bays": 1
+   }
+  },
+  {
+   "id": "base:star_forge_smelt_bay",
+   "kind": "block",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "star_forge",
+    "role": "bay",
+    "bay": "smelt",
+    "parallel_per_k": 4,
+    "min_burn_level": 1,
+    "processes": "high_temp_smelting"
+   }
+  },
+  {
+   "id": "base:star_forge_molten_bay",
+   "kind": "block",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "star_forge",
+    "role": "bay",
+    "bay": "molten",
+    "parallel_per_k": 2,
+    "min_burn_level": 1,
+    "skips_hot_ingot_cooling": true
+   }
+  },
+  {
+   "id": "base:star_forge_plasma_bay",
+   "kind": "block",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "star_forge",
+    "role": "bay",
+    "bay": "plasma",
+    "parallel_per_k": 1,
+    "min_burn_level": 3,
+    "processes": "plasma_recipes"
+   }
+  },
+  {
+   "id": "base:star_forge_final_bay",
+   "kind": "block",
+   "tier": 7,
+   "provisional": true,
+   "fields": {
+    "class": "structure",
+    "structure": "star_forge",
+    "role": "bay",
+    "bay": "final",
+    "parallel": 1,
+    "required_burn_level": 5,
+    "requires_license": "base:star_forge_up_final_license",
+    "processes": "final_material_recipes"
+   }
+  },
+  {
+   "id": "base:star_forge_fuel_port",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "star_forge",
+    "role": "port",
+    "port": "fuel_in",
+    "deduct": "continuous_with_remainder"
+   }
+  },
+  {
+   "id": "base:star_forge_molten_out",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "star_forge",
+    "role": "port",
+    "port": "molten_out",
+    "from_bay": "molten"
+   }
+  },
+  {
+   "id": "base:star_forge_hot_out",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "structure": "star_forge",
+    "role": "port",
+    "port": "hot_ingot_out",
+    "destination": "cooling_slot_only",
+    "to_warehouse": false
+   }
+  }
+ ]
+}

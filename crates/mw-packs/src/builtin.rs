@@ -96,7 +96,7 @@ pub fn builtin() -> PackRegistry {
     #[cfg(feature = "endgame")]
     entries.push(PackEntry {
         manifest: mw_mod_endgame::MANIFEST,
-        content: &NoContent,
+        content: &crate::endgame::Endgame,
     });
     #[cfg(feature = "gates")]
     entries.push(PackEntry {
@@ -116,7 +116,7 @@ pub fn builtin() -> PackRegistry {
     #[cfg(feature = "magic")]
     entries.push(PackEntry {
         manifest: mw_mod_magic::MANIFEST,
-        content: &NoContent,
+        content: &crate::magic::Magic,
     });
     #[cfg(feature = "reactor")]
     entries.push(PackEntry {
