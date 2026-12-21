@@ -9,6 +9,7 @@ fn table_holds_fuel_generators_and_transformers() {
     assert_eq!(
         keys,
         [
+            "bus",
             "cables",
             "fluid_generators",
             "fluid_recipes",
@@ -80,4 +81,31 @@ fn fluid_ids_match_the_chemistry_content() {
             "base:plasma_turbine_controller_t5"
         ]
     );
+}
+
+#[test]
+fn bus_blocks_register_when_the_world_has_them() {
+    use mw_machine::{Factory, Plant};
+    use mw_power::{FlowAllocator, Grid, GridSpec};
+    use mw_world::{BlockDef, BlockRegistry};
+    let names = [
+        "base:busbar_t4",
+        "base:busbar_relay_t6",
+        "base:busbar_terminal_t3",
+        "base:remote_station",
+    ];
+    let mut reg = Registry::new();
+    for (i, n) in names.iter().enumerate() {
+        reg.register(BlockDef::solid(n, i as u32 + 1)).unwrap();
+    }
+    let (items, recipes) = default_items().unwrap();
+    let content = Content::load_power_shard(&items, &recipes, &reg).unwrap();
+    let mut factory = Factory::new(Plant::new(
+        Grid::new(GridSpec::default()),
+        Box::new(FlowAllocator),
+    ));
+    content.install(&mut factory);
+    for n in names {
+        assert!(factory.cables.is_bus(reg.lookup(n).unwrap()), "{n}");
+    }
 }

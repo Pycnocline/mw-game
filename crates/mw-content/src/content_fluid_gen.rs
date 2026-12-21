@@ -19,6 +19,9 @@ impl Content {
         for &(b, tier) in &self.transformers {
             factory.cables.register_transformer(b, tier);
         }
+        for &(b, kind) in &self.bus {
+            factory.register_bus_block(b, kind);
+        }
         for (b, k, f) in &self.fluid_generators {
             factory
                 .power

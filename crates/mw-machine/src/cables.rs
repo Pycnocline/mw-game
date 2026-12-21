@@ -5,6 +5,9 @@ use mw_power::{Link, LinkKind, Power};
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, Face, World, WorldEvent};
 use std::collections::BTreeMap;
 
+mod bus;
+mod bus_api;
+mod bus_rules;
 mod extra;
 mod local;
 mod transformer;
@@ -24,11 +27,17 @@ pub struct Network {
     pub attach: BTreeMap<BlockPos, usize>,
 }
 
+pub use bus::{BusBlock, MAX_SPAN, REMOTE_CAPACITY};
+pub use bus_rules::REMOTE_UPKEEP;
+
 #[derive(Default)]
 pub struct CableMap {
     kinds: BTreeMap<BlockId, CableKind>,
     wires: Wires,
     transformers: transformer::Transformers,
+    bus: bus::Bus,
+    /// Grid nodes of paired remote stations, shared with the upkeep client.
+    pub(crate) upkeep: bus_rules::Upkeep,
     layout: Option<local::Layout>,
     /// 宿主登记的额外接线端子（如温控炉）及其当前节点。
     extra: BTreeMap<BlockPos, usize>,
@@ -146,6 +155,7 @@ impl CableMap {
             .keys()
             .copied()
             .chain(self.transformers.positions())
+            .chain(self.bus.positions())
     }
 
     pub fn len(&self) -> usize {
@@ -165,11 +175,13 @@ impl CableMap {
                 WorldEvent::BlockChanged { pos, new, .. } => {
                     changed |= self.wires.set(pos, self.kinds.get(&new).copied());
                     changed |= self.transformers.set(pos, new);
+                    changed |= self.bus.set(pos, new);
                 }
                 WorldEvent::ChunkLoaded(c) => {
                     if let Some(chunk) = world.chunk(c) {
                         changed |= self.wires.reconcile(c, chunk, &self.kinds);
                         changed |= self.transformers.reconcile(c, chunk);
+                        changed |= self.bus.reconcile(c, chunk);
                     }
                 }
                 WorldEvent::ChunkUnloaded(_) => {}
@@ -185,10 +197,23 @@ impl CableMap {
     /// Nodes follow cable position order, so every run builds the same network.
     /// Terminals with no cable on any face get a node of their own.
     pub fn network(&self, terminals: &[BlockPos]) -> Network {
-        self.indexed_network(terminals).0
+        self.build_network(terminals).0
     }
 
     fn indexed_network(&self, terminals: &[BlockPos]) -> (Network, BTreeMap<BlockPos, usize>) {
+        let (net, index, stations) = self.build_network(terminals);
+        self.upkeep.set(stations.into_values().collect());
+        (net, index)
+    }
+
+    fn build_network(
+        &self,
+        terminals: &[BlockPos],
+    ) -> (
+        Network,
+        BTreeMap<BlockPos, usize>,
+        BTreeMap<BlockPos, usize>,
+    ) {
         let index: BTreeMap<BlockPos, usize> = self
             .wires
             .at
@@ -213,7 +238,10 @@ impl CableMap {
             }
         }
         links.extend(self.transformers.links(&index, &self.wires.at));
-        let mut nodes = index.len();
+        let bus = self.bus.nodes(index.len());
+        let (bus_links, stations) = self.bus.links(&index, &self.wires.at, &bus);
+        links.extend(bus_links);
+        let mut nodes = index.len() + bus.len();
         let mut attach = BTreeMap::new();
         let mut sorted = terminals.to_vec();
         sorted.sort();
@@ -234,6 +262,7 @@ impl CableMap {
                 attach,
             },
             index,
+            stations,
         )
     }
 }

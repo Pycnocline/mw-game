@@ -72,20 +72,36 @@ pub fn build_topology(spec: &GridSpec) -> Topology {
             store_status[idx] = status;
         }
     }
-    // Transformers give a tier to segments that nothing feeds directly.
+    // Transformers, terminals and remote links give a tier to segments that
+    // nothing feeds directly.
     loop {
         let mut changed = false;
         for link in &spec.links {
-            if let LinkKind::Transformer { high_tier } = link.kind {
-                let (sa, sb) = (segment_of[link.a], segment_of[link.b]);
-                let low = high_tier.saturating_sub(1);
-                match (segment_tier[sa], segment_tier[sb]) {
-                    (Some(t), None) if t == high_tier => segment_tier[sb] = Some(low),
-                    (None, Some(t)) if t == low => segment_tier[sa] = Some(high_tier),
-                    _ => continue,
+            let (sa, sb) = (segment_of[link.a], segment_of[link.b]);
+            match link.kind {
+                LinkKind::Transformer { high_tier } => {
+                    let low = high_tier.saturating_sub(1);
+                    match (segment_tier[sa], segment_tier[sb]) {
+                        (Some(t), None) if t == high_tier => segment_tier[sb] = Some(low),
+                        (None, Some(t)) if t == low => segment_tier[sa] = Some(high_tier),
+                        _ => continue,
+                    }
                 }
-                changed = true;
+                // The bus side never takes a tier.
+                LinkKind::Terminal { tier } => {
+                    if segment_tier[sa].is_some() {
+                        continue;
+                    }
+                    segment_tier[sa] = Some(tier);
+                }
+                LinkKind::Remote => match (segment_tier[sa], segment_tier[sb]) {
+                    (Some(t), None) => segment_tier[sb] = Some(t),
+                    (None, Some(t)) => segment_tier[sa] = Some(t),
+                    _ => continue,
+                },
+                LinkKind::Cable { .. } => continue,
             }
+            changed = true;
         }
         if !changed {
             break;
@@ -125,6 +141,8 @@ impl Topology {
             LinkKind::Transformer { high_tier } => {
                 ta == Some(high_tier) && tb == Some(high_tier.saturating_sub(1))
             }
+            LinkKind::Terminal { tier } => ta == Some(tier),
+            LinkKind::Remote => ta.is_some() && ta == tb,
         }
     }
 }

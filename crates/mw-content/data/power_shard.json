@@ -308,6 +308,77 @@
   "base:water_flow6",
   "base:water_flow7"
  ],
+ "bus": [
+  {
+   "block": "base:busbar_t4",
+   "kind": "line",
+   "capacity": 3000
+  },
+  {
+   "block": "base:busbar_t6",
+   "kind": "line",
+   "capacity": 30000
+  },
+  {
+   "block": "base:busbar_t7",
+   "kind": "line",
+   "capacity": 300000
+  },
+  {
+   "block": "base:busbar_relay_t4",
+   "kind": "relay",
+   "capacity": 3000
+  },
+  {
+   "block": "base:busbar_relay_t6",
+   "kind": "relay",
+   "capacity": 30000
+  },
+  {
+   "block": "base:busbar_relay_t7",
+   "kind": "relay",
+   "capacity": 300000
+  },
+  {
+   "block": "base:busbar_terminal_t1",
+   "kind": "terminal",
+   "tier": 1
+  },
+  {
+   "block": "base:busbar_terminal_t2",
+   "kind": "terminal",
+   "tier": 2
+  },
+  {
+   "block": "base:busbar_terminal_t3",
+   "kind": "terminal",
+   "tier": 3
+  },
+  {
+   "block": "base:busbar_terminal_t4",
+   "kind": "terminal",
+   "tier": 4
+  },
+  {
+   "block": "base:busbar_terminal_t5",
+   "kind": "terminal",
+   "tier": 5
+  },
+  {
+   "block": "base:busbar_terminal_t6",
+   "kind": "terminal",
+   "tier": 6
+  },
+  {
+   "block": "base:busbar_terminal_t7",
+   "kind": "terminal",
+   "tier": 7
+  },
+  {
+   "block": "base:remote_station",
+   "kind": "remote"
+  }
+ ],
  "machines": [
   {
    "block": "base:boiler_small_t0",

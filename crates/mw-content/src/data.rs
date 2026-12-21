@@ -22,6 +22,8 @@ pub struct Tier1 {
     #[serde(default)]
     pub transformers: Vec<TransformerDef>,
     #[serde(default)]
+    pub bus: Vec<BusDef>,
+    #[serde(default)]
     pub storages: Vec<StorageDef>,
     #[serde(default)]
     pub machines: Vec<MachineDef>,
@@ -54,6 +56,19 @@ pub struct FluidGeneratorDef {
 pub struct TransformerDef {
     pub block: String,
     pub high_tier: u8,
+}
+
+/// A busbar line (`line`), relay tower (`relay`), terminal (`terminal`) or
+/// remote station (`remote`). Lines and relays carry `capacity` units per
+/// second; a terminal joins a segment of `tier`.
+#[derive(Deserialize)]
+pub struct BusDef {
+    pub block: String,
+    pub kind: String,
+    #[serde(default)]
+    pub capacity: u64,
+    #[serde(default)]
+    pub tier: u8,
 }
 
 #[derive(Deserialize)]

@@ -33,6 +33,14 @@ pub enum LinkKind {
     Cable { rated_tier: u8 },
     /// Joins tier `high_tier` on side `a` to `high_tier - 1` on side `b`.
     Transformer { high_tier: u8 },
+    /// Busbar terminal: side `a` is a grid segment that must run at `tier`,
+    /// side `b` is a tierless busbar segment. Energy flows both ways, so any
+    /// tier of segment can share one bus without a chain of transformers.
+    Terminal { tier: u8 },
+    /// One end pair of a remote link: both sides are grid segments of the
+    /// same tier, anywhere in the world. A segment with no tier takes its
+    /// partner's.
+    Remote,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

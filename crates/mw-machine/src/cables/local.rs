@@ -43,7 +43,7 @@ impl Factory {
         }
         self.machines.rewire(&mut self.plant, &net);
         self.power.rewire(self.plant.grid_mut(), &net);
-        let mut joints = vec![Junction::default(); nodes.len()];
+        let mut joints = vec![Junction::default(); net.nodes];
         // Original edge order is the tie-breaker for equal-length paths.
         for (index, edge) in net.links.iter().enumerate() {
             joints[edge.a].add(index);
@@ -110,6 +110,7 @@ impl Factory {
         if joint.degree != 2
             || occupied(pos)
             || Face::ALL.iter().any(|&f| occupied(pos.neighbor(f)))
+            || self.cables.bus.touches(pos)
             || self.machines.has_parked(pos)
             || self.power.has_parked(pos)
             || [old, new]

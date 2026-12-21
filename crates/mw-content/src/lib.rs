@@ -8,8 +8,10 @@ use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 
 pub mod catalog;
 mod content;
+mod content_bus;
 mod content_cooler;
 mod content_fluid_gen;
+mod content_recipes;
 mod content_shell;
 mod data;
 pub mod logistics_blocks;

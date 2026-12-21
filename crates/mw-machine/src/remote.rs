@@ -1,0 +1,73 @@
+//! Busbars and remote stations on a factory: registration, pairing and the
+//! constant upkeep each live remote end draws from its own grid.
+
+use crate::cables::{BusBlock, REMOTE_UPKEEP};
+use crate::Factory;
+use mw_power::{LoadReq, Port, Power, PowerClient, MAX_TIER};
+use mw_world::{BlockId, BlockPos};
+use std::sync::{Arc, Mutex};
+
+/// One load per live remote end, on the same clock as every other consumer.
+struct Upkeep(Arc<Mutex<Vec<usize>>>);
+
+impl PowerClient for Upkeep {
+    fn requests(&self, _now_ms: u64) -> Vec<LoadReq> {
+        let nodes = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        nodes
+            .iter()
+            .map(|&node| LoadReq {
+                id: 0,
+                port: Port {
+                    node,
+                    tier: MAX_TIER,
+                    width: 4,
+                    seq: 0,
+                },
+                min_tier: 0,
+                demand: REMOTE_UPKEEP,
+            })
+            .collect()
+    }
+
+    fn next_event_ms(&self, _now_ms: u64) -> Option<u64> {
+        None
+    }
+
+    fn step(&mut self, _now_ms: u64, _granted: &[Power]) {}
+}
+
+impl Factory {
+    /// Register a busbar line, relay, terminal or remote station block. The
+    /// first remote station also puts the upkeep client on the plant.
+    pub fn register_bus_block(&mut self, block: BlockId, kind: BusBlock) {
+        self.cables.register_bus(block, kind);
+        if kind == BusBlock::Remote && !self.cables.upkeep.installed {
+            self.cables.upkeep.installed = true;
+            let handle = self.cables.upkeep.handle();
+            self.plant.add_client(Box::new(Upkeep(handle)));
+        }
+    }
+
+    /// Pair two remote stations. The network is rebuilt at once so the link
+    /// carries energy from the next settlement on.
+    pub fn pair_remote(&mut self, a: BlockPos, b: BlockPos) -> Result<(), &'static str> {
+        self.cables.pair_remote(a, b)?;
+        self.rewire_all();
+        Ok(())
+    }
+
+    /// Cut the link `a` belongs to. Returns whether there was one.
+    pub fn unpair_remote(&mut self, a: BlockPos) -> bool {
+        let cut = self.cables.unpair_remote(a);
+        if cut {
+            self.rewire_all();
+        }
+        cut
+    }
+
+    pub(crate) fn rewire_all(&mut self) {
+        let mut all = self.machines.positions();
+        all.extend(self.power.positions());
+        self.connect_cables(&all);
+    }
+}
