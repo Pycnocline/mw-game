@@ -1,24 +1,97 @@
-# mw-game
+<p align="center">
+  <img src="assets/readme/banner.svg" alt="mw-game" width="100%">
+</p>
 
-**[mw-game · 桌面试玩](client/README.md)**　[单线工厂规则](docs/design/simulation/factory-orders.md) · [开发路线](ROADMAP.md) · [运行架构](ARCHITECTURE.md)
+<p align="center">
+  <b>用 Rust 写的第一人称体素沙盒底座，工业工厂是建在它上面的第一个大型玩法包。</b><br>
+  本机单人 · 远程联机 · 原生桌面 · 相同输入得到相同的工厂状态
+</p>
 
-**M0 工业订单回放器**　[架构草案](docs/design/simulation/industrial-simulation-rfc.md) · [验收场景](fixtures/orders/gear-v1.json) · [协作指南](docs/guides/collaboration.md)
+<p align="center">
+  <a href="client/README.md">桌面试玩</a> ·
+  <a href="ROADMAP.md">开发路线</a> ·
+  <a href="ARCHITECTURE.md">运行架构</a> ·
+  <a href="VISION.md">愿景</a> ·
+  <a href="docs/overview/README.md">模块总览</a> ·
+  <a href="CONTRIBUTING.md">参与贡献</a>
+</p>
 
-[模块总览（内部开发用）](docs/overview/README.md) · 开发前请阅读 [协作约定](CONTRIBUTING.md)。先用 Issue 明确验收条件，在任务分支提交，再通过 PR 评审并合入 main。
+<p align="center">
+  <img src="assets/readme/hero-dusk.jpg" alt="黄昏里的机器与线缆" width="100%">
+</p>
 
-mw-game 是独立开发的第一人称体素沙盒底座：世界、方块、物品、玩家、界面、存档、联机和模组加载由底座提供，丰富的内容以模组（玩法包）运行在其上。工业工厂是建在底座上的第一个大型玩法包，开发顺序是先底座后工厂，见[决策 0007](docs/decisions/0007-platform-and-dlc.md)。工厂的 M0 先用一条冲压、运输、装配生产线，验证玩家离开后按不同时间间隔查询，库存、在制品和交期都能对得上。程序在命令行运行，验证生产逻辑时无需图形设备或游戏素材。
+## 这是什么
 
-## 第一人称桌面试玩
+mw-game 把世界、方块、物品、玩家、界面、存档、联机和模组加载做成底座，丰富的内容以玩法包的形式运行在上面。先把底座做稳，再做工业工厂，顺序见[决策 0007](docs/decisions/0007-platform-and-dlc.md)。
 
-正式版在 Releases 的最新发布里，每日滚动测试版在 `nightly` 预发布里，下载对应系统的压缩包，解压后直接运行 `mw-game`。也可在 `client` 目录运行 `cargo run --release --locked -p mw-desktop`。详细步骤见[桌面指南](client/README.md)。
+- **一份规则，两种模式**：单人游戏在进程内运行本地模拟，联机只连远端服务端，两边共用同一套生产规则，服务端不依赖图形设备。
+- **工业只认游戏时间**：同样的输入，换更新频率、线程数或推进方式，得到的库存、在制品和交期完全一致。预留、在制、运输和交付分别记账，每批货只属于一处。
+- **自研渲染与材质包**：原生桌面客户端，键鼠操作，材质、模型和界面都由材质包提供，默认包由脚本生成并可整体替换。
+- **边界清晰**：每个 crate 有明确的公开接口，依赖方向单一，每个手写源文件不超过 300 行，由 `tools/check_structure.py` 在 CI 里把关。
 
-## 早期浏览器原型
+## 画面
+
+<table>
+  <tr>
+    <td width="50%"><img src="assets/readme/machines-day.jpg" alt="白天的机器与线缆，背后是山丘"><br><sub>机器、线缆与地形</sub></td>
+    <td width="50%"><img src="assets/readme/machines-water.jpg" alt="水边的机器与线缆"><br><sub>水体与半透明</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/readme/conduit.jpg" alt="机器之间的物流管"><br><sub>机器之间的物流管</sub></td>
+    <td width="50%"><img src="assets/readme/meadow.jpg" alt="草地与花"><br><sub>地表与植物</sub></td>
+  </tr>
+</table>
+
+<sub>以上均为客户端离屏渲染的实机截图（`--snapshot`，高画质）。</sub>
+
+## 快速开始
+
+**直接玩**：到 Releases 的 `nightly` 预发布下载对应系统的压缩包，解压后运行 `mw-game`。
+
+**从源码运行**（Rust 1.92.0）：
+
+```bash
+cd client
+cargo run --release --locked -p mw-desktop --bin mw-game
+```
+
+按键、命令和启动参数见[桌面指南](client/README.md)。
+
+## 路线
+
+| 阶段 | 内容 |
+| --- | --- |
+| 底座 | 世界与流式加载、玩家、界面、存档、联机、多维度、模组接口 |
+| 玩法包 | 工业工厂、物流、电力、农业、魔法、终局，统一接口接入 |
+| 之后 | 更大规模的工厂、多核模拟与性能兜底 |
+
+详细排期见 [ROADMAP.md](ROADMAP.md)，设计文档索引见 [docs/README.md](docs/README.md)。
+
+## 参与开发
+
+开发前请阅读[协作约定](CONTRIBUTING.md)：先用 Issue 明确验收条件，在任务分支提交，再通过 PR 评审并合入 main。本地检查：
+
+```bash
+cd client
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+```
+
+---
+
+<details>
+<summary><b>M0 工业订单回放器与早期原型（命令行，无需图形设备）</b></summary>
+
+M0 先用一条冲压、运输、装配生产线，验证玩家离开后按不同时间间隔查询，库存、在制品和交期都能对得上。[架构草案](docs/design/simulation/industrial-simulation-rfc.md) · [验收场景](fixtures/orders/gear-v1.json) · [协作指南](docs/guides/collaboration.md) · [单线工厂规则](docs/design/simulation/factory-orders.md)
+
+### 早期浏览器原型
 
 本地构建：在安装 `wasm32-unknown-unknown` 目标后执行 `python3 -B demo/build.py`。浏览器在本机运行三维场景和 [M1 工业引擎](crates/mw-machine/src/orders/mod.rs)。
 
 打开示范产线后，用 G 切断总电源，O 查看订单，右键拆管，Z 装回。存档菜单可新建空白工场、导出存档与生产记录。单人试验场只支持一条生产线。完整操作与无画面复核方法见[试玩指南](demo/README.md)。
 
-## M0 命令行回放
+### M0 命令行回放
 
 在包含根目录 `Cargo.toml` 的目录运行以下命令。使用项目清单指定的 1.85 或更高版本工具链，首次构建需要下载锁文件中的依赖。
 
@@ -72,7 +145,7 @@ mw-simulator [FILE|-] [--at CASE MILLISECONDS]
 - 默认执行全部验收。检查点不一致时，按架构草案第 2 节的字段顺序报告首个差异，包含场景、毫秒时刻、调度、字段以及预期与实际，进程以非零状态退出。
 - 加入 `--at` 可以查询任意时刻的 JSON 快照。查询模式不核验预期字段。使用 `--help` 查看参数顺序。
 
-## 代码边界
+### 代码边界
 
 | 模块 | 可以从这里读起 |
 | --- | --- |
@@ -82,7 +155,7 @@ mw-simulator [FILE|-] [--at CASE MILLISECONDS]
 
 首期限定为单订单、两台单批设备、整批一对一转换、无限原料和仓容。运输耗时固定，运输容量无限。所有时间为整数毫秒，拒绝零时长。验收文件沿用尚未正式发布的 v1 格式名，v0.1 草案的旧文件缺少新增必填字段，请使用随包版本。
 
-## 本地检查
+### 本地检查
 
 运行 `bash tools/check_simulator.sh` 可执行下列检查和显式文件回放。自动检查分别在 `debian:13`、`ubuntu-24.04`、`macos-15` 和 `windows-2025` 环境验证回放器，并核对工具链的目标架构。独立服务端将另行验收。
 
@@ -95,3 +168,5 @@ cargo test --workspace --locked
 [引擎测试](crates/mw-industry/tests/timing.rs)验证停电、同刻观察和时钟上界。[回放测试](apps/mw-simulator/src/replay.rs)针对不同瓶颈，用只保留已发生指令的副本运行至结束，核验当前预测。[命令行测试](apps/mw-simulator/tests/cli.rs)会故意改错期望值、删掉字段、改变批量和时延，验证回放器确实能识别差异。
 
 M0 保留为逐事件对照。M1 单线工厂增加有限资源、取消订单及存档恢复。[网络原型](network/README.md)单独验证加密连接。正式联机、数学跳算和多核基准仍待实现。
+
+</details>

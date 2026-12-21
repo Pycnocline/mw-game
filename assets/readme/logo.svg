@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="mw-game logo">
+  <defs>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#f29a2e"/></linearGradient>
+    <linearGradient id="left" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f4a63"/><stop offset="1" stop-color="#16222f"/></linearGradient>
+    <linearGradient id="right" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fd1c5"/><stop offset="1" stop-color="#1f7f86"/></linearGradient>
+  </defs>
+  <polygon points="64,8 116,36 64,64 12,36" fill="url(#top)"/>
+  <polygon points="12,36 64,64 64,120 12,92" fill="url(#left)"/>
+  <polygon points="116,36 64,64 64,120 116,92" fill="url(#right)"/>
+  <g fill="none" stroke="#0d1620" stroke-width="3" stroke-linejoin="round"><polygon points="64,8 116,36 116,92 64,120 12,92 12,36"/><polyline points="12,36 64,64 116,36"/><line x1="64" y1="64" x2="64" y2="120"/></g>
+  <polygon points="64,26 90,40 64,54 38,40" fill="#0d1620" opacity=".28"/>
+  <path d="M27 54 L27 80 M27 54 L36 67 L45 54 L45 80" fill="none" stroke="#9fe7ff" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter" transform="translate(0,6) skewY(26)"/>
+</svg>

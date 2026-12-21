@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" width="1200" height="260" role="img" aria-label="mw-game">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1220"/><stop offset=".55" stop-color="#16243a"/><stop offset="1" stop-color="#3a2a3f"/></linearGradient>
+    <linearGradient id="t" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#4fd1c5"/></linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#f29a2e"/></linearGradient>
+    <linearGradient id="left" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f4a63"/><stop offset="1" stop-color="#16222f"/></linearGradient>
+    <linearGradient id="right" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fd1c5"/><stop offset="1" stop-color="#1f7f86"/></linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#fff" stroke-opacity=".05"/></pattern>
+  </defs>
+  <rect width="1200" height="260" fill="url(#bg)"/>
+  <rect width="1200" height="260" fill="url(#grid)"/>
+  <g opacity=".5" stroke="#ffd27a" stroke-width="2" fill="none"><path d="M700 200 H820 V150 H940 V200 H1060 V120 H1200"/><path d="M760 230 H900 V180 H1010 V230 H1200" stroke="#4fd1c5"/></g>
+  <g transform="translate(70,60) scale(1.1)">
+    <polygon points="64,8 116,36 64,64 12,36" fill="url(#top)"/><polygon points="12,36 64,64 64,120 12,92" fill="url(#left)"/><polygon points="116,36 64,64 64,120 116,92" fill="url(#right)"/>
+    <g fill="none" stroke="#0d1620" stroke-width="3" stroke-linejoin="round"><polygon points="64,8 116,36 116,92 64,120 12,92 12,36"/><polyline points="12,36 64,64 116,36"/><line x1="64" y1="64" x2="64" y2="120"/></g>
+  </g>
+  <text x="250" y="140" font-family="sans-serif" font-size="92" font-weight="800" fill="url(#t)" letter-spacing="2">mw-game</text>
+  <text x="254" y="190" font-family="sans-serif" font-size="28" fill="#cfe3f2" letter-spacing="3">第一人称体素沙盒 · 底座 + 玩法包 · 工业工厂</text>
+</svg>
