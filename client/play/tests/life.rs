@@ -105,12 +105,12 @@ fn falling_into_the_void_kills() {
     settle(&mut g);
     let at = g.player().body.pos;
     g.teleport(glam::Vec3::new(at.x, -40.0, at.z));
+    // 传送目标处的区块在后台生成，按墙钟等待；固定跑几帧在繁忙的机器上不够。
+    let deadline = Instant::now() + Duration::from_secs(60);
     let mut dead = false;
-    for _ in 0..600 {
+    while !dead && Instant::now() < deadline {
         dead |= g.frame(&FrameInput::default(), 0.05).vitals.dead;
-        if dead {
-            break;
-        }
+        std::thread::sleep(Duration::from_millis(2));
     }
     assert!(dead, "掉出世界应当致死");
 }
