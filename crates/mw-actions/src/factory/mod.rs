@@ -17,6 +17,7 @@ mod request;
 mod run;
 mod stages;
 mod views;
+mod web;
 
 pub use frequency::check_frequency_chest;
 pub use mw_mod_factory::{decode_bind, FactoryOp, Kind, BIND_KEY, PROGRAM_KEY};
@@ -24,6 +25,7 @@ pub use request::FactoryRequest;
 pub use run::{is_remote_order, run_factory, FACTORY};
 pub use stages::{FactoryPlans, FactoryStages};
 pub use views::FactoryViews;
+pub use web::{run_factory_web, web_allows};
 
 /// 是否为仅限已核对盘片或内部重放的整盘程序。普通管件设置入口须拒绝这类文本。
 pub fn is_disk_program(spec: &str) -> bool {

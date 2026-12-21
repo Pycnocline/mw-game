@@ -119,6 +119,11 @@ impl FactoryHost {
         self.state.industry.pipe_cargo_marks()
     }
 
+    /// 一格管件现有的设置文本行，和窗口回显同一套。
+    pub(in crate::authority) fn config_lines(&self, pos: mw_world::BlockPos) -> Vec<String> {
+        self.state.industry.config_of(pos)
+    }
+
     /// 核对用的只读视图。
     pub(in crate::authority) fn view(&self) -> FactoryView<'_> {
         FactoryView::new(&self.state, self.rev)

@@ -32,6 +32,7 @@ impl AuthorityState {
         if let Some(feed) = self.srv_world.web.as_mut() {
             feed.tick(&snap.chunks, &players);
         }
+        self.run_web_jobs();
         Ok(())
     }
 }

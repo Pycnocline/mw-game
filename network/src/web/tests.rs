@@ -29,3 +29,73 @@ fn feed_publishes_columns_and_explores_around_players() {
     assert!(dir.path().join("web/columns.bin").exists());
     let _ = BlockDef::solid("x", 0);
 }
+
+#[test]
+fn a_paired_browser_command_reaches_the_authority_queue_and_gets_its_reply() {
+    use std::io::{Read, Write};
+    use std::net::TcpStream;
+    let dir = tempfile::tempdir().unwrap();
+    let setup = WebSetup::new("127.0.0.1:0".parse().unwrap(), false, dir.path()).unwrap();
+    let shared = Shared::open(&setup).unwrap();
+    let addr = shared.addr();
+    let post = move |path: &str, token: Option<&str>, body: &str| {
+        let auth = token.map_or(String::new(), |t| format!("Authorization: Bearer {t}\r\n"));
+        let mut s = TcpStream::connect(addr).unwrap();
+        write!(
+            s,
+            "POST {path} HTTP/1.1\r\nHost: x\r\n{auth}Content-Length: {}\r\n\r\n{body}",
+            body.len()
+        )
+        .unwrap();
+        let mut out = String::new();
+        s.read_to_string(&mut out).unwrap();
+        let (head, body) = out.split_once("\r\n\r\n").unwrap();
+        (head.lines().next().unwrap().to_owned(), body.to_owned())
+    };
+    let code = shared.issue_code(7).unwrap();
+    let (_, paired) = post("/api/pair", None, &format!(r#"{{"code":"{code}"}}"#));
+    let paired: serde_json::Value = serde_json::from_str(&paired).unwrap();
+    let token = paired["token"].as_str().unwrap().to_owned();
+    // 权威线程的替身：每隔一会儿取队列，记下谁下的什么，并回执。
+    let ops = shared.ops().clone();
+    let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let log = seen.clone();
+    let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let flag = stop.clone();
+    let authority = std::thread::spawn(move || {
+        while !flag.load(std::sync::atomic::Ordering::Relaxed) {
+            for job in ops.take() {
+                let item = match &job.action {
+                    Action::Op(o) => o.item.clone(),
+                    Action::Target { item, .. } => item.clone(),
+                };
+                log.lock().unwrap().push((job.player, item));
+                let _ = job.reply.send(Ok(serde_json::json!({"done": true})));
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    });
+    let cmd = r#"{"account":7,"device":1,"op":1,"scope":{"team":7,"base":1},"expect":null,"cmd":{"type":"PlaceOrder","recipe":"copper_dust","qty":4,"deadline_ms":null,"desk":[2,1,3]}}"#;
+    let (status, body) = post("/api/command", Some(&token), cmd);
+    assert!(status.contains("200"), "{status} {body}");
+    assert!(body.contains(r#""done":true"#));
+    // 发给别人的队伍、带非法物品键都不会进队列。
+    let other_team = cmd
+        .replace(r#""team":7"#, r#""team":8"#)
+        .replace(r#""op":1"#, r#""op":3"#);
+    assert!(post("/api/command", Some(&token), &other_team)
+        .0
+        .contains("403"));
+    let bad = cmd
+        .replace("copper_dust", "a:b")
+        .replace(r#""op":1"#, r#""op":2"#);
+    assert!(post("/api/command", Some(&token), &bad)
+        .1
+        .contains("bad_item"));
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    authority.join().unwrap();
+    assert_eq!(
+        *seen.lock().unwrap(),
+        [(7, "route:order:copper_dust:4".to_owned())]
+    );
+}
