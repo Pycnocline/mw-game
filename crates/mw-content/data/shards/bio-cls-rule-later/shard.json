@@ -1,0 +1,140 @@
+{
+ "entries": [
+  {
+   "fields": {
+    "class": "rule",
+    "classes": [
+     {
+      "eating_ms": 800,
+      "id": "snack",
+      "satiety_max": 2
+     },
+     {
+      "eating_ms": 1200,
+      "id": "light",
+      "satiety_max": 5,
+      "satiety_min": 3
+     },
+     {
+      "eating_ms": 1600,
+      "id": "main",
+      "satiety_max": 9,
+      "satiety_min": 6
+     },
+     {
+      "eating_ms": 2400,
+      "id": "feast",
+      "satiety_min": 10
+     }
+    ],
+    "strict_uses_base_satiety": true
+   },
+   "id": "base:rule_meal_class",
+   "kind": "data",
+   "provisional": true,
+   "tier": null
+  },
+  {
+   "fields": {
+    "class": "rule",
+    "display": "status_bar_text",
+    "labels": [
+     "饱",
+     "微饿",
+     "饿",
+     "很饿",
+     "空"
+    ],
+    "penalty": false,
+    "presets": [
+     "standard",
+     "strict"
+    ],
+    "steps_percent": [
+     100,
+     75,
+     50,
+     25,
+     0
+    ]
+   },
+   "id": "base:rule_hunger_status",
+   "kind": "data",
+   "provisional": false,
+   "tier": null
+  },
+  {
+   "fields": {
+    "class": "rule",
+    "never_eaten_text": "尚未尝过",
+    "same_source_as": "base:atlas_cuisine",
+    "shows": [
+     "satiety",
+     "nutrient_category",
+     "recent_eaten_count"
+    ],
+    "window": 12
+   },
+   "id": "base:rule_food_tooltip",
+   "kind": "data",
+   "provisional": false,
+   "tier": null
+  },
+  {
+   "fields": {
+    "categories": 4,
+    "class": "rule",
+    "command_entry": false,
+    "opens_by": "key",
+    "read_only": true,
+    "shows": [
+     "nutrient_values",
+     "threshold_marker",
+     "last_source_per_category"
+    ],
+    "threshold": 50
+   },
+   "id": "base:rule_nutrient_panel",
+   "kind": "data",
+   "provisional": true,
+   "tier": null
+  },
+  {
+   "fields": {
+    "class": "rule",
+    "cooked_mark_from": "base:atlas_cuisine",
+    "filter": [
+     "ingredients_enough",
+     "ingredients_missing"
+    ],
+    "sort_keys": [
+     "name",
+     "satiety",
+     "nutrient_category",
+     "eaten_count"
+    ],
+    "view": "cooktop_recipes"
+   },
+   "id": "base:rule_recipe_sort",
+   "kind": "data",
+   "provisional": false,
+   "tier": null
+  },
+  {
+   "fields": {
+    "class": "rule",
+    "independent_of_variety_window": true,
+    "provides": [
+     "collection_progress",
+     "cooked_mark"
+    ],
+    "registers": "first_dish_made_by_party"
+   },
+   "id": "base:atlas_cuisine",
+   "kind": "data",
+   "provisional": true,
+   "tier": null
+  }
+ ],
+ "group": "bio-cls-rule-later"
+}
