@@ -46,12 +46,16 @@ pub struct RecipeLine {
     pub product: String,
 }
 
-/// 展示世界里有电源的最高供电档位：目前游戏里只有三档以内的发电设备。
-/// 洁净车间四至六档控制器因此按三档供电运转（见 `shell_machines.json`）。
-pub const MAX_POWER_TIER: u8 = 3;
+/// 展示世界里有电源的最高供电档位：四档用富集燃料堆控制器，五档用等离子涡轮控制器（都是单方块的流体发电机，
+/// 大型多方块版本在 `mw-mod-powerplant`）。六、七档设备没有同档电源，按五档供电运转。
+pub const MAX_POWER_TIER: u8 = 5;
 
 /// 设备的供电档位：取设备名里的 `_t<数字>`，没有按一档，不超过 [`MAX_POWER_TIER`]。
 pub fn power_tier(station: &str) -> u8 {
+    // 洁净车间四至六档控制器的电口固定是三档（见 `shell_machines.json`），按三档供电。
+    if station.starts_with("cleanroom_controller") {
+        return 3;
+    }
     station
         .split('_')
         .find_map(|p| p.strip_prefix('t').and_then(|n| n.parse::<u8>().ok()))
@@ -59,12 +63,15 @@ pub fn power_tier(station: &str) -> u8 {
         .clamp(1, MAX_POWER_TIER)
 }
 
-/// 某档供电单元的发电机与线缆方块短名：一档燃煤发电机，二档燃料发电机，三档燃烧室（单方块近似的燃料发电机，烧煤）。
+/// 某档供电单元的发电机与线缆方块短名：一档燃煤发电机，二档燃料发电机，三档燃烧室（单方块近似的燃料发电机，烧煤），
+/// 四档富集燃料堆控制器（烧一档富集液），五档等离子涡轮控制器（烧热等离子）。
 pub fn source_blocks(tier: u8) -> (&'static str, &'static str) {
     match tier {
         0 | 1 => ("generator", "cable"),
         2 => ("generator_t2", "cable_t2"),
-        _ => ("combustion_chamber_controller_t3", "cable_t3"),
+        3 => ("combustion_chamber_controller_t3", "cable_t3"),
+        4 => ("enriched_reactor_controller_t4", "cable_t4"),
+        _ => ("plasma_turbine_controller_t5", "cable_t5"),
     }
 }
 
@@ -192,9 +199,15 @@ pub fn build(
 /// 给设备所在单元补足燃料和原料（发电机在设备西侧两格）。
 pub fn stock(ind: &mut mw_play::Industry, cell: &Cell, at: BlockPos) {
     let gen_at = BlockPos::new(at.x - 2, at.y, at.z);
-    for _ in 0..8 {
-        if ind.add_fuel(gen_at, "coal", COAL_STEP) == 0 {
-            break;
+    match power_tier(&cell.station) {
+        4 => pour_fuel(ind, gen_at, "enriched_fuel_t1"),
+        5 => pour_fuel(ind, gen_at, "hot_plasma"),
+        _ => {
+            for _ in 0..8 {
+                if ind.add_fuel(gen_at, "coal", COAL_STEP) == 0 {
+                    break;
+                }
+            }
         }
     }
     // 一台设备只灌一条配方的料：把所有配方的料混在一起，窗口里看不出它在做什么。
@@ -210,6 +223,20 @@ pub fn stock(ind: &mut mw_play::Industry, cell: &Cell, at: BlockPos) {
             ind.with_machine(at, |mach| mach.input.insert(item.0, n * BATCHES));
         }
     }
+}
+
+/// 往流体发电机的输入罐灌满一种燃料流体（罐容量以内）。
+fn pour_fuel(ind: &mut mw_play::Industry, source_at: BlockPos, fluid: &str) {
+    let Some(id) = ind.shop.fluid_id(fluid) else {
+        return;
+    };
+    ind.with_machine(source_at, |mach| {
+        if let Some(tank) = mach.tanks_in.first() {
+            let mut tank = tank.write().unwrap_or_else(|e| e.into_inner());
+            let room = tank.space();
+            let _ = tank.fill(id, room);
+        }
+    });
 }
 
 /// 读设备输出，返回产出的物品键与数量。
