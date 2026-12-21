@@ -39,5 +39,11 @@ fn essence_terminal_is_bound_and_modules_build() {
     // 追加在已有站点之后，不挤占前面的位置（服务端测试按下标取第一个）。
     #[cfg(feature = "culture")]
     assert_ne!(packs.sites[0].block, "base:essence_terminal");
+    let desk = packs
+        .sites
+        .iter()
+        .find(|s| s.block == "base:research_desk")
+        .expect("研究台有绑定");
+    assert_eq!(desk.target, "base:research_store");
     assert!(packs.modules.build(WorldConfig::default()).is_ok());
 }

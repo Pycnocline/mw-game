@@ -10,3 +10,28 @@ pub const TABLE_TANK_T2: u32 = mw_magic::magic_infusion_interface::TANK_CAP_REIN
 
 /// 每座祭台至多暂存的供奉物种类数（暂定，待平衡）。
 pub const MAX_OFFERING_KINDS: usize = 16;
+
+/// 研究台一台最多登记的样本数（暂定，待平衡）。
+pub const MAX_SAMPLES: usize = 256;
+
+/// 研究项所需的样本谐谱合计（暂定，待平衡）：（研究项，（谐质，数量）…）。
+/// 样本总和不低于需求才可解锁；条目与分片 `magic-essence-research-1` 的研究项一一对应。
+pub const RESEARCH_NEEDS: &[(&str, &[(&str, u32)])] = &[
+    ("base:research_essence_basic", &[("rigid", 4), ("flow", 4)]),
+    (
+        "base:research_infusion_basic",
+        &[("rigid", 10), ("flow", 6)],
+    ),
+    ("base:research_field_basic", &[("rigid", 8), ("heat", 4)]),
+    ("base:research_network_link", &[("flow", 12), ("tough", 4)]),
+    (
+        "base:research_automation_arm",
+        &[("rigid", 16), ("cast", 6)],
+    ),
+    ("base:research_node_craft", &[("tough", 12), ("cast", 8)]),
+    ("base:research_life_altar", &[("decay", 10), ("flow", 10)]),
+    (
+        "base:research_ritual_basic",
+        &[("heat", 10), ("rigid", 10), ("flow", 10)],
+    ),
+];

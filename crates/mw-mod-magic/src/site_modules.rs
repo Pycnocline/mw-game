@@ -1,12 +1,16 @@
-//! 三个站点模块（存储终端、注谐台、仪式祭台）与各自绑定的方块名，供站点宿主装入。
+//! 站点模块（存储终端、注谐台、仪式祭台、熬釜、研究台）与各自绑定的方块名，供站点宿主装入。
 
 use crate::{
-    BrewCauldron, EssenceStore, InfusionTable, RiteAltar, ALTAR_ID, BREW_ID, STORE_ID, TABLE_ID,
+    BrewCauldron, EssenceStore, InfusionTable, ResearchDesk, RiteAltar, ALTAR_ID, BREW_ID,
+    RESEARCH_ID, STORE_ID, TABLE_ID,
 };
 use mw_runtime::{BuildError, Builder, Module};
 
 /// 一级与二级注谐台方块。
 pub const TABLE_BLOCKS: [&str; 2] = ["base:infusion_table_t1", "base:infusion_table_t2"];
+
+/// 研究台方块。
+pub const RESEARCH_BLOCK: &str = "base:research_desk";
 
 /// 谐质存储终端方块。
 pub const STORE_BLOCK: &str = "base:essence_terminal";
@@ -70,5 +74,19 @@ impl Module for BrewCauldronModule {
         reg.kind("block");
         reg.ids("block", [BREW_BLOCK.to_owned()])?;
         b.system(mw_runtime::sites::Sites::<BrewCauldron>::new(b.seed()))
+    }
+}
+
+/// 研究台站点模块，供站点宿主装入。
+pub struct ResearchDeskModule;
+impl Module for ResearchDeskModule {
+    fn id(&self) -> &'static str {
+        RESEARCH_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let reg = b.registry();
+        reg.kind("block");
+        reg.ids("block", [RESEARCH_BLOCK.to_owned()])?;
+        b.system(mw_runtime::sites::Sites::<ResearchDesk>::new(b.seed()))
     }
 }

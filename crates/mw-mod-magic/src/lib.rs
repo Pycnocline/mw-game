@@ -9,6 +9,8 @@
 #![forbid(unsafe_code)]
 mod brew;
 mod codec;
+mod research;
+mod research_codec;
 mod rite_altar;
 mod rite_codec;
 mod site_modules;
@@ -23,14 +25,17 @@ use mw_runtime::{BuildError, Builder, Context, Module, System, Wake};
 use std::collections::BTreeMap;
 
 pub use brew::{BrewCauldron, BrewView, BREW_ID};
+pub use research::{research_need, ResearchDesk, ResearchView, RESEARCH_ID};
 pub use rite_altar::{AltarView, RiteAltar, ALTAR_ID};
 pub use site_modules::{
-    BrewCauldronModule, EssenceStoreModule, InfusionTableModule, RiteAltarModule, ALTAR_BLOCK,
-    BREW_BLOCK, STORE_BLOCK, TABLE_BLOCKS,
+    BrewCauldronModule, EssenceStoreModule, InfusionTableModule, ResearchDeskModule,
+    RiteAltarModule, ALTAR_BLOCK, BREW_BLOCK, RESEARCH_BLOCK, STORE_BLOCK, TABLE_BLOCKS,
 };
 pub use store::{EssenceStore, StoreView, STORE_ID};
 pub use table::{InfusionTable, TableView, TABLE_ID};
-pub use tuning::{MAX_CELLS, MAX_OFFERING_KINDS, TABLE_TANK_T1, TABLE_TANK_T2};
+pub use tuning::{
+    MAX_CELLS, MAX_OFFERING_KINDS, MAX_SAMPLES, RESEARCH_NEEDS, TABLE_TANK_T1, TABLE_TANK_T2,
+};
 
 /// 仪式模块、系统与存档标识。
 pub const MAGIC_ID: &str = "base:magic";
@@ -271,5 +276,5 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
     deps: &[],
     conflicts: &[],
     namespaces: &["magic"],
-    domains: &[MAGIC_ID, STORE_ID, TABLE_ID, ALTAR_ID, BREW_ID],
+    domains: &[MAGIC_ID, STORE_ID, TABLE_ID, ALTAR_ID, BREW_ID, RESEARCH_ID],
 };
