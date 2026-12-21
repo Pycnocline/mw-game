@@ -45,7 +45,8 @@ impl ItemLink {
         if pumped {
             let mut dst = write_lock(&self.dst);
             self.line.advance(dt, &mut Nothing, &mut *dst);
-        } else if !self.line.can_reach_exit(dt) {
+        } else if self.line.limit.is_none() && !self.line.can_reach_exit(dt) {
+            // 限量线取货要看出口一端已有多少，所以不能只锁来源。
             let mut src = write_lock(&self.src);
             self.line.advance(dt, &mut *src, &mut Nothing);
         } else {
