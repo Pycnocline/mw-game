@@ -45,6 +45,7 @@ def blocks():
         "stone": cube("stone"), "rock": cube("stone"), "basalt": cube("basalt"),
         "rubble": cube("rubble"), "dirt": cube("dirt"), "sand": cube("sand"),
         "gravel": cube("gravel"), "snow": cube("snow"), "planks": cube("planks"),
+        "copper_block": cube("copper_block"), "iron_block": cube("iron_block"), "coal_block": cube("coal_block"),
         "plate": cube("plate"),
         "grass": {"model": "faces", "faces": {
             "up": {"texture": "grass_top", "tint": "grass"}, "down": "dirt",

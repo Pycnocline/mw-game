@@ -195,6 +195,10 @@
       "texture": "item/coal"
     },
     {
+      "key": "base:coal_block",
+      "texture": "item/coal_block"
+    },
+    {
       "key": "base:cobble",
       "texture": "item/cobble"
     },
@@ -217,6 +221,10 @@
     {
       "key": "base:cooling_rack",
       "texture": "item/cooling_rack"
+    },
+    {
+      "key": "base:copper_block",
+      "texture": "item/copper_block"
     },
     {
       "key": "base:copper_dust",
@@ -1009,6 +1017,10 @@
     {
       "key": "base:ice_shard",
       "texture": "item/ice_shard"
+    },
+    {
+      "key": "base:iron_block",
+      "texture": "item/iron_block"
     },
     {
       "key": "base:iron_dust",

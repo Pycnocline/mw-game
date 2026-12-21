@@ -167,6 +167,19 @@ def ore(name):
     return img
 
 
+def storage(ramp_name, seed):
+    """Storage block: a framed plate in the material's ramp."""
+    ramp = RAMPS[ramp_name]
+    img = new_tile()
+    for y in range(TILE):
+        for x in range(TILE):
+            edge = x in (0, TILE - 1) or y in (0, TILE - 1)
+            bevel = x in (1, TILE - 2) or y in (1, TILE - 2)
+            shade = 0 if edge else 3 if bevel else 2 if h(x, y, seed) > 0.25 else 1
+            img.putpixel((x, y), ramp[shade])
+    return img
+
+
 def terrain_tiles():
     tiles = {
         "stone": stone(), "basalt": basalt(), "rubble": rubble(), "dirt": dirt(),
@@ -177,4 +190,6 @@ def terrain_tiles():
     }
     for name in ORES:
         tiles["ore_" + name] = ore(name)
+    for name, seed in (("copper", 241), ("iron", 251), ("coal", 261)):
+        tiles[name + "_block"] = storage(name, seed)
     return tiles

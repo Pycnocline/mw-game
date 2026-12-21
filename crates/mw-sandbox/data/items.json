@@ -668,6 +668,27 @@
    "category": "block",
    "max_stack": 1,
    "color": 12465722
+  },
+  {
+   "key": "copper_block",
+   "name": "铜储块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14256738
+  },
+  {
+   "key": "iron_block",
+   "name": "铁储块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13224397
+  },
+  {
+   "key": "coal_block",
+   "name": "煤储块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 2829104
   }
  ]
 }

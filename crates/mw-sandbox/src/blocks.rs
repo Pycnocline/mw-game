@@ -33,7 +33,7 @@ pub const BUILDING: BasicGroup = BasicGroup(&[
     ),
 ]);
 
-/// 工作台、熔炉和普通箱子。
+/// 工作台、熔炉、普通箱子和储块。
 pub const FURNITURE: BasicGroup = BasicGroup(&[
     Entry(&["base:workbench"], Look::Capped, None),
     Entry(
@@ -42,6 +42,10 @@ pub const FURNITURE: BasicGroup = BasicGroup(&[
         Some((8, [0xff, 0x9a, 0x4a])),
     ),
     Entry(&["base:chest"], Look::Faced, None),
+    // 储块：9 个同种材料压成一块，可原样拆回。
+    Entry(&["base:copper_block"], Look::Cube, None),
+    Entry(&["base:iron_block"], Look::Cube, None),
+    Entry(&["base:coal_block"], Look::Cube, None),
 ]);
 
 impl BasicGroup {

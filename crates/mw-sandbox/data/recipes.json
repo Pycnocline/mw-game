@@ -395,6 +395,87 @@
     "item": "bed",
     "count": 1
    }
+  },
+  {
+   "id": "copper_block",
+   "station": "workbench",
+   "shape": [
+    "III",
+    "III",
+    "III"
+   ],
+   "key": {
+    "I": "copper_ingot"
+   },
+   "output": {
+    "item": "copper_block",
+    "count": 1
+   }
+  },
+  {
+   "id": "copper_ingot_from_block",
+   "station": "hand",
+   "shapeless": [
+    "copper_block"
+   ],
+   "output": {
+    "item": "copper_ingot",
+    "count": 9
+   }
+  },
+  {
+   "id": "iron_block",
+   "station": "workbench",
+   "shape": [
+    "III",
+    "III",
+    "III"
+   ],
+   "key": {
+    "I": "iron_ingot"
+   },
+   "output": {
+    "item": "iron_block",
+    "count": 1
+   }
+  },
+  {
+   "id": "iron_ingot_from_block",
+   "station": "hand",
+   "shapeless": [
+    "iron_block"
+   ],
+   "output": {
+    "item": "iron_ingot",
+    "count": 9
+   }
+  },
+  {
+   "id": "coal_block",
+   "station": "workbench",
+   "shape": [
+    "III",
+    "III",
+    "III"
+   ],
+   "key": {
+    "I": "coal"
+   },
+   "output": {
+    "item": "coal_block",
+    "count": 1
+   }
+  },
+  {
+   "id": "coal_from_block",
+   "station": "hand",
+   "shapeless": [
+    "coal_block"
+   ],
+   "output": {
+    "item": "coal",
+    "count": 9
+   }
   }
  ]
 }
