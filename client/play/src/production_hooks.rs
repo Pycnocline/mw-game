@@ -24,7 +24,7 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
         let Some(vault) = p.vault.as_mut() else {
             return false;
         };
-        vault.apply(f.streamer.world(), f.events);
+        vault.apply(f.streamer.world(), f.events, f.terrain_events);
         vault.sync_cuts(f.streamer.world_mut());
         f.times.lap("events.vault");
         !f.events.is_empty()

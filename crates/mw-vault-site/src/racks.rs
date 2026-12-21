@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use mw_vault::media::{Medium, Store};
 use mw_vault::vault::StoreId;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, ChunkPos, CHUNK_SIZE};
 
 use crate::nets::{NetStock, Nets};
 use crate::topology::RackList;
@@ -70,6 +70,39 @@ impl Racks {
     /// 有盘的盘架位置。
     pub fn positions(&self) -> Vec<BlockPos> {
         self.racks.keys().copied().collect()
+    }
+
+    /// 该位置有没有盘架记录（取空了盘的也算）。
+    pub fn contains(&self, rack: BlockPos) -> bool {
+        self.racks.contains_key(&rack)
+    }
+
+    /// `chunk` 里有记录的盘架位置，按位置升序。区块外的位置按坐标段整段跳过，不逐个走。
+    pub fn positions_in(&self, chunk: ChunkPos) -> impl Iterator<Item = BlockPos> + '_ {
+        let lo = chunk.origin();
+        let hi = lo.offset([CHUNK_SIZE - 1; 3]);
+        let mut from = lo;
+        std::iter::from_fn(move || loop {
+            if from > hi {
+                return None;
+            }
+            let (&p, _) = self.racks.range(from..=hi).next()?;
+            // 下一个可能落在区块里的位置；`p` 不早于 `from`，所以每次都往前走。
+            from = if p.y < lo.y {
+                BlockPos::new(p.x, lo.y, lo.z)
+            } else if p.y > hi.y {
+                BlockPos::new(p.x + 1, lo.y, lo.z)
+            } else if p.z < lo.z {
+                BlockPos::new(p.x, p.y, lo.z)
+            } else if p.z >= hi.z {
+                BlockPos::new(p.x, p.y + 1, lo.z)
+            } else {
+                BlockPos::new(p.x, p.y, p.z + 1)
+            };
+            if p.chunk() == chunk {
+                return Some(p);
+            }
+        })
     }
 
     /// 取走一个盘架上的全部盘，盘架拆除时用。

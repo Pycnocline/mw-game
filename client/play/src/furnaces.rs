@@ -5,7 +5,11 @@ use crate::dropped::Dropped;
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent};
 use std::collections::BTreeMap;
-use std::sync::{Arc, RwLock};
+
+mod cell;
+
+use cell::WakeList;
+pub use cell::{FurnaceCell, FurnaceWrite, SharedFurnace};
 
 /// 熔炉方块名。
 pub const FURNACE_BLOCK: &str = "base:furnace";
@@ -105,14 +109,17 @@ impl Furnace {
     }
 }
 
-/// 窗口与模拟钩子共用的熔炉句柄。
-pub type SharedFurnace = Arc<RwLock<Furnace>>;
-
 /// 当前世界已交互或从存档恢复的底座燃料熔炉集合。
 pub struct Furnaces {
     pub(crate) guards: crate::container_edits::Guards,
     block: Option<BlockId>,
     entries: BTreeMap<BlockPos, SharedFurnace>,
+    /// 上一步之后被写过、等着重新推进的熔炉。
+    wakes: WakeList,
+    /// 还在变化或燃烧的熔炉，每步推进；其余的睡着，直到有人写入。
+    active: Vec<SharedFurnace>,
+    /// 上一步看到的堆叠倍数。它变了，被输出槽卡住的熔炉可能又放得下。
+    stack_factor: u32,
 }
 
 impl Furnaces {
@@ -121,6 +128,9 @@ impl Furnaces {
         Self {
             block: registry.lookup(FURNACE_BLOCK),
             entries: BTreeMap::new(),
+            wakes: WakeList::default(),
+            active: Vec::new(),
+            stack_factor: 0,
             guards: Default::default(),
         }
     }
@@ -142,7 +152,7 @@ impl Furnaces {
         if !self.is_furnace(world, pos) {
             return None;
         }
-        let f = Arc::new(RwLock::new(Furnace::new()));
+        let f = FurnaceCell::new(Furnace::new(), &self.wakes);
         self.guards.furnace(pos, &f);
         self.entries.insert(pos, f.clone());
         Some(f)
@@ -163,16 +173,29 @@ impl Furnaces {
         self.entries.is_empty()
     }
 
-    /// 推进全部熔炉 `dt_ms` 毫秒；返回是否有任意熔炉变化。
+    /// 正在逐步推进的熔炉数，不含睡着的，供诊断和测试。
+    pub fn active(&self) -> usize {
+        self.active.len()
+    }
+
+    /// 推进 `dt_ms` 毫秒；返回是否有任意熔炉变化。只走被写过的和还在烧的熔炉，
+    /// 结果与逐座推进全部熔炉相同。
     pub fn step(&mut self, items: &ItemRegistry, recipes: &RecipeRegistry, dt_ms: u64) -> bool {
         if dt_ms == 0 || self.entries.is_empty() {
             return false;
         }
-        let mut changed = false;
-        for f in self.entries.values() {
-            let mut guard = f.write().unwrap_or_else(|e| e.into_inner());
-            changed |= guard.step(items, recipes, dt_ms);
+        let factor = items.stack_factor();
+        if std::mem::replace(&mut self.stack_factor, factor) != factor {
+            self.entries.values().for_each(|f| f.rouse());
         }
+        let woken = std::mem::take(&mut *self.wakes.lock().unwrap_or_else(|e| e.into_inner()));
+        self.active.extend(woken.iter().filter_map(|f| f.upgrade()));
+        let mut changed = false;
+        self.active.retain(|f| {
+            let (moved, stay) = f.advance(items, recipes, dt_ms);
+            changed |= moved;
+            stay
+        });
         changed
     }
 
@@ -193,6 +216,7 @@ impl Furnaces {
             let Some(f) = self.entries.remove(&pos) else {
                 continue;
             };
+            f.retire();
             self.guards.remove_furnace(pos, &f);
             let items = f.read().unwrap_or_else(|e| e.into_inner()).drop_items();
             if !items.is_empty() {
@@ -211,8 +235,11 @@ impl Furnaces {
     }
 
     pub(crate) fn restore(&mut self, pos: BlockPos, furnace: Furnace) {
-        let shared = Arc::new(RwLock::new(furnace));
+        let shared = FurnaceCell::new(furnace, &self.wakes);
+        shared.rouse();
         self.guards.furnace(pos, &shared);
-        self.entries.insert(pos, shared);
+        if let Some(old) = self.entries.insert(pos, shared) {
+            old.retire();
+        }
     }
 }

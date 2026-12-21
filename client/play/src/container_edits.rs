@@ -1,6 +1,7 @@
 //! 无损掉落可用前，所有逐格写入口都受同一保护。只有主动拆除能先把数据栈转入背包。
 use crate::chests::{Chest, SharedChest};
-use crate::furnaces::{Furnace, SharedFurnace, FURNACE_SLOTS};
+use crate::furnaces::FurnaceCell;
+use crate::furnaces::{SharedFurnace, FURNACE_SLOTS};
 use crate::survival::Survival;
 use crate::VoxelGame;
 use mw_items::{ItemRegistry, ItemStack};
@@ -20,7 +21,7 @@ pub(crate) fn after_events(world: &World, events: &[WorldEvent], at: BlockPos) -
 
 enum Entry {
     Chest(Weak<RwLock<Chest>>),
-    Furnace(Weak<RwLock<Furnace>>),
+    Furnace(Weak<FurnaceCell>),
 }
 
 fn plain(stack: &ItemStack) -> bool {

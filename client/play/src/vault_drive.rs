@@ -32,7 +32,7 @@ impl VoxelGame {
         Some(
             (0..SLOTS)
                 .map(|i| {
-                    let disk = net.racks().disk(rack, i)?;
+                    let disk = net.stored().disk(rack, i)?;
                     let stack = disk_stack(items, disk)?;
                     Some(DriveSlot {
                         item: stack.item.0,
@@ -73,7 +73,7 @@ impl VoxelGame {
         let Some(net) = p.vault.as_mut() else {
             return false;
         };
-        if !net.is_rack(rack) || stack.count == 0 || net.racks().disk(rack, slot).is_some() {
+        if !net.is_rack(rack) || stack.count == 0 || net.stored().disk(rack, slot).is_some() {
             return false;
         }
         let Some(disk) = stack_disk(items, stack) else {

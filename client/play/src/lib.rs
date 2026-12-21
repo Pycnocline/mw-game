@@ -175,6 +175,8 @@ mod vault_drive;
 #[cfg(feature = "vault")]
 mod vault_region;
 #[cfg(feature = "vault")]
+mod vault_suspects;
+#[cfg(feature = "vault")]
 mod vault_tools;
 mod view_distance;
 #[cfg(all(test, feature = "factory"))]
@@ -204,8 +206,8 @@ pub use dropped::Dropped;
 #[cfg(feature = "factory")]
 pub use fluid_pipes::FluidPipes;
 pub use furnaces::{
-    fuel_burn_ms, Furnace, FurnaceStack, Furnaces, SharedFurnace, FURNACE_BLOCK, FURNACE_FUEL_SLOT,
-    FURNACE_INPUTS, FURNACE_OUTPUT_SLOT, FURNACE_SLOTS,
+    fuel_burn_ms, Furnace, FurnaceCell, FurnaceStack, FurnaceWrite, Furnaces, SharedFurnace,
+    FURNACE_BLOCK, FURNACE_FUEL_SLOT, FURNACE_INPUTS, FURNACE_OUTPUT_SLOT, FURNACE_SLOTS,
 };
 pub use game::{FrameOutput, VoxelGame};
 pub use hunger::{level_key, level_of, HungerView, EAT_MS};

@@ -5,6 +5,10 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[[example]]
+name = "idle_scan"
+required-features = ["vault"]
+
 [features]
 default = ["factory", "vault", "farm", "husbandry", "combat"]
 factory = [

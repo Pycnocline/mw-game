@@ -83,6 +83,11 @@ impl Network {
         &mut self.racks
     }
 
+    /// 只读地看盘架里的盘。
+    pub fn stored(&self) -> &Racks {
+        &self.racks
+    }
+
     /// 一台设备当前的通道结果。
     pub fn verdict(&self, pos: BlockPos) -> Option<Verdict> {
         self.site.verdicts().get(&pos).cloned()
