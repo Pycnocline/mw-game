@@ -9,7 +9,7 @@ use mw_console_auth::AuthError;
 use serde_json::{json, Value};
 use std::io::{self, Write};
 use std::net::{TcpListener, TcpStream};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -66,23 +66,53 @@ pub fn serve(
 }
 
 /// Like [`serve`], with the optional map. A map gets a background thread
-/// that releases dirty tiles every 250 ms.
+/// that releases dirty tiles every 250 ms. Never returns unless accepting fails.
 pub fn serve_with(
     listener: TcpListener,
     gateway: Arc<Gateway>,
     services: Arc<Services>,
     cfg: ServeConfig,
 ) -> io::Result<()> {
+    serve_until(
+        listener,
+        gateway,
+        services,
+        cfg,
+        Arc::new(AtomicBool::new(false)),
+    )
+}
+
+/// Like [`serve_with`], but returns `Ok(())` soon after `stop` becomes true,
+/// closing the listener. Open WebSocket sessions end when their browser closes.
+/// Hosts that start and stop a gateway with each game use this.
+pub fn serve_until(
+    listener: TcpListener,
+    gateway: Arc<Gateway>,
+    services: Arc<Services>,
+    cfg: ServeConfig,
+    stop: Arc<AtomicBool>,
+) -> io::Result<()> {
     if let Some(m) = &services.map {
-        let m = m.clone();
-        std::thread::spawn(move || loop {
-            std::thread::sleep(Duration::from_millis(250));
-            m.refresh(now_ms());
+        let (m, stop) = (m.clone(), stop.clone());
+        std::thread::spawn(move || {
+            while !stop.load(Ordering::Relaxed) {
+                std::thread::sleep(Duration::from_millis(250));
+                m.refresh(now_ms());
+            }
         });
     }
+    listener.set_nonblocking(true)?;
     let open = Arc::new(AtomicUsize::new(0));
-    for conn in listener.incoming() {
-        let mut socket = conn?;
+    while !stop.load(Ordering::Relaxed) {
+        let mut socket = match listener.accept() {
+            Ok((socket, _)) => socket,
+            Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                std::thread::sleep(Duration::from_millis(25));
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
+        socket.set_nonblocking(false)?;
         if open.fetch_add(1, Ordering::SeqCst) >= cfg.max_connections {
             open.fetch_sub(1, Ordering::SeqCst);
             let _ = reply(&mut socket, "503 Service Unavailable", "text/plain", "忙");

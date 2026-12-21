@@ -22,5 +22,5 @@ mod ws;
 pub use demo::DemoMap;
 pub use gateway::{Gateway, GatewayError, Paired};
 pub use map::{MapProvider, MapService, Served, TileUpdate};
-pub use server::{serve, serve_with, ServeConfig, Services};
+pub use server::{serve, serve_until, serve_with, ServeConfig, Services};
 pub use source::{FileSource, ViewSource};

@@ -62,3 +62,45 @@ fn empty_and_unloaded_columns_are_none() {
     assert_eq!(WorldColumns(&unloaded).column(0, 0, 64), None);
     assert!(WorldColumns(&unloaded).column(5, 0, 64).is_some());
 }
+
+#[test]
+fn store_publishes_reads_and_detects_changes() {
+    let w = world(|_, _, _| true);
+    let store = ColumnStore::new();
+    assert!(
+        store.publish(&w, 0, 0, 64),
+        "first publish stores the ground"
+    );
+    assert!(!store.publish(&w, 0, 0, 64), "same ground, nothing changed");
+    assert_eq!(store.column(0, 0).map(|c| c.height), Some(61));
+    assert_eq!(store.column(5, 0).map(|c| c.water), Some(3));
+    assert_eq!(store.column(9, 9), None, "empty column in a stored chunk");
+    assert!(
+        !store.publish(&w, 3, 3, 64),
+        "nothing loaded there, nothing stored"
+    );
+    assert_eq!(store.len(), 1);
+    store.forget(0, 0);
+    assert!(store.is_empty());
+}
+
+#[test]
+fn store_round_trips_deterministically_and_rejects_garbage() {
+    let w = world(|_, _, _| true);
+    let store = ColumnStore::new();
+    store.publish(&w, 0, 0, 64);
+    let bytes = store.encode();
+    let back = ColumnStore::decode(&bytes).unwrap();
+    assert_eq!(back.encode(), bytes);
+    assert_eq!(back.column(5, 0), store.column(5, 0));
+    assert_eq!(back.explored(), vec![(0, 0)]);
+    assert_eq!(
+        ColumnStore::decode(&bytes[..bytes.len() - 1]).err(),
+        Some(DecodeError)
+    );
+    assert!(ColumnStore::decode(b"CS\xff\xff\xff\xff").is_err());
+    assert!(ColumnStore::decode(b"").is_err());
+    let mut extra = bytes.clone();
+    extra.push(0);
+    assert!(ColumnStore::decode(&extra).is_err());
+}

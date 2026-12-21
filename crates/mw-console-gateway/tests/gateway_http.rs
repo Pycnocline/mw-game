@@ -4,11 +4,10 @@ use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
 
 fn start(views: &str) -> (String, std::net::SocketAddr, std::path::PathBuf) {
-    let path = std::env::temp_dir().join(format!(
-        "mw-views-{}-{}.json",
-        std::process::id(),
-        views.len()
-    ));
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static N: AtomicUsize = AtomicUsize::new(0);
+    let n = N.fetch_add(1, Ordering::SeqCst);
+    let path = std::env::temp_dir().join(format!("mw-views-{}-{n}.json", std::process::id()));
     std::fs::write(&path, views).unwrap();
     let gw = Arc::new(Gateway::open(None).unwrap());
     let now = std::time::SystemTime::now()
@@ -132,5 +131,35 @@ fn websocket_pushes_new_versions() {
     std::fs::write(&path, r#"{"version":2}"#).unwrap();
     let second: serde_json::Value = serde_json::from_str(&read_text_frame(&mut s)).unwrap();
     assert_eq!(second["version"], 2);
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn serve_until_returns_after_stop_and_frees_the_port() {
+    use mw_console_gateway::{serve_until, Services};
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let (_, addr, path) = start(r#"{"version":1}"#);
+    let _ = addr;
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = l.local_addr().unwrap().port();
+    let stop = Arc::new(AtomicBool::new(false));
+    let svc = Arc::new(Services {
+        view: Arc::new(FileSource::new(&path)),
+        map: None,
+    });
+    let gw = Arc::new(Gateway::open(None).unwrap());
+    let s2 = stop.clone();
+    let t = std::thread::spawn(move || serve_until(l, gw, svc, ServeConfig::default(), s2));
+    assert!(http(
+        format!("127.0.0.1:{port}").parse().unwrap(),
+        "GET /api/mode HTTP/1.1\r\nHost: x\r\n\r\n"
+    )
+    .starts_with("HTTP/1.1 200"));
+    stop.store(true, Ordering::Relaxed);
+    t.join().unwrap().unwrap();
+    assert!(
+        TcpListener::bind(("127.0.0.1", port)).is_ok(),
+        "port is free again"
+    );
     let _ = std::fs::remove_file(path);
 }
