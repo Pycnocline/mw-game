@@ -10,4 +10,5 @@ mw-runtime.workspace = true
 mw-world.workspace = true
 mw-machine.workspace = true
 mw-logistics.workspace = true
+mw-pathfind.workspace = true
 mw-power.workspace = true

@@ -60,6 +60,11 @@ impl Pipes {
                     if part.is_some() || conduits.blocks().part(old).is_some() {
                         self.dirty = true;
                     }
+                    if conduits.blocks().part(old) == Some(Part::RouteNode)
+                        && part != Some(Part::RouteNode)
+                    {
+                        self.forget_route(pos);
+                    }
                     match part {
                         Some(p) => self.parts.insert(pos, p),
                         None => self.parts.remove(&pos),
@@ -109,7 +114,12 @@ impl Pipes {
             [0, 0, -1],
         ]
         .iter()
-        .any(|s| self.parts.get(&pos.offset(*s)) == Some(&Part::TransferNode))
+        .any(|s| {
+            matches!(
+                self.parts.get(&pos.offset(*s)),
+                Some(Part::TransferNode | Part::RouteNode)
+            )
+        })
     }
 
     /// 设一格限量管的每种物品上限；0 清除。非限量管拒绝。

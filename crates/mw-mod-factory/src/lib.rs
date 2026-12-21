@@ -14,6 +14,7 @@
 mod domain;
 mod notice;
 mod op;
+mod route_op;
 mod stage;
 mod view;
 
@@ -28,6 +29,7 @@ pub use op::{
     valve_item, CoverSpec, FactoryOp, Intent, Kind, COVER_PREFIX, FILTER_PREFIX, LIMIT_PREFIX,
     LIST_PREFIX, NODE_PREFIX, USE_ITEM, VALVE_PREFIX,
 };
+pub use route_op::{parse_route, route_keys, RouteAdd, RouteOp, ROUTE_PREFIX};
 pub use stage::{Applied, FactoryStage};
 pub use view::FactoryRead;
 

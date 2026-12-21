@@ -111,7 +111,7 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-structure` | `mw-runtime`、`mw-structure`、`mw-world`、`mw-content` |
 | `mw-mod-machine` | `mw-content`、`mw-items`、`mw-machine`、`mw-power`、`mw-power-opt`、`mw-runtime`、`mw-structure`、`mw-world` |
 | `mw-mod-settle` | `mw-runtime`、`mw-settle` |
-| `mw-mod-logistics` | `mw-logistics`、`mw-machine`、`mw-power`、`mw-runtime`、`mw-world` |
+| `mw-mod-logistics` | `mw-logistics`、`mw-machine`、`mw-pathfind`、`mw-power`、`mw-runtime`、`mw-world` |
 | `mw-mod-fluidfield` | `mw-fluidfield`、`mw-machine`、`mw-runtime`、`mw-world`、`mw-worldgen` |
 | `mw-mod-drops` | `mw-runtime`、`mw-drops`、`mw-items` |
 | `mw-mod-player` | `mw-runtime`、`mw-items` |

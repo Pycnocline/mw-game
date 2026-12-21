@@ -10,6 +10,7 @@ mod cargo_mark;
 mod chest_sync;
 mod chunks;
 mod configure;
+mod configure_route;
 mod crank;
 mod drive;
 mod drive_chests;

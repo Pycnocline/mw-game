@@ -96,7 +96,7 @@ impl Pipes {
         neighbours(head)
             .into_iter()
             .filter_map(|n| self.parts.get(&n).map(|p| (n, *p)))
-            .filter(|(_, p)| *p != Part::TransferNode)
+            .filter(|(_, p)| !matches!(p, Part::TransferNode | Part::RouteNode))
             .min_by_key(|(_, p)| *p)
     }
 

@@ -16,6 +16,7 @@ const DRIVES: &str = "pipes_drives";
 const TREES: &str = "pipes_trees";
 const NODES: &str = "pipes_nodes";
 const FLIGHTS: &str = "pipes_flights";
+const ROUTES: &str = "pipes_routes";
 const COVERS: &str = "pipes_covers";
 
 impl Industry {
@@ -66,6 +67,12 @@ impl Industry {
             .map_err(|e| e.to_string())?;
         store
             .write_state(FLIGHTS, &flights)
+            .map_err(|e| e.to_string())?;
+        let routes = self.pipes.save_routes(|i| {
+            ((i as usize) < items.len()).then(|| items.get(mw_items::ItemId(i)).key.clone())
+        });
+        store
+            .write_state(ROUTES, &routes)
             .map_err(|e| e.to_string())?;
         store
             .write_state(ITEMS, &packets)
@@ -161,6 +168,18 @@ impl Industry {
             }
             Ok(None) => {}
             Err(e) => eprintln!("存档里的传输节点在途货物读取失败，已跳过：{e}"),
+        }
+        match store.read_state(ROUTES) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self
+                    .pipes
+                    .load_routes(&bytes, |key| self.shop.items().id(key).map(|i| i.0))
+                {
+                    eprintln!("存档里的调度网读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的调度网读取失败，已跳过：{e}"),
         }
         match store.read_state(COVERS) {
             Ok(Some(bytes)) => {

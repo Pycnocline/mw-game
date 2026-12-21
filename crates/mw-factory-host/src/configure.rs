@@ -5,6 +5,7 @@
 //! [`Parsed`] 里加一个分支，核对（[`Industry::configurable`]）与落地（[`Industry::configure`]）
 //! 共用同一个解析，窗口读回用 [`Industry::config_of`]。
 
+use crate::configure_route::Route;
 use crate::industry::Industry;
 use mw_mod_factory::{parse_cover, parse_filter, parse_limit, parse_list, parse_node};
 use mw_mod_logistics::site::{CoverCfg, Covers};
@@ -20,12 +21,14 @@ enum Parsed {
     Limit(u32),
     /// 传输节点的提速件数。
     Node(u8),
+    /// 调度节点的模块、扩位件、下单。
+    Route(Route),
     /// 机器面件：面序号与要贴的件（`None` 为取下）。
     Cover(u8, Option<CoverCfg>),
 }
 
 impl Industry {
-    fn resolve(&self, keys: &[&str]) -> Result<Vec<u32>, String> {
+    pub(crate) fn resolve(&self, keys: &[&str]) -> Result<Vec<u32>, String> {
         keys.iter()
             .map(|n| {
                 let key = n.strip_prefix("base:").unwrap_or(n);
@@ -38,6 +41,9 @@ impl Industry {
     }
 
     fn parse_config(&self, spec: &str) -> Result<Parsed, String> {
+        if let Some(route) = self.parse_route_config(spec) {
+            return route.map(Parsed::Route);
+        }
         if let Some(keys) = parse_filter(spec) {
             return Ok(Parsed::Filter(self.resolve(&keys)?));
         }
@@ -78,6 +84,7 @@ impl Industry {
             Ok(Parsed::Node(kits)) => {
                 self.pipes.is_node(cell) && kits <= mw_mod_logistics::site::MAX_KITS
             }
+            Ok(Parsed::Route(op)) => self.route_fits(cell, &op),
             Ok(Parsed::Cover(face, cfg)) => match cfg {
                 Some(cfg) => Covers::check(face, &cfg).is_ok(),
                 None => face < mw_mod_logistics::site::FACES,
@@ -93,6 +100,7 @@ impl Industry {
             Parsed::List(exit, ids) => self.pipes.set_list(cell, exit, &ids),
             Parsed::Limit(cap) => self.pipes.set_limit(cell, cap),
             Parsed::Node(kits) => self.pipes.set_node_kits(cell, kits),
+            Parsed::Route(op) => return self.configure_route(cell, op),
             Parsed::Cover(face, Some(cfg)) => {
                 return self
                     .covers
@@ -116,6 +124,9 @@ impl Industry {
                 .map(|&i| items.get(mw_items::ItemId(i)).key.clone())
                 .collect()
         };
+        if self.pipes().is_route(cell) {
+            return self.route_config_of(cell);
+        }
         let mut out = vec![format!(
             "{}{}",
             mw_mod_factory::FILTER_PREFIX,

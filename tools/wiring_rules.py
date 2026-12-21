@@ -77,7 +77,7 @@ WIRING = {
         "mw-genome", "mw-husbandry", "mw-runtime", "mw-world",
     }),
     "mw-mod-logistics": ("crates/mw-mod-logistics", {
-        "mw-logistics", "mw-machine", "mw-power", "mw-runtime",
+        "mw-logistics", "mw-machine", "mw-pathfind", "mw-power", "mw-runtime",
         "mw-world",
     }),
     "mw-mod-machine": ("crates/mw-mod-machine", {

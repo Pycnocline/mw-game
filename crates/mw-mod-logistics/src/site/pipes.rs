@@ -64,10 +64,12 @@ pub struct Pipes {
     drive_state: BTreeMap<BlockPos, drive::DriveState>,
     /// 带岔口的管网（分叉、分拣）。
     trees: trees::Trees,
-    /// 传输节点的运行集，和它们的设置与进度。
     /// 小型动力机的电网口。
     motors: motor::Motors,
+    /// 传输节点的运行集，和它们的设置与进度。
     nodes: Shared<node::NodeSet>,
+    /// 调度网：调度节点的设置、连通关系和在途货。
+    routes: Shared<route::RouteSet>,
     node_cfg: BTreeMap<BlockPos, node::NodeCfg>,
     /// 暂时没有运行集的节点（区块没载入、源箱缺失）管里的在途货。
     node_flights: BTreeMap<BlockPos, Vec<node_flight::Flight>>,
@@ -86,6 +88,10 @@ impl Pipes {
         factory
             .plant
             .add_client(Box::new(node::SharedNodes(nodes.clone())));
+        let routes: Shared<route::RouteSet> = Arc::default();
+        factory
+            .plant
+            .add_client(Box::new(route::SharedRoutes(routes.clone())));
         Self {
             links,
             runs: Vec::new(),
@@ -102,41 +108,10 @@ impl Pipes {
             motors,
             trees: trees::Trees::new(factory, tree_set),
             nodes,
+            routes,
             node_cfg: BTreeMap::new(),
             node_flights: BTreeMap::new(),
         }
-    }
-
-    /// 世界事件：记下物品管格子，有变化就标记要重建。
-    pub fn note(&mut self, world: &World, conduits: &Conduits, events: &[WorldEvent]) {
-        let is_pipe = |id: BlockId| {
-            conduits
-                .blocks()
-                .get(id)
-                .is_some_and(|(f, _)| f == Family::ItemPipe)
-        };
-        self.note_specials(world, conduits, events);
-        for event in events {
-            match *event {
-                WorldEvent::BlockChanged { pos, old, new } => {
-                    if !is_pipe(new) {
-                        self.forget_filter(pos);
-                        self.forget_lists(pos);
-                    }
-                    self.dirty |= track::track(&mut self.cells, pos, is_pipe(old), is_pipe(new));
-                }
-                WorldEvent::ChunkLoaded(c) => {
-                    transit::scan_chunk(world, c, &mut self.cells, &is_pipe);
-                    self.dirty = true;
-                }
-                _ => {}
-            }
-        }
-    }
-
-    /// 标签变了也要重建。
-    pub fn mark_dirty(&mut self) {
-        self.dirty = true;
     }
 
     /// 有变化才重建，没变的线原样沿用，货物不动。返回放不下的在途货物。
@@ -161,7 +136,8 @@ impl Pipes {
         if !std::mem::take(&mut self.dirty) {
             return Vec::new();
         }
-        let covered = self.node_covered(world, conduits, factory, chests);
+        let mut covered = self.node_covered(world, conduits, factory, chests);
+        covered.extend(self.route_covered(world, conduits, factory, chests));
         let mut chains: Vec<Chain> = Vec::new();
         let mut branches = Vec::new();
         let mut seen = BTreeSet::new();
@@ -272,6 +248,7 @@ impl Pipes {
         self.apply_filters();
         back.extend(self.rebuild_trees(&branches, world, conduits, factory, chests));
         back.extend(self.rebuild_nodes(world, conduits, factory, chests));
+        back.extend(self.rebuild_routes(world, conduits, factory, chests));
         back
     }
 }
@@ -279,6 +256,7 @@ impl Pipes {
 mod cargo_view;
 mod drive;
 mod ends;
+mod events;
 mod filter;
 mod item_transit;
 mod link;
@@ -289,6 +267,13 @@ mod node_flight;
 mod node_net;
 mod node_run;
 mod node_save;
+mod route;
+mod route_api;
+mod route_codec;
+mod route_net;
+mod route_push;
+mod route_run;
+mod route_save;
 mod special;
 mod tree_settings;
 mod trees;
@@ -298,3 +283,4 @@ use ends::{give_back, WorldEnds};
 pub use filter::FilterError;
 pub use lists::{MAX_EXITS, MAX_ITEMS};
 pub use node_flight::NodeCargo;
+pub use route::{RouteError, RouteReport, MAX_ORDERS, ROUTE_INTERVAL_MS};

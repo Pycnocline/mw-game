@@ -80,6 +80,8 @@ pub fn logistics_blocks() -> Vec<LogisticsBlock> {
     // 分叉管与分拣管放在最后，已有方块的编号不变。
     out.push(block("pipe_fork".into(), LogisticsLook::Fork));
     out.push(block("pipe_sorter".into(), LogisticsLook::Sorter));
+    // 调度节点：贴在容器和管之间的整格方块，由调度网运转。
+    out.push(block("route_node".into(), LogisticsLook::Part));
     for b in later_blocks() {
         if out.iter().all(|o| o.key != b.key) {
             out.push(b);

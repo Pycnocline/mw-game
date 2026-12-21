@@ -155,15 +155,18 @@ pub enum Part {
     SmallDriver,
     /// `base:transfer_node`: sits on a chest and hands out packets to the pipe network around it.
     TransferNode,
+    /// `base:route_node`: sits on a container and takes part in a routed network.
+    RouteNode,
 }
 
 impl Part {
     /// Every drive part.
-    pub const ALL: [Part; 4] = [
+    pub const ALL: [Part; 5] = [
         Part::HandCrank,
         Part::ClockworkBox,
         Part::SmallDriver,
         Part::TransferNode,
+        Part::RouteNode,
     ];
 
     /// The block name.
@@ -173,6 +176,7 @@ impl Part {
             Part::ClockworkBox => "base:clockwork_box",
             Part::SmallDriver => "base:small_driver",
             Part::TransferNode => "base:transfer_node",
+            Part::RouteNode => "base:route_node",
         }
     }
 }

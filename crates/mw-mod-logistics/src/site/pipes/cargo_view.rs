@@ -43,7 +43,9 @@ impl Pipes {
                 count: p.stack.count,
             }));
         }
-        out.extend(self.node_cargo(now_ms).into_iter().map(|c| CargoPlace {
+        let mut moving = self.node_cargo(now_ms);
+        moving.extend(self.route_cargo(now_ms));
+        out.extend(moving.into_iter().map(|c| CargoPlace {
             cell: arr(c.at),
             from: Some(arr(c.from)),
             to: Some(arr(c.to)),

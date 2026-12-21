@@ -60,7 +60,7 @@ pub(super) fn travel_ms(path: &[(BlockPos, u8)], kits: u8) -> u64 {
 }
 
 impl Flight {
-    fn place(
+    pub(super) fn place(
         &self,
         now_ms: u64,
         node: BlockPos,

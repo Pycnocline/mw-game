@@ -53,10 +53,23 @@ impl Pipes {
         let is_end = |p: BlockPos| {
             factory.machines.machine_at(p).is_some() || chests.is_chest_block(world, p)
         };
+        let is_source = |p: BlockPos| chests.is_chest_block(world, p);
+        self.search_ends(world, conduits, node, &is_source, &is_end)
+    }
+
+    /// 同 [`Self::search`]，终点由 `is_end` 决定：调度网把别的调度节点当终点。
+    pub(super) fn search_ends(
+        &self,
+        world: &World,
+        conduits: &Conduits,
+        node: BlockPos,
+        is_source: &dyn Fn(BlockPos) -> bool,
+        is_end: &dyn Fn(BlockPos) -> bool,
+    ) -> Option<Found> {
         let source = STEPS
             .iter()
             .map(|s| node.offset(*s))
-            .find(|&p| chests.is_chest_block(world, p))?;
+            .find(|&p| is_source(p))?;
         let tags = conduits.tags();
         let is_pipe = |p: BlockPos| {
             world

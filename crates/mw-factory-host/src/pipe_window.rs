@@ -68,9 +68,11 @@ impl PipeWindow {
 impl FactoryState {
     /// 一格管件的设置窗口；那里不是物品管为 `None`。`rev` 由宿主传入。
     pub fn pipe_window(&self, pos: BlockPos, rev: u64) -> Option<PipeWindow> {
-        self.industry.pipes().has_cell(pos).then(|| PipeWindow {
-            rev,
-            lines: self.industry.config_of(pos),
+        (self.industry.pipes().has_cell(pos) || self.industry.pipes().is_route(pos)).then(|| {
+            PipeWindow {
+                rev,
+                lines: self.industry.config_of(pos),
+            }
         })
     }
 }

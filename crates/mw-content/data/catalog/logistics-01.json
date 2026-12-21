@@ -1216,7 +1216,10 @@
       "tier": "单档",
       "role": "装在管段上面向一个容器，最多插 2 个模块",
       "origin": "routed-pipes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:route_node"
+      ]
     },
     {
       "file": "content",
