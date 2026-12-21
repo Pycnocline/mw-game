@@ -87,13 +87,30 @@ fn encode(c: vec3<f32>) -> vec4<f32> {
     return vec4(select(v, pow(v, vec3(2.2)), g.range.z > 0.5), 1.);
 }
 
-// 1 = lit by the sun, 0 = in shadow. Outside the map everything counts as lit.
-fn visibility(p: vec3<f32>, bias: f32) -> f32 {
-    if g.shadow.x < 0.5 { return 1.; }
+// Shadow map coordinates of a world point: xy = uv, z = depth to compare.
+// z < 0 means the point is off the map and counts as lit.
+fn shadow_coord(p: vec3<f32>, bias: f32) -> vec3<f32> {
+    if g.shadow.x < 0.5 { return vec3(-1.); }
     let l = g.light_vp * vec4(p, 1.);
     let uv = vec2(l.x * 0.5 + 0.5, 0.5 - l.y * 0.5);
-    if any(uv < vec2(0.)) || any(uv > vec2(1.)) || l.z > 1. { return 1.; }
-    let d = l.z - bias;
+    if any(uv < vec2(0.)) || any(uv > vec2(1.)) || l.z > 1. { return vec3(-1.); }
+    return vec3(uv, max(l.z - bias, 0.));
+}
+
+// One comparison (the sampler filters 2x2 texels). For callers that already
+// average many points, such as the light shafts.
+fn sunlit(p: vec3<f32>, bias: f32) -> f32 {
+    let c = shadow_coord(p, bias);
+    if c.z < 0. { return 1.; }
+    return textureSampleCompareLevel(shadow_map, shadow_cmp, c.xy, c.z);
+}
+
+// 1 = lit by the sun, 0 = in shadow. 3x3 filtered, for surface shadow edges.
+fn visibility(p: vec3<f32>, bias: f32) -> f32 {
+    let c = shadow_coord(p, bias);
+    if c.z < 0. { return 1.; }
+    let uv = c.xy;
+    let d = c.z;
     let t = g.shadow.y;
     var v = 0.;
     for (var y = -1; y <= 1; y++) {
@@ -174,7 +191,7 @@ fn shafts(world: vec3<f32>, frag: vec2<f32>) -> f32 {
     var acc = 0.;
     for (var k = 0; k < steps; k++) {
         let s = (f32(k) + hash(vec2<i32>(frag) + vec2(k))) * step;
-        acc += visibility(eye + dir * s, 0.002);
+        acc += sunlit(eye + dir * s, 0.002);
     }
     let phase = 0.35 + 0.65 * pow(max(dot(dir, g.sun.xyz), 0.), 4.);
     return acc * step * 0.011 * phase * g.sun.w;
