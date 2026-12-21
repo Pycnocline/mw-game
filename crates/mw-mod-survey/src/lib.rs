@@ -2,14 +2,21 @@
 //!
 //! 身份由底座传入。宿主在确认发现或开采后提交 `discover deposit|field|ruin x y z`
 //! 或 `mined x y z`。探测器用 `scan 等级 x y z`，区块可见性用 `reveal 区块x 区块z 半径`。
+//! `probe 格…` 读探岩杆前方至多 8 格（solid|water|void|ore），返回首个非岩块的内容码与距离；
+//! `reset 1` 清除自己的图层；`drill 0|1` 报告矿根钻机是否在运转，连续满十分钟发 `DrillTrophy`。
 //! `share 玩家号` 只把自己的勘探层合并给目标玩家，不复制地图或个人路标。
 #![warn(missing_docs)]
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod later;
+pub use later::DrillTrophy;
 use mw_runtime::{BuildError, Builder, Context, Module, Persist, Reader, System, Wake, Writer};
 use mw_survey::{scan, Entry, SiteKey, SiteKind, SurveySave, SurveyWorld};
-use std::{collections::BTreeSet, sync::Arc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 
 /// 世界勘探层标识。
 pub const SURVEY_ID: &str = "base:survey";
@@ -100,6 +107,9 @@ struct SurveySystem {
     data: SurveySave,
     world: Option<Source>,
     changed: BTreeSet<u64>,
+    drill_since: BTreeMap<u64, u64>,
+    trophies: BTreeSet<u64>,
+    fresh: BTreeSet<u64>,
 }
 fn position(nums: &[&str]) -> Result<[i64; 3], String> {
     let mut at = [0; 3];
@@ -124,6 +134,10 @@ impl System for SurveySystem {
         for player in std::mem::take(&mut self.changed) {
             ctx.emit(SurveyChanged { player });
         }
+        for player in std::mem::take(&mut self.fresh) {
+            ctx.emit(DrillTrophy { player });
+            ctx.changed();
+        }
         Wake::Idle
     }
     fn command_as(&mut self, player: u64, now_ms: u64, bytes: &[u8]) -> Result<Vec<u8>, String> {
@@ -131,6 +145,9 @@ impl System for SurveySystem {
             .map_err(|_| "勘探命令须为文本")?
             .split_ascii_whitespace()
             .collect();
+        if let Some(r) = self.later(player, now_ms, &args) {
+            return r;
+        }
         let mut owner = player;
         let count = match args.as_slice() {
             ["discover", kind, _, _, _] => {
@@ -212,6 +229,16 @@ impl System for SurveySystem {
         for &id in &self.changed {
             w.u64(id);
         }
+        w.u32(self.drill_since.len() as u32);
+        for (&p, &t) in &self.drill_since {
+            w.u64(p).u64(t);
+        }
+        for set in [&self.trophies, &self.fresh] {
+            w.u32(set.len() as u32);
+            for &p in set {
+                w.u64(p);
+            }
+        }
         w.finish()
     }
     fn restore(&self, version: u32, bytes: &[u8]) -> Result<Self, String> {
@@ -227,6 +254,24 @@ impl System for SurveySystem {
                 return Err("重复的勘探事件".into());
             }
         }
+        let mut drill_since = BTreeMap::new();
+        for _ in 0..r.u32()? {
+            if drill_since.insert(r.u64()?, r.u64()?).is_some() {
+                return Err("重复的钻机计时".into());
+            }
+        }
+        let mut sets = [BTreeSet::new(), BTreeSet::new()];
+        for set in &mut sets {
+            for _ in 0..r.u32()? {
+                if !set.insert(r.u64()?) {
+                    return Err("重复的奖杯记录".into());
+                }
+            }
+        }
+        let [trophies, fresh] = sets;
+        if !fresh.is_subset(&trophies) {
+            return Err("待发奖杯未登记".into());
+        }
         if !r.is_empty() {
             return Err("勘探域不能携带个人路标或额外数据".into());
         }
@@ -234,6 +279,9 @@ impl System for SurveySystem {
             world: self.world.clone(),
             data,
             changed,
+            drill_since,
+            trophies,
+            fresh,
         })
     }
 }

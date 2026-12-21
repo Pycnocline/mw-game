@@ -5,9 +5,6 @@ use mw_runtime::{Reader, Writer};
 use std::collections::BTreeMap;
 impl EconomySystem {
     pub(super) fn write_guidance(&self, w: &mut Writer) {
-        if self.book == Book::default() && self.pockets.is_empty() {
-            return;
-        }
         w.u8(1)
             .bytes(&self.book.encode())
             .u32(self.pockets.len() as u32);

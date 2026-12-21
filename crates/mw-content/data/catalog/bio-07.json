@@ -414,7 +414,10 @@
       "tier": "0",
       "role": "糖枫原木，可加工为木板与燃料",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:log_maple"
+      ]
     },
     {
       "file": "content-supplement",
@@ -429,7 +432,10 @@
       "tier": "0",
       "role": "糖枫树叶；被授粉后下次收获掉落混合树苗",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:leaves_maple"
+      ]
     },
     {
       "file": "content-supplement",
@@ -462,7 +468,10 @@
       "tier": "0",
       "role": "巨杉原木，一棵出材量约为原生木的 3 倍；提议",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:log_giant"
+      ]
     },
     {
       "file": "content-supplement",
@@ -477,7 +486,10 @@
       "tier": "0",
       "role": "巨杉树叶；被授粉后下次收获掉落混合树苗",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:leaves_giant"
+      ]
     },
     {
       "file": "content-supplement",
@@ -492,7 +504,10 @@
       "tier": "0",
       "role": "野外成树，装汁嘴可取枫汁，掉落树苗；凉至温区域的起始来源",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:wild_maple"
+      ]
     },
     {
       "file": "content-supplement",
@@ -507,7 +522,10 @@
       "tier": "0",
       "role": "野外成树，稀有，掉落树苗与大量原木；寒至凉的湿润区",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:wild_giant_tree"
+      ]
     },
     {
       "file": "content-supplement",
@@ -522,7 +540,10 @@
       "tier": "0",
       "role": "洞穴与阴暗处的野外方块，采得 2 个菇，采后 12 分钟再长；可用移栽铲挖回",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:wild_mushroom_patch"
+      ]
     },
     {
       "file": "content-supplement",
@@ -537,7 +558,10 @@
       "tier": "0",
       "role": "草地野外方块，采得 2 份香草叶，采后 10 分钟再长；可用移栽铲挖回",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:wild_herb_patch"
+      ]
     },
     {
       "file": "content-supplement",
@@ -552,7 +576,10 @@
       "tier": "0",
       "role": "装在糖枫原木侧面的方块，每 10 分钟渗出 1/4 份枫汁，存入自带 1 份容量，可接管；提议",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:sap_tap"
+      ]
     },
     {
       "file": "content-supplement",
@@ -618,7 +645,10 @@
       "tier": "0",
       "role": "手工容器，存 4 份水，只在下雨时进水；无水源的起始区域的早期水来源；提议",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:rain_catcher"
+      ]
     },
     {
       "file": "content-supplement",
@@ -633,7 +663,10 @@
       "tier": "1",
       "role": "养分库存上限 200 点的耕地，由农田加肥沃土配方升级；提议",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:farmland_rich"
+      ]
     },
     {
       "file": "content-supplement",
@@ -720,7 +753,10 @@
       "tier": "2",
       "role": "农场管理器的物品进出口：输入种子、肥料，输出收获物；对应设计篇“输出格”",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:farm_port_item_t2"
+      ]
     },
     {
       "file": "content-supplement",
@@ -735,7 +771,10 @@
       "tier": "2",
       "role": "农场管理器的流体输入口：输入水",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:farm_port_fluid_t2"
+      ]
     },
     {
       "file": "content-supplement",
@@ -750,7 +789,10 @@
       "tier": "0",
       "role": "手工方块：放入草、香草叶、辣椒，按时间晾成草料、香草料、辣椒料；不耗能",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:drying_rack"
+      ]
     },
     {
       "file": "content-supplement",
@@ -888,7 +930,10 @@
       "tier": "0",
       "role": "蜂蜡加纤维制成的照明方块，亮度 8，可被 12 色染料染色，不耗能",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:candle"
+      ]
     },
     {
       "file": "content-supplement",
@@ -903,7 +948,10 @@
       "tier": "0",
       "role": "纯装饰方块，用纤维编成，不具蜂箱功能",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:skep"
+      ]
     },
     {
       "file": "content-supplement",
@@ -948,7 +996,10 @@
       "tier": "0",
       "role": "放在水中的方块，每 10 分钟得 1 条鲜鱼，上限 4 条待取；提议",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:fish_trap"
+      ]
     },
     {
       "file": "content-supplement",
@@ -963,7 +1014,10 @@
       "tier": "1",
       "role": "围出 3×3 水域，吃 1/4 份谷物或草料，每 6 分钟产 1 条鲜鱼；提议",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:fish_pond_t1"
+      ]
     },
     {
       "file": "content-supplement",
@@ -1137,7 +1191,10 @@
       "tier": "0",
       "role": "手工设备：把绒毛、棉絮、纤维纺成纱线，不耗能",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:spinner"
+      ]
     },
     {
       "file": "content-supplement",
@@ -1152,7 +1209,10 @@
       "tier": "0",
       "role": "手工设备：把纱线织成布",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:loom"
+      ]
     },
     {
       "file": "content-supplement",
@@ -1248,7 +1308,10 @@
       "tier": "0",
       "role": "连接灶台与炊具位的台面方块，计入 32 个方块上限，无其他功能",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:kitchen_counter"
+      ]
     },
     {
       "file": "content-supplement",
@@ -1263,7 +1326,10 @@
       "tier": "1",
       "role": "放入一道已做好的菜（最多 4 份），邻近玩家各取一份；每人各自计入饮食多样；提议",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:feast_table"
+      ]
     },
     {
       "file": "content-supplement",

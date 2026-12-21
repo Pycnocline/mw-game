@@ -731,7 +731,10 @@
       "tier": "0",
       "role": "纯装饰方块，摆在作物架旁，不影响杂交与产出",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:trellis"
+      ]
     },
     {
       "file": "content-supplement",

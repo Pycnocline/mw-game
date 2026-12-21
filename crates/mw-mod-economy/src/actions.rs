@@ -38,7 +38,7 @@ impl Pocket {
 }
 // 用固定签发键避免与外部提交的普通事件号碰撞。
 pub(super) fn reserved(key: &str) -> Result<bool, String> {
-    Ok(parse::<u64>(key)? >= u64::MAX - 1)
+    Ok(parse::<u64>(key)? >= crate::later::INTERNAL_BASE)
 }
 impl EconomySystem {
     pub(super) fn goals(&self) -> BTreeMap<String, (u32, Option<u64>, bool)> {
@@ -56,6 +56,13 @@ impl EconomySystem {
                     (self.book.progress(id), self.book.team_done(id), claimed),
                 )
             })
+            .collect()
+    }
+    pub(super) fn later_goals(&self) -> BTreeMap<String, (u32, Option<u64>)> {
+        let b = &self.later.board;
+        crate::rules_later::later_tasks()
+            .iter()
+            .map(|t| (t.id.clone(), (b.progress(&t.id), b.done_by(&t.id))))
             .collect()
     }
     pub(super) fn player_views(&self) -> BTreeMap<u64, PlayerView> {

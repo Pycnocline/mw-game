@@ -7,14 +7,23 @@
 //! `base:gear_rack`，命令为 `place x y z`、`melt x y z 材料 份数`、
 //! `assemble x y z 形状 刃 柄 箍`、`mine x y z 等级 硬度`、`repair x y z 份数`、
 //! `unequip x y z`、`fill x y z 罐号 液体 毫升` 和 `refuel x y z 罐号`。
+//!
+//! 随身工具另有 `tool_mod 编号 haste|reinforce 等级`（或 `timber`）、`kit_use 编号 游戏日`、
+//! `tool_dig 编号 硬度等级 方块值`、`tool_attack 编号 基础伤害`、`dummy_hit 木桩 编号 基础伤害`、
+//! `tool_ore 编号 矿石 熔炼产物|-`、`trinket_equip 饰品`、`trinket_unequip 饰品`；
+//! 材料特性（坚韧、轻巧、自愈、锋利、导热）按刃部材料自动生效，自愈随游戏时间结算。
 #![warn(missing_docs)]
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod cmd_ext;
 mod codec;
+mod codec_ext;
 mod commands;
+mod extra;
 mod forge;
 mod model;
+mod outfit;
 mod persist;
 mod rack;
 pub use rack::{GearView, RackSnapshot, RACK_ID};
@@ -22,7 +31,7 @@ mod system;
 
 use mw_runtime::{BuildError, Builder, Module};
 
-pub use model::{BagView, GearSnapshot, LampView, ToolEvent, ToolView};
+pub use model::{BagView, DummyView, GearSnapshot, LampView, ToolEvent, ToolView, TrinketView};
 pub use mw_gear::Shape;
 pub use mw_wear::{BagTier, Darkness, Dir};
 pub use system::GearSystem;

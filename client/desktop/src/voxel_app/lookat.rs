@@ -23,10 +23,11 @@ impl Play {
         let eye = out.camera.eye.to_array();
         let dir = self.game.player().look.direction().to_array();
         let reach = out.target.map_or(6.0, |h| h.distance);
+        let held = self.vui.ui.with_survival(|s| mw_play::held_mining_tool(s));
         let info = self
             .game
             .look_drop(eye, dir, reach, expand)
-            .or_else(|| self.game.look_info(out.target, expand))?;
+            .or_else(|| self.game.look_info_held(out.target, expand, held))?;
         Some(LookCard {
             icon: info.icon.map(ItemId),
             lines: info.lines,

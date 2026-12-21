@@ -91,6 +91,7 @@ mod life_run;
 mod look_extra;
 #[cfg(feature = "factory")]
 mod look_factory;
+mod look_harvest;
 mod look_info;
 #[cfg(feature = "factory")]
 mod look_power;
@@ -168,7 +169,7 @@ pub use chests::{Chest, ChestStack, Chests, SharedChest, CHEST_SLOTS};
 pub use conduits::{Conduits, LabelerAction};
 #[cfg(feature = "factory")]
 pub use containers::Containers;
-pub use creative::is_weapon;
+pub use creative::{held_mining_tool, is_weapon};
 pub use debug_probe::{unpack_light, LightLevels};
 pub use doors::{break_door_partner, cleanup_orphaned_doors, place_door, toggle_door, DoorIds};
 pub use dropped::Dropped;

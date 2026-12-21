@@ -11,6 +11,13 @@
 //! `spawn_state 计数 时刻` 直接设置刷怪计数与时刻（宿主刷怪失败仍要消耗序号）。
 //! `despawn id` 移出已不在世的敌人，不计击倒数。
 //! `mode regen_on_hit 0|1` 为 1 时，再生只在受击时结算，不再每整秒结算。
+//!
+//! 工具与装备后期命令（见 [`later`]）：`trait 生物名 特性` 给一种生物取变种特性；
+//! `spawn_biome id 名 x y z 序号 距离 时刻 地区 区域档位` 刷怪并叠特性与地区变种；
+//! `guard id 种类 x y z`、`unguard id`、`dig 方块 x y z 时刻`、`angry id 时刻` 走守护生物转敌对；
+//! `join 玩家 时刻`、`strike 玩家 时刻`、`may_target 玩家 时刻` 为新手保护；
+//! `rig x y z 等级 容量`、`rig_up`、`rig_expander`、`rig_target`、`rig_charge` 操作后期守卫塔；
+//! `snare x y z`、`rearm x y z` 操作捕兽夹；`take_loot` 清空已读走的掉落。
 #![warn(missing_docs)]
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
@@ -19,6 +26,9 @@ pub use manifest::MANIFEST;
 mod codec;
 mod commands;
 pub mod host;
+pub mod later;
+mod later_cmds;
+mod later_codec;
 use mw_combat::{
     can_spawn_hostile, elite_roll, judge, pick_affixes, Affix, Elite, Fighter, MobTable, Target,
     Turret, TurretStatus, MOBS_JSON,
@@ -70,6 +80,10 @@ pub struct Hostile {
     pub fighter: Fighter,
     /// 最近一次攻击玩家的时刻（毫秒）。
     pub last_attack_ms: u64,
+    /// 所属生物取到的变种特性。
+    pub trait_: Option<mw_combat::tools_mob_variants_later::Trait>,
+    /// 刷出时所在的地区变种。
+    pub biome: Option<mw_combat::tools_mob_variants_later::Biome>,
 }
 /// 炮塔实际命中的伤害通知，不承担再次扣除生命的职责。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -102,6 +116,8 @@ pub struct CombatSnapshot {
     pub last_spawn_ms: u64,
     /// 再生只在受击时结算，不再每整秒结算。
     pub regen_on_hit: bool,
+    /// 工具与装备后期规则的状态。
+    pub later: later::Later,
 }
 /// 战斗系统本体。单机宿主直接持有它并通过 [`System::command`] 发命令；联机由 [`CombatModule`] 装配。
 pub struct CombatSystem {
@@ -128,7 +144,7 @@ impl CombatSnapshot {
     fn wake(&self) -> Wake {
         self.due_ms.map_or(Wake::Idle, Wake::At)
     }
-    fn damage(&mut self, id: u64, n: u32, regen: bool) -> (u32, bool) {
+    fn damage(&mut self, table: &MobTable, id: u64, n: u32, regen: bool) -> (u32, bool) {
         let target = self.enemies.get_mut(&id).expect("索敌结果仍存活");
         let loss = n.min(target.fighter.hp);
         target.fighter.hp -= loss;
@@ -138,7 +154,9 @@ impl CombatSnapshot {
             f.hp = f.hp.saturating_add(f.regen_per_s).min(f.max_hp);
         }
         if killed {
-            self.enemies.remove(&id);
+            if let Some(e) = self.enemies.remove(&id) {
+                self.later.drop_loot(table, id, &e.kind, e.pos);
+            }
             self.kills = self.kills.saturating_add(1);
         }
         (loss, killed)
@@ -170,7 +188,7 @@ impl System for CombatSystem {
         let due = now.checked_add(1000).ok_or("战斗时钟溢出")?;
         let n = self.apply(std::str::from_utf8(bytes).map_err(|_| "战斗命令须为 UTF-8")?)?;
         let s = &mut self.state;
-        if (!s.enemies.is_empty() && !s.towers.is_empty()) || s.needs_regen() {
+        if (!s.enemies.is_empty() && (!s.towers.is_empty() || s.later.armed())) || s.needs_regen() {
             s.due_ms.get_or_insert(due);
         }
         Ok(n.to_le_bytes().to_vec())
@@ -194,7 +212,7 @@ impl System for CombatSystem {
                 .unwrap()
                 .tick(1000, origin, &targets);
             for shot in shots {
-                let (damage, killed) = s.damage(shot.target, shot.damage, false);
+                let (damage, killed) = s.damage(&self.table, shot.target, shot.damage, false);
                 if killed {
                     targets.retain(|t| t.id != shot.target);
                 }
@@ -207,12 +225,15 @@ impl System for CombatSystem {
                 });
             }
         }
+        self.tick_later(ctx);
+        let s = &mut self.state;
         if !s.regen_on_hit {
             for enemy in s.enemies.values_mut() {
                 enemy.fighter.second(0);
             }
         }
         s.due_ms = if s.needs_regen()
+            || s.later.firing(!s.enemies.is_empty())
             || s.towers
                 .values()
                 .any(|t| t.status() == TurretStatus::Firing)
@@ -228,7 +249,7 @@ impl System for CombatSystem {
         self.state.clone()
     }
     fn version(&self) -> u32 {
-        2
+        3
     }
     fn save(&self) -> Vec<u8> {
         self.encode()

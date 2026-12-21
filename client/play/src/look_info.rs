@@ -21,10 +21,20 @@ impl VoxelGame {
     /// 准星指着的方块的信息；没有目标或区块没加载返回 `None`。
     /// `expand` 为真（按住 Shift）时多给详细行。只读，不影响任何结算。
     pub fn look_info(&mut self, hit: Option<Hit>, expand: bool) -> Option<LookInfo> {
+        self.look_info_held(hit, expand, None)
+    }
+
+    /// 同 [`Self::look_info`]，另给手持的挖掘工具，用来显示采集需求是否满足。
+    pub fn look_info_held(
+        &mut self,
+        hit: Option<Hit>,
+        expand: bool,
+        held: Option<mw_world::MiningTool>,
+    ) -> Option<LookInfo> {
         let hit = hit?;
         let pos = BlockPos::new(hit.cell.x, hit.cell.y, hit.cell.z);
         let block = self.block(pos)?;
-        let (id, break_ms, flags) = {
+        let (id, break_ms, flags, harvest) = {
             let reg = self.registry();
             let def = reg.def(block)?;
             let flags = block_flags(
@@ -33,7 +43,7 @@ impl VoxelGame {
                 reg.is_usable(block),
                 reg.is_liquid(block),
             );
-            (def.name.clone(), def.break_ms, flags)
+            (def.name.clone(), def.break_ms, flags, def.harvest)
         };
         let item = self.bindings().item_of(block);
         let items = &self.dim.simulation.state().base.items;
@@ -44,6 +54,7 @@ impl VoxelGame {
             LookLine::detail(mining_line(break_ms)),
             LookLine::detail(flags),
         ];
+        rows.extend(crate::look_harvest::harvest_line(harvest, held));
         #[cfg(feature = "factory")]
         rows.extend(self.factory_machine_lines(pos, items));
         #[cfg(feature = "factory")]
@@ -227,5 +238,21 @@ mod tests {
         };
         let info = g.look_info(Some(hit), true).unwrap();
         assert_eq!(info.lines[1], "base:stone · 来源 base");
+        // 石头要镐：空手时提示缺工具，拿着镐则满足。
+        let need = g
+            .registry()
+            .harvest(g.registry().lookup("base:stone").unwrap());
+        let need = need.expect("石头有采集门槛");
+        let tool = |tier| mw_world::MiningTool {
+            kind: need.kind,
+            tier,
+            speed_pct: 100,
+        };
+        let bare = g.look_info_held(Some(hit), true, None).unwrap();
+        assert!(bare.lines.iter().any(|l| l.contains("当前没拿工具")));
+        let armed = g
+            .look_info_held(Some(hit), true, Some(tool(need.min_tier)))
+            .unwrap();
+        assert!(armed.lines.iter().any(|l| l.contains("采集：已满足")));
     }
 }

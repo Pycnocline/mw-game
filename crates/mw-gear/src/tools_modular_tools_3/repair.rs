@@ -27,6 +27,18 @@ pub struct KitLedger {
 }
 
 impl KitLedger {
+    /// 全部台账条目 `(工具编号, 游戏日, 当日次数)`，按工具编号升序，存档用。
+    pub fn entries(&self) -> Vec<(u64, u64, u32)> {
+        self.used.iter().map(|(&t, &(d, n))| (t, d, n)).collect()
+    }
+
+    /// 由存档条目还原。
+    pub fn from_entries(entries: &[(u64, u64, u32)]) -> Self {
+        Self {
+            used: entries.iter().map(|&(t, d, n)| (t, (d, n))).collect(),
+        }
+    }
+
     /// 今天对该工具还能用几次。
     pub fn left(&self, tool_id: u64, day: u64) -> u32 {
         match self.used.get(&tool_id) {

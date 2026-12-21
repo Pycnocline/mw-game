@@ -24,6 +24,7 @@ pub struct EconomySystem {
     pub(crate) total_bags_issued: u64,
     pub(crate) total_bags_opened: u64,
     pub(crate) awarded_ids: Vec<String>,
+    pub(crate) later: crate::later::LaterState,
     pub(crate) dirty: bool,
     pub(crate) queued_bought: Vec<ExchangeBought>,
     pub(crate) queued_issued: Vec<BagIssued>,
@@ -73,6 +74,7 @@ impl EconomySystem {
             total_bags_issued: 0,
             total_bags_opened: 0,
             awarded_ids: Vec::new(),
+            later: Default::default(),
             dirty: false,
             queued_bought: Vec::new(),
             queued_issued: Vec::new(),
@@ -157,6 +159,12 @@ impl System for EconomySystem {
             ["bag_issue", id, ..] if crate::actions::reserved(id)? => {
                 return Err("任务签发序号已保留".into())
             }
+            [op, ..] if crate::later_host::is_op(op) => {
+                crate::later_host::exec(&mut next, who, &args)?
+            }
+            [op, ..] if crate::later_cmds::is_op(op) => {
+                crate::later_cmds::exec(&mut next, who, &args)?
+            }
             ["buy", player, _, _] | ["bag_open", player, _, _, _]
                 if who != 0 && player.parse::<u64>() != Ok(who) =>
             {
@@ -196,6 +204,9 @@ impl System for EconomySystem {
             total_bags_issued: self.total_bags_issued,
             total_bags_opened: self.total_bags_opened,
             trophy_count: self.awarded_ids.len(),
+            team_coins: self.later.team_coins,
+            unlocked_recipes: self.later.unlocked.clone(),
+            later_goals: self.later_goals(),
             accounts,
             players: self.player_views(),
             goals: self.goals(),

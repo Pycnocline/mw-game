@@ -14,5 +14,21 @@
       [{ "key": "strap", "count": 1, "weight": 1 }],
       [{ "key": "leather_pack", "count": 1, "weight": 1 }]
     ]
+  },
+  {
+    "tier": 3,
+    "groups": [
+      [{ "key": "torch", "count": 2, "weight": 1 }],
+      [{ "key": "coal", "count": 2, "weight": 1 }],
+      [{ "key": "pouch", "count": 2, "weight": 1 }]
+    ]
+  },
+  {
+    "tier": 4,
+    "groups": [
+      [{ "key": "charcoal", "count": 2, "weight": 1 }],
+      [{ "key": "strap", "count": 2, "weight": 1 }],
+      [{ "key": "leather_pack", "count": 2, "weight": 1 }]
+    ]
   }
 ]

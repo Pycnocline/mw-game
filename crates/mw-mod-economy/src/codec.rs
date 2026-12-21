@@ -58,6 +58,7 @@ pub(crate) fn save_state(sys: &EconomySystem) -> Vec<u8> {
         w.str(&ev.id).u64(ev.player).u32(ev.day);
     }
     sys.write_guidance(&mut w);
+    crate::later_codec::write(&sys.later, &mut w);
     w.finish()
 }
 
@@ -160,6 +161,7 @@ pub(crate) fn restore_state(
         });
     }
     let (book, pockets) = crate::persist::read_guidance(&mut r, &issuer)?;
+    let later = crate::later_codec::read(&mut r)?;
     if !r.is_empty() {
         return Err("经济存档存在多余字节".into());
     }
@@ -177,6 +179,7 @@ pub(crate) fn restore_state(
         total_bags_issued,
         total_bags_opened,
         awarded_ids,
+        later,
         dirty: dirty_flag == 1,
         queued_bought,
         queued_issued,

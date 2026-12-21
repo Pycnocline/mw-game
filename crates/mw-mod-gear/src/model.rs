@@ -31,6 +31,12 @@ pub struct ToolView {
     pub wear: u32,
     /// 是否已损坏。
     pub broken: bool,
+    /// 加速改装件的效率加成百分比（同类取最高）。
+    pub haste_percent: u32,
+    /// 加固改装件的耐久加成百分比（同类取最高）。
+    pub reinforce_percent: u32,
+    /// 是否装有伐木改装件。
+    pub timber: bool,
 }
 
 /// 单个扩展背包的只读视图。
@@ -63,6 +69,30 @@ pub struct LampView {
     pub energy_used: u64,
 }
 
+/// 饰品栏的只读视图。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TrinketView {
+    /// 已戴饰品的标识。
+    pub worn: Vec<String>,
+    /// 被同类更高数值覆盖、不生效的饰品标识。
+    pub covered: Vec<String>,
+    /// 各效果类生效的数值（同类只取最高），按效果类名升序。
+    pub effects: Vec<(String, u32)>,
+}
+
+/// 训练木桩的只读视图。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DummyView {
+    /// 木桩编号。
+    pub id: u32,
+    /// 最近一次伤害，没挨过打为 `None`。
+    pub last_hit: Option<u32>,
+    /// 快照时刻前 1 秒内的伤害总和。
+    pub damage_per_second: u32,
+    /// 累计伤害。
+    pub total_damage: u64,
+}
+
 /// 工具、背包与照明系统可跨线程读取的只读快照。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GearSnapshot {
@@ -88,6 +118,10 @@ pub struct GearSnapshot {
     pub bags: Vec<BagView>,
     /// 全部灯具视图，按编号升序。
     pub lamps: Vec<LampView>,
+    /// 饰品栏当前状态。
+    pub trinkets: TrinketView,
+    /// 训练木桩，按编号升序。
+    pub dummies: Vec<DummyView>,
 }
 
 impl Default for GearSnapshot {
@@ -104,6 +138,8 @@ impl Default for GearSnapshot {
             tools: Vec::new(),
             bags: Vec::new(),
             lamps: Vec::new(),
+            trinkets: TrinketView::default(),
+            dummies: Vec::new(),
         }
     }
 }

@@ -76,11 +76,7 @@ pub(crate) fn exec_cmd(
             if times == 0 {
                 return Err("兑换次数必须大于 0".into());
             }
-            let (acc, stage) = sys.accounts.get_mut(&player).ok_or("玩家尚未建账")?;
-            let (item, count) = sys
-                .exchange
-                .buy(acc, &entry_id, times, *stage, sys.day)
-                .map_err(|e| format!("兑换失败：{e:?}"))?;
+            let (item, count) = crate::later::buy(sys, player, &entry_id, times)?;
             sys.pockets
                 .entry(player)
                 .or_default()

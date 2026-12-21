@@ -11,8 +11,13 @@
 
 mod actions;
 mod codec;
+mod later;
+mod later_cmds;
+mod later_codec;
+mod later_host;
 mod persist;
 mod rules;
+mod rules_later;
 pub use actions::PlayerView;
 const CHALLENGE: &str = "base:trophy_challenge_low_energy";
 mod commands;
@@ -53,6 +58,8 @@ impl Module for EconomyModule {
             [
                 "base:reward_bag_1",
                 "base:reward_bag_2",
+                "base:reward_bag_3",
+                "base:reward_bag_4",
                 "base:trophy_first_crusher",
                 CHALLENGE,
             ]

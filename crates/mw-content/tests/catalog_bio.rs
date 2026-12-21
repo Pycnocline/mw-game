@@ -193,7 +193,7 @@ fn sample_8_batches_stand_alone() {
     }
 }
 
-/// 已存在的生物类标识：三项早先登记的，加上 14 个后期分组里已接线的物品条目。
+/// 已存在的生物类标识：三项早先登记的，加上 14 个后期分组里已接线的物品条目，以及场地与机器两个后期分组的 54 个方块条目（23 + 31，占位整格方块）。
 fn expected_existing() -> BTreeSet<&'static str> {
     let mut out = BTreeSet::from([
         "base:fiber",
@@ -205,7 +205,11 @@ fn expected_existing() -> BTreeSet<&'static str> {
         .filter(|g| g.name.starts_with("bio-cls-"))
     {
         let shard = mw_content::shard::load_shard(g.json).unwrap();
-        for e in shard.entries.into_iter().filter(|e| e.kind == "item") {
+        for e in shard
+            .entries
+            .into_iter()
+            .filter(|e| e.kind == "item" || e.kind == "block")
+        {
             out.insert(Box::leak(e.id.into_boxed_str()));
         }
     }

@@ -246,3 +246,19 @@ fn training_dummy_reports_each_hit_and_damage_per_second_without_dying() {
     assert_eq!(e["fields"]["takes_damage"], false);
     assert_eq!(e["fields"]["retaliates"], false);
 }
+
+#[test]
+fn tough_spend_n_matches_repeated_spend() {
+    // 坚韧：每第 4 次不扣。从第 0 次起连记 10 次，第 4、8 次免扣，共扣 8。
+    let tough = [Trait::Tough];
+    let mut c = ToughCounter::default();
+    assert_eq!(c.spend_n(&tough, 10), 8);
+    assert_eq!(c.uses(), 10);
+    // 再记 2 次：第 11、12 次，第 12 次免扣，扣 1。
+    assert_eq!(c.spend_n(&tough, 2), 1);
+    assert_eq!(ToughCounter::from_uses(c.uses()), c);
+    // 没有坚韧特性：原样扣、不计数。
+    let mut plain = ToughCounter::default();
+    assert_eq!(plain.spend_n(&[], 7), 7);
+    assert_eq!(plain.uses(), 0);
+}

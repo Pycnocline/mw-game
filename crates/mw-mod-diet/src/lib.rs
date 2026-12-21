@@ -10,6 +10,7 @@
 mod codec;
 mod meals;
 mod menu;
+mod menu_later;
 mod player;
 pub use player::{category, level_key, level_of, Nutrition, PlayerDiet};
 mod commands;

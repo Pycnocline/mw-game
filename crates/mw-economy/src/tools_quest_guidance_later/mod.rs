@@ -12,6 +12,7 @@ pub use prereq::*;
 pub use reward::*;
 pub use station::*;
 
+use crate::DataError;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 后期六种任务类型，键名即 `base:quest_task_<键名>` 的后缀。
@@ -168,7 +169,48 @@ pub struct TaskBoard {
     seen: BTreeSet<u64>,
 }
 
+/// 任务账本的可存档内容：完成者、进度、已领取（任务，领取者）与已处理的事件号。
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct BoardParts {
+    /// 任务完成者。
+    pub done: BTreeMap<String, u64>,
+    /// 任务进度。
+    pub progress: BTreeMap<String, u32>,
+    /// 已领取（领取者为 0 表示全队一份）。
+    pub claimed: BTreeSet<(String, u64)>,
+    /// 已处理过的事件号。
+    pub seen: BTreeSet<u64>,
+}
+
 impl TaskBoard {
+    /// 取出可存档内容。
+    pub fn parts(&self) -> BoardParts {
+        BoardParts {
+            done: self.done.clone(),
+            progress: self.progress.clone(),
+            claimed: self.claimed.clone(),
+            seen: self.seen.clone(),
+        }
+    }
+
+    /// 由存档内容重建；已领取的任务必须已完成，完成的任务必须有进度。
+    pub fn from_parts(p: BoardParts) -> Result<Self, DataError> {
+        let claimed_ok = p.claimed.iter().all(|(id, _)| p.done.contains_key(id));
+        let done_ok = p
+            .done
+            .keys()
+            .all(|id| p.progress.get(id).is_some_and(|n| *n > 0));
+        if !claimed_ok || !done_ok {
+            return Err(DataError("任务账本记录互相矛盾".into()));
+        }
+        Ok(Self {
+            done: p.done,
+            progress: p.progress,
+            claimed: p.claimed,
+            seen: p.seen,
+        })
+    }
+
     /// 记录一个事件，返回本次新完成的任务标识。未满足前置的任务不累计进度。
     pub fn apply(
         &mut self,

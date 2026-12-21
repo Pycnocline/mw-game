@@ -85,10 +85,10 @@ fn legacy_combat_state_imports_losslessly_and_resaves_in_the_new_layout() {
         .unwrap()
         .unwrap();
     let mut r = Reader::new(&bytes);
-    assert_eq!(r.u32().unwrap(), 2, "保存后只剩新布局");
+    assert_eq!(r.u32().unwrap(), 3, "保存后只剩新布局");
     let sys = CombatSystem::new(404)
         .unwrap()
-        .restore(2, r.bytes().unwrap())
+        .restore(3, r.bytes().unwrap())
         .unwrap();
     let v = sys.view();
     assert_eq!((v.spawn_counter, v.last_spawn_ms), (7, 35_000));

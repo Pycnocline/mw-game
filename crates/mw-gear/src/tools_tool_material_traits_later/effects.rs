@@ -30,6 +30,27 @@ impl ToughCounter {
             1
         }
     }
+
+    /// 连记 `n` 次耗耐久，返回实际扣的总点数；等于逐次调用 [`ToughCounter::spend`] 的和。
+    pub fn spend_n(&mut self, traits: &[Trait], n: u32) -> u32 {
+        if !traits.contains(&Trait::Tough) {
+            return n;
+        }
+        let before = self.uses;
+        self.uses = self.uses.wrapping_add(n);
+        let free = self.uses / TOUGH_FREE_EVERY - before / TOUGH_FREE_EVERY;
+        n - free
+    }
+
+    /// 已累计的耗耐久次数，存档用。
+    pub fn uses(&self) -> u32 {
+        self.uses
+    }
+
+    /// 由存档的累计次数还原。
+    pub fn from_uses(uses: u32) -> Self {
+        Self { uses }
+    }
 }
 
 /// 轻巧：效率 +1。
@@ -65,6 +86,16 @@ pub struct RegenClock {
 }
 
 impl RegenClock {
+    /// 当前累计的毫秒（不足 60 秒的零头），存档用。
+    pub fn acc_ms(&self) -> u64 {
+        self.acc_ms
+    }
+
+    /// 由存档的累计毫秒还原。
+    pub fn from_acc_ms(acc_ms: u64) -> Self {
+        Self { acc_ms }
+    }
+
     /// 推进 `dt_ms` 毫秒，返回实际减少的磨损（不会减到负数，已满时不积攒）。
     pub fn advance(&mut self, traits: &[Trait], dt_ms: u64, wear: &mut u32) -> u32 {
         if !traits.contains(&Trait::Regen) {

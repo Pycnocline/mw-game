@@ -10,6 +10,9 @@
 
 mod codec;
 mod command;
+mod later;
+use mw_gates::world_gate_network_later::GateSignal;
+use mw_gates::world_gated_realm_later::{Entrance, RecordPanel};
 use mw_gates::{
     Address, AddressBook, Ends, Link, LinkPhase, Rules, Trial, TrialProgress, TrialState,
 };
@@ -55,6 +58,12 @@ pub enum GateEvent {
     Settled(LinkPhase),
     /// 一个区域首次永久解封。
     Unlocked(u8),
+    /// 门信号口输出：通道开启、来电或关闭。
+    Signal(GateSignal),
+    /// 首个封印区解封奖杯。
+    FirstUnseal,
+    /// 六区全部解封奖杯，附各区解封时刻（按区编号）。
+    AllUnsealed([u64; 6]),
 }
 
 /// 当前世界的门网络和生产试炼进度。
@@ -72,6 +81,10 @@ pub struct GatesSnapshot {
     pub passages: BTreeMap<u64, Address>,
     /// 各区窗口内累计、是否解封及供奉产出。
     pub trials: BTreeMap<u8, (TrialProgress, u64)>,
+    /// 各区试炼窗口内累计量的历史最高值，只升不降。
+    pub records: BTreeMap<u8, u32>,
+    /// 封印区入口是否已被激活件永久开启。
+    pub entrance_open: bool,
 }
 
 #[derive(Default)]
@@ -85,21 +98,34 @@ struct Gates {
     expiry: BTreeSet<(u64, u8)>,
     unlocked: BTreeSet<u8>,
     notify: Option<u64>,
+    last_phase: Option<LinkPhase>,
+    sig_at: Option<u64>,
+    records: BTreeMap<u8, RecordPanel>,
+    entrance: Entrance,
 }
 
 impl Gates {
     fn next(&self) -> Wake {
-        [self.due, self.expiry.first().map(|p| p.0), self.notify]
-            .into_iter()
-            .flatten()
-            .min()
-            .map_or(Wake::Idle, Wake::At)
+        [
+            self.due,
+            self.expiry.first().map(|p| p.0),
+            self.notify,
+            self.sig_at,
+        ]
+        .into_iter()
+        .flatten()
+        .min()
+        .map_or(Wake::Idle, Wake::At)
     }
     fn update_trial(&mut self, zone: u8, now: u64, n: u32) -> Result<TrialProgress, String> {
         let t = Trial::for_zone(zone).ok_or("区域无效")?;
         let state = self.trials.entry(zone).or_default();
         let progress = state.try_deliver(&t, now, n)?;
         self.view.trials.insert(zone, (progress, state.refined()));
+        self.records
+            .entry(zone)
+            .or_default()
+            .observe(progress.in_window);
         Ok(progress)
     }
 }
@@ -122,10 +148,13 @@ impl System for Gates {
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
         let now = ctx.now_ms();
         if self.notify.is_some_and(|t| t <= now) {
-            for zone in std::mem::take(&mut self.unlocked) {
-                ctx.emit(GateEvent::Unlocked(zone));
-            }
+            self.announce_unlocks(ctx);
             self.notify = None;
+        }
+        if self.sig_at.is_some_and(|t| t <= now) {
+            self.sig_at = None;
+            self.emit_signal(ctx);
+            ctx.changed();
         }
         if self.due.is_some_and(|t| t <= now) {
             self.due = None;
@@ -140,6 +169,7 @@ impl System for Gates {
                     self.due = now.checked_add(1000);
                 }
                 ctx.emit(GateEvent::Settled(link.phase()));
+                self.emit_signal(ctx);
                 ctx.changed();
             }
         }
@@ -162,6 +192,8 @@ impl System for Gates {
     fn snapshot(&self) -> GatesSnapshot {
         let mut v = self.view.clone();
         v.link = self.link.as_ref().map(|l| (l.target(), l.phase()));
+        v.records = self.records.iter().map(|(z, r)| (*z, r.best())).collect();
+        v.entrance_open = self.entrance.is_open();
         v
     }
     fn save(&self) -> Vec<u8> {

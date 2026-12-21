@@ -1,7 +1,7 @@
 //! 战斗命令文本的解析与执行。
 use super::*;
 
-fn num<T: std::str::FromStr>(s: &str) -> Result<T, String> {
+pub(crate) fn num<T: std::str::FromStr>(s: &str) -> Result<T, String> {
     s.parse().map_err(|_| "数值无效".into())
 }
 fn affix(code: u8) -> Result<Affix, String> {
@@ -43,6 +43,8 @@ impl CombatSystem {
                     regen_per_s,
                 },
                 last_attack_ms: 0,
+                trait_: None,
+                biome: None,
             },
         );
     }
@@ -163,9 +165,12 @@ impl CombatSystem {
                     return Err("伤害不能为零".into());
                 }
                 self.state.enemies.get(&id).ok_or("敌人不存在")?;
-                Ok(self.state.damage(id, n, self.state.regen_on_hit).0)
+                Ok(self
+                    .state
+                    .damage(&self.table, id, n, self.state.regen_on_hit)
+                    .0)
             }
-            _ => Err("战斗命令无效".into()),
+            _ => self.apply_later(&words),
         }
     }
 }

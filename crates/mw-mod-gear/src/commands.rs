@@ -1,10 +1,11 @@
 //! 装备、背包与照明系统运行时命令解析与执行。
 
+use crate::extra::ToolExtra;
 use crate::system::{GearSystem, LampEntry, ToolEvent};
 use mw_gear::{Shape, ToolParts, ToolState};
 use mw_wear::{set_darkness, Bag, BagTier, Cell, Darkness, Dir, Lamp};
 
-fn next_num<T: std::str::FromStr>(
+pub(crate) fn next_num<T: std::str::FromStr>(
     parts: &mut std::str::SplitAsciiWhitespace<'_>,
     name: &str,
 ) -> Result<T, String> {
@@ -14,7 +15,7 @@ fn next_num<T: std::str::FromStr>(
         .ok_or_else(|| format!("参数 {name} 缺失或非法"))
 }
 
-fn ensure_end(parts: &mut std::str::SplitAsciiWhitespace<'_>) -> Result<(), String> {
+pub(crate) fn ensure_end(parts: &mut std::str::SplitAsciiWhitespace<'_>) -> Result<(), String> {
     if parts.next().is_some() {
         return Err("命令包含多余参数".into());
     }
@@ -69,6 +70,7 @@ fn exec_tool(
                 return Err("工具部件材料不存在或不可作为握柄".into());
             }
             sys.tools.insert(id, ToolState::new(tool_parts));
+            sys.extras.insert(id, ToolExtra::default());
             sys.dirty = true;
             Ok(Vec::new())
         }
@@ -79,13 +81,20 @@ fn exec_tool(
             if wear == 0 {
                 return Err("磨损量必须大于 0".into());
             }
+            let (stats, traits) = sys.tool_stats(id)?;
+            let dur = stats.durability;
             let tool = sys.tools.get_mut(&id).ok_or("指定工具不存在")?;
-            let dur = tool
-                .parts
-                .stats(&sys.table)
-                .ok_or("工具材料数据无效")?
-                .durability;
-            let broken = tool.use_once(dur, wear);
+            // 坚韧：每 4 次耗耐久免扣 1 次；已损坏的工具不再磨损也不计次数。
+            let charged = if tool.is_broken(dur) {
+                0
+            } else {
+                sys.extras
+                    .entry(id)
+                    .or_default()
+                    .tough
+                    .spend_n(&traits, wear)
+            };
+            let broken = tool.use_once(dur, charged);
             let remaining = tool.remaining(dur);
             sys.dirty = true;
             sys.queued.push(ToolEvent {
@@ -102,12 +111,8 @@ fn exec_tool(
             if units == 0 {
                 return Err("修复材料份数必须大于 0".into());
             }
+            let dur = sys.tool_stats(id)?.0.durability;
             let tool = sys.tools.get_mut(&id).ok_or("指定工具不存在")?;
-            let dur = tool
-                .parts
-                .stats(&sys.table)
-                .ok_or("工具材料数据无效")?
-                .durability;
             let rep = tool.repair(dur, units);
             let remaining = tool.remaining(dur);
             let broken = tool.is_broken(dur);
@@ -200,6 +205,7 @@ pub(crate) fn exec_cmd(
     let result = match op {
         "tool_craft" | "tool_use" | "tool_repair" => exec_tool(sys, op, &mut parts),
         "bag_add" | "bag_upgrade" | "bag_filter" | "bag_absorb" => exec_bag(sys, op, &mut parts),
+        o if crate::cmd_ext::handles(o) => crate::cmd_ext::exec(sys, now_ms, o, &mut parts),
         "lamp_add" => {
             let id: u32 = next_num(&mut parts, "id")?;
             let tier: u8 = next_num(&mut parts, "tier")?;
