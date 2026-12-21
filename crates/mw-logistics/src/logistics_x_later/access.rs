@@ -55,6 +55,11 @@ impl Lock {
         true
     }
 
+    /// Authorised players, in grant order, for the owner's window.
+    pub fn players(&self) -> &[u32] {
+        &self.players
+    }
+
     /// Whether `actor` may insert and take.
     pub fn allows(&self, actor: Actor) -> bool {
         match actor {

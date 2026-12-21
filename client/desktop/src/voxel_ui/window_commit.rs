@@ -157,6 +157,14 @@ impl VoxelUi {
 
     /// 帧开头调用：把排队的动作交给游戏，并取走上一批的结果，被拒的写进诊断日志。
     pub(super) fn submit_staged(&mut self, game: &mut VoxelGame) {
+        if !self.local.online {
+            if let Some((pos, op)) = self.take_lock_cmd() {
+                self.local.staged.push(mw_play::Action::Container {
+                    pos: [pos.x, pos.y, pos.z],
+                    op,
+                });
+            }
+        }
         for action in self.local.staged.drain(..) {
             game.queue_action(action);
         }

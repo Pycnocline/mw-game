@@ -109,6 +109,7 @@ impl AuthorityState {
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("missing terrain snapshot")?
             .1;
+        host.bind_locks(&self.chests.containers.locks);
         host.sync_world(snap, &self.chunk_revs);
         Ok(())
     }

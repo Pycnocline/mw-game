@@ -8,6 +8,8 @@ pub trait ContainersRead {
     fn disposal(&self, _pos: [i32; 3]) -> Option<&crate::disposal::Disposal> {
         None
     }
+    /// 放置者与锁；没有记录时按未上锁处理。
+    fn access(&self, pos: [i32; 3]) -> Option<&crate::Access>;
     /// 该坐标的容器，没有则为 `None`。
     fn chest(&self, pos: [i32; 3]) -> Option<&Chest>;
     /// 该坐标的修订号。容器被清空移除后修订仍保留，同一坐标重建不会撞上旧预期。
@@ -19,6 +21,9 @@ pub trait ContainersRead {
 impl ContainersRead for Containers {
     fn disposal(&self, pos: [i32; 3]) -> Option<&crate::disposal::Disposal> {
         self.disposals.get(pos)
+    }
+    fn access(&self, pos: [i32; 3]) -> Option<&crate::Access> {
+        self.locks.get(pos).map(AsRef::as_ref)
     }
     fn chest(&self, pos: [i32; 3]) -> Option<&Chest> {
         self.get(pos)

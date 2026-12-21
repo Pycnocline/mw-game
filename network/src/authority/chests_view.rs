@@ -12,6 +12,7 @@ pub(super) struct ChestSnap {
     disposals: mw_mod_containers::disposal::Disposals,
     items: Arc<ItemRegistry>,
     chests: BTreeMap<[i32; 3], Chest>,
+    access: BTreeMap<[i32; 3], Arc<mw_mod_containers::Access>>,
     revs: BTreeMap<[i32; 3], u64>,
 }
 
@@ -21,6 +22,7 @@ impl ChestSnap {
             disposals: Default::default(),
             items: src.items().clone(),
             chests: BTreeMap::new(),
+            access: BTreeMap::new(),
             revs: BTreeMap::new(),
         };
         for &pos in cells {
@@ -28,6 +30,9 @@ impl ChestSnap {
                 out.chests.insert(pos, chest.clone());
             }
             out.disposals.set(pos, src.disposals.get(pos).cloned());
+            if let Some(row) = src.locks.get(pos) {
+                out.access.insert(pos, row.clone());
+            }
             out.revs.insert(pos, src.revision(pos));
         }
         out
@@ -53,6 +58,9 @@ impl ContainersRead for ChestSnap {
         self.disposals.get(pos)
     }
 
+    fn access(&self, pos: [i32; 3]) -> Option<&mw_mod_containers::Access> {
+        self.access.get(&pos).map(AsRef::as_ref)
+    }
     fn chest(&self, pos: [i32; 3]) -> Option<&Chest> {
         self.chests.get(&pos)
     }

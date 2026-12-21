@@ -51,6 +51,8 @@ pub struct Cell {
 
 /// 按世界坐标维护储罐及其组成的连柱。
 pub struct Tanks {
+    /// 与底座容器共享的设备权限，组装宿主时绑定一次。
+    pub ports: mw_logistics::logistics_x_later::Ports,
     kinds: Vec<(BlockId, u32)>,
     tanks: BTreeMap<BlockPos, Shared<Tank>>,
 }
@@ -59,6 +61,7 @@ impl Tanks {
     /// 从方块表提取本局可用的型号。
     pub fn new(registry: &dyn BlockRegistry) -> Self {
         Self {
+            ports: Default::default(),
             kinds: TANK_KINDS
                 .iter()
                 .filter_map(|&(name, cap)| registry.lookup(name).map(|b| (b, cap)))

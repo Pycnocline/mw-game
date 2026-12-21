@@ -9,6 +9,8 @@ use std::sync::Arc;
 /// 当前世界的全部箱子与遗物箱，按坐标索引。
 #[derive(Clone, Debug)]
 pub struct Containers {
+    /// 归属与锁，含没有物品格的罐。
+    pub locks: crate::Locks,
     items: Arc<ItemRegistry>,
     pub(crate) chests: BTreeMap<[i32; 3], Chest>,
     revs: BTreeMap<[i32; 3], u64>,
@@ -21,6 +23,7 @@ impl Containers {
     pub fn new(items: Arc<ItemRegistry>) -> Self {
         Self {
             items,
+            locks: Default::default(),
             chests: BTreeMap::new(),
             revs: BTreeMap::new(),
             disposals: Default::default(),
@@ -95,6 +98,13 @@ impl Containers {
 ///
 /// 差量中无法还原的格子（核对时已保证物品登记过，实际不会出现）保持原样，不丢物品。
 pub fn commit(state: &mut Containers, stage: ContainersStage, _now_ms: u64) {
+    if let Some((pos, next)) = stage.access {
+        state.locks.set(pos, next);
+        if !stage.writes.contains_key(&pos) {
+            let rev = state.revs.entry(pos).or_insert(0);
+            *rev = rev.saturating_add(1);
+        }
+    }
     for (pos, write) in stage.writes {
         match write {
             Write::Disposal(site) => state.disposals.set(pos, Some(site)),

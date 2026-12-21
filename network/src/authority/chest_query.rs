@@ -2,7 +2,7 @@
 //!
 //! 请求为标记、32 字节票据与三个小端 `i32` 坐标。鉴权先验票据与访问策略，再要求坐标所在区块
 //! 在该玩家的授权范围内，与读取该区块的场景同步一致。箱子内容用 `chests` v3 编码（只含这一个容器），
-//! 由持有物品表的客户端经 `Containers::decode` 解码，本层只搬运字节。
+//! 放置者另收 `LKW1` 前缀名单，由客户端经 `Access::window` 后再用 `Containers::decode` 解码。
 //! 回复固定为 `修订 u64 · 有无 u8 · 长度 u32 · 字节`：修订是该坐标的容器修订，
 //! 与 `Container` 命令的 `expect_rev` 同一计数；没有容器时有无为 0、长度为 0。该坐标是熔炉时内容是 `furnaces` v2 编码（只含这一座，燃烧状态已补算到查询时刻）。
 
@@ -125,10 +125,17 @@ pub(super) fn answer(
     ticket: &[u8; 32],
     pos: [i32; 3],
 ) -> Result<ChestSnapshot> {
-    st.grants
+    let (player, _) = st
+        .grants
         .authorize(ticket, super::command::chunk_of_block(&pos))
         .context("chest access denied")?;
-    st.chests.query(pos, st.world.now_ms())
+    let locks = &st.chests.containers.locks;
+    ensure!(locks.allows(pos, player.0), "容器已上锁");
+    let mut snap = st.chests.query(pos, st.world.now_ms())?;
+    if let Some(access) = locks.get(pos) {
+        snap.data = snap.data.map(|data| access.owner_window(data, player.0));
+    }
+    Ok(snap)
 }
 
 impl AuthorityService {

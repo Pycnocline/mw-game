@@ -182,6 +182,7 @@ impl Play {
                     }
                     let Some(data) = data.or_else(|| self.game.is_disposal(pos).then(Vec::new))
                     else {
+                        self.vui.close_lock_target([pos.x, pos.y, pos.z]);
                         self.push_notice(tr("desk.net.chest_gone"));
                         continue;
                     };
@@ -203,6 +204,7 @@ impl Play {
                     self.on_machine_failed(pos, &error)
                 }
                 SessionEvent::ChestQueryFailed { pos, error } => {
+                    self.vui.close_lock_target(pos);
                     self.remote_inv
                         .chest_failed(mw_world::BlockPos::new(pos[0], pos[1], pos[2]));
                     self.push_notice(tr_args("desk.net.chest_failed", &[("error", &error)]));

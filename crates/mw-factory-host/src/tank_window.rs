@@ -108,7 +108,19 @@ impl TankWindow {
 impl FactoryState {
     /// `pos` 所在储罐连柱的窗口内容；那里不是储罐为 `None`。只读，`rev` 由宿主传入。
     pub fn tank_window(&self, world: &World, pos: BlockPos, rev: u64) -> Option<TankWindow> {
-        let column = self.tanks.peek_column(world, pos);
+        self.tank_window_for(world, pos, rev, |_| true)
+    }
+
+    /// 连柱内的每个罐独立鉴权，未授权的格不出现在窗口或合计里。
+    pub fn tank_window_for(
+        &self,
+        world: &World,
+        pos: BlockPos,
+        rev: u64,
+        allowed: impl Fn([i32; 3]) -> bool,
+    ) -> Option<TankWindow> {
+        let mut column = self.tanks.peek_column(world, pos);
+        column.retain(|c| allowed([c.pos.x, c.pos.y, c.pos.z]));
         let at = column.iter().position(|c| c.pos == pos)?;
         let cells = column
             .iter()

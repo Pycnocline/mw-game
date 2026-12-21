@@ -77,11 +77,26 @@ pub(super) fn open(
     plan: &PackPlan,
     store: &mut dyn StateStore,
     items: &ItemRegistry,
-    block_names: &[String],
+    (block_names, blocks): (&[String], &Registry),
     seed: i64,
     now: u64,
 ) -> Result<(Hosts, Arc<BlockTable>)> {
     let (farm, mut table) = farm::open(plan, store, items, block_names, seed, now)?;
     let husbandry = husbandry::open(plan, store, items, block_names, &mut table, now)?;
+    // 基础参考表不含玩法包的箱罐。按本局真实方块表补齐可放置和可破坏的规格。
+    for name in block_names
+        .iter()
+        .filter(|n| mw_mod_containers::lock_slots(n).is_some())
+    {
+        let Some(id) = table.id(name) else { continue };
+        if table.spec(id).is_some() {
+            continue;
+        }
+        if let Some(spec) = mw_mod_terrain::break_spec_from(blocks, id, |b| {
+            mw_sandbox::mapping::drop_for_block(items, b)
+        }) {
+            table.override_block(name, spec, true);
+        }
+    }
     Ok((Hosts { farm, husbandry }, Arc::new(table)))
 }

@@ -6,6 +6,21 @@ use crate::game::VoxelGame;
 use mw_world::BlockPos;
 
 impl VoxelGame {
+    /// 只有放置者可见授权名单。按需借用当前格，窗口展开期间无需逐帧复制。
+    pub fn lock_window(&self, pos: BlockPos) -> Option<&crate::LockWindow> {
+        self.chests()
+            .locks
+            .get([pos.x, pos.y, pos.z])
+            .filter(|a| a.owner() == crate::actions::LOCAL_PLAYER)
+            .map(AsRef::as_ref)
+    }
+
+    pub(crate) fn allowed(&self, pos: BlockPos) -> bool {
+        self.chests()
+            .locks
+            .allows([pos.x, pos.y, pos.z], crate::actions::LOCAL_PLAYER)
+    }
+
     /// 只读访问底座箱子表。
     pub fn chests(&self) -> &Chests {
         &self.dim.simulation.state().base.chests
@@ -13,6 +28,9 @@ impl VoxelGame {
 
     /// 取得指定位置箱子的共享句柄；方块不是箱子或箱子模块停用时返回 `None`。
     pub fn chest_at(&mut self, pos: BlockPos) -> Option<SharedChest> {
+        if !self.allowed(pos) {
+            return None;
+        }
         self.dim
             .simulation
             .edit(CHESTS_ID)?

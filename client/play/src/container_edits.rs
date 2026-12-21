@@ -30,9 +30,13 @@ fn plain(stack: &ItemStack) -> bool {
 #[derive(Default, Clone)]
 pub(crate) struct Guards(Arc<RwLock<BTreeMap<BlockPos, Entry>>>);
 impl Guards {
-    pub fn install(&self, world: &mut World) {
+    pub fn install(&self, world: &mut World, locks: &mw_mod_containers::Locks) {
+        let ports = locks.ports().clone();
         let guards = self.clone();
         world.set_edit_check(move |pos| {
+            if ports.locked(pos) {
+                return false;
+            }
             let map = guards.0.read().unwrap_or_else(|e| e.into_inner());
             match map.get(&pos) {
                 Some(Entry::Chest(c)) => c.upgrade().is_none_or(|c| {
@@ -100,13 +104,10 @@ pub(crate) fn transfer(
 
 impl VoxelGame {
     pub(crate) fn with_container_guards(mut self) -> Self {
-        self.dim
-            .simulation
-            .state()
-            .base
-            .chests
+        let chests = &self.dim.simulation.state().base.chests;
+        chests
             .guards
-            .install(self.dim.streamer.world_mut());
+            .install(self.dim.streamer.world_mut(), &chests.locks);
         self
     }
 
@@ -116,6 +117,14 @@ impl VoxelGame {
         player: Option<&mut Survival<'_>>,
     ) -> bool {
         let base = &self.dim.simulation.state().base;
+        if base
+            .chests
+            .locks
+            .get([at.x, at.y, at.z])
+            .is_some_and(|a| a.locked())
+        {
+            return false;
+        }
         let world = self.dim.streamer.world();
         let c = base
             .chests

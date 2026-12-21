@@ -33,8 +33,8 @@ static BREAK: OpSpec = OpSpec {
 };
 static USE_BLOCK: OpSpec = OpSpec {
     kind: OpKind::UseBlock,
-    check: &[PLAYER, TERRAIN],
-    apply: &[PLAYER, TERRAIN],
+    check: &[PLAYER, TERRAIN, CONTAINERS],
+    apply: &[PLAYER, TERRAIN, CONTAINERS],
     allowed: &[Reason::Consume],
 };
 static PICKUP: OpSpec = OpSpec {

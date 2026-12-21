@@ -164,6 +164,11 @@ impl FactoryHost {
         self.state.take_block_edits(&self.mirror)
     }
 
+    /// 重建前把箱罐接到当前维度的权限表。只共享索引，运行中的管线持有单格的权限。
+    pub(super) fn bind_locks(&mut self, locks: &mw_mod_containers::Locks) {
+        self.containers.tanks().ports = locks.ports().clone();
+    }
+
     /// 工厂时钟（游戏毫秒）。
     pub(super) fn clock_ms(&self) -> u64 {
         self.last_ms
@@ -178,6 +183,7 @@ impl FactoryHost {
         now_ms: u64,
         server: &mut mw_mod_containers::Containers,
     ) -> Result<bool> {
+        self.bind_locks(&server.locks);
         self.sync_chests
             .clear_removed(&self.containers, &chest_source::ServerChests(server));
         self.sync_world(snap, revs);

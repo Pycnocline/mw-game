@@ -199,7 +199,7 @@ impl FluidPipes {
             let link = match same {
                 Some((_, link)) => link,
                 None => {
-                    let mut link = link_for(&run);
+                    let mut link = link_for(&run, tanks_store);
                     let mut state = self
                         .parked
                         .remove(&Route::of(&run.chain))
@@ -225,7 +225,7 @@ impl FluidPipes {
                     .is_some_and(|t| Arc::as_ptr(t) as *const () as usize == id),
                 End::Machine(_) => true,
             };
-            let taken = if alive {
+            let taken = if alive && link.line.source_open() {
                 link.src
                     .write()
                     .unwrap_or_else(|e| e.into_inner())
@@ -253,48 +253,5 @@ impl FluidPipes {
 
 mod fluid_transit;
 
-/// 一端的身份和储罐句柄。机器取第一个输出罐当源、第一个输入罐当目标。
-fn open_end(
-    factory: &Factory,
-    tanks: &mut super::tanks::Tanks,
-    world: &World,
-    pos: BlockPos,
-    source: bool,
-) -> Option<(End, Shared<Tank>)> {
-    if let Some(id) = factory.machines.machine_at(pos) {
-        return Some((End::Machine(id), factory.machine_tank(id, source, 0)?));
-    }
-    let tank = tanks.tank_at(world, pos)?;
-    let identity = Arc::as_ptr(&tank) as *const () as usize;
-    Some((End::Tank(pos, identity), tank))
-}
-
-fn link_for(run: &Run) -> FluidLink {
-    let metal = |t: u8| Material {
-        class: Class::Metal,
-        tier: u32::from(t),
-    };
-    let segs: Vec<FluidSegment> = run
-        .chain
-        .tiers
-        .iter()
-        .map(|&t| {
-            TierRules
-                .fluid_segment(metal(t), Size::Standard)
-                .unwrap_or(FluidSegment::tier(0))
-        })
-        .collect();
-    let mut line = FluidLine::new(segs);
-    line.rating = run
-        .chain
-        .tiers
-        .iter()
-        .map(|&t| TierRules.heat_rating(metal(t)))
-        .min()
-        .unwrap_or(line.rating);
-    FluidLink {
-        line,
-        src: run.tanks.0.clone(),
-        dst: run.tanks.1.clone(),
-    }
-}
+mod ends;
+use ends::{link_for, open_end};

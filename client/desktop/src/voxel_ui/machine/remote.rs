@@ -80,6 +80,7 @@ impl VoxelUi {
             .as_ref()
             .filter(|_| self.ui.machine_open())
             .map(|m| m.pos)
+            .or_else(|| self.lock.tank_pos().filter(|_| self.ui.window_open()))
     }
 
     /// 服务端窗口内容到了。`open` 为真时开窗；窗口已开着同一台机器就是刷新。内容无法解码时返回错误说明。
@@ -90,6 +91,7 @@ impl VoxelUi {
         data: &[u8],
         open: bool,
     ) -> Result<(), String> {
+        let (access, data) = mw_play::LockWindow::window(data)?;
         if mw_play::PipeWindow::is_pipe(data) {
             // 右键的是分拣管：服务端回的是管件设置，开名单页；窗口之外的刷新不用管。
             let win = mw_play::PipeWindow::decode(data)?;
@@ -99,11 +101,10 @@ impl VoxelUi {
             return Ok(());
         }
         if mw_play::TankWindow::is_tank(data) {
-            // 右键的是储罐：服务端回的是连柱内容，开只读的储罐页；窗口之外的刷新不用管。
+            // 储罐连柱按本次授权重新筛选，原已打开的窗口也要更新。
             let win = mw_play::TankWindow::decode(data)?;
-            if open {
-                self.show_tank(&win);
-            }
+            self.lock.open(pos, true, access);
+            self.show_tank(&win, open);
             return Ok(());
         }
         let win = MachineWindow::decode(data)?;

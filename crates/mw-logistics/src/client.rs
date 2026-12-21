@@ -119,6 +119,9 @@ impl PowerClient for FluidLink {
     fn next_event_ms(&self, now_ms: u64) -> Option<u64> {
         // 空管的首个进液 tick 同样影响下游的开工时刻。
         let next = self.line.next_event_ms().or_else(|| {
+            if !self.line.source_open() {
+                return None;
+            }
             self.src
                 .read()
                 .unwrap_or_else(|e| e.into_inner())

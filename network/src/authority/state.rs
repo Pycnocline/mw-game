@@ -167,7 +167,7 @@ pub(super) fn build_state(
         &packs.plan,
         &mut store,
         &item_reg,
-        &block_names,
+        (&block_names, &save.blocks),
         save.meta.seed,
         world.now_ms(),
     )?;

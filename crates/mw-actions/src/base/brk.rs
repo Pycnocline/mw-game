@@ -77,7 +77,8 @@ pub(crate) fn check_player(
         let key = ResKey::plain(item.clone());
         ops.push((Op::Give { key, count: *count }, Book::BlockDrop));
     }
-    if spec.container.is_some() {
+    if spec.container.is_some() || mw_mod_containers::lock_slots(&spec.name).is_some_and(|n| n > 0)
+    {
         for (key, count) in contents(views, pos) {
             ops.push((Op::Give { key, count }, Book::Transfer));
         }
@@ -115,7 +116,10 @@ pub(crate) fn check_containers(
     if views.containers.disposal(pos).is_some() {
         return Ok(super::disposal::clear(views, pos, plans));
     }
-    if spec.container.is_none() || views.containers.chest(pos).is_none() {
+    if (spec.container.is_none()
+        && mw_mod_containers::lock_slots(&spec.name).unwrap_or_default() == 0)
+        || views.containers.chest(pos).is_none()
+    {
         return Ok(Part {
             domain: CONTAINERS,
             reads: Vec::new(),

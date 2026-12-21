@@ -191,7 +191,8 @@ impl Pipes {
             let Some(found) = self.search(world, conduits, factory, chests, cell) else {
                 continue;
             };
-            let Some((_, source)) = chests.chest_endpoint(world, found.source) else {
+            let Some((_, source)) = crate::site::endpoint::open(chests, world, found.source, cell)
+            else {
                 continue;
             };
             let mut dests = Vec::new();
@@ -199,7 +200,12 @@ impl Pipes {
                 let store = if let Some(id) = factory.machines.machine_at(r.pos) {
                     factory.machine_face_range(id, 0)
                 } else {
-                    chests.chest_endpoint(world, r.pos).map(|(_, s)| s)
+                    r.path
+                        .last()
+                        .and_then(|&(tail, _)| {
+                            crate::site::endpoint::open(chests, world, r.pos, tail)
+                        })
+                        .map(|(_, s)| s)
                 };
                 if let Some(store) = store {
                     dests.push(Dest {

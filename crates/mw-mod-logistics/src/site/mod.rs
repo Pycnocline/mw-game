@@ -5,6 +5,7 @@ mod conduits_save;
 pub(crate) mod containers;
 mod containers_save;
 mod covers;
+mod endpoint;
 mod fluid_pipes;
 mod pipes;
 pub(crate) mod tanks;

@@ -190,6 +190,7 @@ pub use life::{Death, VitalsView};
 pub use look_extra::{LookLine, LookProvider, LookTarget};
 pub use look_info::LookInfo;
 pub use models::conduit_group;
+pub use mw_actions::base::locks as lock_ops;
 pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
 pub use mw_factory_host::{
@@ -197,6 +198,7 @@ pub use mw_factory_host::{
     GeneratorWindow, Industry, MachineWindow, PipeWindow, RecipeRow, TankCell, TankWindow,
     WindowState, FILTER_PREFIX, LIST_PREFIX,
 };
+pub use mw_mod_containers::Access as LockWindow;
 pub use mw_runtime::profile::{SimMode, WorldProfile};
 pub use mw_runtime::{
     MissingPackPolicy, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,

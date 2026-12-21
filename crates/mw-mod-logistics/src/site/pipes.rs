@@ -173,8 +173,15 @@ impl Pipes {
         }
         let mut found: Vec<Run> = Vec::new();
         for chain in chains {
-            let source = self.open_end(factory, chests, world, chain.source, true);
-            let target = self.open_end(factory, chests, world, chain.target, false);
+            let source = self.open_end(factory, chests, world, chain.source, chain.cells[0], true);
+            let target = self.open_end(
+                factory,
+                chests,
+                world,
+                chain.target,
+                *chain.cells.last().expect("非空管线"),
+                false,
+            );
             if let (Some((a, fa)), Some((b, fb))) = (source, target) {
                 found.push(Run {
                     chain,
