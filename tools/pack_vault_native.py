@@ -90,7 +90,8 @@ def vault_tiles_native(size):
         tiles[f"vault_top_{name}"] = casing(size, "top").image()
     for key, _, _, accent, _ in DEVICES:
         tiles[f"vault_{key}_front"] = front(size, key, RAMPS[accent])
-    tiles.update(ae_fronts(size))  # terminals and drive bays: charcoal shell, lit cyan parts
+    strips = {key: RAMPS[accent][3] for key, _, _, accent, _ in DEVICES}
+    tiles.update(ae_fronts(size, strips))  # terminals and drive bays: charcoal shell, lit cyan parts
     for key, _, _, accent, _ in TIERS:
         tiles[f"vault_{key}_side"] = tier_side(size, key, RAMPS[accent])
     for key, _, _ in ORES:

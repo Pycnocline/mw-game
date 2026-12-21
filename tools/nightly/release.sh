@@ -1,46 +1,128 @@
 #!/usr/bin/env bash
 # 滚动测试版的两段发布：先在草稿里收齐产物，全部成功后才替换公开的 nightly。
-#   release.sh stage <草稿名> <提交号>    清理历史草稿并新建本次草稿，发布说明读 notes.md
-#   release.sh publish <草稿名> <提交号>  删除旧的 nightly，把草稿改名为 nightly 并公开
-# 需要有发布写权限的 gh 登录。任一步失败时草稿保留在发布页。
+#   release.sh stage <草稿名> <提交号>    删除不完整的旧草稿并新建本次草稿，发布说明读 notes.md
+#   release.sh publish <草稿名> <提交号>  旧版改名为 nightly-previous，草稿公开为 nightly
+# 保证：任何时刻至少有一套完整版本公开可下载（首次发布除外）。公开失败时旧版换回 nightly，
+# 完整草稿保留。新版确认可读且产物齐全后，才删除旧版和其他草稿。
+# 人工恢复：在发布页编辑保留下来的草稿或 nightly-previous，把标签改为 nightly 并发布。
+# 需要有发布写权限的 gh 登录。
 set -euo pipefail
 mode="${1:?用法：release.sh stage|publish <草稿名> <提交号>}"
 staging="${2:?缺少草稿名}"
 sha="${3:?缺少提交号}"
 short="${sha::8}"
+wait_step="${RELEASE_WAIT:-10}"
+required=(
+    mw-nightly-windows-x64.zip
+    mw-nightly-linux-x64.tar.gz
+    mw-nightly-macos-universal.zip
+    mw-showcase-world.zip
+    mw-wiki.zip
+)
 
 retry() {
     local n
     for n in 1 2 3; do
         "$@" && return 0
-        sleep $((n * 10))
+        sleep $((n * wait_step))
     done
     "$@"
 }
 
+# 每行“是否草稿 标签”。查询失败直接退出，不能把查不到当成不存在。
+releases() {
+    retry gh release list --limit 100 --json tagName,isDraft --jq '.[] | "\(.isDraft) \(.tagName)"'
+}
+public() {
+    local list
+    list="$(releases)" || exit 1
+    grep -qxF "false $1" <<<"$list"
+}
+complete() {
+    local names need
+    names="$(retry gh release view "$1" --json assets --jq '.assets[].name')" || return 2
+    for need in "${required[@]}"; do
+        grep -qxF "$need" <<<"$names" || return 1
+    done
+}
+# 本次版本是否已经公开且完整。请求超时但服务端已成功时靠它识别。
+published() {
+    public nightly || return 1
+    [[ "$(gh release view nightly --json targetCommitish --jq .targetCommitish)" == "$sha" ]] &&
+        complete nightly
+}
+drafts() {
+    releases | sed -n 's/^true \(nightly-staging-.*\)$/\1/p'
+}
+# 只能在没有公开发布占用该标签时调用，否则那个发布会变回草稿。
+drop_tag() {
+    gh api -X DELETE "repos/{owner}/{repo}/git/refs/tags/$1" >/dev/null 2>&1 || true
+}
+cleanup() {
+    local old list
+    if public nightly-previous; then
+        gh release delete nightly-previous --cleanup-tag --yes || echo "旧版清理失败，下次再清。" >&2
+    fi
+    list="$(drafts)" || return 0
+    for old in $list; do
+        gh release delete "$old" --yes || echo "草稿 $old 清理失败。" >&2
+    done
+}
+restore() {
+    if public nightly-previous && ! public nightly; then
+        drop_tag nightly
+        retry gh release edit nightly-previous --tag nightly --draft=false --prerelease || true
+        if public nightly; then
+            drop_tag nightly-previous
+        fi
+    fi
+    echo "公开新版失败。旧版仍可下载，完整草稿 $staging 保留在发布页。" >&2
+    exit 1
+}
+
 case "$mode" in
 stage)
-    # 同一并发组一次只跑一个，遗留的草稿都来自失败或取消的运行。
-    gh release list --limit 100 --json tagName,isDraft \
-        --jq '.[] | select(.isDraft and (.tagName | startswith("nightly-staging-"))) | .tagName' |
-        while read -r old; do
-            gh release delete "$old" --yes
-        done
+    # 同一并发组一次只跑一个。不完整的草稿来自失败或取消的运行；完整的留作恢复用。
+    list="$(drafts)"
+    for old in $list; do
+        found=0
+        complete "$old" || found=$?
+        # 只删确认缺产物的草稿，查询出错（2）时保留。
+        [[ $found != 1 ]] || gh release delete "$old" --yes
+    done
     gh release create "$staging" --draft --prerelease --target "$sha" \
         --title "测试版 $(date -u +%Y-%m-%d) ($short)" --notes-file notes.md
     ;;
 publish)
-    # 先确认草稿和三个平台的包都在，再动旧版。
-    names="$(gh release view "$staging" --json assets --jq '.assets[].name')"
-    for need in mw-nightly-windows-x64.zip mw-nightly-linux-x64.tar.gz mw-nightly-macos-universal.zip; do
-        grep -qxF "$need" <<<"$names" || {
-            echo "草稿缺少 $need，保留上一版。" >&2
+    if published; then
+        cleanup
+        exit 0
+    fi
+    complete "$staging" || {
+        echo "草稿产物不齐，保留上一版。" >&2
+        exit 1
+    }
+    if public nightly; then
+        if public nightly-previous; then
+            gh release delete nightly-previous --cleanup-tag --yes
+        fi
+        gh release edit nightly --tag nightly-previous || true
+        if public nightly; then
+            echo "旧版改名失败，原样保留。" >&2
             exit 1
-        }
+        fi
+    fi
+    drop_tag nightly
+    for n in 1 2 3 4; do
+        gh release edit "$staging" --tag nightly --target "$sha" --draft=false --prerelease || true
+        if published; then
+            cleanup
+            exit 0
+        fi
+        public nightly && break
+        sleep $((n * wait_step))
     done
-    # 首次发布时还没有 nightly，删除失败可以忽略；删除出错则下一步改名会失败。
-    gh release delete nightly --cleanup-tag --yes || true
-    retry gh release edit "$staging" --tag nightly --target "$sha" --draft=false --prerelease
+    restore
     ;;
 *)
     echo "未知子命令：$mode" >&2

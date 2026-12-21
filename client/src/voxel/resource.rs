@@ -89,14 +89,14 @@ const FACE_KEYS: [&str; 6] = ["east", "west", "up", "down", "south", "north"];
 
 impl BlockLook {
     /// Look of face `face` (index into `NORMALS`). Specific face wins over
-    /// `front` (north only) over `side` (horizontal faces) over `all`.
+    /// `front` (south, +Z: the face a `Faced` block reserves a slot for) over `side` (horizontal faces) over `all`.
     /// Connector blocks show their core texture on every face, and `cross`
     /// blocks their single texture.
     pub fn face(&self, face: usize) -> Option<FaceLook> {
         let horizontal = !(2..4).contains(&face);
         let keys = [
             Some(FACE_KEYS[face]),
-            (face == 5).then_some("front"),
+            (face == 4).then_some("front"),
             horizontal.then_some("side"),
             Some("all"),
         ];
@@ -174,7 +174,18 @@ mod tests {
         );
         let press = &b["base:press"];
         let names: Vec<_> = (0..6).map(|f| press.face(f).unwrap().texture).collect();
-        assert_eq!(names, ["b", "b", "d", "a", "b", "c"]);
+        assert_eq!(names, ["b", "b", "d", "a", "c", "b"]);
+        // 带朝向的方块只给正面单独的槽位：贴图包的 `front` 必须落在那一面上。
+        let registry = mw_world::Registry::new();
+        let def = registry
+            .texture_slots()
+            .solid("test:faced", mw_world::TextureLayout::Faced)
+            .unwrap();
+        let own = (0..6).filter(|&f| def.textures[f] != def.textures[0]);
+        let fronts: Vec<_> = own
+            .filter(|&f| press.face(f).unwrap().texture == "c")
+            .collect();
+        assert_eq!(fronts, [4]);
         assert_eq!(b["base:glass"].render, Render::Translucent);
     }
 

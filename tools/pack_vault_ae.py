@@ -11,6 +11,8 @@ from pack_palette import RAMPS
 HULL, STEEL, GLOW = RAMPS["hull"], RAMPS["steel"], RAMPS["glow"]
 OUT = (14, 18, 26, 255)
 TERMINALS = ("hub_core", "screen_stock", "screen_swap", "proc_monitor")
+# The hand terminals are told apart by the colour of a wide strip under the glass.
+DESKS = ("term", "term_craft", "term_card", "term_fluid", "term_feed", "term_roster", "term_secure")
 BAYS = ("rack", "cell_bench")
 
 
@@ -25,7 +27,7 @@ def _shell(size):
     return c
 
 
-def terminal(size):
+def terminal(size, strip=None):
     c = _shell(size)
     c.rect(2, 2, 14, 11, OUT)  # bezel and the lit glass
     c.gradient(3, 3, 13, 10, GLOW[3], GLOW[2])
@@ -36,7 +38,7 @@ def terminal(size):
     c.rect(4, 8.6, 10, 9.6, GLOW[4])
     c.screens.append((3, 3, 13, 10))
     c.rect(4, 12, 12, 13, OUT)
-    c.rect(4, 12, 6, 13, GLOW[3])
+    c.rect(4, 12, 12 if strip else 6, 13, strip or GLOW[3])
     c.bloom(0.6)
     return c.image()
 
@@ -55,8 +57,11 @@ def bays(size):
     return c.image()
 
 
-def ae_fronts(size):
-    """`{key: image}` of the storage network faces this module restyles (keys are tile names without `_front`)."""
+def ae_fronts(size, strips):
+    """`{key: image}` of the storage network faces this module restyles (keys are tile names without `_front`).
+
+    `strips` gives the strip colour of each hand terminal in `DESKS`."""
     out = {f"vault_{k}_front": terminal(size) for k in TERMINALS}
+    out.update({f"vault_{k}_front": terminal(size, strips[k]) for k in DESKS})
     out.update({f"vault_{k}_front": bays(size) for k in BAYS})
     return out
