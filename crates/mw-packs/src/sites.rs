@@ -90,7 +90,10 @@ pub fn pack_sites() -> PackSites {
             target: mw_mod_magic::STORE_ID,
             place_args: "",
         });
-        for (block, kind) in mw_mod_magic::PORT_BLOCKS {
+        let net = mw_mod_magic::PORT_BLOCKS
+            .into_iter()
+            .chain(mw_mod_magic::TANK_BLOCKS);
+        for (block, kind) in net {
             sites.push(PackSite {
                 block,
                 target: mw_mod_magic::STORE_ID,

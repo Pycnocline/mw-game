@@ -1,20 +1,24 @@
 //! 存储网络系统的二进制存档：终端（沿用终端自己的编码）加端口。
 
+use crate::net::EssenceNet;
 use crate::net_port::{Port, PortKind};
+use crate::net_tank::{Tank, TankKind};
+use crate::store::EssenceStore;
 use crate::store_codec::{byte_kind, kind_byte, put_amounts, Reader};
 use mw_magic::magic_essence_network_storage::Kind;
+use mw_runtime::sites::Site;
 use mw_runtime::BlockPos;
 
-const VERSION: u8 = 1;
+const VERSION: u8 = 2;
 const NONE: u8 = 254;
 
-pub(crate) fn put_pos(out: &mut Vec<u8>, p: BlockPos) {
+fn put_pos(out: &mut Vec<u8>, p: BlockPos) {
     for v in [p.x, p.y, p.z] {
         out.extend(v.to_le_bytes());
     }
 }
 
-pub(crate) fn get_pos(r: &mut Reader<'_>) -> Result<BlockPos, String> {
+fn get_pos(r: &mut Reader<'_>) -> Result<BlockPos, String> {
     Ok(BlockPos::new(r.i32()?, r.i32()?, r.i32()?))
 }
 
@@ -39,7 +43,7 @@ fn code_kind(b: u8) -> Result<PortKind, String> {
     .ok_or_else(|| "未知端口种类".to_owned())
 }
 
-pub(crate) fn encode_port(p: &Port) -> Vec<u8> {
+fn encode_port(p: &Port) -> Vec<u8> {
     let mut out = vec![kind_code(p.kind)];
     match p.link {
         Some(l) => {
@@ -49,6 +53,13 @@ pub(crate) fn encode_port(p: &Port) -> Vec<u8> {
         None => out.push(0),
     }
     put_amounts(&mut out, &p.buf);
+    match p.tank {
+        Some(t) => {
+            out.push(1);
+            put_pos(&mut out, t);
+        }
+        None => out.push(0),
+    }
     out.push(p.out.map_or(NONE, kind_byte));
     out.push(p.allow.len() as u8);
     out.extend(p.allow.iter().map(|k| kind_byte(*k)));
@@ -64,13 +75,16 @@ pub(crate) fn encode_port(p: &Port) -> Vec<u8> {
     out
 }
 
-pub(crate) fn decode_port(bytes: &[u8]) -> Result<Port, String> {
+fn decode_port(bytes: &[u8]) -> Result<Port, String> {
     let mut r = Reader(bytes);
     let mut p = Port::new(code_kind(r.u8()?)?);
     if r.u8()? == 1 {
         p.link = Some(get_pos(&mut r)?);
     }
     p.buf = r.amounts()?;
+    if r.u8()? == 1 {
+        p.tank = Some(get_pos(&mut r)?);
+    }
     let o = r.u8()?;
     p.out = (o != NONE)
         .then(|| byte_kind(o).ok_or("未知谐质编号"))
@@ -97,15 +111,99 @@ pub(crate) fn decode_port(bytes: &[u8]) -> Result<Port, String> {
     Ok(p)
 }
 
-/// 整个系统：版本、结算时刻、终端表、端口表。
-pub(crate) fn put_block(out: &mut Vec<u8>, bytes: &[u8]) {
+fn put_block(out: &mut Vec<u8>, bytes: &[u8]) {
     out.extend((bytes.len() as u32).to_le_bytes());
     out.extend(bytes);
 }
 
-pub(crate) fn get_block(r: &mut Reader<'_>) -> Result<Vec<u8>, String> {
+fn get_block(r: &mut Reader<'_>) -> Result<Vec<u8>, String> {
     let n = r.u32()? as usize;
     Ok(r.take(n)?.to_vec())
 }
 
-pub(crate) const SAVE_VERSION: u8 = VERSION;
+fn put_tank(out: &mut Vec<u8>, t: &Tank) {
+    out.push(TankKind::ALL.iter().position(|k| *k == t.kind).unwrap_or(0) as u8);
+    put_amounts(out, &t.held);
+}
+
+fn get_tank(r: &mut Reader<'_>) -> Result<Tank, String> {
+    let kind = *TankKind::ALL
+        .get(usize::from(r.u8()?))
+        .ok_or("未知谐罐档位")?;
+    let mut t = Tank::new(kind);
+    t.held = r.amounts()?;
+    if t.held.len() > 1 || t.held.values().sum::<u32>() > kind.capacity() {
+        return Err("谐罐存量不合法".into());
+    }
+    Ok(t)
+}
+
+/// 整个系统：版本、结算时刻、终端表、谐罐表、端口表。
+impl EssenceNet {
+    pub(crate) fn encode(&self) -> Vec<u8> {
+        let mut out = vec![VERSION];
+        out.extend(self.settled.to_le_bytes());
+        out.push(u8::from(self.active));
+        out.extend((self.terminals.len() as u32).to_le_bytes());
+        for (p, t) in &self.terminals {
+            put_pos(&mut out, *p);
+            put_block(&mut out, &t.encode());
+        }
+        out.extend((self.tanks.len() as u32).to_le_bytes());
+        for (p, t) in &self.tanks {
+            put_pos(&mut out, *p);
+            put_tank(&mut out, t);
+        }
+        out.extend((self.ports.len() as u32).to_le_bytes());
+        for (p, v) in &self.ports {
+            put_pos(&mut out, *p);
+            put_block(&mut out, &encode_port(v));
+        }
+        out
+    }
+
+    pub(crate) fn decode(bytes: &[u8]) -> Result<Self, String> {
+        let mut r = Reader(bytes);
+        if r.u8()? != VERSION {
+            return Err("存档版本不符".into());
+        }
+        let mut out = Self {
+            settled: u64::from_le_bytes(r.take(8)?.try_into().unwrap()),
+            active: r.u8()? == 1,
+            ..Self::default()
+        };
+        for _ in 0..r.u32()? {
+            let p = get_pos(&mut r)?;
+            let t = EssenceStore::decode(&get_block(&mut r)?)?;
+            if out.occupied(p) {
+                return Err("存档重复占用同一位置".into());
+            }
+            out.terminals.insert(p, t);
+        }
+        for _ in 0..r.u32()? {
+            let p = get_pos(&mut r)?;
+            let t = get_tank(&mut r)?;
+            if out.occupied(p) {
+                return Err("存档重复占用同一位置".into());
+            }
+            out.tanks.insert(p, t);
+        }
+        for _ in 0..r.u32()? {
+            let p = get_pos(&mut r)?;
+            let port = decode_port(&get_block(&mut r)?)?;
+            if out.occupied(p) {
+                return Err("存档重复占用同一位置".into());
+            }
+            if port.link.is_some_and(|l| !out.terminals.contains_key(&l))
+                || port.tank.is_some_and(|t| !out.tanks.contains_key(&t))
+            {
+                return Err("端口连着不存在的设备".into());
+            }
+            out.ports.insert(p, port);
+        }
+        if !r.0.is_empty() {
+            return Err("存档尾部有多余数据".into());
+        }
+        Ok(out)
+    }
+}
