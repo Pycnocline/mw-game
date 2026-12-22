@@ -251,7 +251,8 @@ fn facing_lamp(block: f32, at: vec3<f32>, flat_n: vec3<f32>, n: vec3<f32>, to: v
     let nv = max(abs(dot(n, to)), 0.05);
     let open = 0.5 / max(mix(2. * nl * nv, nl + nv, a), 1e-3);
     let shine = min(a * a / (q * q) * open * nl, LAMP_SHINE) * sure;
-    return Lamp(clamp(1. - moved / 15., 0., 1.), shine);
+    // 挪得再远也不归零：近处的灯靠它判断这里照不照得到，归零会把灯光整个略过，凹缝就成了黑块。
+    return Lamp(clamp(1. - moved / 15., block * 0.6, 1.), shine);
 }
 
 fn unit_or_zero(v: vec3<f32>) -> vec3<f32> { return v / max(length(v), 1e-6); }
