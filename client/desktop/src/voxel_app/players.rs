@@ -1,7 +1,7 @@
 //! 玩家快照整批替换，短距离按稳定编号插值，撤销或断开当帧消失。
 use glam::{IVec3, Vec3};
 use mw_graphics::players::Avatar;
-use mw_net::{NetSession, PlayerPose, SessionState, VisiblePlayer};
+use mw_net::{Aboard, NetSession, PlayerPose, SessionState, VisiblePlayer};
 use mw_play::VoxelGame;
 use mw_player::{Medium, VoxelView};
 use mw_world::{BlockPos, BlockRegistry};
@@ -54,8 +54,12 @@ impl Peers {
             feet: player.body.pos.to_array(),
             yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
             pitch: player.look.pitch,
-            // 联机时还走不上会动的结构。
-            aboard: None,
+            aboard: game.deck_pose().map(|d| Aboard {
+                space: d.space,
+                feet: d.feet,
+                yaw: d.yaw,
+                pitch: d.pitch,
+            }),
         }));
     }
 
@@ -70,7 +74,7 @@ impl Peers {
             return;
         }
         if let Some(pose) = correction {
-            game.player_mut().teleport(Vec3::from_array(pose.feet));
+            game.correct_position(pose.feet, pose.aboard.map(|a| (a.space, a.feet)));
         }
         self.replace(players, received);
     }
@@ -110,7 +114,7 @@ impl Peers {
                     return None;
                 }
                 let alpha = (t.received.elapsed().as_secs_f32() / 0.08).min(1.);
-                let feet = Vec3::from(t.previous.feet).lerp(t.current.feet.into(), alpha);
+                let feet = place(game, &t.previous, &t.current, alpha);
                 let head = feet + Vec3::Y * 1.6;
                 let delta = head - eye;
                 let distance = delta.length();
@@ -135,6 +139,16 @@ impl Peers {
             })
             .collect()
     }
+}
+
+/// 人画在哪。站在载具上的跟着画面里的车走，不然车一快人就滑到车外面。
+fn place(game: &VoxelGame, from: &PlayerPose, to: &PlayerPose, alpha: f32) -> Vec3 {
+    let deck = to.aboard.and_then(|b| {
+        let a = from.aboard.filter(|a| a.space == b.space).unwrap_or(b);
+        let feet = Vec3::from(a.feet).lerp(b.feet.into(), alpha);
+        game.deck_point(b.space, feet.to_array())
+    });
+    deck.unwrap_or_else(|| Vec3::from(from.feet).lerp(to.feet.into(), alpha))
 }
 
 struct Occlusion<'a>(&'a VoxelGame);

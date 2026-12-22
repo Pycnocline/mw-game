@@ -1,0 +1,213 @@
+//! 载具的方块变化进交接日志：地形少了的方块和载具多了的方块写在同一条记录里，
+//! 崩溃重开后要么都在地上，要么都在车上。姿态不进日志，重放出来的载具停在出发时的位置。
+use super::Decks;
+use crate::authority::handoff::Ledger;
+use crate::authority::handoff_hook::Part;
+use crate::authority::state::{qualify, split_qualified, AuthorityState};
+use crate::authority::terrain::bulk::{encode, ChunkEdits, HOST_WRITER};
+use crate::authority::terrain::TERRAIN_ID;
+use anyhow::{anyhow, bail, ensure, Context, Result};
+use mw_journal::Handoff;
+use mw_runtime::RawCmd;
+use mw_save::{Reader, Writer};
+use mw_session::{Digest, OpId, PlayerId};
+use mw_space_store::SpaceKey;
+use mw_world::{BlockId, BlockPos};
+
+/// 日志与存档里的域名。域里只有一个 `u64` 修订，方块在附着空间自己的域里。
+pub(in crate::authority) const DECKS_DOMAIN: &str = "authority-decks";
+
+/// 一辆载具的一次变化。
+#[derive(Debug, PartialEq)]
+pub(super) enum Delta {
+    /// 新出现，或整个换掉。
+    Put(SpaceKey, Vec<u8>, Vec<(BlockPos, BlockId)>),
+    /// 改了几格。
+    Set(SpaceKey, Vec<(BlockPos, BlockId)>),
+    /// 没了。
+    Remove(SpaceKey),
+}
+
+fn put_cells(w: &mut Writer, cells: &[(BlockPos, BlockId)]) {
+    w.u32(cells.len() as u32);
+    for (p, b) in cells {
+        w.i32(p.x).i32(p.y).i32(p.z).u32(b.0);
+    }
+}
+
+fn read_cells(r: &mut Reader<'_>) -> Result<Vec<(BlockPos, BlockId)>, String> {
+    let n = r.u32()?;
+    (0..n)
+        .map(|_| {
+            let at = BlockPos::new(r.i32()?, r.i32()?, r.i32()?);
+            Ok((at, BlockId(r.u32()?)))
+        })
+        .collect()
+}
+
+pub(super) fn encode_deltas(deltas: &[Delta]) -> Vec<u8> {
+    let mut w = Writer::new();
+    w.u32(deltas.len() as u32);
+    for d in deltas {
+        match d {
+            Delta::Put(key, note, cells) => {
+                w.u8(0).u32(key.0).bytes(note);
+                put_cells(&mut w, cells);
+            }
+            Delta::Set(key, cells) => {
+                w.u8(1).u32(key.0);
+                put_cells(&mut w, cells);
+            }
+            Delta::Remove(key) => {
+                w.u8(2).u32(key.0);
+            }
+        }
+    }
+    w.finish()
+}
+
+pub(super) fn decode_deltas(bytes: &[u8]) -> Result<Vec<Delta>, String> {
+    let mut r = Reader::new(bytes);
+    let mut out = Vec::new();
+    for _ in 0..r.u32()? {
+        let (tag, key) = (r.u8()?, SpaceKey(r.u32()?));
+        out.push(match tag {
+            0 => {
+                let note = r.bytes()?.to_vec();
+                Delta::Put(key, note, read_cells(&mut r)?)
+            }
+            1 => Delta::Set(key, read_cells(&mut r)?),
+            2 => Delta::Remove(key),
+            _ => return Err("载具变化的种类不认识".into()),
+        });
+    }
+    if r.is_empty() {
+        Ok(out)
+    } else {
+        Err("载具变化之后还有多余的字节".into())
+    }
+}
+
+/// 谁的命令引起的变化，连同回执。
+pub(in crate::authority) type Cause<'a> = ((PlayerId, OpId, Digest), &'a [u8]);
+
+impl AuthorityState {
+    /// 载具已经改好，把它和对应的地形改动一起记进日志，再改地形。
+    ///
+    /// 地形改动涉及的区块必须都已载入；走到这里还被拒收就是程序错了，报错停下，不留半边。
+    pub(in crate::authority) fn commit_decks(
+        &mut self,
+        cause: Option<Cause<'_>>,
+        edits: &ChunkEdits,
+    ) -> Result<()> {
+        let deltas = self.decks.take_deltas();
+        if deltas.is_empty() && edits.is_empty() {
+            return Ok(());
+        }
+        let rev = self.world.revision(TERRAIN_ID).context("terrain domain")?;
+        let payload = encode(edits);
+        let pre = self.decks.rev;
+        let mut parts = vec![Part {
+            name: qualify(DECKS_DOMAIN, &self.cur_dim),
+            pre,
+            post: pre + 1,
+            stage: encode_deltas(&deltas),
+        }];
+        if !edits.is_empty() {
+            parts.push(self.world_part(TERRAIN_ID, (HOST_WRITER, rev + 1), &payload));
+        }
+        let now = self.world.now_ms();
+        let (ledger, who, receipt) = match cause {
+            Some(((player, op, digest), receipt)) => {
+                (Ledger::Command, (player, op, now, digest), receipt)
+            }
+            None => {
+                let who = (PlayerId(HOST_WRITER), OpId(rev + 1), now, Digest(0));
+                (Ledger::Server, who, &[][..])
+            }
+        };
+        self.log_parts(ledger, who, Handoff::None, parts, receipt)?;
+        self.decks.rev = pre + 1;
+        if edits.is_empty() {
+            return Ok(());
+        }
+        let sent = self.world.submit(RawCmd {
+            target: TERRAIN_ID.into(),
+            player: HOST_WRITER,
+            op: rev + 1,
+            expected_revision: rev,
+            payload,
+        });
+        if let Err(e) = sent {
+            bail!("载具已改而地形拒收：{e:?}");
+        }
+        for &pos in edits.keys() {
+            self.mark_chunk_dirty(pos);
+        }
+        Ok(())
+    }
+}
+
+/// 重放一条。只改方块，车队在开服后第一次推进时再认领。
+pub(in crate::authority) fn redo(
+    st: &mut AuthorityState,
+    name: &str,
+    bytes: &[u8],
+    post: u64,
+) -> Result<()> {
+    let (_, dim) = split_qualified(name)?;
+    let deltas = decode_deltas(bytes).map_err(|e| anyhow!("vehicles: {e}"))?;
+    st.in_dim(&dim, |st| {
+        let decks = &mut st.decks;
+        ensure!(decks.rev + 1 == post, "vehicle replay out of order");
+        decks.apply(deltas);
+        decks.rev = post;
+        Ok(())
+    })?
+}
+
+/// 重放时用来核对的修订。
+pub(in crate::authority) fn current_rev(st: &mut AuthorityState, name: &str) -> Result<u64> {
+    let (_, dim) = split_qualified(name)?;
+    st.in_dim(&dim, |st| st.decks.rev)
+}
+
+impl Decks {
+    fn apply(&mut self, deltas: Vec<Delta>) {
+        for d in deltas {
+            match d {
+                Delta::Put(key, note, cells) => self.spaces.restore(key, &cells, note),
+                Delta::Set(key, cells) => {
+                    if let Some(space) = self.spaces.get_mut(key) {
+                        for (at, block) in cells {
+                            space.set(at, block);
+                        }
+                    }
+                }
+                Delta::Remove(key) => {
+                    self.spaces.remove(key);
+                }
+            }
+        }
+        self.forget_yard();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn deltas_survive_the_round_trip_and_bad_bytes_are_refused() {
+        let at = BlockPos::new(-3, 7, 200);
+        let deltas = vec![
+            Delta::Put(SpaceKey(4), b"note".to_vec(), vec![(at, BlockId(9))]),
+            Delta::Set(SpaceKey(4), vec![(at, BlockId(0))]),
+            Delta::Remove(SpaceKey(2)),
+        ];
+        let bytes = encode_deltas(&deltas);
+        assert_eq!(decode_deltas(&bytes).unwrap(), deltas);
+        assert!(decode_deltas(&bytes[..bytes.len() - 1]).is_err());
+        assert!(decode_deltas(&[bytes, vec![0]].concat()).is_err());
+    }
+}

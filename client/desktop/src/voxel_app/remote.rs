@@ -3,6 +3,7 @@
 mod ack;
 mod connect;
 mod poll;
+mod vehicles;
 
 pub(super) use connect::parse_connect;
 

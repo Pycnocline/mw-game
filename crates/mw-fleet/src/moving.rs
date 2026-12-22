@@ -1,9 +1,10 @@
 //! 载具上会转的部件此刻的姿态，画面用。
 use crate::fleet::{Berth, Fleet, State};
 use crate::ground::pos;
+use crate::mirror::Spin;
 use mw_motion::{Pose, Quat};
 use mw_space_store::SpaceKey;
-use mw_vehicle::{Part, DIRS};
+use mw_vehicle::{Cell3, Controls, Part, DIRS};
 use mw_world::BlockPos;
 
 /// 哪种会转的部件。
@@ -39,12 +40,13 @@ impl Fleet {
         self.physics.tune.wheel_radius
     }
 
-    /// 一辆载具上全部会转的部件。冻结时车轮停在垂下来的位置。
+    /// 一辆载具上全部会转的部件。冻结时没有。
     #[must_use]
     pub fn moving(&self, key: SpaceKey) -> Vec<Moving> {
         match self.berths.get(&key) {
-            Some(b) => match b.state {
-                State::Live(id) => self.spin(b, id),
+            Some(b) => match &b.state {
+                State::Live(id) => self.spin(b, *id),
+                State::Mirrored(_, spin) => self.mirrored(b, spin),
                 State::Frozen(..) => Vec::new(),
             },
             None => Vec::new(),
@@ -52,49 +54,69 @@ impl Fleet {
     }
 
     fn spin(&self, b: &Berth, id: mw_vehicle::CraftId) -> Vec<Moving> {
-        let place = |cell: [i32; 3], droop: f64, steer: f64| {
-            let mid = cell.map(|v| f64::from(v) + 0.5);
-            let grid = Pose {
-                at: [mid[0], mid[1] - droop, mid[2]],
-                turn: Quat::about([0.0, 1.0, 0.0], -steer),
-                ..Pose::REST
-            };
-            b.heading.opposite_rest().carry(&grid)
-        };
-        let wheels = self.physics.wheels(id).iter().map(|w| Moving {
-            gear: Gear::Wheel,
-            cell: pos(b.heading.back(w.cell)),
-            pose: place(w.cell, f64::from(w.droop), f64::from(w.steer)),
-            roll: w.roll,
-            power: 0.0,
-        });
+        let wheels = self.physics.wheels(id).iter();
+        let wheels = wheels.map(|w| wheel(b, w.cell, (w.droop, w.steer), w.roll));
         let controls = self.physics.memory(id).unwrap_or_default().controls;
         let grid = self.physics.grid(id).into_iter().flat_map(|g| g.iter());
-        let blades = grid.filter_map(|(cell, c)| {
-            let Part::Propeller(way) = c.part else {
-                return None;
-            };
-            let up = DIRS[usize::from(way)][1] != 0;
-            let (gear, power) = if up {
-                (
-                    Gear::Rotor,
-                    if controls.manned {
-                        0.6 + 0.4 * controls.lift
-                    } else {
-                        0.0
-                    },
-                )
-            } else {
-                (Gear::Propeller, controls.throttle)
-            };
-            Some(Moving {
-                gear,
-                cell: pos(b.heading.back(cell)),
-                pose: place(cell, 0.0, 0.0),
-                roll: 0.0,
-                power,
-            })
-        });
+        let blades = grid.filter_map(|(cell, c)| blade(b, cell, c.part, &controls));
         wheels.chain(blades).collect()
     }
+
+    fn mirrored(&self, b: &Berth, spin: &Spin) -> Vec<Moving> {
+        // 服务端不发悬挂压了多少，按停着时压下四成画。
+        let droop = self.physics.tune.travel * 0.6;
+        // 与物理同一条规矩：中间以前的轮子转向。
+        let wheels = || spin.parts.iter().filter(|(_, p)| *p == Part::Wheel);
+        let count = wheels().count().max(1) as f32;
+        let middle = wheels().map(|(c, _)| c[2] as f32).sum::<f32>() / count;
+        let each = spin.parts.iter().filter_map(|(cell, part)| match part {
+            Part::Wheel => {
+                let steers = middle - cell[2] as f32 > 0.4;
+                let steer = if steers { spin.steer } else { 0.0 };
+                Some(wheel(b, *cell, (droop, steer), spin.roll))
+            }
+            _ => blade(b, *cell, *part, &spin.controls),
+        });
+        each.collect()
+    }
+}
+
+/// 物理格子里的一格换成空间里的部件姿态。
+fn place(b: &Berth, cell: Cell3, droop: f32, steer: f32) -> Pose {
+    let mid = cell.map(|v| f64::from(v) + 0.5);
+    let grid = Pose {
+        at: [mid[0], mid[1] - f64::from(droop), mid[2]],
+        turn: Quat::about([0.0, 1.0, 0.0], -f64::from(steer)),
+        ..Pose::REST
+    };
+    b.heading.opposite_rest().carry(&grid)
+}
+
+fn wheel(b: &Berth, cell: Cell3, (droop, steer): (f32, f32), roll: f32) -> Moving {
+    Moving {
+        gear: Gear::Wheel,
+        cell: pos(b.heading.back(cell)),
+        pose: place(b, cell, droop, steer),
+        roll,
+        power: 0.0,
+    }
+}
+
+fn blade(b: &Berth, cell: Cell3, part: Part, controls: &Controls) -> Option<Moving> {
+    let Part::Propeller(way) = part else {
+        return None;
+    };
+    let up = DIRS[usize::from(way)][1] != 0;
+    let (gear, power) = match (up, controls.manned) {
+        (true, true) => (Gear::Rotor, 0.6 + 0.4 * controls.lift),
+        (true, false) => (Gear::Rotor, 0.0),
+        (false, _) => (Gear::Propeller, controls.throttle),
+    };
+    Some(Moving {
+        gear,
+        cell: pos(b.heading.back(cell)),
+        pose: place(b, cell, 0.0, 0.0),
+        roll: 0.0,
+        power,
+    })
 }

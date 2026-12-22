@@ -87,6 +87,42 @@ impl Catalog {
         }
     }
 
+    /// 换一套方块编号。`names[i]` 是新编号 `i` 在本表里的编号，本表没有的填 `None`：
+    /// 它们带不走，当实心，撞不坏。存档里的编号和登记表不同时用。
+    #[must_use]
+    pub fn renumbered(&self, names: &[Option<BlockId>]) -> Self {
+        let mut back = BTreeMap::new();
+        for (i, old) in names.iter().enumerate() {
+            if let Some(old) = old {
+                back.entry(*old).or_insert(BlockId(i as u32));
+            }
+        }
+        let each = || names.iter().copied();
+        let known = |id: BlockId| back.get(&id).copied();
+        Self {
+            cells: each().map(|b| self.cell(b?)).collect(),
+            solid: each().map(|b| b.is_none_or(|b| self.solid(b))).collect(),
+            liquid: each().map(|b| b.is_some_and(|b| self.liquid(b))).collect(),
+            tough: each()
+                .map(|b| b.map_or(f32::MAX, |b| self.toughness(b)))
+                .collect(),
+            core: each().map(|b| b.is_some_and(|b| self.is_core(b))).collect(),
+            turned: self
+                .turned
+                .iter()
+                .filter_map(|(id, all)| {
+                    let id = known(*id)?;
+                    Some((id, all.map(|b| known(b).unwrap_or(id))))
+                })
+                .collect(),
+            ahead: self
+                .ahead
+                .iter()
+                .filter_map(|(id, way)| Some((known(*id)?, *way)))
+                .collect(),
+        }
+    }
+
     /// 这种方块在载具上的样子；不能被带走的返回 `None`。
     #[must_use]
     pub fn cell(&self, id: BlockId) -> Option<Cell> {

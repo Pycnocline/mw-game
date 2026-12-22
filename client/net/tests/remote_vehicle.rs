@@ -1,0 +1,153 @@
+//! 真服务端加两个真客户端：一个人右键核心出发、开走、下车站在甲板上跟着走、停车，
+//! 另一个人从头到尾看得见。
+mod vehicle_rig;
+
+use glam::Vec3;
+use mw_net::{Mode, PlayerId, RemoteChunkSource, RemoteConfig, Trust};
+use mw_network::{
+    authority::{hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService},
+    identity::Identity,
+    Server,
+};
+use mw_play::{PackConfig, VoxelGame};
+use mw_player::FrameInput;
+use mw_save::{ChunkStore, DirStore, WorldMeta};
+use mw_scene::voxel::models::Models;
+use mw_world::{BlockPos, BlockRegistry};
+use std::time::{Duration, Instant};
+use vehicle_rig::{chunks, press, terrain, Client, Stage, CORE, FLOOR};
+
+#[test]
+fn two_players_share_one_car() {
+    let home = tempfile::tempdir().unwrap();
+    let dir = home.path().join("live");
+    let probe = RemoteChunkSource::pair().0;
+    let blocks = VoxelGame::open_remote(
+        &Models::default(),
+        probe,
+        Vec3::ZERO,
+        Default::default(),
+        PackConfig::default(),
+    )
+    .unwrap();
+    let meta = WorldMeta {
+        spawn: Some([12, i64::from(FLOOR), 9]),
+        records: [("items.names".into(), "base:planks".into())].into(),
+        ..WorldMeta::default()
+    };
+    let mut store = DirStore::create_generational(&dir, blocks.registry(), meta).unwrap();
+    store.begin_batch();
+    for (pos, chunk) in &terrain(blocks.registry()) {
+        store.put(*pos, chunk);
+    }
+    store.flush().unwrap();
+    drop(store);
+
+    let mut grants = AuthorityGrants::new();
+    let keys = [[31; 32], [32; 32]];
+    for (key, id) in keys.iter().zip(1..) {
+        for c in chunks() {
+            grants.grant(hash_ticket(key), PlayerId(id), 1, c).unwrap();
+        }
+    }
+    let bus = AuthorityService::open(AuthorityConfig::new(&dir, grants)).unwrap();
+    let id = Identity::load_or_create(&home.path().join("cert")).unwrap();
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let server = rt
+        .block_on(Server::bind("127.0.0.1:0".parse().unwrap(), Mode::Tcp, &id))
+        .unwrap()
+        .with_authority(bus.clone());
+    let addr = server.local_addr();
+    let task = rt.spawn(server.run());
+    let all = keys.map(|ticket| {
+        Client::join(RemoteConfig {
+            expected_packs: mw_net::PackRequirements::empty(mw_net::ENGINE_VERSION),
+            appearance_pack: None,
+            addr,
+            trust: Trust::Pinned(id.fingerprint()),
+            ticket,
+            mode: Mode::Tcp,
+        })
+    });
+    let mut s = Stage {
+        bus,
+        all,
+        last: Instant::now(),
+        due: Duration::ZERO,
+    };
+    let idle = FrameInput::default();
+    s.run("两个人都进场", idle, |all| {
+        all.iter()
+            .all(|c| c.ready && c.game.block(CORE).is_some_and(|b| b.0 != 0))
+    });
+    // 互相看得见，说明服务端已经收到两个人的位置，这时才接受右键。
+    s.run("互相看见", idle, |all| {
+        all.iter().all(|c| !c.others.is_empty())
+    });
+
+    // 右键核心：车出发，人坐上去，地上的方块没了，另一个人也看得见。
+    let mid = |p: BlockPos| Vec3::new(p.x as f32 + 0.5, p.y as f32 + 0.5, p.z as f32 + 0.5);
+    s.all[0].look_at(mid(CORE));
+    s.run("出发", press(0.0, false, true), |all| {
+        let clear = |c: &Client| c.game.block(CORE).is_some_and(|b| b.0 == 0);
+        all[0].game.driving().is_some() && all.iter().all(|c| c.car().is_some() && clear(c))
+    });
+    s.wait(idle, 0.5);
+    let start = s.all[0].car().unwrap().0;
+
+    // 往北开。人跟着座位，两边画的车差不多在同一处，别人看见司机坐在车上。
+    s.wait(press(1.0, false, false), 2.5);
+    let [a, b] = [0, 1].map(|i| s.all[i].car().unwrap().0);
+    assert!(a.z < start.z - 8.0, "没开起来：{start} 到 {a}");
+    assert!(a.distance(b) < 3.0, "两边差太远：{a} 和 {b}");
+    assert!(s.all[0].game.player().body.pos.distance(a) < 3.0);
+    let seen = s.all[1].others[0].pose.aboard.expect("司机在车上");
+    let seat = s.all[1].game.deck_point(seen.space, seen.feet).unwrap();
+    assert!(seat.distance(b) < 3.0, "司机画在车外面");
+    assert_eq!(s.all[0].corrected, 0, "开车时被服务端拉回");
+
+    // 开着的时候跳下座位，站在甲板上跟着滑行的车走。
+    s.run("下车", press(0.0, true, false), |all| {
+        all[0].game.driving().is_none()
+    });
+    s.run("踩上甲板", idle, |all| all[0].game.on_space().is_some());
+    let deck = |s: &Stage| s.all[0].game.on_space().unwrap().1;
+    let from = deck(&s);
+    s.wait(idle, 1.0);
+    assert!(deck(&s).distance(from) < 0.5, "人没跟着车走");
+    // 在甲板上往后走几步，服务端认这个位置。
+    let (_, turn) = s.all[0].car().unwrap();
+    let back = turn * Vec3::Z;
+    s.all[0].game.player_mut().look.yaw = back.x.atan2(-back.z);
+    s.wait(press(1.0, false, false), 0.4);
+    s.wait(idle, 0.5);
+    let to = deck(&s);
+    assert!(to.z > from.z + 0.8, "没走动：{from} 到 {to}");
+    let seen = s.all[1].others[0].pose.aboard.expect("人在甲板上");
+    assert!(Vec3::from(seen.feet).distance(to) < 0.5, "{seen:?} 和 {to}");
+    assert!(s.all[0].corrected <= 3, "被拉回 {} 次", s.all[0].corrected);
+
+    // 停稳后潜行右键核心：放回地上，两边都看得到方块，车没了。
+    s.wait(idle, 1.5);
+    let core = s.all[0].car().unwrap();
+    s.all[0].look_at(core.0 + core.1 * Vec3::splat(0.5));
+    s.wait(idle, 0.1);
+    s.run("停车", press(0.0, true, true), |all| {
+        all.iter().all(|c| c.car().is_none())
+    });
+    s.wait(idle, 1.0);
+    let at = core.0.round().as_ivec3();
+    let near = |c: &Client| {
+        let middle = c.game.registry().lookup("base:vehicle_core").unwrap();
+        let around = (-3..=3).flat_map(|x| (-3..=3).map(move |z| (x, z)));
+        around
+            .flat_map(|(x, z)| (-2..=2).map(move |y| BlockPos::new(at.x + x, at.y + y, at.z + z)))
+            .filter_map(|p| c.game.block(p))
+            .any(|b| (middle.0..middle.0 + 4).contains(&b.0))
+    };
+    assert!(s.all.iter().all(near), "核心没回到地上");
+    for c in &s.all {
+        c.session.disconnect();
+    }
+    task.abort();
+}

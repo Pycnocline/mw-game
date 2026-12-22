@@ -8,7 +8,7 @@ use super::dim_switch::{ADMIT_DOMAIN, DIM_DOMAIN};
 use super::exec_life::ENV_JOURNAL_DOMAIN;
 use super::handoff::{split_output, HandoffLog, Ledger};
 use super::handoff_rev::current_rev;
-use super::state::AuthorityState;
+use super::state::{split_qualified, AuthorityState};
 use anyhow::{anyhow, bail, Result};
 use mw_journal::{Kind, Record};
 use mw_mod_containers::{ContainersStage, CONTAINERS_ID};
@@ -166,8 +166,8 @@ fn redo(
             if st.wildlife.environment_state_mut().env().solar_offset_ms() as u64 != d.post_rev {
                 bail!("domain {} redone to another offset", d.name);
             }
-        } else if super::state::split_qualified(&d.name)?.0 == CONTAINERS_ID {
-            let (_, dim) = super::state::split_qualified(&d.name)?;
+        } else if split_qualified(&d.name)?.0 == CONTAINERS_ID {
+            let (_, dim) = split_qualified(&d.name)?;
             let stage =
                 ContainersStage::decode(&d.stage).map_err(|e| anyhow!("containers stage: {e}"))?;
             // 记录里的时间是服务运行的墙钟毫秒，不是游戏时间；重放不补算熔炉，
@@ -180,19 +180,20 @@ fn redo(
             if rev != d.post_rev {
                 bail!("domain {} redone to revision {rev}", d.name);
             }
-        } else if super::state::split_qualified(&d.name)?.0 == super::factory::card::DOMAIN {
+        } else if split_qualified(&d.name)?.0 == super::factory::card::DOMAIN {
             super::factory::card::redo(st, &d.name, &d.stage, d.post_rev)?;
-        } else if super::state::split_qualified(&d.name)?.0 == super::circuit_chip::DOMAIN {
+        } else if split_qualified(&d.name)?.0 == super::circuit_chip::DOMAIN {
             super::circuit_chip::redo(st, &d.name, &d.stage, d.post_rev)?;
-        } else if super::state::split_qualified(&d.name)?.0 == super::factory::link::DOMAIN {
+        } else if split_qualified(&d.name)?.0 == super::factory::link::DOMAIN {
             super::factory::link::redo(st, &d.name, &d.stage, d.post_rev)?;
-        } else if super::state::split_qualified(&d.name)?.0 == super::factory::vault::VAULT_JOURNAL
-        {
+        } else if split_qualified(&d.name)?.0 == super::factory::vault::VAULT_JOURNAL {
             super::factory::vault::redo(st, &d.name, &d.stage, d.post_rev)?;
-        } else if super::state::split_qualified(&d.name)?.0 == FACTORY_ID {
+        } else if split_qualified(&d.name)?.0 == super::decks::DECKS_DOMAIN {
+            super::decks::redo(st, &d.name, &d.stage, d.post_rev)?;
+        } else if split_qualified(&d.name)?.0 == FACTORY_ID {
             super::factory::redo(st, &d.name, &d.stage, d.post_rev)?;
         } else {
-            let (domain, dim) = super::state::split_qualified(&d.name)?;
+            let (domain, dim) = split_qualified(&d.name)?;
             let (head, payload) = d
                 .stage
                 .split_at_checked(16)

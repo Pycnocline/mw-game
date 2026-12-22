@@ -278,6 +278,7 @@ impl VoxelGame {
     pub fn reset_remote_life(&mut self) {
         if let Some(state) = &mut self.remote_life {
             *state = RemoteLife::default();
+            self.forget_vehicles();
         }
     }
 }

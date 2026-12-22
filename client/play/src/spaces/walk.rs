@@ -4,7 +4,7 @@ use crate::game::VoxelGame;
 use crate::survival::{Hand, Survival};
 use glam::{IVec3, Vec3};
 use mw_player::{
-    Carried, FrameInput, FrameOutput, Medium, MiningEvent, Player, VoxelView, WorldView,
+    Carried, FrameInput, FrameOutput, Medium, MiningEvent, Player, UseAction, VoxelView, WorldView,
 };
 use mw_space_walk::Rider;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry};
@@ -123,7 +123,13 @@ impl VoxelGame {
             self.dim.spaces.rider = rider;
         }
         if let Some(key) = current {
-            self.edit_space(key, &out, input, held, survival, notices);
+            let edits = matches!(out.mining, MiningEvent::Break(_))
+                || matches!(out.action, Some(UseAction::Place(_)));
+            if self.remote_life.is_none() {
+                self.edit_space(key, &out, input, held, survival, notices);
+            } else if edits {
+                notices.push(crate::i18n::tr("play.vehicle.no_edit_online"));
+            }
             (out.target, out.action, out.mining) = (None, None, MiningEvent::Idle);
         }
         let (eye, turn) = self.dim.spaces.rider.camera(&self.player);

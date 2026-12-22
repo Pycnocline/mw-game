@@ -1,5 +1,6 @@
 //! 从核心出发，找出哪些方块算同一辆载具。
 use crate::catalog::Catalog;
+use crate::fleet::Fleet;
 use mw_vehicle::{Part, DIRS};
 use mw_world::{BlockAccess, BlockId, BlockPos};
 use std::collections::BTreeSet;
@@ -40,6 +41,22 @@ impl fmt::Display for Stop {
 }
 
 impl std::error::Error for Stop {}
+
+impl Fleet {
+    /// 从 `core` 出发会带走哪些格子，不改动任何东西。宿主先据此核对权限、备好区块。
+    ///
+    /// # Errors
+    ///
+    /// 与 [`Fleet::launch`] 相同，但不核对长度和锁。
+    pub fn reach(
+        world: &dyn BlockAccess,
+        catalog: &Catalog,
+        core: BlockPos,
+        holds: &dyn Fn(BlockPos, BlockId) -> bool,
+    ) -> Result<Vec<BlockPos>, Stop> {
+        gather(world, catalog, core, holds)
+    }
+}
 
 /// 和核心连着、能带走的全部格子。面贴着算连着，气囊布之间棱贴着也算，和物理那边一致。
 pub(crate) fn gather(

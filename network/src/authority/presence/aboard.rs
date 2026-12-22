@@ -64,7 +64,13 @@ pub(super) fn step(
         None => proposed.feet,
     };
     st.grants.authorize(ticket, chunk(feet))?;
+    let seated = |a: &Aboard| {
+        let (player, _) = st.grants.authorize_any(ticket)?;
+        st.decks.seated(player, a.space, a.feet).then_some(())
+    };
     let budget = match (&from, &to) {
+        // 坐上驾驶位已经由命令核对过；座位顶上再矮也坐得下。
+        (_, Some((a, _))) if seated(a).is_some() => budget.restart(ms),
         (Some((a, deck)), Some((b, _))) if a.space == b.space => {
             walk(st, ticket, deck, (a, b), budget, (ms, creative))?
         }
@@ -107,7 +113,11 @@ fn walk(
     let paces = [start, end].map(|p| grid.pace(p, [1.0; 3]));
     let way = std::array::from_fn(|i| ((end[i] - start[i]) / paces[0][i].min(paces[1][i])) as f32);
     let budget = budget.consume(ms, [0.; 3], way, creative)?;
-    let clear = path_clear(&mut |p| Some(boxes(st, deck, p)), a.feet, narrow(end));
+    // 从座位下到旁边的甲板要绕过椅子，不走直线，只查落点。
+    let down =
+        st.decks.beside_seat(a.space, a.feet, 0.1) && st.decks.beside_seat(a.space, b.feet, 1.2);
+    let first = if down { narrow(end) } else { a.feet };
+    let clear = path_clear(&mut |p| Some(boxes(st, deck, p)), first, narrow(end));
     // 结构旁边的主世界方块也挡人，不能借着结构的坐标穿过去。
     let around = Around::new(st, ticket, ms);
     let open = [EYE, WAIST].into_iter().all(|up| {
@@ -142,8 +152,10 @@ fn held(st: &AuthorityState, deck: &Deck<'_>, a: &Aboard) -> bool {
         Hold::Field { leave, .. } => {
             f64::from(a.feet[1]) <= leave + HOLD_SLACK || stands(st, deck, wide(a.feet))
         }
-        // 踩上去才算的结构（载具）还没有接到服务端。
-        Hold::Touch { .. } | Hold::Never => false,
+        // 载具没有自己的重力，脚下有甲板才算在上面。
+        Hold::Touch { .. } => stands(st, deck, wide(a.feet)),
+        // 炉子的环只能看，不能站上去。
+        Hold::Never => false,
     }
 }
 

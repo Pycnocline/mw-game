@@ -1,7 +1,5 @@
 //! 实时权威命令与回执的规范编码与解码。所有内容标识均为稳定名称。
 
-use mw_world::ChunkPos;
-
 pub(crate) const CMD_REQUEST: &[u8; 4] = b"MWC1";
 pub(crate) const MAX_CMD_LEN: usize = 4096;
 /// `Use` 的放置环境编码取它表示“不带环境”：按手持方块原样放，线上用旧的定长编码。
@@ -69,8 +67,7 @@ pub enum AuthorityCommand {
         /// 客户端预期的掉落域修订，0 表示不核对。
         expect_drop_rev: u64,
     },
-    /// 近战攻击一个生物（选装战斗包）。伤害取服务端权威手持物，不收客户端的数值；
-    /// 目标是否在触及范围内、是不是敌怪都由服务端核对。没有目标区块，写权限不适用。
+    /// 近战攻击一个生物（选装战斗包）。伤害取服务端权威手持物，触及与敌我都由服务端核对，不收客户端的数值。
     Attack {
         /// 被攻击生物的编号。
         actor_id: u64,
@@ -80,8 +77,7 @@ pub enum AuthorityCommand {
         /// 工作犬的生物编号。
         actor_id: u64,
     },
-    /// 载具：`op` 0 在 `pos_mm` 放船、4 放矿车（扣手持物），1 上，2 下，3 收回背包。
-    /// 驾驶由客户端算，服务端按乘坐者通过校验的位姿挪动载具。
+    /// 载具：`op` 0 在 `pos_mm` 放船、4 放矿车（扣手持物），1 上，2 下，3 收回背包。驾驶由客户端算，服务端按乘坐者通过校验的位姿挪动载具。
     Boat {
         /// 操作号。
         op: u8,
@@ -89,6 +85,15 @@ pub enum AuthorityCommand {
         id: u64,
         /// 放置点（毫米），其余操作为零。
         pos_mm: [i32; 3],
+    },
+    /// 方块载具：`op` 0 从 `pos` 的核心出发，1 坐上 `id` 的驾驶位，2 离开驾驶位，3 把 `id` 停回地上。
+    Vehicle {
+        /// 操作号。
+        op: u8,
+        /// 载具编号，出发和离开时为 0。
+        id: u32,
+        /// 核心的世界坐标，只有出发时用。
+        pos: [i32; 3],
     },
     /// 指挥台上的工程命令：对圈出的区域挖、填、整平，或全部撤销。填方用手持的方块。
     Crew {
@@ -205,96 +210,4 @@ pub enum AuthorityCommand {
 }
 
 pub use super::command_receipt::CommandReceipt;
-
-pub(super) fn chunk_of_block(pos: &[i32; 3]) -> ChunkPos {
-    let [x, y, z] = pos.map(|c| c.div_euclid(mw_world::CHUNK_SIZE));
-    ChunkPos::new(x, y, z)
-}
-
-impl AuthorityCommand {
-    /// 返回该命令作用的目标区块坐标，供服务端鉴权校验。
-    pub fn chunk_pos(&self) -> ChunkPos {
-        match self {
-            // 背包与拾取在命令里没有坐标：拾取的区块由服务端按掉落位置判定。
-            Self::Inv { .. }
-            | Self::Pickup { .. }
-            | Self::Eat { .. }
-            | Self::Attack { .. }
-            | Self::Boat { .. }
-            | Self::FeedHound { .. }
-            | Self::Craft { .. }
-            | Self::GridClear
-            | Self::Throw { .. }
-            | Self::Palette { .. }
-            | Self::Respawn
-            | Self::Intent { .. } => ChunkPos::new(0, 0, 0),
-            Self::Door { lower: pos, .. } | Self::Sleep { bed: pos } | Self::Interact { pos } => {
-                chunk_of_block(pos)
-            }
-            Self::PlaceBlock { pos, .. }
-            | Self::Break { pos, .. }
-            | Self::Use { pos, .. }
-            | Self::Factory { pos, .. }
-            | Self::Vault { pos, .. }
-            | Self::Chip { pos, .. }
-            | Self::Container { pos, .. }
-            | Self::Crew { post: pos, .. } => chunk_of_block(pos),
-        }
-    }
-
-    /// 回执里的目标区块是否与本命令相符。拾取的区块只有服务端知道，客户端不核对。
-    pub fn receipt_target_ok(&self, chunk: ChunkPos) -> bool {
-        matches!(
-            self,
-            Self::Pickup { .. } | Self::Attack { .. } | Self::Boat { .. }
-        ) || chunk == self.chunk_pos()
-    }
-
-    /// 需要区块写权限的目标区块；只改自己背包的命令没有。
-    pub fn grant_chunk(&self) -> Option<ChunkPos> {
-        match self {
-            // 手持同频入口既不读写目标格，也不要求订阅远端箱区块。实体箱命令仍核对区块。
-            Self::Factory {
-                pos, kind, item, ..
-            } if *pos == mw_mod_factory::frequency::HAND
-                && *kind == mw_mod_factory::Kind::Configure.code()
-                && mw_mod_factory::frequency::Command::parse(item).is_some() =>
-            {
-                None
-            }
-            Self::Inv { .. }
-            | Self::Pickup { .. }
-            | Self::Eat { .. }
-            | Self::Attack { .. }
-            | Self::Boat { .. }
-            | Self::FeedHound { .. }
-            | Self::Craft { .. }
-            | Self::GridClear
-            | Self::Throw { .. }
-            | Self::Palette { .. }
-            | Self::Respawn
-            | Self::Intent { .. } => None,
-            Self::Door { .. }
-            | Self::Sleep { .. }
-            | Self::Interact { .. }
-            | Self::PlaceBlock { .. }
-            | Self::Break { .. }
-            | Self::Use { .. }
-            | Self::Factory { .. }
-            | Self::Vault { .. }
-            | Self::Chip { .. }
-            | Self::Container { .. }
-            | Self::Crew { .. } => Some(self.chunk_pos()),
-        }
-    }
-
-    pub(super) fn to_runtime_payload(&self) -> Vec<u8> {
-        match self {
-            Self::PlaceBlock { pos, block } => {
-                format!("place {} {} {} {block}", pos[0], pos[1], pos[2]).into_bytes()
-            }
-            // 其余命令不经文本载荷，由宿主按各域暂存差量提交。
-            _ => Vec::new(),
-        }
-    }
-}
+pub(super) use super::command_target::chunk_of_block;

@@ -4,12 +4,14 @@ use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, Context, Result};
 use mw_save::{ChunkStore, DirStore};
+use mw_world::BlockRegistry;
 
 /// 额外维度的脏区块、容器与系统域写进各自的维度命名空间，与主维度同一批次提交。
 /// 返回各维度待登记的容器修订；提交成功之后才清脏集并登记。
 pub(super) fn save_extra_dims(
     st: &mut AuthorityState,
     store: &mut DirStore,
+    blocks: &dyn BlockRegistry,
 ) -> Result<Vec<(mw_worldgen::dimension::DimensionId, Option<u64>)>> {
     let mut revs = Vec::new();
     for dim in st.extra_dims() {
@@ -28,6 +30,7 @@ pub(super) fn save_extra_dims(
                 }
                 st.wildlife.save(s)?;
                 st.circuit.save(s)?;
+                st.decks.save(s, blocks)?;
                 if let Some(f) = st.factory.as_mut() {
                     f.save(s)?;
                 }

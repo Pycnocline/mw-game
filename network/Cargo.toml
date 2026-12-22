@@ -2,7 +2,7 @@
 name = "mw-network"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.85"
+rust-version = "1.92"
 publish = false
 
 [workspace]
@@ -68,6 +68,7 @@ mw-mod-diet = { path = "../crates/mw-mod-diet" }
 mw-actions = { path = "../crates/mw-actions" }
 mw-player-db = { path = "../crates/mw-player-db", optional = true }
 mw-player-store = { path = "../crates/mw-player-store" }
+mw-fleet = { path = "../crates/mw-fleet" }
 mw-motion = { path = "../crates/mw-motion" }
 mw-ring = { path = "../crates/mw-ring" }
 mw-space = { path = "../crates/mw-space" }

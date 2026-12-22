@@ -1,5 +1,6 @@
 //! 全部空间的登记表。
 use crate::space::{Space, Wrap};
+use mw_world::{BlockId, BlockPos};
 use std::collections::BTreeMap;
 
 /// 空间编号。删掉的编号不再使用，存档里保持不变。
@@ -32,6 +33,17 @@ impl Spaces {
         self.next = self.next.checked_add(1).expect("空间编号用尽");
         self.all.insert(key, Space::new(wrap));
         key
+    }
+
+    /// 按原来的编号放回一个普通空间，已有的整个换掉。重放日志用，平时新建用 [`Self::create`]。
+    pub fn restore(&mut self, key: SpaceKey, cells: &[(BlockPos, BlockId)], note: Vec<u8>) {
+        let mut space = Space::new(None);
+        for &(at, block) in cells {
+            space.set(at, block);
+        }
+        space.set_note(note);
+        self.all.insert(key, space);
+        self.next = self.next.max(key.0.saturating_add(1));
     }
 
     /// 删掉一个空间，连同里面的方块。

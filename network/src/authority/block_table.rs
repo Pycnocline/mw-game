@@ -30,6 +30,7 @@ static REFERENCE: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
     for name in [BIN_BLOCK, SINK_BLOCK] {
         reg.register(mw_world::BlockDef::solid(name, 1))?;
     }
+    mw_packs::vehicle::register_blocks(&mut reg)?;
     mw_packs::register_frequency_chest(&mut reg)?;
     mw_packs::register_drawer_blocks(&mut reg)?;
     mw_packs::register_machine_bodies(&mut reg)?;

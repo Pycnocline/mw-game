@@ -39,6 +39,7 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
         .and_then(|()| super::packs::save(&mut store, &st.world, &st.pack_history))
         .and_then(|()| st.wildlife.save(&mut store))
         .and_then(|()| st.circuit.save(&mut store))
+        .and_then(|()| st.decks.save(&mut store, &reg))
         .and_then(|()| st.farm.as_ref().map_or(Ok(()), |f| f.save(&mut store)))
         .and_then(|()| st.husbandry.as_ref().map_or(Ok(()), |h| h.save(&mut store)))
         .and_then(|()| st.combat.as_ref().map_or(Ok(()), |c| c.save(&mut store)))
@@ -50,7 +51,7 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
             if let Some(log) = &st.handoff {
                 store.write_state(super::handoff::JOURNAL_DOMAIN, &log.state_bytes())?;
             }
-            dim_revs = super::boundary_dims::save_extra_dims(st, &mut store)?;
+            dim_revs = super::boundary_dims::save_extra_dims(st, &mut store, &reg)?;
             save_boundary_with_srv(
                 &st.world,
                 &st.sessions,
@@ -61,6 +62,10 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
         });
     if res.is_err() {
         store.abort_batch();
+        st.decks.save_failed();
+        for dim in st.extra_dims() {
+            let _ = st.in_dim(&dim, |st| st.decks.save_failed());
+        }
     } else {
         st.players.mark_saved(&staged);
         st.vitals.mark_saved(&vitals_saved);

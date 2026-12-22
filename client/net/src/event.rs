@@ -82,6 +82,8 @@ pub enum SessionEvent {
     },
     /// 可见生物和权威环境。
     Wildlife(WildlifeView),
+    /// 周围的载具，每秒约二十次。
+    Vehicles(mw_network::authority::VehicleFrame),
     /// 玩家附近管里的货、机器进出面和厂房搬运车，每次都是完整的一份。
     PipeCargo(mw_network::authority::WorkshopMarks),
     /// 区块撤权或卸载，丢弃对应的本地显示。

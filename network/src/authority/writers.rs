@@ -4,7 +4,7 @@
 //! 两个系统共用一个编号时，操作号走得快的一方会让另一方的命令全部被当成过期而拒收，
 //! 所以每个系统占一个编号。玩家编号从 1 往上分配，这里从最大值往下排。
 
-/// 物理、爆炸与工程单位成批写地形。三者共用 `land_bulk`，操作号取地形修订，不会互相抢先。
+/// 物理、爆炸、载具与工程单位成批写地形。四者共用 `land_bulk`，操作号取地形修订，不会互相抢先。
 pub(super) const WORLD: u64 = u64::MAX;
 /// 机器外观写回地形。
 pub(super) const FACTORY: u64 = u64::MAX - 1;
@@ -22,6 +22,8 @@ pub(super) const DEATH: u64 = u64::MAX - 6;
 pub(super) const CIRCUIT: u64 = u64::MAX - 7;
 /// 爆炸留下的掉落。
 pub(super) const BLAST: u64 = u64::MAX - 8;
+/// 载具撞碎的掉落。
+pub(super) const FLEET: u64 = u64::MAX - 9;
 
 #[cfg(test)]
 mod tests {
@@ -37,6 +39,7 @@ mod tests {
             super::DEATH,
             super::CIRCUIT,
             super::BLAST,
+            super::FLEET,
         ];
         let unique: std::collections::BTreeSet<u64> = all.into_iter().collect();
         assert_eq!(unique.len(), all.len());

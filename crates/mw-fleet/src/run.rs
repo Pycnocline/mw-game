@@ -7,7 +7,7 @@ use crate::launch::{bounds, grid_of};
 use mw_motion::Pose;
 use mw_space_store::{SpaceKey, Spaces};
 use mw_vehicle::{Cell3, CraftId, Event};
-use mw_world::{BlockPos, ChunkPos, World, AIR};
+use mw_world::{BlockAccess, BlockPos, ChunkPos, AIR};
 use std::collections::BTreeMap;
 
 /// 一次最多补几步，再多就丢掉，免得越卡越慢。
@@ -27,10 +27,10 @@ pub struct Outcome {
 }
 
 impl Fleet {
-    /// 推进到游戏时间 `now_ms`。
-    pub fn step(
+    /// 推进到游戏时间 `now_ms`。`world` 要能按区块取到方块，取不到的当没加载。
+    pub fn step<W: BlockAccess + ?Sized>(
         &mut self,
-        world: &World,
+        world: &W,
         spaces: &mut Spaces,
         catalog: &Catalog,
         now_ms: u64,
@@ -65,7 +65,7 @@ impl Fleet {
     }
 
     /// 周围没加载齐的冻结，加载齐了的放回物理世界。
-    fn settle(&mut self, world: &World, spaces: &Spaces, catalog: &Catalog) {
+    fn settle<W: BlockAccess + ?Sized>(&mut self, world: &W, spaces: &Spaces, catalog: &Catalog) {
         let keys: Vec<SpaceKey> = self.berths.keys().copied().collect();
         for key in keys {
             let Some(b) = self.berths.get(&key) else {
@@ -115,7 +115,7 @@ impl Fleet {
             .iter()
             .filter_map(|(k, b)| match b.state {
                 State::Live(id) => Some((id, *k)),
-                State::Frozen(..) => None,
+                State::Frozen(..) | State::Mirrored(..) => None,
             })
             .collect();
         let mut hit = Vec::new();
@@ -272,7 +272,7 @@ impl Fleet {
 }
 
 /// 载具外面两格以内的区块是不是都加载了。
-fn loaded(world: &World, pose: &Pose, (lo, hi): (Cell3, Cell3)) -> bool {
+fn loaded<W: BlockAccess + ?Sized>(world: &W, pose: &Pose, (lo, hi): (Cell3, Cell3)) -> bool {
     let corner = |i: usize| -> [f64; 3] {
         let pick = |k: usize| {
             if i >> k & 1 == 0 {
@@ -290,7 +290,9 @@ fn loaded(world: &World, pose: &Pose, (lo, hi): (Cell3, Cell3)) -> bool {
     };
     let [x, y, z] = [0, 1, 2].map(|k| edge(k, f64::min)..=edge(k, f64::max));
     x.into_iter().all(|x| {
-        y.clone()
-            .all(|y| z.clone().all(|z| world.is_loaded(ChunkPos::new(x, y, z))))
+        y.clone().all(|y| {
+            z.clone()
+                .all(|z| world.chunk_ref(ChunkPos::new(x, y, z)).is_some())
+        })
     })
 }

@@ -1,5 +1,6 @@
 //! 后台联机工作线程：持有独立 `tokio` 运行时，调度状态机、区块同步与命令队列。
 
+mod actors;
 mod cargo;
 mod chat;
 #[cfg(test)]
@@ -21,11 +22,13 @@ mod ops;
 mod presence;
 #[cfg(test)]
 mod resync_tests;
+mod run;
 mod vault;
+mod vehicles;
 mod wildlife;
 mod writes;
 
-mod actors;
+pub(crate) use run::{run, Channels};
 
 use crate::{RemoteChunkSource, RemoteConfig, SessionEvent, SessionState, WorkerMsg};
 use mw_network::authority::{AuthorityCommand, ChatKind, LiveClient};
@@ -64,6 +67,7 @@ struct Worker {
     queued_srv_cmds: VecDeque<String>,
     queued_chests: VecDeque<[i32; 3]>,
     queued_machines: VecDeque<[i32; 3]>,
+    urgent: BTreeSet<ChunkPos>,
     queued_vault: Option<([i32; 3], Option<crate::PlanAsk>)>,
     pending_chat: VecDeque<(u64, ChatKind, String)>,
     next_chat_id: u64,
@@ -115,6 +119,7 @@ impl Worker {
             queued_srv_cmds: VecDeque::new(),
             queued_chests: VecDeque::new(),
             queued_machines: VecDeque::new(),
+            urgent: BTreeSet::new(),
             queued_vault: None,
             pending_chat: VecDeque::new(),
             // 新客户端实例不能复用同一玩家在服务端去重缓冲中的旧编号。
@@ -186,6 +191,7 @@ impl Worker {
                     self.invalidate_scene(pos);
                 }
             }
+            WorkerMsg::RefreshChunks(chunks) => self.urgent.extend(chunks),
             WorkerMsg::QueryChest(pos) => self.enqueue_chest_query(pos),
             WorkerMsg::QueryMachine(pos) => self.enqueue_machine_query(pos),
             WorkerMsg::QueryVault(pos, plan) => self.queued_vault = Some((pos, plan)),
@@ -214,87 +220,4 @@ impl Worker {
         }
         true
     }
-}
-
-pub(super) struct Channels {
-    pub(super) req_rx: tokio_mpsc::UnboundedReceiver<ChunkPos>,
-    pub(super) cmd_rx: tokio_mpsc::UnboundedReceiver<WorkerMsg>,
-    pub(super) event_tx: mpsc::Sender<SessionEvent>,
-    pub(super) pose_rx: tokio::sync::watch::Receiver<(u64, Option<crate::PlayerPose>)>,
-}
-
-pub(crate) fn run(
-    cfg: RemoteConfig,
-    blocks: Arc<dyn BlockRegistry + Send + Sync>,
-    source: Arc<RemoteChunkSource>,
-    channels: Channels,
-) {
-    let Channels {
-        mut req_rx,
-        mut cmd_rx,
-        event_tx,
-        pose_rx,
-    } = channels;
-    let Ok(rt) = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-    else {
-        let _ = event_tx.send(SessionEvent::StateChanged(SessionState::Disconnected {
-            reason: "failed to create async runtime".to_owned(),
-        }));
-        return;
-    };
-    rt.block_on(async move {
-        let mut w = Worker::new(cfg, blocks, source, event_tx);
-        w.presence.pose = Some(pose_rx);
-        w.emit(SessionEvent::StateChanged(SessionState::Connecting));
-        loop {
-            while let Ok(msg) = cmd_rx.try_recv() {
-                if !w.handle_msg(msg) {
-                    w.leave_presence().await;
-                    return;
-                }
-            }
-            while let Ok(pos) = req_rx.try_recv() {
-                if !w.pending_chunks.contains(&pos) {
-                    w.pending_chunks
-                        .drain(..w.pending_chunks.len().saturating_sub(255));
-                    w.pending_chunks.push_back(pos);
-                }
-            }
-            if !w.connected {
-                if let Some(at) = w.next_retry_at {
-                    if Instant::now() >= at {
-                        w.try_connect().await;
-                    }
-                }
-            } else {
-                w.poll_presence().await;
-                w.flush_queued_cmds().await;
-                if w.connected {
-                    w.flush_srv_cmds().await;
-                }
-                if w.connected {
-                    w.flush_chat().await;
-                }
-                w.flush_window_queries().await;
-                if w.connected {
-                    w.sync_chunks().await;
-                }
-                if w.chat_poll_due() {
-                    w.poll_chat().await;
-                }
-                if w.connected && w.last_roster_at.elapsed() >= ROSTER_INTERVAL {
-                    w.poll_roster().await;
-                }
-                if w.connected && w.last_inv_at.elapsed() >= INV_INTERVAL {
-                    w.poll_inventory().await;
-                }
-                if w.connected && w.last_death_at.elapsed() >= INV_INTERVAL {
-                    w.poll_death().await;
-                }
-            }
-            tokio::time::sleep(LOOP_TICK).await;
-        }
-    });
 }

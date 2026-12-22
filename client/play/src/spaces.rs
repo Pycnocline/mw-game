@@ -3,7 +3,7 @@
 //! 规则在 `mw-space-walk`，方块存放在 `mw-space-store`，姿态在 `mw-motion`。玩家在空间里时，
 //! 走路用格子坐标；一帧的其余部分（区块流、拾取、界面）看到的是换回主世界的坐标。
 //!
-//! 载具也在这里，见 `fleet`：姿态由 `mw-fleet` 的物理给出。联机不走这里。
+//! 载具也在这里，见 `fleet`：单机的姿态由 `mw-fleet` 的物理给出，联机的由服务端给。大环还只有单机有。
 
 mod draw;
 mod edit;
@@ -13,7 +13,7 @@ mod rotors;
 mod walk;
 
 pub use draw::{SpaceDraws, SpaceFrame};
-pub use fleet::preset::PRESETS;
+pub use fleet::{preset::PRESETS, DeckPose};
 
 use crate::game::VoxelGame;
 use crate::saving::Saving;
@@ -62,7 +62,7 @@ pub(crate) struct SpaceHost {
     rings: BTreeMap<SpaceKey, Ring>,
     rig: Rig,
     ids: BTreeMap<SpaceKey, SpaceId>,
-    /// 车队，远程局没有。
+    /// 车队。
     yard: Option<fleet::Yard>,
     painter: draw::Painter,
     #[cfg(feature = "factory")]

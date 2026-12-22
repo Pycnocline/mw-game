@@ -1,12 +1,16 @@
-//! 单机里的载具：右键核心出发，坐上去开，停稳后放回世界。规则在 `mw-fleet`，这里只接线。
+//! 载具的接线：右键核心出发，坐上去开，停稳后放回世界。规则在 `mw-fleet`。
+//! 联机时物理在服务端，见 `online`。
+mod aboard;
 mod cargo;
 mod debris;
 mod drive;
+mod online;
 mod pieces;
 pub(crate) mod preset;
 mod sight;
 
 pub(super) use cargo::Opened;
+pub use online::DeckPose;
 
 use super::SpaceHost;
 use crate::game::VoxelGame;
@@ -36,6 +40,7 @@ pub(super) struct Yard {
     blades: pieces::Blades,
     look: OnceLock<Pieces>,
     driving: Option<SpaceKey>,
+    online: online::Online,
     /// 上一帧潜行键是否按着：按下的那一下才下车。
     sneak_down: bool,
     /// 上一帧车头的朝向，车转弯时视角跟着转。
@@ -60,6 +65,7 @@ impl Yard {
             blades: Default::default(),
             look: OnceLock::new(),
             driving: None,
+            online: Default::default(),
             sneak_down: false,
             yaw: 0.0,
         })
@@ -159,6 +165,9 @@ impl VoxelGame {
 
     /// 把和 `core` 相连的方块变成载具，车头朝放核心时看的方向，并坐上去。
     pub fn launch_vehicle(&mut self, core: BlockPos) -> Result<SpaceKey, String> {
+        if self.remote_life.is_some() {
+            return Err(crate::i18n::tr("play.vehicle.offline"));
+        }
         let registry = self.registry.clone();
         let guards = self.dim.simulation.state().base.chests.guards.clone();
         let Some(yard) = self.dim.spaces.yard.as_mut() else {
@@ -216,6 +225,10 @@ impl VoxelGame {
         };
         self.player.set_seat(None);
         yard.fleet.control(key, Controls::default());
+        self.tell_left(key);
+        let Some(yard) = self.dim.spaces.yard.as_ref() else {
+            return;
+        };
         let (Some(core), Some(pose)) = (yard.fleet.core(key), yard.fleet.shown(key)) else {
             return;
         };
@@ -228,8 +241,8 @@ impl VoxelGame {
                 .into_iter()
                 .find(|p| open(*p) && open(p.offset([0, 1, 0])) && !open(p.offset([0, -1, 0])))
         });
-        let to = feet.map_or_else(|| over(&pose, core, 1.02), |p| over(&pose, p, 0.02));
-        self.player.teleport(to);
+        let (cell, up) = feet.map_or((core, 1.02), |p| (p, 0.02));
+        self.stand_aboard(key, pose, cell, up);
     }
 
     /// 把停稳的载具放回世界。

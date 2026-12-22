@@ -67,6 +67,15 @@ pub enum SessionCmd {
         /// 放置点（毫米）。
         pos_mm: [i32; 3],
     },
+    /// 载具的出发、上、下、停。见 [`AuthorityCommand::Vehicle`]。
+    Vehicle {
+        /// 操作号。
+        op: u8,
+        /// 载具编号。
+        id: u32,
+        /// 出发时核心的坐标。
+        pos: [i32; 3],
+    },
     /// 指挥台上的工程命令。见 [`AuthorityCommand::Crew`]。
     Crew {
         /// 指挥台方块的世界坐标。
@@ -197,6 +206,7 @@ impl SessionCmd {
             },
             Self::Attack { actor_id } => AuthorityCommand::Attack { actor_id },
             Self::Boat { op, id, pos_mm } => AuthorityCommand::Boat { op, id, pos_mm },
+            Self::Vehicle { op, id, pos } => AuthorityCommand::Vehicle { op, id, pos },
             Self::Crew { post, order } => AuthorityCommand::Crew { post, order },
             Self::Interact { pos } => AuthorityCommand::Interact { pos },
             Self::Chip { pos, from } => AuthorityCommand::Chip { pos, from },

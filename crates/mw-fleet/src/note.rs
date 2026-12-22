@@ -19,6 +19,8 @@ impl Fleet {
             let flood = match &b.state {
                 State::Live(id) => self.physics.memory(*id).unwrap_or_default().flood,
                 State::Frozen(_, m) => m.flood.clone(),
+                // 镜像归服务端存。
+                State::Mirrored(..) => continue,
             };
             let pose = self.pose_of(b);
             let mut w = Writer::new();

@@ -31,8 +31,16 @@ impl Heading {
         }
     }
 
-    pub(crate) fn code(self) -> u8 {
+    /// 存档和联机用的编号，北东南西依次 0 到 3。
+    #[must_use]
+    pub fn code(self) -> u8 {
         self as u8
+    }
+
+    /// 从编号换回来，不认识的返回 `None`。
+    #[must_use]
+    pub fn from_code(code: u8) -> Option<Self> {
+        Self::ALL.get(usize::from(code)).copied()
     }
 
     /// 绕竖直轴转过几个直角后，一格落在哪一格。`North` 不动，`East` 把 +x 转到 -z。
@@ -48,6 +56,11 @@ impl Heading {
     /// 转回去。
     pub(crate) fn back(self, c: Cell3) -> Cell3 {
         self.opposite().turn(c)
+    }
+
+    /// 物理坐标里的一个方向，换到空间坐标。
+    pub(crate) fn back_way(self, way: [f64; 3]) -> [f64; 3] {
+        self.opposite().quat().apply(way)
     }
 
     fn opposite(self) -> Self {

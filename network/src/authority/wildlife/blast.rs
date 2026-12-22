@@ -246,9 +246,19 @@ impl AuthorityState {
         item: u32,
         count: u32,
     ) -> Result<()> {
+        self.land_spoil_as(writers::BLAST, pos, (item, count))
+    }
+
+    /// 同 [`Self::land_spoil`]，写者由调用方给出。
+    pub(in crate::authority) fn land_spoil_as(
+        &mut self,
+        writer: u64,
+        pos: Pos,
+        pile: (u32, u32),
+    ) -> Result<()> {
         let drops = self.world.snapshot_of::<DropsSnapshot>(DROPS_ID);
         if drops.is_some_and(|(_, s)| s.drop_count < DROP_CAP) {
-            self.land_scatter(writers::BLAST, pos, (item, count))?;
+            self.land_scatter(writer, pos, pile)?;
         }
         Ok(())
     }

@@ -3,7 +3,7 @@ use crate::{
     game::{FrameOutput, VoxelGame},
     survival::{Hand, Survival},
 };
-use mw_player::{FrameInput, MiningEvent, UseAction, WorldView};
+use mw_player::{FrameInput, MiningEvent, UseAction};
 use mw_world::{BlockPos, AIR};
 
 impl VoxelGame {
@@ -16,7 +16,9 @@ impl VoxelGame {
         self.times.begin();
         // 死着时输入全部作废，只保留视角转动，与单机一致。
         let mut input = self.ride(self.gate_input(*input), dt);
-        let mut main_hand = true;
+        let mut notes = std::mem::take(&mut self.life.pending_notices);
+        input = self.remote_drive(input, dt, &mut notes);
+        let mut hand = Hand::Main;
         let held = match survival.as_deref_mut() {
             Some(s) => {
                 if let Some(slot) = input.slot_key.take() {
@@ -24,8 +26,8 @@ impl VoxelGame {
                 }
                 self.player.hotbar.scroll(std::mem::take(&mut input.scroll));
                 s.inv.select(self.player.hotbar.selected());
-                s.placing(&self.bindings).map(|(b, hand)| {
-                    main_hand = hand == Hand::Main;
+                s.placing(&self.bindings).map(|(b, h)| {
+                    hand = h;
                     b
                 })
             }
@@ -36,8 +38,9 @@ impl VoxelGame {
         input.holds_block = held.is_some();
         crate::creative::prepare(&mut input, survival.as_deref());
         self.wear_effects(survival.as_deref());
-        let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
-        let mut out = self.player.update(&view, &input, dt);
+        let now_ms = self.dim.simulation.now_ms();
+        let own = survival.as_deref_mut();
+        let mut out = self.walk(&input, dt, now_ms, (held, hand), own, &mut notes);
         self.aim_at_home(&mut out);
         if let MiningEvent::Break(cell) = out.mining {
             if !self.predict_remote_edit(BlockPos::new(cell.x, cell.y, cell.z), AIR) {
@@ -52,7 +55,6 @@ impl VoxelGame {
         self.pick_remote_attack(&input, &out, dt);
         let mut ask = Default::default();
         // 框选与蓝图：排活儿，够得着的当场做。
-        let mut notes = Vec::new();
         self.run_build(&out, survival.as_deref_mut(), &mut notes);
         #[cfg(feature = "factory")]
         self.run_remote_jobs((dt.max(0.) * 1000.) as u32);
@@ -116,7 +118,7 @@ impl VoxelGame {
             // 有玩家的主手放置带上朝向，由服务端选状态族变体；其余按名字放。
             let click = out
                 .target
-                .filter(|_| survival.is_some() && main_hand)
+                .filter(|_| survival.is_some() && hand == Hand::Main)
                 .and_then(|hit| self.remote_click(pos, hit, &out.camera, held, block));
             // 半砖叠整格时服务端改的是被点的那一格，预测也改那一格。
             let (pos, block) = click

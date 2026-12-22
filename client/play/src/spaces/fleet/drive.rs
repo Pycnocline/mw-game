@@ -24,19 +24,8 @@ impl VoxelGame {
         let Some(yard) = self.dim.spaces.yard.as_mut() else {
             return input;
         };
-        let m = input.movement;
-        if let Some(key) = yard.driving {
-            let axis = |up: bool, down: bool| f32::from(u8::from(up)) - f32::from(u8::from(down));
-            let controls = Controls {
-                throttle: m.forward,
-                steer: m.right,
-                lift: axis(m.jump, m.sprint),
-                brake: m.jump && m.forward == 0.0,
-                manned: true,
-            };
-            yard.fleet.control(key, controls);
-            input.movement = Default::default();
-            input.sprint_pressed = false;
+        if let (Some(key), Some(levers)) = (yard.driving, yard.take_levers(&mut input)) {
+            yard.fleet.control(key, levers);
         }
         let world = self.dim.streamer.world();
         let spaces = &mut self.dim.spaces.spaces;
@@ -45,8 +34,14 @@ impl VoxelGame {
         self.settle_outcome(out, survival.as_deref_mut());
         self.clear_wrecks(survival.as_deref_mut());
         self.return_strays(survival);
+        self.follow_seat();
+        input
+    }
+
+    /// 坐着的人和视角跟着车走。
+    pub(super) fn follow_seat(&mut self) {
         let Some(yard) = self.dim.spaces.yard.as_mut() else {
-            return input;
+            return;
         };
         if let Some(key) = yard.driving {
             match yard.seat(key) {
@@ -58,11 +53,10 @@ impl VoxelGame {
                 None => self.leave_vehicle(),
             }
         }
-        input
     }
 
     /// 被传送、死亡或换维度的人不再算在车上；按一下潜行键下车。
-    fn check_driver(&mut self, input: &mut FrameInput) {
+    pub(super) fn check_driver(&mut self, input: &mut FrameInput) {
         let dead = self.life.dom.rec().is_dead();
         let feet = self.player.body.pos;
         let Some(yard) = self.dim.spaces.yard.as_mut() else {
@@ -78,6 +72,7 @@ impl VoxelGame {
             yard.driving = None;
             yard.fleet.control(key, Controls::default());
             self.player.set_seat(None);
+            self.tell_left(key);
         } else if pressed {
             self.leave_vehicle();
             input.movement.sneak = false;
@@ -85,7 +80,7 @@ impl VoxelGame {
     }
 
     /// 看着载具右键：核心就坐上去，潜行时放回世界。地上的核心在这里出发。
-    fn click_core(&mut self, input: &mut FrameInput, notices: &mut Vec<String>) {
+    pub(super) fn click_core(&mut self, input: &mut FrameInput, notices: &mut Vec<String>) {
         if self.driving().is_some() || !(input.use_pressed || input.attack_held) {
             return;
         }
@@ -104,7 +99,7 @@ impl VoxelGame {
         let world = WorldView::new(self.dim.streamer.world(), &*self.registry);
         let ground = raycast(&world, eye, way, reach);
         let limit = ground.map_or(reach, |h| h.distance);
-        let result = match self.dim.spaces.aim(&self.registry, eye, way, limit) {
+        match self.dim.spaces.aim(&self.registry, eye, way, limit) {
             Some(a) => {
                 let mine = self.dim.spaces.rider.current() == Some(a.key);
                 let core = self
@@ -127,11 +122,17 @@ impl VoxelGame {
                     input.use_held &= !open;
                     return;
                 }
-                if input.movement.sneak {
-                    self.park_vehicle(a.key).map(|_| ())
-                } else {
-                    self.drive_vehicle(a.key);
-                    Ok(())
+                match (self.remote_life.is_some(), input.movement.sneak) {
+                    (true, true) => self.ask_park(a.key),
+                    (true, false) => self.ask_board(a.key),
+                    (false, false) => {
+                        self.drive_vehicle(a.key);
+                    }
+                    (false, true) => {
+                        if let Err(why) = self.park_vehicle(a.key) {
+                            notices.push(why);
+                        }
+                    }
                 }
             }
             None => {
@@ -146,13 +147,14 @@ impl VoxelGame {
                     return;
                 }
                 input.use_pressed = false;
-                self.launch_vehicle(at).map(|_| ())
+                if self.remote_life.is_some() {
+                    self.ask_launch(at);
+                } else if let Err(why) = self.launch_vehicle(at) {
+                    notices.push(why);
+                }
             }
-        };
-        input.use_held = false;
-        if let Err(why) = result {
-            notices.push(why);
         }
+        input.use_held = false;
     }
 }
 

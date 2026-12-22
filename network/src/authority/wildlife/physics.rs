@@ -133,7 +133,7 @@ impl PhysicsHost {
 
 impl AuthorityState {
     /// 存档方块表上的方块规则，首次用到时建，物理与爆炸共用。
-    pub(super) fn physics_blocks(&mut self) -> Result<Arc<PhysicsBlocks>> {
+    pub(in crate::authority) fn physics_blocks(&mut self) -> Result<Arc<PhysicsBlocks>> {
         let slot = &mut self.wildlife.physics.blocks;
         if let Some(blocks) = slot {
             return Ok(blocks.clone());

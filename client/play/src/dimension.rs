@@ -109,6 +109,7 @@ impl DimensionInstance {
         let mesher = crate::plates::mesher(simulation.state().models.as_ref());
         #[cfg(not(feature = "factory"))]
         let mesher: Arc<dyn mw_world::ChunkMesher + Send + Sync> = Arc::new(mw_world::GreedyMesher);
+        let spaces = crate::spaces::SpaceHost::open(registry, None, slot_of.clone())?;
         let streamer =
             ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of);
         Ok(Self {
@@ -116,7 +117,7 @@ impl DimensionInstance {
             casting: Default::default(),
             village: Default::default(),
             circuit: Default::default(),
-            spaces: Default::default(),
+            spaces,
             works: Default::default(),
             rigs: Default::default(),
             cut: Default::default(),

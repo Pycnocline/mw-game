@@ -7,12 +7,13 @@ mod worker;
 
 pub use config::{negotiate_server_packs, RemoteConfig};
 pub use mw_network::authority::WildlifeView;
+pub use mw_network::authority::{Aboard, CargoMark, PlayerPose, VisiblePlayer};
 pub use mw_network::authority::{
     AuthorityCommand, ChatKind, CommandReceipt, HandshakeReply, PackRequirements, RequiredPack,
     RequirementMismatch, SemVer, ServerCommandOutcome, ServerCommandReceipt, ENGINE_VERSION,
     LOOK_NONE,
 };
-pub use mw_network::authority::{CargoMark, PlayerPose, VisiblePlayer};
+pub use mw_network::authority::{VehicleAsk, VehicleFrame};
 pub use mw_network::dimension::DimScope;
 pub use mw_network::sync::SceneDrop;
 pub use mw_network::{trust::Trust, Mode, Transport};
@@ -84,6 +85,7 @@ pub const MAX_MOVE_QTY: u32 = mw_network::authority::MAX_MOVE_QTY;
 mod event;
 mod session_craft;
 mod session_life;
+mod session_vehicle;
 pub use event::{CommandFailure, PredictionId, SessionEvent};
 
 pub(crate) enum WorkerMsg {
@@ -98,6 +100,7 @@ pub(crate) enum WorkerMsg {
         line: String,
     },
     SetLoadedChunks(Vec<ChunkPos>),
+    RefreshChunks(Vec<ChunkPos>),
     QueryChest([i32; 3]),
     QueryMachine([i32; 3]),
     QueryVault([i32; 3], Option<PlanAsk>),
@@ -112,6 +115,7 @@ pub(crate) enum WorkerMsg {
 pub struct NetSession {
     source: Arc<RemoteChunkSource>,
     pose: tokio::sync::watch::Sender<(u64, Option<PlayerPose>)>,
+    vehicles: tokio::sync::watch::Sender<Option<VehicleAsk>>,
     spawn_serial: AtomicU64,
     cmd_tx: tokio_mpsc::UnboundedSender<WorkerMsg>,
     event_rx: Mutex<mpsc::Receiver<SessionEvent>>,
@@ -138,6 +142,7 @@ impl NetSession {
         let (event_tx, event_rx) = mpsc::channel();
         let src = Arc::clone(&source);
         let (pose, pose_rx) = tokio::sync::watch::channel((0, None));
+        let (vehicles, vehicle_rx) = tokio::sync::watch::channel(None);
         let worker = std::thread::Builder::new()
             .name("mw-net".into())
             .spawn(move || {
@@ -150,6 +155,7 @@ impl NetSession {
                         cmd_rx,
                         event_tx,
                         pose_rx,
+                        vehicle_rx,
                     },
                 )
             })
@@ -157,6 +163,7 @@ impl NetSession {
         Self {
             source,
             pose,
+            vehicles,
             spawn_serial: AtomicU64::new(0),
             cmd_tx,
             event_rx: Mutex::new(event_rx),

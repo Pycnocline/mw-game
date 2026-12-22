@@ -10,6 +10,7 @@
 //! - 车头由出发时的 [`Heading`] 决定，方块在空间里的坐标不转。
 //! - [`Fleet::step`] 只看游戏时间，每秒 60 步。落后太多时丢掉多余的步数，不会越追越慢。
 //! - 载具周围有区块没加载时冻结在原地，加载后原样继续。
+//! - 联机时客户端不调用 [`Fleet::step`]，由 [`Playback`] 照服务端给的姿态摆放。
 //! - 天然方块不会被带走，停在草地上的车不会把山一起开走。
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
@@ -21,10 +22,12 @@ mod gather;
 mod ground;
 mod heading;
 mod launch;
+mod mirror;
 mod moving;
 mod note;
 mod park;
 mod run;
+mod seen;
 
 pub use catalog::{
     Catalog, BURNER, CORE, ENGINE, ENVELOPE, FIN, GYRO, PROPELLER, ROTOR, WHEEL, WING,
@@ -32,9 +35,11 @@ pub use catalog::{
 pub use fleet::{Fleet, Lost};
 pub use gather::{Stop, MOST};
 pub use heading::Heading;
+pub use mirror::Playback;
 pub use moving::{Gear, Moving};
 pub use park::{Cleared, Parked, Stuck};
 pub use run::Outcome;
+pub use seen::{VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView};
 // 宿主接线要用到的上下游类型。
 pub use mw_space_store::{Moved, Place, SpaceKey, Spaces};
 pub use mw_vehicle::{Controls, Status, Tune};

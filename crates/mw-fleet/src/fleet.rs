@@ -1,5 +1,6 @@
 //! 车队本体：每辆载具的空间编号、朝向和姿态。
 use crate::heading::Heading;
+use crate::mirror::Spin;
 use mw_motion::{Pose, Quat};
 use mw_space_store::SpaceKey;
 use mw_vehicle::{Cell3, Controls, CraftId, Memory, Status, Tune, World as Physics};
@@ -26,6 +27,8 @@ pub(crate) enum State {
     Live(CraftId),
     /// 周围没加载，原地冻结。姿态是空间的。
     Frozen(Pose, Memory),
+    /// 联机时照服务端给的姿态摆放。
+    Mirrored(Pose, Spin),
 }
 
 pub(crate) struct Berth {
@@ -89,7 +92,7 @@ impl Fleet {
                 .physics
                 .pose(*id)
                 .map_or(b.before, |p| b.heading.to_space(&p)),
-            State::Frozen(pose, _) => *pose,
+            State::Frozen(pose, _) | State::Mirrored(pose, _) => *pose,
         }
     }
 
@@ -123,7 +126,7 @@ impl Fleet {
     pub fn status(&self, key: SpaceKey) -> Option<Status> {
         match self.berths.get(&key)?.state {
             State::Live(id) => self.physics.status(id),
-            State::Frozen(..) => None,
+            State::Frozen(..) | State::Mirrored(..) => None,
         }
     }
 
@@ -138,6 +141,16 @@ impl Fleet {
         }
     }
 
+    /// 驾驶员此刻的操作，没人开时是默认的。
+    #[must_use]
+    pub fn controls(&self, key: SpaceKey) -> Option<Controls> {
+        match &self.berths.get(&key)?.state {
+            State::Live(id) => Some(self.physics.memory(*id)?.controls),
+            State::Frozen(_, memory) => Some(memory.controls),
+            State::Mirrored(_, spin) => Some(spin.controls),
+        }
+    }
+
     /// 世界的一格变了。
     pub fn ground_changed(&mut self, at: BlockPos) {
         if !self.berths.is_empty() {
@@ -147,7 +160,7 @@ impl Fleet {
 }
 
 /// 在两个姿态之间取一个，`k` 从 0 到 1。
-fn between(a: &Pose, b: &Pose, k: f64) -> Pose {
+pub(crate) fn between(a: &Pose, b: &Pose, k: f64) -> Pose {
     let dot: f64 = (0..4).map(|i| a.turn.0[i] * b.turn.0[i]).sum();
     // 同一个朝向有正负两种写法，取近的那种。
     let sign = if dot < 0.0 { -1.0 } else { 1.0 };

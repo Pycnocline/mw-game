@@ -133,6 +133,20 @@ impl Fleet {
         Err(why)
     }
 
+    /// 停稳了、等着清理的残骸。
+    #[must_use]
+    pub fn wrecks(&self) -> Vec<SpaceKey> {
+        let still = |b: &Berth| match b.state {
+            State::Live(id) => self.physics.status(id).is_some_and(|s| s.asleep),
+            State::Frozen(..) | State::Mirrored(..) => false,
+        };
+        self.berths
+            .iter()
+            .filter(|(_, b)| b.core.is_none() && still(b))
+            .map(|(k, _)| *k)
+            .collect()
+    }
+
     /// 撞断下来、没有核心的部分停稳后放回世界；放不下的拆成掉落物。
     pub fn clear_wrecks(
         &mut self,
@@ -141,18 +155,8 @@ impl Fleet {
         catalog: &Catalog,
         free: &dyn Fn(BlockId) -> bool,
     ) -> Cleared {
-        let still = |b: &Berth| match b.state {
-            State::Live(id) => self.physics.status(id).is_some_and(|s| s.asleep),
-            State::Frozen(..) => false,
-        };
-        let wrecks: Vec<SpaceKey> = self
-            .berths
-            .iter()
-            .filter(|(_, b)| b.core.is_none() && still(b))
-            .map(|(k, _)| *k)
-            .collect();
         let mut out = Cleared::default();
-        for key in wrecks {
+        for key in self.wrecks() {
             match self.park(world, spaces, catalog, key, free) {
                 Ok(parked) => {
                     out.moved.extend(parked.moved);
