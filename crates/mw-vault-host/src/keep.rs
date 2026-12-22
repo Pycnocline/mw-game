@@ -44,9 +44,11 @@ impl Keeps {
         w.u32(VERSION).u64(self.elapsed_ms);
         w.u32(self.list.len() as u32);
         for k in &self.list {
-            let name = ((k.key as usize) < items.len())
-                .then(|| items.get(ItemId(k.key)).key.as_str())
-                .unwrap_or_default();
+            let name = if (k.key as usize) < items.len() {
+                items.get(ItemId(k.key)).key.as_str()
+            } else {
+                ""
+            };
             w.u64(k.id);
             for v in [k.term.x, k.term.y, k.term.z] {
                 w.u32(v as u32);

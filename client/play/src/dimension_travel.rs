@@ -77,6 +77,8 @@ pub(crate) struct Travel {
     pub search: Option<Search>,
     /// 换走的实例在渲染器上的网格键，下一帧并入 `FrameOutput::removed`。
     pub stale: Vec<[i32; 3]>,
+    /// 换走的实例在渲染器上的附着空间，下一帧撤下。
+    pub stale_spaces: Vec<mw_scene::voxel::SpaceId>,
 }
 
 /// 解析命令里的维度名。没写命名空间时按 `base:` 补上；大小写不敏感。

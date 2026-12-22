@@ -33,6 +33,12 @@ impl SpaceHost {
         let Some(Stash { inner, shown }) = self.stash.take() else {
             return;
         };
+        // 脚下的载具放回了世界，或撞没了：人留在主世界的原处。
+        let gone = |k| self.spaces.get(k).is_none();
+        if self.rider.current().is_none_or(gone) {
+            self.rider = Rider::default();
+            return;
+        }
         let Some(shown) = shown else {
             player.carry(inner);
             return;
@@ -88,7 +94,8 @@ impl VoxelGame {
         notices: &mut Vec<String>,
     ) -> FrameOutput {
         let world = WorldView::new(self.dim.streamer.world(), &*self.registry);
-        if self.dim.spaces.ids.is_empty() {
+        if self.dim.spaces.quiet() {
+            self.dim.spaces.view = None;
             return self.player.update(&world, input, dt);
         }
         let host = &mut self.dim.spaces;
@@ -100,8 +107,8 @@ impl VoxelGame {
             Some(n) => self.player.update(&n.view(&*self.registry), input, dt),
             None => self.player.update(&world, input, dt),
         };
-        // 坐在船上时跟着船，不换空间。
-        if self.riding().is_none() {
+        // 坐着时跟着座位，不换空间。
+        if self.riding().is_none() && self.driving().is_none() {
             let mut rider = std::mem::take(&mut self.dim.spaces.rider);
             let nearby = self.dim.spaces.nearby(now_ms);
             rider.update(

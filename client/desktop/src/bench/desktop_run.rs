@@ -82,7 +82,7 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
                 non_empty_keys.insert(m.key);
             }
         }
-        view::upload(&mut rc.shell.gpu, &mut out);
+        view::upload(&mut rc.shell.gpu, &mut game, &mut out);
         view::set_environment(&mut rc.shell.gpu, &out.environment);
         let raw = rc.shell.gui.take_egui_input(&rc.shell.window);
         let full = egui_ctx.run_ui(raw, |_| {});

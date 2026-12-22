@@ -1,0 +1,10 @@
+[package]
+name = "mw-vehicle"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.92"
+publish.workspace = true
+
+[dependencies]
+mw-motion.workspace = true
+rapier3d.workspace = true

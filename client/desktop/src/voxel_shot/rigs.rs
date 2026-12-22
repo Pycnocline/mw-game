@@ -225,7 +225,7 @@ fn settle(game: &mut VoxelGame, gpu: &mut Renderer, keep: &mut BTreeMap<[i32; 3]
         let mut out = game.frame(&FrameInput::default(), 1. / 60.);
         out.removed.iter().for_each(|k| drop(keep.remove(k)));
         keep.extend(out.meshes.iter().map(|m| (m.key, m.clone())));
-        view::upload(gpu, &mut out);
+        view::upload(gpu, game, &mut out);
         let s = game.stats();
         let busy = s.generating + s.meshing + s.lighting > 0 || !game.player().body.on_ground;
         calm = if out.meshes.is_empty() && !busy {

@@ -1,0 +1,69 @@
+//! 撞碎、撞断以后的收拾：掉落物、撞坏的地形和停稳的残骸。
+use super::free;
+use crate::game::VoxelGame;
+use crate::survival::{Mode, Survival};
+use mw_fleet::{Lost, Outcome};
+use mw_items::ItemStack;
+use mw_world::{can_stand, BlockRegistry, AIR};
+
+impl VoxelGame {
+    /// 撞碎的变成掉落物，撞坏的地形拆掉。
+    pub(in crate::spaces) fn settle_outcome(
+        &mut self,
+        out: Outcome,
+        survival: Option<&Survival<'_>>,
+    ) {
+        let registry = self.registry.clone();
+        for at in out.ground {
+            let world = self.dim.streamer.world_mut();
+            let block = world.block_or_air(at);
+            // 装着东西的方块不撞坏，免得里面的东西没了。
+            if registry.def(block).is_some_and(|d| d.usable) {
+                continue;
+            }
+            world.set_block_with(at, AIR, &*registry);
+            let above = at.offset([0, 1, 0]);
+            let top = world.block_or_air(above);
+            if top != AIR && !can_stand(&*world, &*registry, above, top) {
+                world.set_block_with(above, AIR, &*registry);
+            }
+            let at = [at.x, at.y, at.z].map(|v| v as f32 + 0.5);
+            self.drop_lost(&Lost { block, at }, survival);
+        }
+        for lost in &out.lost {
+            self.drop_lost(lost, survival);
+        }
+    }
+
+    fn drop_lost(&mut self, lost: &Lost, survival: Option<&Survival<'_>>) {
+        let Some(s) = survival.filter(|s| s.mode == Mode::Survival) else {
+            return;
+        };
+        if let Some(item) = self.bindings.drop_of(lost.block) {
+            self.drop_item(
+                lost.at,
+                ItemStack::new(item, 1),
+                s.items.max_stack(item),
+                0.5,
+            );
+        }
+    }
+
+    pub(super) fn clear_wrecks(&mut self, survival: Option<&Survival<'_>>) {
+        let registry = self.registry.clone();
+        let Some(yard) = self.dim.spaces.yard.as_mut() else {
+            return;
+        };
+        if yard.fleet.is_empty() {
+            return;
+        }
+        let world = self.dim.streamer.world_mut();
+        let spaces = &mut self.dim.spaces.spaces;
+        let lost = yard
+            .fleet
+            .clear_wrecks(world, spaces, &yard.catalog, &|b| free(&*registry, b));
+        for l in &lost {
+            self.drop_lost(l, survival);
+        }
+    }
+}

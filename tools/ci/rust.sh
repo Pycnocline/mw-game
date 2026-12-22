@@ -7,7 +7,7 @@ case "${1:?workspace}" in
         # 桌面打包才需要额外的跨平台目标。显式指定版本避免目录覆盖再次安装。
         version=$(python3 -c 'import tomllib; print(tomllib.load(open("client/rust-toolchain.toml", "rb"))["toolchain"]["channel"])')
         ;;
-    root|network) version=1.85.1 ;;
+    root|network) version=1.92.0 ;;
     *) echo "未知工作区 $1" >&2; exit 2 ;;
 esac
 shift

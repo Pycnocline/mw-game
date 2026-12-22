@@ -81,7 +81,7 @@ fn rejects_bad_tables() {
     let a = def("pack:a", 1, "standard", None);
     let mut r = BTreeMap::new();
     assert!(write_table(&mut r, &[]).is_err());
-    assert!(write_table(&mut r, &[a.clone()]).is_err());
+    assert!(write_table(&mut r, std::slice::from_ref(&a)).is_err());
     assert!(write_table(&mut r, &[main.clone(), a.clone(), a.clone()]).is_err());
     assert!(write_table(&mut r, &[main.clone(), main.clone()]).is_err());
 

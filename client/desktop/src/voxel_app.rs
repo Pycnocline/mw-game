@@ -132,7 +132,7 @@ impl Play {
         self.tick_crew(dt);
         #[cfg(feature = "lab")]
         crate::lab::chunks(&out, &self.game);
-        view::upload(&mut self.gpu, &mut out);
+        view::upload(&mut self.gpu, &mut self.game, &mut out);
         self.on_life(&out, dt);
         self.holding = out.holding.clone();
         self.notices.extend(out.notices.drain(..), now);

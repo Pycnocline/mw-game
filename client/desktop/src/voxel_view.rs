@@ -42,12 +42,23 @@ pub fn fit_fog(gpu: &mut Renderer, radius_chunks: i32) {
 }
 
 /// 把一帧的网格交给渲染器。
-pub fn upload(gpu: &mut Renderer, out: &mut FrameOutput) {
+pub fn upload(gpu: &mut Renderer, game: &mut mw_play::VoxelGame, out: &mut FrameOutput) {
+    let spaces = game.space_draws();
     if let Some((voxels, device)) = gpu.voxels() {
         for key in out.removed.drain(..) {
             voxels.remove(key);
         }
         voxels.upload(device, &out.meshes);
+        for id in spaces.gone {
+            voxels.remove_space(id);
+        }
+        for s in spaces.frames {
+            s.removed
+                .iter()
+                .for_each(|k| voxels.remove_space_chunk(s.id, *k));
+            voxels.upload_space(device, s.id, &s.meshes);
+            voxels.place_space(device, s.id, s.place, s.cut);
+        }
     }
 }
 
@@ -214,6 +225,7 @@ pub fn set_drops(
         drops::drop_meshes(&game.drop_instances(), revision),
         actor_mesh::actor_meshes(&game.actor_draws(actors), revision),
     );
+    let meshes = actor_mesh::merge_dynamic(meshes, game.vehicle_pieces(revision));
     if let Some((voxels, device)) = gpu.voxels() {
         voxels.set_dynamic(device, &meshes);
     }

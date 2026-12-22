@@ -1,0 +1,164 @@
+//! 车队本体：每辆载具的空间编号、朝向和姿态。
+use crate::heading::Heading;
+use mw_motion::{Pose, Quat};
+use mw_space_store::SpaceKey;
+use mw_vehicle::{Cell3, Controls, CraftId, Memory, Status, Tune, World as Physics};
+use mw_world::{BlockId, BlockPos};
+use std::collections::BTreeMap;
+
+/// 每秒多少步。
+pub(crate) const RATE: u64 = 60;
+
+/// 掉下来的一格，宿主按方块决定掉什么。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Lost {
+    /// 是什么方块。
+    pub block: BlockId,
+    /// 掉在世界哪里。
+    pub at: [f32; 3],
+}
+
+/// 载具此刻归谁管。
+pub(crate) enum State {
+    /// 在物理世界里。
+    Live(CraftId),
+    /// 周围没加载，原地冻结。姿态是空间的。
+    Frozen(Pose, Memory),
+}
+
+pub(crate) struct Berth {
+    pub state: State,
+    pub heading: Heading,
+    /// 核心在空间哪一格。断下来的部分没有核心，也没法开。
+    pub core: Option<BlockPos>,
+    /// 空间坐标的包围盒，两头都包含。
+    pub bounds: (Cell3, Cell3),
+    /// 上一步的姿态，画面在两步之间补。
+    pub before: Pose,
+}
+
+/// 一个维度里的全部载具。
+pub struct Fleet {
+    pub(crate) physics: Physics,
+    pub(crate) berths: BTreeMap<SpaceKey, Berth>,
+    /// 走到第几步。第一次推进时才知道。
+    pub(crate) done: Option<u64>,
+    /// 画面在上一步和这一步之间的什么位置，0 到 1。
+    pub(crate) blend: f64,
+}
+
+impl Fleet {
+    /// 空车队。
+    #[must_use]
+    pub fn new(tune: Tune) -> Self {
+        Self {
+            physics: Physics::new(1.0 / RATE as f32, tune),
+            berths: BTreeMap::new(),
+            done: None,
+            blend: 1.0,
+        }
+    }
+
+    /// 一辆也没有。
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.berths.is_empty()
+    }
+
+    /// 物理参数，例如能不能撞坏地形。
+    pub fn tune_mut(&mut self) -> &mut Tune {
+        &mut self.physics.tune
+    }
+
+    /// 全部载具，按编号。
+    pub fn keys(&self) -> impl Iterator<Item = SpaceKey> + '_ {
+        self.berths.keys().copied()
+    }
+
+    /// 空间的姿态：空间里的点怎么换到世界。
+    #[must_use]
+    pub fn pose(&self, key: SpaceKey) -> Option<Pose> {
+        self.berths.get(&key).map(|b| self.pose_of(b))
+    }
+
+    pub(crate) fn pose_of(&self, b: &Berth) -> Pose {
+        match &b.state {
+            State::Live(id) => self
+                .physics
+                .pose(*id)
+                .map_or(b.before, |p| b.heading.to_space(&p)),
+            State::Frozen(pose, _) => *pose,
+        }
+    }
+
+    /// 画面用的姿态，在最近两步之间平滑过渡。镜头和座位也用它，才不会抖。
+    #[must_use]
+    pub fn shown(&self, key: SpaceKey) -> Option<Pose> {
+        let b = self.berths.get(&key)?;
+        Some(between(&b.before, &self.pose_of(b), self.blend))
+    }
+
+    /// 核心在空间哪一格；断下来的部分没有。
+    #[must_use]
+    pub fn core(&self, key: SpaceKey) -> Option<BlockPos> {
+        self.berths.get(&key)?.core
+    }
+
+    /// 出发时定下的车头朝向，空间坐标。
+    #[must_use]
+    pub fn heading(&self, key: SpaceKey) -> Option<Heading> {
+        self.berths.get(&key).map(|b| b.heading)
+    }
+
+    /// 占着空间里的哪个范围，两头都包含。
+    #[must_use]
+    pub fn bounds(&self, key: SpaceKey) -> Option<([i32; 3], [i32; 3])> {
+        self.berths.get(&key).map(|b| b.bounds)
+    }
+
+    /// 仪表盘。冻结时没有。
+    #[must_use]
+    pub fn status(&self, key: SpaceKey) -> Option<Status> {
+        match self.berths.get(&key)?.state {
+            State::Live(id) => self.physics.status(id),
+            State::Frozen(..) => None,
+        }
+    }
+
+    /// 驾驶。没人开时交一份默认的，等于拉手刹。
+    pub fn control(&mut self, key: SpaceKey, controls: Controls) {
+        if let Some(Berth {
+            state: State::Live(id),
+            ..
+        }) = self.berths.get(&key)
+        {
+            self.physics.control(*id, controls);
+        }
+    }
+
+    /// 世界的一格变了。
+    pub fn ground_changed(&mut self, at: BlockPos) {
+        if !self.berths.is_empty() {
+            self.physics.ground_changed([at.x, at.y, at.z]);
+        }
+    }
+}
+
+/// 在两个姿态之间取一个，`k` 从 0 到 1。
+fn between(a: &Pose, b: &Pose, k: f64) -> Pose {
+    let dot: f64 = (0..4).map(|i| a.turn.0[i] * b.turn.0[i]).sum();
+    // 同一个朝向有正负两种写法，取近的那种。
+    let sign = if dot < 0.0 { -1.0 } else { 1.0 };
+    let mix = |a: f64, b: f64| a + (b - a) * k;
+    let turn: [f64; 4] = std::array::from_fn(|i| mix(a.turn.0[i] * sign, b.turn.0[i]));
+    let size = turn.iter().map(|v| v * v).sum::<f64>().sqrt();
+    Pose {
+        at: std::array::from_fn(|i| mix(a.at[i], b.at[i])),
+        turn: if size > 1e-9 {
+            Quat(turn.map(|v| v / size))
+        } else {
+            b.turn
+        },
+        ..*b
+    }
+}

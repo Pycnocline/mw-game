@@ -43,6 +43,8 @@ mod sites;
 mod structure;
 #[cfg(feature = "vault")]
 mod vault;
+#[cfg(feature = "blocks")]
+pub mod vehicle;
 #[cfg(feature = "worldext")]
 mod worldext;
 

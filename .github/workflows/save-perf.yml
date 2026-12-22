@@ -23,8 +23,8 @@ jobs:
           persist-credentials: false
       - name: 准备工具链
         run: |
-          rustup toolchain install 1.85.1 --profile minimal
-          rustup default 1.85.1
+          rustup toolchain install 1.92.0 --profile minimal
+          rustup default 1.92.0
       - name: 编译
         run: cargo build --locked --release -p mw-headless --example page_bench --example save_bench
       - name: 整域与分页对照

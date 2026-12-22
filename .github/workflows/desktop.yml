@@ -22,7 +22,9 @@ jobs:
       - name: 安装构建环境
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates git cmake build-essential lld cargo rustc rustfmt rust-clippy
+          apt-get install -y --no-install-recommends ca-certificates git cmake build-essential lld rustup
+          rustup toolchain install 1.92.0 --profile minimal --component rustfmt --component clippy
+          rustup default 1.92.0
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false

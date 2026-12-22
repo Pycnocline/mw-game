@@ -67,7 +67,7 @@ fn load(game: &mut VoxelGame, gpu: &mut Renderer, at: &VistaView) -> Result<(), 
             return Err("景观迟迟没有加载完".into());
         }
         let mut out = game.frame(&FrameInput::default(), 1. / 60.);
-        view::upload(gpu, &mut out);
+        view::upload(gpu, game, &mut out);
         let s = game.stats();
         let busy = s.generating + s.meshing + s.lighting > 0 || !out.meshes.is_empty();
         calm = if busy { 0 } else { calm + 1 };

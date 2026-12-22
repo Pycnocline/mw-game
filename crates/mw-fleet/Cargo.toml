@@ -1,0 +1,13 @@
+[package]
+name = "mw-fleet"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.92"
+publish.workspace = true
+
+[dependencies]
+mw-motion.workspace = true
+mw-save.workspace = true
+mw-space-store.workspace = true
+mw-vehicle.workspace = true
+mw-world.workspace = true

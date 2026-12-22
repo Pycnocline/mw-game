@@ -196,7 +196,7 @@ fn direction_is_replaceable() {
 fn a_very_long_run_scans_in_linear_time() {
     let f = fx();
     let mut names = vec!["chest"];
-    names.extend(std::iter::repeat("pipe_t0").take(40_000));
+    names.extend(std::iter::repeat_n("pipe_t0", 40_000));
     names.push("press");
     let g = f.row(&names);
     let t = std::time::Instant::now();

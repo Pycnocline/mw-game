@@ -249,6 +249,11 @@ pub fn parse(line: &str) -> Result<Command, String> {
                 .ok_or_else(bad),
             _ => Err(bad()),
         },
+        "vehicle" => match args.as_slice() {
+            [] => Ok(Command::Vehicle(None)),
+            [kind] => Ok(Command::Vehicle(Some(kind.to_lowercase()))),
+            _ => Err(bad()),
+        },
         "dim" => match args.as_slice() {
             [] => Ok(Command::Dim(None)),
             [id] => Ok(Command::Dim(Some(id.to_lowercase()))),

@@ -54,7 +54,7 @@ class QuickCheck(unittest.TestCase):
         self.env["RUSTFLAGS"] = "-C opt-level=1"
         for project in ("root", "network"):
             env = self.execute("rust", project, "rustfmt", "clippy")
-            self.assertIn("RUSTUP_TOOLCHAIN=1.85.1\n", env)
+            self.assertIn("RUSTUP_TOOLCHAIN=1.92.0\n", env)
             self.assertIn(f"PATH={linker.parent}:", env)
             self.assertIn("RUSTFLAGS=-C opt-level=1 -C link-arg=-fuse-ld=lld\n", env)
         self.assertIn("--component rustfmt --component clippy", self.log.read_text())

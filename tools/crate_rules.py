@@ -93,6 +93,8 @@ CRATES = {
     "mw-settle": ("crates/mw-settle", {"serde", "serde_json"}),
     "mw-signal": ("crates/mw-signal", set()),
     "mw-space": ("crates/mw-space", {"mw-motion", "mw-ring"}),
+    "mw-vehicle": ("crates/mw-vehicle", {"mw-motion", "rapier3d"}),
+    "mw-fleet": ("crates/mw-fleet", {"mw-motion", "mw-save", "mw-space-store", "mw-vehicle", "mw-world"}),
     "mw-space-store": ("crates/mw-space-store", {"mw-save", "mw-world"}),
     "mw-space-walk": ("crates/mw-space-walk", {"glam", "mw-motion", "mw-player", "mw-ring", "mw-space", "mw-space-store", "mw-world"}),
     "mw-steward": ("crates/mw-steward", {"serde", "serde_json"}),

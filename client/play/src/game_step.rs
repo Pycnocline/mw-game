@@ -39,6 +39,7 @@ impl VoxelGame {
         self.settle_teleport();
         let mut input = self.ride(self.gate_input(*input), dt);
         let mut notices = std::mem::take(&mut self.life.pending_notices);
+        input = self.drive(input, time.to, survival.as_deref(), &mut notices);
         let mut pack_drops = Vec::new();
         let mut pending_damage = Vec::new();
         let mut hand = Hand::Main;
@@ -123,6 +124,7 @@ impl VoxelGame {
         self.times.lap("streamer");
         let events = self.dim.streamer.world_mut().drain_events();
         self.dim.actors.on_world_events(&events);
+        self.dim.spaces.on_world_events(&events);
         self.dim.actors.step_frame(time);
         self.step_circuit(&events, time.to);
         crate::casting::on_events(&mut self.dim.casting, &self.registry, &events);

@@ -65,6 +65,7 @@ fn item_order_matches_direct_calls() {
     mw_packs::camera::append_item(&mut direct).unwrap();
     mw_packs::command_post::append_item(&mut direct).unwrap();
     mw_packs::rack::append_items(&mut direct).unwrap();
+    mw_packs::vehicle::append_items(&mut direct).unwrap();
 
     let plan = plan();
     let mut via = via_base(&plan);
@@ -259,6 +260,7 @@ fn block_order_matches_direct_calls() {
     mw_packs::command_post::register_block(&mut direct).unwrap();
     mw_packs::expedition::register_blocks(&mut direct).unwrap();
     mw_packs::rack::register_block(&mut direct).unwrap();
+    mw_packs::vehicle::register_blocks(&mut direct).unwrap();
 
     use mw_packs::BlockStage::*;
     let (reg, plan) = (mw_packs::builtin(), plan());

@@ -129,9 +129,11 @@ fn run(
     let regions = w.shop.factory.plant.district_stats().unwrap().regions;
     let delivered = w.cargo.as_ref().map_or(0, |f| f.delivered());
     let in_transit = w.cargo.as_ref().map_or(0, |f| f.in_transit());
-    let sim_ns = stages
-        .then(|| format!("{:.2}", sim as f64 / frames as f64))
-        .unwrap_or_default();
+    let sim_ns = if stages {
+        format!("{:.2}", sim as f64 / frames as f64)
+    } else {
+        String::new()
+    };
     println!("{case},{read},{threads},{warmup},{frames},{avg:.2},{p99},{max},{build_ms:.3},{cold},{regions},{touched},{edits},{changed},{delivered},{in_transit},{hash:016x},{sim_ns}");
     hash
 }

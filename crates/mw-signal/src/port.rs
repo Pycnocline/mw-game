@@ -87,16 +87,15 @@ impl Circuit {
 
     /// 读档：还原各面强度，不算变化。
     pub(crate) fn restore_port(&mut self, p: u32, levels: [[u8; 6]; 2]) {
-        for f in 0..FACES.len() {
-            let (d, s) = (
-                self.ports.outs[p as usize][f],
-                self.ports.ins[p as usize][f],
-            );
+        let [outs, ins] = levels;
+        for (d, level) in self.ports.outs[p as usize].into_iter().zip(outs) {
             if d != ABSENT {
-                self.drive(d, levels[0][f]);
+                self.drive(d, level);
             }
+        }
+        for (s, level) in self.ports.ins[p as usize].into_iter().zip(ins) {
             if s != ABSENT {
-                self.sinks.level[s as usize] = levels[1][f];
+                self.sinks.level[s as usize] = level;
             }
         }
     }

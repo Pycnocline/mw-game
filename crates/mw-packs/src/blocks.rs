@@ -76,7 +76,8 @@ impl PackContent for Blocks {
         crate::camera::register_block(registry)?;
         crate::command_post::register_block(registry)?;
         crate::expedition::register_blocks(registry)?;
-        crate::rack::register_block(registry)
+        crate::rack::register_block(registry)?;
+        crate::vehicle::register_blocks(registry)
     }
 
     fn append_late_items(
@@ -86,7 +87,8 @@ impl PackContent for Blocks {
     ) -> Result<(), DataError> {
         crate::camera::append_item(catalog)?;
         crate::command_post::append_item(catalog)?;
-        crate::rack::append_items(catalog)
+        crate::rack::append_items(catalog)?;
+        crate::vehicle::append_items(catalog)
     }
 }
 

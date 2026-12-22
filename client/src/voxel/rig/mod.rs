@@ -5,6 +5,7 @@
 //! 静止的组并进区块网格，和普通方块一起画、一起投影；会动的组按姿态合批画，见 [`crowd`]。
 //! 本模块不认识玩法：宿主只告诉它机器在哪、朝哪、是什么状态。坐标单位 1/16 格，机器正面朝北（-Z）。
 
+pub mod craft;
 pub mod crowd;
 pub mod motion;
 mod occlude;

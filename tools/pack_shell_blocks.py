@@ -16,6 +16,7 @@ from pack_furniture_blocks import furniture_blocks
 from pack_puzzle_blocks import puzzle_blocks
 from pack_camera_blocks import camera_blocks
 from pack_command_blocks import command_blocks
+from pack_vehicle_blocks import vehicle_blocks
 from pack_expedition_blocks import expedition_blocks
 from pack_rack import rack_blocks
 from pack_utility_blocks import utility_blocks
@@ -137,6 +138,7 @@ def shell_blocks():
     out.update(utility_blocks())  # lift and bounce pads are thin slabs
     out.update(camera_blocks())  # the surveillance probe is a small housing with a lens
     out.update(command_blocks())
+    out.update(vehicle_blocks())
     out.update(expedition_blocks())  # consoles, street lamps and the sluice of the fixed expedition map
     out.update(rack_blocks())
     return out

@@ -191,6 +191,13 @@ pub const SPECS: &[Spec] = &[
         privileged: false,
     },
     Spec {
+        name: "vehicle",
+        aliases: &["craft"],
+        usage: "/vehicle [car|airship|boat|plane]",
+        help: "chat.cmd.vehicle.help",
+        privileged: true,
+    },
+    Spec {
         name: "dim",
         aliases: &["dimension"],
         usage: "/dim [id]",

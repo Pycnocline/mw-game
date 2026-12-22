@@ -115,6 +115,8 @@ pub enum Command {
     Diet(Option<DietLevel>),
     /// 换到指定维度，不存在就创建；`None` 列出维度。名字没写命名空间时由执行方补 `base:`。
     Dim(Option<String>),
+    /// 在北边搭一辆现成的载具；`None` 列出有哪几种。
+    Vehicle(Option<String>),
 }
 
 impl Command {
@@ -148,6 +150,7 @@ impl Command {
             Self::Spawnpoint => "spawnpoint",
             Self::Diet(_) => "diet",
             Self::Dim(_) => "dim",
+            Self::Vehicle(_) => "vehicle",
         }
     }
 

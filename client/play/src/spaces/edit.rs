@@ -52,6 +52,12 @@ impl VoxelGame {
         let Some(old) = space.set(at, AIR).filter(|b| *b != AIR) else {
             return;
         };
+        if !self.reweigh(key, at, old, survival.as_deref()) {
+            return;
+        }
+        let Some(space) = self.dim.spaces.spaces.get_mut(key) else {
+            return;
+        };
         // 没了支撑的花草跟着消失。
         let above = at.offset([0, 1, 0]);
         let top = space.get(above);
@@ -88,7 +94,13 @@ impl VoxelGame {
         survival: Option<&mut Survival<'_>>,
         notices: &mut Vec<String>,
     ) {
-        if !plain(&*self.registry, block) {
+        let yard = self.dim.spaces.yard.as_ref();
+        let vehicle = yard.filter(|y| y.fleet.pose(key).is_some());
+        let fits = vehicle.map_or_else(
+            || plain(&*self.registry, block),
+            |y| y.takes(&*self.registry, block),
+        );
+        if !fits {
             notices.push(crate::i18n::tr("play.space.not_yet"));
             return;
         }
@@ -105,11 +117,41 @@ impl VoxelGame {
         let Some(space) = self.dim.spaces.spaces.get_mut(key) else {
             return;
         };
+        let old = space.get(at);
         if !can_stand(&*space, &*self.registry, at, block) || space.set(at, block).is_none() {
+            return;
+        }
+        if !self.reweigh(key, at, old, survival.as_deref()) {
             return;
         }
         if let Some(s) = survival {
             s.consume_from(hand);
+        }
+    }
+
+    /// 载具上改过一格后重算重量，挖断的部分分出去。改不了时把那一格换回 `old`，返回假。
+    fn reweigh(
+        &mut self,
+        key: SpaceKey,
+        at: BlockPos,
+        old: BlockId,
+        survival: Option<&Survival<'_>>,
+    ) -> bool {
+        let host = &mut self.dim.spaces;
+        let Some(yard) = host.yard.as_mut().filter(|y| y.fleet.pose(key).is_some()) else {
+            return true;
+        };
+        match yard.fleet.edited(&mut host.spaces, &yard.catalog, key, at) {
+            Some(out) => {
+                self.settle_outcome(out, survival);
+                true
+            }
+            None => {
+                if let Some(space) = host.spaces.get_mut(key) {
+                    space.set(at, old);
+                }
+                false
+            }
         }
     }
 }

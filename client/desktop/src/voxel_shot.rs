@@ -10,11 +10,13 @@
 //! 再用 `MW_TILT=-20` 可以把镜头压低这么多度，看俯视时的倒影；
 //! `MW_LIFT=40` 把镜头抬高这么多格，从高处看远处；`MW_RIGS=场景.json` 改拍机器造型，见 `rigs`。
 //! `MW_CAMPUS=目录` 载入 `mw-showcase --vista campus-…` 生成的厂区存档，按自带机位各拍一张，见 `campus`。
+//! `MW_VEHICLES=car,3` 搭一辆现成的载具开出去，从旁边跟拍三秒，见 `vehicles`。
 
 mod campus;
 mod circuit;
 mod rigs;
 mod spots;
+mod vehicles;
 mod vista;
 mod yard;
 
@@ -40,7 +42,7 @@ fn settle(game: &mut VoxelGame, gpu: &mut Renderer) {
     let mut calm = 0;
     while Instant::now() < deadline && calm < 30 {
         let mut out = game.frame(&FrameInput::default(), 1. / 60.);
-        view::upload(gpu, &mut out);
+        view::upload(gpu, game, &mut out);
         let s = game.stats();
         let busy = s.generating + s.meshing + s.lighting > 0 || !game.player().body.on_ground;
         calm = if out.meshes.is_empty() && !busy {
@@ -188,6 +190,9 @@ pub fn run(
 ) -> Result<(), String> {
     if let Some(scene) = env::var_os("MW_RIGS") {
         return rigs::run(path, Path::new(&scene), compat, tier);
+    }
+    if let Some(scene) = env::var_os("MW_VEHICLES") {
+        return vehicles::run(path, &scene.to_string_lossy(), compat, tier);
     }
     if let Some(dir) = env::var_os("MW_VISTA") {
         return vista::run(path, Path::new(&dir), compat, tier);

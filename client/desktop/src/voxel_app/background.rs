@@ -113,7 +113,7 @@ impl Play {
         self.immediate = true;
         let (mut out, ..) = self.update_frame(&input, dt)?;
         self.forward_remote_edit();
-        crate::voxel_view::upload(&mut self.gpu, &mut out);
+        crate::voxel_view::upload(&mut self.gpu, &mut self.game, &mut out);
         self.on_life(&out, dt);
         self.holding = out.holding.clone();
         self.notices.extend(out.notices.drain(..), now);

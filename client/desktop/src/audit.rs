@@ -75,7 +75,7 @@ impl Audit {
     /// 推进一帧（含界面逻辑与网格上传）。
     pub fn frame(&mut self, input: &FrameInput) -> mw_play::FrameOutput {
         let mut out = self.vui.frame(&mut self.game, input, 1. / 60.);
-        view::upload(&mut self.gpu, &mut out);
+        view::upload(&mut self.gpu, &mut self.game, &mut out);
         view::set_environment(&mut self.gpu, &out.environment);
         out
     }

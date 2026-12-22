@@ -54,7 +54,7 @@ impl Bench<'_> {
             let quiet = out.meshes.is_empty();
             #[cfg(feature = "lab")]
             crate::lab::chunks(&out, self.game);
-            view::upload(self.gpu, &mut out);
+            view::upload(self.gpu, self.game, &mut out);
             let s = self.game.stats();
             let busy = s.generating + s.meshing + s.lighting > 0;
             #[cfg(feature = "lab")]
@@ -80,7 +80,7 @@ impl Bench<'_> {
         let mut out = self.game.frame(&FrameInput::default(), 0.);
         #[cfg(feature = "lab")]
         crate::lab::chunks(&out, self.game);
-        view::upload(self.gpu, &mut out);
+        view::upload(self.gpu, self.game, &mut out);
         let size = self.now.as_ref().map_or([1, 1], |c| c.size);
         let ctx = egui::Context::default();
         let raw = egui::RawInput {

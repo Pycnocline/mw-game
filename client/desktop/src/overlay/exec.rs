@@ -223,6 +223,7 @@ impl Overlay {
                 self.ok(tr_args("desk.exec.heal", &[("n", &healed.to_string())]));
             }
             Command::Diet(level) => self.diet_command(level, game, ui),
+            Command::Vehicle(kind) => self.vehicle_command(kind, game),
             Command::Dim(name) => self.dim_command(name, game),
             Command::Spawnpoint => {
                 game.set_respawn(Some(here));
