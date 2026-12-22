@@ -41,6 +41,7 @@ python3 -B -m unittest discover -s tools # 工具自己的测试
 | 改了 `Cargo.*`、`crates/`、`apps/`、`fixtures/` 等 | “工业回放快检”：`tools/check_simulator.sh`，跑 `mw-simulator` 的 gear-v1 回放 |
 | 改了 `network/` | “加密连接快检”：`network/check.sh` |
 | 改了 `client/`、`crates/`、`Cargo.*` | “客户端快检”：Linux 上客户端工作区 clippy（`client-check.yml`） |
+| 改了 `client/graphics`、`client/src`、音频输出、界面绘制或客户端依赖；其余 `client/`、`crates/` 改动在合入 main 后 | “安卓编译检查”：对渲染、界面、音频和玩法包做安卓目标的类型检查，不打包、不代表能在手机上运行（`android-check.yml`） |
 | 推 `v*` 标签或手动 | 全量：四平台回归、“正式发版”（客户端全量测试，打 Windows、Linux、macOS 包，标签触发时发布为正式 Release，`release.yml`） |
 | 每天定时（凌晨 2 点） | “滚动测试版”：有新提交就重建 Releases 里的 `nightly` 预发布，供下载试玩 |
 

@@ -1,0 +1,54 @@
+name: 安卓编译检查
+# 只做类型检查，防止渲染、音频、界面和玩法包写进安卓上编译不过的代码。不打包，不代表能在手机上运行。
+# 不含 mw-desktop：它的加密依赖要用安卓原生工具链编译 C 代码，窗口和输入也还没有适配。
+# PR 只在渲染包和依赖变化时跑，其余改动合入主干后再查，避免占用排队名额。
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'client/**'
+      - 'crates/**'
+      - 'Cargo.*'
+      - 'tools/ci/rust.sh'
+      - '!**/*.md'
+      - '**/workflows/android-check.yml'
+  pull_request:
+    paths:
+      - 'client/graphics/**'
+      - 'client/src/**'
+      - 'client/audio-out/**'
+      - 'client/uipaint/**'
+      - 'client/**/Cargo.toml'
+      - 'client/Cargo.lock'
+      - 'client/rust-toolchain.toml'
+      - 'tools/ci/rust.sh'
+      - '!**/*.md'
+      - '**/workflows/android-check.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 准备工具链与安卓目标
+        run: |
+          bash tools/ci/rust.sh client | tee -a "$GITHUB_ENV" > /tmp/toolchain
+          version=$(sed -n 's/^RUSTUP_TOOLCHAIN=//p' /tmp/toolchain)
+          rustup target add aarch64-linux-android --toolchain "$version"
+      - name: 类型检查
+        working-directory: client
+        run: >
+          cargo check --locked --target aarch64-linux-android
+          -p mw-graphics -p mw-uipaint -p mw-audio-out -p mw-play
