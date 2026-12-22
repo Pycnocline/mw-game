@@ -31,4 +31,5 @@ pub use terrain::{plan_drain, plan_naturalize, plan_smooth};
 pub use world_ops::{
     check_bounds, check_region_bounds, check_region_size, commit_edits, EditSummary, SculptError,
     SculptWorld, WorldAdapter, MAX_ABS_XZ, MAX_ABS_Y, MAX_EDIT_CELLS, MAX_HEIGHT, MAX_RADIUS,
+    MAX_SMOOTH_ITERATIONS,
 };

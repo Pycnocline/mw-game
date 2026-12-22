@@ -4,7 +4,10 @@ use super::world::GameSculptWorld;
 use super::{summary_msg, SculptBrushRequest, SculptRequest};
 use crate::game::VoxelGame;
 use crate::i18n::{tr, tr_args};
-use mw_sculpt::{resolve_block, BrushKind, Direction, Pattern, SculptError, SculptSession};
+use mw_sculpt::{
+    resolve_block, BrushKind, Direction, Pattern, SculptError, SculptSession, MAX_RADIUS,
+    MAX_SMOOTH_ITERATIONS,
+};
 use mw_world::{BlockId, BlockRegistry};
 
 impl VoxelGame {
@@ -201,10 +204,22 @@ impl VoxelGame {
                     format!("cyl {pattern} {radius} {height}"),
                 )
             }
-            SculptBrushRequest::Smooth { radius, iterations } => (
-                BrushKind::Smooth { radius, iterations },
-                format!("smooth {radius} {iterations}"),
-            ),
+            SculptBrushRequest::Smooth { radius, iterations } => {
+                if radius > MAX_RADIUS {
+                    return Err(SculptError::InvalidParam(format!(
+                        "smooth brush radius exceeds max {MAX_RADIUS}"
+                    )));
+                }
+                if iterations > MAX_SMOOTH_ITERATIONS {
+                    return Err(SculptError::InvalidParam(format!(
+                        "smooth iterations exceed max {MAX_SMOOTH_ITERATIONS}"
+                    )));
+                }
+                (
+                    BrushKind::Smooth { radius, iterations },
+                    format!("smooth {radius} {iterations}"),
+                )
+            }
         };
         session.set_brush(Some(kind));
         Ok(tr_args("play.sculpt.brush_set", &[("kind", &desc)]))

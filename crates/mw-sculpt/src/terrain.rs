@@ -3,7 +3,9 @@
 use mw_world::{BlockId, BlockPos, AIR};
 
 use crate::region::Region;
-use crate::world_ops::{check_bounds, check_region_bounds, SculptError, SculptWorld, MAX_RADIUS};
+use crate::world_ops::{
+    check_bounds, check_region_bounds, SculptError, SculptWorld, MAX_RADIUS, MAX_SMOOTH_ITERATIONS,
+};
 
 /// 使用 3×3 加权平均对选区列高程做 `iterations` 次平滑，保留原有表层与下层材质。
 pub fn plan_smooth<W: SculptWorld + ?Sized>(
@@ -11,6 +13,11 @@ pub fn plan_smooth<W: SculptWorld + ?Sized>(
     region: Region,
     iterations: u32,
 ) -> Result<Vec<(BlockPos, BlockId)>, SculptError> {
+    if iterations > MAX_SMOOTH_ITERATIONS {
+        return Err(SculptError::InvalidParam(format!(
+            "smooth iterations exceed max {MAX_SMOOTH_ITERATIONS}"
+        )));
+    }
     if iterations == 0 {
         return Ok(Vec::new());
     }

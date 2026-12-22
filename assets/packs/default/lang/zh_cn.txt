@@ -623,7 +623,7 @@ play.sculpt.out_of_bounds = 操作范围超出世界边界
 play.sculpt.unloaded = 区块 ({cx}, {cy}, {cz}) 尚未加载
 play.sculpt.stateful = 位置 ({x}, {y}, {z}) 存在带状态方块，无法覆盖
 play.sculpt.invalid = 参数无效：{why}
-play.sculpt.help = 编辑子命令：pos1/pos2/sel/size/distr/expand/contract/shift/inset/outset/set/replace/walls/faces/hollow/overlay/line/stack/move/copy/cut/paste/rotate/flip/sphere/hsphere/cyl/hcyl/pyramid/hpyramid/smooth/naturalize/drain/undo/redo/wand/brush
+play.sculpt.help = 编辑子命令：pos1/pos2/sel/size/distr/expand/contract/shift/inset/outset/set/replace/walls/faces/hollow/overlay/line/stack/move/copy/cut/paste/rotate/flip/sphere/hsphere/cyl/hcyl/pyramid/hpyramid/smooth (1-32)/naturalize/drain/undo/redo/wand/brush
 
 # --- 通用消息 ---
 msg.locale.changed = 语言已切换为 {locale}

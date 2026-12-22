@@ -18,6 +18,8 @@ pub const MAX_ABS_XZ: i32 = 30_000_000;
 pub const MAX_RADIUS: u32 = 64;
 /// 柱体等图形允许的最大高度。
 pub const MAX_HEIGHT: u32 = 128;
+/// 地形平滑允许的最大迭代次数。
+pub const MAX_SMOOTH_ITERATIONS: u32 = 32;
 
 /// 体素雕刻操作失败原因。
 #[derive(Clone, Debug, PartialEq, Eq)]

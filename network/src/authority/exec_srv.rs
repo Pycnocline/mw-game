@@ -122,6 +122,9 @@ fn run_inner(
         ServerCommand::Kill => super::exec_kill::run_kill(st, player, ticket, who),
         ServerCommand::Waypoint(line) => super::waypoints::run(st, player, line),
         ServerCommand::WebPair => super::web_step::run_webpair(st, player),
+        ServerCommand::Sculpt { args } => {
+            super::sculpt::execute_sculpt(st, player, ticket, who, args)
+        }
         ServerCommand::Tp { pos } => {
             let rev = st
                 .srv_world

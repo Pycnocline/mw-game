@@ -1,7 +1,8 @@
 //! 几何图形、地形雕刻（平滑、自然化、排液）与笔刷集成测试。
 
 use mw_sculpt::{
-    BrushKind, Pattern, SculptError, SculptSession, SculptWorld, WorldAdapter, MAX_RADIUS,
+    plan_smooth, BrushKind, Pattern, SculptError, SculptSession, SculptWorld, WorldAdapter,
+    MAX_RADIUS, MAX_SMOOTH_ITERATIONS,
 };
 use mw_world::{BlockDef, BlockId, BlockPos, Chunk, ChunkPos, Registry, World, AIR};
 
@@ -180,4 +181,49 @@ fn brush_execution_modes() {
             Err(SculptError::InvalidParam(_))
         ));
     }
+}
+
+#[test]
+fn smooth_iterations_upper_bound_is_enforced() {
+    let mut tw = TestWorld::new(&[(0, 0, 0)]);
+    for z in 0..5 {
+        for x in 0..5 {
+            let h = if (x, z) == (2, 2) { 6 } else { 2 };
+            for y in 0..=h {
+                tw.world.set_block(BlockPos::new(x, y, z), tw.stone);
+            }
+        }
+    }
+    let region = mw_sculpt::Region::from_corners(BlockPos::new(0, 0, 0), BlockPos::new(4, 8, 4));
+    let mut s = SculptSession::new();
+    s.set_pos1(region.min);
+    s.set_pos2(region.max);
+    let mut ad = WorldAdapter::new(&mut tw.world, &tw.reg);
+
+    assert!(plan_smooth(&ad, region, 0).unwrap().is_empty());
+    assert!(plan_smooth(&ad, region, MAX_SMOOTH_ITERATIONS).is_ok());
+    for bad in [MAX_SMOOTH_ITERATIONS + 1, u32::MAX] {
+        assert!(matches!(
+            plan_smooth(&ad, region, bad),
+            Err(SculptError::InvalidParam(_))
+        ));
+        assert!(matches!(
+            s.exec_smooth(&mut ad, bad),
+            Err(SculptError::InvalidParam(_))
+        ));
+        s.set_brush(Some(BrushKind::Smooth {
+            radius: 2,
+            iterations: bad,
+        }));
+        assert!(matches!(
+            s.exec_brush(&mut ad, BlockPos::new(2, 2, 2)),
+            Err(SculptError::InvalidParam(_))
+        ));
+    }
+    assert!(s.exec_smooth(&mut ad, MAX_SMOOTH_ITERATIONS).is_ok());
+    s.set_brush(Some(BrushKind::Smooth {
+        radius: 2,
+        iterations: MAX_SMOOTH_ITERATIONS,
+    }));
+    assert!(s.exec_brush(&mut ad, BlockPos::new(2, 2, 2)).is_ok());
 }

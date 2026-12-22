@@ -95,6 +95,11 @@ pub enum ServerCommand {
     Waypoint(String),
     /// 为发令玩家生成网页控制台配对码，回执消息里带码。需要 `web` 权限。
     WebPair,
+    /// 执行受权限保护的体素区域雕刻命令（`//<subcmd>`、`/edit <subcmd>` 或 `/sculpt <subcmd>`）。
+    Sculpt {
+        /// 规范化后的子命令参数。
+        args: Vec<String>,
+    },
 }
 
 impl ServerCommand {
@@ -105,6 +110,10 @@ impl ServerCommand {
             "command length out of range"
         );
         let body = line.trim();
+        if let Some(rest) = body.strip_prefix("//") {
+            let args = rest.split_ascii_whitespace().map(str::to_owned).collect();
+            return Ok(Self::Sculpt { args });
+        }
         let body = body.strip_prefix('/').unwrap_or(body);
         ensure!(!body.is_empty(), "empty command");
         let parts: Vec<&str> = body.split_ascii_whitespace().collect();
@@ -126,6 +135,9 @@ impl ServerCommand {
                 ensure!(parts.len() == 1, "usage: /webpair");
                 Ok(Self::WebPair)
             }
+            "edit" | "sculpt" => Ok(Self::Sculpt {
+                args: parts[1..].iter().map(|s| (*s).to_owned()).collect(),
+            }),
             other => bail!("unknown server command: {other}"),
         }
     }
@@ -141,6 +153,7 @@ impl ServerCommand {
             Self::Weather(_) => CommandPerm::Weather,
             Self::Dim { .. } => CommandPerm::Dim,
             Self::WebPair => CommandPerm::Web,
+            Self::Sculpt { .. } => CommandPerm::Sculpt,
             Self::Kick { .. }
             | Self::Ban { .. }
             | Self::Unban { .. }

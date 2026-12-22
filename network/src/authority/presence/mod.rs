@@ -80,6 +80,12 @@ impl AuthorityState {
         (entry.published && self.live(id, entry)).then(|| self.pose_now(id, entry).feet)
     }
 
+    /// 仅使用通过服务端校验的完整位姿（含朝向 `yaw` / `pitch`）。
+    pub(super) fn player_pose(&self, id: PlayerId) -> Option<PlayerPose> {
+        let entry = self.presence.0.get(&id)?;
+        (entry.published && self.live(id, entry)).then(|| self.pose_now(id, entry))
+    }
+
     /// 在线且位置已通过校验的玩家与脚底位置，按玩家编号升序。选装玩法包按它找索敌与刷怪的对象。
     #[cfg_attr(not(feature = "combat"), allow(dead_code))]
     pub(super) fn online_positions(&self) -> Vec<(PlayerId, [f32; 3])> {

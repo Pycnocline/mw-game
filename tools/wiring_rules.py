@@ -189,7 +189,7 @@ WIRING = {
         "mw-fleet", "mw-forge-ring", "mw-vehicle-plan", "mw-motion", "mw-ring", "mw-space", "mw-space-store", "mw-space-walk",
         "mw-player-db", "mw-player-store", "mw-runtime", "mw-sandbox", "mw-transport",
         "mw-village", "mw-voyage", "serde", "mw-console-gateway", "mw-map", "mw-map-world", "mw-maptile", "serde_json",
-        "mw-save", "mw-session", "mw-telemetry", "mw-crashdump", "mw-wire", "mw-world", "mw-worldgen",
+        "mw-save", "mw-sculpt", "mw-session", "mw-telemetry", "mw-crashdump", "mw-wire", "mw-world", "mw-worldgen",
         "quinn", "rcgen", "rustls", "tempfile",
         "tokio", "tokio-rustls", "webpki-roots", "miniz_oxide",
     }),

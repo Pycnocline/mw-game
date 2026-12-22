@@ -128,6 +128,7 @@ mod pack_wire;
 mod packs;
 mod players;
 mod players_io;
+mod sculpt;
 mod treasure;
 mod vault_query;
 mod vault_reach;

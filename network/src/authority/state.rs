@@ -47,6 +47,7 @@ pub(super) struct AuthorityState {
     pub(super) angling: super::fishing::Angling,
     pub(super) bells: super::bell::Bells,
     pub(super) area: super::area::AreaLog,
+    pub(super) sculpt: super::sculpt::SculptHost,
     pub(super) srv_world: ServerWorldState,
     blocks: Arc<NameTable>,
     pub(super) items: Arc<NameTable>,

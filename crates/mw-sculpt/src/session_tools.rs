@@ -11,6 +11,7 @@ use crate::shapes;
 use crate::terrain;
 use crate::world_ops::{
     check_region_size, commit_edits, EditSummary, SculptError, SculptWorld, MAX_RADIUS,
+    MAX_SMOOTH_ITERATIONS,
 };
 
 impl SculptSession {
@@ -28,13 +29,21 @@ impl SculptSession {
     }
 
     /// 复制选区至剪贴板并将原区域清空为空气。
+    ///
+    /// 带外部状态或被宿主拒写而未从世界移除的方块，在剪贴板中同步置为空气，
+    /// 避免后续 `paste` 触发 `StatefulBlock` 错误。
     pub fn exec_cut<W: SculptWorld + ?Sized>(
         &mut self,
         world: &mut W,
         anchor: BlockPos,
     ) -> Result<EditSummary, SculptError> {
         let r = self.require_region()?;
-        let clip = Clipboard::copy(world, r, anchor, self.max_cells)?;
+        let mut clip = Clipboard::copy(world, r, anchor, self.max_cells)?;
+        for (pos, cell) in r.iter_cells().zip(clip.cells.iter_mut()) {
+            if world.is_stateful(*cell) || !world.may_edit(pos) {
+                *cell = AIR;
+            }
+        }
         let edits = ops::plan_set(r, &Pattern::single(AIR));
         let summary = commit_edits(world, &edits, "cut", &mut self.history, self.max_cells)?;
         self.clipboard = Some(clip);
@@ -182,6 +191,11 @@ impl SculptSession {
                 if radius > MAX_RADIUS {
                     return Err(SculptError::InvalidParam(format!(
                         "smooth brush radius exceeds max {MAX_RADIUS}"
+                    )));
+                }
+                if iterations > MAX_SMOOTH_ITERATIONS {
+                    return Err(SculptError::InvalidParam(format!(
+                        "smooth iterations exceed max {MAX_SMOOTH_ITERATIONS}"
                     )));
                 }
                 let r = radius as i32;
