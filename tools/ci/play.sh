@@ -8,6 +8,9 @@ case "${1:?缓存模式}" in
 esac
 dir="$HOME/.cache/sccache"
 if [[ "$mode" == read && ! -d "$dir" ]]; then
+    if [[ "$1" == test ]]; then
+        exec python3 -B ../tools/ci/parallel_test.py --jobs 3 -- "${@:2}"
+    fi
     exec cargo "$@"
 fi
 if ! command -v sccache >/dev/null; then
@@ -17,5 +20,10 @@ if ! command -v sccache >/dev/null; then
     fi
 fi
 export RUSTC_WRAPPER=sccache SCCACHE_DIR="$dir" SCCACHE_CACHE_SIZE=750M
-cargo "$@"
+# 玩法测试里有限时用例，同时运行的程序少一些。
+if [[ "$1" == test ]]; then
+    python3 -B ../tools/ci/parallel_test.py --jobs 3 -- "${@:2}"
+else
+    cargo "$@"
+fi
 sccache --show-stats

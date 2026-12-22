@@ -102,6 +102,8 @@ jobs:
           key: deps-v4-${{ runner.os }}-${{ runner.arch }}-test-${{ hashFiles('Cargo.lock', 'tools/ci/*.sh') }}
           restore-keys: deps-v4-${{ runner.os }}-${{ runner.arch }}-test-
       - run: bash tools/check_simulator.sh x86_64-unknown-linux-gnu test
+        env:
+          MW_PARALLEL_TESTS: 4
       - name: 首次写入前剔除本地包、测试和示例
         if: ${{ github.event_name == 'push' && steps.deps.outputs.cache-hit != 'true' }}
         run: bash tools/ci/deps.sh root

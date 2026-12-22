@@ -95,7 +95,12 @@ class QuickCheck(unittest.TestCase):
         self.execute("play", "write", "test", "--locked")
         cache = self.root / ".cache/sccache"
         stats = f"{cache} 750M --show-stats"
-        self.assertEqual(self.log.read_text().splitlines()[-2:], ["sccache test --locked", stats])
+        # 玩法测试走并行运行器：先只编译，跑完测试程序后跑文档测试。
+        self.assertEqual(self.log.read_text().splitlines()[-3:], [
+            "sccache test --no-run --message-format=json-render-diagnostics --locked",
+            "sccache test --doc --locked",
+            stats,
+        ])
         cache.mkdir(parents=True)
         self.execute("play", "read", "build", "--locked")
         self.assertEqual(self.log.read_text().splitlines()[-2:], ["sccache build --locked", stats])
