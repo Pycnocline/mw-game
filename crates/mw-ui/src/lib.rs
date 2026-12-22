@@ -22,6 +22,7 @@ pub mod keybinds;
 pub mod keys_page;
 pub mod label_screen;
 pub mod list_screen;
+pub mod loading_screen;
 pub mod look_card;
 pub mod lookup_dock;
 pub mod machine;

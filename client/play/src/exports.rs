@@ -29,7 +29,7 @@ pub use crate::furnaces::{
     fuel_burn_ms, Furnace, FurnaceCell, FurnaceStack, FurnaceWrite, Furnaces, SharedFurnace,
     FURNACE_BLOCK, FURNACE_FUEL_SLOT, FURNACE_INPUTS, FURNACE_OUTPUT_SLOT, FURNACE_SLOTS,
 };
-pub use crate::game::{FrameOutput, VoxelGame};
+pub use crate::game::{FrameOutput, LoadingReadiness, OpenRequest, OpenStage, VoxelGame};
 pub use crate::hunger::{level_key, level_of, HungerView, EAT_MS};
 pub use crate::life::{Death, VitalsView};
 pub use crate::look_extra::{LookLine, LookProvider, LookTarget};

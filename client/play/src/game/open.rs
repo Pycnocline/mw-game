@@ -86,13 +86,41 @@ impl VoxelGame {
         models: &Models,
         save_dir: Option<PathBuf>,
         seed: i64,
-        mut cfg: StreamConfig,
+        cfg: StreamConfig,
         profile: mw_runtime::profile::WorldProfile,
         selection: Option<(PackConfig, mw_runtime::MissingPackPolicy)>,
         budget: mw_runtime::ThreadBudget,
         preset: &str,
     ) -> Result<Self, String> {
+        let mut ignore = |_| {};
+        Self::open_configured_with_progress(
+            models,
+            save_dir,
+            seed,
+            cfg,
+            profile,
+            selection,
+            budget,
+            preset,
+            &mut ignore,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn open_configured_with_progress(
+        models: &Models,
+        save_dir: Option<PathBuf>,
+        seed: i64,
+        mut cfg: StreamConfig,
+        profile: mw_runtime::profile::WorldProfile,
+        selection: Option<(PackConfig, mw_runtime::MissingPackPolicy)>,
+        budget: mw_runtime::ThreadBudget,
+        preset: &str,
+        on_stage: &mut dyn FnMut(super::OpenStage),
+    ) -> Result<Self, String> {
+        on_stage(super::OpenStage::SavePrepare);
         let (path, packs) = crate::saving_packs::SavePath::prepare(save_dir, selection)?;
+        on_stage(super::OpenStage::PackRegistry);
         let (effective, pack_plan, pack_requirements) =
             crate::pack_manifest::prepare_pack_config(packs)?;
         let (registry, palette, terrain_end) = crate::registry_setup::build_with(
@@ -102,6 +130,7 @@ impl VoxelGame {
             &effective.packs,
         )?;
         let palette_copy = palette.clone();
+        on_stage(super::OpenStage::WorldLoad);
         let mut opened = saving::open(
             path, seed, &registry, palette, profile, budget, &pack_plan, preset,
         )?;

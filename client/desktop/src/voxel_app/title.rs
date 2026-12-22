@@ -37,6 +37,8 @@ pub struct TitleScene {
     input: super::binds::InputState,
     /// 正在打字：手机上要叫出软键盘。
     ime: bool,
+    /// 已接收一次进入请求，防止同帧或快速连点重复启动。
+    launched: bool,
 }
 
 impl TitleScene {
@@ -85,6 +87,7 @@ impl TitleScene {
             trial: None,
             input: Default::default(),
             ime: false,
+            launched: false,
             shell,
         })
     }
@@ -168,6 +171,9 @@ impl TitleScene {
                     self.save_title_settings();
                 }
                 for action in actions {
+                    if self.launched || launch.is_some() {
+                        break;
+                    }
                     match action {
                         TitleAction::CreateWorld {
                             seed_text,
@@ -180,19 +186,7 @@ impl TitleScene {
                                 self.notice = Some(mw_ui::i18n::tr("desk.title.seed_out_of_range"))
                             }
                         },
-                        TitleAction::Continue => {
-                            let (candidates, skipped) = storage::continue_candidates();
-                            let skipped_notice = storage::format_skipped_notice(&skipped);
-                            if candidates.is_empty() {
-                                self.notice = skipped_notice
-                                    .or_else(|| Some(mw_ui::i18n::tr("desk.title.no_continue")));
-                            } else {
-                                launch = Some(Launch::Continue {
-                                    candidates,
-                                    skipped_notice,
-                                });
-                            }
-                        }
+                        TitleAction::Continue => launch = Some(Launch::Continue),
                         TitleAction::OpenWorld { slug } => launch = self.open_world(&slug),
                         join @ TitleAction::ConnectServer { .. } => launch = self.join(join),
                         TitleAction::PerfTest => {
@@ -254,6 +248,7 @@ impl TitleScene {
             }
         });
         if launch.is_some() {
+            self.launched = true;
             self.shell.gpu.apply_egui_textures(full.textures_delta);
             return Ok(launch);
         }

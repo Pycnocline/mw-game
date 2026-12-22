@@ -18,6 +18,7 @@ impl App {
                 play.gpu.suspend_window();
             }
             Some(Scene::Title(title)) => title.shell_mut().gpu.suspend_window(),
+            Some(Scene::Loading(loading)) => loading.shell_mut().gpu.suspend_window(),
             Some(Scene::Perf(perf)) => perf.shell_mut().gpu.suspend_window(),
             None => {}
         }
@@ -36,6 +37,10 @@ impl App {
             }
             Some(Scene::Title(title)) => {
                 let Shell { window, gpu, .. } = title.shell_mut();
+                (&*window, gpu)
+            }
+            Some(Scene::Loading(loading)) => {
+                let Shell { window, gpu, .. } = loading.shell_mut();
                 (&*window, gpu)
             }
             Some(Scene::Perf(perf)) => {

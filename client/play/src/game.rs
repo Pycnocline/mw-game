@@ -1,6 +1,9 @@
 //! 游戏局主体：装配底座、可选玩法包、地形流与玩家状态。
 
+mod loading;
 mod open;
+
+pub use loading::{LoadingReadiness, OpenRequest, OpenStage};
 
 use crate::admin::Admin;
 use crate::blocks::Hotbar;

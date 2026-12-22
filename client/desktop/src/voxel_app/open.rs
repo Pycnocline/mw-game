@@ -63,9 +63,34 @@ impl Play {
                 return Err((shell, e));
             }
         };
+        Ok(Self::assemble(
+            shell,
+            world,
+            game,
+            overlay,
+            vui,
+            shaders,
+            radius_h,
+            settings.thread_auto,
+        ))
+    }
+
+    /// 把已装配完毕的世界、音频、界面与着色器打包为可玩的 `Play`，并重置局内计时。
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn assemble(
+        mut shell: Shell,
+        world: Option<PathBuf>,
+        game: VoxelGame,
+        overlay: Overlay,
+        vui: VoxelUi,
+        shaders: shaders::Shaders,
+        radius_h: i32,
+        thread_auto: bool,
+    ) -> Self {
         view::fit_fog(&mut shell.gpu, radius_h);
         let (window, gui, gpu, pacer) = shell.into_parts();
         window.request_redraw();
+        let now = Instant::now();
         let mut play = Self {
             window,
             gui,
@@ -75,7 +100,7 @@ impl Play {
             vui,
             notices: mw_ui::NoticeQueue::new(),
             keys: HashSet::new(),
-            last: Instant::now(),
+            last: now,
             pacer,
             display: Default::default(),
             present: String::new(),
@@ -84,7 +109,7 @@ impl Play {
             weather: Default::default(),
             moving: Default::default(),
             hand: Default::default(),
-            start: Instant::now(),
+            start: now,
             locked: false,
             mouse: Vec2::ZERO,
             scroll: 0,
@@ -113,20 +138,19 @@ impl Play {
             pad_ui: Vec::new(),
             net: None,
             peers: Default::default(),
-            last_loaded_sync: Instant::now(),
+            last_loaded_sync: now,
             remote_inv: Default::default(),
-            thread_auto: settings.thread_auto,
+            thread_auto,
             ready: None,
             immediate: true,
             command: Default::default(),
         };
         crate::diag::set_world_meta("local", true, play.game.enabled_modules());
-        let now = Instant::now();
         let notices = play.game.take_save_notices();
         play.show_save_notices(notices);
         play.notices.extend(play.vui.take_notices(), now);
         play.init_settings();
-        Ok(play)
+        play
     }
 }
 
@@ -142,33 +166,49 @@ fn open_game(
     budget: mw_play::ThreadBudget,
     preset: Option<&str>,
 ) -> Result<VoxelGame, String> {
+    let mut ignore = |_| {};
+    open_game_with_progress(
+        models,
+        world,
+        seed,
+        view_cfg,
+        profile,
+        packs,
+        budget,
+        preset,
+        &mut ignore,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(super) fn open_game_with_progress(
+    models: &mw_scene::voxel::models::Models,
+    world: Option<PathBuf>,
+    seed: i64,
+    view_cfg: mw_stream::StreamConfig,
+    profile: mw_play::WorldProfile,
+    packs: Option<mw_ui::PackSelection>,
+    budget: mw_play::ThreadBudget,
+    preset: Option<&str>,
+    on_stage: &mut dyn FnMut(mw_play::OpenStage),
+) -> Result<VoxelGame, String> {
     let flags = |sel: mw_ui::PackSelection| {
         mw_play::PackConfig::from_flags(sel.factory, sel.vault, sel.farm, sel.husbandry, sel.combat)
     };
-    match packs {
-        Some(sel) => match preset {
-            Some(preset) => VoxelGame::open_with_preset_and_budget(
-                models,
-                world,
-                seed,
-                view_cfg,
-                profile,
-                flags(sel),
-                budget,
-                preset,
-            ),
-            None => VoxelGame::open_with_packs_and_budget(
-                models,
-                world,
-                seed,
-                view_cfg,
-                profile,
-                flags(sel),
-                budget,
-            ),
+    let selection = packs.map(|sel| (flags(sel), mw_runtime::MissingPackPolicy::KeepDormant));
+    VoxelGame::open_with_progress(
+        mw_play::OpenRequest {
+            models,
+            save_dir: world,
+            seed,
+            cfg: view_cfg,
+            profile,
+            packs: selection,
+            budget,
+            preset,
         },
-        None => VoxelGame::open_profile_with_budget(models, world, seed, view_cfg, profile, budget),
-    }
+        on_stage,
+    )
 }
 
 #[cfg(test)]

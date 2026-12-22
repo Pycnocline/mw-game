@@ -1,11 +1,10 @@
 //! 把新建页的选择翻译成要开的世界。
 
 use super::super::shell::{seed_from_input, Launch};
-use crate::storage;
 use mw_play::WorldProfile;
 use mw_ui::{PackSelection, WorldProfileKind};
 
-/// 种子超出范围时返回 `None`。
+/// 种子超出范围时返回 `None`。目录分配放到后台加载线程执行，避免首帧前阻塞。
 pub(super) fn launch(
     seed_text: &str,
     profile: WorldProfileKind,
@@ -19,7 +18,7 @@ pub(super) fn launch(
         WorldProfileKind::Stable | WorldProfileKind::Expedition => WorldProfile::stable(),
     };
     Some(Launch::Local {
-        dir: storage::new_world_dir(),
+        dir: None,
         seed,
         profile,
         packs: Some(packs),
