@@ -17,6 +17,8 @@ pub(super) struct RunSet {
     pub(super) cells: Cells,
     pub(super) stores: Stores,
     pub(super) moving: BTreeSet<BlockPos>,
+    /// 每台采石机下次下挖的时刻；不存档，读档后重新数一个间隔。
+    pub(super) due: BTreeMap<BlockPos, u64>,
     /// 上次走到哪个时刻，同一时刻不走两次。
     last_ms: u64,
 }

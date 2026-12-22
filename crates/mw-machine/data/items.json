@@ -546,6 +546,14 @@
    "max_stack": 64,
    "color": 11897930,
    "icon": "cable"
+  },
+  {
+   "key": "quarry",
+   "name": "采石机",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11897930,
+   "icon": "cable"
   }
  ]
 }

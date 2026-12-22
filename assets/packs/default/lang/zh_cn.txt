@@ -1030,6 +1030,7 @@ item.drive_shaft = 传动轴
 item.gearbox = 齿轮箱
 item.conveyor = 传送带
 item.robot_arm = 机械臂
+item.quarry = 采石机
 item.signal_wire = 信号线
 item.lever = 拉杆
 item.button = 按钮

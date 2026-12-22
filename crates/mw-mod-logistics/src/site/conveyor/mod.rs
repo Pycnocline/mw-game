@@ -13,6 +13,7 @@ use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, World, W
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+mod dig;
 mod run;
 mod save;
 mod view;
@@ -27,11 +28,18 @@ const NEAR: [[i32; 3]; 6] = [
     [0, 0, 1],
     [0, 0, -1],
 ];
-const KINDS: [(&str, bool); 2] = [("base:conveyor", false), ("base:robot_arm", true)];
+/// （方块名，是不是机械臂，是不是采石机）。
+const KINDS: [(&str, bool, bool); 3] = [
+    ("base:conveyor", false, false),
+    ("base:robot_arm", true, false),
+    ("base:quarry", true, true),
+];
 
-/// 世界里所有传送带与机械臂。
+/// 世界里所有传送带、机械臂与采石机。
 pub struct Conveyor {
-    blocks: BTreeMap<BlockId, (bool, u8)>,
+    blocks: BTreeMap<BlockId, (bool, bool, u8)>,
+    /// 采石机挖得动的方块和挖出的物品键。
+    ground: BTreeMap<BlockId, &'static str>,
     shared: Shared<run::RunSet>,
     item_count: u32,
     dirty: bool,
@@ -46,6 +54,7 @@ impl Conveyor {
             .add_client(Box::new(run::SharedRuns(shared.clone())));
         Self {
             blocks: BTreeMap::new(),
+            ground: BTreeMap::new(),
             shared,
             item_count: item_count as u32,
             dirty: false,
@@ -54,13 +63,14 @@ impl Conveyor {
 
     /// 从方块表认出传送带和机械臂的各个朝向。
     pub fn bind_blocks(&mut self, registry: &dyn BlockRegistry) {
-        for (name, arm) in KINDS {
+        self.ground = dig::ground(registry);
+        for (name, arm, digs) in KINDS {
             let Some(first) = registry.lookup(name) else {
                 continue;
             };
             for i in 0..DIRS.len() as u8 {
                 if let Some(id) = registry.variant(first, i) {
-                    self.blocks.insert(id, (arm, i));
+                    self.blocks.insert(id, (arm, digs, i));
                 }
             }
         }
@@ -110,10 +120,10 @@ impl Conveyor {
     fn place(&mut self, pos: BlockPos, block: BlockId) -> Option<Dropped> {
         let mut set = self.write();
         let (changed, back) = match self.blocks.get(&block) {
-            Some(&(arm, i)) => {
+            Some(&(arm, digs, i)) => {
                 let dir = DIRS[usize::from(i)];
                 let cell = set.cells.entry(pos).or_insert(Cell::new(arm, dir));
-                (cell.arm, cell.dir) = (arm, dir);
+                (cell.arm, cell.digs, cell.dir) = (arm, digs, dir);
                 (true, None)
             }
             None => match set.cells.remove(&pos) {
@@ -168,7 +178,8 @@ impl Conveyor {
                 .iter()
                 .filter(|(&p, _)| world.block(p).is_some())
                 .flat_map(|(&p, c)| {
-                    let take = (c.arm && outside(c.back(p))).then(|| (p, c.back(p), true));
+                    let take =
+                        (c.arm && !c.digs && outside(c.back(p))).then(|| (p, c.back(p), true));
                     let give = outside(c.front(p)).then(|| (p, c.front(p), false));
                     take.into_iter().chain(give)
                 })

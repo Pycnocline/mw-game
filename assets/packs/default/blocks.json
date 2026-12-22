@@ -20659,6 +20659,594 @@
       },
       "model": "faces"
     },
+    "base:quarry": {
+      "faces": {
+        "all": "iron_block"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              3,
+              10,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              0,
+              0,
+              13
+            ],
+            "to": [
+              3,
+              10,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              13,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              10,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              13,
+              0,
+              13
+            ],
+            "to": [
+              16,
+              10,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              10,
+              0
+            ],
+            "to": [
+              16,
+              13,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              5,
+              13,
+              5
+            ],
+            "to": [
+              11,
+              16,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              7,
+              2,
+              7
+            ],
+            "to": [
+              9,
+              10,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "coal_block"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "to": [
+              10,
+              2,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              6,
+              7,
+              11
+            ],
+            "to": [
+              10,
+              10,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:quarry:east": {
+      "faces": {
+        "all": "iron_block"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              13,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              10,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              3,
+              10,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              13,
+              0,
+              13
+            ],
+            "to": [
+              16,
+              10,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              0,
+              0,
+              13
+            ],
+            "to": [
+              3,
+              10,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              10,
+              0
+            ],
+            "to": [
+              16,
+              13,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              5,
+              13,
+              5
+            ],
+            "to": [
+              11,
+              16,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              7,
+              2,
+              7
+            ],
+            "to": [
+              9,
+              10,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "coal_block"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "to": [
+              10,
+              2,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              0,
+              7,
+              6
+            ],
+            "to": [
+              5,
+              10,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:quarry:south": {
+      "faces": {
+        "all": "iron_block"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              13,
+              0,
+              13
+            ],
+            "to": [
+              16,
+              10,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              13,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              10,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              0,
+              0,
+              13
+            ],
+            "to": [
+              3,
+              10,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              3,
+              10,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              10,
+              0
+            ],
+            "to": [
+              16,
+              13,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              5,
+              13,
+              5
+            ],
+            "to": [
+              11,
+              16,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              7,
+              2,
+              7
+            ],
+            "to": [
+              9,
+              10,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "coal_block"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "to": [
+              10,
+              2,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              6,
+              7,
+              0
+            ],
+            "to": [
+              10,
+              10,
+              5
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:quarry:west": {
+      "faces": {
+        "all": "iron_block"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              0,
+              0,
+              13
+            ],
+            "to": [
+              3,
+              10,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              13,
+              0,
+              13
+            ],
+            "to": [
+              16,
+              10,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              3,
+              10,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              13,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              10,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              10,
+              0
+            ],
+            "to": [
+              16,
+              13,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              5,
+              13,
+              5
+            ],
+            "to": [
+              11,
+              16,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              7,
+              2,
+              7
+            ],
+            "to": [
+              9,
+              10,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "coal_block"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "to": [
+              10,
+              2,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              11,
+              7,
+              6
+            ],
+            "to": [
+              16,
+              10,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
     "base:quest_observe_station": {
       "emission": 0.35,
       "faces": {

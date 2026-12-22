@@ -5895,6 +5895,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:quarry",
+      "texture": "item/quarry"
+    },
+    {
       "key": "base:quartz",
       "texture": "item/quartz"
     },
