@@ -11,15 +11,15 @@
 //! 场景直接画到窗口，没有中间画面；要加后处理的档位须先放宽
 //! [`crate::targets::Targets::new`] 里建 `scene` 的条件。
 use crate::geometry::Camera;
-use crate::gpu_timer;
 use crate::motion::Movers;
-use crate::pipeline::{depth_attachment, Output};
+use crate::pipeline::depth_attachment;
 use crate::stage::Recipe;
 use crate::upscale::Inputs;
 use crate::view::{Lens, Step, View, NEAR};
 use crate::{Frame, Renderer};
-use mw_scene::voxel::sky::DayCycle;
 use wgpu::*;
+
+mod main_pass;
 
 impl Renderer {
     /// 把场景画到 `target`。界面随后叠加在上面，不经过放大。
@@ -126,95 +126,6 @@ impl Renderer {
         self.moving
             .upload_moving(&s.device, &s.queue, frame.moving, &self.avatars);
         self.avatars.clear();
-    }
-
-    fn main_pass(
-        &mut self,
-        encoder: &mut CommandEncoder,
-        frame: &Frame<'_>,
-        view: &View,
-        wide: bool,
-        target: &TextureView,
-    ) {
-        let s = &self.screen;
-        let p = &self.pipelines;
-        let passes = self.stage.passes();
-        let images = &self.stage.targets;
-        let sky = DayCycle::new(self.time_of_day).state();
-        let voxels = self.voxel.as_mut().filter(|v| v.has_chunks()).map(|v| {
-            v.use_wide_pipelines(wide);
-            v.prepare(&s.device, &s.queue, view, frame.eye, frame.seconds, &sky);
-            v.draw_shadow(encoder);
-            &*v
-        });
-        let timer = s.timer.as_ref();
-        if let Some(t) = timer {
-            t.mark(encoder, gpu_timer::SHADOW_END);
-        }
-        let shafts = voxels.and_then(|v| v.shaft_source());
-        let single = images.scene.as_ref().map_or(target, |i| &i.view);
-        let keep = |kept: bool| {
-            if kept {
-                StoreOp::Store
-            } else {
-                StoreOp::Discard
-            }
-        };
-        let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
-            label: Some("coast"),
-            color_attachments: &[Some(RenderPassColorAttachment {
-                depth_slice: None,
-                view: images.color.as_ref().unwrap_or(single),
-                resolve_target: images.color.as_ref().map(|_| single),
-                ops: Operations {
-                    load: LoadOp::Clear(Color::BLACK),
-                    store: keep(images.color.is_none()),
-                },
-            })],
-            // 运动通道和光柱要读深度，其余时候不写回显存。
-            depth_stencil_attachment: depth_attachment(
-                &images.depth.view,
-                keep(wide || shafts.is_some()),
-            ),
-            ..Default::default()
-        });
-        // 区块渲染器自己在不透明之后画天空。
-        if voxels.is_none() {
-            pass.set_pipeline(&passes.sky);
-            pass.set_bind_group(0, &p.global, &[]);
-            pass.draw(0..3, 0..1);
-        }
-        pass.set_pipeline(&passes.terrain);
-        pass.set_bind_group(0, &p.global, &[]);
-        pass.set_bind_group(1, &p.sampling, &[]);
-        pass.set_vertex_buffer(0, self.mesh.slice(..));
-        self.structures.draw(&mut pass);
-        self.moving.draw(&mut pass);
-        match voxels {
-            Some(v) => v.draw(&mut pass, timer),
-            None => {
-                self.landscape.draw(&mut pass);
-                if let Some(t) = timer {
-                    t.mark_empty_pass(&mut pass);
-                }
-            }
-        }
-        drop(pass);
-        if let Some(source) = shafts {
-            let at = crate::shafts::Frame {
-                depth: &images.depth.view,
-                color: single,
-                output: Output {
-                    samples: images.depth.texture.sample_count(),
-                    ..self.stage.output()
-                },
-                size: images.render,
-            };
-            self.shafts.record(&s.device, encoder, source, at);
-        }
-        if let Some(t) = timer {
-            t.mark(encoder, gpu_timer::SHAFTS_END);
-        }
     }
 
     /// 写运动信息并放大。返回结果是否可用；不可用时这一帧直接拉伸，之后改用普通放大。

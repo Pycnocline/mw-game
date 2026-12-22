@@ -40,7 +40,7 @@ impl NearFar {
 }
 
 /// 网格最多伸出所在区块多少方块：最外层树叶的叶簇会越界，按区块方框剔除会在屏幕边缘缺一块。
-const OVERHANG: f32 = 1.;
+pub(super) const OVERHANG: f32 = 1.;
 
 /// 原点在 `origin` 的区块网格可能占到的范围。
 pub(super) fn mesh_box(origin: [f32; 3]) -> ([f32; 3], [f32; 3]) {
@@ -133,6 +133,8 @@ pub(super) enum Change {
 pub(super) struct Selection {
     /// 当前计划对应的区块内容版本。
     planned: Option<u64>,
+    /// 批计划重建过几次。
+    revision: u64,
     /// 当前可见集合对应的槽位版本、视图矩阵与相机位置。
     seen: Option<(u64, Mat4, Vec3)>,
     visible: Vec<u32>,
@@ -147,6 +149,11 @@ impl Selection {
     /// 可见区块数，含没有网格的空区块。
     pub fn len(&self) -> usize {
         self.visible.len()
+    }
+
+    /// 批计划每重建一次加一。
+    pub fn revision(&self) -> u64 {
+        self.revision
     }
 
     /// 由近到远的可见槽位。
@@ -181,6 +188,7 @@ impl Selection {
             return Change::Same;
         }
         self.planned = Some(table.version());
+        self.revision += 1;
         plan_opaque(table, &self.order, &mut self.heads, &mut self.opaque);
         plan_translucent(table, &self.order, &mut self.translucent);
         lap(2);

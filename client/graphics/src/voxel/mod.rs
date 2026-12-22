@@ -8,6 +8,7 @@ mod batch_tests;
 mod chunk_store;
 mod chunk_table;
 pub mod compose;
+pub mod cull;
 mod dynamic;
 pub mod effects;
 mod frame;

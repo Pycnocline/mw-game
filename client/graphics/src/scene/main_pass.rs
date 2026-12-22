@@ -1,0 +1,169 @@
+//! 主通道。装了剔除器时拆成两个渲染通道，中间让它读第一遍的深度；否则只有一个。
+use crate::geometry::Batch;
+use crate::gpu_timer;
+use crate::pipeline::{depth_attachment, Output, PassSet, Passes};
+use crate::targets::Targets;
+use crate::view::View;
+use crate::voxel::cull::CullDepth;
+use crate::{Frame, Renderer};
+use mw_scene::voxel::sky::DayCycle;
+use wgpu::*;
+
+impl Renderer {
+    pub(super) fn main_pass(
+        &mut self,
+        encoder: &mut CommandEncoder,
+        frame: &Frame<'_>,
+        view: &View,
+        wide: bool,
+        target: &TextureView,
+    ) {
+        let s = &self.screen;
+        let fixed = Fixed {
+            passes: &self.pipelines,
+            scene: self.stage.passes(),
+            mesh: &self.mesh,
+            structures: &self.structures,
+            moving: &self.moving,
+        };
+        let images = &self.stage.targets;
+        let sky = DayCycle::new(self.time_of_day).state();
+        let voxels = self.voxel.as_mut().filter(|v| v.has_chunks()).map(|v| {
+            v.use_wide_pipelines(wide);
+            v.prepare(&s.device, &s.queue, view, frame.eye, frame.seconds, &sky);
+            v.draw_shadow(encoder);
+            &*v
+        });
+        let timer = s.timer.as_ref();
+        if let Some(t) = timer {
+            t.mark(encoder, gpu_timer::SHADOW_END);
+        }
+        let shafts = voxels.and_then(|v| v.shaft_source());
+        let single = images.scene.as_ref().map_or(target, |i| &i.view);
+        let keep_depth = wide || shafts.is_some();
+        let culled = voxels.zip(self.culler.as_mut()).and_then(|(v, culler)| {
+            let input = v.cull_frame(view.raster, frame.eye)?;
+            let first = culler.first(&s.device, &s.queue, encoder, &input);
+            Some((v, culler, input, first))
+        });
+        let mut pass = match culled {
+            None => {
+                let mut pass = begin_scene(images, encoder, single, true, true, keep_depth);
+                fixed.draw(&mut pass, voxels.is_none());
+                if let Some(v) = voxels {
+                    v.draw(&mut pass, timer);
+                }
+                pass
+            }
+            Some((v, culler, input, first)) => {
+                let mut pass = begin_scene(images, encoder, single, true, false, true);
+                fixed.draw(&mut pass, false);
+                v.draw_opaque(&mut pass, Some(&first));
+                drop(pass);
+                let depth = CullDepth {
+                    view: &images.depth.view,
+                    size: images.render,
+                    samples: images.depth.texture.sample_count(),
+                };
+                let second = culler.second(&s.device, &s.queue, encoder, &input, &depth);
+                let mut pass = begin_scene(images, encoder, single, false, true, keep_depth);
+                v.draw_opaque(&mut pass, Some(&second));
+                v.draw_rest(&mut pass, timer);
+                pass
+            }
+        };
+        if voxels.is_none() {
+            self.landscape.draw(&mut pass);
+            if let Some(t) = timer {
+                t.mark_empty_pass(&mut pass);
+            }
+        }
+        drop(pass);
+        if let Some(source) = shafts {
+            let at = crate::shafts::Frame {
+                depth: &images.depth.view,
+                color: single,
+                output: Output {
+                    samples: images.depth.texture.sample_count(),
+                    ..self.stage.output()
+                },
+                size: images.render,
+            };
+            self.shafts.record(&s.device, encoder, source, at);
+        }
+        if let Some(t) = timer {
+            t.mark(encoder, gpu_timer::SHAFTS_END);
+        }
+    }
+}
+
+/// 开一个场景渲染通道。`clear`：清屏还是接着画；`last`：是否最后一个（合并多重采样）。
+fn begin_scene<'e>(
+    images: &Targets,
+    encoder: &'e mut CommandEncoder,
+    single: &TextureView,
+    clear: bool,
+    last: bool,
+    keep_depth: bool,
+) -> RenderPass<'e> {
+    let keep = |kept: bool| {
+        if kept {
+            StoreOp::Store
+        } else {
+            StoreOp::Discard
+        }
+    };
+    // 运动通道和光柱要读深度，其余时候不写回显存。
+    let mut depth = depth_attachment(&images.depth.view, keep(keep_depth));
+    if let Some(ops) = depth.as_mut().and_then(|d| d.depth_ops.as_mut()) {
+        if !clear {
+            ops.load = LoadOp::Load;
+        }
+    }
+    encoder.begin_render_pass(&RenderPassDescriptor {
+        label: Some("coast"),
+        color_attachments: &[Some(RenderPassColorAttachment {
+            depth_slice: None,
+            view: images.color.as_ref().unwrap_or(single),
+            resolve_target: images.color.as_ref().filter(|_| last).map(|_| single),
+            ops: Operations {
+                load: if clear {
+                    LoadOp::Clear(Color::BLACK)
+                } else {
+                    LoadOp::Load
+                },
+                store: keep(!last || images.color.is_none()),
+            },
+        })],
+        depth_stencil_attachment: depth,
+        ..Default::default()
+    })
+}
+
+/// 区块之前画的部分用到的东西。
+struct Fixed<'a> {
+    passes: &'a Passes,
+    scene: &'a PassSet,
+    mesh: &'a Buffer,
+    structures: &'a Batch,
+    moving: &'a Batch,
+}
+
+impl Fixed<'_> {
+    /// 没有区块时的天空、固定结构和移动物体。
+    fn draw(&self, pass: &mut RenderPass<'_>, sky: bool) {
+        let (p, passes) = (self.passes, self.scene);
+        // 区块渲染器自己在不透明之后画天空。
+        if sky {
+            pass.set_pipeline(&passes.sky);
+            pass.set_bind_group(0, &p.global, &[]);
+            pass.draw(0..3, 0..1);
+        }
+        pass.set_pipeline(&passes.terrain);
+        pass.set_bind_group(0, &p.global, &[]);
+        pass.set_bind_group(1, &p.sampling, &[]);
+        pass.set_vertex_buffer(0, self.mesh.slice(..));
+        self.structures.draw(pass);
+        self.moving.draw(pass);
+    }
+}

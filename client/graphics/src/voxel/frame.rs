@@ -1,9 +1,10 @@
 //! 每帧体素绘制准备与通道记录：选出可见区块、按页合批，只重写变过的缓冲。
+use super::cull::CullFrame;
 use super::select::Change;
 use super::{batch, gpu_buf, Globals, VoxelRenderer, VoxelStats, ORIGIN_BYTES};
 use crate::gpu_timer::GpuTimer;
 use crate::view::View;
-use glam::Vec3;
+use glam::{Mat4, Vec3};
 use mw_scene::voxel::shadow::{shadow_matrix, sun_casts_shadows};
 use mw_scene::voxel::sky::SkyState;
 use std::time::{Duration, Instant};
@@ -120,48 +121,63 @@ impl VoxelRenderer {
     /// skip its cloud shader, and before translucency so water blends over it.
     /// `timer` gets a stamp after each of those three parts.
     pub(crate) fn draw(&self, pass: &mut RenderPass<'_>, timer: Option<&GpuTimer>) {
+        self.draw_opaque(
+            pass,
+            self.indirect.as_ref().map(|args| args.opaque.buffer()),
+        );
+        self.draw_rest(pass, timer);
+    }
+
+    fn bind(&self, pass: &mut RenderPass<'_>, pipeline: &RenderPipeline) {
+        pass.set_pipeline(pipeline);
+        pass.set_bind_group(0, &self.groups[0], &[]);
+        pass.set_bind_group(1, &self.groups[1], &[]);
+        pass.set_bind_group(2, &self.groups[2], &[]);
+        if let Some(shadow) = &self.shadow {
+            pass.set_bind_group(3, &shadow.group, &[]);
+        }
+    }
+
+    /// 不透明区块。`indirect` 是间接参数，排布须与本帧的批计划一致。
+    pub(crate) fn draw_opaque(&self, pass: &mut RenderPass<'_>, indirect: Option<&Buffer>) {
+        self.bind(pass, &self.active().opaque);
+        batch::record_plan(pass, &self.arena, &self.selection.opaque, indirect);
+    }
+
+    /// 不透明区块之后的部分：动态网格、天空、半透明区块。
+    pub(crate) fn draw_rest(&self, pass: &mut RenderPass<'_>, timer: Option<&GpuTimer>) {
         let mark = |pass: &mut RenderPass<'_>, stamp| {
             if let Some(t) = timer {
                 t.mark_pass(pass, stamp);
             }
         };
-        for translucent in [false, true] {
-            if translucent {
-                mark(pass, crate::gpu_timer::OPAQUE_END);
-                self.draw_sky(pass);
-                mark(pass, crate::gpu_timer::SKY_END);
-            }
-            pass.set_pipeline(if translucent {
-                &self.active().translucent
-            } else {
-                &self.active().opaque
-            });
-            pass.set_bind_group(0, &self.groups[0], &[]);
-            pass.set_bind_group(1, &self.groups[1], &[]);
-            pass.set_bind_group(2, &self.groups[2], &[]);
-            if let Some(shadow) = &self.shadow {
-                pass.set_bind_group(3, &shadow.group, &[]);
-            }
-            if translucent {
-                batch::record_plan(
-                    pass,
-                    &self.translucent_arena,
-                    &self.selection.translucent,
-                    self.indirect.as_ref().map(|args| args.translucent.buffer()),
-                );
-            } else {
-                batch::record_plan(
-                    pass,
-                    &self.arena,
-                    &self.selection.opaque,
-                    self.indirect.as_ref().map(|args| args.opaque.buffer()),
-                );
-                if self.dynamic.has_draw() {
-                    pass.set_bind_group(2, &self.dynamic_origin_group, &[]);
-                    self.dynamic.draw(pass);
-                }
-            }
+        if self.dynamic.has_draw() {
+            self.bind(pass, &self.active().opaque);
+            pass.set_bind_group(2, &self.dynamic_origin_group, &[]);
+            self.dynamic.draw(pass);
         }
+        mark(pass, crate::gpu_timer::OPAQUE_END);
+        self.draw_sky(pass);
+        mark(pass, crate::gpu_timer::SKY_END);
+        self.bind(pass, &self.active().translucent);
+        batch::record_plan(
+            pass,
+            &self.translucent_arena,
+            &self.selection.translucent,
+            self.indirect.as_ref().map(|args| args.translucent.buffer()),
+        );
         mark(pass, crate::gpu_timer::TRANSLUCENT_END);
+    }
+
+    /// 本帧的剔除输入；没有间接多绘或没有不透明区块时为 `None`。
+    pub(crate) fn cull_frame(&self, view_proj: Mat4, eye: Vec3) -> Option<CullFrame<'_>> {
+        let commands = &self.selection.opaque.cmds;
+        (self.indirect.is_some() && !commands.is_empty()).then(|| CullFrame {
+            commands,
+            revision: self.selection.revision(),
+            origins: self.origins.buffer(),
+            view_proj,
+            eye,
+        })
     }
 }
