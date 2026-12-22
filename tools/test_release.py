@@ -13,7 +13,6 @@ ASSETS = [
     "mw-nightly-windows-x64.zip",
     "mw-nightly-linux-x64.tar.gz",
     "mw-nightly-macos-universal.zip",
-    "mw-showcase-world.zip",
     "mw-wiki.zip",
 ]
 # 状态：releases 按标签记录；faults 按“操作:标签”记录剩余故障次数。

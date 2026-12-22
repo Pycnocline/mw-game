@@ -1,7 +1,7 @@
 name: 滚动测试版
 # 每天一次（UTC 02:00），检查运行内容、依赖和随包文件是否变化。
-# 产物先传草稿，三平台包、展示世界和百科都成功才替换公开的 nightly，否则保留上一版。
-# 展示世界的核对和试玩自查未通过只报红，不拦发版。
+# 产物先传草稿，三平台包和百科都成功才替换公开的 nightly，否则保留上一版。
+# 试玩自查未通过只报红，不拦发版。
 # 也可在 Actions 页面手动运行，勾选“强制”则无视是否有新提交。
 on:
   schedule:
@@ -62,30 +62,6 @@ jobs:
             git log -n 15 --pretty='- %h %s' -- client crates apps assets network
           } > notes.md
           bash tools/nightly/release.sh stage "$STAGING_TAG" "$GITHUB_SHA"
-  showcase:
-    needs: prepare
-    if: needs.prepare.outputs.build == 'true'
-    name: 展示测试世界
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    permissions:
-      contents: write
-    outputs:
-      failed: ${{ steps.build.outputs.failed }}
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - name: 生成并核对（设备在运转，读档后仍在继续）
-        id: build
-        run: |
-          bash tools/nightly/showcase.sh build "$GITHUB_SHA" "$RUNNER_TEMP"
-          if [ -f showcase-failures.txt ]; then echo "failed=true" >> "$GITHUB_OUTPUT"; fi
-      - name: 上传到本次草稿（独立文件，不放进游戏压缩包）
-        run: bash tools/nightly/showcase.sh upload "$STAGING_TAG"
-
   wiki:
     needs: prepare
     if: needs.prepare.outputs.build == 'true'
@@ -219,23 +195,10 @@ jobs:
           echo "::error::试玩自查失败，详见 mw-nightly-linux-x64 的自查日志及发布附件"
           exit 1
 
-  showcase-check:
-    # 展示世界核对未通过时另报红，不拦发版。
-    needs: showcase
-    if: needs.showcase.outputs.failed == 'true'
-    name: 展示世界核对
-    runs-on: ubuntu-24.04
-    permissions: {}
-    timeout-minutes: 2
-    steps:
-      - run: |
-          echo "::error::展示世界核对未全部通过，见展示测试世界任务日志与发布说明"
-          exit 1
-
   publish:
-    needs: [prepare, showcase, wiki, build]
-    # 核对与自查只报红，不拦发版；编译、打包、上传有一项失败就不替换旧版。
-    if: ${{ !cancelled() && needs.prepare.outputs.build == 'true' && needs.showcase.result == 'success' && needs.wiki.result == 'success' && needs.build.result == 'success' }}
+    needs: [prepare, wiki, build]
+    # 自查只报红，不拦发版；编译、打包、上传有一项失败就不替换旧版。
+    if: ${{ !cancelled() && needs.prepare.outputs.build == 'true' && needs.wiki.result == 'success' && needs.build.result == 'success' }}
     name: 替换公开测试版
     runs-on: ubuntu-24.04
     timeout-minutes: 10

@@ -18,7 +18,6 @@ required=(
     mw-nightly-windows-x64.zip
     mw-nightly-linux-x64.tar.gz
     mw-nightly-macos-universal.zip
-    mw-showcase-world.zip
     mw-wiki.zip
 )
 

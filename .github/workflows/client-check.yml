@@ -95,7 +95,7 @@ jobs:
           persist-credentials: false
       - name: 准备快检工具链
         run: bash tools/ci/rust.sh client >> "$GITHUB_ENV"
-      # 内容缓存按天滚动。展示世界与玩法测试共用配置，只有主干测试可回写。
+      # 内容缓存按天滚动。只有主干测试可回写。
       - name: 计算缓存日期
         id: clock
         run: echo "day=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
