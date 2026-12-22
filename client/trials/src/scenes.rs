@@ -157,3 +157,38 @@ pub(crate) fn nuclear(game: &mut VoxelGame) -> Result<(), String> {
     settle(game, 5);
     Ok(())
 }
+
+/// 正北 `gap` 格起摆一整块 `w`×`h`×`d` 的炸药，一根信号线接到玩家面前的拉杆，隔远处点燃。
+///
+/// `gap` 按实测的坑半径留足，炸完玩家脚下还是实地。
+fn pile(game: &mut VoxelGame, [w, h, d]: [i32; 3], gap: i32) -> Result<(), String> {
+    stand(game, 0, 0)?;
+    let near = -gap;
+    let west = -(w / 2);
+    fill(
+        game,
+        west..=west + w - 1,
+        1..=h,
+        near - d + 1..=near,
+        "charge",
+    )?;
+    stand(game, 0, 0)?;
+    fill(game, 0..=0, 1..=1, near + 1..=-3, "signal_wire")?;
+    fill(game, 0..=0, 1..=1, -2..=-2, "lever")?;
+    stand(game, 0, 0)
+}
+
+/// 正好一千个炸药。
+pub(crate) fn blast_1k(game: &mut VoxelGame) -> Result<(), String> {
+    pile(game, [10, 10, 10], 52)
+}
+
+/// 正好一万个炸药。
+pub(crate) fn blast_10k(game: &mut VoxelGame) -> Result<(), String> {
+    pile(game, [25, 16, 25], 60)
+}
+
+/// 正好五万个炸药。
+pub(crate) fn blast_50k(game: &mut VoxelGame) -> Result<(), String> {
+    pile(game, [50, 20, 50], 70)
+}
