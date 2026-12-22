@@ -10,6 +10,8 @@ publish = false
 
 [workspace.dependencies]
 mw-enclosure = { path = "crates/mw-enclosure" }
+mw-rack = { path = "crates/mw-rack" }
+mw-rack-site = { path = "crates/mw-rack-site" }
 mw-mod-terrain = { path = "crates/mw-mod-terrain" }
 mw-mod-physics = { path = "crates/mw-mod-physics" }
 mw-mod-environment = { path = "crates/mw-mod-environment" }

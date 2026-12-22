@@ -120,12 +120,14 @@ impl VaultNet {
                 self.pending_disks(pos);
             }
         }
+        let parts = self.reap_parts(items);
         std::mem::take(&mut self.pending)
             .into_iter()
             .filter_map(|d| match d {
                 Pending::Stack(s) => Some(s),
                 Pending::Disk(d) => disk_stack(items, &d),
             })
+            .chain(parts)
             .collect()
     }
 
@@ -136,10 +138,11 @@ impl VaultNet {
 
     /// 放不下的盘物品按内容退回待取队列，不保留另一份物品表的句柄。
     pub fn park_disks(&mut self, items: &ItemRegistry, left: Vec<ItemStack>) {
-        self.pending.extend(
-            left.into_iter()
-                .filter_map(|s| stack_disk(items, s).map(Pending::Disk)),
-        );
+        for s in left {
+            if !self.park_part(items, s) {
+                self.pending.extend(stack_disk(items, s).map(Pending::Disk));
+            }
+        }
     }
 
     pub(crate) fn save_pending(

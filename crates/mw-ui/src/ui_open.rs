@@ -1,5 +1,6 @@
 //! 打开标签页、名单页、储罐页和库网终端页。
 
+use crate::cabinet_screen::{CabinetData, CabinetScreen};
 use crate::drive_screen::{DriveDisk, DriveScreen};
 use crate::label_screen::{LabelScreen, TagChoice, TagPalette};
 use crate::list_screen::{ListRow, ListScreen};
@@ -181,6 +182,18 @@ impl Ui {
     }
 
     /// 打开磁盘驱动器窗口。`disks` 按盘位顺序，空位为 `None`。
+    /// 打开通用机柜窗口。
+    pub fn open_cabinet(&mut self, data: CabinetData) {
+        self.screen = Screen::Cabinet(Box::new(CabinetScreen::new(self.size, data)));
+    }
+
+    /// 机柜窗口开着时换上新内容。
+    pub fn set_cabinet(&mut self, data: CabinetData) {
+        if let Screen::Cabinet(s) = &mut self.screen {
+            s.set(data);
+        }
+    }
+
     pub fn open_drive(&mut self, disks: Vec<Option<DriveDisk>>) {
         self.screen = Screen::Drive(Box::new(DriveScreen::new(self.size, disks)));
     }

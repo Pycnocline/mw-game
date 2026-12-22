@@ -178,6 +178,8 @@ mod vault;
 #[cfg(feature = "vault")]
 mod vault_api;
 #[cfg(feature = "vault")]
+mod vault_cabinet;
+#[cfg(feature = "vault")]
 mod vault_craft;
 #[cfg(feature = "vault")]
 mod vault_disks;
@@ -275,6 +277,8 @@ pub use tanks::{Cell, Tanks, COLUMN_MAX};
 pub use vault::{disk_for, order::*, pattern::*, VaultNet};
 #[cfg(feature = "vault")]
 pub use vault_api::{VaultFilter, VaultLine};
+#[cfg(feature = "vault")]
+pub use vault_cabinet::{CabinetPanel, CabinetSlot};
 #[cfg(feature = "vault")]
 pub use vault_craft::{CraftPreview, Pattern};
 #[cfg(feature = "vault")]

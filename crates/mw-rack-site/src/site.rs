@@ -80,6 +80,11 @@ impl Cabinets {
         slots.into_iter().flat_map(parts_of).collect()
     }
 
+    /// 全部机柜方块位置，按坐标升序。
+    pub fn positions(&self) -> impl Iterator<Item = BlockPos> + '_ {
+        self.blocks.keys().copied()
+    }
+
     /// 这里是不是登记过的机柜方块。
     pub fn contains(&self, pos: BlockPos) -> bool {
         self.blocks.contains_key(&pos)

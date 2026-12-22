@@ -147,7 +147,7 @@ impl VoxelGame {
 }
 
 impl VoxelGame {
-    /// 右键能开库网窗口的格：终端，或盘架（空手或手持非盘物品开驱动器窗口，手持盘照旧是插入）。
+    /// 右键能开库网窗口的格：终端、通用机柜，或盘架（空手或手持非盘物品开驱动器窗口，手持盘照旧是插入）。
     pub(crate) fn vault_window_target(
         &self,
         p: mw_world::BlockPos,
@@ -163,7 +163,7 @@ impl VoxelGame {
             .state()
             .vault
             .as_ref()
-            .filter(|v| v.is_terminal(p) || (v.is_rack(p) && !holds_disk))
+            .filter(|v| v.is_terminal(p) || (v.is_rack(p) && !holds_disk) || v.cabinet(p).is_some())
             .map(|_| p)
     }
 }

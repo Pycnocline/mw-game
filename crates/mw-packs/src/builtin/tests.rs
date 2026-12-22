@@ -132,11 +132,12 @@ fn open_variants_are_appended_after_every_placeholder() {
     assert_eq!(end + 1, with.len());
     assert_eq!(crate::register_frequency_chest(&mut with).unwrap(), 0);
     let names = mw_mod_blocks::open_blocks();
-    // 依次是谜题状态方块、监控探头、废城地图方块，“开”状态在它们之前。
+    // 依次是谜题状态方块、监控探头、废城地图方块、通用机柜，“开”状态在它们之前。
     let len = with.len()
         - mw_mod_blocks::puzzles::state_blocks().len()
         - usize::from(mw_mod_camera::FACINGS)
-        - crate::expedition::BLOCKS.len();
+        - crate::expedition::BLOCKS.len()
+        - usize::from(mw_world::StateKind::Facing4.variants());
     for (i, name) in names.iter().enumerate() {
         let id = with.lookup(name).unwrap_or_else(|| panic!("缺少 {name}"));
         assert_eq!(

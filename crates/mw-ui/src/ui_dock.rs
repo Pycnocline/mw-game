@@ -20,6 +20,7 @@ impl Ui {
             Screen::Machine(s) => s.panel_rect(),
             Screen::Vault(s) => s.panel_rect(),
             Screen::Drive(s) => s.panel_rect(),
+            Screen::Cabinet(s) => s.panel_rect(),
             Screen::Pattern(s) => s.panel_rect(),
             Screen::Providers(s) => s.panel_rect(),
             _ => return None,

@@ -22,7 +22,7 @@ const CUTS_DOMAIN: &str = "vault-cuts";
 
 /// 一个世界里的库网状态：拓扑、盘架、工艺卡、订单和待退还的盘。
 pub struct VaultNet {
-    network: Network,
+    pub(crate) network: Network,
     /// 拆盘架得到、背包暂时放不下的盘，下一帧再给玩家。
     pub(crate) pending: Vec<crate::disks::Pending>,
     /// 装配台和供料口里的工艺卡。
@@ -34,6 +34,8 @@ pub struct VaultNet {
     pub(crate) suspects: crate::suspects::Suspects,
     /// 盘架分页域最后一次写出或读入的记录。
     pages: PageLedger,
+    /// 通用机柜。
+    pub(crate) racked: crate::cabinets::Racked,
 }
 
 fn name_of(items: &ItemRegistry) -> impl Fn(Key) -> Option<String> + '_ {
@@ -67,6 +69,7 @@ impl VaultNet {
             compute: Compute::default(),
             suspects: Default::default(),
             pages: PageLedger::default(),
+            racked: crate::cabinets::Racked::new(blocks),
         }
     }
 
@@ -86,6 +89,9 @@ impl VaultNet {
     /// 世界事件入账。`devices` 更新布局；`all` 是未过滤的事件，记下哪些盘架可能已经不在了。
     pub fn apply(&mut self, world: &World, devices: &[WorldEvent], all: &[WorldEvent]) {
         self.network.apply(world, devices);
+        if self.racked.apply(all) {
+            self.sync_cabinets();
+        }
         self.suspects.note(self.network.racks(), all);
     }
 
@@ -137,6 +143,9 @@ impl VaultNet {
         if let Err(e) = self.save_pending(items, store) {
             failed.push(e);
         }
+        if let Err(e) = self.save_cabinets(store) {
+            failed.push(format!("机柜：{e}"));
+        }
         failed
     }
 
@@ -159,6 +168,9 @@ impl VaultNet {
         }
         if let Err(e) = self.load_pending(items, store) {
             failed.push(e);
+        }
+        if let Err(e) = self.load_cabinets(store) {
+            failed.push(format!("机柜：{e}"));
         }
         failed
     }

@@ -1618,6 +1618,8 @@ dependencies = [
  "mw-machine",
  "mw-mod-vault",
  "mw-power",
+ "mw-rack",
+ "mw-rack-site",
  "mw-save",
  "mw-vault",
  "mw-vault-site",

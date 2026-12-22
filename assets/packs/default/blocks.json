@@ -15435,6 +15435,16 @@
       },
       "model": "faces"
     },
+    "base:rack_cabinet": {
+      "faces": {
+        "down": "rack_top",
+        "front": "rack_front",
+        "side": "rack_side",
+        "up": "rack_top"
+      },
+      "feature": "factory",
+      "model": "faces"
+    },
     "base:rain_catcher": {
       "faces": {
         "down": "tech_pearl_top",

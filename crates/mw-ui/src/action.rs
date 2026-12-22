@@ -93,6 +93,10 @@ pub enum UiAction {
     DriveInsert {
         slot: usize,
     },
+    /// 通用机柜窗口：点了这个插槽（插手上的部件，或拆下来，由外壳决定）。
+    CabinetClick {
+        slot: usize,
+    },
     /// 玩家明确点下销毁或取回按钮。
     Dispose {
         recover: bool,

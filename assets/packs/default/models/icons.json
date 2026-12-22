@@ -1483,6 +1483,98 @@
       "texture": "item/quartz"
     },
     {
+      "key": "base:rack_cabinet",
+      "texture": "item/rack_cabinet"
+    },
+    {
+      "key": "base:rack_cpu_t1",
+      "texture": "item/rack_cpu_t1"
+    },
+    {
+      "key": "base:rack_cpu_t2",
+      "texture": "item/rack_cpu_t2"
+    },
+    {
+      "key": "base:rack_cpu_t3",
+      "texture": "item/rack_cpu_t3"
+    },
+    {
+      "key": "base:rack_mem_t1",
+      "texture": "item/rack_mem_t1"
+    },
+    {
+      "key": "base:rack_mem_t2",
+      "texture": "item/rack_mem_t2"
+    },
+    {
+      "key": "base:rack_mem_t3",
+      "texture": "item/rack_mem_t3"
+    },
+    {
+      "key": "base:rack_server",
+      "texture": "item/rack_server"
+    },
+    {
+      "key": "base:rack_soft_cache",
+      "texture": "item/rack_soft_cache"
+    },
+    {
+      "key": "base:rack_soft_forecast",
+      "texture": "item/rack_soft_forecast"
+    },
+    {
+      "key": "base:rack_soft_index",
+      "texture": "item/rack_soft_index"
+    },
+    {
+      "key": "base:rack_soft_load",
+      "texture": "item/rack_soft_load"
+    },
+    {
+      "key": "base:rack_soft_recorder",
+      "texture": "item/rack_soft_recorder"
+    },
+    {
+      "key": "base:rack_soft_scheduler",
+      "texture": "item/rack_soft_scheduler"
+    },
+    {
+      "key": "base:rack_unit_cache",
+      "texture": "item/rack_unit_cache"
+    },
+    {
+      "key": "base:rack_unit_camera",
+      "texture": "item/rack_unit_camera"
+    },
+    {
+      "key": "base:rack_unit_forecast",
+      "texture": "item/rack_unit_forecast"
+    },
+    {
+      "key": "base:rack_unit_index",
+      "texture": "item/rack_unit_index"
+    },
+    {
+      "key": "base:rack_unit_load",
+      "texture": "item/rack_unit_load"
+    },
+    {
+      "key": "base:rack_unit_process_1",
+      "texture": "item/rack_unit_process_1"
+    },
+    {
+      "key": "base:rack_unit_process_2",
+      "texture": "item/rack_unit_process_2"
+    },
+    {
+      "key": "base:rack_unit_process_4",
+      "texture": "item/rack_unit_process_4"
+    },
+    {
+      "key": "base:rack_unit_process_8",
+      "texture": "item/rack_unit_process_8"
+    },
+    {
       "key": "base:realm_ground_1",
       "texture": "item/realm_ground_1"
     },

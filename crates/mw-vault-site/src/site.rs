@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 use mw_vault::channels::{Layout, NetUsage, Verdict};
+use mw_vault::compute::Supply;
 use mw_vault::DeviceId;
 use mw_world::{
     BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, World, WorldEvent, CHUNK_SIZE,
@@ -25,6 +26,8 @@ pub struct Site {
     pub(crate) cuts: BTreeMap<BlockPos, u8>,
     /// 还没写给世界的断面变化。
     pub(crate) cut_changes: Vec<BlockPos>,
+    /// 不由方块角色决定的算力来源：格子到（分组，算力）。
+    pub(crate) sources: BTreeMap<BlockPos, (BlockPos, Supply)>,
     /// 首次查询时计算，摆放变化时清空。
     topology: OnceLock<Topology>,
 }
@@ -107,6 +110,14 @@ impl Site {
     pub(crate) fn touch(&mut self) {
         self.revision += 1;
         self.topology.take();
+    }
+
+    /// 换掉外部算力来源（通用机柜）。键是占用的格子，值是分组和整组算力；同组只计一次。
+    pub fn set_sources(&mut self, sources: BTreeMap<BlockPos, (BlockPos, Supply)>) {
+        if self.sources != sources {
+            self.sources = sources;
+            self.revision += 1;
+        }
     }
 
     /// 摆放的版本号，每次变化加一。
