@@ -43,7 +43,7 @@
   },
   {
    "key": "circuit",
-   "name": "控制板",
+   "name": "继电器",
    "category": "material",
    "max_stack": 64,
    "color": 4168554
@@ -507,6 +507,13 @@
    "category": "block",
    "max_stack": 64,
    "color": 12877630
+  },
+  {
+   "key": "linkage",
+   "name": "联动件",
+   "category": "material",
+   "max_stack": 64,
+   "color": 11897930
   }
  ]
 }

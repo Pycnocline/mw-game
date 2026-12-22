@@ -116,3 +116,80 @@ fn aluminum_titanium_and_silicon_have_a_survival_source() {
         assert!(have.contains(k), "从原料够不到 {k}");
     }
 }
+
+#[test]
+fn solar_panels_wait_for_silicon_and_aluminum() {
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let inputs = |out: &str| -> Vec<BTreeSet<String>> {
+        let id = items.id(out).unwrap();
+        recipes
+            .makers(id)
+            .iter()
+            .map(|r| {
+                r.ingredients()
+                    .iter()
+                    .map(|s| items.get(s.item).key.clone())
+                    .collect()
+            })
+            .collect()
+    };
+    let slice = inputs("solar_crystal_slice");
+    assert!(!slice.is_empty() && slice.iter().all(|i| i.contains("boule_silicon")));
+    let panel = inputs("solar_panel_t1");
+    assert!(!panel.is_empty() && panel.iter().all(|i| i.contains("plate_aluminum")));
+    assert!(reachable().contains("solar_panel_t1"));
+}
+
+/// 炼铝之前就要用到的东西不能反过来要铝；电气时代的器件不能用铁顶替。
+#[test]
+fn electric_parts_wait_for_aluminum_but_the_way_to_it_does_not() {
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let uses = |out: &str, part: &str| {
+        let makers = recipes.makers(items.id(out).unwrap());
+        assert!(!makers.is_empty(), "{out} 没有配方");
+        makers.iter().all(|r| {
+            r.ingredients()
+                .iter()
+                .any(|s| items.get(s.item).key == part)
+        })
+    };
+    for k in [
+        "battery",
+        "grid_switch",
+        "grid_meter",
+        "charge_priority_controller",
+        "transformer_t4",
+    ] {
+        assert!(uses(k, "plate_aluminum"), "{k} 应当用铝");
+    }
+    for k in ["transformer_t2", "transformer_t3", "electrolyzer_t3"] {
+        assert!(!uses(k, "plate_aluminum"), "{k} 在炼铝之前就要用");
+    }
+}
+
+/// 早期机器靠联动件，不用继电器。
+#[test]
+fn early_machines_use_linkages_instead_of_relays() {
+    let (items, recipes) = mw_content::default_items().unwrap();
+    for k in [
+        "press",
+        "crusher",
+        "assembler",
+        "lathe_t1",
+        "wire_drawer_t1",
+        "former_t1",
+        "press_t2",
+        "press_t3",
+        "crusher_t3",
+    ] {
+        for r in recipes.makers(items.id(k).unwrap()) {
+            assert!(
+                r.ingredients()
+                    .iter()
+                    .all(|s| items.get(s.item).key != "circuit"),
+                "{} 还在用继电器",
+                r.id
+            );
+        }
+    }
+}

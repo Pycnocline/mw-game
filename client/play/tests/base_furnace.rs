@@ -1,12 +1,12 @@
 //! 底座燃料熔炉验收测试：在默认特性与 `--no-default-features` 下均可运行。
 
-use mw_items::{Grid, ItemStack, PlayerInv};
+use mw_items::{Grid, ItemRegistry, ItemStack, PlayerInv, RecipeRegistry};
 use mw_play::{
-    fuel_burn_ms, FurnaceStack, Mode, PackConfig, Survival, VoxelGame, FURNACE_FUEL_SLOT,
+    fuel_burn_ms, FurnaceStack, Furnaces, Mode, PackConfig, Survival, VoxelGame, FURNACE_FUEL_SLOT,
 };
 use mw_player::{FrameInput, Hit};
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, Registry, World, AIR};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -113,22 +113,42 @@ fn smelts_copper_iron_glass_stone_and_charcoal() {
     }
 }
 
-#[cfg(feature = "factory")]
+/// 默认配方里没有双输入的熔炉配方，这里用一条自备的核对规则。
 #[test]
 fn supports_two_input_furnace_recipe() {
-    let mut g = VoxelGame::new(7, cfg()).unwrap();
-    let pos = settle(&mut g);
-    let id = g.registry().lookup("base:furnace").unwrap();
-    g.set_block(pos, id).unwrap();
-    let sand = g.items().id("sand").unwrap().0;
-    let coal = g.items().id("coal").unwrap().0;
-    let slice = g.items().id("solar_crystal_slice").unwrap().0;
-    let f = g.furnace_at(pos).unwrap();
-    put(&f, 0, sand, 2);
-    put(&f, 1, coal, 1);
-    put(&f, FURNACE_FUEL_SLOT, coal, 1);
-    step_ms(&mut g, 6_000);
-    assert_eq!(f.read().unwrap().output, stack(slice, 1));
+    let mut reg = Registry::new();
+    let id = reg.register(BlockDef::solid("base:furnace", 0)).unwrap();
+    let pos = BlockPos::new(1, 1, 1);
+    let mut world = World::new();
+    world.insert_chunk(pos.chunk(), Chunk::filled(AIR));
+    world.set_block(pos, id);
+    let items = ItemRegistry::from_json(
+        r#"{"items": [
+            {"key": "sand", "name": "沙子", "category": "material", "max_stack": 64, "color": 1},
+            {"key": "coal", "name": "煤", "category": "material", "max_stack": 64, "color": 2},
+            {"key": "glass", "name": "玻璃", "category": "material", "max_stack": 64, "color": 3}
+        ]}"#,
+    )
+    .unwrap();
+    let recipes = RecipeRegistry::from_json(
+        &items,
+        r#"{"recipes": [{"id": "two_inputs", "station": "furnace",
+            "inputs": [{"item": "sand", "count": 2}, {"item": "coal", "count": 1}],
+            "time_ms": 6000, "energy": 0, "output": {"item": "glass", "count": 1}}]}"#,
+    )
+    .unwrap();
+    let key = |k: &str| items.id(k).unwrap().0;
+    let mut furnaces = Furnaces::new(&reg);
+    let f = furnaces.furnace_at(&world, pos).unwrap();
+    put(&f, 0, key("sand"), 2);
+    put(&f, 1, key("coal"), 1);
+    put(&f, FURNACE_FUEL_SLOT, key("coal"), 1);
+    for _ in 0..12 {
+        furnaces.step(&items, &recipes, 500);
+    }
+    let guard = f.read().unwrap();
+    assert_eq!(guard.output, stack(key("glass"), 1));
+    assert!(guard.inputs.iter().all(Option::is_none));
 }
 
 #[test]

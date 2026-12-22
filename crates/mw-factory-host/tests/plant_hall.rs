@@ -87,8 +87,8 @@ impl Hall {
         self.put(CABLE, "cable_t3");
         self.put(SOURCE, "creative_source");
         self.put(TERMINAL, "plant_terminal_wafer");
-        self.put(BlockPos::new(3, 2, 3), "wafer_stepper_t3");
-        self.put(BlockPos::new(4, 2, 3), "wafer_saw_t3");
+        self.put(BlockPos::new(3, 2, 3), "wafer_stepper_t5");
+        self.put(BlockPos::new(4, 2, 3), "wafer_saw_t5");
         self.flush();
     }
 

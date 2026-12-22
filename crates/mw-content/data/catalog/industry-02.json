@@ -1305,21 +1305,19 @@
       "ids": [
         "base:wafer_g2",
         "base:wafer_g3",
-        "base:wafer_g4",
-        "base:wafer_g5"
+        "base:wafer_g4"
       ],
       "name": "晶片",
       "kind": "item",
       "class": "component",
-      "tier": "g2–g5（×4）",
+      "tier": "g2–g4（×3）",
       "role": "在洁净车间里切出的芯片坯料，按工艺代命名",
       "origin": "circuits",
       "phase": "first",
       "existing": [
         "base:wafer_g2",
         "base:wafer_g3",
-        "base:wafer_g4",
-        "base:wafer_g5"
+        "base:wafer_g4"
       ]
     },
     {
@@ -1329,21 +1327,19 @@
       "ids": [
         "base:chip_g2",
         "base:chip_g3",
-        "base:chip_g4",
-        "base:chip_g5"
+        "base:chip_g4"
       ],
       "name": "芯片",
       "kind": "item",
       "class": "component",
-      "tier": "g2–g5（×4）",
+      "tier": "g2–g4（×3）",
       "role": "每批 8 片，实际片数由开工时洁净度锁定（99 以上 8，95 至 98 为 7，90 至 94 为 6）",
       "origin": "circuits",
       "phase": "first",
       "existing": [
         "base:chip_g2",
         "base:chip_g3",
-        "base:chip_g4",
-        "base:chip_g5"
+        "base:chip_g4"
       ]
     },
     {

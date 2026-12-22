@@ -66,12 +66,12 @@ def fab(s):
         s.box((-20, 32), 11, z, "vault_lamp_lit")
     for x in range(-19, 30, 10):
         for z in (-58, -49, -39):
-            tool_bay(s, x, z, "deco_crystal_lamp", "wafer_stepper_t3")
+            tool_bay(s, x, z, "deco_crystal_lamp", "wafer_stepper_t5")
     # 两侧：刻蚀与镀膜，白光。
     for x0, x1, color in ((-57, -27, "deco_resolver_ring_lamp"), (39, 57, "vault_crystal_lamp")):
         for x in range(x0, x1 - 6, 10):
             for z in (-64, -55, -46, -37, -29):
-                tool_bay(s, x, z, color, "wafer_saw_t3")
+                tool_bay(s, x, z, color, "wafer_saw_t5")
     s.lights((-59, -23), (-69, -24), 13), s.lights((35, 59), (-69, -24), 13)
     # 吊顶、天车轨道与晶圆盒。
     s.box((-59, -23), 14, (-69, -24), "plant_wall"), s.box((35, 59), 14, (-69, -24), "plant_wall")

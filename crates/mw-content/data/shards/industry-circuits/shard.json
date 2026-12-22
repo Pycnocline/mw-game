@@ -41,30 +41,12 @@
    }
   },
   {
-   "id": "base:wafer_saw_t3",
-   "kind": "block",
-   "tier": 3,
-   "fields": {
-    "role": "hall_device",
-    "cuts": "base:wafer_g2"
-   }
-  },
-  {
-   "id": "base:wafer_saw_t4",
-   "kind": "block",
-   "tier": 4,
-   "fields": {
-    "role": "hall_device",
-    "cuts": "base:wafer_g3"
-   }
-  },
-  {
    "id": "base:wafer_saw_t5",
    "kind": "block",
    "tier": 5,
    "fields": {
     "role": "hall_device",
-    "cuts": "base:wafer_g4"
+    "cuts": "base:wafer_g2"
    }
   },
   {
@@ -73,25 +55,16 @@
    "tier": 6,
    "fields": {
     "role": "hall_device",
-    "cuts": "base:wafer_g5"
+    "cuts": "base:wafer_g3"
    }
   },
   {
-   "id": "base:wafer_stepper_t3",
+   "id": "base:wafer_saw_t7",
    "kind": "block",
-   "tier": 3,
+   "tier": 7,
    "fields": {
     "role": "hall_device",
-    "makes": "base:chip_g2"
-   }
-  },
-  {
-   "id": "base:wafer_stepper_t4",
-   "kind": "block",
-   "tier": 4,
-   "fields": {
-    "role": "hall_device",
-    "makes": "base:chip_g3"
+    "cuts": "base:wafer_g4"
    }
   },
   {
@@ -100,7 +73,7 @@
    "tier": 5,
    "fields": {
     "role": "hall_device",
-    "makes": "base:chip_g4"
+    "makes": "base:chip_g2"
    }
   },
   {
@@ -109,7 +82,16 @@
    "tier": 6,
    "fields": {
     "role": "hall_device",
-    "makes": "base:chip_g5"
+    "makes": "base:chip_g3"
+   }
+  },
+  {
+   "id": "base:wafer_stepper_t7",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:chip_g4"
    }
   },
   {
@@ -179,7 +161,7 @@
   {
    "id": "base:wafer_g2",
    "kind": "item",
-   "tier": 2,
+   "tier": 5,
    "fields": {
     "role": "component",
     "generation": 2,
@@ -206,7 +188,7 @@
   {
    "id": "base:wafer_g3",
    "kind": "item",
-   "tier": 3,
+   "tier": 6,
    "fields": {
     "role": "component",
     "generation": 3,
@@ -233,7 +215,7 @@
   {
    "id": "base:wafer_g4",
    "kind": "item",
-   "tier": 4,
+   "tier": 7,
    "fields": {
     "role": "component",
     "generation": 4,
@@ -258,36 +240,9 @@
    }
   },
   {
-   "id": "base:wafer_g5",
-   "kind": "item",
-   "tier": 5,
-   "fields": {
-    "role": "component",
-    "generation": 5,
-    "cut_in": "clean room",
-    "recipes": [
-     {
-      "machine": "wafer_saw",
-      "inputs": [
-       [
-        "material:silicon",
-        null
-       ]
-      ],
-      "outputs": [
-       [
-        "base:wafer_g5",
-        null
-       ]
-      ]
-     }
-    ]
-   }
-  },
-  {
    "id": "base:chip_g2",
    "kind": "item",
-   "tier": 2,
+   "tier": 5,
    "fields": {
     "role": "component",
     "generation": 2,
@@ -334,7 +289,7 @@
   {
    "id": "base:chip_g3",
    "kind": "item",
-   "tier": 3,
+   "tier": 6,
    "fields": {
     "role": "component",
     "generation": 3,
@@ -381,7 +336,7 @@
   {
    "id": "base:chip_g4",
    "kind": "item",
-   "tier": 4,
+   "tier": 7,
    "fields": {
     "role": "component",
     "generation": 4,
@@ -413,53 +368,6 @@
       "outputs": [
        [
         "base:chip_g4",
-        8
-       ],
-       [
-        "base:fines_silicon",
-        null
-       ]
-      ],
-      "fines_rule": "8 minus chips made"
-     }
-    ]
-   }
-  },
-  {
-   "id": "base:chip_g5",
-   "kind": "item",
-   "tier": 5,
-   "fields": {
-    "role": "component",
-    "generation": 5,
-    "batch_chips": 8,
-    "yield_by_purity": [
-     {
-      "min_purity": 99,
-      "chips": 8
-     },
-     {
-      "min_purity": 95,
-      "chips": 7
-     },
-     {
-      "min_purity": 90,
-      "chips": 6
-     }
-    ],
-    "yield_locked": "at batch start",
-    "recipes": [
-     {
-      "machine": "wafer_stepper",
-      "inputs": [
-       [
-        "base:wafer_g5",
-        null
-       ]
-      ],
-      "outputs": [
-       [
-        "base:chip_g5",
         8
        ],
        [

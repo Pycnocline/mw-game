@@ -208,49 +208,45 @@
     {
       "file": "content",
       "section": "7",
-      "listed_as": "base:wafer_saw_t3",
+      "listed_as": "base:wafer_saw_t5",
       "ids": [
-        "base:wafer_saw_t3",
-        "base:wafer_saw_t4",
         "base:wafer_saw_t5",
-        "base:wafer_saw_t6"
+        "base:wafer_saw_t6",
+        "base:wafer_saw_t7"
       ],
       "name": "晶圆切割机",
       "kind": "block",
       "class": "structure",
-      "tier": "t3–t6",
+      "tier": "t5–t7",
       "role": "厂房内设备，硅棒切成对应代的晶片",
       "origin": "circuits",
       "phase": "first",
       "existing": [
-        "base:wafer_saw_t3",
-        "base:wafer_saw_t4",
         "base:wafer_saw_t5",
-        "base:wafer_saw_t6"
+        "base:wafer_saw_t6",
+        "base:wafer_saw_t7"
       ]
     },
     {
       "file": "content",
       "section": "7",
-      "listed_as": "base:wafer_stepper_t3",
+      "listed_as": "base:wafer_stepper_t5",
       "ids": [
-        "base:wafer_stepper_t3",
-        "base:wafer_stepper_t4",
         "base:wafer_stepper_t5",
-        "base:wafer_stepper_t6"
+        "base:wafer_stepper_t6",
+        "base:wafer_stepper_t7"
       ],
       "name": "光刻机",
       "kind": "block",
       "class": "structure",
-      "tier": "t3–t6",
+      "tier": "t5–t7",
       "role": "厂房内设备，晶片与蒸馏水制芯片，良率随洁净度",
       "origin": "circuits",
       "phase": "first",
       "existing": [
-        "base:wafer_stepper_t3",
-        "base:wafer_stepper_t4",
         "base:wafer_stepper_t5",
-        "base:wafer_stepper_t6"
+        "base:wafer_stepper_t6",
+        "base:wafer_stepper_t7"
       ]
     },
     {

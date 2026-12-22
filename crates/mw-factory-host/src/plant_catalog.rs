@@ -82,8 +82,9 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
     let item = |key: &str| industry.items().id(key).map(|i| i.0);
     let water = industry.shop.fluid_id("distilled_water");
     let rod = item("rod_silicon");
-    for tier in 3..=6_u32 {
-        let generation = tier - 1;
+    // 光刻从信息时代（5 档）起，三档设备依次做二、三、四代芯片。
+    for tier in 5..=7_u32 {
+        let generation = tier - 3;
         let wafer = item(&format!("wafer_g{generation}"));
         let chip = item(&format!("chip_g{generation}"));
         let (Some(rod), Some(wafer), Some(chip), Some(water)) = (rod, wafer, chip, water) else {

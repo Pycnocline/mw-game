@@ -167,8 +167,8 @@
 | --- | --- | --- | --- | --- |
 | base:plant_terminal_wafer | 晶圆厂终端 | — | 围合厂房的终端，成形后按洁净度开工 | circuits |
 | base:plant_filter_t1 | 厂房过滤单元 | t1–t3 | 嵌在外壳里提供风量，等级决定洁净度上限 95、99、100 | circuits |
-| base:wafer_saw_t3 | 晶圆切割机 | t3–t6 | 厂房内设备，硅棒切成对应代的晶片 | circuits |
-| base:wafer_stepper_t3 | 光刻机 | t3–t6 | 厂房内设备，晶片与蒸馏水制芯片，良率随洁净度 | circuits |
+| base:wafer_saw_t5 | 晶圆切割机 | t5–t7 | 厂房内设备，硅棒切成对应代的晶片 | circuits |
+| base:wafer_stepper_t5 | 光刻机 | t5–t7 | 厂房内设备，晶片与蒸馏水制芯片，良率随洁净度 | circuits |
 | base:plant_wall | 厂房墙板 | — | 厂房外壳墙板，各类大型厂房通用 | circuits |
 | base:plant_roof | 厂房屋面板 | — | 厂房外壳屋面，各类大型厂房通用 | circuits |
 | base:plant_window_band | 厂房带形窗 | — | 透光的厂房外壳，各类大型厂房通用 | circuits |

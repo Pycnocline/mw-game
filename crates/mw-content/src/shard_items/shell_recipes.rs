@@ -1,7 +1,7 @@
 //! 机器壳放置物品的暂定合成配方（待平衡、待设计）。
 //!
 //! 有行为映射且有上一档同类机器的壳（高档加工机、储能、光伏）给工作台升级配方：
-//! 中心放上一档机器，外圈放本档电缆、铁板、齿轮与电路板，数量取自 [`super::balance`]。
+//! 中心放上一档机器，外圈放本档电缆、铁板、齿轮与联动件（四档起为继电器），数量取自 [`super::balance`]。
 //! 二至五档加工机另用一个同档机壳顶掉一块铁板。
 //! 其余壳（控制器、端口、外壳、结构件等）暂无结构行为，给装配机配方使其可获得，
 //! 材料与工时按档位递增。编号前缀与机器配方相同，为 `shardm_shell_`。
@@ -85,11 +85,32 @@ const CASED_TIERS: [u8; 4] = [2, 3, 4, 5];
 /// 不用机壳的系列：浇铸机壳本身要靠它们供电。
 const UNCASED: &[&str] = &["solar_panel", "battery"];
 
+/// 铁器、蒸汽时代（二、三档）的加工机靠联动件传动作，电气时代起换继电器。
+/// 储能是电气设备，各档都用继电器。
+fn logic_part(key: &str, tier: u8) -> &'static str {
+    if tier < 4 && !UNCASED.iter().any(|f| key.starts_with(f)) {
+        "linkage"
+    } else {
+        "circuit"
+    }
+}
+
+/// 电气时代才有的电网件：外壳和齿轮用铝。
+/// 一至三档变压器不在内：炼铝的三档电解机要靠它们接电，改用铝会互相卡住。
+const ELECTRIC: &[&str] = &[
+    "grid_switch",
+    "grid_meter",
+    "grid_diode",
+    "charge_priority_controller",
+    "storage_array_controller",
+    "transformer_t4",
+];
+
 fn upgrade(key: &str, pred: &str, exists: &impl Fn(&str) -> bool) -> Option<Value> {
     let tier = shell_tier(key);
     let cable = format!("cable_t{tier}");
     let cells: Vec<char> = if key.starts_with("solar_panel") {
-        // 四块上一档面板在四角，四个边格放电路板，电缆居中。
+        // 四块上一档面板在四角，四个边格放继电器，电缆居中。
         return Some(json!({"id": format!("{PROVISIONAL_PREFIX}shell_{key}"),
             "station": "workbench", "shape": ["SCS", "CKC", "SCS"],
             "key": {"S": pred, "C": "circuit", "K": cable},
@@ -115,7 +136,8 @@ fn upgrade(key: &str, pred: &str, exists: &impl Fn(&str) -> bool) -> Option<Valu
         grid[slot] = c;
     }
     let row = |r: usize| grid[r * 3..r * 3 + 3].iter().collect::<String>();
-    let mut parts = json!({"M": pred, "K": cable, "C": "circuit", "G": "gear", "P": "iron_plate"});
+    let mut parts = json!({"M": pred, "K": cable, "C": logic_part(key, tier),
+        "G": "gear", "P": "iron_plate"});
     if grid.contains(&'H') {
         parts["H"] = json!(format!("casing_t{tier}"));
     }
@@ -127,9 +149,17 @@ fn upgrade(key: &str, pred: &str, exists: &impl Fn(&str) -> bool) -> Option<Valu
 fn assembled(key: &str) -> Value {
     let tier = shell_tier(key);
     let c = assembled_cost(tier);
+    // 晶圆切割机和光刻机从信息时代起，外壳用钛。
+    let (plate, gear) = if key.starts_with("wafer_") {
+        ("plate_titanium", "gear")
+    } else if ELECTRIC.contains(&key) {
+        ("plate_aluminum", "gear_aluminum")
+    } else {
+        ("iron_plate", "gear")
+    };
     let inputs = [
-        ("iron_plate", c.plates),
-        ("gear", c.gears),
+        (plate, c.plates),
+        (gear, c.gears),
         ("circuit", c.circuits),
         (format!("cable_t{tier}").as_str(), 1),
     ]

@@ -115,8 +115,8 @@
 | base:drive_t1 | 驱动件 | t1–t7 | 旋转动力，比设备高至少一级时解锁超频档 | materials |
 | base:actuator_t1 | 执行件 | t1–t7 | 推压与抓取，决定压板、成型等执行类工艺的能级 | materials |
 | base:fluid_part_t1 | 流体件 | t1–t7 | 泵送，决定流体口每秒吞吐 | materials |
-| base:wafer_g2 | 晶片 | g2–g5（×4） | 在洁净车间里切出的芯片坯料，按工艺代命名 | circuits |
-| base:chip_g2 | 芯片 | g2–g5（×4） | 每批 8 片，实际片数由开工时洁净度锁定（99 以上 8，95 至 98 为 7，90 至 94 为 6） | circuits |
+| base:wafer_g2 | 晶片 | g2–g4（×3） | 在洁净车间里切出的芯片坯料，按工艺代命名 | circuits |
+| base:chip_g2 | 芯片 | g2–g4（×3） | 每批 8 片，实际片数由开工时洁净度锁定（99 以上 8，95 至 98 为 7，90 至 94 为 6） | circuits |
 | base:discrete_part | 分立元件 | — | 第 1 代控制板的配方原料 | circuits |
 | base:substrate | 基板 | — | 塑料板与铜线压成的底板，控制板与分立元件的承载件 | 查漏 |
 

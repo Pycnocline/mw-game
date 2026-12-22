@@ -112,10 +112,10 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
     let (reg, recipes) = mw_content::default_items().unwrap();
     // 终局与魔法分组追加在表尾：item 条目 98 + 180，block 条目的放置物品 149 + 126（推导见 legacy_catalog）。
     const EXTRA: usize = (98 + 180) + (149 + 126);
-    // 旧表 354 项，加上冻结之后的底座物品（从主题文件里数），再加分片物品。
+    // 旧表 355 项，加上冻结之后的底座物品（从主题文件里数），再加分片物品。
     // 库网五至七级组件与盘 12 项、巨库方块 3 项，接在库网表尾。
     let legacy = ItemRegistry::from_json(include_str!("fixtures/legacy-items.json")).unwrap();
-    let old = 354 + new_base_items(&legacy).len() + 12 + 3;
+    let old = 355 + new_base_items(&legacy).len() + 12 + 3;
     // 机器壳的放置物品接在分片物品之后：233 个机器壳方块（另有洁净车间 6 个、手摇发电机 1 个），其中 8 个已有同名物品。
     // 后期分组：145 个新机器壳放置物品（147 减 electrolyzer_t1、water_pump_t1）、44 个物流占位方块的放置物品。
     // 生物类后期分组的 54 个占位方块（场地 23、机器 31）也各有放置物品，接在工具类之后。
@@ -125,7 +125,7 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
         old + items.len()
             + 1
             // 最后 +3：池式大堆芯的控制器与格架、整机汽轮机组的控制器。
-            + (233 + 6 + 1 - 8 + 145 + 22 - 4 + 3)
+            + (233 + 6 + 1 - 8 + 145 + 20 - 4 + 3)
             // 与底座物品同名的占位方块改由底座登记，物流分片不再追加。
             + (51 + 44 + 49 + 91 + 54 + 91 - placeholders_owned_by_base())
             + 2
@@ -174,8 +174,8 @@ fn report_counts_match_independent_tallies() {
     assert_eq!(r.aliased, 10);
     // 物品条目 = 全部 item 条目 - 10 个别名 - 5 个归属玩法包的条目（milk、egg、fodder、seed_wheat、produce_wheat）。
     assert_eq!(r.items_added, wired_entries("item").len() - 10 - 5);
-    // 厂房化：加 22 个厂房方块，去掉 4 个旧微型洁净舱控制器。
-    assert_eq!(r.shell_items_added, 225 + 6 + 1 + 145 + 22 - 4 + 3);
+    // 厂房化：加 20 个厂房方块，去掉 4 个旧微型洁净舱控制器。
+    assert_eq!(r.shell_items_added, 225 + 6 + 1 + 145 + 20 - 4 + 3);
     // 物流方块放置物品：51 + 44 + 49 + 91 + 54，另加生物类首期 14 个分组的 91 个占位方块。
     // 与底座物品同名的已由底座登记，不再追加；加 2 是控制器与控制线缆。
     assert_eq!(
@@ -202,8 +202,8 @@ fn report_counts_match_independent_tallies() {
         195 - 8 - 2 + 6 + 1 + 145 - 4 - 3 - 4
             // 创造电源只能从创造物品栏取得，不给装配机配方
             - 1
-            // 厂房方块：终端 1、过滤单元 3、切割机与光刻机各 4 台、通用外壳与钢坯 10 种；旧微型洁净舱控制器 4 台已移除。
-            + 22
+            // 厂房方块：终端 1、过滤单元 3、切割机与光刻机各 3 台、通用外壳与钢坯 10 种；旧微型洁净舱控制器 4 台已移除。
+            + 20
             - 4
             // 池式大堆芯的控制器与格架、整机汽轮机组的控制器。
             + 3
@@ -228,12 +228,12 @@ fn report_counts_match_independent_tallies() {
     assert_eq!(r.hot_items_added, 2);
     // 冶炼线暂定机器配方：铁、铜各一条洗选与熔炼，分离只给铁一条，共 5 条。
     assert_eq!(r.ore_recipes, 2 + 1 + 2);
-    // 工位无暂定平衡：原 4 条，加生物类首期 bio-wild-flora 的 2 条（绳子用工作台、粘合胶用熔炉，两工位都不在平衡表）。
+    // 工位无暂定平衡：三代晶片各 1 条，加生物类首期 bio-wild-flora 的 2 条（绳子用工作台、粘合胶用熔炉，两工位都不在平衡表）。
     assert_eq!(
         r.recipes_skipped.get("工位无暂定平衡").copied(),
-        Some(4 + 2)
+        Some(3 + 2)
     );
-    // 其余被跳过的：8 条带 outputs_milli 等附加字段加洁净车间 4 条，1 条格式不符。
+    // 其余被跳过的：8 条带 outputs_milli 等附加字段加洁净车间 3 条，1 条格式不符。
     // 后期分组只有一条配方挂在 item 条目上：industry-ore-later 的 grinding_ball（钢板 1 换 4 个，
     // 带 suggested、duration 等附加字段），所以附加字段一类再加 1。
     // 生物类后期分组的 102 条配方（蜂巢离心 17、菜肴 30+30+25 条）都带 unit、machine 等附加字段，同样跳过。
@@ -241,7 +241,7 @@ fn report_counts_match_independent_tallies() {
     // 引用归属玩法包键的配方只有 bio-cls-machine-later 的两条（液化机、晒架），都先因工位无平衡而跳过，“未登记物品”计数不变。
     assert_eq!(
         r.recipes_skipped.get("带附加规则字段").copied(),
-        Some(8 + 4 + 1 + 102 + 85)
+        Some(8 + 3 + 1 + 102 + 85)
     );
     assert_eq!(r.recipes_skipped.get("配方格式不符").copied(), Some(1));
     c.build().unwrap();

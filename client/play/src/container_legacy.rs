@@ -163,7 +163,10 @@ mod tests {
                         && ["_5", "_6", "_7"].iter().any(|t| k.ends_with(t))
             };
             let added = |k: &str| {
-                new_base(k) || is_high_tier_vault(k) || FARMING.split_whitespace().any(|t| t == k)
+                k == "linkage"
+                    || new_base(k)
+                    || is_high_tier_vault(k)
+                    || FARMING.split_whitespace().any(|t| t == k)
             };
             let all: Vec<_> = items.ids().map(|id| items.get(id).key.as_str()).collect();
             let keys: Vec<_> = all.iter().copied().filter(|k| !added(k)).collect();
@@ -172,6 +175,7 @@ mod tests {
             assert_eq!(
                 all.len() - keys.len(),
                 base.iter().filter(|k| new_base(k)).count()
+                    + usize::from(mask & 1 != 0) // 工厂包的联动件
                     + 15 * usize::from(mask & 2 != 0)
                     + foods,
                 "组合 {mask}"
@@ -206,9 +210,9 @@ mod tests {
                     // 三档批量钻机；三档并行熔炉与机壳；大堆芯的控制器与格架、整机汽轮机组的控制器；终局提量中间件三个。
                     + 3 + 4 + 3 + 3
                     + EXTRA
-                    // 晶圆厂房：厂房方块 22 个，去掉旧洁净舱控制器 4 个与洁净室蓝图 1 个。
-                    + 22
-                    - 4
+                    // 晶圆厂房：厂房方块 20 个，去掉旧洁净舱控制器 4 个、洁净室蓝图 1 个、五代晶片与芯片 2 个。
+                    + 20
+                    - 6
                     - 1
                     // 同频箱物品在原有各包之后单独追加，不挪动旧编号。
                     + 1

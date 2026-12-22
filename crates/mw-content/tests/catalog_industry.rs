@@ -103,7 +103,7 @@ fn ids_match_listed_as() {
         ("base:blueprint_<结构>", 11),
         ("base:outcrop_<矿石>", 16),
         ("base:residue_oil_k1", 4),
-        ("base:wafer_g2", 4),
+        ("base:wafer_g2", 3),
     ] {
         assert_eq!(find(&files, key).ids.len(), n);
     }
@@ -118,8 +118,8 @@ fn ids_match_listed_as() {
     );
     assert_eq!(
         entries.iter().map(|e| e.ids.len()).sum::<usize>(),
-        // 厂房化：去掉洁净室蓝图 1 个与控制器 4 个，加厂房方块 22 个。
-        652 + 31 + 17
+        // 厂房化：去掉洁净室蓝图 1 个与控制器 4 个，加厂房方块 20 个；五代晶片和芯片 2 个不做。
+        648 + 31 + 17
     );
 }
 

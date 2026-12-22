@@ -13,7 +13,7 @@ pub use cell::{FurnaceCell, FurnaceWrite, SharedFurnace};
 
 /// 熔炉方块名。
 pub const FURNACE_BLOCK: &str = "base:furnace";
-/// 输入槽数量（支持单输入配方及如 `smelt_solar_slice` 的双输入配方）。
+/// 输入槽数量（支持单输入和双输入配方）。
 pub const FURNACE_INPUTS: usize = 2;
 /// 燃料槽下标（扁平槽位 0..2 输入，2 燃料，3 输出）。
 pub const FURNACE_FUEL_SLOT: usize = 2;

@@ -19,7 +19,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     let old_recipes =
         RecipeRegistry::from_json(&original, include_str!("fixtures/legacy-recipes.json")).unwrap();
     let (items, recipes) = default_items().unwrap();
-    assert_eq!((original.len(), old_recipes.all().len()), (354, 260));
+    assert_eq!((original.len(), old_recipes.all().len()), (355, 258));
     let new_items = new_base_items(&original);
     let mut new_recipes = base_recipes();
     new_recipes.retain(|id| old_recipes.get(id).is_none());
@@ -30,7 +30,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             + new_items.len()
             + 1 // 代码追加的算力单元。
             + 3 // 池式大堆芯的控制器与格架、整机汽轮机组的控制器。
-            + (22 - 4 - 1) // 厂房方块 22 个，减旧控制器 4 个与洁净室蓝图 1 个。
+            + (20 - 4 - 1) - 2 // 厂房方块 20 个，减旧控制器 4 个与洁净室蓝图 1 个；五代晶片和芯片不做，再减 2。
             + (507 + 13 + 56 + 45 + 107 + 46 + 223 + 189 - 10)
             + (225 + 6 + 145)
             + (51 + 44 + 49 + 91 + 54 + 91)
@@ -152,8 +152,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     );
     assert_eq!(
         recipes.all().len(),
-        // 后加的底座配方从主题文件里数。
-        old_recipes.all().len() + new_recipes.len() + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5 + 63 + 6 + 5 - 4
+        // 后加的底座配方从主题文件里数。最前面是光伏切片与面板 2 条、电池 2 条（夹具里都去掉了旧的两条）。
+        2 + 2 + old_recipes.all().len() + new_recipes.len() + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5 + 63 + 6 + 5 - 4
             // 四种组件七档各一条装配机、一条组件线配方，再加首件菌种样本 1 条
             + 4 * 7 * 2 - 4 * 2 + 1 // 二至五档机壳改走流体配方
             + 1 // 换算抽屉的暂定合成配方
@@ -172,8 +172,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             + 1
             // 创造电源是壳之一，但只能从创造物品栏取得，不给合成配方：少 1 条
             - 1
-            // 厂房方块 22 条装配机配方；去掉旧控制器的 4 条壳配方与 4 条单方块切片配方
-            + 22
+            // 厂房方块 20 条装配机配方；去掉旧控制器的 4 条壳配方与 4 条单方块切片配方
+            + 20
             - 8
             // 池式大堆芯的控制器与格架、整机汽轮机组的控制器各一条装配机配方。
             + 3
