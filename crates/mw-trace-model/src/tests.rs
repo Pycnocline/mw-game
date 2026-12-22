@@ -1,5 +1,5 @@
 use super::*;
-use mw_trace::{Record, Thread};
+use mw_trace::Thread;
 
 const MS: u64 = 1_000_000;
 
@@ -196,4 +196,25 @@ fn slow_samples_become_curves_and_do_not_stretch_the_timeline() {
     assert_eq!(s.biggest_rise(), Some(step));
     let values = [0, 1500, 2000, 9000].map(|at| s.value_at(at * MS));
     assert_eq!(values, [5., 5., 4., 10.]);
+}
+
+#[test]
+fn waiting_is_kept_apart_from_work() {
+    let mut c = capture(vec![(
+        "main",
+        vec![
+            frame(0, 0, 40),
+            zone(1, 10, 38),
+            zone(2, 20, 36),
+            frame(1, 40, 60),
+            zone(1, 60, 95),
+            frame(2, 60, 100),
+        ],
+    )]);
+    c.sites[1].name = WAITS[0].into();
+    c.sites[2].name = WAITS[1].into();
+    let t = Timeline::new(c);
+    let busy: Vec<_> = t.frames.iter().map(FrameSpan::busy_ms).collect();
+    assert_eq!(busy, [12., 20., 5.]);
+    assert_eq!(t.slowest(1), [1], "等得久的不算慢");
 }

@@ -106,6 +106,9 @@ impl Play {
             self.set_notice(text.clone());
             note = Some(text);
         }
+        if trial.sweeps() {
+            self.demo_generation();
+        }
         self.overlay.show_trial(trial.id, note);
     }
 

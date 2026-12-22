@@ -66,6 +66,7 @@ struct Play {
     display: snapshot::Display,
     present: String,
     shaders: shaders::Shaders,
+    generation: framegen::Control,
     weather: view::WeatherView,
     moving: crate::moving::Moving,
     hand: crate::hand::Hand,
@@ -119,6 +120,9 @@ struct Play {
 impl Play {
     fn into_shell(mut self) -> Shell {
         self.gpu.set_peek(None);
+        // 插帧测试不带出这个世界。
+        self.overlay.gen_test.stop();
+        self.apply_quality();
         self.invalidate_snapshot();
         Shell {
             window: self.window,
@@ -135,9 +139,11 @@ impl Play {
             return Ok(());
         }
         let now = Instant::now();
+        crate::trace::begin(now, self.pacer.background());
         let dt = self.catch_up(now, self.pacer.background())?;
         self.poll_remote();
         let input = self.sample(dt);
+        self.sweep(&input, dt);
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
         self.overlay.sync_permissions(&mut self.game, creative);
         self.overlay.run_web_orders(&mut self.game);

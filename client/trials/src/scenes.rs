@@ -195,3 +195,20 @@ pub(crate) fn blast_10k(game: &mut VoxelGame) -> Result<(), String> {
 pub(crate) fn blast_50k(game: &mut VoxelGame) -> Result<(), String> {
     pile(game, [50, 20, 50], 70)
 }
+
+/// 看插帧的陈列：由近到远几排东西，平移时近的移得快、远的移得慢，细栏杆最容易看出错。
+pub(crate) fn framegen(game: &mut VoxelGame) -> Result<(), String> {
+    const COLORS: [&str; 4] = ["brick", "planks", "stone", "glass"];
+    for (i, x) in (-32..=32).step_by(4).enumerate() {
+        let name = COLORS[i % COLORS.len()];
+        fill(game, x..=x, 1..=3 + (i as i32 % 3), -8..=-8, name)?;
+        fill(game, x + 1..=x + 2, 1..=8 + (i as i32 % 4), -20..=-19, name)?;
+    }
+    fill(game, -32..=32, 1..=1, -4..=-4, "fence_wood")?;
+    fill(game, -32..=32, 1..=12, -32..=-32, "stone")?;
+    stand(game, 0, 2)?;
+    let feet = Vec3::new(0.5, GROUND as f32 + 3., 2.5);
+    game.teleport(feet);
+    settle(game, 10);
+    Ok(())
+}

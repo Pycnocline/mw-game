@@ -75,6 +75,8 @@ impl Overlay {
                 Key::KeyI => self.pin.toggle(),
                 Key::KeyV => self.peek.step(1),
                 Key::KeyC => self.peek.step(-1),
+                Key::KeyL => self.gen_test.next_lock(),
+                Key::KeyK => self.gen_test.flip(),
                 Key::KeyO => self.peek.overdraw(),
                 // 联机的时间由服务端走，停不住。
                 Key::KeyH if self.net.is_none() => self.time_hold.toggle(),

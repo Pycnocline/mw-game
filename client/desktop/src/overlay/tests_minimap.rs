@@ -31,7 +31,7 @@ fn draw(o: &Overlay, ctx: &egui::Context, pos: Vec3) -> Option<Vec<u8>> {
         hunger: None,
         hotbar: None,
         gui_scale: 1.,
-        show_fps: false,
+        fps_line: None,
         fps: 0.,
         prompt_hint: None,
         extra: Vec::new(),

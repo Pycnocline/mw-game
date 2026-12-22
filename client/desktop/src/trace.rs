@@ -2,7 +2,10 @@
 //!
 //! 文件在探针目录的 `trace` 子目录下，见 `docs/guides/devtools.md`。
 
+mod away;
 mod net;
+
+pub use away::{begin, hidden, waited};
 
 use mw_graphics::{MemoryProbe, Renderer};
 use mw_net::Traffic;
@@ -31,8 +34,9 @@ pub fn start() {
 
 /// 每帧展示后调用一次。
 pub fn frame() {
+    let idle = away::take();
     if let Some(mut flight) = FLIGHT.get().and_then(|f| f.lock().ok()) {
-        flight.frame(trace::frame());
+        flight.frame(trace::frame().map(|ns| ns.saturating_sub(idle)));
     }
 }
 

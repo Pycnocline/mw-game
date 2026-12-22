@@ -6,6 +6,7 @@ mod block_pack;
 mod control;
 mod cover;
 mod fields;
+mod live;
 mod shaders;
 mod text;
 mod upscale;
@@ -14,6 +15,7 @@ pub use appearance::{Appearance, UiBrightness, UiStyle};
 pub use block_pack::BlockPack;
 pub use cover::GroundCover;
 pub use fields::{Field, FIELDS, FPS_CAPS};
+pub use live::FrameGenLive;
 pub use shaders::ShaderTier;
 pub use upscale::{UpscaleMethod, UpscaleSettings};
 

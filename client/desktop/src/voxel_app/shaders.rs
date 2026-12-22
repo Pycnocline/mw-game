@@ -190,10 +190,12 @@ impl Play {
         // 最高档没有多重采样，玩家没选过时替他打开时域抗锯齿。
         s.upscale.needs_smoothing = tier == Tier::Top;
         let u = s.upscale;
+        // 插帧要用超分的运动信息，测试时临时打开插帧也要它。
+        let temporal = u.temporal() || self.wants_generation();
         self.shaders.warned &= u.temporal();
         self.gpu.set_quality(Quality {
             scale: f32::from(u.scale()) / 100.,
-            temporal: u.temporal(),
+            temporal,
             sharpness: u.sharpness,
             method: method(&self.vui.ui.ui.settings),
         });
@@ -203,7 +205,6 @@ impl Play {
     /// 每帧看一眼超分有没有启用失败。只在玩家自己打开时提示，且只提示一次；
     /// 设置保留，换台电脑或驱动后仍可用。
     pub(super) fn watch_quality(&mut self) {
-        self.watch_generation();
         let settings = &self.vui.ui.ui.settings;
         let asked = settings.upscale.temporal == Some(true);
         let automatic = settings.upscale.scale.is_none();
@@ -247,15 +248,14 @@ impl Play {
         } else {
             "off"
         };
-        let line = mw_ui::i18n::tr_args(
+        mw_ui::i18n::tr_args(
             "desk.hud.dbg_scene",
             &[
                 ("w", &w.to_string()),
                 ("h", &h.to_string()),
                 ("up", &mw_ui::i18n::tr(&format!("desk.hud.upscale.{state}"))),
             ],
-        );
-        super::framegen::after(line, &self.gpu)
+        )
     }
 }
 

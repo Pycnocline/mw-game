@@ -81,6 +81,7 @@ impl Play {
             display: Default::default(),
             present: String::new(),
             shaders,
+            generation: Default::default(),
             weather: Default::default(),
             moving: Default::default(),
             hand: Default::default(),

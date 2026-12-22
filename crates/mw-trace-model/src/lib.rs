@@ -20,7 +20,10 @@ pub use frames::{Blame, FrameSpan, SiteStats};
 pub use lanes::{Bar, Lane};
 pub use series::{Series, Step};
 
-use mw_trace::{Capture, Kind, SiteInfo};
+use mw_trace::{Capture, Kind, Record, SiteInfo};
+
+/// 主循环主动等待的分段名：按帧率上限补足时间、窗口失焦或看不见。
+pub const WAITS: [&str; 2] = ["pace", "away"];
 
 /// 整理好的一份录制。
 #[derive(Clone, Debug, Default)]
@@ -46,6 +49,7 @@ impl Timeline {
     pub fn new(capture: Capture) -> Self {
         let mut frames = Vec::new();
         let mut lanes = Vec::new();
+        let mut waits = Vec::new();
         for t in &capture.threads {
             let marks = t.records.iter().filter(|r| r.kind == Kind::Frame);
             let before = frames.len();
@@ -53,13 +57,22 @@ impl Timeline {
                 number: r.arg,
                 start: r.start,
                 end: r.end,
+                idle: 0,
             }));
+            let idle = |r: &&Record| {
+                let site = capture.sites.get(r.site as usize);
+                r.kind == Kind::Zone && site.is_some_and(|s| WAITS.contains(&s.name.as_str()))
+            };
+            if frames.len() > before {
+                waits.extend(t.records.iter().filter(idle).map(|r| r.start..r.end));
+            }
             let lane = Lane::new(t);
             if !lane.bars.is_empty() {
                 lanes.push((frames.len() == before, lane));
             }
         }
         frames.sort_by_key(|f| f.start);
+        frames::mark_idle(&mut frames, waits);
         lanes.sort_by_key(|(other, l)| (*other, std::cmp::Reverse(l.bars.len())));
         let records = || {
             let all = capture.threads.iter().flat_map(|t| &t.records);

@@ -10,7 +10,10 @@ const RING_FAR: f32 = 800.;
 impl Play {
     /// 按设置里的帧率上限和窗口焦点补足这一帧的时间。
     pub(super) fn limit_rate(&mut self) {
-        self.pacer.wait(self.vui.ui.ui.settings.fps_cap);
+        let cap = self.pace_generation();
+        let start = std::time::Instant::now();
+        self.pacer.wait(cap);
+        crate::trace::waited(start.elapsed());
     }
 
     /// 开局时枚举可用音频输出设备并应用已保存设置。
@@ -87,9 +90,9 @@ impl Play {
         self.command.far().map_or(far, |f| f.max(far))
     }
 
-    /// 设置里开了“显示帧率”就把它交给 HUD。
+    /// 帧率交给 HUD；左上角那一行只在设置里开了“显示帧率”或正在测试插帧时有。
     pub(super) fn show_fps(&self, hud: &mut HudInfo<'_>) {
-        hud.show_fps = self.vui.ui.ui.settings.show_fps;
+        hud.fps_line = self.fps_line();
         hud.fps = self.display.fps();
     }
 }

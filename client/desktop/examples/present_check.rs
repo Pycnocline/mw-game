@@ -140,7 +140,7 @@ impl Check {
 
 fn install(gpu: &mut Renderer) -> Result<(), String> {
     gpu.set_frame_generator(|device| Box::new(Extrapolator::new(device)))?;
-    gpu.generate_always();
+    gpu.set_generation_mode(mw_graphics::framegen::Mode::Always);
     Ok(())
 }
 

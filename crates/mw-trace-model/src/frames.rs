@@ -13,9 +13,16 @@ pub struct FrameSpan {
     pub start: u64,
     /// 终点，纳秒。
     pub end: u64,
+    /// 其中主动等待的部分，纳秒：限帧、窗口失焦或看不见。
+    pub idle: u64,
 }
 
 impl FrameSpan {
+    /// 干活用掉的时间，毫秒。判断快慢看它，等待不算慢。
+    pub fn busy_ms(&self) -> f64 {
+        (self.end - self.start).saturating_sub(self.idle) as f64 / 1e6
+    }
+
     /// 帧时间，毫秒。
     pub fn ms(&self) -> f64 {
         (self.end - self.start) as f64 / 1e6
@@ -60,6 +67,27 @@ pub(crate) fn median(values: &mut [f64]) -> f64 {
         (values[mid - 1] + values[mid]) / 2.
     } else {
         values[mid]
+    }
+}
+
+/// 算出每一帧里等待合计多久。两种等待可能重叠，同一时刻只算一次。`frames` 已按时间排好。
+pub(crate) fn mark_idle(frames: &mut [FrameSpan], mut waits: Vec<Range<u64>>) {
+    waits.sort_by_key(|w| w.start);
+    waits.dedup_by(|next, kept| {
+        let joined = next.start <= kept.end;
+        if joined {
+            kept.end = kept.end.max(next.end);
+        }
+        joined
+    });
+    let mut first = 0;
+    for f in frames {
+        while waits.get(first).is_some_and(|w| w.end <= f.start) {
+            first += 1;
+        }
+        let inside = waits[first..].iter().take_while(|w| w.start < f.end);
+        let clip = |w: &Range<u64>| w.end.min(f.end).saturating_sub(w.start.max(f.start));
+        f.idle = inside.map(clip).sum();
     }
 }
 
@@ -133,12 +161,12 @@ impl Timeline {
         out
     }
 
-    /// 最慢的几帧，返回 [`Timeline::frames`] 的下标。
+    /// 干活最久的几帧，返回 [`Timeline::frames`] 的下标。
     pub fn slowest(&self, count: usize) -> Vec<usize> {
         let mut order: Vec<usize> = (0..self.frames.len()).collect();
         order.sort_by_key(|&i| {
             let f = &self.frames[i];
-            std::cmp::Reverse(f.end - f.start)
+            std::cmp::Reverse((f.end - f.start).saturating_sub(f.idle))
         });
         order.truncate(count);
         order

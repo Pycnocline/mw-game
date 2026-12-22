@@ -36,7 +36,7 @@ impl Flight {
         }
     }
 
-    /// 传入 [`frame`](crate::frame) 的返回值。真正的读取和写盘在后台线程做。
+    /// 传入 [`frame`](crate::frame) 的返回值，减去主动等待的部分。真正的读取和写盘在后台线程做。
     pub fn frame(&mut self, elapsed_ns: Option<u64>) {
         let Some(ns) = elapsed_ns.filter(|_| recording()) else {
             self.pending = None;

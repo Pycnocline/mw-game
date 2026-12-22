@@ -1,4 +1,4 @@
-//! 帧时间条：每帧一根，点一下选中。
+//! 帧时间条：每帧一根，下段是干活的时间，灰色是主动等待。点一下选中。
 
 use crate::state::State;
 use egui::{pos2, vec2, Color32, Rect, Sense, Stroke, Ui};
@@ -9,6 +9,8 @@ const TOP_MS: f64 = 50.;
 const GOOD: Color32 = Color32::from_rgb(92, 158, 110);
 const SLOW: Color32 = Color32::from_rgb(214, 164, 70);
 const BAD: Color32 = Color32::from_rgb(210, 88, 80);
+/// 主动等待的部分：限帧、窗口失焦。
+const WAIT: Color32 = Color32::from_gray(74);
 
 fn color(ms: f64) -> Color32 {
     match ms {
@@ -34,25 +36,26 @@ pub fn show(ui: &mut Ui, state: &mut State) {
     let first = |c: usize| c * frames.len() / columns;
     let slowest = |c: usize| {
         let group = first(c)..first(c + 1).max(first(c) + 1);
-        group.max_by(|&a, &b| frames[a].ms().total_cmp(&frames[b].ms()))
+        group.max_by(|&a, &b| frames[a].busy_ms().total_cmp(&frames[b].busy_ms()))
     };
     for c in 0..columns {
-        let Some(ms) = slowest(c).map(|i| frames[i].ms()) else {
+        let Some(f) = slowest(c).map(|i| frames[i]) else {
             continue;
         };
         let x = rect.left() + c as f32 * width;
         let gap = if width > 3. { 1. } else { 0. };
-        let bar = Rect::from_min_max(
-            pos2(x, rect.bottom() - height(ms).max(1.)),
-            pos2(x + width - gap, rect.bottom()),
-        );
-        painter.rect_filled(bar, 0., color(ms));
+        let bar = |ms: f64| {
+            let top = pos2(x, rect.bottom() - height(ms).max(1.));
+            Rect::from_min_max(top, pos2(x + width - gap, rect.bottom()))
+        };
+        painter.rect_filled(bar(f.ms()), 0., WAIT);
+        painter.rect_filled(bar(f.busy_ms()), 0., color(f.busy_ms()));
         if state
             .frame
             .is_some_and(|f| (first(c)..first(c + 1)).contains(&f))
         {
             let edge = Stroke::new(1.5, Color32::WHITE);
-            let whole = Rect::from_min_max(pos2(bar.left(), rect.top()), bar.max);
+            let whole = Rect::from_min_max(pos2(x, rect.top()), bar(0.).max);
             painter.rect_stroke(whole, 0., edge, egui::StrokeKind::Inside);
         }
     }
@@ -70,7 +73,11 @@ pub fn show(ui: &mut Ui, state: &mut State) {
     };
     let f = frames[i];
     let clicked = response.clicked() || response.dragged();
-    response.on_hover_text(format!("第 {} 帧，{:.2} 毫秒", f.number, f.ms()));
+    let mut text = format!("第 {} 帧，{:.2} 毫秒", f.number, f.ms());
+    if f.idle > 0 {
+        text += &format!("，其中等待 {:.2}", f.ms() - f.busy_ms());
+    }
+    response.on_hover_text(text);
     if clicked && state.frame != Some(i) {
         state.select(i);
     }

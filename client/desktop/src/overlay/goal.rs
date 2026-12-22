@@ -38,7 +38,7 @@ impl Overlay {
     }
 
     fn draw_trial(&self, p: &Painter, info: &HudInfo, id: &str, note: Option<&str>) {
-        let top = if info.show_fps { 36. } else { 12. };
+        let top = if info.fps_line.is_some() { 36. } else { 12. };
         let name = tr(&format!("ui.trial.{id}.name"));
         let title = format!("{} · {name}", tr("desk.trial.label"));
         let gold = Color32::from_rgb(255, 232, 160);
@@ -81,7 +81,7 @@ impl Overlay {
         ];
         let (n, total) = ((step + 1).to_string(), FIRST_LINE_STEPS.to_string());
         let title = tr_args("desk.goal.title", &[("n", &n), ("total", &total)]);
-        let top = if info.show_fps { 36. } else { 12. };
+        let top = if info.fps_line.is_some() { 36. } else { 12. };
         let first = label(
             p,
             Pos2::new(12., top),

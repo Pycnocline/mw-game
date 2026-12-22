@@ -1,4 +1,5 @@
 //! 什么时候值得生成、生成帧隔多久送出。只看真实帧到达的时刻，不碰显卡，也不等待。
+use super::{Mode, State};
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
@@ -31,21 +32,26 @@ pub struct Pace {
     since: Option<Instant>,
     /// 到这个时刻之前不再打开，以及下次失败后要等多久。
     retry: Option<(Instant, Duration)>,
-    /// 多慢都生成，见 [`Self::always`]。
-    always: bool,
+    pub mode: Mode,
+    state: State,
 }
 
 impl Pace {
-    /// 不看帧率，画面连续就生成。只给检查用：没有显卡的机器只有十来帧。
-    pub fn always(&mut self) {
-        self.always = true;
-    }
-
     /// 记一张真实帧，返回这一帧要不要生成。`steady` 为假表示画面不连续（传送、换画质）。
     pub fn arrive(&mut self, now: Instant, steady: bool) -> bool {
+        self.state = self.judge(now, steady);
+        self.state == State::Running
+    }
+
+    /// 最近一张真实帧的判断。
+    pub fn state(&self) -> State {
+        self.state
+    }
+
+    fn judge(&mut self, now: Instant, steady: bool) -> State {
         let gap = self.last.replace(now).map(|l| now - l);
         match gap {
-            Some(gap) if steady && (gap < HITCH || self.always) => {
+            Some(gap) if steady && (gap < HITCH || self.mode == Mode::Always) => {
                 if self.gaps.len() == KEPT {
                     self.gaps.pop_front();
                 }
@@ -56,14 +62,24 @@ impl Pace {
         let mean = self.mean();
         let limit = if self.on { TOO_SLOW } else { FAST_ENOUGH };
         // 刚断开时先不改开关，只是这几帧不生成。
+        if self.mode == Mode::Paused {
+            // 叫停不算撑不住，恢复时马上能开。
+            (self.on, self.since) = (false, None);
+            return State::Paused;
+        }
         if self.gaps.len() < ENOUGH {
-            return false;
+            return State::Starting;
         }
-        if self.always {
-            return true;
+        if self.mode == Mode::Always {
+            return State::Running;
         }
-        self.switch(now, mean <= limit);
-        self.on
+        let fast = mean <= limit;
+        self.switch(now, fast);
+        match (self.on, fast) {
+            (true, _) => State::Running,
+            (false, true) => State::Struggling,
+            (false, false) => State::Slow,
+        }
     }
 
     fn switch(&mut self, now: Instant, want: bool) {
@@ -146,6 +162,7 @@ mod tests {
             "略低于 56 帧仍开着"
         );
         assert!(!last(run(&mut p, &mut now, &[25.; 20])));
+        assert_eq!(p.state(), State::Slow);
         assert!(
             !last(run(&mut p, &mut now, &[19.; 20])),
             "没回到 56 帧不恢复"
@@ -156,10 +173,21 @@ mod tests {
     #[test]
     fn a_check_can_ask_for_every_frame_however_slow() {
         let (mut p, mut now) = (Pace::default(), Instant::now());
-        p.always();
+        p.mode = Mode::Always;
         let made = run(&mut p, &mut now, &[120.; 8]);
         assert_eq!(made[4..], [true; 4]);
         assert!(p.half().is_some());
+    }
+
+    #[test]
+    fn a_pause_resumes_at_once() {
+        let (mut p, mut now) = (Pace::default(), Instant::now());
+        run(&mut p, &mut now, &[10.; 8]);
+        p.mode = Mode::Paused;
+        assert_eq!(run(&mut p, &mut now, &[10.; 8]), [false; 8]);
+        assert_eq!(p.state(), State::Paused);
+        p.mode = Mode::Auto;
+        assert_eq!(run(&mut p, &mut now, &[10.; 2]), [true; 2], "不当成撑不住");
     }
 
     #[test]
@@ -173,6 +201,8 @@ mod tests {
             }
             run(&mut p, &mut now, &[33.3; 20]);
             let stopped = now;
+            run(&mut p, &mut now, &[16.667; 20]);
+            assert_eq!(p.state(), State::Struggling);
             while !p.arrive(now, true) {
                 now += Duration::from_micros(16_667);
             }

@@ -6,7 +6,7 @@
 //! 送出的时刻从显卡真正画完那一刻算起，不从提交算起。
 use super::Presented;
 use crate::blit::Blit;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
@@ -20,6 +20,9 @@ const SPIN: Duration = Duration::from_micros(1500);
 const PEEK: Duration = Duration::from_micros(200);
 /// 等这么久还没画完就不等了，直接送出。
 const LOST: Duration = Duration::from_millis(500);
+
+/// 间隔长过它就是断开过，不并进平均。
+const BREAK: Duration = Duration::from_secs(1);
 
 /// 一份待送出的画面。
 pub struct Pair {
@@ -39,7 +42,22 @@ enum Order {
 struct Shared {
     real: AtomicU64,
     generated: AtomicU64,
+    /// 真实帧到生成帧、生成帧到真实帧的平均间隔，微秒；0 表示还没有。
+    gaps: [AtomicU32; 2],
     error: Mutex<Option<String>>,
+}
+
+impl Shared {
+    /// 把一次间隔并进平均值。断开过的不算。
+    fn note(&self, which: usize, gap: Duration) {
+        if gap > BREAK {
+            return;
+        }
+        let us = gap.as_micros() as u32;
+        let old = self.gaps[which].load(Ordering::Relaxed);
+        let new = if old == 0 { us } else { (old * 15 + us) / 16 };
+        self.gaps[which].store(new.max(1), Ordering::Relaxed);
+    }
 }
 
 pub struct Presenter {
@@ -123,6 +141,12 @@ impl Presenter {
         }
     }
 
+    /// 两种间隔各多少毫秒，见 `Renderer::presented_gaps`。
+    pub fn gaps(&self) -> Option<[f32; 2]> {
+        let [a, b] = [0, 1].map(|i| self.shared.gaps[i].load(Ordering::Relaxed));
+        (a > 0 && b > 0).then_some([a, b].map(|us| us as f32 / 1000.))
+    }
+
     /// 送完手里的画面后停下，交还窗口画面。
     pub fn stop(mut self) -> Option<Surface<'static>> {
         self.join()
@@ -157,6 +181,8 @@ impl Window {
         turn: &Sender<()>,
         shared: &Shared,
     ) -> Result<(), String> {
+        // 上一张生成帧送出的时刻。
+        let mut last: Option<Instant> = None;
         while let Ok(order) = inbox.recv() {
             match order {
                 Order::Stop => return Ok(()),
@@ -176,8 +202,14 @@ impl Window {
                     let drawn = extra.is_some().then(|| self.drawn());
                     let _ = turn.send(());
                     if let (Some((frame, after)), Some(drawn)) = (extra, drawn) {
-                        wait_until(self.wait_drawn(&drawn) + after);
+                        let at = self.wait_drawn(&drawn);
+                        if let Some(last) = last {
+                            shared.note(1, at.saturating_duration_since(last));
+                        }
+                        wait_until(at + after);
                         frame.present();
+                        last = Some(Instant::now());
+                        shared.note(0, at.elapsed());
                         shared.generated.fetch_add(1, Ordering::Relaxed);
                     }
                     let _ = done.send(pair.slot);

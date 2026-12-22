@@ -27,7 +27,7 @@ fn draw_at(o: &Overlay, size: (f32, f32)) {
         hunger: None,
         hotbar: None,
         gui_scale: 1.,
-        show_fps: true,
+        fps_line: Some("60 FPS".into()),
         fps: 60.,
         prompt_hint: None,
         extra: Vec::new(),

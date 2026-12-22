@@ -18,8 +18,10 @@ use wgpu::*;
 mod extrapolate;
 mod pace;
 mod present;
+mod status;
 
 pub use extrapolate::Extrapolator;
+pub use status::{Mode, Presented, State};
 
 /// 生成器一帧能拿到的东西。
 pub struct GenerateInputs<'a> {
@@ -48,15 +50,6 @@ pub trait FrameGenerator {
         inputs: &GenerateInputs<'_>,
         out: &TextureView,
     ) -> Result<(), String>;
-}
-
-/// 送出画面的计数，从装上生成器算起。
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Presented {
-    /// 真实画出来的帧。
-    pub real: u64,
-    /// 生成的帧。
-    pub generated: u64,
 }
 
 /// 轮流使用的画面份数：一份正在录制，一份在呈现线程手里。
@@ -102,6 +95,7 @@ pub(crate) struct Generation {
     /// 正在录制的那一份。
     slot: usize,
     pace: Pace,
+    state: State,
     /// 这一帧录了生成画面。
     generated: bool,
 }
@@ -133,21 +127,10 @@ impl Renderer {
             images: None,
             slot: 0,
             pace: Pace::default(),
+            state: State::default(),
             generated: false,
         });
         Ok(())
-    }
-
-    /// 是否装着生成器。
-    pub fn generating(&self) -> bool {
-        self.generation.is_some()
-    }
-
-    /// 不看真实帧率，每一帧都推算。只给检查用，游戏里太慢时推算的画面错得明显。
-    pub fn generate_always(&mut self) {
-        if let Some(g) = &mut self.generation {
-            g.pace.always();
-        }
     }
 
     /// 撤掉生成器，回到直接呈现。
@@ -160,16 +143,6 @@ impl Renderer {
         {
             self.screen.return_surface(surface);
         }
-    }
-
-    /// 生成器中途出错被撤掉的原因。
-    pub fn frame_generation_problem(&self) -> Option<&str> {
-        self.generation_problem.as_deref()
-    }
-
-    /// 送出过多少帧；没装生成器或离屏时为 `None`。
-    pub fn presented(&self) -> Option<Presented> {
-        Some(self.generation.as_ref()?.presenter.as_ref()?.presented())
     }
 
     /// 离屏时把刚生成的那张画面写成图片。这一帧没有生成时返回 `false`。
@@ -231,8 +204,10 @@ impl Renderer {
         let steady = !self.stage.history.cut();
         let offscreen = g.presenter.is_none();
         let paced = g.pace.arrive(Instant::now(), steady);
+        g.state = State::NoMotion;
         let (_, targets) = self.stage.kit()?;
         let temporal = targets.temporal.as_ref()?;
+        g.state = g.pace.state();
         if !steady || !(paced || offscreen) {
             return None;
         }
