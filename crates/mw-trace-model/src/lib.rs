@@ -12,10 +12,12 @@
 mod compare;
 mod frames;
 mod lanes;
+mod series;
 
 pub use compare::{compare, Change, Verdict};
 pub use frames::{Blame, FrameSpan, SiteStats};
-pub use lanes::{Bar, Lane, Plot};
+pub use lanes::{Bar, Lane};
+pub use series::{Series, Step};
 
 use mw_trace::{Capture, Kind, SiteInfo};
 
@@ -30,9 +32,11 @@ pub struct Timeline {
     pub lanes: Vec<Lane>,
     /// 全部帧，按时间先后。
     pub frames: Vec<FrameSpan>,
-    /// 最早一条记录的起点，纳秒。
+    /// 随时间变化的数值，按名字排列。
+    pub series: Vec<Series>,
+    /// 最早一段或一帧的起点，纳秒。数值取样留得久得多，不算在内。
     pub start: u64,
-    /// 最晚一条记录的终点，纳秒。
+    /// 最晚一段或一帧的终点，纳秒。
     pub end: u64,
 }
 
@@ -50,14 +54,18 @@ impl Timeline {
                 end: r.end,
             }));
             let lane = Lane::new(t);
-            if !lane.bars.is_empty() || !lane.plots.is_empty() {
+            if !lane.bars.is_empty() {
                 lanes.push((frames.len() == before, lane));
             }
         }
         frames.sort_by_key(|f| f.start);
         lanes.sort_by_key(|(other, l)| (*other, std::cmp::Reverse(l.bars.len())));
-        let records = || capture.threads.iter().flat_map(|t| &t.records);
+        let records = || {
+            let all = capture.threads.iter().flat_map(|t| &t.records);
+            all.filter(|r| r.kind != Kind::Plot)
+        };
         Self {
+            series: Series::all(&capture.threads, &capture.sites),
             meta: capture.meta,
             lanes: lanes.into_iter().map(|(_, l)| l).collect(),
             start: records().map(|r| r.start).min().unwrap_or(0),

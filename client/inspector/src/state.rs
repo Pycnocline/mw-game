@@ -12,6 +12,8 @@ pub enum Tab {
     Blame,
     Stats,
     Compare,
+    /// 显存、内存、区块数等随时间变化的数值。
+    Values,
 }
 
 #[derive(Default)]
@@ -30,6 +32,8 @@ pub struct State {
     pub base: Option<(String, Timeline)>,
     pub changes: Vec<Change>,
     pub tab: Tab,
+    /// 鼠标在“数值”曲线上指着的时刻。
+    pub mark: Option<u64>,
     pub files: Vec<PathBuf>,
     /// 最近一次操作失败的原因。
     pub notice: Option<String>,
@@ -62,6 +66,7 @@ impl State {
         self.title = title;
         self.time = time;
         self.frame = None;
+        self.mark = None;
         self.blame.clear();
         self.refresh_changes();
         if let Some(&slow) = self.time.slowest(1).first() {

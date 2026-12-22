@@ -1,5 +1,6 @@
-//! 下半部分的三张表：这一帧慢在哪、看得见范围内的统计、两份录制对比。
+//! 下半部分的几张表：这一帧慢在哪、看得见范围内的统计、两份录制对比、随时间变化的数值。
 
+use crate::curves;
 use crate::state::{State, Tab};
 use crate::view::duration;
 use egui::{Color32, Grid, RichText, ScrollArea, Ui};
@@ -87,6 +88,7 @@ pub fn show(ui: &mut Ui, state: &mut State) {
         ui.selectable_value(&mut state.tab, Tab::Blame, "这一帧慢在哪");
         ui.selectable_value(&mut state.tab, Tab::Stats, "范围统计");
         ui.selectable_value(&mut state.tab, Tab::Compare, "两份对比");
+        ui.selectable_value(&mut state.tab, Tab::Values, "数值");
     });
     ui.separator();
     ScrollArea::both()
@@ -95,5 +97,6 @@ pub fn show(ui: &mut Ui, state: &mut State) {
             Tab::Blame => blame(ui, state),
             Tab::Stats => stats(ui, state),
             Tab::Compare => changes(ui, state),
+            Tab::Values => curves::show(ui, state),
         });
 }

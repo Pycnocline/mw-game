@@ -31,6 +31,11 @@ impl Renderer {
         crate::GpuMemory::of(&self.screen.device)
     }
 
+    /// 交给别的线程去清点显存，不占主线程。
+    pub fn memory_probe(&self) -> crate::MemoryProbe {
+        crate::MemoryProbe::new(&self.screen.device)
+    }
+
     /// 不透明和半透明区块网格页各自的占用；没有体素渲染器时为 `None`。
     pub fn chunk_pages(&self) -> Option<[crate::PageUse; 2]> {
         self.voxel.as_ref().map(|v| v.page_use())

@@ -71,9 +71,40 @@ pub fn duration(ns: f64) -> String {
     }
 }
 
+/// 数值的文字。`mem.` 开头的是字节数，其余是个数。
+pub fn amount(name: &str, v: f64) -> String {
+    if name.starts_with("mem.") {
+        match v {
+            v if v < 104_858. => format!("{:.1} KiB", v / 1024.),
+            v => format!("{:.1} MiB", v / f64::from(1 << 20)),
+        }
+    } else {
+        format!("{v:.0}")
+    }
+}
+
+/// 涨跌的文字，带正负号；没变时写“不变”。
+pub fn change(name: &str, v: f64) -> String {
+    let sign = if v > 0. { "+" } else { "-" };
+    if v == 0. {
+        "不变".to_owned()
+    } else {
+        format!("{sign}{}", amount(name, v.abs()))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn amounts_carry_their_unit_and_sign() {
+        assert_eq!(amount("mem.gpu.used", 3. * 1048576.), "3.0 MiB");
+        assert_eq!(change("mem.gpu.used", -1048576.), "-1.0 MiB");
+        assert_eq!(change("mem.gpu.used", 512.), "+0.5 KiB");
+        assert_eq!(change("world.chunks", 12.), "+12");
+        assert_eq!(change("world.chunks", 0.), "不变");
+    }
 
     #[test]
     fn zoom_keeps_the_time_under_the_pointer() {

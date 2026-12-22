@@ -53,6 +53,20 @@ impl GpuMemory {
     }
 }
 
+/// 在别的线程里清点显存用。拿着它会让图形设备多活一会儿，用完就放掉。
+pub struct MemoryProbe(Device);
+
+impl MemoryProbe {
+    pub(crate) fn new(device: &Device) -> Self {
+        Self(device.clone())
+    }
+
+    /// 同 [`Renderer::gpu_memory`](crate::Renderer::gpu_memory)。
+    pub fn read(&self) -> Option<GpuMemory> {
+        GpuMemory::of(&self.0)
+    }
+}
+
 fn by_purpose(items: &[MemoryUse]) -> Vec<MemoryUse> {
     let sum = |name: &str| {
         let own = items.iter().filter(|i| groups::group_of(&i.name) == name);

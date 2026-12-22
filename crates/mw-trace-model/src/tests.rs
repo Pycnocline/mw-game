@@ -164,3 +164,36 @@ fn an_empty_capture_is_fine() {
     assert!(t.stats(0..1).is_empty() && t.slowest(3).is_empty() && t.blame(0).is_empty());
     assert!(compare(&t, &t).is_empty());
 }
+
+#[test]
+fn slow_samples_become_curves_and_do_not_stretch_the_timeline() {
+    let plot = |at: u64, value: f64| Record {
+        kind: Kind::Plot,
+        arg: value.to_bits(),
+        ..zone(3, at, at)
+    };
+    // 取样留得久，泳道里的分段只有最近一点。
+    let samples = vec![
+        plot(3000, 9.),
+        plot(1000, 5.),
+        plot(2000, 4.),
+        plot(4000, 10.),
+    ];
+    let main = vec![zone(1, 3990, 4000), plot(5000, f64::NAN)];
+    let t = Timeline::new(capture(vec![("main", main), ("数值", samples)]));
+    assert_eq!((t.start, t.end), (3990 * MS, 4000 * MS));
+    assert_eq!(t.lanes.len(), 1, "只有数值的泳道不画条");
+    let [s] = &t.series[..] else {
+        panic!("应只有一条曲线：{:?}", t.series);
+    };
+    let at: Vec<u64> = s.points.iter().map(|p| p.0 / MS).collect();
+    assert_eq!(at, [1000, 2000, 3000, 4000]);
+    assert_eq!((s.last(), s.change(), s.ends()), (10., 5., (4., 10.)));
+    let step = Step {
+        at: 3000 * MS,
+        by: 5.,
+    };
+    assert_eq!(s.biggest_rise(), Some(step));
+    let values = [0, 1500, 2000, 9000].map(|at| s.value_at(at * MS));
+    assert_eq!(values, [5., 5., 4., 10.]);
+}

@@ -14,6 +14,7 @@ pub mod hook;
 pub mod hotspot;
 pub mod hub;
 pub mod logs;
+mod memory_os;
 pub mod panic_report;
 pub mod probe;
 pub mod recent_crash;
@@ -25,6 +26,7 @@ mod threads_os;
 pub use hook::{DiagConfig, DiagSession};
 pub use hub::{Frame, SpanGuard, Telemetry};
 pub use logs::{Level, LogEntry};
+pub use memory_os::process_memory;
 /// 时间线录制。打点用 `mw_telemetry::trace::zone!`，要打开特性 `trace` 才会编译进来。
 pub use mw_trace as trace;
 pub use recent_crash::RecentCrash;

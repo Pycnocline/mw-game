@@ -80,6 +80,7 @@ pub fn gauges(chunks: usize, meshes: usize, gpu: &Renderer) {
         }
         d.hub.gauge("world.chunks_loaded", chunks as f64);
         d.hub.gauge("world.live_meshes", meshes as f64);
+        crate::trace::sample(chunks, meshes, gpu);
     }
 }
 

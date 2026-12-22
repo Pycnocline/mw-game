@@ -20,17 +20,6 @@ pub struct Bar {
     pub own: u64,
 }
 
-/// 一个随时间变化的数值。
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Plot {
-    /// 记录的时刻，纳秒。
-    pub at: u64,
-    /// 打点位置。
-    pub site: u32,
-    /// 数值。
-    pub value: f64,
-}
-
 /// 某一小段时间归哪个位置，互不重叠。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Slice {
@@ -46,8 +35,6 @@ pub struct Lane {
     pub name: String,
     /// 按起点排列，同起点的外层在前。
     pub bars: Vec<Bar>,
-    /// 按时间排列。
-    pub plots: Vec<Plot>,
     /// 最多嵌套几层。
     pub depth: u16,
     pub(crate) slices: Vec<Slice>,
@@ -58,19 +45,10 @@ impl Lane {
         let zones = t.records.iter().filter(|r| r.kind == Kind::Zone);
         let mut zones: Vec<&Record> = zones.collect();
         zones.sort_by_key(|r| (r.start, std::cmp::Reverse(r.end)));
-        let plots = t.records.iter().filter(|r| r.kind == Kind::Plot);
         let mut lane = Self {
             name: t.name.clone(),
-            plots: plots
-                .map(|r| Plot {
-                    at: r.start,
-                    site: r.site,
-                    value: f64::from_bits(r.arg),
-                })
-                .collect(),
             ..Self::default()
         };
-        lane.plots.sort_by_key(|p| p.at);
         // 正开着的各层，存下标。
         let mut open: Vec<usize> = Vec::new();
         let mut cursor = 0;
