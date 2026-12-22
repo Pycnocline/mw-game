@@ -224,10 +224,7 @@ impl ChunkStreamer {
                     serial,
                     opaque: part(&m.opaque, &*slots, skirt),
                     translucent: part(&m.translucent, &*slots, None),
-                    lamps: snap
-                        .chunk_ref(pos)
-                        .map(|c| lamps_in(c, pos, &*registry))
-                        .unwrap_or_default(),
+                    lamps: lamps_in(&snap, pos, &*registry),
                 });
             });
         }
