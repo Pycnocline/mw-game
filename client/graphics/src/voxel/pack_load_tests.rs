@@ -167,3 +167,12 @@ fn decoding_on_several_threads_matches_one_thread() {
         assert!(many[name].px == image.px, "{name}");
     }
 }
+
+#[test]
+fn petals_let_light_through_like_their_flower() {
+    let stack = PackStack::new(vec![load_dir(&default_dir()).unwrap()]);
+    let named = [(0u16, "petals_clump".to_owned()), (1, "planks".to_owned())];
+    let (set, _) = stack.build_tiles_named(&[], &named, (0.5, 0.5));
+    let thin: Vec<_> = set.surfaces.iter().map(|s| s.translucency).collect();
+    assert_eq!(thin, [128, 0], "花瓣不透光的话，逆光时一片漆黑");
+}

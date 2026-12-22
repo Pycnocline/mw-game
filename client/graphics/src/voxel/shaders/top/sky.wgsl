@@ -44,7 +44,7 @@ fn moon_face(dir: vec3<f32>) -> f32 {
     // 几块月海，边界用两层正弦揉碎。
     let q = p * 2.1 + 0.35 * sin(p.yx * 5.3 + vec2(1.1, 0.4));
     let seas = smoothstep(0.15, 0.75, sin(q.x * 1.7 + 0.8) * cos(q.y * 1.9 - 0.5) + 0.25 * sin(q.x * 5. + q.y * 3.));
-    return (1. - 0.38 * seas) * (0.75 + 0.25 * sqrt(max(1. - dot(p, p), 0.)));
+    return (1. - 0.42 * seas) * (0.45 + 0.55 * sqrt(max(1. - dot(p, p), 0.)));
 }
 
 // 星星按方向落在立方体的格子里，每格至多一颗，亮度相差很大。
@@ -58,11 +58,11 @@ fn stars(dir: vec3<f32>) -> vec3<f32> {
     let pixel = max(length(fwidth(dir)) * 60., 1e-4);
     let cell = vec2<i32>(floor(grid));
     let id = cell + vec2(side * 977, side * 331);
-    if cell_hash(id) > 0.08 { return vec3(0.); }
+    if cell_hash(id) > 0.12 { return vec3(0.); }
     let at = vec2(cell_hash(id + vec2(71, 13)), cell_hash(id + vec2(17, 97))) * 0.7 + 0.15;
     let far = length(fract(grid) - at);
     let rank = cell_hash(id + vec2(53, 41));
-    let bright = 0.006 + 0.11 * pow(rank, 7.);
+    let bright = 0.007 + 0.09 * pow(rank, 7.);
     let twinkle = 1. + 0.25 * sin(g.eye_time.w * (2. + 3. * rank) + rank * 40.);
     // 星点约一个半像素宽，换分辨率时大小不变。
     let spot = exp(-far * far / (pixel * pixel * 0.7));
@@ -103,13 +103,14 @@ fn into_sky(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
     var c = sky_behind(dir);
     let shown = smoothstep(-0.004, 0.004, dir.y) * (1. - smoothstep(0.1, 0.6, day.cloud.w));
     let moon = disc(dir, day.moon);
-    // 星星在月亮后面，也被地平线的霭挡住。
-    c += stars(dir) * day.moon_light.w * shown * (1. - moon) * smoothstep(0.0, 0.25, dir.y);
+    // 星星在月亮后面，也被地平线的霭挡住；月亮升高后天空发亮，只剩最亮的几颗。
+    let outshone = 1. - 0.75 * smoothstep(0.05, 0.4, day.moon.y);
+    c += stars(dir) * outshone * day.moon_light.w * shown * (1. - moon) * smoothstep(0.0, 0.25, dir.y);
     // 白天也看得见淡淡的月亮。
-    c += vec3(0.15, 0.17, 0.20) * moon_face(dir) * moon * shown * mix(0.25, 1., day.moon_light.w);
+    c += vec3(0.055, 0.066, 0.082) * moon_face(dir) * moon * shown * mix(0.25, 1., day.moon_light.w);
     // 月光被高处的薄云和水汽散开，月亮周围有一圈柔光；离得越远越淡。
     let apart = length(dir - day.moon.xyz);
-    let halo = 0.045 * exp(-apart / 0.035) + 0.011 * exp(-apart / 0.16);
+    let halo = 0.026 * exp(-apart / 0.035) + 0.009 * exp(-apart / 0.16);
     c += vec3(0.62, 0.78, 1.) * halo * day.moon_light.w * shown;
     // 圆盘越低越红，颜色与照到地面的光一致；真实亮度太高，压到够发出光晕为止。
     let tint = day.main_light.rgb / max(max(day.main_light.r, day.main_light.g), 1e-4);

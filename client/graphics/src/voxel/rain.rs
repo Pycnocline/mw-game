@@ -26,6 +26,8 @@ struct Uniform {
 #[derive(Default)]
 pub(super) struct Rain {
     amount: f32,
+    /// 最高档的雨丝又细又密。
+    fine: bool,
     /// 管线建好之前先存着的高度。
     pending: Option<RainCover>,
     parts: Option<Parts>,
@@ -61,7 +63,17 @@ fn rain_left(tier: Tier, height: f32) -> f32 {
 
 impl Rain {
     fn count(&self) -> u32 {
-        (self.amount * DROPS) as u32
+        let dense = if self.fine { 1.7 } else { 1. };
+        (self.amount * DROPS * dense) as u32
+    }
+
+    /// 雨丝是平常的几倍粗。
+    fn width(&self) -> f32 {
+        if self.fine {
+            0.55
+        } else {
+            1.
+        }
     }
 }
 
@@ -171,6 +183,7 @@ impl VoxelRenderer {
     /// `height` 是镜头的高度，格；在云层上面时头顶没有雨。
     pub fn set_rain(&mut self, amount: f32, cover: &RainCover, height: f32) {
         self.rain.amount = amount.clamp(0., 1.) * rain_left(self.tier(), height);
+        self.rain.fine = self.tier() == Tier::Top;
         if self.rain.count() == 0 {
             return;
         }
@@ -179,7 +192,7 @@ impl VoxelRenderer {
             self.rain.pending = Some(cover.clone());
             return;
         };
-        parts.write(&self.queue, self.rain.amount, cover);
+        parts.write(&self.queue, (self.rain.amount, self.rain.width()), cover);
     }
 
     /// 备好这一帧的管线，格式变了才重建。`wide` 表示走时域超分，还要写反应遮罩。
@@ -187,12 +200,13 @@ impl VoxelRenderer {
         if self.rain.count() == 0 {
             return;
         }
+        let strength = (self.rain.amount, self.rain.width());
         let parts = self
             .rain
             .parts
             .get_or_insert_with(|| Parts::new(device, &self.globals));
         if let Some(cover) = self.rain.pending.take() {
-            parts.write(&self.queue, self.rain.amount, &cover);
+            parts.write(&self.queue, strength, &cover);
         }
         if parts.color.as_ref().is_none_or(|(was, _)| *was != output) {
             let target = Some(ColorTargetState {
@@ -243,9 +257,9 @@ impl VoxelRenderer {
 }
 
 impl Parts {
-    fn write(&self, queue: &Queue, amount: f32, cover: &RainCover) {
+    fn write(&self, queue: &Queue, (amount, width): (f32, f32), cover: &RainCover) {
         let mut data = Uniform {
-            info: [amount, WIND[0], WIND[1], 0.],
+            info: [amount, WIND[0], WIND[1], width],
             cover: [0.; (SIDE * SIDE) as usize],
             snow: *cover.snow(),
         };

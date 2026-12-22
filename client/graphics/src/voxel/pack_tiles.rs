@@ -119,6 +119,14 @@ impl PackStack {
                 let glow = out.entry(name).or_default();
                 *glow = glow.max(Glow { soaks, ..look.glow });
             }
+            // 花瓣和花是同一种薄片，一样透光。
+            if let Some(petals) = &look.petals {
+                let glow = out.entry(&petals.texture).or_default();
+                *glow = glow.max(Glow {
+                    soaks: false,
+                    ..look.glow
+                });
+            }
         }
         out
     }

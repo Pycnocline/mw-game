@@ -22,7 +22,7 @@ const WIND_LEFT: Turn = [
     WIND[1] * LEFT[0] + WIND[0] * LEFT[1],
 ];
 
-const COUNT: usize = 20;
+const COUNT: usize = 21;
 /// 名字、转角、两个方向各多少格重复一次、飘的倍数。次序就是着色器里的编号。
 const GRAINS: [(&str, Turn, [f64; 2], f64); COUNT] = [
     ("COVER_WIDE", LEFT, [2900.; 2], 1.),
@@ -46,18 +46,45 @@ const GRAINS: [(&str, Turn, [f64; 2], f64); COUNT] = [
     ("SCALE_BIG", WIND, [1500., 820.], 1.7),
     ("SCALE_BODY", WIND, [560., 270.], 1.7),
     ("SCALE_EDGE", WIND_LEFT, [210., 130.], 1.7),
+    // 积云少的日子连成的长条。
+    ("MASS_BAND", WIND, [5600., 1300.], 1.),
 ];
+
+/// 云从哪一刻飘起。画面的秒数每次进游戏都从零开始，只按它算，头顶永远是同一片云；
+/// 进世界时对一次世界时钟，联机的人看到的也是同一片。之后只跟画面的秒数走，不受校时和睡觉影响。
+#[derive(Default)]
+pub struct Clock {
+    /// 画面的零秒是世界的第几秒。
+    zero: Option<f64>,
+    due: Option<f64>,
+}
+
+impl Clock {
+    /// 世界已经过了 `world` 秒。`fresh` 表示刚进世界，要重新对；否则只在还没对过时用。
+    pub fn set(&mut self, world: f64, fresh: bool) {
+        if fresh || self.zero.is_none() {
+            self.due = Some(world);
+        }
+    }
+
+    /// 画面的零秒是世界的第几秒；`local` 是画面现在的秒数。
+    pub fn start(&mut self, local: f64) -> f64 {
+        if let Some(world) = self.due.take() {
+            self.zero = Some(world - local);
+        }
+        self.zero.unwrap_or(0.)
+    }
+}
 
 /// 噪声坐标的一个分量：东、南两个方向的系数，和相位。
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Pod, Zeroable)]
 struct Line([f32; 4]);
 
-fn lines(origin: [i32; 2], seconds: f32) -> [[Line; 2]; COUNT] {
+fn lines(origin: [i32; 2], seconds: f64) -> [[Line; 2]; COUNT] {
     let mut out = [[Line::default(); 2]; COUNT];
     for (slot, (_, [c, s], wide, speed)) in out.iter_mut().zip(&GRAINS) {
-        let shift =
-            [0, 1].map(|i| f64::from(origin[i]) * UNIT + DRIFT[i] * speed * f64::from(seconds));
+        let shift = [0, 1].map(|i| f64::from(origin[i]) * UNIT + DRIFT[i] * speed * seconds);
         *slot = [([*c, *s], wide[0]), ([-*s, *c], wide[1])].map(|(way, wide)| {
             let way = way.map(|v| v / wide);
             let phase = (way[0] * shift[0] + way[1] * shift[1]).rem_euclid(1.);
@@ -65,6 +92,13 @@ fn lines(origin: [i32; 2], seconds: f32) -> [[Line; 2]; COUNT] {
         });
     }
     out
+}
+
+impl crate::voxel::VoxelRenderer {
+    /// 每帧告诉渲染器世界已经过了多少秒，云从那一刻接着飘；`fresh` 表示刚进世界。见 [`Clock`]。
+    pub fn set_cloud_clock(&mut self, world: f64, fresh: bool) {
+        self.cloud_clock.set(world, fresh);
+    }
 }
 
 pub(super) struct Grains(Buffer);
@@ -82,7 +116,7 @@ impl Grains {
     }
 
     /// `origin` 是渲染原点，单位 4096 格。
-    pub fn write(&self, queue: &Queue, origin: [i32; 2], seconds: f32) {
+    pub fn write(&self, queue: &Queue, origin: [i32; 2], seconds: f64) {
         queue.write_buffer(&self.0, 0, bytemuck::cast_slice(&lines(origin, seconds)));
     }
 
@@ -94,6 +128,20 @@ impl Grains {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn clouds_start_from_the_world_clock_and_never_jump() {
+        let mut c = Clock::default();
+        assert_eq!(c.start(5.), 0.);
+        c.set(1000., false);
+        assert_eq!(c.start(10.) + 10., 1000.);
+        // 之后世界时钟被校过，云不跟着跳。
+        c.set(5000., false);
+        assert_eq!(c.start(20.) + 20., 1010.);
+        // 进了另一个世界。
+        c.set(300., true);
+        assert_eq!(c.start(30.) + 30., 300.);
+    }
 
     const SHADER: &str = include_str!("../shaders/clouds.wgsl");
 

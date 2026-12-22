@@ -21,7 +21,9 @@ fn cloud_glow(depth: f32, c: f32) -> f32 {
     var reach = 1.;
     var sharp = 1.;
     // 太阳低时光从侧面进来，要横穿整团云，散射几次也钻不透，背光那半边沉下去，云才有厚度。
-    let fade = mix(0.33, 0.44, (1. - smoothstep(0.10, 0.45, g.sun.y)) * (1. - day.cloud.w));
+    let low = mix(0.33, 0.44, (1. - smoothstep(0.10, 0.45, g.sun.y)) * (1. - day.cloud.w));
+    // 月光弱，眼睛分不出云里的深浅；照太阳的算法，云心会比夜空还黑，像贴上去的剪影。
+    let fade = mix(low, 0.18, day.moon_light.w * (1. - day.cloud.w));
     for (var k = 0; k < 4; k++) {
         // 向前的一瓣给出对着太阳的亮边，向后的一瓣让背着太阳的云不发黑。
         let phase = mix(lobe(c, -0.35 * sharp), min(lobe(c, 0.82 * sharp), 9.), 0.55);
@@ -39,11 +41,15 @@ fn flatness() -> f32 { return (1. - smoothstep(0.30, 0.62, day.weather.y)) * (1.
 // 低云在平面上一点有多厚，0 没有。晴天是散开的团块；阴天连成片但留着薄处和缝，
 // 日光从那里漏下来；雷雨时缝也合上。
 fn mass_cover(p: vec2<f32>) -> f32 {
-    let a = flat_grain(GRAIN_MASS_WIDE, p, 0.3).r;
     let b = flat_grain(GRAIN_MASS_SMALL, p, 0.7).r;
     // 再揉一层细的，团块才不是圆的。
     let c = flat_grain(GRAIN_MASS_EDGE, p, 0.1).r;
-    let n = a * 0.44 + b * 0.38 + c * 0.18;
+    // 大的轮廓只取用得上的那种：阴雨天和积云多的日子没有长条，不多取一次。
+    let banded = flatness();
+    var n = 0.;
+    if banded < 1. { n = (flat_grain(GRAIN_MASS_WIDE, p, 0.3).r * 0.44 + b * 0.38 + c * 0.18) * (1. - banded); }
+    // 又低又长的云顺着风连成一条条，越近地平线叠得越密。
+    if banded > 0. { n += (flat_grain(GRAIN_MASS_BAND, p, 0.45).r * 0.62 + b * 0.22 + c * 0.16) * banded; }
     let grey = day.cloud.w;
     let storm = day.weather.x;
     // 晴天有多少积云天天不同。
@@ -57,7 +63,9 @@ fn heap(p: vec3<f32>, cover: f32, stride: f32) -> f32 {
     let h = (p.y - CLOUD_LOW) / (MASS_TOP - CLOUD_LOW);
     // 中间一大片一样高，只在边上矮下去，云顶才是一堆圆包而不是尖的。
     let top = mix(0.12, 1., smoothstep(0.05, 0.75, cover) * (0.55 + 0.45 * cover)) * mix(1., 0.42, flatness());
-    let shape = sqrt(cover) * smoothstep(0., 0.04, h) * (1. - smoothstep(top * 0.35, top, h));
+    // 云底中间平，边上收上去；一刀切平的话，头顶的云会露出笔直的硬边。
+    let foot = 0.12 * (1. - cover) * (1. - day.cloud.w);
+    let shape = sqrt(cover) * smoothstep(foot, foot + 0.05, h) * (1. - smoothstep(top * 0.35, top, h));
     if shape <= 0.02 { return 0.; }
     let body = deep_grain(GRAIN_HEAP, p, 210.).r;
     let solid = body - (1. - shape) * 0.9;
@@ -193,10 +201,10 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
     let far = span.y;
     if far <= near || near > 16000. { return high; }
     // 阴天的云底晒不到天光，偏暗偏蓝。
-    let below = (sky_on(vec3(0., -1., 0.)) * 0.7 + above * 0.3) * mix(vec3(1.), 0.40 * mix(overcast_tint(), overcast_tint() * overcast_tint(), 0.8), day.cloud.w);
+    let below = (sky_on(vec3(0., -1., 0.)) * 0.7 + above * 0.3) * mix(vec3(1.), 0.66 * mix(overcast_tint(), overcast_tint() * overcast_tint(), 0.8), day.cloud.w);
     // 阴天只有太阳附近的云透亮，离得远的沉下去。太阳低时光从侧面钻进云底，亮的一片更宽。
     let wide = under_clouds();
-    let sun = cloud_sun() * mix(1., 0.13 + 0.09 * wide + mix(2.7, 3.8, wide) * pow(smoothstep(0.4 - 0.4 * wide, 1., c), 2.6), day.cloud.w);
+    let sun = cloud_sun() * mix(1., 0.22 + 0.15 * wide + mix(3.6, 5.2, wide) * pow(smoothstep(0.4 - 0.4 * wide, 1., c), 2.6), day.cloud.w);
     // 从云里往外看时，近处走得密、远处走得疏。
     let bend = over * exp(-near / 400.);
     let reach = cloud_reach(at.y);

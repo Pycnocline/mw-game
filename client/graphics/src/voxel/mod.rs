@@ -167,6 +167,7 @@ pub struct VoxelRenderer {
     pub fog: [f32; 2],
     /// Optional sky override derived from the authoritative environment snapshot.
     pub sky_override: Option<SkyState>,
+    cloud_clock: clouds::Clock,
     rain: rain::Rain,
     energy: energy::Energy,
     plumes: plume::Plumes,
@@ -267,6 +268,7 @@ impl VoxelRenderer {
             fog: [90., 150.],
             hand_lamp: [0.; 4],
             sky_override: None,
+            cloud_clock: Default::default(),
             rain: rain::Rain::default(),
             energy: Default::default(),
             plumes: Default::default(),

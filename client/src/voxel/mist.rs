@@ -45,7 +45,7 @@ impl Mist {
         let (wet, storm) = (sky.overcast.clamp(0., 1.), sky.storm.clamp(0., 1.));
         Self {
             even: 0.0004 + 0.0016 * wet + 0.0012 * storm,
-            low: 0.0010 + 0.0055 * morning + 0.0014 * evening + 0.0016 * night + 0.0014 * wet,
+            low: 0.0010 + 0.0105 * morning + 0.0014 * evening + 0.0016 * night + 0.0014 * wet,
             floor: FLOOR,
             depth: 13. + 9. * wet,
             haze: (MORNING_HAZE * morning).max(DUSTY_HAZE * dusty) * (1. - wet) + 0.0022 * wet,
@@ -58,7 +58,7 @@ impl Mist {
     /// 日光穿过晨霾后偏金，乘到直射光上。霾把影子冲淡了，受光的一面要更亮才拉得开。
     /// 雨天的霾不带颜色。
     pub fn gilded(&self, light: Vec3) -> Vec3 {
-        light * Vec3::new(1.46, 1.26, 0.92).powf(self.gold)
+        light * Vec3::new(1.46, 1.28, 1.04).powf(self.gold)
     }
 
     /// 高度 `y` 处每格挡掉的光。着色器里有同一条公式。

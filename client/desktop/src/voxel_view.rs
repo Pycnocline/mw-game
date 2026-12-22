@@ -230,6 +230,7 @@ impl WeatherView {
         if precipitation_near(game, eye) != Precipitation::Rain {
             goal.wet = 0.;
         }
+        let fresh = self.now.is_none();
         let now = self.now.map_or(goal, |w| w.toward(goal, dt));
         self.now = Some(now);
         if now.rain > 0. {
@@ -249,6 +250,7 @@ impl WeatherView {
         }
         if let Some((voxels, _)) = gpu.voxels() {
             voxels.sky_override = Some(SkyState::with_weather(&env, now));
+            voxels.set_cloud_clock(env.sim_ms as f64 / 1000., fresh);
             let rain = if self.dry { 0. } else { now.rain };
             voxels.set_rain(rain, &self.cover, eye.y);
         }

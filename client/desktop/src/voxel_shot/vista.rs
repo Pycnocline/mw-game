@@ -196,9 +196,14 @@ pub fn shoot(
     for _ in 0..RAIN_WARM {
         weather.update(&mut gpu, &game, eye, 0.);
     }
-    if let Some(sky) = gpu.voxels().and_then(|(v, _)| v.sky_override.as_mut()) {
-        let [dust, heaps, veils] = at.mood;
-        sky.mood = Mood { dust, heaps, veils };
+    if let Some((voxels, _)) = gpu.voxels() {
+        // 哪一片云在头顶是机位的一部分，不随存档走过的时间变。
+        let clouds = std::env::var("MW_CLOUDS").ok().and_then(|v| v.parse().ok());
+        voxels.set_cloud_clock(clouds.unwrap_or(at.clouds), true);
+        if let Some(sky) = voxels.sky_override.as_mut() {
+            let [dust, heaps, veils] = at.mood;
+            sky.mood = Mood { dust, heaps, veils };
+        }
     }
     view::set_submerged(&mut gpu, &game, eye);
     view::set_spectacles(&mut gpu, &game, 0.);

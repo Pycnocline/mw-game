@@ -124,6 +124,9 @@ const CLOUD_LEAK = 0.28;
 // 光柱落在地面景物前面时另乘的颜色。
 const VALLEY_SHAFT = vec3(1.5, 1.15, 0.9);
 
+// 晨霾比照着它的日光暗这么多，树影和远坡才分得出层次。
+const MORNING_DIM = 0.6;
+
 // 只留亮度，换成微微偏暖的白。
 fn milk(c: vec3<f32>, part: f32) -> vec3<f32> {
     return mix(c, dot(c, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.06, 1., 0.93), part);
@@ -142,14 +145,15 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
     let lit = mix(1.15, 1.9, under_clouds() * smoothstep(0.3, 1., c));
     // 雨雾里的光弹了许多次，比云的青灰更中性；天空那边仍是云的颜色。
     let veil = overcast_tint();
-    let milky = 0.5 * day.cloud.w * (1. - open);
-    let tone = sky * mix(vec3(1.), lit * veil, day.cloud.w);
+    let milky = max(0.5 * day.cloud.w * (1. - open), 0.45 * warm);
+    let calm = mix(1., MORNING_DIM, warm);
+    let tone = sky * calm * mix(vec3(1.), lit * veil, day.cloud.w);
     // 山影里只剩那一侧天空的平均亮度，太阳周围最亮的那一块不算。
     let side = min(sky_on(normalize(vec3(dir.x, max(dir.y, 0.3), dir.z))), ahead);
     // 对着光看雾最亮。
     let phase = 0.25 * mix(lobe(c, -0.1), min(lobe(c, 0.76), mix(mix(3.5, 2., day.haze.z), 14., day.cloud.w)), 0.55);
     return AirGlow(milk(mix(level, ahead, 0.6) * tone, milky), milk(mix(level, side, 0.6) * tone, milky),
-        through_grey(day.main_light.rgb) * phase * mix(0.4, 1., day.haze.w));
+        through_grey(day.main_light.rgb) * phase * calm * mix(0.4, 1., day.haze.w));
 }
 
 // 这条视线上的雾平均有多亮。

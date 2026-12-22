@@ -29,16 +29,29 @@ fn ahead_of(depth: f32) -> f32 {
     return vec4(vec2(f32((k << 1u) & 2u), f32(k & 2u)) * 2. - 1., 1., 1.);
 }
 
-// 太阳低又全阴时光是一片灰黄，透光的草叶看着也发灰；不透光的草坪只收一点。太阳高的雨天仍是鲜绿。
+// 湿草坪逆光那条亮带有多亮。
+const DEW_SHINE = 2.2;
+// 太阳低又全阴时，草坪的底色乘上它。
+const LAWN_LIFT = vec3(0.9, 1.5, 1.3);
+
+// 太阳低又全阴时光是一片灰黄，透光的草叶看着也发灰；不透光的草坪反过来补一点绿。太阳高的雨天仍是鲜绿。
 fn dulled(c: vec3<f32>, thin: f32) -> vec3<f32> {
-    let dim = select(0.1, 0.6, thin > 0.) * day.cloud.w * (1. - smoothstep(0.36, 0.58, g.sun.y)) * greenness(c);
-    return mix(c, dot(c, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.05, 0.99, 0.85), dim);
+    let low = day.cloud.w * (1. - smoothstep(0.36, 0.58, g.sun.y)) * greenness(c);
+    // 草坪没有透光的亮尖，全靠底色显绿，不补就被灰黄的光染成泥。
+    if thin <= 0. { return c * mix(vec3(1.), LAWN_LIFT, low); }
+    return mix(c, dot(c, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.05, 0.99, 0.85), 0.6 * low);
 }
 
 // 草坪和苔藓的面是无数竖着的细叶，湿了也一样：低着看不会像石板那样映出一片天。积水除外。
 fn turfy(s: Skin) -> f32 {
     if s.thin > 0. { return 0.; }
     return greenness(s.albedo) * smoothstep(0.45, 0.65, s.rough) * (1. - s.metal);
+}
+
+// 湿草坪逆着低太阳看，光穿过挂水的叶尖，整片发亮，被草影一道道切断；太阳高或顺着光时看不见。
+fn dewy(v: vec3<f32>) -> f32 {
+    let facing = max(-dot(v.xz, g.sun.xz), 0.);
+    return DEW_SHINE * facing * facing * (1. - smoothstep(0.3, 0.5, g.sun.y));
 }
 
 @fragment fn light_fs(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
@@ -79,7 +92,9 @@ fn turfy(s: Skin) -> f32 {
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。
     let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, select(0.25, 0.5, lit.w > 0.)) * shape.a;
     if sun.r + sun.b > 1e-5 && (dot(face, g.sun.xyz) > 0. || lit.w > 0.) {
-        c += material_direct(skin, v, g.sun.xyz, sun * sunlit(shadow_place(world, face), world) * ground_shade(world));
+        let beam = sun * sunlit(shadow_place(world, face), world) * ground_shade(world);
+        c += material_direct(skin, v, g.sun.xyz, beam);
+        c += beam * skin.albedo * (dewy(v) * turf * min(mat.w * 2., 1.) / 3.14159);
     }
     c += lamps.light * ao;
     c += skin.albedo * held_light(world, skin.n, lit.y) * ao;

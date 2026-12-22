@@ -18,6 +18,8 @@ pub struct View {
     pub dry: bool,
     /// 这一天的天色：尘、积云、高云各有多少，0..=1，含义见客户端的 `Mood`。
     pub mood: [f32; 3],
+    /// 云从世界开始飘了多少秒，决定头顶是哪一片云。
+    pub clouds: f64,
     /// 看全这处景观需要的水平和竖直视距，区块数。
     pub chunks: (i32, i32),
 }
@@ -27,7 +29,7 @@ impl Vista {
     pub fn view(self) -> View {
         // 眼睛离地高度、偏右多少度、俯仰、时刻、天气、视距。
         let (lift, right, pitch, hours, weather, chunks) = match self {
-            Vista::LampRoom => (0.6, 0., 13., 18.3, "clear", (20, 3)),
+            Vista::LampRoom => (0.6, 0., 13., 18.36, "clear", (20, 3)),
             Vista::LanternPond => (0., 8., -2., 16.6, "rain", (12, 3)),
             Vista::GoldenVillage => (1.62, 3., 6., 17.6, "clear", (32, 6)),
             Vista::RedHeadland => (1.62, 6., -3., 17.5, "clear", (24, 4)),
@@ -58,6 +60,12 @@ impl Vista {
             weather,
             dry: matches!(self, Vista::LanternPond | Vista::DawnMeadow),
             mood,
+            // 灯笼池塘换一片云：太阳正从云缝里露出来，不和另外两处雨天同一片天。
+            clouds: if self == Vista::LanternPond {
+                2100.
+            } else {
+                0.
+            },
             chunks,
         }
     }

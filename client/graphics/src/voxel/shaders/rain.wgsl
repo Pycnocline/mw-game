@@ -1,7 +1,7 @@
 // 雨丝、雪花和落地的水花。没有顶点缓冲：每个实例按编号取哈希，在相机周围的一个盒子里循环下落。
 // 前面拼接 frame.wgsl。
 struct Rain {
-    info: vec4<f32>,                  // x 雨的大小 0..1，yz 风把雨丝吹斜的比例
+    info: vec4<f32>,                  // x 雨的大小 0..1，yz 风把雨丝吹斜的比例，w 雨丝有多粗，1 为平常
     cover: array<vec4<f32>, 256>,     // 各列露天的最低高度，见 mw-scene 的 rain.rs
     snow: array<vec4<u32>, 8>,        // 每行一个字，第 x 位表示该列下雪
 }
@@ -68,10 +68,11 @@ fn rain_vs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Dr
     let toward = p - eye;
     let far = length(toward.xz);
     // 至少约一个像素宽，细过它就改为变淡，远处不闪。
-    let wide = max(HALF_WIDTH, length(toward) * 0.0007);
+    let thin = HALF_WIDTH * rain.info.w;
+    let wide = max(thin, length(toward) * 0.0007);
     let side = normalize(cross(toward, slant));
     let at = p + slant * along * LENGTH + side * (corner.x * 2. - 1.) * wide;
-    let fade = smoothstep(0.5, 1.6, far) * (1. - smoothstep(8., 12., far)) * HALF_WIDTH / wide;
+    let fade = smoothstep(0.5, 1.6, far) * (1. - smoothstep(8., 12., far)) * thin / wide;
     return Drop(on_film(at), vec2(corner.x * 2. - 1., along), fade, 0.);
 }
 
