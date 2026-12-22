@@ -154,11 +154,11 @@ class Surfaces(unittest.TestCase):
         for key in ("base:furnace", "base:vault_lamp_lit", "base:stone"):
             self.assertNotIn("emission", BLOCKS[key])
 
-    def test_cloth_soaks_up_rain(self):
+    def test_cloth_and_sand_soak_up_rain(self):
         cloth = {k for k in BLOCKS if k.startswith(("base:carpet_", "base:cloth_"))}
         self.assertEqual(len(cloth), 16)
         soaked = {k for k, b in BLOCKS.items() if b.get("soaks")}
-        self.assertEqual(soaked, cloth | {"base:bed", "base:curtain", "base:curtain_open"})
+        self.assertEqual(soaked, cloth | {"base:bed", "base:curtain", "base:curtain_open", "base:sand", "base:red_sand"})
 
     def test_the_checker_rejects_bad_maps(self):
         with tempfile.TemporaryDirectory() as tmp:

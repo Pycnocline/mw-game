@@ -19845,7 +19845,8 @@
       "faces": {
         "all": "red_sand"
       },
-      "model": "faces"
+      "model": "faces",
+      "soaks": true
     },
     "base:reed": {
       "model": "cross",
@@ -21225,7 +21226,8 @@
       "faces": {
         "all": "sand"
       },
-      "model": "faces"
+      "model": "faces",
+      "soaks": true
     },
     "base:sandstone": {
       "faces": {

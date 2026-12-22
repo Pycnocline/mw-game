@@ -31,10 +31,8 @@ def sandstone():
         band = (y // 3) % 3  # horizontal bands: dark, mid, light
         for x in range(TILE):
             v = 0.28 + 0.22 * band + (fbm(x, y, 606) - 0.5) * 0.35
-            img.putpixel((x, y), pick(SAND, v))
-        if y % 3 == 0:
-            for x in range(0, TILE, 2):
-                img.putpixel((x, y), SAND[0 if band == 0 else 1])
+            bedding = 0.16 if y % 3 == 0 else 0  # one whole darker row; a dashed one looked like saw teeth in low sun
+            img.putpixel((x, y), pick(SAND, v - bedding))
     return img
 
 

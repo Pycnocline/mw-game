@@ -24,9 +24,7 @@ def strata(size):
     sa = Grid(size, 605)
     for x, y, xd, yd in sa.each():
         band = int(yd // 3) % 3
-        v = 0.28 + 0.22 * band + (sa.fbm(x, y, xd, yd, 606) - 0.5) * 0.35
-        if yd % 3 < 0.6 and int(xd) % 2 == 0:
-            v = 0.0 if band == 0 else 0.2
+        v = 0.28 + 0.22 * band + (sa.fbm(x, y, xd, yd, 606) - 0.5) * 0.35 - (0.16 if yd % 3 < 0.6 else 0)
         sa.img.putpixel((x, y), pick(SAND, v))
     pf = _base(size, FROZEN, 607, -0.02, 1.1)
     for x, y, xd, yd in pf.each():

@@ -1,7 +1,7 @@
 """Surfaces, wood, leaves and flowers of the added biomes, at any tile size.
 Every pixel samples continuous noise in 16-unit design space (see `pack_terrain_hd`).
 Grass tops carry their own color (no climate tint), so each biome reads apart."""
-from pack_palette import RAMPS, h, muted, pick, ramp, vnoise_f
+from pack_palette import RAMPS, even_wood, h, muted, pick, ramp, vnoise_f
 from pack_terrain_hd import Grid
 
 # Grass tops, darkest to lightest.
@@ -61,14 +61,15 @@ def _leaves(size, colors, gap, seed):
 
 def _redwood_log(size):
     side, top = Grid(size, 741), Grid(size, 742)
+    bark = even_wood(REDWOOD)
     for x, y, xd, yd in side.each():
         ridge = (xd + vnoise_f(xd, yd, 743, 5) * 2) % 4
         v = (0.15 if ridge < 1 else 0.55 if ridge < 2.5 else 0.75) + h(int(xd), int(yd // 3), 744) * 0.2
-        side.img.putpixel((x, y), pick(REDWOOD, v))
+        side.img.putpixel((x, y), pick(bark, v))
     for x, y, xd, yd in top.each():
         d = max(abs(xd - 8), abs(yd - 8))
         ring = 0.55 if int(d) % 3 else 0.25
-        top.img.putpixel((x, y), pick(REDWOOD if d > 6 else RAMPS["wood"], ring + h(x, y, 745) * 0.2))
+        top.img.putpixel((x, y), pick(bark if d > 6 else RAMPS["wood"], ring + h(x, y, 745) * 0.2))
     return side.img, top.img
 
 

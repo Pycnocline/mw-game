@@ -30,7 +30,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"(red_|casting_)?sand", ripples(12, 30)),
     (r"vacuum_dust", drifts(12, 24, glint=0)),
     (r"concrete|terracotta|dye_[a-z]+", drifts(8, 44, glint=0)),
-    (r"sandstone", grain(26, 36)),
+    (r"sandstone", grain(10, 36)),
     (r"sponge", grain(60, 20, 3)),
     (r"snow|biome_surface_snow_ridge", drifts(18, 80)),
     (r"grass_top|grass_side_overlay|biome_surface_[a-z_]+", grain(14, 44)),
@@ -80,7 +80,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"deco_crystal_block|vault_(crystal|prism)_[a-z]+|specialty_red_crystal", grain(24, 225, 3)),
     # plants
     (r"leaves(_[a-z_]+)?|petals(_more)?_clump", grain(56, 84)),
-    (r"log(_[a-z]+)?_side|harmony_wood_log_side|cactus_side", grain(42, 28, 3)),
+    (r"log(_[a-z]+)?_side|harmony_wood_log_side|cactus_side", grain(24, 28, 3)),
     (r"log(_[a-z]+)?_top|harmony_wood_log_end|cactus_top", grain(30, 52, 3)),
     (r"wild_hive(_[a-z]+)?_(front|side)", grain(40, 90)),
     (r"glow_fern|spore_bulb|specialty_deep_glow_lichen|specialty_far_slag_bloom", glowing(60)),

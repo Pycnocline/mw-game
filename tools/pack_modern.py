@@ -126,7 +126,7 @@ def fringe(size, t):
 def bark(size, t):
     def f(x, y):
         k = int(x) % 8
-        return mix(t[2], t[0], 0.6) if k == 7 else mix(t[2], t[4], 0.5) if k == 0 else mix(t[2], t[1], 0.5 * _patch(x, y, 51))
+        return mix(t[2], t[0], 0.4) if k == 7 else mix(t[2], t[4], 0.5) if k == 0 else mix(t[2], t[1], 0.5 * _patch(x, y, 51))
     return _tile(size, f)
 
 

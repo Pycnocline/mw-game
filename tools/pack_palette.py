@@ -118,6 +118,16 @@ def pick(colors, v, shift=0):
     return colors[max(0, min(len(colors) - 1, i))]
 
 
+def even_wood(colors):
+    """Wood with its darks pulled toward the middle tone. Lighting already darkens grooves and seams;
+    painting them in the darkest tone as well turned them black indoors."""
+    middle = len(colors) // 2
+
+    def raised(color):
+        return tuple(round(a * 0.55 + b * 0.45) for a, b in zip(color, colors[middle]))
+    return [raised(color) for color in colors[:middle]] + list(colors[middle:])
+
+
 def new_tile(height=TILE):
     from PIL import Image
     return Image.new("RGBA", (TILE, height), (0, 0, 0, 0))

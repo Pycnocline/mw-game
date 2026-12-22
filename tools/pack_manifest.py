@@ -68,7 +68,7 @@ def cube(name, **extra):
 def blocks():
     b = {
         "stone": cube("stone"), "rock": cube("stone"), "basalt": cube("basalt"),
-        "rubble": cube("rubble"), "dirt": cube("dirt"), "sand": cube("sand"),
+        "rubble": cube("rubble"), "dirt": cube("dirt"), "sand": cube("sand") | {"soaks": True},
         "gravel": cube("gravel"), "snow": cube("snow"), "planks": cube("planks"),
         "copper_block": cube("copper_block"), "iron_block": cube("iron_block"), "coal_block": cube("coal_block"),
         "cobble": cube("rubble"),
@@ -86,7 +86,7 @@ def blocks():
         b["ore_" + ore] = cube("ore_" + ore)
     for i in range(5):
         b[f"ore_root_{i}"] = {**cube(f"ore_root_{i}"), "light": {"level": 3, "color": "#ffb25a"}}
-    b.update({"bedrock": cube("bedrock"), "red_sand": cube("red_sand"), "panel": cube("plate"),
+    b.update({"bedrock": cube("bedrock"), "red_sand": cube("red_sand") | {"soaks": True}, "panel": cube("plate"),
               "glass": {"model": "faces", "render": "cutout", "faces": {"all": "glass"}}})
     for n in ("red_crystal", "resin_vine", "frost_moss"):
         b["specialty_" + n] = {"model": "cross", "render": "cutout", "texture": "specialty_" + n}
