@@ -54,6 +54,7 @@ pub struct SiteHost {
     pub(crate) rain_watches: Vec<crate::world_pump::RainWatch>,
     pub(crate) raining: bool,
     pub(crate) stocks: Vec<crate::site_stock::StockWatch>,
+    pub(crate) powers: Vec<crate::site_power::PowerWatch>,
     pub(crate) trays: std::collections::BTreeMap<BlockPos, crate::site_stock::Shelf>,
     pub(crate) spilled: Vec<mw_machine::Dropped>,
 }
@@ -101,6 +102,7 @@ impl SiteHost {
             rain_watches: Vec::new(),
             raining: false,
             stocks: Vec::new(),
+            powers: Vec::new(),
             trays: Default::default(),
             spilled: Vec::new(),
         })

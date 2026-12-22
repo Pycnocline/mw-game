@@ -1,8 +1,9 @@
 //! 站点模块（存储终端、注谐台、仪式祭台、熬釜、蒸馏器、研究台、谐质网络）与各自绑定的方块名，供站点宿主装入。
 
 use crate::{
-    BrewCauldron, EssenceNet, HerbDistillery, InfusionTable, RiteAltar, SlowTransmuter,
-    TeamResearch, ALTAR_ID, BREW_ID, DISTILL_ID, RESEARCH_ID, STORE_ID, TABLE_ID, TRANSMUTE_ID,
+    BrewCauldron, EssenceFurnace, EssenceNet, HerbDistillery, InfusionTable, RiteAltar,
+    SlowTransmuter, TeamResearch, ALTAR_ID, BREW_ID, DISTILL_ID, FURNACE_ID, RESEARCH_ID, STORE_ID,
+    TABLE_ID, TRANSMUTE_ID,
 };
 use mw_runtime::{BuildError, Builder, Module};
 
@@ -21,6 +22,9 @@ impl Module for ResearchSiteModule {
 
 /// 一级与二级注谐台方块。
 pub const TABLE_BLOCKS: [&str; 2] = ["base:infusion_table_t1", "base:infusion_table_t2"];
+
+/// 析谐炉方块。
+pub const FURNACE_BLOCK: &str = "base:essence_furnace";
 
 /// 研究台方块。
 pub const RESEARCH_BLOCK: &str = "base:research_desk";
@@ -165,5 +169,19 @@ impl Module for ResearchDeskModule {
         reg.kind("block");
         reg.ids("block", [RESEARCH_BLOCK.to_owned()])?;
         b.system(TeamResearch::default())
+    }
+}
+
+/// 析谐炉站点模块，供站点宿主装入。
+pub struct FurnaceModule;
+impl Module for FurnaceModule {
+    fn id(&self) -> &'static str {
+        FURNACE_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let reg = b.registry();
+        reg.kind("block");
+        reg.ids("block", [FURNACE_BLOCK.to_owned()])?;
+        b.system(mw_runtime::sites::Sites::<EssenceFurnace>::new(b.seed()))
     }
 }

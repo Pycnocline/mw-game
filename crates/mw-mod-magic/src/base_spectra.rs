@@ -1,6 +1,18 @@
 //! 基础材料手工指定的谐谱（设计 essence-research.md：每种不超过 3 项，总量不超过 8）。
 //! 暂定值，待平衡；加工品按配方推导的谐谱还没接。键是物品标识去掉 `base:` 前缀。
 
+use mw_magic::{Essence, Spectrum};
+
+/// 物品（不带 `base:`）的基础谐谱；没有登记的为 `None`。
+pub(crate) fn base_spectrum(item: &str) -> Option<Spectrum> {
+    let (_, parts) = BASE_SPECTRA.iter().find(|(k, _)| *k == item)?;
+    let mut s = Spectrum::default();
+    for (e, n) in *parts {
+        s[Essence::from_key(e)?] = *n;
+    }
+    Some(s)
+}
+
 pub(crate) const BASE_SPECTRA: &[(&str, &[(&str, u32)])] = &[
     ("stone", &[("rigid", 4)]),
     ("cobble", &[("rigid", 4), ("silt", 1)]),

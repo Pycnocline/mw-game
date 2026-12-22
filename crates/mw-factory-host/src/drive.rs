@@ -143,6 +143,7 @@ impl FactoryState {
             wells.settle_to(target);
         }
         self.sync_camera_loads();
+        self.sync_site_loads();
         let before = self.industry.now_ms();
         self.industry.advance_shop_scheduled(dt_ms, pool, phase)?;
         self.plant.advance(dt_ms);
@@ -153,6 +154,7 @@ impl FactoryState {
             sites.collect(self.industry.shop.items());
         }
         self.apply_camera_power(before)?;
+        self.apply_site_power()?;
         self.thermal.step_racks(target);
         Ok(())
     }

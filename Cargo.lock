@@ -1635,6 +1635,7 @@ dependencies = [
  "mw-expedition",
  "mw-items",
  "mw-machine",
+ "mw-magic",
  "mw-mod-automation",
  "mw-mod-blocks",
  "mw-mod-camera",

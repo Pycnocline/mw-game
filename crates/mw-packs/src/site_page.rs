@@ -103,7 +103,9 @@ pub fn has_site_page(block: &str) -> bool {
         #[cfg(feature = "magic")]
         mw_mod_magic::RESEARCH_BLOCK => true,
         #[cfg(feature = "magic")]
-        mw_mod_magic::BREW_BLOCK | mw_mod_magic::DISTILL_BLOCK => true,
+        mw_mod_magic::BREW_BLOCK | mw_mod_magic::DISTILL_BLOCK | mw_mod_magic::FURNACE_BLOCK => {
+            true
+        }
         #[cfg(feature = "plant")]
         b if plant::is_block(b) => true,
         #[cfg(feature = "magic")]

@@ -1,7 +1,8 @@
 //! 魔法站点页：熬釜与药草蒸馏器。原料按钮从背包里放入，成品经出货盘取出。
 
 use super::{SiteAction, SitePage, SiteValue};
-use mw_mod_magic::{BrewView, DistillView, BREW_ID, DISTILL_ID};
+use mw_magic::Essence;
+use mw_mod_magic::{BrewView, DistillView, FurnaceView, BREW_ID, DISTILL_ID};
 use mw_runtime::sites::SiteViews;
 use mw_runtime::{BlockPos, World};
 use std::borrow::Cow;
@@ -35,6 +36,11 @@ pub(super) fn describe(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
     if let Some((_, views)) = sim.snapshot::<SiteViews<BrewView>>() {
         if let Some(view) = views.get(&pos) {
             return Some(brew(view));
+        }
+    }
+    if let Some((_, views)) = sim.snapshot::<SiteViews<FurnaceView>>() {
+        if let Some(view) = views.get(&pos) {
+            return Some(furnace(view));
         }
     }
     let (_, views) = sim.snapshot::<SiteViews<DistillView>>()?;
@@ -111,5 +117,48 @@ fn still(view: &DistillView) -> SitePage {
             act("start", DISTILL_ID, "start", ""),
             power,
         ],
+    }
+}
+
+/// 页面上可直接放入的原料：合起来覆盖全部基础谐质。
+const FEED: [&str; 8] = [
+    "stone",
+    "coal",
+    "log",
+    "sand",
+    "bone",
+    "quartz",
+    "iron_ore",
+    "iron_ingot",
+];
+
+fn furnace(view: &FurnaceView) -> SitePage {
+    let state = match (view.left_ms, view.waiting) {
+        (Some(_), _) if view.powered => "running",
+        (Some(_), _) => "no_power",
+        (None, Some(_)) => "full",
+        (None, None) => "idle",
+    };
+    let mut rows: Rows = vec![("furnace".into(), SiteValue::Key(state.into()))];
+    if let Some((item, n)) = &view.input {
+        rows.push(("input_item".into(), SiteValue::Item(item.clone())));
+        rows.push(("input_count".into(), SiteValue::Text(n.to_string())));
+    }
+    if let Some(left) = view.left_ms {
+        rows.push((
+            "left_s".into(),
+            SiteValue::Text(left.div_ceil(1000).to_string()),
+        ));
+    }
+    for e in Essence::ALL {
+        if view.tanks[e] > 0 {
+            let value = format!("{} {}", e.key(), view.tanks[e]);
+            rows.push(("tank".into(), SiteValue::Text(value)));
+        }
+    }
+    SitePage {
+        kind: "furnace".into(),
+        rows,
+        actions: FEED.iter().map(|item| put(item, 1)).collect(),
     }
 }

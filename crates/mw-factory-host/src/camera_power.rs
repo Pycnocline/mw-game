@@ -35,10 +35,13 @@ fn lock(loads: &Shared) -> MutexGuard<'_, Vec<Load>> {
 pub(crate) struct CameraLoads {
     loads: Shared,
     installed: bool,
+    /// 端口序号从 `SEQ` 往下再错开这么多，几份登记表互不重号。
+    skip: u32,
 }
 
 struct Client {
     loads: Shared,
+    skip: u32,
 }
 
 impl PowerClient for Client {
@@ -55,7 +58,7 @@ impl PowerClient for Client {
                         node: l.node?,
                         tier: MAX_TIER,
                         width: 1,
-                        seq: SEQ - i as u32,
+                        seq: SEQ - self.skip - i as u32,
                     },
                     min_tier: 0,
                     demand: l.demand,
@@ -77,8 +80,24 @@ impl PowerClient for Client {
 }
 
 impl CameraLoads {
+    /// 另开一份登记表，端口序号错开 `skip`。
+    pub(crate) fn skipping(skip: u32) -> Self {
+        Self {
+            skip,
+            ..Self::default()
+        }
+    }
+
+    /// 已求解过的各位置是否分足。
+    pub(crate) fn results(&self) -> Vec<(BlockPos, bool)> {
+        lock(&self.loads)
+            .iter()
+            .filter_map(|l| Some((l.pos, l.powered?)))
+            .collect()
+    }
+
     /// 让申请表与现有探头和线缆布局一致。
-    fn sync(&mut self, factory: &mut Factory, want: Vec<(BlockPos, Power)>) {
+    pub(crate) fn sync(&mut self, factory: &mut Factory, want: Vec<(BlockPos, Power)>) {
         if !self.installed {
             if want.is_empty() {
                 return;
@@ -86,6 +105,7 @@ impl CameraLoads {
             self.installed = true;
             factory.plant.add_client(Box::new(Client {
                 loads: self.loads.clone(),
+                skip: self.skip,
             }));
         }
         let loads = want
@@ -127,10 +147,7 @@ impl FactoryState {
 
     /// 把本段求解结果喂给站点；`before` 是本段开始前的游戏时间。
     pub(crate) fn apply_camera_power(&mut self, before: u64) -> Result<(), String> {
-        let results: Vec<(BlockPos, bool)> = lock(&self.camera_loads.loads)
-            .iter()
-            .filter_map(|l| Some((l.pos, l.powered?)))
-            .collect();
+        let results = self.camera_loads.results();
         for (pos, on) in results {
             let Some(view) = self.camera_at(pos) else {
                 continue;
