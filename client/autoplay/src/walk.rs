@@ -54,6 +54,7 @@ impl Bot {
                 if self.filler().is_err() && self.chip() {
                     continue;
                 }
+                self.note_trap(aim);
                 return Err("找不到路".into());
             };
             // 原地打转，再算也是同一条路。
@@ -83,6 +84,21 @@ impl Bot {
             }
         }
         Ok(())
+    }
+
+    /// 一步都走不了时，把自己和身边的方块记下来。带 `*` 的是自己摆的。
+    fn note_trap(&mut self, aim: Vec3) {
+        let me = self.cell();
+        let mut around = Vec::new();
+        for y in [2, 1, 0, -1] {
+            for d in [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] {
+                let p = me.offset([d[0], y, d[1]]);
+                let own = self.mine.contains(&[p.x, p.y, p.z]);
+                around.push(format!("{}{}", self.name(p), if own { "*" } else { "" }));
+            }
+        }
+        self.diary
+            .note(format!("困在 {me:?}，想去 {aim:?}，从上到下：{around:?}"));
     }
 
     /// 从身边挖一块能垫脚的。

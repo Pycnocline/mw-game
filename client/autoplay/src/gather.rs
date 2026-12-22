@@ -12,6 +12,9 @@ use mw_world::{BlockId, BlockPos, BlockRegistry, MiningTool, ToolKind};
 /// 准星够得着的距离，留一点余地。
 const REACH: f32 = 4.6;
 
+/// 挖够以后，身边的矿最多再多带几个。
+const SPARE: u32 = 16;
+
 impl Bot {
     /// 背包里这一类最好的工具：等级高的优先。返回格号和参数。
     pub fn best_tool(&self, kind: ToolKind) -> Option<(usize, MiningTool)> {
@@ -187,7 +190,36 @@ impl Bot {
                 .push([at.x, at.z]);
             self.pick_up(item, had);
         }
+        self.dig_more(item, block, want + SPARE);
         Ok(())
+    }
+
+    /// 难得跑一趟，矿脉里身边还有就多带些走。挖不成就算了。
+    fn dig_more(&mut self, item: &str, block: BlockId, most: u32) {
+        let ore = |d: &mw_world::BlockDef| d.name.contains("ore_");
+        if !self.game.registry().def(block).is_some_and(ore) {
+            return;
+        }
+        while self.free(item) < most && !self.late() && !self.under_water() {
+            let from = self.feet();
+            let near = self.sense.known(&self.game, block, from, 1);
+            let Some(at) = near.first().copied() else {
+                return;
+            };
+            let rule = self.game.registry().harvest(block);
+            let armed = rule.is_none_or(|r| {
+                self.best_tool(r.kind)
+                    .is_some_and(|(_, t)| t.tier >= r.min_tier)
+            });
+            if !armed || (crate::path::mid(at) - from).length() > 6.0 {
+                return;
+            }
+            let had = self.have(item);
+            if self.reach(at).and_then(|()| self.break_cell(at)).is_err() {
+                return;
+            }
+            self.pick_up(item, had);
+        }
     }
 
     /// 走过去捡刚掉的东西。

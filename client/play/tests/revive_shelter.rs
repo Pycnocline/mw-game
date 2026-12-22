@@ -1,4 +1,4 @@
-//! 死后复活的一段时间里，守在旁边的敌怪不盯上玩家；过后照常追打。
+//! 死后复活时，守在旁边的敌怪消失；之后一段时间里新来的不盯上玩家，过后照常追打。
 
 #![cfg(feature = "combat")]
 
@@ -19,7 +19,7 @@ fn run(g: &mut VoxelGame, s: &mut Survival<'_>, input: &FrameInput, secs: f32) {
 }
 
 #[test]
-fn enemies_ignore_a_revived_player_for_a_minute_then_attack_again() {
+fn reviving_clears_the_campers_then_shelters_for_a_minute() {
     let cfg = StreamConfig {
         radius_h: 2,
         radius_v: 1,
@@ -76,8 +76,12 @@ fn enemies_ignore_a_revived_player_for_a_minute_then_attack_again() {
     g.frame_with(&FrameInput::default(), 0.016, &mut s);
     assert!(g.respawn());
     g.teleport(feet);
+    g.frame_with(&FrameInput::default(), 0.016, &mut s);
+    assert_eq!(g.active_actor_count(), 0, "守在复活点旁的怪没了");
+    g.spawn_actor_kind(MOB_WANDERER_KIND, at, Some(Residency::Ephemeral))
+        .unwrap();
     run(&mut g, &mut s, &FrameInput::default(), 20.0);
-    assert_eq!(g.vitals_view().health, full, "刚复活，怪不盯人");
+    assert_eq!(g.vitals_view().health, full, "刚复活，新来的怪不盯人");
     run(&mut g, &mut s, &FrameInput::default(), 50.0);
     assert!(g.vitals_view().health < full, "庇护过了照常追打");
 }

@@ -9,7 +9,7 @@ use crate::packs::combat_data::{
     MOB_KINDS, SHOCK_POWDER_ITEM,
 };
 use crate::packs::combat_look::look_lines;
-use crate::packs::combat_ops::{step_mob_ai, try_spawn_mob, ActorBook};
+use crate::packs::combat_ops::{clear_around, step_mob_ai, try_spawn_mob, ActorBook};
 use crate::packs::combat_sites;
 use mw_combat::tools_hostile_fauna_later::HOUND_MIN_STAGE;
 use mw_items::{Catalog, DataError, ItemRegistry};
@@ -19,7 +19,7 @@ use mw_mod_combat::host::{
 };
 use mw_runtime::local::Interval;
 use mw_runtime::{ActorPose, StateStore};
-use mw_sandbox::opening::{CALM_ARCHER_PERCENT, CALM_MS, REVIVE_SHELTER_MS};
+use mw_sandbox::opening::{CALM_ARCHER_PERCENT, CALM_MS, REVIVE_CLEAR_BLOCKS, REVIVE_SHELTER_MS};
 use mw_world::{BlockPos, World, WorldEvent};
 
 /// 构建一个默认的战斗玩法包实例。
@@ -230,6 +230,7 @@ impl GameplayPack for CombatPack {
         let (actor_id, damage) = match *event {
             PackEvent::Blasted { actor_id, damage } => (actor_id, damage),
             PackEvent::PlayerRevived => {
+                clear_around(ctx, REVIVE_CLEAR_BLOCKS);
                 let now = ctx.now_ms;
                 return self.core(ctx).player_revived(now, 0, REVIVE_SHELTER_MS);
             }

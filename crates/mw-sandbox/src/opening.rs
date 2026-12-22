@@ -14,6 +14,9 @@ pub const CALM_ARCHER_PERCENT: u32 = 5;
 /// 死后复活的这段时间里敌怪不盯上玩家（毫秒）；玩家先出手就提前结束。
 pub const REVIVE_SHELTER_MS: u64 = 60_000;
 
+/// 复活时，离复活点这么多格以内的敌怪直接消失，免得守着复活点一遍遍打死人。0 表示不清。
+pub const REVIVE_CLEAR_BLOCKS: f32 = 32.0;
+
 /// 出生点附近要有露头的矿：方块名和水平距离（格）。个别种子凑不齐时从前往后放宽，要紧的放后面。
 pub const NEAR_ORES: [(&str, i64); 2] = [("base:ore_copper", 192), ("base:ore_tin", 192)];
 
