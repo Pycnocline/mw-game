@@ -26,6 +26,7 @@ from vault_blocks_data import DYED_LINES
 from pack_parts import (MACHINES, VAULT_LINES, conduit_parts, machine_parts, slab_parts, tag_overlay,
                         templates as part_templates, vault_line_parts)
 from pack_tags import tags_json
+from pack_tech_blocks import tech_entries
 from pack_tubes import RADIUS, TIERS
 from pack_vault import vault_blocks
 from pack_vault_ae import ae_blocks
@@ -152,6 +153,7 @@ def blocks():
             # Higher tiers of a machine with its own art keep that face instead of the generic shell.
             b[key] = {"model": "faces", "faces": dict(b[family]["faces"])} if family else entry
     b.update(steam_blocks())  # steam-age tier 0/1 machines take the brass look over the shells
+    b.update(tech_entries(b))  # everything still on a borrowed shell gets its own look
     # Flowing fluid blocks (`base:<fluid>_flow1` .. `flow7`) look like their source.
     for fluid in ("water", "lava"):
         if fluid in b:
