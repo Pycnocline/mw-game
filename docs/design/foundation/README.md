@@ -28,6 +28,7 @@
 ## 实验与前沿技术
 
 - [前沿技术实验版](tech-lab.md)
+- [光影各档的帧时间预算](frame-budget.md)
 - [显卡体素网格](voxel-grid.md)
 
 ## 网络与电力
