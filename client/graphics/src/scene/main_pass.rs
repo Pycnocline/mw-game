@@ -44,7 +44,10 @@ impl Renderer {
             }
             v.draw_shadow(encoder, s.timer.as_ref());
             v.draw_lamps(encoder, frame.eye, s.timer.as_ref());
-            v.draw_clouds(&s.device, encoder, images.render);
+            v.fit_clouds(&s.device, images.render);
+            if !v.caps().deferred {
+                v.draw_clouds(encoder);
+            }
             v.draw_shade(encoder);
             v.draw_mirror(encoder);
             if let Some(t) = &s.timer {
@@ -113,6 +116,10 @@ impl Renderer {
             }
             if let Some(t) = timer {
                 t.mark(encoder, "opaque");
+            }
+            v.draw_clouds(encoder);
+            if let Some(t) = timer {
+                t.mark(encoder, "clouds");
             }
             if let Some(geometry) = v.geometry_inputs(inputs, depth) {
                 for (name, effect) in &mut self.effects {
