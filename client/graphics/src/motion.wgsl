@@ -1,5 +1,5 @@
 // 像素运动信息：每个像素的内容上一帧在哪。单位是整幅画面的宽高，指向上一帧，不含抖动。
-// 静态世界由深度反推，移动方块和动态模型按上一帧的顶点补画，半透明表面写进反应遮罩。
+// 静态世界由深度反推，移动方块、动态模型和会动的格子按上一帧的位置补画，半透明表面写进反应遮罩。
 struct Reprojection {
     world: mat4x4<f32>,   // 本帧裁剪坐标（深度先减一）→ 上一帧裁剪坐标
     sky: mat4x4<f32>,     // 同上，忽略视点平移
@@ -14,6 +14,9 @@ struct Reprojection {
 @group(0) @binding(0) var<uniform> r: Reprojection;
 @group(0) @binding(1) var depths: texture_depth_2d;
 @group(1) @binding(0) var<storage, read> origins: array<vec4<f32>>;
+// 区块所在格子的摆放，见 voxel/spaces.rs。静止世界的恒为单位矩阵。
+struct Space { now: mat4x4<f32>, was: mat4x4<f32> }
+@group(1) @binding(7) var<uniform> space: Space;
 
 // 物体一帧里移动超过这么多格，就当作前后不是同一个东西。
 const LEAP = 4.;
@@ -83,6 +86,15 @@ struct Cube {
     return moving(p, q, distance(p, q) > LEAP);
 }
 
+// 会动的格子里的方块。先后两次的摆放都在缓冲里，接不上的那一帧由渲染器跳过。
+@vertex fn carried(@location(0) pos: vec3<f32>, @location(1) a: vec4<u32>,
+                   @builtin(instance_index) inst: u32) -> Moving {
+    var p = vec4(pos + origins[inst].xyz, 1.);
+    // 岩浆这类不透明的液面同样低一些。
+    if ((a.w >> 2u) & 2u) != 0u { p.y -= 0.1; }
+    return moving((space.now * p).xyz, (space.was * p).xyz, false);
+}
+
 // 成批的部件：同一个顶点套本帧和上一帧的姿态。
 struct Part {
     @location(3) x: vec4<f32>,
@@ -112,7 +124,7 @@ struct Part {
     var p = pos + origins[inst].xyz;
     // 液面比方块顶低一些，与主着色器一致。
     if ((a.w >> 2u) & 2u) != 0u { p.y -= 0.1; }
-    return r.raster * vec4(p, 1.);
+    return r.raster * vec4((space.now * vec4(p, 1.)).xyz, 1.);
 }
 @fragment fn wary() -> Target {
     return Target(vec2(0.), vec4(TRANSLUCENT));

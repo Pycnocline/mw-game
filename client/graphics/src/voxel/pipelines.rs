@@ -18,6 +18,8 @@ pub(super) struct Built {
     pub origins: Buffer,
     pub origin_layout: BindGroupLayout,
     pub dynamic_origin_group: BindGroup,
+    /// 静止世界的摆放。
+    pub rest: Buffer,
     pub groups: [BindGroup; 3],
     pub tiles: TileArray,
     pub shadow: Option<Shadow>,
@@ -95,8 +97,10 @@ pub(super) fn build(
         mapped_at_creation: false,
     });
     queue.write_buffer(&dynamic_origin, 0, bytemuck::cast_slice(&[0.0f32; 4]));
-    let dynamic_origin_group =
-        super::gpu_buf::origin_bind_group(device, &origin_layout, &dynamic_origin);
+    let rest = super::spaces::place_buffer(device, queue);
+    let origin_group =
+        |origins| super::gpu_buf::origin_bind_group(device, &origin_layout, origins, &rest);
+    let dynamic_origin_group = origin_group(&dynamic_origin);
     let array = TileArray::new(device, queue, tiles);
     let heavens = Heavens::new(device);
     let mut first = vec![
@@ -130,14 +134,7 @@ pub(super) fn build(
                 },
             ],
         }),
-        device.create_bind_group(&BindGroupDescriptor {
-            label: None,
-            layout: &origin_layout,
-            entries: &[BindGroupEntry {
-                binding: 0,
-                resource: origins.as_entire_binding(),
-            }],
-        }),
+        origin_group(&origins),
     ];
     let layouts = Layouts::new(
         device,
@@ -160,25 +157,30 @@ pub(super) fn build(
         origins,
         origin_layout,
         dynamic_origin_group,
+        rest,
         groups,
         tiles: array,
         shadow,
     })
 }
 
-/// 区块原点缓冲的绑定布局。
+/// 区块原点缓冲和格子摆放的绑定布局。
 pub(crate) fn origin_layout(device: &Device) -> BindGroupLayout {
+    let entry = |binding, ty| BindGroupLayoutEntry {
+        binding,
+        visibility: ShaderStages::VERTEX,
+        ty: BindingType::Buffer {
+            ty,
+            has_dynamic_offset: false,
+            min_binding_size: None,
+        },
+        count: None,
+    };
     device.create_bind_group_layout(&BindGroupLayoutDescriptor {
         label: Some("chunk origins"),
-        entries: &[BindGroupLayoutEntry {
-            binding: 0,
-            visibility: ShaderStages::VERTEX,
-            ty: BindingType::Buffer {
-                ty: BufferBindingType::Storage { read_only: true },
-                has_dynamic_offset: false,
-                min_binding_size: None,
-            },
-            count: None,
-        }],
+        entries: &[
+            entry(0, BufferBindingType::Storage { read_only: true }),
+            entry(super::spaces::PLACE_BINDING, BufferBindingType::Uniform),
+        ],
     })
 }

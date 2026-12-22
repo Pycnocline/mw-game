@@ -8,6 +8,10 @@
 @group(1) @binding(1) var tile_sampler: sampler;
 // 每次绘制一个区块原点，用首实例编号取。
 @group(2) @binding(0) var<storage, read> origins: array<vec4<f32>>;
+// 区块所在格子的摆放：格子坐标到世界坐标，这一帧和上一帧。静止世界的恒为单位矩阵。
+// 编号让开 water.wgsl 在同一组里用的 1 到 6。
+struct Space { now: mat4x4<f32>, was: mat4x4<f32> }
+@group(2) @binding(7) var<uniform> space: Space;
 @group(3) @binding(0) var shadow_map: texture_depth_2d;
 @group(3) @binding(1) var shadow_cmp: sampler_comparison;
 @group(3) @binding(6) var far_map: texture_depth_2d;
@@ -55,7 +59,11 @@ fn normal_of(code: u32) -> vec3<f32> {
     return vec3(cos(turn) * cos(rise), sin(rise), sin(turn) * cos(rise));
 }
 
-// 斜面按各轴分量混合相邻两档天光。
+// 格子里的点、面朝的方向换到世界。
+fn settled(p: vec3<f32>) -> vec3<f32> { return (space.now * vec4(p, 1.)).xyz; }
+fn face_normal(code: u32) -> vec3<f32> { return (space.now * vec4(normal_of(code), 0.)).xyz; }
+
+// 斜面和转过的面按各轴分量混合相邻两档天光。
 fn sky_side(n: vec3<f32>) -> f32 {
     let w = n * n;
     return w.x * SKY_SIDE[0] + w.z * SKY_SIDE[4] + w.y * select(SKY_SIDE[3], SKY_SIDE[2], n.y > 0.);
@@ -65,7 +73,7 @@ fn seen_by_sun(i: In, inst: u32, light: mat4x4<f32>) -> vec4<f32> {
     // 阴影图不是每帧重画，这里不加随风摆动，免得影子和树叶错开。
     // 叶簇不进阴影图：这一步没有透明测试，画进去会投出整块方形影子。
     if ((i.a.w >> 2u) & CARD) == CARD { return vec4(2., 2., 2., 1.); }
-    return light * vec4(i.pos + origins[inst].xyz, 1.);
+    return light * vec4(settled(i.pos + origins[inst].xyz), 1.);
 }
 
 @vertex fn shadow_vs(i: In, @builtin(instance_index) inst: u32) -> @builtin(position) vec4<f32> {
@@ -88,7 +96,7 @@ fn placed(i: In, inst: u32) -> vec3<f32> {
     if (flags & LIQUID) != 0u {
         p.y += sin(t * 1.1 + p.x * 0.7 + p.z * 0.5) * 0.03 - 0.1;
     }
-    return p;
+    return settled(p);
 }
 
 // 照到面上的太阳光，没有算阴影。`facing` 是面朝太阳的程度，`sky` 是这里的天光 0..1。
@@ -156,7 +164,7 @@ fn part_lit(i: In, p: Part) -> In {
 }
 
 @vertex fn vs(i: In, @builtin(instance_index) inst: u32) -> Out {
-    return outward(i, placed(i, inst), normal_of(i.a.x));
+    return outward(i, placed(i, inst), face_normal(i.a.x));
 }
 
 // 顶点在 p、朝向 n 时交给片元的全部内容。

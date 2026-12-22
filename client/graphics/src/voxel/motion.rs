@@ -17,11 +17,13 @@ impl VoxelRenderer {
             &self.selection.translucent,
             self.indirect.as_ref().map(|args| args.translucent.buffer()),
         );
+        self.record_clear_spaces(pass, 1);
     }
 
-    /// 这一帧画完了：下一帧拿现在的动态模型当“上一帧”。
+    /// 这一帧画完了：下一帧拿现在的动态模型和摆放当“上一帧”。
     pub(crate) fn finish_frame(&mut self) {
         self.dynamic.finish_frame();
+        self.spaces.finish_frame();
         let cast = self.casting_parts();
         self.parts.finish_frame(cast);
     }

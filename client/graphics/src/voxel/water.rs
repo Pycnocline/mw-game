@@ -14,6 +14,7 @@ use pipelines::WaterPipelines;
 use waves::Waves;
 use wgpu::*;
 
+mod groups;
 pub(super) mod pipelines;
 mod waves;
 
@@ -106,7 +107,7 @@ impl VoxelRenderer {
         [color, depth]: [&Texture; 2],
         seconds: f32,
     ) {
-        if self.selection.translucent.cmds.is_empty() {
+        if !self.any_translucent() {
             return;
         }
         let origins = self.origins.buffer();
@@ -121,7 +122,9 @@ impl VoxelRenderer {
                 let behind = behind
                     .filter(|b| b.fits(color))
                     .unwrap_or_else(|| Behind::new(device, color, depth));
-                let groups = self.water_groups(device, &waves, &behind, depth);
+                let here = [origins, &self.spaces.rest];
+                let groups = self.water_groups(device, &waves, &behind, depth, here);
+                self.spaces.all.values_mut().for_each(|s| s.water = None);
                 Water {
                     waves,
                     behind,
@@ -134,59 +137,35 @@ impl VoxelRenderer {
         water
             .waves
             .update(&self.queue, encoder, seconds, self.water.liquids.0);
+        self.fill_space_groups(device, &water, depth);
         self.water.live = Some(water);
-    }
-
-    fn water_groups(
-        &self,
-        device: &Device,
-        waves: &Waves,
-        behind: &Behind,
-        depth: &Texture,
-    ) -> [BindGroup; 2] {
-        let [color, below, after] =
-            [&behind.color, &behind.depth, depth].map(|t| t.create_view(&Default::default()));
-        [&below, &after].map(|last| {
-            let resources = [
-                self.origins.buffer().as_entire_binding(),
-                BindingResource::TextureView(&color),
-                BindingResource::TextureView(&below),
-                BindingResource::TextureView(&waves.view),
-                BindingResource::Sampler(&waves.sampler),
-                waves.table.as_entire_binding(),
-                BindingResource::TextureView(last),
-            ];
-            let entries: Vec<_> = (0..)
-                .zip(resources)
-                .map(|(binding, resource)| BindGroupEntry { binding, resource })
-                .collect();
-            device.create_bind_group(&BindGroupDescriptor {
-                label: Some("water"),
-                layout: &self.layouts.water,
-                entries: &entries,
-            })
-        })
     }
 
     fn draw_translucent(
         &self,
         pass: &mut RenderPass<'_>,
         pipeline: &RenderPipeline,
-        group: &BindGroup,
+        water: &Water,
+        which: usize,
     ) {
         self.bind(pass, pipeline);
-        pass.set_bind_group(2, group, &[]);
+        pass.set_bind_group(2, &water.groups[which], &[]);
         batch::record_plan(
             pass,
             &self.translucent_arena,
             &self.selection.translucent,
             self.indirect.as_ref().map(|args| args.translucent.buffer()),
         );
+        self.record_wet_spaces(pass, which);
+    }
+
+    fn any_translucent(&self) -> bool {
+        !self.selection.translucent.cmds.is_empty() || self.spaces.any_clear()
     }
 
     /// 这一帧画水要的东西；没有半透明方块时为 `None`。
     fn wet(&self) -> Option<(&Water, &WaterPipelines)> {
-        let any = !self.selection.translucent.cmds.is_empty();
+        let any = self.any_translucent();
         let ready = self.water.live.as_ref().zip(self.active().water.as_ref());
         ready.filter(|_| any)
     }
@@ -204,7 +183,7 @@ impl VoxelRenderer {
             if let Some(t) = timer {
                 t.open(pass);
             }
-            self.draw_translucent(pass, &p.first, &water.groups[0]);
+            self.draw_translucent(pass, &p.first, water, 0);
             if let Some(t) = timer {
                 t.mark_pass(pass, "glass");
             }
@@ -263,7 +242,7 @@ impl VoxelRenderer {
         if let Some((water, p)) = wet {
             water.behind.copy(encoder, color, depth);
             begin(encoder, true, &|pass| {
-                self.draw_translucent(pass, &p.surface, &water.groups[0]);
+                self.draw_translucent(pass, &p.surface, water, 0);
             });
             if let Some(t) = timer {
                 t.mark(encoder, "water");
@@ -271,7 +250,7 @@ impl VoxelRenderer {
         }
         begin(encoder, false, &|pass| {
             if let Some((water, p)) = wet {
-                self.draw_translucent(pass, &p.last, &water.groups[1]);
+                self.draw_translucent(pass, &p.last, water, 1);
             }
             self.draw_rain(pass);
         });

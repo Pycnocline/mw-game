@@ -6,6 +6,9 @@
 //! Chunk origins arrive in a read-only storage buffer at `@group(2) @binding(0)`
 //! (`array<vec4<f32>>`), indexed by the vertex stage's `instance_index`; every
 //! chunk is drawn with its own first instance. 动态模型的原点恒为 0，世界坐标已预烘焙进顶点。
+//! `@group(2) @binding(1)` 是这些区块所在格子的摆放（`Space { now, was }` 两个 `mat4x4<f32>`，
+//! 格子坐标到世界坐标，这一帧和上一帧）。静止世界恒为单位矩阵；会转动的结构不是，所以包要
+//! 用 `now` 换算顶点和法线，包括 `shadow_vs`，不换算时会动的结构会画在错误的地方。
 //! `shadow_vs` 不保证每帧执行（阴影图按滞回与脏标志缓存复用），高阶着色器包不应在
 //! `shadow_vs` 中依赖随时间逐帧变化的顶点位移。
 //! 背对相机或太阳的整组方块面不会提交。除了草叶摆动（见 `facing.rs` 的余量）和液面起伏，

@@ -106,8 +106,9 @@ fn wetness(flags: u32, tile: u32) -> u32 {
     }
     // 侧面的上沿跟着水面走；整格高的上沿是水柱中间，上面还有水。
     if wet == 2u && fract(i.pos.y) > 0.001 { p.y -= 0.1; }
+    p = settled(p);
     return Water(g.view_proj * vec4(p, 1.), p, vec2(f32(i.l.w), f32(i.l.z)) / 255.,
-        WATER_TONE[(flags >> 4u) & 3u], NORMALS[i.a.x], wet);
+        WATER_TONE[(flags >> 4u) & 3u], face_normal(i.a.x), wet);
 }
 
 fn grain(at: vec2<f32>) -> f32 {
@@ -129,7 +130,8 @@ struct WaterSeen {
 @fragment fn water_fs(i: Water) -> WaterSeen {
     // 以水面朝外的方向为 y 的坐标系，竖直的侧面和水平的水面用同一套算法。
     let up = i.facing;
-    let side = select(vec3(1., 0., 0.), vec3(up.z, 0., -up.x), abs(up.y) < 0.5);
+    // 会动的格子可以倾斜，所以要投影到水面里再归一。
+    let side = normalize(select(vec3(1., 0., 0.) - up * up.x, vec3(up.z, 0., -up.x), abs(up.y) < 0.5));
     let frame = mat3x3<f32>(side, up, cross(side, up));
     // 侧面的波纹往下流。
     let slide = select(vec2(0., -g.eye_time.w * 0.9), vec2(0.), i.wet == 1u);

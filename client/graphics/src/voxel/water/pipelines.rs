@@ -1,6 +1,6 @@
 //! 水面通道的绑定布局和三条管线。画的先后见 `../water.rs`。
 use crate::pipeline::{Output, DEPTH};
-use crate::voxel::{deferred, pipeline_set};
+use crate::voxel::{deferred, pipeline_set, spaces::PLACE_BINDING};
 use wgpu::*;
 
 /// 几何贴图里记着天光和方块光的那一层。水面画完后改写成水面自己的，雾才不会按水底的明暗算。
@@ -18,7 +18,7 @@ pub(in crate::voxel) fn layout(device: &Device) -> BindGroupLayout {
     let entry = |binding, ty| BindGroupLayoutEntry {
         binding,
         visibility: match binding {
-            0 => ShaderStages::VERTEX,
+            0 | PLACE_BINDING => ShaderStages::VERTEX,
             5 => ShaderStages::VERTEX_FRAGMENT,
             _ => ShaderStages::FRAGMENT,
         },
@@ -47,6 +47,7 @@ pub(in crate::voxel) fn layout(device: &Device) -> BindGroupLayout {
             entry(4, BindingType::Sampler(SamplerBindingType::Filtering)),
             entry(5, buffer(BufferBindingType::Uniform)),
             entry(6, texture(TextureSampleType::Depth, flat)),
+            entry(PLACE_BINDING, buffer(BufferBindingType::Uniform)),
         ],
     })
 }

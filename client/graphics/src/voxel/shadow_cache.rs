@@ -165,6 +165,11 @@ impl ShadowCache {
         self.last_sun_dir
     }
 
+    /// 阴影图画的时候以哪里为中心。
+    pub fn anchor(&self) -> Vec3 {
+        self.anchor_eye
+    }
+
     /// 累计触发阴影图重绘的次数。
     pub fn redraws(&self) -> u64 {
         self.redraw_count

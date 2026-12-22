@@ -29,6 +29,7 @@ impl VoxelRenderer {
         let f = |c: [f32; 3], w: f32| [c[0], c[1], c[2], w];
         let (shadow_size, shadow_radius) =
             self.shadow.as_ref().map_or((1, 0.), |s| (s.size, s.radius));
+        self.fit_mixed_shadows(device);
         self.shadow_on = self.shadow.is_some()
             && self.effects.has(super::effects::Effects::SHADOW)
             && sun_casts_shadows(sky.sun_dir);
@@ -93,8 +94,12 @@ impl VoxelRenderer {
                 bytemuck::cast_slice(self.chunks.origins()),
                 slots.start * bytes..slots.end * bytes,
             ) {
-                self.groups[2] =
-                    gpu_buf::origin_bind_group(device, &self.origin_layout, self.origins.buffer());
+                self.groups[2] = gpu_buf::origin_bind_group(
+                    device,
+                    &self.origin_layout,
+                    self.origins.buffer(),
+                    &self.spaces.rest,
+                );
             }
         }
         lap(3);
@@ -108,22 +113,21 @@ impl VoxelRenderer {
             args.translucent
                 .write_bytes(device, queue, bytemuck::cast_slice(&translucent.cmds));
         }
+        self.spaces
+            .prepare(device, queue, &self.origin_layout, view.steady, eye);
         lap(3);
         self.prepare_times = times;
+        let [moving, moving_calls] = self.spaces.counts();
+        let seen = self.selection.len() + moving;
         let mdi = self.indirect.is_some();
         let draw_calls = opaque.draw_calls(mdi)
             + usize::from(self.dynamic.has_draw())
             + self.parts.draws()
-            + translucent.draw_calls(mdi);
+            + translucent.draw_calls(mdi)
+            + moving_calls;
         let (pages, vertices) = self.arena_stats();
-        self.last_stats = VoxelStats::from_counts(
-            self.selection.len(),
-            self.selection.len(),
-            draw_calls,
-            pages,
-            vertices,
-        )
-        .with_shadow_redraws(self.casters.iter().map(|c| c.cache.redraws()).sum());
+        self.last_stats = VoxelStats::from_counts(seen, seen, draw_calls, pages, vertices)
+            .with_shadow_redraws(self.casters.iter().map(|c| c.cache.redraws()).sum());
         self.select_shadow_casters(device, queue, eye);
     }
 
@@ -176,8 +180,12 @@ impl VoxelRenderer {
         batch::record_plan(pass, &self.arena, &self.selection.opaque, indirect);
     }
 
-    /// 掉落物、生物等动态模型，以及成批的机器部件。
+    /// 会动的格子，掉落物、生物等动态模型，以及成批的机器部件。
     pub(crate) fn draw_models(&self, pass: &mut RenderPass<'_>) {
+        if !self.spaces.all.is_empty() {
+            self.bind_solid(pass, &self.active().opaque);
+            self.record_spaces(pass);
+        }
         if self.dynamic.has_draw() {
             self.bind_solid(pass, &self.active().opaque);
             pass.set_bind_group(2, &self.dynamic_origin_group, &[]);
@@ -218,6 +226,7 @@ impl VoxelRenderer {
             &self.selection.translucent,
             self.indirect.as_ref().map(|args| args.translucent.buffer()),
         );
+        self.record_clear_spaces(pass, 2);
         self.draw_rain(pass);
         if let Some(t) = timer {
             t.mark_pass(pass, "translucent");

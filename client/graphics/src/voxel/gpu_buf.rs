@@ -147,19 +147,26 @@ impl GrowBuffer {
     }
 }
 
-/// 用给定布局为单个存储缓冲创建绑定组。
+/// 第 2 组：区块原点，和这些区块所在格子的摆放。
 pub(super) fn origin_bind_group(
     device: &Device,
     layout: &BindGroupLayout,
-    buffer: &Buffer,
+    origins: &Buffer,
+    place: &Buffer,
 ) -> BindGroup {
     device.create_bind_group(&BindGroupDescriptor {
         label: None,
         layout,
-        entries: &[BindGroupEntry {
-            binding: 0,
-            resource: buffer.as_entire_binding(),
-        }],
+        entries: &[
+            BindGroupEntry {
+                binding: 0,
+                resource: origins.as_entire_binding(),
+            },
+            BindGroupEntry {
+                binding: super::spaces::PLACE_BINDING,
+                resource: place.as_entire_binding(),
+            },
+        ],
     })
 }
 

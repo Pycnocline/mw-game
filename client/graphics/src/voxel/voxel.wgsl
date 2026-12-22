@@ -16,6 +16,10 @@ struct Globals {
 @group(1) @binding(1) var tile_sampler: sampler;
 // One chunk origin per draw, indexed by the draw's first instance.
 @group(2) @binding(0) var<storage, read> origins: array<vec4<f32>>;
+// Where the grid these chunks belong to sits in the world, this frame and the
+// last. The identity for the still world.
+struct Space { now: mat4x4<f32>, was: mat4x4<f32> }
+@group(2) @binding(7) var<uniform> space: Space;
 
 struct In {
     @location(0) pos: vec3<f32>,
@@ -95,7 +99,7 @@ fn part_lit(i: In, p: Part) -> In {
     if (flags & 2u) != 0u {
         p.y += sin(t * 1.1 + p.x * 0.7 + p.z * 0.5) * 0.03 - 0.1;
     }
-    return outward(i, p, normal_of(i.a.x));
+    return outward(i, (space.now * vec4(p, 1.)).xyz, (space.now * vec4(normal_of(i.a.x), 0.)).xyz);
 }
 
 fn outward(i: In, p: vec3<f32>, n: vec3<f32>) -> Out {

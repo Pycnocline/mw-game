@@ -46,6 +46,7 @@ mod shadow_cache;
 mod shadow_cache_tests;
 mod shadow_layer;
 mod sky_probe;
+mod spaces;
 mod stats;
 pub mod surface;
 mod surface_array;
@@ -56,6 +57,7 @@ pub mod textures;
 mod water;
 
 pub(crate) use pipelines::origin_layout;
+pub use spaces::ShadowPace;
 pub use stats::VoxelStats;
 
 use crate::pipeline::Output;
@@ -119,6 +121,7 @@ pub struct VoxelRenderer {
     /// 材质图，只有最高档读。
     surfaces: surface_array::Surfaces,
     chunks: ChunkTable,
+    spaces: spaces::Spaces,
     arena: Arena,
     /// Independent pool for translucent parts so strict back-to-front order stays batched.
     translucent_arena: Arena,
@@ -210,6 +213,7 @@ impl VoxelRenderer {
             shadow: b.shadow,
             shadow_on: false,
             chunks: ChunkTable::default(),
+            spaces: spaces::Spaces::new(b.rest),
             arena: Arena::new("opaque vertex page", indices.clone()),
             translucent_arena: Arena::new("translucent vertex page", indices),
             queue: queue.clone(),
