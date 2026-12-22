@@ -1264,6 +1264,7 @@ play.factory.empty = 空
 play.factory.tank_row = {tag}罐 {n}：{name} {amount} / {cap}
 play.factory.tank_amount = {name} {amount} / {cap} 毫升
 play.factory.tank_empty = 空罐 0 / {cap} 毫升
+play.factory.readout = 读数：{value} / {cap}（{percent}%）
 play.factory.running = 运行中
 play.factory.paused = 暂停：{reason}
 play.factory.idle = 空闲：{reason}

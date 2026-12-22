@@ -159,3 +159,20 @@ fn a_rule_that_picks_nothing_moves_nothing() {
     s.run(&[250], 2000);
     assert_eq!(s.counts(), [0, 0, 12, 6]);
 }
+
+#[test]
+fn a_readout_cover_is_kept_across_a_save_and_moves_nothing() {
+    let mut s = Site::open();
+    s.state
+        .industry
+        .configure(CRUSHER, "cover:0:readout")
+        .unwrap();
+    s.feed();
+    s.run(&[250], 2000);
+    assert_eq!(s.counts(), [0, 0, 12, 6]);
+    let mut mem = Mem::default();
+    s.state.industry.save_transit(&mut mem).unwrap();
+    let mut back = Site::open();
+    back.state.industry.load_transit(&mut mem).unwrap();
+    assert!(back.state.industry.covers.shows_readout(CRUSHER));
+}

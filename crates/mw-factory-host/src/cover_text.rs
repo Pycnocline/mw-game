@@ -16,6 +16,13 @@ impl Industry {
         self.covers.signal_around(pos)
     }
 
+    /// 这一格机器的现量与容量，和库存信号件读的是同一个数；不是机器为 `None`。
+    pub fn machine_stock(&self, pos: BlockPos) -> Option<(u32, u32)> {
+        let factory = &self.shop.factory;
+        let id = factory.machines.machine_at(pos)?;
+        Some(factory.machine_probe(id)?.stock())
+    }
+
     pub(crate) fn cover_cfg(&self, want: CoverWant<'_>) -> Result<CoverCfg, String> {
         Ok(match want {
             CoverWant::Push { pull, tier, keys } => CoverCfg::Push {
@@ -48,6 +55,7 @@ impl Industry {
                 other => return Err(format!("不认识的信号来源 {other}")),
             }),
             CoverWant::Switch(need) => CoverCfg::Switch(need),
+            CoverWant::Readout => CoverCfg::Readout,
         })
     }
 
@@ -122,6 +130,7 @@ impl Industry {
                 SignalSource::Working => "working",
             }),
             CoverCfg::Switch(need) => CoverWant::Switch(*need),
+            CoverCfg::Readout => CoverWant::Readout,
         };
         cover_item(face, Some(&want))
     }

@@ -27,7 +27,8 @@ const INLINE_WITH_SETTINGS: [&str; 3] = [
     "base:inline_regulator",
     "base:inline_splitter",
 ];
-const COVER_ITEMS: [&str; 5] = [
+const COVER_ITEMS: [&str; 6] = [
+    "cover_readout",
     "cover_push_t",
     "cover_pump_t",
     "cover_meter",

@@ -1264,6 +1264,7 @@ play.factory.empty = Empty
 play.factory.tank_row = {tag} tank {n}: {name} {amount} / {cap}
 play.factory.tank_amount = {name} {amount} / {cap} mL
 play.factory.tank_empty = Empty tank 0 / {cap} mL
+play.factory.readout = Readout: {value} / {cap} ({percent}%)
 play.factory.running = Running
 play.factory.paused = Paused: {reason}
 play.factory.idle = Idle: {reason}
