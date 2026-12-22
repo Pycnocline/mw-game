@@ -1031,6 +1031,251 @@
    "category": "block",
    "max_stack": 64,
    "color": 15900234
+  },
+  {
+   "key": "plank_slab",
+   "name": "木台阶",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13081178
+  },
+  {
+   "key": "plank_stairs",
+   "name": "木楼梯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13081178
+  },
+  {
+   "key": "cobble_slab",
+   "name": "碎石台阶",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7304315
+  },
+  {
+   "key": "cobble_stairs",
+   "name": "碎石楼梯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7304315
+  },
+  {
+   "key": "stone_slab",
+   "name": "石台阶",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9080726
+  },
+  {
+   "key": "stone_stairs",
+   "name": "石楼梯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9080726
+  },
+  {
+   "key": "fence_wood",
+   "name": "木栅栏",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11043406
+  },
+  {
+   "key": "fence_gate_wood",
+   "name": "木栅栏门",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11043406
+  },
+  {
+   "key": "ladder_wood",
+   "name": "木梯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11043406
+  },
+  {
+   "key": "dye_white",
+   "name": "白色染料",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15263970
+  },
+  {
+   "key": "dye_black",
+   "name": "黑色染料",
+   "category": "material",
+   "max_stack": 64,
+   "color": 2894896
+  },
+  {
+   "key": "dye_red",
+   "name": "红色染料",
+   "category": "material",
+   "max_stack": 64,
+   "color": 12073526
+  },
+  {
+   "key": "dye_orange",
+   "name": "橙色染料",
+   "category": "material",
+   "max_stack": 64,
+   "color": 14252842
+  },
+  {
+   "key": "dye_yellow",
+   "name": "黄色染料",
+   "category": "material",
+   "max_stack": 64,
+   "color": 14729274
+  },
+  {
+   "key": "dye_green",
+   "name": "绿色染料",
+   "category": "material",
+   "max_stack": 64,
+   "color": 5147196
+  },
+  {
+   "key": "dye_blue",
+   "name": "蓝色染料",
+   "category": "material",
+   "max_stack": 64,
+   "color": 3957936
+  },
+  {
+   "key": "dye_violet",
+   "name": "紫色染料",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8276648
+  },
+  {
+   "key": "cloth_white",
+   "name": "白色布块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15263970
+  },
+  {
+   "key": "cloth_black",
+   "name": "黑色布块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 2894896
+  },
+  {
+   "key": "cloth_red",
+   "name": "红色布块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12073526
+  },
+  {
+   "key": "cloth_orange",
+   "name": "橙色布块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14252842
+  },
+  {
+   "key": "cloth_yellow",
+   "name": "黄色布块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14729274
+  },
+  {
+   "key": "cloth_green",
+   "name": "绿色布块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 5147196
+  },
+  {
+   "key": "cloth_blue",
+   "name": "蓝色布块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 3957936
+  },
+  {
+   "key": "cloth_purple",
+   "name": "紫色布块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8276648
+  },
+  {
+   "key": "carpet_white",
+   "name": "白色地毯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15263970
+  },
+  {
+   "key": "carpet_black",
+   "name": "黑色地毯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 2894896
+  },
+  {
+   "key": "carpet_red",
+   "name": "红色地毯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12073526
+  },
+  {
+   "key": "carpet_orange",
+   "name": "橙色地毯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14252842
+  },
+  {
+   "key": "carpet_yellow",
+   "name": "黄色地毯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14729274
+  },
+  {
+   "key": "carpet_green",
+   "name": "绿色地毯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 5147196
+  },
+  {
+   "key": "carpet_blue",
+   "name": "蓝色地毯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 3957936
+  },
+  {
+   "key": "carpet_purple",
+   "name": "紫色地毯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8276648
+  },
+  {
+   "key": "stool",
+   "name": "木凳",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11043406
+  },
+  {
+   "key": "lantern",
+   "name": "灯笼",
+   "category": "block",
+   "max_stack": 64,
+   "color": 16757338
   }
- ]
+  ]
 }

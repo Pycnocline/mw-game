@@ -46,10 +46,35 @@ fn cells(lo: Vec3, hi: Vec3, exact: Option<usize>, b: &Aabb) -> impl Iterator<It
     })
 }
 
+/// 实心格实际挡人的盒子，世界坐标。
+fn solids<V: VoxelView + ?Sized>(v: &V, c: IVec3) -> impl Iterator<Item = Aabb> {
+    let boxes = (v.medium(c) == Medium::Solid).then(|| {
+        v.collision_boxes(c).unwrap_or_else(|| {
+            vec![Aabb {
+                min: Vec3::ZERO,
+                max: Vec3::new(1.0, v.solid_height(c), 1.0),
+            }]
+        })
+    });
+    boxes
+        .into_iter()
+        .flatten()
+        .map(move |b| b.translated(c.as_vec3()))
+}
+
+/// 下方一格的高方块（栅栏）也会伸进盒子，查格子时多看一层。
+fn reaching(b: &Aabb) -> Aabb {
+    Aabb {
+        min: b.min - Vec3::Y * 0.5,
+        max: b.max,
+    }
+}
+
 /// 盒子是否与任何实心格相交。
 pub fn any_solid<V: VoxelView + ?Sized>(v: &V, b: &Aabb) -> bool {
-    cells(b.min, b.max, None, b)
-        .any(|c| v.medium(c) == Medium::Solid && b.min.y < c.y as f32 + v.solid_height(c) - EPS)
+    cells(b.min, b.max, None, &reaching(b)).any(|c| {
+        solids(v, c).any(|s| (0..3).all(|a| b.min[a] < s.max[a] - EPS && b.max[a] > s.min[a] + EPS))
+    })
 }
 
 /// 盒子内是否有液体格（取盒子中心点所在格以外的整体判断由调用方负责）。
@@ -69,25 +94,21 @@ pub fn sweep<V: VoxelView + ?Sized>(v: &V, b: &Aabb, axis: usize, delta: f32) ->
         lo[axis] += delta;
     }
     let mut allowed = delta;
-    for c in cells(lo, hi, Some(axis), b) {
-        if v.medium(c) != Medium::Solid {
-            continue;
-        }
-        let cmin = c.as_vec3();
-        let cmax = cmin + Vec3::new(1.0, v.solid_height(c), 1.0);
+    lo.y -= 0.5;
+    for s in cells(lo, hi, Some(axis), &reaching(b)).flat_map(|c| solids(v, c)) {
         let overlap = (0..3)
             .filter(|&a| a != axis)
-            .all(|a| b.min[a] < cmax[a] - EPS && b.max[a] > cmin[a] + EPS);
+            .all(|a| b.min[a] < s.max[a] - EPS && b.max[a] > s.min[a] + EPS);
         if !overlap {
             continue;
         }
         if delta > 0.0 {
-            let gap = cmin[axis] - b.max[axis];
+            let gap = s.min[axis] - b.max[axis];
             if gap >= -EPS {
                 allowed = allowed.min(gap);
             }
         } else {
-            let gap = cmax[axis] - b.min[axis];
+            let gap = s.max[axis] - b.min[axis];
             if gap <= EPS {
                 allowed = allowed.max(gap);
             }

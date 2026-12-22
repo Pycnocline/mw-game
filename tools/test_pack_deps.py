@@ -38,7 +38,7 @@ ALLOWED = {
     "pack_wild_plants": {"pack_palette", "pack_plants", "pack_groves", "pack_masonry"},
     "pack_building_blocks": {"pack_palette", "pack_masonry", "pack_terrain"}, "pack_groves": {"pack_palette", "pack_masonry", "pack_terrain"},
     "pack_fluid_fields": {"pack_palette"},
-    "pack_items": {"pack_fishing", "pack_palette", "pack_iso", "pack_icons_survival", "pack_icons_tier1", "pack_solar", "pack_buckets",
+    "pack_items": {"pack_fishing", "pack_palette", "pack_iso", "pack_iso_parts", "pack_icons_survival", "pack_icons_tier1", "pack_solar", "pack_buckets",
                   "pack_fluid_fields"},
     "pack_solar": {"pack_palette", "pack_canvas"},
     "pack_extra": {"pack_palette", "pack_terrain", "pack_machines", "pack_tubes", "pack_tags", "pack_decor", "pack_strata", "pack_solar", "pack_parts", "pack_fluid_fields", "pack_world", "pack_ruins", "pack_frontier", "pack_fluids"},

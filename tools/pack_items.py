@@ -7,6 +7,7 @@ from pack_fluid_fields import survey_icons
 from pack_icons_survival import survival_icons
 from pack_icons_tier1 import tier1_icons
 from pack_iso import iso_cube
+from pack_iso_parts import iso_parts
 from pack_solar import solar_icons
 from pack_palette import RAMPS, TILE, new_tile
 
@@ -217,6 +218,43 @@ def bed_icon():
     return img
 
 
+def base_shape_icons(t):
+    """Slabs, stairs, the fence and gate, dyes, cloth and carpets of the survival base."""
+    def shape(tex, *boxes):
+        return iso_parts([{"from": lo, "to": hi, "faces": {"all": tex}} for lo, hi in boxes], t.__getitem__, t[tex].width)
+
+    slab = ((0, 0, 0), (16, 8, 16))
+    out = {}
+    for material, tex in (("plank", "planks"), ("cobble", "rubble"), ("stone", "stone")):
+        out[material + "_slab"] = shape(tex, slab)
+        out[material + "_stairs"] = shape(tex, slab, ((0, 8, 8), (16, 16, 16)))
+    out["stool"] = shape("planks", ((3, 8, 3), (13, 10, 13)), *(((x, 0, z), (x + 2, 8, z + 2)) for x in (4, 10) for z in (4, 10)))
+    out["lantern"] = shape("bar_iron", ((5, 0, 5), (11, 1, 11)), ((5, 7, 5), (11, 8, 11)), ((6.5, 8, 6.5), (9.5, 10, 9.5)),
+                           *(((x, 1, z), (x + 1, 7, z + 1)) for x in (5, 10) for z in (5, 10)))
+    out["fence_wood"] = shape("ladder_rail", ((2, 0, 6), (5, 16, 10)), ((11, 0, 6), (14, 16, 10)),
+                              ((0, 4, 7), (16, 7, 9)), ((0, 10, 7), (16, 13, 9)))
+    out["fence_gate_wood"] = shape("ladder_rail", ((0, 0, 6), (2, 16, 10)), ((14, 0, 6), (16, 16, 10)),
+                                   ((2, 4, 7), (14, 7, 9)), ((2, 10, 7), (14, 13, 9)), ((7, 4, 7), (9, 13, 9)))
+    for color in ("white", "black", "red", "orange", "yellow", "green", "blue", "purple"):
+        dye = "violet" if color == "purple" else color
+        out["dye_" + dye] = _dye(t["carpet_" + color])
+        out["cloth_" + color] = iso_cube(t["carpet_" + color], t["carpet_" + color])
+        out["carpet_" + color] = shape("carpet_" + color, ((0, 0, 0), (16, 2, 16)))
+    return out
+
+
+def _dye(cloth):
+    """A small heap of pigment in the colour of the cloth it dyes."""
+    img = lump("slate")
+    tone = cloth.resize((1, 1)).convert("RGBA").getpixel((0, 0))[:3]
+    for y in range(img.height):
+        for x in range(img.width):
+            if img.getpixel((x, y))[3]:
+                light = 1.2 if y < 7 else 1.0 if y < 10 else 0.75
+                img.putpixel((x, y), (*(min(255, int(c * light)) for c in tone), 255))
+    return img
+
+
 def item_icons(tiles):
     t = tiles
     icons = {
@@ -250,6 +288,7 @@ def item_icons(tiles):
         "bed": bed_icon(),
         "boat": boat(),
     }
+    icons.update(base_shape_icons(t))
     icons.update(survival_icons(t))
     icons.update(tier1_icons(t))
     icons.update(bucket_icons())

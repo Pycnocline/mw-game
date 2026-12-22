@@ -162,7 +162,7 @@ def prop_blocks():
             parts["rotate_y"] = turns
         b["torch_" + label] = {"model": "faces", "render": "cutout", "faces": {"all": "torch"},
                                "light": dict(FIRE_LIGHT), "parts": parts}
-    for name, rail, width in (("ladder_wood", "ladder_rail", 2), ("rope_ladder", "rope", 1)):
-        b[name] = {"feature": "factory", "model": "faces", "render": "cutout", "faces": {"all": name},
-                   "parts": {"boxes": _ladder(rail, width)}}
+    # The wooden ladder turns with the player, so the game owns its shape (mw-sandbox `construction`).
+    b["rope_ladder"] = {"feature": "factory", "model": "faces", "render": "cutout", "faces": {"all": "rope_ladder"},
+                        "parts": {"boxes": _ladder("rope", 1)}}
     return b

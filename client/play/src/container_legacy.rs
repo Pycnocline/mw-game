@@ -155,8 +155,16 @@ mod tests {
                 biome_surface_redwood biome_surface_rain biome_surface_grove \
                 biome_surface_birch biome_surface_golden log_redwood leaves_redwood \
                 leaves_violet leaves_golden leaves_rain lavender bloom_red bloom_pink leaf_vine sea_grass";
+            // 底座建筑方块：35 个物品，都不在旧表里。
+            const BUILDING: &str = "plank_slab plank_stairs cobble_slab cobble_stairs \
+                stone_slab stone_stairs fence_wood fence_gate_wood ladder_wood stool lantern \
+                dye_white dye_black dye_red dye_orange dye_yellow dye_green dye_blue dye_violet \
+                cloth_white cloth_black cloth_red cloth_orange cloth_yellow cloth_green \
+                cloth_blue cloth_purple carpet_white carpet_black carpet_red carpet_orange \
+                carpet_yellow carpet_green carpet_blue carpet_purple";
             let added = |k: &str| {
                 STORAGE.contains(&k)
+                    || BUILDING.split_whitespace().any(|b| b == k)
                     || FOODS.contains(&k)
                     || FISHING.contains(&k)
                     || BIOME.split_whitespace().any(|b| b == k)
@@ -173,7 +181,7 @@ mod tests {
             let foods = 5 * usize::from(mask & 4 != 0) + 2 * usize::from(mask & 8 != 0);
             assert_eq!(
                 all.len() - keys.len(),
-                STORAGE.len() + 17 + 8 + 1 + FISHING.len() + 13 + foods,
+                STORAGE.len() + 17 + 8 + 1 + FISHING.len() + 13 + 35 + foods,
                 "组合 {mask}"
             );
             // 冻结的旧顺序是前缀；工厂开启时其后追加 507+13 个工业分片物品（含洁净车间，减去 10 个与旧表重复而改作别名的）、225+6 个机器壳放置物品、
@@ -213,6 +221,8 @@ mod tests {
                     // 同频箱物品在原有各包之后单独追加，不挪动旧编号。
                     + 1
                     - usize::from(mask & 16 != 0)
+                    // 分片里与底座建筑方块同名的 17 个物品改由底座登记，不再追加。
+                    - 17
             } else {
                 0
             };
@@ -248,7 +258,7 @@ mod tests {
             mw_world::NameTable::from_names(vec!["base:chest".into(), "base:chest_iron".into()]);
         let mut old = Legacy::new(&meta);
         assert_eq!(old.resolve(12, &items).unwrap(), items.id("wire").unwrap());
-        assert_eq!(old.resolve(175, &items).unwrap().0, 222);
+        assert_eq!(old.resolve(175, &items).unwrap().0, 257);
         meta.names = mw_world::NameTable::from_names(vec![
             "base:chest_iron".into(),
             mw_sandbox::doors::WOODEN_DOOR_LOWER_CLOSED.into(),

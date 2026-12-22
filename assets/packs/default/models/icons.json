@@ -1039,6 +1039,38 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:carpet_black",
+      "texture": "item/carpet_black"
+    },
+    {
+      "key": "base:carpet_blue",
+      "texture": "item/carpet_blue"
+    },
+    {
+      "key": "base:carpet_green",
+      "texture": "item/carpet_green"
+    },
+    {
+      "key": "base:carpet_orange",
+      "texture": "item/carpet_orange"
+    },
+    {
+      "key": "base:carpet_purple",
+      "texture": "item/carpet_purple"
+    },
+    {
+      "key": "base:carpet_red",
+      "texture": "item/carpet_red"
+    },
+    {
+      "key": "base:carpet_white",
+      "texture": "item/carpet_white"
+    },
+    {
+      "key": "base:carpet_yellow",
+      "texture": "item/carpet_yellow"
+    },
+    {
       "key": "base:casing_t1",
       "texture": "item/parcel"
     },
@@ -1291,6 +1323,38 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:cloth_black",
+      "texture": "item/cloth_black"
+    },
+    {
+      "key": "base:cloth_blue",
+      "texture": "item/cloth_blue"
+    },
+    {
+      "key": "base:cloth_green",
+      "texture": "item/cloth_green"
+    },
+    {
+      "key": "base:cloth_orange",
+      "texture": "item/cloth_orange"
+    },
+    {
+      "key": "base:cloth_purple",
+      "texture": "item/cloth_purple"
+    },
+    {
+      "key": "base:cloth_red",
+      "texture": "item/cloth_red"
+    },
+    {
+      "key": "base:cloth_white",
+      "texture": "item/cloth_white"
+    },
+    {
+      "key": "base:cloth_yellow",
+      "texture": "item/cloth_yellow"
+    },
+    {
       "key": "base:clump_crust",
       "texture": "item/clump_crust"
     },
@@ -1309,6 +1373,14 @@
     {
       "key": "base:cobble",
       "texture": "item/cobble"
+    },
+    {
+      "key": "base:cobble_slab",
+      "texture": "item/cobble_slab"
+    },
+    {
+      "key": "base:cobble_stairs",
+      "texture": "item/cobble_stairs"
     },
     {
       "key": "base:cocoa_powder",
@@ -2755,6 +2827,38 @@
       "texture": "item/dry_bush"
     },
     {
+      "key": "base:dye_black",
+      "texture": "item/dye_black"
+    },
+    {
+      "key": "base:dye_blue",
+      "texture": "item/dye_blue"
+    },
+    {
+      "key": "base:dye_green",
+      "texture": "item/dye_green"
+    },
+    {
+      "key": "base:dye_orange",
+      "texture": "item/dye_orange"
+    },
+    {
+      "key": "base:dye_red",
+      "texture": "item/dye_red"
+    },
+    {
+      "key": "base:dye_violet",
+      "texture": "item/dye_violet"
+    },
+    {
+      "key": "base:dye_white",
+      "texture": "item/dye_white"
+    },
+    {
+      "key": "base:dye_yellow",
+      "texture": "item/dye_yellow"
+    },
+    {
       "key": "base:egg",
       "texture": "item/egg"
     },
@@ -2869,6 +2973,14 @@
     {
       "key": "base:feed_mix",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:fence_gate_wood",
+      "texture": "item/fence_gate_wood"
+    },
+    {
+      "key": "base:fence_wood",
+      "texture": "item/fence_wood"
     },
     {
       "key": "base:fertilizer",
@@ -4075,6 +4187,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:lantern",
+      "texture": "item/lantern"
+    },
+    {
       "key": "base:lathe_t1",
       "texture": "item/lathe_t1"
     },
@@ -5065,6 +5181,14 @@
     {
       "key": "base:plank",
       "texture": "item/plank"
+    },
+    {
+      "key": "base:plank_slab",
+      "texture": "item/plank_slab"
+    },
+    {
+      "key": "base:plank_stairs",
+      "texture": "item/plank_stairs"
     },
     {
       "key": "base:plastic_scrap",
@@ -6733,6 +6857,18 @@
     {
       "key": "base:stone",
       "texture": "item/stone"
+    },
+    {
+      "key": "base:stone_slab",
+      "texture": "item/stone_slab"
+    },
+    {
+      "key": "base:stone_stairs",
+      "texture": "item/stone_stairs"
+    },
+    {
+      "key": "base:stool",
+      "texture": "item/stool"
     },
     {
       "key": "base:strain_acetic",

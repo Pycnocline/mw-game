@@ -78,11 +78,45 @@ def building_tiles():
     return out
 
 
+# Survival base shapes; their geometry comes from the game, so only the tiles are named here.
+BASE_SHAPES = {"plank": "planks", "cobble": "rubble", "stone": "stone"}
+CLOTH = ("white", "black", "red", "orange", "yellow", "green", "blue", "purple")
+
+
+def _base_blocks():
+    out = {f"{m}_{s}": {"model": "faces", "faces": {"all": t}} for m, t in BASE_SHAPES.items() for s in ("slab", "stairs")}
+    out.update({f"cloth_{c}": {"model": "faces", "faces": {"all": "carpet_" + c}} for c in CLOTH})
+    out["ladder_wood"] = {"model": "faces", "faces": {"all": "ladder_rail"}}
+    out.update(_props())
+    return out
+
+
+def _props():
+    """The stool and the open-work lantern; a hanging lantern has its own entry and a chain."""
+    def box(lo, hi, tex):
+        return {"from": lo, "to": hi, "faces": {"all": tex}}
+
+    def lantern(y):
+        posts = [box([x, y + 1, z], [x + 1, y + 10, z + 1], "bar_iron") for x in (4, 11) for z in (4, 11)]
+        caps = [box([4, y, 4], [12, y + 1, 12], "bar_iron"), box([4, y + 10, 4], [12, y + 11, 12], "bar_iron"),
+                box([6, y + 11, 6], [10, y + 13, 10], "bar_iron")]
+        return [*caps, *posts, box([6, y + 1, 6], [10, y + 6, 10], "lamp_glow")]
+
+    def entry(boxes, tex):
+        return {"model": "faces", "render": "cutout", "faces": {"all": tex}, "parts": {"boxes": boxes}}
+
+    legs = [box([x, 0, z], [x + 2, 7, z + 2], "dark_wood") for x in (3, 11) for z in (3, 11)]
+    return {"stool": entry([box([3, 7, 3], [13, 9, 13], "planks"), *legs], "planks"),
+            "lantern": entry(lantern(0), "bar_iron"),
+            "lantern_hanging": entry([*lantern(2), box([7.5, 15, 7.5], [8.5, 16, 8.5], "bar_iron")], "bar_iron")}
+
+
 def building_blocks():
     b = {name: {"model": "faces", "faces": {"all": name}} for name in _cubes()}
     b.update({name: {"model": "faces", "render": "translucent", "faces": {"all": name}} for name in _panes()})
     for name in _columns():
         b[name] = {"model": "faces", "faces": {"side": name + "_side", "up": name + "_end", "down": name + "_end"}}
+    b.update(_base_blocks())
     for name, (look, boxes) in SHAPES.items():
         b[name] = {"feature": "factory", "model": "faces", "faces": {"all": look}, "parts": {"boxes": [
             {"from": lo, "to": hi, "faces": {"all": look}} for lo, hi in boxes]}}

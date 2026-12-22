@@ -5,6 +5,7 @@
 pub mod bed;
 pub mod blocks;
 pub mod campfire;
+pub mod construction;
 pub mod doors;
 pub mod fishing;
 pub mod hopper;

@@ -1112,7 +1112,10 @@
       "tier": "t0",
       "role": "可放置、可手持的点光源（补充）",
       "origin": "night-darkness",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:lantern"
+      ]
     },
     {
       "file": "content-building",

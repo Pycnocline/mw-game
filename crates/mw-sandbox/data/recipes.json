@@ -896,6 +896,500 @@
     "item": "campfire",
     "count": 1
    }
+  },
+  {
+   "id": "plank_slab",
+   "station": "workbench",
+   "shape": [
+    "MMM"
+   ],
+   "key": {
+    "M": "plank"
+   },
+   "output": {
+    "item": "plank_slab",
+    "count": 6
+   }
+  },
+  {
+   "id": "plank_stairs",
+   "station": "workbench",
+   "shape": [
+    "M  ",
+    "MM ",
+    "MMM"
+   ],
+   "key": {
+    "M": "plank"
+   },
+   "output": {
+    "item": "plank_stairs",
+    "count": 4
+   }
+  },
+  {
+   "id": "cobble_slab",
+   "station": "workbench",
+   "shape": [
+    "MMM"
+   ],
+   "key": {
+    "M": "cobble"
+   },
+   "output": {
+    "item": "cobble_slab",
+    "count": 6
+   }
+  },
+  {
+   "id": "cobble_stairs",
+   "station": "workbench",
+   "shape": [
+    "M  ",
+    "MM ",
+    "MMM"
+   ],
+   "key": {
+    "M": "cobble"
+   },
+   "output": {
+    "item": "cobble_stairs",
+    "count": 4
+   }
+  },
+  {
+   "id": "stone_slab",
+   "station": "workbench",
+   "shape": [
+    "MMM"
+   ],
+   "key": {
+    "M": "stone"
+   },
+   "output": {
+    "item": "stone_slab",
+    "count": 6
+   }
+  },
+  {
+   "id": "stone_stairs",
+   "station": "workbench",
+   "shape": [
+    "M  ",
+    "MM ",
+    "MMM"
+   ],
+   "key": {
+    "M": "stone"
+   },
+   "output": {
+    "item": "stone_stairs",
+    "count": 4
+   }
+  },
+  {
+   "id": "fence_wood",
+   "station": "workbench",
+   "shape": [
+    "PSP",
+    "PSP"
+   ],
+   "key": {
+    "P": "plank",
+    "S": "stick"
+   },
+   "output": {
+    "item": "fence_wood",
+    "count": 3
+   }
+  },
+  {
+   "id": "fence_gate_wood",
+   "station": "workbench",
+   "shape": [
+    "SPS",
+    "SPS"
+   ],
+   "key": {
+    "P": "plank",
+    "S": "stick"
+   },
+   "output": {
+    "item": "fence_gate_wood",
+    "count": 1
+   }
+  },
+  {
+   "id": "ladder_wood",
+   "station": "workbench",
+   "shape": [
+    "S S",
+    "SSS",
+    "S S"
+   ],
+   "key": {
+    "S": "stick"
+   },
+   "output": {
+    "item": "ladder_wood",
+    "count": 3
+   }
+  },
+  {
+   "id": "dye_white",
+   "station": "hand",
+   "shapeless": [
+    "bloom_white"
+   ],
+   "output": {
+    "item": "dye_white",
+    "count": 1
+   }
+  },
+  {
+   "id": "dye_red",
+   "station": "hand",
+   "shapeless": [
+    "bloom_red"
+   ],
+   "output": {
+    "item": "dye_red",
+    "count": 1
+   }
+  },
+  {
+   "id": "dye_yellow",
+   "station": "hand",
+   "shapeless": [
+    "bloom_gold"
+   ],
+   "output": {
+    "item": "dye_yellow",
+    "count": 1
+   }
+  },
+  {
+   "id": "dye_blue",
+   "station": "hand",
+   "shapeless": [
+    "bloom_blue"
+   ],
+   "output": {
+    "item": "dye_blue",
+    "count": 1
+   }
+  },
+  {
+   "id": "dye_violet",
+   "station": "hand",
+   "shapeless": [
+    "bloom_violet"
+   ],
+   "output": {
+    "item": "dye_violet",
+    "count": 1
+   }
+  },
+  {
+   "id": "dye_black",
+   "station": "hand",
+   "shapeless": [
+    "charcoal"
+   ],
+   "output": {
+    "item": "dye_black",
+    "count": 1
+   }
+  },
+  {
+   "id": "dye_red_from_pink",
+   "station": "hand",
+   "shapeless": [
+    "bloom_pink"
+   ],
+   "output": {
+    "item": "dye_red",
+    "count": 1
+   }
+  },
+  {
+   "id": "dye_violet_from_lavender",
+   "station": "hand",
+   "shapeless": [
+    "lavender"
+   ],
+   "output": {
+    "item": "dye_violet",
+    "count": 1
+   }
+  },
+  {
+   "id": "dye_orange",
+   "station": "hand",
+   "shapeless": [
+    "dye_red",
+    "dye_yellow"
+   ],
+   "output": {
+    "item": "dye_orange",
+    "count": 2
+   }
+  },
+  {
+   "id": "dye_green",
+   "station": "hand",
+   "shapeless": [
+    "dye_blue",
+    "dye_yellow"
+   ],
+   "output": {
+    "item": "dye_green",
+    "count": 2
+   }
+  },
+  {
+   "id": "cloth_white",
+   "station": "hand",
+   "shape": [
+    "FF",
+    "FF"
+   ],
+   "key": {
+    "F": "fiber"
+   },
+   "output": {
+    "item": "cloth_white",
+    "count": 1
+   }
+  },
+  {
+   "id": "carpet_white",
+   "station": "hand",
+   "shape": [
+    "CC"
+   ],
+   "key": {
+    "C": "cloth_white"
+   },
+   "output": {
+    "item": "carpet_white",
+    "count": 3
+   }
+  },
+  {
+   "id": "cloth_black",
+   "station": "hand",
+   "shapeless": [
+    "cloth_white",
+    "dye_black"
+   ],
+   "output": {
+    "item": "cloth_black",
+    "count": 1
+   }
+  },
+  {
+   "id": "carpet_black",
+   "station": "hand",
+   "shape": [
+    "CC"
+   ],
+   "key": {
+    "C": "cloth_black"
+   },
+   "output": {
+    "item": "carpet_black",
+    "count": 3
+   }
+  },
+  {
+   "id": "cloth_red",
+   "station": "hand",
+   "shapeless": [
+    "cloth_white",
+    "dye_red"
+   ],
+   "output": {
+    "item": "cloth_red",
+    "count": 1
+   }
+  },
+  {
+   "id": "carpet_red",
+   "station": "hand",
+   "shape": [
+    "CC"
+   ],
+   "key": {
+    "C": "cloth_red"
+   },
+   "output": {
+    "item": "carpet_red",
+    "count": 3
+   }
+  },
+  {
+   "id": "cloth_orange",
+   "station": "hand",
+   "shapeless": [
+    "cloth_white",
+    "dye_orange"
+   ],
+   "output": {
+    "item": "cloth_orange",
+    "count": 1
+   }
+  },
+  {
+   "id": "carpet_orange",
+   "station": "hand",
+   "shape": [
+    "CC"
+   ],
+   "key": {
+    "C": "cloth_orange"
+   },
+   "output": {
+    "item": "carpet_orange",
+    "count": 3
+   }
+  },
+  {
+   "id": "cloth_yellow",
+   "station": "hand",
+   "shapeless": [
+    "cloth_white",
+    "dye_yellow"
+   ],
+   "output": {
+    "item": "cloth_yellow",
+    "count": 1
+   }
+  },
+  {
+   "id": "carpet_yellow",
+   "station": "hand",
+   "shape": [
+    "CC"
+   ],
+   "key": {
+    "C": "cloth_yellow"
+   },
+   "output": {
+    "item": "carpet_yellow",
+    "count": 3
+   }
+  },
+  {
+   "id": "cloth_green",
+   "station": "hand",
+   "shapeless": [
+    "cloth_white",
+    "dye_green"
+   ],
+   "output": {
+    "item": "cloth_green",
+    "count": 1
+   }
+  },
+  {
+   "id": "carpet_green",
+   "station": "hand",
+   "shape": [
+    "CC"
+   ],
+   "key": {
+    "C": "cloth_green"
+   },
+   "output": {
+    "item": "carpet_green",
+    "count": 3
+   }
+  },
+  {
+   "id": "cloth_blue",
+   "station": "hand",
+   "shapeless": [
+    "cloth_white",
+    "dye_blue"
+   ],
+   "output": {
+    "item": "cloth_blue",
+    "count": 1
+   }
+  },
+  {
+   "id": "carpet_blue",
+   "station": "hand",
+   "shape": [
+    "CC"
+   ],
+   "key": {
+    "C": "cloth_blue"
+   },
+   "output": {
+    "item": "carpet_blue",
+    "count": 3
+   }
+  },
+  {
+   "id": "cloth_purple",
+   "station": "hand",
+   "shapeless": [
+    "cloth_white",
+    "dye_violet"
+   ],
+   "output": {
+    "item": "cloth_purple",
+    "count": 1
+   }
+  },
+  {
+   "id": "carpet_purple",
+   "station": "hand",
+   "shape": [
+    "CC"
+   ],
+   "key": {
+    "C": "cloth_purple"
+   },
+   "output": {
+    "item": "carpet_purple",
+    "count": 3
+   }
+  },
+  {
+   "id": "stool",
+   "station": "workbench",
+   "shape": [
+    "PPP",
+    "S S"
+   ],
+   "key": {
+    "P": "plank",
+    "S": "stick"
+   },
+   "output": {
+    "item": "stool",
+    "count": 2
+   }
+  },
+  {
+   "id": "lantern",
+   "station": "workbench",
+   "shape": [
+    " I ",
+    "ITI",
+    " I "
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "T": "torch"
+   },
+   "output": {
+    "item": "lantern",
+    "count": 2
+   }
   }
- ]
+  ]
 }

@@ -1,5 +1,6 @@
 //! 玩家身体：一个物理步内的输入、速度、重力、碰撞和状态变化。
 
+use crate::climb;
 use crate::collide::{any_solid, liquid_at, supported, sweep, Aabb};
 use crate::config::PlayerConfig;
 use crate::cruise::Drive;
@@ -58,6 +59,8 @@ pub struct Body {
     buffer: f32,
     repeat: f32,
     pub(crate) jump_down: bool,
+    /// 上一步想走但被挡住，在梯子上即向上爬。
+    pub(crate) pushing: bool,
 }
 
 pub(crate) fn toward(cur: Vec2, target: Vec2, max: f32) -> Vec2 {
@@ -94,6 +97,7 @@ impl Body {
             buffer: 0.0,
             repeat: 0.0,
             jump_down: false,
+            pushing: false,
         }
     }
 
@@ -215,6 +219,8 @@ impl Body {
                 0.0
             };
             self.vel.y = toward_f(self.vel.y, up, c.water_vertical_accel * dt);
+        } else if climb::on_ladder(v, self.pos) {
+            self.vel.y = climb::speed(c, i, self.pushing);
         } else {
             let can = (self.on_ground || self.coyote > 0.0) && self.repeat == 0.0;
             if can && (self.buffer > 0.0 || (i.jump && self.on_ground)) {
@@ -253,6 +259,7 @@ impl Body {
         let (res, stepped) = move_horizontal(v, c, self.pos, h, d, guard, can_step);
         self.pos = res.pos;
         rep.stepped_up = stepped;
+        self.pushing = moving && (res.blocked[0] || res.blocked[1]);
         if res.blocked[0] {
             self.vel.x = 0.0;
         }
@@ -264,7 +271,8 @@ impl Body {
         }
 
         self.on_ground = self.vel.y <= 0.0 && supported(v, &self.aabb(c), 0.003);
-        self.apex_y = if self.on_ground || self.in_liquid {
+        let held = self.on_ground || self.in_liquid || climb::on_ladder(v, self.pos);
+        self.apex_y = if held {
             self.pos.y
         } else {
             self.apex_y.max(self.pos.y)

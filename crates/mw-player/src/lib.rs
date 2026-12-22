@@ -5,6 +5,7 @@
 //! 都在 [`PlayerConfig`] 里。
 
 pub mod body;
+mod climb;
 pub mod clock;
 pub mod collide;
 pub mod config;

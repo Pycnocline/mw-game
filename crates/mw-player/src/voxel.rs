@@ -55,6 +55,16 @@ pub trait VoxelView {
         1.0
     }
 
+    /// 实心格的实际碰撞盒，格内坐标（高度可超过 1）。`None` 按 [`Self::solid_height`] 的整格处理。
+    fn collision_boxes(&self, _cell: IVec3) -> Option<Vec<Aabb>> {
+        None
+    }
+
+    /// 身体在这一格里能否攀爬（梯子）。
+    fn climbable(&self, _cell: IVec3) -> bool {
+        false
+    }
+
     /// 用当前工具挖开所需秒数。`None` 表示不可破坏，`Some(0.0)` 为瞬间破坏。
     fn break_seconds(&self, _cell: IVec3) -> Option<f32> {
         Some(1.0)

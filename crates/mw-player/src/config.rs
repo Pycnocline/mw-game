@@ -46,6 +46,8 @@ pub struct PlayerConfig {
     pub swim_up_speed: f32,
     pub sink_speed: f32,
     pub water_exit_speed: f32,
+    // 攀爬：爬上与滑下梯子的速度
+    pub climb_speed: f32,
     // 飞行（创造模式）
     pub fly_speed: f32,
     pub fly_sprint_speed: f32,
@@ -104,6 +106,7 @@ impl Default for PlayerConfig {
             swim_up_speed: 4.0,
             sink_speed: 1.6,
             water_exit_speed: 8.5,
+            climb_speed: 2.4,
             fly_speed: 10.9,
             fly_sprint_speed: 21.6,
             fly_vertical_speed: 7.5,

@@ -9,7 +9,8 @@ use mw_items::ItemRegistry;
 use mw_world::BlockRegistry;
 
 /// `(方块名, 物品名, 能否反向放置)`：名字不同或只掉落不放置的对应。
-pub const RENAMED: [(&str, &str, bool); 32] = [
+pub const RENAMED: [(&str, &str, bool); 33] = [
+    ("base:lantern_hanging", "lantern", false),
     // 树苗只能经农耕包种在泥土或草地上，不能当普通方块放。
     ("base:sapling_oak", "sapling_oak", false),
     ("base:sapling_birch", "sapling_birch", false),
@@ -99,6 +100,8 @@ pub fn item_for_block(items: &ItemRegistry, block: &str) -> Option<String> {
         .find(|(b, _, _)| *b == block)
         .map(|(_, item, _)| *item)
         .or_else(|| block.strip_prefix("base:"))?;
+    // 状态变体（`:top`、`:east` 之类）拆下来是本名的物品。
+    let name = name.split_once(':').map_or(name, |(base, _)| base);
     if items.id(name).is_some() {
         return Some(name.to_owned());
     }

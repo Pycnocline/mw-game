@@ -5,6 +5,7 @@ use glam::Vec2;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_scene::scene::Frame;
+pub(crate) use pacing::{cover_from_env, BUSHY_CHUNKS};
 use shell::Shell;
 use std::{collections::HashSet, path::PathBuf, sync::Arc, time::Instant};
 use winit::{
@@ -288,7 +289,5 @@ impl Play {
         Ok(())
     }
 }
-
-pub(crate) use pacing::{cover_from_env, BUSHY_CHUNKS};
 pub use shell::run;
 pub(crate) use status::hud_info;

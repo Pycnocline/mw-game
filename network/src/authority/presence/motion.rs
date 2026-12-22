@@ -59,8 +59,10 @@ pub(super) fn in_view(a: ChunkPos, b: ChunkPos) -> bool {
     a.x.abs_diff(b.x) <= 8 && a.y.abs_diff(b.y) <= 4 && a.z.abs_diff(b.z) <= 8
 }
 
-/// 沿移动线段做连续碰撞检查，防止低频上报时穿墙或跨越未授权区块。
-/// 以脚底中心作为点，将每个障碍格按身体半径与身高向外扩展。
+/// 上台阶时位置一步里同时抬高和前进，直线会擦过台阶棱；这么高以内改按两段直角路线核对。
+const STEP: f32 = 0.6;
+
+/// 移动是否可行：直线通畅，或高差不超过一步且“先上后走 / 先走后下”通畅。
 pub(in crate::authority) fn clear(
     st: &AuthorityState,
     ticket: &[u8; 32],
@@ -76,10 +78,29 @@ pub(in crate::authority) fn clear(
             std::array::from_fn(|i| from[i] + (to[i] - from[i]) * (k as f32 / parts as f32))
         }
     };
-    (0..parts).all(|k| clear_segment(st, ticket, at(k), at(k + 1)))
+    (0..parts).all(|k| clear_step(st, ticket, at(k), at(k + 1)))
 }
 
-fn clear_segment(st: &AuthorityState, ticket: &[u8; 32], from: [f32; 3], to: [f32; 3]) -> bool {
+/// 一段移动：直线通畅，或高差不超过一步且“先上后走 / 先走后下”通畅。
+fn clear_step(st: &AuthorityState, ticket: &[u8; 32], from: [f32; 3], to: [f32; 3]) -> bool {
+    if straight(st, ticket, from, to) {
+        return true;
+    }
+    let dy = to[1] - from[1];
+    if dy == 0.0 || dy.abs() > STEP {
+        return false;
+    }
+    let corner = if dy > 0.0 {
+        [from[0], to[1], from[2]]
+    } else {
+        [to[0], from[1], to[2]]
+    };
+    straight(st, ticket, from, corner) && straight(st, ticket, corner, to)
+}
+
+/// 沿移动线段做连续碰撞检查，防止低频上报时穿墙或跨越未授权区块。
+/// 以脚底中心作为点，将每个障碍格按身体半径与身高向外扩展。
+fn straight(st: &AuthorityState, ticket: &[u8; 32], from: [f32; 3], to: [f32; 3]) -> bool {
     let Some((_, terrain)) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
         return false;
     };

@@ -9,10 +9,13 @@ use crate::block::{BlockId, BlockRegistry};
 use crate::coords::Face;
 use crate::state::{Placement, StateKind};
 
-/// 变体的方块名：贴装物用下划线，其余族用冒号（资源包的键只允许一个冒号）。
+/// 变体的方块名：贴装物与吊挂物用下划线（资源包可单独给模型），其余族用冒号（资源包的键只允许一个冒号）。
 pub(crate) fn variant_name(kind: StateKind, base: &str, label: &str) -> String {
     if kind == StateKind::Mounted {
         return format!("{}_{label}", base.strip_suffix("_north").unwrap_or(base));
+    }
+    if kind == StateKind::Hanging {
+        return format!("{base}_{label}");
     }
     format!("{base}:{label}")
 }

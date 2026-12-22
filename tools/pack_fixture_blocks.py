@@ -15,6 +15,11 @@ def entry(tex, *boxes, **parts):
             "parts": {**({"boxes": list(boxes)} if boxes else {}), **parts}}
 
 
+def _base(block):
+    """A block of the survival base: drawn with or without the factory."""
+    return {k: v for k, v in block.items() if k != "feature"}
+
+
 def cube(front, side, top=None):
     """A full block as one box: only a box can show its front on the north side like every other model."""
     return entry(side, box(0, 0, 0, 16, 16, 16, {"all": side, "up": top or side, "front": front}))
@@ -122,7 +127,7 @@ def deck(*runs):
 def fixture_blocks():
     """Entries without the base: prefix."""
     b = {
-        "fence_wood": fence("ladder_rail", "ladder_rail", "dark_wood"), "fence_steel": fence("bar_steel", "bar_steel", "bar_iron"),
+        "fence_wood": _base(fence("ladder_rail", "ladder_rail", "dark_wood")), "fence_steel": fence("bar_steel", "bar_steel", "bar_iron"),
         "scaffold": scaffold(), "trellis": trellis(), "barricade": barricade(),
         "boardwalk_plank": deck((0, 14, 0, 16, 16, 5), (0, 14, 5.5, 16, 16, 10.5), (0, 14, 11, 16, 16, 16)),
         "rope_bridge": entry("planks", *[box(1, 1, z, 15, 2, z + 3, "planks") for z in (0.5, 4.5, 8.5, 12.5)],

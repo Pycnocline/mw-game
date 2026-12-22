@@ -87,5 +87,7 @@ def door_blocks():
     for key, (build, tex) in OPENABLES.items():
         out[key] = build(tex, False)
         out[key + "_open"] = build(tex, True)
+    for key in ("fence_gate_wood", "fence_gate_wood_open"):  # part of the survival base
+        del out[key]["feature"]
     out["door_saloon"] = saloon("louver")
     return out

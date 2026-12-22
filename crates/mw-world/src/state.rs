@@ -2,6 +2,7 @@
 //! 状态就是编号的一部分，区块存储、存档和网格不需要额外状态数组，
 //! 玩家放置时按视线和点击位置选择族内的变体。
 
+use crate::stair_boxes::stair_boxes;
 use std::sync::Arc;
 
 use crate::block::{BlockDef, BlockId, BlockRegistry, Registry};
@@ -79,6 +80,8 @@ pub enum StateKind {
     Stairs,
     /// 贴装物（火把）：0..=3 贴在北、东、南、西面的墙上，4 立在下方地面，见 [`crate::mount`]。
     Mounted,
+    /// 灯笼之类：0 立在地上，1 吊在上面一格的下方（点底面放置时）。
+    Hanging,
 }
 
 impl StateKind {
@@ -89,6 +92,7 @@ impl StateKind {
             StateKind::Axis | StateKind::Slab => 3,
             StateKind::Stairs => 8,
             StateKind::Mounted => 5,
+            StateKind::Hanging => 2,
         }
     }
 
@@ -109,6 +113,7 @@ impl StateKind {
                 "top_west",
             ],
             StateKind::Mounted => &["", "east", "south", "west", "floor"],
+            StateKind::Hanging => &["", "hanging"],
         }
     }
 }
@@ -200,22 +205,6 @@ fn textures(kind: StateKind, base: [u32; 6], i: u8) -> [u32; 6] {
     out
 }
 
-fn stair_boxes(i: u8) -> Vec<Aabb> {
-    let (top, facing) = (i >= 4, i % 4);
-    let (lo, hi) = if top { (16, 32) } else { (0, 16) };
-    let step = match facing {
-        0 => ([0, 0], [32, 16]),
-        1 => ([16, 0], [32, 32]),
-        2 => ([0, 16], [32, 32]),
-        _ => ([0, 0], [16, 32]),
-    };
-    let (ulo, uhi) = if top { (0, 16) } else { (16, 32) };
-    vec![
-        Aabb::new([0, lo, 0], [32, hi, 32]),
-        Aabb::new([step.0[0], ulo, step.0[1]], [step.1[0], uhi, step.1[1]]),
-    ]
-}
-
 impl Registry {
     /// 登记一族状态变体，返回第一个变体的编号。
     /// 变体 0 沿用 `base` 的名称，其余为 `名称:标签`。`base` 的纹理按变体 0 的朝向给出，
@@ -280,6 +269,7 @@ pub fn placement_index(kind: StateKind, p: &Placement) -> u8 {
         StateKind::Slab => upper as u8,
         StateKind::Stairs => (upper as u8) * 4 + yaw_index(p.horizontal),
         StateKind::Mounted => crate::mount::index(p),
+        StateKind::Hanging => u8::from(p.hit_face == Face::NegY),
     }
 }
 

@@ -21,6 +21,14 @@ fn pos(c: IVec3) -> BlockPos {
     BlockPos::new(c.x, c.y, c.z)
 }
 
+fn local(b: mw_world::state::Aabb) -> Aabb {
+    let (min, max) = b.to_f32();
+    Aabb {
+        min: Vec3::from(min),
+        max: Vec3::from(max),
+    }
+}
+
 impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
     /// 未加载的区块按实心处理，玩家不会掉进尚未生成的地面。
     fn medium(&self, c: IVec3) -> Medium {
@@ -43,14 +51,20 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
 
     fn selection_boxes(&self, c: IVec3) -> Option<Vec<Aabb>> {
         let boxes = mw_world::selection_boxes(self.world, self.registry, pos(c))?;
-        let local = |b: mw_world::state::Aabb| {
-            let (min, max) = b.to_f32();
-            Aabb {
-                min: Vec3::from(min),
-                max: Vec3::from(max),
-            }
-        };
         Some(boxes.into_iter().map(local).collect())
+    }
+
+    fn collision_boxes(&self, c: IVec3) -> Option<Vec<Aabb>> {
+        let boxes = mw_world::walk::walk_boxes(self.world, self.registry, pos(c))?;
+        Some(boxes.into_iter().map(local).collect())
+    }
+
+    fn climbable(&self, c: IVec3) -> bool {
+        self.world.block(pos(c)).is_some_and(|id| {
+            self.registry
+                .def(id)
+                .is_some_and(|d| mw_world::walk::is_climbable(&d.name))
+        })
     }
 
     fn break_seconds(&self, c: IVec3) -> Option<f32> {
