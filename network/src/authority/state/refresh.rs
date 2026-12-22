@@ -1,6 +1,6 @@
 //! 基于脏集与掉落物差量的两阶段发布刷新（短读锁取引用 → 无锁编码 → 短写锁替换）。
 
-use super::AuthorityState;
+use super::{beams, AuthorityState};
 use crate::authority::publish::group_drops_in;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use crate::sync::{Entity, Publication, Scene};
@@ -10,7 +10,7 @@ use mw_world::{ChunkPos, NameTable};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-/// 刷新所有受地形命令或掉落物变更影响的区块发布；返回本次实际重编码的区块数。
+/// 刷新所有受地形命令、掉落物或光束变更影响的区块发布；返回本次实际重编码的区块数。
 pub(in crate::authority) fn refresh_publications(st: &mut AuthorityState) -> Result<usize> {
     refresh_publications_with(st, encode_publication)
 }
@@ -42,7 +42,9 @@ where
     let cur_drops = st.world.revision(DROPS_ID).unwrap_or(0);
     let terrain_changed = cur_terrain != st.last_terrain_rev;
     let drops_changed = cur_drops != st.last_drops_rev;
-    if !terrain_changed && !drops_changed {
+    let beams = beams::current(st);
+    let beams_changed = beams != st.published_beams;
+    if !terrain_changed && !drops_changed && !beams_changed {
         return Ok(0);
     }
 
@@ -87,7 +89,16 @@ where
         None
     };
 
+    if beams_changed {
+        for pos in beams.keys().chain(st.published_beams.keys()) {
+            if beams.get(pos) != st.published_beams.get(pos) && terrain.chunks.contains_key(pos) {
+                dirty.insert(*pos);
+            }
+        }
+    }
+
     if dirty.is_empty() {
+        st.published_beams = beams;
         st.last_terrain_rev = cur_terrain;
         st.last_drops_rev = cur_drops;
         if terrain_changed {
@@ -118,10 +129,11 @@ where
             .chunks
             .get(&pos)
             .with_context(|| format!("missing chunk {pos:?}"))?;
-        let entities = match &new_drops {
+        let mut entities = match &new_drops {
             Some(map) => map.get(&pos).cloned().unwrap_or_default(),
             None => st.published_drops.get(&pos).cloned().unwrap_or_default(),
         };
+        entities.extend(beams.get(&pos).cloned().unwrap_or_default());
         let scene = Scene {
             pos,
             revision: rev,
@@ -146,6 +158,7 @@ where
     }
 
     st.next_scene_rev = next_scene_rev;
+    st.published_beams = beams;
     st.last_terrain_rev = cur_terrain;
     st.last_drops_rev = cur_drops;
     if terrain_changed {

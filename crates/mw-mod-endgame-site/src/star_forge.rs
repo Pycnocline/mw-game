@@ -81,10 +81,15 @@ impl StarForgeSite {
 
     /// 点着的成形熔炉的炉心格位置，给画面特效用。
     pub fn lit_cores(&self) -> Vec<BlockPos> {
+        self.lit().into_iter().map(|(_, core)| core).collect()
+    }
+
+    /// 同 [`Self::lit_cores`]，另带控制器位置（联机按控制器所在区块下发）。
+    pub fn lit(&self) -> Vec<(BlockPos, BlockPos)> {
         let rows = self.forges.rows.read().unwrap_or_else(|e| e.into_inner());
         rows.iter()
             .filter(|(_, row)| row.lit())
-            .map(|(&pos, row)| offset(pos, row.facing, STAR_FORGE_CORE))
+            .map(|(&pos, row)| (pos, offset(pos, row.facing, STAR_FORGE_CORE)))
             .collect()
     }
 

@@ -65,6 +65,7 @@ pub(super) struct AuthorityState {
     pub(super) decks: super::decks::Decks,
     publish_dirty: BTreeSet<ChunkPos>,
     published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
+    published_beams: beams::Beams,
     pub(super) active_players: BTreeMap<PlayerId, u64>,
     pub(super) sleepers: BTreeMap<PlayerId, super::life_sleep::Sleeper>,
     last_terrain_rev: u64,
@@ -77,6 +78,7 @@ pub(super) struct AuthorityState {
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
 }
 
+mod beams;
 mod build;
 mod dim_build;
 mod dim_slot;

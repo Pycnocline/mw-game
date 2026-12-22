@@ -38,9 +38,9 @@ mod tool_recipes;
 mod vault_silicon;
 pub use alloy_recipes::{alloy_recipes, ALLOYER_STATION};
 pub use balance::{
-    assembled_cost, cooler as cooler_balance, energy_for, smelter as smelter_balance,
-    station_balance, warm_return as warm_return_balance, AssembledCost, StationBalance,
-    PROVISIONAL_PREFIX, STATION_BALANCE, STEP_MS, UPGRADE_PARTS,
+    assembled_cost, cooler as cooler_balance, energy_for, energy_for_time,
+    smelter as smelter_balance, station_balance, warm_return as warm_return_balance, AssembledCost,
+    StationBalance, PROVISIONAL_PREFIX, STATION_BALANCE, STEP_MS, UPGRADE_PARTS,
 };
 pub use battery_recipes::battery_recipes;
 pub use charge_recipes::charge_recipes;

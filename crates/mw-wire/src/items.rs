@@ -12,6 +12,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// 公开场景中代表世界掉落物实体的协议类型编号。
 pub const DROP_ENTITY_KIND: u16 = 1;
+/// 公开场景中代表能量光束中心的实体类型编号：位置是中心格的毫米坐标，没有数据。
+pub const BEAM_ENTITY_KIND: u16 = 2;
 
 /// 一条只追加的线上物品名称表更新载荷。
 #[derive(Debug, Clone, PartialEq, Eq)]

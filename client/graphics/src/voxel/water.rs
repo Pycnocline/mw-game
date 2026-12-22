@@ -204,7 +204,7 @@ impl VoxelRenderer {
         }
     }
 
-    /// 水面、水前面的玻璃和雨。`color`、`depth` 是场景的颜色和深度。
+    /// 水面、水前面的玻璃、能量光束和雨。`color`、`depth` 是场景的颜色和深度。
     pub(crate) fn draw_water(
         &self,
         encoder: &mut CommandEncoder,
@@ -271,6 +271,7 @@ impl VoxelRenderer {
             if let Some((water, p)) = wet {
                 self.draw_translucent(pass, &p.last, water, 1);
             }
+            self.draw_energy(pass);
             self.draw_rain(pass);
         });
         if let Some(t) = timer {

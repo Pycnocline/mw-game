@@ -78,6 +78,7 @@ impl AuthorityState {
             dirty_chunks: BTreeSet::new(),
             publish_dirty: BTreeSet::new(),
             published_drops,
+            published_beams: Default::default(),
             active_players: BTreeMap::new(),
             last_terrain_rev,
             last_drops_rev,

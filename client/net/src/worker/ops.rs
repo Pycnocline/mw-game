@@ -215,6 +215,7 @@ impl Worker {
                         revision: scene.revision,
                         chunk: scene.chunk.clone(),
                         drops: view.drops().collect(),
+                        beams: view.beam_cores().collect(),
                     });
                 }
                 self.views.insert(pos, view);

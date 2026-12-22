@@ -5,7 +5,8 @@ use anyhow::{bail, ensure, Context, Result};
 use mw_wire::{
     apply_delta, decode_delta, decode_drop_payload, decode_entities, decode_full,
     decode_item_table, decode_table, encode_drop_payload, open, DropPayload, EntityOp, ItemRemap,
-    ItemTable, ItemTableUpdate, Kind, SessionTable, TableUpdate, DROP_ENTITY_KIND, MAX_FRAME,
+    ItemTable, ItemTableUpdate, Kind, SessionTable, TableUpdate, BEAM_ENTITY_KIND,
+    DROP_ENTITY_KIND, MAX_FRAME,
 };
 use mw_world::{BlockRegistry, ChunkPos, WaterTones};
 use std::collections::BTreeMap;
@@ -49,6 +50,15 @@ impl View {
                 count: data.count,
             })
         })
+    }
+
+    /// 当前场景里的能量光束中心格。
+    pub fn beam_cores(&self) -> impl Iterator<Item = [i32; 3]> + '_ {
+        self.scene
+            .entities
+            .values()
+            .filter(|e| e.kind == BEAM_ENTITY_KIND)
+            .map(|e| e.pos.map(|n| n.div_euclid(1000)))
     }
 
     /// 读取已重映射的场景。

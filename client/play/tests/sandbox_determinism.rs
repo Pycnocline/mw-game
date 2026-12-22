@@ -115,6 +115,8 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 14
             + 8
             + 1
+            // 熔星炉部件的生存配方。
+            + 31
             + 4 // 充电垫配方（一档 1、三档 3）
             + 28 // 魔法生存配方（mw-packs 的 magic_recipes.json）
             + 2 // 控制器、控制线缆的暂定合成配方

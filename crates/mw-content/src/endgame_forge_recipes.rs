@@ -2,14 +2,17 @@
 //!
 //! 时代：熔星炉是“超越”时代的标志建筑，本体用智能时代（6 档）的料造，点燃即算进入超越；
 //! 等离子舱用 7 档的料。成千上万格的结构块只收便宜材料，贵料只放在核心部件上。
+//! 控制器的配方在终局分档提量里（`endgame_scale`），不在这张表。
 //! 星熔合金要靠它才炼得出，所以这里哪一项都不收星熔合金。
 //! 钨、铂目前生存里还拿不到来源（另一条线在补），在那之前这些配方在生存里做不出来。
 
-use crate::shard_items::{energy_for, station_balance, PROVISIONAL_PREFIX};
+use crate::shard_items::{assembled_cost, energy_for_time, PROVISIONAL_PREFIX};
 use serde_json::{json, Value};
 
 /// 装配工位。
 const STATION: &str = "assembler";
+/// 工时按几档装配件算：部件主要是智能时代的料。
+const TIER: u8 = 6;
 
 type Inputs = &'static [(&'static str, u64)];
 
@@ -76,16 +79,6 @@ pub const FORGE_RECIPES: &[(&str, u64, Inputs)] = &[
         "star_forge_core",
         1,
         &[("casing_t6", 8), ("control_board_t6", 4)],
-    ),
-    (
-        "star_forge_core_controller",
-        1,
-        &[
-            ("casing_t6", 16),
-            ("control_board_t6", 8),
-            ("drive_t6", 4),
-            ("actuator_t6", 4),
-        ],
     ),
     // 控制台、口与舱。
     (
@@ -173,11 +166,9 @@ pub const FORGE_RECIPES: &[(&str, u64, Inputs)] = &[
     ),
 ];
 
-/// 上表的配方行；装配机不在参数表里时为空。
+/// 上表的配方行。
 pub fn forge_recipes() -> Vec<Value> {
-    let Some(b) = station_balance(STATION) else {
-        return Vec::new();
-    };
+    let time_ms = assembled_cost(TIER).time_ms;
     FORGE_RECIPES
         .iter()
         .map(|&(made, count, inputs)| {
@@ -190,8 +181,8 @@ pub fn forge_recipes() -> Vec<Value> {
                 "station": STATION,
                 "output": {"item": made, "count": count},
                 "inputs": inputs,
-                "time_ms": b.default_ms,
-                "energy": energy_for(b, b.default_ms),
+                "time_ms": time_ms,
+                "energy": energy_for_time(time_ms),
             })
         })
         .collect()

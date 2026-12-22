@@ -17,7 +17,7 @@ fn builtin_packs_register_every_block_of_the_star_forge() {
     assert!(mw_mod_structure::star_forge_blueprint(&reg).is_some());
 }
 
-/// 蓝图里每种方块都要有生存配方（熔星炉的配方表，外加机器壳表里已有的产线机壳）。
+/// 蓝图里每种方块都要有生存配方（熔星炉的配方表，外加机器壳表里的产线机壳和分档提量里的控制器）。
 #[test]
 fn every_block_of_the_star_forge_has_a_recipe() {
     let packs = builtin();
@@ -43,7 +43,9 @@ fn every_block_of_the_star_forge_has_a_recipe() {
             .expect("蓝图方块应已登记")
             .name
             .trim_start_matches("base:");
-        let made = FORGE_RECIPES.iter().any(|r| r.0 == key) || key == "line_casing_t5";
+        let made = FORGE_RECIPES.iter().any(|r| r.0 == key)
+            || key == "line_casing_t5"
+            || key == "star_forge_core_controller";
         assert!(made || later.contains(&key), "{key} 没有配方");
     }
 }
