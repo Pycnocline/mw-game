@@ -21,6 +21,9 @@ pub struct Catalog {
     items: Vec<ItemDef>,
     recipes: Vec<Entry>,
     aliases: Vec<(String, String)>,
+    /// 已收的物品键与配方标识。查重不能每次重扫全表，否则内容包一多就是平方增长。
+    item_keys: HashSet<String>,
+    recipe_ids: HashSet<String>,
 }
 
 impl Catalog {
@@ -34,13 +37,24 @@ impl Catalog {
     pub fn append(&mut self, items_json: &str, recipes_json: &str) -> Result<(), DataError> {
         let items: ItemFile = serde_json::from_str(items_json)?;
         let recipes: recipe_data::File = serde_json::from_str(recipes_json)?;
-        let item_plan = plan(&self.items, &items.items, &items.insert_before, |d| &d.key)?;
+        let item_plan = plan(
+            &self.items,
+            &self.item_keys,
+            &items.items,
+            &items.insert_before,
+            |d| &d.key,
+        )?;
         let recipe_plan = plan(
             &self.recipes,
+            &self.recipe_ids,
             &recipes.recipes,
             &recipes.insert_before,
             |r| &r.id,
         )?;
+        self.item_keys
+            .extend(items.items.iter().map(|d| d.key.clone()));
+        self.recipe_ids
+            .extend(recipes.recipes.iter().map(|r| r.id.clone()));
         apply(&mut self.items, items.items, item_plan);
         apply(&mut self.recipes, recipes.recipes, recipe_plan);
         Ok(())
@@ -61,6 +75,21 @@ impl Catalog {
         self.aliases.push((alias.to_owned(), target.to_owned()));
     }
 
+    /// 按目前已收的声明生成物品表，编号与别名和 [`Self::build`] 一致。
+    ///
+    /// 给“后追加的内容要先知道有哪些物品”的装配步骤用，省得把声明重新解析一遍。
+    /// 已收的配方也在这里校验：它们只能引用目前已有的物品，不能指望后追加的内容。
+    pub fn items_so_far(&self) -> Result<ItemRegistry, DataError> {
+        let mut items = ItemRegistry::from_defs(self.items.clone())?;
+        for (alias, target) in &self.aliases {
+            items.add_alias(alias, target)?;
+        }
+        for entry in &self.recipes {
+            recipe_data::build(&items, entry.clone())?;
+        }
+        Ok(items)
+    }
+
     /// 分配物品编号，解析所有配方引用并建立索引。失败时不返回部分注册表。
     pub fn build(self) -> Result<(ItemRegistry, RecipeRegistry), DataError> {
         let mut items = ItemRegistry::from_defs(self.items)?;
@@ -78,13 +107,14 @@ impl Catalog {
 // 先验证两份声明，再按最终插入位置和分段长度移动条目，无需复制注册表。
 fn plan<T>(
     old: &[T],
+    known: &HashSet<String>,
     new: &[T],
     insertions: &[Insertion],
     key: fn(&T) -> &str,
 ) -> Result<Vec<(usize, usize)>, DataError> {
-    let mut seen: HashSet<_> = old.iter().map(key).collect();
+    let mut seen = HashSet::new();
     for name in new.iter().map(key) {
-        if !seen.insert(name) {
+        if known.contains(name) || !seen.insert(name) {
             return Err(DataError(format!("标识重复：{name}")));
         }
     }

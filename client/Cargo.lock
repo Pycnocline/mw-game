@@ -1924,9 +1924,11 @@ dependencies = [
  "mw-ui",
  "mw-uipaint",
  "mw-world",
+ "pollster",
  "serde_json",
  "tempfile",
  "tokio",
+ "wgpu",
  "winit",
 ]
 
@@ -2994,6 +2996,7 @@ dependencies = [
  "mw-runtime",
  "mw-scene",
  "mw-stream",
+ "mw-trace-model",
  "mw-world",
  "mw-worldgen",
 ]

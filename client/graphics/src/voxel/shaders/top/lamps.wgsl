@@ -1,6 +1,7 @@
 // 近处的灯：每盏有六面小阴影图，照到的地方按方向打光、带灯的颜色，照不到的地方留在影子里。
-// 其余的灯仍用方块光。图和清单由 voxel/lamp_maps.rs 准备。
+// 其余的灯见 lamps_more.wgsl。图和清单由 voxel/lamp_maps.rs 准备。
 const LAMP_COUNT = 8;
+const LAMP_MORE = 56;
 // 与 lamp_maps.rs 的 NEAR、FAR、EDGE 一致。
 const LAMP_NEAR = 0.1;
 const LAMP_FAR = 17.;
@@ -15,6 +16,7 @@ struct NearLamp {
 struct NearLamps {
     faces: array<mat4x4<f32>, 6>, // 以灯为原点的六面投影
     lamps: array<NearLamp, LAMP_COUNT>,
+    more: array<NearLamp, LAMP_MORE>, // 没有图的灯，`color.w` 是图那边没算到的几成，0 是清单到头
 }
 @group(2) @binding(0) var<uniform> near: NearLamps;
 @group(2) @binding(1) var lamp_maps: texture_depth_2d_array;
@@ -78,26 +80,39 @@ struct FromLamps {
     rest: vec3<f32>,  // 这里的方块光换成多亮：来自这几盏灯的已经逐盏算过，只留一点四处弹开的，颜色随灯
 }
 
-// `face` 是几何面的法线，`block` 是方块光。
-fn near_lamps(s: Skin, v: vec3<f32>, world: vec3<f32>, face: vec3<f32>, block: f32) -> FromLamps {
+// 没被挡住时灯有多亮，不分颜色。`d` 是离灯几格。
+fn lamp_bright(lamp: NearLamp, d: f32) -> f32 {
+    let edge = 1. - smoothstep(0.75, 1., d / (lamp.at.w + 1.));
+    return edge * lamp.color.w / (1. + LAMP_FALL * d * d);
+}
+
+// 这里的方块光有几成是这盏灯照出来的。
+fn lamp_known(lamp: NearLamp, to: vec3<f32>, block: f32) -> f32 {
+    let steps = abs(to.x) + abs(to.y) + abs(to.z);
+    let level = (lamp.at.w - steps) / 15.;
+    return lamp.color.w * smoothstep(-0.13, -0.05, level - block);
+}
+
+// `eye_to` 是相对相机的位置，`face` 是几何面的法线，`block` 是方块光。
+fn near_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: f32, pixel: vec2<f32>) -> FromLamps {
+    let world = eye_to + g.eye_time.xyz;
     var light = vec3(0.);
     var known = 0.;
     let all = lamp_light(block);
     var bounced = all;
     var nearest = -1.;
     var hue = 0.;
-    if !on(FX_LAMP) || block <= 0. { return FromLamps(light, all); }
+    // 方块光按走格子的步数衰减，斜着看得见灯的地方也可能是 0，不能拿它当照不到。
+    if !on(FX_LAMP) { return FromLamps(light, all); }
     for (var k = 0; k < LAMP_COUNT; k++) {
         let lamp = near.lamps[k];
         if lamp.color.w <= 0. { continue; }
         let to = lamp.at.xyz - world;
         let d = length(to);
         if d > lamp.at.w + 1. { continue; }
-        let steps = abs(to.x) + abs(to.y) + abs(to.z);
-        let level = (lamp.at.w - steps) / 15.;
-        let mine = lamp.color.w * smoothstep(-0.13, -0.05, level - block);
-        known = max(known, mine);
+        known = max(known, lamp_known(lamp, to, block));
         // 几块挨着的灯合成一盏后，路程会差几格：颜色放宽了认，亮度才按 `known` 扣。
+        let level = (lamp.at.w - abs(to.x) - abs(to.y) - abs(to.z)) / 15.;
         if level > nearest {
             nearest = level;
             hue = lamp.color.w * smoothstep(-0.40, -0.25, level - block);
@@ -105,13 +120,15 @@ fn near_lamps(s: Skin, v: vec3<f32>, world: vec3<f32>, face: vec3<f32>, block: f
         }
         // 叶片透光，背面来的灯也要算。
         if dot(face, to) <= 0. && s.thin <= 0. { continue; }
-        let edge = 1. - smoothstep(0.75, 1., d / (lamp.at.w + 1.));
-        let bright = edge * lamp.color.w / (1. + LAMP_FALL * d * d);
+        let bright = lamp_bright(lamp, d);
         if bright < 1e-4 { continue; }
         let side = face * select(-0.04, 0.04, dot(face, to) > 0.);
         light += material_direct(s, v, to / max(d, 1e-3), lamp.color.rgb * bright * lamp_seen(k, side - to));
     }
-    return FromLamps(light, mix(all, bounced, hue) * mix(1., LAMP_BOUNCE, known));
+    let more = more_lamps(s, v, eye_to, face, block, pixel);
+    // 同一盏灯可能两边各算了几成，加起来才是全部。
+    known = min(known + more.known, 1.);
+    return FromLamps(light + more.light, mix(all, bounced, hue) * mix(1., LAMP_BOUNCE, known));
 }
 
 // 画阴影图。发光的面和灯自己那一格里的东西不挡自己的光。

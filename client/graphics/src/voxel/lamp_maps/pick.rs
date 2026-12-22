@@ -38,7 +38,11 @@ pub struct Held {
 
 /// 各套图现在归谁。
 #[derive(Default)]
-pub struct Roster(pub [Option<Held>; LAMPS]);
+pub struct Roster {
+    pub held: [Option<Held>; LAMPS],
+    /// 范围里最近的一批灯，近的在前，第一项是离相机多远。
+    near: Vec<(f32, Lamp)>,
+}
 
 impl Roster {
     /// 让离 `eye` 最近的灯占着图，返回这一帧要重画的位置，近的在前。
@@ -54,20 +58,21 @@ impl Roster {
             let place = |l: &Lamp| l.at.map(f32::to_bits);
             (a.0.total_cmp(&b.0)).then_with(|| place(&a.1).cmp(&place(&b.1)))
         });
+        self.near.clone_from(&near);
         let cut = near.get(LAMPS).map_or(REACH, |(away, _)| *away);
         near.truncate(LAMPS);
-        for held in &mut self.0 {
+        for held in &mut self.held {
             *held = held.filter(|h| near.iter().any(|(_, lamp)| *lamp == h.lamp));
         }
         let mut stale = Vec::new();
         for (away, lamp) in near {
             let same = |h: &Option<Held>| h.is_some_and(|h| h.lamp == lamp);
-            let Some(slot) =
-                (self.0.iter().position(same)).or_else(|| self.0.iter().position(Option::is_none))
+            let Some(slot) = (self.held.iter().position(same))
+                .or_else(|| self.held.iter().position(Option::is_none))
             else {
                 continue;
             };
-            let held = self.0[slot].get_or_insert(Held {
+            let held = self.held[slot].get_or_insert(Held {
                 lamp,
                 fade: 0.,
                 drawn: None,
@@ -79,20 +84,43 @@ impl Roster {
             }
         }
         // 刚进世界时一张都没有，一次画齐。
-        if self.0.iter().flatten().any(|h| h.drawn.is_some()) {
+        if self.held.iter().flatten().any(|h| h.drawn.is_some()) {
             stale.truncate(PER_FRAME);
         }
         stale
     }
 
     pub fn entries(&self) -> [Entry; LAMPS] {
-        self.0.map(|held| match held {
-            Some(h) if h.drawn.is_some() => Entry {
-                at: Vec3::from(h.lamp.at).extend(f32::from(h.lamp.level)).into(),
-                color: tint(&h.lamp).extend(h.fade).into(),
-            },
+        self.held.map(|held| match held {
+            Some(h) if h.drawn.is_some() => entry(&h.lamp, h.fade),
             _ => Entry::zeroed(),
         })
+    }
+
+    /// 把没有图、或图正在淡入淡出的灯写进 `into`，其余项不动。
+    /// 两边的几成加起来正好是一盏，灯进出名额时总亮度不变。
+    pub fn rest(&self, into: &mut [Entry]) {
+        // 装不下时，快到末尾的也逐渐淡掉。
+        let cut = (self.near.get(into.len())).map_or(REACH, |(away, _)| *away);
+        let mut count = 0;
+        for (away, lamp) in &self.near {
+            let mapped = (self.held.iter().flatten())
+                .find(|h| h.lamp == *lamp && h.drawn.is_some())
+                .map_or(0., |h| h.fade);
+            let part = (1. - mapped).min(((cut - away) / FADE).clamp(0., 1.));
+            if part > 0. && count < into.len() {
+                into[count] = entry(lamp, part);
+                count += 1;
+            }
+        }
+    }
+}
+
+/// `part` 是这盏灯算几成。
+fn entry(lamp: &Lamp, part: f32) -> Entry {
+    Entry {
+        at: Vec3::from(lamp.at).extend(f32::from(lamp.level)).into(),
+        color: tint(lamp).extend(part).into(),
     }
 }
 
@@ -151,6 +179,34 @@ mod tests {
         assert_eq!(rank(&lamp([0; 3]), eye), 3.);
         assert_eq!(rank(&lamp([0, 1, 0]), eye), 3.);
         assert_eq!(rank(&lamp([0, -1, 0]), eye), 3. + BEHIND);
+    }
+
+    #[test]
+    fn a_fading_map_and_the_list_add_up_to_one_lamp() {
+        let lamp = |x: f32| Lamp {
+            at: [x, 0., 0.],
+            color: [255; 3],
+            level: 14,
+            side: [0; 3],
+        };
+        let mut roster = Roster {
+            near: vec![(3., lamp(3.)), (20., lamp(20.)), (45., lamp(45.))],
+            ..Default::default()
+        };
+        roster.held[2] = Some(Held {
+            lamp: lamp(3.),
+            fade: 0.25,
+            drawn: Some(1),
+        });
+        let mut list = [Entry::zeroed(); 8];
+        roster.rest(&mut list);
+        let parts = list.map(|e| e.color[3]);
+        assert_eq!(parts[..4], [0.75, 1., 0.5, 0.]);
+        assert_eq!(roster.entries()[2].color[3] + parts[0], 1.);
+        // 图还没画好的灯全由清单算。
+        roster.held[2].as_mut().unwrap().drawn = None;
+        roster.rest(&mut list);
+        assert_eq!(list[0].color[3], 1.);
     }
 
     #[test]

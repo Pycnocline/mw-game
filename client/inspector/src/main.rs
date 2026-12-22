@@ -1,8 +1,9 @@
-//! 引擎调试器窗口：看时间线录制、找卡顿原因、对比两份录制。
+//! 引擎调试器窗口：看时间线录制、找卡顿原因、对比两份录制、看两次运行从哪一刻起不一样。
 //!
 //! ```text
 //! mw-inspector                     打开窗口，列出探针目录里的录制
 //! mw-inspector 新.mwtrace 旧.mwtrace   打开并对比
+//! mw-inspector 结果.mwstates         看 state_check 存下的状态比对
 //! mw-inspector 文件 --shot 图.png   不开窗口，画一张图；加 --values 画“数值”那张表
 //! ```
 //!
@@ -16,6 +17,7 @@ mod font;
 mod lanes;
 mod source;
 mod state;
+mod states;
 mod strip;
 mod tables;
 mod ui;

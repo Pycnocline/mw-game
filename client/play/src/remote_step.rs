@@ -74,7 +74,11 @@ impl VoxelGame {
         if villager {
             out.action = None;
         }
-        let used = boat || villager || self.pick_remote_use(out.action);
+        let area = self.use_area_builder(&input, survival.as_deref_mut(), &mut notes);
+        if area {
+            out.action = None;
+        }
+        let used = area || boat || villager || self.pick_remote_use(out.action);
         let used = used
             || matches!(out.action, Some(UseAction::Use(c))
                 if self.pick_remote_chip(BlockPos::new(c.x, c.y, c.z), &mut notes));

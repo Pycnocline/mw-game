@@ -1,7 +1,7 @@
 //! 玩家快照整批替换，短距离按稳定编号插值，撤销或断开当帧消失。
 use glam::{IVec3, Quat, Vec3};
 use mw_graphics::players::Avatar;
-use mw_net::{Aboard, NetSession, PlayerPose, SessionState, VisiblePlayer};
+use mw_net::{Aboard, LiftDir, NetSession, PlayerPose, SessionState, VisiblePlayer};
 use mw_play::VoxelGame;
 use mw_player::{Medium, VoxelView};
 use mw_world::{BlockPos, BlockRegistry};
@@ -59,6 +59,10 @@ impl Peers {
                 feet: d.feet,
                 yaw: d.yaw.rem_euclid(std::f32::consts::TAU),
                 pitch: d.pitch,
+            }),
+            lift: game.lift_report().map(|up| match up {
+                true => LiftDir::Up,
+                false => LiftDir::Down,
             }),
         }));
     }

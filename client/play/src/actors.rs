@@ -48,6 +48,7 @@ pub(crate) struct ActorsState {
     pub(crate) domain: mw_mod_actors::ActorsState,
     tile_blocks: BTreeMap<String, String>,
     pub(crate) prev_poses: BTreeMap<u64, ActorPose>,
+    pub(crate) glides: crate::actor_glide::Glides,
     pending_deltas: Vec<ActorDelta>,
     capture_deltas: bool,
     last_deltas: Vec<ActorDelta>,
@@ -99,6 +100,7 @@ impl ActorsState {
             domain,
             tile_blocks: built.tile_blocks,
             prev_poses,
+            glides: Default::default(),
             pending_deltas: Vec::new(),
             capture_deltas: false,
             last_deltas: Vec::new(),
@@ -166,6 +168,14 @@ impl ActorsState {
             .then_some(ActorDelta::Moved { id, pose })
     }
 
+    /// 按固定步长走的生物用这个：台账立刻到位，画面在到下一步之前慢慢跟上。
+    pub(crate) fn glide_actor(&mut self, id: u64, pose: ActorPose) -> Option<ActorDelta> {
+        let from = self.record(id)?.pose;
+        let delta = self.set_actor_pose(id, pose)?;
+        self.glides.start(id, from, pose, self.domain.clock_ms());
+        Some(delta)
+    }
+
     pub(crate) fn set_actor_next_turn_ms(&mut self, id: u64, next_turn_ms: u64) -> bool {
         self.apply(Op::SetNextTurn { id, next_turn_ms }).is_ok()
     }
@@ -211,6 +221,7 @@ impl ActorsState {
             return Vec::new();
         }
         snapshot_active_poses(&self.domain, &mut self.prev_poses);
+        self.glides.settle(until_ms);
         // 活跃个体都视作已加载，区块的装卸由世界事件经停放与唤醒表达。
         let mut loaded: Vec<ChunkPos> = self
             .domain

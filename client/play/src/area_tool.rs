@@ -1,7 +1,7 @@
 //! 区域建造器：手持右键对框选区域作业。规则与账本在 `mw_packs::area`，这里只接世界与提示。
 //!
 //! 先用 B 记两个角。副手拿方块右键填空，潜行右键替换；副手空着右键收回，潜行右键撤销。
-//! 只在单机生效。
+//! 联机时只把选区和是否潜行发给服务端，由服务端按同一套规则裁决。
 
 use crate::game::VoxelGame;
 use crate::saving::Saving;
@@ -129,14 +129,19 @@ impl VoxelGame {
         else {
             return false;
         };
-        notes.push(self.area_use(tier, input.movement.sneak, s));
+        let sneak = input.movement.sneak;
+        if self.remote_edits.is_some() {
+            let corners = self
+                .selected()
+                .map(|(a, b)| [[a.x, a.y, a.z], [b.x, b.y, b.z]]);
+            self.push_remote_use(crate::remote::RemoteCmd::Area(corners, sneak));
+        } else {
+            notes.push(self.area_use(tier, sneak, s));
+        }
         true
     }
 
     fn area_use(&mut self, tier: u8, sneak: bool, s: &mut Survival<'_>) -> String {
-        if self.remote_edits.is_some() {
-            return say("play.area.remote", &[]);
-        }
         let off = s.inv.off_held().map(|o| o.item);
         let job = match (off, sneak) {
             (Some(item), false) => Some(AreaJob::Fill(item)),
