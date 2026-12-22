@@ -1,0 +1,42 @@
+//! 天空、日光和云的颜色怎么调：补浓、晚霞的红、阴天的灰。纯计算，供 [`super::daylight`] 用。
+use glam::Vec3;
+
+pub(super) fn luma(c: Vec3) -> f32 {
+    c.dot(Vec3::new(0.2126, 0.7152, 0.0722))
+}
+
+/// 色调曲线会冲淡颜色，要先补浓。太阳贴着地平线时补得最多，晚霞才够金够红。
+pub(super) fn richness(height: f32) -> f32 {
+    let t = 1. - ((height - 0.05) / 0.45).clamp(0., 1.);
+    let up = ((height + 0.2) / 0.2).clamp(0., 1.);
+    1.22 + 0.5 * t * t * up
+}
+
+/// 太阳只剩几度高时，低空的尘埃把黄绿光也滤掉，天边由金转红，蓝天偏紫。
+/// 空气里的 `dust` 多时红得更早。
+pub(super) fn blush(height: f32, dust: f32) -> Vec3 {
+    let ease = |x: f32| {
+        let t = x.clamp(0., 1.);
+        t * t * (3. - 2. * t)
+    };
+    let low =
+        ease((0.13 + 0.20 * dust - height) / (0.10 + 0.08 * dust)) * ease((height + 0.16) / 0.12);
+    // 贴着地平线的红最浓；尘多的日子红得早，但淡一些，偏粉。
+    let red = Vec3::new(1., 0.32, 0.36).lerp(Vec3::new(1., 0.42, 0.48), dust);
+    // 夜里整片天偏冷，天边不泛黄绿。
+    let night = Vec3::new(0.84, 0.93, 1.10);
+    Vec3::ONE
+        .lerp(red, low)
+        .lerp(night, ease((-0.10 - height) / 0.15))
+}
+
+/// 不改亮度，只把颜色拉浓。
+pub(super) fn enrich(c: Vec3, rich: f32) -> Vec3 {
+    Vec3::splat(luma(c)).lerp(c, rich).max(Vec3::ZERO)
+}
+
+/// 厚云透下来的光偏什么颜色，亮度不变。白天青灰，太阳低时像隔着一层奶油。着色器里有同一条公式。
+pub(super) fn overcast_tint(height: f32) -> Vec3 {
+    let t = ((height - 0.25) / 0.40).clamp(0., 1.);
+    Vec3::new(1.05, 1., 0.74).lerp(Vec3::new(0.71, 1.02, 1.27), t * t * (3. - 2. * t))
+}

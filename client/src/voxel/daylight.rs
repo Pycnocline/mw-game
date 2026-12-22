@@ -2,6 +2,7 @@
 //! 所以地面、云、雾和天空的颜色总是对得上。亮度的单位：正午太阳下的白色方块约为 1。
 use super::atmosphere::{sphere, Atmosphere, Body, GROUND, SOIL};
 use super::sky::SkyState;
+use super::tint::{blush, enrich, luma, overcast_tint, richness};
 use glam::Vec3;
 
 /// 大气外的阳光。略偏暖，正午落到地面接近白色。
@@ -9,19 +10,19 @@ const SUN: Vec3 = Vec3::new(1.38, 1.27, 1.24);
 /// 月光。真实的月光只有阳光的四十万分之一，这里按人眼适应后的感觉放大，并偏蓝。
 const MOON: Vec3 = Vec3::new(0.0112, 0.0168, 0.0275);
 /// 没有日月时夜空自己的微光。
-const NIGHT: Vec3 = Vec3::new(0.00016, 0.00024, 0.00042);
+const NIGHT: Vec3 = Vec3::new(0.00026, 0.00042, 0.00078);
 /// 看天空时离地多高，千米。
 pub const EYE_HEIGHT: f32 = 0.2;
 /// 云按这个高度取光，千米：比它实际画的位置高，日落后还能亮一会儿。
 const CLOUD_HEIGHT: f32 = 2.;
 /// 光线再斜也按这个高度投影，影子不会长到无穷远。
 const LOWEST: f32 = 0.07;
-/// 全阴时云缝里漏下来的直射光还有多亮。
-const THROUGH_CLOUD: f32 = 0.7;
+/// 全阴时云缝里漏下来的直射光有多亮。周围都暗，眼睛看着比晴天的还亮，所以大于 1。
+const THROUGH_CLOUD: f32 = 1.3;
 /// 雷暴时的。
 const THROUGH_STORM: f32 = 0.2;
 /// 全阴时地面平均照到几成漏下来的光，其余被云影盖住。
-const GAPS: f32 = 0.25;
+const GAPS: f32 = 0.16;
 
 /// 太阳或月亮。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -43,36 +44,10 @@ pub struct Daylight {
     pub sky: [Vec3; 9],
     /// 阴天的程度，0..1。
     pub overcast: f32,
-    /// 天空、日光和云的颜色补浓几倍；太阳越低越浓，见 [`richness`]。
+    /// 天空、日光和云的颜色补浓几倍；太阳越低越浓，见 `tint.rs`。
     pub rich: f32,
-    /// 天空、日光和云再乘上的颜色；平时是白，见 [`blush`]。
+    /// 天空、日光和云再乘上的颜色；平时是白，见 `tint.rs`。
     pub blush: Vec3,
-}
-
-fn luma(c: Vec3) -> f32 {
-    c.dot(Vec3::new(0.2126, 0.7152, 0.0722))
-}
-
-/// 色调曲线会冲淡颜色，要先补浓。太阳贴着地平线时补得最多，晚霞才够金够红。
-fn richness(height: f32) -> f32 {
-    let t = 1. - ((height - 0.05) / 0.45).clamp(0., 1.);
-    let up = ((height + 0.2) / 0.2).clamp(0., 1.);
-    1.22 + 0.5 * t * t * up
-}
-
-/// 太阳只剩几度高时，低空的尘埃把黄绿光也滤掉，天边由金转红，蓝天偏紫。
-fn blush(height: f32) -> Vec3 {
-    let ease = |x: f32| {
-        let t = x.clamp(0., 1.);
-        t * t * (3. - 2. * t)
-    };
-    let low = ease((0.13 - height) / 0.10) * ease((height + 0.16) / 0.12);
-    Vec3::ONE.lerp(Vec3::new(1., 0.32, 0.36), low)
-}
-
-/// 不改亮度，只把颜色拉浓。
-fn enrich(c: Vec3, rich: f32) -> Vec3 {
-    Vec3::splat(luma(c)).lerp(c, rich).max(Vec3::ZERO)
 }
 
 impl Daylight {
@@ -85,9 +60,12 @@ impl Daylight {
         };
         let sun = shine(dir, SUN);
         // 月亮大致在太阳对面，偏开一些，免得总是满天正中。
-        let moon = shine((-dir + Vec3::new(0., 0., 0.35)).normalize(), MOON);
+        let mut moon = shine((-dir + Vec3::new(0., 0., 0.35)).normalize(), MOON);
+        // 夜里的眼睛分不清颜色，低垂的月亮照出来的也是冷光，不发黄发绿。
+        let cold = |c: Vec3| MOON * (0.8 * luma(c) / luma(MOON));
+        moon.ground = cold(moon.ground);
         let rich = richness(dir.y);
-        let blush = blush(dir.y);
+        let blush = blush(dir.y, state.mood.dust);
         let overcast = state.overcast.clamp(0., 1.);
         let thick = state.storm.clamp(0., 1.);
         let kept = THROUGH_CLOUD + (THROUGH_STORM - THROUGH_CLOUD) * thick;
@@ -106,7 +84,9 @@ impl Daylight {
             dir: flat * (1. - rise * rise).max(0.).sqrt() + Vec3::Y * rise,
             light: enrich(lead.ground, rich) * blush * open,
         };
-        let cloud = enrich(above(&lead), rich) * blush;
+        let falling = above(&lead);
+        let falling = if lead == moon { cold(falling) } else { falling };
+        let cloud = enrich(falling, rich) * blush;
         let bodies = [sun.body, moon.body];
         Self {
             sky: gather(air, &bodies, main, overcast, state.storm).map(|c| c * blush),
@@ -180,7 +160,7 @@ fn gather(air: &Atmosphere, bodies: &[Body], main: Body, overcast: f32, storm: f
         .sum();
     let whole = direct + level(&upper);
     let grey = Vec3::splat(luma(whole)).lerp(whole, 0.2)
-        * Vec3::new(0.84, 1., 1.18)
+        * overcast_tint(main.dir.y)
         * (0.24 - 0.12 * storm);
     let below = SOIL
         * (main.light * (1. - (1. - GAPS) * overcast) * main.dir.y
@@ -284,7 +264,11 @@ mod tests {
         let storm = Daylight::of(&state);
         assert!(luma(storm.main.light) < 0.3 * luma(clear.main.light));
         let up = grey.sky_on(Vec3::Y);
-        assert!(luma(up) > 0.15 && up.z < 1.4 * up.x, "{up}");
+        assert!(luma(up) > 0.15, "{up}");
+        // 阴天偏青蓝，但比晴天的蓝天灰得多。
+        let blue = |c: Vec3| c.z / c.x - 1.;
+        let open = clear.sky_on(Vec3::Y);
+        assert!(blue(up) < 0.6 * blue(open), "{up} {open}");
     }
 
     #[test]

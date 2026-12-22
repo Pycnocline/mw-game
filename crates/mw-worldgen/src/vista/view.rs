@@ -16,6 +16,8 @@ pub struct View {
     pub weather: &'static str,
     /// 只要雨天的云，不画雨丝。
     pub dry: bool,
+    /// 这一天的天色：尘、积云、高云各有多少，0..=1，含义见客户端的 `Mood`。
+    pub mood: [f32; 3],
     /// 看全这处景观需要的水平和竖直视距，区块数。
     pub chunks: (i32, i32),
 }
@@ -38,6 +40,11 @@ impl Vista {
             Vista::LanternPond => VISTA_SEA as f32 + 2.3,
             _ => self.ground(0, 0) as f32 + 1.,
         };
+        let mood = match self {
+            Vista::RedHeadland => [1., 0.35, 0.9],
+            Vista::LampRoom | Vista::MoonCove => [0., 0.1, 0.1],
+            _ => [0., 0.5, 0.5],
+        };
         View {
             eye: [0.5, floor + lift, 0.5],
             yaw: if self.faces_east() { 90. } else { -90. } + right,
@@ -45,6 +52,7 @@ impl Vista {
             hours,
             weather,
             dry: matches!(self, Vista::LanternPond | Vista::DawnMeadow),
+            mood,
             chunks,
         }
     }

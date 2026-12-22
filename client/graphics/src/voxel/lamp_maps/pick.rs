@@ -13,7 +13,7 @@ const FADE: f32 = 6.;
 /// 一帧最多重画几盏，其余下一帧再画。
 const PER_FRAME: usize = 2;
 /// 没有指定颜色的灯：近处偏黄的火光，与着色器的 `lamp_light` 相同。
-const FIRE: Vec3 = Vec3::new(0.80, 0.52, 0.29);
+const FIRE: Vec3 = Vec3::new(0.72, 0.38, 0.155);
 /// 按余弦受光后平均变暗，补回来。
 const FACING_GAIN: f32 = 1.4;
 

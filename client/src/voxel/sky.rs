@@ -2,6 +2,7 @@
 //! Colours are display-space (sRGB-encoded) RGB in 0..=1; the backend converts
 //! them for the render target.
 
+use super::mood::Mood;
 use mw_world::environment::EnvironmentView;
 use std::f32::consts::TAU;
 
@@ -26,6 +27,8 @@ pub struct SkyState {
     pub wet: f32,
     /// 雷暴的阴沉程度，0..1。
     pub storm: f32,
+    /// 这一天的天色，只有最高档用。
+    pub mood: Mood,
 }
 
 pub const MIN_SKYLIGHT: f32 = 0.2;
@@ -76,6 +79,7 @@ impl DayCycle {
             overcast: 0.,
             wet: 0.,
             storm: 0.,
+            mood: Mood::PLAIN,
         }
     }
 }
@@ -138,7 +142,9 @@ impl SkyState {
 
     /// 时刻取自快照，天气用给定的（过渡中的）值：阴雨压暗天光、收掉晚霞、天空转灰。
     pub fn with_weather(view: &EnvironmentView, w: Weather) -> Self {
-        let mut sky = DayCycle::from_environment(view).state();
+        let cycle = DayCycle::from_environment(view);
+        let mut sky = cycle.state();
+        sky.mood = Mood::at(view.day_index, cycle.0);
         sky.wet = w.wet;
         let overcast = w.gloom.max(w.rain * 0.7);
         if overcast > 0. || w.storm > 0. {

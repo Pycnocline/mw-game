@@ -42,6 +42,7 @@ pub fn run(path: &Path, world: &Path, compat: bool, tier: Tier) -> Result<(), St
             hours,
             weather: "clear",
             dry: false,
+            mood: [0., 0.5, 0.5],
             chunks,
         };
         let file = path.with_file_name(format!("{stem}-{name}.png"));

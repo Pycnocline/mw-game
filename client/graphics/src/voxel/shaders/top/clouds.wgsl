@@ -38,7 +38,9 @@ fn mass_cover(p: vec2<f32>) -> f32 {
     let n = a * 0.44 + b * 0.38 + c * 0.18;
     let grey = day.cloud.w;
     let storm = day.weather.x;
-    return smoothstep(mix(0.50, 0.16, grey) - 0.2 * storm, mix(0.68, 0.72, grey) - 0.2 * storm, n);
+    // 晴天有多少积云天天不同。
+    let more = (day.weather.y - 0.5) * 0.24 * (1. - grey) + 0.2 * storm;
+    return smoothstep(mix(0.50, 0.16, grey) - more, mix(0.68, 0.72, grey) - more, n);
 }
 
 // 团块：底面平，顶上一簇簇翻起来。大团定轮廓，两层小团从外往里啃，越靠顶啃得越碎。
@@ -83,10 +85,15 @@ fn mass_depth_to_sun(at: vec3<f32>, steps: i32) -> f32 {
     return sum * CLOUD_THICK;
 }
 
-// 厚云把日光搅成冷灰；太阳贴近地平线时仍透出暖色。
+// 厚云透下来的光偏什么颜色：白天青灰，太阳低时像隔着一层奶油。与 mw-scene 的 tint.rs 同一条公式。
+fn overcast_tint() -> vec3<f32> {
+    return mix(vec3(1.05, 1., 0.74), vec3(0.71, 1.02, 1.27), smoothstep(0.25, 0.65, g.sun.y));
+}
+
+// 厚云把日光的颜色搅匀，只留一点原来的。
 fn through_grey(light: vec3<f32>) -> vec3<f32> {
-    let grey = dot(light, vec3(0.2126, 0.7152, 0.0722)) * vec3(0.86, 1., 1.16);
-    return mix(light, grey, 0.8 * day.cloud.w * smoothstep(0.15, 0.5, g.sun.y));
+    let grey = dot(light, vec3(0.2126, 0.7152, 0.0722)) * overcast_tint();
+    return mix(light, grey, 0.85 * day.cloud.w);
 }
 
 fn cloud_sun() -> vec3<f32> {
@@ -102,20 +109,21 @@ fn high_clouds(at: vec3<f32>, dir: vec3<f32>, c: f32, above: vec3<f32>) -> vec4<
     let open = 1. - day.cloud.w;
     if dir.y < 0.01 || open < 0.02 { return vec4(0.); }
     let sun = cloud_sun();
+    let veils = (day.weather.z - 0.5) * 0.36;
     // 丝状云：顺着风拉得很长，薄得透光。
     let up = (1700. - at.y) / dir.y;
     let w = (at.xz + dir.xz * up + cloud_drift() * 3.) * mat2x2(0.94, 0.34, -0.34, 0.94);
     let bend = textureSampleLevel(cloud_noise, cloud_repeat, vec3(w / 9000., 0.55), 0.).r;
     let hair = textureSampleLevel(cloud_noise, cloud_repeat, vec3(w.x / 7000., w.y / 1500. + bend * 0.5, 0.12), 0.);
     let thread = textureSampleLevel(cloud_noise, cloud_repeat, vec3(w.x / 2600., w.y / 420. + bend, 0.8), 0.);
-    let wisp = smoothstep(0.42, 0.95, hair.r * 0.65 + thread.r * 0.35) * smoothstep(0.35, 0.65, bend);
+    let wisp = smoothstep(0.42, 0.95, hair.r * 0.65 + thread.r * 0.35 + veils * 0.6) * smoothstep(0.35, 0.65, bend);
     let far = exp(-up / 16000.) * smoothstep(0.01, 0.08, dir.y) * open;
     let thin = (1. - exp(-wisp * 0.8)) * far;
     var out = vec4((sun * cloud_glow(0.1, c) * 0.9 + above * 0.4) * thin, thin);
     // 鳞片云：成片的小团，朝着日光的一侧亮。
     let mid = (950. - at.y) / dir.y;
     let q = at.xz + dir.xz * mid + cloud_drift() * 1.7;
-    let field = smoothstep(0.50, 0.68, textureSampleLevel(cloud_noise, cloud_repeat, vec3(q / 7600., 0.4), 0.).r);
+    let field = smoothstep(0.50, 0.68, textureSampleLevel(cloud_noise, cloud_repeat, vec3(q / 7600., 0.4), 0.).r + veils);
     if field > 0. {
         let here = scale_at(q, mid) * field;
         let toward = scale_at(q + g.sun.xz * 26., mid) * field;
@@ -151,7 +159,7 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
     let far = min(max(a, b), near + 1100.);
     if far <= near || near > 16000. { return high; }
     // 阴天的云底晒不到天光，偏暗偏蓝。
-    let below = (sky_on(vec3(0., -1., 0.)) * 0.7 + above * 0.3) * mix(vec3(1.), vec3(0.28, 0.40, 0.56), day.cloud.w);
+    let below = (sky_on(vec3(0., -1., 0.)) * 0.7 + above * 0.3) * mix(vec3(1.), 0.40 * mix(overcast_tint(), overcast_tint() * overcast_tint(), 0.8), day.cloud.w);
     // 阴天只有太阳附近的云透亮，离得远的沉下去。
     let sun = cloud_sun() * mix(1., 0.14 + 1.5 * pow(smoothstep(0.5, 1., c), 1.6), day.cloud.w);
     let stride = (far - near) / f32(steps);

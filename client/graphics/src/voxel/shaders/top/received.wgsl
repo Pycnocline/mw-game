@@ -10,12 +10,12 @@ fn lamp_light(block: f32) -> vec3<f32> {
     let near = smoothstep(0., 0.2, block) / (1. + LAMP_FALL * away * away);
     if !on(FX_LAMP) { return vec3(0.9, 0.8, 0.65) * block * block * 0.5; }
     // 越远越红，近处偏黄。
-    return vec3(0.80, 0.52, 0.29) * vec3(near, near * mix(0.75, 1., near), near * mix(0.5, 1., near));
+    return vec3(0.72, 0.38, 0.155) * vec3(near, near * mix(0.75, 1., near), near * mix(0.5, 1., near));
 }
 
 // 太阳以外的光：天光、灯光和一点底光。
 fn surrounding(n: vec3<f32>, lit: vec4<f32>, ao: f32) -> vec3<f32> {
-    return (sky_on(n) * lit.x * lit.x + lamp_light(lit.y) + vec3(0.0009, 0.0011, 0.0015)) * ao;
+    return (sky_on(n) * lit.x * lit.x + lamp_light(lit.y) + vec3(0.0011, 0.0014, 0.0020)) * ao;
 }
 
 // 几何贴图里存的发光换回亮度。

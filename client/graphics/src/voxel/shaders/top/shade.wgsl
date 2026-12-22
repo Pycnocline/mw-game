@@ -29,14 +29,27 @@ fn shade_centre() -> vec2<f32> {
     return vec4(t, 0., 0., 1.);
 }
 
-// 主光到 `p` 之前穿过云还剩多少，0..1。
-fn cloud_shade(p: vec3<f32>) -> f32 {
+// 太阳贴近地平线时，光有多少从云层底下斜着照进来，0..1。
+fn under_clouds() -> f32 { return 1. - smoothstep(0.18, 0.50, g.sun.y); }
+
+// 云层本身让主光漏到 `p` 多少，0..1。空气里的光柱看它。
+fn cloud_gap(p: vec3<f32>) -> f32 {
     if p.y >= MASS_TOP { return 1.; }
-    if !on(FX_CLOUDS) { return 1. - 0.75 * day.cloud.w; }
+    let grey = day.cloud.w;
+    if !on(FX_CLOUDS) { return 1. - 0.75 * grey; }
     let q = (shade_place(p) - shade_centre()) / SHADE_REACH;
     let t = textureSampleLevel(shade_map, cloud_clamp, q * 0.5 + 0.5, 0.).r;
     // 图外当作半遮。
     let inside = 1. - smoothstep(0.85, 1., max(abs(q.x), abs(q.y)));
     let above = smoothstep(CLOUD_LOW, MASS_TOP, p.y);
-    return mix(mix(mix(0.6, 0.25, day.cloud.w), t, inside), 1., above);
+    return mix(mix(mix(0.6, 0.25, grey), t, inside), 1., above);
+}
+
+// 主光照到地面和物体上还剩多少，0..1。
+fn cloud_shade(p: vec3<f32>) -> f32 {
+    let grey = day.cloud.w;
+    let gap = cloud_gap(p);
+    if grey <= 0. { return gap; }
+    // 阴天漏下来的光斑边界收紧，亮处更亮；太阳贴近地平线时，光从云层底下斜着照进来，云挡不住。
+    return mix(gap, max(smoothstep(0.08, 0.55, gap), 0.62 * under_clouds()), grey);
 }

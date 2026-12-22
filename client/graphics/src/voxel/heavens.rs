@@ -56,12 +56,12 @@ impl Block {
             sun_light: with(day.sun.body.light, led_by_sun),
             moon: with(day.moon.body.dir, MOON_RADIUS),
             moon_light: with(day.moon.body.light, dark),
-            main_light: with(mist.gilded(day.main.light, day.overcast), day.strength()),
+            main_light: with(mist.gilded(day.main.light), day.strength()),
             cloud: with(day.cloud, day.overcast),
             night: with(Daylight::night(), 0.),
             mist: [mist.even, mist.low, mist.floor, mist.depth],
-            weather: [sky.storm, 0., 0., day.rich],
-            haze: [mist.haze, mist.haze_depth, 0., 0.],
+            weather: [sky.storm, sky.mood.heaps, sky.mood.veils, day.rich],
+            haze: [mist.haze, mist.haze_depth, sky.mood.dust, 0.],
             blush: with(day.blush, 0.),
             sky: day.sky.map(|c| with(c, 0.)),
         }
@@ -178,6 +178,7 @@ impl Heavens {
             turned < STILL
                 && (old.overcast - sky.overcast).abs() < 0.002
                 && (old.storm - sky.storm).abs() < 0.002
+                && old.mood.near(&sky.mood)
         };
         if !self.now.as_ref().is_some_and(|(old, _)| near(old)) {
             let day = Daylight::of(sky);

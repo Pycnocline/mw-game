@@ -9,7 +9,7 @@ const AIR_REACH = 1500.;
 
 // 光照到空气里的 `p` 了吗。只取一次，靠步数和放大抹匀。
 fn air_sunlit(p: vec3<f32>) -> f32 {
-    let clouds = cloud_shade(p);
+    let clouds = max(cloud_gap(p), 0.14 * day.cloud.w * under_clouds());
     if g.shadow.x < 0.5 { return clouds; }
     let l = g.light_vp * vec4(p, 1.);
     let s = vec3(l.x * 0.5 + 0.5, 0.5 - l.y * 0.5, l.z - 0.002);
@@ -78,7 +78,7 @@ fn air_clear(ray: Ray) -> f32 {
 // 云层里的细缝：同一束日光经过的点取到同一处，所以连成一道道光柱。
 fn slit(p: vec3<f32>) -> f32 {
     let q = shade_place(p) + cloud_drift();
-    return smoothstep(0.47, 0.60, textureSampleLevel(cloud_noise, cloud_repeat, vec3(q / 560., 0.6), 0.).r);
+    return smoothstep(0.45, 0.58, textureSampleLevel(cloud_noise, cloud_repeat, vec3(q / 240., 0.6), 0.).r);
 }
 
 // 这条视线上的雾平均有多亮。
@@ -99,10 +99,10 @@ fn slit(p: vec3<f32>) -> f32 {
     let warm = smoothstep(0., 0.005, day.haze.x) * (1. - day.cloud.w);
     level = mix(level, day.main_light.rgb * 0.30, 0.65 * warm);
     // 厚云底下的雾不会比云亮。
-    let around = mix(level, ahead, 0.6) * sky * mix(vec3(1.), vec3(0.34, 0.42, 0.52), day.cloud.w);
+    let around = mix(level, ahead, 0.6) * sky * mix(vec3(1.), 0.42 * overcast_tint(), day.cloud.w);
     let c = dot(dir, g.sun.xyz);
     // 对着光看雾最亮。
-    let phase = 0.25 * mix(lobe(c, -0.1), min(lobe(c, 0.76), mix(5., 14., day.cloud.w)), 0.55);
+    let phase = 0.25 * mix(lobe(c, -0.1), min(lobe(c, 0.76), mix(mix(3.5, 2., day.haze.z), 14., day.cloud.w)), 0.55);
     let grey = day.cloud.w;
     let beam = through_grey(day.main_light.rgb) * phase;
     let jitter = air_jitter(cell);
@@ -124,7 +124,7 @@ fn slit(p: vec3<f32>) -> f32 {
         light += share * seen;
         let away = ray.reach * a * a;
         let far = stride * smoothstep(30., 120., away) * exp(-away / 380.);
-        if grey > 0. { shafts += far * smoothstep(0.35, 0.9, seen) * slit(q); }
+        if grey > 0. { shafts += far * smoothstep(0.10, 0.7, seen) * slit(q); }
         span += far;
         total += share;
         clear *= through;
@@ -132,9 +132,9 @@ fn slit(p: vec3<f32>) -> f32 {
     // 雨从云底一直落到地面，光柱在雨里也看得见，不靠低处的雾。
     let fall = min(ray.reach, max(CLOUD_LOW - g.eye_time.y, 1.) / max(dir.y, 0.02));
     let rain = grey * (1. - exp(-0.0016 * fall)) * smoothstep(0.08, 0.60, shafts / span) * smoothstep(20., 80., span);
-    // 雨滴比雾更散，侧着看也亮。
+    // 雨滴比雾更散，侧着看也亮。往高处渐隐，不把云冲白。
     let wet_phase = 0.30 * mix(1.2, min(lobe(c, 0.65), 8.), 0.6);
-    return vec4(beam * light / total + around, wet_phase * rain * 1.7);
+    return vec4(beam * light / total + around, wet_phase * rain * 1.6 * mix(1., 0.3, smoothstep(0.05, 0.40, dir.y)));
 }
 
 @fragment fn cover_air_fs(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {

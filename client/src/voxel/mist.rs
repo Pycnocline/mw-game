@@ -19,6 +19,8 @@ pub struct Mist {
     pub haze: f32,
     /// 霾每往上这么多格，浓度降到 1/e。
     pub haze_depth: f32,
+    /// 晨霾把日光染金的程度，0..1。
+    gold: f32,
 }
 
 fn smooth(a: f32, b: f32, x: f32) -> f32 {
@@ -28,6 +30,8 @@ fn smooth(a: f32, b: f32, x: f32) -> f32 {
 
 /// 清晨最浓时那层霾在低处每格挡掉的光。
 const MORNING_HAZE: f32 = 0.0038;
+/// 空气里尘最多时，太阳低的时候那层霾。
+const DUSTY_HAZE: f32 = 0.0026;
 
 impl Mist {
     pub fn of(sky: &SkyState) -> Self {
@@ -37,20 +41,23 @@ impl Mist {
         let morning = risen * (1. - smooth(0.45, 0.9, height)) * smooth(-0.2, 0.2, east);
         let evening = risen * (1. - smooth(0.05, 0.2, height)) * (1. - smooth(-0.2, 0.2, east));
         let night = 1. - smooth(-0.35, 0., height);
+        let dusty = sky.mood.dust * risen * (1. - smooth(0.25, 0.5, height));
         let (wet, storm) = (sky.overcast.clamp(0., 1.), sky.storm.clamp(0., 1.));
         Self {
-            even: 0.0005 + 0.0016 * wet + 0.0012 * storm,
-            low: 0.0010 + 0.0055 * morning + 0.0022 * evening + 0.0016 * night + 0.0014 * wet,
+            even: 0.0004 + 0.0016 * wet + 0.0012 * storm,
+            low: 0.0010 + 0.0055 * morning + 0.0014 * evening + 0.0016 * night + 0.0014 * wet,
             floor: FLOOR,
             depth: 13. + 9. * wet,
-            haze: MORNING_HAZE * morning * (1. - wet) + 0.0022 * wet,
-            haze_depth: 80. - 40. * wet,
+            haze: (MORNING_HAZE * morning).max(DUSTY_HAZE * dusty) * (1. - wet) + 0.0022 * wet,
+            // 晨霾堆得高，天边的蓝天也罩住。
+            haze_depth: 80. + (70. * morning - 35. * dusty) * (1. - wet) - 40. * wet,
+            gold: morning * (1. - wet),
         }
     }
 
     /// 日光穿过晨霾后偏金，乘到直射光上。雨天的霾不带颜色。
-    pub fn gilded(&self, light: Vec3, overcast: f32) -> Vec3 {
-        light * Vec3::new(1.04, 0.90, 0.66).powf(self.haze / MORNING_HAZE * (1. - overcast))
+    pub fn gilded(&self, light: Vec3) -> Vec3 {
+        light * Vec3::new(1.04, 0.90, 0.66).powf(self.gold)
     }
 
     /// 高度 `y` 处每格挡掉的光。着色器里有同一条公式。
@@ -89,11 +96,24 @@ mod tests {
 
     #[test]
     fn morning_haze_gilds_the_sun_and_noon_does_not() {
-        let gild = |m: Mist, wet| m.gilded(Vec3::ONE, wet);
-        let morning = gild(at(0.32), 0.);
+        let gild = |m: Mist| m.gilded(Vec3::ONE);
+        let morning = gild(at(0.32));
         assert!(morning.x > 1.2 * morning.z, "{morning}");
-        assert_eq!(gild(at(0.5), 0.), Vec3::ONE);
-        assert_eq!(gild(at(0.32), 1.), Vec3::ONE);
+        assert_eq!(gild(at(0.5)), Vec3::ONE);
+        let mut wet = DayCycle::new(0.32).state();
+        wet.overcast = 1.;
+        assert_eq!(gild(Mist::of(&wet)), Vec3::ONE);
+    }
+
+    #[test]
+    fn dust_shows_only_while_the_sun_is_low() {
+        let haze = |time, dust| {
+            let mut sky = DayCycle::new(time).state();
+            sky.mood.dust = dust;
+            Mist::of(&sky).haze
+        };
+        assert!(haze(0.73, 1.) > haze(0.73, 0.) + 0.002);
+        assert_eq!(haze(0.5, 1.), haze(0.5, 0.));
     }
 
     #[test]
