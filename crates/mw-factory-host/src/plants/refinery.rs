@@ -11,7 +11,7 @@ use mw_plant_hall::{Capability, Need, Per};
 use super::{Plant, Step};
 
 /// 每台排风扇管这么多格内部空间。炼化装置要防爆排风，比钢铁厂密。
-const CELLS_PER_FAN: u64 = 300;
+const CELLS_PER_FAN: u64 = 4000;
 
 /// 各行共有的部分：四档设备，一种方块一种配方。
 const STEP: Step = Step {
