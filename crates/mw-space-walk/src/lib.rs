@@ -13,6 +13,7 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+pub mod cabin;
 mod convert;
 mod footing;
 mod ground;
@@ -21,6 +22,7 @@ mod rider;
 mod ring;
 mod view;
 
+pub use cabin::{leave_cabin_mover, step_cabin_occupant, CabinDeck, CabinOccupant, OccupantMode};
 pub use footing::Footing;
 pub use rider::{Nearby, Outcome, Rider};
 pub use ring::{decode_ring, encode_ring, Ring};

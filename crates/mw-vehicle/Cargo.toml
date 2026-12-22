@@ -7,4 +7,5 @@ publish.workspace = true
 
 [dependencies]
 mw-motion.workspace = true
+mw-physics.workspace = true
 rapier3d.workspace = true

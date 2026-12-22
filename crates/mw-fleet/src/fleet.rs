@@ -2,8 +2,13 @@
 use crate::heading::Heading;
 use crate::mirror::Spin;
 use mw_motion::{Pose, Quat};
+use mw_physics::{
+    frame_sample_from_pose, FrameSample, GravitySample, PhysicsError, UniformGravity,
+};
 use mw_space_store::SpaceKey;
-use mw_vehicle::{Cell3, Controls, CraftId, Memory, Status, Tune, World as Physics};
+use mw_vehicle::{
+    Cell3, Controls, CraftId, Memory, OriginAndCenter, Status, Tune, World as Physics,
+};
 use mw_world::{BlockId, BlockPos};
 use std::collections::BTreeMap;
 
@@ -73,6 +78,72 @@ impl Fleet {
     /// 物理参数，例如能不能撞坏地形。
     pub fn tune_mut(&mut self) -> &mut Tune {
         &mut self.physics.tune
+    }
+
+    /// 注入统一重力场（来自 `mw-physics`），车队与载具共享同一外场。
+    pub fn set_gravity_field(&mut self, field: UniformGravity) {
+        self.physics.set_gravity_field(field);
+    }
+
+    /// 注入统一重力样本（供出生地、跑道与机舱共享同一来源）。
+    ///
+    /// # Errors
+    ///
+    /// 重力加速度含非有限值时返回 [`PhysicsError::InvalidValue`]。
+    pub fn set_gravity_sample(&mut self, sample: GravitySample) -> Result<(), PhysicsError> {
+        self.physics.set_gravity_sample(sample)
+    }
+
+    /// 查询指定世界位置与时刻的统一重力样本。
+    #[must_use]
+    pub fn gravity_sample(&self, at: [f64; 3], time_ms: u64) -> GravitySample {
+        self.physics.gravity_sample(at, time_ms)
+    }
+
+    /// 读取由实际物理步生成的载具空间参考系样本；冻结、镜像或重置时加速度为零。
+    ///
+    /// 严禁使用 [`Self::shown`] 或插值混合量估算加速度。
+    #[must_use]
+    pub fn frame_sample(&self, key: SpaceKey) -> Option<FrameSample> {
+        let b = self.berths.get(&key)?;
+        match &b.state {
+            State::Live(id) => {
+                let s = self.physics.frame_sample(*id)?;
+                Some(FrameSample {
+                    time_ms: s.time_ms,
+                    origin: s.origin,
+                    gravity_local: b.heading.back_way(s.gravity_local),
+                    origin_accel_local: b.heading.back_way(s.origin_accel_local),
+                    spin_local: b.heading.back_way(s.spin_local),
+                    spin_accel_local: b.heading.back_way(s.spin_accel_local),
+                })
+            }
+            State::Frozen(pose, _) | State::Mirrored(pose, _) => {
+                let time_ms = self.done.unwrap_or(0) * 1000 / RATE;
+                let g = self.physics.gravity_sample(pose.at, time_ms).accel;
+                Some(frame_sample_from_pose(time_ms, pose, g, [0.0; 3], [0.0; 3]))
+            }
+        }
+    }
+
+    /// 读取物理格子原点与质心的运动状态（冻结或镜像时返回 `None`）。
+    #[must_use]
+    pub fn origin_and_center(&self, key: SpaceKey) -> Option<OriginAndCenter> {
+        let State::Live(id) = self.berths.get(&key)?.state else {
+            return None;
+        };
+        self.physics.origin_and_center(id)
+    }
+
+    /// 重置载具的物理步采样锚点（传送、断开或重载后调用）。
+    pub fn reset_motion_anchor(&mut self, key: SpaceKey) {
+        if let Some(Berth {
+            state: State::Live(id),
+            ..
+        }) = self.berths.get(&key)
+        {
+            self.physics.reset_motion_anchor(*id);
+        }
     }
 
     /// 全部载具，按编号。

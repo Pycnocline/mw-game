@@ -4,10 +4,12 @@ use crate::craft::{Craft, CraftId, Memory, Status};
 use crate::damage::Strain;
 use crate::drive::Controls;
 use crate::grid::Grid;
+use crate::sampling::CraftMotion;
 use crate::terrain::Terrain;
 use crate::tune::Tune;
 use crate::wheel::Wheel;
 use mw_motion::{Pose, Quat};
+use mw_physics::UniformGravity;
 use rapier3d::prelude as rp;
 use rapier3d::prelude::{ColliderHandle, Vector};
 use std::collections::{BTreeMap, HashMap};
@@ -49,6 +51,12 @@ pub struct World {
     pub(crate) crafts: BTreeMap<CraftId, Craft>,
     /// 只按句柄查，不遍历它来决定次序。
     pub(crate) owners: HashMap<ColliderHandle, CraftId>,
+    /// 显式注入的统一重力场；`None` 时按 `tune.gravity` 沿 `-Y` 回退。
+    pub(crate) gravity_field: Option<UniformGravity>,
+    /// 当前物理步对应的游戏时刻（整数毫秒）。
+    pub(crate) time_ms: u64,
+    /// 各载具由实际物理步得到的运动采样（不含渲染插值）。
+    pub(crate) motion: BTreeMap<CraftId, CraftMotion>,
     pub(crate) terrain: Terrain,
     pub(crate) strain: Strain,
     pub(crate) pipeline: rp::PhysicsPipeline,
@@ -74,6 +82,9 @@ impl World {
             next: 1,
             crafts: BTreeMap::new(),
             owners: HashMap::new(),
+            gravity_field: None,
+            time_ms: 0,
+            motion: BTreeMap::new(),
             terrain: Terrain::default(),
             strain: Strain::new(),
             pipeline: rp::PhysicsPipeline::new(),
@@ -135,7 +146,8 @@ impl World {
     #[must_use]
     pub fn status(&self, id: CraftId) -> Option<Status> {
         let c = self.crafts.get(&id)?;
-        Some(c.status(self.bodies[c.body].is_sleeping(), &self.tune))
+        let g = self.effective_tune(wide(self.bodies[c.body].center_of_mass()));
+        Some(c.status(self.bodies[c.body].is_sleeping(), &g))
     }
 
     /// 装入的地形块数，调试用。

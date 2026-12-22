@@ -44,7 +44,8 @@ impl Fleet {
         if self.berths.is_empty() {
             return out;
         }
-        for _ in 0..(target - done).min(CATCH_UP) {
+        let catch = (target - done).min(CATCH_UP);
+        for i in 0..catch {
             self.settle(world, spaces, catalog);
             let poses: Vec<_> = self
                 .berths
@@ -52,10 +53,10 @@ impl Fleet {
                 .map(|(k, b)| (*k, self.pose_of(b)))
                 .collect();
             for (k, p) in poses {
-                if let Some(b) = self.berths.get_mut(&k) {
-                    b.before = p;
-                }
+                self.berths.entry(k).and_modify(|b| b.before = p);
             }
+            let ms = (target - catch + i + 1) * 1000 / RATE;
+            self.physics.set_time_ms(ms);
             let events = self.physics.step(&Land { world, catalog });
             if !events.is_empty() {
                 self.apply(spaces, catalog, &events, &mut out);
@@ -97,9 +98,7 @@ impl Fleet {
     }
 
     fn put(&mut self, key: SpaceKey, state: State) {
-        if let Some(b) = self.berths.get_mut(&key) {
-            b.state = state;
-        }
+        self.berths.entry(key).and_modify(|b| b.state = state);
     }
 
     /// 把一步里的事落到方块上。

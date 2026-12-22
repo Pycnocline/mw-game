@@ -63,11 +63,11 @@ python3 -B -m unittest discover -s tools
 | `mw-physics` | `mw-motion`、`mw-ring`、`mw-space` |
 | `mw-space` | `mw-motion`、`mw-ring` |
 | `mw-space-store` | `mw-save`、`mw-world` |
-| `mw-vehicle` | `mw-motion`、第三方 `rapier3d` |
+| `mw-vehicle` | `mw-motion`、`mw-physics`、第三方 `rapier3d` |
 | `mw-vehicle-plan` | 无 |
-| `mw-fleet` | `mw-motion`、`mw-save`、`mw-space-store`、`mw-vehicle`、`mw-vehicle-plan`、`mw-world` |
+| `mw-fleet` | `mw-motion`、`mw-physics`、`mw-save`、`mw-space-store`、`mw-vehicle`、`mw-vehicle-plan`、`mw-world` |
 | `mw-forge-ring` | `mw-motion`、`mw-ring`、`mw-space-store`、`mw-space-walk`、`mw-structure`、`mw-world` |
-| `mw-space-walk` | `glam`、`mw-motion`、`mw-player`、`mw-ring`、`mw-space`、`mw-space-store`、`mw-world` |
+| `mw-space-walk` | `glam`、`mw-motion`、`mw-physics`、`mw-player`、`mw-ring`、`mw-space`、`mw-space-store`、`mw-world` |
 | `mw-rack` | 无 |
 | `mw-rack-site` | `mw-rack`、`mw-world` |
 | `mw-oredist` | `mw-worldgen`、`mw-fluidfield` |

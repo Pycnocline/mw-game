@@ -53,8 +53,9 @@ impl World {
             dt: self.dt,
             ..Default::default()
         };
+        let g = self.gravity_sample([0.0; 3], self.time_ms).accel;
         self.pipeline.step(
-            Vector::new(0.0, -self.tune.gravity, 0.0),
+            Vector::new(g[0] as f32, g[1] as f32, g[2] as f32),
             &set,
             &mut self.islands,
             &mut self.broad,
@@ -69,9 +70,10 @@ impl World {
             &(),
         );
         let mut events = self.crash(ground);
-        for id in ids {
+        for &id in &ids {
             self.limit(id, &mut events);
         }
+        self.record_step_motion(&ids);
         events
     }
 
@@ -160,7 +162,11 @@ impl World {
     }
 
     fn push(&mut self, id: CraftId, ground: &dyn Ground) {
-        let (dt, tune) = (self.dt, self.tune);
+        let dt = self.dt;
+        let tune = self.crafts.get(&id).map_or(self.tune, |c| {
+            let com = self.bodies[c.body].center_of_mass();
+            self.effective_tune([f64::from(com.x), f64::from(com.y), f64::from(com.z)])
+        });
         let Some(c) = self.crafts.get_mut(&id) else {
             return;
         };
@@ -219,13 +225,14 @@ impl World {
 
     /// 撞碎的格子拿掉。碎掉的部分吸收一部分冲击，剩下的还给双方，看起来是撞穿而不是弹开。
     fn crash(&mut self, ground: &dyn Ground) -> Vec<Event> {
+        let tune = self.effective_tune([0.0; 3]);
         let hit = damage::find(&damage::Scene {
             narrow: &self.narrow,
             colliders: &self.colliders,
             crafts: &self.crafts,
             owners: &self.owners,
             ground,
-            tune: &self.tune,
+            tune: &tune,
             dt: self.dt,
             strain: &self.strain,
         });

@@ -46,5 +46,6 @@ pub use pocket::{pocket, pocketed, PINNED};
 pub use run::Outcome;
 pub use seen::{DeckEdit, VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView};
 // 宿主接线要用到的上下游类型。
+pub use mw_physics::{FrameSample, GravitySample, PhysicsError, UniformGravity};
 pub use mw_space_store::{Moved, Place, SpaceKey, Spaces};
-pub use mw_vehicle::{Controls, Status, Tune};
+pub use mw_vehicle::{Controls, OriginAndCenter, Status, Tune};

@@ -7,6 +7,7 @@ publish.workspace = true
 
 [dependencies]
 mw-motion.workspace = true
+mw-physics.workspace = true
 mw-save.workspace = true
 mw-space-store.workspace = true
 mw-vehicle.workspace = true

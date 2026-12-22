@@ -126,6 +126,7 @@ impl World {
 
     /// 移除一辆，返回它的格子。
     pub fn remove(&mut self, id: CraftId) -> Option<Grid> {
+        self.motion.remove(&id);
         let mut craft = self.crafts.remove(&id)?;
         self.terrain
             .hold(&mut craft.chunks, BTreeSet::new(), self.now);
@@ -240,6 +241,7 @@ impl World {
     }
 
     fn place(&mut self, id: CraftId, pose: &Pose) {
+        self.motion.remove(&id);
         let Some(c) = self.crafts.get_mut(&id) else {
             return;
         };
