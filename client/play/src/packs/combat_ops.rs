@@ -33,7 +33,8 @@ impl Ground for WorldGround<'_> {
     }
 
     fn light(&self, p: [i32; 3]) -> u8 {
-        let l = self.world.light(BlockPos::new(p[0], p[1], p[2]));
+        let at = BlockPos::new(p[0], p[1], p[2]);
+        let l = self.world.light_or_sky(at, self.registry);
         l.sky
             .saturating_sub(sky_penalty(self.env.sky_light_penalty, self.env.is_night))
             .max(l.block)
@@ -182,4 +183,37 @@ pub(crate) fn step_mob_ai(host: &mut CombatHost, dt_ms: u64, ctx: &mut PackConte
     }
     super::combat_sites::clear_broken(ctx, &out.broken);
     step_hounds(host, dt_ms, ctx);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_world::{BlockId, Chunk, ChunkPos};
+
+    /// 刚装入、光照还没算的区块里，白天露天的地面不能当成暗处刷怪。
+    #[test]
+    fn open_ground_is_bright_by_day_before_chunk_light_is_ready() {
+        let registry = Registry::new();
+        let mut world = World::new();
+        world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(BlockId(0)));
+        let env = EnvironmentView {
+            sim_ms: 0,
+            day_index: 0,
+            phase_ms: 0,
+            day_length_ms: 1,
+            is_night: false,
+            weather: String::new(),
+            sky_light_penalty: 0,
+            allow_sleep: false,
+            precipitation: 0,
+            wetness: 0,
+            thunder: false,
+        };
+        let ground = WorldGround {
+            world: &world,
+            registry: &registry,
+            env: &env,
+        };
+        assert_eq!(ground.light([5, 3, 5]), 15);
+    }
 }

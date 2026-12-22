@@ -7,7 +7,7 @@ use crate::game::VoxelGame;
 use mw_scene::voxel::actor_humanoid::ActorSkin;
 use mw_scene::voxel::actor_mesh::ActorDraw;
 use mw_scene::voxel::actors::ActorRenderInstance;
-use mw_world::{BlockAccess, BlockPos};
+use mw_world::BlockPos;
 
 /// Block whose first face paints actors when the pack has it.
 const ACTOR_BLOCK: &str = "base:clay";
@@ -38,7 +38,7 @@ impl VoxelGame {
                     (a.pos[1] + a.height * 0.5).floor() as i32,
                     a.pos[2].floor() as i32,
                 );
-                let light = world.light(at);
+                let light = world.light_or_sky(at, self.registry());
                 ActorDraw {
                     actor: a.clone(),
                     skin: self.actor_skin(&a.kind_name),
