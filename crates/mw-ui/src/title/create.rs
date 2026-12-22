@@ -19,16 +19,6 @@ impl super::Title {
         self.create.reset();
         self
     }
-
-    /// 手机上该不该叫出软键盘。新建页随时收字，但多数人不填种子，点了输入框才叫。
-    pub fn wants_keyboard(&self) -> bool {
-        self.is_text_editing()
-            && (!self.in_create
-                || self
-                    .create
-                    .field()
-                    .contains(self.create.pointer.0, self.create.pointer.1))
-    }
 }
 
 pub(super) struct CreatePage {
@@ -37,7 +27,7 @@ pub(super) struct CreatePage {
     available: PackSelection,
     packs: PackSelection,
     size: (f32, f32),
-    pointer: (f32, f32),
+    pub(super) pointer: (f32, f32),
     focus: Option<usize>,
 }
 
@@ -81,7 +71,7 @@ impl CreatePage {
         )
     }
 
-    fn field(&self) -> Rect {
+    pub(super) fn field(&self) -> Rect {
         let p = self.panel_rect();
         Rect::new(p.x + PAD, p.y + 72.0, p.w - 2.0 * PAD, 28.0)
     }
