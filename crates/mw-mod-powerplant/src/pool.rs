@@ -4,8 +4,9 @@
 //! 设备按固定的节拍（[`BEAT_MS`]）和口打交道，所以推进的步长不影响结果；一拍的蒸汽远小于一个口的罐容。
 
 use crate::balance::{RODS_PER_ASSEMBLY, STEAM_ML_PER_HEAT, UNSHELTERED_PERMILLE};
-use crate::device::{Beat, Device, Run, Supply, BEAT_MS};
-use crate::ports::Role;
+use crate::device::{Beat, Device, Ids, Run, Supply, BEAT_MS};
+use crate::ports::{Ports, Role};
+use crate::status::Stall;
 use mw_reactor::pool::{Pool, HEAT_PER_S, PER_MHEAT, SLOTS};
 
 /// 烧 1 毫升蒸汽要的热，单位是堆芯账本的“份”。
@@ -146,6 +147,21 @@ impl Device for PoolCore {
 
     fn shelter(&self) -> Option<bool> {
         Some(self.pool.power_limit() == 1000)
+    }
+
+    fn stall(&self, ports: &Ports, ids: &Ids) -> Option<Stall> {
+        if self.pool.assemblies() == 0 {
+            return Some(Stall::NoFuel);
+        }
+        if self.pool.power_setting() == 0 {
+            return Some(Stall::TurnedOff);
+        }
+        let dry = ports.fluid_in(Role::FluidIn, ids.fluid("water")?) == 0;
+        match (self.pool.is_tripped(), dry) {
+            (_, true) => Some(Stall::NoWater),
+            (true, false) => Some(Stall::SteamBlocked),
+            (false, false) => None,
+        }
     }
 
     fn save(&self) -> Vec<u8> {

@@ -7,8 +7,9 @@
 //! 已经取走、还不够 1 毫升蒸汽的热记在 `carry`，随存档走，所以热量一点不丢。
 
 use crate::balance::{STEAM_ML_PER_HEAT, STEAM_PORT_HEAT_PER_S};
-use crate::device::{Device, Run, Supply};
-use crate::ports::Role;
+use crate::device::{Device, Ids, Run, Supply};
+use crate::ports::{Ports, Role};
+use crate::status::Stall;
 use mw_reactor::fission::{Cell, Core, Layout, SteamDraw, COLS};
 
 /// 堆芯账本的热量单位：1 热 = 24,000 个 1/24 毫热。
@@ -101,6 +102,12 @@ impl Device for FissionCore {
 
     fn rod_life(&self, row: usize, col: usize) -> Option<u64> {
         self.core.life_half_ms(row, col)
+    }
+
+    fn stall(&self, _ports: &Ports, _ids: &Ids) -> Option<Stall> {
+        let live = self.core.layout().live_rods();
+        let any = live.iter().flatten().any(|on| *on);
+        (!any).then_some(Stall::NoFuel)
     }
 
     fn save(&self) -> Vec<u8> {

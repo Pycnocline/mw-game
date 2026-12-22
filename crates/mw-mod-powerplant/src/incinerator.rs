@@ -4,8 +4,9 @@
 //! 再按发电口上限放进发电缓冲，所以烧多快只取决于游戏时间与缓冲空位，与调用频率无关。
 //! 一次只取一份：炉中余热放完才取下一份，口里的存量因此不随调用拆分而变。
 
-use crate::device::{Device, Run, Supply};
-use crate::ports::Role;
+use crate::device::{Device, Ids, Run, Supply};
+use crate::ports::{Ports, Role};
+use crate::status::Stall;
 use mw_reactor::power_waste_to_power as w;
 
 /// 一次取用的流体量：废溶剂按 100 毫升一份计。
@@ -117,6 +118,13 @@ impl Device for Incinerator {
             self.flush_ash(&r);
         }
         Supply::Fuel(out)
+    }
+
+    fn stall(&self, _ports: &Ports, _ids: &Ids) -> Option<Stall> {
+        (self.stock_mu == 0).then_some(match self.ash_owed {
+            0 => Stall::NoFuel,
+            _ => Stall::OutputBlocked,
+        })
     }
 
     fn save(&self) -> Vec<u8> {

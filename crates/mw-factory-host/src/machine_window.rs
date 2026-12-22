@@ -4,6 +4,7 @@
 //! 工厂内部编号，所以客户端的物品表与服务端不同也能显示。编码为规范小端，版本字节在前，
 //! 解码拒绝截断与多余字节。
 
+use crate::plant_reason::plant_reason;
 use crate::{FactoryState, MeterReadout};
 use mw_gridstore::power_monitoring_later::OutageReason;
 use mw_machine::{Diagnosis, GeneratorView, MachineView, Resource, SourceStall};
@@ -32,7 +33,10 @@ pub struct MachineWindow {
     /// 原因编码：停摆时 1 过压、2 档位不符、3 无供电、4 电量不足、5 端口限流、6 线路过载、
     /// 7 远程链路满、8 母线端站满、9 无供电而且挨着没带动它的水轮或风机；
     /// 闲置时 1 没有配方、2 档位太低、3 缺料、4 输出满、5 输出罐满、6 开关件停机、7 反应堆没有厂房，
-    /// 发电设备另有 8 头顶被挡、9 没有风或日光、10 旁边没有流水、11 没有燃料、12 没有机器用电；0 为无。
+    /// 发电设备另有 8 头顶被挡、9 没有风或日光、10 旁边没有流水、11 没有燃料、12 没有机器用电；
+    /// 13 输入罐里剩着别的流体；大型发电设备另有 14 没有水、15 没有蒸汽、16 没有叶轮、17 蒸汽送不出去
+    /// 而停堆、18 冷凝水排不出去、19 出口满、20 被人关到零、21 没有冷却液、22 待机，缺燃料与没人用电
+    /// 仍是 11、12；0 为无。
     pub reason: u8,
     /// 放不下的产物：物品键（输出满）或流体键（输出罐满），否则空。
     pub reason_item: String,
@@ -253,10 +257,7 @@ impl FactoryState {
             (None, None) => (state, 0),
         };
         // 大堆芯不在合格的反应堆厂房里时限了功率，让玩家知道为什么。
-        let (state, reason) = match self.powerplants.shelter(pos) {
-            Some(false) => (WindowState::Idle, 7),
-            _ => (state, reason),
-        };
+        let (state, reason) = plant_reason(&self.powerplants, pos).unwrap_or((state, reason));
         let (progress, energy, inputs, outputs) = machine.unwrap_or_default();
         Some(MachineWindow {
             rev,

@@ -194,6 +194,9 @@ impl PowerPlantSite {
                             granted: 0,
                             cells: info.cells.clone(),
                             lit_until: 0,
+                            generating_until: 0,
+                            active: false,
+                            full: false,
                         },
                     );
                 }

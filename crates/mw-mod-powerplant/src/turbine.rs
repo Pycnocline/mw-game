@@ -4,8 +4,10 @@
 //! 叶轮是控制器输入里的物品，装上时消耗一件，磨损到寿命后再装下一件；进汽阀取叶轮的默认设定 F。
 //! 一次推进里的出力上限取发电口合计与缓冲空位折算的较小者，缓冲满了就不进汽。
 
-use crate::device::{Device, Run, Supply};
-use crate::ports::Role;
+use crate::device::{Device, Ids, Run, Supply};
+use crate::grand_turbine::steam_stall;
+use crate::ports::{Ports, Role};
+use crate::status::Stall;
 use mw_thermal::power_large_turbines::{
     clamp_valve_ml_s, rotor_for, turbine_with, valve_default_ml_s, valve_max_ml_s, ROTOR_IDS,
 };
@@ -135,6 +137,15 @@ impl Device for SteamTurbine {
         let default = valve_default_ml_s(rotor);
         let now = self.valve.map_or(default, |v| clamp_valve_ml_s(rotor, v));
         Some((now, default, valve_max_ml_s(rotor)))
+    }
+
+    fn stall(&self, ports: &Ports, ids: &Ids) -> Option<Stall> {
+        match &self.fitted {
+            Some((_, t)) if !t.worn() => {
+                steam_stall(self.valve_range().map_or(0, |v| v.0), ports, ids)
+            }
+            _ => Some(Stall::NoRotor),
+        }
     }
 
     fn save(&self) -> Vec<u8> {

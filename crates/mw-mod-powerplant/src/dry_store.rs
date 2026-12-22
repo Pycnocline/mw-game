@@ -3,8 +3,9 @@
 //! 计时与余热的规则全在 `mw_reactor::dry_store::DryStore`，这里只做口与存档，节拍同大堆芯。
 
 use crate::balance::RODS_PER_ASSEMBLY;
-use crate::device::{Beat, Device, Run, Supply, BEAT_MS};
-use crate::ports::Role;
+use crate::device::{Beat, Device, Ids, Run, Supply, BEAT_MS};
+use crate::ports::{Ports, Role};
+use crate::status::Stall;
 use mw_reactor::dry_store::DryStore as Rules;
 
 /// 干式贮存场的状态。
@@ -62,6 +63,13 @@ impl Device for DryStore {
 
     fn next_event_ms(&self, now_ms: u64) -> Option<u64> {
         Some(now_ms.saturating_add(self.beat.wait_ms()))
+    }
+
+    fn stall(&self, _ports: &Ports, _ids: &Ids) -> Option<Stall> {
+        Some(match self.store.aged() {
+            0 => Stall::NoFuel,
+            _ => Stall::OutputBlocked,
+        })
     }
 
     fn save(&self) -> Vec<u8> {

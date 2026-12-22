@@ -5,6 +5,7 @@
 mod grand_kit;
 
 use grand_kit::{at, Site, POOL};
+use mw_mod_powerplant::{PlantStatus, Stall};
 use mw_mod_structure::Facing;
 
 const ID: &str = "base:dry_store";
@@ -46,12 +47,14 @@ fn output(s: &Site) -> u64 {
 #[test]
 fn three_assemblies_halve_and_then_come_out_aged() {
     let mut s = store();
+    let why = |s: &Site| s.state.powerplants.status(POOL).unwrap();
+    assert_eq!(why(&s), PlantStatus::Idle(Some(Stall::NoFuel)));
     insert(&mut s, 29);
     s.run(1_000, 10_000);
     // 29 根凑成三件，余 2 根留在入口。两个口分 6 单位。
     let cooled = s.item("fission_rod_cooled");
     assert_eq!(s.machine(COOLED, |m| m.input.count(cooled)), 2);
-    assert_eq!(output(&s), 6);
+    assert_eq!((output(&s), why(&s)), (6, PlantStatus::Running));
     // 第一拍（0.1 秒）开头入库，所以 8,000 秒时已减半。
     s.run(10_000, 7_990_000);
     assert_eq!((output(&s), aged(&mut s)), (3, 0));

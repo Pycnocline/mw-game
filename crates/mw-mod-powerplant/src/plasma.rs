@@ -3,8 +3,9 @@
 //! 换算全在 `mw_reactor::fusion::Turbine`（每毫升等离子按效率折成毫单位，不足一毫升的零头留在内部）。
 //! 出力上限取发电口合计与缓冲空位折算的较小者；冷却等离子出口放不下就不进气，缓冲满了也不进气。
 
-use crate::device::{Device, Run, Supply};
-use crate::ports::Role;
+use crate::device::{Device, Ids, Run, Supply};
+use crate::ports::{Ports, Role};
+use crate::status::Stall;
 use mw_reactor::fusion::{Turbine, PLASMA_TURBINE};
 
 /// 一座等离子涡轮的状态。
@@ -59,6 +60,14 @@ impl Device for PlasmaTurbine {
         r.ports.drain_fluid(Role::FluidIn, hot, used);
         r.ports.fill_fluid(Role::Plasma, cooled, used);
         Supply::Fuel(energy)
+    }
+
+    fn stall(&self, ports: &Ports, ids: &Ids) -> Option<Stall> {
+        if ports.fluid_in(Role::FluidIn, ids.fluid("hot_plasma")?) == 0 {
+            return Some(Stall::NoFuel);
+        }
+        (ports.fluid_space(Role::Plasma, ids.fluid("cooled_plasma")?) == 0)
+            .then_some(Stall::OutputBlocked)
     }
 
     fn save(&self) -> Vec<u8> {

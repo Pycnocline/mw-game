@@ -1,6 +1,7 @@
 //! 设备运转的共同接口：设备只依赖游戏时间与口，不读墙钟，不碰网络与图形。
 
 use crate::ports::Ports;
+use crate::status::Stall;
 use std::collections::BTreeMap;
 
 /// 设备用到的物品与流体编号，按稳定键解析；宿主里没有的键当作没有。
@@ -137,6 +138,11 @@ pub struct Run<'a> {
 pub trait Device: Send + Sync {
     /// 推进 `run.dt_ms` 毫秒并返回产出。同一时刻再调一次（`dt_ms` 为 0）不得改变任何状态。
     fn run(&mut self, run: Run<'_>) -> Supply;
+
+    /// 现在缺什么、堵在哪；什么都不缺为 `None`。正在出电的设备不会被问到。
+    fn stall(&self, _ports: &Ports, _ids: &Ids) -> Option<Stall> {
+        None
+    }
 
     /// 设备自己需要电网在何时重新求解（例如到时降功率、燃料棒耗尽），没有则 `None`。
     fn next_event_ms(&self, _now_ms: u64) -> Option<u64> {

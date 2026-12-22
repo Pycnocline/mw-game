@@ -3,8 +3,9 @@
 //! 计时与耗水的规则全在 `mw_reactor::basin::Basin`，这里只做口与存档，节拍同大堆芯。
 
 use crate::balance::RODS_PER_ASSEMBLY;
-use crate::device::{Beat, Device, Run, Supply, BEAT_MS};
-use crate::ports::Role;
+use crate::device::{Beat, Device, Ids, Run, Supply, BEAT_MS};
+use crate::ports::{Ports, Role};
+use crate::status::Stall;
 use mw_reactor::basin::{Basin, PER_ML};
 
 /// 乏燃料水池的状态。
@@ -82,6 +83,16 @@ impl Device for FuelBasin {
 
     fn next_event_ms(&self, now_ms: u64) -> Option<u64> {
         Some(now_ms.saturating_add(self.beat.wait_ms()))
+    }
+
+    fn stall(&self, ports: &Ports, ids: &Ids) -> Option<Stall> {
+        if self.basin.hot() == 0 {
+            return Some(match self.basin.cooled() {
+                0 => Stall::NoFuel,
+                _ => Stall::OutputBlocked,
+            });
+        }
+        (ports.fluid_in(Role::FluidIn, ids.fluid("water")?) == 0).then_some(Stall::NoWater)
     }
 
     fn save(&self) -> Vec<u8> {

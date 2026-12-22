@@ -3,8 +3,9 @@
 //! 蒸汽与效率的账在 `mw_thermal::Turbine`，叶轮是固定的 [`GRAND_ROTOR`]，不磨损、不用装。
 //! 和池式大堆芯一样按固定的节拍运转，推进的步长不影响结果。
 
-use crate::device::{Beat, Device, Run, Supply, BEAT_MS};
-use crate::ports::Role;
+use crate::device::{Beat, Device, Ids, Run, Supply, BEAT_MS};
+use crate::ports::{Ports, Role};
+use crate::status::Stall;
 use mw_thermal::power_large_turbines::{clamp_valve_ml_s, valve_default_ml_s, valve_max_ml_s};
 use mw_thermal::{Turbine, TurbineIo, GRAND_ROTOR};
 
@@ -67,6 +68,19 @@ impl GrandTurbine {
     }
 }
 
+/// 汽轮机停着的原因，大小机组共用：进汽阀关了、没有蒸汽，或冷凝水排不出去。
+pub(crate) fn steam_stall(valve: u64, ports: &Ports, ids: &Ids) -> Option<Stall> {
+    if valve == 0 {
+        Some(Stall::TurnedOff)
+    } else if ports.fluid_in(Role::SteamIn, ids.fluid("steam")?) == 0 {
+        Some(Stall::NoSteam)
+    } else if ports.fluid_space(Role::Condensate, ids.fluid("water")?) == 0 {
+        Some(Stall::CondensateBlocked)
+    } else {
+        None
+    }
+}
+
 impl Device for GrandTurbine {
     fn run(&mut self, r: Run<'_>) -> Supply {
         let beats = self.beat.pass(r.dt_ms);
@@ -94,6 +108,10 @@ impl Device for GrandTurbine {
             valve_default_ml_s(&GRAND_ROTOR),
             valve_max_ml_s(&GRAND_ROTOR),
         ))
+    }
+
+    fn stall(&self, ports: &Ports, ids: &Ids) -> Option<Stall> {
+        steam_stall(self.valve, ports, ids)
     }
 
     fn save(&self) -> Vec<u8> {

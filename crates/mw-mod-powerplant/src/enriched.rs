@@ -5,8 +5,9 @@
 //! 与调用频率无关。按需发电：出力上限取发电口合计与缓冲空位折算的较小者，缓冲满了就不烧。
 //! 换了富集液档位或增益液有无，内部零头（不足 1 微升的燃料账）随新堆重来。
 
-use crate::device::{Device, Run, Supply};
-use crate::ports::Role;
+use crate::device::{Device, Ids, Run, Supply};
+use crate::ports::{Ports, Role};
+use crate::status::Stall;
 use mw_reactor::enriched::{Reactor, FUELS, OUTPUT_CAP};
 
 /// 富集液流体键，与 `FUELS` 同序（档位升序）。
@@ -128,6 +129,19 @@ impl Device for EnrichedReactor {
             .fill_fluid(Role::Waste, waste, take(self.owed_ul[3]));
         self.owed_ul[3] -= u64::from(put) * UL;
         Supply::Fuel(out.energy_mu)
+    }
+
+    fn stall(&self, ports: &Ports, ids: &Ids) -> Option<Stall> {
+        let has = |role, key| ids.fluid(key).is_some_and(|f| ports.fluid_in(role, f) > 0);
+        if !FUEL_KEYS.iter().any(|k| has(Role::FluidIn, k)) {
+            Some(Stall::NoFuel)
+        } else if !has(Role::Coolant, "reactor_coolant") {
+            Some(Stall::NoCoolant)
+        } else if ports.fluid_space(Role::Waste, ids.fluid("inert_waste_liquid")?) == 0 {
+            Some(Stall::OutputBlocked)
+        } else {
+            None
+        }
     }
 
     fn save(&self) -> Vec<u8> {
