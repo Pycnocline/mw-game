@@ -31,6 +31,7 @@ pub const FLUID_KEYS: &[&str] = &[
     "waste_solvent",
     "steam",
     "water",
+    "warm_water",
     "enriched_fuel_t1",
     "enriched_fuel_t2",
     "enriched_fuel_t3",

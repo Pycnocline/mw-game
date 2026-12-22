@@ -1827,6 +1827,7 @@ ui.site.row.farm_progress = Cycle elapsed (s): {v}
 ui.site.row.farm_cells = Planted / cells: {v}
 ui.site.row.farm_fertilizer = Fertilizer (quarters): {v}
 ui.site.row.farm_water_micro = Water: {v}
+ui.site.row.farm_warm = Warm water (ml, speeds growth): {v}
 ui.site.row.farm_outputs = Outputs: {v}
 ui.site.row.farm_zone0 = Zone 1: {v}
 ui.site.act.zone0 = Zone 1: next choice

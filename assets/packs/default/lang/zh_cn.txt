@@ -1827,6 +1827,7 @@ ui.site.row.farm_progress = 本周期已走（秒）：{v}
 ui.site.row.farm_cells = 已种 / 农区格数：{v}
 ui.site.row.farm_fertilizer = 肥料（1/4 份）：{v}
 ui.site.row.farm_water_micro = 水量：{v}
+ui.site.row.farm_warm = 温水（毫升，有就长得快）：{v}
 ui.site.row.farm_outputs = 输出格：{v}
 ui.site.row.farm_zone0 = 第 1 区：{v}
 ui.site.act.zone0 = 第 1 区换一种

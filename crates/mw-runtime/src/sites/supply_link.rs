@@ -14,3 +14,10 @@ pub trait Supplies {
     /// 某一种现在能给出多少。
     fn supply(&self, kind: &str) -> u32;
 }
+
+/// 要从管路取流体的站点视图。站点不碰管道和罐，宿主从贴着站点的流体入口里抽，
+/// 再向站点发 `pour 种类 毫升`；站点认这一条命令即可。
+pub trait Piped {
+    /// 现在想要哪一种流体（不带命名空间的键）、几毫升；不要为 `None`。
+    fn thirst(&self) -> Option<(&'static str, u32)>;
+}

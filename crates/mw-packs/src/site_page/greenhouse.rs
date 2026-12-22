@@ -70,6 +70,7 @@ pub(super) fn page(view: &GreenhouseView) -> SitePage {
         ),
         ("farm_fertilizer".into(), text(farm.stock.fertilizer)),
         ("farm_water_micro".into(), text(farm.stock.water_micro)),
+        ("farm_warm".into(), text(farm.stock.warm_ml)),
         ("farm_power".into(), text(farm.power_w)),
         ("farm_growth_modules".into(), text(farm.modules.growth)),
         (

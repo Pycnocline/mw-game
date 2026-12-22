@@ -11,6 +11,7 @@ fn wheat(water_micro: u32) -> (Greenhouse, GhStock) {
         GhStock {
             fertilizer: 6,
             water_micro,
+            ..Default::default()
         },
     )
 }
@@ -49,7 +50,8 @@ fn one_group_pays_exact_water_and_whole_fertilizers() {
         stock,
         GhStock {
             fertilizer: 0,
-            water_micro: 2440
+            water_micro: 2440,
+            ..Default::default()
         }
     );
     assert_eq!(g.remainder(0), Some(80_000));
@@ -174,6 +176,7 @@ fn greenhouse_substrate_is_per_slot_and_cap_is_per_plant() {
     let mut stock = GhStock {
         fertilizer: 6,
         water_micro: 5000,
+        ..Default::default()
     };
     g.set_slot(0, t.index("ore_iron").unwrap(), SEED, 64, 0)
         .unwrap();
@@ -197,4 +200,39 @@ fn greenhouse_substrate_is_per_slot_and_cap_is_per_plant() {
         }
     );
     assert_eq!(g.remainder(0), Some(0));
+}
+
+/// 手算：性状全 0 的小麦一个阶段 60 秒，暖着只要 48 秒。温水 600 毫升够前两个阶段（各 250），
+/// 剩 100 不够第三个，后两个阶段照常：48 + 48 + 60 + 60 = 216 秒收获，收获后又该开新一轮。
+#[test]
+fn warm_water_shortens_the_stages_it_can_pay_for() {
+    const PLAIN: Traits = Traits {
+        growth: 0,
+        fruit: 0,
+        resist: 0,
+    };
+    let harvest_at = |warm_ml| {
+        let mut g = Greenhouse::new(3);
+        g.set_slot(0, 0, PLAIN, 1, 0).unwrap();
+        let mut stock = GhStock {
+            fertilizer: 9,
+            water_micro: 1000,
+            warm_ml,
+        };
+        let events = g.advance_to(
+            250_000,
+            TEMPERATE,
+            &mut stock,
+            &table(),
+            100,
+            &Capacity(1000),
+        );
+        let at = events.iter().find_map(|e| match e {
+            GhEvent::Harvest { at_ms, .. } => Some(*at_ms),
+            _ => None,
+        });
+        (at, stock.warm_ml)
+    };
+    assert_eq!(harvest_at(0), (Some(240_000), 0));
+    assert_eq!(harvest_at(600), (Some(216_000), 100));
 }

@@ -156,6 +156,7 @@ impl FactoryState {
             sites.pump_supplies()?;
             sites.collect(self.industry.shop.items());
         }
+        self.pump_site_fluids()?;
         self.apply_camera_power(before)?;
         self.apply_site_power()?;
         self.thermal.step_racks(target);

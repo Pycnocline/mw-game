@@ -81,7 +81,7 @@ fn both_form_in_every_facing_with_their_ports() {
         assert_eq!((f.cells.len(), f.facing), (1_250, facing));
         assert_eq!(
             [PortKind::FluidIn, PortKind::FluidOut, PortKind::Power].map(|k| count(&f, k)),
-            [4, 6, 4]
+            [7, 9, 4]
         );
     }
 }

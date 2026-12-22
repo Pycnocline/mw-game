@@ -1,5 +1,5 @@
-//! 农田域的编码：`farm_plots` 现在只有一个写编码器（v4 = `mw-mod-farm` 状态加水源缓存）。
-//! v1 是单机旧版的地块列表，只在读档时一次性导入模块，下次存档即写成 v4。
+//! 农田域的编码：`farm_plots` 现在只有一个写编码器（v5 = `mw-mod-farm` 状态加水源缓存）。
+//! v1 是单机旧版的地块列表，只在读档时一次性导入模块，下次存档即写成 v5。
 
 use super::sapling::Saplings;
 use super::site::pos_of;
@@ -12,19 +12,19 @@ use mw_world::BlockPos;
 use std::collections::BTreeMap;
 
 const LEGACY_VERSION: u32 = 1;
-const SAVE_VERSION: u32 = 4;
+const SAVE_VERSION: u32 = 5;
 /// 温室模块之前的版本，内层状态按自己的版本号读。
 const NO_MODULES_VERSION: u32 = 3;
 // 旧读器读完 v1 的地块列表即返回。新读器还可读取附加的水源采样缓存。
 const WATER_V1: u32 = u32::from_le_bytes(*b"MWI1");
-// v4 末尾可选的树苗段。
+// v4 起末尾可选的树苗段。
 const SAPLINGS: u32 = u32::from_le_bytes(*b"MWS1");
 const UNSAMPLED: u64 = u64::MAX;
 
 /// 水源缓存：键是耕地坐标，值是半径内各区块最近一次采样的水源数。
 pub type WaterCache = BTreeMap<BlockPos, Water>;
 
-/// 编码成 v4：模块状态加水源缓存。
+/// 编码成 v5：模块状态加水源缓存。
 pub fn encode(farm: &FarmSystem, cache: &WaterCache, saplings: &Saplings) -> Vec<u8> {
     let mut e = Enc::default();
     e.u32(SAVE_VERSION).bytes(&farm.save());
@@ -43,7 +43,7 @@ pub fn encode(farm: &FarmSystem, cache: &WaterCache, saplings: &Saplings) -> Vec
     e.finish()
 }
 
-/// 读入存档：`fresh` 是尚未装入状态的空系统，v1 经 `adopt` 导入，v4 经模块的恢复入口。
+/// 读入存档：`fresh` 是尚未装入状态的空系统，v1 经 `adopt` 导入，其余经模块的恢复入口。
 pub fn decode(
     bytes: &[u8],
     fresh: &FarmSystem,
@@ -51,7 +51,7 @@ pub fn decode(
     let mut d = Dec::new(bytes);
     match d.u32()? {
         LEGACY_VERSION => decode_legacy(bytes, fresh).map(|(f, c)| (f, c, Saplings::default())),
-        v @ (NO_MODULES_VERSION | SAVE_VERSION) => {
+        v @ NO_MODULES_VERSION..=SAVE_VERSION => {
             let farm = fresh.restore(v, d.bytes()?)?;
             let mut cache = WaterCache::new();
             for _ in 0..d.u32()? {
@@ -127,13 +127,13 @@ fn decode_legacy(bytes: &[u8], fresh: &FarmSystem) -> Result<(FarmSystem, WaterC
 mod tests {
     use super::*;
 
-    /// v3 的内层状态就是 v4 去掉末尾两个温室模块字节。
+    /// v3 的内层状态就是现在的去掉末尾：两个温室模块字节和四个字节的温水。
     #[test]
     fn a_save_from_before_greenhouse_modules_still_loads() {
         let fresh = crate::host::empty_farm(&crate::host::SharedSite::new());
         let inner = fresh.save();
         let mut e = Enc::default();
-        e.u32(NO_MODULES_VERSION).bytes(&inner[..inner.len() - 2]);
+        e.u32(NO_MODULES_VERSION).bytes(&inner[..inner.len() - 6]);
         e.u32(0);
         assert!(decode(&e.finish(), &fresh).is_ok());
     }

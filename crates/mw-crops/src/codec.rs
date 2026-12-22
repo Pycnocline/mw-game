@@ -263,6 +263,8 @@ impl crate::GhStock {
         Ok(Self {
             fertilizer: d.u32()?,
             water_micro: d.u32()?,
+            // 温水由宿主另存，这份布局不含它。
+            warm_ml: 0,
         })
     }
 }

@@ -20,6 +20,8 @@ pub enum Role {
     ItemOut,
     /// 通用流体入口。
     FluidIn,
+    /// 通用流体出口，整机机组从这里出温水。
+    FluidOut,
     /// 汽轮机进汽口。
     SteamIn,
     /// 汽轮机冷凝水出口。
@@ -61,6 +63,9 @@ impl PortBlocks {
         put(p::ITEM_OUT_BLOCK, Role::ItemOut);
         for name in p::tiers(p::FLUID_IN_PREFIX) {
             put(&name, Role::FluidIn);
+        }
+        for name in p::tiers(p::FLUID_OUT_PREFIX) {
+            put(&name, Role::FluidOut);
         }
         put(p::INLET_BLOCK, Role::SteamIn);
         put(p::OUTLET_BLOCK, Role::Condensate);

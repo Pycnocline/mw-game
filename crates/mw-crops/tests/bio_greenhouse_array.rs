@@ -116,6 +116,7 @@ fn water_is_ten_micro_per_plant_stage() {
         let mut stock = GhStock {
             fertilizer: 1,
             water_micro,
+            ..Default::default()
         };
         let ev = g.advance_to(1, TEMPERATE, &mut stock, &table(), 100, &Capacity(1000));
         (stock.water_micro, ev)

@@ -59,3 +59,24 @@ fn wheat_seeds_move_between_the_bag_and_the_seed_bank() {
     assert_eq!(view(&w).farm.seeds.values().sum::<u64>(), 1);
     assert_eq!(view(&w).farm.outputs["base:seed_wheat"], 1);
 }
+
+/// 手算：能存 8,000 毫升；一株小麦暖一个阶段用 250，用掉这么多才再要，正好要 250。
+#[test]
+fn warm_water_is_stored_asked_for_again_once_used_and_saved() {
+    use mw_runtime::sites::supply_link::Piped;
+    let mut w = world();
+    assert!(submit(&mut w, 1, &format!("place {AT} 3")));
+    assert_eq!(view(&w).thirst(), Some(("warm_water", 8_000)));
+    assert!(!submit(&mut w, 2, &format!("pour {AT} steam 10")));
+    assert!(!submit(&mut w, 2, &format!("pour {AT} warm_water 8001")));
+    assert!(submit(&mut w, 2, &format!("pour {AT} warm_water 8000")));
+    assert_eq!(view(&w).thirst(), None);
+    assert!(submit(&mut w, 3, &format!("supply {AT} 40 1000000")));
+    assert!(submit(&mut w, 4, &format!("plant {AT}")));
+    assert_eq!(view(&w).thirst(), Some(("warm_water", 250)));
+    let mut store = MemoryStore::default();
+    w.save(&mut store).unwrap();
+    let mut r = world();
+    r.load(&mut store).unwrap();
+    assert_eq!(view(&r).farm.stock.warm_ml, 7_750);
+}

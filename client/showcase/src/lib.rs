@@ -27,6 +27,7 @@ pub mod nuclear_loop;
 mod nuclear_store;
 #[cfg(test)]
 mod nuclear_tests;
+mod nuclear_warm;
 mod pack_hall;
 mod pack_shop;
 mod pack_yard;

@@ -6,6 +6,24 @@ use mw_genome::{Climate, EnvMiss, Space};
 pub struct GhStock {
     pub fertilizer: u32,
     pub water_micro: u32,
+    /// 暖房用的温水（毫升）。没有也能种，只是长得慢。
+    pub warm_ml: u32,
+}
+/// 一株作物每个阶段暖房要用的温水（毫升）。待平衡。
+pub const WARM_ML_PER_STAGE: u32 = 250;
+/// 暖着的阶段时长是平时的百分之几。待平衡。
+pub const WARM_PACING_PERCENT: u32 = 80;
+
+impl GhStock {
+    /// 一个 `count` 株的槽要开始新阶段：温水够整槽用就用掉，返回这一阶段的时长百分数。
+    fn warm(&mut self, count: u8, pacing_percent: u32) -> u32 {
+        let need = u32::from(count) * WARM_ML_PER_STAGE;
+        if self.warm_ml < need {
+            return pacing_percent;
+        }
+        self.warm_ml -= need;
+        pacing_percent * WARM_PACING_PERCENT / 100
+    }
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GhBlock {
@@ -233,7 +251,8 @@ impl Greenhouse {
                     events.push(GhEvent::Harvest { slot, at_ms, items });
                 }
                 s.start(def, c, stock, &mut self.pool)?;
-                s.growth.begin(def, at_ms, pacing_percent);
+                let pace = stock.warm(s.count, pacing_percent);
+                s.growth.begin(def, at_ms, pace);
                 Ok::<_, GhBlock>(())
             })();
             if let Err(why) = result {

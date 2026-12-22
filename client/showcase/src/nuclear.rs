@@ -156,7 +156,7 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
     let mut report = ZoneReport {
         id: "nuclear".into(),
         center: [CENTER.x, CENTER.y + 1, CENTER.z + 82],
-        title: format!("核电站样板厂区，{cells} 格，坐标在南大门外；两座发蓝光的大堆芯水池各推动一套五十四格长的汽轮机组，电存进旁边的储能阵列；两座大楼之间是燃料厂房，退下来的燃料棒经管道进乏燃料水池，凉透后再送到南门外的干式贮存场，余热还能发一点电；另有八座小堆芯和十二台小汽轮机"),
+        title: format!("核电站样板厂区，{cells} 格，坐标在南大门外；两座发蓝光的大堆芯水池各推动一套五十四格长的汽轮机组，电存进旁边的储能阵列；两座大楼之间是燃料厂房，退下来的燃料棒经管道进乏燃料水池，凉透后再送到南门外的干式贮存场，余热还能发一点电；右边机组的余热把冷水烧成温水，送进南墙外的四座温室；另有八座小堆芯和十二台小汽轮机"),
         lines: vec![
             count_line("数据里的堆芯", cores.len(), CORES),
             count_line("数据里的汽轮机", turbines.len(), TURBINES),

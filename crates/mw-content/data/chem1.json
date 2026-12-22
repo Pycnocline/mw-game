@@ -290,6 +290,24 @@
    ],
    "time_ms": 4000,
    "energy": 80
+  },
+  {
+   "key": "distill_warm_water",
+   "station": "still_t1",
+   "inputs": [
+    [
+     "warm_water",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "distilled_water",
+     900
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 20
   }
  ]
 }

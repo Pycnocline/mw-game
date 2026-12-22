@@ -9,6 +9,7 @@
 use crate::{FarmModule, FarmSnapshot, FarmSystem};
 use mw_crops::Greenhouse;
 use mw_genome::{Dec, Enc};
+use mw_runtime::sites::supply_link::Piped;
 use mw_runtime::sites::world_link::Stocked;
 use mw_runtime::sites::{parse, Site, SiteViews, Sites};
 use mw_runtime::{BuildError, Builder, Module, System, Wake};
@@ -68,6 +69,19 @@ impl Stocked for GreenhouseView {
         } else {
             0
         }
+    }
+}
+
+/// 暖房用的流体，从贴着温室的流体入口取。
+const WARM_FLUID: &str = "warm_water";
+/// 温室能存的温水（毫升），正好够 32 槽各暖一个阶段。
+const WARM_TANK_ML: u32 = 32 * mw_crops::WARM_ML_PER_STAGE;
+
+impl Piped for GreenhouseView {
+    // 用掉一株的量才补，不必每次推进都搬几毫升。
+    fn thirst(&self) -> Option<(&'static str, u32)> {
+        let room = WARM_TANK_ML.saturating_sub(self.farm.stock.warm_ml);
+        (room >= mw_crops::WARM_ML_PER_STAGE).then_some((WARM_FLUID, room))
     }
 }
 
@@ -180,6 +194,13 @@ impl Site for GreenhouseStation {
             ("plant", []) => draft.plant()?,
             ("unbank", []) => draft.unbank()?,
             ("store", [item, n]) => draft.store(item, parse(n)?)?,
+            ("pour", [WARM_FLUID, ml]) => {
+                let tank = &mut draft.farm.stock.warm_ml;
+                *tank = tank
+                    .checked_add(parse(ml)?)
+                    .filter(|n| *n <= WARM_TANK_ML)
+                    .ok_or("温水放不下")?;
+            }
             ("unload", [item, n]) => {
                 let n: u64 = parse(n)?;
                 draft
@@ -232,7 +253,7 @@ impl Site for GreenhouseStation {
     fn decode(bytes: &[u8]) -> Result<Self, String> {
         let mut d = Dec::new(bytes);
         let choice = d.u16()?;
-        let farm = fresh()?.restore(4, d.bytes()?)?;
+        let farm = fresh()?.restore(5, d.bytes()?)?;
         d.finish()?;
         if usize::from(choice) >= farm.crops.defs.len() {
             return Err("温室作物编号非法".into());

@@ -7,11 +7,13 @@
 //! - 只放 20 根燃料棒：每 9 根拼一件，装两件，剩 2 根留在口里。
 //! - 机组四个进汽口各 8,000 毫升，共 32,000 毫升，正好满汽一秒：每毫升 450 毫单位，发 14,400,000
 //!   毫单位；九成变回水，28,800 毫升。
+//! - 余热：32,000 毫升蒸汽带 16,000 单位热，发走 14,400，剩 1,600 单位，正好把 1,600 毫升冷水烧成温水。
+//!   半汽时效率降到 67.5%：16,000 毫升带 8,000，发走 5,400，剩 2,600。
 //! - 单根七档流体管每秒 8,000 毫升，所以只接一根时机组稳定在 8,000 × 450 ÷ 1000 = 3,600 单位/秒。
 
 mod grand_kit;
 
-use grand_kit::{at, Site, FRESH, INLETS, OUTLETS, STEAM, WATER};
+use grand_kit::{at, Site, COLD, FRESH, INLETS, OUTLETS, STEAM, WARM, WATER};
 use mw_world::{BlockAccess, BlockRegistry};
 
 #[test]
@@ -74,6 +76,39 @@ fn one_second_of_full_steam_through_the_grand_turbine() {
             "步长 {step}"
         );
     }
+}
+
+/// 满汽一秒，冷水口共放 `cold` 毫升；返回发出的电、剩下的冷水和烧出的温水。
+fn warmed(step: u64, steam: u32, valve: Option<u64>, cold: u32) -> (u64, u32, u32) {
+    let mut s = Site::open();
+    s.grand(&INLETS, &OUTLETS);
+    for (c, w) in COLD.into_iter().zip(WARM) {
+        s.put(at(c), "port_fluid_in_t3");
+        s.put(at(w), "port_fluid_out_t3");
+    }
+    s.flush();
+    s.wake(1);
+    if let Some(ml_s) = valve {
+        assert!(s.state.powerplants.set_valve(grand_kit::GRAND, ml_s));
+    }
+    for d in INLETS {
+        s.fill(d, "steam", steam / 4);
+    }
+    s.fill(COLD[0], "water", cold);
+    s.run(step, 1_000);
+    (s.buffered(), s.tanks(&COLD), s.tanks(&WARM))
+}
+
+#[test]
+fn waste_heat_warms_cold_water_without_costing_power() {
+    for step in [10, 50, 250, 1_000] {
+        let full = warmed(step, 32_000, None, 5_000);
+        assert_eq!(full, (14_400_000, 3_400, 1_600), "步长 {step}");
+        let half = warmed(step, 16_000, Some(16_000), 5_000);
+        assert_eq!(half, (5_400_000, 2_400, 2_600), "步长 {step}");
+    }
+    // 冷水不够：有多少烧多少，其余的热从冷却塔散掉，电一点不少。
+    assert_eq!(warmed(50, 32_000, None, 700), (14_400_000, 0, 700));
 }
 
 #[test]

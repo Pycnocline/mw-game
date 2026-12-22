@@ -38,7 +38,7 @@ pub use fusion::{
     fusion_blueprint_json, fusion_magnet_blocks, plasma_blueprint_json, FUEL_PORT_BLOCK, FUSION_ID,
     FUSION_MAGNET_CELLS, PLASMA_ID, PLASMA_PORT_BLOCK, TURBINE_CASING_BLOCK,
 };
-pub use grand_turbine::{grand_turbine_blueprint_json, GRAND_TURBINE_ID};
+pub use grand_turbine::{grand_turbine_blueprint_json, FLUID_OUT_PREFIX, GRAND_TURBINE_ID};
 pub use hall::{hall_cells, HallCell};
 pub use incinerator::{incinerator_blueprint_json, INCINERATOR_ID};
 pub use plan::{tiers, WINDOW};

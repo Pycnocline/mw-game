@@ -132,7 +132,8 @@ impl FarmSystem {
             e.u16(c).u8(g).u8(f).u8(r).u64(n);
         }
         e.u8(self.gh_modules.growth)
-            .u8(self.gh_modules.harvest.into());
+            .u8(self.gh_modules.harvest.into())
+            .u32(self.stock.warm_ml);
         e.finish()
     }
     pub(super) fn decode(&self, version: u32, bytes: &[u8]) -> Result<Self, String> {
@@ -265,6 +266,9 @@ impl FarmSystem {
             if !s.gh_modules.fits(s.house.tier()) {
                 return Err("温室模块存档非法".into());
             }
+        }
+        if version >= 5 {
+            s.stock.warm_ml = d.u32()?;
         }
         d.finish()?;
         Ok(s)

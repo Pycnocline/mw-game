@@ -9,6 +9,7 @@ use crate::nuclear_desk;
 use crate::nuclear_fuel;
 use crate::nuclear_loop::{self, fed, fill_tank};
 use crate::nuclear_store;
+use crate::nuclear_warm;
 use crate::plants::off;
 use mw_play::VoxelGame;
 use mw_world::BlockPos;
@@ -21,7 +22,7 @@ const ARRAY: &str = "storage_array_controller";
 const STORE_PORT: [i32; 3] = [0, 0, -1];
 /// 厂区里各有几个，数据改动后对不上就说明造型脚本漏摆了。
 const PAIRS: usize = 2;
-const TANKS: usize = 9; // 八个给大堆芯，一个给乏燃料水池
+const TANKS: usize = 10; // 八个给大堆芯，一个给乏燃料水池，一个给机组烧温水
 const MAINS: usize = 8;
 /// 新燃料棒的入口，相对控制器，按堆芯朝北写。
 const FRESH: [i32; 3] = [-2, 0, 18];
@@ -43,6 +44,7 @@ pub(crate) struct Grand {
     arrays: Vec<BlockPos>,
     basins: Vec<BlockPos>,
     stores: Vec<BlockPos>,
+    houses: Vec<BlockPos>,
     desks: Vec<BlockPos>,
     screens: Vec<BlockPos>,
 }
@@ -110,6 +112,7 @@ impl Grand {
             ARRAY => self.arrays.push(at),
             nuclear_fuel::BASIN => self.basins.push(at),
             nuclear_store::STORE => self.stores.push(at),
+            nuclear_warm::HOUSE => self.houses.push(at),
             nuclear_desk::DESK => self.desks.push(at),
             nuclear_desk::SCREEN => self.screens.push(at),
             _ => {}
@@ -161,6 +164,7 @@ impl Grand {
         for &store in &self.stores {
             bad.extend(nuclear_store::start(game, store)?);
         }
+        bad.extend(nuclear_warm::start(game, &self.houses)?);
         Ok(bad)
     }
 
@@ -209,6 +213,7 @@ impl Grand {
             count_line(&format!("{when}发光的燃料格架"), glowing, PAIRS),
             count_line(&format!("{when}存进大机组电的储能阵列"), charged, PAIRS),
         ]);
+        lines.extend(nuclear_warm::check(game, &self.houses, when)?);
         Ok(lines)
     }
 }

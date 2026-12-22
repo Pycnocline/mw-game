@@ -139,7 +139,7 @@ impl System for FarmSystem {
         FARM_ID
     }
     fn version(&self) -> u32 {
-        4
+        5
     }
     fn first_wake(&self) -> Wake {
         Wake::Idle
@@ -216,7 +216,7 @@ impl System for FarmSystem {
     }
     fn restore(&self, version: u32, bytes: &[u8]) -> Result<Self, String> {
         match version {
-            1..=4 => self.decode(version, bytes),
+            1..=5 => self.decode(version, bytes),
             _ => Err("未知农田版本".into()),
         }
     }
