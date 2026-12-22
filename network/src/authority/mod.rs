@@ -157,6 +157,7 @@ mod terrain;
 mod tool_use;
 mod vitals;
 mod vitals_io;
+mod voyage;
 mod waypoints;
 mod web_exec;
 mod web_snapshot;

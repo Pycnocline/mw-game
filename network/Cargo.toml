@@ -33,6 +33,7 @@ mw-mod-combat = { path = "../crates/mw-mod-combat", optional = true }
 mw-mod-economy = { path = "../crates/mw-mod-economy" }
 mw-mod-waypoints = { path = "../crates/mw-mod-waypoints" }
 mw-village = { path = "../crates/mw-village" }
+mw-voyage = { path = "../crates/mw-voyage" }
 anyhow = "1"
 mw-accounts = { path = "../crates/mw-accounts" }
 quinn = { version = "0.11.12", default-features = false, features = ["runtime-tokio", "rustls-aws-lc-rs"] }

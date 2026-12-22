@@ -103,6 +103,7 @@ impl Loader {
                     mw_worldgen::FLAT_PRESET => {
                         Ok(mw_worldgen::WorldGen::flat(seed, palette.clone()))
                     }
+                    mw_voyage::FAR_PRESET => mw_voyage::far_world(seed, palette.clone()),
                     _ => mw_worldgen::Vista::from_preset(preset)
                         .map(|v| v.generator(seed, palette.clone()))
                         .ok_or_else(|| format!("unsupported preset {preset}")),

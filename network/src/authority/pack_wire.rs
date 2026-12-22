@@ -44,6 +44,11 @@ pub(super) fn build(plan: &PackPlan) -> Result<(ItemRegistry, RecipeRegistry)> {
     mw_packs::builtin()
         .append_late_items(plan, &mut catalog, &known)
         .map_err(|e| anyhow::anyhow!("pack late items {e:?}"))?;
+    // 远行物品用到工业材料，和单机一样接在工业分片物品之后。
+    if plan.contains("machine") {
+        mw_voyage::blocks::append_items(&mut catalog)
+            .map_err(|e| anyhow::anyhow!("voyage items {e:?}"))?;
+    }
     catalog
         .build()
         .map_err(|e| anyhow::anyhow!("pack catalog {e:?}"))
@@ -54,6 +59,10 @@ pub(super) fn prepare_blocks(plan: &PackPlan, blocks: &mut Registry) -> Result<(
     mw_packs::builtin()
         .ensure_blocks(plan, blocks)
         .map_err(|e| anyhow::anyhow!("pack blocks: {e}"))?;
+    // 远行方块随工业包走，排在最后。
+    if plan.contains("machine") && blocks.lookup(mw_voyage::capsule::CONSOLE).is_none() {
+        mw_voyage::blocks::register_blocks(blocks).map_err(|e| anyhow::anyhow!("{e}"))?;
+    }
     Ok(())
 }
 

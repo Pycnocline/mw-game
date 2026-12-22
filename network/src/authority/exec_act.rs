@@ -88,6 +88,9 @@ fn check_and_commit(
     who: (PlayerId, OpId, u64, Digest),
     cmd: &AuthorityCommand,
 ) -> Result<CommandReceipt> {
+    if let Some(done) = super::voyage::use_block(st, ticket, who, cmd)? {
+        return Ok(done);
+    }
     if cmd.in_craft() {
         return super::exec_pocket::run_pocket(st, ticket, who, cmd);
     }

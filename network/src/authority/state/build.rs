@@ -29,12 +29,13 @@ pub(in crate::authority) fn build_state(
     dims: Arc<crate::dimension::DimGate>,
 ) -> Result<Built> {
     let mut save = load_consistent_save(&cfg.save_dir, &positions, &cfg.publish)?;
-    for def in save.dimensions.iter().filter(|d| !d.id.is_main()) {
-        dims.declare(def.id.clone());
-    }
     let mut store = DirStore::open_readonly(&cfg.save_dir, &save.blocks)?;
     let packs = Resolved::open(&cfg, &save.meta, &mut store)?;
     crate::authority::pack_wire::prepare_blocks(&packs.plan, &mut save.blocks)?;
+    crate::authority::voyage::open_far(&mut save, &cfg);
+    for def in save.dimensions.iter().filter(|d| !d.id.is_main()) {
+        dims.declare(def.id.clone());
+    }
     let block_names = (0..save.blocks.len())
         .map(|i| {
             save.blocks
