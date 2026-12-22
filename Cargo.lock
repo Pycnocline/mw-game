@@ -1395,6 +1395,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-rack"
+version = "0.2.0"
+
+[[package]]
 name = "mw-reactor"
 version = "0.2.0"
 dependencies = [
