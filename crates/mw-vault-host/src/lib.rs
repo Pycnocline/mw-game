@@ -11,6 +11,7 @@ mod disks;
 mod net;
 mod order;
 mod providers;
+mod remote;
 mod suspects;
 
 pub use cards::{
@@ -22,3 +23,4 @@ pub use mw_mod_vault::disk_for;
 pub use net::VaultNet;
 pub use order::{OrderState, OrderView, PlanRow, PlanView};
 pub use providers::{CardView, ProviderView};
+pub use remote::{RemoteLine, RemoteOrder, TerminalView, MAX_LINES};

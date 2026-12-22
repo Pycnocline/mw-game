@@ -6,8 +6,8 @@ use super::FactoryHost;
 use mw_items::ItemRegistry;
 use mw_runtime::PackPlan;
 use mw_save::{DirStore, StateStore};
-use mw_vault_host::VaultNet;
-use mw_world::{Registry, WorldEvent};
+use mw_vault_host::{TerminalView, VaultNet};
+use mw_world::{BlockPos, Registry, WorldEvent};
 
 pub(super) struct ServerVault {
     net: VaultNet,
@@ -43,6 +43,17 @@ impl FactoryHost {
                 failed.join("、")
             );
         }
+    }
+
+    /// `pos` 处是在线的库网终端时，给出终端内容。
+    pub(in crate::authority) fn vault_view(&mut self, pos: [i32; 3]) -> Option<TerminalView> {
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        let v = self.vault.as_mut()?;
+        if !v.net.is_terminal(at) {
+            return None;
+        }
+        v.net
+            .terminal_view(at, &v.items, &self.mirror, Some(&mut self.state))
     }
 
     pub(super) fn vault_events(&mut self, events: &[WorldEvent]) {
@@ -116,6 +127,21 @@ mod tests {
             .unwrap()
             .expect("factory");
         assert!(host.vault.is_some());
+        let term = BlockPos::new(3, 1, 1);
+        let line = BlockPos::new(2, 1, 1);
+        let mut chunk = Chunk::filled(mw_world::AIR);
+        chunk.set(pos.local(), reg.lookup("base:vault_rack").unwrap());
+        chunk.set(line.local(), reg.lookup("base:vault_line_light").unwrap());
+        chunk.set(term.local(), reg.lookup("base:vault_term").unwrap());
+        let snap = crate::authority::terrain::TerrainSnapshot {
+            placements: 0,
+            chunks: [(ChunkPos::new(0, 0, 0), chunk)].into(),
+        };
+        host.step(&snap, &[([0, 0, 0], 1)].into(), 0).unwrap();
+        let view = host.vault_view([3, 1, 1]).expect("terminal online");
+        assert!(view.lines.is_empty() && view.orders.is_empty());
+        assert_eq!(TerminalView::decode(&view.encode()), Ok(view));
+        assert!(host.vault_view([1, 1, 1]).is_none(), "盘架不是终端");
         host.save(&mut store).unwrap();
         let mut after = VaultNet::new(&reg);
         assert!(after.load_state(&mut store, &items).is_empty());

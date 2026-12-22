@@ -22,6 +22,7 @@ mod client_chat;
 mod client_chest;
 mod client_death;
 mod client_factory;
+mod client_vault;
 mod combat;
 mod command;
 mod command_codec;
@@ -91,6 +92,7 @@ mod pack_wire;
 mod packs;
 mod players;
 mod players_io;
+mod vault_query;
 pub use players_io::{enable_player_db, load_saved_player, stage_saved_player};
 mod backup;
 mod policy;
@@ -148,6 +150,7 @@ pub use mw_factory_host::CargoMark;
 pub use mw_runtime::{
     PackManifest, PackRequirements, RequiredPack, RequirementMismatch, SemVer, ENGINE_VERSION,
 };
+pub use mw_vault_host::{RemoteLine, RemoteOrder, TerminalView};
 pub use policy::{validate_display_name, MAX_DISPLAY_NAME_BYTES};
 pub use recovery::{CommandOutcome, Spawn};
 pub(crate) use recovery::{QUERY_REQUEST, SPAWN_REQUEST};
@@ -160,3 +163,5 @@ pub use srv_cmd::{
 };
 pub use srv_cmd_admin::WhitelistOp;
 pub use terrain::{TerrainModule, TerrainSnapshot, TerrainSystem, TERRAIN_ID};
+pub use vault_query::VaultSnapshot;
+pub(crate) use vault_query::VAULT_REQUEST;
