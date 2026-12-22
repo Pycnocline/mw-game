@@ -1,5 +1,9 @@
 //! 载具联机测试的场地：一块石头平地、一辆小车和一个客户端。
 #![allow(dead_code)]
+mod bag;
+
+pub use bag::held;
+
 use super::support::death::Up;
 use super::support::life::{start_with, A};
 use anyhow::{anyhow, Context, Result};
@@ -13,7 +17,7 @@ use mw_network::{
     Mode,
 };
 use mw_runtime::PackManifest;
-use mw_save::{ChunkStore, DirStore, WorldMeta};
+use mw_save::{ChunkStore, DirStore, StateStore, WorldMeta};
 use mw_session::{OpId, PlayerId};
 use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry};
 use std::collections::BTreeMap;
@@ -25,8 +29,10 @@ pub const FLOOR: i32 = 4;
 pub const CORE: [i32; 3] = [8, 7, 9];
 
 pub fn chunks() -> Vec<ChunkPos> {
-    let row = |z| (-1..=1).map(move |x| ChunkPos::new(x, 0, z));
-    (-4..=1).flat_map(row).collect()
+    let row = |(y, z)| (-1..=1).map(move |x| ChunkPos::new(x, y, z));
+    let low = (-4..=1).map(|z| (0, z));
+    let high = (1..=2).flat_map(|y| (-1..=1).map(move |z| (y, z)));
+    low.chain(high).flat_map(row).collect()
 }
 
 /// 一辆朝北的小车，坐标相对核心。
@@ -69,11 +75,24 @@ pub fn blocks() -> Result<Registry> {
 }
 
 pub fn make_save(dir: &Path) -> Result<()> {
+    make_save_with(dir, [12, i64::from(FLOOR), 9], &[], None)
+}
+
+/// 同上，换出生点，另放几个方块，再给箱子装上东西。
+pub fn make_save_with(
+    dir: &Path,
+    spawn: [i64; 3],
+    extra: &[(BlockPos, &str)],
+    boxes: Option<Vec<u8>>,
+) -> Result<()> {
     let blocks = blocks()?;
     let id = |name: &str| blocks.lookup(name).context("block");
     let mut all: BTreeMap<ChunkPos, Chunk> = BTreeMap::new();
     for c in chunks() {
         let chunk = all.entry(c).or_default();
+        if c.y > 0 {
+            continue;
+        }
         for x in 0..16 {
             for z in 0..16 {
                 chunk.set(BlockPos::new(x, FLOOR, z).local(), id("base:stone")?);
@@ -89,15 +108,21 @@ pub fn make_save(dir: &Path) -> Result<()> {
         };
         all.entry(p.chunk()).or_default().set(p.local(), block);
     }
+    for &(p, name) in extra {
+        all.entry(p.chunk()).or_default().set(p.local(), id(name)?);
+    }
     let meta = WorldMeta {
-        spawn: Some([12, i64::from(FLOOR), 9]),
-        records: [("items.names".into(), "base:planks".into())].into(),
+        spawn: Some(spawn),
+        records: [("items.names".into(), "base:planks,base:cobble".into())].into(),
         ..WorldMeta::default()
     };
     let mut store = DirStore::create_generational(dir, &blocks, meta)?;
     store.begin_batch();
     for (pos, chunk) in &all {
         store.put(*pos, chunk);
+    }
+    if let Some(bytes) = boxes {
+        store.write_state("chests", &bytes)?;
     }
     store.flush()?;
     Ok(())
@@ -267,17 +292,4 @@ impl Me {
         }
         Ok(pose)
     }
-}
-
-/// 背包里还有几件这种东西。
-pub async fn held(me: &Me, item: &str) -> Result<u32> {
-    let (_, snap) = me.up.client.fetch_inventory(Mode::Tcp).await?;
-    let mut catalog = mw_items::Catalog::default();
-    mw_sandbox::append_items(&mut catalog).map_err(|e| anyhow!("{e:?}"))?;
-    mw_packs::vehicle::append_items(&mut catalog).map_err(|e| anyhow!("{e:?}"))?;
-    let items = catalog.build().map_err(|e| anyhow!("{e:?}"))?.0;
-    let id = items.id(item).ok_or_else(|| anyhow!("item {item}"))?;
-    let inv = mw_player_store::decode_inv(&items, &snap.data)?;
-    let mine = inv.inv.slots().iter().flatten().filter(|s| s.item == id);
-    Ok(mine.map(|s| s.count).sum())
 }
