@@ -144,8 +144,9 @@ fn a_sorter_list_survives_a_crash_and_replays_to_the_same_chests() {
     let part = live.part(&stage).unwrap();
     live.commit(&stage).unwrap();
     let mut seen = BTreeMap::new();
+    let (terrain, revisions) = (snapshot(), revs());
     for now in (STEP_MS..=60_000).step_by(STEP_MS as usize) {
-        live.step_chests(&snapshot(), &revs(), now, &mut server)
+        live.step_chests(&terrain, &revisions, now, &mut server)
             .unwrap();
         let t = totals(&mut live, &server);
         // 每一刻都守恒：每批货只在一处。

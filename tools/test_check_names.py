@@ -54,6 +54,35 @@ class NamingTests(unittest.TestCase):
                 # 源码子目录中的锁文件和目标目录仍检查，另有路径和正文各一处。
                 self.assertEqual(names.project(self.rules), 4)
 
+    def test_parallel_scans_preserve_order_counts_and_rule_scope(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / ".git").write_text("gitdir: /q8y/tree", encoding="utf-8")
+            for i in range(67):
+                (root / f"doc-{i:02}.md").write_text("zq403x\n正常\nzq403x", encoding="utf-8")
+            (root / "zq403x.bin").write_bytes(b"\xff")
+            results = []
+            with patch.object(names, "ROOT", root):
+                for jobs in (1, 2):
+                    log = io.StringIO()
+                    with contextlib.redirect_stderr(log):
+                        count = names.project(self.rules, jobs)
+                    self.assertEqual(count, 135)
+                    results.append(log.getvalue())
+                with contextlib.redirect_stderr(io.StringIO()):
+                    self.assertEqual(names.project({5: {names.fingerprint("q8yyy")}}), 0)
+            self.assertEqual(*results)
+            self.assertIn("doc-66.md 第 3 行", results[0])
+            self.assertNotIn("zq403x", results[0])
+
+    def test_parallel_read_error_is_not_lost(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            with patch.object(names, "ROOT", root), patch.object(names, "project_files",
+                    return_value=iter([root / "gone.rs"])):
+                with self.assertRaises(FileNotFoundError):
+                    names.project(self.rules, 2)
+
     def test_event_fields(self):
         change = {"title": "甲", "body": "乙", "head": {"ref": "丙"}}
         event = {"pull_request": change}

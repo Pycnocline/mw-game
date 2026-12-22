@@ -1,6 +1,9 @@
 """检查项目文本和提交材料。规则只保存规范化长度与摘要。"""
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache, partial
+from itertools import islice
 import hashlib
 import html
 import json
@@ -32,6 +35,8 @@ def read_rules(path):
 
 
 def normalize(line):
+    if line.isascii() and "%" not in line and "&" not in line:
+        return line.casefold()
     text = unicodedata.normalize("NFKC", html.unescape(unquote(line))).casefold()
     return "".join(c for c in text if unicodedata.category(c) != "Cf")
 
@@ -59,23 +64,35 @@ def matches(line, rules):
     return False
 
 
-def check(label, text, rules):
-    count = 0
+def findings(label, text, match):
     for number, line in enumerate(text.splitlines(), 1):
-        if matches(line, rules):
-            print(f"{label} 第 {number} 行需复核独立命名", file=sys.stderr)
-            count += 1
+        if match(line):
+            yield f"{label} 第 {number} 行需复核独立命名"
+
+
+def report(messages):
+    count = 0
+    for message in messages:
+        print(message, file=sys.stderr)
+        count += 1
     return count
 
 
+def check(label, text, rules):
+    return report(findings(label, text, partial(matches, rules=rules)))
+
+
 def project_files():
-    return (path for path in entries(ROOT) if not path.is_symlink())
+    # 分离工作树的根目录含有指向本机管理目录的 .git 文件。
+    return (path for path in entries(ROOT) if path != ROOT / ".git" and not path.is_symlink())
 
 
-def project(rules):
-    count = 0
-    for path in project_files():
-        name = path.relative_to(ROOT)
+def inspect_files(paths, *, root, rules):
+    # 缓存只限本批次内相同规则的重复行，仍逐次报告每个命中文件、行号。
+    match = lru_cache(maxsize=16384)(partial(matches, rules=rules))
+    messages = []
+    for path in paths:
+        name = path.relative_to(root)
         # 只豁免自动化目录的首段、根目录的固定工具入口名。正文仍检查。
         label = name.as_posix()
         automation = fingerprint(name.parts[0]) == "bdcc6a2a85f645f62724fe8dafbf0581cb0c1d65f6a76cb2985a9172e31a473c"
@@ -83,9 +100,8 @@ def project(rules):
             label = name.relative_to(name.parts[0]).as_posix()
         if fingerprint(label) == "6ebdb617a8104a7756d0cf36578ab01103dc9f07e4dc6feb751296b9c402faf7":
             label = "工具入口"
-        if matches(label, rules):
-            print("文件路径需复核独立命名，路径摘要 " + fingerprint(label)[:12], file=sys.stderr)
-            count += 1
+        if match(label):
+            messages.append("文件路径需复核独立命名，路径摘要 " + fingerprint(label)[:12])
             label = "上述文件"
         if path in (RULES, CREDITS, LICENSES) or (name.parent in WORKSPACES and name.name == "Cargo.lock"):
             continue
@@ -100,8 +116,19 @@ def project(rules):
         elif automation and label.startswith("workflows/"):
             # 工作流只豁免运行器预置的令牌、提交号、分支引用、工作流名、事件名、运行号等上下文引用（用于缓存键与并发组）和 $XXXX_ 开头的变量，其余正文仍检查。
             text = re.sub(r"\$\{\{[^}]*\b[a-z]+\.(?:token|sha|ref|workflow|event_name|run_id)\b[^}]*\}\}|\$\{?[A-Z]+_[A-Z]+\b", "", text)
-        count += check(label, text, rules)
-    return count
+        messages.extend(findings(label, text, match))
+    return messages
+
+
+def project(rules, jobs=1):
+    paths = project_files()
+    batches = iter(lambda: tuple(islice(paths, 32)), ())
+    inspect = partial(inspect_files, root=ROOT, rules=rules)
+    if jobs == 1:
+        return sum(report(inspect(batch)) for batch in batches)
+    # map 按原路径顺序返回，子进程异常也会传回主进程。
+    with ProcessPoolExecutor(max_workers=jobs) as pool:
+        return sum(report(batch) for batch in pool.map(inspect, batches))
 
 
 # 与命名规则一样只存摘要。署名目标是完整的工具名或 Markdown 链接，
@@ -232,7 +259,10 @@ def main():
     source.add_argument("--stdin", action="store_true", help="只检查标准输入")
     source.add_argument("--event", type=Path, help="同时检查事件文件里的公开文本")
     source.add_argument("--fingerprint", action="store_true", help="按行从标准输入生成规则")
+    parser.add_argument("--jobs", type=int, default=1, help="并行检查项目文件的进程数")
     args = parser.parse_args()
+    if args.jobs < 1:
+        parser.error("--jobs 必须为正整数")
     if args.fingerprint:
         for line in sys.stdin:
             word = "".join(c for c in normalize(line) if c.isalnum())
@@ -242,7 +272,7 @@ def main():
     rules = read_rules(RULES)
     if args.stdin:
         return int(bool(check("输入", sys.stdin.read(), rules)))
-    count = project(rules)
+    count = project(rules, args.jobs)
     if args.event:
         event = json.loads(args.event.read_text(encoding="utf-8"))
         for label, text in event_text(event):

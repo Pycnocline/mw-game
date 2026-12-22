@@ -45,6 +45,10 @@ fn count(
                 let c = gen
                     .load_or_generate(EXTENDED, region, ChunkPos::new(cx, cy, cz), None)
                     .unwrap();
+                // 调色板可能保留旧方块。只排除绝不含目标的区块，其余仍逐格计数。
+                if !c.palette().iter().any(|id| wanted.contains_key(&id.0)) {
+                    continue;
+                }
                 for (_, b) in c.iter() {
                     if let Some(n) = wanted.get(&b.0) {
                         *out.entry(n.clone()).or_default() += 1;

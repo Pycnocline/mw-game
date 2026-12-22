@@ -2,12 +2,10 @@
 
 use mw_content::shard_items::{comb_byproducts, comb_recipes, COMB_STATION};
 
-fn known(k: &str) -> bool {
-    mw_content::default_items().unwrap().0.id(k).is_some()
-}
-
 #[test]
 fn comb_recipes_follow_the_shard() {
+    let (items, _) = mw_content::default_items().unwrap();
+    let known = |k: &str| items.id(k).is_some();
     let recipes = comb_recipes(&known);
     // 分片 17 条；乳白蜂巢产鲜奶、油润蜂巢产植物油、酒香蜂巢产乙醇，这三种产出尚未登记。
     assert_eq!(recipes.len(), 14);

@@ -28,15 +28,12 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - run: python3 -B tools/check_names.py --event "$GITHUB_EVENT_PATH"
-      - name: 检查单文件规模与模块边界
+      - name: 并行检查项目命名和本次公开文本
+        run: python3 -B tools/check_names.py --jobs "$(nproc)" --event "$GITHUB_EVENT_PATH"
+      - name: 检查工具、语言包、单文件规模、模块边界与文档链接
+        if: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
         run: |
-          case "$GITHUB_EVENT_NAME" in
-            pull_request|push)
-              python3 -B -m unittest discover -s tools
-              python3 -B tools/check_i18n.py
-              python3 -B tools/check_packs.py
-              python3 -B tools/check_structure.py
-              python3 -B tools/check_doc_links.py
-              ;;
-          esac
+          python3 -B -m unittest discover -s tools
+          # 四项只读检查相互独立，任一失败都让整步失败。
+          printf '%s\n' tools/check_structure.py tools/check_doc_links.py \
+            tools/check_i18n.py tools/check_packs.py | xargs -n 1 -P "$(nproc)" python3 -B

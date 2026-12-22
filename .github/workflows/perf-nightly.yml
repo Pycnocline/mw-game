@@ -36,12 +36,28 @@ jobs:
           fetch-depth: 0
       - name: 准备工具链
         run: |
-          rustup toolchain install 1.85.1 --profile minimal
+          rustup toolchain install 1.85.1 --profile minimal --no-self-update
           rustup default 1.85.1
+          # 三个工作区使用各自固定的编译器，基准不需要交叉构建。
+          client=$(python3 -c 'import tomllib; print(tomllib.load(open("client/rust-toolchain.toml", "rb"))["toolchain"]["channel"])')
+          rustup toolchain install "$client" --profile minimal --no-self-update
+          rustup override set --path client "$client"
       - name: 脚本自测
         run: |
           python3 -B -m unittest discover -s tools -p 'test_check_scale_slope.py'
           python3 -B -m unittest discover -s tools -p 'test_bench_stats.py'
+      - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        id: deps
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target/release
+            network/target/release
+            client/target/release
+          key: deps-v4-${{ runner.os }}-${{ runner.arch }}-bench-${{ hashFiles('Cargo.lock', 'tools/ci/*.sh', 'network/Cargo.lock', 'client/Cargo.lock', 'client/rust-toolchain.toml') }}
+          restore-keys: deps-v4-${{ runner.os }}-${{ runner.arch }}-bench-
       - name: 判定器自检（注入已知退化）
         run: python3 -B tools/compare_bench.py --self-check
       - name: 与基线对比
@@ -72,3 +88,20 @@ jobs:
           name: scale-bench
           path: target/scale-bench
           retention-days: 30
+      - name: 首次写入前剔除本地包、测试和示例
+        if: ${{ github.event_name == 'schedule' && steps.deps.outputs.cache-hit != 'true' }}
+        run: |
+          for workspace in root network client; do
+            bash tools/ci/deps.sh "$workspace" release
+          done
+      - uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        if: ${{ github.event_name == 'schedule' && steps.deps.outputs.cache-hit != 'true' }}
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target/release
+            network/target/release
+            client/target/release
+          key: ${{ steps.deps.outputs.cache-primary-key }}

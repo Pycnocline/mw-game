@@ -6,17 +6,23 @@ on:
 permissions:
   contents: read
 
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: "0"
+
 jobs:
   debian:
     name: P0 · debian:13 · x86-64
     runs-on: ubuntu-24.04
     container: debian:13
+    env:
+      RUSTFLAGS: -C link-arg=-fuse-ld=lld
     timeout-minutes: 20
     steps:
       - name: 安装构建环境
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates git cmake build-essential cargo rustc rustfmt rust-clippy
+          apt-get install -y --no-install-recommends ca-certificates git cmake build-essential lld cargo rustc rustfmt rust-clippy
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
@@ -43,10 +49,8 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: 准备工具链
-        run: |
-          rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
-          rustup default 1.85.1
+      - name: 准备快检工具链
+        run: bash tools/ci/rust.sh root rustfmt clippy >> "$GITHUB_ENV"
       - name: 工业回放
         run: bash tools/check_simulator.sh "${{ matrix.host }}"
       - name: 加密连接

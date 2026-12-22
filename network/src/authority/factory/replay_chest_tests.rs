@@ -98,11 +98,12 @@ fn goods_moved_into_a_server_chest_replay_to_the_same_content() {
     let stage = insert_stage(&live, 8, None).unwrap();
     let part = live.part(&stage).unwrap();
     let mut seen = BTreeMap::new();
+    let (terrain, revisions) = (snapshot(), revs());
     for now in (STEP_MS..=120_000).step_by(STEP_MS as usize) {
         if now == 2500 {
             live.commit(&stage).unwrap();
         }
-        live.step_chests(&snapshot(), &revs(), now, &mut server)
+        live.step_chests(&terrain, &revisions, now, &mut server)
             .unwrap();
         if CHECKPOINTS.contains(&now) {
             seen.insert(now, totals(&mut live, &server));

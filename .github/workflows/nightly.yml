@@ -1,5 +1,5 @@
 name: 滚动测试版
-# 每天一次（UTC 02:00），仅在上次测试版之后 client、crates、apps、assets、network 有新提交时才构建。
+# 每天一次（UTC 02:00），检查运行内容、依赖和随包文件是否变化。
 # 产物先传草稿，三平台包、展示世界和百科都成功才替换公开的 nightly，否则保留上一版。
 # 也可在 Actions 页面手动运行，勾选“强制”则无视是否有新提交。
 on:
@@ -40,7 +40,9 @@ jobs:
           last=$(gh release view nightly --json targetCommitish --jq .targetCommitish 2>/dev/null || true)
           build=true
           if [ "${{ inputs.force }}" != "true" ] && [ -n "$last" ] && git cat-file -e "$last^{commit}" 2>/dev/null; then
-            if git diff --quiet "$last" HEAD -- client crates apps assets network Cargo.toml Cargo.lock; then
+            if git diff --quiet "$last" HEAD -- client crates apps assets network web Cargo.toml Cargo.lock \
+              .cargo 'rust-toolchain*' tools/nightly tools/release/native.sh tools/release/package.sh \
+              tools/verify_server.sh docs/guides/devtools.md '**/workflows/nightly.yml'; then
               build=false
             fi
           fi
@@ -73,10 +75,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: 准备工具链
-        run: |
-          rustup toolchain install 1.85.1 --profile minimal
-          rustup default 1.85.1
+      # 直接进入 client 使用其锁定工具链，不额外安装根工作区工具链。
       - name: 生成并验证（设备在运转，读档后仍在继续）
         run: |
           out="$RUNNER_TEMP/showcase"
@@ -118,49 +117,6 @@ jobs:
       - name: 上传到本次草稿（独立文件）
         run: gh release upload "$STAGING_TAG" "$asset" --clobber
 
-  audit:
-    needs: prepare
-    if: needs.prepare.outputs.build == 'true'
-    name: 试玩自查
-    # 发版前按真实玩家路径跑一遍：放置、开窗口、背包、昼夜，逐项截图。
-    # 失败会让本任务变红并打印报告，但不拦截发版；报告和截图随滚动预发布一起上传。
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      CARGO_INCREMENTAL: 0
-      VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.json
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - name: 安装软件渲染与开发包
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config libvulkan1 mesa-vulkan-drivers fonts-wqy-zenhei
-      - name: 准备工具链
-        run: |
-          rustup toolchain install 1.85.1 --profile minimal
-          rustup default 1.85.1
-      - name: 编译并自查
-        run: |
-          (cd client && cargo build --release --locked -p mw-desktop)
-          out="$RUNNER_TEMP/audit"
-          status=0
-          client/target/release/mw-game --audit "$out" || status=$?
-          cat "$out/REPORT.md"
-          d=mw-audit-report; mkdir -p "$d"
-          cp -r "$out"/. "$d/"
-          echo "commit ${GITHUB_SHA}" > "$d/BUILD.txt"
-          zip -qr "$d.zip" "$d"
-          echo "asset=$d.zip" >> "$GITHUB_ENV"
-          exit "$status"
-      - name: 上传到本次草稿
-        if: always()
-        run: gh release upload "$STAGING_TAG" "$asset" --clobber
-
   build:
     needs: prepare
     if: needs.prepare.outputs.build == 'true'
@@ -169,11 +125,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-2025, host: x86_64-pc-windows-msvc, name: mw-nightly-windows-x64 }
-          - { os: ubuntu-24.04, host: x86_64-unknown-linux-gnu, name: mw-nightly-linux-x64 }
-          - { os: macos-15, host: aarch64-apple-darwin, name: mw-nightly-macos-universal }
+          - { os: windows-2025, name: mw-nightly-windows-x64 }
+          - { os: ubuntu-24.04, name: mw-nightly-linux-x64 }
+          - { os: macos-15, name: mw-nightly-macos-universal }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    # 只有 Linux 写入非空结果，其他平台不覆盖。
+    outputs:
+      audit: ${{ runner.os == 'Linux' && steps.audit.outcome || '' }}
+    timeout-minutes: ${{ matrix.os == 'ubuntu-24.04' && 85 || 45 }}
     permissions:
       contents: write
     env:
@@ -195,90 +154,63 @@ jobs:
         run: |
           rustup toolchain install 1.85.1 --profile minimal
           rustup default 1.85.1
+      # 只缓存下载的依赖。发布包、带档案的目标文件与训练数据不跨运行复用。
+      - uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+          key: publish-src-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'client/Cargo.lock', 'network/Cargo.lock') }}
+          restore-keys: publish-src-v1-${{ runner.os }}-${{ runner.arch }}-
       - name: 编译并冒烟验证
         run: |
           export MW_BUILD="$(date -u +%Y%m%d)-${GITHUB_SHA::8}"
           echo "MW_BUILD=$MW_BUILD" >> "$GITHUB_ENV"
-          if [ "$RUNNER_OS" = macOS ]; then
-            # Apple 芯片与 Intel 各编译一次，合成通用可执行文件并做本地（ad-hoc）签名。
-            rustup target add x86_64-apple-darwin
-            (cd client \
-              && cargo build --release --locked -p mw-desktop --target aarch64-apple-darwin \
-              && cargo build --release --locked -p mw-desktop --target x86_64-apple-darwin)
-            exe=client/target/mw-game-universal
-            lipo -create -output "$exe" \
-              client/target/aarch64-apple-darwin/release/mw-game \
-              client/target/x86_64-apple-darwin/release/mw-game
-            codesign --force --sign - "$exe"
-          else
-            (cd client && cargo build --release --locked -p mw-desktop)
-            exe=client/target/release/mw-game
-            [ "$RUNNER_OS" = Windows ] && exe=$exe.exe
-          fi
-          smoke_dir="$(mktemp -d)"
-          MW_SAVE_DIR="$smoke_dir" "$exe" --smoke
-          test -s "$smoke_dir/logs/game.log"
-          if [ -d "$smoke_dir/crashes" ] && [ -n "$(ls -A "$smoke_dir/crashes")" ]; then
-            echo "冒烟测试产生非预期崩溃报告" >&2
-            ls -la "$smoke_dir/crashes" >&2
-            exit 1
-          fi
-          rm -rf "$smoke_dir"
-          echo "EXE=$exe" >> "$GITHUB_ENV"
+          MW_OUTPUT="$GITHUB_ENV" bash tools/release/native.sh client
       - name: 编译并验证服务端
-        run: |
-          if [ "$RUNNER_OS" = macOS ]; then
-            (cd network \
-              && cargo build --release --locked --target aarch64-apple-darwin \
-              && cargo build --release --locked --target x86_64-apple-darwin)
-            srv=network/target/mw-network-universal
-            lipo -create -output "$srv" \
-              network/target/aarch64-apple-darwin/release/mw-network \
-              network/target/x86_64-apple-darwin/release/mw-network
-            codesign --force --sign - "$srv"
-          else
-            cargo build --release --locked --manifest-path network/Cargo.toml
-            srv=network/target/release/mw-network
-            [ "$RUNNER_OS" = Windows ] && srv=$srv.exe
-          fi
-          bash tools/verify_server.sh "$srv"
-          echo "SRV=$srv" >> "$GITHUB_ENV"
+        run: MW_OUTPUT="$GITHUB_ENV" bash tools/release/native.sh server
       - name: 编译 MCP 服务
-        run: |
-          cargo build --release --locked -p mw-mcp
-          mcp=target/release/mw-mcp
-          [ "$RUNNER_OS" = Windows ] && mcp=$mcp.exe
-          echo "MCP=$mcp" >> "$GITHUB_ENV"
+        run: MW_OUTPUT="$GITHUB_ENV" bash tools/release/native.sh mcp
       - name: 打包
         run: |
-          d="${{ matrix.name }}"
-          mkdir -p "$d/assets/packs"
-          cp -r assets/packs/default "$d/assets/packs/"
-          cp -r assets/fonts "$d/assets/"
-          cp tools/nightly/README-测试版.txt "$d/"
-          cp "$MCP" "$d/"
-          cp docs/guides/devtools.md "$d/开发者工具说明.md"
-          echo "build $MW_BUILD commit ${GITHUB_SHA}" > "$d/BUILD.txt"
-          if [ "$RUNNER_OS" = Windows ]; then
-            cp "$EXE" "$d/mw-game.exe"
-            cp "$SRV" "$d/mw-network.exe"
-            7z a -tzip "$d.zip" "./$d" > /dev/null
-            echo "asset=$d.zip" >> "$GITHUB_ENV"
-          elif [ "$RUNNER_OS" = macOS ]; then
-            cp "$EXE" "$d/mw-game"
-            cp "$SRV" "$d/mw-network"
-            chmod +x "$d/mw-game" "$d/mw-network"
-            ditto -c -k --keepParent "$d" "$d.zip"
-            echo "asset=$d.zip" >> "$GITHUB_ENV"
-          else
-            cp "$EXE" "$d/mw-game"
-            cp "$SRV" "$d/mw-network"
-            chmod +x "$d/mw-game" "$d/mw-network"
-            tar czf "$d.tar.gz" "$d"
-            echo "asset=$d.tar.gz" >> "$GITHUB_ENV"
-          fi
+          MW_OUTPUT="$GITHUB_ENV" bash tools/release/package.sh "${{ matrix.name }}" tools/nightly/README-测试版.txt \
+            "build $MW_BUILD commit $GITHUB_SHA"
       - name: 上传到本次草稿
         run: gh release upload "$STAGING_TAG" "$asset" --clobber
+
+      # 已冒烟的同一份可执行文件直接自查，不重编也不跨任务下载制品。
+      - name: 试玩自查并上传报告
+        id: audit
+        if: runner.os == 'Linux'
+        continue-on-error: true
+        timeout-minutes: 40
+        env:
+          VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.json
+        run: |
+          sudo apt-get install -y --no-install-recommends libvulkan1 mesa-vulkan-drivers fonts-wqy-zenhei
+          out="$RUNNER_TEMP/audit"
+          status=0
+          "$EXE" --audit "$out" || status=$?
+          cat "$out/REPORT.md"
+          d=mw-audit-report; mkdir -p "$d"
+          cp -r "$out"/. "$d/"
+          echo "commit $GITHUB_SHA" > "$d/BUILD.txt"
+          zip -qr "$d.zip" "$d"
+          gh release upload "$STAGING_TAG" "$d.zip" --clobber
+          exit "$status"
+
+  audit:
+    # 仅自查异常时另报红。自查与正式制品的成功条件仍相互独立。
+    needs: build
+    if: needs.build.outputs.audit != 'success'
+    name: 试玩自查
+    runs-on: ubuntu-24.04
+    permissions: {}
+    timeout-minutes: 2
+    steps:
+      - run: |
+          echo "::error::试玩自查失败，详见 mw-nightly-linux-x64 的自查日志及草稿报告"
+          exit 1
 
   publish:
     needs: [prepare, showcase, wiki, audit, build]

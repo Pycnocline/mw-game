@@ -64,11 +64,12 @@ fn a_running_machine_replays_to_the_same_state_as_the_live_run() {
     let stage = insert_stage(&live, 8, None).unwrap();
     let part = live.part(&stage).unwrap();
     let mut seen = BTreeMap::new();
+    let (terrain, revisions) = (snapshot(), revs());
     for now in (STEP_MS..=120_000).step_by(STEP_MS as usize) {
         if now == 2500 {
             live.commit(&stage).unwrap();
         }
-        live.step(&snapshot(), &revs(), now).unwrap();
+        live.step(&terrain, &revisions, now).unwrap();
         if CHECKPOINTS.contains(&now) {
             seen.insert(now, machine(&mut live));
         }

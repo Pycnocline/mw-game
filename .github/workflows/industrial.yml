@@ -8,9 +8,15 @@ on:
       - 'apps/**'
       - 'fixtures/**'
       - 'tools/check_simulator.sh'
+      - 'web/**'
+      - 'assets/packs/default/**'
       - '!**/*.md'
+      # 这些文档是清单及分片测试的输入。
+      - 'docs/design/*/content*.md'
+      - 'crates/mw-content/data/shards/**/README.md'
       - '.cargo/**'
       - 'rust-toolchain*'
+      - 'tools/ci/**'
       - '**/workflows/industrial.yml'
   pull_request:
     paths:
@@ -19,19 +25,25 @@ on:
       - 'apps/**'
       - 'fixtures/**'
       - 'tools/check_simulator.sh'
+      - 'web/**'
+      - 'assets/packs/default/**'
       - '!**/*.md'
+      # 这些文档是清单及分片测试的输入。
+      - 'docs/design/*/content*.md'
+      - 'crates/mw-content/data/shards/**/README.md'
       - '.cargo/**'
       - 'rust-toolchain*'
+      - 'tools/ci/**'
       - '**/workflows/industrial.yml'
 permissions:
   contents: read
-# 同一分支/PR 有新提交时取消旧运行；main 上不取消，保证每次合入都能写缓存。
+# 保留进行中的主线回归。只在依赖键没有命中时由主线保存缓存。
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   CARGO_INCREMENTAL: 0
-  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+  CARGO_PROFILE_DEV_DEBUG: "0"
   CARGO_TERM_COLOR: always
 
 jobs:
@@ -43,33 +55,31 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: 准备工具链
-        run: |
-          rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
-          rustup default 1.85.1
+      - name: 准备快检工具链
+        run: bash tools/ci/rust.sh root rustfmt clippy >> "$GITHUB_ENV"
       - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        id: deps
         with:
           path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: cargo-${{ runner.os }}-lint-v2-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
-          restore-keys: |
-            cargo-${{ runner.os }}-lint-v2-${{ hashFiles('Cargo.lock') }}-
-            cargo-${{ runner.os }}-lint-v2-
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target/debug
+          key: deps-v4-${{ runner.os }}-${{ runner.arch }}-lint-${{ hashFiles('Cargo.lock', 'tools/ci/*.sh') }}
+          restore-keys: deps-v4-${{ runner.os }}-${{ runner.arch }}-lint-
       - run: bash tools/check_simulator.sh x86_64-unknown-linux-gnu lint
-      # 只在 main 上写缓存：PR 分支各存一份 3GB 的缓存会把配额挤爆，反而更慢。
-      - name: 清理再存缓存
-        if: ${{ github.event_name == 'push' }}
-        run: rm -rf target/debug/incremental
+      - name: 首次写入前剔除本地包、测试和示例
+        if: ${{ github.event_name == 'push' && steps.deps.outputs.cache-hit != 'true' }}
+        run: bash tools/ci/deps.sh root
       - uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
-        if: ${{ github.event_name == 'push' }}
+        if: ${{ github.event_name == 'push' && steps.deps.outputs.cache-hit != 'true' }}
         with:
           path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: cargo-${{ runner.os }}-lint-v2-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target/debug
+          key: ${{ steps.deps.outputs.cache-primary-key }}
 
   test:
     name: 测试与回放
@@ -79,43 +89,28 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: 准备工具链
-        run: |
-          rustup toolchain install 1.85.1 --profile minimal
-          rustup default 1.85.1
+      - name: 准备快检工具链
+        run: bash tools/ci/rust.sh root >> "$GITHUB_ENV"
       - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        id: deps
         with:
           path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: cargo-${{ runner.os }}-test-v3-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
-          restore-keys: |
-            cargo-${{ runner.os }}-test-v3-${{ hashFiles('Cargo.lock') }}-
-            cargo-${{ runner.os }}-test-v3-
-      - name: 工作区测试与两份订单回放
-        run: |
-          # 优先用工具链自带的链接器，减少数百个测试程序的链接时间。
-          export PATH="$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/gcc-ld:$PATH"
-          if command -v ld.lld; then
-            export RUSTFLAGS="-C link-arg=-fuse-ld=lld"
-          fi
-          bash tools/check_simulator.sh x86_64-unknown-linux-gnu test
-      - name: 只保留外部依赖的构建缓存
-        if: ${{ github.event_name == 'push' }}
-        shell: bash
-        run: |
-          # 新检出会重新编译工作区成员。让 Cargo 一并清掉它们的测试、示例和指纹。
-          cargo metadata --locked --no-deps --format-version 1 |
-            jq -r '.packages[] | "-p", .name' |
-            xargs cargo clean --locked
-          rm -rf target/debug/incremental
-          du -sh target
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target/debug
+          key: deps-v4-${{ runner.os }}-${{ runner.arch }}-test-${{ hashFiles('Cargo.lock', 'tools/ci/*.sh') }}
+          restore-keys: deps-v4-${{ runner.os }}-${{ runner.arch }}-test-
+      - run: bash tools/check_simulator.sh x86_64-unknown-linux-gnu test
+      - name: 首次写入前剔除本地包、测试和示例
+        if: ${{ github.event_name == 'push' && steps.deps.outputs.cache-hit != 'true' }}
+        run: bash tools/ci/deps.sh root
       - uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
-        if: ${{ github.event_name == 'push' }}
+        if: ${{ github.event_name == 'push' && steps.deps.outputs.cache-hit != 'true' }}
         with:
           path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: cargo-${{ runner.os }}-test-v3-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target/debug
+          key: ${{ steps.deps.outputs.cache-primary-key }}

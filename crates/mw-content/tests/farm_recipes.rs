@@ -2,12 +2,10 @@
 
 use mw_content::shard_items::{farm_byproducts, farm_recipes, SAWMILL_PLANKS};
 
-fn known(k: &str) -> bool {
-    mw_content::default_items().unwrap().0.id(k).is_some()
-}
-
 #[test]
 fn farm_recipes_cover_the_registered_items() {
+    let (items, _) = mw_content::default_items().unwrap();
+    let known = |k: &str| items.id(k).is_some();
     let recipes = farm_recipes(&known);
     // 表里 9 条；晾晒架的草料出饲料，饲料归畜牧包、内容层不登记，跳过一条。
     assert_eq!(recipes.len(), 8);

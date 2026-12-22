@@ -8,20 +8,28 @@ on:
       - 'client/**'
       - 'crates/**'
       - 'network/**'
+      - 'apps/mw-pack-host/**'
+      - 'web/**'
+      - '!**/*.md'
       - 'assets/packs/**'
       - 'Cargo.*'
       - '.cargo/**'
       - 'rust-toolchain*'
+      - 'tools/ci/**'
       - '**/workflows/client-check.yml'
   pull_request:
     paths:
       - 'client/**'
       - 'crates/**'
       - 'network/**'
+      - 'apps/mw-pack-host/**'
+      - 'web/**'
+      - '!**/*.md'
       - 'assets/packs/**'
       - 'Cargo.*'
       - '.cargo/**'
       - 'rust-toolchain*'
+      - 'tools/ci/**'
       - '**/workflows/client-check.yml'
 permissions:
   contents: read
@@ -30,6 +38,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: "0"
   CARGO_TERM_COLOR: always
 
 jobs:
@@ -40,31 +49,43 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: 安装声卡开发包
+      - name: 并行准备工具链与桌面开发包
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config
-      - name: 准备工具链
-        run: |
-          rustup toolchain install 1.85.1 --profile minimal --component clippy
-          rustup default 1.85.1
-      # 工作区自己的包每次都要重编，缓存里只留外部依赖（原先约 3.5GB，恢复要两分钟）。
+          bash tools/ci/rust.sh client rustfmt clippy >> "$GITHUB_ENV" &
+          toolchain=$!
+          if ! pkg-config --exists alsa libudev; then
+            packages=(libasound2-dev libudev-dev pkg-config)
+            if ! sudo apt-get install -y --no-install-recommends "${packages[@]}"; then
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends "${packages[@]}"
+            fi
+          fi
+          wait "$toolchain"
+      - name: 提前检查客户端格式
+        working-directory: client
+        run: cargo fmt --all -- --check
       - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        id: deps
         with:
           path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            client/target
-          key: cargo-${{ runner.os }}-client-check-deps-v2-${{ hashFiles('client/Cargo.lock') }}
-          restore-keys: cargo-${{ runner.os }}-client-check-deps-v2-
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            client/target/debug
+          key: deps-v4-${{ runner.os }}-${{ runner.arch }}-desktop-${{ hashFiles('client/Cargo.lock', 'tools/ci/*.sh', 'client/rust-toolchain.toml') }}
+          restore-keys: deps-v4-${{ runner.os }}-${{ runner.arch }}-desktop-
       - name: clippy
         working-directory: client
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       # 联机窗口接线的界面测试（如 voxel_ui::tests::tank）只在发版工作流里跑过，这里补上。
       # tile_layers_keep_headroom：默认内容的贴图层数快到显卡上限时在这里报错。
-      - name: 桌面界面测试与贴图层数余量（全功能 mw-desktop）
+      - name: 桌面界面、网页订单与贴图层数余量（全功能 mw-desktop）
         working-directory: client
-        run: cargo test -p mw-desktop --locked --bin mw-game -- voxel_ui tile_layers --nocapture
+        run: cargo test -p mw-desktop --locked --bin mw-game -- voxel_ui tile_layers web_console::tests_orders --nocapture
+      # 和桌面共用音频、字体和图形依赖，玩法任务无需再安装桌面开发包。
+      - name: 图形、音频输出和界面绘制测试
+        working-directory: client
+        run: cargo test --locked -p mw-graphics -p mw-audio-out -p mw-uipaint
       - name: clippy（纯底座 mw-desktop）
         working-directory: client
         run: cargo clippy -p mw-desktop --no-default-features --all-targets --locked -- -D warnings
@@ -74,23 +95,18 @@ jobs:
           cargo build -p mw-desktop --no-default-features --locked
           cargo test -p mw-desktop --no-default-features --locked -- gameui::tests
           ./target/debug/mw-game --smoke
-      - name: 缓存里只保留外部依赖
-        if: ${{ github.event_name == 'push' }}
-        working-directory: client
-        run: |
-          cargo metadata --locked --format-version 1 |
-            jq -r '.packages[] | select(.source == null) | "-p", .name' |
-            xargs cargo clean --locked
-          rm -rf target/debug/incremental
-          du -sh target
+      - name: 首次写入前剔除本地包、测试和示例
+        if: ${{ github.event_name == 'push' && steps.deps.outputs.cache-hit != 'true' }}
+        run: bash tools/ci/deps.sh client
       - uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
-        if: ${{ github.event_name == 'push' }}
+        if: ${{ github.event_name == 'push' && steps.deps.outputs.cache-hit != 'true' }}
         with:
           path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            client/target
-          key: cargo-${{ runner.os }}-client-check-deps-v2-${{ hashFiles('client/Cargo.lock') }}
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            client/target/debug
+          key: ${{ steps.deps.outputs.cache-primary-key }}
 
   play-tests:
     runs-on: ubuntu-24.04
@@ -99,52 +115,34 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: 安装声卡开发包
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config sccache
-      - name: 准备工具链
-        run: |
-          rustup toolchain install 1.85.1 --profile minimal
-          rustup default 1.85.1
-      # 工作区自己的包每次检出后文件时间戳都变，cargo 的目标目录缓存挡不住整体重编；
-      # 改用 sccache 按内容缓存编译结果（本地磁盘模式，缓存目录交给 actions/cache）。
-      # 只在 main 上写缓存：每个 PR 运行各存一份会挤掉别的缓存。
+      - name: 准备快检工具链
+        run: bash tools/ci/rust.sh client >> "$GITHUB_ENV"
+      # 内容缓存按天滚动。展示世界与玩法测试共用配置，只有主干测试可回写。
+      - name: 计算缓存日期
+        id: clock
+        run: echo "day=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        id: deps
         with:
           path: |
-            ~/.cargo/registry
-            ~/.cargo/git
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
             ~/.cache/sccache
-          key: sccache-${{ runner.os }}-client-play-tests-${{ github.sha }}
-          restore-keys: sccache-${{ runner.os }}-client-play-tests-
-      # 地形流式加载的测试在调试配置、双核运行器上会超时，所以不用调试配置；
-      # 用 ci-test（发布配置降到 opt-level 1）省编译时间。
-      - name: mw-play 测试
-        working-directory: client
-        env:
-          RUSTC_WRAPPER: sccache
-          SCCACHE_DIR: /home/runner/.cache/sccache
-          SCCACHE_CACHE_SIZE: 2G
+          key: play-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('client/Cargo.lock', 'client/Cargo.toml', 'client/rust-toolchain.toml', 'tools/ci/rust.sh') }}-${{ steps.clock.outputs.day }}
+          restore-keys: |
+            play-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('client/Cargo.lock', 'client/Cargo.toml', 'client/rust-toolchain.toml', 'tools/ci/rust.sh') }}-
+            play-v3-${{ runner.os }}-${{ runner.arch }}-
+      # 本任务自动覆盖其余工作区成员，包括联机存档回归（#1918）。
+      # 流式地形和联机用例有时限，继续按 ci-test 执行。
+      - name: 玩法及其余客户端包测试
         run: |
-          cargo test -p mw-play --locked --profile ci-test
-          sccache --show-stats
-      # 其余客户端包的测试。漏跑过一次：主干的联机箱子测试停在旧存档版本上没人发现（#1918）。
-      # mw-desktop 的界面测试在 clippy 任务里挑着跑。
-      - name: 其余客户端包测试
-        working-directory: client
-        env:
-          RUSTC_WRAPPER: sccache
-          SCCACHE_DIR: /home/runner/.cache/sccache
-          SCCACHE_CACHE_SIZE: 2G
-        run: |
-          cargo test --locked --profile ci-test --workspace --exclude mw-play --exclude mw-desktop
-          sccache --show-stats
+          bash tools/ci/play.sh ${{ github.event_name == 'push' && 'write' || 'read' }} test --locked --profile ci-test \
+            --workspace --exclude mw-desktop --exclude mw-graphics --exclude mw-audio-out --exclude mw-uipaint
       - uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
-        if: ${{ github.event_name == 'push' }}
+        if: ${{ github.event_name == 'push' && steps.deps.outputs.cache-hit != 'true' }}
         with:
           path: |
-            ~/.cargo/registry
-            ~/.cargo/git
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
             ~/.cache/sccache
-          key: sccache-${{ runner.os }}-client-play-tests-${{ github.sha }}
+          key: ${{ steps.deps.outputs.cache-primary-key }}

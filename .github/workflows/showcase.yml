@@ -9,10 +9,16 @@ on:
       - 'crates/**'
       - 'Cargo.*'
       - 'assets/**'
+      - 'apps/mw-pack-host/**'
+      - '.cargo/**'
+      - 'rust-toolchain*'
+      - '!**/*.md'
+      - 'tools/ci/**'
       - '**/workflows/showcase.yml'
-  # PR 上只在本工作流自身改动时跑；玩法改动合到 main 后检查，滚动版发版前也会生成一遍。
+  # PR 上在本工作流及其共用脚本改动时跑；玩法改动合到 main 后检查，滚动版发版前也会生成一遍。
   pull_request:
     paths:
+      - 'tools/ci/**'
       - '**/workflows/showcase.yml'
 permissions:
   contents: read
@@ -21,6 +27,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: "0"
   CARGO_TERM_COLOR: always
 
 jobs:
@@ -32,23 +39,30 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: 准备工具链
-        run: |
-          rustup toolchain install 1.85.1 --profile minimal
-          rustup default 1.85.1
-      - uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
+      - name: 准备快检工具链
+        run: bash tools/ci/rust.sh client >> "$GITHUB_ENV"
+      # 内容缓存按天滚动。展示世界与玩法测试共用配置，只有主干测试可回写。
+      - name: 计算缓存日期
+        id: clock
+        run: echo "day=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        id: deps
         with:
           path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            client/target
-          key: cargo-${{ runner.os }}-showcase-v1-${{ hashFiles('client/Cargo.lock') }}
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cache/sccache
+          key: play-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('client/Cargo.lock', 'client/Cargo.toml', 'client/rust-toolchain.toml', 'tools/ci/rust.sh') }}-${{ steps.clock.outputs.day }}
           restore-keys: |
-            cargo-${{ runner.os }}-showcase-v1-
-      - name: 玩法包覆盖检查
-        run: cd client && cargo run --release --locked -p mw-showcase -- --check-coverage
-      - name: 生成并验证
+            play-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('client/Cargo.lock', 'client/Cargo.toml', 'client/rust-toolchain.toml', 'tools/ci/rust.sh') }}-
+            play-v3-${{ runner.os }}-${{ runner.arch }}-
+      # 快检复用玩法测试的依赖，真正发版仍按发布配置编译。
+      - name: 构建并检查玩法包覆盖
         run: |
-          cd client
-          cargo run --release --locked -p mw-showcase -- --out "$RUNNER_TEMP/showcase" --commit "$GITHUB_SHA" --mega 1500
+          bash tools/ci/play.sh read build --profile ci-test --locked -p mw-showcase
+          (cd client && ./target/ci-test/mw-showcase --check-coverage)
+      - name: 生成并验证
+        working-directory: client
+        run: |
+          ./target/ci-test/mw-showcase --out "$RUNNER_TEMP/showcase" --commit "$GITHUB_SHA" --mega 1500
           cat "$RUNNER_TEMP/showcase/ZONES.md"

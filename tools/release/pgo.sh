@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 按档案优化（PGO）训练：只在正式版前的候选版（RC）构建里使用，滚动版与 PR 检查不跑。
+# 按档案优化（PGO）训练：用于候选版、发版脚本变动的 PR 和手动选中的运行，滚动版不跑。
 #
 # 用法：bash tools/release/pgo.sh <client|server> <输出目录>
 # 结果：最后一行打印合并后的档案路径（原生路径格式），供 RUSTFLAGS=-Cprofile-use=<路径> 使用。
@@ -69,7 +69,7 @@ if [[ "$kind" == client ]]; then
 else
     cargo build --release --locked --target "$host" --bin mw-network --example publish_curve
     step "联机发布"
-    "$bin/examples/publish_curve$exe" --steps 10 > /dev/null
+    "$bin/examples/publish_curve$exe" --ticks 10 > /dev/null
     # 真实服务端进程的黑盒收发；脚本等它正常退出，档案才会写出。
     step "服务端黑盒"
     bash "$root/tools/verify_server.sh" "$bin/mw-network$exe" > /dev/null

@@ -89,8 +89,9 @@ fn node_cargo_in_the_pipe_replays_to_the_same_ledger() {
     let mut server = server_chests();
     let mut live = line_host();
     let mut seen = BTreeMap::new();
+    let (terrain, revisions) = (snapshot(), revs());
     for now in (0..=9_000).step_by(STEP_MS as usize) {
-        live.step_chests(&snapshot(), &revs(), now, &mut server)
+        live.step_chests(&terrain, &revisions, now, &mut server)
             .unwrap();
         if CHECKPOINTS.contains(&now) {
             let t = totals(&mut live, &server);
@@ -128,8 +129,9 @@ fn the_host_reports_node_cargo_with_cells_and_the_wire_round_trips_it() {
     use crate::authority::{decode_marks, encode_marks};
     let mut server = server_chests();
     let mut host = line_host();
+    let (terrain, revisions) = (snapshot(), revs());
     for now in (0..=1_500).step_by(STEP_MS as usize) {
-        host.step_chests(&snapshot(), &revs(), now, &mut server)
+        host.step_chests(&terrain, &revisions, now, &mut server)
             .unwrap();
     }
     let marks = host.pipe_cargo();

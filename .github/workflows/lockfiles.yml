@@ -3,13 +3,20 @@ name: 锁文件检查
 # 不必等各工作区的编译任务（网络快检在 PR 上也不随所有共享包触发）。
 on:
   pull_request:
-    paths: &inputs
+    paths:
       - '**/Cargo.toml'
       - '**/Cargo.lock'
+      - 'client/rust-toolchain.toml'
+      - 'tools/ci/rust.sh'
       - '**/workflows/lockfiles.yml'
   push:
     branches: [main]
-    paths: *inputs
+    paths:
+      - '**/Cargo.toml'
+      - '**/Cargo.lock'
+      - 'client/rust-toolchain.toml'
+      - 'tools/ci/rust.sh'
+      - '**/workflows/lockfiles.yml'
 permissions:
   contents: read
 concurrency:
@@ -25,14 +32,14 @@ jobs:
         with:
           persist-credentials: false
       - name: 准备工具链
-        run: |
-          rustup toolchain install 1.92.0 --profile minimal
-          rustup default 1.92.0
+        run: bash tools/ci/rust.sh client >> "$GITHUB_ENV"
       - name: 根、客户端、网络三个锁文件与清单一致
         run: |
+          # 锁文件仍按所有平台解析，仅限制元数据输出和源码下载范围。
+          host=$(rustc -vV | sed -n 's/^host: //p')
           status=0
           for manifest in Cargo.toml client/Cargo.toml network/Cargo.toml; do
-            cargo metadata --locked --format-version 1 --manifest-path "$manifest" > /dev/null || {
+            cargo metadata --locked --format-version 1 --filter-platform "$host" --manifest-path "$manifest" > /dev/null || {
               echo "::error::$manifest 的锁文件过期：去掉 --locked 重跑同一条命令并提交 Cargo.lock" >&2
               status=1
             }

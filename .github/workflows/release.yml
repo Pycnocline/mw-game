@@ -17,8 +17,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: release-${{ github.sha }}
-  cancel-in-progress: false
+  group: release-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   prepare:
@@ -47,7 +47,7 @@ jobs:
       - name: 标签运行时创建发版草稿
         id: draft
         run: |
-          case "$GITHUB_REF" in refs/tags/v*) ;; *)
+          case "$EVENT:$GITHUB_REF" in push:refs/tags/v*) ;; *)
             echo "tag=false" >> "$GITHUB_OUTPUT"
             exit 0 ;;
           esac
@@ -93,27 +93,19 @@ jobs:
           sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config
       - name: 准备工具链
         run: |
-          rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
+          rustup toolchain install 1.85.1 --profile minimal
           rustup default 1.85.1
-      - uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
+      # 只缓存下载的依赖。发布包、带档案的目标文件与训练数据不跨运行复用。
+      - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
         with:
           path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-            client/target
-            network/target
-          key: cargo-${{ runner.os }}-release-${{ hashFiles('Cargo.lock', 'client/Cargo.lock', 'network/Cargo.lock') }}
-          restore-keys: cargo-${{ runner.os }}-release-
-      - name: 全量测试
-        working-directory: client
-        run: |
-          if [ "${{ runner.os }}" != "Windows" ]; then
-            cargo fmt --all -- --check
-          fi
-          cargo clippy --workspace --all-targets --locked -- -D warnings
-          # 用发布配置跑测试：地形流式加载的测试在调试配置、双核运行器上会超时，且与下面的发布编译共用依赖。
-          cargo test --workspace --locked --release
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+          key: publish-src-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'client/Cargo.lock', 'network/Cargo.lock') }}
+          restore-keys: publish-src-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: 全量测试（常规版与后续发布构建共用依赖）
+        if: needs.prepare.outputs.pgo != 'true'
+        run: bash tools/release/native.sh test
       - name: 档案优化训练（RC、手动勾选、改发版文件的 PR）
         if: needs.prepare.outputs.pgo == 'true'
         run: |
@@ -125,92 +117,21 @@ jobs:
           echo "PGO_MARK=yes" >> "$GITHUB_ENV"
       - name: 编译并冒烟验证
         run: |
-          [ -z "${PGO_CLIENT:-}" ] || export RUSTFLAGS="-Cprofile-use=$PGO_CLIENT"
           case "$GITHUB_REF" in
             refs/tags/v*) version="${GITHUB_REF#refs/tags/}" ;;
             *) version="dev-${GITHUB_SHA::8}" ;;
           esac
           echo "VERSION=$version" >> "$GITHUB_ENV"
           export MW_BUILD="$version"
-          if [ "$RUNNER_OS" = macOS ]; then
-            # Apple 芯片与 Intel 各编译一次，合成通用可执行文件并做本地（ad-hoc）签名。
-            rustup target add x86_64-apple-darwin
-            (cd client \
-              && cargo build --release --locked -p mw-desktop --target aarch64-apple-darwin \
-              && cargo build --release --locked -p mw-desktop --target x86_64-apple-darwin)
-            exe=client/target/mw-game-universal
-            lipo -create -output "$exe" \
-              client/target/aarch64-apple-darwin/release/mw-game \
-              client/target/x86_64-apple-darwin/release/mw-game
-            codesign --force --sign - "$exe"
-          else
-            (cd client && cargo build --release --locked -p mw-desktop)
-            exe=client/target/release/mw-game
-            [ "$RUNNER_OS" = Windows ] && exe=$exe.exe
-          fi
-          smoke_dir="$(mktemp -d)"
-          MW_SAVE_DIR="$smoke_dir" "$exe" --smoke
-          test -s "$smoke_dir/logs/game.log"
-          if [ -d "$smoke_dir/crashes" ] && [ -n "$(ls -A "$smoke_dir/crashes")" ]; then
-            echo "冒烟测试产生非预期崩溃报告" >&2
-            ls -la "$smoke_dir/crashes" >&2
-            exit 1
-          fi
-          rm -rf "$smoke_dir"
-          echo "EXE=$exe" >> "$GITHUB_ENV"
+          MW_OUTPUT="$GITHUB_ENV" bash tools/release/native.sh client
       - name: 编译并验证服务端
-        run: |
-          [ -z "${PGO_SERVER:-}" ] || export RUSTFLAGS="-Cprofile-use=$PGO_SERVER"
-          if [ "$RUNNER_OS" = macOS ]; then
-            (cd network \
-              && cargo build --release --locked --target aarch64-apple-darwin \
-              && cargo build --release --locked --target x86_64-apple-darwin)
-            srv=network/target/mw-network-universal
-            lipo -create -output "$srv" \
-              network/target/aarch64-apple-darwin/release/mw-network \
-              network/target/x86_64-apple-darwin/release/mw-network
-            codesign --force --sign - "$srv"
-          else
-            cargo build --release --locked --manifest-path network/Cargo.toml
-            srv=network/target/release/mw-network
-            [ "$RUNNER_OS" = Windows ] && srv=$srv.exe
-          fi
-          bash tools/verify_server.sh "$srv"
-          echo "SRV=$srv" >> "$GITHUB_ENV"
+        run: MW_OUTPUT="$GITHUB_ENV" bash tools/release/native.sh server
       - name: 编译 MCP 服务
-        run: |
-          cargo build --release --locked -p mw-mcp
-          mcp=target/release/mw-mcp
-          [ "$RUNNER_OS" = Windows ] && mcp=$mcp.exe
-          echo "MCP=$mcp" >> "$GITHUB_ENV"
+        run: MW_OUTPUT="$GITHUB_ENV" bash tools/release/native.sh mcp
       - name: 打包
         run: |
-          d="mw-${VERSION}-${{ matrix.name }}"
-          mkdir -p "$d/assets/packs"
-          cp -r assets/packs/default "$d/assets/packs/"
-          cp -r assets/fonts "$d/assets/"
-          cp tools/release/README-正式版.txt "$d/"
-          cp "$MCP" "$d/"
-          cp docs/guides/devtools.md "$d/开发者工具说明.md"
-          echo "build $VERSION commit ${GITHUB_SHA} pgo=${PGO_MARK:-no}" > "$d/BUILD.txt"
-          if [ "$RUNNER_OS" = Windows ]; then
-            cp "$EXE" "$d/mw-game.exe"
-            cp "$SRV" "$d/mw-network.exe"
-            7z a -tzip "$d.zip" "./$d" > /dev/null
-            echo "asset=$d.zip" >> "$GITHUB_ENV"
-          elif [ "$RUNNER_OS" = macOS ]; then
-            cp "$EXE" "$d/mw-game"
-            cp "$SRV" "$d/mw-network"
-            chmod +x "$d/mw-game" "$d/mw-network"
-            ditto -c -k --keepParent "$d" "$d.zip"
-            echo "asset=$d.zip" >> "$GITHUB_ENV"
-          else
-            cp "$EXE" "$d/mw-game"
-            cp "$SRV" "$d/mw-network"
-            chmod +x "$d/mw-game" "$d/mw-network"
-            tar czf "$d.tar.gz" "$d"
-            echo "asset=$d.tar.gz" >> "$GITHUB_ENV"
-          fi
+          MW_OUTPUT="$GITHUB_ENV" bash tools/release/package.sh "mw-${VERSION}-${{ matrix.name }}" tools/release/README-正式版.txt \
+            "build $VERSION commit $GITHUB_SHA pgo=${PGO_MARK:-no}"
       - name: 上传到发版草稿
         if: needs.prepare.outputs.tag == 'true'
         run: gh release upload "${GITHUB_REF#refs/tags/}" "$asset" --repo "$GITHUB_REPOSITORY" --clobber
@@ -222,6 +143,39 @@ jobs:
           path: ${{ env.asset }}
           if-no-files-found: error
           retention-days: 3
+          compression-level: 0
+
+  # 训练、档案优化构建都不能复用常规全量测试的编译结果，只在这条路径并行。
+  pgo-tests:
+    needs: prepare
+    if: needs.prepare.outputs.pgo == 'true'
+    name: ${{ matrix.os }} · 全量测试
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 安装声卡开发包（仅 Linux）
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config
+      # 只缓存下载的依赖。发布包、带档案的目标文件与训练数据不跨运行复用。
+      - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+          key: publish-src-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'client/Cargo.lock', 'network/Cargo.lock') }}
+          restore-keys: publish-src-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: 全量测试
+        shell: bash
+        run: bash tools/release/native.sh test
 
   debian-server:
     name: debian:13-server
@@ -269,11 +223,15 @@ jobs:
           zip -qr "$d.zip" "$d"
           echo "asset=$d.zip" >> "$GITHUB_ENV"
       - name: 上传到正式发版草稿
-        run: gh release upload "${GITHUB_REF#refs/tags/}" --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "${GITHUB_REF#refs/tags/}" "$asset" --clobber --repo "$GITHUB_REPOSITORY"
 
   publish:
-    needs: [prepare, build, debian-server, wiki]
-    if: needs.prepare.outputs.tag == 'true'
+    needs: [prepare, build, pgo-tests, debian-server, wiki]
+    if: >-
+      !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.tag == 'true' &&
+      needs.build.result == 'success' && needs.debian-server.result == 'success' && needs.wiki.result == 'success' &&
+      (needs.prepare.outputs.pgo == 'true' && needs.pgo-tests.result == 'success' ||
+       needs.prepare.outputs.pgo == 'false' && needs.pgo-tests.result == 'skipped')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
