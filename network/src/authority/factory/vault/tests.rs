@@ -6,13 +6,11 @@ use crate::authority::pack_wire;
 use crate::authority::players::Players;
 use mw_runtime::{ModuleSet, WorldConfig};
 use mw_session::{Admit, Digest, OpId, Phase, PlayerId};
-use mw_vault_host::{disk_stack, written_card, PatternDraft, RackUse};
-use mw_vault_host::{Carried, DraftNames, GearOp};
+use mw_vault_host::{disk_stack, written_card, Carried, DraftNames, GearOp, PatternDraft, RackUse};
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, NameTable, World};
 use std::sync::Arc;
 const ME: PlayerId = PlayerId(7);
 const TERM: [i32; 3] = [3, 1, 1];
-
 fn plan() -> PackPlan {
     let ids = "machine logistics structure power vault blocks";
     let ordered = mw_packs::builtin()
@@ -143,11 +141,12 @@ fn server() -> (tempfile::TempDir, AuthorityState) {
         [(ChunkPos::new(0, 0, 0), chunk)].into(),
     ));
     let world = set.build(WorldConfig::default()).unwrap();
+    let published = crew::resident(&world, &names);
     let mut st = AuthorityState::for_test(
         world,
         names,
         Arc::new(NameTable::from_names(vec!["base:plank".to_owned()])),
-        Default::default(),
+        published,
         Default::default(),
     );
     st.factory = FactoryHost::for_plan(&plan, &reg, (1, 0), &mut store).unwrap();
@@ -296,5 +295,6 @@ fn a_query_can_ask_for_a_plan_without_taking_stock() {
     assert!(back.unwrap().plan.is_some());
 }
 
+mod crew;
 mod fluid;
 mod gear;

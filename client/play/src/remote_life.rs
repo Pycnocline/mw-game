@@ -35,6 +35,8 @@ pub struct RemoteDrop {
 pub(crate) struct RemoteLife {
     pub(crate) records: BTreeMap<u64, ActorRecord>,
     motions: Vec<ActorMotion>,
+    /// 工程单位，只画不参与碰撞和点选。
+    pub(crate) crew: crate::remote::crew::Units,
     pub(crate) drops: BTreeMap<u64, (ChunkPos, u64, ItemDrop)>,
     /// 只保留最后一扇窗口的权威副本，撤权或换维时清空。
     pub(crate) chest: Option<(BlockPos, BlockId, crate::chests::SharedChest)>,
@@ -61,12 +63,16 @@ impl RemoteLife {
     pub(crate) fn instances(&self, alpha: f32) -> Vec<ActorRenderInstance> {
         interpolate_actors(&self.motions, alpha)
     }
+    /// 上次与这次位姿之间走到了几成。
+    pub(crate) fn blend(&self) -> f32 {
+        self.alpha
+    }
     pub(crate) fn interpolate(&mut self, dt: f32) -> f32 {
         self.alpha = (self.alpha + dt.max(0.) * 4.).min(1.);
         self.alpha
     }
 }
-fn chunk(mm: [i32; 3]) -> ChunkPos {
+pub(crate) fn chunk(mm: [i32; 3]) -> ChunkPos {
     let [x, y, z] = mm.map(|v| v.div_euclid(1000 * CHUNK_SIZE));
     ChunkPos::new(x, y, z)
 }
@@ -94,7 +100,11 @@ impl VoxelGame {
         let previous = std::mem::take(&mut state.records);
         state.motions.clear();
         state.alpha = 0.;
+        state.crew.begin();
         for a in actors {
+            if state.crew.take(&a) {
+                continue;
+            }
             let Some(kind) = self.dim.actors.kind_table().handle(&a.kind) else {
                 continue;
             };
@@ -255,6 +265,7 @@ impl VoxelGame {
         state.drops.retain(|_, (p, _, _)| *p != pos);
         state.records.retain(|_, rec| chunk(rec.pose.pos_mm) != pos);
         state.motions.retain(|a| chunk(a.curr_pos_mm) != pos);
+        state.crew.forget(pos);
         for m in &mut state.motions {
             if chunk(m.prev_pos_mm) == pos {
                 m.prev_pos_mm = m.curr_pos_mm;

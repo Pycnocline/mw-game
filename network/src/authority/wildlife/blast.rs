@@ -23,7 +23,8 @@ use crate::authority::terrain::bulk::group;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use crate::authority::writers;
 use anyhow::{Context, Result};
-use ground::{known, Ground, Known, Permits};
+pub(super) use ground::Known;
+use ground::{known, Ground, Permits};
 use mw_mod_blast::{BlastState, Exposure, Pos, CHARGE_BLOCK, CHARGE_LIT_BLOCK};
 use mw_mod_drops::{DropsSnapshot, DROPS_ID};
 use mw_session::PlayerId;
@@ -69,10 +70,11 @@ impl BlastHost {
 }
 
 impl AuthorityState {
-    /// 每个固定步长推进物理，再推进爆炸。
+    /// 每个固定步长依次推进物理、爆炸和工程单位。
     pub(in crate::authority) fn step_nature(&mut self) -> Result<()> {
         self.step_physics()?;
-        self.step_blast()
+        self.step_blast()?;
+        self.step_crews()
     }
 
     /// 炸药的摆放与点燃：开关不许时给出原因。
@@ -130,18 +132,24 @@ impl AuthorityState {
         Ok(lit)
     }
 
+    /// 按方块编号查的规则，首次用到时建；工程单位也按它分辨地形、建材与设备。
+    pub(super) fn blast_known(&mut self) -> Result<Arc<Known>> {
+        if let Some(known) = &self.wildlife.blast.known {
+            return Ok(known.clone());
+        }
+        let blocks = self.physics_blocks()?;
+        let built = Arc::new(known(self, &*blocks)?);
+        Ok(self.wildlife.blast.known.insert(built).clone())
+    }
+
     fn with_ground<T>(
         &mut self,
         owner: Owner,
         f: impl FnOnce(&mut BlastState, &Ground) -> T,
     ) -> Result<T> {
         let blocks = self.physics_blocks()?;
-        let known = match &self.wildlife.blast.known {
-            Some(known) => known.clone(),
-            None => Arc::new(known(self, &*blocks)?),
-        };
+        let known = self.blast_known()?;
         let blast = &mut self.wildlife.blast;
-        blast.known = Some(known.clone());
         let group = blast.groups.get_mut(&owner).context("blast group")?;
         let (_, terrain) = self
             .world

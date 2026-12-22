@@ -6,7 +6,7 @@ use mw_world::{BlockId, BlockRegistry, ToolKind, UNBREAKABLE};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ContainerKind {
-    /// 箱子（含铜箱、铁箱）。
+    /// 箱子（含铜箱、铁箱和工程仓）。
     Chest,
     /// 底座燃料熔炉：四个槽加燃烧状态，拆除时槽内物品转入背包。
     Furnace,
@@ -53,6 +53,7 @@ pub fn break_spec_from(
         .map_or((None, 0), |h| (Some(h.kind), h.min_tier));
     let container = match def.name.strip_prefix("base:") {
         Some("furnace") => Some(ContainerKind::Furnace),
+        Some("work_depot") => Some(ContainerKind::Chest),
         Some(rest) => rest
             .strip_prefix("chest")
             .filter(|r| r.is_empty() || r.starts_with('_'))

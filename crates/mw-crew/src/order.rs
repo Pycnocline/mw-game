@@ -1,0 +1,128 @@
+//! 联机时发给服务端的工程命令，以及它的线上编码。
+
+use crate::plan::{Job, MAX_LAYERS};
+use mw_command::{Area, MAX_MARKS, MAX_SIDE};
+
+/// 坐标的合理范围；更远的地方没有世界。
+const FAR: i32 = 8_000_000;
+/// 搭建命令的首字节，区域数到不了这么大。
+const BUILD: u8 = u8::MAX;
+/// 一块区域编码后的字节数。
+const MARK_LEN: usize = 21;
+
+/// 一条工程命令。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Order {
+    /// 撤销自己的全部工程任务。
+    Cancel,
+    /// 对若干区域施工，接在已有任务后面。填方用下令者手持的方块。
+    Work(Vec<(Area, Job)>),
+    /// 按图补齐下令处那个控制器的多方块，顶掉没搭完的上一座。
+    Build,
+}
+
+impl Order {
+    /// 写成字节。首字节是区域数，0 表示撤销，255 表示搭建。
+    pub fn encode(&self) -> Vec<u8> {
+        let marks = match self {
+            Self::Cancel => return vec![0],
+            Self::Build => return vec![BUILD],
+            Self::Work(marks) => marks,
+        };
+        let mut out = vec![marks.len() as u8];
+        for (area, job) in marks {
+            let (tag, value) = match *job {
+                Job::Dig(n) => (0, n),
+                Job::Fill(n) => (1, n),
+                Job::Level(to) => (2, to),
+            };
+            out.push(tag);
+            let corners = area.min.into_iter().chain(area.max);
+            for v in corners.chain([value]) {
+                out.extend_from_slice(&v.to_le_bytes());
+            }
+        }
+        out
+    }
+
+    /// 读回并核对范围：区域数、边长、层数和坐标任何一项越界都拒绝。
+    pub fn decode(bytes: &[u8]) -> Result<Self, String> {
+        let (&count, body) = bytes.split_first().ok_or("工程命令是空的")?;
+        if count == BUILD && body.is_empty() {
+            return Ok(Self::Build);
+        }
+        let count = usize::from(count);
+        if count > MAX_MARKS || body.len() != count * MARK_LEN {
+            return Err("工程命令的长度不对".into());
+        }
+        if count == 0 {
+            return Ok(Self::Cancel);
+        }
+        let marks: Result<Vec<_>, String> = body.chunks_exact(MARK_LEN).map(mark).collect();
+        Ok(Self::Work(marks?))
+    }
+}
+
+fn mark(raw: &[u8]) -> Result<(Area, Job), String> {
+    let v: [i32; 5] = std::array::from_fn(|i| {
+        let at = 1 + i * 4;
+        i32::from_le_bytes([raw[at], raw[at + 1], raw[at + 2], raw[at + 3]])
+    });
+    if v.iter().any(|v| !(-FAR..=FAR).contains(v)) {
+        return Err("工程命令的坐标越界".into());
+    }
+    let area = Area {
+        min: [v[0], v[1]],
+        max: [v[2], v[3]],
+    };
+    if area.size().iter().any(|s| !(1..=MAX_SIDE).contains(s)) {
+        return Err("工程区域的边长不对".into());
+    }
+    let layers = (1..=MAX_LAYERS).contains(&v[4]);
+    let job = match raw[0] {
+        0 if layers => Job::Dig(v[4]),
+        1 if layers => Job::Fill(v[4]),
+        2 => Job::Level(v[4]),
+        _ => return Err("工程命令的种类或层数不对".into()),
+    };
+    Ok((area, job))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn area(min: [i32; 2], max: [i32; 2]) -> Area {
+        Area { min, max }
+    }
+
+    #[test]
+    fn orders_survive_the_wire() {
+        let work = Order::Work(vec![
+            (area([-3, 4], [10, 9]), Job::Dig(2)),
+            (area([0, 0], [0, 0]), Job::Fill(16)),
+            (area([5, 5], [132, 6]), Job::Level(-12)),
+        ]);
+        for order in [work, Order::Cancel, Order::Build] {
+            assert_eq!(Order::decode(&order.encode()), Ok(order));
+        }
+    }
+
+    #[test]
+    fn out_of_range_orders_are_refused() {
+        let one = |a, j| Order::decode(&Order::Work(vec![(a, j)]).encode());
+        let small = area([0, 0], [1, 1]);
+        assert!(one(small, Job::Dig(1)).is_ok());
+        assert!(one(small, Job::Dig(0)).is_err());
+        assert!(one(small, Job::Fill(MAX_LAYERS + 1)).is_err());
+        assert!(one(small, Job::Level(i32::MAX)).is_err());
+        assert!(one(area([0, 0], [MAX_SIDE, 0]), Job::Dig(1)).is_err());
+        assert!(one(area([3, 0], [0, 0]), Job::Dig(1)).is_err());
+        assert!(one(area([i32::MIN, 0], [i32::MAX, 0]), Job::Dig(1)).is_err());
+        assert!(Order::decode(&[]).is_err());
+        assert!(Order::decode(&[0, 1]).is_err());
+        assert!(Order::decode(&[BUILD, 1]).is_err());
+        assert!(Order::decode(&[1; 10]).is_err());
+        assert!(Order::decode(&[0; 1 + MARK_LEN]).is_err());
+    }
+}

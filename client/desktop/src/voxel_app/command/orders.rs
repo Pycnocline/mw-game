@@ -1,7 +1,7 @@
 //! 指挥视角的工程命令，以及飞行机与一键搭建的推进和绘制。
 
 use super::{Command, Play};
-use mw_crew::{Job, Stall, MAX_LAYERS};
+use mw_crew::{Job, Order, Stall, MAX_LAYERS};
 use mw_play::crew_api::CrewNotice;
 use mw_scene::scene::Cube;
 use winit::keyboard::KeyCode as Key;
@@ -23,6 +23,8 @@ impl Play {
             Key::Equal => {
                 self.command.extra_layers = (self.command.extra_layers + 1).min(MAX_LAYERS - 1);
             }
+            // 联机的结论由服务端用聊天栏告知。
+            Key::KeyC if self.net.is_some() => self.request_crew(Order::Cancel),
             Key::KeyC => {
                 self.game.crew_cancel();
                 self.push_notice(mw_ui::i18n::tr("desk.command.cancelled"));
@@ -78,10 +80,14 @@ impl Play {
                 (area, job)
             })
             .collect();
+        if self.net.is_some() {
+            self.request_crew(Order::Work(marks));
+            self.clear_marks();
+            return;
+        }
         let cells = self.game.crew_order(depot, &marks, material);
         if cells > 0 {
-            self.command.marks = Default::default();
-            self.command.ground.clear();
+            self.clear_marks();
         }
         let count = cells.to_string();
         self.push_notice(mw_ui::i18n::tr_args(
@@ -90,7 +96,19 @@ impl Play {
         ));
     }
 
-    /// 每帧推进工程单位，离开指挥台后照常施工；暂停时不动。
+    fn clear_marks(&mut self) {
+        self.command.marks = Default::default();
+        self.command.ground.clear();
+    }
+
+    /// 把命令交给服务端。
+    fn request_crew(&mut self, order: Order) {
+        if let Some(view) = &self.command.view {
+            self.game.request_crew(view.seat, order);
+        }
+    }
+
+    /// 单机里每帧推进工程单位，离开指挥台后照常施工；暂停时不动。
     pub(in crate::voxel_app) fn tick_crew(&mut self, dt: f32) {
         if self.net.is_some() || self.vui.ui.paused() {
             return;

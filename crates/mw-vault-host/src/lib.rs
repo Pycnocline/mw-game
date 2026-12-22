@@ -22,6 +22,7 @@ mod providers;
 mod remote;
 mod remote_page;
 mod remote_plan;
+mod stock;
 mod suspects;
 
 pub use bulk::BulkView;

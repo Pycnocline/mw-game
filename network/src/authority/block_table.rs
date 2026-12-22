@@ -33,6 +33,7 @@ static REFERENCE: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
     mw_packs::register_frequency_chest(&mut reg)?;
     mw_packs::register_drawer_blocks(&mut reg)?;
     mw_packs::register_machine_bodies(&mut reg)?;
+    mw_packs::command_post::register_block(&mut reg)?;
     Ok(reg)
 });
 

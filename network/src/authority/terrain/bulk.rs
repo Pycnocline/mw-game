@@ -7,7 +7,7 @@ use super::*;
 
 /// 载荷首字节；文本命令以字母开头，驻留变化用 0 与 1，互不相撞。
 pub(super) const TAG: u8 = 2;
-/// 获准成批写入的写者：物理与爆炸，都经 `land_bulk` 提交。
+/// 获准成批写入的写者：物理、爆炸与工程单位，都经 `land_bulk` 提交。
 pub(in crate::authority) const HOST_WRITER: u64 = crate::authority::writers::WORLD;
 
 /// 按区块分组的改动，每项是区块内位置与存档方块编号，依次生效。

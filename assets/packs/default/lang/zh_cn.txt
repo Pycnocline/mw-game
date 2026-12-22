@@ -861,7 +861,6 @@ desk.command.keys = 指挥视角：WASD 平移，滚轮缩放，Q/E 旋转，V �
 desk.command.marks = 已标记 {count} 块区域
 desk.command.sized = 已标记 {count} 块区域 · 当前 {width} × {depth} 格
 desk.command.marks_full = 标记已满，按退格撤掉几块再标
-desk.command.local_only = 指挥台暂时只能在单机世界里使用
 desk.command.no_marks = 先拖框标记区域
 desk.command.no_depot = 指挥台 8 格内需要一个工程仓
 desk.command.no_material_held = 快捷栏里拿着要用的方块，再下这个命令

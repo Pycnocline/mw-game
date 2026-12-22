@@ -64,7 +64,7 @@ impl VoxelUi {
         } else {
             "desk.vui.structure.haul"
         };
-        self.show_plan(game, pos, &PlanSheet::new(&plan), Some(button));
+        self.show_plan(game, pos, &PlanSheet::new(&plan), button);
         true
     }
 
@@ -74,7 +74,7 @@ impl VoxelUi {
         game: &VoxelGame,
         pos: BlockPos,
         sheet: &PlanSheet,
-        button: Option<&str>,
+        button: &str,
     ) {
         let mut need: BTreeMap<String, u32> = BTreeMap::new();
         for &(block, n) in &sheet.need {
@@ -108,11 +108,8 @@ impl VoxelUi {
             tones.push(Tone::Quiet);
         }
         let name = title(game, pos);
-        self.site_at = button.map(|_| super::site::OpenSite::one_click(pos));
-        let buttons = button.map(tr);
-        self.ui
-            .ui
-            .open_site(name, rows, buttons.into_iter().collect());
+        self.site_at = Some(super::site::OpenSite::one_click(pos));
+        self.ui.ui.open_site(name, rows, vec![tr(button)]);
         self.ui.ui.mark_site_rows(tones);
         if !huge {
             self.ui.ui.show_site_layers(layers(&sheet.cells, pos));

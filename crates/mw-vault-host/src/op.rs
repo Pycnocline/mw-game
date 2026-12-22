@@ -15,6 +15,8 @@ pub const MAX_ORDER_QTY: u64 = 1_000_000;
 /// 一次存取最多的件数。
 pub const MAX_MOVE_QTY: u32 = 4096;
 const MAX_NAME: usize = 64;
+/// 一趟最多取的种类数。
+const MAX_DRAW: u32 = 4096;
 
 /// 一个写操作，作用在某个终端上。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -55,6 +57,11 @@ pub enum VaultOp {
         item: String,
         /// 目标数量，1 到 [`MAX_ORDER_QTY`]。
         target: u64,
+    },
+    /// 工程单位一趟取走的各种料。只由服务端发起，玩家发来的一律拒绝。
+    Draw {
+        /// 物品登记键与件数，每种至多一行。
+        items: Vec<(String, u32)>,
     },
 }
 
@@ -100,6 +107,12 @@ impl VaultOp {
             Self::Keep { item, target } => {
                 w.u32(5).bytes(item.as_bytes()).u64(*target);
             }
+            Self::Draw { items } => {
+                w.u32(6).u32(items.len() as u32);
+                for (item, qty) in items {
+                    w.bytes(item.as_bytes()).u32(*qty);
+                }
+            }
         }
         w.finish()
     }
@@ -134,6 +147,15 @@ impl VaultOp {
                     return Err("常备数量超限".into());
                 }
                 Self::Keep { item, target }
+            }
+            6 => {
+                let n = r.u32()?;
+                if n == 0 || n > MAX_DRAW {
+                    return Err("取料种类数超限".into());
+                }
+                let row = |r: &mut Reader<'_>| Ok((read_name(r)?, read_qty(r)?));
+                let items: Result<_, String> = (0..n).map(|_| row(&mut r)).collect();
+                Self::Draw { items: items? }
             }
             _ => return Err("未知库网操作".into()),
         };
@@ -177,19 +199,21 @@ impl VaultNet {
                 }
                 found
             }
-            VaultOp::Take { item, qty } => {
-                let Some(key) = items.id(item).map(|i| i.0) else {
-                    return false;
-                };
-                let n = u64::from(*qty);
-                match self.take(term, Medium::Item, key, n, n) {
-                    Some(Ok(got)) if got == n => true,
-                    Some(Ok(got)) => {
-                        self.put(term, Medium::Item, key, got);
-                        false
+            VaultOp::Take { item, qty } => self.take_exact(term, item, *qty, items),
+            VaultOp::Draw { items: rows } => {
+                for (i, (item, qty)) in rows.iter().enumerate() {
+                    if self.take_exact(term, item, *qty, items) {
+                        continue;
                     }
-                    _ => false,
+                    // 刚取出的放回原处。
+                    for (item, qty) in &rows[..i] {
+                        if let Some(id) = items.id(item) {
+                            self.put(term, Medium::Item, id.0, u64::from(*qty));
+                        }
+                    }
+                    return false;
                 }
+                true
             }
             VaultOp::Put { item, qty, .. } => {
                 let Some(key) = items.id(item).map(|i| i.0) else {
@@ -205,6 +229,22 @@ impl VaultNet {
                     _ => false,
                 }
             }
+        }
+    }
+
+    /// 正好取出 `qty` 件；取不够就放回，返回 `false`。
+    fn take_exact(&mut self, term: BlockPos, item: &str, qty: u32, items: &ItemRegistry) -> bool {
+        let Some(key) = items.id(item).map(|i| i.0) else {
+            return false;
+        };
+        let n = u64::from(qty);
+        match self.take(term, Medium::Item, key, n, n) {
+            Some(Ok(got)) if got == n => true,
+            Some(Ok(got)) => {
+                self.put(term, Medium::Item, key, got);
+                false
+            }
+            _ => false,
         }
     }
 }

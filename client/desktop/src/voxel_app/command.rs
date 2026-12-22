@@ -1,4 +1,4 @@
-//! 指挥台：单机里右键指挥台进入俯视视角，平移缩放旋转，拖框标记区域。
+//! 指挥台：右键指挥台进入俯视视角，平移缩放旋转，拖框标记区域。
 //!
 //! 镜头与框选规则在 `mw-command`；这里只做输入翻译、在世界里找落点和画标记。
 //! 进入后玩家人物留在原地，受伤、指挥台被拆或打开别的界面时自动退出。
@@ -117,17 +117,13 @@ fn outline(game: &VoxelGame, area: Area, around: f32) -> Vec<[i32; 3]> {
 }
 
 impl Play {
-    /// 本帧右键点了指挥台就坐进去。联机暂不支持。
+    /// 本帧右键点了指挥台就坐进去。
     pub(super) fn try_open_command(&mut self, used: bool, out: &FrameOutput) {
         let Some(hit) = out.target.filter(|_| used && !self.command.active()) else {
             return;
         };
         let seat = hit.cell.to_array();
         if !self.game.is_command_post(seat) || out.vitals.dead {
-            return;
-        }
-        if self.net.is_some() {
-            self.push_notice(mw_ui::i18n::tr("desk.command.local_only"));
             return;
         }
         let dir = self.game.player().look.direction();

@@ -115,6 +115,20 @@ impl FactoryHost {
             })
     }
 
+    /// `at` 处控制器按图还缺的格子与该放的方块；不是没搭完的控制器返回 `None`。
+    pub(in crate::authority) fn structure_gaps(
+        &self,
+        at: [i32; 3],
+    ) -> Option<Vec<(mw_world::BlockPos, mw_world::BlockId)>> {
+        let at = mw_world::BlockPos::new(at[0], at[1], at[2]);
+        let cells = self.state.structures.plan(at)?;
+        let gaps = cells.iter().filter(|c| !c.ok);
+        Some(
+            gaps.filter_map(|c| Some((c.pos, *c.expected.first()?)))
+                .collect(),
+        )
+    }
+
     pub(in crate::authority) fn is_frequency_chest(
         &self,
         world: &mw_runtime::World,

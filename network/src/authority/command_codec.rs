@@ -121,6 +121,12 @@ impl AuthorityCommand {
                 out.extend(op.encode());
                 Ok(out)
             }
+            Self::Crew { post, order } => {
+                let mut out = vec![22];
+                put_pos(&mut out, post);
+                out.extend(order.encode());
+                Ok(out)
+            }
             Self::Intent { .. } => self.encode_intent(),
             Self::PlaceBlock { pos, block } => {
                 ensure!(!block.is_empty(), "empty block name");
@@ -255,6 +261,13 @@ impl AuthorityCommand {
                     op: input[0],
                     id: u64::from_le_bytes(input[1..9].try_into()?),
                     pos_mm: read_pos(&input[9..])?,
+                })
+            }
+            22 => {
+                ensure!(input.len() > 12, "truncated crew command");
+                Ok(Self::Crew {
+                    post: read_pos(&input[..12])?,
+                    order: mw_crew::Order::decode(&input[12..]).map_err(anyhow::Error::msg)?,
                 })
             }
             other => bail!("unknown authority command tag {other}"),

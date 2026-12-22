@@ -90,6 +90,13 @@ pub enum AuthorityCommand {
         /// 放置点（毫米），其余操作为零。
         pos_mm: [i32; 3],
     },
+    /// 指挥台上的工程命令：对圈出的区域挖、填、整平，或全部撤销。填方用手持的方块。
+    Crew {
+        /// 指挥台方块的世界坐标。
+        post: [i32; 3],
+        /// 具体命令。
+        order: mw_crew::Order,
+    },
     /// 箱包互转或光标点选箱格，作用于发令玩家与目标容器。
     ///
     /// `kind`：0 取出整份、1 放入手持、2 左键点选箱格、3 右键点选箱格、4 从光标放下 `count` 件。
@@ -222,7 +229,8 @@ impl AuthorityCommand {
             | Self::Use { pos, .. }
             | Self::Factory { pos, .. }
             | Self::Vault { pos, .. }
-            | Self::Container { pos, .. } => chunk_of_block(pos),
+            | Self::Container { pos, .. }
+            | Self::Crew { post: pos, .. } => chunk_of_block(pos),
         }
     }
 
@@ -266,7 +274,8 @@ impl AuthorityCommand {
             | Self::Use { .. }
             | Self::Factory { .. }
             | Self::Vault { .. }
-            | Self::Container { .. } => Some(self.chunk_pos()),
+            | Self::Container { .. }
+            | Self::Crew { .. } => Some(self.chunk_pos()),
         }
     }
 

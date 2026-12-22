@@ -10,15 +10,10 @@ use glam::Vec3;
 use mw_command::Area;
 #[cfg(feature = "factory")]
 use mw_crew::Haul;
-use mw_crew::{plan, Job, Outcome, Site, Stall, Task, DEPOT_BLOCK};
+use mw_crew::{nearest_depot, plan, survey_top, Job, Outcome, Site, Stall, Task};
+use mw_crew::{DEPOT_BLOCK, SURVEY_DEPTH};
 use mw_items::{ItemId, ItemStack};
 use mw_world::{BlockPos, BlockRegistry, AIR, UNBREAKABLE};
-
-/// 指挥台周围找工程仓的半径，格。
-const DEPOT_REACH: i32 = 8;
-/// 找地面时看多高、多深。
-const ABOVE: i32 = 40;
-const DEPTH: i32 = 96;
 
 /// 工程单位要提示玩家的事。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,19 +28,9 @@ impl VoxelGame {
     /// 指挥台附近的工程仓。
     pub fn find_depot(&self, post: [i32; 3]) -> Option<[i32; 3]> {
         let depot = self.registry.lookup(DEPOT_BLOCK)?;
-        let span = -DEPOT_REACH..=DEPOT_REACH;
-        let mut found = Vec::new();
-        for dx in span.clone() {
-            for dy in span.clone() {
-                for dz in span.clone() {
-                    let p = [post[0] + dx, post[1] + dy, post[2] + dz];
-                    if self.block(BlockPos::new(p[0], p[1], p[2])) == Some(depot) {
-                        found.push((dx * dx + dy * dy + dz * dz, p));
-                    }
-                }
-            }
-        }
-        found.into_iter().min().map(|(_, p)| p)
+        nearest_depot(post, |p| {
+            self.block(BlockPos::new(p[0], p[1], p[2])) == Some(depot)
+        })
     }
 
     /// 对若干区域下命令，返回新增的格数。`material` 是放置时用的物品。
@@ -57,11 +42,10 @@ impl VoxelGame {
     ) -> usize {
         let mut tasks = Vec::new();
         for &(area, job) in marks {
-            let top = match job {
-                Job::Level(to) => to + ABOVE,
-                _ => depot[1] + ABOVE,
-            };
-            tasks.extend(plan(area, job, |x, z| self.surface_below(x, z, top, DEPTH)));
+            let top = survey_top(job, depot);
+            tasks.extend(plan(area, job, |x, z| {
+                self.surface_below(x, z, top, SURVEY_DEPTH)
+            }));
         }
         let count = tasks.len();
         if count > 0 {
@@ -90,14 +74,14 @@ impl VoxelGame {
         self.dim.works.crew.remaining()
     }
 
-    /// 飞行机位置与是否正在施工。
+    /// 飞行机位置与是否正在施工，联机时是服务端报来的。
     pub fn crew_drones(&self) -> impl Iterator<Item = (Vec3, bool)> + '_ {
-        self.dim.works.crew.drones()
+        self.dim.works.crew.drones().chain(self.remote_crew(false))
     }
 
-    /// 地面工程车位置与是否正在施工。
+    /// 地面工程车位置与是否正在施工，联机时是服务端报来的。
     pub fn crew_trucks(&self) -> impl Iterator<Item = (Vec3, bool)> + '_ {
-        self.dim.works.crew.trucks()
+        self.dim.works.crew.trucks().chain(self.remote_crew(true))
     }
 
     /// 推进工程单位 `ms` 毫秒游戏时间。

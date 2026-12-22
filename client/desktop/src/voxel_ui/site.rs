@@ -57,7 +57,7 @@ const REFRESH: f32 = 1.;
 const ONE_CLICK: &str = "megabuild";
 
 impl OpenSite {
-    /// 单机搭建清单：只带一个一键搭建按钮。
+    /// 搭建清单：只带一个搭建按钮。
     pub(super) fn one_click(pos: BlockPos) -> Self {
         let action = mw_play::SiteAction {
             key: ONE_CLICK.into(),
@@ -177,6 +177,10 @@ impl VoxelUi {
         } = self.site_at.clone()?;
         let action = actions.get(index)?;
         if action.key == ONE_CLICK {
+            // 联机由服务端核对权限和材料，结果从公告里来。
+            if game.request_crew([pos.x, pos.y, pos.z], mw_crew::Order::Build) {
+                return None;
+            }
             let creative = self.ui.with_survival(|s| s.mode) == mw_play::Mode::Creative;
             let count = if creative {
                 game.megabuild_start(pos)

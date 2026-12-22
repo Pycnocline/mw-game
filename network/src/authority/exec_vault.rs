@@ -175,6 +175,7 @@ fn bag_stage(
             key: plain(item),
             count: *qty,
         },
+        VaultOp::Draw { .. } => bail!("成批取料只由工程单位发起"),
         VaultOp::OrderStart { .. } | VaultOp::OrderCancel { .. } | VaultOp::Keep { .. } => {
             return Ok(None)
         }

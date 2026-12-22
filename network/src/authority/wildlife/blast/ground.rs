@@ -14,8 +14,8 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 /// 按方块编号查的规则与掉落。
-pub(super) struct Known {
-    pub(super) rules: Rules,
+pub(in crate::authority::wildlife) struct Known {
+    pub(in crate::authority::wildlife) rules: Rules,
     /// 掉落物在世界物品表里的编号。
     pub(super) loot: Vec<Option<u32>>,
 }

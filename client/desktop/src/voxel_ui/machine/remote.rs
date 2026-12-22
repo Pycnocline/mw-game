@@ -100,7 +100,7 @@ impl VoxelUi {
             // 搭建清单只在开窗时画一次，和单机一样不跟着刷新。
             let sheet = mw_play::PlanSheet::decode(data)?;
             if open {
-                self.show_plan(game, pos, &sheet, None);
+                self.show_plan(game, pos, &sheet, "desk.vui.structure.haul");
             }
             return Ok(());
         }

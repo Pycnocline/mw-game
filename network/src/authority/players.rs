@@ -62,7 +62,6 @@ impl Players {
         self.state.core(player.0).is_some()
     }
 
-    #[cfg(test)]
     pub(super) fn core(&self, player: PlayerId) -> Option<&PlayerCore> {
         self.state.core(player.0)
     }

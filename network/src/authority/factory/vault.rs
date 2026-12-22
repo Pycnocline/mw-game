@@ -15,7 +15,7 @@ use mw_vault_host::{BagMove, GearEnv, GearOp, PlanAsk, RemotePage, TerminalView}
 use mw_vault_host::{VaultNet, VaultOp};
 use mw_world::{BlockId, BlockRegistry};
 use mw_world::{BlockPos, ChunkPos, Registry, WorldEvent};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 mod blocks;
 
@@ -128,6 +128,23 @@ impl FactoryHost {
     pub(in crate::authority) fn vault_holds(&mut self, pos: [i32; 3]) -> bool {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
         self.vault.as_mut().is_some_and(|v| v.net.holds_items(at))
+    }
+
+    /// `pos` 处是在线的库网终端。
+    pub(in crate::authority) fn vault_online(&mut self, pos: [i32; 3]) -> bool {
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        let v = self.vault.as_mut();
+        v.is_some_and(|v| v.net.is_terminal(at) && v.net.site().online(at))
+    }
+
+    /// 终端 `pos` 所在网络里各物品的现货，按物品键。
+    pub(in crate::authority) fn vault_stock(
+        &mut self,
+        pos: [i32; 3],
+    ) -> Option<BTreeMap<String, u32>> {
+        let v = self.vault.as_mut()?;
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        v.net.item_stock(at, &v.items)
     }
 
     /// 库网方块所在的区块。
