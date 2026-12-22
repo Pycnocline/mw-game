@@ -1,12 +1,11 @@
 //! 场景回复帧序列的解码、只追加名称表校验与掉落物载荷本地重映射。
-use super::{take, wire, Entity, Scene};
+use super::{tables::Tables, take, wire, Entity, Scene};
 use crate::snapshot::Transfer;
 use anyhow::{bail, ensure, Context, Result};
 use mw_wire::{
     apply_delta, decode_delta, decode_drop_payload, decode_entities, decode_full,
-    decode_item_table, decode_table, encode_drop_payload, open, DropPayload, EntityOp, ItemRemap,
-    ItemTable, ItemTableUpdate, Kind, SessionTable, TableUpdate, WireError, DROP_ENTITY_KIND,
-    MAX_FRAME, SPECTACLE_ENTITY_KIND,
+    decode_item_table, decode_table, open, ItemTable, ItemTableUpdate, Kind, SessionTable,
+    TableUpdate, WireError, DROP_ENTITY_KIND, MAX_FRAME, SPECTACLE_ENTITY_KIND,
 };
 use mw_world::{BlockId, BlockRegistry, ChunkPos, IdRemap, WaterTones};
 use std::collections::BTreeMap;
@@ -150,26 +149,31 @@ fn read_header_tables<'a>(bytes: &mut &'a [u8]) -> Result<Header<'a>> {
     }
 }
 
-fn remap_drop(
-    kind: u16,
-    data: Vec<u8>,
-    item_table: &ItemTable,
-    item_remap: Option<&ItemRemap>,
-) -> Result<Vec<u8>> {
-    if kind != DROP_ENTITY_KIND {
-        return Ok(data);
+/// 整帧自带的名称表，必须从头给全。
+fn own_tables(
+    blocks: Option<TableUpdate>,
+    items: Option<ItemTableUpdate>,
+) -> Result<(SessionTable, ItemTable)> {
+    let (mut bt, mut it) = (SessionTable::new(), ItemTable::new());
+    let u = blocks.context("expected name table")?;
+    ensure!(u.base_len == 0, "full block table must start at 0");
+    wire(bt.apply(&u))?;
+    if let Some(u) = items {
+        ensure!(u.base_len == 0, "full item table must start at 0");
+        wire(it.apply(&u))?;
     }
-    let drop = wire(decode_drop_payload(&data, item_table.len()))?;
-    if let Some(remap) = item_remap {
-        let local_slot = remap.apply(drop.item_slot).context("unknown server item")?;
-        Ok(encode_drop_payload(DropPayload {
-            item_slot: local_slot,
-            count: drop.count,
-        })
-        .to_vec())
-    } else {
-        Ok(data)
-    }
+    Ok((bt, it))
+}
+
+/// 解成批回复里靠会话名称表解读的整帧。标签不在线上，由内容算出，和服务端的一致。
+pub(super) fn decode_body(
+    body: &[u8],
+    pos: ChunkPos,
+    (tables, mapping): (&Tables, &IdRemap),
+    registry: &dyn BlockRegistry,
+) -> Result<(Transfer, View)> {
+    let known = Some((tables, mapping));
+    decode_frames(tables.tag(body), body, pos, None, known, registry, None)
 }
 
 pub(super) fn decode(
@@ -184,6 +188,18 @@ pub(super) fn decode(
         let local = base.filter(|v| v.tag == tag).context("missing base")?;
         return Ok((Transfer::Unchanged, local.clone()));
     }
+    decode_frames(tag, bytes, pos, base, None, registry, local_items)
+}
+
+fn decode_frames(
+    tag: [u8; 32],
+    mut bytes: &[u8],
+    pos: ChunkPos,
+    base: Option<&View>,
+    known: Option<(&Tables, &IdRemap)>,
+    registry: &dyn BlockRegistry,
+    local_items: Option<&[String]>,
+) -> Result<(Transfer, View)> {
     let Header {
         blocks: block_upd,
         items: item_upd,
@@ -193,18 +209,23 @@ pub(super) fn decode(
     } = read_header_tables(&mut bytes)?;
     let (how, base_rev, mut scene, block_table, item_table) = match chunk_kind {
         Kind::ChunkFull => {
-            let mut bt = SessionTable::new();
-            let u = block_upd.context("expected name table")?;
-            ensure!(u.base_len == 0, "full block table must start at 0");
-            wire(bt.apply(&u))?;
-            let mut it = ItemTable::new();
-            if let Some(u) = item_upd {
-                ensure!(u.base_len == 0, "full item table must start at 0");
-                wire(it.apply(&u))?;
-            }
-            let mapping = bt.remap_to(registry);
-            let full = match decode_full(chunk_body, bt.len(), &mapping) {
-                Err(WireError::UnknownBlock(_)) => bail!(unknown_blocks(&mapping)),
+            let own;
+            let (bt, it, mapping) = match known {
+                Some((tables, mapping)) => {
+                    ensure!(
+                        block_upd.is_none() && item_upd.is_none(),
+                        "unexpected name table"
+                    );
+                    (tables.blocks.clone(), tables.items.clone(), mapping)
+                }
+                None => {
+                    let (bt, it) = own_tables(block_upd, item_upd)?;
+                    own = bt.remap_to(registry);
+                    (bt, it, &own)
+                }
+            };
+            let full = match decode_full(chunk_body, bt.len(), mapping) {
+                Err(WireError::UnknownBlock(_)) => bail!(unknown_blocks(mapping)),
                 other => wire(other)?,
             };
             ensure!(full.pos == pos, "wrong scene");
@@ -253,36 +274,7 @@ pub(super) fn decode(
         changes.base_rev == base_rev && changes.new_rev == scene.revision,
         "scene version mismatch"
     );
-    let item_remap = local_items.map(|names| item_table.remap_to(names));
-    for op in changes.ops {
-        match op {
-            EntityOp::Spawn {
-                id,
-                kind,
-                pos,
-                data,
-            } => {
-                let data = remap_drop(kind, data, &item_table, item_remap.as_ref())?;
-                ensure!(
-                    scene
-                        .entities
-                        .insert(id, Entity { kind, pos, data })
-                        .is_none(),
-                    "duplicate spawn"
-                );
-            }
-            EntityOp::Move { id, pos } => {
-                scene.entities.get_mut(&id).context("unknown mover")?.pos = pos
-            }
-            EntityOp::Data { id, data } => {
-                let entity = scene.entities.get_mut(&id).context("unknown entity")?;
-                entity.data = remap_drop(entity.kind, data, &item_table, item_remap.as_ref())?;
-            }
-            EntityOp::Despawn { id } => {
-                scene.entities.remove(&id).context("unknown despawn")?;
-            }
-        }
-    }
+    super::entities::apply(&mut scene, changes.ops, &item_table, local_items)?;
     Ok((
         how,
         View {

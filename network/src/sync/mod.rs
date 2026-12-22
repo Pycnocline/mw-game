@@ -7,11 +7,13 @@ mod actors_net;
 pub(crate) mod batch;
 mod contention;
 mod decode;
+mod entities;
 mod partition;
 mod partition_net;
 mod publication;
 mod receive;
 mod reply;
+mod tables;
 
 use crate::dimension::{DimGate, DimScope, MAX_SCOPE_BYTES};
 pub use actor_client::ActorClient;
@@ -47,21 +49,13 @@ pub use partition_net::{
 pub use publication::{Entity, Publication, Scene};
 pub use receive::{Client, View};
 
-/// 解一份场景回复；`base` 须是请求时报过摘要的那个视图。
-pub(crate) fn decode_scene(
-    bytes: &[u8],
-    pos: ChunkPos,
-    base: Option<&View>,
-    blocks: &dyn mw_world::BlockRegistry,
-) -> Result<(crate::snapshot::Transfer, View)> {
-    decode::decode(bytes, pos, base, blocks, None)
-}
 pub(crate) use reply::SceneReply;
 pub use reply::SceneReplyMetrics;
 use std::{
     sync::{Arc, Mutex},
     time::Instant,
 };
+pub(crate) use tables::{KnownTables, Tables};
 use tokio::io::{AsyncRead, AsyncReadExt};
 
 pub(crate) const REQUEST: &[u8; 4] = b"MWP1";
@@ -162,12 +156,11 @@ impl SyncService {
         ticket: &[u8; 32],
         pos: ChunkPos,
         base: [u8; 32],
-    ) -> Option<Arc<[u8]>> {
+    ) -> Option<publication::Part> {
         let (player, _) = (self.authorize)(ticket, pos)?;
         (self.subscription)(player, pos)?;
         let publication = (self.source)(player, pos).filter(|p| p.pos() == pos)?;
-        // 回执路径的回复带四字节总长，成批回复自己记长度。
-        Some(publication.reply(base)[4..].into())
+        Some(publication.part(base))
     }
     pub(crate) async fn respond(
         &self,

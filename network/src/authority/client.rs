@@ -31,6 +31,7 @@ pub struct LiveClient {
     pub(super) ticket: [u8; 32],
     outbox: Outbox,
     scope: Mutex<DimScope>,
+    pub(super) tables: crate::sync::KnownTables,
 }
 
 impl LiveClient {
@@ -46,6 +47,7 @@ impl LiveClient {
             ticket,
             outbox: Outbox::new(),
             scope: Mutex::new(DimScope::main()),
+            tables: Default::default(),
         }
     }
 

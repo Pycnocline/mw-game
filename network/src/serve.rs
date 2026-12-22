@@ -48,6 +48,9 @@ pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
         .flatten()
 }
 
+/// 不超过这么多字节的成批区块回复和其他小回复一起先发。
+const SMALL_BATCH: usize = 2048;
+
 /// 场景回复由发送方持有原始快照，其他请求沿用已有的独占缓冲。
 pub(crate) enum Reply {
     Owned(Vec<u8>),
@@ -120,10 +123,13 @@ impl Handlers {
             let (Some(authority), Some(sync)) = (&self.authority, &self.sync) else {
                 anyhow::bail!("terrain disabled");
             };
-            return authority
-                .respond_batch(reader, sync.clone())
-                .await
-                .map(Reply::Bulk);
+            let bytes = authority.respond_batch(reader, sync.clone()).await?;
+            // 改完一块马上重取的回复很小，不该排在远处地形后面。
+            return Ok(if bytes.len() > SMALL_BATCH {
+                Reply::Bulk(bytes)
+            } else {
+                Reply::Owned(bytes)
+            });
         }
         if &message == crate::authority::INTEREST_REQUEST {
             return self

@@ -81,8 +81,8 @@ async fn expired_write_reconciles_once_and_never_replays_on_reconnect() {
     assert!(w.queued_cmds.is_empty());
     assert_eq!(
         w.scene_op.load(Ordering::Relaxed),
-        2,
-        "过期的场景请求必须换号重取"
+        1,
+        "重取整块不占场景回执，不受过期影响"
     );
     let mut checked = false;
     let mut uncertain = false;
@@ -116,16 +116,14 @@ async fn expired_write_reconciles_once_and_never_replays_on_reconnect() {
         SessionEvent::CommandErr { .. } | SessionEvent::CommandAck { .. }
     )));
 
-    // 本地基线仍与服务端相符。过期后也必须放弃它并收到全量更新。
-    w.client
-        .fetch_scene(Mode::Tcp, OpId(3), pos, None, w.blocks.as_ref(), None)
-        .await
-        .unwrap();
-    w.fetch_chunk(pos, false).await;
-    assert_eq!(w.scene_op.load(Ordering::Relaxed), 4);
-    assert!(rx
-        .try_iter()
-        .any(|e| matches!(e, SessionEvent::ChunkUpdated { .. })));
+    // 重连清空了场景，第一次取回整块；基线相符后再取只确认没变，不再下发内容。
+    for updates in [1, 0] {
+        w.fetch_chunk(pos, false).await;
+        let got = rx
+            .try_iter()
+            .filter(|e| matches!(e, SessionEvent::ChunkUpdated { .. }));
+        assert_eq!(got.count(), updates);
+    }
 
     // 重连发现回执退役。服务端通报场景上界，核对需从 7 取全量，写入不能留给下次重连。
     let next = AuthorityCommand::PlaceBlock {

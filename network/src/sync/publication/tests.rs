@@ -1,6 +1,7 @@
 use super::*;
-use mw_wire::open;
-use mw_world::{ChunkPos, LocalPos};
+use aws_lc_rs::digest::{digest, SHA256};
+use mw_wire::{open, Kind};
+use mw_world::{BlockId, ChunkPos, LocalPos};
 
 fn frame_kinds(reply: &[u8]) -> Vec<Kind> {
     let mut rest = &reply[4 + 32..];

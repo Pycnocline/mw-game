@@ -1,14 +1,16 @@
 //! 发布端在世界线程之外预先编码整帧和差量。网络回调只获得只读副本。
+use super::tables::TableHead;
 use super::wire;
 use anyhow::{ensure, Result};
-use aws_lc_rs::digest::{digest, SHA256};
-use mw_wire::{
-    decode_drop_payload, encode_delta, encode_entities, encode_full, encode_item_table,
-    encode_table, try_seal, ChunkDelta, EntityDelta, EntityOp, ItemTableUpdate, Kind, TableUpdate,
-    DROP_ENTITY_KIND, WIRE_VERSION,
+use mw_wire::{decode_drop_payload, DROP_ENTITY_KIND};
+use mw_world::{Chunk, ChunkPos, NameTable, WaterTones};
+mod encode;
+pub(super) use encode::table_frames;
+use encode::{encode_diff, encode_full_scene};
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, OnceLock},
 };
-use mw_world::{BlockId, Chunk, ChunkPos, NameTable, WaterTones};
-use std::{collections::BTreeMap, sync::Arc};
 
 // 发布时就为长度与内容标签留出空间。标签只覆盖帧，保持既有线格式与缓存基准。
 const HEADER: usize = 4 + 32;
@@ -46,6 +48,14 @@ pub struct Scene {
     pub tones: Option<WaterTones>,
 }
 
+/// 成批回复里的一块。
+pub(crate) struct Part {
+    /// 整帧要靠它解读，正文里不带名称表也不带标签；差量和“没变”时为空。
+    pub(crate) head: Option<Arc<TableHead>>,
+    /// 整帧正文，或带标签的差量；为空表示没变。
+    pub(crate) bytes: Arc<[u8]>,
+}
+
 /// 当前整帧和可选的上一版差量。跨线程传递时只克隆共享引用。
 #[derive(Clone)]
 pub struct Publication {
@@ -53,7 +63,11 @@ pub struct Publication {
     names: Arc<NameTable>,
     items: Arc<NameTable>,
     tag: [u8; 32],
-    full: Arc<[u8]>,
+    head: Arc<TableHead>,
+    /// 不含名称表的整帧正文。
+    body: Arc<[u8]>,
+    /// 连同名称表的整帧，单块请求第一次用到时才拼出来。
+    full: Arc<OnceLock<Arc<[u8]>>>,
     unchanged: Arc<[u8]>,
     delta: Option<([u8; 32], Arc<[u8]>)>,
 }
@@ -71,14 +85,17 @@ impl Publication {
         items: Arc<NameTable>,
     ) -> Result<Self> {
         validate_scene(&current, &names, &items)?;
-        let full = encode(&current, None, &names, None, &items, None)?;
-        let tag = digest(&SHA256, &full[HEADER..]).as_ref().try_into()?;
+        let head = TableHead::shared(&names, &items)?;
+        let body = encode_full_scene(&current)?;
+        let tag = head.tag(&body);
         Ok(Self {
             current: Arc::new(current),
             names,
             items,
             tag,
-            full: envelope(full, tag),
+            head,
+            body: body.into(),
+            full: Arc::default(),
             unchanged: envelope(vec![0; HEADER], tag),
             delta: None,
         })
@@ -105,15 +122,12 @@ impl Publication {
         ensure_append_only("block", &self.names, &names)?;
         ensure_append_only("item", &self.items, &items)?;
         let mut newer = Self::new_with_items(next, names, items)?;
-        if let Ok(diff) = encode(
-            &newer.current,
-            Some(&self.current),
-            &newer.names,
-            Some(&self.names),
-            &newer.items,
-            Some(&self.items),
+        if let Ok(diff) = encode_diff(
+            (&newer.current, &self.current),
+            (&newer.names, &self.names),
+            (&newer.items, &self.items),
         ) {
-            if diff.len() < newer.full.len() {
+            if diff.len() < newer.body.len() + HEADER {
                 newer.delta = Some((self.tag, envelope(diff, newer.tag)));
             }
         }
@@ -135,8 +149,25 @@ impl Publication {
         } else if let Some((_, d)) = self.delta.as_ref().filter(|(base, _)| *base == tag) {
             d.clone()
         } else {
-            self.full.clone()
+            let whole = || {
+                let head: &[u8] = &self.head.frames;
+                envelope([&[0; HEADER], head, &self.body].concat(), self.tag)
+            };
+            self.full.get_or_init(whole).clone()
         }
+    }
+
+    /// 成批回复用的内容：名称表只给引用，由回复整体决定带不带。
+    pub(crate) fn part(&self, tag: [u8; 32]) -> Part {
+        let (head, bytes) = if tag == self.tag {
+            (None, Arc::default())
+        } else if let Some((_, d)) = self.delta.as_ref().filter(|(base, _)| *base == tag) {
+            // 单块回复开头的四字节总长，成批回复自己记。
+            (None, d[4..].into())
+        } else {
+            (Some(self.head.clone()), self.body.clone())
+        };
+        Part { head, bytes }
     }
 
     #[cfg(test)]
@@ -171,102 +202,6 @@ fn ensure_append_only(label: &str, old: &NameTable, new: &NameTable) -> Result<(
         "{label} table must be append-only"
     );
     Ok(())
-}
-
-fn frame(out: &mut Vec<u8>, kind: Kind, payload: &[u8]) -> Result<()> {
-    let bytes = wire(try_seal(WIRE_VERSION, kind, payload))?;
-    out.extend((bytes.len() as u32).to_le_bytes());
-    out.extend(bytes);
-    Ok(())
-}
-
-fn encode(
-    s: &Scene,
-    old: Option<&Scene>,
-    names: &NameTable,
-    old_names: Option<&NameTable>,
-    items: &NameTable,
-    old_items: Option<&NameTable>,
-) -> Result<Vec<u8>> {
-    let mut out = vec![0; HEADER];
-    let base_blocks = old_names.map_or(0, |t| t.names().len());
-    if old.is_none() || names.names().len() > base_blocks {
-        let table = TableUpdate {
-            base_len: base_blocks as u32,
-            names: names.names()[base_blocks..].to_vec(),
-        };
-        frame(&mut out, Kind::Table, &encode_table(&table))?;
-    }
-    let base_items = old_items.map_or(0, |t| t.names().len());
-    if items.names().len() > base_items {
-        let table = ItemTableUpdate {
-            base_len: base_items as u32,
-            names: items.names()[base_items..].to_vec(),
-        };
-        frame(&mut out, Kind::ItemTable, &encode_item_table(&table))?;
-    }
-    let map = |b: BlockId| b.0;
-    if let Some(base) = old {
-        let diff = ChunkDelta {
-            pos: s.pos,
-            base_rev: base.revision,
-            new_rev: s.revision,
-            runs: mw_wire::diff(&base.chunk, &s.chunk, &map),
-        };
-        frame(&mut out, Kind::ChunkDelta, &encode_delta(&diff))?;
-    } else {
-        if let Some(tones) = &s.tones {
-            frame(&mut out, Kind::WaterTones, tones)?;
-        }
-        frame(
-            &mut out,
-            Kind::ChunkFull,
-            &encode_full(s.pos, s.revision, &s.chunk, &map),
-        )?;
-    }
-    let ops = entity_ops(s, old);
-    let changes = EntityDelta {
-        base_rev: old.map_or(0, |p| p.revision),
-        new_rev: s.revision,
-        ops,
-    };
-    frame(&mut out, Kind::Entity, &encode_entities(&changes))?;
-    Ok(out)
-}
-
-fn entity_ops(s: &Scene, old: Option<&Scene>) -> Vec<EntityOp> {
-    let mut ops = Vec::new();
-    if let Some(base) = old {
-        for (&id, e) in &base.entities {
-            if s.entities.get(&id).is_none_or(|n| n.kind != e.kind) {
-                ops.push(EntityOp::Despawn { id });
-            }
-        }
-    }
-    for (&id, e) in &s.entities {
-        if let Some(prev) = old
-            .and_then(|b| b.entities.get(&id))
-            .filter(|p| p.kind == e.kind)
-        {
-            if e.pos != prev.pos {
-                ops.push(EntityOp::Move { id, pos: e.pos });
-            }
-            if e.data != prev.data {
-                ops.push(EntityOp::Data {
-                    id,
-                    data: e.data.clone(),
-                });
-            }
-        } else {
-            ops.push(EntityOp::Spawn {
-                id,
-                kind: e.kind,
-                pos: e.pos,
-                data: e.data.clone(),
-            });
-        }
-    }
-    ops
 }
 
 #[cfg(test)]

@@ -2,8 +2,7 @@
 use super::super::AuthorityService;
 use crate::sync::{batch, SyncService};
 use crate::RequestError;
-use anyhow::{ensure, Result};
-use mw_world::ChunkPos;
+use anyhow::Result;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncReadExt};
@@ -20,18 +19,11 @@ impl AuthorityService {
         let mut ticket = [0; 32];
         reader.read_exact(&mut ticket).await?;
         let scope = crate::dimension::DimScope::read(reader).await?;
-        let count = usize::from(reader.read_u8().await?);
-        ensure!((1..=batch::MAX_BATCH).contains(&count), "bad batch size");
-        let mut wanted = Vec::with_capacity(count);
-        for _ in 0..count {
-            let x = reader.read_i32_le().await?;
-            let y = reader.read_i32_le().await?;
-            let z = reader.read_i32_le().await?;
-            let mut base = [0; 32];
-            reader.read_exact(&mut base).await?;
-            wanted.push((ChunkPos::new(x, y, z), base));
-        }
-        ensure!(reader.read(&mut [0]).await? == 0, "trailing request data");
+        let batch::Ask {
+            known,
+            defer,
+            wanted,
+        } = batch::Ask::read(reader).await?;
         let (player, _) = self
             .grants
             .authorize_any(&ticket)
@@ -55,16 +47,16 @@ impl AuthorityService {
                 })
             })
             .collect();
-        let mut items = Vec::with_capacity(count);
+        let mut items = Vec::with_capacity(wanted.len());
         for ((pos, base), load) in wanted.into_iter().zip(loads) {
             let item = match load.await? {
                 Ok(()) => sync
-                    .snapshot(&ticket, pos, base)
+                    .snapshot(&ticket, pos, base.unwrap_or_default())
                     .ok_or(RequestError::Rejected),
                 Err(e) => Err(e),
             };
             items.push(item);
         }
-        Ok(tokio::task::spawn_blocking(move || batch::encode_reply(&items)).await?)
+        Ok(tokio::task::spawn_blocking(move || batch::encode_reply(&items, &known, defer)).await?)
     }
 }

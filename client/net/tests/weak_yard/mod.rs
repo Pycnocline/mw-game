@@ -5,9 +5,8 @@ use mw_network::authority::{
     AuthorityConfig, AuthorityGrants, AuthorityService,
 };
 use mw_network::{identity::Identity, netsim, Server};
-use mw_save::{ChunkStore, DirStore, WorldMeta};
-use mw_world::{BlockPos, BlockRegistry, ChunkPos, Registry};
-use mw_worldgen::{Palette, WorldGen};
+use mw_world::{BlockDef, BlockPos, BlockRegistry, ChunkPos, Registry};
+use mw_worldgen::Palette;
 use std::{collections::BTreeSet, num::NonZeroU32, path::Path, sync::Arc, time::Duration};
 
 const SEED: i64 = 123;
@@ -19,28 +18,18 @@ pub fn env<T: std::str::FromStr>(name: &str, default: T) -> T {
         .unwrap_or(default)
 }
 
-fn world(dir: &Path) -> (Arc<Registry>, i32) {
+/// 和开服工具一样建世界，方块表是完整的两千多种：只登记地形方块会把线上数据量低估上百倍。
+fn world(dir: &Path) -> (Arc<Registry>, [i32; 3]) {
+    let spawn = mw_network::authority::create_world(dir, SEED).unwrap();
+    let names = mw_save::read_world_meta(dir).unwrap().names;
     let mut reg = Registry::new();
-    let palette = Palette::register(&mut reg).unwrap();
-    let generator = WorldGen::standard(SEED, palette);
-    let height = (-64..192)
-        .rev()
-        .find(|&y| {
-            let at = BlockPos::new(0, y, 0);
-            let id = generator.chunk(at.chunk()).get(at.local());
-            reg.is_solid(id) && !reg.is_liquid(id)
-        })
-        .unwrap();
-    let meta = WorldMeta {
-        seed: SEED,
-        spawn: Some([0, i64::from(height), 0]),
-        ..Default::default()
-    };
-    DirStore::create_generational(dir, &reg, meta)
-        .unwrap()
-        .flush()
-        .unwrap();
-    (Arc::new(reg), height)
+    Palette::register(&mut reg).unwrap();
+    for name in names.names().iter().skip(1) {
+        if reg.lookup(name).is_none() {
+            reg.register(BlockDef::solid(name, 1)).unwrap();
+        }
+    }
+    (Arc::new(reg), spawn.map(|v| v as i32))
 }
 
 pub fn percentile(mut v: Vec<u128>) -> String {
@@ -111,7 +100,7 @@ impl Yard {
         let tmp = tempfile::tempdir().unwrap();
         let (save, home) = (tmp.path().join("world"), tmp.path().join("server"));
         std::fs::create_dir_all(&home).unwrap();
-        let (reg, height) = world(&save);
+        let (reg, [x, y, z]) = world(&save);
 
         let rt = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
@@ -124,9 +113,8 @@ impl Yard {
         };
         let accounts = FileAccounts::open(home.join("accounts"), policy).unwrap();
         let mut grants = AuthorityGrants::new();
-        let spawn: BTreeSet<ChunkPos> = [0, 2]
-            .map(|dy| BlockPos::new(0, height + dy, 0).chunk())
-            .into();
+        let spawn: BTreeSet<ChunkPos> =
+            [-1, 1].map(|dy| BlockPos::new(x, y + dy, z).chunk()).into();
         grants
             .open_to(Arc::new(accounts), spawn, Vec::<String>::new())
             .unwrap();

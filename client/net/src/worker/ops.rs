@@ -4,6 +4,7 @@ use super::chunks::feet_chunk;
 use super::{Worker, INITIAL_BACKOFF_MS, MAX_BACKOFF_MS, SYNC_INTERVAL};
 use crate::SessionEvent;
 use crate::SessionState;
+use anyhow::Context;
 use mw_network::snapshot::Transfer;
 use mw_network::RequestError;
 use mw_world::{BlockPos, ChunkPos};
@@ -173,15 +174,6 @@ impl Worker {
             return;
         }
         self.cooldowns.remove(&pos);
-        if !self.views.contains_key(&pos) {
-            if let Err(e) = self.client.prepare_chunk(self.cfg.mode, pos).await {
-                if self.recover_dimension(RequestError::of(&e)).await {
-                    return;
-                }
-                self.record_chunk_cooldown(pos, RequestError::of(&e));
-                return;
-            }
-        }
         if self.scene_op.load(Ordering::Relaxed) == u64::MAX {
             self.connected = false;
             self.next_retry_at = None;
@@ -190,35 +182,30 @@ impl Worker {
             }));
             return;
         }
-        let op = self.next_scene_op();
-        let base = self.views.get(&pos);
-        let mut result = self
+        self.next_scene_op();
+        // 和后台下载用同一种请求：一个来回，名称表会话里已有就不再传。
+        let asked = [(pos, self.views.get(&pos))];
+        let result = self
             .client
-            .fetch_scene(self.cfg.mode, op, pos, base, self.blocks.as_ref(), None)
-            .await;
-        if result
-            .as_ref()
-            .is_err_and(|err| RequestError::of(err) == Some(RequestError::ResyncRequired))
-        {
-            // 只读请求允许换号取全量。最多立即重试一次，避免连续过期时阻塞命令。
-            self.views.remove(&pos);
-            if op.0 != u64::MAX {
-                let fresh = self.next_scene_op();
-                result = self
-                    .client
-                    .fetch_scene(self.cfg.mode, fresh, pos, None, self.blocks.as_ref(), None)
-                    .await;
+            .fetch_chunks(self.cfg.mode, &asked, self.blocks.as_ref())
+            .await
+            .and_then(|mut got| got.pop().context("empty chunk reply")?);
+        let code = result.as_ref().err().and_then(RequestError::of);
+        if code.is_some() && !self.views.contains_key(&pos) {
+            // 新区块暂时不给：只记冷却，不撤销主线程的画面。
+            if !self.recover_dimension(code).await && !self.stop_on_protocol_error(code) {
+                self.record_chunk_cooldown(pos, code);
             }
+            return;
         }
         // 同一区块后台那份更早发出的回复不能盖掉这一份。
         self.stop_fetching(pos);
         let again = result
             .as_ref()
             .ok()
-            .filter(|(_, how, _)| force_emit && *how == Transfer::Unchanged)
-            .map(|(_, _, view)| view.clone());
-        self.install(pos, result.map(|(_, how, view)| (how, view)))
-            .await;
+            .filter(|(how, _)| force_emit && *how == Transfer::Unchanged)
+            .map(|(_, view)| view.clone());
+        self.install(pos, result).await;
         if let Some(view) = again {
             self.emit_chunk_updated(pos, &view);
         }

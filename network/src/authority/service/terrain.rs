@@ -10,9 +10,10 @@ use std::sync::Mutex;
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::Semaphore;
 
-const MAX_KEYS: usize = 1024;
+const MAX_KEYS: usize = 4096;
 const MAX_WAITERS: usize = 8192;
-const PLAYER_LIMIT: usize = 256;
+/// 装得下一名玩家同时在途的四批新区块和一批复查。
+const PLAYER_LIMIT: usize = 5 * crate::sync::MAX_BATCH;
 
 pub(in crate::authority) struct Waiting {
     pub ticket: [u8; 32],

@@ -3,15 +3,18 @@ use crate::{
     WireError,
 };
 use mw_world::{BlockRegistry, IdRemap, NameTable};
+use std::sync::Arc;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TableUpdate {
     pub base_len: u32,
     pub names: Vec<String>,
 }
 
+/// 会话方块名称表。每个区块视图都带一份，克隆只加引用计数，追加时才复制。
 #[derive(Default, Debug, Clone, PartialEq, Eq)]
 pub struct SessionTable {
-    names: Vec<String>,
+    names: Arc<Vec<String>>,
 }
 impl SessionTable {
     pub fn new() -> Self {
@@ -27,7 +30,7 @@ impl SessionTable {
         if u.names.len() > (u32::MAX - self.len()) as usize {
             return Err(WireError::BadPalette);
         }
-        self.names.extend_from_slice(&u.names);
+        Arc::make_mut(&mut self.names).extend_from_slice(&u.names);
         Ok(())
     }
     pub fn len(&self) -> u32 {
@@ -54,7 +57,7 @@ impl SessionTable {
         })
     }
     pub fn remap_to(&self, reg: &dyn BlockRegistry) -> IdRemap {
-        NameTable::from_names(self.names.clone()).remap_to(reg)
+        NameTable::from_names(self.names.to_vec()).remap_to(reg)
     }
 }
 pub fn encode_table(u: &TableUpdate) -> Vec<u8> {
