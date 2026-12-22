@@ -112,27 +112,32 @@ fn two_players_walk_and_build_on_the_turning_ring() {
     let before = pair[0].corrections;
     let start = Instant::now();
     let mut worst = 0.0f32;
-    let mut seen = 0;
+    let (mut seen, mut frames) = (0, 0);
     run(&mut pair, "站着", 30, still, |pair| {
         assert!(pair[0].game.deck_pose().is_some(), "从环上掉下来了");
         let on = pair[0].game.deck_pose().unwrap();
         let there = pair[0].game.deck_point(on.space, on.feet).unwrap();
         let eye = pair[1].game.player().camera().eye;
         let (shown, _) = pair[1].peers.visible(&pair[1].game, eye);
-        if let Some(him) = shown.iter().find(|a| a.id == 1) {
-            if start.elapsed() > Duration::from_secs(3) {
+        if start.elapsed() > Duration::from_secs(3) {
+            frames += 1;
+            if let Some(him) = shown.iter().find(|a| a.id == 1) {
                 seen += 1;
                 worst = worst.max(him.feet.distance(there));
             }
         }
         start.elapsed() > Duration::from_secs(10)
     });
-    assert!(seen > 100, "另一人没看到他：{seen}");
+    // 按比例算，慢机器帧数少也一样。
+    assert!(
+        frames > 0 && seen * 10 >= frames * 9,
+        "另一人没看到他：{frames} 帧里 {seen} 帧"
+    );
     assert!(worst < 0.4, "两边看到的位置差 {worst} 格");
     assert_eq!(pair[0].corrections, before, "站着不动不该被拉回");
     let rode = pair[0].game.player().body.pos.distance(first);
     assert!(rode > 8.0, "十秒只被带走 {rode} 格");
-    eprintln!("被带走 {rode} 格，两边差 {worst} 格，看到 {seen} 帧");
+    eprintln!("被带走 {rode} 格，两边差 {worst} 格，{frames} 帧里看到 {seen} 帧");
 
     let (space, at) = dig_and_fill(&mut pair);
     // 不存盘就关服：改动靠日志留下来。
