@@ -7,56 +7,19 @@
 //! `--vista` 只生成光影验收景观，每处一个存档 `DIR/<标识>/`。其余生成结果：`DIR/world/` 是可直接拖进游戏 `worlds/` 目录的存档，`DIR/ZONES.md` 是分区说明。
 //! 任一单元验证失败或有未覆盖的玩法包时以非零状态退出。
 
+mod opts;
+
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
 use mw_showcase::{
     apiary, coverage, ctx, disposal, drawer_hub, drawers, factory, fauna, fluid_cells, garden,
-    kiln, lines, mega, plants, reactors, report, routing, smelting, sorting, vacuum, vault, wells,
+    kiln, lines, mega, nuclear, plants, reactors, report, routing, smelting, sorting, vacuum,
+    vault, wells,
 };
 use mw_stream::StreamConfig;
 use mw_worldgen::FLAT_PRESET;
-use std::path::PathBuf;
+use opts::{parse, USAGE};
 use std::process::ExitCode;
-
-const USAGE: &str =
-    "mw-showcase --out DIR [--seed N] [--run-ms MS] [--commit TEXT] [--mega N] [--vista all|标识] | --check-coverage";
-
-struct Opts {
-    out: Option<PathBuf>,
-    seed: i64,
-    run_ms: u64,
-    commit: String,
-    check_only: bool,
-    mega: usize,
-    vista: Option<String>,
-}
-
-fn parse() -> Result<Opts, String> {
-    let mut o = Opts {
-        out: None,
-        seed: 1,
-        run_ms: 30_000,
-        commit: "本地".into(),
-        check_only: false,
-        mega: mega::DEFAULT_TARGET,
-        vista: None,
-    };
-    let mut args = std::env::args().skip(1);
-    while let Some(flag) = args.next() {
-        let mut value = || args.next().ok_or_else(|| format!("{flag} 缺少参数"));
-        match flag.as_str() {
-            "--out" => o.out = Some(value()?.into()),
-            "--seed" => o.seed = value()?.parse().map_err(|_| "--seed 需要整数")?,
-            "--run-ms" => o.run_ms = value()?.parse().map_err(|_| "--run-ms 需要整数")?,
-            "--commit" => o.commit = value()?,
-            "--mega" => o.mega = value()?.parse().map_err(|_| "--mega 需要整数")?,
-            "--vista" => o.vista = Some(value()?),
-            "--check-coverage" => o.check_only = true,
-            _ => return Err(format!("未知参数 {flag}\n{USAGE}")),
-        }
-    }
-    Ok(o)
-}
 
 fn cfg() -> StreamConfig {
     StreamConfig {
@@ -147,6 +110,7 @@ fn run() -> Result<bool, String> {
     let mut disks = vault::build(&mut game)?;
     let mut burners = plants::build(&mut game)?;
     let mut atoms = reactors::build(&mut game)?;
+    let mut station = nuclear::build(&mut game)?;
     let mut particles = mw_showcase::endgame::build(&mut game)?;
     let mut tower = mw_showcase::tower::build(&mut game)?;
     let mut resolver = mw_showcase::resolver::build(&mut game)?;
@@ -216,6 +180,7 @@ fn run() -> Result<bool, String> {
         .extend(drawer_hub::verify(&mut game, "读档后：")?);
     burners.lines.extend(plants::verify(&mut game)?);
     atoms.lines.extend(reactors::verify(&mut game)?);
+    station.lines.extend(nuclear::verify(&mut game)?);
     // 这两个分区都要推进游戏时间，放前面会改变冶炼分区核对时的炉况。
     router.lines.extend(routing::verify(&mut game)?);
     locked.lines.extend(mw_showcase::locks::verify(&mut game)?);
@@ -265,6 +230,7 @@ fn run() -> Result<bool, String> {
         disks,
         burners,
         atoms,
+        station,
         particles,
         tower,
         resolver,

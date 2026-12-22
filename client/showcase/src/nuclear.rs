@@ -1,0 +1,194 @@
+//! 核电站样板厂区：约十三万格、能走进去的整座厂区，八座裂变堆芯和十二台小汽轮机在厂房里发电。
+//!
+//! 造型在 `data/nuclear_plant.txt`，由 `tools/gen_nuclear_plant.py` 生成，不要手改。每行是一段
+//! 沿 x 的连续格：`y z 起点 长度 方块`，偏移相对 [`CENTER`]。两套大机组、水池和冷却塔目前只是外形，
+//! 汽轮机用完灌进去的蒸汽就停；堆芯的燃料棒满功率能烧两小时。
+
+use crate::ctx::{advance_ms, goto, put, revive, settle};
+use crate::plants::{block, buffered, off};
+use crate::port_tanks::pour;
+use crate::ZoneReport;
+use mw_play::VoxelGame;
+use mw_world::{BlockId, BlockPos};
+use std::collections::BTreeMap;
+
+const DATA: &str = include_str!("../data/nuclear_plant.txt");
+/// 厂区中央的地面格：在出生点正北，南大门朝着出生点。
+pub const CENTER: BlockPos = BlockPos {
+    x: 0,
+    y: 64,
+    z: -200,
+};
+
+const CORE: &str = "fission_core_controller_t3";
+const TURBINE: &str = "turbine_controller_t3";
+/// 样板里堆芯与汽轮机的数量，数据改动后对不上就说明造型脚本漏摆了。
+const CORES: usize = 8;
+const TURBINES: usize = 12;
+/// 堆芯朝北摆，汽轮机朝南摆，下面的偏移都相对控制器、按摆好的朝向写。
+const CORE_POWER: [([i32; 3], &str); 2] = [
+    ([-3, 0, 3], "port_energy_t3"),
+    ([3, 0, 3], "port_energy_t3"),
+];
+const TURBINE_POWER: [([i32; 3], &str); 2] = [
+    ([-1, 0, -3], "port_energy_t3"),
+    ([1, 0, -3], "port_energy_t3"),
+];
+const STEAM_IN: [i32; 3] = [0, 0, -5];
+const STEAM_ML: u32 = 1_500;
+/// 一个区块的边长：逐区块走过去再放，免得写进没载入的区块。
+const CHUNK: i32 = 16;
+
+/// 按区块归好的方块。
+type Chunks = BTreeMap<[i32; 3], Vec<(BlockPos, BlockId)>>;
+
+fn row(line: &str) -> Option<([i32; 4], &str)> {
+    let mut parts = line.split(' ');
+    let mut number = || parts.next()?.parse().ok();
+    let head = [number()?, number()?, number()?, number()?];
+    Some((head, parts.next()?))
+}
+
+/// 读出全部方块；同时记下两种控制器的位置。
+fn plan(game: &VoxelGame) -> Result<(Chunks, Vec<BlockPos>, Vec<BlockPos>), String> {
+    let (mut chunks, mut cores, mut turbines) = (Chunks::new(), Vec::new(), Vec::new());
+    let mut ids: BTreeMap<&str, BlockId> = BTreeMap::new();
+    for line in DATA.lines() {
+        let ([y, z, x, len], name) = row(line).ok_or(format!("核电站数据有坏行：{line}"))?;
+        let id = match ids.get(name) {
+            Some(id) => *id,
+            None => *ids.entry(name).or_insert(block(game, name)?),
+        };
+        for x in x..x + len {
+            let at = off(CENTER, [x, y, z]);
+            let key = [at.x, at.y, at.z].map(|v| v.div_euclid(CHUNK));
+            chunks.entry(key).or_default().push((at, id));
+            match name {
+                CORE => cores.push(at),
+                TURBINE => turbines.push(at),
+                _ => {}
+            }
+        }
+    }
+    Ok((chunks, cores, turbines))
+}
+
+/// 给一台汽轮机装铁叶轮、灌蒸汽。
+fn feed(game: &mut VoxelGame, at: BlockPos) -> Result<(), String> {
+    let ind = game.industry().ok_or("工业未装配")?;
+    let rotor = ind
+        .items()
+        .id("turbine_rotor_iron")
+        .ok_or("缺少物品 turbine_rotor_iron")?
+        .0;
+    ind.with_machine(at, |mach| mach.input.insert(rotor, 1))
+        .ok_or("汽轮机控制器不是机器")?;
+    pour(game, at, STEAM_IN, "steam", STEAM_ML)
+}
+
+/// 每座设备的发电缓冲（毫单位）：先堆芯后汽轮机。
+fn readings(game: &mut VoxelGame, cores: &[BlockPos], turbines: &[BlockPos]) -> Vec<u64> {
+    let mut out: Vec<u64> = cores
+        .iter()
+        .map(|&at| buffered(game, at, &CORE_POWER))
+        .collect();
+    out.extend(
+        turbines
+            .iter()
+            .map(|&at| buffered(game, at, &TURBINE_POWER)),
+    );
+    out
+}
+
+fn count_line(what: &str, good: usize, all: usize) -> String {
+    let mark = if good == all && all > 0 { "ok" } else { "FAIL" };
+    format!("{mark} {what} {good}/{all}")
+}
+
+/// 逐座走到跟前看控制器有没有换上运转外观：厂区比加载范围大，不能站在一处看全部。
+fn lit(game: &mut VoxelGame, what: &str, cores: &[BlockPos]) -> Result<String, String> {
+    let mut good = 0;
+    for &at in cores {
+        goto(game, at)?;
+        settle(game, 2);
+        let lines = crate::looks::check(game, &[("", at)]);
+        good += usize::from(lines.iter().all(|l| l.starts_with("ok")));
+    }
+    Ok(count_line(what, good, cores.len()))
+}
+
+/// 铺好整座厂区，灌汽后推进游戏时间。
+pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
+    let (chunks, cores, turbines) = plan(game)?;
+    let cells: usize = chunks.values().map(Vec::len).sum();
+    let mut report = ZoneReport {
+        id: "nuclear".into(),
+        center: [CENTER.x, CENTER.y + 1, CENTER.z + 82],
+        title: format!("核电站样板厂区，{cells} 格，坐标在南大门外；八座堆芯和十二台小汽轮机发电"),
+        lines: vec![
+            count_line("数据里的堆芯", cores.len(), CORES),
+            count_line("数据里的汽轮机", turbines.len(), TURBINES),
+        ],
+    };
+    for ([cx, cy, cz], blocks) in &chunks {
+        revive(game);
+        let middle = BlockPos::new(cx * CHUNK + 8, cy * CHUNK + 8, cz * CHUNK + 8);
+        if game.block(middle).is_none() {
+            goto(game, middle)?;
+        }
+        for &(at, id) in blocks {
+            put(game, at, id)?;
+        }
+    }
+    settle(game, 5);
+    for &at in cores.iter().chain(&turbines) {
+        goto(game, at)?;
+        settle(game, 2);
+    }
+    // 结构成形与口开容量发生在第一次推进里，灌料前先走一小段。
+    advance_ms(game, 200);
+    for &at in &turbines {
+        goto(game, at)?;
+        if let Err(e) = feed(game, at) {
+            report.lines.push(format!("FAIL {e}"));
+        }
+    }
+    advance_ms(game, 5_000);
+    let now = readings(game, &cores, &turbines);
+    let (atom, steam) = now.split_at(cores.len());
+    let live = |v: &[u64]| v.iter().filter(|n| **n > 0).count();
+    report.lines.extend([
+        count_line("在发电的堆芯", live(atom), cores.len()),
+        count_line("在发电的汽轮机", live(steam), turbines.len()),
+    ]);
+    report.lines.push(lit(game, "亮起运转外观的堆芯", &cores)?);
+    Ok(report)
+}
+
+/// 读档后堆芯要还在运转，存下的电要还在；汽轮机再灌一次蒸汽要能接着发。
+pub fn verify(game: &mut VoxelGame) -> Result<Vec<String>, String> {
+    let (_, cores, turbines) = plan(game)?;
+    for &at in cores.iter().chain(&turbines) {
+        goto(game, at)?;
+        settle(game, 2);
+    }
+    advance_ms(game, 200);
+    let before = readings(game, &cores, &turbines);
+    let mut lines = Vec::new();
+    for &at in &turbines {
+        if let Err(e) = feed(game, at) {
+            lines.push(format!("FAIL 读档后{e}"));
+        }
+    }
+    advance_ms(game, 5_000);
+    let after = readings(game, &cores, &turbines);
+    // 堆芯的缓冲可能早已充满，满了不再增加，只要存下的电没丢。
+    let kept = (0..cores.len()).filter(|&i| after[i] > 0 && after[i] >= before[i]);
+    let more = (cores.len()..after.len()).filter(|&i| after[i] > before[i]);
+    lines.extend([
+        count_line("读档后还有电的堆芯", kept.count(), cores.len()),
+        count_line("读档后继续发电的汽轮机", more.count(), turbines.len()),
+    ]);
+    lines.push(lit(game, "读档后亮起运转外观的堆芯", &cores)?);
+    Ok(lines)
+}

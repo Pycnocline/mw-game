@@ -9,7 +9,7 @@ pub fn render(commit: &str, zones: &[ZoneReport], pending: &[String]) -> String 
     let _ = writeln!(out, "# 展示测试世界\n");
     let _ = writeln!(
         out,
-        "构建提交：{commit}。超平坦，出生点在原点，各分区向东依次排开。\n"
+        "构建提交：{commit}。超平坦，出生点在原点，各分区向东依次排开，核电站样板厂区在出生点北面。\n"
     );
     let _ = writeln!(out, "| 分区 | 坐标 | 说明 |\n| --- | --- | --- |");
     for z in zones {
