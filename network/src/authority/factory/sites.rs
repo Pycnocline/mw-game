@@ -34,6 +34,7 @@ pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
         sites.watch_stock::<mw_packs::FarmDeviceView>(mw_packs::FARM_DEVICES_ID);
         sites.watch_stock::<mw_packs::FarmManagerView>(mw_packs::FARM_MANAGER_ID);
         sites.watch_stock::<mw_packs::GreenhouseView>(mw_packs::GREENHOUSE_STATION_ID);
+        sites.watch_stock::<mw_packs::CultureView>(mw_packs::LAB_ID);
         sites.watch_stock::<mw_packs::BrewView>(mw_packs::BREW_ID);
         sites.watch_stock::<mw_packs::DistillView>(mw_packs::DISTILL_ID);
         sites.watch_stock::<mw_packs::FurnaceView>(mw_packs::FURNACE_ID);

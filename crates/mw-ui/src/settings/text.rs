@@ -90,6 +90,7 @@ impl Settings {
             | Field::RenderScale
             | Field::Upscale
             | Field::UpscaleMethod
+            | Field::FrameGen
             | Field::Sharpness
             | Field::UiStyle
             | Field::UiBrightness => unreachable!("handled above"),

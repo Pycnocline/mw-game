@@ -1,7 +1,7 @@
 //! 生成的画面要比重复上一帧更接近真正的下一刻。没有能离屏渲染的设备时自动跳过。
 use glam::Vec3;
+use mw_graphics::framegen::Extrapolator;
 use mw_graphics::{Quality, Renderer};
-use mw_lab_framegen::Extrapolator;
 use mw_scene::scene::{Cube, Frame};
 use std::path::{Path, PathBuf};
 

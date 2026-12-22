@@ -530,6 +530,22 @@
    "max_stack": 64,
    "color": 8026746,
    "icon": "cable"
+  },
+  {
+   "key": "conveyor",
+   "name": "传送带",
+   "category": "block",
+   "max_stack": 64,
+   "color": 5921370,
+   "icon": "cable"
+  },
+  {
+   "key": "robot_arm",
+   "name": "机械臂",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11897930,
+   "icon": "cable"
   }
  ]
 }

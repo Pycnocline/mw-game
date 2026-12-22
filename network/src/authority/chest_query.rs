@@ -125,6 +125,12 @@ pub(super) fn answer(
     ticket: &[u8; 32],
     pos: [i32; 3],
 ) -> Result<ChestSnapshot> {
+    let [x, y, z] = pos;
+    if mw_fleet::pocketed(mw_world::BlockPos::new(x, y, z)).is_some() {
+        let (player, _) = st.grants.authorize_any(ticket).context("no access")?;
+        super::exec_pocket::within(st, player, pos)?;
+        return st.chests.query(pos, st.world.now_ms());
+    }
     let (player, _) = st
         .grants
         .authorize(ticket, super::command::chunk_of_block(&pos))

@@ -33,9 +33,11 @@ impl Industry {
         self.covers
             .rebuild_tanks(world, &self.shop.factory, containers.tanks());
         self.run_inline(world, containers, events);
+        let belts = self.run_conveyor(world, containers, events);
         let mut back = self
             .pipes
             .rebuild(world, conduits, &self.shop.factory, containers);
+        back.extend(belts);
         self.buffers
             .refresh(world, events, &self.shop.factory, containers);
         back.extend(
@@ -66,9 +68,11 @@ impl Industry {
         self.covers.rebuild(world, &self.shop.factory, chests);
         self.covers.rebuild_tanks(world, &self.shop.factory, tanks);
         self.run_inline(world, chests, events);
+        let belts = self.run_conveyor(world, chests, events);
         let mut back = self
             .pipes
             .rebuild_with_chests(world, conduits, &self.shop.factory, chests);
+        back.extend(belts);
         self.buffers
             .refresh(world, events, &self.shop.factory, chests);
         back.extend(self.fluid_pipes.rebuild_with_tanks(
@@ -101,7 +105,10 @@ impl Industry {
 
     /// 管里所有在途货现在的位置，画面读。
     pub fn pipe_cargo(&self) -> Vec<mw_mod_logistics::site::CargoPlace> {
-        self.pipes.cargo_places(self.shop.factory.plant.now_ms())
+        let now = self.shop.factory.plant.now_ms();
+        let mut cargo = self.pipes.cargo_places(now);
+        cargo.extend(self.conveyor.cargo_places(now));
+        cargo
     }
 
     /// 管线状态，测试和界面读。

@@ -65,9 +65,7 @@ impl VoxelGame {
         let ctx = self.placement_ctx(hit, &out.camera);
         let block = self.registry.placement(block, &ctx);
         let yard = self.dim.spaces.yard.as_ref();
-        // 箱子、熔炉这些联机时还不能放到车上。
-        let shut = |b| self.registry.def(b).is_some_and(|d| !d.usable);
-        if !yard.is_some_and(|y| y.takes(&*self.registry, block)) || !shut(block) {
+        if !yard.is_some_and(|y| y.takes(&*self.registry, block)) {
             return false;
         }
         let Some(face) = face_of(hit.normal) else {

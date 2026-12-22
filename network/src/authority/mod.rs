@@ -76,6 +76,7 @@ mod exec_inv;
 mod exec_kill;
 mod exec_life;
 mod exec_place;
+mod exec_pocket;
 mod exec_respawn;
 mod exec_srv;
 mod exec_throw;

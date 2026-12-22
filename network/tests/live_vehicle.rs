@@ -2,12 +2,11 @@
 
 use anyhow::{anyhow, Context, Result};
 use mw_network::{authority::VehicleAsk, identity::Identity, Mode};
-use mw_session::OpId;
 
 mod garage;
 #[allow(dead_code)]
 mod support;
-use garage::{car, make_save, planks_on_disk, Me, CORE, FLOOR};
+use garage::{car, held, make_save, planks_on_disk, Me, CORE, FLOOR};
 use support::death::crash;
 
 #[tokio::test]
@@ -74,19 +73,6 @@ async fn a_car_is_driven_parked_and_survives_a_crash() -> Result<()> {
     Ok(())
 }
 
-/// 背包里还有几件这种东西。
-async fn held(me: &Me, item: &str) -> Result<u32> {
-    let (_, snap) = me.up.client.fetch_inventory(Mode::Tcp).await?;
-    let mut catalog = mw_items::Catalog::default();
-    mw_sandbox::append_items(&mut catalog).map_err(|e| anyhow!("{e:?}"))?;
-    mw_packs::vehicle::append_items(&mut catalog).map_err(|e| anyhow!("{e:?}"))?;
-    let items = catalog.build().map_err(|e| anyhow!("{e:?}"))?.0;
-    let id = items.id(item).ok_or_else(|| anyhow!("item {item}"))?;
-    let inv = mw_player_store::decode_inv(&items, &snap.data)?;
-    let mine = inv.inv.slots().iter().flatten().filter(|s| s.item == id);
-    Ok(mine.map(|s| s.count).sum())
-}
-
 #[tokio::test]
 async fn a_kit_is_spent_once_and_the_truck_survives_a_crash() -> Result<()> {
     const KIT: &str = "vehicle_kit_truck";
@@ -98,13 +84,7 @@ async fn a_kit_is_spent_once_and_the_truck_survives_a_crash() -> Result<()> {
     // 空着手放不了。
     let north = [10, FLOOR + 1, 5];
     assert!(me.send(4, 0, north).await.is_err());
-    me.op += 1;
-    let give = format!("/give {KIT} 1");
-    let op = OpId(me.op);
-    me.up
-        .client
-        .submit_server_command(Mode::Tcp, op, &give)
-        .await?;
+    me.give(KIT, 1).await?;
     assert_eq!(held(&me, KIT).await?, 1);
     // 抬到最高也还撞着场地上的小车：不扣物品。
     assert!(me.send(4, 0, [10, FLOOR - 1, 11]).await.is_err());

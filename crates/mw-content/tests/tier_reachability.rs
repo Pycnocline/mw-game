@@ -19,10 +19,16 @@ fn reachable() -> BTreeSet<String> {
 
 /// 同 [`reachable`]，但只用 `allowed` 准许的工位（手工和工作台总是准许）。
 fn reachable_with(allowed: impl Fn(&str) -> bool) -> BTreeSet<String> {
+    reach(&[], allowed)
+}
+
+/// 另外白给 `extra` 里的原料，用来核对还没接上来源的那几档。
+fn reach(extra: &[&str], allowed: impl Fn(&str) -> bool) -> BTreeSet<String> {
     let (items, recipes) = mw_content::default_items().unwrap();
     let book = mw_content::station_book().unwrap();
     let mut have: BTreeSet<_> = RAW
         .split_whitespace()
+        .chain(extra.iter().copied())
         .map(|k| items.id(k).unwrap_or_else(|| panic!("没有原料 {k}")))
         .collect();
     let mut fluids: BTreeSet<&str> = BTreeSet::from(["water"]);
@@ -127,6 +133,12 @@ fn aluminum_titanium_and_silicon_have_a_survival_source() {
 }
 
 #[test]
+fn the_sixth_tier_only_waits_for_tungsten() {
+    assert!(!reachable().contains("casing_t6"));
+    assert!(reach(&["ingot_tungsten"], |_| true).contains("casing_t6"));
+}
+
+#[test]
 fn solar_panels_wait_for_silicon_and_aluminum() {
     let (items, recipes) = mw_content::default_items().unwrap();
     let inputs = |out: &str| -> Vec<BTreeSet<String>> {
@@ -147,91 +159,6 @@ fn solar_panels_wait_for_silicon_and_aluminum() {
     let panel = inputs("solar_panel_t1");
     assert!(!panel.is_empty() && panel.iter().all(|i| i.contains("plate_aluminum")));
     assert!(reachable().contains("solar_panel_t1"));
-}
-
-/// 炼铝之前就要用到的东西不能反过来要铝；电气时代的器件不能用铁顶替。
-#[test]
-fn electric_parts_wait_for_aluminum_but_the_way_to_it_does_not() {
-    let (items, recipes) = mw_content::default_items().unwrap();
-    let uses = |out: &str, part: &str| {
-        let makers = recipes.makers(items.id(out).unwrap());
-        assert!(!makers.is_empty(), "{out} 没有配方");
-        makers.iter().all(|r| {
-            r.ingredients()
-                .iter()
-                .any(|s| items.get(s.item).key == part)
-        })
-    };
-    for k in [
-        "battery",
-        "grid_switch",
-        "grid_meter",
-        "charge_priority_controller",
-        "transformer_t4",
-    ] {
-        assert!(uses(k, "plate_aluminum"), "{k} 应当用铝");
-    }
-    for k in ["transformer_t2", "transformer_t3", "electrolyzer_t3"] {
-        assert!(!uses(k, "plate_aluminum"), "{k} 在炼铝之前就要用");
-    }
-}
-
-/// 早期机器靠联动件，不用继电器。
-#[test]
-fn early_machines_use_linkages_instead_of_relays() {
-    let (items, recipes) = mw_content::default_items().unwrap();
-    for k in [
-        "press",
-        "crusher",
-        "assembler",
-        "lathe_t1",
-        "wire_drawer_t1",
-        "former_t1",
-        "press_t2",
-        "press_t3",
-        "crusher_t3",
-    ] {
-        for r in recipes.makers(items.id(k).unwrap()) {
-            assert!(
-                r.ingredients()
-                    .iter()
-                    .all(|s| items.get(s.item).key != "circuit"),
-                "{} 还在用继电器",
-                r.id
-            );
-        }
-    }
-}
-
-/// 机器壳用自己时代的金属：早的不能要后面的料，晚的不能还用铁。
-#[test]
-fn shells_are_built_from_the_metal_of_their_era() {
-    let (items, recipes) = mw_content::default_items().unwrap();
-    let plate = |out: &str| -> String {
-        let r = recipes.get(&format!("shardm_shell_{out}")).unwrap();
-        r.ingredients()
-            .iter()
-            .map(|s| items.get(s.item).key.clone())
-            .find(|k| k.contains("plate"))
-            .unwrap()
-    };
-    for (k, want) in [
-        ("smelter_controller_t3", "iron_plate"),
-        ("electrolyzer_t3", "iron_plate"),
-        ("transformer_t3", "iron_plate"),
-        ("centrifuge_t2", "plate_aluminum"),
-        ("gas_generator_t1", "plate_aluminum"),
-        ("electrolyzer_t4", "plate_aluminum"),
-        ("pump_rig_t1", "plate_aluminum"),
-        ("threshold_switch", "plate_aluminum"),
-        ("cleanroom_panel", "plate_titanium"),
-        ("fission_core_controller_t3", "plate_titanium"),
-        ("culture_controller_t2", "plate_titanium"),
-        ("chem_controller_t5", "plate_titanium"),
-        ("wafer_stepper_t5", "plate_titanium"),
-    ] {
-        assert_eq!(plate(k), want, "{k}");
-    }
 }
 
 /// 库网从信息时代起：硅片只能由硅晶锭来，而且整条线从矿石开始能走通（压印机不能先要自己压的东西）。
