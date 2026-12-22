@@ -62,7 +62,8 @@ fn run() -> Result<bool, String> {
     for id in &cov.stale {
         println!("FAIL pending.txt 里的 {id} 已有分区或已不存在，请删掉这一行");
     }
-    if o.check_only || !cov.ok() {
+    // 覆盖缺口不挡生成：世界照常产出，最后仍以非零状态退出。
+    if o.check_only {
         return Ok(cov.ok());
     }
     let out = o.out.ok_or(USAGE)?;
@@ -254,7 +255,7 @@ fn run() -> Result<bool, String> {
     for l in zones.iter().flat_map(|z| &z.lines) {
         println!("{l}");
     }
-    Ok(!zones.iter().any(|z| z.failed()))
+    Ok(cov.ok() && !zones.iter().any(|z| z.failed()))
 }
 
 fn main() -> ExitCode {
