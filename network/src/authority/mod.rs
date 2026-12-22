@@ -181,7 +181,7 @@ pub use command::{AuthorityCommand, CommandReceipt, LOOK_NONE};
 pub(crate) use death_query::DEATH_REQUEST;
 pub use death_query::{DeathNotice, DEATH_NOTICE_LEN};
 pub(crate) use decks_query::DECKS_REQUEST;
-pub use decks_query::{DeckList, MAX_DECK_BYTES};
+pub use decks_query::{DeckChange, DeckList, DeckPatch, DeckRing, MAX_DECK_BYTES};
 pub use face_codec::{decode_faces, encode_faces, MAX_FACES};
 pub use factory_query::MachineSnapshot;
 pub(crate) use factory_query::FACTORY_REQUEST;

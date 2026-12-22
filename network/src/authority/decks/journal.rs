@@ -12,7 +12,7 @@ use mw_runtime::RawCmd;
 use mw_save::{Reader, Writer};
 use mw_session::{Digest, OpId, PlayerId};
 use mw_space_store::SpaceKey;
-use mw_world::{BlockId, BlockPos};
+use mw_world::{BlockId, BlockPos, BlockRegistry};
 
 /// 日志与存档里的域名。域里只有一个 `u64` 修订，方块在附着空间自己的域里。
 pub(in crate::authority) const DECKS_DOMAIN: &str = "authority-decks";
@@ -26,6 +26,8 @@ pub(super) enum Delta {
     Set(SpaceKey, Vec<(BlockPos, BlockId)>),
     /// 没了。
     Remove(SpaceKey),
+    /// 一座大环第一次被改，附它的摆放；铺面照规则重算。
+    Ring(SpaceKey, Vec<u8>),
 }
 
 fn put_cells(w: &mut Writer, cells: &[(BlockPos, BlockId)]) {
@@ -61,6 +63,9 @@ pub(super) fn encode_deltas(deltas: &[Delta]) -> Vec<u8> {
             Delta::Remove(key) => {
                 w.u8(2).u32(key.0);
             }
+            Delta::Ring(key, note) => {
+                w.u8(3).u32(key.0).bytes(note);
+            }
         }
     }
     w.finish()
@@ -78,6 +83,7 @@ pub(super) fn decode_deltas(bytes: &[u8]) -> Result<Vec<Delta>, String> {
             }
             1 => Delta::Set(key, read_cells(&mut r)?),
             2 => Delta::Remove(key),
+            3 => Delta::Ring(key, r.bytes()?.to_vec()),
             _ => return Err("载具变化的种类不认识".into()),
         });
     }
@@ -161,9 +167,10 @@ pub(in crate::authority) fn redo(
     let (_, dim) = split_qualified(name)?;
     let deltas = decode_deltas(bytes).map_err(|e| anyhow!("vehicles: {e}"))?;
     st.in_dim(&dim, |st| {
+        let blocks = crate::save_read::block_registry(st.block_names.iter().map(String::as_str))?;
         let decks = &mut st.decks;
         ensure!(decks.rev + 1 == post, "vehicle replay out of order");
-        decks.apply(deltas);
+        decks.apply(deltas, &blocks)?;
         decks.rev = post;
         Ok(())
     })?
@@ -176,7 +183,7 @@ pub(in crate::authority) fn current_rev(st: &mut AuthorityState, name: &str) -> 
 }
 
 impl Decks {
-    fn apply(&mut self, deltas: Vec<Delta>) {
+    pub(super) fn apply(&mut self, deltas: Vec<Delta>, blocks: &dyn BlockRegistry) -> Result<()> {
         for d in deltas {
             match d {
                 Delta::Put(key, note, cells) => self.spaces.restore(key, &cells, note),
@@ -185,14 +192,19 @@ impl Decks {
                         for (at, block) in cells {
                             space.set(at, block);
                         }
+                        if space.wrap().is_some() {
+                            space.take_changes();
+                        }
                     }
                 }
                 Delta::Remove(key) => {
                     self.spaces.remove(key);
                 }
+                Delta::Ring(key, note) => self.replay_ring(key, note, blocks)?,
             }
         }
         self.forget_yard();
+        Ok(())
     }
 }
 
@@ -207,6 +219,7 @@ mod tests {
             Delta::Put(SpaceKey(4), b"note".to_vec(), vec![(at, BlockId(9))]),
             Delta::Set(SpaceKey(4), vec![(at, BlockId(0))]),
             Delta::Remove(SpaceKey(2)),
+            Delta::Ring(SpaceKey(7), b"ring".to_vec()),
         ];
         let bytes = encode_deltas(&deltas);
         assert_eq!(decode_deltas(&bytes).unwrap(), deltas);

@@ -14,6 +14,8 @@ pub(super) struct LocalTerrain {
     table: Arc<BlockTable>,
     chunks: BTreeMap<ChunkPos, Chunk>,
     revs: BTreeMap<[i32; 3], u64>,
+    /// 在大环上，用环上的挖掘规则。
+    ring: bool,
     /// 这次放置改接到哪一格、放哪个方块。
     pub(super) joined: Option<(BlockPos, BlockId)>,
 }
@@ -25,6 +27,7 @@ impl LocalTerrain {
             table: table.clone(),
             chunks: BTreeMap::new(),
             revs: BTreeMap::new(),
+            ring: false,
             joined: None,
         }
     }
@@ -37,6 +40,7 @@ impl LocalTerrain {
         hi: [i32; 3],
     ) -> Self {
         let mut out = Self::empty(table);
+        out.ring = space.wrap().is_some();
         let [xs, ys, zs] = [0, 1, 2].map(|i| lo[i]..=hi[i]);
         for x in xs {
             for y in ys.clone() {
@@ -100,7 +104,11 @@ impl TerrainRead for LocalTerrain {
     }
 
     fn break_spec(&self, block: BlockId) -> Option<BreakSpec> {
-        self.table.spec(block)
+        if self.ring {
+            self.table.ring_spec(block)
+        } else {
+            self.table.spec(block)
+        }
     }
 
     fn solid(&self, pos: BlockPos) -> bool {

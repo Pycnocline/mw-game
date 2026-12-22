@@ -64,6 +64,7 @@ impl Playback {
 
     /// 全部忘掉，连同车队和空间里的那些。断线和换维度时用。
     pub fn clear(&mut self, fleet: &mut Fleet, spaces: &mut Spaces) {
+        self.unguess(spaces);
         for key in std::mem::take(&mut self.tracks).into_keys() {
             fleet.berths.remove(&key);
             spaces.remove(key);

@@ -84,8 +84,16 @@ impl Play {
                         self.push_notice(tr_args("desk.net.chest_failed", &[("error", &e)]));
                     }
                 }
-                SessionEvent::DeckBlocks { space, blocks } => {
-                    if let Err(e) = self.game.apply_remote_deck_blocks(space, &blocks) {
+                SessionEvent::DeckBlocks { space, change } => {
+                    let done = match &change {
+                        mw_net::DeckChange::Whole(all) => {
+                            self.game.apply_remote_deck_blocks(space, all)
+                        }
+                        mw_net::DeckChange::Cells(cells) => {
+                            self.game.apply_remote_deck_cells(space, cells)
+                        }
+                    };
+                    if let Err(e) = done {
                         eprintln!("{space} 号环的方块读不出：{e}");
                     }
                 }
@@ -93,7 +101,7 @@ impl Play {
                     let decks = mw_play::RemoteDecks {
                         now_ms: list.now_ms,
                         received,
-                        rings: list.rings,
+                        rings: list.rings.into_iter().map(|r| (r.key, r.note)).collect(),
                         forges: list.forges,
                     };
                     if let Err(e) = self.game.apply_remote_decks(&decks) {

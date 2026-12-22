@@ -90,12 +90,12 @@ pub enum SessionEvent {
     Motions(Vec<([i32; 3], mw_network::authority::Motion)>),
     /// 玩家附近管里的货、机器进出面和厂房搬运车，每次都是完整的一份。
     PipeCargo(mw_network::authority::WorkshopMarks),
-    /// 一座会动的大环的全部方块，先于第一次提到它的 [`Self::Decks`] 到达。
+    /// 一座会动的大环的方块：第一次是全部，先于提到它的 [`Self::Decks`] 到达；以后只有变了的。
     DeckBlocks {
         /// 环的编号，当前维度内唯一。
         space: u32,
-        /// `mw_space_store::Space::pack` 的结果。
-        blocks: Vec<u8>,
+        /// 整份或一部分。
+        change: mw_network::authority::DeckChange,
     },
     /// 附近的大环和成形的熔星炉，每次都是完整的一份。
     Decks {

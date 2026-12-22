@@ -69,6 +69,12 @@ impl Space {
         }
     }
 
+    /// 一个还没登记的首尾相接的空间，之后用 [`crate::Spaces::put`] 放进表里。
+    #[must_use]
+    pub fn looped(wrap: Wrap) -> Self {
+        Self::new(Some(wrap))
+    }
+
     /// 首尾相接的尺寸，普通空间为 `None`。
     #[must_use]
     pub fn wrap(&self) -> Option<Wrap> {

@@ -1939,6 +1939,7 @@ dependencies = [
  "mw-runtime",
  "mw-save",
  "mw-scene",
+ "mw-space-store",
  "mw-stream",
  "mw-telemetry",
  "mw-trials",

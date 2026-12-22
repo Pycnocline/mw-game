@@ -79,6 +79,7 @@ mw-network = { path = "../../network", default-features = false, features = ["fa
 tempfile = "3"
 tokio = { version = "1", features = ["rt-multi-thread"] }
 mw-rehearsal = { path = "../../crates/mw-rehearsal" }
+mw-space-store = { path = "../../crates/mw-space-store" }
 # 启动规模压测示例（examples/startup_scale）用。
 wgpu = "29.0.4"
 pollster = "0.4"

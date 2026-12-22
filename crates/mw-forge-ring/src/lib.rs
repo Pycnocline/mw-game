@@ -14,7 +14,7 @@ use mw_space_walk::Ring;
 use mw_structure::star_forge_blueprint::STAR_FORGE_CORE;
 pub use mw_structure::star_forge_blueprint::STAR_FORGE_ID;
 pub use mw_structure::Facing;
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Shape};
 
 /// 转一圈多少秒。中线约每秒 2 格，从静止的登环桥上踏得上去。
 pub const LAP_SECONDS: f64 = 240.0;
@@ -75,6 +75,18 @@ pub fn furnish(space: &mut Space, registry: &dyn BlockRegistry) -> Result<(), St
         space.set(at, block);
     }
     Ok(())
+}
+
+/// 这种方块能不能放在环上：会流、会落、要后台运转的，以及多盒子模型（机器、管线）都还不行。
+#[must_use]
+pub fn takes(registry: &dyn BlockRegistry, block: BlockId) -> bool {
+    registry.def(block).is_some_and(|d| {
+        !d.usable
+            && !d.liquid
+            && !d.falling
+            && d.fluid.is_none()
+            && !matches!(d.shape, Shape::Parts(_))
+    })
 }
 
 /// 大环属于哪座熔星炉，附加在大环的数据后面。

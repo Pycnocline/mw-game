@@ -87,7 +87,7 @@ pub enum SessionCmd {
         /// 出发时核心的坐标，或放下整车的位置。
         pos: [i32; 3],
     },
-    /// 站在载具上挖一格或放一格。见 [`AuthorityCommand::Deck`]。
+    /// 站在载具或大环上挖一格或放一格。见 [`AuthorityCommand::Deck`]。
     Deck(mw_network::authority::DeckEdit),
     /// 指挥台上的工程命令。见 [`AuthorityCommand::Crew`]。
     Crew {

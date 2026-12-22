@@ -1,12 +1,12 @@
-//! 在载具上挖一格、放一格，人站在甲板上或站在旁边的地上都行。
+//! 在载具或大环上挖一格、放一格。载具可以站在甲板上或旁边的地上改，大环得站在上面。
 //!
-//! 触达、视线、工具、掉落入包和扣料都走和地面同一份基础规则（`run_base`），只是把载具自己的格子
-//! 当成地形、把人换到载具的坐标里。人在地上时，地形另外再挡一次视线。方块和背包的变化写进同一条日志。
+//! 触达、视线、工具、掉落入包和扣料都走和地面同一份基础规则（`run_base`），只是把那里自己的格子
+//! 当成地形、把人换到那里的坐标里。人在地上时，地形另外再挡一次视线。方块和背包的变化写进同一条日志。
 
 use super::act_terrain::LocalTerrain;
 use super::act_views::DropsSnap;
 use super::command::{AuthorityCommand, CommandReceipt};
-use super::decks::carries;
+use super::decks::{carries, editable, near};
 use super::exec_blocks::inside;
 use super::state::AuthorityState;
 use super::terrain::bulk::ChunkEdits;
@@ -75,25 +75,34 @@ fn apply(
     let key = SpaceKey(space);
     st.decks.ready(&st.block_names)?;
     let aboard = st.aboard(player).filter(|a| a.space == space);
+    let ring = st.decks.ring(key).is_some();
     let world = st.player_position(player).context("player missing")?;
     let feet = match aboard {
         Some(a) => a.feet,
+        None if ring => bail!("要站在上面才能改它"),
         None => beside(st, key, world)?,
     };
+    let pos = if ring { near(pos, feet) } else { pos };
     let foot = feet.map(|v| v.floor() as i32);
-    let near = (0..3).all(|i| foot[i].abs_diff(pos[i]) <= FAR as u32);
-    ensure!(near, "太远了");
-    let spot = st
-        .decks
-        .craft_point(key, pos.map(|v| f64::from(v) + 0.5))
-        .context("没有这辆载具")?;
+    let close = (0..3).all(|i| foot[i].abs_diff(pos[i]) <= FAR as u32);
+    ensure!(close, "太远了");
+    let mid = pos.map(|v| f64::from(v) + 0.5);
+    let spot = if ring {
+        st.decks.ring_point(key, mid, st.world.now_ms())
+    } else {
+        st.decks.craft_point(key, mid)
+    };
+    let spot = spot.context("没有这辆载具")?;
     let chunk = BlockPos::new(spot[0], spot[1], spot[2]).chunk();
     ensure!(st.grants.may_edit(player, chunk), "这里不许改动");
 
     if aboard.is_none() {
         in_sight(st, world, spot)?;
     }
-    let (_, cells) = st.decks.craft(key).context("没有这辆载具")?;
+    let cells = match st.decks.ring(key) {
+        Some((_, space)) => space,
+        None => st.decks.craft(key).context("没有这辆载具")?.1,
+    };
     let lo = [0, 1, 2].map(|i| pos[i].min(foot[i]) - MARGIN);
     let hi = [0, 1, 2].map(|i| pos[i].max(foot[i] + 2) + MARGIN);
     let terrain = LocalTerrain::of_space(cells, &st.block_table, lo, hi);
@@ -134,16 +143,27 @@ fn apply(
     let mut boxes = stages.containers.shifted(pouch);
     let sets: Vec<_> = stages.terrain.iter().collect();
     let [(at, block)] = sets[..] else {
-        bail!("这种方块还不能在车上改");
+        bail!("这种方块还不能在这上面改");
     };
     let at = BlockPos::new(at[0], at[1], at[2]);
+    ensure!(!ring || editable(at), "环的边缘和骨架不能改");
     if put.is_some() {
         st.gate_charges(player, &sets)?;
-        check_put(st, key, at, block, (player, feet))?;
+        if ring {
+            check_ring_put(st, key, at, block)?;
+        } else {
+            check_put(st, key, at, block, (player, feet))?;
+        }
         let new = [(pouch([at.x, at.y, at.z]), block)];
         st.chests.create_placed(&st.block_table, &new, &mut boxes)?;
     }
-    let out = change(st, key, at, block)?;
+    let out = if ring {
+        let blocks = st.physics_blocks()?;
+        st.decks.set_on_ring(key, at, block, &*blocks)?;
+        Outcome::default()
+    } else {
+        change(st, key, at, block)?
+    };
     let (rest, spilt) = st.cargo_after(&out);
     boxes.absorb(rest);
     let receipt = super::exec_fleet::receipt(st, spot);
@@ -156,6 +176,25 @@ fn apply(
     st.spill(&out.lost)?;
     st.spill_cargo(spilt)?;
     Ok(receipt)
+}
+
+/// 能不能把 `block` 放在大环的 `at`：不收要后台运转的方块，不能压着人，下面要站得住。
+fn check_ring_put(
+    st: &mut AuthorityState,
+    key: SpaceKey,
+    at: BlockPos,
+    block: BlockId,
+) -> Result<()> {
+    let blocks = st.physics_blocks()?;
+    let (_, space) = st.decks.ring(key).context("没有这座环")?;
+    ensure!(st.block_table.ring_takes(block), "这种方块还不能放在环上");
+    ensure!(can_stand(space, &*blocks, at, block), "这里放不稳");
+    let crowded = st.riders(key.0).into_iter().any(|(who, feet)| {
+        let [x, y, z] = near([at.x, at.y, at.z], feet);
+        inside(&[(who, feet)], BlockPos::new(x, y, z)) > 0
+    });
+    ensure!(!blocks.is_solid(block) || !crowded, "有人站在这里");
+    Ok(())
 }
 
 /// 站在主世界 `world` 的人在载具坐标里的脚底。眼睛的位置要对，所以先换眼睛再减去眼高。

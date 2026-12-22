@@ -1223,7 +1223,6 @@ play.container.take_first = 背包空间不足或容器不可用，请先取出�
 play.vehicle.unknown = 没有这种载具
 play.vehicle.no_room = 北边没有足够的空地
 play.vehicle.offline = 联机时不能用命令搭载具
-play.vehicle.no_edit_online = 联机时还不能在这上面挖放
 play.vehicle.bag_full = 背包先腾出空位：里面有不能掉在地上的东西
 play.space.not_yet = 这里暂时只能放不用运转的普通方块
 play.look.drop_count = 数量 {count}

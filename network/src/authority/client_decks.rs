@@ -1,6 +1,6 @@
 //! 客户端取附近会动的结构（`MWY1`）。
 use super::client::LiveClient;
-use super::decks_query::{request_bytes, DeckList, MAX_DECK_BYTES};
+use super::decks_query::{request_bytes, DeckList, DeckPatch, MAX_DECK_BYTES};
 use crate::{limits::REQUEST_DEADLINE, Mode};
 use anyhow::{Context, Result};
 use tokio::io::{AsyncRead, AsyncReadExt};
@@ -15,7 +15,7 @@ async fn read_all(reader: impl AsyncRead + Unpin) -> Result<Vec<u8>> {
 }
 
 impl LiveClient {
-    async fn deck_bytes(&self, mode: Mode, key: Option<u32>) -> Result<Vec<u8>> {
+    async fn deck_bytes(&self, mode: Mode, key: Option<(u32, u64)>) -> Result<Vec<u8>> {
         let req = request_bytes(&self.ticket, key);
         let (_, reply) = self.session.request(mode, &req).await?;
         timeout(REQUEST_DEADLINE, read_all(reply))
@@ -28,8 +28,8 @@ impl LiveClient {
         DeckList::decode(&self.deck_bytes(mode, None).await?)
     }
 
-    /// 一座大环的全部方块，用 `mw_space_store::Space::unpack` 解开。
-    pub async fn fetch_deck_blocks(&self, mode: Mode, key: u32) -> Result<Vec<u8>> {
-        self.deck_bytes(mode, Some(key)).await
+    /// 一座大环的方块。`since` 是手里那份的修订，没有为 0。
+    pub async fn fetch_deck_blocks(&self, mode: Mode, key: u32, since: u64) -> Result<DeckPatch> {
+        DeckPatch::decode(&self.deck_bytes(mode, Some((key, since))).await?)
     }
 }
