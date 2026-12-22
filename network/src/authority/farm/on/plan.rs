@@ -12,7 +12,7 @@ use mw_actions::base::{BaseStages, BaseViews};
 use mw_actions::reach::{check_aim, Sight};
 use mw_actions::Outcome;
 use mw_mod_farm::host::{crop_stage_of, stage_block_name, use_kind, Env, UseKind};
-use mw_mod_farm::host::{FARMLAND_BLOCK, PRODUCE_WHEAT, SEED_WHEAT};
+use mw_mod_farm::host::{COMPOST, FARMLAND_BLOCK, PRODUCE_WHEAT, SEED_WHEAT};
 use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerStage};
 use mw_runtime::action::{Domain, Ledger, ResKey};
 use mw_session::PlayerId;
@@ -189,6 +189,23 @@ pub(in crate::authority) fn plan_use(
             stages.player = player_stage(views, player, ops)?;
             draft.plant_sapling(bp(above), now);
             set(&mut stages, above, block as u32);
+        }
+        UseKind::Feed => {
+            let down = if crop_stage_of(&name).is_some() { 1 } else { 0 };
+            let ground = bp([pos[0], pos[1] - down, pos[2]]);
+            draft.refresh(&grid, env, ground, now);
+            if !draft.feed(ground, now) {
+                return Ok(None);
+            }
+            let ops = if creative {
+                Vec::new()
+            } else {
+                vec![Op::Take {
+                    key: key(COMPOST),
+                    count: 1,
+                }]
+            };
+            stages.player = player_stage(views, player, ops)?;
         }
         UseKind::Harvest => {
             let below = [pos[0], pos[1] - 1, pos[2]];

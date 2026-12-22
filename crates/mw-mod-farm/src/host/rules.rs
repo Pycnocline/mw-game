@@ -2,10 +2,8 @@
 //! 宿主只负责把结果写回自己的世界：方块、掉落与背包。这里不碰世界的写入。
 
 use super::book::WaterBook;
-use super::data::{
-    cell_arg, crop_stage_of, FARMLAND_BLOCK, PRODUCE_WHEAT, SEED_WHEAT, WHEAT_CROP_JSON, WOODEN_HOE,
-};
-use super::sapling::{sapling_for_item, Saplings};
+use super::data::{cell_arg, PRODUCE_WHEAT, WHEAT_CROP_JSON};
+use super::sapling::Saplings;
 use super::save::{decode, encode};
 use super::site::{block_of, pos_of, SharedSite};
 use super::water::{source_changed, water_changes, Grid, WaterChanges};
@@ -25,36 +23,6 @@ pub struct Env<'a> {
     pub weather: &'a WeatherRegistry,
     /// 当前环境。
     pub view: &'a EnvironmentView,
-}
-
-/// 手持物与目标方块决定的交互种类。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum UseKind {
-    /// 木锄点泥土或草地：开垦成耕地。
-    Till,
-    /// 小麦种子点耕地：种下，上方须为空气。
-    Plant,
-    /// 点作物方块：收获。
-    Harvest,
-    /// 树苗点泥土或草地：种在上方。
-    PlantSapling(&'static str),
-}
-
-/// 按目标方块名与手持物键名分类交互，不查农田状态。
-pub fn use_kind(block: &str, held: Option<&str>) -> Option<UseKind> {
-    let soil = matches!(block, "base:dirt" | "base:grass" | "base:topsoil_loam");
-    if let Some(sapling) = held.and_then(sapling_for_item).filter(|_| soil) {
-        return Some(UseKind::PlantSapling(sapling));
-    }
-    if matches!(block, "base:dirt" | "base:grass") && held == Some(WOODEN_HOE) {
-        Some(UseKind::Till)
-    } else if block == FARMLAND_BLOCK && held == Some(SEED_WHEAT) {
-        Some(UseKind::Plant)
-    } else if crop_stage_of(block).is_some() {
-        Some(UseKind::Harvest)
-    } else {
-        None
-    }
 }
 
 /// 拆除作物方块的掉落。
@@ -255,6 +223,14 @@ impl FarmHost {
             let _ = self.farm.run(now, &format!("take {PRODUCE_WHEAT} {stock}"));
         }
         Some((stock as u32).max(1))
+    }
+
+    /// 堆肥：种着作物且养分不满时补四分之一。返回是否用掉了一份。
+    pub fn feed(&mut self, pos: BlockPos, now: u64) -> bool {
+        let hungry = self
+            .cell(pos)
+            .is_some_and(|c| c.state.is_some() && c.nutrient < 100);
+        hungry && self.run(now, format!("feed {}", cell_arg(pos)))
     }
 
     /// 拆除作物方块（阶段 `stage` 来自方块名）：清除植株，成熟时多掉。

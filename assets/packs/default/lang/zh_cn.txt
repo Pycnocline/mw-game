@@ -1040,6 +1040,7 @@ item.wooden_sword = 木剑
 item.iron_sword = 铁剑
 item.bone = 骨头
 item.seed_wheat = 小麦种子
+item.compost = 堆肥
 item.sapling_oak = 橡树苗
 item.sapling_birch = 桦树苗
 item.sapling_pine = 松树苗

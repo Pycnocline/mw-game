@@ -54,8 +54,8 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 3
             // 斧和铲。
             + 6
-            // 农耕包的四种树苗。
-            + 4 * usize::from(farm)
+            // 农耕包的堆肥和四种树苗。
+            + 5 * usize::from(farm)
             // 底座建筑方块 35 个，其中 17 个原先由分片登记（见 mw-content 的 shard_items 测试）。
             + 35
             - 17
@@ -90,7 +90,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
             - usize::from(comb) // 战斗包先装入骨头，同名分片物品不再追加
     );
     // 另加合金炉的 5 条暂定合金配方：青铜、黄铜、琥珀金、镍铬、焊料（#1580，每种一条），与战斗包无关：去掉战斗包重算（farm、husbandry 共 5 个包配方），总数 935 + 5 + 5 = 945，开战斗包只多 2 个包配方。
-    let packs = 3 * usize::from(farm) + 5 * usize::from(husb) + 2 * usize::from(comb);
+    let packs = 4 * usize::from(farm) + 5 * usize::from(husb) + 2 * usize::from(comb);
     assert_eq!(
         a.recipes().all().len(),
         264 + 30

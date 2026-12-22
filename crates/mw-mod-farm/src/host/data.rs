@@ -24,6 +24,8 @@ pub const SEED_WHEAT: &str = "seed_wheat";
 pub const PRODUCE_WHEAT: &str = "produce_wheat";
 /// 木锄物品键名。
 pub const WOODEN_HOE: &str = "wooden_hoe";
+/// 堆肥物品键名：给种着作物的耕地补养分。
+pub const COMPOST: &str = "compost";
 
 /// 内置小麦作物表。
 pub const WHEAT_CROP_JSON: &str = r#"{
@@ -48,6 +50,7 @@ pub const FARM_ITEMS_JSON: &str = r#"{
     {"key": "seed_wheat", "name": "小麦种子", "category": "material", "max_stack": 64, "color": 11579472},
     {"key": "produce_wheat", "name": "小麦", "category": "material", "max_stack": 64, "color": 14467160},
     {"key": "bread", "name": "面包", "category": "other", "max_stack": 64, "color": 13146700, "food": {"satiety": 5, "groups": ["grain"]}},
+    {"key": "compost", "name": "堆肥", "category": "material", "max_stack": 64, "color": 6045747},
     {"key": "sapling_oak", "name": "橡树苗", "category": "material", "max_stack": 64, "color": 5212224},
     {"key": "sapling_birch", "name": "桦树苗", "category": "material", "max_stack": 64, "color": 7323722},
     {"key": "sapling_pine", "name": "松树苗", "category": "material", "max_stack": 64, "color": 3107386},
@@ -78,6 +81,12 @@ pub const FARM_RECIPES_JSON: &str = r#"{
       "shape": ["WWW"],
       "key": {"W": "produce_wheat"},
       "output": {"item": "bread", "count": 1}
+    },
+    {
+      "id": "compost",
+      "station": "hand",
+      "shapeless": ["fiber", "fiber", "fiber", "fiber"],
+      "output": {"item": "compost", "count": 1}
     }
   ]
 }"#;

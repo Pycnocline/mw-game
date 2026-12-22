@@ -1040,6 +1040,7 @@ item.wooden_sword = Wooden Sword
 item.iron_sword = Iron Sword
 item.bone = Bone
 item.seed_wheat = Wheat Seeds
+item.compost = Compost
 item.sapling_oak = Oak Sapling
 item.sapling_birch = Birch Sapling
 item.sapling_pine = Pine Sapling

@@ -104,3 +104,18 @@ fn harvest_and_break_follow_the_single_player_numbers() {
     assert_eq!(young.break_farmland(POS, 1_000), Some(false));
     assert_eq!(young.break_farmland(POS, 1_000), None);
 }
+
+#[test]
+fn compost_restores_the_nutrient_a_crop_has_used() {
+    assert_eq!(
+        use_kind("base:crop_wheat_s2", Some(COMPOST)),
+        Some(UseKind::Feed)
+    );
+    assert_eq!(use_kind("base:dirt", Some(COMPOST)), None);
+    let mut host = run(&[60_000]);
+    let before = host.cell(POS).unwrap().nutrient;
+    assert!(before < 100, "长过几个阶段后养分应减少：{before}");
+    assert!(host.feed(POS, 60_000));
+    assert_eq!(host.cell(POS).unwrap().nutrient, (before + 25).min(100));
+    assert!(!host.feed(BlockPos::new(9, 0, 9), 60_000), "空地不耗堆肥");
+}
