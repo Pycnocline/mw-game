@@ -77,7 +77,11 @@ fn cables(st: &AuthorityState) -> usize {
 }
 
 fn carried(st: &AuthorityState) -> u32 {
-    let id = st.players.registry().id("cable_t0").unwrap();
+    count(st, "cable_t0")
+}
+
+fn count(st: &AuthorityState, item: &str) -> u32 {
+    let id = st.players.registry().id(item).unwrap();
     let snap = st.players.snap(ME, None);
     let core = mw_mod_player::PlayerRead::core(&snap, ME.0).unwrap();
     core.active().inv.count(id)
@@ -133,4 +137,37 @@ fn another_tool_or_a_missing_grant_changes_nothing() {
     assert!(send(&mut st, 4, &use_at(POS)).is_err());
     step(&mut st);
     assert_eq!((cables(&st), carried(&st)), (2, 0));
+}
+
+/// 工业线的机器、外壳和出入口：放得下就挖得掉，还得到同一件东西。
+#[test]
+fn placed_pack_blocks_can_be_mined_back() {
+    for item in [
+        "crusher_t2",
+        "port_item_in",
+        "cleanroom_panel",
+        "plant_wall",
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let mut st = start(dir.path(), "labeler");
+        st.players.give(ME, item, 1, 0).unwrap();
+        let held = |st: &AuthorityState| count(st, item);
+        let block = format!("base:{item}");
+        send(
+            &mut st,
+            1,
+            &AuthorityCommand::PlaceBlock { pos: POS, block },
+        )
+        .unwrap();
+        step(&mut st);
+        assert_eq!(held(&st), 0, "{item} 没放下");
+        let mine = AuthorityCommand::Break {
+            pos: POS,
+            face: 2,
+            expect_chunk_rev: 0,
+        };
+        send(&mut st, 2, &mine).unwrap_or_else(|e| panic!("{item} 挖不掉：{e}"));
+        step(&mut st);
+        assert_eq!(held(&st), 1, "{item} 没回到背包");
+    }
 }

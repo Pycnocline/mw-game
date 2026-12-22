@@ -28,6 +28,19 @@ impl BlockTable {
         };
     }
 
+    /// 参考表和各包宿主都没给规格的方块，按本局方块表补上怎么挖、掉什么；实心与碰撞不动。
+    /// 机器里的货由工厂宿主在方块消失后退出来，有盘的库网方块另有拦截。
+    pub(in crate::authority) fn learn_packs(&mut self, registry: &Registry, items: &ItemRegistry) {
+        let drop = |name: &str| mw_sandbox::mapping::drop_for_block(items, super::undyed(name));
+        for (name, spec) in self.names.iter().zip(&mut self.specs).skip(1) {
+            if spec.is_none() {
+                *spec = registry
+                    .lookup(name)
+                    .and_then(|id| break_spec_from(registry, id, drop));
+            }
+        }
+    }
+
     /// 环上的 `block` 怎么挖。
     pub(in crate::authority) fn ring_spec(&self, block: BlockId) -> Option<BreakSpec> {
         let known = self.ring.specs.get(block.0 as usize).cloned().flatten();
