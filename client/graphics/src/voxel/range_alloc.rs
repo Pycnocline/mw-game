@@ -26,6 +26,18 @@ impl RangeAlloc {
         self.size - self.free.iter().map(|r| r.1).sum::<u32>()
     }
 
+    /// Free units at the very end.
+    pub fn tail(&self) -> u32 {
+        let last = self.free.last().filter(|r| r.0 + r.1 == self.size);
+        last.map_or(0, |r| r.1)
+    }
+
+    /// Extends the range to `size` units; the new ones are free.
+    pub fn grow(&mut self, size: u32) {
+        let old = std::mem::replace(&mut self.size, size);
+        self.free(old, size - old);
+    }
+
     /// Offset of a free run of `len` units, or `None` when no run is long enough.
     pub fn alloc(&mut self, len: u32) -> Option<u32> {
         if len == 0 {
@@ -62,6 +74,18 @@ impl RangeAlloc {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn growing_extends_the_tail_and_keeps_what_is_handed_out() {
+        let mut a = RangeAlloc::new(10);
+        assert_eq!((a.alloc(8), a.tail()), (Some(0), 2));
+        a.grow(20);
+        assert_eq!((a.size(), a.used(), a.tail()), (20, 8, 12));
+        assert_eq!((a.alloc(12), a.tail()), (Some(8), 0));
+        a.grow(24);
+        a.free(0, 8);
+        assert_eq!((a.tail(), a.alloc(8), a.alloc(4)), (4, Some(0), Some(20)));
+    }
 
     #[test]
     fn allocates_in_order_and_refuses_when_full() {

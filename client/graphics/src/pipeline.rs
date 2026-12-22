@@ -35,13 +35,18 @@ pub struct PassLayouts {
     terrain: PipelineLayout,
 }
 
+/// 老场景阴影图的边长。
+const SHADOW_SIZE: u32 = 2048;
+
 pub struct Passes {
     pub layouts: PassLayouts,
     pub depth: RenderPipeline,
     pub camera: Buffer,
     pub global: BindGroup,
     pub sampling: BindGroup,
+    /// 老场景的阴影图。
     pub shadow: TextureView,
+    shadow_inputs: (BindGroupLayout, Sampler),
 }
 
 impl Passes {
@@ -74,17 +79,6 @@ impl Passes {
                 resource: camera.as_entire_binding(),
             }],
         });
-        let shadow = crate::targets::texture(
-            device,
-            "sunlight",
-            [2048; 2],
-            Output {
-                format: DEPTH,
-                samples: 1,
-            },
-            TextureUsages::TEXTURE_BINDING,
-        )
-        .create_view(&Default::default());
         let sampler = device.create_sampler(&SamplerDescriptor {
             compare: Some(CompareFunction::LessEqual),
             min_filter: FilterMode::Linear,
@@ -112,20 +106,8 @@ impl Passes {
                 },
             ],
         });
-        let sampling = device.create_bind_group(&BindGroupDescriptor {
-            label: None,
-            layout: &bindings,
-            entries: &[
-                BindGroupEntry {
-                    binding: 0,
-                    resource: BindingResource::TextureView(&shadow),
-                },
-                BindGroupEntry {
-                    binding: 1,
-                    resource: BindingResource::Sampler(&sampler),
-                },
-            ],
-        });
+        let shadow_inputs = (bindings, sampler);
+        let (shadow, sampling) = shadow_map(device, &shadow_inputs, 1);
         let layout = |groups: &[Option<&BindGroupLayout>]| {
             device.create_pipeline_layout(&PipelineLayoutDescriptor {
                 label: None,
@@ -135,7 +117,7 @@ impl Passes {
         };
         let layouts = PassLayouts {
             sky: layout(&[Some(&uniforms)]),
-            terrain: layout(&[Some(&uniforms), Some(&bindings)]),
+            terrain: layout(&[Some(&uniforms), Some(&shadow_inputs.0)]),
             shader,
         };
         Self {
@@ -145,8 +127,46 @@ impl Passes {
             sampling,
             camera,
             shadow,
+            shadow_inputs,
         }
     }
+
+    /// 有东西要投影时把阴影图换成正常大小。游戏里的方块另有阴影图，这一张平时是空的：
+    /// 空图多大读出来都是全亮，所以先只建一个像素。
+    pub fn fit_shadow(&mut self, device: &Device, casting: bool) {
+        if casting && self.shadow.texture().width() < SHADOW_SIZE {
+            (self.shadow, self.sampling) = shadow_map(device, &self.shadow_inputs, SHADOW_SIZE);
+        }
+    }
+}
+
+fn shadow_map(
+    device: &Device,
+    (layout, sampler): &(BindGroupLayout, Sampler),
+    size: u32,
+) -> (TextureView, BindGroup) {
+    let output = Output {
+        format: DEPTH,
+        samples: 1,
+    };
+    let usage = TextureUsages::TEXTURE_BINDING;
+    let view = crate::targets::texture(device, "sunlight", [size; 2], output, usage)
+        .create_view(&Default::default());
+    let group = device.create_bind_group(&BindGroupDescriptor {
+        label: None,
+        layout,
+        entries: &[
+            BindGroupEntry {
+                binding: 0,
+                resource: BindingResource::TextureView(&view),
+            },
+            BindGroupEntry {
+                binding: 1,
+                resource: BindingResource::Sampler(sampler),
+            },
+        ],
+    });
+    (view, group)
 }
 
 impl PassLayouts {

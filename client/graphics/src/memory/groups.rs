@@ -27,7 +27,7 @@ pub(super) fn group_of(label: &str) -> &'static str {
         "scene samples" => "scene_samples",
         "scene depth" => "depth",
         "voxel shadow map" | "voxel still shadow map" | "voxel far shadow map" => "shadow",
-        // 没有区块时才用得上的固定 2048² 阴影图。
+        // 老场景的阴影图，没有东西投影时只有一个像素。
         "sunlight" => "fixed_shadow",
         "scene" | "geometry layer" | "motion" | "reactive" | "upscaled" | "glow" | "shafts"
         | "half air" | "look" | "exposure" | "behind water" | "depth behind water" => "effects",
