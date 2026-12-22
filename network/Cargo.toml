@@ -38,6 +38,7 @@ mw-voyage = { path = "../crates/mw-voyage" }
 anyhow = "1"
 miniz_oxide = "0.8"
 mw-accounts = { path = "../crates/mw-accounts" }
+mw-portmap = { path = "../crates/mw-portmap" }
 quinn = { version = "0.11.12", default-features = false, features = ["runtime-tokio", "rustls-aws-lc-rs"] }
 rcgen = { version = "0.14.7", default-features = false, features = ["aws_lc_rs", "pem"] }
 aws-lc-rs = "1"

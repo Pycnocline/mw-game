@@ -27,9 +27,15 @@ pub(super) struct Open {
     invite: Option<String>,
     admins: Vec<String>,
     view: [u8; 2],
+    portmap: bool,
 }
 
 impl Open {
+    /// 开服后要不要请路由器开端口。
+    pub(super) fn portmap(&self) -> bool {
+        self.portmap
+    }
+
     pub(super) fn grants(self, world: &Path) -> Result<AuthorityGrants> {
         let policy = Policy {
             invite: self.invite,
@@ -86,6 +92,7 @@ pub(super) async fn host(args: &[String]) -> Result<()> {
         invite: None,
         admins: Vec::new(),
         view: DEFAULT_VIEW,
+        portmap: true,
     };
     let mut pass = Vec::new();
     for pair in options.chunks(2) {
@@ -104,11 +111,15 @@ pub(super) async fn host(args: &[String]) -> Result<()> {
                     MAX_VIEW[0]
                 );
             }
+            "--portmap" if value == "on" => open.portmap = true,
+            "--portmap" if value == "off" => open.portmap = false,
             "--stop-file" | "--backup-every" => pass.extend([flag.clone(), value.clone()]),
             _ => bail!("{USAGE}"),
         }
     }
     let addr: SocketAddr = listen.parse().context("invalid listen address")?;
+    // 只听回环地址时外面本来就连不进来。
+    open.portmap &= !addr.ip().is_loopback();
     let identity = dir.join("identity");
     pass.push(identity.to_str().context("non UTF-8 path")?.to_owned());
     pass.extend(["--world".to_owned(), world.clone()]);

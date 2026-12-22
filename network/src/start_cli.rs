@@ -3,9 +3,8 @@
 use crate::host_cli;
 use anyhow::{bail, Context, Result};
 use aws_lc_rs::rand::{SecureRandom as _, SystemRandom};
-use mw_network::authority::{create_world, BUILD};
+use mw_network::authority::create_world;
 use std::io::IsTerminal as _;
-use std::net::{IpAddr, UdpSocket};
 use std::path::{Path, PathBuf};
 
 const SETTINGS: &str = "server.txt";
@@ -17,6 +16,8 @@ listen = 0.0.0.0:28080
 invite =
 # 管理员账号名，多个用逗号隔开
 admin =
+# 开服时自动请路由器开端口（UPnP / NAT-PMP），关服时撤掉。off 表示不开
+portmap = on
 # 每隔多少分钟自动存档并备份一次，0 表示只在关服时存档
 backup_minutes = 30
 ";
@@ -27,6 +28,7 @@ struct Settings {
     invite: Option<String>,
     admins: Vec<String>,
     backup_minutes: Option<u32>,
+    portmap: Option<String>,
 }
 
 fn parse(text: &str) -> Result<Settings> {
@@ -57,6 +59,8 @@ fn parse(text: &str) -> Result<Settings> {
                         .with_context(|| format!("{SETTINGS} 第 {} 行要填分钟数", number + 1))?,
                 );
             }
+            "portmap" if matches!(value, "on" | "off") => settings.portmap = Some(value.into()),
+            "portmap" => bail!("{SETTINGS} 第 {} 行只能填 on 或 off", number + 1),
             "listen" | "invite" => {}
             other => bail!("{SETTINGS} 第 {} 行的“{other}”不认识", number + 1),
         }
@@ -94,32 +98,13 @@ fn prepare(dir: &Path) -> Result<Vec<String>> {
     if minutes > 0 {
         args.extend(["--backup-every".into(), minutes.to_string()]);
     }
+    if let Some(portmap) = settings.portmap {
+        args.extend(["--portmap".into(), portmap]);
+    }
     for admin in settings.admins {
         args.extend(["--admin".into(), admin]);
     }
     Ok(args)
-}
-
-/// 本机在局域网里的地址。只让系统选出口网卡，不发任何数据。
-fn lan_ip() -> Option<IpAddr> {
-    let socket = UdpSocket::bind("0.0.0.0:0").ok()?;
-    socket.connect("192.0.2.1:9").ok()?;
-    let ip = socket.local_addr().ok()?.ip();
-    (!ip.is_loopback() && !ip.is_unspecified()).then_some(ip)
-}
-
-/// 开服后告诉服主别人该填什么。
-pub(super) fn announce(port: u16) {
-    println!();
-    let build = if BUILD.is_empty() { "dev" } else { BUILD };
-    println!("服务器已经开好，版本 {build}。进游戏“联机”里填：");
-    println!("  这台电脑自己玩    127.0.0.1:{port}");
-    if let Some(ip) = lan_ip() {
-        println!("  同一个局域网的人  {ip}:{port}");
-    }
-    println!("  外网的人          你的公网 IP:{port}（路由器要转发这个端口，TCP 和 UDP 都要）");
-    println!("关服：按 Ctrl+C 或直接关掉这个窗口，存档会先写完。");
-    println!();
 }
 
 fn folder(args: &[String]) -> Result<PathBuf> {

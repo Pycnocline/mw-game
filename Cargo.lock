@@ -1824,6 +1824,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-portmap"
+version = "0.2.0"
+
+[[package]]
 name = "mw-power"
 version = "0.2.0"
 dependencies = [

@@ -1,7 +1,7 @@
 //! 无界面实时权威服务端（`live`）与无图形测试客户端（`place`）命令行入口。
 
 use crate::shutdown_signal::wait_shutdown;
-use crate::{diag, host_cli::Access, start_cli, USAGE};
+use crate::{diag, host_cli::Access, portmap_cli, USAGE};
 use anyhow::{bail, ensure, Context, Result};
 use mw_network::{
     authority::{AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService, LiveClient},
@@ -114,7 +114,11 @@ pub(super) async fn serve_live(
         }
         _ => bail!("{USAGE}"),
     };
-    let accounts_open = matches!(access, Access::Accounts(_));
+    // 账号开服时打印进服地址；`Some(true)` 另请路由器开端口。
+    let announce = match &access {
+        Access::Accounts(open) => Some(open.portmap()),
+        Access::File(_) => None,
+    };
     let (revision, grants) = match access {
         Access::File(file) => AuthorityGrants::from_access_file(file)?,
         Access::Accounts(open) => (1, open.grants(world_dir)?),
@@ -156,10 +160,13 @@ pub(super) async fn serve_live(
         "READY {local} {mode:?} SPKI-SHA256 {pin} THREADS {}/{}/{}",
         b.sim, b.chunks, b.reserved
     );
-    if accounts_open {
-        start_cli::announce(local.port());
+    if let Some(automatic) = announce {
+        portmap_cli::announce(local.port(), automatic);
     }
     std::io::stdout().flush()?;
+    let forward = (announce == Some(true))
+        .then(|| portmap_cli::Forward::start(local.port()))
+        .flatten();
     let run_res = {
         let mut run = std::pin::pin!(server.run());
         tokio::select! {
@@ -199,6 +206,10 @@ pub(super) async fn serve_live(
     }
     authority.save_at_boundary(world_dir)?;
     diag::log_info(&diag, "live boundary save completed");
+    // 存档写完再撤映射：关窗口时系统给的时间有限，先保数据。
+    if let Some(forward) = forward {
+        forward.stop();
+    }
     run_res
 }
 
