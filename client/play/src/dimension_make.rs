@@ -51,12 +51,15 @@ impl DimMaker {
             Some(s) => (s.dimension_source(gen, &slug), Some(s.scoped(&slug))),
             None => (Arc::new(gen) as _, None),
         };
+        // 工厂只给开关和额外包；内置包要在这里挂载，否则物品表比主世界短，编号对不上。
+        let (config, _, _) =
+            crate::pack_manifest::prepare_pack_config(self.packs.config_for(def.id.as_str()))?;
         let mut made = DimensionInstance::open(
             registry,
             seed,
             def.id.as_str(),
             scoped.as_mut(),
-            self.packs.config_for(def.id.as_str()),
+            config,
             source,
             self.cfg.clone(),
             self.slot_of.clone(),

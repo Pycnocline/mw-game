@@ -77,4 +77,26 @@ mod registry_tests {
         assert!(arrival.created);
         assert!(g.registry.lookup("base:ore_tungsten").is_some());
     }
+
+    /// 外域的物品表必须和主世界一字不差：背包、界面和存档里的编号跨维度通用。
+    #[test]
+    fn the_far_region_uses_the_same_item_table_as_home() {
+        let cfg = StreamConfig {
+            radius_h: 1,
+            radius_v: 1,
+            threads: 2,
+            ..StreamConfig::default()
+        };
+        let mut g = VoxelGame::new(5, cfg).expect("open");
+        let keys = |g: &VoxelGame| {
+            let items = g.items();
+            items
+                .ids()
+                .map(|id| items.get(id).key.clone())
+                .collect::<Vec<_>>()
+        };
+        let home = keys(&g);
+        g.dim_command("far").expect("换到远外域");
+        assert_eq!(keys(&g), home);
+    }
 }
