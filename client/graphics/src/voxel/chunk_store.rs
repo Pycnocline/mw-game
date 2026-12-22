@@ -3,6 +3,7 @@ use super::arena::{Arena, Slice};
 use super::chunk_table::GpuChunk;
 use super::facing::{self, FaceGroups};
 use super::layers::LayerTable;
+use super::quads::quads;
 use super::shadow_cache::ShadowCache;
 use super::stats::VoxelStats;
 use super::VoxelRenderer;
@@ -32,8 +33,10 @@ fn upload_part(
     part: &MeshPart,
     layers: &LayerTable,
 ) -> Option<Slice> {
-    (part.is_valid() && !part.is_empty())
-        .then(|| arena.alloc(device, queue, &layers.pack(&part.vertices), &part.indices))
+    (part.is_valid() && !part.is_empty()).then(|| {
+        let order: Vec<u32> = quads(part).flatten().collect();
+        arena.alloc(device, queue, &pack(part, &order, layers))
+    })
 }
 
 /// 不透明部分先按面朝向排好再上传。
@@ -45,10 +48,17 @@ fn upload_opaque(
     layers: &LayerTable,
 ) -> Option<(Slice, FaceGroups)> {
     (part.is_valid() && !part.is_empty()).then(|| {
-        let (indices, faces) = facing::arrange(part);
-        let slice = arena.alloc(device, queue, &layers.pack(&part.vertices), &indices);
-        (slice, faces)
+        let (order, faces) = facing::arrange(part);
+        (
+            arena.alloc(device, queue, &pack(part, &order, layers)),
+            faces,
+        )
     })
+}
+
+/// 按 `order` 里的顶点号依次打包。
+fn pack(part: &MeshPart, order: &[u32], layers: &LayerTable) -> Vec<u8> {
+    layers.pack(order.iter().map(|&i| &part.vertices[i as usize]))
 }
 
 impl VoxelRenderer {
@@ -134,14 +144,11 @@ impl VoxelRenderer {
         !self.chunks.is_empty() || self.dynamic.has_draw()
     }
 
-    /// Arena pages, and vertices and indices in use, for diagnostics.
-    pub fn arena_stats(&self) -> (usize, u32, u32) {
-        let (v, i) = self.arena.used();
-        let (tv, ti) = self.translucent_arena.used();
+    /// Arena pages and vertices in use, for diagnostics.
+    pub fn arena_stats(&self) -> (usize, u32) {
         (
             self.arena.pages() + self.translucent_arena.pages(),
-            v + tv,
-            i + ti,
+            self.arena.used() + self.translucent_arena.used(),
         )
     }
 
@@ -166,8 +173,8 @@ impl VoxelRenderer {
 
     /// 返回上一帧的体素渲染统计结果（`draw` 尚未执行时读到的是上一帧数据），并刷新当前实时 `Arena` 页数与占用。
     pub fn voxel_stats(&self) -> VoxelStats {
-        let (pages, v, i) = self.arena_stats();
-        self.last_stats.with_arena(pages, v, i)
+        let (pages, vertices) = self.arena_stats();
+        self.last_stats.with_arena(pages, vertices)
     }
 
     /// 上一次 `prepare` 的剔除、排序、批计划、写缓冲耗时。

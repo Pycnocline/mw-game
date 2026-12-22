@@ -1,7 +1,7 @@
-//! Shared vertex and index buffers for chunk meshes. Chunk parts are
-//! suballocated from a few large pages instead of owning two buffers each, so a
-//! pass binds a page once and every chunk draws with `base_vertex` and a first
-//! index. Pages are fixed-size; a part larger than a page gets a page of its own.
+//! Shared vertex buffers for chunk meshes. Chunk parts are suballocated from a
+//! few large pages instead of owning a buffer each, so a pass binds a page once
+//! and every chunk draws with `base_vertex`. Indices are one small buffer that
+//! all pages share, see `quads`. Pages are fixed-size; a part larger than a page gets a page of its own.
 //! Empty pages are released on `free` while keeping one spare empty page to
 //! avoid thrashing buffer allocations at streaming boundaries.
 use super::range_alloc::RangeAlloc;
@@ -12,9 +12,8 @@ use wgpu::*;
 #[cfg(test)]
 mod tests;
 
-/// Vertices and indices in a standard page.
+/// Vertices in a standard page.
 pub const PAGE_VERTICES: u32 = 1 << 20;
-pub const PAGE_INDICES: u32 = 3 << 19;
 
 /// Where one chunk part lives.
 #[derive(Clone, Copy, Debug)]
@@ -22,25 +21,17 @@ pub struct Slice {
     pub page: u32,
     /// Offset of the part's first vertex, passed as `base_vertex`.
     pub base_vertex: u32,
-    pub first_index: u32,
-    pub index_count: u32,
     pub vertex_count: u32,
-}
-
-struct Page {
-    vertices: Buffer,
-    indices: Buffer,
 }
 
 struct PageSlot<T> {
     payload: T,
     vertex_ranges: RangeAlloc,
-    index_ranges: RangeAlloc,
 }
 
 impl<T> PageSlot<T> {
     fn is_empty(&self) -> bool {
-        self.vertex_ranges.used() == 0 && self.index_ranges.used() == 0
+        self.vertex_ranges.used() == 0
     }
 }
 
@@ -56,37 +47,20 @@ impl<T> Default for PagePool<T> {
 }
 
 impl<T> PagePool<T> {
-    fn alloc_with(
-        &mut self,
-        vertex_count: u32,
-        index_count: u32,
-        make: impl FnOnce(u32, u32) -> T,
-    ) -> (u32, u32, u32) {
+    fn alloc_with(&mut self, vertex_count: u32, make: impl FnOnce(u32) -> T) -> (u32, u32) {
         let found = self.slots.iter_mut().enumerate().find_map(|(i, slot)| {
             let p = slot.as_mut()?;
-            let v = p.vertex_ranges.alloc(vertex_count)?;
-            match p.index_ranges.alloc(index_count) {
-                Some(x) => Some((i, v, x)),
-                None => {
-                    p.vertex_ranges.free(v, vertex_count);
-                    None
-                }
-            }
+            Some((i, p.vertex_ranges.alloc(vertex_count)?))
         });
-        if let Some((page, base_vertex, first_index)) = found {
-            return (page as u32, base_vertex, first_index);
+        if let Some((page, base_vertex)) = found {
+            return (page as u32, base_vertex);
         }
-        let (v, i) = (
-            vertex_count.max(PAGE_VERTICES),
-            index_count.max(PAGE_INDICES),
-        );
+        let size = vertex_count.max(PAGE_VERTICES);
         let mut slot = PageSlot {
-            payload: make(v, i),
-            vertex_ranges: RangeAlloc::new(v),
-            index_ranges: RangeAlloc::new(i),
+            payload: make(size),
+            vertex_ranges: RangeAlloc::new(size),
         };
         let base_vertex = slot.vertex_ranges.alloc(vertex_count).expect("fresh page");
-        let first_index = slot.index_ranges.alloc(index_count).expect("fresh page");
         let page = if let Some(hole) = self.slots.iter().position(Option::is_none) {
             self.slots[hole] = Some(slot);
             hole
@@ -94,7 +68,7 @@ impl<T> PagePool<T> {
             self.slots.push(Some(slot));
             self.slots.len() - 1
         };
-        (page as u32, base_vertex, first_index)
+        (page as u32, base_vertex)
     }
 
     /// 归还区间；若整页已空闲且已存在其他备用空页，则释放底层缓冲并返回 `true`。
@@ -104,7 +78,6 @@ impl<T> PagePool<T> {
             return false;
         };
         p.vertex_ranges.free(s.base_vertex, s.vertex_count);
-        p.index_ranges.free(s.first_index, s.index_count);
         if p.is_empty() && self.empty_pages() > 1 {
             self.slots[s.page as usize] = None;
             while matches!(self.slots.last(), Some(None)) {
@@ -130,77 +103,49 @@ impl<T> PagePool<T> {
         self.slots.iter().filter(|s| s.is_some()).count()
     }
 
-    fn used(&self) -> (u32, u32) {
-        self.slots.iter().flatten().fold((0, 0), |a, p| {
-            (a.0 + p.vertex_ranges.used(), a.1 + p.index_ranges.used())
-        })
+    fn used(&self) -> u32 {
+        let live = self.slots.iter().flatten();
+        live.map(|p| p.vertex_ranges.used()).sum()
     }
 }
 
 pub struct Arena {
-    pool: PagePool<Page>,
-    /// 顶点页和索引页的资源名，显存明细按它归类。
-    labels: [&'static str; 2],
-}
-
-fn new_page(device: &Device, labels: [&str; 2], vertices: u32, indices: u32) -> Page {
-    let make = |label, size: u32, usage| {
-        device.create_buffer(&BufferDescriptor {
-            label: Some(label),
-            size: u64::from(size),
-            usage: usage | BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        })
-    };
-    Page {
-        vertices: make(
-            labels[0],
-            vertices * VERTEX_BYTES as u32,
-            BufferUsages::VERTEX,
-        ),
-        indices: make(labels[1], indices * 4, BufferUsages::INDEX),
-    }
+    pool: PagePool<Buffer>,
+    /// 顶点页的资源名，显存明细按它归类。
+    label: &'static str,
+    /// 全部页共用的索引。
+    indices: Buffer,
 }
 
 impl Arena {
-    /// `labels`：顶点页和索引页的资源名。
-    pub fn new(labels: [&'static str; 2]) -> Self {
+    /// `label` 是顶点页的资源名；`indices` 由 `quads::index_buffer` 建一份，各处共用。
+    pub fn new(label: &'static str, indices: Buffer) -> Self {
         Self {
             pool: PagePool::default(),
-            labels,
+            label,
+            indices,
         }
     }
 
     /// Copies a part into a page with room, reusing empty slots or creating one.
-    pub fn alloc(
-        &mut self,
-        device: &Device,
-        queue: &Queue,
-        vertex_bytes: &[u8],
-        indices: &[u32],
-    ) -> Slice {
+    pub fn alloc(&mut self, device: &Device, queue: &Queue, vertex_bytes: &[u8]) -> Slice {
         let vertex_count = (vertex_bytes.len() / VERTEX_BYTES) as u32;
-        let index_count = indices.len() as u32;
-        let labels = self.labels;
-        let make = |v, i| new_page(device, labels, v, i);
-        let (page, base_vertex, first_index) =
-            self.pool.alloc_with(vertex_count, index_count, make);
-        let p = self.pool.get(page);
+        let (page, base_vertex) = self.pool.alloc_with(vertex_count, |size| {
+            device.create_buffer(&BufferDescriptor {
+                label: Some(self.label),
+                size: u64::from(size) * VERTEX_BYTES as u64,
+                usage: BufferUsages::VERTEX | BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            })
+        });
         queue.write_buffer(
-            &p.vertices,
+            self.pool.get(page),
             u64::from(base_vertex) * VERTEX_BYTES as u64,
             vertex_bytes,
-        );
-        queue.write_buffer(
-            &p.indices,
-            u64::from(first_index) * 4,
-            bytemuck::cast_slice(indices),
         );
         Slice {
             page,
             base_vertex,
-            first_index,
-            index_count,
             vertex_count,
         }
     }
@@ -210,11 +155,10 @@ impl Arena {
         self.pool.free(s);
     }
 
-    /// Binds a page's buffers for drawing.
+    /// Binds a page and the shared indices for drawing.
     pub fn bind(&self, pass: &mut RenderPass<'_>, page: u32) {
-        let p = self.pool.get(page);
-        pass.set_vertex_buffer(0, p.vertices.slice(..));
-        pass.set_index_buffer(p.indices.slice(..), IndexFormat::Uint32);
+        pass.set_vertex_buffer(0, self.pool.get(page).slice(..));
+        pass.set_index_buffer(self.indices.slice(..), IndexFormat::Uint16);
     }
 
     /// 当前存活的缓冲页数（已释放的空页不计入）。
@@ -222,22 +166,19 @@ impl Arena {
         self.pool.live_pages()
     }
 
-    /// Vertices and indices in use, for diagnostics.
-    pub fn used(&self) -> (u32, u32) {
+    /// Vertices in use, for diagnostics.
+    pub fn used(&self) -> u32 {
         self.pool.used()
     }
 
     /// 页占的显存，和其中真正放了网格的部分。
     pub fn usage(&self) -> PageUse {
-        let bytes = |v: u32, i: u32| u64::from(v) * VERTEX_BYTES as u64 + u64::from(i) * 4;
-        let (v, i) = self.pool.used();
+        let bytes = |vertices: u32| u64::from(vertices) * VERTEX_BYTES as u64;
         let live = self.pool.slots.iter().flatten();
         PageUse {
             pages: self.pages(),
-            reserved: live
-                .map(|p| bytes(p.vertex_ranges.size(), p.index_ranges.size()))
-                .sum(),
-            used: bytes(v, i),
+            reserved: live.map(|p| bytes(p.vertex_ranges.size())).sum(),
+            used: bytes(self.pool.used()),
         }
     }
 }

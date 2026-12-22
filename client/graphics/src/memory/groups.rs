@@ -22,8 +22,8 @@ pub(super) const OTHER: &str = "other";
 /// 资源名所属的用途。
 pub(super) fn group_of(label: &str) -> &'static str {
     match label {
-        "opaque vertex page" | "opaque index page" => "chunk_opaque",
-        "translucent vertex page" | "translucent index page" => "chunk_translucent",
+        "opaque vertex page" | "chunk quad indices" => "chunk_opaque",
+        "translucent vertex page" => "chunk_translucent",
         "scene samples" => "scene_samples",
         "scene depth" => "depth",
         "voxel shadow map" | "voxel far shadow map" => "shadow",

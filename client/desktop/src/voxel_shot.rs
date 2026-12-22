@@ -289,11 +289,10 @@ pub fn run(
         capture(&mut game, &mut gpu, time_of_day, &file)?;
         let stats = gpu.voxel_stats().unwrap_or_default();
         eprintln!(
-            "机位 {i}：{:?} → {}，显存里 {} 个顶点、{} 个索引",
+            "机位 {i}：{:?} → {}，显存里 {} 个顶点",
             game.player().body.pos,
             file.display(),
             stats.arena_vertices,
-            stats.arena_indices,
         );
     }
     Ok(())

@@ -7,15 +7,13 @@ use super::select::{mesh_box, Change, Selection};
 use glam::{Mat4, Vec3};
 use mw_scene::voxel::Frustum;
 
-/// 画一次的全部内容：页、索引起点、基顶点、世界原点。槽位号可以不同，画面由这些决定。
+/// 画一次的全部内容：页、索引个数、基顶点、世界原点。槽位号可以不同，画面由这些决定。
 type Drawn = (u32, u32, i32, [f32; 4]);
 
-fn sample(page: u32, first_index: u32) -> Slice {
+fn sample(page: u32, n: u32) -> Slice {
     Slice {
         page,
-        base_vertex: first_index * 2,
-        first_index,
-        index_count: 6,
+        base_vertex: n * 2,
         vertex_count: 4,
     }
 }
@@ -56,7 +54,7 @@ impl Rig {
         let chunk = GpuChunk {
             revision: u64::from(n),
             opaque: (kind & 1 != 0).then(|| sample(page, n)),
-            faces: FaceGroups::whole(6),
+            faces: FaceGroups::whole(1),
             translucent: (kind & 2 != 0).then(|| sample(page / 2, n)),
         };
         self.table.insert(key, chunk);
@@ -78,7 +76,7 @@ impl Rig {
             assert_eq!(start, out.len(), "区间必须首尾相接");
             for c in &plan.cmds[start..start + run.cmd_count as usize] {
                 let origin = self.origins[c.first_instance as usize];
-                out.push((run.page, c.first_index, c.base_vertex, origin));
+                out.push((run.page, c.index_count, c.base_vertex, origin));
             }
         }
         assert_eq!(out.len(), plan.cmds.len());
@@ -107,8 +105,8 @@ impl Rig {
                         key: *key,
                         page: p.page,
                         dist_sq: centre.distance_squared(eye),
-                        first_index: p.first_index,
-                        index_count: p.index_count,
+                        first_index: 0,
+                        index_count: 6,
                         base_vertex: p.base_vertex,
                         slot: 0,
                     });
@@ -130,7 +128,7 @@ impl Rig {
                 .map(|e| {
                     let o = e.key.map(|v| (v * 16) as f32);
                     let origin = [o[0], o[1], o[2], 0.];
-                    (e.page, e.first_index, e.base_vertex as i32, origin)
+                    (e.page, e.index_count, e.base_vertex as i32, origin)
                 })
                 .collect();
             assert_eq!(want, self.drawn(plan));
@@ -256,4 +254,36 @@ fn distant_changes_are_written_as_separate_ranges() {
     }
     rig.put([900, 0, 0], 1, 0);
     assert_eq!(rig.table.take_dirty(), vec![5..6, 100..104, 497..498]);
+}
+
+#[test]
+fn a_mesh_beyond_sixteen_bit_indices_is_split_and_fully_covered() {
+    let quads = 40_000;
+    let big = |page| Slice {
+        page,
+        base_vertex: 1000,
+        vertex_count: quads * 4,
+    };
+    let mut rig = Rig::new();
+    rig.put([0, 0, -1], 3, 2);
+    rig.table.insert(
+        [0, 0, -2],
+        GpuChunk {
+            revision: 1,
+            opaque: Some(big(2)),
+            faces: FaceGroups::whole(quads),
+            translucent: Some(big(1)),
+        },
+    );
+    rig.update(camera(Vec3::ZERO, 0.), Vec3::ZERO);
+    for plan in [&rig.selection.opaque, &rig.selection.translucent] {
+        let total: u32 = plan.runs.iter().map(|r| r.cmd_count).sum();
+        assert_eq!((plan.cmds.len(), total), (4, 4), "小网格一条，大网格三条");
+        let mut next = 1000;
+        for c in plan.cmds.iter().filter(|c| c.index_count > 6) {
+            assert_eq!((c.first_index, c.base_vertex), (0, next));
+            next += c.index_count as i32 / 6 * 4;
+        }
+        assert_eq!(next, 1000 + quads as i32 * 4);
+    }
 }

@@ -1,5 +1,6 @@
-//! 分组不能丢面：凡是真正朝着观察者的三角形，都必须落在提交的索引段里。
+//! 分组不能丢面：凡是真正朝着观察者的三角形，都必须落在提交的四边形段里。
 use super::facing::{arrange, FaceGroups, Facing};
+use super::quads::Sides;
 use glam::{Vec3, Vec3Swizzles};
 use mw_scene::voxel::vertex::{flags, ChunkVertex, NORMALS};
 use mw_scene::voxel::MeshPart;
@@ -75,8 +76,9 @@ fn scene(rng: &mut Rng) -> MeshPart {
 
 fn spans(faces: &FaceGroups, origin: Vec3, facing: Facing) -> Vec<Range<u32>> {
     let mut out = Vec::new();
-    faces.spans(origin, facing, |first, count| {
-        out.push(first..first + count)
+    faces.spans(origin, facing, |span, sides| {
+        assert_eq!(sides, Sides::Front);
+        out.push(span)
     });
     out
 }
@@ -92,26 +94,35 @@ fn every_face_towards_the_viewer_is_submitted() {
             part.indices = part.indices.repeat(12);
         }
         let origin = rng.point(-40., 40.).floor() * 16.;
-        let (indices, faces) = arrange(&part);
-        let mut sorted = [part.indices.clone(), indices.clone()];
-        sorted.iter_mut().for_each(|v| v.sort_unstable());
-        assert_eq!(sorted[0], sorted[1], "三角形不多不少");
+        let (order, faces) = arrange(&part);
+        let quads: Vec<_> = order.as_chunks::<4>().0.to_vec();
+        let mut got: Vec<[u32; 3]> = quads
+            .iter()
+            .flat_map(|&[a, b, c, d]| [[a, b, c], [a, c, d]])
+            .collect();
+        let mut want = part.indices.as_chunks::<3>().0.to_vec();
+        got.sort_unstable();
+        want.sort_unstable();
+        assert_eq!(got, want, "三角形不多不少");
 
         let reach = if round % 2 == 0 { 20. } else { 160. };
         let eye = origin + Vec3::splat(8.) + rng.point(-reach, reach);
         let light = rng.point(-1., 1.).normalize();
         for facing in [Facing::Eye(eye), Facing::Light(light)] {
             let spans = spans(&faces, origin, facing);
-            for (k, t) in (0u32..).step_by(3).zip(indices.chunks_exact(3)) {
-                let v = [t[0], t[1], t[2]].map(|i| &part.vertices[i as usize]);
+            for (k, q) in (0u32..).zip(&quads) {
+                let v = q.map(|i| &part.vertices[i as usize]);
                 // 阴影图不摆动。
                 let time = matches!(facing, Facing::Eye(_)).then(|| rng.next() * 60.);
                 let p = v.map(|v| time.map_or(Vec3::from(v.pos), |t| swayed(v, origin, t)));
-                let n = (p[1] - p[0]).cross(p[2] - p[0]);
-                let front = match facing {
-                    Facing::Eye(eye) => n.dot(eye - origin - p[0]) > 0.,
-                    Facing::Light(dir) => n.dot(dir) > 0.,
-                };
+                let front = [[0, 1, 2], [0, 2, 3]].iter().any(|t| {
+                    let [a, b, c] = t.map(|i: usize| p[i]);
+                    let n = (b - a).cross(c - a);
+                    match facing {
+                        Facing::Eye(eye) => n.dot(eye - origin - a) > 0.,
+                        Facing::Light(dir) => n.dot(dir) > 0.,
+                    }
+                });
                 let drawn = spans.iter().any(|s| s.contains(&k));
                 assert!(!front || drawn, "第 {round} 轮漏了朝着观察者的面");
                 sent += u32::from(drawn);
@@ -123,6 +134,41 @@ fn every_face_towards_the_viewer_is_submitted() {
 }
 
 #[test]
+fn two_sided_plants_share_their_corners_and_are_always_drawn() {
+    let mut part = MeshPart::default();
+    let slanted = (Vec3::new(1., 0., 1.), Vec3::Y);
+    for x in 0..3 {
+        cube(&mut part, Vec3::splat(x as f32), 0);
+        let base = part.vertices.len() as u32;
+        quad(&mut part, Vec3::splat(4.), slanted, (2, 0));
+        part.indices.extend([0, 2, 1, 0, 3, 2].map(|i| base + i));
+    }
+    let (order, faces) = arrange(&part);
+    assert_eq!(order.len(), part.vertices.len(), "不多存顶点");
+    let mut all = Vec::new();
+    let under = Facing::Eye(Vec3::new(8., -50., 8.));
+    faces.spans(Vec3::ZERO, under, |span, sides| all.push((span, sides)));
+    assert_eq!(all.last(), Some(&(18..21, Sides::Both)));
+    assert!(all[..all.len() - 1].iter().all(|(_, s)| *s == Sides::Front));
+    let first: Vec<u32> = order[18 * 4..].iter().step_by(4).copied().collect();
+    assert_eq!(first, [24, 52, 80], "组内保持原来的先后");
+}
+
+#[test]
+fn folded_quads_are_always_drawn() {
+    let mut part = MeshPart::default();
+    quad(&mut part, Vec3::ZERO, (Vec3::X, Vec3::Y), (4, 0));
+    // 第四个角折起来，后半个三角形换了朝向。
+    part.vertices[3].pos[2] = 1.;
+    let (_, faces) = arrange(&part);
+    let behind = Facing::Eye(Vec3::new(0., 0., -50.));
+    assert_eq!(
+        spans(&faces, Vec3::ZERO, behind),
+        [Range { start: 0, end: 1 }]
+    );
+}
+
+#[test]
 fn small_gaps_are_bridged_and_order_inside_a_group_is_kept() {
     let draw = |cubes: u32| {
         let mut part = MeshPart::default();
@@ -130,18 +176,18 @@ fn small_gaps_are_bridged_and_order_inside_a_group_is_kept() {
             let at = Vec3::new((x % 16) as f32, (x / 16) as f32, 0.);
             cube(&mut part, at, 0);
         }
-        let (indices, faces) = arrange(&part);
-        let one_side = indices[..cubes as usize * 6].iter().step_by(6);
+        let (order, faces) = arrange(&part);
+        let one_side = order[..cubes as usize * 4].iter().step_by(4);
         assert!(one_side.is_sorted(), "组内保持原来的先后");
         spans(&faces, Vec3::ZERO, Facing::Eye(Vec3::splat(50.)))
     };
-    // 从东、上、南看，三组之间各隔一组背面，每组每个方块 6 个索引。
+    // 从东、上、南看，三组之间各隔一组背面，每组每个方块一个四边形。
     assert_eq!(
         draw(32),
         [Range {
             start: 0,
-            end: 32 * 30
+            end: 32 * 5
         }]
     );
-    assert_eq!(draw(33), [0..198, 396..594, 792..990]);
+    assert_eq!(draw(33), [0..33, 66..99, 132..165]);
 }

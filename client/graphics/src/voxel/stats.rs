@@ -15,8 +15,6 @@ pub struct VoxelStats {
     pub arena_pages: usize,
     /// `Arena` 当前已占用的顶点数。
     pub arena_vertices: u32,
-    /// `Arena` 当前已占用的索引数。
-    pub arena_indices: u32,
     /// 累计触发阴影图重绘的次数（供真机评估阴影缓存重绘率）。
     pub shadow_redraws: u64,
 }
@@ -29,7 +27,6 @@ impl VoxelStats {
         draw_calls: usize,
         arena_pages: usize,
         arena_vertices: u32,
-        arena_indices: u32,
     ) -> Self {
         Self {
             visible_chunks,
@@ -38,7 +35,6 @@ impl VoxelStats {
             draw_calls,
             arena_pages,
             arena_vertices,
-            arena_indices,
             shadow_redraws: 0,
         }
     }
@@ -49,11 +45,10 @@ impl VoxelStats {
         self
     }
 
-    /// 刷新 `Arena` 相关实时字段（页数、顶点数、索引数）。
-    pub fn with_arena(mut self, pages: usize, vertices: u32, indices: u32) -> Self {
+    /// 刷新 `Arena` 相关实时字段（页数、顶点数）。
+    pub fn with_arena(mut self, pages: usize, vertices: u32) -> Self {
         self.arena_pages = pages;
         self.arena_vertices = vertices;
-        self.arena_indices = indices;
         self
     }
 }
@@ -79,30 +74,28 @@ mod tests {
         let drawn = super::super::INITIAL_DRAWN_CAP.min(visible);
         let draw_calls =
             count_chunk_draw_calls((0..drawn).map(|i| (true, i % 10 == 0, i % 4 == 0)));
-        let stats = VoxelStats::from_counts(visible, drawn, draw_calls, 3, 120_000, 180_000);
+        let stats = VoxelStats::from_counts(visible, drawn, draw_calls, 3, 120_000);
         assert_eq!(stats.visible_chunks, 5000);
         assert_eq!(stats.drawn_chunks, 4096);
         assert_eq!(stats.truncated_chunks, 904);
         assert_eq!(stats.draw_calls, 4096 + 410 + 1024);
         assert_eq!(stats.arena_pages, 3);
         assert_eq!(stats.arena_vertices, 120_000);
-        assert_eq!(stats.arena_indices, 180_000);
     }
 
     #[test]
     fn stats_without_truncation_has_zero_dropped() {
-        let stats = VoxelStats::from_counts(1000, 1000, 1250, 1, 50_000, 75_000);
+        let stats = VoxelStats::from_counts(1000, 1000, 1250, 1, 50_000);
         assert_eq!(stats.truncated_chunks, 0);
-        let refreshed = stats.with_arena(2, 60_000, 90_000);
+        let refreshed = stats.with_arena(2, 60_000);
         assert_eq!(refreshed.arena_pages, 2);
         assert_eq!(refreshed.arena_vertices, 60_000);
-        assert_eq!(refreshed.arena_indices, 90_000);
         assert_eq!(refreshed.draw_calls, 1250);
     }
 
     #[test]
     fn saturates_if_drawn_exceeds_visible() {
-        let stats = VoxelStats::from_counts(10, 12, 12, 1, 0, 0);
+        let stats = VoxelStats::from_counts(10, 12, 12, 1, 0);
         assert_eq!(stats.truncated_chunks, 0);
     }
 }

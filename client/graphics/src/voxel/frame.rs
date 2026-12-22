@@ -113,14 +113,13 @@ impl VoxelRenderer {
         let draw_calls = opaque.draw_calls(mdi)
             + usize::from(self.dynamic.has_draw())
             + translucent.draw_calls(mdi);
-        let (pages, arena_v, arena_i) = self.arena_stats();
+        let (pages, vertices) = self.arena_stats();
         self.last_stats = VoxelStats::from_counts(
             self.selection.len(),
             self.selection.len(),
             draw_calls,
             pages,
-            arena_v,
-            arena_i,
+            vertices,
         )
         .with_shadow_redraws(self.casters.iter().map(|c| c.cache.redraws()).sum());
         self.select_shadow_casters(device, queue, eye);

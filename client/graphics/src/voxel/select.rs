@@ -2,10 +2,10 @@
 //!
 //! 顺序约定与 `batch` 里的参照排序相同：不透明按（页、近到远、坐标），半透明按（远到近、坐标）。
 //! 只按距离排一次，不透明再按页分桶，半透明倒着读。
-use super::arena::Slice;
 use super::batch::{BatchPlan, DrawIndexedIndirectArgs, PageRun};
 use super::chunk_table::ChunkTable;
 use super::facing::Facing;
+use super::quads::{self, Sides};
 use glam::{Mat4, Vec3};
 use mw_scene::voxel::Frustum;
 
@@ -57,16 +57,6 @@ pub(super) fn distance_sq(table: &ChunkTable, slot: u32, eye: Vec3) -> f32 {
     (Vec3::new(o[0], o[1], o[2]) + Vec3::splat(8.)).distance_squared(eye)
 }
 
-fn command(part: &Slice, slot: u32) -> DrawIndexedIndirectArgs {
-    DrawIndexedIndirectArgs {
-        index_count: part.index_count,
-        instance_count: 1,
-        first_index: part.first_index,
-        base_vertex: part.base_vertex as i32,
-        first_instance: slot,
-    }
-}
-
 /// 排不透明计划时复用的缓冲。
 #[derive(Default)]
 pub(super) struct Scratch {
@@ -94,16 +84,15 @@ pub(super) fn plan_opaque(
         let Some(part) = &chunk.opaque else { continue };
         let [x, y, z, _] = table.origins()[slot as usize];
         let origin = Vec3::new(x, y, z);
-        chunk.faces.spans(origin, facing, |first, count| {
+        chunk.faces.spans(origin, facing, |span, sides| {
             let page = part.page as usize;
             if heads.len() <= page {
                 heads.resize(page + 1, 0);
             }
-            heads[page] += 1;
-            let mut cmd = command(part, slot);
-            cmd.first_index += first;
-            cmd.index_count = count;
-            cmds.push((part.page, cmd));
+            for cmd in quads::commands(part.base_vertex, span, sides, slot) {
+                heads[page] += 1;
+                cmds.push((part.page, cmd));
+            }
         });
     }
     let mut first = 0;
@@ -133,7 +122,10 @@ pub(super) fn plan_translucent(table: &ChunkTable, order: &NearFar, plan: &mut B
         for &packed in tie {
             let slot = packed as u32;
             if let Some(part) = &table.chunk(slot).translucent {
-                plan.push(part.page, command(part, slot));
+                let all = 0..part.vertex_count / quads::CORNERS;
+                for cmd in quads::commands(part.base_vertex, all, Sides::Front, slot) {
+                    plan.push(part.page, cmd);
+                }
             }
         }
     }

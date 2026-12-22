@@ -30,6 +30,7 @@ pub mod pack_load;
 mod pack_load_tests;
 pub(crate) mod pipeline_set;
 mod pipelines;
+mod quads;
 mod rain;
 mod range_alloc;
 mod select;
@@ -174,6 +175,7 @@ impl VoxelRenderer {
             );
         }
         let tiles = &layers.set;
+        let indices = quads::index_buffer(device);
         let built = match pipelines::build(device, queue, output, tiles, pack) {
             Err(e)
                 if pack.tier != pack::Tier::Baseline
@@ -214,8 +216,8 @@ impl VoxelRenderer {
             shadow: b.shadow,
             shadow_on: false,
             chunks: ChunkTable::default(),
-            arena: Arena::new(["opaque vertex page", "opaque index page"]),
-            translucent_arena: Arena::new(["translucent vertex page", "translucent index page"]),
+            arena: Arena::new("opaque vertex page", indices.clone()),
+            translucent_arena: Arena::new("translucent vertex page", indices),
             queue: queue.clone(),
             selection: select::Selection::default(),
             indirect: mdi.then(|| IndirectBuffers::new(device)),

@@ -4,7 +4,7 @@
 //! 画成缺失贴图（第 0 层），让玩家仍能进世界。
 
 use super::textures::TileSet;
-use mw_scene::voxel::vertex::ChunkVertex;
+use mw_scene::voxel::vertex::{ChunkVertex, VERTEX_BYTES};
 use std::collections::HashMap;
 
 /// 一套贴图去重后的结果。
@@ -28,15 +28,14 @@ impl LayerTable {
     }
 
     /// 按上传字节布局打包顶点，贴图字段换成层号。
-    pub fn pack(&self, vertices: &[ChunkVertex]) -> Vec<u8> {
-        vertices
-            .iter()
-            .flat_map(|v| {
-                let mut v = *v;
-                v.tile = self.layer(v.tile);
-                v.to_bytes()
-            })
-            .collect()
+    pub fn pack<'a>(&self, vertices: impl ExactSizeIterator<Item = &'a ChunkVertex>) -> Vec<u8> {
+        let mut out = Vec::with_capacity(vertices.len() * VERTEX_BYTES);
+        for v in vertices {
+            let mut v = *v;
+            v.tile = self.layer(v.tile);
+            out.extend_from_slice(&v.to_bytes());
+        }
+        out
     }
 }
 
