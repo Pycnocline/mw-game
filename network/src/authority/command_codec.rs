@@ -109,6 +109,12 @@ impl AuthorityCommand {
                 Ok(out)
             }
             Self::Factory { .. } => self.encode_factory(),
+            Self::Vault { pos, op } => {
+                let mut out = vec![20];
+                put_pos(&mut out, pos);
+                out.extend(op.encode());
+                Ok(out)
+            }
             Self::Intent { .. } => self.encode_intent(),
             Self::PlaceBlock { pos, block } => {
                 ensure!(!block.is_empty(), "empty block name");
@@ -230,6 +236,13 @@ impl AuthorityCommand {
             13..=16 => Self::decode_craft(tag, input),
             18 => Self::decode_factory(input),
             19 => Self::decode_intent(input),
+            20 => {
+                ensure!(input.len() > 12, "truncated vault command");
+                Ok(Self::Vault {
+                    pos: read_pos(&input[..12])?,
+                    op: mw_vault_host::VaultOp::decode(&input[12..]).map_err(anyhow::Error::msg)?,
+                })
+            }
             other => bail!("unknown authority command tag {other}"),
         }
     }

@@ -52,6 +52,8 @@ pub(super) fn current_rev(st: &mut AuthorityState, rec: &Record, name: &str) -> 
             .find(|d| d.name == *name)
             .map_or(cur, |d| d.post_rev);
         Ok(if cur == post { post } else { pre })
+    } else if super::state::split_qualified(name)?.0 == super::factory::vault::VAULT_JOURNAL {
+        super::factory::vault::current_rev(st, name)
     } else if super::state::split_qualified(name)?.0 == CONTAINERS_ID {
         let (_, dim) = super::state::split_qualified(name)?;
         Ok(st.in_dim(&dim, |st| st.chests.rev())?)

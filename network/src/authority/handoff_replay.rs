@@ -176,6 +176,9 @@ fn redo(
             }
         } else if super::state::split_qualified(&d.name)?.0 == super::factory::card::DOMAIN {
             super::factory::card::redo(st, &d.name, &d.stage, d.post_rev)?;
+        } else if super::state::split_qualified(&d.name)?.0 == super::factory::vault::VAULT_JOURNAL
+        {
+            super::factory::vault::redo(st, &d.name, &d.stage, d.post_rev)?;
         } else if super::state::split_qualified(&d.name)?.0 == FACTORY_ID {
             super::factory::redo(st, &d.name, &d.stage, d.post_rev)?;
         } else {

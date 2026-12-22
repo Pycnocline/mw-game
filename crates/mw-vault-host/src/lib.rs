@@ -9,18 +9,20 @@
 mod cards;
 mod disks;
 mod net;
+mod op;
 mod order;
 mod providers;
 mod remote;
 mod suspects;
 
 pub use cards::{
-    assembled, card_of, card_stack, read_card, Cell, ItemNames, PatternDraft, PatternError,
-    CARD_ENTRY,
+    assembled, card_of, card_stack, read_card, written_card, Cell, ItemNames, PatternDraft,
+    PatternError, CARD_ENTRY,
 };
 pub use disks::{disk_stack, stack_disk, RackUse, DISK_ENTRY};
 pub use mw_mod_vault::disk_for;
 pub use net::VaultNet;
+pub use op::{VaultOp, MAX_ORDER_QTY};
 pub use order::{OrderState, OrderView, PlanRow, PlanView};
 pub use providers::{CardView, ProviderView};
 pub use remote::{RemoteLine, RemoteOrder, TerminalView, MAX_LINES};

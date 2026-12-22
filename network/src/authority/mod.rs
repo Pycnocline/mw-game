@@ -34,6 +34,7 @@ mod command_intent;
 mod command_life;
 #[cfg(test)]
 mod command_life_tests;
+mod command_receipt;
 #[cfg(test)]
 mod command_tests;
 mod death;
@@ -63,6 +64,7 @@ mod exec_place;
 mod exec_respawn;
 mod exec_srv;
 mod exec_throw;
+mod exec_vault;
 mod factory;
 mod factory_look;
 mod factory_query;
@@ -151,7 +153,7 @@ pub use mw_mod_vitals::DamageSource as DeathCause;
 pub use mw_runtime::{
     PackManifest, PackRequirements, RequiredPack, RequirementMismatch, SemVer, ENGINE_VERSION,
 };
-pub use mw_vault_host::{RemoteLine, RemoteOrder, TerminalView};
+pub use mw_vault_host::{RemoteLine, RemoteOrder, TerminalView, VaultOp};
 pub use policy::{validate_display_name, MAX_DISPLAY_NAME_BYTES};
 pub use recovery::{CommandOutcome, Spawn};
 pub(crate) use recovery::{QUERY_REQUEST, SPAWN_REQUEST};

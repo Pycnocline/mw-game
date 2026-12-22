@@ -254,7 +254,7 @@ mod rehearsal;
 mod replayed_returns;
 mod sites;
 mod vacuum;
-mod vault;
+pub(super) mod vault;
 pub(super) use domain::{current_rev, redo};
 #[cfg(test)]
 mod cargo_codec_tests;

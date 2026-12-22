@@ -5,7 +5,7 @@ use mw_world::{BlockAccess, BlockPos};
 
 use mw_items::{Grid, ItemId, ItemRegistry, ItemStack, RecipeRegistry};
 use mw_vault::card::{Amount, Card, CardKind};
-use mw_vault::codec::{decode_card, Names};
+use mw_vault::codec::{decode_card, encode_card, Names};
 use mw_vault::media::Medium;
 use mw_vault::Key;
 
@@ -132,6 +132,16 @@ pub fn card_stack(items: &ItemRegistry, bytes: Vec<u8>) -> Option<ItemStack> {
     };
     let id = items.id(key)?;
     Some(items.with_entry(ItemStack::new(id, 1), CARD_ENTRY, Some(bytes)))
+}
+
+/// 按摆放直接写出一张卡物品；摆放不成立时为 `None`。空白卡由调用方扣。
+pub fn written_card(
+    items: &ItemRegistry,
+    recipes: &RecipeRegistry,
+    draft: &PatternDraft,
+) -> Option<ItemStack> {
+    let card = card_of(recipes, draft).ok()?;
+    card_stack(items, encode_card(&card, &ItemNames(items)).ok()?)
 }
 
 impl VaultNet {
