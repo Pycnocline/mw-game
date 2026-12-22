@@ -15,6 +15,8 @@ from project_files import ROOT, WORKSPACES, entries
 RULES = ROOT / "tools/name-rules.sha256"
 # 致谢名单是唯一可以写第三方名称的文件（维护者批准的命名豁免）。其他文件和提交材料照常检查。
 CREDITS = ROOT / "CREDITS.md"
+# 随游戏分发的许可证全文，必须保留原署名与地址，由 tools/gen_licenses.py 生成。
+LICENSES = ROOT / "THIRD_PARTY_LICENSES.txt"
 
 
 def read_rules(path):
@@ -85,7 +87,7 @@ def project(rules):
             print("文件路径需复核独立命名，路径摘要 " + fingerprint(label)[:12], file=sys.stderr)
             count += 1
             label = "上述文件"
-        if path in (RULES, CREDITS) or (name.parent in WORKSPACES and name.name == "Cargo.lock"):
+        if path in (RULES, CREDITS, LICENSES) or (name.parent in WORKSPACES and name.name == "Cargo.lock"):
             continue
         try:
             text = path.read_text(encoding="utf-8")

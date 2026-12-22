@@ -8,6 +8,7 @@ ui.title.continue = 继续游戏
 ui.title.settings = 设置
 ui.title.exit = 退出游戏
 ui.title.credits = 致谢
+ui.title.licenses = 开源许可证
 
 ui.menu.title = 暂停
 ui.menu.resume = 继续游戏

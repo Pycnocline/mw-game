@@ -151,4 +151,5 @@ mw-game 是独立开发的游戏，与 Mojang Studios、微软公司及 Minecraf
 ## 随游戏分发的第三方内容
 
 - 中文字体是 Noto Sans SC 的子集，按 SIL 开放字体许可证 1.1 分发，说明与许可证全文见仓库的 `assets/fonts/`。
-- 程序用到的 Rust 开源库及其版本记录在仓库的 `Cargo.lock`，各库按自己的许可证发布。
+- 画面的时域超分使用 AMD FidelityFX Super Resolution 3 的算法与着色器，经 [wgpu-ffx](https://github.com/cwfitzgerald/wgpu-ffx) 库接入，按 MIT 许可证使用（wgpu-ffx 开发者；Advanced Micro Devices, Inc.）。
+- 程序用到的 Rust 开源库按各自的许可证发布，名单与许可证全文见游戏里本页的「开源许可证」，仓库里是 `THIRD_PARTY_LICENSES.txt`。

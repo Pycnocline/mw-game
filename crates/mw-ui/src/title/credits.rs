@@ -1,4 +1,5 @@
-//! 致谢页：显示仓库根目录 `CREDITS.md` 的内容。名单只维护那一份，这里只做排版和滚动。
+//! 致谢页：显示仓库根目录 `CREDITS.md` 的内容，可切到开源许可证全文
+//! `THIRD_PARTY_LICENSES.txt`。两份内容都只维护仓库里那一份，这里只做排版和滚动。
 
 use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
@@ -6,8 +7,8 @@ use crate::theme::*;
 use crate::widgets::{button, panel};
 
 const SOURCE: &str = include_str!("../../../../CREDITS.md");
+const LICENSES: &str = include_str!("../../../../THIRD_PARTY_LICENSES.txt");
 const LINE: f32 = 16.0;
-const PAGE: usize = 10;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Kind {
@@ -87,11 +88,25 @@ pub(super) fn layout(source: &str, width: f32) -> Vec<(Kind, String)> {
     out
 }
 
+/// 许可证全文原样折行。界面字体缺的几个字符换成可显示的写法，文件本身不改。
+fn license_layout(source: &str, width: f32) -> Vec<(Kind, String)> {
+    let shown = source
+        .replace('©', "(C)")
+        .replace('ł', "l")
+        .replace('ń', "n");
+    shown
+        .lines()
+        .flat_map(|l| wrap(&l.replace('\t', "    "), width))
+        .map(|l| (Kind::Body, l))
+        .collect()
+}
+
 pub(super) struct CreditsPage {
     size: (f32, f32),
     pointer: (f32, f32),
     lines: Vec<(Kind, String)>,
     scroll: usize,
+    licenses: bool,
 }
 
 impl CreditsPage {
@@ -101,6 +116,7 @@ impl CreditsPage {
             pointer: (0.0, 0.0),
             lines: Vec::new(),
             scroll: 0,
+            licenses: false,
         };
         page.set_size(size);
         page
@@ -108,12 +124,27 @@ impl CreditsPage {
 
     pub(super) fn set_size(&mut self, size: (f32, f32)) {
         self.size = size;
-        self.lines = layout(SOURCE, self.panel_rect().w - 2.0 * PAD - 8.0);
+        let width = self.panel_rect().w - 2.0 * PAD - 8.0;
+        self.lines = if self.licenses {
+            license_layout(LICENSES, width)
+        } else {
+            layout(SOURCE, width)
+        };
         self.scroll = self.scroll.min(self.max_scroll());
     }
 
     pub(super) fn reset(&mut self) {
+        if self.licenses {
+            self.toggle();
+        }
         self.scroll = 0;
+    }
+
+    /// 在致谢名单和许可证全文之间切换。
+    fn toggle(&mut self) {
+        self.licenses = !self.licenses;
+        self.scroll = 0;
+        self.set_size(self.size);
     }
 
     fn panel_rect(&self) -> Rect {
@@ -130,6 +161,11 @@ impl CreditsPage {
     fn back_rect(&self) -> Rect {
         let p = self.panel_rect();
         Rect::new(p.right() - PAD - 88.0, p.bottom() - PAD - 26.0, 88.0, 26.0)
+    }
+
+    fn toggle_rect(&self) -> Rect {
+        let b = self.back_rect();
+        Rect::new(b.x - 96.0, b.y, 88.0, b.h)
     }
 
     fn visible(&self) -> usize {
@@ -151,13 +187,20 @@ impl CreditsPage {
             UiEvent::Scroll(d) => self.scroll_by(i64::from(d) * 3),
             UiEvent::Key(Key::Up) => self.scroll_by(-1),
             UiEvent::Key(Key::Down) => self.scroll_by(1),
-            UiEvent::Key(Key::PrevPage) => self.scroll_by(-(PAGE as i64)),
-            UiEvent::Key(Key::NextPage) => self.scroll_by(PAGE as i64),
+            UiEvent::Key(Key::PrevPage) => self.scroll_by(-(self.visible() as i64)),
+            UiEvent::Key(Key::NextPage) => self.scroll_by(self.visible() as i64),
+            UiEvent::Key(Key::Left | Key::Right | Key::Tab) => self.toggle(),
             UiEvent::Key(Key::Escape | Key::Enter) => return true,
             UiEvent::Press {
                 button: Button::Left,
                 ..
-            } => return self.back_rect().contains(self.pointer.0, self.pointer.1),
+            } => {
+                let (x, y) = self.pointer;
+                if self.toggle_rect().contains(x, y) {
+                    self.toggle();
+                }
+                return self.back_rect().contains(x, y);
+            }
             _ => {}
         }
         false
@@ -166,7 +209,12 @@ impl CreditsPage {
     pub(super) fn draw(&self, out: &mut DrawList) {
         out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
         let p = self.panel_rect();
-        panel(out, p, &crate::i18n::tr("ui.title.credits"));
+        let (title, other) = if self.licenses {
+            ("ui.title.licenses", "ui.title.credits")
+        } else {
+            ("ui.title.credits", "ui.title.licenses")
+        };
+        panel(out, p, &crate::i18n::tr(title));
         let top = p.y + 28.0;
         let shown = self.lines.iter().skip(self.scroll).take(self.visible());
         for (i, (kind, line)) in shown.enumerate() {
@@ -187,6 +235,9 @@ impl CreditsPage {
                 PANEL_LIGHT,
             );
         }
+        let r = self.toggle_rect();
+        let over = r.contains(self.pointer.0, self.pointer.1);
+        button(out, r, &crate::i18n::tr(other), over, true);
         let back = self.back_rect();
         let hover = back.contains(self.pointer.0, self.pointer.1);
         button(out, back, &crate::i18n::tr("ui.manage.back"), hover, true);
@@ -213,5 +264,25 @@ mod tests {
         }
         assert_eq!(page.scroll + page.visible(), page.lines.len());
         assert!(page.event(&UiEvent::Key(Key::Escape)));
+    }
+
+    #[test]
+    fn license_texts_open_from_the_button_and_reset_to_the_list() {
+        let mut page = CreditsPage::new((720.0, 480.0));
+        let list = page.lines.len();
+        let r = page.toggle_rect();
+        page.event(&UiEvent::Move {
+            x: r.x + 1.0,
+            y: r.y + 1.0,
+        });
+        assert!(!page.event(&UiEvent::Press {
+            button: Button::Left,
+            shift: false
+        }));
+        assert!(page.lines.iter().any(|(_, l)| l.contains("Apache License")));
+        page.event(&UiEvent::Key(Key::NextPage));
+        assert_eq!(page.scroll, page.visible());
+        page.reset();
+        assert_eq!((page.lines.len(), page.scroll), (list, 0));
     }
 }

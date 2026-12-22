@@ -8,6 +8,7 @@ ui.title.continue = Continue
 ui.title.settings = Settings
 ui.title.exit = Quit
 ui.title.credits = Credits
+ui.title.licenses = Licenses
 
 ui.menu.title = Paused
 ui.menu.resume = Resume
