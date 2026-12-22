@@ -12,6 +12,7 @@ pub mod block;
 mod bushy;
 pub mod chunk;
 pub mod coords;
+mod cross_mesh;
 pub mod environment;
 pub mod face;
 mod face_buf;

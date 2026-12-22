@@ -60,6 +60,8 @@ pub enum Shape {
     Boxes(Arc<[Aabb]>),
     /// 多盒子模型，每个盒子有自己的六面纹理，见 [`crate::parts`]。
     Parts(Arc<crate::parts::PartsShape>),
+    /// 两片交叉的对角面片（花草）。盒子是贴图里有像素的范围，只用于点选与线框。
+    Cross(Aabb),
 }
 
 /// 状态族的种类。变体顺序固定，见各项说明。

@@ -9,8 +9,7 @@ use crate::fluid_def::{FluidInfo, FluidKindDef};
 use crate::state::{placement_index, Aabb, Placement, Shape, StateInfo};
 use crate::tool::HarvestReq;
 
-/// 方块编号，0 恒为空气。32 位，足够容纳几十万种方块加上它们的状态变体。
-/// 编号只在一个世界的存档内稳定，存档写名称表，见 [`crate::NameTable`]。
+/// 方块编号，0 恒为空气，32 位。只在一个世界的存档内稳定，存档写名称表，见 [`crate::NameTable`]。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct BlockId(pub u32);
 
@@ -153,14 +152,15 @@ pub trait BlockRegistry {
                 Shape::Full => &FULL,
                 Shape::Boxes(b) => b,
                 Shape::Parts(p) => p.core_aabbs(),
+                Shape::Cross(_) => &[],
             },
             _ => &[],
         }
     }
-    /// 是否由盒子拼成（半砖、楼梯），这类方块由专门的网格路径输出。
+    /// 是否非整格（半砖、楼梯、花草面片），这类方块由专门的网格路径输出。
     fn is_partial(&self, id: BlockId) -> bool {
         self.def(id)
-            .is_some_and(|d| d.visible && matches!(d.shape, Shape::Boxes(_) | Shape::Parts(_)))
+            .is_some_and(|d| d.visible && !matches!(d.shape, Shape::Full))
     }
     /// 方块的 `face` 面是否整面遮住格子的这一面，相邻方块据此决定要不要画贴着它的面。
     fn face_occludes(&self, id: BlockId, face: Face) -> bool {
@@ -169,7 +169,7 @@ pub trait BlockRegistry {
             Some(d) if d.solid && !d.translucent => match &d.shape {
                 Shape::Boxes(b) => b.iter().any(|x| x.covers_face(face)),
                 Shape::Parts(p) => p.core_aabbs().iter().any(|x| x.covers_face(face)),
-                Shape::Full => false,
+                Shape::Full | Shape::Cross(_) => false,
             },
             _ => false,
         }

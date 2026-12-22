@@ -11,6 +11,12 @@ pub fn apply(
     registered_vault: bool,
 ) -> Result<Vec<String>, String> {
     let mut unknown = Vec::new();
+    // 没启用玩法包时查不到的花草直接略过。
+    for (name, bounds) in &models.crosses {
+        if let Some(id) = registry.lookup(name) {
+            registry.set_shape(id, Shape::Cross(*bounds))?;
+        }
+    }
     for (name, shape) in &models.shapes {
         if let Some(id) = registry.lookup(name) {
             registry.set_shape(id, Shape::Parts(shape.clone()))?;

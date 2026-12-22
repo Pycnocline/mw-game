@@ -58,6 +58,7 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
             })
             .collect(),
         Shape::Parts(_) => parts_boxes(s.world, s.registry, pos),
+        Shape::Cross(_) => return crate::cross_mesh::mesh_cross(s, pos, local, def, out),
         Shape::Full => return,
     };
     let mesh = if def.translucent {

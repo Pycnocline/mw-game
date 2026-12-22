@@ -19,6 +19,7 @@ pub fn selection_boxes(
     let boxes: Vec<Aabb> = match &def.shape {
         Shape::Full => return None,
         Shape::Boxes(b) => b.to_vec(),
+        Shape::Cross(b) => vec![*b],
         Shape::Parts(_) => parts_boxes(world, registry, pos)
             .iter()
             .map(|p| p.tilt.bounds(&p.aabb))

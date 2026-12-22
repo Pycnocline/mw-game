@@ -118,7 +118,7 @@ impl LodMesher {
                 for dx in 0..s {
                     let p = BlockPos::new(cell[0] * s + dx, cell[1] * s + dy, cell[2] * s + dz);
                     let id = world.block(p).unwrap_or(AIR);
-                    if registry.is_visible(id) {
+                    if crate::cross_mesh::seen_far(registry, id) {
                         *counts.entry(id).or_insert(0) += 1;
                     }
                 }

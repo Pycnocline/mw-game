@@ -21,6 +21,8 @@ pub struct Models {
     /// Shape of each block that has `parts`, by block name.
     pub shapes: Vec<(String, Arc<PartsShape>)>,
     features: HashMap<String, String>,
+    /// 十字面片方块与其点选范围，见 [`Models::add_crosses`]。
+    pub crosses: Vec<(String, Aabb)>,
     names: Vec<String>,
     index: HashMap<String, u32>,
     icons: HashMap<String, u32>,

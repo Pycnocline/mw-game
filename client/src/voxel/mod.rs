@@ -7,6 +7,7 @@ pub mod actor_humanoid;
 pub mod actor_mesh;
 pub mod actors;
 pub mod convert;
+pub mod cross;
 pub mod drops;
 pub mod frustum;
 pub mod light;
