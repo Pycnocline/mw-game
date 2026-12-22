@@ -129,9 +129,8 @@ pub(super) fn bed_stands(st: &AuthorityState, bed: [i32; 3]) -> bool {
     let terrain = LocalTerrain::gather(snapshot, &st.block_table, &st.chunk_revs, bed, bed);
     let block = terrain.block(bed);
     block.is_some()
-        && std::iter::once(mw_sandbox::bed::BED_BLOCK)
-            .chain(mw_sandbox::opening::rest_spots())
-            .any(|name| terrain.block_id(name) == block)
+        && (mw_sandbox::bed::names().any(|n| terrain.block_id(&n) == block)
+            || mw_sandbox::opening::rest_spots().any(|name| terrain.block_id(name) == block))
 }
 
 fn commit(

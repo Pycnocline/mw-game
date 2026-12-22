@@ -38,7 +38,7 @@ impl VoxelGame {
             RemoteCmd::ToolUse {
                 pos: [at.x, at.y, at.z],
             }
-        } else if self.registry.lookup(mw_sandbox::bed::BED_BLOCK) == Some(id) {
+        } else if crate::beds::is_bed(&*self.registry, id) {
             RemoteCmd::Sleep {
                 bed: [at.x, at.y, at.z],
             }

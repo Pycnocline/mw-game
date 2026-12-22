@@ -95,9 +95,14 @@ def _folds(colors, seed):
 
 
 def _blanket(x, y):
-    if y in (4, 5):
-        return pick(LINEN, 0.7)
-    return pick(CLOTH, 0.55 + (0.12 if (x + y) % 6 == 0 or (x - y) % 6 == 0 else 0) + centered(h(x, y, 1115), 0.14))
+    """A teal quilt: diamond stitching with a mustard knot where the seams cross."""
+    down, up = (x + y) % 8 == 0, (x - y) % 8 == 0
+    if down and up:
+        return pick(RAMPS["gold"], 0.6)
+    teal = RAMPS["teal"]
+    if down or up:
+        return pick(teal, 0.22)
+    return pick(teal, 0.55 + centered(h(x, y, 1115), 0.16))
 
 
 def _cabinet(x, y):

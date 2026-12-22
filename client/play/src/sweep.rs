@@ -7,7 +7,9 @@ use crate::game::VoxelGame;
 use crate::game_interact::StepFrameEnv;
 use crate::survival::Survival;
 use mw_player::{FrameInput, FrameOutput, UseAction};
-use mw_world::{BlockAccess, BlockPos, BlockRegistry};
+#[cfg(feature = "farm")]
+use mw_world::BlockRegistry;
+use mw_world::{BlockAccess, BlockPos};
 
 impl VoxelGame {
     /// 本帧的右键是否已经由快速放取做掉。按住扫过的帧里顺带做下一格。
@@ -55,8 +57,8 @@ impl VoxelGame {
 
     /// 右键床就睡；指的不是床返回 `false`。
     pub(crate) fn use_bed(&mut self, pos: BlockPos, notes: &mut Vec<String>) -> bool {
-        let bed = self.registry.lookup(mw_sandbox::bed::BED_BLOCK);
-        if bed.is_none() || self.dim.streamer.world().block(pos) != bed {
+        let block = self.dim.streamer.world().block(pos);
+        if !block.is_some_and(|b| crate::beds::is_bed(&*self.registry, b)) {
             return false;
         }
         notes.extend(self.life_sleep(pos));

@@ -1,6 +1,6 @@
 //! `Domain` 实现：放置、移除、门切换的核对与应用。
 
-use crate::{body, chunk_of, BlockPos, TerrainRead, TerrainStage, TERRAIN_ID};
+use crate::{bed, body, chunk_of, BlockPos, TerrainRead, TerrainStage, TERRAIN_ID};
 use mw_runtime::{Checked, Domain, Ledger, Pin, Reject, Scope, ScopeKey};
 use mw_sandbox::doors::{
     WOODEN_DOOR_LOWER_CLOSED as LC, WOODEN_DOOR_LOWER_OPEN as LO, WOODEN_DOOR_UPPER_CLOSED as UC,
@@ -9,10 +9,10 @@ use mw_sandbox::doors::{
 use mw_world::{BlockId, AIR};
 
 /// 地形意图。`expect` 是请求里带的区块预期修订，`None` 表示不核对。
-/// 床是单格方块，按普通 [`Intent::Place`] 放置，没有额外意图。
+/// 床占两格，放床尾即占好床头，仍走 [`Intent::Place`]。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Intent {
-    /// 在 `pos` 放 `block`。放木门下半时同时放上半，放整机主格时同时占好其余各格；目标格须非实心。
+    /// 在 `pos` 放 `block`。放木门下半时同时放上半，放床尾时同时放床头，放整机主格时同时占好其余各格；目标格须非实心。
     Place {
         /// 位置。
         pos: BlockPos,
@@ -21,7 +21,7 @@ pub enum Intent {
         /// 预期区块修订。
         expect: Option<u64>,
     },
-    /// 移除 `pos` 的方块（改成空气）。门的另一半、整机的其余各格一并移除。
+    /// 移除 `pos` 的方块（改成空气）。门和床的另一半、整机的其余各格一并移除。
     Remove {
         /// 位置。
         pos: BlockPos,
@@ -165,6 +165,7 @@ fn check_place(
     }
     let mut sets = vec![(pos, block)];
     sets.extend(body::fills(view, pos, block)?);
+    sets.extend(bed::fills(view, pos, block)?);
     if let Some(d) = doors(view) {
         if block == d.lc {
             let up = above(pos)?;
@@ -192,6 +193,7 @@ fn check_remove(view: &dyn TerrainRead, pos: BlockPos) -> Result<Vec<(BlockPos, 
     }
     let mut sets = vec![(pos, view.submerged_in(cur).unwrap_or(AIR))];
     sets.extend(body::clears(view, pos, cur)?);
+    sets.extend(bed::clears(view, pos, cur)?);
     if let Some(d) = doors(view) {
         let partner = if cur == d.lc || cur == d.lo {
             Some((above(pos)?, if cur == d.lc { d.uc } else { d.uo }))

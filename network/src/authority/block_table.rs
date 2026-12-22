@@ -11,7 +11,9 @@ use mw_world::{BlockId, BlockRegistry, Body, Registry, AIR};
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
+mod shapes;
 mod sight;
+use shapes::partial_boxes;
 use sight::unregistered_sight;
 
 static REFERENCE: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
@@ -95,7 +97,10 @@ impl BlockTable {
             let known = reference.lookup(name);
             let spec = known.and_then(|id| {
                 break_spec_from(reference, id, |b| {
-                    mw_sandbox::mapping::drop_for_block(items, undyed(b))
+                    // 床和梯子的朝向变体（`:east` 等）拆了掉本体物品。
+                    let family = reference.state(id).and_then(|s| reference.def(s.first));
+                    let drop = mw_sandbox::mapping::drop_for_block(items, undyed(b));
+                    drop.or_else(|| mw_sandbox::mapping::drop_for_block(items, &family?.name))
                 })
             });
             table.specs.push(spec);
@@ -116,8 +121,12 @@ impl BlockTable {
             let boxes = match known {
                 _ if door.is_some() => door.unwrap_or_default(),
                 _ if i == AIR.0 as usize => Vec::new(),
-                Some(id) if reference.is_solid(id) => reference.collision_boxes(id).to_vec(),
-                Some(_) => Vec::new(),
+                Some(id) if !reference.is_solid(id) => Vec::new(),
+                // 不满一格的按清单（和单机看到的外形一致），其余按登记或整格。
+                _ if partial_boxes(name).is_some() => {
+                    partial_boxes(name).unwrap_or_default().to_vec()
+                }
+                Some(id) => reference.collision_boxes(id).to_vec(),
                 None => vec![Aabb::FULL],
             };
             // 栅栏与关着的栅栏门高一格半，跳不过去；规则同单机（`mw_world::walk`）。

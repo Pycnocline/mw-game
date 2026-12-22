@@ -22,6 +22,10 @@ pub trait TerrainRead {
     fn break_spec(&self, block: BlockId) -> Option<BreakSpec>;
     /// 该格是否实心（参与碰撞与视线）。未加载按非实心处理。
     fn solid(&self, pos: BlockPos) -> bool;
+    /// 该格能不能托住放在它上面的东西。看的是真实方块；瞄准窗口里的 [`Self::solid`] 只认视线。
+    fn holds(&self, pos: BlockPos) -> bool {
+        self.solid(pos)
+    }
     /// 该格挡视线的盒子，单位 1/32 格。默认实心即整格；线缆、门、半砖只给有形状的部分。
     fn sight_boxes(&self, pos: BlockPos) -> Vec<Aabb> {
         if self.solid(pos) {

@@ -6,7 +6,7 @@
 use crate::dimension_travel::Landing;
 use crate::game::VoxelGame;
 use glam::Vec3;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::BlockPos;
 use mw_worldgen::dimension::DimensionId;
 
 impl VoxelGame {
@@ -71,8 +71,8 @@ impl VoxelGame {
         let target = self.life.respawn_dim.clone();
         self.respawn_into(&target);
         if let Some(bed_pos) = self.life.respawn_bed {
-            let bed_id = self.registry.lookup(mw_sandbox::bed::BED_BLOCK);
-            if self.block(bed_pos).is_some_and(|b| Some(b) != bed_id) {
+            let block = self.block(bed_pos);
+            if block.is_some_and(|b| !crate::beds::is_bed(&*self.registry, b)) {
                 self.life.respawn = None;
                 self.life.respawn_bed = None;
                 self.life.respawn_dim = DimensionId::main();

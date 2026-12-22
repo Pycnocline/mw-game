@@ -16,6 +16,7 @@ mod area_tool;
 #[cfg(feature = "factory")]
 mod arrow_use;
 mod base_state;
+mod beds;
 pub mod bench;
 mod blocks;
 mod booms;

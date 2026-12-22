@@ -157,7 +157,7 @@ def wooden_door(size):
 
 def bed(size):
     c = Canvas(size)
-    cu, sn = RAMPS["copper"], RAMPS["snow"]
+    cu, sn = RAMPS["teal"], RAMPS["snow"]
     c.rect(1, 5, 2.6, 14, BARK[1])
     c.rect(1, 5, 1.6, 14, WOOD[3])
     c.rect(1, 11, 15, 12.6, WOOD[1])

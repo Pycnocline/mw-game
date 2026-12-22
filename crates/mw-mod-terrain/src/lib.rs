@@ -11,6 +11,7 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod bed;
 mod body;
 mod codec;
 mod commit;
@@ -22,6 +23,7 @@ mod view;
 #[cfg(test)]
 mod tests;
 
+pub use bed::NO_ROOM as BED_NO_ROOM;
 pub use body::{home, NO_ROOM};
 pub use codec::{decode_v1, encode_v1, TerrainV1, STATE_VERSION};
 pub use commit::{commit, BlockChange, TerrainState};

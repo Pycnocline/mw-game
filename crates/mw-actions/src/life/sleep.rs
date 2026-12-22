@@ -13,7 +13,7 @@ use mw_mod_environment::{EnvironmentDomain, Intent, Op as EnvOp, ENVIRONMENT_ID}
 use mw_mod_player::Op;
 use mw_mod_terrain::{chunk_of, TERRAIN_ID};
 use mw_runtime::action::{Domain, Ledger, Pin, Reject, Scope, ScopeKey};
-use mw_sandbox::bed::BED_BLOCK;
+use mw_sandbox::bed::names as bed_names;
 use mw_sandbox::opening::rest_spots;
 use mw_world::state::Aabb;
 
@@ -68,7 +68,9 @@ pub(crate) fn check_player(
 
 pub(crate) fn check_terrain(v: &LifeViews<'_>, bed: [i32; 3]) -> Result<Part, Reject> {
     let block = v.base.terrain.block(bed).ok_or(Reject::Missing)?;
-    if v.base.terrain.block_id(BED_BLOCK) != Some(block) && !is_rest_spot(v, bed) {
+    // 床头床尾点哪一半都能睡。
+    let is_bed = bed_names().any(|n| v.base.terrain.block_id(&n) == Some(block));
+    if !is_bed && !is_rest_spot(v, bed) {
         return Err(Reject::Invalid("目标不是床"));
     }
     let chunk = chunk_of(bed);

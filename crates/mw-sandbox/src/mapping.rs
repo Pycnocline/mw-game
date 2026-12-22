@@ -9,7 +9,7 @@ use mw_items::ItemRegistry;
 use mw_world::BlockRegistry;
 
 /// `(方块名, 物品名, 能否反向放置)`：名字不同或只掉落不放置的对应。
-pub const RENAMED: [(&str, &str, bool); 33] = [
+pub const RENAMED: [(&str, &str, bool); 34] = [
     ("base:lantern_hanging", "lantern", false),
     // 树苗只能经农耕包种在泥土或草地上，不能当普通方块放。
     ("base:sapling_oak", "sapling_oak", false),
@@ -47,6 +47,8 @@ pub const RENAMED: [(&str, &str, bool); 33] = [
     ("base:wooden_door_upper_closed", "wooden_door", false),
     ("base:wooden_door_lower_open", "wooden_door", false),
     ("base:wooden_door_upper_open", "wooden_door", false),
+    // 床头拆了掉整张床；放置只能放床尾。
+    ("base:bed_head", "bed", false),
 ];
 
 /// `(方块名, 掉落物品名)`：生存模式破坏时不掉自身对应物品的方块。

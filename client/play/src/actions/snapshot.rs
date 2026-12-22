@@ -232,6 +232,10 @@ impl TerrainRead for TerrainSnap {
         }
     }
 
+    fn holds(&self, pos: [i32; 3]) -> bool {
+        self.cells.get(&pos).is_some_and(|c| c.1)
+    }
+
     fn sight_boxes(&self, pos: [i32; 3]) -> Vec<Aabb> {
         // 放置时的垫底格是虚拟的实心格，与它现在放着什么无关。
         let backstop = matches!(self.aim, Aim::Place { backstop, .. } if backstop == pos);

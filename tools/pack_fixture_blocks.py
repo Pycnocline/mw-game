@@ -164,16 +164,35 @@ def fixture_blocks():
     return b
 
 
+def bed_blocks():
+    """The two-cell bed, drawn facing north: the foot keeps the placed cell, the head lies at +z.
+
+    Posts and rails of timber, a teal quilt over a linen mattress (top at 9/16) and a bolster."""
+    posts = lambda z0, z1, top: [b for x in (0, 13.5) for b in (
+        box(x, 0, z0, x + 2.5, top, z1, LEG), box(x + 0.5, top, z0 + 0.5, x + 2, top + 1, z1 - 0.5, "planks"))]
+    rails = lambda z0, z1: [box(x, 3, z0, x + 1.5, 6, z1, "planks") for x in (0.5, 14)]
+    foot = [*posts(0, 2.5, 8), box(2.5, 3, 0.5, 13.5, 8, 2, "planks"), *rails(2.5, 16),
+            box(2, 4, 2, 14, 7, 16, "linen"), box(1.5, 6, 2, 14.5, 9, 16, "blanket")]
+    head = [*posts(13.5, 16, 14), box(2.5, 4, 14, 13.5, 12, 15.5, "planks"),
+            box(5, 12, 14, 11, 13.5, 15.5, "planks"), *rails(0, 13.5),
+            box(2, 4, 0, 14, 9, 14, "linen"), box(1.5, 6, 0, 14.5, 9, 5, "blanket"),
+            box(3, 9, 9, 13, 11, 13, "linen")]
+    out = {}
+    for name, boxes in (("bed", foot), ("bed_head", head)):
+        for turn, facing in enumerate(("", ":east", ":south", ":west")):
+            turned = {"rotate_y": turn} if turn else {}
+            out[name + facing] = entry("blanket", *boxes, **turned) | {"soaks": True}
+    return out
+
+
 def home_blocks():
-    """The two-high wooden door and the bed; the survival base registers these itself."""
+    """The two-high wooden door and the two-cell bed; the survival base registers these itself."""
     b = {}
     for half in ("lower", "upper"):
         leaf = "door_oak_" + half
         for state, hi in (("closed", (16, 16, 3)), ("open", (3, 16, 16))):
             b[f"wooden_door_{half}_{state}"] = entry(leaf, box(0, 0, 0, *hi, {"all": leaf, "up": "ladder_rail", "down": "ladder_rail"}))
-    b["bed"] = entry("blanket", *corners(0, 16, 0, 16, 3, 0, 3, LEG), box(0, 3, 0, 16, 5, 16, "planks"),
-                     box(0.5, 5, 0.5, 15.5, 8.5, 15.5, {"all": "blanket", "up": "blanket"}), box(2, 8, 11, 14, 9, 15, "linen"))
-    b["bed"]["soaks"] = True
+    b.update(bed_blocks())
     for block in b.values():
         del block["feature"]
     return b

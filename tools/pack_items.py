@@ -181,8 +181,8 @@ def wooden_door():
 
 
 def bed_icon():
-    """Hand-drawn 16x16 wooden bed with red blanket and cream pillow."""
-    w, b, r, c = RAMPS["wood"], RAMPS["bark"], RAMPS["copper"], RAMPS["snow"]
+    """Hand-drawn 16x16 wooden bed with teal quilt and cream bolster."""
+    w, b, r, c = RAMPS["wood"], RAMPS["bark"], RAMPS["teal"], RAMPS["snow"]
     img = new_tile()
     # Wooden frame and legs
     for x in range(1, 15):

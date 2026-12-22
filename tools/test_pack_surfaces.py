@@ -158,7 +158,8 @@ class Surfaces(unittest.TestCase):
         cloth = {k for k in BLOCKS if k.startswith(("base:carpet_", "base:cloth_"))}
         self.assertEqual(len(cloth), 16)
         soaked = {k for k, b in BLOCKS.items() if b.get("soaks")}
-        self.assertEqual(soaked, cloth | {"base:bed", "base:curtain", "base:curtain_open", "base:sand", "base:red_sand"})
+        beds = {f"base:{half}{facing}" for half in ("bed", "bed_head") for facing in ("", ":east", ":south", ":west")}
+        self.assertEqual(soaked, cloth | beds | {"base:curtain", "base:curtain_open", "base:sand", "base:red_sand"})
 
     def test_the_checker_rejects_bad_maps(self):
         with tempfile.TemporaryDirectory() as tmp:

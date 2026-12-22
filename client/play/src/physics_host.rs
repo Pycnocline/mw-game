@@ -197,13 +197,14 @@ impl Frame<'_> {
         ph.state.skip_to(time.from);
         // 整机缺了一角就整台倒下；蓝图和命令放下的主格在这里补上占位格。
         let fallen = mw_world::body::mend(self.streamer.world_mut(), self.registry, events);
+        crate::beds::mend(self.streamer.world_mut(), self.registry, events);
         let mut drops = self.drop_broken(fallen);
         let (more, blasted) = self.nature(terrain, time);
         drops.extend(more);
         (drops, blasted)
     }
 
-    /// 碎掉的方块变成物品，门的另一半一起拆。
+    /// 碎掉的方块变成物品，门和床的另一半一起拆。
     fn drop_broken(
         &mut self,
         broken: impl IntoIterator<Item = (BlockPos, BlockId)>,
@@ -212,6 +213,7 @@ impl Frame<'_> {
         let mut drops = Vec::new();
         for (at, block) in broken {
             crate::doors::break_door_partner(world, self.registry, at, block);
+            crate::beds::break_partner(world, self.registry, at, block);
             if let Some(item) = self.bindings.item_of(block) {
                 drops.push(Dropped {
                     pos: at,

@@ -1095,24 +1095,24 @@
               0
             ],
             "to": [
-              3,
-              3,
-              3
+              2.5,
+              8,
+              2.5
             ]
           },
           {
             "faces": {
-              "all": "workbench_leg"
+              "all": "planks"
             },
             "from": [
-              0,
-              0,
-              13
+              0.5,
+              8,
+              0.5
             ],
             "to": [
-              3,
-              3,
-              16
+              2,
+              9,
+              2.0
             ]
           },
           {
@@ -1120,28 +1120,58 @@
               "all": "workbench_leg"
             },
             "from": [
-              13,
+              13.5,
               0,
               0
             ],
             "to": [
-              16,
-              3,
-              3
+              16.0,
+              8,
+              2.5
             ]
           },
           {
             "faces": {
-              "all": "workbench_leg"
+              "all": "planks"
             },
             "from": [
-              13,
-              0,
-              13
+              14.0,
+              8,
+              0.5
             ],
             "to": [
-              16,
+              15.5,
+              9,
+              2.0
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              2.5,
               3,
+              0.5
+            ],
+            "to": [
+              13.5,
+              8,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              3,
+              2.5
+            ],
+            "to": [
+              2.0,
+              6,
               16
             ]
           },
@@ -1150,30 +1180,14 @@
               "all": "planks"
             },
             "from": [
-              0,
+              14,
               3,
-              0
-            ],
-            "to": [
-              16,
-              5,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "blanket",
-              "up": "blanket"
-            },
-            "from": [
-              0.5,
-              5,
-              0.5
+              2.5
             ],
             "to": [
               15.5,
-              8.5,
-              15.5
+              6,
+              16
             ]
           },
           {
@@ -1182,16 +1196,1186 @@
             },
             "from": [
               2,
+              4,
+              2
+            ],
+            "to": [
+              14,
+              7,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "blanket"
+            },
+            "from": [
+              1.5,
+              6,
+              2
+            ],
+            "to": [
+              14.5,
+              9,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout",
+      "soaks": true
+    },
+    "base:bed:east": {
+      "faces": {
+        "all": "blanket"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              2.5,
               8,
-              11
+              2.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              8,
+              0.5
+            ],
+            "to": [
+              2,
+              9,
+              2.0
+            ]
+          },
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              13.5,
+              0,
+              0
+            ],
+            "to": [
+              16.0,
+              8,
+              2.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14.0,
+              8,
+              0.5
+            ],
+            "to": [
+              15.5,
+              9,
+              2.0
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              2.5,
+              3,
+              0.5
+            ],
+            "to": [
+              13.5,
+              8,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              3,
+              2.5
+            ],
+            "to": [
+              2.0,
+              6,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14,
+              3,
+              2.5
+            ],
+            "to": [
+              15.5,
+              6,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "linen"
+            },
+            "from": [
+              2,
+              4,
+              2
+            ],
+            "to": [
+              14,
+              7,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "blanket"
+            },
+            "from": [
+              1.5,
+              6,
+              2
+            ],
+            "to": [
+              14.5,
+              9,
+              16
+            ]
+          }
+        ],
+        "rotate_y": 1
+      },
+      "render": "cutout",
+      "soaks": true
+    },
+    "base:bed:south": {
+      "faces": {
+        "all": "blanket"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              2.5,
+              8,
+              2.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              8,
+              0.5
+            ],
+            "to": [
+              2,
+              9,
+              2.0
+            ]
+          },
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              13.5,
+              0,
+              0
+            ],
+            "to": [
+              16.0,
+              8,
+              2.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14.0,
+              8,
+              0.5
+            ],
+            "to": [
+              15.5,
+              9,
+              2.0
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              2.5,
+              3,
+              0.5
+            ],
+            "to": [
+              13.5,
+              8,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              3,
+              2.5
+            ],
+            "to": [
+              2.0,
+              6,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14,
+              3,
+              2.5
+            ],
+            "to": [
+              15.5,
+              6,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "linen"
+            },
+            "from": [
+              2,
+              4,
+              2
+            ],
+            "to": [
+              14,
+              7,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "blanket"
+            },
+            "from": [
+              1.5,
+              6,
+              2
+            ],
+            "to": [
+              14.5,
+              9,
+              16
+            ]
+          }
+        ],
+        "rotate_y": 2
+      },
+      "render": "cutout",
+      "soaks": true
+    },
+    "base:bed:west": {
+      "faces": {
+        "all": "blanket"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              2.5,
+              8,
+              2.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              8,
+              0.5
+            ],
+            "to": [
+              2,
+              9,
+              2.0
+            ]
+          },
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              13.5,
+              0,
+              0
+            ],
+            "to": [
+              16.0,
+              8,
+              2.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14.0,
+              8,
+              0.5
+            ],
+            "to": [
+              15.5,
+              9,
+              2.0
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              2.5,
+              3,
+              0.5
+            ],
+            "to": [
+              13.5,
+              8,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              3,
+              2.5
+            ],
+            "to": [
+              2.0,
+              6,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14,
+              3,
+              2.5
+            ],
+            "to": [
+              15.5,
+              6,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "linen"
+            },
+            "from": [
+              2,
+              4,
+              2
+            ],
+            "to": [
+              14,
+              7,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "blanket"
+            },
+            "from": [
+              1.5,
+              6,
+              2
+            ],
+            "to": [
+              14.5,
+              9,
+              16
+            ]
+          }
+        ],
+        "rotate_y": 3
+      },
+      "render": "cutout",
+      "soaks": true
+    },
+    "base:bed_head": {
+      "faces": {
+        "all": "blanket"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              0,
+              0,
+              13.5
+            ],
+            "to": [
+              2.5,
+              14,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              14,
+              14.0
+            ],
+            "to": [
+              2,
+              15,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              13.5,
+              0,
+              13.5
+            ],
+            "to": [
+              16.0,
+              14,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14.0,
+              14,
+              14.0
+            ],
+            "to": [
+              15.5,
+              15,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              2.5,
+              4,
+              14
+            ],
+            "to": [
+              13.5,
+              12,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              5,
+              12,
+              14
+            ],
+            "to": [
+              11,
+              13.5,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              3,
+              0
+            ],
+            "to": [
+              2.0,
+              6,
+              13.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14,
+              3,
+              0
+            ],
+            "to": [
+              15.5,
+              6,
+              13.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "linen"
+            },
+            "from": [
+              2,
+              4,
+              0
             ],
             "to": [
               14,
               9,
-              15
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "blanket"
+            },
+            "from": [
+              1.5,
+              6,
+              0
+            ],
+            "to": [
+              14.5,
+              9,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "linen"
+            },
+            "from": [
+              3,
+              9,
+              9
+            ],
+            "to": [
+              13,
+              11,
+              13
             ]
           }
         ]
+      },
+      "render": "cutout",
+      "soaks": true
+    },
+    "base:bed_head:east": {
+      "faces": {
+        "all": "blanket"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              0,
+              0,
+              13.5
+            ],
+            "to": [
+              2.5,
+              14,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              14,
+              14.0
+            ],
+            "to": [
+              2,
+              15,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              13.5,
+              0,
+              13.5
+            ],
+            "to": [
+              16.0,
+              14,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14.0,
+              14,
+              14.0
+            ],
+            "to": [
+              15.5,
+              15,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              2.5,
+              4,
+              14
+            ],
+            "to": [
+              13.5,
+              12,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              5,
+              12,
+              14
+            ],
+            "to": [
+              11,
+              13.5,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              3,
+              0
+            ],
+            "to": [
+              2.0,
+              6,
+              13.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14,
+              3,
+              0
+            ],
+            "to": [
+              15.5,
+              6,
+              13.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "linen"
+            },
+            "from": [
+              2,
+              4,
+              0
+            ],
+            "to": [
+              14,
+              9,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "blanket"
+            },
+            "from": [
+              1.5,
+              6,
+              0
+            ],
+            "to": [
+              14.5,
+              9,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "linen"
+            },
+            "from": [
+              3,
+              9,
+              9
+            ],
+            "to": [
+              13,
+              11,
+              13
+            ]
+          }
+        ],
+        "rotate_y": 1
+      },
+      "render": "cutout",
+      "soaks": true
+    },
+    "base:bed_head:south": {
+      "faces": {
+        "all": "blanket"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              0,
+              0,
+              13.5
+            ],
+            "to": [
+              2.5,
+              14,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              14,
+              14.0
+            ],
+            "to": [
+              2,
+              15,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              13.5,
+              0,
+              13.5
+            ],
+            "to": [
+              16.0,
+              14,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14.0,
+              14,
+              14.0
+            ],
+            "to": [
+              15.5,
+              15,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              2.5,
+              4,
+              14
+            ],
+            "to": [
+              13.5,
+              12,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              5,
+              12,
+              14
+            ],
+            "to": [
+              11,
+              13.5,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              3,
+              0
+            ],
+            "to": [
+              2.0,
+              6,
+              13.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14,
+              3,
+              0
+            ],
+            "to": [
+              15.5,
+              6,
+              13.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "linen"
+            },
+            "from": [
+              2,
+              4,
+              0
+            ],
+            "to": [
+              14,
+              9,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "blanket"
+            },
+            "from": [
+              1.5,
+              6,
+              0
+            ],
+            "to": [
+              14.5,
+              9,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "linen"
+            },
+            "from": [
+              3,
+              9,
+              9
+            ],
+            "to": [
+              13,
+              11,
+              13
+            ]
+          }
+        ],
+        "rotate_y": 2
+      },
+      "render": "cutout",
+      "soaks": true
+    },
+    "base:bed_head:west": {
+      "faces": {
+        "all": "blanket"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              0,
+              0,
+              13.5
+            ],
+            "to": [
+              2.5,
+              14,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              14,
+              14.0
+            ],
+            "to": [
+              2,
+              15,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              13.5,
+              0,
+              13.5
+            ],
+            "to": [
+              16.0,
+              14,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14.0,
+              14,
+              14.0
+            ],
+            "to": [
+              15.5,
+              15,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              2.5,
+              4,
+              14
+            ],
+            "to": [
+              13.5,
+              12,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              5,
+              12,
+              14
+            ],
+            "to": [
+              11,
+              13.5,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              3,
+              0
+            ],
+            "to": [
+              2.0,
+              6,
+              13.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14,
+              3,
+              0
+            ],
+            "to": [
+              15.5,
+              6,
+              13.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "linen"
+            },
+            "from": [
+              2,
+              4,
+              0
+            ],
+            "to": [
+              14,
+              9,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "blanket"
+            },
+            "from": [
+              1.5,
+              6,
+              0
+            ],
+            "to": [
+              14.5,
+              9,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "linen"
+            },
+            "from": [
+              3,
+              9,
+              9
+            ],
+            "to": [
+              13,
+              11,
+              13
+            ]
+          }
+        ],
+        "rotate_y": 3
       },
       "render": "cutout",
       "soaks": true

@@ -7,8 +7,7 @@ use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry};
-use mw_worldgen::vista::VISTA_SEA;
-use mw_worldgen::Vista;
+use mw_worldgen::{vista::VISTA_SEA, Vista};
 use std::ops::RangeInclusive;
 use std::path::Path;
 
@@ -28,10 +27,13 @@ struct Site<'a> {
 impl Site<'_> {
     fn put(&mut self, u: i64, y: i64, v: i64, name: &str) -> Result<(), String> {
         let (x, z) = self.vista.to_world(u, v);
-        let at = BlockPos::new(x as i32, y as i32, z as i32);
+        self.put_world(BlockPos::new(x as i32, y as i32, z as i32), name)
+    }
+
+    fn put_world(&mut self, at: BlockPos, name: &str) -> Result<(), String> {
         let far = |a: i32, b: i32, most: i32| (a - b).abs() > most;
-        let here = self.here;
-        if far(at.x, here.x, NEAR) || far(at.y, here.y, NEAR_UP) || far(at.z, here.z, NEAR) {
+        let h = self.here;
+        if far(at.x, h.x, NEAR) || far(at.y, h.y, NEAR_UP) || far(at.z, h.z, NEAR) {
             ctx::goto(self.game, at)?;
             self.here = at;
         }
@@ -176,8 +178,10 @@ impl Site<'_> {
 
     fn dawn_meadow(&mut self) -> Result<(), String> {
         for (u, v) in [(0, 5), (6, 5)] {
-            let y = self.vista.ground(u, v);
-            self.put(u, y + 1, v, "bed")?;
+            let y = self.vista.ground(u, v) + 1;
+            self.put(u, y, v, "bed")?;
+            let (x, z) = self.vista.to_world(u, v);
+            self.put_world(BlockPos::new(x as i32, y as i32, z as i32 + 1), "bed_head")?;
         }
         Ok(())
     }
@@ -202,7 +206,6 @@ impl Site<'_> {
             Vista::RainValley => self.rain_valley(),
             Vista::DawnMeadow => self.dawn_meadow(),
             Vista::MistyRiver => self.misty_river(),
-            // 这两处只有地形和植被。
             Vista::RedHeadland | Vista::MoonCove => Ok(()),
         }
     }

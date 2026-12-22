@@ -1,5 +1,6 @@
 //! 地形域测试：放置、移除、门两半、过期修订。编码兼容与确定性见 `codec`。
 
+mod bed_cells;
 mod body;
 mod codec;
 mod door;
@@ -216,18 +217,4 @@ fn stale_chunk_pin_is_rejected_with_chunk_scope() {
     assert_eq!(ok.reads, ok.writes);
     assert_eq!(ok.reads[0].rev, 1);
     assert!(ok.ledger.0.is_empty());
-}
-
-#[test]
-fn bed_places_as_a_single_block() {
-    let h = Host::new(&[[0, 0, 0]]);
-    let bed = h.id(bed::BED_BLOCK);
-    assert_eq!(
-        TerrainDomain::check(&h, &place([2, 2, 2], bed))
-            .unwrap()
-            .plan
-            .sets
-            .len(),
-        1
-    );
 }
