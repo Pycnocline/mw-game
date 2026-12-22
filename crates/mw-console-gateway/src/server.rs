@@ -1,7 +1,8 @@
-use crate::assets::{self, asset};
+use crate::assets::{self, asset, CAMERA_ATLAS};
+use crate::camera::CameraHub;
 use crate::command::CommandSink;
 use crate::gateway::{Gateway, GatewayError};
-use crate::http::{read_request, reply, reply_bytes, reply_wasm, Request};
+use crate::http::{read_request, reply, reply_bytes, reply_png, reply_wasm, Request};
 use crate::map::MapService;
 use crate::map_http;
 use crate::source::ViewSource;
@@ -46,6 +47,8 @@ pub struct Services {
     pub map: Option<Arc<MapService>>,
     /// Optional command channel. Without it `POST /api/command` answers 404.
     pub commands: Option<Arc<dyn CommandSink>>,
+    /// Optional cameras. Without them `GET /api/cameras` answers 404.
+    pub cameras: Option<Arc<CameraHub>>,
 }
 
 /// Accepts connections until the listener fails. Each connection gets a
@@ -64,6 +67,7 @@ pub fn serve(
             view: source,
             map: None,
             commands: None,
+            cameras: None,
         }),
         cfg,
     )
@@ -161,6 +165,9 @@ fn handle(
         if let Some((mime, body)) = asset(&req.path) {
             return reply(socket, "200 OK", mime, body);
         }
+        if req.path == "/camera-atlas.png" {
+            return reply_png(socket, CAMERA_ATLAS);
+        }
     }
     if req.method == "GET" && req.path.starts_with("/api/map/") {
         let Some(map) = &svc.map else {
@@ -205,6 +212,16 @@ fn handle(
                 None => reply(socket, "404 Not Found", "text/plain", "没有可见的内容"),
             },
             Err(e) => fail(socket, e),
+        },
+        ("GET", "/api/cameras") => match (&svc.cameras, auth(g, &req)) {
+            (None, _) => reply(socket, "404 Not Found", "text/plain", "没有监控"),
+            (Some(hub), Ok((account, _))) => reply(
+                socket,
+                "200 OK",
+                "application/json",
+                &hub.listing(account).to_string(),
+            ),
+            (_, Err(e)) => fail(socket, e),
         },
         ("GET", "/api/snapshot") => match auth(g, &req) {
             Ok((account, _)) if !g.commands.snapshot_allowed(account, now_ms()) => reply(

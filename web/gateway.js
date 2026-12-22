@@ -1,6 +1,7 @@
 // 网关页：配对登录，然后经 WebSocket 订阅只读总览。令牌只放在 localStorage，不进地址栏。
 import { overview, base } from "./views.js";
 import { mountMap } from "./map.js";
+import { mountCamera } from "./camera.js";
 import { createQueue } from "./intents.js";
 import { mountCommands } from "./commands.js";
 import { mountRehearsal } from "./rehearsal.js";
@@ -26,7 +27,7 @@ function render(pushed = false) {
   const parts = location.hash.replace(/^#\/?/, "").split("/");
   // 指令和预演不靠总览数据，游戏没开也能用。
   const offline = parts[0] === "orders" || parts[0] === "rehearsal";
-  if (pushed && (parts[0] === "map" || offline)) return; // 总览推送不重置地图和表单
+  if (pushed && (parts[0] === "map" || parts[0] === "camera" || offline)) return; // 总览推送不重置地图、监控和表单
   if (!data && !(offline && who())) return;
   if (unmount) { unmount(); unmount = null; }
   if (offline) {
@@ -39,6 +40,13 @@ function render(pushed = false) {
     where.textContent = "地图";
     app.textContent = "加载地图…";
     mountMap(app, localStorage.getItem(KEY)).then(u => { unmount = u; }, () => { app.textContent = "这个网关没有开放地图。"; });
+    return;
+  }
+  if (parts[0] === "camera") {
+    where.textContent = "监控";
+    app.textContent = "加载监控…";
+    const id = parts[1] === undefined ? undefined : decodeURIComponent(parts[1]);
+    mountCamera(app, localStorage.getItem(KEY), id).then(u => { unmount = u; }, () => { app.textContent = "这个网关没有开放监控。"; });
     return;
   }
   if (parts[0] === "base") {

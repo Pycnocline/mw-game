@@ -1,3 +1,4 @@
+use crate::camera_ws;
 use crate::gateway::Gateway;
 use crate::server::{now_ms, ServeConfig, Services};
 use crate::ws::{self, Incoming};
@@ -31,7 +32,15 @@ pub(crate) fn subscribe(
         Ok(who) => who,
         Err(_) => return ws::send_text(socket, r#"{"type":"error","reason":"unauthorized"}"#),
     };
-    let _ = device;
+    let camera = serde_json::from_str::<Value>(&first)
+        .ok()
+        .and_then(|v| v["camera"].as_str().map(str::to_owned));
+    if let Some(id) = camera {
+        return match &svc.cameras {
+            Some(hub) => camera_ws::stream(socket, g, hub, (account, device), (&token, &id)),
+            None => ws::send_text(socket, r#"{"type":"error","reason":"no-camera"}"#),
+        };
+    }
     socket.set_read_timeout(Some(Duration::from_millis(cfg.poll_ms)))?;
     let (mut sent, mut checked) = (None, Instant::now());
     let mut cursor = match (&svc.map, &map_dim) {

@@ -460,6 +460,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-camera"
+version = "0.2.0"
+
+[[package]]
 name = "mw-chronicle"
 version = "0.2.0"
 dependencies = [
@@ -513,6 +517,7 @@ name = "mw-console-gateway"
 version = "0.2.0"
 dependencies = [
  "getrandom",
+ "mw-camera",
  "mw-console",
  "mw-console-auth",
  "mw-map",
@@ -631,6 +636,7 @@ dependencies = [
 name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
+ "mw-camera",
  "mw-content",
  "mw-gridstore",
  "mw-items",

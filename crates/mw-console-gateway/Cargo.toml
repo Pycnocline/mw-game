@@ -8,6 +8,7 @@ publish.workspace = true
 [dependencies]
 serde_json.workspace = true
 getrandom = "0.4"
+mw-camera = { path = "../mw-camera" }
 mw-console = { path = "../mw-console" }
 mw-console-auth = { path = "../mw-console-auth" }
 mw-map = { path = "../mw-map" }

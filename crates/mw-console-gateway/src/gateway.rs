@@ -55,6 +55,22 @@ fn random_u64() -> Result<u64, GatewayError> {
 }
 
 impl Gateway {
+    /// Records that a device opened a camera: one line per opening in
+    /// `camera-audit.log` under the state directory.
+    pub(crate) fn audit_camera(&self, account: u64, device: u32, id: &str, now_ms: u64) {
+        use std::io::Write as _;
+        let Some(dir) = &self.dir else { return };
+        let line = format!("{now_ms} account={account} device={device} camera={id}\n");
+        let written = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(dir.join("camera-audit.log"))
+            .and_then(|mut f| f.write_all(line.as_bytes()));
+        if let Err(e) = written {
+            eprintln!("监控审计写入失败：{e}");
+        }
+    }
+
     /// New gateway. With `dir`, devices, open codes and command receipts
     /// survive restarts.
     pub fn open(dir: Option<PathBuf>) -> Result<Self, String> {

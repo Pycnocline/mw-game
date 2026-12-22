@@ -1,12 +1,13 @@
 //! 网关线程与权威线程共享的数据：地图列、迷雾、设备令牌和监听地址。
 
+use super::cameras::ServerCameras;
 use super::commands::{WebOps, WebSink};
 use super::fog::FogStore;
 use super::marks::Mark;
 use super::provider::{Overview, ServerMap, DIM};
 use super::receipt::WebReceipt;
 use super::snapshot::Snapshots;
-use mw_console_gateway::{serve_until, Gateway, MapService, ServeConfig, Services};
+use mw_console_gateway::{serve_until, CameraHub, Gateway, MapService, ServeConfig, Services};
 use mw_map_world::{BlockSource, ColumnStore};
 use std::collections::BTreeMap;
 use std::net::{SocketAddr, TcpListener};
@@ -48,6 +49,8 @@ impl WebSetup {
 pub struct Shared {
     map: Arc<ServerMap>,
     service: Arc<MapService>,
+    cameras: Arc<ServerCameras>,
+    hub: Arc<CameraHub>,
     gateway: Arc<Gateway>,
     addr: SocketAddr,
     stop: Arc<AtomicBool>,
@@ -85,6 +88,8 @@ impl Shared {
         let addr = listener.local_addr().map_err(|e| e.to_string())?;
         let stop = Arc::new(AtomicBool::new(false));
         let ops = Arc::new(WebOps::default());
+        let cameras = Arc::new(ServerCameras::default());
+        let hub = Arc::new(CameraHub::new(cameras.clone()));
         let snapshots = Arc::new(Snapshots::default());
         let services = Arc::new(Services {
             view: Arc::new(Overview {
@@ -93,6 +98,7 @@ impl Shared {
             }),
             map: Some(service.clone()),
             commands: Some(Arc::new(WebSink { ops: ops.clone() })),
+            cameras: Some(hub.clone()),
         });
         let (gw, flag) = (gateway.clone(), stop.clone());
         std::thread::Builder::new()
@@ -104,6 +110,8 @@ impl Shared {
         Ok(Arc::new(Self {
             map,
             service,
+            cameras,
+            hub,
             gateway,
             addr,
             stop,
@@ -116,6 +124,14 @@ impl Shared {
                 last: Instant::now(),
             }),
         }))
+    }
+
+    pub(super) fn cameras(&self) -> &ServerCameras {
+        &self.cameras
+    }
+
+    pub(super) fn camera_hub(&self) -> &CameraHub {
+        &self.hub
     }
 
     #[cfg(test)]
@@ -141,6 +157,16 @@ impl Shared {
     /// 换上一份新的路标副本。
     pub(super) fn set_marks(&self, marks: BTreeMap<u64, Vec<Mark>>) {
         self.map.marks.set(marks);
+    }
+
+    /// 画面里方块编号对应的名称（存档方块表）。
+    pub(crate) fn set_block_names(&self, names: Vec<String>) {
+        self.cameras.set_block_names(names);
+    }
+
+    /// 设置谁能看监控画面；设置前谁都看不到。
+    pub(crate) fn set_camera_viewers(&self, viewers: impl Fn(u64) -> bool + Send + 'static) {
+        self.cameras.set_viewers(Box::new(viewers));
     }
 
     /// 网页指令队列，权威线程每刻取走。

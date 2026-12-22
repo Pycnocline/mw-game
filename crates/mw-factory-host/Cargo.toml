@@ -10,6 +10,7 @@ mw-gridstore.workspace = true
 mw-items.workspace = true
 mw-logistics.workspace = true
 mw-machine.workspace = true
+mw-camera = { path = "../mw-camera" }
 mw-mod-camera.workspace = true
 mw-mod-endgame-site.workspace = true
 mw-mod-factory.workspace = true

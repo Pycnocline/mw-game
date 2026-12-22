@@ -155,6 +155,11 @@ impl FactoryHost {
         self.state.take_block_edits(&self.mirror)
     }
 
+    /// 工厂状态，只读。
+    pub(super) fn state(&self) -> &mw_factory_host::FactoryState {
+        &self.state
+    }
+
     /// 工厂时钟（游戏毫秒）。
     pub(super) fn clock_ms(&self) -> u64 {
         self.last_ms

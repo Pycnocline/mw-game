@@ -147,6 +147,7 @@ fn serve_until_returns_after_stop_and_frees_the_port() {
         view: Arc::new(FileSource::new(&path)),
         map: None,
         commands: None,
+        cameras: None,
     });
     let gw = Arc::new(Gateway::open(None).unwrap());
     let s2 = stop.clone();

@@ -48,6 +48,7 @@ fn a_paired_browser_places_an_order_through_the_sink_exactly_once() {
         view: Arc::new(FileSource::new(&views)),
         map: None,
         commands: Some(desk.clone()),
+        cameras: None,
     });
     let l = TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = l.local_addr().unwrap();

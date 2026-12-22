@@ -10,8 +10,11 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 mod assets;
+mod camera;
+mod camera_ws;
 mod command;
 mod demo;
+mod demo_camera;
 mod gateway;
 mod http;
 mod map;
@@ -22,8 +25,10 @@ mod source;
 mod subscribe;
 mod ws;
 
+pub use camera::{CameraHub, CameraInfo, CameraProvider};
 pub use command::{fingerprint, CommandSink, Refusal};
 pub use demo::DemoMap;
+pub use demo_camera::DemoCamera;
 pub use gateway::{Gateway, GatewayError, Paired};
 pub use map::{MapProvider, MapService, Served, TileUpdate};
 pub use mw_console::{ConsoleCommand, Envelope, RiskCtx, Role, Scope};

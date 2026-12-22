@@ -646,6 +646,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-camera"
+version = "0.2.0"
+
+[[package]]
 name = "mw-combat"
 version = "0.2.0"
 dependencies = [
@@ -675,6 +679,7 @@ name = "mw-console-gateway"
 version = "0.2.0"
 dependencies = [
  "getrandom 0.4.4",
+ "mw-camera",
  "mw-console",
  "mw-console-auth",
  "mw-map",
@@ -769,6 +774,7 @@ dependencies = [
 name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
+ "mw-camera",
  "mw-gridstore",
  "mw-items",
  "mw-logistics",
@@ -1218,6 +1224,7 @@ dependencies = [
  "anyhow",
  "aws-lc-rs",
  "mw-actions",
+ "mw-camera",
  "mw-console-gateway",
  "mw-crashdump",
  "mw-factory-host",

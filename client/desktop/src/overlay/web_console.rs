@@ -152,6 +152,7 @@ impl WebConsole {
                 orders: orders.clone(),
                 account: ACCOUNT,
             })),
+            cameras: None,
         });
         let stop = Arc::new(AtomicBool::new(false));
         let flag = stop.clone();

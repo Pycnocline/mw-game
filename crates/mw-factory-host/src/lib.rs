@@ -10,6 +10,7 @@ mod alarms;
 mod blueprints;
 mod camera;
 mod camera_power;
+mod camera_view;
 mod cargo_mark;
 mod chest_sync;
 mod chunks;
@@ -64,6 +65,7 @@ mod window_codec;
 mod world_pump;
 
 pub use blueprints::structure_blueprints;
+pub use camera_view::camera_volume;
 pub use cargo_mark::{item_color, CargoMark};
 pub use chest_sync::{ChestSource, ChestSync, SourceSlot, WriteBack};
 pub use domains::{ENDGAME_SITE, RESOLVER, SMELTER_IO, THERMAL, VAULT_TOWER};

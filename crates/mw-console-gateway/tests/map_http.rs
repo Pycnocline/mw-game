@@ -47,6 +47,7 @@ fn start() -> (SocketAddr, String, Arc<World>, Arc<MapService>) {
         view: Arc::new(FileSource::new(views)),
         map: Some(map.clone()),
         commands: None,
+        cameras: None,
     });
     let l = TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = l.local_addr().unwrap();

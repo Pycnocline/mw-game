@@ -1,6 +1,7 @@
 //! 监控探头：方块放下建站点，设置走统一的设置命令，从电网取电，朝向换方块，破坏告警。期望值手算。
 
-use mw_factory_host::{FactoryState, FactoryView, SiteBinding};
+use mw_camera::status;
+use mw_factory_host::{camera_volume, FactoryState, FactoryView, SiteBinding};
 use mw_mod_camera::{CameraModule, CAMERA_BLOCK, CAMERA_ID};
 use mw_mod_factory::{FactoryOp, FactoryRead, FactoryStage, Kind};
 use mw_runtime::action::Stage;
@@ -162,4 +163,36 @@ fn breaking_the_block_raises_one_alert() {
     );
     assert!(state.camera_at(AT).is_none());
     assert!(state.take_camera_alerts().is_empty());
+}
+
+#[test]
+fn a_starved_machine_shows_as_missing_with_its_shortfall() {
+    let (mut world, mut state, reg) = setup_with_blocks();
+    let press = AT.offset([0, 0, -2]);
+    put(
+        &mut world,
+        &mut state,
+        &reg,
+        press,
+        reg.lookup("base:press").unwrap(),
+    );
+    state.advance(500).unwrap();
+    let view = state.camera_at(AT).unwrap();
+    let volume = camera_volume(AT, &view);
+    let seen = |state: &FactoryState| state.camera_scene(&volume).machines;
+    assert_eq!(seen(&state).len(), 1);
+    assert_eq!(
+        (seen(&state)[0].status, seen(&state)[0].shortfall),
+        (status::IDLE, 0)
+    );
+    let recipe = state.industry.shop.recipes_at(press)[0].clone();
+    let need = recipe.inputs[0].1;
+    state
+        .industry
+        .with_machine(press, |m| m.set_order(recipe, 1, 0))
+        .unwrap()
+        .unwrap();
+    state.advance(500).unwrap();
+    let got = seen(&state)[0];
+    assert_eq!((got.status, got.shortfall), (status::MISSING, need));
 }

@@ -81,6 +81,17 @@ pub(crate) fn reply(s: &mut TcpStream, status: &str, mime: &str, body: &str) -> 
     )
 }
 
+/// A PNG asset built into the program.
+pub(crate) fn reply_png(s: &mut TcpStream, body: &[u8]) -> io::Result<()> {
+    write!(
+        s,
+        "HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: {}\r\n\
+         Connection: close\r\nCache-Control: no-cache\r\nX-Content-Type-Options: nosniff\r\n\r\n",
+        body.len()
+    )?;
+    s.write_all(body)
+}
+
 /// The rehearsal module. Browsers only stream-compile `application/wasm`.
 pub(crate) fn reply_wasm(s: &mut TcpStream, body: &[u8]) -> io::Result<()> {
     write!(

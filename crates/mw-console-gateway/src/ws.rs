@@ -79,8 +79,15 @@ pub(crate) fn handshake(w: &mut impl Write, key: &str) -> io::Result<()> {
 }
 
 pub(crate) fn send_text(w: &mut impl Write, text: &str) -> io::Result<()> {
-    let b = text.as_bytes();
-    let mut f = vec![0x81];
+    send(w, 0x81, text.as_bytes())
+}
+
+pub(crate) fn send_binary(w: &mut impl Write, data: &[u8]) -> io::Result<()> {
+    send(w, 0x82, data)
+}
+
+fn send(w: &mut impl Write, opcode: u8, b: &[u8]) -> io::Result<()> {
+    let mut f = vec![opcode];
     match b.len() {
         n if n < 126 => f.push(n as u8),
         n if n < 65536 => {

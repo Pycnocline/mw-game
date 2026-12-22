@@ -5,6 +5,7 @@
 //! 数据都放在存档目录的 `web/` 下：`gateway/`（设备令牌与指令回执）、`columns.bin`、`fog.bin`。
 
 mod blocks;
+mod cameras;
 mod commands;
 mod fog;
 mod marks;
