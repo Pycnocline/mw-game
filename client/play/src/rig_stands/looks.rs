@@ -82,7 +82,9 @@ impl VoxelGame {
             Some(_) => Look::Idle,
             None => match factory.industry.generator_status(pos) {
                 Some(g) if g.output > 0 => Look::Run,
-                _ => Look::Idle,
+                Some(_) => Look::Idle,
+                None if factory.plant_device_running(pos) == Some(true) => Look::Run,
+                None => Look::Idle,
             },
         }
     }

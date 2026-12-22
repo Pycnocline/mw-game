@@ -14,7 +14,7 @@ ALLOWED = {
     "pack_icon_kit": {"pack_palette", "pack_canvas"},
     "pack_rig_kit": set(), "pack_rig_tiles": {"pack_palette"}, "pack_rigs_small": {"pack_rig_kit"},
     "pack_rigs_medium": {"pack_rig_kit"}, "pack_rigs_large": {"pack_rig_kit"}, "pack_rigs_ages": {"pack_rig_kit"},
-    "pack_rigs_vast": {"pack_rig_kit"}, "pack_rigs_works": {"pack_rig_kit"}, "pack_block_rigs": {"pack_rig_tiles"},
+    "pack_rigs_steel": {"pack_rig_kit"}, "pack_rigs_vast": {"pack_rig_kit"}, "pack_rigs_works": {"pack_rig_kit"}, "pack_block_rigs": {"pack_rig_tiles"},
     "pack_surface": {"pack_palette", "pack_canvas"},
     "pack_tubes": {"pack_palette", "pack_canvas"},
     "pack_icons_survival": {"pack_palette", "pack_iso"},

@@ -1921,6 +1921,7 @@ structure.dock.star_forge_ring_bridge = 登环桥
 ui.site.title.plant = 厂房
 ui.site.row.plant_state = 状态：{v}
 ui.site.row.plant_short = 缺料：{v}
+ui.site.row.plant_blocked = 堵住的产物：{v}
 ui.site.row.plant_gaps = 外壳缺口：{v} 处（世界里有橙色描边）
 ui.site.row.plant_gap = 缺口坐标：{v}
 ui.site.row.plant_need_filter = 过滤风量：{v}

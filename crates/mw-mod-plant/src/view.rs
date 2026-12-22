@@ -44,8 +44,8 @@ pub enum Stall {
     NoDevices,
     /// 缺这种料。
     Input(Res),
-    /// 产物运不出去。
-    Output,
+    /// 这种产物没处放：出口堵住，或厂里后道用不完。
+    Output(Res),
 }
 
 /// 只读查询结果。

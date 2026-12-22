@@ -125,7 +125,7 @@ fn a_full_hall_stops_until_the_outlet_clears() {
         ..Io::default()
     };
     run(&world, &mut site, &mut io, 1_500_000);
-    assert_eq!(site.view(TERM).unwrap().stall, Some(Stall::Output));
+    assert_eq!(site.view(TERM).unwrap().stall, Some(Stall::Output(CHIP)));
     io.blocked = false;
     run(&world, &mut site, &mut io, 60_000);
     assert_eq!(site.view(TERM).unwrap().stall, None);

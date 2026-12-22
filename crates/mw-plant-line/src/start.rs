@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use crate::group::{Cohort, DeviceKey, Group, GroupId};
-use crate::ledger::{add, take, Res};
+use crate::ledger::{add, take, Res, Stock};
 use crate::line::{Conditions, Line};
 use crate::progress::push;
 
@@ -42,6 +42,18 @@ impl Line {
             n = n.min(self.limit(res).saturating_sub(used) / k.max(1));
         }
         n
+    }
+
+    /// 这个组的产物里最先没处放的那种；都放得下或没有这个组时为 `None`。
+    pub fn blocked(&self, id: &GroupId) -> Option<Res> {
+        let count = |stock: &Stock, res| stock.get(&res).copied().unwrap_or(0);
+        let mut outputs = self.groups.get(id)?.nominal_outputs().into_iter();
+        let full = |&(res, k): &(Res, u64)| {
+            let waiting = count(&self.ledger.ready, res) + count(&self.ledger.reserved, res);
+            let glut = self.glut(&[(res, k)]);
+            glut || waiting + k > self.limit(res)
+        };
+        outputs.find(full).map(|(res, _)| res)
     }
 
     /// 各组轮流开一批直到都开不了。整轮都够时成批处理，结果与逐批相同。

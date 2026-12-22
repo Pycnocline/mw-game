@@ -34,6 +34,26 @@ pub const HULLS: &[Hull] = &[
     hull("assembler_t4", [2, 2, 2], &[]),
     hull("lathe_t3", [3, 2, 1], &[]),
     hull("steam_engine_t2", [3, 2, 2], &[]),
+    hull("steel_coke_oven_t3", [5, 3, 2], &[]),
+    hull("steel_blast_furnace_t3", [3, 4, 3], &[]),
+    hull("steel_converter_t3", [3, 4, 2], &[]),
+    // 塔在西半边，东半边是矮的出坯台，后面立着操作室。
+    hull(
+        "steel_strand_caster_t3",
+        [5, 4, 2],
+        &[
+            [2, 3, 0],
+            [2, 3, 1],
+            [3, 2, 0],
+            [3, 3, 0],
+            [3, 3, 1],
+            [4, 1, 0],
+            [4, 2, 0],
+            [4, 3, 0],
+            [4, 3, 1],
+        ],
+    ),
+    hull("steel_rolling_mill_t3", [5, 2, 2], &[]),
 ];
 
 impl Hull {

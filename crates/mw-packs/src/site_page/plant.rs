@@ -39,11 +39,11 @@ fn stall(s: Option<Stall>) -> &'static str {
         Some(Stall::Dirty) => "plant_dirty",
         Some(Stall::NoDevices) => "plant_empty",
         Some(Stall::Input(_)) => "plant_input",
-        Some(Stall::Output) => "plant_output",
+        Some(Stall::Output(_)) => "plant_output",
     }
 }
 
-/// 厂房页面。`short` 是缺的那种料的稳定键与是否流体，仅在 [`Stall::Input`] 时用到。
+/// 厂房页面。`short` 是缺的或堵住的那种料的稳定键与是否流体。
 pub fn plant_page(view: &HallView, short: Option<(String, bool)>) -> SitePage {
     let mut rows = vec![(
         "plant_state".into(),
@@ -80,12 +80,17 @@ pub fn plant_page(view: &HallView, short: Option<(String, bool)>) -> SitePage {
         text("plant_devices", format!("{} / {}", view.busy, view.devices));
         text("plant_demand", view.demand.to_string());
     }
-    if let (Some(Stall::Input(_)), Some((key, fluid))) = (view.stall, short) {
+    let label = match view.stall {
+        Some(Stall::Input(_)) => Some("plant_short"),
+        Some(Stall::Output(_)) => Some("plant_blocked"),
+        _ => None,
+    };
+    if let (Some(label), Some((key, fluid))) = (label, short) {
         let value = match fluid {
             true => SiteValue::Fluid(key),
             false => SiteValue::Item(key),
         };
-        rows.insert(1, ("plant_short".into(), value));
+        rows.insert(1, (label.into(), value));
     }
     SitePage {
         kind: "plant".into(),
@@ -165,5 +170,17 @@ mod tests {
             row(&page, "plant_clean"),
             Some(SiteValue::Text("97% / 90%".into()))
         );
+    }
+
+    #[test]
+    fn a_blocked_hall_names_what_is_stuck() {
+        let view = HallView {
+            stall: Some(Stall::Output(mw_mod_plant::Res::Fluid(3))),
+            ..view()
+        };
+        let page = plant_page(&view, Some(("light_gas".into(), true)));
+        assert_eq!(page.rows[0].1, SiteValue::Key("plant_output".into()));
+        assert_eq!(page.rows[1].0, "plant_blocked");
+        assert_eq!(page.rows[1].1, SiteValue::Fluid("light_gas".into()));
     }
 }

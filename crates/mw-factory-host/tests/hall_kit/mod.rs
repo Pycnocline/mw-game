@@ -27,7 +27,9 @@ impl Hall {
         let (items, recipes) = mw_content::default_items().unwrap();
         let (state, now) = FactoryState::open(&reg, items, &recipes, 1, store).unwrap();
         let mut world = World::new();
-        world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
+        for x in 0..2 {
+            world.insert_chunk(ChunkPos::new(x, 0, 0), Chunk::filled(AIR));
+        }
         world.drain_events();
         let chests = Containers::new(&reg, 64);
         Self {
@@ -60,7 +62,11 @@ impl Hall {
     }
 
     pub fn flush(&mut self) {
-        let events = self.world.drain_events();
+        let mut events = self.world.drain_events();
+        // 整机只放主格，其余格子照游戏里的规则补上。
+        let fallen = mw_world::body::mend(&mut self.world, &self.reg, &events);
+        assert!(fallen.is_empty(), "{fallen:?}");
+        events.extend(self.world.drain_events());
         let back = self.state.on_events(&self.world, &events, &mut self.chests);
         assert!(back.is_empty(), "{back:?}");
     }

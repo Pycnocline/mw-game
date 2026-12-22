@@ -89,6 +89,12 @@ impl Line {
         inputs.find(|&(res, k)| have(res) < k).map(|(res, _)| res)
     }
 
+    /// 厂里有设备在产这种料。
+    pub fn makes(&self, res: Res) -> bool {
+        let mut groups = self.groups.values();
+        groups.any(|g| g.nominal_outputs().iter().any(|&(made, _)| made == res))
+    }
+
     /// 交给入口。
     pub fn offer(&mut self, res: Res, n: u64) {
         add(&mut self.ledger.inbound, res, n);

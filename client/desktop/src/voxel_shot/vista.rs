@@ -159,6 +159,9 @@ pub fn shoot(
         view::upload(&mut gpu, &mut game, &mut out);
     }
     let cubes = carts(&game);
+    // 机器造型、掉落物和生物也定格在这一刻。
+    let last = camera(at, &cubes, (0., 0));
+    crate::moving::Moving::default().draw(&mut gpu, &mut game, &[], &last);
     let mut shoot = |quality: Quality, tag: &str| {
         gpu.set_quality(quality);
         take(
@@ -233,27 +236,15 @@ fn take(
     draw(gpu, (at, cubes), size, (0., 0), path)
 }
 
-/// 离机位还有 `left` 帧、离最后一张还有 `ahead` 帧时的画面。风一直在吹，最后一张总在第 0 秒。
-fn draw(
-    gpu: &mut Renderer,
-    (at, cubes): (&VistaView, &[Cube]),
-    size: [u32; 2],
-    (left, ahead): (f32, u32),
-    save: &Path,
-) -> Result<(), String> {
+/// 离机位还有 `left` 帧、离最后一张还有 `ahead` 帧时的镜头。风一直在吹，最后一张总在第 0 秒。
+fn camera<'a>(at: &VistaView, cubes: &'a [Cube], (left, ahead): (f32, u32)) -> Frame<'a> {
     let look = mw_player::Look {
         yaw: (at.yaw - STRIDE.1 * left).to_radians(),
         pitch: (at.pitch + tilt()).to_radians(),
     };
     let forward = look.direction();
     let side = forward.cross(Vec3::Y).normalize();
-    let ctx = egui::Context::default();
-    let points = egui::vec2(size[0] as f32, size[1] as f32);
-    let raw = egui::RawInput {
-        screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, points)),
-        ..Default::default()
-    };
-    let frame = Frame {
+    Frame {
         eye: Vec3::from(at.eye) - side * STRIDE.0 * left,
         forward,
         up: Vec3::Y,
@@ -265,7 +256,24 @@ fn draw(
         fov: 0.,
         // 远裁剪面放到视距四角之外，远山才画得出来。
         far: at.chunks.0 as f32 * 16. * 1.5,
+    }
+}
+
+/// 画 `moment` 那一刻的画面，见 [`camera`]。
+fn draw(
+    gpu: &mut Renderer,
+    (at, cubes): (&VistaView, &[Cube]),
+    size: [u32; 2],
+    moment: (f32, u32),
+    save: &Path,
+) -> Result<(), String> {
+    let ctx = egui::Context::default();
+    let points = egui::vec2(size[0] as f32, size[1] as f32);
+    let raw = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, points)),
+        ..Default::default()
     };
+    let frame = camera(at, cubes, moment);
     let full = ctx.run_ui(raw, |_| {});
     gpu.draw(&frame, &ctx, full, Some(save))
 }

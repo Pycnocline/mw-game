@@ -33,15 +33,19 @@ impl Hall {
         if self.line.groups().any(|(_, g)| g.busy() > 0) {
             return None;
         }
-        let short: Vec<_> = self
-            .line
-            .groups()
-            .map(|(id, _)| self.line.short(id))
-            .collect();
-        // 有一组料够却没开工，就是产物没处放。
-        match short.iter().any(Option::is_none) {
-            true => Some(Stall::Output),
-            false => short.into_iter().flatten().next().map(Stall::Input),
+        let ids = || self.line.groups().map(|(id, _)| id);
+        // 产物堵住会让前后几道一起停，先报它。
+        if let Some(res) = ids().find_map(|id| self.line.blocked(id)) {
+            return Some(Stall::Output(res));
         }
+        let short: Vec<_> = ids().map(|id| self.line.short(id)).collect();
+        if short.iter().any(Option::is_none) {
+            // 料够、也放得下，下一刻就开工。
+            return None;
+        }
+        // 厂里自己会产的料只是还没轮到，真正要玩家送来的是别的。
+        let short: Vec<_> = short.into_iter().flatten().collect();
+        let outside = short.iter().find(|&&res| !self.line.makes(res));
+        outside.or(short.first()).copied().map(Stall::Input)
     }
 }
