@@ -47,10 +47,10 @@ fn wood(vista: Vista, u: i64, v: i64) -> Option<Wood> {
         Vista::RainValley if u < -16 && v > 20 => make(26, 350, Species::Oak, (5, 2), (4, 2)),
         // 树墙从左近处斜着收到画面中间。
         Vista::DawnMeadow if u < -13 + v / 3 && v > 4 => make(8, 940, Species::Oak, (9, 9), (5, 7)),
-        Vista::MistyRiver if v > 24 && !(8..36).contains(&u) => {
+        Vista::MistyRiver if (24..45).contains(&v) && u < -4 => {
             make(15, 520, Species::Oak, (6, 6), (3, 4))
         }
-        Vista::MistyRiver if v > 80 => make(15, 420, Species::Oak, (6, 6), (3, 4)),
+        Vista::MistyRiver if v > 125 => make(15, 420, Species::Oak, (6, 6), (3, 4)),
         Vista::MoonCove if u > 24 => make(10, 480, Species::Oak, (4, 4), (3, 3)),
         _ => None,
     }

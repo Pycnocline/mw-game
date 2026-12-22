@@ -16,6 +16,8 @@ type Span = RangeInclusive<i64>;
 
 /// 玩家离要放的方块超过这么多格就先走过去，免得等不到区块。
 const NEAR: i32 = 20;
+/// 竖直方向只加载上下各一个区块，人又站得比落点高，留得更紧。
+const NEAR_UP: i32 = 8;
 
 struct Site<'a> {
     vista: Vista,
@@ -27,8 +29,9 @@ impl Site<'_> {
     fn put(&mut self, u: i64, y: i64, v: i64, name: &str) -> Result<(), String> {
         let (x, z) = self.vista.to_world(u, v);
         let at = BlockPos::new(x as i32, y as i32, z as i32);
-        let far = |a: i32, b: i32| (a - b).abs() > NEAR;
-        if far(at.x, self.here.x) || far(at.y, self.here.y) || far(at.z, self.here.z) {
+        let far = |a: i32, b: i32, most: i32| (a - b).abs() > most;
+        let here = self.here;
+        if far(at.x, here.x, NEAR) || far(at.y, here.y, NEAR_UP) || far(at.z, here.z, NEAR) {
             ctx::goto(self.game, at)?;
             self.here = at;
         }
@@ -179,9 +182,9 @@ impl Site<'_> {
 
     fn misty_river(&mut self) -> Result<(), String> {
         for (us, vs, high) in [
-            (9..=16, 24..=32, 5),
-            (20..=26, 21..=28, 4),
-            (-17..=-13, 20..=24, 3),
+            (16..=23, 20..=28, 5),
+            (29..=35, 20..=27, 4),
+            (-11..=-7, 20..=24, 3),
         ] {
             let floor = self.vista.ground((us.start() + us.end()) / 2, *vs.start());
             self.house(us, vs, (floor, high), "marble")?;

@@ -165,21 +165,22 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
             if u.abs() <= 1 && (-1..=0).contains(&v) {
                 // 石头顶上不长草，草叶不会挡在镜头前。
                 return Column {
-                    top: 80,
+                    top: 75,
                     ground: Ground::Stone,
                     water: None,
                 };
             }
-            let middle = 48 - u / 5 + bumps(37, 44, 10, u, 0);
+            // 河面宽、对岸低而远：贴着水面看过去，映的是天空而不是山坡。
+            let middle = 65 - u / 8 + bumps(37, 44, 6, u, 0);
             let off = (v - middle).abs();
-            let wide = 12 + bumps(38, 30, 3, u, 7);
-            let near = 65 + bumps(39, 15, 2, u, v);
+            let wide = 30 + bumps(38, 30, 3, u, 7);
+            let near = 65 + bumps(39, 15, 1, u, v);
             let mound = |cu: i64, cv: i64, r: i64, h: i64| {
                 let (du, dv) = (u - cu, v - cv);
                 h - (du * du + dv * dv) * h / (r * r)
             };
-            let beyond = 67 + (v - middle).max(0) / 14 + bumps(40, 26, 3, u, v);
-            let far = beyond + mound(-34, 175, 62, 16).max(0) + mound(52, 128, 34, 9).max(0);
+            let beyond = 66 + (v - middle).max(0) / 30 + bumps(40, 26, 3, u, v);
+            let far = beyond + mound(-40, 260, 80, 16).max(0) + mound(70, 210, 44, 8).max(0);
             let shore = if off < wide {
                 SEA - 4
             } else {

@@ -33,7 +33,7 @@ impl Vista {
             Vista::RedHeadland => (1.62, 6., -3., 17.5, "clear", (24, 4)),
             Vista::RainValley => (1.62, 6., 3., 15.6, "rain", (32, 4)),
             Vista::DawnMeadow => (1.62, 10., 1., 17.2, "rain", (20, 3)),
-            Vista::MistyRiver => (1.62, 6., -17., 8.2, "clear", (24, 4)),
+            Vista::MistyRiver => (1.62, 14., -9., 8.2, "clear", (24, 4)),
             Vista::MoonCove => (1.62, 12., 0., 4.9, "clear", (24, 4)),
         };
         let floor = match self {
