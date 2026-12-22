@@ -45,6 +45,9 @@ pub fn run_factory(
         return Err(Reject::Invalid("同频日志不能作为设置命令"));
     }
     guard(views, req)?;
+    if req.action.kind == Kind::Upgrade {
+        return super::upgrade::run(views, req);
+    }
     if req.action.kind == Kind::Configure && req.action.item == "remote:bind" {
         return super::held::remote(views, req);
     }
@@ -154,6 +157,8 @@ fn check_player(
             count: *n,
         },
         // 选配方、使用与设置不改背包，载入时仍要核对读到的手持物。
+        // 换档走 `upgrade`，不会到这里。
+        Kind::Upgrade => return Err(Reject::Invalid("换档不走窗口路径")),
         Kind::Choose | Kind::Use | Kind::Configure => {
             let mut part = player_part(&v.base, req.player, Vec::new(), &mut plans.base)?;
             part.reads.push(mw_runtime::Pin {

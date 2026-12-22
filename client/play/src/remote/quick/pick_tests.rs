@@ -1,14 +1,17 @@
 //! 右键与按住扫过时记下的意图：从点击到命令走一遍。
 
+use super::super::open::WindowAsk;
 use super::super::tests::remote;
 use super::super::RemoteCmd;
 use super::*;
 use crate::survival::Mode;
+use crate::survival::Survival;
+use crate::VoxelGame;
 use glam::IVec3;
 use mw_factory_host::WindowState;
 use mw_items::{ItemRegistry, ItemStack, PlayerInv};
-use mw_player::{Hit, WorldView};
-use mw_world::{BlockRegistry, Chunk, ChunkPos};
+use mw_player::{FrameInput, FrameOutput, Hit, UseAction, WorldView};
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos};
 
 const MACHINE: BlockPos = BlockPos::new(2, 3, 3);
 const DIRT: BlockPos = BlockPos::new(8, 3, 8);
@@ -160,4 +163,26 @@ fn hoeing_while_sneaking_covers_three_by_three() {
     assert_eq!(cmds.iter().filter(center).count(), 1);
     let around = |c: &&RemoteCmd| matches!(c, RemoteCmd::FarmSweep { .. });
     assert_eq!(cmds.iter().filter(around).count(), 8);
+}
+
+#[test]
+fn a_higher_tier_in_hand_asks_the_server_to_upgrade() {
+    let mut game = game();
+    let items = game.dim.simulation.state().base.items.clone();
+    let mut inv = PlayerInv::new();
+    let better = items.id("crusher_t2").unwrap();
+    inv.inv.set(0, Some(ItemStack::new(better, 1)));
+    let s = Survival {
+        inv: &mut inv,
+        items: &items,
+        mode: Mode::Survival,
+    };
+    let input = press(false);
+    let out = aim(&mut game, &input, MACHINE, true);
+    let mut ask = game.pick_remote_window(out.action);
+    game.pick_remote_quick(&input, &out, Some(&s), &mut ask);
+    let QuickReply::Done { cmds, .. } = game.remote_quick(MACHINE, Some(&window())) else {
+        panic!("开了窗");
+    };
+    assert_eq!((cmds[0].kind, cmds[0].count), (Kind::Upgrade.code(), 1));
 }

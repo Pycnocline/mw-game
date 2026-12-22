@@ -63,6 +63,14 @@ impl FactoryRead for FactoryView<'_> {
         self.state.industry.disk_program(at(pos), source)
     }
 
+    fn machine_block(&self, pos: [i32; 3]) -> Option<u32> {
+        let block = self
+            .state
+            .industry
+            .read_machine(at(pos), |m| m.recipe_block());
+        Some(block.flatten()?.0)
+    }
+
     fn configurable(&self, pos: [i32; 3], spec: &str) -> bool {
         if let Some(key) = spec.strip_prefix(crate::SITE_SPEC) {
             let sites = self.state.sites.as_ref();
@@ -78,7 +86,10 @@ impl FactoryRead for FactoryView<'_> {
     }
 
     fn room(&self, kind: Kind, pos: [i32; 3], item: &str) -> Option<u32> {
-        if matches!(kind, Kind::Choose | Kind::Use | Kind::Configure) {
+        if matches!(
+            kind,
+            Kind::Choose | Kind::Use | Kind::Configure | Kind::Upgrade
+        ) {
             return None; // 选配方不看库存，由 `offers` 判断
         }
         let id = item_id(self.state, item)?;
@@ -100,7 +111,7 @@ impl FactoryRead for FactoryView<'_> {
             Kind::Insert => ind.read_machine(at(pos), |m| m.input.space(id)),
             Kind::Take => ind.read_machine(at(pos), |m| m.output.count(id)),
             Kind::Withdraw => ind.read_machine(at(pos), |m| m.input.count(id)),
-            Kind::Choose | Kind::Use | Kind::Configure => None,
+            Kind::Choose | Kind::Use | Kind::Configure | Kind::Upgrade => None,
             Kind::Fuel => {
                 let gen = ind.generator_status(at(pos))?;
                 let each = gen.fuel_items.iter().find(|(i, _)| *i == id)?.1;
@@ -122,6 +133,12 @@ impl FactoryState {
         let mut done = Vec::with_capacity(stage.ops().len());
         for a in stage.ops() {
             let op = &a.op;
+            if op.kind == Kind::Upgrade {
+                // 只记下“这格马上换方块”，方块由宿主写进世界。
+                self.industry.keep_on_swap(at(op.pos));
+                done.push(1);
+                continue;
+            }
             if op.kind == Kind::Use {
                 if !self.rotate_camera(at(op.pos))? && !self.industry.use_block(at(op.pos)) {
                     return Err(format!("{:?} 处的方块不响应使用", op.pos));
@@ -199,7 +216,7 @@ impl FactoryState {
                     let key = op.item.strip_prefix("base:").unwrap_or(&op.item);
                     Some(self.industry.add_fuel(at(op.pos), key, op.n))
                 }
-                Kind::Choose | Kind::Use | Kind::Configure => {
+                Kind::Choose | Kind::Use | Kind::Configure | Kind::Upgrade => {
                     unreachable!("选配方、使用与设置已在上面处理")
                 }
             }

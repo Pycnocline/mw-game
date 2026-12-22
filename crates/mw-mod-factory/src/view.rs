@@ -44,6 +44,11 @@ pub trait FactoryRead {
         None
     }
 
+    /// 该坐标上机器本来的方块编号（运转外观按本体认）；不是机器为 `None`。
+    fn machine_block(&self, _pos: [i32; 3]) -> Option<u32> {
+        None
+    }
+
     /// 该坐标上的管件能否接受设置 `spec`（[`Kind::Configure`] 的物品名）。默认都不能。
     fn configurable(&self, _pos: [i32; 3], _spec: &str) -> bool {
         false

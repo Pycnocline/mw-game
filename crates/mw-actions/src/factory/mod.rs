@@ -16,11 +16,14 @@ mod held;
 mod request;
 mod run;
 mod stages;
+mod upgrade;
 mod views;
 mod web;
 
 pub use frequency::check_frequency_chest;
-pub use mw_mod_factory::{decode_bind, FactoryOp, Kind, BIND_KEY, PROGRAM_KEY};
+pub use mw_mod_factory::{
+    decode_bind, machine_tier, tier_name, FactoryOp, Kind, BIND_KEY, PROGRAM_KEY,
+};
 pub use request::FactoryRequest;
 pub use run::{is_remote_order, run_factory, FACTORY};
 pub use stages::{FactoryPlans, FactoryStages};

@@ -43,6 +43,13 @@ fn plan_of(view: &dyn FactoryRead, stage: &FactoryStage, op: &FactoryOp) -> Resu
             },
         });
     }
+    if op.kind == Kind::Upgrade {
+        // 手持物与档位由 `mw-actions` 核对；这里只认那里确有一台机器。
+        view.machine_block(op.pos).ok_or(Reject::Missing)?;
+        return Ok(Plan {
+            op: FactoryOp { n: 1, ..op.clone() },
+        });
+    }
     if op.kind == Kind::Configure {
         if !view.configurable(op.pos, &op.item) {
             return Err(Reject::Missing);
@@ -96,7 +103,10 @@ pub fn check_in(view: &dyn FactoryRead, intent: &Intent) -> Result<Checked<Plan>
     };
     let mut ledger = Ledger::default();
     // 选配方、使用方块与设置管件不动库存，不记账。
-    if !matches!(plan.op.kind, Kind::Choose | Kind::Use | Kind::Configure) {
+    if !matches!(
+        plan.op.kind,
+        Kind::Choose | Kind::Use | Kind::Configure | Kind::Upgrade
+    ) {
         ledger.push(
             ResKey::plain(plan.op.item.clone()),
             Place::Machine(plan.op.pos),

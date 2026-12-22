@@ -34,6 +34,11 @@ pub(super) fn run_factory_cmd(
         Ok(outcome) => outcome,
         Err(_) => return reject(st, who, now),
     };
+    // 换档还要改世界里的方块，提交顺序不同。
+    let commit = match super::exec_upgrade::is_upgrade(cmd) {
+        true => super::exec_upgrade::commit,
+        false => commit,
+    };
     match commit(st, (player, op, now, digest), cmd, outcome) {
         Ok(receipt) => {
             let saved = st
@@ -81,6 +86,9 @@ fn plan(
     }
     let kind = Kind::from_code(*kind).ok_or_else(|| anyhow!("unknown factory kind"))?;
     st.ensure_player(player, ticket, now)?;
+    if kind == Kind::Upgrade {
+        super::exec_upgrade::admit(st, ticket, player, cmd)?;
+    }
     let snap = st.players.snap(player, st.player_position(player));
     let host = st
         .factory

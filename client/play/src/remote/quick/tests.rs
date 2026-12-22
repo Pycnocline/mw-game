@@ -41,6 +41,7 @@ fn use_ask(key: &str, wrench: bool, swept: bool) -> Ask {
         wrench,
         face: Some(2),
         swept,
+        upgrade: false,
     }
 }
 

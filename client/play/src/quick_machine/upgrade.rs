@@ -1,18 +1,11 @@
-//! 原地换档：手持更高档的同种机器右键旧机器，库存、在做的批次和设置留着。只支持单机。
+//! 原地换档：手持更高档的同种机器右键旧机器，库存、在做的批次和设置留着。
+//! 这里是单机；联机走 `remote/quick.rs`，由服务端换。
 
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
+use mw_actions::factory::machine_tier;
 use mw_items::ItemStack;
 use mw_world::{BlockPos, BlockRegistry};
-
-/// `base:crusher_t3` 拆成 (`base:crusher`, 3)；没有后缀算第一档。
-fn family(name: &str) -> (&str, u32) {
-    let split = name.rsplit_once("_t");
-    match split.and_then(|(base, n)| n.parse().ok().map(|n| (base, n))) {
-        Some(found) => found,
-        None => (name, 1),
-    }
-}
 
 impl VoxelGame {
     /// 本帧右键是不是一次换档。手里不是更高档的同种机器返回 `false`。
@@ -39,7 +32,7 @@ impl VoxelGame {
         let (Some(from), Some(to)) = (registry.def(old), registry.def(next)) else {
             return false;
         };
-        let (from, to) = (family(&from.name), family(&to.name));
+        let (from, to) = (machine_tier(&from.name), machine_tier(&to.name));
         if from.0 != to.0 || to.1 <= from.1 {
             return false;
         }
@@ -64,17 +57,5 @@ impl VoxelGame {
         self.set_block(pos, next);
         notes.push(crate::i18n::tr("play.quick.upgraded"));
         true
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::family;
-
-    #[test]
-    fn tiers_are_read_from_the_suffix() {
-        assert_eq!(family("base:crusher"), ("base:crusher", 1));
-        assert_eq!(family("base:crusher_t3"), ("base:crusher", 3));
-        assert_eq!(family("base:bee_tray"), ("base:bee_tray", 1));
     }
 }

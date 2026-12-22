@@ -17,10 +17,12 @@ pub enum Kind {
     Use,
     /// 设置管件：物品名是带类型前缀的文本（`filter:`、`list:` 等），件数固定为 1，不动任何库存。
     Configure,
+    /// 原地换档：物品名是背包里更高档的同种机器，件数固定为 1；旧机器退回背包，库存与设置留着。
+    Upgrade,
 }
 
 impl Kind {
-    /// 线上与日志里的一字节编码：0 放入、1 加燃料、2 取走、3 选配方、4 从输入口取回、5 使用方块、6 设置管件。
+    /// 线上与日志里的一字节编码：0 放入、1 加燃料、2 取走、3 选配方、4 从输入口取回、5 使用方块、6 设置管件、7 原地换档。
     pub fn code(self) -> u8 {
         match self {
             Self::Insert => 0,
@@ -30,6 +32,7 @@ impl Kind {
             Self::Withdraw => 4,
             Self::Use => 5,
             Self::Configure => 6,
+            Self::Upgrade => 7,
         }
     }
 
@@ -43,6 +46,7 @@ impl Kind {
             4 => Self::Withdraw,
             5 => Self::Use,
             6 => Self::Configure,
+            7 => Self::Upgrade,
             _ => return None,
         })
     }
@@ -162,6 +166,23 @@ pub fn parse_faces(item: &str) -> Option<u16> {
     (faces <= 0x0fff).then_some(faces)
 }
 
+/// 机器名拆成同种与档位：`crusher_t3` 是 (`crusher`, 3)，没有后缀算第一档。
+pub fn machine_tier(name: &str) -> (&str, u32) {
+    let split = name.rsplit_once("_t");
+    match split.and_then(|(base, n)| n.parse().ok().map(|n| (base, n))) {
+        Some(found) => found,
+        None => (name, 1),
+    }
+}
+
+/// [`machine_tier`] 的逆。
+pub fn tier_name(family: &str, tier: u32) -> String {
+    match tier {
+        1 => family.to_owned(),
+        n => format!("{family}_t{n}"),
+    }
+}
+
 /// 限量管的前缀：`limit:<上限>`，每种物品最多保有的件数，0 清除。
 pub const LIMIT_PREFIX: &str = "limit:";
 
@@ -190,4 +211,17 @@ pub fn parse_node(item: &str) -> Option<u8> {
 
 fn split_keys(s: &str) -> Vec<&str> {
     s.split(',').filter(|k| !k.is_empty()).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tiers_are_read_from_the_suffix() {
+        assert_eq!(machine_tier("base:crusher"), ("base:crusher", 1));
+        assert_eq!(machine_tier("base:crusher_t3"), ("base:crusher", 3));
+        assert_eq!(machine_tier("base:bee_tray"), ("base:bee_tray", 1));
+        assert_eq!(tier_name("crusher", 2), "crusher_t2");
+    }
 }

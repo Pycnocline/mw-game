@@ -67,6 +67,7 @@ mod exec_place;
 mod exec_respawn;
 mod exec_srv;
 mod exec_throw;
+mod exec_upgrade;
 mod exec_vault;
 mod face_codec;
 mod factory;
