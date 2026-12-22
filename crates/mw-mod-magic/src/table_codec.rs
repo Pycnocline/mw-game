@@ -1,10 +1,11 @@
 //! 注谐台的二进制存档：版本、档位、供料零头、谐罐、进行中的注谐（需求与已缺部分）。
 
 use crate::table::{tank_for, InfusionTable, Run};
+use crate::table_craft::Bench;
 use mw_magic::magic_infusion_interface::Feeder;
 use mw_magic::{Essence, Infusion, Spectrum, ESSENCE_COUNT};
 
-const VERSION: u8 = 1;
+const VERSION: u8 = 2;
 const NONE: u8 = 255;
 
 /// `谐质=数量,…` 文本，按谐质编号升序，零量不列。
@@ -41,6 +42,7 @@ pub(crate) fn encode_table(t: &InfusionTable) -> Vec<u8> {
         }
         None => out.push(0),
     }
+    t.bench.encode_into(&mut out);
     out
 }
 
@@ -105,13 +107,12 @@ pub(crate) fn decode_table(bytes: &[u8]) -> Result<InfusionTable, String> {
         }
         _ => return Err("进行标记无效".into()),
     };
-    if !r.0.is_empty() {
-        return Err("存档有多余字节".into());
-    }
+    let bench = Bench::decode(std::mem::take(&mut r.0))?;
     Ok(InfusionTable {
         tier,
         tank,
         feeder,
         run,
+        bench,
     })
 }

@@ -151,6 +151,7 @@ impl FactoryState {
         self.drain_endgame();
         if let Some(sites) = &mut self.sites {
             sites.advance(dt_ms)?;
+            sites.pump_supplies()?;
             sites.collect(self.industry.shop.items());
         }
         self.apply_camera_power(before)?;

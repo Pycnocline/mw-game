@@ -12,9 +12,12 @@
 //! 拆除回执 `tank:谐质=数量;infusion:谐质=数量,…`：罐里剩的与已投入注谐的，宿主据此退还。
 
 use crate::table_codec::{decode_table, encode_table, essence_list};
+use crate::table_craft::Bench;
 use crate::tuning::{TABLE_TANK_T1, TABLE_TANK_T2};
 use mw_magic::magic_infusion_interface::{Feeder, Tank};
 use mw_magic::{Essence, Infusion, Spectrum};
+use mw_runtime::sites::supply_link::Needs;
+use mw_runtime::sites::world_link::Stocked;
 use mw_runtime::sites::{next_second, parse, Site};
 use std::num::NonZeroU64;
 
@@ -34,6 +37,39 @@ pub struct TableView {
     pub missing: Option<Spectrum>,
     /// 注谐是否已到齐、等待收取。
     pub done: bool,
+    /// 台上的物品：第一件是主材，其后按放入顺序占副底座。
+    pub items: Vec<String>,
+    /// 做好或撤下、等宿主搬进出货盘的物品。
+    pub out: Vec<(String, u32)>,
+}
+
+impl Needs for TableView {
+    fn need(&self) -> Option<(String, u32)> {
+        let (e, n) = self.missing?.iter().next()?;
+        let have = match self.tank {
+            None => 0,
+            Some((held, have)) if held == e => have,
+            Some(_) => return None,
+        };
+        let want = n.min(self.tank_cap).saturating_sub(have);
+        (want > 0).then(|| (e.key().to_owned(), want))
+    }
+}
+
+impl Stocked for TableView {
+    fn stock(&self) -> Vec<(String, u64)> {
+        self.out
+            .iter()
+            .map(|(i, n)| (i.clone(), u64::from(*n)))
+            .collect()
+    }
+
+    fn accepts(&self, item: &str) -> u64 {
+        if self.missing.is_some() {
+            return 0;
+        }
+        crate::table_craft::room(&self.items, item)
+    }
 }
 
 /// 注谐进行中的状态：完整需求、进度与供料器。
@@ -50,6 +86,7 @@ pub struct InfusionTable {
     pub(crate) tank: Tank,
     pub(crate) feeder: Feeder,
     pub(crate) run: Option<Run>,
+    pub(crate) bench: Bench,
 }
 
 pub(crate) fn tank_for(tier: u8) -> Tank {
@@ -70,6 +107,7 @@ impl InfusionTable {
             tank: tank_for(tier),
             feeder,
             run: None,
+            bench: Bench::default(),
         })
     }
 
@@ -124,6 +162,32 @@ impl Site for InfusionTable {
                 });
                 Ok(Vec::new())
             }
+            ("store", [item, n]) => {
+                if self.run.is_some() {
+                    return Err("注谐台忙".into());
+                }
+                self.bench.put(item, parse(n)?)?;
+                Ok(Vec::new())
+            }
+            ("unload", [item, n]) => {
+                self.bench.unload(item, parse(n)?)?;
+                Ok(Vec::new())
+            }
+            ("clear", []) => {
+                self.bench.clear();
+                Ok(Vec::new())
+            }
+            ("infuse", [id]) => {
+                if self.run.is_some() {
+                    return Err("注谐台忙".into());
+                }
+                let need = self.bench.begin(id)?;
+                self.run = Some(Run {
+                    need,
+                    inf: Infusion::new(need),
+                });
+                Ok(Vec::new())
+            }
             ("collect", []) => match &self.run {
                 Some(r) if r.inf.done() => {
                     self.run = None;
@@ -149,7 +213,11 @@ impl Site for InfusionTable {
             }
             t
         });
-        Ok(format!("tank:{tank};infusion:{}", essence_list(&taken)).into_bytes())
+        let mut text = format!("tank:{tank};infusion:{}", essence_list(&taken));
+        if !self.bench.items.is_empty() {
+            text = format!("{text};items:{}", self.bench.items.join(","));
+        }
+        Ok(text.into_bytes())
     }
 
     fn delay_ms(&self, now: u64) -> Option<NonZeroU64> {
@@ -164,7 +232,11 @@ impl Site for InfusionTable {
         };
         let before = (self.tank.content(), run.inf.missing());
         self.feeder.step(to - from, &mut run.inf, &mut self.tank);
-        before != (self.tank.content(), run.inf.missing())
+        let changed = before != (self.tank.content(), run.inf.missing());
+        if run.inf.done() && self.bench.finish() {
+            self.run = None;
+        }
+        changed
     }
 
     fn view(&self) -> TableView {
@@ -174,6 +246,8 @@ impl Site for InfusionTable {
             tank_cap: self.tank.cap(),
             missing: self.run.as_ref().map(|r| r.inf.missing()),
             done: self.run.as_ref().is_some_and(|r| r.inf.done()),
+            items: self.bench.items.clone(),
+            out: self.bench.out(),
         }
     }
 

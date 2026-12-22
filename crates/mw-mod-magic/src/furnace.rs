@@ -16,6 +16,7 @@ use crate::table_codec::essence_list;
 use crate::tuning::FURNACE_INPUT_CAP;
 use mw_magic::{dissolve_ms, Essence, Spectrum, FURNACE_POWER, TANK_CAP};
 use mw_runtime::sites::power_link::Powered;
+use mw_runtime::sites::supply_link::Supplies;
 use mw_runtime::sites::world_link::Stocked;
 use mw_runtime::sites::{parse, Site};
 use std::num::NonZeroU64;
@@ -49,6 +50,12 @@ impl Powered for FurnaceView {
 
     fn powered(&self) -> bool {
         self.powered
+    }
+}
+
+impl Supplies for FurnaceView {
+    fn supply(&self, kind: &str) -> u32 {
+        Essence::from_key(kind).map_or(0, |e| self.tanks[e])
     }
 }
 

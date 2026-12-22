@@ -58,6 +58,7 @@ mod site_prefix;
 mod site_press;
 mod site_stock;
 mod site_store;
+mod site_supply;
 mod slices;
 mod source;
 mod state;

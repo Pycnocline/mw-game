@@ -138,6 +138,9 @@ fn install_pack_sites(
         sites.watch_stock::<mw_packs::DistillView>(mw_packs::DISTILL_ID);
         sites.watch_stock::<mw_packs::FurnaceView>(mw_packs::FURNACE_ID);
         sites.watch_power::<mw_packs::FurnaceView>(mw_packs::FURNACE_ID);
+        sites.watch_supplies::<mw_packs::FurnaceView>(mw_packs::FURNACE_ID);
+        sites.watch_stock::<mw_packs::TableView>(mw_packs::TABLE_ID);
+        sites.watch_needs::<mw_packs::TableView>(mw_packs::TABLE_ID);
         crate::expedition::watch(sites);
         #[cfg(feature = "farm")]
         crate::farm_watch::watch(sites, registry);

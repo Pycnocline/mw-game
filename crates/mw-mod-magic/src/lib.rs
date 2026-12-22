@@ -39,6 +39,7 @@ mod store;
 mod store_codec;
 mod table;
 mod table_codec;
+mod table_craft;
 mod transmute;
 mod tuning;
 
@@ -69,6 +70,7 @@ pub use site_modules::{
 pub use store::{EssenceStore, StoreView, STORE_ID};
 pub use store_codec::kind_key;
 pub use table::{InfusionTable, TableView, TABLE_ID};
+pub use table_craft::{recipe_ingredients, stability_of, INFUSION_RECIPES};
 pub use transmute::{SlowTransmuter, TransmuteView, TRANSMUTE_ID};
 pub use tuning::{
     DISTILL_HERB_CAP, DISTILL_WATER_CAP_ML, LINK_RANGE, MAX_CELLS, MAX_OFFERING_KINDS, MAX_SAMPLES,

@@ -10,6 +10,8 @@ mod farm;
 #[cfg(feature = "farm")]
 mod greenhouse;
 #[cfg(feature = "magic")]
+mod infusion;
+#[cfg(feature = "magic")]
 mod magic;
 #[cfg(feature = "magic")]
 mod magic_net;
@@ -106,6 +108,8 @@ pub fn has_site_page(block: &str) -> bool {
         mw_mod_magic::BREW_BLOCK | mw_mod_magic::DISTILL_BLOCK | mw_mod_magic::FURNACE_BLOCK => {
             true
         }
+        #[cfg(feature = "magic")]
+        b if mw_mod_magic::TABLE_BLOCKS.contains(&b) => true,
         #[cfg(feature = "plant")]
         b if plant::is_block(b) => true,
         #[cfg(feature = "magic")]
@@ -133,6 +137,10 @@ pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
     }
     #[cfg(feature = "magic")]
     if let Some(page) = magic::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "magic")]
+    if let Some(page) = infusion::describe(sim, pos) {
         return Some(page);
     }
     #[cfg(feature = "magic")]
