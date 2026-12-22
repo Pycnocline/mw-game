@@ -18,12 +18,15 @@ mod decks;
 #[cfg(test)]
 mod dim_tests;
 mod dims;
+mod fetcher;
+mod install;
 mod inv;
 mod machines;
 #[cfg(test)]
 mod machines_tests;
 mod motions;
 mod ops;
+mod polls;
 mod presence;
 #[cfg(test)]
 mod resync_tests;
@@ -44,6 +47,7 @@ use mw_network::sync::View;
 use mw_session::Outbox;
 use mw_world::{BlockRegistry, ChunkPos};
 use std::collections::{BTreeSet, HashMap, VecDeque};
+use std::sync::atomic::AtomicU64;
 use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc as tokio_mpsc;
@@ -90,7 +94,10 @@ const LOOP_TICK: Duration = Duration::from_millis(20);
 
 struct Worker {
     cfg: RemoteConfig,
-    client: LiveClient,
+    client: Arc<LiveClient>,
+    /// 主循环跑起来后才有；测试直接驱动时为空。
+    fetcher: Option<fetcher::Fetcher>,
+    polls: polls::Polls,
     wildlife: mw_network::authority::WildlifeClient,
     actors: Option<actors::Actors>,
     blocks: Arc<dyn BlockRegistry + Send + Sync>,
@@ -112,15 +119,18 @@ struct Worker {
     next_chat_id: u64,
     chat_cursor: u64,
     loaded: BTreeSet<ChunkPos>,
-    pending_chunks: chunks::PendingChunks,
+    /// 场景读取回复到了，但早于这个操作号的一律不装。
+    barriers: HashMap<ChunkPos, u64>,
     views: HashMap<ChunkPos, View>,
     cooldowns: HashMap<ChunkPos, (Instant, chunks::CooldownKind)>,
-    chunk_center: Option<ChunkPos>,
     server_chunk_center: Option<ChunkPos>,
     chunk_update_seq: u64,
     pending_installs: HashMap<ChunkPos, u64>,
     refresh_start: usize,
-    scene_op: u64,
+    far_start: usize,
+    /// 服务端开放的区块范围。
+    view: [u8; 2],
+    scene_op: Arc<AtomicU64>,
     presence: presence::Updates,
     connected: bool,
     attempt: u32,
@@ -144,11 +154,13 @@ impl Worker {
         source: Arc<RemoteChunkSource>,
         event_tx: mpsc::Sender<SessionEvent>,
     ) -> Self {
-        let client = LiveClient::new(cfg.addr, cfg.trust.clone(), cfg.ticket);
+        let client = Arc::new(LiveClient::new(cfg.addr, cfg.trust.clone(), cfg.ticket));
         let past = Instant::now() - Duration::from_secs(10);
         Self {
             cfg,
             client,
+            fetcher: None,
+            polls: Default::default(),
             wildlife: Default::default(),
             actors: None,
             blocks,
@@ -175,15 +187,16 @@ impl Worker {
                 | 1,
             chat_cursor: 0,
             loaded: BTreeSet::new(),
-            pending_chunks: chunks::PendingChunks::default(),
+            barriers: HashMap::new(),
             views: HashMap::new(),
             cooldowns: HashMap::new(),
-            chunk_center: None,
             server_chunk_center: None,
             chunk_update_seq: 0,
             pending_installs: HashMap::new(),
             refresh_start: 0,
-            scene_op: 0,
+            far_start: 0,
+            view: mw_network::authority::DEFAULT_VIEW,
+            scene_op: Default::default(),
             presence: Default::default(),
             connected: false,
             attempt: 0,

@@ -176,8 +176,8 @@ mod tests {
     #[test]
     fn per_peer_requests_cannot_fill_the_server() {
         let l = Limiter::new(Limits::default());
-        let held: Vec<_> = (0..16).filter_map(|_| l.request(ip(1), None)).collect();
-        assert_eq!(held.len(), 16);
+        let held: Vec<_> = (0..32).filter_map(|_| l.request(ip(1), None)).collect();
+        assert_eq!(held.len(), 32);
         assert!(l.request(ip(1), None).is_none(), "peer cap");
         assert!(
             l.request(ip(2), Some([7; 32])).is_some(),
@@ -202,10 +202,10 @@ mod tests {
     #[test]
     fn player_cap_and_ipv6_bucket() {
         let l = Limiter::new(Limits::default());
-        let held: Vec<_> = (0..8)
+        let held: Vec<_> = (0..24)
             .filter_map(|_| l.request(ip(1), Some([9; 32])))
             .collect();
-        assert_eq!(held.len(), 8);
+        assert_eq!(held.len(), 24);
         assert!(l.request(ip(2), Some([9; 32])).is_none());
         let a: IpAddr = "2001:db8::1".parse().unwrap();
         let b: IpAddr = "2001:db8::ffff".parse().unwrap();

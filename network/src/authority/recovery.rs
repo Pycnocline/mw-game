@@ -39,6 +39,8 @@ pub struct Spawn {
     pub scenes: OpId,
     /// 权威端记录的玩家当前维度与 `dim_epoch`，已同时写入客户端。
     pub scope: DimScope,
+    /// 服务端开放的区块范围（水平、上下半径）。范围外的区块要了也不给。
+    pub view: [u8; 2],
 }
 
 /// 重验原票据、目标授权、操作号及业务体后取得的结论。
@@ -183,6 +185,7 @@ impl AuthorityService {
             let scenes = sync.context("sync unavailable")?.high_water(player)?;
             bytes.extend(scenes.0.to_le_bytes());
             bytes.extend(self.instance);
+            bytes.extend(self.grants.view_radius());
             self.dims.current(player).encode_into(&mut bytes);
         }
         Ok(bytes)
@@ -196,7 +199,7 @@ impl LiveClient {
         timeout(
             REQUEST_DEADLINE,
             reply
-                .take(53 + MAX_SCOPE_BYTES as u64)
+                .take(55 + MAX_SCOPE_BYTES as u64)
                 .read_to_end(&mut buf),
         )
         .await
@@ -208,8 +211,8 @@ impl LiveClient {
     pub async fn fetch_spawn(&self, mode: Mode) -> Result<Spawn> {
         let req = [SPAWN_REQUEST.as_slice(), &self.ticket].concat();
         let data = self.read_authority(mode, &req).await?;
-        ensure!(data.len() > 52, "invalid spawn length");
-        let scope = DimScope::decode(&data[52..])?;
+        ensure!(data.len() > 54, "invalid spawn length");
+        let scope = DimScope::decode(&data[54..])?;
         let mut feet = [0.; 3];
         for (v, raw) in feet.iter_mut().zip(data.chunks_exact(4)) {
             *v = f32::from_le_bytes(raw.try_into()?);
@@ -223,6 +226,7 @@ impl LiveClient {
             server_commands: OpId(u64::from_le_bytes(data[20..28].try_into()?)),
             scenes: OpId(u64::from_le_bytes(data[28..36].try_into()?)),
             instance: data[36..52].try_into()?,
+            view: data[52..54].try_into()?,
         })
     }
 

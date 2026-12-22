@@ -6,6 +6,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+anyhow = "1"
 mw-network = { path = "../../network", default-features = false, features = ["farm", "husbandry", "combat"] }
 mw-session = { path = "../../crates/mw-session" }
 mw-world = { path = "../../crates/mw-world" }
@@ -19,4 +20,5 @@ mw-player = { path = "../../crates/mw-player" }
 mw-save = { path = "../../crates/mw-save" }
 mw-scene.workspace = true
 mw-stream = { path = "../stream" }
+mw-worldgen = { path = "../../crates/mw-worldgen" }
 tempfile = "3"

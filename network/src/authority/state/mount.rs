@@ -5,8 +5,6 @@ use crate::RequestError;
 use mw_world::Chunk;
 
 const BASE_RESIDENT: usize = 4096;
-/// 每名在线玩家的区域视距窗口为 `(±8, ±4, ±8)` 共 2,601 块，按 3,072 留出移动重叠余量。
-const PER_PLAYER_RESIDENT: usize = 3072;
 const MAX_RESIDENT_HARD: usize = 65_536;
 pub(in crate::authority) struct Mount {
     pub work: Work,
@@ -89,8 +87,10 @@ impl AuthorityState {
 
     fn resident_limit(&self, centers: &[ChunkPos]) -> usize {
         let active = centers.len().max(self.presence.len());
+        // 每人一整个开放范围：少于这个数时范围内的块全在用，走满后远处只会回“忙”。
+        let [h, v] = self.grants.view_radius().map(|r| 2 * usize::from(r) + 1);
         BASE_RESIDENT
-            .max(active.saturating_mul(PER_PLAYER_RESIDENT))
+            .max(active.saturating_mul(h * h * v))
             .min(MAX_RESIDENT_HARD)
     }
 

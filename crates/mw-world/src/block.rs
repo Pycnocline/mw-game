@@ -103,7 +103,7 @@ impl BlockDef {
 }
 
 /// 只读的方块属性查询。其他模块只依赖这个接口。
-pub trait BlockRegistry {
+pub trait BlockRegistry: Send + Sync {
     fn def(&self, id: BlockId) -> Option<&BlockDef>;
     fn lookup(&self, name: &str) -> Option<BlockId>;
     fn len(&self) -> usize;

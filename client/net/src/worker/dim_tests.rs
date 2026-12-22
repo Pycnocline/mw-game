@@ -94,7 +94,7 @@ async fn stale_epoch_clears_caches_and_the_old_write_is_reported_not_executed() 
     assert!(events
         .iter()
         .any(|e| matches!(e, SessionEvent::ChunkRevoked { pos: p } if *p == pos)));
-    assert!(w.views.is_empty() && w.pending_chunks.is_empty());
+    assert!(w.views.is_empty());
     assert_eq!(w.client.scope().epoch, old.epoch + 1);
 
     // 新代次的读取恢复正常。

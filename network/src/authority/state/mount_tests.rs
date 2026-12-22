@@ -121,3 +121,17 @@ fn hard_cap_fallback_evicts_farthest_clean_and_preserves_dirty_and_spawn() -> Re
     assert_eq!(RequestError::of(&err), Some(RequestError::Busy));
     Ok(())
 }
+
+#[test]
+fn one_player_can_fill_the_whole_default_view() -> Result<()> {
+    let mut st = make_state_with_regional_players(&[(1, [1; 32])])?;
+    st.grants.track_position(PlayerId(1), [8.0, 8.0, 8.0]);
+    let centers = st.grants.active_centers();
+    let [h, v] = st.grants.view_radius().map(usize::from);
+    let window = (2 * h + 1) * (2 * h + 1) * (2 * v + 1);
+    assert_eq!(st.resident_limit_for_test(&centers), window);
+    // 开服者收窄范围时不低于原来的底数。
+    st.grants.set_view_radius([4, 2]);
+    assert_eq!(st.resident_limit_for_test(&centers), 4096);
+    Ok(())
+}

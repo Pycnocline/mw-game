@@ -1,0 +1,201 @@
+//! 周期性的只读同步放到后台做，主循环不等它们。
+//!
+//! 高延迟下一个请求就是一个往返。以前这些查询在主循环里挨个做，一圈好几秒：挖放指令排在
+//! 后面，位置上报超过服务端租期，反复掉线重连。现在每种同时只有一个在途，回来了再应用。
+use super::decks::Decks;
+use super::{Duration, Instant, SessionEvent, SessionState, Worker};
+use mw_network::authority::{
+    ChatBatch, DeathNotice, InvSnapshot, LiveClient, RosterSnapshot, WildlifeClient, WorkshopMarks,
+};
+use mw_network::{Mode, RequestError, Transport};
+use mw_world::ChunkPos;
+use std::collections::BTreeSet;
+use std::future::Future;
+use std::sync::Arc;
+use tokio::task::JoinSet;
+
+/// 多久量一次往返。
+const LATENCY_INTERVAL: Duration = Duration::from_secs(2);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum Kind {
+    Wildlife,
+    Cargo,
+    Decks,
+    Chat,
+    Roster,
+    Inventory,
+    Death,
+    Latency,
+}
+
+pub(super) enum Polled {
+    Wildlife {
+        mirror: Box<WildlifeClient>,
+        result: anyhow::Result<Vec<ChunkPos>>,
+        village: Option<Vec<u8>>,
+    },
+    Cargo(Option<WorkshopMarks>),
+    Decks(Box<Decks>, Vec<SessionEvent>),
+    Chat(anyhow::Result<ChatBatch>),
+    Roster(anyhow::Result<RosterSnapshot>),
+    Inventory(anyhow::Result<InvSnapshot>),
+    Death(anyhow::Result<(DeathNotice, String)>),
+    Latency(Option<(Transport, u32)>),
+}
+
+#[derive(Default)]
+pub(super) struct Polls {
+    tasks: JoinSet<(Kind, u64, Polled)>,
+    busy: BTreeSet<Kind>,
+    /// 生物镜像在外面时作废掉的区块，还回来时补上。
+    pub(super) forgotten: Vec<ChunkPos>,
+    /// 清空场景后加一，早于它的结果作废。
+    pub(super) epoch: u64,
+    last_latency: Option<Instant>,
+}
+
+impl Polls {
+    fn start(&mut self, kind: Kind, job: impl Future<Output = Polled> + Send + 'static) {
+        self.busy.insert(kind);
+        let epoch = self.epoch;
+        self.tasks.spawn(async move { (kind, epoch, job.await) });
+    }
+
+    fn idle(&self, kind: Kind) -> bool {
+        !self.busy.contains(&kind)
+    }
+}
+
+/// 忙或超时只是这一次没取到，下一轮再问，不必清空世界重连。
+fn passing(error: &anyhow::Error) -> bool {
+    matches!(
+        RequestError::of(error),
+        Some(RequestError::Busy | RequestError::Timeout)
+    )
+}
+
+async fn latency(client: Arc<LiveClient>, mode: Mode) -> Polled {
+    let started = std::time::Instant::now();
+    let reply = client.session().probe(mode).await.ok();
+    let ms = started.elapsed().as_millis().min(u32::MAX as u128) as u32;
+    Polled::Latency(reply.map(|transport| (transport, ms)))
+}
+
+impl Worker {
+    /// 到点且空闲的查询发出去。
+    pub(super) fn start_polls(&mut self, sync_due: bool) {
+        let (client, mode) = (self.client.clone(), self.cfg.mode);
+        if sync_due && self.polls.idle(Kind::Wildlife) {
+            let job = self.wildlife_job();
+            self.polls.start(Kind::Wildlife, job);
+        }
+        if sync_due && self.polls.idle(Kind::Cargo) {
+            if let Some(job) = self.cargo_job() {
+                self.polls.start(Kind::Cargo, job);
+            }
+        }
+        if sync_due && self.polls.idle(Kind::Decks) {
+            if let Some(job) = self.decks_job() {
+                self.polls.start(Kind::Decks, job);
+            }
+        }
+        if self.chat_poll_due() && self.polls.idle(Kind::Chat) {
+            let job = self.chat_job();
+            self.polls.start(Kind::Chat, job);
+        }
+        if self.last_roster_at.elapsed() >= super::ROSTER_INTERVAL && self.polls.idle(Kind::Roster)
+        {
+            self.last_roster_at = Instant::now();
+            let c = client.clone();
+            self.polls.start(Kind::Roster, async move {
+                Polled::Roster(c.fetch_roster(mode).await.map(|(_, v)| v))
+            });
+        }
+        if self.last_inv_at.elapsed() >= super::INV_INTERVAL && self.polls.idle(Kind::Inventory) {
+            self.last_inv_at = Instant::now();
+            let c = client.clone();
+            self.polls.start(Kind::Inventory, async move {
+                Polled::Inventory(c.fetch_inventory(mode).await.map(|(_, v)| v))
+            });
+        }
+        if self.last_death_at.elapsed() >= super::INV_INTERVAL && self.polls.idle(Kind::Death) {
+            self.last_death_at = Instant::now();
+            let (c, seq) = (client.clone(), self.death_seen.seq);
+            self.polls.start(Kind::Death, async move {
+                Polled::Death(c.fetch_status(mode, seq).await.map(|(_, n, s)| (n, s)))
+            });
+        }
+        let due = self
+            .polls
+            .last_latency
+            .is_none_or(|t| t.elapsed() >= LATENCY_INTERVAL);
+        if due && self.polls.idle(Kind::Latency) {
+            self.polls.last_latency = Some(Instant::now());
+            self.polls.start(Kind::Latency, latency(client, mode));
+        }
+    }
+
+    /// 应用已经回来的查询。
+    pub(super) async fn finish_polls(&mut self) {
+        while let Some(done) = self.polls.tasks.try_join_next() {
+            let Ok((kind, epoch, polled)) = done else {
+                self.polls.busy.clear();
+                continue;
+            };
+            self.polls.busy.remove(&kind);
+            if epoch == self.polls.epoch && self.connected {
+                self.apply_polled(polled).await;
+            }
+        }
+    }
+
+    pub(super) async fn apply_polled(&mut self, polled: Polled) {
+        match polled {
+            Polled::Wildlife {
+                mirror,
+                result,
+                village,
+            } => self.apply_wildlife(*mirror, result, village).await,
+            Polled::Cargo(marks) => {
+                if let Some(marks) = marks {
+                    self.emit(SessionEvent::PipeCargo(marks));
+                }
+            }
+            Polled::Decks(state, events) => {
+                self.decks = *state;
+                for event in events {
+                    self.emit(event);
+                }
+            }
+            Polled::Chat(Ok(batch)) => self.apply_chat_batch(batch),
+            Polled::Chat(Err(err)) => {
+                if !passing(&err) && self.probe_alive().await.is_err() {
+                    self.enter_reconnect(err.to_string());
+                }
+            }
+            Polled::Roster(Ok(snap)) => self.apply_roster(snap),
+            Polled::Inventory(Ok(snap)) => self.apply_inventory(snap),
+            Polled::Death(Ok((notice, status))) => {
+                self.note_status(status);
+                self.note_death(notice);
+            }
+            Polled::Roster(Err(err)) | Polled::Inventory(Err(err)) | Polled::Death(Err(err)) => {
+                self.poll_failed(err)
+            }
+            Polled::Latency(Some((transport, rtt_ms))) => {
+                self.emit(SessionEvent::StateChanged(SessionState::Connected {
+                    transport,
+                    rtt_ms,
+                }));
+            }
+            Polled::Latency(None) => {}
+        }
+    }
+
+    fn poll_failed(&mut self, err: anyhow::Error) {
+        if !passing(&err) && !self.stop_on_protocol_error(RequestError::of(&err)) {
+            self.enter_reconnect(err.to_string());
+        }
+    }
+}

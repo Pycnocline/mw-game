@@ -2632,6 +2632,7 @@ version = "0.2.0"
 name = "mw-net"
 version = "0.2.0"
 dependencies = [
+ "anyhow",
  "glam 0.29.3",
  "mw-items",
  "mw-network",
@@ -2642,6 +2643,7 @@ dependencies = [
  "mw-session",
  "mw-stream",
  "mw-world",
+ "mw-worldgen",
  "tempfile",
  "tokio",
 ]

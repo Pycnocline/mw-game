@@ -1,12 +1,14 @@
 //! 后台联机工作线程的聊天广播收发与服务端斜杠命令提交。
 
+use super::polls::Polled;
 use super::{Worker, CHAT_POLL_INTERVAL};
 use crate::SessionEvent;
 use mw_network::authority::{
-    ChatBatch, ChatKind, ServerCommand, ServerCommandOutcome, MAX_CHAT_POLL,
+    ChatBatch, ChatKind, RosterSnapshot, ServerCommand, ServerCommandOutcome, MAX_CHAT_POLL,
 };
 use mw_network::RequestError;
 use mw_session::OpId;
+use std::future::Future;
 use std::time::Instant;
 
 impl Worker {
@@ -44,18 +46,16 @@ impl Worker {
     }
 
     pub(super) async fn poll_chat(&mut self) {
+        let polled = self.chat_job().await;
+        self.apply_polled(polled).await;
+    }
+
+    pub(super) fn chat_job(&mut self) -> impl Future<Output = Polled> + Send + 'static {
         self.last_chat_at = Instant::now();
-        match self
-            .client
-            .fetch_chat(self.cfg.mode, self.chat_cursor, MAX_CHAT_POLL as u32)
-            .await
-        {
-            Ok((_transport, batch)) => self.apply_chat_batch(batch),
-            Err(err) => {
-                if self.probe_alive().await.is_err() {
-                    self.enter_reconnect(err.to_string());
-                }
-            }
+        let (client, mode, since) = (self.client.clone(), self.cfg.mode, self.chat_cursor);
+        async move {
+            let batch = client.fetch_chat(mode, since, MAX_CHAT_POLL as u32).await;
+            Polled::Chat(batch.map(|(_transport, batch)| batch))
         }
     }
 
@@ -205,25 +205,15 @@ impl Worker {
         self.pending_chat.push_back((id, kind, text));
     }
 
-    pub(super) async fn poll_roster(&mut self) {
-        self.last_roster_at = Instant::now();
-        match self.client.fetch_roster(self.cfg.mode).await {
-            Ok((_transport, snap)) => {
-                let players = snap
-                    .players
-                    .into_iter()
-                    .map(|id| crate::PlayerInfo { id })
-                    .collect();
-                self.emit(SessionEvent::Roster {
-                    revision: snap.revision,
-                    players,
-                });
-            }
-            Err(err) => {
-                if !self.stop_on_protocol_error(RequestError::of(&err)) {
-                    self.enter_reconnect(err.to_string());
-                }
-            }
-        }
+    pub(super) fn apply_roster(&mut self, snap: RosterSnapshot) {
+        let players = snap
+            .players
+            .into_iter()
+            .map(|id| crate::PlayerInfo { id })
+            .collect();
+        self.emit(SessionEvent::Roster {
+            revision: snap.revision,
+            players,
+        });
     }
 }

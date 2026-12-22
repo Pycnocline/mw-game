@@ -8,6 +8,7 @@ mod frame;
 pub mod identity;
 mod limiter;
 mod limits;
+pub mod netsim;
 pub mod save_read;
 mod serve;
 mod serve_quic;

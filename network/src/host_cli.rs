@@ -4,7 +4,7 @@
 use crate::{live_cli, USAGE};
 use anyhow::{bail, ensure, Context, Result};
 use mw_network::authority::accounts_api::{FileAccounts, Policy};
-use mw_network::authority::AuthorityGrants;
+use mw_network::authority::{AuthorityGrants, DEFAULT_VIEW, MAX_VIEW};
 use mw_network::Mode;
 use mw_world::{BlockPos, ChunkPos};
 use std::collections::BTreeSet;
@@ -26,6 +26,7 @@ pub(super) struct Open {
     accounts: PathBuf,
     invite: Option<String>,
     admins: Vec<String>,
+    view: [u8; 2],
 }
 
 impl Open {
@@ -51,6 +52,7 @@ impl Open {
             }
         }
         let mut grants = AuthorityGrants::new();
+        grants.set_view_radius(self.view);
         grants.open_to(Arc::new(accounts), spawn, self.admins)?;
         // 游戏里下的封禁与白名单记在账号文件旁边，重启后照样生效。
         grants.keep_policy_log(&self.accounts)?;
@@ -83,6 +85,7 @@ pub(super) async fn host(args: &[String]) -> Result<()> {
         accounts: dir.join("accounts"),
         invite: None,
         admins: Vec::new(),
+        view: DEFAULT_VIEW,
     };
     let mut pass = Vec::new();
     for pair in options.chunks(2) {
@@ -93,6 +96,14 @@ pub(super) async fn host(args: &[String]) -> Result<()> {
             "--listen" => listen.clone_from(value),
             "--invite" => open.invite = Some(value.clone()),
             "--admin" => open.admins.push(value.clone()),
+            "--view" => {
+                open.view[0] = value.parse().context("invalid view distance")?;
+                ensure!(
+                    (2..=MAX_VIEW[0]).contains(&open.view[0]),
+                    "--view must be between 2 and {}",
+                    MAX_VIEW[0]
+                );
+            }
             "--stop-file" => pass.extend([flag.clone(), value.clone()]),
             _ => bail!("{USAGE}"),
         }

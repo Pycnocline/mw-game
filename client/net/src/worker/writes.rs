@@ -7,6 +7,7 @@ use mw_network::dimension::DimScope;
 use mw_network::RequestError;
 use mw_session::OpId;
 use mw_world::ChunkPos;
+use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 const MAX_RETRIES: u32 = 4;
@@ -22,8 +23,11 @@ pub(super) struct Pending {
 
 impl Worker {
     pub(super) fn next_scene_op(&mut self) -> OpId {
-        self.scene_op += 1;
-        OpId(self.scene_op)
+        OpId(
+            self.scene_op
+                .fetch_add(1, Ordering::Relaxed)
+                .saturating_add(1),
+        )
     }
 
     /// 收到却装不上的区块：计入统计，同一个原因只在日志里写一次。

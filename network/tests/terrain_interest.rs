@@ -41,7 +41,9 @@ fn make(path: &std::path::Path, gen: bool) -> Result<(Registry, AuthorityGrants)
     }
     let file = path.join("access");
     fs::write(&file,format!("revision 1\n{key} 1 1 0 0 0\nregion 1 edit -32 -2 -3 32 2 3\nregion 1 deny -3 -2 0 -3 2 0\nregion 1 read -5 0 4 5 0 4\nallow 1 give\n"))?;
-    let grants = AuthorityGrants::from_access_file(&file)?.1;
+    let mut grants = AuthorityGrants::from_access_file(&file)?.1;
+    // 下面按水平 8、上下 4 的范围摆位置。
+    grants.set_view_radius([8, 4]);
     Ok((reg, grants))
 }
 

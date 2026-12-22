@@ -7,6 +7,7 @@ use mw_network::authority::{hash_ticket, AuthorityConfig, AuthorityGrants, Autho
 use mw_network::{identity::Identity, Server};
 use mw_save::{ChunkStore, DirStore, WorldMeta};
 use mw_world::{BlockDef, Chunk, LocalPos, Registry};
+use std::sync::atomic::Ordering;
 
 #[tokio::test]
 async fn expired_write_reconciles_once_and_never_replays_on_reconnect() {
@@ -78,7 +79,11 @@ async fn expired_write_reconciles_once_and_never_replays_on_reconnect() {
     assert!(w.outbox.resume().is_empty());
     assert_eq!(w.outbox.ack_upto(), OpId(1), "不得为过期写请求换号");
     assert!(w.queued_cmds.is_empty());
-    assert_eq!(w.scene_op, 2, "过期的场景请求必须换号重取");
+    assert_eq!(
+        w.scene_op.load(Ordering::Relaxed),
+        2,
+        "过期的场景请求必须换号重取"
+    );
     let mut checked = false;
     let mut uncertain = false;
     for event in rx.try_iter() {
@@ -117,7 +122,7 @@ async fn expired_write_reconciles_once_and_never_replays_on_reconnect() {
         .await
         .unwrap();
     w.fetch_chunk(pos, false).await;
-    assert_eq!(w.scene_op, 4);
+    assert_eq!(w.scene_op.load(Ordering::Relaxed), 4);
     assert!(rx
         .try_iter()
         .any(|e| matches!(e, SessionEvent::ChunkUpdated { .. })));
@@ -143,7 +148,7 @@ async fn expired_write_reconciles_once_and_never_replays_on_reconnect() {
         .unwrap();
     w.handle_msg(WorkerMsg::Reconnect);
     w.try_connect().await;
-    assert_eq!(w.scene_op, 7);
+    assert_eq!(w.scene_op.load(Ordering::Relaxed), 7);
     assert!(w.views.contains_key(&pos));
     assert!(w.outbox.resume().is_empty());
     assert_eq!(w.outbox.ack_upto(), op);

@@ -84,6 +84,13 @@ cargo run --locked -- probe 127.0.0.1:28080 auto --public server.example
 
 公开证书验证失败不会自动切换到私人信任模式。更新公共根集合需更新依赖并重新构建。
 
+每名玩家默认开放水平 12、上下 6 个区块，进服回复里告诉客户端，客户端只取这个范围。`host` 可加 `--view 8` 收窄或放宽水平范围（2 到 24），开放得越大，服务端常驻的地形越多。
+
+## 弱网实测
+
+`mw_network::netsim::udp` 在本机起一个 UDP 转发代理，加往返时延、丢包和限速。`client/net/tests/weak_line.rs` 用它夹在真实服务端和客户端之间量进服、铺地形、挖方块和看别人走动的用时：在 `client/` 下执行
+`WEAK_RTT=250 WEAK_LOSS=0.01 WEAK_UP=30 cargo test --release -p mw-net --test weak_line -- --ignored --nocapture`。
+
 ## 连接约定
 
 - `auto` 先尝试 QUIC，250 毫秒后再启动 TCP 加 TLS 1.3 并行握手。先通过验证的连接发送唯一一次应用请求。另一路取消。250 毫秒是原型参数，需根据实测调整。强制 `quic` 或 `tcp` 时只尝试指定协议。
