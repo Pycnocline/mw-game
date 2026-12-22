@@ -227,7 +227,8 @@ impl AuthorityState {
                     .filter(|_| aboard::beside(self, ticket, from, to, ms))
                     .or_else(|| {
                         // 升降台穿层：不沿途查碰撞，只核对两端与落点。
-                        let hop = lift::lift_hop(self, from, to) && clear(self, ticket, to, to);
+                        let hop = lift::lift_hop(self, from, to, proposed.lift)
+                            && clear(self, ticket, to, to);
                         hop.then(|| p.budget.restart(ms))
                     })
                     .map(|budget| (proposed, budget))
@@ -237,7 +238,9 @@ impl AuthorityState {
             let p = self.presence.0.get_mut(&id).unwrap();
             p.last_input = input;
             p.last_ms = now;
-            if let Some((pose, budget)) = accepted {
+            if let Some((mut pose, budget)) = accepted {
+                // 方向只用于核对本次移动，不留在位姿里转发给别人。
+                pose.lift = None;
                 p.budget = budget;
                 p.pose = pose;
                 p.published = true;

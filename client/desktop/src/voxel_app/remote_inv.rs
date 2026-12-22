@@ -1,5 +1,4 @@
 //! 联机背包与拾取的转发：本机操作变成服务端命令，服务端背包回来后覆盖本机预测。
-//!
 //! 命令都经同一条有序队列发出，所以背包操作不带修订核对。只要还有命令在途，就先攒着服务端
 //! 背包，等全部落定后再装上，避免把尚未执行的操作画回去。
 
@@ -143,6 +142,7 @@ fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
         RemoteCmd::Eat { slot } => SessionCmd::Eat { slot },
         RemoteCmd::Door { lower } => SessionCmd::Door { lower },
         RemoteCmd::Interact { pos } => SessionCmd::Interact { pos },
+        RemoteCmd::Area(corners, sneak) => SessionCmd::Area(corners, sneak),
         RemoteCmd::Chip { pos, from } => SessionCmd::Chip { pos, from },
         RemoteCmd::Sleep { bed } => SessionCmd::Sleep { bed },
         RemoteCmd::Respawn => SessionCmd::Respawn,

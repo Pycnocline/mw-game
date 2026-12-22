@@ -2,7 +2,7 @@
 
 use anyhow::{anyhow, Result};
 use mw_network::{
-    authority::{LiveClient, PlayerMove, PlayerPose},
+    authority::{LiftDir, LiveClient, PlayerMove, PlayerPose},
     identity::Identity,
     Mode,
 };
@@ -62,16 +62,28 @@ async fn only_a_pad_in_the_same_column_lets_a_player_jump_floors() -> Result<()>
     let u = start_with(&dir, &id, grants(false)?, |_| ()).await?.0;
     let c = &u.client;
     let (_, here) = c.update_presence(Mode::Tcp, PlayerMove::default()).await?;
-    let at = |y: f32| PlayerPose {
+    let report = |y: f32, lift| PlayerPose {
         feet: [0.5, y, 1.5],
+        lift,
         ..here.pose
     };
+    let at = |y: f32| report(y, None);
     // 走上第一层的台。
     assert_eq!(step(c, here.lease, 1, at(1.25)).await?, [0.5, 1.25, 1.5]);
     // 八格高处没有台：超出上升预算，位置不动。
     assert_eq!(step(c, here.lease, 2, at(8.25)).await?, [0.5, 1.25, 1.5]);
-    // 十二层有台：直接到达。
-    assert_eq!(step(c, here.lease, 3, at(12.25)).await?, [0.5, 12.25, 1.5]);
+    // 十二层有台，但没报方向、或报的是潜行下行：都不认。
+    assert_eq!(step(c, here.lease, 3, at(12.25)).await?, [0.5, 1.25, 1.5]);
+    let sneak = report(12.25, Some(LiftDir::Down));
+    assert_eq!(step(c, here.lease, 4, sneak).await?, [0.5, 1.25, 1.5]);
+    // 跳跃上行：直接到达。
+    let jump = report(12.25, Some(LiftDir::Up));
+    assert_eq!(step(c, here.lease, 5, jump).await?, [0.5, 12.25, 1.5]);
+    // 回程要报潜行，报跳跃不认。
+    let wrong = report(1.25, Some(LiftDir::Up));
+    assert_eq!(step(c, here.lease, 6, wrong).await?, [0.5, 12.25, 1.5]);
+    let down = report(1.25, Some(LiftDir::Down));
+    assert_eq!(step(c, here.lease, 7, down).await?, [0.5, 1.25, 1.5]);
     u.handle.abort();
     Ok(())
 }

@@ -9,6 +9,11 @@ publish.workspace = true
 name = "mw-game"
 path = "src/main.rs"
 
+# 压测要装配工业内容，纯底座构建不编它。
+[[example]]
+name = "startup_scale"
+required-features = ["factory"]
+
 [features]
 default = ["factory", "vault", "farm", "husbandry", "combat", "claims", "gamepad", "trials"]
 # 时间线录制，随开发者探针开启。不带它时打点编译为空。正式版不带，滚动版由打包脚本打开。
@@ -72,3 +77,6 @@ tempfile = "3"
 tokio = { version = "1", features = ["rt-multi-thread"] }
 mw-rehearsal = { path = "../../crates/mw-rehearsal" }
 mw-space-store = { path = "../../crates/mw-space-store" }
+# 启动规模压测示例（examples/startup_scale）用。
+wgpu = "29.0.4"
+pollster = "0.4"

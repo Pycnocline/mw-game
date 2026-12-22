@@ -135,14 +135,12 @@ impl Players {
     pub(super) fn plan_all(&self, player: PlayerId, ops: Vec<Op>) -> Result<PlayerStage> {
         let mut stage = PlayerStage::default();
         for op in ops {
-            let intent = Intent {
+            // 只在叠加了前几步的差量上做：只看原背包的预检会把“先扣后给”判成放不下。
+            let plan = mw_mod_player::Plan {
                 player: player.0,
-                expect_rev: None,
                 op,
             };
-            let checked = PlayerDomain::check(&self.state, &intent)
-                .map_err(|r| anyhow!("rejected: {r:?}"))?;
-            PlayerDomain::apply(&self.state, &mut stage, &checked.plan)
+            PlayerDomain::apply(&self.state, &mut stage, &plan)
                 .map_err(|r| anyhow!("rejected: {r:?}"))?;
         }
         Ok(stage)

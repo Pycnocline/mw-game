@@ -112,6 +112,7 @@ pub(in crate::authority) fn build_state(
     )?;
     let circuit = crate::authority::circuit::CircuitHost::open(&mut store, &block_names)?;
     let decks = crate::authority::decks::Decks::open(&mut store, &save.blocks)?;
+    let area = crate::authority::area::AreaLog::open(&mut store)?;
     let combat = crate::authority::combat::open(
         &packs.plan,
         &mut store,
@@ -180,6 +181,7 @@ pub(in crate::authority) fn build_state(
             srv_sessions,
             chat: ChatHub::default(),
             bells: Default::default(),
+            area,
             angling: crate::authority::fishing::Angling::new(save.meta.seed),
             srv_world: ServerWorldState::default(),
             blocks,

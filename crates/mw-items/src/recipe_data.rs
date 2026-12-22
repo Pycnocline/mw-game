@@ -14,7 +14,7 @@ pub(crate) struct File {
     pub(crate) insert_before: Vec<crate::catalog::Insertion>,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 struct Amount {
     item: String,
     #[serde(default = "one")]
@@ -25,7 +25,7 @@ fn one() -> u32 {
     1
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 pub(crate) struct Entry {
     pub(crate) id: String,
     #[serde(default = "hand")]

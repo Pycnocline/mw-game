@@ -101,6 +101,8 @@ pub enum SessionCmd {
         /// 被点击方块的世界坐标。
         pos: [i32; 3],
     },
+    /// 区域建造器右键：选区两角与是否潜行。
+    Area(Option<[[i32; 3]; 2]>, bool),
     /// 给一片信号芯片装内容。见 [`AuthorityCommand::Chip`]。
     Chip {
         /// 芯片的世界坐标。
@@ -235,6 +237,7 @@ impl SessionCmd {
             },
             Self::Interact { pos } => AuthorityCommand::Interact { pos },
             Self::Chip { pos, from } => AuthorityCommand::Chip { pos, from },
+            Self::Area(corners, sneak) => AuthorityCommand::Area { corners, sneak },
             Self::FeedHound { actor_id } => AuthorityCommand::FeedHound { actor_id },
             Self::Inv {
                 kind,

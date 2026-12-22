@@ -6,7 +6,7 @@ use super::area_state::{AreaLater, Clip};
 use crate::host::{AreaHost, AreaOp, AreaReport, AreaRun, AreaStop, Cell, Pool};
 use crate::system::GearSystem;
 use mw_gear::tools_area_builder_later::modes::stake_selection;
-use mw_gear::tools_area_builder_later::undo::{Change, UndoError};
+use mw_gear::tools_area_builder_later::undo::{Change, UndoError, UndoLog};
 use mw_gear::tools_area_builder_later::{Builder, Region};
 use std::collections::BTreeMap;
 
@@ -215,5 +215,38 @@ impl GearSystem {
         pay(host, link, &takes, &gives);
         self.dirty = true;
         Ok(done.len() as u32)
+    }
+}
+
+/// 撤销记录里的一格：位置、改动前、改动后的方块编号。
+type Logged = (Cell, u32, u32);
+
+impl GearSystem {
+    /// 最近一条撤销记录；没有记录为空。宿主写日志与撤销前载入区块时用。
+    pub fn area_last_record(&self) -> Vec<Logged> {
+        let last = self.later.area.undo.records().last();
+        last.map(|r| r.iter().map(|c| (c.cell, c.before, c.after)).collect())
+            .unwrap_or_default()
+    }
+
+    /// 重放日志：按原样记回一条撤销记录，不动世界与背包。
+    pub fn area_push_record(&mut self, cells: &[Logged]) {
+        let changes = cells.iter().map(|&(cell, before, after)| Change {
+            cell,
+            before,
+            after,
+            version_before: before,
+            version_after: after,
+        });
+        self.later.area.undo.push(changes.collect());
+        self.dirty = true;
+    }
+
+    /// 重放日志：丢掉最近一条撤销记录。
+    pub fn area_pop_record(&mut self) {
+        let mut left = self.later.area.undo.records().to_vec();
+        left.pop();
+        self.later.area.undo = UndoLog::from_records(left);
+        self.dirty = true;
     }
 }

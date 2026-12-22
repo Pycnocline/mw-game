@@ -26,6 +26,8 @@ pub mod combat;
 #[cfg(feature = "combat")]
 mod combat_data;
 #[cfg(feature = "combat")]
+mod combat_look;
+#[cfg(feature = "combat")]
 mod combat_ops;
 #[cfg(feature = "combat")]
 mod combat_sites;
