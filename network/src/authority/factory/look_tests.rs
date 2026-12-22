@@ -7,6 +7,7 @@ use crate::authority::pack_wire;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::TERRAIN_ID;
 use mw_runtime::{ModuleSet, WorldConfig};
+use mw_world::Registry;
 use mw_world::{BlockId, BlockRegistry, Chunk, NameTable, AIR};
 use std::sync::Arc;
 

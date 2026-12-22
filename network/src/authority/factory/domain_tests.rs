@@ -7,6 +7,8 @@ use mw_mod_factory::{apply_in, check_in, FactoryOp, FactoryStage, Intent, Kind};
 use mw_runtime::action::{Reject, Stage};
 use mw_runtime::{ModuleSet, PackPlan, WorldConfig};
 use mw_save::ChunkStore;
+use mw_save::DirStore;
+use mw_world::Registry;
 use mw_world::{BlockRegistry, Chunk, NameTable, AIR};
 use std::sync::Arc;
 

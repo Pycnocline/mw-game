@@ -4,6 +4,8 @@ use super::*;
 use crate::authority::pack_wire;
 use mw_runtime::PackPlan;
 use mw_save::ChunkStore;
+use mw_save::DirStore;
+use mw_world::Registry;
 use mw_world::{BlockRegistry, Chunk, AIR};
 
 fn plan() -> PackPlan {

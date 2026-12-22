@@ -1,5 +1,6 @@
 //! 发布测试用的最小宿主。
 use super::*;
+use mw_session::Config as SessionConfig;
 impl AuthorityState {
     pub(in crate::authority) fn for_test(
         world: World,
