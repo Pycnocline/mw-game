@@ -19,6 +19,8 @@ pub struct PartBox {
     pub tilt: Tilt,
     /// 会发光的部分（灯芯）。只要有一个盒子标了，自发光就只算标了的盒子，其余照常受光。
     pub glow: bool,
+    /// 这个盒子是一团火苗：不画盒面，改画会跳动的面片，见 `flame_mesh`。
+    pub flame: bool,
 }
 
 /// 一个方块里最多的主体盒子数。
@@ -195,6 +197,7 @@ pub fn rotate_arm(authored: &[PartBox], to: Face) -> Vec<PartBox> {
                 textures: t,
                 tilt: Tilt::NONE,
                 glow: b.glow,
+                flame: b.flame,
             }
         })
         .collect()

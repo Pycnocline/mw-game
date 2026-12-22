@@ -19,7 +19,10 @@
 //! 像素运动信息由渲染器自己的着色器生成，包无需输出。
 use std::path::Path;
 
-pub const BUILTIN: &str = include_str!("voxel.wgsl");
+pub const BUILTIN: &str = concat!(
+    include_str!("voxel.wgsl"),
+    include_str!("shaders/flame.wgsl")
+);
 /// 低档和高档由各效果的文件拼成。天空和方块着色共用，最后一个文件给出这一档自己的
 /// 阴影、云和光柱。
 macro_rules! shared_with {
@@ -28,6 +31,7 @@ macro_rules! shared_with {
             include_str!("shaders/frame.wgsl"),
             include_str!("shaders/sky.wgsl"),
             include_str!("shaders/surface.wgsl"),
+            include_str!("shaders/flame.wgsl"),
             include_str!("shaders/light.wgsl"),
             include_str!("shaders/water.wgsl"),
             $(include_str!($own)),+
@@ -53,6 +57,7 @@ pub const BUILTIN_TOP: &str = shared_with!(
     "shaders/top/indirect.wgsl",
     "shaders/top/clear.wgsl",
     "shaders/top/solid.wgsl",
+    "shaders/top/flame.wgsl",
     "shaders/top/lamps.wgsl",
     "shaders/top/lamps_more.wgsl",
     "shaders/top/light.wgsl",

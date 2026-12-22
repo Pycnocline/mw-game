@@ -19,6 +19,10 @@ pub const FLAG_EMISSIVE: u8 = 4;
 ///
 /// 标志只有六位，16 与水色共用；水不会随风摆动，所以叶簇固定带上 [`FLAG_WAVING`]，两位都在才算。
 pub const FLAG_CARD: u8 = 16 | FLAG_WAVING;
+/// 顶点标志：火苗面片。形状和颜色由着色器按时间算，`uv` 的整数部分是这团火苗在方块里的序号。
+///
+/// 32 与水色共用；液体不会同时是火苗，所以固定带上 [`FLAG_EMISSIVE`] 且没有 [`FLAG_LIQUID_SURFACE`]。
+pub const FLAG_FLAME: u8 = 32 | FLAG_EMISSIVE;
 /// 水色下标在顶点标志里的起始位（占两位，0 为贴图原色）。8 已被细分盒体占用。
 pub const WATER_TONE_SHIFT: u8 = 4;
 

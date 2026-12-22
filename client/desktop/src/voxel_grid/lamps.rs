@@ -54,6 +54,7 @@ mod tests {
             textures: [u32::from(glow); 6],
             tilt: Tilt::NONE,
             glow,
+            flame: false,
         };
         let frame = part([0; 3], [32, 4, 32], false);
         let post = part([15, 4, 15], [17, 8, 17], false);

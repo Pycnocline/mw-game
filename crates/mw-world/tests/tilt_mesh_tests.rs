@@ -24,6 +24,7 @@ fn a_tilted_post_meshes_six_faces_with_the_top_leaning_south() {
             shift: [0, 0, 0],
         },
         glow: false,
+        flame: false,
     };
     let mut r = Registry::new();
     let id = r
@@ -59,6 +60,7 @@ fn only_marked_boxes_glow_when_a_model_marks_its_light() {
             textures: [texture; 6],
             tilt: Tilt::NONE,
             glow,
+            flame: false,
         };
         let frame = part([8, 0, 8], [24, 2, 24], 20, false);
         let core = part([12, 4, 12], [20, 16, 20], 21, true);

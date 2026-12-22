@@ -54,6 +54,7 @@ impl Models {
                 shift: t.shift,
             }),
             glow: b.glow,
+            flame: b.flame,
         }
     }
 

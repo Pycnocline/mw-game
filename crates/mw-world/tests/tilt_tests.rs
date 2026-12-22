@@ -76,6 +76,7 @@ fn a_tilted_box_meshes_all_six_faces_and_validation_rejects_bad_tilts() {
         textures: tex,
         tilt,
         glow: false,
+        flame: false,
     };
     assert!(PartsShape::new(vec![part(T)], None).is_ok());
     assert!(PartsShape::new(vec![part(Tilt { deg: 90, ..T })], None).is_err());

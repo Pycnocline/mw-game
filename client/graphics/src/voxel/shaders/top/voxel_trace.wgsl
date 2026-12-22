@@ -156,7 +156,7 @@ fn walk_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp: vec3
                         // 灯是小盒子，四周的光就取它自己这一格的。
                         if part.t >= 0. {
                             let shown = select(LAMP_DARK, unpack4x8unorm(m.w).rgb, part.glow);
-                            return Met(MET_BLOCK, v - vec3<i32>(part.side), part.side, o + d * part.t, shown, select(0u, 1u, part.glow));
+                            return Met(MET_BLOCK, v - vec3<i32>(part.side), part.side, o + d * part.t, shown, select(0u, 1u, part.glow), met.unsure);
                         }
                     }
                 } else if (cell & 0xffffu) != 0u && t > 0. {

@@ -100,7 +100,8 @@ fn sky_side(n: vec3<f32>) -> f32 {
 fn seen_by_sun(i: In, inst: u32, light: mat4x4<f32>) -> vec4<f32> {
     // 阴影图不是每帧重画，这里不加随风摆动，免得影子和树叶错开。
     // 叶簇不进阴影图：这一步没有透明测试，画进去会投出整块方形影子。
-    if ((i.a.w >> 2u) & CARD) == CARD { return vec4(2., 2., 2., 1.); }
+    // 火苗自己发光，不投影子。
+    if ((i.a.w >> 2u) & CARD) == CARD || is_flame(i.a.w >> 2u) { return vec4(2., 2., 2., 1.); }
     return light * vec4(settled(i.pos + origins[inst].xyz), 1.);
 }
 
@@ -235,8 +236,17 @@ fn hazy(to: vec3<f32>) -> vec3<f32> {
 
 @fragment fn opaque(i: Out) -> @location(0) vec4<f32> {
     let tex = tile_color(i.uv, i.tile);
-    if tex.a < 0.5 { discard; }
-    let shown = encode(haze(tone(shade(i, tex)), hazy(i.world - g.eye_time.xyz)));
+    let flame = is_flame(i.flags);
+    var lit: vec3<f32>;
+    if flame {
+        let f = flame_color(i.uv, i.tile, i.world);
+        if f.a <= 0. { discard; }
+        lit = to_linear(f.rgb) * (0.75 + 0.7 * f.a);
+    } else {
+        if tex.a < 0.5 { discard; }
+        lit = shade(i, tex);
+    }
+    let shown = encode(haze(tone(lit), hazy(i.world - g.eye_time.xyz)));
     // 发光方块真正比白墙亮，后处理才有光晕可取；显示空间里装不下这部分。
     let glows = (i.flags & EMISSIVE) != 0u && on(FX_LAMP) && linear_output();
     return vec4(shown.rgb * select(1., 2.5, glows), 1.);

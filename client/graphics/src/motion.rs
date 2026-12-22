@@ -88,6 +88,8 @@ impl Motion {
         let own = pipelines(&[Some(&layout)]);
         let with_origins = pipelines(&[Some(&layout), Some(&origins)]);
         let make = |vs, fs, layout, buffers: &[VertexBufferLayout], test: bool| {
+            // 摆动那一遍还给火苗写反应遮罩，其余像素写 0。
+            let both = vs == "sway";
             // 草叶层层叠叠，先按深度筛掉挡住的；主通道另算一遍顶点会差一点点，所以放宽。
             let layered = vs == "sway";
             // 半透明表面只写遮罩，其余只写运动。
@@ -138,7 +140,10 @@ impl Motion {
                 fragment: Some(FragmentState {
                     module: &module,
                     entry_point: Some(fs),
-                    targets: &[target(MOTION, mask(!test)), target(REACTIVE, mask(test))],
+                    targets: &[
+                        target(MOTION, mask(!test)),
+                        target(REACTIVE, mask(test || both)),
+                    ],
                     compilation_options: Default::default(),
                 }),
                 cache: None,

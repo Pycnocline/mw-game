@@ -65,6 +65,7 @@ impl BlockIcons {
             faces: Default::default(),
             tilt: None,
             glow: false,
+            flame: false,
         };
         block_icon(&[whole], &|_, face| tiles.get(&face), SIZE)
     }

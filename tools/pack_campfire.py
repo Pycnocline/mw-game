@@ -39,7 +39,7 @@ def _model(flame):
     logs = [_box([3, 0, 5], [13, 2, 7], "log_side"), _box([3, 0, 9], [13, 2, 11], "log_side"),
             _box([5, 2, 3], [7, 4, 13], "log_side"), _box([9, 2, 3], [11, 4, 13], "log_side")]
     # Separate tongues of uneven height, the tallest in the middle.
-    fire = [_box(lo, hi, flame) for lo, hi in (
+    fire = [{**_box(lo, hi, flame), "flame": True} for lo, hi in (
         ([6.5, 4, 6.5], [9.5, 13, 9.5]), ([7, 13, 7], [8.5, 16, 8.5]),
         ([4.5, 3, 5.5], [6.5, 9, 7.5]), ([5, 9, 6], [6, 11, 7]), ([9.5, 3, 8.5], [11.5, 10, 10.5]),
         ([10, 10, 9], [11, 12.5, 10]), ([8.5, 3, 4.5], [10.5, 7.5, 6.5]), ([5.5, 3, 9.5], [7.5, 8, 11.5]))]

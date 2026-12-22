@@ -104,6 +104,7 @@ mod tests {
             faces: std::array::from_fn(|_| String::new()),
             tilt: None,
             glow: false,
+            flame: false,
         }
     }
 

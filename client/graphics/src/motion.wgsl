@@ -33,6 +33,8 @@ struct Moving {
     @builtin(position) clip: vec4<f32>,
     @location(0) now: vec4<f32>,
     @location(1) was: vec4<f32>,
+    // 对历史的不信任程度，只有火苗用；接它的只有摆动那一遍。
+    @location(2) @interpolate(flat) wary: f32,
 }
 struct Target {
     @location(0) motion: vec2<f32>,
@@ -65,7 +67,8 @@ fn moving(p: vec3<f32>, q: vec3<f32>, leap: bool) -> Moving {
     return Moving(
         r.raster * vec4(p - r.eye.xyz, 1.),
         r.now * vec4(p - r.eye.xyz, 1.),
-        r.was * vec4(q2 - r.eye_was.xyz, 1.));
+        r.was * vec4(q2 - r.eye_was.xyz, 1.),
+        0.);
 }
 
 fn orient(q: vec4<f32>, v: vec3<f32>) -> vec3<f32> {
@@ -123,7 +126,7 @@ struct Part {
     let d = textureLoad(depths, vec2<i32>(i.clip.xy), 0);
     let seen = r.planes.x * r.planes.y / (r.planes.y - d * (r.planes.y - r.planes.x));
     if abs(seen - i.now.w) > 0.02 + 0.002 * i.now.w || i.was.w <= 0. { discard; }
-    return Target(fraction(i.was.xy / i.was.w - i.now.xy / i.now.w), vec4(0.));
+    return Target(fraction(i.was.xy / i.was.w - i.now.xy / i.now.w), vec4(i.wary));
 }
 
 // 随风摆动后的位置。算式须与主着色器 surface.wgsl 的 placed 一致，motion.rs 的测试核对。
@@ -140,11 +143,21 @@ fn swinging(p: vec3<f32>) -> Moving {
     return moving(now.xyz, was.xyz, false);
 }
 
-// 不透明区块里只补画会摆动的面，其余移出画面。
+// 火苗每一帧都在变形，历史对不上：几乎只信这一帧。
+const FLAME = 0.8;
+
+// 不透明区块里只补画会摆动的面和火苗，其余移出画面。
 @vertex fn sway(@location(0) pos: vec3<f32>, @location(1) a: vec4<u32>,
                 @builtin(instance_index) inst: u32) -> Moving {
-    if ((a.w >> 2u) & 1u) == 0u { return Moving(vec4(2., 2., 2., 1.), vec4(1.), vec4(1.)); }
-    return swinging(pos + origins[inst].xyz);
+    let p = pos + origins[inst].xyz;
+    // 标志 FLAME（32|发光）且不是液面，见 voxel/vertex.rs。
+    if ((a.w >> 2u) & 38u) == 36u {
+        var o = moving((space.now * vec4(p, 1.)).xyz, (space.was * vec4(p, 1.)).xyz, false);
+        o.wary = FLAME;
+        return o;
+    }
+    if ((a.w >> 2u) & 1u) == 0u { return Moving(vec4(2., 2., 2., 1.), vec4(1.), vec4(1.), 0.); }
+    return swinging(p);
 }
 
 @vertex fn sheet(@location(0) pos: vec3<f32>, @location(1) a: vec4<u32>,

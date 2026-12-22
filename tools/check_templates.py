@@ -48,7 +48,7 @@ def expand(key, parts, templates, errors, fill=None):
         out[group] = [{"from": [value(a, params, errors, key) for a in b["from"]],
                        "to": [value(a, params, errors, key) for a in b["to"]],
                        "faces": {f: value(n, params, errors, key) for f, n in b["faces"].items()},
-                       **({"glow": b["glow"]} if "glow" in b else {}),
+                       **{k: b[k] for k in ("glow", "flame") if k in b},
                        **({"tilt": lean(b["tilt"], params, errors, key)} if "tilt" in b else {})}
                       for b in tpl.get(group, [])]
         if not out[group]:

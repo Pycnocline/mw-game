@@ -133,12 +133,17 @@ def _furnace():
             _box([4, 3, 6], [12, 9, 15], {"all": stone, "front": "furnace_fire"}),
             _box([1, 9, 1], [15, 13, 15], stone), _box([0, 13, 0], [16, 14.5, 16], stone),
             _box([4, 14.5, 4], [12, 16, 12], {"all": stone, "up": "soot"}),
+            _tongue([4.5, 3, 4.5], [7.5, 6.5, 5.5]), _tongue([8, 3, 4.5], [11, 6, 5.5]),
             *[_box([x, 3, 2], [x + 1, 7, 3], "iron_bar") for x in (5.5, 9.5)]]
+
+
+def _tongue(lo, hi, faces="torch_flame"):
+    return {**_box(lo, hi, faces), "flame": True}
 
 
 def _torch(leaning):
     boxes = [_box([7, 0, 7], [9, 9, 9], "torch_stick"), _box([6.5, 8, 6.5], [9.5, 9, 9.5], "iron_bar"),
-             _box([6.5, 9, 6.5], [9.5, 12, 9.5], "torch_flame"), _box([7.5, 12, 7.5], [8.5, 13.5, 8.5], "torch_flame")]
+             _tongue([6.5, 9, 6.5], [9.5, 12, 9.5]), _tongue([7.5, 12, 7.5], [8.5, 13.5, 8.5])]
     for box in boxes if leaning else ():  # out of the north wall
         box["tilt"] = {"dir": "south", "deg": 25, "pivot": [8, 0, 8], "shift": [0, 3, -5.5]}
     return boxes

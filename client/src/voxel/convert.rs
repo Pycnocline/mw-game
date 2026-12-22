@@ -34,7 +34,7 @@ fn right_axis(face: u8) -> (usize, f32) {
     }
 }
 
-/// A card keeps its own texture coordinates, in 1/32 tile steps. The whole part
+/// A card (leaf or flame) keeps its own texture coordinates, in 1/32 tile steps. The whole part
 /// of `u` survives: grass cards keep their level there, see [`card_rank`].
 fn card_vertex(v: &RawVertex) -> ChunkVertex {
     let step = |c: f32| (c * FINE_UV_STEPS).round().clamp(0., 255.) as u8;
@@ -66,7 +66,7 @@ pub fn card_rank(v: &ChunkVertex) -> u8 {
 pub fn to_part(vertices: &[RawVertex], indices: &[u32]) -> MeshPart {
     let mut out = Vec::with_capacity(vertices.len());
     for quad in vertices.chunks(4) {
-        if flags::is_card(quad[0].flags) {
+        if flags::is_card(quad[0].flags) || flags::is_flame(quad[0].flags) {
             out.extend(quad.iter().map(card_vertex));
             continue;
         }

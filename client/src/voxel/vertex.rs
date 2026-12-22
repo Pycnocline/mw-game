@@ -60,6 +60,16 @@ pub mod flags {
     /// both bits together mean a card. Test with [`is_card`].
     pub const CARD: u8 = 16 | SWAY;
 
+    /// A flame card: the shader shapes and colours it over time. 32 doubles as a
+    /// water tone bit, so it only means flame together with [`EMISSIVE`] and
+    /// without [`LIQUID`]. Test with [`is_flame`].
+    pub const FLAME: u8 = 32 | EMISSIVE;
+
+    /// Whether `flags` mark a flame card.
+    pub fn is_flame(flags: u8) -> bool {
+        flags & (FLAME | LIQUID) == FLAME
+    }
+
     /// Whether `flags` mark a leaf card.
     pub fn is_card(flags: u8) -> bool {
         flags & CARD == CARD

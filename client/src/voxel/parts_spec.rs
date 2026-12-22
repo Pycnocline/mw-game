@@ -20,6 +20,8 @@ pub struct BoxSpec {
     pub tilt: Option<TiltSpec>,
     /// This box is the light of the block, see `mw_world::PartBox::glow`.
     pub glow: bool,
+    /// This box is a tongue of flame, see `mw_world::PartBox::flame`.
+    pub flame: bool,
 }
 
 /// A box's lean: the top falls toward `dir` (0 north, 1 east, 2 south, 3 west) by
@@ -151,6 +153,13 @@ fn faces(v: Option<&Value>, params: &Map<String, Value>) -> Result<[String; 6], 
     Ok(out)
 }
 
+fn flag(b: &Value, key: &str) -> Result<bool, String> {
+    match b.get(key) {
+        None => Ok(false),
+        Some(v) => v.as_bool().ok_or_else(|| format!("{key} 应为布尔值")),
+    }
+}
+
 fn boxes(list: Option<&Value>, params: &Map<String, Value>) -> Result<Vec<BoxSpec>, String> {
     let Some(list) = list else {
         return Ok(Vec::new());
@@ -176,10 +185,8 @@ fn boxes(list: Option<&Value>, params: &Map<String, Value>) -> Result<Vec<BoxSpe
                     .map(|t| tilt(t, params))
                     .transpose()
                     .map_err(at)?,
-                glow: match b.get("glow") {
-                    None => false,
-                    Some(g) => g.as_bool().ok_or_else(|| at("glow 应为布尔值".into()))?,
-                },
+                glow: flag(b, "glow").map_err(at)?,
+                flame: flag(b, "flame").map_err(at)?,
             })
         })
         .collect()

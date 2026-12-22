@@ -67,16 +67,20 @@ def housed(glow, *boxes):
     return entry("plate", *[box(*b, STEEL) for b in metal], box(*light, glow))
 
 
+def flame(*corners):
+    return {**box(*corners, "torch_flame"), "flame": True}
+
+
 def chandelier():
     arms = [box(2, 6, 7, 14, 7, 9, "gold_bar"), box(7, 6, 2, 9, 7, 14, "gold_bar")]
     spots = ((2, 7), (12, 7), (7, 2), (7, 12))
     return entry("gold_bar", box(7.5, 7, 7.5, 8.5, 16, 8.5, "gold_bar"), box(6, 4, 6, 10, 7, 10, "gold_bar"), *arms,
                  *[box(x, 7, z, x + 2, 10, z + 2, "wax") for x, z in spots],
-                 *[box(x + 0.5, 10, z + 0.5, x + 1.5, 11.5, z + 1.5, "torch_flame") for x, z in spots])
+                 *[flame(x + 0.5, 10, z + 0.5, x + 1.5, 11.5, z + 1.5) for x, z in spots])
 
 
 def candle(y):
-    return entry("wax", box(6.5, y, 6.5, 9.5, y + 7, 9.5, "wax"), box(7.5, y + 7, 7.5, 8.5, y + 9.5, 8.5, "torch_flame"))
+    return entry("wax", box(6.5, y, 6.5, 9.5, y + 7, 9.5, "wax"), flame(7.5, y + 7, 7.5, 8.5, y + 9.5, 8.5))
 
 
 def pot():

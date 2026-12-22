@@ -158,6 +158,7 @@ mod tests {
             faces: Default::default(),
             tilt: None,
             glow: false,
+            flame: false,
         };
         let quads = boxes(&[stick], &|_, face| face as u16);
         faces_out(&quads);

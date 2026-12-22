@@ -4,6 +4,7 @@
 use crate::block::BlockId;
 use crate::coords::{BlockPos, Face};
 use crate::face::Sampler;
+use crate::flame_mesh::mesh_flames;
 use crate::mesh::{ChunkMesh, Vertex, FLAG_EMISSIVE, FLAG_WAVING};
 use crate::parts::{parts_boxes, PartBox};
 use crate::state::{Aabb, Shape, UNITS};
@@ -29,7 +30,7 @@ fn hidden_by(b: &Aabb, o: &Aabb, a: usize, u: usize, v: usize, positive: bool) -
 
 /// 多盒方块自己所在格的光照。方块若挡光（不透明的多盒模型），
 /// 格内存的光是 0，直接取会让所有内部面和倾斜盒子全黑，所以改取自己和六个邻格里最亮的。
-fn cell_light(s: &Sampler, pos: BlockPos, id: BlockId) -> Light {
+pub(crate) fn cell_light(s: &Sampler, pos: BlockPos, id: BlockId) -> Light {
     let own = s.light(pos);
     if !s.registry.is_opaque(id) && s.registry.light_filter(id) == 0 {
         return own;
@@ -56,6 +57,7 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
                 textures: def.textures,
                 tilt: Tilt::NONE,
                 glow: false,
+                flame: false,
             })
             .collect(),
         Shape::Parts(_) => parts_boxes(s.world, s.registry, pos),
@@ -76,7 +78,11 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
         _ => def.emission > 0,
     };
     let marked = def.emission > 0 && parts.iter().any(|p| p.glow);
+    mesh_flames(s, pos, local, &parts, mesh);
     for (bi, pb) in parts.iter().enumerate() {
+        if pb.flame {
+            continue;
+        }
         let lit = if marked { pb.glow } else { glows };
         let flags = plain | if lit { FLAG_EMISSIVE } else { 0 };
         let b = &pb.aabb;
@@ -100,7 +106,7 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
             let covered = parts
                 .iter()
                 .enumerate()
-                .any(|(oi, o)| oi != bi && hidden_by(b, &o.aabb, a, ua, va, positive));
+                .any(|(oi, o)| oi != bi && !o.flame && hidden_by(b, &o.aabb, a, ua, va, positive));
             if covered {
                 continue;
             }
