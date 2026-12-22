@@ -76,3 +76,18 @@ fn every_shaped_block_has_parts_in_the_default_pack() {
         assert!(rest[..end].contains("\"parts\""), "{} 没有 parts", sh.key);
     }
 }
+
+#[test]
+fn small_blocks_are_walk_through() {
+    let after = registry();
+    let mut found = 0;
+    for key in mw_mod_blocks::SMALL {
+        // 树苗目前只是物品名单里的名字，方块表里还没有。
+        let Some(id) = after.lookup(&format!("base:{key}")) else {
+            continue;
+        };
+        assert!(!after.is_solid(id) && !after.is_opaque(id), "{key}");
+        found += 1;
+    }
+    assert!(found > 0);
+}

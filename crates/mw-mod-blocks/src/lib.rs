@@ -17,6 +17,7 @@ mod interact;
 mod openable;
 pub mod puzzles;
 mod shaped;
+mod small;
 mod toggle;
 pub mod utility;
 
@@ -26,6 +27,7 @@ pub use openable::{
     SALOON_KEY,
 };
 pub use shaped::{Shaped, SHAPED};
+pub use small::{is_small, SMALL};
 pub use toggle::{toggle, Outcome, UseCtx};
 
 /// 玩法包静态清单。本模块不拥有运行期系统，也没有存档域：状态写在方块编号里。

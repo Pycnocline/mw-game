@@ -1602,9 +1602,30 @@
     },
     "base:button": {
       "faces": {
-        "all": "stone"
+        "all": "planks"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              5,
+              0,
+              6
+            ],
+            "to": [
+              11,
+              2,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:cabinet": {
       "faces": {
@@ -2011,49 +2032,217 @@
       "faces": {
         "all": "carpet_black"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "carpet_black"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              1,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:carpet_blue": {
       "faces": {
         "all": "carpet_blue"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "carpet_blue"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              1,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:carpet_green": {
       "faces": {
         "all": "carpet_green"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "carpet_green"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              1,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:carpet_orange": {
       "faces": {
         "all": "carpet_orange"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "carpet_orange"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              1,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:carpet_purple": {
       "faces": {
         "all": "carpet_purple"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "carpet_purple"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              1,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:carpet_red": {
       "faces": {
         "all": "carpet_red"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "carpet_red"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              1,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:carpet_white": {
       "faces": {
         "all": "carpet_white"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "carpet_white"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              1,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:carpet_yellow": {
       "faces": {
         "all": "carpet_yellow"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "carpet_yellow"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              1,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:caster_t2": {
       "faces": {
@@ -11952,7 +12141,58 @@
       "faces": {
         "all": "stone"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "stone"
+            },
+            "from": [
+              5,
+              0,
+              4
+            ],
+            "to": [
+              11,
+              2,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              7,
+              2,
+              7
+            ],
+            "to": [
+              9,
+              9,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              6.5,
+              9,
+              6.5
+            ],
+            "to": [
+              9.5,
+              11,
+              9.5
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:life_altar_base": {
       "faces": {
@@ -15053,15 +15293,57 @@
     },
     "base:pressure_plate_steel": {
       "faces": {
-        "all": "tech_hull_top"
+        "all": "plate"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "plate"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              1,
+              15
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:pressure_plate_wood": {
       "faces": {
         "all": "planks"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              1,
+              15
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:projection_marker": {
       "faces": {
@@ -16560,40 +16842,24 @@
       "model": "faces"
     },
     "base:sapling_birch": {
-      "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
-      },
-      "model": "faces"
+      "model": "cross",
+      "render": "cutout",
+      "texture": "sapling_birch"
     },
     "base:sapling_oak": {
-      "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
-      },
-      "model": "faces"
+      "model": "cross",
+      "render": "cutout",
+      "texture": "sapling_oak"
     },
     "base:sapling_pine": {
-      "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
-      },
-      "model": "faces"
+      "model": "cross",
+      "render": "cutout",
+      "texture": "sapling_pine"
     },
     "base:sapling_steam": {
-      "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
-      },
-      "model": "faces"
+      "model": "cross",
+      "render": "cutout",
+      "texture": "sapling_steam"
     },
     "base:sawmill_t1": {
       "faces": {
@@ -22986,7 +23252,58 @@
       "faces": {
         "all": "stone"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "stone"
+            },
+            "from": [
+              5,
+              0,
+              4
+            ],
+            "to": [
+              11,
+              2,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              7,
+              2,
+              7
+            ],
+            "to": [
+              9,
+              9,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "glass"
+            },
+            "from": [
+              6.5,
+              9,
+              6.5
+            ],
+            "to": [
+              9.5,
+              11,
+              9.5
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:wooden_door_lower_closed": {
       "faces": {

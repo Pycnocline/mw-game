@@ -112,14 +112,15 @@ impl BlockTable {
                 })
             });
             table.specs.push(spec);
+            let small = mw_mod_blocks::is_small(name);
             table.sight.push(match known {
-                _ if i == AIR.0 as usize => Vec::new(),
+                _ if i == AIR.0 as usize || small => Vec::new(),
                 Some(id) => mw_world::sight_boxes(reference, id),
                 None => vec![unregistered_sight(name)],
             });
-            table
-                .solid
-                .push(i != AIR.0 as usize && known.is_none_or(|id| reference.is_solid(id)));
+            table.solid.push(
+                i != AIR.0 as usize && !small && known.is_none_or(|id| reference.is_solid(id)),
+            );
             table.boxes.push(match known {
                 _ if i == AIR.0 as usize => Vec::new(),
                 Some(id) if reference.is_solid(id) => reference.collision_boxes(id).to_vec(),

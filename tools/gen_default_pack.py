@@ -39,6 +39,7 @@ from pack_manifest import ICON_SOURCES, blocks, write_manifests
 from pack_palette import TILE, save, upscale
 from pack_plant_parts import plant_part_tiles
 from pack_plant_plate import plate_tiles
+from pack_small_models import small_tiles
 from pack_steam import steam_tiles
 from pack_templates import templates
 from pack_vault import vault_tiles
@@ -88,7 +89,7 @@ def generate(out, size=16):
         legacy.update(world_tiles_hd(size))
         legacy.update(site_tiles_hd(size))
         legacy.update(frontier_tiles_hd(size))
-    machines = {**machine_tiles(size), **heavy_machine_tiles(size), **plant_part_tiles(size), **plate_tiles(size), **steam_tiles(size), **camera_tiles(size), **tech_tiles(size, blocks()), **expedition_tiles(size)}
+    machines = {**machine_tiles(size), **heavy_machine_tiles(size), **plant_part_tiles(size), **plate_tiles(size), **steam_tiles(size), **camera_tiles(size), **tech_tiles(size, blocks()), **expedition_tiles(size), **small_tiles(size)}
     for name, img in legacy.items():
         save(upscale(img, size // img.width), out / "textures" / "block" / (name + ".png"))
     for name, img in {**machines, **tube_tiles(size)}.items():

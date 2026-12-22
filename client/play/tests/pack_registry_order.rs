@@ -203,6 +203,17 @@ fn block_order_matches_direct_calls() {
             })
             .unwrap();
     }
+    // 小模型方块（树苗、地毯、按钮等）：不挡路、不遮挡。
+    for key in mw_mod_blocks::SMALL {
+        if let Some(id) = direct.lookup(&format!("base:{key}")) {
+            direct
+                .update(id, |d| {
+                    d.opaque = false;
+                    d.solid = false;
+                })
+                .unwrap();
+        }
+    }
     // 宝库谜题：先改占位方块的标志，再在末尾追加朝向与通电状态（沿用已改过的定义）。
     use mw_mod_blocks::puzzles as pz;
     for key in pz::WIRES.iter().chain(&pz::CRACKED).chain(&[pz::CROSS]) {
