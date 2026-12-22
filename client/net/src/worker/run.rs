@@ -6,6 +6,7 @@ pub(crate) struct Channels {
     pub(crate) cmd_rx: tokio_mpsc::UnboundedReceiver<WorkerMsg>,
     pub(crate) event_tx: mpsc::Sender<SessionEvent>,
     pub(crate) vehicle_rx: tokio::sync::watch::Receiver<Option<crate::VehicleAsk>>,
+    pub(crate) motion_rx: tokio::sync::watch::Receiver<Vec<[i32; 3]>>,
     pub(crate) pose_rx: tokio::sync::watch::Receiver<(u64, Option<crate::PlayerPose>)>,
 }
 
@@ -21,6 +22,7 @@ pub(crate) fn run(
         event_tx,
         pose_rx,
         vehicle_rx,
+        motion_rx,
     } = channels;
     let Ok(rt) = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -35,6 +37,7 @@ pub(crate) fn run(
         let mut w = Worker::new(cfg, blocks, source, event_tx);
         w.presence.pose = Some(pose_rx);
         let _vehicles = w.watch_vehicles(vehicle_rx);
+        let _motions = w.watch_motions(motion_rx);
         w.emit(SessionEvent::StateChanged(SessionState::Connecting));
         loop {
             while let Ok(msg) = cmd_rx.try_recv() {

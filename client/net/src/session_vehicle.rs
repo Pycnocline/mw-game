@@ -1,4 +1,4 @@
-//! 会话里和载具有关的入口。
+//! 会话里单独来回问的入口：载具和机器动静。
 use crate::{NetSession, WorkerMsg};
 use mw_network::authority::VehicleAsk;
 use mw_world::ChunkPos;
@@ -12,6 +12,12 @@ impl NetSession {
             *old = ask;
             changed
         });
+    }
+
+    /// 问这些主格上的机器在不在转，一份名单问一次，最多 [`crate::MAX_MOTIONS`] 台。
+    /// 回复以 [`crate::SessionEvent::Motions`] 到达；问不到就没有回复。
+    pub fn ask_motions(&self, cells: Vec<[i32; 3]>) {
+        self.motions.send_replace(cells);
     }
 
     /// 这些区块可能刚变过，马上重新取。没显示的不取。

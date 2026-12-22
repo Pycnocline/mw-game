@@ -7,13 +7,13 @@ use mw_world::{body, BlockId, ChunkPos, LocalPos, CHUNK_SIZE};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-/// 截取脚底 `feet` 和各目标格 `cells` 周围的地形。碰到或手里拿着整机时放宽到整机最远的一格，平时只留小件的余量。
+/// 截取脚底 `feet`、各目标格 `cells` 和改接的那一格 `joined` 周围的地形。碰到或手里拿着整机时放宽到整机最远的一格，平时只留小件的余量。
 pub(super) fn around(
     snapshot: &TerrainSnapshot,
     table: &Arc<BlockTable>,
     revs: &BTreeMap<[i32; 3], u64>,
     (cells, feet): (&[[i32; 3]], [i32; 3]),
-    held: Option<&str>,
+    (held, joined): (Option<&str>, Option<([i32; 3], BlockId)>),
 ) -> LocalTerrain {
     let whole = |b: BlockId| table.body(b).is_some();
     let at = |c: &[i32; 3]| {
@@ -31,11 +31,14 @@ pub(super) fn around(
     let span = |k: usize, tall: i32| {
         cells
             .iter()
+            .chain(joined.as_ref().map(|(at, _)| at))
             .map(move |c| c[k])
             .chain([feet[k], feet[k] + tall])
     };
     let tall = [0, 3, 0];
     let lo = std::array::from_fn(|k| span(k, tall[k]).min().unwrap_or(0) - pad);
     let hi = std::array::from_fn(|k| span(k, tall[k]).max().unwrap_or(0) + pad);
-    LocalTerrain::gather(snapshot, table, revs, lo, hi)
+    let mut out = LocalTerrain::gather(snapshot, table, revs, lo, hi);
+    out.joined = joined;
+    out
 }

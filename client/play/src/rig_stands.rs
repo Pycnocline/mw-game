@@ -14,6 +14,8 @@ use std::time::Instant;
 #[cfg(feature = "factory")]
 mod lines;
 mod looks;
+#[cfg(feature = "factory")]
+mod told;
 
 /// 动作时间转满这么久归零，免得数字大了以后动作发抖。
 const WRAP_MS: u64 = 3_600_000;
@@ -81,6 +83,8 @@ pub(crate) struct RigStands {
     opened: Option<Instant>,
     #[cfg(feature = "factory")]
     lines: Option<lines::Lines>,
+    #[cfg(feature = "factory")]
+    told: told::Told,
 }
 
 /// 有造型的方块不再画方块本身，也不挡邻面；碰撞和点选按整格算。

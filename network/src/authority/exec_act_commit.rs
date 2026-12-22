@@ -10,14 +10,30 @@ use mw_actions::base::BaseStages;
 use mw_actions::HandoffKind;
 use mw_journal::Handoff;
 use mw_mod_drops::DROPS_ID;
+use mw_mod_terrain::TerrainStage;
 use mw_runtime::action::Stage;
 use mw_runtime::RawCmd;
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{ChunkPos, CHUNK_SIZE};
+use std::collections::BTreeSet;
 
 fn chunk_of_cell(pos: [i32; 3]) -> ChunkPos {
     let [x, y, z] = pos.map(|v| v.div_euclid(CHUNK_SIZE));
     ChunkPos::new(x, y, z)
+}
+
+/// 整机会伸进隔壁区块，写到的每个区块都要有编辑权。
+pub(super) fn may_write(
+    st: &AuthorityState,
+    ticket: &[u8; 32],
+    terrain: &TerrainStage,
+) -> Result<()> {
+    let chunks: BTreeSet<ChunkPos> = terrain.iter().map(|(p, _)| chunk_of_cell(p)).collect();
+    let mut chunks = chunks.into_iter();
+    if chunks.any(|c| st.grants.can_edit(ticket, c).is_none()) {
+        bail!("chunk access denied");
+    }
+    Ok(())
 }
 
 /// 提交：先落日志，再提交世界里的唯一写者（失败则状态未变，写作废标记），最后玩家表（不可失败）。
@@ -122,8 +138,7 @@ pub(super) fn commit(
             Some(block) == st.block_table.id(mw_factory_host::VACUUM_BLOCK),
         );
     }
-    let touched: std::collections::BTreeSet<ChunkPos> =
-        terrain.iter().map(|(p, _)| chunk_of_cell(p)).collect();
+    let touched: BTreeSet<ChunkPos> = terrain.iter().map(|(p, _)| chunk_of_cell(p)).collect();
     for pos in touched {
         st.mark_chunk_dirty(pos);
     }

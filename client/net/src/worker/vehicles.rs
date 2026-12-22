@@ -14,6 +14,12 @@ const FAILED: Duration = Duration::from_secs(1);
 /// 离开作用域时停掉任务。
 pub(super) struct Watching(JoinHandle<()>);
 
+impl Watching {
+    pub(super) fn new(task: JoinHandle<()>) -> Self {
+        Self(task)
+    }
+}
+
 impl Drop for Watching {
     fn drop(&mut self) {
         self.0.abort();

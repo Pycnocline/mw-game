@@ -1,6 +1,8 @@
 //! 每帧挑出要画的机器，并答出每台此刻在转、停着还是故障。
 
 use crate::game::VoxelGame;
+#[cfg(feature = "factory")]
+use mw_factory_host::Motion;
 use mw_scene::voxel::rig::{crowd::Stand, crowd::Viewpoint, Look};
 use mw_world::{BlockPos, ChunkPos, CHUNK_SIZE};
 use std::time::Instant;
@@ -32,6 +34,9 @@ impl VoxelGame {
 
     fn stands_where(&mut self, every: impl Fn(ChunkPos) -> Option<u64>) -> Vec<Stand> {
         let mut rigs = std::mem::take(&mut self.dim.rigs);
+        // 查样子时要读服务端答来的那份，先留在原处。
+        #[cfg(feature = "factory")]
+        std::mem::swap(&mut self.dim.rigs.told, &mut rigs.told);
         // 联机时没有本地模拟的钟，用真实时间；这里只决定画面。
         let now_ms = match self.dim.simulation.now_ms() {
             0 => rigs
@@ -52,6 +57,8 @@ impl VoxelGame {
             });
             (self.machine_look(pos), light)
         });
+        #[cfg(feature = "factory")]
+        std::mem::swap(&mut self.dim.rigs.told, &mut rigs.told);
         self.dim.rigs = rigs;
         // 指挥视角切开时，立在切面以上的整台不画。
         if let Some(top) = self.cutaway() {
@@ -65,27 +72,17 @@ impl VoxelGame {
         Look::Idle
     }
 
-    /// 在生产就转；产物堵住、等级不够、电压不对亮故障；其余停着等料。联机时本机没有机器状态，都画成停着。
+    /// 在生产就转；产物堵住、等级不够、电压不对亮故障；其余停着等料。联机时用服务端答来的。
     #[cfg(feature = "factory")]
     pub(super) fn machine_look(&self, pos: BlockPos) -> Look {
-        use mw_machine::Diagnosis as D;
-        use mw_power::{TermStatus as T, Wait};
-        let Some(factory) = self.dim.simulation.state().factory.as_ref() else {
-            return Look::Idle;
+        let motion = match self.dim.simulation.state().factory.as_ref() {
+            Some(factory) => factory.motion(pos),
+            None => self.dim.rigs.told.motion(pos),
         };
-        match factory.industry.shop.diagnose(pos) {
-            Some(D::Running) => Look::Run,
-            Some(D::OutputBlocked(_) | D::FluidBlocked(_) | D::TierTooLow) => Look::Fault,
-            Some(D::NoPower(Wait::Status(T::Overvoltage | T::TierTooLow | T::TierConflict))) => {
-                Look::Fault
-            }
-            Some(_) => Look::Idle,
-            None => match factory.industry.generator_status(pos) {
-                Some(g) if g.output > 0 => Look::Run,
-                Some(_) => Look::Idle,
-                None if factory.plant_device_running(pos) == Some(true) => Look::Run,
-                None => Look::Idle,
-            },
+        match motion {
+            Motion::Idle => Look::Idle,
+            Motion::Run => Look::Run,
+            Motion::Fault => Look::Fault,
         }
     }
 }

@@ -13,6 +13,7 @@ tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"] }
 
 [dev-dependencies]
 glam.workspace = true
+mw-items = { path = "../../crates/mw-items" }
 mw-play = { path = "../play" }
 mw-player = { path = "../../crates/mw-player" }
 mw-save = { path = "../../crates/mw-save" }

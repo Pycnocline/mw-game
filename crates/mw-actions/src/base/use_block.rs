@@ -57,12 +57,19 @@ pub(crate) fn check_terrain(
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
     let (block, _) = held_block(views, player, hand)?;
+    let joined = views.terrain.joined(clicked, block);
     let block = views
         .terrain
         .placed_variant(block, face, look)
         .ok_or(Reject::Invalid("放置朝向无效"))?;
     // 点在同种半砖空着的那半边上就叠在原格，否则放进相邻格。
-    let intent = if views.terrain.stacked(clicked, face, block).is_some() {
+    let intent = if let Some((pos, block)) = joined {
+        TerrainIntent::Place {
+            pos,
+            block,
+            expect: None,
+        }
+    } else if views.terrain.stacked(clicked, face, block).is_some() {
         TerrainIntent::Stack {
             pos: clicked,
             face,

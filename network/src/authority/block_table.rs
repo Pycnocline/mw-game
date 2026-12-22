@@ -190,6 +190,10 @@ impl BlockTable {
         }
     }
 
+    pub(super) fn name(&self, block: BlockId) -> Option<&str> {
+        self.names.get(block.0 as usize).map(String::as_str)
+    }
+
     pub(super) fn id(&self, name: &str) -> Option<BlockId> {
         self.ids.get(name).copied()
     }

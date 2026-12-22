@@ -13,7 +13,7 @@ pub use mw_network::authority::{
     RequirementMismatch, SemVer, ServerCommandOutcome, ServerCommandReceipt, ENGINE_VERSION,
     LOOK_NONE,
 };
-pub use mw_network::authority::{VehicleAsk, VehicleFrame};
+pub use mw_network::authority::{Motion, VehicleAsk, VehicleFrame, MAX_MOTIONS};
 pub use mw_network::dimension::DimScope;
 pub use mw_network::sync::SceneDrop;
 pub use mw_network::{trust::Trust, Mode, Transport};
@@ -116,6 +116,7 @@ pub struct NetSession {
     source: Arc<RemoteChunkSource>,
     pose: tokio::sync::watch::Sender<(u64, Option<PlayerPose>)>,
     vehicles: tokio::sync::watch::Sender<Option<VehicleAsk>>,
+    motions: tokio::sync::watch::Sender<Vec<[i32; 3]>>,
     spawn_serial: AtomicU64,
     cmd_tx: tokio_mpsc::UnboundedSender<WorkerMsg>,
     event_rx: Mutex<mpsc::Receiver<SessionEvent>>,
@@ -143,6 +144,7 @@ impl NetSession {
         let src = Arc::clone(&source);
         let (pose, pose_rx) = tokio::sync::watch::channel((0, None));
         let (vehicles, vehicle_rx) = tokio::sync::watch::channel(None);
+        let (motions, motion_rx) = tokio::sync::watch::channel(Vec::new());
         let worker = std::thread::Builder::new()
             .name("mw-net".into())
             .spawn(move || {
@@ -156,6 +158,7 @@ impl NetSession {
                         event_tx,
                         pose_rx,
                         vehicle_rx,
+                        motion_rx,
                     },
                 )
             })
@@ -164,6 +167,7 @@ impl NetSession {
             source,
             pose,
             vehicles,
+            motions,
             spawn_serial: AtomicU64::new(0),
             cmd_tx,
             event_rx: Mutex::new(event_rx),

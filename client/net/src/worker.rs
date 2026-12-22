@@ -18,6 +18,7 @@ mod inv;
 mod machines;
 #[cfg(test)]
 mod machines_tests;
+mod motions;
 mod ops;
 mod presence;
 #[cfg(test)]
