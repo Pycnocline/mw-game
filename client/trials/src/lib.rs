@@ -168,6 +168,15 @@ pub const TRIALS: &[Trial] = &[
         scene: Scene::Flat(scenes::nuclear),
     },
     Trial {
+        id: "battery",
+        creative: true,
+        flying: false,
+        top_tier: false,
+        items: &[],
+        look: (std::f32::consts::FRAC_PI_2, -0.1),
+        scene: Scene::Flat(scenes::battery),
+    },
+    Trial {
         id: "framegen",
         creative: true,
         flying: true,

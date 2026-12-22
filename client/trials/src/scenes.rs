@@ -167,6 +167,29 @@ pub(crate) fn nuclear(game: &mut VoxelGame) -> Result<(), String> {
     Ok(())
 }
 
+/// 展示世界的电池厂房，备好料正在出电池包。进场站在过道西头朝东看。
+pub(crate) fn battery(game: &mut VoxelGame) -> Result<(), String> {
+    let hall = mw_showcase::running_hall::ALL
+        .into_iter()
+        .find(|s| s.id == "battery-hall")
+        .ok_or("缺少电池厂房样板")?;
+    let report = hall.build(game)?;
+    if report.failed() {
+        return Err(report.lines.join("\n"));
+    }
+    let o = hall.origin;
+    let aisle = BlockPos::new(o.x + 4, o.y + 1, o.z + 12);
+    mw_showcase::ctx::revive(game);
+    goto(game, aisle)?;
+    game.teleport(Vec3::new(
+        aisle.x as f32 + 0.5,
+        aisle.y as f32 + 0.05,
+        aisle.z as f32 + 0.5,
+    ));
+    settle(game, 5);
+    Ok(())
+}
+
 /// 正北 `gap` 格起摆一整块 `w`×`h`×`d` 的炸药，一根信号线接到玩家面前的拉杆，隔远处点燃。
 ///
 /// `gap` 按实测的坑半径留足，炸完玩家脚下还是实地。
