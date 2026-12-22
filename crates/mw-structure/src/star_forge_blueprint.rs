@@ -15,6 +15,40 @@ pub const STAR_FORGE_CONTROLLER: &str = "base:star_forge_core_controller";
 
 const DATA: &str = include_str!("../data/star_forge.txt");
 
+/// 一处停靠点。`at` 是脚下那格相对控制器、朝北时的偏移，随朝向旋转；`up` 是落地时哪边朝上。
+pub struct Dock {
+    /// 稳定 id。
+    pub id: &'static str,
+    /// 显示名的语言键。
+    pub name_key: &'static str,
+    /// 脚下偏移。
+    pub at: [i32; 3],
+    /// 朝上方向。
+    pub up: [i32; 3],
+}
+
+/// 熔星炉的停靠点。是否通电目前按整机是否成形判断。
+pub const STAR_FORGE_DOCKS: &[Dock] = &[Dock {
+    id: "base:star_forge/platform",
+    name_key: "structure.dock.star_forge_platform",
+    at: [0, 0, -7],
+    up: [0, 1, 0],
+}];
+
+/// 控制台、口与舱位（键以 `@` 开头的单格）相对控制器的偏移。
+pub fn star_forge_parts() -> impl Iterator<Item = (&'static str, [i32; 3])> {
+    DATA.lines()
+        .filter_map(|line| {
+            let mut f = line.split(' ');
+            let mut number = || f.next()?.parse::<i32>().ok();
+            let (y, z, start, len) = (number()?, number()?, number()?, number()?);
+            let key = f.next()?;
+            key.starts_with('@')
+                .then(|| (start..start + len).map(move |x| (key, [x, y, z])))
+        })
+        .flatten()
+}
+
 /// 一个键允许的方块、口类型与可否空缺。
 type Part = (&'static [&'static str], Option<PortKind>, bool);
 

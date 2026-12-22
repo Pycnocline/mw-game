@@ -71,6 +71,11 @@ impl FactoryState {
         self.vault_towers.apply(factory, seen, events, formed);
         self.resolvers.apply(factory, seen, events, formed);
         self.resolvers.relink(factory);
+        self.star_forges
+            .apply(factory, seen, events, structures.controllers(), |pos| {
+                structures.formed_facing(pos)
+            });
+        self.star_forges.relink(factory);
     }
 
     /// 对照测试与排查用：下一次处理时面件全部重接、报警器全部重查。结果应当与增量处理一致。

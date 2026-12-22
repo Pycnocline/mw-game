@@ -30,7 +30,7 @@
 //! 各级样本共用）。控制器被拆掉时炉内状态一并丢弃，其余方块缺失时按控制器位置保留（域 `workshop_resolver`）。
 //!
 //! 只依赖底座与规则库：`mw-machine`、`mw-power`、`mw-world`、`mw-structure`、`mw-endgame`、`mw-endgame-grid`，
-//! 不引用宿主与别的接线模块。催化熔炉、恒星熔炉尚未接线，见 ARCHITECTURE.md。
+//! 不引用宿主与别的接线模块。催化熔炉尚未接线；恒星熔炉只接了熔炼舱，见 ARCHITECTURE.md。
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
@@ -42,6 +42,10 @@ mod resolver_row;
 mod resolver_save;
 mod save;
 mod site;
+mod star_forge;
+mod star_forge_clock;
+mod star_forge_row;
+mod star_forge_save;
 mod vault;
 mod vault_parts;
 mod vault_save;
@@ -51,6 +55,7 @@ pub use mw_endgame::resolver::Blocked;
 pub use resolver::{ResolverReading, ResolverSite};
 pub use resolver_parts::{ResolverIds, MEDIUM_GAS, MEDIUM_HOT, SAMPLE_YIELDS};
 pub use site::{EndgameSite, COLLECTOR_BLOCK, UNIT_POWER};
+pub use star_forge::{StarForgeIds, StarForgeReading, StarForgeSite, BATCH_MS};
 pub use vault::{TowerReading, TowerStatus, VaultSite};
 pub use vault_parts::VaultParts;
 
@@ -66,5 +71,6 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
         "workshop_endgame_site",
         "workshop_vault_tower",
         "workshop_resolver",
+        "workshop_star_forge",
     ],
 };

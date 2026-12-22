@@ -194,6 +194,19 @@ impl StructureSite {
         }
     }
 
+    /// 跟踪着的全部控制器位置，成形与否都在内。
+    pub fn controllers(&self) -> impl Iterator<Item = BlockPos> + '_ {
+        self.0.controllers()
+    }
+
+    /// 成形结构的朝向；不拷贝它的格子清单，巨构用这个。
+    pub fn formed_facing(&self, pos: BlockPos) -> Option<mw_structure::Facing> {
+        match self.0.state(pos) {
+            Some(Check::Formed(f)) => Some(f.facing),
+            _ => None,
+        }
+    }
+
     /// 当前成形的全部结构：控制器位置与它占的全部格。宿主拿它登记整体模型。
     pub fn formed_cells(&self) -> Vec<(BlockPos, Vec<BlockPos>)> {
         self.0

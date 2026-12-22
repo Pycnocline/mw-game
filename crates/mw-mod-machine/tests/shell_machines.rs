@@ -146,7 +146,7 @@ fn every_mapped_shell_becomes_a_machine_or_a_power_terminal() {
     // 再加一档离心机 1 台（蜂巢离心）；并行结构控制器 10 台（成型族、选矿族各 2 至 6 档）。
     assert_eq!(
         keys.len(),
-        40 + 3 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10 + 5 + 6 + 6
+        40 + 3 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10 + 5 + 6 + 6 + 3
     );
     for (i, key) in keys.iter().enumerate() {
         let spot = BlockPos::new(i as i32 % 16, 1 + (i as i32 / 16) * 2, 1);
@@ -168,8 +168,9 @@ fn every_mapped_shell_becomes_a_machine_or_a_power_terminal() {
     // 再加一档离心机 1 台。
     // 农业物品机器 4 台（锯木台、晾晒架、纺车、织机）。
     // 充电垫 2 台（一档、三档）。
+    // 恒星熔炉的燃料口、入料口、热锭口 3 台。
     assert_eq!(
         machines,
-        36 + 3 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10 + 5 + 6 + 6
+        36 + 3 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10 + 5 + 6 + 6 + 3
     );
 }

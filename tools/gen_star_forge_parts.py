@@ -152,7 +152,7 @@ def ring():
 
     def inside(x, y, z):
         u = math.hypot(x, y - CORE_Y) - RING_RADIUS
-        return math.hypot(max(abs(z) - RING_FLAT, 0), u) <= 3
+        return math.hypot(max(abs(z) - RING_FLAT, 0), u) <= 2.5
 
     for x in range(-81, 82):
         for dy in range(-81, 82):
@@ -162,7 +162,7 @@ def ring():
             for z in range(-14, 15):
                 corners = ((x + i, y + j, z + k) for i in (-0.5, 0.5) for j in (-0.5, 0.5) for k in (-0.5, 0.5))
                 u = math.hypot(x, dy) - RING_RADIUS
-                if not all(inside(*p) for p in corners) or math.hypot(max(abs(z) - 9, 0), u) <= 1.2:
+                if not all(inside(*p) for p in corners) or math.hypot(max(abs(z) - 9, 0), u) <= 0.6:
                     continue
                 rib = math.atan2(dy, x) % (2 * math.pi) * RING_RADIUS % 16 < 2
                 key = "G" if rib else ("L" if z % 7 == 0 else "D")

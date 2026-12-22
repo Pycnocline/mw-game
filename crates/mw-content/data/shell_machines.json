@@ -1084,6 +1084,33 @@
    ]
   },
   {
+   "block": "base:star_forge_fuel_port",
+   "station": "smelter_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 4096,
+   "output_cap": 0
+  },
+  {
+   "block": "base:star_forge_item_in",
+   "station": "smelter_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 4096,
+   "output_cap": 0
+  },
+  {
+   "block": "base:star_forge_hot_out",
+   "station": "smelter_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 4096
+  },
+  {
    "block": "base:resolver_sample_port",
    "station": "smelter_port",
    "tier": 3,

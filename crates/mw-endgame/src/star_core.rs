@@ -175,7 +175,13 @@ impl Core {
         self.s
     }
 
-    pub fn load(&mut self, s: CoreSaved) {
+    pub fn load(&mut self, mut s: CoreSaved) {
+        // 存档里的越界值收回合法范围，免得推进时溢出。
+        s.level = s.level.min(MAX_LEVEL);
+        s.acc %= DIVISOR;
+        s.stock = s.stock.min(u64::MAX / 2);
+        s.burned = s.burned.min(u64::MAX / 2);
+        s.batches = s.batches.min(u64::MAX / 2);
         self.s = s;
     }
 }

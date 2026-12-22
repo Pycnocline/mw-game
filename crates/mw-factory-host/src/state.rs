@@ -50,6 +50,8 @@ pub struct FactoryState {
     pub(crate) compute: crate::compute::ComputeRooms,
     /// 分层储能塔。
     pub vault_towers: VaultSite,
+    /// 恒星熔炉。
+    pub star_forges: mw_mod_endgame_site::StarForgeSite,
     /// 天体解析炉。
     pub resolvers: ResolverSite,
     /// 断电记录仪。
@@ -148,6 +150,7 @@ impl FactoryState {
         let catalog = crate::plant_catalog::catalog(registry, &industry);
         let plant = PlantFactory::install(&mut industry.shop.factory, catalog);
         let resolvers = crate::endgame_state::install_resolvers(&mut industry, registry);
+        let star_forges = crate::endgame_state::install_star_forges(&mut industry, registry);
         Ok((
             Self {
                 industry,
@@ -166,6 +169,7 @@ impl FactoryState {
                 compute: crate::compute::ComputeRooms::new(registry),
                 vault_towers: VaultSite::new(registry),
                 resolvers,
+                star_forges,
                 outage: OutageSite::new(registry),
                 meter_log: MeterLog::default(),
                 sites: None,

@@ -1,9 +1,9 @@
 //! 终局设备站点（收集器、储能塔、解析炉）的装配与读写档。
 
-use crate::domains::{load_domain, ENDGAME_SITE, RESOLVER, VAULT_TOWER};
+use crate::domains::{load_domain, ENDGAME_SITE, RESOLVER, STAR_FORGE, VAULT_TOWER};
 use crate::industry::Industry;
 use crate::FactoryState;
-use mw_mod_endgame_site::{ResolverIds, ResolverSite};
+use mw_mod_endgame_site::{ResolverIds, ResolverSite, StarForgeIds, StarForgeSite};
 use mw_save::StateStore;
 use mw_world::Registry;
 
@@ -14,6 +14,12 @@ pub(crate) fn install_resolvers(industry: &mut Industry, registry: &Registry) ->
         |k| industry.shop.fluid_id(k),
     );
     ResolverSite::install(&mut industry.shop.factory, registry, ids)
+}
+
+/// 解析出宿主编号，把恒星熔炉客户端装进工厂。
+pub(crate) fn install_star_forges(industry: &mut Industry, registry: &Registry) -> StarForgeSite {
+    let ids = StarForgeIds::resolve(|k| industry.items().id(k).map(|i| i.0));
+    StarForgeSite::install(&mut industry.shop.factory, registry, ids)
 }
 
 impl FactoryState {
@@ -28,6 +34,9 @@ impl FactoryState {
         load_domain(store, RESOLVER, "解析炉状态", |b| {
             self.resolvers.load(b)
         });
+        load_domain(store, STAR_FORGE, "恒星熔炉状态", |b| {
+            self.star_forges.load(b)
+        });
     }
 
     /// 写出终局设备的三个域，失败的记进 `failed`。
@@ -37,6 +46,7 @@ impl FactoryState {
             (ENDGAME_SITE, self.endgame.save(factory)),
             (VAULT_TOWER, self.vault_towers.save(factory)),
             (RESOLVER, self.resolvers.save()),
+            (STAR_FORGE, self.star_forges.save()),
         ] {
             if let Err(e) = store.write_state(domain, &bytes) {
                 failed.push(format!("{domain}：{e}"));
