@@ -140,3 +140,31 @@ fn shafts_carry_the_drive_straight_and_a_gearbox_turns_it() {
     assert!(turns(&long[..16], at(22)), "16 节带得动");
     assert!(!turns(&long, at(23)), "17 节带不动");
 }
+
+/// 粉碎机夹在两架水车中间，坐标小的那架没有水；转着的那架照样带得动。
+#[test]
+fn a_stopped_wheel_does_not_keep_a_turning_one_off_the_machine() {
+    let g = game();
+    let mut ind = Industry::new(g.registry()).unwrap();
+    let mut w = World::new();
+    w.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
+    w.drain_events();
+    put(&g, &mut w, at(5), "base:waterwheel_t1");
+    put(&g, &mut w, at(6), "base:crusher");
+    put(&g, &mut w, at(7), "base:waterwheel_t1");
+    for (x, y, z) in [(7, 2, 1), (7, 0, 1), (7, 1, 0), (7, 1, 2)] {
+        put(&g, &mut w, BlockPos::new(x, y, z), "base:water");
+    }
+    let events = w.drain_events();
+    ind.apply(&w, &events);
+    ind.tick(0.1);
+    let ore = ind.items().id("copper_ore").unwrap();
+    ind.with_machine(at(6), |m| m.input.insert(ore.0, 8))
+        .unwrap();
+    for _ in 0..600 {
+        ind.tick(0.1);
+    }
+    let dust = ind.items().id("copper_dust").unwrap();
+    let made = ind.read_machine(at(6), |m| m.output.count(dust.0));
+    assert!(made.unwrap() > 0);
+}

@@ -13,6 +13,7 @@ fn paused_text(reason: u8) -> String {
         6 => "play.factory.wait.overload",
         7 => "play.factory.wait.remote_full",
         8 => "play.factory.wait.terminal_full",
+        9 => "play.factory.wait.drive_away",
         _ => "play.factory.wait.none",
     };
     crate::i18n::tr(key)

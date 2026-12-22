@@ -15,6 +15,8 @@ use mw_world::{BlockAccess, BlockPos, BlockRegistry};
 pub(crate) struct UtilityState {
     /// 上一帧是否按着潜行：下行只在按下的那一帧触发。
     sneaking: bool,
+    /// 刚跨层的方向与游戏时刻，联机时随位姿上报。
+    hopped: Option<(Lift, u64)>,
     /// 抛出去还没收回的鱼竿。
     pub(crate) cast: Option<crate::bucket_use::fishing::Cast>,
     /// 敲过几次青铜钟，以及最近敲的那口的中心。
@@ -28,6 +30,9 @@ pub(crate) struct UtilityState {
     /// 正在变色的篝火。
     pub(crate) flames: Vec<crate::bucket_use::campfire::Burning>,
 }
+
+/// 跨层后方向随位姿上报这么久，免得被下一帧盖掉（待平衡）。
+const HOP_REPORT_MS: u64 = 1000;
 
 /// 站稳后脚底比薄板顶高出的距离，格。
 const PAD_TOP: f32 = 0.25;
@@ -58,11 +63,19 @@ impl VoxelGame {
             let to = Vec3::new(at.x, y as f32 + PAD_TOP, at.z);
             // 联机局不走管理传送：位置随下一次上报由服务端按升降台规则核对。
             if self.remote_edits.is_some() {
+                self.utility.hopped = Some((dir, self.dim.simulation.now_ms()));
                 self.player.teleport(to);
             } else {
                 self.teleport(to);
             }
         }
+    }
+
+    /// 联机上报用：刚跨层时是 `Some(true)` 上行、`Some(false)` 下行。
+    pub fn lift_report(&self) -> Option<bool> {
+        let (dir, at) = self.utility.hopped?;
+        let age = self.dim.simulation.now_ms().saturating_sub(at);
+        (age < HOP_REPORT_MS).then_some(dir == Lift::Up)
     }
 
     /// 落地时踩着弹跳垫：免坠落伤害并弹起（潜行时穿过，照常受伤）。返回是否弹起。

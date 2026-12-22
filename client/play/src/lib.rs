@@ -3,6 +3,7 @@
 // 模块按名称排序，新模块插到对应位置；对外的名称写进 exports.rs。
 mod access;
 mod actions;
+mod actor_glide;
 mod actor_host;
 mod actor_look;
 mod actors;

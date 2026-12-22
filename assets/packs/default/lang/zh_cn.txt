@@ -1285,6 +1285,7 @@ play.factory.wait.none = 等待
 play.factory.wait.overvoltage = 过压隔离
 play.factory.wait.tier = 电压等级不符
 play.factory.wait.no_supply = 没有供电
+play.factory.wait.drive_away = 没有供电：旁边的水轮或风机没在转，或正带着别的机器（一架带一台）
 play.factory.wait.short = 电力不足
 play.factory.wait.port_limit = 接口功率不足
 play.factory.wait.overload = 线路过载

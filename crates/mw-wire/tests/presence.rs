@@ -86,6 +86,16 @@ fn riders_carry_the_deck_and_their_place_on_it() {
     for bad in [tag, far, cut] {
         assert!(PlayerMove::open(&seal(WIRE_VERSION, Kind::PlayerMove, &bad)).is_err());
     }
+    // 标记字节：低位是结构，方向在其上两位；上行 3、下行 5（都带结构），6 起无效。
+    for (lift, byte) in [(mw_wire::LiftDir::Up, 3), (mw_wire::LiftDir::Down, 5)] {
+        mv.pose.as_mut().unwrap().lift = Some(lift);
+        let frame = mv.seal().unwrap();
+        assert_eq!(open(&frame).unwrap().2[23], byte);
+        assert_eq!(PlayerMove::open(&frame).unwrap(), mv);
+    }
+    let mut bad = body.clone();
+    bad[23] = 7;
+    assert!(PlayerMove::open(&seal(WIRE_VERSION, Kind::PlayerMove, &bad)).is_err());
     mv.pose.as_mut().unwrap().aboard.as_mut().unwrap().pitch = 2.;
     assert!(mv.seal().is_err());
 }

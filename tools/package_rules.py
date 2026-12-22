@@ -57,7 +57,7 @@ PACKAGES = CRATES | WIRING | APPS
 
 # 只允许出现在开发依赖里的边。
 TEST_ONLY = {
-    "mw-desktop": {"mw-network", "mw-rehearsal", "tempfile", "tokio"},
+    "mw-desktop": {"mw-network", "mw-rehearsal", "pollster", "tempfile", "tokio", "wgpu"},
     "mw-endgame": {"mw-content", "serde_json"},
     "mw-factory-host": {"mw-content"},
     "mw-headless": {"mw-circuit", "mw-factory-host", "mw-logistics", "mw-signal", "mw-zone"},
@@ -79,6 +79,7 @@ TEST_ONLY = {
     "mw-ruins": {"serde_json"},
     "mw-sandbox": {"serde_json"},
     "mw-save": {"mw-worldgen"},
+    "mw-showcase": {"mw-trace-model"},
     "mw-space-mesh": {"egui", "mw-graphics"},
     "mw-stream": {"mw-worldgen"},
     "mw-structure": {"mw-content"},
