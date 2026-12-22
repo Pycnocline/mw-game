@@ -10,12 +10,11 @@ pub(super) const PIPED: &str = "water";
 /// 页面按钮每次放入的件数。
 pub const SUPPLY_BATCH: u32 = 4;
 /// 可以放进仓库的固体耗材。
-pub const SUPPLY_ITEMS: [&str; 6] = [
+pub const SUPPLY_ITEMS: [&str; 5] = [
     "honey",
     "fruit_puree",
     "biomass",
     "culture_medium",
-    "mutagen",
     "acclimation_temp",
 ];
 
