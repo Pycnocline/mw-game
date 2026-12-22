@@ -24,18 +24,19 @@ fn shard_covers_plan_exactly() {
     let cov = coverage(&s, &shard_plan("industry-structures-2").unwrap());
     assert!(cov.missing.is_empty(), "{:?}", cov.missing);
     assert!(cov.extra.is_empty(), "{:?}", cov.extra);
-    assert_eq!(s.entries.len(), 20);
+    // 厂房化后洁净室不再是固定蓝图，少 1 条。
+    assert_eq!(s.entries.len(), 19);
 }
 
 #[test]
-fn twelve_blueprints_map_to_their_controller_ranges() {
+fn eleven_blueprints_map_to_their_controller_ranges() {
     let s = shard();
     let bps: Vec<_> = s
         .entries
         .iter()
         .filter(|e| e.id.starts_with("base:blueprint_"))
         .collect();
-    assert_eq!(bps.len(), 12);
+    assert_eq!(bps.len(), 11);
     // 设计文档 2.1 节：冶炼炉 t1–t4 共 4 种，束能腔 t4–t7 共 4 种，成型族 t2–t6 共 5 种。
     assert_eq!(
         controllers_of("base:blueprint_smelter"),

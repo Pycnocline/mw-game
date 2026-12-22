@@ -72,16 +72,6 @@
    }
   },
   {
-   "id": "base:blueprint_cleanroom",
-   "kind": "item",
-   "fields": {
-    "controller_prefix": "base:cleanroom_controller",
-    "controller_tier_min": 3,
-    "controller_tier_max": 6,
-    "projectable": true
-   }
-  },
-  {
    "id": "base:blueprint_server_room",
    "kind": "item",
    "fields": {

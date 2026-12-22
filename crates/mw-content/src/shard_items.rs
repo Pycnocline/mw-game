@@ -16,7 +16,6 @@ use serde_json::{json, Value};
 mod alloy_recipes;
 mod balance;
 mod charge_recipes;
-pub mod cleanroom_recipes;
 mod comb_recipes;
 mod component_recipes;
 mod cooler;
@@ -248,10 +247,6 @@ pub fn append_shard_items(
     let all_known = |key: &str| is_known(key) || shell_keys.contains(key);
     let (shell, count) = shell_recipes(&new_shells, &all_known);
     report.recipes_added = recipes.len();
-    // 洁净车间的暂定配方：原料与产出都已登记才接入。
-    let clean = cleanroom_recipes::cleanroom_recipes(&all_known);
-    report.cleanroom_recipes = clean.len();
-    recipes.extend(clean);
     let ore = ore_recipes(&all_known);
     report.ore_recipes = ore.len();
     recipes.extend(ore);

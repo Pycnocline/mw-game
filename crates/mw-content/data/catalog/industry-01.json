@@ -715,30 +715,6 @@
     {
       "file": "content",
       "section": "2.1",
-      "listed_as": "base:cleanroom_controller_t3",
-      "ids": [
-        "base:cleanroom_controller_t3",
-        "base:cleanroom_controller_t4",
-        "base:cleanroom_controller_t5",
-        "base:cleanroom_controller_t6"
-      ],
-      "name": "洁净车间控制器",
-      "kind": "block",
-      "class": "structure",
-      "tier": "t3–t6",
-      "role": "管洁净度升降与开工良率锁定",
-      "origin": "circuits",
-      "phase": "first",
-      "existing": [
-        "base:cleanroom_controller_t3",
-        "base:cleanroom_controller_t4",
-        "base:cleanroom_controller_t5",
-        "base:cleanroom_controller_t6"
-      ]
-    },
-    {
-      "file": "content",
-      "section": "2.1",
       "listed_as": "base:server_room_controller_t2",
       "ids": [
         "base:server_room_controller_t2",
@@ -1464,7 +1440,6 @@
         "base:blueprint_chem",
         "base:blueprint_tower",
         "base:blueprint_assembly_line",
-        "base:blueprint_cleanroom",
         "base:blueprint_server_room",
         "base:blueprint_culture",
         "base:blueprint_compartment_tank",
@@ -1473,8 +1448,8 @@
       "name": "结构蓝图",
       "kind": "item",
       "class": "control",
-      "tier": "—（×12）",
-      "role": "每种结构一张，对应第 2.1 节的 12 种控制器，可在世界中投影预览",
+      "tier": "—（×11）",
+      "role": "每种结构一张，对应第 2.1 节的 11 种控制器，可在世界中投影预览",
       "origin": "structures",
       "phase": "first",
       "existing": [
@@ -1485,7 +1460,6 @@
         "base:blueprint_chem",
         "base:blueprint_tower",
         "base:blueprint_assembly_line",
-        "base:blueprint_cleanroom",
         "base:blueprint_server_room",
         "base:blueprint_culture",
         "base:blueprint_compartment_tank",

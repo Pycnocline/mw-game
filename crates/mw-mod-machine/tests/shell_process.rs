@@ -109,49 +109,6 @@ fn tower_controller_collects_the_first_layers_and_leaves_residue() {
 }
 
 #[test]
-fn cleanroom_controller_cuts_wafers_and_makes_chips() {
-    let (mut shop, spot) = place("base:cleanroom_controller_t3");
-    let (rod, wafer, chip) = (
-        item(&shop, "rod_silicon"),
-        item(&shop, "wafer_g2"),
-        item(&shop, "chip_g2"),
-    );
-    assert_eq!(shop.with_machine(spot, |m| m.insert(rod, 2)), Some(2));
-    shop.advance(20_000).unwrap();
-    // 两根硅棒各切一片（6 秒一片）。
-    assert_eq!(shop.with_machine(spot, |m| m.output.count(wafer)), Some(2));
-    // 一片晶圆出 7 颗芯片。
-    assert_eq!(shop.with_machine(spot, |m| m.insert(wafer, 1)), Some(1));
-    // 没有蒸馏水不开工；灌 100 毫升后才出芯片（一片耗 100 毫升）。
-    shop.advance(20_000).unwrap();
-    assert_eq!(shop.with_machine(spot, |m| m.output.count(chip)), Some(0));
-    fill_water(&mut shop, spot, 100);
-    shop.advance(20_000).unwrap();
-    assert_eq!(shop.with_machine(spot, |m| m.output.count(chip)), Some(7));
-    let left = shop
-        .read_machine(spot, |m| m.tanks_in[0].read().unwrap().amount())
-        .unwrap();
-    assert_eq!(left, 0);
-}
-
-fn fill_water(shop: &mut Workshop, spot: BlockPos, ml: u32) {
-    let water = shop.fluid_id("distilled_water").unwrap();
-    shop.with_machine(spot, |m| {
-        m.tanks_in[0].write().unwrap().fill(water, ml).unwrap();
-    })
-    .unwrap();
-}
-
-#[test]
-fn cleanroom_tier_three_does_not_run_the_next_generation() {
-    let (mut shop, spot) = place("base:cleanroom_controller_t3");
-    let (wafer, chip) = (item(&shop, "wafer_g3"), item(&shop, "chip_g3"));
-    shop.with_machine(spot, |m| m.insert(wafer, 1)).unwrap();
-    shop.advance(20_000).unwrap();
-    assert_eq!(shop.with_machine(spot, |m| m.output.count(chip)), Some(0));
-}
-
-#[test]
 fn assembly_line_runs_as_many_batches_at_once_as_its_tier() {
     // 同一份料，三档装配线同时做三批，一档位的装配机三档（一槽）一次只做一批。
     let make = |device: &str| {
@@ -206,19 +163,6 @@ fn chem_controller_survives_save_and_load_mid_batch() {
         |s, p| {
             fill(s, p, 0, "heavy_oil", 500);
             fill(s, p, 1, "hydrogen", 40);
-        },
-        3_000,
-    );
-}
-
-#[test]
-fn cleanroom_controller_survives_save_and_load_mid_batch() {
-    assert_reload_keeps(
-        "base:cleanroom_controller_t3",
-        |s, p| {
-            let w = item(s, "wafer_g2");
-            s.with_machine(p, |m| m.insert(w, 2)).unwrap();
-            fill_water(s, p, 200);
         },
         3_000,
     );

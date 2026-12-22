@@ -75,7 +75,6 @@
 | base:chem_controller_t2 | 化工族控制器 | t2–t6 | 换模覆盖反应与两档裂解，管催化床 | chemistry |
 | base:tower_controller_t2 | 分馏塔控制器 | t2–t5 | 按塔层数收集前 k 种馏分，余量成塔底残油 | chemistry |
 | base:assembly_line_controller_t3 | 装配线控制器 | t3–t7 | 分段流水，缺料只卡一段 | assembly-line |
-| base:cleanroom_controller_t3 | 洁净车间控制器 | t3–t6 | 管洁净度升降与开工良率锁定 | circuits |
 | base:server_room_controller_t2 | 机房控制器 | t2–t5 | 产出算力，冷却不足只停产不损坏 | research |
 | base:culture_controller_t2 | 培养罐控制器 | t2–t4 | 管接种、菌群翻倍、断供减半与批产量 | culture-and-radiation |
 | base:compartment_tank_controller_t1 | 分格储罐控制器 | t1–t4 | 每格一种流体，预留时绑定格子 | storage-arrays |
@@ -130,7 +129,7 @@
 | base:order_terminal_t1 | 订单终端 | t1 | 下单、预览首批与整单交期、峰值功率和能耗，显示卡点原因 | 0004 |
 | base:research_bench_t3 | 研究台 | t3 | 放样品扫描，消耗算力，完成后按存档永久解锁配方 | research |
 | base:blueprint_blank | 空白蓝图 | — | 记录一种结构的外壳格、端口与伸缩段 | structures |
-| base:blueprint_<结构> | 结构蓝图 | —（×12） | 每种结构一张，对应第 2.1 节的 12 种控制器，可在世界中投影预览 | structures |
+| base:blueprint_<结构> | 结构蓝图 | —（×11） | 每种结构一张，对应第 2.1 节的 11 种控制器，可在世界中投影预览 | structures |
 | base:signal_switch | 信号开关 | — | 手动或定时在信号线上发出开、关信号，用来暂停产线或开关加速器 | 查漏 |
 | base:sensor_stock | 库存传感器 | — | 读箱子、仓库或储罐的库存，高于或低于设定值时在信号线上发信号 | 查漏 |
 | base:status_lamp | 状态灯 | — | 随信号线颜色显示运行、缺料、满仓、停机，远看就能巡视产线 | 查漏 |
@@ -159,5 +158,16 @@
 | base:bucket | 桶 | t0 | 手持流体容器，只用于首件和应急，量产走管道 | chemistry |
 
 分格储罐的储罐格见第 2.3 节，源棒与放射源仓见第 2.3 节和第 11 节。
+
+## 7 厂房设备
+
+围合厂房（成形与洁净度见 [电路篇](circuits.md) 第 2 节）专用的部件。厂内设备条件不满足时不开工。
+
+| id | 名称 | 档位 | 一句话作用 | 来源篇 |
+| --- | --- | --- | --- | --- |
+| base:plant_terminal_wafer | 晶圆厂终端 | — | 围合厂房的终端，成形后按洁净度开工 | circuits |
+| base:plant_filter_t1 | 厂房过滤单元 | t1–t3 | 嵌在外壳里提供风量，等级决定洁净度上限 95、99、100 | circuits |
+| base:wafer_saw_t3 | 晶圆切割机 | t3–t6 | 厂房内设备，硅棒切成对应代的晶片 | circuits |
+| base:wafer_stepper_t3 | 光刻机 | t3–t6 | 厂房内设备，晶片与蒸馏水制芯片，良率随洁净度 | circuits |
 
 > **已确认取舍**：本类清单中标“待拍板”的项，按 [内容清单已确认取舍](../confirmed-decisions.md) 处理。

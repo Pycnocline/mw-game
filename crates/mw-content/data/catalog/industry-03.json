@@ -2,6 +2,7 @@
   "catalog": "industry",
   "batch": 3,
   "sources": [
+    "docs/design/industry-core/content.md",
     "docs/design/industry-core/content-supplement.md"
   ],
   "entries": [
@@ -162,6 +163,94 @@
       "existing": [
         "base:blueprint_scanner",
         "base:projection_marker"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:plant_terminal_wafer",
+      "ids": [
+        "base:plant_terminal_wafer"
+      ],
+      "name": "晶圆厂终端",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "围合厂房的终端，成形后按洁净度开工",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:plant_terminal_wafer"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:plant_filter_t1",
+      "ids": [
+        "base:plant_filter_t1",
+        "base:plant_filter_t2",
+        "base:plant_filter_t3"
+      ],
+      "name": "厂房过滤单元",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t1–t3",
+      "role": "嵌在外壳里提供风量，等级决定洁净度上限 95、99、100",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:plant_filter_t1",
+        "base:plant_filter_t2",
+        "base:plant_filter_t3"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:wafer_saw_t3",
+      "ids": [
+        "base:wafer_saw_t3",
+        "base:wafer_saw_t4",
+        "base:wafer_saw_t5",
+        "base:wafer_saw_t6"
+      ],
+      "name": "晶圆切割机",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t3–t6",
+      "role": "厂房内设备，硅棒切成对应代的晶片",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:wafer_saw_t3",
+        "base:wafer_saw_t4",
+        "base:wafer_saw_t5",
+        "base:wafer_saw_t6"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:wafer_stepper_t3",
+      "ids": [
+        "base:wafer_stepper_t3",
+        "base:wafer_stepper_t4",
+        "base:wafer_stepper_t5",
+        "base:wafer_stepper_t6"
+      ],
+      "name": "光刻机",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t3–t6",
+      "role": "厂房内设备，晶片与蒸馏水制芯片，良率随洁净度",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:wafer_stepper_t3",
+        "base:wafer_stepper_t4",
+        "base:wafer_stepper_t5",
+        "base:wafer_stepper_t6"
       ]
     }
   ]

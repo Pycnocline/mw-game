@@ -1,5 +1,6 @@
 //! 晶圆厂房端到端（单机与服务端共用 `FactoryState`）：围合成形、净化到开工线、
-//! 晶圆与蒸馏水从进料口进、芯片从出料口出，存档读回后厂房仍在。
+//! 硅棒、晶圆与蒸馏水从进料口进，切出的晶圆与
+//! 芯片从出料口出（中间品目前不在厂内回用）、芯片从出料口出，存档读回后厂房仍在。
 
 use mw_factory_host::FactoryState;
 use mw_mod_logistics::site::Containers;
@@ -29,13 +30,6 @@ impl Hall {
         mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
         mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
         for name in mw_mod_structure::KILN_BLOCKS {
-            reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
-        }
-        for name in [
-            "base:plant_terminal_wafer",
-            "base:plant_filter_t3",
-            "base:wafer_stepper_t3",
-        ] {
             reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
         }
         let (items, recipes) = mw_content::default_items().unwrap();
@@ -84,6 +78,7 @@ impl Hall {
         self.put(SOURCE, "creative_source");
         self.put(TERMINAL, "plant_terminal_wafer");
         self.put(BlockPos::new(3, 2, 3), "wafer_stepper_t3");
+        self.put(BlockPos::new(4, 2, 3), "wafer_saw_t3");
         self.flush();
     }
 
@@ -112,28 +107,31 @@ fn hall_purifies_then_makes_chips_and_survives_reload() {
     hall.build();
     // 成形检测按游戏时间推进，过一刻后出入口才开容量。
     hall.run(100);
-    let wafer = hall.item("wafer_g2");
+    let rod = hall.item("rod_silicon");
     let water = hall
         .state
         .industry
         .shop
         .fluid_id("distilled_water")
         .unwrap();
-    let put = |m: &mut mw_machine::Machine| m.input.insert(wafer, 2);
-    assert_eq!(hall.state.industry.with_machine(IN, put), Some(2));
+    let wafer = hall.item("wafer_g2");
+    let put = |m: &mut mw_machine::Machine| m.input.insert(rod, 2) + m.input.insert(wafer, 2);
+    assert_eq!(hall.state.industry.with_machine(IN, put), Some(4));
     let fill = |m: &mut mw_machine::Machine| m.tanks_in[0].write().unwrap().fill(water, 200);
     assert_eq!(hall.state.industry.with_machine(WATER, fill), Some(Ok(200)));
 
     hall.run(1_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert!(view.formed && view.missing.is_empty(), "{view:?}");
-    assert_eq!((view.devices, view.required), (1, 90));
+    assert_eq!((view.devices, view.required), (2, 90));
 
     // 风量 500、105 格：每秒 4 点（上限），约 25 秒到 100。
     hall.run(40_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert_eq!(view.cleanliness, 100, "{view:?}");
-    assert!(hall.output("chip_g2") >= 6, "{view:?}");
+    // 两片晶圆各出 6 到 8 颗；两根硅棒切成两片晶圆。
+    assert!(hall.output("chip_g2") >= 12, "{view:?}");
+    assert_eq!(hall.output("wafer_g2"), 2, "{view:?}");
 
     let dir = std::env::temp_dir().join(format!("mw-plant-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);

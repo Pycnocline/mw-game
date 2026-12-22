@@ -95,7 +95,8 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
             assert!(plan_ids.insert(id.clone()), "shard-plan 存在重复 id: {id}");
         }
     }
-    assert_eq!(plan_ids.len(), 3720);
+    // 厂房化：加 12 个厂房方块，去掉 4 个旧控制器与 1 个洁净室蓝图。
+    assert_eq!(plan_ids.len(), 3727);
 
     let catalog_dir = Path::new(ROOT).join("data/catalog");
     let mut catalog_ids = BTreeSet::new();

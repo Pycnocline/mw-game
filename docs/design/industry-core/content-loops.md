@@ -51,7 +51,7 @@
 | --- | --- | --- | --- | --- |
 | 降额到满额到超频 | 首台设备降额装配 | casing_t1、control_board_t1、drive_t1、actuator_t1、fluid_part_t1、assembler | 低一级组件仍可装配但只有 1 个工位，换板恢复满额，换驱动件解锁超频，界面指出哪个组件拖后腿 | t1–t7 |
 | 控制板分代 | 上一代控制板 | discrete_part、substrate、solder、control_board_t1、chip_g2…g5、assembler | 用上一代做出下一级板，换新工艺后同能级配方更省，旧库存照用 | t1–t7 |
-| 洁净车间良率 | 一级洁净车间 | cleanroom_controller_t3、cleanroom_panel、cleanroom_door、filter_t1、boule_silicon、slice_silicon、wafer_g2…g5、chip_g2…g5、acid、fines_silicon | 洁净度升降与开门降 70，开工锁定良率；少出的部分以碎晶返还，粉碎后重新拉晶 | t3–t6 |
+| 洁净车间良率 | 一级洁净车间 | plant_terminal_wafer、cleanroom_panel、cleanroom_door、plant_filter_t1、wafer_saw_t3、wafer_stepper_t3、boule_silicon、slice_silicon、wafer_g2…g5、chip_g2…g5、acid、fines_silicon | 洁净度升降与开门降 70，开工锁定良率；少出的部分以碎晶返还，粉碎后重新拉晶 | t3–t6 |
 | 研究解锁 | 手工做出第一件新组件 | server_room_controller_t2、compute_rack、specialty_red_crystal、research_bench_t3、coolant、order_terminal_t1 | 样品放上研究台，消耗算力，完成后配方永久解锁；冷却不足只停产不损坏 | t2–t3 |
 | 算力扩容 | 研究队列排长 | compute_rack、server_room_controller_t2、specialty_red_crystal、coolant | 加机柜加算力，缩短后续研究，冷却液耗量同步上升，预览能看到 | t2–t5 |
 | 装配线量产 | 已研究的配方 | assembly_line_controller_t3、line_segment、assembler、research_bench_t3、warehouse | 分段流水，缺料只卡一段，出批间隔由最慢段决定 | t3–t7 |
@@ -88,9 +88,9 @@
 | 无电研磨 | 手里有矿石，还没通电 | grindstone、ore_<矿石>、powder_<材料>、fines_<材料>、furnace、hammer | 磨盘右键一次碎一件，产出粉与碎粉，损耗以碎粉返还，粉进炉出锭，不需要任何电力，是首件路线里第一台“机器” | t0 |
 | 离心与混合 | 一批混合粉或一桶溶液 | centrifuge_t1…t4、mixer_t1…t4、tailings、solvent、powder_<材料>、separator_t3 | 混合机按声明比例调出浆料与溶液，离心机按声明比例拆回组分，微份守恒；选矿族与化工族把两者作为换模工艺，不必单独建机 | t1–t4 |
 | 空分与保护气 | 高温配方想少耗炉衬 | air_separator_t2、nitrogen、oxygen、smelter_controller_t1、port_fluid_in_t1、coolant | 空分机取环境空气得氮与氧，氮通入冶炼炉后同层炉衬多支撑 5 批，氧可排空（单列损耗），不需要取气管；输出口满则空分机停 | t2–t4 |
-| 蒸馏水 | 水泵里的普通水 | water_pump_t1、water、still_t1、distilled_water、cooler_t2、cleanroom_controller_t3、server_room_controller_t2 | 小型蒸馏釜把水去杂，1,000 毫升水得 900 毫升蒸馏水，其余蒸发并在订单里单列；冷却回路、机房与洁净车间的配方要求蒸馏水，普通水不行 | t1–t4 |
+| 蒸馏水 | 水泵里的普通水 | water_pump_t1、water、still_t1、distilled_water、cooler_t2、wafer_stepper_t3、server_room_controller_t2 | 小型蒸馏釜把水去杂，1,000 毫升水得 900 毫升蒸馏水，其余蒸发并在订单里单列；冷却回路、机房与洁净车间的配方要求蒸馏水，普通水不行 | t1–t4 |
 | 研磨球耗材 | 选矿族开启细磨工艺 | ore_complex_controller_t2、grinding_ball、port_supply、ingot_steel、fines_<材料>、tailings | 细磨把洗选段的回收从 1.5 倍升到 1.6 倍，每 40 批扣 1 个研磨球，缺球只停细磨，其余工艺照常，订单写明原因 | t2–t5 |
-| 玻璃档位匹配 | 把培养罐或洁净车间改接更高档能量口 | reinforced_glass_t1…t4、shell_window、glass、culture_controller_t2、cleanroom_controller_t3、beam_controller_t4、port_energy_t1 | 玻璃位的强化玻璃档位必须支撑能量口档位，否则成形检查报“玻璃档位不足”并高亮那一格；换玻璃不拆结构，失效保留进度 | t1–t7 |
+| 玻璃档位匹配 | 把培养罐或洁净车间改接更高档能量口 | reinforced_glass_t1…t4、shell_window、glass、culture_controller_t2、wafer_stepper_t3、beam_controller_t4、port_energy_t1 | 玻璃位的强化玻璃档位必须支撑能量口档位，否则成形检查报“玻璃档位不足”并高亮那一格；换玻璃不拆结构，失效保留进度 | t1–t7 |
 | 组件线量产 | 研究台里已有机壳、控制板、驱动件的配方 | component_line_controller_t3、line_casing_t1…t7、casing_t1、control_board_t1、drive_t1、actuator_t1、fluid_part_t1、research_bench_t3、warehouse | 外壳档位决定能批量做出的组件最高档，一批 4 件，配方比手工装配省 10% 原料；研究前显示所需研究，不隐藏；自动补料从仓库取 | t3–t7 |
 | 电路板蚀刻与贴片 | 第 2 代起想用更省的板配方 | substrate、acid、chem_controller_t2、etched_board、smd_part、discrete_part、solder、control_board_t1、assembler | 基板在化工结构里用酸蚀出走线得蚀刻板，贴片元件批量装配后替代分立元件，同一块控制板成本降低，旧分立元件配方照常可用 | t2–t5 |
 | 废料销毁与溢出保护 | 排放口或出口满了，又不想停产 | port_void、port_exhaust、soot、tailings、light_gas、order_terminal_t1 | 在蓝图上手动启用销毁口，多出的输出按声明销毁，销毁量逐批记入订单的“销毁损耗”；默认关闭，关闭时满了照旧停批 | t1–t7 |

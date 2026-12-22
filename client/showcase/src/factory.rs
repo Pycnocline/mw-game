@@ -52,10 +52,6 @@ pub const MAX_POWER_TIER: u8 = 5;
 
 /// 设备的供电档位：取设备名里的 `_t<数字>`，没有按一档，不超过 [`MAX_POWER_TIER`]。
 pub fn power_tier(station: &str) -> u8 {
-    // 洁净车间四至六档控制器的电口固定是三档（见 `shell_machines.json`），按三档供电。
-    if station.starts_with("cleanroom_controller") {
-        return 3;
-    }
     // 终局机器的名字不带档位后缀：致密压缩机与微粒收集器五档、星核燃料合成器六档（按五档供电）。
     if matches!(
         station,

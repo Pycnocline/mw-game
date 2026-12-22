@@ -253,7 +253,8 @@ fn the_assembler_makes_circuits_and_the_machines_that_use_them() {
     // 四种组件七档各一条装配机配方，再加首件菌种样本 1 条。
     assert_eq!(
         rs.len(),
-        6 + 7 + 7 + 185 + 6 + 1 + 145 - 4 - 3 - 4 - 1 + 4 * 7 + 1
+        // 厂房化：12 个厂房方块走装配机，4 个旧微型洁净舱控制器移除。
+        6 + 7 + 7 + 185 + 6 + 1 + 145 - 4 - 3 - 4 - 1 + 4 * 7 + 1 + 12 - 4
     );
     let circuit = items.id("circuit").unwrap();
     let r = rs
