@@ -23,6 +23,15 @@ fn unhalf(h: u16) -> f32 {
     f32::from_bits((exponent << 23) | (u32::from(h & 0x3ff) << 13))
 }
 
+const RELIEF: &str = "
+@group(0) @binding(0) var away: texture_2d<f32>;
+@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> {
+    return vec4(vec2(f32((i << 1u) & 2u), f32(i & 2u)) * 2. - 1., 0., 1.);
+}
+@fragment fn fs(@builtin(position) at: vec4<f32>) -> @builtin(frag_depth) f32 {
+    return textureLoad(away, vec2<i32>(at.xy), 0).r;
+}";
+
 pub struct Bench {
     pub screen: Screen,
     render: [u32; 2],
@@ -55,7 +64,7 @@ impl Bench {
             color: image(WIDE, render, copy),
             exposure: None,
             motion: image(MOTION, render, copy),
-            depth: image(DEPTH, render, copy),
+            depth: image(DEPTH, render, TextureUsages::RENDER_ATTACHMENT),
             reactive: image(REACTIVE, render, copy),
             result: image(WIDE, display, out),
             readback: screen.device.create_buffer(&BufferDescriptor {
@@ -115,6 +124,86 @@ impl Bench {
         self.fill(&self.motion, &texels, 4);
     }
 
+    /// 每个绘制像素离镜头多远（格），无穷远是天空；不给时整幅贴着近裁剪面。
+    pub fn relief(&self, away: impl Fn(u32, u32) -> f32) {
+        let (near, far) = (crate::view::NEAR, crate::view::FAR);
+        let [w, h] = self.render;
+        let depth = |z: f32| {
+            if z.is_finite() {
+                far * (z - near) / (z * (far - near))
+            } else {
+                1.
+            }
+        };
+        let texels: Vec<f32> = (0..w * h).map(|i| depth(away(i % w, i / w))).collect();
+        let device = &self.screen.device;
+        let output = Output {
+            format: TextureFormat::R32Float,
+            samples: 1,
+        };
+        let usage = TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST;
+        let source = texture(device, "test depth", self.render, output, usage);
+        self.fill(&source, bytemuck::cast_slice(&texels), 4);
+        // 深度贴图不能直接写，画一遍填进去。
+        let module = device.create_shader_module(ShaderModuleDescriptor {
+            label: None,
+            source: ShaderSource::Wgsl(RELIEF.into()),
+        });
+        let pipeline = device.create_render_pipeline(&RenderPipelineDescriptor {
+            label: None,
+            layout: None,
+            vertex: VertexState {
+                module: &module,
+                entry_point: Some("vs"),
+                buffers: &[],
+                compilation_options: Default::default(),
+            },
+            primitive: Default::default(),
+            depth_stencil: Some(DepthStencilState {
+                format: DEPTH,
+                depth_write_enabled: Some(true),
+                depth_compare: Some(CompareFunction::Always),
+                stencil: Default::default(),
+                bias: Default::default(),
+            }),
+            multisample: Default::default(),
+            fragment: Some(FragmentState {
+                module: &module,
+                entry_point: Some("fs"),
+                targets: &[],
+                compilation_options: Default::default(),
+            }),
+            cache: None,
+            multiview_mask: None,
+        });
+        let group = device.create_bind_group(&BindGroupDescriptor {
+            label: None,
+            layout: &pipeline.get_bind_group_layout(0),
+            entries: &[BindGroupEntry {
+                binding: 0,
+                resource: BindingResource::TextureView(&source.create_view(&Default::default())),
+            }],
+        });
+        let view = self.depth.create_view(&Default::default());
+        let mut encoder = device.create_command_encoder(&Default::default());
+        let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+            depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
+                view: &view,
+                depth_ops: Some(Operations {
+                    load: LoadOp::Clear(1.),
+                    store: StoreOp::Store,
+                }),
+                stencil_ops: None,
+            }),
+            ..Default::default()
+        });
+        pass.set_pipeline(&pipeline);
+        pass.set_bind_group(0, &group, &[]);
+        pass.draw(0..3, 0..1);
+        drop(pass);
+        self.screen.queue.submit([encoder.finish()]);
+    }
+
     pub fn step(&self, upscaler: &mut dyn Upscaler, jitter: [f32; 2], reset: bool) {
         let s = &self.screen;
         let mut encoder = s.device.create_command_encoder(&Default::default());
@@ -125,7 +214,13 @@ impl Bench {
             motion: &self.motion,
             reactive: &self.reactive,
             result: &self.result,
-            reprojection: glam::Mat4::IDENTITY.to_cols_array(),
+            // 镜头不动：只去掉本帧的抖动。
+            reprojection: glam::Mat4::from_translation(glam::Vec3::new(
+                -2. * jitter[0] / self.render[0] as f32,
+                2. * jitter[1] / self.render[1] as f32,
+                0.,
+            ))
+            .to_cols_array(),
             jitter,
             near: crate::view::NEAR,
             far: crate::view::FAR,

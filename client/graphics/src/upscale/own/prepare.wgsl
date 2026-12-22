@@ -14,9 +14,11 @@ const DRIFT = 0.03;
 const GRAIN = 0.002;
 // 前后两种运动之差按这个比例也算进去。
 const LAYERS = 0.02;
+// 前后两层每帧错开不到这么多绘制像素，才拿身后的表面替细草作证。
+const THIN = 0.25;
 
 struct Prepared {
-    @location(0) motion: vec4<f32>, // 扩张后的运动，历史可信度，反应遮罩
+    @location(0) motion: vec4<f32>, // 扩张后的运动，历史可信度（轮廓上为负），反应遮罩
     @location(1) depth: vec4<f32>,  // 本帧视线深度，留给下一帧
 }
 
@@ -70,6 +72,15 @@ fn outside(uv: vec2<f32>) -> bool {
     return any(uv < vec2(0.)) || any(uv > vec2(1.)) || k.reset > 0.5;
 }
 
+/// 九宫格里有没有深度断开的轮廓；`d`、`far` 是最近和最远的深度，`q`、`deepest` 是它们的位置。
+fn on_rim(p: vec2<i32>, q: vec2<i32>, deepest: vec2<i32>, d: f32, far: f32) -> bool {
+    if any(q != p) { return true; }
+    let own = raw(p);
+    let close = view_depth(d);
+    let bend = abs(far + raw(2 * p - deepest) - 2. * own);
+    return view_depth(far) - close > 0.1 * close && bend > 0.25 * abs(far - own) + 1e-7;
+}
+
 @fragment fn fs(@builtin(position) at: vec4<f32>) -> Prepared {
     let p = vec2<i32>(at.xy);
     let last = vec2<i32>(k.sizes.xy) - 1;
@@ -121,6 +132,18 @@ fn outside(uv: vec2<f32>) -> bool {
     for (var y = -1; y <= 1; y++) {
         for (var x = -1; x <= 1; x++) { best = min(best, gap(t, base + vec2(x, y))); }
     }
+    // 细草比绘制像素还窄，抖动一偏，上一帧整个九宫格里都可能没有它。
+    // 它和身后的东西几乎没有错开时，身后的对得上就行：历史里本来就是两者的混合。
+    let apart = length((front - back) * k.sizes.xy);
+    if best > 1. && apart < THIN {
+        let b = trace(deepest);
+        let from_back = vec2<i32>(floor(b.origin * k.sizes.xy + k.jitter_was));
+        for (var y = -1; y <= 1; y++) {
+            for (var x = -1; x <= 1; x++) { best = min(best, gap(b, from_back + vec2(x, y))); }
+        }
+    }
     out.motion.z = (1. - smoothstep(1., 2., best)) * trust;
+    // 轮廓记在可信度的正负号里：只有这里的历史才许按平常的起伏放宽。
+    if on_rim(p, q, deepest, d, far) { out.motion.z = -out.motion.z; }
     return out;
 }
