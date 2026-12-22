@@ -81,7 +81,8 @@ def registered_items():
 
 # Items that the content crates register in code or under another kind.
 MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_egg", "wooden_sword", "iron_sword", "hot_iron_ingot",
-              "hot_copper_ingot", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "basalt_dust")
+              "hot_copper_ingot", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "basalt_dust",
+              "dense_frame", "dense_block", "dense_matrix")
 
 
 def shard_item_keys():

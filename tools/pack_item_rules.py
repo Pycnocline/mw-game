@@ -91,6 +91,9 @@ research_log|route_ledger|.*_log | book violet lines
 .*trophy.* | trophy gold
 .*medal.* | medal gold
 dense_atlas_stamp_.* | medal copper
+dense_frame | plaque ~steel bars
+dense_block | block ~violet
+dense_matrix | orb ~teal
 dense_core_.*|primal_.*core|mat_frost_core|star_core_fuel|star_fuel_feedstock|life_orb | orb ~violet
 region_sample | capsule copper
 bulk_capsule|capsule.* | capsule teal

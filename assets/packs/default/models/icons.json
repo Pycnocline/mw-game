@@ -2055,6 +2055,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:dense_block",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:dense_core_basalt",
       "texture": "item/parcel"
     },
@@ -2107,12 +2111,20 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:dense_frame",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:dense_lattice_ingot",
       "texture": "item/copper_ingot"
     },
     {
       "key": "base:dense_lattice_plate",
       "texture": "item/plate"
+    },
+    {
+      "key": "base:dense_matrix",
+      "texture": "item/parcel"
     },
     {
       "key": "base:descaling_brush",

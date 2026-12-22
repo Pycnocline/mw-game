@@ -52,6 +52,7 @@ pub struct Content {
     storages: Vec<(BlockId, StorageKind)>,
     pub(crate) machines: Vec<(BlockId, MachineKind)>,
     pub(crate) warmups: Vec<(BlockId, u64)>,
+    pub(crate) bulks: Vec<(BlockId, u32)>,
     pub(crate) recipes: BTreeMap<BlockId, Vec<Recipe>>,
     fluids: Vec<String>,
     pub(crate) skipped: Vec<String>,
@@ -130,6 +131,7 @@ impl Content {
             storages: vec![],
             machines: vec![],
             warmups: vec![],
+            bulks: vec![],
             recipes: BTreeMap::new(),
             fluids: d.fluids.clone(),
             skipped: vec![],
@@ -220,6 +222,9 @@ impl Content {
             if m.warmup_ms > 0 {
                 out.warmups.push((id, m.warmup_ms));
             }
+            if m.bulk > 1 {
+                out.bulks.push((id, m.bulk));
+            }
             let mut list = machine_recipes(recipes, &m.station, m.tier)?;
             for extra in &m.also {
                 list.extend(machine_recipes(recipes, extra, m.tier)?);
@@ -274,6 +279,9 @@ impl Content {
             .for_each(|(b, k)| factory.machines.register(*b, k.clone()));
         for &(b, ms) in &self.warmups {
             factory.machines.set_warmup(b, ms);
+        }
+        for &(b, n) in &self.bulks {
+            factory.machines.set_bulk(b, n);
         }
         self.install_site_blocks(factory);
         for (b, k) in &self.generators {

@@ -57,6 +57,8 @@ pub fn basalt_item_rows() -> Vec<Value> {
 pub const DRILL_KEYS: [&str; 3] = ["bulk_drill_t1", "bulk_drill_t2", "bulk_drill_t3"];
 /// 批量钻机的装配工位。
 const DRILL_STATION: &str = "assembler";
+/// 装配机不在平衡表里：每件固定 4 秒、一档功率（暂定）。
+const ASSEMBLE_MS: u64 = 4_000;
 /// 三档批量钻机的暂定装配配方 `(产出, 配料)`：致密核做主料，高档吃低档。
 const DRILL_RECIPES: [(&str, [(&str, u64); 2]); 3] = [
     (
@@ -174,17 +176,17 @@ pub fn endgame_recipes() -> Result<Vec<Value>, DataError> {
             "energy": energy_for(b, SYNTH_MS),
         }));
     }
-    if let Some(b) = station_balance(DRILL_STATION) {
-        for (made, inputs) in DRILL_RECIPES.iter().chain(&BULK_FURNACE_RECIPES).copied() {
-            out.push(json!({
-                "id": format!("{PROVISIONAL_PREFIX}endgame_{made}"),
-                "station": DRILL_STATION,
-                "output": stack(made, 1),
-                "inputs": inputs.map(|(k, n)| stack(k, n)),
-                "time_ms": b.default_ms,
-                "energy": energy_for(b, b.default_ms),
-            }));
-        }
+    let machines = DRILL_RECIPES.iter().chain(&BULK_FURNACE_RECIPES);
+    let machines = machines.map(|(made, inputs)| (*made, inputs.to_vec()));
+    for (made, inputs) in machines.chain(crate::endgame_scale::recipes()) {
+        out.push(json!({
+            "id": format!("{PROVISIONAL_PREFIX}endgame_{made}"),
+            "station": DRILL_STATION,
+            "output": stack(made, 1),
+            "inputs": inputs.iter().map(|(k, n)| stack(k, *n)).collect::<Vec<_>>(),
+            "time_ms": ASSEMBLE_MS,
+            "energy": ASSEMBLE_MS / crate::shard_items::STEP_MS,
+        }));
     }
     Ok(out)
 }
@@ -213,6 +215,7 @@ pub fn append_endgame_recipes(catalog: &mut Catalog) -> Result<usize, DataError>
     let mut items = basalt_item_rows();
     items.extend(bulk_drill_item_rows());
     items.extend(bulk_furnace_item_rows());
+    items.extend(crate::endgame_scale::item_rows());
     catalog.append(
         &json!({ "items": items }).to_string(),
         &json!({ "recipes": recipes }).to_string(),
