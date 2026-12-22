@@ -3,12 +3,14 @@
 //! 写回与设备外观走同一条路（先写交接日志）。电路状态自己存一个域，与区块同一批次提交；
 //! 崩溃后从上个存档点的状态继续，并按重放后的方块对账。
 
+use super::factory::link::Link;
 use super::state::AuthorityState;
 use super::terrain::{TerrainEvent, TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, Result};
 use mw_circuit::{Cell, Piece, Pieces, Site, DOMAIN};
 use mw_save::StateStore;
 use mw_world::{BlockPos, Chunk, ChunkPos, CHUNK_SIZE};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// 一个维度的信号电路。
 #[derive(Default)]
@@ -17,6 +19,8 @@ pub(super) struct CircuitHost {
     pieces: Pieces,
     /// 地形流水读到第几条；还没看过现有区块时为空。
     seen: Option<u64>,
+    /// 与工厂线的交换，见 `factory/link.rs`。
+    pub(super) link: Link,
 }
 
 fn corner(c: ChunkPos) -> Cell {
@@ -34,6 +38,7 @@ impl CircuitHost {
             site,
             pieces: Pieces::new(names.iter().map(String::as_str)),
             seen: None,
+            link: Link::open(store)?,
         })
     }
 
@@ -42,7 +47,16 @@ impl CircuitHost {
             Some(bytes) => store.write_state(DOMAIN, &bytes)?,
             None => store.remove_state(DOMAIN)?,
         }
-        Ok(())
+        self.link.save(store)
+    }
+
+    /// 最近一次推进越过的各个周期时刻，被信号停住的方块。
+    pub(super) fn held_every(&self, period_ms: u64) -> BTreeMap<u64, BTreeSet<Cell>> {
+        self.site.held_every(period_ms).into_iter().collect()
+    }
+
+    pub(super) fn site_mut(&mut self) -> &mut Site {
+        &mut self.site
     }
 
     fn mount(&mut self, at: ChunkPos, chunk: &Chunk) {
@@ -112,15 +126,20 @@ impl AuthorityState {
         let Some((_, terrain)) = self.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
             return Ok(());
         };
+        self.circuit.observe(terrain);
+        // 先看过地形再登记端口：那一格可能刚从电路方块换成机器。
+        self.hear_factory()?;
         let host = &mut self.circuit;
-        host.observe(terrain);
-        let writes = host.site.advance(now, &feet).writes;
+        let out = host.site.advance(now, &feet);
+        self.tell_factory(&out.ports)?;
+        let writes = out.writes;
         if writes.is_empty() {
             return Ok(());
         }
+        let pieces = &self.circuit.pieces;
         let edits = writes
             .iter()
-            .filter_map(|&(c, p)| Some((BlockPos::new(c[0], c[1], c[2]), host.pieces.id(p)?)))
+            .filter_map(|&(c, p)| Some((BlockPos::new(c[0], c[1], c[2]), pieces.id(p)?)))
             .collect();
         if !self.land_block_edits(edits) {
             self.circuit.site.recheck(writes.into_iter().map(|w| w.0));

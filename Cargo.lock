@@ -765,6 +765,7 @@ name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
  "mw-camera",
+ "mw-circuit",
  "mw-content",
  "mw-controller",
  "mw-filter",
@@ -834,6 +835,7 @@ name = "mw-headless"
 version = "0.2.0"
 dependencies = [
  "mw-bench",
+ "mw-circuit",
  "mw-content",
  "mw-crashdump",
  "mw-factory-host",

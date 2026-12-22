@@ -6,6 +6,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+mw-circuit = { path = "../mw-circuit" }
 mw-controller.workspace = true
 mw-program.workspace = true
 mw-filter.workspace = true

@@ -99,3 +99,41 @@ async fn hopper_takes_smelted_output_from_a_furnace() -> Result<()> {
     assert_eq!(held(&stored(&dir, &blocks)?, BOX, "glass"), Some(2));
     Ok(())
 }
+
+/// 信号线接着开着的拉杆：漏斗停住，一件也不搬，重启后也一样。
+#[tokio::test]
+async fn a_powered_hopper_moves_nothing() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    let mut all = seeded();
+    let mut slots = vec![None; 5];
+    slots[0] = Some(ItemStack::new(items().id("sand").unwrap(), 30));
+    all.insert(HOPPER, Chest::from_slots(slots, items()));
+    let bytes = all.encode().unwrap();
+    let placed = [
+        (HOPPER, "base:hopper_floor"),
+        ([4, 2, 0], "base:signal_wire"),
+        // 拉杆要有东西托着。
+        ([5, 1, 0], "base:stone"),
+        ([5, 2, 0], "base:lever_on"),
+    ];
+    let blocks = make_save_placed(&dir, Some(&bytes), &[], &placed)?;
+    let mut left = 30;
+    for round in 0..2 {
+        let mut grants = AuthorityGrants::new();
+        grants.grant(hash_ticket(&[41; 32]), PlayerId(7), 1, POS)?;
+        let auth = AuthorityService::open(AuthorityConfig::new(&dir, grants))?;
+        for _ in 0..200 {
+            auth.tick()?;
+        }
+        auth.save_at_boundary(&dir)?;
+        let now = held(&stored(&dir, &blocks)?, HOPPER, "sand").unwrap_or(0);
+        // 开服头一次搬运时电路可能还没走到第一步。
+        let slack = u32::from(round == 0);
+        assert!(now + slack >= left, "第 {round} 次开服：{left} 变成 {now}");
+        left = now;
+        drop(auth);
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
+    Ok(())
+}

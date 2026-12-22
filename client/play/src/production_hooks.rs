@@ -84,6 +84,7 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
             base: &mut p.base,
             world,
             registry: f.registry,
+            at_ms: 0,
         };
         let moved = vault.tick_ports(&mut local, &items, t.to - t.from);
         f.times.lap("ports");

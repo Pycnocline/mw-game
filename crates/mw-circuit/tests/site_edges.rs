@@ -227,7 +227,7 @@ fn an_unseen_dimension_runs_without_writes_and_catches_up_its_looks() {
     site.advance(0, &[]);
     place(&mut site, &mut blocks, [0; 3], LEVER_ON);
     place(&mut site, &mut blocks, [1, 0, 0], LAMP);
-    assert!(site.advance_unseen(10_000).is_empty());
+    assert!(site.advance_unseen(10_000).signals.is_empty());
     assert_eq!(site.level([1, 0, 0]), 15);
     assert_eq!(blocks[&[1, 0, 0]], LAMP);
     advance(&mut site, &mut blocks, 10_500);
@@ -255,4 +255,23 @@ fn a_save_with_an_impossible_clock_is_refused() {
     // 版本号之后的八个字节是已推进的步数。
     bytes[1..9].fill(0xff);
     assert!(Site::load(&bytes).is_err());
+}
+
+#[test]
+fn a_save_from_before_ports_still_opens() {
+    let mut site = Site::new();
+    site.edit([0, 0, 0], Some(Piece::Switch(Switch::Lever, true)));
+    site.edit([1, 0, 0], Some(Piece::Wire(0)));
+    site.advance(0, &[]);
+    site.advance(500, &[]);
+    let mut old = site.save().unwrap();
+    // 第 1 版：外层与核心的版本号都是 1，末尾没有“还没生效的输出”那张空表。
+    old.truncate(old.len() - 4);
+    old[0] = 1;
+    let core = 1 + 8 + 3 * 4 + 4;
+    assert_eq!(old[core], 2);
+    old[core] = 1;
+    let mut back = Site::load(&old).unwrap();
+    assert_eq!(back.level([1, 0, 0]), 15);
+    assert_eq!(back.save(), site.save());
 }

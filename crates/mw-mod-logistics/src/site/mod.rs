@@ -23,7 +23,8 @@ pub use buffers::Buffers;
 pub use conduits::{Conduits, LabelerAction};
 pub use containers::{ChestAccess, Containers, CHEST_SLOTS};
 pub use covers::{
-    CoverCfg, CoverError, Covers, MeterMode, SignalSource, FACES, METER_INTERVAL_MS, WHITELIST_MAX,
+    CoverCfg, CoverError, CoverLinks, Covers, FaceKey, MeterMode, SignalSource, FACES,
+    METER_INTERVAL_MS, WHITELIST_MAX,
 };
 pub use endpoint::open_store;
 pub use fluid_pipes::FluidPipes;

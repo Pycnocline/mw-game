@@ -3,6 +3,7 @@
 //! 一批改动按“先拆、再切网、后摆、最后重连邻居”处理。并网时小网并入大网；切网见 `split`。
 
 use crate::cells::{near_key, next, Slot, FACES};
+use crate::port::WHOLE;
 use crate::{driver_ref, net_ref, Cell, CellMap, Circuit, Edit, Net, Op, Part, MAX_DELAY, NONE};
 use std::collections::BTreeMap;
 
@@ -15,6 +16,7 @@ impl Circuit {
             },
             Slot::Driver(d) => self.drivers.part[d as usize],
             Slot::Sink(_) => Part::Sink,
+            Slot::Port(p) => self.ports.part[p as usize],
         })
     }
 
@@ -52,14 +54,8 @@ impl Circuit {
                     }
                     self.remove_driver(d);
                 }
-                Slot::Sink(s) => {
-                    self.sinks.used[s as usize] = false;
-                    let input = &mut self.sinks.input[s as usize];
-                    for old in std::mem::replace(input, [NONE; 6]) {
-                        self.resubscribe(old, NONE, (s << 1) | 1);
-                    }
-                    self.sinks.free.push(s);
-                }
+                Slot::Sink(s) => self.remove_sink(s),
+                Slot::Port(p) => self.remove_port(p),
             }
             self.cells.set(cell, Slot::Empty);
         }
@@ -72,8 +68,15 @@ impl Circuit {
             match new {
                 None => {}
                 Some(Part::Wire { color }) => self.add_wire(cell, color, &mut relink),
-                Some(Part::Sink) => self.add_sink(cell),
-                Some(part) => self.add_driver(cell, part, kept.get(&cell).copied()),
+                Some(Part::Sink) => {
+                    let s = self.add_sink(cell, WHOLE);
+                    self.cells.set(cell, Slot::Sink(s));
+                }
+                Some(Part::Port { outs, ins }) => self.add_port(cell, outs, ins),
+                Some(part) => {
+                    let d = self.add_driver(cell, part, kept.get(&cell).copied());
+                    self.cells.set(cell, Slot::Driver(d));
+                }
             }
         }
         for &(cell, _) in &edits {
@@ -89,7 +92,7 @@ impl Circuit {
         self.refresh_nets();
     }
 
-    fn remove_driver(&mut self, d: u32) {
+    pub(crate) fn remove_driver(&mut self, d: u32) {
         let i = d as usize;
         self.refeed(d, [NONE; 6]);
         self.drivers.gen[i] = self.drivers.gen[i].wrapping_add(1);
@@ -103,7 +106,7 @@ impl Circuit {
         self.drivers.free.push(d);
     }
 
-    fn add_driver(&mut self, cell: Cell, part: Part, kept: Option<u8>) {
+    pub(crate) fn add_driver(&mut self, cell: Cell, part: Part, kept: Option<u8>) -> u32 {
         let t = &mut self.drivers;
         let d = t.free.pop().unwrap_or_else(|| {
             t.cell.push(cell);
@@ -133,29 +136,7 @@ impl Circuit {
             _ => (Op::Pass, 0),
         };
         self.set_value(driver_ref(d), level);
-        self.cells.set(cell, Slot::Driver(d));
-    }
-
-    fn add_sink(&mut self, cell: Cell) {
-        self.sink_order.clear();
-        let t = &mut self.sinks;
-        let s = t.free.pop().unwrap_or_else(|| {
-            t.cell.push(cell);
-            t.level.push(0);
-            t.input.push([NONE; 6]);
-            t.used.push(true);
-            t.marked.push(false);
-            t.flips.push(0);
-            t.busy.push(false);
-            t.cell.len() as u32 - 1
-        });
-        let i = s as usize;
-        t.cell[i] = cell;
-        t.busy[i] = false;
-        t.level[i] = 0;
-        t.input[i] = [NONE; 6];
-        t.used[i] = true;
-        self.cells.set(cell, Slot::Sink(s));
+        d
     }
 
     pub(crate) fn new_net(&mut self, color: u8, level: u8) -> u32 {
@@ -221,7 +202,7 @@ impl Circuit {
                         self.cells.set(at, Slot::Wire(to));
                         stack.push(at);
                     }
-                    Slot::Driver(_) | Slot::Sink(_) => {
+                    Slot::Driver(_) | Slot::Sink(_) | Slot::Port(_) => {
                         relink.push(at);
                     }
                     _ => {}
@@ -265,17 +246,19 @@ impl Circuit {
                 }
                 self.mark_sink(s);
             }
+            Slot::Port(p) => self.relink_port(p),
         }
     }
 
     /// 从 `to` 这一格看过去，`at` 能不能给信号。元件只从正面给。
-    fn source_at(&self, at: Cell, to: Cell) -> u32 {
+    pub(crate) fn source_at(&self, at: Cell, to: Cell) -> u32 {
         match self.cells.get(at) {
             Slot::Wire(n) => net_ref(n),
             Slot::Driver(d) => match self.drivers.part[d as usize] {
                 Part::Gate { dir, .. } if dir.from(at) != to => NONE,
                 _ => driver_ref(d),
             },
+            Slot::Port(p) => self.port_source(p, to),
             _ => NONE,
         }
     }

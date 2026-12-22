@@ -2,9 +2,11 @@
 //!
 //! 小端。顺序只由坐标决定，与摆放先后和内部编号无关，所以同一状态的字节唯一。
 
+use crate::cells::Slot;
+use crate::port::OPEN;
 use crate::{Cell, Circuit, Dir, Edit, Op, Part, Pending, MAX_DELAY, MAX_LEVEL};
 
-const VERSION: u8 = 1;
+const VERSION: u8 = 2;
 
 struct Input<'a>(&'a [u8]);
 
@@ -27,6 +29,21 @@ impl Input<'_> {
             v if v <= MAX_LEVEL => Ok(v),
             v => Err(format!("信号强度越界：{v}")),
         }
+    }
+
+    /// 端口六个输出面与六个输入面的强度，只有输入面可以是“没接”。
+    fn port_levels(&mut self, ins: u8) -> Result<[[u8; 6]; 2], String> {
+        let mut out = [[0; 6]; 2];
+        for (side, levels) in out.iter_mut().enumerate() {
+            for (f, level) in levels.iter_mut().enumerate() {
+                *level = self.u8()?;
+                let open = side == 1 && ins & (1 << f) != 0 && *level == OPEN;
+                if *level > MAX_LEVEL && !open {
+                    return Err(format!("端口强度越界：{level}"));
+                }
+            }
+        }
+        Ok(out)
     }
 
     fn u32(&mut self) -> Result<u32, String> {
@@ -64,6 +81,13 @@ impl Circuit {
                 Part::Wire { color } => out.extend([0, color]),
                 Part::Source => out.extend([1, self.level(cell)]),
                 Part::Sink => out.extend([2, self.level(cell)]),
+                Part::Port { outs, ins } => {
+                    let Slot::Port(p) = self.cells.get(cell) else {
+                        unreachable!("端口件必在端口格上")
+                    };
+                    out.extend([4, outs, ins]);
+                    out.extend(self.port_levels(p).as_flattened());
+                }
                 Part::Gate { op, dir, delay } => {
                     let d = self.driver_at(cell).map_or(0, |d| d as usize);
                     let (level, goal) = (self.level(cell), self.drivers.goal[d]);
@@ -95,7 +119,8 @@ impl Circuit {
     pub fn load(bytes: &[u8]) -> Result<Self, String> {
         let mut r = Input(bytes);
         let version = r.u8()?;
-        if version != VERSION {
+        // 第 1 版没有端口，其余相同。
+        if !(1..=VERSION).contains(&version) {
             return Err(format!("不支持的信号电路存档版本 {version}"));
         }
         let mut me = Self {
@@ -106,6 +131,7 @@ impl Circuit {
             return Err("信号电路的步数超出范围".into());
         }
         let mut levels: Vec<(Cell, u8, u8)> = Vec::new();
+        let mut ports: Vec<(Cell, [[u8; 6]; 2])> = Vec::new();
         for _ in 0..r.u32()? {
             let cell = r.cell()?;
             let part = match r.u8()? {
@@ -126,6 +152,11 @@ impl Circuit {
                     levels.push((cell, r.level()?, r.level()?));
                     let (op, dir) = (*op, *dir);
                     Part::Gate { op, dir, delay }
+                }
+                4 => {
+                    let (outs, ins) = (r.u8()?, r.u8()?);
+                    ports.push((cell, r.port_levels(ins)?));
+                    Part::Port { outs, ins }
                 }
                 kind => return Err(format!("未知的信号件种类 {kind}")),
             };
@@ -148,8 +179,13 @@ impl Circuit {
             if let Some(d) = me.driver_at(cell) {
                 me.drive(d, level);
                 me.drivers.goal[d as usize] = goal;
-            } else if let crate::cells::Slot::Sink(s) = me.cells.get(cell) {
+            } else if let Slot::Sink(s) = me.cells.get(cell) {
                 me.sinks.level[s as usize] = level;
+            }
+        }
+        for (cell, levels) in ports {
+            if let Slot::Port(p) = me.cells.get(cell) {
+                me.restore_port(p, levels);
             }
         }
         me.wheel = vec![Vec::new(); MAX_DELAY as usize + 1];

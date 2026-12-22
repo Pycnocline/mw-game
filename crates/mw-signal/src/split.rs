@@ -115,7 +115,12 @@ impl Circuit {
                 }
                 for f in 0..FACES.len() {
                     let at = next(c, f);
-                    if to != net && matches!(self.cells.get(at), Slot::Driver(_) | Slot::Sink(_)) {
+                    if to != net
+                        && matches!(
+                            self.cells.get(at),
+                            Slot::Driver(_) | Slot::Sink(_) | Slot::Port(_)
+                        )
+                    {
                         relink.push(at);
                     }
                 }

@@ -114,10 +114,12 @@ impl Circuit {
         }
         self.evaluated = n;
         self.changes.clear();
+        self.port_changes.clear();
         if self.sink_order.len() != self.sinks.cell.len() {
             self.sink_order = (0..self.sinks.cell.len() as u32).collect();
-            let cells = &self.sinks.cell;
-            self.sink_order.sort_unstable_by_key(|&s| cells[s as usize]);
+            let (cells, faces) = (&self.sinks.cell, &self.sinks.face);
+            self.sink_order
+                .sort_unstable_by_key(|&s| (cells[s as usize], faces[s as usize]));
         }
         let order = std::mem::take(&mut self.sink_order);
         for &s in &order {

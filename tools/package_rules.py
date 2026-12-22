@@ -56,7 +56,7 @@ TEST_ONLY = {
     "mw-desktop": {"mw-rehearsal"},
     "mw-endgame": {"mw-content", "serde_json"},
     "mw-factory-host": {"mw-content", "mw-mod-research"},
-    "mw-headless": {"mw-factory-host", "mw-logistics", "mw-signal", "mw-zone"},
+    "mw-headless": {"mw-circuit", "mw-factory-host", "mw-logistics", "mw-signal", "mw-zone"},
     "mw-lab-framegen": {"egui", "glam", "mw-scene", "png"},
     "mw-machine": {"mw-industry"},
     "mw-machine-ui": {"mw-power", "mw-sandbox"},

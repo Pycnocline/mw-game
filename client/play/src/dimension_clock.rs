@@ -53,6 +53,9 @@ impl VoxelGame {
         let (registry, player, bindings) = (&self.registry, &self.player, &self.bindings);
         for (_, inst) in self.dims.parked_mut() {
             catch_up(inst, target, budget, |inst, ms| {
+                // 与活动维度一样，电路先走，机器和漏斗再读它。
+                let to = inst.simulation.now_ms() + ms;
+                inst.circuit.advance_parked(&mut inst.simulation, to);
                 let mut times = StepTimes::default();
                 let mut notices = Vec::new();
                 let mut frame = Frame {
@@ -87,8 +90,6 @@ impl VoxelGame {
                     runs_when_parked,
                 );
             });
-            let now = inst.simulation.now_ms();
-            inst.circuit.advance_parked(now);
         }
     }
 
@@ -120,7 +121,8 @@ fn catch_up(
         if now >= target || budget.is_some_and(|b| slices >= b) {
             return;
         }
-        run(inst, (target - now).min(CATCH_UP_SLICE_MS));
+        let slice = inst.circuit.parked_slice_ms(CATCH_UP_SLICE_MS);
+        run(inst, (target - now).min(slice));
         slices += 1;
     }
 }

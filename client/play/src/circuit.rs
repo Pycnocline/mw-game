@@ -1,11 +1,14 @@
 //! 信号电路的单机接线：右键电路方块，把世界的方块变化报给电路，再写回外观。规则在 `mw-circuit`。
 //!
+//! 贴在机器、箱子上的信号件与开关件由工厂线推进，两边在每次推进电路时交换一次。
 //! 联机时整套电路在服务端运行，本端只看到换过的方块。停放的维度照常运算，见 `dimension_clock`。
 
 use crate::game::VoxelGame;
+use crate::host::Host;
 use crate::saving::Saving;
 use crate::survival::Survival;
-use mw_circuit::{Cell, Piece, Pieces, Site};
+use mw_circuit::{Cell, Output, Piece, Pieces, Site};
+use mw_mod_containers::hopper::HOPPER_PERIOD_MS;
 use mw_save::StateStore;
 use mw_stream::ChunkStreamer;
 use mw_world::{BlockAccess, BlockPos, Registry, WorldEvent, CHUNK_SIZE};
@@ -16,6 +19,9 @@ use std::sync::Arc;
 pub(crate) struct Circuits {
     site: Site,
     pieces: Arc<Pieces>,
+    /// 已经和工厂线对上现状。
+    #[cfg(feature = "factory")]
+    joined: bool,
 }
 
 fn cell(p: BlockPos) -> Cell {
@@ -41,6 +47,8 @@ impl Circuits {
                 Site::new()
             }),
             pieces: Arc::new(Pieces::of_registry(registry)),
+            #[cfg(feature = "factory")]
+            joined: false,
         }
     }
 
@@ -90,19 +98,89 @@ impl Circuits {
     }
 
     /// 停放的维度：只运算，外观等玩家回来再换，免得攒下没人处理的世界事件。
-    pub(crate) fn advance_parked(&mut self, now_ms: u64) {
-        self.site.advance_unseen(now_ms);
+    pub(crate) fn advance_parked(&mut self, simulation: &mut Host, now_ms: u64) {
+        self.hear_factory(simulation);
+        let out = self.site.advance_unseen(now_ms);
+        self.tell_factory(simulation, &out);
+        self.tell_hoppers(simulation);
     }
+
+    /// 停放的维度一次最多推进多久。接了机器时两边每一拍都要交换。
+    pub(crate) fn parked_slice_ms(&self, longest: u64) -> u64 {
+        if self.site.has_ports() {
+            longest.min(mw_circuit::LINK_MS)
+        } else if self.site.has_receivers() {
+            // 漏斗的停机记录随一次推进的时长增长，分短些省内存。
+            longest.min(5 * HOPPER_PERIOD_MS)
+        } else {
+            longest
+        }
+    }
+
+    /// 告诉漏斗在这次推进越过的各个搬运时刻有没有被停住。
+    fn tell_hoppers(&self, simulation: &mut Host) {
+        let mut held = self.site.held_every(HOPPER_PERIOD_MS);
+        held.retain(|(_, cells)| !cells.is_empty());
+        if held.is_empty() && simulation.state().base.hopper_stops.is_empty() {
+            return;
+        }
+        if let Some(state) = simulation.edit(crate::base_state::FURNACES_ID) {
+            state.base.hopper_stops = held.into_iter().collect();
+        }
+    }
+
+    /// 收下工厂那边的变化。要在推进电路之前调用。
+    #[cfg(feature = "factory")]
+    fn hear_factory(&mut self, simulation: &mut Host) {
+        // 工厂按拍推进，可能落后世界不到一拍，对时要用它自己停在的时刻。
+        let now = simulation.now_ms() - simulation.state().beat.owed_ms();
+        let factory = simulation.state().factory.as_ref();
+        if !factory.is_some_and(|f| !self.joined || f.has_circuit_links()) {
+            return;
+        }
+        let state = simulation.edit(mw_mod_machine::MACHINE_ID);
+        let Some(factory) = state.and_then(|s| s.factory.as_mut()) else {
+            return;
+        };
+        if self.joined {
+            factory.take_circuit_links().apply(&mut self.site);
+        } else {
+            factory.join_circuit(&mut self.site, now);
+            self.joined = true;
+        }
+    }
+
+    /// 把电路在开关件那几面的读数交给工厂。
+    #[cfg(feature = "factory")]
+    fn tell_factory(&self, simulation: &mut Host, out: &Output) {
+        if out.ports.is_empty() {
+            return;
+        }
+        let state = simulation.edit(mw_mod_machine::MACHINE_ID);
+        if let Some(factory) = state.and_then(|s| s.factory.as_mut()) {
+            factory.feed_circuit(&out.ports);
+        }
+    }
+
+    #[cfg(not(feature = "factory"))]
+    fn hear_factory(&mut self, _: &mut Host) {}
+
+    #[cfg(not(feature = "factory"))]
+    fn tell_factory(&self, _: &mut Host, _: &Output) {}
 
     /// 推进到 `now_ms`，把外观写回世界。
     pub(crate) fn advance(
         &mut self,
-        streamer: &mut ChunkStreamer,
+        (streamer, simulation): (&mut ChunkStreamer, &mut Host),
         registry: &Registry,
         feet: &[Cell],
         now_ms: u64,
     ) {
-        for (at, piece) in self.site.advance(now_ms, feet).writes {
+        self.hear_factory(simulation);
+        let out = self.site.advance(now_ms, feet);
+        self.tell_factory(simulation, &out);
+        self.tell_hoppers(simulation);
+        for (at, piece) in out.writes {
             let pos = BlockPos::new(at[0], at[1], at[2]);
             let Some(id) = self.pieces.id(piece) else {
                 continue;
@@ -154,7 +232,7 @@ impl VoxelGame {
         let feet = self.player.body.pos.to_array().map(|v| v.floor() as i32);
         let dim = &mut self.dim;
         dim.circuit.note(dim.streamer.world(), events);
-        dim.circuit
-            .advance(&mut dim.streamer, &self.registry, &[feet], now_ms);
+        let world = (&mut dim.streamer, &mut dim.simulation);
+        dim.circuit.advance(world, &self.registry, &[feet], now_ms);
     }
 }

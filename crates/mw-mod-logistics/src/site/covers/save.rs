@@ -2,9 +2,11 @@
 //!
 //! 行格式 `x y z 面 种类 参数…`：
 //! `push 级别 方向 键,键`、`meter 方向 模式 件数 键`、`pump 级别 方向`、
-//! `signal 来源 强度`、`switch 阈值`，方向是 `push` 或 `pull`。拍点不存档，读档后从下一个
+//! `signal 来源 强度`、`switch 阈值 读数…`，方向是 `push` 或 `pull`。拍点不存档，读档后从下一个
 //! 250 毫秒边界重新起拍，结果只取决于游戏时间。
+//! 开关件的读数是它从信号电路得到的：`=强度` 为现在的，`时刻:强度` 从那时起生效，`-` 是没接线。
 
+use super::link::Heard;
 use super::{CoverCfg, Covers, MeterMode, SignalSource};
 use mw_world::BlockPos;
 use std::collections::BTreeMap;
@@ -57,7 +59,9 @@ impl Covers {
                     let level = signals.levels.get(&(p, face)).copied().unwrap_or(0);
                     format!("signal {what} {level}")
                 }
-                CoverCfg::Switch(need) => format!("switch {need}"),
+                CoverCfg::Switch(need) => {
+                    format!("switch {need}{}", heard_text(&signals.heard((p, face))))
+                }
             };
             out.push_str(&format!("{} {} {} {face} {body}\n", p.x, p.y, p.z));
         }
@@ -73,12 +77,14 @@ impl Covers {
         let text = std::str::from_utf8(bytes).map_err(|_| "面件存档不是文本".to_owned())?;
         let mut map = BTreeMap::new();
         let mut levels = BTreeMap::new();
+        let mut heard = Vec::new();
         for line in text.lines().filter(|l| !l.is_empty()) {
-            let (key, cfg, level) =
+            let (key, cfg, level, wire) =
                 parse_line(line, &id_of).ok_or_else(|| format!("面件存档行读不出：{line}"))?;
             if let Some(level) = level {
                 levels.insert(key, level);
             }
+            heard.push((key, wire));
             map.insert(key, cfg);
         }
         let old: Vec<_> = self.cfg.keys().copied().collect();
@@ -91,11 +97,41 @@ impl Covers {
             self.pending.key(key);
         }
         self.signals_mut().replace(levels);
+        self.signals_mut().set_heard(heard);
         Ok(())
     }
 }
 
-type Line = ((BlockPos, u8), CoverCfg, Option<u8>);
+type Line = ((BlockPos, u8), CoverCfg, Option<u8>, Heard);
+
+fn heard_text(heard: &Heard) -> String {
+    let mut out = String::new();
+    if let Some(v) = heard.now {
+        out.push_str(&format!(" ={v}"));
+    }
+    for (at, level) in &heard.mail {
+        let level = level.map_or("-".to_owned(), |v| v.to_string());
+        out.push_str(&format!(" {at}:{level}"));
+    }
+    out
+}
+
+fn parse_heard<'a>(words: impl Iterator<Item = &'a str>) -> Option<Heard> {
+    let mut heard = Heard::default();
+    for w in words {
+        if let Some(v) = w.strip_prefix('=') {
+            heard.now = Some(v.parse().ok()?);
+        } else {
+            let (at, level) = w.split_once(':')?;
+            let level = match level {
+                "-" => None,
+                v => Some(v.parse().ok()?),
+            };
+            heard.mail.push((at.parse().ok()?, level));
+        }
+    }
+    Some(heard)
+}
 
 fn parse_line(line: &str, id_of: &impl Fn(&str) -> Option<u32>) -> Option<Line> {
     let mut f = line.split(' ');
@@ -104,6 +140,7 @@ fn parse_line(line: &str, id_of: &impl Fn(&str) -> Option<u32>) -> Option<Line> 
     let pos = BlockPos::new(coord()?, coord()?, coord()?);
     let face: u8 = next()?.parse().ok()?;
     let mut level = None;
+    let mut heard = Heard::default();
     let cfg = match next()? {
         "push" => {
             let tier = next()?.parse().ok()?;
@@ -146,9 +183,13 @@ fn parse_line(line: &str, id_of: &impl Fn(&str) -> Option<u32>) -> Option<Line> 
             level = Some(next()?.parse().ok()?);
             CoverCfg::Signal(what)
         }
-        "switch" => CoverCfg::Switch(next()?.parse().ok()?),
+        "switch" => {
+            let need = next()?.parse().ok()?;
+            heard = parse_heard(f)?;
+            CoverCfg::Switch(need)
+        }
         _ => return None,
     };
     Covers::check(face, &cfg).ok()?;
-    Some(((pos, face), cfg, level))
+    Some(((pos, face), cfg, level, heard))
 }

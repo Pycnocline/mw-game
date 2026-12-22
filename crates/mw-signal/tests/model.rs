@@ -25,13 +25,17 @@ impl Rng {
     }
 
     fn part(&mut self) -> Option<Part> {
-        Some(match self.below(12) {
+        Some(match self.below(14) {
             0 | 1 => return None,
             2..=5 => Part::Wire {
                 color: self.below(2) as u8,
             },
             6 => Part::Source,
             7 => Part::Sink,
+            12 | 13 => Part::Port {
+                outs: self.below(64) as u8,
+                ins: self.below(64) as u8,
+            },
             _ => Part::Gate {
                 op: Op::ALL[self.below(7) as usize],
                 dir: Dir::ALL[self.below(4) as usize],
@@ -106,6 +110,14 @@ fn run(seed: u64, side: u64, steps: u32, edits: u64) {
                 model.out.insert(c, level);
             }
         }
+        let ports: Vec<_> = model.port_out.keys().copied().collect();
+        for (c, f) in ports {
+            if rng.below(4) == 0 {
+                let level = rng.below(16) as u8;
+                assert!(real.set_port(c, f, level));
+                model.port_out.insert((c, f), level);
+            }
+        }
         // 活动记录不进存档：读档后宿主本来就要重画。
         let reloaded = rng.below(9) == 0;
         if reloaded {
@@ -118,11 +130,19 @@ fn run(seed: u64, side: u64, steps: u32, edits: u64) {
             model.step(),
             "种子 {seed} 第 {step} 步变化清单"
         );
+        assert_eq!(
+            real.port_changes(),
+            model.port_changes,
+            "种子 {seed} 第 {step} 步端口变化"
+        );
+        for (&(c, f), &v) in &model.port_in {
+            assert_eq!(real.port_input(c, f), v);
+        }
         // 没被改过、强度变了的件必须出现在活动记录里。
         let seen: BTreeSet<Cell> = real.take_activity().iter().map(|a| a.cell).collect();
         for (c, p) in &model.parts {
             let moved = edited_before.get(c).is_some_and(|&v| v != model.level(*c));
-            let wire = matches!(p, Part::Wire { .. });
+            let wire = matches!(p, Part::Wire { .. } | Part::Port { .. });
             if moved && !wire && !reloaded && !batch.iter().any(|b| b.0 == *c) {
                 assert!(seen.contains(c), "种子 {seed} 第 {step} 步漏报 {c:?}");
             }

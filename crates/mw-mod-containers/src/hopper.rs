@@ -73,7 +73,7 @@ pub trait HopperWorld {
     fn set_slots(&mut self, pos: [i32; 3], slots: Vec<Option<ItemStack>>);
     /// 放在 `hopper` 处的漏斗能否存取 `target` 处的容器（按容器锁判断）。
     fn allows(&self, hopper: [i32; 3], target: [i32; 3]) -> bool;
-    /// 漏斗是否被信号停住。信号电路接入前一律不停。
+    /// 漏斗是否被信号停住，默认不停。
     fn halted(&self, _hopper: [i32; 3]) -> bool {
         false
     }

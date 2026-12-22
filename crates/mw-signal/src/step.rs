@@ -1,5 +1,6 @@
 //! 推进一步：先落实到期输出，再定网的强度，然后算元件，最后报受控端的变化。
 
+use crate::port::WHOLE;
 use crate::{driver_ref, net_ref, Change, Circuit, Pending, Readers, MAX_DELAY, NONE};
 
 /// 时间轮格数，大于最长延时。
@@ -150,6 +151,7 @@ impl Circuit {
 
     fn report(&mut self) {
         self.changes.clear();
+        self.port_changes.clear();
         let mut dirty = std::mem::take(&mut self.dirty_sinks);
         for s in dirty.drain(..) {
             self.sinks.marked[s as usize] = false;
@@ -157,11 +159,15 @@ impl Circuit {
         }
         self.dirty_sinks = dirty;
         self.changes.sort_unstable();
+        self.port_changes.sort_unstable();
     }
 
     pub(crate) fn report_sink(&mut self, i: usize) {
         if !self.sinks.used[i] {
             return;
+        }
+        if self.sinks.face[i] != WHOLE {
+            return self.report_port(i);
         }
         let levels = self.sinks.input[i].map(|r| self.value[r as usize]);
         let new = levels.into_iter().fold(0, u8::max);

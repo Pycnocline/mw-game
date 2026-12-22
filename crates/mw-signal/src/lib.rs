@@ -16,6 +16,7 @@
 mod activity;
 mod cells;
 mod part;
+mod port;
 mod save;
 mod split;
 mod step;
@@ -23,7 +24,9 @@ mod sweep;
 mod topology;
 
 pub use activity::Activity;
+pub use cells::FACES;
 pub use part::{Dir, Op, Part, MAX_DELAY};
+pub use port::PortChange;
 
 use cells::Cells;
 use std::collections::HashMap;
@@ -134,6 +137,8 @@ pub(crate) struct Sinks {
     pub level: Vec<u8>,
     pub input: Vec<[u32; 6]>,
     pub used: Vec<bool>,
+    /// 只看这一面的端口输入，[`port::WHOLE`] 是普通受控端。
+    pub face: Vec<u8>,
     pub marked: Vec<bool>,
     pub flips: Vec<u8>,
     /// 上次取活动记录时算不算频繁。
@@ -162,6 +167,8 @@ pub struct Circuit {
     pub(crate) touched: Vec<u32>,
     pub(crate) drivers: Drivers,
     pub(crate) sinks: Sinks,
+    pub(crate) ports: port::Ports,
+    pub(crate) port_changes: Vec<PortChange>,
     pub(crate) dirty: Vec<u32>,
     pub(crate) dirty_sinks: Vec<u32>,
     /// 受控端按坐标的先后，全算时照它走一遍就不必排序。摆放受控端后清空，用时重建。
@@ -239,13 +246,14 @@ impl Circuit {
         true
     }
 
-    /// `cell` 当前的强度：信号线是网的强度，元件和信号源是输出，受控端是输入，空格是 0。
+    /// `cell` 当前的强度：信号线是网的强度，元件和信号源是输出，受控端是输入，端口是最强的输入，空格是 0。
     pub fn level(&self, cell: Cell) -> u8 {
         match self.cells.get(cell) {
             cells::Slot::Empty => 0,
             cells::Slot::Wire(n) => self.value[net_ref(n) as usize],
             cells::Slot::Driver(d) => self.value[driver_ref(d) as usize],
             cells::Slot::Sink(s) => self.sinks.level[s as usize],
+            cells::Slot::Port(p) => self.strongest_input(p),
         }
     }
 

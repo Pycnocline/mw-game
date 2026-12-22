@@ -115,4 +115,12 @@ pub enum Part {
     },
     /// 受控端，读六个面里最强的信号。
     Sink,
+    /// 端口：每个面单独进出，给机器和封装好的电路用。面序见 [`crate::FACES`]，掩码的第 n 位对应第 n 面。
+    /// 输出由宿主用 [`crate::Circuit::set_port`] 设置，输入的变化见 [`crate::Circuit::port_changes`]。
+    Port {
+        /// 往外送信号的面。
+        outs: u8,
+        /// 读外面信号的面。
+        ins: u8,
+    },
 }

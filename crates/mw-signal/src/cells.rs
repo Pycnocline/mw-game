@@ -7,8 +7,8 @@ use std::hash::{BuildHasherDefault, Hasher};
 const SIDE: usize = 16;
 const VOLUME: usize = SIDE * SIDE * SIDE;
 
-/// 六个面的步进。
-pub(crate) const FACES: [Cell; 6] = [
+/// 六个面的步进，也是 [`crate::Part::Port`] 的面序。
+pub const FACES: [Cell; 6] = [
     [1, 0, 0],
     [-1, 0, 0],
     [0, 1, 0],
@@ -39,24 +39,27 @@ pub(crate) enum Slot {
     Wire(u32),
     Driver(u32),
     Sink(u32),
+    Port(u32),
 }
 
 impl Slot {
     fn pack(self) -> u32 {
         match self {
             Self::Empty => 0,
-            Self::Wire(i) => (i << 2) | 1,
-            Self::Driver(i) => (i << 2) | 2,
-            Self::Sink(i) => (i << 2) | 3,
+            Self::Wire(i) => (i << 3) | 1,
+            Self::Driver(i) => (i << 3) | 2,
+            Self::Sink(i) => (i << 3) | 3,
+            Self::Port(i) => (i << 3) | 4,
         }
     }
 
     fn unpack(v: u32) -> Self {
-        match v & 3 {
+        match v & 7 {
             0 => Self::Empty,
-            1 => Self::Wire(v >> 2),
-            2 => Self::Driver(v >> 2),
-            _ => Self::Sink(v >> 2),
+            1 => Self::Wire(v >> 3),
+            2 => Self::Driver(v >> 3),
+            3 => Self::Sink(v >> 3),
+            _ => Self::Port(v >> 3),
         }
     }
 }

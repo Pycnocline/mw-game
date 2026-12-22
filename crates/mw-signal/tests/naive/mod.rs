@@ -1,6 +1,6 @@
 //! 朴素参考模型：不缓存网，每步从头沿线搜索。规则按设计文档独立写成。
 
-use mw_signal::{Cell, Change, Part};
+use mw_signal::{Cell, Change, Part, PortChange};
 use std::collections::{BTreeMap, BTreeSet};
 
 const FACES: [Cell; 6] = [
@@ -23,6 +23,10 @@ pub struct Model {
     pub out: BTreeMap<Cell, u8>,
     goal: BTreeMap<Cell, u8>,
     sink: BTreeMap<Cell, u8>,
+    /// 端口各面的输出与输入。
+    pub port_out: BTreeMap<(Cell, u8), u8>,
+    pub port_in: BTreeMap<(Cell, u8), Option<u8>>,
+    pub port_changes: Vec<PortChange>,
     queue: Vec<(u64, Cell, u8)>,
     now: u64,
 }
@@ -40,11 +44,23 @@ impl Model {
             m.remove(&c);
         }
         self.parts.remove(&c);
+        self.port_out.retain(|k, _| k.0 != c);
+        self.port_in.retain(|k, _| k.0 != c);
         let Some(part) = part else { return };
         self.parts.insert(c, part);
         match part {
             Part::Sink => drop(self.sink.insert(c, 0)),
             Part::Wire { .. } => {}
+            Part::Port { outs, ins } => {
+                for f in 0..6 {
+                    if outs & (1 << f) != 0 {
+                        self.port_out.insert((c, f), 0);
+                    }
+                    if ins & (1 << f) != 0 {
+                        self.port_in.insert((c, f), None);
+                    }
+                }
+            }
             _ => {
                 self.out.insert(c, level);
                 self.goal.insert(c, level);
@@ -77,6 +93,11 @@ impl Model {
         match self.parts.get(&at) {
             Some(Part::Source) => self.out[&at],
             Some(Part::Gate { dir, .. }) if dir.from(at) == to => self.out[&at],
+            Some(Part::Port { .. }) => {
+                let face = (0..6).find(|&f| add(at, FACES[f as usize]) == to);
+                let level = face.and_then(|f| self.port_out.get(&(at, f)));
+                level.copied().unwrap_or(0)
+            }
             _ => 0,
         }
     }
@@ -85,6 +106,18 @@ impl Model {
         match self.parts.get(&at) {
             Some(Part::Wire { .. }) => self.net(at),
             _ => self.given(at, to),
+        }
+    }
+
+    /// `at` 能不能给 `to` 信号，不管现在有没有。
+    fn gives(&self, at: Cell, to: Cell) -> bool {
+        match self.parts.get(&at) {
+            Some(Part::Wire { .. } | Part::Source) => true,
+            Some(Part::Gate { dir, .. }) => dir.from(at) == to,
+            Some(Part::Port { outs, .. }) => {
+                (0..6).any(|f| outs & (1 << f) != 0 && add(at, FACES[f as usize]) == to)
+            }
+            _ => false,
         }
     }
 
@@ -118,6 +151,22 @@ impl Model {
                 _ => {}
             }
         }
+        self.port_changes.clear();
+        for (&(cell, face), &old) in &self.port_in {
+            let at = add(cell, FACES[usize::from(face)]);
+            let new = self.gives(at, cell).then(|| self.seen_from(at, cell));
+            if old != new {
+                self.port_changes.push(PortChange {
+                    cell,
+                    face,
+                    old,
+                    new,
+                });
+            }
+        }
+        for c in &self.port_changes {
+            self.port_in.insert((c.cell, c.face), c.new);
+        }
         for c in &changes {
             self.sink.insert(c.cell, c.new);
         }
@@ -130,6 +179,10 @@ impl Model {
             None => 0,
             Some(Part::Wire { .. }) => self.net(c),
             Some(Part::Sink) => self.sink[&c],
+            Some(Part::Port { .. }) => {
+                let ins = self.port_in.range((c, 0)..(c, 6));
+                ins.filter_map(|(_, v)| *v).max().unwrap_or(0)
+            }
             Some(_) => self.out[&c],
         }
     }

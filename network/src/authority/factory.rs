@@ -167,6 +167,7 @@ pub(super) mod chest_source;
 mod chunks;
 mod clock;
 mod domain;
+pub(super) mod link;
 mod open;
 mod rehearsal;
 mod replayed_returns;
@@ -185,6 +186,8 @@ mod cutter_tests;
 mod domain_tests;
 #[cfg(test)]
 mod exec_tests;
+#[cfg(test)]
+mod link_tests;
 #[cfg(test)]
 mod locked_tank_tests;
 #[cfg(test)]
@@ -213,6 +216,5 @@ mod tank_tests;
 mod tests;
 #[cfg(test)]
 mod vacuum_tests;
-
 #[cfg(test)]
 mod vacuum_use_tests;

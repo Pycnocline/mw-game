@@ -8,6 +8,7 @@ use anyhow::{Context, Result};
 use mw_mod_containers::hopper::{hopper_stage, HOPPER_PERIOD_MS, HOPPER_SLOTS};
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{ChunkPos, LocalPos, CHUNK_SIZE};
+use std::collections::BTreeMap;
 
 /// 漏斗搬运在日志里的写者编号。
 const HOPPER_WRITER: u64 = crate::authority::writers::HOPPER;
@@ -34,6 +35,7 @@ impl AuthorityState {
         if hoppers.is_empty() {
             return Ok(());
         }
+        let stops: BTreeMap<_, _> = self.circuit.held_every(HOPPER_PERIOD_MS);
         for k in done.max(slot.saturating_sub(MAX_CATCH_UP)) + 1..=slot {
             let at = k * HOPPER_PERIOD_MS;
             for &[x, y, z] in &hoppers {
@@ -65,7 +67,7 @@ impl AuthorityState {
                     let id = snap.chunks.get(&chunk)?.get(local);
                     names.get(id.0 as usize).map(String::as_str)
                 },
-                |_| false,
+                |pos| stops.get(&at).is_some_and(|s| s.contains(&pos)),
             );
             let Some(part) = self.chest_part(&stage) else {
                 continue;

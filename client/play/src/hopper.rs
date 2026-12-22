@@ -5,13 +5,19 @@ use crate::base_state::BaseState;
 use mw_items::ItemStack;
 use mw_mod_containers::hopper::{port, spout, step_hoppers, HopperWorld, Port, HOPPER_PERIOD_MS};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, World, WorldEvent};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// 单机的容器视图，漏斗和库网的导入导出口共用。
 pub(crate) struct Local<'a> {
     pub(crate) base: &'a mut BaseState,
     pub(crate) world: &'a World,
     pub(crate) registry: &'a dyn BlockRegistry,
+    /// 正在搬运的时刻，不是漏斗在用时为 0。
+    pub(crate) at_ms: u64,
 }
+
+/// 各搬运时刻（游戏毫秒）被信号停住的漏斗，没有停住的时刻不记。
+pub(crate) type Stops = BTreeMap<u64, BTreeSet<[i32; 3]>>;
 
 fn block_pos([x, y, z]: [i32; 3]) -> BlockPos {
     BlockPos::new(x, y, z)
@@ -74,6 +80,11 @@ impl HopperWorld for Local<'_> {
         let owner = locks.get(hopper).map_or(0, |a| a.owner());
         locks.allows(target, owner)
     }
+
+    fn halted(&self, hopper: [i32; 3]) -> bool {
+        let stops = self.base.hopper_stops.get(&self.at_ms);
+        stops.is_some_and(|s| s.contains(&hopper))
+    }
 }
 
 /// 新放下的漏斗立刻建出空容器，没开过窗口也能吸料。
@@ -125,6 +136,7 @@ pub(crate) fn advance(
                 base: &mut *base,
                 world,
                 registry,
+                at_ms: at,
             };
             changed |= step_hoppers(&mut local, &hoppers, &items);
         }

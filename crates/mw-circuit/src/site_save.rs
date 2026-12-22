@@ -1,13 +1,14 @@
 //! [`Site`] 的存档字节。方块外观不存，载入区块时从世界读。
 
 use crate::site::{Site, BUTTON_STEPS, STEP_MS};
+use crate::site_port::Links;
 use mw_save::{Reader, Writer};
 use mw_signal::{Cell, Circuit};
 use mw_world::BlockPos;
 
 /// 存档域名，每个维度一份。没有电路的维度不写。
 pub const DOMAIN: &str = "signal-circuit";
-const VERSION: u8 = 1;
+const VERSION: u8 = 2;
 
 fn put_cells<'a>(w: &mut Writer, cells: impl ExactSizeIterator<Item = &'a Cell>) {
     w.u32(cells.len() as u32);
@@ -44,14 +45,16 @@ impl Site {
             .collect();
         put_cells(&mut w, doors.iter());
         w.bytes(&self.circuit.save());
+        self.links.save(&mut w);
         Some(w.finish())
     }
 
     /// 读回状态。方块外观等 [`Site::load_chunk`] 报告后才知道。
     pub fn load(bytes: &[u8]) -> Result<Self, String> {
         let mut r = Reader::new(bytes);
-        match r.u8()? {
-            VERSION => {}
+        let version = r.u8()?;
+        match version {
+            1..=VERSION => {}
             v => return Err(format!("不支持的信号电路版本 {v}")),
         }
         let mut site = Self::new();
@@ -72,6 +75,10 @@ impl Site {
         site.stood = cells(&mut r)?;
         site.doors = cells(&mut r)?;
         site.circuit = Circuit::load(r.bytes()?)?;
+        // 第 1 版没有端口。
+        if version > 1 {
+            site.links = Links::load(&mut r)?;
+        }
         if !r.is_empty() {
             return Err("信号电路存档有多余字节".into());
         }

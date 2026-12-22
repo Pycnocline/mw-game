@@ -4,7 +4,7 @@
 //! 重新找两端、把运行集挂到工厂时钟上。物品与液体只在两个存储之间一手交一手，接收方放不下的
 //! 退回来源，没有在途状态，所以重建不会丢货。
 //!
-//! 分工：`items` 推送与定量，`pump` 泵，`signal` 信号与开关，`save` 存档，`cfg` 设置类型。
+//! 分工：`items` 推送与定量，`link` 与信号电路交换，`pump` 泵，`signal` 信号与开关，`save` 存档，`cfg` 设置类型。
 
 use super::containers::ChestAccess;
 use super::tanks::Tanks;
@@ -18,6 +18,7 @@ use std::sync::Arc;
 mod cfg;
 mod dirty;
 mod items;
+mod link;
 mod meter;
 mod pump;
 mod save;
@@ -25,6 +26,7 @@ mod signal;
 
 use cfg::STEP;
 pub use cfg::{CoverCfg, CoverError, SignalSource, FACES, WHITELIST_MAX};
+pub use link::{CoverLinks, FaceKey};
 pub use meter::METER_INTERVAL_MS;
 pub use mw_logistics::logistics_machine_covers::MeterMode;
 
@@ -87,8 +89,13 @@ impl Covers {
     /// 在 `pos` 的 `face` 面贴上（或换掉）一个件。
     pub fn set(&mut self, pos: BlockPos, face: u8, cfg: CoverCfg) -> Result<(), CoverError> {
         Self::check(face, &cfg)?;
+        let switch = matches!(cfg, CoverCfg::Switch(_));
         if self.cfg.insert((pos, face), cfg.clone()) != Some(cfg) {
+            if !switch {
+                self.signals_mut().unhear((pos, face));
+            }
             self.signals_mut().forget((pos, face));
+            self.note_link(pos);
         }
         *self.faces.entry(pos).or_default() |= 1 << face;
         self.pending.key((pos, face));
@@ -101,6 +108,8 @@ impl Covers {
         if old.is_some() {
             self.drop_face(pos, face);
             self.signals_mut().forget((pos, face));
+            self.signals_mut().unhear((pos, face));
+            self.note_link(pos);
             self.pending.key((pos, face));
         }
         old

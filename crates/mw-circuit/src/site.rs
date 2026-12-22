@@ -7,6 +7,8 @@
 //! 推进只发生在 [`STEP_MS`] 的整数倍时刻，与宿主多久调用一次无关。
 
 use crate::piece::{Piece, Switch};
+use crate::site_hold::Trace;
+use crate::site_port::{Links, PortInput};
 use mw_signal::{Cell, Change, Circuit};
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 
@@ -27,6 +29,8 @@ pub struct Output {
     /// 受控方块（[`crate::RECEIVERS`]）的输入变化，按发生先后，同一步内按坐标升序。
     /// `old` 为 0 而 `new` 大于 0 就是刚收到信号。
     pub signals: Vec<Change>,
+    /// 端口输入面的取样，按时刻、再按格与面升序。交给登记端口的一方。
+    pub ports: Vec<PortInput>,
 }
 
 /// 世界里现有的一格电路方块（信号线除外）。
@@ -55,7 +59,10 @@ pub struct Site {
     pub(crate) retry: BTreeSet<Cell>,
     pub(crate) shown: HashMap<Cell, Shown>,
     pub(crate) queue: VecDeque<Cell>,
-    receivers: usize,
+    /// 受控方块，不论所在区块是否载入。
+    pub(crate) receivers: BTreeSet<Cell>,
+    pub(crate) trace: Trace,
+    pub(crate) links: Links,
 }
 
 pub(crate) fn lower_half(cell: Cell, upper: bool) -> Cell {
@@ -66,6 +73,11 @@ impl Site {
     /// 空电路。
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// 已推进到的时刻，按 [`STEP_MS`] 取整；还没推进过是 `None`。
+    pub fn now_ms(&self) -> Option<u64> {
+        self.done.map(|n| n * STEP_MS)
     }
 
     /// 没有任何电路方块。
@@ -103,7 +115,8 @@ impl Site {
         // 刚改过、还没生效的格子也要对上。
         self.circuit.settle();
         for cell in self.circuit.cells_in(min, side) {
-            if !now.contains(&cell) {
+            // 端口不是方块，由登记它的一方拆。
+            if !now.contains(&cell) && !self.is_port(cell) {
                 self.put(cell, None);
             }
         }
@@ -141,7 +154,6 @@ impl Site {
     }
 
     fn put(&mut self, cell: Cell, piece: Option<Piece>) {
-        let receiver = |p: Option<Piece>| usize::from(matches!(p, Some(Piece::Receiver(_))));
         let kept = piece.filter(|p| !matches!(p, Piece::Wire(_)));
         let old = match kept {
             Some(piece) => {
@@ -160,7 +172,11 @@ impl Site {
             None => self.shown.remove(&cell),
         };
         let old = old.map(|o| o.piece);
-        self.receivers = self.receivers + receiver(piece) - receiver(old);
+        if matches!(piece, Some(Piece::Receiver(_))) {
+            self.receivers.insert(cell);
+        } else {
+            self.receivers.remove(&cell);
+        }
         if matches!(old, Some(Piece::Switch(..))) && !matches!(piece, Some(Piece::Switch(..))) {
             self.buttons.remove(&cell);
             self.stood.remove(&cell);
@@ -203,17 +219,20 @@ impl Site {
     }
 
     /// 同 [`Site::advance`]，用于没有人看着的维度：电路照常运算，外观和门攒到下次 `advance` 再换。
-    pub fn advance_unseen(&mut self, now_ms: u64) -> Vec<Change> {
-        self.run(now_ms, &[], false).signals
+    pub fn advance_unseen(&mut self, now_ms: u64) -> Output {
+        self.run(now_ms, &[], false)
     }
 
     fn run(&mut self, now_ms: u64, feet: &[Cell], seen: bool) -> Output {
         let target = now_ms / STEP_MS;
         let mut signals = Vec::new();
+        let mut ports = Vec::new();
         // 一次推进很多步时，同一格只留最后的样子。
         let mut writes = BTreeMap::new();
         self.stand(feet);
         let mut done = self.align(target);
+        self.trace.from = done;
+        self.trace.changes.clear();
         while done < target {
             if self.is_quiet(seen) {
                 done = target;
@@ -221,15 +240,17 @@ impl Site {
             }
             done += 1;
             self.release(done);
+            self.deliver(done);
             let changes = self.circuit.step();
-            if self.receivers > 0 {
-                let shown = &self.shown;
-                let receiver = |c: &&Change| {
-                    let s = shown.get(&c.cell).filter(|s| s.loaded);
-                    s.is_some_and(|s| matches!(s.piece, Piece::Receiver(_)))
-                };
-                signals.extend(changes.iter().filter(receiver));
+            if !self.receivers.is_empty() {
+                for c in changes.iter().filter(|c| self.receivers.contains(&c.cell)) {
+                    self.trace.changes.push((done, c.cell, c.old));
+                    if self.shown.get(&c.cell).is_some_and(|s| s.loaded) {
+                        signals.push(*c);
+                    }
+                }
             }
+            self.sample_ports(done, &mut ports);
             if done % LOOK_STEPS == 0 {
                 self.note_activity();
                 if seen {
@@ -241,6 +262,7 @@ impl Site {
         Output {
             writes: writes.into_iter().collect(),
             signals,
+            ports,
         }
     }
 
@@ -260,6 +282,7 @@ impl Site {
     fn is_quiet(&self, seen: bool) -> bool {
         (self.queue.is_empty() || !seen)
             && self.buttons.is_empty()
+            && self.links.is_quiet()
             && !self.circuit.has_activity()
             && self.circuit.is_idle()
     }
