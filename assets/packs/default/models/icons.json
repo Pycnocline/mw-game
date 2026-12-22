@@ -4983,6 +4983,10 @@
       "texture": "item/ore_sulfur"
     },
     {
+      "key": "base:ore_tungsten",
+      "texture": "item/ore_tungsten"
+    },
+    {
       "key": "base:organic_waste",
       "texture": "item/parcel"
     },

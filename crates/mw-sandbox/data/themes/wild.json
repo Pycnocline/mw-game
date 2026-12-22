@@ -314,10 +314,18 @@
    "category": "block",
    "max_stack": 64,
    "color": 3816000
+  },
+  {
+   "key": "ore_tungsten",
+   "name": "钨矿",
+   "category": "material",
+   "max_stack": 64,
+   "color": 5922414
   }
  ],
  "recipes": [],
  "sources": {
+  "ore_tungsten": "在远外域开采",
   "ore_sulfur": "世界里开采或采集",
   "specialty_red_crystal": "世界里开采或采集",
   "specialty_resin_vine": "世界里开采或采集",

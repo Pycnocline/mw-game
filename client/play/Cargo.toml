@@ -82,6 +82,7 @@ mw-space-store = { path = "../../crates/mw-space-store" }
 mw-space-walk = { path = "../../crates/mw-space-walk" }
 mw-transport = { path = "../../crates/mw-transport" }
 mw-village = { path = "../../crates/mw-village" }
+mw-voyage = { path = "../../crates/mw-voyage" }
 mw-player-store = { path = "../../crates/mw-player-store" }
 mw-stream = { path = "../stream" }
 mw-trace = { path = "../../crates/mw-trace" }

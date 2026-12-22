@@ -1970,7 +1970,10 @@
       "role": "最高加工档金属，新增",
       "origin": "补·ore",
       "phase": "later",
-      "owner": "world"
+      "owner": "world",
+      "existing": [
+        "base:ore_tungsten"
+      ]
     },
     {
       "file": "content-materials",
