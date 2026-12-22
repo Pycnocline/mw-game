@@ -125,6 +125,9 @@ fn nuclear_zone_generates_power_and_keeps_running_after_reopen() -> Result<(), S
         let mut game = open(&world, 1)?;
         ctx::hover(&mut game);
         let mut report = nuclear::build(&mut game)?;
+        // 整套展示世界里，别的分区还要忙很久才存盘：这段时间厂区不在加载范围里，大堆芯会自动停堆。
+        ctx::goto(&mut game, nuclear::CENTER.offset([600, 1, 600]))?;
+        ctx::advance_ms(&mut game, 600_000);
         game.save()?;
         drop(game);
         let mut game = open(&world, 1)?;

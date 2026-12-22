@@ -42,6 +42,9 @@ const STEAM_IN: [i32; 3] = [0, 0, -5];
 const STEAM_ML: u32 = 1_500;
 /// 开工后走多久再查：蒸汽要先走完最长的一条管。
 const WARM_MS: u64 = 15_000;
+/// 读档后大回路走多久再查。厂区不在加载范围里时蒸汽送不走，大堆芯会自动停堆：池水里最多攒下
+/// 满功率 110 秒的热（停堆线 60 秒，插棒途中又放 50 秒），要放到 15 秒才恢复，满流量下约 95 秒。
+const RESTART_MS: u64 = 130_000;
 /// 一个区块的边长：逐区块走过去再放，免得写进没载入的区块。
 const CHUNK: i32 = 16;
 
@@ -222,8 +225,11 @@ pub fn verify(game: &mut VoxelGame) -> Result<Vec<String>, String> {
             lines.push(format!("FAIL 读档后{e}"));
         }
     }
-    for stand in [nuclear_loop::SMALL, nuclear_loop::BIG] {
-        nuclear_loop::run_both_halves(game, CENTER, stand, WARM_MS)?;
+    for (stand, ms) in [
+        (nuclear_loop::SMALL, WARM_MS),
+        (nuclear_loop::BIG, RESTART_MS),
+    ] {
+        nuclear_loop::run_both_halves(game, CENTER, stand, ms)?;
     }
     let after = readings(game, &cores, &turbines);
     // 堆芯的缓冲可能早已充满，满了不再增加，只要存下的电没丢。
