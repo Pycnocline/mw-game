@@ -1595,6 +1595,10 @@
       "texture": "item/sandstone"
     },
     {
+      "key": "base:sea_grass",
+      "texture": "item/sea_grass"
+    },
+    {
       "key": "base:shroom_brown",
       "texture": "item/shroom_brown"
     },

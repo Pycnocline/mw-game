@@ -35,6 +35,10 @@ pub trait TerrainRead {
     fn replaceable(&self, _pos: BlockPos) -> bool {
         false
     }
+    /// 含水方块所在的流体方块：放置要求原格是它，移除后原格变回它。默认都不含水。
+    fn submerged_in(&self, _block: BlockId) -> Option<BlockId> {
+        None
+    }
     /// 按稳定名称解析方块编号，未登记返回 `None`。
     fn block_id(&self, name: &str) -> Option<BlockId>;
     /// 手持方块 `block` 按命中面编号和放置环境编码（`mw_world::Placement::to_code`）选出的

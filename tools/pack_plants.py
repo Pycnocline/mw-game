@@ -268,6 +268,14 @@ def leaf_vine(size):
     return c.image()
 
 
+def sea_grass(size):
+    c = Cutout(size)
+    for x, top, sway, shade in ((3, 6, 1.4, 2), (6, 2, -1.6, 3), (9, 4, 1.8, 1), (12, 1, -1.2, 2), (13, 8, 1.0, 3)):
+        c.line((x, 16), (x + sway, (16 + top) / 2), 1.1, VINE[shade])
+        c.line((x + sway, (16 + top) / 2), (x - sway * 0.5, top), 0.9, VINE[min(shade + 1, 4)])
+    return c.image()
+
+
 def plant_tiles(size):
     gold, blue, white, violet = RAMPS["amber"], RAMPS["water"], RAMPS["snow"], RAMPS["violet"]
     ember = [(74, 20, 24, 255), (138, 42, 40, 255), (200, 72, 60, 255), (240, 122, 90, 255), (255, 200, 168, 255)]
@@ -288,5 +296,5 @@ def plant_tiles(size):
         "dry_tuft": grass_tuft(size, SAND, 508), "cactus_flower": cactus_flower(size),
         "lavender": lavender(size), "bloom_red": bloom(size, ember, gold[4], 528),
         "bloom_pink": bloom(size, pink, gold[4], 529),
-        "leaf_vine": leaf_vine(size),
+        "leaf_vine": leaf_vine(size), "sea_grass": sea_grass(size),
     }

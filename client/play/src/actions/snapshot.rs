@@ -19,6 +19,8 @@ pub(crate) struct SpecTable {
     names: HashMap<String, BlockId>,
     /// 各方块在状态族里的位置，放置时按环境选变体用。
     states: Vec<Option<StateInfo>>,
+    /// 含水方块对应的水方块。
+    submerged: Vec<Option<BlockId>>,
 }
 
 impl SpecTable {
@@ -27,11 +29,13 @@ impl SpecTable {
         let mut specs = Vec::with_capacity(reg.len());
         let mut names = HashMap::new();
         let mut states = Vec::with_capacity(reg.len());
+        let mut submerged = Vec::with_capacity(reg.len());
         for raw in 0..reg.len() as u32 {
             let id = BlockId(raw);
             let drop = |_: &str| bindings.drop_of(id).map(|i| items.get(i).key.clone());
             specs.push(break_spec_from(reg, id, drop));
             states.push(reg.state(id));
+            submerged.push(reg.submerged_in(id));
             if let Some(def) = reg.def(id) {
                 names.insert(def.name.clone(), id);
             }
@@ -40,6 +44,7 @@ impl SpecTable {
             specs,
             names,
             states,
+            submerged,
         }
     }
 }
@@ -150,9 +155,9 @@ impl TerrainSnap {
                     let Some(id) = world.block(BlockPos::new(pos[0], pos[1], pos[2])) else {
                         continue;
                     };
-                    let solid = reg
-                        .def(id)
-                        .is_some_and(|d| d.solid || (d.visible && !d.liquid));
+                    let solid = reg.def(id).is_some_and(|d| {
+                        d.solid || (d.visible && (!d.liquid || reg.submerged_in(id).is_some()))
+                    });
                     let replaceable =
                         id != AIR && reg.def(id).is_some_and(|d| !d.solid && !d.liquid);
                     snap.cells.insert(pos, (id, solid, replaceable));
@@ -208,6 +213,14 @@ impl TerrainRead for TerrainSnap {
             Some(b) if !backstop => b.clone(),
             _ => vec![Aabb::FULL],
         }
+    }
+
+    fn submerged_in(&self, block: BlockId) -> Option<BlockId> {
+        self.specs
+            .submerged
+            .get(block.0 as usize)
+            .copied()
+            .flatten()
     }
 
     fn block_id(&self, name: &str) -> Option<BlockId> {

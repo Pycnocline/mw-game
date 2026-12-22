@@ -146,6 +146,12 @@ fn check_place(
     if view.solid(pos) && (door || !view.replaceable(pos)) {
         return Err(Reject::Invalid("目标格已被占用"));
     }
+    if view
+        .submerged_in(block)
+        .is_some_and(|water| view.block(pos) != Some(water))
+    {
+        return Err(Reject::Invalid("只能放在水里"));
+    }
     let mut sets = vec![(pos, block)];
     if let Some(d) = doors(view) {
         if block == d.lc {
@@ -171,7 +177,7 @@ fn check_remove(view: &dyn TerrainRead, pos: BlockPos) -> Result<Vec<(BlockPos, 
     if !spec.breakable() {
         return Err(Reject::Invalid("方块不可破坏"));
     }
-    let mut sets = vec![(pos, AIR)];
+    let mut sets = vec![(pos, view.submerged_in(cur).unwrap_or(AIR))];
     if let Some(d) = doors(view) {
         let partner = if cur == d.lc || cur == d.lo {
             Some((above(pos)?, if cur == d.lc { d.uc } else { d.uo }))

@@ -16838,6 +16838,12 @@
       },
       "render": "cutout"
     },
+    "base:sea_grass": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "sea_grass"
+    },
     "base:seed_extractor_t1": {
       "faces": {
         "down": "tech_pearl_top_t1",

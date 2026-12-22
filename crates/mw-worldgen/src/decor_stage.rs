@@ -106,6 +106,18 @@ fn shore_reeds(biome: Biome) -> u64 {
     }
 }
 
+/// 海草只长在这么深以内的水底。
+const SEAGRASS_DEPTH: i64 = 9;
+
+/// 浅水底海草的百分比：冷水和赤砂带不长。
+fn seagrass(biome: Biome) -> u64 {
+    match biome {
+        Biome::Tundra | Biome::Taiga | Biome::SnowRidge | Biome::RedSand => 0,
+        Biome::Wetland | Biome::Rainforest => 18,
+        _ => 10,
+    }
+}
+
 /// 掷到的植物。千分点超出表的总和则不放。
 fn pick(table: &[(Flora, u64)], roll: u64) -> Option<Flora> {
     let mut acc = 0;
@@ -146,6 +158,12 @@ impl Stage for DecorStage {
                     if let Some(f) = pick(table(biome), below(hash.rotate_left(16), 1000)) {
                         place(chunk, (x, h + 1, z), d.flora(f), p.air);
                     }
+                } else if (SEA_LEVEL - SEAGRASS_DEPTH..=SEA_LEVEL - 2).contains(&h) {
+                    let soft = [p.sand, p.dirt, p.gravel, p.grass, d.clay, d.silt];
+                    let roll = below(hash.rotate_left(16), 100);
+                    if ground.is_some_and(|g| soft.contains(&g)) && roll < seagrass(biome) {
+                        place(chunk, (x, h + 1, z), d.flora(Flora::Seagrass), p.water);
+                    }
                 } else if (SEA_LEVEL..=SEA_LEVEL + 2).contains(&h)
                     && below(hash.rotate_left(16), 100) < shore_reeds(biome)
                 {
@@ -156,8 +174,8 @@ impl Stage for DecorStage {
     }
 }
 
-fn place(chunk: &mut dyn ChunkAccess, at: (i64, i64, i64), id: BlockId, air: BlockId) {
-    if chunk.get(at.0, at.1, at.2) == Some(air) {
+fn place(chunk: &mut dyn ChunkAccess, at: (i64, i64, i64), id: BlockId, into: BlockId) {
+    if chunk.get(at.0, at.1, at.2) == Some(into) {
         chunk.set(at.0, at.1, at.2, id);
     }
 }

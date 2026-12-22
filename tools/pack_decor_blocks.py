@@ -8,6 +8,7 @@ PLANTS = {
     "cattail": True, "bog_flower": False, "glow_fern": True, "spore_bulb": False, "dry_bush": False,
     "thorn_shrub": False, "dry_tuft": True, "cactus_flower": False,
     "lavender": True, "bloom_red": False, "bloom_pink": False, "leaf_vine": True,
+    "sea_grass": True,
 }
 LIGHTS = {"glow_fern": (5, "#66ffcc"), "spore_bulb": (3, "#a6ff6a")}
 

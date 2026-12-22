@@ -32,6 +32,7 @@ pub mod ores;
 pub mod outcrop;
 pub mod outer;
 pub mod palette;
+mod palette_fluid;
 pub mod rare_ore;
 mod relief;
 pub mod scatter;

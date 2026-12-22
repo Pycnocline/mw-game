@@ -53,6 +53,10 @@ pub(crate) fn first_fluid(
         if last != Some(p) {
             last = Some(p);
             let id = game.block(p)?;
+            // 水草挡住桶：舀水会把它一起舀没。
+            if reg.submerged_in(id).is_some() {
+                return None;
+            }
             if let Some(info) = reg.fluid(id) {
                 return Some((p, info.is_source()));
             }

@@ -85,6 +85,7 @@ pub(super) struct BlockTable {
     solid: Vec<bool>,
     boxes: Vec<Vec<Aabb>>,
     sight: Vec<Vec<Aabb>>,
+    submerged: Vec<Option<BlockId>>,
 }
 
 impl BlockTable {
@@ -100,6 +101,7 @@ impl BlockTable {
             solid: Vec::with_capacity(names.len()),
             boxes: Vec::with_capacity(names.len()),
             sight: Vec::with_capacity(names.len()),
+            submerged: Vec::new(),
         };
         for (i, name) in names.iter().enumerate() {
             table.ids.entry(name.clone()).or_insert(BlockId(i as u32));
@@ -125,7 +127,19 @@ impl BlockTable {
                 None => vec![Aabb::FULL],
             });
         }
+        // 水方块可能排在含水方块后面，名称表收齐后再对编号。
+        table.submerged = names
+            .iter()
+            .map(|name| {
+                let water = reference.submerged_in(reference.lookup(name)?)?;
+                table.ids.get(&reference.def(water)?.name).copied()
+            })
+            .collect();
         Ok(table)
+    }
+
+    pub(super) fn submerged_in(&self, block: BlockId) -> Option<BlockId> {
+        self.submerged.get(block.0 as usize).copied().flatten()
     }
 
     /// 用宿主已知的规则覆盖某个名称的破坏规格与实心属性，名称不在存档方块表里则忽略。

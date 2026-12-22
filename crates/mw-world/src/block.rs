@@ -206,6 +206,12 @@ pub trait BlockRegistry {
     fn fluid_block(&self, _kind: u8, _level: u8) -> Option<BlockId> {
         None
     }
+    /// 含水方块（水草等）所在的流体方块：它自己带流体信息，却不是那类流体本身。
+    /// 放置时原格须是这个方块，拆掉后原格变回它。
+    fn submerged_in(&self, id: BlockId) -> Option<BlockId> {
+        let f = self.fluid(id)?;
+        self.fluid_block(f.kind, f.level).filter(|&w| w != id)
+    }
     fn is_visible(&self, id: BlockId) -> bool {
         self.def(id).is_some_and(|d| d.visible)
     }

@@ -16,7 +16,7 @@ use crate::mount::support_face;
 use crate::state::Shape;
 use crate::world::{BlockAccess, World, WorldEvent};
 
-/// 一个因失去支撑而掉落的方块；原位置已清成空气。
+/// 一个因失去支撑而掉落的方块；原位置已清成空气（含水方块清回水）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Broke {
     pub at: BlockPos,
@@ -104,7 +104,7 @@ impl Support {
                 continue;
             };
             if !supports(reg, under) {
-                world.set_block(at, AIR);
+                world.set_block(at, reg.submerged_in(block).unwrap_or(AIR));
                 out.push(Broke { at, block });
                 self.notice(at);
             }

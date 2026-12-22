@@ -118,7 +118,7 @@ impl FallQueue {
                 continue;
             };
             if !supports(reg, under) {
-                cells.set(pos, AIR);
+                cells.set(pos, reg.submerged_in(block).unwrap_or(AIR));
                 out.changed.push(pos);
                 out.broke.push((arr(pos), block));
                 self.notice_support(pos);

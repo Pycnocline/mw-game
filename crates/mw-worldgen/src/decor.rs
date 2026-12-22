@@ -35,10 +35,12 @@ pub enum Flora {
     BloomPink,
     /// 树冠下垂着的藤。
     Vine,
+    /// 浅水底的海草。
+    Seagrass,
 }
 
 impl Flora {
-    pub const ALL: [Flora; 28] = {
+    pub const ALL: [Flora; 29] = {
         use Flora::*;
         [
             GrassTuft,
@@ -69,6 +71,7 @@ impl Flora {
             BloomRed,
             BloomPink,
             Vine,
+            Seagrass,
         ]
     };
 
@@ -103,6 +106,7 @@ impl Flora {
             BloomRed => "bloom_red",
             BloomPink => "bloom_pink",
             Vine => "leaf_vine",
+            Seagrass => "sea_grass",
         }
     }
 
@@ -121,6 +125,7 @@ impl Flora {
                 | Shrub
                 | Lavender
                 | Vine
+                | Seagrass
         )
     }
 
@@ -174,6 +179,7 @@ impl Decor {
                 Kind {
                     shape: match f {
                         Flora::Vine => Shape::Drape,
+                        Flora::Seagrass => Shape::Sea,
                         _ => Shape::Plant,
                     },
                     break_ms: 0,

@@ -85,6 +85,10 @@ impl TerrainRead for LocalTerrain {
             .map_or_else(Vec::new, |b| self.table.sight_boxes(b).to_vec())
     }
 
+    fn submerged_in(&self, block: BlockId) -> Option<BlockId> {
+        self.table.submerged_in(block)
+    }
+
     fn block_id(&self, name: &str) -> Option<BlockId> {
         self.table.id(name)
     }
