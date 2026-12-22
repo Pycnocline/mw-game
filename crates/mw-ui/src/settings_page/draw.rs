@@ -40,6 +40,9 @@ impl SettingsPage {
                 Entry::Cell(Cell::PadBinds) => {
                     button(out, r, &crate::i18n::tr("settings.pad_btn"), hover, true)
                 }
+                Entry::Cell(Cell::PerfTest) => {
+                    button(out, r, &crate::i18n::tr("settings.perf_btn"), hover, true)
+                }
                 Entry::Cell(Cell::Field(f)) => {
                     if hover {
                         out.fill(r, SLOT_HOVER);

@@ -2,7 +2,7 @@
 
 use crate::voxel_view as view;
 use mw_graphics::voxel::{effects::Effects, pack::Tier};
-use mw_graphics::{Quality, Renderer};
+use mw_graphics::{Quality, Renderer, UpscaleMethod};
 
 /// 关掉一项再测，和全开相减就是这一项的开销。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -69,6 +69,8 @@ pub(super) struct Case {
     pub scale: f32,
     pub glow: bool,
     pub off: Option<Toggle>,
+    /// 缩小渲染时用自研超分；否则用通用超分。
+    pub own: bool,
 }
 
 impl Case {
@@ -79,6 +81,14 @@ impl Case {
             scale,
             glow,
             off: None,
+            own: false,
+        }
+    }
+
+    pub fn own_upscale(&self) -> Self {
+        Self {
+            own: true,
+            ..self.clone()
         }
     }
 
@@ -111,6 +121,9 @@ impl Case {
         }
         if self.scale < 1. {
             key += &format!("/{:.0}%", self.scale * 100.);
+        }
+        if self.own {
+            key += "/own";
         }
         if let Some(off) = self.off {
             key += "/";
@@ -146,6 +159,11 @@ impl Case {
         gpu.set_quality(Quality {
             scale: self.scale,
             temporal: self.scale < 1.,
+            method: if self.own {
+                UpscaleMethod::Own
+            } else {
+                UpscaleMethod::General
+            },
             ..Quality::default()
         });
         if let Some((voxels, _)) = gpu.voxels() {

@@ -38,6 +38,7 @@ pub mod pack_ui;
 pub mod pad_binds_page;
 pub mod pad_nav;
 mod pattern_screen;
+pub mod perf_screen;
 pub mod pixel;
 mod provider_screen;
 pub mod quick;

@@ -41,6 +41,7 @@ impl SettingsPage {
         match entries.get(f.index) {
             Some(Entry::Cell(Cell::Keys)) => Outcome::OpenKeys,
             Some(Entry::Cell(Cell::PadBinds)) => Outcome::OpenPadBinds,
+            Some(Entry::Cell(Cell::PerfTest)) => Outcome::OpenPerf,
             Some(Entry::Cell(Cell::Field(field))) if Settings::is_toggle(*field) => {
                 super::apply_toggle(*field, s);
                 Outcome::Changed

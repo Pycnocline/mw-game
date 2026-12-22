@@ -1,7 +1,7 @@
 //! 窗口外壳：创建窗口和渲染器，在标题界面与游戏局之间切换。
 
 pub use super::seed::{fresh_seed, seed_from_input};
-use super::{pacer::Pacer, title::TitleScene, Play};
+use super::{pacer::Pacer, perf::PerfScene, title::TitleScene, Play};
 use mw_graphics::Renderer;
 use std::{path::PathBuf, sync::Arc};
 use winit::{
@@ -81,11 +81,14 @@ pub enum Launch {
         skipped_notice: Option<String>,
     },
     Remote(mw_net::RemoteConfig),
+    /// 性能测试页，不开世界。
+    Perf,
 }
 
 pub(super) enum Scene {
     Title(Box<TitleScene>),
     Play(Box<Play>),
+    Perf(Box<PerfScene>),
 }
 
 pub(super) struct App {
@@ -110,8 +113,18 @@ impl App {
         }
     }
 
+    fn show_title(&mut self, events: &ActiveEventLoop, shell: Shell) {
+        match TitleScene::new(shell) {
+            Ok(t) => self.scene = Some(Scene::Title(Box::new(t))),
+            Err(e) => self.fail(events, e),
+        }
+    }
+
     fn start(&mut self, events: &ActiveEventLoop, shell: Shell, launch: Launch) {
         match launch {
+            Launch::Perf => {
+                self.scene = Some(Scene::Perf(Box::new(PerfScene::new(shell, self.compat))));
+            }
             Launch::Local {
                 dir,
                 seed,
@@ -222,9 +235,10 @@ impl ApplicationHandler for App {
                 Err(e) => self.fail(events, e),
                 Ok(()) if play.leave => {
                     crate::diag::set_world_meta("none", false, Vec::new());
-                    match TitleScene::new(play.into_shell()) {
-                        Ok(t) => self.scene = Some(Scene::Title(Box::new(t))),
-                        Err(e) => self.fail(events, e),
+                    if play.perf {
+                        self.start(events, play.into_shell(), Launch::Perf);
+                    } else {
+                        self.show_title(events, play.into_shell());
                     }
                 }
                 Ok(()) => self.scene = Some(Scene::Play(play)),
@@ -233,6 +247,11 @@ impl ApplicationHandler for App {
                 Err(e) => self.fail(events, e),
                 Ok(Some(launch)) => self.start(events, title.into_shell(), launch),
                 Ok(None) => self.scene = Some(Scene::Title(title)),
+            },
+            Some(Scene::Perf(mut perf)) => match perf.event(events, event) {
+                Err(e) => self.fail(events, e),
+                Ok(true) => self.show_title(events, perf.into_shell()),
+                Ok(false) => self.scene = Some(Scene::Perf(perf)),
             },
             None => {}
         }

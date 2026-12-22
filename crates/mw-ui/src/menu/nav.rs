@@ -27,4 +27,14 @@ impl Menu {
         }
         Some(vec![])
     }
+
+    /// 手柄改键页正在等新手柄键。
+    pub fn listening_pad(&self) -> bool {
+        self.page == Page::PadBinds && self.pad_binds.listening.is_some()
+    }
+
+    /// 把通用手柄按键绑给手柄改键页中正在等待的动作。
+    pub fn bind_pad(&mut self, button: crate::keybinds::gamepad::PadButton) -> Vec<UiAction> {
+        self.pad_binds.bind(button, &mut self.settings)
+    }
 }

@@ -197,6 +197,10 @@ impl TitleScene {
                             Ok(cfg) => launch = Some(Launch::Remote(cfg)),
                             Err(err) => self.notice = Some(err),
                         },
+                        TitleAction::PerfTest => {
+                            self.save_title_settings();
+                            launch = Some(Launch::Perf);
+                        }
                         TitleAction::SettingsDone(s) => {
                             if let Err(e) = storage::save_settings(&s) {
                                 self.notice = Some(e);

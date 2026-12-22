@@ -36,6 +36,8 @@ pub enum Outcome {
     OpenKeys,
     /// 点了“手柄按键…”。
     OpenPadBinds,
+    /// 点了“性能测试…”。
+    OpenPerf,
 }
 
 /// 设置页的状态：当前页签、滚动行数、正在拖的控件、可选的网格焦点与音频设备状态。
@@ -245,6 +247,7 @@ impl SettingsPage {
         match hit.map(|i| &entries[i]) {
             Some(Entry::Cell(Cell::Keys)) => Outcome::OpenKeys,
             Some(Entry::Cell(Cell::PadBinds)) => Outcome::OpenPadBinds,
+            Some(Entry::Cell(Cell::PerfTest)) => Outcome::OpenPerf,
             Some(Entry::Cell(Cell::Field(f))) if Settings::is_toggle(*f) => {
                 apply_toggle(*f, s);
                 Outcome::Changed

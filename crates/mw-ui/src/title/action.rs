@@ -217,6 +217,8 @@ pub enum TitleAction {
         /// 玩家输入的确认标识，必须与 `slug` 一致。
         confirm_slug: String,
     },
+    /// 设置页点了“性能测试…”。
+    PerfTest,
     /// 设置改动，随时生效。
     SettingsChanged(Box<Settings>),
     /// 离开设置页，调用方应把设置落盘。

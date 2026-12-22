@@ -7,11 +7,13 @@ mod args;
 mod case;
 mod compare;
 pub mod live;
+pub(crate) mod progress;
 mod report;
 mod route;
 mod scenery;
 mod stations;
 mod stats;
+pub(crate) mod summary;
 mod walk;
 
 pub use compare::run as compare;

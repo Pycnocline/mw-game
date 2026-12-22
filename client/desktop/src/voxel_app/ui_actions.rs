@@ -25,6 +25,12 @@ impl Play {
                 self.save_on_exit();
                 self.leave = true;
             }
+            UiAction::OpenPerfTest => {
+                self.save_settings_now();
+                self.save_on_exit();
+                self.leave = true;
+                self.perf = true;
+            }
             UiAction::ExitGame => {
                 self.save_on_exit();
                 events.exit();

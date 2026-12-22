@@ -29,6 +29,7 @@ impl App {
         match &mut self.scene {
             Some(Scene::Play(p)) => Some((&mut p.pacer, &p.window)),
             Some(Scene::Title(t)) => Some(t.pacer()),
+            Some(Scene::Perf(p)) => Some(p.pacer()),
             None => None,
         }
     }

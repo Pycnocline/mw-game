@@ -46,8 +46,9 @@ impl Plan {
                 .collect(),
         };
         let matrix = has("--matrix");
+        let quick = matrix && has("--quick");
         let cases = if matrix {
-            matrix_cases()
+            matrix_cases(quick)
         } else {
             let size = match value("--size") {
                 None => DEFAULT_SIZE,
@@ -76,7 +77,14 @@ impl Plan {
         Ok(Self {
             radius: radius as i32,
             cases,
-            rounds: number("--rounds", if matrix { 4 } else { 5 })?,
+            rounds: number(
+                "--rounds",
+                match (matrix, quick) {
+                    (_, true) => 2,
+                    (true, _) => 4,
+                    _ => 5,
+                },
+            )?,
             samples: number("--samples", if matrix { 24 } else { 48 })?,
             only,
         })
@@ -90,16 +98,28 @@ fn toggled(base: &Case) -> impl Iterator<Item = Case> + '_ {
         .map(|t| base.with(t))
 }
 
-/// 各尺寸、各档位、各渲染比例，再加高档和最高档的单项开关。
-fn matrix_cases() -> Vec<Case> {
+/// 各尺寸、各档位、各渲染比例；高档和最高档缩小渲染时两种超分都测，再加单项开关。
+/// `quick` 只留日常会用的组合：低和标准原生，高档和最高档原生与 67%。
+fn matrix_cases(quick: bool) -> Vec<Case> {
     let mut cases = Vec::new();
     for tier in [Tier::Low, Tier::Baseline, Tier::High, Tier::Top] {
         let fancy = matches!(tier, Tier::High | Tier::Top);
+        let scales: &[f32] = match (quick, fancy) {
+            (false, _) => &MATRIX_SCALES,
+            (true, true) => &MATRIX_SCALES[..2],
+            (true, false) => &MATRIX_SCALES[..1],
+        };
         for size in MATRIX_SIZES {
-            for scale in MATRIX_SCALES {
-                cases.push(Case::new(size, tier, scale, fancy));
+            for &scale in scales {
+                let case = Case::new(size, tier, scale, fancy);
+                if fancy && scale < 1. {
+                    cases.push(case.clone());
+                    cases.push(case.own_upscale());
+                } else {
+                    cases.push(case);
+                }
             }
-            if fancy {
+            if fancy && !quick {
                 cases.extend(toggled(&Case::new(size, tier, 1., true)));
             }
         }
@@ -134,12 +154,20 @@ mod tests {
     fn matrix_covers_sizes_tiers_and_scales_without_repeats() {
         let p = plan("--matrix").unwrap();
         let mut keys: Vec<_> = p.cases.iter().map(Case::key).collect();
-        assert_eq!(keys.iter().filter(|k| !k.contains("no_")).count(), 24);
+        assert_eq!(keys.iter().filter(|k| !k.contains("no_")).count(), 32);
+        assert!(keys.contains(&"3840x2160/top+glow/67%/own".to_owned()));
         assert!(keys.contains(&"3840x2160/high+glow/no_msaa".to_owned()));
         assert!(!keys.contains(&"3840x2160/top+glow/no_msaa".to_owned()));
         keys.sort();
         keys.dedup();
         assert_eq!(keys.len(), p.cases.len(), "配置名不能重复，对比按它配对");
+    }
+
+    #[test]
+    fn quick_matrix_skips_toggles_and_runs_fewer_rounds() {
+        let p = plan("--matrix --quick").unwrap();
+        assert_eq!((p.cases.len(), p.rounds), (16, 2));
+        assert!(p.cases.iter().all(|c| c.off.is_none()));
     }
 
     #[test]

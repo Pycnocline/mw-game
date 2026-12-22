@@ -154,8 +154,12 @@ impl Title {
     pub fn event(&mut self, ev: &UiEvent) -> Vec<TitleAction> {
         if self.in_settings {
             let mut out = Vec::new();
-            let changed = (self.menu.event(ev).iter())
-                .any(|a| matches!(a, crate::UiAction::SettingsChanged(_)));
+            let actions = self.menu.event(ev);
+            if actions.contains(&crate::UiAction::OpenPerfTest) {
+                return vec![TitleAction::PerfTest];
+            }
+            let changed =
+                (actions.iter()).any(|a| matches!(a, crate::UiAction::SettingsChanged(_)));
             if changed {
                 out.push(TitleAction::SettingsChanged(Box::new(
                     self.menu.settings.clone(),

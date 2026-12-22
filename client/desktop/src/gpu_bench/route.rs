@@ -2,6 +2,7 @@
 
 use super::args::Plan;
 use super::case::Case;
+use super::progress::Progress;
 use super::report::{Counts, Series};
 use super::scenery::build;
 use super::stations::{Station, ROUTE};
@@ -9,7 +10,7 @@ use super::stats::Sample;
 use super::walk;
 use crate::voxel_view as view;
 use glam::Vec3;
-use mw_graphics::Renderer;
+use mw_graphics::{Renderer, UpscaleMethod};
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_scene::scene::Frame;
@@ -17,7 +18,7 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 /// 换配置后先画几帧，让缓存、时域历史和显卡频率稳下来。
-const WARMUP: usize = 12;
+pub(super) const WARMUP: usize = 12;
 const SETTLE_LIMIT: Duration = Duration::from_secs(300);
 
 struct Bench<'a> {
@@ -123,9 +124,15 @@ impl Bench<'_> {
         })
     }
 
-    fn measure(&mut self, s: &Station, case: &Case, frames: usize) -> Result<Vec<Sample>, String> {
-        case.apply(self.gpu, self.now.as_ref())?;
+    /// 换到这份配置；失败时下次整套重装。
+    fn switch(&mut self, case: &Case) -> Result<(), String> {
+        let before = self.now.take();
+        case.apply(self.gpu, before.as_ref())?;
         self.now = Some(case.clone());
+        Ok(())
+    }
+
+    fn measure(&mut self, s: &Station, frames: usize) -> Result<Vec<Sample>, String> {
         // 路线首尾相接，预热用末尾那几帧。
         for i in 0..WARMUP {
             self.draw(s, walk::FRAMES - WARMUP + i, None)?;
@@ -174,6 +181,9 @@ pub(super) fn run(
     bench.base = bench.game.player().body.pos;
     let mut series: Vec<Series> = Vec::new();
     let mut notes: Vec<String> = Vec::new();
+    let mut progress = Progress::new(plan, &stations);
+    // 这台机器上开不起来的配置（多半是显存不够最高档），记一笔后跳过，其余照测。
+    let mut unusable: Vec<String> = Vec::new();
     for round in 0..plan.rounds {
         for &s in &stations {
             bench.arrive(s)?;
@@ -183,7 +193,18 @@ pub(super) fn run(
                     continue;
                 }
                 let frames = if s.walk { walk::FRAMES } else { plan.samples };
-                let samples = bench.measure(s, case, frames)?;
+                if unusable.contains(&case.key()) {
+                    progress.advance(frames);
+                    continue;
+                }
+                if let Err(why) = bench.switch(case) {
+                    notes.push(format!("配置 {} 没能启用，已跳过：{why}", case.key()));
+                    unusable.push(case.key());
+                    progress.advance(frames);
+                    continue;
+                }
+                let samples = bench.measure(s, frames)?;
+                progress.advance(frames);
                 if round > 0 {
                     let found = series
                         .iter_mut()
@@ -196,6 +217,12 @@ pub(super) fn run(
                 let failed = bench.gpu.render_size().1;
                 if let Some(why) = failed.filter(|_| case.scale < 1.) {
                     let note = format!("时域超分没有生效，缩小的画面是直接拉伸的：{why}");
+                    if !notes.contains(&note) {
+                        notes.push(note);
+                    }
+                }
+                if case.own && bench.gpu.upscale_method() != Some(UpscaleMethod::Own) {
+                    let note = "自研超分没有生效，带 own 的几行实际用的是别的方式".to_string();
                     if !notes.contains(&note) {
                         notes.push(note);
                     }

@@ -23,6 +23,8 @@ pub enum UiAction {
     ToggleLab(usize, bool),
     /// 实验页点了“跑性能测试”。
     LabBench,
+    /// 设置页点了“性能测试…”：宿主保存并离开当前界面，换到性能测试页。
+    OpenPerfTest,
     /// 玩家在标签页点了应用。游戏把它写进标签表并给手持打标机对准的线路打标。
     ApplyTag(TagChoice),
     /// 玩家在名单页点了应用：各行名单按打开时的顺序。
