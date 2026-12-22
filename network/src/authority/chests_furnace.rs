@@ -22,6 +22,8 @@ pub(super) struct FurnaceSim {
     /// 各炉已算到的游戏时间；没登记的炉子按 `epoch` 起算。
     clock: BTreeMap<[i32; 3], u64>,
     epoch: u64,
+    /// 漏斗已经跑到的周期号；装载后第一刻只记下，不补跑停服期间。
+    pub(super) hopper_slot: Option<u64>,
     /// 补算改过熔炉内容，下次存档要写。
     pub(super) dirty: bool,
 }
@@ -40,7 +42,7 @@ impl ChestHost {
     }
 
     /// 把 `pos` 处的熔炉补算到 `now_ms`。
-    fn catch_up(&mut self, pos: [i32; 3], now_ms: u64) {
+    pub(super) fn catch_up(&mut self, pos: [i32; 3], now_ms: u64) {
         let Some(recipes) = self.sim.recipes.clone() else {
             return;
         };

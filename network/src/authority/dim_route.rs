@@ -26,6 +26,7 @@ pub(super) fn tick_extra(st: &mut AuthorityState) -> Result<()> {
                 .and_then(|_| st.wildlife.tick(st.world.tick_ms().into()))
                 .and_then(|_| st.step_physics())
                 .and_then(|_| st.step_factory())
+                .and_then(|_| st.step_hoppers())
                 .and_then(|_| refresh_publications(st).map(|_| ()))
         })??;
     }

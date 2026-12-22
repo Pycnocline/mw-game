@@ -80,6 +80,7 @@ mod handoff_hook;
 mod handoff_replay;
 mod handoff_rev;
 mod handshake;
+mod hopper;
 mod husbandry;
 mod inv_query;
 mod life_env;

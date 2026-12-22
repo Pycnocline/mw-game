@@ -12,6 +12,7 @@ pub const LOCKS_STATE: &str = "container-locks";
 pub fn lock_slots(name: &str) -> Option<usize> {
     Some(match name.strip_prefix("base:")? {
         "chest" => 27,
+        "hopper" | "hopper_east" | "hopper_south" | "hopper_west" | "hopper_floor" => 5,
         "chest_copper" | "chest_t1" => 36,
         "chest_iron" | "chest_t2" | "chest_blast" => 54,
         "chest_t3" | "warehouse" => 72,

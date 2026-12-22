@@ -5,6 +5,7 @@
 pub mod bed;
 pub mod blocks;
 pub mod doors;
+pub mod hopper;
 pub mod mapping;
 
 use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};

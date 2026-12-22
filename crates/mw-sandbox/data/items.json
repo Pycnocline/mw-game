@@ -886,6 +886,13 @@
     "speed_pct": 550,
     "max_durability": 280
    }
+  },
+  {
+   "key": "hopper",
+   "name": "漏斗",
+   "category": "device",
+   "max_stack": 64,
+   "color": 9079434
   }
  ]
 }

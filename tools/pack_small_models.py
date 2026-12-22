@@ -28,6 +28,17 @@ def lever(tip):
                   box([6.5, 9, 6.5], [9.5, 11, 9.5], tip)], "stone")
 
 
+def hoppers():
+    """Base block: a bowl, a throat and a spout toward where it pushes. Not a factory entry."""
+    spouts = {"hopper": ([6, 4, 0], [10, 8, 4]), "hopper_east": ([12, 4, 6], [16, 8, 10]),
+              "hopper_south": ([6, 4, 12], [10, 8, 16]), "hopper_west": ([0, 4, 6], [4, 8, 10]),
+              "hopper_floor": ([6, 0, 6], [10, 4, 10])}
+    bowl = [box([0, 10, 0], [16, 16, 16], "iron_block"), box([4, 4, 4], [12, 10, 12], "iron_block")]
+    return {key: {"model": "faces", "render": "cutout", "faces": {"all": "iron_block"},
+                  "parts": {"boxes": bowl + [box(lo, hi, "iron_block")]}}
+            for key, (lo, hi) in spouts.items()}
+
+
 def small_models():
     """Entries without the base: prefix."""
     out = {f"sapling_{k}": {"model": "cross", "render": "cutout", "texture": f"sapling_{k}"} for k in SAPLINGS}
@@ -39,6 +50,7 @@ def small_models():
     out["button"] = entry([box([5, 0, 6], [11, 2, 10], "planks")], "planks")
     out["lever"] = lever("planks")
     out["wireless_lever"] = lever("glass")
+    out.update(hoppers())
     return out
 
 

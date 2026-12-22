@@ -114,6 +114,7 @@ pub(crate) fn build_with(
     let _ = enable_vault;
     mw_sandbox::doors::register_door_blocks(&mut registry)?;
     mw_sandbox::bed::register_bed_block(&mut registry)?;
+    mw_sandbox::hopper::register_hopper_blocks(&mut registry)?;
     #[cfg(feature = "factory")]
     packs_reg.register_blocks_at(&plan, mw_packs::BlockStage::Structures, &mut registry)?;
     for pack in packs {

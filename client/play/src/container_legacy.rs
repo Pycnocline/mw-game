@@ -154,13 +154,14 @@ mod tests {
                     || FOODS.contains(&k)
                     || BIOME.split_whitespace().any(|b| b == k)
                     || TOOLS.split_whitespace().any(|t| t == k)
+                    || k == "hopper"
             };
             let all: Vec<_> = items.ids().map(|id| items.get(id).key.as_str()).collect();
             let keys: Vec<_> = all.iter().copied().filter(|k| !added(k)).collect();
             let foods = usize::from(mask & 4 != 0) + 2 * usize::from(mask & 8 != 0);
             assert_eq!(
                 all.len() - keys.len(),
-                STORAGE.len() + 17 + 6 + foods,
+                STORAGE.len() + 17 + 6 + 1 + foods,
                 "组合 {mask}"
             );
             // 冻结的旧顺序是前缀；工厂开启时其后追加 507+13 个工业分片物品（含洁净车间，减去 10 个与旧表重复而改作别名的）、225+6 个机器壳放置物品、
@@ -232,7 +233,7 @@ mod tests {
             mw_world::NameTable::from_names(vec!["base:chest".into(), "base:chest_iron".into()]);
         let mut old = Legacy::new(&meta);
         assert_eq!(old.resolve(12, &items).unwrap(), items.id("wire").unwrap());
-        assert_eq!(old.resolve(175, &items).unwrap().0, 203);
+        assert_eq!(old.resolve(175, &items).unwrap().0, 204);
         meta.names = mw_world::NameTable::from_names(vec![
             "base:chest_iron".into(),
             mw_sandbox::doors::WOODEN_DOOR_LOWER_CLOSED.into(),

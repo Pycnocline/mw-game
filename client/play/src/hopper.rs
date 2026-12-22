@@ -1,0 +1,126 @@
+//! 单机的漏斗推进：搬运规则在 `mw_mod_containers::hopper`，这里只接本地的箱子和熔炉表，
+//! 并按游戏时间的周期边界把熔炼和搬运交错推进，使结果与帧率无关。
+
+use crate::base_state::BaseState;
+use mw_items::ItemStack;
+use mw_mod_containers::hopper::{port, spout, step_hoppers, HopperWorld, Port, HOPPER_PERIOD_MS};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, World, WorldEvent};
+
+struct Local<'a> {
+    base: &'a mut BaseState,
+    world: &'a World,
+    registry: &'a dyn BlockRegistry,
+}
+
+fn block_pos([x, y, z]: [i32; 3]) -> BlockPos {
+    BlockPos::new(x, y, z)
+}
+
+fn name_at<'a>(world: &World, registry: &'a dyn BlockRegistry, pos: BlockPos) -> Option<&'a str> {
+    Some(registry.def(world.block(pos)?)?.name.as_str())
+}
+
+impl Local<'_> {
+    fn is_furnace(&self, pos: [i32; 3]) -> bool {
+        self.block_name(pos).and_then(port) == Some(Port::Furnace)
+    }
+}
+
+impl HopperWorld for Local<'_> {
+    fn block_name(&self, pos: [i32; 3]) -> Option<&str> {
+        name_at(self.world, self.registry, block_pos(pos))
+    }
+
+    fn slots(&mut self, pos: [i32; 3]) -> Option<Vec<Option<ItemStack>>> {
+        if self.is_furnace(pos) {
+            let shared = self.base.furnaces.furnace_at(self.world, block_pos(pos))?;
+            let furnace = shared.read().ok()?;
+            return Some(
+                (0..crate::furnaces::FURNACE_SLOTS)
+                    .map(|i| furnace.slot(i))
+                    .collect(),
+            );
+        }
+        let shared = self.base.chests.chest_at(self.world, block_pos(pos))?;
+        let chest = shared.read().ok()?;
+        Some(chest.slots.clone())
+    }
+
+    fn set_slots(&mut self, pos: [i32; 3], slots: Vec<Option<ItemStack>>) {
+        if self.is_furnace(pos) {
+            let Some(shared) = self.base.furnaces.furnace_at(self.world, block_pos(pos)) else {
+                return;
+            };
+            if let Ok(mut furnace) = shared.write() {
+                for (i, s) in slots.into_iter().enumerate() {
+                    if furnace.slot(i) != s {
+                        let limit = s.map_or(1, |s| self.base.items.max_stack(s.item));
+                        furnace.set_slot(i, s, limit);
+                    }
+                }
+            }
+            return;
+        }
+        if let Some(shared) = self.base.chests.chest_at(self.world, block_pos(pos)) {
+            if let Ok(mut chest) = shared.write() {
+                chest.slots = slots;
+            }
+        }
+    }
+
+    fn allows(&self, hopper: [i32; 3], target: [i32; 3]) -> bool {
+        let locks = &self.base.chests.locks;
+        let owner = locks.get(hopper).map_or(0, |a| a.owner());
+        locks.allows(target, owner)
+    }
+}
+
+/// 新放下的漏斗立刻建出空容器，没开过窗口也能吸料。
+pub(crate) fn on_events(
+    base: &mut BaseState,
+    world: &World,
+    registry: &dyn BlockRegistry,
+    events: &[WorldEvent],
+) {
+    for event in events {
+        let WorldEvent::BlockChanged { pos, .. } = *event else {
+            continue;
+        };
+        if name_at(world, registry, pos).and_then(spout).is_some() {
+            base.chests.chest_at(world, pos);
+        }
+    }
+}
+
+/// 把熔炉和漏斗从 `from_ms` 推进到 `to_ms`，返回是否有内容变化。
+pub(crate) fn advance(
+    base: &mut BaseState,
+    world: &World,
+    registry: &dyn BlockRegistry,
+    (from_ms, to_ms): (u64, u64),
+) -> bool {
+    let hoppers: Vec<[i32; 3]> = base
+        .chests
+        .entries()
+        .keys()
+        .filter(|&&p| name_at(world, registry, p).and_then(spout).is_some())
+        .map(|p| [p.x, p.y, p.z])
+        .collect();
+    let (mut at, mut changed) = (from_ms, false);
+    if !hoppers.is_empty() {
+        for slot in from_ms / HOPPER_PERIOD_MS + 1..=to_ms / HOPPER_PERIOD_MS {
+            let next = slot * HOPPER_PERIOD_MS;
+            changed |= base.furnaces.step(&base.items, &base.recipes, next - at);
+            at = next;
+            let items = base.items.clone();
+            let mut local = Local {
+                base: &mut *base,
+                world,
+                registry,
+            };
+            changed |= step_hoppers(&mut local, &hoppers, &items);
+        }
+    }
+    changed |= base.furnaces.step(&base.items, &base.recipes, to_ms - at);
+    changed
+}

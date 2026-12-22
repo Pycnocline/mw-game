@@ -6,6 +6,7 @@
 //!
 //! - [`Containers`]：容器状态，实现只读视图 [`ContainersRead`]。
 //! - [`ContainersDomain`]：实现 [`mw_runtime::action::Domain`]，意图见 [`Intent`]。
+//! - [`hopper`]：漏斗的搬运规则，单机与服务端只经它搬运；宿主提供方块、槽位和归属。
 //! - [`ContainersStage`]：绝对写入的暂存差量，[`commit`] 对已核对的修订不可失败。
 //! - [`Containers::encode`] / [`Containers::decode`]：`chests` v3 字节编码（不含熔炉）。
 //! - [`Containers::encode_furnaces`] / [`Containers::decode_furnaces`]：`furnaces` v2 字节编码。
@@ -20,6 +21,7 @@ mod domain;
 mod furnace;
 mod furnace_save;
 mod furnace_sim;
+pub mod hopper;
 mod intent;
 mod lock_codec;
 mod locks;

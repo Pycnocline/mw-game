@@ -33,6 +33,7 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
         f.drops
             .extend(p.base.chests.on_events(f.streamer.world(), f.events));
         crate::disposal::on_events(&mut p.base.disposals, f.registry, f.events);
+        crate::hopper::on_events(&mut p.base, f.streamer.world(), f.registry, f.events);
         f.times.lap("events.containers");
         !f.events.is_empty()
     }));
@@ -51,10 +52,8 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
         !f.events.is_empty()
     }));
     hooks.push(Hook(FURNACES_ID, Sim, |p, f, t| {
-        let changed = p
-            .base
-            .furnaces
-            .step(&p.base.items, &p.base.recipes, t.to - t.from);
+        let world = f.streamer.world();
+        let changed = crate::hopper::advance(&mut p.base, world, f.registry, (t.from, t.to));
         f.times.lap("furnaces");
         changed
     }));

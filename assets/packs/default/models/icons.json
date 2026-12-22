@@ -3539,6 +3539,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:hopper",
+      "texture": "item/hopper"
+    },
+    {
       "key": "base:hot_copper_ingot",
       "texture": "item/copper_ingot"
     },

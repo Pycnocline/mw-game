@@ -5,7 +5,7 @@ use mw_mod_containers::{Chest, Containers, CHEST_SLOTS};
 use mw_mod_drops::{DropsModule, DROPS_ID};
 use mw_runtime::{ModuleSet, RawCmd, WorldConfig};
 use mw_save::{ChunkStore, DirStore, StateStore, WorldMeta};
-use mw_world::{BlockDef, BlockId, Chunk, LocalPos, Registry};
+use mw_world::{BlockDef, BlockId, BlockRegistry, Chunk, LocalPos, Registry};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -59,10 +59,29 @@ pub fn make_save_raw(
     chests: Option<&[u8]>,
     records: &[(&str, &str)],
 ) -> Result<Registry> {
+    make_save_placed(dir, chests, records, &[])
+}
+
+/// 同上，再额外放几个方块（区块 0,0,0 内）。
+pub fn make_save_placed(
+    dir: &Path,
+    chests: Option<&[u8]>,
+    records: &[(&str, &str)],
+    extra: &[([i32; 3], &str)],
+) -> Result<Registry> {
     let mut blocks = Registry::new();
     for name in ["base:stone", "base:sand", "base:chest", "base:furnace"] {
         blocks.register(BlockDef::solid(name, 1)).unwrap();
     }
+    let extra: Vec<_> = extra
+        .iter()
+        .map(|&(at, name)| {
+            let id = blocks
+                .lookup(name)
+                .unwrap_or_else(|| blocks.register(BlockDef::solid(name, 1)).unwrap());
+            (at, id)
+        })
+        .collect();
     let meta = WorldMeta {
         spawn: Some([0, 0, 0]),
         records: [("items.names".into(), "base:copper_ore,base:iron_ore".into())]
@@ -84,6 +103,9 @@ pub fn make_save_raw(
         for y in 0..=4 {
             put((x, y, 2), STONE);
         }
+    }
+    for &(at, id) in &extra {
+        put((at[0], at[1], at[2]), id);
     }
     store.begin_batch();
     store.put(mw_world::ChunkPos::new(0, 0, 0), &chunk);

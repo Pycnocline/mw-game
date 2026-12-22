@@ -112,6 +112,7 @@ mod game_edit_finish;
 mod game_interact;
 mod game_step;
 mod game_stream;
+mod hopper;
 mod horn;
 mod host;
 mod hunger;

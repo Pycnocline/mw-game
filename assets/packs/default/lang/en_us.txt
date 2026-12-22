@@ -876,6 +876,7 @@ item.copper_axe = Copper Axe
 item.copper_shovel = Copper Shovel
 item.iron_axe = Iron Axe
 item.iron_shovel = Iron Shovel
+item.hopper = Hopper
 item.torch = Torch
 item.fiber = Plant Fiber
 item.strap = Expansion Strap
