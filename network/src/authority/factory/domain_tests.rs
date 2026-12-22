@@ -37,6 +37,7 @@ pub(super) fn registry() -> Registry {
         packs.register_blocks_at(&plan, stage, &mut reg).unwrap();
     }
     mw_circuit::register_blocks(&mut reg).unwrap();
+    mw_sandbox::hopper::register_hopper_blocks(&mut reg).unwrap();
     reg
 }
 

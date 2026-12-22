@@ -1,7 +1,6 @@
 //! 世界里的箱子：每个箱子方块一份物品存储，右键打开，拆掉时物品全部掉出。
 //!
-//! 箱子用物流库的 `Chest`，放在共享句柄里，窗口和管线拿到的是同一份。
-//! 箱子在第一次被用到时才建（右键或管线接口），不用扫描区块。
+//! 箱子用物流库的 `Chest`，放在共享句柄里，窗口和管线拿到的是同一份；第一次被用到时才建，不用扫描区块。
 
 use super::tanks::Tanks;
 use mw_logistics::changes::ChangeList;
@@ -17,11 +16,17 @@ pub use super::chest_access::{ChestAccess, DeviceOpen};
 /// 普通箱子的格数。
 pub const CHEST_SLOTS: usize = 27;
 /// 箱子方块的名字和格数，由小到大。更大的型号用更好的材料做，格数止于设计里的上限。
-pub(crate) const CHEST_KINDS: [(&str, usize); 14] = [
+pub(crate) const CHEST_KINDS: [(&str, usize); 19] = [
     ("base:chest", CHEST_SLOTS),
+    // 漏斗的五个朝向。
+    ("base:hopper", 5),
+    ("base:hopper_east", 5),
+    ("base:hopper_south", 5),
+    ("base:hopper_west", 5),
+    ("base:hopper_floor", 5),
     ("base:chest_copper", 36),
     ("base:chest_iron", 54),
-    // 物流分片的三档箱：36、54、72 格（分片 logistics-misc-2）。
+    // 物流分片的三档箱（分片 logistics-misc-2）。
     ("base:chest_t1", 36),
     ("base:chest_t2", 54),
     ("base:chest_t3", 72),

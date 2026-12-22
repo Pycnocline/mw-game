@@ -84,3 +84,38 @@ fn shells_are_built_from_the_metal_of_their_era() {
         assert_eq!(plate(k), want, "{k}");
     }
 }
+
+/// 半自动从蒸汽时代起：在黄铜之前只有漏斗，物品管各档跟着主金属走。
+#[test]
+fn pipes_and_belts_wait_for_brass_while_hoppers_do_not() {
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let uses = |out: &str, part: &str| {
+        let makers = recipes.makers(items.id(out).unwrap());
+        assert!(!makers.is_empty(), "{out} 没有配方");
+        makers.iter().all(|r| {
+            r.ingredients()
+                .iter()
+                .any(|s| items.get(s.item).key == part)
+        })
+    };
+    for (part, outs) in [
+        (
+            "plate_brass",
+            &[
+                "pipe",
+                "pipe_t1",
+                "pipe_t2",
+                "conveyor",
+                "robot_arm",
+                "quarry",
+            ][..],
+        ),
+        ("plate_aluminum", &["pipe_t3", "pipe_t4"]),
+        ("plate_titanium", &["pipe_t5", "pipe_t6", "pipe_t7"]),
+        ("iron_ingot", &["hopper"]),
+    ] {
+        for out in outs {
+            assert!(uses(out, part), "{out} 应当用 {part}");
+        }
+    }
+}

@@ -49,7 +49,7 @@ impl Crew {
 
     pub(crate) fn to_byte(self) -> u8 {
         let bits = [self.engineer, self.inspector, self.dispatcher];
-        bits.iter().rev().fold(0, |b, &on| b << 1 | u8::from(on))
+        bits.iter().rev().fold(0, |b, &on| (b << 1) | u8::from(on))
     }
 
     pub(crate) fn from_byte(b: u8) -> Option<Self> {

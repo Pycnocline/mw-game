@@ -14,7 +14,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     let old_recipes =
         RecipeRegistry::from_json(&original, include_str!("fixtures/legacy-recipes.json")).unwrap();
     let (items, recipes) = default_items().unwrap();
-    assert_eq!((original.len(), old_recipes.all().len()), (355, 255));
+    assert_eq!((original.len(), old_recipes.all().len()), (355, 247));
     assert_nothing_lost(&items, &recipes);
     for key in declared_items() {
         assert!(items.id(&key).is_some(), "登记过的 {key} 没有装进物品表");

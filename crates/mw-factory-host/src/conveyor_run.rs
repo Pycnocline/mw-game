@@ -1,4 +1,4 @@
-//! 传送带与机械臂的宿主接线：世界事件、传动和存档。单机与服务端共用。
+//! 传送带、机械臂与喂料漏斗的宿主接线：世界事件、传动和存档。单机与服务端共用。
 
 use crate::industry::Industry;
 use mw_machine::Dropped;
@@ -20,7 +20,16 @@ impl Industry {
         let back = self.conveyor.note(world, events);
         self.conveyor.rebuild(world, &self.shop.factory, chests);
         self.power_conveyor();
+        self.feeders.note(world, events);
+        self.feeders.rebuild(world, &self.shop.factory, chests);
         back
+    }
+
+    /// 最近 `within_ms` 毫秒内有没有漏斗从机器里接走过成品。
+    pub fn product_flowing(&self, within_ms: u64) -> bool {
+        let now = self.now_ms();
+        let last = self.feeders.last_product_ms();
+        last.is_some_and(|at| now.saturating_sub(at) <= within_ms)
     }
 
     /// 采石机下挖，返回要改成空气的格子。

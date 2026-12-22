@@ -234,6 +234,8 @@ mod replay_conveyor_tests;
 #[cfg(test)]
 mod replay_equivalence_tests;
 #[cfg(test)]
+mod replay_feeder_tests;
+#[cfg(test)]
 mod replay_node_tests;
 #[cfg(test)]
 mod replay_tree_tests;

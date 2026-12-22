@@ -6,20 +6,19 @@ const WHEEL: &str = "waterwheel_t0";
 const WHEEL_AWAY_FROM_WATER: &str = "wind_hub";
 
 /// 目标里要拿到过的物品键，按位记录。
-const ITEMS: [&str; 9] = [
+const ITEMS: [&str; 8] = [
     "workbench",
     "furnace",
     "iron_ingot",
     "copper_ingot",
     WHEEL,
     "crusher",
-    "pipe",
+    "hopper",
     "chest",
-    "flow_tool",
 ];
 
 /// 每一步需要拿到过的物品（[`ITEMS`] 的下标）。最后还有一步“产线自己动起来”。
-const STEPS: [&[usize]; 7] = [&[0], &[7], &[1], &[2, 3], &[4], &[5], &[6, 7, 8]];
+const STEPS: [&[usize]; 7] = [&[0], &[7], &[1], &[2, 3], &[4], &[5], &[6, 7]];
 
 /// 总步数，含最后一步。
 pub const FIRST_LINE_STEPS: usize = STEPS.len() + 1;

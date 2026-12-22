@@ -28,6 +28,8 @@ pub struct Industry {
     pub inline: mw_mod_logistics::site::Inline,
     /// 传送带与机械臂。
     pub conveyor: mw_mod_logistics::site::Conveyor,
+    /// 给机器喂料、接成品的漏斗。
+    pub(crate) feeders: mw_mod_logistics::site::Feeders,
     /// 工厂控制器。
     pub(crate) controllers: crate::controllers::Controllers,
     /// 使用方块的处理者，见 [`crate::UseHandler`]。
@@ -42,10 +44,16 @@ impl Industry {
     /// 以方块表新建一个空工场。
     pub fn new(blocks: &dyn BlockRegistry) -> Result<Self, String> {
         let mut industry = Self::from_workshop(Workshop::new(blocks)?);
-        industry.inline.bind_blocks(blocks);
-        industry.conveyor.bind_blocks(blocks);
-        industry.controllers.bind_blocks(blocks);
+        industry.bind_blocks(blocks);
         Ok(industry)
+    }
+
+    /// 从方块表认出各种搬运件与控制器。
+    pub(crate) fn bind_blocks(&mut self, blocks: &dyn BlockRegistry) {
+        self.inline.bind_blocks(blocks);
+        self.conveyor.bind_blocks(blocks);
+        self.feeders.bind_blocks(blocks);
+        self.controllers.bind_blocks(blocks);
     }
 
     /// 从调用方构造好的 [`Workshop`] 建立工业运行态。
@@ -57,6 +65,7 @@ impl Industry {
         let covers = mw_mod_logistics::site::Covers::new(&mut shop.factory, count);
         let inline = mw_mod_logistics::site::Inline::new(&mut shop.factory, count);
         let conveyor = mw_mod_logistics::site::Conveyor::new(&mut shop.factory, count);
+        let feeders = mw_mod_logistics::site::Feeders::new(&mut shop.factory, count);
         Self {
             shop,
             carry: 0.,
@@ -67,6 +76,7 @@ impl Industry {
             covers,
             inline,
             conveyor,
+            feeders,
             controllers: Default::default(),
             uses: vec![
                 crate::crank::HANDLER,

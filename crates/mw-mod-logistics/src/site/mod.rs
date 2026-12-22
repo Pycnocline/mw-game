@@ -9,6 +9,7 @@ mod containers_save;
 mod conveyor;
 mod covers;
 mod endpoint;
+mod feeder;
 mod fluid_pipes;
 mod inline;
 mod nets;
@@ -29,6 +30,7 @@ pub use covers::{
     METER_INTERVAL_MS, WHITELIST_MAX,
 };
 pub use endpoint::{open_device, open_store};
+pub use feeder::{Feeders, FEEDER_PERIOD_MS};
 pub use fluid_pipes::FluidPipes;
 pub use inline::{
     Inline, InlineCfg, InlineKind, RecipeInputs, INLINE_INTERVAL_MS, REGULATOR_INTERVAL_MS,
