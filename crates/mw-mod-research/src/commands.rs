@@ -101,6 +101,25 @@ pub(crate) fn exec_cmd(sys: &mut ResearchSystem, payload: &[u8]) -> Result<Vec<u
             sys.dirty = true;
             Ok(Vec::new())
         }
+        "place" | "dismantle" => {
+            let pos = [
+                next_num(&mut parts, "x")?,
+                next_num(&mut parts, "y")?,
+                next_num(&mut parts, "z")?,
+            ];
+            ensure_end(&mut parts)?;
+            // 区块载入时宿主会重发 `place`，已登记的位置按拒绝处理。
+            let changed = if op == "place" {
+                sys.terminals.insert(pos)
+            } else {
+                sys.terminals.remove(&pos)
+            };
+            if !changed {
+                return Err("研究看板登记没有变化".into());
+            }
+            sys.dirty = true;
+            Ok(Vec::new())
+        }
         "compute_feed" => {
             let points: u64 = next_num(&mut parts, "points")?;
             ensure_end(&mut parts)?;

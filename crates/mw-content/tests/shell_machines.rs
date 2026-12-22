@@ -173,7 +173,7 @@ fn recipe_split_follows_machine_families() {
     want_mapped.extend((3..=7).map(|t| format!("component_line_controller_t{t}")));
     // 终局包的两台配方机器、微粒收集器与三档批量钻机（不在机器壳分片里，方块由终局分片登记）。
     want_mapped.extend(
-        "dense_compressor star_fuel_synthesizer particle_collector star_forge_fuel_port star_forge_item_in star_forge_hot_out star_forge_fluid_in star_forge_molten_out star_forge_plasma_out"
+        "dense_compressor star_fuel_synthesizer particle_collector star_forge_fuel_port star_forge_item_in star_forge_hot_out star_forge_fluid_in star_forge_molten_out star_forge_plasma_out research_bench_t3"
             .split(' ')
             .map(String::from),
     );
@@ -201,7 +201,6 @@ fn upgrade_recipes_match_their_own_layout_and_cost_rows() {
         for (i, c) in cells.iter().enumerate() {
             grid.cells.set(i, c.map(|item| ItemStack::new(item, 1)));
         }
-        // 摆出同样的格子，必须做出自己，不被旧配方抢先匹配。
         assert_eq!(
             grid.find(&recipes).map(|x| x.id.as_str()),
             Some(r.id.as_str())
@@ -257,7 +256,7 @@ fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
     // 只装旧方块的宿主只跳过映射里的壳。38 台加工机含洗选机、分离机、熔炉与冷却器，另有光伏、电池、洁净车间、装配线、无配方口与终局机器。
     assert_eq!(
         c.skipped_blocks().len(),
-        38 + 2 + 2 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10 + 5 + 6 + 6 + 3 + 3 + 3 + 3
+        38 + 2 + 2 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10 + 5 + 6 + 6 + 3 + 3 + 3 + 3 + 1
     );
 }
 

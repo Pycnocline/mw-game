@@ -3,7 +3,7 @@
 use crate::system::ResearchSystem;
 use mw_research::{Lab, Pause, ResearchGraph};
 use mw_runtime::{Reader, Writer};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 fn pause_to_code(pause: Pause) -> u32 {
     match pause {
@@ -48,6 +48,12 @@ pub(crate) fn save_state(sys: &ResearchSystem) -> Vec<u8> {
     w.u32(sys.last_pauses.len() as u32);
     for &(bench, pause) in &sys.last_pauses {
         w.u32(bench).u32(pause_to_code(pause));
+    }
+    w.u32(sys.terminals.len() as u32);
+    for pos in &sys.terminals {
+        for &v in pos {
+            w.u32(v as u32);
+        }
     }
     w.finish()
 }
@@ -105,6 +111,11 @@ pub(crate) fn restore_state(
         let pause = code_to_pause(r.u32()?)?;
         last_pauses.push((bench, pause));
     }
+    let t_len = r.u32()? as usize;
+    let mut terminals = BTreeSet::new();
+    for _ in 0..t_len {
+        terminals.insert([r.u32()? as i32, r.u32()? as i32, r.u32()? as i32]);
+    }
     if !r.is_empty() {
         return Err("研究存档存在多余字节".into());
     }
@@ -120,6 +131,7 @@ pub(crate) fn restore_state(
         materials,
         last_pauses,
         finished: Vec::new(),
+        terminals,
         dirty: dirty_flag == 1,
     })
 }

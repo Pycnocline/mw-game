@@ -31,6 +31,10 @@ pub struct PackSites {
 #[cfg(feature = "culture")]
 pub const LAB_TERMINAL_BLOCK: &str = "base:gene_bank_t2";
 
+/// 工业研究看板：右键看研究进度与缺的样品。
+#[cfg(feature = "research")]
+pub const RESEARCH_BOARD_BLOCK: &str = "base:compute_rack";
+
 /// 按特性开关汇总站点型模块。
 pub fn pack_sites() -> PackSites {
     #[cfg_attr(
@@ -109,9 +113,16 @@ pub fn pack_sites() -> PackSites {
             place_args: "",
         });
     }
-    // 工业研究是世界级系统（研究台方块只是入口），不绑站点。
+    // 工业研究是团队共享的系统；算力机柜是它的看板，研究台是收样品的机器。
     #[cfg(feature = "research")]
-    modules.add(mw_mod_research::ResearchModule);
+    {
+        modules.add(mw_mod_research::ResearchModule);
+        sites.push(PackSite {
+            block: crate::RESEARCH_BOARD_BLOCK,
+            target: mw_mod_research::RESEARCH_ID,
+            place_args: "",
+        });
+    }
     #[cfg(feature = "husbandry")]
     {
         modules.add(mw_mod_husbandry::ApiarySitesModule);

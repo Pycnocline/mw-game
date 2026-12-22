@@ -3,9 +3,9 @@
 use crate::{codec, commands, RESEARCH_ID};
 use mw_research::{BenchInput, Lab, Pause, ResearchGraph};
 use mw_runtime::{Context, Stage, System, Wake};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-pub use crate::model::{JobView, ResearchSnapshot, ResearchUnlocked};
+pub use crate::model::{JobView, ResearchSnapshot, ResearchUnlocked, Wanted};
 
 /// 管理研究图、实验台任务、样品库存与算力分配的运行时系统。
 pub struct ResearchSystem {
@@ -20,6 +20,8 @@ pub struct ResearchSystem {
     pub(crate) last_pauses: Vec<(u32, Pause)>,
     /// `compute_feed` 中完成、等下一次推进发布的解锁事件。
     pub(crate) finished: Vec<ResearchUnlocked>,
+    /// 研究看板方块的位置。
+    pub(crate) terminals: BTreeSet<[i32; 3]>,
     pub(crate) dirty: bool,
 }
 
@@ -44,6 +46,7 @@ impl ResearchSystem {
             materials: BTreeMap::new(),
             last_pauses: Vec::new(),
             finished: Vec::new(),
+            terminals: BTreeSet::new(),
             dirty: false,
         }
     }
@@ -83,6 +86,32 @@ impl ResearchSystem {
         // 一次投入按 1000 毫秒、每秒 `points` 点结算，恰好是 `points` 点。
         self.run_lab(1000, points);
         self.dirty = true;
+    }
+
+    /// 现在能开题的研究。研究台编号取节点在分层序列里的下标，固定且互不相同。
+    fn wanted(&self) -> Vec<Wanted> {
+        let done = self.lab.done();
+        let queued: BTreeSet<&str> = self
+            .benches
+            .keys()
+            .filter_map(|&b| self.lab.job(b).map(|j| j.research.as_str()))
+            .collect();
+        self.graph
+            .layers()
+            .into_iter()
+            .flatten()
+            .zip(1u32..)
+            .filter(|(id, _)| self.graph.available(id, done) && !queued.contains(id))
+            .filter_map(|(id, bench)| {
+                let node = self.graph.get(id)?;
+                Some(Wanted {
+                    research: id.to_string(),
+                    name: node.name.clone(),
+                    sample: node.sample.clone()?,
+                    bench,
+                })
+            })
+            .collect()
     }
 
     fn wake(&self) -> Wake {
@@ -162,6 +191,19 @@ impl System for ResearchSystem {
                 })
             })
             .collect();
+        let name_of = |id: &str| {
+            self.graph
+                .get(id)
+                .map_or_else(|| id.to_string(), |n| n.name.clone())
+        };
+        let active_names = active_jobs
+            .iter()
+            .map(|j| {
+                let cost = self.graph.get(&j.research).map_or(0, |n| n.cost);
+                (name_of(&j.research), cost)
+            })
+            .collect();
+        let done_names = done.iter().map(|id| name_of(id)).collect();
         let materials = self
             .materials
             .iter()
@@ -177,6 +219,10 @@ impl System for ResearchSystem {
             active_jobs,
             last_pauses: self.last_pauses.clone(),
             materials,
+            wanted: self.wanted(),
+            active_names,
+            done_names,
+            terminals: self.terminals.iter().copied().collect(),
         }
     }
 

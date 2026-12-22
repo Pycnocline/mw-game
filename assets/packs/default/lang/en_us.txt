@@ -1917,3 +1917,7 @@ ui.controller.help_luau = every(1, function() move("a", "b") end), optional filt
 ui.controller.save = Save
 ui.controller.saved = Saved
 ui.controller.missing = Saved. No connected block is named: {names}
+ui.site.title.industry_research = Industrial research
+ui.site.row.ir_job = In progress: {v}
+ui.site.row.ir_next = Put a sample in a research bench: {v}
+ui.site.row.ir_done = Done: {v}

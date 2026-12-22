@@ -13,7 +13,7 @@ mod system;
 
 use mw_runtime::{BuildError, Builder, Module};
 
-pub use model::{JobView, ResearchSnapshot, ResearchUnlocked};
+pub use model::{JobView, ResearchSnapshot, ResearchUnlocked, Wanted};
 pub use mw_research::{Pause, Verdict};
 pub use system::ResearchSystem;
 

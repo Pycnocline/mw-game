@@ -10,6 +10,7 @@ mw-circuit = { path = "../mw-circuit" }
 mw-controller.workspace = true
 mw-program.workspace = true
 mw-filter.workspace = true
+mw-mod-research.workspace = true
 mw-gridstore.workspace = true
 mw-items.workspace = true
 mw-logistics.workspace = true
@@ -35,5 +36,4 @@ mw-save.workspace = true
 mw-world.workspace = true
 
 [dev-dependencies]
-mw-mod-research.workspace = true
 mw-content.workspace = true

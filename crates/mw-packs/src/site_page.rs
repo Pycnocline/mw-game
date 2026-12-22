@@ -9,6 +9,8 @@ mod expedition;
 mod farm;
 #[cfg(feature = "farm")]
 mod greenhouse;
+#[cfg(feature = "research")]
+mod industry_research;
 #[cfg(feature = "magic")]
 mod infusion;
 #[cfg(feature = "magic")]
@@ -98,6 +100,8 @@ pub fn has_site_page(block: &str) -> bool {
     match block {
         #[cfg(feature = "culture")]
         crate::LAB_TERMINAL_BLOCK => true,
+        #[cfg(feature = "research")]
+        crate::RESEARCH_BOARD_BLOCK => true,
         #[cfg(feature = "farm")]
         b if farm::is_block(b) => true,
         #[cfg(feature = "blocks")]
@@ -149,6 +153,10 @@ pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
     }
     #[cfg(feature = "magic")]
     if let Some(page) = research::page(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "research")]
+    if let Some(page) = industry_research::describe(sim, pos) {
         return Some(page);
     }
     let _ = (sim, pos);

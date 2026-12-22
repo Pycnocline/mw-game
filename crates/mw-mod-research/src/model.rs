@@ -24,6 +24,19 @@ pub struct JobView {
     pub sample_present: bool,
 }
 
+/// 现在就能开题的研究：放进对应样品即可。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Wanted {
+    /// 研究节点标识。
+    pub research: String,
+    /// 研究名称。
+    pub name: String,
+    /// 需要的样品物品键。
+    pub sample: String,
+    /// 开题时占用的研究台编号，每个节点固定不同。
+    pub bench: u32,
+}
+
 /// 研究解锁系统可跨线程读取的只读快照。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ResearchSnapshot {
@@ -45,4 +58,12 @@ pub struct ResearchSnapshot {
     pub last_pauses: Vec<(u32, Pause)>,
     /// 实验室内剩余研究样品库存。
     pub materials: Vec<(String, u32)>,
+    /// 前置已完成、还没开题、需要样品的研究，按节点层次排序。
+    pub wanted: Vec<Wanted>,
+    /// 进行中任务的名称与总算力，顺序同 `active_jobs`。
+    pub active_names: Vec<(String, u64)>,
+    /// 已完成研究的名称，顺序同 `done`。
+    pub done_names: Vec<String>,
+    /// 研究看板方块的位置，按坐标排序。
+    pub terminals: Vec<[i32; 3]>,
 }

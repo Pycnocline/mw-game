@@ -85,4 +85,6 @@ pub use site_page::{
 pub use site_page::{gap_cell, plant_page};
 #[cfg(feature = "culture")]
 pub use sites::LAB_TERMINAL_BLOCK;
+#[cfg(feature = "research")]
+pub use sites::RESEARCH_BOARD_BLOCK;
 pub use sites::{pack_sites, PackSite, PackSites};

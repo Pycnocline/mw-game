@@ -1917,3 +1917,7 @@ ui.controller.help_luau = every(1, function() move("铁料箱", "成品箱") end
 ui.controller.save = 保存
 ui.controller.saved = 已保存
 ui.controller.missing = 已保存。还没有方块叫：{names}
+ui.site.title.industry_research = 工业研究
+ui.site.row.ir_job = 进行中：{v}
+ui.site.row.ir_next = 样品放进研究台即可开题：{v}
+ui.site.row.ir_done = 已完成：{v}
