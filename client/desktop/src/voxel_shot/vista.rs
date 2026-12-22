@@ -130,6 +130,8 @@ pub fn shoot(
     }
     view::fit_fog(&mut gpu, at.chunks.0);
     load(&mut game, &mut gpu, at)?;
+    // 最高档的远景在后台线程算，等它到了再拍。
+    crate::far_view::ready(&mut gpu, &game);
     let eye = Vec3::from(at.eye);
     let mut weather = view::WeatherView::default();
     for _ in 0..RAIN_WARM {

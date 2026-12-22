@@ -113,6 +113,7 @@ impl Shaders {
         for line in view::enable(gpu, &game.tile_blocks(), &game.tile_names(), want)? {
             eprintln!("{line}");
         }
+        crate::far_view::reset(gpu);
         #[cfg(feature = "lab")]
         crate::lab::apply(gpu, game);
         let mut got = gpu.voxels().map(|(v, _)| v.tier());

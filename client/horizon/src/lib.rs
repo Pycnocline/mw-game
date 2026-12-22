@@ -1,4 +1,4 @@
-//! 实验：超远视距。把加载范围之外的地形存成高度场，在显卡上逐像素追踪。
+//! 超远视距：把加载范围之外的地形存成高度场，在显卡上逐像素追踪。
 //!
 //! 逐级最大值跳过空处的做法出自公开论文《Maximum mipmaps for fast, accurate, and scalable
 //! dynamic height field rendering》（I3D 2008），代码自写。只画近处地形没画到的像素，
@@ -6,20 +6,42 @@
 #![warn(missing_docs)]
 
 mod field;
+mod pipeline;
 mod textures;
 
 pub use field::{Field, CELL, REACH, SIZE};
+pub use pipeline::source;
 
-use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
 use mw_graphics::effect::{FrameInputs, GeometryInputs, SceneEffect, SceneInputs};
-use mw_graphics::DEPTH;
+use pipeline::{Pipeline, Uniforms};
 use std::cell::RefCell;
 use std::rc::Rc;
 use textures::Textures;
 use wgpu::*;
 
-/// 实验编号，和清单里的一致。
+/// 画多远、多细、花多少。降档时改这里。
+#[derive(Clone, Copy, Debug)]
+pub struct Detail {
+    /// 画到离中心多远（方块），超出只接着画海面。
+    pub reach: f32,
+    /// 追踪停在高度场的第几层：0 按 [`CELL`] 一格，每加一层边长翻倍。
+    pub coarse: u32,
+    /// 每个像素最多走几步。
+    pub steps: u32,
+}
+
+impl Default for Detail {
+    fn default() -> Self {
+        Self {
+            reach: REACH * 0.94,
+            coarse: 0,
+            steps: 320,
+        }
+    }
+}
+
+/// 通道在渲染器里的名字，也是实验清单里的编号。
 pub const ID: &str = "far-horizon";
 
 /// 桌面端往里放东西：新算好的远景，以及开始追踪的距离和雾。
@@ -31,33 +53,19 @@ pub struct Inbox {
     pub near: f32,
     /// 雾起和雾满的距离，和近处地形一致。
     pub fog: [f32; 2],
+    /// 画多远、多细。
+    pub detail: Detail,
 }
 
 /// 与实现方共享的收件箱。
 pub type Feed = Rc<RefCell<Inbox>>;
 
-#[repr(C)]
-#[derive(Clone, Copy, Pod, Zeroable)]
-struct Uniforms {
-    inv_view_proj: [[f32; 4]; 4],
-    eye: [f32; 4],
-    sun: [f32; 4],
-    field: [f32; 4],
-    fog: [f32; 4],
-    view_proj: [[f32; 4]; 4],
-    /// xyz 朝上的天光，w 是画面宽。
-    sky_up: [f32; 4],
-    /// xyz 朝四周的天光，w 是画面高。
-    sky_side: [f32; 4],
-    main_light: [f32; 4],
-}
-
-struct Pipeline {
-    pipeline: RenderPipeline,
-    /// 最高档的那条：写深度，不读深度贴图。
-    top: bool,
-    samples: u32,
-    format: TextureFormat,
+/// 这一帧画到哪里。
+enum Target<'a> {
+    /// 场景画完后叠在天空像素上，读场景深度。
+    Over(&'a TextureView),
+    /// 最高档画进场景通道；带着天空环境贴图给海面反光。
+    Scene(&'a TextureView),
 }
 
 /// 远景通道。
@@ -68,70 +76,7 @@ pub struct Horizon {
     pipeline: Option<Pipeline>,
     /// 最高档本帧备好的绑定组；有它时画进场景通道，不再事后叠加。
     ready: Option<BindGroup>,
-}
-
-/// 拼好的着色器源码。多重采样时深度贴图类型不同。
-pub fn source(samples: u32) -> String {
-    let kind = if samples > 1 {
-        "texture_depth_multisampled_2d"
-    } else {
-        "texture_depth_2d"
-    };
-    format!(
-        "@group(0) @binding(1) var depth: {kind};\n\
-         fn depth_at(p: vec2<i32>) -> f32 {{ return textureLoad(depth, p, 0); }}\n\
-         fn depth_size() -> vec2<u32> {{ return textureDimensions(depth); }}\n{}",
-        include_str!("shader.wgsl")
-    )
-}
-
-impl Pipeline {
-    fn new(device: &Device, samples: u32, format: TextureFormat, top: bool) -> Self {
-        let module = device.create_shader_module(ShaderModuleDescriptor {
-            label: Some("horizon"),
-            source: ShaderSource::Wgsl(source(samples).into()),
-        });
-        let pipeline = device.create_render_pipeline(&RenderPipelineDescriptor {
-            label: Some("horizon"),
-            layout: None,
-            vertex: VertexState {
-                module: &module,
-                entry_point: Some("corner"),
-                compilation_options: Default::default(),
-                buffers: &[],
-            },
-            fragment: Some(FragmentState {
-                module: &module,
-                entry_point: Some(if top { "far_top" } else { "far" }),
-                compilation_options: Default::default(),
-                targets: &[Some(ColorTargetState {
-                    format,
-                    blend: (!top).then_some(BlendState::ALPHA_BLENDING),
-                    write_mask: ColorWrites::COLOR,
-                })],
-            }),
-            primitive: PrimitiveState::default(),
-            depth_stencil: top.then(|| DepthStencilState {
-                format: DEPTH,
-                depth_write_enabled: Some(true),
-                depth_compare: Some(CompareFunction::LessEqual),
-                stencil: Default::default(),
-                bias: Default::default(),
-            }),
-            multisample: MultisampleState {
-                count: if top { samples } else { 1 },
-                ..Default::default()
-            },
-            multiview_mask: None,
-            cache: None,
-        });
-        Self {
-            pipeline,
-            top,
-            samples,
-            format,
-        }
-    }
+    sampler: Sampler,
 }
 
 impl Horizon {
@@ -148,6 +93,14 @@ impl Horizon {
             }),
             pipeline: None,
             ready: None,
+            // 环境贴图横向是一整圈，首尾相接。
+            sampler: device.create_sampler(&SamplerDescriptor {
+                label: Some("horizon sky"),
+                address_mode_u: AddressMode::Repeat,
+                mag_filter: FilterMode::Linear,
+                min_filter: FilterMode::Linear,
+                ..Default::default()
+            }),
         }
     }
 
@@ -157,7 +110,7 @@ impl Horizon {
         device: &Device,
         queue: &Queue,
         frame: &FrameInputs,
-        depth: Option<&TextureView>,
+        target: Target<'_>,
         light: [Vec3; 4],
     ) -> Option<BindGroup> {
         let mut inbox = self.feed.borrow_mut();
@@ -165,7 +118,7 @@ impl Horizon {
             self.textures.set(queue, &field);
         }
         let (origin, top) = self.textures.loaded?;
-        let on_top = depth.is_none();
+        let on_top = matches!(target, Target::Scene(_));
         let fits = |p: &Pipeline| {
             p.top == on_top && p.samples == frame.samples && p.format == frame.format
         };
@@ -186,6 +139,11 @@ impl Horizon {
             sky_up: up.extend(frame.size[0] as f32).to_array(),
             sky_side: side.extend(frame.size[1] as f32).to_array(),
             main_light: main.extend(0.).to_array(),
+            detail: {
+                let d = inbox.detail;
+                let reach = d.reach.min(REACH * 0.98) / CELL as f32;
+                [reach, d.coarse.min(6) as f32, d.steps as f32, 0.]
+            },
         };
         queue.write_buffer(&self.uniforms, 0, bytemuck::bytes_of(&uniforms));
         let entry = |binding, resource| BindGroupEntry { binding, resource };
@@ -196,8 +154,12 @@ impl Horizon {
             entry(2, height),
             entry(3, color),
         ];
-        if let Some(depth) = depth {
-            entries.push(entry(1, BindingResource::TextureView(depth)));
+        match target {
+            Target::Over(depth) => entries.push(entry(1, BindingResource::TextureView(depth))),
+            Target::Scene(mirror) => entries.extend([
+                entry(4, BindingResource::TextureView(mirror)),
+                entry(5, BindingResource::Sampler(&self.sampler)),
+            ]),
         }
         Some(device.create_bind_group(&BindGroupDescriptor {
             label: Some("horizon"),
@@ -221,8 +183,10 @@ impl SceneEffect for Horizon {
             .map(|n| day.sky_on(n))
             .sum::<Vec3>()
             / 4.;
-        let light = [day.main.dir, day.main.light, day.sky_on(Vec3::Y), side];
-        self.ready = self.bind(device, queue, &geometry.frame, None, light);
+        let main = day.main_on_average();
+        let light = [day.main.dir, main, day.sky_on(Vec3::Y), side];
+        let target = Target::Scene(geometry.sky_mirror);
+        self.ready = self.bind(device, queue, &geometry.frame, target, light);
     }
 
     fn draw(&self, pass: &mut RenderPass<'_>) {
@@ -244,7 +208,8 @@ impl SceneEffect for Horizon {
             return;
         }
         let light = [scene.sun, Vec3::ZERO, Vec3::ZERO, Vec3::ZERO];
-        let Some(group) = self.bind(device, queue, &scene.frame, Some(scene.depth), light) else {
+        let target = Target::Over(scene.depth);
+        let Some(group) = self.bind(device, queue, &scene.frame, target, light) else {
             return;
         };
         let Some(p) = &self.pipeline else {

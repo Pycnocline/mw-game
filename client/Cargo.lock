@@ -1849,12 +1849,12 @@ dependencies = [
  "mw-crashdump",
  "mw-crew",
  "mw-graphics",
+ "mw-horizon",
  "mw-hudlayout",
  "mw-items",
  "mw-keymap",
  "mw-lab",
  "mw-lab-framegen",
- "mw-lab-horizon",
  "mw-lab-occlusion",
  "mw-lab-radiance",
  "mw-machine-ui",
@@ -2037,6 +2037,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-horizon"
+version = "0.2.0"
+dependencies = [
+ "bytemuck",
+ "glam 0.29.3",
+ "mw-graphics",
+ "wgpu",
+]
+
+[[package]]
 name = "mw-hudlayout"
 version = "0.2.0"
 
@@ -2104,16 +2114,6 @@ dependencies = [
  "mw-graphics",
  "mw-scene",
  "png",
- "wgpu",
-]
-
-[[package]]
-name = "mw-lab-horizon"
-version = "0.2.0"
-dependencies = [
- "bytemuck",
- "glam 0.29.3",
- "mw-graphics",
  "wgpu",
 ]
 
