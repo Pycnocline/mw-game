@@ -5,13 +5,14 @@
 
 use crate::game::VoxelGame;
 use crate::host::Host;
+use crate::pack_ctx::PackEvent;
 use crate::saving::Saving;
 use crate::survival::Survival;
 use mw_circuit::{Cell, Output, Piece, Pieces, Site};
 use mw_mod_containers::hopper::HOPPER_PERIOD_MS;
 use mw_save::StateStore;
 use mw_stream::ChunkStreamer;
-use mw_world::{BlockAccess, BlockPos, Registry, WorldEvent, CHUNK_SIZE};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, Registry, WorldEvent, CHUNK_SIZE};
 use std::sync::Arc;
 
 /// 一个维度的信号电路，连同这一局的电路方块编号。
@@ -19,6 +20,8 @@ use std::sync::Arc;
 pub(crate) struct Circuits {
     site: Site,
     pieces: Arc<Pieces>,
+    /// 警报器的信号变化，随下一次玩法包派发广播。
+    pub(crate) heard: Vec<PackEvent>,
     /// 已经和工厂线对上现状。
     #[cfg(feature = "factory")]
     joined: bool,
@@ -56,6 +59,7 @@ impl Circuits {
                 Site::new()
             }),
             pieces: Arc::new(Pieces::of_registry(registry)),
+            heard: Vec::new(),
             #[cfg(feature = "factory")]
             joined: false,
         }
@@ -229,6 +233,15 @@ impl Circuits {
         self.tell_hoppers(simulation);
         for (at, piece) in out.writes {
             self.show(streamer, registry, at, piece);
+        }
+        for c in &out.signals {
+            let pos = BlockPos::new(c.cell[0], c.cell[1], c.cell[2]);
+            let id = streamer.world().block(pos);
+            let siren = id.and_then(|id| registry.def(id));
+            if siren.is_some_and(|d| d.name == "base:alarm_siren") && (c.old > 0) != (c.new > 0) {
+                let on = c.new > 0;
+                self.heard.push(PackEvent::SirenSignal { pos, on });
+            }
         }
         let lit = out.signals.iter().filter(|c| c.old == 0 && c.new > 0);
         lit.map(|c| c.cell).collect()

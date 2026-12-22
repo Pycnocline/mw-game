@@ -32,6 +32,13 @@ pub enum PackEvent {
     },
     /// 宿主发出：本机玩家死后复活了。
     PlayerRevived,
+    /// 宿主发出：信号线给一座警报器通了或断了信号。
+    SirenSignal {
+        /// 警报器的方块位置。
+        pos: BlockPos,
+        /// 是否有信号。
+        on: bool,
+    },
 }
 
 /// 玩法包处理方块或生物交互后的结果。

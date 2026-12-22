@@ -235,6 +235,10 @@ impl GameplayPack for CombatPack {
                 return self.core(ctx).player_revived(now, 0, REVIVE_SHELTER_MS);
             }
             PackEvent::EliteKilled { .. } => return,
+            PackEvent::SirenSignal { pos, on } => {
+                let now = ctx.now_ms;
+                return self.core(ctx).siren_power(now, [pos.x, pos.y, pos.z], on);
+            }
         };
         let Some(rec) = ctx.actors.record(actor_id) else {
             return;
