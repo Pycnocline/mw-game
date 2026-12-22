@@ -136,3 +136,24 @@ fn a_save_that_has_the_domain_is_not_rebuilt_again() {
     drop(g);
     let _ = std::fs::remove_dir_all(d);
 }
+
+#[test]
+fn steps_owed_when_saving_are_not_replayed_in_the_next_session() {
+    let d = dir("physics-backlog");
+    {
+        let mut g = VoxelGame::open(Some(d.clone()), 7, cfg()).unwrap();
+        // 大步快进：一帧半分钟，物理一帧最多补四步，其余都欠着。
+        for _ in 0..4 {
+            g.frame(&FrameInput::default(), 30.0);
+        }
+        g.save().unwrap();
+        let state = decode_v1(&saved(&mut g).unwrap()).unwrap();
+        assert!(state.owed_fluid_ms() > 1000, "存档时确实欠着步数");
+    }
+    let mut g = VoxelGame::open(Some(d.clone()), 7, cfg()).unwrap();
+    g.save().unwrap();
+    let state = decode_v1(&saved(&mut g).unwrap()).unwrap();
+    assert!(state.owed_fluid_ms() < 50 && state.owed_fall_ms() < 60);
+    drop(g);
+    let _ = std::fs::remove_dir_all(d);
+}

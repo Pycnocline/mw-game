@@ -45,6 +45,13 @@ impl PhysicsState {
         self.fall_steps = self.fall_steps.max(now_ms / FALL_STEP_MS);
     }
 
+    /// 放弃欠下的步数，从当下接着走，队列原样保留。
+    /// 用于载入存档：欠时只该抹平几帧卡顿，带进新的一局会让流体和下落长时间加速。
+    pub fn drop_backlog(&mut self) {
+        self.fluid_steps = self.fluid_steps.max(self.now_ms / FLUID_STEP_MS);
+        self.fall_steps = self.fall_steps.max(self.now_ms / FALL_STEP_MS);
+    }
+
     /// 已收到的最晚游戏毫秒。
     pub fn now_ms(&self) -> u64 {
         self.now_ms

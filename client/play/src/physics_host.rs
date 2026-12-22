@@ -10,6 +10,7 @@
 //! - 存档：状态域 [`PHYSICS_DOMAIN`] 每个维度各存一份，与区块同一代提交。没有该域但有
 //!   `runtime_local` 的是旧档，首个会话里每载入一个区块就按坐标并入一次（`adopt_chunks`）。
 //! - 维度停放期间不推进；恢复活动时 [`PhysicsState::skip_to`] 跳过停放的那段，与此前一致。
+//! - 载入存档时放弃欠下的步数（[`PhysicsState::drop_backlog`]），队列保留。
 
 use crate::actions::WorldWriter;
 use crate::dropped::Dropped;
@@ -87,6 +88,7 @@ impl Physics {
             Ok((Some(bytes), _)) => match decode_v1(&bytes) {
                 Ok(mut state) => {
                     state.skip_to(now_ms);
+                    state.drop_backlog();
                     Self {
                         state,
                         ..Self::fresh(now_ms)

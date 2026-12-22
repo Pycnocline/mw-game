@@ -191,6 +191,24 @@ fn skip_to_drops_frozen_time_but_keeps_the_queues() {
     assert_eq!(state.now_ms(), 60_000, "不倒退");
 }
 
+#[test]
+fn dropping_the_backlog_resumes_at_normal_speed_and_keeps_the_queues() {
+    let mut host = Host::new();
+    let mut state = PhysicsState::new();
+    state.advance(&host, 60_000);
+    host.put(STONE_TOP_SAND, host.sand);
+    state.notify_changed(&host, STONE_TOP_SAND);
+    let pending = state.pending_gravity();
+    assert!(pending > 0 && state.owed_fluid_ms() > 1000);
+    state.drop_backlog();
+    assert_eq!((state.owed_fluid_ms(), state.owed_fall_ms()), (0, 0));
+    assert_eq!(state.now_ms(), 60_000, "时钟不动");
+    assert_eq!(state.pending_gravity(), pending, "队列原样保留");
+    let steps = state.fluid_steps();
+    state.advance(&host, 60_050);
+    assert_eq!(state.fluid_steps(), steps + 1, "之后每 50 毫秒只走一步");
+}
+
 const STONE_TOP_SAND: [i32; 3] = [0, 5, 0];
 
 #[test]
