@@ -145,3 +145,25 @@ fn cloth_soaks_up_rain_but_the_wood_of_a_bed_does_not() {
     let soaks: Vec<_> = set.surfaces.iter().map(|s| s.soaks).collect();
     assert_eq!(soaks, [true, true, true, false, false]);
 }
+
+#[test]
+fn decoding_on_several_threads_matches_one_thread() {
+    let dir = std::env::temp_dir().join(format!("mw-decode-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let files: Vec<(String, PathBuf)> = (0..150u8)
+        .map(|i| {
+            let path = dir.join(format!("t{i}.png"));
+            write_png(&path, 4, [i, 0, 0, 255]);
+            (format!("t{i}"), path)
+        })
+        .collect();
+    std::fs::write(&files[40].1, b"not a png").unwrap();
+    let one = decode_all(files.clone(), 1);
+    let many = decode_all(files, 4);
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert_eq!(one.len(), 149);
+    assert_eq!(many.len(), one.len());
+    for (name, image) in &one {
+        assert!(many[name].px == image.px, "{name}");
+    }
+}

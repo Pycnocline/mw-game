@@ -90,13 +90,11 @@ mod tests {
         let icons = BlockIcons::load().unwrap();
         let ctx = egui::Context::default();
         let dirs = crate::voxel_pack::stack_dirs();
-        let (mut shown, _) = mw_uipaint::PackIcons::load(&ctx, &dirs, &items);
-        let before = shown.loaded();
-        shown.fill(&ctx, &items, &|name| {
+        let mut shown = mw_uipaint::PackIcons::load(&ctx, &dirs, &items);
+        shown.fill(move |name| {
             let icon = icons.draw(&format!("base:{name}"))?;
             Some((icon.width as usize, icon.px))
         });
-        assert!(shown.loaded() > before);
         let flat: Vec<_> = items
             .ids()
             .filter(|&id| !shown.has(id))

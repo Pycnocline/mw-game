@@ -7,10 +7,14 @@ use mw_scene::voxel::resource::{
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// Largest tile size whose layers are doubled for leaf clumps.
 const MAX_DOUBLED: u32 = 32;
+
+/// Most threads that decode textures at once, and the fewest files worth a thread of their own.
+const MAX_DECODERS: usize = 8;
+const MIN_SHARE: usize = 32;
 
 pub struct Pack {
     pub manifest: Manifest,
@@ -59,17 +63,47 @@ fn pngs_named(dir: &Path, prefix: &str) -> HashMap<String, Image> {
     let Ok(entries) = fs::read_dir(dir) else {
         return HashMap::new();
     };
-    entries
+    let files: Vec<(String, PathBuf)> = entries
         .flatten()
         .filter_map(|e| {
             let path = e.path();
-            let name = path.file_name()?.to_str()?.strip_suffix(".png")?.to_owned();
-            match decode(&path) {
-                Ok(img) => Some((format!("{prefix}{name}"), img)),
-                Err(msg) => {
-                    eprintln!("材质包：跳过 {msg}");
-                    None
-                }
+            let name = path.file_name()?.to_str()?.strip_suffix(".png")?;
+            Some((format!("{prefix}{name}"), path))
+        })
+        .collect();
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
+    decode_all(files, threads.min(MAX_DECODERS))
+}
+
+/// Decodes `files` on up to `threads` threads. A file that does not decode is left out.
+/// The result and the order of the reports do not depend on the thread count.
+pub(super) fn decode_all(files: Vec<(String, PathBuf)>, threads: usize) -> HashMap<String, Image> {
+    let per_thread = files.len().div_ceil(threads.max(1)).max(MIN_SHARE);
+    let run = |share: &[(String, PathBuf)]| -> Vec<Result<Image, String>> {
+        share.iter().map(|(_, path)| decode(path)).collect()
+    };
+    let decoded: Vec<Result<Image, String>> = if files.len() <= per_thread {
+        run(&files)
+    } else {
+        std::thread::scope(|scope| {
+            let workers: Vec<_> = files
+                .chunks(per_thread)
+                .map(|share| scope.spawn(move || run(share)))
+                .collect();
+            workers
+                .into_iter()
+                .flat_map(|w| w.join().unwrap_or_else(|e| std::panic::resume_unwind(e)))
+                .collect()
+        })
+    };
+    files
+        .into_iter()
+        .zip(decoded)
+        .filter_map(|((name, _), image)| match image {
+            Ok(image) => Some((name, image)),
+            Err(msg) => {
+                eprintln!("材质包：跳过 {msg}");
+                None
             }
         })
         .collect()
