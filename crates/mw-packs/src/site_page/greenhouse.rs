@@ -25,6 +25,22 @@ fn parents(view: &GreenhouseView) -> Option<String> {
     None
 }
 
+/// 温度、湿度各加减一档的按钮；到上限的方向不给。
+fn shifts(actions: &mut Vec<SiteAction>, (t, h): (i8, i8), limit: i8) {
+    let steps = [
+        ("warmer", t + 1, h),
+        ("cooler", t - 1, h),
+        ("wetter", t, h + 1),
+        ("drier", t, h - 1),
+    ];
+    for (key, t, h) in steps {
+        if t.abs() <= limit && h.abs() <= limit {
+            let args = format!("{t} {h}");
+            actions.push(act(key, GREENHOUSE_STATION_ID, "shift", args));
+        }
+    }
+}
+
 pub(super) fn page(view: &GreenhouseView) -> SitePage {
     let farm = &view.farm;
     let at = |key: &'static str, op: &'static str, args: String| -> SiteAction {
@@ -47,6 +63,10 @@ pub(super) fn page(view: &GreenhouseView) -> SitePage {
         (
             "farm_slots".into(),
             text(format!("{} / {slots}", farm.slots.len())),
+        ),
+        (
+            "farm_shift".into(),
+            text(format!("{:+} / {:+}", farm.shift.0, farm.shift.1)),
         ),
         ("farm_fertilizer".into(), text(farm.stock.fertilizer)),
         ("farm_water_micro".into(), text(farm.stock.water_micro)),
@@ -85,6 +105,7 @@ pub(super) fn page(view: &GreenhouseView) -> SitePage {
         at("remove_growth", "gh_module", "remove growth".into()),
         at("extract", "extract", view.choice.clone()),
     ];
+    shifts(&mut actions, farm.shift, farm.tier as i8 - 2);
     if farm.tier == 4 {
         actions.push(if farm.modules.harvest {
             at("remove_harvest", "gh_module", "remove harvest".into())

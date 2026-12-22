@@ -156,6 +156,10 @@ impl Greenhouse {
         let steps = self.shift.0.unsigned_abs() + self.shift.1.unsigned_abs();
         32 + 2 * self.slots.iter().flatten().count() as u32 + 8 * u32::from(steps)
     }
+    /// 当前气候平移（温度，湿度）。
+    pub fn shift(&self) -> (i8, i8) {
+        self.shift
+    }
     /// 控制器档位：3 档 8 槽，4 档 32 槽。
     pub fn tier(&self) -> u8 {
         self.tier

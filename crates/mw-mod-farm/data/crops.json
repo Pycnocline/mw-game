@@ -14,12 +14,12 @@
     {"id": "melon", "temp": 4, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 5, "stage_ms": 60000, "rate_milli": 1000, "produce": "base:produce_melon"},
     {"id": "berry", "temp": 2, "temp_tol": 1, "humid": 2, "humid_tol": 1, "stages": 3, "stage_ms": 50000, "rate_milli": 1500, "produce": "base:produce_berry"},
     {"id": "barley", "temp": 1, "temp_tol": 1, "humid": 0, "humid_tol": 1, "stages": 4, "stage_ms": 60000, "rate_milli": 1400, "produce": "base:produce_barley"},
-    {"id": "ore_iron", "temp": 2, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 60000, "rate_milli": 600, "produce": "base:dust_iron", "substrate": "base:ore_iron", "cap_items": 1},
-    {"id": "ore_copper", "temp": 2, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 60000, "rate_milli": 550, "produce": "base:dust_copper", "substrate": "base:ore_copper", "cap_items": 1},
-    {"id": "ore_tin", "temp": 2, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 60000, "rate_milli": 550, "produce": "base:dust_tin", "substrate": "base:ore_tin", "cap_items": 1},
-    {"id": "ore_lead", "temp": 2, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 60000, "rate_milli": 500, "produce": "base:dust_lead", "substrate": "base:ore_lead", "cap_items": 1},
-    {"id": "ore_zinc", "temp": 2, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 60000, "rate_milli": 500, "produce": "base:dust_zinc", "substrate": "base:ore_zinc", "cap_items": 1},
-    {"id": "ore_nickel", "temp": 2, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 60000, "rate_milli": 450, "produce": "base:dust_nickel", "substrate": "base:ore_nickel", "cap_items": 1},
-    {"id": "ore_gold", "temp": 2, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 60000, "rate_milli": 300, "produce": "base:dust_gold", "substrate": "base:ore_gold", "cap_items": 1}
+    {"id": "ore_iron", "temp": 2, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 60000, "rate_milli": 600, "produce": "base:iron_dust", "substrate": "base:ore_iron", "cap_items": 1},
+    {"id": "ore_copper", "temp": 2, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 60000, "rate_milli": 550, "produce": "base:copper_dust", "substrate": "base:ore_copper", "cap_items": 1},
+    {"id": "ore_tin", "temp": 2, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 60000, "rate_milli": 550, "produce": "base:powder_tin", "substrate": "base:ore_tin", "cap_items": 1},
+    {"id": "ore_lead", "temp": 2, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 60000, "rate_milli": 500, "produce": "base:powder_lead", "substrate": "base:ore_lead", "cap_items": 1},
+    {"id": "ore_zinc", "temp": 2, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 60000, "rate_milli": 500, "produce": "base:powder_zinc", "substrate": "base:ore_zinc", "cap_items": 1},
+    {"id": "ore_nickel", "temp": 2, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 60000, "rate_milli": 450, "produce": "base:powder_nickel", "substrate": "base:ore_nickel", "cap_items": 1},
+    {"id": "ore_gold", "temp": 2, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 60000, "rate_milli": 300, "produce": "base:powder_gold", "substrate": "base:ore_gold", "cap_items": 1}
   ]
 }

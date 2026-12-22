@@ -30,6 +30,8 @@ pub struct FarmSnapshot {
     pub slots: BTreeMap<usize, (String, Option<u64>)>,
     /// 温室控制器档位：3 档 8 槽，4 档 32 槽。
     pub tier: u8,
+    /// 温室气候平移（温度，湿度），上限是档位减二。
+    pub shift: (i8, i8),
     /// 温室里装着的模块。
     pub modules: GhModules,
     /// 温室功率（含模块追加）。
@@ -198,6 +200,7 @@ impl System for FarmSystem {
             power_w: self.house.power_w() + self.gh_modules.power_w(),
             modules: self.gh_modules,
             tier: self.house.tier(),
+            shift: self.house.shift(),
             stock: self.stock.clone(),
             ready_at: self.spots.map(|s| s.remaining_ms(0)),
             outputs: self.outputs.clone(),

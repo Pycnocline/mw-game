@@ -123,9 +123,22 @@ fn greenhouse_page_plants_the_chosen_crop() {
         row(&game, p, "farm_slots"),
         Some(SiteValue::Text("1 / 8".into()))
     );
+    // 气候平移按钮：按一次温度加一档，到上限后不再给“调暖”。
+    let press = |game: &mut VoxelGame, key: &str| {
+        let page = game.site_page_at(p).unwrap();
+        let action = page.actions.iter().find(|a| a.key == key).cloned().unwrap();
+        game.site_press(p, &action).unwrap();
+        run(game, p);
+    };
+    press(&mut game, "warmer");
+    assert_eq!(
+        row(&game, p, "farm_shift"),
+        Some(SiteValue::Text("+1 / +0".into()))
+    );
+    let page = game.site_page_at(p).unwrap();
+    assert!(!page.actions.iter().any(|a| a.key == "warmer"));
 }
 
-#[cfg(feature = "factory")]
 #[test]
 fn greenhouse_produce_can_be_taken_into_the_bag() {
     use mw_items::PlayerInv;
@@ -217,4 +230,19 @@ fn a_hall_terminal_in_the_open_says_the_shell_is_not_closed() {
     game.set_block(p, AIR);
     run(&mut game, p);
     assert!(game.site_page_at(p).is_none());
+}
+
+#[test]
+fn every_farm_crop_produces_an_item_that_exists() {
+    let (items, _) = mw_play::default_items().unwrap();
+    let text = include_str!("../../../crates/mw-mod-farm/data/crops.json");
+    let produce: Vec<&str> = text
+        .split("\"produce\": \"base:")
+        .skip(1)
+        .filter_map(|rest| rest.split('"').next())
+        .collect();
+    assert_eq!(produce.len(), text.matches("\"produce\"").count());
+    for name in produce {
+        assert!(items.id(name).is_some(), "没有物品 {name}");
+    }
 }
