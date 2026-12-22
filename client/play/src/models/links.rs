@@ -6,7 +6,7 @@ use mw_world::{BlockRegistry, Registry, Shape};
 /// 管线方块的连接组：同组的互相连接。电缆 0，物品管 1，流体管 2，
 /// 库网线缆没染色是 3，染色的从 4 起每色一组。信号线每色一组，栅栏自成一组，见 [`link_fences`]。
 pub fn conduit_group(name: &str) -> u8 {
-    if name.starts_with("base:fence_") {
+    if name.starts_with("base:fence_") || name == "base:pen_fence" {
         return FENCE_GROUP;
     }
     if name.starts_with("base:rail") {

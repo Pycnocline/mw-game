@@ -27,6 +27,7 @@ from pack_chests import chest_blocks, chest_tiles
 from pack_biomes import biome_tiles
 from pack_block_icons import block_icons
 from pack_block_rigs import rig_block_tiles, with_rigs, write_rigs
+from pack_farm_blocks import farm_tiles
 from pack_break import break_tiles
 from pack_fallback import fallback_icons
 from pack_fittings import fitting_tiles
@@ -131,6 +132,7 @@ def generate(out, size=16, repaint=None):
         **tech_tiles(size, blocks()),
         **expedition_tiles(size),
         **small_tiles(size),
+        **farm_tiles(size),
         **signal_tiles(size),
         **rack_tiles(size),
         **{n: upscale(i, k) for n, i in rig_block_tiles().items()},

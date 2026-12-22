@@ -35,6 +35,8 @@ pub fn apply(
         match models.feature(name) {
             Some("factory") if !registered_factory => {}
             Some("vault") if !registered_vault => {}
+            // 牧场是可选的玩法包，没启用时查不到是正常的。
+            Some("husbandry") => {}
             _ => unknown.push(name.clone()),
         }
     }
@@ -144,7 +146,9 @@ mod tests {
         let sandbox = registry(false, false);
         let factory = registry(true, false);
         let full = registry(true, true);
-        for (name, _) in &models.shapes {
+        // 这里不装牧场包。
+        let ours = |n: &&String| models.feature(n) != Some("husbandry");
+        for name in models.shapes.iter().map(|(n, _)| n).filter(ours) {
             assert!(full.lookup(name).is_some(), "默认全特性缺失模型：{name}");
             let expected = if sandbox.lookup(name).is_some() {
                 None

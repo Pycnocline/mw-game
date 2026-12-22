@@ -61,8 +61,8 @@ def check_block(pack, key, spec, tile, errors, templates=None):
         return
     if spec.get("render", "opaque") not in RENDER:
         errors.append(f"{key}: bad render mode")
-    if "feature" in spec and spec["feature"] not in ("factory", "vault"):
-        errors.append(f"{key}: feature must be factory or vault")
+    if "feature" in spec and spec["feature"] not in ("factory", "vault", "husbandry"):
+        errors.append(f"{key}: feature must be factory, vault or husbandry")
     check_surface_fields(key, spec, errors)
     names = []
     if model == "faces":

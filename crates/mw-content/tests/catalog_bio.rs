@@ -200,6 +200,9 @@ fn expected_existing() -> BTreeSet<&'static str> {
         "base:fiber",
         "base:specialty_resin_vine",
         "base:specialty_frost_moss",
+        // 方块由牧场包登记，外观在默认材质包里。
+        "base:trough",
+        "base:pen_fence",
     ]);
     for g in mw_content::shard_items::INDUSTRY_GROUPS
         .iter()

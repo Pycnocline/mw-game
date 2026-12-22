@@ -165,13 +165,15 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
                 .filter(|e| e.kind == "block")
                 .map(|e| e.id),
         )
-        // 同频箱、篝火、灯笼与钨矿已有方块，目录因此记为已存在，分片计划仍列出它们。
+        // 同频箱、篝火、灯笼、钨矿、饲槽与畜栏已有方块，目录因此记为已存在，分片计划仍列出它们。
         .chain(
             [
                 "base:freq_chest",
                 "base:campfire",
                 "base:lantern",
                 "base:ore_tungsten",
+                "base:trough",
+                "base:pen_fence",
             ]
             .map(str::to_owned),
         )

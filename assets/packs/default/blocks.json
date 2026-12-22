@@ -9321,6 +9321,30 @@
       },
       "model": "faces"
     },
+    "base:crop_wheat_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_wheat_s1"
+    },
+    "base:crop_wheat_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_wheat_s2"
+    },
+    "base:crop_wheat_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_wheat_s3"
+    },
+    "base:crop_wheat_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_wheat_s4"
+    },
     "base:crusher": {
       "faces": {
         "down": "crusher_top",
@@ -19850,6 +19874,81 @@
         "up": "tech_hull_top"
       },
       "model": "faces"
+    },
+    "base:pen_fence": {
+      "faces": {
+        "all": "planks"
+      },
+      "feature": "husbandry",
+      "model": "faces",
+      "parts": {
+        "arm": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              10,
+              5,
+              7
+            ],
+            "to": [
+              16,
+              8,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              10,
+              11,
+              7
+            ],
+            "to": [
+              16,
+              14,
+              9
+            ]
+          }
+        ],
+        "core": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "to": [
+              10,
+              15,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "dark_wood"
+            },
+            "from": [
+              5.5,
+              15,
+              5.5
+            ],
+            "to": [
+              10.5,
+              16,
+              10.5
+            ]
+          }
+        ],
+        "fence": true
+      },
+      "render": "cutout"
     },
     "base:permafrost": {
       "faces": {
@@ -43543,6 +43642,154 @@
               14,
               13,
               14
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:trough": {
+      "faces": {
+        "all": "planks"
+      },
+      "feature": "husbandry",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "dark_wood"
+            },
+            "from": [
+              1,
+              0,
+              3
+            ],
+            "to": [
+              3,
+              4,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "dark_wood"
+            },
+            "from": [
+              1,
+              0,
+              11
+            ],
+            "to": [
+              3,
+              4,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "dark_wood"
+            },
+            "from": [
+              13,
+              0,
+              3
+            ],
+            "to": [
+              15,
+              4,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "dark_wood"
+            },
+            "from": [
+              13,
+              0,
+              11
+            ],
+            "to": [
+              15,
+              4,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              4,
+              2
+            ],
+            "to": [
+              16,
+              11,
+              4
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              4,
+              12
+            ],
+            "to": [
+              16,
+              11,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              4,
+              4
+            ],
+            "to": [
+              2,
+              11,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14,
+              4,
+              4
+            ],
+            "to": [
+              16,
+              11,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks",
+              "up": "hay_bale_top"
+            },
+            "from": [
+              2,
+              4,
+              4
+            ],
+            "to": [
+              14,
+              9,
+              12
             ]
           }
         ]

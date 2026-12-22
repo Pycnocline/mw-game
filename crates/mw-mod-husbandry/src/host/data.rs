@@ -1,7 +1,7 @@
 //! 畜牧玩法包的常量、物品与配方声明、生物规格和方块登记。单机与服务端共用。
 
 use mw_runtime::{ActorSpec, Residency};
-use mw_world::{BlockDef, BlockRegistry, Registry};
+use mw_world::{BlockDef, BlockRegistry, Registry, TextureLayout};
 
 /// 畜牧玩法包的稳定唯一标识。
 pub const HUSBANDRY_PACK_ID: &str = "base:pack_husbandry";
@@ -121,19 +121,21 @@ pub fn actor_specs() -> [(&'static str, ActorSpec); 2] {
     ]
 }
 
-fn block_defs() -> [BlockDef; 2] {
-    let mut trough = BlockDef::solid(TROUGH_BLOCK, 0);
+/// 两种方块各占自己的贴图槽：共用一个编号时，画面上全是同一张贴图。
+fn block_defs(registry: &Registry) -> Result<[BlockDef; 2], String> {
+    let mut slots = registry.texture_slots();
+    let mut trough = slots.solid(TROUGH_BLOCK, TextureLayout::Cube)?;
     trough.usable = true;
     trough.break_ms = BREAK_MS;
-    let mut fence = BlockDef::solid(PEN_FENCE_BLOCK, 0);
+    let mut fence = slots.solid(PEN_FENCE_BLOCK, TextureLayout::Cube)?;
     fence.opaque = false;
     fence.break_ms = BREAK_MS;
-    [trough, fence]
+    Ok([trough, fence])
 }
 
 /// 登记饲槽与围栏方块。
 pub fn register_blocks(registry: &mut Registry) -> Result<(), String> {
-    for def in block_defs() {
+    for def in block_defs(registry)? {
         registry.register(def)?;
     }
     Ok(())
@@ -142,7 +144,7 @@ pub fn register_blocks(registry: &mut Registry) -> Result<(), String> {
 /// 补登记缺少的畜牧方块，已有的保留原编号。返回新登记的个数。
 pub fn ensure_blocks(registry: &mut Registry) -> Result<usize, String> {
     let mut added = 0;
-    for def in block_defs() {
+    for def in block_defs(registry)? {
         if registry.lookup(&def.name).is_none() {
             registry.register(def)?;
             added += 1;

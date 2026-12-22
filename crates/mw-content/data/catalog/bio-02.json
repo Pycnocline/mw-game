@@ -936,7 +936,10 @@
       "tier": "0",
       "role": "放入围栏区域即成饲养栏；周期开头扣饲料，不足则该个体暂停",
       "origin": "creature-yield",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:trough"
+      ]
     },
     {
       "file": "content",
@@ -951,7 +954,10 @@
       "tier": "0",
       "role": "圈出饲养栏范围；每 4 格地面最多 1 只成年个体",
       "origin": "creature-yield",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:pen_fence"
+      ]
     },
     {
       "file": "content",

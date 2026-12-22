@@ -2,7 +2,7 @@
 
 use super::sapling::sapling_blocks;
 use mw_genome::Climate;
-use mw_world::{BlockDef, BlockPos, BlockRegistry, Registry};
+use mw_world::{BlockDef, BlockPos, BlockRegistry, Registry, TextureLayout};
 use mw_worldgen::climate::{ClimateSource, LatticeClimate};
 
 /// 农耕玩法包的稳定唯一标识。
@@ -104,13 +104,18 @@ pub fn climate_at(seed: i64, pos: BlockPos) -> Climate {
     Climate { temp, humid }
 }
 
-fn block_defs() -> Vec<BlockDef> {
-    let mut farmland = BlockDef::solid(FARMLAND_BLOCK, 0);
+/// 每种方块各占自己的贴图槽：共用一个编号时，画面上全是同一张贴图。
+fn block_defs(registry: &Registry) -> Result<Vec<BlockDef>, String> {
+    let mut slots = registry.texture_slots();
+    // 耕地三张贴图：侧面、底面和翻过的顶面，正面那一槽让给底面。
+    let mut farmland = slots.solid(FARMLAND_BLOCK, TextureLayout::Faced)?;
+    let [side, _, top, _, bottom, _] = farmland.textures;
+    farmland.textures = [side, side, top, bottom, side, side];
     farmland.usable = true;
     farmland.break_ms = 600;
     let mut defs = vec![farmland];
     for name in CROP_STAGE_BLOCKS {
-        let mut crop = BlockDef::solid(name, 0);
+        let mut crop = slots.solid(name, TextureLayout::Cube)?;
         crop.solid = false;
         crop.opaque = false;
         crop.waving = true;
@@ -119,19 +124,19 @@ fn block_defs() -> Vec<BlockDef> {
         defs.push(crop);
     }
     for name in sapling_blocks() {
-        let mut sapling = BlockDef::solid(name, 0);
+        let mut sapling = slots.solid(name, TextureLayout::Cube)?;
         sapling.solid = false;
         sapling.opaque = false;
         sapling.needs_support = true;
         sapling.break_ms = 0;
         defs.push(sapling);
     }
-    defs
+    Ok(defs)
 }
 
 /// 登记耕地、四个作物阶段与树苗方块。已登记的名称会报错，调用方先查名再登记。
 pub fn register_blocks(registry: &mut Registry) -> Result<(), String> {
-    for def in block_defs() {
+    for def in block_defs(registry)? {
         registry.register(def)?;
     }
     Ok(())
@@ -140,7 +145,7 @@ pub fn register_blocks(registry: &mut Registry) -> Result<(), String> {
 /// 补登记缺少的农耕方块，已有的保留原编号。返回新登记的个数。
 pub fn ensure_blocks(registry: &mut Registry) -> Result<usize, String> {
     let mut added = 0;
-    for def in block_defs() {
+    for def in block_defs(registry)? {
         if registry.lookup(&def.name).is_none() {
             registry.register(def)?;
             added += 1;

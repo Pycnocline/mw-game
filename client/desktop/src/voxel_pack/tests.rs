@@ -6,6 +6,7 @@ use mw_graphics::voxel::{
     textures::TileSet,
 };
 use mw_play::VoxelGame;
+use mw_world::{BlockId, BlockRegistry, Shape};
 
 /// 显卡一个纹理数组给满 [`PAGE`] 层时，几页一共能放的层数。
 const LAYER_LIMIT: usize = PAGE * PAGES;
@@ -177,4 +178,30 @@ fn small_blocks_have_small_models_in_the_pack() {
             "{key} 没有小模型"
         );
     }
+}
+
+/// 两种方块共用一个贴图编号时，画面上只剩先登记那种的贴图（耕地和饲槽曾经显示成金属板）。
+#[test]
+fn blocks_that_look_different_do_not_share_a_texture_id() {
+    let (models, _) = super::models();
+    let game = VoxelGame::open_with(&models, None, 1, Default::default()).unwrap();
+    let blocks = std::fs::read_to_string(super::pack_dir().unwrap().join("blocks.json")).unwrap();
+    let table: serde_json::Value = serde_json::from_str(&blocks).unwrap();
+    let registry = game.registry();
+    let mut owners = std::collections::BTreeMap::new();
+    let mut clashes = Vec::new();
+    for def in (0..registry.len() as u32).filter_map(|i| registry.def(BlockId(i))) {
+        let faces = &table["blocks"][&def.name]["faces"];
+        // 有盒子模型的方块用模型自己的贴图编号。
+        if faces.is_null() || matches!(def.shape, Shape::Parts(_)) {
+            continue;
+        }
+        let (first, look) = owners
+            .entry(def.textures)
+            .or_insert_with(|| (def.name.clone(), faces));
+        if *look != faces {
+            clashes.push(format!("{first} / {}", def.name));
+        }
+    }
+    assert!(clashes.is_empty(), "共用贴图编号：{clashes:?}");
 }
