@@ -8,6 +8,7 @@ use mw_plant_line::{Conditions, Line, Port, Stock, TICK_MS};
 use mw_world::BlockPos;
 
 use crate::catalog::{Catalog, Part};
+use crate::crew::Crew;
 use crate::haul::{Floor, Haul, LOAD};
 use crate::survey::Survey;
 use crate::view::{HallIo, PortKind};
@@ -34,6 +35,8 @@ pub(crate) struct Hall {
     pub line: Line,
     /// 厂内在路上的货。
     pub haul: Haul,
+    /// 岗位上有谁。
+    pub crew: Crew,
     /// 读档后等设备装好再接回的生产状态。
     pub saved_line: Option<Vec<u8>>,
     /// 上一刻实得电力，只用来说明停工原因；还没推进过为 `None`。
@@ -68,6 +71,7 @@ impl Hall {
             air: Air::default(),
             line: Line::new(Port::default(), Port::default(), BUFFER),
             haul: Haul::default(),
+            crew: Crew::default(),
             saved_line: None,
             power: None,
             stale: false,
@@ -155,6 +159,7 @@ impl Hall {
     fn conditions(&self, catalog: &Catalog, checking: bool, power: u64) -> Conditions {
         let mut out = Conditions {
             power: power.saturating_sub(self.filter_draw()),
+            extra_ms: self.crew.extra_ms(),
             ..Conditions::default()
         };
         let ready = !checking
@@ -174,7 +179,7 @@ impl Hall {
                 .any(|d| d.model == id.model && d.recipe.id == id.recipe && d.graded);
             let mut outputs = Vec::new();
             if graded {
-                let Some(chips) = chips_per_batch(percent) else {
+                let Some(chips) = chips_per_batch(self.crew.graded_at(percent)) else {
                     continue;
                 };
                 outputs = group.nominal_outputs();
@@ -200,6 +205,7 @@ impl Hall {
             catalog,
             ports: &self.ports,
             devices: &self.devices,
+            speed: self.crew.cart_speed(),
         };
         self.haul
             .arrive(&floor, self.formed.is_some(), &mut self.line, io);
@@ -215,6 +221,7 @@ impl Hall {
             catalog,
             ports: &self.ports,
             devices: &self.devices,
+            speed: self.crew.cart_speed(),
         };
         self.haul.dispatch(&floor, &mut self.line, io);
     }

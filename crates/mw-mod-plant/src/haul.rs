@@ -60,6 +60,8 @@ pub(crate) struct Floor<'a> {
     pub catalog: &'a Catalog,
     pub ports: &'a BTreeMap<BlockPos, PortKind>,
     pub devices: &'a BTreeMap<BlockPos, usize>,
+    /// 车速倍数。
+    pub speed: u64,
 }
 
 impl Floor<'_> {
@@ -123,9 +125,10 @@ impl Haul {
         (self.clock + phase.rem_euclid(EVERY as i64) as u64) % EVERY == 0
     }
 
-    fn send(&mut self, res: Res, n: u64, from: BlockPos, to: BlockPos, outbound: bool) {
+    fn send(&mut self, speed: u64, cargo: (Res, u64), road: (BlockPos, BlockPos), outbound: bool) {
+        let ((res, n), (from, to)) = (cargo, road);
         let far = from.x.abs_diff(to.x) + from.y.abs_diff(to.y) + from.z.abs_diff(to.z);
-        let total_ms = u64::from(far) * MS_PER_BLOCK;
+        let total_ms = u64::from(far) * MS_PER_BLOCK / speed.max(1);
         self.sent += 1;
         self.trips.push(Trip {
             res,
@@ -169,7 +172,7 @@ impl Haul {
                     let n = left.min(CART);
                     left -= n;
                     match floor.device(res, false, self.sent) {
-                        Some(to) => self.send(res, n, port, to, false),
+                        Some(to) => self.send(floor.speed, (res, n), (port, to), false),
                         None => line.offer(res, n),
                     }
                 }
@@ -200,7 +203,7 @@ impl Haul {
                         let n = left.min(CART);
                         left -= n;
                         let from = floor.device(res, true, self.sent).unwrap_or(port);
-                        self.send(res, n, from, port, true);
+                        self.send(floor.speed, (res, n), (from, port), true);
                     }
                 }
             }
