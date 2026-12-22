@@ -59,6 +59,7 @@ mod quick_machine;
 mod site_api;
 #[cfg(feature = "factory")]
 pub mod sorter_api;
+mod sweep;
 #[cfg(feature = "factory")]
 mod tank_api;
 mod tile_use;

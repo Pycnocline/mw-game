@@ -15,6 +15,7 @@ mod label;
 mod locks;
 #[cfg(feature = "factory")]
 mod machine;
+mod refill;
 mod restore;
 #[cfg(feature = "factory")]
 mod route;
@@ -54,6 +55,7 @@ pub struct VoxelUi {
     remote_machine: Option<machine::RemoteMachine>,
     /// 正在显示的箱子窗口对应的位置。
     chest: Option<BlockPos>,
+    refill: refill::Refill,
     /// 正在显示的底座熔炉窗口对应的位置。
     furnace: Option<BlockPos>,
     /// 正在显示的库网终端页对应的位置，和当前的查询条件。
@@ -136,6 +138,7 @@ impl VoxelUi {
             #[cfg(feature = "factory")]
             route_at: None,
             local: window_commit::Local::default(),
+            refill: Default::default(),
             startup_notices,
         })
     }

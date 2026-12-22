@@ -10,7 +10,7 @@ impl VoxelUi {
         let dt = if self.ui.paused() { 0. } else { dt };
         self.submit_staged(game);
         let out = self.ui.with_survival(|s| game.frame_with(input, dt, s));
-        self.finish_frame(game, out, input)
+        self.finish_frame(game, out, input, dt)
     }
 
     pub(crate) fn overlap<R>(
@@ -25,17 +25,19 @@ impl VoxelUi {
         let (out, result, timing) = self
             .ui
             .with_survival(|s| game.frame_with_overlapped(input, dt, s, display));
-        (self.finish_frame(game, out, input), result, timing)
+        (self.finish_frame(game, out, input, dt), result, timing)
     }
 
     fn finish_frame(
         &mut self,
         game: &mut VoxelGame,
         mut out: FrameOutput,
-        _input: &FrameInput,
+        input: &FrameInput,
+        dt: f32,
     ) -> FrameOutput {
+        self.refill_held(input, dt);
         #[cfg(feature = "factory")]
-        if _input.use_pressed
+        if input.use_pressed
             && out.target.is_none()
             && !out.vitals.dead
             && !self.ui.ui.wants_pointer()

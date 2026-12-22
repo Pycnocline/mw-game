@@ -22,7 +22,9 @@ pub(super) struct Pre {
 #[derive(Default)]
 pub(super) struct Local {
     pre: Option<Pre>,
-    staged: Vec<mw_play::Action>,
+    pub(super) staged: Vec<mw_play::Action>,
+    /// 联机局等宿主发给服务端的补货动作。
+    pub(super) refill: Vec<mw_play::Action>,
     /// 已经排成 `Throw` 请求的窗口外丢出，界面随后发出的同一堆 `Drop` 不再直接丢。
     thrown: Vec<ItemStack>,
     /// 关窗退回已排成 `GridClear`：界面算出的放不下的那几堆 `Drop` 一律不直接丢，物品留在格里。

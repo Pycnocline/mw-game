@@ -18,7 +18,9 @@ use crate::widgets::{grid_rects, grid_width};
 use crate::Data;
 
 pub use crate::machine_spec::{GaugeKind, GaugeSpec, MachineSpec, SlotRole, SlotSpec};
+mod deposit;
 mod draw;
+use deposit::Deposit;
 
 pub use crate::machine_status::Tone;
 
@@ -217,6 +219,13 @@ impl MachineScreen {
         } = ev
         {
             let (x, y) = self.panel.pointer;
+            if machine.sortable() {
+                for which in [Deposit::All, Deposit::Matching] {
+                    if self.deposit_button(which).contains(x, y) {
+                        return self.deposit(which, data, player, machine);
+                    }
+                }
+            }
             if machine.sortable() && self.sort_button().contains(x, y) {
                 let n = machine.inv().len();
                 sort_range(data.items, machine.inv_mut(), 0..n, &[]);

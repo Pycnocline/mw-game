@@ -48,6 +48,8 @@ ui.inv.trinket.belt = Belt
 ui.inv.trinket.charm = Charm
 
 ui.machine.sort = Sort
+ui.machine.deposit_all = Store all
+ui.machine.deposit_same = Stack
 ui.machine.recipe_auto = Auto
 ui.machine.recipe_hint = Click to choose a recipe
 ui.machine.recipe_list = Choose Recipe

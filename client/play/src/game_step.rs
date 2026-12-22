@@ -118,10 +118,15 @@ impl VoxelGame {
         #[cfg_attr(not(feature = "vault"), allow(unused_mut))]
         let mut opened_vault = None;
         let mut bench = false;
-        // 交互提示先攒着：此时 `notices` 还被步进上下文借着，帧末再并进去。
         let mut use_notes: Vec<String> = Vec::new();
         let quick = !used_actor
-            && self.quick_machine(&input, &out, survival.as_deref_mut(), &mut use_notes);
+            && self.quick_or_sweep(
+                &input,
+                &out,
+                survival.as_deref_mut(),
+                &mut fx,
+                &mut use_notes,
+            );
         let mut used_block = used_actor || quick;
         if !used_block {
             if let Some(UseAction::Use(cell)) = out.action {
@@ -129,13 +134,8 @@ impl VoxelGame {
                 used_block = self.life_toggle_door(p)
                     || self.use_openable(p, survival.as_deref(), &mut use_notes)
                     || self.use_puzzle(p, survival.as_deref(), &mut use_notes);
-                if !used_block
-                    && self.registry.lookup(mw_sandbox::bed::BED_BLOCK).is_some()
-                    && self.dim.streamer.world().block(p)
-                        == self.registry.lookup(mw_sandbox::bed::BED_BLOCK)
-                {
-                    used_block = true;
-                    use_notes.extend(self.life_sleep(p));
+                if !used_block {
+                    used_block = self.use_bed(p, &mut use_notes);
                 }
                 #[cfg(feature = "factory")]
                 if !used_block {

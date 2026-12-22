@@ -111,6 +111,7 @@ impl VoxelGame {
             attack_cooldown_ms: 0,
             #[cfg(feature = "factory")]
             copied_recipe: None,
+            swept: None,
             pack_plan,
             saved_packs,
             pack_requirements,

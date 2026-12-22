@@ -1,5 +1,6 @@
 //! 机器窗口的绘制，以及盖在它上面的配方列表的操作。
 
+use super::deposit::Deposit;
 use mw_items::PlayerInv;
 
 use super::{GaugeKind, MachineModel, MachineScreen, ROW_HEIGHT};
@@ -116,6 +117,13 @@ impl MachineScreen {
                 r.contains(px, py),
                 true,
             );
+            for (which, key) in [
+                (Deposit::All, "ui.machine.deposit_all"),
+                (Deposit::Matching, "ui.machine.deposit_same"),
+            ] {
+                let r = self.deposit_button(which);
+                button(out, r, &crate::i18n::tr(key), r.contains(px, py), true);
+            }
         }
         if let Some(text) = machine.status() {
             let bar = Rect::new(

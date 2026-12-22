@@ -48,6 +48,8 @@ ui.inv.trinket.belt = 腰带
 ui.inv.trinket.charm = 护符
 
 ui.machine.sort = 整理
+ui.machine.deposit_all = 全部存入
+ui.machine.deposit_same = 存同类
 ui.machine.recipe_auto = 自动
 ui.machine.recipe_hint = 点击选择配方
 ui.machine.recipe_list = 选择配方
