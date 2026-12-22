@@ -1,28 +1,27 @@
 //! 调用方持有的连接会话：QUIC 下复用同一条连接，每个请求一条流。
 use crate::{
+    chooser::{Chooser, Meter},
     client::{connect, Channel},
     error::RequestError,
     limits::{CLIENT_IDLE, REQUEST_DEADLINE},
-    session_tcp::{lane_of, Lanes},
+    session_tcp::{is_bulk, lane_of, Lanes},
     traffic::{Counted, Traffic},
     trust::Trust,
     Mode, Transport, REQUEST, RESPONSE,
 };
 use anyhow::{ensure, Context as _, Result};
-use std::{
-    net::SocketAddr,
-    pin::Pin,
-    sync::Arc,
-    task::{Context, Poll},
-    time::Instant,
-};
+use std::{net::SocketAddr, sync::Arc, time::Instant};
 use tokio::{
-    io::{AsyncRead, AsyncReadExt, ReadBuf},
+    io::AsyncReadExt,
     net::TcpStream,
     sync::Mutex,
+    task::JoinSet,
     time::{sleep, timeout, timeout_at},
 };
 use tokio_rustls::client::TlsStream;
+
+mod reply;
+pub(crate) use reply::{Failure, Reply};
 
 type TcpChannel = Box<TlsStream<TcpStream>>;
 
@@ -34,8 +33,11 @@ type TcpChannel = Box<TlsStream<TcpStream>>;
 pub struct Session {
     addr: SocketAddr,
     trust: Trust,
-    live: Mutex<Option<Live>>,
+    live: Arc<Mutex<Option<Live>>>,
     lanes: Lanes,
+    chooser: Chooser,
+    /// 走着 TCP 时在后台再连 QUIC 的任务。会话丢弃时一起停掉。
+    seeker: std::sync::Mutex<JoinSet<()>>,
     traffic: Arc<Traffic>,
 }
 
@@ -45,37 +47,18 @@ struct Live {
     used: Instant,
 }
 
-/// 已通过状态检查的回复体。
-pub(crate) enum Reply {
-    /// 持有连接句柄，保证回复读完之前连接不会被提前关闭。
-    #[allow(dead_code)]
-    Quic(quinn::Connection, quinn::RecvStream),
-    /// TCP 的回复体已整帧读入内存（最大约 5 MiB）。
-    Buf(std::io::Cursor<Vec<u8>>),
-}
-
-impl AsyncRead for Reply {
-    fn poll_read(
-        self: Pin<&mut Self>,
-        cx: &mut Context<'_>,
-        buf: &mut ReadBuf<'_>,
-    ) -> Poll<std::io::Result<()>> {
-        match self.get_mut() {
-            Reply::Quic(_, recv) => Pin::new(recv).poll_read(cx, buf),
-            Reply::Buf(cursor) => Pin::new(cursor).poll_read(cx, buf),
+impl Live {
+    fn new(mode: Mode, conn: quinn::Connection) -> Self {
+        Self {
+            mode,
+            conn,
+            used: Instant::now(),
         }
     }
-}
 
-/// 一次尝试失败的原因，决定是否重试。
-pub(crate) enum Failure {
-    /// 连接已坏且没有收到回复字节，可换连接重发。
-    Stale(anyhow::Error),
-    /// 建连被服务端拒绝（过载），可退避后重建。
-    Refused(anyhow::Error),
-    /// 已经收到部分回复后连接断了：服务端可能已经执行，不能重发。
-    Partial(anyhow::Error),
-    Final(anyhow::Error),
+    fn usable(&self, mode: Mode) -> bool {
+        self.mode == mode && self.conn.close_reason().is_none() && self.used.elapsed() < CLIENT_IDLE
+    }
 }
 
 enum Chan {
@@ -90,8 +73,10 @@ impl Session {
         Self {
             addr,
             trust,
-            live: Mutex::new(None),
+            live: Arc::default(),
             lanes: Lanes::default(),
+            chooser: Chooser::default(),
+            seeker: std::sync::Mutex::default(),
             traffic: Arc::default(),
         }
     }
@@ -172,18 +157,31 @@ impl Session {
     ) -> std::result::Result<(Transport, Reply), Failure> {
         let lane = lane_of(query);
         let reusable = !matches!(self.trust, Trust::Inspect);
-        let chan =
-            if mode == Mode::Tcp || (mode == Mode::Auto && self.lanes.has_conn(lane) && reusable) {
+        let auto = mode == Mode::Auto && reusable;
+        let bulk = auto && is_bulk(lane);
+        let ready = if auto { self.ready_quic() } else { None };
+        // 这个大回复交给 TCP，不论是试探还是已经换过去，都要把结果报给选路。
+        let diverted = if bulk && ready.is_some() {
+            self.chooser.divert()
+        } else {
+            None
+        };
+        let chan = match ready {
+            _ if mode == Mode::Tcp || diverted.is_some() => Chan::Tcp(lane, None),
+            Some(conn) => Chan::Quic(conn),
+            None if auto && self.lanes.has_conn(lane) => {
+                self.seek_quic();
                 Chan::Tcp(lane, None)
-            } else {
-                self.channel(mode, lane).await.map_err(|error| {
-                    if RequestError::of(&error) == Some(RequestError::Busy) {
-                        Failure::Refused(error)
-                    } else {
-                        Failure::Final(error)
-                    }
-                })?
-            };
+            }
+            None => self.channel(mode, lane).await.map_err(|error| {
+                if RequestError::of(&error) == Some(RequestError::Busy) {
+                    Failure::Refused(error)
+                } else {
+                    Failure::Final(error)
+                }
+            })?,
+        };
+        let since = Instant::now();
         match chan {
             Chan::Quic(conn) => {
                 let exchange = async {
@@ -196,7 +194,8 @@ impl Session {
                 };
                 match exchange.await {
                     Ok((RequestError::STATUS_OK, recv)) => {
-                        Ok((Transport::Quic, Reply::Quic(conn, recv)))
+                        let meter = bulk.then(|| Meter::new(self.chooser.clone(), since));
+                        Ok((Transport::Quic, Reply::Quic(conn, recv, meter)))
                     }
                     Ok((code, _)) => Err(Failure::Final(RequestError::from_status(code).into())),
                     Err(error) => Err(Failure::Stale(error)),
@@ -204,13 +203,47 @@ impl Session {
             }
             Chan::Tcp(lane, fresh) => {
                 let dial = || self.dial_tcp();
-                let body = self
+                let warm = self.lanes.has_conn(lane);
+                let done = self
                     .lanes
                     .exchange(lane, fresh, reusable, query, dial)
-                    .await?;
+                    .await;
+                let body = done?;
+                if let Some(diverted) = diverted {
+                    diverted.done(body.len() as u64, since.elapsed(), warm);
+                }
                 Ok((Transport::Tcp, Reply::Buf(std::io::Cursor::new(body))))
             }
         }
+    }
+
+    /// 已经连着、可以直接用的 QUIC 连接。有别的请求正在建连时不等它。
+    fn ready_quic(&self) -> Option<quinn::Connection> {
+        let mut live = self.live.try_lock().ok()?;
+        let l = live.as_mut()?;
+        l.usable(Mode::Auto).then(|| {
+            l.used = Instant::now();
+            l.conn.clone()
+        })
+    }
+
+    /// 正走着 TCP：到时候了就在后台再连一次 QUIC，连上后的请求会自己换过去。
+    fn seek_quic(&self) {
+        if !self.chooser.seek_quic(Instant::now()) {
+            return;
+        }
+        let (live, addr, trust) = (self.live.clone(), self.addr, self.trust.clone());
+        let mut seeker = self.seeker.lock().unwrap_or_else(|e| e.into_inner());
+        while seeker.try_join_next().is_some() {}
+        seeker.spawn(async move {
+            let Ok(Channel::Quic(conn)) = connect(addr, Mode::Quic, trust).await else {
+                return;
+            };
+            let mut live = live.lock().await;
+            if live.as_ref().is_none_or(|l| !l.usable(Mode::Auto)) {
+                *live = Some(Live::new(Mode::Auto, conn));
+            }
+        });
     }
 
     async fn dial_tcp(&self) -> Result<TcpChannel> {
@@ -224,11 +257,7 @@ impl Session {
         let reusable = !matches!(self.trust, Trust::Inspect);
         let mut live = self.live.lock().await;
         if let Some(l) = live.as_mut() {
-            if reusable
-                && l.mode == mode
-                && l.conn.close_reason().is_none()
-                && l.used.elapsed() < CLIENT_IDLE
-            {
+            if reusable && l.usable(mode) {
                 l.used = Instant::now();
                 return Ok(Chan::Quic(l.conn.clone()));
             }
@@ -239,11 +268,7 @@ impl Session {
         match connect(self.addr, mode, self.trust.clone()).await? {
             Channel::Quic(conn) => {
                 if reusable {
-                    *live = Some(Live {
-                        mode,
-                        conn: conn.clone(),
-                        used: Instant::now(),
-                    });
+                    *live = Some(Live::new(mode, conn.clone()));
                 }
                 Ok(Chan::Quic(conn))
             }

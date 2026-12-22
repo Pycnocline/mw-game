@@ -72,6 +72,11 @@ pub(crate) fn lane_of(query: &[u8]) -> usize {
     }
 }
 
+/// 这条通道走的是大回复。
+pub(crate) fn is_bulk(lane: usize) -> bool {
+    lane == BULK
+}
+
 #[derive(Default)]
 pub(crate) struct Lanes {
     conns: [Mutex<Option<Conn>>; LANES],

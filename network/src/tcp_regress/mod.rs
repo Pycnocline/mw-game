@@ -99,5 +99,6 @@ pub(super) fn limits(f: impl FnOnce(&mut Limits)) -> Limits {
     l
 }
 
+mod auto;
 mod connection;
 mod shutdown;

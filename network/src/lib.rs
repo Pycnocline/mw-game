@@ -1,6 +1,7 @@
 //! Encrypted probe, public chunks and opt-in player scene synchronization. Only the selected connection sends a request.
 #![forbid(unsafe_code)]
 pub mod authority;
+mod chooser;
 mod client;
 mod congestion;
 pub mod dimension;
