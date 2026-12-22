@@ -1744,6 +1744,7 @@ dependencies = [
  "mw-mod-vault",
  "mw-mod-waypoints",
  "mw-mod-worldext",
+ "mw-physics",
  "mw-runtime",
  "mw-vault",
  "mw-vehicle-plan",

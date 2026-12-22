@@ -40,7 +40,7 @@ pub use crate::physics_api::PhysicsProgress;
 pub use crate::pick::Pick;
 pub use crate::player_host::{PlayerHost, PlayerLoadError};
 pub use crate::player_record::{PlayerRecord, PlayerRecordLoad, RecordSource, PLAYER_DOMAIN};
-pub use crate::registry_setup::default_items;
+pub use crate::registry_setup::{build_physics_with, default_items, physics_registry};
 pub use crate::remote::{decode_server_inventory, RemoteClick, RemoteCmd, Tell};
 pub use crate::remote_life::{RemoteActor, RemoteDrop};
 pub use crate::saving_meta::SaveNotice;

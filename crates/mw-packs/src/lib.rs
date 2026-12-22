@@ -83,7 +83,9 @@ pub use mw_mod_magic::{NetView as EssenceNetView, STORE_ID as ESSENCE_NET_ID};
 /// 谐盾护符在伤害结算前吸收。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{NourishCharm, ShieldCharm};
-pub use registry::{ActorKind, BlockStage, PackContent, PackEntry, PackRegistry};
+pub use registry::{
+    apply_pack_physics, ActorKind, BlockStage, PackContent, PackEntry, PackPhysics, PackRegistry,
+};
 #[cfg(feature = "machine")]
 pub use site_page::endgame_page;
 pub use site_page::{

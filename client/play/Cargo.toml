@@ -73,6 +73,7 @@ mw-worldgen = { path = "../../crates/mw-worldgen" }
 mw-save = { path = "../../crates/mw-save" }
 mw-migrate = { path = "../../crates/mw-migrate" }
 mw-player = { path = "../../crates/mw-player" }
+mw-physics = { path = "../../crates/mw-physics" }
 mw-motion = { path = "../../crates/mw-motion" }
 mw-forge-ring = { path = "../../crates/mw-forge-ring" }
 mw-ring = { path = "../../crates/mw-ring" }

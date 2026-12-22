@@ -75,6 +75,13 @@ pub(super) fn actor_kinds(plan: &PackPlan) -> Vec<(&'static str, ActorSpec)> {
         .collect()
 }
 
+/// 按装配计划生成与单机同源的冻结物理注册表。
+pub fn physics_registry(plan: &PackPlan) -> Result<mw_physics::PhysicsRegistry> {
+    mw_packs::builtin()
+        .build_physics_registry(plan)
+        .map_err(|e| anyhow::anyhow!("pack physics: {e}"))
+}
+
 /// 各包的服务端宿主。
 pub(super) struct Hosts {
     pub farm: Option<farm::FarmServer>,

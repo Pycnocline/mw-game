@@ -30,6 +30,11 @@ pub mod contact;
 mod frame;
 mod gravity;
 mod math;
+mod registry;
+mod registry_defaults;
+mod registry_frozen;
+mod requests;
+mod requests_support;
 mod space_adapter;
 mod step;
 mod types;
@@ -42,6 +47,12 @@ pub use frame::{
 pub use gravity::{
     free_fall_accel, DimensionId, GravityField, GravitySample, GravityTable, UniformGravity,
     DEFAULT_BASE_GRAVITY, DEFAULT_DIRECTION,
+};
+pub use registry::{PhysicsRegistryBuilder, DEFAULT_MATERIAL_ID, PHYSICS_API_VERSION};
+pub use registry_frozen::{OverrideRecord, PhysicsRegistry};
+pub use requests::{ForceAuthority, ForceQueue, ForceSettlement};
+pub use requests_support::{
+    query_contact, query_frame_sample, query_gravity, TargetEntry, TargetTable,
 };
 pub use space_adapter::{
     enter_frame, frame_sample_for_placed, leave_frame, project_to_grid, restore_ring_state,

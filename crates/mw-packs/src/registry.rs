@@ -1,8 +1,53 @@
 //! 内容声明接口与按计划汇总的注册表。
 
 use mw_items::{Catalog, DataError, ItemRegistry};
+use mw_physics::{
+    MaterialDef, MaterialId, MaterialPairOverride, PhysicsError, PhysicsRegistry,
+    PhysicsRegistryBuilder,
+};
 use mw_runtime::{ActorSpec, PackManifest, PackPlan};
 use mw_world::Registry;
+
+/// 玩法包声明的静态物理内容（材质定义、方块材质绑定与配对覆盖）。
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PackPhysics {
+    /// 本包新增的物理材质 `(标识, 参数)`。
+    pub materials: Vec<(MaterialId, MaterialDef)>,
+    /// 本包方块到物理材质标识的映射 `(方块名, 材质标识)`。
+    pub block_materials: Vec<(String, MaterialId)>,
+    /// 本包声明的材质配对覆盖条目；来源包为空时自动填入所属包标识。
+    pub pair_overrides: Vec<MaterialPairOverride>,
+}
+
+/// 将单个玩法包的物理声明写入装配器。
+///
+/// # Errors
+///
+/// 重复材质、非法值或冲突覆盖时返回 [`PhysicsError`]。
+pub fn apply_pack_physics(
+    builder: &mut PhysicsRegistryBuilder,
+    source_pack: &str,
+    decl: PackPhysics,
+) -> Result<(), PhysicsError> {
+    for (id, def) in decl.materials {
+        builder.register_material(id, def, source_pack)?;
+    }
+    for (block, mat_id) in decl.block_materials {
+        builder.register_block_material(block, mat_id, source_pack)?;
+    }
+    for mut ov in decl.pair_overrides {
+        if ov.source_pack.is_empty() {
+            ov.source_pack = source_pack.to_owned();
+        } else if ov.source_pack != source_pack {
+            return Err(PhysicsError::InvalidValue(format!(
+                "配对覆盖来源包 {:?} 与声明包 {:?} 不一致",
+                ov.source_pack, source_pack
+            )));
+        }
+        builder.register_pair_override(ov)?;
+    }
+    Ok(())
+}
 
 /// 玩法包向生物域登记的一种生物。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -75,6 +120,11 @@ pub trait PackContent: Sync {
     /// 本包需要在生物域登记的种类。
     fn actor_kinds(&self) -> Vec<ActorKind> {
         Vec::new()
+    }
+
+    /// 本包声明的静态物理材质、方块绑定与配对覆盖；默认空声明。
+    fn physics(&self) -> PackPhysics {
+        PackPhysics::default()
     }
 }
 
@@ -196,6 +246,28 @@ impl PackRegistry {
         self.planned(plan)
             .flat_map(|e| e.content.actor_kinds())
             .collect()
+    }
+
+    /// 按装配计划汇总并冻结物理注册表（先载入底座默认材质，再按计划顺序合入各包声明）。
+    ///
+    /// 配对覆盖冲突仲裁以 [`PackPlan`] 中的清单 `deps` 为唯一依据：
+    /// 无显式依赖关系的重复覆盖返回 [`PhysicsError::ConflictingPairOverride`]。
+    ///
+    /// # Errors
+    ///
+    /// 重复材质、未知引用、非有限值或无依赖配对覆盖冲突时返回 [`PhysicsError`]。
+    pub fn build_physics_registry(&self, plan: &PackPlan) -> Result<PhysicsRegistry, PhysicsError> {
+        let mut builder = PhysicsRegistryBuilder::with_defaults();
+        for manifest in &plan.ordered {
+            let deps = manifest.deps.iter().map(|d| d.id.to_owned());
+            builder.with_pack_deps(manifest.id, deps);
+        }
+        for manifest in &plan.ordered {
+            if let Some(entry) = self.get(manifest.id) {
+                apply_pack_physics(&mut builder, manifest.id, entry.content.physics())?;
+            }
+        }
+        builder.freeze()
     }
 }
 

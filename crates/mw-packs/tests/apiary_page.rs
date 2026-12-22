@@ -1,4 +1,5 @@
 //! 蜂箱站点页：两种蜂箱各自的状态行与按钮，按钮对应的命令能被站点接受。
+#![cfg(feature = "husbandry")]
 use mw_packs::{describe_site, pack_sites, site_action};
 use mw_runtime::{RawCmd, World, WorldConfig};
 

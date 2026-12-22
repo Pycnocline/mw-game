@@ -78,6 +78,7 @@ mw-player-store = { path = "../crates/mw-player-store" }
 mw-fleet = { path = "../crates/mw-fleet" }
 mw-vehicle-plan = { path = "../crates/mw-vehicle-plan" }
 mw-motion = { path = "../crates/mw-motion" }
+mw-physics = { path = "../crates/mw-physics" }
 mw-forge-ring = { path = "../crates/mw-forge-ring" }
 mw-ring = { path = "../crates/mw-ring" }
 mw-space = { path = "../crates/mw-space" }
