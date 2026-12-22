@@ -183,6 +183,12 @@ impl Wildlife {
         self.env.env()
     }
 
+    /// 按当前天气表判断现在是否夜里。
+    pub(in crate::authority) fn is_night(&self) -> bool {
+        use mw_mod_environment::EnvironmentRead;
+        self.env.env().view(self.env.weather()).is_night
+    }
+
     /// 从环境域状态刷新同步帧镜像：修订取域修订加一。
     pub(super) fn refresh_environment(&mut self) {
         self.sync = EnvironmentSync {

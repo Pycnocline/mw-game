@@ -73,7 +73,6 @@
 {"id":"former_t1","station":"workbench","shape":["III","GCG","IPI"],"key":{"I":"iron_ingot","G":"gear","C":"circuit","P":"iron_plate"},"output":{"item":"former_t1","count":1}},
 {"id":"smelt_solar_slice","station":"furnace","inputs":[{"item":"sand","count":2},{"item":"coal","count":1}],"time_ms":6000,"energy":0,"output":{"item":"solar_crystal_slice","count":1}},
 {"id":"solar_panel_t1","station":"workbench","shape":["SSS","ICI","PPP"],"key":{"S":"solar_crystal_slice","I":"iron_ingot","C":"cable","P":"iron_plate"},"output":{"item":"solar_panel_t1","count":1}},
-{"id":"bucket","station":"workbench","shape":["P P"," P "],"key":{"P":"iron_plate"},"output":{"item":"bucket","count":1}},
 {"id":"asm_circuit","station":"assembler","inputs":[{"item":"iron_plate","count":1},{"item":"wire","count":2},{"item":"glass","count":1}],"output":{"item":"circuit","count":2},"time_ms":3000,"energy":60},
 {"id":"asm_cable","station":"assembler","inputs":[{"item":"wire","count":3},{"item":"iron_plate","count":1}],"output":{"item":"cable","count":2},"time_ms":2000,"energy":40},
 {"id":"asm_press","station":"assembler","inputs":[{"item":"iron_plate","count":4},{"item":"gear","count":2},{"item":"circuit","count":1}],"output":{"item":"press","count":1},"time_ms":6000,"energy":120},

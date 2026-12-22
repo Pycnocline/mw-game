@@ -78,3 +78,45 @@ fn only_simulation_time_restores_movement_budget() {
         .consume(60_000, [2., 0., 0.], [500., 0., 0.])
         .is_none());
 }
+
+#[test]
+fn only_collision_boxes_block_movement() {
+    // 编号即下标；水、草与打开的门不挡人，石头和关着的门挡人。
+    let cases = [
+        ("base:water", true),
+        ("base:tall_grass", true),
+        ("base:torch_floor", true),
+        ("base:wooden_door_lower_open", true),
+        ("base:stone", false),
+        ("base:wooden_door_lower_closed", false),
+    ];
+    for (name, passable) in cases {
+        let origin = ChunkPos::new(0, 0, 0);
+        let mut chunk = Chunk::default();
+        chunk.set(LocalPos::new(2, 1, 2), BlockId(1));
+        let names = Arc::new(NameTable::from_names(vec!["base:air".into(), name.into()]));
+        let mut modules = ModuleSet::new();
+        modules.add(TerrainModule::new(
+            (*names).clone(),
+            [(origin, chunk)].into(),
+        ));
+        let world = modules.build(WorldConfig::default()).unwrap();
+        let mut st = AuthorityState::for_test(
+            world,
+            names.clone(),
+            names,
+            Default::default(),
+            Default::default(),
+        );
+        let ticket = [9; 32];
+        st.grants
+            .grant(hash_ticket(&ticket), PlayerId(1), 1, origin)
+            .unwrap();
+        // 沿 z 方向穿过该格；打开的门贴着 x 侧边框，走格子中线。
+        assert_eq!(
+            clear(&st, &ticket, [2.5, 1., 1.0], [2.5, 1., 4.0]),
+            passable,
+            "{name}"
+        );
+    }
+}

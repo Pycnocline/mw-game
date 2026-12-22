@@ -1,7 +1,7 @@
 //! 位移速度预算由模拟时间补充，重复请求和墙钟等待都不能额外获得位移。
 use super::AuthorityState;
 use crate::authority::{TerrainSnapshot, TERRAIN_ID};
-use mw_world::{BlockPos, ChunkPos};
+use mw_world::{Aabb, BlockPos, ChunkPos};
 
 /// 分别限制水平、上升与下落速度。涵盖普通行走、疾跑、跳跃和飞行。
 #[derive(Clone, Copy)]
@@ -67,19 +67,8 @@ pub(in crate::authority) fn clear(
         for y in span(1) {
             for z in span(2) {
                 let p = BlockPos::new(x, y, z);
-                let mut enter = 0f32;
-                let mut exit = 1f32;
-                for (i, coord) in [x, y, z].into_iter().enumerate() {
-                    let delta = to[i] - from[i];
-                    if delta == 0. {
-                        continue;
-                    }
-                    let a = (coord as f32 - hi[i] - from[i]) / delta;
-                    let b = (coord as f32 + 1. - lo[i] - from[i]) / delta;
-                    enter = enter.max(a.min(b));
-                    exit = exit.min(a.max(b));
-                }
-                if enter > exit {
+                // 整格扫过的区间决定要不要授权与载入，实际阻挡按方块的碰撞盒判。
+                if !sweeps(from, to, [x, y, z], Aabb::FULL, lo, hi) {
                     continue;
                 }
                 if last_chunk != Some(p.chunk()) {
@@ -88,10 +77,16 @@ pub(in crate::authority) fn clear(
                     }
                     last_chunk = Some(p.chunk());
                 }
-                if terrain
-                    .chunks
-                    .get(&p.chunk())
-                    .is_none_or(|c| !st.block_table.passable(c.get(p.local())))
+                let Some(chunk) = terrain.chunks.get(&p.chunk()) else {
+                    return false;
+                };
+                let id = chunk.get(p.local());
+                if !st.block_table.passable(id)
+                    && st
+                        .block_table
+                        .collision_boxes(id)
+                        .iter()
+                        .any(|&b| sweeps(from, to, [x, y, z], b, lo, hi))
                 {
                     return false;
                 }
@@ -99,4 +94,33 @@ pub(in crate::authority) fn clear(
         }
     }
     true
+}
+
+/// 身体（相对脚底 `lo..hi`）沿线段移动时是否扫过 `cell` 格内的盒子 `b`。
+fn sweeps(
+    from: [f32; 3],
+    to: [f32; 3],
+    cell: [i32; 3],
+    b: Aabb,
+    lo: [f32; 3],
+    hi: [f32; 3],
+) -> bool {
+    let mut enter = 0f32;
+    let mut exit = 1f32;
+    for i in 0..3 {
+        let min = cell[i] as f32 + f32::from(b.min[i]) / 32.;
+        let max = cell[i] as f32 + f32::from(b.max[i]) / 32.;
+        let delta = to[i] - from[i];
+        if delta == 0. {
+            if from[i] + hi[i] <= min || from[i] + lo[i] >= max {
+                return false;
+            }
+            continue;
+        }
+        let a = (min - hi[i] - from[i]) / delta;
+        let c = (max - lo[i] - from[i]) / delta;
+        enter = enter.max(a.min(c));
+        exit = exit.min(a.max(c));
+    }
+    enter <= exit
 }

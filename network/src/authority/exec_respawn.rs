@@ -122,7 +122,7 @@ fn respawn_feet(st: &AuthorityState, ticket: &[u8; 32], player: PlayerId) -> Res
 }
 
 /// `bed` 处现在是床：区块已载入且方块名是床。读不到一律当作没有。
-fn bed_stands(st: &AuthorityState, bed: [i32; 3]) -> bool {
+pub(super) fn bed_stands(st: &AuthorityState, bed: [i32; 3]) -> bool {
     let Ok(snapshot) = st.terrain_snapshot() else {
         return false;
     };

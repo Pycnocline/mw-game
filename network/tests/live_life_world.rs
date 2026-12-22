@@ -212,6 +212,13 @@ async fn refused_sleeps_and_other_online_players_never_skip_the_night() -> Resul
     u.auth.save_at_boundary(&dir)?;
     let spot = stored_player(&dir, &blocks, 7)?.respawn.expect("已绑定");
     assert_eq!(spot.bed, Some(BED));
+    // 7 号还躺着：8 号也躺下，两人都睡了，跳到日出。
+    sleep(&other, 1, BED, Mode::Tcp).await?;
+    assert_eq!(say(c, 7, "/time query").await?, "time is 6.00h");
+    // 天亮后记录作废：当晚重新睡，只有 8 号躺下不跳夜。
+    say(c, 8, "/time set 23").await?;
+    sleep(&other, 2, BED, Mode::Tcp).await?;
+    assert_eq!(say(c, 9, "/time query").await?, "time is 23.00h");
     u.handle.abort();
     Ok(())
 }

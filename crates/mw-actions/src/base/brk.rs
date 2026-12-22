@@ -77,6 +77,10 @@ pub(crate) fn check_player(
         let key = ResKey::plain(item.clone());
         ops.push((Op::Give { key, count: *count }, Book::BlockDrop));
     }
+    if let Some(item) = mw_sandbox::mapping::bonus_drop(reg, &spec.name, pos).filter(|_| into_bag) {
+        let key = ResKey::plain(item);
+        ops.push((Op::Give { key, count: 1 }, Book::BlockDrop));
+    }
     if spec.container.is_some() || mw_mod_containers::lock_slots(&spec.name).is_some_and(|n| n > 0)
     {
         for (key, count) in contents(views, pos) {

@@ -40,6 +40,25 @@ pub const RENAMED: [(&str, &str, bool); 23] = [
 /// `(方块名, 掉落物品名)`：生存模式破坏时不掉自身对应物品的方块。
 pub const DROP_OVERRIDES: [(&str, &str); 1] = [("base:stone", "cobble")];
 
+/// 能藏着野生麦种的草。
+const SEED_GRASS: [&str; 2] = ["base:grass_tuft", "base:tall_grass"];
+
+/// 拆 `pos` 处的方块时在固定掉落之外再给的物品名。
+///
+/// 约八分之一的草丛藏着一粒小麦种子，是农耕的第一份种子来源。由坐标决定，
+/// 单机与服务端一致，重放不变；草本身放不回去，刷不出第二粒。
+/// 没装农耕包时物品表里没有种子，返回 `None`。
+pub fn bonus_drop(items: &ItemRegistry, block: &str, pos: [i32; 3]) -> Option<&'static str> {
+    const SEED: &str = "seed_wheat";
+    if !SEED_GRASS.contains(&block) || items.id(SEED).is_none() {
+        return None;
+    }
+    let mixed = pos.iter().fold(0x9e37_79b9_7f4a_7c15_u64, |h, &v| {
+        (h ^ u64::from(v as u32)).wrapping_mul(0xbf58_476d_1ce4_e5b9)
+    });
+    ((mixed >> 32) & 7 == 0).then_some(SEED)
+}
+
 /// 拆掉这个方块对应的物品名（显示名、取块用）。
 ///
 /// 先查 [`RENAMED`]，否则取 `base:` 后的名字（去掉 `_ready`、`_lit` 发光后缀）作为物品名；物品表里没有该物品则返回 `None`。
@@ -121,5 +140,24 @@ mod tests {
             drop_for_block(&items, "base:reed").as_deref(),
             Some("fiber")
         );
+    }
+
+    #[test]
+    fn a_fraction_of_grass_hides_the_first_seed() {
+        let mut catalog = mw_items::Catalog::default();
+        crate::append_items(&mut catalog).unwrap();
+        let farm = r#"{"items":[{"key":"seed_wheat","name":"s","category":"material","max_stack":64,"color":1}]}"#;
+        catalog.append(farm, r#"{"recipes":[]}"#).unwrap();
+        let items = catalog.build().unwrap().0;
+        let count = |block| {
+            (0..1000)
+                .filter(|&x| bonus_drop(&items, block, [x, 70, 3]).is_some())
+                .count()
+        };
+        // 期望值按八分之一手推：一千格约 125 格，给统计波动留余量。
+        assert!((90..160).contains(&count("base:grass_tuft")));
+        assert_eq!(count("base:stone"), 0);
+        let bare = crate::builtin().unwrap().0;
+        assert_eq!(bonus_drop(&bare, "base:grass_tuft", [0, 0, 0]), None);
     }
 }

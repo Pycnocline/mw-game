@@ -17,6 +17,7 @@ impl AuthorityState {
             parked: Default::default(),
             dim_spawns: Default::default(),
             landing: Default::default(),
+            sleepers: Default::default(),
             loaders: Default::default(),
             presence: Default::default(),
             players: {

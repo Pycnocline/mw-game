@@ -83,6 +83,7 @@ pub(super) struct BlockTable {
     names: Vec<String>,
     specs: Vec<Option<BreakSpec>>,
     solid: Vec<bool>,
+    boxes: Vec<Vec<Aabb>>,
     sight: Vec<Vec<Aabb>>,
 }
 
@@ -97,6 +98,7 @@ impl BlockTable {
             names: names.to_vec(),
             specs: Vec::with_capacity(names.len()),
             solid: Vec::with_capacity(names.len()),
+            boxes: Vec::with_capacity(names.len()),
             sight: Vec::with_capacity(names.len()),
         };
         for (i, name) in names.iter().enumerate() {
@@ -116,6 +118,12 @@ impl BlockTable {
             table
                 .solid
                 .push(i != AIR.0 as usize && known.is_none_or(|id| reference.is_solid(id)));
+            table.boxes.push(match known {
+                _ if i == AIR.0 as usize => Vec::new(),
+                Some(id) if reference.is_solid(id) => reference.collision_boxes(id).to_vec(),
+                Some(_) => Vec::new(),
+                None => vec![Aabb::FULL],
+            });
         }
         Ok(table)
     }
@@ -126,6 +134,7 @@ impl BlockTable {
         if let Some(id) = self.ids.get(name).copied() {
             self.specs[id.0 as usize] = Some(spec);
             self.solid[id.0 as usize] = solid;
+            self.boxes[id.0 as usize] = if solid { vec![Aabb::FULL] } else { Vec::new() };
         }
     }
 
@@ -153,6 +162,11 @@ impl BlockTable {
 
     pub(super) fn spec(&self, block: BlockId) -> Option<BreakSpec> {
         self.specs.get(block.0 as usize)?.clone()
+    }
+
+    /// 阻挡身体的盒子，单位 1/32 格；空气、水、草、火把与打开的门没有盒子。
+    pub(super) fn collision_boxes(&self, block: BlockId) -> &[Aabb] {
+        self.boxes.get(block.0 as usize).map_or(&[], Vec::as_slice)
     }
 
     /// 挡视线的盒子。

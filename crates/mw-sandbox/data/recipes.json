@@ -487,6 +487,21 @@
     "item": "coal",
     "count": 9
    }
+  },
+  {
+   "id": "bucket",
+   "station": "workbench",
+   "shape": [
+    "I I",
+    " I "
+   ],
+   "key": {
+    "I": "iron_ingot"
+   },
+   "output": {
+    "item": "bucket",
+    "count": 1
+   }
   }
  ]
 }

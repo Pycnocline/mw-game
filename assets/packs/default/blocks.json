@@ -2866,6 +2866,12 @@
       },
       "model": "faces"
     },
+    "base:cobble": {
+      "faces": {
+        "all": "rubble"
+      },
+      "model": "faces"
+    },
     "base:cold_cabinet_t1": {
       "faces": {
         "down": "cooling_rack_top",

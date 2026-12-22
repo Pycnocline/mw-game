@@ -168,6 +168,9 @@ fn commit(
     for (p, _) in terrain.iter() {
         st.mark_chunk_dirty(chunk_of_block(&p));
     }
+    if let AuthorityCommand::Sleep { bed } = *cmd {
+        st.note_sleep(player, bed, !Stage::is_empty(&env));
+    }
     Ok(expected)
 }
 

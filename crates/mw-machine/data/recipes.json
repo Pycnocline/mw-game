@@ -857,21 +857,6 @@
    }
   },
   {
-   "id": "bucket",
-   "station": "workbench",
-   "shape": [
-    "P P",
-    " P "
-   ],
-   "key": {
-    "P": "iron_plate"
-   },
-   "output": {
-    "item": "bucket",
-    "count": 1
-   }
-  },
-  {
    "id": "asm_circuit",
    "station": "assembler",
    "inputs": [

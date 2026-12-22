@@ -1,9 +1,11 @@
 //! 沙盒基础方块。建材和家具可以分段登记，让装配方保持已有世界的编号顺序。
 
-use mw_world::{BlockId, Registry, StateKind, TextureLayout};
+use mw_world::{BlockId, HarvestReq, Registry, StateKind, TextureLayout, ToolKind};
 
 enum Look {
     Cube,
+    /// 立方体，和天然岩石一样要镐才掉东西。
+    Rock,
     Glass,
     Mounted,
     Capped,
@@ -46,6 +48,8 @@ pub const FURNITURE: BasicGroup = BasicGroup(&[
     Entry(&["base:copper_block"], Look::Cube, None),
     Entry(&["base:iron_block"], Look::Cube, None),
     Entry(&["base:coal_block"], Look::Cube, None),
+    // 岩石挖下来的碎石，可原样放回；要变回岩石得进熔炉。
+    Entry(&["base:cobble"], Look::Rock, None),
 ]);
 
 impl BasicGroup {
@@ -82,6 +86,13 @@ impl BasicGroup {
             }
             match look {
                 Look::Cube => {}
+                Look::Rock => {
+                    def.break_ms = 1500;
+                    def.harvest = Some(HarvestReq {
+                        kind: ToolKind::Pickaxe,
+                        min_tier: 1,
+                    });
+                }
                 Look::Glass => def.opaque = false,
                 Look::Mounted => {
                     def.solid = false;

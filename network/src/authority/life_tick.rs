@@ -41,6 +41,7 @@ impl AuthorityState {
 
     /// 宿主每刻调一次。
     pub(super) fn tick_life(&mut self) -> Result<()> {
+        self.wake_at_day();
         let now = self.world.now_ms();
         let slot = now / QUANTUM_MS;
         let online = self.online_players();

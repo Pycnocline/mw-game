@@ -25,6 +25,7 @@ fn standalone_order_textures_and_light_are_stable() {
         "copper_block",
         "iron_block",
         "coal_block",
+        "cobble",
     ]
     .map(|name| format!("base:{name}"));
     assert_eq!(ids.len(), expected.len());
@@ -52,7 +53,7 @@ fn standalone_order_textures_and_light_are_stable() {
             8 => [12, 12, 13, 13, 12, 12],
             9 => [14, 14, 16, 16, 15, 14],
             10 => [17, 17, 19, 19, 18, 17],
-            11..=13 => [index as u32 + 9; 6],
+            11..=14 => [index as u32 + 9; 6],
             _ => unreachable!(),
         };
         assert_eq!(def.textures, textures, "{}", def.name);
