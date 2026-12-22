@@ -4,7 +4,8 @@
 用法：python3 -B tools/premerge.py PR号 [--merge]
 
 PR 的检查跑在当时的主干上，等它跑完，主干往往又进了好几个提交。这里把 PR 合到此刻的主干上，
-在固定的临时工作目录里跑结构检查和受影响工作区的 cargo check（含测试与示例）。只用本机，不占 CI。
+在固定的临时工作目录里跑结构检查和受影响工作区的 cargo check（含测试与示例），
+两边都动了着色器时再校验一遍内置着色器。只用本机，不占 CI。
 检查期间主干又动了就接着查，增量编译很快。--merge 时通过后立即按查过的提交 squash 合入。
 
 退出码：0 可以合；1 合起来有问题；2 现在不能合（冲突、检查没过、PR 已关）；3 主干自己就编译不过。
@@ -63,6 +64,11 @@ def workspaces(moved, own):
     return ["client", "network"] if names & {"client", "network"} else []
 
 
+def shaders_meet(moved, own):
+    """两边都动了着色器。它们拼成一个文件，cargo check 看不出合起来对不对。"""
+    return all(any(f.endswith(".wgsl") for f in files) for files in (moved, own))
+
+
 def not_green(runs):
     """返回没有通过的检查。一个检查都没有也算没过。"""
     if not runs:
@@ -105,7 +111,19 @@ def compile_check(name):
     return not bad
 
 
-def examine(names):
+def shader_check():
+    """校验内置着色器包，不用显卡。"""
+    env = os.environ | {"CARGO_TARGET_DIR": str(ROOT / "client" / "target"), "CARGO_TERM_COLOR": "never"}
+    done = subprocess.run(
+        ["cargo", "test", "-q", "--locked", "-p", "mw-graphics", "--test", "builtin_shaders"],
+        cwd=TREE / "client", env=env, capture_output=True, text=True,
+    )
+    if done.returncode:
+        print((done.stdout + done.stderr).strip()[-6000:])
+    return not done.returncode
+
+
+def examine(names, shaders=False):
     done = run(sys.executable, "-B", "tools/check_structure.py", cwd=TREE, check=False)
     if done.returncode:
         print((done.stdout + done.stderr).strip()[-3000:])
@@ -114,6 +132,9 @@ def examine(names):
         print(f"编译检查 {name} 工作区", flush=True)
         if not compile_check(name):
             return False
+    if shaders:
+        print("校验内置着色器", flush=True)
+        return shader_check()
     return True
 
 
@@ -144,11 +165,11 @@ def main():
         moved = git("diff", "--name-only", since, main_sha).splitlines()
         own = git("diff", "--name-only", f"{main_sha}...{head}").splitlines()
         print(f"主干 {main_sha[:10]} 加 PR {head[:10]}", flush=True)
-        names = workspaces(moved, own)
-        if not examine(names):
+        names, shaders = workspaces(moved, own), shaders_meet(moved, own)
+        if not examine(names, shaders):
             print("再查主干自己", flush=True)
             git("reset", "-q", "--hard", main_sha, cwd=TREE)
-            if examine(names):
+            if examine(names, shaders):
                 print("主干没问题，合上这个 PR 就不行了：同步主干、修好再合")
                 return 1
             print("主干自己就不过，不是这个 PR 的问题：等主干修好再合")

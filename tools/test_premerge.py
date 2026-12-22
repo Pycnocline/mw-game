@@ -24,6 +24,12 @@ class PremergeTest(unittest.TestCase):
         self.assertEqual(premerge.workspaces(["client/a.rs"], ["client/b.rs"]), ["client", "network"])
         self.assertEqual(premerge.workspaces(["network/a.rs"], ["network/b.rs"]), ["client", "network"])
 
+    def test_shaders_are_validated_when_both_sides_touch_them(self):
+        a, b = "client/graphics/src/voxel/shaders/sky.wgsl", "client/graphics/src/voxel/shaders/top/air.wgsl"
+        self.assertTrue(premerge.shaders_meet([a, "README.md"], [b]))
+        self.assertFalse(premerge.shaders_meet([a], ["client/graphics/src/lib.rs"]))
+        self.assertFalse(premerge.shaders_meet([], [b]))
+
     def test_unfinished_failed_or_missing_checks_block(self):
         self.assertTrue(premerge.not_green([]))
         self.assertTrue(premerge.not_green([check("a", None)]))
