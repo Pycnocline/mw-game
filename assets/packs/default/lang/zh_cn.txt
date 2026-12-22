@@ -1825,6 +1825,7 @@ play.fluid.plant_oil = 植物油
 play.fluid.quartz_slurry = 石英浆
 play.fluid.reactor_booster = 反应堆增效液
 play.fluid.reactor_coolant = 反应堆冷却液
+play.fluid.hot_blast = 热风
 play.fluid.residue_k1 = 残液 K1
 play.fluid.residue_k2 = 残液 K2
 play.fluid.residue_k3 = 残液 K3
