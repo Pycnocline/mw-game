@@ -17,7 +17,7 @@ pub struct Sample {
     pub id: &'static str,
     /// 叫什么，用在报告里。
     pub name: &'static str,
-    /// 分区的说明牌。
+    /// 场景说明。
     pub title: &'static str,
     /// 外壳的西北下角；这一层是地板，与地面齐平。
     pub origin: BlockPos,

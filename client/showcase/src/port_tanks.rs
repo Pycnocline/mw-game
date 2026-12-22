@@ -27,18 +27,3 @@ pub(crate) fn pour(
     .map(drop)
     .ok_or(format!("{d:?} 处灌不进 {fluid}"))
 }
-
-/// 口机器出罐里的流体毫升数。
-pub(crate) fn out_tank(game: &mut VoxelGame, o: BlockPos, d: [i32; 3]) -> u64 {
-    let Some(ind) = game.industry() else {
-        return 0;
-    };
-    ind.read_machine(off(o, d), |mach| {
-        mach.tanks_out[0]
-            .read()
-            .ok()
-            .and_then(|t| t.contents().map(|(_, n)| u64::from(n)))
-    })
-    .flatten()
-    .unwrap_or(0)
-}

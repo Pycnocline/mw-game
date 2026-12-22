@@ -1,5 +1,5 @@
 //! 单机与服务端对拍（#1607 验收样例 1）：同一套谐质网络摆法、命令与游戏时间，数量逐位一致。
-//! 摆法、命令和期望值与展示世界 `client/showcase/src/magic_net.rs`（单机路径）相同，由规则独立推导。
+//! 摆法、命令和期望值由规则独立推导。
 
 use super::super::domain_tests::{plan, registry};
 use super::super::*;

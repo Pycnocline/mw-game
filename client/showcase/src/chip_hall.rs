@@ -12,7 +12,7 @@ const WATER: Cell = [-4, 1, 6];
 const OXYGEN: Cell = [-4, 1, 8];
 const CHIPS: Cell = [67, 1, 12];
 
-/// 芯片厂房。z 避开抽水机分区（z=0）。
+/// 芯片厂房。
 pub const SAMPLE: Sample = Sample {
     id: "chip-hall",
     name: "芯片厂房",

@@ -172,7 +172,7 @@ pub(crate) fn sky_towers(game: &mut VoxelGame) -> Result<(), String> {
     stand(game, -52, 120)
 }
 
-/// 展示世界的核电站样板厂区，灌好料正在发电。
+/// 核电站样板厂区，灌好料正在发电。
 pub(crate) fn nuclear(game: &mut VoxelGame) -> Result<(), String> {
     let report = mw_showcase::nuclear::build(game)?;
     if report.failed() {
@@ -186,7 +186,7 @@ pub(crate) fn nuclear(game: &mut VoxelGame) -> Result<(), String> {
     Ok(())
 }
 
-/// 展示世界的电池厂房，备好料正在出电池包。进场站在过道西头朝东看。
+/// 电池厂房样板，备好料正在出电池包。进场站在过道西头朝东看。
 pub(crate) fn battery(game: &mut VoxelGame) -> Result<(), String> {
     let hall = mw_showcase::running_hall::ALL
         .into_iter()

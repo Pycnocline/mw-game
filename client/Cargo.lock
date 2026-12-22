@@ -3097,7 +3097,6 @@ name = "mw-showcase"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
- "mw-fluidfield",
  "mw-items",
  "mw-play",
  "mw-player",
