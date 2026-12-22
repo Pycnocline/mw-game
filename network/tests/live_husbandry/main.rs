@@ -1,6 +1,7 @@
 //! 服务端畜牧：与单机同一份规则、同名同字节的 `husbandry_state` 域，交互走现有 Use 与 Break 命令。
 #![cfg(feature = "husbandry")]
 
+mod herd;
 mod refs;
 mod rig;
 use anyhow::Result;
@@ -161,5 +162,24 @@ async fn dormant_husbandry_domain_survives_a_server_without_the_pack() -> Result
     r.tick(5)?;
     let (after, _, _) = r.saved()?;
     assert_eq!(after, before);
+    Ok(())
+}
+
+#[tokio::test]
+async fn hunting_a_wild_animal_gives_raw_meat_and_removes_it() -> Result<()> {
+    let (group, ids) = actors_at(1, [1_500, 1_000, 500]);
+    let r = rig(
+        Saved {
+            actors: group,
+            ..Saved::default()
+        },
+        false,
+    )
+    .await?;
+    let attack = mw_network::authority::AuthorityCommand::Attack { actor_id: ids[0] };
+    r.cmd(attack.clone()).await?;
+    let (_, alive, count) = r.saved()?;
+    assert_eq!((alive, count("raw_meat")), (0, 2));
+    assert!(r.cmd(attack).await.is_err());
     Ok(())
 }

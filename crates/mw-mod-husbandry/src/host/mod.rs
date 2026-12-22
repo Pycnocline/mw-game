@@ -9,5 +9,5 @@ mod rules;
 mod tests;
 
 pub use data::*;
-pub use iface::{PastureHost, PenPos, Stray};
+pub use iface::{Cell, PastureHost, PenPos, Stray};
 pub use rules::{HusbandryHost, TroughUse};

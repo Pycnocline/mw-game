@@ -23,6 +23,18 @@ pub const FODDER_ITEM: &str = "fodder";
 pub const MILK_ITEM: &str = "milk";
 /// 鸡蛋物品键名。
 pub const EGG_ITEM: &str = "egg";
+/// 打猎所得的生肉物品键名。
+pub const RAW_MEAT_ITEM: &str = "raw_meat";
+
+/// 打倒一只该物种掉落的生肉数；不是牲畜返回 `None`。
+pub fn hunt_yield(species: &str) -> Option<u32> {
+    match species {
+        ANIMAL_DAIRY_KIND => Some(2),
+        ANIMAL_FOWL_KIND => Some(1),
+        _ => None,
+    }
+}
+
 /// 饲槽物品键名，拆除饲槽时掉落。
 pub const TROUGH_ITEM: &str = "trough";
 /// 围栏物品键名。
@@ -36,8 +48,10 @@ pub const ITEMS_JSON: &str = r#"{
     {"key": "trough", "name": "饲槽", "category": "block", "max_stack": 64, "color": 9662020},
     {"key": "pen_fence", "name": "畜栏围栏", "category": "block", "max_stack": 64, "color": 10912340},
     {"key": "fodder", "name": "饲料", "category": "material", "max_stack": 64, "color": 12497240},
-    {"key": "milk", "name": "牛奶", "category": "material", "max_stack": 16, "color": 15790320},
-    {"key": "egg", "name": "鸡蛋", "category": "material", "max_stack": 16, "color": 15918020}
+    {"key": "milk", "name": "牛奶", "category": "material", "max_stack": 16, "color": 15790320, "food": {"satiety": 2, "groups": ["dairy"]}},
+    {"key": "egg", "name": "鸡蛋", "category": "material", "max_stack": 16, "color": 15918020},
+    {"key": "raw_meat", "name": "生肉", "category": "material", "max_stack": 64, "color": 13131610},
+    {"key": "cooked_egg", "name": "煎蛋", "category": "other", "max_stack": 64, "color": 15974222, "food": {"satiety": 4, "groups": ["meat_egg"]}}
   ]
 }"#;
 
@@ -63,6 +77,22 @@ pub const RECIPES_JSON: &str = r#"{
       "station": "hand",
       "shapeless": ["fiber", "fiber"],
       "output": {"item": "fodder", "count": 2}
+    },
+    {
+      "id": "roast_meat_from_raw",
+      "station": "furnace",
+      "inputs": [{"item": "raw_meat", "count": 1}],
+      "time_ms": 3000,
+      "energy": 0,
+      "output": {"item": "roast_meat", "count": 1}
+    },
+    {
+      "id": "cooked_egg",
+      "station": "furnace",
+      "inputs": [{"item": "egg", "count": 1}],
+      "time_ms": 3000,
+      "energy": 0,
+      "output": {"item": "cooked_egg", "count": 1}
     }
   ]
 }"#;

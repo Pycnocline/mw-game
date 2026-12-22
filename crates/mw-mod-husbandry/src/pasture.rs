@@ -166,6 +166,9 @@ impl Pasture {
     }
     /// 把未归属的生物绑定到最近、已加载且有空位的畜栏。
     pub fn bind(&mut self, now_ms: u64, host: &dyn PastureHost) {
+        if self.pens.is_empty() {
+            return;
+        }
         let strays: Vec<Stray> = host
             .strays()
             .into_iter()

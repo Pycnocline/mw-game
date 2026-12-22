@@ -3,9 +3,10 @@
 use crate::look_extra::LookLine;
 use crate::packs::husbandry_data::{display_name, FODDER_ITEM, PEN_FENCE_BLOCK, TROUGH_BLOCK};
 use crate::PackContext;
+use mw_mod_husbandry::host::Cell;
 use mw_mod_husbandry::{Pasture, PastureHost, PenPos, Stray};
 use mw_runtime::Residency;
-use mw_world::{BlockAccess, BlockPos};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry};
 
 /// 借用一次包上下文，实现模块要求的宿主接口。
 pub(crate) struct CtxHost<'a, 'b>(pub &'a mut PackContext<'b>);
@@ -16,6 +17,17 @@ impl PastureHost for CtxHost<'_, '_> {
             .world
             .block(BlockPos::new(pos[0], pos[1], pos[2]))
             .is_some()
+    }
+    fn seed(&self) -> u64 {
+        self.0.seed as u64
+    }
+    fn cell(&self, pos: PenPos) -> Option<Cell> {
+        let block = self.0.world.block(BlockPos::new(pos[0], pos[1], pos[2]))?;
+        Some(match self.0.registry.def(block).map(|d| d.name.as_str()) {
+            Some("base:grass") => Cell::Grass,
+            _ if block == mw_world::AIR => Cell::Open,
+            _ => Cell::Other,
+        })
     }
     fn strays(&self) -> Vec<Stray> {
         self.0

@@ -68,13 +68,14 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 1 // 监控探头的放置物品（方块状态包）
             + 1 // 玄武岩粉（终局配方登记的新物品）
             + 3 // 空电池一至三级（充电垫配方的输入）
-            + 3 * usize::from(farm)
-            + 5 * usize::from(husb)
+            // 农耕含面包，畜牧含生肉和煎蛋。
+            + 4 * usize::from(farm)
+            + 7 * usize::from(husb)
             + 3 * usize::from(comb)
             - usize::from(comb) // 战斗包先装入骨头，同名分片物品不再追加
     );
     // 另加合金炉的 5 条暂定合金配方：青铜、黄铜、琥珀金、镍铬、焊料（#1580，每种一条），与战斗包无关：去掉战斗包重算（farm、husbandry 共 5 个包配方），总数 935 + 5 + 5 = 945，开战斗包只多 2 个包配方。
-    let packs = 2 * usize::from(farm) + 3 * usize::from(husb) + 2 * usize::from(comb);
+    let packs = 3 * usize::from(farm) + 5 * usize::from(husb) + 2 * usize::from(comb);
     assert_eq!(
         a.recipes().all().len(),
         264 + 30

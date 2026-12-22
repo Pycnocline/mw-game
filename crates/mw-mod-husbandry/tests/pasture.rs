@@ -15,6 +15,12 @@ impl PastureHost for Host {
     fn loaded(&self, _: PenPos) -> bool {
         true
     }
+    fn seed(&self) -> u64 {
+        0
+    }
+    fn cell(&self, _: PenPos) -> Option<mw_mod_husbandry::host::Cell> {
+        None
+    }
     fn strays(&self) -> Vec<Stray> {
         self.strays.clone()
     }
@@ -160,9 +166,9 @@ fn system_v4_roundtrip_and_v1_loads_empty() {
     let mut sys = HusbandryModule::system(7).unwrap();
     sys.pasture_mut().ensure([1, 2, 3]).trough = Trough(Default::default());
     let bytes = sys.save();
-    let back = sys.restore(5, &bytes).unwrap();
+    let back = sys.restore(6, &bytes).unwrap();
     assert_eq!(back.pasture(), sys.pasture());
-    assert!(sys.restore(6, &bytes).is_err());
+    assert!(sys.restore(7, &bytes).is_err());
     // v1 载荷是 v3 去掉牧场段与场地段，旧档仍可读且牧场为空。
     let empty = HusbandryModule::system(7).unwrap();
     let mut v1 = empty.save();
@@ -172,6 +178,7 @@ fn system_v4_roundtrip_and_v1_loads_empty() {
     mw_mod_husbandry::Apiary::new(7).encode(&mut tail);
     tail.u32(0);
     tail.u8(0).u32(0);
+    tail.u32(0); // 野外牲畜群记录
     v1.truncate(v1.len() - tail.finish().len());
     assert!(empty.restore(1, &v1).unwrap().pasture().pens().is_empty());
 }
@@ -181,7 +188,7 @@ fn domain_framing_roundtrips_and_rejects_unknown_versions() {
     let mut sys = HusbandryModule::system(1).unwrap();
     sys.pasture_mut().ensure([4, 5, 6]);
     let bytes = sys.to_domain();
-    assert_eq!(&bytes[..4], &5u32.to_le_bytes());
+    assert_eq!(&bytes[..4], &6u32.to_le_bytes());
     let back = sys.from_domain(&bytes).unwrap();
     assert_eq!(back.pasture(), sys.pasture());
     let mut bad = bytes.clone();

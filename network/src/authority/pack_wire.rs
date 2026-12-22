@@ -84,7 +84,7 @@ pub(super) fn open(
     now: u64,
 ) -> Result<(Hosts, Arc<BlockTable>)> {
     let (farm, mut table) = farm::open(plan, store, items, block_names, seed, now)?;
-    let husbandry = husbandry::open(plan, store, items, block_names, &mut table, now)?;
+    let husbandry = husbandry::open(plan, store, items, block_names, &mut table, seed, now)?;
     if plan.contains("machine") && plan.contains("logistics") {
         let name = mw_factory_host::VACUUM_BLOCK;
         // 旧底座存档可以显式启用全包，但方块表没有工业/物流内容，沿用原有编号。

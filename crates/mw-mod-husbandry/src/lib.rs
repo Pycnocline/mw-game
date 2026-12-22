@@ -8,6 +8,7 @@
 
 mod apiary;
 mod frames;
+mod herds;
 pub mod host;
 mod hosted;
 mod individual;
@@ -19,6 +20,7 @@ mod site;
 mod snapshot;
 pub use apiary::{Apiary, ApiaryReadout};
 pub use frames::{Fitted, Frames};
+pub use herds::{herd_species, Herds};
 pub use hosted::{
     ApiarySite, ApiarySitesModule, ApiarySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK,
 };
@@ -122,6 +124,7 @@ impl HusbandryModule {
             site: Site::default(),
             apiary: Apiary::new(seed),
             frames: Frames::default(),
+            herds: Herds::default(),
         })
     }
 }

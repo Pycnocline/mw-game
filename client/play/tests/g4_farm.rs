@@ -67,6 +67,7 @@ fn build_farm_items() -> mw_items::ItemRegistry {
         r#"{"items":[
           {"key":"seed_wheat","name":"小麦种子","category":"material","max_stack":64,"color":11579472},
           {"key":"produce_wheat","name":"小麦","category":"material","max_stack":64,"color":14467160},
+          {"key":"bread","name":"面包","category":"other","max_stack":64,"color":13146700},
           {"key":"wooden_hoe","name":"木锄","category":"tool","max_stack":1,"color":10516544,"durability":60}
         ]}"#,
         r#"{"recipes":[]}"#,

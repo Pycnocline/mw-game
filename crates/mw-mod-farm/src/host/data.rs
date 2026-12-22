@@ -46,6 +46,7 @@ pub const FARM_ITEMS_JSON: &str = r#"{
   "items": [
     {"key": "seed_wheat", "name": "小麦种子", "category": "material", "max_stack": 64, "color": 11579472},
     {"key": "produce_wheat", "name": "小麦", "category": "material", "max_stack": 64, "color": 14467160},
+    {"key": "bread", "name": "面包", "category": "other", "max_stack": 64, "color": 13146700, "food": {"satiety": 5, "groups": ["grain"]}},
     {"key": "wooden_hoe", "name": "木锄", "category": "tool", "max_stack": 1, "color": 10516544, "durability": 60}
   ]
 }"#;
@@ -65,6 +66,13 @@ pub const FARM_RECIPES_JSON: &str = r#"{
       "station": "hand",
       "shapeless": ["produce_wheat"],
       "output": {"item": "seed_wheat", "count": 2}
+    },
+    {
+      "id": "bread",
+      "station": "workbench",
+      "shape": ["WWW"],
+      "key": {"W": "produce_wheat"},
+      "output": {"item": "bread", "count": 1}
     }
   ]
 }"#;

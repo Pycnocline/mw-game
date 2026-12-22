@@ -139,15 +139,26 @@ mod tests {
                 crate::registry_setup::build_catalog(mask & 1 != 0, mask & 2 != 0, &packs).unwrap();
             // 储块加在沙盒目录末尾（正式版前不保编号兼容），比对旧顺序时先剔除。
             const STORAGE: [&str; 3] = ["copper_block", "iron_block", "coal_block"];
+            // 后加的食物同样在旧表之外。
+            const FOODS: [&str; 3] = ["bread", "raw_meat", "cooked_egg"];
             // 生态方块同样是冻结之后新增的。
             const BIOME: &str = "biome_surface_lavender biome_surface_blossom \
                 biome_surface_redwood biome_surface_rain biome_surface_grove \
                 biome_surface_birch biome_surface_golden log_redwood leaves_redwood \
                 leaves_violet leaves_golden leaves_rain lavender bloom_red bloom_pink leaf_vine";
-            let added = |k: &str| STORAGE.contains(&k) || BIOME.split_whitespace().any(|b| b == k);
+            let added = |k: &str| {
+                STORAGE.contains(&k)
+                    || FOODS.contains(&k)
+                    || BIOME.split_whitespace().any(|b| b == k)
+            };
             let all: Vec<_> = items.ids().map(|id| items.get(id).key.as_str()).collect();
             let keys: Vec<_> = all.iter().copied().filter(|k| !added(k)).collect();
-            assert_eq!(all.len() - keys.len(), STORAGE.len() + 16, "组合 {mask}");
+            let foods = usize::from(mask & 4 != 0) + 2 * usize::from(mask & 8 != 0);
+            assert_eq!(
+                all.len() - keys.len(),
+                STORAGE.len() + 16 + foods,
+                "组合 {mask}"
+            );
             // 冻结的旧顺序是前缀；工厂开启时其后追加 507+13 个工业分片物品（含洁净车间，减去 10 个与旧表重复而改作别名的）、225+6 个机器壳放置物品、
             // 47 个物流方块放置物品和 2 个热锭物品；机器壳里最后一个是手摇发电机。
             // 后期（-later）分组再追加：56 个分片物品、145 个机器壳放置物品、44 个物流占位方块放置物品（推导见 mw-content 的 legacy_catalog 测试）；世界类后期分组再加 45 个分片物品。

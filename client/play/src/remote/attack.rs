@@ -11,8 +11,10 @@ use mw_player::{FrameInput, FrameOutput as PlayerOutput};
 /// 工作犬：可喂食，挨打只倒下。
 const HOUND_KIND: &str = "base:fauna_work_hound";
 
-/// 战斗包敌怪的稳定种类名。不依赖 `combat` 特性，没装战斗包时注册表里查不到它，也就不会命中。
-const MOB_KINDS: [&str; 4] = [
+/// 可近战的生物种类：战斗包敌怪与畜牧包牲畜。不依赖对应特性，没装的包注册表里查不到，也就不会命中。
+const TARGET_KINDS: [&str; 6] = [
+    "base:animal_dairy",
+    "base:animal_fowl",
     "base:mob_wanderer",
     "base:mob_wanderer_ranged",
     "base:mob_shocker",
@@ -27,7 +29,8 @@ impl VoxelGame {
         if !input.attack_held || self.attack_cooldown_ms > 0 {
             return;
         }
-        let Some(id) = self.aimed_actor(out, |k| MOB_KINDS.contains(&k) || k == HOUND_KIND) else {
+        let Some(id) = self.aimed_actor(out, |k| TARGET_KINDS.contains(&k) || k == HOUND_KIND)
+        else {
             return;
         };
         let Some(edits) = self.remote_edits.as_mut() else {

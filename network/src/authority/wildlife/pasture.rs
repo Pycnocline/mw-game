@@ -18,6 +18,12 @@ impl Wildlife {
             .collect()
     }
 
+    /// 移除个体。
+    #[cfg_attr(not(any(feature = "combat", feature = "husbandry")), allow(dead_code))]
+    pub(in crate::authority) fn despawn(&mut self, id: u64) {
+        self.run_actor_op(ActorOp::Despawn { id });
+    }
+
     /// 在 `pos_mm` 生成一个常驻个体并发布给分区流，成功返回编号。
     #[cfg_attr(not(feature = "husbandry"), allow(dead_code))]
     pub(in crate::authority) fn spawn_kind(&mut self, kind: &str, pos_mm: [i32; 3]) -> Option<u64> {

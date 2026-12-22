@@ -80,6 +80,15 @@ impl HusbandryHost {
         self.sys.pasture()
     }
 
+    /// 该生物是否已归属某个畜栏；归属的不能打猎。
+    pub fn penned(&self, actor: u64) -> bool {
+        self.sys
+            .pasture()
+            .pens()
+            .values()
+            .any(|p| p.actors.contains(&actor))
+    }
+
     /// 没有任何畜栏。
     pub fn is_empty(&self) -> bool {
         self.sys.pasture().pens().is_empty()
@@ -131,6 +140,7 @@ impl HusbandryHost {
                 self.dirty.insert(chunk);
             }
         }
+        self.sys.populate_herds(&self.dirty, host);
         self.sys.pasture_mut().bind(now, &*host);
         if time.to == time.from && self.dirty.is_empty() {
             return false;

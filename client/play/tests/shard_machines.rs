@@ -84,6 +84,8 @@ mod shell_machine_line {
         let made = grid.craft_once(&recipes).expect("材料齐全应能合成");
         assert_eq!(items.get(made.item).key, "press_t2");
 
+        // 工场按内容注册表的编号运转（不含农牧包），灌料和数成品要用同一份编号。
+        let (items, recipes) = mw_content::default_items().unwrap();
         let reg = registry();
         let mut ind = Industry::new(&reg).unwrap();
         // 日出后才有光：先把游戏时间推到白天，再放方块。

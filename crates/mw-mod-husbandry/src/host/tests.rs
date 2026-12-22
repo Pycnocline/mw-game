@@ -14,6 +14,12 @@ impl PastureHost for Fake {
     fn loaded(&self, _: PenPos) -> bool {
         true
     }
+    fn seed(&self) -> u64 {
+        0
+    }
+    fn cell(&self, _: PenPos) -> Option<crate::host::Cell> {
+        None
+    }
     fn strays(&self) -> Vec<Stray> {
         self.strays.clone()
     }

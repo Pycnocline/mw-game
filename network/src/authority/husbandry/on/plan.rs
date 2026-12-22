@@ -107,6 +107,7 @@ pub(in crate::authority) fn plan_use(
     let mut world = PlanPasture {
         terrain: snap,
         wanted_spawn: false,
+        land: pens.land,
     };
     let mut stages = BaseStages::default();
     let key = |name: &str| ResKey::plain(name.to_owned());

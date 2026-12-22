@@ -9,7 +9,7 @@ use crate::packs::husbandry_data::{
 use crate::packs::husbandry_host::{format_look_actor, format_look_block, CtxHost};
 use glam::IVec3;
 use mw_items::{Catalog, DataError, ItemRegistry};
-use mw_mod_husbandry::host::{HusbandryHost, TroughUse};
+use mw_mod_husbandry::host::{hunt_yield, HusbandryHost, TroughUse, RAW_MEAT_ITEM};
 use mw_runtime::local::Interval;
 use mw_runtime::StateStore;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World, WorldEvent};
@@ -134,6 +134,23 @@ impl GameplayPack for HusbandryPack {
             }
             TroughUse::Idle => InteractionOutcome::Handled,
         }
+    }
+
+    fn on_attack_actor(&mut self, actor_id: u64, ctx: &mut PackContext<'_>) -> InteractionOutcome {
+        let Some(rec) = ctx.actors.record(actor_id) else {
+            return InteractionOutcome::Ignored;
+        };
+        let Some(meat) = ctx.actors.kind_name(rec.kind).and_then(hunt_yield) else {
+            return InteractionOutcome::Ignored;
+        };
+        if self.host.penned(actor_id) {
+            return InteractionOutcome::Ignored;
+        }
+        let [x, y, z] = rec.pose.pos_mm.map(|v| v.div_euclid(1_000));
+        if ctx.drop_by_key(BlockPos::new(x, y, z), RAW_MEAT_ITEM, meat) {
+            ctx.actors.remove(actor_id);
+        }
+        InteractionOutcome::Consumed
     }
 
     fn on_break_block(

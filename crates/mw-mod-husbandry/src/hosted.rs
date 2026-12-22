@@ -113,7 +113,7 @@ impl Site for ApiarySite {
         };
         let fresh = Self::place(&[])?;
         Ok(Self {
-            sys: fresh.sys.restore(5, body)?,
+            sys: fresh.sys.restore(6, body)?,
             industrial: flag(head[0])?,
             seeded: flag(head[1])?,
             at: u64::from_le_bytes(head[2..10].try_into().map_err(|_| "蜂场站点时钟错误")?),

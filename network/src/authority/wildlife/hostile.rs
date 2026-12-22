@@ -77,9 +77,4 @@ impl Wildlife {
             next_turn_ms: u64::MAX,
         });
     }
-
-    /// 移除个体。
-    pub(in crate::authority) fn despawn(&mut self, id: u64) {
-        self.run_actor_op(ActorOp::Despawn { id });
-    }
 }
