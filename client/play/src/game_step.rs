@@ -130,7 +130,8 @@ impl VoxelGame {
             let mut io = fx.io(survival.as_deref_mut());
             self.dispatch_step_ctx(&events, time, &mut io);
         }
-        let device_events = self.device_events(&events);
+        let device_events =
+            crate::save_settle::device_events(self.dim.streamer.world(), self.terrain_end, &events);
         #[cfg(feature = "factory")]
         self.report_rain(env_view.precipitation >= 50);
         let mut scene = Frame {

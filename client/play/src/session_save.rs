@@ -122,39 +122,6 @@ impl VoxelGame {
         }
     }
 
-    // 两帧之间也可保存，例如指令把箱子换成熔炉后立即退回标题。
-    // 只结算旧容器。下帧仍分派事件，已移除的存储不会再次掉落。
-    pub(crate) fn settle_container_changes(&mut self) {
-        let world = self.dim.streamer.world();
-        let simulation = &mut self.dim.simulation;
-        use crate::base_state::{CHESTS_ID, FURNACES_ID};
-        let events = world.pending_events();
-        if !events
-            .iter()
-            .any(|e| matches!(e, mw_world::WorldEvent::BlockChanged { .. }))
-        {
-            return;
-        }
-        #[cfg(feature = "factory")]
-        crate::vacuum::settle(simulation, world, events);
-        let mut drops = Vec::new();
-        if let Some(state) = simulation.edit(CHESTS_ID) {
-            drops.extend(state.base.chests.on_events(world, events));
-            crate::disposal::on_events(&mut state.base.disposals, self.registry.as_ref(), events);
-        }
-        if let Some(state) = simulation.edit(FURNACES_ID) {
-            drops.extend(state.base.furnaces.on_events(world, events));
-        }
-        if !drops.is_empty() {
-            if let Some(state) = simulation.edit(mw_mod_drops::DROPS_ID) {
-                state
-                    .base
-                    .loose
-                    .drop_from_machines(&state.base.items, drops);
-            }
-        }
-    }
-
     /// 进世界时可提前取走开档告警，否则它们随下一帧的存档通知发出。
     pub fn take_save_notices(&mut self) -> Vec<SaveNotice> {
         self.saving

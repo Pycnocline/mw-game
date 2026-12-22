@@ -80,6 +80,7 @@ impl PlayState {
                 factory,
                 #[cfg(feature = "factory")]
                 beat: Default::default(),
+                settled: Default::default(),
                 #[cfg(feature = "vault")]
                 vault,
                 packs: config.packs,

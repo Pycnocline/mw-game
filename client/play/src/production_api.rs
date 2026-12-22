@@ -119,6 +119,30 @@ impl PlayState {
         }
     }
 
+    /// 把方块变化交给工厂，返回拆掉的机器、储罐与管线里掉出来的东西。
+    pub(crate) fn factory_events(
+        &mut self,
+        world: &mw_world::World,
+        registry: &dyn mw_world::BlockRegistry,
+        device: &[mw_world::WorldEvent],
+        all: &[mw_world::WorldEvent],
+    ) -> Vec<crate::dropped::Dropped> {
+        let Some(factory) = self.factory.as_mut() else {
+            return Vec::new();
+        };
+        let mut chests = crate::factory_state::ChestsAdapter {
+            chests: &mut self.base.chests,
+            ports: self.base.locks.ports().clone(),
+            vacuum: registry.lookup(mw_factory_host::VACUUM_BLOCK),
+        };
+        crate::factory_state::into_base_drops(factory.on_events_with_chests(
+            world,
+            device,
+            all,
+            &mut chests,
+        ))
+    }
+
     pub fn apply_command(&mut self, cmd: &RawCmd) -> Result<Vec<u8>, String> {
         let f = self.factory.as_mut().ok_or("当前未启用工厂玩法包")?;
         let text = std::str::from_utf8(&cmd.payload).map_err(|_| "需要文本操作")?;

@@ -19,6 +19,8 @@ pub(crate) struct PlayState {
     /// 工厂按固定节拍推进，这里记着它落后世界多久。
     #[cfg(feature = "factory")]
     pub beat: crate::production_hooks::beat::Beat,
+    /// 存档时提前结算、下一帧要接上的部分。
+    pub settled: crate::save_settle::Settled,
     #[cfg(feature = "vault")]
     pub vault: Option<crate::vault::VaultNet>,
     pub packs: Vec<Box<dyn GameplayPack>>,
