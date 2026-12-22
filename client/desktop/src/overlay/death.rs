@@ -1,4 +1,4 @@
-//! 死亡的记录：聊天提示、死亡画面的死因，以及地图上保留最近几个死亡点（个数与命名在路标域）。
+//! 游戏里自动落下的地图标记：死亡点（个数与命名在路标域）与遗迹档案给出的矿床。
 
 use super::Overlay;
 use mw_chat::Kind;
@@ -32,6 +32,16 @@ impl Overlay {
             self.now,
         );
         if let Err(e) = self.waypoints.record_death(at) {
+            self.say_fail(tr_args("desk.overlay.waypoints_failed", &[("err", &e)]));
+        }
+    }
+
+    /// 把档案柜给出的矿床记到地图上；同名标记已经有了就不重复记。
+    pub fn on_archive_mark(&mut self, name: &str, at: [i32; 3]) {
+        if self.waypoints.find(name).is_some() {
+            return;
+        }
+        if let Err(e) = self.waypoints.add(name, at) {
             self.say_fail(tr_args("desk.overlay.waypoints_failed", &[("err", &e)]));
         }
     }

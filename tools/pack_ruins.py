@@ -117,6 +117,7 @@ def ruin_blocks():
     cube = lambda tex: {"model": "faces", "faces": {"all": tex}}  # noqa: E731
     b = {n: cube(n) for n in ("ruin_brick", "ruin_brick_cracked", "ruin_floor")}
     b["ruin_pillar"] = {"model": "faces", "faces": {"side": "ruin_pillar_side", "up": "ruin_pillar_top", "down": "ruin_pillar_top"}}
+    b["ruin_sealed_archive"] = {"model": "faces", "faces": {"side": "cabinet_front", "up": "ruin_pillar_top", "down": "ruin_pillar_top"}}
     b["ruin_marker"] = {"model": "faces", "render": "cutout", "faces": {"all": "ruin_marker"}}
     b["ruin_stair"] = {"model": "faces", "faces": {"up": "ruin_floor", "down": "ruin_floor", "side": "ruin_stair"}}
     for t in (1, 2, 3):

@@ -15,12 +15,18 @@ type Row = (
 /// 手持工具配方。`exists` 判断物品键是否已登记，缺料的跳过。
 pub fn tool_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
     // (产物, 三行摆法, 各字母对应的原料)
-    let rows: [Row; 4] = [
+    let rows: [Row; 5] = [
         // 线缆钳：两片铁钳口、一根铁轴、两根木柄。
         (
             "cable_cutter",
             ["I I", " I ", "S S"],
             &[("I", "iron_ingot"), ("S", "stick")],
+        ),
+        // 遗迹罗盘：铜壳里架一根铁针。找第一座遗迹要用，所以铁器时代就能做。
+        (
+            "ruin_compass",
+            [" C ", "CIC", " C "],
+            &[("C", "copper_ingot"), ("I", "iron_ingot")],
         ),
         // 空电池：铝壳、铜极、一块继电器。
         (

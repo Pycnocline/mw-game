@@ -63,13 +63,14 @@ const PLANTS: [(&str, Glow); 14] = [
     ("specialty_realm_6", None),
 ];
 
-/// 远外域矿床要用的方块（见 `mw-voyage`）。单独排在方块表末尾登记，不挪动已有地形编号。
-const FAR: [(&str, u32); 4] = [
+/// 后加的方块：远外域矿床（见 `mw-voyage`）与遗迹档案柜。单独排在方块表末尾登记，不挪动已有地形编号。
+const FAR: [(&str, u32); 5] = [
     ("ore_tungsten", 3000),
     // 露头是远域钻塔的井口，挖不掉，避免玩家把自己的矿点铲没。
     ("outcrop_tungsten", mw_world::UNBREAKABLE),
     ("ore_root_7", mw_world::UNBREAKABLE),
     ("ore_root_8", mw_world::UNBREAKABLE),
+    ("ruin_sealed_archive", mw_world::UNBREAKABLE),
 ];
 
 /// 挖掘时间（毫秒）：封印石与入口结构件不可破坏，其余按质地给一个默认值。

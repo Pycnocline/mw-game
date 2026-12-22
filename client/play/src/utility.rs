@@ -23,6 +23,8 @@ pub(crate) struct UtilityState {
     pub(crate) rung: (u32, [f32; 3]),
     /// 本帧右键打开的砂床，等界面取走。
     pub(crate) casting: Option<BlockPos>,
+    /// 本帧档案柜给出的地图标记，等界面取走。
+    pub(crate) archive_marks: Vec<(String, [i32; 3])>,
     /// 本帧右键找的村民，等界面取走。
     pub(crate) trading: Option<u64>,
     /// 下一次查附近小村的游戏时刻。

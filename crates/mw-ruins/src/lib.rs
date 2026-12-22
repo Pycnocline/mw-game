@@ -5,6 +5,7 @@
 
 mod blocks;
 mod home;
+mod home_query;
 mod island;
 mod loot;
 mod plan;
@@ -19,6 +20,7 @@ pub mod world_pocket_plots_later;
 
 pub use blocks::*;
 pub use home::*;
+pub use home_query::*;
 pub use island::*;
 pub use loot::*;
 pub use plan::*;

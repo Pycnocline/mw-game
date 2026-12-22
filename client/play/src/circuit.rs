@@ -232,6 +232,7 @@ impl VoxelGame {
             || self.use_circuit(at)
             || self.use_chip(at, notes)
             || self.use_openable(at, survival, notes)
+            || self.use_ruin_archive(at, notes)
             || self.use_puzzle(at, survival, notes)
     }
 

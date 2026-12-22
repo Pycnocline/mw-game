@@ -133,7 +133,8 @@ impl VoxelGame {
                     {
                         let normal = out.target.map_or(IVec3::Y, |h| h.normal);
                         let mut io = fx.io(survival.as_deref_mut());
-                        w.used = self.dispatch_use_block(p, normal, &mut io);
+                        w.used = self.use_ruin_compass(io.survival.as_deref(), &mut w.notes)
+                            || self.dispatch_use_block(p, normal, &mut io);
                     }
                 }
             } else if input.use_pressed && out.action.is_none() && empty_hand {

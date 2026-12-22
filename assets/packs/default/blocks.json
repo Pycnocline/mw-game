@@ -23466,6 +23466,14 @@
       },
       "model": "faces"
     },
+    "base:ruin_sealed_archive": {
+      "faces": {
+        "down": "ruin_pillar_top",
+        "side": "cabinet_front",
+        "up": "ruin_pillar_top"
+      },
+      "model": "faces"
+    },
     "base:ruin_sealed_chest": {
       "faces": {
         "down": "chest_top",

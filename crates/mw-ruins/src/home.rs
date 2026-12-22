@@ -1,7 +1,7 @@
 //! 普通世界里的地下遗迹：沿用分层遗迹的布局，换成底座能走通的版本。
 //!
-//! 与扩展档的区别：档案柜换成柱子（底座没有勘探层），暗门换成裂纹砖，每层到达房里是一圈可以
-//! 跳着上下的台阶，地表标记移到井口外的四角。宝箱是单独的方块，第一次打开时按种子与坐标定内容。
+//! 与扩展档的区别：暗门换成裂纹砖，每层到达房里是一圈可以跳着上下的台阶，地表标记移到井口外的
+//! 四角。宝箱与档案柜是单独的方块，内容在打开时按种子与坐标定。
 
 use crate::{
     anchor_in_cell, plan_ruin, ruin_anchors_in, ruin_block_at, ruin_reach, Anchor, LootStack,
@@ -60,7 +60,6 @@ pub fn home_block_at(p: &RuinPlan, r: &dyn Rolls, x: i64, y: i64, z: i64) -> Opt
     }
     match ruin_block_at(p, r, x, y, z)? {
         RuinBlock::Stair => Some(RuinBlock::Air),
-        RuinBlock::Archive(_) => Some(RuinBlock::Pillar),
         RuinBlock::HiddenDoor => Some(RuinBlock::BrickCracked),
         other => Some(other),
     }
@@ -91,7 +90,7 @@ impl HomeRuinStage {
                 marker: o("ruin_marker")?,
                 doors: [o("ruin_door_t1")?, o("ruin_door_t2")?, o("ruin_door_t3")?],
                 hidden_door: brick_cracked,
-                archives: [pillar; 3],
+                archives: [o("ruin_sealed_archive")?; 3],
             },
         })
     }
