@@ -23,9 +23,12 @@ const TRUST: f64 = 0.5;
 /// 误差在这么长时间里慢慢改完，毫秒。改完之前时间一直往前走，环不会倒转。
 const SPREAD_MS: f64 = 1000.0;
 
-/// 服务端的游戏时间，两次校对之间按本机时钟往下算。
+/// 服务端的游戏时间，两次校对之间按本机时钟往下算，拒收过期回退帧以免站体倒转。
 #[derive(Default)]
-pub(super) struct Clock(Option<Anchor>);
+pub(super) struct Clock {
+    anchor: Option<Anchor>,
+    last_server_ms: Option<u64>,
+}
 
 #[derive(Clone, Copy)]
 struct Anchor {
@@ -36,21 +39,29 @@ struct Anchor {
 }
 
 impl Clock {
-    fn sync(&mut self, server_ms: u64, received: Instant) {
+    /// 仅当 `server_ms` 不早于已采纳的权威时刻时校对；返回是否采纳。
+    fn sync(&mut self, server_ms: u64, received: Instant) -> bool {
+        if self.last_server_ms.is_some_and(|prev| server_ms < prev) {
+            return false;
+        }
+        self.last_server_ms = Some(server_ms);
         let told = server_ms as f64;
-        let (ms, fix) = match self.0.map(|a| a.show(received)) {
-            Some(shown) if (told - shown).abs() < JUMP_MS => (shown, (told - shown) * TRUST),
+        let (ms, fix) = match self.anchor.map(|a| a.show(received)) {
+            Some(shown) if (told - shown).abs() < JUMP_MS => {
+                (shown, ((told - shown) * TRUST).max(-SPREAD_MS + 1.0))
+            }
             _ => (told, 0.0),
         };
-        self.0 = Some(Anchor {
+        self.anchor = Some(Anchor {
             at: received,
             ms,
             fix,
         });
+        true
     }
 
     fn show(&self, now: Instant) -> u64 {
-        self.0.map_or(0, |a| a.show(now) as u64)
+        self.anchor.map_or(0, |a| a.show(now) as u64)
     }
 }
 
@@ -156,7 +167,9 @@ impl SpaceHost {
         let Some(told) = &mut self.told else {
             return Err("不是远程局".into());
         };
-        told.clock.sync(decks.now_ms, decks.received);
+        if !told.clock.sync(decks.now_ms, decks.received) {
+            return Ok(());
+        }
         told.forges = (decks.forges.iter())
             .filter_map(|&([x, y, z], facing)| {
                 let facing = *Facing::ALL.get(usize::from(facing))?;

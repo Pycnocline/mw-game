@@ -25,6 +25,7 @@ pub fn trunk_bytes() -> Vec<u8> {
 
 impl Client {
     /// 打开着的箱子里一共几件东西；内容还没到时为 0。
+    #[allow(dead_code)]
     pub fn inside(&mut self) -> u32 {
         let chest = self.opened.and_then(|at| self.game.chest_at(at));
         chest.map_or(0, |c| {
@@ -34,6 +35,7 @@ impl Client {
     }
 
     /// 从打开着的箱子的第一格拿 `count` 件。
+    #[allow(dead_code)]
     pub fn take(&mut self, count: u32) {
         let at = self.opened.unwrap();
         self.session.send(SessionCmd::Container {

@@ -24,8 +24,12 @@ fn the_clock_runs_on_and_never_turns_back() {
     }
     assert_eq!(last, 51_875);
     // 差得太多（睡觉跳过了夜晚）就直接跳。
-    clock.sync(900_000, at(2000));
+    assert!(clock.sync(900_000, at(2000)));
     assert_eq!(clock.show(at(2100)), 900_100);
+    // 过期旧帧必须拒收，不能让旋转站倒转或跳回过去。
+    assert!(!clock.sync(50_000, at(2200)));
+    assert!(!clock.sync(899_999, at(2250)));
+    assert_eq!(clock.show(at(2300)), 900_300);
 }
 
 #[test]

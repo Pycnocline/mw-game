@@ -179,6 +179,7 @@ impl Client {
     }
 
     /// 手里拿上一件 `item`，和服务端背包里的一样。
+    #[allow(dead_code)]
     pub fn hold(&mut self, item: &str) {
         let (items, _) = default_items().unwrap();
         let stack = ItemStack::new(items.id(item).unwrap(), 1);
@@ -196,6 +197,7 @@ impl Client {
     }
 
     /// 这个客户端看到的载具上有几格方块。
+    #[allow(dead_code)]
     pub fn cells(&self) -> usize {
         let Some(&key) = self.game.vehicles().first() else {
             return 0;

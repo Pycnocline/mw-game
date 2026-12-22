@@ -4,12 +4,14 @@
 //! 在同一个结构里走动，按格子里的真实位移限速、按格子里的方块查碰撞。上下结构时两端都换成
 //! 主世界坐标比较，眼睛经过的路线不能穿过方块，落点要容得下身体。
 use super::motion::{chunk, path_clear, Budget};
+use super::physics;
 use super::way::{boxes, cell, Around, Point};
 use super::{clear, AuthorityState, Entry};
 use crate::authority::decks::Deck;
 use crate::authority::{Aboard, PlayerPose};
 use mw_session::PlayerId;
 use mw_space::Hold;
+use mw_wire::{MotionMode, MotionState};
 use mw_world::BlockPos;
 
 /// 眼睛离脚底多高。换空间时眼睛的位置不变，所以拿它比较两端。
@@ -51,14 +53,15 @@ impl AuthorityState {
     }
 }
 
-/// 核对一次至少有一端在结构上的移动，返回采纳的位姿和剩余预算。
+/// 核对一次至少有一端在结构上的移动，返回采纳的位姿、剩余预算、局部相对速度与运动模式。
 pub(super) fn step(
     st: &AuthorityState,
     ticket: &[u8; 32],
-    (pose, budget): (&PlayerPose, &Budget),
+    (pose, budget, prev_vel, prev_mode, prev_ms): (&PlayerPose, &Budget, [f32; 3], MotionMode, u64),
     proposed: PlayerPose,
     (ms, creative): (u64, bool),
-) -> Option<(PlayerPose, Budget)> {
+    claimed: Option<&MotionState>,
+) -> Option<(PlayerPose, Budget, [f32; 3], MotionMode)> {
     // 结构没了的人按最后的主世界位置算。
     let from = pose
         .aboard
@@ -77,16 +80,28 @@ pub(super) fn step(
         None => proposed.feet,
     };
     st.grants.authorize(ticket, chunk(feet))?;
-    let seated = |a: &Aboard| {
-        let (player, _) = st.grants.authorize_any(ticket)?;
-        st.decks.seated(player, a.space, a.feet).then_some(())
-    };
-    let budget = match (&from, &to) {
+    let is_seated = to.as_ref().is_some_and(|(a, _)| {
+        st.grants
+            .authorize_any(ticket)
+            .is_some_and(|(player, _)| st.decks.seated(player, a.space, a.feet))
+    });
+    let sample = physics::sample_frame(st, to.as_ref().map(|(a, _)| a.space), ms);
+    let free_float = to.as_ref().is_some_and(|(a, deck)| {
+        !is_seated && !stands(st, deck, wide(a.feet)) && matches!(deck.hold, Hold::Touch { .. })
+    });
+    physics::verify_declared_motion(claimed, is_seated, free_float, creative).ok()?;
+    let dt = ms.saturating_sub(prev_ms) as f32 * 0.001;
+    let (budget, rel_vel, mode) = match (&from, &to) {
         // 坐上驾驶位已经由命令核对过；座位顶上再矮也坐得下。
-        (_, Some((a, _))) if seated(a).is_some() => budget.restart(ms),
-        (Some((a, deck)), Some((b, _))) if a.space == b.space => {
-            walk(st, ticket, deck, (a, b), budget, (ms, creative))?
-        }
+        (_, Some(_)) if is_seated => (budget.restart(ms), [0.0; 3], MotionMode::Seated),
+        (Some((a, deck)), Some((b, _))) if a.space == b.space => walk(
+            st,
+            ticket,
+            deck,
+            (a, b),
+            (budget, prev_vel, prev_mode, dt, &sample, free_float),
+            (ms, creative),
+        )?,
         _ => {
             let eye = height(&from, pose.feet, EYE);
             let [new_eye, new_waist] = [EYE, WAIST].map(|up| height(&to, proposed.feet, up));
@@ -99,7 +114,11 @@ pub(super) fn step(
             let around = Around::new(st, ticket, ms);
             // 身体翻了过来，眼睛没碰到东西不代表腰没有。
             let open = around.arrives(eye, new_eye) && around.arrives(new_eye, new_waist);
-            (fits && open).then_some(budget)?
+            if !(fits && open) {
+                return None;
+            }
+            let (mode, vel) = physics::infer_motion(false, free_float, way, [0.0; 3], dt);
+            (budget, vel, mode)
         }
     };
     let pose = PlayerPose {
@@ -107,25 +126,33 @@ pub(super) fn step(
         aboard: to.map(|(a, _)| a),
         ..proposed
     };
-    Some((pose, budget))
+    Some((pose, budget, rel_vel, mode))
 }
 
-/// 在同一个结构里走动。
+/// 在同一个结构里走动，复用 `mw-physics` 核算合法被动滑移并保留碰撞与悬空检查。
 fn walk(
     st: &AuthorityState,
     ticket: &[u8; 32],
     deck: &Deck<'_>,
     (a, b): (&Aboard, &Aboard),
-    budget: &Budget,
+    (budget, prev_vel, prev_mode, dt, sample, free_float): (
+        &Budget,
+        [f32; 3],
+        MotionMode,
+        f32,
+        &mw_physics::FrameSample,
+        bool,
+    ),
     (ms, creative): (u64, bool),
-) -> Option<Budget> {
+) -> Option<(Budget, [f32; 3], MotionMode)> {
     let grid = &deck.placed.grid;
     let start = wide(a.feet);
     let end = grid.near(wide(b.feet), start);
     // 弯曲的格子各处疏密不同，取两端里较长的真实长度。
     let paces = [start, end].map(|p| grid.pace(p, [1.0; 3]));
     let way = std::array::from_fn(|i| ((end[i] - start[i]) / paces[0][i].min(paces[1][i])) as f32);
-    let budget = budget.consume(ms, [0.; 3], way, creative)?;
+    let passive = physics::passive_drift(sample, a.feet, prev_vel, prev_mode, dt);
+    let budget = physics::consume_with_passive(budget, ms, way, passive, creative)?;
     // 从座位下到旁边的甲板要绕过椅子，不走直线，只查落点。
     let down =
         st.decks.beside_seat(a.space, a.feet, 0.1) && st.decks.beside_seat(a.space, b.feet, 1.2);
@@ -140,7 +167,11 @@ fn walk(
         });
         around.passes(p, q, Some(a.space))
     });
-    (clear && open).then_some(budget)
+    if !(clear && open) {
+        return None;
+    }
+    let (mode, vel) = physics::infer_motion(false, free_float, way, passive, dt);
+    Some((budget, vel, mode))
 }
 
 /// 主世界里走动时，附着空间的方块也挡人。沿途的主世界方块另由 [`clear`] 细查。
@@ -157,6 +188,11 @@ pub(super) fn beside(
             let [p, q] = [from, to].map(|feet| height(&None, feet, up));
             around.passes(p, q, None)
         })
+}
+
+/// 供持久化恢复复用的留人范围检查。
+pub(super) fn held_check(st: &AuthorityState, deck: &Deck<'_>, a: &Aboard) -> bool {
+    held(st, deck, a)
 }
 
 /// 是否还在结构的留人范围里。站在高楼上的人离地面再远也还在，所以脚下不远有方块也算。

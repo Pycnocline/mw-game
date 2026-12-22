@@ -48,13 +48,27 @@ impl AuthorityState {
         }
     }
 
-    /// 记下 `id` 的当前位置；没有有效位置或与已记的相同则什么都不做。
+    /// 记下 `id` 的当前位置与运动状态；没有有效位置或与已记的相同则只刷新运动快照。
     pub(in crate::authority) fn note_logout(&mut self, id: PlayerId) {
         let Some(entry) = self.presence.0.get(&id).filter(|e| e.published) else {
             return;
         };
-        let feet = self.pose_now(id, entry).feet.map(f64::from);
+        let now_pose = self.pose_now(id, entry);
+        let feet = now_pose.feet.map(f64::from);
         let dim = self.players.dimension(id).to_owned();
+        let saved = super::persist::SavedPresence {
+            version: super::persist::PRESENCE_MOTION_VERSION,
+            dim: dim.clone(),
+            time_ms: entry.last_time_ms,
+            seq_version: entry.version,
+            feet: now_pose.feet,
+            yaw: now_pose.yaw,
+            pitch: now_pose.pitch,
+            aboard: now_pose.aboard,
+            rel_vel: entry.rel_vel,
+            mode: entry.mode,
+        };
+        self.decks.saved_players.insert(id, saved);
         if self.players.state.core(id.0).is_none()
             || self.players.remembered(id, &dim) == Some(feet)
         {

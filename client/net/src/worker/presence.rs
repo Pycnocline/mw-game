@@ -125,10 +125,13 @@ impl Worker {
 }
 
 /// 服务端没有采纳上报的位置。站在会动的结构上时只比格子坐标，主世界坐标由服务端重算，总有出入。
+/// 允许极小浮点容差（1e-3 格），避免接缝回卷或舍入抖动触发伪拉回。
 fn rejected(sent: &PlayerPose, kept: &PlayerPose) -> bool {
+    const EPS: f32 = 1e-3;
+    let close = |a: [f32; 3], b: [f32; 3]| (0..3).all(|i| (a[i] - b[i]).abs() <= EPS);
     match (sent.aboard, kept.aboard) {
-        (Some(a), Some(b)) => (a.space, a.feet) != (b.space, b.feet),
-        (None, None) => sent.feet != kept.feet,
+        (Some(a), Some(b)) => a.space != b.space || !close(a.feet, b.feet),
+        (None, None) => !close(sent.feet, kept.feet),
         _ => true,
     }
 }
@@ -153,6 +156,7 @@ mod tests {
             ..at(1, 2.)
         };
         assert!(!rejected(&at(1, 2.), &moved));
+        assert!(!rejected(&at(1, 2.), &at(1, 2.0004)));
         assert!(rejected(&at(1, 2.), &at(1, 3.)));
         assert!(rejected(&at(1, 2.), &at(2, 2.)));
         assert!(rejected(&at(1, 2.), &PlayerPose::default()));

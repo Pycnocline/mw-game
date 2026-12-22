@@ -20,6 +20,10 @@ impl AuthorityState {
             published: true,
             budget: Budget::new(ms),
             told: Default::default(),
+            rel_vel: [0.0; 3],
+            last_time_ms: self.world.now_ms(),
+            version: 0,
+            mode: mw_wire::MotionMode::Passive,
         };
         self.presence.0.insert(id, entry);
     }
