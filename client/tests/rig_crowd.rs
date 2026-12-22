@@ -43,6 +43,7 @@ fn a_big_crowd_split_over_threads_matches_the_same_machines_done_in_small_lots()
             let placed = Placed {
                 at: [f32::from(i % 60), 0., -f32::from(i / 60)],
                 turns: (i % 4) as u8,
+                tilt: glam::Quat::IDENTITY,
                 look: [Look::Run, Look::Idle, Look::Fault][usize::from(i % 3)],
                 seconds,
                 clock: seconds,

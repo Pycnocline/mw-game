@@ -99,9 +99,16 @@ impl SpaceHost {
                 continue;
             };
             let changes = space.take_changes();
-            let look = self.looks.0.entry(key).or_insert_with(|| Look {
-                progress: begin(space.cells(), registry.clone()),
-                shown: false,
+            let chunks = changes.iter().map(|c| (key, c.pos.chunk()));
+            self.restaged.extend(chunks);
+            let look = self.looks.0.entry(key).or_insert_with(|| {
+                let cells = space.cells();
+                let chunks = cells.iter().map(|(p, _)| (key, p.chunk()));
+                self.restaged.extend(chunks);
+                Look {
+                    progress: begin(cells, registry.clone()),
+                    shown: false,
+                }
             });
             if let Progress::Building(done, late) = &mut look.progress {
                 late.extend(changes);

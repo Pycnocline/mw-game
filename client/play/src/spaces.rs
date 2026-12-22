@@ -12,6 +12,7 @@ mod fleet;
 #[cfg(feature = "factory")]
 mod forge;
 mod look;
+mod machines;
 mod remote;
 mod ring;
 #[cfg(feature = "factory")]
@@ -37,9 +38,9 @@ use mw_save::StateStore;
 use mw_space::{Grid, Hold, Placed};
 use mw_space_store::{SaveLedger, SpaceKey, Spaces};
 use mw_space_walk::{decode_ring, encode_ring, Footing, Nearby, Rider, Ring};
-use mw_world::{BlockId, BlockPos, Registry};
+use mw_world::{BlockId, BlockPos, ChunkPos, Registry};
 use ring::placed_at_rest;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 /// 跳离载具甲板这么高以内还算在车上，格。跳起来时不会被甩在后面。
@@ -76,6 +77,8 @@ pub(crate) struct SpaceHost {
     yard: Option<fleet::Yard>,
     painter: draw::Painter,
     looks: look::Looks,
+    /// 方块变过、有造型的机器要重数的区块。
+    restaged: BTreeSet<(SpaceKey, ChunkPos)>,
     /// 这一帧走路时的游戏时间，毫秒。
     now_ms: u64,
     #[cfg(feature = "factory")]

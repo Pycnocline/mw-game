@@ -1,7 +1,7 @@
-//! `MW_VEHICLES=种类,秒数[,每秒张数]`：在平地上搭一辆现成的载具，坐上去开，从斜后方跟拍。
+//! `MW_VEHICLES=种类,秒数[,每秒张数[,货物]]`：在平地上搭一辆现成的载具，坐上去开，从斜后方跟拍。
 //!
 //! 种类见 `mw_play::spaces::PRESETS`。每秒张数缺省为 1；连拍出来的可以合成录像。
-//! 船会先挖一片水面。最后停车放回世界，再拍一张，看两边接不接得上。
+//! 货物是方块名，出发前放在核心正上方的车顶上，例如 `base:crusher`。船会先挖一片水面。最后停车放回世界，再拍一张，看两边接不接得上。
 
 use super::{view, SIZE};
 use glam::{IVec3, Vec3};
@@ -23,6 +23,7 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier) -> Result<(), Str
     let kind = words.next().unwrap_or("car");
     let mut number = |or: u32| words.next().and_then(|w| w.parse().ok()).unwrap_or(or);
     let (seconds, rate) = (number(3), number(1).clamp(1, FPS));
+    let cargo = words.next();
     let mut gpu = Renderer::offscreen(SIZE, compat)?;
     let cfg = StreamConfig {
         radius_h: 8,
@@ -47,6 +48,15 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier) -> Result<(), Str
     game.set_time_hours(10.);
     let at = BlockPos::new(BASE.x, ground - i32::from(boat), BASE.z);
     let core = game.build_vehicle(kind, at)?;
+    if let Some(name) = cargo {
+        let load = game.registry().lookup(name);
+        let load = load.ok_or_else(|| format!("没有方块 {name}"))?;
+        let above = (1..8).map(|y| core.offset([0, y, 0]));
+        let roof = above
+            .filter(|p| game.block(*p).is_some_and(|b| b != AIR))
+            .last();
+        game.set_block(roof.unwrap_or(core).offset([0, 1, 0]), load);
+    }
     super::settle(&mut game, &mut gpu);
     let mut lens = Lens {
         name: path.with_extension(""),

@@ -30,6 +30,7 @@ fn placed(look: Look, seconds: f32, turns: u8) -> Placed {
     Placed {
         at: [10., 20., 30.],
         turns,
+        tilt: glam::Quat::IDENTITY,
         look,
         seconds,
         clock: seconds,

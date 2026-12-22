@@ -8,7 +8,7 @@ use mw_world::{BlockPos, ChunkPos, CHUNK_SIZE};
 use std::time::Instant;
 
 /// 隔多少毫秒重新查一次样子和光照，近处和 [`FAR`] 格以外。
-const LOOK_MS: [u64; 2] = [200, 1000];
+const LOOK_MS: [u64; 2] = [super::LOOK_NEAR_MS, 1000];
 /// 多远算远处。
 const FAR: f32 = 64.;
 /// 区块外还可能露出多少格：整机会伸到隔壁区块。
@@ -46,7 +46,12 @@ impl VoxelGame {
                 .as_millis() as u64,
             ms => ms,
         };
-        let mut out = rigs.stands(now_ms, every, |pos, lit_from| {
+        let seat = |pos: BlockPos, kind: &super::Kind| {
+            let corner = pos.offset(kind.corner);
+            let at = [corner.x, corner.y, corner.z].map(|v| v as f32);
+            Some((at, glam::Quat::IDENTITY))
+        };
+        let mut out = rigs.stands(now_ms, every, seat, |pos, lit_from| {
             let level = |off: &[i32; 3]| {
                 let p = pos.offset(*off);
                 self.light_at(glam::IVec3::new(p.x, p.y, p.z))
@@ -60,6 +65,7 @@ impl VoxelGame {
         #[cfg(feature = "factory")]
         std::mem::swap(&mut self.dim.rigs.told, &mut rigs.told);
         self.dim.rigs = rigs;
+        out.extend(self.deck_stands(now_ms));
         // 指挥视角切开时，立在切面以上的整台不画。
         if let Some(top) = self.cutaway() {
             out.retain(|s| s.placed.at[1] <= top as f32);

@@ -120,6 +120,7 @@ impl Lines {
                 placed: Placed {
                     at: [at.x as f32 + low(0), at.y as f32, at.z as f32 + low(2)],
                     turns: (4 - line.turn % 4) % 4,
+                    tilt: glam::Quat::IDENTITY,
                     look: Look::Run,
                     seconds: r.clock.seconds(),
                     clock: r.clock.seconds(),

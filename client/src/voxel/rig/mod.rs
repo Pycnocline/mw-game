@@ -14,7 +14,7 @@ mod solid;
 pub mod stage;
 
 use crate::voxel::mesh::MeshPart;
-use glam::{Mat4, Vec3};
+use glam::{Mat4, Quat, Vec3};
 use motion::Op;
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashMap};
@@ -112,6 +112,8 @@ pub struct Placed {
     pub at: [f32; 3],
     /// 从上往下看，逆时针转几个直角。
     pub turns: u8,
+    /// 摆正以后再绕 `at` 那个角转多少，载具和大环上的机器用；地上的不转。
+    pub tilt: Quat,
     pub look: Look,
     /// 游戏时间，秒。停机时传停下的那一刻。
     pub seconds: f32,
@@ -143,7 +145,9 @@ impl Rig {
         let [w, _, d] = self.size.map(|n| n as f32);
         let (tw, td) = if p.turns % 2 == 0 { (w, d) } else { (d, w) };
         let at = Vec3::from(p.at) - Vec3::from(origin);
-        Mat4::from_translation(at + Vec3::new(tw / 2., 0., td / 2.))
+        Mat4::from_translation(at)
+            * Mat4::from_quat(p.tilt)
+            * Mat4::from_translation(Vec3::new(tw / 2., 0., td / 2.))
             * Mat4::from_rotation_y(f32::from(p.turns % 4) * std::f32::consts::FRAC_PI_2)
             * Mat4::from_translation(Vec3::new(-w / 2., 0., -d / 2.))
             * Mat4::from_scale(Vec3::splat(1. / UNITS))

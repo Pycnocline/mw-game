@@ -3,7 +3,7 @@
 use super::{occlude, solid, Group, Placed, Rig, Slots, UNITS};
 use crate::voxel::parts::{PartFrame, PartInstance, PartRun};
 use crate::voxel::{Frustum, MeshPart};
-use glam::{Mat4, Vec3};
+use glam::{Mat3, Mat4, Quat, Vec3};
 use std::collections::BTreeMap;
 
 /// 部件半径与距离之比大于它时用细形状，并且投影子。一格大的部件约 20 格内。
@@ -203,7 +203,9 @@ impl Share {
             let size = Vec3::from(kind.rig.size.map(|n| n as f32));
             let wide = Vec3::new(size.x.max(size.z), size.y, size.x.max(size.z));
             // 部件会伸出机身，烟会往上飘。
-            let (lo, hi) = (at - Vec3::splat(1.), at + wide + Vec3::new(1., 3., 1.));
+            let (lo, hi) = (-Vec3::splat(1.), wide + Vec3::new(1., 3., 1.));
+            let (lo, hi) = turned_box(s.placed.tilt, lo, hi);
+            let (lo, hi) = (at + lo, at + hi);
             let seen = view.frustum.intersects_aabb(lo.into(), hi.into());
             let away = view.eye.clamp(lo, hi).distance(view.eye).max(1.);
             if !seen && away > 48. {
@@ -240,6 +242,19 @@ impl Share {
             }
         }
     }
+}
+
+/// 盒子绕原点转过以后的外框。
+fn turned_box(turn: Quat, lo: Vec3, hi: Vec3) -> (Vec3, Vec3) {
+    if turn == Quat::IDENTITY {
+        return (lo, hi);
+    }
+    let (mid, half) = ((lo + hi) / 2., (hi - lo) / 2.);
+    let axes = Mat3::from_quat(turn);
+    let reach =
+        axes.x_axis.abs() * half.x + axes.y_axis.abs() * half.y + axes.z_axis.abs() * half.z;
+    let mid = turn * mid;
+    (mid - reach, mid + reach)
 }
 
 /// 静止的组按出现的状态并成几组，一组一次画完。

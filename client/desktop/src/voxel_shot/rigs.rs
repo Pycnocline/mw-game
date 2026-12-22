@@ -82,6 +82,7 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
         Placed {
             at: at.as_vec3().to_array(),
             turns: m.turns,
+            tilt: glam::Quat::IDENTITY,
             look: m.look,
             seconds: if m.look == Look::Run {
                 t + m.offset

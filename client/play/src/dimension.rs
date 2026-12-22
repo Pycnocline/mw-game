@@ -49,6 +49,8 @@ pub struct DimensionInstance {
     pub(crate) works: crate::works::Works,
     /// 有立体造型的机器，画面用。
     pub(crate) rigs: crate::rig_stands::RigStands,
+    /// 载具和大环上的，位置记成口袋坐标。
+    pub(crate) deck_rigs: crate::rig_stands::RigStands,
     /// 指挥视角的切面。
     pub(crate) cut: crate::cutaway::Cut,
 }
@@ -96,6 +98,7 @@ impl DimensionInstance {
             spaces: crate::spaces::SpaceHost::open(registry, saving.as_deref(), slot_of)?,
             works: crate::works::Works::open(registry, saving.as_deref()),
             rigs: Default::default(),
+            deck_rigs: Default::default(),
             streamer,
             precipitation,
             simulation: Host::Local(Box::new(simulation)),
@@ -133,6 +136,7 @@ impl DimensionInstance {
             spaces,
             works: Default::default(),
             rigs: Default::default(),
+            deck_rigs: Default::default(),
             cut: Default::default(),
             streamer,
             precipitation,

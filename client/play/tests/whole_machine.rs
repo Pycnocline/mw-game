@@ -231,3 +231,36 @@ fn machines_behind_the_camera_and_far_away_are_left_out() {
     assert_eq!(count(150., Vec3::X), 0, "远处在背后");
     assert_eq!(count(20., Vec3::X), 1, "近处在背后，影子还可能看得见");
 }
+
+#[test]
+fn a_machine_on_a_vehicle_is_drawn_where_the_vehicle_is() {
+    let (mut g, at) = game();
+    let core = g.build_vehicle("car", at).unwrap();
+    let above = (1..8).map(|y| core.offset([0, y, 0]));
+    let roof = above.filter(|p| g.block(*p) != Some(AIR)).last().unwrap();
+    let spot = roof.offset([0, 1, 0]);
+    put(&mut g, spot, "base:crusher");
+    run(&mut g, 4);
+    let on_ground = g.rig_stands();
+    assert_eq!(on_ground.len(), 1);
+
+    let key = g.launch_vehicle(core).unwrap();
+    let corner = [spot.x, spot.y, spot.z].map(f64::from);
+    let inside = g.vehicle_pose(key).unwrap().point_in(corner);
+    let mut leaned: f32 = 0.;
+    for _ in 0..60 {
+        run(&mut g, 2);
+        g.space_draws();
+        let stands = g.rig_stands();
+        let [stand] = stands[..] else {
+            panic!("车上那台应当还画着，而且只画一台：{stands:?}");
+        };
+        let pose = g.vehicle_pose(key).unwrap();
+        let want = pose.point_out(inside).map(|v| v as f32);
+        let off = glam::Vec3::from(want).distance(stand.placed.at.into());
+        assert!(off < 1e-2, "机器离开了它在车上的那一格：{off}");
+        leaned = leaned.max(stand.placed.tilt.angle_between(glam::Quat::IDENTITY));
+        assert_eq!(stand.placed.look, Look::Idle, "没料没电，停着不动");
+    }
+    assert!(leaned > 1e-3, "车从空中落到地上总会歪一下：{leaned}");
+}

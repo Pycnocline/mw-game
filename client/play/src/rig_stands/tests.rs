@@ -1,5 +1,6 @@
 use super::*;
-use mw_world::{BlockDef, Chunk, AIR};
+use mw_scene::voxel::models::Models;
+use mw_world::{BlockDef, Chunk, Registry, AIR};
 
 const RIGS: &str = r#"{"mill":{"size":[3,2,2],"groups":[]}}"#;
 const BLOCKS: &str = r#"{"blocks":{"base:mill":{"rig":"mill"}}}"#;
@@ -29,6 +30,12 @@ fn put(rigs: &mut RigStands, world: &mut World, registry: &Registry, models: &Mo
     rigs.note(world, &kinds_of(registry, models), &events);
 }
 
+/// 地上的机器，角落就是占地的西、下、北角。
+fn corner(at: BlockPos, kind: &Kind) -> Option<([f32; 3], glam::Quat)> {
+    let at = at.offset(kind.corner);
+    Some(([at.x, at.y, at.z].map(|v| v as f32), glam::Quat::IDENTITY))
+}
+
 #[test]
 fn a_turned_machine_stands_on_the_cells_it_takes() {
     let (registry, models, mut world, mill) = setup();
@@ -36,7 +43,7 @@ fn a_turned_machine_stands_on_the_cells_it_takes() {
     for turn in 0..4 {
         let id = BlockId(mill.0 + turn);
         put(&mut rigs, &mut world, &registry, &models, id);
-        let stands = rigs.stands(1, |_| Some(200), |_, _| (Look::Idle, [0; 2]));
+        let stands = rigs.stands(1, |_| Some(200), corner, |_, _| (Look::Idle, [0; 2]));
         let [stand] = stands[..] else {
             panic!("应当只有一台：{stands:?}");
         };
@@ -52,7 +59,7 @@ fn a_turned_machine_stands_on_the_cells_it_takes() {
     }
     put(&mut rigs, &mut world, &registry, &models, AIR);
     assert!(rigs
-        .stands(2, |_| Some(200), |_, _| (Look::Idle, [0; 2]))
+        .stands(2, |_| Some(200), corner, |_, _| (Look::Idle, [0; 2]))
         .is_empty());
 }
 
@@ -62,7 +69,7 @@ fn motion_runs_only_while_the_machine_works() {
     let mut rigs = RigStands::default();
     put(&mut rigs, &mut world, &registry, &models, mill);
     let mut at = |ms, look| {
-        rigs.stands(ms, |_| Some(200), |_, _| (look, [0; 2]))[0]
+        rigs.stands(ms, |_| Some(200), corner, |_, _| (look, [0; 2]))[0]
             .placed
             .seconds
     };
@@ -82,12 +89,12 @@ fn loading_and_unloading_a_chunk_brings_its_machines_and_takes_them_away() {
     let mut rigs = RigStands::default();
     rigs.note(&world, &kinds, &[WorldEvent::ChunkLoaded(HOME.chunk())]);
     assert_eq!(
-        rigs.stands(1, |_| Some(200), |_, _| (Look::Idle, [0; 2]))
+        rigs.stands(1, |_| Some(200), corner, |_, _| (Look::Idle, [0; 2]))
             .len(),
         1
     );
     rigs.note(&world, &kinds, &[WorldEvent::ChunkUnloaded(HOME.chunk())]);
     assert!(rigs
-        .stands(2, |_| Some(200), |_, _| (Look::Idle, [0; 2]))
+        .stands(2, |_| Some(200), corner, |_, _| (Look::Idle, [0; 2]))
         .is_empty());
 }
