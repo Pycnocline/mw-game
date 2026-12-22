@@ -18,6 +18,7 @@ const RECIPES: &[(&str, &str, u32, &str, u64)] = &[
     ("furnace", "tin_ore", 1, "ingot_tin", 4000),
     ("furnace", "zinc_ore", 1, "ingot_zinc", 4000),
     ("furnace", "nickel_ore", 1, "ingot_nickel", 4000),
+    ("furnace_t2", "ore_tungsten", 1, "ingot_tungsten", 8000),
     ("furnace_t2", "slag", 1, "ingot_lead", 4000),
     ("centrifuge_t2", "tailings", 4, "ingot_gold", 4000),
     ("crusher", "coal", 1, "powder_coal", 2000),

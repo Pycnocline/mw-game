@@ -236,6 +236,7 @@ impl Palette {
         };
         // 熔岩要引用水的流体类别，所以排在最后登记，已有方块的编号不变。
         p.lava = crate::lava::Lava::register(reg, &mut adder, p.water)?;
+        p.outer.register_far(reg, &mut adder)?;
         Ok(p)
     }
 }

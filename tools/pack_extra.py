@@ -156,6 +156,8 @@ def extra_tiles():
              "tank_side": tank_side(), "tank_top": casing(16, "top").image()}
     for i in range(5):
         tiles[f"ore_root_{i}"] = ore_root(i)
+    for i, like in ((7, 1), (8, 4)):  # far deposits reuse the copper and quartz hearts
+        tiles[f"ore_root_{i}"] = ore_root(like)
     tiles.update(decor_tiles())
     tiles.update(strata_tiles())
     tiles.update(fluid_field_tiles())

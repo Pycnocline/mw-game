@@ -9,12 +9,12 @@ use mw_mod_worldext::Generators;
 use mw_world::BlockRegistry;
 
 /// 追加在地形方块之后的放置方块，顺序即登记顺序。
-const PLACEMENT: [&str; 20] = [
+// 钨露头是远外域矿床的一部分，已随地形方块登记，不在这张表里。
+const PLACEMENT: [&str; 19] = [
     "ruin_archive",
     "ruin_archive_far",
     "ruin_archive_deep",
     "outcrop_titanium",
-    "outcrop_tungsten",
     "outcrop_iridium",
     "outcrop_reef_crystal",
     "outcrop_reef_slag",
@@ -62,7 +62,7 @@ fn generators_and_the_worldext_pack_agree_on_names_and_order() {
         .filter(|n| PLACEMENT.iter().any(|p| **n == format!("base:{p}")))
         .filter_map(|n| g.blocks().lookup(n).map(|b| (n, b.0)))
         .collect();
-    assert_eq!(shared.len(), 7);
+    assert_eq!(shared.len(), 6);
     assert!(
         shared.windows(2).all(|w| w[0].1 < w[1].1),
         "共有方块顺序不一致"
