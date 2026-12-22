@@ -148,6 +148,20 @@ pub fn parse_list(item: &str) -> Option<(u8, Vec<&str>)> {
     Some((exit.parse().ok()?, split_keys(keys)))
 }
 
+/// 机器各面进出的前缀：`faces:<打包值>`，每个面两位，见 `mw_machine::Machine::faces`。
+pub const FACES_PREFIX: &str = "faces:";
+
+/// 各面进出的设置文本。
+pub fn faces_item(faces: u16) -> String {
+    format!("{FACES_PREFIX}{faces}")
+}
+
+/// [`faces_item`] 的逆：不是这种编码、不是数或超出六个面为 `None`。
+pub fn parse_faces(item: &str) -> Option<u16> {
+    let faces: u16 = item.strip_prefix(FACES_PREFIX)?.parse().ok()?;
+    (faces <= 0x0fff).then_some(faces)
+}
+
 /// 限量管的前缀：`limit:<上限>`，每种物品最多保有的件数，0 清除。
 pub const LIMIT_PREFIX: &str = "limit:";
 

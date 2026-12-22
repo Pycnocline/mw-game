@@ -6,7 +6,7 @@ use crate::machine_window::{
 use crate::MeterReadout;
 use mw_mod_storage::PumpedReadout;
 
-const VERSION: u8 = 7;
+const VERSION: u8 = 8;
 
 fn put_str(out: &mut Vec<u8>, s: &str) {
     out.extend((s.len() as u16).to_le_bytes());
@@ -37,6 +37,7 @@ impl MachineWindow {
         out.extend(self.progress.0.to_le_bytes());
         out.extend(self.progress.1.to_le_bytes());
         out.extend(self.energy.to_le_bytes());
+        out.extend(self.faces.to_le_bytes());
         put_stacks(&mut out, &self.inputs, |o, n| o.extend(n.to_le_bytes()));
         put_stacks(&mut out, &self.outputs, |o, n| o.extend(n.to_le_bytes()));
         match &self.generator {
@@ -121,6 +122,7 @@ impl MachineWindow {
         }
         let progress = (r.u64()?, r.u64()?);
         let energy = r.u64()?;
+        let faces = r.u16()?;
         let inputs = r.stacks(Reader::u32)?;
         let outputs = r.stacks(Reader::u32)?;
         let generator = match r.u8()? {
@@ -187,6 +189,7 @@ impl MachineWindow {
             meter,
             outages,
             pumped,
+            faces,
         })
     }
 }

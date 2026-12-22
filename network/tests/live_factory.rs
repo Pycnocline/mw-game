@@ -144,6 +144,18 @@ async fn insert(
     Ok(receipt)
 }
 
+async fn faces(up: &Up, op: u64, spec: &str) -> Result<()> {
+    let cmd = AuthorityCommand::Factory {
+        pos: MACHINE,
+        kind: 6,
+        item: spec.into(),
+        count: 1,
+        expect_rev: 0,
+    };
+    up.client.submit_command(Mode::Tcp, OpId(op), &cmd).await?;
+    Ok(())
+}
+
 #[tokio::test]
 async fn window_commands_survive_crash_replay_and_boundary_saves() -> Result<()> {
     let home = tempfile::tempdir()?;
@@ -162,7 +174,12 @@ async fn window_commands_survive_crash_replay_and_boundary_saves() -> Result<()>
     // 修订 0 表示不核对；放入后修订前进。
     let first = insert(&up, 2, 4, 0).await?;
     let (rev1, w) = window(&up).await?;
-    assert_eq!((ore(&w), rev1 > rev0), (4, true));
+    assert_eq!((ore(&w), rev1 > rev0, w.faces), (4, true, 0));
+    // 各面进出走设置命令；超出六个面的值拒绝。
+    assert!(faces(&up, 20, "faces:4096").await.is_err());
+    faces(&up, 21, "faces:6").await?;
+    let (rev1, w) = window(&up).await?;
+    assert_eq!(w.faces, 6);
     // 修订对不上的命令被拒，机器库存不变。
     assert!(insert(&up, 3, 1, rev1 + 7).await.is_err(), "过期修订被拒");
     assert_eq!(ore(&window(&up).await?.1), 4);
@@ -173,7 +190,7 @@ async fn window_commands_survive_crash_replay_and_boundary_saves() -> Result<()>
     up.client.fetch_spawn(Mode::Tcp).await?;
     settle(&up);
     let (rev2, w) = window(&up).await?;
-    assert_eq!((ore(&w), rev2), (4, rev1));
+    assert_eq!((ore(&w), rev2, w.faces), (4, rev1, 6));
     assert_eq!(insert(&up, 2, 4, 0).await?, first);
     assert_eq!(ore(&window(&up).await?.1), 4, "原号重试不重复放入");
     up.auth.save_at_boundary(&dir)?;
@@ -184,7 +201,7 @@ async fn window_commands_survive_crash_replay_and_boundary_saves() -> Result<()>
     up.client.fetch_spawn(Mode::Tcp).await?;
     settle(&up);
     let (rev3, w) = window(&up).await?;
-    assert_eq!((ore(&w), rev3), (4, rev1));
+    assert_eq!((ore(&w), rev3, w.faces), (4, rev1, 6));
     assert!(insert(&up, 4, 6, rev3).await.is_ok());
     assert_eq!(ore(&window(&up).await?.1), 10, "背包里的 10 件全部转入机器");
     up.handle.abort();

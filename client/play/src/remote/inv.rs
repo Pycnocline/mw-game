@@ -105,6 +105,11 @@ pub enum RemoteCmd {
         /// 被点击的方块坐标。
         pos: [i32; 3],
     },
+    /// 顺带做的农活（按住扫过的格、周围八格）：发的命令同 `ToolUse`，服务端拒绝时不提示。
+    FarmSweep {
+        /// 使用的方块坐标。
+        pos: [i32; 3],
+    },
     /// 死后重生。
     Respawn,
     /// 玩家意图（研究登记、解锁之类），结论由服务端用聊天栏告知。
@@ -160,6 +165,9 @@ pub(crate) struct Sync {
     pub(super) attack: Option<u64>,
     /// 本帧攒下、尚未发出的使用类命令：进食、开门、睡觉。
     pub(super) uses: Vec<RemoteCmd>,
+    /// 右键时记下、等机器内容回来再执行的快速操作。
+    #[cfg(feature = "factory")]
+    pub(super) quick: BTreeMap<mw_world::BlockPos, super::quick::Ask>,
     /// 服务端通知过的死亡与重生请求的进度。
     pub(super) death: super::respawn::Death,
 }

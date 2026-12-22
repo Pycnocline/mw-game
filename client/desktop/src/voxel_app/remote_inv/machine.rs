@@ -5,6 +5,7 @@ use super::RemoteInv;
 use crate::voxel_app::Play;
 use crate::voxel_ui::{MachineCmd, VoxelUi};
 use mw_net::{NetSession, SessionCmd};
+use mw_play::Tell;
 use mw_ui::i18n::{tr, tr_args};
 use mw_world::BlockPos;
 
@@ -78,13 +79,13 @@ pub(super) fn forward(session: &NetSession, vui: &mut VoxelUi, inv: &mut RemoteI
         };
         if let Some(key) = session.send(cmd) {
             inv.pending.insert(key);
-            inv.tell.insert(key, mw_play::Tell::Use);
+            inv.tell.insert(key, Tell::Use);
         }
     }
     let cmds = vui.take_machine_cmds();
     if !cmds.is_empty() {
         inv.machine.dirty = true;
-        send_all(session, inv, cmds);
+        send_all(session, inv, cmds, Tell::Quiet);
     }
     if !inv.settled() {
         return;
@@ -112,7 +113,7 @@ impl MachineSync {
     }
 }
 
-fn send_all(session: &NetSession, inv: &mut RemoteInv, cmds: Vec<MachineCmd>) {
+fn send_all(session: &NetSession, inv: &mut RemoteInv, cmds: Vec<MachineCmd>, tell: Tell) {
     // 放入与加燃料取的是背包里的东西；光标上拿着的那堆服务端还算在光标里，先收回背包。
     if cmds.iter().any(MachineCmd::takes_from_bag) {
         if let Some(key) = session.send(SessionCmd::GridClear) {
@@ -129,6 +130,7 @@ fn send_all(session: &NetSession, inv: &mut RemoteInv, cmds: Vec<MachineCmd>) {
         };
         if let Some(key) = session.send(cmd) {
             inv.pending.insert(key);
+            inv.tell.insert(key, tell);
         }
     }
 }
@@ -155,6 +157,9 @@ impl Play {
             Err(_) => Some(d),
         });
         let open = self.remote_inv.machine_arrived(pos);
+        if self.run_quick(pos, data.as_deref()) {
+            return;
+        }
         // 还有命令在途时，窗口里的内容比这份旧快照新；落定后会再取一次。
         let refresh = self.vui.open_machine_pos() == Some(pos) && self.remote_inv.machine_settled();
         if !open && !refresh {
@@ -174,6 +179,27 @@ impl Play {
         if let Err(e) = self.vui.adopt_remote_machine(&self.game, pos, &data, open) {
             self.push_notice(tr_args("desk.net.machine_failed", &[("error", &e)]));
         }
+    }
+
+    /// 这一格记着快速操作就发命令、给提示，返回 `true`（不再开窗）。
+    fn run_quick(&mut self, pos: BlockPos, data: Option<&[u8]>) -> bool {
+        let mw_play::QuickReply::Done { cmds, notes } = self.game.remote_quick(pos, data) else {
+            return false;
+        };
+        for note in notes {
+            self.push_notice(note);
+        }
+        let at = [pos.x, pos.y, pos.z];
+        if let Some(session) = &self.net {
+            let cmds = cmds.into_iter().map(|c| MachineCmd {
+                pos: at,
+                kind: c.kind,
+                item: c.item,
+                count: c.count,
+            });
+            send_all(session, &mut self.remote_inv, cmds.collect(), Tell::Fail);
+        }
+        true
     }
 
     /// 机器窗口查询失败。

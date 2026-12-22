@@ -58,6 +58,8 @@ pub struct MachineWindow {
     pub outages: Option<Vec<OutageRow>>,
     /// 抽水蓄能站的读数；不是蓄能站为 `None`。
     pub pumped: Option<PumpedReadout>,
+    /// 六个面进出的打包值（见 `mw_machine::Machine::faces`）；不是机器或全通为 0。
+    pub faces: u16,
 }
 
 /// 窗口里列出的一条停摆记录。
@@ -222,6 +224,7 @@ impl FactoryState {
             })
             .collect();
         let choice = ind.read_machine(pos, |m| m.recipe_choice()).flatten();
+        let faces = ind.read_machine(pos, |m| m.faces()).unwrap_or(0);
         // 发电机没有机器诊断，保持闲置且不给原因。
         let reason = if machine.is_some() { reason } else { 0 };
         let (progress, energy, inputs, outputs) = machine.unwrap_or_default();
@@ -242,6 +245,7 @@ impl FactoryState {
             meter,
             outages,
             pumped,
+            faces,
         })
     }
 }

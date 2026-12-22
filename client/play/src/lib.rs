@@ -271,6 +271,7 @@ pub use {
     pipes::{FilterError, Pipes},
     production_api::ProductionSnapshot,
     registry_setup::station_book,
+    remote::{QuickCmd, QuickReply},
     structure_view::{CellState, PlanCell, PlanSheet},
 };
 #[cfg(feature = "vault")]

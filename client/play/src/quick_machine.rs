@@ -218,7 +218,7 @@ impl VoxelGame {
 }
 
 #[cfg(feature = "factory")]
-fn face_text(face: usize, mode: FaceMode) -> String {
+pub(crate) fn face_text(face: usize, mode: FaceMode) -> String {
     const SIDES: [&str; 6] = ["east", "west", "up", "down", "south", "north"];
     let side = crate::i18n::tr(&format!("play.face.{}", SIDES[face]));
     let key = match mode {
