@@ -17,9 +17,9 @@ fn whole_machines_turn_on_placing_and_know_their_cells() {
         panic!("三档压板机应当占好几格");
     };
     assert_eq!(cells.len(), 21);
-    for off in cells.iter() {
-        let fill = t.id(&mw_world::body::fill_name(*off)).unwrap();
-        assert_eq!(t.body(fill), Some(Body::Fill(*off)));
+    for cell in cells.iter() {
+        let fill = t.id(&mw_world::body::fill_name(cell.link)).unwrap();
+        assert_eq!(t.body(fill), Some(Body::Fill(cell.link)));
         assert!(t.is_solid(fill));
     }
     let turned: std::collections::BTreeSet<u32> = (0..4)

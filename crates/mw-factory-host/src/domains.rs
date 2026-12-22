@@ -29,6 +29,8 @@ pub const BULK_DRILL: &str = "workshop_bulk_drill";
 pub const STAR_FORGE: &str = "workshop_star_forge";
 /// 并行熔炉的状态域；旧存档没有它，按没有炉读入。
 pub const BULK_FURNACE: &str = "workshop_bulk_furnace";
+/// 压板线的状态域；旧存档没有它，按没有线读入。
+pub const PRESS_LINE: &str = "workshop_press_line";
 
 /// 读回一个状态域；读不出或内容无效时报告并跳过，其余域照常。
 pub(crate) fn load_domain(

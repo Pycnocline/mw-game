@@ -267,17 +267,15 @@ pub fn run(
                     "blocks" => yard::gallery(&mut game),
                     "surfaces" => yard::surfaces(&mut game),
                     "machines" => machines::build(&mut game),
+                    "plate_line" => machines::plate_line(&mut game),
+                    "steelworks" => machines::steelworks(&mut game),
                     "circuit" => circuit::build(&mut game),
                     "lights" => demo_lights(&mut game),
                     _ => demo_row(&mut game),
                 }
                 settle(&mut game, &mut gpu);
                 // MW_DEMO=row：只摆机器，镜头不低头看掉落物。
-                if ![
-                    "yard", "blocks", "surfaces", "machines", "circuit", "lights", "row",
-                ]
-                .contains(&kind)
-                {
+                if matches!(kind, "1" | "drops") {
                     demo_drops(&mut game);
                 }
             }

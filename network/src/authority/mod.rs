@@ -4,6 +4,7 @@
 pub(crate) const INTEREST_REQUEST: &[u8; 4] = b"MWI1";
 mod act_terrain;
 mod act_views;
+mod act_window;
 mod block_table;
 mod boundary;
 mod boundary_dims;

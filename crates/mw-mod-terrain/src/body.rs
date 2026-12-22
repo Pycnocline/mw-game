@@ -3,15 +3,18 @@
 use crate::domain::loaded;
 use crate::{BlockPos, TerrainRead};
 use mw_runtime::Reject;
-use mw_world::{body::fill_name, BlockId, Body, AIR};
+use mw_world::{
+    body::{fill_name, trace, Cell},
+    BlockId, Body, AIR,
+};
 
 /// 放整机时有格子被占着的拒绝原因，界面据此提示。
 pub const NO_ROOM: &str = "放不下整台机器";
 
-fn moved(p: BlockPos, by: [i32; 3], sign: i32) -> Result<BlockPos, Reject> {
+fn moved(p: BlockPos, by: [i32; 3]) -> Result<BlockPos, Reject> {
     let mut out = p;
     for (v, d) in out.iter_mut().zip(by) {
-        *v = v.checked_add(d * sign).ok_or(Reject::Invalid("坐标越界"))?;
+        *v = v.checked_add(d).ok_or(Reject::Invalid("坐标越界"))?;
     }
     Ok(out)
 }
@@ -19,16 +22,10 @@ fn moved(p: BlockPos, by: [i32; 3], sign: i32) -> Result<BlockPos, Reject> {
 /// `pos` 所属整机的主格；单格方块和孤立的占位格就是它自己。
 /// 挖掘规格、箱内物和容器锁都记在主格上。
 pub fn home(view: &dyn TerrainRead, pos: BlockPos) -> BlockPos {
-    let Some(Body::Fill(off)) = view.block(pos).and_then(|b| view.body(b)) else {
+    let Some(Body::Fill(link)) = view.block(pos).and_then(|b| view.body(b)) else {
         return pos;
     };
-    let Ok(home) = moved(pos, off, -1) else {
-        return pos;
-    };
-    match view.block(home).and_then(|b| view.body(b)) {
-        Some(Body::Home(cells)) if cells.contains(&off) => home,
-        _ => pos,
-    }
+    trace(pos, link, |p| view.block(p), |b| view.body(b)).unwrap_or(pos)
 }
 
 /// 整机其余各格要写入的占位方块；有一格被占就整台不放。
@@ -42,13 +39,13 @@ pub(crate) fn fills(
         Some(Body::Fill(_)) => return Err(Reject::Invalid("放置的方块无效")),
         None => return Ok(Vec::new()),
     };
-    let fill = |off: &[i32; 3]| {
-        let at = moved(pos, *off, 1)?;
+    let fill = |cell: &Cell| {
+        let at = moved(pos, cell.at)?;
         loaded(view, at)?;
         if !view.vacant(at) {
             return Err(Reject::Invalid(NO_ROOM));
         }
-        let id = view.block_id(&fill_name(*off));
+        let id = view.block_id(&fill_name(cell.link));
         Ok((at, id.ok_or(Reject::Invalid("占位方块未登记"))?))
     };
     cells.iter().map(fill).collect()
@@ -64,9 +61,9 @@ pub(crate) fn clears(
         return Ok(Vec::new());
     };
     let mut out = Vec::new();
-    for off in cells.iter() {
-        let at = moved(home, *off, 1)?;
-        let ours = |b| view.body(b) == Some(Body::Fill(*off));
+    for cell in cells.iter() {
+        let at = moved(home, cell.at)?;
+        let ours = |b| view.body(b) == Some(Body::Fill(cell.link));
         if view.block(at).is_some_and(ours) {
             out.push((at, AIR));
         }

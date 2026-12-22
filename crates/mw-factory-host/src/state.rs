@@ -58,6 +58,8 @@ pub struct FactoryState {
     pub drills: DrillSite,
     /// 并行熔炉：成形的控制器整批熔炼。
     pub bulk_furnaces: mw_mod_endgame_site::BulkFurnaceSite,
+    /// 压板线：排成线的压板机整批压。
+    pub press_lines: mw_mod_machine::PressLineSite,
     /// 断电记录仪。
     pub(crate) outage: OutageSite,
     /// 电网计量表的时段累计。
@@ -185,6 +187,7 @@ impl FactoryState {
                 resolvers,
                 drills,
                 bulk_furnaces: mw_mod_endgame_site::BulkFurnaceSite::new(registry),
+                press_lines: mw_mod_machine::PressLineSite::new(registry),
                 star_forges,
                 outage: OutageSite::new(registry),
                 meter_log: MeterLog::default(),

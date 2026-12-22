@@ -1,7 +1,8 @@
 //! `base:actions` 钩子：逐条取请求，核对、提交，把结果交回帧。
 
 use super::bridge::{close_players, open_boxes, open_players, sync_box};
-use super::snapshot::{face_offset, Aim, TerrainSnap, WorldWriter};
+use super::snapshot::{face_offset, Aim, TerrainSnap};
+use super::writer::WorldWriter;
 use super::{pickup, Action, ActionHost, ActionResult, Req, SpecTable, Tag, LOCAL_PLAYER};
 use crate::production::{Frame, PlayState};
 use mw_actions::base::{commit, run_base, BaseHosts, BaseStages, BaseViews};
@@ -10,7 +11,7 @@ use mw_mod_containers::Containers;
 use mw_mod_player::PlayersState;
 use mw_runtime::action::Reject;
 use mw_runtime::local::Interval;
-use mw_world::BlockPos;
+use mw_world::{body::home_of, BlockPos};
 use std::sync::Arc;
 
 /// 阶段钩子。没有请求时什么都不做，也不改修订。
@@ -131,14 +132,19 @@ fn exec(
         Some(Aim::Block(pos)) if matches!(action, Action::Container { .. }) => {
             TerrainSnap::container(world, specs.clone(), pos)
         }
-        Some(aim) => TerrainSnap::capture(
-            world,
-            f.registry,
-            specs.clone(),
-            &p.actions.terrain,
-            center,
-            aim,
-        ),
+        Some(aim) => {
+            let (reg, state) = (f.registry, &p.actions.terrain);
+            let mut snap = TerrainSnap::capture(world, reg, specs.clone(), state, center, aim);
+            let whole = match (aim, req.tag) {
+                (Aim::Block(p), _) => home_of(world, reg, BlockPos::new(p[0], p[1], p[2])),
+                (_, Tag::Place { at, block, .. }) => Some((at, block)),
+                _ => None,
+            };
+            if let Some(whole) = whole {
+                snap.add_body(world, reg, state, whole);
+            }
+            snap
+        }
         None => TerrainSnap::empty(specs.clone()),
     };
     let (box_pos, create) = match action {
