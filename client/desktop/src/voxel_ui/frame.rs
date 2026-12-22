@@ -36,6 +36,7 @@ impl VoxelUi {
         dt: f32,
     ) -> FrameOutput {
         self.refill_held(input, dt);
+        self.open_requested_casting(game);
         #[cfg(feature = "factory")]
         if input.use_pressed
             && out.target.is_none()

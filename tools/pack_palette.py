@@ -29,6 +29,7 @@ RAMPS = {
     "steel": ramp("#2d3345", "#434b60", "#5d667e", "#7d879f", "#a2abc0"),
     "amber": ramp("#7a3a12", "#b5601a", "#e08a22", "#f5b53c", "#ffe08a"),
     "teal": ramp("#12474f", "#1b6a70", "#25908f", "#3fb5ab", "#7ddcc8"),
+    "bronze": ramp("#4a3018", "#7a5228", "#a87a3a", "#d0a052", "#f0d08a"),
     "copper": ramp("#5a2f26", "#8a4a32", "#b8683c", "#dc8d4e", "#f2b878"),
     "tin": ramp("#4a5662", "#6b7886", "#8e9aa8", "#b1bcc8", "#d6dee6"),
     "iron": ramp("#4a3a3a", "#6b5650", "#8c7468", "#ad9684", "#cdb9a2"),

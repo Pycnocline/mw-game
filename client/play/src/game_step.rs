@@ -212,6 +212,7 @@ impl VoxelGame {
         self.dim.actors.on_world_events(&events);
         self.dim.actors.step_frame(time);
         self.step_circuit(&events, time.to);
+        crate::casting::on_events(&mut self.dim.casting, &self.registry, &events);
         {
             let mut io = fx.io(survival.as_deref_mut());
             self.dispatch_step_ctx(&events, time, &mut io);

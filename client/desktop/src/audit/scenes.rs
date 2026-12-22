@@ -6,11 +6,15 @@ use mw_player::FrameInput;
 use mw_ui::{Key, Screen};
 
 pub(super) fn all(a: &mut Audit) -> Result<(), String> {
-    a.lines.push("## 世界与界面".into());
     a.set_hour(12.);
+    if std::env::var("MW_AUDIT_ONLY").as_deref() == Ok("casting") {
+        return super::casting::scene(a);
+    }
+    a.lines.push("## 世界与界面".into());
     a.shot("01-world-day")?;
     inventory(a)?;
     looks(a)?;
+    super::casting::scene(a)?;
     a.lines.push("## 放置".into());
     a.placement()?;
     a.lines.push("## 可交互方块".into());

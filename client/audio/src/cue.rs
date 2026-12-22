@@ -72,6 +72,8 @@ pub enum Sound {
     Thunder,
     /// 蜂鸣器：高低两声的提示音，鸣响时间隔重复。
     Horn,
+    /// 青铜钟：一声长长的余音。
+    Bell,
 }
 
 impl Sound {
@@ -91,6 +93,7 @@ impl Sound {
             Self::Rain => "rain".into(),
             Self::Thunder => "thunder".into(),
             Self::Horn => "horn".into(),
+            Self::Bell => "bell".into(),
         }
     }
 
@@ -103,7 +106,9 @@ impl Sound {
     pub fn category(self) -> crate::Category {
         match self {
             Self::Step(_) | Self::Land | Self::Splash => crate::Category::Movement,
-            Self::Dig(_) | Self::Break(_) | Self::Place(_) | Self::Horn => crate::Category::Blocks,
+            Self::Dig(_) | Self::Break(_) | Self::Place(_) | Self::Horn | Self::Bell => {
+                crate::Category::Blocks
+            }
             Self::Hurt | Self::Death | Self::Eat => crate::Category::Player,
             Self::Click => crate::Category::Ui,
             Self::Rain | Self::Thunder => crate::Category::Ambient,

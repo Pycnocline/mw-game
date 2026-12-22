@@ -27,7 +27,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"dirt|topsoil_loam|soil_(bog|humus)|permafrost|reef_tundra_soil|farmland(_rich)?_top|planter_bed_(top|side)|biome_surface_[a-z_]+_side", soil(20, 14)),
     (r"silt|clay", soil(16, 60)),
     (r"biome_surface_wetland", soil(16, 40, wet=0.12)),
-    (r"(red_)?sand", ripples(12, 30)),
+    (r"(red_|casting_)?sand", ripples(12, 30)),
     (r"vacuum_dust", drifts(12, 24, glint=0)),
     (r"concrete|terracotta|dye_[a-z]+", drifts(8, 44, glint=0)),
     (r"sandstone", grain(26, 36)),
@@ -56,7 +56,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"tile_ceramic|ceramic_tile|deco_(floor|glyph_floor)|vault_(floor|floor_cracked)|ruin_floor", jointed(44, 180, lift=6, vary=36)),
     (r"marble|deco_quartz_.*|deco_star_ceramic_.*|deco_(pillar|resolver_pillar|vault_pillar)_.*|vault_(wall|ceiling)(_cracked)?"
      r"|realm_seal_stone|dam_wall_block|wax", grain(16, 170, 3)),
-    (r"iron_block|copper_block|harmony_alloy_block|deco_(catalyst|primal|stellar)_alloy_block|metal_block|plate|door_lock|grate_[a-z]+|floor_grate"
+    (r"iron_block|bronze_cast|copper_block|harmony_alloy_block|deco_(catalyst|primal|stellar)_alloy_block|metal_block|plate|door_lock|grate_[a-z]+|floor_grate"
      r"|chest_(iron|t3)_.*|chest_copper_latch|freq_chest_.*|deco_[a-z]+_alloy_.*|plant_plate", brushed(48, 176)),
     (r"bar_[a-z]+|iron_bar|gold_bar|gold_plaque|chest_latch|wire_strip|exp_sluice", flat(196, metal=255)),
     (r"hazard|warning_sign|stripe_floor|tag_plate_edge", flat(120)),

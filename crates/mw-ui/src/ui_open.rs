@@ -89,6 +89,24 @@ impl Ui {
         )));
     }
 
+    /// 打开砂床窗口。
+    pub fn open_casting(&mut self, view: crate::casting_screen::CastingView) {
+        let page = crate::casting_screen::CastingScreen::new(self.size, view);
+        self.screen = Screen::Casting(Box::new(page));
+    }
+
+    /// 给开着的砂床窗口换上新内容；`seconds` 是开炉后过了几秒。
+    pub fn show_casting(&mut self, view: crate::casting_screen::CastingView, seconds: f32) {
+        if let Screen::Casting(page) = &mut self.screen {
+            page.show(view, seconds);
+        }
+    }
+
+    /// 砂床窗口是否开着。
+    pub fn casting_open(&self) -> bool {
+        matches!(self.screen, Screen::Casting(_))
+    }
+
     /// 打开只读的储罐页：`rows` 自上而下，`total` 是合计一行。
     pub fn open_tank(&mut self, title: String, rows: Vec<TankRow>, total: String) {
         self.screen = Screen::Tank(Box::new(TankScreen::new(self.size, title, rows, total)));

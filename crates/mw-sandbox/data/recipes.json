@@ -1390,6 +1390,22 @@
     "item": "lantern",
     "count": 2
    }
+  },
+  {
+   "id": "casting_bed",
+   "station": "hand",
+   "shape": [
+    "SS",
+    "PP"
+   ],
+   "key": {
+    "S": "sand",
+    "P": "plank"
+   },
+   "output": {
+    "item": "casting_bed",
+    "count": 1
+   }
   }
   ]
 }

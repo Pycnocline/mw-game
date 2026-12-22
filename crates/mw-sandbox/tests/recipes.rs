@@ -51,6 +51,11 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "berry",
         "roast_meat",
         "raw_fish",
+        // 青铜工具和钟在砂床上浇铸，不走配方。
+        "bronze_pick",
+        "bronze_axe",
+        "bronze_shovel",
+        "bronze_bell",
         // 满桶由空桶在世界中舀取得到。
         "bucket_water",
         "bucket_lava",
@@ -136,7 +141,7 @@ fn craft_consumes_one_of_each_and_craft_all_stops_when_full() {
 #[test]
 fn search_matches_name_and_key() {
     let (r, _) = builtin().unwrap();
-    assert!(search(&r, "镐").len() == 3);
+    assert!(search(&r, "镐").len() == 4);
     assert!(search(&r, "COPPER").len() >= 3);
     assert_eq!(search(&r, "").len(), r.len());
 }

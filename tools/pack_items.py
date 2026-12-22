@@ -2,6 +2,7 @@
 isometric cubes composed from the block's own tiles; materials and tools are
 drawn from the ramps."""
 from pack_buckets import bucket_icons
+from pack_casting import bell_icon
 from pack_fishing import fishing_icons
 from pack_fluid_fields import survey_icons
 from pack_icons_survival import survival_icons
@@ -281,7 +282,8 @@ def item_icons(tiles):
         "battery": iso_cube(t["tank_top"], t["tank_side"], t["tank_side"]),
         "gear": gear(), "wire": wire(), "circuit": circuit(),
         "wooden_pick": pick("wood"), "copper_pick": pick("copper"), "iron_pick": pick("iron"),
-        "wooden_door": wooden_door(),
+        "bronze_pick": pick("bronze"), "bronze_axe": axe("bronze"), "bronze_shovel": shovel("bronze"),
+        "casting_bed": iso_cube(t["casting_sand"], t["planks"]), "bronze_bell": bell_icon(), "wooden_door": wooden_door(),
         "wooden_axe": axe("wood"), "copper_axe": axe("copper"), "iron_axe": axe("iron"),
         "wooden_shovel": shovel("wood"), "copper_shovel": shovel("copper"),
         "iron_shovel": shovel("iron"),

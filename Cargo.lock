@@ -533,6 +533,13 @@ name = "mw-camera"
 version = "0.2.0"
 
 [[package]]
+name = "mw-casting"
+version = "0.2.0"
+dependencies = [
+ "mw-save",
+]
+
+[[package]]
 name = "mw-chronicle"
 version = "0.2.0"
 dependencies = [

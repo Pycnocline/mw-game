@@ -118,6 +118,7 @@ pub(crate) fn build_with(
     mw_sandbox::construction::register_construction_blocks(&mut registry)?;
     mw_circuit::register_blocks(&mut registry)?;
     mw_sandbox::campfire::register_campfire_blocks(&mut registry)?;
+    mw_sandbox::casting_bed::register_casting_blocks(&mut registry)?;
     #[cfg(feature = "factory")]
     packs_reg.register_blocks_at(&plan, mw_packs::BlockStage::Structures, &mut registry)?;
     for pack in packs {

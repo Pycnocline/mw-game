@@ -38,7 +38,7 @@ PACKAGES = {
     "mw-filter": ("crates/mw-filter", set()), "mw-script": ("crates/mw-script", {"mw-filter", "mlua"}), "mw-program": ("crates/mw-program", {"mw-filter"}), "mw-controller": ("crates/mw-controller", {"mw-filter", "mw-logistics", "mw-program", "mw-world"}), "mw-logistics": ("crates/mw-logistics", {"mw-world", "mw-power", "mw-payload"}),
     "mw-pathfind": ("crates/mw-pathfind", set()),
     "mw-vault": ("crates/mw-vault", {"mw-items", "mw-world", "mw-worldgen", "serde_json", "mw-zone"}),
-    "mw-sandbox": ("crates/mw-sandbox", {"mw-items", "mw-world"}), "mw-signal": ("crates/mw-signal", set()), "mw-circuit": ("crates/mw-circuit", {"mw-sandbox", "mw-save", "mw-signal", "mw-world"}),
+    "mw-sandbox": ("crates/mw-sandbox", {"mw-items", "mw-world"}), "mw-signal": ("crates/mw-signal", set()), "mw-casting": ("crates/mw-casting", {"mw-save"}), "mw-circuit": ("crates/mw-circuit", {"mw-sandbox", "mw-save", "mw-signal", "mw-world"}),
     "mw-culture": ("crates/mw-culture", {"mw-genome", "serde", "serde_json"}),
     "mw-console": ("crates/mw-console", {"serde", "serde_json"}),
     "mw-endgame": ("crates/mw-endgame", set()),

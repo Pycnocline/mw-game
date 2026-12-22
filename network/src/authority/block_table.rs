@@ -21,6 +21,7 @@ static REFERENCE: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
     mw_sandbox::construction::register_construction_blocks(&mut reg)?;
     mw_circuit::register_blocks(&mut reg)?;
     mw_sandbox::campfire::register_campfire_blocks(&mut reg)?;
+    mw_sandbox::casting_bed::register_casting_blocks(&mut reg)?;
     // 手动弃置点有独立伴随域，方块本身按普通实心方块挖掘并掉落。
     use mw_mod_containers::disposal::{BIN_BLOCK, SINK_BLOCK};
     for name in [BIN_BLOCK, SINK_BLOCK] {

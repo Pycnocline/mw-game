@@ -40,3 +40,4 @@ click = click_1.wav
 rain = rain_1.wav
 thunder = thunder_1.wav
 horn = horn_1.wav
+bell = bell_1.wav

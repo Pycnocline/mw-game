@@ -35,6 +35,8 @@ pub struct Sfx {
     dig_surface: Surface,
     weather: weather::WeatherSound,
     horn: horn::HornSound,
+    /// 已经响过的敲钟次数。
+    rung: u32,
 }
 
 impl Default for Sfx {
@@ -88,6 +90,7 @@ impl Sfx {
             dig_surface: Surface::Stone,
             weather: weather::WeatherSound::default(),
             horn: horn::HornSound::default(),
+            rung: 0,
         }
     }
 
@@ -161,6 +164,7 @@ impl Sfx {
             dig_surface: Surface::Stone,
             weather: weather::WeatherSound::default(),
             horn: horn::HornSound::default(),
+            rung: 0,
         }
     }
 
@@ -188,6 +192,13 @@ impl Sfx {
         let near = || game.sounding_horn_near(eye, horn::RADIUS);
         if let Some(cue) = self.horn.update(dt, eye, near) {
             self.emit(cue);
+        }
+        let (rung, bell) = game.bell_rung();
+        if rung != self.rung {
+            self.rung = rung;
+            if rung > 0 {
+                self.emit(Cue::new(Sound::Bell).at(bell));
+            }
         }
         let moved = self
             .last_pos

@@ -4,6 +4,7 @@
 
 pub mod action;
 pub mod cabinet_screen;
+mod casting_screen;
 mod creative_ops;
 pub mod creative_screen;
 mod disposal_screen;
@@ -72,6 +73,12 @@ pub mod vault_screen;
 pub mod widgets;
 
 pub use action::UiAction;
+/// 砂床窗口。
+pub mod casting {
+    pub use crate::casting_screen::{
+        flow_seconds, CastCell, CastingCmd, CastingScreen, CastingView, FLOW_SPEED,
+    };
+}
 pub use cabinet_screen::{CabinetData, CabinetPart, CabinetScreen};
 pub use draw::{DrawCmd, DrawList, Painter, Rect};
 pub use drive_screen::{DriveDisk, DriveScreen};

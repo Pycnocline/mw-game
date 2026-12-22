@@ -2,6 +2,7 @@
 
 use crate::{gameui::GameUi, storage};
 
+mod casting;
 mod chest;
 #[cfg(feature = "factory")]
 mod covers;
@@ -46,6 +47,8 @@ pub use window_ops::translate_each;
 
 pub struct VoxelUi {
     lock: locks::LockPanel,
+    /// 正在显示的砂床窗口。
+    casting: Option<casting::Open>,
     pub ui: GameUi,
     /// 正在显示的机器窗口对应的位置。
     #[cfg(feature = "factory")]
@@ -115,6 +118,7 @@ impl VoxelUi {
             #[cfg(feature = "factory")]
             remote_machine: None,
             lock: Default::default(),
+            casting: None,
             chest: None,
             furnace: None,
             #[cfg(feature = "vault")]
@@ -157,6 +161,7 @@ impl VoxelUi {
         extra: &dyn Fn(&egui::Context),
     ) -> egui::FullOutput {
         let mut raw = Some(raw);
+        self.refresh_casting(game);
         self.snapshot_window(game);
         if let Some(full) = self.run_furnace(game, ctx, &mut raw, extra) {
             return full;
@@ -191,6 +196,7 @@ impl VoxelUi {
                 self.forget_remote_machine();
             }
             self.lock = Default::default();
+            self.casting = None;
             self.chest = None;
             self.furnace = None;
             #[cfg(feature = "vault")]

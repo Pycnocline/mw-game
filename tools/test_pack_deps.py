@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # Allowed imports between pack tool modules: a layered graph with no cycles, so a
 # module can be rewritten or reassigned without touching its neighbors.
 ALLOWED = {
-    "pack_palette": set(), "pack_fishing": set(), "pack_campfire": {"pack_palette"}, "pack_canvas": set(), "pack_font": set(), "pack_compose": set(),
+    "pack_palette": set(), "pack_fishing": set(), "pack_campfire": {"pack_palette"}, "pack_casting": {"pack_palette"}, "pack_canvas": set(), "pack_font": set(), "pack_compose": set(),
     "pack_iso": {"pack_palette"}, "pack_templates": {"pack_palette"}, "pack_gui": {"pack_palette", "pack_canvas"},
     "pack_terrain": {"pack_palette"}, "pack_terrain_hd": {"pack_palette", "pack_terrain", "pack_decor"},  "pack_frontier_hd": {"pack_palette", "pack_terrain_hd", "pack_frontier"}, "pack_specialty": {"pack_palette", "pack_plants", "pack_frontier"}, "pack_site_hd": {"pack_palette", "pack_terrain_hd", "pack_strata", "pack_ruins"}, "pack_world_hd": {"pack_palette", "pack_terrain_hd", "pack_world"}, "pack_plants": {"pack_palette", "pack_canvas"}, "pack_vault_native": {"pack_palette", "pack_surface", "pack_terrain_hd", "pack_vault", "pack_vault_ae"}, "pack_vault_ae": {"pack_palette", "pack_surface"}, "pack_icons_native": {"pack_palette", "pack_canvas", "pack_icon_kit"}, "pack_machines": {"pack_palette", "pack_surface"},
     "pack_icon_kit": {"pack_palette", "pack_canvas"},
@@ -38,7 +38,7 @@ ALLOWED = {
     "pack_wild_plants": {"pack_palette", "pack_plants", "pack_groves", "pack_masonry"},
     "pack_building_blocks": {"pack_palette", "pack_masonry", "pack_terrain"}, "pack_groves": {"pack_palette", "pack_masonry", "pack_terrain"},
     "pack_fluid_fields": {"pack_palette"},
-    "pack_items": {"pack_fishing", "pack_palette", "pack_iso", "pack_iso_parts", "pack_icons_survival", "pack_icons_tier1", "pack_solar", "pack_buckets",
+    "pack_items": {"pack_fishing", "pack_casting", "pack_palette", "pack_iso", "pack_iso_parts", "pack_icons_survival", "pack_icons_tier1", "pack_solar", "pack_buckets",
                   "pack_fluid_fields"},
     "pack_solar": {"pack_palette", "pack_canvas"},
     "pack_extra": {"pack_palette", "pack_terrain", "pack_machines", "pack_tubes", "pack_tags", "pack_decor", "pack_strata", "pack_solar", "pack_parts", "pack_fluid_fields", "pack_world", "pack_ruins", "pack_frontier", "pack_fluids"},
@@ -50,9 +50,9 @@ ALLOWED = {
     "pack_plant_parts": {"pack_palette", "pack_canvas", "pack_machines"}, "pack_plant_plate": {"pack_palette", "pack_canvas"},
     "pack_small_models": {"pack_canvas"}, "pack_signal_blocks": {"pack_canvas"},
     "pack_shell_blocks": {"pack_plant_parts", "pack_plant_plate", "pack_door_blocks", "pack_furniture_blocks", "pack_puzzle_blocks", "pack_utility_blocks", "pack_camera_blocks", "pack_command_blocks", "pack_expedition_blocks", "pack_rack"}, "pack_rack": {"pack_palette", "pack_canvas", "pack_iso"}, "pack_expedition_blocks": {"pack_palette", "pack_canvas"}, "pack_door_blocks": set(), "pack_furniture_blocks": set(), "pack_puzzle_blocks": set(), "pack_utility_blocks": set(), "pack_camera_blocks": {"pack_palette", "pack_canvas"}, "pack_command_blocks": {"pack_palette", "pack_canvas"},
-    "pack_manifest": {"pack_tech_blocks", "pack_wild_plants", "pack_fixture_blocks", "pack_building_blocks", "pack_groves", "pack_chests", "pack_props", "pack_campfire", "pack_foliage", "pack_grass", "pack_petals", "pack_steam", "pack_steam_parts", "pack_palette", "pack_shell_blocks", "pack_gui", "pack_templates", "pack_tubes", "pack_parts", "pack_tags",
+    "pack_manifest": {"pack_tech_blocks", "pack_wild_plants", "pack_fixture_blocks", "pack_building_blocks", "pack_groves", "pack_chests", "pack_props", "pack_campfire", "pack_casting", "pack_foliage", "pack_grass", "pack_petals", "pack_steam", "pack_steam_parts", "pack_palette", "pack_shell_blocks", "pack_gui", "pack_templates", "pack_tubes", "pack_parts", "pack_tags",
                       "pack_vault", "pack_vault_ae", "pack_decor_blocks", "pack_fluid_fields", "pack_world", "pack_biomes", "pack_ruins", "pack_frontier", "pack_fluids", "pack_small_models", "pack_signal_blocks"},
-    "gen_default_pack": {"pack_surfaces", "pack_item_looks", "pack_rack", "pack_expedition_blocks", "pack_foliage", "pack_grass", "pack_petals", "pack_biomes", "pack_camera_blocks", "pack_campfire", "pack_command_blocks", "pack_icons_index", "pack_palette", "pack_compose", "pack_extra", "pack_font", "pack_gui", "pack_items",
+    "gen_default_pack": {"pack_surfaces", "pack_item_looks", "pack_rack", "pack_expedition_blocks", "pack_foliage", "pack_grass", "pack_petals", "pack_biomes", "pack_camera_blocks", "pack_campfire", "pack_casting", "pack_command_blocks", "pack_icons_index", "pack_palette", "pack_compose", "pack_extra", "pack_font", "pack_gui", "pack_items",
                          "pack_tech_blocks", "pack_wild_plants", "pack_fittings", "pack_icon_kit", "pack_vault_native", "pack_icons_native", "pack_fluid_fields", "pack_plants", "pack_terrain_hd", "pack_world_hd", "pack_site_hd", "pack_specialty", "pack_frontier_hd", "pack_machines", "pack_machines_heavy", "pack_manifest", "pack_plant_parts", "pack_plant_plate", "pack_fluids", "pack_building_blocks", "pack_groves", "pack_chests", "pack_props", "pack_fallback", "pack_block_icons", "pack_templates", "pack_terrain",
                          "pack_vault", "pack_vault_icons", "pack_food", "pack_mobs", "pack_steam", "pack_small_models", "pack_signal_blocks"},
     "check_pack": set(),

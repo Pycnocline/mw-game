@@ -14,6 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pack_camera_blocks import camera_tiles
 from pack_campfire import campfire_tiles
+from pack_casting import casting_tiles
 from pack_command_blocks import command_tiles
 from pack_expedition_blocks import expedition_tiles
 from pack_rack import rack_icons, rack_tiles
@@ -92,7 +93,7 @@ def generate(out, size=16, repaint=None):
     if size % TILE:
         raise ValueError("size must be a multiple of 16")
     out, k = Path(out), size // TILE
-    legacy = {**terrain_tiles(), **extra_tiles(), **vault_tiles(), **prop_tiles(), **campfire_tiles(), **chest_tiles(), **building_tiles(), **grove_tiles(), **fitting_tiles()}
+    legacy = {**terrain_tiles(), **extra_tiles(), **vault_tiles(), **prop_tiles(), **campfire_tiles(), **casting_tiles(), **chest_tiles(), **building_tiles(), **grove_tiles(), **fitting_tiles()}
     legacy.update(vault_tiles_native(size))
     legacy.update(plant_tiles(size))  # plants are drawn natively at every size
     legacy.update(specialty_tiles(size))

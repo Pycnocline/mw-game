@@ -45,6 +45,7 @@ impl Ui {
             Screen::Tank(s) => s.draw(out),
             Screen::Site(s) => s.draw(out),
             Screen::Disposal(s) => s.draw(out),
+            Screen::Casting(s) => s.draw(out),
             Screen::Vault(s) => s.draw(data.items, out),
             Screen::Drive(s) => s.draw(data.items, out),
             Screen::Cabinet(s) => s.draw(data.items, out),

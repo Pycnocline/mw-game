@@ -4,6 +4,7 @@
 //! 放下的源方块交给流体模拟继续流动，舀走源之后流动的部分按模拟规则退去。
 
 pub(crate) mod campfire;
+mod casting;
 pub(crate) mod fishing;
 
 use crate::game::VoxelGame;
@@ -114,6 +115,7 @@ pub(crate) fn bucket_use(
     // 钓鱼和桶一样是对着水用的手持物品，并且不按键也要推进咬钩计时。
     fishing::fishing(game, input, survival, out);
     campfire::campfire(game, input, survival, out);
+    casting::casting(game, input, out);
     if out.opened.is_some()
         || out.chest.is_some()
         || out.opened_vault.is_some()

@@ -1276,6 +1276,59 @@
    "category": "block",
    "max_stack": 64,
    "color": 16757338
+  },
+  {
+   "key": "casting_bed",
+   "name": "砂床",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10911822
+  },
+  {
+   "key": "bronze_pick",
+   "name": "青铜镐",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 13536592,
+   "tool": {
+    "kind": "pickaxe",
+    "tier": 2,
+    "speed_pct": 450,
+    "max_durability": 220
+   }
+  },
+  {
+   "key": "bronze_axe",
+   "name": "青铜斧",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 13536592,
+   "tool": {
+    "kind": "axe",
+    "tier": 2,
+    "speed_pct": 450,
+    "max_durability": 220
+   }
+  },
+  {
+   "key": "bronze_shovel",
+   "name": "青铜铲",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 13536592,
+   "tool": {
+    "kind": "shovel",
+    "tier": 2,
+    "speed_pct": 450,
+    "max_durability": 220
+   }
+  },
+  {
+   "key": "bronze_bell",
+   "name": "青铜钟",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12484158
   }
   ]
 }

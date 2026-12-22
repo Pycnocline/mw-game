@@ -60,6 +60,11 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "roast_meat",
         // 渔获来自钓鱼，不走配方。
         "raw_fish",
+        // 青铜工具和钟在砂床上浇铸，不走配方。
+        "bronze_pick",
+        "bronze_axe",
+        "bronze_shovel",
+        "bronze_bell",
         // 满桶：从机器流体槽灌装，或用空桶在世界里舀起，不走配方。
         "bucket_water",
         "bucket_lava",

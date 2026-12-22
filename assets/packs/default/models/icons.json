@@ -891,6 +891,22 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:bronze_axe",
+      "texture": "item/bronze_axe"
+    },
+    {
+      "key": "base:bronze_bell",
+      "texture": "item/bronze_bell"
+    },
+    {
+      "key": "base:bronze_pick",
+      "texture": "item/bronze_pick"
+    },
+    {
+      "key": "base:bronze_shovel",
+      "texture": "item/bronze_shovel"
+    },
+    {
       "key": "base:brush_paint",
       "texture": "item/parcel"
     },
@@ -1097,6 +1113,10 @@
     {
       "key": "base:casing_t7",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:casting_bed",
+      "texture": "item/casting_bed"
     },
     {
       "key": "base:catalyst",

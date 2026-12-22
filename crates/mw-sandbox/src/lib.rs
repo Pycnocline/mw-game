@@ -5,6 +5,7 @@
 pub mod bed;
 pub mod blocks;
 pub mod campfire;
+pub mod casting_bed;
 pub mod construction;
 pub mod doors;
 pub mod fishing;

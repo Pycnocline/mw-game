@@ -100,6 +100,7 @@ mw-steward = { path = "crates/mw-steward" }
 mw-wire = { path = "crates/mw-wire" }
 mw-console-series = { path = "crates/mw-console-series" }
 mw-items = { path = "crates/mw-items" }
+mw-casting = { path = "crates/mw-casting" }
 mw-circuit = { path = "crates/mw-circuit" }
 mw-signal = { path = "crates/mw-signal" }
 mw-sandbox = { path = "crates/mw-sandbox" }

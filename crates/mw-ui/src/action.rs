@@ -34,6 +34,8 @@ pub enum UiAction {
         pos: [i32; 3],
         spec: String,
     },
+    /// 砂床窗口里做了一件事，窗口保持打开。
+    Casting(crate::casting_screen::CastingCmd),
     /// 站点页按下了第几个按钮，页面保持打开。
     SitePress(usize),
     /// 库网终端的查询条件变了，游戏重新查询并换上新条目。

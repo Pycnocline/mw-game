@@ -106,6 +106,7 @@ mod hub_store;
 pub use frequency::{FrequencyWindow, POUCH};
 #[cfg(feature = "factory")]
 pub use structure_view::{CellState, PlanCell, PlanSheet};
+pub mod casting;
 mod circuit;
 mod game;
 mod game_budget;

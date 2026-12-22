@@ -125,6 +125,7 @@
 - `mw-mod-settle` 是远行离线追帧接线模块，为 `mw-runtime` 提供带预算的世界追帧、稳态周期跳过及等价性回退与觉醒进度持久化。
 - `mw-filter` 是规则卡片筛选：卡片规则的文本编码，以及按调用方给出的物品属性判定放行集合。不依赖其他包。工厂宿主在设置和读档时判定，管线只查集合。设计见[可编程筛选与控制](docs/design/logistics/programmable-filters.md)。
 - `mw-signal` 是信号电路的推进核心：信号线合成网、元件按 50 毫秒一步推进、忙时改为整体推进、改线只重算断开的较小一侧。只认格子和元件参数，不知道方块、世界和时间来源，无依赖。
+- `mw-casting` 是砂床浇铸的规则：砂床小格子、铸模数据表、铜水流动、成色、手艺簿与存档域 `sand-casting`。不认识方块、背包和窗口，由宿主扣料发货。
 - `mw-circuit` 是信号电路的共享规则：方块名与元件设置、右键换挡、维度站点（载入与改动、外观取样、存档域 `signal-circuit`）。单机客户端和服务端各接一份薄宿主，共用这里的全部规则。设计见[信号电路](docs/design/logistics/signal-circuit.md)。
 - `mw-script` 是脚本筛选：在限量沙盒里用 Luau 对物品逐种判定，得到同样的放行集合。只依赖 `mw-filter` 和脚本库，只由权威端使用；脚本库编不成 `wasm32-unknown-unknown`，模拟侧的包不依赖它。
 - `mw-program` 是工厂控制器的程序结构：规则卡片、句式语言和固定写法 Luau 三者互转，只做文本与结构，不读世界。只依赖 `mw-filter`。设计见[工厂控制器](docs/design/logistics/factory-controller.md)。
