@@ -79,6 +79,10 @@ impl TitleScene {
         (&mut self.shell.pacer, &self.shell.window)
     }
 
+    pub(super) fn shell_mut(&mut self) -> &mut Shell {
+        &mut self.shell
+    }
+
     pub fn into_shell(self) -> Shell {
         self.shell
     }

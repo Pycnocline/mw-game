@@ -33,6 +33,8 @@ pub struct Screen {
     pub samples: u32,
     /// 这台设备能用的超分算法。
     pub upscalers: Source,
+    /// 手机切回前台时要用它给新窗口重建画面。
+    instance: Instance,
     /// 窗口画面和它的配置。画面借给呈现线程时只留配置。
     surface: Option<(Option<Surface<'static>>, SurfaceConfiguration)>,
     /// 画面借出期间，配置改动发给这里。
@@ -204,6 +206,7 @@ impl Screen {
             format,
             samples,
             upscalers,
+            instance,
             surface,
             borrower: None,
             modes,

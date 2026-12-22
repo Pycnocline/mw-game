@@ -20,6 +20,7 @@ mod gamepad;
 mod input;
 mod keymap_file;
 mod life;
+mod lifecycle;
 mod lookat;
 mod open;
 mod pacer;

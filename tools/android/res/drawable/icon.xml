@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 自绘的占位图标：一个等角方块。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#22303C" android:pathData="M0,0h108v108h-108z" />
+    <path android:fillColor="#7FB069" android:pathData="M54,24L82,40L54,56L26,40z" />
+    <path android:fillColor="#8A6A4A" android:pathData="M26,40L54,56L54,86L26,70z" />
+    <path android:fillColor="#6B5038" android:pathData="M82,40L54,56L54,86L82,70z" />
+</vector>

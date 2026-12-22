@@ -1,0 +1,81 @@
+name: 安卓安装包
+# 打出测试用的安装包，并在模拟器里启动一次。安装包在运行结果的产物里。
+# 整个客户端要编译两种架构，比较慢：只在打包脚本和安卓入口变化时自动跑，其余手动运行。
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['client/android/**', 'tools/android/**', '**/workflows/android-package.yml']
+permissions:
+  contents: read
+concurrency:
+  group: android-package-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_TERM_COLOR: always
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { abi: arm64-v8a, triple: aarch64-linux-android }
+          - { abi: x86_64, triple: x86_64-linux-android }
+    name: ${{ matrix.abi }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 准备工具链
+        run: |
+          bash tools/ci/rust.sh client > /tmp/toolchain
+          version=$(sed -n 's/^RUSTUP_TOOLCHAIN=//p' /tmp/toolchain)
+          echo "RUSTUP_TOOLCHAIN=$version" >> "$GITHUB_ENV"
+          rustup target add ${{ matrix.triple }} --toolchain "$version"
+      - name: 打包
+        run: |
+          export MW_BUILD="android-$(date -u +%Y%m%d)-${GITHUB_SHA::8}"
+          export MW_VERSION_CODE="$(date -u +%y%m%d%H)"
+          tools/android/build.sh "mw-game-${{ matrix.abi }}.apk" ${{ matrix.abi }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: mw-game-${{ matrix.abi }}
+          path: mw-game-${{ matrix.abi }}.apk
+          compression-level: 0
+          retention-days: 14
+      - name: 开模拟器
+        if: ${{ matrix.abi == 'x86_64' }}
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          image='system-images;android-34;default;x86_64'
+          (yes || true) | sdkmanager --install emulator platform-tools "$image" > /dev/null
+          echo no | avdmanager create avd -n phone -k "$image" -d pixel_6
+          nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -memory 4096 -cores 4 \
+            -gpu swiftshader_indirect > /tmp/emulator.log 2>&1 &
+          timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - name: 启动、切后台再回来
+        if: ${{ matrix.abi == 'x86_64' }}
+        run: tools/android/boot_check.sh mw-game-x86_64.apk shots
+      # 产物要登录网页才能下载，日志里留一份小图，只看日志也知道画面对不对。
+      - name: 缩略图
+        if: ${{ always() && matrix.abi == 'x86_64' }}
+        run: |
+          for f in shots/*.png; do
+            echo "== $f"
+            convert "$f" -resize 640x -quality 45 jpg:- | base64 -w 0
+            echo
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ always() && matrix.abi == 'x86_64' }}
+        with:
+          name: android-shots
+          path: |
+            shots
+            /tmp/emulator.log
+          retention-days: 14

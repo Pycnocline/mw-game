@@ -96,6 +96,8 @@ pub(super) struct App {
     error: Option<String>,
     compat: bool,
     tier: mw_graphics::voxel::pack::Tier,
+    /// 系统收回了窗口（手机切到后台），见 `lifecycle.rs`。
+    pub(super) asleep: bool,
 }
 
 impl App {
@@ -221,7 +223,13 @@ impl ApplicationHandler for App {
                 Ok(t) => self.scene = Some(Scene::Title(Box::new(t))),
                 Err(e) => self.fail(events, e),
             }
+        } else if let Err(e) = self.wake() {
+            self.fail(events, e);
         }
+    }
+
+    fn suspended(&mut self, _: &ActiveEventLoop) {
+        self.sleep();
     }
 
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
@@ -230,6 +238,9 @@ impl ApplicationHandler for App {
 
     fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
         self.track_window(&event);
+        if self.asleep && matches!(event, WindowEvent::RedrawRequested) {
+            return;
+        }
         match self.scene.take() {
             Some(Scene::Play(mut play)) => match play.event(events, event) {
                 Err(e) => self.fail(events, e),
@@ -268,15 +279,19 @@ impl ApplicationHandler for App {
     }
 }
 
-pub fn run(compat: bool, tier: mw_graphics::voxel::pack::Tier) -> Result<(), String> {
+pub fn run(
+    windows: EventLoop<()>,
+    compat: bool,
+    tier: mw_graphics::voxel::pack::Tier,
+) -> Result<(), String> {
     let mut app = App {
         scene: None,
         error: None,
         compat,
         tier,
+        asleep: false,
     };
-    let event_loop = EventLoop::new().map_err(|e| e.to_string())?;
-    event_loop.run_app(&mut app).map_err(|e| e.to_string())?;
+    windows.run_app(&mut app).map_err(|e| e.to_string())?;
     if let Some(path) = crate::probe::finish() {
         eprintln!("诊断报告：{}", path.display());
     }

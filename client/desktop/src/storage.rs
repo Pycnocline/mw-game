@@ -1,3 +1,4 @@
+mod first_run;
 mod locale;
 mod player;
 mod roots;
@@ -110,7 +111,7 @@ fn read_settings() -> (mw_ui::Settings, Option<String>) {
         return (Default::default(), None);
     };
     match fs::read_to_string(dir.join("settings.json")) {
-        Err(_) => (Default::default(), None),
+        Err(_) => (first_run::settings(cfg!(target_os = "android")), None),
         Ok(text) => match mw_ui::Settings::from_json(&text) {
             Ok(settings) => (settings, None),
             Err(e) => (

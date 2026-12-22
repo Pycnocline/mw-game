@@ -50,6 +50,10 @@ impl App {
 
     /// 事件处理完、准备睡眠前：看不见时按节拍推进游戏。
     pub(super) fn idle(&mut self, events: &ActiveEventLoop) {
+        if self.asleep {
+            events.set_control_flow(ControlFlow::Wait);
+            return;
+        }
         let mut flow = ControlFlow::Wait;
         let mut due = false;
         if let Some((pacer, window)) = self.pacer() {
