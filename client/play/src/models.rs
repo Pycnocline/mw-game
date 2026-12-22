@@ -32,7 +32,11 @@ pub fn apply(
     }
     for (name, finish) in &models.finishes {
         if let Some(id) = registry.lookup(name) {
-            registry.update(id, |def| def.finish = *finish)?;
+            registry.update(id, |def| {
+                def.finish = *finish;
+                // 花瓣会随风摆动，茎要跟着一起动。
+                def.waving |= finish.petals.is_some();
+            })?;
         }
     }
     // 贴图带透明的方块不能剔掉邻面，否则透过叶缝和玻璃会看到黑洞。

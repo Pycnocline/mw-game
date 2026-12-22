@@ -61,6 +61,26 @@ pub struct FaceLook {
     pub overlay_tint: Option<Tint>,
 }
 
+/// Blossom of a flower: cell 0-15 of a 4x4 petal sheet, petal base at
+/// `height` sixteenths of a block.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct PetalLook {
+    pub texture: String,
+    pub cell: u8,
+    pub height: u8,
+}
+
+impl PetalLook {
+    /// The mesher's view of it, with the sheet's logical texture id.
+    pub fn petals(&self, texture: u32) -> mw_world::Petals {
+        mw_world::Petals {
+            texture,
+            cell: self.cell.min(15),
+            height: self.height.clamp(1, 15),
+        }
+    }
+}
+
 #[derive(Deserialize)]
 struct RawBlock {
     #[serde(default)]
@@ -70,6 +90,8 @@ struct RawBlock {
     core: Option<String>,
     /// 2x2-block leaf clump drawn near the player on exposed leaves.
     bushy: Option<FaceLook>,
+    /// Tilted petals drawn near the player on `cross` flowers.
+    petals: Option<PetalLook>,
     #[serde(default)]
     joins_slope: bool,
     /// Single texture of `cross` blocks (plants, torches).
@@ -88,6 +110,7 @@ pub struct BlockLook {
     core: Option<String>,
     /// Leaf clump texture, see the pack format's `bushy`.
     pub bushy: Option<FaceLook>,
+    pub petals: Option<PetalLook>,
     /// Sides turn into the top texture where the next block down the slope
     /// also has this set.
     pub joins_slope: bool,
@@ -152,6 +175,7 @@ pub fn parse_blocks(json: &str) -> Result<BTreeMap<String, BlockLook>, String> {
                     faces,
                     core: b.core.or(b.texture),
                     bushy: b.bushy,
+                    petals: b.petals,
                     joins_slope: b.joins_slope,
                 },
             )
@@ -162,6 +186,25 @@ pub fn parse_blocks(json: &str) -> Result<BTreeMap<String, BlockLook>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_flower_reads_its_petals() {
+        let json = r#"{"blocks":{"base:rose":{"model":"cross","render":"cutout","texture":"rose",
+            "petals":{"texture":"petals_clump","cell":6,"height":10}}}}"#;
+        let look = parse_blocks(json).unwrap()["base:rose"]
+            .petals
+            .clone()
+            .unwrap();
+        let petals = look.petals(9);
+        assert_eq!((petals.texture, petals.cell, petals.height), (9, 6, 10));
+        let wild = PetalLook {
+            cell: 99,
+            height: 200,
+            ..look
+        };
+        let petals = wild.petals(9);
+        assert_eq!((petals.cell, petals.height), (15, 15), "越界的值收回范围内");
+    }
 
     const BLOCKS: &str = r##"{"blocks":{
         "base:grass":{"model":"faces","faces":{"down":"dirt",

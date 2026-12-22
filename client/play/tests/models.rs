@@ -92,3 +92,21 @@ fn fence_rails_block_the_gap_between_posts() {
     let arms = shape.arms().unwrap();
     assert_eq!(arms.boxes.iter().filter(|b| !b.is_empty()).count(), 4);
 }
+
+#[test]
+fn flowers_with_petals_sway_as_a_whole() {
+    let mut models = pack_models();
+    let blocks = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../assets/packs/default/blocks.json"
+    );
+    models
+        .add_finishes(&std::fs::read_to_string(blocks).unwrap())
+        .unwrap();
+    let game = VoxelGame::open_with(&models, None, 7, cfg()).unwrap();
+    let reg = game.registry();
+    for name in ["base:bloom_red", "base:flower_red"] {
+        let def = reg.def(reg.lookup(name).unwrap()).unwrap();
+        assert!(def.finish.petals.is_some() && def.waving, "{name}");
+    }
+}

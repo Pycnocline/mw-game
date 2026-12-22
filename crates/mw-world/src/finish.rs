@@ -11,12 +11,32 @@ pub struct BlockFinish {
     /// 蓬松树叶：近处在露出的方块上加几张伸出方块的叶簇，值为叶簇贴图的逻辑编号。
     /// 叶簇贴图画的是 2×2 格的范围。
     pub bushy: Option<u32>,
+    /// 立体花瓣：近处在十字花草的花头上加两圈斜立的花瓣。
+    pub petals: Option<Petals>,
+}
+
+impl BlockFinish {
+    /// 有没有只在近处画的面片；有的话，玩家走近或走远时所在区块要重建网格。
+    pub fn near_only(&self) -> bool {
+        self.bushy.is_some() || self.petals.is_some()
+    }
+}
+
+/// 花头的画法。贴图和叶簇一样大，分成 4×4 小格，每格画一片花瓣，花瓣根在下。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Petals {
+    /// 贴图的逻辑编号。
+    pub texture: u32,
+    /// 用第几格，0 到 15，先横后竖。
+    pub cell: u8,
+    /// 花瓣根离地的高度，单位 1/16 方块。
+    pub height: u8,
 }
 
 /// 生成网格时的细节选择，由调用方按距离和设置决定。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct MeshDetail {
-    /// 画叶簇，并省去树叶之间看不见的面。
+    /// 画叶簇和立体花瓣，并省去树叶之间看不见的面。
     pub bushy_leaves: bool,
 }
 

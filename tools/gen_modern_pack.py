@@ -16,6 +16,7 @@ import pack_modern as modern
 from gen_default_pack import generate
 from pack_foliage import clump
 from pack_palette import save
+from pack_petals import SHEETS
 from pack_surfaces import maps, write_maps
 
 SIZE = 32
@@ -29,6 +30,8 @@ MANIFEST = {"authors": ["mw-game contributors"], "description": "Flat bright sur
 
 def block_tile(name, source, art):
     """`source(name)` is the 16 px default tile, `art` the default art at the pack's size."""
+    if name in SHEETS:
+        return art  # already drawn at this size from shapes
     if name.endswith("_clump"):
         return clump(SIZE, modern.tones(source(name[:-6]), name[:-6])[:4], 0.05, 3.1, 2.4, 90, 811)
     if name == "grass_side_overlay":

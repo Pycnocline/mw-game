@@ -159,9 +159,8 @@ impl Models {
         Ok(())
     }
 
-    /// Reads which blocks of `blocks.json` are see-through, join slopes or grow leaf clumps. A
-    /// clump gets a logical id whose name points back at the block, so the
-    /// tile builder can apply the block's own tint.
+    /// Reads the extra drawing of plain blocks. A leaf clump's texture name points
+    /// back at its block, so the tile builder can apply the block's own tint.
     pub fn add_finishes(&mut self, blocks_json: &str) -> Result<(), String> {
         for (name, look) in parse_blocks(blocks_json)? {
             if look.render != Render::Opaque {
@@ -170,9 +169,11 @@ impl Models {
             let bushy = look
                 .bushy
                 .map(|_| self.intern(&format!("{BUSHY_PREFIX}{name}")));
+            let petals = look.petals.map(|p| p.petals(self.intern(&p.texture)));
             let finish = BlockFinish {
                 joins_slope: look.joins_slope,
                 bushy,
+                petals,
             };
             if finish != BlockFinish::default() {
                 self.finishes.push((name, finish));

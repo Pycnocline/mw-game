@@ -5,11 +5,13 @@ use mw_world::*;
 const SIDE: u32 = 10;
 const TOP: u32 = 11;
 const CLUMP: u32 = 20;
+const PETALS: u32 = 21;
 
 struct Ids {
     grass: BlockId,
     stone: BlockId,
     leaves: BlockId,
+    flower: BlockId,
 }
 
 fn setup(f: impl Fn(&mut World, &Ids)) -> (World, Registry) {
@@ -20,10 +22,19 @@ fn setup(f: impl Fn(&mut World, &Ids)) -> (World, Registry) {
     let mut leaves = BlockDef::solid("base:leaves", 3);
     leaves.opaque = false;
     leaves.finish.bushy = Some(CLUMP);
+    let mut flower = BlockDef::solid("base:flower", 4);
+    flower.opaque = false;
+    flower.shape = Shape::Cross(Aabb::new([6, 0, 6], [26, 20, 26]));
+    flower.finish.petals = Some(Petals {
+        texture: PETALS,
+        cell: 6,
+        height: 10,
+    });
     let ids = Ids {
         grass: r.register(grass).unwrap(),
         stone: r.register(BlockDef::solid("base:stone", 1)).unwrap(),
         leaves: r.register(leaves).unwrap(),
+        flower: r.register(flower).unwrap(),
     };
     let mut w = World::new();
     for c in ChunkPos::new(0, 0, 0).neighbors26() {
@@ -128,4 +139,24 @@ fn clumps_face_outward_and_stay_within_one_block_of_their_leaf() {
         assert!(a[1] * b[2] - a[2] * b[1] > 0., "逆时针的一面朝 +X");
         assert!(q.iter().flat_map(|v| v.pos).all(|c| c > 7. && c < 10.));
     }
+}
+
+#[test]
+fn flowers_open_petals_near_the_player_only() {
+    let (w, r) = setup(|w, ids| at(w, [5, 5, 5], ids.flower));
+    let petals = |m: &MeshData| -> Vec<Vertex> {
+        let of = |v: &&Vertex| v.texture == PETALS;
+        m.vertices.iter().filter(of).copied().collect()
+    };
+    let near = mesh(&w, &r, true);
+    assert!(petals(&mesh(&w, &r, false)).is_empty(), "远处只画十字面片");
+    let found = petals(&near);
+    assert_eq!(found.len(), 2 * 4 * 4, "两圈，每圈四片");
+    for v in &found {
+        // 第 6 格：横第 2、竖第 1。
+        assert!((0.5..=0.75).contains(&v.uv[0]) && (0.25..=0.5).contains(&v.uv[1]));
+        assert!(v.pos.iter().all(|p| (5. ..=6.).contains(p)), "{:?}", v.pos);
+        assert!(v.pos[1] >= 5. + 10. / 16.);
+    }
+    assert_eq!(near, mesh(&w, &r, true), "重建结果不变");
 }

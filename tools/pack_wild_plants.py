@@ -7,9 +7,9 @@ import math
 from pack_groves import DYES, STRAW, TREES, shades
 from pack_masonry import tile
 from pack_palette import RAMPS, h, pick, ramp, upscale
-from pack_plants import Cutout, blade, bloom, ellipse, fern, grass_tuft, snow_tuft, tuft
+from pack_plants import UNDER_PETALS, Cutout, blade, bloom, ellipse, fern, grass_tuft, snow_tuft, tuft
 
-LEAF, VINE, FROST, BARK = RAMPS["leaf"], RAMPS["vine"], RAMPS["frost"], RAMPS["bark"]
+LEAF, VINE, FROST, BARK = RAMPS["herb"], RAMPS["vine"], RAMPS["frost"], RAMPS["bark"]
 KELP = ramp("#12382e", "#1c5040", "#2a6c50", "#409064", "#6ab684")
 BAMBOO = ramp("#3e5a1e", "#5c7e28", "#7ea236", "#a2c24e", "#cade7c")
 MARSH = ramp("#2c3a20", "#43552c", "#5c723a", "#7a9250", "#a0b474")
@@ -17,6 +17,8 @@ HEATH = ramp("#4a2a4e", "#6e3e70", "#965a94", "#bc80b6", "#dea8d4")
 STEAMY = ramp("#2a4a4a", "#3c6664", "#548480", "#74a69e", "#a2ccc0")
 COMB = {"wild_hive": (STRAW, "#5a3a1a"), "wild_hive_marsh": (MARSH, "#20281a"), "wild_hive_deep": (RAMPS["basalt"], "#e08a2e"),
         "wild_hive_frost": (RAMPS["snow"], "#3a6a94"), "skep": (STRAW, "#3a2614")}
+
+DYED_BLOOMS = {"flower_" + name: (shades(color), RAMPS["gold"][3], 1221 + i) for i, (name, color) in enumerate(DYES.items())}
 
 
 def bush(size, leaf, fruit=None, seed=0, trunk=0):
@@ -128,7 +130,7 @@ def _crosses(size):
     fruit = {n: ramp(*f) if f else None for n, (_, f, _) in TREES.items()}
     leaf = {n: spec[0] for n, spec in TREES.items()}
     gold, white = RAMPS["gold"], RAMPS["snow"]
-    t = {"flower_" + name: bloom(size, shades(color), gold[3], 1221 + i) for i, (name, color) in enumerate(DYES.items())}
+    t = {name: bloom(size, *look, UNDER_PETALS) for name, look in DYED_BLOOMS.items()}
     t.update({
         "flora_cattail": cattails(size), "flora_kelp": ribbon(size, KELP, 1231), "flora_water_weed": ribbon(size, VINE, 1233),
         "flora_meadow": mixed(size, LEAF, (gold[3], white[4], RAMPS["crystal"][3]), 1235), "flora_heath": mixed(size, LEAF, HEATH[2:], 1237),

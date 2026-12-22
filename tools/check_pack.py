@@ -82,6 +82,11 @@ def check_block(pack, key, spec, tile, errors, templates=None):
         size = tex_size(pack, "block", clump["texture"]) if "texture" in clump else None
         if model != "faces" or size != (tile * 2, tile * 2) or clump.get("tint", "foliage") not in TINTS:
             errors.append(f"{key}: bushy needs a texture of {tile * 2} px square and an optional known tint")
+    if "petals" in spec:  # blossom: one of 4x4 cells of a clump-sized sheet
+        p = spec["petals"] if isinstance(spec["petals"], dict) else {}
+        size = tex_size(pack, "block", p["texture"]) if "texture" in p else None
+        if model != "cross" or size != (tile * 2, tile * 2) or p.get("cell") not in range(16) or p.get("height") not in range(1, 16):
+            errors.append(f"{key}: petals needs a cross model, a texture of {tile * 2} px square, cell 0-15 and height 1-15")
     if "tag_overlay" in spec:  # the icon is chosen per instance; check it with the first one
         check_parts(pack, key, spec["tag_overlay"], tile, errors, templates, {"icon": "tag_icon_0"})
     if "parts" in spec:
@@ -180,7 +185,7 @@ def check_pack(pack):
         check_tags(pack, errors)
     if (pack / "models" / "icons.json").is_file():
         check_icons(pack, errors, tile)
-    clumps = {b["bushy"].get("texture") for b in ((data or {}).get("blocks") or {}).values() if isinstance(b.get("bushy"), dict)}
+    clumps = {b[k].get("texture") for b in ((data or {}).get("blocks") or {}).values() for k in ("bushy", "petals") if isinstance(b.get(k), dict)}
     for sub in sorted((pack / "textures").glob("*/*.png")) if (pack / "textures").is_dir() else []:
         with Image.open(sub) as im:
             if im.mode != "RGBA" and im.mode != "P":

@@ -4,7 +4,7 @@ import math
 
 from PIL import Image
 
-from pack_palette import RAMPS, TILE, centered, fbm, h, new_tile, noise_tile, pick, vnoise, vnoise_f
+from pack_palette import RAMPS, TILE, centered, fbm, h, leaning, new_tile, noise_tile, pick, vnoise, vnoise_f
 
 WARM_SPECK = (176, 138, 102, 255)
 PEBBLE = (127, 114, 118, 255)
@@ -62,7 +62,7 @@ def dirt():
 
 def _turf(x, y):
     v = 0.5 + centered(vnoise(x, y, 5, 2), 0.55) + centered(h(x, y, 6), 0.42)
-    return pick(RAMPS["gray_tint"], 0.12 + v * 0.8)
+    return leaning(pick(RAMPS["gray_tint"], 0.12 + v * 0.8), vnoise(x, y, 7, 4))
 
 
 def grass_top():

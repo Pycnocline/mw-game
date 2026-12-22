@@ -8,7 +8,7 @@ import re
 
 from PIL import Image, ImageEnhance
 
-from pack_palette import h
+from pack_palette import h, leaning
 
 
 def mix(a, b, t):
@@ -109,7 +109,7 @@ def turf(size, t, seed=7):
             dx, dy = (x - int(h(i, 0, seed) * 32)) % 32, (y - int(h(i, 1, seed) * 32)) % 32
             if dx < 2 and dy < 5 - dx:
                 return t[4] if i % 3 else t[1]
-        return ground(x, y)
+        return leaning(ground(x, y), _patch(x, y, seed + 3, 3))
     return _tile(size, f)
 
 

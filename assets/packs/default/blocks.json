@@ -1276,31 +1276,61 @@
     },
     "base:bloom_blue": {
       "model": "cross",
+      "petals": {
+        "cell": 1,
+        "height": 9,
+        "texture": "petals_clump"
+      },
       "render": "cutout",
       "texture": "bloom_blue"
     },
     "base:bloom_gold": {
       "model": "cross",
+      "petals": {
+        "cell": 0,
+        "height": 10,
+        "texture": "petals_clump"
+      },
       "render": "cutout",
       "texture": "bloom_gold"
     },
     "base:bloom_pink": {
       "model": "cross",
+      "petals": {
+        "cell": 6,
+        "height": 10,
+        "texture": "petals_clump"
+      },
       "render": "cutout",
       "texture": "bloom_pink"
     },
     "base:bloom_red": {
       "model": "cross",
+      "petals": {
+        "cell": 5,
+        "height": 11,
+        "texture": "petals_clump"
+      },
       "render": "cutout",
       "texture": "bloom_red"
     },
     "base:bloom_violet": {
       "model": "cross",
+      "petals": {
+        "cell": 3,
+        "height": 10,
+        "texture": "petals_clump"
+      },
       "render": "cutout",
       "texture": "bloom_violet"
     },
     "base:bloom_white": {
       "model": "cross",
+      "petals": {
+        "cell": 2,
+        "height": 11,
+        "texture": "petals_clump"
+      },
       "render": "cutout",
       "texture": "bloom_white"
     },
@@ -1363,6 +1393,11 @@
     },
     "base:bog_flower": {
       "model": "cross",
+      "petals": {
+        "cell": 4,
+        "height": 9,
+        "texture": "petals_clump"
+      },
       "render": "cutout",
       "texture": "bog_flower"
     },
@@ -9324,36 +9359,71 @@
     },
     "base:flower_azure": {
       "model": "cross",
+      "petals": {
+        "cell": 14,
+        "height": 10,
+        "texture": "petals_clump"
+      },
       "render": "cutout",
       "texture": "flower_azure"
     },
     "base:flower_blue": {
       "model": "cross",
+      "petals": {
+        "cell": 15,
+        "height": 9,
+        "texture": "petals_clump"
+      },
       "render": "cutout",
       "texture": "flower_blue"
     },
     "base:flower_cyan": {
       "model": "cross",
+      "petals": {
+        "cell": 13,
+        "height": 11,
+        "texture": "petals_clump"
+      },
       "render": "cutout",
       "texture": "flower_cyan"
     },
     "base:flower_green": {
       "model": "cross",
+      "petals": {
+        "cell": 11,
+        "height": 10,
+        "texture": "petals_clump"
+      },
       "render": "cutout",
       "texture": "flower_green"
     },
     "base:flower_lime": {
       "model": "cross",
+      "petals": {
+        "cell": 10,
+        "height": 11,
+        "texture": "petals_clump"
+      },
       "render": "cutout",
       "texture": "flower_lime"
     },
     "base:flower_magenta": {
       "model": "cross",
+      "petals": {
+        "cell": 1,
+        "height": 10,
+        "texture": "petals_more_clump"
+      },
       "render": "cutout",
       "texture": "flower_magenta"
     },
     "base:flower_orange": {
       "model": "cross",
+      "petals": {
+        "cell": 8,
+        "height": 10,
+        "texture": "petals_clump"
+      },
       "render": "cutout",
       "texture": "flower_orange"
     },
@@ -9402,26 +9472,51 @@
     },
     "base:flower_red": {
       "model": "cross",
+      "petals": {
+        "cell": 7,
+        "height": 11,
+        "texture": "petals_clump"
+      },
       "render": "cutout",
       "texture": "flower_red"
     },
     "base:flower_rose": {
       "model": "cross",
+      "petals": {
+        "cell": 2,
+        "height": 9,
+        "texture": "petals_more_clump"
+      },
       "render": "cutout",
       "texture": "flower_rose"
     },
     "base:flower_teal": {
       "model": "cross",
+      "petals": {
+        "cell": 12,
+        "height": 9,
+        "texture": "petals_clump"
+      },
       "render": "cutout",
       "texture": "flower_teal"
     },
     "base:flower_violet": {
       "model": "cross",
+      "petals": {
+        "cell": 0,
+        "height": 11,
+        "texture": "petals_more_clump"
+      },
       "render": "cutout",
       "texture": "flower_violet"
     },
     "base:flower_yellow": {
       "model": "cross",
+      "petals": {
+        "cell": 9,
+        "height": 9,
+        "texture": "petals_clump"
+      },
       "render": "cutout",
       "texture": "flower_yellow"
     },

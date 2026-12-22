@@ -6,7 +6,9 @@
 use crate::block::BlockId;
 use crate::coords::{BlockPos, ChunkPos, Face, CHUNK_SIZE};
 use crate::face::Sampler;
+use crate::finish::BlockFinish;
 use crate::mesh::{MeshData, Vertex, FLAG_CARD};
+use crate::petals::blossom;
 
 /// 叶簇半边长（方块）。贴图画 2×2 格，四周留 3 像素不用。
 const HALF: f32 = 13. / 16.;
@@ -20,7 +22,7 @@ const TURN: f32 = 0.3;
 const FACING: f32 = 0.3;
 
 /// 坐标散列，只用整数运算，各平台一致。
-fn hash(p: BlockPos) -> u32 {
+pub(crate) fn hash(p: BlockPos) -> u32 {
     let mut h = (p.x as u32).wrapping_mul(0x9E37_79B1)
         ^ (p.y as u32).wrapping_mul(0x85EB_CA77)
         ^ (p.z as u32).wrapping_mul(0xC2B2_AE3D);
@@ -29,7 +31,7 @@ fn hash(p: BlockPos) -> u32 {
 }
 
 /// 取散列的 8 位，换成 -1..=1。
-fn signed(h: u32, shift: u32) -> f32 {
+pub(crate) fn signed(h: u32, shift: u32) -> f32 {
     ((h >> shift) & 255) as f32 / 127.5 - 1.
 }
 
@@ -53,21 +55,27 @@ fn open_faces<'a>(s: &'a Sampler<'a>, pos: BlockPos) -> impl Iterator<Item = Fac
     })
 }
 
-/// 把 `chunk` 里全部叶簇加到 `mesh`。
+/// 把 `chunk` 里全部叶簇和花瓣加到 `mesh`。
 pub(crate) fn mesh_bushy(s: &Sampler, chunk: ChunkPos, mesh: &mut MeshData) {
     let origin = chunk.origin();
-    let (mut last, mut texture) = (BlockId(0), None);
+    let (mut last, mut finish) = (BlockId(0), BlockFinish::default());
     for y in 0..CHUNK_SIZE {
         for z in 0..CHUNK_SIZE {
             for x in 0..CHUNK_SIZE {
                 let pos = origin.offset([x, y, z]);
                 let id = s.block(pos);
                 if id != last {
-                    texture = s.registry.def(id).and_then(|d| d.finish.bushy);
+                    finish = s
+                        .registry
+                        .def(id)
+                        .map_or(BlockFinish::default(), |d| d.finish);
                     last = id;
                 }
-                if let Some(texture) = texture {
+                if let Some(texture) = finish.bushy {
                     clump(s, pos, [x, y, z], texture, mesh);
+                }
+                if let Some(petals) = finish.petals {
+                    blossom(s, pos, [x, y, z], petals, mesh);
                 }
             }
         }

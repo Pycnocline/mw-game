@@ -1,7 +1,7 @@
 """Surfaces, wood, leaves and flowers of the added biomes, at any tile size.
 Every pixel samples continuous noise in 16-unit design space (see `pack_terrain_hd`).
 Grass tops carry their own color (no climate tint), so each biome reads apart."""
-from pack_palette import RAMPS, h, pick, ramp, vnoise_f
+from pack_palette import RAMPS, h, muted, pick, ramp, vnoise_f
 from pack_terrain_hd import Grid
 
 # Grass tops, darkest to lightest.
@@ -14,6 +14,7 @@ GRASS = {
     "birch": ramp("#3a6a40", "#4e864e", "#66a25e", "#82bc72", "#a2d48a"),
     "golden": ramp("#6a5a24", "#86742c", "#a29038", "#beac48", "#d8c662"),
 }
+GRASS = {name: muted(colors) for name, colors in GRASS.items()}
 # Fallen leaves and petals scattered on some tops: color list and density.
 LITTER = {
     "lavender": (RAMPS["violet"][3:], 0.03),
@@ -25,7 +26,7 @@ LEAVES = {
     "redwood": (ramp("#122a1e", "#1c3e2a", "#285236", "#376844", "#4c8256"), 0.16),
     "violet": (ramp("#3a2260", "#553288", "#7448ac", "#9668c8", "#bc92e0"), 0.20),
     "golden": (ramp("#7a3a14", "#a8561a", "#d07c22", "#e8a634", "#f6cc58"), 0.22),
-    "rain": (ramp("#0c3a20", "#12542a", "#1c7034", "#2c8c3e", "#48a84c"), 0.14),
+    "rain": (muted(ramp("#0c3a20", "#12542a", "#1c7034", "#2c8c3e", "#48a84c")), 0.14),
 }
 REDWOOD = ramp("#2e1410", "#4a1e16", "#6a2c1e", "#8a3e28", "#a85636")
 

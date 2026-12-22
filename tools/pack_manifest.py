@@ -13,6 +13,7 @@ from pack_fixture_blocks import fixture_blocks, home_blocks
 from pack_fluid_fields import fluid_field_blocks
 from pack_fluids import fluid_blocks
 from pack_foliage import add_finishes
+from pack_petals import add_petals
 from pack_frontier import frontier_blocks
 from pack_props import prop_blocks
 from pack_ruins import ruin_blocks
@@ -140,6 +141,7 @@ def blocks():
     b.update(fixture_blocks())
     b.update(wild_blocks())
     add_finishes(b)
+    add_petals(b)
     # storage lines share the conduit geometry; 2D faces remain the fallback
     for key in [*VAULT_LINES, *("vault_" + k for k, _ in DYED_LINES)]:
         b[key]["feature"] = "vault"
@@ -246,5 +248,5 @@ def write_manifests(out, advance, size=TILE, tpls=None, table=None):
         "coverage": "ascii; other characters fall back to the system font"})
     dump(out / "textures" / "block" / "water.anim.json", {"frames": 4, "frame_ticks": 12})
     dump(out / "textures" / "block" / "lava.anim.json", {"frames": 4, "frame_ticks": 20})
-    save(colormap(["#6f8f7a", "#8fb058", "#4f7a58", "#4f9a3a"]), out / "colormaps" / "grass.png")
-    save(colormap(["#5c7a6a", "#7ca04a", "#3f6a4e", "#3d8a30"]), out / "colormaps" / "foliage.png")
+    save(colormap(["#78866a", "#99a35c", "#5e7852", "#6a8c48"]), out / "colormaps" / "grass.png")
+    save(colormap(["#66765c", "#84924e", "#4c6648", "#527a3c"]), out / "colormaps" / "foliage.png")

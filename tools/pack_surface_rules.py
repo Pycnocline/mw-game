@@ -41,7 +41,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     # crystals
     (r"crystal_seed|deco_crystal_block|vault_(crystal|prism)_[a-z]+|specialty_red_crystal", grain(24, 225, 3)),
     # plants
-    (r"leaves(_[a-z_]+)?", grain(48, 72)),
+    (r"leaves(_[a-z_]+)?|petals(_more)?_clump", grain(48, 72)),
     (r"log(_[a-z]+)?_side|harmony_wood_log_side|cactus_side|wild_giant_tree", grain(56, 32, 3)),
     (r"log(_[a-z]+)?_top|harmony_wood_log_end|cactus_top", grain(24, 56, 3)),
     (r"wild_hive(_[a-z]+)?_(front|side)", grain(40, 90)),

@@ -2,7 +2,8 @@
 use mw_scene::voxel::{ChunkMesh, MeshPart};
 use mw_stream::{ChunkStreamer, StreamConfig};
 use mw_world::{
-    BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, ChunkSource, FaceCullMesher, Registry,
+    BlockFinish, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, ChunkSource, FaceCullMesher,
+    Registry,
 };
 use mw_worldgen::{Palette, WorldGen};
 use std::collections::HashMap;
@@ -100,6 +101,15 @@ pub fn key_parts(m: &ChunkMesh) -> (&MeshPart, &MeshPart) {
 
 /// 每个 `y = 0` 区块中间有一块树叶、别处全空的流式加载，树叶带叶簇贴图。
 pub fn streamer_with_bushy_leaves(radius_h: i32, threads: usize) -> ChunkStreamer {
+    streamer_with_near_details(radius_h, threads, |f| f.bushy = Some(1))
+}
+
+/// 同上，方块带的近处画法由 `finish` 决定。
+pub fn streamer_with_near_details(
+    radius_h: i32,
+    threads: usize,
+    finish: impl Fn(&mut BlockFinish),
+) -> ChunkStreamer {
     struct OneLeaf(BlockId);
     impl ChunkSource for OneLeaf {
         fn generate(&self, pos: ChunkPos) -> Chunk {
@@ -112,7 +122,7 @@ pub fn streamer_with_bushy_leaves(radius_h: i32, threads: usize) -> ChunkStreame
     }
     let mut reg = registry();
     let leaves = reg.lookup("base:leaves").unwrap();
-    reg.update(leaves, |d| d.finish.bushy = Some(1)).unwrap();
+    reg.update(leaves, |d| finish(&mut d.finish)).unwrap();
     let cfg = StreamConfig {
         radius_h,
         radius_v: 1,

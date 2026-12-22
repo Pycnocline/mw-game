@@ -54,27 +54,24 @@ impl ChunkStreamer {
         self.wanting_mesh.extend(fine_next_to);
     }
 
-    /// 蓬松树叶的范围跟着玩家走。只重建真有树叶、且画法要变的区块。
+    /// 蓬松树叶的范围跟着玩家走。只重建真有树叶或立体花瓣、且画法要变的区块。
     fn retier_leaves(&mut self) {
         let changed: Vec<ChunkPos> = self
             .mesh_step
             .keys()
             .filter(|p| {
                 let now = self.bushy.contains(p);
-                bushy_at(self.bushy_radius, self.center, **p, now) != now && self.has_leaves(**p)
+                bushy_at(self.bushy_radius, self.center, **p, now) != now
+                    && self.has_near_details(**p)
             })
             .copied()
             .collect();
         self.wanting_mesh.extend(changed);
     }
 
-    fn has_leaves(&self, pos: ChunkPos) -> bool {
+    fn has_near_details(&self, pos: ChunkPos) -> bool {
         self.world.chunk(pos).is_some_and(|c| {
-            let bushy = |id| {
-                self.registry
-                    .def(id)
-                    .is_some_and(|d| d.finish.bushy.is_some())
-            };
+            let bushy = |id| self.registry.def(id).is_some_and(|d| d.finish.near_only());
             c.palette().iter().any(|&id| bushy(id))
         })
     }
