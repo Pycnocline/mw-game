@@ -171,6 +171,27 @@ impl AuthorityState {
         Ok(())
     }
 
+    /// 戴着谐盾护符时先由护盾吸收；吸收后的点数才记进日志。
+    fn shield_absorb(&mut self, player: PlayerId, amount: u32, cause: DamageSource) -> u32 {
+        let now = self.world.now_ms();
+        let worn = self
+            .players
+            .state
+            .core(player.0)
+            .is_some_and(|core| core.active().loadout(self.players.registry()).shielded());
+        if !worn || matches!(cause, DamageSource::Command | DamageSource::Void) {
+            if !worn {
+                self.vitals.shields.remove(&player.0);
+            }
+            return amount;
+        }
+        self.vitals
+            .shields
+            .entry(player.0)
+            .or_default()
+            .absorb(now, amount)
+    }
+
     /// 服务端内部伤害入口，供敌怪命中（`mob_hits`）与之后的坠落调用：核对、推演并提交，死亡时一并办完遗物。
     ///
     /// 没有票据与会话回执：日志归属受伤玩家、操作号 0、回执为空，崩溃重放只还原状态。
@@ -181,6 +202,10 @@ impl AuthorityState {
         amount: u32,
         cause: DamageSource,
     ) -> Result<Hurt> {
+        let amount = self.shield_absorb(player, amount, cause);
+        if amount == 0 {
+            return Ok(Hurt::Ignored);
+        }
         let plan = self.plan_hurt(player, amount, cause)?;
         if plan.is_empty() {
             return Ok(Hurt::Ignored);

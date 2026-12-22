@@ -36,6 +36,8 @@ pub(super) struct VitalsHost {
     pub(super) stored: BTreeMap<u64, Shard>,
     /// 盘上已有分片的玩家，索引域据此写出。
     pub(super) indexed: BTreeSet<u64>,
+    /// 戴着谐盾护符的玩家的护盾；不落盘。
+    pub(super) shields: BTreeMap<u64, mw_packs::ShieldCharm>,
 }
 
 impl Default for VitalsHost {
@@ -54,6 +56,7 @@ impl VitalsHost {
             saved: BTreeMap::new(),
             indexed: stored.keys().copied().collect(),
             stored,
+            shields: BTreeMap::new(),
         }
     }
 

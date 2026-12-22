@@ -85,6 +85,10 @@ pub const CLASS_NIGHT: &str = "night_vision";
 pub const CLASS_DIG: &str = "dig";
 /// 效果类：坠落伤害减免（百分比）。
 pub const CLASS_FALL: &str = "fall";
+/// 效果类：谐盾护符（吸收规则在魔法玩法包）。
+pub const CLASS_SHIELD: &str = "shield";
+/// 能戴进护符槽的魔法护符物品。
+const SHIELD_CHARM: &str = "base:charm_shield";
 
 /// 本组 11 件首版饰品的数值表：（id 后缀，槽，效果类，数值）。
 const TABLE: [(&str, SlotKind, &str, u32); 11] = [
@@ -103,6 +107,14 @@ const TABLE: [(&str, SlotKind, &str, u32); 11] = [
 
 /// 取一件首版饰品；`id` 写完整，如 `base:trinket_swift_belt_2`。
 pub fn trinket(id: &str) -> Option<Trinket> {
+    if id == SHIELD_CHARM {
+        return Some(Trinket {
+            id: id.to_owned(),
+            slot: SlotKind::Charm,
+            class: CLASS_SHIELD.to_owned(),
+            value: 1,
+        });
+    }
     let key = id.strip_prefix("base:trinket_")?;
     let (_, slot, class, value) = TABLE.iter().find(|r| r.0 == key)?;
     Some(Trinket {
@@ -196,6 +208,11 @@ impl Loadout {
     /// 坠落伤害：按减免百分比扣除，减半时奇数向上取整。
     pub fn fall_damage(&self, dmg: u32) -> u32 {
         dmg - dmg * self.effective(CLASS_FALL).unwrap_or(0) / 100
+    }
+
+    /// 是否戴着谐盾护符。
+    pub fn shielded(&self) -> bool {
+        self.effective(CLASS_SHIELD).is_some()
     }
 
     /// 吸取半径（格），没有吸取饰品为 0。

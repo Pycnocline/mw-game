@@ -7,6 +7,12 @@ impl VoxelGame {
     pub(crate) fn wear_effects(&mut self, survival: Option<&Survival<'_>>) {
         self.player.cfg.gear_scale =
             survival.map_or(1.0, |s| s.inv.loadout(s.items).speed(1000) as f32 / 1000.0);
+        #[cfg(feature = "factory")]
+        if survival.is_some_and(|s| s.inv.loadout(s.items).shielded()) {
+            self.life.shield.get_or_insert_with(Default::default);
+        } else {
+            self.life.shield = None;
+        }
     }
 }
 

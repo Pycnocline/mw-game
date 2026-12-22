@@ -16,6 +16,17 @@ impl VoxelGame {
     /// 受伤：经 `run_life` 的 `Damage`。返回实际生效的一击，被免伤、无敌时间或点数为 0 吞掉时为 `None`。
     pub(crate) fn life_damage(&mut self, source: DamageSource, amount: u32) -> Option<Hit> {
         let now = self.dim.simulation.now_ms();
+        // 护盾挡直接命中；命令与掉出世界不挡。
+        #[cfg(feature = "factory")]
+        let amount = match &mut self.life.shield {
+            Some(shield) if !matches!(source, DamageSource::Command | DamageSource::Void) => {
+                shield.absorb(now, amount)
+            }
+            _ => amount,
+        };
+        if amount == 0 {
+            return None;
+        }
         let op = VitalsOp::Damage {
             amount,
             cause: source,

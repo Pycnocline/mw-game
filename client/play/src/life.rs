@@ -53,6 +53,9 @@ pub(crate) struct Life {
     pub hunger: crate::hunger::HungerHost,
     /// 帧外（命令、战斗）致死，等下一帧处理遗物。
     pub(crate) pending: Option<DamageSource>,
+    /// 戴着谐盾护符时的护盾。
+    #[cfg(feature = "factory")]
+    pub(crate) shield: Option<mw_packs::ShieldCharm>,
 }
 
 impl Life {
@@ -65,6 +68,8 @@ impl Life {
             pending_notices: Vec::new(),
             hunger: crate::hunger::HungerHost::new(),
             pending: None,
+            #[cfg(feature = "factory")]
+            shield: None,
         }
     }
 }

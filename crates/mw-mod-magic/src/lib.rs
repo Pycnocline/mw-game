@@ -9,6 +9,7 @@
 #![forbid(unsafe_code)]
 mod base_spectra;
 mod brew;
+mod charm;
 mod codec;
 mod desk;
 mod distill;
@@ -41,6 +42,7 @@ mod transmute;
 mod tuning;
 
 pub use brew::{BrewCauldron, BrewView, BREW_ID};
+pub use charm::ShieldCharm;
 pub use desk::{ResearchDesk, DESK_ID};
 pub use distill::{DistillView, HerbDistillery, DISTILL_ID};
 pub use gates::{required_research, UNLOCKS};
