@@ -5,11 +5,9 @@
 
 pub mod bench;
 mod frame_feed;
-mod horizon_feed;
 mod radiance_feed;
 
 pub use frame_feed::line as frame_line;
-pub use horizon_feed::{fog, wait as wait_far};
 pub use radiance_feed::busy;
 
 use mw_graphics::Renderer;
@@ -137,11 +135,8 @@ pub fn apply(gpu: &mut Renderer, game: &VoxelGame) {
         eprintln!("间接光用不了：{why}");
         s.session.fail(id, why);
     }
-    let id = mw_lab_horizon::ID;
-    if let Err(why) = horizon_feed::apply(s.session.active(id), gpu, game) {
-        eprintln!("超远视距用不了：{why}");
-        s.session.fail(id, why);
-    }
+    crate::far_view::force(s.session.active(mw_horizon::ID));
+    crate::far_view::sync(gpu, game);
     let id = mw_lab_framegen::ID;
     if let Err(why) = frame_feed::apply(s.session.active(id), gpu) {
         eprintln!("插帧用不了：{why}");
@@ -154,7 +149,6 @@ pub fn apply(gpu: &mut Renderer, game: &VoxelGame) {
 /// 每帧在网格上传之前调用，给各实验送数据。
 pub fn chunks(out: &FrameOutput, game: &VoxelGame) {
     radiance_feed::chunks(out, game);
-    horizon_feed::frame(game);
 }
 
 /// 实验页要显示的各项。

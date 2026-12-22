@@ -139,6 +139,7 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
         game.set_weather(&weather)?;
         view::WeatherView::default().update(gpu, game, out.camera.eye, 0.);
     }
+    crate::far_view::ready(gpu, game);
     let lift = env::var("MW_LIFT").ok().and_then(|v| v.parse().ok());
     let ctx = egui::Context::default();
     let raw = egui::RawInput {
@@ -267,17 +268,15 @@ pub fn run(
                     "blocks" => yard::gallery(&mut game),
                     "surfaces" => yard::surfaces(&mut game),
                     "machines" => machines::build(&mut game),
+                    "plate_line" => machines::plate_line(&mut game),
+                    "steelworks" => machines::steelworks(&mut game),
                     "circuit" => circuit::build(&mut game),
                     "lights" => demo_lights(&mut game),
                     _ => demo_row(&mut game),
                 }
                 settle(&mut game, &mut gpu);
                 // MW_DEMO=row：只摆机器，镜头不低头看掉落物。
-                if ![
-                    "yard", "blocks", "surfaces", "machines", "circuit", "lights", "row",
-                ]
-                .contains(&kind)
-                {
+                if matches!(kind, "1" | "drops") {
                     demo_drops(&mut game);
                 }
             }

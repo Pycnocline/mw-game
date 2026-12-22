@@ -8,11 +8,15 @@ use mw_world::{BlockId, BlockPos, BlockRegistry, Body};
 /// 格内的一个盒子，两角按 0..=1。
 pub(crate) type CellBox = ([f32; 3], [f32; 3]);
 
+/// 不超过这么多格的整机逐格描边。
+const EACH: usize = 60;
+
 impl VoxelGame {
-    /// 右键点在整机的占位格上时，当作点了主格。
+    /// 右键点在整机的占位格上时，当作点了主格；点在压板线的部件上，当作点了主机架。
     pub(crate) fn aim_at_home(&self, out: &mut FrameOutput) {
         if let Some(UseAction::Use(cell)) = &mut out.action {
             let home = self.machine_home(BlockPos::new(cell.x, cell.y, cell.z));
+            let home = self.window_home(home);
             *cell = glam::IVec3::new(home.x, home.y, home.z);
         }
     }
@@ -35,6 +39,13 @@ impl VoxelGame {
             return None;
         }
         let from = |p: BlockPos| [p.x - at.x, p.y - at.y, p.z - at.z].map(|v| v as f32);
+        if cells.len() > EACH {
+            // 上百格的大件只描外框，逐格描又密又慢。
+            let all = || std::iter::once(home).chain(cells.iter().copied()).map(from);
+            let lo = std::array::from_fn(|i| all().map(|c| c[i]).fold(f32::MAX, f32::min));
+            let hi = std::array::from_fn(|i| all().map(|c| c[i] + 1.).fold(f32::MIN, f32::max));
+            return Some(vec![vec![(lo, hi)]]);
+        }
         let boxes = std::iter::once(home).chain(cells).map(from);
         Some(vec![boxes.map(|lo| (lo, lo.map(|v| v + 1.))).collect()])
     }

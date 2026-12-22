@@ -4,7 +4,8 @@
 //! 所以“放不下、打不开、窗口空白”这类问题会表现为报告里的失败行。
 //! 有任何失败行时以非零状态退出，供发版前的工作流拦截。
 //!
-//! 环境变量：`MW_AUDIT_SEED` 种子（默认 7），`MW_AUDIT_ONLY=casting` 只跑砂床一段。
+//! 环境变量：`MW_AUDIT_SEED` 种子（默认 7），`MW_AUDIT_ONLY=casting` 只跑砂床一段，
+//! `MW_AUDIT_ONLY=blocks` 只跑放置和右键。
 
 use crate::{voxel_ui::VoxelUi, voxel_view as view};
 use glam::Vec3;

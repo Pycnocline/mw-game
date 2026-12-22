@@ -31,6 +31,12 @@ impl Heading {
         }
     }
 
+    /// 朝这个方向走一格，水平的两个分量。
+    #[must_use]
+    pub fn way(self) -> [i32; 2] {
+        [[0, -1], [1, 0], [0, 1], [-1, 0]][self as usize]
+    }
+
     /// 存档和联机用的编号，北东南西依次 0 到 3。
     #[must_use]
     pub fn code(self) -> u8 {

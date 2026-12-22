@@ -60,6 +60,7 @@ pub mod mega_grid;
 pub mod nuclear;
 mod nuclear_grand;
 pub mod nuclear_loop;
+mod pack_hall;
 pub mod plants;
 mod port_tanks;
 pub mod reactors;

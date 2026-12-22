@@ -9,7 +9,10 @@ struct Frame {
     sky_up: vec4<f32>,   // 最高档：天光落在朝上和朝四周的白面上的亮度
     sky_side: vec4<f32>,
     main_light: vec4<f32>,
+    detail: vec4<f32>,   // x 画到多远（格），y 追踪停在第几层（越大越粗），z 每像素最多走几步
 }
+@group(0) @binding(4) var sky_mirror: texture_2d<f32>;
+@group(0) @binding(5) var sky_sampler: sampler;
 @group(0) @binding(0) var<uniform> u: Frame;
 @group(0) @binding(2) var heights: texture_2d<f32>;
 @group(0) @binding(3) var colors: texture_2d<f32>;
@@ -42,21 +45,58 @@ struct Lit {
 // 最高档：画进场景通道并写深度，雾和天空由渲染器接着处理，这里只给不含雾的线性颜色。
 @fragment
 fn far_top(@builtin(position) at: vec4<f32>) -> Lit {
-    let hit = trace(at.xy, vec2<f32>(u.sky_up.w, u.sky_side.w));
-    // 高度场的边上留给天空。
-    if (!hit.found || hit.flat_distance > SIZE * 0.47 * u.field.z) { discard; }
-    let albedo = pow(textureLoad(colors, hit.cell, 0).rgb, vec3<f32>(2.2));
-    let sky = select(u.sky_side.rgb * 0.75, u.sky_up.rgb, hit.normal.y > 0.5);
-    let sun = u.main_light.rgb * max(dot(hit.normal, u.sun.xyz), 0.0);
+    let size = vec2<f32>(u.sky_up.w, u.sky_side.w);
+    var hit = trace(at.xy, size);
+    let reach = u.detail.x * u.field.z;
+    // 高度场之外只接着画海面，一直铺到天边。
+    if (!hit.found || hit.flat_distance > reach) { hit = open_sea(at.xy, size, reach); }
+    if (!hit.found) { discard; }
+    let texel = textureLoad(colors, hit.cell, 0);
+    let albedo = pow(texel.rgb, vec3<f32>(2.2));
+    // 远处一格里坡面和树冠各朝各处，只按侧面打光会黑成一堵墙，这里往朝上偏一半。
+    let facing = normalize(hit.normal + vec3<f32>(0.0, 1.0, 0.0));
+    let sky = mix(u.sky_side.rgb, u.sky_up.rgb, facing.y);
+    var color = albedo * (sky + u.main_light.rgb * max(dot(facing, u.sun.xyz), 0.0));
+    // 透明度为零的格子是水面。
+    if (texel.a < 0.5 && hit.normal.y > 0.5) { color = sea(color, normalize(hit.at - u.eye.xyz)); }
     let clip = u.view_proj * vec4<f32>(hit.at, 1.0);
-    return Lit(vec4<f32>(albedo * (sky + sun), 1.0), clamp(clip.z / clip.w, 0.0, 0.999999));
+    return Lit(vec4<f32>(color, 1.0), clamp(clip.z / clip.w, 0.0, 0.999999));
+}
+
+// 朝下的视线越过高度场：看它出界处是不是海，是就按那个海面高度算交点。
+fn open_sea(at: vec2<f32>, size: vec2<f32>, reach: f32) -> Ground {
+    let miss = Ground(false, vec2<i32>(0), vec3<f32>(0.0), 0.0, 0.0, vec3<f32>(0.0));
+    let dir = view_ray(at, size);
+    if (dir.y >= -1e-5) { return miss; }
+    let flat_len = max(length(dir.xz), 1e-4);
+    let edge = (u.eye.xz + dir.xz / flat_len * reach - u.field.xy) / u.field.z;
+    let cell = clamp(vec2<i32>(edge), vec2<i32>(0), vec2<i32>(i32(SIZE) - 1));
+    if (textureLoad(colors, cell, 0).a >= 0.5) { return miss; }
+    let t = (textureLoad(heights, cell, 0).r - u.eye.y) / dir.y;
+    if (t * flat_len < reach * 0.9) { return miss; }
+    return Ground(true, cell, vec3<f32>(0.0, 1.0, 0.0), t * flat_len, t, u.eye.xyz + dir * t);
+}
+
+// 海面：正看是水色，斜看反天空，太阳在上面拖一道亮斑。
+fn sea(deep: vec3<f32>, dir: vec3<f32>) -> vec3<f32> {
+    let back = vec3<f32>(dir.x, max(-dir.y, 0.002), dir.z);
+    let r = normalize(back);
+    let uv = vec2<f32>(atan2(r.z, r.x) / 6.2831853 + 0.5, sqrt(asin(clamp(r.y, 0.0, 1.0)) / 1.5707963));
+    let sky = textureSampleLevel(sky_mirror, sky_sampler, uv, 1.0).rgb;
+    let fresnel = 0.02 + 0.98 * pow(1.0 - clamp(r.y, 0.0, 1.0), 5.0);
+    let glint = u.main_light.rgb * pow(max(dot(r, u.sun.xyz), 0.0), 240.0) * 4.0;
+    return mix(deep * 0.45, sky, fresnel) + glint * fresnel;
+}
+
+fn view_ray(at: vec2<f32>, size: vec2<f32>) -> vec3<f32> {
+    let ndc = vec2<f32>(at.x / size.x * 2.0 - 1.0, 1.0 - at.y / size.y * 2.0);
+    let through = u.inv_view_proj * vec4<f32>(ndc, 0.5, 1.0);
+    return normalize(through.xyz / through.w - u.eye.xyz);
 }
 
 fn trace(at: vec2<f32>, size: vec2<f32>) -> Ground {
     let miss = Ground(false, vec2<i32>(0), vec3<f32>(0.0), 0.0, 0.0, vec3<f32>(0.0));
-    let ndc = vec2<f32>(at.x / size.x * 2.0 - 1.0, 1.0 - at.y / size.y * 2.0);
-    let through = u.inv_view_proj * vec4<f32>(ndc, 0.5, 1.0);
-    let dir = normalize(through.xyz / through.w - u.eye.xyz);
+    let dir = view_ray(at, size);
     let flat_len = max(length(dir.xz), 1e-4);
     // 以格为单位的水平起点和方向，避开方向分量恰好为零。
     let o = (u.eye.xz - u.field.xy) / u.field.z;
@@ -64,9 +104,9 @@ fn trace(at: vec2<f32>, size: vec2<f32>) -> Ground {
     d = select(d, vec2<f32>(1e-7), abs(d) < vec2<f32>(1e-7));
     let ahead = step(vec2<f32>(0.0), d);
     var t = u.eye.w / flat_len;
-    var level = 4;
+    var level = max(4, i32(u.detail.y));
     var side = -1;
-    for (var i = 0; i < 320; i++) {
+    for (var i = 0; i < i32(u.detail.z); i++) {
         let p = o + d * t;
         if (any(p < vec2<f32>(0.0)) || any(p >= vec2<f32>(SIZE))) { break; }
         let y = u.eye.y + dir.y * t;
@@ -80,7 +120,7 @@ fn trace(at: vec2<f32>, size: vec2<f32>) -> Ground {
             side = select(1, 0, tx.x < tx.y);
             t = exit + 0.02;
             level = min(level + 1, TOP_LEVEL);
-        } else if (level > 0) {
+        } else if (level > i32(u.detail.y)) {
             level -= 1;
         } else {
             // 进格子时已经低于顶面就是撞在侧面上，否则落在顶面。
@@ -88,7 +128,8 @@ fn trace(at: vec2<f32>, size: vec2<f32>) -> Ground {
             if (y <= top && side == 0) { normal = vec3<f32>(-sign(d.x), 0.0, 0.0); }
             if (y <= top && side == 1) { normal = vec3<f32>(0.0, 0.0, -sign(d.y)); }
             if (y > top) { t = max(t, (top - u.eye.y) / dir.y); }
-            return Ground(true, vec2<i32>(cell), normal, t * flat_len, t, u.eye.xyz + dir * t);
+            let first = min(vec2<i32>(cell * width + 0.5 * width), vec2<i32>(i32(SIZE) - 1));
+            return Ground(true, first, normal, t * flat_len, t, u.eye.xyz + dir * t);
         }
     }
     return miss;

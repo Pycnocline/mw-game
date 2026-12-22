@@ -2,8 +2,10 @@
 //!
 //! 主格在正面那一排、最底层、中间一列。尺寸是朝北时的东西、上下、南北格数，
 //! 和材质包里同一台机器的造型一致（客户端的测试核对）。
+//! 上百格的大件逐层画在 `data/big_hulls.txt`，由 `tools/gen_big_hulls.py` 照造型算出来。
 
 use mw_world::{BlockDef, BlockId, BlockRegistry, Registry};
+use std::collections::BTreeSet;
 
 /// 一台整机占的地方。
 pub struct Hull {
@@ -13,10 +15,29 @@ pub struct Hull {
     pub size: [i32; 3],
     /// 尺寸之内空着的格子，从西、下、北角数起。
     pub gaps: &'static [[i32; 3]],
+    /// 大件在 [`DRAWN`] 里的图名；有图就不看 `gaps`。
+    pub drawing: Option<&'static str>,
 }
 
+/// 大件的分层图：每件一行“名字 东西 上下 南北”，再从底层起逐层画，北在上，`#` 是占着的格子。
+const DRAWN: &str = include_str!("../data/big_hulls.txt");
+
 const fn hull(block: &'static str, size: [i32; 3], gaps: &'static [[i32; 3]]) -> Hull {
-    Hull { block, size, gaps }
+    Hull {
+        block,
+        size,
+        gaps,
+        drawing: None,
+    }
+}
+
+const fn drawn(block: &'static str, size: [i32; 3], drawing: &'static str) -> Hull {
+    Hull {
+        block,
+        size,
+        gaps: &[],
+        drawing: Some(drawing),
+    }
 }
 
 /// 有造型的机器。
@@ -54,6 +75,16 @@ pub const HULLS: &[Hull] = &[
         ],
     ),
     hull("steel_rolling_mill_t3", [5, 2, 2], &[]),
+    drawn("press_t5", [6, 12, 23], "mill_stand"),
+    drawn("mill_stand", [6, 12, 23], "mill_stand"),
+    drawn("mill_furnace", [20, 9, 14], "mill_furnace"),
+    drawn("mill_cooling", [12, 9, 14], "mill_cooling"),
+    drawn("mill_coiler", [18, 9, 16], "mill_coiler"),
+    drawn("works_blast_furnace", [22, 30, 20], "works_blast_furnace"),
+    drawn("works_hot_stoves", [21, 20, 12], "works_hot_stoves"),
+    drawn("works_converter", [14, 24, 12], "works_converter"),
+    drawn("works_slab_caster", [40, 16, 14], "works_slab_caster"),
+    drawn("works_coke_ovens", [30, 9, 10], "works_coke_ovens"),
 ];
 
 impl Hull {
@@ -66,12 +97,31 @@ impl Hull {
     pub fn cells(&self) -> Vec<[i32; 3]> {
         let [w, h, d] = self.size;
         let home = self.home();
+        let map = self.drawing.map(|name| layers(name, self.size));
+        let taken = |c: &[i32; 3]| match &map {
+            Some(map) => map.contains(c),
+            None => !self.gaps.contains(c),
+        };
         (0..w)
             .flat_map(|x| (0..h).flat_map(move |y| (0..d).map(move |z| [x, y, z])))
-            .filter(|c| *c != home && !self.gaps.contains(c))
+            .filter(|c| *c != home && taken(c))
             .map(|c| std::array::from_fn(|i| c[i] - home[i]))
             .collect()
     }
+}
+
+/// 分层图里占着的格子。图由脚本生成，缺图或尺寸不符时一格也不给，测试会查出来。
+fn layers(name: &str, [w, h, d]: [i32; 3]) -> BTreeSet<[i32; 3]> {
+    let head = format!("{name} {w} {h} {d}");
+    let rows = DRAWN.lines().skip_while(|l| *l != head).skip(1);
+    let rows = rows.filter(|l| !l.is_empty()).take((h * d) as usize);
+    (0..)
+        .zip(rows)
+        .flat_map(|(n, row)| {
+            let marks = (0..).zip(row.bytes()).filter(|(_, c)| *c == b'#');
+            marks.map(move |(x, _)| [x, n / d, n % d])
+        })
+        .collect()
 }
 
 /// 只登记有造型的机器，已有的跳过。服务端的规则表用它认出整机的每一格。

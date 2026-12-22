@@ -10,7 +10,7 @@ const LOOK_MS: [u64; 2] = [200, 1000];
 /// 多远算远处。
 const FAR: f32 = 64.;
 /// 区块外还可能露出多少格：整机会伸到隔壁区块。
-const REACH: f32 = 8.;
+const REACH: f32 = mw_world::body::SPAN as f32;
 
 impl VoxelGame {
     /// 已载入区块里全部有造型的机器。

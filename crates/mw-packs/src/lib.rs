@@ -9,6 +9,8 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+#[cfg(feature = "area")]
+pub mod area;
 #[cfg(feature = "blocks")]
 mod blocks;
 mod builtin;
@@ -75,6 +77,8 @@ pub use mw_mod_magic::{NetView as EssenceNetView, STORE_ID as ESSENCE_NET_ID};
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{NourishCharm, ShieldCharm};
 pub use registry::{ActorKind, BlockStage, PackContent, PackEntry, PackRegistry};
+#[cfg(feature = "machine")]
+pub use site_page::endgame_page;
 pub use site_page::{
     describe_site, has_site_page, parse_put, parse_take, site_action, SiteAction, SitePage,
     SiteValue,

@@ -158,7 +158,7 @@ WIRING = {
     }),
     "mw-packs": ("crates/mw-packs", {
         "mw-command", "mw-construct", "mw-content", "mw-crew", "mw-items", "mw-machine", "mw-magic", "mw-vault",
-        "mw-mod-automation", "mw-mod-blocks", "mw-mod-camera", "mw-mod-chronicle", "mw-mod-claims", "mw-mod-combat", "mw-mod-culture", "mw-mod-diet", "mw-mod-drops", "mw-mod-economy", "mw-mod-endgame", "mw-mod-expedition", "mw-expedition", "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-gates", "mw-mod-gear", "mw-mod-gridstore", "mw-mod-husbandry", "mw-mod-logistics", "mw-mod-machine", "mw-mod-magic", "mw-mod-plant", "mw-mod-power", "mw-mod-reactor", "mw-mod-research", "mw-mod-settle", "mw-mod-structure", "mw-mod-survey", "mw-mod-thermal", "mw-mod-vault", "mw-mod-waypoints", "mw-mod-worldext",
+        "mw-mod-endgame-site", "mw-mod-automation", "mw-mod-blocks", "mw-mod-camera", "mw-mod-chronicle", "mw-mod-claims", "mw-mod-combat", "mw-mod-culture", "mw-mod-diet", "mw-mod-drops", "mw-mod-economy", "mw-mod-endgame", "mw-mod-expedition", "mw-expedition", "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-gates", "mw-mod-gear", "mw-mod-gridstore", "mw-mod-husbandry", "mw-mod-logistics", "mw-mod-machine", "mw-mod-magic", "mw-mod-plant", "mw-mod-power", "mw-mod-reactor", "mw-mod-research", "mw-mod-settle", "mw-mod-structure", "mw-mod-survey", "mw-mod-thermal", "mw-mod-vault", "mw-mod-waypoints", "mw-mod-worldext",
         "mw-runtime", "mw-world",
     }),
     "mw-factory-host": ("crates/mw-factory-host", {
@@ -177,7 +177,7 @@ WIRING = {
         "mw-pack-host", "mw-packs", "mw-player", "mw-player-store", "mw-power", "mw-migrate", "mw-runtime",
         "mw-casting", "mw-ruins", "mw-hamlet", "mw-sandbox", "mw-village",
         "mw-save", "mw-scene", "mw-stream", "mw-trace", "mw-vault", "mw-vault-host", "mw-vault-site",
-        "mw-vitals", "mw-world", "mw-worldgen", "mw-transport",
+        "mw-vehicle-plan", "mw-vitals", "mw-world", "mw-worldgen", "mw-transport",
     }),
     "mw-network": ("network", {
         "anyhow", "mw-ruins", "mw-hamlet", "aws-lc-rs", "mw-actions", "mw-camera", "mw-factory-host", "mw-vault-host", "mw-rehearsal", "mw-items", "mw-journal", "mw-mod-factory", "mw-mod-logistics", "mw-mod-actors", "mw-mod-containers", "mw-mod-diet",
@@ -185,7 +185,7 @@ WIRING = {
         "mw-mod-drops", "mw-mod-environment", "mw-mod-farm", "mw-mod-husbandry", "mw-mod-physics",
         "mw-mod-player", "mw-mod-terrain", "mw-mod-vitals",
         "mw-pack-host", "mw-packs",
-        "mw-fleet", "mw-motion", "mw-ring", "mw-space", "mw-space-store", "mw-space-walk",
+        "mw-fleet", "mw-vehicle-plan", "mw-motion", "mw-ring", "mw-space", "mw-space-store", "mw-space-walk",
         "mw-player-db", "mw-player-store", "mw-runtime", "mw-sandbox", "mw-transport",
         "mw-village", "serde", "mw-console-gateway", "mw-map", "mw-map-world", "mw-maptile", "serde_json",
         "mw-save", "mw-session", "mw-telemetry", "mw-crashdump", "mw-wire", "mw-world", "mw-worldgen",

@@ -41,7 +41,7 @@ combat = ["dep:mw-combat", "dep:mw-mod-combat", "dep:mw-mod-economy", "mw-packs/
 
 [dependencies]
 mw-pack-host = { path = "../../apps/mw-pack-host" }
-mw-packs = { path = "../../crates/mw-packs", features = ["waypoints"] }
+mw-packs = { path = "../../crates/mw-packs", features = ["waypoints", "area"] }
 mw-casting = { path = "../../crates/mw-casting" }
 mw-circuit = { path = "../../crates/mw-circuit" }
 mw-mod-blocks = { path = "../../crates/mw-mod-blocks" }
@@ -75,6 +75,7 @@ mw-motion = { path = "../../crates/mw-motion" }
 mw-ring = { path = "../../crates/mw-ring" }
 mw-space = { path = "../../crates/mw-space" }
 mw-fleet = { path = "../../crates/mw-fleet" }
+mw-vehicle-plan = { path = "../../crates/mw-vehicle-plan" }
 mw-space-mesh = { path = "../space-mesh" }
 mw-space-store = { path = "../../crates/mw-space-store" }
 mw-space-walk = { path = "../../crates/mw-space-walk" }

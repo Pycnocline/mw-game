@@ -11,6 +11,7 @@ mod actors_ops;
 mod actors_reg;
 mod actors_view;
 mod admin;
+mod area_tool;
 #[cfg(feature = "factory")]
 mod arrow_use;
 mod base_state;
@@ -141,6 +142,8 @@ mod plates;
 mod player_host;
 mod player_record;
 mod pockets;
+#[cfg(feature = "factory")]
+mod press_line_use;
 mod production;
 mod production_api;
 mod production_hooks;

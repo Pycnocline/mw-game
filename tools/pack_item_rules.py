@@ -109,6 +109,15 @@ lens|beam_lens_long|holo_glasses_lens | lens water
 .*(goggles|glasses|visor) | glasses water
 chip | card gold chip
 wafer | dial violet wafer
+wafer_blank | dial slate wafer
+wafer_clean | dial water wafer
+wafer_doped | dial crystal wafer
+wafer_filmed | dial teal wafer
+lead_frame | plaque copper grid
+ic | card gold chip
+ic_mounted | card copper chip
+ic_wired | card amber link
+ic_molded | card slate chip
 smd_part|discrete_part|.*chip|compute_unit|resolver_parallel_unit|dispatch_disk|part_disk_blank | card teal chip
 .*_card|filter_card.*|replicate_template|infusion_pattern|essence_extract_pattern | card violet ~tag
 filter|scrubber|essence_filter|feed_grate_filter|part_mesh | plaque glass filter

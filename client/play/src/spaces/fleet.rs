@@ -4,6 +4,7 @@ mod aboard;
 mod cargo;
 mod debris;
 mod drive;
+mod kits;
 mod online;
 mod pieces;
 pub(crate) mod preset;

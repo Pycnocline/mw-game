@@ -64,6 +64,11 @@ fn missing_note(missing: &std::collections::BTreeMap<String, u32>, notes: &mut V
 }
 
 impl VoxelGame {
+    /// 直接选定两个角（不经准星）。
+    pub fn select_area(&mut self, a: BlockPos, b: BlockPos) {
+        self.build.corners = vec![a, b];
+    }
+
     /// 排下一条框选操作，下一帧执行。
     pub fn request_build(&mut self, command: BuildCommand) {
         self.build.queued = Some(command);
@@ -140,7 +145,7 @@ impl VoxelGame {
         Some(area)
     }
 
-    fn selected(&self) -> Option<(BlockPos, BlockPos)> {
+    pub(crate) fn selected(&self) -> Option<(BlockPos, BlockPos)> {
         match self.build.corners[..] {
             [a, b] => Some((a, b)),
             _ => None,

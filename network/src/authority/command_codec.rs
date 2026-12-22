@@ -279,7 +279,7 @@ impl AuthorityCommand {
                 })
             }
             24 => {
-                ensure!(input.len() == 17 && input[0] <= 3, "bad vehicle command");
+                ensure!(input.len() == 17 && input[0] <= 4, "bad vehicle command");
                 Ok(Self::Vehicle {
                     op: input[0],
                     id: u32::from_le_bytes(input[1..5].try_into()?),

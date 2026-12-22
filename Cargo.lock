@@ -969,6 +969,7 @@ dependencies = [
  "mw-save",
  "mw-space-store",
  "mw-vehicle",
+ "mw-vehicle-plan",
  "mw-world",
 ]
 
@@ -1655,6 +1656,7 @@ dependencies = [
  "mw-mod-drops",
  "mw-mod-economy",
  "mw-mod-endgame",
+ "mw-mod-endgame-site",
  "mw-mod-expedition",
  "mw-mod-farm",
  "mw-mod-fluidfield",
@@ -1678,6 +1680,7 @@ dependencies = [
  "mw-mod-worldext",
  "mw-runtime",
  "mw-vault",
+ "mw-vehicle-plan",
  "mw-world",
 ]
 
@@ -2052,6 +2055,10 @@ dependencies = [
  "mw-motion",
  "rapier3d",
 ]
+
+[[package]]
+name = "mw-vehicle-plan"
+version = "0.2.0"
 
 [[package]]
 name = "mw-village"

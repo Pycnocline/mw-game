@@ -4,8 +4,9 @@
 use super::Yard;
 use crate::game::VoxelGame;
 use crate::remote::RemoteCmd;
+use crate::survival::Survival;
 use glam::Vec3;
-use mw_fleet::{Controls, Playback, VehicleAsk, VehicleFrame};
+use mw_fleet::{Controls, Heading, Playback, VehicleAsk, VehicleFrame};
 use mw_player::FrameInput;
 use mw_space_store::{Space, SpaceKey};
 use mw_space_walk::Rider;
@@ -22,6 +23,7 @@ enum Op {
     Board,
     Leave,
     Park,
+    Deploy,
 }
 
 /// 联机才用到的那部分状态。
@@ -98,6 +100,7 @@ impl VoxelGame {
         &mut self,
         mut input: FrameInput,
         dt: f32,
+        survival: Option<&mut Survival<'_>>,
         notices: &mut Vec<String>,
     ) -> FrameInput {
         if self.dim.spaces.quiet() && !(input.use_pressed || input.attack_held) {
@@ -105,6 +108,7 @@ impl VoxelGame {
         }
         self.check_driver(&mut input);
         self.click_core(&mut input, notices);
+        self.use_kit(&mut input, survival, notices);
         if let Some(yard) = self.dim.spaces.yard.as_mut() {
             yard.online.levers = yard.take_levers(&mut input);
             yard.online.playback.show(&mut yard.fleet, dt);
@@ -117,6 +121,12 @@ impl VoxelGame {
 
     pub(super) fn ask_launch(&mut self, core: BlockPos) {
         self.ask_vehicle(Op::Launch, 0, [core.x, core.y, core.z]);
+    }
+
+    /// 放下手里的整车，扣不扣物品、放不放得下由服务端定。
+    pub(super) fn ask_deploy(&mut self, at: BlockPos, heading: Heading) {
+        let facing = u32::from(heading.code());
+        self.ask_vehicle(Op::Deploy, facing, [at.x, at.y, at.z]);
     }
 
     pub(super) fn ask_board(&mut self, key: SpaceKey) {

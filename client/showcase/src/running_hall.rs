@@ -44,7 +44,11 @@ pub struct Sample {
 }
 
 /// 全部样板厂房。
-pub const ALL: [&Sample; 2] = [&crate::chip_hall::SAMPLE, &crate::steel_hall::SAMPLE];
+pub const ALL: [&Sample; 3] = [
+    &crate::chip_hall::SAMPLE,
+    &crate::pack_hall::SAMPLE,
+    &crate::steel_hall::SAMPLE,
+];
 
 fn item(game: &VoxelGame, key: &str) -> Result<mw_items::ItemId, String> {
     game.items().id(key).ok_or(format!("缺少物品 {key}"))

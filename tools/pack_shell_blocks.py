@@ -50,7 +50,9 @@ def table(source, name):
 
 # `DECLARED_BY_MODULE` in `mw_content::shard_extra`: blocks whose handles the magic module declares, skipped.
 DRILL_KEYS = ("bulk_drill_t1", "bulk_drill_t2", "bulk_drill_t3",
-              "bulk_furnace_t1", "bulk_furnace_t2", "bulk_furnace_t3", "bulk_furnace_casing")
+              "bulk_furnace_t1", "bulk_furnace_t2", "bulk_furnace_t3", "bulk_furnace_casing",
+              "mill_stand", "mill_furnace", "mill_cooling", "mill_coiler",
+              "works_blast_furnace", "works_hot_stoves", "works_converter", "works_slab_caster", "works_coke_ovens")
 DECLARED_BY_MODULE = {"essence_pot", "infusion_pedestal_center", "infusion_pedestal_side"}
 
 

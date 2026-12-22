@@ -92,13 +92,15 @@ pub(super) fn decode_deltas(bytes: &[u8]) -> Result<Vec<Delta>, String> {
 pub(in crate::authority) type Cause<'a> = ((PlayerId, OpId, Digest), &'a [u8]);
 
 impl AuthorityState {
-    /// 载具已经改好，把它和对应的地形改动一起记进日志，再改地形。
+    /// 载具已经改好，把它和对应的地形改动一起记进日志，再改地形。`spent` 是同一条命令用掉的物品，
+    /// 记在同一条里，由调用方随后生效。
     ///
     /// 地形改动涉及的区块必须都已载入；走到这里还被拒收就是程序错了，报错停下，不留半边。
     pub(in crate::authority) fn commit_decks(
         &mut self,
         cause: Option<Cause<'_>>,
         edits: &ChunkEdits,
+        spent: Option<Part>,
     ) -> Result<()> {
         let deltas = self.decks.take_deltas();
         if deltas.is_empty() && edits.is_empty() {
@@ -113,6 +115,7 @@ impl AuthorityState {
             post: pre + 1,
             stage: encode_deltas(&deltas),
         }];
+        parts.extend(spent);
         if !edits.is_empty() {
             parts.push(self.world_part(TERRAIN_ID, (HOST_WRITER, rev + 1), &payload));
         }

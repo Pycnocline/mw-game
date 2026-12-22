@@ -1,7 +1,8 @@
 //! 载具上的箱子和熔炉：规则与地上的相同，只是触达距离按载具格子里的眼位核对。
 use super::bridge::{open_boxes, sync_box};
 use super::run::Done;
-use super::snapshot::{SpecTable, TerrainSnap, WorldWriter};
+use super::snapshot::{SpecTable, TerrainSnap};
+use super::writer::WorldWriter;
 use super::{Action, LOCAL_PLAYER};
 use crate::pockets::pocketed;
 use crate::production::{Frame, PlayState};

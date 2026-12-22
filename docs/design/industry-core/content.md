@@ -187,5 +187,20 @@
 | base:steel_converter_t3 | 转炉 | t3 | 厂房内设备，铁水吹氧炼成钢水 | circuits |
 | base:steel_strand_caster_t3 | 连铸机 | t3 | 厂房内设备，钢水连续浇成钢锭 | circuits |
 | base:steel_rolling_mill_t3 | 热轧机 | t3 | 厂房内设备，钢锭轧成钢板 | circuits |
+| base:crystal_puller_t5 | 单晶炉 | t5 | 厂房内设备，沙和氢气拉成硅晶锭 | circuits |
+| base:wafer_cleaner_t5 | 晶圆清洗台 | t5 | 厂房内设备，用蒸馏水洗净原片 | circuits |
+| base:wafer_implanter_t5 | 掺杂机 | t5 | 厂房内设备，往净片里打入杂质 | circuits |
+| base:film_coater_t5 | 镀膜机 | t5 | 厂房内设备，通氧给掺杂片长一层膜 | circuits |
+| base:wafer_etcher_t5 | 刻蚀机 | t5 | 厂房内设备，刻出电路并切成裸片 | circuits |
+| base:wafer_etcher_t6 | 刻蚀机 | t6 | 厂房内设备，刻出电路并切成裸片 | circuits |
+| base:wafer_etcher_t7 | 刻蚀机 | t7 | 厂房内设备，刻出电路并切成裸片 | circuits |
+| base:plant_terminal_pack | 封装厂终端 | — | 围合厂房的终端，洁净度达标就开工 | circuits |
+| base:frame_stamper_t5 | 冲框机 | t5 | 厂房内设备，铜板冲成引线框 | circuits |
+| base:die_bonder_t5 | 贴片机 | t5 | 厂房内设备，把裸片焊到引线框上 | circuits |
+| base:wire_bonder_t5 | 键合机 | t5 | 厂房内设备，用铜线连上裸片和引脚 | circuits |
+| base:mold_press_t5 | 塑封压机 | t5 | 厂房内设备，用石脑油和沙压出外壳 | circuits |
+| base:trim_tester_t5 | 切筋测试机 | t5 | 厂房内设备，切开引线框并逐枚测试 | circuits |
+| base:flip_bonder_t6 | 倒装机 | t6 | 厂房内设备，裸片翻面直接焊上，省去打线 | circuits |
+| base:stack_bonder_t7 | 叠层机 | t7 | 厂房内设备，两枚裸片叠成一枚成品 | circuits |
 
 > **已确认取舍**：本类清单中标“待拍板”的项，按 [内容清单已确认取舍](../confirmed-decisions.md) 处理。

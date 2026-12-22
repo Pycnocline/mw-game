@@ -17,25 +17,25 @@ fn every_listed_row_is_covered() {
         "industry",
         "industry-core",
         Counts {
-            rows: 229,
-            first: 130,
+            rows: 253,
+            first: 154,
             later: 63,
             skip: 3,
             refs: 33,
-            entries: 229,
+            entries: 253,
         },
     );
     let batches = files("industry");
     assert_eq!(
         batches.iter().map(|f| f.entries.len()).collect::<Vec<_>>(),
-        [99, 100, 30]
+        [99, 64, 90]
     );
     let mut totals = BTreeMap::new();
     for r in rows_of("industry-core") {
         *totals.entry(r.file).or_insert(0) += 1;
     }
-    assert_eq!(totals["content"], 97);
-    assert_eq!(totals["content-materials"], 111);
+    assert_eq!(totals["content"], 97 + 15);
+    assert_eq!(totals["content-materials"], 111 + 9);
     assert_eq!(totals["content-supplement"], 21);
 }
 
@@ -119,7 +119,8 @@ fn ids_match_listed_as() {
     assert_eq!(
         entries.iter().map(|e| e.ids.len()).sum::<usize>(),
         // 厂房化：去掉洁净室蓝图 1 个与控制器 4 个，加厂房方块 28 个；五代晶片和芯片 2 个不做。
-        656 + 31 + 17
+        // 芯片工序：再加 15 种设备与终端、11 种中间品与成品芯片。
+        656 + 31 + 17 + 15 + 11
     );
 }
 

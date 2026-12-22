@@ -1,14 +1,16 @@
-//! 载具的命令：出发、坐上驾驶位、离开、停车。驾驶时的按键走位置查询，见 `vehicle_query`。
+//! 载具的命令：出发、坐上驾驶位、离开、停车、放下整车。驾驶时的按键走位置查询，见 `vehicle_query`。
 //!
 //! 出发和停车只动玩家能改的区块；一格不许动就整辆不动。
 
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::decks::Land;
 use super::state::AuthorityState;
+use super::terrain::bulk::ChunkEdits;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, ensure, Context, Result};
 use mw_actions::reach::{block_reach, check_reach};
-use mw_fleet::{Fleet, SpaceKey};
+use mw_fleet::{Fleet, Heading, Kit, SpaceKey};
+use mw_mod_player::PlayerRead;
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{BlockId, BlockPos, BlockRegistry};
 use std::collections::BTreeSet;
@@ -75,6 +77,15 @@ fn apply(
             }
             Ok(receipt(st, feet.map(|v| v.floor() as i32)))
         }
+        4 => {
+            check_reach(eye, pos, block_reach() + 1.0).map_err(|_| anyhow!("太远了"))?;
+            let way = u8::try_from(id).ok().and_then(Heading::from_code);
+            let to = (
+                BlockPos::new(pos[0], pos[1], pos[2]),
+                way.context("bad heading")?,
+            );
+            deploy(st, who, to)
+        }
         _ => bail!("unknown vehicle command"),
     }
 }
@@ -128,6 +139,40 @@ fn launch(
     yard.seat(key, player, now);
     let receipt = receipt(st, [core.x, core.y, core.z]);
     st.commit_landed((who, &receipt.encode()), &world, &moved)?;
+    Ok(receipt)
+}
+
+/// 放下手里的整车。物品和新载具记在同一条日志里，崩溃重开后不会两样都有或都没有。
+fn deploy(
+    st: &mut AuthorityState,
+    who: (PlayerId, OpId, Digest),
+    (at, heading): (BlockPos, Heading),
+) -> Result<CommandReceipt> {
+    let player = who.0;
+    let snap = st.players.snap(player, st.player_position(player));
+    let core = snap.core(player.0).context("player missing")?;
+    let held = core.active().held().context("手里没有整车")?;
+    let item = snap.registry().get(held.item).key.clone();
+    let plan = mw_vehicle_plan::plan_of(&item).context("手里没有整车")?;
+    let blocks = st.physics_blocks()?;
+    let kit = Kit::of_plan(plan, &*blocks).context("服务器没有这种载具的部件")?;
+    let around: BTreeSet<_> = kit.footprint(at, heading).map(BlockPos::chunk).collect();
+    let mine = around.iter().all(|c| st.grants.may_edit(player, *c));
+    ensure!(mine, "这里不许改动");
+    let spent = super::exec_vehicle::stage_item(st, player, &item, false)?;
+    let world = st.piece_of_world(&around)?;
+    let free = |b| mw_world::fluid::replaceable(&*blocks, b) || blocks.is_liquid(b);
+    st.decks.ready(&st.block_names)?;
+    let (yard, spaces) = st.decks.parts().context("fleet missing")?;
+    yard.fleet
+        .deploy(&world, spaces, &yard.catalog, &kit, (at, heading), &free)?;
+    let receipt = receipt(st, [at.x, at.y, at.z]);
+    let part = spent.as_ref().and_then(|s| st.player_part(player, s));
+    st.commit_decks(Some((who, &receipt.encode())), &ChunkEdits::new(), part)?;
+    if let Some(stage) = spent {
+        let now = st.world.now_ms();
+        st.players.commit_stage(stage, now);
+    }
     Ok(receipt)
 }
 

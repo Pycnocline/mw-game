@@ -22,6 +22,12 @@ impl RigBook {
         })
     }
 
+    /// 名叫 `name` 的造型和它的编号，不管有没有方块用它。
+    pub fn find(&self, name: &str) -> Option<(u32, &Rig)> {
+        let at = self.rigs.keys().position(|n| n == name)?;
+        Some((at as u32, self.rigs.get(name)?))
+    }
+
     pub fn is_empty(&self) -> bool {
         self.blocks.is_empty()
     }
