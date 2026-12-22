@@ -119,7 +119,7 @@ impl ChunkStreamer {
     }
 
     pub(super) fn request_meshes(&mut self, out: &mut StreamUpdate) {
-        self.wanting_mesh.ensure_center(self.center);
+        self.wanting_mesh.ensure_center(self.focus());
         self.wanting_mesh.extend(self.world.take_dirty());
         self.interactive_dirty
             .retain(|p| self.wanting_mesh.contains(p));

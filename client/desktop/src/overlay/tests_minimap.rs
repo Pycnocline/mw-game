@@ -19,6 +19,7 @@ fn draw(o: &Overlay, ctx: &egui::Context, pos: Vec3) -> Option<Vec<u8>> {
         sprinting: false,
         speed: 0.,
         speed_scale: 1.,
+        cruise: None,
         loaded: 0,
         meshes: 0,
         notice: None,

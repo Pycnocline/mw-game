@@ -22,6 +22,7 @@ pub fn hud_info<'a>(
         sprinting: body.sprinting,
         speed: glam::Vec2::new(body.vel.x, body.vel.z).length(),
         speed_scale: game.speed_scale(),
+        cruise: game.cruise_view(),
         loaded: stats.loaded,
         meshes: stats.live_meshes,
         notice,

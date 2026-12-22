@@ -256,7 +256,9 @@ pub(crate) fn run(
                 }
             }
             while let Ok(pos) = req_rx.try_recv() {
-                if w.pending_chunks.len() < 256 && !w.pending_chunks.contains(&pos) {
+                if !w.pending_chunks.contains(&pos) {
+                    w.pending_chunks
+                        .drain(..w.pending_chunks.len().saturating_sub(255));
                     w.pending_chunks.push_back(pos);
                 }
             }

@@ -52,6 +52,7 @@ pub(super) fn canonical(a: Action) -> Option<KeyCode> {
         Action::BlueprintCopy => KeyCode::KeyG,
         Action::BlueprintPaste => KeyCode::KeyH,
         Action::ApplyRecipe => KeyCode::KeyJ,
+        Action::Dash => KeyCode::KeyX,
         Action::Attack | Action::Use | Action::PickBlock => return None,
     })
 }

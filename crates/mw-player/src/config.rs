@@ -1,5 +1,7 @@
 //! 全部手感参数。长度单位为方块，时间为秒。
 
+use crate::cruise::CruiseConfig;
+
 #[derive(Clone, Debug)]
 pub struct PlayerConfig {
     // 时钟
@@ -51,6 +53,8 @@ pub struct PlayerConfig {
     pub fly_accel: f32,
     pub fly_friction: f32,
     pub fly_vertical_accel: f32,
+    /// 自适应飞行与冲刺。
+    pub cruise: CruiseConfig,
     /// 两次按键算作“连按”的最长间隔，秒。双击空格开关飞行、双击前进键疾跑共用。
     pub double_tap_window: f32,
     // 交互
@@ -106,6 +110,7 @@ impl Default for PlayerConfig {
             fly_accel: 120.0,
             fly_friction: 200.0,
             fly_vertical_accel: 120.0,
+            cruise: CruiseConfig::default(),
             double_tap_window: 0.3,
             reach: 5.0,
             break_repeat_delay: 0.25,

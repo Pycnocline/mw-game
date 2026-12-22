@@ -68,6 +68,8 @@ pub struct ChunkStreamer {
     serial: u64,
     center: ChunkPos,
     facing: [f32; 2],
+    /// 快速移动时加载优先点相对中心的偏移（区块），见 [`Self::set_motion`]。
+    lead: [i32; 3],
     /// 上次检查网格步长时的中心区块。
     tiered_at: ChunkPos,
     /// 上次规划时的中心区块，和规划节流。
@@ -76,6 +78,7 @@ pub struct ChunkStreamer {
     lod_enabled: bool,
     load_offsets: Vec<[i32; 3]>,
     offsets_radii: (i32, i32),
+    offsets_lead: [i32; 3],
     load_cursor: usize,
     plan_gate: budget::PlanGate,
     timings: StreamTimings,
@@ -124,11 +127,13 @@ impl ChunkStreamer {
             serial: 0,
             center: ChunkPos::new(0, 0, 0),
             facing: [0.; 2],
+            lead: [0; 3],
             tiered_at: ChunkPos::new(i32::MIN, 0, 0),
             planned_at: ChunkPos::new(i32::MIN, 0, 0),
             lod_enabled,
             load_offsets,
             offsets_radii,
+            offsets_lead: [0; 3],
             load_cursor: 0,
             plan_gate: budget::PlanGate::default(),
             timings: StreamTimings::default(),
@@ -146,6 +151,11 @@ impl ChunkStreamer {
     /// 当前水平加载半径（区块）。
     pub fn view_radius(&self) -> i32 {
         self.cfg.radius_h
+    }
+
+    /// 水平与垂直加载半径（区块）。
+    pub fn view_radii(&self) -> (i32, i32) {
+        (self.cfg.radius_h, self.cfg.radius_v)
     }
 
     pub fn world(&self) -> &World {
@@ -283,4 +293,5 @@ mod light_jobs;
 mod mesh_jobs;
 mod mesh_queue;
 mod metrics;
+mod motion;
 mod report;

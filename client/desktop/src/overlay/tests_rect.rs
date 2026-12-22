@@ -15,6 +15,7 @@ fn draw_at(o: &Overlay, size: (f32, f32)) {
         sprinting: false,
         speed: 0.,
         speed_scale: 1.,
+        cruise: None,
         loaded: 0,
         meshes: 0,
         notice: Some("提示"),

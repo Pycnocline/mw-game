@@ -71,9 +71,14 @@ impl ChunkStreamer {
     /// 若加载半径发生变化，重建预排序偏移表；未变化时直接复用缓存。
     pub(super) fn refresh_load_offsets(&mut self) {
         let radii = (self.cfg.radius_h, self.cfg.radius_v);
-        if self.offsets_radii != radii {
+        if self.offsets_radii != radii || self.offsets_lead != self.lead {
             self.offsets_radii = radii;
+            self.offsets_lead = self.lead;
             self.load_offsets = ChunkLoader::sorted_offsets(radii.0, radii.1);
+            if self.lead != [0; 3] {
+                motion::sort_toward(&mut self.load_offsets, self.lead);
+            }
+            self.load_cursor = 0;
         }
     }
 

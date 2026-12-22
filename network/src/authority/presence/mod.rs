@@ -210,9 +210,14 @@ impl AuthorityState {
         };
         if input != p.last_input {
             let from = p.pose.feet;
+            let creative = self
+                .players
+                .state
+                .core(id.0)
+                .is_some_and(|c| c.mode == mw_mod_player::Mode::Creative);
             let budget = p
                 .budget
-                .consume(ms, from, proposed.feet)
+                .consume(ms, from, proposed.feet, creative)
                 .filter(|_| clear(self, ticket, from, proposed.feet))
                 .or_else(|| {
                     // 升降台穿层：不沿途查碰撞，只核对两端与落点。

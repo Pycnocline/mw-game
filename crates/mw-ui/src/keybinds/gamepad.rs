@@ -147,6 +147,7 @@ fn action_id(action: Action) -> String {
         Action::BlueprintCopy => "blueprint_copy",
         Action::BlueprintPaste => "blueprint_paste",
         Action::ApplyRecipe => "apply_recipe",
+        Action::Dash => "dash",
     };
     static_name.to_string()
 }

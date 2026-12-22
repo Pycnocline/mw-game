@@ -3,8 +3,9 @@
 use crate::body::{Body, StepReport};
 use crate::clock::FixedClock;
 use crate::config::PlayerConfig;
+use crate::cruise::{Cruise, Drive, Intent, Shape};
 use crate::hotbar::Hotbar;
-use crate::input::FrameInput;
+use crate::input::{FrameInput, MoveInput};
 use crate::interact::{right_click, RepeatTimer, UseAction};
 use crate::look::Look;
 use crate::mining::{Mining, MiningEvent};
@@ -44,6 +45,8 @@ pub struct Player {
     pub cfg: PlayerConfig,
     pub look: Look,
     pub body: Body,
+    /// 自适应飞行与冲刺。宿主设 `enabled`、冲刺键和档位。
+    pub cruise: Cruise,
     pub hotbar: Hotbar,
     clock: FixedClock,
     mining: Mining,
@@ -63,6 +66,7 @@ impl Player {
         Self {
             clock: FixedClock::new(cfg.tick_hz, cfg.max_steps_per_frame),
             look: Look::default(),
+            cruise: Cruise::default(),
             hotbar: Hotbar::default(),
             mining: Mining::default(),
             place: RepeatTimer::default(),
@@ -80,6 +84,7 @@ impl Player {
     /// 清空连按、疾跑锁定、连放计时、挖掘进度与右键锁存状态（用于失焦或打开面板时）。
     pub fn reset_input_state(&mut self) {
         self.jump_tap.reset();
+        self.cruise.reset();
         self.sprint.reset();
         self.place.reset();
         self.use_latch = None;
@@ -93,6 +98,8 @@ impl Player {
         self.body.apex_y = feet.y;
         self.prev_pos = feet;
         self.prev_eye = self.body.eye_height;
+        self.cruise.reset();
+        self.body.drive = Drive::default();
     }
 
     /// 坐到载具上（脚底位置、视点高度）或离开。坐着时身体跟着座位走，不受重力和移动输入影响；
@@ -146,6 +153,8 @@ impl Player {
             frame_dt,
             window,
         );
+
+        self.drive_flight(v, &movement, frame_dt);
 
         let steps = self.clock.advance(frame_dt);
         let mut report = StepReport::default();
@@ -221,5 +230,40 @@ impl Player {
             mining,
             action,
         }
+    }
+
+    /// 按本帧的周围情况决定飞行速度。冲刺键在允许飞行时顺带起飞。
+    fn drive_flight<V: VoxelView + ?Sized>(&mut self, v: &V, m: &MoveInput, dt: f32) {
+        if self.cruise.dashing() && self.body.can_fly {
+            self.body.flying = true;
+        }
+        if !(self.body.flying && self.body.can_fly) {
+            // 落地或停飞后从头加速；冲刺键状态留给宿主。
+            let held = self.cruise.dashing();
+            self.cruise.reset();
+            self.cruise.set_dash(held);
+            self.body.drive = Drive::default();
+            return;
+        }
+        let (s, c) = self.look.yaw.sin_cos();
+        let lift = f32::from(m.jump) - f32::from(m.sneak);
+        let wish =
+            Vec3::new(s, 0.0, -c) * m.forward + Vec3::new(c, 0.0, s) * m.right + Vec3::Y * lift;
+        let base = if m.sprint && !m.sneak {
+            self.cfg.fly_sprint_speed
+        } else {
+            self.cfg.fly_speed
+        };
+        let shape = Shape {
+            feet: self.body.pos,
+            radius: self.cfg.radius,
+            height: self.cfg.height,
+        };
+        let intent = Intent {
+            wish,
+            look: self.look.direction(),
+            base: base * self.cfg.speed_scale,
+        };
+        self.body.drive = self.cruise.plan(v, &self.cfg.cruise, shape, intent, dt);
     }
 }

@@ -1,6 +1,7 @@
 //! F5 视角和 F3 组合键的叠加界面测试。
 
 use super::tests::rig;
+use super::Overlay;
 use mw_player::ViewMode;
 use winit::keyboard::KeyCode as Key;
 
@@ -71,4 +72,15 @@ fn input_focus_follows_the_topmost_open_layer() {
     o.map.open = true;
     assert!(o.focus(false).owned_by("map"));
     assert!(o.focus(true).owned_by("ui"), "同层后登记的物品界面在上");
+}
+
+#[test]
+fn probe_panel_draws_hint_without_probe() {
+    let o = Overlay::new(None);
+    let ctx = egui::Context::default();
+    let _ = ctx.run_ui(Default::default(), |root| {
+        let ctx = root.ctx();
+        let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, "t".into()));
+        o.draw_probe(&p, ctx.content_rect());
+    });
 }

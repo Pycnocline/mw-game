@@ -145,6 +145,7 @@ pub(super) fn frame_with2(
         sprinting: true,
         speed: 10.,
         speed_scale: 2.,
+        cruise: None,
         loaded: 100,
         meshes: 50,
         notice: Some("背包已满"),
@@ -222,6 +223,7 @@ fn update_explores_the_map_and_right_click_adds_a_waypoint() {
         sprinting: false,
         speed: 0.,
         speed_scale: 1.,
+        cruise: None,
         loaded: 0,
         meshes: 0,
         notice: None,
@@ -285,15 +287,4 @@ fn keys_open_chat_and_swallow_escape() {
     assert!(o.probe_panel);
     o.key(K::F6, None, false, true);
     assert!(!o.probe_panel);
-}
-
-#[test]
-fn probe_panel_draws_hint_without_probe() {
-    let o = Overlay::new(None);
-    let ctx = egui::Context::default();
-    let _ = ctx.run_ui(Default::default(), |root| {
-        let ctx = root.ctx();
-        let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, "t".into()));
-        o.draw_probe(&p, ctx.content_rect());
-    });
 }

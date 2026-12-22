@@ -71,10 +71,12 @@ pub enum Action {
     BlueprintPaste,
     /// 把复制的配方套给选区里的机器，默认 J。
     ApplyRecipe,
+    /// 飞行时按住朝准星冲刺，默认 X。
+    Dash,
 }
 
 /// 动作、界面名称的 i18n 键和默认键。
-pub const ACTIONS: [(Action, &str, &str); 42] = [
+pub const ACTIONS: [(Action, &str, &str); 43] = [
     (Action::Forward, "key.action.forward", "KeyW"),
     (Action::Back, "key.action.back", "KeyS"),
     (Action::Left, "key.action.left", "KeyA"),
@@ -117,6 +119,7 @@ pub const ACTIONS: [(Action, &str, &str); 42] = [
     (Action::BlueprintCopy, "key.action.blueprint_copy", "KeyG"),
     (Action::BlueprintPaste, "key.action.blueprint_paste", "KeyH"),
     (Action::ApplyRecipe, "key.action.apply_recipe", "KeyJ"),
+    (Action::Dash, "key.action.dash", "KeyX"),
 ];
 
 /// 当前键位。

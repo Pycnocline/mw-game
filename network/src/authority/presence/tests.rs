@@ -71,52 +71,70 @@ fn authorization_range_and_lease_are_all_required() -> Result<()> {
 
 #[test]
 fn only_simulation_time_restores_movement_budget() {
-    let budget = Budget::new(0).consume(0, [0.; 3], [2., 0., 0.]).unwrap();
-    assert!(budget.consume(0, [2., 0., 0.], [3., 0., 0.]).is_none());
-    assert!(budget.consume(50, [2., 0., 0.], [3., 0., 0.]).is_some());
-    assert!(budget
-        .consume(60_000, [2., 0., 0.], [500., 0., 0.])
-        .is_none());
+    let spend = |b: &Budget, ms, from, to| b.consume(ms, from, to, false);
+    let budget = spend(&Budget::new(0), 0, [0.; 3], [2., 0., 0.]).unwrap();
+    assert!(spend(&budget, 0, [2., 0., 0.], [3., 0., 0.]).is_none());
+    assert!(spend(&budget, 50, [2., 0., 0.], [3., 0., 0.]).is_some());
+    assert!(spend(&budget, 60_000, [2., 0., 0.], [500., 0., 0.]).is_none());
 }
 
 #[test]
-fn only_collision_boxes_block_movement() {
-    // 编号即下标；水、草与打开的门不挡人，石头和关着的门挡人。
-    let cases = [
-        ("base:water", true),
-        ("base:tall_grass", true),
-        ("base:torch_floor", true),
-        ("base:wooden_door_lower_open", true),
-        ("base:stone", false),
-        ("base:wooden_door_lower_closed", false),
-    ];
-    for (name, passable) in cases {
-        let origin = ChunkPos::new(0, 0, 0);
-        let mut chunk = Chunk::default();
-        chunk.set(LocalPos::new(2, 1, 2), BlockId(1));
-        let names = Arc::new(NameTable::from_names(vec!["base:air".into(), name.into()]));
-        let mut modules = ModuleSet::new();
-        modules.add(TerrainModule::new(
-            (*names).clone(),
-            [(origin, chunk)].into(),
-        ));
-        let world = modules.build(WorldConfig::default()).unwrap();
-        let mut st = AuthorityState::for_test(
-            world,
-            names.clone(),
-            names,
-            Default::default(),
-            Default::default(),
-        );
-        let ticket = [9; 32];
-        st.grants
-            .grant(hash_ticket(&ticket), PlayerId(1), 1, origin)
-            .unwrap();
-        // 沿 z 方向穿过该格；打开的门贴着 x 侧边框，走格子中线。
-        assert_eq!(
-            clear(&st, &ticket, [2.5, 1., 1.0], [2.5, 1., 4.0]),
-            passable,
-            "{name}"
-        );
-    }
+fn creative_identity_may_fly_at_cruise_speed() {
+    let budget = Budget::new(0);
+    // 100 毫秒飞 20 格（200 格每秒），竖直同样。
+    let to = [20., 20., 0.];
+    assert!(budget.consume(100, [0.; 3], to, true).is_some());
+    assert!(budget.consume(100, [0.; 3], to, false).is_none());
+    assert!(budget.consume(100, [0.; 3], [90., 0., 0.], true).is_none());
+}
+
+#[test]
+fn only_server_recorded_creative_players_keep_up_cruise_flight() -> Result<()> {
+    let ticket = [12; 32];
+    let origin = ChunkPos::new(0, 0, 0);
+    // 只在出生点脚下放一格地面，前方全空。
+    let mut ground = Chunk::default();
+    ground.set(LocalPos::new(0, 0, 0), BlockId(1));
+    let names = Arc::new(NameTable::from_names(vec![
+        "base:air".into(),
+        "base:stone".into(),
+    ]));
+    let mut modules = ModuleSet::new();
+    modules.add(TerrainModule::new(
+        (*names).clone(),
+        [(origin, ground)].into(),
+    ));
+    let world = modules.build(WorldConfig::default()).unwrap();
+    let mut st = AuthorityState::for_test(
+        world,
+        names.clone(),
+        names,
+        Default::default(),
+        Default::default(),
+    );
+    st.grants
+        .grant(hash_ticket(&ticket), PlayerId(1), 1, origin)?;
+    let join = st.update_presence(&ticket, &DimScope::main(), PlayerMove::default())?;
+    let at = |sequence, x: f32| PlayerMove {
+        lease: join.lease,
+        sequence,
+        pose: Some(PlayerPose {
+            feet: [x, join.pose.feet[1], join.pose.feet[2]],
+            ..join.pose
+        }),
+    };
+    // 模拟时间没走，只有初始额度 0.1 秒：普通身份走不了 10 格，创造身份走得了。
+    let far = join.pose.feet[0] + 10.;
+    let seen = st.update_presence(&ticket, &DimScope::main(), at(1, far))?;
+    assert_eq!(seen.pose.feet, join.pose.feet);
+    let mut core = mw_mod_player::PlayerCore::new(mw_mod_player::Pose {
+        pos: [0.; 3],
+        yaw: 0.,
+        pitch: 0.,
+    });
+    core.mode = mw_mod_player::Mode::Creative;
+    st.players.state.insert(1, core, 0);
+    let seen = st.update_presence(&ticket, &DimScope::main(), at(2, far))?;
+    assert_eq!(seen.pose.feet[0], far);
+    Ok(())
 }

@@ -3,6 +3,11 @@ use super::AuthorityState;
 use crate::authority::{TerrainSnapshot, TERRAIN_ID};
 use mw_world::{Aabb, BlockPos, ChunkPos};
 
+/// 创造身份的飞行上限，略高于客户端自适应飞行的硬上限（200）。
+const CREATIVE_FLIGHT: f32 = 220.;
+/// 一次连续碰撞检查的最长线段；更长的拆开查，避免扫过整个大长方体。
+const SEGMENT: f32 = 8.;
+
 /// 分别限制水平、上升与下落速度。涵盖普通行走、疾跑、跳跃和飞行。
 #[derive(Clone, Copy)]
 pub(super) struct Budget {
@@ -18,13 +23,21 @@ impl Budget {
         }
     }
 
-    pub(super) fn consume(&self, ms: u64, from: [f32; 3], to: [f32; 3]) -> Option<Self> {
+    /// `creative` 取服务端记录的身份，不听客户端自报。
+    pub(super) fn consume(
+        &self,
+        ms: u64,
+        from: [f32; 3],
+        to: [f32; 3],
+        creative: bool,
+    ) -> Option<Self> {
         let elapsed = ms.saturating_sub(self.ms) as f32 * 0.001;
         let dy = to[1] - from[1];
+        let limit = |normal: f32| if creative { CREATIVE_FLIGHT } else { normal };
         let costs = [
-            (to[0] - from[0]).hypot(to[2] - from[2]) / 22.,
-            dy.max(0.) / 16.,
-            (-dy).max(0.) / 55.,
+            (to[0] - from[0]).hypot(to[2] - from[2]) / limit(22.),
+            dy.max(0.) / limit(16.),
+            (-dy).max(0.) / limit(55.),
         ];
         let mut credit = self.credit;
         for (available, used) in credit.iter_mut().zip(costs) {
@@ -54,6 +67,19 @@ pub(in crate::authority) fn clear(
     from: [f32; 3],
     to: [f32; 3],
 ) -> bool {
+    let longest = (0..3).fold(0f32, |m, i| m.max((to[i] - from[i]).abs()));
+    let parts = (longest / SEGMENT).ceil().max(1.) as u32;
+    let at = |k: u32| {
+        if k == parts {
+            to
+        } else {
+            std::array::from_fn(|i| from[i] + (to[i] - from[i]) * (k as f32 / parts as f32))
+        }
+    };
+    (0..parts).all(|k| clear_segment(st, ticket, at(k), at(k + 1)))
+}
+
+fn clear_segment(st: &AuthorityState, ticket: &[u8; 32], from: [f32; 3], to: [f32; 3]) -> bool {
     let Some((_, terrain)) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
         return false;
     };

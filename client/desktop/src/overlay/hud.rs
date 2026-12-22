@@ -10,14 +10,14 @@ use mw_ui::i18n::{tr, tr_args};
 pub struct HudInfo<'a> {
     pub pos: Vec3,
     pub biome: &'a str, // 脚下生态的中文名
-    /// 弧度，0 朝北，顺时针。
-    pub yaw: f32,
+    pub yaw: f32,       // 弧度，0 朝北，顺时针
     pub pitch: f32,
     pub creative: bool,
     pub flying: bool,
     pub sprinting: bool,
     pub speed: f32,
     pub speed_scale: f32,
+    pub cruise: Option<(f32, f32)>, // 自适应飞行：目标速度、档位
     pub loaded: usize,
     pub meshes: usize,
     pub notice: Option<&'a str>,

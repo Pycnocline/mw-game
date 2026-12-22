@@ -27,6 +27,15 @@ impl Overlay {
                 &[("scale", &info.speed_scale.to_string())],
             ));
         }
+        if let Some((speed, gear)) = info.cruise {
+            parts.push(tr_args(
+                "desk.hud.cruise",
+                &[
+                    ("speed", &format!("{speed:.0}")),
+                    ("gear", &gear.to_string()),
+                ],
+            ));
+        }
         let at = Pos2::new(screen.left() + 12., screen.bottom() - 12.);
         let color = if info.flying {
             Color32::from_rgb(150, 220, 255)

@@ -82,6 +82,29 @@ impl VoxelGame {
         true
     }
 
+    /// 自适应飞行的开关。联机生存身份要关掉，服务端按普通速度核对。
+    pub fn set_cruise(&mut self, on: bool) {
+        self.player.cruise.enabled = on;
+    }
+
+    /// 冲刺键是否按着。
+    pub fn set_dash(&mut self, held: bool) {
+        self.player.cruise.set_dash(held);
+    }
+
+    /// 滚轮换飞行档位，返回新倍率。
+    pub fn shift_fly_gear(&mut self, steps: i32) -> f32 {
+        self.player
+            .cruise
+            .shift_gear(&self.player.cfg.cruise, steps)
+    }
+
+    /// 自适应飞行中的目标速度与档位倍率；没在飞或没启用时为 `None`。
+    pub fn cruise_view(&self) -> Option<(f32, f32)> {
+        let c = &self.player.cruise;
+        (self.player.body.flying && c.enabled).then(|| (c.speed(), c.gear(&self.player.cfg.cruise)))
+    }
+
     /// 移动速度倍率，1 为默认。
     pub fn set_speed_scale(&mut self, k: f32) {
         self.player.cfg.speed_scale = k;

@@ -3,6 +3,7 @@
 use crate::body::{toward, toward_f, Body, StepReport};
 use crate::collide::{liquid_at, supported, sweep, Aabb};
 use crate::config::PlayerConfig;
+use crate::cruise::Drive;
 use crate::input::MoveInput;
 use crate::movement::move_horizontal;
 use crate::voxel::VoxelView;
@@ -34,18 +35,27 @@ impl Body {
         } else {
             c.fly_speed
         };
-        let top = top * c.speed_scale;
+        let boost = match self.drive {
+            Drive::Scale(k) => k,
+            Drive::Dash(_) => 1.0,
+        };
+        let top = top * c.speed_scale * boost;
         let h = Vec2::new(self.vel.x, self.vel.z);
+        // 加减速跟着当前速度放大，高速时刹车不会滑出几十格。
+        let gain = (self.vel.length().max(top) / c.fly_speed).max(1.0);
         let rate = if moving { c.fly_accel } else { c.fly_friction };
-        let h = toward(h, wish * top * amount, rate * dt);
+        let h = toward(h, wish * top * amount, rate * gain * dt);
         self.vel.x = h.x;
         self.vel.z = h.y;
 
         let lift = f32::from(i.jump) - f32::from(i.sneak);
-        let vy =
-            lift * c.fly_vertical_speed * c.speed_scale * if self.sprinting { 2.0 } else { 1.0 };
-        self.vel.y = toward_f(self.vel.y, vy, c.fly_vertical_accel * dt);
+        let sprint = if self.sprinting { 2.0 } else { 1.0 };
+        let vy = lift * c.fly_vertical_speed * c.speed_scale * sprint * boost;
+        self.vel.y = toward_f(self.vel.y, vy, c.fly_vertical_accel * gain * dt);
         self.jump_down = i.jump;
+        if let Drive::Dash(v) = self.drive {
+            self.vel = v;
+        }
 
         let dy = self.vel.y * dt;
         let ay = sweep(v, &self.aabb(c), 1, dy);

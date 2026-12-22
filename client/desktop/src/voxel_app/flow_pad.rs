@@ -116,7 +116,17 @@ impl Play {
         let forward = (axis(Key::KeyW, Key::KeyS) + pad.move_axis.1).clamp(-1.0, 1.0);
         let right = (axis(Key::KeyD, Key::KeyA) + pad.move_axis.0).clamp(-1.0, 1.0);
         let jump = active && (held(Key::Space) || pad.action_held(pad_binds, Action::Jump));
-        let raw_scroll = std::mem::take(&mut self.scroll);
+        let mut raw_scroll = std::mem::take(&mut self.scroll);
+        // 联机时只有服务端认的创造身份才能按高速飞，否则会被拉回。
+        let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
+        self.game.set_cruise(self.net.is_none() || creative);
+        let alive = !self.game.vitals_view().dead;
+        self.game.set_dash(active && alive && held(Key::KeyX));
+        // 飞行中按着疾跑键滚动滚轮是换飞行档位，不换快捷栏。
+        if active && raw_scroll != 0 && self.game.flying() && held(Key::ControlLeft) {
+            self.game.shift_fly_gear(-raw_scroll);
+            raw_scroll = 0;
+        }
         let raw_slot = self.slot.take();
         FrameInput {
             mouse_delta,
