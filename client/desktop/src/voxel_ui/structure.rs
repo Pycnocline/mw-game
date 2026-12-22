@@ -17,6 +17,11 @@ fn block_name(game: &VoxelGame, block: BlockId) -> String {
         .map_or_else(String::new, |d| d.name.clone())
 }
 
+/// 超过这么多格的巨构不画逐层图（画出来比屏幕高几百倍），只列缺得最多的几样。
+const DIAGRAM_LIMIT: usize = 4096;
+/// 巨构清单最多列几种方块。
+const HUGE_ROWS: usize = 10;
+
 /// 按高度分层；各层用同一个水平范围，上下对得齐。
 fn layers(cells: &[PlanCell], controller: BlockPos) -> Vec<Layer> {
     let xs = cells.iter().map(|c| c.pos.x);
@@ -69,6 +74,12 @@ impl VoxelUi {
             &[("n", &total.to_string())],
         )];
         let mut tones = vec![Tone::Blocked];
+        let huge = cells.len() > DIAGRAM_LIMIT;
+        let mut need: Vec<(String, u32)> = need.into_iter().collect();
+        if huge {
+            need.sort_by(|a, b| b.1.cmp(&a.1));
+            need.truncate(HUGE_ROWS);
+        }
         for (name, n) in &need {
             let n = n.to_string();
             let args = [("item", name.as_str()), ("n", n.as_str())];
@@ -80,13 +91,17 @@ impl VoxelUi {
             rows.push(tr_args("desk.vui.structure.wrong", &[("n", &n)]));
             tones.push(Tone::Waiting);
         }
-        rows.push(tr("desk.vui.structure.legend"));
-        tones.push(Tone::Quiet);
+        if !huge {
+            rows.push(tr("desk.vui.structure.legend"));
+            tones.push(Tone::Quiet);
+        }
         let name = title(game, pos);
         self.site_at = None;
         self.ui.ui.open_site(name, rows, Vec::new());
         self.ui.ui.mark_site_rows(tones);
-        self.ui.ui.show_site_layers(layers(&cells, pos));
+        if !huge {
+            self.ui.ui.show_site_layers(layers(&cells, pos));
+        }
         self.ui.notify(mw_ui::UiAction::Opened);
         true
     }

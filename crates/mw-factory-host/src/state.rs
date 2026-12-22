@@ -133,6 +133,7 @@ impl FactoryState {
         let blueprints = structure_blueprints(registry);
         let blueprints: Vec<&str> = blueprints.iter().map(String::as_str).collect();
         let mut structures = StructureSite::new(registry, &blueprints)?;
+        structures.add_star_forge(registry);
         let recalled = match &source {
             Source::Dir(dir) => structure_shapes::recall(&mut structures, dir),
             _ => Vec::new(),

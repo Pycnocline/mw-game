@@ -31,6 +31,7 @@ pub mod power_plants;
 pub mod resolver_blueprint;
 mod scan;
 pub mod smelter_blueprint;
+pub mod star_forge_blueprint;
 mod tracker;
 pub mod vault_blueprint;
 

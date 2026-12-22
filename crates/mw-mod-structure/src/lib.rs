@@ -10,6 +10,8 @@
 mod shard_adapter;
 mod site;
 mod system;
+pub use mw_structure::star_forge_blueprint::{star_forge_blueprint, STAR_FORGE_ID};
+pub use mw_structure::Slot;
 pub use mw_structure::{Facing, PlanCell, Shape};
 pub use site::{
     kiln_blueprint_json, kiln_bricks, smelter_blueprint, smelter_blueprint_parts, StructureSite,

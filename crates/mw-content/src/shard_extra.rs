@@ -86,10 +86,26 @@ pub fn register_extra_blocks(
         if reg.lookup(&b.id).is_some() {
             continue;
         }
-        let def: BlockDef = slots.solid(&b.id, TextureLayout::Cube)?;
+        let mut def: BlockDef = slots.solid(&b.id, TextureLayout::Cube)?;
+        if let Some((level, color)) = glow(&b.id) {
+            def.emission = level;
+            def.emission_color = color;
+        }
         ids.push(reg.register(def)?);
     }
     Ok(ids)
+}
+
+/// 装饰灯的亮度与光色。
+fn glow(id: &str) -> Option<(u8, [u8; 3])> {
+    Some(match id.strip_prefix("base:deco_")? {
+        "star_lamp" => (14, [255, 190, 90]),
+        "resolver_ring_lamp" => (14, [90, 220, 255]),
+        "crystal_lamp" => (14, [190, 120, 255]),
+        "catalyst_glow_conduit" => (14, [120, 255, 140]),
+        "star_forge_sun_model" => (15, [255, 240, 200]),
+        _ => return None,
+    })
 }
 
 /// 追加 `groups` 的物品与方块放置物品。`known` 是追加前已登记的物品表，同名的跳过。
