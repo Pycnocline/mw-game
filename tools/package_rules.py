@@ -79,6 +79,7 @@ TEST_ONLY = {
     "mw-ruins": {"serde_json"},
     "mw-sandbox": {"serde_json"},
     "mw-save": {"mw-worldgen"},
+    "mw-showcase": {"mw-trace-model"},
     "mw-space-mesh": {"egui", "mw-graphics"},
     "mw-stream": {"mw-worldgen"},
     "mw-structure": {"mw-content"},

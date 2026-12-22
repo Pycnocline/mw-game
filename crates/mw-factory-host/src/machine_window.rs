@@ -29,7 +29,8 @@ pub struct MachineWindow {
     pub rev: u64,
     /// 状态大类。
     pub state: WindowState,
-    /// 原因编码：停摆时 1 过压、2 档位不符、3 无供电、4 电量不足、5 端口限流、6 线路过载；
+    /// 原因编码：停摆时 1 过压、2 档位不符、3 无供电、4 电量不足、5 端口限流、6 线路过载、
+    /// 7 远程链路满、8 母线端站满、9 无供电而且挨着没带动它的水轮或风机；
     /// 闲置时 1 没有配方、2 档位太低、3 缺料、4 输出满、5 输出罐满、6 开关件停机、7 反应堆没有厂房，
     /// 发电设备另有 8 头顶被挡、9 没有风或日光、10 旁边没有流水、11 没有燃料、12 没有机器用电；0 为无。
     pub reason: u8,
@@ -170,7 +171,11 @@ impl FactoryState {
             None | Some(Diagnosis::NoRecipe) => (WindowState::Idle, 1, None, vec![]),
             Some(Diagnosis::Running) => (WindowState::Running, 0, None, vec![]),
             Some(Diagnosis::NoPower(w)) => {
-                let code = wait_code(w, |i| ind.link_kind(i));
+                let mut code = wait_code(w, |i| ind.link_kind(i));
+                // 挨着水轮或风机还没电：那架没在转，或者正带着别的机器。
+                if code == 3 && ind.shop.factory.cables.touches_source(pos) {
+                    code = 9;
+                }
                 (WindowState::Paused, code, None, vec![])
             }
             Some(Diagnosis::TierTooLow) => (WindowState::Idle, 2, None, vec![]),
