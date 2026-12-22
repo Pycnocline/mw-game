@@ -135,3 +135,27 @@ fn a_fifth_tier_casing_is_clad_in_titanium_under_nitrogen() {
     shop.advance(30_000).unwrap();
     assert_eq!(shop.read_machine(spot, |m| m.output.count(out)), Some(1));
 }
+
+#[test]
+fn a_sixth_tier_casing_is_sintered_with_tungsten_powder() {
+    let (mut shop, spot) = powered("base:foundry_controller_t3", 3);
+    let nitrogen = shop.fluid_id("nitrogen").unwrap();
+    let base = shop.items().id("casing_t5").unwrap().0;
+    let powder = shop.items().id("powder_tungsten").unwrap().0;
+    let out = shop.items().id("casing_t6").unwrap().0;
+    let want = shop
+        .recipes_at(spot)
+        .into_iter()
+        .find(|r| r.outputs.first().is_some_and(|o| o.0 == out))
+        .expect("机壳有烧结配方")
+        .id;
+    shop.set_recipe_choice(spot, Some(want)).unwrap();
+    shop.with_machine(spot, |m| {
+        m.tanks_in[0].write().unwrap().fill(nitrogen, 2000).unwrap();
+        ItemIo::insert(m, base, 1);
+        ItemIo::insert(m, powder, 8)
+    })
+    .unwrap();
+    shop.advance(60_000).unwrap();
+    assert_eq!(shop.read_machine(spot, |m| m.output.count(out)), Some(1));
+}

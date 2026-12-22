@@ -4,8 +4,10 @@ use crate::game::VoxelGame;
 use crate::pack::PackConfig;
 use mw_runtime::profile::WorldProfile;
 use mw_runtime::{Par, ThreadBudget, WorldWorkers};
+use mw_sandbox::opening::NEAR_ORES;
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
+use mw_worldgen::guarantee::{GuaranteePreset, NearOre};
 use mw_worldgen::{new_world_with, NewWorld, Palette, SpawnPreset, WorkDispatch};
 use std::path::PathBuf;
 
@@ -73,15 +75,29 @@ fn flat(seed: i64, palette: Palette) -> NewWorld {
 
 fn generate(seed: i64, palette: Palette, workers: &WorldWorkers) -> Result<NewWorld, String> {
     // 区块流还未启动，借用本局模拟池检查候选，按候选序号选取首个合格结果。
-    new_world_with(
-        seed,
-        palette,
-        &SpawnPreset::default(),
-        &Default::default(),
-        workers.budget().sim.min(workers.budget().chunks),
-        &Dispatch(workers.par()),
-    )
-    .map_err(|e| format!("找不到合适的出生点（试了 {} 个候选）", e.candidates))
+    let search = |near_ores| {
+        new_world_with(
+            seed,
+            palette.clone(),
+            &SpawnPreset::default(),
+            &GuaranteePreset {
+                near_ores,
+                ..GuaranteePreset::default()
+            },
+            workers.budget().sim.min(workers.budget().chunks),
+            &Dispatch(workers.par()),
+        )
+    };
+    let near = NEAR_ORES.map(|(block, radius)| NearOre {
+        block: block.to_owned(),
+        radius,
+    });
+    // 个别种子附近凑不齐这些矿：从表头起逐项放宽，最后只查平地、水和露头，不能因此开不了世界。
+    (1..=near.len())
+        .fold(search(near.to_vec()), |found, skip| {
+            found.or_else(|_| search(near[skip..].to_vec()))
+        })
+        .map_err(|e| format!("找不到合适的出生点（试了 {} 个候选）", e.candidates))
 }
 
 impl VoxelGame {

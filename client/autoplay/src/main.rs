@@ -8,6 +8,16 @@ use mw_stream::StreamConfig;
 use std::time::Instant;
 
 fn main() -> Result<(), String> {
+    let dir = std::env::temp_dir().join(format!("mw-autoplay-{}", std::process::id()));
+    if dir.exists() {
+        return Err(format!("临时存档目录已存在：{}", dir.display()));
+    }
+    let out = play(&dir);
+    let _ = std::fs::remove_dir_all(&dir);
+    out
+}
+
+fn play(dir: &std::path::Path) -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let value = |name: &str| {
         let at = args.iter().position(|a| a == name)?;
@@ -21,7 +31,7 @@ fn main() -> Result<(), String> {
         radius_v: 3,
         ..StreamConfig::default()
     };
-    let mut bot = Bot::spawn(seed, cfg)?;
+    let mut bot = Bot::spawn(dir, seed, cfg)?;
     if let Some(item) = value("--plan") {
         plan(&bot, &item, 0);
         return Ok(());

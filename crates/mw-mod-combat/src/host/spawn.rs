@@ -29,6 +29,15 @@ pub struct SpawnPlan {
     pub residency: Residency,
 }
 
+/// 开局安稳期：世界时间到 `until_ms` 之前，远程怪按 `archer_percent` 出。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Calm {
+    /// 安稳期结束的游戏时刻（毫秒）；0 表示没有安稳期。
+    pub until_ms: u64,
+    /// 安稳期里刷怪出远程怪的百分比。
+    pub archer_percent: u32,
+}
+
 /// 按旧骰序判精英并选词缀：`[序号, 1]` 判是否精英，`[序号, 2..4]` 选词缀。
 pub fn roll_elite(seed: u64, spawn_idx: u64, dist_blocks: u32) -> Option<Elite> {
     let roll = judge(seed, &[spawn_idx, 1]);
@@ -83,7 +92,12 @@ pub(super) fn plan(
     }
     let dist = ((i64::from(feet[0]).pow(2) + i64::from(feet[2]).pow(2)) as f64).sqrt() as u32;
     // 种类单独用一个骰位，不动旧骰序里的方向与精英判定。
-    let kind = if judge(seed, &[idx, 20]) % 100 < ARCHER_SPAWN_PERCENT {
+    let archers = if now_ms < host.calm.until_ms {
+        host.calm.archer_percent
+    } else {
+        ARCHER_SPAWN_PERCENT
+    };
+    let kind = if judge(seed, &[idx, 20]) % 100 < archers {
         MOB_ARCHER_KIND
     } else if judge(seed, &[idx, 21]) % 100 < SHOCKER_SPAWN_PERCENT {
         MOB_SHOCKER_KIND
@@ -113,6 +127,11 @@ pub(super) fn plan(
 }
 
 impl CombatHost {
+    /// 设置开局安稳期。只影响之后刷出的种类，不动刷怪的骰序。
+    pub fn set_calm(&mut self, calm: Calm) {
+        self.calm = calm;
+    }
+
     /// 见 [`plan`]：选出本次刷怪，没有则 `None`。
     pub fn plan_spawn(
         &self,

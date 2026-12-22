@@ -1,5 +1,5 @@
 //! 培养站点每种物料独立计量；预留空间不允许被手动输入占用。
-use super::Rules;
+use super::{supply::PIPED, Rules};
 use mw_culture::{LabIo, VatIo};
 use mw_genome::Space;
 use std::collections::BTreeMap;
@@ -24,7 +24,8 @@ impl Inventory {
             return Err("数量应为正".into());
         }
         if add {
-            if !r.input(key) || self.have(key).saturating_add(n) > 1_000_000 {
+            if !r.input(key) || self.stock.get(key).map_or(0, |&v| v).saturating_add(n) > 1_000_000
+            {
                 return Err("未知耗材或超出输入仓容量".into());
             }
             self.credit(key.into(), n);
@@ -72,10 +73,13 @@ impl VatIo for Inventory {
         self
     }
     fn have(&self, k: &str) -> u32 {
+        if k == PIPED {
+            return 1_000_000;
+        }
         self.stock.get(k).copied().unwrap_or(0)
     }
     fn take(&mut self, k: &str, n: u32) -> bool {
-        self.debit(k, n)
+        k == PIPED || self.debit(k, n)
     }
 }
 impl LabIo for Inventory {

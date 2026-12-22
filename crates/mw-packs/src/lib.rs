@@ -30,6 +30,8 @@ mod farm;
 mod gate;
 #[cfg(feature = "husbandry")]
 mod husbandry;
+#[cfg(feature = "husbandry")]
+pub use mw_mod_husbandry::{HusbandrySnapshot as ApiaryView, APIARY_SITES_ID};
 mod intent;
 #[cfg(feature = "logistics")]
 mod logistics;
@@ -58,6 +60,8 @@ pub use intent::{base_material_items, translate_intent, MAX_INTENT_FIELD};
 pub use logistics::{register_drawer_blocks, register_frequency_chest};
 #[cfg(feature = "machine")]
 pub use machine::register_machine_bodies;
+#[cfg(feature = "culture")]
+pub use mw_mod_culture::{CultureView, CULTURE_ID as LAB_ID};
 /// 被动农区机器要看周围方块，宿主用这些登记世界读取。
 #[cfg(feature = "farm")]
 pub use mw_mod_farm::{

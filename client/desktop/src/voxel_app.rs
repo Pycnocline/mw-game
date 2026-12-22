@@ -16,6 +16,7 @@ mod debug_hud;
 mod events;
 mod flow;
 mod flow_pad;
+mod framegen;
 mod gamepad;
 mod input;
 mod keymap_file;
@@ -227,7 +228,7 @@ impl Play {
         {
             crate::probe::draw_times(self.gpu.draw_times());
             #[cfg(feature = "lab")]
-            crate::lab::frame(&mut self.vui.ui.ui, &self.gpu);
+            crate::lab::frame(&mut self.vui.ui.ui);
             crate::probe::frame();
         }
         for action in self.vui.take_actions() {

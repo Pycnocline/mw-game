@@ -39,5 +39,5 @@ pub use hound::{Feed, HoundBark, HoundOutput};
 pub use mw_combat::tools_hostile_fauna_later::{Bark, Compass, HOUND_MIN_STAGE};
 pub use save::{is_current_layout, validate, version_of};
 pub use sites::{site_of, Settled, SiteKind, MAX_CATCH_UP_STEPS};
-pub use spawn::{roll_elite, SpawnPlan};
+pub use spawn::{roll_elite, Calm, SpawnPlan};
 pub use steps::mob_steps;

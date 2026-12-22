@@ -13,6 +13,9 @@ use mw_world::environment::EnvironmentView;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, Registry, World};
 use std::collections::BTreeSet;
 
+// 画面按这个步长补间，两边必须相同。
+const _: () = assert!(MOB_STEP_MS == crate::actor_glide::STEP_MS);
+
 /// 单机只有一名玩家，玩家键恒为 0。
 const PLAYER_KEY: u64 = 0;
 

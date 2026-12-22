@@ -26,7 +26,7 @@ pub(super) const DEATH_WRITER: u64 = crate::authority::writers::DEATH;
 
 /// 掉落域的堆数上限与单堆件数，与 `mw-drops` 的默认参数一致；超过的种类留在身上。
 pub(super) const DROP_CAP: usize = 512;
-const PILE: u32 = 64;
+pub(super) const PILE: u32 = 64;
 
 /// 玩家主背包与收纳包里的全部物品，按物品键合并。
 pub(super) fn belongings(st: &AuthorityState, player: PlayerId) -> BTreeMap<ResKey, u32> {

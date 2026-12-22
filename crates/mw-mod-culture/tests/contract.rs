@@ -103,7 +103,8 @@ fn vat_and_sample_then_inject() {
     assert_eq!(snap(&w).bank, (1, 38));
     assert_eq!(snap(&w).colony, 160);
     assert_eq!(snap(&w).stock["ethanol"], 2);
-    assert_eq!(snap(&w).stock["water"], 20);
+    // 水走管路，手动存进去的 40 份不被消耗。
+    assert_eq!(snap(&w).stock["water"], 40);
     assert!(!snap(&w).stock.contains_key("fluid_extract"));
     let before = w.digest();
     let target = bee("shade", "work70");
@@ -116,7 +117,7 @@ fn vat_and_sample_then_inject() {
         &format!("inject 0 0 0 {target} work work100")
     ));
     assert!(snap(&w).lab_stall.is_some());
-    assert!(run(&mut w, 9, "stock 0 0 0 carrier 60"));
+    assert!(run(&mut w, 9, "stock 0 0 0 culture_medium 60"));
     w.advance(60000).unwrap();
     assert_eq!(snap(&w).genomes[0].genes[1].first, 1);
 }

@@ -19,6 +19,8 @@ pub const P: u64 = 7;
 pub const DOOR: [i32; 3] = [2, 1, 1];
 /// 触达内的床。
 pub const BED: [i32; 3] = [1, 1, 2];
+/// 触达内的篝火。
+pub const FIRE: [i32; 3] = [0, 1, 3];
 /// 远在触达之外的木门。
 pub const FAR_DOOR: [i32; 3] = [14, 1, 1];
 
@@ -26,12 +28,13 @@ fn id_of(blocks: &Registry, name: &str) -> BlockId {
     mw_world::BlockRegistry::lookup(blocks, name).expect("registered")
 }
 
-/// 建分代存档：y=0 一层石头地，`DOOR`、`FAR_DOOR` 各一扇关着的门，`BED` 一张床。
+/// 建分代存档：y=0 一层石头地，`DOOR`、`FAR_DOOR` 各一扇关着的门，`BED` 一张床，`FIRE` 一堆篝火。
 pub fn make_save(dir: &Path) -> Result<Registry> {
     let mut blocks = Registry::new();
     blocks.register(BlockDef::solid("base:stone", 1)).unwrap();
     register_door_blocks(&mut blocks).map_err(|e| anyhow!(e))?;
     mw_sandbox::bed::register_bed_block(&mut blocks).map_err(|e| anyhow!(e))?;
+    mw_sandbox::campfire::register_campfire_blocks(&mut blocks).map_err(|e| anyhow!(e))?;
     let meta = WorldMeta {
         spawn: Some([0, 0, 0]),
         records: [("items.names".into(), "base:copper_ore,base:iron_ore".into())].into(),
@@ -53,6 +56,7 @@ pub fn make_save(dir: &Path) -> Result<Registry> {
         put([door[0], door[1] + 1, door[2]], WOODEN_DOOR_UPPER_CLOSED);
     }
     put(BED, BED_BLOCK);
+    put(FIRE, mw_sandbox::campfire::CAMPFIRE);
     store.begin_batch();
     store.put(ChunkPos::new(0, 0, 0), &chunk);
     let mut modules = ModuleSet::new();

@@ -154,3 +154,33 @@ fn melee_does_not_reach_players_on_another_level() {
     let out = host.step_ai(2_000, 0, &[(1, mob)], &player(35_000), &g);
     assert!(out.hits.is_empty() && out.frozen.is_empty());
 }
+
+/// 安稳期里几乎不出远程怪，过后恢复平常的比例；落点和序号不受影响。
+#[test]
+fn calm_opening_thins_out_archers_until_it_ends() {
+    let archers = |calm: Option<Calm>| {
+        let mut host = CombatHost::new(7);
+        if let Some(calm) = calm {
+            host.set_calm(calm);
+        }
+        let mut seen = Vec::new();
+        for i in 1..=200 {
+            let now = i * SPAWN_INTERVAL_MS;
+            let plan = host
+                .plan_spawn(now, 0, [0.5, 5.0, 0.5], &Flat { light: 0 })
+                .unwrap();
+            seen.push((plan.feet, plan.kind == MOB_ARCHER_KIND));
+            host.finish_spawn(&plan, None, now);
+        }
+        seen
+    };
+    let usual = archers(None);
+    let calm = archers(Some(Calm {
+        until_ms: 101 * SPAWN_INTERVAL_MS,
+        archer_percent: 0,
+    }));
+    assert!(calm[..100].iter().all(|(_, archer)| !archer));
+    assert!(usual[..100].iter().any(|(_, archer)| *archer));
+    assert_eq!(calm[100..], usual[100..]);
+    assert!(calm.iter().zip(&usual).all(|(a, b)| a.0 == b.0));
+}

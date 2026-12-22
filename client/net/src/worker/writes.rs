@@ -206,7 +206,8 @@ impl Worker {
                 | AuthorityCommand::Throw { .. }
                 | AuthorityCommand::Palette { .. }
                 | AuthorityCommand::Intent { .. }
-        ) {
+        ) || cmd.in_craft()
+        {
             return;
         }
         // 先给主线程标记等待核对。只有后续的完整场景能取代预测，不能用地形修订和场景修订交叉比较。

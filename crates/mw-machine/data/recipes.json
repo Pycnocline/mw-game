@@ -1387,6 +1387,41 @@
    },
    "time_ms": 3000,
    "energy": 60
+  },
+  {
+   "id": "conveyor",
+   "station": "workbench",
+   "shape": [
+    "PPP",
+    "ISI"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "P": "plank",
+    "S": "drive_shaft"
+   },
+   "output": {
+    "item": "conveyor",
+    "count": 6
+   }
+  },
+  {
+   "id": "robot_arm",
+   "station": "workbench",
+   "shape": [
+    "IIL",
+    " S ",
+    "III"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "L": "linkage",
+    "S": "drive_shaft"
+   },
+   "output": {
+    "item": "robot_arm",
+    "count": 1
+   }
   }
  ]
 }

@@ -157,6 +157,7 @@ fn the_inline_filter_takes_rule_cards_like_a_filter_pipe() {
     let choice = mw_ui::ListChoice {
         rows: vec![Vec::new()],
         rules: vec![Some(rule.clone())],
+        code: None,
     };
     vui.apply_lists(&mut g, choice);
     assert_eq!(
@@ -169,6 +170,7 @@ fn the_inline_filter_takes_rule_cards_like_a_filter_pipe() {
     let choice = mw_ui::ListChoice {
         rows: vec![vec![coal]],
         rules: vec![None],
+        code: None,
     };
     vui.apply_lists(&mut g, choice);
     assert_eq!(g.pipe_config(at), ["inline:allow:coal"]);
@@ -196,6 +198,7 @@ fn a_push_cover_can_filter_by_rule_cards() {
     let choice = mw_ui::ListChoice {
         rows: vec![Vec::new()],
         rules: vec![Some(rule.clone())],
+        code: None,
     };
     vui.apply_lists(&mut g, choice);
     let want = format!("cover:2:push:push:1:rule={rule}");

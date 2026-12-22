@@ -13,14 +13,13 @@ use crate::packs::combat_sites;
 use mw_combat::tools_hostile_fauna_later::HOUND_MIN_STAGE;
 use mw_items::{Catalog, DataError, ItemRegistry};
 use mw_mod_combat::host::{
-    is_current_layout, mob_steps, validate, weapon_damage, CombatHost, Feed, Strike, MOB_STEP_MS,
+    is_current_layout, mob_steps, validate, weapon_damage, Calm, CombatHost, Feed, Strike,
+    MOB_STEP_MS,
 };
 use mw_runtime::local::Interval;
 use mw_runtime::{ActorPose, StateStore};
+use mw_sandbox::opening::{CALM_ARCHER_PERCENT, CALM_MS};
 use mw_world::{BlockPos, World, WorldEvent};
-
-// 画面按这个步长补间，两边必须相同。
-const _: () = assert!(MOB_STEP_MS == crate::actor_glide::STEP_MS);
 
 /// 构建一个默认的战斗玩法包实例。
 pub fn combat_pack() -> Box<dyn GameplayPack> {
@@ -66,10 +65,12 @@ impl CombatPack {
             };
             self.host = Some(host);
             // 单机没有进度系统给阶段，工作犬从一开始就会出现（待接进度后改读真实阶段）。
-            self.host
-                .as_mut()
-                .expect("just installed")
-                .set_stage(HOUND_MIN_STAGE);
+            let host = self.host.as_mut().expect("just installed");
+            host.set_stage(HOUND_MIN_STAGE);
+            host.set_calm(Calm {
+                until_ms: CALM_MS,
+                archer_percent: CALM_ARCHER_PERCENT,
+            });
         }
         self.host.as_mut().expect("just installed")
     }

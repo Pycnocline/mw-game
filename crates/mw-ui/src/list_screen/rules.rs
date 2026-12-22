@@ -3,6 +3,7 @@
 //! 只改界面里的草稿；点“确定”写回那一行，名单页点“应用”时随 [`super::ListChoice`] 送出。
 //! 值为空的卡片不算数，一张有效卡片都没有时等于删除规则，免得把管线整个关掉。
 
+mod code;
 mod draw;
 
 use super::ListScreen;
@@ -83,7 +84,7 @@ struct Layout {
     add: Rect,
     preview_y: f32,
     candidates: Vec<Rect>,
-    buttons: [Rect; 3],
+    buttons: [Rect; 4],
 }
 
 impl ListScreen {
@@ -148,8 +149,6 @@ impl ListScreen {
             crate::widgets::grid_rects(x, preview_y + 18.0 + step + 6.0, super::COLS, cand_rows);
         candidates.truncate(self.candidates.len());
         let by = panel.bottom() - PAD - 26.0;
-        let third = (inner - 2.0 * PAD) / 3.0;
-        let button = |n: f32| Rect::new(x + n * (third + PAD), by, third, 26.0);
         Layout {
             panel,
             mode: Rect::new(x, top, inner / 2.0 - 2.0, 22.0),
@@ -158,11 +157,12 @@ impl ListScreen {
             add: Rect::new(x, add_y, inner, 22.0),
             preview_y,
             candidates,
-            buttons: [button(0.0), button(1.0), button(2.0)],
+            buttons: self.editor_buttons(x, by, inner),
         }
     }
 
-    pub(super) fn editor_event(&mut self, ev: &UiEvent) {
+    /// 返回值是要转去代码编辑的行。
+    pub(super) fn editor_event(&mut self, ev: &UiEvent) -> Option<usize> {
         match *ev {
             UiEvent::Move { x, y } => self.pointer = (x, y),
             UiEvent::Key(Key::Escape) => self.editor = None,
@@ -172,9 +172,10 @@ impl ListScreen {
             UiEvent::Press {
                 button: Button::Left,
                 ..
-            } => self.editor_click(),
+            } => return self.editor_click(),
             _ => {}
         }
+        None
     }
 
     fn focused(&mut self) -> Option<&mut Cond> {
@@ -220,29 +221,32 @@ impl ListScreen {
         self.rows[editor.row].rule = text;
     }
 
-    fn editor_click(&mut self) {
-        let Some(editor) = &self.editor else { return };
+    fn editor_click(&mut self) -> Option<usize> {
+        let editor = self.editor.as_ref()?;
         let layout = self.layout(editor);
         let (x, y) = self.pointer;
         let row = editor.row;
-        let [ok, remove, back] = layout.buttons;
+        let [ok, code, remove, back] = layout.buttons;
         if ok.contains(x, y) {
-            return self.confirm_rule();
+            self.confirm_rule();
+            return None;
+        }
+        if code.contains(x, y) {
+            self.editor = None;
+            return Some(row);
         }
         if remove.contains(x, y) {
             self.rows[row].rule = None;
             self.editor = None;
-            return;
+            return None;
         }
         if back.contains(x, y) {
             self.editor = None;
-            return;
+            return None;
         }
         let picked = layout.candidates.iter().position(|r| r.contains(x, y));
         let picked = picked.and_then(|i| self.keys.get(i).cloned());
-        let Some(editor) = self.editor.as_mut() else {
-            return;
-        };
+        let editor = self.editor.as_mut()?;
         if let Some(key) = picked {
             // 点物品：填进正在等物品的“指定物品”卡片。
             if let Some(card) = editor.focus.and_then(|i| editor.rule.cards.get_mut(i)) {
@@ -250,7 +254,7 @@ impl ListScreen {
                     *v = key;
                 }
             }
-            return;
+            return None;
         }
         let rule = &mut editor.rule;
         if layout.mode.contains(x, y) {
@@ -289,5 +293,6 @@ impl ListScreen {
                 break;
             }
         }
+        None
     }
 }

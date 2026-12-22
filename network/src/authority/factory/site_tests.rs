@@ -3,6 +3,7 @@
 use super::domain_tests::{plan, registry};
 use super::*;
 use crate::authority::pack_wire;
+use mw_save::ChunkStore as _;
 use mw_world::{BlockDef, BlockRegistry, Chunk, AIR};
 
 const TERMINAL: BlockPos = BlockPos::new(3, 1, 1);
@@ -208,4 +209,66 @@ fn a_station_tray_can_be_taken_from_and_seeds_put_in() {
     assert!(!keys(&host).iter().any(|k| k == "unbank"));
     run(&mut host, Kind::Insert, "seed_wheat");
     assert!(keys(&host).iter().any(|k| k == "unbank"));
+}
+
+#[test]
+fn an_apiary_keeps_its_bees_and_combs_across_a_server_restart() {
+    use mw_save::DirStore;
+    let mut reg = registry();
+    let block = reg.lookup("base:apiary_wood").unwrap_or_else(|| {
+        reg.register(BlockDef::solid("base:apiary_wood", 0))
+            .unwrap()
+    });
+    let (items, recipes) = pack_wire::build(&plan()).unwrap();
+    let mut chunk = Chunk::filled(AIR);
+    chunk.set(TERMINAL.local(), block);
+    let snap = TerrainSnapshot {
+        placements: 0,
+        log: Default::default(),
+        chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
+    };
+    let revs = BTreeMap::from([([0, 0, 0], 1)]);
+    let at = mw_runtime::BlockPos::new(TERMINAL.x, TERMINAL.y, TERMINAL.z);
+    let view = |host: &mut FactoryHost| {
+        let sites = host.state_mut().sites.as_ref().expect("站点宿主已装配");
+        let all = sites
+            .snapshot::<mw_mod_husbandry::ApiarySnapshot>()
+            .expect("蜂场快照");
+        let v = all.get(&at).expect("蜂箱");
+        let (outputs, offspring, free) = (v.outputs.clone(), v.offspring.len(), v.free);
+        // 蜂巢每次推进后搬进出货盘，盘里与蜂箱里都要过得了重启。
+        let tray = host.state_mut().site_tray(TERMINAL);
+        (tray, outputs, offspring, free)
+    };
+
+    let dir = tempfile::tempdir().unwrap();
+    let mut store = DirStore::create(dir.path(), &reg, Default::default()).unwrap();
+    let mut host =
+        FactoryHost::open(&reg, items, &recipes, 1, Some(&mut store), 0).expect("factory");
+    host.step(&snap, &revs, 0).unwrap();
+    host.state_mut()
+        .sites
+        .as_mut()
+        .unwrap()
+        .command(
+            mw_mod_husbandry::APIARY_SITES_ID,
+            "queen",
+            TERMINAL,
+            "field field",
+        )
+        .unwrap();
+    host.step(&snap, &revs, 340_000).unwrap();
+    let before = view(&mut host);
+    assert!(!before.0.is_empty() && before.2 > 0, "{before:?}");
+    store.begin_batch();
+    host.save(&mut store).unwrap();
+    store.flush().unwrap();
+    drop((host, store));
+
+    let mut store = DirStore::open(dir.path(), &reg).unwrap();
+    let (items, recipes) = pack_wire::build(&plan()).unwrap();
+    let mut host =
+        FactoryHost::open(&reg, items, &recipes, 1, Some(&mut store), 340_000).expect("factory");
+    host.step(&snap, &revs, 340_000).unwrap();
+    assert_eq!(view(&mut host), before);
 }

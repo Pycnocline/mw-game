@@ -4,10 +4,8 @@
 //! `--lab-import 世界目录` 把一个现有世界复制进实验版。这些开关和性能测试在游戏里的实验页也能点。
 
 pub mod bench;
-mod frame_feed;
 mod radiance_feed;
 
-pub use frame_feed::line as frame_line;
 pub use radiance_feed::busy;
 
 use mw_graphics::Renderer;
@@ -137,11 +135,6 @@ pub fn apply(gpu: &mut Renderer, game: &VoxelGame) {
     }
     crate::far_view::force(s.session.active(mw_horizon::ID));
     crate::far_view::sync(gpu, game);
-    let id = mw_lab_framegen::ID;
-    if let Err(why) = frame_feed::apply(s.session.active(id), gpu) {
-        eprintln!("插帧用不了：{why}");
-        s.session.fail(id, why);
-    }
     drop(s);
     crate::voxel_view::fit_fog(gpu, game.view_distance());
 }
@@ -185,16 +178,8 @@ pub fn toggle(row: usize, on: bool, gpu: &mut Renderer, game: &VoxelGame) {
 }
 
 /// 每画一帧调用一次。
-pub fn frame(ui: &mut Ui, gpu: &Renderer) {
+pub fn frame(ui: &mut Ui) {
     if let Some(Ok(mut s)) = STATE.get().map(Mutex::lock) {
-        if let Some(why) = gpu.frame_generation_problem() {
-            let id = mw_lab_framegen::ID;
-            if s.session.failure(id).is_none() {
-                eprintln!("插帧中途停了：{why}");
-                s.session.fail(id, why);
-                s.listed = false;
-            }
-        }
         if !s.listed {
             s.listed = true;
             drop(s);

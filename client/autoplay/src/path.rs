@@ -73,6 +73,9 @@ impl Map<'_> {
                     Cell::Never
                 };
             }
+            if !def.solid && reg.submerged_in(id).is_some() {
+                return Cell::Water;
+            }
             if !def.solid {
                 return if def.name.contains("fire") {
                     Cell::Never
@@ -248,7 +251,8 @@ impl Bot {
             next.clear();
             map.steps(p, &mut next);
             for (s, c) in &next {
-                let (q, g) = (key(s.to), g + c);
+                let sore = self.sore.get(&[s.to.x, s.to.y, s.to.z]).copied();
+                let (q, g) = (key(s.to), g + c + 6.0 * sore.unwrap_or(0) as f32);
                 if s.fill.is_none() && map.undermined(&best, k, s.to) {
                     continue;
                 }

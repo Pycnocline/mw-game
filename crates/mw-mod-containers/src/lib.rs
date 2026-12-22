@@ -55,7 +55,7 @@ pub use furnace_save::FURNACES_VERSION;
 pub use furnace_sim::step_furnace;
 pub use intent::{Dir, Intent, Kind, Plan};
 pub use save::VERSION;
-pub use stage::{ContainersStage, Slot, Write};
+pub use stage::{ContainersStage, Move, Slot, Write};
 pub use state::{commit, Containers};
 pub use supply::{supply_stage, supply_stock, supply_take};
 pub use view::ContainersRead;

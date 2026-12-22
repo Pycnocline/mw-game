@@ -33,7 +33,7 @@ impl VoxelGame {
     pub fn chest_at(&mut self, pos: BlockPos) -> Option<SharedChest> {
         if let Some(life) = &self.remote_life {
             let (at, block, shared) = life.chest.as_ref()?;
-            return (*at == pos && self.block(pos) == Some(*block)).then(|| shared.clone());
+            return (*at == pos && self.window_block(pos) == Some(*block)).then(|| shared.clone());
         }
         if !self.allowed(pos) {
             return None;
