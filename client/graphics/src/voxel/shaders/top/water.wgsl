@@ -30,7 +30,7 @@ const FINEST = 0.0004;
 const TAPS_WAVE = 8;
 const STEPS = 40;
 // 夜里眼睛适应了暗处，月光的碎光全按真亮度画会连成一片白，收到这么多，才看得出一粒一粒。
-const MOON_GLINT = 0.045;
+const MOON_GLINT = 0.04;
 
 struct Slope {
     at: vec2<f32>,
