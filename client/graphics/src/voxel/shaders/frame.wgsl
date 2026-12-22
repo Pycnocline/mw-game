@@ -19,6 +19,9 @@ struct Globals {
     inv_eye_proj: mat4x4<f32>,
     held: vec4<f32>,        // xyz 手里亮着的东西在哪里，w 亮度 0..1
     origin: vec4<i32>,      // xz 渲染原点，单位 4096 格：世界位置 = origin * 4096 + p
+    // 镜头旁边的载具占的范围，里面没有云：世界到以它正中为原点的坐标，和半边长，w 为 0 时没有。
+    cabin: mat4x4<f32>,
+    cabin_half: vec4<f32>,
 }
 @group(0) @binding(0) var<uniform> g: Globals;
 

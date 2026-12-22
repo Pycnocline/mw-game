@@ -111,6 +111,9 @@ struct Globals {
     held: [f32; 4],
     /// x、z：渲染原点，以 4096 格为单位，见 [`crate::origin`]。
     origin: [i32; 4],
+    /// 镜头旁边的载具，见 [`spaces::Spaces::cabin`]；半边长的 w 为 0 时没有。
+    cabin: [f32; 16],
+    cabin_half: [f32; 4],
 }
 
 pub struct VoxelRenderer {

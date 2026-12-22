@@ -201,7 +201,7 @@ impl VoxelRenderer {
         let mut pass = begin(encoder, color, LoadOp::Load);
         pass.set_pipeline(&air.cover);
         pass.set_bind_group(0, &self.groups[0], &[]);
-        pass.set_bind_group(1, &geometry.group, &[]);
+        pass.set_bind_group(1, fresh.as_ref().unwrap_or(&geometry.group), &[]);
         pass.set_bind_group(2, &geometry.air.group, &[]);
         pass.set_bind_group(3, &shadow.group, &[]);
         pass.draw(0..3, 0..1);

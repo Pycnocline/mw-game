@@ -59,6 +59,7 @@ impl VoxelRenderer {
                         shadow_matrix(e, s, radius, size)
                     });
         }
+        let cabin = self.spaces.cabin();
         let globals = Globals {
             view_proj: view.raster.to_cols_array(),
             inv_view_proj: view.raster.inverse().to_cols_array(),
@@ -90,6 +91,8 @@ impl VoxelRenderer {
             origin: [self.origin.units()[0], 0, self.origin.units()[1], 0],
             eye_proj: view.eye_proj.to_cols_array(),
             inv_eye_proj: view.eye_proj.inverse().to_cols_array(),
+            cabin: cabin.map_or(Mat4::IDENTITY, |c| c.0).to_cols_array(),
+            cabin_half: cabin.map_or([0.; 4], |c| c.1.extend(1.).to_array()),
         };
         self.globals_now = globals;
         queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&globals));

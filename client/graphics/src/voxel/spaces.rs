@@ -27,6 +27,9 @@ pub use shadow::ShadowPace;
 /// 新格子的缓冲先按这么多个区块备，小载具不必占一大块。
 const FIRST_CHUNKS: u64 = 16;
 
+/// 外接球半径超过它的格子不当载具，格。
+const LARGEST_CABIN: f32 = 64.;
+
 /// 摆放在原点缓冲那一组里的绑定编号，着色器里写死同一个数。
 pub(super) const PLACE_BINDING: u32 = 7;
 
@@ -238,6 +241,20 @@ impl Spaces {
         order.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
         self.order.clear();
         self.order.extend(order.into_iter().map(|(_, id)| id));
+    }
+
+    /// 离镜头最近的载具占的范围，它里面没有云：世界到以范围正中为原点的格子坐标，和半边长。
+    /// 大环和整座会动的建筑太大，里面本来就该有云，不算。
+    pub fn cabin(&self) -> Option<(Mat4, Vec3)> {
+        let small = |s: &&Space| {
+            s.ring.is_none() && s.bounds().is_some_and(|b| b.radius() <= LARGEST_CABIN)
+        };
+        let spaces = self.order.iter().rev().filter_map(|id| self.all.get(id));
+        let space = spaces.filter(|s| s.place.is_some()).find(small)?;
+        let (place, bounds) = (space.place?, space.bounds()?);
+        let to_centre = Mat4::from_translation(-bounds.centre());
+        let half = (bounds.max - bounds.min) * 0.5;
+        Some((to_centre * place.matrix().inverse(), half))
     }
 
     /// 看得见的格子，由远到近。
