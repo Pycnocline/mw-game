@@ -14,12 +14,12 @@ const FUEL: Cell = [23, 1, 9];
 const BITUMEN: Cell = [23, 1, 11];
 const TERMINAL: Cell = [2, 1, 1];
 
-/// 炼化厂房，在炼钢厂房东边、封装厂房南边。
+/// 炼化厂房，在电池厂房东边。
 pub const SAMPLE: Sample = Sample {
     id: "refinery-hall",
     name: "炼化厂房",
     title: "炼化厂房，原油进，轻油、燃料油、沥青和塑料出，多余的轻气上火炬",
-    origin: BlockPos::new(560, 64, 130),
+    origin: BlockPos::new(600, 64, 130),
     last: [20, 8, 12],
     shell,
     parts: &[
@@ -84,7 +84,7 @@ pub const SAMPLE: Sample = Sample {
     product: (PLASTIC, "plate_plastic"),
     terminal: TERMINAL,
     warm_ms: 120_000,
-    views: "inside 564 4 141 62 -8 11\noutside 570 7 160 0 -10 17\ncorner 550 9 152 48 -20 10\n",
+    views: "inside 604 4 141 62 -8 11\noutside 610 7 160 0 -10 17\ncorner 590 9 152 48 -20 10\n",
 };
 
 /// 灰色波形钢墙配钢柱和桁架，南面一条玻璃带，屋顶上两排防爆排风扇。

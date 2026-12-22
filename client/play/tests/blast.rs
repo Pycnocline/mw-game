@@ -260,7 +260,7 @@ fn a_crater_beside_deep_water_fills_up() {
 fn a_detonation_is_reported_once_for_the_sound() {
     let mut g = open(None);
     let at = [8, FLAT_SURFACE as i32 + 1, 8];
-    let charge = id(&g, "base:charge");
+    let charge = id(&g, "base:tnt");
     g.set_block(BlockPos::new(at[0], at[1], at[2]), charge);
     assert_eq!(g.booms_after(0).1, []);
     assert_eq!(g.ignite_charges(&[at], 100), 1);
@@ -277,7 +277,7 @@ fn a_detonation_is_reported_once_for_the_sound() {
 #[test]
 fn a_remote_update_that_removes_lit_charges_counts_as_a_blast() {
     let mut g = open(None);
-    let (lit, pos) = (id(&g, "base:charge_lit"), ChunkPos::new(0, 40, 0));
+    let (lit, pos) = (id(&g, "base:tnt_lit"), ChunkPos::new(0, 40, 0));
     let mut chunk = Chunk::filled(AIR);
     g.apply_remote_chunk(pos, chunk.clone());
     chunk.set(LocalPos { x: 1, y: 2, z: 3 }, lit);
