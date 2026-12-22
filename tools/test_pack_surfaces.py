@@ -77,7 +77,7 @@ class Surfaces(unittest.TestCase):
 
     def test_common_blocks_have_texture_to_touch(self):
         for found in (CLASSIC, MODERN):
-            for name, depth in (("deco_stone_brick", 36), ("rubble", 36), ("planks", 20), ("log_side", 20)):  # joints deep enough to cast a shadow
+            for name, depth in (("deco_stone_brick", 36), ("rubble", 36), ("planks", 12), ("log_side", 8)):  # joints deep enough to cast a shadow; wood keeps to fine seams, deeper ones turn into black slots by lamplight
                 self.assertLess(found[name].getchannel("A").getextrema()[0], 255 - depth, name)
             for name in ("planks", "log_side"):  # but wood does not fall apart into splinters
                 self.assertGreater(found[name].getchannel("A").getextrema()[0], 255 - 60, name)
@@ -93,8 +93,8 @@ class Surfaces(unittest.TestCase):
 
     def test_joints_are_where_they_are_drawn(self):
         for found in (CLASSIC, MODERN):
-            for name in ("ruin_brick", "ruin_brick_cracked", "chest_front", "kitchen_floor"):
-                sunk = 1 - share(found[name], "A", 225)
+            for name, level in (("ruin_brick", 225), ("ruin_brick_cracked", 225), ("chest_front", 230), ("kitchen_floor", 225)):
+                sunk = 1 - share(found[name], "A", level)
                 self.assertTrue(0.08 < sunk < 0.5, (name, sunk))
 
     def test_no_tile_sits_in_a_pit(self):

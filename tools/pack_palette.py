@@ -26,6 +26,7 @@ RAMPS = {
     "water": ramp("#1c3f70", "#25568c", "#3070a6", "#4a8fbd", "#74b4d6"),
     "bark": ramp("#2c2224", "#3f2e2c", "#563c33", "#6e4e3d", "#88664d"),
     "wood": ramp("#5a3a2e", "#7a5239", "#9a6d45", "#b98a56", "#d3a76d"),
+    "coral": ramp("#8a2a30", "#c0403e", "#e65c50", "#f27c6a", "#ffa892"),
     "steel": ramp("#2d3345", "#434b60", "#5d667e", "#7d879f", "#a2abc0"),
     "amber": ramp("#7a3a12", "#b5601a", "#e08a22", "#f5b53c", "#ffe08a"),
     "teal": ramp("#12474f", "#1b6a70", "#25908f", "#3fb5ab", "#7ddcc8"),
@@ -116,6 +117,13 @@ def leaning(color, v, reach=0.09):
 def pick(colors, v, shift=0):
     i = int(max(0.0, min(0.9999, v)) * len(colors)) + shift
     return colors[max(0, min(len(colors) - 1, i))]
+
+
+def blend(colors, v):
+    """Like `pick`, but between two tones: soft materials without hard steps from pixel to pixel."""
+    at = max(0.0, min(1.0, v)) * (len(colors) - 1)
+    i = min(int(at), len(colors) - 2)
+    return tuple(round(a + (b - a) * (at - i)) for a, b in zip(colors[i], colors[i + 1]))
 
 
 def even_wood(colors):

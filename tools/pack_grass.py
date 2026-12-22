@@ -21,7 +21,7 @@ COVER = {
     "fresh": GRASS["blossom"],
     "deep": muted(ramp("#304a2e", "#406038", "#547842", "#6c9050", "#8cac66"), 0.8),
     "lush": GRASS["rain"],
-    "straw": ramp("#77602e", "#94793a", "#b0944a", "#ccb062", "#e4ce86"),
+    "straw": ramp("#767040", "#949050", "#b2ac66", "#ccc680", "#e4dea0"),
 }
 # Which family covers a ground block, and how much of it (0 to 1).
 GROUNDS = {
@@ -35,7 +35,8 @@ GROUNDS = {
 # Families with their own two-block grass; the others show the plant's own sheet.
 HIGH = ("fresh", "deep", "straw")
 # Plants that stand two blocks high: sheet name and tint.
-TALL = {"tall_grass": ("tall_sward", "grass"), "lavender": ("lavender_sward", None)}
+TALL = {"tall_grass": ("tall_sward", "grass"), "lavender": ("lavender_sward", None), "bloom_pink": ("coral_sward", None)}
+HEIGHTS = {"lavender": 1.3, "bloom_pink": 1.45}  # blocks, for plants with their own colors
 
 
 def _blade(img, x, base, tall, lean, wide, colors, unit, shade=0.0):
@@ -93,24 +94,24 @@ def tall_grass(size, colors):
     return img
 
 
-def lavender(size):
-    """Violet spikes above a low green tuft."""
+def spikes(size, buds, count=9, full=1.5):
+    """Flower spikes above a low green tuft; `full` is how far a spike bulges, in units."""
     img = Image.new("RGBA", (size * 2, size * 2), (0, 0, 0, 0))
-    unit, violet, green = SPAN / img.size[0], RAMPS["violet"], COVER["deep"]
-    for i in range(9):
-        x = 5 + i * 2.75 + (h(i, 0, 927) - 0.5) * 2
+    unit, green = SPAN / img.size[0], COVER["deep"]
+    for i in range(count):
+        x = 5 + i * 22 / (count - 1) + (h(i, 0, 927) - 0.5) * 2
         top, lean = 2 + h(i, 1, 927) * 10, (h(i, 2, 927) - 0.5) * 3
         _blade(img, x, SPAN, SPAN - top - 3, lean, 1.0, green, unit)
         length = 9 + h(i, 3, 927) * 3
         for j in range(int(length / unit)):
             t = j * unit / length  # 0 at the tip
             y = int(top / unit) + j
-            half = 0.6 + 1.5 * math.sin(min(1, t * 1.25 + 0.12) * math.pi) * (1 if (j * unit) % 3 < 2 else 0.55)
+            half = 0.6 + full * math.sin(min(1, t * 1.25 + 0.12) * math.pi) * (1 if (j * unit) % 3 < 2 else 0.55)
             cx = x + lean * ((SPAN - top - j * unit) / (SPAN - top)) ** 2
             for col in range(math.floor((cx - half) / unit + 0.5), math.floor((cx + half) / unit + 0.5)):
                 if 0 <= col < img.size[0] and y < img.size[1]:
                     v = 4 - t * 2.6 + (h(col, y, 929) - 0.5) * 1.4 - (0.5 if (col + 0.5) * unit > cx else 0)
-                    img.putpixel((col, y), violet[max(1, min(4, round(v)))])
+                    img.putpixel((col, y), buds[max(1, min(4, round(v)))])
     for i in range(22):
         x = 4 + i * 1.12
         _blade(img, x, SPAN, 5 + 8 * h(i, 5, 927), (h(i, 6, 927) - 0.5) * 3, 1 + (i % 2), green, unit, h(i, 7, 927) - 0.5)
@@ -121,7 +122,8 @@ def grass_card_tiles(size):
     out = {f"{name}_sward": cover_sheet(size, colors, 901 + i * 5) for i, (name, colors) in enumerate(COVER.items())}
     out[TALL["tall_grass"][0]] = tall_grass(size, COVER["meadow"])
     out |= {f"tall_{name}_sward": tall_grass(size, COVER[name]) for name in HIGH}
-    out[TALL["lavender"][0]] = lavender(size)
+    out[TALL["lavender"][0]] = spikes(size, RAMPS["violet"])
+    out[TALL["bloom_pink"][0]] = spikes(size, RAMPS["coral"], 7, 2.3)
     return out
 
 
@@ -135,4 +137,4 @@ def add_cover(blocks):
             look["high"] = {"texture": f"tall_{family}_sward"}
         blocks[name]["cover"] = look
     for name, (sheet, tint) in TALL.items():
-        blocks[name]["tall"] = {"texture": sheet, **({"tint": tint, "suits_ground": True} if tint else {"height": 1.3})}
+        blocks[name]["tall"] = {"texture": sheet, **({"tint": tint, "suits_ground": True} if tint else {"height": HEIGHTS[name]})}

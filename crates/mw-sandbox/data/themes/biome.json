@@ -100,10 +100,10 @@
   },
   {
    "key": "bloom_pink",
-   "name": "粉花",
+   "name": "珊瑚穗",
    "category": "block",
    "max_stack": 64,
-   "color": 14444696
+   "color": 15369314
   },
   {
    "key": "leaf_vine",

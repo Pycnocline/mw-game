@@ -16,7 +16,7 @@ def by_size(coarse, fine):
 
 ROCK, CLOTH, GLASS = rock(32, 44), grain(16, 16, 3), flat(240)
 BRICK = jointed(60, 56, lift=12, vary=50, fiber=1)
-WOOD = jointed(26, 60, lift=8, vary=26, groove=6, fiber=5)
+WOOD = jointed(15, 60, lift=3, vary=16, fiber=5)
 NO_MAP = re.compile(r"water|lava|tag_icon_\d+|rig_(cyan|ember|fire|gauge|hot|lamp_[a-z]+|light|puff|screen|smoke|spark)")  # drawn by the water and lava passes, an overlay of the plate below, or lit by the rig itself
 RULES = [(re.compile(p), kind) for p, kind in (
     (r"rig_(brass|bright|bronze|coil(_across)?|copper|steel|steel_rivet|thread)", flat(150, metal=255)),
@@ -86,7 +86,8 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"deco_crystal_block|vault_(crystal|prism)_[a-z]+|specialty_red_crystal", grain(24, 225, 3)),
     # plants
     (r"leaves(_[a-z_]+)?|petals(_more)?_clump", grain(56, 84)),
-    (r"log(_[a-z]+)?_side|harmony_wood_log_side|cactus_side", grain(24, 28, 3)),
+    (r"log_birch_side|cactus_side", grain(24, 28, 3)),
+    (r"log(_[a-z]+)?_side|harmony_wood_log_side", grain(30, 28, 3)),  # soft bark: most of this depth is lost to its low contrast
     (r"log(_[a-z]+)?_top|harmony_wood_log_end|cactus_top", grain(30, 52, 3)),
     (r"wild_hive(_[a-z]+)?_(front|side)", grain(40, 90)),
     (r"glow_fern|spore_bulb|specialty_deep_glow_lichen|specialty_far_slag_bloom", glowing(60)),

@@ -77,6 +77,9 @@ class PackTests(unittest.TestCase):
         data = ROOT / "crates"
         paths = sorted((data / "mw-sandbox" / "data" / "themes").glob("*.json"))
         self.assertTrue(paths)
+        drawn = {item["key"] for item in gen_default_pack.registered_items()}
+        for path in paths:  # the generator reads these tables too, or the modern pack loses their icons
+            self.assertLessEqual({item["key"] for item in json.loads(path.read_text(encoding="utf-8"))["items"]}, drawn, path.name)
         paths += [data / "mw-content" / "data" / "region_items.json", data / "mw-machine" / "data" / "items.json",
                   data / "mw-vault" / "data" / "vault_items.json"]
         for path in paths:

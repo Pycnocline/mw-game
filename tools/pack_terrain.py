@@ -4,7 +4,7 @@ import math
 
 from PIL import Image
 
-from pack_palette import RAMPS, TILE, centered, even_wood, fbm, h, leaning, new_tile, noise_tile, pick, vnoise, vnoise_f
+from pack_palette import RAMPS, TILE, blend, centered, even_wood, fbm, h, leaning, new_tile, noise_tile, pick, vnoise, vnoise_f
 
 WARM_SPECK = (176, 138, 102, 255)
 PEBBLE = (127, 114, 118, 255)
@@ -112,12 +112,12 @@ BARK_RIBS = (0.55, 0.75, 0.6, 0.12, 0.5, 0.7, 0.62, 0.2)  # brightness across on
 
 
 def bark(colors, seed):
-    """Upright ribs with dark grooves; some ribs shift sideways so they do not run ruler-straight."""
+    """Upright ribs with soft grooves; some ribs shift sideways so they do not run ruler-straight."""
     colors = even_wood(colors)
 
     def color(x, y):
         rib = BARK_RIBS[(x + (1 if vnoise(x, y, seed + 1, 4) > 0.6 else 0)) % 8]
-        return pick(colors, rib + centered(h(x, y // 3, seed), 0.3))
+        return blend(colors, 0.3 + rib * 0.6 + centered(h(x, y // 5, seed), 0.14))
     return _tile(color)
 
 
@@ -143,13 +143,14 @@ def log_top():
 
 
 def plank_color(colors, x, y, seed):
-    """Four boards per tile, each with its own tone, one butt joint and a lit upper edge."""
+    """Four long boards per tile with fine seams and faint grain. Only one board has a butt joint: with
+    one in each, a wall or roof looked like courses of short bricks."""
     colors = even_wood(colors)
     row = y // 4
-    if y % 4 == 3 or x == int(h(row, 0, seed) * TILE):
-        return pick(colors, 0.12)
-    v = 0.5 + centered(h(row, 2, seed), 0.18) + (0.12 if y % 4 == 0 else 0)
-    return pick(colors, v + centered(h((x + row * 5) // 3, y, seed + 1), 0.26))
+    if y % 4 == 3 or (row == 1 and x == int(h(row, 0, seed) * TILE)):
+        return blend(colors, 0.2)
+    v = 0.52 + centered(h(row, 2, seed), 0.12) + (0.06 if y % 4 == 0 else 0)
+    return blend(colors, v + centered(h((x + row * 5) % TILE // 8, y, seed + 1), 0.12))
 
 
 def boards(colors, seed):

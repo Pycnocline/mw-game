@@ -16,14 +16,13 @@ from pack_palette import RAMPS, h
 LEAF, VINE, FROST, TEAL = RAMPS["herb"], RAMPS["vine"], RAMPS["frost"], RAMPS["teal"]
 BARK, WOOD, SAND = RAMPS["bark"], RAMPS["wood"], RAMPS["sand"]
 EMBER = [(74, 20, 24, 255), (138, 42, 40, 255), (200, 72, 60, 255), (240, 122, 90, 255), (255, 200, 168, 255)]
-PINK = [(122, 40, 82, 255), (176, 64, 116, 255), (220, 104, 152, 255), (244, 156, 190, 255), (255, 212, 228, 255)]
 _GOLD, _WHITE = RAMPS["amber"], RAMPS["snow"]
 UNDER_PETALS = 1.75  # painted heads stay a little smaller than the petals set around them, see pack_petals
 # Flowers with one blossom on a stem: petal ramp, center color, seed.
 BLOOMS = {
     "bloom_gold": (_GOLD, _GOLD[4], 520), "bloom_blue": (RAMPS["water"], _WHITE[4], 521), "bloom_white": (_WHITE, _GOLD[3], 522),
     "bloom_violet": (RAMPS["violet"], _GOLD[4], 523), "bog_flower": (RAMPS["violet"], _WHITE[4], 527),
-    "bloom_red": (EMBER, _GOLD[4], 528), "bloom_pink": (PINK, _GOLD[4], 529),
+    "bloom_red": (EMBER, _GOLD[4], 528),
 }
 
 
@@ -253,15 +252,14 @@ def cactus_flower(size):
     return c.image()
 
 
-def lavender(size):
-    """Three spikes of small violet buds on thin stems."""
+def spikes(size, buds, wide=1.0):
+    """Three spikes of small buds on thin stems."""
     c = Cutout(size)
-    violet = RAMPS["violet"]
     for x, top, lean in ((4, 4, -0.5), (8, 1.5, 0.2), (12, 5, 0.6)):
         stem(c, x, top + 3, lean)
         for i in range(5):
             y = top + i * 1.5
-            ellipse(c, x + (i % 2 - 0.5) * 1.4, y, 1.3, 1.1, violet[4 if i < 2 else 3 if i < 4 else 2])
+            ellipse(c, x + (i % 2 - 0.5) * 1.4, y, 1.3 * wide, 1.1, buds[4 if i < 2 else 3 if i < 4 else 2])
     return c.image()
 
 
@@ -296,5 +294,5 @@ def plant_tiles(size):
         "snow_tuft": snow_tuft(size), "ice_bloom": ice_bloom(size, ice),
         "reed": reed(size), "cattail": cattail(size), "spore_bulb": spore_bulb(size), "dry_bush": dry_bush(size), "thorn_shrub": dry_bush(size, 506, True),
         "dry_tuft": grass_tuft(size, SAND, 508), "cactus_flower": cactus_flower(size),
-        "lavender": lavender(size), "leaf_vine": leaf_vine(size), "sea_grass": sea_grass(size),
+        "lavender": spikes(size, RAMPS["violet"]), "bloom_pink": spikes(size, RAMPS["coral"], 1.1), "leaf_vine": leaf_vine(size), "sea_grass": sea_grass(size),
     }

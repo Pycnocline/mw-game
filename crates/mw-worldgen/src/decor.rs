@@ -124,6 +124,7 @@ impl Flora {
                 | DryTuft
                 | Shrub
                 | Lavender
+                | BloomPink
                 | Vine
                 | Seagrass
         )

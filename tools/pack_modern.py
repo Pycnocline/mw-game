@@ -126,7 +126,7 @@ def fringe(size, t):
 def bark(size, t):
     def f(x, y):
         k = int(x) % 8
-        return mix(t[2], t[0], 0.4) if k == 7 else mix(t[2], t[4], 0.5) if k == 0 else mix(t[2], t[1], 0.5 * _patch(x, y, 51))
+        return mix(t[2], t[0], 0.28) if k == 7 else mix(t[2], t[4], 0.25) if k == 0 else mix(t[2], t[1], 0.5 * _patch(x, y, 51))
     return _tile(size, f)
 
 
@@ -142,9 +142,9 @@ def boards(size, t):
 
     def f(x, y):
         r = int(y) // 8
-        if int(y) % 8 == 7 or int(x) == (10, 26, 4, 20)[r]:
-            return mix(shade[r], t[0], 0.6)
-        return mix(shade[r], (255, 250, 240), 0.28) if int(y) % 8 == 0 else shade[r]
+        if int(y) % 8 == 7 or (r == 1 and int(x) == 26):
+            return mix(shade[r], t[0], 0.4)
+        return mix(shade[r], (255, 250, 240), 0.14) if int(y) % 8 == 0 else shade[r]
     return _tile(size, f)
 
 

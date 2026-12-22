@@ -12,14 +12,14 @@ GRASS = {
     "rain": ramp("#14502a", "#1c6a32", "#27843a", "#38a044", "#56bc54"),
     "grove": ramp("#4a6a2e", "#628438", "#7c9e44", "#98b854", "#b6d06a"),
     "birch": ramp("#3a6a40", "#4e864e", "#66a25e", "#82bc72", "#a2d48a"),
-    "golden": ramp("#6a5a24", "#86742c", "#a29038", "#beac48", "#d8c662"),
+    "golden": ramp("#646030", "#807c3c", "#9c984c", "#b8b460", "#d2ce7c"),
 }
 GRASS = {name: muted(colors) for name, colors in GRASS.items()}
 # Fallen leaves and petals scattered on some tops: color list and density.
 LITTER = {
     "lavender": (RAMPS["violet"][3:], 0.03),
     "redwood": ([(138, 74, 46, 255), (110, 56, 36, 255)], 0.14),
-    "golden": ([(214, 130, 38, 255), (232, 184, 56, 255), (168, 82, 34, 255)], 0.12),
+    "golden": ([(214, 130, 38, 255), (232, 184, 56, 255), (168, 82, 34, 255)], 0.05),
     "blossom": ([(240, 240, 224, 255), (244, 208, 72, 255)], 0.02),
 }
 LEAVES = {
