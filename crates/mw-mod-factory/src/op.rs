@@ -74,6 +74,12 @@ pub struct Intent {
     pub op: FactoryOp,
 }
 
+/// 个体进出背包的请求前缀（[`Kind::Configure`]），后接页面按钮键。
+pub const SPECIMEN_REQUEST: &str = "specimen:";
+
+/// 个体差量的前缀：只由核对生成，不能作为客户端命令。
+pub const SPECIMEN_LOG: &str = "specimen-op:";
+
 /// 使用方块操作的物品名。
 pub const USE_ITEM: &str = "use";
 

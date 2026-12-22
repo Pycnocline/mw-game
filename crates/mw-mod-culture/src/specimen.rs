@@ -1,6 +1,7 @@
 //! 实验个体的放入与取出。个体是蜂：基因组加性别；取样只读它，不消耗。
 use super::{CultureView, Station};
-use mw_husbandry::{bee_genome_bytes, bee_genome_from_hex};
+use mw_husbandry::{bee_genome_bytes, bee_genome_from_hex, bee_schema};
+use mw_runtime::sites::specimen::{Command, Specimens};
 
 /// 个体槽上限。
 pub(super) const SLOTS: usize = 256;
@@ -90,5 +91,33 @@ impl CultureView {
             .map(|b| format!("{b:02x}"))
             .collect();
         Some((*self.female.first()?, hex))
+    }
+}
+
+/// 经站点宿主进出背包：放进个体槽，取出第一只。物品名与蜂场的个体物品一致。
+impl Specimens for CultureView {
+    fn specimen_take(&self, female: Option<bool>) -> Option<(&'static str, Vec<u8>, Command)> {
+        let first = *self.female.first()?;
+        if female.is_some_and(|f| f != first) {
+            return None;
+        }
+        let item = if first { "bee_queen" } else { "bee_drone" };
+        let data = mw_individual::encode(bee_schema(), self.genomes.first()?);
+        Some((item, data, ("eject".into(), String::new())))
+    }
+
+    fn specimen_put(&self, item: &str, data: &[u8]) -> Option<Command> {
+        let sex = match item {
+            "bee_queen" => "queen",
+            "bee_drone" => "drone",
+            _ => return None,
+        };
+        if self.genomes.len() >= SLOTS {
+            return None;
+        }
+        let genome = mw_individual::decode(data, bee_schema()).ok()?;
+        let bytes = bee_genome_bytes(&genome);
+        let hex: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
+        Some(("load".into(), format!("{sex} {hex}")))
     }
 }

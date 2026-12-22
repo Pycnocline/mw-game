@@ -49,6 +49,11 @@ pub trait FactoryRead {
         None
     }
 
+    /// 该坐标上现在能取进背包的个体：物品名与附加数据。`female` 为 `None` 时不分性别。
+    fn specimen(&self, _pos: [i32; 3], _female: Option<bool>) -> Option<(String, Vec<u8>)> {
+        None
+    }
+
     /// 该坐标上的管件能否接受设置 `spec`（[`Kind::Configure`] 的物品名）。默认都不能。
     fn configurable(&self, _pos: [i32; 3], _spec: &str) -> bool {
         false

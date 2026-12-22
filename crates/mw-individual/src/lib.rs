@@ -14,6 +14,28 @@ use mw_items::{ItemRegistry, ItemStack};
 /// 个体基因组在物品附加数据里的键名。
 pub const INDIVIDUAL_KEY: &str = "individual.genome";
 
+/// 个体附加数据的字节编码，与 [`attach`] 写进物品的一致。
+pub fn encode(schema: &Schema, genome: &Genome) -> Vec<u8> {
+    let mut e = Enc::new();
+    write_genome(&mut e, schema, genome);
+    e.finish()
+}
+
+/// [`encode`] 的逆；种类不符、数据损坏或不合基因表时返回错误。
+pub fn decode(bytes: &[u8], schema: &Schema) -> Result<Genome, String> {
+    let mut d = Dec::new(bytes);
+    let g = read_genome(
+        &mut d,
+        schema,
+        &Fallbacks::default(),
+        &mut RewriteLog::default(),
+    )?;
+    d.finish()?;
+    g.validate(schema)
+        .map_err(|e| format!("基因组不合基因表 {e:?}"))?;
+    Ok(g)
+}
+
 /// 给物品写入个体基因组，返回新堆（原堆不变）。基因组不合基因表时拒绝。
 pub fn attach(
     reg: &ItemRegistry,

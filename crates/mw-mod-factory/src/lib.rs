@@ -36,7 +36,8 @@ pub use op::{
     faces_item, filter_item, limit_item, list_item, machine_tier, node_item, parse_faces,
     parse_filter, parse_limit, parse_list, parse_node, parse_recipe, parse_rule, parse_valve,
     recipe_item, rule_item, tier_name, valve_item, FactoryOp, Intent, Kind, FILTER_PREFIX,
-    LIMIT_PREFIX, LIST_PREFIX, NODE_PREFIX, RULE_PREFIX, USE_ITEM, VALVE_PREFIX,
+    LIMIT_PREFIX, LIST_PREFIX, NODE_PREFIX, RULE_PREFIX, SPECIMEN_LOG, SPECIMEN_REQUEST, USE_ITEM,
+    VALVE_PREFIX,
 };
 pub use route_op::{parse_route, route_keys, RouteAdd, RouteOp, ROUTE_PREFIX};
 pub use route_program::{

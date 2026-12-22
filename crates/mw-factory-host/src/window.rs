@@ -71,7 +71,15 @@ impl FactoryRead for FactoryView<'_> {
         Some(block.flatten()?.0)
     }
 
+    fn specimen(&self, pos: [i32; 3], female: Option<bool>) -> Option<(String, Vec<u8>)> {
+        self.state.sites.as_ref()?.specimen(at(pos), female)
+    }
+
     fn configurable(&self, pos: [i32; 3], spec: &str) -> bool {
+        if let Some(op) = spec.strip_prefix(mw_mod_factory::SPECIMEN_LOG) {
+            let sites = self.state.sites.as_ref();
+            return sites.is_some_and(|s| s.specimen_ready(at(pos), op));
+        }
         if let Some(key) = spec.strip_prefix(crate::SITE_SPEC) {
             let sites = self.state.sites.as_ref();
             return sites.is_some_and(|s| s.pressable(at(pos), key));
@@ -164,6 +172,12 @@ impl FactoryState {
                 if let Some(key) = op.item.strip_prefix(crate::SITE_SPEC) {
                     let sites = self.sites.as_mut().ok_or("工厂线没有装配站点")?;
                     sites.press(at(op.pos), key)?;
+                    done.push(1);
+                    continue;
+                }
+                if let Some(spec) = op.item.strip_prefix(mw_mod_factory::SPECIMEN_LOG) {
+                    let sites = self.sites.as_mut().ok_or("工厂线没有装配站点")?;
+                    sites.apply_specimen(at(op.pos), spec)?;
                     done.push(1);
                     continue;
                 }

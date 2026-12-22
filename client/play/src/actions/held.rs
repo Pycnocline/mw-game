@@ -91,6 +91,17 @@ impl VoxelGame {
         self.factory_held(s, p, Kind::Insert, item, n)
     }
 
+    /// 按页面按钮键在背包与站点之间搬一只个体，联机时应由服务端执行。
+    pub fn move_specimen(
+        &mut self,
+        s: &mut Survival<'_>,
+        p: BlockPos,
+        key: &str,
+    ) -> Result<(), String> {
+        let spec = format!("{}{key}", mw_actions::factory::SPECIMEN_REQUEST);
+        self.factory_held(s, p, Kind::Configure, &spec, 1)
+    }
+
     fn factory_held(
         &mut self,
         s: &mut Survival<'_>,

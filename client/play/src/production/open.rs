@@ -135,6 +135,7 @@ fn install_pack_sites(
         sites.set_world_sites(packs.world_sites);
         sites.watch_crafts::<mw_packs::EssenceNetView>(mw_packs::ESSENCE_NET_ID);
         sites.watch_stock::<mw_packs::CultureView>(mw_packs::LAB_ID);
+        sites.watch_specimens::<mw_packs::CultureView>(mw_packs::LAB_ID);
         sites.watch_stock::<mw_packs::BrewView>(mw_packs::BREW_ID);
         sites.watch_stock::<mw_packs::DistillView>(mw_packs::DISTILL_ID);
         sites.watch_stock::<mw_packs::FurnaceView>(mw_packs::FURNACE_ID);
@@ -149,6 +150,9 @@ fn install_pack_sites(
                 mw_mod_husbandry::APIARY_SITES_ID,
             );
             sites.watch_power::<mw_mod_husbandry::HusbandrySnapshot>(
+                mw_mod_husbandry::APIARY_SITES_ID,
+            );
+            sites.watch_specimens::<mw_mod_husbandry::HusbandrySnapshot>(
                 mw_mod_husbandry::APIARY_SITES_ID,
             );
         }

@@ -134,9 +134,19 @@ fn lab_samples_a_queen_from_the_bag_and_returns_her() {
     for _ in 0..1360 {
         game.frame(&Default::default(), 0.25);
     }
-    game.apiary_take_bee(apiary, true, &mut inv).unwrap();
+    // 页面按钮走的通道：蜂箱取出、实验室放入。
+    let carry = |game: &mut VoxelGame, at: BlockPos, key: &str, inv: &mut PlayerInv| {
+        let mut s = Survival {
+            inv,
+            items: &items,
+            mode: Mode::Survival,
+        };
+        game.move_specimen(&mut s, at, key).expect(key);
+    };
+    carry(&mut game, apiary, "specimen_take_queen", &mut inv);
     let queen = inv.inv.slots().iter().flatten().next().copied().unwrap();
-    game.lab_put_bee(p, true, &mut inv).unwrap();
+    carry(&mut game, p, "specimen_queen", &mut inv);
+    assert!(inv.inv.slots().iter().flatten().next().is_none());
     game.frame(&Default::default(), 0.05);
     assert_eq!(
         row(&game, p, "specimen"),
@@ -151,7 +161,7 @@ fn lab_samples_a_queen_from_the_bag_and_returns_her() {
         "{:?}",
         row(&game, p, "bank")
     );
-    game.lab_take_bee(p, &mut inv).unwrap();
+    carry(&mut game, p, "specimen_take", &mut inv);
     let back = (0..inv.inv.len())
         .filter_map(|i| inv.inv.get(i))
         .find(|s| s.item == queen.item)

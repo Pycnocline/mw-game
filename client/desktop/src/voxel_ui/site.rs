@@ -195,15 +195,17 @@ impl VoxelUi {
         }
         if action.key.starts_with("specimen_") {
             if remote {
-                return Some(tr("desk.vui.site_specimen_offline"));
+                self.local.machine_cmds.push(MachineCmd {
+                    pos: [pos.x, pos.y, pos.z],
+                    kind: KIND_CONFIGURE,
+                    item: format!("specimen:{}", action.key),
+                    count: 1,
+                });
+                return None;
             }
             let failed = self
                 .ui
-                .with_survival(|s| match action.key.as_ref() {
-                    "specimen_queen" => game.lab_put_bee(pos, true, s.inv),
-                    "specimen_drone" => game.lab_put_bee(pos, false, s.inv),
-                    _ => game.lab_take_bee(pos, s.inv),
-                })
+                .with_survival(|s| game.move_specimen(s, pos, &action.key))
                 .err()
                 .map(|e| tr_args("desk.vui.site_failed", &[("err", &e)]));
             if let Some(page) = game.site_page_at(pos) {

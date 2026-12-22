@@ -18,6 +18,7 @@ mod pasture_save;
 mod persist;
 mod site;
 mod snapshot;
+mod specimens;
 pub use apiary::{Apiary, ApiaryReadout};
 pub use frames::{Fitted, Frames};
 pub use herds::{herd_species, Herds};

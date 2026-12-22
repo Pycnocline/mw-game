@@ -44,7 +44,19 @@ pub fn run_factory(
     {
         return Err(Reject::Invalid("同频日志不能作为设置命令"));
     }
+    let spec = req.action.item.trim_start_matches("base:");
+    if req.action.kind == Kind::Configure && spec.starts_with(mw_mod_factory::SPECIMEN_LOG) {
+        return Err(Reject::Invalid("个体差量不能作为设置命令"));
+    }
     guard(views, req)?;
+    if req.action.kind == Kind::Configure
+        && req
+            .action
+            .item
+            .starts_with(mw_mod_factory::SPECIMEN_REQUEST)
+    {
+        return super::specimen::run(views, req);
+    }
     if req.action.kind == Kind::Upgrade {
         return super::upgrade::run(views, req);
     }

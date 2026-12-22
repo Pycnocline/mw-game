@@ -108,6 +108,7 @@ mod command;
 pub mod craft_link;
 pub mod power_link;
 mod shard;
+pub mod specimen;
 pub mod supply_link;
 mod views;
 pub mod world_link;

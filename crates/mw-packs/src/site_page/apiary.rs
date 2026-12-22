@@ -2,7 +2,7 @@
 //!
 //! 蜂巢等产物进出货盘，页面的通用取出按钮拿走；工业蜂场从电网取电。
 //! 装蜂框、模块和诱变剂从背包扣物品；卸下的模块经出货盘拿回，蜂框卸下即报废。
-//! 站点命令带不了个体数据，所以不给取蜂和放蜂的按钮。
+//! 取蜂和放蜂按钮只给键，客户端经工厂动作搬个体。
 
 use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_husbandry::{ApiarySnapshot, HusbandrySnapshot, APIARY_SITES_ID};
@@ -103,6 +103,20 @@ fn page(v: &HusbandrySnapshot) -> SitePage {
                 actions.push(put(&format!("hive_frame_{f}")));
             }
         }
+    }
+    // 放取个体要动背包，由客户端处理，不走站点命令。
+    for key in [
+        "specimen_queen",
+        "specimen_drone",
+        "specimen_take_queen",
+        "specimen_take_drone",
+    ] {
+        actions.push(SiteAction {
+            key: key.into(),
+            target: "".into(),
+            op: "".into(),
+            args: "".into(),
+        });
     }
     SitePage {
         kind: if v.industrial {

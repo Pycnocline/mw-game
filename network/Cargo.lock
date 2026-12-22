@@ -1283,6 +1283,7 @@ dependencies = [
  "mw-culture",
  "mw-genome",
  "mw-husbandry",
+ "mw-individual",
  "mw-runtime",
 ]
 

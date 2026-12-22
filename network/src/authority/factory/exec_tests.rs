@@ -11,12 +11,12 @@ use crate::authority::state::AuthorityState;
 use mw_mod_factory::Kind;
 use mw_runtime::{ModuleSet, WorldConfig};
 use mw_session::{Admit, Digest, OpId, Phase, PlayerId};
-use mw_world::{Chunk, NameTable, AIR};
+use mw_world::{BlockRegistry, Chunk, NameTable, AIR};
 use std::sync::Arc;
 
-const ME: PlayerId = PlayerId(7);
+pub(super) const ME: PlayerId = PlayerId(7);
 
-fn cmd(kind: Kind, item: &str, count: u32, expect_rev: u64) -> AuthorityCommand {
+pub(super) fn cmd(kind: Kind, item: &str, count: u32, expect_rev: u64) -> AuthorityCommand {
     AuthorityCommand::Factory {
         pos: [POS.x, POS.y, POS.z],
         kind: kind.code(),
@@ -28,13 +28,26 @@ fn cmd(kind: Kind, item: &str, count: u32, expect_rev: u64) -> AuthorityCommand 
 
 /// 一个有工厂线、玩家站在机器旁、背包里有 `ore` 个铜矿的宿主。机器所在格在世界地形里是实心的，
 /// 玩家的触达与视线核对才打得到它。
-fn state(ore: u32) -> AuthorityState {
+pub(super) fn state(ore: u32) -> AuthorityState {
+    state_on(ore, mw_world::BlockId(1))
+}
+
+/// 同上，机器所在格放指定编号的方块。
+pub(super) fn state_on(ore: u32, block: mw_world::BlockId) -> AuthorityState {
     let reg = registry();
+    // 名字表要和工厂注册表同编号，否则重放时认不出机器方块。
     let names = Arc::new(NameTable::from_names(
-        ["air", "stone"].map(|n| format!("base:{n}")).into(),
+        (0..=block.0)
+            .map(|i| {
+                reg.def(mw_world::BlockId(i))
+                    .expect("编号连续")
+                    .name
+                    .to_string()
+            })
+            .collect(),
     ));
     let mut chunk = Chunk::filled(AIR);
-    chunk.set(POS.local(), mw_world::BlockId(1));
+    chunk.set(POS.local(), block);
     let mut set = ModuleSet::new();
     set.add(crate::authority::terrain::TerrainModule::new(
         (*names).clone(),
@@ -56,7 +69,7 @@ fn state(ore: u32) -> AuthorityState {
     st
 }
 
-fn send(
+pub(super) fn send(
     st: &mut AuthorityState,
     op: u64,
     c: &AuthorityCommand,
