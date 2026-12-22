@@ -208,6 +208,38 @@ fn launch_drive_walk_edit_save_and_park() {
         assert!((again[i] - rest[i]).abs() < 0.05, "{rest:?} {again:?}");
     }
 
+    // 站在旁边的地上也能拆：挖下车边的木板，再补回去。
+    let pose = game.vehicle_pose(key).unwrap();
+    let out = |p: [f64; 3]| Vec3::from(pose.point_out(p).map(|v| v as f32));
+    let beside = out([5.0, 0.0, 0.5]);
+    let ground = FLOOR as f32 + 1.0;
+    game.player_mut()
+        .teleport(Vec3::new(beside.x, ground, beside.z));
+    run(&mut game, &mut s, &idle, 30);
+    assert!(game.on_space().is_none());
+    let face = |g: &mut VoxelGame, p: [f64; 3]| {
+        let way = (out(p) - g.player().camera().eye).normalize();
+        let look = &mut g.player_mut().look;
+        (look.yaw, look.pitch) = (way.x.atan2(-way.z), way.y.asin());
+    };
+    let edge = BlockPos::new(2, 0, 0);
+    assert_eq!(block(&game, edge), planks);
+    face(&mut game, [2.95, 0.6, 0.5]);
+    run(&mut game, &mut s, &idle, 1);
+    assert_eq!(game.space_aim().map(|a| a.cell), Some([2, 0, 0]));
+    for _ in 0..300 {
+        run(&mut game, &mut s, &dig, 1);
+        if block(&game, edge) == AIR {
+            break;
+        }
+    }
+    assert_eq!(block(&game, edge), AIR, "站在地上挖不动");
+    face(&mut game, [1.95, 0.6, 0.5]);
+    run(&mut game, &mut s, &idle, 1);
+    run(&mut game, &mut s, &click(false), 1);
+    assert_eq!(block(&game, edge), planks, "站在地上放不上");
+    run(&mut game, &mut s, &idle, 60);
+
     // 停稳后放回世界，一格不少，人没有卡在方块里。
     game.park_vehicle(key).unwrap();
     assert!(game.vehicles().is_empty());

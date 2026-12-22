@@ -167,6 +167,7 @@ impl VoxelGame {
             env,
             times: Default::default(),
             attack_cooldown_ms: 0,
+            level_view: false,
             #[cfg(feature = "factory")]
             copied_recipe: None,
             swept: None,

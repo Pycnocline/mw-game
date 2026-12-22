@@ -71,6 +71,7 @@ impl Settings {
                 | Field::SneakMode
                 | Field::SprintMode
                 | Field::InvertMouseY
+                | Field::VehicleTilt
                 | Field::InvertPadY
                 | Field::ToggleAttack
                 | Field::ToggleUse
@@ -102,6 +103,9 @@ impl Settings {
             }
             Field::SneakMode => flip_hold(&mut self.accessibility.sneak_mode),
             Field::SprintMode => flip_hold(&mut self.accessibility.sprint_mode),
+            Field::VehicleTilt => {
+                self.accessibility.vehicle_tilt = !self.accessibility.vehicle_tilt
+            }
             Field::InvertMouseY => {
                 self.accessibility.invert_mouse_y = !self.accessibility.invert_mouse_y
             }
@@ -158,6 +162,7 @@ impl Settings {
             Field::Language => (self.locale == "en_us") as u8 as f32,
             Field::SneakMode => (self.accessibility.sneak_mode == HoldMode::Toggle) as u8 as f32,
             Field::SprintMode => (self.accessibility.sprint_mode == HoldMode::Toggle) as u8 as f32,
+            Field::VehicleTilt => self.accessibility.vehicle_tilt as u8 as f32,
             Field::InvertMouseY => self.accessibility.invert_mouse_y as u8 as f32,
             Field::InvertPadY => self.accessibility.invert_pad_y as u8 as f32,
             Field::ToggleAttack => self.accessibility.toggle_attack as u8 as f32,
@@ -232,6 +237,7 @@ impl Settings {
             | Field::SneakMode
             | Field::SprintMode
             | Field::InvertMouseY
+            | Field::VehicleTilt
             | Field::InvertPadY
             | Field::ToggleAttack
             | Field::ToggleUse => {}

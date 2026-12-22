@@ -1,7 +1,7 @@
-//! 站在载具上挖一格、放一格。
+//! 在载具上挖一格、放一格，人站在甲板上或站在旁边的地上都行。
 //!
 //! 触达、视线、工具、掉落入包和扣料都走和地面同一份基础规则（`run_base`），只是把载具自己的格子
-//! 当成地形、把人在载具上的坐标当成位置。方块和背包的变化写进同一条日志。
+//! 当成地形、把人换到载具的坐标里。人在地上时，地形另外再挡一次视线。方块和背包的变化写进同一条日志。
 
 use super::act_terrain::LocalTerrain;
 use super::act_views::DropsSnap;
@@ -12,15 +12,20 @@ use super::state::AuthorityState;
 use super::terrain::bulk::ChunkEdits;
 use anyhow::{anyhow, bail, ensure, Context, Result};
 use mw_actions::base::{run_base, BaseViews};
+use mw_actions::reach::{check_sight_shaped, Sight};
 use mw_actions::{Action, Request, BREAK_NO_DROP};
 use mw_fleet::{pocket, DeckEdit, Outcome};
+use mw_mod_terrain::TerrainRead;
 use mw_runtime::action::Reject;
 use mw_session::{Digest, OpId, PlayerId};
 use mw_space_store::{Space, SpaceKey};
+use mw_world::state::Aabb;
 use mw_world::{can_stand, BlockId, BlockPos, BlockRegistry, AIR};
 
 /// 人离被点的格子各方向最多几格，再远不用抄方块就能拒绝。
 const FAR: i32 = 12;
+/// 眼睛离脚底多高。
+const EYE: f32 = 1.62;
 /// 抄方块时在人和目标四周多留几格。
 const MARGIN: i32 = 2;
 
@@ -68,12 +73,16 @@ fn apply(
     let (player, op, _) = who;
     st.ensure_player(player, ticket, now)?;
     let key = SpaceKey(space);
+    st.decks.ready(&st.block_names)?;
     let aboard = st.aboard(player).filter(|a| a.space == space);
-    let feet = aboard.context("要站在载具上才能改它")?.feet;
+    let world = st.player_position(player).context("player missing")?;
+    let feet = match aboard {
+        Some(a) => a.feet,
+        None => beside(st, key, world)?,
+    };
     let foot = feet.map(|v| v.floor() as i32);
     let near = (0..3).all(|i| foot[i].abs_diff(pos[i]) <= FAR as u32);
     ensure!(near, "太远了");
-    st.decks.ready(&st.block_names)?;
     let spot = st
         .decks
         .craft_point(key, pos.map(|v| f64::from(v) + 0.5))
@@ -81,6 +90,9 @@ fn apply(
     let chunk = BlockPos::new(spot[0], spot[1], spot[2]).chunk();
     ensure!(st.grants.may_edit(player, chunk), "这里不许改动");
 
+    if aboard.is_none() {
+        in_sight(st, world, spot)?;
+    }
     let (_, cells) = st.decks.craft(key).context("没有这辆载具")?;
     let lo = [0, 1, 2].map(|i| pos[i].min(foot[i]) - MARGIN);
     let hi = [0, 1, 2].map(|i| pos[i].max(foot[i] + 2) + MARGIN);
@@ -127,7 +139,7 @@ fn apply(
     let at = BlockPos::new(at[0], at[1], at[2]);
     if put.is_some() {
         st.gate_charges(player, &sets)?;
-        check_put(st, key, at, block)?;
+        check_put(st, key, at, block, (player, feet))?;
         let new = [(pouch([at.x, at.y, at.z]), block)];
         st.chests.create_placed(&st.block_table, &new, &mut boxes)?;
     }
@@ -146,8 +158,48 @@ fn apply(
     Ok(receipt)
 }
 
+/// 站在主世界 `world` 的人在载具坐标里的脚底。眼睛的位置要对，所以先换眼睛再减去眼高。
+fn beside(st: &AuthorityState, key: SpaceKey, world: [f32; 3]) -> Result<[f32; 3]> {
+    let eye = [world[0], world[1] + EYE, world[2]].map(f64::from);
+    let inner = st.decks.point_in(key, eye).context("没有这辆载具")?;
+    let inner = inner.map(|v| v as f32);
+    Ok([inner[0], inner[1] - EYE, inner[2]])
+}
+
+/// 主世界 `a` 到 `b` 之间的方块。
+fn ground(st: &AuthorityState, a: [i32; 3], b: [i32; 3]) -> Result<LocalTerrain> {
+    let lo = std::array::from_fn(|i| a[i].min(b[i]));
+    let hi = std::array::from_fn(|i| a[i].max(b[i]));
+    let snapshot = st.terrain_snapshot()?;
+    let table = &st.block_table;
+    Ok(LocalTerrain::gather(
+        snapshot,
+        table,
+        &st.chunk_revs,
+        lo,
+        hi,
+    ))
+}
+
+/// 人和载具上被点的那一格（此刻在主世界的 `spot`）之间没有隔着地形。
+fn in_sight(st: &AuthorityState, feet: [f32; 3], spot: [i32; 3]) -> Result<()> {
+    let eye = [feet[0], feet[1] + EYE, feet[2]];
+    let terrain = ground(st, eye.map(|v| v.floor() as i32), spot)?;
+    let boxes = |p: [i32; 3]| match p == spot {
+        true => vec![Aabb::FULL],
+        false => terrain.sight_boxes(p),
+    };
+    check_sight_shaped(eye, spot, Sight::Block, &boxes).map_err(explain)
+}
+
 /// 能不能把 `block` 放在载具的 `at`：不收要后台运转的方块，不能压着人，下面要站得住。
-fn check_put(st: &mut AuthorityState, key: SpaceKey, at: BlockPos, block: BlockId) -> Result<()> {
+fn check_put(
+    st: &mut AuthorityState,
+    key: SpaceKey,
+    at: BlockPos,
+    block: BlockId,
+    me: (PlayerId, [f32; 3]),
+) -> Result<()> {
     let blocks = st.physics_blocks()?;
     let usable = blocks.def(block).is_some_and(|d| d.usable);
     let cargo = st.block_table.spec(block).is_some_and(|s| carries(&s));
@@ -158,8 +210,14 @@ fn check_put(st: &mut AuthorityState, key: SpaceKey, at: BlockPos, block: BlockI
     let space = spaces.get(key).context("没有这辆载具")?;
     ensure!(can_stand(space, &*blocks, at, block), "这里放不稳");
     if blocks.is_solid(block) {
-        ensure!(inside(&st.riders(key.0), at) == 0, "有人站在这里");
+        let mut near = st.riders(key.0);
+        near.push(me);
+        ensure!(inside(&near, at) == 0, "有人站在这里");
     }
+    // 新的一格不能埋进地里。
+    let mid = [at.x, at.y, at.z].map(|v| f64::from(v) + 0.5);
+    let spot = st.decks.craft_point(key, mid).context("没有这辆载具")?;
+    ensure!(!ground(st, spot, spot)?.solid(spot), "这里是地面");
     Ok(())
 }
 

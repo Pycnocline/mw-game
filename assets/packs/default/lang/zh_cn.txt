@@ -635,6 +635,7 @@ settings.field.sneak_mode = 潜行模式
 settings.field.sprint_mode = 疾跑模式
 settings.field.invert_mouse_y = 反转鼠标纵向
 settings.field.invert_pad_y = 反转手柄纵向
+settings.field.vehicle_tilt = 镜头随载具倾斜（怕晕可关）
 settings.field.toggle_attack = 切换式攻击 / 挖掘
 settings.field.toggle_use = 切换式使用 / 放置
 settings.field.stick_deadzone = 摇杆死区

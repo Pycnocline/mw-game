@@ -6,7 +6,7 @@ use mw_network::{authority::VehicleAsk, identity::Identity, Mode};
 mod garage;
 #[allow(dead_code)]
 mod support;
-use garage::{car, held, make_save, planks_on_disk, Me, CORE, FLOOR};
+use garage::{car, held, make_save, make_save_with, planks_on_disk, Me, CORE, FLOOR};
 use support::death::crash;
 
 #[tokio::test]
@@ -128,17 +128,27 @@ async fn blocks_are_dug_and_placed_aboard_and_survive_a_crash() -> Result<()> {
     let cells = |f: &mw_network::authority::VehicleFrame| {
         f.vehicles[0].blocks.as_ref().map(|b| b.cells.len())
     };
-    // 人不在车上改不了。
+    // 站在车右边的地上：够不着左边的，够得着右边的，拆下来再补回去。
     let floor = beside([1, -1, -1]);
-    assert!(me.edit(car.key, floor, 2, None).await.is_err());
+    assert!(me
+        .edit(car.key, beside([-2, -1, -3]), 0, None)
+        .await
+        .is_err());
     assert!(me.look(None).await?.told.is_some());
+    me.edit(car.key, floor, 0, None).await?;
+    assert_eq!(cells(&me.look(None).await?), Some(total - 1));
+    assert_eq!(held(&me, "plank").await?, 1);
+    let inner = beside([0, -1, -1]);
+    me.edit(car.key, inner, 0, Some((0, 0))).await?;
+    assert_eq!(cells(&me.look(None).await?), Some(total));
+    assert_eq!(held(&me, "plank").await?, 0);
 
     // 坐在驾驶位上挖掉旁边的地板：少一格，木板进背包。
     me.drive(&car, 0.0, 2).await?;
     me.edit(car.key, floor, 2, None).await?;
     let frame = me.look(None).await?;
     assert_eq!(cells(&frame), Some(total - 1));
-    assert!(frame.vehicles[0].revision > car.revision);
+    assert!(frame.vehicles[0].revision > car.revision + 2);
     assert_eq!(held(&me, "plank").await?, 1);
     // 同一格挖不了第二次，物品也不会再多一份。
     assert!(me.edit(car.key, floor, 2, None).await.is_err());
@@ -160,6 +170,27 @@ async fn blocks_are_dug_and_placed_aboard_and_survive_a_crash() -> Result<()> {
     me.ticks(2)?;
     assert_eq!(cells(&me.look(None).await?), Some(total - 1));
     assert_eq!(held(&me, "plank").await?, 1);
+    me.up.handle.abort();
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_wall_keeps_people_on_the_ground_from_digging_the_car_behind_it() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    let wall: Vec<_> = (FLOOR + 1..FLOOR + 6)
+        .flat_map(|y| (5..=13).map(move |z| (mw_world::BlockPos::new(11, y, z), "base:stone")))
+        .collect();
+    make_save_with(&dir, [13, i64::from(FLOOR), 9], &wall, None)?;
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let mut me = Me::join(&dir, &id, 1).await?;
+    me.send(0, 0, CORE).await?;
+    let car = me.look(None).await?.vehicles[0].clone();
+    let core = car.core.context("core")?;
+    let edge = [core[0] + 1, core[1] - 1, core[2]];
+    assert!(me.edit(car.key, edge, 0, None).await.is_err());
+    let told = me.look(None).await?.told.context("reason")?;
+    assert!(told.contains("挡住"), "{told}");
     me.up.handle.abort();
     Ok(())
 }

@@ -5,14 +5,17 @@ mod cargo;
 mod debris;
 mod drive;
 mod kits;
+mod lean;
 mod online;
 mod online_edit;
+mod outside;
 mod pieces;
 pub(crate) mod preset;
 mod sight;
 
 pub(super) use cargo::Opened;
 pub use online::DeckPose;
+pub(super) use outside::hide;
 
 use super::SpaceHost;
 use crate::game::VoxelGame;
@@ -43,6 +46,8 @@ pub(super) struct Yard {
     look: OnceLock<Pieces>,
     driving: Option<SpaceKey>,
     online: online::Online,
+    outside: outside::Outside,
+    lean: lean::Lean,
     /// 上一帧潜行键是否按着：按下的那一下才下车。
     sneak_down: bool,
     /// 上一帧车头的朝向，车转弯时视角跟着转。
@@ -68,6 +73,8 @@ impl Yard {
             look: OnceLock::new(),
             driving: None,
             online: Default::default(),
+            outside: Default::default(),
+            lean: Default::default(),
             sneak_down: false,
             yaw: 0.0,
         })

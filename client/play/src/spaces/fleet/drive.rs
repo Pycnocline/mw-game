@@ -1,8 +1,8 @@
 //! 每帧的驾驶：上下车、把按键交给载具、座位和视角跟着车走。
+use super::outside::Hands;
 use super::{AWAY, SEAT_EYE};
 use crate::game::VoxelGame;
 use crate::survival::Survival;
-use glam::Vec3;
 use mw_fleet::Controls;
 use mw_player::{raycast, FrameInput, WorldView};
 use mw_world::BlockPos;
@@ -82,20 +82,10 @@ impl VoxelGame {
 
     /// 看着载具右键：核心就坐上去，潜行时放回世界。地上的核心在这里出发。
     pub(super) fn click_core(&mut self, input: &mut FrameInput, notices: &mut Vec<String>) {
-        if self.driving().is_some() || !(input.use_pressed || input.attack_held) {
+        if self.driving().is_some() || !(input.use_pressed || input.use_held || input.attack_held) {
             return;
         }
-        let (eye, way) = match self.dim.spaces.view {
-            Some((eye, turn)) if self.dim.spaces.rider.current().is_some() => {
-                let way = turn.apply([0.0, 0.0, -1.0]);
-                (eye.map(|v| v as f32), way.map(|v| v as f32))
-            }
-            _ => {
-                let eye = self.player.camera().eye.to_array();
-                (eye, self.player.look.direction().to_array())
-            }
-        };
-        let (eye, way) = (Vec3::from(eye), Vec3::from(way));
+        let (eye, way) = self.gaze();
         let reach = self.player.cfg.reach;
         let world = WorldView::new(self.dim.streamer.world(), &*self.registry);
         let ground = raycast(&world, eye, way, reach);
@@ -109,18 +99,22 @@ impl VoxelGame {
                     .yard
                     .as_ref()
                     .and_then(|y| y.fleet.core(a.key));
+                let pressed = input.use_pressed;
+                // 潜行时照常放方块，不打开。
+                let busy = pressed
+                    && (core == Some(a.at)
+                        || !input.movement.sneak && self.open_aboard(a.key, a.at));
+                if busy {
+                    (input.use_pressed, input.use_held) = (false, false);
+                }
                 if !mine {
-                    // 载具挡在前面，后面的地面挖不到也点不到。
-                    input.attack_held = false;
+                    // 载具挡在前面，后面的地面挖不到也点不到，左右键都归它。
+                    let hands = Hands::take(input);
+                    if let Some(yard) = self.dim.spaces.yard.as_mut() {
+                        yard.outside.hands = hands;
+                    }
                 }
-                if !std::mem::take(&mut input.use_pressed) {
-                    return;
-                }
-                if core != Some(a.at) {
-                    // 潜行时照常放方块，不打开。
-                    let open = !input.movement.sneak && self.open_aboard(a.key, a.at);
-                    input.use_pressed = mine && !open;
-                    input.use_held &= !open;
+                if !pressed || core != Some(a.at) {
                     return;
                 }
                 match (self.remote_life.is_some(), input.movement.sneak) {

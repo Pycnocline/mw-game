@@ -41,6 +41,7 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::SprintMode),
             Cell::Field(Field::InvertMouseY),
             Cell::Field(Field::InvertPadY),
+            Cell::Field(Field::VehicleTilt),
             Cell::Field(Field::ToggleAttack),
             Cell::Field(Field::ToggleUse),
             Cell::Field(Field::StickDeadzone),

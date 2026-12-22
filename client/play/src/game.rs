@@ -51,6 +51,8 @@ pub struct VoxelGame {
     pub(crate) env: crate::environment::EnvState,
     pub(crate) times: crate::step_times::StepTimes,
     pub(crate) attack_cooldown_ms: u64,
+    /// 镜头不随载具倾斜。
+    pub(crate) level_view: bool,
     #[cfg(feature = "factory")]
     pub(crate) copied_recipe: Option<(Option<u32>, u16)>, // 扳手复制的配方（`None` 是自动）与各面进出
     pub(crate) swept: Option<mw_world::BlockPos>, // 按住右键时上一格做过的位置

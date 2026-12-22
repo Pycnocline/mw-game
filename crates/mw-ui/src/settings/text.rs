@@ -76,6 +76,7 @@ impl Settings {
             Field::SneakMode => mode_text(self.accessibility.sneak_mode),
             Field::SprintMode => mode_text(self.accessibility.sprint_mode),
             Field::InvertMouseY => on_off(self.accessibility.invert_mouse_y),
+            Field::VehicleTilt => on_off(self.accessibility.vehicle_tilt),
             Field::InvertPadY => on_off(self.accessibility.invert_pad_y),
             Field::ToggleAttack => on_off(self.accessibility.toggle_attack),
             Field::ToggleUse => on_off(self.accessibility.toggle_use),

@@ -34,11 +34,13 @@ impl Play {
         );
         let bushy = bushy_radius(s);
         let cover = cover_range(s.shown_cover());
+        let tilt = s.accessibility.vehicle_tilt;
         let wanted_device = s.output_device.clone();
         self.present = self.gpu.set_vsync(vsync);
         self.game.set_view_distance(radius, detail);
         self.game.set_bushy_leaves(bushy);
         self.game.set_ground_cover(cover);
+        self.game.set_vehicle_tilt(tilt);
         view::fit_fog(&mut self.gpu, radius);
         self.overlay.sfx.apply_settings(s);
         crate::storage::sync_locale(&s.locale);

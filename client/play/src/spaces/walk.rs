@@ -90,7 +90,7 @@ impl VoxelGame {
         dt: f32,
         now_ms: u64,
         held: (Option<BlockId>, Hand),
-        survival: Option<&mut Survival<'_>>,
+        mut survival: Option<&mut Survival<'_>>,
         notices: &mut Vec<String>,
     ) -> FrameOutput {
         self.dim.spaces.now_ms = now_ms;
@@ -98,11 +98,13 @@ impl VoxelGame {
         self.dim.spaces.flying = self.player.body.flying;
         #[cfg(feature = "factory")]
         self.turn_rotors(now_ms);
-        let world = WorldView::new(self.dim.streamer.world(), &*self.registry);
         if self.dim.spaces.quiet() {
             self.dim.spaces.view = None;
+            let world = WorldView::new(self.dim.streamer.world(), &*self.registry);
             return self.player.update(&world, input, dt);
         }
+        self.lean_view(dt);
+        let world = WorldView::new(self.dim.streamer.world(), &*self.registry);
         let host = &mut self.dim.spaces;
         host.restore(&mut self.player);
         let current = host.rider.current();
@@ -125,10 +127,12 @@ impl VoxelGame {
             );
             self.dim.spaces.rider = rider;
         }
+        let seen = out.target;
         if let Some(key) = current {
             self.dim.spaces.note_aim(key, &out);
             if self.remote_life.is_none() {
-                self.edit_space(key, &out, input, held, survival, notices);
+                let own = survival.as_deref_mut();
+                self.edit_space(key, &out, input, held, own, notices);
             } else {
                 self.edit_deck(key, &out, input, held, notices);
             }
@@ -136,6 +140,9 @@ impl VoxelGame {
         }
         let (eye, turn) = self.dim.spaces.rider.camera(&self.player);
         self.dim.spaces.view = Some((eye, turn));
+        if self.work_outside((input, dt), seen, held, survival, notices) {
+            super::fleet::hide(&mut out);
+        }
         if self.dim.spaces.rider.current().is_some() {
             self.dim.spaces.stow(&mut self.player);
             out.camera.eye = Vec3::from(eye.map(|v| v as f32));
@@ -150,7 +157,7 @@ impl VoxelGame {
     pub fn space_view(&self) -> Option<(Vec3, Vec3)> {
         let (_, turn) = self.dim.spaces.view?;
         let way = |d| Vec3::from(turn.apply(d).map(|v| v as f32));
-        Some((way([0.0, 0.0, -1.0]), way([0.0, 1.0, 0.0])))
+        Some(self.tilted((way([0.0, 0.0, -1.0]), way([0.0, 1.0, 0.0]))))
     }
 
     /// 镜头在主世界里的位置和完整转动，含歪斜。没有附着空间时为 `None`，用普通镜头即可。
