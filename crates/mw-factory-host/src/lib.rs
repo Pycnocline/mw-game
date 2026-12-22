@@ -70,6 +70,7 @@ mod site_supply;
 mod slices;
 mod source;
 mod state;
+mod station_view;
 mod structure_shapes;
 mod switch_use;
 mod tank_window;

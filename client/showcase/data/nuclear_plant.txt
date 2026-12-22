@@ -20664,9 +20664,9 @@
 11 9 78 1 plant_wall
 11 10 -78 1 plant_housing
 11 10 -13 1 plant_glass
-11 10 -10 5 line_casing_t5
-11 10 -2 5 line_casing_t5
-11 10 6 5 line_casing_t5
+11 10 -10 5 control_console
+11 10 -2 5 control_console
+11 10 6 5 control_console
 11 10 13 1 plant_glass
 11 10 78 1 plant_housing
 11 11 -78 1 plant_wall
@@ -21538,7 +21538,7 @@
 12 4 82 31 plant_housing
 12 5 -78 1 plant_wall
 12 5 -13 1 metal_block
-12 5 -12 25 remote_window
+12 5 -12 25 info_screen
 12 5 13 1 metal_block
 12 5 78 1 plant_wall
 12 6 -78 1 plant_wall
@@ -22310,7 +22310,7 @@
 13 4 78 1 plant_wall
 13 5 -78 1 plant_wall
 13 5 -13 1 metal_block
-13 5 -12 25 remote_window
+13 5 -12 25 info_screen
 13 5 13 1 metal_block
 13 5 78 1 plant_wall
 13 6 -78 1 plant_wall
@@ -23394,9 +23394,7 @@
 14 4 78 1 plant_wall
 14 5 -78 1 plant_wall
 14 5 -13 1 metal_block
-14 5 -12 6 resolver_status_panel
-14 5 -6 13 remote_window
-14 5 7 6 resolver_status_panel
+14 5 -12 25 info_screen
 14 5 13 1 metal_block
 14 5 78 1 plant_wall
 14 6 -78 1 plant_wall
@@ -24091,9 +24089,7 @@
 15 4 78 1 plant_wall
 15 5 -78 1 plant_wall
 15 5 -13 1 metal_block
-15 5 -12 6 resolver_status_panel
-15 5 -6 13 remote_window
-15 5 7 6 resolver_status_panel
+15 5 -12 25 info_screen
 15 5 13 1 metal_block
 15 5 78 1 plant_wall
 15 6 -78 1 plant_wall

@@ -40,7 +40,7 @@ pub enum PlantStatus {
 }
 
 impl Plant {
-    fn status(&self, ids: &Ids) -> PlantStatus {
+    pub(crate) fn status(&self, ids: &Ids) -> PlantStatus {
         // 发电设备边进料边发电，罐子常常刚好用空，所以还在出电就不算停。
         if self.last_ms < self.generating_until {
             return PlantStatus::Running;

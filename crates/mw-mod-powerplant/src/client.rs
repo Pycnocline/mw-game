@@ -3,6 +3,7 @@
 use crate::device::{Device, Ids, Run, Supply};
 use crate::kind::{port_rating, Kind};
 use crate::ports::Ports;
+use crate::station::Meter;
 use mw_power::{Grid, LoadReq, Port, Power, PowerClient};
 use mw_world::BlockPos;
 use std::collections::BTreeMap;
@@ -51,6 +52,8 @@ pub(crate) struct Plant {
     pub active: bool,
     /// 发电缓冲满了。
     pub full: bool,
+    /// 出力计量，控制台读。
+    pub meter: Meter,
 }
 
 /// 产出停下后外观还亮多久（毫秒）。
@@ -115,6 +118,14 @@ impl PowerClient for Plants {
             if matches!(supply, Supply::Fuel(1..) | Supply::Free(1..)) {
                 plant.generating_until = now_ms.saturating_add(GENERATING_HOLD_MS);
             }
+            plant.meter.add(
+                dt_ms,
+                match supply {
+                    Supply::Fuel(mu) if !load => mu,
+                    Supply::Free(units) => units.saturating_mul(dt_ms),
+                    _ => 0,
+                },
+            );
             plant.active = producing;
             plant.full = !load && room == 0 && !plant.outlets.is_empty();
             if producing {

@@ -38,7 +38,8 @@ waypoints = ["dep:mw-mod-waypoints"]
 thermal = ["dep:mw-mod-thermal"]
 worldext = ["dep:mw-mod-worldext", "dep:mw-content"]
 plant = ["dep:mw-mod-plant"]
-factory = ["fluidfield", "logistics", "machine", "plant", "power", "structure"]
+powerplant = ["dep:mw-mod-powerplant"]
+factory = ["fluidfield", "logistics", "machine", "plant", "power", "powerplant", "structure"]
 extras = ["automation", "chronicle", "claims", "culture", "diet", "drops", "economy", "endgame", "gates", "gear", "gridstore", "magic", "reactor", "research", "settle", "survey", "thermal", "waypoints", "worldext"]
 all = ["farm", "husbandry", "combat", "factory", "vault", "extras", "blocks", "area"]
 
@@ -55,6 +56,7 @@ mw-mod-fluidfield = { workspace = true, optional = true }
 mw-mod-logistics = { workspace = true, optional = true }
 mw-mod-machine = { workspace = true, optional = true }
 mw-mod-plant = { path = "../mw-mod-plant", optional = true }
+mw-mod-powerplant = { workspace = true, optional = true }
 mw-mod-power = { workspace = true, optional = true }
 mw-mod-structure = { workspace = true, optional = true }
 mw-mod-vault = { workspace = true, optional = true }

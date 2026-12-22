@@ -4,6 +4,7 @@
 //! [`PowerPlantSite::apply`](crate::PowerPlantSite::apply)。
 
 use crate::site::PowerPlantSite;
+use crate::status::PlantStatus;
 use mw_world::{BlockAccess, BlockId, BlockPos, World};
 use std::collections::BTreeSet;
 
@@ -46,6 +47,9 @@ impl PowerPlantSite {
                 out.push((pos, g.base));
             }
         }
+        out.extend(self.screens.edits(now_ms, world, &rows, |p| {
+            p.status(&self.plants.ids) == PlantStatus::Running
+        }));
         out
     }
 }

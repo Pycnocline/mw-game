@@ -95,7 +95,7 @@ server_room_controller | hull control lines glow
 conduit_fluid_press | hull port press teal
 conduit_panel|pipe_rack | hull shell pipe violet
 constant_water_tank | pearl machine tank water
-control_console|info_screen|remote_window|resolver_status_panel | hull machine screen glow
+control_console|remote_window|resolver_status_panel | hull machine screen glow
 crafting_crate | timber carved cross_tools amber
 creative_source | hull machine star gold
 crop_breeder|gene_bank | pearl machine dna tubegreen

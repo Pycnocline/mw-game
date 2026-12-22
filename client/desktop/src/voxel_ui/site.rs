@@ -4,7 +4,7 @@
 //! 联机按按钮发 `Configure` 命令，设置文本是 `site:<按钮键>`。
 
 use super::machine::{KIND_CONFIGURE, KIND_INSERT, KIND_TAKE};
-use super::{site_research, MachineCmd, VoxelUi};
+use super::{site_research, site_station, MachineCmd, VoxelUi};
 use mw_play::{SitePage, SiteValue, VoxelGame};
 use mw_ui::i18n::{tr, tr_args};
 use mw_ui::machine::Tone;
@@ -17,10 +17,22 @@ fn tone(value: &SiteValue) -> Tone {
         return Tone::Quiet;
     };
     match key.as_ref() {
-        "stalled" | "placed_bad" | "plant_open" | "plant_conditions" | "plant_door"
-        | "plant_power" | "plant_empty" | "plant_output" => Tone::Blocked,
+        "stalled"
+        | "placed_bad"
+        | "plant_open"
+        | "plant_conditions"
+        | "plant_door"
+        | "plant_power"
+        | "plant_empty"
+        | "plant_output"
+        | "station_steam_blocked"
+        | "station_condensate_blocked"
+        | "station_output_blocked" => Tone::Blocked,
         "busy" | "running" | "placed_ok" | "research_ready" => Tone::Running,
-        "zone_none" | "plant_checking" | "plant_dirty" | "plant_input" => Tone::Waiting,
+        "zone_none" | "plant_checking" | "plant_dirty" | "plant_input" | "station_no_fuel"
+        | "station_no_water" | "station_no_steam" | "station_no_rotor" | "station_no_coolant" => {
+            Tone::Waiting
+        }
         _ => Tone::Quiet,
     }
 }
@@ -136,7 +148,8 @@ impl VoxelUi {
             .iter()
             .map(|(key, value)| {
                 let named = mw_play::goods_name(self.ui.items(), value).map(SiteValue::Text);
-                site_research::row(key, named.as_ref().unwrap_or(value))
+                let value = named.as_ref().unwrap_or(value);
+                site_station::row(key, value).unwrap_or_else(|| site_research::row(key, value))
             })
             .collect();
         let items = self.ui.items();
@@ -151,7 +164,9 @@ impl VoxelUi {
                     let name = name.unwrap_or_else(|| item.to_owned());
                     tr_args(label, &[("item", &name), ("n", &n.to_string())])
                 }
-                None => site_research::button(&a.key),
+                None => {
+                    site_station::label(&a.key).unwrap_or_else(|| site_research::button(&a.key))
+                }
             })
             .collect();
         self.site_at = Some(OpenSite {
@@ -192,6 +207,13 @@ impl VoxelUi {
             };
             let count = count.to_string();
             return Some(tr_args("desk.vui.structure.building", &[("n", &count)]));
+        }
+        if let Some(failed) = self.press_station(game, &action.key, &actions, remote) {
+            // 联机页面每秒重新查询；单机这里直接重读。
+            if let Some(page) = (!remote).then(|| game.site_page_at(pos)).flatten() {
+                self.show_site(pos, &page, false);
+            }
+            return failed;
         }
         if action.key.starts_with("specimen_") {
             if remote {

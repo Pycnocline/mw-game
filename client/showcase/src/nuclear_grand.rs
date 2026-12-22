@@ -5,6 +5,7 @@
 
 use crate::ctx::{advance_ms, goto, settle, wait_loaded};
 use crate::nuclear::{count_line, CENTER};
+use crate::nuclear_desk;
 use crate::nuclear_fuel;
 use crate::nuclear_loop::{fed, fill_tank};
 use crate::nuclear_store;
@@ -42,6 +43,8 @@ pub(crate) struct Grand {
     arrays: Vec<BlockPos>,
     basins: Vec<BlockPos>,
     stores: Vec<BlockPos>,
+    desks: Vec<BlockPos>,
+    screens: Vec<BlockPos>,
 }
 
 /// 大堆芯里的一格：厂区左半边的那座朝南摆，和朝北的相差半圈。
@@ -107,6 +110,8 @@ impl Grand {
             ARRAY => self.arrays.push(at),
             nuclear_fuel::BASIN => self.basins.push(at),
             nuclear_store::STORE => self.stores.push(at),
+            nuclear_desk::DESK => self.desks.push(at),
+            nuclear_desk::SCREEN => self.screens.push(at),
             _ => {}
         }
     }
@@ -185,10 +190,13 @@ impl Grand {
             settle(game, 2);
             charged += usize::from(stored(game, off(array, STORE_PORT)).is_some_and(|mu| mu > 0));
         }
-        Ok(vec![
+        let desk = *self.desks.first().ok_or("数据里没有控制台")?;
+        let mut lines = nuclear_desk::check(game, desk, &self.screens, PAIRS, when)?;
+        lines.extend([
             count_line(&format!("{when}在运转的大堆芯"), running, PAIRS),
             count_line(&format!("{when}发光的燃料格架"), glowing, PAIRS),
             count_line(&format!("{when}存进大机组电的储能阵列"), charged, PAIRS),
-        ])
+        ]);
+        Ok(lines)
     }
 }

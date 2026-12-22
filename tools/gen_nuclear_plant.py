@@ -102,10 +102,10 @@ def control_room():
     box(-13, 11, 4, 13, 16, 4, AIR)
     for x in range(-12, 13):
         for y in (12, 13, 14, 15):
-            put(x, y, 5, "remote_window" if y < 14 or abs(x) < 7 else "resolver_status_panel")
+            put(x, y, 5, "info_screen")
     box(-12, 10, 6, 12, 10, 15, TRIM)
     for x in (-8, 0, 8):
-        box(x - 2, 11, 10, x + 2, 11, 10, "line_casing_t5")
+        box(x - 2, 11, 10, x + 2, 11, 10, "control_console")
     for x in range(-10, 11, 5):
         put(x, 17, 9, PANEL)
         put(x, 17, 13, PANEL)

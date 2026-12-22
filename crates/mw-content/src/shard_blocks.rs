@@ -157,7 +157,7 @@ pub const CASING_PREFIXES: [&str; 4] = [
 ///
 /// 汽轮机、富集堆、等离子涡轮的控制器同时是工场机器（装叶轮、收流体）：变体在工场的登记表里是本名的别名
 /// （`mw_machine::Factory::alias_block`），换外观不算机器变化，机器里的东西留着。
-pub const GLOW_PARTS: [&str; 27] = [
+pub const GLOW_PARTS: [&str; 28] = [
     "incinerator_large_controller_t3",
     "turbine_controller_t3",
     "enriched_reactor_controller_t4",
@@ -185,39 +185,51 @@ pub const GLOW_PARTS: [&str; 27] = [
     "smelter_controller_t7",
     "alarm_lamp",
     "alarm_horn",
+    "info_screen",
 ];
 
 /// 给 [`GLOW_PARTS`] 里已登记的方块追加 `_ready`、`_lit` 两个发光变体，返回新登记的编号。
 ///
-/// 变体只有发光不同：纹理槽、形状与可交互性照抄本名，贴图名按方块名查资源包。
+/// 变体的形状与可交互性照抄本名，发光和贴图是自己的：渲染器一个纹理槽只画一张图，共用槽就只看得到本名的贴图，
+/// 所以每个变体另占三个槽，各面的分法和本名一样。
 /// 已有同名变体的跳过；调用方应在 [`register_shell_blocks`] 之后调用，旧编号不变。
 pub fn register_glow_twins(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
     use mw_world::glow::{LIT_SUFFIX, READY_SUFFIX};
     let mut ids = Vec::new();
+    let mut slots = reg.texture_slots();
     for key in GLOW_PARTS {
         let name = format!("base:{key}");
         let Some(base) = reg.lookup(&name).and_then(|id| reg.def(id).cloned()) else {
             continue;
         };
         let grid = key.starts_with("pool_core_grid");
+        let screen = key == "info_screen";
         let light = if grid {
             // 池水会吸光，格架要够亮，蓝光才照得到水面。
             14
         } else if key.contains("segment") || key.starts_with("alarm_") {
             9
+        } else if screen {
+            5
         } else {
             4
         };
-        for (suffix, emission) in [(READY_SUFFIX, 2), (LIT_SUFFIX, light)] {
+        // 信息屏的待机是“那台设备停着”，要一眼看得见。
+        let ready = if screen { 4 } else { 2 };
+        for (suffix, emission) in [(READY_SUFFIX, ready), (LIT_SUFFIX, light)] {
             let twin = format!("{name}{suffix}");
             if reg.lookup(&twin).is_some() {
                 continue;
             }
             let mut def = base.clone();
+            let own = slots.solid(&twin, TextureLayout::Faced)?.textures;
+            def.textures = own_faces(base.textures, [own[0], own[2], own[4]]);
             def.name = twin;
             def.emission = emission;
             def.emission_color = if grid || key.contains("segment") {
                 [88, 200, 255]
+            } else if screen && suffix == READY_SUFFIX {
+                [255, 184, 74]
             } else {
                 [126, 240, 255]
             };
@@ -225,4 +237,17 @@ pub fn register_glow_twins(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
         }
     }
     Ok(ids)
+}
+
+/// 把 `faces` 里的各个槽依次换成 `own` 里的，原来同槽的面仍同槽。
+fn own_faces(faces: [u32; 6], own: [u32; 3]) -> [u32; 6] {
+    let mut seen: Vec<u32> = Vec::new();
+    faces.map(|slot| {
+        let i = seen.iter().position(|s| *s == slot).unwrap_or_else(|| {
+            seen.push(slot);
+            seen.len() - 1
+        });
+        // 多于三种图的方块没有变体会用到，多出来的并进最后一个槽。
+        own[i.min(own.len() - 1)]
+    })
 }

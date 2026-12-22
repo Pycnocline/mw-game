@@ -89,6 +89,8 @@ pub use site_page::{
 };
 #[cfg(feature = "plant")]
 pub use site_page::{gap_cell, plant_page};
+#[cfg(feature = "powerplant")]
+pub use site_page::{parse_station_valve, station_page, SCRAM_ALL};
 #[cfg(feature = "culture")]
 pub use sites::LAB_TERMINAL_BLOCK;
 #[cfg(feature = "research")]

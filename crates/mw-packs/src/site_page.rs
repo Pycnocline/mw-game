@@ -29,12 +29,16 @@ mod magic_net;
 mod plant;
 #[cfg(feature = "magic")]
 mod research;
+#[cfg(feature = "powerplant")]
+mod station;
 mod wire;
 
 #[cfg(feature = "machine")]
 pub use endgame::endgame_page;
 #[cfg(feature = "plant")]
 pub use plant::{gap_cell, plant_page};
+#[cfg(feature = "powerplant")]
+pub use station::{parse_station_valve, station_page, SCRAM_ALL};
 
 use mw_runtime::World;
 use std::borrow::Cow;
@@ -130,6 +134,8 @@ pub fn has_site_page(block: &str) -> bool {
         b if endgame::is_block(b) => true,
         #[cfg(feature = "plant")]
         b if plant::is_block(b) => true,
+        #[cfg(feature = "powerplant")]
+        b if station::is_block(b) => true,
         #[cfg(feature = "magic")]
         name if magic_net::is_block(name) => true,
         #[cfg(feature = "husbandry")]

@@ -15347,12 +15347,37 @@
       "model": "faces"
     },
     "base:info_screen": {
-      "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_machine_screen_glow",
-        "side": "tech_hull_machine_screen_glow",
-        "up": "tech_hull_top"
+        "down": "plant_screen_top",
+        "front": "plant_screen_front",
+        "side": "plant_screen_side",
+        "up": "plant_screen_top"
+      },
+      "model": "faces"
+    },
+    "base:info_screen_lit": {
+      "faces": {
+        "down": "plant_screen_lit_top",
+        "front": "plant_screen_lit_front",
+        "side": "plant_screen_lit_side",
+        "up": "plant_screen_lit_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 5
+      },
+      "model": "faces"
+    },
+    "base:info_screen_ready": {
+      "faces": {
+        "down": "plant_screen_ready_top",
+        "front": "plant_screen_ready_front",
+        "side": "plant_screen_ready_side",
+        "up": "plant_screen_ready_top"
+      },
+      "light": {
+        "color": "#ffb84a",
+        "level": 4
       },
       "model": "faces"
     },

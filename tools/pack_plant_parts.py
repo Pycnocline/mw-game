@@ -18,10 +18,10 @@ PORT_RING = {"energy": AMBER, "fluid_in": TEAL, "fluid_out": COPPER, "item": VIO
 
 # `light` entries (level 0..15) of the emissive roles.
 LIGHT = {"lattice": {"level": 14, "color": "#58c8ff"}, "coil": {"level": 9, "color": "#58c8ff"}, "core": {"level": 8, "color": "#ff9a3c"},
-         "controller": {"level": 4, "color": "#7ef0ff"}}
+         "controller": {"level": 4, "color": "#7ef0ff"}, "screen": {"level": 5, "color": "#7ef0ff"}}
 # Standby (formed, idle) variants glow faintly; the running ones use the full level above.
 READY_LIGHT = {"lattice": {"level": 2, "color": "#58c8ff"}, "coil": {"level": 2, "color": "#58c8ff"}, "controller": {"level": 2, "color": "#7ef0ff"},
-               "core": {"level": 2, "color": "#ff9a3c"}}
+               "core": {"level": 2, "color": "#ff9a3c"}, "screen": {"level": 4, "color": "#ffb84a"}}
 # Blocks with `_ready` / `_lit` twins; mirrors `mw_content::shard_blocks::GLOW_PARTS`.
 GLOW_PARTS = ("incinerator_large_controller_t3", "turbine_controller_t3", "enriched_reactor_controller_t4",
               "plasma_turbine_controller_t5", "fission_core_controller_t3", "fusion_ring_controller_t5",
@@ -29,7 +29,7 @@ GLOW_PARTS = ("incinerator_large_controller_t3", "turbine_controller_t3", "enric
               "fusion_ring_segment_t6", "fusion_ring_segment_t7", "pool_core_controller_t6", "pool_core_grid_t6",
               "grand_turbine_controller_t6", "fuel_basin_controller_t6", "dry_store_controller_t6", "kiln_ctrl", "smelter_chamber",
               *(f"smelter_controller_t{t}" for t in range(1, 8)),
-              "alarm_lamp", "alarm_horn")
+              "alarm_lamp", "alarm_horn", "info_screen")
 
 
 def _plate(size, trim=None):
@@ -80,6 +80,34 @@ def controller(size, kind, state="off"):
         c.rect(7, 7, 9, 9, GLOW[3] if state == "lit" else HULL[2])
         if state == "lit":
             c.bloom()
+    return c
+
+
+def screen(size, kind, state="off"):
+    """A wall screen filling the whole face, so a wall of them reads as one display. Dark when it shows
+    nothing, an amber warning sign when its machine stands still, a live graph when it runs."""
+    c = Canvas(size)
+    c.rect(0, 0, 16, 16, HULL[0])
+    if kind == "top":
+        c.rect(1, 1, 15, 15, HULL[2])
+        return c
+    c.rect(1, 1, 15, 15, GLOW[0] if state == "lit" else HULL[1])
+    if state == "off":
+        c.rect(3, 12, 7, 13, HULL[2])
+        return c
+    if state == "ready":
+        for k in range(5):  # warning triangle
+            c.rect(7 - k, 3 + 2 * k, 9 + k, 5 + 2 * k, AMBER[3])
+        c.rect(7, 6, 9, 10, HULL[0])
+        c.rect(7, 11, 9, 12, HULL[0])
+    else:
+        for y in (5, 9):  # grid lines behind the curve
+            c.rect(2, y, 14, y + 1, GLOW[1])
+        for i, h in enumerate((3, 4, 6, 5, 7, 8, 6, 7, 8, 7, 8, 8)):
+            c.rect(2 + i, 11 - h, 3 + i, 12 - h, GLOW[4])
+        for k, n in enumerate((4, 3, 4)):  # readings under the graph
+            c.rect(2 + 4 * k, 13, 2 + 4 * k + n - 1, 14, RAMPS["tubegreen"][3] if k == 0 else GLOW[3])
+    c.bloom(0.5)
     return c
 
 
@@ -183,10 +211,12 @@ def plant_part_tiles(size=16):
         out[f"plant_casing_{k}"] = casing(size, k).image()
         out[f"plant_controller_{k}"] = controller(size, k).image()
         out[f"plant_coil_{k}"] = coil(size, k).image()
+        out[f"plant_screen_{k}"] = screen(size, k).image()
         for state in ("ready", "lit"):
             out[f"plant_controller_{state}_{k}"] = controller(size, k, state).image()
             out[f"plant_lattice_{state}_{k}"] = lattice(size, k, state).image()
             out[f"plant_coil_{state}_{k}"] = coil(size, k, state).image()
+            out[f"plant_screen_{state}_{k}"] = screen(size, k, state).image()
         out[f"plant_lattice_{k}"] = lattice(size, k).image()
         out[f"plant_core_{k}"] = core(size, k).image()
         for state in ("ready", "lit"):
@@ -209,6 +239,8 @@ def plant_look(key):
         return "plant_controller"
     if key.startswith(CASING_PREFIXES):
         return "plant_casing"
+    if key == "info_screen":
+        return "plant_screen"
     if key.startswith("fusion_ring_segment"):
         return "plant_coil"
     if key.startswith("pool_core_grid"):

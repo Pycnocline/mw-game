@@ -77,3 +77,22 @@ fn looks_follow_group_and_every_shell_has_its_own_textures() {
     // 露头属于地形，不登记；机器壳不含 world- 与 logistics- 分组。
     assert!(reg.lookup("base:outcrop_uranium").is_none());
 }
+
+#[test]
+fn a_running_machine_has_a_picture_of_its_own() {
+    let mut reg = Registry::new();
+    mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
+    mw_content::shard_blocks::register_glow_twins(&mut reg).unwrap();
+    let faces = |name: &str| reg.def(reg.lookup(name).unwrap()).unwrap().textures;
+    let looks = ["", "_ready", "_lit"].map(|s| faces(&format!("base:info_screen{s}")));
+    for (i, a) in looks.iter().enumerate() {
+        for b in &looks[i + 1..] {
+            assert!(a.iter().all(|slot| !b.contains(slot)), "两种外观共用纹理槽");
+        }
+        // 四周与正面、上下的分法和本名一样。
+        for (x, y) in [(0, 1), (0, 5), (2, 3)] {
+            assert_eq!(a[x], a[y]);
+        }
+        assert!(a[0] != a[2] && a[0] != a[4]);
+    }
+}
