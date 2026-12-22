@@ -117,6 +117,7 @@ impl Play {
         let defer = self.may_defer()
             && !self.immediate
             && !self.shot
+            && !self.overlay.gpu_export.wants_shot()
             && !self.pick
             && self.pad_ui.is_empty()
             && !immediate(input);
@@ -135,6 +136,7 @@ impl Play {
             probe::frame_join(timing, elapsed);
             probe::step_times(self.game.step_times(), timing.simulation);
             drawn?;
+            self.export_gpu();
             Ok((out, true, defer))
         } else {
             let out = probe::timed("update", || self.vui.frame(&mut self.game, input, dt));

@@ -59,6 +59,8 @@ pub struct Overlay {
     pub shown: bool,
     /// F3 调试信息。
     pub debug: bool,
+    /// F3+P 导出当前位置的显卡报告。
+    pub gpu_export: crate::gpu_bench::live::Export,
     /// F6 开发者探针面板。
     pub probe_panel: bool,
     /// 命令想放进系统剪贴板的文字，由窗口循环取走。
@@ -104,6 +106,7 @@ impl Overlay {
         let main_slug = mw_play::main_dimension_slug();
         let mut map_store = map_store::MapStore::new(world.clone());
         let mut out = Self {
+            gpu_export: Default::default(),
             chat: Chat::default(),
             clock: DayClock::default(),
             waypoints: PlayerView::new(points_io::SOLO, &main_slug, cfg!(feature = "claims")),

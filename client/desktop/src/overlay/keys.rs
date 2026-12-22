@@ -71,6 +71,7 @@ impl Overlay {
             match k {
                 Key::KeyG => self.show_chunks = !self.show_chunks,
                 Key::KeyB => self.show_hitbox = !self.show_hitbox,
+                Key::KeyP => self.gpu_export.request(),
                 Key::F6 => self.debug_brief = !self.debug_brief,
                 _ => return Press::Pass,
             }

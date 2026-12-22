@@ -810,7 +810,7 @@ desk.flow.light_line = 光照 天光 {sky}  方块光 {block}
 desk.flow.biome_line = 群系 {biome}
 desk.flow.env_line = 环境 {weather}  {phase}
 desk.flow.target_line = 准星方块 {name}  {x} {y} {z}
-desk.flow.debug_keys = F3+G 区块边界 {chunks}  F3+B 碰撞盒 {hitbox}  F3+F6 精简
+desk.flow.debug_keys = F3+G 区块边界 {chunks}  F3+B 碰撞盒 {hitbox}  F3+F6 精简  F3+P 导出显卡报告
 desk.flow.threads_line = 线程 模拟 {sim} / 区块 {chunks} / 预留 {reserved}  ({mode}, {profile})
 desk.flow.render_line = 可见 {visible}  绘制 {drawn}  截断 {truncated}  DrawCall {draws}  页 {pages}
 desk.flow.on = 开
@@ -825,6 +825,9 @@ desk.command.local_only = 指挥台暂时只能在单机世界里使用
 desk.look.panel_on = 准星信息面板：开
 desk.look.panel_off = 准星信息面板：关
 # --- voxel_app/shot.rs ---
+desk.gpu_export.started = 正在测这个位置的显卡耗时，请先别动
+desk.gpu_export.saved = 显卡报告已保存：{path}
+desk.gpu_export.failed = 显卡报告没有存下来：{error}
 desk.shot.saved = 截图已保存：{path}
 desk.shot.failed = 截图失败：{error}
 # --- voxel_app/title.rs ---

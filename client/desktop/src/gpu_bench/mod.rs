@@ -6,6 +6,7 @@
 mod args;
 mod case;
 mod compare;
+pub mod live;
 mod report;
 mod route;
 mod scenery;
@@ -52,16 +53,6 @@ pub fn run(dir: &Path, args: &[OsString], compat: bool) -> Result<(), String> {
     #[cfg(feature = "lab")]
     crate::lab::wait_far(&game);
     let (series, notes) = route::run(&mut game, &mut gpu, &plan, dir)?;
-    let info = gpu.gpu_report();
-    let head = report::Head {
-        adapter: info.name.clone(),
-        backend: info.backend.clone(),
-        driver: info.driver_info.clone(),
-        build: crate::build_tag(),
-        rounds: plan.rounds,
-        radius: plan.radius,
-        transient_saves_memory: info.transient_saves_memory,
-        notes,
-    };
+    let head = report::Head::new(gpu.gpu_report(), plan.rounds, plan.radius, notes);
     report::write(dir, &head, &series)
 }

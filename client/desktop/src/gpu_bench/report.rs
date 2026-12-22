@@ -3,7 +3,7 @@
 use super::case::Case;
 use super::compare::{judge, Verdict};
 use super::stats::{blocks, summary, Sample, Summary, CPU, FRAME};
-use mw_graphics::{GpuMemory, PageUse};
+use mw_graphics::{GpuMemory, GpuReport, PageUse, Renderer};
 use serde_json::{json, Map, Value};
 use std::{fs, path::Path};
 
@@ -18,6 +18,22 @@ pub(super) struct Counts {
     pub pixels: u64,
     /// 平均每个画面像素着色几次。
     pub overdraw: f64,
+}
+
+impl Counts {
+    /// 最近一帧的数量；没打开统计时为空。
+    pub fn of(gpu: &Renderer, case: &Case) -> Vec<Self> {
+        let each = gpu.gpu_passes().iter().filter_map(|p| {
+            p.counts.map(|c| Self {
+                pass: p.name,
+                vertices: c.vertices,
+                triangles: c.triangles,
+                pixels: c.pixels,
+                overdraw: c.pixels as f64 / case.pixels(),
+            })
+        });
+        each.collect()
+    }
 }
 
 /// 一个机位、一种配置的全部数据。
@@ -46,6 +62,17 @@ impl Series {
         summary(self.values(column))
     }
 
+    /// 几个步骤在同一帧里的耗时之和；一个都没画过时为 `None`。
+    fn together(&self, steps: &[&str]) -> Option<Summary> {
+        let drawn = self.passes();
+        if !steps.iter().any(|s| drawn.contains(s)) {
+            return None;
+        }
+        let frames = self.rounds.iter().flatten();
+        let sum = |f: &Sample| steps.iter().map(|s| f.value(s)).sum::<Option<f32>>();
+        summary(frames.filter_map(sum).collect())
+    }
+
     /// 出现过的绘制步骤，按绘制顺序。
     fn passes(&self) -> Vec<&'static str> {
         let mut names = Vec::new();
@@ -68,6 +95,21 @@ pub(super) struct Head {
     pub radius: i32,
     pub transient_saves_memory: bool,
     pub notes: Vec<String>,
+}
+
+impl Head {
+    pub fn new(gpu: &GpuReport, rounds: usize, radius: i32, notes: Vec<String>) -> Self {
+        Self {
+            adapter: gpu.name.clone(),
+            backend: gpu.backend.clone(),
+            driver: gpu.driver_info.clone(),
+            build: crate::build_tag(),
+            rounds,
+            radius,
+            transient_saves_memory: gpu.transient_saves_memory,
+            notes,
+        }
+    }
 }
 
 /// 绘制步骤的中文名；新加的步骤没登记时直接用原名。

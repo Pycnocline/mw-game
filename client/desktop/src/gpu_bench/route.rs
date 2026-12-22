@@ -139,16 +139,7 @@ impl Bench<'_> {
         }
         self.draw(s, 0, None)?;
         self.draw(s, 1, None)?;
-        let counts = self.gpu.gpu_passes().iter().filter_map(|p| {
-            p.counts.map(|c| Counts {
-                pass: p.name,
-                vertices: c.vertices,
-                triangles: c.triangles,
-                pixels: c.pixels,
-                overdraw: c.pixels as f64 / case.pixels(),
-            })
-        });
-        let counts = counts.collect();
+        let counts = Counts::of(self.gpu, case);
         self.gpu.set_gpu_counting(false);
         Ok(counts)
     }

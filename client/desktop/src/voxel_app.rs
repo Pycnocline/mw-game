@@ -209,6 +209,7 @@ impl Play {
             timed("render", || {
                 self.gpu.draw(&frame, &ctx, full, shot.as_deref())
             })?;
+            self.export_gpu();
         }
         self.report_shots();
         crate::probe::gauges(stats.loaded, stats.live_meshes, &self.gpu);

@@ -1,6 +1,6 @@
 //! 给人看的表：总览、单项开关、逐机位的步骤耗时、画了多少、显存。
 
-use super::{label, saving, Head, Series, Verdict, CPU, FRAME};
+use super::{label, saving, Head, Series, Summary, Verdict, CPU, FRAME};
 use std::fmt::Write;
 
 pub(super) const MB: f64 = 1024. * 1024.;
@@ -79,8 +79,39 @@ fn toggles(out: &mut String, series: &[Series]) {
     }
 }
 
+fn mean_p99(x: Summary) -> String {
+    format!("{:.2} / {:.2}", x.mean, x.p99)
+}
+
+/// 帧预算表的步骤，和它包含的绘制步骤。
+const BUDGET: [(&str, &[&str]); 6] = [
+    ("阴影图", &["shadow", "shadow_far"]),
+    ("不透明方块", &["opaque"]),
+    ("天空与云", &["clouds", "sky"]),
+    ("水、玻璃、雨", &["translucent"]),
+    ("光柱", &["shafts"]),
+    ("光晕、曝光、曲线", &["post"]),
+];
+
+/// 按帧预算表归类。先在每一帧里相加再求分位，所以不能拿步骤表的数字直接加出来。
+fn budget(out: &mut String, series: &[Series]) {
+    out.push_str("\n## 对照帧预算\n\n平均 / 最慢 1%，单位毫秒。步骤和帧预算文档的表相同。\n\n");
+    let mut head = vec!["配置".to_owned(), "机位".to_owned(), "整帧".to_owned()];
+    head.extend(BUDGET.iter().map(|(name, _)| (*name).to_owned()));
+    header(out, head);
+    for s in series.iter().filter(|s| s.case.off.is_none()) {
+        let mut cells = vec![s.case.key(), s.title.to_owned()];
+        let whole = s.summary(FRAME);
+        cells.push(whole.map_or("测不到".into(), mean_p99));
+        for (_, steps) in &BUDGET {
+            cells.push(s.together(steps).map_or("—".into(), mean_p99));
+        }
+        row(out, cells);
+    }
+}
+
 fn steps(out: &mut String, series: &[Series]) {
-    out.push_str("\n## 每个步骤\n\n单位毫秒，步骤列是中位数。\n");
+    out.push_str("\n## 每个步骤\n\n单位毫秒，步骤列是平均 / 最慢 1%（99 分位）。\n");
     for case in unique(
         series
             .iter()
@@ -116,7 +147,7 @@ fn steps(out: &mut String, series: &[Series]) {
             cells.extend([cpu.p50, cpu.p99].map(|v| format!("{v:.2}")));
             for p in &passes {
                 let x = s.summary(p);
-                cells.push(x.map_or("—".into(), |x| format!("{:.2}", x.p50)));
+                cells.push(x.map_or("—".into(), mean_p99));
             }
             cells.extend([s.drawn_chunks.to_string(), s.draw_calls.to_string()]);
             row(out, cells);
@@ -192,8 +223,41 @@ pub(super) fn markdown(head: &Head, series: &[Series]) -> String {
     overview(&mut out, series);
     toggles(&mut out, series);
     spikes(&mut out, series);
+    budget(&mut out, series);
     steps(&mut out, series);
     amounts(&mut out, series);
     super::memory::tables(&mut out, head, series);
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::{Case, PageUse, Sample};
+    use super::*;
+    use mw_graphics::voxel::pack::Tier;
+
+    #[test]
+    fn budget_steps_are_added_within_a_frame_before_ranking() {
+        // 两张阴影图错开重画：每帧合计都是 3，分别取最慢再相加会得到 6。
+        let frame = |near, far| Sample {
+            gpu_ms: Some(5.),
+            passes: vec![("shadow", near), ("shadow_far", far)],
+            ..Sample::default()
+        };
+        let series = Series {
+            station: "live",
+            title: "玩家当前位置",
+            case: Case::new([2560, 1440], Tier::High, 1., false),
+            drawn_chunks: 0,
+            draw_calls: 0,
+            samples_per_pixel: 1,
+            counts: Vec::new(),
+            memory: Default::default(),
+            pages: [PageUse::default(); 2],
+            rounds: vec![vec![frame(3., 0.), frame(0., 3.)]],
+        };
+        let mut out = String::new();
+        budget(&mut out, &[series]);
+        assert!(out.contains("| 5.00 / 5.00 | 3.00 / 3.00 | — |"), "{out}");
+    }
 }
