@@ -41,6 +41,7 @@ mw-factory-host = { path = "crates/mw-factory-host" }
 mw-filter = { path = "crates/mw-filter" }
 mw-script = { path = "crates/mw-script" }
 mw-program = { path = "crates/mw-program" }
+mw-controller = { path = "crates/mw-controller" }
 mw-mod-factory = { path = "crates/mw-mod-factory" }
 mw-mod-power = { path = "crates/mw-mod-power" }
 mw-mod-structure = { path = "crates/mw-mod-structure" }

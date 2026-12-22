@@ -1,0 +1,12 @@
+[package]
+name = "mw-controller"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+mw-filter.workspace = true
+mw-logistics.workspace = true
+mw-program.workspace = true
+mw-world.workspace = true

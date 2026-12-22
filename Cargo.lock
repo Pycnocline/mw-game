@@ -620,6 +620,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-controller"
+version = "0.2.0"
+dependencies = [
+ "mw-filter",
+ "mw-logistics",
+ "mw-program",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-core"
 version = "0.2.0"
 

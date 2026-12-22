@@ -119,6 +119,7 @@
 - `mw-filter` 是规则卡片筛选：卡片规则的文本编码，以及按调用方给出的物品属性判定放行集合。不依赖其他包。工厂宿主在设置和读档时判定，管线只查集合。设计见[可编程筛选与控制](docs/design/logistics/programmable-filters.md)。
 - `mw-script` 是脚本筛选：在限量沙盒里用 Luau 对物品逐种判定，得到同样的放行集合。只依赖 `mw-filter` 和脚本库，只由权威端使用；脚本库编不成 `wasm32-unknown-unknown`，模拟侧的包不依赖它。
 - `mw-program` 是工厂控制器的程序结构：规则卡片、句式语言和固定写法 Luau 三者互转，只做文本与结构，不读世界。只依赖 `mw-filter`。设计见[工厂控制器](docs/design/logistics/factory-controller.md)。
+- `mw-controller` 是控制器的运行部分：按游戏时间执行程序，经宿主给出的容器接口搬运，带名字、暂存和存档。不认识方块和物品表。
 - `mw-mod-logistics` 是物流管网、箱罐与标签接线模块，在 `mw-runtime` 中运行 `mw-logistics` 的物品与流体传输线、箱罐存储与方块标签表，并提供完整在途持久化。
 - `mw-mod-fluidfield` 是地下流体田与恢复账本接线模块，在 `mw-runtime` 中维护流体田开采衰减、停抽恢复与 `FluidDrawn` 事件。
 - `mw-mod-drops` 是世界掉落物物理、合并与拾取接线模块，在 `mw-runtime` 中驱动掉落物重力沉降、堆叠合并、玩家靠近拾取与 `DropCollected` 事件；v2 另实现 `mw_runtime::action::Domain`（`Spawn`/`Scatter`/`Take{id}`，物品以稳定键加完整数据表示，地形由宿主给出，`base:drops` v2 存档读得旧版），依赖 `mw-items` 取堆叠上限与键。宿主可选按绝对游戏时间划分的 64 Hz 物理步，支持在世界刻之间按吸取时刻取样。规则库 `mw-drops` 对大量掉落按连续 64 堆的位图粗筛，再按原数组顺序核对距离和完整物品数据。
