@@ -9,6 +9,7 @@ use crate::survival::{Hand, Survival};
 use glam::IVec3;
 use mw_player::FrameInput;
 use mw_world::BlockPos;
+use mw_world::BlockRegistry as _;
 use std::time::Duration;
 use windows::Click;
 
@@ -60,6 +61,7 @@ impl VoxelGame {
         #[cfg(feature = "factory")]
         let pouch = crate::frequency::use_pouch(&mut input, survival.as_deref());
         input.holds_block = held.is_some();
+        input.block_passable = held.is_some_and(|b| !self.registry.is_solid(b));
         self.times.lap("input");
         self.tick_hunger(&mut input, survival.as_deref_mut(), player_ms);
         crate::creative::prepare(&mut input, survival.as_deref());

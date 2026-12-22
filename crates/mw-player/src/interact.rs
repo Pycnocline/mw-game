@@ -12,13 +12,14 @@ pub enum UseAction {
 }
 
 /// 右键决策。可使用的方块默认被使用，潜行加右键改为贴面放置。
-/// 目标格已被占用、越界、或与玩家身体重叠时不放置。
+/// 目标格已被占用或越界时不放置。`body` 是会被手持方块挤到的玩家身体，与它重叠时也不放置；
+/// 手持方块不挡身体（火把、花草）时传 `None`，可以放在自己站的格子里。
 pub fn right_click<V: VoxelView + ?Sized>(
     v: &V,
     hit: &Hit,
     sneak: bool,
     holds_block: bool,
-    body: &Aabb,
+    body: Option<&Aabb>,
 ) -> Option<UseAction> {
     if v.usable(hit.cell) && !sneak {
         return Some(UseAction::Use(hit.cell));
@@ -32,7 +33,8 @@ pub fn right_click<V: VoxelView + ?Sized>(
     } else {
         hit.adjacent()
     };
-    (v.replaceable(cell) && !body.overlaps_cell(cell)).then_some(UseAction::Place(cell))
+    (v.replaceable(cell) && !body.is_some_and(|b| b.overlaps_cell(cell)))
+        .then_some(UseAction::Place(cell))
 }
 
 /// 按下立即触发，按住则每隔 `delay` 秒再触发。

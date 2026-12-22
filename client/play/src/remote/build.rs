@@ -226,11 +226,12 @@ impl VoxelGame {
                     let reach = mw_actions::reach::block_reach();
                     let near = mw_actions::reach::check_reach(eye, at, reach).is_ok();
                     let world = self.dim.streamer.world().block(pos);
-                    let inside = body.overlaps_cell(glam::IVec3::from_array(at));
                     if world.is_some_and(|b| b != AIR) {
                         continue;
                     }
                     let id = self.registry.lookup(block);
+                    let inside = id.is_some_and(|id| self.registry.is_solid(id))
+                        && body.overlaps_cell(glam::IVec3::from_array(at));
                     let sent = near
                         && !inside
                         && places < PLACES_PER_FRAME

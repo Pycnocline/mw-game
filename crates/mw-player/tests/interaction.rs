@@ -116,21 +116,21 @@ fn right_click_rules() {
     let body = Aabb::from_feet(Vec3::new(0.5, 0.0, 0.5), cfg.radius, cfg.height);
     let hit = raycast(&w, Vec3::new(0.5, 1.5, 0.5), Vec3::NEG_Z, 5.0).unwrap();
     assert_eq!(
-        right_click(&w, &hit, false, true, &body),
+        right_click(&w, &hit, false, true, Some(&body)),
         Some(UseAction::Use(hit.cell))
     );
     assert_eq!(
-        right_click(&w, &hit, true, true, &body),
+        right_click(&w, &hit, true, true, Some(&body)),
         Some(UseAction::Place(IVec3::new(0, 1, -1)))
     );
     assert_eq!(
-        right_click(&w, &hit, true, false, &body),
+        right_click(&w, &hit, true, false, Some(&body)),
         None,
         "no block in hand"
     );
     // 脚下的格不能放，会卡住自己
     let down = raycast(&w, Vec3::new(0.5, 1.5, 0.5), Vec3::NEG_Y, 5.0).unwrap();
-    assert_eq!(right_click(&w, &down, true, true, &body), None);
+    assert_eq!(right_click(&w, &down, true, true, Some(&body)), None);
     let mut t = RepeatTimer::default();
     assert!(t.tick(true, true, 0.2, 0.01));
     assert!(!t.tick(false, true, 0.2, 0.1));

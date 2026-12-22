@@ -210,6 +210,7 @@ impl Player {
             self.cfg.place_repeat_delay,
             frame_dt,
         );
+        let body = (!input.block_passable).then(|| self.body.aabb(&self.cfg));
         let action = if !input.use_pressed && !input.use_held {
             self.use_latch = None;
             None
@@ -221,7 +222,7 @@ impl Player {
                     // 飞行时 Shift 是下降键，不算潜行：右键可交互方块总是先打开界面。
                     sneak,
                     input.holds_block,
-                    &self.body.aabb(&self.cfg),
+                    body.as_ref(),
                 )
             });
             self.use_latch = match candidate {
@@ -233,15 +234,7 @@ impl Player {
             candidate
         } else if fire && self.use_latch == Some(HoldMode::Place) {
             target
-                .and_then(|hit| {
-                    right_click(
-                        v,
-                        &hit,
-                        sneak,
-                        input.holds_block,
-                        &self.body.aabb(&self.cfg),
-                    )
-                })
+                .and_then(|hit| right_click(v, &hit, sneak, input.holds_block, body.as_ref()))
                 .filter(|a| matches!(a, UseAction::Place(_)))
         } else {
             None

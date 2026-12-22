@@ -15,7 +15,7 @@ fn a_plant_stops_the_ray_and_right_click_replaces_it() {
         "射线停在花草上，不穿到后面的方块"
     );
     let body = Aabb::from_feet(Vec3::new(5.0, 1.0, 5.0), 0.3, 1.8);
-    let act = right_click(&w, &hit, false, true, &body);
+    let act = right_click(&w, &hit, false, true, Some(&body));
     assert_eq!(
         act,
         Some(UseAction::Place(IVec3::new(0, 1, -2))),
@@ -48,7 +48,7 @@ fn a_block_goes_beside_a_wire_but_into_grass() {
         let view = WorldView::new(&world, &reg);
         let hit = raycast(&view, Vec3::new(4.5, 4.5, 9.5), Vec3::NEG_Z, 6.0).unwrap();
         assert_eq!(hit.cell, cell);
-        let act = right_click(&view, &hit, false, true, &body);
+        let act = right_click(&view, &hit, false, true, Some(&body));
         assert_eq!(act, Some(UseAction::Place(want)));
     }
 }

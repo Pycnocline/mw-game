@@ -139,7 +139,8 @@ impl VoxelGame {
             let at = job.target(index);
             let free = |at: BlockPos| {
                 self.dim.streamer.world().block(at) == Some(AIR)
-                    && !body.overlaps_cell(glam::IVec3::new(at.x, at.y, at.z))
+                    && !(self.registry.is_solid(id)
+                        && body.overlaps_cell(glam::IVec3::new(at.x, at.y, at.z)))
             };
             if !free(at) || !cells_of(&*self.registry, at, id).all(free) {
                 job.report.blocked += 1;

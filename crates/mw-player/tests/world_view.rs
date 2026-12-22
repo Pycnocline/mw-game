@@ -70,7 +70,7 @@ fn ray_and_placement_through_real_world() {
         1.8,
     );
     assert_eq!(
-        right_click(&v, &hit, true, true, &body),
+        right_click(&v, &hit, true, true, Some(&body)),
         Some(UseAction::Place(IVec3::new(0, 1, 1)))
     );
 }

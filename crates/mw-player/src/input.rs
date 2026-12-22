@@ -31,6 +31,8 @@ pub struct FrameInput {
     pub slot_key: Option<usize>,
     /// 手持物是否可放置的方块。
     pub holds_block: bool,
+    /// 手持方块不挡身体（火把、花草之类）：可以放进自己站的格子。
+    pub block_passable: bool,
     /// 当前手持挖掘工具的属性；空手或非工具时为 `None`。
     pub held_tool: Option<MiningTool>,
 }

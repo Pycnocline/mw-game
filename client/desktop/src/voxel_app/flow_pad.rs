@@ -160,6 +160,7 @@ impl Play {
             },
             slot_key: if active { raw_slot } else { None },
             holds_block: true,
+            block_passable: false,
             held_tool: None,
         }
     }

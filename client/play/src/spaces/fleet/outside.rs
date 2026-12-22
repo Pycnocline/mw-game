@@ -132,7 +132,8 @@ impl VoxelGame {
             let body = self.player.body.aabb(&self.player.cfg);
             let body = body.translated(feet - self.player.body.pos);
             let sneak = input.movement.sneak && !self.player.body.flying;
-            right_click(&view, &aim.hit, sneak, input.holds_block, &body)
+            let body = (!input.block_passable).then_some(&body);
+            right_click(&view, &aim.hit, sneak, input.holds_block, body)
         });
         let action = action.flatten().filter(|a| {
             // 新的一格不能埋进地里。
