@@ -38,7 +38,7 @@ impl VoxelGame {
         input.holds_block = held.is_some();
         crate::creative::prepare(&mut input, survival.as_deref());
         self.wear_effects(survival.as_deref());
-        let now_ms = self.dim.simulation.now_ms();
+        let now_ms = self.remote_space_ms();
         let own = survival.as_deref_mut();
         let mut out = self.walk(&input, dt, now_ms, (held, hand), own, &mut notes);
         self.aim_at_home(&mut out);

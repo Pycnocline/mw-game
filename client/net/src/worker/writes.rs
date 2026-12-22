@@ -6,6 +6,7 @@ use mw_network::authority::{AuthorityCommand, CommandOutcome};
 use mw_network::dimension::DimScope;
 use mw_network::RequestError;
 use mw_session::OpId;
+use mw_world::ChunkPos;
 use std::time::{Duration, Instant};
 
 const MAX_RETRIES: u32 = 4;
@@ -20,6 +21,21 @@ pub(super) struct Pending {
 }
 
 impl Worker {
+    pub(super) fn next_scene_op(&mut self) -> OpId {
+        self.scene_op += 1;
+        OpId(self.scene_op)
+    }
+
+    /// 收到却装不上的区块：计入统计，同一个原因只在日志里写一次。
+    pub(super) fn reject_chunk(&mut self, pos: ChunkPos, err: &dyn std::fmt::Display) {
+        self.client.session().traffic().rejected("chunks");
+        let why = format!("{err:#}");
+        if self.rejected.as_deref() != Some(why.as_str()) {
+            eprintln!("区块 {pos:?} 装不上，会隔几秒重试：{why}");
+            self.rejected = Some(why);
+        }
+    }
+
     pub(super) fn stop_on_protocol_error(&mut self, code: Option<RequestError>) -> bool {
         let Some(reason @ (RequestError::Incompatible | RequestError::Unknown(_))) = code else {
             return false;

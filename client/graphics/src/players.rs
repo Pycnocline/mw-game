@@ -10,7 +10,9 @@ pub struct Avatar<'a> {
     pub id: u64,
     /// 脚底中心。
     pub feet: Vec3,
-    /// 水平角，弧度。
+    /// 脚下的地面怎么歪：站在会转的结构上时头朝哪，平地是不转。
+    pub turn: Quat,
+    /// 水平角，弧度，绕脚下地面的上方。
     pub yaw: f32,
     /// 俯仰角，弧度。
     pub pitch: f32,
@@ -37,7 +39,7 @@ impl Renderer {
 
 impl Avatar<'_> {
     fn append(&self, out: &mut Vec<(Cube, Quat)>) {
-        let body = Quat::from_rotation_y(-self.yaw);
+        let body = self.turn * Quat::from_rotation_y(-self.yaw);
         let head = body * Quat::from_rotation_x(self.pitch);
         let color = [0x2a9995, 0xe9954e, 0x6d7edd, 0xac5889][self.id as usize % 4];
         let mut part = |base: Vec3, offset: Vec3, size, color, q: Quat| {
@@ -129,7 +131,7 @@ pub fn draw_names(ctx: &egui::Context, frame: &Frame<'_>, players: &[Avatar<'_>]
         let Some(name) = player.label else {
             continue;
         };
-        let point = camera * (player.feet + Vec3::Y * 1.99).extend(1.);
+        let point = camera * (player.feet + player.turn * Vec3::Y * 1.99).extend(1.);
         if point.w <= 0. || point.z < 0. || point.z > point.w {
             continue;
         }
@@ -161,6 +163,7 @@ mod tests {
         let avatar = Avatar {
             id: 1,
             feet,
+            turn: Quat::IDENTITY,
             yaw: std::f32::consts::FRAC_PI_2,
             pitch: 0.5,
             swing: 0.,
@@ -176,5 +179,24 @@ mod tests {
             .map(|(c, _)| c.center[1] - c.size[1] * 0.5)
             .fold(f32::INFINITY, f32::min);
         assert!((min - feet.y).abs() < 0.0001);
+    }
+
+    #[test]
+    fn standing_on_the_far_side_of_a_ring_hangs_head_down() {
+        let mut model = Vec::new();
+        let feet = Vec3::new(1., 90., 2.);
+        let over = Avatar {
+            id: 1,
+            feet,
+            turn: Quat::from_rotation_z(std::f32::consts::PI),
+            yaw: 0.,
+            pitch: 0.,
+            swing: 0.,
+            label: None,
+        };
+        over.append(&mut model);
+        assert!(model.iter().all(|(c, _)| c.center[1] < feet.y));
+        // 面朝北不变，左右换了边。
+        assert!((model[1].1 * Vec3::NEG_Z).abs_diff_eq(Vec3::NEG_Z, 0.0001));
     }
 }

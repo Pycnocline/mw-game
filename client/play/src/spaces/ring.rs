@@ -4,12 +4,13 @@ mod garden;
 use super::SpaceHost;
 use crate::game::VoxelGame;
 use glam::{DVec3, Vec3};
+use mw_forge_ring::pave;
 use mw_motion::{Act, Drive, Pose, Quat, Seat};
 use mw_ring::RingShape;
 use mw_space::{Grid, Placed};
-use mw_space_store::{SpaceKey, Wrap};
+use mw_space_store::{Space, SpaceKey};
 use mw_space_walk::Ring;
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{BlockId, BlockRegistry};
 
 /// 现成的大环摆在玩家北边多远，格。站在原地抬头看得见整座。
 const AHEAD: f64 = 130.0;
@@ -47,7 +48,6 @@ impl SpaceHost {
 
     /// 放下一座新的大环。
     pub(super) fn build(&mut self, plan: &RingPlan, now_ms: i64) -> Result<SpaceKey, String> {
-        let shape = RingShape::standard();
         let rate = if plan.lap_seconds == 0.0 {
             0.0
         } else {
@@ -60,22 +60,28 @@ impl SpaceHost {
             },
             drive: Drive::steady(now_ms, 0.0, rate),
         };
-        let (along, around) = (shape.along(), shape.around());
-        let wrap = Wrap::new(along, around).ok_or("大环的尺寸不能首尾相接")?;
+        self.raise(ring, |space| {
+            pave(space, plan.skin);
+            Ok(())
+        })
+    }
+
+    /// 放下一座大环，方块由 `fill` 铺。铺不成就当没放过。
+    pub(super) fn raise(
+        &mut self,
+        ring: Ring,
+        fill: impl FnOnce(&mut Space) -> Result<(), String>,
+    ) -> Result<SpaceKey, String> {
+        let wrap = mw_forge_ring::wrap().ok_or("大环的尺寸不能首尾相接")?;
         let key = self.spaces.create(Some(wrap));
-        if let Err(e) = self.attach(key, ring) {
+        let space = self.spaces.get_mut(key).ok_or("新建的空间不见了")?;
+        let done = fill(space);
+        // 画面从头抄一遍，不用逐格补。
+        space.take_changes();
+        if let Err(e) = done.and_then(|()| self.attach(key, ring)) {
             self.spaces.remove(key);
             return Err(e);
         }
-        let space = self.spaces.get_mut(key).ok_or("新建的空间不见了")?;
-        for (depth, block) in (1..).zip(plan.skin) {
-            for u in 0..along as i32 {
-                for s in 0..around as i32 {
-                    space.set(BlockPos::new(u, -depth, s), block);
-                }
-            }
-        }
-        space.take_changes();
         Ok(key)
     }
 
@@ -106,20 +112,6 @@ pub(super) fn placed_at_rest(ring: Ring) -> Placed {
             ..Pose::REST
         },
     }
-}
-
-/// 大环属于哪座熔星炉，附加在大环的数据后面。
-pub(super) fn encode_owner(at: BlockPos) -> Vec<u8> {
-    format!("forge {} {} {}\n", at.x, at.y, at.z).into_bytes()
-}
-
-/// 解出大环属于哪座熔星炉；独立的大环没有。
-pub(super) fn decode_owner(note: &[u8]) -> Option<BlockPos> {
-    let text = std::str::from_utf8(note).ok()?;
-    let line = text.lines().find_map(|l| l.strip_prefix("forge "))?;
-    let mut parts = line.split(' ').map(str::parse);
-    let mut next = || parts.next()?.ok();
-    Some(BlockPos::new(next()?, next()?, next()?))
 }
 
 impl VoxelGame {

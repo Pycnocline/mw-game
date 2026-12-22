@@ -141,6 +141,7 @@ impl Stage {
             .map(|(i, &(feet, yaw))| Avatar {
                 id: i as u64,
                 feet: core + feet,
+                turn: glam::Quat::IDENTITY,
                 yaw,
                 pitch: 0.0,
                 swing: 0.5,
