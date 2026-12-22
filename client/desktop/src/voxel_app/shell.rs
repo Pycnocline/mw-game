@@ -81,6 +81,8 @@ pub enum Launch {
         skipped_notice: Option<String>,
     },
     Remote(mw_net::RemoteConfig),
+    /// 现搭一个功能试玩场景。
+    Trial(&'static str),
     /// 性能测试页，不开世界。
     Perf,
 }
@@ -95,7 +97,7 @@ pub(super) struct App {
     pub(super) scene: Option<Scene>,
     error: Option<String>,
     compat: bool,
-    tier: mw_graphics::voxel::pack::Tier,
+    pub(super) tier: mw_graphics::voxel::pack::Tier,
     /// 系统收回了窗口（手机切到后台），见 `lifecycle.rs`。
     pub(super) asleep: bool,
 }
@@ -106,7 +108,7 @@ impl App {
         events.exit();
     }
 
-    fn back_to_title(&mut self, events: &ActiveEventLoop, shell: Shell, notice: String) {
+    pub(super) fn back_to_title(&mut self, events: &ActiveEventLoop, shell: Shell, notice: String) {
         crate::diag::log(mw_telemetry::Level::Error, "voxel_app", &notice);
         eprintln!("{notice}");
         match TitleScene::new_with_notice(shell, Some(notice)) {
@@ -140,78 +142,15 @@ impl App {
                 Ok(play) => self.scene = Some(Scene::Play(Box::new(play))),
                 Err((shell, err)) => self.back_to_title(events, shell, err),
             },
+            Launch::Trial(id) => self.start_trial(events, shell, id),
             Launch::Remote(cfg) => match Play::open_remote(shell, cfg, self.tier) {
                 Ok(play) => self.scene = Some(Scene::Play(Box::new(play))),
                 Err((shell, err)) => self.back_to_title(events, shell, err),
             },
             Launch::Continue {
                 candidates,
-                mut skipped_notice,
-            } => {
-                let mut cur_shell = shell;
-                let mut failures: Vec<String> = Vec::new();
-                for dir in candidates {
-                    let name = dir.file_name().and_then(|n| n.to_str()).map_or_else(
-                        || mw_ui::i18n::tr("desk.shell.save_fallback"),
-                        str::to_owned,
-                    );
-                    match Play::open(
-                        cur_shell,
-                        Some(dir),
-                        fresh_seed(),
-                        mw_play::WorldProfile::stable(),
-                        None,
-                        self.tier,
-                        false,
-                        false,
-                    ) {
-                        Ok(mut play) => {
-                            let mut notes = Vec::new();
-                            if let Some(skip) = skipped_notice.take() {
-                                notes.push(skip);
-                            }
-                            if !failures.is_empty() {
-                                let sep = mw_ui::i18n::tr("desk.shell.list_sep");
-                                let list = failures.join(&sep);
-                                let msg = mw_ui::i18n::tr_args(
-                                    "desk.shell.skipped_unopenable",
-                                    &[("list", &list)],
-                                );
-                                crate::diag::log(mw_telemetry::Level::Warn, "voxel_app", &msg);
-                                eprintln!("{msg}");
-                                notes.push(msg);
-                            }
-                            for note in notes {
-                                play.set_notice(note);
-                            }
-                            self.scene = Some(Scene::Play(Box::new(play)));
-                            return;
-                        }
-                        Err((returned_shell, err)) => {
-                            let msg = format!("{name}: {err}");
-                            crate::diag::log(mw_telemetry::Level::Error, "voxel_app", &msg);
-                            eprintln!("{msg}");
-                            failures.push(msg);
-                            cur_shell = returned_shell;
-                        }
-                    }
-                }
-                let mut summary = Vec::new();
-                if let Some(skip) = skipped_notice {
-                    summary.push(skip);
-                }
-                let sep = mw_ui::i18n::tr("desk.shell.list_sep");
-                if !failures.is_empty() {
-                    let list = failures.join(&sep);
-                    summary.push(mw_ui::i18n::tr_args(
-                        "desk.shell.no_continue_detail",
-                        &[("list", &list)],
-                    ));
-                } else if summary.is_empty() {
-                    summary.push(mw_ui::i18n::tr("desk.title.no_continue"));
-                }
-                self.back_to_title(events, cur_shell, summary.join(&sep));
-            }
+                skipped_notice,
+            } => self.start_latest(events, shell, candidates, skipped_notice),
         }
     }
 }

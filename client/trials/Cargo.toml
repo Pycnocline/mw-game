@@ -1,0 +1,15 @@
+[package]
+name = "mw-trials"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.92"
+publish.workspace = true
+
+[dependencies]
+mw-play = { path = "../play" }
+mw-scene.workspace = true
+mw-showcase = { path = "../showcase" }
+mw-stream = { path = "../stream" }
+mw-world = { path = "../../crates/mw-world" }
+mw-worldgen = { path = "../../crates/mw-worldgen" }
+glam.workspace = true

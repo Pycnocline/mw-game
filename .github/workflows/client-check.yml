@@ -82,6 +82,10 @@ jobs:
       - name: 桌面测试（全功能 mw-desktop）
         working-directory: client
         run: cargo test -p mw-desktop --locked
+      # 功能试玩的每个场景现搭一遍，玩法改动把场景弄坏在这里发现。
+      - name: 功能试玩场景
+        working-directory: client
+        run: cargo test -p mw-trials --locked
       # 和桌面共用音频、字体和图形依赖，玩法任务无需再安装桌面开发包。
       - name: 图形、音频输出和界面绘制测试
         working-directory: client

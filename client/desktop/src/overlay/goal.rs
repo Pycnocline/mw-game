@@ -31,7 +31,37 @@ impl Overlay {
         }
     }
 
+    /// 左上角换成试玩场景的提示，不再显示开局目标。
+    #[cfg(feature = "trials")]
+    pub fn show_trial(&mut self, id: &'static str, note: Option<String>) {
+        self.trial = Some((id, note));
+    }
+
+    fn draw_trial(&self, p: &Painter, info: &HudInfo, id: &str, note: Option<&str>) {
+        let top = if info.show_fps { 36. } else { 12. };
+        let name = tr(&format!("ui.trial.{id}.name"));
+        let title = format!("{} · {name}", tr("desk.trial.label"));
+        let gold = Color32::from_rgb(255, 232, 160);
+        let first = label(p, Pos2::new(12., top), Align2::LEFT_TOP, &title, 15., gold);
+        let font = egui::FontId::proportional(14.);
+        let mut hint = tr(&format!("ui.trial.{id}.hint"));
+        if let Some(note) = note {
+            hint = format!("{note}\n{hint}");
+        }
+        let text = p.layout(hint, font, Color32::WHITE, 360.);
+        let at = Pos2::new(12., first.bottom() + 5.);
+        let back = egui::Rect::from_min_size(at, text.size()).expand(4.);
+        p.rect_filled(back, 3., Color32::from_black_alpha(110));
+        p.galley(at, text, Color32::WHITE);
+    }
+
     pub(super) fn draw_goal(&self, p: &Painter, info: &HudInfo) {
+        if let Some((id, note)) = &self.trial {
+            if !self.debug {
+                self.draw_trial(p, info, id, note.as_deref());
+            }
+            return;
+        }
         let Some(step) = self
             .goal
             .current()

@@ -170,6 +170,11 @@ pub enum TitleAction {
     },
     /// 载入最近一次游玩的世界。
     Continue,
+    /// 现搭并进入一个功能试玩场景。
+    OpenTrial {
+        /// 场景标识，来自 `Title::with_trials`。
+        id: &'static str,
+    },
     /// 打开世界管理列表中选中的世界。
     OpenWorld {
         /// 目标世界标识。

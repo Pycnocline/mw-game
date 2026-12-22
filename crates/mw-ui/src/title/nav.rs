@@ -1,7 +1,7 @@
 //! 标题主菜单的按钮位置、命中和点选结果。
 #![forbid(unsafe_code)]
 
-use super::{Title, TitleAction, CREDITS, GAP, ITEMS, ROW, WIDTH};
+use super::{Title, TitleAction, CREDITS, GAP, ITEMS, ROW, TRIALS, WIDTH};
 use crate::draw::{DrawList, Rect};
 use crate::widgets::{button, draw_focus_ring};
 
@@ -17,25 +17,39 @@ impl Title {
     }
 
     pub(super) fn enabled(&self, i: usize) -> bool {
-        i != 1 || self.has_save
+        (i != 1 || self.has_save) && (i != TRIALS || !self.trials.is_empty())
     }
 
     fn credits_rect(&self) -> Rect {
         Rect::new(self.size.0 - 98.0, self.size.1 - 38.0, 88.0, 28.0)
     }
 
+    fn trials_rect(&self) -> Rect {
+        Rect::new(10.0, self.size.1 - 38.0, 120.0, 28.0)
+    }
+
     pub(super) fn hit(&self) -> Option<usize> {
         if self.credits_rect().contains(self.pointer.0, self.pointer.1) {
             return Some(CREDITS);
         }
+        let trials = self.trials_rect();
+        if self.enabled(TRIALS) && trials.contains(self.pointer.0, self.pointer.1) {
+            return Some(TRIALS);
+        }
         (0..ITEMS.len()).find(|&i| self.row(i).contains(self.pointer.0, self.pointer.1))
     }
 
-    pub(super) fn draw_credits_button(&self, out: &mut DrawList) {
-        let r = self.credits_rect();
-        let focused = self.focus == Some(CREDITS);
+    pub(super) fn draw_corner_buttons(&self, out: &mut DrawList) {
+        self.corner(out, CREDITS, self.credits_rect(), "ui.title.credits");
+        if self.enabled(TRIALS) {
+            self.corner(out, TRIALS, self.trials_rect(), "ui.title.trials");
+        }
+    }
+
+    fn corner(&self, out: &mut DrawList, item: usize, r: Rect, key: &str) {
+        let focused = self.focus == Some(item);
         let active = focused || r.contains(self.pointer.0, self.pointer.1);
-        button(out, r, &crate::i18n::tr("ui.title.credits"), active, true);
+        button(out, r, &crate::i18n::tr(key), active, true);
         if focused {
             draw_focus_ring(out, r);
         }
@@ -65,6 +79,11 @@ impl Title {
             Some(CREDITS) => {
                 self.credits.reset();
                 self.in_credits = true;
+                vec![]
+            }
+            Some(TRIALS) => {
+                self.trials.reset();
+                self.in_trials = true;
                 vec![]
             }
             _ => vec![],

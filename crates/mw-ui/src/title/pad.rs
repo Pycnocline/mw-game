@@ -1,7 +1,7 @@
 //! 标题菜单的改键监听 forwarding 与手柄/键盘焦点步进逻辑。
 #![forbid(unsafe_code)]
 
-use super::{Title, TitleAction, CREDITS};
+use super::{Title, TitleAction, TRIALS};
 use crate::keybinds::gamepad::PadButton;
 
 impl Title {
@@ -66,7 +66,7 @@ impl Title {
     }
 
     pub(super) fn step_focus(&mut self, up: bool) {
-        let count = CREDITS + 1;
+        let count = TRIALS + 1;
         let step = if up { count - 1 } else { 1 };
         let mut i = self.focus.unwrap_or(if up { 0 } else { count - 1 });
         for _ in 0..count {
