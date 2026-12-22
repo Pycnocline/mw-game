@@ -79,6 +79,11 @@ impl VaultSite {
         vault_blueprint(blocks)
     }
 
+    /// 是不是储能塔的部件方块。宿主据此让塔占到的区块常驻。
+    pub fn is_part(&self, b: mw_world::BlockId) -> bool {
+        self.parts.is_part(b)
+    }
+
     /// 当前入网的塔数。
     pub fn count(&self) -> usize {
         self.rows.len()

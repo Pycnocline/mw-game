@@ -31,6 +31,14 @@ impl VaultParts {
         }
     }
 
+    /// 是否任一种塔部件。
+    pub fn is_part(&self, b: BlockId) -> bool {
+        Some(b) == self.core
+            || self.is_stabilizer(b)
+            || self.layers.contains_key(&b)
+            || self.ports.contains_key(&b)
+    }
+
     /// 储能层方块的层号。
     pub fn layer(&self, b: BlockId) -> Option<u8> {
         self.layers.get(&b).copied()
