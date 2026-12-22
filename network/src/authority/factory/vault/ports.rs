@@ -8,10 +8,10 @@ use mw_mod_containers::hopper::{port, HopperWorld};
 use mw_mod_containers::{Chest, Containers};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, World};
 
-struct PortWorld<'a> {
-    world: &'a World,
-    blocks: &'a dyn BlockRegistry,
-    chests: &'a mut Containers,
+pub(super) struct PortWorld<'a> {
+    pub(super) world: &'a World,
+    pub(super) blocks: &'a dyn BlockRegistry,
+    pub(super) chests: &'a mut Containers,
 }
 
 fn at(p: [i32; 3]) -> BlockPos {

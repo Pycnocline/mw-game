@@ -10,6 +10,7 @@ mod bulk;
 mod cabinets;
 mod cards;
 mod disks;
+mod external;
 mod fluid_ports;
 mod gear;
 mod keep;
@@ -32,6 +33,7 @@ pub use cards::{
     PatternError, CARD_ENTRY,
 };
 pub use disks::{disk_stack, stack_disk, RackUse, DISK_ENTRY};
+pub use external::{box_put, box_stock, box_take};
 pub use fluid_ports::{Tanked, PORT_FLUID_ML};
 pub use gear::{BagMove, Carried, DraftNames, GearEnv, GearOp};
 pub use keep::MAX_KEEPS;

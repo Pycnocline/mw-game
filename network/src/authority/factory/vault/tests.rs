@@ -11,6 +11,7 @@ use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, NameTable, World};
 use std::sync::Arc;
 const ME: PlayerId = PlayerId(7);
 const TERM: [i32; 3] = [3, 1, 1];
+const BOX: [i32; 3] = [2, 1, 3]; // 外接口旁的空箱子。
 fn plan() -> PackPlan {
     let ids = "machine logistics structure power vault blocks";
     let ordered = mw_packs::builtin()
@@ -36,7 +37,6 @@ fn racks_survive_a_server_reopen() {
     let (items, _) = pack_wire::build(&plan).unwrap();
     let dir = tempfile::tempdir().unwrap();
     let mut store = DirStore::create(dir.path(), &reg, Default::default()).unwrap();
-
     // 单机写下的盘架：一个盘架里插一张盘。
     let pos = BlockPos::new(1, 1, 1);
     let mut world = World::new();
@@ -49,7 +49,6 @@ fn racks_survive_a_server_reopen() {
     let stack = disk_stack(&items, &disk).unwrap();
     assert_eq!(before.use_rack(pos, Some(stack), &items), RackUse::Inserted);
     assert!(before.save_state(&mut store, &items).is_empty());
-
     let mut host = FactoryHost::for_plan(&plan, &reg, (1, 0), &mut store)
         .unwrap()
         .expect("factory");
@@ -94,13 +93,14 @@ fn server() -> (tempfile::TempDir, AuthorityState) {
     let (items, recipes) = pack_wire::build(&plan).unwrap();
     let dir = tempfile::tempdir().unwrap();
     let mut store = DirStore::create(dir.path(), &reg, Default::default()).unwrap();
-
     let blocks = [
         ([1, 1, 1], "base:vault_rack"),
         ([2, 1, 1], "base:vault_line_light"),
         (TERM, "base:vault_term"),
         ([2, 2, 1], "base:vault_assembler"),
         ([3, 2, 1], "base:rack_cabinet"),
+        ([2, 1, 2], "base:vault_port_ext"),
+        (BOX, "base:chest"),
     ];
     let at = |p: [i32; 3]| BlockPos::new(p[0], p[1], p[2]);
     let mut world = World::new();
@@ -129,7 +129,6 @@ fn server() -> (tempfile::TempDir, AuthorityState) {
     let card = written_card(&items, &recipes, &draft).expect("木棍配方");
     assert!(single.card_insert(at([2, 2, 1]), 0, card, &items, &world, &reg));
     assert!(single.save_state(&mut store, &items).is_empty());
-
     let names = Arc::new(NameTable::from_names(
         (0..reg.len() as u32)
             .map(|i| reg.def(mw_world::BlockId(i)).unwrap().name.clone())
@@ -296,5 +295,6 @@ fn a_query_can_ask_for_a_plan_without_taking_stock() {
 }
 
 mod crew;
+mod external;
 mod fluid;
 mod gear;

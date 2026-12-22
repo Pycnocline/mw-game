@@ -289,6 +289,6 @@ impl VaultNet {
 }
 
 /// 只有不带耐久和附加数据的物品能按种类记数。
-fn plain(stack: &ItemStack, items: &ItemRegistry) -> bool {
+pub(crate) fn plain(stack: &ItemStack, items: &ItemRegistry) -> bool {
     stack.data.is_none() && items.max_stack(stack.item) > 1
 }

@@ -7,6 +7,7 @@ use mw_save::{Reader, Writer};
 use mw_vault::media::Medium;
 use mw_vault::terminal::Terminal;
 use mw_world::{BlockAccess, BlockPos};
+use std::collections::BTreeMap;
 
 const VERSION: u32 = 3;
 /// 一次回复最多带的库存行数，超出时置 [`TerminalView::truncated`]。
@@ -173,6 +174,7 @@ impl VaultNet {
         items: &ItemRegistry,
         world: &dyn BlockAccess,
         factory: Option<&mut FactoryState>,
+        external: &BTreeMap<u32, u64>,
     ) -> Option<TerminalView> {
         if !self.site().online(term) {
             return None;
@@ -187,7 +189,7 @@ impl VaultNet {
                 // 编号在前，登记名在后，客户端没有工厂的液体表也能显示名字。
                 .map_or_else(|| k.to_string(), |key| format!("{k}:{key}")),
         };
-        let entries = self.entries(term, &Terminal::default(), &name)?;
+        let entries = self.entries_with(term, &Terminal::default(), &name, external)?;
         let mut lines: Vec<RemoteLine> = entries
             .into_iter()
             .map(|e| RemoteLine {

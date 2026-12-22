@@ -3,21 +3,33 @@
 //! 物品名取自底座自己的物品表，调用方不用同时借用两个部分。
 
 use crate::game::VoxelGame;
+use crate::hopper::Local;
 use mw_vault::media::Medium;
 use mw_vault::terminal::{Denied, Entry, Terminal};
 use mw_vault::Key;
+use mw_vault_host::{box_put, box_stock, box_take};
 use mw_world::BlockPos;
 
 impl VoxelGame {
     /// 终端上看到的条目。终端不在线或库网未启用时为 `None`。
     pub fn vault_entries(&mut self, term: BlockPos, view: &Terminal) -> Option<Vec<Entry>> {
         let p = self.dim.simulation.edit(mw_mod_vault::VAULT_ID)?;
-        let items = &p.base.items;
+        let items = p.base.items.clone();
         let factory = p.factory.as_ref();
-        p.vault.as_mut()?.entries(term, view, &|m, k| match m {
+        let vault = p.vault.as_mut()?;
+        let mut boxes = Local {
+            base: &mut p.base,
+            world: self.dim.streamer.world(),
+            registry: &*self.registry,
+            at_ms: 0,
+        };
+        let near = vault.external_boxes(term, &mut boxes);
+        let extra = box_stock(&mut boxes, &near, &items);
+        let name = |m, k| match m {
             Medium::Fluid => crate::vault::fluid_display(factory, k),
-            Medium::Item => crate::vault::display_name(items, m, k),
-        })
+            Medium::Item => crate::vault::display_name(&items, m, k),
+        };
+        vault.entries_with(term, view, &name, &extra)
     }
 
     /// 挨着储罐的导出口换下一种要送的液体，含义同 `VaultNet::cycle_port_fluid`。
@@ -29,6 +41,7 @@ impl VoxelGame {
     }
 
     /// 存入终端所在的网络，返回存入量，装不下的留在手上。库网未启用时返回 `None`。
+    /// 盘装不下的物品进外接口旁的箱子。
     pub fn vault_put(
         &mut self,
         term: BlockPos,
@@ -36,15 +49,30 @@ impl VoxelGame {
         key: Key,
         n: u64,
     ) -> Option<Result<u64, Denied>> {
-        self.dim
-            .simulation
-            .edit(mw_mod_vault::VAULT_ID)?
-            .vault
-            .as_mut()?
-            .put(term, medium, key, n)
+        let p = self.dim.simulation.edit(mw_mod_vault::VAULT_ID)?;
+        let items = p.base.items.clone();
+        let vault = p.vault.as_mut()?;
+        let disks = vault.put(term, medium, key, n)?;
+        let stored = *disks.as_ref().unwrap_or(&0);
+        if medium != Medium::Item || stored >= n {
+            return Some(disks);
+        }
+        let mut boxes = Local {
+            base: &mut p.base,
+            world: self.dim.streamer.world(),
+            registry: &*self.registry,
+            at_ms: 0,
+        };
+        let near = vault.external_boxes(term, &mut boxes);
+        let boxed = box_put(&mut boxes, &near, key, n - stored, &items);
+        Some(match boxed {
+            0 => disks,
+            _ => Ok(stored + boxed),
+        })
     }
 
     /// 从网络取出至多 `n`，不超过 `limit`。库网未启用时返回 `None`。
+    /// 盘里不够的从外接口旁的箱子拿。
     pub fn vault_take(
         &mut self,
         term: BlockPos,
@@ -53,12 +81,27 @@ impl VoxelGame {
         n: u64,
         limit: u64,
     ) -> Option<Result<u64, Denied>> {
-        self.dim
-            .simulation
-            .edit(mw_mod_vault::VAULT_ID)?
-            .vault
-            .as_mut()?
-            .take(term, medium, key, n, limit)
+        let p = self.dim.simulation.edit(mw_mod_vault::VAULT_ID)?;
+        let items = p.base.items.clone();
+        let vault = p.vault.as_mut()?;
+        let disks = vault.take(term, medium, key, n, limit)?;
+        let got = *disks.as_ref().unwrap_or(&0);
+        let want = n.min(limit);
+        if medium != Medium::Item || got >= want {
+            return Some(disks);
+        }
+        let mut boxes = Local {
+            base: &mut p.base,
+            world: self.dim.streamer.world(),
+            registry: &*self.registry,
+            at_ms: 0,
+        };
+        let near = vault.external_boxes(term, &mut boxes);
+        let boxed = box_take(&mut boxes, &near, key, want - got, &items);
+        Some(match boxed {
+            0 => disks,
+            _ => Ok(got + boxed),
+        })
     }
 }
 

@@ -2,6 +2,7 @@
 //!
 //! 状态与规则在 `mw-vault-host`，与单机同一份。玩家对库网的命令和查询还没有接入。
 
+mod external;
 mod ports;
 use super::FactoryHost;
 use crate::authority::handoff_hook::Part;
@@ -90,10 +91,11 @@ impl FactoryHost {
     }
 
     /// `pos` 处是在线的库网终端时，给出终端内容。
-    pub(in crate::authority) fn vault_view(
+    pub(in crate::authority) fn vault_view_with(
         &mut self,
         pos: [i32; 3],
         plan: Option<PlanAsk>,
+        external: &BTreeMap<u32, u64>,
     ) -> Option<TerminalView> {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
         let v = self.vault.as_mut()?;
@@ -116,12 +118,21 @@ impl FactoryHost {
         if !v.net.is_terminal(at) {
             return None;
         }
-        let mut view = v
-            .net
-            .terminal_view(at, &v.items, &self.mirror, Some(&mut self.state))?;
+        let mut view =
+            v.net
+                .terminal_view(at, &v.items, &self.mirror, Some(&mut self.state), external)?;
         view.plan = plan.and_then(|ask| v.net.remote_plan(at, ask, &v.items, Some(&self.state)));
         view.page = page;
         Some(view)
+    }
+
+    #[cfg(test)]
+    pub(in crate::authority) fn vault_view(
+        &mut self,
+        pos: [i32; 3],
+        plan: Option<PlanAsk>,
+    ) -> Option<TerminalView> {
+        self.vault_view_with(pos, plan, &BTreeMap::new())
     }
 
     /// `pos` 处方块里还存着盘、卡或部件。

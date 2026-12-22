@@ -40,6 +40,41 @@ pub fn supply_stage(
     Some(stage)
 }
 
+/// 按 `boxes` 的顺序放进 `count` 件 `key` 的差量。合起来放不下或物品不认识时返回 `None`。
+pub fn supply_put(
+    state: &Containers,
+    boxes: &[[i32; 3]],
+    key: &str,
+    count: u32,
+) -> Option<ContainersStage> {
+    let items = state.items();
+    let one = ItemStack::new(items.id(key)?, 1);
+    let mut left = count;
+    let mut stage = ContainersStage::default();
+    for &at in boxes {
+        let Some(chest) = state.get(at) else {
+            continue;
+        };
+        let mut slots = chest.slots().to_vec();
+        let before = left;
+        while left > 0 {
+            let Some(j) = room(&slots, Port::Store, false, &one, items) else {
+                break;
+            };
+            slots[j] = Some(one.with_count(slots[j].map_or(0, |s| s.count) + 1));
+            left -= 1;
+        }
+        if left != before {
+            let image = slots
+                .iter()
+                .map(|s| s.map(|s| (chest.key_of(&s), s.count)))
+                .collect();
+            stage.put(at, Write::Image(image));
+        }
+    }
+    (left == 0).then_some(stage)
+}
+
 /// `boxes` 各容器里没有附加数据的物品合计，按物品键。没有容器的坐标跳过。
 pub fn supply_stock(state: &Containers, boxes: &[[i32; 3]]) -> BTreeMap<String, u32> {
     let mut out = BTreeMap::new();
@@ -152,6 +187,10 @@ mod tests {
         assert_eq!(supply_stock(&all, &boxes)[&key], 12);
         let want = |n| BTreeMap::from([(key.clone(), n)]);
         assert!(supply_take(&all, &boxes, &want(13)).is_none());
+        // 放不下整批就不放；放得下时先填排在前面的。
+        assert!(supply_put(&all, &boxes, &key, 200).is_none());
+        let put = supply_put(&all, &boxes, &key, 60).unwrap();
+        assert_eq!(put.writes.len(), 2);
         let stage = supply_take(&all, &boxes, &want(9)).unwrap();
         commit(&mut all, stage, 0);
         assert_eq!(total(&all), 0, "先取排在前面的");

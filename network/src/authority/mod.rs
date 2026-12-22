@@ -85,6 +85,7 @@ mod exec_srv;
 mod exec_throw;
 mod exec_upgrade;
 mod exec_vault;
+mod exec_vault_boxes;
 mod exec_vehicle;
 mod exec_village;
 mod face_codec;

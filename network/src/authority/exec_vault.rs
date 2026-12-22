@@ -66,17 +66,20 @@ fn run(
     if !host.vault_ready(*pos, action) {
         bail!("终端不在线");
     }
+    let player_stage = bag_stage(st, player, *pos, action)?;
+    // 存取可能有一部分落在外接口旁的箱子里，库网只做盘里那部分。
+    let (disks, boxes) = super::exec_vault_boxes::split(st, *pos, action)?;
     let receipt = CommandReceipt {
         chunk: cmd.chunk_pos(),
-        revision: host.vault_rev() + 1,
+        revision: st.factory.as_ref().map_or(0, |f| f.vault_rev()) + u64::from(disks.is_some()),
         placements: 0,
     };
-    let player_stage = bag_stage(st, player, *pos, action)?;
     let mut parts = Vec::new();
     if let Some(stage) = &player_stage {
         parts.extend(st.player_part(player, stage));
     }
-    parts.extend(st.vault_part(*pos, action));
+    parts.extend(disks.as_ref().and_then(|op| st.vault_part(*pos, op)));
+    parts.extend(boxes.as_ref().and_then(|b| st.chest_part(b)));
     let logged = st.log_parts(
         Ledger::Command,
         (player, op, now, digest),
@@ -88,9 +91,12 @@ fn run(
         .factory
         .as_mut()
         .ok_or_else(|| anyhow!("no factory line"))?;
-    if !host.vault_apply(*pos, action) {
+    if disks.is_some_and(|op| !host.vault_apply(*pos, &op)) {
         st.void_logged(logged, player, op, now);
         bail!("库网拒绝了这个操作");
+    }
+    if let Some(boxes) = boxes {
+        st.chests.commit(boxes, st.world.now_ms());
     }
     if let Some(stage) = player_stage {
         st.players.commit_stage(stage, st.world.now_ms());
