@@ -6,7 +6,7 @@ struct Globals {
     eye_time: vec4<f32>,    // xyz 相机，w 秒
     sun: vec4<f32>,         // xyz 指向太阳，w 天光强度 0..1
     fog: vec4<f32>,         // w 效果开关，见 effects.rs
-    range: vec4<f32>,       // x 雾起点，y 雾终点，z 为 1 时目标是 sRGB，w 贴图层级偏移
+    range: vec4<f32>,       // x 雾起点，y 雾终点，z 颜色写法：0 显示空间，1 目标是 sRGB，2 线性亮度，w 贴图层级偏移
     zenith: vec4<f32>,      // w 晨昏强度 0..1
     horizon: vec4<f32>,
     light_vp: mat4x4<f32>,
@@ -21,6 +21,9 @@ const FX_LAMP = 8u;
 const FX_WATER = 16u;
 const FX_LEAVES = 32u;
 const FX_SHAFTS = 64u;
+// 后处理的两项由 post.wgsl 执行，着色器不看。
+const FX_BLOOM = 128u;
+const FX_EXPOSURE = 256u;
 
 fn on(effect: u32) -> bool {
     return (u32(g.fog.w) & effect) != 0u;
@@ -37,8 +40,17 @@ fn tone(c: vec3<f32>) -> vec3<f32> {
     return mix(vec3(dot(v, vec3(0.30, 0.59, 0.11))), v, 1.16);
 }
 
+// 输出线性亮度，色调映射留给后处理（post.wgsl）。
+fn linear_output() -> bool { return g.range.z > 1.5; }
+
+// 把显示空间的颜色换回亮度，与后处理的色调映射互逆。
+fn untone(c: vec3<f32>) -> vec3<f32> {
+    return -log(1. - min(c * c, vec3(0.9975))) / 1.25;
+}
+
 fn encode(c: vec3<f32>) -> vec4<f32> {
     let v = clamp(c, vec3(0.), vec3(1.));
+    if linear_output() { return vec4(untone(v), 1.); }
     return vec4(select(v, pow(v, vec3(2.2)), g.range.z > 0.5), 1.);
 }
 

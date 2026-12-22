@@ -58,6 +58,8 @@ pub struct View {
     /// 实际绘制用；没有开超分时与 `steady` 相同。
     pub raster: Mat4,
     pub mip_bias: f32,
+    /// 着色器写颜色的方式。
+    pub encoding: crate::pipeline::Encoding,
 }
 
 /// 运动通道的全局量，布局与 `motion.wgsl` 一致。

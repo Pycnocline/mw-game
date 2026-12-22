@@ -18,7 +18,7 @@ struct Globals {
     eye_time: vec4<f32>,
     sun: vec4<f32>,         // xyz 指向太阳，w 昼光 0..1
     fog: vec4<f32>,
-    range: vec4<f32>,       // x 雾起点，y 雾终点，z 目标是 sRGB 时为 1
+    range: vec4<f32>,       // x 雾起点，y 雾终点，z 颜色写法：1 目标是 sRGB，2 线性亮度
     zenith: vec4<f32>,      // w 黄昏强度
     horizon: vec4<f32>,
     light_vp: mat4x4<f32>,
@@ -109,6 +109,8 @@ fn sunlit(p: vec3<f32>) -> f32 {
     // 雾尽头之外没有，远处地形不会被剪出白边。
     let faded = max(smoothstep(g.range.x, g.range.y, d), 0.22 * smoothstep(0.15, 1., d / g.range.y));
     let c = mix(DAY, DUSK, g.zenith.w) * (sum / weight) * (1. - faded) * (covered / f32(SAMPLES));
+    // 光柱本来就是多出来的光，线性输出时直接相加；系数按画面调到与显示空间里差不多浓，暗处不发灰。
+    if g.range.z > 1.5 { return vec4(c * 0.3, 0.); }
     let v = clamp(c, vec3(0.), vec3(1.));
     return vec4(select(v, pow(v, vec3(2.2)), g.range.z > 0.5), 0.);
 }

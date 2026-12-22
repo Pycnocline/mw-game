@@ -55,11 +55,15 @@ impl Shared {
     }
 
     /// 编译管线，并用一组小贴图完整跑两帧。任何校验错误都在这里返回，不会留到正式画面。
-    pub fn new(device: &Device, queue: &Queue) -> Result<Self, String> {
+    pub fn new(device: &Device, queue: &Queue, linear: bool) -> Result<Self, String> {
         let scope = device.push_error_scope(ErrorFilter::Validation);
         let context = FsrContext::new(FsrContextInfo {
             device: device.clone(),
-            flags: FsrContextFlags::empty(),
+            flags: if linear {
+                FsrContextFlags::HIGH_DYNAMIC_RANGE
+            } else {
+                FsrContextFlags::empty()
+            },
         });
         let sizes = [[SMALLEST; 2], [SMALLEST * 2; 2]];
         let view = context.create_view(queue, sizes[0], sizes[1]);
@@ -71,14 +75,14 @@ impl Shared {
             dilate: Dilate::new(device),
             scratch: Scratch::new(device, sizes[0]),
         };
-        let tried = made.rehearse(queue);
+        let tried = made.rehearse(queue, linear);
         match pollster::block_on(scope.pop()) {
             Some(e) => Err(e.to_string()),
             None => tried.map(|()| made),
         }
     }
 
-    fn rehearse(&mut self, queue: &Queue) -> Result<(), String> {
+    fn rehearse(&mut self, queue: &Queue, linear: bool) -> Result<(), String> {
         let [render, display] = self.sizes;
         let make = |format, size, extra| {
             let output = Output { format, samples: 1 };
@@ -89,10 +93,12 @@ impl Shared {
         let [color, depth, motion, reactive] =
             [WIDE, DEPTH, MOTION, REACTIVE].map(|f| make(f, render, none));
         let result = make(WIDE, display, TextureUsages::STORAGE_BINDING);
+        let exposure = linear.then(|| make(crate::post::EXPOSURE, [1; 2], none));
         let mut encoder = self.device.create_command_encoder(&Default::default());
         for reset in [true, false] {
             let inputs = Inputs {
                 color: &color,
+                exposure: exposure.as_ref(),
                 depth: &depth,
                 motion: &motion,
                 reactive: &reactive,
@@ -153,7 +159,7 @@ impl Upscaler for Shared {
             color: i.color.clone(),
             depth: i.depth.clone(),
             motion_vectors: own.dilated.clone(),
-            exposure: None,
+            exposure: i.exposure.cloned(),
             reactive_mask: Some(i.reactive.clone()),
             transparency_and_composition: None,
             dilated_depth: own.depth.clone(),

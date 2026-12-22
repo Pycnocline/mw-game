@@ -1,7 +1,7 @@
 //! `--gpu-bench 目录`：离屏跑一组固定机位，导出每个画面步骤的显卡耗时。
 //!
 //! 世界用固定种子现生成，机位固定、游戏时间冻结，同一台机器上两次结果可直接对比。
-//! `--size 2560x1440` 指定画面尺寸；`--high`、`--low` 指定光影档位。
+//! `--size 2560x1440` 指定画面尺寸；`--high`、`--low` 指定光影档位，`--glow` 加上高档的光晕与自动曝光。
 
 mod report;
 mod route;
@@ -35,6 +35,7 @@ fn parse_size(text: &str) -> Option<[u32; 2]> {
 pub fn run(dir: &Path, args: &[OsString], compat: bool, tier: Tier) -> Result<(), String> {
     let size = size(args)?;
     let mut gpu = Renderer::offscreen(size, compat)?;
+    gpu.set_glow(args.iter().any(|v| v == "--glow"))?;
     gpu.keep_offscreen_target();
     let cfg = StreamConfig {
         radius_h: RADIUS,

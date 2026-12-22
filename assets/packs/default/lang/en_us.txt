@@ -343,6 +343,7 @@ settings.field.volume = Master Volume
 settings.field.vsync = V-Sync
 settings.field.shaders = Shaders
 settings.field.bushy_leaves = Bushy Leaves
+settings.field.glow = Glow & Auto Exposure (High)
 settings.field.render_scale = Render Scale (lower = faster)
 settings.field.upscale = Upscaling (sharper)
 settings.field.upscale_method = Upscaler (restart to apply)
@@ -654,7 +655,7 @@ desk.hud.dbg_explored = Map explored {n} columns
 desk.probe.off = Probe is off: start with --probe, or enable "Developer probe" in Settings
 desk.probe.head = {fps} FPS · 1% low {low} · p50 {p50} p99 {p99} max {max} ms
 desk.probe.gpu = GPU {ms} ms (CPU spans below)
-desk.probe.gpu_parts = shadow {shadow} · opaque {opaque} · sky {sky} · translucent {translucent} · shafts {shafts}
+desk.probe.gpu_parts = shadow {shadow} · opaque {opaque} · sky {sky} · translucent {translucent} · shafts {shafts} · post {post}
 desk.probe.span = {name} {avg} ms {share}%  max {max}
 desk.probe.thread = Thread {name} {cpu}%
 # --- overlay/vitals_draw.rs ---
@@ -1144,6 +1145,7 @@ play.vault.cutter.done = Cut
 play.vault.compass.found = Nearest resonite ore: x{dx} y{dy} z{dz}, ~{dist} blocks
 play.vault.compass.none = No resonite ore within {radius} blocks (loaded chunks only)
 desk.title.no_continue = No world to continue
+desk.glow.failed = Glow and auto exposure could not start and were turned off
 desk.shaders.failed = The selected shaders could not be enabled. Switched back to Standard.
 desk.upscale.unavailable = Upscaling is not available on this computer. Using plain scaling instead.
 desk.upscale.xess_unavailable = XeSS-SR is not available. Using the general upscaler instead.

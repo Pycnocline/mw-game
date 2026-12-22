@@ -84,8 +84,13 @@ impl Play {
             self.set_notice(mw_ui::i18n::tr("desk.shaders.failed"));
         }
     }
-    /// 渲染比例和超分交给渲染器。需要的管线在后台编译，编好前先用普通放大。
+    /// 光晕、渲染比例和超分交给渲染器。需要的管线在后台编译，编好前先用普通放大。
     pub(super) fn apply_quality(&mut self) {
+        if let Err(e) = self.gpu.set_glow(self.vui.ui.ui.settings.glow) {
+            crate::diag::log(mw_telemetry::Level::Error, "voxel_app", &e);
+            self.vui.ui.ui.settings.glow = false;
+            self.set_notice(mw_ui::i18n::tr("desk.glow.failed"));
+        }
         let u = self.vui.ui.ui.settings.upscale;
         self.shaders.warned &= u.temporal();
         self.gpu.set_quality(Quality {

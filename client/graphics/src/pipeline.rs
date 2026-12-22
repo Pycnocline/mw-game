@@ -10,11 +10,21 @@ pub struct Output {
     pub samples: u32,
 }
 
+/// 着色器写颜色的方式，编号与各 WGSL 里的判断一致。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Encoding {
+    /// 显示空间，直接写。
+    Display = 0,
+    /// 目标会自己做 sRGB 编码，先换算再写。
+    Srgb = 1,
+    /// 线性亮度，色调映射留给 [`crate::post`]。
+    Linear = 2,
+}
+
 /// 随输出变化的管线。
 pub struct PassSet {
     pub sky: RenderPipeline,
     pub terrain: RenderPipeline,
-    pub srgb: bool,
 }
 
 /// 编译 [`PassSet`] 要用的着色器和布局，可复制到工作线程。
@@ -145,7 +155,6 @@ impl PassLayouts {
         PassSet {
             sky: self.pipeline(device, "sky", Some("air"), &self.sky, out),
             terrain: self.pipeline(device, "world", Some("shade"), &self.terrain, out),
-            srgb: output.format.is_srgb(),
         }
     }
 

@@ -26,6 +26,8 @@ struct Varying {
 }
 fn output(c: vec3<f32>) -> vec4<f32> {
     let srgb = clamp(c, vec3(0.), vec3(1.));
+    // 线性输出：换回亮度，与 voxel/shaders/frame.wgsl 的 untone 相同。
+    if cam.sun.w > 1.5 { return vec4(-log(1. - min(srgb * srgb, vec3(0.9975))) / 1.25, 1.); }
     return vec4(select(srgb, pow(srgb, vec3(2.2)), cam.sun.w > 0.5), 1.);
 }
 

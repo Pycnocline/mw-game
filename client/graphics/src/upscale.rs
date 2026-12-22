@@ -13,9 +13,11 @@ mod xess;
 
 pub use shared::Shared;
 
-/// 一帧的输入。颜色在显示空间，深度近处为 0，运动以整幅画面的宽高为单位、指向上一帧、不含抖动。
+/// 一帧的输入。颜色在显示空间或线性亮度（创建时选定），深度近处为 0，运动以整幅画面的宽高为单位、指向上一帧、不含抖动。
 pub struct Inputs<'a> {
     pub color: &'a Texture,
+    /// 1×1 的曝光值，颜色是线性亮度时给出。
+    pub exposure: Option<&'a Texture>,
     pub depth: &'a Texture,
     pub motion: &'a Texture,
     pub reactive: &'a Texture,
@@ -154,15 +156,17 @@ pub fn missing(device: &Device, source: &Source, method: Method) -> Option<&'sta
 }
 
 /// 选一种算法并备好，连同实际选中的一起返回。先用 [`missing`] 确认可用。
+/// `linear` 表示输入是线性亮度，建好后不能改。
 pub fn create(
     device: &Device,
     queue: &Queue,
     source: &Source,
     method: Method,
+    linear: bool,
 ) -> Result<(Box<dyn Upscaler>, Method), String> {
     #[cfg(not(target_os = "macos"))]
     if let (Method::XessSr, Some(library)) = (method, source.vendor()) {
-        let made = xess::Xess::new(device, library.clone());
+        let made = xess::Xess::new(device, library.clone(), linear);
         return Ok((Box::new(made), Method::XessSr));
     }
     let _ = method;
@@ -172,5 +176,8 @@ pub fn create(
     }
     debug_assert_eq!(source.backend, Backend::Vulkan);
     let _queue = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
-    Ok((Box::new(Shared::new(device, queue)?), Method::General))
+    Ok((
+        Box::new(Shared::new(device, queue, linear)?),
+        Method::General,
+    ))
 }

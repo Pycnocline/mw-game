@@ -119,6 +119,14 @@ impl Scaler {
         if self.reactive {
             let _: () = msg_send![raw, setReactiveMaskTexture: Some::<&Raw>(reactive.raw_handle())];
         }
+        // 不给曝光时系统按 1 处理。
+        let exposure = i.exposure.map(|t| t.as_hal::<Metal>().ok_or_else(gone));
+        let exposure = exposure.transpose()?;
+        let handle = exposure.as_ref().map(|t| {
+            let raw: &Raw = t.raw_handle();
+            raw
+        });
+        let _: () = msg_send![raw, setExposureTexture: handle];
         let _: () = msg_send![raw, setInputContentWidth: self.render[0] as usize];
         let _: () = msg_send![raw, setInputContentHeight: self.render[1] as usize];
         let _: () = msg_send![raw, setJitterOffsetX: i.jitter[0]];

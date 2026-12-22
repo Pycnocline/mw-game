@@ -80,12 +80,14 @@ pub struct Targets {
 }
 
 impl Targets {
+    /// `linear` 表示场景写线性亮度，要先进中间画面再做后处理。
     pub fn new(
         device: &Device,
         display: [u32; 2],
         scale: f32,
         output: Output,
         temporal: bool,
+        linear: bool,
     ) -> Self {
         let render = scaled(display, scale);
         let single = |format| Output { format, samples: 1 };
@@ -108,7 +110,7 @@ impl Targets {
             }),
             // 超分的运动通道和高档光柱都要读深度；读不读由通道的 StoreOp 决定。
             depth: Image::new(device, "scene depth", render, depth),
-            scene: (temporal || render != display)
+            scene: (temporal || linear || render != display)
                 .then(|| Image::new(device, "scene", render, single(output.format))),
             temporal: temporal.then(|| TemporalImages {
                 motion: Image::new(device, "motion", render, single(MOTION)),

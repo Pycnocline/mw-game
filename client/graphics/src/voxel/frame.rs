@@ -44,7 +44,7 @@ impl VoxelRenderer {
             range: [
                 self.fog[0],
                 self.fog[1],
-                f32::from(self.active().srgb),
+                f32::from(view.encoding as u8),
                 view.mip_bias,
             ],
             zenith: f(sky.zenith, sky.dusk),

@@ -75,7 +75,8 @@ impl Overlay {
                 + 4.;
         }
         if let Some(parts) = d.gpu_parts {
-            let [shadow, opaque, sky, translucent, shafts] = parts.map(|ms| format!("{ms:.2}"));
+            let [shadow, opaque, sky, translucent, shafts, post] =
+                parts.map(|ms| format!("{ms:.2}"));
             let t = tr_args(
                 "desk.probe.gpu_parts",
                 &[
@@ -84,6 +85,7 @@ impl Overlay {
                     ("sky", &sky),
                     ("translucent", &translucent),
                     ("shafts", &shafts),
+                    ("post", &post),
                 ],
             );
             y = label(

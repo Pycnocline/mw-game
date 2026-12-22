@@ -1,0 +1,111 @@
+//! 主通道之后的两步：时域超分，以及把画面写到窗口。
+use crate::motion::Movers;
+use crate::post::Look;
+use crate::upscale::Inputs;
+use crate::view::{Lens, Step, NEAR};
+use crate::voxel::effects::Effects;
+use crate::Renderer;
+use wgpu::*;
+
+impl Renderer {
+    /// 把场景颜色写到窗口：线性亮度走后处理，其余直接铺。`upscaled` 时读放大后的结果，
+    /// `wide` 表示它是显示空间的宽格式。
+    pub(super) fn finish(
+        &mut self,
+        encoder: &mut CommandEncoder,
+        target: &TextureView,
+        (upscaled, wide): (bool, bool),
+        delta_ms: f32,
+    ) {
+        let stage = &mut self.stage;
+        let t = &stage.targets;
+        let finished = match &t.temporal {
+            Some(images) if upscaled => Some(&images.result),
+            _ => t.scene.as_ref(),
+        };
+        let Some(image) = finished else { return };
+        let s = &self.screen;
+        let Some(post) = &mut stage.post else {
+            stage
+                .blit
+                .draw(&s.device, encoder, &image.view, target, wide);
+            return;
+        };
+        let effects = self.voxel.as_ref().map(|v| v.effects).unwrap_or_default();
+        let look = Look {
+            bloom: if effects.has(Effects::BLOOM) {
+                Look::default().bloom
+            } else {
+                0.
+            },
+            metering: effects.has(Effects::EXPOSURE),
+        };
+        if s.present_mode().is_none() {
+            // 离屏截图只画一两帧，曝光直接到位，结果才可重复。
+            post.reset();
+        }
+        let views = (&image.view, target);
+        post.draw(&s.device, &s.queue, encoder, views, s.size, look, delta_ms);
+    }
+
+    /// 写运动信息并放大。返回结果是否可用；不可用时这一帧直接拉伸，之后改用普通放大。
+    pub(super) fn upscale(
+        &mut self,
+        encoder: &mut CommandEncoder,
+        earlier: &mut Vec<CommandBuffer>,
+        lens: &Lens,
+        (step, delta_ms): (&Step, f32),
+    ) -> bool {
+        let s = &self.screen;
+        let sharpness = self.stage.quality().sharpness;
+        let exposure = self.stage.post.as_ref().map(|p| p.exposure().clone());
+        let Some((kit, t)) = self.stage.kit() else {
+            return false;
+        };
+        let (Some(images), Some(scene)) = (&t.temporal, &t.scene) else {
+            return false;
+        };
+        let movers = Movers {
+            mesh: &self.mesh,
+            cubes: &self.moving,
+            voxels: self.voxel.as_ref().filter(|v| v.has_chunks()),
+        };
+        kit.motion.record(
+            &s.device,
+            &s.queue,
+            encoder,
+            (&t.depth.view, images),
+            &step.reprojection,
+            &movers,
+        );
+        let inputs = Inputs {
+            color: &scene.texture,
+            exposure: exposure.as_ref(),
+            depth: &t.depth.texture,
+            motion: &images.motion.texture,
+            reactive: &images.reactive.texture,
+            result: &images.result.texture,
+            jitter: step.jitter.to_array(),
+            near: NEAR,
+            far: lens.far,
+            fovy: lens.fovy,
+            delta_ms,
+            sharpness,
+            reset: step.reset,
+        };
+        match kit.upscaler.record(encoder, &inputs) {
+            Ok(None) => true,
+            Ok(Some(own)) => {
+                // 已录的部分先收尾，后面的内容录进新的编码器。
+                let rest = s.device.create_command_encoder(&Default::default());
+                earlier.push(std::mem::replace(encoder, rest).finish());
+                earlier.push(own);
+                true
+            }
+            Err(why) => {
+                self.stage.fail(why);
+                false
+            }
+        }
+    }
+}

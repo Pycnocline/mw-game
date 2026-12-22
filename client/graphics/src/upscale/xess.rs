@@ -16,11 +16,20 @@ mod open;
 pub use library::{installed, Library};
 pub use open::open;
 
-const FLAGS: u32 = LDR | RESPONSIVE;
+/// 初始化标志。显示空间的颜色要标明，线性亮度是库的默认输入。
+fn flags(linear: bool) -> u32 {
+    if linear {
+        RESPONSIVE
+    } else {
+        LDR | RESPONSIVE
+    }
+}
 
 pub struct Xess {
     device: Device,
     library: Arc<Library>,
+    /// 输入是不是线性亮度，初始化时定下。
+    linear: bool,
     context: Option<Context>,
     /// 定尺寸的结果；失败原因留到录制时交出去。
     ready: Result<[Size; 2], String>,
@@ -39,10 +48,11 @@ struct Images {
 }
 
 impl Xess {
-    pub fn new(device: &Device, library: Arc<Library>) -> Self {
+    pub fn new(device: &Device, library: Arc<Library>, linear: bool) -> Self {
         Self {
             device: device.clone(),
             library,
+            linear,
             context: None,
             ready: Err("XeSS-SR 还没有设定尺寸".into()),
             images: None,
@@ -96,7 +106,7 @@ impl Xess {
             let init = Init {
                 output,
                 preset: preset.ok_or("XeSS-SR 不接受这个渲染比例")?,
-                flags: FLAGS,
+                flags: flags(self.linear),
                 ..Default::default()
             };
             check("初始化", (api.init)(context, &init))?;

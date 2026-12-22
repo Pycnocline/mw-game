@@ -24,8 +24,6 @@ pub(crate) struct PipelineSet {
     pub sky: RenderPipeline,
     /// 只写深度的阴影管线，低档和高档才有。
     pub shadow: Option<RenderPipeline>,
-    /// 着色器是否要把显示空间颜色换算后再写。
-    pub srgb: bool,
 }
 
 /// 各管线共用的绑定布局，与包和输出无关。
@@ -127,7 +125,6 @@ impl Layouts {
             translucent: make("voxel translucent", world, "vs", "translucent", true, false),
             sky: make("voxel sky", &self.sky, "sky_vs", "sky_fs", false, true),
             shadow: shadowed.then(|| super::shadow::pipeline(device, &module, &self.base)),
-            srgb: output.format.is_srgb(),
         };
         match pollster::block_on(validation.pop()) {
             Some(e) => Err(e.to_string()),

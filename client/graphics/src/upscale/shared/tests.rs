@@ -46,7 +46,7 @@ fn history_is_read_from_the_right_place() {
         eprintln!("跳过：{why}");
         return;
     }
-    let mut upscaler = Shared::new(&s.device, &s.queue).expect("超分");
+    let mut upscaler = Shared::new(&s.device, &s.queue, false).expect("超分");
     let copy = TextureUsages::COPY_DST;
     let color = image(&s, WIDE, RENDER, copy);
     let motion = image(&s, MOTION, RENDER, copy);
@@ -73,6 +73,7 @@ fn history_is_read_from_the_right_place() {
         for frame in 0..12 {
             let inputs = Inputs {
                 color: &color,
+                exposure: None,
                 depth: &depth,
                 motion: &motion,
                 reactive: &reactive,

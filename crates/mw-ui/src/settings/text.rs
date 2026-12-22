@@ -51,6 +51,7 @@ impl Settings {
                 n => format!("{n}"),
             },
             Field::Vsync => on_off(self.vsync),
+            Field::Glow => on_off(self.glow),
             Field::Shaders => crate::i18n::tr(self.shaders.label_key()),
             Field::ShowFps => on_off(self.show_fps),
             Field::BushyLeaves => on_off(self.bushy_leaves),

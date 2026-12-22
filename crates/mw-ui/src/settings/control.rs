@@ -53,6 +53,7 @@ impl Settings {
         matches!(
             f,
             Field::Vsync
+                | Field::Glow
                 | Field::Upscale
                 | Field::UpscaleMethod
                 | Field::ShowFps
@@ -76,6 +77,7 @@ impl Settings {
     pub fn toggle(&mut self, f: Field) {
         match f {
             Field::Vsync => self.vsync = !self.vsync,
+            Field::Glow => self.glow = !self.glow,
             Field::Upscale => self.upscale.toggle(),
             Field::UpscaleMethod => self.upscale.toggle_method(),
             Field::ShowFps => self.show_fps = !self.show_fps,
@@ -127,6 +129,7 @@ impl Settings {
             Field::Volume => self.master_volume,
             Field::MuteUnfocused => self.audio.mute_unfocused as u8 as f32,
             Field::Vsync => self.vsync as u8 as f32,
+            Field::Glow => self.glow as u8 as f32,
             Field::Shaders => self.shaders.fraction(),
             Field::FpsCap => {
                 let i = FPS_CAPS
@@ -201,6 +204,7 @@ impl Settings {
             Field::SimThreads => self.sim_threads = threads_at(t),
             Field::ChunkThreads => self.chunk_threads = threads_at(t),
             Field::Vsync
+            | Field::Glow
             | Field::ShowFps
             | Field::BushyLeaves
             | Field::LookPanel

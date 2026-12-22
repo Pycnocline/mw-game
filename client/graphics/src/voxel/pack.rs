@@ -84,6 +84,12 @@ impl ShaderPack {
         }
     }
 
+    /// 这个包能否输出线性亮度，交给后处理做泛光、曝光和色调映射。只有内置高档包会；
+    /// 资源包自带的高档着色器照旧直接输出显示颜色。
+    pub fn linear(&self) -> bool {
+        self.tier == Tier::High && self.origin == Self::builtin_high().origin
+    }
+
     /// Built-in pack for a tier.
     pub fn builtin_for(tier: Tier) -> Self {
         match tier {

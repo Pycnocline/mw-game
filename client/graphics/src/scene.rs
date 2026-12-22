@@ -4,21 +4,19 @@
 //! 2. 主通道：方块、不透明区块、天空、半透明区块，写进 [`crate::targets::Targets`]；
 //! 3. 绘制分辨率上的后处理：高档的光柱（雾、反射这类要读深度的也放这里）；
 //! 4. 走时域超分时：运动信息，然后放大；
-//! 5. 窗口分辨率上的后处理（泛光、曝光、色调映射放这里）；
-//! 6. 铺到窗口。界面由调用方随后叠加，始终是原生分辨率。
+//! 5. 铺到窗口。高档的场景是线性亮度，由 [`crate::post`] 做泛光、曝光和色调映射再写；
+//!    其余档位直接铺。界面由调用方随后叠加，始终是原生分辨率。
 //!
-//! 5 目前是空的，插入位置见 [`Renderer::scene`]。没有缩放和超分时，
-//! 场景直接画到窗口，没有中间画面；要加后处理的档位须先放宽
-//! [`crate::targets::Targets::new`] 里建 `scene` 的条件。
+//! 标准档和低档在没有缩放和超分时直接画到窗口，没有中间画面。
 use crate::geometry::Camera;
-use crate::motion::Movers;
+use crate::gpu_timer;
 use crate::pipeline::depth_attachment;
 use crate::stage::Recipe;
-use crate::upscale::Inputs;
-use crate::view::{Lens, Step, View, NEAR};
+use crate::view::{Lens, Step, View};
 use crate::{Frame, Renderer};
 use wgpu::*;
 
+mod finish;
 mod main_pass;
 
 impl Renderer {
@@ -38,23 +36,18 @@ impl Renderer {
             steady,
             raster: step.as_ref().map_or(steady, |s| s.raster),
             mip_bias: step.as_ref().map_or(0., |_| self.mip_bias()),
+            encoding: self.stage.encoding(),
         };
         self.upload(encoder, frame, &view);
         self.main_pass(encoder, frame, &view, step.is_some(), target);
         // 绘制分辨率上的后处理插在这里，读写 `targets.scene`。
         let wide = step.is_some();
-        let upscaled = step.is_some_and(|s| self.upscale(encoder, &mut earlier, &lens, &s));
-        // 窗口分辨率上的后处理插在这里，读 `finished`。
-        let t = &self.stage.targets;
-        let finished = match &t.temporal {
-            Some(images) if upscaled => Some(&images.result),
-            _ => t.scene.as_ref(),
-        };
-        if let Some(image) = finished {
-            let device = &self.screen.device;
-            self.stage
-                .blit
-                .draw(device, encoder, &image.view, target, wide);
+        let delta_ms = self.stage.frame_ms();
+        let upscaled =
+            step.is_some_and(|s| self.upscale(encoder, &mut earlier, &lens, (&s, delta_ms)));
+        self.finish(encoder, target, (upscaled, wide), delta_ms);
+        if let Some(t) = &self.screen.timer {
+            t.mark(encoder, gpu_timer::POST_END);
         }
         if let Some(v) = &mut self.voxel {
             v.finish_frame();
@@ -94,7 +87,7 @@ impl Renderer {
     fn upload(&mut self, encoder: &mut CommandEncoder, frame: &Frame<'_>, view: &View) {
         let s = &self.screen;
         let p = &self.pipelines;
-        let camera = Camera::new(frame, view.raster, self.stage.passes().srgb);
+        let camera = Camera::new(frame, view.raster, view.encoding);
         s.queue
             .write_buffer(&p.camera, 0, bytemuck::bytes_of(&camera));
         if self.revision.is_none() {
@@ -126,66 +119,6 @@ impl Renderer {
         self.moving
             .upload_moving(&s.device, &s.queue, frame.moving, &self.avatars);
         self.avatars.clear();
-    }
-
-    /// 写运动信息并放大。返回结果是否可用；不可用时这一帧直接拉伸，之后改用普通放大。
-    fn upscale(
-        &mut self,
-        encoder: &mut CommandEncoder,
-        earlier: &mut Vec<CommandBuffer>,
-        lens: &Lens,
-        step: &Step,
-    ) -> bool {
-        let s = &self.screen;
-        let delta_ms = self.stage.frame_ms();
-        let sharpness = self.stage.quality().sharpness;
-        let Some((kit, t)) = self.stage.kit() else {
-            return false;
-        };
-        let (Some(images), Some(scene)) = (&t.temporal, &t.scene) else {
-            return false;
-        };
-        let movers = Movers {
-            mesh: &self.mesh,
-            cubes: &self.moving,
-            voxels: self.voxel.as_ref().filter(|v| v.has_chunks()),
-        };
-        kit.motion.record(
-            &s.device,
-            &s.queue,
-            encoder,
-            (&t.depth.view, images),
-            &step.reprojection,
-            &movers,
-        );
-        let inputs = Inputs {
-            color: &scene.texture,
-            depth: &t.depth.texture,
-            motion: &images.motion.texture,
-            reactive: &images.reactive.texture,
-            result: &images.result.texture,
-            jitter: step.jitter.to_array(),
-            near: NEAR,
-            far: lens.far,
-            fovy: lens.fovy,
-            delta_ms,
-            sharpness,
-            reset: step.reset,
-        };
-        match kit.upscaler.record(encoder, &inputs) {
-            Ok(None) => true,
-            Ok(Some(own)) => {
-                // 已录的部分先收尾，后面的内容录进新的编码器。
-                let rest = s.device.create_command_encoder(&Default::default());
-                earlier.push(std::mem::replace(encoder, rest).finish());
-                earlier.push(own);
-                true
-            }
-            Err(why) => {
-                self.stage.fail(why);
-                false
-            }
-        }
     }
 }
 

@@ -1,6 +1,6 @@
 //! 命令缓冲的先后次序。没有合适显卡的机器上自动跳过。
 use super::*;
-use crate::upscale::Upscaler;
+use crate::upscale::{Inputs, Upscaler};
 use crate::Quality;
 
 /// 把真正的放大录进单独的命令缓冲，模仿只能自己开编码器的算法。

@@ -50,6 +50,7 @@ fn inputs([color, depth, motion, reactive, result]: [&Texture; 5], reset: bool) 
         fovy: 1.,
         delta_ms: 16.,
         sharpness: 0.,
+        exposure: None,
         reset,
     }
 }
@@ -82,7 +83,7 @@ fn a_frame_reaches_the_library_with_the_right_parameters() {
     let [color, motion, depth, reactive] =
         [WIDE, MOTION, DEPTH, REACTIVE].map(|f| image(f, RENDER, none));
     let result = image(WIDE, DISPLAY, TextureUsages::STORAGE_BINDING);
-    let mut upscaler = Xess::new(&device, library);
+    let mut upscaler = Xess::new(&device, library, false);
     for reset in [true, false] {
         upscaler.resize(&queue, RENDER, DISPLAY);
         let mut encoder = device.create_command_encoder(&Default::default());
@@ -96,7 +97,8 @@ fn a_frame_reaches_the_library_with_the_right_parameters() {
     log(|l| {
         let want = ["create", "init", "execute", "init", "execute", "destroy"];
         assert_eq!(l.steps, want, "上下文只建一次，最后销毁");
-        assert_eq!((l.init.preset, l.init.flags), (102, FLAGS));
+        assert_eq!((l.init.preset, l.init.flags), (102, LDR | RESPONSIVE));
+        assert_eq!(flags(true), RESPONSIVE, "线性亮度不标成显示空间");
         assert_eq!(l.init.output, Size::from(DISPLAY));
         assert_eq!(l.scale, RENDER.map(|v| v as f32));
         let e = &l.execute;

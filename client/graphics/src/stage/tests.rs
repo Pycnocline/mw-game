@@ -2,6 +2,7 @@
 use super::*;
 use crate::device::Screen;
 use crate::pipeline::Passes;
+use crate::upscale::{self, Source};
 use std::time::Duration;
 
 const ON: Quality = Quality {

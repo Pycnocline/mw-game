@@ -59,6 +59,8 @@ pub struct Settings {
     pub shaders: ShaderTier,
     /// 近处的树叶画成伸出方块的叶簇。
     pub bushy_leaves: bool,
+    /// 光晕与自动曝光，只在高档光影下起作用。真机耗时量过之前默认关。
+    pub glow: bool,
     /// 渲染比例与超分。
     pub upscale: UpscaleSettings,
     /// 界面风格与明暗。
@@ -116,6 +118,7 @@ impl Default for Settings {
             vsync: true,
             shaders: ShaderTier::default(),
             bushy_leaves: true,
+            glow: false,
             upscale: UpscaleSettings::default(),
             appearance: Appearance::default(),
             fps_cap: 0,

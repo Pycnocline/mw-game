@@ -4,6 +4,7 @@ use mw_scene::scene::Cube;
 use wgpu::util::DeviceExt;
 use wgpu::{Buffer, BufferUsages, Device, Queue, VertexBufferLayout, VertexStepMode};
 
+use crate::pipeline::Encoding;
 use crate::Frame;
 
 #[repr(C)]
@@ -28,7 +29,7 @@ pub fn fovy(fov_degrees: f32, aspect: f32) -> f32 {
 
 impl Camera {
     /// `view` 是绘制用的视图投影矩阵。
-    pub fn new(frame: &Frame<'_>, view: Mat4, srgb: bool) -> Self {
+    pub fn new(frame: &Frame<'_>, view: Mat4, encoding: Encoding) -> Self {
         let sun = Vec3::new(-0.72, 1., 0.52).normalize();
         let light = Mat4::orthographic_rh(-21., 21., -21., 21., 1., 120.)
             * Mat4::look_at_rh(sun * 60., Vec3::ZERO, Vec3::Y);
@@ -37,7 +38,7 @@ impl Camera {
             inverse: view.inverse().to_cols_array(),
             light: light.to_cols_array(),
             eye_time: frame.eye.extend(frame.seconds).to_array(),
-            sun: sun.extend(u8::from(srgb) as f32).to_array(),
+            sun: sun.extend(encoding as u8 as f32).to_array(),
         }
     }
 }

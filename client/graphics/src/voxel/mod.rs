@@ -247,6 +247,17 @@ impl VoxelRenderer {
         self.pack.tier
     }
 
+    /// 正在用的包能否输出线性亮度。
+    pub(crate) fn linear(&self) -> bool {
+        self.pack.linear()
+    }
+
+    /// 换掉输出格式，着色器包不变。
+    pub(crate) fn set_output(&mut self, device: &Device, output: Output) -> Result<(), String> {
+        let pack = self.pack.clone();
+        self.set_pack(device, output, &pack)
+    }
+
     /// 后台编译新管线要用的布局和着色器包。
     pub(crate) fn recipe(&self) -> (pipeline_set::Layouts, ShaderPack) {
         (self.layouts.clone(), self.pack.clone())

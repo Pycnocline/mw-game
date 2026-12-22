@@ -2,7 +2,8 @@
 //!
 //! 环境变量：`MW_SEED` 种子；`MW_AT` 机位列表，形如 `x,z,偏航;x,z,偏航`（偏航为度，0 朝北；可再加一项俯仰，度），
 //! `MW_DEMO=lights` 在面前放岩浆和火把，`yard` 在南边搭一座小院，`blocks` 摆出 `MW_BLOCKS` 名单，比较材质用。
-//! 每个机位存一张 `路径-序号.png`，玩家从高处落到那里的地面再拍；没有 `MW_AT` 时在出生点拍一张。`MW_LEAVES=0` 关掉蓬松树叶。
+//! 每个机位存一张 `路径-序号.png`，玩家从高处落到那里的地面再拍；没有 `MW_AT` 时在出生点拍一张。`MW_LEAVES=0` 关掉蓬松树叶，
+//! `MW_GLOW=1` 打开高档的光晕与自动曝光。
 
 mod yard;
 
@@ -200,6 +201,7 @@ pub fn run(
     time_of_day: f32,
 ) -> Result<(), String> {
     let mut gpu = Renderer::offscreen(SIZE, compat)?;
+    gpu.set_glow(env::var_os("MW_GLOW").is_some())?;
     let radius_h = 9;
     let cfg = StreamConfig {
         radius_h,

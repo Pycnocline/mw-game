@@ -3,7 +3,7 @@
 
 /// 要开的效果。用于逐项量开销，和以后在设置里单独关闭。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Effects(u8);
+pub struct Effects(u16);
 
 impl Effects {
     /// 晨昏的晚霞。
@@ -20,8 +20,12 @@ impl Effects {
     pub const LEAVES: Self = Self(32);
     /// 空气里的光柱，只有高档有。
     pub const SHAFTS: Self = Self(64);
+    /// 亮处向外的光晕，只有高档有。
+    pub const BLOOM: Self = Self(128);
+    /// 按画面亮度慢慢调整的曝光，只有高档有。
+    pub const EXPOSURE: Self = Self(256);
     /// 全部打开，默认值。
-    pub const ALL: Self = Self(127);
+    pub const ALL: Self = Self(511);
 
     /// 关掉 `other` 里的效果。
     #[must_use]
@@ -29,7 +33,7 @@ impl Effects {
         Self(self.0 & !other.0)
     }
 
-    pub(super) fn has(self, other: Self) -> bool {
+    pub(crate) fn has(self, other: Self) -> bool {
         self.0 & other.0 == other.0
     }
 
@@ -60,6 +64,8 @@ mod tests {
             ("WATER", Effects::WATER),
             ("LEAVES", Effects::LEAVES),
             ("SHAFTS", Effects::SHAFTS),
+            ("BLOOM", Effects::BLOOM),
+            ("EXPOSURE", Effects::EXPOSURE),
         ] {
             let line = format!("const FX_{name} = {}u;", e.0);
             assert!(source.contains(&line), "{line}");

@@ -37,6 +37,7 @@ fn ground() -> ChunkMesh {
 
 fn open(pack: &ShaderPack) -> Option<Renderer> {
     let mut r = Renderer::offscreen([320, 200], false).ok()?;
+    r.set_glow(true).expect("后处理");
     r.enable_voxels(&TileSet::placeholder(4), pack)
         .expect("区块");
     r.time_of_day = 0.42;
@@ -99,4 +100,38 @@ fn a_broken_pack_leaves_the_current_one_running() {
     assert!(r.set_shader_pack(&broken).is_err());
     assert_eq!(r.voxels().map(|(v, _)| v.tier()), Some(Tier::Baseline));
     assert!(shot(&mut r) == want);
+}
+
+/// 高档写线性亮度，标准档不会；开局就退回标准档时，输出格式也要跟着退。
+#[test]
+fn starting_with_a_broken_high_pack_looks_like_the_baseline() {
+    let Some(mut fresh) = open(&ShaderPack::builtin()) else {
+        return;
+    };
+    let mut broken = ShaderPack::builtin_high();
+    broken.source = "这不是着色器".into();
+    let mut r = open(&broken).expect("退回标准档");
+    assert_eq!(r.voxels().map(|(v, _)| v.tier()), Some(Tier::Baseline));
+    assert!(shot(&mut r) == shot(&mut fresh));
+}
+
+/// 来回开关光晕，画面分别与一开始就那样设置时相同；标准档下开关没有影响。
+#[test]
+fn glow_switches_in_place() {
+    let Some(mut r) = open(&ShaderPack::builtin_high()) else {
+        return;
+    };
+    let on = shot(&mut r);
+    r.set_glow(false).expect("关");
+    let off = shot(&mut r);
+    assert!(on != off);
+    r.set_glow(true).expect("开");
+    assert!(shot(&mut r) == on);
+    r.set_shader_pack(&ShaderPack::builtin()).expect("标准档");
+    let base = shot(&mut r);
+    r.set_glow(false).expect("关");
+    assert!(shot(&mut r) == base);
+    r.set_shader_pack(&ShaderPack::builtin_high())
+        .expect("高档");
+    assert!(shot(&mut r) == off);
 }

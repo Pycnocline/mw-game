@@ -51,6 +51,7 @@ fn open(pack: &ShaderPack) -> Option<Renderer> {
 /// `compat` 为真时不用多重采样，场景深度是另一种贴图。
 fn open_as(pack: &ShaderPack, compat: bool) -> Option<Renderer> {
     let mut r = Renderer::offscreen([240, 160], compat).ok()?;
+    r.set_glow(true).expect("后处理");
     r.enable_voxels(&TileSet::placeholder(4), pack)
         .expect("着色器包");
     let (v, device) = r.voxels().expect("区块");
@@ -104,17 +105,20 @@ fn check_switches(r: &mut Renderer, tier: Tier) {
         ("水面", Effects::WATER, 0.42, down),
         ("树叶", Effects::LEAVES, 0.32, down),
         ("光柱", Effects::SHAFTS, 0.32, down),
+        ("光晕", Effects::BLOOM, 0.0, down),
+        ("曝光", Effects::EXPOSURE, 0.0, down),
     ] {
         let with = shot(r, Effects::ALL, time, look);
         let without = shot(r, Effects::ALL.without(effect), time, look);
-        let changes = effect != Effects::SHAFTS || tier == Tier::High;
+        let high_only = [Effects::SHAFTS, Effects::BLOOM, Effects::EXPOSURE];
+        let changes = !high_only.contains(&effect) || tier == Tier::High;
         assert_eq!(with != without, changes, "{tier:?} 关掉{name}");
         assert!(with == shot(r, Effects::ALL, time, look), "{name}重开");
     }
 }
 
 #[test]
-fn shafts_follow_every_sample_count_and_quality() {
+fn high_only_effects_follow_every_sample_count_and_quality() {
     let down = Vec3::new(0., -0.7, 0.8);
     for compat in [false, true] {
         let Some(mut r) = open_as(&ShaderPack::builtin_high(), compat) else {
@@ -145,8 +149,10 @@ fn shafts_follow_every_sample_count_and_quality() {
                 shot(&mut r, effects, 0.32, down)
             };
             let with = settled(Effects::ALL);
-            let without = settled(Effects::ALL.without(Effects::SHAFTS));
-            assert!(with != without, "compat {compat} {scale} {temporal}");
+            for effect in [Effects::SHAFTS, Effects::BLOOM, Effects::EXPOSURE] {
+                let without = settled(Effects::ALL.without(effect));
+                assert!(with != without, "{effect:?} {compat} {scale} {temporal}");
+            }
         }
     }
 }

@@ -4,17 +4,19 @@
 //! 所以切换设置不会停住画面。任何一步失败都退回普通放大，并留下原因。
 use crate::blit::Blit;
 use crate::motion::Motion;
-use crate::pipeline::{Output, PassLayouts, PassSet};
+use crate::pipeline::{Encoding, Output, PassLayouts, PassSet};
+use crate::post::Post;
 use crate::targets::{Targets, WIDE};
-use crate::upscale::{self, shared::SMALLEST, Method, Source, Upscaler};
+use crate::upscale::{shared::SMALLEST, Method, Upscaler};
 use crate::view::History;
 use crate::voxel::pack::ShaderPack;
 use crate::voxel::pipeline_set::{Layouts, PipelineSet};
-use std::sync::mpsc::{Receiver, TryRecvError};
+use std::sync::mpsc::Receiver;
 use std::time::Instant;
 use wgpu::*;
 
 mod build;
+use build::TEMPORAL;
 
 /// 场景的画质选择。界面始终按窗口原生分辨率绘制，不受影响。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -82,12 +84,15 @@ pub struct Recipe {
 
 pub struct Stage {
     quality: Quality,
-    /// 直接输出到窗口格式的管线，始终可用。
+    /// 不走时域超分时的管线，始终可用。
     pub base: PassSet,
     pub blit: Blit,
+    /// 场景写线性亮度时才有，代替 `blit` 把画面写到窗口。
+    pub post: Option<Post>,
     pub targets: Targets,
     pub history: History,
-    output: Output,
+    /// 窗口的格式和采样数。
+    window: Output,
     temporal: Temporal,
     /// 厂商算法中途失败的原因；有值时改用通用算法。
     refused: Option<String>,
@@ -100,9 +105,10 @@ impl Stage {
             quality: Quality::default(),
             base: passes.build(device, output),
             blit: Blit::new(device, output.format),
-            targets: Targets::new(device, size, 1., output, false),
+            targets: Targets::new(device, size, 1., output, false, false),
+            post: None,
             history: History::default(),
-            output,
+            window: output,
             temporal: Temporal::Off,
             refused: None,
             last: None,
@@ -121,6 +127,42 @@ impl Stage {
             self.refused = None;
             // 连同历史贴图一起放掉；再打开时重新编译，期间画面照常。
             self.temporal = Temporal::Off;
+        }
+    }
+
+    /// 不走时域超分时，场景颜色的格式和采样数。区块渲染器按它编译管线。
+    pub fn base_output(&self, linear: bool) -> Output {
+        Output {
+            format: if linear { WIDE } else { self.window.format },
+            samples: self.window.samples,
+        }
+    }
+
+    /// 场景改写线性亮度（或改回来）。区块渲染器的管线由调用方同时换掉。
+    pub fn set_linear(&mut self, device: &Device, queue: &Queue, on: bool, passes: &PassLayouts) {
+        if on == self.linear() {
+            return;
+        }
+        self.post = on.then(|| Post::new(device, queue, self.window.format));
+        self.base = passes.build(device, self.base_output(on));
+        let (display, scale) = (self.targets.display, self.quality.scale);
+        self.targets = Targets::new(device, display, scale, self.base_output(on), false, on);
+        self.restart();
+    }
+
+    /// 场景是否写线性亮度。
+    pub fn linear(&self) -> bool {
+        self.post.is_some()
+    }
+
+    /// 着色器这一帧该怎么写颜色。
+    pub fn encoding(&self) -> Encoding {
+        if self.linear() {
+            Encoding::Linear
+        } else if self.output().format.is_srgb() {
+            Encoding::Srgb
+        } else {
+            Encoding::Display
         }
     }
 
@@ -151,68 +193,6 @@ impl Stage {
         }
     }
 
-    /// 当前算法不能再用：厂商算法改用通用的，通用的改用普通放大。
-    pub fn fail(&mut self, why: String) {
-        if matches!(&self.temporal, Temporal::Ready(kit) if kit.method != Method::General) {
-            eprintln!("改用通用超分：{why}");
-            self.refused = Some(why);
-            self.restart();
-            return;
-        }
-        eprintln!("超分不可用，改用普通放大：{why}");
-        self.temporal = Temporal::Failed(why);
-    }
-
-    /// 每帧开头推进后台编译。刚编好时返回区块渲染器要换上的管线。
-    /// `wait` 供离屏渲染使用：等到编好再画，结果才可重复。
-    pub fn advance(
-        &mut self,
-        device: &Device,
-        queue: &Queue,
-        source: &Source,
-        recipe: impl FnOnce() -> Recipe,
-        wait: bool,
-    ) -> Option<PipelineSet> {
-        if !self.quality.temporal {
-            return None;
-        }
-        if matches!(self.temporal, Temporal::Off) {
-            let method = match self.refused {
-                Some(_) => Method::General,
-                None => self.quality.method,
-            };
-            if let Some(why) = upscale::missing(device, source, method) {
-                self.fail(why.into());
-                return None;
-            }
-            self.temporal =
-                Temporal::Building(build::spawn(device, queue, (source, method), recipe()));
-        }
-        let Temporal::Building(job) = &self.temporal else {
-            return None;
-        };
-        let gone = || Err("编译线程意外退出".into());
-        let built = if wait {
-            job.recv().unwrap_or_else(|_| gone())
-        } else {
-            match job.try_recv() {
-                Ok(built) => built,
-                Err(TryRecvError::Empty) => return None,
-                Err(TryRecvError::Disconnected) => gone(),
-            }
-        };
-        match built {
-            Ok((kit, voxels)) => {
-                self.temporal = Temporal::Ready(kit);
-                voxels
-            }
-            Err(why) => {
-                self.fail(why);
-                None
-            }
-        }
-    }
-
     /// 让贴图符合窗口尺寸和当前画质。返回这一帧是否走时域超分。
     pub fn fit(&mut self, device: &Device, queue: &Queue, display: [u32; 2]) -> bool {
         let render = crate::targets::scaled(display, self.quality.scale);
@@ -221,8 +201,20 @@ impl Stage {
             matches!(self.temporal, Temporal::Ready(_)) && render.iter().all(|v| *v >= SMALLEST);
         let t = &self.targets;
         if t.display != display || t.render != render || t.temporal.is_some() != temporal {
-            let output = if temporal { TEMPORAL } else { self.output };
-            self.targets = Targets::new(device, display, self.quality.scale, output, temporal);
+            let linear = self.linear();
+            let output = if temporal {
+                TEMPORAL
+            } else {
+                self.base_output(linear)
+            };
+            self.targets = Targets::new(
+                device,
+                display,
+                self.quality.scale,
+                output,
+                temporal,
+                linear,
+            );
             if let (Temporal::Ready(kit), true) = (&mut self.temporal, temporal) {
                 kit.upscaler.resize(queue, render, display);
             }
@@ -243,7 +235,7 @@ impl Stage {
     pub fn output(&self) -> Output {
         match self.targets.temporal {
             Some(_) => TEMPORAL,
-            None => self.output,
+            None => self.base_output(self.linear()),
         }
     }
 
@@ -262,11 +254,6 @@ impl Stage {
         was.map_or(1000. / 60., |t| (now - t).as_secs_f32() * 1000.)
     }
 }
-
-const TEMPORAL: Output = Output {
-    format: WIDE,
-    samples: 1,
-};
 
 #[cfg(test)]
 mod tests;
