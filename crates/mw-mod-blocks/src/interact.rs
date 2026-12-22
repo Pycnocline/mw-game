@@ -38,6 +38,19 @@ pub fn interactive(name: &str) -> bool {
     key == CROSS || CRACKED.contains(&key) || WIRES.iter().any(wire)
 }
 
+/// 右键开合或凿开被拒时给玩家的原因；能做成或与本模块无关时为 `None`。
+pub fn refusal(name: &str, ctx: InteractCtx) -> Option<&'static str> {
+    match plan_toggle(name, ctx.open).0 {
+        Outcome::NeedKey => return Some("需要信号或钥匙才能打开"),
+        Outcome::Blocked => return Some("门洞里有东西，关不上"),
+        _ => {}
+    }
+    let cracked = name
+        .strip_prefix("base:")
+        .is_some_and(|k| CRACKED.contains(&k));
+    (cracked && !ctx.has_pickaxe).then_some("要拿着镐才能凿开")
+}
+
 /// 这种方块虽占一格，却不该挡住服务端的移动校验：开着的开合件、布帘、半高摆门、
 /// 导线、门铃与贴地的实用薄板。
 pub fn passable(name: &str) -> bool {
