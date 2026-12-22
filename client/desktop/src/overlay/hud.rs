@@ -147,9 +147,7 @@ impl Overlay {
                 let at = Pos2::new(12., 12.);
                 label(&p, at, Align2::LEFT_TOP, &text, 15., Color32::WHITE);
             }
-            if self.probe_panel {
-                self.draw_probe(&p, screen);
-            }
+            self.draw_tools(&p, screen);
             if let Some(n) = info.notice {
                 let at = Pos2::new(screen.center().x, screen.bottom() - 100.);
                 let color = Color32::from_rgb(255, 232, 160);

@@ -29,6 +29,7 @@ mod map_source;
 mod map_store;
 mod net_draw;
 mod persist;
+mod pin;
 mod points_io;
 mod probe_panel;
 mod say;
@@ -65,6 +66,8 @@ pub struct Overlay {
     pub gpu_export: crate::gpu_bench::live::Export,
     /// F3+H 停住时间、F3+N 走一步。
     pub time_hold: time_hold::TimeHold,
+    /// F3+I 钉住一个方块看状态。
+    pub pin: pin::Pin,
     /// F6 开发者探针面板。
     pub probe_panel: bool,
     /// 命令想放进系统剪贴板的文字，由窗口循环取走。
@@ -114,6 +117,7 @@ impl Overlay {
         let mut out = Self {
             gpu_export: Default::default(),
             time_hold: Default::default(),
+            pin: Default::default(),
             chat: Chat::default(),
             clock: DayClock::default(),
             waypoints: PlayerView::new(points_io::SOLO, &main_slug, cfg!(feature = "claims")),

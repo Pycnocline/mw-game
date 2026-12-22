@@ -13,6 +13,7 @@ impl Play {
     /// 按住 Shift（`expand`）展开详细行。顺便把“物品高级提示”开关同步给界面。
     pub(super) fn update_look(&mut self, out: &FrameOutput, expand: bool) {
         self.note_looked_at(out);
+        self.overlay.pin.update(&mut self.game, out.target);
         let settings = &self.vui.ui.ui.settings;
         mw_ui::tips::set_advanced(settings.advanced_tips);
         // 指挥台俯视时没有准星，不出信息面板。
@@ -20,6 +21,12 @@ impl Play {
             .then(|| self.look_card(out, expand))
             .flatten();
         self.vui.ui.ui.set_look(card);
+    }
+
+    /// 钉住的方块（F3+I）在世界里的线框。
+    pub(super) fn pinned_cubes(&self) -> Vec<mw_scene::scene::Cube> {
+        let cell = self.overlay.pin.cell().map(|c| c.to_array());
+        cell.map_or_else(Vec::new, |c| super::view::outline_cubes(c, c))
     }
 
     /// 记下准星指着什么（与信息面板开关无关），交互菜单按它列项。
