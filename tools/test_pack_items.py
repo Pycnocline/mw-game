@@ -50,7 +50,7 @@ class ItemLooks(unittest.TestCase):
     def test_no_icon_is_a_solid_square(self):
         solid = []
         for path in PACK.parent.glob("*/textures/item/*.png"):
-            if not path.name.startswith(("mob_", "player_")):  # creature and player skins share the folder
+            if not path.name.startswith(("mob_", "player_", "creature_")):  # creature and player skins share the folder
                 with Image.open(path) as img:
                     if img.convert("RGBA").getchannel("A").getextrema()[0] == 255:
                         solid.append(path.name)

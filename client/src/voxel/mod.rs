@@ -10,6 +10,7 @@ pub mod actor_mesh;
 pub mod actors;
 pub mod atmosphere;
 pub mod convert;
+pub mod creature;
 pub mod cross;
 pub mod daylight;
 pub mod drops;

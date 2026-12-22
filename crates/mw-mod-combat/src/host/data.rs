@@ -112,6 +112,13 @@ pub const MOB_SPEC: ActorSpec = ActorSpec {
     residency: Residency::Ephemeral,
 };
 
+/// 工作犬的规格：比敌怪矮，点选框贴着狗的身形。
+pub const HOUND_SPEC: ActorSpec = ActorSpec {
+    half_width_mm: 400,
+    height_mm: 1_100,
+    ..MOB_SPEC
+};
+
 /// 战斗包的物品声明。
 pub const COMBAT_ITEMS_JSON: &str = r#"{
   "items": [

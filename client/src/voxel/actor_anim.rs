@@ -35,6 +35,8 @@ pub struct ActorAnim {
     pub head_pitch: f32,
     /// 身子朝向，比台账的朝向转得平滑。
     pub yaw: Option<f32>,
+    /// 这只生物自己的钟，秒；摇尾、浮件按它走。
+    pub clock: f32,
 }
 
 #[derive(Clone, Copy)]
@@ -127,6 +129,7 @@ impl Animator {
                     head_yaw: s.head[0],
                     head_pitch: s.head[1],
                     yaw: Some(s.yaw),
+                    clock: own,
                 }
             })
             .collect();

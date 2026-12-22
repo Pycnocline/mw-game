@@ -249,6 +249,13 @@ impl GameplayPack for CombatPack {
         }
     }
 
+    fn actor_down(&self, actor_id: u64, now_ms: u64) -> bool {
+        self.host
+            .as_ref()
+            .and_then(|h| h.view().later.hounds.get(&actor_id))
+            .is_some_and(|hound| hound.is_down(now_ms))
+    }
+
     fn look_actor(
         &self,
         actor_id: u64,

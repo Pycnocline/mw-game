@@ -1787,6 +1787,130 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:creature_blinker_accent",
+      "texture": "item/creature_blinker_accent"
+    },
+    {
+      "key": "base:creature_blinker_coat",
+      "texture": "item/creature_blinker_coat"
+    },
+    {
+      "key": "base:creature_blinker_dark",
+      "texture": "item/creature_blinker_dark"
+    },
+    {
+      "key": "base:creature_blinker_eye",
+      "texture": "item/creature_blinker_eye"
+    },
+    {
+      "key": "base:creature_blinker_trim",
+      "texture": "item/creature_blinker_trim"
+    },
+    {
+      "key": "base:creature_blinker_under",
+      "texture": "item/creature_blinker_under"
+    },
+    {
+      "key": "base:creature_dairy_accent",
+      "texture": "item/creature_dairy_accent"
+    },
+    {
+      "key": "base:creature_dairy_coat",
+      "texture": "item/creature_dairy_coat"
+    },
+    {
+      "key": "base:creature_dairy_dark",
+      "texture": "item/creature_dairy_dark"
+    },
+    {
+      "key": "base:creature_dairy_eye",
+      "texture": "item/creature_dairy_eye"
+    },
+    {
+      "key": "base:creature_dairy_trim",
+      "texture": "item/creature_dairy_trim"
+    },
+    {
+      "key": "base:creature_dairy_under",
+      "texture": "item/creature_dairy_under"
+    },
+    {
+      "key": "base:creature_fowl_accent",
+      "texture": "item/creature_fowl_accent"
+    },
+    {
+      "key": "base:creature_fowl_coat",
+      "texture": "item/creature_fowl_coat"
+    },
+    {
+      "key": "base:creature_fowl_dark",
+      "texture": "item/creature_fowl_dark"
+    },
+    {
+      "key": "base:creature_fowl_eye",
+      "texture": "item/creature_fowl_eye"
+    },
+    {
+      "key": "base:creature_fowl_trim",
+      "texture": "item/creature_fowl_trim"
+    },
+    {
+      "key": "base:creature_fowl_under",
+      "texture": "item/creature_fowl_under"
+    },
+    {
+      "key": "base:creature_hound_accent",
+      "texture": "item/creature_hound_accent"
+    },
+    {
+      "key": "base:creature_hound_coat",
+      "texture": "item/creature_hound_coat"
+    },
+    {
+      "key": "base:creature_hound_dark",
+      "texture": "item/creature_hound_dark"
+    },
+    {
+      "key": "base:creature_hound_eye",
+      "texture": "item/creature_hound_eye"
+    },
+    {
+      "key": "base:creature_hound_trim",
+      "texture": "item/creature_hound_trim"
+    },
+    {
+      "key": "base:creature_hound_under",
+      "texture": "item/creature_hound_under"
+    },
+    {
+      "key": "base:creature_hurt",
+      "texture": "item/creature_hurt"
+    },
+    {
+      "key": "base:creature_shocker_accent",
+      "texture": "item/creature_shocker_accent"
+    },
+    {
+      "key": "base:creature_shocker_coat",
+      "texture": "item/creature_shocker_coat"
+    },
+    {
+      "key": "base:creature_shocker_dark",
+      "texture": "item/creature_shocker_dark"
+    },
+    {
+      "key": "base:creature_shocker_eye",
+      "texture": "item/creature_shocker_eye"
+    },
+    {
+      "key": "base:creature_shocker_trim",
+      "texture": "item/creature_shocker_trim"
+    },
+    {
+      "key": "base:creature_shocker_under",
+      "texture": "item/creature_shocker_under"
+    },
+    {
       "key": "base:crop_bamboo",
       "texture": "item/parcel"
     },

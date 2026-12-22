@@ -17,7 +17,11 @@ impl PackContent for Combat {
             .iter()
             .map(|&kind| ActorKind {
                 kind,
-                spec: host::MOB_SPEC,
+                spec: if kind == mw_mod_combat::later::HOUND_KIND {
+                    host::HOUND_SPEC
+                } else {
+                    host::MOB_SPEC
+                },
             })
             .collect()
     }

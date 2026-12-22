@@ -10,6 +10,7 @@ mod style;
 
 pub use gait::{Pose, Walkers};
 pub use mesh::{figure_meshes, FigureDraw};
+pub(in crate::voxel) use mesh::{push_box, Skin};
 pub use style::{Style, TILE_NAMES};
 
 use crate::voxel::drops::DropShape;

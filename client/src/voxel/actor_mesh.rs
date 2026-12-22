@@ -10,6 +10,7 @@ use crate::voxel::actor_anim::ActorAnim;
 use crate::voxel::actor_humanoid::{push_humanoid, ActorSkin};
 use crate::voxel::actor_legs::{push_legs, LEG_SHARE};
 use crate::voxel::actors::ActorRenderInstance;
+use crate::voxel::creature::{push_creature, CreatureSkin};
 use crate::voxel::drops::push_box;
 use crate::voxel::mesh::{ChunkMesh, MeshPart};
 use crate::voxel::vehicle_mesh::{
@@ -29,6 +30,8 @@ pub struct ActorDraw {
     pub eye_tile: u16,
     /// Humanoid skin; `None` draws the plain box model.
     pub skin: Option<ActorSkin>,
+    /// 有专门造型的生物；优先于 `skin`。
+    pub creature: Option<CreatureSkin>,
     /// This frame's pose; the default stands still.
     pub anim: ActorAnim,
     /// Block light at the actor, 0..=255.
@@ -57,6 +60,10 @@ pub fn actor_meshes(actors: &[ActorDraw], revision: u64) -> Vec<ChunkMesh> {
             a.pos[2] - origin[2],
         ];
         let light = [d.block_light, d.sky_light];
+        if let Some(creature) = &d.creature {
+            push_creature(&mut mesh.opaque, feet, a.yaw, &d.anim, creature, light);
+            continue;
+        }
         if a.kind_name == BOAT_KIND {
             push_boat(&mut mesh.opaque, feet, a, d.tile, light);
             continue;
@@ -159,6 +166,7 @@ mod tests {
             tile: 3,
             eye_tile: 4,
             skin: None,
+            creature: None,
             anim: ActorAnim::default(),
             block_light: 0,
             sky_light: 255,

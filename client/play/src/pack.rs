@@ -122,6 +122,11 @@ pub trait GameplayPack: Send + 'static {
         Vec::new()
     }
 
+    /// 这只生物是不是倒下了，画面据此让它趴着。
+    fn actor_down(&self, _actor_id: u64, _now_ms: u64) -> bool {
+        false
+    }
+
     /// 准星看着生物时的只读附加信息行。
     fn look_actor(
         &self,

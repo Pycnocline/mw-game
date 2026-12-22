@@ -6,7 +6,9 @@ use mw_play::{VoxelGame, ANIMAL_DAIRY_KIND, ANIMAL_FOWL_KIND};
 use mw_runtime::Residency;
 
 /// 放出的生物：种类和相对出生点的 `(x, z)`。
-const CAST: [(&str, i32, i32); 7] = [
+const CAST: [(&str, i32, i32); 9] = [
+    ("base:fauna_work_hound", 2, -5),
+    ("base:mount", -7, -7),
     (MOB_WANDERER_KIND, -3, -8),
     ("base:mob_wanderer_ranged", 3, -9),
     (MOB_WANDERER_KIND, 0, -14),

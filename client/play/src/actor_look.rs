@@ -7,6 +7,7 @@ use crate::game::VoxelGame;
 use mw_scene::voxel::actor_humanoid::ActorSkin;
 use mw_scene::voxel::actor_mesh::ActorDraw;
 use mw_scene::voxel::actors::ActorRenderInstance;
+use mw_scene::voxel::creature::{CreatureSkin, Species};
 use mw_world::BlockPos;
 
 /// Block whose first face paints actors when the pack has it.
@@ -26,6 +27,7 @@ impl VoxelGame {
         actors
             .iter()
             .map(|a| {
+                let hurt = self.actor_is_flashing(a.id);
                 let tile = self
                     .dim
                     .actors
@@ -39,17 +41,53 @@ impl VoxelGame {
                     a.pos[2].floor() as i32,
                 );
                 let light = world.light_or_sky(at, self.registry());
-                ActorDraw {
+                let mut draw = ActorDraw {
                     actor: a.clone(),
                     skin: self.actor_skin(&a.kind_name),
                     anim: Default::default(),
+                    creature: self.creature_skin(a),
                     tile,
                     eye_tile,
                     block_light: light.block * 17,
                     sky_light: light.sky * 17,
+                };
+                if hurt {
+                    self.flash(&mut draw);
                 }
+                draw
             })
             .collect()
+    }
+
+    /// 挨打的那一瞬整只换成红色；内容包缺贴图时不换。
+    fn flash(&self, draw: &mut ActorDraw) {
+        let Some(red) = self.models.icon_id("base:creature_hurt") else {
+            return;
+        };
+        let red = self.slots.slot(red);
+        (draw.tile, draw.eye_tile) = (red, red);
+        if let Some(creature) = &mut draw.creature {
+            creature.tiles = [red; 6];
+        }
+        if let Some(skin) = &mut draw.skin {
+            (skin.head, skin.torso) = ([red; 6], [red; 6]);
+            (skin.arm, skin.leg) = (red, red);
+            skin.cap = skin.cap.map(|_| [red; 3]);
+        }
+    }
+
+    /// 有专门造型的种类；内容包缺贴图时退回盒子。
+    fn creature_skin(&self, a: &ActorRenderInstance) -> Option<CreatureSkin> {
+        let species = Species::of(&a.kind_name)?;
+        let mut tiles = [0; 6];
+        for (slot, name) in tiles.iter_mut().zip(species.tile_names()) {
+            *slot = self.models.icon_id(&name).map(|id| self.slots.slot(id))?;
+        }
+        Some(CreatureSkin {
+            species,
+            tiles,
+            down: self.actor_is_down(a.id),
+        })
     }
 
     /// Humanoid skin of a hostile kind, from the pack's `mob_*` textures;
