@@ -27,6 +27,8 @@ adb install -r "$apk"
 # 边长减半，密度也减半，界面排布和原尺寸一样。
 adb shell wm size 540x1200
 adb shell wm density 210
+# 第一次全屏时系统会弹一次说明，挡住按键。
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb logcat -c
 adb shell am start -W -n "$app/android.app.NativeActivity"
 # 第一次启动要解一万多个资源文件，等到界面起来为止。
@@ -53,7 +55,14 @@ adb shell input keyevent KEYCODE_ENTER
 sleep 3
 shoot create
 adb shell input keyevent KEYCODE_ENTER
-sleep 90
+# 进世界时才会记下光影档位，没有这一行说明还停在菜单里。
+for _ in $(seq 30); do
+    sleep 5
+    alive 进入游戏
+    if adb logcat -d | grep -q '着色器：'; then break; fi
+done
+adb logcat -d | grep -q '着色器：' || { echo "没有进到世界里" >&2; adb logcat -d -t 400 >&2; exit 1; }
+sleep 45
 alive 进入游戏
 shoot world
 
