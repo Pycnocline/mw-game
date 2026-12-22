@@ -136,6 +136,7 @@ impl FactoryHost {
                 .positions()
                 .map(|[x, y, z]| mw_world::BlockPos::new(x, y, z).chunk()),
         );
+        list.extend(self.vault_chunks().into_iter().flatten());
         store.write_state(CHUNKS_STATE, &encode(&list))?;
         Ok(())
     }

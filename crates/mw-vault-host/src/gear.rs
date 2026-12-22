@@ -11,7 +11,7 @@ use mw_items::{ItemData, ItemRegistry, ItemStack, RecipeRegistry};
 use mw_vault::card::CardKind;
 use mw_vault::media::Medium;
 use mw_vault_site::{CARD_SLOTS, SLOTS};
-use mw_world::{BlockAccess, BlockId, BlockPos};
+use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos};
 
 const BLANK: &str = "vault_rcard_blank";
 
@@ -153,6 +153,23 @@ fn at(p: [i32; 3]) -> BlockPos {
 }
 
 impl VaultNet {
+    /// `pos` 处存着会随方块丢下的东西：盘架里的盘、装配台与供料口里的卡、机柜里的部件。
+    pub fn holds_items(&mut self, pos: BlockPos) -> bool {
+        self.racks().disks_in(pos) > 0
+            || self
+                .providers
+                .get(pos)
+                .is_some_and(|p| p.cards.iter().any(Option::is_some))
+            || self
+                .cabinet(pos)
+                .is_some_and(|c| c.slots.iter().any(|s| !crate::slot_items(s).is_empty()))
+    }
+
+    /// 库网方块所在的区块。服务端让它们常驻，没人走近时订单照样推进。
+    pub fn chunks(&self) -> std::collections::BTreeSet<ChunkPos> {
+        self.site().placed().map(|(pos, _)| pos.chunk()).collect()
+    }
+
     /// 这个操作能否作用在 `pos` 上：盘架操作要是盘架，其余要是在线终端。
     pub fn gear_target(&mut self, pos: BlockPos, op: &GearOp) -> bool {
         match op {

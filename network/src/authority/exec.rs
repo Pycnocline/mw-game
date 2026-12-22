@@ -67,6 +67,15 @@ pub(super) fn execute_command(
     // 客户端改发 Break 之后可删除这条兼容。
     let converted = legacy_dig(cmd);
     let cmd = converted.as_ref().unwrap_or(cmd);
+    // 盘架、装配台、供料口和机柜里还有东西时不让拆：服务端还不会把它们掉出来。
+    if let AuthorityCommand::Break { pos, .. } = cmd {
+        if st.factory.as_mut().is_some_and(|f| f.vault_holds(*pos)) {
+            let saved = st.seal_not_executed(player, op, digest, now);
+            st.sessions.disconnected(player, now);
+            saved?;
+            return Err(crate::RequestError::Rejected.into());
+        }
+    }
     // 只有在写入前确定不执行，且把结论封存在原操作号下，才允许查询返回 NotExecuted。
     match cmd {
         AuthorityCommand::PlaceBlock { .. } => {

@@ -79,3 +79,16 @@ fn replaying_a_logged_disk_insert_needs_only_the_record() {
     redo(&mut st, &part.name, &part.stage, part.post).unwrap();
     assert_eq!(planks(&mut st), 11);
 }
+
+#[test]
+fn racks_holding_disks_cannot_be_broken_and_stay_loaded() {
+    let (_dir, mut st) = server();
+    let rack = [1, 1, 1];
+    let host = st.factory.as_mut().unwrap();
+    assert!(host.vault_holds(rack) && host.vault_holds([2, 2, 1]));
+    assert!(!host.vault_holds(TERM));
+    assert!(gear(&mut st, 1, rack, GearOp::RackEject));
+    let host = st.factory.as_mut().unwrap();
+    assert!(!host.vault_holds(rack));
+    assert_eq!(host.vault_chunks(), Some([ChunkPos::new(0, 0, 0)].into()));
+}

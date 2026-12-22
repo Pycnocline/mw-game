@@ -12,7 +12,8 @@ use mw_runtime::PackPlan;
 use mw_save::{DirStore, StateStore};
 use mw_vault_host::{BagMove, GearEnv, GearOp, TerminalView, VaultNet, VaultOp};
 use mw_world::{BlockId, BlockRegistry};
-use mw_world::{BlockPos, Registry, WorldEvent};
+use mw_world::{BlockPos, ChunkPos, Registry, WorldEvent};
+use std::collections::BTreeSet;
 
 pub(super) struct ServerVault {
     net: VaultNet,
@@ -90,6 +91,17 @@ impl FactoryHost {
         }
         v.net
             .terminal_view(at, &v.items, &self.mirror, Some(&mut self.state))
+    }
+
+    /// `pos` 处方块里还存着盘、卡或部件。
+    pub(in crate::authority) fn vault_holds(&mut self, pos: [i32; 3]) -> bool {
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        self.vault.as_mut().is_some_and(|v| v.net.holds_items(at))
+    }
+
+    /// 库网方块所在的区块。
+    pub(super) fn vault_chunks(&self) -> Option<BTreeSet<ChunkPos>> {
+        self.vault.as_ref().map(|v| v.net.chunks())
     }
 
     /// 库网写操作计数；没有库网为 0。
