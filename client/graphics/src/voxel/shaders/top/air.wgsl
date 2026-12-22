@@ -105,7 +105,7 @@ fn slit(p: vec3<f32>) -> f32 {
     var level = sky_on(vec3(0., 1., 0.)) * 0.65 + sky_on(vec3(0., -1., 0.)) * 0.35;
     // 晨霾里日光弹了许多次，整片都染上日光的颜色，影子里也有。
     let warm = smoothstep(0., 0.005, day.haze.x) * (1. - day.cloud.w);
-    level = mix(level, day.main_light.rgb * 0.30, 0.65 * warm);
+    level = mix(level, day.main_light.rgb * 0.21, 0.65 * warm);
     let c = dot(dir, g.sun.xyz);
     // 厚云底下的雾不会比云亮。太阳低时日光从云底下斜穿过来，朝太阳那边的雾亮成一片。
     let lit = mix(0.6, 1.9, under_clouds() * smoothstep(0.3, 1., c));

@@ -2,7 +2,7 @@
 //! 所以地面、云、雾和天空的颜色总是对得上。亮度的单位：正午太阳下的白色方块约为 1。
 use super::atmosphere::{sphere, Atmosphere, Body, GROUND, SOIL};
 use super::sky::SkyState;
-use super::tint::{blush, enrich, luma, overcast_tint, richness};
+use super::tint::{blush, enrich, gilded, luma, overcast_tint, richness};
 use glam::Vec3;
 
 /// 大气外的阳光。略偏暖，正午落到地面接近白色。
@@ -10,7 +10,7 @@ const SUN: Vec3 = Vec3::new(1.38, 1.27, 1.24);
 /// 月光。真实的月光只有阳光的四十万分之一，这里按人眼适应后的感觉放大，并偏蓝。
 const MOON: Vec3 = Vec3::new(0.0084, 0.0126, 0.0206);
 /// 月光落到地上、照到云上，比散在空气里的再亮几倍：夜空要暗，岸边的石头要看得见。
-const MOON_GROUND: f32 = 1.9;
+const MOON_GROUND: f32 = 2.6;
 const MOON_CLOUD: f32 = 0.9;
 /// 没有日月时夜空自己的微光。
 const NIGHT: Vec3 = Vec3::new(0.00026, 0.00042, 0.00078);
@@ -95,8 +95,9 @@ impl Daylight {
         };
         let cloud = enrich(falling, rich) * blush;
         let bodies = [sun.body, moon.body];
+        let fill = gilded(dir.y, state.mood.dust).lerp(Vec3::ONE, overcast);
         Self {
-            sky: gather(air, &bodies, main, overcast, state.storm).map(|c| c * blush),
+            sky: gather(air, &bodies, main, overcast, state.storm).map(|c| c * blush * fill),
             sun,
             moon,
             main,

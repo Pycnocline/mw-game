@@ -31,6 +31,17 @@ pub(super) fn blush(height: f32, dust: f32) -> Vec3 {
         .lerp(night, ease((-0.10 - height) / 0.15))
 }
 
+/// 晴天太阳低垂时，四面照到阴影里的光也是金的：天边、云底、草尖都在反这一片暖光。
+/// 只差几度落山时最浓，落山后退掉；空气里的 `dust` 多时另有红色，少加一些。
+pub(super) fn gilded(height: f32, dust: f32) -> Vec3 {
+    let ease = |x: f32| {
+        let t = x.clamp(0., 1.);
+        t * t * (3. - 2. * t)
+    };
+    let low = ease((0.36 - height) / 0.22) * ease((height + 0.02) / 0.08);
+    Vec3::ONE.lerp(Vec3::new(1.04, 0.86, 0.50), low * (1. - 0.6 * dust))
+}
+
 /// 不改亮度，只把颜色拉浓。
 pub(super) fn enrich(c: Vec3, rich: f32) -> Vec3 {
     Vec3::splat(luma(c)).lerp(c, rich).max(Vec3::ZERO)
