@@ -121,7 +121,7 @@
      "turbine",
      "steam_engine"
     ],
-    "heat_to_steam_ratio": null
+    "heat_to_steam_ratio": 2
    }
   },
   {

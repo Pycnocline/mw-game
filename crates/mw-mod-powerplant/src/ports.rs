@@ -36,6 +36,8 @@ pub enum Role {
     FusionFuel,
     /// 等离子口。
     Plasma,
+    /// 裂变堆芯的蒸汽口。
+    SteamOut,
 }
 
 /// 口方块的登记编号表。方块表里没有的当作没有。
@@ -66,6 +68,7 @@ impl PortBlocks {
         put(p::WASTE_BLOCK, Role::Waste);
         put(p::FUEL_PORT_BLOCK, Role::FusionFuel);
         put(p::PLASMA_PORT_BLOCK, Role::Plasma);
+        put(p::STEAM_PORT_BLOCK, Role::SteamOut);
         Self(map)
     }
 

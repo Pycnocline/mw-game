@@ -6,10 +6,11 @@
 //! - 堆芯井 `x∈[-2,2]`、`z∈[1,5]`、`y=0`：25 格，**不是蓝图格**。接线模块读这 25 格里放的是燃料棒、慢化块、
 //!   散热片还是别的，由此得到堆芯布局；
 //! - 四角 `y=2`：四根堆壳立柱 `(±3,2,0)`、`(±3,2,6)`，让堆体有四根高出井口的角柱；
-//! - 能量口：左右面中心 `(±3,0,3)`，口方块排在堆壳前面，不放就仍是堆壳。
+//! - 能量口：左右面中心 `(±3,0,3)`，口方块排在堆壳前面，不放就仍是堆壳；
+//! - 选配的蒸汽回路在后面 `z=6`：进水口 `(0,0,6)`，蒸汽口 `(±2,0,6)`，不放也仍是堆壳或观察窗。
 
-use super::plan::{surface, tiers, Plan};
-use super::ENERGY_PORT_PREFIX;
+use super::plan::{surface, tiers, Plan, WINDOW};
+use super::{ENERGY_PORT_PREFIX, FLUID_IN_BLOCK};
 
 /// 蓝图编号。
 pub const FISSION_ID: &str = "base:fission_core";
@@ -27,6 +28,12 @@ pub const SINK_BLOCK: &str = "base:fission_heat_sink";
 pub const PLATING_BLOCK: &str = "base:fission_plating";
 /// 冷却剂缓存块方块：放进堆芯井的一格，应急吸热一次。
 pub const COOLANT_CELL_BLOCK: &str = "base:fission_coolant_cell";
+/// 堆芯蒸汽口方块：把散热片带不走的热烧成蒸汽。
+pub const STEAM_PORT_BLOCK: &str = "base:fission_steam_port_t3";
+/// 进水口相对控制器的位置，设备朝北。
+pub const FISSION_WATER_CELL: [i32; 3] = [0, 0, 6];
+/// 两个蒸汽口相对控制器的位置，设备朝北。
+pub const FISSION_STEAM_CELLS: [[i32; 3]; 2] = [[-2, 0, 6], [2, 0, 6]];
 
 pub(super) fn block_names() -> Vec<String> {
     let mut out = vec![CONTROLLER.to_owned(), CASING.to_owned()];
@@ -37,6 +44,8 @@ pub(super) fn block_names() -> Vec<String> {
             SINK_BLOCK,
             PLATING_BLOCK,
             COOLANT_CELL_BLOCK,
+            STEAM_PORT_BLOCK,
+            FLUID_IN_BLOCK,
         ]
         .map(str::to_owned),
     );
@@ -56,6 +65,13 @@ pub fn fission_blueprint_json() -> String {
     let mut plan = Plan::new(FISSION_ID, &[CONTROLLER.to_owned()]);
     plan.port([3, 0, 3], &power, &casing, "power", false);
     plan.port([-3, 0, 3], &power, &casing, "power", false);
+    let wall = [CASING.to_owned(), WINDOW.to_owned()];
+    let water = [FLUID_IN_BLOCK.to_owned()];
+    plan.port(FISSION_WATER_CELL, &water, &wall, "fluid_in", false);
+    let steam = [STEAM_PORT_BLOCK.to_owned()];
+    for at in FISSION_STEAM_CELLS {
+        plan.port(at, &steam, &wall, "fluid_out", false);
+    }
     for at in surface([-3, -1, 0], [3, 1, 6]) {
         let [x, y, z] = at;
         let ring = x.abs() == 3 || z == 0 || z == 6;

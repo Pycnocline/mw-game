@@ -1384,7 +1384,7 @@
       "kind": "block",
       "class": "structure",
       "tier": "3",
-      "role": "选配：把多余热量用来产蒸汽，交给汽轮机或蒸汽机，代替一部分散热；换算比待定",
+      "role": "选配：把多余热量用来产蒸汽，交给汽轮机或蒸汽机，代替一部分散热；1 热换 2 毫升，暂定",
       "origin": "核对（fission-core.md）",
       "phase": "later",
       "existing": [

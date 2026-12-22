@@ -9,3 +9,9 @@ pub const FUSION_RECIPE: Recipe = Recipe {
     time_ms: 2_000,
     plasma_ml: 10,
 };
+
+/// 一个堆芯蒸汽口每秒最多带走的热。100 热烧出 200 毫升蒸汽，正好是一台铁叶轮汽轮机的最佳进汽。待平衡。
+pub const STEAM_PORT_HEAT_PER_S: u64 = 100;
+/// 每 1 热烧出的蒸汽毫升数，用掉同样多的水。与锅炉同一把尺子：砖砌锅炉效率 75%，1 热出 1.5 毫升，
+/// 蒸汽口直接贴着堆壳，按 100% 算。待平衡。
+pub const STEAM_ML_PER_HEAT: u64 = 2;

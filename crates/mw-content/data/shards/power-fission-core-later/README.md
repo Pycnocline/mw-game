@@ -18,7 +18,7 @@
 | `fields.inputs` / `fields.outputs` / `fields.connects` | 信号口收发的信号与可接的开关 |
 | `fields.logistics_access` / `fields.holds` | 接口与储运桶可被物流存取的内容 |
 
-规则见 `mw_reactor::power_fission_core_later`。`provisional` 条目：`decay_generator_t1`（系数待定）、`fission_steam_port_t3`（换算比待定）。
+规则见 `mw_reactor::power_fission_core_later`。`provisional` 条目：`decay_generator_t1`（系数待定）、`fission_steam_port_t3`（1 热换 2 毫升蒸汽，暂定）。
 
 ## 待设计
 

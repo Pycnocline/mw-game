@@ -47,7 +47,7 @@
 | `fission_coolant_cell` | 冷却剂缓存块 | 3 | 一次性吸收最多 600 热，吸满后变成失效块，取出可回收；适合应对峰值 | 核对（fission-core.md） |
 | `fission_plating` | 堆壳加固板 | 3 | 占一格，不发电，使堆壳容量加 500 热；用格子换安全余量 | 核对（fission-core.md） |
 | `fission_chamber_ext_t3` | 堆室扩展舱 | 3 | 在 5×5 格子侧面扩出一列 5 格，最多扩 4 列，堆壳容量每列加 1,200；是否纳入见待拍板 2 | 核对（fission-core.md） |
-| `fission_steam_port_t3` | 堆芯蒸汽口 | 3 | 选配：把多余热量用来产蒸汽，交给汽轮机或蒸汽机，代替一部分散热；换算比待定 | 核对（fission-core.md） |
+| `fission_steam_port_t3` | 堆芯蒸汽口 | 3 | 选配：把多余热量用来产蒸汽，交给汽轮机或蒸汽机，代替一部分散热；1 热换 2 毫升，暂定 | 核对（fission-core.md） |
 | `fission_signal_port_t3` | 堆芯信号口 | 3 | 收启停信号，输出温度与状态信号，可接 `threshold_switch`，为无人值守阶梯补上最后一块 | 核对（fission-core.md） |
 | `pump_unit_large_t6` | 超大抽水机组 | 6 | 能量口上限 7,290，效率 87%，供多层水库用 | 核对（pumped-storage.md） |
 | `turbine_unit_large_t6` | 超大水轮发电机组 | 6 | 能量口上限 7,290，效率 93% | 核对（pumped-storage.md） |

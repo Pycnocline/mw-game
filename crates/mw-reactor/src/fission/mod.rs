@@ -3,9 +3,11 @@ mod layout;
 mod preview;
 mod save;
 mod state;
+mod steam;
 pub use layout::*;
 pub use preview::*;
 pub use state::*;
+pub use steam::SteamDraw;
 
 pub const ROWS: usize = 5;
 pub const COLS: usize = 5;

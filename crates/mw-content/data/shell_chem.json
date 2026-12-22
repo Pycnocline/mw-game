@@ -216,6 +216,19 @@
    ]
   },
   {
+   "block": "base:fission_steam_port_t3",
+   "station": "plant_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [],
+   "tanks_out": [
+    8000
+   ]
+  },
+  {
    "block": "base:turbine_steam_inlet_t3",
    "station": "plant_port",
    "tier": 3,
