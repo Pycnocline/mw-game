@@ -6,6 +6,7 @@ const SEEK_FAR = 48.;     // 最远找多少格
 const GRAZE = 1.6;        // 从背后擦过时，相距不超过步长的几倍仍算映到了它
 const SEEK_ROUGH = 0.34;  // 比这更粗糙的面倒影糊成一片，不必在画面里找
 const BRUSHED = 0.18;     // 粗糙面的倒影散开多少。1 是按材质算足，那样几格外就认不出映的是什么
+const FAINT = 0.002;      // 叶片的倒影占到几成亮度才值得在网格里找，两倍以上才算足
 const EARTH = vec3(0.13, 0.12, 0.085); // 没画出来的地面，按草地和泥土的平均颜色算
 
 // 相对相机的一点落在画面哪里；z 是沿视线走了几格。
@@ -131,7 +132,13 @@ fn mirrored(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, lit: vec4<f32
     var hit = vec4(0.);
     if sure > 0. { hit = seek(to + s.n * (0.01 + length(to) * 0.003), r); }
     // 画面里没有把握的部分在体素网格里找。画水中倒影时用的是另一台相机，省掉。
-    let trust = 1. - smoothstep(tracing.rough * 0.6, tracing.rough, s.rough);
+    var trust = 1. - smoothstep(tracing.rough * 0.6, tracing.rough, s.rough);
+    // 叶片反光极弱，找到了也多半看不出来，不找；湿了或斜着看时反光变强，照样找。砖墙这类实心的面
+    // 不省：不找时只能按露天多少来估，暗屋里会偏亮。
+    if s.thin > 0. {
+        let gloss = glossiness(s, v);
+        trust *= smoothstep(FAINT, FAINT * 2., trust * max(gloss.r, max(gloss.g, gloss.b)));
+    }
     if tracing.steps > 0. && trust > 0. && hit.a * sure < 0.99 && lens.planes.z == 0. {
         let traced = trace_lobe(s, face, to, v, lit.w == 0.);
         // 一路没有挡住就是真的看得见外面，不管这个面自己照不照得到天。

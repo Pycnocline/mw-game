@@ -119,12 +119,17 @@ fn material_direct(s: Skin, v: vec3<f32>, l: vec3<f32>, light: vec3<f32>) -> vec
     return (body * enter * (1. - s.metal) + gloss * shine + nap_color * fuzz) * light;
 }
 
+// 从 `v` 看过去，反射方向上的亮度有几成映到眼里。
+fn glossiness(s: Skin, v: vec3<f32>) -> vec3<f32> {
+    let f0 = skin_f0(s);
+    let seen = reflectance(max(s.rough, LEAST_ROUGH), facing_eye(s, v));
+    return (f0 * seen.x + seen.y) * rebounds(f0, seen) * unblocked(s) * select(1., 0.4, s.thin > 0.);
+}
+
 // 四面八方的光。`around` 是照到面上的天光与灯光，已乘遮蔽；`mirror` 是反射方向上看到的亮度，
 // 粗糙的面应当传更模糊的颜色。
 fn material_ambient(s: Skin, v: vec3<f32>, around: vec3<f32>, mirror: vec3<f32>) -> vec3<f32> {
-    let f0 = skin_f0(s);
-    let seen = reflectance(max(s.rough, LEAST_ROUGH), facing_eye(s, v));
-    let gloss = (f0 * seen.x + seen.y) * rebounds(f0, seen) * unblocked(s) * select(1., 0.4, s.thin > 0.);
+    let gloss = glossiness(s, v);
     let body = select(s.albedo, leaf_shown(s) + leaf_light(s) * 0.9, s.thin > 0.);
     return body * (1. - s.metal) * (1. - gloss) * around + gloss * mirror;
 }
