@@ -18,8 +18,9 @@ pub struct FrameInputs {
     /// 场景通道里颜色和深度的采样数。
     pub samples: u32,
     pub size: [u32; 2],
-    /// 实际绘制用的视图投影矩阵。
-    pub view_proj: Mat4,
+    /// 实际绘制用的视图投影矩阵，以 `eye` 为原点：乘之前先减去它。写进场景深度的必须用它，
+    /// 离世界原点很远时深度才对得上。
+    pub eye_proj: Mat4,
     pub eye: Vec3,
     /// 指向太阳的单位向量。
     pub sun: Vec3,

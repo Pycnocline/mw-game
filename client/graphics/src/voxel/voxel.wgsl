@@ -10,6 +10,14 @@ struct Globals {
     range: vec4<f32>,       // x fog start, y fog end, z 1 when target is sRGB, w mip bias
     zenith: vec4<f32>,
     horizon: vec4<f32>,
+    light_vp: mat4x4<f32>,  // the shadow fields are for tiers with a sun map
+    shadow: vec4<f32>,
+    far_vp: mat4x4<f32>,
+    far: vec4<f32>,
+    // view_proj about the eye: multiply positions minus the eye. Depth stays
+    // exact thousands of blocks from the world origin.
+    eye_proj: mat4x4<f32>,
+    inv_eye_proj: mat4x4<f32>,
 }
 @group(0) @binding(0) var<uniform> g: Globals;
 @group(1) @binding(0) var tiles: texture_2d_array<f32>;
@@ -129,7 +137,7 @@ fn outward(i: In, p: vec3<f32>, n: vec3<f32>) -> Out {
     let flags = i.a.w >> 2u;
     var o: Out;
     o.water = WATER_TONE[(i.a.w >> 6u) & 3u];
-    o.clip = g.view_proj * vec4(p, 1.);
+    o.clip = g.eye_proj * vec4(p - g.eye_time.xyz, 1.);
     o.uv = vec2(f32(i.a.y), f32(i.a.z));
     // Flag 8: sub-block model box, uv counted in 1/32 block steps.
     if ((i.a.w >> 2u) & 8u) != 0u { o.uv = o.uv / 32.; }
@@ -178,8 +186,8 @@ struct Sky { @builtin(position) clip: vec4<f32>, @location(0) ndc: vec2<f32> }
 }
 
 @fragment fn sky_fs(s: Sky) -> @location(0) vec4<f32> {
-    let far = g.inv_view_proj * vec4(s.ndc, 1., 1.);
-    let dir = normalize(far.xyz / far.w - g.eye_time.xyz);
+    let far = g.inv_eye_proj * vec4(s.ndc, 1., 1.);
+    let dir = normalize(far.xyz / far.w);
     let up = clamp(dir.y, 0., 1.);
     var c = mix(g.horizon.rgb, g.zenith.rgb, pow(up, 0.55));
     let sun = max(dot(dir, g.sun.xyz), 0.);

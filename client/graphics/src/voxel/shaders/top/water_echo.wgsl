@@ -11,11 +11,10 @@ fn found(uv: vec2<f32>, away: f32) -> Echo {
 // 沿反射方向在画面里找挡住它的东西。`from` 相对相机。
 fn screen_echo(start: vec3<f32>, dir: vec3<f32>, jitter: f32) -> Echo {
     let none = Echo(vec3(0.), 0., 0., vec3(0.));
-    let eye = g.eye_time.xyz;
-    let a = g.view_proj * vec4(start + eye, 1.);
+    let a = g.eye_proj * vec4(start, 1.);
     // 往镜头后面去的射线截在近裁剪面之前。
     var reach = 600.;
-    let b_dir = g.view_proj * vec4(dir, 0.);
+    let b_dir = g.eye_proj * vec4(dir, 0.);
     if b_dir.w < 0. { reach = min(reach, (a.w - 0.1) / -b_dir.w); }
     if reach <= 0. { return none; }
     var b = a + b_dir * reach;

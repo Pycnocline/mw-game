@@ -34,7 +34,7 @@ fn energy_vs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> 
     var at = s.a.xyz + (side * corner.x + axis * corner.y) * radius;
     // 光球往相机挪一点，免得整个埋在炉心的方块里。
     if ball { at -= toward * radius; }
-    return Glow(g.view_proj * vec4(at, 1.), corner, len, s.color.rgb);
+    return Glow(on_film(at), corner, len, s.color.rgb);
 }
 
 @fragment

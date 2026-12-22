@@ -35,6 +35,9 @@ impl Renderer {
         let view = View {
             steady,
             raster: step.as_ref().map_or(steady, |s| s.raster),
+            eye_proj: step
+                .as_ref()
+                .map_or_else(|| lens.eye_proj(), |s| s.eye_proj),
             mip_bias: step.as_ref().map_or(0., |_| self.mip_bias()),
             rays: lens.rays(step.as_ref().map_or(Vec2::ZERO, |s| s.shift())),
             encoding: self.stage.encoding(),
@@ -106,7 +109,7 @@ impl Renderer {
             self.pipelines.fit_shadow(&s.device, casting);
         }
         let p = &self.pipelines;
-        let camera = Camera::new(frame, view.raster, view.encoding);
+        let camera = Camera::new(frame, view.eye_proj, view.encoding);
         s.queue
             .write_buffer(&p.camera, 0, bytemuck::bytes_of(&camera));
         if self.revision.is_none() {

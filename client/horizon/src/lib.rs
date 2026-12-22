@@ -130,12 +130,12 @@ impl Horizon {
         let linear = frame.linear || frame.format.is_srgb();
         let [toward, main, up, side] = light;
         let uniforms = Uniforms {
-            inv_view_proj: frame.view_proj.inverse().to_cols_array_2d(),
+            inv_eye_proj: frame.eye_proj.inverse().to_cols_array_2d(),
             eye: frame.eye.extend(inbox.near).to_array(),
             sun: toward.extend(frame.daylight).to_array(),
             field: [origin[0] as f32, origin[1] as f32, CELL as f32, top],
             fog: [inbox.fog[0], inbox.fog[1], f32::from(u8::from(linear)), 0.],
-            view_proj: frame.view_proj.to_cols_array_2d(),
+            eye_proj: frame.eye_proj.to_cols_array_2d(),
             sky_up: up.extend(frame.size[0] as f32).to_array(),
             sky_side: side.extend(frame.size[1] as f32).to_array(),
             main_light: main.extend(0.).to_array(),

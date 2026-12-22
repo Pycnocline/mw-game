@@ -1,6 +1,6 @@
 // World space uses Y up. Only this backend knows the packed GPU layout.
 struct Camera {
-    view: mat4x4<f32>,
+    view: mat4x4<f32>, // 以视点为原点，乘之前先减去 eye_time.xyz
     inverse: mat4x4<f32>,
     light: mat4x4<f32>,
     eye_time: vec4<f32>,
@@ -47,7 +47,7 @@ fn orient(q: vec4<f32>, v: vec3<f32>) -> vec3<f32> {
 
 @vertex fn world(c: Cube) -> Varying {
     let p = c.center + orient(c.orientation, c.corner*c.size);
-    return Varying(cam.view * vec4(p, 1.), p, orient(c.orientation, c.normal), c.color);
+    return Varying(cam.view * vec4(p - cam.eye_time.xyz, 1.), p, orient(c.orientation, c.normal), c.color);
 }
 
 fn visibility(p: vec3<f32>, n: vec3<f32>) -> f32 {
@@ -107,7 +107,7 @@ struct Sky {
 @vertex fn sky(@builtin(vertex_index) k: u32) -> Sky {
     let p = vec4(f32((k<<1u)&2u)*2.-1.,f32(k&2u)*2.-1.,1.,1.);
     let far = cam.inverse*p;
-    return Sky(p,far.xyz-cam.eye_time.xyz*far.w);
+    return Sky(p,far.xyz);
 }
 @fragment fn air(i:Sky) -> @location(0) vec4<f32> {
     let ray = normalize(i.dir);

@@ -66,7 +66,7 @@ fn water_from_below(i: Water, frame: mat3x3<f32>, to: vec3<f32>, at: vec2<f32>, 
         if dot(out, out) > 0.5 {
             // 出水后偏离直视方向多少，就在画面里挪多少；挪到近处的东西上就作废。
             let d = frame * (out * flip);
-            let moved = g.view_proj * vec4(i.world + (d - to / far) * min(far, 6.) * 0.5, 1.);
+            let moved = on_film(i.world + (d - to / far) * min(far, 6.) * 0.5);
             var uv = clamp(vec2(moved.x, -moved.y) / max(moved.w, 0.05) * 0.5 + 0.5, vec2(0.), vec2(0.9999));
             if ahead_of(textureLoad(behind_depth, vec2<i32>(uv * size), 0)) < ahead_of(i.clip.z) { uv = i.clip.xy / size; }
             c = mix(without_sky(behind_at(uv), to), mirrored, fresnel(-dot(out, n)));

@@ -20,8 +20,8 @@ pub struct CullFrame<'a> {
     pub revision: u64,
     /// 按槽位号排列的区块最小角，每项 `vec4<f32>`。扩容时会换成新缓冲。
     pub origins: &'a Buffer,
-    /// 实际绘制用的视图投影矩阵。
-    pub view_proj: Mat4,
+    /// 实际绘制用的视图投影矩阵，以 `eye` 为原点：乘之前先减去它。
+    pub eye_proj: Mat4,
     pub eye: Vec3,
 }
 

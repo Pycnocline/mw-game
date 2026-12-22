@@ -44,11 +44,15 @@ impl Renderer {
             }
             v.draw_shadow(encoder, s.timer.as_ref());
             v.draw_lamps(encoder, frame.eye, s.timer.as_ref());
-            v.draw_clouds(&s.device, encoder, images.render);
+            v.fit_clouds(&s.device, images.render);
+            let late = v.caps().deferred;
+            if !late {
+                v.draw_clouds(encoder);
+            }
             v.draw_shade(encoder);
             v.draw_mirror(encoder);
             if let Some(t) = &s.timer {
-                t.mark(encoder, "clouds");
+                t.mark(encoder, if late { "shade" } else { "clouds" });
             }
             if v.caps().deferred {
                 v.fit_geometry(&s.device, images.render, &images.depth.texture);
@@ -70,7 +74,7 @@ impl Renderer {
             linear: self.stage.linear(),
             samples: images.depth.texture.sample_count(),
             size: images.render,
-            view_proj: view.raster,
+            eye_proj: view.eye_proj,
             eye: frame.eye,
             sun: sky.sun_dir.into(),
             daylight: sky.daylight,
@@ -94,7 +98,7 @@ impl Renderer {
             || !self.effects.is_empty()
             || self.peek.on();
         let mut culled = voxels.zip(self.culler.as_mut()).and_then(|(v, culler)| {
-            let input = v.cull_frame(view.raster, frame.eye)?;
+            let input = v.cull_frame(view.eye_proj, frame.eye)?;
             let first = culler.first(&s.device, &s.queue, encoder, &input);
             Some((v, culler, input, first))
         });
@@ -117,6 +121,10 @@ impl Renderer {
             }
             if let Some(t) = timer {
                 t.mark(encoder, "opaque");
+            }
+            v.draw_clouds(encoder);
+            if let Some(t) = timer {
+                t.mark(encoder, "clouds");
             }
             if let Some(geometry) = v.geometry_inputs(inputs, depth, self.grid.as_ref()) {
                 for (name, effect) in &mut self.effects {

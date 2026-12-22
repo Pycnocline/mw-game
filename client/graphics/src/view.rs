@@ -77,6 +77,14 @@ impl Lens {
         }
     }
 
+    /// [`Self::relative`] 的单精度版本，绘制用：乘的是减去视点之后的位置。
+    ///
+    /// 近裁剪面很近，深度换算成距离时，矩阵里含世界坐标的那一列差一个最低位，离原点几千格处
+    /// 五十格外就偏出四分之一格，而且随视角变。凡是写深度的都用这个，不用 [`Self::view_proj`]。
+    pub fn eye_proj(&self) -> Mat4 {
+        self.relative().as_mat4()
+    }
+
     /// 以视点为原点的视图投影矩阵。
     fn relative(&self) -> DMat4 {
         DMat4::perspective_rh(
@@ -107,6 +115,8 @@ pub struct View {
     pub steady: Mat4,
     /// 实际绘制用；没有开超分时与 `steady` 相同。
     pub raster: Mat4,
+    /// 同 `raster`，但以视点为原点，见 [`Lens::eye_proj`]。
+    pub eye_proj: Mat4,
     pub mip_bias: f32,
     pub rays: Rays,
     /// 着色器写颜色的方式。
@@ -122,7 +132,7 @@ pub struct Reprojection {
     pub world: [f32; 16],
     /// 同上，但忽略视点平移，用于天空。
     pub sky: [f32; 16],
-    /// 与主通道相同的绘制矩阵。
+    /// 与主通道相同的绘制矩阵，以视点为原点。
     pub raster: [f32; 16],
     /// 以本帧、上一帧视点为原点的矩阵，不含抖动。
     pub now: [f32; 16],
@@ -149,6 +159,7 @@ pub struct Step {
     /// 子像素偏移，单位像素，范围 ±0.5，y 向下。
     pub jitter: Vec2,
     pub raster: Mat4,
+    pub eye_proj: Mat4,
     pub reprojection: Reprojection,
     pub reset: bool,
 }
@@ -185,6 +196,7 @@ impl History {
         let shift = Mat4::from_translation(offset.extend(0.));
         let raster = shift * lens.view_proj();
         let (now_rel, was_rel) = (lens.relative(), was.relative());
+        let eye_proj = (shift.as_dmat4() * now_rel).as_mat4();
         let from_far = DMat4::from_translation(DVec3::Z);
         let back = (shift.as_dmat4() * now_rel).inverse() * from_far;
         let moved = DVec3::from(lens.eye) - DVec3::from(was.eye);
@@ -192,7 +204,7 @@ impl History {
         let reprojection = Reprojection {
             world: flat(was_rel * DMat4::from_translation(moved) * back),
             sky: flat(was_rel * back),
-            raster: raster.to_cols_array(),
+            raster: eye_proj.to_cols_array(),
             now: flat(now_rel),
             was: flat(was_rel),
             eye: lens.eye.extend(lens.seconds).to_array(),
@@ -206,6 +218,7 @@ impl History {
         Step {
             jitter,
             raster,
+            eye_proj,
             reprojection,
             reset: kept.is_none(),
         }

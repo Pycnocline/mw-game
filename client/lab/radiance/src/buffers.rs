@@ -17,14 +17,14 @@ const PROBES: u64 = 16384 + 4096 + 1024;
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 struct Uniforms {
-    view_proj: [f32; 16],
-    inv_view_proj: [f32; 16],
+    eye_proj: [f32; 16],
+    inv_eye_proj: [f32; 16],
     eye: [f32; 4],
     sun: [f32; 4],
     size: [u32; 2],
     frame: u32,
     stride: u32,
-    prev_view_proj: [f32; 16],
+    prev_eye_proj: [f32; 16],
     prev_eye: [f32; 4],
     /// rgb 是照到命中点的直射光；a 为 1 表示结果交给最高档打光。
     sun_color: [f32; 4],
@@ -53,14 +53,14 @@ pub struct Sun {
 /// 一帧的相机，留给下一帧找回历史值。
 #[derive(Clone, Copy)]
 pub struct Camera {
-    view_proj: [f32; 16],
+    eye_proj: [f32; 16],
     eye: [f32; 4],
 }
 
 impl Camera {
     pub fn of(scene: &FrameInputs) -> Self {
         Self {
-            view_proj: scene.view_proj.to_cols_array(),
+            eye_proj: scene.eye_proj.to_cols_array(),
             eye: scene.eye.extend(0.).to_array(),
         }
     }
@@ -134,14 +134,14 @@ impl Buffers {
         sun: Sun,
     ) {
         let uniforms = Uniforms {
-            view_proj: scene.view_proj.to_cols_array(),
-            inv_view_proj: scene.view_proj.inverse().to_cols_array(),
+            eye_proj: scene.eye_proj.to_cols_array(),
+            inv_eye_proj: scene.eye_proj.inverse().to_cols_array(),
             eye: scene.eye.extend(0.).to_array(),
             sun: sun.toward.extend(sun.up).to_array(),
             size: scene.size,
             frame,
             stride: stride(scene.size),
-            prev_view_proj: previous.view_proj,
+            prev_eye_proj: previous.eye_proj,
             prev_eye: previous.eye,
             sun_color: sun.color.extend(f32::from(u8::from(sun.top))).to_array(),
         };

@@ -13,7 +13,8 @@ use wgpu::*;
 /// 画一张倒影用的相机。
 #[derive(Clone, Copy, Default)]
 pub(crate) struct PlanarCamera {
-    pub view_proj: Mat4,
+    /// 以 `eye` 为原点。
+    pub eye_proj: Mat4,
     pub eye: Vec3,
     /// 水面高度：视点在它下面时只画高于它的部分，在它上面时只画低于它的部分。
     pub cut: f32,
@@ -102,11 +103,14 @@ impl Looking {
     /// 摆好相机，选出要画的区块。返回水面着色要用的镜头。
     pub fn aim(&mut self, v: &VoxelRenderer, device: &Device, lens: &Lens, height: f32) -> Seen {
         let view_proj = lens.view_proj();
+        let eye_proj = lens.eye_proj();
         let rays = lens.rays(Vec2::ZERO);
         let globals = Globals {
             view_proj: view_proj.to_cols_array(),
             inv_view_proj: view_proj.inverse().to_cols_array(),
             eye_time: lens.eye.extend(v.globals_now.eye_time[3]).to_array(),
+            eye_proj: eye_proj.to_cols_array(),
+            inv_eye_proj: eye_proj.inverse().to_cols_array(),
             ..v.globals_now
         };
         // 切掉水下部分要用的三个数放在镜头参数空着的位置。
@@ -122,7 +126,7 @@ impl Looking {
         write(&self.globals, bytemuck::bytes_of(&globals));
         write(&self.lens, bytemuck::bytes_of(&cut));
         self.camera = PlanarCamera {
-            view_proj,
+            eye_proj,
             eye: lens.eye,
             cut: edge,
         };
@@ -132,7 +136,7 @@ impl Looking {
             let cmds = bytemuck::cast_slice(&self.selection.opaque.cmds);
             args.write_bytes(device, &v.queue, cmds);
         }
-        Seen::new(view_proj, rays, lens.eye, height)
+        Seen::new(eye_proj, rays, lens.eye, height)
     }
 
     /// `solid` 和 `parts` 写几何，`light` 打光，`cubes` 最后把不走几何贴图的物体画上去。

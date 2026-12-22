@@ -13,7 +13,7 @@ fn through_water(i: Water, frame: mat3x3<f32>, v: vec3<f32>, to: vec3<f32>, n: v
     let through = min((straight - z) / z * length(to), 6.);
     let flat_way = refract(-v, vec3(0., 1., 0.), INTO_WATER);
     let bent_way = refract(-v, n, INTO_WATER);
-    let moved = g.view_proj * vec4(i.world + frame * (-v + bent_way - flat_way) * through, 1.);
+    let moved = on_film(i.world + frame * (-v + bent_way - flat_way) * through);
     var uv = clamp(vec2(moved.x, -moved.y) / moved.w * 0.5 + 0.5, vec2(0.), vec2(0.9999));
     var bottom = textureLoad(behind_depth, vec2<i32>(uv * size), 0);
     if ahead_of(bottom) < z {

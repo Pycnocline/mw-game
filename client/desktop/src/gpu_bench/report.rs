@@ -121,6 +121,7 @@ pub(super) fn label(pass: &str) -> &str {
         "shadow_far" => "远处阴影",
         "lamps" => "灯影",
         "clouds" => "云图",
+        "shade" => "云影与环境图",
         "opaque" => "不透明",
         "sky" => "天空",
         "light" => "打光",

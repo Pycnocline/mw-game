@@ -12,7 +12,7 @@ mod noise;
 pub(super) const SHEET: TextureFormat = TextureFormat::Rgba16Float;
 /// 云图比画面缩小几倍：平时，与看不到天空时。
 const SCALE: u32 = 3;
-/// 最高档的云边更细。
+/// 最高档的云边更细。它按深度跳过看不到云的格子，不用再缩小整张。
 const FINE_SCALE: u32 = 2;
 const HIDDEN_SCALE: u32 = 12;
 /// 云影图的格式和边长。
@@ -190,32 +190,40 @@ impl VoxelRenderer {
         self.sky_probe.resolve(encoder);
     }
 
-    /// 画这一帧的云图，在 `prepare` 之后、主通道之前调用。`size` 是绘制尺寸。
-    pub(crate) fn draw_clouds(
-        &mut self,
-        device: &Device,
-        encoder: &mut CommandEncoder,
-        size: [u32; 2],
-    ) {
+    /// 备好这一帧的云图，在 `prepare` 之后、主通道之前调用。`size` 是绘制尺寸。
+    pub(crate) fn fit_clouds(&mut self, device: &Device, size: [u32; 2]) {
         self.sky_probe.disarm();
         if !self.effects.has(Effects::CLOUDS) || self.pipelines.clouds.is_none() {
             return;
         }
-        let scale = if self.caps().deferred {
-            FINE_SCALE
-        } else {
-            SCALE
-        };
+        let deferred = self.caps().deferred;
         let Some(shadow) = &mut self.shadow else {
             return;
         };
-        // 画面里一直没露出天空时只画很粗的云图；刚露出来的那几帧也有云可取。
-        let hidden = self.sky_probe.begin_frame(device);
-        let small = size.map(|v| v.div_ceil(if hidden { HIDDEN_SCALE } else { scale }));
+        let scale = if deferred {
+            FINE_SCALE
+        } else if self.sky_probe.begin_frame(device) {
+            // 画面里一直没露出天空时只画很粗的云图；刚露出来的那几帧也有云可取。
+            HIDDEN_SCALE
+        } else {
+            SCALE
+        };
+        let small = size.map(|v| v.div_ceil(scale));
         if shadow.clouds.sheet.as_ref().is_none_or(|s| s.0 != small) {
             shadow.clouds.sheet = Some((small, sheet(device, small, SHEET)));
             self.layouts.bind_shadow(device, shadow);
         }
+    }
+
+    /// 画云图，在 [`Self::fit_clouds`] 之后、天空之前调用。最高档要读深度，
+    /// 所以还得等不透明方块画完，又要赶在打光之前。
+    pub(crate) fn draw_clouds(&self, encoder: &mut CommandEncoder) {
+        if !self.effects.has(Effects::CLOUDS) {
+            return;
+        }
+        let Some(shadow) = &self.shadow else {
+            return;
+        };
         let (Some((_, view)), Some(pipeline)) = (&shadow.clouds.sheet, &self.pipelines.clouds)
         else {
             return;
@@ -234,8 +242,16 @@ impl VoxelRenderer {
             ..Default::default()
         });
         pass.set_pipeline(pipeline);
-        for (i, group) in self.groups.iter().enumerate() {
-            pass.set_bind_group(i as u32, group, &[]);
+        if self.caps().deferred {
+            let Some(geometry) = &self.geometry else {
+                return;
+            };
+            pass.set_bind_group(0, &self.groups[0], &[]);
+            pass.set_bind_group(1, &geometry.group, &[]);
+        } else {
+            for (i, group) in self.groups.iter().enumerate() {
+                pass.set_bind_group(i as u32, group, &[]);
+            }
         }
         pass.set_bind_group(3, &shadow.cloud_group, &[]);
         pass.draw(0..3, 0..1);

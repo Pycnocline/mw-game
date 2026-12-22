@@ -199,7 +199,7 @@ fn part_lit(i: In, p: Part) -> In {
 fn outward(i: In, p: vec3<f32>, n: vec3<f32>) -> Out {
     let flags = i.a.w >> 2u;
     var o: Out;
-    o.clip = g.view_proj * vec4(p, 1.);
+    o.clip = on_film(p);
     o.uv = vec2(f32(i.a.y), f32(i.a.z));
     if (flags & FINE_UV) != 0u { o.uv /= 32.; }
     o.tile = i.l.x | (i.l.y << 8u);

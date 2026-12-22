@@ -1,11 +1,11 @@
 // 在天空像素上追踪高度场：按缩小层跳过空处，越靠近地面走得越细。
 struct Frame {
-    inv_view_proj: mat4x4<f32>,
+    inv_eye_proj: mat4x4<f32>,
     eye: vec4<f32>,      // xyz 相机，w 开始追踪的水平距离
     sun: vec4<f32>,      // xyz 指向太阳，w 白天亮度
     field: vec4<f32>,    // xy 高度场原点，z 一格边长，w 最高处
     fog: vec4<f32>,      // x 雾起，y 雾满，z 输出线性颜色
-    view_proj: mat4x4<f32>,
+    eye_proj: mat4x4<f32>, // 和上面的逆矩阵一样以相机为原点
     sky_up: vec4<f32>,   // 最高档：天光落在朝上和朝四周的白面上的亮度
     sky_side: vec4<f32>,
     main_light: vec4<f32>,
@@ -59,7 +59,7 @@ fn far_top(@builtin(position) at: vec4<f32>) -> Lit {
     var color = albedo * (sky + u.main_light.rgb * max(dot(facing, u.sun.xyz), 0.0));
     // 透明度为零的格子是水面。
     if (texel.a < 0.5 && hit.normal.y > 0.5) { color = sea(color, normalize(hit.at - u.eye.xyz)); }
-    let clip = u.view_proj * vec4<f32>(hit.at, 1.0);
+    let clip = u.eye_proj * vec4<f32>(hit.at - u.eye.xyz, 1.0);
     return Lit(vec4<f32>(color, 1.0), clamp(clip.z / clip.w, 0.0, 0.999999));
 }
 
@@ -90,8 +90,8 @@ fn sea(deep: vec3<f32>, dir: vec3<f32>) -> vec3<f32> {
 
 fn view_ray(at: vec2<f32>, size: vec2<f32>) -> vec3<f32> {
     let ndc = vec2<f32>(at.x / size.x * 2.0 - 1.0, 1.0 - at.y / size.y * 2.0);
-    let through = u.inv_view_proj * vec4<f32>(ndc, 0.5, 1.0);
-    return normalize(through.xyz / through.w - u.eye.xyz);
+    let through = u.inv_eye_proj * vec4<f32>(ndc, 0.5, 1.0);
+    return normalize(through.xyz / through.w);
 }
 
 fn trace(at: vec2<f32>, size: vec2<f32>) -> Ground {

@@ -59,7 +59,7 @@ fn rain_vs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Dr
     let side = normalize(cross(toward, slant));
     let at = p + slant * along * LENGTH + side * (corner.x * 2. - 1.) * wide;
     let fade = smoothstep(0.5, 1.6, far) * (1. - smoothstep(8., 12., far)) * HALF_WIDTH / wide;
-    return Drop(g.view_proj * vec4(at, 1.), vec2(corner.x * 2. - 1., along), fade, 0.);
+    return Drop(on_film(at), vec2(corner.x * 2. - 1., along), fade, 0.);
 }
 
 fn splash(i: u32, corner: vec2<f32>) -> Drop {
@@ -75,7 +75,7 @@ fn splash(i: u32, corner: vec2<f32>) -> Drop {
     let age = fract(turn);
     let size = 0.03 + 0.10 * age;
     let at = vec3(p.x + corner.x * size, low + 0.02 + far * 0.002, p.z + corner.y * size);
-    return Drop(g.view_proj * vec4(at, 1.), corner, (1. - age) * (1. - smoothstep(7., 12., far)), 1.);
+    return Drop(on_film(at), corner, (1. - age) * (1. - smoothstep(7., 12., far)), 1.);
 }
 
 fn opacity(d: Drop) -> f32 {

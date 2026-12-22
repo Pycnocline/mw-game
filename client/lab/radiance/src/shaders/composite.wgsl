@@ -41,7 +41,7 @@ fn add(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
         discard;
     }
     let dist = distance(s.at, u.eye.xyz);
-    let sum = upsample(at.xy, (u.view_proj * vec4<f32>(s.at, 1.0)).w);
+    let sum = upsample(at.xy, (u.eye_proj * vec4<f32>(s.at - u.eye.xyz, 1.0)).w);
     if (sum.a <= 0.0) {
         discard;
     }

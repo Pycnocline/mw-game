@@ -101,8 +101,8 @@ fn march_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitte
 
 // 三分之一分辨率的云图，区块渲染器在主通道之前画。
 @fragment fn clouds_fs(s: Sky) -> @location(0) vec4<f32> {
-    let far = g.inv_view_proj * vec4(s.ndc, 1., 1.);
-    let dir = normalize(far.xyz / far.w - g.eye_time.xyz);
+    let far = g.inv_eye_proj * vec4(s.ndc, 1., 1.);
+    let dir = normalize(far.xyz / far.w);
     // 相邻 2×2 格各差四分之一步，天空取样时正好平均掉。
     let cell = vec2<i32>(s.clip.xy) & vec2(1);
     let jitter = f32(cell.x) * 0.5 + f32(cell.y) * 0.25 + 0.125;
@@ -111,7 +111,7 @@ fn march_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitte
 
 fn cloud_layer(at: vec3<f32>, dir: vec3<f32>, back: vec3<f32>) -> vec3<f32> {
     if !on(FX_CLOUDS) { return back; }
-    let c = g.view_proj * vec4(at + dir, 1.);
+    let c = on_film(at + dir);
     let uv = vec2(c.x, -c.y) / c.w * 0.5 + 0.5;
     let texel = 0.5 / vec2<f32>(textureDimensions(cloud_sheet));
     let s = 0.25 * (textureSampleLevel(cloud_sheet, cloud_clamp, uv + texel * vec2(1., 1.), 0.)

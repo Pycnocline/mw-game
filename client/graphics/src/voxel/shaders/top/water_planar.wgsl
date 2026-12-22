@@ -1,6 +1,6 @@
 // 平面倒影：从主水面底下翻上来看的一张画面（镜头在水里时是从上面翻下去看），画法见 voxel/water/planar.rs。
 struct PlanarView {
-    view_proj: mat4x4<f32>,
+    eye_proj: mat4x4<f32>, // 以 eye 为原点
     rays: Lens,
     eye: vec4<f32>, // 倒过来的视点；w 是水面高度，没有这张时非常低
 }
@@ -81,7 +81,7 @@ fn on_planar(height: f32) -> i32 {
 }
 
 fn planar_uv(k: i32, p: vec3<f32>) -> vec3<f32> {
-    let c = planar.views[k].view_proj * vec4(p, 1.);
+    let c = planar.views[k].eye_proj * vec4(p - planar.views[k].eye.xyz, 1.);
     return vec3(vec2(c.x, -c.y) / max(c.w, 1e-3) * 0.5 + 0.5, c.w);
 }
 
