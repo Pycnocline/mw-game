@@ -17,6 +17,17 @@ battery_winder | hull control orbit copper
 battery_filler | hull port drop amber
 battery_formation | hull control chip amber
 battery_packer | hull control crane amber
+plant_terminal_car | hull machine chip amber
+car_press | hull control press teal
+car_welder | hull control crane violet
+car_sprayer | hull port drop teal
+car_oven | hull control orbit amber
+car_engine_line | hull machine saw amber
+car_tyre_press | hull control press copper
+car_dash_line | hull control chip teal
+car_final | hull machine crane teal
+truck_final | hull machine crane amber
+digger_final | hull machine crane copper
 plant_terminal_reactor | hull machine atom glow
 steel_coke_oven | hull control flame amber
 steel_blast_furnace | hull control ore amber

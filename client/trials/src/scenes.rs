@@ -204,22 +204,32 @@ pub(crate) fn refinery(game: &mut VoxelGame) -> Result<(), String> {
 
 /// 电池厂房样板，备好料正在出电池包。进场站在过道西头朝东看。
 pub(crate) fn battery(game: &mut VoxelGame) -> Result<(), String> {
+    running_hall(game, "battery-hall", [4, 1, 12])
+}
+
+/// 展示世界的汽车厂，备好料正在出整车。进场站在停车场东边的出车道上，朝西北看得到厂房和卷帘门。
+pub(crate) fn car(game: &mut VoxelGame) -> Result<(), String> {
+    running_hall(game, "car-hall", [86, 1, 60])
+}
+
+/// 搭好一座会运转的样板厂房，让玩家站到 `spot`（相对厂房西北下角）。
+fn running_hall(game: &mut VoxelGame, id: &str, spot: [i32; 3]) -> Result<(), String> {
     let hall = mw_showcase::running_hall::ALL
         .into_iter()
-        .find(|s| s.id == "battery-hall")
-        .ok_or("缺少电池厂房样板")?;
+        .find(|s| s.id == id)
+        .ok_or(format!("缺少样板厂房 {id}"))?;
     let report = hall.build(game)?;
     if report.failed() {
         return Err(report.lines.join("\n"));
     }
     let o = hall.origin;
-    let aisle = BlockPos::new(o.x + 4, o.y + 1, o.z + 12);
+    let stand_at = BlockPos::new(o.x + spot[0], o.y + spot[1], o.z + spot[2]);
     mw_showcase::ctx::revive(game);
-    goto(game, aisle)?;
+    goto(game, stand_at)?;
     game.teleport(Vec3::new(
-        aisle.x as f32 + 0.5,
-        aisle.y as f32 + 0.05,
-        aisle.z as f32 + 0.5,
+        stand_at.x as f32 + 0.5,
+        stand_at.y as f32 + 0.05,
+        stand_at.z as f32 + 0.5,
     ));
     settle(game, 5);
     Ok(())

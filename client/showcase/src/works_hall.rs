@@ -58,6 +58,7 @@ pub const SAMPLE: Sample = Sample {
         ([-3, 1, 24], "creative_source"),
     ],
     yard: crate::works_yard::YARD,
+    parked: &[],
     arrows: &[
         ([144, 1, 26], [143, 1, 26]),
         ([144, 1, 28], [143, 1, 28]),

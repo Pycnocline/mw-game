@@ -18,6 +18,7 @@ mw-world = { path = "../../crates/mw-world" }
 mw-worldgen = { path = "../../crates/mw-worldgen" }
 glam.workspace = true
 mw-items = { path = "../../crates/mw-items" }
+mw-vehicle-plan = { path = "../../crates/mw-vehicle-plan" }
 
 [dev-dependencies]
 mw-runtime = { path = "../../crates/mw-runtime" }

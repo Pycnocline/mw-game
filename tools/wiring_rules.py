@@ -164,7 +164,7 @@ WIRING = {
     "mw-factory-host": ("crates/mw-factory-host", {
         "mw-circuit", "mw-controller", "mw-filter", "mw-program", "mw-script",
         "mw-camera", "mw-gridstore", "mw-items", "mw-logistics", "mw-machine", "mw-mod-camera", "mw-mod-endgame-site", "mw-mod-factory", "mw-mod-fluidfield", "mw-mod-logistics", "mw-mod-machine",
-        "mw-mod-plant", "mw-mod-power", "mw-mod-research", "mw-mod-powerplant", "mw-mod-storage", "mw-mod-structure", "mw-plant-hall", "mw-plant-line", "mw-power", "mw-runtime", "mw-save", "mw-world", "mw-worldgen",
+        "mw-mod-plant", "mw-mod-power", "mw-mod-research", "mw-mod-powerplant", "mw-mod-storage", "mw-mod-structure", "mw-plant-hall", "mw-plant-line", "mw-power", "mw-runtime", "mw-save", "mw-vehicle-plan", "mw-world", "mw-worldgen",
     }),
     "mw-pack-host": ("apps/mw-pack-host", {"mw-runtime"}),
     "mw-play": ("client/play", {

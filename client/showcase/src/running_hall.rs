@@ -27,6 +27,8 @@ pub struct Sample {
     pub parts: &'static [(Cell, &'static str)],
     /// 墙外的造型，依次铺满的长方体（两个对角，含）；不参与生产。
     pub yard: &'static [(Cell, Cell, &'static str)],
+    /// 墙外停着的载具：图纸原点落在哪一格、哪种载具。照图纸摆成方块，车头朝北，只是摆设。
+    pub parked: &'static [(Cell, &'static str)],
     /// 两头都能进出货的管线，用箭头定下往哪边流。
     pub arrows: &'static [(Cell, Cell)],
     /// 开工前往哪个柜子放什么、放多少件。
@@ -42,7 +44,7 @@ pub struct Sample {
 }
 
 /// 全部样板厂房。
-pub const ALL: [&Sample; 8] = [
+pub const ALL: [&Sample; 10] = [
     &crate::chip_hall::SAMPLE,
     &crate::pack_hall::SAMPLE,
     &crate::steel_hall::SAMPLE,
@@ -51,6 +53,8 @@ pub const ALL: [&Sample; 8] = [
     &crate::battery_hall::SAMPLE,
     &crate::chip_shop::SAMPLE,
     &crate::pack_shop::SAMPLE,
+    &crate::car_hall::SAMPLE,
+    &crate::car_shop::SAMPLE,
 ];
 
 fn item(game: &VoxelGame, key: &str) -> Result<mw_items::ItemId, String> {
@@ -105,6 +109,13 @@ impl Sample {
                         put(game, self.at([x, y, z]), id)?;
                     }
                 }
+            }
+        }
+        for &(at, vehicle) in self.parked {
+            let plan = mw_vehicle_plan::plan(vehicle).ok_or(format!("没有载具图纸 {vehicle}"))?;
+            for (cell, name) in plan.cells() {
+                let id = block(game, name.trim_start_matches("base:"))?;
+                put(game, self.at([0, 1, 2].map(|i| at[i] + cell[i])), id)?;
             }
         }
         Ok(())

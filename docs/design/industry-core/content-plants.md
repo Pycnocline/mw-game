@@ -27,3 +27,25 @@
 | base:cell_core | 卷芯 | — | 极片和隔膜卷成的芯 | circuits |
 | base:green_cell | 待化成电芯 | — | 注好液、还没充过电的电芯 | circuits |
 | base:battery_cell | 动力电芯 | — | 化成分容合格的电芯 | circuits |
+
+## 18 汽车厂
+
+电气时代的厂。钢板冲压、焊接、喷漆、烘干成车身段；发动机、车轮和载具核心各有一条分装线，也可以把手工做的直接送进厂；三条总装线分别下线小车、卡车和工程车。总装的用料从 `mw-vehicle-plan` 的图纸现算：木板、铁块、铜块每 8 格合一段车身（零头进一），玻璃、发动机、车轮和核心照图纸的件数，所以图纸改了这里自动跟着变。橡胶板和白涂料由炼化厂支线大量供应，也可以用树脂加煤粉、树脂加白染料慢做；一级电池组用铅板和铜板做，或由一个二级电池组拆成四个。
+
+| id | 名称 | 档位 | 一句话作用 | 来源篇 |
+| --- | --- | --- | --- | --- |
+| base:plant_terminal_car | 汽车厂房终端 | — | 围合厂房的终端，洁净和排风达标就开工 | circuits |
+| base:car_press_t4 | 冲压线 | t4 | 厂房内设备，钢板压成车身冲压件 | circuits |
+| base:car_welder_t4 | 焊装线 | t4 | 厂房内设备，机器人把冲压件焊成白车身段 | circuits |
+| base:car_sprayer_t4 | 喷涂室 | t4 | 厂房内设备，给白车身段喷漆 | circuits |
+| base:car_oven_t4 | 烘干炉 | t4 | 厂房内设备，成批烘干漆面 | circuits |
+| base:car_engine_line_t4 | 动力总成线 | t4 | 厂房内设备，钢板、铜板和黄铜齿轮装成发动机 | circuits |
+| base:car_tyre_press_t4 | 车轮硫化机 | t4 | 厂房内设备，橡胶板和钢板压成车轮 | circuits |
+| base:car_dash_line_t4 | 驾驶舱线 | t4 | 厂房内设备，控制板、电池组和塑料板装成载具核心 | circuits |
+| base:car_final_t4 | 小车总装线 | t4 | 厂房内设备，总装并下线整车小车 | circuits |
+| base:truck_final_t4 | 卡车总装线 | t4 | 厂房内设备，总装并下线整车卡车 | circuits |
+| base:digger_final_t4 | 工程车总装线 | t4 | 厂房内设备，总装并下线整车工程车 | circuits |
+| base:body_panel | 车身冲压件 | — | 钢板压出的车身板件 | circuits |
+| base:body_frame | 白车身段 | — | 焊好、还没上漆的一段车身 | circuits |
+| base:body_wet | 湿漆车身段 | — | 刚喷好漆、等着烘干的一段车身 | circuits |
+| base:body_painted | 漆面车身段 | — | 烘干好、可以总装的一段车身 | circuits |

@@ -5,6 +5,7 @@
 //! 方块表或物品表里没有的名字不会进对照表，所以可以先写工序、后补方块。
 
 mod battery;
+mod car;
 mod nuclear;
 mod pack;
 mod refinery;
@@ -24,13 +25,14 @@ pub(crate) use nuclear::REACTOR_HALL;
 pub(crate) use shared::is_plain_shell;
 
 /// 全部工厂。下标就是厂房类型编号。
-const PLANTS: [&Plant; 6] = [
+const PLANTS: [&Plant; 7] = [
     &silicon::PLANT,
     &steel::PLANT,
     &nuclear::PLANT,
     &pack::PLANT,
     &refinery::PLANT,
     &battery::PLANT,
+    &car::PLANT,
 ];
 
 /// 一座工厂。
@@ -61,6 +63,8 @@ struct Step {
     tier: u8,
     /// 投料，按件。
     inputs: Goods,
+    /// 总装哪种载具：填图纸编号，投料另加图纸要的部件；空着就没有。
+    vehicle: &'static str,
     /// 投入的流体，按毫升。
     fluids_in: Goods,
     /// 产物，按件。
@@ -87,6 +91,7 @@ impl Step {
         recipe: 1,
         tier: 1,
         inputs: &[],
+        vehicle: "",
         fluids_in: &[],
         outputs: &[],
         fluids_out: &[],
@@ -98,10 +103,14 @@ impl Step {
     fn recipe(&self, industry: &Industry) -> Option<Recipe> {
         let item = |key: &str| industry.items().id(key).map(|i| i.0);
         let fluid = |key: &str| industry.shop.fluid_id(key);
+        let mut inputs = self.inputs.to_vec();
+        if !self.vehicle.is_empty() {
+            inputs.extend(car::goods_of(self.vehicle)?);
+        }
         Some(Recipe {
             id: self.recipe,
             min_tier: self.tier,
-            inputs: ids(self.inputs, item)?,
+            inputs: ids(&inputs, item)?,
             outputs: ids(self.outputs, item)?,
             fluids: FluidIo {
                 inputs: ids(self.fluids_in, fluid)?,
@@ -203,7 +212,8 @@ mod tests {
         for name in mw_mod_structure::KILN_BLOCKS {
             reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
         }
-        let (items, recipes) = mw_content::default_items().unwrap();
+        let (items, recipes) =
+            mw_content::default_items_with(&super::car::tests::vehicle_items()).unwrap();
         let (state, _) = crate::FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
         let ready = catalog(&reg, &state.industry).devices;
         let ready: BTreeSet<_> = ready.iter().map(|d| d.model.to_string()).collect();

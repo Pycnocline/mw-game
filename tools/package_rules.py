@@ -117,6 +117,7 @@ APPS = {
         "mw-player",
         "mw-scene",
         "mw-stream",
+        "mw-vehicle-plan",
         "mw-world",
         "mw-worldgen",
     }),

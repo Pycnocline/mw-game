@@ -982,6 +982,21 @@
     "fields": {
       "role": "component"
     }
-  }
+  },
+  {"id": "base:plant_terminal_car", "kind": "block", "fields": {"role": "terminal", "hall": "car"}},
+  {"id": "base:car_press_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:body_panel"}},
+  {"id": "base:car_welder_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:body_frame"}},
+  {"id": "base:car_sprayer_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:body_wet"}},
+  {"id": "base:car_oven_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:body_painted"}},
+  {"id": "base:car_engine_line_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:vehicle_engine"}},
+  {"id": "base:car_tyre_press_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:vehicle_wheel"}},
+  {"id": "base:car_dash_line_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:vehicle_core"}},
+  {"id": "base:car_final_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:vehicle_kit_car"}},
+  {"id": "base:truck_final_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:vehicle_kit_truck"}},
+  {"id": "base:digger_final_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:vehicle_kit_digger"}},
+  {"id": "base:body_panel", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:body_frame", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:body_wet", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:body_painted", "kind": "item", "fields": {"role": "component"}}
  ]
 }

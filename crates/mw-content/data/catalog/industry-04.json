@@ -1,10 +1,10 @@
 {
-  "catalog": "industry",
-  "batch": 4,
-  "sources": [
+ "catalog": "industry",
+ "batch": 4,
+ "sources": [
   "docs/design/industry-core/content-plants.md"
  ],
-  "entries": [
+ "entries": [
   {
    "file": "content-plants",
    "section": "17",
@@ -345,6 +345,276 @@
    "phase": "first",
    "existing": [
     "base:battery_cell"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "18",
+   "listed_as": "base:plant_terminal_car",
+   "ids": [
+    "base:plant_terminal_car"
+   ],
+   "name": "汽车厂房终端",
+   "kind": "block",
+   "class": "structure",
+   "tier": null,
+   "role": "围合厂房的终端，洁净和排风达标就开工",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:plant_terminal_car"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "18",
+   "listed_as": "base:car_press_t4",
+   "ids": [
+    "base:car_press_t4"
+   ],
+   "name": "冲压线",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，钢板压成车身冲压件",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:car_press_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "18",
+   "listed_as": "base:car_welder_t4",
+   "ids": [
+    "base:car_welder_t4"
+   ],
+   "name": "焊装线",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，机器人把冲压件焊成白车身段",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:car_welder_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "18",
+   "listed_as": "base:car_sprayer_t4",
+   "ids": [
+    "base:car_sprayer_t4"
+   ],
+   "name": "喷涂室",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，给白车身段喷漆",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:car_sprayer_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "18",
+   "listed_as": "base:car_oven_t4",
+   "ids": [
+    "base:car_oven_t4"
+   ],
+   "name": "烘干炉",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，成批烘干漆面",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:car_oven_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "18",
+   "listed_as": "base:car_engine_line_t4",
+   "ids": [
+    "base:car_engine_line_t4"
+   ],
+   "name": "动力总成线",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，钢板、铜板和黄铜齿轮装成发动机",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:car_engine_line_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "18",
+   "listed_as": "base:car_tyre_press_t4",
+   "ids": [
+    "base:car_tyre_press_t4"
+   ],
+   "name": "车轮硫化机",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，橡胶板和钢板压成车轮",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:car_tyre_press_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "18",
+   "listed_as": "base:car_dash_line_t4",
+   "ids": [
+    "base:car_dash_line_t4"
+   ],
+   "name": "驾驶舱线",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，控制板、电池组和塑料板装成载具核心",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:car_dash_line_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "18",
+   "listed_as": "base:car_final_t4",
+   "ids": [
+    "base:car_final_t4"
+   ],
+   "name": "小车总装线",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，总装并下线整车小车",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:car_final_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "18",
+   "listed_as": "base:truck_final_t4",
+   "ids": [
+    "base:truck_final_t4"
+   ],
+   "name": "卡车总装线",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，总装并下线整车卡车",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:truck_final_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "18",
+   "listed_as": "base:digger_final_t4",
+   "ids": [
+    "base:digger_final_t4"
+   ],
+   "name": "工程车总装线",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，总装并下线整车工程车",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:digger_final_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "18",
+   "listed_as": "base:body_panel",
+   "ids": [
+    "base:body_panel"
+   ],
+   "name": "车身冲压件",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "钢板压出的车身板件",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:body_panel"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "18",
+   "listed_as": "base:body_frame",
+   "ids": [
+    "base:body_frame"
+   ],
+   "name": "白车身段",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "焊好、还没上漆的一段车身",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:body_frame"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "18",
+   "listed_as": "base:body_wet",
+   "ids": [
+    "base:body_wet"
+   ],
+   "name": "湿漆车身段",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "刚喷好漆、等着烘干的一段车身",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:body_wet"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "18",
+   "listed_as": "base:body_painted",
+   "ids": [
+    "base:body_painted"
+   ],
+   "name": "漆面车身段",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "烘干好、可以总装的一段车身",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:body_painted"
    ]
   }
  ]

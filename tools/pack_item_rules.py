@@ -14,6 +14,10 @@ pressed_coil | coil slate
 electrode_strip | plate violet
 cell_core | coil amber
 green_cell | cell slate
+body_panel | plate slate
+body_frame | plaque slate
+body_wet | plaque water
+body_painted | plaque amber
 strain_template | card violet ~tag
 tool_probe_rod | spear ~steel
 capsule_homing | device teal

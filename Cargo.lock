@@ -1006,6 +1006,7 @@ dependencies = [
  "mw-runtime",
  "mw-save",
  "mw-script",
+ "mw-vehicle-plan",
  "mw-world",
  "mw-worldgen",
 ]

@@ -56,6 +56,7 @@ pub const SAMPLE: Sample = Sample {
         ([37, 1, 4], "creative_source"),
     ],
     yard: &[],
+    parked: &[],
     arrows: &[
         ([-3, 1, 1], [-2, 1, 1]),
         ([-3, 1, 3], [-2, 1, 3]),

@@ -72,6 +72,7 @@ pub const SAMPLE: Sample = Sample {
         ([3, 12, 13], [67, 12, 13], "vault_lamp_lit"),
         ([3, 12, 19], [67, 12, 19], "vault_lamp_lit"),
     ],
+    parked: &[],
     arrows: &[
         ([-3, 1, 2], [-2, 1, 2]),
         ([-3, 1, 4], [-2, 1, 4]),

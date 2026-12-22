@@ -52,12 +52,19 @@ pub fn append_region_items(catalog: &mut Catalog) -> Result<(), DataError> {
 /// 组装现有试玩世界的完整物品与配方表。桌面、工场与电网必须共用这份顺序。
 /// 基础沙盒可单独调用 `mw_sandbox::builtin`。
 pub fn default_items() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
+    default_items_with(r#"{"items": []}"#)
+}
+
+/// [`default_items`] 再加 `extra` 声明的物品。上层玩法包声明的物品这里不认识，
+/// 不依赖玩法包的模块用它补上自己核对时要的那几件。
+pub fn default_items_with(extra: &str) -> Result<(ItemRegistry, RecipeRegistry), DataError> {
     let known = catalog_base()?.build()?.0;
     let mut catalog = catalog_base()?;
     shard_items::append_shard_items(&mut catalog, &known, shard_items::INDUSTRY_GROUPS)?;
     // 终局、魔法的分片物品接在工业分片之后，顺序与 mw-packs 注册表一致（终局在前）。
     shard_extra::append_extra_items(&mut catalog, &known, shard_items::ENDGAME_GROUPS)?;
     shard_extra::append_extra_items(&mut catalog, &known, shard_items::MAGIC_GROUPS)?;
+    catalog.append(extra, r#"{"recipes": []}"#)?;
     catalog.build()
 }
 

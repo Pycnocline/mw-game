@@ -799,6 +799,22 @@
       "texture": "item/boat"
     },
     {
+      "key": "base:body_frame",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:body_painted",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:body_panel",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:body_wet",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:bog_flower",
       "texture": "item/bog_flower"
     },
