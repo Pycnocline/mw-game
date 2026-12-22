@@ -51,4 +51,19 @@ impl Renderer {
     pub fn present_mode(&self) -> Option<String> {
         self.screen.present_mode().map(|m| format!("{m:?}"))
     }
+
+    /// 离屏基准：之后不带文件名的 `draw` 也完整画一帧，画进一张内部贴图。
+    pub fn keep_offscreen_target(&mut self) {
+        let s = &self.screen;
+        self.scratch = Some(crate::capture::texture(&s.device, s.size, s.format));
+    }
+
+    /// 等显卡做完已提交的工作，基准用来隔开相邻两帧。
+    pub fn wait_idle(&self) -> Result<(), String> {
+        self.screen
+            .device
+            .poll(wgpu::PollType::wait_indefinitely())
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
 }

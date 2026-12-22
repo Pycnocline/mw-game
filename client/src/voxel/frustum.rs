@@ -23,6 +23,7 @@ impl Frustum {
     }
 
     /// True when the box may be visible. Never reports a visible box as hidden.
+    #[inline]
     pub fn intersects_aabb(&self, min: [f32; 3], max: [f32; 3]) -> bool {
         let (lo, hi) = (Vec3::from(min), Vec3::from(max));
         self.planes.iter().all(|p| {

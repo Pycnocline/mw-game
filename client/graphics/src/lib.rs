@@ -7,6 +7,8 @@ mod diagnostics;
 mod draw_times;
 mod geometry;
 mod gpu_timer;
+mod hud_cache;
+mod hud_pass;
 mod hud_sync;
 mod motion;
 mod pipeline;
@@ -20,14 +22,14 @@ pub mod voxel;
 
 pub use device::GpuReport;
 use device::Screen;
-pub use draw_times::DrawTimes;
+pub use draw_times::{DrawDetail, DrawTimes};
 use geometry::{cube_mesh, Batch};
 pub use gpu_timer::GpuParts;
 use mw_scene::scene::Frame;
 use pipeline::Passes;
 pub use stage::Quality;
 use std::path::Path;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 pub use voxel::VoxelStats;
 use wgpu::*;
 
@@ -44,8 +46,11 @@ pub struct Renderer {
     moving: Batch,
     avatars: Vec<(mw_scene::scene::Cube, glam::Quat)>,
     hud: egui_wgpu::Renderer,
+    hud_cache: hud_cache::HudCache,
     voxel: Option<voxel::VoxelRenderer>,
     shots: capture::Shots,
+    /// 离屏且不存图时画进这里，只有基准会用到。
+    scratch: Option<Texture>,
     /// Time of day, 0 = midnight, 0.5 = noon. Drives sky, fog and skylight.
     pub time_of_day: f32,
 }
@@ -85,8 +90,10 @@ impl Renderer {
             stage,
             mesh,
             hud,
+            hud_cache: Default::default(),
             voxel: None,
             shots: Default::default(),
+            scratch: None,
             time_of_day: 0.45,
             revision: None,
             landscape: Batch::default(),
@@ -154,6 +161,7 @@ impl Renderer {
         if let Some(texture) = snapshot
             .as_ref()
             .or_else(|| present.as_ref().map(|p| &p.texture))
+            .or(self.scratch.as_ref())
         {
             let target = texture.create_view(&Default::default());
             let mut encoder = s.device.create_command_encoder(&Default::default());
@@ -164,33 +172,10 @@ impl Renderer {
             self.scene(&mut encoder, frame, &target);
             let scene = t1.elapsed();
             let t2 = Instant::now();
-            let s = &self.screen;
-            let screen = egui_wgpu::ScreenDescriptor {
-                size_in_pixels: s.size,
-                pixels_per_point: out.pixels_per_point,
-            };
-            let paint = ctx.tessellate(out.shapes, out.pixels_per_point);
-            let extra = self
-                .hud
-                .update_buffers(&s.device, &s.queue, &mut encoder, &paint, &screen);
-            {
-                let pass = encoder.begin_render_pass(&RenderPassDescriptor {
-                    label: Some("hud"),
-                    color_attachments: &[Some(RenderPassColorAttachment {
-                        depth_slice: None,
-                        view: &target,
-                        resolve_target: None,
-                        ops: Operations {
-                            load: LoadOp::Load,
-                            store: StoreOp::Store,
-                        },
-                    })],
-                    ..Default::default()
-                });
-                self.hud
-                    .render(&mut pass.forget_lifetime(), &paint, &screen);
-            }
+            let (extra, hud_parts) =
+                self.draw_hud(&mut encoder, &target, ctx, out.shapes, out.pixels_per_point);
             let hud = t2.elapsed();
+            let s = &self.screen;
             let window = present.as_ref().filter(|_| copy_out).map(|p| &p.texture);
             let readback =
                 capture::Shots::record(&s.device, &mut encoder, snapshot.as_ref(), window);
@@ -210,7 +195,12 @@ impl Renderer {
             if let Some(p) = present {
                 p.present();
             }
-            self.times = DrawTimes::of([acquired, scene, hud, submit, t4.elapsed()]);
+            let prepare = self
+                .voxel
+                .as_ref()
+                .map_or([Duration::ZERO; 4], |v| v.prepare_times());
+            let detail = DrawDetail::of(prepare, hud_parts);
+            self.times = DrawTimes::of([acquired, scene, hud, submit, t4.elapsed()], detail);
             if let (Some(readback), Some(path)) = (readback, file) {
                 let offscreen = snapshot.is_some();
                 self.shots.submitted(&s.device, readback, path, offscreen)?;

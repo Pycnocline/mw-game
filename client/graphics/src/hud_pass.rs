@@ -1,0 +1,51 @@
+//! 界面绘制：把 egui 图形转成网格、上传，再记录成一个叠加通道。
+
+use super::Renderer;
+use std::time::{Duration, Instant};
+use wgpu::*;
+
+impl Renderer {
+    /// 记录界面通道，返回回调附带的命令缓冲，和网格化、上传、记录三段耗时。
+    pub(crate) fn draw_hud(
+        &mut self,
+        encoder: &mut CommandEncoder,
+        target: &TextureView,
+        ctx: &egui::Context,
+        shapes: Vec<egui::epaint::ClippedShape>,
+        pixels_per_point: f32,
+    ) -> (Vec<CommandBuffer>, [Duration; 3]) {
+        let s = &self.screen;
+        let screen = egui_wgpu::ScreenDescriptor {
+            size_in_pixels: s.size,
+            pixels_per_point,
+        };
+        let t0 = Instant::now();
+        let redone = self.hud_cache.update(ctx, shapes, pixels_per_point, s.size);
+        let mesh = t0.elapsed();
+        let t1 = Instant::now();
+        let paint = &self.hud_cache.paint;
+        let extra = if redone {
+            self.hud
+                .update_buffers(&s.device, &s.queue, encoder, paint, &screen)
+        } else {
+            Vec::new()
+        };
+        let upload = t1.elapsed();
+        let t2 = Instant::now();
+        let pass = encoder.begin_render_pass(&RenderPassDescriptor {
+            label: Some("hud"),
+            color_attachments: &[Some(RenderPassColorAttachment {
+                depth_slice: None,
+                view: target,
+                resolve_target: None,
+                ops: Operations {
+                    load: LoadOp::Load,
+                    store: StoreOp::Store,
+                },
+            })],
+            ..Default::default()
+        });
+        self.hud.render(&mut pass.forget_lifetime(), paint, &screen);
+        (extra, [mesh, upload, t2.elapsed()])
+    }
+}

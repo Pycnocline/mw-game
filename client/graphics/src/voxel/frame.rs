@@ -1,12 +1,12 @@
-//! 每帧体素绘制准备与通道记录：取消 `INITIAL_DRAWN_CAP` 截断、按页合批与独立半透明池排序。
-use super::batch::{self, DrawEntry};
-use super::{gpu_buf, Globals, VoxelRenderer, VoxelStats};
+//! 每帧体素绘制准备与通道记录：选出可见区块、按页合批，只重写变过的缓冲。
+use super::select::Change;
+use super::{batch, gpu_buf, Globals, VoxelRenderer, VoxelStats, ORIGIN_BYTES};
 use crate::gpu_timer::GpuTimer;
 use crate::view::View;
 use glam::Vec3;
 use mw_scene::voxel::shadow::{shadow_matrix, sun_casts_shadows};
 use mw_scene::voxel::sky::SkyState;
-use mw_scene::voxel::Frustum;
+use std::time::{Duration, Instant};
 use wgpu::*;
 
 impl VoxelRenderer {
@@ -58,87 +58,48 @@ impl VoxelRenderer {
             ],
         };
         queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&globals));
-        let frustum = Frustum::from_view_proj(view.steady);
-        let centre =
-            |k: &[i32; 3]| Vec3::new(k[0] as f32, k[1] as f32, k[2] as f32) * 16. + Vec3::splat(8.);
-        let mut seen: Vec<([i32; 3], f32)> = self
-            .chunks
-            .iter()
-            .filter(|(k, _)| {
-                let o = k.map(|v| (v * 16) as f32);
-                frustum.intersects_aabb(o, o.map(|v| v + 16.))
-            })
-            .map(|(k, _)| (*k, centre(k).distance_squared(eye)))
-            .collect();
-        let visible_chunks = seen.len();
-        seen.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
-        // A chunk's position in this list is its slot in the growable origins
-        // buffer (`first_instance`), preserving the `pack.rs` shader contract.
-        self.opaque_draw = seen.iter().map(|s| s.0).collect();
-        self.opaque_draw_set.clear();
-        self.opaque_draw_set
-            .extend(self.opaque_draw.iter().copied());
-        let mut opaque_entries = Vec::with_capacity(seen.len());
-        let mut translucent_entries = Vec::new();
-        let data: Vec<[f32; 4]> = seen
-            .iter()
-            .enumerate()
-            .map(|(slot, (key, dist_sq))| {
-                let chunk = &self.chunks[key];
-                if let Some(part) = &chunk.opaque {
-                    opaque_entries.push(DrawEntry {
-                        key: *key,
-                        page: part.page,
-                        dist_sq: *dist_sq,
-                        first_index: part.first_index,
-                        index_count: part.index_count,
-                        base_vertex: part.base_vertex,
-                        slot: slot as u32,
-                    });
-                }
-                if let Some(part) = &chunk.translucent {
-                    translucent_entries.push(DrawEntry {
-                        key: *key,
-                        page: part.page,
-                        dist_sq: *dist_sq,
-                        first_index: part.first_index,
-                        index_count: part.index_count,
-                        base_vertex: part.base_vertex,
-                        slot: slot as u32,
-                    });
-                }
-                let o = key.map(|v| (v * 16) as f32);
-                [o[0], o[1], o[2], 0.]
-            })
-            .collect();
-        if self
-            .origins
-            .write_bytes(device, queue, bytemuck::cast_slice(&data))
-        {
-            self.groups[2] =
-                gpu_buf::origin_bind_group(device, &self.origin_layout, self.origins.buffer());
-        }
-        batch::sort_opaque(&mut opaque_entries);
-        batch::build_batch_plan(&opaque_entries, &mut self.opaque_plan);
-        batch::sort_translucent(&mut translucent_entries);
-        batch::build_batch_plan(&translucent_entries, &mut self.translucent_plan);
-        if let Some(args) = &mut self.indirect {
-            args.opaque
-                .write_bytes(device, queue, bytemuck::cast_slice(&self.opaque_plan.cmds));
-            args.translucent.write_bytes(
+        let mut times = [Duration::ZERO; 4];
+        let mut mark = Instant::now();
+        let mut lap = |i: usize| {
+            let now = Instant::now();
+            times[i] += now - mark;
+            mark = now;
+        };
+        // A chunk's slot in the table is its index in the origins buffer
+        // (`first_instance`), preserving the `pack.rs` shader contract.
+        for slots in self.chunks.take_dirty() {
+            let bytes = ORIGIN_BYTES as usize;
+            if self.origins.write_range(
                 device,
                 queue,
-                bytemuck::cast_slice(&self.translucent_plan.cmds),
-            );
+                bytemuck::cast_slice(self.chunks.origins()),
+                slots.start * bytes..slots.end * bytes,
+            ) {
+                self.groups[2] =
+                    gpu_buf::origin_bind_group(device, &self.origin_layout, self.origins.buffer());
+            }
         }
+        lap(3);
+        let change = self
+            .selection
+            .update(&self.chunks, view.steady, eye, &mut lap);
+        let (opaque, translucent) = (&self.selection.opaque, &self.selection.translucent);
+        if let Some(args) = self.indirect.as_mut().filter(|_| change == Change::Rebuilt) {
+            args.opaque
+                .write_bytes(device, queue, bytemuck::cast_slice(&opaque.cmds));
+            args.translucent
+                .write_bytes(device, queue, bytemuck::cast_slice(&translucent.cmds));
+        }
+        lap(3);
+        self.prepare_times = times;
         let mdi = self.indirect.is_some();
-        let draw_calls = self.opaque_plan.draw_calls(mdi)
+        let draw_calls = opaque.draw_calls(mdi)
             + usize::from(self.dynamic.has_draw())
-            + self.translucent_plan.draw_calls(mdi);
+            + translucent.draw_calls(mdi);
         let (pages, arena_v, arena_i) = self.arena_stats();
         self.last_stats = VoxelStats::from_counts(
-            visible_chunks,
-            self.opaque_draw.len(),
+            self.selection.len(),
+            self.selection.len(),
             draw_calls,
             pages,
             arena_v,
@@ -186,14 +147,14 @@ impl VoxelRenderer {
                 batch::record_plan(
                     pass,
                     &self.translucent_arena,
-                    &self.translucent_plan,
+                    &self.selection.translucent,
                     self.indirect.as_ref().map(|args| args.translucent.buffer()),
                 );
             } else {
                 batch::record_plan(
                     pass,
                     &self.arena,
-                    &self.opaque_plan,
+                    &self.selection.opaque,
                     self.indirect.as_ref().map(|args| args.opaque.buffer()),
                 );
                 if self.dynamic.has_draw() {

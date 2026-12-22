@@ -8,7 +8,7 @@ use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_play::PlayerHost;
 use mw_ui::machine::MachineModel;
 use mw_ui::{Data, DrawList, Key, Screen, Settings, Ui, UiAction, UiEvent};
-use mw_uipaint::{paint, FlatIcons, IconSource, PackIcons, Translator};
+use mw_uipaint::{FlatIcons, IconSource, PackIcons, PaintCache, Translator};
 use std::{env, path::PathBuf, sync::Arc};
 
 /// 材质包目录：`MW_PACK` 优先，否则从当前目录和程序所在目录向上找 `assets/packs/default`。
@@ -42,6 +42,9 @@ pub struct GameUi {
     extra_events: Vec<UiEvent>,
     translator: Translator,
     icons: Option<Box<dyn IconSource>>,
+    /// 绘制命令没变时沿用上一帧的图形；命令列表的内存也来回复用。
+    painted: PaintCache,
+    list: DrawList,
     points: (f32, f32),
     scale: f32,
 }
@@ -91,6 +94,8 @@ impl GameUi {
             actions: Vec::new(),
             extra_events: Vec::new(),
             icons: None,
+            painted: PaintCache::default(),
+            list: DrawList::default(),
             points: (0., 0.),
         }
     }
@@ -233,19 +238,19 @@ impl GameUi {
             self.icons = Some(Box::new(icons));
         }
         let icons = self.icons.as_deref().unwrap_or(&FlatIcons);
-        let mut list = DrawList::default();
+        self.list.cmds.clear();
         let shown = machine.as_deref();
         self.ui
-            .draw_screen(&data, self.host.inv(), shown, &mut list);
+            .draw_screen(&data, self.host.inv(), shown, &mut self.list);
         if self.hud && matches!(self.ui.screen, Screen::Hud) {
             let size = (points.0 / scale, points.1 / scale);
             let survival = self.host.mode() != Mode::Creative;
-            mw_ui::hud::draw(&data, self.host.inv(), size, survival, &mut list);
+            mw_ui::hud::draw(&data, self.host.inv(), size, survival, &mut self.list);
         }
         let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-ui"));
-        paint(
+        self.painted.paint(
             &ctx.layer_painter(layer),
-            &list,
+            &mut self.list,
             scale,
             egui::Vec2::ZERO,
             icons,

@@ -14,7 +14,7 @@ impl VoxelRenderer {
         batch::record_plan(
             pass,
             &self.translucent_arena,
-            &self.translucent_plan,
+            &self.selection.translucent,
             self.indirect.as_ref().map(|args| args.translucent.buffer()),
         );
     }

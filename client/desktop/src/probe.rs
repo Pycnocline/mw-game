@@ -91,6 +91,13 @@ pub fn draw_times(t: mw_graphics::DrawTimes) {
             ("draw.hud", t.hud),
             ("draw.submit", t.submit),
             ("draw.present", t.present),
+            ("draw.scene.cull", t.detail.cull),
+            ("draw.scene.sort", t.detail.sort),
+            ("draw.scene.batch", t.detail.batch),
+            ("draw.scene.write", t.detail.write),
+            ("draw.hud.mesh", t.detail.hud_mesh),
+            ("draw.hud.upload", t.detail.hud_upload),
+            ("draw.hud.record", t.detail.hud_record),
         ] {
             d.hub.add_span(name, (ms * 1000.) as u64);
         }

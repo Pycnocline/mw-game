@@ -1,9 +1,10 @@
 //! Chunk storage inside the renderer: upload by revision, removal, counts.
 use super::arena::{Arena, Slice};
+use super::chunk_table::GpuChunk;
 use super::layers::LayerTable;
 use super::shadow_cache::ShadowCache;
 use super::stats::VoxelStats;
-use super::{GpuChunk, VoxelRenderer};
+use super::VoxelRenderer;
 use mw_scene::voxel::{ChunkMesh, Frustum, MeshPart};
 use std::collections::HashSet;
 use wgpu::*;
@@ -44,7 +45,7 @@ impl VoxelRenderer {
             {
                 continue;
             }
-            self.remove(m.key);
+            self.free_slices(m.key);
             let chunk = GpuChunk {
                 revision: m.revision,
                 opaque: upload_part(
@@ -67,14 +68,21 @@ impl VoxelRenderer {
         }
     }
 
-    pub fn remove(&mut self, key: [i32; 3]) {
-        if let Some(c) = self.chunks.remove(&key) {
+    /// 归还这个区块占用的网格区间；表项留给调用方替换或删除。
+    fn free_slices(&mut self, key: [i32; 3]) {
+        if let Some(c) = self.chunks.get(&key) {
             if let Some(s) = &c.opaque {
                 self.arena.free(s);
             }
             if let Some(s) = &c.translucent {
                 self.translucent_arena.free(s);
             }
+        }
+    }
+
+    pub fn remove(&mut self, key: [i32; 3]) {
+        self.free_slices(key);
+        if self.chunks.remove(&key).is_some() {
             apply_shadow_invalidation(&mut self.shadow_cache, ChunkChange::Removed(key));
         }
     }
@@ -87,7 +95,7 @@ impl VoxelRenderer {
     }
 
     pub fn clear(&mut self) {
-        let keys: Vec<_> = self.chunks.keys().copied().collect();
+        let keys: Vec<_> = self.chunks.keys().to_vec();
         for k in keys {
             self.remove(k);
         }
@@ -121,12 +129,7 @@ impl VoxelRenderer {
 
     /// 指定区块坐标是否已上传地形网格。
     pub fn has_uploaded_chunk(&self, key: [i32; 3]) -> bool {
-        self.chunks.contains_key(&key)
-    }
-
-    /// 最近一次 `prepare` 选入绘制队列的区块键列表。
-    pub fn drawn_keys(&self) -> &[[i32; 3]] {
-        &self.opaque_draw
+        self.chunks.get(&key).is_some()
     }
 
     /// 返回上一帧的体素渲染统计结果（`draw` 尚未执行时读到的是上一帧数据），并刷新当前实时 `Arena` 页数与占用。
@@ -135,9 +138,21 @@ impl VoxelRenderer {
         self.last_stats.with_arena(pages, v, i)
     }
 
+    /// 上一次 `prepare` 的剔除、排序、批计划、写缓冲耗时。
+    pub fn prepare_times(&self) -> [std::time::Duration; 4] {
+        self.prepare_times
+    }
+
     /// 检查给定目标区块集合是否均已进入本次绘制队列，或位于视锥之外（可剔除）。
+    /// 每次现建集合，供基准核对用；在 `draw` 之后、下一次增删区块之前调用。
     pub fn all_drawn_or_culled(&self, targets: &[[i32; 3]], frustum: &Frustum) -> bool {
-        all_drawn_or_culled_in(&self.opaque_draw_set, targets, frustum)
+        let keys = self.chunks.keys();
+        let drawn = self
+            .selection
+            .slots()
+            .filter_map(|slot| keys.get(slot as usize).copied())
+            .collect();
+        all_drawn_or_culled_in(&drawn, targets, frustum)
     }
 }
 

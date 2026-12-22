@@ -117,6 +117,26 @@ impl GrowBuffer {
         grown
     }
 
+    /// 只重写 `all` 里 `range` 这段字节（两端须按 4 字节对齐）；发生扩容时整份重写并返回 `true`。
+    pub fn write_range(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        all: &[u8],
+        range: std::ops::Range<usize>,
+    ) -> bool {
+        if self.ensure(device, all.len() as u64) {
+            let len = clamped_write_len(all.len(), self.capacity);
+            queue.write_buffer(&self.buffer, 0, &all[..len]);
+            return true;
+        }
+        let end = clamped_write_len(range.end, self.capacity);
+        if range.start < end {
+            queue.write_buffer(&self.buffer, range.start as u64, &all[range.start..end]);
+        }
+        false
+    }
+
     pub fn buffer(&self) -> &Buffer {
         &self.buffer
     }

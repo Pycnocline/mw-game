@@ -4,6 +4,7 @@ mod bench;
 mod debug_marks;
 mod diag;
 mod extensions;
+mod frame_bench;
 mod gameui;
 mod overlay;
 mod probe;
@@ -102,6 +103,10 @@ fn run() -> Result<(), String> {
     }
     if has("--bench") {
         return bench::run(&args, has("--compat"), tier);
+    }
+    if let Some(i) = args.iter().position(|v| v == "--frame-bench") {
+        let dir = args.get(i + 1).ok_or("--frame-bench 需要输出目录")?;
+        return frame_bench::run(Path::new(dir), has("--compat"), tier);
     }
     if let Some(i) = args.iter().position(|v| v == "--audit") {
         let dir = args.get(i + 1).ok_or("--audit 需要输出目录")?;

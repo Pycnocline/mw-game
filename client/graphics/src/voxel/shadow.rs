@@ -124,7 +124,8 @@ pub(super) fn pipeline(
 
 impl super::VoxelRenderer {
     /// Picks chunks near the viewer that may cast shadows into view, sorts them
-    /// by arena page for batched rendering, and uploads origins & indirect args.
+    /// by arena page for batched rendering, and uploads the indirect args. Origins
+    /// are shared with the main pass and already written by `prepare`.
     pub(super) fn select_shadow_casters(
         &mut self,
         device: &Device,
@@ -140,51 +141,19 @@ impl super::VoxelRenderer {
         }
         let radius = self.shadow.as_ref().map_or(RADIUS, |s| s.radius);
         let reach = (radius + 14.) * (radius + 14.);
-        let mut near: Vec<([i32; 3], f32)> = self
-            .chunks
-            .iter()
-            .filter(|(_, c)| c.opaque.is_some())
-            .map(|(k, _)| {
-                let c = glam::Vec3::new(k[0] as f32, k[1] as f32, k[2] as f32) * 16.
-                    + glam::Vec3::splat(8.);
-                (*k, c.distance_squared(eye))
-            })
-            .filter(|(_, d)| *d <= reach)
-            .collect();
-        near.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
-        near.truncate(super::MAX_SHADOW);
-        let mut entries = Vec::with_capacity(near.len());
-        let data: Vec<[f32; 4]> = near
-            .iter()
-            .enumerate()
-            .map(|(slot, (key, dist_sq))| {
-                if let Some(part) = &self.chunks[key].opaque {
-                    entries.push(super::batch::DrawEntry {
-                        key: *key,
-                        page: part.page,
-                        dist_sq: *dist_sq,
-                        first_index: part.first_index,
-                        index_count: part.index_count,
-                        base_vertex: part.base_vertex,
-                        slot: slot as u32,
-                    });
-                }
-                let o = key.map(|v| (v * 16) as f32);
-                [o[0], o[1], o[2], 0.]
-            })
-            .collect();
-        if self
-            .shadow_origins
-            .write_bytes(device, queue, bytemuck::cast_slice(&data))
-        {
-            self.shadow_origin_group = super::gpu_buf::origin_bind_group(
-                device,
-                &self.origin_layout,
-                self.shadow_origins.buffer(),
-            );
-        }
-        super::batch::sort_opaque(&mut entries);
-        super::batch::build_batch_plan(&entries, &mut self.shadow_plan);
+        let table = &self.chunks;
+        let near = (0..table.len() as u32).filter(|&slot| {
+            table.chunk(slot).opaque.is_some()
+                && super::select::distance_sq(table, slot, eye) <= reach
+        });
+        self.shadow_order.sort(table, eye, near);
+        self.shadow_order.truncate(super::MAX_SHADOW);
+        super::select::plan_opaque(
+            table,
+            &self.shadow_order,
+            &mut self.shadow_heads,
+            &mut self.shadow_plan,
+        );
         if let Some(args) = &mut self.indirect {
             args.shadow
                 .write_bytes(device, queue, bytemuck::cast_slice(&self.shadow_plan.cmds));
@@ -216,7 +185,7 @@ impl super::VoxelRenderer {
         pass.set_pipeline(pipeline);
         pass.set_bind_group(0, &self.groups[0], &[]);
         pass.set_bind_group(1, &self.groups[1], &[]);
-        pass.set_bind_group(2, &self.shadow_origin_group, &[]);
+        pass.set_bind_group(2, &self.groups[2], &[]);
         super::batch::record_plan(
             &mut pass,
             &self.arena,

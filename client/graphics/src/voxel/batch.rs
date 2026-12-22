@@ -1,4 +1,7 @@
-//! 体素按页合批规划：排序、连续页合并与多重间接绘制命令生成。
+//! 体素按页合批规划：批计划、间接绘制命令与录制，以及绘制顺序的参照实现。
+//!
+//! 每帧实际走的是 `select`（只排一次、按页分桶、可跨帧沿用）。这里的 `sort_opaque`、
+//! `sort_translucent`、`build_batch_plan` 用最直接的写法定义顺序，供测试与基准核对。
 
 /// 与 `wgpu::util::DrawIndexedIndirectArgs` 对齐的 20 字节间接索引绘制命令。
 #[repr(C)]
@@ -62,6 +65,19 @@ impl BatchPlan {
         self.runs.clear();
     }
 
+    /// 在末尾追加一条命令；与上一条同页就并入同一区间。
+    pub fn push(&mut self, page: u32, cmd: DrawIndexedIndirectArgs) {
+        self.cmds.push(cmd);
+        match self.runs.last_mut() {
+            Some(last) if last.page == page => last.cmd_count += 1,
+            _ => self.runs.push(PageRun {
+                page,
+                first_cmd: (self.cmds.len() - 1) as u32,
+                cmd_count: 1,
+            }),
+        }
+    }
+
     /// 计算该计划在给定 MDI 开关下的 Draw Call 提交次数。
     pub fn draw_calls(&self, mdi: bool) -> usize {
         if mdi {
@@ -96,21 +112,14 @@ pub fn build_batch_plan(sorted: &[DrawEntry], out: &mut BatchPlan) {
     out.clear();
     out.cmds.reserve(sorted.len());
     for e in sorted {
-        out.cmds.push(DrawIndexedIndirectArgs {
+        let cmd = DrawIndexedIndirectArgs {
             index_count: e.index_count,
             instance_count: 1,
             first_index: e.first_index,
             base_vertex: e.base_vertex as i32,
             first_instance: e.slot,
-        });
-        match out.runs.last_mut() {
-            Some(last) if last.page == e.page => last.cmd_count += 1,
-            _ => out.runs.push(PageRun {
-                page: e.page,
-                first_cmd: (out.cmds.len() - 1) as u32,
-                cmd_count: 1,
-            }),
-        }
+        };
+        out.push(e.page, cmd);
     }
 }
 

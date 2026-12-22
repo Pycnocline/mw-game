@@ -4,7 +4,7 @@ use super::pack::ShaderPack;
 use super::pipeline_set::{Layouts, PipelineSet};
 use super::shadow::{self, Shadow};
 use super::textures::{TileArray, TileSet};
-use super::{Globals, INITIAL_DRAWN_CAP, MAX_SHADOW, ORIGIN_BYTES};
+use super::{Globals, INITIAL_DRAWN_CAP, ORIGIN_BYTES};
 use crate::pipeline::Output;
 use wgpu::*;
 
@@ -14,8 +14,6 @@ pub(super) struct Built {
     pub globals: Buffer,
     pub origins: Buffer,
     pub origin_layout: BindGroupLayout,
-    pub shadow_origins: Buffer,
-    pub shadow_origin_group: BindGroup,
     pub dynamic_origin_group: BindGroup,
     pub groups: [BindGroup; 3],
     pub shadow: Option<Shadow>,
@@ -78,14 +76,6 @@ pub(super) fn build(
         usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
         mapped_at_creation: false,
     });
-    let shadow_origins = device.create_buffer(&BufferDescriptor {
-        label: Some("shadow chunk origins"),
-        size: ORIGIN_BYTES * MAX_SHADOW as u64,
-        usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
-        mapped_at_creation: false,
-    });
-    let shadow_origin_group =
-        super::gpu_buf::origin_bind_group(device, &origin_layout, &shadow_origins);
     let dynamic_origin = device.create_buffer(&BufferDescriptor {
         label: Some("dynamic zero origin"),
         size: ORIGIN_BYTES,
@@ -146,8 +136,6 @@ pub(super) fn build(
         globals,
         origins,
         origin_layout,
-        shadow_origins,
-        shadow_origin_group,
         dynamic_origin_group,
         groups,
         shadow,

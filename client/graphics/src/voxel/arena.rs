@@ -20,7 +20,7 @@ pub struct Slice {
     pub base_vertex: u32,
     pub first_index: u32,
     pub index_count: u32,
-    vertex_count: u32,
+    pub vertex_count: u32,
 }
 
 struct Page {
