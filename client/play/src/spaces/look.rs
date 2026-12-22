@@ -7,7 +7,7 @@ use mw_ring::RingShape;
 use mw_scene::voxel::{RingBend, SpaceId};
 use mw_space_mesh::RingMesher;
 use mw_space_store::{Change, SpaceKey};
-use mw_world::{BlockId, BlockRegistry, Registry};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Light, Registry};
 use std::collections::BTreeMap;
 use std::sync::mpsc::{sync_channel, Receiver, TryRecvError};
 use std::sync::Arc;
@@ -61,7 +61,7 @@ impl Looks {
 }
 
 /// 在后台抄下方块、算光照。
-fn begin(cells: Vec<(mw_world::BlockPos, BlockId)>, registry: Arc<Registry>) -> Progress {
+fn begin(cells: Vec<(BlockPos, BlockId)>, registry: Arc<Registry>) -> Progress {
     let Some(hull) = HULL.iter().find_map(|name| registry.lookup(name)) else {
         eprintln!("缺少方块 {}，大环画不出来", HULL.join(" 或 "));
         return Progress::Failed;
@@ -84,7 +84,27 @@ fn begin(cells: Vec<(mw_world::BlockPos, BlockId)>, registry: Arc<Registry>) -> 
     }
 }
 
+/// 离环面这么近的人才用环上的光，格。
+const NEAR: f64 = 8.0;
+
 impl SpaceHost {
+    /// 主世界的一点若贴着某座环的表面，那里有多亮。环的方块不在主世界里，主世界的光照不知道它。
+    pub(crate) fn ring_light(&self, at: glam::Vec3) -> Option<Light> {
+        let at = at.as_dvec3().to_array();
+        self.looks.0.iter().find_map(|(&key, look)| {
+            let Progress::Ready(mesher) = &look.progress else {
+                return None;
+            };
+            let on = self.placed(key)?.point_in(at);
+            if !(0.0..NEAR).contains(&on[1]) {
+                return None;
+            }
+            let [x, y, z] = on.map(|v| v.floor() as i32);
+            let cell = self.spaces.get(key)?.normalize(BlockPos::new(x, y, z));
+            Some(mesher.light(cell))
+        })
+    }
+
     /// 各座大环这一帧的样子。`slot` 把贴图编号换成驻留槽位。
     pub(super) fn paint_rings(&mut self, slot: &dyn Fn(u32) -> u16, out: &mut SpaceDraws) {
         let Some(registry) = self.registry.clone() else {

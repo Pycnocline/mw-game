@@ -51,14 +51,12 @@ impl VoxelGame {
             let key = format!("base:player_{}_{}", style.key(), TILE_NAMES[i]);
             self.icon_slot(&key)
         });
-        let at = (person.feet + person.turn * glam::Vec3::Y * 1.2)
-            .floor()
-            .as_ivec3();
-        let light = self
-            .dim
-            .streamer
-            .world()
-            .light_or_sky(BlockPos::new(at.x, at.y, at.z), self.registry());
+        let chest = person.feet + person.turn * glam::Vec3::Y * 1.2;
+        let light = self.dim.spaces.ring_light(chest).unwrap_or_else(|| {
+            let at = chest.floor().as_ivec3();
+            let world = self.dim.streamer.world();
+            world.light_or_sky(BlockPos::new(at.x, at.y, at.z), self.registry())
+        });
         FigureDraw {
             person,
             pose,

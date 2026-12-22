@@ -1,7 +1,8 @@
-//! 第三人称：跟着大环转一整圈，自己的身体始终脚踩环面、头朝环心，镜头不钻进环里。
+//! 第三人称：跟着大环转一整圈，自己的身体始终脚踩环面、头朝环心，镜头不钻进环里；人和手按环上的灯受光。
 use glam::{Vec2, Vec3};
 use mw_play::{RingPlan, VoxelGame};
 use mw_player::{FrameInput, ViewMode};
+use mw_scene::voxel::figure::{Pose, Style};
 use mw_stream::StreamConfig;
 use mw_world::BlockRegistry;
 
@@ -82,4 +83,51 @@ fn the_body_stands_on_the_ring_all_the_way_round() {
     }
     assert!(on > 1900, "站在环上 {on} 帧");
     assert!(lowest < CENTER.y - 69.0 && highest > CENTER.y + 69.0);
+}
+
+/// 环上的灯不在主世界里，站在上面的人仍要被照亮，离开以后就不再受它影响。
+#[test]
+fn lamps_on_the_ring_light_whoever_stands_there() {
+    let cfg = StreamConfig {
+        radius_h: 2,
+        radius_v: 1,
+        threads: 2,
+        ..StreamConfig::default()
+    };
+    let mut game = VoxelGame::open(None, 2026, cfg).unwrap();
+    let block = |n: &str| game.registry().lookup(n).unwrap();
+    let (lamp, rock) = (block("base:lantern"), block("base:stone"));
+    assert!(game.registry().emission(lamp) > 10);
+    let plan = RingPlan {
+        center: CENTER.as_dvec3().to_array(),
+        heading: 0.0,
+        lap_seconds: 120.0,
+        skin: [lamp, rock, rock],
+    };
+    game.spawn_ring(&plan).unwrap();
+    game.player_mut().teleport(Vec3::new(0.5, 464.0, 0.5));
+    let lit = |g: &VoxelGame| {
+        let me = g.figure_draw(g.own_person(false), Pose::default(), Style::Smith);
+        let head = me.person.feet + me.person.turn * Vec3::Y * 1.6;
+        (me.block_light, g.hand_light_at(head)[1])
+    };
+    // 环的光照在后台算，等它好。
+    let mut body = (0, 0.0);
+    let start = std::time::Instant::now();
+    while start.elapsed().as_secs() < 60 {
+        game.frame(&FrameInput::default(), DT);
+        let eye = game.player().camera().eye;
+        game.space_draws(eye, 200.0);
+        body = lit(&game);
+        if game.on_space().is_some() && body.0 > 0 {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+    assert!(game.on_space().is_some(), "没有站上环");
+    assert!(body.0 > 150 && body.1 > 0.6, "环上的灯没照到人：{body:?}");
+
+    game.player_mut().teleport(CENTER);
+    game.frame(&FrameInput::default(), DT);
+    assert_eq!(lit(&game), (0, 0.0), "离环几十格还被它照着");
 }

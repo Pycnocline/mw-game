@@ -11,10 +11,11 @@ const STEP: f32 = 0.4;
 impl VoxelGame {
     /// `eye` 处的天光和方块光，0..1；区块还没照好时当作露天。
     pub fn hand_light_at(&self, eye: Vec3) -> [f32; 2] {
-        let cell = eye.floor().as_ivec3();
-        self.light_at(cell).map_or([1., 0.], |l| {
-            [f32::from(l.sky) / 15., f32::from(l.block) / 15.]
-        })
+        let on_ring = self.dim.spaces.ring_light(eye).map(|l| [l.sky, l.block]);
+        let in_world = || self.light_at(eye.floor().as_ivec3());
+        on_ring
+            .or_else(|| in_world().map(|l| [l.sky, l.block]))
+            .map_or([1., 0.], |l| l.map(|v| f32::from(v) / 15.))
     }
 
     /// 从 `eye` 朝 `sun` 看过去有没有整格的不透光方块：没有返回 1。

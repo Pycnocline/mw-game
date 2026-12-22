@@ -4,7 +4,7 @@ use crate::mirror::Mirror;
 use mw_ring::RingShape;
 use mw_scene::voxel::ChunkMesh;
 use mw_space_store::Change;
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Light};
 use std::collections::BTreeSet;
 
 /// 各档几格并成一格，见 [`RingMesher::step`]。
@@ -79,6 +79,12 @@ impl RingMesher {
     /// 渲染器撤下了这座环，例如换了维度。下一次 [`RingMesher::step`] 会给出全部网格，不重算。
     pub fn resend(&mut self) {
         self.resend = true;
+    }
+
+    /// 环上一格有多亮，与画出来的环面同一份光照。坐标须已归到一圈以内。
+    #[must_use]
+    pub fn light(&self, at: BlockPos) -> Light {
+        self.mirror.world.light(at)
     }
 
     /// 正在画的这一档还有多少个平地区块等着重建。
