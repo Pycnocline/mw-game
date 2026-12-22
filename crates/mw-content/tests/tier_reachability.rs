@@ -193,3 +193,31 @@ fn early_machines_use_linkages_instead_of_relays() {
         }
     }
 }
+
+/// 机器壳用自己时代的金属：早的不能要后面的料，晚的不能还用铁。
+#[test]
+fn shells_are_built_from_the_metal_of_their_era() {
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let plate = |out: &str| -> String {
+        let r = recipes.get(&format!("shardm_shell_{out}")).unwrap();
+        r.ingredients()
+            .iter()
+            .map(|s| items.get(s.item).key.clone())
+            .find(|k| k.contains("plate"))
+            .unwrap()
+    };
+    for (k, want) in [
+        ("smelter_controller_t3", "iron_plate"),
+        ("electrolyzer_t3", "iron_plate"),
+        ("transformer_t3", "iron_plate"),
+        ("centrifuge_t2", "plate_aluminum"),
+        ("gas_generator_t1", "plate_aluminum"),
+        ("electrolyzer_t4", "plate_aluminum"),
+        ("fission_core_controller_t3", "plate_titanium"),
+        ("culture_controller_t2", "plate_titanium"),
+        ("chem_controller_t5", "plate_titanium"),
+        ("wafer_stepper_t5", "plate_titanium"),
+    ] {
+        assert_eq!(plate(k), want, "{k}");
+    }
+}
