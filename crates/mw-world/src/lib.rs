@@ -37,6 +37,7 @@ pub mod loader;
 pub mod lod;
 mod lod_light;
 mod lod_liquid;
+mod lod_surface;
 mod lod_trunk;
 pub mod lod_view;
 mod look;

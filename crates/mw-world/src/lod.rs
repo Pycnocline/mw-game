@@ -27,8 +27,7 @@ struct Votes {
 const CROWN_PILLAR: i32 = 2; // 树冠下面最多补几格柱子
 const MAX: usize = CHUNK_SIZE as usize; // 粗格最多每边 16 个（step=1）
 
-/// 一格的面信息、是否半透明（决定输出到哪一组），以及顶面要下沉的方块数。
-/// 液面不一定落在粗格的上沿，下沉量让粗网格的水面与细网格同高，侧面的上沿也跟着降。
+/// 一格的面信息、是否半透明，以及顶面要下沉的方块数（让粗网格的水面与细网格同高）。
 type Cell = Option<(FaceInfo, bool, u8)>;
 
 /// 粗网格生成器。`step` 必须是能整除区块边长的 2 的幂（2、4、8）；1 等价于不合并。
@@ -255,7 +254,8 @@ impl LodMesher {
             0
         };
         let mut info = face_info(world, registry, id, cell, face, self.step);
-        info.texture = face_texture(registry, id, face, || {
+        let seen = crate::lod_surface::shown(self.step, world, registry, cell, face, id);
+        info.texture = face_texture(registry, seen, face, || {
             self.cell_block(world, registry, cache, [nb[0], nb[1] - 1, nb[2]])
         });
         Some((info, translucent, drop))
