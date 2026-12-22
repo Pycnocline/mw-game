@@ -1,9 +1,9 @@
 // 各档共用的方块着色：直射光、天光、灯火暖光、水面和雾。
-// 每档自己的文件提供四个函数，档位之间只差在这里：
+// 每档自己的文件提供三个函数，档位之间只差在这里：
 //   sunlit(s)                      太阳照到多少，s 是阴影图坐标
 //   cloud_layer(at, dir, back)     沿视线叠上云
 //   mirrored_clouds(at, dir, back) 水面里看到的云，可以更省
-//   shafts(world, frag)            空气里的光柱亮度
+// 空气里的光柱不在这里算，见 ../../shafts.wgsl。
 @group(1) @binding(0) var tiles: texture_2d_array<f32>;
 @group(1) @binding(1) var tile_sampler: sampler;
 // 每次绘制一个区块原点，用首实例编号取。
@@ -117,11 +117,6 @@ fn haze(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
     return mix(c, sky_glow(to / max(d, 1e-3)), amount);
 }
 
-// 光柱的颜色：白天淡金，晨昏偏橙。
-fn shaft_colour() -> vec3<f32> {
-    return mix(vec3(1., 0.9, 0.7), vec3(1., 0.62, 0.34), g.zenith.w);
-}
-
 // 阴影图边缘淡出成全亮，不留一道线。
 fn shadow_edge(s: vec3<f32>) -> f32 {
     return smoothstep(0.85, 1., max(abs(s.x - 0.5), abs(s.y - 0.5)) * 2.);
@@ -130,12 +125,7 @@ fn shadow_edge(s: vec3<f32>) -> f32 {
 @fragment fn opaque(i: Out) -> @location(0) vec4<f32> {
     let tex = textureSampleBias(tiles, tile_sampler, i.uv, i.tile, g.range.w);
     if tex.a < 0.5 { discard; }
-    // 光柱加在雾之前：远处已经融进天空的地形不会再被提亮，剪出一道白边。
-    let to = i.world - g.eye_time.xyz;
-    var c = tone(shade(i, tex));
-    // 完全在雾里的地形只剩天空的颜色，不用算光柱。
-    if dot(to, to) < g.range.y * g.range.y { c += shaft_colour() * shafts(i.world, i.clip.xy); }
-    return encode(haze(c, to));
+    return encode(haze(tone(shade(i, tex)), i.world - g.eye_time.xyz));
 }
 
 @fragment fn translucent(i: Out) -> @location(0) vec4<f32> {
@@ -167,6 +157,6 @@ fn shadow_edge(s: vec3<f32>) -> f32 {
         alpha = mix(max(alpha, 0.72), 1., mirror);
     }
     let f = smoothstep(g.range.x, g.range.y, length(to));
-    c = haze(c + shaft_colour() * shafts(i.world, i.clip.xy), to);
+    c = haze(c, to);
     return vec4(encode(c).rgb, alpha * (1. - f * 0.6));
 }

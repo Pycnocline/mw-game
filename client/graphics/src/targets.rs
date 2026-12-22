@@ -89,11 +89,6 @@ impl Targets {
     ) -> Self {
         let render = scaled(display, scale);
         let single = |format| Output { format, samples: 1 };
-        let depth_use = if output.samples == 1 && temporal {
-            TextureUsages::TEXTURE_BINDING
-        } else {
-            TextureUsages::empty()
-        };
         let depth = Output {
             format: DEPTH,
             samples: output.samples,
@@ -111,7 +106,8 @@ impl Targets {
                 )
                 .create_view(&Default::default())
             }),
-            depth: Image::with(device, "scene depth", render, depth, depth_use),
+            // 超分的运动通道和高档光柱都要读深度；读不读由通道的 StoreOp 决定。
+            depth: Image::new(device, "scene depth", render, depth),
             scene: (temporal || render != display)
                 .then(|| Image::new(device, "scene", render, single(output.format))),
             temporal: temporal.then(|| TemporalImages {

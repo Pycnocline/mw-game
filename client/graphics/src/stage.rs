@@ -201,6 +201,14 @@ impl Stage {
         }
     }
 
+    /// 本帧场景颜色的格式和采样数。
+    pub fn output(&self) -> Output {
+        match self.targets.temporal {
+            Some(_) => TEMPORAL,
+            None => self.output,
+        }
+    }
+
     /// 本帧场景用的管线。
     pub fn passes(&self) -> &PassSet {
         match &self.temporal {

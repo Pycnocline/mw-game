@@ -4,7 +4,7 @@ use glam::Vec3;
 use mw_graphics::voxel::effects::Effects;
 use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::voxel::textures::TileSet;
-use mw_graphics::Renderer;
+use mw_graphics::{Quality, Renderer};
 use mw_scene::scene::Frame;
 use mw_scene::voxel::vertex::{flags, ChunkVertex};
 use mw_scene::voxel::{ChunkMesh, MeshPart};
@@ -45,7 +45,12 @@ fn scene() -> ChunkMesh {
 }
 
 fn open(pack: &ShaderPack) -> Option<Renderer> {
-    let mut r = Renderer::offscreen([240, 160], false).ok()?;
+    open_as(pack, false)
+}
+
+/// `compat` 为真时不用多重采样，场景深度是另一种贴图。
+fn open_as(pack: &ShaderPack, compat: bool) -> Option<Renderer> {
+    let mut r = Renderer::offscreen([240, 160], compat).ok()?;
     r.enable_voxels(&TileSet::placeholder(4), pack)
         .expect("着色器包");
     let (v, device) = r.voxels().expect("区块");
@@ -105,6 +110,41 @@ fn check_switches(r: &mut Renderer, tier: Tier) {
         let changes = effect != Effects::SHAFTS || tier == Tier::High;
         assert_eq!(with != without, changes, "{tier:?} 关掉{name}");
         assert!(with == shot(r, Effects::ALL, time, look), "{name}重开");
+    }
+}
+
+#[test]
+fn shafts_follow_every_sample_count_and_quality() {
+    let down = Vec3::new(0., -0.7, 0.8);
+    for compat in [false, true] {
+        let Some(mut r) = open_as(&ShaderPack::builtin_high(), compat) else {
+            return;
+        };
+        for (scale, temporal) in [(1., false), (0.67, false), (0.67, true), (1., true)] {
+            r.set_quality(Quality {
+                scale,
+                temporal,
+                sharpness: 0.3,
+            });
+            // 超分要多帧累积，每次从同样多的历史帧之后比较。
+            let mut settled = |effects| {
+                r.set_quality(Quality {
+                    scale,
+                    temporal: false,
+                    sharpness: 0.3,
+                });
+                shot(&mut r, effects, 0.32, down);
+                r.set_quality(Quality {
+                    scale,
+                    temporal,
+                    sharpness: 0.3,
+                });
+                shot(&mut r, effects, 0.32, down)
+            };
+            let with = settled(Effects::ALL);
+            let without = settled(Effects::ALL.without(Effects::SHAFTS));
+            assert!(with != without, "compat {compat} {scale} {temporal}");
+        }
     }
 }
 

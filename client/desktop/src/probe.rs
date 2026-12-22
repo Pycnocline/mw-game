@@ -59,11 +59,12 @@ pub fn timed<T>(name: &'static str, f: impl FnOnce() -> T) -> T {
     }
 }
 
-const PART_GAUGES: [&str; 4] = [
+const PART_GAUGES: [&str; 5] = [
     "gpu.shadow_ms",
     "gpu.opaque_ms",
     "gpu.sky_ms",
     "gpu.translucent_ms",
+    "gpu.shafts_ms",
 ];
 
 pub fn gauges(chunks: usize, meshes: usize, gpu: &Renderer) {
@@ -72,7 +73,13 @@ pub fn gauges(chunks: usize, meshes: usize, gpu: &Renderer) {
             d.hub.gauge("gpu.frame_ms", f64::from(ms));
         }
         if let Some(parts) = gpu.gpu_parts() {
-            let values = [parts.shadow, parts.opaque, parts.sky, parts.translucent];
+            let values = [
+                parts.shadow,
+                parts.opaque,
+                parts.sky,
+                parts.translucent,
+                parts.shafts,
+            ];
             for (name, ms) in PART_GAUGES.iter().zip(values) {
                 d.hub.gauge(name, f64::from(ms));
             }
@@ -213,8 +220,8 @@ pub struct PanelData {
     pub spans: Vec<SpanRow>,
     pub threads: Vec<ThreadCpu>,
     pub gpu_ms: Option<f64>,
-    /// 阴影、不透明、天空、半透明的显卡耗时，毫秒。
-    pub gpu_parts: Option<[f64; 4]>,
+    /// 阴影、不透明、天空、半透明、光柱的显卡耗时，毫秒。
+    pub gpu_parts: Option<[f64; 5]>,
     pub hardware: Vec<String>,
 }
 

@@ -625,7 +625,7 @@ desk.hud.dbg_explored = 地图已探索 {n} 列
 desk.probe.off = 探针未开启：用 --probe 启动，或在设置里打开“开发者探针”
 desk.probe.head = {fps} FPS · 1%低 {low} · p50 {p50} p99 {p99} 最大 {max} 毫秒
 desk.probe.gpu = GPU {ms} 毫秒（CPU 分段见下）
-desk.probe.gpu_parts = 阴影 {shadow} · 不透明 {opaque} · 天空 {sky} · 半透明 {translucent}
+desk.probe.gpu_parts = 阴影 {shadow} · 不透明 {opaque} · 天空 {sky} · 半透明 {translucent} · 光柱 {shafts}
 desk.probe.span = {name} {avg} 毫秒 {share}%  最大 {max}
 desk.probe.thread = 线程 {name} {cpu}%
 # --- overlay/vitals_draw.rs ---

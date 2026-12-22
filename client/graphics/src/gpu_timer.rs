@@ -1,5 +1,5 @@
 //! GPU 帧耗时：在命令缓冲头尾各写一个时间戳，三份回读缓冲轮换，不阻塞主线程。
-//! 显卡支持在通道内写时间戳时，另在阴影、不透明、天空、半透明之后各写一个。
+//! 显卡支持在通道内写时间戳时，另在阴影、不透明、天空、半透明、光柱之后各写一个。
 //! 结果晚两三帧可用。显卡或驱动不支持时 [`GpuTimer::new`] 返回 `None`。
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -7,7 +7,7 @@ use std::sync::Arc;
 use wgpu::*;
 
 const SLOTS: usize = 3;
-const STAMPS: u32 = 6;
+const STAMPS: u32 = 7;
 const BYTES: u64 = STAMPS as u64 * 8;
 
 /// 分段时间戳的编号。0 是帧头，1 是帧尾。调用方要按顺序全部写到。
@@ -15,6 +15,7 @@ pub const SHADOW_END: u32 = 2;
 pub const OPAQUE_END: u32 = 3;
 pub const SKY_END: u32 = 4;
 pub const TRANSLUCENT_END: u32 = 5;
+pub const SHAFTS_END: u32 = 6;
 
 /// 一帧里各通道的显卡耗时（毫秒）。
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -27,6 +28,8 @@ pub struct GpuParts {
     pub sky: f32,
     /// 水等半透明区块。
     pub translucent: f32,
+    /// 高档的半分辨率光柱。
+    pub shafts: f32,
 }
 
 pub const FEATURES: Features =
@@ -153,6 +156,7 @@ impl GpuTimer {
                 opaque: ms(SHADOW_END as usize, OPAQUE_END as usize),
                 sky: ms(OPAQUE_END as usize, SKY_END as usize),
                 translucent: ms(SKY_END as usize, TRANSLUCENT_END as usize),
+                shafts: ms(TRANSLUCENT_END as usize, SHAFTS_END as usize),
             });
             drop(view);
             self.read[slot].unmap();

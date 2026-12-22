@@ -625,7 +625,7 @@ desk.hud.dbg_explored = Map explored {n} columns
 desk.probe.off = Probe is off: start with --probe, or enable "Developer probe" in Settings
 desk.probe.head = {fps} FPS · 1% low {low} · p50 {p50} p99 {p99} max {max} ms
 desk.probe.gpu = GPU {ms} ms (CPU spans below)
-desk.probe.gpu_parts = shadow {shadow} · opaque {opaque} · sky {sky} · translucent {translucent}
+desk.probe.gpu_parts = shadow {shadow} · opaque {opaque} · sky {sky} · translucent {translucent} · shafts {shafts}
 desk.probe.span = {name} {avg} ms {share}%  max {max}
 desk.probe.thread = Thread {name} {cpu}%
 # --- overlay/vitals_draw.rs ---

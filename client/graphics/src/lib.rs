@@ -14,6 +14,7 @@ mod motion;
 mod pipeline;
 pub mod players;
 mod scene;
+mod shafts;
 mod stage;
 mod targets;
 mod upscale;
@@ -38,6 +39,7 @@ pub struct Renderer {
     screen: Screen,
     pipelines: Passes,
     stage: stage::Stage,
+    shafts: shafts::Shafts,
     mesh: Buffer,
     revision: Option<u64>,
     landscape: Batch,
@@ -79,6 +81,7 @@ impl Renderer {
         let pipelines = Passes::new(device);
         let stage = stage::Stage::new(device, screen.size, screen.output(), &pipelines.layouts);
         let mesh = cube_mesh(device);
+        let shafts = shafts::Shafts::new(device);
         let hud = egui_wgpu::Renderer::new(device, screen.format, Default::default());
         if let Some(err) = pollster::block_on(validation.pop()) {
             return Err(err.to_string());
@@ -88,6 +91,7 @@ impl Renderer {
             screen,
             pipelines,
             stage,
+            shafts,
             mesh,
             hud,
             hud_cache: Default::default(),

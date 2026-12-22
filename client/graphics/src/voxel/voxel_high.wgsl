@@ -1,5 +1,6 @@
 // High tier: the shared sky and surface lighting (see `shaders/`), with filtered
-// shadow edges, soft clouds and light shafts. Only what differs lives here.
+// shadow edges and soft clouds. Only what differs lives here. Light shafts are a
+// separate half-resolution pass, see ../shafts.wgsl.
 
 fn sunlit(s: vec3<f32>) -> f32 {
     if g.shadow.x < 0.5 { return 1.; }
@@ -74,30 +75,4 @@ fn cloud_layer(at: vec3<f32>, dir: vec3<f32>, back: vec3<f32>) -> vec3<f32> {
 // Ripples hide fine detail, so the reflection gets by with fewer octaves.
 fn mirrored_clouds(at: vec3<f32>, dir: vec3<f32>, back: vec3<f32>) -> vec3<f32> {
     return soft_clouds(dir, back, 3);
-}
-
-// One comparison at a world position. For the shafts, which average many points.
-fn air_sunlit(p: vec3<f32>) -> f32 {
-    let l = g.light_vp * vec4(p, 1.);
-    let uv = vec2(l.x * 0.5 + 0.5, 0.5 - l.y * 0.5);
-    if any(uv < vec2(0.)) || any(uv > vec2(1.)) || l.z > 1. { return 1.; }
-    return textureSampleCompareLevel(shadow_map, shadow_cmp, uv, max(l.z - 0.002, 0.));
-}
-
-// Light shafts: march from the eye to the fragment and count sunlit samples.
-fn shafts(world: vec3<f32>, frag: vec2<f32>) -> f32 {
-    if g.shadow.x < 0.5 || !on(FX_SHAFTS) { return 0.; }
-    let eye = g.eye_time.xyz;
-    let to = world - eye;
-    let len = min(length(to), g.shadow.z * 0.9);
-    let dir = normalize(to);
-    let steps = 14;
-    let step = len / f32(steps);
-    var acc = 0.;
-    for (var k = 0; k < steps; k++) {
-        let s = (f32(k) + hash(vec2<i32>(frag) + vec2(k))) * step;
-        acc += air_sunlit(eye + dir * s);
-    }
-    let phase = 0.35 + 0.65 * pow(max(dot(dir, g.sun.xyz), 0.), 4.);
-    return acc * step * 0.011 * phase * g.sun.w;
 }

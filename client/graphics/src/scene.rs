@@ -2,18 +2,18 @@
 //!
 //! 1. 阴影图；
 //! 2. 主通道：方块、不透明区块、天空、半透明区块，写进 [`crate::targets::Targets`]；
-//! 3. 绘制分辨率上的后处理（光柱、雾、反射这类要读深度的放这里）；
+//! 3. 绘制分辨率上的后处理：高档的光柱（雾、反射这类要读深度的也放这里）；
 //! 4. 走时域超分时：运动信息，然后放大；
 //! 5. 窗口分辨率上的后处理（泛光、曝光、色调映射放这里）；
 //! 6. 铺到窗口。界面由调用方随后叠加，始终是原生分辨率。
 //!
-//! 3 和 5 目前是空的，插入位置见 [`Renderer::scene`]。没有缩放和超分时，
+//! 5 目前是空的，插入位置见 [`Renderer::scene`]。没有缩放和超分时，
 //! 场景直接画到窗口，没有中间画面；要加后处理的档位须先放宽
 //! [`crate::targets::Targets::new`] 里建 `scene` 的条件。
 use crate::geometry::Camera;
 use crate::gpu_timer;
 use crate::motion::Movers;
-use crate::pipeline::depth_attachment;
+use crate::pipeline::{depth_attachment, Output};
 use crate::stage::Recipe;
 use crate::upscale::Inputs;
 use crate::view::{Lens, Step, View, NEAR};
@@ -148,6 +148,7 @@ impl Renderer {
         if let Some(t) = timer {
             t.mark(encoder, gpu_timer::SHADOW_END);
         }
+        let shafts = voxels.and_then(|v| v.shaft_source());
         let single = images.scene.as_ref().map_or(target, |i| &i.view);
         let keep = |kept: bool| {
             if kept {
@@ -167,8 +168,11 @@ impl Renderer {
                     store: keep(images.color.is_none()),
                 },
             })],
-            // 运动通道要读深度。
-            depth_stencil_attachment: depth_attachment(&images.depth.view, keep(wide)),
+            // 运动通道和光柱要读深度，其余时候不写回显存。
+            depth_stencil_attachment: depth_attachment(
+                &images.depth.view,
+                keep(wide || shafts.is_some()),
+            ),
             ..Default::default()
         });
         // 区块渲染器自己在不透明之后画天空。
@@ -191,6 +195,22 @@ impl Renderer {
                     t.mark_empty_pass(&mut pass);
                 }
             }
+        }
+        drop(pass);
+        if let Some(source) = shafts {
+            let at = crate::shafts::Frame {
+                depth: &images.depth.view,
+                color: single,
+                output: Output {
+                    samples: images.depth.texture.sample_count(),
+                    ..self.stage.output()
+                },
+                size: images.render,
+            };
+            self.shafts.record(&s.device, encoder, source, at);
+        }
+        if let Some(t) = timer {
+            t.mark(encoder, gpu_timer::SHAFTS_END);
         }
     }
 
