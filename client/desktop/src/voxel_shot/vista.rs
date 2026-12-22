@@ -103,6 +103,7 @@ pub fn shoot(
     let size = size()?;
     let mut gpu = Renderer::offscreen(size, compat)?;
     gpu.set_glow(std::env::var_os("MW_GLOW").is_some())?;
+    gpu.set_depth_blur(std::env::var_os("MW_BLUR").is_some());
     let cfg = StreamConfig {
         radius_h: at.chunks.0,
         radius_v: at.chunks.1,

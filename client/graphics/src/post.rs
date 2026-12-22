@@ -5,6 +5,7 @@ use crate::pipeline::Output;
 use crate::targets::{self, WIDE};
 use wgpu::*;
 
+pub(crate) mod blur;
 mod parts;
 pub(crate) use parts::fill;
 use parts::layout;
@@ -64,6 +65,8 @@ pub struct Post {
     blank: TextureView,
     glow: Option<Glow>,
     adapted: bool,
+    /// 景深，打开时才建。
+    pub(crate) blur: Option<blur::Blur>,
 }
 
 impl Post {
@@ -151,6 +154,7 @@ impl Post {
             blank: one("blank", WIDE).create_view(&Default::default()),
             glow: None,
             adapted: false,
+            blur: None,
             layout,
         }
     }
@@ -163,6 +167,9 @@ impl Post {
     /// 下一帧直接跳到新曝光，不慢慢适应。换世界、传送之后用。
     pub fn reset(&mut self) {
         self.adapted = false;
+        if let Some(b) = &mut self.blur {
+            b.reset();
+        }
     }
 
     /// 处理线性颜色的 `from`，写到窗口贴图 `to`。`size` 是 `to` 的尺寸。

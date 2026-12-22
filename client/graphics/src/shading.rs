@@ -64,4 +64,9 @@ impl Renderer {
         self.glow = on;
         Ok(())
     }
+
+    /// 最高档的景深：离画面中间的东西越远越虚。默认关，其他档位不受影响。
+    pub fn set_depth_blur(&mut self, on: bool) {
+        self.depth_blur = on;
+    }
 }

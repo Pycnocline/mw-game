@@ -71,6 +71,7 @@ fn the_trial_covers_what_the_top_tier_really_takes() {
         assert_eq!(used(&r), Some(before), "试占的要全部还掉");
         r.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin_top())
             .expect("着色器包");
+        r.set_depth_blur(true);
         pond(&mut r);
         r.set_quality(Quality {
             temporal: true,

@@ -65,6 +65,8 @@ pub struct Renderer {
     voxel: Option<voxel::VoxelRenderer>,
     /// 高档写线性亮度并走后处理。
     glow: bool,
+    /// 最高档的景深。
+    depth_blur: bool,
     /// 装上后主通道分两遍画不透明区块。
     culler: Option<Box<dyn voxel::cull::ChunkCuller>>,
     /// 场景画完后叠加的附加通道。
@@ -123,6 +125,7 @@ impl Renderer {
             hud_cache: Default::default(),
             voxel: None,
             glow: false,
+            depth_blur: false,
             culler: None,
             effects: Vec::new(),
             generation: None,

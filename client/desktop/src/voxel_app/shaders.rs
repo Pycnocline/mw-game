@@ -192,6 +192,7 @@ impl Play {
             self.vui.ui.ui.settings.glow = false;
             self.set_notice(mw_ui::i18n::tr("desk.glow.failed"));
         }
+        self.gpu.set_depth_blur(self.vui.ui.ui.settings.depth_blur);
         // 按实际启用的档位算，启动参数指定的也算在内。
         let tier = self.gpu.voxels().map_or(Tier::Baseline, |(v, _)| v.tier());
         let size = self.window.inner_size().into();

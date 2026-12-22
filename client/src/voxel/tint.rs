@@ -6,10 +6,11 @@ pub(super) fn luma(c: Vec3) -> f32 {
 }
 
 /// 色调曲线会冲淡颜色，要先补浓。太阳贴着地平线时补得最多，晚霞才够金够红。
-pub(super) fn richness(height: f32) -> f32 {
+/// 空气里的 `dust` 多时少补：蓝光留着，太阳周围才是灰红，不是亮黄。
+pub(super) fn richness(height: f32, dust: f32) -> f32 {
     let t = 1. - ((height - 0.05) / 0.45).clamp(0., 1.);
     let up = ((height + 0.2) / 0.2).clamp(0., 1.);
-    1.22 + 0.5 * t * t * up
+    1.22 + (0.5 - 0.62 * dust) * t * t * up
 }
 
 /// 太阳只剩几度高时，低空的尘埃把黄绿光也滤掉，天边由金转红，蓝天偏紫。

@@ -443,6 +443,7 @@ settings.field.block_pack = Resource Pack (Next World)
 settings.field.bushy_leaves = Bushy Leaves
 settings.field.ground_cover = Ground Cover
 settings.field.glow = Glow & Auto Exposure (High)
+settings.field.depth_blur = Depth of Field (Top)
 settings.field.render_scale = Render Scale (lower = faster)
 settings.field.upscale = Upscaling (sharper)
 settings.field.upscale_method = Upscaler

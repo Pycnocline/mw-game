@@ -1,5 +1,6 @@
 //! 主通道之后的两步：时域超分，以及把画面写到窗口。
 use crate::motion::Movers;
+use crate::post::blur::{Blur, Detail, Shot};
 use crate::post::Look;
 use crate::upscale::Inputs;
 use crate::view::{Lens, Step, NEAR};
@@ -15,7 +16,7 @@ impl Renderer {
         encoder: &mut CommandEncoder,
         target: &TextureView,
         (upscaled, wide): (bool, bool),
-        delta_ms: f32,
+        (delta_ms, far): (f32, f32),
     ) {
         let stage = &mut self.stage;
         let t = &stage.targets;
@@ -47,7 +48,23 @@ impl Renderer {
             // 离屏截图只画一两帧，曝光直接到位，结果才可重复。
             post.reset();
         }
-        let views = (&image.view, target);
+        let color = if film && self.depth_blur {
+            let blur = post
+                .blur
+                .get_or_insert_with(|| Blur::new(&s.device, Detail::BEST));
+            let shot = Shot {
+                color: &image.view,
+                depth: &t.depth.view,
+                far,
+                size: s.size,
+                delta_ms,
+            };
+            &blur.draw(&s.device, &s.queue, encoder, &shot)
+        } else {
+            post.blur = None;
+            &image.view
+        };
+        let views = (color, target);
         post.draw(&s.device, &s.queue, encoder, views, s.size, look, delta_ms);
     }
 

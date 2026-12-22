@@ -64,7 +64,7 @@ impl Daylight {
         // 夜里的眼睛分不清颜色，低垂的月亮照出来的也是冷光，不发黄发绿。
         let cold = |c: Vec3| MOON * (0.8 * luma(c) / luma(MOON));
         moon.ground = cold(moon.ground);
-        let rich = richness(dir.y);
+        let rich = richness(dir.y, state.mood.dust);
         let blush = blush(dir.y, state.mood.dust);
         let overcast = state.overcast.clamp(0., 1.);
         let thick = state.storm.clamp(0., 1.);
