@@ -214,7 +214,7 @@ impl Renderer {
         if let Some(v) = deferred {
             let scene = images.scene.as_ref();
             if !scene.is_some_and(|i| v.draw_sunk(encoder, &i.texture)) {
-                v.draw_mist(encoder, single);
+                v.draw_mist(&s.device, self.grid.as_ref(), encoder, single);
             }
         }
         if let (Some(t), true) = (timer, deferred.is_some()) {

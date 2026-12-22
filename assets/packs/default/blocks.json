@@ -22613,32 +22613,35 @@
       "model": "faces"
     },
     "base:ruin_door_t1": {
+      "emission": 0.35,
       "faces": {
         "all": "ruin_door_t1"
       },
       "light": {
         "color": "#7eeaf0",
-        "level": 1
+        "level": 9
       },
       "model": "faces"
     },
     "base:ruin_door_t2": {
+      "emission": 0.35,
       "faces": {
         "all": "ruin_door_t2"
       },
       "light": {
         "color": "#f5b53c",
-        "level": 2
+        "level": 10
       },
       "model": "faces"
     },
     "base:ruin_door_t3": {
+      "emission": 0.35,
       "faces": {
         "all": "ruin_door_t3"
       },
       "light": {
         "color": "#a68cf4",
-        "level": 3
+        "level": 11
       },
       "model": "faces"
     },

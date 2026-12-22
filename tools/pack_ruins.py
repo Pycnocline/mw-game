@@ -120,5 +120,5 @@ def ruin_blocks():
     b["ruin_marker"] = {"model": "faces", "render": "cutout", "faces": {"all": "ruin_marker"}}
     b["ruin_stair"] = {"model": "faces", "faces": {"up": "ruin_floor", "down": "ruin_floor", "side": "ruin_stair"}}
     for t in (1, 2, 3):
-        b[f"ruin_door_t{t}"] = {**cube(f"ruin_door_t{t}"), "light": {"level": t, "color": "#" + "".join(f"{c:02x}" for c in RUNES[t][3][:3])}}
+        b[f"ruin_door_t{t}"] = {**cube(f"ruin_door_t{t}"), "emission": 0.35, "light": {"level": 8 + t, "color": "#" + "".join(f"{c:02x}" for c in RUNES[t][3][:3])}}
     return b

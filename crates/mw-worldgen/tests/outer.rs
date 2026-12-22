@@ -31,7 +31,7 @@ fn all_forty_five_blocks_are_registered_and_in_the_default_pack() {
 fn lookup_and_light_follow_the_pack() {
     let (reg, p) = palette();
     let door = p.outer.block("ruin_door_t3").unwrap();
-    assert_eq!(reg.def(door).unwrap().emission, 3);
+    assert_eq!(reg.def(door).unwrap().emission, 11);
     let core = p.outer.block("realm_gate_core").unwrap();
     assert_eq!(reg.def(core).unwrap().emission, 5);
     assert_eq!(reg.def(core).unwrap().break_ms, UNBREAKABLE);

@@ -71,16 +71,20 @@ fn lamp_seen(k: i32, v: vec3<f32>) -> f32 {
 // 灯光在屋里弹来弹去，照到背着灯的墙上的那部分。
 const LAMP_BOUNCE = 0.3;
 
+fn bright_of(c: vec3<f32>) -> f32 { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+
 struct FromLamps {
     light: vec3<f32>, // 直接照到、已按材质反射的亮度，不含遮蔽
-    rest: f32,        // 方块光还留几成：来自这几盏灯的已经逐盏算过，只留一点四处弹开的
+    rest: vec3<f32>,  // 这里的方块光换成多亮：来自这几盏灯的已经逐盏算过，只留一点四处弹开的，颜色随灯
 }
 
 // `face` 是几何面的法线，`block` 是方块光。
 fn near_lamps(s: Skin, v: vec3<f32>, world: vec3<f32>, face: vec3<f32>, block: f32) -> FromLamps {
     var light = vec3(0.);
     var known = 0.;
-    if !on(FX_LAMP) || block <= 0. { return FromLamps(light, 1.); }
+    let all = lamp_light(block);
+    var bounced = all;
+    if !on(FX_LAMP) || block <= 0. { return FromLamps(light, all); }
     for (var k = 0; k < LAMP_COUNT; k++) {
         let lamp = near.lamps[k];
         if lamp.color.w <= 0. { continue; }
@@ -89,7 +93,11 @@ fn near_lamps(s: Skin, v: vec3<f32>, world: vec3<f32>, face: vec3<f32>, block: f
         if d > lamp.at.w + 1. { continue; }
         let steps = abs(to.x) + abs(to.y) + abs(to.z);
         let level = (lamp.at.w - steps) / 15.;
-        known = max(known, lamp.color.w * smoothstep(-0.13, -0.05, level - block));
+        let mine = lamp.color.w * smoothstep(-0.13, -0.05, level - block);
+        if mine > known {
+            known = mine;
+            bounced = lamp.color.rgb * (bright_of(all) / max(bright_of(lamp.color.rgb), 1e-4));
+        }
         // 叶片透光，背面来的灯也要算。
         if dot(face, to) <= 0. && s.thin <= 0. { continue; }
         let edge = 1. - smoothstep(0.75, 1., d / (lamp.at.w + 1.));
@@ -98,7 +106,7 @@ fn near_lamps(s: Skin, v: vec3<f32>, world: vec3<f32>, face: vec3<f32>, block: f
         let side = face * select(-0.04, 0.04, dot(face, to) > 0.);
         light += material_direct(s, v, to / max(d, 1e-3), lamp.color.rgb * bright * lamp_seen(k, side - to));
     }
-    return FromLamps(light, mix(1., LAMP_BOUNCE, known));
+    return FromLamps(light, mix(all, bounced * LAMP_BOUNCE, known));
 }
 
 // 画阴影图。发光的面和灯自己那一格里的东西不挡自己的光。

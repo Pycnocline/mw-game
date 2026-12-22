@@ -1,5 +1,7 @@
 //! 倒影对照用的小院，`MW_MIRROR=方块名` 时在景观机位四周搭好：前面一堵这种方块的墙，写 1 用金属块；脚下是大理石，
 //! 相机背后有树叶、木板、砖和一盏灯。墙里该映出背后这些画面外的东西。
+//! `MW_MIRROR=hut` 改搭一间遗迹入口那样的暗屋：砖墙、地砖天花板、地上嵌着发光的遗迹门，只有右手边开一个门洞，
+//! 看从亮处进屋以后暗处画得对不对。
 
 use glam::{IVec3, Vec3};
 use mw_play::{VistaView, VoxelGame};
@@ -37,7 +39,11 @@ pub fn build(game: &mut VoxelGame, at: &VistaView) -> Result<bool, String> {
     for f in -BACK..=FRONT {
         for s in -SIDE..=SIDE {
             for y in -1..HIGH {
-                let name = plan(f, s, y, wall);
+                let name = if wall == "hut" {
+                    hut(f, s, y)
+                } else {
+                    plan(f, s, y, wall)
+                };
                 let id = game.registry().lookup(name);
                 let id = id.ok_or_else(|| format!("没有方块 {name}"))?;
                 let p = feet + ahead * f + right * s + IVec3::Y * y;
@@ -57,6 +63,22 @@ fn plan(f: i32, s: i32, y: i32, wall: &str) -> &str {
         (-6, -2..=0, 0..=2) => "base:planks",
         (-6, 2..=3, 0..=4) => "base:brick",
         (-5, 5, 0) => "base:vault_lamp_lit",
+        _ => "base:air",
+    }
+}
+
+/// 暗屋：宽 8 格、深 14 格、净高 5 格，门洞在右墙靠近相机的地方。
+fn hut(f: i32, s: i32, y: i32) -> &'static str {
+    let inside = (-4..FRONT).contains(&f) && (-4..4).contains(&s) && (0..5).contains(&y);
+    let shell = (-5..=FRONT).contains(&f) && (-5..=4).contains(&s) && (-1..=5).contains(&y);
+    match (f, s, y) {
+        (2..=4, -1..=1, -1) => "base:ruin_door_t1",
+        (1..=2, 4, 0..=2) => "base:air",
+        _ if inside => "base:air",
+        _ if shell && (y == -1 || y == 5) => "base:ruin_floor",
+        _ if shell && (f * 7 + s * 5 + y * 3).rem_euclid(9) == 0 => "base:ruin_brick_cracked",
+        _ if shell => "base:ruin_brick",
+        (_, _, -1) => "base:marble",
         _ => "base:air",
     }
 }

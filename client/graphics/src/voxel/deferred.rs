@@ -29,7 +29,7 @@ pub(super) struct Geometry {
     /// 场景深度贴图换新时要跟着重建。
     depth: Texture,
     /// 各层和深度，换间接受光时用来重建绑定组。
-    views: Vec<TextureView>,
+    pub(super) views: Vec<TextureView>,
     pub group: BindGroup,
 }
 
@@ -252,16 +252,7 @@ impl VoxelRenderer {
         else {
             return;
         };
-        let fresh = (indirect.is_some() || grid.is_some()).then(|| {
-            let traced = grid.map(|g| self.surfaces.traced(g));
-            geometry_group::group(
-                device,
-                &self.layouts.geometry,
-                &geometry.views,
-                indirect,
-                traced.as_ref(),
-            )
-        });
+        let fresh = self.read_geometry(device, indirect, grid);
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
             label: Some("light"),
             color_attachments: &[Some(RenderPassColorAttachment {

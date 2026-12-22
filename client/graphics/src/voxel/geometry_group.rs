@@ -136,3 +136,25 @@ pub(super) fn group(
         entries: &entries,
     })
 }
+
+impl super::VoxelRenderer {
+    /// 几何贴图的绑定组，带上这一帧的间接受光贴图和体素网格；都没有时用建好的那一份。
+    pub(super) fn read_geometry(
+        &self,
+        device: &Device,
+        indirect: Option<&TextureView>,
+        grid: Option<&VoxelGrid>,
+    ) -> Option<BindGroup> {
+        let views = &self.geometry.as_ref()?.views;
+        (indirect.is_some() || grid.is_some()).then(|| {
+            let traced = grid.map(|g| self.surfaces.traced(g));
+            group(
+                device,
+                &self.layouts.geometry,
+                views,
+                indirect,
+                traced.as_ref(),
+            )
+        })
+    }
+}
