@@ -2,6 +2,7 @@
 mod common;
 mod live {
     mod clients;
+    mod turns;
     mod wakeup;
 }
 use common::*;

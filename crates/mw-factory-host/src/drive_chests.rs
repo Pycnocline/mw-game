@@ -1,13 +1,12 @@
-//! 带宿主箱子与并行预算的驱动入口：单机把底座箱子经 `ChestAccess` 接进来，并在线程池里推进。
+//! 带宿主箱子的事件入口：单机把底座箱子经 `ChestAccess` 接进来。
 //!
-//! 与 [`FactoryState::on_events`]、[`FactoryState::advance`] 的顺序一致，只是管线重建改走宿主箱子、
-//! 流体改走储罐，推进改用宿主给的线程池。
+//! 与 [`FactoryState::on_events`] 的顺序一致，只是管线重建改走宿主箱子、流体改走储罐。
+//! 推进见 [`FactoryState::advance_scheduled`]，单机与服务端共用。
 
 use crate::site_stock::WithTrays;
 use crate::FactoryState;
 use mw_machine::Dropped;
 use mw_mod_logistics::site::ChestAccess;
-use mw_runtime::SimPool;
 use mw_world::{World, WorldEvent};
 
 impl FactoryState {
@@ -67,45 +66,5 @@ impl FactoryState {
             device_events,
         ));
         out
-    }
-
-    /// 同 [`FactoryState::advance`]，在宿主预算内按阶段并行推进，`phase` 记录子阶段耗时。
-    pub fn advance_scheduled(
-        &mut self,
-        dt_ms: u64,
-        pool: Option<&SimPool>,
-        mut phase: impl FnMut(&'static str) + Send,
-    ) -> Result<(), String> {
-        self.sliced(dt_ms, |state, ms| {
-            state.step_scheduled(ms, pool, &mut phase)
-        })
-    }
-
-    fn step_scheduled(
-        &mut self,
-        dt_ms: u64,
-        pool: Option<&SimPool>,
-        phase: impl FnMut(&'static str) + Send,
-    ) -> Result<(), String> {
-        self.thermal.relink(&self.industry.shop.factory);
-        self.powerplants.relink(&self.industry.shop.factory);
-        self.resolvers.relink(&self.industry.shop.factory);
-        let target = self.industry.now_ms().saturating_add(dt_ms);
-        if let Some(wells) = &self.industry.wells {
-            wells.settle_to(target);
-        }
-        self.industry
-            .shop
-            .advance_scheduled(dt_ms, pool, phase)
-            .map_err(str::to_string)?;
-        self.plant.advance(dt_ms);
-        self.drain_compute();
-        self.drain_endgame();
-        self.thermal.step_racks(target);
-        if let Some(sites) = &mut self.sites {
-            sites.advance(dt_ms)?;
-            sites.collect(self.industry.shop.items());
-        }
-        Ok(())
     }
 }

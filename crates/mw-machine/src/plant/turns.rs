@@ -14,9 +14,14 @@ pub(super) struct Starter {
 
 impl Plant {
     /// 开启分档与轮流开工。宿主建厂时设定，不进存档。
-    /// 开启后分页与常驻等加速路径让位给逐事件推进。
+    /// 在线排产照常分页推进；连续窗口与整段并行不记队伍，开启后不使用。
     pub fn set_fair_turns(&mut self, on: bool) {
-        self.fair_turns = on;
+        if self.fair_turns != on {
+            self.close_resident();
+            self.live.invalidate();
+            self.parallel.invalidate();
+            self.fair_turns = on;
+        }
     }
 
     /// 按行取各机器的队伍信息。

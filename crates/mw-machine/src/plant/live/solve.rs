@@ -1,4 +1,5 @@
 //! 将在制、外接负载、待开工的申请依次合并。页内不共享写入，小批次在调用线程完成。
+use super::page::Granted;
 use super::{LoadReq, Page, PageExecutor, Plant, Schedule, ROWS};
 use mw_power::{Allocation, PowerClient};
 
@@ -151,6 +152,7 @@ impl Schedule {
         // 条件也未变时复用授权和剩余期限，仍逐台提交本次进度与用能。
         if !self.pages.is_empty()
             && plant.clients.is_empty()
+            && !self.turned
             && self.pages.iter().all(|p| p.sealed)
             && self.current(plant)
         {
@@ -163,27 +165,48 @@ impl Schedule {
             .map(Page::work)
             .sum();
         self.visit(pool, work, 1536, |base, page| page.collect(cells, base));
-        if self.refresh_loads(plant) && self.current(plant) {
+        if self.refresh_loads(plant) && !self.turned && self.current(plant) {
             self.step_clients(&mut plant.clients, plant.now, &plant.flows);
             return Ok(());
         }
-        let incremental = self.incremental(plant, pool);
+        let fair = plant.fair_turns;
+        let was_ranked = self.in_turns;
+        self.in_turns = fair && self.rank();
+        if self.in_turns {
+            self.star = None;
+        }
+        let incremental = !self.in_turns && self.incremental(plant, pool);
+        let loads = if self.in_turns {
+            &self.ranked.loads
+        } else {
+            &self.loads
+        };
         let flows = if incremental {
             plant.flows.clone()
         } else {
-            plant.dispatch_scheduled(&self.loads, pool)
+            plant.dispatch_scheduled(loads, pool)
         };
         let cells = &plant.parallel.cells;
-        let loads = &self.loads;
-        let same = !incremental && std::sync::Arc::ptr_eq(&plant.flows, &flows);
+        // 排队次序变了时，同样的流量也会落到不同机器上，不能沿用上一轮的授权。
+        let same = !incremental
+            && was_ranked == self.in_turns
+            && (!self.in_turns || self.ranked.same_order)
+            && std::sync::Arc::ptr_eq(&plant.flows, &flows);
+        let granted = Granted {
+            loads,
+            flows: &flows,
+            order: self.in_turns.then_some(self.ranked.order.as_slice()),
+            fair,
+        };
         // 所有候选即使全部获批也不会溢出，且无跨页回调时，合并授权、扣料和期限计算。
         // 否则必须等全局校验和外设回调结束，才能提交任一页。
         let local = plant.clients.is_empty() && !self.pages.iter().any(|p| p.shared || p.check_seq);
         let grant = |p: &mut Page| {
             if same && p.reuse {
                 p.commits = 0;
+                p.turned = false;
             } else {
-                p.grants(loads, &flows);
+                p.grants(&granted);
                 if local {
                     p.commit(cells);
                     p.limits(cells);
@@ -197,6 +220,7 @@ impl Schedule {
                 pages.iter_mut().for_each(grant)
             });
         }
+        self.turned = self.pages.iter().any(|p| p.turned);
         if local {
             plant.flows = flows;
             return Ok(());

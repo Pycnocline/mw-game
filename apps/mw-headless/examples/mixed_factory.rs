@@ -18,7 +18,7 @@ static GLOBAL: scale_curve::alloc::CountingAlloc = scale_curve::alloc::CountingA
 
 const HELP: &str = "mixed_factory [--sizes 1000,10000] [--threads 1,2,4,8] [--steps 100] [--warmup 20] \
 [--no-storage] [--game] [--short] [--check] [--out 文件.json]\n--check：分配次数随机器数的增长指数超过上限时失败。状态摘要随线程数不同总是失败。\n\
---game：走游戏宿主的逐事件推进。--short：只给一半发电机加燃料，量缺电时的开销。";
+--game：走游戏宿主入口，缺电时轮流开工。--short：只给一半发电机加燃料，量缺电时的开销。";
 
 fn list(v: &str) -> Result<Vec<usize>, String> {
     v.split(',')

@@ -6,6 +6,7 @@
 use crate::FactoryState;
 use mw_machine::Dropped;
 use mw_mod_logistics::site::Containers;
+use mw_runtime::SimPool;
 use mw_world::{BlockId, BlockPos, World, WorldEvent};
 
 impl FactoryState {
@@ -94,10 +95,27 @@ impl FactoryState {
 
     /// 按游戏时间推进工厂 `dt_ms` 毫秒：电网结算、机器生产、冷却架与井口。
     pub fn advance(&mut self, dt_ms: u64) -> Result<(), String> {
-        self.sliced(dt_ms, Self::step)
+        self.advance_scheduled(dt_ms, None, |_| {})
     }
 
-    fn step(&mut self, dt_ms: u64) -> Result<(), String> {
+    /// 同 [`FactoryState::advance`]，机器推进可用宿主给的线程池，`phase` 记录子阶段耗时。
+    ///
+    /// 单机与服务端都走这里，供电规则、探头用电和站点顺序因此一致。
+    pub fn advance_scheduled(
+        &mut self,
+        dt_ms: u64,
+        pool: Option<&SimPool>,
+        mut phase: impl FnMut(&'static str) + Send,
+    ) -> Result<(), String> {
+        self.sliced(dt_ms, |state, ms| state.step(ms, pool, &mut phase))
+    }
+
+    fn step(
+        &mut self,
+        dt_ms: u64,
+        pool: Option<&SimPool>,
+        phase: impl FnMut(&'static str) + Send,
+    ) -> Result<(), String> {
         self.thermal.relink(&self.industry.shop.factory);
         self.powerplants.relink(&self.industry.shop.factory);
         self.resolvers.relink(&self.industry.shop.factory);
@@ -107,7 +125,7 @@ impl FactoryState {
         }
         self.sync_camera_loads();
         let before = self.industry.now_ms();
-        self.industry.advance_shop(dt_ms)?;
+        self.industry.advance_shop_scheduled(dt_ms, pool, phase)?;
         self.plant.advance(dt_ms);
         self.drain_compute();
         self.drain_endgame();

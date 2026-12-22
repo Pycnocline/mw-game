@@ -1,13 +1,20 @@
 //! 设备页重复使用连续请求表与授权位。只对领到电的设备求期限、推进进度。
+mod grants;
 use super::super::{parallel::Cell, read_lock, write_lock};
 use super::{wake::Rows, Policy, Recipe};
-use mw_power::{Allocation, LoadReq, Wait};
+use crate::turn::Turn;
+pub(super) use grants::Granted;
+use mw_power::{LoadReq, Wait};
 use std::ops::Range;
 
-struct Bid {
-    row: usize,
-    running: Range<usize>,
-    starts: Range<usize>,
+pub(super) struct Bid {
+    pub row: usize,
+    pub running: Range<usize>,
+    pub starts: Range<usize>,
+    /// 机器现在的档位与已等时长。
+    pub turn: Turn,
+    /// 本轮分配后应记下的已等时长，提交时写回机器。
+    waited: Option<u64>,
     left: u64,
     previous: Wait,
     wait: Wait,
@@ -33,7 +40,10 @@ pub(super) struct Page {
     pub check_seq: bool,
     pub next: u64,
     pub safe: u64,
-    bids: Vec<Bid>,
+    pub bids: Vec<Bid>,
+    /// 本轮有机器开始或结束排队，下次分配要重排。
+    pub turned: bool,
+    waiting: Vec<usize>,
     proposed: Vec<(usize, Recipe, u64)>,
     retry: bool,
     inspect: Rows,
@@ -104,6 +114,7 @@ impl Page {
             // 上次的缺电原因还要由本轮分配清除，裸句柄和液罐则每次复查。
             if m.batches.is_empty()
                 && m.last_wait == Wait::None
+                && m.turn.waited_ms.is_none()
                 && !self.raw.has(i)
                 && m.tanks_in.is_empty()
                 && m.tanks_out.is_empty()
@@ -169,6 +180,7 @@ impl Page {
             if first == self.running.len()
                 && start == self.starts.len()
                 && m.last_wait == Wait::None
+                && m.turn.waited_ms.is_none()
             {
                 continue;
             }
@@ -176,6 +188,8 @@ impl Page {
                 row,
                 running: first..self.running.len(),
                 starts: start..self.starts.len(),
+                turn: m.turn,
+                waited: m.turn.waited_ms,
                 left: u64::MAX - m.next_seq,
                 previous: m.last_wait,
                 wait: Wait::None,
@@ -183,66 +197,6 @@ impl Page {
                 count: 0,
                 on: 0..0,
             });
-        }
-    }
-
-    pub fn grants(&mut self, loads: &[LoadReq], flows: &Allocation) {
-        self.timed = false;
-        self.commits = 0;
-        self.on.clear();
-        self.active.clear();
-        self.overflow = false;
-        self.started = false;
-        for (index, bid) in self.bids.iter_mut().enumerate() {
-            bid.wait = Wait::None;
-            bid.count = 0;
-            let from = self.on.len();
-            let mut grant = |i: usize| {
-                let result = &flows.loads[i];
-                let ok = result.granted == loads[result.id].demand;
-                if !ok && bid.wait == Wait::None {
-                    bid.wait = result.wait;
-                }
-                ok
-            };
-            let mut active = false;
-            for i in bid.running.clone() {
-                let ok = grant(self.running_offset + i);
-                self.on.push(ok);
-                active |= ok;
-            }
-            for i in bid.starts.clone() {
-                if grant(self.start_offset + i) {
-                    bid.count += 1;
-                    self.on.push(true);
-                }
-            }
-            self.overflow |= bid.count > bid.left;
-            self.started |= bid.count > 0;
-            self.commits += usize::from(bid.count > 0 || bid.previous != bid.wait);
-            bid.on = from..self.on.len();
-            if active || bid.count > 0 {
-                self.active.push(index);
-            }
-        }
-        self.sealed &= !self.started;
-    }
-
-    pub fn commit(&mut self, cells: &[Cell]) {
-        if self.commits == 0 {
-            return;
-        }
-        for bid in &mut self.bids {
-            if bid.count != 0 || bid.wait != bid.previous {
-                let mut m = write_lock(&cells[bid.row]);
-                if bid.count != 0 {
-                    m.start(bid.count);
-                    self.full
-                        .set(bid.row % super::ROWS, m.batches.len() >= m.slots);
-                }
-                m.last_wait = bid.wait;
-                bid.previous = bid.wait;
-            }
         }
     }
 
@@ -277,6 +231,14 @@ impl Page {
                 self.full
                     .set(bid.row % super::ROWS, m.batches.len() >= m.slots);
             }
+        }
+        for &idx in &self.waiting {
+            let bid = &mut self.bids[idx];
+            // 刚开始等的与没在等的同序，时间一走就要排到前面。
+            self.turned |= dt > 0 && bid.turn.waited_ms == Some(0);
+            bid.turn.wait(dt);
+            bid.waited = bid.turn.waited_ms;
+            write_lock(&cells[bid.row]).turn = bid.turn;
         }
         if dt >= self.next {
             self.sealed = false;

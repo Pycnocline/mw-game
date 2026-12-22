@@ -196,3 +196,18 @@ fn a_starved_machine_shows_as_missing_with_its_shortfall() {
     let got = seen(&state)[0];
     assert_eq!((got.status, got.shortfall), (status::MISSING, need));
 }
+
+#[test]
+fn the_single_player_entry_powers_the_camera_too() {
+    let (mut world, mut state, reg) = setup_with_blocks();
+    let generator = AT.offset([2, 0, 0]);
+    for (pos, name) in [
+        (AT.offset([1, 0, 0]), "base:cable"),
+        (generator, "base:generator"),
+    ] {
+        put(&mut world, &mut state, &reg, pos, reg.lookup(name).unwrap());
+    }
+    assert_eq!(state.industry.add_fuel(generator, "coal", 4), 4);
+    state.advance_scheduled(1000, None, |_| {}).unwrap();
+    assert!(state.camera_at(AT).unwrap().powered);
+}

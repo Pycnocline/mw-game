@@ -1,6 +1,7 @@
 //! 在线排产。每页只写自己的临时表，统一按设备编号和批次序号拼接。
 //! 供电、管线和共享流体提交点仍由同一个事件时钟驱动。
 mod page;
+mod rank;
 mod solve;
 mod wake;
 use std::sync::{Arc, Weak};
@@ -30,6 +31,11 @@ pub(super) struct Schedule {
     loads: Vec<LoadReq>,
     spans: Vec<Range<usize>>,
     granted: Vec<u64>,
+    ranked: rank::Ranked,
+    /// 上次分配按队伍重排过。
+    in_turns: bool,
+    /// 上次分配改动了队伍，下次不能沿用旧结果。
+    turned: bool,
 }
 
 impl Factory {
@@ -100,14 +106,12 @@ impl Plant {
         if target < self.now {
             return Err("cannot move game time backwards");
         }
-        if self.fair_turns {
-            return self.advance_events(target, Some(orders));
-        }
         self.parallel.invalidate();
         if self.parallel.cells.len() != self.machines.len() {
             self.parallel.cells = self.machines.values().cloned().collect();
         }
-        if self.advance_resident(target, pool, phase) {
+        // 连续窗口不记队伍，开了轮流开工就不进。
+        if !self.fair_turns && self.advance_resident(target, pool, phase) {
             return Ok(());
         }
         // 临时表不保留机器引用，拆除时所有旧端面立即失效。
@@ -204,6 +208,7 @@ impl Schedule {
             for page in &mut self.pages {
                 page.finish(cells, dt);
             }
+            self.turned |= self.pages.iter().any(|p| p.turned);
             plant.now += dt;
             phase("industry.advance");
         }
