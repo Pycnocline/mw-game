@@ -71,7 +71,7 @@ impl Settings {
                 | Field::SneakMode
                 | Field::SprintMode
                 | Field::InvertMouseY
-                    | Field::VehicleTilt
+                | Field::VehicleTilt
                 | Field::InvertPadY
                 | Field::ToggleAttack
                 | Field::ToggleUse
