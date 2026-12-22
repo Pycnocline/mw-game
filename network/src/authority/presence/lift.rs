@@ -1,10 +1,11 @@
 //! 升降台位移的核对：同一纵列里最近的两块升降台之间允许一步到位，不占速度预算。
 //!
-//! 移动由客户端发起，这里只认事实：上一次认可的位置站在一块升降台上（或刚从它起跳），
-//! 新位置落在同一纵列里按该方向最近的另一块上。
+//! 移动由客户端发起并报明方向：跳跃只认上行，潜行只认下行，没报方向不认。
+//! 另核对上一次认可的位置站在一块升降台上（或刚从它起跳），新位置落在同一纵列里该方向最近的另一块上。
 
 use super::super::{state::AuthorityState, TerrainSnapshot, TERRAIN_ID};
 use mw_items::tools_utility_blocks_later::LIFT_MAX_SPAN;
+use mw_wire::LiftDir;
 use mw_world::BlockPos;
 
 /// 两次上报之间的水平偏移上限（待平衡）。
@@ -17,8 +18,16 @@ fn on_pad(feet_y: f32, pad_y: i32) -> bool {
     (-0.01..=ABOVE_PAD).contains(&up)
 }
 
-/// `from` 到 `to` 是否是一次合法的升降台位移。
-pub(super) fn lift_hop(st: &AuthorityState, from: [f32; 3], to: [f32; 3]) -> bool {
+/// `from` 到 `to` 是否是一次按 `dir` 方向的合法升降台位移。
+pub(super) fn lift_hop(
+    st: &AuthorityState,
+    from: [f32; 3],
+    to: [f32; 3],
+    dir: Option<LiftDir>,
+) -> bool {
+    let Some(dir) = dir else {
+        return false;
+    };
     if (to[0] - from[0]).hypot(to[2] - from[2]) > MAX_DRIFT {
         return false;
     }
@@ -47,5 +56,6 @@ pub(super) fn lift_hop(st: &AuthorityState, from: [f32; 3], to: [f32; 3]) -> boo
         return false;
     };
     let (lo, hi) = (src.min(dst), src.max(dst));
-    src != dst && hi - lo <= LIFT_MAX_SPAN && !(lo + 1..hi).any(pad)
+    let rises = dir == LiftDir::Up;
+    src != dst && (dst > src) == rises && hi - lo <= LIFT_MAX_SPAN && !(lo + 1..hi).any(pad)
 }
