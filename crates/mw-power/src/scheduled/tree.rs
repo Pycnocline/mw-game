@@ -9,6 +9,13 @@ use crate::components::{Components, Graph};
 use crate::{AllocInput, Grid, Power, TermStatus};
 use compact::{Branch, Compact, Wire};
 
+/// 深树上两种算法各有坏情况：分级计划每笔申请要沿父链走几遍，通用求解在
+/// 缆段大量卡住时会对每个负载试遍所有供给。一般情况通用求解更快，所以先
+/// 让它在这个工作量内试，超了再换分级计划；两者结果逐字段相同。
+const DEEP: u32 = 1024;
+const BUDGET: u64 = 2_000_000;
+const BUDGET_PER_ITEM: u64 = 4;
+
 const NONE: u32 = u32::MAX;
 
 #[derive(Clone, Copy)]
@@ -42,16 +49,18 @@ pub(super) struct Tree {
     // Sorted once by priority, sources before stores and then by index,
     // independent of current fuel and charge.
     order: Vec<Terminal>,
+    /// 树深超过 `DEEP`。
+    deep: bool,
+    /// 超过一次预算后直接走分级计划，直到拓扑变化重建计划。只影响快慢。
+    gave_up: bool,
 }
 
 impl Tree {
     pub(super) fn build(grid: &Grid) -> Option<Self> {
         let spec = grid.spec();
-        // 多端口储能的几个口共用限额，分级计划按独立供给处理它们，交给通用求解器。
         if spec.sources.len() < 64
             || spec.links.is_empty()
             || spec.links.len() >= spec.nodes
-            || spec.has_shared_stores()
             || u32::try_from(spec.nodes).is_err()
             || u32::try_from(spec.sources.len() + spec.stores.len()).is_err()
         {
@@ -84,19 +93,15 @@ impl Tree {
                 w.capacity = spec.links[v.edge].capacity;
             }
         }
-        // Bound the work of propagation even for a long chain of loads
-        // consuming same-node generators one at a time.
-        let mut depth = vec![0u16; wires.len()];
+        let mut depth = vec![0u32; wires.len()];
         for i in 0..wires.len() {
             let parent = wires[i].parent as usize;
             if wires[i].parent != NONE {
                 wires[parent].children += 1;
                 depth[i] = depth[parent] + 1;
-                if depth[i] > 1024 {
-                    return None;
-                }
             }
         }
+        let deep = depth.iter().any(|&d| d > DEEP);
         let topo = grid.topology();
         let sources = (0..spec.sources.len())
             .filter(|&i| topo.source_status[i] == TermStatus::Ok)
@@ -124,6 +129,8 @@ impl Tree {
             pinned,
             compact: Compact::default(),
             order,
+            deep,
+            gave_up: false,
         })
     }
 

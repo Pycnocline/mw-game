@@ -65,7 +65,7 @@ fn zero_cut_with_a_reverse_residual_beyond_unsigned_capacity() {
 }
 
 #[test]
-fn deep_chain_and_lone_active_generator_retain_the_general_solver() {
+fn lone_active_generator_retains_the_general_solver_and_deep_chains_do_not() {
     let mut plan = ScheduledFlow::default();
     let loads = [load(0, 1, 0, 1, 10)];
     let mut grid = line(128);
@@ -73,11 +73,13 @@ fn deep_chain_and_lone_active_generator_retain_the_general_solver() {
         grid.set_free_output(i, 0);
     }
     grid.set_free_output(0, 1);
-    for g in [grid, line(4096)] {
-        assert_eq!(
-            plan.allocate(&g, &Probe(true), &loads, &Reverse),
-            Allocation::default()
-        );
-        super::compare(&mut plan, &g, &loads);
-    }
+    assert_eq!(
+        plan.allocate(&grid, &Probe(true), &loads, &Reverse),
+        Allocation::default()
+    );
+    super::compare(&mut plan, &grid, &loads);
+    // Issue 2048: no depth limit.
+    let deep = line(4096);
+    let got = plan.allocate(&deep, &Probe(true), &loads, &Reverse);
+    assert_eq!(got, FlowAllocator.allocate(&deep.allocation_input(&loads)));
 }

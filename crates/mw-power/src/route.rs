@@ -33,6 +33,8 @@ pub(crate) struct Routes<'a> {
     seen: Vec<bool>,
     parent: Vec<(usize, usize)>,
     queue: Vec<usize>,
+    /// 查找走过的步数，用来判断这张网对逐请求查找是否太贵。
+    pub(crate) spent: u64,
 }
 
 impl<'a> Routes<'a> {
@@ -40,6 +42,7 @@ impl<'a> Routes<'a> {
         let graph = Graph::new(spec, topo);
         let nodes = graph.adj.len();
         Self {
+            spent: 0,
             components: Components::new(&graph.adj),
             cut: None,
             shortfall: Vec::new(),
@@ -122,6 +125,7 @@ impl<'a> Routes<'a> {
             let n = self.queue[head];
             head += 1;
             if n == to {
+                self.spent += head as u64;
                 return true;
             }
             for &(edge, other) in &self.graph.adj[n] {
@@ -136,6 +140,7 @@ impl<'a> Routes<'a> {
                 self.queue.push(other);
             }
         }
+        self.spent += self.queue.len() as u64;
         false
     }
 
@@ -212,6 +217,7 @@ impl<'a> Routes<'a> {
     /// Take up to cap. Every augmentation preserves net draw and delivery at
     /// intermediate nodes, including terminals of earlier accepted batches.
     pub(crate) fn push(&mut self, from: usize, to: usize, cap: Power) -> (Power, Option<usize>) {
+        self.spent += 1;
         if from == to {
             self.cut = None;
             return (cap, None);
@@ -239,6 +245,7 @@ impl<'a> Routes<'a> {
             let mut limit = None;
             let mut at = to;
             while at != from {
+                self.spent += 1;
                 let (prev, edge) = self.parent[at];
                 let room = self.room(edge, prev);
                 if room <= amount {

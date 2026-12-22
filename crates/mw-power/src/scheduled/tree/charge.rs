@@ -4,6 +4,7 @@
 
 use super::dispatch::Supply;
 use super::{Terminal, Tree, NONE};
+use crate::shared::Pools;
 use crate::{AllocInput, Allocation, ChargeMode, Power, SourceKind, TermStatus};
 
 /// Index 0 takes any source, index 1 only free ones.
@@ -158,8 +159,10 @@ pub(super) fn charge(
             charging.refresh(at);
         }
     }
+    // 同一储能的几个口共用一份充电限额。
+    let mut rooms = Pools::charge(input);
     for i in hungry {
-        let mut want = want(i);
+        let mut want = rooms.cap(i, want(i), std::iter::empty());
         let node = tree.place(input.spec.stores[i].port.node);
         while want > 0 {
             let rank = charging.first(node, class(i));
@@ -176,5 +179,6 @@ pub(super) fn charge(
             out.source_out[source] += moved;
             out.store_in[i] += moved;
         }
+        rooms.take(i, out.store_in[i]);
     }
 }

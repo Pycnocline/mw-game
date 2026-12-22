@@ -43,6 +43,15 @@ impl Ports {
 }
 
 pub(crate) fn allocate(input: &AllocInput, method: Method) -> Allocation {
+    allocate_within(input, method, u64::MAX).expect("an unlimited search finishes")
+}
+
+/// 同 `allocate`，但查找步数超过 `budget` 就放弃。
+pub(crate) fn allocate_within(
+    input: &AllocInput,
+    method: Method,
+    budget: u64,
+) -> Option<Allocation> {
     let (spec, topo) = (input.spec, input.topo);
     let mut routes = Routes::new(spec, topo, method);
     let capped = |avail: Power, max: Power, port: &Port, ok: bool| {
@@ -112,6 +121,10 @@ pub(crate) fn allocate(input: &AllocInput, method: Method) -> Allocation {
         }
     }
     let loads = serve(input, |load| {
+        // 超预算后剩下的申请直接跳过，结果整个丢弃。
+        if routes.spent > budget {
+            return Wait::SourceShort;
+        }
         trial.clear();
         let mut need = load.demand;
         let root = routes.root(load.port.node);
@@ -220,14 +233,20 @@ pub(crate) fn allocate(input: &AllocInput, method: Method) -> Allocation {
             store_in[i] += moved;
         }
         rooms.take(i, store_in[i]);
+        if routes.spent > budget {
+            break;
+        }
     }
-    Allocation {
+    if routes.spent > budget {
+        return None;
+    }
+    Some(Allocation {
         loads,
         source_out,
         store_out,
         store_in,
         link_used: routes.usage(),
-    }
+    })
 }
 
 /// Port budgets span requests sharing (node, seq), even if a later request
