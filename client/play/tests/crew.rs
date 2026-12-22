@@ -196,7 +196,8 @@ fn a_far_site_stays_loaded_until_it_is_finished() {
     g.watch_at(Some(glam::Vec3::new(x as f32, y as f32, z as f32)));
     for _ in 0..2000 {
         frames(&mut g, &mut s, 1);
-        if g.block(target).is_some() {
+        // 工程仓和工地跨着两个区块，都载入了才能放。
+        if g.block(BlockPos::new(x, y, z)).is_some() && g.block(target).is_some() {
             break;
         }
     }
