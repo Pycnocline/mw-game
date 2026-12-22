@@ -4,6 +4,7 @@ const PICKED = 4; // `tracing.lamps` 最多这么大
 struct MoreLamps {
     light: vec3<f32>, // 同 FromLamps
     known: f32,       // 方块光里已经算进 `light` 的几成
+    bounced: Bounced,
 }
 
 // 灯不是一个点：每帧朝它上面不同的地方看，时域累积后影子边缘是软的。
@@ -28,11 +29,13 @@ fn lamp_weight(lamp: NearLamp, to: vec3<f32>, face: vec3<f32>, thin: f32) -> f32
     let d = length(to);
     // 背着灯的面照不到，叶片透光除外。
     if d > lamp.at.w + 1. || (dot(face, to) <= 0. && thin <= 0.) { return 0.; }
-    return lamp_bright(lamp, d) * dot(lamp.color.rgb, vec3(0.2126, 0.7152, 0.0722));
+    // 发光的方块在网格里不挡光，嵌着的灯要靠朝向挡住背面。
+    if dot(to, lamp.side.xyz) > 0.05 { return 0.; }
+    return lamp_bright(lamp, d) * bright_of(lamp.color.rgb);
 }
 
-fn more_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: f32, pixel: vec2<f32>) -> MoreLamps {
-    var sum = MoreLamps(vec3(0.), 0.);
+fn more_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: f32, pixel: vec2<f32>, bounced: Bounced) -> MoreLamps {
+    var sum = MoreLamps(vec3(0.), 0., bounced);
     let picks = min(i32(tracing.lamps), PICKED);
     if picks <= 0 || tracing.steps <= 0. { return sum; }
     let world = eye_to + g.eye_time.xyz;
@@ -46,6 +49,7 @@ fn more_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: 
         if lamp.color.w <= 0. { break; }
         let to = lamp.at.xyz - world;
         let w = lamp_weight(lamp, to, face, s.thin);
+        sum.bounced = bounce_of(sum.bounced, lamp, to, block);
         if w <= 0. {
             // 背着的灯只剩弹来的那点方块光。
             sum.known = max(sum.known, lamp_known(lamp, to, block));

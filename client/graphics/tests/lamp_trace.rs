@@ -9,8 +9,8 @@ use mw_scene::voxel::lamps::Lamp;
 use mw_scene::voxel::vertex::ChunkVertex;
 use mw_scene::voxel::{ChunkMesh, MeshPart};
 
-/// 夜里的地面，上方一盏灯；相机背后另有八盏，把阴影图占满。
-fn scene() -> ChunkMesh {
+/// 夜里的地面，上方一盏灯；相机背后另有八盏，把阴影图占满。`side` 是那盏灯朝哪面发光。
+fn scene(revision: u64, side: [i8; 3]) -> ChunkMesh {
     let corners = [(0., 0.), (0., 16.), (16., 16.), (16., 0.)];
     let vertex = |(x, z)| ChunkVertex {
         pos: [x, 1., z],
@@ -23,19 +23,19 @@ fn scene() -> ChunkMesh {
         ao: 0,
         flags: 0,
     };
-    let lamp = |at, level| Lamp {
+    let lamp = |at, level, side| Lamp {
         at,
         color: [255; 3],
         level,
-        side: [0; 3],
+        side,
     };
     let mut lamps: Vec<_> = (0..8)
-        .map(|i| lamp([i as f32 + 4.5, 12.5, 0.5], 1))
+        .map(|i| lamp([i as f32 + 4.5, 12.5, 0.5], 1, [0; 3]))
         .collect();
-    lamps.push(lamp([7.5, 6.5, 9.5], 14));
+    lamps.push(lamp([7.5, 6.5, 9.5], 14, side));
     ChunkMesh {
         key: [0; 3],
-        revision: 1,
+        revision,
         opaque: MeshPart {
             vertices: corners.map(vertex).to_vec(),
             indices: vec![0, 1, 2, 0, 2, 3],
@@ -101,7 +101,7 @@ fn a_lamp_without_a_map_is_blocked_by_the_grid() {
     r.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin_top())
         .expect("着色器包");
     let (v, device) = r.voxels().expect("区块");
-    v.upload(device, &[scene()]);
+    v.upload(device, &[scene(1, [0; 3])]);
     let darker = |a: &[i32], b: &[i32]| a.iter().zip(b).filter(|(a, b)| *a + 60 < **b).count();
     // 发光的板不挡灯光。
     plate(&mut r, 9);
@@ -118,4 +118,10 @@ fn a_lamp_without_a_map_is_blocked_by_the_grid() {
     plate(&mut r, 9);
     assert!(plain == shot(&mut r));
     assert!(plain != open, "这盏灯没有逐盏算");
+    // 朝上发光的灯照不到下面的地，哪怕中间没有东西挡。
+    r.set_tracing(Tracing::default());
+    let (v, device) = r.voxels().expect("区块");
+    v.upload(device, &[scene(2, [0, 1, 0])]);
+    let upward = shot(&mut r);
+    assert!(darker(&upward, &open) > 200, "灯从背面漏光");
 }

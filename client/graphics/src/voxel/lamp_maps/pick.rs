@@ -25,6 +25,7 @@ const FACING_GAIN: f32 = 1.4;
 pub struct Entry {
     pub at: [f32; 4],
     pub color: [f32; 4],
+    pub side: [f32; 4],
 }
 
 /// 占着一套图的灯。
@@ -121,6 +122,7 @@ fn entry(lamp: &Lamp, part: f32) -> Entry {
     Entry {
         at: Vec3::from(lamp.at).extend(f32::from(lamp.level)).into(),
         color: tint(lamp).extend(part).into(),
+        side: Vec3::from(lamp.side.map(f32::from)).extend(0.).into(),
     }
 }
 
