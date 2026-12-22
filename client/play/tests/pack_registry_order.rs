@@ -164,7 +164,7 @@ fn block_order_matches_direct_calls() {
         ("display_rack", true),
         ("desk_bell", false),
         ("picture_frame", false),
-        ("item_frame", false),
+        ("display_frame", false),
         ("map_frame", false),
         ("trophy_plinth", true),
         ("trophy_plaque", false),

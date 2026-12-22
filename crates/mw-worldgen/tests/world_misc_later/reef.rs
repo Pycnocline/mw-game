@@ -17,7 +17,7 @@ fn gauge_shows_theme_radius_and_cluster() {
     let g = gauge(
         "base:reef_core_crystal",
         24,
-        vec!["base:item_specialty_reef_crystal".into()],
+        vec!["base:harvest_reef_crystal".into()],
         5000,
         7,
     )

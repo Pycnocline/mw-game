@@ -9,7 +9,7 @@
 | `base:station_core` | `tier` 5；`saves` 轨道位置、设备批次、库存 |
 | `base:station_hull` | `mass` 1：每块计 1 点质量 |
 | `base:station_thruster_t5`、`_t6`、`_t7` | `tier` 5/6/7；`thrust` 10；总推力不低于质量的 1/50 才能起航 |
-| `base:station_fuel_tank`、`base:item_station_fuel` | 每航段燃料 ⌈质量 ÷ 20⌉ |
+| `base:station_fuel_tank`、`base:station_fuel` | 每航段燃料 ⌈质量 ÷ 20⌉ |
 | `base:station_dock` | 接收货舱；航行中货物计为在途 |
 | `base:station_shuttle`、`base:vehicle_shuttle` | 轨道站与地表往返；梭单程燃料 20 |
 | `base:station_thrust_gauge` | 显示“还差多少推力” |

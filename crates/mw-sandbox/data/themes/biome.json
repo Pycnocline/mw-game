@@ -92,7 +92,7 @@
    "color": 9070784
   },
   {
-   "key": "bloom_red",
+   "key": "flower_red",
    "name": "红花",
    "category": "block",
    "max_stack": 64,
@@ -147,7 +147,7 @@
   "leaves_golden": "世界里开采或采集",
   "leaves_rain": "世界里开采或采集",
   "lavender": "世界里开采或采集",
-  "bloom_red": "世界里开采或采集",
+  "flower_red": "世界里开采或采集",
   "bloom_pink": "世界里开采或采集",
   "leaf_vine": "世界里开采或采集",
   "sea_grass": "世界里开采或采集"

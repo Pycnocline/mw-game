@@ -12,7 +12,7 @@ fn names_and_normalized_keys_ignore_repeated_labels() {
     assert_eq!(got.name, "浆果炖肉");
     assert_eq!(got.base_satiety, 6);
     assert_eq!(got.categories, [Category::Produce, Category::MeatEgg]);
-    assert_eq!(got.key, "stew:berry+meat_raw");
+    assert_eq!(got.key, "stew:berry+raw_meat");
     assert_eq!(
         compose(stew, &[vec![&x[0]], vec![&x[1]]]).unwrap().key,
         got.key

@@ -27,19 +27,19 @@ slice_.*|plate_.*|.*_plate|label_plate|part_blast_plate | plate ~steel
 wire_.*|.*_wire|superconductor_.*|filament | coil ~copper
 tube_.*|.*_tube|pack_hose|pipe_sight|pipe_plug | tube ~steel
 gear_.*|.*_gear | gear ~copper
-item_ruin_scrap_motor | rotor iron
-item_ruin_scrap_board|(item_)?control_board|etched_board|substrate | card tubegreen chip
-item_ruin_scrap_coil|part_spring | coil iron
-item_ruin_scrap_valve|part_valve | plaque iron valve
-item_ruin_scrap_casing|casing|machine_hull | crate ~steel
+ruin_scrap_motor | rotor iron
+ruin_scrap_board|(item_)?control_board|etched_board|substrate | card tubegreen chip
+ruin_scrap_coil|part_spring | coil iron
+ruin_scrap_valve|part_valve | plaque iron valve
+ruin_scrap_casing|casing|machine_hull | crate ~steel
 drive|drive_unit | plaque amber gear
 actuator | plaque teal press
-item_ore_chunk_.*|ore_cluster_.*|item_backfill|mat_clump_.*|mat_reef_slag | lump ~slate
+ore_chunk_.*|ore_cluster_.*|backfill|mat_clump_.*|mat_reef_slag | lump ~slate
 mat_backfill_binder|decay_pellet_spent | dust slate
 decay_pellet|grinding_ball|stellar_particle|catalyst|catalyst_precursor|mat_insulating_foam | pellets ~teal
-item_red_crystal|mat_red_crystal|star_mark_crystal|resonance_crystal|warp_shard|gate_.*crystal|mat_reef_crystal|item_specialty_reef_crystal|part_freq_crystal | crystal ~violet
-item_seed_.*|seed_bag_wild | bag ~leaf seed
-crop_seed_.*|seed_.*|item_specialty_near_spore | seeds ~wood
+red_crystal|mat_red_crystal|star_mark_crystal|resonance_crystal|warp_shard|gate_.*crystal|mat_reef_crystal|harvest_reef_crystal|part_freq_crystal | crystal ~violet
+seed_resin_vine|seed_frost_moss|seed_crystal_cluster|seed_bag_wild | bag ~leaf seed
+crop_seed_.*|seed_.*|harvest_near_spore | seeds ~wood
 crop_ore_.* | grain ~wood
 crop_(coffee|cocoa|hops|grape|berry|sunseed|peanut) | berry ~wood
 crop_(carrot|beet|garlic|chili|leek) | root ~wood
@@ -59,7 +59,7 @@ hive_frame_.* | frame ~amber
 bee_queen | emblem gold bee
 bee_princess | emblem violet bee
 bee_drone | emblem wood bee
-honey|royal_jelly|syrup_maple|fruit_puree|glue|resin|item_resin|mat_resin|essence_.*label|vinegar|clay_jar | jar ~amber
+honey|royal_jelly|syrup_maple|fruit_puree|glue|resin|vine_sap|mat_resin|essence_.*label|vinegar|clay_jar | jar ~amber
 cookware_(clay_pot|ferment_jar) | pot copper
 cookware_board | plate wood
 cookware_pan | dial iron flame
@@ -74,9 +74,9 @@ brew_mod_extend | flask teal
 brew_mod_amplify | flask gold
 brew_mod_.* | flask violet
 paint_.*|spray_can | capsule ~crystal
-strain_.*|culture_.*|catalyst_hand_flask|catalyst_regen_agent|item_medium_focus_.*|mutagen|acclimation_.*|herb_extract|sample_supplement|.*_vial|item_drillfluid | flask ~tubegreen
+strain_.*|culture_.*|catalyst_hand_flask|catalyst_regen_agent|medium_focus_.*|mutagen|acclimation_.*|herb_extract|sample_supplement|.*_vial|drill_fluid | flask ~tubegreen
 fertilizer.*|harmony_fertilizer|feed_mix|bone_meal|chalk | sack ~leaf
-organic_waste|biomass|wood_pulp|leach_residue|tar_residue|item_frost_moss|pollen_cluster | cabbage ~vine
+organic_waste|biomass|wood_pulp|leach_residue|tar_residue|frost_moss|pollen_cluster | cabbage ~vine
 bone|bone_shard|antler | bone snow
 feather | feather snow
 wool|fleece | cabbage snow
@@ -109,10 +109,10 @@ cargo_pod|.*(crate|case)|parcel | crate ~wood
 reward_bag_boost | bag gold star
 reward_bag.* | bag crystal
 bag_.*|pack_.*|freq_pouch | bag ~wood
-item_fuel_cell|cell|cell_disposable|(suit_)?battery.*|capacitor.*|essence_cell|item_station_fuel | cell ~amber
+fuel_cell|cell|cell_disposable|(suit_)?battery.*|capacitor.*|essence_cell|station_fuel | cell ~amber
 cell_empty | cell slate
 floodlight_fuel|lamp_bulb | bulb gold
-canister_.*|.*_canister|item_oxidizer|regulator | capsule ~water
+canister_.*|.*_canister|oxidizer|regulator | capsule ~water
 lens|beam_lens_long|holo_glasses_lens | lens water
 .*(goggles|glasses|visor) | glasses water
 chip | card gold chip
@@ -145,7 +145,7 @@ binding_.* | ring ~wood
 .*sickle | sickle steel
 .*wrench|cable_cutter|rotor_puller|multi_tool | wrench steel
 .*brush.* | brush ~amber
-.*(rock_saw|cut_tool|core_drill|item_drill_bit|suit_drill) | drill amber
+.*(rock_saw|cut_tool|core_drill|drill_bit|suit_drill) | drill amber
 wand_cap|wand_focus_.* | orb violet
 wand.*|ritual_planner | wand ~wood
 blowtorch|handheld_tap | device amber flame
@@ -188,7 +188,7 @@ link_tab_.*|part_link_tab|area_link|relay_binder|dispatch_tap | plaque teal ~lin
 .*(gauge|gauge_window|meter).* | dial teal gauge
 .*(liner|frame|cover|slide|facade|camo|jacket).* | plaque ~steel bars
 part_.*|suit_.*|adapter_.* | plaque amber gear
-mat_.*|item_specialty_.* | ingot ~violet
+mat_.*|harvest_.*|refined_specialty.* | ingot ~violet
 trough | crate wood
 pen_fence | emblem wood bars
 temp_platform | plate violet

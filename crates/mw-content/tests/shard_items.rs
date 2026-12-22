@@ -109,6 +109,12 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
         .into_iter()
         .partition(|id| is_pack_owned(item_key(id)));
     assert_eq!(owned.len(), 5);
+    // 浆果在底座里已经有了，分片里的同名条目不再占新编号。
+    let core = core_catalog().0;
+    let (shared, items): (Vec<_>, Vec<_>) = items
+        .into_iter()
+        .partition(|id| core.id(item_key(id)).is_some());
+    assert_eq!(shared, ["base:berry"]);
     let (reg, recipes) = mw_content::default_items().unwrap();
     for key in declared_items() {
         assert!(reg.id(&key).is_some(), "登记过的 {key} 没有装进物品表");
@@ -144,8 +150,9 @@ fn report_counts_match_independent_tallies() {
     mw_vault::append_items(&mut c).unwrap();
     let r = append_shard_items(&mut c, &known, INDUSTRY_GROUPS).unwrap();
     assert_eq!(r.aliased, 10);
-    // 物品条目 = 全部 item 条目 - 10 个别名 - 5 个归属玩法包的条目（milk、egg、fodder、seed_wheat、produce_wheat）。
-    assert_eq!(r.items_added, wired_entries("item").len() - 10 - 5);
+    // 物品条目 = 全部 item 条目 - 10 个别名 - 5 个归属玩法包的条目（milk、egg、fodder、seed_wheat、produce_wheat）
+    // - 1 个底座已有的 berry。
+    assert_eq!(r.items_added, wired_entries("item").len() - 10 - 5 - 1);
     // 方块的放置物品：分片前没有同名物品的机器壳和物流方块各一个，重名的只登记一次。
     let mut taken: BTreeSet<String> = wired_entries("item")
         .iter()

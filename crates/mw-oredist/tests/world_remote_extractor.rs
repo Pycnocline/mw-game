@@ -58,8 +58,8 @@ fn casings_and_media_ids() {
     assert_eq!(casing_block_id(7), Some("base:extractor_casing_t7"));
     assert_eq!(casing_block_id(5), None);
     assert_eq!(entry("base:extractor_casing_t7")["tier"], 7);
-    assert_eq!(medium_item_id(0), Some("base:item_medium_focus_a"));
-    assert_eq!(medium_item_id(2), Some("base:item_medium_focus_c"));
+    assert_eq!(medium_item_id(0), Some("base:medium_focus_a"));
+    assert_eq!(medium_item_id(2), Some("base:medium_focus_c"));
     assert_eq!(medium_item_id(3), None);
 }
 
@@ -118,7 +118,7 @@ fn medium_one_unit_per_ten_blocks_independent_of_step_size() {
 #[test]
 fn focus_adds_five_only_to_surveyed_existing_component() {
     for s in ["a", "b", "c"] {
-        let e = entry(&format!("base:item_medium_focus_{s}"));
+        let e = entry(&format!("base:medium_focus_{s}"));
         assert_eq!(e["fields"]["weight_bonus"], 5);
         assert_eq!(e["fields"]["blocks_per_unit"], 10);
     }

@@ -105,7 +105,7 @@ fn flowers_with_petals_sway_as_a_whole() {
         .unwrap();
     let game = VoxelGame::open_with(&models, None, 7, cfg()).unwrap();
     let reg = game.registry();
-    for name in ["base:bloom_red", "base:flower_red"] {
+    for name in ["base:flower_red", "base:flower_red"] {
         let def = reg.def(reg.lookup(name).unwrap()).unwrap();
         assert!(def.finish.petals.is_some() && def.waving, "{name}");
     }

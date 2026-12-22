@@ -55,7 +55,7 @@
    }
   },
   {
-   "id": "base:item_medium_focus_a",
+   "id": "base:medium_focus_a",
    "kind": "item",
    "tier": 6,
    "fields": {
@@ -65,7 +65,7 @@
    }
   },
   {
-   "id": "base:item_medium_focus_b",
+   "id": "base:medium_focus_b",
    "kind": "item",
    "tier": 6,
    "fields": {
@@ -75,7 +75,7 @@
    }
   },
   {
-   "id": "base:item_medium_focus_c",
+   "id": "base:medium_focus_c",
    "kind": "item",
    "tier": 6,
    "fields": {

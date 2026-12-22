@@ -101,7 +101,7 @@
      {
       "inputs": [
        [
-        "base:produce_berry",
+        "base:berry",
         2
        ]
       ],

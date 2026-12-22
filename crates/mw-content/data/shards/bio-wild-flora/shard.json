@@ -40,7 +40,7 @@
     "class": "field",
     "role": "wild_plant",
     "yield": [
-     "base:produce_berry",
+     "base:berry",
      3
     ],
     "regen_ms": 600000,

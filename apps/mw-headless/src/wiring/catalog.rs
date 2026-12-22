@@ -115,7 +115,7 @@ pub(super) fn catalog() -> Vec<Scenario> {
             commands: &[
                 "player_join 1",
                 "kitchen_process 榨",
-                "bag_put 1 base:produce_berry 12",
+                "bag_put 1 base:berry 12",
                 "prepare 1 base:dish_drink_berry",
             ],
         },

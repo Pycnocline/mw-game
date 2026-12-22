@@ -70,8 +70,8 @@
 
 | id | 名称 | 档位 | 一句话作用 | 来源篇 |
 | --- | --- | :-: | --- | --- |
-| `base:item_specialty_{near_spore,near_rime,far_ash,far_slag,deep_glow,reef_crystal,reef_slag,reef_tundra}` | 外域特产采集物 | 1 | 八种外域特产方块对应的采集物，进配方时的实际物品，档位 1 至 4。 | region-ore-tables |
-| `base:item_specialty_realm_{1,2,3,4,5,6}` | 封印区特产采集物 | 3 | 六个封印区特产的采集物，供各自的材料配方使用。 | gated-realm |
+| `base:harvest_{near_spore,near_rime,far_ash,far_slag,deep_glow,reef_crystal,reef_slag,reef_tundra}` | 外域特产采集物 | 1 | 八种外域特产方块对应的采集物，进配方时的实际物品，档位 1 至 4。 | region-ore-tables |
+| `base:harvest_realm_{1,2,3,4,5,6}` | 封印区特产采集物 | 3 | 六个封印区特产的采集物，供各自的材料配方使用。 | gated-realm |
 
 ## 21. 载具补充
 

@@ -46,7 +46,7 @@ impl WildKind {
     /// 采摘产物的物品标识：浆果丛得浆果，纤维草得纤维。
     pub fn yield_item(self) -> &'static str {
         match self {
-            Self::BerryBush => "base:produce_berry",
+            Self::BerryBush => "base:berry",
             Self::FiberGrass => "base:fiber",
         }
     }

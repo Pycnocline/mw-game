@@ -266,7 +266,7 @@
    }
   },
   {
-   "id": "base:item_gas_canister",
+   "id": "base:gas_canister",
    "kind": "item",
    "tier": 2,
    "fields": {

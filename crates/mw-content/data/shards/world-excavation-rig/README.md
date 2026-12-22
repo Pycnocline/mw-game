@@ -12,10 +12,10 @@
 | `base:rig_drillfluid_port` | 接钻液，每 20 块 1 份 |
 | `base:rig_output_port` | 原矿块交给选矿链，`multiplies` false |
 | `base:rig_controller` | 记录当前层、阶段与每层原始矿体位置；采完提示“矿体已清空” |
-| `base:item_ore_chunk_<矿>` | 11 种；`micro` 330：每块当量 330 微份 |
-| `base:item_stone_powder` | 破碎机副产物 |
-| `base:item_backfill` | `recipes`：1 份石粉压成 1 块回填料 |
-| `base:item_drillfluid` | 每 20 块 1 份，按块累计 |
+| `base:ore_chunk_<矿>` | 11 种；`micro` 330：每块当量 330 微份 |
+| `base:stone_powder` | 破碎机副产物 |
+| `base:backfill` | `recipes`：1 份石粉压成 1 块回填料 |
+| `base:drill_fluid` | 每 20 块 1 份，按块累计 |
 | `base:mat_backfill_binder`、`base:vehicle_dolly` | 登记册标“补”的条目，仅有用途说明 |
 
 无条目标 `provisional`：说明列没有“暂定/提议”字样。

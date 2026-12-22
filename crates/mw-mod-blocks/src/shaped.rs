@@ -27,7 +27,7 @@ pub const SHAPED: [Shaped; 32] = [
     s("display_rack", true),
     s("desk_bell", false),
     s("picture_frame", false),
-    s("item_frame", false),
+    s("display_frame", false),
     s("map_frame", false),
     s("trophy_plinth", true),
     s("trophy_plaque", false),

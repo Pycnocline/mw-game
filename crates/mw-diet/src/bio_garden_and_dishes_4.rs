@@ -29,7 +29,7 @@ pub struct Recipe {
 pub const INGREDIENTS: &[(&str, &str, Category, u32)] = &[
     ("base:milk", "鲜奶", Category::Dairy, 2),
     ("base:produce_bean", "豆", Category::Produce, 2),
-    ("base:produce_berry", "浆果", Category::Produce, 1),
+    ("base:berry", "浆果", Category::Produce, 1),
     ("base:produce_cabbage", "甘蓝", Category::Produce, 1),
     ("base:produce_carrot", "胡萝卜", Category::Produce, 1),
     ("base:produce_chili", "辣椒", Category::Produce, 1),
@@ -61,7 +61,7 @@ const fn r(
 pub const RECIPES: &[Recipe] = &[
     r("base:dish_drink_pumpkin", "南瓜饮", DRINK, &[("base:produce_pumpkin", 2)]),
     r("base:dish_drink_pumpkin_milk", "南瓜奶饮", DRINK, &[("base:produce_pumpkin", 2), ("base:milk", 1)]),
-    r("base:dish_paste_berry", "浆果酱", PASTE, &[("base:produce_berry", 2)]),
+    r("base:dish_paste_berry", "浆果酱", PASTE, &[("base:berry", 2)]),
     r("base:dish_paste_tomato", "番茄酱", PASTE, &[("base:produce_tomato", 2)]),
     r("base:dish_paste_chili", "辣椒酱", PASTE, &[("base:produce_chili", 2)]),
     r("base:dish_paste_carrot", "胡萝卜酱", PASTE, &[("base:produce_carrot", 2)]),

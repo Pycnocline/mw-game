@@ -116,7 +116,7 @@ fn ore_chunk_is_330_micro_and_not_multiplied() {
         "iron", "copper", "coal", "tin", "zinc", "nickel", "sulfur", "quartz", "gold", "lead",
         "silver",
     ] {
-        let e = entry(&format!("base:item_ore_chunk_{ore}"));
+        let e = entry(&format!("base:ore_chunk_{ore}"));
         assert_eq!(e["fields"]["micro"], 330, "{ore}");
         assert_eq!(e["fields"]["delivers_to"], "ore_chain");
     }
@@ -128,15 +128,12 @@ fn ore_chunk_is_330_micro_and_not_multiplied() {
 
 #[test]
 fn backfill_places_or_records_pending() {
-    let rec = &entry("base:item_backfill")["fields"]["recipes"][0];
+    let rec = &entry("base:backfill")["fields"]["recipes"][0];
     assert_eq!(
         rec["inputs"][0],
-        serde_json::json!(["base:item_stone_powder", 1])
+        serde_json::json!(["base:stone_powder", 1])
     );
-    assert_eq!(
-        rec["outputs"][0],
-        serde_json::json!(["base:item_backfill", 1])
-    );
+    assert_eq!(rec["outputs"][0], serde_json::json!(["base:backfill", 1]));
     assert_eq!(press_backfill(7), 7);
 
     // 关闭回填：不放也不记。

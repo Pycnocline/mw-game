@@ -14,9 +14,9 @@ textures/block/biome_surface_highland.png,biome_surface_highland,地形,群系�
 textures/block/biome_surface_riverbank.png,biome_surface_riverbank,地形,群系地表,按群系变化的地表，保持噪点风格,16x16,,,完全不透明,opaque,base:biome_surface_riverbank,#c5a974 #dcc386 #52793f #72973f #a4a6ae,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
 textures/block/biome_surface_snow_ridge.png,biome_surface_snow_ridge,地形,群系地表,按群系变化的地表，保持噪点风格,16x16,,,完全不透明,opaque,base:biome_surface_snow_ridge,#cfd9ec #b5c2de #82d2d4 #e6edf8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
 textures/block/biome_surface_wetland.png,biome_surface_wetland,地形,群系地表,按群系变化的地表，保持噪点风格,16x16,,,完全不透明,opaque,base:biome_surface_wetland,#4c8458 #34664c #244a3e #3070a6 #25568c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
-textures/block/bloom_blue.png,bloom_blue,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:bloom_blue,#4a8fbd #52793f #3b5b3c #72973f #3070a6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/flower_blue.png,flower_blue,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:flower_blue,#4a8fbd #52793f #3b5b3c #72973f #3070a6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
 textures/block/bloom_gold.png,bloom_gold,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:bloom_gold,#52793f #f5b53c #e08a22 #3b5b3c #72973f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
-textures/block/bloom_violet.png,bloom_violet,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:bloom_violet,#52793f #a68cf4 #7458d8 #3b5b3c #99b552,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/flower_violet.png,flower_violet,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:flower_violet,#52793f #a68cf4 #7458d8 #3b5b3c #99b552,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
 textures/block/bloom_white.png,bloom_white,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:bloom_white,#52793f #3b5b3c #e6edf8 #cfd9ec #72973f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
 textures/block/bog_flower.png,bog_flower,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:bog_flower,#72973f #a68cf4 #52793f #7458d8 #3b5b3c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
 textures/block/cable_t0_arm.png,cable_t0_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:cable;base:cable_t0;base:wire,#10151d #b5601a #364354 #506278 #262f3d,是,P2,原生程序绘制，保留结构，只调细节和质感
@@ -467,9 +467,9 @@ textures/item/biome_surface_highland.png,biome_surface_highland,物品图标,其
 textures/item/biome_surface_riverbank.png,biome_surface_riverbank,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#503c35 #c5a974 #6a4f43 #533c36 #3f2d2b,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
 textures/item/biome_surface_snow_ridge.png,biome_surface_snow_ridge,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#503c35 #6a4f43 #b5c2de #cfd9ec #533c36,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
 textures/item/biome_surface_wetland.png,biome_surface_wetland,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#503c35 #6a4f43 #4c8458 #34664c #533c36,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
-textures/item/bloom_blue.png,bloom_blue,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#4a8fbd #52793f #3b5b3c #72973f #3070a6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/flower_blue.png,flower_blue,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#4a8fbd #52793f #3b5b3c #72973f #3070a6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
 textures/item/bloom_gold.png,bloom_gold,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#52793f #f5b53c #e08a22 #3b5b3c #72973f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
-textures/item/bloom_violet.png,bloom_violet,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#52793f #a68cf4 #7458d8 #3b5b3c #99b552,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/flower_violet.png,flower_violet,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#52793f #a68cf4 #7458d8 #3b5b3c #99b552,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
 textures/item/bloom_white.png,bloom_white,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#52793f #3b5b3c #e6edf8 #cfd9ec #72973f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
 textures/item/bog_flower.png,bog_flower,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#72973f #a68cf4 #52793f #7458d8 #3b5b3c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
 textures/item/bucket.png,bucket,物品图标,桶,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5d667e #434b60 #a2abc0 #7d879f #2d3345,否,P1,整张重画（16 像素放大件，高分辨率下发糊）

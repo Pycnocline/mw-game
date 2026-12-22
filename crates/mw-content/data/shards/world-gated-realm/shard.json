@@ -8,7 +8,7 @@
    "fields": {
     "zone": 1,
     "specialty": "base:specialty_realm_1",
-    "drops": "base:item_ore_chunk_realm_1",
+    "drops": "base:ore_chunk_realm_1",
     "root_drill_sustained": true,
     "minable_after_unseal": true
    }
@@ -20,7 +20,7 @@
    "fields": {
     "zone": 2,
     "specialty": "base:specialty_realm_2",
-    "drops": "base:item_ore_chunk_realm_2",
+    "drops": "base:ore_chunk_realm_2",
     "root_drill_sustained": true,
     "minable_after_unseal": true
    }
@@ -32,7 +32,7 @@
    "fields": {
     "zone": 3,
     "specialty": "base:specialty_realm_3",
-    "drops": "base:item_ore_chunk_realm_3",
+    "drops": "base:ore_chunk_realm_3",
     "root_drill_sustained": true,
     "minable_after_unseal": true
    }
@@ -44,7 +44,7 @@
    "fields": {
     "zone": 4,
     "specialty": "base:specialty_realm_4",
-    "drops": "base:item_ore_chunk_realm_4",
+    "drops": "base:ore_chunk_realm_4",
     "root_drill_sustained": true,
     "minable_after_unseal": true
    }
@@ -56,7 +56,7 @@
    "fields": {
     "zone": 5,
     "specialty": "base:specialty_realm_5",
-    "drops": "base:item_ore_chunk_realm_5",
+    "drops": "base:ore_chunk_realm_5",
     "root_drill_sustained": true,
     "minable_after_unseal": true
    }
@@ -68,7 +68,7 @@
    "fields": {
     "zone": 6,
     "specialty": "base:specialty_realm_6",
-    "drops": "base:item_ore_chunk_realm_6",
+    "drops": "base:ore_chunk_realm_6",
     "root_drill_sustained": true,
     "minable_after_unseal": true
    }
@@ -186,7 +186,7 @@
     "zone": 1,
     "needs": "unsealed",
     "exchange_need_for_one": 1,
-    "gives": "base:item_specialty_refined_1"
+    "gives": "base:refined_specialty_1"
    }
   },
   {
@@ -198,7 +198,7 @@
     "zone": 2,
     "needs": "unsealed",
     "exchange_need_for_one": 1,
-    "gives": "base:item_specialty_refined_2"
+    "gives": "base:refined_specialty_2"
    }
   },
   {
@@ -210,7 +210,7 @@
     "zone": 3,
     "needs": "unsealed",
     "exchange_need_for_one": 1,
-    "gives": "base:item_specialty_refined_3"
+    "gives": "base:refined_specialty_3"
    }
   },
   {
@@ -222,7 +222,7 @@
     "zone": 4,
     "needs": "unsealed",
     "exchange_need_for_one": 1,
-    "gives": "base:item_specialty_refined_4"
+    "gives": "base:refined_specialty_4"
    }
   },
   {
@@ -234,7 +234,7 @@
     "zone": 5,
     "needs": "unsealed",
     "exchange_need_for_one": 1,
-    "gives": "base:item_specialty_refined_5"
+    "gives": "base:refined_specialty_5"
    }
   },
   {
@@ -246,7 +246,7 @@
     "zone": 6,
     "needs": "unsealed",
     "exchange_need_for_one": 1,
-    "gives": "base:item_specialty_refined_6"
+    "gives": "base:refined_specialty_6"
    }
   },
   {
@@ -268,7 +268,7 @@
    }
   },
   {
-   "id": "base:item_ore_chunk_realm_1",
+   "id": "base:ore_chunk_realm_1",
    "kind": "item",
    "tier": 3,
    "fields": {
@@ -277,7 +277,7 @@
    }
   },
   {
-   "id": "base:item_ore_chunk_realm_2",
+   "id": "base:ore_chunk_realm_2",
    "kind": "item",
    "tier": 3,
    "fields": {
@@ -286,7 +286,7 @@
    }
   },
   {
-   "id": "base:item_ore_chunk_realm_3",
+   "id": "base:ore_chunk_realm_3",
    "kind": "item",
    "tier": 3,
    "fields": {
@@ -295,7 +295,7 @@
    }
   },
   {
-   "id": "base:item_ore_chunk_realm_4",
+   "id": "base:ore_chunk_realm_4",
    "kind": "item",
    "tier": 3,
    "fields": {
@@ -304,7 +304,7 @@
    }
   },
   {
-   "id": "base:item_ore_chunk_realm_5",
+   "id": "base:ore_chunk_realm_5",
    "kind": "item",
    "tier": 3,
    "fields": {
@@ -313,7 +313,7 @@
    }
   },
   {
-   "id": "base:item_ore_chunk_realm_6",
+   "id": "base:ore_chunk_realm_6",
    "kind": "item",
    "tier": 3,
    "fields": {
@@ -322,7 +322,7 @@
    }
   },
   {
-   "id": "base:item_specialty_refined_1",
+   "id": "base:refined_specialty_1",
    "kind": "item",
    "tier": 3,
    "fields": {
@@ -331,7 +331,7 @@
    }
   },
   {
-   "id": "base:item_specialty_refined_2",
+   "id": "base:refined_specialty_2",
    "kind": "item",
    "tier": 3,
    "fields": {
@@ -340,7 +340,7 @@
    }
   },
   {
-   "id": "base:item_specialty_refined_3",
+   "id": "base:refined_specialty_3",
    "kind": "item",
    "tier": 3,
    "fields": {
@@ -349,7 +349,7 @@
    }
   },
   {
-   "id": "base:item_specialty_refined_4",
+   "id": "base:refined_specialty_4",
    "kind": "item",
    "tier": 3,
    "fields": {
@@ -358,7 +358,7 @@
    }
   },
   {
-   "id": "base:item_specialty_refined_5",
+   "id": "base:refined_specialty_5",
    "kind": "item",
    "tier": 3,
    "fields": {
@@ -367,7 +367,7 @@
    }
   },
   {
-   "id": "base:item_specialty_refined_6",
+   "id": "base:refined_specialty_6",
    "kind": "item",
    "tier": 3,
    "fields": {

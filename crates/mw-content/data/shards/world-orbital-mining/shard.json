@@ -68,7 +68,7 @@
    }
   },
   {
-   "id": "base:item_ore_chunk_clump_a",
+   "id": "base:ore_chunk_clump_a",
    "kind": "item",
    "tier": 3,
    "fields": {
@@ -80,7 +80,7 @@
    }
   },
   {
-   "id": "base:item_ore_chunk_clump_b",
+   "id": "base:ore_chunk_clump_b",
    "kind": "item",
    "tier": 3,
    "fields": {
@@ -92,7 +92,7 @@
    }
   },
   {
-   "id": "base:item_ore_chunk_clump_c",
+   "id": "base:ore_chunk_clump_c",
    "kind": "item",
    "tier": 3,
    "fields": {
@@ -104,7 +104,7 @@
    }
   },
   {
-   "id": "base:item_ore_chunk_clump_d",
+   "id": "base:ore_chunk_clump_d",
    "kind": "item",
    "tier": 3,
    "fields": {
@@ -116,7 +116,7 @@
    }
   },
   {
-   "id": "base:item_drill_bit",
+   "id": "base:drill_bit",
    "kind": "item",
    "tier": 7,
    "fields": {

@@ -992,9 +992,9 @@
     {
       "file": "content",
       "section": "3",
-      "listed_as": "base:produce_berry",
+      "listed_as": "base:berry",
       "ids": [
-        "base:produce_berry"
+        "base:berry"
       ],
       "name": "浆果",
       "kind": "item",
@@ -1004,7 +1004,7 @@
       "origin": "garden-and-dishes",
       "phase": "first",
       "existing": [
-        "base:produce_berry"
+        "base:berry"
       ]
     },
     {

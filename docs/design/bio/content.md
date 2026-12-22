@@ -109,7 +109,7 @@ id 规则 `base:seed_<键>`，与植株一一对应；种子袋携带三项数�
 | `base:produce_tomato` | 番茄 | 0 | 蔬果食材，饱足值 1；收获物 | garden-and-dishes |
 | `base:produce_chili` | 辣椒 | 0 | 蔬果食材，饱足值 1；收获物 | garden-and-dishes |
 | `base:produce_melon` | 甜瓜 | 0 | 蔬果食材，饱足值 1；收获物 | garden-and-dishes |
-| `base:produce_berry` | 浆果 | 0 | 蔬果食材，饱足值 1；收获物 | garden-and-dishes |
+| `base:berry` | 浆果 | 0 | 蔬果食材，饱足值 1；收获物 | garden-and-dishes |
 
 ## 4. 林木
 
@@ -299,7 +299,7 @@ id 规则 `base:seed_<键>`，与植株一一对应；种子袋携带三项数�
 | `base:flour_rye` | 黑麦粉 | 0 | 谷物食材，饱足值 2 | garden-and-dishes |
 | `base:flour_rice` | 米粉 | 0 | 谷物食材，饱足值 2；稻磨成 | garden-and-dishes |
 | `base:flour_maize` | 玉米粉 | 0 | 谷物食材，饱足值 2 | garden-and-dishes |
-| `base:meat_raw` | 生肉 | 0 | 肉蛋食材，饱足值 3；饲养栏淘汰个体或野外所得；补充项 | garden-and-dishes、creature-yield |
+| `base:raw_meat` | 生肉 | 0 | 肉蛋食材，饱足值 3；饲养栏淘汰个体或野外所得；补充项 | garden-and-dishes、creature-yield |
 | `base:egg` | 鸡蛋 | 0 | 肉蛋食材，饱足值 2；羽禽产出 | garden-and-dishes、creature-yield |
 | `base:milk` | 鲜奶 | 0 | 乳品食材，饱足值 2；乳畜产出 | garden-and-dishes、creature-yield |
 | `base:wild_fruit` | 野果 | 0 | 蔬果食材，饱足值 1；果木产出 | garden-and-dishes |

@@ -14,7 +14,7 @@ pub struct ItemFrame {
 
 impl ItemFrame {
     /// 登记册里的方块标识。
-    pub const KEY: &'static str = "base:item_frame";
+    pub const KEY: &'static str = "base:display_frame";
 
     /// 放入一件物品（只取 1 件），框里已有物品时原样退回。
     pub fn place(&mut self, stack: ItemStack) -> Result<(), ItemStack> {

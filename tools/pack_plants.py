@@ -20,9 +20,9 @@ _GOLD, _WHITE = RAMPS["amber"], RAMPS["snow"]
 UNDER_PETALS = 1.75  # painted heads stay a little smaller than the petals set around them, see pack_petals
 # Flowers with one blossom on a stem: petal ramp, center color, seed.
 BLOOMS = {
-    "bloom_gold": (_GOLD, _GOLD[4], 520), "bloom_blue": (RAMPS["water"], _WHITE[4], 521), "bloom_white": (_WHITE, _GOLD[3], 522),
-    "bloom_violet": (RAMPS["violet"], _GOLD[4], 523), "bog_flower": (RAMPS["violet"], _WHITE[4], 527),
-    "bloom_red": (EMBER, _GOLD[4], 528),
+    "bloom_gold": (_GOLD, _GOLD[4], 520), "flower_blue": (RAMPS["water"], _WHITE[4], 521), "bloom_white": (_WHITE, _GOLD[3], 522),
+    "flower_violet": (RAMPS["violet"], _GOLD[4], 523), "bog_flower": (RAMPS["violet"], _WHITE[4], 527),
+    "flower_red": (EMBER, _GOLD[4], 528),
 }
 
 

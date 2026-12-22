@@ -161,7 +161,7 @@
    }
   },
   {
-   "id": "base:item_specialty_realm_1",
+   "id": "base:harvest_realm_1",
    "kind": "item",
    "tier": 3,
    "fields": {
@@ -171,7 +171,7 @@
    }
   },
   {
-   "id": "base:item_specialty_realm_2",
+   "id": "base:harvest_realm_2",
    "kind": "item",
    "tier": 3,
    "fields": {
@@ -181,7 +181,7 @@
    }
   },
   {
-   "id": "base:item_specialty_realm_3",
+   "id": "base:harvest_realm_3",
    "kind": "item",
    "tier": 3,
    "fields": {
@@ -191,7 +191,7 @@
    }
   },
   {
-   "id": "base:item_specialty_realm_4",
+   "id": "base:harvest_realm_4",
    "kind": "item",
    "tier": 3,
    "fields": {
@@ -201,7 +201,7 @@
    }
   },
   {
-   "id": "base:item_specialty_realm_5",
+   "id": "base:harvest_realm_5",
    "kind": "item",
    "tier": 3,
    "fields": {
@@ -211,7 +211,7 @@
    }
   },
   {
-   "id": "base:item_specialty_realm_6",
+   "id": "base:harvest_realm_6",
    "kind": "item",
    "tier": 3,
    "fields": {

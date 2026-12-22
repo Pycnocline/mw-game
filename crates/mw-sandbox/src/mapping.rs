@@ -57,7 +57,7 @@ pub const RENAMED: [(&str, &str, bool); 34] = [
 /// 一种占一格，背包很快就满。
 pub const DROP_OVERRIDES: [(&str, &str); 16] = [
     ("base:stone", "cobble"),
-    ("base:specialty_red_crystal", "item_red_crystal"),
+    ("base:specialty_red_crystal", "red_crystal"),
     ("base:biome_surface_lavender", "dirt"),
     ("base:biome_surface_blossom", "dirt"),
     ("base:biome_surface_redwood", "dirt"),

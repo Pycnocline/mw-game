@@ -16,7 +16,7 @@
 | `fields.border_styles`、`mounts`、`embeds` | 画框 5 种边框，墙面与立面，嵌固定图案或地图 |
 | `fields.auto_update`、`wall_mosaic` | 地图框随探索更新，整面墙拼成总览 |
 
-`provisional: true`：`base:item_frame` 的 `rotation_steps`（4），登记册只写“可旋转”。
+`provisional: true`：`base:display_frame` 的 `rotation_steps`（4），登记册只写“可旋转”。
 
 ## 规则入口
 

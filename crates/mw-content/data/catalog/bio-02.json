@@ -1343,9 +1343,9 @@
     {
       "file": "content",
       "section": "14",
-      "listed_as": "base:meat_raw",
+      "listed_as": "base:raw_meat",
       "ids": [
-        "base:meat_raw"
+        "base:raw_meat"
       ],
       "name": "生肉",
       "kind": "item",
@@ -1355,7 +1355,7 @@
       "origin": "garden-and-dishes、creature-yield",
       "phase": "first",
       "existing": [
-        "base:meat_raw"
+        "base:raw_meat"
       ]
     },
     {

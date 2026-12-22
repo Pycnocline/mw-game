@@ -45,9 +45,9 @@ specialty_red_crystal
 specialty_resin_vine
 specialty_frost_moss
 bloom_gold
-bloom_blue
+flower_blue
 bloom_white
-bloom_violet
+flower_violet
 shroom_brown
 shroom_red
 shroom_pale
@@ -100,7 +100,7 @@ leaves_violet
 leaves_golden
 leaves_rain
 lavender
-bloom_red
+flower_red
 bloom_pink
 leaf_vine
 sea_grass

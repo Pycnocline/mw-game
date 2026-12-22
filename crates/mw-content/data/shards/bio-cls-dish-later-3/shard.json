@@ -105,7 +105,7 @@
         2
        ],
        [
-        "base:produce_berry",
+        "base:berry",
         1
        ]
       ],
@@ -315,7 +315,7 @@
         2
        ],
        [
-        "base:meat_raw",
+        "base:raw_meat",
         1
        ]
       ],
@@ -405,7 +405,7 @@
         2
        ],
        [
-        "base:produce_berry",
+        "base:berry",
         2
        ]
       ],
@@ -579,7 +579,7 @@
         1
        ],
        [
-        "base:produce_berry",
+        "base:berry",
         1
        ]
       ],
@@ -782,7 +782,7 @@
         2
        ],
        [
-        "base:meat_raw",
+        "base:raw_meat",
         1
        ]
       ],
@@ -900,7 +900,7 @@
      {
       "inputs": [
        [
-        "base:produce_berry",
+        "base:berry",
         2
        ]
       ],

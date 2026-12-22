@@ -37,7 +37,7 @@ fn timed_plots_and_house() {
     assert!(view(&w).slots[&0].1.is_none());
     assert!(submit(&mut w, 3, "supply 1 200"));
     assert!(submit(&mut w, 4, "wild berry"));
-    assert_eq!(view(&w).outputs["base:produce_berry"], 3);
+    assert_eq!(view(&w).outputs["base:berry"], 3);
     assert_eq!(view(&w).slots[&0].1, Some(54546));
     w.advance(218183).unwrap();
     assert!(!submit(&mut w, 5, "harvest 1"));
@@ -51,7 +51,7 @@ fn timed_plots_and_house() {
     assert!(!submit(&mut w, 7, "wild berry"));
     w.advance(1).unwrap();
     assert!(submit(&mut w, 8, "wild berry"));
-    assert_eq!(view(&w).outputs["base:produce_berry"], 6);
+    assert_eq!(view(&w).outputs["base:berry"], 6);
     let before = w.digest();
     assert!(!submit(&mut w, 9, "weather 9 0 off"));
     assert_eq!(w.digest(), before);
@@ -102,7 +102,7 @@ fn cross_is_stable_and_persists() {
 #[test]
 fn independent_wild_spots_regrow_withdraw_and_reload_at_due_time() {
     let mut w = world(1);
-    for name in ["base:fiber", "base:produce_berry"] {
+    for name in ["base:fiber", "base:berry"] {
         assert!(w.handle("item", name).is_some());
     }
     assert!(submit(&mut w, 1, "wild fiber"));
@@ -129,7 +129,7 @@ fn independent_wild_spots_regrow_withdraw_and_reload_at_due_time() {
         assert_eq!(view(w).ready_at, [1_200_000, 1_800_000]);
         assert_eq!(view(w).outputs["base:fiber"], 3);
         assert!(submit(w, 8, "take base:fiber 3"));
-        assert!(submit(w, 9, "take base:produce_berry 6"));
+        assert!(submit(w, 9, "take base:berry 6"));
         assert!(view(w).outputs.is_empty());
     }
     assert_eq!(w.digest(), resumed.digest());

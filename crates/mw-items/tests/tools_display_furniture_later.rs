@@ -153,7 +153,7 @@ fn decor_carpets_chair_frames() {
         (f.rotate(), f.rotate(), f.rotate(), f.rotate()),
         (1, 2, 3, 0)
     );
-    assert_eq!(entry("base:item_frame")["provisional"], true);
+    assert_eq!(entry("base:display_frame")["provisional"], true);
 
     let mut stand = ArmorStand::default();
     let mut worn: Outfit = [None; STAND_SLOTS];

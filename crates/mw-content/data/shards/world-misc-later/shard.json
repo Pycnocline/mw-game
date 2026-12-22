@@ -200,7 +200,7 @@
    "kind": "block",
    "tier": 1,
    "fields": {
-    "pairs_with": "base:item_specialty_near_spore"
+    "pairs_with": "base:harvest_near_spore"
    }
   },
   {
@@ -208,7 +208,7 @@
    "kind": "block",
    "tier": 1,
    "fields": {
-    "pairs_with": "base:item_specialty_near_rime"
+    "pairs_with": "base:harvest_near_rime"
    }
   },
   {
@@ -216,7 +216,7 @@
    "kind": "block",
    "tier": 2,
    "fields": {
-    "pairs_with": "base:item_specialty_far_ash"
+    "pairs_with": "base:harvest_far_ash"
    }
   },
   {
@@ -224,7 +224,7 @@
    "kind": "block",
    "tier": 2,
    "fields": {
-    "pairs_with": "base:item_specialty_far_slag"
+    "pairs_with": "base:harvest_far_slag"
    }
   },
   {
@@ -232,11 +232,11 @@
    "kind": "block",
    "tier": 3,
    "fields": {
-    "pairs_with": "base:item_specialty_deep_glow"
+    "pairs_with": "base:harvest_deep_glow"
    }
   },
   {
-   "id": "base:item_specialty_near_spore",
+   "id": "base:harvest_near_spore",
    "kind": "item",
    "tier": 1,
    "provisional": true,
@@ -245,7 +245,7 @@
    }
   },
   {
-   "id": "base:item_specialty_near_rime",
+   "id": "base:harvest_near_rime",
    "kind": "item",
    "tier": 1,
    "provisional": true,
@@ -254,7 +254,7 @@
    }
   },
   {
-   "id": "base:item_specialty_far_ash",
+   "id": "base:harvest_far_ash",
    "kind": "item",
    "tier": 2,
    "provisional": true,
@@ -263,7 +263,7 @@
    }
   },
   {
-   "id": "base:item_specialty_far_slag",
+   "id": "base:harvest_far_slag",
    "kind": "item",
    "tier": 2,
    "provisional": true,
@@ -272,7 +272,7 @@
    }
   },
   {
-   "id": "base:item_specialty_deep_glow",
+   "id": "base:harvest_deep_glow",
    "kind": "item",
    "tier": 3,
    "provisional": true,
@@ -281,7 +281,7 @@
    }
   },
   {
-   "id": "base:item_specialty_reef_crystal",
+   "id": "base:harvest_reef_crystal",
    "kind": "item",
    "tier": 4,
    "provisional": true,
@@ -290,7 +290,7 @@
    }
   },
   {
-   "id": "base:item_specialty_reef_slag",
+   "id": "base:harvest_reef_slag",
    "kind": "item",
    "tier": 4,
    "provisional": true,
@@ -299,7 +299,7 @@
    }
   },
   {
-   "id": "base:item_specialty_reef_tundra",
+   "id": "base:harvest_reef_tundra",
    "kind": "item",
    "tier": 4,
    "provisional": true,
@@ -414,7 +414,7 @@
    }
   },
   {
-   "id": "base:item_fluid_canister",
+   "id": "base:fluid_canister",
    "kind": "item",
    "tier": 1,
    "fields": {

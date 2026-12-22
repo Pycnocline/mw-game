@@ -11,7 +11,7 @@
 | `base:extractor_io` | 产出矿石的出口 |
 | `base:extractor_power_port` | 接入高功率电网 |
 | `base:extractor_medium_port` | 接定向介质，每 10 块 1 份 |
-| `base:item_medium_focus_a`、`_b`、`_c` | `tier` 6；`blocks_per_unit` 10；`weight_bonus` 5：选定成分权重加 5 |
+| `base:medium_focus_a`、`_b`、`_c` | `tier` 6；`blocks_per_unit` 10；`weight_bonus` 5：选定成分权重加 5 |
 
 无条目标 `provisional`：说明列没有“暂定/提议”字样。
 

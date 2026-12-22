@@ -10,7 +10,7 @@ const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../mw-content/data");
 /// 标识|名称|做法|工序|食材*份数|饱足|类别
 const TABLE: &str = "base:dish_drink_pumpkin|南瓜饮|饮|榨|produce_pumpkin*2|4|蔬果
 base:dish_drink_pumpkin_milk|南瓜奶饮|饮|榨|produce_pumpkin*2,milk*1|6|蔬果,乳品
-base:dish_paste_berry|浆果酱|酱|切,发酵|produce_berry*2|2|蔬果
+base:dish_paste_berry|浆果酱|酱|切,发酵|berry*2|2|蔬果
 base:dish_paste_tomato|番茄酱|酱|切,发酵|produce_tomato*2|2|蔬果
 base:dish_paste_chili|辣椒酱|酱|切,发酵|produce_chili*2|2|蔬果
 base:dish_paste_carrot|胡萝卜酱|酱|切,发酵|produce_carrot*2|2|蔬果

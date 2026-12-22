@@ -159,7 +159,7 @@
         "kind": "deep_iridium",
         "root": "base:ore_root_10",
         "yields": "base:mat_iridium",
-        "chunk": "base:item_ore_chunk_iridium",
+        "chunk": "base:ore_chunk_iridium",
         "required_energy_levels": [
           6,
           7
@@ -457,7 +457,7 @@
       }
     },
     {
-      "id": "base:item_ore_chunk_titanium",
+      "id": "base:ore_chunk_titanium",
       "kind": "item",
       "tier": 1,
       "provisional": false,
@@ -471,7 +471,7 @@
       }
     },
     {
-      "id": "base:item_ore_chunk_tungsten",
+      "id": "base:ore_chunk_tungsten",
       "kind": "item",
       "tier": 1,
       "provisional": false,
@@ -485,7 +485,7 @@
       }
     },
     {
-      "id": "base:item_ore_chunk_iridium",
+      "id": "base:ore_chunk_iridium",
       "kind": "item",
       "tier": 1,
       "provisional": false,

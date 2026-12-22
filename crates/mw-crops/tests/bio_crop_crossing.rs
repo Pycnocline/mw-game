@@ -95,7 +95,7 @@ fn crop_rows_match_register_and_seeds_point_back() {
             (stages, ms, milli),
             "{name}"
         );
-        assert_eq!(d.produce, format!("base:produce_{name}"));
+        assert_eq!(d.produce, mw_crops::bio_cls_crop_later::produce_id(name));
         assert_eq!(entry(&id)["provisional"], true);
         let seed = format!("base:seed_{name}");
         assert_eq!(seed_crop(&seed).as_deref(), Some(id.as_str()));

@@ -2,12 +2,12 @@ use crate::{Rolls, RuinPlan};
 use std::collections::BTreeSet;
 
 const SCRAP: [&str; 6] = [
-    "base:item_ruin_scrap_gear",
-    "base:item_ruin_scrap_motor",
-    "base:item_ruin_scrap_board",
-    "base:item_ruin_scrap_coil",
-    "base:item_ruin_scrap_valve",
-    "base:item_ruin_scrap_casing",
+    "base:ruin_scrap_gear",
+    "base:ruin_scrap_motor",
+    "base:ruin_scrap_board",
+    "base:ruin_scrap_coil",
+    "base:ruin_scrap_valve",
+    "base:ruin_scrap_casing",
 ];
 const ARCHIVE: [&str; 4] = [
     "base:ruin_archive",

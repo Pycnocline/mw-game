@@ -18,7 +18,8 @@ STEAMY = ramp("#2a4a4a", "#3c6664", "#548480", "#74a69e", "#a2ccc0")
 COMB = {"wild_hive": (STRAW, "#5a3a1a"), "wild_hive_marsh": (MARSH, "#20281a"), "wild_hive_deep": (RAMPS["basalt"], "#e08a2e"),
         "wild_hive_frost": (RAMPS["snow"], "#3a6a94"), "skep": (STRAW, "#3a2614")}
 
-DYED_BLOOMS = {"flower_" + name: (shades(color), RAMPS["gold"][3], 1221 + i) for i, (name, color) in enumerate(DYES.items())}
+DYED_BLOOMS = {"flower_" + name: (shades(color), RAMPS["gold"][3], 1221 + i) for i, (name, color) in enumerate(DYES.items())
+                if name not in ("red", "blue", "violet")}  # 这三色用野花贴图（pack_plants.py）
 
 
 def bush(size, leaf, fruit=None, seed=0, trunk=0):

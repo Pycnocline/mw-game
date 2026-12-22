@@ -88,7 +88,7 @@ SHAPED = {
     "table": (table, "table_top"), "dining_table": (table, "table_top"), "feast_table": (table, "curtain_cloth"),
     "chair": (chair, "table_top"), "cabinet": (cabinet, "cabinet_front"),
     "tool_rack": (rack, WOOD), "display_rack": (rack, "dark_wood"), "desk_bell": (bell, GOLD),
-    "picture_frame": (wall_plate, "painting"), "item_frame": (wall_plate, "empty_frame"), "map_frame": (wall_plate, "map_chart"),
+    "picture_frame": (wall_plate, "painting"), "display_frame": (wall_plate, "empty_frame"), "map_frame": (wall_plate, "map_chart"),
     "trophy_plinth": (plinth, "marble"), "trophy_plaque": (wall_plate, "gold_plaque"),
     "catwalk": (deck, "grate_iron"), "catwalk_iron": (deck, "grate_iron"), "catwalk_steel": (deck, "grate_steel"),
     "catwalk_titanium": (deck, "grate_titanium"), "catwalk_wood": (deck, WOOD), "catwalk_glass": (deck, GLASS),

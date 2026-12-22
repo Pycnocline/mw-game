@@ -14,7 +14,7 @@
 
 | 循环 | 起点 | 步骤涉及的 id | 产出与反馈 | 档位 |
 | --- | --- | --- | --- | --- |
-| A1 野外首餐 | 开局在起始区域遇到浆果丛 | `base:wild_berry_bush`、`base:wild_fruit_tree`、`base:wild_fruit`、`base:produce_berry`、`base:preset_diet_relaxed` | 采到浆果与野果即可吃；浆果丛 10 分钟后再长，鼓励回访；轻松预设下没有饱腹压力 | 0 |
+| A1 野外首餐 | 开局在起始区域遇到浆果丛 | `base:wild_berry_bush`、`base:wild_fruit_tree`、`base:wild_fruit`、`base:berry`、`base:preset_diet_relaxed` | 采到浆果与野果即可吃；浆果丛 10 分钟后再长，鼓励回访；轻松预设下没有饱腹压力 | 0 |
 | A2 纤维到绳 | 野外纤维草 | `base:wild_fiber_grass`、`base:tool_sickle`、`base:fiber`、`base:seed_fiber`、`base:rope` | 3 份纤维编成 1 份绳，开出第一台过滤装置与绑扎工具；偶得种子，转入 C1 | 0 |
 | A3 树脂到胶 | 暖至炽湿润区的树脂藤 | `base:specialty_resin_vine`、`base:tool_scraper`、`base:resin`、`base:glue`、`base:sapling_resin`、`base:log_resin`、`base:planks_resin` | 刮刀取树脂，熔炉熬成胶，成为控制板的可选原料；也可种树脂树取木材与树脂 | 0 |
 | A4 霜苔采集 | 寒至凉带的霜苔 | `base:specialty_frost_moss`、`base:tool_sickle` | 采得霜苔束，作保温填料与发酵辅料；是寒带起始区域的早期来源 | 0 |
@@ -84,10 +84,10 @@
 | --- | --- | --- | --- | --- |
 | G1 谷物磨粉 | 收获的谷物整粒 | `base:produce_{wheat,rye,rice,maize,barley}`、`base:cookware_quern`、`base:flour_{wheat,rye,rice,maize,barley}`、`base:bran`、`base:fodder` | 磨出粉与麸皮，麸皮喂家畜，闭合饲养线 | 0 |
 | G2 厨房搭建 | 想一键做菜 | `base:stove_hub`、`base:cabinet`、`base:sink`、`base:cookware_slot`、`base:kitchen_counter`、`base:cookware_{board,clay_pot,pan,earth_oven,juicer,ferment_jar,quern,steamer,churn}` | 灶台汇总相连厨具的存货；菜谱视图分“可以做/差一样/不可做”；缺哪项工艺面板直说 | 0 |
-| G3 基础五类菜 | 厨房里有食材与工艺 | `base:dish_stew_*`、`base:dish_fry_*`、`base:dish_bake_*`、`base:dish_drink_*`、`base:dish_paste_*`、`base:meat_raw`、`base:egg`、`base:milk` | 炖、煎、饼、饮、酱五个模板的首批 70 道，饱足值随工艺数提高；是日常补给 | 0 |
+| G3 基础五类菜 | 厨房里有食材与工艺 | `base:dish_stew_*`、`base:dish_fry_*`、`base:dish_bake_*`、`base:dish_drink_*`、`base:dish_paste_*`、`base:raw_meat`、`base:egg`、`base:milk` | 炖、煎、饼、饮、酱五个模板的首批 70 道，饱足值随工艺数提高；是日常补给 | 0 |
 | G4 汤沙拉粥面 | 想吃清淡与主食类 | `base:dish_soup_*`、`base:dish_salad_*`、`base:dish_porridge_*`、`base:dish_noodle_*` | 补上“蔬果为主”“整粒谷物”“面食”几类选择，为多样性提供更多不同菜品 | 0 |
 | G5 派糖点蒸点 | 想要饱足更高的大菜 | `base:dish_pie_*`、`base:dish_sweet_*`、`base:dish_steam_*`、`base:cookware_steamer`、`base:butter` | 派的饱足最高，需要多种原料；糖点与蒸点补甜和主食 | 0–1 |
-| G6 酿造 | 蜂蜜、浆果或大麦 | `base:dish_brew_*`、`base:cookware_ferment_jar`、`base:honey`、`base:produce_berry`、`base:produce_barley` | 蜜酒、果酒、麦酒，可饮用也计入多样；工业规模见 H 类 | 0 |
+| G6 酿造 | 蜂蜜、浆果或大麦 | `base:dish_brew_*`、`base:cookware_ferment_jar`、`base:honey`、`base:berry`、`base:produce_barley` | 蜜酒、果酒、麦酒，可饮用也计入多样；工业规模见 H 类 | 0 |
 | G7 乳品加工 | 乳畜的鲜奶 | `base:milk`、`base:cookware_churn`、`base:cream`、`base:butter`、`base:cookware_ferment_jar`、`base:cheese`、`base:dish_salad_*`、`base:dish_pie_*` | 鲜奶变奶油、黄油、奶酪，丰富乳品这一类营养的来源 | 0 |
 | G8 电灶与订单 | 厨房想批量做菜 | `base:stove_electric_t1`、`base:stove_hub`、`base:cable_t1`、`base:chest` | 电灶一次提供煮煎烤，接入物流后按订单排产；灶台仍是手工入口 | 1 |
 | G9 宴席 | 多人同吃或想办聚会 | `base:feast_table`、`base:dining_table`、`base:dish_pie_*`、`base:dish_steam_*` | 放入大菜，邻近玩家各取一份，各自计入多样；餐桌只作陪衬 | 1 |
@@ -112,7 +112,7 @@
 | --- | --- | --- | --- | --- |
 | I1 圈养 | 野外的家畜 | `base:wild_herd_{dairy,fleece,fowl,swine}`、`base:pen_fence`、`base:trough`、`base:animal_{dairy,fleece,fowl,swine}`、`base:fodder` | 圈入栏中，手工喂养；每 4 格地面至多 1 只成年个体，防实体堆积 | 0 |
 | I2 产物到厨房 | 饲养栏稳定运转 | `base:animal_{dairy,fleece,fowl}`、`base:milk`、`base:fleece`、`base:egg`、`base:feeder_t1`、`base:collector_t1`、`base:feed_mix`、`base:bran` | 饲料机补料、收集器送物流；配合饲料缩短周期，为厨房与纺织供料 | 0–1 |
-| I3 繁殖与淘汰 | 栏内有两只同种成年个体 | `base:animal_{dairy,fleece,fowl,swine}`、`base:collector_t1`、`base:meat_raw`、`base:hide`、`base:feather`、`base:bone_meal` | 孕期后出幼体，满员暂停；超出保留数的成年个体被淘汰得肉、皮、羽毛、骨粉 | 0–1 |
+| I3 繁殖与淘汰 | 栏内有两只同种成年个体 | `base:animal_{dairy,fleece,fowl,swine}`、`base:collector_t1`、`base:raw_meat`、`base:hide`、`base:feather`、`base:bone_meal` | 孕期后出幼体，满员暂停；超出保留数的成年个体被淘汰得肉、皮、羽毛、骨粉 | 0–1 |
 | I4 水产 | 水域旁 | `base:fish_trap`、`base:fish_pond_t1`、`base:fish_raw`、`base:fodder`、`base:dish_fry_fish`、`base:dish_fry_fish_tomato` | 鱼篓慢速得鱼，养鱼塘吃饲料稳定产鱼，补充肉蛋类 | 0–1 |
 | I5 纺织 | 绒毛、棉絮或纤维 | `base:fleece`、`base:produce_cotton`、`base:fiber`、`base:spinner`、`base:yarn`、`base:loom`、`base:cloth`、`base:hide` | 纺成纱线再织成布，早期过滤、绷带与旗帜的原料；皮用于鞣制类材料 | 0 |
 | I6 生物档案与模拟 | 想要骨、丝而不想打怪 | `base:tool_sampling_needle`、`base:creature_archive`、`base:sim_pod_t4`、`base:bone_shard`、`base:silk_thread`、`base:culture_medium`、`base:cable_t4` | 采样针取档案，模拟舱按掉落表期望值产出；头目与唯一物品不可模拟，面板列出 | 2–4 |

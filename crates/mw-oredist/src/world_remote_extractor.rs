@@ -34,9 +34,9 @@ pub fn block_interval_ms(tier: u8) -> Option<u64> {
 /// 三种定向介质的物品 id，下标 0、1、2 对应 a、b、c。
 pub fn medium_item_id(slot: usize) -> Option<&'static str> {
     [
-        "base:item_medium_focus_a",
-        "base:item_medium_focus_b",
-        "base:item_medium_focus_c",
+        "base:medium_focus_a",
+        "base:medium_focus_b",
+        "base:medium_focus_c",
     ]
     .get(slot)
     .copied()

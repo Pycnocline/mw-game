@@ -10,20 +10,20 @@ const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../mw-content/data");
 const GROUP: &str = "bio-cls-dish-later-2";
 /// 标识|名称|做法|工序|食材*份数|饱足|类别|加水|可选配料
 const TABLE: &str = "base:dish_skewer_tofu_leek|葱豆腐串|串|切,烤|tofu*1,produce_leek*1|3|植物蛋白,蔬果|0|-
-base:dish_burger_meat|肉夹饼|夹|切,煎,烤|flour_wheat*2,meat_raw*1,produce_cabbage*1|11|谷物,肉蛋,蔬果|0|-
+base:dish_burger_meat|肉夹饼|夹|切,煎,烤|flour_wheat*2,raw_meat*1,produce_cabbage*1|11|谷物,肉蛋,蔬果|0|-
 base:dish_burger_egg|蛋夹饼|夹|切,煎,烤|flour_wheat*2,egg*1,produce_cabbage*1|10|谷物,肉蛋,蔬果|0|-
-base:dish_burger_meat_cheese|奶酪肉夹饼|夹|切,煎,烤|flour_wheat*2,meat_raw*1,produce_cabbage*1,cheese*1|15|谷物,肉蛋,蔬果,乳品|0|-
+base:dish_burger_meat_cheese|奶酪肉夹饼|夹|切,煎,烤|flour_wheat*2,raw_meat*1,produce_cabbage*1,cheese*1|15|谷物,肉蛋,蔬果,乳品|0|-
 base:dish_burger_tofu|豆腐夹饼|夹|切,煎,烤|flour_wheat*2,tofu*1,produce_cabbage*1|10|谷物,植物蛋白,蔬果|0|-
 base:dish_flatbread_cheese|奶酪薄饼|薄饼|切,烤|flour_wheat*2,produce_tomato*1,cheese*1|10|谷物,蔬果,乳品|0|-
-base:dish_flatbread_meat|肉薄饼|薄饼|切,烤|flour_wheat*2,produce_tomato*1,cheese*1,meat_raw*1|14|谷物,蔬果,乳品,肉蛋|0|-
+base:dish_flatbread_meat|肉薄饼|薄饼|切,烤|flour_wheat*2,produce_tomato*1,cheese*1,raw_meat*1|14|谷物,蔬果,乳品,肉蛋|0|-
 base:dish_flatbread_shroom|菇薄饼|薄饼|切,烤|flour_wheat*2,produce_tomato*1,cheese*1,produce_shroom*1|11|谷物,蔬果,乳品|0|-
 base:dish_rice_egg_leek|蛋葱炒饭|饭|煮,煎|produce_rice*2,egg*1,produce_leek*1|9|谷物,肉蛋,蔬果|0|-
-base:dish_rice_meat|肉炒饭|饭|煮,煎|produce_rice*2,meat_raw*1|9|谷物,肉蛋|0|-
+base:dish_rice_meat|肉炒饭|饭|煮,煎|produce_rice*2,raw_meat*1|9|谷物,肉蛋|0|-
 base:dish_rice_bean|豆饭|饭|煮,煎|produce_rice*2,produce_bean*1|7|谷物,蔬果|0|-
 base:dish_rice_fish|鱼饭|饭|煮,煎|produce_rice*2,fish_raw*1|7|谷物,肉蛋|0|-
 base:dish_fry_tofu|煎豆腐|煎|煎|tofu*1|2|植物蛋白|0|-
 base:dish_fry_tofu_chili|辣椒煎豆腐|煎|煎|tofu*1,produce_chili*1|3|植物蛋白,蔬果|0|-
-base:dish_salad_berry_fruit|果拼|沙拉|切|produce_berry*1,wild_fruit*1|2|蔬果|0|-
+base:dish_salad_berry_fruit|果拼|沙拉|切|berry*1,wild_fruit*1|2|蔬果|0|-
 base:dish_salad_citrus_nut|柑橘坚果拌|沙拉|切|citrus*1,nut*1|3|蔬果|0|-
 base:dish_brew_grape|葡萄酒|酿|发酵|produce_grape*2|2|蔬果|0|-
 base:dish_brew_hops|酒花麦酒|酿|发酵|produce_barley*2,produce_hops*1|4|谷物|0|-

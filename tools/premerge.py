@@ -4,7 +4,7 @@
 用法：python3 -B tools/premerge.py PR号 [--merge]
 
 PR 的检查跑在当时的主干上，等它跑完，主干往往又进了好几个提交。这里把 PR 合到此刻的主干上，
-在固定的临时工作目录里跑结构检查和受影响工作区的 cargo check（含测试与示例），
+在固定的临时工作目录里跑结构检查、废弃旧名检查和受影响工作区的 cargo check（含测试与示例），
 两边都动了着色器时再校验一遍内置着色器。只用本机，不占 CI。
 检查期间主干又动了就接着查，增量编译很快。--merge 时通过后立即按查过的提交 squash 合入。
 
@@ -124,10 +124,11 @@ def shader_check():
 
 
 def examine(names, shaders=False):
-    done = run(sys.executable, "-B", "tools/check_structure.py", cwd=TREE, check=False)
-    if done.returncode:
-        print((done.stdout + done.stderr).strip()[-3000:])
-        return False
+    for tool in ("tools/check_structure.py", "tools/check_retired_names.py"):
+        done = run(sys.executable, "-B", tool, cwd=TREE, check=False)
+        if done.returncode:
+            print((done.stdout + done.stderr).strip()[-3000:])
+            return False
     for name in names:
         print(f"编译检查 {name} 工作区", flush=True)
         if not compile_check(name):

@@ -6,7 +6,7 @@
 pub const TREE_SLOT_PLANTS: u8 = 16;
 /// 成年肉畜淘汰所得（物品、件数）。
 pub const SWINE_CULL: [(&str, u32); 3] = [
-    ("base:meat_raw", 3),
+    ("base:raw_meat", 3),
     ("base:hide", 1),
     ("base:bone_meal", 1),
 ];

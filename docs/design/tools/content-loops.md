@@ -46,7 +46,7 @@
 | B08 | 走道与管线 | 厂房上方要走人下方走管线 | `base:catwalk_{iron,steel,titanium}`、`base:catwalk_rail_{iron,steel,titanium}`、`base:catwalk_ladder_{iron,steel,titanium}`、`base:catwalk_stair_{iron,steel,titanium}`、`base:strip_light`、`base:wrench` | 薄板可透视，扳手切单边护栏；灯带沿走道铺设 | I1 起 / t1–t4 |
 | B09 | 光照布置 | 设备区需要稳定亮度 | `base:torch`、`base:lantern`、`base:lens`、`base:lamp_bulb`、`base:ceiling_lamp`、`base:lamp_post`、`base:floodlight`、`base:glow_block`、`base:ui_light_readout` | 准星提示此处亮度与是否会刷敌对；断电灯灭 | G0 起 / t0–t2 |
 | B10 | 标线与指示 | 工厂里要一眼分清区域与故障 | `base:spray_can`、`base:paint_{color8}`、`base:decal_{line,corner,arrow,hatch}`、`base:decal_digit_{0,1,2,3,4,5,6,7,8,9}`、`base:decal_{dashed,double,hazard}`、`base:decal_symbol_{warning,power,fluid,exit}`、`base:scraper`、`base:indicator_lamp`、`base:signpost` | 贴花只贴面，刮刀清除；指示灯三态；路牌指向路标 | I1 起 / t1 |
-| B11 | 展示与布置 | 想把成果摆出来 | `base:display_rack`、`base:tool_rack`、`base:notice_board`、`base:table`、`base:chair`、`base:carpet_{color8}`、`base:item_frame`、`base:armor_stand`、`base:trophy_plinth` | 展示架可被物流抽取；告示板绑定设备显示状态摘要 | G2 起 / t0 |
+| B11 | 展示与布置 | 想把成果摆出来 | `base:display_rack`、`base:tool_rack`、`base:notice_board`、`base:table`、`base:chair`、`base:carpet_{color8}`、`base:display_frame`、`base:armor_stand`、`base:trophy_plinth` | 展示架可被物流抽取；告示板绑定设备显示状态摘要 | G2 起 / t0 |
 | B12 | 工地辅助 | 要在水边或高处施工 | `base:sponge`、`base:scaffold`、`base:lift_pad`、`base:bounce_pad`、`base:wrench` | 海绵吸水，升降台上下 32 格，弹跳垫防摔 | G1 起 / t0–t1 |
 
 ## 4. 领地、家园与防御

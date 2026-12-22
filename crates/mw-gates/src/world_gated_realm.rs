@@ -81,10 +81,10 @@ macro_rules! ids {
             match zone {
                 $($n => ZoneIds {
                     ore: concat!("base:ore_realm_", $n),
-                    ore_chunk: concat!("base:item_ore_chunk_realm_", $n),
+                    ore_chunk: concat!("base:ore_chunk_realm_", $n),
                     trial_altar: concat!("base:trial_altar_", $n),
                     offering_altar: concat!("base:offering_altar_", $n),
-                    refined: concat!("base:item_specialty_refined_", $n),
+                    refined: concat!("base:refined_specialty_", $n),
                     material: concat!("base:mat_realm_", $n),
                 },)*
                 _ => panic!("封印区编号只能是 1 至 6"),

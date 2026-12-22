@@ -76,7 +76,7 @@
 | `base:table` | 桌子 | t0 | 装饰，台面可放小物件（补充） | `display-furniture` |
 | `base:chair` | 椅子 | t0 | 可坐下，不改变重生点（补充） | `display-furniture` |
 | `base:carpet_{color8}` | {色}地毯 | t0 | 8 色，不影响碰撞（补充） | `display-furniture` |
-| `base:item_frame` | 展示框 | t0 | 贴墙放一件物品，可旋转，不被物流抽取；与展示架分工：框只看，架可存（补充） | `display-furniture` |
+| `base:display_frame` | 展示框 | t0 | 贴墙放一件物品，可旋转，不被物流抽取；与展示架分工：框只看，架可存（补充） | `display-furniture` |
 | `base:armor_stand` | 护甲架 | t0 | 摆一整套护甲与主手物品，右键整体换装，用来给护甲搭配留位（补充） | `display-furniture`、`modular-armor` |
 | `base:banner_{color8}` | {色}旗帜（首版不做） | t0 | 8 色，挂墙装饰；队伍旗也不做，装饰用染色地毯与展示框代替 | `display-furniture` |
 

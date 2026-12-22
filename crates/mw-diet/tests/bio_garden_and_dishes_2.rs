@@ -8,37 +8,36 @@ use std::collections::BTreeSet;
 
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../mw-content/data");
 /// 标识|名称|做法|工序|食材*份数|饱足|类别
-const TABLE: &str =
-    "base:dish_stew_berry_meat|浆果炖肉|炖|切,煮|produce_berry*2,meat_raw*1|6|蔬果,肉蛋
-base:dish_stew_berry_egg|浆果炖鸡蛋|炖|切,煮|produce_berry*2,egg*1|5|蔬果,肉蛋
-base:dish_stew_carrot_meat|胡萝卜炖肉|炖|切,煮|produce_carrot*2,meat_raw*1|6|蔬果,肉蛋
+const TABLE: &str = "base:dish_stew_berry_meat|浆果炖肉|炖|切,煮|berry*2,raw_meat*1|6|蔬果,肉蛋
+base:dish_stew_berry_egg|浆果炖鸡蛋|炖|切,煮|berry*2,egg*1|5|蔬果,肉蛋
+base:dish_stew_carrot_meat|胡萝卜炖肉|炖|切,煮|produce_carrot*2,raw_meat*1|6|蔬果,肉蛋
 base:dish_stew_carrot_egg|胡萝卜炖鸡蛋|炖|切,煮|produce_carrot*2,egg*1|5|蔬果,肉蛋
-base:dish_stew_cabbage_meat|甘蓝炖肉|炖|切,煮|produce_cabbage*2,meat_raw*1|6|蔬果,肉蛋
+base:dish_stew_cabbage_meat|甘蓝炖肉|炖|切,煮|produce_cabbage*2,raw_meat*1|6|蔬果,肉蛋
 base:dish_stew_cabbage_egg|甘蓝炖鸡蛋|炖|切,煮|produce_cabbage*2,egg*1|5|蔬果,肉蛋
-base:dish_stew_potato_meat|薯炖肉|炖|切,煮|produce_potato*2,meat_raw*1|9|蔬果,肉蛋
+base:dish_stew_potato_meat|薯炖肉|炖|切,煮|produce_potato*2,raw_meat*1|9|蔬果,肉蛋
 base:dish_stew_potato_egg|薯炖鸡蛋|炖|切,煮|produce_potato*2,egg*1|7|蔬果,肉蛋
-base:dish_stew_bean_meat|豆炖肉|炖|切,煮|produce_bean*2,meat_raw*1|9|蔬果,肉蛋
+base:dish_stew_bean_meat|豆炖肉|炖|切,煮|produce_bean*2,raw_meat*1|9|蔬果,肉蛋
 base:dish_stew_bean_egg|豆炖鸡蛋|炖|切,煮|produce_bean*2,egg*1|7|蔬果,肉蛋
-base:dish_stew_pumpkin_meat|南瓜炖肉|炖|切,煮|produce_pumpkin*2,meat_raw*1|9|蔬果,肉蛋
+base:dish_stew_pumpkin_meat|南瓜炖肉|炖|切,煮|produce_pumpkin*2,raw_meat*1|9|蔬果,肉蛋
 base:dish_stew_pumpkin_egg|南瓜炖鸡蛋|炖|切,煮|produce_pumpkin*2,egg*1|7|蔬果,肉蛋
-base:dish_stew_tomato_meat|番茄炖肉|炖|切,煮|produce_tomato*2,meat_raw*1|6|蔬果,肉蛋
+base:dish_stew_tomato_meat|番茄炖肉|炖|切,煮|produce_tomato*2,raw_meat*1|6|蔬果,肉蛋
 base:dish_stew_tomato_egg|番茄炖鸡蛋|炖|切,煮|produce_tomato*2,egg*1|5|蔬果,肉蛋
-base:dish_stew_chili_meat|辣椒炖肉|炖|切,煮|produce_chili*2,meat_raw*1|6|蔬果,肉蛋
+base:dish_stew_chili_meat|辣椒炖肉|炖|切,煮|produce_chili*2,raw_meat*1|6|蔬果,肉蛋
 base:dish_stew_chili_egg|辣椒炖鸡蛋|炖|切,煮|produce_chili*2,egg*1|5|蔬果,肉蛋
-base:dish_stew_melon_meat|甜瓜炖肉|炖|切,煮|produce_melon*2,meat_raw*1|6|蔬果,肉蛋
+base:dish_stew_melon_meat|甜瓜炖肉|炖|切,煮|produce_melon*2,raw_meat*1|6|蔬果,肉蛋
 base:dish_stew_melon_egg|甜瓜炖鸡蛋|炖|切,煮|produce_melon*2,egg*1|5|蔬果,肉蛋
-base:dish_fry_meat|煎肉|煎|煎|meat_raw*1|3|肉蛋
+base:dish_fry_meat|煎肉|煎|煎|raw_meat*1|3|肉蛋
 base:dish_fry_egg|煎鸡蛋|煎|煎|egg*1|2|肉蛋
-base:dish_fry_tomato_meat|番茄煎肉|煎|煎|meat_raw*1,produce_tomato*1|4|肉蛋,蔬果
+base:dish_fry_tomato_meat|番茄煎肉|煎|煎|raw_meat*1,produce_tomato*1|4|肉蛋,蔬果
 base:dish_fry_tomato_egg|番茄煎鸡蛋|煎|煎|egg*1,produce_tomato*1|3|肉蛋,蔬果
-base:dish_fry_chili_meat|辣椒煎肉|煎|煎|meat_raw*1,produce_chili*1|4|肉蛋,蔬果
+base:dish_fry_chili_meat|辣椒煎肉|煎|煎|raw_meat*1,produce_chili*1|4|肉蛋,蔬果
 base:dish_fry_chili_egg|辣椒煎鸡蛋|煎|煎|egg*1,produce_chili*1|3|肉蛋,蔬果
-base:dish_fry_bean_meat|豆煎肉|煎|煎|meat_raw*1,produce_bean*1|5|肉蛋,蔬果
+base:dish_fry_bean_meat|豆煎肉|煎|煎|raw_meat*1,produce_bean*1|5|肉蛋,蔬果
 base:dish_fry_bean_egg|豆煎鸡蛋|煎|煎|egg*1,produce_bean*1|4|肉蛋,蔬果
-base:dish_fry_potato_meat|薯煎肉|煎|煎|meat_raw*1,produce_potato*1|5|肉蛋,蔬果
+base:dish_fry_potato_meat|薯煎肉|煎|煎|raw_meat*1,produce_potato*1|5|肉蛋,蔬果
 base:dish_fry_potato_egg|薯煎鸡蛋|煎|煎|egg*1,produce_potato*1|4|肉蛋,蔬果
 base:dish_bake_wheat|烤饼|饼|烤|flour_wheat*2|4|谷物
-base:dish_bake_wheat_berry|浆果饼|饼|烤|flour_wheat*2,produce_berry*1|5|谷物,蔬果";
+base:dish_bake_wheat_berry|浆果饼|饼|烤|flour_wheat*2,berry*1|5|谷物,蔬果";
 const MACHINES: [(&str, &str); 6] = [
     ("切", "base:cookware_board"),
     ("煮", "base:cookware_clay_pot"),

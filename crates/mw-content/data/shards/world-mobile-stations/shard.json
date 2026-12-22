@@ -83,7 +83,7 @@
    }
   },
   {
-   "id": "base:item_station_fuel",
+   "id": "base:station_fuel",
    "kind": "item",
    "tier": 5,
    "fields": {

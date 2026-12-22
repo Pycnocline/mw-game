@@ -1446,16 +1446,16 @@
     {
       "file": "content-extra",
       "section": "20",
-      "listed_as": "base:item_specialty_{near_spore,near_rime,far_ash,far_slag,deep_glow,reef_crystal,reef_slag,reef_tundra}",
+      "listed_as": "base:harvest_{near_spore,near_rime,far_ash,far_slag,deep_glow,reef_crystal,reef_slag,reef_tundra}",
       "ids": [
-        "base:item_specialty_near_spore",
-        "base:item_specialty_near_rime",
-        "base:item_specialty_far_ash",
-        "base:item_specialty_far_slag",
-        "base:item_specialty_deep_glow",
-        "base:item_specialty_reef_crystal",
-        "base:item_specialty_reef_slag",
-        "base:item_specialty_reef_tundra"
+        "base:harvest_near_spore",
+        "base:harvest_near_rime",
+        "base:harvest_far_ash",
+        "base:harvest_far_slag",
+        "base:harvest_deep_glow",
+        "base:harvest_reef_crystal",
+        "base:harvest_reef_slag",
+        "base:harvest_reef_tundra"
       ],
       "name": "外域特产采集物",
       "kind": "item",
@@ -1465,27 +1465,27 @@
       "origin": "region-ore-tables",
       "phase": "later",
       "existing": [
-        "base:item_specialty_near_spore",
-        "base:item_specialty_near_rime",
-        "base:item_specialty_far_ash",
-        "base:item_specialty_far_slag",
-        "base:item_specialty_deep_glow",
-        "base:item_specialty_reef_crystal",
-        "base:item_specialty_reef_slag",
-        "base:item_specialty_reef_tundra"
+        "base:harvest_near_spore",
+        "base:harvest_near_rime",
+        "base:harvest_far_ash",
+        "base:harvest_far_slag",
+        "base:harvest_deep_glow",
+        "base:harvest_reef_crystal",
+        "base:harvest_reef_slag",
+        "base:harvest_reef_tundra"
       ]
     },
     {
       "file": "content-extra",
       "section": "20",
-      "listed_as": "base:item_specialty_realm_{1,2,3,4,5,6}",
+      "listed_as": "base:harvest_realm_{1,2,3,4,5,6}",
       "ids": [
-        "base:item_specialty_realm_1",
-        "base:item_specialty_realm_2",
-        "base:item_specialty_realm_3",
-        "base:item_specialty_realm_4",
-        "base:item_specialty_realm_5",
-        "base:item_specialty_realm_6"
+        "base:harvest_realm_1",
+        "base:harvest_realm_2",
+        "base:harvest_realm_3",
+        "base:harvest_realm_4",
+        "base:harvest_realm_5",
+        "base:harvest_realm_6"
       ],
       "name": "封印区特产采集物",
       "kind": "item",
@@ -1495,12 +1495,12 @@
       "origin": "gated-realm",
       "phase": "later",
       "existing": [
-        "base:item_specialty_realm_1",
-        "base:item_specialty_realm_2",
-        "base:item_specialty_realm_3",
-        "base:item_specialty_realm_4",
-        "base:item_specialty_realm_5",
-        "base:item_specialty_realm_6"
+        "base:harvest_realm_1",
+        "base:harvest_realm_2",
+        "base:harvest_realm_3",
+        "base:harvest_realm_4",
+        "base:harvest_realm_5",
+        "base:harvest_realm_6"
       ]
     },
     {

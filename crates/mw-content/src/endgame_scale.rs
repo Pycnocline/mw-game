@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 
 /// 本模块登记的中间件物品键与名字。
 const PARTS: [(&str, &str); 3] = [
-    ("dense_frame", "致密核架"),
+    ("dense_frame", "致密框架"),
     ("dense_block", "致密核块"),
     ("dense_matrix", "致密核阵"),
 ];

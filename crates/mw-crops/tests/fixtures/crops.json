@@ -141,7 +141,7 @@
       "stages": 3,
       "stage_ms": 50000,
       "rate_milli": 1500,
-      "produce": "base:produce_berry"
+      "produce": "base:berry"
     },
     {
       "id": "emmer",

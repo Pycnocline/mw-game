@@ -29,12 +29,10 @@ fn menu_kitchen_and_segmented_decay() {
         let mut w = world(threads, tick_ms);
         assert_eq!(w.registry().names("item").unwrap().names().len(), 155);
         w.submit(cmd(&w, 1, "player_join 1")).unwrap();
-        let add = cmd(&w, 2, "bag_put 1 base:produce_berry 2");
+        let add = cmd(&w, 2, "bag_put 1 base:berry 2");
         let r = w.submit(add.clone()).unwrap();
         assert_eq!(r, w.submit(add).unwrap());
-        assert!(w
-            .submit(cmd(&w, 2, "bag_put 1 base:produce_berry 4"))
-            .is_err());
+        assert!(w.submit(cmd(&w, 2, "bag_put 1 base:berry 4")).is_err());
 
         let digest = w.digest();
         assert!(w

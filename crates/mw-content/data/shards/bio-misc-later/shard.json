@@ -47,7 +47,7 @@
     "periodic_product": false,
     "cull": [
      [
-      "base:meat_raw",
+      "base:raw_meat",
       3
      ],
      [

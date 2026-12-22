@@ -207,7 +207,7 @@
         "supplement": true,
         "ship_level": 1,
         "required_energy_level": 2,
-        "holds": "base:item_fuel_cell",
+        "holds": "base:fuel_cell",
         "previews": "round_trip_fuel"
       }
     },
@@ -223,7 +223,7 @@
         "supplement": true,
         "ship_level": 2,
         "required_energy_level": 3,
-        "holds": "base:item_fuel_cell",
+        "holds": "base:fuel_cell",
         "previews": "round_trip_fuel"
       }
     },
@@ -239,7 +239,7 @@
         "supplement": true,
         "ship_level": 3,
         "required_energy_level": 4,
-        "holds": "base:item_fuel_cell",
+        "holds": "base:fuel_cell",
         "previews": "round_trip_fuel"
       }
     },
@@ -378,7 +378,7 @@
           {
             "inputs": [
               [
-                "base:item_fuel_cell",
+                "base:fuel_cell",
                 "@flight_fuel"
               ]
             ],
@@ -439,7 +439,7 @@
       }
     },
     {
-      "id": "base:item_fuel_cell",
+      "id": "base:fuel_cell",
       "kind": "item",
       "tier": 2,
       "provisional": false,
@@ -458,7 +458,7 @@
       }
     },
     {
-      "id": "base:item_oxidizer",
+      "id": "base:oxidizer",
       "kind": "item",
       "tier": 2,
       "provisional": false,
@@ -467,7 +467,7 @@
         "class": "resource",
         "desc": "补：远行燃料配方的第二成分。",
         "supplement": true,
-        "ingredient_of": "base:item_fuel_cell"
+        "ingredient_of": "base:fuel_cell"
       }
     },
     {

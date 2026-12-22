@@ -135,7 +135,7 @@ fn clumps_chunks_and_silver() {
         ("tungsten", "far"),
         ("iridium", "deep"),
     ] {
-        let e = entry(&shard, &format!("base:item_ore_chunk_{m}"));
+        let e = entry(&shard, &format!("base:ore_chunk_{m}"));
         assert_eq!(e.tier, Some(1));
         assert_eq!(e.fields["from_ore"], format!("base:ore_{m}"));
         assert_eq!(e.fields["specialty_region"], region);

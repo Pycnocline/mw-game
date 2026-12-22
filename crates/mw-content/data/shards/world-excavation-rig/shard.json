@@ -57,7 +57,7 @@
    "kind": "block",
    "tier": 2,
    "fields": {
-    "accepts": "base:item_drillfluid",
+    "accepts": "base:drill_fluid",
     "blocks_per_unit": 20
    }
   },
@@ -84,7 +84,7 @@
    }
   },
   {
-   "id": "base:item_ore_chunk_iron",
+   "id": "base:ore_chunk_iron",
    "kind": "item",
    "tier": 0,
    "fields": {
@@ -94,7 +94,7 @@
    }
   },
   {
-   "id": "base:item_ore_chunk_copper",
+   "id": "base:ore_chunk_copper",
    "kind": "item",
    "tier": 0,
    "fields": {
@@ -104,7 +104,7 @@
    }
   },
   {
-   "id": "base:item_ore_chunk_coal",
+   "id": "base:ore_chunk_coal",
    "kind": "item",
    "tier": 0,
    "fields": {
@@ -114,7 +114,7 @@
    }
   },
   {
-   "id": "base:item_ore_chunk_tin",
+   "id": "base:ore_chunk_tin",
    "kind": "item",
    "tier": 0,
    "fields": {
@@ -124,7 +124,7 @@
    }
   },
   {
-   "id": "base:item_ore_chunk_zinc",
+   "id": "base:ore_chunk_zinc",
    "kind": "item",
    "tier": 0,
    "fields": {
@@ -134,7 +134,7 @@
    }
   },
   {
-   "id": "base:item_ore_chunk_nickel",
+   "id": "base:ore_chunk_nickel",
    "kind": "item",
    "tier": 0,
    "fields": {
@@ -144,7 +144,7 @@
    }
   },
   {
-   "id": "base:item_ore_chunk_sulfur",
+   "id": "base:ore_chunk_sulfur",
    "kind": "item",
    "tier": 0,
    "fields": {
@@ -154,7 +154,7 @@
    }
   },
   {
-   "id": "base:item_ore_chunk_quartz",
+   "id": "base:ore_chunk_quartz",
    "kind": "item",
    "tier": 0,
    "fields": {
@@ -164,7 +164,7 @@
    }
   },
   {
-   "id": "base:item_ore_chunk_gold",
+   "id": "base:ore_chunk_gold",
    "kind": "item",
    "tier": 0,
    "fields": {
@@ -174,7 +174,7 @@
    }
   },
   {
-   "id": "base:item_ore_chunk_lead",
+   "id": "base:ore_chunk_lead",
    "kind": "item",
    "tier": 0,
    "fields": {
@@ -184,7 +184,7 @@
    }
   },
   {
-   "id": "base:item_ore_chunk_silver",
+   "id": "base:ore_chunk_silver",
    "kind": "item",
    "tier": 0,
    "fields": {
@@ -194,7 +194,7 @@
    }
   },
   {
-   "id": "base:item_stone_powder",
+   "id": "base:stone_powder",
    "kind": "item",
    "tier": 0,
    "fields": {
@@ -202,7 +202,7 @@
    }
   },
   {
-   "id": "base:item_backfill",
+   "id": "base:backfill",
    "kind": "item",
    "tier": 2,
    "fields": {
@@ -211,13 +211,13 @@
       "machine": null,
       "inputs": [
        [
-        "base:item_stone_powder",
+        "base:stone_powder",
         1
        ]
       ],
       "outputs": [
        [
-        "base:item_backfill",
+        "base:backfill",
         1
        ]
       ],
@@ -228,7 +228,7 @@
    }
   },
   {
-   "id": "base:item_drillfluid",
+   "id": "base:drill_fluid",
    "kind": "item",
    "tier": 2,
    "fields": {

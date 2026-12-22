@@ -7,8 +7,8 @@
 | 编号 | 循环名 | 起点 | 步骤涉及的 id | 产出/反馈 | 解锁档位 |
 | --- | --- | --- | --- | --- | :-: |
 | L44 | 远行舱装配与出发前检查 | 勘测进度达标，四类组件已备齐 | `capsule_workbench` → `region_map_panel` → `capsule_fuel_loader` → `capsule_cargo_{loader,unloader}` → `landing_flag` | 装配台列出缺哪件；星图面板选定目的区域并显示往返燃料；加注、装货后出发；首次落地自动立旗并点亮图层 | 2 |
-| L45 | 外域地面车辆 | 近外域需要跑图 | `rover_part_{chassis,wheel,cargo_box}` → `rover_refuel_pad` → `item_fluid_canister` | 三类部件合成探索车；补给垫停放即补；没有补给时车辆照常停放，不被困 | 2 |
-| L46 | 喷口取流体 | 外域地表看到喷口 | `surface_vent_{near,far,deep}` → `vent_cap` → `item_fluid_canister` | 罩住喷口得到稳定、不衰减的少量流体，手提回基地启动第一批外域化工 | 1 |
+| L45 | 外域地面车辆 | 近外域需要跑图 | `rover_part_{chassis,wheel,cargo_box}` → `rover_refuel_pad` → `fluid_canister` | 三类部件合成探索车；补给垫停放即补；没有补给时车辆照常停放，不被困 | 2 |
+| L46 | 喷口取流体 | 外域地表看到喷口 | `surface_vent_{near,far,deep}` → `vent_cap` → `fluid_canister` | 罩住喷口得到稳定、不衰减的少量流体，手提回基地启动第一批外域化工 | 1 |
 | L47 | 隧道自动采矿 | 挖隧道发现零散矿点集中 | `tool_probe_rod` → `miner_tunnel_mount` → `miner_tunnel_t{1,2,3}` | 先用探岩杆避让水与空洞，再架设小型采矿机沿直线掘进，只采矿体与零散矿点，产出送回输出口 | 1 |
 | L48 | 造景取石 | 想把岩体完整搬回基地 | `tool_rock_saw_t{1,2,3}` → `crag_rock`、`hardpan` → `landmark_{boulder,spire,arch}` | 切锯采下整块岩体，用于展示；地标岩只作远眺参照，不可开采 | 1 |
 | L49 | 采集植物特产的省力法 | 植物特产需求变大 | `tool_sickle_t{0,1,2}` → `flora_{cattail,kelp,leaf_pile}` → `specialty_{resin_vine,frost_moss}` | 一次割取 3 × 3 范围内的植物特产与芦苇；晶簇类不受影响 | 0 |

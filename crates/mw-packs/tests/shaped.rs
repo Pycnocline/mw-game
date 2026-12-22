@@ -17,7 +17,7 @@ fn registry() -> Registry {
 const WALK_THROUGH: [&str; 9] = [
     "desk_bell",
     "picture_frame",
-    "item_frame",
+    "display_frame",
     "map_frame",
     "trophy_plaque",
     "ceiling_lamp",

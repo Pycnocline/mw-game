@@ -73,7 +73,7 @@
    }
   },
   {
-   "id": "base:item_ruin_scrap_gear",
+   "id": "base:ruin_scrap_gear",
    "kind": "item",
    "tier": 0,
    "fields": {
@@ -82,7 +82,7 @@
    }
   },
   {
-   "id": "base:item_ruin_scrap_motor",
+   "id": "base:ruin_scrap_motor",
    "kind": "item",
    "tier": 0,
    "fields": {
@@ -91,7 +91,7 @@
    }
   },
   {
-   "id": "base:item_ruin_scrap_board",
+   "id": "base:ruin_scrap_board",
    "kind": "item",
    "tier": 0,
    "fields": {
@@ -100,7 +100,7 @@
    }
   },
   {
-   "id": "base:item_ruin_scrap_coil",
+   "id": "base:ruin_scrap_coil",
    "kind": "item",
    "tier": 1,
    "fields": {
@@ -110,7 +110,7 @@
    }
   },
   {
-   "id": "base:item_ruin_scrap_valve",
+   "id": "base:ruin_scrap_valve",
    "kind": "item",
    "tier": 1,
    "fields": {
@@ -120,7 +120,7 @@
    }
   },
   {
-   "id": "base:item_ruin_scrap_casing",
+   "id": "base:ruin_scrap_casing",
    "kind": "item",
    "tier": 1,
    "fields": {

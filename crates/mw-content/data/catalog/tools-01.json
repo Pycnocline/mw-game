@@ -731,9 +731,9 @@
     {
       "file": "content-building",
       "section": "展示与家具（15 条，另 8 条首版不做）",
-      "listed_as": "base:item_frame",
+      "listed_as": "base:display_frame",
       "ids": [
-        "base:item_frame"
+        "base:display_frame"
       ],
       "name": "展示框",
       "kind": "block",
@@ -742,7 +742,7 @@
       "origin": "display-furniture",
       "phase": "later",
       "existing": [
-        "base:item_frame"
+        "base:display_frame"
       ]
     },
     {

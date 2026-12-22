@@ -62,6 +62,10 @@ pub fn seed_id(key: &str) -> String {
 
 /// 收获物的登记标识。
 pub fn produce_id(key: &str) -> String {
+    // 浆果作物结的就是野生浆果，同一个物品。
+    if key == "berry" {
+        return "base:berry".to_owned();
+    }
     format!("base:produce_{key}")
 }
 

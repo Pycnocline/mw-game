@@ -264,32 +264,32 @@
 
 | id | 名称 | 档位 | 一句话作用 | 来源篇 |
 | --- | --- | :-: | --- | --- |
-| `base:item_ore_chunk_{iron,copper,coal,tin,zinc,nickel,sulfur,quartz,gold,lead,silver}` | 原矿块 | 0 | 开采得到，每块当量 330 微份，交给选矿链。 | excavation-rig |
-| `base:item_ore_chunk_{titanium,tungsten,iridium}` | 外域原矿块 | 1 | 三种外域特产金属矿的原矿块。 | region-ore-tables |
-| `base:item_ore_chunk_{reef_crystal,reef_slag}` | 浮礁原矿块 | 4 | 浮礁矿物的原矿块。 | frontier-islands |
-| `base:item_ore_chunk_realm_{1,2,3,4,5,6}` | 封印区原矿块 | 3 | 封印区特产矿。 | gated-realm |
-| `base:item_ore_chunk_clump_{a,b,c,d}` | 矿团矿块 | 3 | 碎石带与升降塔采得的矿块。 | orbital-mining |
-| `base:item_stone_powder` | 石粉 | 0 | 破碎机副产物，1 份压成 1 块回填料。 | excavation-rig |
-| `base:item_backfill` | 回填料 | 2 | 由石粉压成，平台回填竖井用。 | excavation-rig |
-| `base:item_drillfluid` | 钻液 | 2 | 平台每 20 块消耗 1 份，按微份累计。 | excavation-rig |
-| `base:item_drill_bit` | 钻头 | 7 | 升降塔每 8 趟消耗 1 个，按趟累计余量。 | orbital-mining |
-| `base:item_medium_{focus_a,focus_b,focus_c}` | 定向介质 | 6 | 萃取塔每 10 块消耗 1 份，选定成分权重加 5。 | remote-extractor |
-| `base:item_fuel_cell` | 航段燃料 | 2 | 远行舱、货运发射台与轨道站的燃料，按航段计。 | region-access |
-| `base:item_station_fuel` | 轨道站燃料 | 5 | 轨道站航行用，每航段 ⌈质量 ÷ 20⌉。 | mobile-stations |
-| `base:item_gas_canister` | 气源罐装 | 2 | 密封舱气源，也可由当地产出。 | region-environments |
-| `base:item_oxidizer` | 氧化剂 | 2 | 补：远行燃料配方的第二成分。 | region-access |
+| `base:ore_chunk_{iron,copper,coal,tin,zinc,nickel,sulfur,quartz,gold,lead,silver}` | 原矿块 | 0 | 开采得到，每块当量 330 微份，交给选矿链。 | excavation-rig |
+| `base:ore_chunk_{titanium,tungsten,iridium}` | 外域原矿块 | 1 | 三种外域特产金属矿的原矿块。 | region-ore-tables |
+| `base:ore_chunk_{reef_crystal,reef_slag}` | 浮礁原矿块 | 4 | 浮礁矿物的原矿块。 | frontier-islands |
+| `base:ore_chunk_realm_{1,2,3,4,5,6}` | 封印区原矿块 | 3 | 封印区特产矿。 | gated-realm |
+| `base:ore_chunk_clump_{a,b,c,d}` | 矿团矿块 | 3 | 碎石带与升降塔采得的矿块。 | orbital-mining |
+| `base:stone_powder` | 石粉 | 0 | 破碎机副产物，1 份压成 1 块回填料。 | excavation-rig |
+| `base:backfill` | 回填料 | 2 | 由石粉压成，平台回填竖井用。 | excavation-rig |
+| `base:drill_fluid` | 钻液 | 2 | 平台每 20 块消耗 1 份，按微份累计。 | excavation-rig |
+| `base:drill_bit` | 钻头 | 7 | 升降塔每 8 趟消耗 1 个，按趟累计余量。 | orbital-mining |
+| `base:medium_focus_{a,b,c}` | 定向介质 | 6 | 萃取塔每 10 块消耗 1 份，选定成分权重加 5。 | remote-extractor |
+| `base:fuel_cell` | 航段燃料 | 2 | 远行舱、货运发射台与轨道站的燃料，按航段计。 | region-access |
+| `base:station_fuel` | 轨道站燃料 | 5 | 轨道站航行用，每航段 ⌈质量 ÷ 20⌉。 | mobile-stations |
+| `base:gas_canister` | 气源罐装 | 2 | 密封舱气源，也可由当地产出。 | region-environments |
+| `base:oxidizer` | 氧化剂 | 2 | 补：远行燃料配方的第二成分。 | region-access |
 | `base:fluid_crude` | 原油 | 1 | 流体田出产之一，化工起点。 | underground-fluids |
 | `base:fluid_gas` | 天然气 | 1 | 流体田出产之一，发电与化工原料。 | underground-fluids |
 | `base:fluid_brine` | 卤水 | 1 | 流体田出产之一，提取盐与稀有成分。 | underground-fluids |
 | `base:fluid_geothermal` | 地热水 | 2 | 地热田出产，给热工用。 | underground-fluids |
 | `base:fluid_noble_{near,far,deep}` | 区域特有流体 | 1 | 近、远、深外域各一种特有流体，经运输送回本土。 | underground-fluids |
-| `base:item_resin` | 胶汁 | 0 | 割取胶汁藤所得，聚合物起点。 | biome-catalog |
-| `base:item_red_crystal` | 赤晶 | 0 | 开采赤晶簇所得，能级 2 配方需要。 | biome-catalog |
-| `base:item_frost_moss` | 霜苔采集物 | 0 | 采集霜苔所得，低温反应原料。 | biome-catalog |
-| `base:item_specialty_refined_{1,2,3,4,5,6}` | 特产精炼品 | 3 | 供奉台兑换的各封印区特产精炼品。 | gated-realm |
-| `base:item_ruin_scrap_{gear,motor,board}` | 残存设备 | 0 | 旧齿轮、旧电机、旧控制板，损坏状态，只能拆解。 | deep-ruins |
-| `base:item_ruin_scrap_{coil,valve,casing}` | 残存设备（补） | 1 | 旧线圈、旧阀、旧机壳，丰富拆解来源。 | deep-ruins |
-| `base:item_seed_{resin,frost,crystal}` | 特产种苗 | 1 | 补：胶汁藤、霜苔和晶核的移栽材料。 | biome-catalog |
+| `base:vine_sap` | 胶汁 | 0 | 割取胶汁藤所得，聚合物起点。 | biome-catalog |
+| `base:red_crystal` | 赤晶 | 0 | 开采赤晶簇所得，能级 2 配方需要。 | biome-catalog |
+| `base:frost_moss` | 霜苔采集物 | 0 | 采集霜苔所得，低温反应原料。 | biome-catalog |
+| `base:refined_specialty_{1,2,3,4,5,6}` | 特产精炼品 | 3 | 供奉台兑换的各封印区特产精炼品。 | gated-realm |
+| `base:ruin_scrap_{gear,motor,board}` | 残存设备 | 0 | 旧齿轮、旧电机、旧控制板，损坏状态，只能拆解。 | deep-ruins |
+| `base:ruin_scrap_{coil,valve,casing}` | 残存设备（补） | 1 | 旧线圈、旧阀、旧机壳，丰富拆解来源。 | deep-ruins |
+| `base:seed_{resin_vine,frost_moss,crystal_cluster}` | 特产种苗 | 1 | 补：胶汁藤、霜苔和晶核的移栽材料。 | biome-catalog |
 
 ## 11. 材料
 

@@ -213,19 +213,19 @@
     {
       "file": "content",
       "section": "10",
-      "listed_as": "base:item_ore_chunk_{iron,copper,coal,tin,zinc,nickel,sulfur,quartz,gold,lead,silver}",
+      "listed_as": "base:ore_chunk_{iron,copper,coal,tin,zinc,nickel,sulfur,quartz,gold,lead,silver}",
       "ids": [
-        "base:item_ore_chunk_iron",
-        "base:item_ore_chunk_copper",
-        "base:item_ore_chunk_coal",
-        "base:item_ore_chunk_tin",
-        "base:item_ore_chunk_zinc",
-        "base:item_ore_chunk_nickel",
-        "base:item_ore_chunk_sulfur",
-        "base:item_ore_chunk_quartz",
-        "base:item_ore_chunk_gold",
-        "base:item_ore_chunk_lead",
-        "base:item_ore_chunk_silver"
+        "base:ore_chunk_iron",
+        "base:ore_chunk_copper",
+        "base:ore_chunk_coal",
+        "base:ore_chunk_tin",
+        "base:ore_chunk_zinc",
+        "base:ore_chunk_nickel",
+        "base:ore_chunk_sulfur",
+        "base:ore_chunk_quartz",
+        "base:ore_chunk_gold",
+        "base:ore_chunk_lead",
+        "base:ore_chunk_silver"
       ],
       "name": "原矿块",
       "kind": "item",
@@ -235,27 +235,27 @@
       "origin": "excavation-rig",
       "phase": "first",
       "existing": [
-        "base:item_ore_chunk_iron",
-        "base:item_ore_chunk_copper",
-        "base:item_ore_chunk_coal",
-        "base:item_ore_chunk_tin",
-        "base:item_ore_chunk_zinc",
-        "base:item_ore_chunk_nickel",
-        "base:item_ore_chunk_sulfur",
-        "base:item_ore_chunk_quartz",
-        "base:item_ore_chunk_gold",
-        "base:item_ore_chunk_lead",
-        "base:item_ore_chunk_silver"
+        "base:ore_chunk_iron",
+        "base:ore_chunk_copper",
+        "base:ore_chunk_coal",
+        "base:ore_chunk_tin",
+        "base:ore_chunk_zinc",
+        "base:ore_chunk_nickel",
+        "base:ore_chunk_sulfur",
+        "base:ore_chunk_quartz",
+        "base:ore_chunk_gold",
+        "base:ore_chunk_lead",
+        "base:ore_chunk_silver"
       ]
     },
     {
       "file": "content",
       "section": "10",
-      "listed_as": "base:item_ore_chunk_{titanium,tungsten,iridium}",
+      "listed_as": "base:ore_chunk_{titanium,tungsten,iridium}",
       "ids": [
-        "base:item_ore_chunk_titanium",
-        "base:item_ore_chunk_tungsten",
-        "base:item_ore_chunk_iridium"
+        "base:ore_chunk_titanium",
+        "base:ore_chunk_tungsten",
+        "base:ore_chunk_iridium"
       ],
       "name": "外域原矿块",
       "kind": "item",
@@ -265,18 +265,18 @@
       "origin": "region-ore-tables",
       "phase": "first",
       "existing": [
-        "base:item_ore_chunk_titanium",
-        "base:item_ore_chunk_tungsten",
-        "base:item_ore_chunk_iridium"
+        "base:ore_chunk_titanium",
+        "base:ore_chunk_tungsten",
+        "base:ore_chunk_iridium"
       ]
     },
     {
       "file": "content",
       "section": "10",
-      "listed_as": "base:item_ore_chunk_{reef_crystal,reef_slag}",
+      "listed_as": "base:ore_chunk_{reef_crystal,reef_slag}",
       "ids": [
-        "base:item_ore_chunk_reef_crystal",
-        "base:item_ore_chunk_reef_slag"
+        "base:ore_chunk_reef_crystal",
+        "base:ore_chunk_reef_slag"
       ],
       "name": "浮礁原矿块",
       "kind": "item",
@@ -286,21 +286,21 @@
       "origin": "frontier-islands",
       "phase": "first",
       "existing": [
-        "base:item_ore_chunk_reef_crystal",
-        "base:item_ore_chunk_reef_slag"
+        "base:ore_chunk_reef_crystal",
+        "base:ore_chunk_reef_slag"
       ]
     },
     {
       "file": "content",
       "section": "10",
-      "listed_as": "base:item_ore_chunk_realm_{1,2,3,4,5,6}",
+      "listed_as": "base:ore_chunk_realm_{1,2,3,4,5,6}",
       "ids": [
-        "base:item_ore_chunk_realm_1",
-        "base:item_ore_chunk_realm_2",
-        "base:item_ore_chunk_realm_3",
-        "base:item_ore_chunk_realm_4",
-        "base:item_ore_chunk_realm_5",
-        "base:item_ore_chunk_realm_6"
+        "base:ore_chunk_realm_1",
+        "base:ore_chunk_realm_2",
+        "base:ore_chunk_realm_3",
+        "base:ore_chunk_realm_4",
+        "base:ore_chunk_realm_5",
+        "base:ore_chunk_realm_6"
       ],
       "name": "封印区原矿块",
       "kind": "item",
@@ -310,23 +310,23 @@
       "origin": "gated-realm",
       "phase": "first",
       "existing": [
-        "base:item_ore_chunk_realm_1",
-        "base:item_ore_chunk_realm_2",
-        "base:item_ore_chunk_realm_3",
-        "base:item_ore_chunk_realm_4",
-        "base:item_ore_chunk_realm_5",
-        "base:item_ore_chunk_realm_6"
+        "base:ore_chunk_realm_1",
+        "base:ore_chunk_realm_2",
+        "base:ore_chunk_realm_3",
+        "base:ore_chunk_realm_4",
+        "base:ore_chunk_realm_5",
+        "base:ore_chunk_realm_6"
       ]
     },
     {
       "file": "content",
       "section": "10",
-      "listed_as": "base:item_ore_chunk_clump_{a,b,c,d}",
+      "listed_as": "base:ore_chunk_clump_{a,b,c,d}",
       "ids": [
-        "base:item_ore_chunk_clump_a",
-        "base:item_ore_chunk_clump_b",
-        "base:item_ore_chunk_clump_c",
-        "base:item_ore_chunk_clump_d"
+        "base:ore_chunk_clump_a",
+        "base:ore_chunk_clump_b",
+        "base:ore_chunk_clump_c",
+        "base:ore_chunk_clump_d"
       ],
       "name": "矿团矿块",
       "kind": "item",
@@ -336,18 +336,18 @@
       "origin": "orbital-mining",
       "phase": "first",
       "existing": [
-        "base:item_ore_chunk_clump_a",
-        "base:item_ore_chunk_clump_b",
-        "base:item_ore_chunk_clump_c",
-        "base:item_ore_chunk_clump_d"
+        "base:ore_chunk_clump_a",
+        "base:ore_chunk_clump_b",
+        "base:ore_chunk_clump_c",
+        "base:ore_chunk_clump_d"
       ]
     },
     {
       "file": "content",
       "section": "10",
-      "listed_as": "base:item_stone_powder",
+      "listed_as": "base:stone_powder",
       "ids": [
-        "base:item_stone_powder"
+        "base:stone_powder"
       ],
       "name": "石粉",
       "kind": "item",
@@ -357,15 +357,15 @@
       "origin": "excavation-rig",
       "phase": "first",
       "existing": [
-        "base:item_stone_powder"
+        "base:stone_powder"
       ]
     },
     {
       "file": "content",
       "section": "10",
-      "listed_as": "base:item_backfill",
+      "listed_as": "base:backfill",
       "ids": [
-        "base:item_backfill"
+        "base:backfill"
       ],
       "name": "回填料",
       "kind": "item",
@@ -375,15 +375,15 @@
       "origin": "excavation-rig",
       "phase": "first",
       "existing": [
-        "base:item_backfill"
+        "base:backfill"
       ]
     },
     {
       "file": "content",
       "section": "10",
-      "listed_as": "base:item_drillfluid",
+      "listed_as": "base:drill_fluid",
       "ids": [
-        "base:item_drillfluid"
+        "base:drill_fluid"
       ],
       "name": "钻液",
       "kind": "item",
@@ -393,15 +393,15 @@
       "origin": "excavation-rig",
       "phase": "first",
       "existing": [
-        "base:item_drillfluid"
+        "base:drill_fluid"
       ]
     },
     {
       "file": "content",
       "section": "10",
-      "listed_as": "base:item_drill_bit",
+      "listed_as": "base:drill_bit",
       "ids": [
-        "base:item_drill_bit"
+        "base:drill_bit"
       ],
       "name": "钻头",
       "kind": "item",
@@ -411,17 +411,17 @@
       "origin": "orbital-mining",
       "phase": "first",
       "existing": [
-        "base:item_drill_bit"
+        "base:drill_bit"
       ]
     },
     {
       "file": "content",
       "section": "10",
-      "listed_as": "base:item_medium_{focus_a,focus_b,focus_c}",
+      "listed_as": "base:medium_focus_{a,b,c}",
       "ids": [
-        "base:item_medium_focus_a",
-        "base:item_medium_focus_b",
-        "base:item_medium_focus_c"
+        "base:medium_focus_a",
+        "base:medium_focus_b",
+        "base:medium_focus_c"
       ],
       "name": "定向介质",
       "kind": "item",
@@ -431,17 +431,17 @@
       "origin": "remote-extractor",
       "phase": "first",
       "existing": [
-        "base:item_medium_focus_a",
-        "base:item_medium_focus_b",
-        "base:item_medium_focus_c"
+        "base:medium_focus_a",
+        "base:medium_focus_b",
+        "base:medium_focus_c"
       ]
     },
     {
       "file": "content",
       "section": "10",
-      "listed_as": "base:item_fuel_cell",
+      "listed_as": "base:fuel_cell",
       "ids": [
-        "base:item_fuel_cell"
+        "base:fuel_cell"
       ],
       "name": "航段燃料",
       "kind": "item",
@@ -451,15 +451,15 @@
       "origin": "region-access",
       "phase": "first",
       "existing": [
-        "base:item_fuel_cell"
+        "base:fuel_cell"
       ]
     },
     {
       "file": "content",
       "section": "10",
-      "listed_as": "base:item_station_fuel",
+      "listed_as": "base:station_fuel",
       "ids": [
-        "base:item_station_fuel"
+        "base:station_fuel"
       ],
       "name": "轨道站燃料",
       "kind": "item",
@@ -469,15 +469,15 @@
       "origin": "mobile-stations",
       "phase": "first",
       "existing": [
-        "base:item_station_fuel"
+        "base:station_fuel"
       ]
     },
     {
       "file": "content",
       "section": "10",
-      "listed_as": "base:item_gas_canister",
+      "listed_as": "base:gas_canister",
       "ids": [
-        "base:item_gas_canister"
+        "base:gas_canister"
       ],
       "name": "气源罐装",
       "kind": "item",
@@ -487,15 +487,15 @@
       "origin": "region-environments",
       "phase": "first",
       "existing": [
-        "base:item_gas_canister"
+        "base:gas_canister"
       ]
     },
     {
       "file": "content",
       "section": "10",
-      "listed_as": "base:item_oxidizer",
+      "listed_as": "base:oxidizer",
       "ids": [
-        "base:item_oxidizer"
+        "base:oxidizer"
       ],
       "name": "氧化剂",
       "kind": "item",
@@ -505,7 +505,7 @@
       "origin": "region-access",
       "phase": "first",
       "existing": [
-        "base:item_oxidizer"
+        "base:oxidizer"
       ]
     },
     {
@@ -588,9 +588,9 @@
     {
       "file": "content",
       "section": "10",
-      "listed_as": "base:item_resin",
+      "listed_as": "base:vine_sap",
       "ids": [
-        "base:item_resin"
+        "base:vine_sap"
       ],
       "name": "胶汁",
       "kind": "item",
@@ -600,15 +600,15 @@
       "origin": "biome-catalog",
       "phase": "first",
       "existing": [
-        "base:item_resin"
+        "base:vine_sap"
       ]
     },
     {
       "file": "content",
       "section": "10",
-      "listed_as": "base:item_red_crystal",
+      "listed_as": "base:red_crystal",
       "ids": [
-        "base:item_red_crystal"
+        "base:red_crystal"
       ],
       "name": "赤晶",
       "kind": "item",
@@ -618,15 +618,15 @@
       "origin": "biome-catalog",
       "phase": "first",
       "existing": [
-        "base:item_red_crystal"
+        "base:red_crystal"
       ]
     },
     {
       "file": "content",
       "section": "10",
-      "listed_as": "base:item_frost_moss",
+      "listed_as": "base:frost_moss",
       "ids": [
-        "base:item_frost_moss"
+        "base:frost_moss"
       ],
       "name": "霜苔采集物",
       "kind": "item",
@@ -636,20 +636,20 @@
       "origin": "biome-catalog",
       "phase": "first",
       "existing": [
-        "base:item_frost_moss"
+        "base:frost_moss"
       ]
     },
     {
       "file": "content",
       "section": "10",
-      "listed_as": "base:item_specialty_refined_{1,2,3,4,5,6}",
+      "listed_as": "base:refined_specialty_{1,2,3,4,5,6}",
       "ids": [
-        "base:item_specialty_refined_1",
-        "base:item_specialty_refined_2",
-        "base:item_specialty_refined_3",
-        "base:item_specialty_refined_4",
-        "base:item_specialty_refined_5",
-        "base:item_specialty_refined_6"
+        "base:refined_specialty_1",
+        "base:refined_specialty_2",
+        "base:refined_specialty_3",
+        "base:refined_specialty_4",
+        "base:refined_specialty_5",
+        "base:refined_specialty_6"
       ],
       "name": "特产精炼品",
       "kind": "item",
@@ -659,22 +659,22 @@
       "origin": "gated-realm",
       "phase": "first",
       "existing": [
-        "base:item_specialty_refined_1",
-        "base:item_specialty_refined_2",
-        "base:item_specialty_refined_3",
-        "base:item_specialty_refined_4",
-        "base:item_specialty_refined_5",
-        "base:item_specialty_refined_6"
+        "base:refined_specialty_1",
+        "base:refined_specialty_2",
+        "base:refined_specialty_3",
+        "base:refined_specialty_4",
+        "base:refined_specialty_5",
+        "base:refined_specialty_6"
       ]
     },
     {
       "file": "content",
       "section": "10",
-      "listed_as": "base:item_ruin_scrap_{gear,motor,board}",
+      "listed_as": "base:ruin_scrap_{gear,motor,board}",
       "ids": [
-        "base:item_ruin_scrap_gear",
-        "base:item_ruin_scrap_motor",
-        "base:item_ruin_scrap_board"
+        "base:ruin_scrap_gear",
+        "base:ruin_scrap_motor",
+        "base:ruin_scrap_board"
       ],
       "name": "残存设备",
       "kind": "item",
@@ -684,19 +684,19 @@
       "origin": "deep-ruins",
       "phase": "first",
       "existing": [
-        "base:item_ruin_scrap_gear",
-        "base:item_ruin_scrap_motor",
-        "base:item_ruin_scrap_board"
+        "base:ruin_scrap_gear",
+        "base:ruin_scrap_motor",
+        "base:ruin_scrap_board"
       ]
     },
     {
       "file": "content",
       "section": "10",
-      "listed_as": "base:item_ruin_scrap_{coil,valve,casing}",
+      "listed_as": "base:ruin_scrap_{coil,valve,casing}",
       "ids": [
-        "base:item_ruin_scrap_coil",
-        "base:item_ruin_scrap_valve",
-        "base:item_ruin_scrap_casing"
+        "base:ruin_scrap_coil",
+        "base:ruin_scrap_valve",
+        "base:ruin_scrap_casing"
       ],
       "name": "残存设备（补）",
       "kind": "item",
@@ -706,19 +706,19 @@
       "origin": "deep-ruins",
       "phase": "first",
       "existing": [
-        "base:item_ruin_scrap_coil",
-        "base:item_ruin_scrap_valve",
-        "base:item_ruin_scrap_casing"
+        "base:ruin_scrap_coil",
+        "base:ruin_scrap_valve",
+        "base:ruin_scrap_casing"
       ]
     },
     {
       "file": "content",
       "section": "10",
-      "listed_as": "base:item_seed_{resin,frost,crystal}",
+      "listed_as": "base:seed_{resin_vine,frost_moss,crystal_cluster}",
       "ids": [
-        "base:item_seed_resin",
-        "base:item_seed_frost",
-        "base:item_seed_crystal"
+        "base:seed_resin_vine",
+        "base:seed_frost_moss",
+        "base:seed_crystal_cluster"
       ],
       "name": "特产种苗",
       "kind": "item",
@@ -728,9 +728,9 @@
       "origin": "biome-catalog",
       "phase": "first",
       "existing": [
-        "base:item_seed_resin",
-        "base:item_seed_frost",
-        "base:item_seed_crystal"
+        "base:seed_resin_vine",
+        "base:seed_frost_moss",
+        "base:seed_crystal_cluster"
       ]
     },
     {
@@ -1424,9 +1424,9 @@
     {
       "file": "content-added-a",
       "section": "22",
-      "listed_as": "base:item_fluid_canister",
+      "listed_as": "base:fluid_canister",
       "ids": [
-        "base:item_fluid_canister"
+        "base:fluid_canister"
       ],
       "name": "便携流体罐",
       "kind": "item",
@@ -1436,7 +1436,7 @@
       "origin": "underground-fluids",
       "phase": "later",
       "existing": [
-        "base:item_fluid_canister"
+        "base:fluid_canister"
       ]
     },
     {

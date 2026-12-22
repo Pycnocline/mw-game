@@ -10,9 +10,9 @@
 | `base:lift_collector` | `stations` 1；`distance_min` 1、`distance_max` 100；往返 2d+20 秒；`blocks_per_trip` 64 |
 | `base:lift_distance_panel` | 设定距离，列出候选矿团类型、每轮比例（千分数）与成分 |
 | `base:lift_output_port`、`lift_power_port` | 矿块送回地面的出口；接入电网 |
-| `base:item_ore_chunk_clump_a`..`d` | `tier` 3；`clump_type` 对应类型下标 0..3 |
+| `base:ore_chunk_clump_a`..`d` | `tier` 3；`clump_type` 对应类型下标 0..3 |
 | `base:mat_clump_a`..`d` | `tier` 3；对应类型的主产物 |
-| `base:item_drill_bit` | `tier` 7；每 8 趟 1 个，按趟累计余量 |
+| `base:drill_bit` | `tier` 7；每 8 趟 1 个，按趟累计余量 |
 | `base:vehicle_drone` | 采集模块派出，按趟计耗，可不实体化 |
 
 无条目标 `provisional`：说明列没有“暂定/提议”字样。

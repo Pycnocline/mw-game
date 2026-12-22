@@ -130,7 +130,7 @@ impl FarmSystem {
             ["shift", t, h] => self.house.set_shift(number(t)?, number(h)?)?,
             ["wild", kind] => {
                 let (i, key) = match *kind {
-                    "berry" => (0, "base:produce_berry"),
+                    "berry" => (0, "base:berry"),
                     "fiber" => (1, "base:fiber"),
                     _ => return Err("未知野生植物".into()),
                 };

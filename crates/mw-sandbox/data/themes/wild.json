@@ -36,7 +36,7 @@
    "color": 14727216
   },
   {
-   "key": "bloom_blue",
+   "key": "flower_blue",
    "name": "蓝花",
    "category": "block",
    "max_stack": 64,
@@ -50,7 +50,7 @@
    "color": 15263968
   },
   {
-   "key": "bloom_violet",
+   "key": "flower_violet",
    "name": "紫花",
    "category": "block",
    "max_stack": 64,
@@ -331,9 +331,9 @@
   "specialty_resin_vine": "世界里开采或采集",
   "specialty_frost_moss": "世界里开采或采集",
   "bloom_gold": "世界里开采或采集",
-  "bloom_blue": "世界里开采或采集",
+  "flower_blue": "世界里开采或采集",
   "bloom_white": "世界里开采或采集",
-  "bloom_violet": "世界里开采或采集",
+  "flower_violet": "世界里开采或采集",
   "shroom_brown": "世界里开采或采集",
   "shroom_red": "世界里开采或采集",
   "shroom_pale": "世界里开采或采集",

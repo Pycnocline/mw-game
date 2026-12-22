@@ -30,7 +30,7 @@ fn absorbed_item(material: &str) -> Option<String> {
             Some(format!("ingot_{material}"))
         }
         "quartz" | "sulfur" | "coal" | "resin" => Some(format!("powder_{material}")),
-        "red_crystal" => Some("item_red_crystal".to_owned()),
+        "red_crystal" => Some("red_crystal".to_owned()),
         "basalt_dust" => Some("basalt_dust".to_owned()),
         _ => None,
     }

@@ -183,6 +183,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:backfill",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:bag_linked",
       "texture": "item/parcel"
     },
@@ -691,24 +695,12 @@
       "texture": "item/parcel"
     },
     {
-      "key": "base:bloom_blue",
-      "texture": "item/bloom_blue"
-    },
-    {
       "key": "base:bloom_gold",
       "texture": "item/bloom_gold"
     },
     {
       "key": "base:bloom_pink",
       "texture": "item/bloom_pink"
-    },
-    {
-      "key": "base:bloom_red",
-      "texture": "item/bloom_red"
-    },
-    {
-      "key": "base:bloom_violet",
-      "texture": "item/bloom_violet"
     },
     {
       "key": "base:bloom_white",
@@ -2823,6 +2815,14 @@
       "texture": "item/dried_grape"
     },
     {
+      "key": "base:drill_bit",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:drill_fluid",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:drive_shaft",
       "texture": "item/drive_shaft"
     },
@@ -3307,6 +3307,22 @@
       "texture": "item/flow_tool"
     },
     {
+      "key": "base:flower_blue",
+      "texture": "item/flower_blue"
+    },
+    {
+      "key": "base:flower_red",
+      "texture": "item/flower_red"
+    },
+    {
+      "key": "base:flower_violet",
+      "texture": "item/flower_violet"
+    },
+    {
+      "key": "base:fluid_canister",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:fluid_pipe",
       "texture": "item/fluid_pipe"
     },
@@ -3371,12 +3387,24 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:frost_moss",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:fruit_puree",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:fuel_cell",
       "texture": "item/parcel"
     },
     {
       "key": "base:furnace",
       "texture": "item/furnace"
+    },
+    {
+      "key": "base:gas_canister",
+      "texture": "item/parcel"
     },
     {
       "key": "base:gate_address_book",
@@ -3723,6 +3751,62 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:harvest_deep_glow",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:harvest_far_ash",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:harvest_far_slag",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:harvest_near_rime",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:harvest_near_spore",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:harvest_realm_1",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:harvest_realm_2",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:harvest_realm_3",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:harvest_realm_4",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:harvest_realm_5",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:harvest_realm_6",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:harvest_reef_crystal",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:harvest_reef_slag",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:harvest_reef_tundra",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:hatch_wood",
       "texture": "item/hatch_wood"
     },
@@ -3997,286 +4081,6 @@
     {
       "key": "base:iron_tube",
       "texture": "item/iron_tube"
-    },
-    {
-      "key": "base:item_backfill",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_drill_bit",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:item_drillfluid",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:item_fluid_canister",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:item_frost_moss",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:item_fuel_cell",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:item_gas_canister",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:item_medium_focus_a",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:item_medium_focus_b",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:item_medium_focus_c",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:item_ore_chunk_clump_a",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_ore_chunk_clump_b",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_ore_chunk_clump_c",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_ore_chunk_clump_d",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_ore_chunk_coal",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_ore_chunk_copper",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_ore_chunk_gold",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_ore_chunk_iridium",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_ore_chunk_iron",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_ore_chunk_lead",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_ore_chunk_nickel",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_ore_chunk_quartz",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_ore_chunk_realm_1",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_ore_chunk_realm_2",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_ore_chunk_realm_3",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_ore_chunk_realm_4",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_ore_chunk_realm_5",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_ore_chunk_realm_6",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_ore_chunk_reef_crystal",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_ore_chunk_reef_slag",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_ore_chunk_silver",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_ore_chunk_sulfur",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_ore_chunk_tin",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_ore_chunk_titanium",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_ore_chunk_tungsten",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_ore_chunk_zinc",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:item_oxidizer",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:item_red_crystal",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:item_resin",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:item_ruin_scrap_board",
-      "texture": "item/circuit"
-    },
-    {
-      "key": "base:item_ruin_scrap_casing",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:item_ruin_scrap_coil",
-      "texture": "item/wire"
-    },
-    {
-      "key": "base:item_ruin_scrap_gear",
-      "texture": "item/gear"
-    },
-    {
-      "key": "base:item_ruin_scrap_motor",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:item_ruin_scrap_valve",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:item_seed_crystal",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:item_seed_frost",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:item_seed_resin",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:item_specialty_deep_glow",
-      "texture": "item/copper_ingot"
-    },
-    {
-      "key": "base:item_specialty_far_ash",
-      "texture": "item/copper_ingot"
-    },
-    {
-      "key": "base:item_specialty_far_slag",
-      "texture": "item/copper_ingot"
-    },
-    {
-      "key": "base:item_specialty_near_rime",
-      "texture": "item/copper_ingot"
-    },
-    {
-      "key": "base:item_specialty_near_spore",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:item_specialty_realm_1",
-      "texture": "item/copper_ingot"
-    },
-    {
-      "key": "base:item_specialty_realm_2",
-      "texture": "item/copper_ingot"
-    },
-    {
-      "key": "base:item_specialty_realm_3",
-      "texture": "item/copper_ingot"
-    },
-    {
-      "key": "base:item_specialty_realm_4",
-      "texture": "item/copper_ingot"
-    },
-    {
-      "key": "base:item_specialty_realm_5",
-      "texture": "item/copper_ingot"
-    },
-    {
-      "key": "base:item_specialty_realm_6",
-      "texture": "item/copper_ingot"
-    },
-    {
-      "key": "base:item_specialty_reef_crystal",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:item_specialty_reef_slag",
-      "texture": "item/copper_ingot"
-    },
-    {
-      "key": "base:item_specialty_reef_tundra",
-      "texture": "item/copper_ingot"
-    },
-    {
-      "key": "base:item_specialty_refined_1",
-      "texture": "item/copper_ingot"
-    },
-    {
-      "key": "base:item_specialty_refined_2",
-      "texture": "item/copper_ingot"
-    },
-    {
-      "key": "base:item_specialty_refined_3",
-      "texture": "item/copper_ingot"
-    },
-    {
-      "key": "base:item_specialty_refined_4",
-      "texture": "item/copper_ingot"
-    },
-    {
-      "key": "base:item_specialty_refined_5",
-      "texture": "item/copper_ingot"
-    },
-    {
-      "key": "base:item_specialty_refined_6",
-      "texture": "item/copper_ingot"
-    },
-    {
-      "key": "base:item_station_fuel",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:item_stone_powder",
-      "texture": "item/iron_dust"
     },
     {
       "key": "base:key",
@@ -4651,10 +4455,6 @@
       "texture": "item/parcel"
     },
     {
-      "key": "base:meat_raw",
-      "texture": "item/meat_raw"
-    },
-    {
       "key": "base:medal_catalyst_forge",
       "texture": "item/parcel"
     },
@@ -4672,6 +4472,18 @@
     },
     {
       "key": "base:medal_vault",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:medium_focus_a",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:medium_focus_b",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:medium_focus_c",
       "texture": "item/parcel"
     },
     {
@@ -4979,6 +4791,110 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:ore_chunk_clump_a",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ore_chunk_clump_b",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ore_chunk_clump_c",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ore_chunk_clump_d",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ore_chunk_coal",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ore_chunk_copper",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ore_chunk_gold",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ore_chunk_iridium",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ore_chunk_iron",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ore_chunk_lead",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ore_chunk_nickel",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ore_chunk_quartz",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ore_chunk_realm_1",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ore_chunk_realm_2",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ore_chunk_realm_3",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ore_chunk_realm_4",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ore_chunk_realm_5",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ore_chunk_realm_6",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ore_chunk_reef_crystal",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ore_chunk_reef_slag",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ore_chunk_silver",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ore_chunk_sulfur",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ore_chunk_tin",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ore_chunk_titanium",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ore_chunk_tungsten",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ore_chunk_zinc",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:ore_cluster_copper",
       "texture": "item/iron_ore"
     },
@@ -5024,6 +4940,10 @@
     },
     {
       "key": "base:overflow_void_kit",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:oxidizer",
       "texture": "item/parcel"
     },
     {
@@ -5967,10 +5887,6 @@
       "texture": "item/produce_beet"
     },
     {
-      "key": "base:produce_berry",
-      "texture": "item/produce_berry"
-    },
-    {
       "key": "base:produce_cabbage",
       "texture": "item/produce_cabbage"
     },
@@ -6216,7 +6132,7 @@
     },
     {
       "key": "base:raw_meat",
-      "texture": "item/parcel"
+      "texture": "item/raw_meat"
     },
     {
       "key": "base:realm_ground_1",
@@ -6271,6 +6187,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:red_crystal",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:red_sand",
       "texture": "item/red_sand"
     },
@@ -6293,6 +6213,30 @@
     {
       "key": "base:reef_tundra_soil",
       "texture": "item/reef_tundra_soil"
+    },
+    {
+      "key": "base:refined_specialty_1",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:refined_specialty_2",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:refined_specialty_3",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:refined_specialty_4",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:refined_specialty_5",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:refined_specialty_6",
+      "texture": "item/copper_ingot"
     },
     {
       "key": "base:refractory_brick",
@@ -6639,6 +6583,30 @@
       "texture": "item/ruin_pillar"
     },
     {
+      "key": "base:ruin_scrap_board",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:ruin_scrap_casing",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:ruin_scrap_coil",
+      "texture": "item/wire"
+    },
+    {
+      "key": "base:ruin_scrap_gear",
+      "texture": "item/gear"
+    },
+    {
+      "key": "base:ruin_scrap_motor",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:ruin_scrap_valve",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:ruin_sealed_chest",
       "texture": "item/ruin_sealed_chest"
     },
@@ -6783,6 +6751,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:seed_crystal_cluster",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:seed_cucumber",
       "texture": "item/parcel"
     },
@@ -6792,6 +6764,10 @@
     },
     {
       "key": "base:seed_flax",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:seed_frost_moss",
       "texture": "item/parcel"
     },
     {
@@ -6864,6 +6840,10 @@
     },
     {
       "key": "base:seed_pumpkin",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:seed_resin_vine",
       "texture": "item/parcel"
     },
     {
@@ -7187,6 +7167,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:station_fuel",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:station_shuttle",
       "texture": "item/parcel"
     },
@@ -7237,6 +7221,10 @@
     {
       "key": "base:stone",
       "texture": "item/stone"
+    },
+    {
+      "key": "base:stone_powder",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:stone_slab",
@@ -8681,6 +8669,10 @@
     {
       "key": "base:village_invite",
       "texture": "item/village_invite"
+    },
+    {
+      "key": "base:vine_sap",
+      "texture": "item/parcel"
     },
     {
       "key": "base:vinegar",

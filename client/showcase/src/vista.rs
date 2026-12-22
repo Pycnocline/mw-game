@@ -171,7 +171,7 @@ impl Site<'_> {
             (0, 6),
         ] {
             let y = self.vista.ground(u, v);
-            self.put(u, y + 1, v, "bloom_violet")?;
+            self.put(u, y + 1, v, "flower_violet")?;
         }
         Ok(())
     }

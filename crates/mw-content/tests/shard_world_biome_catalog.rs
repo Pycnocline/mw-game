@@ -31,7 +31,7 @@ fn shard_ids_equal_plan() {
 #[test]
 fn red_crystal_item_fields() {
     let shard = load();
-    let e = entry(&shard, "base:item_red_crystal");
+    let e = entry(&shard, "base:red_crystal");
     assert_eq!(e.kind, "item");
     assert_eq!(e.tier, Some(0));
     assert!(!e.provisional);
@@ -58,9 +58,9 @@ fn red_crystal_material_fields() {
 fn seeds_and_derived_materials() {
     let shard = load();
     for (id, target) in [
-        ("base:item_seed_resin", "胶汁藤"),
-        ("base:item_seed_frost", "霜苔"),
-        ("base:item_seed_crystal", "晶核"),
+        ("base:seed_resin_vine", "胶汁藤"),
+        ("base:seed_frost_moss", "霜苔"),
+        ("base:seed_crystal_cluster", "晶核"),
     ] {
         let e = entry(&shard, id);
         assert_eq!(e.tier, Some(1), "{id}");
@@ -69,14 +69,14 @@ fn seeds_and_derived_materials() {
     }
     assert_eq!(
         entry(&shard, "base:mat_resin").fields["derived_from"],
-        "base:item_resin"
+        "base:vine_sap"
     );
     assert_eq!(
-        entry(&shard, "base:item_resin").fields["obtain_method"],
+        entry(&shard, "base:vine_sap").fields["obtain_method"],
         "割取"
     );
     assert_eq!(
-        entry(&shard, "base:item_frost_moss").fields["obtain_method"],
+        entry(&shard, "base:frost_moss").fields["obtain_method"],
         "采集"
     );
     assert_eq!(entry(&shard, "base:mat_frost_core").tier, Some(0));

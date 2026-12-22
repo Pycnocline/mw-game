@@ -16,7 +16,7 @@ base:dish_infuse_coffee_milk|奶咖|冲|煮|coffee_ground*1,milk*1|2|乳品|1|-
 base:dish_infuse_coffee_sweet|甜咖啡|冲|煮|coffee_ground*1,sugar*1|1|-|1|-
 base:dish_infuse_cocoa|热可可|冲|煮|cocoa_powder*1,milk*1,sugar*1|3|乳品|0|-
 base:dish_cake_plain|蛋糕|蛋糕|烤|flour_wheat*2,sugar*1,egg*1,butter*1|9|谷物,肉蛋,乳品|0|-
-base:dish_cake_berry|浆果蛋糕|蛋糕|烤|flour_wheat*2,sugar*1,egg*1,butter*1,produce_berry*1|10|谷物,肉蛋,乳品,蔬果|0|-
+base:dish_cake_berry|浆果蛋糕|蛋糕|烤|flour_wheat*2,sugar*1,egg*1,butter*1,berry*1|10|谷物,肉蛋,乳品,蔬果|0|-
 base:dish_cake_choc|巧克力蛋糕|蛋糕|烤|flour_wheat*2,sugar*1,egg*1,butter*1,chocolate*1|10|谷物,肉蛋,乳品|0|-
 base:dish_cake_cheese|奶酪蛋糕|蛋糕|烤|flour_wheat*2,sugar*1,egg*1,cheese*1|11|谷物,肉蛋,乳品|0|-
 base:dish_cookie_plain|糖饼干|饼干|烤|flour_wheat*1,sugar*1,butter*1|4|谷物,乳品|0|-
@@ -24,7 +24,7 @@ base:dish_cookie_nut|坚果饼干|饼干|烤|flour_wheat*1,sugar*1,butter*1,nut*
 base:dish_cookie_choc|巧克力饼干|饼干|烤|flour_wheat*1,sugar*1,butter*1,chocolate*1|5|谷物,乳品|0|-
 base:dish_cookie_barley|大麦饼干|饼干|烤|flour_barley*1,sugar*1,butter*1|4|谷物,乳品|0|-
 base:dish_frozen_plain|奶冻|冻|冻|cream*1,sugar*1,ice_shard*1|3|乳品|0|-
-base:dish_frozen_berry|浆果冻|冻|冻|cream*1,sugar*1,ice_shard*1,produce_berry*1|4|乳品,蔬果|0|-
+base:dish_frozen_berry|浆果冻|冻|冻|cream*1,sugar*1,ice_shard*1,berry*1|4|乳品,蔬果|0|-
 base:dish_frozen_choc|巧克力冻|冻|冻|cream*1,sugar*1,ice_shard*1,chocolate*1|4|乳品|0|-
 base:dish_frozen_citrus|柑橘冻|冻|冻|cream*1,sugar*1,ice_shard*1,citrus*1|4|乳品,蔬果|0|-
 base:dish_pickle_cucumber|腌黄瓜|腌|切,发酵|produce_cucumber*2,salt*1|2|蔬果|0|vinegar*1
@@ -32,12 +32,12 @@ base:dish_pickle_cabbage|腌甘蓝|腌|切,发酵|produce_cabbage*2,salt*1|2|蔬
 base:dish_pickle_carrot|腌胡萝卜|腌|切,发酵|produce_carrot*2,salt*1|2|蔬果|0|vinegar*1
 base:dish_pickle_chili|腌辣椒|腌|切,发酵|produce_chili*2,salt*1|2|蔬果|0|vinegar*1
 base:dish_stirfry_egg_tomato|番茄炒蛋|炒|切,煎|egg*1,produce_tomato*2|5|肉蛋,蔬果|0|-
-base:dish_stirfry_meat_chili|辣椒炒肉|炒|切,煎|meat_raw*1,produce_chili*2|6|肉蛋,蔬果|0|-
-base:dish_stirfry_meat_cabbage|甘蓝炒肉|炒|切,煎|meat_raw*1,produce_cabbage*2|6|肉蛋,蔬果|0|-
+base:dish_stirfry_meat_chili|辣椒炒肉|炒|切,煎|raw_meat*1,produce_chili*2|6|肉蛋,蔬果|0|-
+base:dish_stirfry_meat_cabbage|甘蓝炒肉|炒|切,煎|raw_meat*1,produce_cabbage*2|6|肉蛋,蔬果|0|-
 base:dish_stirfry_tofu_bean|豆腐炒豆|炒|切,煎|tofu*1,produce_bean*2|7|植物蛋白,蔬果|0|-
 base:dish_stirfry_fish_leek|葱炒鱼|炒|切,煎|fish_raw*1,produce_leek*2|5|肉蛋,蔬果|0|-
-base:dish_skewer_meat_chili|辣椒肉串|串|切,烤|meat_raw*1,produce_chili*1|5|肉蛋,蔬果|0|-
-base:dish_skewer_meat_shroom|菇肉串|串|切,烤|meat_raw*1,produce_shroom*1|5|肉蛋,蔬果|0|-
+base:dish_skewer_meat_chili|辣椒肉串|串|切,烤|raw_meat*1,produce_chili*1|5|肉蛋,蔬果|0|-
+base:dish_skewer_meat_shroom|菇肉串|串|切,烤|raw_meat*1,produce_shroom*1|5|肉蛋,蔬果|0|-
 base:dish_skewer_fish_citrus|柑橘鱼串|串|切,烤|fish_raw*1,citrus*1|3|肉蛋,蔬果|0|-";
 const MACHINES: [(&str, &str); 8] = [
     ("切", "base:cookware_board"),

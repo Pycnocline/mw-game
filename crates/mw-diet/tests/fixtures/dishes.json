@@ -56,7 +56,7 @@
       "fillable": true
     },
     {
-      "id": "meat_raw",
+      "id": "raw_meat",
       "label": "肉",
       "category": "meat_egg",
       "satiety": 3,

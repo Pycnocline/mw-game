@@ -18,8 +18,8 @@ base sulfur quartz
 factory iron_rod copper_rod iron_tube lathe_t1 wire_drawer_t1 former_t1 solar_crystal_slice solar_panel_t1
 base bucket bucket_water bucket_lava
 factory bucket_hydrogen bucket_oxygen bucket_crude_oil
-base berry roast_meat ore_sulfur specialty_red_crystal specialty_resin_vine specialty_frost_moss bloom_gold bloom_blue
-base bloom_white bloom_violet shroom_brown shroom_red shroom_pale needle_shrub pine_sprout ice_bloom
+base berry roast_meat ore_sulfur specialty_red_crystal specialty_resin_vine specialty_frost_moss bloom_gold flower_blue
+base bloom_white flower_violet shroom_brown shroom_red shroom_pale needle_shrub pine_sprout ice_bloom
 base bog_flower glow_fern spore_bulb dry_bush thorn_shrub cactus_flower cactus clay
 base deep_stone ice limestone sandstone permafrost silt moss_stone biome_surface_highland
 base biome_surface_riverbank biome_surface_wetland biome_surface_gravel_flat biome_surface_snow_ridge biome_surface_dry_steppe biome_surface_boreal topsoil_loam log_birch

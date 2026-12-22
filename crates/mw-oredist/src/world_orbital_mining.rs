@@ -33,10 +33,10 @@ pub fn modules_fitted(slots: u32, modules: u32) -> u32 {
 /// 矿团类型下标 0..4 对应的矿块物品 id（a、b、c、d）。
 pub fn chunk_item_id(kind: usize) -> Option<&'static str> {
     [
-        "base:item_ore_chunk_clump_a",
-        "base:item_ore_chunk_clump_b",
-        "base:item_ore_chunk_clump_c",
-        "base:item_ore_chunk_clump_d",
+        "base:ore_chunk_clump_a",
+        "base:ore_chunk_clump_b",
+        "base:ore_chunk_clump_c",
+        "base:ore_chunk_clump_d",
     ]
     .get(kind)
     .copied()

@@ -8,7 +8,7 @@
    "fields": {
     "theme": "crystal",
     "grows_with": "crystal_cluster_reef",
-    "drops": "base:item_ore_chunk_reef_crystal"
+    "drops": "base:ore_chunk_reef_crystal"
    }
   },
   {
@@ -17,7 +17,7 @@
    "tier": 4,
    "fields": {
     "theme": "slag",
-    "drops": "base:item_ore_chunk_reef_slag"
+    "drops": "base:ore_chunk_reef_slag"
    }
   },
   {
@@ -141,7 +141,7 @@
    }
   },
   {
-   "id": "base:item_ore_chunk_reef_crystal",
+   "id": "base:ore_chunk_reef_crystal",
    "kind": "item",
    "tier": 4,
    "fields": {
@@ -149,7 +149,7 @@
    }
   },
   {
-   "id": "base:item_ore_chunk_reef_slag",
+   "id": "base:ore_chunk_reef_slag",
    "kind": "item",
    "tier": 4,
    "fields": {

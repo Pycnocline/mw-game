@@ -169,7 +169,7 @@
 
 ## 地表装饰（默认包）
 
-十字植物（`cross`，`cutout`）：草原 `tall_grass`、`grass_tuft`、`bloom_gold`、`bloom_blue`、`bloom_white`；森林 `fern`、`shroom_brown`、`shroom_red`、`bloom_violet`；针叶林 `needle_shrub`、`pine_sprout`、`shroom_pale`；冻原 `snow_tuft`、`ice_bloom`；湿地 `reed`、`cattail`、`bog_flower`；蒸汽林 `glow_fern`（光 5 级 `#66ffcc`）、`spore_bulb`（光 3 级 `#a6ff6a`）；灌丛与荒漠 `dry_bush`、`thorn_shrub`、`dry_tuft`、`cactus_flower`。实心方块：`cactus`（顶与侧不同）、`clay`、`deep_stone`、`ice`（`translucent`）。
+十字植物（`cross`，`cutout`）：草原 `tall_grass`、`grass_tuft`、`bloom_gold`、`flower_blue`、`bloom_white`；森林 `fern`、`shroom_brown`、`shroom_red`、`flower_violet`；针叶林 `needle_shrub`、`pine_sprout`、`shroom_pale`；冻原 `snow_tuft`、`ice_bloom`；湿地 `reed`、`cattail`、`bog_flower`；蒸汽林 `glow_fern`（光 5 级 `#66ffcc`）、`spore_bulb`（光 3 级 `#a6ff6a`）；灌丛与荒漠 `dry_bush`、`thorn_shrub`、`dry_tuft`、`cactus_flower`。实心方块：`cactus`（顶与侧不同）、`clay`、`deep_stone`、`ice`（`translucent`）。
 
 ### 物品图标清单（`models/icons.json`）
 

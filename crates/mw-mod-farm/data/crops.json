@@ -12,7 +12,7 @@
     {"id": "tomato", "temp": 3, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 60000, "rate_milli": 1500, "produce": "base:produce_tomato"},
     {"id": "chili", "temp": 4, "temp_tol": 1, "humid": 0, "humid_tol": 1, "stages": 4, "stage_ms": 60000, "rate_milli": 1100, "produce": "base:produce_chili"},
     {"id": "melon", "temp": 4, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 5, "stage_ms": 60000, "rate_milli": 1000, "produce": "base:produce_melon"},
-    {"id": "berry", "temp": 2, "temp_tol": 1, "humid": 2, "humid_tol": 1, "stages": 3, "stage_ms": 50000, "rate_milli": 1500, "produce": "base:produce_berry"},
+    {"id": "berry", "temp": 2, "temp_tol": 1, "humid": 2, "humid_tol": 1, "stages": 3, "stage_ms": 50000, "rate_milli": 1500, "produce": "base:berry"},
     {"id": "barley", "temp": 1, "temp_tol": 1, "humid": 0, "humid_tol": 1, "stages": 4, "stage_ms": 60000, "rate_milli": 1400, "produce": "base:produce_barley"},
     {"id": "ore_iron", "temp": 2, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 60000, "rate_milli": 600, "produce": "base:iron_dust", "substrate": "base:ore_iron", "cap_items": 1},
     {"id": "ore_copper", "temp": 2, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 60000, "rate_milli": 550, "produce": "base:copper_dust", "substrate": "base:ore_copper", "cap_items": 1},

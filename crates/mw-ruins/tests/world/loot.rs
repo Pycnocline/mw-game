@@ -4,7 +4,7 @@ use crate::*;
 fn exact_loot_and_archive_per_layer() {
     let p = sample();
     let stack = |item, count| LootStack { item, count };
-    let motor = |n| stack("base:item_ruin_scrap_motor", n);
+    let motor = |n| stack("base:ruin_scrap_motor", n);
     let ore = stack("base:ore_titanium", 11);
     let loot = |k, c| chest_loot(&p, &FixedRolls(7), k, c, &LootCfg::default());
     assert_eq!(loot(1, 0), [motor(3), stack("base:ruin_archive", 1)]);
@@ -24,7 +24,7 @@ fn normal_sources() {
     let cfg = LootCfg::default();
     assert!(validate_loot(&cfg, &|_| true).is_empty());
     for item in ["gear", "motor", "board", "coil", "valve", "casing"] {
-        let id = format!("base:item_ruin_scrap_{item}");
+        let id = format!("base:ruin_scrap_{item}");
         assert_eq!(
             validate_loot(&cfg, &|i| i != id),
             [format!("无正常来源：{id}")]

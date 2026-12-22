@@ -2,7 +2,7 @@
   "group": "world-biome-catalog",
   "entries": [
     {
-      "id": "base:item_resin",
+      "id": "base:vine_sap",
       "kind": "item",
       "tier": 0,
       "provisional": false,
@@ -16,7 +16,7 @@
       }
     },
     {
-      "id": "base:item_red_crystal",
+      "id": "base:red_crystal",
       "kind": "item",
       "tier": 0,
       "provisional": false,
@@ -30,7 +30,7 @@
       }
     },
     {
-      "id": "base:item_frost_moss",
+      "id": "base:frost_moss",
       "kind": "item",
       "tier": 0,
       "provisional": false,
@@ -44,7 +44,7 @@
       }
     },
     {
-      "id": "base:item_seed_resin",
+      "id": "base:seed_resin_vine",
       "kind": "item",
       "tier": 1,
       "provisional": false,
@@ -57,7 +57,7 @@
       }
     },
     {
-      "id": "base:item_seed_frost",
+      "id": "base:seed_frost_moss",
       "kind": "item",
       "tier": 1,
       "provisional": false,
@@ -70,7 +70,7 @@
       }
     },
     {
-      "id": "base:item_seed_crystal",
+      "id": "base:seed_crystal_cluster",
       "kind": "item",
       "tier": 1,
       "provisional": false,
@@ -91,7 +91,7 @@
         "name": "胶",
         "class": "resource",
         "desc": "由胶汁得到的聚合物基料。",
-        "derived_from": "base:item_resin",
+        "derived_from": "base:vine_sap",
         "role": "聚合物基料"
       }
     },

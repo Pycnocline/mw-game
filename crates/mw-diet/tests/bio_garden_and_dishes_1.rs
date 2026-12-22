@@ -20,12 +20,12 @@ base:produce_pumpkin|南瓜|蔬果|2
 base:produce_tomato|番茄|蔬果|1
 base:produce_chili|辣椒|蔬果|1
 base:produce_melon|甜瓜|蔬果|1
-base:produce_berry|浆果|蔬果|1
+base:berry|浆果|蔬果|1
 base:flour_wheat|麦粉|谷物|2
 base:flour_rye|黑麦粉|谷物|2
 base:flour_rice|米粉|谷物|2
 base:flour_maize|玉米粉|谷物|2
-base:meat_raw|生肉|肉蛋|3
+base:raw_meat|生肉|肉蛋|3
 base:egg|鸡蛋|肉蛋|2
 base:milk|鲜奶|乳品|2
 base:wild_fruit|野果|蔬果|1";
@@ -203,8 +203,8 @@ fn registered_ingredients_cook_into_a_two_step_dish() {
         name: "炖".into(),
         name_empty: None,
     };
-    let berry = ingredient("base:produce_berry").unwrap();
-    let meat = ingredient("base:meat_raw").unwrap();
+    let berry = ingredient("base:berry").unwrap();
+    let meat = ingredient("base:raw_meat").unwrap();
     let dish = compose(&t, &[vec![&berry, &berry], vec![&meat]]).unwrap();
     assert_eq!(dish.base_satiety, 6);
     let have = processes_of(&["base:cookware_board"]);

@@ -247,11 +247,11 @@ fn chest_loot_items_are_covered_by_the_shard() {
 fn shard_tiers_and_flags() {
     let t = read_shard();
     for n in ["gear", "motor", "board"] {
-        let e = entry_text(&t, &format!("base:item_ruin_scrap_{n}"));
+        let e = entry_text(&t, &format!("base:ruin_scrap_{n}"));
         assert!(e.contains("\"tier\": 0") && e.contains("\"dismantle_only\": true"));
     }
     for n in ["coil", "valve", "casing"] {
-        assert!(entry_text(&t, &format!("base:item_ruin_scrap_{n}")).contains("\"tier\": 1"));
+        assert!(entry_text(&t, &format!("base:ruin_scrap_{n}")).contains("\"tier\": 1"));
     }
     assert!(entry_text(&t, "base:ruin_archive").contains("\"marks_deposits\": 3"));
     let d = entry_text(&t, "base:ruin_dismantler");

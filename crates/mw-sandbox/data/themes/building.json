@@ -428,7 +428,7 @@
    "id": "dye_red",
    "station": "hand",
    "shapeless": [
-    "bloom_red"
+    "flower_red"
    ],
    "output": {
     "item": "dye_red",
@@ -450,7 +450,7 @@
    "id": "dye_blue",
    "station": "hand",
    "shapeless": [
-    "bloom_blue"
+    "flower_blue"
    ],
    "output": {
     "item": "dye_blue",
@@ -461,7 +461,7 @@
    "id": "dye_violet",
    "station": "hand",
    "shapeless": [
-    "bloom_violet"
+    "flower_violet"
    ],
    "output": {
     "item": "dye_violet",

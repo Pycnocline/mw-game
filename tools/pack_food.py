@@ -252,8 +252,8 @@ def food_form(key):
         return ("grain" if parts[1] in ("wheat", "rye", "rice", "maize", "bean") else INGREDIENT_FORMS.get(parts[1], "round")), _tint(parts[1:])
     if head == "flour":
         return "sack", _tint(parts[1:])
-    if key in ("meat_raw", "roast_meat"):
-        return "meat", TINTS["meat"] if key == "meat_raw" else (170, 90, 52)
+    if key in ("raw_meat", "roast_meat"):
+        return "meat", TINTS["meat"] if key == "raw_meat" else (170, 90, 52)
     if key in ("egg", "milk", "tofu", "chocolate", "sugar", "salt", "ice_shard", "dried_grape", "coffee_ground", "tea_dried", "cocoa_powder", "spice_herb", "spice_chili"):
         return INGREDIENT_FORMS[parts[0]], _tint(parts)
     return None

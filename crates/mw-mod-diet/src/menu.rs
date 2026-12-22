@@ -7,11 +7,12 @@ pub(super) type Menu = BTreeMap<String, (Dish, Need)>;
 fn ingredient(key: &str) -> Ingredient {
     use Category::*;
     let (id, kind, satiety) = match key {
-        "meat" => ("base:meat_raw".into(), MeatEgg, 3),
+        "meat" => ("base:raw_meat".into(), MeatEgg, 3),
         "egg" => ("base:egg".into(), MeatEgg, 2),
         "milk" => ("base:milk".into(), Dairy, 2),
         "wheat" | "rye" | "rice" | "maize" => (format!("base:flour_{key}"), Grain, 2),
         "bean" | "potato" | "pumpkin" => (format!("base:produce_{key}"), Produce, 2),
+        "berry" => ("base:berry".to_owned(), Produce, 1),
         _ => (format!("base:produce_{key}"), Produce, 1),
     };
     Ingredient {

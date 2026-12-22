@@ -13,21 +13,21 @@ pub fn surface_tier(id: &str) -> Option<u8> {
 /// 外域特产采集物的暂定档位：近 1、远 2、深 3、浮礁 4（共 1 至 4）。
 pub fn specialty_tier(id: &str) -> Option<u8> {
     match id {
-        "base:item_specialty_near_spore" | "base:item_specialty_near_rime" => Some(1),
-        "base:item_specialty_far_ash" | "base:item_specialty_far_slag" => Some(2),
-        "base:item_specialty_deep_glow" => Some(3),
-        "base:item_specialty_reef_crystal"
-        | "base:item_specialty_reef_slag"
-        | "base:item_specialty_reef_tundra" => Some(4),
+        "base:harvest_near_spore" | "base:harvest_near_rime" => Some(1),
+        "base:harvest_far_ash" | "base:harvest_far_slag" => Some(2),
+        "base:harvest_deep_glow" => Some(3),
+        "base:harvest_reef_crystal" | "base:harvest_reef_slag" | "base:harvest_reef_tundra" => {
+            Some(4)
+        }
         _ => None,
     }
 }
 
-/// 地表方块与特产成对：由地表键 `region_surface_X` 得到对应特产键 `item_specialty_X`。
+/// 地表方块与特产成对：由地表键 `region_surface_X` 得到对应特产键 `harvest_X`。
 pub fn paired_specialty(surface: &str) -> Option<String> {
     surface
         .strip_prefix("base:region_surface_")
-        .map(|s| format!("base:item_specialty_{s}"))
+        .map(|s| format!("base:harvest_{s}"))
 }
 
 /// 熔渣池的作用：不致伤，阻挡放置与通行，可作热工原料取样点。

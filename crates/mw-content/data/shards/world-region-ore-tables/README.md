@@ -18,7 +18,7 @@
 | `ore_clump_a`–`d` | `clump_type`、`main_ore`、`composition`、`weight`、`has_root` | 矿团类型、主矿、成分与权重、不带矿根 |
 | `ore_scatter_*` | `region`、`column`、`counts`、`bands` | 区域、16×16 柱、各深度带固定点数、深度带范围 |
 | `ore_scatter_*` | `trace_ore`、`yield_per_mine`、`random` | 痕量矿、每点产 1 块、不随机 |
-| `item_ore_chunk_*` | `from_ore`、`specialty_region`、`yields` | 来源矿、特产区域、对应材料 |
+| `ore_chunk_*` | `from_ore`、`specialty_region`、`yields` | 来源矿、特产区域、对应材料 |
 | `mat_silver`、`mat_iridium` | `source_ore` | 矿源 |
 
 ## 暂定

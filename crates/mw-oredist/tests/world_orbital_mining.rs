@@ -94,7 +94,7 @@ fn station_run_collects_64_blocks_per_trip() {
 
 #[test]
 fn drill_bit_every_eight_trips_with_remainder() {
-    let e = entry("base:item_drill_bit");
+    let e = entry("base:drill_bit");
     assert_eq!(e["fields"]["trips_per_unit"], 8);
     for (trips, bits, rem) in [
         (0, 0, 0),
@@ -153,13 +153,13 @@ fn clump_ids_map_to_items_and_materials() {
     for (i, s) in ["a", "b", "c", "d"].into_iter().enumerate() {
         assert_eq!(
             chunk_item_id(i),
-            Some(format!("base:item_ore_chunk_clump_{s}").as_str())
+            Some(format!("base:ore_chunk_clump_{s}").as_str())
         );
         assert_eq!(
             material_item_id(i),
             Some(format!("base:mat_clump_{s}").as_str())
         );
-        assert_eq!(entry(&format!("base:item_ore_chunk_clump_{s}"))["tier"], 3);
+        assert_eq!(entry(&format!("base:ore_chunk_clump_{s}"))["tier"], 3);
     }
     assert_eq!((chunk_item_id(4), material_item_id(4)), (None, None));
 }

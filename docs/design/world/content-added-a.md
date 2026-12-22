@@ -10,7 +10,7 @@
 | `base:capsule_workbench` | 远行舱装配台 | 2 | 把壳体、核心、燃料仓、货舱四类组件装配成整舱；缺哪一件、差哪一级，界面逐项列出。 | region-access |
 | `base:capsule_fuel_loader` | 远行舱加注机 | 2 | 贴着发射台放置，把管道里的燃料与氧化剂按航段数装入舱内；缺哪一种、缺多少直接写在界面上。 | region-access |
 | `base:capsule_cargo_{loader,unloader}` | 货舱装载机与卸载机 | 2 | 在发射台旁，把物流送来的货物装入舱内货舱，或把落地后的货物卸回物流；舱满、空舱、无目标分别给出提示。 | region-access |
-| `base:item_fluid_canister` | 便携流体罐 | 1 | 手持，容量 100 份，可从手动泵、喷口集气罩灌装，也可倒入加注机与探索车；只负责手搬，批量运输仍用管道。 | underground-fluids |
+| `base:fluid_canister` | 便携流体罐 | 1 | 手持，容量 100 份，可从手动泵、喷口集气罩灌装，也可倒入加注机与探索车；只负责手搬，批量运输仍用管道。 | underground-fluids |
 | `base:landing_flag` | 着陆旗 | 2 | 首次抵达某区域时自动立在默认着陆点，同时在勘测图层上点亮该区域的到达标记；纯标记，不影响生产与通行。 | region-access |
 | `base:rover_part_{chassis,wheel,cargo_box}` | 探索车部件 | 2 | 地面载具的底盘、轮组、货箱三类组件，在装配台合成整车；车型档位由底盘决定。 | region-access |
 | `base:rover_refuel_pad` | 探索车补给垫 | 2 | 车辆停放其上时补充燃料与电量；没有补给时车辆照常停放，不会被困。 | region-access |
