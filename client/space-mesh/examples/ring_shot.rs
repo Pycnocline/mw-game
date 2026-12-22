@@ -153,7 +153,7 @@ fn main() -> Result<(), String> {
     let start = std::time::Instant::now();
     let mut mesher = RingMesher::new(shape, &space.cells(), HULL, &registry);
     let lit = start.elapsed();
-    let meshes = mesher.step(usize::MAX, &registry, &|t| t as u16).meshes;
+    let meshes = mesher.step(0, usize::MAX, &registry, &|t| t as u16).meshes;
     println!(
         "光照 {lit:?}，共 {:?}，{} 个区块",
         start.elapsed(),

@@ -177,7 +177,10 @@ fn the_ready_made_ring_is_furnished_and_can_be_removed() {
     let rim = (0..480).map(|u| game.space_block(key, BlockPos::new(u, 0, 30)));
     assert!(rim.into_iter().all(|b| b == Some(AIR)));
     let landing = game.ring_landing().unwrap();
-    assert!(game.ring_reach(landing).unwrap() > 150.0);
+    game.space_draws(landing, 173.0);
+    assert!(game.giant_reach(landing) > 150.0);
+    // 独立的环融得比地形晚。
+    assert!(game.giant_reach(landing + Vec3::X * 400.0) > 400.0);
     assert_eq!(game.clear_rings(), 1);
     assert_eq!(game.ring_landing(), None);
     assert_eq!(game.space_block(key, BlockPos::new(200, -1, 10)), None);

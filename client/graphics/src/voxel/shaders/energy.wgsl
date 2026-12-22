@@ -40,7 +40,9 @@ fn energy_vs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> 
     var at = s.a.xyz + (side * corner.x + axis * corner.y) * radius;
     // 光球往相机挪一点，免得整个埋在炉心的方块里。
     if ball { at -= toward * radius; }
-    return Glow(on_film(at), corner, len, s.color.rgb, 0.);
+    // 和炉体一起融进天色。
+    let clear = 1. - smoothstep(g.range.x, g.range.y, distance(mid, g.eye_time.xyz));
+    return Glow(on_film(at), corner, len, s.color.rgb * clear, 0.);
 }
 
 // 水面上的蓝光：中间亮，边上化开，里面有缓慢游动的水纹。`len` 是半径，水纹大小按格算。

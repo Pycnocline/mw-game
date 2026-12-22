@@ -65,7 +65,7 @@ fn show(shown: &mut Shown, update: Update) {
 
 fn finish(m: &mut RingMesher, r: &Registry, shown: &mut Shown) {
     while m.waiting() > 0 {
-        show(shown, m.step(7, r, &|t| t as u16));
+        show(shown, m.step(0, 7, r, &|t| t as u16));
     }
 }
 
@@ -179,7 +179,7 @@ fn edits_end_up_the_same_as_building_from_scratch() {
         assert!(m.waiting() > 0 && m.waiting() < 60, "{}", m.waiting());
         // 改动当场看得见，不用等远处的光照。
         let before = m.waiting();
-        show(&mut shown, m.step(0, &r, &|t| t as u16));
+        show(&mut shown, m.step(0, 0, &r, &|t| t as u16));
         assert!((1..=8).contains(&(before - m.waiting())));
         finish(&mut m, &r, &mut shown);
     }
@@ -192,7 +192,7 @@ fn edits_end_up_the_same_as_building_from_scratch() {
         assert_eq!(mesh.opaque, shown[key].opaque, "{key:?}");
     }
     m.resend();
-    let again = m.step(0, &r, &|t| t as u16);
+    let again = m.step(0, 0, &r, &|t| t as u16);
     assert_eq!(again.meshes.len(), fresh.len());
     // 挖穿以后坑底是硬壳。
     let hull = faces(&shown)
@@ -213,4 +213,56 @@ fn the_rim_is_bent_too() {
         .filter(|f| shape.zone(shape.to_flat(f[0].0.to_array()).s) == Zone::Rim)
         .count();
     assert!(rim > 10_000, "{rim}");
+}
+
+#[test]
+fn far_levels_are_much_cheaper_and_swap_in_one_go() {
+    let shape = RingShape::standard();
+    let r = registry();
+    let mut spaces = build(&[]);
+    let space = only(&mut spaces);
+    let (mut m, mut shown) = whole(space, &r);
+    let fine = faces(&shown).len();
+    for (level, share) in [(1, 8), (2, 20)] {
+        let mut steps = 0;
+        loop {
+            let update = m.step(level, 7, &r, &|t| t as u16);
+            steps += 1;
+            let done = !update.meshes.is_empty();
+            // 新的一档建完之前，画面上一直是原来那一档。
+            assert!(done || update.gone.is_empty());
+            show(&mut shown, update);
+            if done {
+                break;
+            }
+        }
+        assert!(steps > 5 && m.waiting() == 0);
+        let coarse = faces(&shown);
+        assert!(coarse.len() * share < fine, "{} 对 {fine}", coarse.len());
+        // 切开以后贴着环面走：角点离地面不超过一个粗格，整座还是闭合的一圈。
+        let top = coarse.iter().filter(|f| f[0].1.normal == RING_FIRST + 2);
+        let mut marks = std::collections::BTreeSet::new();
+        for (at, _) in top.flatten() {
+            let flat = shape.to_flat(at.to_array());
+            assert!(flat.h.abs() < 0.1, "{}", flat.h);
+            marks.insert((flat.u / 16.).round() as i32 % 30);
+        }
+        assert_eq!(marks.len(), 30);
+        // 远处挖的一格，走近换回来时已经在了。
+        space.set(BlockPos::new(100 * level as i32, -1, 40), AIR);
+        m.follow(&space.take_changes(), &r);
+    }
+    finish_at_fine(&mut m, &r, &mut shown);
+    assert_eq!(faces(&shown).len(), whole_faces(space, &r));
+}
+
+fn finish_at_fine(m: &mut RingMesher, r: &Registry, shown: &mut Shown) {
+    for _ in 0..100 {
+        show(shown, m.step(0, 7, r, &|t| t as u16));
+    }
+    assert_eq!(m.waiting(), 0);
+}
+
+fn whole_faces(space: &Space, r: &Registry) -> usize {
+    faces(&whole(space, r).1).len()
 }

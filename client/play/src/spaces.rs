@@ -11,12 +11,15 @@ mod edit;
 mod fleet;
 #[cfg(feature = "factory")]
 mod forge;
+#[cfg(feature = "factory")]
+mod landmark;
 mod look;
 mod machines;
 mod remote;
 mod ring;
 #[cfg(feature = "factory")]
 mod rotors;
+mod shell;
 mod stance;
 mod walk;
 
@@ -55,6 +58,14 @@ struct Stash {
     shown: Option<Carried>,
 }
 
+/// 画面从哪里看、看得到多远，每帧由渲染那一侧给出。
+#[derive(Clone, Copy, Debug, Default)]
+struct Outlook {
+    eye: glam::Vec3,
+    /// 雾在这么远处满，格。
+    sight: f32,
+}
+
 /// 一个维度里的全部附着空间，以及玩家在哪个上面。
 #[derive(Default)]
 pub(crate) struct SpaceHost {
@@ -64,8 +75,8 @@ pub(crate) struct SpaceHost {
     rings: BTreeMap<SpaceKey, Ring>,
     rig: Rig,
     ids: BTreeMap<SpaceKey, SpaceId>,
-    /// 属于某座熔星炉的大环，值是控制器位置。
-    owners: BTreeMap<SpaceKey, BlockPos>,
+    /// 属于某座熔星炉的大环。
+    owners: BTreeMap<SpaceKey, mw_forge_ring::Owner>,
     /// 控制器拆掉了、还没收走的大环。
     orphans: mw_forge_ring::Orphans,
     /// 上次核对时工厂结构的变化次数，没变就不用再核对。
@@ -76,6 +87,10 @@ pub(crate) struct SpaceHost {
     /// 车队。
     yard: Option<fleet::Yard>,
     painter: draw::Painter,
+    outlook: Outlook,
+    /// 第一座巨型建筑出现时才建。
+    #[cfg(feature = "factory")]
+    landmarks: Option<mw_landmark::Landmarks>,
     looks: look::Looks,
     /// 方块变过、有造型的机器要重数的区块。
     restaged: BTreeSet<(SpaceKey, ChunkPos)>,

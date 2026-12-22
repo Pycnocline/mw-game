@@ -75,7 +75,7 @@ struct Ray {
     thin: f32, // 低处的雾留几成，近处的雨雾薄
 }
 
-// 大环在这么多倍远的地方才融进天空，与 spaces.rs 的 CLEAR 相同。
+// 大环在这么多倍远的地方才融进天空，与 `RingBend::CLEAR` 相同。
 const LOFTY_CLEAR = 4.;
 
 // `p` 是这条视线在画面上的像素。

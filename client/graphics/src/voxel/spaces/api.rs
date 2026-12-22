@@ -20,6 +20,13 @@ impl VoxelRenderer {
         }
     }
 
+    /// 这一帧起不画这个格子，也不投影子，网格留着；再 [`Self::place_space`] 就回来，算作断开。
+    pub fn hide_space(&mut self, id: SpaceId) {
+        if let Some(space) = self.spaces.all.get_mut(&id) {
+            (space.place, space.was) = (None, None);
+        }
+    }
+
     /// 说明这个格子的网格弯成了大环，给一次就够。没说明时，环面编号的法线没有意义。
     pub fn bend_space(&mut self, device: &Device, id: SpaceId, ring: RingBend) {
         let space = self.space(device, id);

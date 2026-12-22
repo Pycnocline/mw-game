@@ -153,7 +153,7 @@ fn outward(i: In, p: vec3<f32>, n: vec3<f32>) -> Out {
     if (flags & 4u) != 0u { block = 1.; }
     o.light = vec2(block, f32(i.l.w) / 255. * g.sun.w);
     o.shade = face_shade(n) * AO_SHADE[i.a.w & 3u];
-    // 大环比地形融得晚，见 spaces.rs 的 CLEAR。
+    // 大环比地形融得晚，见 `RingBend::CLEAR`。
     o.dist = distance(p, g.eye_time.xyz) / max(space.ring.z, 1.);
     return o;
 }

@@ -250,7 +250,8 @@ fn a_machine_on_a_vehicle_is_drawn_where_the_vehicle_is() {
     let mut leaned: f32 = 0.;
     for _ in 0..60 {
         run(&mut g, 2);
-        g.space_draws();
+        let eye = g.player().body.pos;
+        g.space_draws(eye, 1000.);
         let stands = g.rig_stands();
         let [stand] = stands[..] else {
             panic!("车上那台应当还画着，而且只画一台：{stands:?}");

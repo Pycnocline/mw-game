@@ -182,6 +182,13 @@ fn fuel_and_ore_become_hot_ingots() {
     assert!(reading.lit);
 
     let bytes = state.star_forges.save();
+    // 只有存档、熔炉所在的区块还没载入时，也知道它是点着的。
+    let (reg, (items, recipes)) = (registry(), mw_content::default_items().unwrap());
+    let (away, _) = FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
+    let mut away = away.star_forges;
+    away.load(&bytes).unwrap();
+    assert!(away.formed().is_empty() && away.was_lit(O));
+    assert!(!away.was_lit(O.offset([1, 0, 0])));
     state.star_forges.load(&bytes).unwrap();
     assert_eq!(state.star_forges.reading(O).unwrap(), reading);
 }

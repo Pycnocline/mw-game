@@ -2,34 +2,41 @@
 //!
 //! 它们不存盘：有没有看熔炉是否成形，转到哪看游戏时间，读档后自然接上。方块不能挖放，人碰到
 //! 会被推开，踩上去也不跟着走。所有熔炉共用同一份方块和网格。
+mod build;
+
 use super::draw::{placement, SpaceDraws, SpaceFrame};
-use super::SpaceHost;
+use super::{Outlook, SpaceHost};
 use crate::game::VoxelGame;
+use build::begin;
+use mw_landmark::detail;
 use mw_mod_structure::{Facing, Rotor, STAR_FORGE_CORE, STAR_FORGE_ROTORS};
 use mw_motion::{Act, Drive, Pose, Quat, Rig, Seat, Time};
 use mw_scene::voxel::{ChunkMesh, SpaceId};
 use mw_space::{Grid, Hold, Placed};
 use mw_space_store::{SpaceKey, Spaces};
 use mw_space_walk::Nearby;
-use mw_stream::{mesh_part, SlotMap};
-use mw_world::{
-    BlockId, BlockPos, Chunk, ChunkMesher, ChunkPos, FloodLight, GreedyMesher, LightEngine,
-    Registry, World, AIR,
-};
-use std::collections::{BTreeMap, BTreeSet};
+use mw_stream::SlotMap;
+use mw_world::{BlockId, BlockPos, Registry};
+use std::collections::BTreeMap;
 use std::f64::consts::FRAC_PI_2;
-use std::sync::mpsc::{sync_channel, Receiver, TryRecvError};
+use std::sync::mpsc::{Receiver, TryRecvError};
 use std::sync::Arc;
 
 /// 从这里起编号，避开存盘的空间。
 const FIRST_KEY: u32 = 1 << 31;
 
+/// 外面那道斜环的直径，格；里面那道小一些，按同样大小算，两道一起换档。
+const SIZE: f32 = 90.0;
+
 type Cells = Vec<([i32; 3], BlockId)>;
+
+/// 与 [`detail::STEPS`] 一一对应的网格。
+type Levels = [Vec<ChunkMesh>; 3];
 
 enum Look {
     /// 后台在建网格。
-    Building(Receiver<Vec<ChunkMesh>>),
-    Ready(Vec<ChunkMesh>),
+    Building(Receiver<Levels>),
+    Ready(Levels),
     /// 建不出来，这一道只能碰到、看不见。
     Failed,
 }
@@ -47,8 +54,10 @@ struct Turner {
     pose: Pose,
     /// 渲染器上已经有它。
     shown: bool,
-    /// 网格已经交给渲染器。
-    sent: bool,
+    /// 用哪一档。
+    level: usize,
+    /// 渲染器上是哪一档的网格。
+    sent: Option<usize>,
 }
 
 /// 一个维度里全部熔炉的斜环。
@@ -81,57 +90,6 @@ fn pose(rotor: &Rotor, controller: BlockPos, facing: Facing, now_ms: u64) -> Opt
     let mut rig = Rig::new();
     let id = rig.add(None, seat, Act::Spin(rotor.axis), drive).ok()?;
     rig.pose(id, Time::from_ms(i64::try_from(now_ms).unwrap_or(i64::MAX)))
-}
-
-/// 单独放在一片空地里算光照、建网格。
-fn mesh(cells: &Cells, registry: &Registry, slots: &SlotMap) -> Vec<ChunkMesh> {
-    let own: BTreeSet<ChunkPos> = cells
-        .iter()
-        .map(|&([x, y, z], _)| BlockPos::new(x, y, z).chunk())
-        .collect();
-    let mut world = World::new();
-    let around = |c: &ChunkPos| {
-        let c = *c;
-        (0..27).map(move |i| ChunkPos::new(c.x + i % 3 - 1, c.y + i / 3 % 3 - 1, c.z + i / 9 - 1))
-    };
-    for c in own.iter().flat_map(around).collect::<BTreeSet<_>>() {
-        world.insert_chunk(c, Chunk::filled(AIR));
-    }
-    for &([x, y, z], id) in cells {
-        world.set_block_with(BlockPos::new(x, y, z), id, registry);
-    }
-    FloodLight.update(&mut world, registry);
-    let mut out = Vec::new();
-    for c in own {
-        let mut mesh = GreedyMesher.mesh(&world, registry, c);
-        GreedyMesher.decorate(c, &mut mesh);
-        out.push(ChunkMesh {
-            key: [c.x, c.y, c.z],
-            revision: 1,
-            // 移动的灯还不投影子。
-            lamps: Vec::new(),
-            opaque: mesh_part(&mesh.opaque, &**slots, None),
-            translucent: mesh_part(&mesh.translucent, &**slots, None),
-        });
-    }
-    out
-}
-
-fn begin(cells: Cells, registry: Arc<Registry>, slots: Option<SlotMap>) -> Look {
-    let Some(slots) = slots else {
-        return Look::Failed;
-    };
-    let (send, done) = sync_channel(1);
-    // 发不出去说明这局已经关了，没人要结果。
-    let job = move || drop(send.send(mesh(&cells, &registry, &slots)));
-    let thread = std::thread::Builder::new().name("rotor-mesh".into());
-    match thread.spawn(job) {
-        Ok(_) => Look::Building(done),
-        Err(e) => {
-            eprintln!("建斜环网格的线程起不来：{e}");
-            Look::Failed
-        }
-    }
 }
 
 impl Rotors {
@@ -186,7 +144,8 @@ impl Rotors {
                         part,
                         pose: Pose::REST,
                         shown: false,
-                        sent: false,
+                        level: 0,
+                        sent: None,
                     }
                 });
                 (facing, turners.collect())
@@ -223,7 +182,7 @@ impl Rotors {
     pub fn withdraw(&mut self) -> Vec<SpaceId> {
         let mut out = std::mem::take(&mut self.gone);
         for t in self.forges.values_mut().flat_map(|(_, turners)| turners) {
-            t.sent = false;
+            t.sent = None;
             if std::mem::take(&mut t.shown) {
                 out.push(SpaceId(t.key.0));
             }
@@ -231,7 +190,7 @@ impl Rotors {
         out
     }
 
-    fn paint(&mut self, out: &mut SpaceDraws) {
+    fn paint(&mut self, outlook: Outlook, out: &mut SpaceDraws) {
         out.gone.append(&mut self.gone);
         for part in &mut self.parts {
             if let Look::Building(done) = &part.look {
@@ -243,13 +202,22 @@ impl Rotors {
             }
         }
         for t in self.forges.values_mut().flat_map(|(_, turners)| turners) {
+            let place = placement(&t.pose);
+            let far = outlook.eye.distance(place.at.as_vec3()) - SIZE / 2.0;
+            let hidden = !detail::seen(far, SIZE, outlook.sight);
+            t.level = detail::level(far, t.level);
+            // 各档的区块一样多，空的也在，换档时原地顶掉。
             let meshes = match &self.parts[t.part].look {
-                Look::Ready(meshes) if !std::mem::replace(&mut t.sent, true) => meshes.clone(),
+                Look::Ready(levels) if !hidden && t.sent != Some(t.level) => {
+                    t.sent = Some(t.level);
+                    levels[t.level].clone()
+                }
                 _ => Vec::new(),
             };
             out.frames.push(SpaceFrame {
                 id: SpaceId(t.key.0),
-                place: placement(&t.pose),
+                place,
+                hidden,
                 cut: !std::mem::replace(&mut t.shown, true),
                 bend: None,
                 meshes,
@@ -261,7 +229,7 @@ impl Rotors {
 
 impl SpaceHost {
     pub(super) fn paint_rotors(&mut self, out: &mut SpaceDraws) {
-        self.rotors.paint(out);
+        self.rotors.paint(self.outlook, out);
     }
 }
 
@@ -269,10 +237,17 @@ impl VoxelGame {
     /// 每帧走路之前调用：斜环跟上成形的熔炉和这一刻的角度。
     pub(super) fn turn_rotors(&mut self, now_ms: u64) {
         let factory = self.dim.simulation.state().factory.as_ref();
-        let formed = match &self.dim.spaces.told {
+        let mut formed = match &self.dim.spaces.told {
             Some(told) => told.forges.clone(),
             None => factory.map_or_else(Vec::new, |f| f.star_forges.formed()),
         };
+        // 走远以后控制器没载入，工厂那边可能不知道它，照环上记的来算。
+        let world = self.dim.streamer.world();
+        for (at, facing) in self.dim.spaces.whole_forges() {
+            if !world.is_loaded(at.chunk()) && !formed.iter().any(|(p, _)| *p == at) {
+                formed.push((at, facing));
+            }
+        }
         let host = &mut self.dim.spaces;
         let slots = host.painter.slots();
         host.rotors.follow(&formed, now_ms, &self.registry, slots);

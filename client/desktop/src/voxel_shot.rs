@@ -13,6 +13,8 @@
 //! `MW_HAND=torch` 画出拿着东西的手，`MW_HAND_FILM=目录` 录手的短片，见 `hand`。
 //! `MW_VEHICLES=car,3` 搭一辆现成的载具开出去，从旁边跟拍三秒，见 `vehicles`；`MW_FLY` 飞到几个高度各拍一张，见 `fly`。
 
+#[cfg(feature = "factory")]
+mod afar;
 mod campus;
 mod circuit;
 mod climb;

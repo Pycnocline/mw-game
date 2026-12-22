@@ -1,6 +1,6 @@
 //! 服务端的清单怎么变成能走的环，以及时间怎么对。
 use super::*;
-use mw_forge_ring::{encode_owner, pave, Forge};
+use mw_forge_ring::{encode_owner, pave, Forge, Owner};
 use mw_space_store::Spaces;
 use mw_space_walk::encode_ring;
 use mw_world::{BlockDef, BlockId};
@@ -49,7 +49,7 @@ fn rings_follow_the_list() {
         facing: Facing::ALL[1],
     };
     let mut note = encode_ring(&forge.ring(), None);
-    note.extend(encode_owner(forge.controller));
+    note.extend(encode_owner(Owner::new(forge.controller)));
     let mut decks = RemoteDecks {
         now_ms: 60_000,
         received: Instant::now(),
@@ -63,7 +63,10 @@ fn rings_follow_the_list() {
     assert!(host.rings.is_empty());
     host.fill(key, &pack([a; 3], None)).unwrap();
     host.list(&decks).unwrap();
-    assert_eq!(host.owners.get(&key), Some(&forge.controller));
+    assert_eq!(
+        host.owners.get(&key).map(|o| o.controller),
+        Some(forge.controller)
+    );
     let told = host.told.as_ref().unwrap();
     assert_eq!(told.forges, [(forge.controller, forge.facing)]);
     host.now_ms = 60_000;

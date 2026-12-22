@@ -1,6 +1,8 @@
 #![cfg(feature = "factory")]
 //! 熔星炉整机：成形后外环自动能走；从平台沿楼梯塔上桥、踏上环、绕炉心一圈、再回到桥上；
 //! 存档重开环还在，拆掉控制器、人也离开后环就收走。
+mod afar;
+
 use glam::{Vec2, Vec3};
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_player::{FrameInput, MoveInput};
@@ -216,9 +218,20 @@ fn walk_from_the_platform_onto_the_ring_and_all_the_way_round() {
     assert!(gone >= 480.0, "只走了 {gone} 格");
     assert!(highest > 175.0, "没有走到环顶：{highest}");
 
-    // 存档重开，环还在，不会多出一座。
     game.save().unwrap();
     drop(game);
+    // 用存档的副本走远了看，不动原来的。
+    let copy = dir.with_extension("afar");
+    afar::copy_dir(&dir, &copy);
+    let mut game = open(&copy);
+    wait(&mut game, "副本载入", |g| {
+        g.block(AT).is_some() && g.ring_landing().is_some()
+    });
+    afar::whole(&mut game);
+    drop(game);
+    let _ = std::fs::remove_dir_all(&copy);
+
+    // 存档重开，环还在，不会多出一座。
     let mut game = open(&dir);
     wait(&mut game, "重开后载入", |g| g.block(AT).is_some());
     for _ in 0..60 {

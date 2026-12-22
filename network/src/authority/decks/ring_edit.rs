@@ -157,7 +157,7 @@ impl Decks {
         let owner = decode_owner(&note);
         // 同一座熔星炉拆了重搭：旧的环不在日志里收走，新的出现就说明旧的没了。
         let old: Vec<SpaceKey> = (self.owners.iter())
-            .filter(|(k, at)| **k != key && Some(**at) == owner)
+            .filter(|(k, o)| **k != key && owner.is_some_and(|new| new.controller == o.controller))
             .map(|(k, _)| *k)
             .collect();
         old.into_iter().for_each(|k| self.forget_ring(k));
@@ -169,7 +169,7 @@ impl Decks {
             self.spaces.put(key, space);
         }
         self.rings.insert(key, ring);
-        self.owners.extend(owner.map(|at| (key, at)));
+        self.owners.extend(owner.map(|o| (key, o)));
         self.logged.insert(key);
         Ok(())
     }

@@ -1,6 +1,7 @@
 //! 大环的画面：后台建好整座环的网格，之后每帧只重建改过的部分。
 use super::draw::{placement, SpaceDraws, SpaceFrame};
 use super::SpaceHost;
+use mw_landmark::detail;
 use mw_motion::Time;
 use mw_ring::RingShape;
 use mw_scene::voxel::{RingBend, SpaceId};
@@ -26,10 +27,17 @@ enum Progress {
     Failed,
 }
 
+/// 地形的雾在 `sight` 格处满时，大环在多远处完全融进天色。`owned` 是属于某座建筑，和建筑一起。
+pub(super) fn ring_sight(sight: f32, owned: bool) -> f32 {
+    sight * if owned { 1.0 } else { RingBend::CLEAR }
+}
+
 struct Look {
     progress: Progress,
     /// 渲染器上已经有这座环。
     shown: bool,
+    /// 用 [`detail::STEPS`] 里的第几档。
+    level: usize,
 }
 
 /// 一个维度里各座环的网格。
@@ -108,6 +116,7 @@ impl SpaceHost {
                 Look {
                     progress: begin(cells, registry.clone()),
                     shown: false,
+                    level: 0,
                 }
             });
             if let Progress::Building(done, late) = &mut look.progress {
@@ -123,18 +132,28 @@ impl SpaceHost {
             } else if let Progress::Ready(mesher) = &mut look.progress {
                 mesher.follow(&changes, &*registry);
             }
+            let place = placement(&pose);
+            let size = (shape.radius() + shape.rim()) as f32 * 2.0 + shape.deck_width() as f32;
+            let far = self.outlook.eye.distance(place.at.as_vec3()) - size / 2.0;
+            let owned = self.owners.contains_key(&key);
+            let sight = ring_sight(self.outlook.sight, owned);
+            let hidden = !detail::seen(far, size, sight);
+            look.level = detail::level(far, look.level);
             let update = match &mut look.progress {
-                Progress::Ready(mesher) => mesher.step(PER_FRAME, &*registry, slot),
+                Progress::Ready(mesher) if !hidden => {
+                    mesher.step(look.level, PER_FRAME, &*registry, slot)
+                }
                 _ => Default::default(),
             };
             out.frames.push(SpaceFrame {
                 id: SpaceId(key.0),
-                place: placement(&pose),
+                place,
+                hidden,
                 cut: !std::mem::replace(&mut look.shown, true),
                 bend: Some(RingBend {
                     radius: shape.radius() as f32,
                     deck_half: (shape.deck_width() / 2.0) as f32,
-                    lofty: !self.owners.contains_key(&key),
+                    lofty: !owned,
                 }),
                 meshes: update.meshes,
                 removed: update.gone,
@@ -158,6 +177,10 @@ mod tests {
         registry.register(BlockDef::solid(HULL[0], 2)).unwrap();
         let mut host = SpaceHost {
             registry: Some(Arc::new(registry)),
+            outlook: crate::spaces::Outlook {
+                eye: glam::Vec3::new(0.0, 200.0, 0.0),
+                sight: 1000.0,
+            },
             ..Default::default()
         };
         let plan = RingPlan {
@@ -207,6 +230,22 @@ mod tests {
         assert!(back.cut);
         let back: BTreeMap<_, _> = back.meshes.into_iter().map(|m| (m.key, m)).collect();
         assert_eq!(faces(&back), 480 * 80 + 8);
+
+        // 走远：先换粗的，再整座藏起来，藏着的时候不更新。
+        host.outlook.eye.x = 600.0;
+        let mut coarse = BTreeMap::new();
+        for _ in 0..200 {
+            let frame = look(&mut host, 30_000);
+            assert!(!frame.hidden);
+            coarse.extend(frame.meshes.into_iter().map(|m| (m.key, m)));
+        }
+        assert!((100..480 * 80 / 8).contains(&faces(&coarse)));
+        // 独立的环融得晚，过了地形的雾还看得见。
+        host.outlook.eye.x = 1200.0;
+        assert!(!look(&mut host, 30_000).hidden);
+        host.outlook.eye.x = 4200.0;
+        let away = look(&mut host, 60_000);
+        assert!(away.hidden && away.meshes.is_empty());
 
         // 拆掉以后从画面上撤走，只撤一次。
         assert_eq!(host.clear_rings(), 1);

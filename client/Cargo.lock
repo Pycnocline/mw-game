@@ -2216,6 +2216,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-landmark"
+version = "0.2.0"
+dependencies = [
+ "glam 0.29.3",
+ "mw-scene",
+ "mw-stream",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-logistics"
 version = "0.2.0"
 dependencies = [
@@ -2838,6 +2848,7 @@ dependencies = [
  "mw-genome",
  "mw-hamlet",
  "mw-items",
+ "mw-landmark",
  "mw-logistics",
  "mw-machine",
  "mw-migrate",

@@ -62,6 +62,12 @@ pub struct RingBend {
     pub lofty: bool,
 }
 
+impl RingBend {
+    /// 独立的大环在多少倍远的地方才和地形一样融进天色。地形的雾用来遮住加载边缘，环是整座
+    /// 都在的，站在一头要看得清另一头。
+    pub const CLEAR: f32 = 4.;
+}
+
 /// 格子里有网格的区块占的范围，格子坐标。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Bounds {

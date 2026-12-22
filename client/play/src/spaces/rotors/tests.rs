@@ -95,7 +95,11 @@ fn rings_show_when_the_forge_forms_and_go_when_it_breaks() {
     let mut rotors = Rotors::default();
     let paint = |rotors: &mut Rotors| {
         let mut out = SpaceDraws::default();
-        rotors.paint(&mut out);
+        let outlook = Outlook {
+            eye: glam::Vec3::new(FORGE.x as f32, FORGE.y as f32, FORGE.z as f32),
+            sight: 1e6,
+        };
+        rotors.paint(outlook, &mut out);
         out
     };
     rotors.follow(&[], 0, &registry, Some(&slots));

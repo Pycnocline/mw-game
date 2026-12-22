@@ -1,10 +1,12 @@
 //! 单机里的大环：怎么摆、怎么转，放下、拆掉和传送上去。
 mod garden;
 
+use super::look::ring_sight;
 use super::SpaceHost;
 use crate::game::VoxelGame;
 use glam::{DVec3, Vec3};
 use mw_forge_ring::pave;
+use mw_landmark::detail;
 use mw_motion::{Act, Drive, Pose, Quat, Seat};
 use mw_ring::RingShape;
 use mw_space::{Grid, Placed};
@@ -160,13 +162,21 @@ impl VoxelGame {
         self.dim.spaces.clear_rings()
     }
 
-    /// 从 `eye` 看，最远的大环远端离多远，格；没有大环为 `None`。画面的远裁剪面至少要到这里。
-    pub fn ring_reach(&self, eye: Vec3) -> Option<f32> {
+    /// 从 `eye` 看，看得见的大环和巨型建筑画到多远，格；都没有时是 0。画面的远裁剪面至少要到
+    /// 这里。雾有多远按最近一次 [`VoxelGame::space_draws`] 算，更远的已经融进天色。
+    pub fn giant_reach(&self, eye: Vec3) -> f32 {
+        let host = &self.dim.spaces;
         let shape = RingShape::standard();
-        let size = shape.radius() + shape.rim() + shape.deck_width();
-        let rings = self.dim.spaces.rings.values();
-        let far = rings.map(|r| DVec3::from(r.seat.at).distance(eye.as_dvec3()) + size);
-        far.reduce(f64::max).map(|v| v as f32)
+        let half = (shape.radius() + shape.rim() + shape.deck_width() / 2.0) as f32;
+        let rings = host.rings.iter().filter_map(|(key, ring)| {
+            let far = DVec3::from(ring.seat.at).distance(eye.as_dvec3()) as f32;
+            let sight = ring_sight(host.outlook.sight, host.owners.contains_key(key));
+            detail::seen(far - half, half * 2.0, sight).then(|| (far + half).min(sight))
+        });
+        let rings = rings.fold(0.0, f32::max);
+        #[cfg(feature = "factory")]
+        let rings = rings.max(self.landmark_reach(eye).min(host.outlook.sight));
+        rings
     }
 
     /// 离玩家最近的大环，内侧最低处的落脚点。

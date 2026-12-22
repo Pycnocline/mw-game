@@ -1,12 +1,14 @@
 //! 大环网格的增量更新：哪些区块要重建，重建后空间里的哪些区块跟着换。
-use crate::bend::{bend, Faces};
+use crate::layer::Layer;
 use crate::mirror::Mirror;
 use mw_ring::RingShape;
-use mw_scene::voxel::world_mesh::chunk_mesh_with;
-use mw_scene::voxel::{ChunkMesh, MeshPart};
+use mw_scene::voxel::ChunkMesh;
 use mw_space_store::Change;
-use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkMesher, ChunkPos, FaceCullMesher};
-use std::collections::{BTreeMap, BTreeSet};
+use mw_world::{BlockId, BlockPos, BlockRegistry};
+use std::collections::BTreeSet;
+
+/// 各档几格并成一格，见 [`RingMesher::step`]。
+pub const STEPS: [i32; 3] = [1, 2, 4];
 
 /// 渲染器要换掉的内容。
 #[derive(Debug, Default)]
@@ -21,14 +23,10 @@ pub struct Update {
 pub struct RingMesher {
     shape: RingShape,
     mirror: Mirror,
-    /// 刚改过的方块所在的平地区块，下一次就要重建。
-    urgent: BTreeSet<ChunkPos>,
-    /// 其余等着重建的平地区块，多半只是光照变了。
-    pending: BTreeSet<ChunkPos>,
-    /// 每个平地区块弯好的面，按空间里的区块分开。
-    bent: BTreeMap<ChunkPos, BTreeMap<[i32; 3], Faces>>,
-    /// 空间里的每个区块由哪些平地区块的面拼成。
-    sources: BTreeMap<[i32; 3], BTreeSet<ChunkPos>>,
+    /// 与 [`STEPS`] 一一对应。用到哪一档才建哪一档，不用的只记下要重建什么。
+    layers: [Layer; 3],
+    /// 渲染器上是哪一档。
+    shown: Option<usize>,
     revision: u64,
     /// 渲染器丢掉了全部网格，下一次要整座重发。
     resend: bool,
@@ -48,13 +46,12 @@ impl RingMesher {
         registry: &dyn BlockRegistry,
     ) -> Self {
         let mut mirror = Mirror::new(&shape, cells, hull, registry);
+        let all = mirror.settle(registry);
         Self {
-            urgent: BTreeSet::new(),
-            pending: mirror.settle(registry),
+            layers: STEPS.map(|step| Layer::new(step, all.clone())),
+            shown: None,
             shape,
             mirror,
-            bent: BTreeMap::new(),
-            sources: BTreeMap::new(),
             revision: 0,
             resend: false,
         }
@@ -66,11 +63,14 @@ impl RingMesher {
             return;
         }
         self.mirror.follow(changes, registry);
-        self.pending.extend(self.mirror.settle(registry));
-        for change in changes {
-            for chunk in self.mirror.beside(change.pos) {
-                if self.pending.remove(&chunk) {
-                    self.urgent.insert(chunk);
+        let stale = self.mirror.settle(registry);
+        for layer in &mut self.layers {
+            layer.pending.extend(&stale);
+            for change in changes {
+                for chunk in self.mirror.beside(change.pos) {
+                    if layer.pending.remove(&chunk) {
+                        layer.urgent.insert(chunk);
+                    }
                 }
             }
         }
@@ -81,78 +81,61 @@ impl RingMesher {
         self.resend = true;
     }
 
-    /// 还有多少个平地区块等着重建。
+    /// 正在画的这一档还有多少个平地区块等着重建。
     #[must_use]
     pub fn waiting(&self) -> usize {
-        self.urgent.len() + self.pending.len()
+        self.layers[self.shown.unwrap_or(0)].waiting()
     }
 
     /// 重建刚改过的区块，另外再重建至多 `limit` 个平地区块。改动当场看得见，远一些的光照
     /// 晚几次跟上。`slot` 把贴图编号换成渲染器的驻留槽位。
+    ///
+    /// `level` 是 [`STEPS`] 里的第几档。换档时先把新的一档建完，再一次整座换上，中间不会缺块。
     pub fn step(
         &mut self,
+        level: usize,
         limit: usize,
         registry: &dyn BlockRegistry,
         slot: &dyn Fn(u32) -> u16,
     ) -> Update {
-        let mut touched = BTreeSet::new();
-        let mut now = std::mem::take(&mut self.urgent);
-        now.extend((0..limit).map_while(|_| self.pending.pop_first()));
-        for chunk in now {
-            let flat = FaceCullMesher.mesh(&self.mirror.world, registry, chunk);
-            let bent = bend(&self.shape, &chunk_mesh_with(&flat, chunk, 0, slot));
-            let old = self.bent.remove(&chunk).unwrap_or_default();
-            for key in old.keys().filter(|k| !bent.contains_key(*k)) {
-                if let Some(from) = self.sources.get_mut(key) {
-                    from.remove(&chunk);
-                }
+        let level = level.min(STEPS.len() - 1);
+        let shown = *self.shown.get_or_insert(level);
+        let layer = &mut self.layers[level];
+        let mut touched = layer.step(limit, &self.shape, &self.mirror, registry, slot);
+        let mut out = Update::default();
+        if shown != level {
+            if layer.waiting() > 0 {
+                return self.resent(shown, out);
             }
-            for key in bent.keys() {
-                self.sources.entry(*key).or_default().insert(chunk);
-            }
-            touched.extend(old.into_keys().chain(bent.keys().copied()));
-            self.bent.insert(chunk, bent);
+            self.shown = Some(level);
+            touched.extend(self.layers[level].keys().copied());
+            let [old, new] = [shown, level].map(|l| &self.layers[l]);
+            let kept: BTreeSet<_> = new.keys().collect();
+            out.gone = old.keys().filter(|k| !kept.contains(k)).copied().collect();
         }
-        if std::mem::take(&mut self.resend) {
-            touched.extend(self.sources.keys().copied());
-        }
-        self.gather(touched)
+        self.gather(level, touched, &mut out);
+        self.resent(level, out)
     }
 
-    fn gather(&mut self, keys: BTreeSet<[i32; 3]>) -> Update {
-        let mut out = Update::default();
+    /// 渲染器要整座重发时补上全部网格。
+    fn resent(&mut self, level: usize, mut out: Update) -> Update {
+        if std::mem::take(&mut self.resend) {
+            out = Update::default();
+            let all = self.layers[level].keys().copied().collect();
+            self.gather(level, all, &mut out);
+        }
+        out
+    }
+
+    fn gather(&mut self, level: usize, keys: BTreeSet<[i32; 3]>, out: &mut Update) {
         if !keys.is_empty() {
             self.revision += 1;
         }
         for key in keys {
-            let from = self.sources.get(&key).into_iter().flatten();
-            let faces: Vec<&Faces> = from
-                .filter_map(|chunk| self.bent.get(chunk)?.get(&key))
-                .collect();
-            if faces.is_empty() {
-                self.sources.remove(&key);
-                out.gone.push(key);
-                continue;
+            match self.layers[level].gather(key, self.revision) {
+                Some(mesh) => out.meshes.push(mesh),
+                None => out.gone.push(key),
             }
-            out.meshes.push(ChunkMesh {
-                key,
-                revision: self.revision,
-                opaque: join(faces.iter().map(|f| &f[0])),
-                translucent: join(faces.iter().map(|f| &f[1])),
-                // 渲染器只给主世界的灯算影子，坐标也按主世界；环上的灯光已经在顶点里。
-                lamps: Vec::new(),
-            });
         }
-        out
     }
-}
-
-fn join<'a>(parts: impl Iterator<Item = &'a MeshPart>) -> MeshPart {
-    let mut out = MeshPart::default();
-    for part in parts {
-        let base = out.vertices.len() as u32;
-        out.vertices.extend_from_slice(&part.vertices);
-        out.indices.extend(part.indices.iter().map(|i| base + i));
-    }
-    out
 }

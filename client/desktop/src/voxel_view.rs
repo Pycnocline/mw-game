@@ -46,7 +46,8 @@ pub fn fit_fog(gpu: &mut Renderer, radius_chunks: i32) {
 pub fn upload(gpu: &mut Renderer, game: &mut mw_play::VoxelGame, out: &mut FrameOutput) -> bool {
     gpu.follow(out.camera.eye);
     crate::voxel_grid::update(gpu, game, out);
-    let spaces = game.space_draws();
+    let sight = gpu.voxels().map_or(0., |(v, _)| v.fog[1]);
+    let spaces = game.space_draws(out.camera.eye, sight);
     let news = spaces.frames.iter().any(|s| !s.meshes.is_empty());
     if let Some((voxels, device)) = gpu.voxels() {
         for key in out.removed.drain(..) {
@@ -64,7 +65,11 @@ pub fn upload(gpu: &mut Renderer, game: &mut mw_play::VoxelGame, out: &mut Frame
                 voxels.bend_space(device, s.id, ring);
             }
             voxels.upload_space(device, s.id, &s.meshes);
-            voxels.place_space(device, s.id, s.place, s.cut);
+            if s.hidden {
+                voxels.hide_space(s.id);
+            } else {
+                voxels.place_space(device, s.id, s.place, s.cut);
+            }
         }
     }
     news

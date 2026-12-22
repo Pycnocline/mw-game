@@ -164,6 +164,11 @@ impl ChunkStreamer {
         &self.world
     }
 
+    /// 这个区块是不是已经由真方块画着；载入了而里面全是空气的也算。
+    pub fn draws(&self, pos: ChunkPos) -> bool {
+        self.live.contains(&pos) || self.world.chunk(pos).is_some_and(|c| c.is_empty())
+    }
+
     /// 编辑世界。改动在下一次 `update` 里转为网格重建。
     pub fn world_mut(&mut self) -> &mut World {
         &mut self.world

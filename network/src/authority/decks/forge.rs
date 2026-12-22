@@ -2,7 +2,7 @@
 use super::Decks;
 use crate::authority::state::AuthorityState;
 use anyhow::{anyhow, ensure, Context, Result};
-use mw_forge_ring::{encode_owner, furnish, wrap, Facing, Forge};
+use mw_forge_ring::{encode_owner, furnish, wrap, Facing, Forge, Owner};
 use mw_space_store::SpaceKey;
 use mw_space_walk::{encode_ring, Ring};
 use mw_world::{BlockPos, BlockRegistry};
@@ -66,8 +66,17 @@ impl Decks {
         tracked: &[(BlockPos, Facing, bool)],
         known: impl Fn(BlockPos) -> bool,
     ) {
+        for (key, owner) in &mut self.owners {
+            if !owner.check(tracked, &known) {
+                continue;
+            }
+            if let (Some(ring), Some(space)) = (self.rings.get(key), self.spaces.get_mut(*key)) {
+                space.set_note(ring_note(ring, Some(*owner)));
+            }
+        }
         let orphans = (self.owners.iter())
-            .filter(|(_, at)| !tracked.iter().any(|(p, ..)| p == *at) && known(**at))
+            .filter(|(_, o)| !tracked.iter().any(|(p, ..)| *p == o.controller))
+            .filter(|(_, o)| known(o.controller))
             .map(|(&key, _)| key);
         self.orphans.set(orphans);
     }
@@ -76,7 +85,7 @@ impl Decks {
     pub(super) fn reseat(&mut self) {
         for forge in &self.forges {
             let mut owned = self.owners.iter();
-            let Some((key, _)) = owned.find(|(_, at)| **at == forge.controller) else {
+            let Some((key, owner)) = owned.find(|(_, o)| o.controller == forge.controller) else {
                 continue;
             };
             let ring = forge.ring();
@@ -84,14 +93,14 @@ impl Decks {
                 continue;
             }
             if let Some(space) = self.spaces.get_mut(*key) {
-                space.set_note(ring_note(&ring, Some(forge.controller)));
+                space.set_note(ring_note(&ring, Some(*owner)));
             }
         }
     }
 
     /// 成形了还没有环的。
     pub(super) fn ringless(&self) -> Vec<Forge> {
-        let has = |f: &&Forge| self.owners.values().any(|at| *at == f.controller);
+        let has = |f: &&Forge| self.owners.values().any(|o| o.controller == f.controller);
         self.forges.iter().filter(|f| !has(f)).copied().collect()
     }
 
@@ -105,10 +114,11 @@ impl Decks {
         }
         let ring = forge.ring();
         // 载具和环共用一份存档，读档要靠附加数据认出这是谁的环。
-        space.set_note(ring_note(&ring, Some(forge.controller)));
+        let owner = Owner::new(forge.controller);
+        space.set_note(ring_note(&ring, Some(owner)));
         space.take_changes();
         self.rings.insert(key, ring);
-        self.owners.insert(key, forge.controller);
+        self.owners.insert(key, owner);
         Ok(key)
     }
 
@@ -148,7 +158,7 @@ impl Decks {
 }
 
 /// 一座环的摆放、转动和归属，存档和网络都用它。
-fn ring_note(ring: &Ring, owner: Option<BlockPos>) -> Vec<u8> {
+fn ring_note(ring: &Ring, owner: Option<Owner>) -> Vec<u8> {
     let mut note = encode_ring(ring, None);
     note.extend(owner.into_iter().flat_map(encode_owner));
     note

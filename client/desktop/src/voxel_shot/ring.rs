@@ -176,7 +176,7 @@ impl Reel {
             revision: 1,
             moving: marks,
             fov: 0.0,
-            far: game.ring_reach(eye).unwrap_or(0.0),
+            far: game.giant_reach(eye),
         };
         self.moving.draw(gpu, game, &[], &frame);
         let ctx = egui::Context::default();

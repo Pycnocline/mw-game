@@ -47,7 +47,11 @@ impl VoxelGame {
             let state = self.dim.simulation.state();
             if let Some(factory) = state.factory.as_ref() {
                 let seen = factory.spectacles(self.dim.streamer.world()).into_iter();
-                return seen.map(|(_, s)| s).collect();
+                // 读档时就在远处的熔星炉，工厂还没认出它。
+                let was_lit = |at| factory.star_forges.was_lit(at);
+                let away = self.dim.spaces.lit_afar(was_lit).into_iter();
+                let away = away.map(Spectacle::star_forge);
+                return seen.map(|(_, s)| s).chain(away).collect();
             }
         }
         Vec::new()

@@ -78,6 +78,7 @@ mw-ring = { path = "../../crates/mw-ring" }
 mw-space = { path = "../../crates/mw-space" }
 mw-fleet = { path = "../../crates/mw-fleet" }
 mw-vehicle-plan = { path = "../../crates/mw-vehicle-plan" }
+mw-landmark = { path = "../landmark" }
 mw-space-mesh = { path = "../space-mesh" }
 mw-space-store = { path = "../../crates/mw-space-store" }
 mw-space-walk = { path = "../../crates/mw-space-walk" }

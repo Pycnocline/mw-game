@@ -1,7 +1,7 @@
 //! 环跟着熔星炉来去，发出去的方块对得上。
 use super::*;
 use crate::save_read::block_registry;
-use mw_forge_ring::{decode_owner, wrap, Facing};
+use mw_forge_ring::{decode_owner, wrap, Facing, Upkeep};
 
 pub(super) const NAMES: [&str; 11] = [
     "base:air",
@@ -30,7 +30,10 @@ fn a_ring_comes_and_goes_with_its_controller() {
     let (sent, _, _, note) = decks.rings().next().unwrap();
     assert_eq!(sent, key.0);
     assert_eq!(decode_ring(&note).unwrap().0, forge.ring());
-    assert_eq!(decode_owner(&note), Some(forge.controller));
+    assert_eq!(
+        decode_owner(&note).map(|o| o.controller),
+        Some(forge.controller)
+    );
 
     let names = NAMES.map(String::from);
     let bytes = decks.packed(sent, &names).unwrap();
@@ -50,7 +53,10 @@ fn a_ring_comes_and_goes_with_its_controller() {
     decks.save(&mut store, &blocks).unwrap();
     let mut again = Decks::open(&mut store, &blocks).unwrap();
     again.forges = vec![forge];
-    assert_eq!(again.owners.get(&key), Some(&forge.controller));
+    assert_eq!(
+        again.owners.get(&key).map(|o| o.controller),
+        Some(forge.controller)
+    );
     assert!(again.ringless().is_empty());
     assert!(again.take_deltas().is_empty(), "没改过的环不进日志");
 
@@ -92,6 +98,12 @@ fn a_ring_with_buildings_outlives_its_controller() {
     decks.set_on_ring(key, at, lamp, &blocks).unwrap();
     decks.lose_forge(&blocks);
     assert_eq!(decks.rings().count(), 1);
+    // 只剩环这件事存盘，也发给客户端：走远了不会又画出炉体。
+    let upkeep = |note: &[u8]| decode_owner(note).unwrap().upkeep;
+    assert_eq!(upkeep(decks.spaces.get(key).unwrap().note()), Upkeep::Gone);
+    assert!(decks
+        .rings()
+        .all(|(.., note)| upkeep(&note) == Upkeep::Gone));
 
     // 换个朝向在原地重搭：还是这座环，跟着转过去，不再等着收走。
     let turned = forge(Facing::East);

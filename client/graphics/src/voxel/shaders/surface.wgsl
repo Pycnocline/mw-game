@@ -231,7 +231,7 @@ fn outward(i: In, p: vec3<f32>, n: vec3<f32>) -> Out {
     return o;
 }
 
-// 算雾用的距离。大环比地形融得晚，见 spaces.rs 的 CLEAR。
+// 算雾用的距离。大环比地形融得晚，见 `RingBend::CLEAR`。
 fn hazy(to: vec3<f32>) -> vec3<f32> {
     return to / max(space.ring.z, 1.);
 }

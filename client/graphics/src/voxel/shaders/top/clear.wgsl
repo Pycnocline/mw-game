@@ -21,7 +21,7 @@ fn clear_block(i: Clear) -> vec4<f32> {
     let glows = (i.flags & EMISSIVE) != 0u;
     let light = received(i.world, i.normal, vec4(i.light.xy, 0., 0.), i.light.z);
     let c = albedo(tex.rgb) * max(light, vec3(select(0., 2.4, glows && on(FX_LAMP))));
-    // 大环比地形融得晚，见 spaces.rs 的 CLEAR。
+    // 大环比地形融得晚，见 `RingBend::CLEAR`。
     let hazy = to / max(space.ring.z, 1.);
     let far = smoothstep(g.range.x, g.range.y, length(hazy));
     return vec4(into_sky(c, hazy), tex.a * (1. - far * 0.6));

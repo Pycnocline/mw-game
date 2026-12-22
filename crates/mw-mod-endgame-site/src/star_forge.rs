@@ -88,6 +88,13 @@ impl StarForgeSite {
             .collect()
     }
 
+    /// 控制器所在的区块没载入、眼下不知道成不成形的熔炉，上次见到时是不是点着的。远远看它时用。
+    pub fn was_lit(&self, controller: BlockPos) -> bool {
+        let mut row = Row::new(0);
+        let kept = self.pending.get(&controller);
+        kept.is_some_and(|bytes| row.restore(bytes).is_ok() && row.lit())
+    }
+
     /// 成形熔炉的控制器位置和朝向，按位置排序。成形后会转的部分按它摆。
     pub fn formed(&self) -> Vec<(BlockPos, Facing)> {
         let rows = self.forges.rows.read().unwrap_or_else(|e| e.into_inner());

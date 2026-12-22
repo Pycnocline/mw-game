@@ -19,7 +19,7 @@ mod yard;
 
 use anyhow::{anyhow, Result};
 use journal::Delta;
-use mw_forge_ring::{decode_owner, Forge};
+use mw_forge_ring::{decode_owner, Forge, Owner};
 use mw_motion::Time;
 use mw_ring::Cell;
 use mw_save::StateStore;
@@ -45,7 +45,7 @@ pub(super) struct Decks {
     spaces: Spaces,
     rings: BTreeMap<SpaceKey, Ring>,
     /// 属于某座熔星炉的大环，值是控制器位置。
-    owners: BTreeMap<SpaceKey, BlockPos>,
+    owners: BTreeMap<SpaceKey, Owner>,
     /// 成形的熔星炉，按位置排序。
     forges: Vec<Forge>,
     /// 上次核对时工厂结构的变化次数。
@@ -100,7 +100,7 @@ impl Decks {
             let (ring, _) = decode_ring(space.note())
                 .ok_or_else(|| anyhow!("attached space {}: bad pose", key.0))?;
             rings.insert(key, ring);
-            owners.extend(decode_owner(space.note()).map(|at| (key, at)));
+            owners.extend(decode_owner(space.note()).map(|o| (key, o)));
         }
         let rev = match store.read_state(DECKS_DOMAIN)? {
             Some(bytes) => u64::from_le_bytes(

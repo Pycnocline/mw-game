@@ -1,6 +1,8 @@
 //! `MW_FORGE=秒数[,每秒张数]`：在出生点旁搭一座熔星炉，拍全貌、人在环上、站在环上看炉心，
 //! 再从楼梯塔顶走上环往前走这么多秒，用玩家自己的镜头连拍，可以合成录像。
 //!
+//! 加上 `MW_FAR=160,600,1500` 改成走到这么远的地方看它，见 `afar`。
+//!
 //! `MW_FORGE=behind`：站上环跟着转，在底部、侧面和顶部各用第三人称拍背面和正面。
 //!
 //! 炉心按点着来画，不用真的喂燃料。
@@ -69,6 +71,16 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier, time: f32) -> Res
         core: Vec3::new(core.x as f32, core.y as f32, core.z as f32) + 0.5,
     };
     stage.build(at)?;
+    if let Some(far) = std::env::var_os("MW_FAR") {
+        let far = far.to_string_lossy();
+        let Stage {
+            game,
+            gpu,
+            reel,
+            core,
+        } = &mut stage;
+        return super::afar::run(game, gpu, reel, *core, &far);
+    }
     if scene.trim() == "behind" {
         return stage.portraits();
     }

@@ -63,7 +63,7 @@ impl VoxelGame {
             Pieces::new(tiles, yard.fleet.wheel_radius())
         });
         let mut pieces = Vec::new();
-        for key in yard.fleet.keys() {
+        for key in yard.fleet.keys().filter(|k| !host.asleep(*k)) {
             let Some(pose) = yard.fleet.shown(key) else {
                 continue;
             };
