@@ -144,20 +144,6 @@ impl TitleScene {
             }
             let (input, time) = c.input(|i| (i.events.clone(), i.time));
             let typing = self.title.is_text_editing();
-            // 软键盘被收起后，再点一下输入框要能重新叫出来。
-            let tapped = input.iter().any(|e| {
-                matches!(
-                    e,
-                    egui::Event::Touch {
-                        phase: egui::TouchPhase::End,
-                        ..
-                    }
-                )
-            });
-            if typing != self.ime || typing && tapped {
-                self.ime = typing;
-                self.shell.window.set_ime_allowed(typing);
-            }
             for ev in self
                 .translator
                 .translate(&input, time, typing)
@@ -255,6 +241,21 @@ impl TitleScene {
                 }
             }
             self.serve_keymap_request();
+            let keyboard = self.title.wants_keyboard();
+            // 软键盘被收起后，再点一下输入框要能重新叫出来。
+            let tapped = input.iter().any(|e| {
+                matches!(
+                    e,
+                    egui::Event::Touch {
+                        phase: egui::TouchPhase::End,
+                        ..
+                    }
+                )
+            });
+            if keyboard != self.ime || keyboard && tapped {
+                self.ime = keyboard;
+                self.shell.window.set_ime_allowed(keyboard);
+            }
             self.title.draw(&mut list);
             let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-title"));
             paint(

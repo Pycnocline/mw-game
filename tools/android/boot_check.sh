@@ -37,5 +37,37 @@ adb shell am start -W -n "$app/android.app.NativeActivity"
 sleep 10
 alive 回到前台
 shoot back
+
+# 没有存档时，回车依次是新建世界、确认创建。
+adb shell input keyevent KEYCODE_ENTER
+sleep 3
+shoot create
+adb shell input keyevent KEYCODE_ENTER
+sleep 60
+alive 进入游戏
+shoot world
+
+# 左下摇杆往前推两秒，右半边拖动转视角，再按住挖一会儿。
+size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1)
+short=$(echo "$size" | tr x '\n' | sort -n | head -1)
+long=$(echo "$size" | tr x '\n' | sort -n | tail -1)
+adb shell input swipe $((long / 8)) $((short * 4 / 5)) $((long / 8)) $((short / 2)) 2000
+adb shell input swipe $((long * 5 / 8)) $((short / 2)) $((long * 5 / 8)) $((short * 4 / 5)) 600
+sleep 2
+shoot walked
+adb shell input swipe $((long / 2)) $((short / 2)) $((long / 2)) $((short / 2)) 2500
+sleep 2
+shoot dug
+
+# 返回键打开暂停菜单；切后台再回来，世界还在。
+adb shell input keyevent KEYCODE_BACK
+sleep 3
+shoot pause
+adb shell input keyevent KEYCODE_HOME
+sleep 5
+adb shell am start -W -n "$app/android.app.NativeActivity"
+sleep 10
+alive 游戏中切后台再回来
+shoot resumed
 adb shell dumpsys meminfo "$app" | grep -E 'TOTAL|Native Heap|Graphics|EGL|GL ' || true
 adb logcat -d | grep -E 'RustStdoutStderr|panicked|FATAL|libc  ' | tail -60 || true

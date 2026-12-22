@@ -59,13 +59,18 @@ jobs:
       - name: 缩略图
         if: ${{ always() && matrix.abi == 'x86_64' }}
         run: |
-          sudo apt-get install -yq imagemagick > /dev/null
-          shopt -s nullglob
-          for f in shots/*.png; do
-            echo "== $f"
-            convert "$f" -resize 640x -quality 45 jpg:- | base64 -w 0
-            echo
-          done
+          python3 -m venv /tmp/pics && /tmp/pics/bin/pip install -q pillow
+          /tmp/pics/bin/python - <<'PY'
+          import base64, glob, io
+          from PIL import Image
+          for f in sorted(glob.glob("shots/*.png")):
+              pic = Image.open(f).convert("RGB")
+              pic.thumbnail((800, 800))
+              out = io.BytesIO()
+              pic.save(out, "JPEG", quality=55)
+              print("== " + f)
+              print(base64.b64encode(out.getvalue()).decode())
+          PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: ${{ always() && matrix.abi == 'x86_64' }}
         with:
