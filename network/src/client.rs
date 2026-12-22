@@ -1,4 +1,5 @@
 use crate::{
+    congestion,
     error::RequestError,
     limits::{KEEP_ALIVE, REQUEST_DEADLINE},
     session::Session,
@@ -41,6 +42,7 @@ async fn quic(addr: SocketAddr, tls: &ClientConfig, name: &ServerName<'_>) -> Re
     transport
         .keep_alive_interval(Some(KEEP_ALIVE))
         .max_idle_timeout(Some(Duration::from_secs(30).try_into()?));
+    congestion::apply(&mut transport);
     let mut client = quinn::ClientConfig::new(Arc::new(config));
     client.transport_config(Arc::new(transport));
     let conn = endpoint

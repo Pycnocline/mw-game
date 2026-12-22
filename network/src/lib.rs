@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 pub mod authority;
 mod client;
+mod congestion;
 pub mod dimension;
 mod error;
 mod frame;

@@ -1,4 +1,5 @@
 use crate::{
+    congestion,
     identity::Identity,
     limiter::Limiter,
     limits::{clamp_to_fd_limit, Limits},
@@ -51,6 +52,7 @@ fn quic_config(tls: &Arc<rustls::ServerConfig>, limits: &Limits) -> Result<quinn
         .stream_receive_window(VarInt::from_u32(16 * 1024))
         .receive_window(VarInt::from_u32(1 << 20))
         .max_idle_timeout(Some(limits.transport_idle.try_into()?));
+    congestion::apply(&mut transport);
     let crypto = QuicServerConfig::try_from(tls.clone())?;
     let mut config = quinn::ServerConfig::with_crypto(Arc::new(crypto));
     config.transport_config(Arc::new(transport));
