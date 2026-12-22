@@ -51,6 +51,8 @@ pub struct VoxelGame {
     pub(crate) env: crate::environment::EnvState,
     pub(crate) times: crate::step_times::StepTimes,
     pub(crate) attack_cooldown_ms: u64,
+    /// 手里拿着的东西的键，画自己的身体时用。
+    pub(crate) in_hand: Option<String>,
     /// 镜头不随载具倾斜。
     pub(crate) level_view: bool,
     #[cfg(feature = "factory")]

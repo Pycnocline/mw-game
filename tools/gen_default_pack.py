@@ -47,6 +47,7 @@ from pack_items import item_icons
 from pack_machines import machine_tiles
 from pack_machines_heavy import heavy_machine_tiles
 from pack_mobs import mob_tiles
+from pack_player import player_tiles
 from pack_icons_index import write_icons
 from pack_manifest import ICON_SOURCES, blocks, write_manifests
 from pack_palette import TILE, save, upscale
@@ -164,6 +165,8 @@ def generate(out, size=16, repaint=None):
     for name, img in native.items():
         save(img, out / "textures" / "item" / (name + ".png"))
     for name, img in mob_tiles(size).items():  # mob skins ride the icon table, so the client finds them by key
+        save(img, out / "textures" / "item" / (name + ".png"))
+    for name, img in player_tiles(size).items():
         save(img, out / "textures" / "item" / (name + ".png"))
     for name, img in villager_tiles(size).items():
         save(img, out / "textures" / "item" / (name + ".png"))

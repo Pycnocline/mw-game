@@ -2,7 +2,7 @@
 //!
 //! 模型和动作在 `mw_scene::voxel::held`（不碰材质包和显卡），贴图和形状在 [`assets`]，
 //! 画法在 `mw_graphics::viewmodel`。这里只做接线。
-mod assets;
+pub(crate) mod assets;
 
 use assets::{Assets, Thing};
 use glam::{Mat3, Mat4, Vec3};

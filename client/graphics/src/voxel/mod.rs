@@ -134,6 +134,8 @@ pub struct VoxelRenderer {
     casters: [shadow_layer::ShadowLayer; 2],
     dynamic_origin_group: BindGroup,
     dynamic: DynamicRing,
+    /// 主画面里不画、只投影子和照进水面的模型：第一人称时自己的身体。
+    unseen: DynamicRing,
     parts: parts::Parts,
     groups: [BindGroup; 3],
     /// 材质图，只有最高档读。
@@ -239,6 +241,7 @@ impl VoxelRenderer {
             casters: shadow_layer::ShadowLayer::pair(device, mdi),
             dynamic_origin_group: b.dynamic_origin_group,
             dynamic: DynamicRing::new(device),
+            unseen: DynamicRing::new(device),
             parts: parts::Parts::new(device),
             layers: layers.table.paged(per_page),
             groups: b.groups,

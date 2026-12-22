@@ -87,6 +87,24 @@ impl Play {
         self.command.active() || self.overlay.view != mw_player::ViewMode::First
     }
 
+    /// 这一帧要画哪些玩家。自己在第三人称和指挥台里看得见，第一人称只留影子和倒影。
+    pub(super) fn people(&self, out: &mw_play::FrameOutput, used: bool) -> crate::moving::People {
+        let me = self
+            .game
+            .own_person(used || !matches!(out.mining, mw_player::MiningEvent::Idle));
+        let mut people = crate::moving::People {
+            seen: Vec::new(),
+            unseen: None,
+            holding: self.game.holding().map(str::to_owned),
+        };
+        match (out.vitals.dead, self.shows_self()) {
+            (true, _) => {}
+            (false, true) => people.seen.push(me),
+            (false, false) => people.unseen = Some(me),
+        }
+        people
+    }
+
     /// 本帧叠在画面上的标记：准星线框和裂纹，加上 F3 调试层。
     pub(super) fn frame_marks(
         &self,

@@ -113,7 +113,6 @@ impl Play {
             pad_ui: Vec::new(),
             net: None,
             peers: Default::default(),
-            own: Default::default(),
             last_loaded_sync: Instant::now(),
             remote_inv: Default::default(),
             thread_auto: settings.thread_auto,

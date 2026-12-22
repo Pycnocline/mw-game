@@ -174,6 +174,10 @@ impl Looking {
             pass.set_bind_group(2, &v.dynamic_origin_group, &[]);
             v.dynamic.draw(&mut pass);
         }
+        if v.unseen.has_draw() {
+            pass.set_bind_group(2, &v.dynamic_origin_group, &[]);
+            v.unseen.draw(&mut pass);
+        }
         v.bind_solid(&mut pass, parts);
         pass.set_bind_group(0, &self.group, &[]);
         v.draw_posed(&mut pass);

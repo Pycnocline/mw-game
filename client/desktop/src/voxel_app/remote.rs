@@ -114,7 +114,6 @@ impl Play {
             pad_ui: Vec::new(),
             net: Some(session),
             peers: Default::default(),
-            own: Default::default(),
             last_loaded_sync: now - LOADED_SYNC_INTERVAL,
             remote_inv: Default::default(),
             thread_auto: settings.thread_auto,

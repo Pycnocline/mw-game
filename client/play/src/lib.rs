@@ -77,6 +77,7 @@ mod factory_state;
 mod far_terrain;
 #[cfg(feature = "farm")]
 mod farm_watch;
+mod figure_look;
 pub mod first_line;
 #[cfg(feature = "factory")]
 mod fluid_pipes;

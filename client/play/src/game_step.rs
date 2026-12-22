@@ -195,6 +195,7 @@ impl VoxelGame {
         self.times.lap("save");
         notices.extend(windows.notes);
         let name = self.holding_name(survival.as_deref(), held);
+        self.in_hand = self.holding_key(survival.as_deref(), held);
         let mut frame = FrameOutput {
             camera: out.camera,
             meshes: update.meshes,

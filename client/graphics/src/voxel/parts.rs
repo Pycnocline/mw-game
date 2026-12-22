@@ -91,7 +91,7 @@ pub(super) struct Parts {
     order: u64,
     /// 上一帧画过的姿态：槽位和排列指纹。
     drawn: Option<(usize, u64)>,
-    /// 上一帧往阴影图里画过部件，这一帧要先擦掉。
+    /// 上一帧往阴影图里画过会动的影子，这一帧要先擦掉。
     pub cast_before: bool,
 }
 

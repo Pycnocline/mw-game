@@ -96,21 +96,29 @@ impl ShadowLayer {
 }
 
 impl VoxelRenderer {
-    /// 这一帧有没有会动的部件要投影子。
-    pub(super) fn casting_parts(&self) -> bool {
-        self.shadow_on && self.pipelines.part_shadow.is_some() && self.parts.casts()
+    fn casting_parts(&self) -> bool {
+        self.pipelines.part_shadow.is_some() && self.parts.casts()
     }
 
-    /// 第一次有部件投影子时，把静止的影子分到单独一张图里，并让它重画。
+    fn casting_models(&self) -> bool {
+        self.pipelines.shadow.is_some() && (self.dynamic.has_draw() || self.unseen.has_draw())
+    }
+
+    /// 这一帧有没有会动的东西要投影子：机器部件、生物、掉落物和玩家。
+    pub(super) fn casting_movers(&self) -> bool {
+        self.shadow_on && (self.casting_parts() || self.casting_models())
+    }
+
+    /// 第一次有东西要投会动的影子时，把静止的影子分到单独一张图里，并让它重画。
     pub(super) fn ready_overlay(&mut self, device: &Device) {
-        let wanted = self.casting_parts();
+        let wanted = self.casting_movers();
         let shadow = self.shadow.as_mut().filter(|_| wanted);
         if shadow.is_some_and(|s| s.split(device)) {
             self.casters[0].cache.reset();
         }
     }
 
-    /// 近处阴影图 = 静止的影子 + 会动部件的影子。都没变时沿用上一帧的。
+    /// 近处阴影图 = 静止的影子 + 会动的部件和模型的影子。都没变时沿用上一帧的。
     fn overlay_parts(&self, encoder: &mut CommandEncoder, timer: Option<&GpuTimer>) {
         let Some((shadow, still)) = self
             .shadow
@@ -119,16 +127,24 @@ impl VoxelRenderer {
         else {
             return;
         };
-        let casting = self.casting_parts();
+        let casting = self.casting_movers();
         if !(casting || self.parts.cast_before || self.casters[0].dirty) {
             return;
         }
         let (from, to) = (still.texture(), shadow.view.texture());
         encoder.copy_texture_to_texture(from.as_image_copy(), to.as_image_copy(), to.size());
-        if let Some(pipeline) = self.pipelines.part_shadow.as_ref().filter(|_| casting) {
+        if casting {
             let mut pass = self.shadow_pass(encoder, &shadow.view, LoadOp::Load, timer);
-            pass.set_pipeline(pipeline);
-            self.draw_part_shadows(&mut pass);
+            if let Some(pipeline) = self.pipelines.part_shadow.as_ref() {
+                pass.set_pipeline(pipeline);
+                self.draw_part_shadows(&mut pass);
+            }
+            if let Some(pipeline) = self.pipelines.shadow.as_ref() {
+                pass.set_pipeline(pipeline);
+                pass.set_bind_group(2, &self.dynamic_origin_group, &[]);
+                self.dynamic.draw(&mut pass);
+                self.unseen.draw(&mut pass);
+            }
             if let Some(t) = timer {
                 t.close(&mut pass);
             }
@@ -179,8 +195,8 @@ impl VoxelRenderer {
             }
         }
         if self.shadow_on {
-            // 部件的影子画在近处那张上，变了就要重新复制。
-            let parts = self.casting_parts() || self.parts.cast_before;
+            // 会动的影子画在近处那张上，变了就要重新复制。
+            let parts = self.casting_movers() || self.parts.cast_before;
             let [near, far] = &self.casters;
             let layers = [
                 (&near.cache, near.dirty || parts, near.limit),

@@ -2,7 +2,6 @@
 //! 每秒张数缺省为 1；连拍出来的可以合成录像。最后低头挖一格，看线框和裂纹。
 
 use super::{view, SIZE};
-use crate::voxel_app::OwnBody;
 use glam::Vec3;
 use mw_graphics::voxel::pack::Tier;
 use mw_graphics::Renderer;
@@ -106,7 +105,6 @@ pub(super) struct Reel {
     moving: crate::moving::Moving,
     /// 用哪种视角拍，第三人称时画出自己。
     pub(super) view: ViewMode,
-    own: OwnBody,
 }
 
 impl Reel {
@@ -117,7 +115,6 @@ impl Reel {
             frames: 0,
             moving: crate::moving::Moving::default(),
             view: ViewMode::First,
-            own: OwnBody::default(),
         }
     }
 
@@ -143,11 +140,16 @@ impl Reel {
         let mut out = game.frame(input, 1.0 / FPS as f32);
         self.frames += 1;
         view::upload(gpu, game, &mut out);
-        let me = self.own.avatar(game, 1.0 / FPS as f32);
-        gpu.set_players(match self.view {
-            ViewMode::First => &[],
-            _ => std::slice::from_ref(&me),
-        });
+        let me = game.own_person(false);
+        let (seen, unseen) = match self.view {
+            ViewMode::First => (Vec::new(), Some(me)),
+            _ => (vec![me], None),
+        };
+        self.moving.people = crate::moving::People {
+            seen,
+            unseen,
+            holding: None,
+        };
         gpu.add_turned(&view::space_marks(game));
         let level = (game.player().look.direction(), Vec3::Y);
         let (forward, up) = game.space_view().unwrap_or(level);

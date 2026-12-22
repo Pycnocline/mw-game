@@ -165,6 +165,7 @@ impl VoxelGame {
         self.note_rigs(&events);
         self.feed.publish(events);
         let name = self.holding_name(survival.as_deref(), held);
+        self.in_hand = self.holding_key(survival.as_deref(), held);
         let alpha = self
             .remote_life
             .as_mut()

@@ -5,12 +5,12 @@
 
 use super::view;
 use glam::{IVec3, Mat4, Vec3};
-use mw_graphics::players::Avatar;
 use mw_graphics::voxel::pack::Tier;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_scene::scene::Frame;
+use mw_scene::voxel::figure::Person;
 use mw_scene::voxel::rig::{
     self,
     crowd::{Crowd, Stand, Viewpoint},
@@ -118,6 +118,7 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
     }
     view::WeatherView::default().update(&mut gpu, &game, base.as_vec3(), 0.);
     let mut parts = PartFrame::default();
+    let mut cast = crate::moving::Cast::default();
     for shot in &scene.shots {
         let started = Instant::now();
         for i in 0..shot.frames {
@@ -153,8 +154,12 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
             if let Some((voxels, device)) = gpu.voxels() {
                 voxels.set_parts(device, &parts);
             }
-            // 渲染器每提交一帧就清空玩家，所以逐帧交。
-            gpu.set_players(&people(&scene, base.as_vec3(), t - shot.from));
+            let walking = crate::moving::People {
+                holding: None,
+                seen: people(&scene, base.as_vec3(), t - shot.from),
+                unseen: None,
+            };
+            cast.show(&mut gpu, &game, &walking, 1. / shot.fps, Vec::new());
             let name = if shot.frames == 1 {
                 format!("{}.png", shot.name)
             } else {
@@ -175,22 +180,14 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
     Ok(())
 }
 
-/// 景里的人走了 `seconds` 秒之后的样子；站着的人手脚不动。
-fn people(scene: &Scene, base: Vec3, seconds: f32) -> Vec<Avatar<'static>> {
+/// 景里的人走了 `seconds` 秒之后站在哪。
+fn people(scene: &Scene, base: Vec3, seconds: f32) -> Vec<Person> {
     (1..)
         .zip(&scene.people)
-        .map(|(id, &(feet, yaw, speed))| Avatar {
-            id,
-            turn: Default::default(),
-            feet: base + Vec3::from(feet) + Vec3::new(yaw.sin(), 0., -yaw.cos()) * speed * seconds,
-            yaw,
-            pitch: 0.,
-            swing: if speed > 0. {
-                (seconds * speed * 3.6 + id as f32).sin() * 0.55
-            } else {
-                0.
-            },
-            label: None,
+        .map(|(id, &(feet, yaw, speed))| {
+            let way = Vec3::new(yaw.sin(), 0., -yaw.cos());
+            let feet = base + Vec3::from(feet) + way * speed * seconds;
+            Person::standing(id, feet, yaw)
         })
         .collect()
 }

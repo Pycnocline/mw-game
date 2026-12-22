@@ -5531,6 +5531,174 @@
       "texture": "item/plate"
     },
     {
+      "key": "base:player_ranger_accent",
+      "texture": "item/player_ranger_accent"
+    },
+    {
+      "key": "base:player_ranger_boot",
+      "texture": "item/player_ranger_boot"
+    },
+    {
+      "key": "base:player_ranger_coat",
+      "texture": "item/player_ranger_coat"
+    },
+    {
+      "key": "base:player_ranger_coat_back",
+      "texture": "item/player_ranger_coat_back"
+    },
+    {
+      "key": "base:player_ranger_coat_front",
+      "texture": "item/player_ranger_coat_front"
+    },
+    {
+      "key": "base:player_ranger_face",
+      "texture": "item/player_ranger_face"
+    },
+    {
+      "key": "base:player_ranger_glove",
+      "texture": "item/player_ranger_glove"
+    },
+    {
+      "key": "base:player_ranger_hair",
+      "texture": "item/player_ranger_hair"
+    },
+    {
+      "key": "base:player_ranger_lens",
+      "texture": "item/player_ranger_lens"
+    },
+    {
+      "key": "base:player_ranger_metal",
+      "texture": "item/player_ranger_metal"
+    },
+    {
+      "key": "base:player_ranger_pack",
+      "texture": "item/player_ranger_pack"
+    },
+    {
+      "key": "base:player_ranger_pants",
+      "texture": "item/player_ranger_pants"
+    },
+    {
+      "key": "base:player_ranger_skin",
+      "texture": "item/player_ranger_skin"
+    },
+    {
+      "key": "base:player_ranger_sleeve",
+      "texture": "item/player_ranger_sleeve"
+    },
+    {
+      "key": "base:player_smith_accent",
+      "texture": "item/player_smith_accent"
+    },
+    {
+      "key": "base:player_smith_boot",
+      "texture": "item/player_smith_boot"
+    },
+    {
+      "key": "base:player_smith_coat",
+      "texture": "item/player_smith_coat"
+    },
+    {
+      "key": "base:player_smith_coat_back",
+      "texture": "item/player_smith_coat_back"
+    },
+    {
+      "key": "base:player_smith_coat_front",
+      "texture": "item/player_smith_coat_front"
+    },
+    {
+      "key": "base:player_smith_face",
+      "texture": "item/player_smith_face"
+    },
+    {
+      "key": "base:player_smith_glove",
+      "texture": "item/player_smith_glove"
+    },
+    {
+      "key": "base:player_smith_hair",
+      "texture": "item/player_smith_hair"
+    },
+    {
+      "key": "base:player_smith_lens",
+      "texture": "item/player_smith_lens"
+    },
+    {
+      "key": "base:player_smith_metal",
+      "texture": "item/player_smith_metal"
+    },
+    {
+      "key": "base:player_smith_pack",
+      "texture": "item/player_smith_pack"
+    },
+    {
+      "key": "base:player_smith_pants",
+      "texture": "item/player_smith_pants"
+    },
+    {
+      "key": "base:player_smith_skin",
+      "texture": "item/player_smith_skin"
+    },
+    {
+      "key": "base:player_smith_sleeve",
+      "texture": "item/player_smith_sleeve"
+    },
+    {
+      "key": "base:player_suit_accent",
+      "texture": "item/player_suit_accent"
+    },
+    {
+      "key": "base:player_suit_boot",
+      "texture": "item/player_suit_boot"
+    },
+    {
+      "key": "base:player_suit_coat",
+      "texture": "item/player_suit_coat"
+    },
+    {
+      "key": "base:player_suit_coat_back",
+      "texture": "item/player_suit_coat_back"
+    },
+    {
+      "key": "base:player_suit_coat_front",
+      "texture": "item/player_suit_coat_front"
+    },
+    {
+      "key": "base:player_suit_face",
+      "texture": "item/player_suit_face"
+    },
+    {
+      "key": "base:player_suit_glove",
+      "texture": "item/player_suit_glove"
+    },
+    {
+      "key": "base:player_suit_hair",
+      "texture": "item/player_suit_hair"
+    },
+    {
+      "key": "base:player_suit_lens",
+      "texture": "item/player_suit_lens"
+    },
+    {
+      "key": "base:player_suit_metal",
+      "texture": "item/player_suit_metal"
+    },
+    {
+      "key": "base:player_suit_pack",
+      "texture": "item/player_suit_pack"
+    },
+    {
+      "key": "base:player_suit_pants",
+      "texture": "item/player_suit_pants"
+    },
+    {
+      "key": "base:player_suit_skin",
+      "texture": "item/player_suit_skin"
+    },
+    {
+      "key": "base:player_suit_sleeve",
+      "texture": "item/player_suit_sleeve"
+    },
+    {
       "key": "base:plot_door_relink",
       "texture": "item/parcel"
     },

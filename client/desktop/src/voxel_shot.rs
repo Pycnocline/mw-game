@@ -17,6 +17,7 @@ mod campus;
 mod circuit;
 mod climb;
 mod demos;
+mod figures;
 mod fly;
 #[cfg(feature = "factory")]
 mod forge;
@@ -99,25 +100,17 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
     };
     view::set_submerged(gpu, game, frame.eye);
     // MW_DEMO=players 复用联机绘制入口，便于无窗口验证身体方向、头部俯仰与姓名位置。
-    let mut players = Vec::new();
+    let (mut moving, mut names) = (crate::moving::Moving::default(), Vec::new());
     if env::var("MW_DEMO").as_deref() == Ok("players") {
-        let front = (frame.forward * Vec3::new(1., 0., 1.)).normalize_or_zero();
-        for (id, dx, name) in [(1, -0.85, "Hill"), (2, 0.85, "Fern")] {
-            players.push(mw_graphics::players::Avatar {
-                id,
-                feet: game.player().body.pos + front * 3.6 + front.cross(Vec3::Y) * dx,
-                turn: Default::default(),
-                yaw: game.player().look.yaw + std::f32::consts::PI + dx * 0.65,
-                pitch: dx * 0.18,
-                swing: dx * 0.24,
-                label: Some(name),
-            });
-        }
-        gpu.set_players(&players);
+        (moving.people.seen, names) = figures::pair(game, frame.forward);
     }
-    crate::moving::Moving::default().draw(gpu, game, &out.actors, &frame);
+    moving.people.unseen = Some(game.own_person(false));
+    moving.draw(gpu, game, &out.actors, &frame);
+    if env::var("MW_DEMO").as_deref() == Ok("figures") {
+        figures::lineup(gpu, game);
+    }
     let full = ctx.run_ui(raw, |ui| {
-        mw_graphics::players::draw_names(ui.ctx(), &frame, &players)
+        mw_graphics::players::draw_names(ui.ctx(), &frame, &names)
     });
     if let Some(dir) = env::var_os("MW_HAND_FILM") {
         return hand::film(gpu, game, &frame, Path::new(&dir), |gpu, file| {
@@ -214,6 +207,7 @@ pub fn run(
             Some(kind) => {
                 match kind {
                     "yard" => yard::build(&mut game),
+                    "figures" => figures::stage(&mut game),
                     "blocks" => yard::gallery(&mut game),
                     "surfaces" => yard::surfaces(&mut game),
                     "machines" => machines::build(&mut game),

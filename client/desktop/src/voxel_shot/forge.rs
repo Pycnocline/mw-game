@@ -11,10 +11,11 @@ use super::ring::Reel;
 use super::{view, SIZE};
 use glam::{Vec2, Vec3};
 use mw_graphics::voxel::pack::Tier;
-use mw_graphics::{players::Avatar, Renderer};
+use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_player::{FrameInput, MoveInput};
 use mw_scene::voxel::energy;
+use mw_scene::voxel::figure::Person;
 use mw_stream::{LodRing, StreamConfig};
 use mw_world::{BlockPos, BlockRegistry};
 use std::path::Path;
@@ -142,20 +143,17 @@ impl Stage {
     ) -> Result<(), String> {
         self.light();
         let core = self.core;
-        let people: Vec<Avatar<'_>> = people
-            .iter()
-            .enumerate()
-            .map(|(i, &(feet, yaw))| Avatar {
-                id: i as u64,
-                feet: core + feet,
-                turn: glam::Quat::IDENTITY,
-                yaw,
-                pitch: 0.0,
-                swing: 0.5,
-                label: None,
-            })
-            .collect();
-        self.gpu.set_players(&people);
+        let standing = crate::moving::People {
+            holding: None,
+            seen: people
+                .iter()
+                .enumerate()
+                .map(|(i, &(feet, yaw))| Person::standing(i as u64, core + feet, yaw))
+                .collect(),
+            unseen: None,
+        };
+        let mut cast = crate::moving::Cast::default();
+        cast.show(&mut self.gpu, &self.game, &standing, 0., Vec::new());
         let way = (to - from).normalize();
         let view = [core + from, way, up];
         self.reel.shoot(&mut self.game, &mut self.gpu, view, &[])

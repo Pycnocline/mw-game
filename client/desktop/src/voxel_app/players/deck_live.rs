@@ -118,7 +118,7 @@ fn two_players_walk_and_build_on_the_turning_ring() {
         let on = pair[0].game.deck_pose().unwrap();
         let there = pair[0].game.deck_point(on.space, on.feet).unwrap();
         let eye = pair[1].game.player().camera().eye;
-        let shown = pair[1].peers.avatars(&pair[1].game, eye);
+        let (shown, _) = pair[1].peers.visible(&pair[1].game, eye);
         if let Some(him) = shown.iter().find(|a| a.id == 1) {
             if start.elapsed() > Duration::from_secs(3) {
                 seen += 1;
