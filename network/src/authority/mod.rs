@@ -147,6 +147,7 @@ pub(crate) use handshake::REQUIREMENTS_REQUEST;
 pub use inv_query::InvSnapshot;
 pub(crate) use inv_query::INV_REQUEST;
 pub use mw_factory_host::CargoMark;
+pub use mw_mod_vitals::DamageSource as DeathCause;
 pub use mw_runtime::{
     PackManifest, PackRequirements, RequiredPack, RequirementMismatch, SemVer, ENGINE_VERSION,
 };

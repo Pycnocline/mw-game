@@ -72,7 +72,7 @@ pub(super) enum SimRequest {
     DeathQuery {
         ticket: [u8; 32],
         after: u64,
-        reply: oneshot::Sender<Result<super::death_query::DeathNotice>>,
+        reply: oneshot::Sender<Result<(super::death_query::DeathNotice, String)>>,
     },
     ChestQuery {
         ticket: [u8; 32],
@@ -229,7 +229,8 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
                     let now = st.started.elapsed().as_millis() as u64;
                     st.active_players.insert(player, now);
                     st.ensure_player(player, &ticket, now)?;
-                    Ok(super::death_query::answer(st, player, after))
+                    use super::death_query::{answer, status};
+                    Ok((answer(st, player, after), status(st, player)))
                 });
             let _ = reply.send(res);
         }

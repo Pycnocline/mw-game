@@ -83,7 +83,7 @@ struct Worker {
     last_inv_at: Instant,
     inv_rev: Option<(u64, bool)>,
     last_death_at: Instant,
-    death_seen: u64,
+    death_seen: death::DeathSeen,
 }
 
 impl Worker {
@@ -138,7 +138,7 @@ impl Worker {
             last_inv_at: past,
             inv_rev: None,
             last_death_at: past,
-            death_seen: 0,
+            death_seen: Default::default(),
         }
     }
 

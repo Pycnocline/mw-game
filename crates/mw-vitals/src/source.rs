@@ -41,6 +41,41 @@ impl DamageSource {
         self == Self::Command
     }
 
+    /// 网络与存档用的编号。生物攻击不带种类。
+    pub fn code(self) -> u8 {
+        match self {
+            Self::Other => 0,
+            Self::Fall => 1,
+            Self::Lava => 2,
+            Self::Fire => 3,
+            Self::Drowning => 4,
+            Self::Suffocation => 5,
+            Self::Void => 6,
+            Self::Explosion => 7,
+            Self::Mob(_) => 8,
+            Self::Turret => 9,
+            Self::Command => 10,
+        }
+    }
+
+    /// [`Self::code`] 的逆；未知编号为 `None`。
+    pub fn from_code(code: u8) -> Option<Self> {
+        Some(match code {
+            0 => Self::Other,
+            1 => Self::Fall,
+            2 => Self::Lava,
+            3 => Self::Fire,
+            4 => Self::Drowning,
+            5 => Self::Suffocation,
+            6 => Self::Void,
+            7 => Self::Explosion,
+            8 => Self::Mob(0),
+            9 => Self::Turret,
+            10 => Self::Command,
+            _ => return None,
+        })
+    }
+
     /// 死亡提示里的说法。
     pub fn cause(self) -> &'static str {
         match self {

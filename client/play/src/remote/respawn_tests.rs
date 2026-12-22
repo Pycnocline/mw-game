@@ -12,7 +12,7 @@ fn death_to_respawn_flow_sends_once_and_revives_on_ack() {
     assert!(!game.vitals_view().dead);
     assert!(!game.request_remote_respawn(), "活着时按键不被用掉");
 
-    game.remote_death(None);
+    game.remote_death(None, mw_vitals::DamageSource::Lava);
     assert!(game.vitals_view().dead, "死亡画面与单机同一个标记");
     assert!(game.request_remote_respawn());
     assert!(game.request_remote_respawn(), "等回执时重复按键不再发");
@@ -35,7 +35,7 @@ fn death_to_respawn_flow_sends_once_and_revives_on_ack() {
 #[test]
 fn input_is_gated_while_dead() {
     let mut game = remote();
-    game.remote_death(None);
+    game.remote_death(None, mw_vitals::DamageSource::Lava);
     let input = FrameInput {
         attack_held: true,
         mouse_delta: glam::Vec2::new(3., 4.),

@@ -119,10 +119,13 @@ fn only_food_counts_as_eating() {
 fn death_record_carries_position_and_relic() {
     let mut game = remote();
     game.apply_remote_spawn([2.5, 16., 3.5]);
-    let death = game.remote_death(Some([1, 2, 3]));
+    let death = game.remote_death(Some([1, 2, 3]), mw_vitals::DamageSource::Lava);
     assert_eq!(death.at, glam::Vec3::new(2.5, 16., 3.5));
     assert_eq!(death.relic, Some(BlockPos::new(1, 2, 3)));
-    assert_eq!(game.remote_death(None).relic, None);
+    assert_eq!(
+        game.remote_death(None, mw_vitals::DamageSource::Lava).relic,
+        None
+    );
 }
 
 fn hit(cell: [i32; 3], normal: [i32; 3]) -> mw_player::Hit {

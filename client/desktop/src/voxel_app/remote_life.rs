@@ -114,8 +114,12 @@ impl Play {
     ///
     /// 显示与单机相同的死亡画面，按重生键发 `Respawn` 给服务端；本机不自行重生，
     /// 落点以服务端确认后给出的位置为准。
-    pub(super) fn on_remote_death(&mut self, relic: Option<[i32; 3]>) {
-        let death = self.game.remote_death(relic);
+    pub(super) fn on_remote_death(
+        &mut self,
+        relic: Option<[i32; 3]>,
+        cause: mw_play::DamageSource,
+    ) {
+        let death = self.game.remote_death(relic, cause);
         self.overlay.on_death(&death);
         let cause = death.source.cause();
         self.set_notice(tr_args("desk.net.died", &[("cause", cause)]));

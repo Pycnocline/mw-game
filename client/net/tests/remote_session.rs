@@ -91,6 +91,7 @@ where
                 SessionEvent::Roster { players, .. } => format!("Roster({})", players.len()),
                 SessionEvent::Inventory { revision, .. } => format!("Inventory({revision})"),
                 SessionEvent::Died { seq, .. } => format!("Died({seq})"),
+                SessionEvent::Vitals { .. } => "Vitals".to_owned(),
                 SessionEvent::ChestContents { pos, revision, .. } => {
                     format!("ChestContents({pos:?}, {revision})")
                 }

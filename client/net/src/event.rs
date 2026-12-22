@@ -126,6 +126,13 @@ pub enum SessionEvent {
         relic: Option<[i32; 3]>,
         /// 移入遗物箱或散落的物品总数。
         moved: u32,
+        /// 致死来源。
+        cause: mw_network::authority::DeathCause,
+    },
+    /// 本玩家的体征与饮食，变化时发。首行 `生命 氧气毫秒`，其余是饮食记录。
+    Vitals {
+        /// 文本。
+        text: String,
     },
     /// 容器内容查询的结果。字节是 `chests` v3 编码，用 `mw_mod_containers::Containers::decode` 解码。
     ChestContents {

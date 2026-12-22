@@ -1,4 +1,4 @@
-//! 换维落点：回到上次离开处，没去过用维度自己的出生点，崩溃重放与存档之后仍记得。
+//! 换维与重启落点：回到上次离开处，没去过用维度自己的出生点，崩溃重放与存档之后仍记得。
 
 use anyhow::Result;
 use mw_network::{
@@ -115,11 +115,11 @@ async fn landing_uses_remembered_position_then_dimension_spawn() -> Result<()> {
     assert_eq!(go(&up, 3, "expedition:deep").await?, [6.5, 1.0, 5.5]);
     crash(up).await;
 
-    // 崩溃重放：所在维度和各维度的离开位置都在；入场落点规则对刚重启的玩家是出生点。
+    // 崩溃重放：所在维度和各维度的离开位置都在；刚重启的玩家回到上次离开处。
     let up = start(&dir, &id).await?;
     assert_eq!(
         up.client.fetch_spawn(Mode::Tcp).await?.feet,
-        [5.5, 1.0, 5.5]
+        [6.5, 1.0, 5.5]
     );
     assert_eq!(go(&up, 4, "base:overworld").await?, [2.5, 1.0, 0.5]);
     up.auth.save_at_boundary(&dir)?;
@@ -130,6 +130,66 @@ async fn landing_uses_remembered_position_then_dimension_spawn() -> Result<()> {
             ("base:overworld".to_owned(), [2.5, 1.0, 0.5].map(f64::from)),
             ("expedition:deep".to_owned(), [6.5, 1.0, 5.5].map(f64::from)),
         ]
+    );
+    crash(up).await;
+    Ok(())
+}
+
+#[tokio::test]
+async fn logout_and_save_boundary_keep_the_position_across_restart() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    create_dimension_save(&dir, &RECORDS)?;
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+
+    // 走一步后下线，随即崩溃：靠日志记住。
+    let up = start(&dir, &id).await?;
+    // 客户端总是先握手取出生点再入场。
+    up.client.fetch_spawn(Mode::Tcp).await?;
+    let (_, joined) = up
+        .client
+        .update_presence(Mode::Tcp, PlayerMove::default())
+        .await?;
+    assert_eq!(joined.pose.feet, [0.5, 1.0, 0.5]);
+    let step = |lease, sequence, x| PlayerMove {
+        lease,
+        sequence,
+        pose: Some(PlayerPose {
+            feet: [x, 1.0, 0.5],
+            ..Default::default()
+        }),
+    };
+    up.client
+        .update_presence(Mode::Tcp, step(joined.lease, 1, 1.5))
+        .await?;
+    let bye = PlayerMove {
+        lease: joined.lease,
+        sequence: 2,
+        pose: None,
+    };
+    up.client.update_presence(Mode::Tcp, bye).await?;
+    crash(up).await;
+
+    let up = start(&dir, &id).await?;
+    assert_eq!(
+        up.client.fetch_spawn(Mode::Tcp).await?.feet,
+        [1.5, 1.0, 0.5]
+    );
+    // 在线时存档：不用下线也记得。
+    let (_, joined) = up
+        .client
+        .update_presence(Mode::Tcp, PlayerMove::default())
+        .await?;
+    up.client
+        .update_presence(Mode::Tcp, step(joined.lease, 1, 2.5))
+        .await?;
+    up.auth.save_at_boundary(&dir)?;
+    crash(up).await;
+
+    let up = start(&dir, &id).await?;
+    assert_eq!(
+        up.client.fetch_spawn(Mode::Tcp).await?.feet,
+        [2.5, 1.0, 0.5]
     );
     crash(up).await;
     Ok(())

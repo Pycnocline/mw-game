@@ -268,6 +268,5 @@ fn run_dim(
     st.players.change_dimension(player, dim, leave);
     // 位姿作废：客户端按状态 7 重取作用域后，从落点规则给出的位置重新入场。
     st.leave(player);
-    st.landing.insert(player);
     Ok(receipt)
 }

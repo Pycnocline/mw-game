@@ -62,8 +62,6 @@ pub(super) struct AuthorityState {
     parked: BTreeMap<mw_worldgen::dimension::DimensionId, dim_slot::DimSlot>,
     /// 额外维度定义里的出生点。
     dim_spawns: BTreeMap<mw_worldgen::dimension::DimensionId, [i64; 3]>,
-    /// 刚换维、等着按落点规则入场的玩家；只在内存里，入场后清除。
-    pub(super) landing: BTreeSet<PlayerId>,
     loaders: BTreeMap<mw_worldgen::dimension::DimensionId, Arc<super::service::loader::Loader>>,
     pub(super) dirty_chunks: BTreeSet<ChunkPos>,
     publish_dirty: BTreeSet<ChunkPos>,
@@ -252,7 +250,6 @@ pub(super) fn build_state(
             cur_dim: mw_worldgen::dimension::DimensionId::main(),
             parked: BTreeMap::new(),
             dim_spawns: BTreeMap::new(),
-            landing: BTreeSet::new(),
             loaders: BTreeMap::new(),
             dirty_chunks: BTreeSet::new(),
             publish_dirty: BTreeSet::new(),

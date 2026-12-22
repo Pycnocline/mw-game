@@ -133,6 +133,7 @@ impl AuthorityState {
         let env = env_stub()?;
         let mut scratch = VitalsState::new(self.vitals.state.config().clone());
         scratch.insert(player.0, rec, now);
+        let cause = super::death_query::cause_of(&scratch, player.0, &action);
         let snap = self.players.snap(player, None);
         let empty_terrain = LocalTerrain::gather(
             self.terrain_snapshot()?,
@@ -170,7 +171,7 @@ impl AuthorityState {
         }
         let seq = u64::from_le_bytes(seq.try_into().map_err(|_| anyhow!("damage receipt"))?);
         plan.died = true;
-        self.plan_relic(player, seq, scratch, &mut plan)?;
+        self.plan_relic(player, (seq, cause), scratch, &mut plan)?;
         Ok(plan)
     }
 
@@ -185,7 +186,7 @@ impl AuthorityState {
     fn plan_relic(
         &self,
         player: PlayerId,
-        seq: u64,
+        (seq, cause): (u64, DamageSource),
         scratch: VitalsState,
         plan: &mut HurtPlan,
     ) -> Result<()> {
@@ -259,6 +260,7 @@ impl AuthorityState {
             seq,
             relic: None,
             moved: 0,
+            cause,
         };
         // 第一步总带体征写入与通知；遗物箱、散落的第一种物品并进同一步。
         let mut first = Step {

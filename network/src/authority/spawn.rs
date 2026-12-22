@@ -13,16 +13,14 @@ static GROUND: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
     Ok(registry)
 });
 
-/// 玩家入场或换维后的落点：刚换维的玩家优先回到上次离开该维度的位置，其次是该维度的
-/// 出生点，再次是授权块里的安全地面。与单机的落点规则一致。
+/// 玩家入场或换维后的落点：优先回到上次下线或离开该维度的位置，其次是该维度的出生点，
+/// 再次是授权块里的安全地面。与单机的落点规则一致。
 pub(super) fn landing_feet(st: &AuthorityState, ticket: &[u8; 32]) -> Result<[f32; 3]> {
     if let Some((player, _)) = st.grants.authorize_any(ticket) {
-        if st.landing.contains(&player) {
-            let remembered = st.players.remembered(player, st.cur_dim.as_str());
-            if let Some(feet) = remembered.map(|p| p.map(|v| v as f32)) {
-                if super::presence::clear(st, ticket, feet, feet) {
-                    return Ok(feet);
-                }
+        let remembered = st.players.remembered(player, st.cur_dim.as_str());
+        if let Some(feet) = remembered.map(|p| p.map(|v| v as f32)) {
+            if super::presence::clear(st, ticket, feet, feet) {
+                return Ok(feet);
             }
         }
     }
@@ -36,14 +34,12 @@ pub(super) fn prepare_landing(st: &mut AuthorityState, ticket: &[u8; 32]) {
         return;
     };
     let mut cells = Vec::new();
-    if st.landing.contains(&player) {
-        if let Some(p) = st.players.remembered(player, st.cur_dim.as_str()) {
-            cells.push([
-                p[0].floor() as i32,
-                p[1].floor() as i32,
-                p[2].floor() as i32,
-            ]);
-        }
+    if let Some(p) = st.players.remembered(player, st.cur_dim.as_str()) {
+        cells.push([
+            p[0].floor() as i32,
+            p[1].floor() as i32,
+            p[2].floor() as i32,
+        ]);
     }
     if let Some([x, y, z]) = st.spawn_point() {
         cells.extend(
