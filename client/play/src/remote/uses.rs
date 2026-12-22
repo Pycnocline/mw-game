@@ -12,6 +12,14 @@ use mw_sandbox::opening::rest_spots;
 use mw_vitals::DamageSource;
 use mw_world::{BlockPos, BlockRegistry};
 
+/// 右键由服务端的远行规则裁决的方块。
+fn voyage_block(name: &str) -> bool {
+    use mw_voyage::capsule::{Ship, BEACON};
+    name == BEACON
+        || name == mw_voyage::structures::CARGO_CONSOLE
+        || Ship::of_console(name).is_some()
+}
+
 impl VoxelGame {
     pub(crate) fn push_remote_use(&mut self, cmd: RemoteCmd) {
         if let Some(edits) = self.remote_edits.as_mut() {
@@ -51,6 +59,11 @@ impl VoxelGame {
             // 夜里右键篝火：没有床也能靠着它睡到天亮。
             RemoteCmd::Sleep {
                 bed: [at.x, at.y, at.z],
+            }
+        } else if self.registry.def(id).is_some_and(|d| voyage_block(&d.name)) {
+            // 远行舱控制台起航、返航信标回家、货运控制台清点钻机。
+            RemoteCmd::ToolUse {
+                pos: [at.x, at.y, at.z],
             }
         } else if self.registry.def(id).is_some_and(|d| {
             mw_mod_blocks::interactive(&d.name)

@@ -12,7 +12,6 @@ use super::state::{split_qualified, AuthorityState};
 use anyhow::{anyhow, bail, Result};
 use mw_journal::{Kind, Record};
 use mw_mod_containers::{ContainersStage, CONTAINERS_ID};
-use mw_mod_environment::EnvironmentStage;
 use mw_mod_factory::FACTORY_ID;
 use mw_mod_player::{PlayerDomain, PlayerStage};
 use mw_runtime::{action::Stage, Domain, RawCmd};
@@ -157,13 +156,9 @@ fn redo(
         } else if d.name == super::wildlife::village::DOMAIN {
             st.wildlife.village = super::wildlife::village::Village::decode(&d.stage)?;
         } else if d.name == ENV_JOURNAL_DOMAIN {
-            let stage = EnvironmentStage::decode(&d.stage)
-                .map_err(|e| anyhow!("environment stage: {e}"))?;
-            mw_mod_environment::commit(st.wildlife.environment_state_mut(), &stage);
-            st.wildlife.refresh_environment();
-            if st.wildlife.environment_state_mut().env().solar_offset_ms() as u64 != d.post_rev {
-                bail!("domain {} redone to another offset", d.name);
-            }
+            super::life_env::redo_environment(st, &d.stage, d.post_rev)?;
+        } else if d.name == super::voyage_ledger::DOMAIN {
+            super::voyage_ledger::redo(st, &d.stage, d.post_rev)?;
         } else if split_qualified(&d.name)?.0 == CONTAINERS_ID {
             let (_, dim) = split_qualified(&d.name)?;
             let stage =

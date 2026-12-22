@@ -24,6 +24,8 @@ pub(super) const CIRCUIT: u64 = u64::MAX - 7;
 pub(super) const BLAST: u64 = u64::MAX - 8;
 /// 载具撞碎的掉落。
 pub(super) const FLEET: u64 = u64::MAX - 9;
+/// 外域货运的发射与到货。
+pub(super) const VOYAGE: u64 = u64::MAX - 10;
 
 #[cfg(test)]
 mod tests {
@@ -40,6 +42,7 @@ mod tests {
             super::CIRCUIT,
             super::BLAST,
             super::FLEET,
+            super::VOYAGE,
         ];
         let unique: std::collections::BTreeSet<u64> = all.into_iter().collect();
         assert_eq!(unique.len(), all.len());

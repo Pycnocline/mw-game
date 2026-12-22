@@ -118,6 +118,7 @@ pub(in crate::authority) fn build_state(
     )?;
     let circuit = crate::authority::circuit::CircuitHost::open(&mut store, &block_names)?;
     let decks = crate::authority::decks::Decks::open(&mut store, &save.blocks)?;
+    let voyage = crate::authority::voyage_ledger::VoyageHost::open(&mut store)?;
     let area = crate::authority::area::AreaLog::open(&mut store)?;
     let combat = crate::authority::combat::open(
         &packs.plan,
@@ -200,6 +201,7 @@ pub(in crate::authority) fn build_state(
             cur_dim: mw_worldgen::dimension::DimensionId::main(),
             parked: BTreeMap::new(),
             dim_spawns: BTreeMap::new(),
+            voyage,
             loaders: BTreeMap::new(),
             dirty_chunks: BTreeSet::new(),
             circuit,

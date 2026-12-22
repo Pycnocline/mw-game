@@ -70,3 +70,20 @@ impl AuthorityState {
         })
     }
 }
+
+/// 重放日志里的一次环境改动：太阳偏移（补码）就是它的修订。
+pub(super) fn redo_environment(
+    st: &mut super::state::AuthorityState,
+    stage: &[u8],
+    post_rev: u64,
+) -> anyhow::Result<()> {
+    use mw_runtime::action::Stage;
+    let stage = mw_mod_environment::EnvironmentStage::decode(stage)
+        .map_err(|e| anyhow::anyhow!("environment stage: {e}"))?;
+    mw_mod_environment::commit(st.wildlife.environment_state_mut(), &stage);
+    st.wildlife.refresh_environment();
+    if st.wildlife.environment_state_mut().env().solar_offset_ms() as u64 != post_rev {
+        anyhow::bail!("domain environment redone to another offset");
+    }
+    Ok(())
+}

@@ -158,6 +158,8 @@ mod tool_use;
 mod vitals;
 mod vitals_io;
 mod voyage;
+mod voyage_freight;
+mod voyage_ledger;
 mod waypoints;
 mod web_exec;
 mod web_snapshot;
