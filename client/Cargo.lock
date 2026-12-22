@@ -2936,6 +2936,7 @@ dependencies = [
  "mw-runtime",
  "mw-scene",
  "mw-stream",
+ "mw-trace-model",
  "mw-world",
  "mw-worldgen",
 ]

@@ -42,6 +42,7 @@ cargo build --release -p mw-mcp
 ```bash
 mw-inspector                        # 列出探针目录里的录制，也可以把文件拖进窗口
 mw-inspector 新.mwtrace 旧.mwtrace     # 打开并对比两份
+mw-inspector 结果.mwstates           # 看两次运行从哪一刻起不一样，见下文
 mw-inspector 文件 --shot 图.png        # 不开窗口，画一张图；加 --values 画“数值”表
 ```
 
@@ -95,9 +96,10 @@ mw-inspector 文件 --shot 图.png        # 不开窗口，画一张图；加 --
 
 ```bash
 cd client
-cargo run --release --locked -p mw-showcase --example state_check -- --world 存档目录 --seconds 60 --a 20x1 --b 60x4
+cargo run --release --locked -p mw-showcase --example state_check -- --world 存档目录 --seconds 60 --a 20x1 --b 60x4 --out 结果.mwstates
 ```
 
+- `--out` 把结果存成文件，用 `mw-inspector 结果.mwstates` 打开（也可以拖进窗口）：每个系统一行，蓝色是在变、两边一样，橙色是两边不一样。先出错的排在最上面，下面跟着不一样的多半是被它带坏的，查的时候从第一行查起。
 - `20x1` 是每秒 20 帧、1 个工业线程。先用相同的两组（`--a 20x1 --b 20x1`）跑一次，确认同样的跑法结果可重复，再改帧率或线程数。
 - 先每秒核对一次，发现不同再把那一秒按 50 毫秒细查，报出系统的存档域名和第一个不同的字节。返回码：0 一致，1 出错，3 不一致。
 - 运行的是存档副本，原档不动。运行中没有玩家操作。只比活动维度里会存档的系统状态，不比地形和玩家背包。

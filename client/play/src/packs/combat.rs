@@ -12,10 +12,15 @@ use crate::packs::combat_ops::{step_mob_ai, try_spawn_mob, ActorBook};
 use crate::packs::combat_sites;
 use mw_combat::tools_hostile_fauna_later::HOUND_MIN_STAGE;
 use mw_items::{Catalog, DataError, ItemRegistry};
-use mw_mod_combat::host::{is_current_layout, validate, weapon_damage, CombatHost, Feed, Strike};
+use mw_mod_combat::host::{
+    is_current_layout, mob_steps, validate, weapon_damage, CombatHost, Feed, Strike, MOB_STEP_MS,
+};
 use mw_runtime::local::Interval;
 use mw_runtime::{ActorPose, StateStore};
 use mw_world::{BlockPos, World, WorldEvent};
+
+// 画面按这个步长补间，两边必须相同。
+const _: () = assert!(MOB_STEP_MS == crate::actor_glide::STEP_MS);
 
 /// 构建一个默认的战斗玩法包实例。
 pub fn combat_pack() -> Box<dyn GameplayPack> {
@@ -149,13 +154,18 @@ impl GameplayPack for CombatPack {
         events: &[WorldEvent],
         time: Interval,
     ) -> bool {
-        let dt_ms = time.to.saturating_sub(time.from);
         let host = self.core(ctx);
         combat_sites::sync_sites(host, ctx, events);
-        try_spawn_mob(host, ctx);
-        step_mob_ai(host, dt_ms, ctx);
-        combat_sites::settle_sites(host, ctx);
-        dt_ms > 0
+        let now = ctx.now_ms;
+        // 每一步都当成正好在那一刻发生，画面快慢不影响敌怪走多远、何时出手。
+        for at in mob_steps(time.from, time.to) {
+            ctx.now_ms = at;
+            try_spawn_mob(host, ctx);
+            step_mob_ai(host, MOB_STEP_MS, ctx);
+            combat_sites::settle_sites(host, ctx);
+        }
+        ctx.now_ms = now;
+        time.to > time.from
     }
 
     fn on_use_actor(&mut self, actor_id: u64, ctx: &mut PackContext<'_>) -> InteractionOutcome {

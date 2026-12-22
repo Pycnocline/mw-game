@@ -5,7 +5,7 @@ use crate::survival::Mode;
 use crate::PackContext;
 use mw_mod_combat::host::{
     sky_penalty, ActorInfo, ActorLookup, Cell, CombatHost, Compass, Ground, Target, HOUND_KIND,
-    MOB_KINDS,
+    MOB_KINDS, MOB_STEP_MS,
 };
 use mw_runtime::ActorPose;
 use mw_vitals::DamageSource;
@@ -160,6 +160,11 @@ pub(crate) fn try_spawn_mob(host: &mut CombatHost, ctx: &mut PackContext<'_>) {
     let spawned = ctx
         .actors
         .spawn_kind(plan.kind, pos_mm, Some(plan.residency));
+    if let Some(id) = spawned {
+        // 台账的时钟已走到帧末，不能拿它当出生时刻。定在下一步过后转第一次身，不与行动时刻相撞。
+        let turn = ctx.now_ms + MOB_STEP_MS * 3 / 2;
+        ctx.actors.set_next_turn_ms(id, turn);
+    }
     host.finish_spawn(&plan, spawned, ctx.now_ms);
 }
 

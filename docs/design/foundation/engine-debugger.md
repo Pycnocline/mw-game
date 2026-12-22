@@ -30,7 +30,7 @@
 | 模块 | 职责 | 依赖 |
 | --- | --- | --- |
 | `client/inspector`（`mw-inspector`） | 独立窗口：时间线、帧列表、统计表、对比、世界检查 | `mw-trace-model`、`mw-graphics`、`mw-telemetry` |
-| `crates/mw-trace-model` | 把录制还原成线程泳道，算自身耗时、卡顿归因、两份对比。纯计算，窗口和自动化工具共用 | `mw-trace` |
+| `crates/mw-trace-model` | 把录制还原成线程泳道，算自身耗时、卡顿归因、两份对比，以及两次运行的逐刻状态比对。纯计算，窗口和自动化工具共用 | `mw-trace` |
 | `crates/mw-telemetry` | 照旧，另把录制经本机接口送出去 | `mw-trace` |
 | `crates/mw-trace` | 录制：每线程一条环形缓冲、带版本号的录制文件格式 | 无 |
 

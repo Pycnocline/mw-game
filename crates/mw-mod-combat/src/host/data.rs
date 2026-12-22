@@ -74,6 +74,11 @@ pub const IRON_SWORD_DAMAGE: u32 = 7;
 pub const BASE_MOB_HP: u32 = 10;
 /// 敌怪每次近战的基础伤害。
 pub const BASE_MOB_DAMAGE: u32 = 2;
+/// 敌怪每隔这么久行动一次（游戏毫秒），时刻对齐到它的整数倍。按画面的帧来走，每帧的取整误差会让
+/// 高帧率下的敌怪更慢，出手和刷怪的时刻也会随帧率变。
+pub const MOB_STEP_MS: u64 = 50;
+/// 一次最多补这么多步，更早的跳过：睡觉、卡顿之后敌怪不会一口气走完欠下的路。
+pub const MOB_MAX_STEPS: u64 = 20;
 /// 敌怪开始追击的距离（毫米）。
 pub const MOB_AGGRO_RADIUS_MM: i64 = 12_000;
 /// 敌怪近战触及的距离（毫米）。

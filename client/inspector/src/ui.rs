@@ -1,7 +1,7 @@
 //! 窗口的整体布局。
 
 use crate::state::State;
-use crate::{lanes, source, strip, tables};
+use crate::{lanes, source, states, strip, tables};
 use egui::{CentralPanel, Key, Panel, ScrollArea, Ui};
 use std::path::PathBuf;
 
@@ -58,11 +58,25 @@ fn input(ui: &Ui, state: &mut State) {
     }
 }
 
+fn notice(ui: &mut Ui, state: &State) {
+    if let Some(e) = &state.notice {
+        ui.colored_label(egui::Color32::from_rgb(230, 120, 110), e);
+    }
+}
+
 pub fn show(root: &mut Ui, state: &mut State) {
     input(root, state);
     Panel::left("files")
         .default_size(230.)
         .show_inside(root, |ui| files(ui, state));
+    if let Some(report) = &state.states {
+        CentralPanel::default().show_inside(root, |ui| {
+            ui.strong(&state.title);
+            notice(ui, state);
+            states::show(ui, report);
+        });
+        return;
+    }
     // 一开始就要看数值时多留些地方，那张表行数多。
     let values = state.tab == crate::state::Tab::Values;
     let tables = if values { 560. } else { 260. };
@@ -78,9 +92,7 @@ pub fn show(root: &mut Ui, state: &mut State) {
             }
             ui.weak("滚轮缩放，拖动平移，双击看全部，左右键换帧");
         });
-        if let Some(e) = &state.notice {
-            ui.colored_label(egui::Color32::from_rgb(230, 120, 110), e);
-        }
+        notice(ui, state);
         strip::show(ui, state);
         ui.add_space(4.);
         lanes::show(ui, state);
