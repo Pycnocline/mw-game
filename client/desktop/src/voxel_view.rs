@@ -1,11 +1,14 @@
 //! 体素局的画面：材质包到纹理数组、准星目标的线框和裂纹、屏幕上的提示。
 
+mod crack;
+pub use crack::{clear_crack, set_crack};
+
 use glam::Vec3;
 use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::Renderer;
 use mw_play::FrameOutput;
 use mw_scene::scene::outline::{self, LocalBox};
-use mw_scene::scene::{crack::crack, Cube};
+use mw_scene::scene::Cube;
 use mw_scene::voxel::rain::RainCover;
 use mw_scene::voxel::sky::{SkyState, Weather};
 use mw_world::Precipitation;
@@ -23,6 +26,11 @@ pub fn enable(
     let (set, mut log) = crate::voxel_pack::tiles(blocks, named);
     let pack = ShaderPack::load(None, tier);
     log.push(format!("着色器：{}", gpu.enable_voxels(&set, &pack)?));
+    if let Some((size, layers)) = crate::voxel_pack::crack_textures() {
+        if let Err(e) = gpu.set_crack_textures(size, &layers) {
+            log.push(format!("裂纹贴图改用内置退路：{e}"));
+        }
+    }
     Ok(log)
 }
 
@@ -75,13 +83,13 @@ pub fn upload(gpu: &mut Renderer, game: &mut mw_play::VoxelGame, out: &mut Frame
     news
 }
 
-/// 站在附着空间上时，瞄准的那一格的线框和裂纹，跟着空间一起歪。
+/// 站在附着空间上时，瞄准的那一格的线框，跟着空间一起歪。
 pub fn space_marks(game: &mw_play::VoxelGame) -> Vec<(Cube, glam::Quat)> {
     let Some(aim) = game.space_aim() else {
         return Vec::new();
     };
     let mut cubes = Vec::new();
-    trace(aim.cell, &aim.groups, aim.crack, &mut cubes);
+    trace(aim.cell, &aim.groups, &mut cubes);
     let turned = |c: Cube| {
         let (center, size, turn) = aim.put(c.center, c.size);
         let (center, size) = (center.to_array(), size.to_array());
@@ -90,30 +98,21 @@ pub fn space_marks(game: &mw_play::VoxelGame) -> Vec<(Cube, glam::Quat)> {
     cubes.into_iter().map(turned).collect()
 }
 
-/// 目标方块沿实际形状的细线框，加上挖掘进度的裂纹。
+/// 目标方块沿实际形状的细线框。
 pub fn marks(out: &FrameOutput, game: &mw_play::VoxelGame) -> Vec<Cube> {
     let mut cubes = Vec::new();
     let Some(hit) = out.target else {
         return cubes;
     };
-    let crack = match out.mining {
-        mw_player::MiningEvent::Progress { fraction, .. } => Some(fraction),
-        _ => None,
-    };
     let cell = hit.cell.to_array();
-    trace(cell, &game.outline_groups(cell), crack, &mut cubes);
+    trace(cell, &game.outline_groups(cell), &mut cubes);
     cubes
 }
 
-/// 画一格的线框，在挖时加上裂纹。
-fn trace(cell: [i32; 3], groups: &[Vec<LocalBox>], cracked: Option<f32>, cubes: &mut Vec<Cube>) {
+/// 画一格的线框。
+fn trace(cell: [i32; 3], groups: &[Vec<LocalBox>], cubes: &mut Vec<Cube>) {
     for boxes in groups {
         outline::outline(cell, boxes, cubes);
-    }
-    if let Some(fraction) = cracked {
-        let start = cubes.len();
-        crack(cell, fraction, cubes);
-        outline::fit(&mut cubes[start..], cell, outline::bounds(&groups.concat()));
     }
 }
 

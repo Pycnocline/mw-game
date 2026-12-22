@@ -208,6 +208,9 @@ impl Play {
             .draw(&mut self.gpu, &mut self.game, &out.actors, &frame);
         if !self.command.active() {
             self.gpu.add_turned(&view::space_marks(&self.game));
+            view::set_crack(&mut self.gpu, &out, &self.game);
+        } else {
+            view::clear_crack(&mut self.gpu);
         }
         self.overlay.peek.apply(&mut self.gpu);
         let (overlay, command) = (&self.overlay, &self.command);

@@ -140,5 +140,34 @@ pub fn tiles(blocks: &[(String, [u16; 6])], named: &[(u16, String)]) -> (TileSet
     }
 }
 
+/// 读取 10 阶段方块破坏裂纹贴图（`break_stage_0`..`break_stage_9`），统一为相同正方形尺寸。
+/// 缺失任意阶段或材质包不可用时返回 `None`，由渲染器改用内置退路。
+pub fn crack_textures() -> Option<(u32, Vec<Vec<u8>>)> {
+    let stack = load_stack().ok()?;
+    let mut images = Vec::with_capacity(mw_scene::scene::crack::CRACK_STAGES);
+    for stage in 0..mw_scene::scene::crack::CRACK_STAGES {
+        let img = stack
+            .texture(&format!("break_stage_{stage}"))?
+            .first_frame();
+        images.push(img);
+    }
+    let size = images
+        .iter()
+        .map(|i| i.width.max(i.height))
+        .max()
+        .unwrap_or(16);
+    let layers = images
+        .into_iter()
+        .map(|i| {
+            if i.width == size && i.height == size {
+                i.px
+            } else {
+                i.resized(size).px
+            }
+        })
+        .collect();
+    Some((size, layers))
+}
+
 #[cfg(test)]
 mod tests;

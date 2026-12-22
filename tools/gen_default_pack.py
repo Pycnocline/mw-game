@@ -27,6 +27,7 @@ from pack_chests import chest_blocks, chest_tiles
 from pack_biomes import biome_tiles
 from pack_block_icons import block_icons
 from pack_block_rigs import rig_block_tiles, with_rigs, write_rigs
+from pack_break import break_tiles
 from pack_fallback import fallback_icons
 from pack_fittings import fitting_tiles
 from pack_foliage import foliage_tiles
@@ -147,6 +148,8 @@ def generate(out, size=16, repaint=None):
         save(img, out / "textures" / "block" / (name + ".png"))
     save(water_frames(size=size), out / "textures" / "block" / "water.png")
     save(lava_frames(size=size), out / "textures" / "block" / "lava.png")
+    for name, img in break_tiles(size).items():
+        save(img, out / "textures" / "block" / (name + ".png"))
     icon_tiles = {**{n: upscale(i, size // i.width) for n, i in legacy.items()}, **machines,
                   **tubes}  # isometric icons sample tiles at the target size
     drawn = {**item_icons(icon_tiles), **vault_icons(icon_tiles, size), **rack_icons(icon_tiles, size)}

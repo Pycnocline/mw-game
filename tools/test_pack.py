@@ -258,6 +258,39 @@ class PackTests(unittest.TestCase):
             '{"format_version":1,"id":"x","name":"x","version":"1","tile_size":17}')
         self.assertTrue(any("tile_size" in e for e in check_pack.check_pack(self.tmp / "p")))
 
+    def test_break_stage_overlays_are_deterministic_transparent_and_monotonic(self):
+        import pack_break
+        from PIL import Image
+        a = pack_break.break_tiles(16)
+        b = pack_break.break_tiles(16)
+        self.assertEqual(sorted(a), [f"break_stage_{i}" for i in range(10)])
+        prev_vis, prev_opaque, prev_alpha = -1, -1, -1
+        for i in range(10):
+            name = f"break_stage_{i}"
+            path = COMMITTED / "textures" / "block" / (name + ".png")
+            self.assertTrue(path.is_file(), name)
+            self.assertFalse((COMMITTED / "textures" / "block" / (name + "_m.png")).exists(), name)
+            with Image.open(path) as raw:
+                img = raw.convert("RGBA")
+            self.assertEqual(img.size, (16, 16), name)
+            self.assertEqual(img.tobytes(), a[name].tobytes(), name)
+            self.assertEqual(img.tobytes(), b[name].tobytes(), name)
+            alphas = list(img.getchannel("A").getdata())
+            self.assertEqual(min(alphas), 0, name)
+            self.assertGreaterEqual(max(alphas), 215, name)
+            vis = sum(1 for v in alphas if v > 0)
+            opaque = sum(1 for v in alphas if v >= 200)
+            total = sum(alphas)
+            if i == 0:
+                self.assertTrue(0.04 <= vis / 256 <= 0.06, vis)
+            self.assertGreater(vis, prev_vis, name)
+            self.assertGreater(opaque, prev_opaque, name)
+            self.assertGreater(total, prev_alpha, name)
+            prev_vis, prev_opaque, prev_alpha = vis, opaque, total
+        self.assertTrue(0.36 <= prev_vis / 256 <= 0.46, prev_vis)
+        scaled = pack_break.break_tiles(32)["break_stage_5"]
+        self.assertEqual(scaled.tobytes(), a["break_stage_5"].resize((32, 32), Image.NEAREST).tobytes())
+
 
 if __name__ == "__main__":
     unittest.main()

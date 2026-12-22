@@ -200,6 +200,7 @@ impl VoxelRenderer {
         if let Some(t) = timer {
             t.mark_pass(pass, "sky");
         }
+        self.draw_crack(pass);
         if let Some((water, p)) = self.wet() {
             if let Some(t) = timer {
                 t.open(pass);
