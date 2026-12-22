@@ -43,7 +43,7 @@ pub use crate::registry_setup::default_items;
 pub use crate::remote::{decode_server_inventory, RemoteClick, RemoteCmd, Tell};
 pub use crate::remote_life::{RemoteActor, RemoteDrop};
 pub use crate::saving_meta::SaveNotice;
-pub use crate::spaces::{DeckPose, RemoteDecks, RingPlan};
+pub use crate::spaces::{DeckPose, RemoteDecks, RingPlan, Stance};
 pub use crate::survival::{Bindings, Hand, Mode, Survival};
 pub use mw_actions::base::locks as lock_ops;
 pub use mw_diet::Intensity;
@@ -57,6 +57,7 @@ pub use mw_runtime::{
     MissingPackPolicy, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,
     SemVer, SimPool, ThreadBudget, ThreadMode, ENGINE_VERSION, SAVED_PACKS_RECORD_KEY,
 };
+pub use mw_space_walk::Footing;
 pub use mw_vitals::DamageSource;
 pub use mw_world::environment::{EnvironmentView, TimeOfDay, WeatherRegistry};
 pub use mw_worldgen::seed_from_text;

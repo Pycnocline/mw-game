@@ -1,7 +1,11 @@
 //! `MW_FORGE=秒数[,每秒张数]`：在出生点旁搭一座熔星炉，拍全貌、人在环上、站在环上看炉心，
 //! 再从楼梯塔顶走上环往前走这么多秒，用玩家自己的镜头连拍，可以合成录像。
 //!
+//! `MW_FORGE=behind`：站上环跟着转，在底部、侧面和顶部各用第三人称拍背面和正面。
+//!
 //! 炉心按点着来画，不用真的喂燃料。
+
+mod behind;
 
 use super::ring::Reel;
 use super::{view, SIZE};
@@ -64,6 +68,9 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier, time: f32) -> Res
         core: Vec3::new(core.x as f32, core.y as f32, core.z as f32) + 0.5,
     };
     stage.build(at)?;
+    if scene.trim() == "behind" {
+        return stage.portraits();
+    }
     stage.pictures()?;
     stage.walk(seconds, rate)
 }
@@ -225,8 +232,8 @@ impl Stage {
         }
     }
 
-    fn walk(&mut self, seconds: u32, rate: u32) -> Result<(), String> {
-        let every = FPS / rate;
+    /// 从楼梯塔顶走上环。
+    fn board(&mut self, every: u32) -> Result<(), String> {
         // 楼梯最后一段的起点，再上六级就是塔顶。
         self.game.teleport(self.core + Vec3::new(3.5, -72.5, 30.0));
         self.wait("站稳", |g| !g.teleporting() && g.player().body.on_ground)?;
@@ -237,6 +244,12 @@ impl Stage {
         if self.game.on_space().is_none() {
             return Err("没有踏上环".into());
         }
+        Ok(())
+    }
+
+    fn walk(&mut self, seconds: u32, rate: u32) -> Result<(), String> {
+        let every = FPS / rate;
+        self.board(every)?;
         // 踏上来时面朝步道；走到中线后慢慢转向前进方向，再抬头看炉心。
         let mut turned = 0.0;
         for i in 0..seconds * FPS {

@@ -2,11 +2,12 @@
 //! 每秒张数缺省为 1；连拍出来的可以合成录像。最后低头挖一格，看线框和裂纹。
 
 use super::{view, SIZE};
+use crate::voxel_app::OwnBody;
 use glam::Vec3;
 use mw_graphics::voxel::pack::Tier;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
-use mw_player::{FrameInput, MoveInput};
+use mw_player::{FrameInput, MoveInput, ViewMode};
 use mw_scene::scene::{Cube, Frame};
 use mw_stream::{LodRing, StreamConfig};
 use std::path::{Path, PathBuf};
@@ -103,6 +104,9 @@ pub(super) struct Reel {
     shots: u32,
     frames: u32,
     moving: crate::moving::Moving,
+    /// 用哪种视角拍，第三人称时画出自己。
+    pub(super) view: ViewMode,
+    own: OwnBody,
 }
 
 impl Reel {
@@ -112,6 +116,8 @@ impl Reel {
             shots: 0,
             frames: 0,
             moving: crate::moving::Moving::default(),
+            view: ViewMode::First,
+            own: OwnBody::default(),
         }
     }
 
@@ -137,12 +143,17 @@ impl Reel {
         let mut out = game.frame(input, 1.0 / FPS as f32);
         self.frames += 1;
         view::upload(gpu, game, &mut out);
-        gpu.set_players(&[]);
+        let me = self.own.avatar(game, 1.0 / FPS as f32);
+        gpu.set_players(match self.view {
+            ViewMode::First => &[],
+            _ => std::slice::from_ref(&me),
+        });
         gpu.add_turned(&view::space_marks(game));
         let level = (game.player().look.direction(), Vec3::Y);
         let (forward, up) = game.space_view().unwrap_or(level);
         let marks = view::marks(&out, game);
-        self.shoot(game, gpu, [out.camera.eye, forward, up], &marks)
+        let (eye, forward) = game.render_view(self.view, out.camera.eye, forward);
+        self.shoot(game, gpu, [eye, forward, up], &marks)
     }
 
     /// 不推进，从给定的位置、前方和上方拍一张。

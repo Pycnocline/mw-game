@@ -7,7 +7,7 @@
 //! `MW_VISTA=目录` 载入 `mw-showcase --vista` 生成的景观存档，机位、时刻、天气和视距都按景观来，
 //! 再用 `MW_TILT=-20` 可以把镜头压低这么多度，看俯视时的倒影；
 //! `MW_LIFT=40` 把镜头抬高这么多格，从高处看远处；`MW_RIGS=场景.json` 改拍机器造型，见 `rigs`。
-//! `MW_RING=6` 放一座大环，跑上去六秒连拍，见 `ring`；`MW_FORGE=8,30` 搭一座熔星炉再从楼梯塔走上环，见 `forge`。
+//! `MW_RING=6` 放一座大环，跑上去六秒连拍，见 `ring`；`MW_FORGE=8,30` 搭一座熔星炉再从楼梯塔走上环，写 `behind` 则拍第三人称，见 `forge`。
 //! `MW_CAMPUS=目录` 载入 `mw-showcase --vista campus-…` 生成的厂区存档，按自带机位各拍一张，见 `campus`。
 //! `MW_HAND=torch` 画出拿着东西的手，`MW_HAND_FILM=目录` 录手的短片，见 `hand`。
 //! `MW_VEHICLES=car,3` 搭一辆现成的载具开出去，从旁边跟拍三秒，见 `vehicles`。

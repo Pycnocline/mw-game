@@ -1,8 +1,8 @@
-//! 从驾驶位下到甲板上。
-use super::over;
+//! 从驾驶位下到甲板上，以及人在甲板上怎么站。
+use super::{over, Yard};
 use crate::game::VoxelGame;
 use crate::spaces::Stash;
-use glam::Vec3;
+use glam::{DQuat, Quat, Vec3};
 use mw_motion::Pose;
 use mw_player::{Carried, Look};
 use mw_space::{Grid, Placed};
@@ -14,6 +14,20 @@ use mw_world::BlockPos;
 pub(super) fn north(pose: &Pose) -> f32 {
     let [x, _, z] = pose.way_out([0.0, 0.0, -1.0]);
     (x as f32).atan2(-z as f32)
+}
+
+/// 车身歪过这么多，车上的人就改为站直，弧度。翻车时不会倒挂着。
+const TIP: f64 = 1.0;
+
+impl Yard {
+    /// 站在这辆载具上的人，脚下地面的朝向。
+    pub(in crate::spaces) fn footing(&self, key: SpaceKey) -> Option<Quat> {
+        let pose = self.fleet.shown(key)?;
+        if pose.way_out([0.0, 1.0, 0.0])[1] < TIP.cos() {
+            return Some(Quat::from_rotation_y(-north(&pose)));
+        }
+        Some(DQuat::from_array(pose.turn.0).normalize().as_quat())
+    }
 }
 
 impl VoxelGame {

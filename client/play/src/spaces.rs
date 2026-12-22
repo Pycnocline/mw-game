@@ -16,6 +16,7 @@ mod remote;
 mod ring;
 #[cfg(feature = "factory")]
 mod rotors;
+mod stance;
 mod walk;
 
 pub use aim::SpaceAim;
@@ -24,6 +25,8 @@ pub(crate) use fleet::DeckFeet;
 pub use fleet::{preset::PRESETS, DeckPose};
 pub use remote::RemoteDecks;
 pub use ring::RingPlan;
+pub use stance::Stance;
+pub(crate) use walk::Loaded;
 
 use crate::game::VoxelGame;
 use crate::saving::Saving;
@@ -33,7 +36,7 @@ use mw_ring::RingShape;
 use mw_save::StateStore;
 use mw_space::{Grid, Hold, Placed};
 use mw_space_store::{SaveLedger, SpaceKey, Spaces};
-use mw_space_walk::{decode_ring, encode_ring, Nearby, Rider, Ring};
+use mw_space_walk::{decode_ring, encode_ring, Footing, Nearby, Rider, Ring};
 use mw_world::{BlockId, BlockPos, Registry};
 use ring::placed_at_rest;
 use std::collections::BTreeMap;
@@ -89,6 +92,9 @@ pub(crate) struct SpaceHost {
     strays: bool,
     /// 这一帧的镜头。
     view: Option<([f64; 3], Quat)>,
+    /// 自己的身体怎么站，第三人称、影子和倒影用。
+    footing: Footing,
+    stance: Option<stance::Stance>,
 }
 
 impl SpaceHost {

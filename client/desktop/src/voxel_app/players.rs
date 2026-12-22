@@ -2,7 +2,7 @@
 use glam::{IVec3, Quat, Vec3};
 use mw_graphics::players::Avatar;
 use mw_net::{Aboard, LiftDir, NetSession, PlayerPose, SessionState, VisiblePlayer};
-use mw_play::VoxelGame;
+use mw_play::{Footing, VoxelGame};
 use mw_player::{Medium, VoxelView};
 use mw_world::{BlockPos, BlockRegistry};
 use std::{
@@ -25,6 +25,9 @@ struct Track {
     received: Instant,
     phase: f32,
     stride: f32,
+    footing: Footing,
+    /// 上次画是什么时候。
+    drawn: Instant,
 }
 
 impl Peers {
@@ -93,8 +96,11 @@ impl Peers {
                 received,
                 phase: 0.,
                 stride: 0.,
+                footing: Footing::default(),
+                drawn: received,
             };
             if let Some(prev) = old.get(&p.id) {
+                (t.footing, t.drawn) = (prev.footing, prev.drawn);
                 let step = Step::between(game, &prev.current, &p.pose);
                 let delta = step.to - step.from;
                 if delta.length() < 3.
@@ -111,16 +117,21 @@ impl Peers {
         }
     }
 
-    pub(super) fn avatars(&self, game: &VoxelGame, eye: Vec3) -> Vec<Avatar<'_>> {
+    pub(super) fn avatars(&mut self, game: &VoxelGame, eye: Vec3) -> Vec<Avatar<'_>> {
         self.visible
-            .iter()
+            .iter_mut()
             .filter_map(|(&id, t)| {
                 if t.received.elapsed() >= LEASE {
                     return None;
                 }
                 let alpha = (t.received.elapsed().as_secs_f32() / 0.08).min(1.);
                 let step = Step::between(game, &t.previous, &t.current);
-                let (feet, turn) = step.at(game, alpha);
+                let (feet, ground) = step.at(game, alpha);
+                let yaw = step.yaw[1] - step.yaw[0];
+                let yaw = step.yaw[0] + yaw.sin().atan2(yaw.cos()) * alpha;
+                let now = Instant::now();
+                let dt = now.duration_since(std::mem::replace(&mut t.drawn, now));
+                let (turn, yaw) = t.footing.follow(ground, yaw, dt.as_secs_f32());
                 let head = feet + turn * Vec3::Y * 1.6;
                 let delta = head - eye;
                 let distance = delta.length();
@@ -134,12 +145,11 @@ impl Peers {
                 }
                 let show = distance <= 40.
                     && mw_player::raycast(&Occlusion(game), eye, delta, distance).is_none();
-                let yaw = step.yaw[1] - step.yaw[0];
                 Some(Avatar {
                     id,
                     feet,
                     turn,
-                    yaw: step.yaw[0] + yaw.sin().atan2(yaw.cos()) * alpha,
+                    yaw,
                     pitch: step.pitch[0] + (step.pitch[1] - step.pitch[0]) * alpha,
                     swing: (t.phase - (1. - alpha) * t.stride * 3.5).sin() * t.stride.min(0.55),
                     label: show.then_some(t.name.as_str()),
@@ -180,10 +190,10 @@ impl Step {
             to,
             ..world
         };
-        // 环上的人随脚下的地面歪；车上的人始终站直，朝向仍用主世界的。
+        // 环上和车上的人都随脚下的地面歪，朝向用格子里的。
         match game.deck_tilt(on.space, on.feet) {
             Some(_) => Self {
-                to: game.deck_near(from, to),
+                to: game.deck_near(on.space, from, to),
                 yaw: [was.yaw, on.yaw],
                 pitch: [was.pitch, on.pitch],
                 ..step

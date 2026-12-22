@@ -82,7 +82,12 @@ impl Play {
         [eye, forward, up]
     }
 
-    /// 本帧叠在画面上的标记：准星线框和裂纹，加上 F3 调试层与第三人称身体。
+    /// 画面里看得见自己：第三人称或指挥台。
+    pub(super) fn shows_self(&self) -> bool {
+        self.command.active() || self.overlay.view != mw_player::ViewMode::First
+    }
+
+    /// 本帧叠在画面上的标记：准星线框和裂纹，加上 F3 调试层。
     pub(super) fn frame_marks(
         &self,
         out: &mw_play::FrameOutput,
@@ -106,9 +111,6 @@ impl Play {
         marks.extend(self.pinned_cubes());
         let player = self.game.player();
         let (feet, cfg) = (player.body.pos, &player.cfg);
-        if self.command.active() || self.overlay.view != mw_player::ViewMode::First {
-            marks.extend(dm::body(feet, cfg.radius, cfg.height));
-        }
         if self.overlay.debug && self.overlay.show_chunks {
             marks.extend(dm::chunk_borders(feet));
         }

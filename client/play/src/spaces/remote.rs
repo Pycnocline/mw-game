@@ -249,15 +249,21 @@ impl VoxelGame {
         told.map_or(0, |t| t.clock.show(Instant::now()))
     }
 
-    /// 站在环上时脚下的歪斜。载具上的人始终站直，不是环就为 `None`。
+    /// 站在环上或载具上时，脚下的格子在主世界里的朝向。载具歪得太厉害时人站直，只跟着它转弯。
     pub fn deck_tilt(&self, space: u32, feet: [f32; 3]) -> Option<Quat> {
-        let placed = self.dim.spaces.placed(SpaceKey(space))?;
-        let turn = DQuat::from_array(placed.turn_at(feet.map(f64::from)).0);
-        Some(turn.normalize().as_quat())
+        let key = SpaceKey(space);
+        if let Some(placed) = self.dim.spaces.placed(key) {
+            let turn = DQuat::from_array(placed.turn_at(feet.map(f64::from)).0);
+            return Some(turn.normalize().as_quat());
+        }
+        self.dim.spaces.yard.as_ref()?.footing(key)
     }
 
-    /// 环上两点之间沿格子最近的走法：`to` 换成离 `from` 不超过半圈的写法。
-    pub fn deck_near(&self, from: Vec3, to: Vec3) -> Vec3 {
+    /// 环上两点之间沿格子最近的走法：`to` 换成离 `from` 不超过半圈的写法。载具上原样返回。
+    pub fn deck_near(&self, space: u32, from: Vec3, to: Vec3) -> Vec3 {
+        if !self.dim.spaces.rings.contains_key(&SpaceKey(space)) {
+            return to;
+        }
         let grid = mw_space::Grid::Ring(mw_ring::RingShape::standard());
         let near = grid.near(to.as_dvec3().to_array(), from.as_dvec3().to_array());
         DVec3::from(near).as_vec3()

@@ -4,6 +4,7 @@ use glam::Vec2;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_scene::scene::Frame;
+pub(crate) use own::OwnBody;
 pub(crate) use pacing::{cover_from_env, BUSHY_CHUNKS};
 use shell::Shell;
 use std::{collections::HashSet, path::PathBuf, sync::Arc, time::Instant};
@@ -26,6 +27,7 @@ mod life;
 mod lifecycle;
 mod lookat;
 mod open;
+mod own;
 mod pacer;
 mod pacing;
 mod perf;
@@ -102,6 +104,7 @@ struct Play {
     touch: touch::Touch,
     pad_ui: Vec<mw_ui::UiEvent>,
     peers: players::Peers,
+    own: own::OwnBody,
     net: Option<mw_net::NetSession>,
     remote_inv: remote_inv::RemoteInv,
     last_loaded_sync: Instant,
@@ -193,7 +196,10 @@ impl Play {
         };
         self.moving
             .draw(&mut self.gpu, &mut self.game, &out.actors, &frame);
-        let avatars = self.peers.avatars(&self.game, eye);
+        let me = self.own.avatar(&self.game, dt);
+        let me = self.shows_self().then_some(me);
+        let mut avatars = self.peers.avatars(&self.game, eye);
+        avatars.extend(me);
         self.gpu.set_players(&avatars);
         if !self.command.active() {
             self.gpu.add_turned(&view::space_marks(&self.game));

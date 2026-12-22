@@ -1,4 +1,4 @@
-//! F3 调试层和第三人称身体：用细长方块画区块边界、碰撞盒和玩家身体，混进画面的标记里。
+//! F3 调试层：用细长方块画区块边界和碰撞盒，混进画面的标记里。
 
 use glam::Vec3;
 use mw_scene::scene::Cube;
@@ -64,21 +64,6 @@ pub fn hitbox(feet: Vec3, radius: f32, height: f32, eye: f32) -> Vec<Cube> {
     cubes
 }
 
-/// 第三人称时的玩家身体：腿、躯干和头，各自一个方块。
-pub fn body(feet: Vec3, radius: f32, height: f32) -> Vec<Cube> {
-    let part = |y0: f32, y1: f32, w: f32, color: u32| Cube {
-        center: (feet + Vec3::Y * ((y0 + y1) / 2. * height)).to_array(),
-        size: [w * radius * 2., (y1 - y0) * height, w * radius * 2.],
-        color,
-        glow: 0.,
-    };
-    vec![
-        part(0., 0.45, 0.9, 0x3a4a8c),
-        part(0.45, 0.82, 1., 0x2fa7a0),
-        part(0.82, 1., 0.9, 0xe0b48c),
-    ]
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -110,12 +95,5 @@ mod tests {
             .map(|c| c.center[1] - c.size[1] / 2.)
             .fold(f32::MAX, f32::min);
         assert!((top - 11.8).abs() < 0.1 && (low - 10.).abs() < 0.1);
-    }
-
-    #[test]
-    fn body_parts_stack_to_full_height() {
-        let parts = body(Vec3::ZERO, 0.3, 1.8);
-        let sum: f32 = parts.iter().map(|c| c.size[1]).sum();
-        assert!((sum - 1.8).abs() < 1e-4);
     }
 }
