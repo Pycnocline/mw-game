@@ -20,8 +20,9 @@ pub(super) fn blush(height: f32, dust: f32) -> Vec3 {
         let t = x.clamp(0., 1.);
         t * t * (3. - 2. * t)
     };
+    // 太阳一落山红色就从头顶退掉，只剩天边那一线，天又变蓝。
     let low =
-        ease((0.13 + 0.20 * dust - height) / (0.10 + 0.08 * dust)) * ease((height + 0.16) / 0.12);
+        ease((0.13 + 0.20 * dust - height) / (0.10 + 0.08 * dust)) * ease((height + 0.10) / 0.10);
     // 贴着地平线的红最浓；尘多的日子红得早，但淡一些，偏粉。
     let red = Vec3::new(1., 0.32, 0.36).lerp(Vec3::new(1., 0.42, 0.48), dust);
     // 夜里整片天偏冷，天边不泛黄绿。

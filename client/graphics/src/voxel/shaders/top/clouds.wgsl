@@ -107,7 +107,7 @@ fn cloud_sun() -> vec3<f32> {
     let pale = vec3(dot(day.cloud.rgb, vec3(0.2126, 0.7152, 0.0722)));
     // 天边已经发红时也往金色带一点，不然云是粉的。
     let warm = (1. - smoothstep(0.12, 0.40, g.sun.y)) * smoothstep(0., 0.05, g.sun.y) * day.sun_light.w;
-    let gold = max(mix(pale, day.cloud.rgb, 1. + 0.55 * low), vec3(0.)) * mix(vec3(1.), mix(vec3(1., 1.08, 0.72), vec3(0.97, 1.22, 0.32), low), warm);
+    let gold = max(mix(pale, day.cloud.rgb, 1. + 0.55 * low), vec3(0.)) * mix(vec3(1.), mix(vec3(1., 1.19, 0.48), vec3(0.97, 1.22, 0.32), low), warm);
     return through_grey(gold) * (1. - 0.35 * day.cloud.w) * (1. - 0.75 * day.weather.x);
 }
 

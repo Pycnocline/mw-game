@@ -46,8 +46,8 @@ fn cloud_gap(p: vec3<f32>) -> f32 {
 }
 
 // 雨天云洞正下方的地面比云薄的地方再亮几倍。
-const HOLE_GAIN = 5.;
-const HOLE_TINT = vec3(1.16, 1.04, 0.56);
+const HOLE_GAIN = 9.;
+const HOLE_TINT = vec3(1.34, 1.06, 0.52);
 
 // 主光照到地面和物体上还剩多少；雨天云洞正下方大于 1。
 fn cloud_shade(p: vec3<f32>) -> f32 {

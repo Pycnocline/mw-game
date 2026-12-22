@@ -29,6 +29,12 @@ fn ahead_of(depth: f32) -> f32 {
     return vec4(vec2(f32((k << 1u) & 2u), f32(k & 2u)) * 2. - 1., 1., 1.);
 }
 
+// 太阳低又全阴时光是一片灰黄，草木看着也发灰。太阳高的雨天仍是鲜绿。
+fn dulled(c: vec3<f32>) -> vec3<f32> {
+    let dim = 0.6 * day.cloud.w * (1. - smoothstep(0.36, 0.58, g.sun.y)) * greenness(c);
+    return mix(c, dot(c, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.05, 0.99, 0.85), dim);
+}
+
 @fragment fn light_fs(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
     let p = vec2<i32>(at.xy);
     let uv = at.xy / vec2<f32>(textureDimensions(depth_map));
@@ -46,6 +52,9 @@ fn ahead_of(depth: f32) -> f32 {
     if mat.w > 0. {
         skin = soaked(skin, min(mat.w * 2., 1.), clamp(mat.w * 2. - 1., 0., 1.));
     }
+    skin.albedo = dulled(skin.albedo);
+    // 云洞里的草坡被漫开的光照成一片，不是一片片草叶各亮各的。
+    if lit.w > 0. { skin.n = normalize(skin.n + vec3(0., 1.6 * day.cloud.w * (1. - under_clouds()), 0.)); }
     let ao = shape.z;
     let lamps = near_lamps(skin, v, to, face, lit.y, at.xy);
     // 倒影里的屋子按全部灯光算，照到面上的扣掉逐盏算过的那部分。
