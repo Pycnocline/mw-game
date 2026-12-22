@@ -138,6 +138,9 @@ impl Renderer {
             self.casters.draw(&mut pass);
             self.structures.draw(&mut pass);
         }
+        for (cube, _) in &mut self.avatars {
+            cube.center = self.origin.local(cube.center.into()).to_array();
+        }
         self.moving
             .upload_moving(&s.device, &s.queue, frame.moving, &self.avatars);
         self.avatars.clear();

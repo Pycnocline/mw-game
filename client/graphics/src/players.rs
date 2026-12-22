@@ -122,7 +122,8 @@ pub fn draw_names(ctx: &egui::Context, frame: &Frame<'_>, players: &[Avatar<'_>]
         return;
     }
     let screen = ctx.viewport_rect();
-    let camera = Lens::new(frame, [screen.width() as u32, screen.height() as u32]).view_proj();
+    // 以视点为原点算，离世界原点很远时名字也不抖。
+    let camera = Lens::new(frame, [screen.width() as u32, screen.height() as u32]).eye_proj();
     let painter = ctx.layer_painter(egui::LayerId::new(
         egui::Order::Background,
         "players".into(),
@@ -131,7 +132,7 @@ pub fn draw_names(ctx: &egui::Context, frame: &Frame<'_>, players: &[Avatar<'_>]
         let Some(name) = player.label else {
             continue;
         };
-        let point = camera * (player.feet + player.turn * Vec3::Y * 1.99).extend(1.);
+        let point = camera * (player.feet - frame.eye + player.turn * Vec3::Y * 1.99).extend(1.);
         if point.w <= 0. || point.z < 0. || point.z > point.w {
             continue;
         }

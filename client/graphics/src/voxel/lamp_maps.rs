@@ -109,6 +109,11 @@ impl Layout {
 }
 
 impl LampMaps {
+    /// 灯的位置换了记法（渲染原点挪了），图全部重画。
+    pub fn forget(&mut self) {
+        self.roster = Roster::default();
+    }
+
     pub fn new(device: &Device, layout: &Layout) -> Self {
         let texture = device.create_texture(&TextureDescriptor {
             label: Some("voxel lamp shadow maps"),

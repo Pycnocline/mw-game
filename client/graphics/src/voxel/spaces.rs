@@ -118,6 +118,14 @@ impl Space {
         }
     }
 
+    /// 换渲染原点：摆放的位置跟着挪。
+    pub fn shift(&mut self, by: glam::DVec3) {
+        for place in [&mut self.place, &mut self.was].into_iter().flatten() {
+            place.at -= by;
+        }
+        self.written = None;
+    }
+
     /// 有网格的范围，格子坐标。
     pub fn bounds(&self) -> Option<Bounds> {
         self.bounds.1

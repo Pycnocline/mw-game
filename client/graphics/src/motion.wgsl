@@ -1,5 +1,7 @@
 // 像素运动信息：每个像素的内容上一帧在哪。单位是整幅画面的宽高，指向上一帧，不含抖动。
 // 静态世界由深度反推，移动方块、动态模型和会动的格子按上一帧的位置补画，半透明表面写进反应遮罩。
+// 草叶和液面摆动的空间频率：约 0.9、0.8、0.7、0.5，取成每 4096 格整数个周期，换渲染原点时不跳。
+const WAVES = vec4(587., 521., 456., 326.) * (6.28318530718 / 4096.);
 struct Reprojection {
     world: mat4x4<f32>,   // 本帧裁剪坐标（深度先减一）→ 上一帧裁剪坐标
     sky: mat4x4<f32>,     // 同上，忽略视点平移
@@ -150,8 +152,8 @@ struct Part {
 // 随风摆动后的位置。算式须与主着色器 surface.wgsl 的 placed 一致，motion.rs 的测试核对。
 fn swung(at: vec3<f32>, t: f32) -> vec3<f32> {
     var p = at;
-    p.x += sin(t * 1.7 + p.z * 0.9 + p.y) * 0.04;
-    p.z += cos(t * 1.3 + p.x * 0.8) * 0.04;
+    p.x += sin(t * 1.7 + p.z * WAVES.x + p.y) * 0.04;
+    p.z += cos(t * 1.3 + p.x * WAVES.y) * 0.04;
     return p;
 }
 
@@ -185,7 +187,7 @@ const FLAME = 0.8;
     // 液面比方块顶低一些，还会起伏，与主着色器一致；水位差一点，水边那条线就漏标。
     let t = r.eye.w;
     if liquid {
-        p.y += sin(t * 1.1 + p.x * 0.7 + p.z * 0.5) * 0.03 - 0.1;
+        p.y += sin(t * 1.1 + p.x * WAVES.z + p.z * WAVES.w) * 0.03 - 0.1;
     }
     return Sheet(r.raster * vec4((space.now * vec4(p, 1.)).xyz - r.eye.xyz, 1.), select(TRANSLUCENT, LIQUID, liquid));
 }

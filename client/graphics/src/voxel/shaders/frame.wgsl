@@ -18,6 +18,7 @@ struct Globals {
     eye_proj: mat4x4<f32>,
     inv_eye_proj: mat4x4<f32>,
     held: vec4<f32>,        // xyz 手里亮着的东西在哪里，w 亮度 0..1
+    origin: vec4<i32>,      // xz 渲染原点，单位 4096 格：世界位置 = origin * 4096 + p
 }
 @group(0) @binding(0) var<uniform> g: Globals;
 

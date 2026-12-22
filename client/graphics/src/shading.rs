@@ -28,6 +28,7 @@ impl Renderer {
         let passes = &self.pipelines.layouts;
         self.stage.set_mode(&s.device, &s.queue, kept, passes);
         let origin = v.pack_origin.clone();
+        v.rebase(self.origin);
         self.voxel = Some(v);
         // 网格的材质表记着旧贴图的层号，下次要用时重建。
         self.grid = None;

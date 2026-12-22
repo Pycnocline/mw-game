@@ -138,7 +138,7 @@ fn solid_layers(i: Solid) -> Layers {
     var rough = select(skin.r, LEAF_ROUGH, skin.a == 0. && sways);
     // 相机的整格和零头分开算，走到几十万格外水面也不碎。
     let eye = floor(g.eye_time.xz);
-    let spot = Spot(vec2<i32>(eye), i.at.xz + (g.eye_time.xz - eye));
+    let spot = Spot(vec2<i32>(eye) + g.origin.xz * 4096, i.at.xz + (g.eye_time.xz - eye));
     let wet = dampness(spot, i.light.x, f32(i.face == 2u && !slant && !sways), sunken(skin.a), soaks_up(fine.z));
     let pool = clamp(wet * 2. - 1., 0., 1.);
     if pool > 0. {

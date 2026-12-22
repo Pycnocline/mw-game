@@ -1,0 +1,164 @@
+//! 渲染原点：同一个场景摆在出生点和几千格、一千六百万格外，画出来逐像素相同；
+//! 相机来回走换了原点之后，已经送上去的区块也照原样画。没有能离屏渲染的设备时自动跳过。
+use glam::Vec3;
+use mw_graphics::voxel::effects::Effects;
+use mw_graphics::voxel::pack::{ShaderPack, Tier};
+use mw_graphics::voxel::textures::TileSet;
+use mw_graphics::Renderer;
+use mw_scene::scene::{Cube, Frame};
+use mw_scene::voxel::vertex::{flags, ChunkVertex};
+use mw_scene::voxel::{ChunkMesh, MeshPart};
+
+const SIZE: [u32; 2] = [240, 160];
+/// 地面铺多少个区块见方，视点在正中。
+const ACROSS: i32 = 7;
+
+fn quad(part: &mut MeshPart, corners: [[f32; 3]; 4], normal: u8, tile: u16, bits: u8) {
+    let base = part.vertices.len() as u32;
+    for pos in corners {
+        part.vertices.push(ChunkVertex {
+            pos,
+            normal,
+            u: 0,
+            v: 0,
+            tile,
+            block_light: 0,
+            sky_light: 255,
+            ao: 0,
+            flags: bits,
+        });
+    }
+    part.indices.extend([0, 1, 2, 0, 2, 3].map(|k| base + k));
+}
+
+/// 一块平地、一堵投影子的矮墙和一汪水。
+fn plot(key: [i32; 3]) -> ChunkMesh {
+    let (mut opaque, mut translucent) = (MeshPart::default(), MeshPart::default());
+    let floor = [[0., 0., 0.], [0., 0., 16.], [16., 0., 16.], [16., 0., 0.]];
+    quad(&mut opaque, floor, 2, 1, 0);
+    let wall = [[4., 0., 8.], [4., 5., 8.], [9., 5., 8.], [9., 0., 8.]];
+    quad(&mut opaque, wall, 5, 2, 0);
+    let pond = [[10., 1., 2.], [10., 1., 7.], [15., 1., 7.], [15., 1., 2.]];
+    quad(&mut translucent, pond, 2, 3, flags::LIQUID);
+    ChunkMesh {
+        key,
+        revision: 1,
+        opaque,
+        translucent,
+        ..Default::default()
+    }
+}
+
+struct Stage {
+    r: Renderer,
+    path: std::path::PathBuf,
+}
+
+impl Stage {
+    fn new(tier: Tier, name: &str) -> Option<Self> {
+        let mut r = Renderer::offscreen(SIZE, false).ok()?;
+        let pack = ShaderPack::load(None, tier);
+        let used = r
+            .enable_voxels(&TileSet::placeholder(4), &pack)
+            .expect("着色器包");
+        // 着色器包编不过会悄悄退回基础档，那样就没查到这一档。
+        assert_eq!(used, pack.origin, "{tier:?}");
+        // 云按绝对位置生成，由云自己的测试查。
+        r.voxels().expect("区块").0.effects = Effects::ALL.without(Effects::CLOUDS);
+        r.time_of_day = 0.67;
+        let file = format!("mw-origin-{}-{tier:?}-{name}.png", std::process::id());
+        Some(Self {
+            r,
+            path: std::env::temp_dir().join(file),
+        })
+    }
+
+    /// 在区块 `corner` 起铺一片地。
+    fn lay(&mut self, corner: [i32; 3]) {
+        let [cx, cy, cz] = corner;
+        let keys = (0..ACROSS * ACROSS).map(|i| [cx + i % ACROSS, cy, cz + i / ACROSS]);
+        let (v, device) = self.r.voxels().expect("区块");
+        v.upload(device, &keys.map(plot).collect::<Vec<_>>());
+    }
+
+    /// 从这片地上空朝斜下方看一眼，返回像素。
+    fn look(&mut self, corner: [i32; 3]) -> Vec<u8> {
+        let base = Vec3::from(corner.map(|c| c as f32 * 16.));
+        let middle = ACROSS as f32 * 8.;
+        let at = |x: f32, y: f32, z: f32| (base + Vec3::new(x, y, z)).to_array();
+        let cube = Cube {
+            center: at(middle + 4., 2., middle + 12.),
+            size: [2.; 3],
+            color: 0xcc4422,
+            glow: 0.,
+        };
+        let frame = Frame {
+            up: Vec3::Y,
+            eye: base + Vec3::new(middle, 14.5, middle),
+            forward: Vec3::new(0.3, -0.55, 0.8).normalize(),
+            seconds: 1.,
+            landscape: &[],
+            structures: &[],
+            revision: 1,
+            moving: std::slice::from_ref(&cube),
+            fov: 70.,
+            far: 0.,
+        };
+        let ctx = egui::Context::default();
+        let output = ctx.run_ui(Default::default(), |_| {});
+        self.r
+            .draw(&frame, &ctx, output, Some(&self.path))
+            .expect("绘制");
+        let file = std::fs::File::open(&self.path).expect("截图");
+        let mut reader = png::Decoder::new(file).read_info().expect("PNG");
+        let mut data = vec![0; reader.output_buffer_size()];
+        reader.next_frame(&mut data).expect("PNG");
+        let _ = std::fs::remove_file(&self.path);
+        data
+    }
+}
+
+fn differing(a: &[u8], b: &[u8]) -> usize {
+    a.iter().zip(b).filter(|(a, b)| a != b).count()
+}
+
+const TIERS: [Tier; 3] = [Tier::Baseline, Tier::High, Tier::Top];
+
+#[test]
+fn a_scene_looks_the_same_wherever_it_stands() {
+    for tier in TIERS {
+        let Some(mut near) = Stage::new(tier, "near") else {
+            return;
+        };
+        near.lay([0, 4, 0]);
+        let want = near.look([0, 4, 0]);
+        // 区块坐标是 256 的整数倍时，减原点后和出生点处完全一样。
+        for corner in [[512, 4, -768], [31_232, 4, 12_800], [-256_000, 4, -256_000]] {
+            let mut far = Stage::new(tier, "far").expect("已经有设备");
+            far.lay(corner);
+            let got = far.look(corner);
+            assert_eq!(differing(&want, &got), 0, "{tier:?} {corner:?}");
+        }
+    }
+}
+
+#[test]
+fn uploaded_chunks_survive_the_origin_moving() {
+    for tier in TIERS {
+        let Some(mut stage) = Stage::new(tier, "move") else {
+            return;
+        };
+        let home = [256, 4, 256];
+        stage.lay(home);
+        // 离出生点不到 6144 格：原点还是零。
+        let want = stage.look(home);
+        // 走远换原点，再走回来：这时原点停在另一个值上。
+        stage.look([1024, 4, 1024]);
+        let got = stage.look(home);
+        // 影子图的纹素和最高档的水波纹按减过原点的坐标排，换原点后影子边缘和
+        // 水面细纹会跳一点；区块丢了、挪错了会有成片的像素对不上。
+        let off = want.iter().zip(&got).filter(|(a, b)| a.abs_diff(**b) > 16);
+        let share = off.count() as f32 / want.len() as f32;
+        assert!(share < 0.01, "{tier:?}：{share} 的像素对不上");
+    }
+}

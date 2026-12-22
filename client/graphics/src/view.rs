@@ -32,6 +32,7 @@ pub struct Lens {
 impl crate::Renderer {
     /// 画 `frame` 时看得见的范围，宿主用来提前剔除。
     pub fn frustum(&self, frame: &Frame<'_>) -> Frustum {
+        // 宿主拿它裁世界坐标里的东西，所以不减渲染原点。
         let lens = Lens::new(frame, self.stage.targets.render);
         Frustum::from_view_proj(lens.view_proj())
     }
@@ -179,6 +180,13 @@ impl History {
     pub fn reset(&mut self) {
         self.last = None;
         self.index = 0;
+    }
+
+    /// 换了渲染原点（挪了 `by`）：上一帧的视点跟着挪，画面照常接得上。
+    pub fn shift(&mut self, by: Vec3) {
+        if let Some(last) = &mut self.last {
+            last.eye -= by;
+        }
     }
 
     /// 最近一帧和它之前的画面接不上：第一帧、传送或刚换过画质。

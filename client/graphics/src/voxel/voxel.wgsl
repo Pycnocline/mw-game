@@ -1,6 +1,8 @@
 // Baseline tier: vertex light, ambient occlusion, fog. World space is Y up.
 // A shader pack replaces this file; the entry points and bindings below are
 // the contract (see pack.rs).
+// 草叶和液面摆动的空间频率：约 0.9、0.8、0.7、0.5，取成每 4096 格整数个周期，换渲染原点时不跳。
+const WAVES = vec4(587., 521., 456., 326.) * (6.28318530718 / 4096.);
 struct Globals {
     view_proj: mat4x4<f32>,
     inv_view_proj: mat4x4<f32>,
@@ -125,11 +127,11 @@ fn part_lit(i: In, p: Part) -> In {
     let flags = i.a.w >> 2u;
     let t = g.eye_time.w;
     if (flags & 1u) != 0u {
-        p.x += sin(t * 1.7 + p.z * 0.9 + p.y) * 0.04;
-        p.z += cos(t * 1.3 + p.x * 0.8) * 0.04;
+        p.x += sin(t * 1.7 + p.z * WAVES.x + p.y) * 0.04;
+        p.z += cos(t * 1.3 + p.x * WAVES.y) * 0.04;
     }
     if (flags & 2u) != 0u {
-        p.y += sin(t * 1.1 + p.x * 0.7 + p.z * 0.5) * 0.03 - 0.1;
+        p.y += sin(t * 1.1 + p.x * WAVES.z + p.z * WAVES.w) * 0.03 - 0.1;
     }
     var n: vec3<f32>;
     if i.a.x < 248u { n = normal_of(i.a.x); } else { n = ring_normal(i.a.x, i.pos + origins[inst].xyz); }

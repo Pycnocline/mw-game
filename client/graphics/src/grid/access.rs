@@ -1,5 +1,6 @@
 //! 渲染器持有的那一份网格：要用时才建，装配入口经 [`GridWriter`] 写入。
 use super::{Material, Tracing, VoxelGrid, CELLS};
+use crate::origin::Origin;
 use crate::voxel::VoxelRenderer;
 use crate::Renderer;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -12,6 +13,7 @@ pub struct GridWriter<'a> {
     grid: &'a mut VoxelGrid,
     queue: &'a Queue,
     voxels: Option<&'a VoxelRenderer>,
+    origin: Origin,
 }
 
 impl GridWriter<'_> {
@@ -33,17 +35,17 @@ impl GridWriter<'_> {
 
     /// 区块加载或改动。格编码见 [`super::cell`]。
     pub fn set(&mut self, chunk: [i32; 3], cells: &[u32; CELLS]) {
-        self.grid.set(self.queue, chunk, cells);
+        self.grid.set(self.queue, self.origin.chunk(chunk), cells);
     }
 
     /// 区块已经加载、排着队等写入。写入前射线把它当作看不清，而不是露天。
     pub fn expect(&mut self, chunk: [i32; 3]) {
-        self.grid.expect(self.queue, chunk);
+        self.grid.expect(self.queue, self.origin.chunk(chunk));
     }
 
     /// 区块卸载。
     pub fn remove(&mut self, chunk: [i32; 3]) {
-        self.grid.remove(self.queue, chunk);
+        self.grid.remove(self.queue, self.origin.chunk(chunk));
     }
 }
 
@@ -70,6 +72,7 @@ impl Renderer {
             grid,
             queue: &self.screen.queue,
             voxels: self.voxel.as_ref(),
+            origin: self.origin,
         })
     }
 

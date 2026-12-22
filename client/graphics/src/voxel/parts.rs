@@ -125,6 +125,12 @@ impl Parts {
         self.runs.clear();
     }
 
+    /// 换了渲染原点：上一帧的姿态对不上了。
+    pub fn forget(&mut self) {
+        self.runs.clear();
+        self.drawn = None;
+    }
+
     pub fn finish_frame(&mut self, cast: bool) {
         self.drawn = (!self.runs.is_empty()).then(|| (self.ring.current(), self.order));
         self.cast_before = cast;
@@ -191,7 +197,17 @@ impl VoxelRenderer {
         if frame.is_empty() {
             return;
         }
-        let bytes: Vec<u8> = frame.instances.iter().flat_map(|i| i.to_bytes()).collect();
+        let [x, z] = self.origin.blocks().map(|v| v as f32);
+        let bytes: Vec<u8> = frame
+            .instances
+            .iter()
+            .flat_map(|i| {
+                let mut local = *i;
+                local.rows[0][3] -= x;
+                local.rows[2][3] -= z;
+                local.to_bytes()
+            })
+            .collect();
         let slot = parts.ring.advance();
         parts.poses[slot].write_bytes(device, &self.queue, &bytes);
     }

@@ -27,7 +27,7 @@ fn drawn(v: &ChunkVertex) -> f32 {
 
 /// 一个区块里同一高度的水面。
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct Sheet {
+pub(super) struct Sheet {
     height: f32,
     area: f32,
     /// 各块水面中心按面积加权的和，世界坐标的横竖两项。
@@ -41,13 +41,13 @@ struct Sheet {
 /// 各区块里的水面，一个高度一项。
 #[derive(Default)]
 pub(in crate::voxel) struct Levels {
-    sheets: HashMap<[i32; 3], Vec<Sheet>>,
+    pub(super) sheets: HashMap<[i32; 3], Vec<Sheet>>,
     /// 每个高度在已加载范围里一共有多大。
     totals: HashMap<i32, f32>,
     /// 各处露天的水面，算水有多清。
     pub(super) open: Open,
     /// 已加载的区块，没有水的也在内。
-    known: HashSet<[i32; 3]>,
+    pub(super) known: HashSet<[i32; 3]>,
 }
 
 fn id(height: f32) -> i32 {

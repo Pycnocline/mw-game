@@ -18,7 +18,7 @@ fn pelted(s: Slope, at: vec2<f32>, away: f32, width: f32, rain: f32) -> Slope {
     var out = s;
     if clear > 0. {
         let eye = floor(g.eye_time.xz);
-        let spot = Spot(vec2<i32>(eye), at + (g.eye_time.xz - eye));
+        let spot = Spot(vec2<i32>(eye) + g.origin.xz * 4096, at + (g.eye_time.xz - eye));
         // 法线往哪边偏，坡度就往反方向。
         let rings = drops(spot, 0.) + drops(Spot(spot.base + vec2(19, 7), spot.local), 0.);
         out.at -= rings.xz * PELT * clear * rain;

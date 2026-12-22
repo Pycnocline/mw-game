@@ -4,6 +4,8 @@
 //   cloud_layer(at, dir, back)     沿视线叠上云
 //   mirrored_clouds(at, dir, back) 水面里看到的云，可以更省
 // 空气里的光柱不在这里算，见 ../../shafts.wgsl。
+// 草叶和液面摆动的空间频率：约 0.9、0.8、0.7、0.5，取成每 4096 格整数个周期，换渲染原点时不跳。
+const WAVES = vec4(587., 521., 456., 326.) * (6.28318530718 / 4096.);
 @group(1) @binding(0) var tiles: texture_2d_array<f32>;
 @group(1) @binding(1) var tile_sampler: sampler;
 @group(1) @binding(4) var tiles_more: texture_2d_array<f32>;
@@ -119,11 +121,11 @@ fn placed(i: In, inst: u32) -> vec3<f32> {
     var p = i.pos + origins[inst].xyz;
     let t = g.eye_time.w;
     if (flags & SWAY) != 0u {
-        p.x += sin(t * 1.7 + p.z * 0.9 + p.y) * 0.04;
-        p.z += cos(t * 1.3 + p.x * 0.8) * 0.04;
+        p.x += sin(t * 1.7 + p.z * WAVES.x + p.y) * 0.04;
+        p.z += cos(t * 1.3 + p.x * WAVES.y) * 0.04;
     }
     if (flags & LIQUID) != 0u {
-        p.y += sin(t * 1.1 + p.x * 0.7 + p.z * 0.5) * 0.03 - 0.1;
+        p.y += sin(t * 1.1 + p.x * WAVES.z + p.z * WAVES.w) * 0.03 - 0.1;
     }
     return settled(p);
 }

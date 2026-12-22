@@ -44,6 +44,15 @@ impl Open {
         self.changes += 1;
     }
 
+    /// 换渲染原点：列坐标减去 `by`。
+    pub fn shift(&mut self, [x, z]: [i32; 2]) {
+        self.columns = std::mem::take(&mut self.columns)
+            .into_iter()
+            .map(|([a, b], c)| ([a - x, b - z], c))
+            .collect();
+        self.changes += 1;
+    }
+
     /// 卸下区块 `key`，数目要与加载时相同。
     pub fn remove(&mut self, key: [i32; 3], open: f32) {
         let place = [key[0], key[2]];

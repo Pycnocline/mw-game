@@ -131,9 +131,12 @@ impl VoxelRenderer {
     /// 这一帧冒汽的地方；停着的也给，浓淡为 0，好让它慢慢散。`dt` 是离上一帧的秒数。
     pub fn set_plumes(&mut self, plumes: &[Plume], dt: f32) {
         self.plumes.fade.step(plumes, dt);
-        let shown = self.plumes.fade.shown().take(MAX).map(|p| Mouth {
-            at: [p.mouth[0], p.mouth[1], p.mouth[2], p.radius],
-            info: [p.strength, 0., 0., 0.],
+        let shown = self.plumes.fade.shown().take(MAX).map(|p| {
+            let at = self.origin.local(p.mouth.into());
+            Mouth {
+                at: at.extend(p.radius).to_array(),
+                info: [p.strength, 0., 0., 0.],
+            }
         });
         self.plumes.mouths = shown.collect();
     }

@@ -139,11 +139,18 @@ impl VoxelRenderer {
     pub fn set_energy(&mut self, beams: &[EnergyBeam]) {
         let segments = &mut self.energy.segments;
         segments.clear();
-        segments.extend(beams.iter().take(MAX).map(|b| Segment {
-            from: [b.from[0], b.from[1], b.from[2], b.radius],
-            to: [b.to[0], b.to[1], b.to[2], f32::from(u8::from(b.flat))],
-            color: [b.color[0], b.color[1], b.color[2], 0.],
-        }));
+        let local = |p: [f32; 3]| self.origin.local(p.into()).to_array();
+        segments.extend(
+            beams
+                .iter()
+                .take(MAX)
+                .map(|b| (b, local(b.from), local(b.to)))
+                .map(|(b, from, to)| Segment {
+                    from: [from[0], from[1], from[2], b.radius],
+                    to: [to[0], to[1], to[2], f32::from(u8::from(b.flat))],
+                    color: [b.color[0], b.color[1], b.color[2], 0.],
+                }),
+        );
     }
 
     /// 备好这一帧的管线和数据，格式变了才重建。

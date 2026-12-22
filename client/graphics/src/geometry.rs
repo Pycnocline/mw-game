@@ -171,6 +171,12 @@ impl Batch {
         self.write(device, queue, cubes, rotated);
     }
 
+    /// 换了渲染原点，上一帧的实例对不上了。
+    pub fn forget_previous(&mut self) {
+        self.buffer = None;
+        self.was = None;
+    }
+
     /// 本帧的缓冲留作“上一帧”，原来那份换来写新数据。
     fn keep_previous(&mut self) {
         let spare = self.was.take().map(|(b, _)| b);

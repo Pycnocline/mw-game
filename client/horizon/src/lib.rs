@@ -133,7 +133,12 @@ impl Horizon {
             inv_eye_proj: frame.eye_proj.inverse().to_cols_array_2d(),
             eye: frame.eye.extend(inbox.near).to_array(),
             sun: toward.extend(frame.daylight).to_array(),
-            field: [origin[0] as f32, origin[1] as f32, CELL as f32, top],
+            field: [
+                (origin[0] - frame.origin[0]) as f32,
+                (origin[1] - frame.origin[1]) as f32,
+                CELL as f32,
+                top,
+            ],
             fog: [inbox.fog[0], inbox.fog[1], f32::from(u8::from(linear)), 0.],
             eye_proj: frame.eye_proj.to_cols_array_2d(),
             sky_up: up.extend(frame.size[0] as f32).to_array(),

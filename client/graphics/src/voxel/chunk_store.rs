@@ -82,15 +82,19 @@ impl VoxelRenderer {
     /// Adds or replaces chunks whose revision changed; unchanged ones are skipped.
     pub fn upload(&mut self, device: &Device, meshes: &[ChunkMesh]) {
         for m in meshes {
+            let key = self.origin.chunk(m.key);
             let same = |c: &GpuChunk| c.revision == m.revision;
-            if self.chunks.get(&m.key).is_some_and(same) {
+            if self.chunks.get(&key).is_some_and(same) {
                 continue;
             }
-            self.free_slices(m.key);
-            self.water.levels.learn(m.key, &m.translucent);
-            let chunk = self.store(device, m);
-            self.chunks.insert(m.key, chunk);
-            self.shadow_changed(ChunkChange::Uploaded(m.key));
+            self.free_slices(key);
+            self.water.levels.learn(key, &m.translucent);
+            let mut chunk = self.store(device, m);
+            for lamp in &mut chunk.lamps {
+                lamp.at = self.origin.local(lamp.at.into()).to_array();
+            }
+            self.chunks.insert(key, chunk);
+            self.shadow_changed(ChunkChange::Uploaded(key));
         }
     }
 
@@ -123,6 +127,10 @@ impl VoxelRenderer {
     }
 
     pub fn remove(&mut self, key: [i32; 3]) {
+        self.remove_local(self.origin.chunk(key));
+    }
+
+    fn remove_local(&mut self, key: [i32; 3]) {
         self.free_slices(key);
         self.water.levels.forget(&key);
         if self.chunks.remove(&key).is_some() {
@@ -133,6 +141,17 @@ impl VoxelRenderer {
     /// Replaces all dynamic models (dropped items and actors) using the 3-slot
     /// dynamic ring buffer; drawn in a single merged call without touching terrain chunks.
     pub fn set_dynamic(&mut self, device: &Device, meshes: &[ChunkMesh]) {
+        let local: Vec<ChunkMesh>;
+        let meshes = if self.origin == Default::default() {
+            meshes
+        } else {
+            let moved = |m: &ChunkMesh| ChunkMesh {
+                key: self.origin.chunk(m.key),
+                ..m.clone()
+            };
+            local = meshes.iter().map(moved).collect();
+            &local
+        };
         self.dynamic
             .upload(device, &self.queue, meshes, &self.layers);
     }
@@ -140,7 +159,7 @@ impl VoxelRenderer {
     pub fn clear(&mut self) {
         let keys: Vec<_> = self.chunks.keys().to_vec();
         for k in keys {
-            self.remove(k);
+            self.remove_local(k);
         }
         self.clear_spaces();
         self.dynamic.clear();
@@ -177,7 +196,7 @@ impl VoxelRenderer {
 
     /// 指定区块坐标是否已上传地形网格。
     pub fn has_uploaded_chunk(&self, key: [i32; 3]) -> bool {
-        self.chunks.get(&key).is_some()
+        self.chunks.get(&self.origin.chunk(key)).is_some()
     }
 
     /// 返回上一帧的体素渲染统计结果（`draw` 尚未执行时读到的是上一帧数据），并刷新当前实时 `Arena` 页数与占用。
@@ -199,6 +218,7 @@ impl VoxelRenderer {
             .selection
             .slots()
             .filter_map(|slot| keys.get(slot as usize).copied())
+            .map(|key| self.origin.world_chunk(key))
             .collect();
         all_drawn_or_culled_in(&drawn, targets, frustum)
     }

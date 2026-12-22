@@ -41,6 +41,7 @@ mod plume;
 mod quads;
 mod rain;
 mod range_alloc;
+mod rebase;
 mod select;
 #[cfg(test)]
 mod select_tests;
@@ -100,6 +101,8 @@ struct Globals {
     inv_eye_proj: [f32; 16],
     /// xyz 手里亮着的东西在哪里，w 它的亮度 0..1（方块光级除以 15），0 为没有。
     held: [f32; 4],
+    /// x、z：渲染原点，以 4096 格为单位，见 [`crate::origin`]。
+    origin: [i32; 4],
 }
 
 pub struct VoxelRenderer {
@@ -158,6 +161,8 @@ pub struct VoxelRenderer {
     /// 天空有没有露出来，决定云图画多细。
     sky_probe: sky_probe::SkyProbe,
     pub pack_origin: String,
+    /// 渲染原点。区块表、水面这些按减过它的坐标记。
+    origin: crate::origin::Origin,
     /// 开着的效果，低档和高档的着色器会看。
     pub effects: effects::Effects,
     /// 贴图槽位到纹理数组层的表，上传顶点时套用。
@@ -246,6 +251,7 @@ impl VoxelRenderer {
             plumes: Default::default(),
             sky_probe: sky_probe::SkyProbe::new(device),
             pack_origin: used.origin.clone(),
+            origin: Default::default(),
             pack: used,
             effects: effects::Effects::ALL,
         };

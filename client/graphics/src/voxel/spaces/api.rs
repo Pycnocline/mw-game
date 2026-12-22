@@ -9,6 +9,10 @@ impl VoxelRenderer {
     /// 摆放一个会动的格子，每帧给一次；编号没见过就新建。
     /// `cut` 表示这次和上一帧接不上（传送、重新载入），这一帧不算运动。
     pub fn place_space(&mut self, device: &Device, id: SpaceId, place: Placement, cut: bool) {
+        let mut place = place;
+        let [x, z] = self.origin.blocks();
+        place.at.x -= f64::from(x);
+        place.at.z -= f64::from(z);
         let space = self.space(device, id);
         space.place = Some(place);
         if cut {
