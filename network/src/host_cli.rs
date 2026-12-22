@@ -43,7 +43,7 @@ impl Open {
         let floor = BlockPos::new(narrow(x)?, narrow(y)?, narrow(z)?);
         // 出生点四周和头顶先挂载好，其余地形走到哪里加载到哪里。
         let mut spawn = BTreeSet::new();
-        for dy in [0, 2] {
+        for dy in [-1, 0, 2] {
             let c = floor.offset([0, dy, 0]).chunk();
             for dx in -1..=1 {
                 for dz in -1..=1 {
@@ -104,7 +104,7 @@ pub(super) async fn host(args: &[String]) -> Result<()> {
                     MAX_VIEW[0]
                 );
             }
-            "--stop-file" => pass.extend([flag.clone(), value.clone()]),
+            "--stop-file" | "--backup-every" => pass.extend([flag.clone(), value.clone()]),
             _ => bail!("{USAGE}"),
         }
     }
@@ -114,7 +114,7 @@ pub(super) async fn host(args: &[String]) -> Result<()> {
     pass.extend(["--world".to_owned(), world.clone()]);
     println!("账号文件 {}", open.accounts.display());
     if open.invite.is_none() {
-        println!("没有设邀请码：能连到这个地址的人都可以注册。用 --invite 限制。");
+        println!("没有设邀请码：能连到这个地址的人都可以注册。");
     }
     live_cli::serve_live(addr, Mode::Auto, &pass, Some(Access::Accounts(open))).await
 }

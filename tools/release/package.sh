@@ -34,3 +34,6 @@ else
         echo "asset=$d.tar.gz" >> "$MW_OUTPUT"
     fi
 fi
+# 只开服的人下载这个小包，不用带上整个游戏。
+server="${1#mw-}"
+bash tools/release/server_package.sh "mw-server-${server#nightly-}" "$3"

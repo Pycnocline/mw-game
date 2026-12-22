@@ -22,7 +22,9 @@ pub use mw_network::sync::SceneDrop;
 pub use mw_network::traffic::{Tally, Traffic};
 pub use mw_network::{trust::Trust, Mode, Transport};
 pub use mw_session::{OpId, PlayerId};
-pub use signin::{check_token, server_fingerprint, sign_in, AuthError, Kind, Request, SignInError};
+pub use signin::{
+    check_build, check_token, server_fingerprint, sign_in, AuthError, Kind, Request, SignInError,
+};
 pub use source::RemoteChunkSource;
 
 pub use actors::{ActorNameTable, ActorSnapshot, ActorStatus, TrackedActor, MAX_ACTOR_CHUNKS};

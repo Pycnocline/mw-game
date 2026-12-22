@@ -7,6 +7,8 @@ mod fetch;
 mod host;
 mod host_cli;
 mod live_cli;
+mod shutdown_signal;
+mod start_cli;
 mod web_cli;
 use anyhow::{bail, Context, Result};
 use mw_network::{
@@ -18,7 +20,8 @@ use mw_network::{
 };
 use std::{env, io::Write, net::SocketAddr, path::Path};
 
-const USAGE: &str = "mw-network host WORLD [--listen ADDR] [--invite CODE] [--admin NAME]... [--view CHUNKS] [--stop-file PATH]
+const USAGE: &str = "mw-network [start [DIR]]
+mw-network host WORLD [--listen ADDR] [--invite CODE] [--admin NAME]... [--view CHUNKS] [--backup-every MINUTES] [--stop-file PATH]
 mw-network account WORLD reset NAME
 mw-network serve ADDR MODE DIR [--world SAVE --access FILE [--disable MODULE]...] [--stop-file PATH] [--limit NAME=N]...
 mw-network serve ADDR MODE --cert CHAIN.pem KEY.pem [--world SAVE --access FILE [--disable MODULE]...] [--stop-file PATH] [--limit NAME=N]...
@@ -37,7 +40,13 @@ ADDR = IP:port, MODE = auto | quic | tcp
 async fn main() -> Result<()> {
     mw_crashdump::run_helper_if_requested();
     let args = env::args().skip(1).collect::<Vec<_>>();
-    if args.is_empty() || args[0] == "--help" {
+    if args.is_empty() {
+        return start_cli::start(&[]).await;
+    }
+    if args[0] == "start" {
+        return start_cli::start(&args[1..]).await;
+    }
+    if args[0] == "--help" {
         println!("{USAGE}");
         return Ok(());
     }
@@ -121,7 +130,7 @@ async fn main() -> Result<()> {
                     diag::log_info(&diag, "serve stopped");
                     result
                 }
-                reason = live_cli::wait_shutdown(stop_file.as_deref()) => {
+                reason = shutdown_signal::wait_shutdown(stop_file.as_deref()) => {
                     diag::log_info(&diag, &format!("serve shutdown reason={}", reason?));
                     Ok(())
                 }

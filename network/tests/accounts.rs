@@ -83,6 +83,43 @@ fn ask<'a>(kind: Kind, name: &'a str, password: &'a str) -> Request<'a> {
     }
 }
 
+/// 首次开服自动建的世界，按开服时的装配打开后能注册、落地、发物品。
+#[tokio::test]
+async fn a_freshly_created_world_can_be_joined() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let save = tmp.path().join("world");
+    let [x, y, z] = mw_network::authority::create_world(&save, 7)?;
+    let floor = mw_world::BlockPos::new(x.try_into()?, y.try_into()?, z.try_into()?);
+    let spawn: BTreeSet<_> = [-1, 0, 2].map(|dy| floor.offset([0, dy, 0]).chunk()).into();
+    let accounts = FileAccounts::open(tmp.path().join("accounts"), Policy::default())?;
+    let mut grants = AuthorityGrants::new();
+    grants.open_to(Arc::new(accounts), spawn, ["boss".to_owned()])?;
+    let auth = AuthorityService::open(AuthorityConfig::from_saved(&save, grants))?;
+    let id = Identity::load_or_create(&tmp.path().join("id"))?;
+    let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, &id)
+        .await?
+        .with_authority(auth);
+    let (addr, pin) = (server.local_addr(), id.fingerprint());
+    let task = tokio::spawn(server.run());
+    let anonymous = LiveClient::new(addr, Trust::Pinned(pin.clone()), [1; 32]);
+    assert_eq!(anonymous.server_build(Mode::Tcp).await?, "");
+    let boss = anonymous
+        .authenticate(Mode::Quic, &ask(Kind::Register, "boss", "secret-1"))
+        .await??;
+    let client = LiveClient::new(addr, Trust::Pinned(pin), boss.token);
+    let feet = client.fetch_spawn(Mode::Quic).await?.feet;
+    // 落在选好的出生点上，不是别处的备用地面。
+    assert_eq!(feet.map(|v| v.floor() as i64), [x, y, z]);
+    client
+        .update_presence(Mode::Quic, PlayerMove::default())
+        .await?;
+    client
+        .submit_server_command(Mode::Tcp, OpId(1), "/give stone 5")
+        .await?;
+    task.abort();
+    Ok(())
+}
+
 #[tokio::test]
 async fn accounts_keep_their_position_and_inventory() -> Result<()> {
     let tmp = tempfile::tempdir()?;

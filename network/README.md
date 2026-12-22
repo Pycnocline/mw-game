@@ -113,7 +113,9 @@ cargo run --locked -- probe 127.0.0.1:28080 auto --public server.example
 
 ## 账号密码开服
 
-内部测试用这一种。先在游戏里建一个世界并退出，再在开服机器上指向它的目录（默认在用户数据目录的 `mw-game/worlds/` 下）。
+内部测试用这一种。最省事的开法是滚动版发布页的 `mw-server` 包：不带参数运行（或 `mw-network start [目录]`），首次启动在程序旁边生成 `server.txt` 和新世界，之后每 30 分钟存档并备份。给服主看的说明是 [`tools/release/开服说明.txt`](../tools/release/开服说明.txt)。
+
+想开一个已有的单机世界时，指向它的目录（默认在用户数据目录的 `mw-game/worlds/` 下）：
 
 ```sh
 mw-network host <世界目录> --admin 你的账号名 --invite 邀请码

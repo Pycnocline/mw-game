@@ -42,7 +42,7 @@ jobs:
           build=true
           if [ "${{ inputs.force }}" != "true" ] && [ -n "$last" ] && git cat-file -e "$last^{commit}" 2>/dev/null; then
             if git diff --quiet "$last" HEAD -- client crates apps assets network web Cargo.toml Cargo.lock \
-              .cargo 'rust-toolchain*' tools/nightly tools/release/native.sh tools/release/package.sh \
+              .cargo 'rust-toolchain*' tools/nightly tools/release/native.sh tools/release/package.sh tools/release/server_package.sh tools/release/开服说明.txt \
               tools/verify_server.sh docs/guides/devtools.md THIRD_PARTY_LICENSES.txt '**/workflows/nightly.yml'; then
               build=false
             fi
@@ -56,7 +56,7 @@ jobs:
             echo "- 提交：${{ github.sha }}"
             echo "- 构建时间：$(date -u '+%Y-%m-%d %H:%M') UTC"
             echo
-            echo "下载对应系统的压缩包，解压后直接运行 mw-game。"
+            echo "玩游戏下载 mw-nightly 包运行 mw-game；只开服下载 mw-server 包，说明在包里。"
             echo
             echo "最近提交："
             git log -n 15 --pretty='- %h %s' -- client crates apps assets network
@@ -150,7 +150,7 @@ jobs:
           MW_OUTPUT="$GITHUB_ENV" bash tools/release/package.sh "${{ matrix.name }}" tools/nightly/README-测试版.txt \
             "build $MW_BUILD commit $GITHUB_SHA"
       - name: 上传到本次草稿
-        run: gh release upload "$STAGING_TAG" "$asset" --clobber
+        run: gh release upload "$STAGING_TAG" "$asset" "$server_asset" --clobber
 
       # 已冒烟的同一份可执行文件直接自查，不重编也不跨任务下载制品。
       - name: 试玩自查并上传报告

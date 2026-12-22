@@ -4,7 +4,7 @@
 mod saved;
 
 use mw_net::{
-    check_token, server_fingerprint, sign_in, AuthError, Kind, Mode, PackRequirements,
+    check_build, check_token, server_fingerprint, sign_in, AuthError, Kind, Mode, PackRequirements,
     RemoteConfig, Request, SignInError, Trust, ENGINE_VERSION,
 };
 use mw_ui::i18n::tr;
@@ -31,6 +31,13 @@ fn resolve(text: &str) -> Result<SocketAddr, String> {
 
 fn message(error: SignInError) -> String {
     let key = match error {
+        SignInError::Protocol => "desk.net.protocol",
+        SignInError::Build(server) => {
+            let text = tr("desk.net.build");
+            return text
+                .replace("{client}", client_build())
+                .replace("{server}", &server);
+        }
         SignInError::Unreachable(detail) => {
             eprintln!("sign in: {detail}");
             "desk.net.unreachable"
@@ -51,6 +58,10 @@ fn message(error: SignInError) -> String {
     tr(key)
 }
 
+fn client_build() -> &'static str {
+    option_env!("MW_BUILD").unwrap_or_default()
+}
+
 /// 密码为空时用记住的凭证；否则登录或注册，并记住换到的凭证。
 pub(in crate::voxel_app) fn enter(
     addr: &str,
@@ -66,6 +77,7 @@ pub(in crate::voxel_app) fn enter(
         Some(entry) => entry.pin.clone(),
         None => server_fingerprint(target).map_err(message)?,
     };
+    check_build(target, &pin, client_build()).map_err(message)?;
     let token = if password.is_empty() && !register {
         let token = entries
             .iter()

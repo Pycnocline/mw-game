@@ -168,6 +168,7 @@ impl Handlers {
         };
         let reply = match tag {
             a::ACCOUNT_REQUEST => live()?.respond_account(reader).await?,
+            a::BUILD_REQUEST => a::BUILD.as_bytes().to_vec(),
             a::CMD_REQUEST => live()?.respond(reader).await?,
             a::ROSTER_REQUEST => live()?.respond_roster(reader).await?,
             a::INV_REQUEST => live()?.respond_inv(reader).await?,

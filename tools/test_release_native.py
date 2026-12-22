@@ -52,7 +52,7 @@ class NativeRelease(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = root = Path(temp.name)
         (root / "tools/release").mkdir(parents=True)
-        for script in ["native.sh", "package.sh"]:
+        for script in ["native.sh", "package.sh", "server_package.sh", "开服说明.txt"]:
             shutil.copy(RELEASE / script, root / "tools/release")
         for directory in ["client", "network", "bin"]:
             (root / directory).mkdir()
@@ -101,6 +101,10 @@ class NativeRelease(unittest.TestCase):
             for name in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json",
                          "README.txt", "开发者工具说明.md", "第三方许可证.txt"]:
                 self.assertIn(f"bundle/{name}", archive.getnames())
+        with tarfile.open(self.root / "mw-server-bundle.tar.gz") as archive:
+            self.assertTrue(archive.getmember("mw-server-bundle/mw-server").mode & 0o111)
+            for name in ["开服说明.txt", "第三方许可证.txt", "BUILD.txt"]:
+                self.assertIn(f"mw-server-bundle/{name}", archive.getnames())
 
     def test_recording_ships_only_with_rolling_builds(self):
         self.env["PGO_CLIENT"] = ""
@@ -125,7 +129,7 @@ class NativeRelease(unittest.TestCase):
                          ["EXE=client/target/mw-game-universal", "SRV=network/target/mw-network-universal",
                           "MCP=network/target/mw-mcp-universal"])
         self.env.update(x.split("=", 1) for x in (self.root / "env").read_text().splitlines())
-        self.script("bin/ditto", 'test -x "$4/mw-mcp"')
+        self.script("bin/ditto", 'test -x "$4/mw-mcp" || test -x "$4/mw-server"')
         for f in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json",
                   "docs/guides/devtools.md", "README.txt", "THIRD_PARTY_LICENSES.txt"]:
             (self.root / f).parent.mkdir(parents=True, exist_ok=True)

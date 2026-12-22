@@ -122,6 +122,7 @@ mod mob_hits;
 #[cfg(test)]
 mod mob_hits_tests;
 mod motion_query;
+mod new_world;
 mod pack_wire;
 mod packs;
 mod players;
@@ -167,9 +168,11 @@ mod web_step;
 mod wildlife;
 mod writers;
 
-pub(crate) use accounts::ACCOUNT_REQUEST;
+pub use accounts::BUILD;
+pub(crate) use accounts::{ACCOUNT_REQUEST, BUILD_REQUEST};
 /// 账号认证接口与文件实现，供开服程序与客户端组装。
 pub use mw_accounts::{self as accounts_api};
+pub use new_world::create_world;
 pub(crate) use wildlife::REQUEST as WILDLIFE_REQUEST;
 pub use wildlife::{WildActor, WildlifeClient, WildlifeLimits, WildlifeView};
 

@@ -16,6 +16,14 @@ use tokio::{
 };
 
 pub(crate) const ACCOUNT_REQUEST: &[u8; 4] = b"MWZ1";
+/// 查服务端的构建标记，回复就是这串文字。进服前客户端拿它和自己的比。
+pub(crate) const BUILD_REQUEST: &[u8; 4] = b"MWZ2";
+
+/// 发布包由 `MW_BUILD` 注入，形如 `日期-提交号`；本地编译为空。
+pub const BUILD: &str = match option_env!("MW_BUILD") {
+    Some(build) => build,
+    None => "",
+};
 
 /// 同时做慢哈希的请求上限，多出的排队，不占满服务端的核。
 static HASHING: LazyLock<Semaphore> = LazyLock::new(|| Semaphore::new(2));
@@ -80,6 +88,16 @@ impl AuthorityService {
 }
 
 impl LiveClient {
+    /// 服务端的构建标记，见 [`BUILD`]。本连接不需要凭证。
+    pub async fn server_build(&self, mode: Mode) -> Result<String> {
+        let (_, reply) = self.session.request(mode, BUILD_REQUEST).await?;
+        let mut data = Vec::new();
+        timeout(REQUEST_DEADLINE, reply.take(64).read_to_end(&mut data))
+            .await
+            .map_err(|_| RequestError::Timeout)??;
+        String::from_utf8(data).context("invalid build reply")
+    }
+
     /// 注册或登录。外层错误是网络或服务端问题，内层是账号被拒的原因。
     /// 本连接不需要凭证，可用任意占位票据构造客户端。
     pub async fn authenticate(

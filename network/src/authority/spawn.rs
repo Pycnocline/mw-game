@@ -84,8 +84,9 @@ pub(super) fn find_spawn(st: &AuthorityState, ticket: &[u8; 32]) -> Result<Block
         .spawn_point()
         .filter(|p| p.iter().all(|v| v.unsigned_abs() < 8_000_000))
     {
-        let floor = BlockPos::new(x as i32, y as i32, z as i32);
-        if safe(floor) {
+        let at = BlockPos::new(x as i32, y as i32, z as i32);
+        // 生成器选出的出生点记的是脚所在的空格，地面在它下面一格；手工存档记的是地面本身。
+        if let Some(floor) = [at, at.offset([0, -1, 0])].into_iter().find(|f| safe(*f)) {
             return Ok(floor.offset([0, 1, 0]));
         }
     }
