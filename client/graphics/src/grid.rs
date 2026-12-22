@@ -7,10 +7,12 @@ use wgpu::*;
 
 mod access;
 mod part;
+mod shape;
 mod tracing;
 
 pub use access::GridWriter;
 pub use part::{LampLook, LampPart, LAMP_PARTS};
+pub use shape::{ShapeBox, SHAPE_BOXES};
 pub use tracing::Tracing;
 
 /// 每个方向能放下的区块数（x、y、z）。
@@ -39,6 +41,8 @@ pub struct Material {
     pub tiles: [u16; 6],
     /// 标了 [`LAMP_ONLY`] 的灯在倒影里的样子。填了就不存贴图。
     pub lamp: Option<LampLook>,
+    /// 标了 [`SHAPED`] 的方块用哪一份形状，是 [`VoxelGrid::set_materials`] 里 `shapes` 的下标。填了就不存贴图。
+    pub shape: Option<u16>,
 }
 
 impl Material {
@@ -57,7 +61,7 @@ impl Material {
 }
 
 /// 一格的编码：0–15 位材质编号（0 是空气），16–19 位天光，20–23 位方块光，
-/// 24 位 [`LEAFY`]，25 位 [`LAMP_ONLY`]，其余保留。
+/// 24 位 [`LEAFY`]，25 位 [`LAMP_ONLY`]，两位都有是 [`SHAPED`]，26–31 位是它连着哪几个方向。
 pub fn cell(material: u16, sky: u8, block: u8) -> u32 {
     u32::from(material) | u32::from(sky.min(15)) << 16 | u32::from(block.min(15)) << 20
 }
@@ -66,6 +70,14 @@ pub fn cell(material: u16, sky: u8, block: u8) -> u32 {
 pub const LEAFY: u32 = 1 << 24;
 /// 不是整格的发光方块（火把）：倒影里只画 [`Material::lamp`] 那几个盒子，标了就要填。
 pub const LAMP_ONLY: u32 = 1 << 25;
+
+/// 盒子拼成的方块（台阶、栅栏、管道）：只有 [`Material::shape`] 那几个盒子挡射线，标了就要填。
+pub const SHAPED: u32 = LEAFY | LAMP_ONLY;
+
+/// [`SHAPED`] 的格子连着哪几个方向，第 `i` 位是第 `i` 个面。
+pub fn links(mask: u8) -> u32 {
+    u32::from(mask & 63) << 26
+}
 
 /// 这一格有没有东西。只看材质编号，光照位不算。
 pub fn occupied(cell: u32) -> bool {
@@ -173,13 +185,14 @@ impl VoxelGrid {
         &self.lights
     }
 
-    /// 换掉整张材质表：第 `i` 项对应编号 `i`。超出 [`MATERIALS`] 的部分不要。
-    pub fn set_materials(&mut self, queue: &Queue, materials: Vec<Material>) {
-        let packed: Vec<_> = materials
-            .iter()
-            .take(MATERIALS)
-            .map(|m| m.packed())
-            .collect();
+    /// 换掉整张材质表：第 `i` 项对应编号 `i`。超出 [`MATERIALS`] 的部分不要，盒子也算在里面。
+    pub fn set_materials(
+        &mut self,
+        queue: &Queue,
+        materials: Vec<Material>,
+        shapes: &[Vec<ShapeBox>],
+    ) {
+        let packed = shape::table(&materials, shapes);
         queue.write_buffer(&self.materials, 0, bytemuck::cast_slice(&packed));
         self.table = materials;
     }

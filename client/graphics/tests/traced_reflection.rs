@@ -1,6 +1,8 @@
 //! 光滑的地面要映出画面外的方块。没有能离屏渲染的设备时自动跳过。
 use glam::Vec3;
-use mw_graphics::grid::{cell, LampLook, LampPart, Material, Tracing, CELLS, LAMP_ONLY, LEAFY};
+use mw_graphics::grid::{
+    cell, links, LampLook, LampPart, Material, ShapeBox, Tracing, CELLS, LAMP_ONLY, LEAFY, SHAPED,
+};
 use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::voxel::surface::Surface;
 use mw_graphics::voxel::textures::TileSet;
@@ -9,6 +11,7 @@ use mw_scene::scene::Frame;
 use mw_scene::voxel::glow::Glow;
 use mw_scene::voxel::vertex::ChunkVertex;
 use mw_scene::voxel::{ChunkMesh, MeshPart};
+use std::sync::atomic::{AtomicU32, Ordering};
 
 // 贴图槽位：地面、挡在画面上方之外的方块、全透明的方块。
 const FLOOR: u8 = 1;
@@ -99,7 +102,11 @@ fn beam_of(r: &mut Renderer, block: Material, flags: u32) {
 }
 
 fn shot(r: &mut Renderer) -> Vec<u8> {
-    let path = std::env::temp_dir().join(format!("mw-traced-{}.png", std::process::id()));
+    // 几个测试同时跑，各存各的。
+    static SHOTS: AtomicU32 = AtomicU32::new(0);
+    let shot = SHOTS.fetch_add(1, Ordering::Relaxed);
+    let name = format!("mw-traced-{}-{shot}.png", std::process::id());
+    let path = std::env::temp_dir().join(name);
     let frame = Frame {
         eye: Vec3::new(8., 4., 0.),
         forward: Vec3::new(0., -0.7, 0.7),
@@ -143,6 +150,45 @@ fn a_shiny_floor_shows_blocks_outside_the_picture() {
     assert!(lit != dark, "灯座和灯芯一样亮");
     beam(&mut r, WALL, LEAFY);
     assert!(through != shot(&mut r), "树叶没有倒影");
+}
+
+/// 半块高的横梁，另有一截朝 +Y 的臂，连上了才有。
+#[test]
+fn reflections_show_the_real_shape_and_only_linked_arms() {
+    let Some(mut r) = renderer(255) else { return };
+    let part = |min, max, arm| ShapeBox {
+        min,
+        max,
+        tiles: [WALL.into(); 6],
+        arm,
+    };
+    let shape = vec![
+        part([0; 3], [32, 16, 32], None),
+        part([12, 16, 12], [20, 32, 20], Some(2)),
+    ];
+    let mut shaped = |shape: &[ShapeBox], mask| {
+        let block = Material {
+            shape: Some(0),
+            ..Default::default()
+        };
+        let mut grid = r.grid_writer().expect("最高档要网格");
+        grid.set_shaped_materials(vec![Material::default(), block], vec![shape.to_vec()]);
+        let mut cells = [cell(0, 15, 0); CELLS];
+        for (x, y) in (0..16).flat_map(|x| (8..13).map(move |y| (x, y))) {
+            cells[x + 14 * 16 + y * 256] = cell(1, 15, 0) | SHAPED | links(mask);
+        }
+        grid.set([0; 3], &cells);
+        shot(&mut r)
+    };
+    let empty = shaped(&[], 0);
+    let half = shaped(&shape, 0);
+    let other = shaped(&shape, 1 << 3);
+    let linked = shaped(&shape, 1 << 2);
+    let whole = shaped(&[part([0; 3], [32; 3], None)], 0);
+    assert!(empty != half, "盒子没有倒影");
+    assert!(half != whole, "半块当成了整格");
+    assert!(half == other, "没连上的臂也画了出来");
+    assert!(half != linked, "连上的臂没有画出来");
 }
 
 /// 画面平均有多亮，0 到 255。

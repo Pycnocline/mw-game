@@ -2,19 +2,20 @@
 //! 最高档的倒影和实验版的间接光共用这一份；没人要用时什么也不做。
 
 mod lamps;
+mod shapes;
+mod table;
 
-use lamps::lamp_look;
-use mw_graphics::grid::{cell, GridWriter, Material, CELLS, LAMP_ONLY, LEAFY, SPAN};
-use mw_graphics::voxel::textures::TileSet;
+use mw_graphics::grid::{cell, links, GridWriter, CELLS, SPAN};
 use mw_graphics::Renderer;
 use mw_play::{FrameOutput, VoxelGame};
-use mw_world::{BlockDef, BlockRegistry, ChunkPos, Shape};
+use mw_world::{BlockPos, ChunkPos};
 use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
 mod queue;
 use queue::Queue;
+use table::Table;
 
 /// 每帧读区块最多花这么久，至少读一个。
 const PER_FRAME: Duration = Duration::from_micros(300);
@@ -27,8 +28,7 @@ fn in_window(center: [i32; 3], key: [i32; 3]) -> bool {
 struct State {
     /// 写进的是哪一张网格。渲染器换了新的就要从头写。
     serial: u64,
-    /// 按方块编号排列的格编码。
-    table: Vec<u32>,
+    table: Table,
     queue: Queue,
     /// 相机所在区块，网格窗口以它为中心。
     center: [i32; 3],
@@ -97,77 +97,9 @@ fn chunk_of(game: &VoxelGame) -> [i32; 3] {
         .map(|v| (v.floor() as i32).div_euclid(16))
 }
 
-/// 一层贴图里不透明像素的平均色。
-fn average(tiles: &TileSet, layer: usize) -> [u8; 3] {
-    let mut sum = [0u64; 3];
-    let mut count = 0;
-    for pixel in tiles
-        .layers
-        .get(layer)
-        .into_iter()
-        .flat_map(|l| l.chunks(4))
-    {
-        if pixel[3] > 127 {
-            count += 1;
-            for (total, &v) in sum.iter_mut().zip(pixel) {
-                *total += u64::from(v);
-            }
-        }
-    }
-    sum.map(|v| (v / count.max(1)) as u8)
-}
-
-/// 一种方块在网格里怎么算：格编码里材质编号以外的标志，不进网格的为 `None`。
-/// 整格不透明方块和树叶按贴图进，发光方块按灯色进，其余当空气。
-fn kind(def: &BlockDef) -> Option<u32> {
-    let whole = matches!(def.shape, Shape::Full);
-    let plain = def.visible && whole && !def.liquid && !def.translucent;
-    if def.emission > 0 {
-        Some(if plain { 0 } else { LAMP_ONLY })
-    } else if plain && def.opaque {
-        Some(0)
-    } else if plain && def.solid {
-        Some(LEAFY)
-    } else {
-        None
-    }
-}
-
-/// 按方块编号排列的格编码和材质表。材质编号是方块编号加一，0 留给空气。
-fn table(game: &VoxelGame) -> (Vec<u32>, Vec<Material>) {
-    let blocks = game.tile_blocks();
-    let (tiles, _) = crate::voxel_pack::tiles(&blocks, &game.tile_names());
-    let registry = game.registry();
-    let mut cells = vec![0; registry.len()];
-    let mut materials = vec![Material::default(); registry.len() + 1];
-    for (name, faces) in &blocks {
-        let Some(id) = registry.lookup(name) else {
-            continue;
-        };
-        let Some((def, flags)) = registry.def(id).and_then(|d| Some((d, kind(d)?))) else {
-            continue;
-        };
-        let Ok(number) = u16::try_from(id.0 + 1) else {
-            continue;
-        };
-        cells[id.0 as usize] = cell(number, 0, 0) | flags;
-        materials[usize::from(number)] = Material {
-            albedo: match def.emission {
-                0 => average(&tiles, usize::from(faces[2])),
-                _ => def.emission_color,
-            },
-            emission: def.emission,
-            tiles: *faces,
-            lamp: (flags == LAMP_ONLY)
-                .then(|| lamp_look(def, &tiles, faces[2], |id| game.tile_slot(id))),
-        };
-    }
-    (cells, materials)
-}
-
 fn start(grid: &mut GridWriter<'_>, game: &VoxelGame) -> State {
-    let (table, materials) = table(game);
-    grid.set_materials(materials);
+    let (table, materials, shapes) = table::build(game);
+    grid.set_shaped_materials(materials, shapes);
     let mut new = State {
         serial: grid.serial(),
         table,
@@ -179,11 +111,15 @@ fn start(grid: &mut GridWriter<'_>, game: &VoxelGame) -> State {
     new
 }
 
-fn read(game: &VoxelGame, table: &[u32], [x, y, z]: [i32; 3]) -> Option<Box<[u32; CELLS]>> {
+fn read(game: &VoxelGame, table: &Table, [x, y, z]: [i32; 3]) -> Option<Box<[u32; CELLS]>> {
     let mut cells = Box::new([0; CELLS]);
     let loaded = game.each_cell(ChunkPos { x, y, z }, |i, block, light| {
-        let kind = table.get(block.0 as usize).copied().unwrap_or(0);
-        cells[i] = kind | cell(0, light >> 4, light & 15);
+        cells[i] = table.cell(block) | cell(0, light >> 4, light & 15);
+        if table.has_arms(block) {
+            let (a, b, c) = ((i % 16) as i32, (i / 256) as i32, (i / 16 % 16) as i32);
+            let at = BlockPos::new(x * 16 + a, y * 16 + b, z * 16 + c);
+            cells[i] |= links(game.links(at));
+        }
     });
     loaded.then_some(cells)
 }
@@ -248,29 +184,5 @@ mod tests {
         }
         assert_eq!(inside, 16 * 8 * 16);
         assert_eq!(slots.len(), inside);
-    }
-
-    #[test]
-    fn leaves_let_reflections_through_and_torches_only_give_light() {
-        let stone = BlockDef::solid("a:stone", 0);
-        assert_eq!(kind(&stone), Some(0));
-        let leaves = BlockDef {
-            opaque: false,
-            ..stone.clone()
-        };
-        assert_eq!(kind(&leaves), Some(LEAFY));
-        let torch = BlockDef {
-            emission: 14,
-            opaque: false,
-            shape: Shape::Boxes(Vec::new().into()),
-            ..stone.clone()
-        };
-        assert_eq!(kind(&torch), Some(LAMP_ONLY));
-        let glass = BlockDef {
-            opaque: false,
-            translucent: true,
-            ..stone
-        };
-        assert_eq!(kind(&glass), None);
     }
 }

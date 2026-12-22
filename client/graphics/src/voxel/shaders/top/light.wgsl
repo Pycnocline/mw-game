@@ -62,11 +62,14 @@ fn turfy(s: Skin) -> f32 {
     skin.albedo = dulled(skin.albedo, skin.thin);
     // 云洞里的草坡被漫开的光照成一片，不是一片片草叶各亮各的。
     if lit.w > 0. { skin.n = normalize(skin.n + vec3(0., 1.6 * day.cloud.w * (1. - under_clouds()), 0.)); }
-    let ao = shape.z;
+    let ahead = ahead_of(textureLoad(depth_map, p, 0));
+    // 顶点带来的遮蔽只有四级、只认整格方块；近处的由逐像素的补上。
+    var ao = shape.z;
+    if lit.w <= 0. { ao = min(ao, contact(to, v, face, ahead, at.xy)); }
     let lamps = near_lamps(skin, v, to, face, lit.y, at.xy);
     // 倒影里的屋子按全部灯光算，照到面上的扣掉逐盏算过的那部分。
     let room = surrounding(skin.n, lit, ao)
-        + indirect_light(at.xy, ahead_of(textureLoad(depth_map, p, 0)));
+        + indirect_light(at.xy, ahead);
     let around = room - (lamp_light(lit.y) - lamps.rest) * ao;
     var c = material_ambient(skin, v, around, mirrored(skin, face, to, v, lit, ao, room));
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。

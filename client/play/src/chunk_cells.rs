@@ -1,7 +1,7 @@
 //! 整块读出一个区块的方块和光照，供体素网格一类的缓存使用。
 
 use crate::game::VoxelGame;
-use mw_world::{BlockId, ChunkPos};
+use mw_world::{connection_mask, BlockId, BlockPos, ChunkPos};
 
 impl VoxelGame {
     /// 区块已加载，并且里面不全是空气。
@@ -24,5 +24,10 @@ impl VoxelGame {
             each(i, block, light.map_or(0xf0, |l| l[i]));
         }
         true
+    }
+
+    /// 这一格的连接臂连着哪几个方向，第 `i` 位是 `Face::ALL[i]`。没有臂的方块为 0。
+    pub fn links(&self, at: BlockPos) -> u8 {
+        connection_mask(self.dim.streamer.world(), &*self.registry, at)
     }
 }

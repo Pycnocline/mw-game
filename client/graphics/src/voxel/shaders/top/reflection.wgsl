@@ -5,6 +5,7 @@ const SEEK_STEPS = 36;
 const SEEK_FAR = 48.;     // 最远找多少格
 const GRAZE = 1.6;        // 从背后擦过时，相距不超过步长的几倍仍算映到了它
 const SEEK_ROUGH = 0.34;  // 比这更粗糙的面倒影糊成一片，不必在画面里找
+const BRUSHED = 0.18;     // 粗糙面的倒影散开多少。1 是按材质算足，那样几格外就认不出映的是什么
 const EARTH = vec3(0.13, 0.12, 0.085); // 没画出来的地面，按草地和泥土的平均颜色算
 
 // 相对相机的一点落在画面哪里；z 是沿视线走了几格。
@@ -93,12 +94,13 @@ fn outside(dir: vec3<f32>, rough: f32) -> vec3<f32> {
 
 // 按粗糙度散开几条射线取平均。light 已乘上照到东西的比例。
 fn trace_lobe(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, flat_side: bool) -> Traced {
-    // 画面里找到的倒影不散开。光滑的面两边都不散，不然同一盏灯一半清楚一半是光斑。
-    let alpha = s.rough * s.rough * smoothstep(SEEK_ROUGH * 0.6, SEEK_ROUGH, s.rough);
+    // 画面里找到的倒影不散开，光滑的面这边也不散，不然同一盏灯一半清楚一半是光斑。
+    // 散开的程度要平缓地变：拉丝金属相邻两行粗糙度差一点，陡了就一行清楚一行全糊。
+    let alpha = s.rough * s.rough * BRUSHED * smoothstep(0.1, 0.25, s.rough);
     let pixel = pixel_of(to);
     let start = to + face * (0.01 + length(to) * 0.001);
     let wide = select(alpha, alpha * 0.25, tracing.turn > 0.) + 0.002;
-    let rays = select(1., tracing.rays, alpha > 0.02);
+    let rays = select(1., tracing.rays, alpha > 0.004);
     var sum = Traced(vec3(0.), 0., 0.);
     for (var k = 0.; k < rays; k += 1.) {
         var ray = reflect(-v, scattered(s.n, alpha, pixel, k));

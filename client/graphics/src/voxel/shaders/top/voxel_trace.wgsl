@@ -19,6 +19,7 @@ struct Tracing {
 
 const GRID_SPAN = vec3<i32>(16, 8, 16);
 const GRID_LEAFY = 1u << 24u;     // 贴图有洞，透明处穿过去
+const GRID_SHAPED = 3u << 24u;    // 盒子拼成的方块，材质里放的是盒子从哪一项开始、有几个
 const GRID_LAMP_ONLY = 1u << 25u; // 不是整格的灯，材质里放的是两个盒子和亮处的颜色
 
 fn grid_slot(chunk: vec3<i32>) -> i32 {
@@ -120,6 +121,40 @@ fn lamp_hit(m: vec4<u32>, o: vec3<f32>, inv: vec3<f32>) -> LampHit {
     return best;
 }
 
+// 盒子拼成的方块一格里最多几个盒子，和 `SHAPE_BOXES` 一致。
+const SHAPE_BOXES = 16;
+
+// 一格里的盒子。参数同 `lamp_hit`，`cell` 的 26–31 位是连着哪几个方向，没连上的臂不算。
+// 没碰到时 `t` 小于 0。`tiles` 是碰到的盒子的六面贴图。
+struct ShapeHit { t: f32, side: vec3<f32>, tiles: vec3<u32> }
+fn shape_hit(cell: u32, o: vec3<f32>, inv: vec3<f32>) -> ShapeHit {
+    var best = ShapeHit(-1., vec3(0.), vec3(0u));
+    let place = grid_materials[cell & 0xffffu].y;
+    let five = vec3<u32>(0u, 5u, 10u);
+    for (var k = 0u; k < u32(SHAPE_BOXES); k++) {
+        if k >= (place >> 16u) { break; }
+        let part = grid_materials[(place & 0xffffu) + k];
+        let arm = (part.y >> 12u) & 7u;
+        if arm > 0u && ((cell >> (25u + arm)) & 1u) == 0u { continue; }
+        let low = vec3<f32>((vec3(part.x) >> five) & vec3(31u)) / 32.;
+        let high = vec3<f32>(((vec3(part.x) >> (five + 15u)) & vec3(31u)) + 1u) / 32.;
+        let a = (low - o) * inv;
+        let b = (high - o) * inv;
+        let enter = min(a, b);
+        let leave = max(a, b);
+        let t = max(enter.x, max(enter.y, enter.z));
+        if t <= 0. || t > min(leave.x, min(leave.y, leave.z)) || (best.t >= 0. && t >= best.t) { continue; }
+        var side = vec3(0., 0., -sign(inv.z));
+        if enter.x == t { side = vec3(-sign(inv.x), 0., 0.); } else if enter.y == t { side = vec3(0., -sign(inv.y), 0.); }
+        best = ShapeHit(t, side, part.yzw);
+    }
+    return best;
+}
+
+fn face_from(side: vec3<f32>) -> u32 {
+    return select(select(4u + u32(side.z < 0.), 2u + u32(side.y < 0.), side.y != 0.), u32(side.x < 0.), side.x != 0.);
+}
+
 // `start` 相对相机，`dir` 是单位向量，`wide` 是每走一格倒影模糊开多少格，最远走 `reach` 格。
 // `lamp` 是要找的灯在哪一格，走到就停；途中发光的方块不算挡住，和灯影图一致。
 fn walk_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp: vec3<i32>) -> Met {
@@ -149,7 +184,22 @@ fn walk_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp: vec3
                 size = 4;
             } else {
                 let cell = grid_cell(v);
-                if (cell & GRID_LAMP_ONLY) != 0u {
+                if (cell & GRID_SHAPED) == GRID_SHAPED {
+                    let part = shape_hit(cell, o - vec3<f32>(v - base), inv);
+                    if part.t >= 0. {
+                        let face = face_from(part.side);
+                        let hit = o + d * part.t;
+                        let tile = (part.tiles[face / 2u] >> (16u * (face & 1u))) & 0xfffu;
+                        let level = log2(max(f32(textureDimensions(grid_tiles).x) * part.t * wide, 1.));
+                        let tex = grid_tile(fract(grid_uv(hit, face)), tile, level);
+                        if tex.a >= 0.5 {
+                            // 盒子四周的光取这一格自己的；挡光的方块自己那格是黑的，取面外侧那格。
+                            let own = v - vec3<i32>(part.side);
+                            let dark = ((cell >> 16u) & 0xffu) == 0u;
+                            return Met(MET_BLOCK, select(own, v, dark), part.side, hit, tex.rgb, 0u, met.unsure);
+                        }
+                    }
+                } else if (cell & GRID_LAMP_ONLY) != 0u {
                     if lamp.x == NO_LAMP.x {
                         let m = grid_materials[cell & 0xffffu];
                         let part = lamp_hit(m, o - vec3<f32>(v - base), inv);
@@ -161,7 +211,7 @@ fn walk_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp: vec3
                     }
                 } else if (cell & 0xffffu) != 0u && t > 0. {
                     let m = grid_materials[cell & 0xffffu];
-                    let face = select(select(4u + u32(side.z < 0.), 2u + u32(side.y < 0.), side.y != 0.), u32(side.x < 0.), side.x != 0.);
+                    let face = face_from(side);
                     let tile = (m[1u + face / 2u] >> (16u * (face & 1u))) & 0xffffu;
                     let hit = o + d * t;
                     let texels = f32(textureDimensions(grid_tiles).x) * t * wide;

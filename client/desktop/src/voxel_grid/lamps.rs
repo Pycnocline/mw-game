@@ -1,6 +1,6 @@
 //! 灯笼、火把这类不是整格的灯在体素网格里的样子。
 
-use super::average;
+use super::table::average;
 use mw_graphics::grid::{LampLook, LampPart};
 use mw_graphics::voxel::textures::TileSet;
 use mw_world::{Aabb, BlockDef, Shape};
