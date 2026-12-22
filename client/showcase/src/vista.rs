@@ -62,17 +62,18 @@ impl Site<'_> {
         let floor = self.vista.ground(0, 0);
         self.fill(-7..=6, floor..=floor, -6..=10, "planks")?;
         self.fill(-7..=6, floor + 1..=floor + 1, 7..=10, "air")?;
-        self.fill(-7..=6, floor + 1..=floor + 4, -6..=6, "log")?;
+        // 墙用浅色木板，暗处也看得出木纹；顶棚用深色原木，不抢门外的光。
+        self.fill(-7..=6, floor + 1..=floor + 4, -6..=6, "planks")?;
         self.fill(-6..=5, floor + 1..=floor + 4, -5..=4, "air")?;
-        self.fill(-7..=6, floor + 5..=floor + 5, -6..=6, "planks")?;
+        self.fill(-7..=6, floor + 5..=floor + 5, -6..=6, "log")?;
         // 门洞两格厚，右上角缺一块，不是规整的方框。
         self.fill(-2..=1, floor + 1..=floor + 4, 5..=6, "air")?;
         self.put(1, floor + 4, 5, "planks")?;
         self.fill(-7..=6, floor + 1..=floor + 1, 10..=10, "fence_wood")?;
         self.put(-1, floor + 1, 3, "stool")?;
-        // 灯挂在屋檐外的柱子上，只斜着扫到门洞，屋顶和屋里都暗。
-        self.fill(-3..=-3, floor + 1..=floor + 4, 7..=7, "log")?;
-        self.put(-2, floor + 3, 7, "torch_south")
+        // 灯挂在屋外一格的柱子上，又放得低，只斜着扫到门洞和地板，屋顶和屋里都暗。
+        self.fill(-3..=-3, floor + 1..=floor + 4, 8..=8, "log")?;
+        self.put(-2, floor + 2, 8, "torch_south")
     }
 
     fn lantern_pond(&mut self) -> Result<(), String> {
@@ -80,16 +81,16 @@ impl Site<'_> {
         // 看得见的两面台沿长满苔藓。不用草方块：上面会长高草，挡住灯。
         self.fill(-20..=4, shore - 2..=shore - 1, 10..=10, "moss_stone")?;
         self.fill(4..=4, shore - 2..=shore - 1, 11..=17, "moss_stone")?;
-        // 灯紧挨着台沿，低处的水面映得出它。
-        self.put(-1, shore - 1, 11, "moss_stone")?;
-        self.put(-1, shore, 11, "deco_lamp")?;
+        // 灯和花退到台沿后面两格：前面那层薄水正好映得出它们，紧挨台沿就只剩石头。
+        self.put(-1, shore - 1, 13, "moss_stone")?;
+        self.put(-1, shore, 13, "deco_lamp")?;
         for (u, v, name) in [
-            (-7, 12, "flower_red"),
-            (-5, 12, "flower_red"),
-            (-3, 11, "flower_red"),
-            (-2, 11, "bloom_white"),
-            (1, 12, "flower_red"),
-            (2, 13, "flower_red"),
+            (-6, 13, "flower_red"),
+            (-4, 12, "flower_red"),
+            (-3, 13, "flower_red"),
+            (-2, 12, "bloom_white"),
+            (1, 13, "flower_red"),
+            (2, 12, "flower_red"),
         ] {
             self.put(u, shore - 1, v, "grass")?;
             self.put(u, shore, v, name)?;

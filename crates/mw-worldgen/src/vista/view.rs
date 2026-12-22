@@ -28,7 +28,7 @@ impl Vista {
         // 眼睛离地高度、偏右多少度、俯仰、时刻、天气、视距。
         let (lift, right, pitch, hours, weather, chunks) = match self {
             Vista::LampRoom => (0.6, 0., 13., 18.3, "clear", (20, 3)),
-            Vista::LanternPond => (0., 8., 3., 16.6, "rain", (12, 3)),
+            Vista::LanternPond => (0., 8., -2., 16.6, "rain", (12, 3)),
             Vista::GoldenVillage => (1.62, 3., 6., 17.6, "clear", (32, 6)),
             Vista::RedHeadland => (1.62, 6., -3., 17.5, "clear", (24, 4)),
             Vista::RainValley => (1.62, 6., 3., 15.6, "rain", (32, 4)),
@@ -37,7 +37,7 @@ impl Vista {
             Vista::MoonCove => (1.62, 12., 0., 4.9, "clear", (24, 4)),
         };
         let floor = match self {
-            Vista::LanternPond => VISTA_SEA as f32 + 2.4,
+            Vista::LanternPond => VISTA_SEA as f32 + 3.3,
             _ => self.ground(0, 0) as f32 + 1.,
         };
         let mood = match self {
@@ -45,8 +45,13 @@ impl Vista {
             Vista::LampRoom | Vista::MoonCove => [0., 0.1, 0.1],
             _ => [0., 0.5, 0.5],
         };
+        // 灯塘往前走到池沿跟前（朝西是 x 减小），从高一点的地方看，薄水映得出灯和花。
+        let ahead = match self {
+            Vista::LanternPond => 8.,
+            _ => 0.,
+        };
         View {
-            eye: [0.5, floor + lift, 0.5],
+            eye: [0.5 - ahead, floor + lift, 0.5],
             yaw: if self.faces_east() { 90. } else { -90. } + right,
             pitch,
             hours,
