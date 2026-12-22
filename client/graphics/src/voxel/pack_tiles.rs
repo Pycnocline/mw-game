@@ -14,6 +14,7 @@ const SHEET_BLOCKS: u32 = 2;
 const GRASS: Glow = Glow {
     translucency: 0.5,
     emission: 0.,
+    soaks: true,
 };
 
 impl PackStack {

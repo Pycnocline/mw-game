@@ -25,3 +25,5 @@ def check_surface_fields(key, spec, errors):
         value = spec.get(field, 0)
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= top:
             errors.append(f"{key}: {field} must be a number from 0 to {top}")
+    if not isinstance(spec.get("soaks", False), bool):
+        errors.append(f"{key}: soaks must be true or false")

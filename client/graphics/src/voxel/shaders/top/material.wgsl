@@ -47,7 +47,7 @@ fn foliage(albedo: vec3<f32>, through: vec3<f32>, along: f32) -> vec3<f32> {
 fn leaf_light(s: Skin) -> vec3<f32> {
     let top = max(max(s.albedo.r, s.albedo.g), max(s.albedo.b, 1e-3));
     let rich = s.albedo * sqrt(s.albedo / top);
-    return min(rich * s.thin * 2.4, 1. - s.albedo);
+    return min(rich * s.thin * 3.2, (1. - s.albedo) * 0.7);
 }
 
 // 粗糙的非金属表面坑洼多，斜着的反光大半又被旁边的坑洼挡住。
@@ -107,7 +107,7 @@ fn material_ambient(s: Skin, v: vec3<f32>, around: vec3<f32>, mirror: vec3<f32>)
     let f0 = skin_f0(s);
     let seen = reflectance(max(s.rough, LEAST_ROUGH), facing_eye(s, v));
     let gloss = (f0 * seen.x + seen.y) * rebounds(f0, seen) * unblocked(s) * select(1., 0.4, s.thin > 0.);
-    let body = s.albedo + select(vec3(0.), leaf_light(s) * 0.5, s.thin > 0.);
+    let body = s.albedo + select(vec3(0.), leaf_light(s) * 0.9, s.thin > 0.);
     return body * (1. - s.metal) * (1. - gloss) * around + gloss * mirror;
 }
 
@@ -119,8 +119,10 @@ fn soaked(s: Skin, wet: f32, pool: f32) -> Skin {
     let porous = smoothstep(0.35, 0.95, s.rough) * (1. - s.metal);
     let damp = max(wet, pool);
     o.albedo = mix(s.albedo, pow(s.albedo, vec3(1.35)) * 0.62, damp * porous);
+    // 只是潮了还不反光，表面裹上一层水才变光滑。
+    let film = smoothstep(0.6, 1., damp);
     // 叶子上的水聚成珠子，不会铺成一层，整片叶子不像镜面。
-    o.rough = mix(s.rough, min(s.rough, select(0.3, 0.55, s.thin > 0.)), damp * 0.85);
+    o.rough = mix(s.rough, min(s.rough, select(0.3, 0.55, s.thin > 0.)), film * 0.85);
     o.rough = mix(o.rough, 0.06, pool);
     o.metal = s.metal * (1. - pool);
     return o;

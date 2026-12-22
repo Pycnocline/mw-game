@@ -86,8 +86,8 @@ struct RawBlock {
     light: Option<serde_json::Value>,
     arm: Option<String>,
     parts: Option<serde_json::Value>,
-    translucency: Option<f32>,
-    emission: Option<f32>,
+    #[serde(flatten)]
+    glow: glow::RawGlow,
 }
 
 #[derive(Deserialize)]
@@ -170,7 +170,7 @@ pub fn parse_blocks(json: &str) -> Result<BTreeMap<String, BlockLook>, String> {
         .into_iter()
         .map(|(name, b)| {
             let plant = b.bushy.is_some() || (b.model == "cross" && b.light.is_none());
-            let glow = Glow::new(b.translucency, b.emission, plant, b.light.is_some());
+            let glow = Glow::new(&b.glow, plant, b.light.is_some(), b.cover.is_some());
             let model_textures = glow::model_textures(b.arm, b.parts.as_ref());
             let faces = b
                 .faces

@@ -71,7 +71,7 @@ const PLAIN_GLOW = 2.4;
 const LEAF_ROUGH = 0.7;
 const BESIDE_FLAME = 0.88;
 // 一株花草最底下比顶端暗这么多。
-const ROOT_SHADE = 0.42;
+const ROOT_SHADE = 0.55;
 
 @fragment fn solid_fs(i: Solid) -> Layers {
     let ux = dpdx(i.uv);
@@ -89,7 +89,9 @@ const ROOT_SHADE = 0.42;
     var sun = 1.;
     var deep = 0.;
     var steep = 0.;
-    let shrink = 1. - smoothstep(RELIEF_NEAR, RELIEF_FAR, away);
+    // 一个像素盖住不止一个画上去的像素时也变平，不然缝会断成一截截虚线。
+    let drawn = f32(textureDimensions(surfaces, drawn_level(i.tile)).x) * max(length(ux), length(uy));
+    let shrink = (1. - smoothstep(RELIEF_NEAR, RELIEF_FAR, away)) * (1. - smoothstep(0.7, 1.7, drawn));
     // 缩小的掉落物和模型只用法线：凹凸的深浅按整格大小的贴图算。
     let whole = abs(dot(f.u, f.u) - 1.) < 0.1 && abs(dot(f.v, f.v) - 1.) < 0.1;
     if shrink > 0. && whole && !sways && !slant && mapped(i.tile) && on(FX_RELIEF) {
@@ -123,18 +125,19 @@ const ROOT_SHADE = 0.42;
             if steep > 0. && dot(wall, wall) > 0. { n = normalize(mix(n, normalize(wall), steep)); }
         }
     }
+    // 叶面有一层蜡，没有材质图时也比泥土光滑。
+    var rough = select(skin.r, LEAF_ROUGH, skin.a == 0. && sways);
     // 相机的整格和零头分开算，走到几十万格外水面也不碎。
     let eye = floor(g.eye_time.xz);
     let spot = Spot(vec2<i32>(eye), i.at.xz + (g.eye_time.xz - eye));
-    let wet = dampness(spot, i.light.x, f32(i.face == 2u && !slant && !sways), deep);
+    let wet = dampness(spot, i.light.x, f32(i.face == 2u && !slant && !sways), sunken(skin.a), soaks_up(fine.z));
     let pool = clamp(wet * 2. - 1., 0., 1.);
     if pool > 0. {
         // 积水把凹凸填平，只剩水面自己的波纹。
         n = normalize(mix(n, vec3(0., 1., 0.) + drops(spot, away), pool));
         sun = mix(sun, 1., pool);
     }
-    // 叶面有一层蜡，没有材质图时也比泥土光滑。缝的侧壁没有打磨过，不映东西。
-    var rough = select(skin.r, LEAF_ROUGH, skin.a == 0. && sways);
+    // 缝的侧壁没有打磨过，不映东西。
     rough = mix(rough, max(rough, 0.75), steep);
     // 发光的方块整个记成最亮。材质图说不发光的部分（火把的杆）只当作紧挨着火。
     let beside = (i.flags & EMISSIVE) != 0u && skin.a > 0. && skin.b < 0.05;
@@ -161,14 +164,16 @@ const ROOT_SHADE = 0.42;
 }
 
 // 雨后有多湿：0 干，0.5 湿透，再往上是积水，1 时完全是水面。露天才湿，屋檐下和洞里是干的。
-// 水先积在缝里（`deep` 是凹下去多少格），再漫上来。
-fn dampness(p: Spot, sky: f32, top: f32, deep: f32) -> f32 {
+// 水先积在缝里（`deep` 是贴图上凹下去多少格，远处凹凸画平了也不变），再漫上来。
+fn dampness(p: Spot, sky: f32, top: f32, deep: f32, soaks: bool) -> f32 {
     let wet = g.far.w * smoothstep(0.93, 0.99, sky);
     if wet <= 0. { return 0.; }
+    // 细丝之间留着空气，不会像石头那样湿得发亮。
+    if soaks { return 0.3 * wet; }
     // 积水连成片，边缘由两层大小不同的起伏决定，越湿漫得越开。
     let low = soft_noise(lattice(p, 1, 5, vec2(0.))) * 0.7 + soft_noise(lattice(p, 5, 8, vec2(17.))) * 0.3;
     let edge = 1. - wet * 0.62;
-    let pool = top * wet * smoothstep(edge, edge + 0.05, low + min(deep * 5., 0.3));
+    let pool = top * wet * smoothstep(edge, edge + 0.12, low + min(deep * 5., 0.3));
     return 0.5 * wet + 0.5 * pool * (2. - wet);
 }
 
@@ -210,7 +215,7 @@ fn lattice(p: Spot, up: i32, down: i32, shift: vec2<f32>) -> Lattice {
 }
 
 fn wet_rough(rough: f32, wet: f32) -> f32 {
-    return mix(rough, min(rough, 0.3), clamp(wet * 2., 0., 1.) * 0.85);
+    return mix(rough, min(rough, 0.3), smoothstep(0.3, 0.5, wet) * 0.85);
 }
 
 struct Lamp { block: f32, shine: f32 }

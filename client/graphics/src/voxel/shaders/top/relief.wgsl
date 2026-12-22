@@ -1,7 +1,7 @@
 // 凹凸：按材质图的高度，在一格一格的像素之间走，走到哪格就画哪格，侧壁是干净的直面。
 // 只改颜色和法线，不改深度，方块的轮廓仍是平的。
 @group(1) @binding(2) var surfaces: texture_2d_array<f32>; // 粗糙度、金属、发光（开方）、高度，高度 0 表示没有材质图
-@group(1) @binding(3) var details: texture_2d_array<f32>;  // 法线 xy、透光（高 5 位）和像素级别（低 3 位）、缝隙遮蔽
+@group(1) @binding(3) var details: texture_2d_array<f32>;  // 法线 xy、透光（高 4 位）、渗水（1 位）和像素级别（低 3 位）、缝隙遮蔽
 
 const RELIEF_DEPTH = 0.14;   // 高度 0 到 1 对应的格数
 const RELIEF_NEAR = 14.;      // 从这么远开始变浅
@@ -28,8 +28,11 @@ fn to_tile(f: Frame, d: vec3<f32>) -> vec3<f32> {
     return vec3(dot(d, f.u) / max(dot(f.u, f.u), 1e-6), dot(d, f.v) / max(dot(f.v, f.v), 1e-6), dot(d, f.n));
 }
 
-// 透光和像素级别挤在一个通道里，整层同一个值，取样不会混。
-fn thinness(packed: f32) -> f32 { return f32(u32(packed * 255. + 0.5) >> 3u) / 31.; }
+// 透光、渗水和像素级别挤在一个通道里，整层同一个值，取样不会混。
+fn thinness(packed: f32) -> f32 { return f32(u32(packed * 255. + 0.5) >> 4u) / 15.; }
+
+// 草皮和布这样的面，水会渗下去或挂在细丝上，只变湿，不积成一片水。
+fn soaks_up(packed: f32) -> bool { return (u32(packed * 255. + 0.5) & 8u) != 0u; }
 
 // 小贴图放大后，画上去的一个像素是一块相同的像素。在缩小后的那一级走，一步正好一块。
 fn drawn_level(tile: u32) -> i32 {
@@ -39,8 +42,11 @@ fn drawn_level(tile: u32) -> i32 {
 fn hollow(cell: vec2<i32>, tile: u32, side: i32, level: i32) -> f32 {
     let p = ((cell % side) + side) % side;
     let h = textureLoad(surfaces, p, tile, level).a;
-    return select((1. - h) * RELIEF_DEPTH, 0., h == 0.);
+    return sunken(h);
 }
+
+// 材质图的高度换成凹下去多少格，没有材质图时是 0。
+fn sunken(h: f32) -> f32 { return select((1. - h) * RELIEF_DEPTH, 0., h == 0.); }
 
 // 这张贴图有没有材质图。没有时整张的高度都是 0，看一个像素就够。
 fn mapped(tile: u32) -> bool { return textureLoad(surfaces, vec2(0), tile, 0).a > 0.; }

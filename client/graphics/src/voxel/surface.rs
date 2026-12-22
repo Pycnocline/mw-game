@@ -26,6 +26,8 @@ pub struct Surface {
     pub translucency: u8,
     /// 发光倍数，见 [`pack_emission`]。
     pub emission: u8,
+    /// 雨水会渗下去，只变湿，不积水。
+    pub soaks: bool,
 }
 
 impl Surface {
@@ -41,6 +43,7 @@ impl Surface {
                 pack_emission(glow.emission)
             },
             translucency: (glow.translucency.clamp(0., 1.) * 255.).round() as u8,
+            soaks: glow.soaks,
             map,
         }
     }
@@ -226,11 +229,11 @@ fn material(t: &Texel) -> [u8; 4] {
     ]
 }
 
-/// 透光留高 5 位，低 3 位记画上去的一个像素在第几级正好是一个像素。
+/// 透光留高 4 位，第 3 位记渗不渗水，低 3 位记画上去的一个像素在第几级正好是一个像素。
 fn thin_and_level(surface: &Surface) -> u8 {
-    let thin = (u32::from(surface.translucency) * 31 + 127) / 255;
+    let thin = (u32::from(surface.translucency) * 15 + 127) / 255;
     let level = surface.texel.max(1).trailing_zeros().min(7);
-    (thin << 3 | level) as u8
+    (thin << 4 | u32::from(surface.soaks) << 3 | level) as u8
 }
 
 /// 法线的 x、y（128 为零），透光与像素级别，缝隙遮蔽。

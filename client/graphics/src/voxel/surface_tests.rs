@@ -4,6 +4,7 @@ use mw_scene::voxel::glow::Glow;
 const OPAQUE: Glow = Glow {
     translucency: 0.,
     emission: 1.,
+    soaks: false,
 };
 
 /// 4×4 的图，`pixel` 给出每个像素的材质。
@@ -98,6 +99,7 @@ fn emission_keeps_dim_screens_and_bright_lamps_apart() {
     let glow = |emission| Glow {
         translucency: 0.5,
         emission,
+        soaks: false,
     };
     let lit = |e| {
         let map = four(|_, _| [0, 0, 255, 255]);
@@ -109,4 +111,19 @@ fn emission_keeps_dim_screens_and_bright_lamps_apart() {
     for e in [0.35, 1., 8., 64.] {
         assert!((lit(e) / e - 1.).abs() < 0.06, "{e} {}", lit(e));
     }
+}
+
+#[test]
+fn soaking_does_not_change_light_through_or_the_drawn_level() {
+    let packed = |soaks| {
+        let glow = Glow {
+            translucency: 0.5,
+            emission: 0.,
+            soaks,
+        };
+        let made = mips(&Surface::new(None, 1, 1, glow), &[255; 16], 4);
+        texel(&made.detail[0], 0)[2]
+    };
+    assert_eq!(packed(true), packed(false) | 8);
+    assert_eq!(packed(false) >> 4, 8);
 }

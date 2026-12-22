@@ -97,6 +97,10 @@ impl Play {
             }
         }
         if failed {
+            // 换不成时画面还是原来那一档，和设置一起回到标准档。
+            if let Err(e) = view::set_shaders(&mut self.gpu, Tier::Baseline) {
+                crate::diag::log(mw_telemetry::Level::Error, "voxel_app", &e);
+            }
             self.shaders.setting = ShaderTier::Standard;
             self.vui.ui.ui.settings.shaders = ShaderTier::Standard;
             self.save_settings_now();

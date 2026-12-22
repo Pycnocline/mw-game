@@ -81,8 +81,11 @@ fn outside(dir: vec3<f32>, rough: f32) -> vec3<f32> {
 }
 
 // `around` 是照到面上的天光与灯光；看不到天的地方，倒影就按它的亮度算。
-fn mirrored(s: Skin, to: vec3<f32>, v: vec3<f32>, lit: vec4<f32>, ao: f32, around: vec3<f32>) -> vec3<f32> {
-    let r = reflect(-v, s.n);
+fn mirrored(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, lit: vec4<f32>, ao: f32, around: vec3<f32>) -> vec3<f32> {
+    var r = reflect(-v, s.n);
+    // 凹凸的法线会让反射方向钻进方块里，那里什么也看不见，压回到表面以上。
+    let under = 0.03 - dot(r, face);
+    if under > 0. && lit.w == 0. { r = normalize(r + face * under); }
     // 积水近乎镜面，环境贴图不够细，云单独算。
     var far = outside(r, s.rough);
     if s.rough < 0.16 && r.y > 0.02 {

@@ -1,28 +1,35 @@
-//! 资源包里只影响画面的两个材质数值：透光和发光。
+//! 资源包里只影响画面的几个材质数值：透光、发光和渗不渗水。
 
+use serde::Deserialize;
 use serde_json::Value;
 
-/// How light passes through a block and how strongly its glowing texels shine.
+/// The numbers as a block writes them, all optional.
+#[derive(Deserialize)]
+pub(super) struct RawGlow {
+    translucency: Option<f32>,
+    emission: Option<f32>,
+    soaks: Option<bool>,
+}
+
+/// How light passes through a block, how strongly its glowing texels shine and how it takes rain.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Glow {
     /// Share of sunlight that comes out on the far side, 0..=1.
     pub translucency: f32,
     /// Multiplier on the surface map's glow mask, 0..=64.
     pub emission: f32,
+    /// Rain sinks in: the surface gets damp but never holds a puddle.
+    pub soaks: bool,
 }
 
 impl Glow {
     /// The pack's own numbers, or the defaults: plants let half of the light through,
-    /// blocks that light the world glow at strength 1.
-    pub(super) fn new(
-        translucency: Option<f32>,
-        emission: Option<f32>,
-        plant: bool,
-        lights: bool,
-    ) -> Self {
+    /// blocks that light the world glow at strength 1, ground with grass on it soaks up rain.
+    pub(super) fn new(raw: &RawGlow, plant: bool, lights: bool, grassy: bool) -> Self {
         Self {
-            translucency: translucency.unwrap_or(if plant { 0.5 } else { 0. }),
-            emission: emission.unwrap_or(if lights { 1. } else { 0. }),
+            translucency: raw.translucency.unwrap_or(if plant { 0.5 } else { 0. }),
+            emission: raw.emission.unwrap_or(if lights { 1. } else { 0. }),
+            soaks: raw.soaks.unwrap_or(grassy),
         }
     }
 
@@ -32,6 +39,7 @@ impl Glow {
         Self {
             translucency: self.translucency.max(other.translucency),
             emission: self.emission.max(other.emission),
+            soaks: self.soaks || other.soaks,
         }
     }
 }

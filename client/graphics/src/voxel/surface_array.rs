@@ -1,4 +1,5 @@
 //! 材质图在显存里的两张纹理数组，层号与颜色数组相同，只有最高档建。
+use super::pack::ShaderPack;
 use super::surface::{mips, Surface, SurfaceMips};
 use super::textures::{TileArray, TileSet};
 use wgpu::*;
@@ -28,11 +29,24 @@ impl Surfaces {
         }
     }
 
-    /// 还没上传时上传。
-    pub fn load(&mut self, device: &Device, queue: &Queue, layout: &BindGroupLayout) {
-        if self.group.is_none() {
-            self.group = Some(self.store.bind(device, queue, layout, &self.tiles));
+    /// 还没上传时上传。显存不够时返回原因，什么都不留。
+    fn load(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        layout: &BindGroupLayout,
+    ) -> Result<(), String> {
+        if self.group.is_some() {
+            return Ok(());
         }
+        // 先确认两张纹理都建成了，再花时间算像素。
+        let textures = guarded(device, || [(); 2].map(|()| self.store.texture(device)))?;
+        let store = &self.store;
+        let made = guarded(device, || {
+            store.bind(device, queue, layout, &self.tiles, textures)
+        })?;
+        self.group = Some(made);
+        Ok(())
     }
 
     pub fn group(&self) -> Option<&BindGroup> {
@@ -40,13 +54,32 @@ impl Surfaces {
     }
 }
 
+/// 建显存资源，显存不够时返回原因。建失败的资源接着用会再报一次用法错误，也在这里接住，
+/// 否则程序会直接退出。
+pub(super) fn guarded<T>(device: &Device, make: impl FnOnce() -> T) -> Result<T, String> {
+    let misuse = device.push_error_scope(ErrorFilter::Validation);
+    let memory = device.push_error_scope(ErrorFilter::OutOfMemory);
+    let made = make();
+    let memory = pollster::block_on(memory.pop());
+    let misuse = pollster::block_on(misuse.pop());
+    match memory.or(misuse) {
+        Some(e) => Err(e.to_string()),
+        None => Ok(made),
+    }
+}
+
 impl super::VoxelRenderer {
-    /// 正在用的包要读材质图时，确保已经上传。
-    pub(super) fn load_surfaces(&mut self, device: &Device) {
-        if self.caps().deferred {
-            let layout = &self.layouts.surfaced;
-            self.surfaces.load(device, &self.queue, layout);
+    /// `pack` 要读材质图时，确保已经上传。
+    pub(super) fn load_surfaces(
+        &mut self,
+        device: &Device,
+        pack: &ShaderPack,
+    ) -> Result<(), String> {
+        if !pack.caps().deferred {
+            return Ok(());
         }
+        let layout = &self.layouts.surfaced;
+        self.surfaces.load(device, &self.queue, layout)
     }
 }
 
@@ -104,8 +137,8 @@ impl SurfaceStore {
         queue: &Queue,
         layout: &BindGroupLayout,
         tiles: &TileArray,
+        [material, detail]: [Texture; 2],
     ) -> BindGroup {
-        let [material, detail] = [(); 2].map(|()| self.texture(device));
         for (k, batch) in self.layers.chunks(BATCH).enumerate() {
             for (i, made) in self.compute(batch).into_iter().enumerate() {
                 let layer = (k * BATCH + i) as u32;
