@@ -259,6 +259,7 @@ impl Saving {
     ) -> Result<(), String> {
         self.save_with_packs(modified, feet, None, respawn, respawn_bed, None, extra)
     }
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn save_with_packs(
         &mut self,
         modified: Vec<(ChunkPos, Chunk)>,

@@ -52,8 +52,8 @@ pub(crate) struct ActorsState {
     pending_deltas: Vec<ActorDelta>,
     capture_deltas: bool,
     last_deltas: Vec<ActorDelta>,
-    /// 刚挨打的生物闪红到哪个游戏时刻，毫秒。
-    pub(crate) flashes: BTreeMap<u64, u64>,
+    /// 刚挨打的生物闪红到什么时候。
+    pub(crate) flashes: BTreeMap<u64, std::time::Instant>,
 }
 
 /// 读本维度的三个旧域，缺的域交给解码当作没存过。

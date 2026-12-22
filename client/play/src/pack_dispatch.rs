@@ -12,6 +12,7 @@ use mw_runtime::local::Interval;
 use mw_vitals::DamageSource;
 use mw_world::environment::EnvironmentView;
 use mw_world::{BlockId, BlockPos, WorldEvent};
+use std::time::{Duration, Instant};
 
 pub(crate) const MELEE_COOLDOWN_MS: u64 = 400;
 
@@ -188,14 +189,14 @@ impl VoxelGame {
     }
 
     pub(crate) fn flash_actor(&mut self, actor_id: u64) {
-        let until = self.dim.simulation.now_ms() + FLASH_MS;
+        // 只管画面，按墙钟走：联机没有本地模拟时钟。
+        let until = Instant::now() + Duration::from_millis(FLASH_MS);
         self.dim.actors.flashes.insert(actor_id, until);
     }
 
     pub(crate) fn actor_is_flashing(&self, actor_id: u64) -> bool {
-        let now = self.dim.simulation.now_ms();
         let until = self.dim.actors.flashes.get(&actor_id);
-        until.is_some_and(|&t| now < t)
+        until.is_some_and(|&t| Instant::now() < t)
     }
 
     pub(crate) fn actor_is_down(&self, actor_id: u64) -> bool {

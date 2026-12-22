@@ -88,3 +88,13 @@ fn attack_ignores_out_of_reach_and_non_mob_actors() {
 }
 
 const MOB: &str = "base:mob_wanderer";
+
+/// 联机没有本地模拟时钟，闪红也要自己退掉。
+#[test]
+fn the_red_flash_wears_off_online() {
+    let mut game = crate::remote::tests::remote();
+    game.flash_actor(7);
+    assert!(game.actor_is_flashing(7));
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    assert!(!game.actor_is_flashing(7), "过了闪红时间还是红的");
+}

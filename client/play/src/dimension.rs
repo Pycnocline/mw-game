@@ -60,6 +60,7 @@ impl DimensionInstance {
     /// 按已解析的注册表、区块来源与玩法包配置造一个全新实例。
     ///
     /// 单机读档、远程联机和额外维度共用这一入口；`saving` 为 `None` 时不读存档。
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn open(
         registry: &Arc<Registry>,
         seed: i64,
