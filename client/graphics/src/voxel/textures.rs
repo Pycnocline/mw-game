@@ -1,4 +1,5 @@
-//! Block texture array: one square RGBA layer per tile id, with mip levels.
+//! Block texture arrays: one square RGBA layer per tile id, with mip levels.
+use super::layers::{pages, PAGES};
 use super::surface::Surface;
 use wgpu::*;
 
@@ -68,62 +69,81 @@ pub fn downsample(src: &[u8], size: u32) -> Vec<u8> {
         .collect()
 }
 
+/// The colour pages and their sampler.
 pub struct TileArray {
-    pub view: TextureView,
+    pub views: [TextureView; PAGES],
     pub sampler: Sampler,
 }
 
+/// One page of `layers` square layers with all mip levels. An unused page is a single texel,
+/// because the shaders bind both.
+pub(super) fn page(device: &Device, label: &str, size: u32, layers: usize) -> Texture {
+    let size = if layers == 0 { 1 } else { size };
+    device.create_texture(&TextureDescriptor {
+        label: Some(label),
+        size: Extent3d {
+            width: size,
+            height: size,
+            depth_or_array_layers: layers.max(1) as u32,
+        },
+        mip_level_count: size.ilog2() + 1,
+        sample_count: 1,
+        dimension: TextureDimension::D2,
+        format: TextureFormat::Rgba8Unorm,
+        usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
+        view_formats: &[],
+    })
+}
+
+pub(super) fn array_view(texture: &Texture) -> TextureView {
+    texture.create_view(&TextureViewDescriptor {
+        dimension: Some(TextureViewDimension::D2Array),
+        ..Default::default()
+    })
+}
+
 impl TileArray {
-    pub fn new(device: &Device, queue: &Queue, set: &TileSet) -> Self {
+    /// `per_page` is how many layers one texture array holds on this device.
+    pub fn new(device: &Device, queue: &Queue, set: &TileSet, per_page: usize) -> Self {
         assert!(
             set.is_valid(),
             "tile set layers must be square RGBA of equal size"
         );
-        let mips = 32 - set.size.leading_zeros();
-        let texture = device.create_texture(&TextureDescriptor {
-            label: Some("tiles"),
-            size: Extent3d {
-                width: set.size,
-                height: set.size,
-                depth_or_array_layers: set.layers.len() as u32,
-            },
-            mip_level_count: mips,
-            sample_count: 1,
-            dimension: TextureDimension::D2,
-            format: TextureFormat::Rgba8Unorm,
-            usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
-            view_formats: &[],
-        });
-        for (layer, pixels) in set.layers.iter().enumerate() {
-            let (mut data, mut size) = (pixels.clone(), set.size);
-            for level in 0..mips {
-                queue.write_texture(
-                    TexelCopyTextureInfo {
-                        texture: &texture,
-                        mip_level: level,
-                        origin: Origin3d {
-                            x: 0,
-                            y: 0,
-                            z: layer as u32,
+        let mips = set.size.ilog2() + 1;
+        let views = pages(&set.layers, per_page).map(|layers| {
+            let texture = page(device, "tiles", set.size, layers.len());
+            for (layer, pixels) in layers.iter().enumerate() {
+                let (mut data, mut size) = (pixels.clone(), set.size);
+                for level in 0..mips {
+                    queue.write_texture(
+                        TexelCopyTextureInfo {
+                            texture: &texture,
+                            mip_level: level,
+                            origin: Origin3d {
+                                x: 0,
+                                y: 0,
+                                z: layer as u32,
+                            },
+                            aspect: TextureAspect::All,
                         },
-                        aspect: TextureAspect::All,
-                    },
-                    &data,
-                    TexelCopyBufferLayout {
-                        offset: 0,
-                        bytes_per_row: Some(size * 4),
-                        rows_per_image: Some(size),
-                    },
-                    Extent3d {
-                        width: size,
-                        height: size,
-                        depth_or_array_layers: 1,
-                    },
-                );
-                data = downsample(&data, size);
-                size = (size / 2).max(1);
+                        &data,
+                        TexelCopyBufferLayout {
+                            offset: 0,
+                            bytes_per_row: Some(size * 4),
+                            rows_per_image: Some(size),
+                        },
+                        Extent3d {
+                            width: size,
+                            height: size,
+                            depth_or_array_layers: 1,
+                        },
+                    );
+                    data = downsample(&data, size);
+                    size = (size / 2).max(1);
+                }
             }
-        }
+            array_view(&texture)
+        });
         let sampler = device.create_sampler(&SamplerDescriptor {
             mag_filter: FilterMode::Nearest,
             min_filter: FilterMode::Nearest,
@@ -132,13 +152,7 @@ impl TileArray {
             address_mode_v: AddressMode::Repeat,
             ..Default::default()
         });
-        Self {
-            view: texture.create_view(&TextureViewDescriptor {
-                dimension: Some(TextureViewDimension::D2Array),
-                ..Default::default()
-            }),
-            sampler,
-        }
+        Self { views, sampler }
     }
 }
 

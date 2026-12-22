@@ -2,6 +2,30 @@
 // 只改颜色和法线，不改深度，方块的轮廓仍是平的。
 @group(1) @binding(2) var surfaces: texture_2d_array<f32>; // 粗糙度、金属、发光（开方）、高度，高度 0 表示没有材质图
 @group(1) @binding(3) var details: texture_2d_array<f32>;  // 法线 xy、透光（高 4 位）、渗水（1 位）和像素级别（低 3 位）、缝隙遮蔽
+// 第二页，见 surface.wgsl 的 tile_color。
+@group(1) @binding(5) var surfaces_more: texture_2d_array<f32>;
+@group(1) @binding(6) var details_more: texture_2d_array<f32>;
+
+fn tile_grad(uv: vec2<f32>, tile: u32, x: vec2<f32>, y: vec2<f32>) -> vec4<f32> {
+    if tile >= PAGE { return textureSampleGrad(tiles_more, tile_sampler, uv, tile - PAGE, x, y); }
+    return textureSampleGrad(tiles, tile_sampler, uv, tile, x, y);
+}
+fn surface_grad(uv: vec2<f32>, tile: u32, x: vec2<f32>, y: vec2<f32>) -> vec4<f32> {
+    if tile >= PAGE { return textureSampleGrad(surfaces_more, tile_sampler, uv, tile - PAGE, x, y); }
+    return textureSampleGrad(surfaces, tile_sampler, uv, tile, x, y);
+}
+fn detail_grad(uv: vec2<f32>, tile: u32, x: vec2<f32>, y: vec2<f32>) -> vec4<f32> {
+    if tile >= PAGE { return textureSampleGrad(details_more, tile_sampler, uv, tile - PAGE, x, y); }
+    return textureSampleGrad(details, tile_sampler, uv, tile, x, y);
+}
+fn surface_load(p: vec2<i32>, tile: u32, level: i32) -> vec4<f32> {
+    if tile >= PAGE { return textureLoad(surfaces_more, p, tile - PAGE, level); }
+    return textureLoad(surfaces, p, tile, level);
+}
+fn detail_load(p: vec2<i32>, tile: u32, level: i32) -> vec4<f32> {
+    if tile >= PAGE { return textureLoad(details_more, p, tile - PAGE, level); }
+    return textureLoad(details, p, tile, level);
+}
 
 const RELIEF_DEPTH = 0.14;   // 高度 0 到 1 对应的格数
 const RELIEF_NEAR = 14.;      // 从这么远开始变浅
@@ -36,12 +60,12 @@ fn soaks_up(packed: f32) -> bool { return (u32(packed * 255. + 0.5) & 8u) != 0u;
 
 // 小贴图放大后，画上去的一个像素是一块相同的像素。在缩小后的那一级走，一步正好一块。
 fn drawn_level(tile: u32) -> i32 {
-    return i32(u32(textureLoad(details, vec2(0), tile, 0).z * 255. + 0.5) & 7u);
+    return i32(u32(detail_load(vec2(0), tile, 0).z * 255. + 0.5) & 7u);
 }
 
 fn hollow(cell: vec2<i32>, tile: u32, side: i32, level: i32) -> f32 {
     let p = ((cell % side) + side) % side;
-    let h = textureLoad(surfaces, p, tile, level).a;
+    let h = surface_load(p, tile, level).a;
     return sunken(h);
 }
 
@@ -49,7 +73,7 @@ fn hollow(cell: vec2<i32>, tile: u32, side: i32, level: i32) -> f32 {
 fn sunken(h: f32) -> f32 { return select((1. - h) * RELIEF_DEPTH, 0., h == 0.); }
 
 // 这张贴图有没有材质图。没有时整张的高度都是 0，看一个像素就够。
-fn mapped(tile: u32) -> bool { return textureLoad(surfaces, vec2(0), tile, 0).a > 0.; }
+fn mapped(tile: u32) -> bool { return surface_load(vec2(0), tile, 0).a > 0.; }
 
 struct Relief {
     uv: vec2<f32>,

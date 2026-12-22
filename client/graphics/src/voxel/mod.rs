@@ -166,17 +166,18 @@ impl VoxelRenderer {
         tiles: &TileSet,
         pack: &ShaderPack,
     ) -> Result<Self, String> {
-        let limit = device.limits().max_texture_array_layers as usize;
+        let per_page = (device.limits().max_texture_array_layers as usize).min(layers::PAGE);
+        let limit = per_page * layers::PAGES;
         let layers = layers::dedupe(tiles, limit);
         if layers.dropped > 0 {
             eprintln!(
-                "贴图超过显卡纹理数组的 {limit} 层上限：{} 张不同的图画成缺失贴图",
+                "贴图超过显卡能装的 {limit} 层：{} 张不同的图画成缺失贴图",
                 layers.dropped
             );
         }
         let tiles = &layers.set;
         let indices = quads::index_buffer(device);
-        let built = match pipelines::build(device, queue, output, tiles, pack) {
+        let built = match pipelines::build(device, queue, output, (tiles, per_page), pack) {
             Err(e)
                 if pack.tier != pack::Tier::Baseline
                     || pack.origin != ShaderPack::builtin().origin =>
@@ -184,7 +185,7 @@ impl VoxelRenderer {
                 eprintln!("着色器包 {} 不可用，改用内置基础档：{e}", pack.origin);
                 let builtin = ShaderPack::builtin();
                 (
-                    pipelines::build(device, queue, output, tiles, &builtin)?,
+                    pipelines::build(device, queue, output, (tiles, per_page), &builtin)?,
                     builtin,
                 )
             }
@@ -193,7 +194,7 @@ impl VoxelRenderer {
         let (b, used) = built;
         let origin_usage = BufferUsages::STORAGE | BufferUsages::COPY_DST;
         let mut made = Self {
-            surfaces: surface_array::Surfaces::new(tiles, b.tiles),
+            surfaces: surface_array::Surfaces::new(tiles, b.tiles, per_page),
             layouts: b.layouts,
             pipelines: b.pipelines,
             wide: None,
@@ -215,7 +216,7 @@ impl VoxelRenderer {
             dynamic_origin_group: b.dynamic_origin_group,
             dynamic: DynamicRing::new(device),
             parts: parts::Parts::new(device),
-            layers: layers.table,
+            layers: layers.table.paged(per_page),
             groups: b.groups,
             shadow: b.shadow,
             shadow_on: false,

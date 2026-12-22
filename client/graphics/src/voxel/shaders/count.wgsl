@@ -5,7 +5,7 @@
 override holes: bool = false;
 
 @fragment fn count_fs(i: VARYING) -> @location(0) vec4<f32> {
-    let a = textureSampleBias(tiles, tile_sampler, i.uv, i.tile, g.range.w).a;
+    let a = tile_color(i.uv, i.tile).a;
     if (a < 0.5) != holes { discard; }
     return vec4(1.);
 }

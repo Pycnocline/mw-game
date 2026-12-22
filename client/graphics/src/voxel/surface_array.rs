@@ -1,7 +1,8 @@
-//! 材质图在显存里的两张纹理数组，层号与颜色数组相同，只有最高档建。
+//! 材质图在显存里的纹理数组，分页和层号与颜色数组相同，只有最高档建。
+use super::layers::{pages, PAGES};
 use super::pack::ShaderPack;
 use super::surface::{mips, Surface, SurfaceMips};
-use super::textures::{TileArray, TileSet};
+use super::textures::{array_view, page, TileArray, TileSet};
 use wgpu::*;
 
 /// 一次算好并上传多少层。
@@ -10,6 +11,7 @@ const BATCH: usize = 128;
 /// 建数组要用的数据：有材质图的层还记着颜色图的透明度，其余只有几个数。
 struct SurfaceStore {
     size: u32,
+    per_page: usize,
     layers: Vec<(Surface, Vec<u8>)>,
 }
 
@@ -21,9 +23,9 @@ pub(super) struct Surfaces {
 }
 
 impl Surfaces {
-    pub fn new(set: &TileSet, tiles: TileArray) -> Self {
+    pub fn new(set: &TileSet, tiles: TileArray, per_page: usize) -> Self {
         Self {
-            store: SurfaceStore::new(set),
+            store: SurfaceStore::new(set, per_page),
             tiles,
             group: None,
         }
@@ -39,8 +41,8 @@ impl Surfaces {
         if self.group.is_some() {
             return Ok(());
         }
-        // 先确认两张纹理都建成了，再花时间算像素。
-        let textures = guarded(device, || [(); 2].map(|()| self.store.texture(device)))?;
+        // 先确认纹理都建成了，再花时间算像素。
+        let textures = guarded(device, || [(); 2].map(|()| self.store.textures(device)))?;
         let store = &self.store;
         let made = guarded(device, || {
             store.bind(device, queue, layout, &self.tiles, textures)
@@ -83,9 +85,13 @@ impl super::VoxelRenderer {
     }
 }
 
-/// 绑定布局：颜色数组、采样器、材质数组、细节数组。
-pub(super) fn layout(device: &Device) -> BindGroupLayout {
-    let array = |binding| BindGroupLayoutEntry {
+/// 每种数组两页的绑定号。
+const COLOR: [u32; PAGES] = [0, 4];
+const MATERIAL: [u32; PAGES] = [2, 5];
+const DETAIL: [u32; PAGES] = [3, 6];
+
+fn array_entry(binding: u32) -> BindGroupLayoutEntry {
+    BindGroupLayoutEntry {
         binding,
         visibility: ShaderStages::FRAGMENT,
         ty: BindingType::Texture {
@@ -94,21 +100,52 @@ pub(super) fn layout(device: &Device) -> BindGroupLayout {
             multisampled: false,
         },
         count: None,
-    };
-    let sampler = BindGroupLayoutEntry {
+    }
+}
+
+/// 只有颜色时的绑定布局：两页颜色和采样器。
+pub(super) fn tile_entries() -> Vec<BindGroupLayoutEntry> {
+    let mut entries = COLOR.map(array_entry).to_vec();
+    entries.push(BindGroupLayoutEntry {
         binding: 1,
         visibility: ShaderStages::FRAGMENT,
         ty: BindingType::Sampler(SamplerBindingType::Filtering),
         count: None,
-    };
+    });
+    entries
+}
+
+/// 最高档的绑定布局：再加两页材质和两页细节。
+pub(super) fn layout(device: &Device) -> BindGroupLayout {
+    let mut entries = tile_entries();
+    entries.extend(MATERIAL.into_iter().chain(DETAIL).map(array_entry));
     device.create_bind_group_layout(&BindGroupLayoutDescriptor {
         label: Some("tiles with surfaces"),
-        entries: &[array(0), sampler, array(2), array(3)],
+        entries: &entries,
     })
 }
 
+fn bound(bindings: [u32; PAGES], views: &[TextureView; PAGES]) -> [BindGroupEntry<'_>; PAGES] {
+    [0, 1].map(|k| BindGroupEntry {
+        binding: bindings[k],
+        resource: BindingResource::TextureView(&views[k]),
+    })
+}
+
+impl TileArray {
+    /// 对应 [`tile_entries`]。
+    pub(super) fn entries(&self) -> Vec<BindGroupEntry<'_>> {
+        let mut entries = bound(COLOR, &self.views).to_vec();
+        entries.push(BindGroupEntry {
+            binding: 1,
+            resource: BindingResource::Sampler(&self.sampler),
+        });
+        entries
+    }
+}
+
 impl SurfaceStore {
-    fn new(set: &TileSet) -> Self {
+    fn new(set: &TileSet, per_page: usize) -> Self {
         let plain = Surface::default();
         let layers = set
             .layers
@@ -126,6 +163,7 @@ impl SurfaceStore {
             .collect();
         Self {
             size: set.size,
+            per_page,
             layers,
         }
     }
@@ -137,39 +175,27 @@ impl SurfaceStore {
         queue: &Queue,
         layout: &BindGroupLayout,
         tiles: &TileArray,
-        [material, detail]: [Texture; 2],
+        [material, detail]: [[Texture; PAGES]; 2],
     ) -> BindGroup {
-        for (k, batch) in self.layers.chunks(BATCH).enumerate() {
-            for (i, made) in self.compute(batch).into_iter().enumerate() {
-                let layer = (k * BATCH + i) as u32;
-                self.upload(queue, &material, layer, &made.material);
-                self.upload(queue, &detail, layer, &made.detail);
+        for (n, layers) in pages(&self.layers, self.per_page).into_iter().enumerate() {
+            for (k, batch) in layers.chunks(BATCH).enumerate() {
+                for (i, made) in self.compute(batch).into_iter().enumerate() {
+                    let layer = (k * BATCH + i) as u32;
+                    self.upload(queue, &material[n], layer, &made.material);
+                    self.upload(queue, &detail[n], layer, &made.detail);
+                }
+                // 每批提交一次，中转内存不会攒到整个包那么大。
+                queue.submit([]);
             }
-            // 每批提交一次，中转内存不会攒到整个包那么大。
-            queue.submit([]);
         }
-        let [material, detail] = [material, detail].map(|t| {
-            t.create_view(&TextureViewDescriptor {
-                dimension: Some(TextureViewDimension::D2Array),
-                ..Default::default()
-            })
-        });
-        let texture = |binding, view| BindGroupEntry {
-            binding,
-            resource: BindingResource::TextureView(view),
-        };
+        let [material, detail] = [material, detail].map(|pages| pages.each_ref().map(array_view));
+        let mut entries = tiles.entries();
+        entries.extend(bound(MATERIAL, &material));
+        entries.extend(bound(DETAIL, &detail));
         device.create_bind_group(&BindGroupDescriptor {
             label: Some("tiles with surfaces"),
             layout,
-            entries: &[
-                texture(0, &tiles.view),
-                BindGroupEntry {
-                    binding: 1,
-                    resource: BindingResource::Sampler(&tiles.sampler),
-                },
-                texture(2, &material),
-                texture(3, &detail),
-            ],
+            entries: &entries,
         })
     }
 
@@ -194,21 +220,8 @@ impl SurfaceStore {
         })
     }
 
-    fn texture(&self, device: &Device) -> Texture {
-        device.create_texture(&TextureDescriptor {
-            label: Some("surfaces"),
-            size: Extent3d {
-                width: self.size,
-                height: self.size,
-                depth_or_array_layers: self.layers.len() as u32,
-            },
-            mip_level_count: self.size.ilog2() + 1,
-            sample_count: 1,
-            dimension: TextureDimension::D2,
-            format: TextureFormat::Rgba8Unorm,
-            usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
-            view_formats: &[],
-        })
+    fn textures(&self, device: &Device) -> [Texture; PAGES] {
+        pages(&self.layers, self.per_page).map(|p| page(device, "surfaces", self.size, p.len()))
     }
 
     fn upload(&self, queue: &Queue, texture: &Texture, layer: u32, levels: &[Vec<u8>]) {

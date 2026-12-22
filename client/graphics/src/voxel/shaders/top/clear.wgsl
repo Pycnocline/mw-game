@@ -16,7 +16,7 @@ struct Clear {
 }
 
 fn clear_block(i: Clear) -> vec4<f32> {
-    let tex = textureSampleBias(tiles, tile_sampler, i.uv, i.tile, g.range.w);
+    let tex = tile_color(i.uv, i.tile);
     let to = i.world - g.eye_time.xyz;
     let glows = (i.flags & EMISSIVE) != 0u;
     let light = received(i.world, i.normal, vec4(i.light.xy, 0., 0.), i.light.z);

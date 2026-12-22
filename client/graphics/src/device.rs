@@ -79,7 +79,7 @@ impl Screen {
             .into_iter()
             .find_map(|adapter| {
                 // 方块贴图一块一层放进纹理数组，默认的 256 层不够用，按显卡能给的来要，
-                // 上限 2048；再多的贴图要分页（见 voxel::textures）。
+                // 一页最多 2048 层；再多的贴图放第二页（见 voxel::layers::PAGES）。
                 let desc = DeviceDescriptor {
                     required_features: adapter.features() & OPTIONAL_FEATURES.union(UPSCALE),
                     required_limits: Limits {

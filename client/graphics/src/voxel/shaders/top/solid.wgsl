@@ -106,10 +106,10 @@ fn solid_layers(i: Solid) -> Layers {
         steep = smoothstep(0.006, 0.022, hit.rise);
         sun = mix(1., relief_sun(hit, to_tile(f, g.sun.xyz), i.tile, shrink), smoothstep(0.004, 0.02, deep));
     }
-    let tex = textureSampleGrad(tiles, tile_sampler, uv, i.tile, ux * exp2(g.range.w), uy * exp2(g.range.w));
+    let tex = tile_grad(uv, i.tile, ux * exp2(g.range.w), uy * exp2(g.range.w));
     if tex.a < 0.5 { discard; }
-    let skin = textureSampleGrad(surfaces, tile_sampler, uv, i.tile, ux, uy);
-    let fine = textureSampleGrad(details, tile_sampler, uv, i.tile, ux, uy);
+    let skin = surface_grad(uv, i.tile, ux, uy);
+    let fine = detail_grad(uv, i.tile, ux, uy);
 
     var n = i.normal;
     var flat_n = n;
@@ -282,5 +282,5 @@ struct Plant {
 }
 
 @fragment fn plant_shadow_fs(i: Plant) {
-    if textureSampleLevel(tiles, tile_sampler, i.uv, i.tile, 0.).a < 0.5 { discard; }
+    if tile_alpha(i.uv, i.tile) < 0.5 { discard; }
 }

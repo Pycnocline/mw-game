@@ -4,6 +4,7 @@ use super::heavens::{self, Heavens};
 use super::pack::ShaderPack;
 use super::pipeline_set::{Layouts, PipelineSet};
 use super::shadow::{self, Shadow};
+use super::surface_array;
 use super::textures::{TileArray, TileSet};
 use super::{Globals, INITIAL_DRAWN_CAP, ORIGIN_BYTES};
 use crate::pipeline::Output;
@@ -29,7 +30,7 @@ pub(super) fn build(
     device: &Device,
     queue: &Queue,
     output: Output,
-    tiles: &TileSet,
+    (tiles, per_page): (&TileSet, usize),
     pack: &ShaderPack,
 ) -> Result<Built, String> {
     let validation = device.push_error_scope(ErrorFilter::Validation);
@@ -53,24 +54,7 @@ pub(super) fn build(
     let mut first = vec![uniform(0, false, both), uniform(1, false, both)];
     first.extend(heavens::layout_entries());
     let globals_layout = layout_of(&first);
-    let tiles_layout = layout_of(&[
-        BindGroupLayoutEntry {
-            binding: 0,
-            visibility: ShaderStages::FRAGMENT,
-            ty: BindingType::Texture {
-                sample_type: TextureSampleType::Float { filterable: true },
-                view_dimension: TextureViewDimension::D2Array,
-                multisampled: false,
-            },
-            count: None,
-        },
-        BindGroupLayoutEntry {
-            binding: 1,
-            visibility: ShaderStages::FRAGMENT,
-            ty: BindingType::Sampler(SamplerBindingType::Filtering),
-            count: None,
-        },
-    ]);
+    let tiles_layout = layout_of(&surface_array::tile_entries());
     let origin_layout = origin_layout(device);
     let globals = device.create_buffer(&BufferDescriptor {
         label: Some("voxel globals"),
@@ -101,7 +85,7 @@ pub(super) fn build(
     let origin_group =
         |origins| super::gpu_buf::origin_bind_group(device, &origin_layout, origins, &rest);
     let dynamic_origin_group = origin_group(&dynamic_origin);
-    let array = TileArray::new(device, queue, tiles);
+    let array = TileArray::new(device, queue, tiles, per_page);
     let heavens = Heavens::new(device);
     let mut first = vec![
         BindGroupEntry {
@@ -123,16 +107,7 @@ pub(super) fn build(
         device.create_bind_group(&BindGroupDescriptor {
             label: None,
             layout: &tiles_layout,
-            entries: &[
-                BindGroupEntry {
-                    binding: 0,
-                    resource: BindingResource::TextureView(&array.view),
-                },
-                BindGroupEntry {
-                    binding: 1,
-                    resource: BindingResource::Sampler(&array.sampler),
-                },
-            ],
+            entries: &array.entries(),
         }),
         origin_group(&origins),
     ];

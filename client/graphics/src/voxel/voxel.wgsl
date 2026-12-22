@@ -14,6 +14,14 @@ struct Globals {
 @group(0) @binding(0) var<uniform> g: Globals;
 @group(1) @binding(0) var tiles: texture_2d_array<f32>;
 @group(1) @binding(1) var tile_sampler: sampler;
+@group(1) @binding(4) var tiles_more: texture_2d_array<f32>;
+
+// 层号到 2048 换到第二页。层号整个三角形都一样，分支里取样的导数仍然对。
+const PAGE: u32 = 2048u;
+fn tile_color(uv: vec2<f32>, tile: u32) -> vec4<f32> {
+    if tile >= PAGE { return textureSampleBias(tiles_more, tile_sampler, uv, tile - PAGE, g.range.w); }
+    return textureSampleBias(tiles, tile_sampler, uv, tile, g.range.w);
+}
 // One chunk origin per draw, indexed by the draw's first instance.
 @group(2) @binding(0) var<storage, read> origins: array<vec4<f32>>;
 // Where the grid these chunks belong to sits in the world, this frame and the
@@ -149,13 +157,13 @@ fn shade(i: Out, tex: vec4<f32>) -> vec3<f32> {
 }
 
 @fragment fn opaque(i: Out) -> @location(0) vec4<f32> {
-    let tex = textureSampleBias(tiles, tile_sampler, i.uv, i.tile, g.range.w);
+    let tex = tile_color(i.uv, i.tile);
     if tex.a < 0.5 { discard; }
     return encode(shade(i, tex));
 }
 
 @fragment fn translucent(i: Out) -> @location(0) vec4<f32> {
-    let tex = textureSampleBias(tiles, tile_sampler, i.uv, i.tile, g.range.w);
+    let tex = tile_color(i.uv, i.tile);
     let f = smoothstep(g.range.x, g.range.y, i.dist);
     let c = encode(shade(i, vec4(tex.rgb * i.water, tex.a)));
     return vec4(c.rgb, tex.a * (1. - f * 0.6));

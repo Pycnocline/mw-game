@@ -1,12 +1,24 @@
 //! 贴图槽位到纹理数组层的映射：图像和材质都相同的槽位共用一层。
 //!
-//! 网格里带的是槽位号，上传顶点时按表换成层号。层数超过显卡上限时，多出来的图像
+//! 网格里带的是槽位号，上传顶点时按表换成层号。一个纹理数组装不下时接着放第二页，层号从
+//! [`PAGE`] 起算，着色器按层号选页。两页都满时，多出来的图像
 //! 画成缺失贴图（第 0 层），让玩家仍能进世界。
 
 use super::surface::Surface;
 use super::textures::TileSet;
 use mw_scene::voxel::vertex::{ChunkVertex, VERTEX_BYTES};
 use std::collections::HashMap;
+
+/// 第二页的第一个层号，也是一页最多的层数，与着色器里的 `PAGE` 相同。
+pub const PAGE: usize = 2048;
+/// 每种贴图有几页。
+pub const PAGES: usize = 2;
+
+/// 按页切开；`per_page` 是显卡一个纹理数组能装的层数。
+pub(super) fn pages<T>(layers: &[T], per_page: usize) -> [&[T]; PAGES] {
+    let (first, second) = layers.split_at(per_page.min(layers.len()));
+    [first, second]
+}
 
 /// 一套贴图去重后的结果。
 pub struct Layers {
@@ -26,6 +38,16 @@ impl LayerTable {
     /// 槽位对应的层；表外的槽位显示缺失贴图。
     pub fn layer(&self, slot: u16) -> u16 {
         self.0.get(usize::from(slot)).copied().unwrap_or(0)
+    }
+
+    /// 第 `per_page` 层起挪到第二页的层号上。
+    pub fn paged(mut self, per_page: usize) -> Self {
+        for layer in &mut self.0 {
+            if usize::from(*layer) >= per_page {
+                *layer = (usize::from(*layer) - per_page + PAGE) as u16;
+            }
+        }
+        self
     }
 
     /// 按上传字节布局打包顶点，贴图字段换成层号。

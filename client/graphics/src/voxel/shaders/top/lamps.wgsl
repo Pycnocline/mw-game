@@ -125,5 +125,5 @@ struct LampCaster {
 
 @fragment fn lamp_shadow_fs(i: LampCaster) {
     let a = abs(i.apart);
-    if max(a.x, max(a.y, a.z)) < 0.499 || textureSampleLevel(tiles, tile_sampler, i.uv, i.tile, 0.).a < 0.5 { discard; }
+    if max(a.x, max(a.y, a.z)) < 0.499 || tile_alpha(i.uv, i.tile) < 0.5 { discard; }
 }
