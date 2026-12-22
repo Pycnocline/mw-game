@@ -9,7 +9,8 @@ use crate::{
 };
 use mw_world::BlockId;
 use mw_worldgen::terrain::HeightSource;
-use mw_worldgen::{access::SIZE, ChunkAccess, GenCtx, Palette, Stage};
+use mw_worldgen::versioning::DEFAULT_PRESET;
+use mw_worldgen::{access::SIZE, ChunkAccess, GenCtx, Palette, Stage, WorldGen};
 
 /// 宝箱方块名。挖不动，打开后变成普通箱子。
 pub const CHEST_BLOCK: &str = "base:ruin_sealed_chest";
@@ -212,4 +213,14 @@ fn layer_loot(r: &dyn Rolls, [x, y, z]: [i64; 3], layer: u8) -> Vec<LootStack> {
             })
         })
         .collect()
+}
+
+/// 给默认预设的生成器接上地下遗迹；其他预设原样返回。单机和服务端共用。
+pub fn dress_home(mut gen: WorldGen, preset: &str) -> WorldGen {
+    if preset == DEFAULT_PRESET {
+        if let Some(stage) = HomeRuinStage::from_palette(&gen.palette) {
+            gen.insert_after("trees", Box::new(stage));
+        }
+    }
+    gen
 }

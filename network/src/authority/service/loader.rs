@@ -78,7 +78,10 @@ impl Loader {
         catalog
             .register(1, move |seed, preset| {
                 match preset {
-                    DEFAULT_PRESET => Ok(restore_world(seed, palette.clone(), overrides.clone())),
+                    DEFAULT_PRESET => Ok(mw_ruins::dress_home(
+                        restore_world(seed, palette.clone(), overrides.clone()),
+                        preset,
+                    )),
                     // 展示世界等单机存档钉选的超平坦预设，服务端同样能续生成。
                     mw_worldgen::FLAT_PRESET => {
                         Ok(mw_worldgen::WorldGen::flat(seed, palette.clone()))

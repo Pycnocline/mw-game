@@ -1,21 +1,9 @@
-//! 地下遗迹在单机宿主里的接线：普通世界加生成阶段，开宝箱时装入内容并换成普通箱子。
+//! 地下遗迹在单机宿主里的接线：开宝箱时装入内容并换成普通箱子。
 
 use crate::game::VoxelGame;
-use mw_ruins::{home_chest_loot, HomeRuinStage, CHEST_BLOCK};
+use mw_ruins::{home_chest_loot, CHEST_BLOCK};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry};
 use mw_worldgen::terrain::LayeredTerrain;
-use mw_worldgen::versioning::DEFAULT_PRESET;
-use mw_worldgen::WorldGen;
-
-/// 给默认预设的生成器接上遗迹；其他预设原样返回。
-pub(crate) fn dress(mut gen: WorldGen, preset: &str) -> WorldGen {
-    if preset == DEFAULT_PRESET {
-        if let Some(stage) = HomeRuinStage::from_palette(&gen.palette) {
-            gen.insert_after("trees", Box::new(stage));
-        }
-    }
-    gen
-}
 
 impl VoxelGame {
     /// 右键点的是遗迹宝箱时，原地换成装好东西的普通箱子。返回是否换了；之后照常开箱子窗口。

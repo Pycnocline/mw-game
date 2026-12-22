@@ -49,6 +49,7 @@ mw-session = { path = "../crates/mw-session" }
 mw-journal = { path = "../crates/mw-journal" }
 mw-wire = { path = "../crates/mw-wire" }
 mw-worldgen = { path = "../crates/mw-worldgen" }
+mw-ruins = { path = "../crates/mw-ruins" }
 mw-world = { path = "../crates/mw-world" }
 mw-save = { path = "../crates/mw-save" }
 mw-runtime = { path = "../crates/mw-runtime" }

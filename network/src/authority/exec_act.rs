@@ -240,6 +240,9 @@ fn check_and_commit(
         if let Some(key) = super::factory::card::check(&views, player, pos, expect_rev)? {
             return st.apply_card(who, pos, key);
         }
+        if let Some(done) = super::fishing::hook(st, &views, player, pos, expect_rev)? {
+            return done.finish(st, who, cmd);
+        }
         let now_ms = st.world.now_ms();
         if let Some(p) = super::farm::plan::plan_use(st, &views, player, pos, expect_rev, now_ms)? {
             return super::exec_act_commit::commit(st, who, cmd, p);

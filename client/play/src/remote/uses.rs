@@ -32,6 +32,11 @@ impl VoxelGame {
             RemoteCmd::Door {
                 lower: [lower.x, lower.y, lower.z],
             }
+        } else if self.registry.lookup(mw_ruins::CHEST_BLOCK) == Some(id) {
+            // 第一次右键撬开封存的遗迹宝箱，之后它就是普通箱子。
+            RemoteCmd::ToolUse {
+                pos: [at.x, at.y, at.z],
+            }
         } else if self.registry.lookup(mw_sandbox::bed::BED_BLOCK) == Some(id) {
             RemoteCmd::Sleep {
                 bed: [at.x, at.y, at.z],

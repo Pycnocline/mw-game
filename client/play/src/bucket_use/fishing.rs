@@ -6,55 +6,33 @@
 use crate::bucket_use::first_fluid;
 use crate::game::VoxelGame;
 use crate::output::FrameOutput;
+use crate::remote::RemoteCmd;
 use crate::survival::Survival;
 use mw_items::ItemStack;
 use mw_player::FrameInput;
+use mw_sandbox::fishing::{Line, CATCH_ITEM, ROD_ITEM};
 use mw_world::{BlockPos, BlockRegistry};
-use mw_worldgen::hash::{below, hash3};
+use mw_worldgen::hash::hash3;
 
-/// 鱼竿与渔获的物品标识，写在 items.json。
-pub const ROD_ITEM: &str = "fishing_rod";
-const CATCH_ITEM: &str = "raw_fish";
-
-/// 咬钩前至少与最多再等的毫秒数。
-const WAIT_MIN_MS: u64 = 5_000;
-const WAIT_SPREAD_MS: u64 = 10_000;
-/// 咬钩后可提竿的时间。
-const BITE_MS: u64 = 2_000;
 /// 离抛竿处超过这么多格，线就断了。
 const LINE_REACH: f32 = 8.0;
 
-/// 抛出去还没收回的一竿。
+/// 单机里抛出去还没收回的一竿。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Cast {
     water: BlockPos,
-    bite_at_ms: u64,
+    line: Line,
     told: bool,
 }
 
 impl Cast {
     fn new(seed: i64, water: BlockPos, now_ms: u64) -> Self {
-        let h = hash3(
-            seed,
-            0xF15,
-            i64::from(water.x),
-            now_ms as i64,
-            i64::from(water.z),
-        );
+        let roll = hash3(seed, 0xF15, water.x.into(), now_ms as i64, water.z.into());
         Cast {
             water,
-            bite_at_ms: now_ms + WAIT_MIN_MS + below(h, WAIT_SPREAD_MS),
+            line: Line::new(roll, now_ms),
             told: false,
         }
-    }
-
-    fn biting(&self, now_ms: u64) -> bool {
-        (self.bite_at_ms..self.bite_at_ms + BITE_MS).contains(&now_ms)
-    }
-
-    /// 错过了这一口，接着等下一口。
-    fn missed(&self, now_ms: u64) -> bool {
-        now_ms >= self.bite_at_ms + BITE_MS
     }
 }
 
@@ -79,6 +57,18 @@ pub(crate) fn fishing(
         .inv
         .held()
         .is_some_and(|h| survival.items.get(h.item).key == ROD_ITEM);
+    // 联机时一切由服务端判定：对着水右键，把水面坐标发过去。
+    if game.remote_edits.is_some() {
+        if holding && input.use_pressed {
+            let eye = out.camera.eye.to_array();
+            let dir = game.player().look.direction().to_array();
+            if let Some((water, true)) = first_fluid(game, eye, dir) {
+                let pos = [water.x, water.y, water.z];
+                game.push_remote_use(RemoteCmd::ToolUse { pos });
+            }
+        }
+        return;
+    }
     let now = game.dim.simulation.now_ms();
     let feet = game.player().body.pos;
     let cast = game.utility.cast.take().filter(|c| {
@@ -106,16 +96,16 @@ pub(crate) fn fishing(
         return;
     };
     if used {
-        if cast.biting(now) {
+        if cast.line.biting(now) {
             reel_in(game, survival, out);
         } else {
             say(out, "play.fishing.empty");
         }
         return;
     }
-    if cast.missed(now) {
+    if cast.line.missed(now) {
         cast = Cast::new(game.seed(), cast.water, now);
-    } else if cast.biting(now) && !cast.told {
+    } else if cast.line.biting(now) && !cast.told {
         cast.told = true;
         say(out, "play.fishing.bite");
     }
@@ -136,21 +126,4 @@ fn reel_in(game: &mut VoxelGame, survival: &mut Survival<'_>, out: &mut FrameOut
         );
     }
     say(out, "play.fishing.caught");
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_bite_comes_after_a_wait_and_only_lasts_a_moment() {
-        let at = BlockPos::new(3, 60, -4);
-        let c = Cast::new(9, at, 1_000);
-        assert_eq!(c, Cast::new(9, at, 1_000));
-        assert!((6_000..16_000).contains(&c.bite_at_ms));
-        assert!(!c.biting(c.bite_at_ms - 1));
-        assert!(c.biting(c.bite_at_ms));
-        assert!(!c.biting(c.bite_at_ms + BITE_MS));
-        assert!(c.missed(c.bite_at_ms + BITE_MS));
-    }
 }

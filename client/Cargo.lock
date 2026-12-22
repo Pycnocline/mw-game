@@ -2400,6 +2400,7 @@ dependencies = [
  "mw-packs",
  "mw-player-store",
  "mw-rehearsal",
+ "mw-ruins",
  "mw-runtime",
  "mw-sandbox",
  "mw-save",
