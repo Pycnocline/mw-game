@@ -2,6 +2,7 @@
 use super::arena::Slice;
 use super::batch::{build_batch_plan, sort_opaque, sort_translucent, BatchPlan, DrawEntry};
 use super::chunk_table::{ChunkTable, GpuChunk};
+use super::facing::FaceGroups;
 use super::select::{mesh_box, Change, Selection};
 use glam::{Mat4, Vec3};
 use mw_scene::voxel::Frustum;
@@ -55,6 +56,7 @@ impl Rig {
         let chunk = GpuChunk {
             revision: u64::from(n),
             opaque: (kind & 1 != 0).then(|| sample(page, n)),
+            faces: FaceGroups::whole(6),
             translucent: (kind & 2 != 0).then(|| sample(page / 2, n)),
         };
         self.table.insert(key, chunk);

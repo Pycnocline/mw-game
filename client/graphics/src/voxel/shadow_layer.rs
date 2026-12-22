@@ -1,6 +1,7 @@
 //! 一张阴影图的投射体：什么时候重画、画哪些区块。近处和远处各一份，互不影响。
 use super::batch::BatchPlan;
 use super::chunk_table::ChunkTable;
+use super::facing::Facing;
 use super::gpu_buf::GrowBuffer;
 use super::select::{self, NearFar};
 use super::shadow_cache::ShadowCache;
@@ -20,7 +21,7 @@ pub(super) struct ShadowLayer {
     /// 投射阴影的区块由近到远，与它们的批计划；和主画面共用原点缓冲。
     order: NearFar,
     plan: BatchPlan,
-    heads: Vec<u32>,
+    scratch: select::Scratch,
     args: Option<GrowBuffer>,
     limit: usize,
 }
@@ -33,7 +34,7 @@ impl ShadowLayer {
             dirty: false,
             order: NearFar::default(),
             plan: BatchPlan::default(),
-            heads: Vec::new(),
+            scratch: select::Scratch::default(),
             args: mdi.then(|| super::indirect_buffer(device, label, 1024)),
             limit,
         };
@@ -61,7 +62,14 @@ impl ShadowLayer {
         });
         self.order.sort(table, eye, near);
         self.order.truncate(self.limit);
-        select::plan_opaque(table, &self.order, &mut self.heads, &mut self.plan);
+        let facing = Facing::Light(self.cache.sun());
+        select::plan_opaque(
+            table,
+            &self.order,
+            facing,
+            &mut self.scratch,
+            &mut self.plan,
+        );
         if let Some(args) = &mut self.args {
             args.write_bytes(device, queue, bytemuck::cast_slice(&self.plan.cmds));
         }

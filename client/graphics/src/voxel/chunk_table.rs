@@ -3,6 +3,7 @@
 //! 剔除要逐帧走完全部区块，所以原点连续存放。删除时用末尾的区块补空位，
 //! 只有变动过的槽位需要重写显存。两个版本号供上层判断能沿用上一帧的哪些结果。
 use super::arena::Slice;
+use super::facing::FaceGroups;
 use std::collections::HashMap;
 use std::ops::Range;
 
@@ -14,6 +15,8 @@ const MERGE_GAP: usize = 64;
 pub(super) struct GpuChunk {
     pub revision: u64,
     pub opaque: Option<Slice>,
+    /// `opaque` 按面朝向的分组。
+    pub faces: FaceGroups,
     pub translucent: Option<Slice>,
 }
 

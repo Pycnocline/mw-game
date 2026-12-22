@@ -3,7 +3,8 @@ struct Params { view_proj: mat4x4<f32>, size: vec2<f32>, count: u32, levels: u32
 struct Command { index_count: u32, instance_count: u32, first_index: u32, base_vertex: i32, slot: u32 }
 
 @group(0) @binding(0) var<uniform> params: Params;
-@group(0) @binding(1) var<storage, read> commands: array<Command>;
+// 第一遍实际用的命令：实例数是它画没画。
+@group(0) @binding(1) var<storage, read> drawn: array<Command>;
 @group(0) @binding(2) var<storage, read_write> visible: array<u32>;
 @group(0) @binding(3) var<storage, read_write> out: array<Command>;
 @group(0) @binding(4) var<storage, read> origins: array<vec4<f32>>;
@@ -68,11 +69,12 @@ fn test(@builtin(global_invocation_id) id: vec3<u32>) {
     if (i >= params.count) {
         return;
     }
-    var command = commands[i];
+    var command = drawn[i];
     let origin = origins[command.slot].xyz;
     let now = u32(seen(origin - params.overhang, origin + 16.0 + params.overhang));
-    // 第一遍画过的不再画。
-    command.instance_count = now & (1u - visible[command.slot]);
+    // 第一遍画过的不再画。一个区块可能有几条命令，按槽位记的标记会被同区块的其他命令
+    // 先改掉，所以看命令自己画没画。
+    command.instance_count = now & (1u - command.instance_count);
     visible[command.slot] = now;
     out[i] = command;
 }

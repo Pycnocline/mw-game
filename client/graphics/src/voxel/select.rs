@@ -5,6 +5,7 @@
 use super::arena::Slice;
 use super::batch::{BatchPlan, DrawIndexedIndirectArgs, PageRun};
 use super::chunk_table::ChunkTable;
+use super::facing::Facing;
 use glam::{Mat4, Vec3};
 use mw_scene::voxel::Frustum;
 
@@ -66,23 +67,44 @@ fn command(part: &Slice, slot: u32) -> DrawIndexedIndirectArgs {
     }
 }
 
-/// 不透明计划：页号从小到大，页内由近到远。`heads` 是可复用的各页写入位置。
+/// 排不透明计划时复用的缓冲。
+#[derive(Default)]
+pub(super) struct Scratch {
+    /// 由近到远的命令，和它们所在的页。
+    cmds: Vec<(u32, DrawIndexedIndirectArgs)>,
+    /// 各页的写入位置。
+    heads: Vec<u32>,
+}
+
+/// 不透明计划：页号从小到大，页内由近到远。只提交可能朝着 `facing` 的面，
+/// 所以一个区块可能占几条连着的命令，也可能一条都没有。
 pub(super) fn plan_opaque(
     table: &ChunkTable,
     order: &NearFar,
-    heads: &mut Vec<u32>,
+    facing: Facing,
+    scratch: &mut Scratch,
     plan: &mut BatchPlan,
 ) {
     plan.clear();
+    let Scratch { cmds, heads } = scratch;
+    cmds.clear();
     heads.clear();
     for slot in order.slots() {
-        if let Some(part) = &table.chunk(slot).opaque {
+        let chunk = table.chunk(slot);
+        let Some(part) = &chunk.opaque else { continue };
+        let [x, y, z, _] = table.origins()[slot as usize];
+        let origin = Vec3::new(x, y, z);
+        chunk.faces.spans(origin, facing, |first, count| {
             let page = part.page as usize;
             if heads.len() <= page {
                 heads.resize(page + 1, 0);
             }
             heads[page] += 1;
-        }
+            let mut cmd = command(part, slot);
+            cmd.first_index += first;
+            cmd.index_count = count;
+            cmds.push((part.page, cmd));
+        });
     }
     let mut first = 0;
     for (page, head) in heads.iter_mut().enumerate() {
@@ -97,12 +119,10 @@ pub(super) fn plan_opaque(
         first += count;
     }
     plan.cmds.resize(first as usize, Default::default());
-    for slot in order.slots() {
-        if let Some(part) = &table.chunk(slot).opaque {
-            let head = &mut heads[part.page as usize];
-            plan.cmds[*head as usize] = command(part, slot);
-            *head += 1;
-        }
+    for (page, cmd) in cmds.iter() {
+        let head = &mut heads[*page as usize];
+        plan.cmds[*head as usize] = *cmd;
+        *head += 1;
     }
 }
 
@@ -140,7 +160,7 @@ pub(super) struct Selection {
     visible: Vec<u32>,
     next: Vec<u32>,
     order: NearFar,
-    heads: Vec<u32>,
+    scratch: Scratch,
     pub opaque: BatchPlan,
     pub translucent: BatchPlan,
 }
@@ -189,7 +209,13 @@ impl Selection {
         }
         self.planned = Some(table.version());
         self.revision += 1;
-        plan_opaque(table, &self.order, &mut self.heads, &mut self.opaque);
+        plan_opaque(
+            table,
+            &self.order,
+            Facing::Eye(eye),
+            &mut self.scratch,
+            &mut self.opaque,
+        );
         plan_translucent(table, &self.order, &mut self.translucent);
         lap(2);
         Change::Rebuilt

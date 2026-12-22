@@ -1,6 +1,7 @@
 //! Chunk storage inside the renderer: upload by revision, removal, counts.
 use super::arena::{Arena, Slice};
 use super::chunk_table::GpuChunk;
+use super::facing::{self, FaceGroups};
 use super::layers::LayerTable;
 use super::shadow_cache::ShadowCache;
 use super::stats::VoxelStats;
@@ -35,6 +36,21 @@ fn upload_part(
         .then(|| arena.alloc(device, queue, &layers.pack(&part.vertices), &part.indices))
 }
 
+/// 不透明部分先按面朝向排好再上传。
+fn upload_opaque(
+    arena: &mut Arena,
+    device: &Device,
+    queue: &Queue,
+    part: &MeshPart,
+    layers: &LayerTable,
+) -> Option<(Slice, FaceGroups)> {
+    (part.is_valid() && !part.is_empty()).then(|| {
+        let (indices, faces) = facing::arrange(part);
+        let slice = arena.alloc(device, queue, &layers.pack(&part.vertices), &indices);
+        (slice, faces)
+    })
+}
+
 impl VoxelRenderer {
     /// 近处、远处两张阴影图各自判断要不要重画。
     fn shadow_changed(&mut self, change: ChunkChange) {
@@ -54,15 +70,18 @@ impl VoxelRenderer {
                 continue;
             }
             self.free_slices(m.key);
+            let (opaque, faces) = upload_opaque(
+                &mut self.arena,
+                device,
+                &self.queue,
+                &m.opaque,
+                &self.layers,
+            )
+            .unzip();
             let chunk = GpuChunk {
                 revision: m.revision,
-                opaque: upload_part(
-                    &mut self.arena,
-                    device,
-                    &self.queue,
-                    &m.opaque,
-                    &self.layers,
-                ),
+                opaque,
+                faces: faces.unwrap_or_default(),
                 translucent: upload_part(
                     &mut self.translucent_arena,
                     device,

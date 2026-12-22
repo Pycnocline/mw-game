@@ -153,7 +153,7 @@ impl Pipelines {
             &self.test,
             &[
                 (0, b.params.as_entire_binding()),
-                (1, b.commands.as_entire_binding()),
+                (1, b.first.as_entire_binding()),
                 (2, b.visible.as_entire_binding()),
                 (3, b.second.as_entire_binding()),
                 (4, origins.as_entire_binding()),
