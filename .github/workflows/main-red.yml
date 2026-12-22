@@ -2,7 +2,7 @@ name: 主干变红提醒
 # 只在合入主干后跑的检查失败时，开一个 Issue 列出自上次通过以来合入的提交。
 on:
   workflow_run:
-    workflows: [命名与结构, 锁文件检查]
+    workflows: [命名与结构, 锁文件检查, 基本检查]
     types: [completed]
     branches: [main]
 permissions:
