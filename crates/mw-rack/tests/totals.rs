@@ -11,8 +11,8 @@ fn unit(name: &str) -> Slot {
 
 fn server(cpu: Tier, memory: Tier, name: &str) -> Slot {
     Slot::Server {
-        cpu,
-        memory,
+        cpu: Some(cpu),
+        memory: Some(memory),
         software: Some(format!("base:{name}")),
     }
 }
@@ -93,8 +93,8 @@ fn unknown_and_bare_devices() {
     let slots = [
         Slot::Appliance("gone:unit".into()),
         Slot::Server {
-            cpu: Tier::One,
-            memory: Tier::One,
+            cpu: Some(Tier::One),
+            memory: Some(Tier::One),
             software: None,
         },
         server(Tier::One, Tier::One, "gone"),

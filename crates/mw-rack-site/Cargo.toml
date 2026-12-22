@@ -1,0 +1,10 @@
+[package]
+name = "mw-rack-site"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+mw-rack = { path = "../mw-rack" }
+mw-world = { path = "../mw-world" }

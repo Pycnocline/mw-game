@@ -87,10 +87,10 @@ pub enum Slot {
     Appliance(String),
     /// 服务器。
     Server {
-        /// 处理器档位。
-        cpu: Tier,
-        /// 内存档位。
-        memory: Tier,
+        /// 处理器档位；没装处理器时整台不给数字。
+        cpu: Option<Tier>,
+        /// 内存档位；没装内存时整台不给数字。
+        memory: Option<Tier>,
         /// 装的软件标识；没装软件时只耗电。
         software: Option<String>,
     },

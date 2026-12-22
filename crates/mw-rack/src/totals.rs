@@ -53,10 +53,13 @@ fn device(catalog: &Catalog, slot: &Slot) -> (Vec<(Effect, u32)>, u32) {
             memory,
             software,
         } => {
-            let power = CHASSIS_POWER + CPU_POWER[cpu.index()] + MEMORY_POWER[memory.index()];
-            let rows = software.as_deref().and_then(|id| catalog.software(id));
-            let effects = rows.map_or_else(Vec::new, |s| {
-                s.rows
+            let power = CHASSIS_POWER
+                + cpu.map_or(0, |t| CPU_POWER[t.index()])
+                + memory.map_or(0, |t| MEMORY_POWER[t.index()]);
+            let soft = software.as_deref().and_then(|id| catalog.software(id));
+            let effects = match (cpu, memory, soft) {
+                (Some(cpu), Some(memory), Some(s)) => s
+                    .rows
                     .iter()
                     .map(|r| {
                         let tier = match r.source {
@@ -65,8 +68,9 @@ fn device(catalog: &Catalog, slot: &Slot) -> (Vec<(Effect, u32)>, u32) {
                         };
                         (r.effect, r.values[tier.index()])
                     })
-                    .collect()
-            });
+                    .collect(),
+                _ => Vec::new(),
+            };
             (effects, power)
         }
     }

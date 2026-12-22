@@ -58,6 +58,7 @@ python3 -B -m unittest discover -s tools
 | `mw-plant-line` | `mw-machine` |
 | `mw-zone` | 无 |
 | `mw-rack` | 无 |
+| `mw-rack-site` | `mw-rack`、`mw-world` |
 | `mw-oredist` | `mw-worldgen`、`mw-fluidfield` |
 | `mw-machine` | `mw-power`、`mw-world`、`mw-logistics`、`mw-save`、`mw-payload`、`mw-core`、`mw-items`、`mw-sandbox`，仅测试可引用 `mw-industry` |
 | `mw-thermal` | 无，仅测试可引用 `mw-content` |
