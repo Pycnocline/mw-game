@@ -138,3 +138,5 @@ def electric():
 
 
 RIGS = {"plate_bronze": bronze, "plate_iron": iron, "plate_wheel": water_wheel, "plate_steam": steam, "plate_electric": electric}
+BLOCKS = {"press": "plate_bronze", "press_t2": "plate_iron", "press_t3": "plate_steam", "press_t4": "plate_electric"}
+GAPS = {"plate_steam": [(0, 3, 0), (0, 3, 1)], "plate_electric": [(0, 2, 0), (2, 2, 0), (0, 2, 1), (2, 2, 1)]}

@@ -123,3 +123,5 @@ def beacon():
 
 RIGS = {f"voyage_{make.__name__}": make for make in (
     console, hull, nose, tank, pad, drill, mast, strut, cargo_console, rail, pod, beacon)}
+BLOCKS = {name: name for name in RIGS}
+CELLS = None  # the voyage module says which cells its parts take

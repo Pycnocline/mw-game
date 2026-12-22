@@ -125,3 +125,4 @@ def assembler():
 
 
 RIGS = {"steam_generator": steam_generator, "assembler": assembler}
+BLOCKS = {"assembler_t4": "assembler", "steam_engine_t2": "steam_generator"}

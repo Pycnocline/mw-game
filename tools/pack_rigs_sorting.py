@@ -95,3 +95,5 @@ def recycling_line():
 
 
 RIGS = {f.__name__: f for f in (ring_magnet, recycling_line)}
+BLOCKS = {"separator_t5": "ring_magnet", "separator_t6": "ring_magnet", "recycler_t5": "recycling_line"}
+CELLS = "spun"

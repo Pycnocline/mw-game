@@ -217,3 +217,10 @@ def etch_cluster():
 
 RIGS = {"crystal_puller": crystal_puller, "wire_saw": wire_saw, "wash_bench": wash_bench, "implanter": implanter,
         "tube_furnace": tube_furnace, "exposure_machine": exposure_machine, "etch_cluster": etch_cluster}
+BLOCKS = {
+    "crystal_puller_t5": "crystal_puller", "wafer_saw_t5": "wire_saw", "wafer_saw_t6": "wire_saw", "wafer_saw_t7": "wire_saw",
+    "wafer_cleaner_t5": "wash_bench", "wafer_implanter_t5": "implanter", "film_coater_t5": "tube_furnace",
+    "wafer_stepper_t5": "exposure_machine", "wafer_stepper_t6": "exposure_machine", "wafer_stepper_t7": "exposure_machine",
+    "wafer_etcher_t5": "etch_cluster", "wafer_etcher_t6": "etch_cluster", "wafer_etcher_t7": "etch_cluster",
+}
+CELLS = "shape"

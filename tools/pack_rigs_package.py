@@ -134,3 +134,8 @@ def stack_bonder():
 
 RIGS = {"frame_stamper": frame_stamper, "die_bonder": die_bonder, "wire_bonder": wire_bonder, "mold_press": mold_press,
         "trim_tester": trim_tester, "flip_bonder": flip_bonder, "stack_bonder": stack_bonder}
+BLOCKS = {
+    "frame_stamper_t5": "frame_stamper", "die_bonder_t5": "die_bonder", "wire_bonder_t5": "wire_bonder", "mold_press_t5": "mold_press",
+    "trim_tester_t5": "trim_tester", "flip_bonder_t6": "flip_bonder", "stack_bonder_t7": "stack_bonder",
+}
+CELLS = "shape"

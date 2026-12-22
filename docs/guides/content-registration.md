@@ -57,6 +57,17 @@ let (items, recipes) = catalog.build()?;
 
 图标、中英文名称和方块外观仍在资源包里，漏掉会由对应检查报错。
 
+### 加机器造型
+
+机器的立体造型和占格也按主题分文件，加一组机器只新增文件，不改任何公共清单：
+
+1. 写 `tools/pack_rigs_主题.py`。`RIGS` 是造型名到制作函数，`BLOCKS` 是方块名到造型名。由客户端代码自己摆放的部件写进 `LOOSE`。
+2. 占格默认是整个外框。大件写 `CELLS = "shape"`，只占机身填到的格子；有原地转动的滚筒写 `"spun"`；方块由别的模块登记占格时写 `None`。外框里要空出的格子写进 `GAPS`。字段说明见 [`pack_rig_topics.py`](../../tools/pack_rig_topics.py)。
+3. 在仓库根目录跑 `python3 tools/gen_bodies.py` 和 `python3 tools/gen_default_pack.py`，提交新生成的 `crates/mw-machine/data/bodies/主题.txt` 和 `assets/packs/default/models/rigs/主题.json`，以及 `blocks.json` 里自己的机器。
+4. 本机跑 `cd tools && python3 -m unittest test_rigs test_pack_deps test_bodies test_pack_surfaces`。这几项要装 Pillow，自动检查里会跳过。
+
+两个主题写了同一个方块名或造型名，脚本会报错。用到新的 `rig_*` 贴图时，还要给 `assets/packs/modern` 补上同名贴图。
+
 ## 方块与世界生成
 
 1. 先调用 `mw_worldgen::Palette::register(&mut registry)`，保留原地形编号。

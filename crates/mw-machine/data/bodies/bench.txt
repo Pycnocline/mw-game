@@ -1,0 +1,20 @@
+crusher_t2 1 1 1
+#
+
+lathe_t1 1 1 1
+#
+
+lathe_t2 1 1 1
+#
+
+wire_drawer_t1 1 1 1
+#
+
+wire_drawer_t2 1 1 1
+#
+
+former_t1 1 1 1
+#
+
+former_t2 1 1 1
+#

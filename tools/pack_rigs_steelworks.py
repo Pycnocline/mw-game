@@ -151,3 +151,5 @@ def coke_ovens():
 
 
 RIGS = {"works_converter": converter, "works_slab_caster": caster, "works_coke_ovens": coke_ovens}
+BLOCKS = {"works_converter": "works_converter", "works_slab_caster": "works_slab_caster", "works_coke_ovens": "works_coke_ovens"}
+CELLS = "shape"

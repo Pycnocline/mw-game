@@ -88,7 +88,8 @@ pub fn models() -> (Models, Vec<String>) {
                 models.add_icons(&icons)?;
             }
             // 没有造型文件的包照旧画成方块。
-            if let Ok(rigs) = read("models/rigs.json") {
+            let rigs = mw_scene::voxel::rig::book::topics(&dir)?;
+            if !rigs.is_empty() {
                 models.add_rigs(&blocks, &rigs)?;
             }
             Ok(models)

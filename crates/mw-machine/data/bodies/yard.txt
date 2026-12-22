@@ -1,0 +1,20 @@
+washer_t1 1 1 1
+#
+
+washer_t2 1 1 1
+#
+
+recycler_t2 1 1 1
+#
+
+mixer_t1 1 1 1
+#
+
+mixer_t2 1 1 1
+#
+
+centrifuge_t1 1 1 1
+#
+
+centrifuge_t2 1 1 1
+#

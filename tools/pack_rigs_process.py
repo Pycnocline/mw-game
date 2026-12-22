@@ -139,3 +139,7 @@ def decanter():
 
 
 RIGS = {f.__name__: f for f in (trommel, flotation_bank, edge_runner, v_blender, hung_centrifuge, decanter)}
+BLOCKS = {
+    "washer_t3": "trommel", "washer_t4": "flotation_bank", "mixer_t3": "edge_runner", "mixer_t4": "v_blender",
+    "centrifuge_t3": "hung_centrifuge", "centrifuge_t4": "decanter",
+}

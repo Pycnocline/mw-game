@@ -228,3 +228,8 @@ def arc():
 
 RIGS = {"windmill": windmill, "assembly_bench": bench, "assembly_bench_iron": bench_iron, "assembly_turret": turret,
         "alloy_hearth": hearth, "alloy_hearth_iron": hearth_iron, "alloy_foundry": foundry, "arc_furnace": arc}
+BLOCKS = {
+    "wind_hub": "windmill", "assembler": "assembly_bench", "assembler_t2": "assembly_bench_iron", "assembler_t3": "assembly_turret",
+    "alloyer_t1": "alloy_hearth", "alloyer_t2": "alloy_hearth_iron", "alloyer_t3": "alloy_foundry", "alloyer_t4": "arc_furnace",
+}
+GAPS = {"windmill": [(0, 0, 0), (2, 0, 0), (0, 1, 0), (2, 1, 0)]}

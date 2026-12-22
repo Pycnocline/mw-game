@@ -32,3 +32,5 @@ def rotor():
 
 
 RIGS = {"turbine_rotor": rotor}
+# a moving part of a finished power plant, placed by `client/play/src/rig_stands/spectacles.rs`
+LOOSE = ("turbine_rotor",)

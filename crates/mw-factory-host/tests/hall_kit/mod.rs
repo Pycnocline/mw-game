@@ -2,7 +2,7 @@
 #![allow(dead_code)]
 
 use mw_factory_host::FactoryState;
-use mw_machine::{machine_bodies::HULLS, Machine};
+use mw_machine::{machine_bodies::hulls, Machine};
 use mw_mod_logistics::site::Containers;
 use mw_save::DirStore;
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
@@ -56,7 +56,7 @@ impl Hall {
         let (mut x, mut z, mut deep) = (3, 3, 0);
         let mut far = BlockPos::new(0, 0, 0);
         for &device in devices {
-            let hull = HULLS.iter().find(|h| h.block == device).unwrap();
+            let hull = hulls().iter().find(|h| h.block == device).unwrap();
             let [w, h, d] = hull.size;
             if x + w > 45 {
                 (x, z, deep) = (3, z + deep + 2, 0);

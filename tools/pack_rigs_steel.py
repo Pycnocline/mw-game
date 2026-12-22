@@ -247,3 +247,8 @@ def rolling_mill():
 
 
 RIGS = {"coke_oven": coke_oven, "blast_furnace": blast_furnace, "converter": converter, "strand_caster": strand_caster, "rolling_mill": rolling_mill}
+BLOCKS = {
+    "steel_coke_oven_t3": "coke_oven", "steel_blast_furnace_t3": "blast_furnace", "steel_converter_t3": "converter",
+    "steel_strand_caster_t3": "strand_caster", "steel_rolling_mill_t3": "rolling_mill",
+}
+GAPS = {"strand_caster": [(2, 3, 0), (2, 3, 1), (3, 2, 0), (3, 3, 0), (3, 3, 1), (4, 1, 0), (4, 2, 0), (4, 3, 0), (4, 3, 1)]}

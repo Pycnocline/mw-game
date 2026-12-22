@@ -1,6 +1,6 @@
 //! 压板线排得对不对：四个朝向、一到三台机架、缺件、反向、未载入，以及对准时接在哪。
 
-use mw_machine::machine_bodies::{register_hulls, HULLS};
+use mw_machine::machine_bodies::{hulls, register_hulls};
 use mw_machine::press_line::{Found, Line, Part, Parts, LINE_RUNS, MAX_LENGTH, PRESS};
 use mw_world::body::turned;
 use mw_world::{
@@ -141,15 +141,16 @@ fn aiming_at_any_piece_puts_the_next_one_at_the_open_end() {
     }
 }
 
-/// 大件的图都读得出来；压板线各件沿线的长度和它占的格子一致，图里的格子填满两头，紧挨着放不留缝也不重叠。
+/// 每台机器的图都读得出来；压板线各件沿线的长度和它占的格子一致，图里的格子填满两头，紧挨着放不留缝也不重叠。
 #[test]
 fn pieces_are_as_long_as_the_cells_they_take() {
     let (reg, _, parts) = world();
-    for hull in HULLS.iter().filter(|h| h.drawing.is_some()) {
+    for hull in hulls() {
         let block = reg.lookup(&format!("base:{}", hull.block));
         let Some(part) = block.and_then(|b| parts.of(b)) else {
-            // 不是压板线的大件：图要读得出来，并且四边占满尺寸。
-            let cells = hull.cells();
+            // 不是压板线的机器：图要读得出来，并且四边占满尺寸。
+            let mut cells = hull.cells();
+            cells.push([0; 3]);
             for k in 0..3 {
                 let far = cells.iter().map(|c| c[k] + hull.home()[k]).max();
                 assert_eq!(far, Some(hull.size[k] - 1), "{} 的图", hull.block);

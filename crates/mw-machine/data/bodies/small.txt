@@ -1,0 +1,5 @@
+crusher 1 1 1
+#
+
+smelting_furnace_t1 1 1 1
+#

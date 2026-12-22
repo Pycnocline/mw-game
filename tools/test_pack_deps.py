@@ -13,16 +13,7 @@ ALLOWED = {
     "pack_terrain": {"pack_palette"}, "pack_terrain_hd": {"pack_palette", "pack_terrain", "pack_decor"},  "pack_frontier_hd": {"pack_palette", "pack_terrain_hd", "pack_frontier"}, "pack_specialty": {"pack_palette", "pack_plants", "pack_frontier"}, "pack_site_hd": {"pack_palette", "pack_terrain_hd", "pack_strata", "pack_ruins"}, "pack_world_hd": {"pack_palette", "pack_terrain_hd", "pack_world"}, "pack_plants": {"pack_palette", "pack_canvas"}, "pack_vault_native": {"pack_palette", "pack_surface", "pack_terrain_hd", "pack_vault", "pack_vault_ae"}, "pack_vault_ae": {"pack_palette", "pack_surface"}, "pack_icons_native": {"pack_palette", "pack_canvas", "pack_icon_kit"}, "pack_machines": {"pack_palette", "pack_surface"},
     "pack_icon_kit": {"pack_palette", "pack_canvas"},
     "pack_rig_kit": set(), "pack_rig_tiles": {"pack_palette"},
-    "pack_rigs_mill": {"pack_rig_kit", "pack_rigs_works"}, "pack_rigs_iron": {"pack_rig_kit", "pack_rigs_works"},
-    "pack_rigs_steelworks": {"pack_rig_kit", "pack_rigs_works", "pack_rigs_iron"}, "pack_block_rigs": {"pack_rig_tiles"},
-    "pack_rigs_package": {"pack_rig_kit", "pack_rigs_chip"},
-    "pack_rigs_refinery": {"pack_rig_kit", "pack_rigs_chip"},
-    "pack_rigs_oil": {"pack_rig_kit", "pack_rigs_chip", "pack_rigs_refinery"},
-    "pack_rigs_bench": {"pack_rig_kit"}, "pack_rigs_shop": {"pack_rig_kit"}, "pack_rigs_heavy": {"pack_rig_kit", "pack_rigs_chip", "pack_rigs_works"},
-    "pack_rigs_yard": {"pack_rig_kit"}, "pack_rigs_process": {"pack_rig_kit", "pack_rigs_yard"}, "pack_rigs_salvage": {"pack_rig_kit", "pack_rigs_process"},
-    "pack_rigs_sorting": {"pack_rig_kit", "pack_rigs_chip", "pack_rigs_heavy", "pack_rigs_process", "pack_rigs_works", "pack_rigs_yard"},
-    "pack_rigs_battery": {"pack_rig_kit", "pack_rigs_chip"},
-    "pack_rigs_assembly": {"pack_rig_kit", "pack_rigs_chip", "pack_rigs_works"},
+    "pack_rig_topics": set(), "pack_block_rigs": {"pack_rig_tiles", "pack_rig_topics"},
     "pack_surface": {"pack_palette", "pack_canvas"},
     "pack_tubes": {"pack_palette", "pack_canvas"},
     "pack_icons_survival": {"pack_palette", "pack_iso"},
@@ -223,8 +214,9 @@ class BoundaryTests(unittest.TestCase):
         import re
         tools = ROOT / "tools"
         names = {p.stem for p in tools.glob("pack_*.py")} | {"gen_default_pack", "gen_modern_pack", "check_pack"}
-        # 机器造型组默认只用造型工具包，新加一组不用登记；要多引用别的组才写进上表。
-        allowed = {name: {"pack_rig_kit"} for name in names if name.startswith("pack_rigs_")} | ALLOWED
+        # 机器造型每个主题一个文件，不用登记：只能用造型工具包和别的主题（互相引用成环时导入就会失败）。
+        topics = {name for name in names if name.startswith("pack_rigs_")}
+        allowed = {name: {"pack_rig_kit"} | topics - {name} for name in topics} | ALLOWED
         self.assertEqual(names, set(allowed))
         for name in names:
             text = (tools / (name + ".py")).read_text(encoding="utf-8")

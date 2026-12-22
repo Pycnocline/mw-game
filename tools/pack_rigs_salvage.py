@@ -98,3 +98,4 @@ def shredder():
 
 
 RIGS = {f.__name__: f for f in (magnet_drum, belt_separator, scrap_shear, shredder)}
+BLOCKS = {"separator_t3": "magnet_drum", "separator_t4": "belt_separator", "recycler_t3": "scrap_shear", "recycler_t4": "shredder"}

@@ -227,3 +227,9 @@ def pack_line():
 
 RIGS = {"battery_mixer": mixer, "battery_coater": coater, "battery_calender": calender, "battery_slitter": slitter,
         "battery_winder": winder, "battery_filler": filler, "battery_formation": formation, "battery_packer": pack_line}
+BLOCKS = {
+    "battery_mixer_t5": "battery_mixer", "battery_coater_t5": "battery_coater", "battery_calender_t5": "battery_calender",
+    "battery_slitter_t5": "battery_slitter", "battery_winder_t5": "battery_winder", "battery_filler_t5": "battery_filler",
+    "battery_formation_t5": "battery_formation", "battery_packer_t5": "battery_packer",
+}
+CELLS = "shape"

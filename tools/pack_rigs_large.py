@@ -100,3 +100,4 @@ def lathe(beds, carriages=1, steady=False, tank=False):
 
 RIGS = {"lathe_short": lambda: lathe(2), "lathe_long": lambda: lathe(6, 2, True, True),
         **{f"lathe_{n}": lambda n=n: lathe(n, 2 if n > 3 else 1, n > 4) for n in (1, 3, 4, 5)}}
+BLOCKS = {"lathe_t3": "lathe_1"}

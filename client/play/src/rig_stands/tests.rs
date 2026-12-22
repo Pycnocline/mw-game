@@ -16,7 +16,7 @@ fn setup() -> (Registry, Models, World, BlockId) {
         .register_body(BlockDef::solid("base:mill", 1), &cells)
         .unwrap();
     let mut models = Models::default();
-    models.add_rigs(BLOCKS, RIGS).unwrap();
+    models.add_rigs(BLOCKS, &[RIGS]).unwrap();
     hide_blocks(&mut registry, &models).unwrap();
     let mut world = World::new();
     world.insert_chunk(HOME.chunk(), Chunk::filled(AIR));

@@ -128,3 +128,8 @@ def flare():
 
 RIGS = {"refinery_atmos": atmos_tower, "refinery_vacuum": vacuum_tower, "refinery_cracker": cracker,
         "refinery_reformer": reformer, "refinery_polymerizer": polymerizer, "refinery_flare": flare}
+BLOCKS = {
+    "refinery_atmos_tower_t4": "refinery_atmos", "refinery_vacuum_tower_t4": "refinery_vacuum", "refinery_cracker_t4": "refinery_cracker",
+    "refinery_reformer_t4": "refinery_reformer", "refinery_polymerizer_t4": "refinery_polymerizer", "refinery_flare_t4": "refinery_flare",
+}
+CELLS = "shape"

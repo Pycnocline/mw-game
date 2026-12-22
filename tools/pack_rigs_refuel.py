@@ -76,3 +76,5 @@ def refuel_bridge():
 
 
 RIGS = {"refuel_bridge": refuel_bridge}
+# a moving part of a finished power plant, placed by `client/play/src/rig_stands/spectacles.rs`
+LOOSE = ("refuel_bridge",)

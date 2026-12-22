@@ -199,3 +199,5 @@ def vacuum_furnace():
 
 
 RIGS = {"assembly_line": assembly_line, "vacuum_furnace": vacuum_furnace}
+BLOCKS = {"assembler_t5": "assembly_line", "assembler_t6": "assembly_line", "assembler_t7": "assembly_line", "alloyer_t5": "vacuum_furnace"}
+CELLS = "shape"

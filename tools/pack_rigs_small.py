@@ -165,3 +165,4 @@ def press_beyond():
 
 RIGS = {"kiln": kiln, "crusher": crusher, "press": press, "press_bronze": press_bronze,
         "press_clean": press_clean, "press_beyond": press_beyond}
+BLOCKS = {"crusher": "crusher", "smelting_furnace_t1": "kiln"}

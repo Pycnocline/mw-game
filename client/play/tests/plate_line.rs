@@ -18,7 +18,8 @@ fn models() -> Models {
     let templates = Templates::parse(&read("models/templates.json")).unwrap();
     let blocks = read("blocks.json");
     let mut models = Models::from_pack(&templates, &blocks, &conduit_group).unwrap();
-    models.add_rigs(&blocks, &read("models/rigs.json")).unwrap();
+    let rigs = mw_scene::voxel::rig::book::topics(dir.as_ref()).unwrap();
+    models.add_rigs(&blocks, &rigs).unwrap();
     models
 }
 

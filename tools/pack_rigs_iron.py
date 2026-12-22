@@ -186,3 +186,5 @@ def hot_stoves():
 
 
 RIGS = {"works_blast_furnace": blast_furnace, "works_hot_stoves": hot_stoves}
+BLOCKS = {"works_blast_furnace": "works_blast_furnace", "works_hot_stoves": "works_hot_stoves"}
+CELLS = "shape"

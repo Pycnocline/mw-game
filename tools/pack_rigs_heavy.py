@@ -168,3 +168,5 @@ def tube_mill():
 
 
 RIGS = {"grinding_mill": grinding_mill, "vertical_lathe": vertical_lathe, "wire_line": wire_line, "tube_mill": tube_mill}
+BLOCKS = {"crusher_t5": "grinding_mill", "lathe_t5": "vertical_lathe", "wire_drawer_t5": "wire_line", "former_t5": "tube_mill"}
+CELLS = "spun"

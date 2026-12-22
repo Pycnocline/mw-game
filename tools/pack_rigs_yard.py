@@ -130,3 +130,7 @@ def basket_spinner():
 
 
 RIGS = {f.__name__: f for f in (wash_cradle, log_washer, scrap_baler, mixing_tub, tumbler, sling_spinner, basket_spinner)}
+BLOCKS = {
+    "washer_t1": "wash_cradle", "washer_t2": "log_washer", "recycler_t2": "scrap_baler", "mixer_t1": "mixing_tub", "mixer_t2": "tumbler",
+    "centrifuge_t1": "sling_spinner", "centrifuge_t2": "basket_spinner",
+}

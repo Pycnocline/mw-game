@@ -12,7 +12,7 @@
 //! 这些机器不挡邻面，遮挡一列单独核对。清单文件本身不改，顺移量在测试里算。
 //! 各列为原始编号、名称、六面纹理、碰撞/遮挡/交互/支撑、破坏用时、发光等级与颜色。
 
-use mw_machine::machine_bodies::HULLS;
+use mw_machine::machine_bodies::hulls;
 use mw_world::{BlockId, BlockRegistry, Registry};
 use mw_worldgen::Palette;
 
@@ -30,7 +30,7 @@ fn every_non_terrain_definition_keeps_its_slot_and_properties() {
     assert_eq!(ids.len(), expected.lines().count());
     let rigged = |name: &str| {
         let key = name.trim_start_matches("base:");
-        HULLS.iter().any(|h| h.block == key)
+        hulls().iter().any(|h| h.block == key)
     };
     let mut shift = 0;
     for (index, (id, row)) in ids.into_iter().zip(expected.lines()).enumerate() {

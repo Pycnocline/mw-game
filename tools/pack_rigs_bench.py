@@ -81,3 +81,7 @@ BRONZE, IRON = ("timber", "bronze", "brass"), ("green", "cast_rivet", "brass")
 RIGS = {"stamp_mill": stamp_mill,
         **{f"{name}_{age}": lambda make=make, look=look: make(*look) for name, make in (("small_lathe", small_lathe), ("wire_bench", wire_bench), ("screw_press", screw_press))
            for age, look in (("bronze", BRONZE), ("iron", IRON))}}
+BLOCKS = {
+    "crusher_t2": "stamp_mill", "lathe_t1": "small_lathe_bronze", "lathe_t2": "small_lathe_iron", "wire_drawer_t1": "wire_bench_bronze",
+    "wire_drawer_t2": "wire_bench_iron", "former_t1": "screw_press_bronze", "former_t2": "screw_press_iron",
+}

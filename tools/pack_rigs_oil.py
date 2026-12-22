@@ -83,3 +83,8 @@ def pump_t3():
 
 RIGS = {"refinery_rubber": rubber_reactor, "refinery_extractor": extractor, "refinery_paint": paint_mixer,
         "pump_rig_1": pump_t1, "pump_rig_2": pump_t2, "pump_rig_3": pump_t3}
+BLOCKS = {
+    "refinery_rubber_reactor_t4": "refinery_rubber", "refinery_extractor_t4": "refinery_extractor",
+    "refinery_paint_mixer_t4": "refinery_paint", "pump_rig_t1": "pump_rig_1", "pump_rig_t2": "pump_rig_2", "pump_rig_t3": "pump_rig_3",
+}
+CELLS = "shape"

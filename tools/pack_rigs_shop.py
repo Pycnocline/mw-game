@@ -156,3 +156,7 @@ def roll_former():
 
 RIGS = {"jaw_crusher": jaw_crusher, "ball_mill": ball_mill, "turning_centre": turning_centre, "bull_block": bull_block,
         "multi_block": multi_block, "cam_press": cam_press, "roll_former": roll_former}
+BLOCKS = {
+    "crusher_t3": "jaw_crusher", "crusher_t4": "ball_mill", "lathe_t4": "turning_centre", "wire_drawer_t3": "bull_block",
+    "wire_drawer_t4": "multi_block", "former_t3": "cam_press", "former_t4": "roll_former",
+}

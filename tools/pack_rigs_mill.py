@@ -72,3 +72,10 @@ RIGS = {
     "mill_coiler": lambda: piece((COILER, 9, 16), walkway(COILER, 64, east=True), (coiler(), 0)),
     **{f"mill_strip_{n}": lambda n=n: line(n) for n in STANDS},
 }
+BLOCKS = {
+    "press_t5": "mill_stand", "mill_stand": "mill_stand", "mill_furnace": "mill_furnace", "mill_cooling": "mill_cooling",
+    "mill_coiler": "mill_coiler",
+}
+# the steel on a finished plate line; `client/play/src/rig_stands/lines.rs` picks by length
+LOOSE = ("mill_strip_1", "mill_strip_2", "mill_strip_3")
+CELLS = "shape"

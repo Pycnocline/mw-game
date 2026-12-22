@@ -1,31 +1,17 @@
-"""Which cells each full-size machine takes, worked out from its shape: `gen_big_hulls.py [--check]`.
+"""Which cells each machine takes, worked out from its shape: `gen_bodies.py [--check]`.
 
-A cell is taken when the still body fills enough of it, or when it carries a floor to walk on. The game
-reads the result from `crates/mw-machine/data/big_hulls.txt`: per piece a heading with its size, then
-one drawing per layer from the ground up, north at the top."""
+A cell is taken when the still body fills enough of it, or when it carries a floor to walk on; most
+machines of a few blocks simply take their whole box. Each `pack_rigs_<topic>.py` says which (see
+`pack_rig_topics`). The game reads the result from `crates/mw-machine/data/bodies/<topic>.txt`: per rig
+a heading with the blocks that wear it and its size, then one drawing per layer from the ground up,
+north at the top."""
 import math
 import sys
 from pathlib import Path
 
-import pack_rigs_assembly
-import pack_rigs_battery
-import pack_rigs_chip
-import pack_rigs_heavy
-import pack_rigs_iron
-import pack_rigs_mill
-import pack_rigs_oil
-import pack_rigs_package
-import pack_rigs_refinery
-import pack_rigs_sorting
-import pack_rigs_steelworks
+from pack_rig_topics import topics, write_topics
 
-OUT = Path(__file__).resolve().parent.parent / "crates/mw-machine/data/big_hulls.txt"
-RIGS = {**pack_rigs_mill.RIGS, **pack_rigs_iron.RIGS, **pack_rigs_steelworks.RIGS, **pack_rigs_chip.RIGS, **pack_rigs_package.RIGS, **pack_rigs_assembly.RIGS,
-        **pack_rigs_battery.RIGS, **pack_rigs_heavy.RIGS, **pack_rigs_sorting.RIGS, **pack_rigs_refinery.RIGS, **pack_rigs_oil.RIGS}
-PIECES = ("mill_furnace", "mill_stand", "mill_cooling", "mill_coiler", "works_blast_furnace", "works_hot_stoves", "works_converter", "works_slab_caster", "works_coke_ovens",
-          *pack_rigs_chip.RIGS, *pack_rigs_package.RIGS, *pack_rigs_assembly.RIGS, *pack_rigs_battery.RIGS, *pack_rigs_heavy.RIGS, *pack_rigs_sorting.RIGS,
-          *pack_rigs_refinery.RIGS, "refinery_rubber", "refinery_extractor", "refinery_paint", "pump_rig_3")
-TURNING = {*pack_rigs_heavy.RIGS, *pack_rigs_sorting.RIGS}  # drums that spin in place take cells too
+OUT = Path(__file__).resolve().parent.parent / "crates/mw-machine/data/bodies"
 B = 16
 FINE = 4  # samples along each side of a cell
 STEP = 3  # `mw_world::body::REACH`
@@ -122,22 +108,39 @@ def cells(rig, turning=False):
     return joined(out, (size[0] // 2, 0, 0))
 
 
-def draw(name):
-    rig = RIGS[name]()
-    taken = cells(rig, name in TURNING)
+def body(module, name):
+    """The size and the taken cells of the module's rig `name`."""
+    rig, way = module.RIGS[name](), getattr(module, "CELLS", "box")
     w, h, d = rig["size"]
-    rows = [f"{name} {w} {h} {d}"]
+    if way == "box":
+        gaps = getattr(module, "GAPS", {}).get(name, ())
+        return rig["size"], {(x, y, z) for x in range(w) for y in range(h) for z in range(d)} - {*gaps}
+    return rig["size"], cells(rig, way == "spun")
+
+
+def draw(module, name):
+    (w, h, d), taken = body(module, name)
+    rows = [f"{' '.join(block for block, rig in module.BLOCKS.items() if rig == name)} {w} {h} {d}"]
     for y in range(h):
         rows += ["".join("#" if (x, y, z) in taken else "." for x in range(w)) for z in range(d)] + [""]
     return rows
 
 
-def text():
-    return "\n".join(r for name in PIECES for r in draw(name))
+def placed():
+    """The topics whose machines take cells by their shape."""
+    return {topic: module for topic, module in topics().items() if hasattr(module, "BLOCKS") and getattr(module, "CELLS", "box")}
+
+
+def texts():
+    return {topic: "\n".join(row for name in dict.fromkeys(module.BLOCKS.values()) for row in draw(module, name)) for topic, module in placed().items()}
+
+
+def written():
+    return {path.stem: path.read_text(encoding="utf-8") for path in OUT.glob("*.txt")}
 
 
 if __name__ == "__main__":
-    made = text()
+    made = texts()
     if "--check" in sys.argv:
-        sys.exit(0 if OUT.read_text(encoding="utf-8") == made else f"{OUT} is out of date")
-    OUT.write_text(made, encoding="utf-8")
+        sys.exit(0 if written() == made else f"{OUT} is out of date")
+    write_topics(OUT, ".txt", made)
