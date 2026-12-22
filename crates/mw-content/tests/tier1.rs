@@ -92,8 +92,8 @@ fn machine_recipes_have_whole_power() {
     let crusher = blocks.lookup("base:crusher").unwrap();
     let rs = content.recipes_for(crusher);
     // 手写 3 条，另有 140 条分片暂定配方（编号前缀 shardm_），
-    // 以及原料来源的 4 条（煤、硫矿、石英、树脂藤出粉）。
-    assert_eq!(rs.len(), 3 + 140 + 4);
+    // 以及原料来源的 5 条（煤、硫矿、石英、树脂藤、钨锭出粉）。
+    assert_eq!(rs.len(), 3 + 140 + 5);
     assert!(rs.iter().all(|r| r.modes[0].power == 20));
     let copper = items.id("copper_ore").unwrap().0;
     let r = rs.iter().find(|r| r.inputs == [(copper, 2)]).unwrap();
@@ -260,7 +260,8 @@ fn the_assembler_makes_circuits_and_the_machines_that_use_them() {
     // 创造电源不给配方，再减 1。
     // 四种组件七档各一条装配机配方（二至四档机壳改走流体配方，少 3 条），再加首件菌种样本 1 条。
     assert_eq!(
-        rs.len(),
+        // 六档机壳改走流体配方，装配机少一条；记在左边，免得和总数那几行撞车。
+        rs.len() + 1,
         // 厂房化：28 个厂房方块走装配机，4 个旧微型洁净舱控制器移除。
         // 最后 +3：池式大堆芯的控制器与格架、整机汽轮机组的控制器。再 +1：联动件。再 -3：水车和风车改在工作台做。
         // 芯片工序的 15 个方块；五至七档用成品芯片装控制板各 1 条，共 3 条。再 +1：五档压板机由装配机装出。

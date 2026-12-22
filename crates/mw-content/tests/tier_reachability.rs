@@ -17,10 +17,16 @@ fn reachable() -> BTreeSet<String> {
 
 /// 同 [`reachable`]，但只用 `allowed` 准许的工位（手工和工作台总是准许）。
 fn reachable_with(allowed: impl Fn(&str) -> bool) -> BTreeSet<String> {
+    reach(&[], allowed)
+}
+
+/// 另外白给 `extra` 里的原料，用来核对还没接上来源的那几档。
+fn reach(extra: &[&str], allowed: impl Fn(&str) -> bool) -> BTreeSet<String> {
     let (items, recipes) = mw_content::default_items().unwrap();
     let book = mw_content::station_book().unwrap();
     let mut have: BTreeSet<_> = RAW
         .split_whitespace()
+        .chain(extra.iter().copied())
         .map(|k| items.id(k).unwrap_or_else(|| panic!("没有原料 {k}")))
         .collect();
     let mut fluids: BTreeSet<&str> = BTreeSet::from(["water"]);
@@ -122,6 +128,12 @@ fn aluminum_titanium_and_silicon_have_a_survival_source() {
     ] {
         assert!(have.contains(k), "从原料够不到 {k}");
     }
+}
+
+#[test]
+fn the_sixth_tier_only_waits_for_tungsten() {
+    assert!(!reachable().contains("casing_t6"));
+    assert!(reach(&["ingot_tungsten"], |_| true).contains("casing_t6"));
 }
 
 #[test]

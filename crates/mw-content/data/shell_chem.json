@@ -2662,6 +2662,35 @@
    "energy": 960
   },
   {
+   "key": "sinter_casing_t6",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "casing_t5",
+     1
+    ],
+    [
+     "powder_tungsten",
+     8
+    ]
+   ],
+   "inputs": [
+    [
+     "nitrogen",
+     2000
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "casing_t6",
+     1
+    ]
+   ],
+   "time_ms": 10000,
+   "energy": 1920
+  },
+  {
    "key": "cast_casing_t2",
    "station": "caster_t2",
    "items": [
