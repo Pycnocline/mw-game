@@ -1,7 +1,10 @@
 //! 掉落物集合：生成、推进、合并、拾取。
 
 use crate::bytes::{decode, encode, DecodeError};
-use crate::physics::{step, Field};
+use crate::env::DropEnv;
+use crate::loc::DropLocation;
+use crate::physics::{step_with_env, Field};
+use mw_physics::DEFAULT_BASE_GRAVITY;
 use std::collections::BTreeMap;
 
 /// 一个掉落物：一堆同种物品。
@@ -44,7 +47,7 @@ pub struct Params {
 impl Default for Params {
     fn default() -> Self {
         Self {
-            gravity: 20.0,
+            gravity: DEFAULT_BASE_GRAVITY as f32,
             terminal: 30.0,
             float_speed: 0.8,
             ground_friction: 8.0,
@@ -65,6 +68,8 @@ pub struct Drops {
     pub(crate) next: u64,
     /// 掉落物编号到不透明数据号。无数据的掉落物不在表里，数据号 0 等同没有。
     pub(crate) data: BTreeMap<u64, u32>,
+    /// 掉落物编号到所属维度、附着空间与参考系。普通世界默认位置不在表里，保持 v1/v2 字节兼容。
+    pub(crate) locs: BTreeMap<u64, DropLocation>,
     pub params: Params,
 }
 
@@ -128,29 +133,83 @@ impl Drops {
 
     /// 推进 `dt` 秒：运动、变老、合并、清掉过期的。`max_stack` 给出每种物品一堆最多多少。
     pub fn tick(&mut self, dt: f32, field: &dyn Field, max_stack: &dyn Fn(u32) -> u32) {
+        let env = DropEnv::overworld(self.params.gravity, self.params.terminal);
+        self.tick_with_env(dt, &env, field, max_stack);
+    }
+
+    /// 以显式物理环境推进全部掉落物 `dt` 秒。
+    pub fn tick_with_env(
+        &mut self,
+        dt: f32,
+        env: &DropEnv,
+        field: &dyn Field,
+        max_stack: &dyn Fn(u32) -> u32,
+    ) {
         let p = self.params;
         for d in &mut self.list {
             d.age += dt;
             d.delay = (d.delay - dt).max(0.0);
-            step(d, dt, field, &p);
+            step_with_env(d, dt, field, env, p.float_speed);
         }
         self.list.retain(|d| d.age < p.lifetime);
         self.merge(max_stack);
         self.prune();
     }
 
-    /// 玩家身体中心在 `player`：近处的被吸过来，够近且冷却过了的交给 `accept(物品, 件数)`，
-    /// 它返回没收下的件数。返回本次拾取的 `(物品, 件数)` 列表，供提示和统计。
+    /// 仅推进指定空间/参考系内的掉落物（使用该空间的地形与参考系环境），不触碰其他空间。
+    pub fn tick_in(
+        &mut self,
+        loc: &DropLocation,
+        dt: f32,
+        env: &DropEnv,
+        field: &dyn Field,
+        max_stack: &dyn Fn(u32) -> u32,
+    ) {
+        let p = self.params;
+        let locs = &self.locs;
+        let is_target = |id: u64| match locs.get(&id) {
+            Some(l) => l.same_space(loc),
+            None => loc.is_overworld(),
+        };
+        for d in &mut self.list {
+            if is_target(d.id) {
+                d.age += dt;
+                d.delay = (d.delay - dt).max(0.0);
+                step_with_env(d, dt, field, env, p.float_speed);
+            }
+        }
+        self.list.retain(|d| d.age < p.lifetime);
+        self.merge(max_stack);
+        self.prune();
+    }
+
+    /// 玩家身体中心在普通世界 `player`：仅吸附与拾取普通世界掉落物。
     pub fn collect(
         &mut self,
         player: [f32; 3],
         dt: f32,
         accept: &mut dyn FnMut(u32, u32) -> u32,
     ) -> Vec<(u32, u32)> {
+        self.collect_in(&DropLocation::overworld(), player, dt, accept)
+    }
+
+    /// 玩家身体中心在 `loc` 空间的 `player`：只吸附与拾取同一维度、空间与参考系内的掉落物。
+    pub fn collect_in(
+        &mut self,
+        loc: &DropLocation,
+        player: [f32; 3],
+        dt: f32,
+        accept: &mut dyn FnMut(u32, u32) -> u32,
+    ) -> Vec<(u32, u32)> {
         let p = self.params;
+        let locs = &self.locs;
         let mut got = Vec::new();
         self.list.retain_mut(|d| {
-            if d.delay > 0.0 {
+            let matches = match locs.get(&d.id) {
+                Some(l) => l.same_space(loc),
+                None => loc.is_overworld(),
+            };
+            if !matches || d.delay > 0.0 {
                 return true;
             }
             let to = [
@@ -184,15 +243,16 @@ impl Drops {
 
     /// 存成字节。
     pub fn to_bytes(&self) -> Vec<u8> {
-        encode(&self.list, self.next, &self.data)
+        encode(&self.list, self.next, &self.data, &self.locs)
     }
 
     /// 从字节还原，替换现有的掉落物，参数保持不变。
     pub fn restore(&mut self, bytes: &[u8]) -> Result<(), DecodeError> {
-        let (list, next, data) = decode(bytes)?;
+        let (list, next, data, locs) = decode(bytes)?;
         self.list = list;
         self.next = next;
         self.data = data;
+        self.locs = locs;
         Ok(())
     }
 }

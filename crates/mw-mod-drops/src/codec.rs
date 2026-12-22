@@ -25,8 +25,10 @@ pub(crate) fn save_state(sys: &DropsSystem) -> Vec<u8> {
     w.finish()
 }
 
-/// 带物品表的系统存 v2（稳定键），读档也认 v1（旧数字编号）；未接物品表只认 v1。
+/// 带物品表的系统存 v2（稳定键）或 v3（含空间归属表），读档也认 v1（旧数字编号）；未接物品表只认 v1。
 pub(crate) const KEYED_VERSION: u32 = 2;
+/// 在 v2 基础上追加非普通世界掉落物的 `(id, dim, space, frame)` 表。
+pub(crate) const KEYED_LOC_VERSION: u32 = 3;
 
 pub(crate) fn restore_state(
     template: &DropsSystem,
@@ -35,7 +37,10 @@ pub(crate) fn restore_state(
 ) -> Result<DropsSystem, String> {
     match version {
         1 => {}
-        KEYED_VERSION if template.items.is_some() => return keyed::restore(template, bytes),
+        KEYED_VERSION if template.items.is_some() => return keyed::restore(template, bytes, false),
+        KEYED_LOC_VERSION if template.items.is_some() => {
+            return keyed::restore(template, bytes, true)
+        }
         _ => return Err(format!("不支持的掉落物系统版本 {version}")),
     }
     let mut r = Reader::new(bytes);

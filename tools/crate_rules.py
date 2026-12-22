@@ -34,7 +34,7 @@ CRATES = {
     "mw-crops": ("crates/mw-crops", {"mw-genome", "serde", "serde_json"}),
     "mw-culture": ("crates/mw-culture", {"mw-genome", "serde", "serde_json"}),
     "mw-diet": ("crates/mw-diet", {"serde", "serde_json"}),
-    "mw-drops": ("crates/mw-drops", set()),
+    "mw-drops": ("crates/mw-drops", {"mw-physics"}),
     "mw-economy": ("crates/mw-economy", {"serde", "serde_json"}),
     "mw-enclosure": ("crates/mw-enclosure", {"mw-world"}),
     "mw-endgame": ("crates/mw-endgame", set()),

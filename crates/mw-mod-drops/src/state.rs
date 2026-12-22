@@ -1,5 +1,5 @@
 //! 游戏宿主之间共享的掉落状态。旧版存档仍按原物品表和字节格式读取。
-use mw_drops::{Drops, Field, ItemDrop};
+use mw_drops::{DropEnv, DropLocation, Drops, Field, ItemDrop};
 use std::collections::BTreeSet;
 
 use crate::DropsSystem;
@@ -19,11 +19,82 @@ impl DropsSystem {
         self.total_spawned = self.total_spawned.saturating_add(u64::from(count));
         self.drops.spawn(pos, vel, item, count, delay);
     }
+    /// 在指定空间/参考系内散落，按物品上限拆分，冷却单位为秒。
+    pub fn scatter_in(
+        &mut self,
+        loc: DropLocation,
+        pos: [f32; 3],
+        item: u32,
+        count: u32,
+        max: u32,
+        delay: f32,
+    ) {
+        self.total_spawned = self.total_spawned.saturating_add(u64::from(count));
+        self.drops
+            .scatter_with_in(loc, pos, item, 0, count, max, delay);
+    }
+    /// 在指定空间/参考系内按给定初速投出一堆物品，冷却单位为秒。
+    pub fn spawn_in(
+        &mut self,
+        loc: DropLocation,
+        pos: [f32; 3],
+        vel: [f32; 3],
+        item: u32,
+        count: u32,
+        delay: f32,
+    ) -> Option<u64> {
+        let id = self
+            .drops
+            .spawn_with_in(loc, pos, vel, item, 0, count, delay)?;
+        self.total_spawned = self.total_spawned.saturating_add(u64::from(count));
+        Some(id)
+    }
     /// 推进一个物理步，按地形、水流和堆叠上限合并或移除物品。
     pub fn step(&mut self, dt: f32, ground: &dyn Field, limit: &dyn Fn(u32) -> u32) {
         self.drops.tick(dt, ground, limit);
     }
-    /// 按玩家中心拾取。回调返回未收下的件数，结果仅含实际取走的数量。
+    /// 以显式物理环境推进全部掉落物一个物理步。
+    pub fn step_with_env(
+        &mut self,
+        dt: f32,
+        env: &DropEnv,
+        ground: &dyn Field,
+        limit: &dyn Fn(u32) -> u32,
+    ) {
+        self.drops.tick_with_env(dt, env, ground, limit);
+    }
+    /// 仅以指定空间/参考系的环境和地形推进该空间内的掉落物。
+    pub fn step_in(
+        &mut self,
+        loc: &DropLocation,
+        dt: f32,
+        env: &DropEnv,
+        ground: &dyn Field,
+        limit: &dyn Fn(u32) -> u32,
+    ) {
+        self.drops.tick_in(loc, dt, env, ground, limit);
+    }
+    /// 查询掉落物所属的维度、附着空间与参考系。
+    pub fn location_of(&self, id: u64) -> DropLocation {
+        self.drops.location_of(id)
+    }
+    /// 更新指定掉落物所属空间与参考系（进出空间交接使用）。
+    pub fn set_location(&mut self, id: u64, loc: DropLocation) {
+        self.drops.set_location(id, loc);
+    }
+    /// 判断指定掉落物是否位于普通世界默认空间。
+    pub fn is_overworld(&self, id: u64) -> bool {
+        self.drops.is_overworld(id)
+    }
+    /// 判断指定掉落物是否位于给定空间/参考系。
+    pub fn is_in(&self, id: u64, loc: &DropLocation) -> bool {
+        self.drops.is_in(id, loc)
+    }
+    /// 是否存在任何位于非普通世界空间内的掉落物。
+    pub fn has_non_overworld_locs(&self) -> bool {
+        self.drops.iter().any(|d| !self.drops.is_overworld(d.id))
+    }
+    /// 按玩家中心拾取普通世界掉落物。回调返回未收下的件数，结果仅含实际取走的数量。
     pub fn collect(
         &mut self,
         body: [f32; 3],
@@ -31,6 +102,20 @@ impl DropsSystem {
         accept: &mut dyn FnMut(u32, u32) -> u32,
     ) -> Vec<(u32, u32)> {
         let taken = self.drops.collect(body, dt, accept);
+        self.total_picked = self
+            .total_picked
+            .saturating_add(taken.iter().map(|(_, n)| u64::from(*n)).sum());
+        taken
+    }
+    /// 按玩家中心拾取指定空间/参考系内的掉落物（严格隔离其他空间）。
+    pub fn collect_in(
+        &mut self,
+        loc: &DropLocation,
+        body: [f32; 3],
+        dt: f32,
+        accept: &mut dyn FnMut(u32, u32) -> u32,
+    ) -> Vec<(u32, u32)> {
+        let taken = self.drops.collect_in(loc, body, dt, accept);
         self.total_picked = self
             .total_picked
             .saturating_add(taken.iter().map(|(_, n)| u64::from(*n)).sum());

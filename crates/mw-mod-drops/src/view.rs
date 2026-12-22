@@ -1,6 +1,7 @@
 //! 只读视图：域核对读到的全部状态。
 
 use crate::DropsSystem;
+use mw_drops::DropLocation;
 use mw_runtime::action::ResKey;
 
 /// 一堆地面物品的只读视图，物品以稳定键表示。
@@ -42,6 +43,19 @@ impl DropsSystem {
             delay_ms: (d.delay * 1000.0).ceil() as u32,
         })
     }
+    /// 球心 `pos`、半径 `r` 米内且属于指定空间/参考系的全部堆，按编号升序。
+    pub fn near_in(&self, loc: &DropLocation, pos: [f32; 3], r: f32) -> Vec<DropStack> {
+        let r2 = r * r;
+        let mut out: Vec<DropStack> = self
+            .drops
+            .iter()
+            .filter(|d| self.drops.is_in(d.id, loc))
+            .filter(|d| (0..3).map(|k| (d.pos[k] - pos[k]).powi(2)).sum::<f32>() <= r2)
+            .filter_map(|d| self.stack_view(d))
+            .collect();
+        out.sort_by_key(|s| s.id);
+        out
+    }
 }
 
 impl DropsRead for DropsSystem {
@@ -50,15 +64,7 @@ impl DropsRead for DropsSystem {
     }
 
     fn near(&self, pos: [f32; 3], r: f32) -> Vec<DropStack> {
-        let r2 = r * r;
-        let mut out: Vec<DropStack> = self
-            .drops
-            .iter()
-            .filter(|d| (0..3).map(|k| (d.pos[k] - pos[k]).powi(2)).sum::<f32>() <= r2)
-            .filter_map(|d| self.stack_view(d))
-            .collect();
-        out.sort_by_key(|s| s.id);
-        out
+        self.near_in(&DropLocation::overworld(), pos, r)
     }
 
     fn rev(&self) -> u64 {

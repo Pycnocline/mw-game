@@ -97,7 +97,7 @@ impl Drops {
             return false;
         }
         let close = (0..3).map(|k| (a.pos[k] - b.pos[k]).powi(2)).sum::<f32>() <= radius2;
-        if !close || self.data_of(a.id) != self.data_of(b.id) {
+        if !close || self.data_of(a.id) != self.data_of(b.id) || !self.same_location(a.id, b.id) {
             return false;
         }
         let moved = (*room).min(b.count);

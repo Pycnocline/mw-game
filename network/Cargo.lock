@@ -1016,6 +1016,9 @@ dependencies = [
 [[package]]
 name = "mw-drops"
 version = "0.2.0"
+dependencies = [
+ "mw-physics",
+]
 
 [[package]]
 name = "mw-economy"

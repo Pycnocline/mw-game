@@ -4,6 +4,7 @@
 
 use crate::bytes::DecodeError;
 use crate::drops::{Drops, ItemDrop};
+use crate::loc::DropLocation;
 use std::collections::BTreeSet;
 
 impl Drops {
@@ -59,6 +60,91 @@ impl Drops {
         self.next
     }
 
+    /// 同 [`Drops::spawn_with`]，并显式指定所属维度、附着空间与参考系。
+    #[allow(clippy::too_many_arguments)]
+    pub fn spawn_with_in(
+        &mut self,
+        loc: DropLocation,
+        pos: [f32; 3],
+        vel: [f32; 3],
+        item: u32,
+        data: u32,
+        count: u32,
+        delay: f32,
+    ) -> Option<u64> {
+        let id = self.spawn_with(pos, vel, item, data, count, delay)?;
+        if !loc.is_overworld() {
+            self.locs.insert(id, loc);
+        }
+        Some(id)
+    }
+
+    /// 同 [`Drops::scatter_with`]，并显式指定所属维度、附着空间与参考系。
+    #[allow(clippy::too_many_arguments)]
+    pub fn scatter_with_in(
+        &mut self,
+        loc: DropLocation,
+        pos: [f32; 3],
+        item: u32,
+        data: u32,
+        count: u32,
+        max_stack: u32,
+        delay: f32,
+    ) {
+        let max = max_stack.max(1);
+        let mut left = count;
+        while left > 0 {
+            let n = left.min(max);
+            left -= n;
+            let id = self.next;
+            let a = (id as f32) * 2.399_963;
+            let v = [a.cos() * 1.2, 3.0, a.sin() * 1.2];
+            self.spawn_with_in(loc.clone(), pos, v, item, data, n, delay);
+        }
+    }
+
+    /// 查询掉落物所属位置；未记录时返回普通世界默认位置。
+    pub fn location_of(&self, id: u64) -> DropLocation {
+        self.locs
+            .get(&id)
+            .cloned()
+            .unwrap_or_else(DropLocation::overworld)
+    }
+
+    /// 更新指定掉落物所属位置（交接进出空间时使用）；普通世界默认位置从稀疏表中移除。
+    pub fn set_location(&mut self, id: u64, loc: DropLocation) {
+        if self.get(id).is_none() {
+            return;
+        }
+        if loc.is_overworld() {
+            self.locs.remove(&id);
+        } else {
+            self.locs.insert(id, loc);
+        }
+    }
+
+    /// 判断两堆掉落物是否处于完全相同的维度、空间与参考系。
+    pub fn same_location(&self, a: u64, b: u64) -> bool {
+        match (self.locs.get(&a), self.locs.get(&b)) {
+            (None, None) => true,
+            (Some(la), Some(lb)) => la.same_space(lb),
+            (Some(l), None) | (None, Some(l)) => l.is_overworld(),
+        }
+    }
+
+    /// 判断指定掉落物是否属于给定的维度、空间与参考系。
+    pub fn is_in(&self, id: u64, loc: &DropLocation) -> bool {
+        match self.locs.get(&id) {
+            Some(l) => l.same_space(loc),
+            None => loc.is_overworld(),
+        }
+    }
+
+    /// 判断指定掉落物是否位于普通世界默认空间。
+    pub fn is_overworld(&self, id: u64) -> bool {
+        self.locs.get(&id).is_none_or(DropLocation::is_overworld)
+    }
+
     /// 从指定编号的掉落物取走至多 `max` 件，不看冷却和距离，由调用方先核对。
     /// 取空则移除。返回实际取走的件数，找不到或 `max` 为零返回 0。
     pub fn take(&mut self, id: u64, max: u32) -> u32 {
@@ -70,6 +156,7 @@ impl Drops {
         if self.list[at].count == 0 {
             self.list.swap_remove(at);
             self.data.remove(&id);
+            self.locs.remove(&id);
         }
         taken
     }
@@ -91,17 +178,19 @@ impl Drops {
             .filter(|(_, v)| *v != 0)
             .map(|(d, v)| (d.id, *v))
             .collect();
+        self.locs.clear();
         self.list = entries.into_iter().map(|(d, _)| d).collect();
         self.next = next;
         Ok(())
     }
 
-    /// 清掉已不存在的掉落物留下的数据号。
+    /// 清掉已不存在的掉落物留下的数据号与空间归属记录。
     pub(crate) fn prune(&mut self) {
-        if self.data.is_empty() {
+        if self.data.is_empty() && self.locs.is_empty() {
             return;
         }
         let live: BTreeSet<u64> = self.list.iter().map(|d| d.id).collect();
         self.data.retain(|id, _| live.contains(id));
+        self.locs.retain(|id, _| live.contains(id));
     }
 }

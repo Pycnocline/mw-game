@@ -6,7 +6,7 @@
 
 use crate::wire::{floats, key, len, text, Reader};
 use crate::{DropCollected, DropsSystem};
-use mw_drops::{Drops, ItemDrop};
+use mw_drops::{DropLocation, Drops, ItemDrop};
 use mw_runtime::action::ResKey;
 
 pub(crate) fn save(sys: &DropsSystem) -> Vec<u8> {
@@ -43,10 +43,35 @@ fn encode(sys: &DropsSystem) -> Result<Vec<u8>, String> {
         text(&mut o, &k.item, "物品名")?;
         o.extend(ev.count.to_le_bytes());
     }
+    if sys.has_non_overworld_locs() {
+        let entries: Vec<_> = sys
+            .drops
+            .iter()
+            .filter(|d| !sys.drops.is_overworld(d.id))
+            .map(|d| (d.id, sys.drops.location_of(d.id)))
+            .collect();
+        o.extend(len(entries.len())?);
+        for (id, loc) in entries {
+            o.extend(id.to_le_bytes());
+            text(&mut o, &loc.dim, "维度标识")?;
+            match loc.space {
+                Some(space_id) => {
+                    o.push(1);
+                    o.extend(space_id.to_le_bytes());
+                }
+                None => o.push(0),
+            }
+            text(&mut o, &loc.frame, "参考系标识")?;
+        }
+    }
     Ok(o)
 }
 
-pub(crate) fn restore(template: &DropsSystem, bytes: &[u8]) -> Result<DropsSystem, String> {
+pub(crate) fn restore(
+    template: &DropsSystem,
+    bytes: &[u8],
+    has_locs: bool,
+) -> Result<DropsSystem, String> {
     let mut sys = DropsSystem {
         drops: Drops::new(),
         queued: Vec::new(),
@@ -106,6 +131,26 @@ pub(crate) fn restore(template: &DropsSystem, bytes: &[u8]) -> Result<DropsSyste
             .stack_of(&ResKey::plain(name))
             .ok_or_else(|| format!("物品 {name} 未在物品表登记"))?;
         sys.queued.push(DropCollected { item, count });
+    }
+    if has_locs {
+        let mut seen = std::collections::BTreeSet::new();
+        let m = r.u32()? as usize;
+        for _ in 0..m {
+            let id = r.u64()?;
+            let dim = r.text()?.to_owned();
+            let space = match r.u8()? {
+                0 => None,
+                1 => Some(r.u32()?),
+                t => return Err(format!("非法空间标记 {t}")),
+            };
+            let frame = r.text()?.to_owned();
+            if dim.is_empty() || frame.is_empty() || sys.drops.get(id).is_none() || !seen.insert(id)
+            {
+                return Err("掉落物位置表条目非法".into());
+            }
+            sys.drops
+                .set_location(id, DropLocation::with_frame(dim, space, frame));
+        }
     }
     r.finish()?;
     Ok(sys)

@@ -1,6 +1,8 @@
 //! 世界掉落物运行时系统：物理沉降、堆叠合并、玩家拾取与拾取事件。
 
-use crate::{codec, commands, DropCollected, DropView, DropsSnapshot, DROPS_ID};
+use crate::{
+    codec, commands, DropCollected, DropEnv, DropLocation, DropView, DropsSnapshot, DROPS_ID,
+};
 use mw_drops::{Drops, Field};
 use mw_items::ItemRegistry;
 use mw_runtime::{Context, Stage, System, Wake};
@@ -88,7 +90,9 @@ impl DropsSystem {
                 let frame = |ms| u128::from(ms) * 64 / 1000;
                 (frame(to_ms) - frame(from_ms), 1.0 / 64.0)
             } else {
-                (1, (to_ms - from_ms) as f32 / 1000.0)
+                // 对齐决策 0011 有理 120 Hz 物理步：6 步恰好等于 50 ms。
+                let frame = |ms| u128::from(ms) * 3 / 25;
+                (frame(to_ms) - frame(from_ms), 1.0 / 120.0)
             };
             let flat = FlatField {
                 ground_y: self.ground_y,
@@ -102,8 +106,10 @@ impl DropsSystem {
                 Some(r) if (item as usize) < r.len() => r.max_stack(mw_items::ItemId(item)),
                 _ => fallback,
             };
+            let env = DropEnv::overworld(self.drops.params.gravity, self.drops.params.terminal);
+            let overworld = DropLocation::overworld();
             for _ in 0..steps {
-                self.drops.tick(dt, field, &limit);
+                self.drops.tick_in(&overworld, dt, &env, field, &limit);
                 if self.drops.is_empty() {
                     break;
                 }
@@ -179,7 +185,11 @@ impl System for DropsSystem {
 
     fn version(&self) -> u32 {
         if self.items.is_some() {
-            codec::KEYED_VERSION
+            if self.has_non_overworld_locs() {
+                codec::KEYED_LOC_VERSION
+            } else {
+                codec::KEYED_VERSION
+            }
         } else {
             1
         }
