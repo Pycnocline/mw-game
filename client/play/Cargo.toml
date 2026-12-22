@@ -59,6 +59,7 @@ mw-actions = { path = "../../crates/mw-actions" }
 mw-world = { path = "../../crates/mw-world" }
 mw-items = { path = "../../crates/mw-items" }
 mw-sandbox = { path = "../../crates/mw-sandbox" }
+mw-ruins = { path = "../../crates/mw-ruins" }
 mw-worldgen = { path = "../../crates/mw-worldgen" }
 mw-save = { path = "../../crates/mw-save" }
 mw-migrate = { path = "../../crates/mw-migrate" }

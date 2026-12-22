@@ -56,8 +56,8 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 6
             // 农耕包的四种树苗。
             + 4 * usize::from(farm)
-            // 漏斗。
-            + 1
+            // 漏斗；鱼竿、生鱼、烤鱼。
+            + 4
             // 生态方块：七种地表、赤杉原木、四种树叶、三种花、垂藤、海草。
             + 17
             + 245
@@ -88,7 +88,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
     assert_eq!(
         a.recipes().all().len(),
         264 + 30
-            + 1 // 木船。
+            + 3 // 木船、鱼竿与烤鱼。
             + 251
             // 原料来源的暂定配方 11 条，见 source_recipes。
             + 11

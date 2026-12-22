@@ -18,7 +18,7 @@ CHESTS = {
     "chest_t3": ("plates", STEEL, RAMPS["gold"], RAMPS["gold"]),
     "freq_chest": ("plates", HULL, RAMPS["violet"], RAMPS["glow"]),
 }
-SAME_LOOK = {"chest_t1": "chest_copper", "chest_t2": "chest_iron"}
+SAME_LOOK = {"chest_t1": "chest_copper", "chest_t2": "chest_iron", "ruin_sealed_chest": "chest"}
 
 
 def mix(a, b, t):
@@ -97,6 +97,6 @@ def chest_blocks():
     for name, source in SAME_LOOK.items():
         out[name] = dict(out[source])
     for name in out:
-        if name != "chest":  # the others are registered with the factory group
+        if name not in ("chest", "ruin_sealed_chest"):  # the others are registered with the factory group
             out[name]["feature"] = "factory"
     return out

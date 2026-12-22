@@ -50,6 +50,7 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         // 食物：来自农田与饲养，那些玩法接入前由创造背包提供。
         "berry",
         "roast_meat",
+        "raw_fish",
         // 满桶由空桶在世界中舀取得到。
         "bucket_water",
         "bucket_lava",

@@ -10,10 +10,10 @@ fn palette() -> (Registry, Palette) {
 }
 
 #[test]
-fn all_forty_four_blocks_are_registered_and_in_the_default_pack() {
+fn all_forty_five_blocks_are_registered_and_in_the_default_pack() {
     let (_, p) = palette();
     let names = p.outer.names();
-    assert_eq!(names.len(), 44);
+    assert_eq!(names.len(), 45);
     let pack = std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../assets/packs/default/blocks.json"

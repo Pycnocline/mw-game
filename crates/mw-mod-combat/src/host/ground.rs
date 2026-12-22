@@ -15,6 +15,10 @@ pub trait Ground {
     fn cell(&self, pos: [i32; 3]) -> Option<Cell>;
     /// 一格的有效光照（天光已扣天气，与方块光取大），范围 0 到 15。
     fn light(&self, pos: [i32; 3]) -> u8;
+    /// 脚位是否在天然洞穴里（天光照不到，脚下和头顶都是原生岩石）。默认不是。
+    fn cavern(&self, _feet: [i32; 3]) -> bool {
+        false
+    }
 }
 
 fn passable(g: &dyn Ground, p: [i32; 3]) -> bool {
@@ -33,7 +37,7 @@ pub fn standable_feet(g: &dyn Ground, x: i32, z: i32, top_y: i32, depth: i32) ->
 }
 
 /// 脚位 `feet` 头顶是否露天：头上方 `height` 格内没有固体或液体（未加载的格不当作遮挡）。
-/// 刷怪用它把落点限制在地表，避免刷进洞穴或山体里的空腔。
+/// 刷怪用它认出地表落点；头顶被遮住的空腔另由 [`Ground::cavern`] 判定。
 pub fn open_above(g: &dyn Ground, feet: [i32; 3], height: i32) -> bool {
     (2..2 + height).all(|dy| {
         g.cell([feet[0], feet[1] + dy, feet[2]])

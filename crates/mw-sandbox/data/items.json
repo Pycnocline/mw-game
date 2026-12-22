@@ -900,6 +900,39 @@
    "category": "tool",
    "max_stack": 1,
    "color": 11567194
+  },
+  {
+   "key": "fishing_rod",
+   "name": "鱼竿",
+   "category": "other",
+   "max_stack": 1,
+   "color": 9127187
+  },
+  {
+   "key": "raw_fish",
+   "name": "生鱼",
+   "category": "other",
+   "max_stack": 64,
+   "color": 8360384,
+   "food": {
+    "satiety": 2,
+    "groups": [
+     "meat_egg"
+    ]
+   }
+  },
+  {
+   "key": "cooked_fish",
+   "name": "烤鱼",
+   "category": "other",
+   "max_stack": 64,
+   "color": 12876356,
+   "food": {
+    "satiety": 6,
+    "groups": [
+     "meat_egg"
+    ]
+   }
   }
  ]
 }

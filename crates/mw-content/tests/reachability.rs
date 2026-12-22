@@ -58,6 +58,8 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "compute_unit",
         "berry",
         "roast_meat",
+        // 渔获来自钓鱼，不走配方。
+        "raw_fish",
         // 满桶：从机器流体槽灌装，或用空桶在世界里舀起，不走配方。
         "bucket_water",
         "bucket_lava",

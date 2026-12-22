@@ -1483,6 +1483,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:cooked_fish",
+      "texture": "item/cooked_fish"
+    },
+    {
       "key": "base:cookware_board",
       "texture": "item/plate"
     },
@@ -3053,6 +3057,10 @@
     {
       "key": "base:fish_raw",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:fishing_rod",
+      "texture": "item/fishing_rod"
     },
     {
       "key": "base:fission_rod_fresh",
@@ -5707,6 +5715,10 @@
       "texture": "item/rack_unit_process_8"
     },
     {
+      "key": "base:raw_fish",
+      "texture": "item/raw_fish"
+    },
+    {
       "key": "base:raw_meat",
       "texture": "item/parcel"
     },
@@ -6125,6 +6137,10 @@
     {
       "key": "base:ruin_pillar",
       "texture": "item/ruin_pillar"
+    },
+    {
+      "key": "base:ruin_sealed_chest",
+      "texture": "item/ruin_sealed_chest"
     },
     {
       "key": "base:ruin_stair",

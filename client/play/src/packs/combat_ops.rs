@@ -39,6 +39,31 @@ impl Ground for WorldGround<'_> {
             .saturating_sub(sky_penalty(self.env.sky_light_penalty, self.env.is_night))
             .max(l.block)
     }
+
+    fn cavern(&self, feet: [i32; 3]) -> bool {
+        let at = |dy| BlockPos::new(feet[0], feet[1] + dy, feet[2]);
+        if self.world.light(at(0)).sky != 0 {
+            return false;
+        }
+        let natural = |b| self.registry.def(b).is_some_and(|d| natural_rock(&d.name));
+        // 头顶第一块实心方块也要是原生岩石：玩家自己盖的屋子、矿道里的木顶不算洞穴。
+        let roof = (2..2 + CAVE_ROOF_REACH)
+            .filter_map(|dy| self.world.block(at(dy)))
+            .find(|&b| self.registry.is_solid(b));
+        roof.is_some_and(natural) && self.world.block(at(-1)).is_some_and(natural)
+    }
+}
+
+/// 找洞顶时最多往上看的格数，裂谷比这更高时按露天处理。
+const CAVE_ROOF_REACH: i32 = 24;
+
+/// 洞穴的原生岩石与嵌在其中的矿石。
+fn natural_rock(name: &str) -> bool {
+    matches!(
+        name,
+        "base:stone" | "base:deep_stone" | "base:limestone" | "base:sandstone" | "base:moss_stone"
+    ) || name == "base:cave_moss"
+        || name.starts_with("base:ore_")
 }
 
 /// 生物台账里的敌怪概况，导入旧存档用。

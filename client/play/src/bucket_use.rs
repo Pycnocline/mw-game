@@ -3,6 +3,8 @@
 //! 只做水和熔岩这两种世界里的流体（有源方块的）；气体桶和油桶装的是机器里的流体，不放进世界。
 //! 放下的源方块交给流体模拟继续流动，舀走源之后流动的部分按模拟规则退去。
 
+pub(crate) mod fishing;
+
 use crate::game::VoxelGame;
 use crate::output::FrameOutput;
 use crate::survival::{Mode, Survival};
@@ -108,6 +110,8 @@ pub(crate) fn bucket_use(
     survival: &mut Survival<'_>,
     out: &mut FrameOutput,
 ) {
+    // 钓鱼和桶一样是对着水用的手持物品，并且不按键也要推进咬钩计时。
+    fishing::fishing(game, input, survival, out);
     if out.opened.is_some()
         || out.chest.is_some()
         || out.opened_vault.is_some()

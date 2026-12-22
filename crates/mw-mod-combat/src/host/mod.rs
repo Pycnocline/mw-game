@@ -19,6 +19,8 @@ mod tests_blinker;
 #[cfg(test)]
 mod tests_burst;
 #[cfg(test)]
+mod tests_cave;
+#[cfg(test)]
 mod tests_hound;
 #[cfg(test)]
 mod tests_kinds;

@@ -636,6 +636,39 @@
     "item": "hopper",
     "count": 1
    }
+  },
+  {
+   "id": "fishing_rod",
+   "station": "workbench",
+   "shape": [
+    "  S",
+    " SF",
+    "S F"
+   ],
+   "key": {
+    "S": "stick",
+    "F": "fiber"
+   },
+   "output": {
+    "item": "fishing_rod",
+    "count": 1
+   }
+  },
+  {
+   "id": "cooked_fish",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "raw_fish",
+     "count": 1
+    }
+   ],
+   "time_ms": 3000,
+   "energy": 0,
+   "output": {
+    "item": "cooked_fish",
+    "count": 1
+   }
   }
  ]
 }

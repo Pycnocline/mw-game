@@ -11,12 +11,13 @@ use std::collections::HashMap;
 type Glow = Option<(u8, [u8; 3])>;
 
 /// 实体方块：（名称，自发光亮度与颜色）。
-const SOLIDS: [(&str, Glow); 30] = [
+const SOLIDS: [(&str, Glow); 31] = [
     ("ruin_brick", None),
     ("ruin_brick_cracked", None),
     ("ruin_floor", None),
     ("ruin_pillar", None),
     ("ruin_marker", None),
+    ("ruin_sealed_chest", Some((2, [245, 181, 60]))),
     ("ruin_stair", None),
     ("ruin_door_t1", Some((1, [126, 234, 240]))),
     ("ruin_door_t2", Some((2, [245, 181, 60]))),
@@ -66,6 +67,8 @@ const PLANTS: [(&str, Glow); 14] = [
 fn solid_ms(name: &str) -> u32 {
     match name {
         "realm_seal_stone" | "realm_gate_frame" | "realm_gate_core" => mw_world::UNBREAKABLE,
+        // 宝箱只能打开，不能挖走。
+        "ruin_sealed_chest" => mw_world::UNBREAKABLE,
         n if n.starts_with("ruin_door") => 4000,
         n if n.starts_with("ruin_") => 2500,
         n if n.starts_with("regolith") || n == "vacuum_dust" => 500,

@@ -62,16 +62,23 @@ pub(super) fn plan(
     let dx = (rad.cos() * 10.0).round() as i32;
     let dz = (rad.sin() * 10.0).round() as i32;
     let py = player_feet[1].floor() as i32;
-    // 沿地表落点：玩家附近的地面高低不一，不能直接用玩家脚高，否则会刷进沙里或悬空。
-    let feet = standable_feet(
-        g,
+    let (x, z) = (
         player_feet[0].floor() as i32 + dx,
         player_feet[2].floor() as i32 + dz,
-        py + 6,
-        12,
-    )?;
-    // 只在地表刷：头顶被山体、屋顶或洞顶遮住的空腔不算，怪不会从地下冒出来。
-    if !open_above(g, feet, SURFACE_OPEN_HEIGHT) || !can_spawn_hostile(g.light(feet)) {
+    );
+    let player = [
+        player_feet[0].floor() as i32,
+        py,
+        player_feet[2].floor() as i32,
+    ];
+    // 玩家身在洞里时只在他附近的洞里找落点；否则只在地表刷，怪不会在地面上的人脚下冒出来。
+    // 按玩家附近的地面高低往下找，不能直接用玩家脚高，否则会刷进沙里或悬空。
+    let feet = if g.cavern(player) {
+        standable_feet(g, x, z, py + 4, 8).filter(|&f| g.cavern(f))?
+    } else {
+        standable_feet(g, x, z, py + 6, 12).filter(|&f| open_above(g, f, SURFACE_OPEN_HEIGHT))?
+    };
+    if !can_spawn_hostile(g.light(feet)) {
         return None;
     }
     let dist = ((i64::from(feet[0]).pow(2) + i64::from(feet[2]).pow(2)) as f64).sqrt() as u32;

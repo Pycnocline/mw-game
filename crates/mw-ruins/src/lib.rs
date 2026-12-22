@@ -4,6 +4,7 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 mod blocks;
+mod home;
 mod island;
 mod loot;
 mod plan;
@@ -17,6 +18,7 @@ pub mod world_pocket_plots;
 pub mod world_pocket_plots_later;
 
 pub use blocks::*;
+pub use home::*;
 pub use island::*;
 pub use loot::*;
 pub use plan::*;
