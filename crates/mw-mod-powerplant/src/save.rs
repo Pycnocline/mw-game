@@ -77,16 +77,20 @@ impl PowerPlantSite {
         out
     }
 
-    /// 读回 [`Self::save`] 的字节，设备等结构成形后接手。坏存档整体拒绝，站点保持原样。
-    pub fn load(&mut self, bytes: &[u8]) -> Result<(), String> {
+    /// 读回 [`Self::save`] 的字节，设备等结构成形后接手。
+    ///
+    /// 每台设备的状态带长度，读不出的那一台单独跳过（成形后按新设备接手），返回值逐台说明原因。
+    /// 版本不认识、字节被截断或尾部多余时分不清记录边界，整体拒绝，站点保持原样。
+    pub fn load(&mut self, bytes: &[u8]) -> Result<Vec<String>, String> {
         let mut r = Reader(bytes);
         if r.u8()? != VERSION {
             return Err("未知的设备存档版本".into());
         }
         let mut pending = std::collections::BTreeMap::new();
+        let mut skipped = Vec::new();
         for _ in 0..r.u32()? {
             let pos = BlockPos::new(r.u32()? as i32, r.u32()? as i32, r.u32()? as i32);
-            let kind = Kind::from_tag(r.u8()?).ok_or("未知的设备种类")?;
+            let tag = r.u8()?;
             let last_ms = r.u64()?;
             let n = usize::from(r.u8()?);
             let mut buffered = Vec::with_capacity(n);
@@ -95,8 +99,18 @@ impl PowerPlantSite {
             }
             let len = r.u32()? as usize;
             let state = r.take(len)?.to_vec();
-            if kind.restore(&state).is_none() || pending.contains_key(&pos) {
-                return Err("无效的设备状态".into());
+            let at = format!("({}, {}, {})", pos.x, pos.y, pos.z);
+            let Some(kind) = Kind::from_tag(tag) else {
+                skipped.push(format!("{at}：未知的设备种类 {tag}"));
+                continue;
+            };
+            if kind.restore(&state).is_none() {
+                skipped.push(format!("{at}：{kind:?} 的状态无效"));
+                continue;
+            }
+            if pending.contains_key(&pos) {
+                skipped.push(format!("{at}：同一位置有两条记录"));
+                continue;
             }
             pending.insert(
                 pos,
@@ -112,6 +126,6 @@ impl PowerPlantSite {
             return Err("设备存档尾部多余".into());
         }
         self.pending = pending;
-        Ok(())
+        Ok(skipped)
     }
 }

@@ -6,7 +6,7 @@
 
 use mw_factory_host::FactoryState;
 use mw_mod_logistics::site::Containers;
-use mw_save::DirStore;
+use mw_save::{DirStore, StateStore};
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
 
 const O: BlockPos = BlockPos::new(2, 4, 8);
@@ -156,6 +156,73 @@ fn a_full_buffer_stops_the_turbine() {
     let full = s.ledger();
     s.run(50, 20_000);
     assert_eq!(s.ledger(), full, "缓冲满了就不进气");
+}
+
+#[test]
+fn a_full_turbine_survives_save_and_reload() {
+    let dir = std::env::temp_dir().join(format!("mw-plasma-reload-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let mut s = Site::open(None);
+    let mut store = DirStore::create(&dir, &s.reg, Default::default()).unwrap();
+    s.build();
+    s.state.advance(50).unwrap();
+    s.pour(2_000);
+    // 缓冲满了再多推进一段：这时设备的出力上限是 0，旧代码会把它写进存档。
+    s.run(50, 20_000);
+    assert!(s.state.save_domains(&mut store).is_empty());
+
+    let bytes = store.read_state("workshop_powerplants").unwrap().unwrap();
+    let mut back = Site::open(None);
+    assert_eq!(back.state.powerplants.load(&bytes), Ok(Vec::new()));
+    assert_eq!(
+        back.state
+            .powerplants
+            .save(&back.state.industry.shop.factory),
+        bytes,
+        "读进来再写出去，字节不变"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 一条设备记录：位置、种类标签、推进时刻 0、没有缓冲、状态字节。
+fn record(x: i32, tag: u8, state: &[u8]) -> Vec<u8> {
+    let mut v = Vec::new();
+    for c in [x, 0, 0] {
+        v.extend(c.to_le_bytes());
+    }
+    v.push(tag);
+    v.extend(0u64.to_le_bytes());
+    v.push(0);
+    v.extend((state.len() as u32).to_le_bytes());
+    v.extend(state);
+    v
+}
+
+#[test]
+fn one_unreadable_device_does_not_drop_the_others() {
+    let turbine = mw_mod_powerplant::KINDS[1];
+    let good = record(7, turbine.tag(), &turbine.new_device(3).save());
+    let domain = |records: &[Vec<u8>]| {
+        let mut v = vec![1u8];
+        v.extend((records.len() as u32).to_le_bytes());
+        records.iter().for_each(|r| v.extend(r));
+        v
+    };
+    let bytes = domain(&[
+        record(1, turbine.tag(), &[9, 9]),
+        record(2, 200, &[]),
+        good.clone(),
+    ]);
+    let mut s = Site::open(None);
+    let skipped = s.state.powerplants.load(&bytes).unwrap();
+    assert_eq!(skipped.len(), 2, "{skipped:?}");
+    assert_eq!(
+        s.state.powerplants.save(&s.state.industry.shop.factory),
+        domain(&[good]),
+        "读得出的那台留着"
+    );
+    // 记录边界坏了就整体拒绝，已经读进来的内容保持原样。
+    assert!(s.state.powerplants.load(&bytes[..bytes.len() - 1]).is_err());
 }
 
 #[test]

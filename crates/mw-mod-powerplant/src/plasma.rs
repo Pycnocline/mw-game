@@ -53,6 +53,8 @@ impl Device for PlasmaTurbine {
             .min(r.cap)
             .min(PLASMA_TURBINE.port_cap);
         let (energy, used) = self.turbine.advance(r.dt_ms, stock.min(room));
+        // 上限只管这一次推进：缓冲满时它是 0，留在状态里会写出读不回的存档。
+        self.turbine.port_cap = PLASMA_TURBINE.port_cap;
         let used = u32::try_from(used).unwrap_or(u32::MAX);
         r.ports.drain_fluid(Role::FluidIn, hot, used);
         r.ports.fill_fluid(Role::Plasma, cooled, used);

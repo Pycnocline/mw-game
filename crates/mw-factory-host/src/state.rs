@@ -194,7 +194,10 @@ impl FactoryState {
             self.thermal.load(b, now_ms)
         });
         load_domain(store, POWERPLANTS, "发电设备状态", |b| {
-            self.powerplants.load(b)
+            for why in self.powerplants.load(b)? {
+                eprintln!("存档里有一台发电设备读不出，只跳过这台：{why}");
+            }
+            Ok(())
         });
         load_domain(store, PLANT_HALLS, "厂房状态", |b| {
             self.plant.site.load(b)
