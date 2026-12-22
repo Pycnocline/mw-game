@@ -25,6 +25,10 @@
 - [输入与可达性](input-and-accessibility.md) · [本地化](localization.md) · [音频](audio-channels-and-cues.md)
 - [日志与崩溃诊断](logging-and-crash-diagnostics.md)
 
+## 实验与前沿技术
+
+- [前沿技术实验版](tech-lab.md)（待确认提案）
+
 ## 网络与电力
 
 - [会呼吸的网络：分区、算力与借用](breathing-network.md)（[决策 0009](../../decisions/0009-breathing-network.md)）
