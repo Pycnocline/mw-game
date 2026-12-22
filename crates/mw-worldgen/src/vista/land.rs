@@ -18,16 +18,22 @@ fn ramp(d: i64, start: i64, end: i64, from: i64, to: i64) -> i64 {
     from + (to - from) * t / (end - start)
 }
 
-/// 平顶礁石：离中心越远越低，边缘参差。
-fn rock(u: i64, v: i64, (cu, cv): (i64, i64), radius: i64, top: i64) -> i64 {
-    let (du, dv) = (u - cu, v - cv);
-    let ragged = radius + Layer::new(0x97F, 5, radius / 3 + 1).sample(0x7A11, u, v);
-    let over = du * du + dv * dv - ragged * ragged;
-    if over < 0 {
-        top - (du * du + dv * dv) * 6 / (radius * radius + 1)
-    } else {
-        i64::MIN
-    }
+/// 海里的礁石：几座高矮不一的尖峰挤在一起，边上有台阶和缺口。每座是中心、半径和峰顶。
+fn crag(u: i64, v: i64, peaks: &[(i64, i64, i64, i64)]) -> i64 {
+    // 每三格一层的台阶，加上参差，侧面不会是一根直柱。
+    let chip = Layer::new(0x97F, 4, 3).sample(0x7A11, u, v);
+    let slab = |k: i64| Layer::new(0x980, 7, 4).sample(0x7A11, u, v + k * 31);
+    let peak = |k: usize, &(cu, cv, radius, top): &(i64, i64, i64, i64)| {
+        let (du, dv) = ((u - cu).abs(), (v - cv).abs());
+        let away = du.max(dv) + du.min(dv) / 2 + chip;
+        let foot = SEA - 4;
+        if away > radius {
+            return i64::MIN;
+        }
+        top - (top - foot) * away.max(0).pow(2) / (radius * radius) + slab(k as i64) - away.max(0)
+    };
+    let all = peaks.iter().enumerate().map(|(k, p)| peak(k, p));
+    all.max().unwrap_or(i64::MIN)
 }
 
 /// 一道横着的山脊，中心在 `v = at`。
@@ -80,6 +86,23 @@ fn moon_shore(v: i64) -> i64 {
     5 + v.max(0) / 4 + bumps(43, 24, 5, v, 0)
 }
 
+/// 红岬角外的双峰：一高一矮，高的那座往左歪。
+const SPIRES: [(i64, i64, i64, i64); 4] = [
+    (-49, 175, 10, SEA + 27),
+    (-45, 178, 11, SEA + 19),
+    (-37, 176, 8, SEA + 12),
+    (-30, 172, 5, SEA + 4),
+];
+
+/// 月湾远处的长礁：低而宽，中间断开一截。
+const REEF: [(i64, i64, i64, i64); 5] = [
+    (-40, 202, 8, SEA + 6),
+    (-30, 200, 12, SEA + 12),
+    (-18, 198, 14, SEA + 19),
+    (-6, 202, 9, SEA + 8),
+    (10, 198, 7, SEA + 5),
+];
+
 pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
     match vista {
         Vista::LampRoom => {
@@ -96,16 +119,20 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
             })
         }
         Vista::LanternPond => {
-            // 近处水面低一格，灯笼所在的浅池高一格，池边直接露出水的侧面。
+            // 近处水面低一格，灯笼所在的浅池高一格，外圈用实心方块围住：从低处看到的是长苔的侧面，
+            // 水只在顶上薄薄一层。四面都要围，缺一段水就漫出来，在低水面上铺开。
             // 浅池退到远处偏左：右前方整片低水面正在云洞底下，映得出亮光。
-            if (6..=15).contains(&v) && (-16..=1).contains(&u) {
+            if (10..=17).contains(&v) && (-20..=4).contains(&u) {
+                if v == 10 || v == 17 || u == 4 || u == -20 {
+                    return grass(SEA + 1);
+                }
                 return Column {
                     top: SEA,
                     ground: Ground::Grass,
                     water: Some(SEA + 1),
                 };
             }
-            let bank = v >= 16 + bumps(4, 9, 2, u, 0) || u.abs() > 24 + bumps(5, 9, 3, v, 0);
+            let bank = v >= 18 + bumps(4, 9, 2, u, 0) || u.abs() > 24 + bumps(5, 9, 3, v, 0);
             if bank {
                 // 岸和高处水面平齐，草梢直接衬着天空。
                 grass(SEA + 1)
@@ -139,9 +166,9 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
                 let tip = ramp(v, 70, 170, 0, -60);
                 let land = 82 + side.min(46) + tip - v.max(0) / 9 + bumps(20, 22, 3, u, v);
                 land.max(SEA - 14)
-                    .max(rock(u, v, (-27, 46), 10, SEA + 9))
-                    .max(rock(u, v, (-14, 54), 5, SEA + 5))
-                    .max(rock(u, v, (-46, 175), 9, SEA + 24))
+                    .max(crag(u, v, &[(-29, 45, 9, SEA + 11), (-22, 49, 8, SEA + 7)]))
+                    .max(crag(u, v, &[(-14, 54, 6, SEA + 6)]))
+                    .max(crag(u, v, &SPIRES))
             };
             cliff(at, u, v)
         }
@@ -199,7 +226,12 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
                 h - (du * du + dv * dv) * h / (r * r)
             };
             let beyond = 66 + (v - middle).max(0) / 30 + bumps(40, 26, 3, u, v);
-            let far = beyond + mound(-40, 260, 80, 16).max(0) + mound(70, 210, 44, 8).max(0);
+            // 近处两座缓坡，后面一座山坡托住树林，天际线有高有低。
+            let hills = mound(-40, 235, 60, 12).max(0) + mound(70, 210, 44, 8).max(0);
+            let far = beyond
+                + hills
+                    .max(mound(-64, 236, 96, 32))
+                    .max(mound(120, 260, 84, 22));
             let shore = if off < wide {
                 SEA - 4
             } else {
@@ -219,8 +251,8 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
                 let stand = if u.abs() < 9 && v < 5 { 86 } else { i64::MIN };
                 land.max(stand)
                     .max(SEA - 14)
-                    .max(rock(u, v, (29, 118), 6, SEA + 9))
-                    .max(rock(u, v, (-22, 260), 11, SEA + 26))
+                    .max(crag(u, v, &[(30, 118, 8, SEA + 9), (22, 121, 5, SEA + 4)]))
+                    .max(crag(u, v, &REEF))
             };
             let mut c = cliff(at, u, v);
             // 岸坡是一级级浅色岩石，月光照亮朝天的台面。
@@ -240,7 +272,7 @@ pub(super) fn cover(vista: Vista, u: i64, v: i64) -> &'static [(Flora, i64)] {
     use Flora::*;
     match vista {
         Vista::LampRoom => &[(GrassTuft, 160), (TallGrass, 120)],
-        Vista::LanternPond if v < 14 => &[],
+        Vista::LanternPond if v < 18 => &[],
         Vista::LanternPond => &[(TallGrass, 480), (Reed, 220), (Cattail, 200), (Shrub, 60)],
         // 花坛前后不长高草，花和花坛都露得出来。
         Vista::GoldenVillage if v < 10 => &[(GrassTuft, 220)],

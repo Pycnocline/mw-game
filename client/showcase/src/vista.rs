@@ -11,6 +11,8 @@ use mw_worldgen::{vista::VISTA_SEA, Vista};
 use std::ops::RangeInclusive;
 use std::path::Path;
 
+mod house;
+
 type Span = RangeInclusive<i64>;
 
 /// 玩家离要放的方块超过这么多格就先走过去，免得等不到区块。
@@ -56,55 +58,6 @@ impl Site<'_> {
         Ok(())
     }
 
-    /// 一间坡顶小屋，屋脊沿 `v`；`us`、`vs` 是墙的外沿，`floor` 是地板所在格，`high` 是墙高。
-    /// 墙脚一圈石头，四角立柱，墙面用 `wall` 砌，开窗。
-    fn house(
-        &mut self,
-        us: Span,
-        vs: Span,
-        (floor, high): (i64, i64),
-        wall: &str,
-    ) -> Result<(), String> {
-        let (u0, u1, v0, v1) = (*us.start(), *us.end(), *vs.start(), *vs.end());
-        let top = floor + high;
-        self.fill(us.clone(), floor - 3..=floor, vs.clone(), "cobble")?;
-        for v in vs {
-            for u in us.clone() {
-                let (side, end) = (u == u0 || u == u1, v == v0 || v == v1);
-                for y in floor + 1..=top {
-                    let middle = y == floor + 2 || y == floor + 3;
-                    let window = middle
-                        && ((side && (v - v0) % 4 == 2 && v < v1 - 1)
-                            || (end && (u - u0) % 4 == 2 && u < u1 - 1));
-                    let name = match (side, end) {
-                        (true, true) => "log",
-                        (false, false) => "air",
-                        _ if y == floor + 1 => "cobble",
-                        _ if window => "glass",
-                        _ => wall,
-                    };
-                    self.put(u, y, v, name)?;
-                }
-            }
-        }
-        // 每升一格收进一格，屋檐四面各挑出一格。
-        for step in 0..=(u1 - u0) / 2 + 1 {
-            let (a, b, y) = (u0 - 1 + step, u1 + 1 - step, top + step);
-            for v in v0 - 1..=v1 + 1 {
-                self.put(a, y, v, "planks")?;
-                self.put(b, y, v, "planks")?;
-                let gable = v == v0 || v == v1;
-                if gable && step > 0 {
-                    for u in a + 1..b {
-                        self.put(u, y, v, wall)?;
-                    }
-                }
-            }
-        }
-        // 屋里点一盏灯，傍晚能看见窗里的暖光。
-        self.put((u0 + u1) / 2, floor + 1, (v0 + v1) / 2, "vault_lamp_lit")
-    }
-
     fn lamp_room(&mut self) -> Result<(), String> {
         let floor = self.vista.ground(0, 0);
         self.fill(-7..=6, floor..=floor, -6..=10, "planks")?;
@@ -124,15 +77,19 @@ impl Site<'_> {
 
     fn lantern_pond(&mut self) -> Result<(), String> {
         let shore = VISTA_SEA + 2;
-        self.put(-1, shore - 1, 7, "cobble")?;
-        self.put(-1, shore, 7, "lantern")?;
+        // 看得见的两面台沿长满苔藓。不用草方块：上面会长高草，挡住灯。
+        self.fill(-20..=4, shore - 2..=shore - 1, 10..=10, "moss_stone")?;
+        self.fill(4..=4, shore - 2..=shore - 1, 11..=17, "moss_stone")?;
+        // 灯紧挨着台沿，低处的水面映得出它。
+        self.put(-1, shore - 1, 11, "moss_stone")?;
+        self.put(-1, shore, 11, "deco_lamp")?;
         for (u, v, name) in [
-            (-6, 8, "flower_red"),
-            (-5, 9, "flower_red"),
-            (-3, 7, "flower_red"),
-            (-2, 7, "bloom_white"),
-            (1, 9, "flower_red"),
-            (0, 10, "flower_red"),
+            (-7, 12, "flower_red"),
+            (-5, 12, "flower_red"),
+            (-3, 11, "flower_red"),
+            (-2, 11, "bloom_white"),
+            (1, 12, "flower_red"),
+            (2, 13, "flower_red"),
         ] {
             self.put(u, shore - 1, v, "grass")?;
             self.put(u, shore, v, name)?;
@@ -150,11 +107,12 @@ impl Site<'_> {
             (-3, "flower_red"),
             (-2, "flower_yellow"),
             (-1, "flower_orange"),
+            (0, "flower_red"),
         ] {
             // 花槽：四周木板围着一格土。
-            self.fill(u..=u, ground + 1..=ground + 1, 4..=4, "grass")?;
-            self.put(u, ground + 1, 3, "fence_wood")?;
-            self.put(u, ground + 2, 4, name)?;
+            self.fill(u..=u, ground + 1..=ground + 1, 6..=6, "grass")?;
+            self.put(u, ground + 1, 5, "fence_wood")?;
+            self.put(u, ground + 2, 6, name)?;
         }
         Ok(())
     }

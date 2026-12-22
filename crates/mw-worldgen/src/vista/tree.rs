@@ -25,6 +25,8 @@ struct Wood {
     crown: (i64, i64),
     /// 尖塔形：树冠下宽上尖。
     spire: bool,
+    /// 每棵树的大小各不相同，从灌木到高出一头的老树。
+    mixed: bool,
 }
 
 fn wood(vista: Vista, u: i64, v: i64) -> Option<Wood> {
@@ -36,8 +38,11 @@ fn wood(vista: Vista, u: i64, v: i64) -> Option<Wood> {
             trunk,
             crown,
             spire: false,
+            mixed: false,
         })
     };
+    // 远处的林子：大小不一，一片密一片空。
+    let mixed = |w: Option<Wood>| w.map(|w| Wood { mixed: true, ..w });
     match vista {
         Vista::LampRoom if u > 7 && v > 14 && v < 50 => make(12, 700, Species::Oak, (7, 3), (5, 2)),
         Vista::LampRoom if v > 230 => make(9, 600, Species::Pine, (7, 6), (2, 5)),
@@ -49,12 +54,13 @@ fn wood(vista: Vista, u: i64, v: i64) -> Option<Wood> {
         // 湖和朝着镜头的岸留空；林子一片一片的，阔叶与松树相间，高低不一。
         Vista::RainValley if ((u - 40) / 2).pow(2) + (v - 190).pow(2) < 62 * 62 => None,
         // 山脊上是矮而密的连成一片的树冠：单棵高树在天际线上会像一排方柱。
-        Vista::RainValley if v > 270 => make(7, 880, Species::Oak, (2, 3), (4, 3)),
+        Vista::RainValley if v > 270 => mixed(make(7, 880, Species::Oak, (2, 3), (4, 3))),
         Vista::RainValley if v > 115 && bumps(60, 44, 6, u, v) > 1 => {
-            make(9, 750, Species::Oak, (3, 4), (5, 3))
+            mixed(make(9, 750, Species::Oak, (3, 4), (5, 3)))
         }
         Vista::RainValley if v > 115 => {
-            make(8, 620, Species::Pine, (3, 4), (4, 5)).map(|w| Wood { spire: true, ..w })
+            let pine = make(8, 620, Species::Pine, (3, 4), (4, 5));
+            mixed(pine.map(|w| Wood { spire: true, ..w }))
         }
         Vista::RainValley if u < -16 && v > 20 => make(26, 350, Species::Oak, (5, 2), (4, 2)),
         // 树墙从左近处斜着收到画面中间。
@@ -62,7 +68,11 @@ fn wood(vista: Vista, u: i64, v: i64) -> Option<Wood> {
         Vista::MistyRiver if (24..45).contains(&v) && u < -4 => {
             make(15, 520, Species::Oak, (6, 6), (3, 4))
         }
-        Vista::MistyRiver if v > 125 => make(15, 420, Species::Oak, (6, 6), (3, 4)),
+        // 对岸一簇一簇的，簇与簇之间空开，前后错落。
+        Vista::MistyRiver if v > 112 && bumps(61, 38, 6, u, v) > -1 => {
+            mixed(make(10, 700, Species::Oak, (4, 5), (4, 4)))
+        }
+        Vista::MistyRiver if v > 112 => mixed(make(21, 300, Species::Oak, (6, 6), (4, 4))),
         Vista::MoonCove if u > 38 + v.max(0) / 4 => make(10, 480, Species::Oak, (4, 4), (3, 3)),
         _ => None,
     }
@@ -99,8 +109,17 @@ fn plant(p: &Palette, chunk: &mut dyn ChunkAccess, w: &Wood, at: (i64, i64, i64)
     let (log, leaves) = p.land.wood(w.species, (p.log, p.leaves));
     let (x, base, z) = at;
     let trunk = w.trunk.0 + below(h.rotate_left(13), w.trunk.1) as i64;
+    // 十分之几的大小：小的多，大的少。树冠最宽不超过 REACH 减去歪出去的两格。
+    let size = if w.mixed {
+        [5, 6, 8, 10, 11, 13, 15][below(h.rotate_left(52), 7) as usize]
+    } else {
+        10
+    };
+    let scaled = |n: i64| (n * size / 10).max(1);
+    let trunk = scaled(trunk);
     let top = base + trunk;
-    let (wide, high) = w.crown;
+    let wide = scaled(w.crown.0).clamp(2, w.crown.0.max(REACH - 2));
+    let high = scaled(w.crown.1).max(2);
     // 主冠之外再歪着叠一小团。
     let lean = |turn: u32| below(h.rotate_left(turn), 3) as i64 - 1;
     let blobs = [
