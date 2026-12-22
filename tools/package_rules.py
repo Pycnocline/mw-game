@@ -8,7 +8,7 @@ from wiring_rules import WIRING
 
 # 应用与客户端：目录、运行时直接依赖。
 APPS = {
-    "mw-android": ("client/android", {"mw-desktop", "tar", "winit"}),
+    "mw-android": ("client/android", {"jni", "mw-desktop", "tar", "winit"}),
     "mw-audio": ("client/audio", set()),
     "mw-audio-out": ("client/audio-out", {"mw-audio", "rodio"}),
     "mw-autoplay": ("client/autoplay", {"glam", "mw-items", "mw-play", "mw-player", "mw-stream", "mw-world"}),

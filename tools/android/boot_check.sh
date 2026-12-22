@@ -13,10 +13,20 @@ alive() {
         adb logcat -d -t 400 >&2
         exit 1
     fi
+    now=$(adb shell pidof "$app")
+    if [ "${first:=$now}" != "$now" ]; then
+        echo "程序中途重启过（$1）" >&2
+        adb logcat -d -t 400 >&2
+        exit 1
+    fi
 }
 shoot() { adb exec-out screencap -p > "$shots/$1.png"; }
 
 adb install -r "$apk"
+# 模拟器用处理器画图，原尺寸一帧要好几秒，触摸会被当成“无响应”。
+# 边长减半，密度也减半，界面排布和原尺寸一样。
+adb shell wm size 540x1200
+adb shell wm density 210
 adb logcat -c
 adb shell am start -W -n "$app/android.app.NativeActivity"
 # 第一次启动要解一万多个资源文件，等到界面起来为止。
@@ -53,15 +63,16 @@ short=$(echo "$size" | tr x '\n' | sort -n | head -1)
 long=$(echo "$size" | tr x '\n' | sort -n | tail -1)
 adb shell input swipe $((long / 8)) $((short * 4 / 5)) $((long / 8)) $((short / 2)) 2000
 adb shell input swipe $((long * 5 / 8)) $((short / 2)) $((long * 5 / 8)) $((short * 4 / 5)) 600
-sleep 2
+sleep 8
 shoot walked
 adb shell input swipe $((long / 2)) $((short / 2)) $((long / 2)) $((short / 2)) 2500
-sleep 2
+sleep 8
 shoot dug
 
 # 返回键打开暂停菜单；切后台再回来，世界还在。
 adb shell input keyevent KEYCODE_BACK
-sleep 3
+sleep 8
+alive 暂停
 shoot pause
 adb shell input keyevent KEYCODE_HOME
 sleep 5

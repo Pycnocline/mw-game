@@ -1718,6 +1718,7 @@ dependencies = [
 name = "mw-android"
 version = "0.2.0"
 dependencies = [
+ "jni 0.22.5",
  "mw-desktop",
  "tar",
  "tempfile",

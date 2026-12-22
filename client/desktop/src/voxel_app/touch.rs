@@ -37,11 +37,13 @@ const BUTTONS: [Button; 4] = [Button::Jump, Button::Sneak, Button::Bag, Button::
 impl Button {
     /// 按钮中心。
     fn at(self, size: Vec2) -> Vec2 {
+        // 右上角是小地图，这两个排在它左边。
+        let beside_map = size.x - 60. - crate::overlay::mini_side(size.y);
         match self {
             Button::Jump => size - Vec2::new(64., 84.),
             Button::Sneak => size - Vec2::new(64., 156.),
-            Button::Bag => Vec2::new(size.x - 44., 116.),
-            Button::Pause => Vec2::new(size.x - 44., 44.),
+            Button::Bag => Vec2::new(beside_map, 116.),
+            Button::Pause => Vec2::new(beside_map, 44.),
         }
     }
 }
@@ -90,13 +92,23 @@ pub(super) struct Held {
 }
 
 /// 全部手指的状态。
-#[derive(Default)]
 pub(super) struct Touch {
-    /// 这次运行里用过触屏，之后才画按钮。
+    /// 画不画按钮。手机上一直画，电脑上用过触屏才画。
     seen: bool,
     fingers: Vec<Finger>,
     sneak: bool,
     look: Vec2,
+}
+
+impl Default for Touch {
+    fn default() -> Self {
+        Self {
+            seen: cfg!(target_os = "android"),
+            fingers: Vec::new(),
+            sneak: false,
+            look: Vec2::ZERO,
+        }
+    }
 }
 
 impl Touch {

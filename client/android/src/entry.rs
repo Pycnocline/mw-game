@@ -32,6 +32,7 @@ fn run(app: AndroidApp) -> Result<(), String> {
     env::set_var("HOME", &root);
     env::set_var("TMPDIR", &root);
     env::set_var("MW_SAVE_DIR", root.join("save"));
+    crate::bars::hide(&app);
     prepare(&app, &root)?;
     let windows = EventLoop::builder()
         .with_android_app(app)

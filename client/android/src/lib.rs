@@ -7,6 +7,8 @@
 mod unpack;
 
 #[cfg(target_os = "android")]
+mod bars;
+#[cfg(target_os = "android")]
 mod entry;
 
 pub use unpack::unpack;

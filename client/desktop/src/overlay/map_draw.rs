@@ -11,6 +11,11 @@ const HINT_H: f32 = 30.;
 /// 全屏地图一个图像像素放大成几个屏幕点。
 pub(super) const PIXEL: f32 = 2.;
 
+/// 小地图的边长。矮屏幕（手机横屏）上最多占三成高，给按钮和状态留地方。
+pub(crate) fn mini_side(screen_height: f32) -> f32 {
+    (MINI_PX as f32 * PIXEL).min(screen_height * 0.3)
+}
+
 pub struct MapState {
     pub open: bool,
     /// 全屏地图每像素多少方块。
@@ -158,8 +163,8 @@ impl Overlay {
         info: &HudInfo,
         stage: &mut mw_hudlayout::Stage,
     ) -> f32 {
-        let side = MINI_PX as f32 * PIXEL;
         let screen = ctx.content_rect();
+        let side = mini_side(screen.height());
         let rect = Rect::from_min_size(
             Pos2::new(screen.right() - side - 12., 12.),
             egui::vec2(side, side),
@@ -206,7 +211,7 @@ impl Overlay {
                 at[2] as f32 + 0.5,
                 &view,
                 rect.min,
-                PIXEL,
+                side / MINI_PX as f32,
             );
             if rect.contains(c) {
                 marker(p, c, color);

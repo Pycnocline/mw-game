@@ -3,6 +3,7 @@
 //! 这里持有全部叠加状态，窗口循环只做三件事：把按键交给 [`Overlay::key`]、每帧调用
 //! [`Overlay::update`] 刷新、把 [`Overlay::draw`] 放进界面绘制。命令的执行在 `exec`。
 
+pub(crate) use map_draw::mini_side;
 use mw_chat::Chat;
 use mw_map::MapCache;
 use mw_mod_waypoints::PlayerView;
