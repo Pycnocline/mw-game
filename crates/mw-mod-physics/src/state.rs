@@ -2,6 +2,7 @@
 
 use crate::cells::{bp, Cells, PhysicsRead, Pos};
 use crate::fall::{key_of, FallQueue};
+use crate::flood::Flood;
 use crate::fluid::FluidQueue;
 use crate::{FALL_STEP_MS, FLUID_STEP_MS};
 use mw_world::{BlockPos, CHUNK_SIZE};
@@ -14,6 +15,7 @@ pub struct PhysicsState {
     pub(crate) fall_steps: u64,
     pub(crate) fluid: FluidQueue,
     pub(crate) fall: FallQueue,
+    pub(crate) flood: Flood,
     pub(crate) rev: u64,
 }
 
@@ -82,6 +84,20 @@ impl PhysicsState {
         self.fluid.due.len()
     }
 
+    /// 待灌水的格数。
+    pub fn pending_flood(&self) -> usize {
+        self.flood.len()
+    }
+
+    /// 爆炸炸掉了 `removed` 这些格子（已写进 `view`）：挨着大水体的缺口在停手后灌满到水面。
+    ///
+    /// 只认取之不尽且成片的水体，桶里倒出的小水池不算。水面高于 `ceiling`（海平面）
+    /// 的高处湖泊只灌到 `ceiling`，免得顺着山坡一直漫下去。灌水从低处往高处，每步限量。
+    pub fn flood_after_blast(&mut self, view: &dyn PhysicsRead, removed: &[Pos], ceiling: i32) {
+        self.flood
+            .seed(&Cells::new(view), removed, ceiling, self.fluid_steps);
+    }
+
     /// 待查的重力方块格数。
     pub fn pending_gravity(&self) -> usize {
         self.fall.gravity.len()
@@ -119,6 +135,7 @@ impl PhysicsState {
     pub fn forget_chunks(&mut self, chunks: &[Pos]) {
         let inside = |p: Pos| chunks.contains(&p.map(|c| c.div_euclid(CHUNK_SIZE)));
         self.fluid.due.retain(|(_, p)| !inside(*p));
+        self.flood.retain(|p| !inside(p));
         self.fall
             .gravity
             .retain(|k| !inside(crate::fall::pos_of(*k)));

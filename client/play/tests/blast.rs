@@ -218,3 +218,40 @@ fn quitting_mid_blast_and_coming_back_digs_the_same_crater() {
     assert!(crater(&mut g) == whole);
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// 水池旁边炸坑：水面以下灌满，水面以上不进水，支撑没了的火把掉下来。
+#[test]
+fn a_crater_beside_deep_water_fills_up() {
+    let mut g = open(None);
+    let p = site(4);
+    let water = id(&g, "base:water");
+    let top = mw_worldgen::terrain::SEA_LEVEL as i32 - p.y;
+    for (dx, dy, dz) in cells(-20..=-5, -6..=top, -8..=7) {
+        g.set_block(at(p, dx, dy, dz), water);
+    }
+    let torch = at(p, 0, FLAT_SURFACE as i32 - p.y, 0);
+    g.set_block(torch, id(&g, "base:torch_floor"));
+    let charge = id(&g, "base:charge");
+    let mut sites = Vec::new();
+    for (dx, dy, dz) in cells(-2..=2, -2..=2, -2..=2) {
+        g.set_block(at(p, dx, dy, dz), charge);
+        sites.push(pos(at(p, dx, dy, dz)));
+    }
+    g.ignite_charges(&sites, 100);
+    burn(&mut g, 0.05);
+    for _ in 0..200 {
+        g.frame(&FrameInput::default(), 0.05);
+    }
+    let dry = holes(&g, p)
+        .iter()
+        .filter(|h| h[1] <= top && h[0] > -5)
+        .count();
+    assert_eq!(dry, 0, "水面以下没有干格子");
+    assert_eq!(g.block(p), Some(water), "坑心灌满");
+    assert_eq!(g.block(at(p, 0, top + 1, 0)), Some(AIR), "水面以上不进水");
+    assert_ne!(
+        g.block(torch),
+        Some(id(&g, "base:torch_floor")),
+        "悬空的火把掉下来"
+    );
+}

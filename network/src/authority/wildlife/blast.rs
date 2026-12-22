@@ -232,6 +232,7 @@ impl AuthorityState {
             if sets.is_empty() || !self.land_bulk(&group(&sets))? {
                 continue;
             }
+            self.flood_crater(&sets)?;
             for (pos, item, count) in spoils.piles(|_| PILE) {
                 self.land_spoil(pos, item, count)?;
             }

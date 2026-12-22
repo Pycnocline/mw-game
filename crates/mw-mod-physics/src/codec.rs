@@ -3,10 +3,12 @@
 //! 布局（小端）：`u64 现时毫秒`、`u64 流体步数`、`u64 下落步数`；
 //! `u32 流体条数`＋各条 `u64 到期流体刻, i32 x, i32 y, i32 z`，按（到期刻, x, y, z）严格升序；
 //! `u32 重力条数`＋各条 `i32 x, i32 y, i32 z`，再是同样格式的支撑条目，均按（y, x, z）严格升序。
+//! 有待灌的水时末尾再接一段，见 `flood.rs`；没有则不写。
 //! 欠时不单独存：流体欠时为现时毫秒减 50 倍流体步数，下落欠时同理。
 
 use crate::cells::Pos;
 use crate::fall::{key_of, pos_of};
+use crate::flood::Flood;
 use crate::{PhysicsState, FALL_STEP_MS, FLUID_STEP_MS};
 use mw_runtime::{Reader, Writer};
 use std::collections::BTreeSet;
@@ -37,6 +39,7 @@ pub fn encode_v1(s: &PhysicsState) -> Vec<u8> {
             put(&mut w, pos_of(*k));
         }
     }
+    s.flood.encode(&mut w);
     w.finish()
 }
 
@@ -79,6 +82,7 @@ pub fn decode_v1(bytes: &[u8]) -> Result<PhysicsState, String> {
     }
     s.fall.gravity = read_keys(&mut r)?;
     s.fall.support = read_keys(&mut r)?;
+    s.flood = Flood::decode(&mut r)?;
     if !r.is_empty() {
         return Err("物理存档存在多余字节".into());
     }

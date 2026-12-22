@@ -5,6 +5,7 @@
 //! 规则：
 //! - 上方是同类流体，这一格是满流（`max_flow`）。
 //! - 水平邻居是源，贡献 `max_flow`；是流动，贡献自身液位减一。邻居下方还能往下流时，它先往下流，不再水平扩散。
+//!   下方也是同类源的源不算“还能往下流”，水体的侧面破开后整面都会流出来。
 //! - 取各项最大值；没有任何支撑的流动格子退回空气，所以失去源之后水面逐层退去。
 //! - 源不会自己消失。`infinite` 的流体在两个相邻源之间、下方稳固的空位生成新源。
 //! - 两类流体相遇按登记的接触规则替换。
@@ -43,9 +44,18 @@ impl FluidSim {
     }
 
     /// 方块变化后调用：本格和六个邻格需要重新计算。
+    /// 头顶是源时，源四周的格子也要重算：它能不能向旁边流取决于脚下这一格。
     /// 仅当某格及其 6 邻都不含流体时跳过入队，与现有流动语义等价。
     pub fn notify(&mut self, world: &World, registry: &dyn BlockRegistry, pos: BlockPos, now: u64) {
-        for p in std::iter::once(pos).chain(ALL6.iter().map(|&d| pos.offset(d))) {
+        let above = pos.offset([0, 1, 0]);
+        let perched = world
+            .block(above)
+            .and_then(|id| registry.fluid(id))
+            .is_some_and(|f| f.is_source());
+        let beside = HORIZONTAL.iter().filter(|_| perched);
+        let beside = beside.map(|&d| above.offset(d));
+        let around = ALL6.iter().map(|&d| pos.offset(d)).chain(beside);
+        for p in std::iter::once(pos).chain(around) {
             if world.block(p).is_some() {
                 if let Some(delay) = self.interval_at(world, registry, p) {
                     self.due.insert((now + delay, p));
@@ -217,10 +227,11 @@ fn next_state(world: &World, registry: &dyn BlockRegistry, pos: BlockPos) -> Opt
             continue;
         };
         let n = pos.offset(d);
-        // 邻居下方还能往下流时，它不再水平扩散。
+        // 邻居下方还能往下流时，它不再水平扩散；源压在同类源上是静止水体，照样向旁边流。
         let below = world.block(n.offset([0, -1, 0])).unwrap_or(BlockId(0));
-        let falls =
-            replaceable(registry, below) || registry.fluid(below).is_some_and(|b| b.kind == f.kind);
+        let column = registry.fluid(below).filter(|b| b.kind == f.kind);
+        let falls = replaceable(registry, below)
+            || column.is_some_and(|b| !(f.is_source() && b.is_source()));
         if falls {
             continue;
         }

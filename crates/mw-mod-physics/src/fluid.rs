@@ -26,8 +26,17 @@ pub(crate) struct FluidQueue {
 
 impl FluidQueue {
     /// 方块变化后：本格和六个邻格重新计算，延迟取其中最快的流体类别。
+    /// 头顶是源时，源四周的格子也要重算：它能不能向旁边流取决于脚下这一格。
     pub(crate) fn notify(&mut self, cells: &Cells, pos: BlockPos, now: u64) {
-        for p in std::iter::once(pos).chain(ALL6.iter().map(|&d| pos.offset(d))) {
+        let above = pos.offset([0, 1, 0]);
+        let perched = cells
+            .block(above)
+            .and_then(|id| cells.reg().fluid(id))
+            .is_some_and(|f| f.is_source());
+        let beside = HORIZONTAL.iter().filter(|_| perched);
+        let beside = beside.map(|&d| above.offset(d));
+        let around = ALL6.iter().map(|&d| pos.offset(d)).chain(beside);
+        for p in std::iter::once(pos).chain(around) {
             if cells.block(p).is_some() {
                 if let Some(delay) = interval_at(cells, p) {
                     self.due.insert((now + delay, arr(p)));
@@ -172,9 +181,10 @@ fn best_supply(cells: &Cells, pos: BlockPos, reg: &dyn BlockRegistry) -> Option<
     }
     for d in HORIZONTAL {
         let Some(f) = fluid_at(d) else { continue };
-        // 邻居下方还能往下流时，它不再水平扩散。
+        // 邻居下方还能往下流时，它不再水平扩散；源压在同类源上是静止水体，照样向旁边流。
         let below = at(pos.offset(d).offset([0, -1, 0])).unwrap_or(BlockId(0));
-        if replaceable(reg, below) || reg.fluid(below).is_some_and(|b| b.kind == f.kind) {
+        let column = reg.fluid(below).filter(|b| b.kind == f.kind);
+        if replaceable(reg, below) || column.is_some_and(|b| !(f.is_source() && b.is_source())) {
             continue;
         }
         let max = reg.fluid_kind(f.kind).map_or(0, |k| k.max_flow);

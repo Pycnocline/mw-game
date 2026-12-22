@@ -75,6 +75,10 @@ impl PhysicsState {
                 self.fluid_steps += 1;
                 let changed = self.fluid.step(cells, self.fluid_steps, FLUID_BUDGET);
                 self.observe(cells, &changed);
+                // 灌进去的是源，本身不必再查；只有碰到别类流体的格子交给流动规则。
+                for p in self.flood.step(cells, self.fluid_steps) {
+                    self.fluid.notify(cells, p, self.fluid_steps);
+                }
             } else {
                 if ng >= MAX_FALL_STEPS {
                     break;
@@ -104,6 +108,9 @@ impl PhysicsState {
             out.push(self.now_ms);
         }
         if let Some(&(t, _)) = self.fluid.due.first() {
+            out.push(t.max(self.fluid_steps + 1).saturating_mul(FLUID_STEP_MS));
+        }
+        if let Some(t) = self.flood.due() {
             out.push(t.max(self.fluid_steps + 1).saturating_mul(FLUID_STEP_MS));
         }
         if !self.fall.gravity.is_empty() || !self.fall.support.is_empty() {

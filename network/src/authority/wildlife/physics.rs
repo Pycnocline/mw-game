@@ -17,7 +17,7 @@ use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
 use mw_mod_physics::{decode_v1, encode_v1, PhysicsState, Pos};
 use mw_runtime::StateStore;
-use mw_world::{Chunk, ChunkPos, LocalPos};
+use mw_world::{BlockId, Chunk, ChunkPos, LocalPos};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -140,6 +140,26 @@ impl AuthorityState {
         }
         let built = Arc::new(PhysicsBlocks::build(&self.block_names)?);
         Ok(slot.insert(built).clone())
+    }
+
+    /// 爆炸刚写下这些空格：挨着大水体的缺口稍后灌满，见 `PhysicsState::flood_after_blast`。
+    pub(in crate::authority) fn flood_crater(&mut self, air: &[(Pos, BlockId)]) -> Result<()> {
+        let blocks = self.physics_blocks()?;
+        let (_, terrain) = self
+            .world
+            .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+            .context("missing terrain snapshot")?;
+        let view = Cells {
+            terrain,
+            blocks: &blocks,
+        };
+        let removed: Vec<Pos> = air.iter().map(|&(p, _)| p).collect();
+        let ceiling = mw_worldgen::terrain::SEA_LEVEL as i32;
+        self.wildlife
+            .physics
+            .state
+            .flood_after_blast(&view, &removed, ceiling);
+        Ok(())
     }
 
     /// 把物理推进到世界时钟，拟议的格子变化经地形命令提交。

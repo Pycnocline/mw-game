@@ -196,6 +196,7 @@ impl Frame<'_> {
                 reg: self.registry,
             };
             physics.notify_changed_many(&cells, &air);
+            physics.flood_after_blast(&cells, &air, mw_worldgen::terrain::SEA_LEVEL as i32);
             if let Some(s) = survival.filter(|_| drops) {
                 let max = |item| crate::dropped::max_stack_or(s.items, item);
                 for (p, item, count) in spoils.piles(max) {

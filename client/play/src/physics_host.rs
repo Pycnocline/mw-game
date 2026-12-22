@@ -23,8 +23,10 @@ use mw_mod_physics::{decode_v1, encode_v1, PhysicsRead, PhysicsState, Pos};
 use mw_mod_terrain::{TerrainStage, TerrainState};
 use mw_runtime::local::Interval;
 use mw_runtime::StateStore;
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World, WorldEvent};
-use std::collections::BTreeSet;
+use mw_world::{
+    BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, LocalPos, Registry, World, WorldEvent,
+};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// 单机存档里物理状态的域名。存储域名只许小写字母、数字、`_` 与 `-`，
 /// 所以联机系统标识 `base:physics` 的冒号在这里写成下划线；载荷是同一份 v1 编码。
@@ -39,6 +41,20 @@ pub(crate) struct Physics {
     own: BTreeSet<(Pos, BlockId)>,
     /// 引信与冲击波，和下落、流体同一个时钟。
     pub(crate) blast: Blast,
+}
+
+/// 一次推进改动超过这么多格时按区块成批写。
+const BULK_FROM: usize = 256;
+
+fn write_bulk(world: &mut World, reg: &Registry, sets: &[(Pos, BlockId)]) {
+    let mut edits: BTreeMap<ChunkPos, Vec<(LocalPos, BlockId)>> = BTreeMap::new();
+    for &(p, b) in sets {
+        let at = BlockPos::new(p[0], p[1], p[2]);
+        edits.entry(at.chunk()).or_default().push((at.local(), b));
+    }
+    for (chunk, cells) in edits {
+        world.edit_chunk(chunk, &cells, reg);
+    }
 }
 
 struct Cells<'a> {
@@ -226,9 +242,14 @@ impl Frame<'_> {
             reg: self.registry,
             refused: 0,
         };
-        mw_mod_terrain::commit(&mut writer, terrain, &stage, to);
-        // 物理写的格子不进动作的“本条请求改写”清单。
-        terrain.take_changes();
+        if proposed.sets.len() > BULK_FROM {
+            // 灌水这类成片改动按区块整批写，光照与网格各区块只重建一次。
+            write_bulk(writer.world, self.registry, &proposed.sets);
+        } else {
+            mw_mod_terrain::commit(&mut writer, terrain, &stage, to);
+            // 物理写的格子不进动作的“本条请求改写”清单。
+            terrain.take_changes();
+        }
         let broke = proposed.broke.into_iter();
         self.drop_broken(broke.map(|(p, block)| (BlockPos::new(p[0], p[1], p[2]), block)))
     }

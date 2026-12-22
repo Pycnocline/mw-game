@@ -1,5 +1,6 @@
 //! 服务端爆炸：地形、掉落、伤害、地界、开关、存档与崩溃恢复。
 
+mod flood;
 mod limits;
 mod stress;
 
@@ -34,7 +35,15 @@ fn host(side: i32, put: &[([i32; 3], BlockId)]) -> AuthorityState {
         let names = v.iter().map(|n| format!("base:{n}")).collect();
         Arc::new(NameTable::from_names(names))
     };
-    let names = table(&["air", "stone", "charge", "chest", "charge_lit", "lever_on"]);
+    let names = table(&[
+        "air",
+        "stone",
+        "charge",
+        "chest",
+        "charge_lit",
+        "lever_on",
+        "water",
+    ]);
     let items = table(&["cobble", "stone"]);
     let mut chunks = BTreeMap::new();
     for i in 0..side.pow(3) {
