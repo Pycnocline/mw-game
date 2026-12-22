@@ -104,6 +104,10 @@ impl Screen {
         let Some((Some(surface), config)) = &self.surface else {
             return Ok(None);
         };
+        // 桌面显卡用不着等，免得影响高刷新率。
+        if cfg!(target_os = "android") {
+            self.backlog.settle(&self.device);
+        }
         use CurrentSurfaceTexture as Frame;
         match surface.get_current_texture() {
             Frame::Success(t) | Frame::Suboptimal(t) => Ok(Some(t)),
@@ -112,7 +116,10 @@ impl Screen {
                 Ok(None)
             }
             Frame::Timeout | Frame::Occluded => Ok(None),
-            Frame::Validation => Err("获取窗口帧时图形校验失败".into()),
+            Frame::Validation => Err(match self.backlog.lost() {
+                Some(why) => format!("显卡已丢失：{why}"),
+                None => "获取窗口帧时图形校验失败".into(),
+            }),
         }
     }
 }

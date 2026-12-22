@@ -43,7 +43,7 @@ adb shell input keyevent KEYCODE_ENTER
 sleep 3
 shoot create
 adb shell input keyevent KEYCODE_ENTER
-sleep 60
+sleep 90
 alive 进入游戏
 shoot world
 

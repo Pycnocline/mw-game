@@ -4,6 +4,7 @@ use crate::upscale::shared::{FEATURES as UPSCALE, STORAGE_TEXTURES};
 use crate::upscale::{open_device, Method, Source};
 use wgpu::*;
 
+mod backlog;
 mod window;
 
 /// 显卡与图形后端的详细参数，供诊断工具记录。不依赖任何遥测库。
@@ -41,6 +42,7 @@ pub struct Screen {
     borrower: Option<window::Configure>,
     /// Present modes the surface supports, for choosing among them later.
     modes: Vec<PresentMode>,
+    pub(crate) backlog: backlog::Backlog,
 }
 
 impl Screen {
@@ -196,6 +198,7 @@ impl Screen {
             .push(("gpu_timestamps".into(), timer.is_some().to_string()));
         gpu.details
             .push(("multi_draw_indirect".into(), mdi.to_string()));
+        let backlog = backlog::Backlog::watch(&device);
         Ok(Self {
             gpu,
             timer,
@@ -210,6 +213,7 @@ impl Screen {
             surface,
             borrower: None,
             modes,
+            backlog,
         })
     }
 

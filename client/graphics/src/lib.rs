@@ -235,7 +235,8 @@ impl Renderer {
             let s = &self.screen;
             let t3 = Instant::now();
             let last = extra.into_iter().chain([encoder.finish()]);
-            s.queue.submit(earlier.into_iter().chain(last));
+            let index = s.queue.submit(earlier.into_iter().chain(last));
+            s.backlog.submitted(index);
             let submit = t3.elapsed();
             mw_trace::past("draw.submit", t3, t3 + submit);
             if let Some(t) = &mut self.screen.timer {
