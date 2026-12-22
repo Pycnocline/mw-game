@@ -153,10 +153,10 @@ fn far_scenery_hides_the_sky_but_not_the_ground() {
             let (v, device) = r.voxels().expect("区块");
             assert_eq!(v.tier(), pack.tier);
             v.upload(device, &[ground()]);
-            // 自动曝光看整幅画面，远景一变地面也会跟着明暗，这里只比遮挡。
-            v.effects = Effects::ALL
-                .without(Effects::EXPOSURE)
-                .without(Effects::BLOOM);
+            // 雾会盖住远景，自动曝光会让地面跟着远景变明暗；这里只比遮挡。
+            v.effects = [Effects::EXPOSURE, Effects::BLOOM, Effects::SHAFTS]
+                .into_iter()
+                .fold(Effects::ALL, Effects::without);
             let name = format!("{i}-{compat}");
             let before = shot(&mut r, &name);
             let calls = Rc::new(RefCell::default());

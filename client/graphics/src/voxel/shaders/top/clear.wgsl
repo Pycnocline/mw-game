@@ -29,5 +29,5 @@ struct Clear {
         alpha = seen.a;
     }
     let far = smoothstep(g.range.x, g.range.y, length(to));
-    return vec4(through_air(c, to), alpha * (1. - far * 0.6));
+    return vec4(into_sky(c, to), alpha * (1. - far * 0.6));
 }

@@ -12,7 +12,7 @@ fn water_seen(w: vec3<f32>, to: vec3<f32>, c: vec3<f32>, alpha: f32, sky: f32) -
     // 洞里的水看不到天，反光按天光减掉。
     let mirror = (0.02 + 0.98 * graze) * sky * sky;
     var seen = reflected_clouds(w, r, sky_toward(r));
-    let glint = pow(max(dot(r, g.sun.xyz), 0.), 900.) * sunlit(shadow_place(w, vec3(0., 1., 0.)), w);
+    let glint = pow(max(dot(r, g.sun.xyz), 0.), 900.) * sunlit(shadow_place(w, vec3(0., 1., 0.)), w) * cloud_shade(w);
     seen += day.main_light.rgb * glint * 24.;
     return vec4(mix(c * 0.55, seen, mirror), mix(max(alpha, 0.72), 1., mirror));
 }

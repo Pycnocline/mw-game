@@ -1,5 +1,6 @@
 //! 最高档的几何贴图：不透明物体先写颜色、形状、受光和材质，再由一个全屏通道统一打光。
 //! 着色器在 `shaders/top/`。全程单采样，锯齿交给时域抗锯齿。
+use super::pipeline_set::Layouts;
 use super::VoxelRenderer;
 use crate::effect::GeometryInputs;
 use crate::gpu_timer::GpuTimer;
@@ -25,9 +26,11 @@ const DEPTH_BINDING: u32 = LAYERS.len() as u32;
 pub(super) struct Geometry {
     size: [u32; 2],
     layers: [TextureView; LAYERS.len()],
+    /// 半分辨率的雾。
+    pub air: super::air::Half,
     /// 场景深度贴图换新时要跟着重建。
     depth: Texture,
-    group: BindGroup,
+    pub group: BindGroup,
 }
 
 /// 打光通道第 1 组：几何贴图和深度。
@@ -126,7 +129,7 @@ fn depth_state(write: bool, compare: CompareFunction) -> DepthStencilState {
 }
 
 impl Geometry {
-    fn new(device: &Device, layout: &BindGroupLayout, size: [u32; 2], depth: &Texture) -> Self {
+    fn new(device: &Device, layouts: &Layouts, size: [u32; 2], depth: &Texture) -> Self {
         let layers = LAYERS.map(|format| {
             let output = Output { format, samples: 1 };
             let usage = TextureUsages::TEXTURE_BINDING;
@@ -145,12 +148,13 @@ impl Geometry {
             .collect();
         let group = device.create_bind_group(&BindGroupDescriptor {
             label: Some("geometry layers"),
-            layout,
+            layout: &layouts.geometry,
             entries: &entries,
         });
         Self {
             size,
             layers,
+            air: layouts.air.half(device, size),
             depth: depth.clone(),
             group,
         }
@@ -162,7 +166,7 @@ impl VoxelRenderer {
     pub(crate) fn fit_geometry(&mut self, device: &Device, size: [u32; 2], depth: &Texture) {
         let fits = |g: &Geometry| g.size == size && g.depth == *depth;
         if !self.geometry.as_ref().is_some_and(fits) {
-            let made = Geometry::new(device, &self.layouts.geometry, size, depth);
+            let made = Geometry::new(device, &self.layouts, size, depth);
             self.geometry = Some(made);
         }
     }

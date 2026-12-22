@@ -16,8 +16,12 @@ struct Lens {
 
 // 像素看到的点，相对相机。
 fn from_eye(uv: vec2<f32>, depth: f32) -> vec3<f32> {
-    let ahead = lens.planes.x * lens.planes.y / (lens.planes.y - depth * (lens.planes.y - lens.planes.x));
-    return (lens.corner.xyz + lens.right.xyz * uv.x + lens.down.xyz * uv.y) * ahead;
+    return (lens.corner.xyz + lens.right.xyz * uv.x + lens.down.xyz * uv.y) * ahead_of(depth);
+}
+
+// 深度换算成沿视线方向的格数。
+fn ahead_of(depth: f32) -> f32 {
+    return lens.planes.x * lens.planes.y / (lens.planes.y - depth * (lens.planes.y - lens.planes.x));
 }
 
 // 深度取 1：深度测试只放过画了东西的像素。
@@ -35,5 +39,5 @@ fn from_eye(uv: vec2<f32>, depth: f32) -> vec3<f32> {
     let light = received(to + g.eye_time.xyz, unfold(shape.xy), lit, shape.z);
     // 自己发光的方块不看四周的光。
     let glow = select(0., 2.4, lit.z > 0.5 && on(FX_LAMP));
-    return vec4(through_air(base * max(light, vec3(glow)), to), 1.);
+    return vec4(into_sky(base * max(light, vec3(glow)), to), 1.);
 }

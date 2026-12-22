@@ -5,6 +5,7 @@ use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
 use mw_scene::voxel::atmosphere::{Atmosphere, CLEAR_SIZE, SPREAD_SIZE};
 use mw_scene::voxel::daylight::Daylight;
+use mw_scene::voxel::mist::Mist;
 use mw_scene::voxel::sky::SkyState;
 use wgpu::util::{DeviceExt, TextureDataOrder};
 use wgpu::*;
@@ -34,11 +35,12 @@ struct Block {
     main_light: [f32; 4],
     cloud: [f32; 4],
     night: [f32; 4],
+    mist: [f32; 4],
     sky: [[f32; 4]; 9],
 }
 
 impl Block {
-    fn new(day: &Daylight) -> Self {
+    fn new(day: &Daylight, mist: Mist) -> Self {
         let with = |v: Vec3, w: f32| v.extend(w).to_array();
         let height = day.sun.body.dir.y;
         // 日落后天色慢慢暗透，星星才出来。
@@ -53,6 +55,7 @@ impl Block {
             main_light: with(day.main.light, day.strength()),
             cloud: with(day.cloud, day.overcast),
             night: with(Daylight::night(), 0.),
+            mist: [mist.even, mist.low, mist.floor, mist.depth],
             sky: day.sky.map(|c| with(c, 0.)),
         }
     }
@@ -169,7 +172,11 @@ impl Heavens {
         };
         if !self.now.as_ref().is_some_and(|(old, _)| near(old)) {
             let day = Daylight::of(sky);
-            queue.write_buffer(&self.block, 0, bytemuck::bytes_of(&Block::new(&day)));
+            queue.write_buffer(
+                &self.block,
+                0,
+                bytemuck::bytes_of(&Block::new(&day, Mist::of(sky))),
+            );
             self.now = Some((*sky, day));
             self.stale = true;
         }

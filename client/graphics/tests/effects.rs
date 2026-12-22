@@ -113,12 +113,15 @@ fn check_switches(r: &mut Renderer, tier: Tier) {
         ("光晕", Effects::BLOOM, 0.0, down),
         ("曝光", Effects::EXPOSURE, 0.0, down),
     ] {
+        // 时刻跳变后远处的阴影图晚一帧才重画，先空跑一帧。
+        shot(r, Effects::ALL, time, look);
         let with = shot(r, Effects::ALL, time, look);
         let without = shot(r, Effects::ALL.without(effect), time, look);
         let changes = match effect {
-            // 最高档不用这套光柱，留给按雾计算的体积光。
-            Effects::SHAFTS => tier == Tier::High,
-            Effects::BLOOM | Effects::EXPOSURE => matches!(tier, Tier::High | Tier::Top),
+            // 最高档的光柱连着雾一起算，见 `voxel/air.rs`。
+            Effects::SHAFTS | Effects::BLOOM | Effects::EXPOSURE => {
+                matches!(tier, Tier::High | Tier::Top)
+            }
             _ => true,
         };
         assert_eq!(with != without, changes, "{tier:?} 关掉{name}");
@@ -173,9 +176,6 @@ fn high_only_effects_follow_every_sample_count_and_quality() {
                 (Effects::EXPOSURE, 0.),
                 (Effects::RAIN, 0.32),
             ] {
-                if effect == Effects::SHAFTS && pack.tier == Tier::Top {
-                    continue;
-                }
                 let with = settled(Effects::ALL, time);
                 let without = settled(Effects::ALL.without(effect), time);
                 assert!(

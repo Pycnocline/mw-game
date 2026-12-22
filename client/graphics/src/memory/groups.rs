@@ -30,7 +30,7 @@ pub(super) fn group_of(label: &str) -> &'static str {
         // 没有区块时才用得上的固定 2048² 阴影图。
         "sunlight" => "fixed_shadow",
         "scene" | "geometry layer" | "motion" | "reactive" | "upscaled" | "glow" | "shafts"
-        | "look" | "exposure" => "effects",
+        | "half air" | "look" | "exposure" => "effects",
         "tiles" => "textures",
         "chunk origins" | "voxel globals" | "voxel lens" | "daylight" | "camera" => "draw_lists",
         "players" | "unit cube" | "voxel instances" => "dynamic",

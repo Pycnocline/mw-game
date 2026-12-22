@@ -15,6 +15,7 @@ pub mod finishes;
 pub mod frustum;
 pub mod light;
 pub mod mesh;
+pub mod mist;
 pub mod models;
 pub mod parts_spec;
 pub mod rain;

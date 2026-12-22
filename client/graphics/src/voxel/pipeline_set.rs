@@ -1,6 +1,6 @@
 //! 随着色器包、颜色格式和采样数变化的一组管线。整组新建、整组替换，不碰区块网格和贴图，
 //! 所以换着色器包或画面设置都不必重传世界。[`Layouts`] 可以复制到工作线程，在后台编译。
-use super::clouds::{Clouds, SHEET};
+use super::clouds::{Clouds, SHADE, SHEET};
 use super::deferred;
 use super::pack::ShaderPack;
 use super::shadow::Shadow;
@@ -33,6 +33,10 @@ pub(crate) struct PipelineSet {
     pub far_shadow: Option<RenderPipeline>,
     /// 画云图，内置高档才有。
     pub clouds: Option<RenderPipeline>,
+    /// 画云影图，最高档才有。
+    pub shade: Option<RenderPipeline>,
+    /// 雾和光柱的两步，最高档才有。
+    pub air: Option<super::air::Pipelines>,
 }
 
 /// 各管线共用的绑定布局，与包和输出无关。
@@ -44,6 +48,7 @@ pub(crate) struct Layouts {
     shadow: BindGroupLayout,
     lighting: PipelineLayout,
     pub(super) geometry: BindGroupLayout,
+    pub(super) air: super::air::Layout,
 }
 
 impl Layouts {
@@ -65,6 +70,7 @@ impl Layouts {
         let geometry = deferred::layout(device);
         Self {
             lighting: layout(&[Some(globals), Some(&geometry), None, Some(&shadow)]),
+            air: super::air::Layout::new(device, globals, &geometry),
             geometry,
             sky: layout(&all[..1]),
             base: layout(&all[..3]),
@@ -77,7 +83,7 @@ impl Layouts {
     pub fn shadow_map(&self, device: &Device, queue: &Queue, pack: &ShaderPack) -> Option<Shadow> {
         let area = pack.tier.shadow_map()?;
         let caps = pack.caps();
-        let clouds = Clouds::new(device, queue, caps.cloud_sheet);
+        let clouds = Clouds::new(device, queue, caps.cloud_sheet, caps.deferred);
         Some(super::shadow::create(
             device,
             &self.shadow,
@@ -170,7 +176,13 @@ impl Layouts {
             sky: make("voxel sky", sky, "sky_vs", heavens, false, true),
             clouds: caps
                 .cloud_sheet
-                .then(|| cloud_pipeline(device, &module, world, clouds)),
+                .then(|| cloud_pipeline(device, &module, world, clouds, SHEET)),
+            shade: caps
+                .deferred
+                .then(|| cloud_pipeline(device, &module, world, "shade_fs", SHADE)),
+            air: caps
+                .deferred
+                .then(|| self.air.pipelines(device, &module, &self.lighting, output)),
             shadow: shadowed.then(|| depth_only("shadow_vs")),
             far_shadow: caps.far_shadow.then(|| depth_only("far_shadow_vs")),
         };
@@ -186,6 +198,7 @@ fn cloud_pipeline(
     module: &ShaderModule,
     layout: &PipelineLayout,
     entry: &str,
+    format: TextureFormat,
 ) -> RenderPipeline {
     device.create_render_pipeline(&RenderPipelineDescriptor {
         label: Some("clouds"),
@@ -202,7 +215,7 @@ fn cloud_pipeline(
         fragment: Some(FragmentState {
             module,
             entry_point: Some(entry),
-            targets: &[Some(SHEET.into())],
+            targets: &[Some(format.into())],
             compilation_options: Default::default(),
         }),
         cache: None,

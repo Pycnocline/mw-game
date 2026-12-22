@@ -12,8 +12,11 @@ pub(super) const SHEET: TextureFormat = TextureFormat::Rgba16Float;
 /// 云图比画面缩小几倍：平时，与看不到天空时。
 const SCALE: u32 = 3;
 const HIDDEN_SCALE: u32 = 12;
-/// 第 3 组里云占的编号，从这里开始连续四个。
-const FIRST: u32 = 2;
+/// 云影图的格式和边长。
+pub(super) const SHADE: TextureFormat = TextureFormat::R8Unorm;
+const SHADE_EDGE: u32 = 256;
+/// 第 3 组里云占的编号：噪声、噪声取样、云图、云图取样、云影。
+const BINDINGS: [u32; 5] = [2, 3, 4, 5, 7];
 
 pub(super) struct Clouds {
     noise: TextureView,
@@ -22,12 +25,14 @@ pub(super) struct Clouds {
     /// 画云图时云图本身不能又被绑着读，用它顶替。
     blank: TextureView,
     sheet: Option<([u32; 2], TextureView)>,
+    /// 云影图，最高档才有。
+    shade: Option<TextureView>,
 }
 
 /// 第 3 组布局里云的部分。
-pub(super) fn layout_entries() -> [BindGroupLayoutEntry; 4] {
-    let entry = |binding, ty| BindGroupLayoutEntry {
-        binding: FIRST + binding,
+pub(super) fn layout_entries() -> [BindGroupLayoutEntry; 5] {
+    let entry = |i: usize, ty| BindGroupLayoutEntry {
+        binding: BINDINGS[i],
         visibility: ShaderStages::FRAGMENT,
         ty,
         count: None,
@@ -43,10 +48,11 @@ pub(super) fn layout_entries() -> [BindGroupLayoutEntry; 4] {
         entry(1, sampler),
         entry(2, texture(TextureViewDimension::D2)),
         entry(3, sampler),
+        entry(4, texture(TextureViewDimension::D2)),
     ]
 }
 
-fn sheet(device: &Device, size: [u32; 2]) -> TextureView {
+fn sheet(device: &Device, size: [u32; 2], format: TextureFormat) -> TextureView {
     let texture = device.create_texture(&TextureDescriptor {
         label: Some("cloud sheet"),
         size: Extent3d {
@@ -57,7 +63,7 @@ fn sheet(device: &Device, size: [u32; 2]) -> TextureView {
         mip_level_count: 1,
         sample_count: 1,
         dimension: TextureDimension::D2,
-        format: SHEET,
+        format,
         usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING,
         view_formats: &[],
     });
@@ -94,8 +100,8 @@ fn noise_texture(device: &Device, queue: &Queue, edge: u32, data: &[u8]) -> Text
 }
 
 impl Clouds {
-    /// `real` 为假时只备占位图。噪声每个进程只算一次。
-    pub fn new(device: &Device, queue: &Queue, real: bool) -> Self {
+    /// `real` 为假时只备占位图，`shades` 表示另要云影图。噪声每个进程只算一次。
+    pub fn new(device: &Device, queue: &Queue, real: bool, shades: bool) -> Self {
         static NOISE: OnceLock<Vec<u8>> = OnceLock::new();
         let noise = if real {
             noise_texture(device, queue, noise::EDGE, NOISE.get_or_init(noise::bake))
@@ -117,32 +123,36 @@ impl Clouds {
             noise,
             repeat: sampler(AddressMode::Repeat),
             clamp: sampler(AddressMode::ClampToEdge),
-            blank: sheet(device, [1, 1]),
+            blank: sheet(device, [1, 1], SHEET),
             sheet: None,
+            shade: shades.then(|| sheet(device, [SHADE_EDGE; 2], SHADE)),
         }
     }
 
+    pub fn shade(&self) -> Option<&TextureView> {
+        self.shade.as_ref()
+    }
+
     /// 第 3 组里云的绑定。`drawing` 为真时给画云图的通道用。
-    pub fn entries(&self, drawing: bool) -> [BindGroupEntry<'_>; 4] {
+    pub fn entries(&self, drawing: bool) -> [BindGroupEntry<'_>; 5] {
         let sheet = match &self.sheet {
             Some((_, view)) if !drawing => view,
             _ => &self.blank,
         };
+        let shade = self.shade.as_ref().filter(|_| !drawing);
         [
             BindingResource::TextureView(&self.noise),
             BindingResource::Sampler(&self.repeat),
             BindingResource::TextureView(sheet),
             BindingResource::Sampler(&self.clamp),
+            BindingResource::TextureView(shade.unwrap_or(&self.blank)),
         ]
         .into_iter()
-        .enumerate()
-        .map(|(i, resource)| BindGroupEntry {
-            binding: FIRST + i as u32,
-            resource,
-        })
+        .zip(BINDINGS)
+        .map(|(resource, binding)| BindGroupEntry { binding, resource })
         .collect::<Vec<_>>()
         .try_into()
-        .expect("四项绑定")
+        .expect("五项绑定")
     }
 }
 
@@ -181,7 +191,7 @@ impl VoxelRenderer {
         let hidden = self.sky_probe.begin_frame(device);
         let small = size.map(|v| v.div_ceil(if hidden { HIDDEN_SCALE } else { SCALE }));
         if shadow.clouds.sheet.as_ref().is_none_or(|s| s.0 != small) {
-            shadow.clouds.sheet = Some((small, sheet(device, small)));
+            shadow.clouds.sheet = Some((small, sheet(device, small, SHEET)));
             self.layouts.bind_shadow(device, shadow);
         }
         let (Some((_, view)), Some(pipeline)) = (&shadow.clouds.sheet, &self.pipelines.clouds)

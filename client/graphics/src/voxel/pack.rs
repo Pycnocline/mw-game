@@ -38,11 +38,13 @@ pub const BUILTIN_TOP: &str = shared_with!(
     "shaders/top/daylight.wgsl",
     "shaders/top/sky.wgsl",
     "shaders/top/clouds.wgsl",
+    "shaders/top/shade.wgsl",
     "shaders/top/received.wgsl",
     "shaders/top/water.wgsl",
     "shaders/top/clear.wgsl",
     "shaders/top/solid.wgsl",
-    "shaders/top/light.wgsl"
+    "shaders/top/light.wgsl",
+    "shaders/top/air.wgsl"
 );
 /// Entry points every pack must provide.
 pub const ENTRY_POINTS: [&str; 5] = ["vs", "opaque", "translucent", "sky_vs", "sky_fs"];
@@ -105,7 +107,7 @@ impl Caps {
     };
     const TOP: Self = Self {
         deferred: true,
-        // 旧光柱是一层均匀的灰，等按云影和雾算的体积光来换。
+        // 光柱按雾计算，见 `air.rs`。
         shafts: false,
         ..Self::HIGH
     };
