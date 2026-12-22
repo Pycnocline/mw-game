@@ -42,10 +42,13 @@ pub const BUILTIN_TOP: &str = shared_with!(
     "shaders/top/mirror.wgsl",
     "shaders/top/received.wgsl",
     "shaders/top/indirect.wgsl",
-    "shaders/top/water.wgsl",
     "shaders/top/clear.wgsl",
     "shaders/top/solid.wgsl",
     "shaders/top/light.wgsl",
+    "shaders/top/water.wgsl",
+    "shaders/top/water_below.wgsl",
+    "shaders/top/water_echo.wgsl",
+    "shaders/top/water_glint.wgsl",
     "shaders/top/air.wgsl"
 );
 /// Entry points every pack must provide.

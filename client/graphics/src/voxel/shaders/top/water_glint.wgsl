@@ -1,0 +1,49 @@
+// 太阳和月亮在水面上的碎光。`Slope` 和 `fresnel` 在 water.wgsl。
+//
+// 像素里看不清的细浪不抹成一片亮，而是分给一格格小波面：每格随机朝一个方向，朝向正好时才闪。
+// 朝向按细浪的方差抽取，平均亮度与抹匀时相同。格子钉在水面上，镜头移动时闪点不跟着跑。
+
+// 波面把主光反射进眼睛的亮度。`v` 指向眼睛，`l` 指向光源，都以水面朝外的方向为 y。
+fn glitter(s: Slope, v: vec3<f32>, l: vec3<f32>, spread: f32) -> f32 {
+    let h = normalize(v + l);
+    if h.y <= 0.01 || l.y <= 0. { return 0.; }
+    // 太阳不是一个点，半径也算进方差里。
+    let var_ = s.rest + spread;
+    let want = -h.xz / h.y - s.at;
+    let p = exp(-dot(want, want) / (2. * var_)) / (6.2831853 * var_);
+    // 掠射时波峰挡住波谷，露出来的面积不会小到零。
+    let c = max(v.y, 0.);
+    let seen = 0.5 * c + 0.5 * sqrt(c * c + 0.637 * var_);
+    let h2 = h.y * h.y;
+    return p * fresnel(dot(v, h)) / (4. * h2 * h2 * max(seen, 1e-3));
+}
+
+// 细浪里分给小波面的一份，其余仍然抹匀，单个闪点才有大小。
+const FACET = 0.9;
+// 闪点的半径，以格为单位；`FACET_FILL` 是它平均盖住一格的多少。
+const FACET_SIZE = 0.24;
+const FACET_FILL = 6.2831853 * FACET_SIZE * FACET_SIZE;
+
+// 边长为 `size` 的一格小波面，闪给眼睛的亮度。
+fn facet(s: Slope, p: vec2<f32>, size: f32, v: vec3<f32>, l: vec3<f32>, spread: f32) -> f32 {
+    let q = p / size;
+    let cell = vec2<i32>(floor(q));
+    let id = cell * 4 + vec2(i32(round(log2(size))) * 7919, 0);
+    let a = cell_hash(id);
+    let b = cell_hash(id + vec2(1, 0));
+    let mid = vec2(cell_hash(id + vec2(2, 0)), cell_hash(id + vec2(3, 0))) * 0.4 + 0.3;
+    let off = fract(q) - mid;
+    let dot_ = exp(-dot(off, off) / (2. * FACET_SIZE * FACET_SIZE)) / FACET_FILL;
+    // 小波面随浪转动，浪越短转得越快。
+    let turn = 6.2831853 * a + g.eye_time.w * min(sqrt(20. / size), 7.) * (0.6 + 0.8 * b);
+    let lean = sqrt(-2. * log(max(b, 1e-5)) * s.rest * FACET);
+    let own = Slope(s.at + lean * vec2(cos(turn), sin(turn)), s.rest * (1. - FACET));
+    return dot_ * glitter(own, v, l, spread);
+}
+
+// 宽 `width` 的一块水面。取相邻两种大小的格子按远近过渡，走近时闪点不会突然换一批。
+fn glints(s: Slope, p: vec2<f32>, width: f32, v: vec3<f32>, l: vec3<f32>, spread: f32) -> f32 {
+    let level = log2(max(width, 0.004) * 1.5);
+    let size = exp2(floor(level));
+    return mix(facet(s, p, size, v, l, spread), facet(s, p, size * 2., v, l, spread), fract(level));
+}

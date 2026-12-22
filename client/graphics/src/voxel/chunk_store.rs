@@ -80,6 +80,7 @@ impl VoxelRenderer {
                 continue;
             }
             self.free_slices(m.key);
+            self.water.liquids.learn(&m.translucent, &self.layers);
             let (opaque, faces) = upload_opaque(
                 &mut self.arena,
                 device,

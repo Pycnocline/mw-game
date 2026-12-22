@@ -4,6 +4,7 @@ use super::clouds::{Clouds, SHADE, SHEET};
 use super::deferred;
 use super::pack::ShaderPack;
 use super::shadow::Shadow;
+use super::water::pipelines::{self as water_pipelines, WaterPipelines};
 use crate::pipeline::{Output, DEPTH};
 use mw_scene::voxel::vertex::VERTEX_BYTES;
 use wgpu::*;
@@ -26,6 +27,8 @@ pub(crate) struct PipelineSet {
     /// 按几何贴图全屏打光，最高档才有。
     pub light: Option<RenderPipeline>,
     pub translucent: RenderPipeline,
+    /// 水面和它前后的玻璃，最高档才有，代替 `translucent`。
+    pub water: Option<WaterPipelines>,
     pub sky: RenderPipeline,
     /// 只写深度的阴影管线，低档和高档才有。
     pub shadow: Option<RenderPipeline>,
@@ -52,6 +55,8 @@ pub(crate) struct Layouts {
     shadow: BindGroupLayout,
     lighting: PipelineLayout,
     pub(super) geometry: BindGroupLayout,
+    wet: PipelineLayout,
+    pub(super) water: BindGroupLayout,
     pub(super) air: super::air::Layout,
 }
 
@@ -72,10 +77,13 @@ impl Layouts {
         };
         let all = [Some(globals), Some(tiles), Some(origins), Some(&shadow)];
         let geometry = super::geometry_group::layout(device);
+        let water = water_pipelines::layout(device);
         Self {
             lighting: layout(&[Some(globals), Some(&geometry), None, Some(&shadow)]),
             air: super::air::Layout::new(device, globals, &geometry),
             geometry,
+            wet: layout(&[Some(globals), Some(tiles), Some(&water), Some(&shadow)]),
+            water,
             sky: layout(&all[..1]),
             base: layout(&all[..3]),
             shadowed: layout(&all),
@@ -178,6 +186,9 @@ impl Layouts {
                 .deferred
                 .then(|| deferred::light_pipeline(device, &module, &self.lighting, output)),
             translucent: make("voxel translucent", world, clear[0], clear[1], true, false),
+            water: caps
+                .deferred
+                .then(|| water_pipelines::pipelines(device, &module, &self.wet, output)),
             sky: make("voxel sky", sky, "sky_vs", heavens, false, true),
             clouds: caps
                 .cloud_sheet

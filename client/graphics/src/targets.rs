@@ -95,6 +95,8 @@ impl Targets {
             format: DEPTH,
             samples: output.samples,
         };
+        // 最高档的水面要复制一份画水之前的颜色和深度。
+        let read = TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_SRC;
         Self {
             display,
             render,
@@ -109,9 +111,9 @@ impl Targets {
                 .create_view(&Default::default())
             }),
             // 超分的运动通道和高档光柱都要读深度；读不读由通道的 StoreOp 决定。
-            depth: Image::new(device, "scene depth", render, depth),
+            depth: Image::with(device, "scene depth", render, depth, read),
             scene: (temporal || linear || render != display)
-                .then(|| Image::new(device, "scene", render, single(output.format))),
+                .then(|| Image::with(device, "scene", render, single(output.format), read)),
             temporal: temporal.then(|| TemporalImages {
                 motion: Image::new(device, "motion", render, single(MOTION)),
                 reactive: Image::new(device, "reactive", render, single(REACTIVE)),
