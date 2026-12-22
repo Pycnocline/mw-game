@@ -1,49 +1,14 @@
 //! 单机世界装配表：底座持有物品、箱子与掉落物，工厂、库网与自定义玩法包按需挂载。
-use crate::base_state::BaseState;
-use crate::dropped::Dropped;
-use crate::pack::{GameplayPack, PackConfig};
-use crate::saving::Saving;
-use crate::survival::{Bindings, Survival};
-use mw_player::{Hit, Player, UseAction};
-use mw_runtime::local::{Hook, LocalState, LocalWorld};
-use mw_runtime::{RawCmd, StateStore};
-use mw_stream::ChunkStreamer;
-use mw_world::{Registry, WorldEvent};
-use std::collections::BTreeSet;
+mod frame;
+mod open;
 
-pub(crate) struct Frame<'a> {
-    pub streamer: &'a mut ChunkStreamer,
-    pub registry: &'a Registry,
-    #[cfg_attr(not(feature = "vault"), allow(dead_code))]
-    pub player: &'a Player,
-    pub bindings: &'a Bindings,
-    pub physics: &'a mut crate::physics_host::Physics,
-    pub survival: Option<Survival<'a>>,
-    pub events: &'a [WorldEvent],
-    pub terrain_events: &'a [WorldEvent],
-    pub dt: f32,
-    pub eye: glam::Vec3,
-    #[cfg_attr(not(feature = "vault"), allow(dead_code))]
-    pub action: Option<UseAction>,
-    #[cfg_attr(not(feature = "vault"), allow(dead_code))]
-    pub target: Option<Hit>,
-    #[cfg_attr(not(feature = "vault"), allow(dead_code))]
-    pub pressed: bool,
-    pub drops: Vec<Dropped>,
-    #[cfg(feature = "factory")]
-    pub vacuum_enabled: bool,
-    #[cfg(feature = "factory")]
-    pub vacuum_changed: bool,
-    #[cfg(feature = "factory")]
-    pub industry_pool: Option<&'a mw_runtime::SimPool>,
-    pub times: &'a mut crate::step_times::StepTimes,
-    /// 本步要执行的动作请求，到达序即队列序，由 `base:actions` 钩子消费。
-    pub requests: Vec<crate::actions::Req>,
-    /// 动作钩子的结果，与请求同序。
-    pub results: Vec<crate::actions::ActionResult>,
-    #[cfg_attr(not(feature = "vault"), allow(dead_code))]
-    pub notices: &'a mut Vec<String>,
-}
+pub(crate) use frame::Frame;
+
+use crate::base_state::BaseState;
+use crate::pack::GameplayPack;
+use mw_runtime::local::{Hook, LocalState};
+use mw_runtime::{RawCmd, StateStore};
+use std::collections::BTreeSet;
 
 pub(crate) struct PlayState {
     pub base: BaseState,
@@ -65,110 +30,6 @@ pub(crate) struct PlayState {
 }
 
 impl PlayState {
-    pub fn open(
-        registry: &Registry,
-        seed: i64,
-        mut saving: Option<&mut Saving>,
-        mut config: PackConfig,
-    ) -> Result<LocalWorld<Self>, String> {
-        let (items, recipes) = crate::registry_setup::build_catalog(
-            config.enable_factory,
-            config.enable_vault,
-            &config.packs,
-        )
-        .map_err(|e| format!("物品表：{e:?}"))?;
-        let base = BaseState::open(registry, items, recipes, saving.as_deref_mut())?;
-        let saving = saving.as_deref();
-        #[cfg_attr(not(feature = "factory"), allow(unused_mut))]
-        let mut now = 0u64;
-        #[cfg(feature = "factory")]
-        let factory = if config.enable_factory {
-            let (f_items, f_recipes) = crate::registry_setup::build_catalog(
-                config.enable_factory,
-                config.enable_vault,
-                &config.packs,
-            )
-            .map_err(|e| format!("工场物品表：{e:?}"))?;
-            let (mut state, clock) = match saving {
-                Some(s) => s.with_store(|store| {
-                    crate::factory_state::FactoryState::open(
-                        registry,
-                        f_items,
-                        &f_recipes,
-                        seed,
-                        Some(store),
-                    )
-                }),
-                None => crate::factory_state::FactoryState::open(
-                    registry, f_items, &f_recipes, seed, None,
-                ),
-            }?;
-            state.tanks.ports = base.locks.ports().clone();
-            now = clock;
-            let mut state = state;
-            install_pack_sites(&mut state, registry)?;
-            Some(state)
-        } else {
-            None
-        };
-        #[cfg(not(feature = "factory"))]
-        let _ = seed;
-        #[cfg(feature = "vault")]
-        let vault = if config.enable_vault {
-            Some(crate::vault::open(registry, saving, &base.items))
-        } else {
-            None
-        };
-        let mut unreadable = BTreeSet::new();
-        if let Some(s) = saving {
-            for pack in &mut config.packs {
-                if let Err(e) = s.with_store(|store| pack.load(now, store)) {
-                    eprintln!("玩法包 {} 读档失败：{e}", pack.id());
-                    unreadable.insert(pack.id().to_string());
-                }
-            }
-        }
-        let mut simulation = LocalWorld::new(
-            Self {
-                base,
-                actions: Default::default(),
-                #[cfg(feature = "factory")]
-                factory,
-                #[cfg(feature = "factory")]
-                beat: Default::default(),
-                #[cfg(feature = "vault")]
-                vault,
-                packs: config.packs,
-                unreadable,
-                #[cfg(feature = "factory")]
-                models: crate::plates::Models::open(registry),
-            },
-            now,
-        )?;
-        #[cfg(feature = "factory")]
-        if !config.enable_factory {
-            for id in [
-                mw_mod_machine::MACHINE_ID,
-                mw_mod_power::BLOCK_POWER_ID,
-                mw_mod_logistics::LOGISTICS_ID,
-                mw_mod_structure::STRUCTURE_ID,
-                mw_mod_fluidfield::FLUIDFIELD_ID,
-            ] {
-                let _ = simulation.disable(id);
-            }
-        }
-        #[cfg(feature = "vault")]
-        if !config.enable_vault {
-            let _ = simulation.disable(mw_mod_vault::VAULT_ID);
-        }
-        if let Some(s) = saving {
-            if let Err(e) = s.with_store(|store| simulation.restore_clock(store)) {
-                eprintln!("存档里的运行时状态无法读取，已跳过并沿用默认状态：{e}");
-            }
-        }
-        Ok(simulation)
-    }
-
     pub fn unload_pack(&mut self, id: &str) -> bool {
         let before = self.packs.len();
         self.packs.retain(|p| p.id() != id);
@@ -263,32 +124,4 @@ impl LocalState for PlayState {
         }
         failed
     }
-}
-
-#[cfg(feature = "factory")]
-fn install_pack_sites(
-    state: &mut crate::factory_state::FactoryState,
-    registry: &mw_world::Registry,
-) -> Result<(), String> {
-    let packs = mw_packs::pack_sites();
-    let bindings: Vec<mw_factory_host::SiteBinding> = packs
-        .sites
-        .iter()
-        .map(|s| mw_factory_host::SiteBinding {
-            block: s.block,
-            target: s.target,
-            place_args: s.place_args,
-        })
-        .collect();
-    state.install_sites(&packs.modules, &bindings, registry)?;
-    if let Some(sites) = &mut state.sites {
-        sites.set_world_sites(packs.world_sites);
-        sites.watch_crafts::<mw_packs::EssenceNetView>(mw_packs::ESSENCE_NET_ID);
-        sites.watch_stock::<mw_packs::BrewView>(mw_packs::BREW_ID);
-        sites.watch_stock::<mw_packs::DistillView>(mw_packs::DISTILL_ID);
-        crate::expedition::watch(sites);
-        #[cfg(feature = "farm")]
-        crate::farm_watch::watch(sites, registry);
-    }
-    Ok(())
 }

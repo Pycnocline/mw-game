@@ -1,0 +1,183 @@
+//! 开局：按存档、玩法包和线程预算装配一局游戏。
+
+use super::VoxelGame;
+use crate::admin::Admin;
+use crate::blocks::Hotbar;
+use crate::dimension::{DimensionInstance, DimensionTable};
+use crate::life::Life;
+use crate::pack::PackConfig;
+use crate::saving;
+use crate::survival::Bindings;
+use mw_player::{Player, PlayerConfig};
+use mw_scene::voxel::models::Models;
+use mw_stream::StreamConfig;
+use mw_worldgen::versioning::DEFAULT_PRESET;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+impl VoxelGame {
+    /// 新开一局不存档。
+    pub fn new(seed: i64, cfg: StreamConfig) -> Result<Self, String> {
+        Self::open(None, seed, cfg)
+    }
+
+    /// 打开一局。`save_dir` 里已有存档就接着玩，没有就新建并写入；`None` 不存档。
+    pub fn open(save_dir: Option<PathBuf>, seed: i64, cfg: StreamConfig) -> Result<Self, String> {
+        Self::open_with(&Models::default(), save_dir, seed, cfg)
+    }
+
+    /// 同 [`Self::open`]，另带资源包的三维模型：同名方块换成多盒子形状。
+    pub fn open_with(
+        models: &Models,
+        save_dir: Option<PathBuf>,
+        seed: i64,
+        cfg: StreamConfig,
+    ) -> Result<Self, String> {
+        Self::open_profile(models, save_dir, seed, cfg, Default::default())
+    }
+
+    /// 同 [`Self::open_with`]，新世界按 `profile` 建立；已有存档以存档里的配置为准。
+    pub fn open_profile(
+        models: &Models,
+        save_dir: Option<PathBuf>,
+        seed: i64,
+        cfg: StreamConfig,
+        profile: mw_runtime::profile::WorldProfile,
+    ) -> Result<Self, String> {
+        let budget = crate::game_budget::serial_budget(cfg.threads);
+        Self::open_profile_with_budget(models, save_dir, seed, cfg, profile, budget)
+    }
+
+    /// 同时指定本局的玩法包与宿主线程预算（默认按保留休眠策略读档）。
+    pub fn open_with_packs_and_budget(
+        models: &Models,
+        save_dir: Option<PathBuf>,
+        seed: i64,
+        cfg: StreamConfig,
+        profile: mw_runtime::profile::WorldProfile,
+        packs: PackConfig,
+        budget: mw_runtime::ThreadBudget,
+    ) -> Result<Self, String> {
+        let policy = mw_runtime::MissingPackPolicy::KeepDormant;
+        Self::open_with_policy(models, save_dir, seed, cfg, profile, packs, budget, policy)
+    }
+
+    /// 同时指定玩法包、线程预算与缺失玩法包读档策略。
+    #[allow(clippy::too_many_arguments)]
+    pub fn open_with_policy(
+        models: &Models,
+        save_dir: Option<PathBuf>,
+        seed: i64,
+        cfg: StreamConfig,
+        profile: mw_runtime::profile::WorldProfile,
+        packs: PackConfig,
+        budget: mw_runtime::ThreadBudget,
+        policy: mw_runtime::MissingPackPolicy,
+    ) -> Result<Self, String> {
+        let selection = Some((packs, policy));
+        let preset = DEFAULT_PRESET;
+        Self::open_configured(
+            models, save_dir, seed, cfg, profile, selection, budget, preset,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn open_configured(
+        models: &Models,
+        save_dir: Option<PathBuf>,
+        seed: i64,
+        mut cfg: StreamConfig,
+        profile: mw_runtime::profile::WorldProfile,
+        selection: Option<(PackConfig, mw_runtime::MissingPackPolicy)>,
+        budget: mw_runtime::ThreadBudget,
+        preset: &str,
+    ) -> Result<Self, String> {
+        let (path, packs) = crate::saving_packs::SavePath::prepare(save_dir, selection)?;
+        let (effective, pack_plan, pack_requirements) =
+            crate::pack_manifest::prepare_pack_config(packs)?;
+        let (registry, palette, terrain_end) = crate::registry_setup::build_with(
+            models,
+            effective.enable_factory,
+            effective.enable_vault,
+            &effective.packs,
+        )?;
+        let palette_copy = palette.clone();
+        let mut opened = saving::open(
+            path, seed, &registry, palette, profile, budget, &pack_plan, preset,
+        )?;
+        let saved_packs = opened.saved_packs.clone();
+        let registry = Arc::new(registry);
+        let hotbar = Hotbar::resolve(&*registry)?;
+        let env =
+            crate::environment::EnvState::open_seeded(opened.saving.as_ref(), opened.seed as u64);
+        let slots = Arc::new(crate::tile_use::slots(&registry, models)?);
+        let mapper = slots.clone();
+        cfg.threads = opened.workers.budget().chunks;
+        // 稳定世界不切分世界状态，但可对独立设备页并行。已有分区池时共享同一预算。
+        #[cfg(feature = "factory")]
+        let industry_pool = if effective.enable_factory && budget.sim > 1 {
+            match opened.workers.pool() {
+                Some(pool) => Some(pool.clone()),
+                None => Some(mw_runtime::SimPool::for_budget(budget)?),
+            }
+        } else {
+            None
+        };
+        let dims = DimensionTable::for_game(palette_copy, &effective, opened.seed, &cfg, &slots);
+        let dim = DimensionInstance::open(
+            &registry,
+            opened.seed,
+            opened.saving.as_mut(),
+            effective,
+            opened.source,
+            cfg,
+            Arc::new(move |id| mapper.slot(id)),
+        )?;
+        let bindings = Bindings::new(&*registry, &dim.simulation.state().base.items);
+        let player = Player::new(opened.feet, PlayerConfig::default());
+        let mut life = Life::new();
+        life.dom.register_foods(&dim.simulation.state().base.items);
+        life.respawn = opened.respawn;
+        life.respawn_bed = opened.respawn_bed;
+        Self {
+            remote_edits: None,
+            vehicles: Default::default(),
+            utility: Default::default(),
+            dim,
+            dims,
+            registry,
+            player,
+            hotbar,
+            slots,
+            models: models.clone(),
+            remote_life: None,
+            look: Default::default(),
+            bindings,
+            terrain_end,
+            saving: opened.saving,
+            player_slot: crate::player_record::PlayerSlot::new(opened.player_record),
+            manual_autosave: false,
+            profile: opened.profile,
+            #[cfg(feature = "factory")]
+            industry_pool,
+            workers: opened.workers,
+            generator: opened.pin,
+            admin: Admin::new(opened.seed, opened.spawn),
+            life,
+            env,
+            times: Default::default(),
+            attack_cooldown_ms: 0,
+            #[cfg(feature = "factory")]
+            copied_recipe: None,
+            swept: None,
+            build: Default::default(),
+            pack_plan,
+            saved_packs,
+            pack_requirements,
+            feed: Default::default(),
+            block_tiles: Default::default(),
+        }
+        .with_container_guards()
+        .with_dimensions()
+    }
+}

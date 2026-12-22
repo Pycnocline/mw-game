@@ -1,0 +1,95 @@
+//! 本包对外的名称，由包根统一转出，外部仍按 `mw_play::名称` 使用。玩法包相关的在 `pack_exports`。
+
+pub use crate::actions::{
+    encode_aim, Action, ActionResult, ContainerOp, HandoffKind, InvOp, Reject, ACTIONS_ID,
+    BREAK_NO_DROP, BREAK_TO_GROUND, FROM_CURSOR, FROM_HELD, LOCAL_PLAYER,
+};
+pub use crate::actor_host::ActorHost;
+pub use crate::actors::{WANDERER_KIND, WANDERER_SPEC, WANDERER_TILE_BLOCK};
+pub use crate::actors_save::{
+    decode_actor_names, encode_actor_names, ACTORS_DOMAIN, ACTOR_CLOCK_DOMAIN, ACTOR_NAMES_DOMAIN,
+};
+pub use crate::base_state::{BaseSnapshot, CHESTS_ID, FURNACES_ID};
+pub use crate::blocks::{Hotbar, HOTBAR_NAMES};
+pub use crate::chests::{Chest, ChestStack, Chests, SharedChest, CHEST_SLOTS};
+pub use crate::creative::{held_mining_tool, is_weapon};
+pub use crate::debug_probe::{unpack_light, LightLevels};
+pub use crate::dimension_api::main_dimension_slug;
+pub use crate::dimension_travel::{
+    parse_dimension_name, Arrival, DimensionRegistry, DimensionTransfer, Landing,
+};
+pub use crate::doors::{
+    break_door_partner, cleanup_orphaned_doors, place_door, toggle_door, DoorIds,
+};
+pub use crate::dropped::Dropped;
+pub use crate::far_terrain::FarTerrain;
+pub use crate::furnaces::{
+    fuel_burn_ms, Furnace, FurnaceCell, FurnaceStack, FurnaceWrite, Furnaces, SharedFurnace,
+    FURNACE_BLOCK, FURNACE_FUEL_SLOT, FURNACE_INPUTS, FURNACE_OUTPUT_SLOT, FURNACE_SLOTS,
+};
+pub use crate::game::{FrameOutput, VoxelGame};
+pub use crate::hunger::{level_key, level_of, HungerView, EAT_MS};
+pub use crate::life::{Death, VitalsView};
+pub use crate::look_extra::{LookLine, LookProvider, LookTarget};
+pub use crate::look_info::LookInfo;
+pub use crate::models::conduit_group;
+pub use crate::overlap::FrameTiming;
+pub use crate::physics_api::PhysicsProgress;
+pub use crate::pick::Pick;
+pub use crate::player_host::{PlayerHost, PlayerLoadError};
+pub use crate::player_record::{PlayerRecord, PlayerRecordLoad, RecordSource, PLAYER_DOMAIN};
+pub use crate::registry_setup::default_items;
+pub use crate::remote::{decode_server_inventory, RemoteClick, RemoteCmd, Tell};
+pub use crate::remote_life::{RemoteActor, RemoteDrop};
+pub use crate::saving_meta::SaveNotice;
+pub use crate::spaces::RingPlan;
+pub use crate::survival::{Bindings, Hand, Mode, Survival};
+pub use mw_actions::base::locks as lock_ops;
+pub use mw_diet::Intensity;
+pub use mw_mod_containers::Access as LockWindow;
+#[cfg(feature = "husbandry")]
+pub use mw_mod_husbandry::{HusbandrySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK};
+pub use mw_runtime::profile::{SimMode, WorldProfile};
+pub use mw_runtime::{
+    MissingPackPolicy, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,
+    SemVer, SimPool, ThreadBudget, ThreadMode, ENGINE_VERSION, SAVED_PACKS_RECORD_KEY,
+};
+pub use mw_vitals::DamageSource;
+pub use mw_world::environment::{EnvironmentView, TimeOfDay, WeatherRegistry};
+pub use mw_worldgen::seed_from_text;
+pub use mw_worldgen::vista::{View as VistaView, Vista};
+#[cfg(feature = "factory")]
+pub use {
+    crate::arrow_use::ARROW_ITEM,
+    crate::conduits::{Conduits, LabelerAction},
+    crate::containers::Containers,
+    crate::expedition::EXPEDITION_PRESET,
+    crate::fluid_pipes::FluidPipes,
+    crate::frequency::{FrequencyWindow, POUCH},
+    crate::labeler_use::{LabelRequest, LABELER_ITEM},
+    crate::pipe_cargo::{item_color, FaceMark, FaceMode, PipeCargo, FACE_STEPS},
+    crate::pipes::{FilterError, Pipes},
+    crate::production_api::ProductionSnapshot,
+    crate::registry_setup::station_book,
+    crate::remote::{QuickCmd, QuickReply},
+    crate::structure_view::{CellState, PlanCell, PlanSheet},
+    mw_actions::factory::{decode_bind, BIND_KEY, PROGRAM_KEY},
+    mw_factory_host::{
+        filter_item, list_item, parse_rule, recipe_item, rule_item, use_notice_key, valve_item,
+        GeneratorFuel, GeneratorWindow, Industry, MachineWindow, MissingRow, PipeWindow, RecipeRow,
+        TankCell, TankWindow, WindowState, FILTER_PREFIX, LIST_PREFIX,
+    },
+    mw_logistics::tag_look::{TagLook, NAME_MAX},
+    mw_mod_structure::kiln_bricks,
+    mw_packs::{parse_put, parse_take, SiteAction, SitePage, SiteValue, LAB_TERMINAL_BLOCK},
+};
+#[cfg(feature = "vault")]
+pub use {
+    crate::vault::{disk_for, order::*, pattern::*, VaultNet},
+    crate::vault_api::{VaultFilter, VaultLine},
+    crate::vault_cabinet::{CabinetPanel, CabinetSlot},
+    crate::vault_craft::{CraftPreview, Pattern},
+    crate::vault_disks::{disk_stack, stack_disk, PortUse, RackUse, DISK_ENTRY},
+    crate::vault_drive::DriveSlot,
+    crate::vault_region::REGION_ENTRY,
+};

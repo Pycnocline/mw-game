@@ -7,17 +7,13 @@ use mw_scene::scene::Frame;
 pub(crate) use pacing::{cover_from_env, BUSHY_CHUNKS};
 use shell::Shell;
 use std::{collections::HashSet, path::PathBuf, sync::Arc, time::Instant};
-use winit::{
-    event::{ElementState, WindowEvent},
-    event_loop::ActiveEventLoop,
-    keyboard::KeyCode as Key,
-    window::Window,
-};
+use winit::{event_loop::ActiveEventLoop, keyboard::KeyCode as Key, window::Window};
 
 mod background;
 mod binds;
 mod command;
 mod debug_hud;
+mod events;
 mod flow;
 mod flow_pad;
 mod gamepad;
@@ -43,6 +39,7 @@ mod shot;
 mod snapshot;
 mod status;
 mod title;
+mod ui_actions;
 
 struct Play {
     window: Arc<Window>,
@@ -236,55 +233,6 @@ impl Play {
             timed("pace", || self.limit_rate());
         }
         self.window.request_redraw();
-        Ok(())
-    }
-
-    fn event(&mut self, events: &ActiveEventLoop, event: WindowEvent) -> Result<(), String> {
-        let _ = self.gui.on_window_event(&self.window, &event);
-        // 持续移动且目标不变时可延迟展示。转头和交互边沿需要当帧呈现。
-        if matches!(&event, WindowEvent::KeyboardInput { event, .. } if !event.repeat)
-            || matches!(
-                event,
-                WindowEvent::MouseInput { .. }
-                    | WindowEvent::MouseWheel { .. }
-                    | WindowEvent::Ime(_)
-                    | WindowEvent::Focused(_)
-                    | WindowEvent::ScaleFactorChanged { .. }
-                    | WindowEvent::Resized(_)
-            )
-        {
-            self.immediate = true;
-        }
-        match event {
-            WindowEvent::CloseRequested => {
-                self.save_on_exit();
-                events.exit()
-            }
-            WindowEvent::Focused(focused) => self.on_focus(focused),
-            WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => {
-                self.gpu.resize(size.into());
-                self.apply_quality();
-            }
-            WindowEvent::RedrawRequested => self.draw(events)?,
-            WindowEvent::KeyboardInput { event, .. } => self.keyboard(event),
-            WindowEvent::Ime(ime) => self.ime_event(ime),
-            WindowEvent::CursorMoved { position, .. } => self.cursor_moved(position),
-            WindowEvent::MouseInput { button, state, .. } => {
-                self.mouse_button(button, state == ElementState::Pressed)
-            }
-            WindowEvent::MouseWheel { delta, .. } if self.overlay.map.open => {
-                let y = command::wheel_up(delta);
-                self.overlay.map.zoom(y.signum() as i32);
-            }
-            WindowEvent::MouseWheel { delta, .. } if self.command.active() => {
-                self.command_wheel(delta)
-            }
-            WindowEvent::MouseWheel { delta, .. } if self.locked => {
-                let y = command::wheel_up(delta);
-                self.scroll -= y.signum() as i32;
-            }
-            _ => {}
-        }
         Ok(())
     }
 }
