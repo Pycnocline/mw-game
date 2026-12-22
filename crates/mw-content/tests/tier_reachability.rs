@@ -6,11 +6,11 @@ use mw_content::shard_items::NOT_CRAFTED;
 
 /// 世界里直接挖得到、砍得到的原料。
 const RAW: &str = "log cobble sand coal stone glass copper_ore iron_ore tin_ore zinc_ore \
-                   nickel_ore quartz ore_sulfur clay grass \
+                   nickel_ore quartz ore_sulfur ore_tungsten clay grass \
                    vault_ore_resonite vault_ore_resonite_charged";
 
 /// 组件已经能在生存里造出来的最高档。给更高档补上材料来源后把它调大。
-const REACHABLE_TIER: u8 = 5;
+const REACHABLE_TIER: u8 = 6;
 
 /// 连同流体配方一起推到不动点，返回拿得到的物品键。
 fn reachable() -> BTreeSet<String> {
@@ -19,16 +19,10 @@ fn reachable() -> BTreeSet<String> {
 
 /// 同 [`reachable`]，但只用 `allowed` 准许的工位（手工和工作台总是准许）。
 fn reachable_with(allowed: impl Fn(&str) -> bool) -> BTreeSet<String> {
-    reach(&[], allowed)
-}
-
-/// 另外白给 `extra` 里的原料，用来核对还没接上来源的那几档。
-fn reach(extra: &[&str], allowed: impl Fn(&str) -> bool) -> BTreeSet<String> {
     let (items, recipes) = mw_content::default_items().unwrap();
     let book = mw_content::station_book().unwrap();
     let mut have: BTreeSet<_> = RAW
         .split_whitespace()
-        .chain(extra.iter().copied())
         .map(|k| items.id(k).unwrap_or_else(|| panic!("没有原料 {k}")))
         .collect();
     let mut fluids: BTreeSet<&str> = BTreeSet::from(["water"]);
@@ -80,6 +74,7 @@ fn processors_that_need_casings_stay_reachable() {
         "press_t3",
         "assembler_t4",
         "crusher_t5",
+        "assembler_t6",
     ] {
         assert!(have.contains(k), "从原料够不到 {k}");
     }
@@ -101,6 +96,8 @@ fn upgrades_need_a_casing_of_their_own_tier_except_power() {
     assert!(uses_casing("crusher_t3", "casing_t3"));
     assert!(uses_casing("crusher_t4", "casing_t4"));
     assert!(uses_casing("crusher_t5", "casing_t5"));
+    assert!(uses_casing("assembler_t6", "casing_t6"));
+    assert!(uses_casing("separator_t6", "casing_t6"));
     for out in ["solar_panel_t2", "battery_t2", "melter_t2", "caster_t2"] {
         assert!(!uses_casing(out, "casing_t2"), "{out}");
     }
@@ -130,12 +127,6 @@ fn aluminum_titanium_and_silicon_have_a_survival_source() {
     ] {
         assert!(have.contains(k), "从原料够不到 {k}");
     }
-}
-
-#[test]
-fn the_sixth_tier_only_waits_for_tungsten() {
-    assert!(!reachable().contains("casing_t6"));
-    assert!(reach(&["ingot_tungsten"], |_| true).contains("casing_t6"));
 }
 
 #[test]
