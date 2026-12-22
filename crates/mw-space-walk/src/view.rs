@@ -2,7 +2,7 @@
 use crate::convert::{d3, f3};
 use glam::{IVec3, Vec3};
 use mw_player::{Aabb, Bend, Medium, VoxelView, WorldView};
-use mw_ring::{Cell, RingShape, Zone, SKIN_LAYERS};
+use mw_ring::{Cell, RingShape};
 use mw_space::Grid;
 use mw_space_store::Space;
 use mw_world::{BlockRegistry, HarvestReq};
@@ -37,13 +37,7 @@ impl<'a, R: BlockRegistry> SpaceView<'a, R> {
 
     /// 骨架或边缘地面。
     fn frame(&self, c: IVec3) -> bool {
-        self.ring().is_some_and(|ring| {
-            let rim = || {
-                let middle = f64::from(c.z) + 0.5;
-                ring.zone(middle) == Zone::Rim || !ring.buildable(cell(c))
-            };
-            c.y < -SKIN_LAYERS || (c.y < 0 && rim())
-        })
+        self.ring().is_some_and(|ring| ring.is_frame(cell(c)))
     }
 
     fn editable(&self, c: IVec3) -> bool {

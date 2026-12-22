@@ -61,6 +61,7 @@ async fn two_players_turn_move_leave_and_rejoin_across_transports() -> Result<()
         feet: [1.5, 1., 0.5],
         yaw: 3.1,
         pitch: 0.25,
+        aboard: None,
     };
     assert!(a
         .update_presence(Mode::Tcp, update(la, 1, pose_a))

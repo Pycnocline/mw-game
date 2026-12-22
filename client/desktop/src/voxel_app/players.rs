@@ -54,21 +54,23 @@ impl Peers {
             feet: player.body.pos.to_array(),
             yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
             pitch: player.look.pitch,
+            // 联机时还走不上会动的结构。
+            aboard: None,
         }));
     }
 
     pub(super) fn apply(
         &mut self,
         game: &mut VoxelGame,
-        correction: Option<[f32; 3]>,
+        correction: Option<PlayerPose>,
         players: Vec<VisiblePlayer>,
         received: Instant,
     ) {
         if !self.connected || received.elapsed() >= LEASE {
             return;
         }
-        if let Some(feet) = correction {
-            game.player_mut().teleport(Vec3::from_array(feet));
+        if let Some(pose) = correction {
+            game.player_mut().teleport(Vec3::from_array(pose.feet));
         }
         self.replace(players, received);
     }

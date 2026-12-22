@@ -52,6 +52,7 @@ impl AuthorityState {
                 blocks.names(),
             )
             .unwrap(),
+            decks: Default::default(),
             farm: None,
             husbandry: None,
             combat: None,

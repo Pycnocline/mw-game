@@ -1,7 +1,7 @@
 //! 位移速度预算由模拟时间补充，重复请求和墙钟等待都不能额外获得位移。
 use super::AuthorityState;
 use crate::authority::{TerrainSnapshot, TERRAIN_ID};
-use mw_world::{Aabb, BlockPos, ChunkPos};
+use mw_world::{Aabb, BlockId, BlockPos, ChunkPos};
 
 /// 创造身份的飞行上限，略高于客户端自适应飞行的硬上限（200）。
 const CREATIVE_FLIGHT: f32 = 220.;
@@ -13,14 +13,45 @@ const SEGMENT: f32 = 8.;
 pub(super) struct Budget {
     ms: u64,
     credit: [f32; 3],
+    /// 上次换空间的时刻。
+    switched: Option<u64>,
 }
+
+/// 上下结构时身体翻转、让开方块和两端时钟的误差，合起来最多差这么多格。
+const SWITCH_SLACK: f32 = 3.5;
+/// 这么久以内再换空间就不再放宽，免得来回换着多走路。
+const SWITCH_REST_MS: u64 = 1000;
 
 impl Budget {
     pub(super) fn new(ms: u64) -> Self {
         Self {
             ms,
             credit: [0.1; 3],
+            switched: None,
         }
+    }
+
+    /// 传送以后重新计，保留换空间的时刻。
+    pub(super) fn restart(&self, ms: u64) -> Self {
+        Self {
+            switched: self.switched,
+            ..Self::new(ms)
+        }
+    }
+
+    /// 换空间时的位移，`way` 是主世界里的位移。
+    pub(super) fn switch(&self, ms: u64, way: [f32; 3], creative: bool) -> Option<Self> {
+        let rested = self
+            .switched
+            .is_none_or(|t| ms.saturating_sub(t) >= SWITCH_REST_MS);
+        let slack = if rested { SWITCH_SLACK } else { 0. };
+        let length = way.iter().map(|v| v * v).sum::<f32>().sqrt();
+        let keep = (length - slack).max(0.) / length.max(f32::EPSILON);
+        let next = self.consume(ms, [0.; 3], way.map(|v| v * keep), creative)?;
+        Some(Self {
+            switched: Some(ms),
+            ..next
+        })
     }
 
     /// `creative` 取服务端记录的身份，不听客户端自报。
@@ -46,7 +77,11 @@ impl Budget {
                 return None;
             }
         }
-        Some(Self { ms, credit })
+        Some(Self {
+            ms,
+            credit,
+            ..*self
+        })
     }
 }
 
@@ -62,13 +97,45 @@ pub(super) fn in_view(a: ChunkPos, b: ChunkPos) -> bool {
 /// 上台阶时位置一步里同时抬高和前进，直线会擦过台阶棱；这么高以内改按两段直角路线核对。
 const STEP: f32 = 0.6;
 
-/// 移动是否可行：直线通畅，或高差不超过一步且“先上后走 / 先走后下”通畅。
+/// 在主世界里移动是否可行，沿途区块须已载入并得到授权。
 pub(in crate::authority) fn clear(
     st: &AuthorityState,
     ticket: &[u8; 32],
     from: [f32; 3],
     to: [f32; 3],
 ) -> bool {
+    let Some((_, terrain)) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
+        return false;
+    };
+    let mut last_chunk = None;
+    path_clear(
+        &mut |p| {
+            if last_chunk != Some(p.chunk()) {
+                st.grants.authorize(ticket, p.chunk())?;
+                last_chunk = Some(p.chunk());
+            }
+            let id = terrain.chunks.get(&p.chunk())?.get(p.local());
+            Some(blocking(st, id))
+        },
+        from,
+        to,
+    )
+}
+
+/// 这种方块阻挡身体的盒子，能站进去的没有。
+pub(super) fn blocking(st: &AuthorityState, id: BlockId) -> &[Aabb] {
+    if st.block_table.passable(id) {
+        &[]
+    } else {
+        st.block_table.collision_boxes(id)
+    }
+}
+
+/// 沿 `from` 到 `to` 走过的格子里有什么：阻挡身体的盒子，`None` 表示这一格不许进。
+pub(super) type Blocks<'f, 'b> = dyn FnMut(BlockPos) -> Option<&'b [Aabb]> + 'f;
+
+/// 在给定的方块里从 `from` 走到 `to` 是否可行。主世界和附着空间共用。
+pub(super) fn path_clear(blocks: &mut Blocks<'_, '_>, from: [f32; 3], to: [f32; 3]) -> bool {
     let longest = (0..3).fold(0f32, |m, i| m.max((to[i] - from[i]).abs()));
     let parts = (longest / SEGMENT).ceil().max(1.) as u32;
     let at = |k: u32| {
@@ -78,12 +145,12 @@ pub(in crate::authority) fn clear(
             std::array::from_fn(|i| from[i] + (to[i] - from[i]) * (k as f32 / parts as f32))
         }
     };
-    (0..parts).all(|k| clear_step(st, ticket, at(k), at(k + 1)))
+    (0..parts).all(|k| clear_step(blocks, at(k), at(k + 1)))
 }
 
 /// 一段移动：直线通畅，或高差不超过一步且“先上后走 / 先走后下”通畅。
-fn clear_step(st: &AuthorityState, ticket: &[u8; 32], from: [f32; 3], to: [f32; 3]) -> bool {
-    if straight(st, ticket, from, to) {
+fn clear_step(blocks: &mut Blocks<'_, '_>, from: [f32; 3], to: [f32; 3]) -> bool {
+    if straight(blocks, from, to) {
         return true;
     }
     let dy = to[1] - from[1];
@@ -95,21 +162,17 @@ fn clear_step(st: &AuthorityState, ticket: &[u8; 32], from: [f32; 3], to: [f32; 
     } else {
         [to[0], from[1], to[2]]
     };
-    straight(st, ticket, from, corner) && straight(st, ticket, corner, to)
+    straight(blocks, from, corner) && straight(blocks, corner, to)
 }
 
 /// 沿移动线段做连续碰撞检查，防止低频上报时穿墙或跨越未授权区块。
 /// 以脚底中心作为点，将每个障碍格按身体半径与身高向外扩展。
-fn straight(st: &AuthorityState, ticket: &[u8; 32], from: [f32; 3], to: [f32; 3]) -> bool {
-    let Some((_, terrain)) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
-        return false;
-    };
+fn straight(blocks: &mut Blocks<'_, '_>, from: [f32; 3], to: [f32; 3]) -> bool {
     let lo = [-0.2999, 0.0001, -0.2999];
     let hi = [0.2999, 1.7999, 0.2999];
     let span = |i: usize| {
         (from[i].min(to[i]) + lo[i]).floor() as i32..=(from[i].max(to[i]) + hi[i]).floor() as i32
     };
-    let mut last_chunk = None;
     for x in span(0) {
         for y in span(1) {
             for z in span(2) {
@@ -118,22 +181,12 @@ fn straight(st: &AuthorityState, ticket: &[u8; 32], from: [f32; 3], to: [f32; 3]
                 if !sweeps(from, to, [x, y, z], Aabb::FULL, lo, hi) {
                     continue;
                 }
-                if last_chunk != Some(p.chunk()) {
-                    if st.grants.authorize(ticket, p.chunk()).is_none() {
-                        return false;
-                    }
-                    last_chunk = Some(p.chunk());
-                }
-                let Some(chunk) = terrain.chunks.get(&p.chunk()) else {
+                let Some(boxes) = blocks(p) else {
                     return false;
                 };
-                let id = chunk.get(p.local());
-                if !st.block_table.passable(id)
-                    && st
-                        .block_table
-                        .collision_boxes(id)
-                        .iter()
-                        .any(|&b| sweeps(from, to, [x, y, z], b, lo, hi))
+                if boxes
+                    .iter()
+                    .any(|&b| sweeps(from, to, [x, y, z], b, lo, hi))
                 {
                     return false;
                 }

@@ -92,8 +92,8 @@ pub enum SessionEvent {
     },
     /// 本轮的完整可见集合和必要时的本地位置纠正。
     Presence {
-        /// 服务端接受的脚底中心，未发生纠正时为空。
-        correction: Option<[f32; 3]>,
+        /// 服务端接受的位姿，未发生纠正时为空。
+        correction: Option<PlayerPose>,
         /// 仅含其他玩家，按稳定编号升序排列。
         players: Vec<VisiblePlayer>,
         /// 收包时刻，用于拒绝已过期的队列内容。

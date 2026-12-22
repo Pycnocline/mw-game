@@ -85,7 +85,7 @@ impl Worker {
         match self.client.update_presence(self.cfg.mode, movement).await {
             Ok((_, reply)) => {
                 self.emit(SessionEvent::Presence {
-                    correction: (reply.pose.feet != pose.feet).then_some(reply.pose.feet),
+                    correction: rejected(&pose, &reply.pose).then_some(reply.pose),
                     players: reply.players,
                     received: Instant::now(),
                 });
@@ -104,5 +104,42 @@ impl Worker {
                 self.enter_reconnect(e.to_string());
             }
         }
+    }
+}
+
+/// 服务端没有采纳上报的位置。站在会动的结构上时只比格子坐标，主世界坐标由服务端重算，总有出入。
+fn rejected(sent: &PlayerPose, kept: &PlayerPose) -> bool {
+    match (sent.aboard, kept.aboard) {
+        (Some(a), Some(b)) => (a.space, a.feet) != (b.space, b.feet),
+        (None, None) => sent.feet != kept.feet,
+        _ => true,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_network::authority::Aboard;
+
+    #[test]
+    fn a_turning_deck_is_not_a_correction() {
+        let at = |space, x| PlayerPose {
+            aboard: Some(Aboard {
+                space,
+                feet: [x, 0., 0.],
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let moved = PlayerPose {
+            feet: [9., 0., 0.],
+            ..at(1, 2.)
+        };
+        assert!(!rejected(&at(1, 2.), &moved));
+        assert!(rejected(&at(1, 2.), &at(1, 3.)));
+        assert!(rejected(&at(1, 2.), &at(2, 2.)));
+        assert!(rejected(&at(1, 2.), &PlayerPose::default()));
+        assert!(rejected(&PlayerPose::default(), &at(1, 2.)));
+        assert!(!rejected(&PlayerPose::default(), &PlayerPose::default()));
     }
 }

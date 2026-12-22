@@ -9,7 +9,7 @@ impl AuthorityState {
         let Some(entry) = self.presence.0.get(&id).filter(|e| e.published) else {
             return;
         };
-        let feet = entry.pose.feet.map(f64::from);
+        let feet = self.pose_now(id, entry).feet.map(f64::from);
         let dim = self.players.dimension(id).to_owned();
         if self.players.state.core(id.0).is_none()
             || self.players.remembered(id, &dim) == Some(feet)

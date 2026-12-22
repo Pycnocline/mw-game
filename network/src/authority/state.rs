@@ -62,6 +62,7 @@ pub(super) struct AuthorityState {
     loaders: BTreeMap<mw_worldgen::dimension::DimensionId, Arc<super::service::loader::Loader>>,
     pub(super) dirty_chunks: BTreeSet<ChunkPos>,
     pub(super) circuit: super::circuit::CircuitHost,
+    pub(super) decks: super::decks::Decks,
     publish_dirty: BTreeSet<ChunkPos>,
     published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
     pub(super) active_players: BTreeMap<PlayerId, u64>,

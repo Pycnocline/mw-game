@@ -17,7 +17,9 @@ mod convert;
 mod ground;
 mod push;
 mod rider;
+mod ring;
 mod view;
 
 pub use rider::{Nearby, Outcome, Rider};
+pub use ring::{decode_ring, encode_ring, Ring};
 pub use view::SpaceView;

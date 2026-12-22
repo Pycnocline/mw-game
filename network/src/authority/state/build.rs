@@ -111,6 +111,7 @@ pub(in crate::authority) fn build_state(
         &crate::authority::pack_wire::actor_kinds(&packs.plan),
     )?;
     let circuit = crate::authority::circuit::CircuitHost::open(&mut store, &block_names)?;
+    let decks = crate::authority::decks::Decks::open(&mut store, &save.blocks)?;
     let combat = crate::authority::combat::open(
         &packs.plan,
         &mut store,
@@ -193,6 +194,7 @@ pub(in crate::authority) fn build_state(
             loaders: BTreeMap::new(),
             dirty_chunks: BTreeSet::new(),
             circuit,
+            decks,
             publish_dirty: BTreeSet::new(),
             published_drops,
             active_players: BTreeMap::new(),

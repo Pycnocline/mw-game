@@ -1288,6 +1288,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-motion"
+version = "0.2.0"
+
+[[package]]
 name = "mw-network"
 version = "0.1.0"
 dependencies = [
@@ -1322,16 +1326,21 @@ dependencies = [
  "mw-mod-terrain",
  "mw-mod-vitals",
  "mw-mod-waypoints",
+ "mw-motion",
  "mw-pack-host",
  "mw-packs",
  "mw-player-db",
  "mw-player-store",
  "mw-rehearsal",
+ "mw-ring",
  "mw-ruins",
  "mw-runtime",
  "mw-sandbox",
  "mw-save",
  "mw-session",
+ "mw-space",
+ "mw-space-store",
+ "mw-space-walk",
  "mw-telemetry",
  "mw-transport",
  "mw-vault-host",
@@ -1504,6 +1513,10 @@ name = "mw-research"
 version = "0.2.0"
 
 [[package]]
+name = "mw-ring"
+version = "0.2.0"
+
+[[package]]
 name = "mw-rites"
 version = "0.2.0"
 dependencies = [
@@ -1551,6 +1564,35 @@ version = "0.2.0"
 [[package]]
 name = "mw-signal"
 version = "0.2.0"
+
+[[package]]
+name = "mw-space"
+version = "0.2.0"
+dependencies = [
+ "mw-motion",
+ "mw-ring",
+]
+
+[[package]]
+name = "mw-space-store"
+version = "0.2.0"
+dependencies = [
+ "mw-save",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-space-walk"
+version = "0.2.0"
+dependencies = [
+ "glam",
+ "mw-motion",
+ "mw-player",
+ "mw-ring",
+ "mw-space",
+ "mw-space-store",
+ "mw-world",
+]
 
 [[package]]
 name = "mw-structure"

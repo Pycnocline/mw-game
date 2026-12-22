@@ -30,7 +30,7 @@ impl AuthorityService {
             .admit(player, &scope)
             .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
         let mut bytes = Vec::new();
-        reader.take(65).read_to_end(&mut bytes).await?;
+        reader.take(97).read_to_end(&mut bytes).await?;
         let input =
             PlayerMove::open(&bytes).map_err(|e| anyhow!("invalid movement frame: {e:?}"))?;
         let (reply, rx) = oneshot::channel();

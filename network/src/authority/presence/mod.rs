@@ -1,10 +1,12 @@
 //! 玩家位姿由模拟线程独占。未提交首个合法位置的租约不在任何可见名单内。
+mod aboard;
 mod lift;
 mod logout;
 mod motion;
 #[cfg(test)]
 mod stand;
 mod transport;
+mod way;
 
 use super::{hash_ticket, state::AuthorityState, PlayerMove, PlayerPose, Presence, VisiblePlayer};
 use anyhow::{anyhow, ensure, Context, Result};
@@ -61,7 +63,7 @@ impl AuthorityState {
     /// 仅使用通过服务端校验的脚底位置。未入场、过期或已撤权时不可用于授权。
     pub(super) fn player_position(&self, id: PlayerId) -> Option<[f32; 3]> {
         let entry = self.presence.0.get(&id)?;
-        (entry.published && self.live(id, entry)).then_some(entry.pose.feet)
+        (entry.published && self.live(id, entry)).then(|| self.pose_now(id, entry).feet)
     }
 
     /// 在线且位置已通过校验的玩家与脚底位置，按玩家编号升序。选装玩法包按它找索敌与刷怪的对象。
@@ -71,7 +73,7 @@ impl AuthorityState {
             .0
             .iter()
             .filter(|(&id, e)| e.published && self.live(id, e))
-            .map(|(&id, e)| (id, e.pose.feet))
+            .map(|(&id, e)| (id, self.pose_now(id, e).feet))
             .collect()
     }
 
@@ -82,7 +84,7 @@ impl AuthorityState {
                 &entry.digest,
                 id,
                 entry.generation,
-                chunk(entry.pose.feet),
+                chunk(self.pose_now(id, entry).feet),
             )
     }
 
@@ -123,7 +125,8 @@ impl AuthorityState {
                 {
                     return None;
                 }
-                let target = chunk(p.pose.feet);
+                let pose = self.pose_now(other, p);
+                let target = chunk(pose.feet);
                 if !in_view(chunk(me), target) {
                     return None;
                 }
@@ -131,7 +134,7 @@ impl AuthorityState {
                 Some(VisiblePlayer {
                     id: other.0,
                     name: self.grants.shown_name(other),
-                    pose: p.pose,
+                    pose,
                 })
             })
             .take(MAX_VISIBLE_PLAYERS)
@@ -200,7 +203,7 @@ impl AuthorityState {
             "stale movement"
         );
         let Some(proposed) = input.pose else {
-            let pose = p.pose;
+            let pose = self.pose_now(id, p);
             self.note_logout(id);
             self.leave(id);
             return Ok(Presence {
@@ -211,38 +214,42 @@ impl AuthorityState {
             });
         };
         if input != p.last_input {
-            let from = p.pose.feet;
             let creative = self
                 .players
                 .state
                 .core(id.0)
                 .is_some_and(|c| c.mode == mw_mod_player::Mode::Creative);
-            let budget = p
-                .budget
-                .consume(ms, from, proposed.feet, creative)
-                .filter(|_| clear(self, ticket, from, proposed.feet))
-                .or_else(|| {
-                    // 升降台穿层：不沿途查碰撞，只核对两端与落点。
-                    let hop = lift::lift_hop(self, from, proposed.feet)
-                        && clear(self, ticket, proposed.feet, proposed.feet);
-                    hop.then(|| Budget::new(ms))
-                });
+            let accepted = if p.pose.aboard.is_none() && proposed.aboard.is_none() {
+                let (from, to) = (p.pose.feet, proposed.feet);
+                p.budget
+                    .consume(ms, from, to, creative)
+                    .filter(|_| clear(self, ticket, from, to))
+                    .filter(|_| aboard::beside(self, ticket, from, to, ms))
+                    .or_else(|| {
+                        // 升降台穿层：不沿途查碰撞，只核对两端与落点。
+                        let hop = lift::lift_hop(self, from, to) && clear(self, ticket, to, to);
+                        hop.then(|| p.budget.restart(ms))
+                    })
+                    .map(|budget| (proposed, budget))
+            } else {
+                aboard::step(self, ticket, (&p.pose, &p.budget), proposed, (ms, creative))
+            };
             let p = self.presence.0.get_mut(&id).unwrap();
             p.last_input = input;
             p.last_ms = now;
-            if let Some(budget) = budget {
+            if let Some((pose, budget)) = accepted {
                 p.budget = budget;
-                p.pose = proposed;
+                p.pose = pose;
                 p.published = true;
                 self.active_players.insert(id, now);
-                self.grants.track_position(id, proposed.feet);
-                self.drag_boat(id, proposed.feet);
+                self.grants.track_position(id, pose.feet);
+                self.drag_boat(id, pose.feet);
             }
         }
         Ok(Presence {
             lease,
             sequence,
-            pose: self.presence.0[&id].pose,
+            pose: self.pose_now(id, &self.presence.0[&id]),
             players: self.visible(id, ticket),
         })
     }
@@ -250,6 +257,10 @@ impl AuthorityState {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_aboard;
+#[cfg(test)]
+mod tests_walls;
 
 impl AuthorityState {
     /// 乘船的人走了，船跟着走。
@@ -275,7 +286,8 @@ impl AuthorityState {
             return false;
         };
         player.pose.feet = feet;
-        player.budget = Budget::new(self.world.now_ms());
+        player.pose.aboard = None;
+        player.budget = player.budget.restart(self.world.now_ms());
         self.grants.track_position(id, feet);
         true
     }

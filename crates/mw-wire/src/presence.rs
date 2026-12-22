@@ -10,6 +10,20 @@ use std::f32::consts::{FRAC_PI_2, TAU};
 /// 限制单个可见集合的解码和绘制开销。
 pub const MAX_VISIBLE_PLAYERS: usize = 256;
 
+/// 站在会动的结构（大环、载具）上时，在它格子里的位姿。结构怎么转都不影响这份坐标，
+/// 所以传输延迟不会让人看起来从甲板上滑开。
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Aboard {
+    /// 附着空间的编号，在所在维度内唯一。
+    pub space: u32,
+    /// 脚底中心，格子坐标。
+    pub feet: [f32; 3],
+    /// 偏航，相对格子的轴向。
+    pub yaw: f32,
+    /// 俯仰，相对格子里的上方。
+    pub pitch: f32,
+}
+
 /// 与相机使用相同轴向和弧度的位姿。偏航零朝 -Z，右转及仰头为正。
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct PlayerPose {
@@ -19,6 +33,9 @@ pub struct PlayerPose {
     pub yaw: f32,
     /// 视线俯仰。
     pub pitch: f32,
+    /// 站在会动的结构上时的格子坐标。此时 `feet` 由服务端按结构此刻的姿态算出，
+    /// 客户端报的 `feet` 不采用。
+    pub aboard: Option<Aboard>,
 }
 
 /// 零租约、零序号用于领取新租约。其余请求都须带服务端签发的租约。
@@ -66,11 +83,15 @@ pub fn valid_player_name(name: &str) -> bool {
             .all(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | ' ' | '·'))
 }
 
-impl PlayerPose {
+/// 一组脚底位置与朝向，世界坐标和格子坐标用同一套界限和编码。
+struct Stance([f32; 3], f32, f32);
+
+impl Stance {
     fn check(self) -> Result<Self, WireError> {
-        if self.feet.iter().all(|x| x.abs() <= 16_777_216.)
-            && (0.0..=TAU).contains(&self.yaw)
-            && self.pitch.abs() <= FRAC_PI_2
+        let Self(feet, yaw, pitch) = &self;
+        if feet.iter().all(|x| x.abs() <= 16_777_216.)
+            && (0.0..=TAU).contains(yaw)
+            && pitch.abs() <= FRAC_PI_2
         {
             Ok(self)
         } else {
@@ -79,8 +100,8 @@ impl PlayerPose {
     }
 
     fn write(self, out: &mut Vec<u8>) -> Result<(), WireError> {
-        self.check()?;
-        for n in self.feet.into_iter().chain([self.yaw, self.pitch]) {
+        let Self(feet, yaw, pitch) = self.check()?;
+        for n in feet.into_iter().chain([yaw, pitch]) {
             out.extend(n.to_le_bytes());
         }
         Ok(())
@@ -90,12 +111,43 @@ impl PlayerPose {
         let mut f = || -> Result<f32, WireError> {
             Ok(f32::from_le_bytes(input.take(4)?.try_into().unwrap()))
         };
-        Self {
-            feet: [f()?, f()?, f()?],
-            yaw: f()?,
-            pitch: f()?,
+        Self([f()?, f()?, f()?], f()?, f()?).check()
+    }
+}
+
+impl PlayerPose {
+    fn write(self, out: &mut Vec<u8>) -> Result<(), WireError> {
+        Stance(self.feet, self.yaw, self.pitch).write(out)?;
+        out.push(u8::from(self.aboard.is_some()));
+        if let Some(a) = self.aboard {
+            put(out, u64::from(a.space));
+            Stance(a.feet, a.yaw, a.pitch).write(out)?;
         }
-        .check()
+        Ok(())
+    }
+
+    fn read(input: &mut Input<'_>) -> Result<Self, WireError> {
+        let Stance(feet, yaw, pitch) = Stance::read(input)?;
+        let aboard = match input.byte()? {
+            0 => None,
+            1 => {
+                let space = u32::try_from(input.num()?).map_err(|_| BadRun)?;
+                let Stance(feet, yaw, pitch) = Stance::read(input)?;
+                Some(Aboard {
+                    space,
+                    feet,
+                    yaw,
+                    pitch,
+                })
+            }
+            _ => return Err(BadRun),
+        };
+        Ok(Self {
+            feet,
+            yaw,
+            pitch,
+            aboard,
+        })
     }
 }
 

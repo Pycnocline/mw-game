@@ -101,6 +101,7 @@ flowchart TB
 ## 联机与协议
 
 - **mw-wire**（`crates/mw-wire`）：区块、环境快照、生物同步与增量帧（`ChunkDelta`）及线上物品名称表的编解码，校验帧与标识映射，有序接收实体更新；依赖 `mw-world`，被 `mw-network` 使用。
+- **会动的结构上的位置**：玩家站在大环上时，位姿帧另带空间编号和格子坐标（`mw_wire::Aboard`），主世界坐标由服务端按模拟时间重算，环带着人走不占移动预算。服务端从存档读出大环（`authority/decks.rs`，依赖 `mw-motion`、`mw-ring`、`mw-space`、`mw-space-store`、`mw-space-walk`），在 `authority/presence/` 里核对上下环、在环上走动，以及主世界和环两边的墙。联机建环、在环上挖放、把环发给客户端都还没做，所以桌面端目前不会报这组坐标（#2105）。
 - **mw-session**（`crates/mw-session`）：联机会话纯状态机，按玩家去重，重连时选择差量或快照；无依赖，被 `mw-network` 与 `mw-net` 使用。
 - **mw-network**（`network/`，独立工作区）：加密连接与实时权威服务端。QUIC 优先，UDP 不通时回退 TCP + TLS 1.3，两条路径共用身份与指纹验证；支持只读场景同步、一致快照读盘、过渡存档双槽选新、幂等命令闭环与在线玩家列表（#1010 / #1014–#1016）。依赖 `mw-world`、`mw-save`、`mw-runtime`、`mw-wire`、`mw-session`、`mw-mod-drops`；被 `mw-net` 使用。
 - **mw-net**（`client/net`）：客户端联机会话门面。在独立后台线程运行异步网络协议，对外暴露非阻塞轮询接口、`RemoteChunkSource`、权威命令发送与断线幂等重连（#1029）。依赖 `mw-network`、`mw-session`、`mw-world`；被 `mw-desktop` 使用。

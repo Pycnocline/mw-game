@@ -147,6 +147,7 @@ async fn stale_pose_and_actor_requests_refetch_the_scope_instead_of_reconnecting
         feet: [2.5, 1., 3.5],
         yaw: 0.,
         pitch: 0.,
+        aboard: None,
     };
     let (_tx, pose_rx) = tokio::sync::watch::channel((w.presence.spawn_serial, Some(pose)));
     w.presence.pose = Some(pose_rx);

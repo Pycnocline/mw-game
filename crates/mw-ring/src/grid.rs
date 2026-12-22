@@ -47,6 +47,13 @@ impl RingShape {
         let zone = self.zone(near);
         c.h >= -SKIN_LAYERS && zone != Zone::Rim && self.zone(near + 1.0 - 1e-9) == zone
     }
+
+    /// 不在方块数据里、却一直实心的格子：表皮底下的骨架，以及圆弧边缘的地面。
+    #[must_use]
+    pub fn is_frame(&self, c: Cell) -> bool {
+        let rim = || self.zone(f64::from(c.s) + 0.5) == Zone::Rim || !self.buildable(c);
+        c.h < -SKIN_LAYERS || (c.h < 0 && rim())
+    }
 }
 
 fn wrap_cell(a: i32, n: u32) -> i32 {

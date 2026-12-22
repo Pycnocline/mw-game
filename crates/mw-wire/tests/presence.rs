@@ -1,5 +1,7 @@
 //! 玩家位姿帧的固定字节样例和拒收条件。
-use mw_wire::{open, seal, Kind, PlayerMove, PlayerPose, Presence, VisiblePlayer, WIRE_VERSION};
+use mw_wire::{
+    open, seal, Aboard, Kind, PlayerMove, PlayerPose, Presence, VisiblePlayer, WIRE_VERSION,
+};
 
 fn bytes(s: &str) -> Vec<u8> {
     (0..s.len())
@@ -27,7 +29,7 @@ fn fixed_frames_and_invalid_moves() {
         body[3..7].copy_from_slice(&bad.to_le_bytes());
         assert!(PlayerMove::open(&seal(WIRE_VERSION, Kind::PlayerMove, &body)).is_err());
     }
-    let snapshot = bytes("4d5701000c2e02010000000000000000000000000000000000000000010701410000000000000000000000000000000000000000a8fb4051");
+    let snapshot = bytes("4d5701000c3002010000000000000000000000000000000000000000000107014100000000000000000000000000000000000000000017c75545");
     let expected = Presence {
         lease: 2,
         sequence: 1,
@@ -43,13 +45,81 @@ fn fixed_frames_and_invalid_moves() {
     assert!(Presence::open(&frame).is_err());
     let body = open(&snapshot).unwrap().2;
     let mut duplicate = body.to_vec();
-    duplicate[22] = 2;
-    duplicate.extend(&body[23..]);
+    duplicate[23] = 2;
+    duplicate.extend(&body[24..]);
     let mut control = body.to_vec();
-    control[25] = b'\n';
+    control[26] = b'\n';
     let mut trailing = body.to_vec();
     trailing.push(0);
     for bad in [duplicate, control, trailing] {
         assert!(Presence::open(&seal(WIRE_VERSION, Kind::Presence, &bad)).is_err());
     }
+}
+
+#[test]
+fn riders_carry_the_deck_and_their_place_on_it() {
+    let aboard = Aboard {
+        space: 300,
+        feet: [479.5, 1., 12.25],
+        yaw: 1.5,
+        pitch: -0.5,
+    };
+    let mut mv = PlayerMove {
+        lease: 2,
+        sequence: 1,
+        pose: Some(PlayerPose {
+            feet: [70., 40., -3.],
+            aboard: Some(aboard),
+            ..Default::default()
+        }),
+    };
+    let frame = mv.seal().unwrap();
+    assert_eq!(PlayerMove::open(&frame).unwrap(), mv);
+    let body = open(&frame).unwrap().2.to_vec();
+    // 三个字节的头之后是二十字节的主世界位姿，再是有没有结构的标记和编号。
+    assert_eq!(body[23..26], [1, 0xac, 0x02]);
+    let mut tag = body.clone();
+    tag[23] = 2;
+    let mut far = body.clone();
+    far[26..30].copy_from_slice(&f32::NAN.to_le_bytes());
+    let cut = body[..body.len() - 1].to_vec();
+    for bad in [tag, far, cut] {
+        assert!(PlayerMove::open(&seal(WIRE_VERSION, Kind::PlayerMove, &bad)).is_err());
+    }
+    mv.pose.as_mut().unwrap().aboard.as_mut().unwrap().pitch = 2.;
+    assert!(mv.seal().is_err());
+}
+
+#[test]
+fn a_full_view_of_riders_fits_one_reply() {
+    let far = Aboard {
+        space: u32::MAX,
+        ..Default::default()
+    };
+    let pose = PlayerPose {
+        aboard: Some(far),
+        ..Default::default()
+    };
+    let players = (1..=mw_wire::MAX_VISIBLE_PLAYERS as u64)
+        .map(|n| VisiblePlayer {
+            id: u64::MAX - 1000 + n,
+            name: "n".repeat(64),
+            pose,
+        })
+        .collect();
+    let full = Presence {
+        lease: u64::MAX,
+        sequence: u64::MAX,
+        pose,
+        players,
+    };
+    let frame = full.seal().unwrap();
+    assert!(frame.len() <= 32 << 10, "{}", frame.len());
+    assert_eq!(Presence::open(&frame).unwrap(), full);
+    let longest = PlayerMove {
+        lease: u64::MAX,
+        sequence: u64::MAX,
+        pose: Some(pose),
+    };
+    assert!(longest.seal().unwrap().len() < 97);
 }
