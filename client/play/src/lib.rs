@@ -133,6 +133,7 @@ mod placement;
 mod plates;
 mod player_host;
 mod player_record;
+mod pockets;
 mod production;
 mod production_api;
 mod production_hooks;

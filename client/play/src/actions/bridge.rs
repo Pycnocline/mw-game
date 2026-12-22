@@ -117,17 +117,15 @@ fn burn_of(f: &Furnace) -> Burn {
     }
 }
 
-/// 把 `pos` 的箱子或熔炉装进一份只含它的域容器状态。`create` 为真时还没实例化就先建一个。
+/// 把 `pos` 的箱子或熔炉装进一份只含它的域容器状态，在里面的坐标是 `key`。`create` 为真时还没实例化就先建一个。
 pub(crate) fn open_boxes(
-    chests: &mut Chests,
-    furnaces: &mut Furnaces,
+    (chests, furnaces): (&mut Chests, &mut Furnaces),
     world: &World,
     items: &Arc<ItemRegistry>,
-    pos: BlockPos,
+    (pos, key): (BlockPos, [i32; 3]),
     create: bool,
 ) -> (Containers, Option<Shared>) {
     let mut boxes = Containers::new(items.clone());
-    let key = [pos.x, pos.y, pos.z];
     let chest = if create {
         chests.chest_at(world, pos)
     } else {

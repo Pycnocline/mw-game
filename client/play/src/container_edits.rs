@@ -7,6 +7,7 @@ use crate::VoxelGame;
 use mw_items::{ItemRegistry, ItemStack};
 use mw_world::{BlockAccess, BlockId, BlockPos, World, WorldEvent, AIR};
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock, Weak};
 
 /// 流送可能在分派事件之前驱逐整个区块。此时只能用本批最后一次写入来判断是否拆除了容器。
@@ -29,7 +30,7 @@ fn plain(stack: &ItemStack) -> bool {
 }
 
 #[derive(Default, Clone)]
-pub(crate) struct Guards(Arc<RwLock<BTreeMap<BlockPos, Entry>>>);
+pub(crate) struct Guards(Arc<RwLock<BTreeMap<BlockPos, Entry>>>, Arc<AtomicBool>);
 impl Guards {
     pub fn install(&self, world: &mut World, locks: &mw_mod_containers::Locks) {
         let ports = locks.ports().clone();
@@ -37,6 +38,9 @@ impl Guards {
         world.set_edit_check(move |pos| {
             if ports.locked(pos) {
                 return false;
+            }
+            if guards.1.load(Ordering::Relaxed) {
+                return true;
             }
             let map = guards.0.read().unwrap_or_else(|e| e.into_inner());
             match map.get(&pos) {
@@ -54,6 +58,10 @@ impl Guards {
                 None => true,
             }
         });
+    }
+    /// 为真时内容会跟着方块一起搬走，不再核对箱子里有什么，只核对锁。
+    pub fn carrying(&self, on: bool) {
+        self.1.store(on, Ordering::Relaxed);
     }
     pub fn chest(&self, p: BlockPos, c: &SharedChest) {
         self.0

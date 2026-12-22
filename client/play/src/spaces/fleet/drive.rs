@@ -13,7 +13,7 @@ impl VoxelGame {
         &mut self,
         mut input: FrameInput,
         now_ms: u64,
-        survival: Option<&Survival<'_>>,
+        mut survival: Option<&mut Survival<'_>>,
         notices: &mut Vec<String>,
     ) -> FrameInput {
         if self.dim.spaces.yard.is_none() {
@@ -42,8 +42,9 @@ impl VoxelGame {
         let spaces = &mut self.dim.spaces.spaces;
         let out = yard.fleet.step(world, spaces, &yard.catalog, now_ms);
         yard.turn_blades(now_ms);
-        self.settle_outcome(out, survival);
-        self.clear_wrecks(survival);
+        self.settle_outcome(out, survival.as_deref_mut());
+        self.clear_wrecks(survival.as_deref_mut());
+        self.return_strays(survival);
         let Some(yard) = self.dim.spaces.yard.as_mut() else {
             return input;
         };
@@ -120,7 +121,10 @@ impl VoxelGame {
                     return;
                 }
                 if core != Some(a.at) {
-                    input.use_pressed = mine;
+                    // 潜行时照常放方块，不打开。
+                    let open = !input.movement.sneak && self.open_aboard(a.key, a.at);
+                    input.use_pressed = mine && !open;
+                    input.use_held &= !open;
                     return;
                 }
                 if input.movement.sneak {

@@ -16,6 +16,8 @@ pub struct Lost {
     pub block: BlockId,
     /// 掉在世界哪里。
     pub at: [f32; 3],
+    /// 原来在哪个空间的哪一格。里面装着东西时，宿主照此找到内容。
+    pub from: (SpaceKey, BlockPos),
 }
 
 /// 载具此刻归谁管。

@@ -6,7 +6,7 @@ use mw_world::{BlockPos, BlockRegistry};
 
 /// 窗口标题：用方块对应物品的显示名（“箱子”“装配机”），没有对应物品才退回登记名。
 pub(super) fn title(game: &VoxelGame, pos: BlockPos) -> String {
-    let Some(block) = game.block(pos) else {
+    let Some(block) = game.window_block(pos) else {
         return tr("desk.vui.container");
     };
     if let Some(item) = game.bindings().item_of(block) {

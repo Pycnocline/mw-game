@@ -69,6 +69,7 @@ impl VoxelGame {
                     terrain_events: &[],
                     dt: 0.0,
                     eye: glam::Vec3::ZERO,
+                    decks: Vec::new(),
                     action: None,
                     target: None,
                     pressed: false,

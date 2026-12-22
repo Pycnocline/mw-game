@@ -142,6 +142,14 @@ impl TerrainSnap {
         snap
     }
 
+    /// 载具上的容器：只有它自己这一格，坐标是载具的格子。
+    pub(crate) fn aboard(specs: Arc<SpecTable>, cell: [i32; 3]) -> Self {
+        let mut snap = Self::empty(specs);
+        snap.aim = Aim::Block(cell);
+        snap.cells.insert(cell, (AIR, true, false));
+        snap
+    }
+
     /// 截取 `center` 周围的窗口。准星能选中的植物与火把也算参与视线，
     /// 否则挖它们时射线会穿过去。
     pub(crate) fn capture(

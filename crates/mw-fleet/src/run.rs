@@ -181,7 +181,11 @@ impl Fleet {
         let p = pos(heading.back(grid_cell));
         if let Some(block) = spaces.get_mut(key).and_then(|s| s.set(p, AIR)) {
             if block != AIR {
-                out.lost.push(Lost { block, at });
+                out.lost.push(Lost {
+                    block,
+                    at,
+                    from: (key, p),
+                });
             }
         }
     }
@@ -236,7 +240,11 @@ impl Fleet {
                 space.set(p, AIR);
                 let mid = cell(p).map(|v| f64::from(v) + 0.5);
                 let at = pose.map_or(mid, |q| q.point_out(mid)).map(|v| v as f32);
-                out.lost.push(Lost { block, at });
+                out.lost.push(Lost {
+                    block,
+                    at,
+                    from: (key, p),
+                });
             }
         }
         b.core = b.core.filter(|c| catalog.is_core(space.get(*c)));

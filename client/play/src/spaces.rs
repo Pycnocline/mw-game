@@ -65,6 +65,10 @@ pub(crate) struct SpaceHost {
     painter: draw::Painter,
     rider: Rider,
     stash: Option<Stash>,
+    /// 这一帧右键打开的载具窗口。
+    opened: Option<fleet::Opened>,
+    /// 可能有方块已经没了、东西还没还给玩家的口袋。
+    strays: bool,
     /// 这一帧的镜头。
     view: Option<([f64; 3], Quat)>,
 }
@@ -80,6 +84,7 @@ impl SpaceHost {
             registry: Some(registry.clone()),
             yard: Some(fleet::Yard::open(registry)?),
             painter: draw::Painter::new(slots),
+            strays: true,
             ..Self::default()
         };
         let Some(saving) = saving else {

@@ -39,7 +39,7 @@ impl VoxelGame {
         self.settle_teleport();
         let mut input = self.ride(self.gate_input(*input), dt);
         let mut notices = std::mem::take(&mut self.life.pending_notices);
-        input = self.drive(input, time.to, survival.as_deref(), &mut notices);
+        input = self.drive(input, time.to, survival.as_deref_mut(), &mut notices);
         let mut pack_drops = Vec::new();
         let mut pending_damage = Vec::new();
         let mut hand = Hand::Main;
@@ -138,6 +138,7 @@ impl VoxelGame {
             crate::save_settle::device_events(self.dim.streamer.world(), self.terrain_end, &events);
         #[cfg(feature = "factory")]
         self.report_rain(env_view.precipitation >= 50);
+        let decks = self.dim.spaces.decks(out.camera.eye);
         let mut scene = Frame {
             streamer: &mut self.dim.streamer,
             registry: &self.registry,
@@ -149,6 +150,7 @@ impl VoxelGame {
             terrain_events: &events,
             dt,
             eye: out.camera.eye,
+            decks,
             action: out.action,
             target: out.target,
             pressed: input.use_pressed,
@@ -179,38 +181,37 @@ impl VoxelGame {
         self.times.lap("save");
         notices.extend(windows.notes);
         let name = self.holding_name(survival.as_deref(), held);
-        (
-            FrameOutput {
-                camera: out.camera,
-                meshes: update.meshes,
-                removed: self.take_stale_meshes(update.removed),
-                target: out.target,
-                mining: out.mining,
-                holding: name,
-                drops,
-                opened: windows.opened,
-                opened_vault: windows.opened_vault,
-                notices,
-                chest: windows.chest,
-                furnace: windows.furnace,
-                #[cfg(feature = "factory")]
-                sorter: windows.sorter,
-                #[cfg(feature = "factory")]
-                cover: windows.cover,
-                #[cfg(feature = "factory")]
-                tank: windows.tank,
-                #[cfg(feature = "factory")]
-                label: None,
-                vitals: self.vitals_view(),
-                died,
-                autosave_due,
-                save_notices,
-                placed,
-                bench: windows.bench,
-                environment: self.environment_view(),
-                actors: self.dim.actors.instances(1.0),
-            },
-            windows.used,
-        )
+        let mut frame = FrameOutput {
+            camera: out.camera,
+            meshes: update.meshes,
+            removed: self.take_stale_meshes(update.removed),
+            target: out.target,
+            mining: out.mining,
+            holding: name,
+            drops,
+            opened: windows.opened,
+            opened_vault: windows.opened_vault,
+            notices,
+            chest: windows.chest,
+            furnace: windows.furnace,
+            #[cfg(feature = "factory")]
+            sorter: windows.sorter,
+            #[cfg(feature = "factory")]
+            cover: windows.cover,
+            #[cfg(feature = "factory")]
+            tank: windows.tank,
+            #[cfg(feature = "factory")]
+            label: None,
+            vitals: self.vitals_view(),
+            died,
+            autosave_due,
+            save_notices,
+            placed,
+            bench: windows.bench,
+            environment: self.environment_view(),
+            actors: self.dim.actors.instances(1.0),
+        };
+        self.show_opened(&mut frame);
+        (frame, windows.used)
     }
 }

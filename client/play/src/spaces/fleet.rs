@@ -1,15 +1,19 @@
 //! 单机里的载具：右键核心出发，坐上去开，停稳后放回世界。规则在 `mw-fleet`，这里只接线。
+mod cargo;
 mod debris;
 mod drive;
 mod pieces;
 pub(crate) mod preset;
+mod sight;
+
+pub(super) use cargo::Opened;
 
 use super::SpaceHost;
 use crate::game::VoxelGame;
 use glam::Vec3;
 use mw_fleet::{Catalog, Controls, Fleet, Heading, Tune, PROPELLER, ROTOR, WHEEL};
 use mw_motion::Pose;
-use mw_player::{raycast, WorldView};
+use mw_player::WorldView;
 use mw_scene::voxel::rig::craft::Pieces;
 use mw_space_store::{SpaceKey, Spaces};
 use mw_space_walk::Rider;
@@ -26,6 +30,7 @@ const AWAY: f32 = 4.0;
 pub(super) struct Yard {
     pub fleet: Fleet,
     pub catalog: Catalog,
+    cargo: cargo::Cargo,
     /// 会转的部件，连同朝向变体。它们单独画。
     pub hidden: Vec<BlockId>,
     blades: pieces::Blades,
@@ -50,6 +55,7 @@ impl Yard {
         Ok(Self {
             fleet: Fleet::new(Tune::default()),
             catalog: Catalog::read(registry, registry.len(), natural),
+            cargo: cargo::Cargo::read(registry),
             hidden: turning(registry),
             blades: Default::default(),
             look: OnceLock::new(),
@@ -66,7 +72,8 @@ impl Yard {
 
     /// 能不能在载具上放这种方块。
     pub fn takes(&self, registry: &dyn BlockRegistry, block: BlockId) -> bool {
-        self.catalog.cell(block).is_some() && registry.def(block).is_some_and(|d| !d.usable)
+        self.catalog.cell(block).is_some()
+            && (self.cargo.takes(block) || registry.def(block).is_some_and(|d| !d.usable))
     }
 
     fn seat(&self, key: SpaceKey) -> Option<(Vec3, f32)> {
@@ -127,37 +134,10 @@ impl SpaceHost {
         }
     }
 
-    /// 从 `eye` 看出去最先碰到哪辆载具的哪一格，以及多远。
-    fn aim(&self, registry: &Registry, eye: Vec3, way: Vec3, reach: f32) -> Option<Aim> {
-        let yard = self.yard.as_ref()?;
-        let near = yard.fleet.keys().filter_map(|key| {
-            let pose = yard.fleet.shown(key)?;
-            let space = self.spaces.get(key)?;
-            let from = Vec3::from(pose.point_in(eye.as_dvec3().to_array()).map(|v| v as f32));
-            let to = pose.turn.inverse().apply(way.as_dvec3().to_array());
-            let to = Vec3::from(to.map(|v| v as f32));
-            let hit = raycast(&WorldView::new(space, registry), from, to, reach)?;
-            let at = BlockPos::new(hit.cell.x, hit.cell.y, hit.cell.z);
-            Some(Aim {
-                key,
-                at,
-                distance: hit.distance,
-            })
-        });
-        near.min_by(|a, b| a.distance.total_cmp(&b.distance))
-    }
-
     fn step_out(&mut self) {
         self.rider = Rider::default();
         self.stash = None;
     }
-}
-
-#[derive(Clone, Copy)]
-struct Aim {
-    key: SpaceKey,
-    at: BlockPos,
-    distance: f32,
 }
 
 impl VoxelGame {
@@ -180,16 +160,20 @@ impl VoxelGame {
     /// 把和 `core` 相连的方块变成载具，车头朝放核心时看的方向，并坐上去。
     pub fn launch_vehicle(&mut self, core: BlockPos) -> Result<SpaceKey, String> {
         let registry = self.registry.clone();
+        let guards = self.dim.simulation.state().base.chests.guards.clone();
         let Some(yard) = self.dim.spaces.yard.as_mut() else {
             return Err(crate::i18n::tr("play.vehicle.offline"));
         };
         let block = self.dim.streamer.world().block_or_air(core);
         let heading = yard.catalog.ahead(block);
-        // 能右键打开的方块多半有内容，还不会跟着走。
+        // 其余能右键打开的方块多半要后台运转，还不会跟着走。
         let holds = |_: BlockPos, b: BlockId| {
-            registry.def(b).is_some_and(|d| d.usable) && !yard.catalog.is_core(b)
+            registry.def(b).is_some_and(|d| d.usable)
+                && !yard.catalog.is_core(b)
+                && !yard.cargo.takes(b)
         };
-        let key = yard
+        guards.carrying(true);
+        let lifted = yard
             .fleet
             .launch(
                 self.dim.streamer.world_mut(),
@@ -198,7 +182,10 @@ impl VoxelGame {
                 (core, heading),
                 &holds,
             )
-            .map_err(|e| e.to_string())?;
+            .map_err(|e| e.to_string());
+        guards.carrying(false);
+        let (key, moved) = lifted?;
+        self.move_cargo(&moved);
         self.drive_vehicle(key);
         Ok(key)
     }
@@ -253,12 +240,13 @@ impl VoxelGame {
         };
         let world = self.dim.streamer.world_mut();
         let spaces = &mut self.dim.spaces.spaces;
-        let at = yard
+        let parked = yard
             .fleet
             .park(world, spaces, &yard.catalog, key, &|b| free(&*registry, b))
             .map_err(|e| e.to_string())?;
+        self.move_cargo(&parked.moved);
         self.lift_out();
-        Ok(at)
+        Ok(parked.core)
     }
 
     /// 载具摆正时方块可能盖住站在上面的人，往上让到空处。

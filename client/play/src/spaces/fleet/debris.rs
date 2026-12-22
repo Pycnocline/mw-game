@@ -2,17 +2,19 @@
 use super::free;
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
-use mw_fleet::{Lost, Outcome};
+use mw_fleet::Outcome;
 use mw_items::ItemStack;
-use mw_world::{can_stand, BlockRegistry, AIR};
+use mw_world::{can_stand, BlockId, BlockRegistry, AIR};
 
 impl VoxelGame {
     /// 撞碎的变成掉落物，撞坏的地形拆掉。
     pub(in crate::spaces) fn settle_outcome(
         &mut self,
         out: Outcome,
-        survival: Option<&Survival<'_>>,
+        mut survival: Option<&mut Survival<'_>>,
     ) {
+        self.settle_cargo(&out, survival.as_deref_mut());
+        let survival = survival.as_deref();
         let registry = self.registry.clone();
         for at in out.ground {
             let world = self.dim.streamer.world_mut();
@@ -28,28 +30,23 @@ impl VoxelGame {
                 world.set_block_with(above, AIR, &*registry);
             }
             let at = [at.x, at.y, at.z].map(|v| v as f32 + 0.5);
-            self.drop_lost(&Lost { block, at }, survival);
+            self.drop_lost(block, at, survival);
         }
         for lost in &out.lost {
-            self.drop_lost(lost, survival);
+            self.drop_lost(lost.block, lost.at, survival);
         }
     }
 
-    fn drop_lost(&mut self, lost: &Lost, survival: Option<&Survival<'_>>) {
+    fn drop_lost(&mut self, block: BlockId, at: [f32; 3], survival: Option<&Survival<'_>>) {
         let Some(s) = survival.filter(|s| s.mode == Mode::Survival) else {
             return;
         };
-        if let Some(item) = self.bindings.drop_of(lost.block) {
-            self.drop_item(
-                lost.at,
-                ItemStack::new(item, 1),
-                s.items.max_stack(item),
-                0.5,
-            );
+        if let Some(item) = self.bindings.drop_of(block) {
+            self.drop_item(at, ItemStack::new(item, 1), s.items.max_stack(item), 0.5);
         }
     }
 
-    pub(super) fn clear_wrecks(&mut self, survival: Option<&Survival<'_>>) {
+    pub(super) fn clear_wrecks(&mut self, survival: Option<&mut Survival<'_>>) {
         let registry = self.registry.clone();
         let Some(yard) = self.dim.spaces.yard.as_mut() else {
             return;
@@ -59,11 +56,14 @@ impl VoxelGame {
         }
         let world = self.dim.streamer.world_mut();
         let spaces = &mut self.dim.spaces.spaces;
-        let lost = yard
+        let cleared = yard
             .fleet
             .clear_wrecks(world, spaces, &yard.catalog, &|b| free(&*registry, b));
-        for l in &lost {
-            self.drop_lost(l, survival);
-        }
+        self.move_cargo(&cleared.moved);
+        let out = Outcome {
+            lost: cleared.lost,
+            ..Outcome::default()
+        };
+        self.settle_outcome(out, survival);
     }
 }

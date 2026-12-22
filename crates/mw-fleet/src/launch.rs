@@ -5,14 +5,14 @@ use crate::gather::{gather, Stop};
 use crate::ground::cell;
 use crate::heading::{rest, Heading};
 use mw_motion::{Pose, Quat};
-use mw_space_store::{CarryError, Space, SpaceKey, Spaces};
+use mw_space_store::{CarryError, Moved, Space, SpaceKey, Spaces};
 use mw_vehicle::{Cell3, Grid, Refuse};
 use mw_world::{BlockId, BlockPos, World};
 
 impl Fleet {
     /// 把和 `core` 连着的方块变成一辆载具，车头朝 `heading`。
     ///
-    /// `holds` 说明哪些格子里有带不走的内容。
+    /// `holds` 说明哪些格子里有带不走的内容。返回编号和搬运清单，有内容的方块照清单改位置。
     ///
     /// # Errors
     ///
@@ -24,7 +24,7 @@ impl Fleet {
         catalog: &Catalog,
         (core, heading): (BlockPos, Heading),
         holds: &dyn Fn(BlockPos, BlockId) -> bool,
-    ) -> Result<SpaceKey, Stop> {
+    ) -> Result<(SpaceKey, Vec<Moved>), Stop> {
         let cells = gather(&*world, catalog, core, holds)?;
         let mut grid = Grid::new();
         for p in &cells {
@@ -46,8 +46,8 @@ impl Fleet {
                 Refuse::Empty => Stop::NoCore,
                 _ => Stop::OutOfRange,
             })?;
-        let key = match spaces.lift(world, &cells, core) {
-            Ok((key, _)) => key,
+        let (key, moved) = match spaces.lift(world, &cells, core) {
+            Ok(lifted) => lifted,
             Err(e) => {
                 self.physics.remove(id);
                 return Err(match e {
@@ -70,7 +70,7 @@ impl Fleet {
                 before: pose,
             },
         );
-        Ok(key)
+        Ok((key, moved))
     }
 }
 

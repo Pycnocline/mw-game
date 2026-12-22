@@ -4,9 +4,10 @@ use crate::fleet::{Berth, Fleet, Lost, State};
 use crate::ground::{cell, pos};
 use crate::heading::Heading;
 use mw_motion::Pose;
-use mw_space_store::{CarryError, SpaceKey, Spaces};
+use mw_space_store::{CarryError, Moved, Place, SpaceKey, Spaces};
 use mw_vehicle::Cell3;
 use mw_world::{BlockId, BlockPos, World};
+use std::collections::BTreeMap;
 use std::fmt;
 
 /// 停稳的标准：每秒移动不到这么多格，转动不到这么多弧度。
@@ -38,10 +39,28 @@ impl fmt::Display for Stuck {
 
 impl std::error::Error for Stuck {}
 
+/// 放回世界的结果。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Parked {
+    /// 核心落在世界的哪一格。
+    pub core: BlockPos,
+    /// 每一格从空间的哪里搬到世界的哪里。有内容的方块照此改位置。
+    pub moved: Vec<Moved>,
+}
+
+/// 清理残骸的结果。
+#[derive(Clone, Debug, Default)]
+pub struct Cleared {
+    /// 放不下、拆成掉落物的方块。
+    pub lost: Vec<Lost>,
+    /// 放回世界的方块。
+    pub moved: Vec<Moved>,
+}
+
 impl Fleet {
     /// 把停稳的载具摆正，放回世界。歪着的扶平，朝向取最近的直角。
     ///
-    /// `free` 说明世界里哪些方块可以被盖掉。成功时返回核心落在世界的哪一格。
+    /// `free` 说明世界里哪些方块可以被盖掉。成功时返回核心的位置和搬运清单。
     ///
     /// # Errors
     ///
@@ -53,7 +72,7 @@ impl Fleet {
         catalog: &Catalog,
         key: SpaceKey,
         free: &dyn Fn(BlockId) -> bool,
-    ) -> Result<BlockPos, Stuck> {
+    ) -> Result<Parked, Stuck> {
         let berth = self.berths.get(&key).ok_or(Stuck::Missing)?;
         let pose = self.pose_of(berth);
         let fast = |v: [f64; 3]| v.iter().map(|v| v * v).sum::<f64>().sqrt() > STILL;
@@ -83,12 +102,28 @@ impl Fleet {
                     if let Some(State::Live(id)) = self.berths.remove(&key).map(|b| b.state) {
                         self.physics.remove(id);
                     }
-                    for m in list {
-                        if let mw_space_store::Place::World(p) = m.to {
+                    // 清单按扶正后的格子记，换回原来空间里的格子。
+                    let was: BTreeMap<BlockPos, BlockPos> = source
+                        .iter()
+                        .map(|(p, _)| (pos(turn.turn(cell(*p))), *p))
+                        .collect();
+                    let home = |m: Moved| {
+                        let Place::Space(_, p) = m.from else {
+                            return m;
+                        };
+                        let from = Place::Space(key, was.get(&p).copied().unwrap_or(p));
+                        Moved { from, ..m }
+                    };
+                    let list: Vec<Moved> = list.into_iter().map(home).collect();
+                    for m in &list {
+                        if let Place::World(p) = m.to {
                             self.ground_changed(p);
                         }
                     }
-                    return Ok(origin.offset(moved));
+                    return Ok(Parked {
+                        core: origin.offset(moved),
+                        moved: list,
+                    });
                 }
                 Err(CarryError::Unloaded(_)) => why = Stuck::Unloaded,
                 Err(_) => {}
@@ -105,7 +140,7 @@ impl Fleet {
         spaces: &mut Spaces,
         catalog: &Catalog,
         free: &dyn Fn(BlockId) -> bool,
-    ) -> Vec<Lost> {
+    ) -> Cleared {
         let still = |b: &Berth| match b.state {
             State::Live(id) => self.physics.status(id).is_some_and(|s| s.asleep),
             State::Frozen(..) => false,
@@ -116,22 +151,31 @@ impl Fleet {
             .filter(|(_, b)| b.core.is_none() && still(b))
             .map(|(k, _)| *k)
             .collect();
-        let mut lost = Vec::new();
+        let mut out = Cleared::default();
         for key in wrecks {
-            if self.park(world, spaces, catalog, key, free) != Err(Stuck::NoRoom) {
-                continue;
+            match self.park(world, spaces, catalog, key, free) {
+                Ok(parked) => {
+                    out.moved.extend(parked.moved);
+                    continue;
+                }
+                Err(Stuck::NoRoom) => {}
+                Err(_) => continue,
             }
             let Some(pose) = self.pose(key) else { continue };
             for (p, block) in spaces.remove(key).map_or_else(Vec::new, |s| s.cells()) {
                 let at = pose.point_out(cell(p).map(|v| f64::from(v) + 0.5));
                 let at = at.map(|v| v as f32);
-                lost.push(Lost { block, at });
+                out.lost.push(Lost {
+                    block,
+                    at,
+                    from: (key, p),
+                });
             }
             if let Some(State::Live(id)) = self.berths.remove(&key).map(|b| b.state) {
                 self.physics.remove(id);
             }
         }
-        lost
+        out
     }
 }
 

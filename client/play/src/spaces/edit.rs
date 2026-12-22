@@ -49,12 +49,29 @@ impl VoxelGame {
         let Some(space) = self.dim.spaces.spaces.get_mut(key) else {
             return;
         };
-        let Some(old) = space.set(at, AIR).filter(|b| *b != AIR) else {
-            return;
-        };
-        if !self.reweigh(key, at, old, survival.as_deref()) {
+        if space.get(at) == AIR {
             return;
         }
+        if !self.can_unpack(key, at, survival.as_deref()) {
+            notices.push(crate::i18n::tr("play.vehicle.bag_full"));
+            return;
+        }
+        let feet = self.dim.spaces.rider.outer_feet(&self.player);
+        let feet = feet.map(|v| v as f32);
+        let Some(old) = self
+            .dim
+            .spaces
+            .spaces
+            .get_mut(key)
+            .and_then(|s| s.set(at, AIR))
+        else {
+            return;
+        };
+        if !self.reweigh(key, at, old, survival.as_deref_mut()) {
+            return;
+        }
+        let inside = self.unpack(key, at);
+        self.hand_out(inside, feet, true, survival.as_deref_mut());
         let Some(space) = self.dim.spaces.spaces.get_mut(key) else {
             return;
         };
@@ -91,7 +108,7 @@ impl VoxelGame {
         key: SpaceKey,
         at: BlockPos,
         (block, hand): (BlockId, Hand),
-        survival: Option<&mut Survival<'_>>,
+        mut survival: Option<&mut Survival<'_>>,
         notices: &mut Vec<String>,
     ) {
         let yard = self.dim.spaces.yard.as_ref();
@@ -121,7 +138,7 @@ impl VoxelGame {
         if !can_stand(&*space, &*self.registry, at, block) || space.set(at, block).is_none() {
             return;
         }
-        if !self.reweigh(key, at, old, survival.as_deref()) {
+        if !self.reweigh(key, at, old, survival.as_deref_mut()) {
             return;
         }
         if let Some(s) = survival {
@@ -135,7 +152,7 @@ impl VoxelGame {
         key: SpaceKey,
         at: BlockPos,
         old: BlockId,
-        survival: Option<&Survival<'_>>,
+        survival: Option<&mut Survival<'_>>,
     ) -> bool {
         let host = &mut self.dim.spaces;
         let Some(yard) = host.yard.as_mut().filter(|y| y.fleet.pose(key).is_some()) else {

@@ -13,6 +13,7 @@
 //! 本接线不能表达的情形仍走原来的直接写路径，见 `docs/design/foundation/actions-contract.md`
 //! 第 5 节 D1 的补注：状态族变体放置、工具不足的挖掘、玩法包接管的方块。熔炉与箱子一样借进容器域，见 `bridge`。
 
+mod aboard;
 mod bridge;
 #[cfg(feature = "factory")]
 mod held;

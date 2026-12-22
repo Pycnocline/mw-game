@@ -95,7 +95,7 @@ fn finish(
     })
 }
 
-type Done = (Vec<u8>, Option<mw_actions::HandoffKind>);
+pub(super) type Done = (Vec<u8>, Option<mw_actions::HandoffKind>);
 
 /// 一条请求：快照、核对、按操作表提交。通过则同时返回被改写的方块坐标。
 fn exec(
@@ -108,6 +108,9 @@ fn exec(
     now_ms: u64,
 ) -> Result<(Done, Vec<BlockPos>), Reject> {
     let action = req.action;
+    if let Some(done) = super::aboard::exec(p, f, players, specs, action, (seq, now_ms)) {
+        return done.map(|d| (d, Vec::new()));
+    }
     let eye = f.eye;
     let center = [
         eye.x.floor() as i32,
@@ -153,11 +156,10 @@ fn exec(
         Some(pos) => {
             let at = BlockPos::new(pos[0], pos[1], pos[2]);
             open_boxes(
-                &mut p.base.chests,
-                &mut p.base.furnaces,
+                (&mut p.base.chests, &mut p.base.furnaces),
                 world,
                 &items,
-                at,
+                (at, pos),
                 create,
             )
         }

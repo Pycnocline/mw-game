@@ -144,13 +144,15 @@ impl Yard {
 
     pub fn launch(&mut self, core: BlockPos, heading: Heading) -> Result<SpaceKey, Stop> {
         let chest = self.id("base:chest");
-        self.fleet.launch(
-            &mut self.world,
-            &mut self.spaces,
-            &self.catalog,
-            (core, heading),
-            &|_, b| b == chest,
-        )
+        self.fleet
+            .launch(
+                &mut self.world,
+                &mut self.spaces,
+                &self.catalog,
+                (core, heading),
+                &|_, b| b == chest,
+            )
+            .map(|(key, _)| key)
     }
 
     pub fn park(&mut self, key: SpaceKey) -> Result<BlockPos, Stuck> {
@@ -158,6 +160,7 @@ impl Yard {
         let free = |b| b == AIR || b == water;
         self.fleet
             .park(&mut self.world, &mut self.spaces, &self.catalog, key, &free)
+            .map(|p| p.core)
     }
 
     /// 把停稳的残骸放回世界，返回拆成掉落物的格数。
@@ -165,6 +168,7 @@ impl Yard {
         let free = |b| b == AIR;
         self.fleet
             .clear_wrecks(&mut self.world, &mut self.spaces, &self.catalog, &free)
+            .lost
             .len()
     }
 

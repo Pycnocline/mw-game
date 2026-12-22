@@ -113,7 +113,7 @@ impl Furnace {
 pub struct Furnaces {
     pub(crate) guards: crate::container_edits::Guards,
     block: Option<BlockId>,
-    entries: BTreeMap<BlockPos, SharedFurnace>,
+    pub(crate) entries: BTreeMap<BlockPos, SharedFurnace>,
     /// 上一步之后被写过、等着重新推进的熔炉。
     wakes: WakeList,
     /// 还在变化或燃烧的熔炉，每步推进；其余的睡着，直到有人写入。
