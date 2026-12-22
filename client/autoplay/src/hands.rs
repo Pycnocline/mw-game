@@ -137,7 +137,7 @@ impl Bot {
         Ok(())
     }
 
-    fn empty_slot(&self) -> Option<usize> {
+    pub(crate) fn empty_slot(&self) -> Option<usize> {
         self.inv.inv.slots().iter().position(Option::is_none)
     }
 

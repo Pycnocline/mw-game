@@ -1,5 +1,6 @@
-//! 命令行入口：`mw-autoplay [--seed N] [--out 报告.md] [--until 里程碑] [--need 里程碑] [--plan 物品] [--loud]`。
+//! 命令行入口：`mw-autoplay [--seed N] [--out 报告.md] [--until 里程碑] [--need 里程碑] [--plan 物品] [--save 目录] [--loud]`。
 //!
+//! `--save` 把存档留在这个新目录里，另写一份 `places.txt` 记下摆了哪些设备，给截图自查用。
 //! `--need` 指定的里程碑没做到就以失败退出，给每晚自动跑用。
 
 use mw_autoplay::bot::Bot;
@@ -8,17 +9,26 @@ use mw_stream::StreamConfig;
 use std::time::Instant;
 
 fn main() -> Result<(), String> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let kept = args.iter().position(|a| a == "--save");
+    let kept = kept.map(|i| args.get(i + 1).ok_or("--save 需要目录"));
+    if let Some(dir) = kept.transpose()? {
+        let dir = std::path::Path::new(dir);
+        if dir.exists() {
+            return Err(format!("存档目录已存在：{}", dir.display()));
+        }
+        return play(dir, &args);
+    }
     let dir = std::env::temp_dir().join(format!("mw-autoplay-{}", std::process::id()));
     if dir.exists() {
         return Err(format!("临时存档目录已存在：{}", dir.display()));
     }
-    let out = play(&dir);
+    let out = play(&dir, &args);
     let _ = std::fs::remove_dir_all(&dir);
     out
 }
 
-fn play(dir: &std::path::Path) -> Result<(), String> {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+fn play(dir: &std::path::Path, args: &[String]) -> Result<(), String> {
     let value = |name: &str| {
         let at = args.iter().position(|a| a == name)?;
         args.get(at + 1).cloned()
@@ -74,6 +84,8 @@ fn play(dir: &std::path::Path) -> Result<(), String> {
             break;
         }
     }
+    bot.game.save()?;
+    std::fs::write(dir.join("places.txt"), bot.places()).map_err(|e| e.to_string())?;
     if out.is_none() {
         println!("{}", bot.diary.report(seed));
     }

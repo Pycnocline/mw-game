@@ -15,6 +15,7 @@
 pub mod bot;
 pub mod diary;
 pub mod fight;
+mod foundry;
 pub mod furnace;
 pub mod gather;
 pub mod goals;

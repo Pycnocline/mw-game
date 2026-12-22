@@ -42,6 +42,8 @@ pub struct Bot {
     pub mine: BTreeSet<[i32; 3]>,
     /// 各处摆的是什么，走远了没载入也记得。
     pub placed_as: BTreeMap<[i32; 3], String>,
+    /// 搭好的熔铸线：化料的和浇铸的各是什么，化料机在哪。
+    pub(crate) foundries: Vec<(String, String, BlockPos)>,
     /// 上一帧的结果。
     pub last: Option<FrameOutput>,
     /// 本里程碑的截止时刻，累计秒数。
@@ -66,6 +68,8 @@ pub struct Bot {
     held_attack: bool,
     /// 正在打，不再为别的怪打断自己。
     pub(crate) in_fight: bool,
+    /// 和够不着的怪僵住以后，到这个时刻前不再理它，累计秒数。
+    pub(crate) truce: f64,
     /// 上一帧的血量。
     pub(crate) health: u32,
 }
@@ -94,6 +98,7 @@ impl Bot {
             kept: BTreeMap::new(),
             mine: BTreeSet::new(),
             placed_as: BTreeMap::new(),
+            foundries: Vec::new(),
             last: None,
             deadline: f64::INFINITY,
             chasing: Vec::new(),
@@ -107,6 +112,7 @@ impl Bot {
             sore: BTreeMap::new(),
             held_attack: false,
             in_fight: false,
+            truce: 0.0,
             health: 0,
         };
         bot.wait(1.0);
@@ -191,7 +197,12 @@ impl Bot {
         }
         self.breathe();
         // 被远处射中也要还手，不能干站着挨打。
-        if !self.in_fight && !died && self.foe_in_sight(if hurt { 11.0 } else { 4.0 }).is_some() {
+        let calm = self.diary.all.total() < self.truce;
+        if !self.in_fight
+            && !died
+            && !calm
+            && self.foe_in_sight(if hurt { 11.0 } else { 4.0 }).is_some()
+        {
             self.fight();
         }
     }

@@ -6,6 +6,9 @@ use glam::Vec3;
 use mw_play::{FrameOutput, VoxelGame};
 use mw_player::FrameInput;
 
+/// 打了十五秒还没分出胜负，多半够不着，先不理它这么久，秒。
+const TRUCE: f64 = 45.0;
+
 /// 一只敌对生物。
 #[derive(Clone, Debug)]
 pub struct Foe {
@@ -118,7 +121,10 @@ impl Bot {
         let deaths = self.diary.all.deaths;
         self.take_best_weapon();
         let mut hidden = 0;
-        for _ in 0..300 {
+        for round in 0..300 {
+            if round == 299 {
+                self.truce = self.diary.all.total() + TRUCE;
+            }
             let Some(a) = self.foe_in_sight(11.0) else {
                 // 躲到拐角后面了，等两下看它出不出来。
                 hidden += 1;

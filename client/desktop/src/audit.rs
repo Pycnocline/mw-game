@@ -5,7 +5,8 @@
 //! 有任何失败行时以非零状态退出，供发版前的工作流拦截。
 //!
 //! 环境变量：`MW_AUDIT_SEED` 种子（默认 7），`MW_AUDIT_ONLY=casting` 只跑砂床一段，
-//! `MW_AUDIT_ONLY=blocks` 只跑放置和右键。
+//! `MW_AUDIT_ONLY=blocks` 只跑放置和右键。`MW_AUDIT_SAVE=目录` 改为打开自动代玩留下的存档，
+//! 逐台走到它摆下的设备跟前截图、开窗；存档会被写入，先复制一份再用。
 
 use crate::{voxel_ui::VoxelUi, voxel_view as view};
 use glam::Vec3;
@@ -20,6 +21,7 @@ mod blocks;
 mod casting;
 mod place;
 mod scenes;
+mod tour;
 
 /// 等区块可读后再改方块，改动才不会被悄悄丢掉。
 pub(crate) fn put(
@@ -51,6 +53,8 @@ pub(crate) struct Audit {
     pub lines: Vec<String>,
     pub fails: usize,
     pub time: f32,
+    /// 掉落物、生物和机器的立体造型，和正式客户端走同一条路。
+    moving: crate::moving::Moving,
     /// 字体只装一次，窗口才画得出汉字。
     pub ctx: egui::Context,
 }
@@ -157,6 +161,9 @@ impl Audit {
             fov: 0.,
             far: 0.,
         };
+        let actors = self.game.actor_instances(1.);
+        self.moving
+            .draw(&mut self.gpu, &mut self.game, &actors, &frame);
         // 同一个上下文先跑两遍：第一遍让界面按窗口大小重排，第二遍才是最终画面。
         for _ in 0..2 {
             let raw = egui::RawInput {
@@ -191,15 +198,18 @@ fn open_audit(
         .unwrap_or(7);
     let (models, problems) = crate::voxel_pack::models();
     problems.iter().for_each(|p| eprintln!("{p}"));
-    let game = VoxelGame::open_with_preset(
-        &models,
-        None,
-        seed,
-        cfg,
-        WorldProfile::stable(),
-        PackConfig::default(),
-        "flat",
-    )?;
+    let game = match tour::save_dir() {
+        Some(save) => VoxelGame::open_with(&models, Some(save), seed, cfg)?,
+        None => VoxelGame::open_with_preset(
+            &models,
+            None,
+            seed,
+            cfg,
+            WorldProfile::stable(),
+            PackConfig::default(),
+            "flat",
+        )?,
+    };
     for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), tier)? {
         eprintln!("{line}");
     }
@@ -215,6 +225,7 @@ fn open_audit(
         lines: Vec::new(),
         fails: 0,
         time: 0.5,
+        moving: Default::default(),
         ctx,
     })
 }
@@ -222,7 +233,10 @@ fn open_audit(
 pub fn run(dir: &Path, compat: bool, tier: mw_graphics::voxel::pack::Tier) -> Result<(), String> {
     let mut a = open_audit(dir, compat, tier)?;
     a.settle();
-    scenes::all(&mut a)?;
+    match tour::save_dir() {
+        Some(save) => tour::all(&mut a, &save)?,
+        None => scenes::all(&mut a)?,
+    }
     let mut text = String::from("# 自查报告\n\n");
     text += &format!("失败 {} 项。\n\n", a.fails);
     text += &a.lines.join("\n");

@@ -23,7 +23,7 @@ impl Bot {
         // 上一批留下的成品和余料会占住格子，也会让这台机器做成别的东西。
         self.collect(at)?;
         self.unload(at)?;
-        self.choose(at, w)?;
+        self.choose(at, w, &w.inputs)?;
         let mut fits = lots;
         for (k, c) in &w.inputs {
             fits = fits.min(self.feed(at, k, c * lots)? / c);
@@ -41,7 +41,7 @@ impl Bot {
     }
 
     /// 开窗口把原料格里剩下的料拿回背包，每种算点一下。背包放不下的留在机器里。
-    fn unload(&mut self, at: BlockPos) -> Result<(), Stuck> {
+    pub(crate) fn unload(&mut self, at: BlockPos) -> Result<(), Stuck> {
         let rest = self
             .game
             .industry()
@@ -71,7 +71,13 @@ impl Bot {
         Ok(())
     }
 
-    fn await_batch(&mut self, at: BlockPos, w: &Way, lots: u32, depth: u32) -> Result<(), Stuck> {
+    pub(crate) fn await_batch(
+        &mut self,
+        at: BlockPos,
+        w: &Way,
+        lots: u32,
+        depth: u32,
+    ) -> Result<(), Stuck> {
         let product = self
             .book
             .product(w)
@@ -106,9 +112,13 @@ impl Bot {
     }
 
     /// 把要做的配方点上。默认配方就对的不用点。
-    fn choose(&mut self, at: BlockPos, w: &Way) -> Result<(), Stuck> {
-        let ids: Vec<u32> = w
-            .inputs
+    pub(crate) fn choose(
+        &mut self,
+        at: BlockPos,
+        w: &Way,
+        inputs: &[(String, u32)],
+    ) -> Result<(), Stuck> {
+        let ids: Vec<u32> = inputs
             .iter()
             .filter_map(|(k, _)| Some(self.items.id(k)?.0))
             .collect();
@@ -135,7 +145,7 @@ impl Bot {
         Ok(())
     }
 
-    /// 手持原料右键放进去，返回放进了几件。整叠放入，可能比 `n` 多。
+    /// 手持原料右键放进去，返回放进了几件。背包没有空格分不开时整叠放入，可能比 `n` 多。
     pub(crate) fn feed(&mut self, at: BlockPos, key: &str, n: u32) -> Result<u32, Stuck> {
         let before = self.have(key);
         for _ in 0..12 {
@@ -143,7 +153,7 @@ impl Bot {
                 break;
             }
             self.face(at)?;
-            self.hold(key)?;
+            self.hold_some(key, n - (before - self.have(key)))?;
             let had = self.have(key);
             self.tap(at, false)?;
             if self.have(key) == had {
@@ -156,8 +166,23 @@ impl Bot {
         }
     }
 
+    /// 手上恰好拿 `n` 件：整叠比这多就先分出一叠来，没有空格就拿整叠。
+    fn hold_some(&mut self, key: &str, n: u32) -> Result<(), Stuck> {
+        let slot = self.slot_of(key).ok_or_else(|| format!("手上没有 {key}"))?;
+        let has = self.inv.inv.get(slot).map_or(0, |s| s.count);
+        match self.empty_slot() {
+            Some(to) if has > n => {
+                self.click_slot(slot)?;
+                self.put(to, 5, n)?;
+                self.click_slot(slot)?;
+                self.hold_slot(to)
+            }
+            _ => self.hold_slot(slot),
+        }
+    }
+
     /// 空手潜行右键取成品，直到成品格空了。
-    fn collect(&mut self, at: BlockPos) -> Result<(), Stuck> {
+    pub(crate) fn collect(&mut self, at: BlockPos) -> Result<(), Stuck> {
         self.tidy()?;
         for _ in 0..3 {
             self.face(at)?;

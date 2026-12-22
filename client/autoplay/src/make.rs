@@ -77,8 +77,8 @@ impl Bot {
             match self.follow(item, w, n, depth) {
                 Ok(()) => return Ok(()),
                 Err(e) if self.late() => return Err(e),
-                // 最省的做法为什么不成最要紧。
-                Err(e) if why.is_empty() => why = e,
+                // 最省的做法为什么不成最要紧；“绕成了圈”不说明问题，有别的原因就换掉。
+                Err(e) if why.is_empty() || why.contains("绕成了圈") => why = e,
                 Err(_) => {}
             }
         }
@@ -114,9 +114,9 @@ impl Bot {
                 self.release(k, c * lots);
             }
             // 半路死了丢了料，重新备一遍。
-            let short = done
-                .as_ref()
-                .is_err_and(|e| e.contains("时少了") || e.contains("手上没有"));
+            let short = done.as_ref().is_err_and(|e| {
+                e.contains("时少了") || e.contains("手上没有") || self.write_off(e, w)
+            });
             if (self.diary.all.deaths > deaths || short) && redo < 4 && self.free(item) <= before {
                 redo += 1;
                 continue;
@@ -172,6 +172,7 @@ impl Bot {
             How::Smelt(_) => self.smelt(&w.inputs, lots, w.secs, depth),
             How::Cast(i) => self.cast(*i, depth),
             How::Machine(station, _) => self.process(station, w, lots, depth),
+            How::Melt(from, to, _) => self.pour(from, to, w, lots, depth),
             How::Dig(..) => Ok(()),
         }
     }
@@ -193,6 +194,8 @@ impl Bot {
         if let Some(at) = bench {
             self.open(at, |o| o.bench)?;
         }
+        // 上次做到一半留在合成格里的料先收回来。
+        self.click(inv(7, 0, 0, 0))?;
         self.tidy()?;
         for (slot, item) in cells {
             let mut left = lots;
