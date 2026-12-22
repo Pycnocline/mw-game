@@ -108,8 +108,8 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 251
             // 原料来源的暂定配方 11 条，见 source_recipes。
             + 11
-            // 二至四档机壳改走流体配方（不在本表）：各少装配机与组件线两条。
-            - 3 * 2
+            // 二至五档机壳改走流体配方（不在本表）：各少装配机与组件线两条。
+            - 4 * 2
             + (225 + 6 + 1 + 145)
             + 5
             + 4
