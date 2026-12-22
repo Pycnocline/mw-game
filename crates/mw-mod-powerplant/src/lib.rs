@@ -17,6 +17,7 @@
 
 mod appearance;
 mod balance;
+mod basin;
 mod client;
 mod device;
 mod enriched;

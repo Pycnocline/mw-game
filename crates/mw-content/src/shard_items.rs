@@ -26,6 +26,7 @@ mod cooler;
 mod drawer_recipes;
 mod extra_items;
 mod farm_recipes;
+mod fuel_recipes;
 mod groups;
 mod hand_recipes;
 mod mix_recipes;
@@ -54,6 +55,7 @@ pub use cooler::{
     SMELT_SLAG, SMELT_SOOT,
 };
 pub use farm_recipes::{farm_byproducts, farm_recipes, SAWMILL_PLANKS};
+pub use fuel_recipes::fuel_recipes;
 pub use groups::{ShardGroup, ENDGAME_GROUPS, INDUSTRY_GROUPS, MAGIC_GROUPS, WORLDEXT_GROUPS};
 pub use mix_recipes::{mix_byproducts, mix_recipes, CENTRIFUGE_STATION, MIXER_STATION};
 pub use ore_recipes::{ore_byproducts, ore_recipes};
@@ -189,39 +191,19 @@ pub fn append_shard_items(
     let all_known = |key: &str| is_known(key) || shell_keys.contains(key);
     let (shell, count) = shell_recipes(&new_shells, &all_known);
     report.recipes_added = recipes.len();
-    let ore = ore_recipes(&all_known);
-    report.ore_recipes = ore.len();
-    recipes.extend(ore);
-    recipes.extend(source_recipes(&all_known));
+    report.ore_recipes = append(&mut recipes, ore_recipes(&all_known));
+    recipes.extend([source_recipes(&all_known), fuel_recipes(&all_known)].concat());
     recipes.extend([solar_recipes(&all_known), battery_recipes(&all_known)].concat());
-    let alloys = alloy_recipes(&all_known);
-    report.alloy_recipes = alloys.len();
-    recipes.extend(alloys);
-    let recycled = recycle_recipes(&all_known);
-    report.recycle_recipes = recycled.len();
-    recipes.extend(recycled);
-    let mixed = mix_recipes(&all_known);
-    report.mix_recipes = mixed.len();
-    recipes.extend(mixed);
-    let combs = comb_recipes(&all_known);
-    report.comb_recipes = combs.len();
-    recipes.extend(combs);
-    let farmed = farm_recipes(&all_known);
-    report.farm_recipes = farmed.len();
-    recipes.extend(farmed);
-    let charged = charge_recipes(&all_known);
-    report.charge_recipes = charged.len();
-    recipes.extend(charged);
-    let tools = tool_recipes(&all_known);
-    report.tool_recipes = tools.len();
-    recipes.extend(tools);
+    report.alloy_recipes = append(&mut recipes, alloy_recipes(&all_known));
+    report.recycle_recipes = append(&mut recipes, recycle_recipes(&all_known));
+    report.mix_recipes = append(&mut recipes, mix_recipes(&all_known));
+    report.comb_recipes = append(&mut recipes, comb_recipes(&all_known));
+    report.farm_recipes = append(&mut recipes, farm_recipes(&all_known));
+    report.charge_recipes = append(&mut recipes, charge_recipes(&all_known));
+    report.tool_recipes = append(&mut recipes, tool_recipes(&all_known));
     recipes.extend(chip_board_recipes::chip_board_recipes(&all_known));
-    let parts = component_recipes(&all_known);
-    report.component_recipes = parts.len();
-    recipes.extend(parts);
-    let culture = culture_supply_recipes(&all_known);
-    report.culture_recipes = culture.len();
-    recipes.extend(culture);
+    report.component_recipes = append(&mut recipes, component_recipes(&all_known));
+    report.culture_recipes = append(&mut recipes, culture_supply_recipes(&all_known));
     recipes.extend(drawer_recipes::drawer_recipes(&all_known));
     recipes.extend(controller_recipes::controller_recipes(&all_known));
     recipes.extend(shell);
@@ -231,4 +213,11 @@ pub fn append_shard_items(
         &json!({ "recipes": recipes }).to_string(),
     )?;
     replaced::apply(catalog, &all_known).map(|()| report)
+}
+
+/// 把一组配方接在后面，返回这组有几条。
+fn append(all: &mut Vec<Value>, more: Vec<Value>) -> usize {
+    let n = more.len();
+    all.extend(more);
+    n
 }

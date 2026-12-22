@@ -88,7 +88,19 @@ pub(super) fn describe(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
             args: "".into(),
         });
     }
+    if let Some((_, allele)) = &view.target {
+        page.rows
+            .push(("target".into(), SiteValue::Key(allele.clone().into())));
+        page.actions.push(act("next_target", "next_target", ""));
+    }
     if let Some((_, hex)) = specimen {
+        if view.target.is_some() {
+            page.actions.push(act("inject", "inject_first", ""));
+        }
+        page.actions
+            .push(act("acclimate_temp", "acclimate_first", "temp_tol"));
+        page.actions
+            .push(act("acclimate_humid", "acclimate_first", "humid_tol"));
         for locus in [
             "species",
             "work",

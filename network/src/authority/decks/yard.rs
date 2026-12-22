@@ -153,6 +153,9 @@ impl Decks {
 impl AuthorityState {
     /// 载具推进到世界时钟：撞碎的掉在地上，停稳的残骸放回地形。
     pub(in crate::authority) fn step_fleet(&mut self) -> Result<()> {
+        if self.world.now_ms() % CLEAR_EVERY_MS < u64::from(self.world.tick_ms()) {
+            self.return_strays()?;
+        }
         if !self.decks.any_craft() {
             return Ok(());
         }
