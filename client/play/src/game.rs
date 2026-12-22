@@ -87,14 +87,20 @@ impl VoxelGame {
             .streamer
             .world_mut()
             .set_block_with(p, id, &*self.registry)?;
-        // 玩家动作经共享容器域清理。编辑工具和非玩家写入也不能遗留归属。
+        if old != id {
+            self.drop_lock(p);
+        }
+        Some(old)
+    }
+
+    /// 玩家动作经共享容器域清理。编辑工具和非玩家写入也不能遗留归属。
+    pub(crate) fn drop_lock(&mut self, p: BlockPos) {
         let pos = [p.x, p.y, p.z];
-        if old != id && self.locks().get(pos).is_some() {
+        if self.locks().get(pos).is_some() {
             if let Some(state) = self.dim.simulation.edit(crate::actions::ACTIONS_ID) {
                 state.base.locks.set(pos, None);
             }
         }
-        Some(old)
     }
 
     /// 只读访问方块注册表。

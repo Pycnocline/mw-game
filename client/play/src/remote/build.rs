@@ -105,6 +105,10 @@ impl VoxelGame {
     }
 
     fn may_be_machine(&self, pos: BlockPos) -> bool {
+        let block = self.dim.streamer.world().block(pos);
+        if block.is_none_or(|b| b == AIR) {
+            return false;
+        }
         let at = glam::IVec3::new(pos.x, pos.y, pos.z);
         self.pick_remote_window(Some(mw_player::UseAction::Use(at)))
             .opened
@@ -207,7 +211,7 @@ impl VoxelGame {
         let mut eye = feet;
         eye[1] += self.player.cfg.eye_height;
         let mut keep = Vec::new();
-        let mut blocked = std::collections::BTreeSet::new();
+        let mut blocked = std::collections::HashSet::new();
         let mut places = 0;
         for mut job in jobs {
             let pos = job.pos();

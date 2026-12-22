@@ -3,13 +3,16 @@
 //! 界面层只发 [`BuildCommand`]，下一帧在拿得到准星和背包的地方执行。
 
 mod blueprint_api;
+mod paste;
 
 use crate::game::VoxelGame;
 use crate::survival::Survival;
-pub use blueprint_api::{PasteReport, MAX_BLUEPRINT_CELLS};
+pub use blueprint_api::MAX_BLUEPRINT_CELLS;
 use mw_gear::tools_blueprint_projection_later::{Blueprint, Selection};
 use mw_player::FrameOutput;
 use mw_world::BlockPos;
+use paste::PasteJob;
+pub use paste::PasteReport;
 
 /// 设置最多重试几帧；过了还认不出就放弃。
 const MAX_TRIES: u8 = 120;
@@ -37,6 +40,8 @@ pub(crate) struct BuildTool {
     pub(crate) blueprint: Option<Blueprint>,
     /// 准星指着的面外侧那一格。
     place_at: Option<BlockPos>,
+    /// 单机里正在分帧放的那一份。
+    pasting: Option<PasteJob>,
     /// 还没套上的设置：格、文字、已试帧数。
     pub(crate) pending: Vec<(BlockPos, String, u8)>,
 }
@@ -91,7 +96,7 @@ impl VoxelGame {
     pub(crate) fn run_build(
         &mut self,
         out: &FrameOutput,
-        survival: Option<&mut Survival<'_>>,
+        mut survival: Option<&mut Survival<'_>>,
         notes: &mut Vec<String>,
     ) {
         for (at, line, tries) in std::mem::take(&mut self.build.pending) {
@@ -106,6 +111,7 @@ impl VoxelGame {
             let n = h.normal.to_array();
             BlockPos::new(h.cell.x + n[0], h.cell.y + n[1], h.cell.z + n[2])
         });
+        self.step_paste(survival.as_deref_mut(), notes);
         let Some(command) = self.build.queued.take() else {
             return;
         };
@@ -123,6 +129,7 @@ impl VoxelGame {
             BuildCommand::Clear => {
                 self.build.corners.clear();
                 self.build.blueprint = None;
+                self.build.pasting = None;
                 #[cfg(feature = "factory")]
                 self.clear_remote_jobs();
                 note(notes, "play.build.cleared");
@@ -133,9 +140,10 @@ impl VoxelGame {
         }
     }
 
-    /// 换了维度，旧维度里选的角作废。
+    /// 换了维度，旧维度里选的角和没放完的粘贴作废。
     pub(crate) fn drop_selection(&mut self) {
         self.build.corners.clear();
+        self.build.pasting = None;
     }
 
     /// 选好的两个角，取走后选区清空；没选全时留着不动。
@@ -176,6 +184,9 @@ impl VoxelGame {
     }
 
     fn paste_here(&mut self, survival: Option<&mut Survival<'_>>, notes: &mut Vec<String>) {
+        if self.build.pasting.is_some() {
+            return note(notes, "play.build.still_pasting");
+        }
         let Some(bp) = self.build.blueprint.take() else {
             return note(notes, "play.build.no_blueprint");
         };
@@ -184,19 +195,16 @@ impl VoxelGame {
             self.paste_remote(bp, survival, notes);
             return;
         }
-        if let Some(at) = self.build.place_at {
-            let report = self.blueprint_paste(&bp, at, survival);
-            let (placed, skipped) = (
-                report.placed.to_string(),
-                (report.blocked + report.unsupported).to_string(),
-            );
-            notes.push(crate::i18n::tr_args(
-                "play.build.pasted",
-                &[("placed", &placed), ("skipped", &skipped)],
-            ));
-            missing_note(&report.missing, notes);
-        } else {
-            note(notes, "play.build.no_target");
+        match self.build.place_at {
+            Some(at) => {
+                self.build.pasting = Some(PasteJob::new(&bp, at, &*self.registry));
+                // 小的当帧就放完，大的第一批放出去后提示正在放。
+                self.step_paste(survival, notes);
+                if self.build.pasting.is_some() {
+                    note(notes, "play.build.pasting");
+                }
+            }
+            None => note(notes, "play.build.no_target"),
         }
         self.build.blueprint = Some(bp);
     }

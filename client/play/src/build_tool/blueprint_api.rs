@@ -2,30 +2,14 @@
 //!
 //! 只平移，不旋转。方块按注册名记录（朝向已含在变体名里），机器设置按格记成文字：
 //! 锁定的配方是 `recipe:<编号>`，改过的各面进出是 `faces:<位图>`，管件设置是 `Industry::config_of` 的原文。
-//! 生存模式放一格扣一件；目标格不是空气就跳过。占好几格的整机只记主格，放的时候整台的格子都要空着。
+//! 放的部分在 `paste`。
 
 use crate::game::VoxelGame;
-use crate::survival::{Mode, Survival};
 use mw_gear::tools_blueprint_projection_later::{Blueprint, Selection};
-use mw_world::body::cells_of;
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, AIR};
-use std::collections::BTreeMap;
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, AIR};
 
-/// 一次最多框多少格。
-pub const MAX_BLUEPRINT_CELLS: u64 = 4096;
-
-/// 粘贴结果。
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct PasteReport {
-    /// 放下的格数。
-    pub placed: u32,
-    /// 目标格已有东西（含玩家站着的格）而跳过的格数。
-    pub blocked: u32,
-    /// 背包里不够的物品名与缺口。
-    pub missing: BTreeMap<String, u32>,
-    /// 没有对应物品或本局没有这种方块而放不了的格数。
-    pub unsupported: u32,
-}
+/// 一次最多框多少格（64×64×64）。
+pub const MAX_BLUEPRINT_CELLS: u64 = 262_144;
 
 pub(super) fn cell_count(a: BlockPos, b: BlockPos) -> u64 {
     Selection::from_markers([a.x, a.y, a.z], [b.x, b.y, b.z])
@@ -57,91 +41,22 @@ impl VoxelGame {
         for y in 0..sy {
             for z in 0..sz {
                 for x in 0..sx {
+                    let index = bp.index([x as u32, y as u32, z as u32]);
+                    let Some(i) = index.filter(|&i| bp.cells[i] > 0) else {
+                        continue;
+                    };
                     let at = BlockPos::new(area.min[0] + x, area.min[1] + y, area.min[2] + z);
                     let lines = match self.machine_home(at) == at {
                         true => self.settings_at(at),
                         false => Vec::new(),
                     };
-                    if let (false, Some(i)) =
-                        (lines.is_empty(), bp.index([x as u32, y as u32, z as u32]))
-                    {
+                    if !lines.is_empty() {
                         bp.configs.insert(i as u32, lines.join("\n"));
                     }
                 }
             }
         }
         Some(bp)
-    }
-
-    /// 以 `origin` 为最小角照着蓝图放方块。`survival` 为 `None` 时不扣料。
-    /// 机器与管件设置在方块被模拟认出后（之后几帧内）套上。
-    pub fn blueprint_paste(
-        &mut self,
-        bp: &Blueprint,
-        origin: BlockPos,
-        mut survival: Option<&mut Survival<'_>>,
-    ) -> PasteReport {
-        let mut report = PasteReport::default();
-        let body = self.player.body.aabb(&self.player.cfg);
-        for y in 0..bp.size[1] {
-            for z in 0..bp.size[2] {
-                for x in 0..bp.size[0] {
-                    let Some(name) = bp.block_at([x, y, z]) else {
-                        continue;
-                    };
-                    let at = origin.offset([x as i32, y as i32, z as i32]);
-                    let Some(id) = self.registry.lookup(name) else {
-                        report.unsupported += 1;
-                        continue;
-                    };
-                    let free = |at: BlockPos| {
-                        self.dim.streamer.world().block(at) == Some(AIR)
-                            && !body.overlaps_cell(glam::IVec3::new(at.x, at.y, at.z))
-                    };
-                    if !free(at) || !cells_of(&*self.registry, at, id).all(free) {
-                        report.blocked += 1;
-                        continue;
-                    }
-                    if !self.pay_for(id, survival.as_deref_mut(), &mut report) {
-                        continue;
-                    }
-                    if self.set_block(at, id).is_none() {
-                        report.blocked += 1;
-                        continue;
-                    }
-                    self.dim.streamer.mark_interactive(at);
-                    report.placed += 1;
-                    let config = bp.index([x, y, z]).map(|i| i as u32);
-                    if let Some(text) = config.and_then(|i| bp.configs.get(&i)) {
-                        let lines = text.lines().map(|l| (at, l.to_string()));
-                        self.build.pending.extend(lines.map(|(p, l)| (p, l, 0)));
-                    }
-                }
-            }
-        }
-        report
-    }
-
-    /// 扣下放一格 `id` 要用的物品；放不了或不够时记进报告并返回 `false`。
-    fn pay_for(
-        &self,
-        id: BlockId,
-        survival: Option<&mut Survival<'_>>,
-        report: &mut PasteReport,
-    ) -> bool {
-        let Some(s) = survival.filter(|s| s.mode == Mode::Survival) else {
-            return true;
-        };
-        let Some(item) = self.bindings.item_of(id) else {
-            report.unsupported += 1;
-            return false;
-        };
-        if s.inv.inv.remove(item, 1) {
-            return true;
-        }
-        let name = s.items.get(item).name.clone();
-        *report.missing.entry(name).or_default() += 1;
-        false
     }
 
     /// 一格上可以照抄的设置文字。
@@ -204,6 +119,9 @@ impl VoxelGame {
             for y in area.min[1]..=area.max[1] {
                 for z in area.min[2]..=area.max[2] {
                     let at = BlockPos::new(x, y, z);
+                    if self.block(at).is_none_or(|b| b == AIR) {
+                        continue;
+                    }
                     let counted = whole(self, at);
                     let Some(ind) = self.industry().filter(|_| counted) else {
                         continue;
