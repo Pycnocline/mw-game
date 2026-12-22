@@ -7,6 +7,7 @@ mod diagnostics;
 mod draw_times;
 mod geometry;
 mod gpu_timer;
+pub mod grid;
 mod hud_cache;
 mod hud_pass;
 mod hud_sync;
