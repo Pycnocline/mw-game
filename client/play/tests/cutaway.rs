@@ -31,6 +31,11 @@ fn cutting_hides_the_roof_from_picking_but_not_from_the_world() {
     let down = Vec3::NEG_Y;
     assert_eq!(g.pick_far(eye, down, 32.), Some([x, y + 6, z]));
 
+    // 屋顶先照常画出来：它可能独占一个区块，没画过就切开便无可重建。
+    for _ in 0..100 {
+        g.frame(&FrameInput::default(), 0.016);
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
     g.set_cutaway(Some(y + 3));
     assert_eq!(g.pick_far(eye, down, 32.), Some([x, y, z]));
     assert_eq!(g.surface_below(x, z, y + 10, 20), Some(y));

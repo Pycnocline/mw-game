@@ -1,7 +1,7 @@
 //! 睡觉：绑定重生点与床；只在宿主标明全员入睡时才跳夜；失败保持原状。
 mod lifekit;
 
-use lifekit::terrain::{BED, STONE};
+use lifekit::terrain::{BED, CAMPFIRE, STONE};
 use lifekit::*;
 use mw_actions::life::LifeAction;
 use mw_mod_environment::{EnvironmentDomain, EnvironmentStage, Intent, Op};
@@ -86,5 +86,17 @@ fn not_a_bed_or_dead_player_is_rejected_unchanged() {
     w.kill(ME);
     let req = w.request(ME, sleep(false));
     assert!(matches!(w.exec(&req), Err(Reject::Invalid(_))));
+    assert_eq!(w.players.core(ME).unwrap().respawn, None);
+}
+
+#[test]
+fn a_campfire_skips_the_night_without_touching_the_respawn_point() {
+    let mut w = World::new();
+    w.put_block(AHEAD, CAMPFIRE);
+    set_night(&mut w);
+    let req = w.request(ME, sleep(true));
+    let out = w.exec(&req).unwrap();
+    assert_eq!(out.output, vec![12, 1]);
+    assert!(!w.env.env().is_night());
     assert_eq!(w.players.core(ME).unwrap().respawn, None);
 }

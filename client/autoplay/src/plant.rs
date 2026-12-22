@@ -11,16 +11,31 @@ use mw_world::BlockPos;
 
 /// 设备离得比这近就走过去用，更远就在身边新摆一台。
 const NEARBY: f32 = 48.0;
+/// 机器贵又要接电，隔得远也走回去用。
+const WORTH_A_WALK: f32 = 400.0;
 
 impl Bot {
     /// 附近已经摆好的这种设备。
     pub fn placed(&self, item: &str) -> Option<BlockPos> {
         let block = self.bindings().block_of(self.items.id(item)?)?;
         let me = self.feet();
+        let cheap = matches!(
+            item,
+            "workbench" | "furnace" | "campfire" | "casting_bed" | "bed"
+        );
+        let most = if cheap { NEARBY } else { WORTH_A_WALK };
+        // 走远了没载入的，按记得的来，到了再看还在不在。
+        let there = |p: &BlockPos| match self.game.block(*p) {
+            Some(b) => b == block,
+            None => self
+                .placed_as
+                .get(&[p.x, p.y, p.z])
+                .is_some_and(|k| k == item),
+        };
         self.mine
             .iter()
             .map(|p| BlockPos::new(p[0], p[1], p[2]))
-            .filter(|p| self.game.block(*p) == Some(block) && mid(*p).distance(me) < NEARBY)
+            .filter(|p| mid(*p).distance(me) < most && there(p))
             .min_by(|a, b| mid(*a).distance(me).total_cmp(&mid(*b).distance(me)))
     }
 
@@ -48,7 +63,7 @@ impl Bot {
                     for y in -1..=1 {
                         let p = me.offset([x, y, z]);
                         let open = !self.is_solid(p) && !self.is_solid(p.offset([0, 1, 0]));
-                        let dry = !self.name(p).contains("water") && !self.name(p).is_empty();
+                        let dry = !self.wet(p) && !self.name(p).is_empty();
                         if x.abs().max(z.abs()) >= 1
                             && open
                             && dry
@@ -88,11 +103,7 @@ impl Bot {
     fn place_inner(&mut self, item: &str, at: BlockPos) -> Result<(), Stuck> {
         // 草和花占着格子会挡住准星，先拔掉。
         let here = self.name(at);
-        if !self.is_solid(at)
-            && !here.ends_with(":air")
-            && !here.contains("water")
-            && !here.is_empty()
-        {
+        if !self.is_solid(at) && !here.ends_with(":air") && !self.wet(at) && !here.is_empty() {
             self.break_cell(at)?;
         }
         self.weed(at)?;
@@ -126,6 +137,10 @@ impl Bot {
                 self.settle();
                 if self.game.block(at) != old {
                     self.mine.insert([at.x, at.y, at.z]);
+                    self.placed_as.insert([at.x, at.y, at.z], item.to_owned());
+                    if self.diary.loud {
+                        eprintln!("    摆下 {item} {at:?} 成 {}", self.name(at));
+                    }
                     self.book.own(&self.items, item);
                     return Ok(());
                 }
@@ -159,7 +174,15 @@ impl Bot {
         if !spots.iter().any(|p| self.name(*p).contains("campfire")) {
             self.obtain("campfire", 1, depth + 1)?;
             if !self.light_beside(bed, &spots)? {
-                return Err("砂床旁边摆不下篝火".into());
+                // 拆下来，下次换个地方摆。
+                self.uproot(bed, "casting_bed")?;
+                let from = self.feet();
+                let far = move |_: &Bot, p| mid(p).distance(from) > 6.0;
+                self.go(from + Vec3::X * 9.0, &far)?;
+                return match depth < 20 {
+                    true => self.cast(layout, depth + 10),
+                    false => Err("砂床旁边摆不下篝火".into()),
+                };
             }
         }
         self.open(bed, |_| true)?;

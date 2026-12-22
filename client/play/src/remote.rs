@@ -164,4 +164,6 @@ mod open_tests;
 #[cfg(test)]
 mod respawn_tests;
 #[cfg(test)]
+mod rest_tests;
+#[cfg(test)]
 mod uses_tests;

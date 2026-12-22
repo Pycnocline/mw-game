@@ -123,6 +123,16 @@ impl VoxelGame {
         }
     }
 
+    /// 靠着篝火 `fire` 过夜：睡到天亮，不绑定重生点。不是夜里、够不着都返回 `None`。
+    pub(crate) fn rest_by_fire(&mut self, fire: BlockPos) -> Option<String> {
+        let rest = LifeAction::Sleep {
+            bed: [fire.x, fire.y, fire.z],
+            all_asleep: true,
+        };
+        self.sleep_run(fire, rest).ok()?;
+        Some(crate::i18n::tr("play.campfire.rested"))
+    }
+
     fn sleep_run(&mut self, bed: BlockPos, action: LifeAction) -> Result<(), Reject> {
         let reg = self.registry.clone();
         let feet = self.player.body.pos;
