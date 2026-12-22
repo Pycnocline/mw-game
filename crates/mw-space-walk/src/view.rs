@@ -17,7 +17,8 @@ pub struct SpaceView<'a, R: BlockRegistry> {
 }
 
 impl<'a, R: BlockRegistry> SpaceView<'a, R> {
-    /// 建立视图。`down` 是重力方向，按格子三个轴给出；大环和水平的平台传 [`Vec3::NEG_Y`]，
+    /// 建立视图。`down` 是重力方向，按格子三个轴给出；大环传 [`Vec3::ZERO`]
+    /// （真实受力由 `mw-physics` 随体系与接触求解计算），水平平台传 [`Vec3::NEG_Y`]，
     /// 倾斜的载具传外层的正下方换到格子里的结果。
     #[must_use]
     pub fn new(space: &'a Space, registry: &'a R, grid: Grid, down: Vec3) -> Self {
@@ -26,6 +27,12 @@ impl<'a, R: BlockRegistry> SpaceView<'a, R> {
             grid,
             down,
         }
+    }
+
+    /// 空间网格形状。
+    #[must_use]
+    pub fn grid(&self) -> Grid {
+        self.grid
     }
 
     fn ring(&self) -> Option<&RingShape> {

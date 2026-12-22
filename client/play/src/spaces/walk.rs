@@ -4,11 +4,16 @@ use crate::game::VoxelGame;
 use crate::survival::{Hand, Survival};
 use glam::{IVec3, Vec3};
 use mw_player::{
-    Carried, FrameInput, FrameOutput, Medium, MiningEvent, Player, Surface, UseAction, VoxelView,
-    WorldView,
+    Carried, FrameInput, FrameOutput, Medium, MiningEvent, MoveInput, Player, Surface, UseAction,
+    VoxelView, WorldView,
 };
-use mw_space_walk::Rider;
+use mw_space::Grid;
+use mw_space_walk::{Rider, SurfaceConstraint};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry};
+
+/// 熔星炉维修环使用的显式可移除磁力靴约束（决策 0011 §5.1）。
+/// 熔星炉本身转速很慢（周期 240 s，ω²r ≈ 0.048），绕圆边与环顶巡检须显式开启此约束。
+const FORGE_MAG_BOOTS: SurfaceConstraint = SurfaceConstraint::mag_boots(32.0, 0.5);
 
 /// 主世界用来推人、找落脚处和挡镜头的视图：没载入的地方当空气。
 ///
@@ -114,16 +119,80 @@ impl VoxelGame {
             return self.player.update(&world, input, dt);
         }
         self.lean_view(dt);
+        let free_to_walk =
+            !self.player.body.flying && self.riding().is_none() && self.driving().is_none();
         let world = WorldView::new(self.dim.streamer.world(), &*self.registry);
         let host = &mut self.dim.spaces;
         host.restore(&mut self.player);
         let current = host.rider.current();
-        let nearby = host.nearby(now_ms);
-        let here = nearby.iter().find(|n| Some(n.key) == current);
-        let mut out = match here {
-            Some(n) => self.player.update(&n.view(&*self.registry), input, dt),
-            None => self.player.update(&world, input, dt),
+        let (ring_step, mut out) = {
+            let nearby = host.nearby(now_ms);
+            let here = nearby.iter().find(|n| Some(n.key) == current);
+            match here {
+                Some(n) if matches!(n.placed.grid, Grid::Ring(_)) && free_to_walk => {
+                    let key = n.key;
+                    let saved_body = self.player.body.clone();
+                    let saved_prev = self.player.previous();
+                    let no_move = FrameInput {
+                        movement: MoveInput {
+                            sneak: input.movement.sneak,
+                            ..MoveInput::default()
+                        },
+                        ..*input
+                    };
+                    let view = n.view(&*self.registry);
+                    let out = self.player.update(&view, &no_move, dt);
+                    let look = self.player.look;
+                    self.player.body = saved_body;
+                    self.player.carry(Carried {
+                        pos: self.player.body.pos,
+                        previous: saved_prev,
+                        vel: self.player.body.vel,
+                        look,
+                    });
+                    (Some(key), out)
+                }
+                Some(n) => (
+                    None,
+                    self.player.update(&n.view(&*self.registry), input, dt),
+                ),
+                None => (None, self.player.update(&world, input, dt)),
+            }
         };
+        if let Some(key) = ring_step {
+            let now = mw_motion::Time::from_ms(i64::try_from(now_ms).unwrap_or(i64::MAX));
+            let ext_g = self.dim.spaces.rider.external_gravity();
+            let constraint = if self.dim.spaces.owners.contains_key(&key) {
+                Some(FORGE_MAG_BOOTS)
+            } else {
+                self.dim.spaces.rider.constraint()
+            };
+            let mut rider = std::mem::take(&mut self.dim.spaces.rider);
+            let nearby_step = self.dim.spaces.nearby(now_ms);
+            if let Some(ring_near) = nearby_step.iter().find(|x| x.key == key) {
+                let sample = self
+                    .dim
+                    .spaces
+                    .rings
+                    .get(&key)
+                    .and_then(|ring| ring.frame_sample(now, ext_g))
+                    .map_or_else(
+                        || ring_near.frame_sample(now_ms, ext_g, [0.0; 3]),
+                        |(_, s)| s,
+                    );
+                rider.step_ring_physics_with(
+                    &mut self.player,
+                    ring_near,
+                    &sample,
+                    &input.movement,
+                    constraint,
+                    &*self.registry,
+                    dt,
+                );
+            }
+            self.dim.spaces.rider = rider;
+            out.camera = self.player.camera();
+        }
         // 坐着时跟着座位，不换空间。
         if self.riding().is_none() && self.driving().is_none() {
             let mut rider = std::mem::take(&mut self.dim.spaces.rider);

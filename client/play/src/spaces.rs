@@ -28,7 +28,7 @@ pub use draw::{SpaceDraws, SpaceFrame};
 pub(crate) use fleet::DeckFeet;
 pub use fleet::{preset::PRESETS, DeckPose};
 pub use remote::RemoteDecks;
-pub use ring::RingPlan;
+pub use ring::{RingPlan, RingReadout, RingSpinMode};
 pub use stance::Stance;
 pub(crate) use walk::Loaded;
 

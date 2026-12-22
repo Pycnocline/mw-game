@@ -25,7 +25,7 @@ pub(crate) fn distance<R: BlockRegistry>(
         n.placed.point_in(rider.outer_feet(player))
     };
     if let Grid::Ring(_) = n.placed.grid {
-        return p[1];
+        return p[1].max(0.0);
     }
     let view = n.view(reg);
     let foot = f3(p);

@@ -160,12 +160,13 @@ fn walk_from_the_platform_onto_the_ring_and_all_the_way_round() {
     }
     assert!(game.player().body.on_ground, "{feet}");
 
-    // 转身跳回桥上，站稳时已经不在环上；再踏上环。
-    for _ in 0..120 {
+    // 转身跑向并跳回桥上，站稳时已经不在环上；再踏上环。
+    for i in 0..240 {
         let p = game.player().body.pos;
         let way = spot(0.0, 18.0) - Vec2::new(p.x, p.z);
         game.player_mut().look.yaw = way.x.atan2(-way.y);
-        game.frame(&forward(true), DT);
+        let jump = game.on_space().is_some() && i >= 12 && i % 24 < 3;
+        game.frame(&forward(jump), DT);
         if game.on_space().is_none() && game.player().body.on_ground {
             break;
         }

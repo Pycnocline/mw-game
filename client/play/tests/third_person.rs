@@ -32,9 +32,9 @@ fn the_body_stands_on_the_ring_all_the_way_round() {
         lap_seconds: 30.0,
         skin: [dirt, dirt, rock],
     };
-    game.spawn_ring(&plan).unwrap();
+    let key = game.spawn_ring(&plan).unwrap();
     let idle = FrameInput::default();
-    game.player_mut().teleport(Vec3::new(0.5, 464.0, 0.5));
+    game.return_to_ring_entrance(key).unwrap();
 
     let (mut on, mut lowest, mut highest) = (0, f32::MAX, f32::MIN);
     let mut last: Option<(Vec3, glam::Quat)> = None;

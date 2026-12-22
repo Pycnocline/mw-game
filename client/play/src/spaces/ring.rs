@@ -1,5 +1,8 @@
 //! 单机里的大环：怎么摆、怎么转，放下、拆掉和传送上去。
 mod garden;
+mod lab;
+
+pub use lab::{RingReadout, RingSpinMode};
 
 use super::look::ring_sight;
 use super::SpaceHost;

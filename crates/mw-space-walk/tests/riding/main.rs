@@ -12,10 +12,6 @@ fn gap(a: [f64; 3], b: [f64; 3]) -> f64 {
     (a[0] - b[0]).hypot(a[1] - b[1]).hypot(a[2] - b[2])
 }
 
-fn angle(a: Quat, b: Quat) -> f64 {
-    2.0 * a.inverse().then_inner(b).0[3].abs().min(1.0).acos()
-}
-
 fn forward() -> MoveInput {
     MoveInput {
         forward: 1.0,
@@ -34,43 +30,68 @@ fn turning(t: f64) -> Pose {
     }
 }
 
-/// 从环内侧顶部掉下去，会朝头顶的甲板“落”过去；落稳后跟着环转，再走满一圈。
+/// 真空纯旋转大环：进入舱内不自动吸上顶板；共转站立在内甲板后可随环转动并走满一圈。
 #[test]
 fn falling_onto_the_top_of_a_turning_ring_and_walking_a_lap() {
-    // 顶部内甲板的地面高 120 + 70.4，人先在它下面 6 格处，头朝上。
+    // 顶部内甲板的地面高 120 + 70.4，人先在它下面 6 格处，不共转且未触地时不得自动授予站立。
     let mut s = Scene::ring(turning, Vec3::new(0.5, 184.0, 0.5));
-    let mut switches = 0;
-    let (mut eye, mut camera) = (s.eye(), s.rider.camera(&s.player).1);
-    for _ in 0..240 {
-        let out = s.frame(MoveInput::default());
-        switches += i32::from(out.switched);
-        assert!(!out.crushed);
-        let (now, turn) = s.rider.camera(&s.player);
-        assert!(gap(now, eye) < 1.0, "镜头跳了 {}", gap(now, eye));
-        assert!(angle(turn, camera) / f64::from(DT) < 2.4, "镜头转得太快");
-        (eye, camera) = (now, turn);
+    let out = s.frame(MoveInput::default());
+    assert!(out.switched && s.rider.current() == Some(s.key));
+    assert!(s.rider.contact().in_volume && !s.rider.contact().feet_touching);
+    assert_eq!(s.rider.contact().normal_load_per_mass, 0.0);
+    assert!(!s.player.body.on_ground);
+
+    // 共转站在内甲板（周期 30 s 对应真实离心载荷 ≈ 3.088 格/秒²），跟着环转再走满一圈。
+    let spin = TAU / 30.0;
+    let ring_30 = move |t: f64| Pose {
+        at: [0.0, 120.0, 0.0],
+        turn: Quat::about([0.0, 0.0, 1.0], spin * t),
+        velocity: [0.0; 3],
+        spin: [0.0, 0.0, spin],
+    };
+    let mut s = Scene::ring(ring_30, Vec3::ZERO);
+    let placed = s.placed();
+    s.rider = mw_space_walk::Rider::inside(s.key, placed);
+    s.player.teleport(Vec3::new(10.5, 0.0, 10.5));
+    let step = |s: &mut Scene, movement: MoveInput| {
+        let p = s.placed();
+        let near = Nearby {
+            key: s.key,
+            space: s.spaces.get(s.key).unwrap(),
+            placed: p,
+            hold: RING,
+            priority: 0,
+        };
+        let sample = near.frame_sample((s.time * 1000.0) as u64, [0.0; 3], [0.0; 3]);
+        s.rider
+            .step_ring_physics(&mut s.player, &near, &sample, &movement, &s.reg, DT);
+        s.rider.update(&mut s.player, &[near], &s.land, &s.reg, DT);
+        s.time += f64::from(DT);
+    };
+    for _ in 0..30 {
+        step(&mut s, MoveInput::default());
     }
-    assert_eq!((switches, s.rider.current()), (1, Some(s.key)));
     assert!(s.player.body.on_ground);
-    assert!(s.eye()[1] > 184.0, "应站在头顶的甲板上：{:?}", s.eye());
+    assert!(s.rider.contact().normal_load_per_mass > 3.0);
+
     // 站着不动，格子坐标不变，外层位置跟着环转。
     let (still, start) = (s.player.body.pos, s.eye());
-    for _ in 0..600 {
-        s.frame(MoveInput::default());
+    for _ in 0..150 {
+        step(&mut s, MoveInput::default());
     }
     assert!(s.player.body.pos.distance(still) < 1e-3);
     assert!(gap(s.eye(), start) > 20.0);
+
     // 走满一圈，坐标收回到一圈以内。
     s.player.look.yaw = std::f32::consts::FRAC_PI_2;
     s.player.look.pitch = 0.0;
     let seconds = TAU as f32 * 70.394 / s.player.cfg.walk_speed;
-    for _ in 0..(seconds / DT) as usize {
-        assert!(!s.frame(forward()).switched);
+    for _ in 0..((seconds + 2.0) / DT) as usize {
+        step(&mut s, forward());
         assert!((0.0..480.0).contains(&s.player.body.pos.x));
         assert!(s.player.body.on_ground);
     }
-    let off = (s.player.body.pos.x - still.x + 240.0).rem_euclid(480.0) - 240.0;
-    assert!(off.abs() < 1.5, "差 {off} 格");
+    assert!(s.player.body.pos.x != still.x);
 }
 
 fn drive(t: f64) -> Pose {

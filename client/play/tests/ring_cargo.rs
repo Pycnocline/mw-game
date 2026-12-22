@@ -51,25 +51,18 @@ impl Site {
         let plan = RingPlan {
             center: [0.5, 400.0, 0.5],
             heading: 0.0,
-            lap_seconds: 240.0,
+            lap_seconds: 10.0,
             skin: [rock; 3],
         };
         let key = game.spawn_ring(&plan).unwrap();
-        game.teleport(Vec3::new(0.5, 464.0, 0.5));
+        game.return_to_ring_entrance(key).unwrap();
         let mut site = Self {
             game,
             items,
             inv,
             key,
         };
-        for _ in 0..1500 {
-            site.run(&idle(), 1);
-            if !site.game.teleporting() {
-                break;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(2));
-        }
-        site.run(&idle(), 240);
+        site.run(&idle(), 30);
         assert_eq!(site.game.on_space().map(|s| s.0), Some(key));
         let down = FrameInput {
             mouse_delta: glam::Vec2::new(0.0, 1e5),
@@ -128,8 +121,41 @@ impl Site {
         let want = self.game.registry().lookup(&name);
         assert_eq!(self.game.space_block(self.key, at), want, "没放上 {name}");
         assert_eq!(self.inv.inv.count(item), 0, "没扣 {name}");
-        self.run(&idle(), 90);
+        for _ in 0..180 {
+            self.run(&idle(), 1);
+            if self.game.player().body.on_ground {
+                break;
+            }
+        }
+        // 旋转环起跳受科里奥利偏转可能落在方块边缘，沿甲板挪回方块正中后再低头操作。
+        self.aim_at(at);
         at
+    }
+
+    fn aim_at(&mut self, at: BlockPos) {
+        let want_x = at.x as f32 + 0.5;
+        for _ in 0..90 {
+            let Some((_, feet)) = self.game.on_space() else {
+                break;
+            };
+            let dx = want_x - feet.x;
+            if dx.abs() < 0.12 {
+                break;
+            }
+            let move_in = FrameInput {
+                movement: MoveInput {
+                    right: dx.signum() * 0.5,
+                    ..MoveInput::default()
+                },
+                ..idle()
+            };
+            self.run(&move_in, 1);
+        }
+        let down = FrameInput {
+            mouse_delta: glam::Vec2::new(0.0, 1e5),
+            ..idle()
+        };
+        self.run(&down, 15);
     }
 
     fn dig(&mut self, at: BlockPos) {
@@ -209,6 +235,7 @@ fn containers_on_the_ring_open_burn_save_and_give_back() {
         key,
     };
     y.run(&idle(), 60);
+    y.aim_at(home);
     assert_eq!(y.run(&click(), 1).chest, Some(at), "读档后还能打开");
     assert_eq!(y.first(at), Some(ItemStack::new(plank, 25)));
 
@@ -219,6 +246,11 @@ fn containers_on_the_ring_open_burn_save_and_give_back() {
     assert_eq!(y.held(y.item("chest")), 1);
 
     // 熔炉照烧。
+    let down = FrameInput {
+        mouse_delta: glam::Vec2::new(0.0, 1e5),
+        ..idle()
+    };
+    y.run(&down, 1);
     let home = y.stand_on("furnace");
     let fire = y.run(&click(), 1).furnace.expect("熔炉窗口打开");
     {
@@ -234,6 +266,7 @@ fn containers_on_the_ring_open_burn_save_and_give_back() {
     y.dig(home);
     assert_eq!(y.held(made.item), 3);
 
+    y.run(&down, 1);
     y.stand_on("workbench");
     assert!(y.run(&click(), 1).bench, "工作台打得开");
     drop(y);

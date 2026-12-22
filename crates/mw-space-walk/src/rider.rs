@@ -1,6 +1,7 @@
 //! 跟着哪个空间，以及换空间。
 use crate::convert::{between, camera, d3, f3, OUTSIDE};
 use crate::ground::{distance, landing, outside_landing};
+use crate::habitat_constraint::{HabitatContact, SurfaceConstraint};
 use crate::push::{push, Home};
 use crate::view::SpaceView;
 use glam::Vec3;
@@ -29,11 +30,12 @@ pub struct Nearby<'a> {
 }
 
 impl Nearby<'_> {
-    /// 这个空间里的重力方向，按格子三个轴给出。大环朝自己的地面，其余朝外层的正下方。
+    /// 这个空间里的重力方向，按格子三个轴给出。大环无恒定假重力，返回 [`Vec3::ZERO`]；
+    /// 真实受力由 `mw-physics` 按位置、速度、转速与角加速度结算。其余空间朝外层正下方。
     #[must_use]
     pub fn down(&self) -> Vec3 {
         match self.placed.grid {
-            Grid::Ring(_) => Vec3::NEG_Y,
+            Grid::Ring(_) => Vec3::ZERO,
             Grid::Straight => f3(self.placed.pose.way_in([0.0, -1.0, 0.0])),
         }
     }
@@ -63,6 +65,10 @@ pub struct Rider {
     settle: Settle,
     /// 上一帧脚底在外层世界的位置，用来找落到了哪块甲板上。
     pub(crate) last: Option<[f64; 3]>,
+    pub(crate) constraint: Option<SurfaceConstraint>,
+    pub(crate) contact: HabitatContact,
+    pub(crate) external_gravity: [f64; 3],
+    pub(crate) substep_accum: f32,
 }
 
 impl Default for Rider {
@@ -72,6 +78,10 @@ impl Default for Rider {
             here: OUTSIDE,
             settle: Settle::DONE,
             last: None,
+            constraint: None,
+            contact: HabitatContact::default(),
+            external_gravity: [0.0; 3],
+            substep_accum: 0.0,
         }
     }
 }
@@ -214,6 +224,16 @@ impl Rider {
         self.current = to.map(|n| n.key);
         self.here = placed;
         self.settle = view.settle;
+        self.substep_accum = 0.0;
+        self.contact = HabitatContact {
+            in_volume: to.is_some_and(|n| matches!(n.placed.grid, Grid::Ring(_))),
+            ..HabitatContact::default()
+        };
+        if feet.is_none() && to.is_some_and(|n| matches!(n.placed.grid, Grid::Ring(_))) {
+            // 进入居住舱体积绝不自动授予站立。
+            player.body.on_ground = false;
+            player.body.contact = None;
+        }
         true
     }
 

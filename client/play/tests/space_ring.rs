@@ -52,12 +52,12 @@ fn ride_dig_build_save_and_leave() {
     let plan = RingPlan {
         center,
         heading: 0.0,
-        lap_seconds: 120.0,
+        lap_seconds: 15.0,
         skin: [dirt, dirt, rock],
     };
     let key = game.spawn_ring(&plan).unwrap();
 
-    // 环顶内侧的地面在环心上方 70.4 格。人从它下面 6 格处开始，头朝上。
+    // 进入环内但不触地且无约束时：不自动吸上顶板，也不授予站立。
     let start = Vec3::new(0.5, 464.0, 0.5);
     game.teleport(start);
     for _ in 0..1500 {
@@ -68,18 +68,29 @@ fn ride_dig_build_save_and_leave() {
         std::thread::sleep(std::time::Duration::from_millis(2));
     }
     assert!(!game.teleporting());
-    run(&mut game, &mut s, &idle, 240);
-    let (on, feet) = game.on_space().expect("应被环顶吸上去");
+    run(&mut game, &mut s, &idle, 60);
+    assert!(!game.player().body.on_ground, "进入区域不得自动授予站立");
+    if let Some(ro) = game.ring_readout(key) {
+        assert!(!ro.feet_touching && ro.normal_load_per_mass == 0.0);
+    }
+
+    // 共转放到内甲板入口，脚底接触并受真实离心载荷支持。
+    game.return_to_ring_entrance(key).unwrap();
+    run(&mut game, &mut s, &idle, 60);
+    let (on, feet) = game.on_space().expect("应位于大环内甲板");
     assert_eq!(on, key);
     assert!(
         feet.y.abs() < 0.01 && game.player().body.on_ground,
         "{feet}"
     );
     let c = Vec3::new(0.5, 400.0, 0.5);
-    assert!((eye(&game) - c).truncate().length() < 70.0);
-    assert!(eye(&game).y > 460.0, "{}", eye(&game));
+    assert!((eye(&game) - c).truncate().length() < 75.0);
     let (_, up) = game.space_view().unwrap();
-    assert!(up.y < -0.9, "站在环顶时画面上方朝下：{up}");
+    let inward = ((c - eye(&game)) * Vec3::new(1.0, 1.0, 0.0)).normalize();
+    assert!(
+        up.dot(inward) > 0.99,
+        "站在内甲板时画面上方朝环心：{up} vs {inward}"
+    );
 
     // 站着不动：格子坐标不变，主世界里跟着环转，其余部分看到的眼睛也在那。
     let before = eye(&game);
@@ -109,7 +120,6 @@ fn ride_dig_build_save_and_leave() {
     }
     assert_eq!(game.space_block(key, below), Some(AIR));
     assert_eq!(s.inv.inv.count(items.id("dirt").unwrap()), 1);
-    run(&mut game, &mut s, &idle, 60);
     let jump = FrameInput {
         movement: MoveInput {
             jump: true,

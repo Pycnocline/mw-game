@@ -3,6 +3,7 @@
 //! 附加数据是一行一项的文本：摆放、转动，以及单机存档时玩家站在它的哪里。
 use glam::Vec3;
 use mw_motion::{Act, Drive, DriveState, Quat, Rig, Seat, Time};
+use mw_physics::{frame_sample_from_rig, FrameSample};
 use mw_player::{Carried, Look};
 use mw_ring::RingShape;
 use mw_space::{Grid, Hold, Placed};
@@ -24,6 +25,45 @@ impl Ring {
         enter: mw_ring::FIELD_ENTER,
         leave: mw_ring::FIELD_LEAVE,
     };
+
+    /// 标准大环内甲板半径（格）。`480 / (2π) - 6 ≈ 70.394373`。
+    #[must_use]
+    pub fn inner_deck_radius() -> f64 {
+        let shape = RingShape::standard();
+        shape.radius() - shape.rim()
+    }
+
+    /// 某一刻的形状、姿态以及基于解析 `Drive` 导数的随体参考系样本。
+    ///
+    /// 严禁从渲染插值帧差分角加速度；本方法直接经 `mw_physics::frame_sample_from_rig` 计算。
+    #[must_use]
+    pub fn frame_sample(
+        &self,
+        now: Time,
+        gravity_outer: [f64; 3],
+    ) -> Option<(Placed, FrameSample)> {
+        let mut rig = Rig::new();
+        let act = Act::Spin(Self::AXIS);
+        let id = rig.add(None, self.seat, act, self.drive).ok()?;
+        let placed = Placed {
+            grid: Grid::Ring(RingShape::standard()),
+            pose: rig.pose(id, now)?,
+        };
+        let sample = frame_sample_from_rig(&rig, id, act, now, gravity_outer).ok()?;
+        Some((placed, sample))
+    }
+
+    /// 构造从 `from_lap_s` 平滑变速到 `to_lap_s` 的驱动（0 表示静止，负数表示反转）。
+    #[must_use]
+    pub fn drive_between_periods(
+        now_ms: i64,
+        from_lap_s: f64,
+        to_lap_s: f64,
+        over_ms: u32,
+    ) -> Drive {
+        let rate = |lap: f64| if lap == 0.0 { 0.0 } else { 1.0 / lap };
+        Drive::steady(now_ms, 0.0, rate(from_lap_s)).retarget(now_ms, rate(to_lap_s), over_ms)
+    }
 
     /// 某一刻的形状和姿态。摆放不是有效的数时返回 `None`。
     #[must_use]
