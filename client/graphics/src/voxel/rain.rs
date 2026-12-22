@@ -199,7 +199,8 @@ impl VoxelRenderer {
     }
 
     fn raining(&self) -> Option<&Parts> {
-        let on = self.rain.count() > 0 && self.effects.has(Effects::RAIN);
+        // 镜头在水里时看不到雨。
+        let on = self.rain.count() > 0 && self.effects.has(Effects::RAIN) && !self.is_sunk();
         self.rain.parts.as_ref().filter(|_| on)
     }
 

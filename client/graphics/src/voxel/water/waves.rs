@@ -52,10 +52,10 @@ fn kept(n: f32, size: u32) -> f32 {
 }
 
 /// 固定种子的随机数，0..1。
-struct Dice(u32);
+pub(super) struct Dice(pub u32);
 
 impl Dice {
-    fn roll(&mut self) -> f32 {
+    pub fn roll(&mut self) -> f32 {
         self.0 = self.0.wrapping_mul(0x9E37_79B1).wrapping_add(0x7F4A_7C15);
         let h = (self.0 ^ (self.0 >> 15)).wrapping_mul(0x2C1B_3C6D);
         ((h ^ (h >> 13)) >> 8) as f32 / (1 << 24) as f32
@@ -117,6 +117,8 @@ pub(super) struct Waves {
     /// 每级缩小图一组。
     groups: Vec<BindGroup>,
     pub view: TextureView,
+    /// 水底光斑的图。
+    pub net: TextureView,
     pub sampler: Sampler,
     pub table: Buffer,
 }
@@ -199,6 +201,7 @@ impl Waves {
                 dimension: Some(TextureViewDimension::D2Array),
                 ..Default::default()
             }),
+            net: super::caustics::texture(device, queue),
             sampler: device.create_sampler(&SamplerDescriptor {
                 label: Some("waves"),
                 address_mode_u: AddressMode::Repeat,

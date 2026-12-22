@@ -142,10 +142,6 @@ struct WaterSeen {
     let to = i.world - g.eye_time.xyz;
     let far = length(to);
     let v = (-to / far) * frame;
-    if v.y <= 0. {
-        let c = water_from_below(i, frame, to, vec4(place, dx + dy));
-        return WaterSeen(vec4(into_sky(c, to), 1.), vec4(i.light, 0., 0.));
-    }
     let sun = g.sun.xyz * frame;
     let size = vec2<f32>(textureDimensions(behind_depth));
     let here = i.clip.xy / size;
@@ -157,6 +153,10 @@ struct WaterSeen {
     let major = select(dy, dx, long_x);
     let len = max(length(major), 1e-5);
     let minor = abs(dx.x * dy.y - dx.y * dy.x) / len;
+    if v.y <= 0. {
+        let c = water_from_below(i, frame, to, place, major, minor);
+        return WaterSeen(vec4(into_sky(c, to), 1.), vec4(i.light, 0., 0.));
+    }
     // 关掉水面效果时只剩平的、不反光的水体。
     let lively = on(FX_WATER);
     let taps = select(0, clamp(i32(ceil(len / max(minor, 0.002))), 1, TAPS_WAVE), lively);
@@ -168,6 +168,7 @@ struct WaterSeen {
     let spread = light_spread();
     let away = normalize(v.xz + vec2(1e-5, 0.));
     var mean = vec2(0.);
+    var bumpy = 0.;
     var weight = 0.;
     var shone = 0.;
     var sparkle = 0.;
@@ -206,9 +207,24 @@ struct WaterSeen {
             // 还差一点云的细节也看不出，用糊一级的环境贴图省得远处闪。
             sky += sky_mirror(d, 0.03) * open * f * w;
             mean += lean * w;
+            bumpy += dot(lean, lean) * w;
             weight += w;
             shone += f * w;
         }
+    }
+    if lively && weight <= 0. {
+        // 擦着水面看，取到的波面全背对眼睛：按平的水面反光，不然会露出一道道黑。
+        weight = 1.;
+        shone = fresnel(v.y);
+        let d = frame * reflect(-v, vec3(0., 1., 0.));
+        var open = 1.;
+        if level >= 0 {
+            let seen = planar_seen(level, i.world, d, guess);
+            planar_sum = seen.color * shone;
+            known = seen.inside * shone;
+            open = 1. - seen.color.a;
+        }
+        sky = sky_mirror(d, 0.03) * open * shone;
     }
     sparkle /= f32(max(taps, 1));
     let shine = shone / max(weight, 1e-4);
@@ -216,6 +232,8 @@ struct WaterSeen {
     known /= max(shone, 1e-4);
     sky /= max(shone, 1e-4);
     mean /= max(weight, 1e-4);
+    // 一个像素里波面参差多少，水底就跟着糊多少。
+    bumpy = sqrt(max(bumpy / max(weight, 1e-4) - dot(mean, mean), 0.));
     let n = normalize(vec3(-mean.x, 1., -mean.y));
 
     // 倒影：先看平面倒影，剩下的在画面里找，再没有就是天空。
@@ -254,7 +272,9 @@ struct WaterSeen {
     // 光在水里走得比看上去陡，路程按真正的折射角算。
     let deep = max(dot(to - floor_at, up), 0.);
     let path = min(distance(floor_at, to), deep / max(-flat_way.y, 0.1) + 0.3);
-    let seen = without_sky(behind_at(uv), to);
+    var seen = without_sky(behind_at(uv), to);
+    // 侧面看进去不知道头顶有多深，不画光斑。
+    if lively && i.wet == 1u && !is_sunk() { seen *= caustic_on(g.eye_time.xyz + floor_at, deep, i.light, 1.5 * len + bumpy * path); }
 
     // 水体：吸收，加上被散射回来的天光和阳光。照到水底的光从水面下来也要走一段。
     let extinct = ABSORB / i.tone + SCATTER;

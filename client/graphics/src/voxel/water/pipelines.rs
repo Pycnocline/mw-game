@@ -3,6 +3,8 @@ use crate::pipeline::{Output, DEPTH};
 use crate::voxel::{deferred, parts::INSTANCES, pipeline_set, spaces::PLACE_BINDING};
 use wgpu::*;
 
+use super::sunk;
+
 /// 几何贴图里记着天光和方块光的那一层。水面画完后改写成水面自己的，雾才不会按水底的明暗算。
 pub(super) const LIGHT: usize = 2;
 
@@ -11,6 +13,8 @@ pub(crate) struct WaterPipelines {
     pub surface: RenderPipeline,
     pub first: RenderPipeline,
     pub last: RenderPipeline,
+    /// 镜头在水里时全屏加上水的颜色。
+    pub sunk: RenderPipeline,
     /// 平面倒影里的不透明方块和会动的部件，写几何贴图。
     pub planar: [RenderPipeline; 2],
 }
@@ -57,6 +61,7 @@ pub(in crate::voxel) fn layout(device: &Device) -> BindGroupLayout {
                 10,
                 texture(TextureSampleType::Depth, TextureViewDimension::D2Array),
             ),
+            entry(11, texture(float, flat)),
         ],
     })
 }
@@ -108,6 +113,7 @@ pub(in crate::voxel) fn pipelines(
         surface: make("water_vs", "water_fs", true),
         first: make("clear_vs", "clear_first", false),
         last: make("clear_vs", "clear_last", false),
+        sunk: sunk::pipeline(device, module, layout, output),
         planar: [
             ("solid_vs", &[pipeline_set::VERTICES][..]),
             ("part_solid_vs", &[pipeline_set::VERTICES, INSTANCES]),

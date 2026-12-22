@@ -1,4 +1,4 @@
-// 平面倒影：从主水面底下翻上来看的一张画面，画法见 voxel/water/planar.rs。
+// 平面倒影：从主水面底下翻上来看的一张画面（镜头在水里时是从上面翻下去看），画法见 voxel/water/planar.rs。
 struct PlanarView {
     view_proj: mat4x4<f32>,
     rays: Lens,
@@ -7,6 +7,7 @@ struct PlanarView {
 struct Planar {
     views: array<PlanarView, 2>,
     lively: array<vec4<f32>, 4>, // 几个高度的水面：x 高度，y 波纹是大海的几分之几
+    sunk: vec4<f32>, // 镜头头顶的水：高度（不在水里时非常低）、天光、方块光、水色编号
 }
 @group(2) @binding(8) var<uniform> planar: Planar;
 @group(2) @binding(9) var planar_color: texture_2d_array<f32>;
@@ -15,13 +16,14 @@ struct Planar {
 // 没有东西挡着的反射光线当作在这么远处碰上。
 const OPEN_SKY = 2000.;
 
-// 画倒影用的几何：和 solid_fs 一样，只是去掉水面以下的部分。
+// 画倒影用的几何：和 solid_fs 一样，只是去掉水面这一边的部分。
 @fragment fn planar_fs(i: Solid) -> Layers {
     let seen = solid_layers(i);
     let to = from_eye(i.clip.xy * vec2(lens.right.w, lens.down.w), i.clip.z);
-    // 往水下多留一个半像素，远处的水边才不会漏出一线天；远处的深度也分不清这么小的高低。
+    // 往水面那一侧多留一个半像素，远处的水边才不会漏出一线天；远处的深度也分不清这么小的高低。
     let lap = 1.5 * length(lens.down.xyz) * lens.down.w * ahead_of(i.clip.z);
-    if g.eye_time.y + to.y < lens.corner.w - lap { discard; }
+    let side = select(1., -1., g.eye_time.y > lens.corner.w);
+    if (g.eye_time.y + to.y - lens.corner.w) * side < -lap { discard; }
     return seen;
 }
 

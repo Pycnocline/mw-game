@@ -12,11 +12,13 @@ use crate::targets;
 use crate::view::View;
 use glam::Vec3;
 use liquids::Liquids;
+use mw_scene::voxel::submerged::Submerged;
 use pipelines::WaterPipelines;
 use planar::Planar;
 use waves::Waves;
 use wgpu::*;
 
+mod caustics;
 mod groups;
 mod images;
 mod levels;
@@ -24,6 +26,8 @@ mod liquids;
 mod looking;
 pub(super) mod pipelines;
 mod planar;
+mod sunk;
+mod turned;
 mod waves;
 
 /// 画水之前的颜色和深度。
@@ -66,6 +70,10 @@ pub(super) struct Wet {
     pub live: Option<Water>,
     pub liquids: Liquids,
     pub levels: levels::Levels,
+    /// 调用方说镜头在水里。
+    pub over: Option<Submerged>,
+    /// 镜头头顶的水，见 `planar::Block::sunk`；不在水里为 `None`。
+    pub sunk: Option<[f32; 4]>,
 }
 
 /// 水面通道的长期资源。
@@ -97,6 +105,7 @@ impl VoxelRenderer {
         view: &View,
         eye: Vec3,
     ) {
+        self.find_surface(eye);
         if !self.any_translucent() {
             return;
         }
@@ -163,7 +172,9 @@ impl VoxelRenderer {
     }
 
     fn any_translucent(&self) -> bool {
-        !self.selection.translucent.cmds.is_empty() || self.spaces.any_clear()
+        self.water.sunk.is_some()
+            || !self.selection.translucent.cmds.is_empty()
+            || self.spaces.any_clear()
     }
 
     /// 这一帧画水要的东西；没有半透明方块时为 `None`。

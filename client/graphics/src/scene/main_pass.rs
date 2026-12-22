@@ -202,7 +202,10 @@ impl Renderer {
             v.resolve_sky(encoder);
         }
         if let Some(v) = deferred {
-            v.draw_mist(encoder, single);
+            let scene = images.scene.as_ref();
+            if !scene.is_some_and(|i| v.draw_sunk(encoder, &i.texture)) {
+                v.draw_mist(encoder, single);
+            }
         }
         if let (Some(t), true) = (timer, deferred.is_some()) {
             t.mark(encoder, "air");

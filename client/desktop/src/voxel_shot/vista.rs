@@ -132,6 +132,7 @@ pub fn shoot(
     for _ in 0..RAIN_WARM {
         weather.update(&mut gpu, &game, eye, 0.);
     }
+    view::set_submerged(&mut gpu, &game, eye);
     if at.dry {
         if let Some((voxels, _)) = gpu.voxels() {
             voxels.set_rain(0., &RainCover::default());

@@ -35,6 +35,8 @@ struct Sheet {
     spread: Vec2,
     /// 天光按面积加权的和，全亮为 1。
     sky: f32,
+    /// 所在生态的水色编号。
+    tone: u8,
 }
 
 /// 各区块里的水面，一个高度一项。
@@ -84,6 +86,7 @@ impl Levels {
                     area,
                     spread,
                     sky,
+                    tone: v[0].flags >> 4 & 3,
                 }),
             }
         }
@@ -106,6 +109,17 @@ impl Levels {
                 }
             }
         }
+    }
+
+    /// `at` 所在的区块里，高度离 `at` 不到半格的水面：画在多高，水色编号多少。
+    pub fn over(&self, at: Vec3) -> Option<(f32, u8)> {
+        let key = |y: f32| [at.x, y, at.z].map(|v| (v / 16.).floor() as i32);
+        // 水面正好在区块分界上时，它记在下面那个区块里。
+        let near = [key(at.y), key(at.y - 1.)];
+        let sheets = near.iter().filter_map(|k| self.sheets.get(k)).flatten();
+        let off = |s: &&Sheet| (s.height - at.y).abs();
+        let best = sheets.min_by(|a, b| off(a).total_cmp(&off(b)))?;
+        (off(&best) < 0.5).then_some((best.height, best.tone))
     }
 
     /// 看得见的水里总面积最大的几个高度，和各自的波纹大小。空位的高度填非常低的值。
@@ -225,6 +239,21 @@ mod tests {
         // 重复上传同一块不会越加越多。
         levels.learn(sea[0], &pond(4., 16.));
         assert_eq!(levels.totals[&id(3.9)], 256.);
+    }
+
+    #[test]
+    fn finds_the_drawn_surface_nearest_to_where_the_game_says_it_is() {
+        let mut levels = Levels::default();
+        // 顶面正好在区块分界上的水记在下面那个区块里。
+        let mut top = pond(16., 16.);
+        top.vertices.iter_mut().for_each(|v| v.flags |= 2 << 4);
+        levels.learn([0, 0, 0], &top);
+        levels.learn([0, 1, 0], &pond(4., 16.));
+        let near = |y| levels.over(Vec3::new(8., y, 8.)).map(|(h, t)| (id(h), t));
+        assert_eq!(near(16.), Some((id(15.9), 2)));
+        assert_eq!(near(19.875), Some((id(19.9), 0)));
+        assert_eq!(near(24.), None);
+        assert_eq!(levels.over(Vec3::new(20., 19.9, 8.)), None);
     }
 
     #[test]

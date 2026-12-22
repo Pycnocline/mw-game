@@ -74,7 +74,7 @@ impl Camera {
 }
 
 impl Camera {
-    /// 画水中倒影的相机：`view`、`eye` 翻到了水面底下，低于 `cut` 的部分不画。
+    /// 画水中倒影的相机：`view`、`eye` 翻到了水面另一边，和 `eye` 在 `cut` 同一边的部分不画。
     pub fn reflected(view: Mat4, eye: Vec3, seconds: f32, day: &Daylight, cut: f32) -> Self {
         let mut lit = Lit::by_day(day);
         lit.direct[3] = cut;

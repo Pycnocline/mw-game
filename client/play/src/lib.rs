@@ -161,6 +161,7 @@ pub mod stall_marks;
 mod step_times;
 #[cfg(feature = "factory")]
 mod structure_view;
+mod submerged;
 mod survival;
 mod sweep;
 #[cfg(feature = "factory")]

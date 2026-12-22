@@ -4,8 +4,18 @@ use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::voxel::textures::TileSet;
 use mw_graphics::Renderer;
 use mw_scene::scene::{Cube, Frame};
+use mw_scene::voxel::submerged::Submerged;
 use mw_scene::voxel::vertex::{flags, ChunkVertex};
 use mw_scene::voxel::{ChunkMesh, MeshPart};
+
+/// 在水里斜着往上看水面。
+const UNDER: [Vec3; 2] = [Vec3::new(8., 5., 1.), Vec3::new(0., 0.42, 0.9)];
+
+const OVER: Submerged = Submerged {
+    surface: 5.9,
+    sky: 1.,
+    lamp: 0.,
+};
 
 /// 铺满一个区块的水平面。
 fn sheet(y: f32, flags: u8) -> MeshPart {
@@ -28,11 +38,33 @@ fn sheet(y: f32, flags: u8) -> MeshPart {
     }
 }
 
+/// 池底高 1、水面高 `top` 的一个区块。
+fn pool(top: f32) -> ChunkMesh {
+    ChunkMesh {
+        key: [0; 3],
+        revision: 1,
+        opaque: sheet(1., 0),
+        translucent: sheet(top, flags::LIQUID | flags::FINE_UV),
+        lamps: Vec::new(),
+    }
+}
+
 fn shot(r: &mut Renderer, structures: &[Cube], moving: &[Cube], revision: u64) -> Vec<u8> {
+    let view = [Vec3::new(8., 4., -4.), Vec3::new(0., -0.8, 0.6)];
+    shot_from(r, view, structures, moving, revision)
+}
+
+fn shot_from(
+    r: &mut Renderer,
+    [eye, forward]: [Vec3; 2],
+    structures: &[Cube],
+    moving: &[Cube],
+    revision: u64,
+) -> Vec<u8> {
     let path = std::env::temp_dir().join(format!("mw-planar-{}.png", std::process::id()));
     let frame = Frame {
-        eye: Vec3::new(8., 4., -4.),
-        forward: Vec3::new(0., -0.8, 0.6),
+        eye,
+        forward,
         up: Vec3::Y,
         seconds: 1.,
         landscape: &[],
@@ -63,16 +95,7 @@ fn things_outside_the_picture_show_in_the_water() {
     r.time_of_day = 0.42;
     let (v, device) = r.voxels().expect("区块");
     assert_eq!(v.tier(), Tier::Top);
-    v.upload(
-        device,
-        &[ChunkMesh {
-            key: [0; 3],
-            revision: 1,
-            opaque: sheet(1., 0),
-            translucent: sheet(1.5, flags::LIQUID),
-            lamps: Vec::new(),
-        }],
-    );
+    v.upload(device, &[pool(1.5)]);
     let cube = |y: f32, z: f32, size: f32| Cube {
         center: [8., y, z],
         size: [size; 3],
@@ -88,4 +111,49 @@ fn things_outside_the_picture_show_in_the_water() {
     assert!(empty != shot(&mut r, &[], &above, 1), "其他玩家没有倒影");
     assert!(empty == shot(&mut r, &[], &below, 1), "水下的物体映上来了");
     assert!(empty != shot(&mut r, &above, &[], 2), "固定结构没有倒影");
+}
+
+#[test]
+fn under_water_the_surface_shows_the_bottom_outside_the_picture() {
+    let Ok(mut r) = Renderer::offscreen([240, 160], false) else {
+        return;
+    };
+    r.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin_top())
+        .expect("着色器包");
+    r.time_of_day = 0.42;
+    let (v, device) = r.voxels().expect("区块");
+    v.upload(device, &[pool(6.)]);
+    let dry = shot_from(&mut r, UNDER, &[], &[], 1);
+    let (v, _) = r.voxels().expect("区块");
+    v.set_submerged(Some(OVER));
+    let empty = shot_from(&mut r, UNDER, &[], &[], 1);
+    assert!(empty != dry, "水下没有水的颜色");
+    let (v, _) = r.voxels().expect("区块");
+    v.set_submerged(None);
+    assert!(
+        dry == shot_from(&mut r, UNDER, &[], &[], 1),
+        "出水后画面没有还原"
+    );
+    let (v, _) = r.voxels().expect("区块");
+    v.set_submerged(Some(OVER));
+    let cube = |y: f32| Cube {
+        center: [8., y, 9.],
+        size: [2.; 3],
+        color: 0xff2000,
+        glow: 1.,
+    };
+    // 在画面下方之外，全反射把它带进画面。
+    assert!(
+        empty != shot_from(&mut r, UNDER, &[], &[cube(2.)], 1),
+        "水底的东西没有映在水面上"
+    );
+    // 露出画面之外、又在水面以上的，水下看不到它的倒影。
+    let far_up = Cube {
+        center: [8., 9., -9.],
+        ..cube(0.)
+    };
+    assert!(
+        empty == shot_from(&mut r, UNDER, &[], &[far_up], 1),
+        "水面以上的东西被当成水底映下来了"
+    );
 }

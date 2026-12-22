@@ -197,6 +197,13 @@ impl WeatherView {
     }
 }
 
+/// 告诉渲染器镜头 `eye` 是不是在水里。`eye` 要给真正画画面的位置，第三人称和指挥台的镜头不在玩家眼睛上。
+pub fn set_submerged(gpu: &mut Renderer, game: &mw_play::VoxelGame, eye: Vec3) {
+    if let Some((voxels, _)) = gpu.voxels() {
+        voxels.set_submerged(game.submerged_at(eye));
+    }
+}
+
 /// 把环境快照转换为天空与日光参数交给体素渲染器，天气不过渡，也不画雨。检查和测速用。
 pub fn set_environment(gpu: &mut Renderer, env: &mw_world::environment::EnvironmentView) {
     if let Some((voxels, _)) = gpu.voxels() {

@@ -66,9 +66,9 @@ const horizon=vec3(0.835,0.92,0.942);
 
 @fragment fn shade(i: Varying) -> @location(0) vec4<f32> { return shaded(i); }
 
-// 画水中倒影时去掉水面以下的部分，水面高度放在 direct.w。
+// 画水中倒影时去掉水面这一边的部分，水面高度放在 direct.w。
 @fragment fn shade_above(i: Varying) -> @location(0) vec4<f32> {
-    if i.world.y < cam.direct.w { discard; }
+    if (i.world.y < cam.direct.w) != (cam.eye_time.y > cam.direct.w) { discard; }
     return shaded(i);
 }
 

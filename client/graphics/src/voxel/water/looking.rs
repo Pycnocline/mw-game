@@ -1,5 +1,6 @@
 //! 一张平面倒影的资源和画法：翻过去的相机先写几何贴图，再打光。选高度和摆相机在 `planar.rs`。
-use super::planar::{above, Seen, LAP};
+use super::planar::Seen;
+use super::turned::{cut_at, kept};
 use crate::view::{Lens, Rays};
 use crate::voxel::deferred::Geometry;
 use crate::voxel::gpu_buf::GrowBuffer;
@@ -14,7 +15,7 @@ use wgpu::*;
 pub(crate) struct PlanarCamera {
     pub view_proj: Mat4,
     pub eye: Vec3,
-    /// 低于它的部分在水下，不画。
+    /// 水面高度：视点在它下面时只画高于它的部分，在它上面时只画低于它的部分。
     pub cut: f32,
 }
 
@@ -112,7 +113,8 @@ impl Looking {
         // 云影图照着真的视点画，第四个数是翻回去要抬高多少。
         let mut cut = rays;
         let size = self.size();
-        cut.corner[3] = height - LAP;
+        let edge = cut_at(lens.eye, height);
+        cut.corner[3] = edge;
         cut.planes[2] = 2. * (height - lens.eye.y);
         cut.right[3] = 1. / size[0] as f32;
         cut.down[3] = 1. / size[1] as f32;
@@ -122,9 +124,9 @@ impl Looking {
         self.camera = PlanarCamera {
             view_proj,
             eye: lens.eye,
-            cut: height - LAP,
+            cut: edge,
         };
-        let area = above(view_proj, height);
+        let area = kept(view_proj, lens.eye, height);
         let change = self.selection.update(&v.chunks, area, lens.eye, |_| {});
         if let Some(args) = self.indirect.as_mut().filter(|_| change == Change::Rebuilt) {
             let cmds = bytemuck::cast_slice(&self.selection.opaque.cmds);

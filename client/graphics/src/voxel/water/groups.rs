@@ -14,6 +14,7 @@ impl VoxelRenderer {
         let [color, below, after] =
             [&behind.color, &behind.depth, depth].map(|t| t.create_view(&Default::default()));
         [&below, &after].map(|last| {
+            let net = BindingResource::TextureView(&waves.net);
             let resources = [
                 origins.as_entire_binding(),
                 BindingResource::TextureView(&color),
@@ -25,7 +26,7 @@ impl VoxelRenderer {
                 place.as_entire_binding(),
             ];
             let entries: Vec<_> = (0..)
-                .zip(resources.into_iter().chain(planar.resources()))
+                .zip(resources.into_iter().chain(planar.resources()).chain([net]))
                 .map(|(binding, resource)| BindGroupEntry { binding, resource })
                 .collect();
             device.create_bind_group(&BindGroupDescriptor {

@@ -31,6 +31,7 @@ pub mod skirt;
 pub mod sky;
 pub mod slots;
 pub mod space;
+pub mod submerged;
 pub mod vehicle_mesh;
 pub mod vertex;
 pub mod world_mesh;

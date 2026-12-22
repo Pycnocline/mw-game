@@ -125,6 +125,7 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
                 frustum: frustum(scene.size, eye, target, shot.fov),
             };
             crowd.pose(&stands, &view, &mut parts);
+            view::set_submerged(&mut gpu, &game, eye);
             if i == 0 {
                 eprintln!(
                     "{}：会动的部件 {} 个，{} 种形状",
