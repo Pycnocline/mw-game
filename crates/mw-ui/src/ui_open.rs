@@ -29,6 +29,12 @@ impl Ui {
         )));
     }
 
+    /// 让位给宿主画的窗口，见 [`Screen::External`]。
+    pub fn open_external(&mut self) {
+        self.dock.window.close();
+        self.screen = Screen::External;
+    }
+
     /// 打开管线标签页。`choice` 是这个标签现有的设置，`palette` 由材质包给出。
     pub fn open_label(&mut self, choice: TagChoice, palette: TagPalette, name_max: usize) {
         self.screen = Screen::Label(Box::new(LabelScreen::new(

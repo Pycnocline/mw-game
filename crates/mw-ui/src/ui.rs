@@ -31,6 +31,8 @@ pub enum Screen {
     Machine(Box<MachineScreen>),
     Recipes(Box<RecipeScreen>),
     Label(Box<LabelScreen>),
+    /// 内容由宿主自己画（例如带多行文本框的窗口）：这里只接管鼠标键盘，Esc 关闭。
+    External,
     List(Box<ListScreen>),
     Form(Box<crate::form_screen::FormScreen>),
     Route(Box<RouteScreen>),
@@ -123,6 +125,8 @@ impl Ui {
         self.flow = None;
         match &mut self.screen {
             Screen::Menu(m) => m.set_size(size),
+            // 宿主画的窗口自己排版；缩放窗口不能丢掉正在写的内容。
+            Screen::External => {}
             screen => *screen = Screen::Hud,
         }
     }
@@ -193,6 +197,10 @@ impl Ui {
                 actions
             }
             Screen::Label(s) => s.event(ev),
+            Screen::External => match ev {
+                UiEvent::Key(Key::Escape) => vec![UiAction::Closed],
+                _ => Vec::new(),
+            },
             Screen::List(s) => s.event(ev),
             Screen::Form(s) => s.event(ev),
             Screen::Route(s) => s.event(ev),

@@ -38,6 +38,7 @@ impl Ui {
                 s.draw(&scoped_data, &player.inv, out)
             }
             Screen::Label(s) => s.draw(out),
+            Screen::External => {}
             Screen::List(s) => s.draw(data.items, out),
             Screen::Form(s) => s.draw(data.items, out),
             Screen::Route(s) => s.draw(data.items, out),

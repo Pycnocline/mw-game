@@ -31,6 +31,9 @@ impl VoxelUi {
         if game.is_route_node(pos) {
             return self.show_route(game, pos, config);
         }
+        if game.is_controller(pos) {
+            return self.show_controller(game, pos, config);
+        }
         if let Some(device) = game.inline_device(pos) {
             return self.show_inline(pos, device, config);
         }

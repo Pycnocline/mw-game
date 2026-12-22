@@ -40,6 +40,29 @@ pub struct Program {
     pub triggers: Vec<Trigger>,
 }
 
+impl Program {
+    /// 程序里提到的全部名字，含条件里数库存的。
+    pub fn labels(&self) -> std::collections::BTreeSet<&str> {
+        fn walk<'a>(body: &'a [Stmt], out: &mut std::collections::BTreeSet<&'a str>) {
+            for stmt in body {
+                match stmt {
+                    Stmt::Move(m) => out.extend(m.from.iter().chain(&m.to).map(String::as_str)),
+                    Stmt::If(i) => {
+                        out.extend(i.labels.iter().map(String::as_str));
+                        walk(&i.then, out);
+                        walk(&i.other, out);
+                    }
+                }
+            }
+        }
+        let mut out = std::collections::BTreeSet::new();
+        for trigger in &self.triggers {
+            walk(&trigger.body, &mut out);
+        }
+        out
+    }
+}
+
 /// 每隔一段游戏时间执行一次。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Trigger {

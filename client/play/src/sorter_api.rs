@@ -55,8 +55,16 @@ impl VoxelGame {
             .is_some_and(|id| self.block(p) == Some(id))
     }
 
+    /// 这一格是不是工厂控制器：右键开程序窗口。
+    pub fn is_controller(&self, p: BlockPos) -> bool {
+        self.registry()
+            .lookup("base:controller")
+            .is_some_and(|id| self.block(p) == Some(id))
+    }
+
     pub(crate) fn opens_pipe_settings(&self, p: BlockPos) -> bool {
         self.is_route_node(p)
+            || self.is_controller(p)
             || self.is_filter_pipe(p)
             || self.inline_device(p).is_some()
             || self

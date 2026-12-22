@@ -16,7 +16,7 @@ trace = ["mw-telemetry/trace", "mw-play/trace", "mw-graphics/trace"]
 gamepad = ["dep:gilrs"]
 # 实验版：单独的存档根和实验开关。默认不编译。
 lab = ["dep:mw-lab", "dep:mw-lab-framegen", "dep:mw-lab-horizon", "dep:mw-lab-occlusion", "dep:mw-lab-radiance"]
-factory = ["mw-play/factory", "dep:mw-machine-ui"]
+factory = ["mw-play/factory", "dep:mw-machine-ui", "dep:mw-program"]
 vault = ["mw-play/vault", "factory"]
 farm = ["mw-play/farm"]
 husbandry = ["mw-play/husbandry"]
@@ -52,6 +52,7 @@ mw-telemetry = { path = "../../crates/mw-telemetry" }
 mw-crashdump = { path = "../../crates/mw-crashdump" }
 mw-items = { path = "../../crates/mw-items" }
 mw-machine-ui = { path = "../../crates/mw-machine-ui", optional = true }
+mw-program = { path = "../../crates/mw-program", optional = true }
 egui.workspace = true
 egui-winit = { version = "0.34.3", default-features = false, features = ["x11"] }
 winit = { version = "0.30.9", default-features = false, features = ["rwh_06", "x11"] }

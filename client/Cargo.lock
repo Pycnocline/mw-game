@@ -1754,6 +1754,7 @@ dependencies = [
  "mw-net",
  "mw-play",
  "mw-player",
+ "mw-program",
  "mw-rehearsal",
  "mw-runtime",
  "mw-save",

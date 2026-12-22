@@ -121,6 +121,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 1 // 赤杉原木锯木板
             + 1 // 炸药
             + 28 // 魔法生存配方（mw-packs 的 magic_recipes.json）
+            + 2 // 控制器、控制线缆的暂定合成配方
             + 1 // 漏斗
             + 37 // 底座建筑方块
             + 2 // 篝火、砂床

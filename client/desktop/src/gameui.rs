@@ -93,6 +93,8 @@ impl GameUi {
     pub fn typing(&self) -> bool {
         match &self.ui.screen {
             Screen::Recipes(_) | Screen::Label(_) | Screen::Vault(_) => true,
+            // 宿主画的窗口里是文本框。
+            Screen::External => true,
             // 编码终端的搜索框和下单窗口的数量框。
             Screen::Pattern(_) | Screen::Order(_) => true,
             Screen::Creative(c) => c.typing() || self.ui.dock_typing(),
