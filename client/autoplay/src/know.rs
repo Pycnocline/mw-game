@@ -1,6 +1,7 @@
 //! 物品从哪来：把方块掉落、合成、烧炼、浇铸和机器配方并成一张表，并给每样东西估一个用时，
 //! 选做法时取最省的。只读注册表，不认识世界和玩家。
 
+use crate::foundry;
 use crate::sources::{cast_ways, dig_ways, recipe_ways};
 use mw_items::ItemRegistry;
 use mw_play::VoxelGame;
@@ -20,6 +21,8 @@ pub enum How {
     Cast(usize),
     /// 机器加工，值是工位名与配方标识。
     Machine(String, String),
+    /// 熔铸线：化料的机器、浇铸的机器，再加化的是哪种料。做法里排在第一的就是它，后面的是底坯。
+    Melt(String, String, String),
 }
 
 /// 一条做法。
@@ -41,14 +44,15 @@ impl Way {
         match &self.how {
             How::Smelt(_) => Some("furnace"),
             How::Cast(_) => Some("casting_bed"),
-            How::Machine(s, _) => Some(s),
+            How::Machine(s, _) | How::Melt(_, s, _) => Some(s),
             How::Dig(..) | How::Grid(_) => None,
         }
     }
 
     /// 做它要不要用到 `item`，当料或当工位都算。
     pub fn needs(&self, item: &str) -> bool {
-        self.station() == Some(item) || self.inputs.iter().any(|(k, _)| k == item)
+        let melter = matches!(&self.how, How::Melt(from, ..) if from == item);
+        melter || self.station() == Some(item) || self.inputs.iter().any(|(k, _)| k == item)
     }
 }
 
@@ -71,6 +75,7 @@ impl Book {
         dig_ways(game, items, &mut ways);
         recipe_ways(items, game.recipes(), &mut ways);
         cast_ways(&mut ways);
+        foundry::ways(&mut ways);
         let mut book = Self {
             ways,
             cost: BTreeMap::new(),
@@ -128,9 +133,13 @@ impl Book {
             How::Smelt(_) => self.cost("furnace"),
             How::Cast(_) => self.cost("casting_bed"),
             How::Machine(station, _) => self.cost(station),
+            How::Melt(from, to, _) => foundry::parts(from, to)
+                .iter()
+                .map(|(k, n)| self.cost(k) * f64::from(*n))
+                .sum(),
         };
         // 还没有的机器要先置办，摊进几件里；工具和已有的只摊一点点。
-        let new = matches!(w.how, How::Machine(..))
+        let new = matches!(w.how, How::Machine(..) | How::Melt(..))
             && w.station().is_some_and(|s| !self.owned.contains(s));
         need * if new { 0.3 } else { 0.01 }
     }

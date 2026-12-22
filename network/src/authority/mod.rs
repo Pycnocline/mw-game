@@ -126,6 +126,7 @@ mod vault_query;
 mod vehicle_query;
 pub use mw_circuit::ChipSource;
 pub use players_io::{enable_player_db, load_saved_player, stage_saved_player};
+mod area;
 mod backup;
 mod bell;
 mod policy;

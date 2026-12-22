@@ -23,35 +23,41 @@ fn both_hives_show_their_page_and_every_toggle_runs() {
     let mut w = world();
     run(&mut w, 1, "place 1 2 3 wood");
     run(&mut w, 2, "place 4 2 3 industrial");
+    // 放入按钮只带物品名；装上后换成卸下按钮，卸下的模块回到产物仓。
     let mut op = 2;
-    for (pos, kind, keys) in [
+    for (pos, kind, item, remove) in [
         (
             [1, 2, 3],
             "apiary_wood",
-            ["hive_add_frame_life", "hive_remove_frame_life"],
+            "hive_frame_life",
+            "hive_remove_frame_life",
         ),
         (
             [4, 2, 3],
             "apiary_industrial",
-            ["hive_add_module_sieve", "hive_remove_module_sieve"],
+            "apiary_module_sieve",
+            "hive_remove_module_sieve",
         ),
     ] {
         assert_eq!(describe_site(&w, pos).unwrap().kind, kind);
-        for key in keys {
-            let a = site_action(&w, pos, key).unwrap_or_else(|| panic!("{kind} 缺按钮 {key}"));
-            op += 1;
-            let [x, y, z] = pos;
-            run(
-                &mut w,
-                op,
-                format!("{} {x} {y} {z} {}", a.op, a.args).trim_end(),
-            );
-        }
-        assert!(
-            site_action(&w, pos, keys[0]).is_some(),
-            "装卸一轮后回到可装"
-        );
+        let put = format!("put:{item}:1");
+        assert!(site_action(&w, pos, &put).is_some(), "{kind} 缺放入按钮");
+        let [x, y, z] = pos;
+        op += 1;
+        run(&mut w, op, &format!("store {x} {y} {z} {item} 1"));
+        assert!(site_action(&w, pos, &put).is_none(), "装上后不再收");
+        let a = site_action(&w, pos, remove).unwrap();
+        op += 1;
+        run(&mut w, op, &format!("{} {x} {y} {z} {}", a.op, a.args));
+        assert!(site_action(&w, pos, &put).is_some(), "卸下后可再装");
     }
+    let (_, views) = w.snapshot::<mw_mod_husbandry::ApiarySnapshot>().unwrap();
+    let kept = |x| {
+        let v = views.get(&mw_runtime::BlockPos::new(x, 2, 3)).unwrap();
+        v.outputs.clone().into_keys().collect::<Vec<_>>()
+    };
+    assert_eq!(kept(4), ["base:apiary_module_sieve"], "模块退回");
+    assert!(kept(1).is_empty(), "蜂框报废");
     assert!(describe_site(&w, [9, 9, 9]).is_none());
 }
 

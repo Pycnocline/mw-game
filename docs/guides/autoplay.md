@@ -14,6 +14,7 @@ cargo run --release --locked -p mw-autoplay -- --seed 2026 --out /tmp/autoplay.m
 | `--until 里程碑` | 做到这一步就停 |
 | `--need 里程碑` | 这一步没做到就以失败退出 |
 | `--plan 物品` | 只打印这样东西最省的做法 |
+| `--save 目录` | 把存档留在这个新目录，并写下设备清单 `places.txt` |
 | `--loud` | 边玩边打印在做什么 |
 
 里程碑在 `client/autoplay/src/goals.rs`，加一行就多跑一步。每晚的检查是工作流 `autoplay.yml`，做到“铁粉”（风机带动粉碎机真的磨出东西）才算过；再往后的蒸汽时代还不稳，只供手动跑。报告在运行日志和附件里。
@@ -26,6 +27,15 @@ cargo run --release --locked -p mw-autoplay -- --seed 2026 --out /tmp/autoplay.m
 - 会饿、会受伤、会死，死了自己去捡遗物箱。
 - 背包快满就做箱子存起来，要用再回去取。
 - 存档放在系统临时目录，跑完就删。不存档的局走远了会忘掉改过的方块，不能用来代玩。
+
+## 截图看画面
+
+```sh
+cargo run --release --locked -p mw-autoplay -- --seed 2026 --until 熔化机和铸造机 --save /tmp/play
+MW_AUDIT_SAVE=/tmp/play cargo run --release --locked -p mw-desktop -- --audit /tmp/tour
+```
+
+真实客户端打开这份存档，走到每种设备跟前截一张外观，再右键开窗截一张。没有显卡时的设置见[试玩自查](self-audit.md)。
 
 ## 怎么看结果
 

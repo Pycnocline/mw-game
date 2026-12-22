@@ -7,6 +7,7 @@ struct Tracing {
     rough: f32, // 更粗糙的面不找
     turn: f32,  // 第几组方向，0 不散开
     rays: f32,
+    lamps: f32, // 没有阴影图的灯，每个像素最多给几盏查遮挡
 }
 @group(1) @binding(6) var<uniform> tracing: Tracing;
 @group(1) @binding(7) var<storage, read> grid_slots: array<GridSlot>;
@@ -71,10 +72,27 @@ struct Traced {
     open: f32,  // 1 一路没有挡住，外面的天空看得见
 }
 
-// `start` 相对相机，`dir` 是单位向量，`wide` 是每走一格倒影模糊开多少格。
-fn trace_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32) -> Traced {
+// 射线碰到的面。`end` 见下面三个常量，只有碰到时其余几项才有意义。
+struct Met {
+    end: u32,
+    cell: vec3<i32>,
+    side: vec3<f32>,
+    hit: vec3<f32>, // 相对相机所在那一格的角
+    shown: vec3<f32>,
+    glow: u32,
+}
+const MET_NOTHING = 0u; // 走到头也没有挡住
+const MET_BLOCK = 1u;
+const MET_LIMIT = 2u;   // 步数用完了
+// 不找灯时的 `lamp`，走不到的一格。
+const NO_LAMP = vec3<i32>(2147483647);
+
+// `start` 相对相机，`dir` 是单位向量，`wide` 是每走一格倒影模糊开多少格，最远走 `reach` 格。
+// `lamp` 是要找的灯在哪一格，走到就停；途中发光的方块不算挡住，和灯影图一致。
+fn walk_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp: vec3<i32>) -> Met {
     // 整格和零头分开算，离原点很远也不丢精度。
     let base = vec3<i32>(floor(g.eye_time.xyz));
+    var met = Met(MET_NOTHING, vec3<i32>(0), vec3(0.), vec3(0.), vec3(0.), 0u);
     let o = start + fract(g.eye_time.xyz);
     let d = select(dir, vec3(1e-5), abs(dir) < vec3(1e-5));
     let inv = 1. / d;
@@ -84,6 +102,7 @@ fn trace_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32) -> Traced {
     for (var i = 0; i < i32(tracing.steps); i++) {
         let p = o + d * (t + 0.0015);
         let v = base + vec3<i32>(floor(p));
+        if all(v == lamp) { return met; }
         let chunk = v >> vec3<u32>(4u);
         let slot = grid_slot(chunk);
         var size = 1;
@@ -104,8 +123,10 @@ fn trace_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32) -> Traced {
                     let texels = f32(textureDimensions(grid_tiles).x) * t * wide;
                     let level = log2(max(texels, 1.));
                     let tex = grid_tile(fract(grid_uv(hit, face)), tile, level);
-                    if (cell & GRID_LEAFY) == 0u || tex.a >= 0.5 {
-                        return Traced(grid_light(base, hit, v + vec3<i32>(side), side, tex.rgb, m.x >> 24u), 1., 0.);
+                    let glow = m.x >> 24u;
+                    let passes = glow > 0u && lamp.x != NO_LAMP.x;
+                    if ((cell & GRID_LEAFY) == 0u || tex.a >= 0.5) && !passes {
+                        return Met(MET_BLOCK, v, side, hit, tex.rgb, glow);
                     }
                 }
             }
@@ -117,9 +138,19 @@ fn trace_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32) -> Traced {
         side = -sign(d) * vec3<f32>(each <= vec3(t));
         // 正好穿过棱时只认一个面。
         if side.y != 0. { side = vec3(0., side.y, 0.); } else if side.x != 0. { side = vec3(side.x, 0., 0.); }
-        if t > tracing.reach { return Traced(vec3(0.), 0., 1.); }
+        if t > reach { return met; }
     }
-    return Traced(vec3(0.), 0., 0.);
+    met.end = MET_LIMIT;
+    return met;
+}
+
+// 沿 `dir` 看过去有多亮。参数同上。
+fn trace_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32) -> Traced {
+    let met = walk_grid(start, dir, wide, tracing.reach, NO_LAMP);
+    if met.end != MET_BLOCK { return Traced(vec3(0.), 0., select(0., 1., met.end == MET_NOTHING)); }
+    let base = vec3<i32>(floor(g.eye_time.xyz));
+    let light = grid_light(base, met.hit, met.cell + vec3<i32>(met.side), met.side, met.shown, met.glow);
+    return Traced(light, 1., 0.);
 }
 
 // 照到的面有多亮，和画面里同一套光。`outer` 是面外侧那一格，天光和方块光取它的。

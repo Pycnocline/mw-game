@@ -39,6 +39,32 @@ impl Bot {
             .min_by(|a, b| mid(*a).distance(me).total_cmp(&mid(*b).distance(me)))
     }
 
+    /// 摆下的设备清单，每行一件：物品键和坐标。同一种只记最后还在的那几台。
+    pub fn places(&self) -> String {
+        const SKIP: [&str; 4] = ["cobble", "dirt", "torch", "bed"];
+        self.placed_as
+            .iter()
+            .filter(|(at, k)| self.mine.contains(*at) && !SKIP.contains(&k.as_str()))
+            .map(|([x, y, z], k)| format!("{k} {x} {y} {z}\n"))
+            .collect()
+    }
+
+    /// 工位被挡得看不见、打不开：当它没了，下回另摆一台。返回是不是这种情况。
+    pub(crate) fn write_off(&mut self, why: &str, w: &crate::know::Way) -> bool {
+        if !(why.starts_with("看不见") || why.contains("没有打开窗口")) {
+            return false;
+        }
+        let station = w.station().unwrap_or("workbench").to_owned();
+        let Some(at) = self.placed(&station) else {
+            return false;
+        };
+        self.diary
+            .note(format!("{station} 用不了，另摆一台：{why}"));
+        self.mine.remove(&[at.x, at.y, at.z]);
+        self.placed_as.remove(&[at.x, at.y, at.z]);
+        true
+    }
+
     /// 附近能用的一台设备；没有就做一台摆在身边。
     pub fn station(&mut self, item: &str, depth: u32) -> Result<BlockPos, Stuck> {
         if let Some(at) = self.placed(item) {
@@ -65,6 +91,7 @@ impl Bot {
                         let open = !self.is_solid(p) && !self.is_solid(p.offset([0, 1, 0]));
                         let dry = !self.wet(p) && !self.name(p).is_empty();
                         if x.abs().max(z.abs()) >= 1
+                            && !self.shades(p)
                             && open
                             && dry
                             && self.is_solid(p.offset([0, -1, 0]))
@@ -98,6 +125,21 @@ impl Bot {
         let out = self.place_inner(item, at);
         self.diary.doing = was;
         out
+    }
+
+    /// 把 `item` 摆到 `at`，摆不成就换个站位再试。
+    pub(crate) fn place_firmly(&mut self, item: &str, at: BlockPos) -> Result<(), Stuck> {
+        let mut tried = Vec::new();
+        let mut why = String::new();
+        for _ in 0..5 {
+            self.reach_to_place_but(at, &tried)?;
+            match self.place_at(item, at) {
+                Ok(()) => return Ok(()),
+                Err(e) => why = e,
+            }
+            tried.push(self.cell());
+        }
+        Err(why)
     }
 
     fn place_inner(&mut self, item: &str, at: BlockPos) -> Result<(), Stuck> {
@@ -135,7 +177,10 @@ impl Bot {
                 input.movement.sneak = true;
                 self.tick(input);
                 self.settle();
-                if self.game.block(at) != old {
+                // 流水退走也会让这格变样，要真放上了东西才算。
+                let now = self.name(at);
+                let filled = self.is_solid(at) || !(now.ends_with(":air") || self.wet(at));
+                if filled && self.game.block(at) != old {
                     self.mine.insert([at.x, at.y, at.z]);
                     self.placed_as.insert([at.x, at.y, at.z], item.to_owned());
                     if self.diary.loud {

@@ -1381,6 +1381,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-gear"
+version = "0.2.0"
+dependencies = [
+ "mw-gear",
+ "mw-runtime",
+ "mw-wear",
+]
+
+[[package]]
 name = "mw-mod-husbandry"
 version = "0.2.0"
 dependencies = [
@@ -1666,6 +1675,7 @@ dependencies = [
  "mw-mod-expedition",
  "mw-mod-farm",
  "mw-mod-fluidfield",
+ "mw-mod-gear",
  "mw-mod-husbandry",
  "mw-mod-logistics",
  "mw-mod-machine",
@@ -1967,6 +1977,14 @@ dependencies = [
 [[package]]
 name = "mw-vitals"
 version = "0.2.0"
+
+[[package]]
+name = "mw-wear"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "mw-wire"

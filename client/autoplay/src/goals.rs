@@ -62,4 +62,10 @@ pub const GOALS: &[Goal] = &[
         &[("melter_t2", 1), ("caster_t2", 1)],
         90,
     ),
+    goal("电气", "二级发电机", &[("generator_t2", 1)], 180),
+    goal("电气", "二档机壳", &[("casing_t2", 1)], 180),
+    goal("电气", "三档机壳", &[("casing_t3", 1)], 180),
+    goal("电气", "电解机", &[("electrolyzer_t3", 1)], 180),
+    goal("电气", "铝板", &[("plate_aluminum", 4)], 180),
+    goal("电气", "电池", &[("battery", 1)], 180),
 ];

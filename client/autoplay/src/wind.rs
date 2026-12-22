@@ -5,15 +5,19 @@ use crate::gather::eye_at;
 use crate::path::mid;
 use mw_world::BlockPos;
 
-/// 往上看多少格算露天。
+/// 至少往上看多少格才算露天。
 const SKY: i32 = 48;
+/// 山顶不会高过这里，在矿洞里要一直看到这个高度。
+const PEAK: i32 = 160;
+/// 低于这里多半在地下，没载入的格子不能当空的。
+const GROUND: i32 = 60;
 
 impl Bot {
-    /// 头顶一直到天上都是空的。没载入的当空的。
+    /// 头顶一直到天上都是空的。地面以上没载入的当空的。
     pub(crate) fn open_sky(&self, p: BlockPos) -> bool {
-        (1..=SKY).all(|y| {
+        (1..=SKY.max(PEAK - p.y)).all(|y| {
             let name = self.name(p.offset([0, y, 0]));
-            name.is_empty() || name.ends_with(":air")
+            (name.is_empty() && p.y + y > GROUND) || name.ends_with(":air")
         })
     }
 
@@ -23,12 +27,35 @@ impl Bot {
         !late && self.book.cost("wind_hub") < self.book.cost("generator")
     }
 
-    /// 机器边上已经有一架转得起来的风机。
+    /// 机器边上已经有一架转得起来、又没挨着别的机器的风机。
     pub(crate) fn has_wind(&self, at: BlockPos) -> bool {
+        const PLAIN: [&str; 7] = [
+            "workbench",
+            "furnace",
+            "chest",
+            "bed",
+            "torch",
+            "campfire",
+            "cobble",
+        ];
+        let machine = |p: &BlockPos| {
+            let set = self.placed_as.get(&[p.x, p.y, p.z]);
+            set.is_some_and(|k| !PLAIN.contains(&k.as_str()) && !self.name(*p).ends_with(":air"))
+        };
         crate::power::FLAT.iter().any(|d| {
             let p = at.offset(*d);
-            self.name(p).ends_with(":wind_hub") && self.open_sky(p)
+            let mine = crate::power::FLAT.iter().map(|d| p.offset(*d));
+            self.name(p).ends_with(":wind_hub")
+                && self.open_sky(p)
+                && mine.filter(|q| *q != at).all(|q| !machine(&q))
         })
+    }
+
+    /// 在 `p` 摆东西会挡住下面哪架风机，或者挨着风机抢走它的动力。
+    pub(crate) fn shades(&self, p: BlockPos) -> bool {
+        let hub = |q| self.name(q).ends_with(":wind_hub");
+        (1..=16).any(|y| hub(p.offset([0, -y, 0])))
+            || crate::power::FLAT.iter().any(|d| hub(p.offset(*d)))
     }
 
     /// 能立风机的格：空着、露天，而且不挨着别的机器。

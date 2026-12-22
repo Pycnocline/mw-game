@@ -230,6 +230,8 @@ impl Bot {
         let mut open = BinaryHeap::from([(Reverse((guess(start) * 1000.0) as u32), key(start))]);
         let mut done = std::collections::HashSet::new();
         let mut near = (f32::INFINITY, key(start));
+        // 徒手挖石头很慢，按上面那笔账会觉得原地最好；那时只看谁离得近。
+        let mut close = near;
         let mut next = Vec::new();
         let mut end = None;
         while let Some((_, k)) = open.pop() {
@@ -244,6 +246,9 @@ impl Bot {
             let g = best[&k].0;
             if guess(p) + g * 0.05 < near.0 {
                 near = (guess(p) + g * 0.05, k);
+            }
+            if guess(p) < close.0 {
+                close = (guess(p), k);
             }
             if done.len() > MOST_NODES {
                 break;
@@ -263,7 +268,8 @@ impl Bot {
             }
         }
         // 太远或还没载入：先走到搜到的最近处，到了再搜。
-        let mut at = end.unwrap_or(near.1);
+        let part = if near.1 == key(start) { close } else { near };
+        let mut at = end.unwrap_or(part.1);
         let mut path = Vec::new();
         while let Some((from, s)) = best[&at].1 {
             path.push(s);

@@ -4,17 +4,21 @@ use serde_json::{json, Value};
 
 use super::balance::PROVISIONAL_PREFIX;
 
-/// 抽屉与原料都已登记时给出这条工作台配方，否则为空。
+mod apiary;
+
+/// 抽屉工作台配方与蜂场配件配方；缺料的整条跳过。
 pub(super) fn drawer_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
+    let mut rows = apiary::apiary_recipes(exists);
     if !["drawer_convert", "plank", "iron_ingot"]
         .iter()
         .all(|key| exists(key))
     {
-        return Vec::new();
+        return rows;
     }
-    vec![
+    rows.push(
         json!({"id": format!("{PROVISIONAL_PREFIX}drawer_convert"), "station": "workbench",
         "shape": ["PIP", "I I", "PIP"], "key": {"P": "plank", "I": "iron_ingot"},
         "output": {"item": "drawer_convert", "count": 1}}),
-    ]
+    );
+    rows
 }
