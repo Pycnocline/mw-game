@@ -58,7 +58,7 @@ pub const DRILL_KEYS: [&str; 3] = ["bulk_drill_t1", "bulk_drill_t2", "bulk_drill
 /// 批量钻机的装配工位。
 const DRILL_STATION: &str = "assembler";
 /// 装配机不在平衡表里：每件固定 4 秒、一档功率（暂定）。
-const ASSEMBLE_MS: u64 = 4_000;
+pub(crate) const ASSEMBLE_MS: u64 = 4_000;
 /// 三档批量钻机的暂定装配配方 `(产出, 配料)`：致密核做主料，高档吃低档。
 const DRILL_RECIPES: [(&str, [(&str, u64); 2]); 3] = [
     (

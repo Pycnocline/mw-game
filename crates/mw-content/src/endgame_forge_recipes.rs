@@ -14,7 +14,7 @@ const STATION: &str = "assembler";
 /// 工时按几档装配件算：部件主要是智能时代的料。
 const TIER: u8 = 6;
 
-type Inputs = &'static [(&'static str, u64)];
+pub(crate) type Inputs = &'static [(&'static str, u64)];
 
 /// `(产出, 份数, 配料)`。
 pub const FORGE_RECIPES: &[(&str, u64, Inputs)] = &[
@@ -208,6 +208,7 @@ pub fn forge_recipes() -> Vec<Value> {
     let time_ms = assembled_cost(TIER).time_ms;
     FORGE_RECIPES
         .iter()
+        .chain(crate::endgame_resolver_recipes::RESOLVER_RECIPES)
         .map(|&(made, count, inputs)| {
             let inputs: Vec<Value> = inputs
                 .iter()

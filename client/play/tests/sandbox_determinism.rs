@@ -119,6 +119,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 1
             // 熔星炉部件和区域取芯钻的生存配方，每条都装进游戏由 star_forge_recipes 逐条核对。
             + mw_content::endgame_forge_recipes::FORGE_RECIPES.len()
+            + 27 // 解析炉部件：控制器 4、壳与能量口各 5、口 4、三种环各 3
             + 4 // 充电垫配方（一档 1、三档 3）
             + 28 // 魔法生存配方（mw-packs 的 magic_recipes.json）
             + 2 // 控制器、控制线缆的暂定合成配方
