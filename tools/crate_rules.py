@@ -28,7 +28,7 @@ CRATES = {
     "mw-controller": ("crates/mw-controller", {"mw-filter", "mw-logistics", "mw-program", "mw-world"}),
     "mw-core": ("crates/mw-core", set()),
     "mw-crashdump": ("crates/mw-crashdump", {"libc", "minidump-writer"}),
-    "mw-crew": ("crates/mw-crew", {"glam", "mw-command"}),
+    "mw-crew": ("crates/mw-crew", {"glam", "mw-command", "mw-pathfind"}),
     "mw-crops": ("crates/mw-crops", {"mw-genome", "serde", "serde_json"}),
     "mw-culture": ("crates/mw-culture", {"mw-genome", "serde", "serde_json"}),
     "mw-diet": ("crates/mw-diet", {"serde", "serde_json"}),

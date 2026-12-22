@@ -95,6 +95,11 @@ impl VoxelGame {
         self.dim.works.crew.drones()
     }
 
+    /// 地面工程车位置与是否正在施工。
+    pub fn crew_trucks(&self) -> impl Iterator<Item = (Vec3, bool)> + '_ {
+        self.dim.works.crew.trucks()
+    }
+
     /// 推进工程单位 `ms` 毫秒游戏时间。
     pub fn crew_tick(&mut self, ms: u32, survival: &mut Survival<'_>) -> Option<CrewNotice> {
         #[cfg(feature = "factory")]
@@ -210,6 +215,14 @@ impl Local<'_, '_> {
 }
 
 impl Site for Local<'_, '_> {
+    fn standable(&self, [x, y, z]: [i32; 3]) -> bool {
+        let solid = |y| {
+            let id = self.game.block(BlockPos::new(x, y, z))?;
+            Some(self.game.registry.def(id).is_some_and(|d| d.solid))
+        };
+        solid(y - 1) == Some(true) && solid(y) == Some(false) && solid(y + 1) == Some(false)
+    }
+
     fn work(&mut self, task: Task) -> Outcome {
         let [x, y, z] = task.pos;
         let at = BlockPos::new(x, y, z);

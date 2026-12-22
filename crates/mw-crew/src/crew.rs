@@ -1,4 +1,6 @@
+use crate::ground::{Truck, TRUCKS};
 use crate::plan::Task;
+use crate::site::{Haul, Outcome, Site, Stall};
 use glam::Vec3;
 use std::collections::VecDeque;
 
@@ -18,51 +20,6 @@ const HAUL_MS: u32 = 500;
 /// 没有货可运时隔多久再问。
 const HAUL_IDLE_MS: u32 = 1000;
 
-/// 停工原因。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Stall {
-    /// 工程仓里没有要填的材料。
-    NoMaterial,
-    /// 工程仓放不下挖出的东西。
-    DepotFull,
-}
-
-/// 宿主做完一格的回答。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Outcome {
-    /// 做完了。
-    Done,
-    /// 这一格不该动（已经是目标状态、受保护等）。
-    Skip,
-    /// 区块没载入，排到队尾。
-    Unloaded,
-    /// 停工，任务留在队首。
-    Stall(Stall),
-}
-
-/// 一趟成批运料：先回工程仓装货，再飞到 `at` 卸下。货物本身由宿主记账。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Haul {
-    /// 宿主给这批货的编号。
-    pub id: u64,
-    /// 卸货地点。
-    pub at: [i32; 3],
-}
-
-/// 宿主的施工接口。
-pub trait Site {
-    /// 现在就改这一格。
-    fn work(&mut self, task: Task) -> Outcome;
-
-    /// 待命中的空闲飞行机来领货。`carried` 是已经在运的编号。
-    fn haul(&mut self, _carried: &[u64]) -> Result<Option<Haul>, Stall> {
-        Ok(None)
-    }
-
-    /// 货运到了。
-    fn deliver(&mut self, _id: u64) {}
-}
-
 #[derive(Clone, Copy, Debug, Default)]
 struct Drone {
     pos: Vec3,
@@ -77,6 +34,9 @@ struct Drone {
 pub struct Crew {
     home: [i32; 3],
     drones: Vec<Drone>,
+    trucks: Vec<Truck>,
+    /// 上次工程车接不了的队首格子，免得每步重新寻路。
+    refused: Option<[i32; 3]>,
     queue: VecDeque<Task>,
     carry_ms: u32,
     rest_ms: u32,
@@ -99,8 +59,10 @@ impl Crew {
                     ..Drone::default()
                 })
                 .collect();
+            self.trucks = vec![Truck::default(); TRUCKS];
         }
         self.queue.extend(tasks);
+        self.refused = None;
         self.rest_ms = 0;
     }
 
@@ -112,6 +74,8 @@ impl Crew {
     /// 撤销全部任务，飞行机收回。
     pub fn cancel(&mut self) {
         self.drones.clear();
+        self.trucks.clear();
+        self.refused = None;
         self.queue.clear();
         self.stall = None;
         self.reported = None;
@@ -127,13 +91,18 @@ impl Crew {
 
     /// 还没做完的格数。
     pub fn remaining(&self) -> usize {
-        self.queue.len() + self.drones.iter().filter(|d| d.task.is_some()).count()
+        let flying = self.drones.iter().filter(|d| d.task.is_some()).count();
+        let driving = self.trucks.iter().filter(|t| t.task.is_some()).count();
+        self.queue.len() + flying + driving
     }
 
     /// 还没做完的任务，正在施工的排在前面；存档用，读回后交给 [`Crew::order`]。
     pub fn pending(&self) -> Vec<Task> {
         let held = self.drones.iter().filter_map(|d| d.task);
-        held.chain(self.queue.iter().copied()).collect()
+        let driven = self.trucks.iter().filter_map(|t| t.task);
+        held.chain(driven)
+            .chain(self.queue.iter().copied())
+            .collect()
     }
 
     /// 当前停工原因。
@@ -153,6 +122,12 @@ impl Crew {
     /// 每架飞行机的位置与是否正在施工。
     pub fn drones(&self) -> impl Iterator<Item = (Vec3, bool)> + '_ {
         self.drones.iter().map(|d| (d.pos, d.worked_ms > 0))
+    }
+
+    /// 每辆停得下的工程车：位置与是否正在施工。
+    pub fn trucks(&self) -> impl Iterator<Item = (Vec3, bool)> + '_ {
+        let parked = self.trucks.iter().filter(|t| t.cell().is_some());
+        parked.map(|t| (t.pos, t.worked_ms > 0))
     }
 
     /// 按固定步长推进 `ms` 毫秒。返回这次是否刚好把全部任务做完。
@@ -180,6 +155,7 @@ impl Crew {
         self.rest_ms = self.rest_ms.saturating_sub(STEP_MS);
         self.haul_wait_ms = self.haul_wait_ms.saturating_sub(STEP_MS);
         let fly = SPEED * STEP_MS as f32 / 1000.;
+        self.step_trucks(site);
         for i in 0..self.drones.len() {
             let mut d = self.drones[i];
             if d.task.is_none() && d.haul.is_none() && self.rest_ms == 0 {
@@ -217,6 +193,27 @@ impl Crew {
                 }
             }
             self.drones[i] = d;
+        }
+    }
+
+    fn step_trucks(&mut self, site: &mut dyn Site) {
+        for i in 0..self.trucks.len() {
+            let taken = self.trucks.first().filter(|_| i > 0).and_then(Truck::cell);
+            self.trucks[i].park(site, self.home, taken);
+            if self.trucks[i].task.is_none() && self.rest_ms == 0 {
+                if let Some(&task) = self.queue.front() {
+                    if self.refused != Some(task.pos) {
+                        if self.trucks[i].accept(site, task) {
+                            self.queue.pop_front();
+                        } else {
+                            self.refused = Some(task.pos);
+                        }
+                    }
+                }
+            }
+            if let Some(task) = self.trucks[i].step(STEP_MS) {
+                self.finish(task, site.work(task));
+            }
         }
     }
 

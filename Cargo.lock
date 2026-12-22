@@ -679,6 +679,7 @@ version = "0.2.0"
 dependencies = [
  "glam",
  "mw-command",
+ "mw-pathfind",
 ]
 
 [[package]]

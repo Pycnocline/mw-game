@@ -8,3 +8,4 @@ publish.workspace = true
 [dependencies]
 glam.workspace = true
 mw-command.workspace = true
+mw-pathfind.workspace = true

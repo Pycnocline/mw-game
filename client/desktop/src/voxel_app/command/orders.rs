@@ -110,9 +110,25 @@ impl Play {
         self.push_notice(mw_ui::i18n::tr(key));
     }
 
-    /// 飞行机：机身加两侧旋翼，施工时下方亮一道光。
+    /// 工程单位的样子。飞行机：机身加两侧旋翼，施工时下方亮一道光。
+    /// 工程车：履带、车身、驾驶室，施工时伸出铲臂。
     pub(in crate::voxel_app) fn drone_cubes(&self) -> Vec<Cube> {
         let mut out = Vec::new();
+        for (p, working) in self.game.crew_trucks() {
+            let cube = |dx: f32, dy: f32, dz: f32, size: [f32; 3], color| Cube {
+                center: [p.x + dx, p.y + dy, p.z + dz],
+                size,
+                color,
+                glow: 0.15,
+            };
+            out.push(cube(0., 0.15, -0.35, [0.9, 0.3, 0.2], 0x30343c));
+            out.push(cube(0., 0.15, 0.35, [0.9, 0.3, 0.2], 0x30343c));
+            out.push(cube(0., 0.45, 0., [0.8, 0.3, 0.7], 0xe8a21c));
+            out.push(cube(-0.18, 0.8, 0., [0.35, 0.4, 0.45], 0xf2d27a));
+            let reach = if working { 0.8 } else { 0.45 };
+            out.push(cube(reach, 0.65, 0., [0.5, 0.12, 0.12], 0x30343c));
+            out.push(cube(reach + 0.3, 0.55, 0., [0.18, 0.3, 0.4], 0x8a8f98));
+        }
         for (p, working) in self.game.crew_drones() {
             let cube = |dx: f32, dy: f32, size: [f32; 3], color, glow| Cube {
                 center: [p.x + dx, p.y + dy, p.z],
