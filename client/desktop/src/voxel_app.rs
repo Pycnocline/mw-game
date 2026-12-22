@@ -40,6 +40,7 @@ mod shot;
 mod snapshot;
 mod status;
 mod title;
+mod trial;
 mod ui_actions;
 
 struct Play {
@@ -145,6 +146,7 @@ impl Play {
         self.overlay
             .update(&self.game, dt, seconds as f64, self.vui.ui.paused());
         self.gpu.time_of_day = self.overlay.clock.fraction();
+        self.hold_weather();
         self.weather
             .update(&mut self.gpu, &self.game, out.camera.eye, dt);
         let stats = self.game.stats();

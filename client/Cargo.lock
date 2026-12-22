@@ -1873,6 +1873,7 @@ dependencies = [
  "mw-scene",
  "mw-stream",
  "mw-telemetry",
+ "mw-trials",
  "mw-ui",
  "mw-uipaint",
  "mw-world",
@@ -3017,6 +3018,19 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-player",
+]
+
+[[package]]
+name = "mw-trials"
+version = "0.2.0"
+dependencies = [
+ "glam 0.29.3",
+ "mw-play",
+ "mw-scene",
+ "mw-showcase",
+ "mw-stream",
+ "mw-world",
+ "mw-worldgen",
 ]
 
 [[package]]

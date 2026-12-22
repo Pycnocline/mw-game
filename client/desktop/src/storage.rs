@@ -83,6 +83,12 @@ pub fn new_world_dir() -> Option<PathBuf> {
         .find(|d| !d.exists())
 }
 
+/// 功能试玩场景的存档目录。放在 `worlds/` 之外，不进世界列表和“继续游戏”。
+#[cfg(feature = "trials")]
+pub fn trial_dir(id: &str) -> Result<PathBuf, String> {
+    Ok(directory()?.join("trials").join(id))
+}
+
 /// 设置文件缺失或损坏时返回默认值，并在后者时把原因交给调用方记录。
 pub fn load_settings() -> (mw_ui::Settings, Option<String>) {
     let (mut settings, problem) = read_settings();

@@ -30,6 +30,8 @@ pub struct TitleScene {
     pad: super::gamepad::GamepadInput,
     pad_last: Instant,
     notice: Option<String>,
+    /// 选中的试玩场景；提示画出来一帧之后才开始搭。
+    pub(super) trial: Option<&'static str>,
     input: super::binds::InputState,
 }
 
@@ -54,7 +56,8 @@ impl TitleScene {
             .reduce(|a, b| format!("{a}\n{b}"));
         let mut title = Title::new((0., 0.), settings, !worlds.is_empty())
             .with_worlds(worlds)
-            .with_available_packs(packs::AVAILABLE);
+            .with_available_packs(packs::AVAILABLE)
+            .with_trials(super::trial::ids());
         if let Some(crash) = crate::diag::latest_new_crash() {
             title.set_crash_banner(Some(mw_ui::CrashBanner {
                 file_name: crash.file_name,
@@ -70,6 +73,7 @@ impl TitleScene {
             pad: super::gamepad::GamepadInput::new(),
             pad_last: Instant::now(),
             notice,
+            trial: None,
             input: Default::default(),
             shell,
         })
@@ -108,6 +112,9 @@ impl TitleScene {
         let size = self.shell.window.inner_size();
         if self.shell.pacer.hidden() || size.width == 0 || size.height == 0 {
             return Ok(None);
+        }
+        if let Some(id) = self.trial.take() {
+            return Ok(Some(Launch::Trial(id)));
         }
         let ctx = self.shell.gui.egui_ctx().clone();
         let raw = self.shell.gui.take_egui_input(&self.shell.window);

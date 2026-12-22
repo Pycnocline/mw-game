@@ -19,7 +19,8 @@ APPS = {
         "mw-console-gateway", "mw-crashdump", "mw-crew", "mw-graphics", "mw-hudlayout", "mw-items",
         "mw-keymap", "mw-lab", "mw-lab-framegen", "mw-lab-horizon", "mw-lab-occlusion", "mw-lab-radiance",
         "mw-machine-ui", "mw-map", "mw-map-world", "mw-mod-claims", "mw-mod-waypoints", "mw-net", "mw-play",
-        "mw-player", "mw-program", "mw-runtime", "mw-save", "mw-scene", "mw-stream", "mw-telemetry", "mw-ui", "mw-uipaint",
+        "mw-player", "mw-program", "mw-runtime", "mw-save", "mw-scene", "mw-stream", "mw-telemetry", "mw-trials",
+        "mw-ui", "mw-uipaint",
         "mw-world", "serde_json", "winit",
     }),
     "mw-graphics": ("client/graphics", {
@@ -47,6 +48,9 @@ APPS = {
     "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}),
     "mw-space-mesh": ("client/space-mesh", {"glam", "mw-ring", "mw-scene", "mw-space-store", "mw-world"}),
     "mw-stream": ("client/stream", {"mw-scene", "mw-trace", "mw-world"}),
+    "mw-trials": ("client/trials", {
+        "glam", "mw-play", "mw-scene", "mw-showcase", "mw-stream", "mw-world", "mw-worldgen",
+    }),
     "mw-uipaint": ("client/uipaint", {"egui", "mw-items", "mw-keymap", "mw-ui", "png"}),
     "mw-wiki": ("apps/mw-wiki", {"mw-items", "mw-packs", "mw-runtime", "mw-sandbox", "serde_json"}),
 }
@@ -98,6 +102,7 @@ CLIENT_RUNTIME = {
     "mw-showcase",
     "mw-space-mesh",
     "mw-stream",
+    "mw-trials",
     "mw-uipaint",
 }
 CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene"}

@@ -61,6 +61,8 @@ pub struct Overlay {
     web: Option<web_console::WebConsole>,
     /// 开局目标进度。
     goal: mw_play::first_line::FirstLine,
+    /// 正在试玩的场景标识，和进场时要一直挂着的说明。
+    trial: Option<(&'static str, Option<String>)>,
     /// F1 隐藏全部 HUD。
     pub shown: bool,
     /// F3 调试信息。
@@ -142,6 +144,7 @@ impl Overlay {
             minimap: true,
             cheats: persist::load_cheats(world.as_deref()),
             goal: goal::load(world.as_deref()),
+            trial: None,
             map: map_draw::MapState::default(),
             docks: Vec::new(),
             cache: map_store.load(&main_slug),
