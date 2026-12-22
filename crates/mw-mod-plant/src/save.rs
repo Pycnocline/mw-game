@@ -103,10 +103,11 @@ fn put(out: &mut Vec<u8>, pos: BlockPos, saved: &Saved) {
 }
 
 impl Hall {
-    fn saved(&self) -> Saved {
+    /// `checking` 时改动还没检完，内部不可信，不存；读回后等区块到齐重检。
+    fn saved(&self, checking: bool) -> Saved {
         Saved {
             air: self.air.units(),
-            formed: self.formed.as_ref().map(|f| {
+            formed: self.formed.as_ref().filter(|_| !checking).map(|f| {
                 let runs = f.interior.runs().collect();
                 (runs, f.doors.clone(), f.digest)
             }),
@@ -119,7 +120,8 @@ impl PlantSite {
     /// 全部厂房的存档字节，含还没等到终端出现的。
     pub fn save(&self) -> Vec<u8> {
         let mut all = self.pending.clone();
-        all.extend(self.halls.iter().map(|(&p, h)| (p, h.saved())));
+        let checking = |h: &Hall| self.rooms.get(h.room).is_some_and(|r| r.checking());
+        all.extend(self.halls.iter().map(|(&p, h)| (p, h.saved(checking(h)))));
         let mut out = vec![VERSION];
         out.extend((all.len() as u32).to_le_bytes());
         for (pos, saved) in &all {
@@ -146,7 +148,7 @@ impl PlantSite {
         Ok(())
     }
 
-    /// 为新出现的终端建立厂房。存档摘要与世界相符时直接沿用内部，否则重检。
+    /// 为新出现的终端建立厂房。存档摘要与世界相符时直接沿用内部，否则重检，没载入的部分按存档算。
     pub(crate) fn adopt<W: BlockAccess + ?Sized>(
         &mut self,
         world: &W,
@@ -157,18 +159,16 @@ impl PlantSite {
             return Hall::new(kind, self.rooms.add(pos));
         };
         let catalog = &self.catalog;
-        let formed = saved.formed.and_then(|(runs, doors, sum)| {
-            let interior = Interior::from_runs(runs);
-            let now = digest(world, &interior, |b| catalog.shell(b))?;
-            (now == sum).then_some(Formed {
-                interior,
-                doors,
-                digest: sum,
-            })
+        let last = saved.formed.map(|(runs, doors, digest)| Formed {
+            interior: Interior::from_runs(runs),
+            doors,
+            digest,
         });
-        let room = match &formed {
-            Some(f) => self.rooms.restore(pos, f.clone()),
-            None => self.rooms.add(pos),
+        let whole = |f: &Formed| digest(world, &f.interior, |b| catalog.shell(b)) == Some(f.digest);
+        let (room, formed) = match last {
+            Some(f) if whole(&f) => (self.rooms.restore(pos, f.clone()), Some(f)),
+            Some(f) => (self.rooms.recall(pos, f), None),
+            None => (self.rooms.add(pos), None),
         };
         let mut hall = Hall::new(kind, room);
         hall.air = Air::from_units(saved.air);

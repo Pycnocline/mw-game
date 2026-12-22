@@ -13,11 +13,12 @@ mod factory;
 mod hall;
 mod save;
 mod site;
+mod view;
 
 pub use catalog::{Catalog, DeviceSpec, Part};
 pub use factory::PlantFactory;
-pub use hall::{HallIo, HallView, PortKind};
 pub use site::{PlantSite, CELLS_PER_TICK};
+pub use view::{HallIo, HallView, PortKind};
 
 /// 玩法包静态清单。
 pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {

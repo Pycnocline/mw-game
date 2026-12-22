@@ -9,17 +9,21 @@
 //!   telescoping section; loaded from JSON by block name.
 //! - [`check`]: a pure function over any [`mw_world::BlockAccess`].
 //! - [`Structures`]: tracks controllers and rechecks only the structures a block
-//!   change or a loaded chunk can touch, never by polling.
+//!   change or a loaded chunk can touch, never by polling. A formed structure whose
+//!   chunks go away is judged by what was last there; see [`Remembered`].
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod array_blueprint;
+mod away;
 mod blueprint;
 mod check;
 mod data;
+mod event;
 mod index;
 pub mod industry_structures_1;
 pub mod industry_structures_2;
 pub mod industry_structures_later;
+mod memory;
 pub mod power_plants;
 pub mod resolver_blueprint;
 mod scan;
@@ -27,10 +31,13 @@ pub mod smelter_blueprint;
 mod tracker;
 pub mod vault_blueprint;
 
+pub use away::Shape;
 pub use blueprint::{Blueprint, Bounds, Cell, Facing, PortKind, Slot, Telescope};
 pub use check::{check, Check, Formed, Issue, Report};
 pub use data::BlueprintError;
-pub use tracker::{StructureEvent, Structures};
+pub use event::StructureEvent;
+pub use memory::Remembered;
+pub use tracker::Structures;
 
 /// 多方块结构状态变化事件值，可供订阅该事件的其他系统跨模块读取。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

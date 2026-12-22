@@ -1,12 +1,14 @@
 //! 跟踪多间空间：只在相关改动后重检，按格数预算推进。
 
-use std::collections::BTreeMap;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
 
-use mw_world::{BlockAccess, BlockId, BlockPos};
+use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos};
 
-use crate::gaps::{near, touches};
+use crate::gaps::{near, touches, MAX_GAPS};
+use crate::recall::{decode, Last, Recalled};
 use crate::scan::{Formed, Scan, Verdict};
-use crate::shell::{Limits, Shell};
+use crate::shell::{holes, Limits, Shell};
 
 /// 空间编号，决定重检顺序。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -18,6 +20,19 @@ pub struct Room {
     seed: BlockPos,
     verdict: Option<Verdict>,
     scan: Option<Scan>,
+    /// 上次成形的结果；结论还是成形时就在 `verdict` 里，不存第二份。
+    last: Option<Formed>,
+    /// 上次成形之后，碰到它的格改成了什么。
+    edits: BTreeMap<BlockPos, Shell>,
+    /// 检测时问到却不在场的区块，任何一个回来都要重检。
+    absent: BTreeSet<ChunkPos>,
+}
+
+fn last<'a>(verdict: &'a Option<Verdict>, kept: &'a Option<Formed>) -> Option<&'a Formed> {
+    match verdict {
+        Some(Verdict::Formed(f)) => Some(f),
+        _ => kept.as_ref(),
+    }
 }
 
 impl Room {
@@ -36,13 +51,77 @@ impl Room {
         self.scan.is_some()
     }
 
+    /// `pos` 是否在上次成形时的内部或边界上；现在漏着也照上次成形算。
+    pub fn holds(&self, pos: BlockPos) -> bool {
+        last(&self.verdict, &self.last).is_some_and(|f| touches(&f.interior, pos))
+    }
+
+    fn restart(&mut self, limits: Limits) {
+        self.scan = Some(Scan::new(self.seed, limits));
+        self.absent.clear();
+    }
+
+    /// 推进一次检测。没载入的格按上次成形时的样子算；没成形过就照旧等它载入。
+    fn step<W, F>(&mut self, world: &W, classify: F, budget: u64) -> (u64, bool)
+    where
+        W: BlockAccess + ?Sized,
+        F: Fn(BlockId) -> Shell,
+    {
+        let Some(scan) = self.scan.as_mut() else {
+            return (0, false);
+        };
+        let formed = last(&self.verdict, &self.last);
+        let seen = Recalled {
+            world,
+            classify,
+            last: formed.map(|formed| Last {
+                formed,
+                edits: &self.edits,
+            }),
+            absent: RefCell::new(&mut self.absent),
+        };
+        let (spent, verdict) = scan.step(&seen, decode, budget);
+        let Some(mut verdict) = verdict else {
+            return (spent, false);
+        };
+        // 上次的内部和边界都答得出，走到答不出的格说明边界破了，不必等外面的区块。
+        if let (Verdict::Unloaded(_), Some(formed)) = (&verdict, formed) {
+            // 上次成形之后的改动都记着，不必为找洞再扫一遍；存档与世界不符时才扫。
+            let opened = |(&p, &s): (&BlockPos, &Shell)| {
+                (s == Shell::Open && !formed.interior.contains(p)).then_some(p)
+            };
+            let mut gaps: Vec<_> = self.edits.iter().filter_map(opened).collect();
+            gaps.truncate(MAX_GAPS);
+            if gaps.is_empty() {
+                gaps = holes(&seen, &formed.interior, decode);
+            }
+            if !gaps.is_empty() {
+                verdict = Verdict::Leaking(gaps);
+            }
+        }
+        if matches!(verdict, Verdict::Formed(_)) {
+            self.last = None;
+            self.edits.clear();
+        }
+        if let Some(Verdict::Formed(f)) = self.verdict.replace(verdict) {
+            if !matches!(self.verdict, Some(Verdict::Formed(_))) {
+                self.last = Some(f);
+            }
+        }
+        self.scan = None;
+        (spent, true)
+    }
+
     fn affected(&self, pos: BlockPos) -> bool {
         if pos == self.seed || self.scan.as_ref().is_some_and(|s| s.touches(pos)) {
             return true;
         }
         match &self.verdict {
             Some(Verdict::Formed(f)) => touches(&f.interior, pos),
-            Some(Verdict::Leaking(gaps)) => near(gaps, pos),
+            // 不补洞、改从里面隔开也能封住；外面有区块没载入时，搭在洞外的墙也算。
+            Some(Verdict::Leaking(gaps)) => {
+                near(gaps, pos) || self.holds(pos) || !self.absent.is_empty()
+            }
             // 超限、未加载或起点无效时没有完整内部，任何外壳改动都值得重试。
             Some(_) => true,
             None => false,
@@ -77,8 +156,20 @@ impl Rooms {
             seed,
             verdict: None,
             scan,
+            last: None,
+            edits: BTreeMap::new(),
+            absent: BTreeSet::new(),
         };
         self.rooms.insert(id, room);
+        id
+    }
+
+    /// 登记一间存档里成形、但现在没法整间核对的空间：没载入的部分按 `formed` 算，马上开始检测。
+    pub fn recall(&mut self, seed: BlockPos, formed: Formed) -> RoomId {
+        let id = self.add(seed);
+        if let Some(room) = self.rooms.get_mut(&id) {
+            room.last = Some(formed);
+        }
         id
     }
 
@@ -106,7 +197,21 @@ impl Rooms {
     pub fn mark(&mut self, id: RoomId) {
         let limits = self.limits;
         if let Some(room) = self.rooms.get_mut(&id) {
-            room.scan = Some(Scan::new(room.seed, limits));
+            room.restart(limits);
+        }
+    }
+
+    /// 上次检测时不在场的区块有回来的，就重检那一间。每刻调用，不依赖区块事件是否齐全。
+    pub fn revisit<W: BlockAccess + ?Sized>(&mut self, world: &W) {
+        let limits = self.limits;
+        for room in self.rooms.values_mut() {
+            if room
+                .absent
+                .iter()
+                .any(|c| world.block(c.origin()).is_some())
+            {
+                room.restart(limits);
+            }
         }
     }
 
@@ -115,13 +220,17 @@ impl Rooms {
     where
         F: Fn(BlockId) -> Shell,
     {
-        if classify(old) == classify(new) {
+        let shell = classify(new);
+        if classify(old) == shell {
             return;
         }
         let limits = self.limits;
         for room in self.rooms.values_mut() {
+            if room.holds(pos) {
+                room.edits.insert(pos, shell);
+            }
             if room.affected(pos) {
-                room.scan = Some(Scan::new(room.seed, limits));
+                room.restart(limits);
             }
         }
     }
@@ -138,14 +247,9 @@ impl Rooms {
             if left == 0 {
                 break;
             }
-            let Some(scan) = room.scan.as_mut() else {
-                continue;
-            };
-            let (spent, verdict) = scan.step(world, &classify, left);
+            let (spent, finished) = room.step(world, &classify, left);
             left = left.saturating_sub(spent);
-            if let Some(verdict) = verdict {
-                room.verdict = Some(verdict);
-                room.scan = None;
+            if finished {
                 done.push(id);
             }
         }

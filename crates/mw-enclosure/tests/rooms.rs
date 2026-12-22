@@ -82,3 +82,19 @@ fn thirty_thousand_columns() {
         (30_000, 240_000)
     );
 }
+
+/// 地板破了一格：缺口报在旁边那一列上，补的是地板那一格，也要重检。
+#[test]
+fn mending_a_floor_hole_is_noticed() {
+    let mut g = Grid::default();
+    g.boxed(p(0, 0, 0), 5, 4, 5);
+    let mut rooms = Rooms::new(Limits::default());
+    let id = rooms.add(p(0, 0, 0));
+    rooms.step(&g, classify, u64::MAX);
+    for (block, formed) in [(AIR, false), (WALL, true)] {
+        change(&mut rooms, &mut g, p(3, -1, 3), block);
+        rooms.step(&g, classify, u64::MAX);
+        let verdict = rooms.get(id).unwrap().verdict();
+        assert_eq!(matches!(verdict, Some(Verdict::Formed(_))), formed);
+    }
+}

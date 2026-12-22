@@ -190,10 +190,10 @@ fn the_single_player_entry_forms_the_array_too() {
     assert_eq!(s.store().map(|(c, l, _)| (c, l)), Some((4_000_000_000, 2)));
 }
 
-/// 一节单元所在的区块流出，同一批里旁边又放了不相干的方块：阵列按散架停放整份存量，
-/// 区块回来原数接上，不能照剩下的一节容量截断。
+/// 一节单元所在的区块流出，同一批里旁边又放了不相干的方块：阵列按原样留在电网里，
+/// 不能照剩下的一节容量截断。
 #[test]
-fn a_chunk_leaving_beside_an_unrelated_edit_parks_the_whole_charge() {
+fn a_chunk_leaving_beside_an_unrelated_edit_keeps_the_whole_charge() {
     let mut s = Site::open(None);
     s.build("array_cell_t3", "structure_shell_t3");
     s.fill(3_500_000_000);
@@ -203,7 +203,7 @@ fn a_chunk_leaving_beside_an_unrelated_edit_parks_the_whole_charge() {
         s.reg.lookup("base:structure_shell_t3").unwrap(),
     );
     s.flush_single_player();
-    assert_eq!(s.store(), None);
+    assert_eq!(s.store(), Some((4_000_000_000, 2, 3_500_000_000)));
     s.world.insert_chunk(EAST, chunk);
     s.flush_single_player();
     assert_eq!(s.store().map(|v| v.2), Some(3_500_000_000));

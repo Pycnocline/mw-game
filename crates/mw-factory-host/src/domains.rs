@@ -1,4 +1,6 @@
-//! 工厂状态在存档里的域名。
+//! 工厂状态在存档里的域名与读回。
+
+use mw_save::StateStore;
 
 /// 工厂热力站点在存档里的域名。
 pub const THERMAL: &str = "workshop_thermal";
@@ -20,3 +22,21 @@ pub const VAULT_TOWER: &str = "workshop_vault_tower";
 
 /// 天体解析炉的状态域；旧存档没有它，按没有炉读入。
 pub const RESOLVER: &str = "workshop_resolver";
+
+/// 读回一个状态域；读不出或内容无效时报告并跳过，其余域照常。
+pub(crate) fn load_domain(
+    store: &mut dyn StateStore,
+    key: &str,
+    what: &str,
+    load: impl FnOnce(&[u8]) -> Result<(), String>,
+) {
+    match store.read_state(key) {
+        Ok(Some(bytes)) => {
+            if let Err(e) = load(&bytes) {
+                eprintln!("存档里的{what}读不出，已跳过：{e}");
+            }
+        }
+        Ok(None) => {}
+        Err(e) => eprintln!("存档里的{what}读取失败，已跳过：{e}"),
+    }
+}

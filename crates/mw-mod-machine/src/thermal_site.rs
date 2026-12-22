@@ -14,7 +14,7 @@ use loads::Loads;
 use mw_machine::{CoolingRack, Dropped, Factory, Furnace, FurnaceRecipe, FurnaceSpec};
 use mw_power::{Port, PowerClient};
 use mw_structure::{Facing, Formed};
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent, CHUNK_SIZE};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, WorldEvent, CHUNK_SIZE};
 use smelter::SmelterBlocks;
 use smelter_io::Io;
 use smelter_ports::{Kinds, PortBlocks};
@@ -123,7 +123,7 @@ impl ThermalSite {
     pub fn apply(
         &mut self,
         factory: &mut Factory,
-        world: &World,
+        world: &dyn BlockAccess,
         events: &[WorldEvent],
         formed: impl Fn(BlockPos) -> bool,
     ) {
@@ -142,7 +142,7 @@ impl ThermalSite {
     pub fn apply_formed(
         &mut self,
         factory: &mut Factory,
-        world: &World,
+        world: &dyn BlockAccess,
         events: &[WorldEvent],
         formed: impl Fn(BlockPos) -> Option<Formed>,
     ) {

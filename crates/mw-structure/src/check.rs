@@ -191,3 +191,15 @@ pub fn check(bp: &Blueprint, origin: BlockPos, world: &dyn BlockAccess) -> Check
     let (_, closest) = best.expect("at least one facing was tried");
     Check::Broken(closest.report())
 }
+
+/// Every position a structure of this shape looks at, controller first, in
+/// blueprint order. A position the blueprint lists twice comes twice.
+pub(crate) fn footprint(
+    bp: &Blueprint,
+    origin: BlockPos,
+    facing: Facing,
+    segments: u32,
+) -> impl Iterator<Item = BlockPos> + '_ {
+    let cells = cells_for(bp, segments).map(move |(offset, _)| at(origin, facing, offset));
+    std::iter::once(origin).chain(cells)
+}

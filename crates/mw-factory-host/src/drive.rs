@@ -30,34 +30,11 @@ impl FactoryState {
             sites.apply(world, events);
             out.extend(sites.take_spilled());
         }
-        let structures = &self.structures;
-        self.thermal
-            .apply_formed(&mut self.industry.shop.factory, world, events, |pos| {
-                structures.formed_info(pos)
-            });
-        out.extend(self.thermal.take_dropped());
-        self.powerplants
-            .apply(&mut self.industry.shop.factory, world, events, |pos| {
-                structures.formed_info(pos)
-            });
-        self.powerplants.relink(&self.industry.shop.factory);
-        self.storage
-            .apply(&mut self.industry.shop.factory, world, events, |pos| {
-                structures.formed_info(pos)
-            });
+        out.extend(self.apply_structures(world, events));
         self.pumped
             .apply(&mut self.industry.shop.factory, world, events, events);
-        self.vault_towers
-            .apply(&mut self.industry.shop.factory, world, events, |pos| {
-                structures.formed_info(pos)
-            });
         self.endgame
             .apply(&mut self.industry.shop.factory, world, events);
-        self.resolvers
-            .apply(&mut self.industry.shop.factory, world, events, |pos| {
-                structures.formed_info(pos)
-            });
-        self.resolvers.relink(&self.industry.shop.factory);
         self.compute.apply(world, events);
         self.drain_compute();
         self.drain_endgame();
@@ -67,6 +44,32 @@ impl FactoryState {
                 .run_pipes(world, &mut self.conduits, containers, events),
         );
         out
+    }
+
+    /// 把结构识别结果交给炉、发电设备与储能，返回炉子退出的货物。单机与服务端入口共用。
+    pub(crate) fn apply_structures(
+        &mut self,
+        world: &World,
+        events: &[WorldEvent],
+    ) -> Vec<Dropped> {
+        self.wire_structures(world, events);
+        self.thermal.take_dropped()
+    }
+
+    /// 同 [`Self::apply_structures`]，退出的货物留到下一次再取。
+    pub(crate) fn wire_structures(&mut self, world: &World, events: &[WorldEvent]) {
+        let structures = &self.structures;
+        // 没载入的格子按最后的样子读，设备不会因为一部分区块流出而重算。
+        let seen = &structures.view(world);
+        let formed = |pos| structures.formed_info(pos);
+        let factory = &mut self.industry.shop.factory;
+        self.thermal.apply_formed(factory, seen, events, formed);
+        self.powerplants.apply(factory, seen, events, formed);
+        self.powerplants.relink(factory);
+        self.storage.apply(factory, seen, events, formed);
+        self.vault_towers.apply(factory, seen, events, formed);
+        self.resolvers.apply(factory, seen, events, formed);
+        self.resolvers.relink(factory);
     }
 
     /// 取走设备部件该换的外观（成形待机、运转、不成形换回本名），由宿主写进世界。

@@ -9,7 +9,7 @@ use mw_machine::{Factory, SiteKind, SiteSpec};
 use mw_power::{ChargeMode, MAX_TIER};
 use mw_structure::Formed;
 use mw_world::glow::Glow;
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent, CHUNK_SIZE};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, WorldEvent, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 发电口在电网里的优先序号，与燃料发电机一致。
@@ -88,7 +88,7 @@ impl PowerPlantSite {
     pub fn apply(
         &mut self,
         factory: &mut Factory,
-        world: &World,
+        world: &dyn BlockAccess,
         events: &[WorldEvent],
         formed: impl Fn(BlockPos) -> Option<Formed>,
     ) {
@@ -126,7 +126,7 @@ impl PowerPlantSite {
     fn refresh(
         &mut self,
         factory: &mut Factory,
-        world: &World,
+        world: &dyn BlockAccess,
         formed: impl Fn(BlockPos) -> Option<Formed>,
     ) {
         let now = factory.plant.now_ms();

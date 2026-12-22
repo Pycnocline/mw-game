@@ -1,8 +1,12 @@
 //! 结构有一部分区块不在场时何时重查、何时保持；范围盒盖住每一格。
 
 use mw_structure::array_blueprint::{array_block_names, array_blueprint_json};
-use mw_structure::{Blueprint, Cell, Check, Facing, Slot, StructureEvent, Structures, Telescope};
-use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_structure::{
+    Blueprint, Cell, Check, Facing, Shape, Slot, StructureEvent, Structures, Telescope,
+};
+use mw_world::{
+    BlockAccess, BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR,
+};
 
 /// 控制器在 (15,1,1)，外壳伸进东边的区块，另有一格外壳在自己这边。
 const SPLIT: &str = r#"{"id":"split","controllers":["base:ctl"],"cells":[
@@ -67,6 +71,109 @@ fn a_structure_keeps_its_result_while_the_controllers_chunk_is_away() {
         s.on_chunk_loaded(&w, HERE),
         [StructureEvent::Removed { controller: AT }]
     );
+}
+
+/// 流出时记住的结构继续算成形；在场的一格对不上才算散架，回来的区块以真实方块为准。
+#[test]
+fn an_unloaded_half_counts_as_what_was_last_there() {
+    let (mut w, reg, mut s) = built();
+    let shell = reg.lookup("base:shell").unwrap();
+    let chunk = w.remove_chunk(EAST).unwrap();
+    w.drain_events();
+    s.on_chunk_unloaded(&w, EAST);
+    assert!(s.remembers(EAST) && !s.remembers(HERE));
+    assert_eq!(s.view(&w).block(AT.offset([1, 0, 0])), Some(shell));
+    assert_eq!(
+        s.view(&w).block(AT.offset([2, 0, 0])),
+        None,
+        "不猜没用到的格子"
+    );
+    w.insert_chunk(FAR, Chunk::filled(AIR));
+    assert_eq!(s.on_chunk_loaded(&w, FAR), []);
+    // 在场的一格拆掉再放回。
+    for (block, whole) in [(AIR, false), (shell, true)] {
+        w.set_block(AT.offset([0, 1, 0]), block);
+        let events = w.drain_events();
+        s.on_events(&w, &events);
+        assert_eq!(formed(&s), whole);
+    }
+    // 回来时那一格已经没了。
+    w.insert_chunk(EAST, Chunk::filled(AIR));
+    let out = s.on_chunk_loaded(&w, EAST);
+    assert!(matches!(&out[..], [StructureEvent::Broken { .. }]));
+    assert!(!s.remembers(EAST));
+    w.insert_chunk(EAST, chunk);
+    s.on_chunk_loaded(&w, EAST);
+    assert!(formed(&s));
+}
+
+/// 读档时一个区块都不在场：按存下的形状接回，对不上的不接。
+#[test]
+fn saved_shapes_are_recalled_before_any_chunk_loads() {
+    let (w, reg, s) = built();
+    let shapes: Vec<Shape> = s.shapes().collect();
+    assert_eq!(shapes.len(), 1);
+    let empty = || {
+        let mut s = Structures::default();
+        s.add_blueprint(Blueprint::from_json(SPLIT, &reg).unwrap());
+        s
+    };
+    let read = |hole: Option<BlockPos>| {
+        let w = &w;
+        move |cells: &[BlockPos]| {
+            let block = |&p: &BlockPos| if Some(p) == hole { None } else { w.block(p) };
+            Ok::<_, ()>(cells.iter().map(block).collect())
+        }
+    };
+    let mut back = empty();
+    let ctl = reg.lookup("base:ctl").unwrap();
+    assert_eq!(back.recall(&shapes, read(None)), Ok(vec![(AT, ctl)]));
+    assert_eq!(back.state(AT), s.state(AT));
+    assert_eq!((back.formed_count(), back.tracked_count()), (1, 1));
+    // 区块真的来了，结果不变，也不再靠记忆。
+    assert_eq!(back.on_chunks_loaded(&w, &[HERE, EAST]), []);
+    assert!(!back.remembers(HERE) && !back.remembers(EAST));
+
+    let mut lost = empty();
+    assert_eq!(
+        lost.recall(&shapes, read(Some(AT.offset([1, 0, 0])))),
+        Ok(vec![])
+    );
+    assert_eq!(lost.formed_count(), 0);
+    let mut wrong = empty();
+    let long = [Shape {
+        segments: 9,
+        ..shapes[0]
+    }];
+    assert_eq!(wrong.recall(&long, read(None)), Ok(vec![]));
+    assert_eq!(wrong.tracked_count(), 0);
+}
+
+/// 可空的格子落在从没改过、所以没存的区块里：按空处理，照样接回；必需的部件缺了不行。
+#[test]
+fn an_unsaved_chunk_counts_as_empty_when_shapes_are_recalled() {
+    let (mut w, reg, _) = built();
+    let json = SPLIT.replace(
+        r#"[1,0,0],"blocks":["base:shell"]"#,
+        r#"[1,0,0],"blocks":["base:shell"],"optional":true"#,
+    );
+    let open = || {
+        let mut s = Structures::default();
+        s.add_blueprint(Blueprint::from_json(&json, &reg).unwrap());
+        s
+    };
+    w.set_block(AT.offset([1, 0, 0]), AIR);
+    let mut s = open();
+    s.on_chunks_loaded(&w, &[HERE, EAST]);
+    assert!(formed(&s));
+    let shapes: Vec<Shape> = s.shapes().collect();
+    let read = |cells: &[BlockPos]| {
+        let saved = |&p: &BlockPos| (p.chunk() == HERE).then(|| w.block(p)).flatten();
+        Ok::<_, ()>(cells.iter().map(saved).collect())
+    };
+    let mut back = open();
+    assert_eq!(back.recall(&shapes, read).unwrap().len(), 1);
+    assert_eq!(back.state(AT), s.state(AT));
 }
 
 /// 逐朝向、逐长度展开全部格，独立核对范围盒没有漏。

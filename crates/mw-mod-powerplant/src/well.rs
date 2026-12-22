@@ -7,7 +7,7 @@ use crate::device::Device;
 use mw_reactor::fission::Cell;
 use mw_structure::power_plants as bp;
 use mw_structure::Facing;
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 堆芯井里认得的方块。
@@ -36,7 +36,7 @@ impl Well {
     pub(crate) fn sync(
         &self,
         device: &mut dyn Device,
-        world: &World,
+        world: &dyn BlockAccess,
         pos: BlockPos,
         facing: Facing,
         changed: &BTreeSet<BlockPos>,
@@ -44,10 +44,11 @@ impl Well {
         for row in 0..bp::FISSION_ROWS {
             for col in 0..bp::FISSION_ROWS {
                 let at = pos.offset(facing.rotate(bp::well_cell(row, col)));
-                let cell = world
-                    .block(at)
-                    .and_then(|b| self.0.get(&b).copied())
-                    .unwrap_or(Cell::Empty);
+                // 没载入的格子保持设备里原来的样子，区块回来再读。
+                let Some(block) = world.block(at) else {
+                    continue;
+                };
+                let cell = self.0.get(&block).copied().unwrap_or(Cell::Empty);
                 device.set_cell(
                     (row * bp::FISSION_ROWS + col) as usize,
                     cell,
@@ -77,7 +78,7 @@ impl Magnets {
     pub(crate) fn sync(
         &self,
         device: &mut dyn Device,
-        world: &World,
+        world: &dyn BlockAccess,
         pos: BlockPos,
         facing: Facing,
     ) {

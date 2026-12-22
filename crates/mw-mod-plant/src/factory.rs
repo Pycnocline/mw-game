@@ -11,8 +11,8 @@ use mw_plant_line::Res;
 use mw_power::{ChargeMode, Grid, LoadReq, Power, PowerClient, MAX_TIER};
 use mw_world::{BlockPos, World, WorldEvent};
 
-use crate::hall::{HallIo, PortKind};
 use crate::site::PlantSite;
+use crate::view::{HallIo, PortKind};
 use crate::Catalog;
 
 const OWNER: &str = "plant";

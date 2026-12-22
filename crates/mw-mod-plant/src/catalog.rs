@@ -7,7 +7,7 @@ use mw_machine::Recipe;
 use mw_plant_hall::{Capability, HallType};
 use mw_world::BlockId;
 
-use crate::hall::PortKind;
+use crate::view::PortKind;
 
 /// 一种厂内设备。
 #[derive(Clone, Debug)]

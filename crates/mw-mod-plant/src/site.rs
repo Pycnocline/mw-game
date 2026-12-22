@@ -8,8 +8,9 @@ use mw_plant_line::{Stock, TICK_MS};
 use mw_world::{BlockAccess, BlockPos, WorldEvent, CHUNK_SIZE};
 
 use crate::catalog::{Catalog, Part};
-use crate::hall::{Hall, HallIo, HallView};
+use crate::hall::Hall;
 use crate::save::Saved;
+use crate::view::{HallIo, HallView};
 
 /// 每刻用于成形重检的格数预算（暂定：每游戏秒 40 万格）。
 pub const CELLS_PER_TICK: u64 = 20_000;
@@ -44,7 +45,11 @@ impl PlantSite {
             return;
         }
         let hall = self.adopt(world, pos, kind);
+        let formed = hall.formed.is_some();
         self.halls.insert(pos, hall);
+        if formed {
+            self.rank();
+        }
     }
 
     /// 处理世界事件。返回被拆掉的终端连同厂内实物。
@@ -61,7 +66,7 @@ impl PlantSite {
                         if self.catalog.part(new) != Some(Part::Terminal(hall.kind)) {
                             if let Some(hall) = self.halls.remove(&pos) {
                                 self.rooms.remove(hall.room);
-                                gone.push((pos, hall.line.dismantle()));
+                                gone.push((pos, hall.dismantle(&self.catalog)));
                             }
                         }
                     }
@@ -77,17 +82,12 @@ impl PlantSite {
                             }
                         }
                     }
-                    for hall in self.halls.values() {
-                        let room = self.rooms.get(hall.room);
-                        if matches!(room.and_then(|r| r.verdict()), Some(Verdict::Unloaded(_))) {
-                            self.rooms.mark(hall.room);
-                        }
-                    }
                 }
                 _ => {}
             }
         }
-        for hall in self.halls.values_mut().filter(|h| h.stale) {
+        self.rooms.revisit(world);
+        for hall in self.halls.values_mut().filter(|h| h.due(world)) {
             hall.survey(world, &self.catalog);
         }
         gone
@@ -100,6 +100,9 @@ impl PlantSite {
         let opened = catalog.part(new) == Some(Part::Door { open: true });
         let relevant = catalog.part(old).is_some() || catalog.part(new).is_some();
         for hall in self.halls.values_mut() {
+            if relevant && self.rooms.get(hall.room).is_some_and(|r| r.holds(pos)) {
+                hall.edits.insert(pos, catalog.part(new));
+            }
             let Some(formed) = &hall.formed else {
                 continue;
             };
@@ -156,18 +159,14 @@ impl PlantSite {
                     hall.gaps.clear();
                     hall.stale = true;
                 }
-                other => {
-                    hall.gaps = match other {
-                        Some(Verdict::Leaking(gaps)) => gaps.clone(),
-                        _ => Vec::new(),
-                    };
-                    hall.formed = None;
-                    hall.air.breach();
-                }
+                // 还没成形过，又有区块没载入：等它回来再判。
+                Some(Verdict::Unloaded(_)) => {}
+                Some(Verdict::Leaking(gaps)) => hall.breach(gaps.clone()),
+                _ => hall.breach(Vec::new()),
             }
         }
         self.rank();
-        for hall in self.halls.values_mut().filter(|h| h.stale) {
+        for hall in self.halls.values_mut().filter(|h| h.due(world)) {
             hall.survey(world, &self.catalog);
         }
     }

@@ -265,3 +265,26 @@ fn a_batch_survives_save_and_load_with_its_remainder() {
     assert_eq!(r.outputs(), [840, 420, 21]);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// 炉所在的区块流出、别的区块又流入：不暂停也不停放，到点照样出货，回来后不重复。
+#[test]
+fn a_batch_finishes_on_time_while_its_chunk_is_away() {
+    for single in [false, true] {
+        let mut s = Site::open(None);
+        s.build(single);
+        s.samples(1, 1);
+        s.gas(20_000);
+        s.run(300_000);
+        let chunk = s.world.remove_chunk(ChunkPos::new(0, 0, 0)).unwrap();
+        s.flush();
+        s.world
+            .insert_chunk(ChunkPos::new(5, 0, 0), Chunk::filled(AIR));
+        s.flush();
+        assert!(s.reading().running);
+        s.run(301_000);
+        s.world.insert_chunk(ChunkPos::new(0, 0, 0), chunk);
+        s.flush();
+        assert_eq!(s.outputs(), [420, 210, 10], "单机 {single}");
+        assert_eq!((s.hot(), s.reading().batches), (16_000, 1));
+    }
+}

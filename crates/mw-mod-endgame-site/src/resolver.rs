@@ -9,7 +9,7 @@ use mw_machine::{Factory, SiteKind, SiteSpec};
 use mw_power::ChargeMode;
 use mw_structure::resolver_blueprint::resolver_blueprints;
 use mw_structure::Formed;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, World, WorldEvent, CHUNK_SIZE};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, WorldEvent, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 本模块在电网端子里的名字。
@@ -94,7 +94,7 @@ impl ResolverSite {
     pub fn apply(
         &mut self,
         factory: &mut Factory,
-        world: &World,
+        world: &dyn BlockAccess,
         events: &[WorldEvent],
         formed: impl Fn(BlockPos) -> Option<Formed>,
     ) {
@@ -132,7 +132,7 @@ impl ResolverSite {
     fn refresh(
         &mut self,
         factory: &mut Factory,
-        world: &World,
+        world: &dyn BlockAccess,
         removed: &BTreeSet<BlockPos>,
         formed: impl Fn(BlockPos) -> Option<Formed>,
     ) {

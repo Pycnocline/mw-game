@@ -69,8 +69,10 @@ pub(crate) fn touches(interior: &Interior, pos: BlockPos) -> bool {
     interior.contains(pos) || DIRS.iter().any(|&d| interior.contains(pos.offset(d)))
 }
 
-/// `pos` 是某个缺口或与缺口相邻。
+/// `pos` 在某个缺口的同一列或水平相邻的列里。
+///
+/// 顶或底破了的那一列，缺口记在相邻的内部游程上，破的那格可能在任意高度，所以不比高度。
 pub(crate) fn near<'a>(gaps: impl IntoIterator<Item = &'a BlockPos>, pos: BlockPos) -> bool {
     gaps.into_iter()
-        .any(|&g| g == pos || DIRS.iter().any(|&d| g.offset(d) == pos))
+        .any(|g| g.x.abs_diff(pos.x) + g.z.abs_diff(pos.z) <= 1)
 }

@@ -6,11 +6,13 @@
 //! - 检测只读 [`mw_world::BlockAccess`]，哪些方块算墙、门由调用方的分类函数给出。
 //! - 内部按列保存竖直游程 [`Interior`]；洪泛按游程推进，每段都要求顶和底封住。
 //! - [`Scan`] 可分步推进，预算按查看的格数计，不看墙钟。
-//! - [`Rooms`] 跟踪多个空间，只重检被改动碰到的那一间。
+//! - [`Rooms`] 跟踪多个空间，只重检被改动碰到的那一间。成形过的空间有一部分区块不在场时，
+//!   那部分按上次的样子算，在场的照实检测；区块回来后自动核对。
 #![warn(missing_docs)]
 
 mod gaps;
 mod interior;
+mod recall;
 mod scan;
 mod shell;
 mod tracker;

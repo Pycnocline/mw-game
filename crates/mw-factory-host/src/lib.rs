@@ -53,6 +53,7 @@ mod site_store;
 mod slices;
 mod source;
 mod state;
+mod structure_shapes;
 mod switch_use;
 mod tank_window;
 mod tool_use;

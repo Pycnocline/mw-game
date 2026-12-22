@@ -7,7 +7,7 @@ use mw_content::shard_items::smelter_balance as bal;
 use mw_machine::{Factory, Machine};
 use mw_structure::industry_structures_2::liner_max_mdeg;
 use mw_structure::{Formed, PortKind};
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry};
 use std::sync::{Arc, RwLock, Weak};
 
 type Handle = Option<Weak<RwLock<Machine>>>;
@@ -53,7 +53,7 @@ impl PortBlocks {
     pub(super) fn ports_of(
         &self,
         f: &Formed,
-        world: &World,
+        world: &dyn BlockAccess,
         factory: &Factory,
         kinds: &Kinds,
     ) -> Option<Ports> {
