@@ -72,6 +72,33 @@ pub fn bushy_at(radius: i32, center: ChunkPos, p: ChunkPos, current: bool) -> bo
     radius > 0 && flat_dist_sq(center, p) < reach * reach
 }
 
+/// 装饰草的三圈范围（水平区块数）：`[i]` 以内画到第 `i + 1` 档，全 0 为不画。
+/// 必须由外到内递减，见 [`cover_rings`]。
+pub type CoverRings = [i32; 3];
+
+/// 装饰草最远一圈为 `reach` 个区块时的三圈范围，往外逐圈变稀。0 为不画。
+pub fn cover_rings(reach: i32) -> CoverRings {
+    let reach = reach.max(0);
+    [reach, (reach * 2 + 1) / 3, (reach * 4 + 5) / 9]
+}
+
+/// 第 `rank` 档（1 到 3）的草保证还在的水平距离（方块，从玩家算起）。渲染器要让草随距离缩短的话，
+/// 应当在这个距离之前缩到零：再远就可能已经不在网格里。
+pub fn cover_reach(rings: &CoverRings, rank: usize) -> i32 {
+    let ring = rings[rank.clamp(1, 3) - 1];
+    (ring - 1).max(0) * mw_world::CHUNK_SIZE
+}
+
+/// `p` 处装饰草画到第几档。`current` 是现有网格的档位，已经画着的多留一圈才减。
+pub fn cover_at(rings: &CoverRings, center: ChunkPos, p: ChunkPos, current: u8) -> u8 {
+    let d2 = flat_dist_sq(center, p);
+    let level = |margin: i32| {
+        let inside = |r: &&i32| **r > 0 && d2 < i64::from(**r + margin).pow(2);
+        rings.iter().take_while(inside).count() as u8
+    };
+    level(0).max(level(HYSTERESIS).min(current))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -93,6 +120,22 @@ mod tests {
         assert!(!bushy_at(0, C, C, true));
         assert!(bushy_at(3, C, at(2), false) && !bushy_at(3, C, at(3), false));
         assert!(bushy_at(3, C, at(3), true) && !bushy_at(3, C, at(4), true));
+    }
+
+    #[test]
+    fn cover_thins_out_ring_by_ring_and_holds_at_the_edges() {
+        let rings = cover_rings(9);
+        assert_eq!(rings, [9, 6, 4]);
+        assert_eq!(cover_rings(0), [0; 3]);
+        let fresh = |x| cover_at(&rings, C, at(x), 0);
+        assert_eq!([3, 4, 5, 6, 8, 9].map(fresh), [3, 2, 2, 1, 1, 0]);
+        // 已画着的走出一圈才减，走回来不会来回换。
+        assert_eq!(cover_at(&rings, C, at(4), 3), 3);
+        assert_eq!(cover_at(&rings, C, at(5), 3), 2);
+        assert_eq!(cover_at(&rings, C, at(9), 1), 1);
+        assert_eq!(cover_at(&[0; 3], C, C, 3), 0);
+        // 保证距离以内的草，不论玩家站在区块的哪一边，都还在网格里。
+        assert_eq!([1, 2, 3].map(|r| cover_reach(&rings, r)), [128, 80, 48]);
     }
 
     #[test]

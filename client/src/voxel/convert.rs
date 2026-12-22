@@ -34,7 +34,8 @@ fn right_axis(face: u8) -> (usize, f32) {
     }
 }
 
-/// A card keeps its own texture coordinates, in 1/32 tile steps.
+/// A card keeps its own texture coordinates, in 1/32 tile steps. The whole part
+/// of `u` survives: grass cards keep their level there, see [`card_rank`].
 fn card_vertex(v: &RawVertex) -> ChunkVertex {
     let step = |c: f32| (c * FINE_UV_STEPS).round().clamp(0., 255.) as u8;
     ChunkVertex {
@@ -48,6 +49,12 @@ fn card_vertex(v: &RawVertex) -> ChunkVertex {
         ao: v.ao.min(3),
         flags: v.flags | flags::FINE_UV,
     }
+}
+
+/// The cover level from which on a grass card is drawn, 1 to 3; 0 for cards
+/// that are always drawn (leaf clumps, tall plants).
+pub fn card_rank(v: &ChunkVertex) -> u8 {
+    v.u / FINE_UV_STEPS as u8
 }
 
 /// Builds a part from quads (four consecutive vertices each) and a triangle
@@ -140,6 +147,27 @@ mod tests {
 
     fn uvs(part: &MeshPart) -> Vec<[u8; 2]> {
         part.vertices.iter().map(|v| [v.u, v.v]).collect()
+    }
+
+    #[test]
+    fn a_card_keeps_its_rank_in_u() {
+        for rank in 0..=3u8 {
+            let raw: Vec<RawVertex> = [0.25, 31. / 32., 31. / 32., 0.25]
+                .map(|u| RawVertex {
+                    pos: [0.; 3],
+                    face: 2,
+                    texture: 7,
+                    ao: 0,
+                    sky_light: 255,
+                    block_light: 0,
+                    flags: flags::CARD,
+                    uv: [u + f32::from(rank), 0.5],
+                })
+                .to_vec();
+            let part = to_part(&raw, &[]);
+            assert!(part.vertices.iter().all(|v| card_rank(v) == rank));
+            assert_eq!((part.vertices[1].u % 32, part.vertices[0].v), (31, 16));
+        }
     }
 
     #[test]

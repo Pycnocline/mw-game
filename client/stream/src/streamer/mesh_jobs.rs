@@ -4,9 +4,9 @@ use super::budget::Budget;
 use super::jobs::{neighbours, track, SNAPSHOT_BUDGET};
 use super::*;
 use crate::convert::part;
-use crate::lod::{bushy_at, step_for};
+use crate::lod::step_for;
 use crate::snapshot::Snapshot;
-use mw_world::{estimate_sky, CoarseView, LodMesher, MeshDetail, SharedChunk};
+use mw_world::{estimate_sky, CoarseView, LodMesher, SharedChunk};
 
 impl ChunkStreamer {
     /// 运行中改视距和细节距离：水平半径和粗网格环一起换，下一次 `update` 起生效，
@@ -34,7 +34,7 @@ impl ChunkStreamer {
             return;
         }
         self.tiered_at = self.center;
-        self.retier_leaves();
+        self.retier_finishes();
         if self.cfg.lod.is_empty() {
             return;
         }
@@ -52,41 +52,6 @@ impl ChunkStreamer {
             .collect();
         self.wanting_mesh.extend(stale);
         self.wanting_mesh.extend(fine_next_to);
-    }
-
-    /// 蓬松树叶的范围跟着玩家走。只重建真有树叶或立体花瓣、且画法要变的区块。
-    fn retier_leaves(&mut self) {
-        let changed: Vec<ChunkPos> = self
-            .mesh_step
-            .keys()
-            .filter(|p| {
-                let now = self.bushy.contains(p);
-                bushy_at(self.bushy_radius, self.center, **p, now) != now
-                    && self.has_near_details(**p)
-            })
-            .copied()
-            .collect();
-        self.wanting_mesh.extend(changed);
-    }
-
-    fn has_near_details(&self, pos: ChunkPos) -> bool {
-        self.world.chunk(pos).is_some_and(|c| {
-            let bushy = |id| self.registry.def(id).is_some_and(|d| d.finish.near_only());
-            c.palette().iter().any(|&id| bushy(id))
-        })
-    }
-
-    /// 蓬松树叶当前的范围（区块）。
-    pub fn bushy_radius(&self) -> i32 {
-        self.bushy_radius
-    }
-
-    /// 蓬松树叶画到水平多少个区块以内，0 为不画（默认）；下一次 `update` 起生效。
-    pub fn set_bushy(&mut self, radius: i32) {
-        if self.bushy_radius != radius {
-            self.bushy_radius = radius;
-            self.tiered_at = ChunkPos::new(i32::MIN, 0, 0);
-        }
     }
 
     /// 邻接的区块里，当前以粗网格显示的那些。
@@ -211,20 +176,7 @@ impl ChunkStreamer {
                 self.mesh_step.get(&pos).copied().unwrap_or(1),
             );
             self.mesh_step.insert(pos, step);
-            let detail = MeshDetail {
-                bushy_leaves: step == 1
-                    && bushy_at(
-                        self.bushy_radius,
-                        self.center,
-                        pos,
-                        self.bushy.contains(&pos),
-                    ),
-            };
-            if detail.bushy_leaves {
-                self.bushy.insert(pos);
-            } else {
-                self.bushy.remove(&pos);
-            }
+            let detail = self.finishes.settle(self.center, pos, step);
             let (mesher, registry, slots, tx, ns) = (
                 if step > 1 {
                     Arc::new(LodMesher::new(step)) as Arc<dyn ChunkMesher + Send + Sync>

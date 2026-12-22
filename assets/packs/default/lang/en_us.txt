@@ -392,6 +392,7 @@ settings.field.vsync = V-Sync
 settings.field.shaders = Shaders
 settings.field.block_pack = Resource Pack (Next World)
 settings.field.bushy_leaves = Bushy Leaves
+settings.field.ground_cover = Ground Cover
 settings.field.glow = Glow & Auto Exposure (High)
 settings.field.render_scale = Render Scale (lower = faster)
 settings.field.upscale = Upscaling (sharper)
@@ -427,6 +428,9 @@ settings.val.ui_system = Follow System
 settings.val.ui_light = Light
 settings.val.ui_dark = Dark
 settings.val.shaders_high = High
+settings.val.cover_sparse = Sparse
+settings.val.cover_standard = Standard
+settings.val.cover_lush = Lush
 settings.val.upscale_general = General
 settings.val.upscale_xess = XeSS-SR
 

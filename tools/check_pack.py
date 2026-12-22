@@ -13,9 +13,20 @@ from check_templates import LIMITS, check_tilt, expand
 MODELS = {"faces", "connector", "cross"}
 FACE_KEYS = {"all", "side", "up", "down", "north", "south", "east", "west", "front"}
 TINTS = {"grass", "foliage", "water"}
+# Sheets drawn over 2x2 blocks (leaf clumps, ground cover, two-block plants) and the model each needs.
+SHEETS = {"bushy": "faces", "cover": "faces", "tall": "cross"}
 RENDER = {"opaque", "cutout", "translucent"}
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+TWO_WIDE = re.compile(r"_(clump|sward)$")  # how a layer without blocks.json names its 2x2-block sheets
 KEY = re.compile(r"^[a-z0-9_]+(:[a-z0-9_]+)?$")
+
+
+def sheets_of(spec):
+    """The 2x2-block sheets of a block by field; `high` is the one inside `cover`."""
+    drawn = {field: spec[field] for field in SHEETS if field in spec}
+    if isinstance(spec.get("cover"), dict) and "high" in spec["cover"]:
+        drawn["high"] = spec["cover"]["high"]
+    return drawn
 
 
 def load(path, errors):
@@ -77,11 +88,16 @@ def check_block(pack, key, spec, tile, errors, templates=None):
             errors.append(f"{key}: block/{name} is {size}, width must be {tile} and height a multiple")
     if not isinstance(spec.get("joins_slope", False), bool):
         errors.append(f"{key}: joins_slope must be true or false")
-    if "bushy" in spec:  # leaf clump: one texture over 2x2 blocks
-        clump = spec["bushy"] if isinstance(spec["bushy"], dict) else {}
-        size = tex_size(pack, "block", clump["texture"]) if "texture" in clump else None
-        if model != "faces" or size != (tile * 2, tile * 2) or clump.get("tint", "foliage") not in TINTS:
-            errors.append(f"{key}: bushy needs a texture of {tile * 2} px square and an optional known tint")
+    for field, sheet in sheets_of(spec).items():  # one texture over 2x2 blocks
+        wants = SHEETS.get(field, "faces")
+        sheet = sheet if isinstance(sheet, dict) else {}
+        size = tex_size(pack, "block", sheet["texture"]) if "texture" in sheet else None
+        if model != wants or size != (tile * 2, tile * 2) or sheet.get("tint", "foliage") not in TINTS:
+            errors.append(f"{key}: {field} needs a {wants} model, a texture of {tile * 2} px square and an optional known tint")
+        if field == "tall" and not 0 < sheet.get("height", 2) <= 2:
+            errors.append(f"{key}: tall height must be above 0 and at most 2")
+        if field == "cover" and not 0 < sheet.get("amount", 0) <= 1:
+            errors.append(f"{key}: cover amount must be above 0 and at most 1")
     if "petals" in spec:  # blossom: one of 4x4 cells of a clump-sized sheet
         p = spec["petals"] if isinstance(spec["petals"], dict) else {}
         size = tex_size(pack, "block", p["texture"]) if "texture" in p else None
@@ -185,12 +201,12 @@ def check_pack(pack):
         check_tags(pack, errors)
     if (pack / "models" / "icons.json").is_file():
         check_icons(pack, errors, tile)
-    clumps = {b[k].get("texture") for b in ((data or {}).get("blocks") or {}).values() for k in ("bushy", "petals") if isinstance(b.get(k), dict)}
+    clumps = {sheet.get("texture") for b in ((data or {}).get("blocks") or {}).values() for sheet in [*sheets_of(b).values(), b.get("petals")] if isinstance(sheet, dict)}
     for sub in sorted((pack / "textures").glob("*/*.png")) if (pack / "textures").is_dir() else []:
         with Image.open(sub) as im:
             if im.mode != "RGBA" and im.mode != "P":
                 errors.append(f"{sub.name}: PNG must be RGBA")
-            clump = sub.stem.removesuffix("_m").endswith("_clump") if layer else sub.stem.removesuffix("_m") in clumps
+            clump = bool(TWO_WIDE.search(sub.stem.removesuffix("_m"))) if layer else sub.stem.removesuffix("_m") in clumps
             if im.size[0] != (2 * tile if clump else tile) and sub.parent.name in ("block", "item"):
                 errors.append(f"{sub.name}: width {im.size[0]} != tile_size {tile}")
     for anim in (pack / "textures" / "block").glob("*.anim.json"):

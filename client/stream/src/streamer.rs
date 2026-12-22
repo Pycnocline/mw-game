@@ -58,10 +58,8 @@ pub struct ChunkStreamer {
     latest: HashMap<ChunkPos, u64>,
     /// 每个区块现有（或在途）网格的合并步长，1 为细网格。
     mesh_step: HashMap<ChunkPos, i32>,
-    /// 蓬松树叶画到水平多少个区块以内，0 为不画。
-    bushy_radius: i32,
-    /// 现有（或在途）网格画了蓬松树叶的区块。
-    bushy: HashSet<ChunkPos>,
+    /// 只影响画面的附加画法（蓬松树叶、装饰草）的范围与各区块现状。
+    finishes: finishes::Finishes,
     meshing: usize,
     lighting: HashMap<ChunkPos, u64>,
     light_busy: HashMap<ChunkPos, u32>,
@@ -117,8 +115,7 @@ impl ChunkStreamer {
             light_resume: 0,
             latest: HashMap::new(),
             mesh_step: HashMap::new(),
-            bushy_radius: 0,
-            bushy: HashSet::new(),
+            finishes: finishes::Finishes::default(),
             meshing: 0,
             lighting: HashMap::new(),
             light_busy: HashMap::new(),
@@ -267,7 +264,7 @@ impl ChunkStreamer {
             }
             self.latest.remove(&pos);
             self.mesh_step.remove(&pos);
-            self.bushy.remove(&pos);
+            self.finishes.forget(pos);
             self.wanting_mesh.remove(&pos);
             self.interactive_dirty.remove(&pos);
             self.waiting_light.remove(&pos);
@@ -280,6 +277,7 @@ impl ChunkStreamer {
 }
 
 mod budget;
+mod finishes;
 mod jobs;
 mod light_jobs;
 mod mesh_jobs;

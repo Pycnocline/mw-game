@@ -30,10 +30,12 @@ impl Play {
             s.detail_distance as i32,
         );
         let bushy = bushy_radius(s);
+        let cover = cover_range(s.shown_cover());
         let wanted_device = s.output_device.clone();
         self.present = self.gpu.set_vsync(vsync);
         self.game.set_view_distance(radius, detail);
         self.game.set_bushy_leaves(bushy);
+        self.game.set_ground_cover(cover);
         view::fit_fog(&mut self.gpu, radius);
         self.overlay.sfx.apply_settings(s);
         crate::storage::sync_locale(&s.locale);
@@ -74,6 +76,22 @@ fn bushy_radius(settings: &mw_ui::Settings) -> i32 {
     } else {
         0
     }
+}
+
+/// 各档装饰草的三圈范围（区块）。稀疏档不画到最密一档。
+fn cover_range(level: mw_ui::settings::GroundCover) -> mw_stream::CoverRings {
+    use mw_ui::settings::GroundCover::*;
+    match level {
+        Off => [0; 3],
+        Sparse => [5, 3, 0],
+        Standard => mw_stream::cover_rings(9),
+        Lush => mw_stream::cover_rings(14),
+    }
+}
+
+/// 截图与测速工具用的装饰草范围：环境变量 `MW_COVER` 写档位名，缺省为标准。
+pub(crate) fn cover_from_env() -> mw_stream::CoverRings {
+    cover_range(std::env::var("MW_COVER").unwrap_or_default().into())
 }
 
 /// 解析设置中的请求值。实际模拟线程数在读到存档配置后由宿主确定。

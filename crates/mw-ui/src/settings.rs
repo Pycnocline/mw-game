@@ -4,6 +4,7 @@ mod appearance;
 pub mod audio;
 mod block_pack;
 mod control;
+mod cover;
 mod fields;
 mod shaders;
 mod text;
@@ -11,6 +12,7 @@ mod upscale;
 
 pub use appearance::{Appearance, UiBrightness, UiStyle};
 pub use block_pack::BlockPack;
+pub use cover::GroundCover;
 pub use fields::{Field, FIELDS, FPS_CAPS};
 pub use shaders::ShaderTier;
 pub use upscale::{UpscaleMethod, UpscaleSettings};
@@ -63,6 +65,8 @@ pub struct Settings {
     pub block_pack: BlockPack,
     /// 近处的树叶画成伸出方块的叶簇。
     pub bushy_leaves: bool,
+    /// 地面装饰草的疏密，实际画多少见 [`Settings::shown_cover`]。
+    pub ground_cover: GroundCover,
     /// 光晕与自动曝光，只在高档光影下起作用。真机耗时量过之前默认关。
     pub glow: bool,
     /// 渲染比例与超分。
@@ -123,6 +127,7 @@ impl Default for Settings {
             shaders: ShaderTier::default(),
             block_pack: BlockPack::default(),
             bushy_leaves: true,
+            ground_cover: GroundCover::default(),
             glow: false,
             upscale: UpscaleSettings::default(),
             appearance: Appearance::default(),

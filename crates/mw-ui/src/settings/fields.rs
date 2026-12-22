@@ -37,6 +37,8 @@ pub enum Field {
     BlockPack,
     /// 蓬松树叶。
     BushyLeaves,
+    /// 装饰草疏密。
+    GroundCover,
     /// 高档光影的光晕与自动曝光。
     Glow,
     /// 渲染比例。
@@ -89,7 +91,7 @@ pub enum Field {
 pub const FPS_CAPS: [u32; 9] = [30, 60, 90, 120, 144, 165, 240, 360, 0];
 
 /// 设置字段与界面标签键（语言包里的 `settings.field.*`）。
-pub const FIELDS: [(Field, &str); 41] = [
+pub const FIELDS: [(Field, &str); 42] = [
     (Field::RenderDistance, "settings.field.render_distance"),
     (Field::DetailDistance, "settings.field.detail_distance"),
     (Field::Fov, "settings.field.fov"),
@@ -107,6 +109,7 @@ pub const FIELDS: [(Field, &str); 41] = [
     (Field::Shaders, "settings.field.shaders"),
     (Field::BlockPack, "settings.field.block_pack"),
     (Field::BushyLeaves, "settings.field.bushy_leaves"),
+    (Field::GroundCover, "settings.field.ground_cover"),
     (Field::Glow, "settings.field.glow"),
     (Field::RenderScale, "settings.field.render_scale"),
     (Field::Upscale, "settings.field.upscale"),

@@ -187,6 +187,17 @@ def polish(img):
     return rgb
 
 
+def lifted(img):
+    """Default art drawn at the pack's size, as bright as the surfaces that `tones` paints; the shapes stay."""
+    out = img.convert("RGBA")
+    px = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            if px[x, y][3]:
+                px[x, y] = (*(round(v) for v in _lift(px[x, y])), px[x, y][3])
+    return out
+
+
 def panel(size, t):
     """One plain piece with a lit upper and a shaded lower edge."""
     return _tile(size, lambda x, y: t[4] if x < 1 or y < 1 else t[1] if x >= 31 or y >= 31 else t[2])

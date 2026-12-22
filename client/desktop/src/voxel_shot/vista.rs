@@ -72,6 +72,7 @@ pub fn run(path: &Path, world: &Path, compat: bool, tier: Tier) -> Result<(), St
     problems.iter().for_each(|p| eprintln!("{p}"));
     let mut game = VoxelGame::open_with(&models, Some(world.to_path_buf()), 1, cfg)?;
     game.set_bushy_leaves(crate::voxel_app::BUSHY_CHUNKS);
+    game.set_ground_cover(crate::voxel_app::cover_from_env());
     // 只读：不让截图把推进过的时刻写回存档。
     game.set_manual_autosave(true);
     game.set_time_frozen(true);

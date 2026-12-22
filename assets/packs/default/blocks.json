@@ -1149,6 +1149,13 @@
       }
     },
     "base:biome_surface_birch": {
+      "cover": {
+        "amount": 0.7,
+        "high": {
+          "texture": "tall_fresh_sward"
+        },
+        "texture": "fresh_sward"
+      },
       "faces": {
         "down": "dirt",
         "side": "biome_surface_birch_side",
@@ -1158,6 +1165,13 @@
       "model": "faces"
     },
     "base:biome_surface_blossom": {
+      "cover": {
+        "amount": 0.85,
+        "high": {
+          "texture": "tall_fresh_sward"
+        },
+        "texture": "fresh_sward"
+      },
       "faces": {
         "down": "dirt",
         "side": "biome_surface_blossom_side",
@@ -1167,6 +1181,13 @@
       "model": "faces"
     },
     "base:biome_surface_boreal": {
+      "cover": {
+        "amount": 0.35,
+        "high": {
+          "texture": "tall_deep_sward"
+        },
+        "texture": "deep_sward"
+      },
       "faces": {
         "down": "dirt",
         "side": "dirt",
@@ -1176,6 +1197,13 @@
       "model": "faces"
     },
     "base:biome_surface_dry_steppe": {
+      "cover": {
+        "amount": 0.5,
+        "high": {
+          "texture": "tall_straw_sward"
+        },
+        "texture": "straw_sward"
+      },
       "faces": {
         "down": "dirt",
         "side": "dirt",
@@ -1185,6 +1213,13 @@
       "model": "faces"
     },
     "base:biome_surface_golden": {
+      "cover": {
+        "amount": 0.7,
+        "high": {
+          "texture": "tall_straw_sward"
+        },
+        "texture": "straw_sward"
+      },
       "faces": {
         "down": "dirt",
         "side": "biome_surface_golden_side",
@@ -1203,6 +1238,13 @@
       "model": "faces"
     },
     "base:biome_surface_grove": {
+      "cover": {
+        "amount": 0.75,
+        "high": {
+          "texture": "tall_fresh_sward"
+        },
+        "texture": "fresh_sward"
+      },
       "faces": {
         "down": "dirt",
         "side": "biome_surface_grove_side",
@@ -1212,6 +1254,13 @@
       "model": "faces"
     },
     "base:biome_surface_highland": {
+      "cover": {
+        "amount": 0.65,
+        "high": {
+          "texture": "tall_deep_sward"
+        },
+        "texture": "deep_sward"
+      },
       "faces": {
         "down": "dirt",
         "side": "dirt",
@@ -1221,6 +1270,13 @@
       "model": "faces"
     },
     "base:biome_surface_lavender": {
+      "cover": {
+        "amount": 0.8,
+        "high": {
+          "texture": "tall_deep_sward"
+        },
+        "texture": "deep_sward"
+      },
       "faces": {
         "down": "dirt",
         "side": "biome_surface_lavender_side",
@@ -1230,6 +1286,10 @@
       "model": "faces"
     },
     "base:biome_surface_rain": {
+      "cover": {
+        "amount": 0.85,
+        "texture": "lush_sward"
+      },
       "faces": {
         "down": "dirt",
         "side": "biome_surface_rain_side",
@@ -1239,6 +1299,13 @@
       "model": "faces"
     },
     "base:biome_surface_redwood": {
+      "cover": {
+        "amount": 0.6,
+        "high": {
+          "texture": "tall_deep_sward"
+        },
+        "texture": "deep_sward"
+      },
       "faces": {
         "down": "dirt",
         "side": "biome_surface_redwood_side",
@@ -1248,6 +1315,13 @@
       "model": "faces"
     },
     "base:biome_surface_riverbank": {
+      "cover": {
+        "amount": 0.4,
+        "high": {
+          "texture": "tall_straw_sward"
+        },
+        "texture": "straw_sward"
+      },
       "faces": {
         "down": "dirt",
         "side": "dirt",
@@ -1266,6 +1340,10 @@
       "model": "faces"
     },
     "base:biome_surface_wetland": {
+      "cover": {
+        "amount": 0.7,
+        "texture": "lush_sward"
+      },
       "faces": {
         "down": "dirt",
         "side": "dirt",
@@ -10915,6 +10993,11 @@
       "model": "faces"
     },
     "base:grass": {
+      "cover": {
+        "amount": 0.85,
+        "texture": "meadow_sward",
+        "tint": "grass"
+      },
       "faces": {
         "down": "dirt",
         "side": {
@@ -12794,6 +12877,10 @@
       "model": "cross",
       "render": "cutout",
       "sway": true,
+      "tall": {
+        "height": 1.3,
+        "texture": "lavender_sward"
+      },
       "texture": "lavender"
     },
     "base:leaf_burner": {
@@ -20282,6 +20369,11 @@
       "model": "cross",
       "render": "cutout",
       "sway": true,
+      "tall": {
+        "suits_ground": true,
+        "texture": "tall_sward",
+        "tint": "grass"
+      },
       "texture": "tall_grass"
     },
     "base:tank": {

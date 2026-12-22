@@ -2,6 +2,7 @@
 
 use crate::block::{BlockDef, BlockId, BlockRegistry};
 use crate::coords::BlockPos;
+use crate::cover::mesh_tall;
 use crate::face::Sampler;
 use crate::mesh::{ChunkMesh, Vertex, FLAG_EMISSIVE, FLAG_WAVING};
 use crate::state::Shape;
@@ -32,6 +33,13 @@ pub(crate) fn mesh_cross(
     } else {
         &mut out.opaque
     };
+    if def
+        .finish
+        .tall
+        .is_some_and(|t| mesh_tall(s, pos, local, t, mesh))
+    {
+        return;
+    }
     let mut flags = 0;
     if def.waving {
         flags |= FLAG_WAVING;

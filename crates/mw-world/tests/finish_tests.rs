@@ -50,7 +50,10 @@ fn at(w: &mut World, p: [i32; 3], id: BlockId) {
 }
 
 fn mesh(w: &World, r: &Registry, bushy_leaves: bool) -> MeshData {
-    let detail = MeshDetail { bushy_leaves };
+    let detail = MeshDetail {
+        bushy_leaves,
+        cover: 0,
+    };
     GreedyMesher
         .mesh_detail(w, r, ChunkPos::new(0, 0, 0), detail)
         .opaque

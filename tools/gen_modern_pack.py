@@ -34,6 +34,8 @@ def block_tile(name, source, art):
         return art  # already drawn at this size from shapes
     if name.endswith("_clump"):
         return clump(SIZE, modern.tones(source(name[:-6]), name[:-6])[:4], 0.05, 3.1, 2.4, 90, 811)
+    if name.endswith("_sward"):  # drawn at this size too, only as dark as the default ground
+        return modern.lifted(art)
     if name == "grass_side_overlay":
         return modern.fringe(SIZE, modern.tones(source("grass_top"), "grass_top"))
     if re.fullmatch(r"biome_surface_[a-z_]+_side", name):
@@ -48,7 +50,7 @@ def block_tile(name, source, art):
 
 def painted(name):
     """Whether this pack paints the tile itself instead of polishing the default drawing."""
-    return bool(name.endswith("_clump") or name == "grass_side_overlay" or re.fullmatch(r"biome_surface_[a-z_]+_side|ore_(?!root)[a-z]+", name)
+    return bool(name.endswith(("_clump", "_sward")) or name == "grass_side_overlay" or re.fullmatch(r"biome_surface_[a-z_]+_side|ore_(?!root)[a-z]+", name)
                 or modern.painter(name))
 
 

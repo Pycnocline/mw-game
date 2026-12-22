@@ -1,0 +1,138 @@
+"""Grass cards: ground cover and two-block plants, drawn for squares of 2x2 blocks.
+
+Like the leaf clumps, a card texture is twice the tile size, so one texel is as
+large in the world as on the ground below. A cover sheet holds two strips, each
+two blocks wide and one block tall, that the mesher cuts pieces from; a tall
+sheet is one plant two blocks high. Blades darken towards the root and end in a
+light tip, which reads as depth once many cards overlap. Everything is a cutout:
+pixels are fully opaque or fully transparent.
+"""
+import math
+
+from PIL import Image
+
+from pack_biomes import GRASS
+from pack_palette import RAMPS, h, muted, ramp
+
+SPAN = 32  # design units across a sheet, two blocks of 16
+# Ground family: ramp from root to tip, shared with the ground tile where one ramp fits. `meadow` is gray, the client tints it.
+COVER = {
+    "meadow": ramp("#6e6e6e", "#8c8c8c", "#aaaaaa", "#cacaca", "#ececec"),
+    "fresh": GRASS["blossom"],
+    "deep": muted(ramp("#304a2e", "#406038", "#547842", "#6c9050", "#8cac66"), 0.8),
+    "lush": GRASS["rain"],
+    "straw": ramp("#77602e", "#94793a", "#b0944a", "#ccb062", "#e4ce86"),
+}
+# Which family covers a ground block, and how much of it (0 to 1).
+GROUNDS = {
+    "grass": ("meadow", 0.85), "biome_surface_blossom": ("fresh", 0.85), "biome_surface_birch": ("fresh", 0.7),
+    "biome_surface_grove": ("fresh", 0.75), "biome_surface_lavender": ("deep", 0.8),
+    "biome_surface_highland": ("deep", 0.65), "biome_surface_redwood": ("deep", 0.6),
+    "biome_surface_boreal": ("deep", 0.35), "biome_surface_rain": ("lush", 0.85),
+    "biome_surface_wetland": ("lush", 0.7), "biome_surface_golden": ("straw", 0.7),
+    "biome_surface_dry_steppe": ("straw", 0.5), "biome_surface_riverbank": ("straw", 0.4),
+}
+# Families with their own two-block grass; the others show the plant's own sheet.
+HIGH = ("fresh", "deep", "straw")
+# Plants that stand two blocks high: sheet name and tint.
+TALL = {"tall_grass": ("tall_sward", "grass"), "lavender": ("lavender_sward", None)}
+
+
+def _blade(img, x, base, tall, lean, wide, colors, unit, shade=0.0):
+    """One blade in design units: a stepped column one or two texels wide with a light tip.
+
+    `shade` moves the whole blade up or down the ramp, so neighbors stay apart."""
+    px, rows = img.size[0], max(2, round(tall / unit))
+    foot = round(base / unit)
+    tip = max(1, rows // 7)
+    for i in range(rows):
+        t = i / rows
+        y = foot - 1 - i
+        across = max(1, round(wide * (1.0 if t < 0.6 else 0.5) / unit))
+        left = round((x + lean * t * t - wide / 2) / unit)
+        tone = 0.25 + t * 2.9 + shade + (0.9 if i >= rows - tip else 0)
+        for col in range(left, left + across):
+            if 0 <= col < px and 0 <= y < px:
+                img.putpixel((col, y), colors[max(0, min(4, int(tone)))])
+
+
+def _strip(img, base, top, colors, seed, unit):
+    """A strip of tufts standing on `base`, none higher than `top` units."""
+    room, count = base - top, 38
+    blades = []
+    for i in range(count):
+        x = 2 + (i + 0.6 * h(i, 0, seed)) * (SPAN - 4) / count
+        # Tufts: a slow wave over the strip makes groups of high and low blades.
+        wave = 0.5 + 0.5 * math.sin(x * 0.62 + seed) * math.sin(x * 0.27 + seed * 1.7)
+        tall = room * (0.22 + 0.36 * wave + 0.42 * h(i, 1, seed) ** 2)
+        blades.append((tall, x, (h(i, 2, seed) - 0.5) * 3.6, 2 if h(i, 3, seed) > 0.45 else 1, h(i, 4, seed) - 0.5))
+    for tall, x, lean, wide, shade in sorted(blades, reverse=True):  # low ones in front
+        _blade(img, x, base, min(tall, room), lean, wide, colors, unit, shade)
+
+
+def cover_sheet(size, colors, seed):
+    img = Image.new("RGBA", (size * 2, size * 2), (0, 0, 0, 0))
+    unit = SPAN / img.size[0]
+    _strip(img, 16, 1.5, colors, seed, unit)
+    _strip(img, 32, 17.5, colors, seed + 31, unit)
+    return img
+
+
+def tall_grass(size, colors):
+    """A full tuft two blocks high; the lowest blades fan out at the sides."""
+    img = Image.new("RGBA", (size * 2, size * 2), (0, 0, 0, 0))
+    unit = SPAN / img.size[0]
+    blades = []
+    for i in range(44):
+        side = (i + 0.5) / 44 * 2 - 1 + (h(i, 0, 911) - 0.5) * 0.1
+        tall = 30 * (0.42 + 0.58 * h(i, 1, 911)) * (1 - 0.35 * abs(side) ** 1.5)
+        wide = 2 if h(i, 3, 911) > 0.35 else 1
+        blades.append((tall, 16 + side * 10, side * 3.4 + (h(i, 2, 911) - 0.5) * 2.4, wide, h(i, 4, 911) - 0.5))
+    for tall, x, lean, wide, shade in sorted(blades, reverse=True):
+        _blade(img, x, SPAN, tall, lean, wide, colors, unit, shade)
+    return img
+
+
+def lavender(size):
+    """Violet spikes above a low green tuft."""
+    img = Image.new("RGBA", (size * 2, size * 2), (0, 0, 0, 0))
+    unit, violet, green = SPAN / img.size[0], RAMPS["violet"], COVER["deep"]
+    for i in range(9):
+        x = 5 + i * 2.75 + (h(i, 0, 927) - 0.5) * 2
+        top, lean = 2 + h(i, 1, 927) * 10, (h(i, 2, 927) - 0.5) * 3
+        _blade(img, x, SPAN, SPAN - top - 3, lean, 1.0, green, unit)
+        length = 9 + h(i, 3, 927) * 3
+        for j in range(int(length / unit)):
+            t = j * unit / length  # 0 at the tip
+            y = int(top / unit) + j
+            half = 0.6 + 1.5 * math.sin(min(1, t * 1.25 + 0.12) * math.pi) * (1 if (j * unit) % 3 < 2 else 0.55)
+            cx = x + lean * ((SPAN - top - j * unit) / (SPAN - top)) ** 2
+            for col in range(math.floor((cx - half) / unit + 0.5), math.floor((cx + half) / unit + 0.5)):
+                if 0 <= col < img.size[0] and y < img.size[1]:
+                    v = 4 - t * 2.6 + (h(col, y, 929) - 0.5) * 1.4 - (0.5 if (col + 0.5) * unit > cx else 0)
+                    img.putpixel((col, y), violet[max(1, min(4, round(v)))])
+    for i in range(22):
+        x = 4 + i * 1.12
+        _blade(img, x, SPAN, 5 + 8 * h(i, 5, 927), (h(i, 6, 927) - 0.5) * 3, 1 + (i % 2), green, unit, h(i, 7, 927) - 0.5)
+    return img
+
+
+def grass_card_tiles(size):
+    out = {f"{name}_sward": cover_sheet(size, colors, 901 + i * 5) for i, (name, colors) in enumerate(COVER.items())}
+    out[TALL["tall_grass"][0]] = tall_grass(size, COVER["meadow"])
+    out |= {f"tall_{name}_sward": tall_grass(size, COVER[name]) for name in HIGH}
+    out[TALL["lavender"][0]] = lavender(size)
+    return out
+
+
+def add_cover(blocks):
+    """Gives grassy grounds their cover sheet and the high plants their tall one."""
+    for name, (family, amount) in GROUNDS.items():
+        look = {"texture": family + "_sward", "amount": amount}
+        if family == "meadow":
+            look["tint"] = "grass"
+        if family in HIGH:
+            look["high"] = {"texture": f"tall_{family}_sward"}
+        blocks[name]["cover"] = look
+    for name, (sheet, tint) in TALL.items():
+        blocks[name]["tall"] = {"texture": sheet, **({"tint": tint, "suits_ground": True} if tint else {"height": 1.3})}

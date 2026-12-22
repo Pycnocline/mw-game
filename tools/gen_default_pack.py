@@ -23,6 +23,7 @@ from pack_fallback import fallback_icons
 from pack_fittings import fitting_tiles
 from pack_foliage import foliage_tiles
 from pack_petals import petal_tiles
+from pack_grass import grass_card_tiles
 from pack_food import food_icons
 from pack_fluids import lava_frames
 from pack_extra import extra_tiles, tube_tiles
@@ -111,7 +112,7 @@ def generate(out, size=16, repaint=None):
         **small_tiles(size),
         **rack_tiles(size),
     }
-    tubes, foliage = tube_tiles(size), {**foliage_tiles(size), **petal_tiles(size)}
+    tubes, foliage = tube_tiles(size), {**foliage_tiles(size), **petal_tiles(size), **grass_card_tiles(size)}
     if repaint:
         legacy = {n: upscale(i, size // i.width) for n, i in legacy.items()}
         legacy, machines, tubes, foliage = ({n: repaint(n, i) for n, i in group.items()} for group in (legacy, machines, tubes, foliage))
@@ -119,7 +120,7 @@ def generate(out, size=16, repaint=None):
         save(upscale(img, size // img.width), out / "textures" / "block" / (name + ".png"))
     for name, img in {**machines, **tubes}.items():
         save(img, out / "textures" / "block" / (name + ".png"))
-    for name, img in foliage.items():  # two tiles wide, see pack_foliage and pack_petals
+    for name, img in foliage.items():  # two tiles wide, see pack_foliage, pack_petals and pack_grass
         save(img, out / "textures" / "block" / (name + ".png"))
     save(water_frames(size=size), out / "textures" / "block" / "water.png")
     save(lava_frames(size=size), out / "textures" / "block" / "lava.png")

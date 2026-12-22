@@ -4,14 +4,11 @@
 //! block-texture ids; the renderer maps them to resident slots like any other
 //! logical id. Reading files and registering the shapes are done by callers.
 use crate::voxel::parts_spec::{BoxSpec, PartSpec, Templates};
-use crate::voxel::resource::{parse_blocks, Render};
+use crate::voxel::resource::Render;
 use mw_world::{rotate_arm, Aabb, Arms, BlockFinish, Face, PartBox, PartsShape, Tilt};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::Arc;
-
-/// Texture names with this prefix mean "the leaf clump of the named block".
-pub const BUSHY_PREFIX: &str = "bushy:";
 
 /// First logical texture id handed out to model textures.
 pub const TEXTURE_BASE: u32 = 0x0100_0000;
@@ -33,7 +30,7 @@ pub struct Models {
 }
 
 impl Models {
-    fn intern(&mut self, name: &str) -> u32 {
+    pub(super) fn intern(&mut self, name: &str) -> u32 {
         if let Some(&id) = self.index.get(name) {
             return id;
         }
@@ -155,29 +152,6 @@ impl Models {
             };
             let id = self.intern(texture);
             self.icons.insert(key.to_string(), id);
-        }
-        Ok(())
-    }
-
-    /// Reads the extra drawing of plain blocks. A leaf clump's texture name points
-    /// back at its block, so the tile builder can apply the block's own tint.
-    pub fn add_finishes(&mut self, blocks_json: &str) -> Result<(), String> {
-        for (name, look) in parse_blocks(blocks_json)? {
-            if look.render != Render::Opaque {
-                self.see_through.push((name.clone(), look.render));
-            }
-            let bushy = look
-                .bushy
-                .map(|_| self.intern(&format!("{BUSHY_PREFIX}{name}")));
-            let petals = look.petals.map(|p| p.petals(self.intern(&p.texture)));
-            let finish = BlockFinish {
-                joins_slope: look.joins_slope,
-                bushy,
-                petals,
-            };
-            if finish != BlockFinish::default() {
-                self.finishes.push((name, finish));
-            }
         }
         Ok(())
     }

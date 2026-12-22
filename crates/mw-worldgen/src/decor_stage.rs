@@ -8,6 +8,7 @@ use crate::climate::Biome;
 use crate::decor::Flora;
 use crate::generator::{GenCtx, Stage};
 use crate::hash::{below, hash2};
+use crate::lattice::Layer;
 use crate::palette::BlockId;
 use crate::terrain::SEA_LEVEL;
 
@@ -17,7 +18,7 @@ fn table(biome: Biome) -> &'static [(Flora, u64)] {
     match biome {
         Biome::Meadow => &[
             (GrassTuft, 150),
-            (TallGrass, 70),
+            (TallGrass, 110),
             (BloomGold, 14),
             (BloomBlue, 12),
             (BloomWhite, 12),
@@ -25,7 +26,7 @@ fn table(biome: Biome) -> &'static [(Flora, u64)] {
         Biome::Highland => &[
             (Fern, 60),
             (GrassTuft, 40),
-            (TallGrass, 30),
+            (TallGrass, 50),
             (ShroomBrown, 10),
             (ShroomRed, 6),
             (BloomViolet, 8),
@@ -42,7 +43,7 @@ fn table(biome: Biome) -> &'static [(Flora, u64)] {
         Biome::Scrub => &[(DryTuft, 60), (DryBush, 40), (ThornShrub, 25), (Shrub, 20)],
         Biome::Riverbank => &[
             (GrassTuft, 70),
-            (TallGrass, 40),
+            (TallGrass, 70),
             (Cattail, 14),
             (BloomBlue, 14),
             (Shrub, 8),
@@ -50,10 +51,10 @@ fn table(biome: Biome) -> &'static [(Flora, u64)] {
         Biome::SnowRidge => &[(SnowTuft, 25), (IceBloom, 6)],
         Biome::GravelFlat => &[(DryTuft, 25), (Shrub, 14), (BloomWhite, 4)],
         Biome::RedSand => &[(DryTuft, 14), (DryBush, 10)],
-        Biome::LavenderHills => &[(Lavender, 420), (TallGrass, 120), (GrassTuft, 120)],
+        Biome::LavenderHills => &[(Lavender, 420), (TallGrass, 60), (GrassTuft, 120)],
         Biome::FlowerPlain => &[
             (GrassTuft, 160),
-            (TallGrass, 60),
+            (TallGrass, 35),
             (BloomRed, 45),
             (BloomPink, 45),
             (BloomGold, 40),
@@ -75,13 +76,13 @@ fn table(biome: Biome) -> &'static [(Flora, u64)] {
         ],
         Biome::Grove => &[
             (GrassTuft, 110),
-            (TallGrass, 30),
+            (TallGrass, 50),
             (BloomWhite, 10),
             (Shrub, 6),
         ],
         Biome::BirchForest => &[
             (GrassTuft, 100),
-            (TallGrass, 40),
+            (TallGrass, 60),
             (BloomWhite, 20),
             (BloomPink, 12),
             (Fern, 20),
@@ -118,11 +119,23 @@ fn seagrass(biome: Biome) -> u64 {
     }
 }
 
-/// 掷到的植物。千分点超出表的总和则不放。
-fn pick(table: &[(Flora, u64)], roll: u64) -> Option<Flora> {
+/// 高草成片：同一片里密到连成一丛，片与片之间几乎没有。
+const TALL_PATCH: Layer = Layer::new(0x902, 13, 100);
+
+/// 该列高草权重的百分比，15 到 420，由 [`TALL_PATCH`] 决定。
+fn tall_share(seed: i64, x: i64, z: i64) -> u64 {
+    (60 + 5 * TALL_PATCH.sample(seed, x, z)).clamp(15, 420) as u64
+}
+
+/// 掷到的植物。千分点超出表的总和则不放。`tall` 是高草权重的百分比。
+fn pick(table: &[(Flora, u64)], roll: u64, tall: u64) -> Option<Flora> {
     let mut acc = 0;
     for &(f, w) in table {
-        acc += w;
+        acc += if f == Flora::TallGrass {
+            w * tall / 100
+        } else {
+            w
+        };
         if roll < acc {
             return Some(f);
         }
@@ -155,7 +168,8 @@ impl Stage for DecorStage {
                     if biome == Biome::RedSand {
                         cactus(ctx, chunk, (x, h, z), hash);
                     }
-                    if let Some(f) = pick(table(biome), below(hash.rotate_left(16), 1000)) {
+                    let tall = tall_share(ctx.seed, x, z);
+                    if let Some(f) = pick(table(biome), below(hash.rotate_left(16), 1000), tall) {
                         place(chunk, (x, h + 1, z), d.flora(f), p.air);
                     }
                 } else if (SEA_LEVEL - SEAGRASS_DEPTH..=SEA_LEVEL - 2).contains(&h) {
@@ -209,10 +223,24 @@ mod tests {
         for b in Biome::ALL {
             let t = table(b);
             assert!(t.iter().map(|e| e.1).sum::<u64>() <= 1000, "{b:?}");
-            assert_eq!(pick(t, 0), Some(t[0].0));
+            assert_eq!(pick(t, 0, 100), Some(t[0].0));
             let sum: u64 = t.iter().map(|e| e.1).sum();
-            assert_eq!(pick(t, sum), None, "超出总和不放");
-            assert_eq!(pick(t, sum - 1), t.last().map(|e| e.0));
+            assert_eq!(pick(t, sum, 100), None, "超出总和不放");
+            assert_eq!(pick(t, sum - 1, 100), t.last().map(|e| e.0));
         }
+    }
+
+    #[test]
+    fn tall_grass_grows_in_patches() {
+        // 按 13 格一片看，满片与空档都要常见，总量和表里的权重相差不大。
+        let shares: Vec<u64> = (0..90_000)
+            .map(|i| tall_share(7, i % 300, i / 300))
+            .collect();
+        let part =
+            |f: fn(&u64) -> bool| shares.iter().filter(|s| f(s)).count() * 100 / shares.len();
+        assert!(part(|s| *s >= 200) >= 15, "成片的地方太少");
+        assert!(part(|s| *s <= 30) >= 20, "空档太少");
+        let mean = shares.iter().sum::<u64>() / shares.len() as u64;
+        assert!((80..160).contains(&mean), "平均 {mean}%");
     }
 }

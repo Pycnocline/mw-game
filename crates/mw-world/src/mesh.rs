@@ -3,6 +3,7 @@
 use crate::block::BlockRegistry;
 use crate::bushy::mesh_bushy;
 use crate::coords::{ChunkPos, Face, CHUNK_SIZE};
+use crate::cover::mesh_cover;
 use crate::face::{emit_quad, Sampler};
 use crate::finish::MeshDetail;
 use crate::special::mesh_special;
@@ -132,6 +133,7 @@ impl ChunkMesher for FaceCullMesher {
         if detail.bushy_leaves {
             mesh_bushy(&s, chunk, &mut out.opaque);
         }
+        mesh_cover(&s, chunk, detail.cover, &mut out.opaque);
         out
     }
 }

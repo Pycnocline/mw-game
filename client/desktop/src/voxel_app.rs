@@ -284,6 +284,6 @@ impl Play {
     }
 }
 
-pub(crate) use pacing::BUSHY_CHUNKS;
+pub(crate) use pacing::{cover_from_env, BUSHY_CHUNKS};
 pub use shell::run;
 pub(crate) use status::hud_info;

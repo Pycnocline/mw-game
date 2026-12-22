@@ -3,7 +3,7 @@
 //! texture name; anything missing everywhere shows the error checker.
 use super::compose::{missing, Image};
 use super::textures::TileSet;
-use mw_scene::voxel::models::BUSHY_PREFIX;
+use mw_scene::voxel::finishes::SHEET_PREFIXES;
 use mw_scene::voxel::resource::{
     parse_blocks, parse_manifest, BlockLook, FaceLook, Manifest, Tint,
 };
@@ -136,14 +136,14 @@ impl PackStack {
     }
 
     /// Layer size: the largest tile size in the stack, smaller packs are scaled
-    /// up to it. Leaf clumps cover 2x2 blocks, so with them a small-tile stack
+    /// up to it. Leaf clumps and grass cover 2x2 blocks, so with them a small-tile stack
     /// doubles its layers and every texel keeps the same size in the world.
     pub fn tile_size(&self) -> u32 {
         let base = self.base_size();
         let clumps = self
             .packs
             .iter()
-            .any(|p| p.blocks.values().any(|b| b.bushy.is_some()));
+            .any(|p| p.blocks.values().any(BlockLook::has_sheet));
         if clumps && base <= MAX_DOUBLED {
             base * 2
         } else {
@@ -273,10 +273,11 @@ impl PackStack {
             if layers[*slot as usize].is_some() {
                 continue;
             }
-            let clump = name
-                .strip_prefix(BUSHY_PREFIX)
-                .and_then(|b| Some((b, self.block(b)?.bushy.as_ref()?)));
-            if let Some((block, look)) = clump {
+            let sheet = SHEET_PREFIXES.into_iter().find_map(|p| {
+                let block = name.strip_prefix(p)?;
+                Some((block, self.block(block)?.sheet(p)?))
+            });
+            if let Some((block, look)) = sheet {
                 layers[*slot as usize] =
                     Some(self.look_layer(block, look, size, climate, &mut log));
                 continue;
