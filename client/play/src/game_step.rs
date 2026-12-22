@@ -118,10 +118,12 @@ impl VoxelGame {
         #[cfg_attr(not(feature = "vault"), allow(unused_mut))]
         let mut opened_vault = None;
         let mut bench = false;
-        let mut used_block = used_actor;
         // 交互提示先攒着：此时 `notices` 还被步进上下文借着，帧末再并进去。
         let mut use_notes: Vec<String> = Vec::new();
-        if !used_actor {
+        let quick = !used_actor
+            && self.quick_machine(&input, &out, survival.as_deref_mut(), &mut use_notes);
+        let mut used_block = used_actor || quick;
+        if !used_block {
             if let Some(UseAction::Use(cell)) = out.action {
                 let p = pos(cell);
                 used_block = self.life_toggle_door(p)

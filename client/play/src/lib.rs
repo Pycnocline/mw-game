@@ -48,6 +48,7 @@ pub mod disposal;
 mod drawer_use;
 #[cfg(feature = "factory")]
 mod pipe_cargo;
+mod quick_machine;
 #[cfg(feature = "factory")]
 mod site_api;
 #[cfg(feature = "factory")]
