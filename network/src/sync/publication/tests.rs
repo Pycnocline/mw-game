@@ -116,7 +116,7 @@ fn water_tones_travel_with_the_full_scene_only() {
         revision: 1,
         chunk: Chunk::default(),
         entities: BTreeMap::new(),
-        tones: Some([0b0110_0001; 64]),
+        tones: Some([0b0110_0001; 128]),
     };
     let mut pub_ = Publication::new(scene.clone(), blocks).unwrap();
     let registry = mw_world::Registry::new();

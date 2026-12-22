@@ -78,7 +78,7 @@ impl FarmSystem {
     /// 手动收获时该位置此刻是否有水：灌溉或降雨任一即可。
     pub(super) fn wet_now(&self, pos: Pos) -> bool {
         match &self.site {
-            Some(s) => s.irrigated(pos, self.now).0 || s.raining(self.now).0,
+            Some(s) => s.irrigated(pos, self.now).0 || s.raining(pos, self.now).0,
             None => self.watered,
         }
     }
@@ -106,7 +106,7 @@ impl FarmSystem {
                     if irrigated {
                         return (true, until);
                     }
-                    let (rain, end) = site.raining(at);
+                    let (rain, end) = site.raining(pos, at);
                     (rain, end.min(until))
                 });
         }

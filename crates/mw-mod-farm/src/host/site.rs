@@ -6,6 +6,8 @@ use crate::{FarmSite, Pos};
 use mw_genome::Climate;
 use mw_world::environment::{natural_span, EnvironmentView, WeatherRegistry};
 use mw_world::BlockPos;
+use mw_world::Precipitation;
+use mw_worldgen::water_tone::precipitation_at;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
@@ -113,8 +115,13 @@ impl FarmSite for SharedSite {
             (r.cur, u64::MAX)
         }
     }
-    fn raining(&self, at: u64) -> (bool, u64) {
+    fn raining(&self, pos: Pos, at: u64) -> (bool, u64) {
         let r = self.lock();
+        let block = block_of(pos);
+        let kind = precipitation_at(r.seed, i64::from(block.x), i64::from(block.z));
+        if kind.at_height(block.y) != Precipitation::Rain {
+            return (false, u64::MAX);
+        }
         r.view.as_ref().map_or((false, u64::MAX), |v| {
             rain_window(&r.weather, r.seed, v, at)
         })

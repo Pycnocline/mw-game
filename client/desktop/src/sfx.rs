@@ -194,7 +194,8 @@ impl Sfx {
             surroundings::around(eye, |p| game.block(p).map(|_| surface_at(game, p)));
         self.mixer.set_surroundings(around);
         // 雨雷是环境声，不分方位，不随位置衰减。
-        for cue in self.weather.update(&out.environment, dt) {
+        let here = crate::voxel_view::precipitation_near(game, at);
+        for cue in self.weather.update_at(&out.environment, here, dt) {
             self.emit(cue);
         }
         let near = || game.sounding_horn_near(eye, horn::RADIUS);

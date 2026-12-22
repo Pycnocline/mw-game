@@ -26,6 +26,8 @@ use std::sync::Arc;
 /// 一个维度的全部按坐标索引的运行时状态。
 pub struct DimensionInstance {
     pub(crate) streamer: ChunkStreamer,
+    /// 按列查地区降水种类。
+    pub(crate) precipitation: crate::precipitation::Lookup,
     /// 单机为本地模拟；远程局只保留界面可读的目录，不建本地模拟循环。
     pub(crate) simulation: Host,
     pub(crate) physics: Physics,
@@ -80,6 +82,7 @@ impl DimensionInstance {
         let mesher = crate::water_tone::wrap_remote(mesher, registry.as_ref(), source.clone());
         let cut = crate::cutaway::Cut::default();
         let mesher = cut.wrap(mesher);
+        let precipitation = crate::precipitation::local(seed);
         let streamer =
             ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of.clone());
         Ok(Self {
@@ -94,6 +97,7 @@ impl DimensionInstance {
             works: crate::works::Works::open(registry, saving.as_deref()),
             rigs: Default::default(),
             streamer,
+            precipitation,
             simulation: Host::Local(Box::new(simulation)),
             physics,
             actors,
@@ -116,6 +120,7 @@ impl DimensionInstance {
         #[cfg(not(feature = "factory"))]
         let mesher: Arc<dyn mw_world::ChunkMesher + Send + Sync> = Arc::new(mw_world::GreedyMesher);
         let spaces = crate::spaces::SpaceHost::remote(registry, slot_of.clone())?;
+        let precipitation = crate::precipitation::remote(source.clone());
         let streamer =
             ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of);
         Ok(Self {
@@ -130,6 +135,7 @@ impl DimensionInstance {
             rigs: Default::default(),
             cut: Default::default(),
             streamer,
+            precipitation,
             physics: Physics::fresh(simulation.now_ms()),
             simulation,
             actors,

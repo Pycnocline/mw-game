@@ -54,6 +54,7 @@ pub trait FarmSite: Send + Sync + 'static {
     fn climate(&self, pos: Pos) -> Climate;
     /// 从 `at` 毫秒起该位置是否被灌溉，以及该答案持续到的最后一毫秒（含）。
     fn irrigated(&self, pos: Pos, at: u64) -> (bool, u64);
-    /// 从 `at` 毫秒起是否有足量降雨，以及该答案持续到的最后一毫秒（含）。
-    fn raining(&self, at: u64) -> (bool, u64);
+    /// 从 `at` 毫秒起该位置是否淋到足量降雨，以及该答案持续到的最后一毫秒（含）。
+    /// 干燥地区和降雪地区不算。
+    fn raining(&self, pos: Pos, at: u64) -> (bool, u64);
 }

@@ -1,7 +1,7 @@
-//! 生态到水色下标的对应，以及按区块算出整张水色表（单机客户端和权威端共用）。
+//! 生态到水色下标和降水种类的对应，以及按区块算出整张气候标记表（单机客户端和权威端共用）。
 
 use crate::climate::{Biome, ClimateSource, LatticeClimate};
-use mw_world::{set_water_tone, ChunkPos, WaterTones, CHUNK_SIZE};
+use mw_world::{set_column_climate, ChunkPos, Precipitation, WaterTones, CHUNK_SIZE};
 
 /// 水色下标：0 原色，1 热带青绿，2 沼泽浑绿，3 寒带深蓝。
 pub fn water_tone(biome: Biome) -> u8 {
@@ -14,19 +14,35 @@ pub fn water_tone(biome: Biome) -> u8 {
     }
 }
 
-/// 一个区块的水色表；整块都是原色时返回 `None`。
+/// 生态的降水种类（不含高山降雪）。
+pub fn precipitation(biome: Biome) -> Precipitation {
+    use Biome::*;
+    match biome {
+        Tundra | SnowRidge => Precipitation::Snow,
+        RedSand | Scrub => Precipitation::None,
+        _ => Precipitation::Rain,
+    }
+}
+
+/// 按种子查某一列的地区降水种类。
+pub fn precipitation_at(seed: i64, x: i64, z: i64) -> Precipitation {
+    precipitation(LatticeClimate::default().biome(seed, x, z))
+}
+
+/// 一个区块的气候标记表；整块都是原色且下雨时返回 `None`。
 pub fn chunk_water_tones(seed: i64, chunk: ChunkPos) -> Option<WaterTones> {
     let climate = LatticeClimate::default();
     let origin = chunk.origin();
-    let mut tones: WaterTones = [0; 64];
+    let mut tones: WaterTones = [0; 128];
     for z in 0..CHUNK_SIZE {
         for x in 0..CHUNK_SIZE {
             let (wx, wz) = (i64::from(origin.x + x), i64::from(origin.z + z));
-            let tone = water_tone(climate.biome(seed, wx, wz));
-            set_water_tone(&mut tones, x as usize, z as usize, tone);
+            let biome = climate.biome(seed, wx, wz);
+            let (tone, kind) = (water_tone(biome), precipitation(biome));
+            set_column_climate(&mut tones, x as usize, z as usize, tone, kind);
         }
     }
-    (tones != [0; 64]).then_some(tones)
+    (tones != [0; 128]).then_some(tones)
 }
 
 #[cfg(test)]

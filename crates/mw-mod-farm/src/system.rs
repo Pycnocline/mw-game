@@ -89,7 +89,7 @@ impl FarmSystem {
                 let until = site
                     .irrigated(pos, self.now)
                     .1
-                    .min(site.raining(self.now).1);
+                    .min(site.raining(pos, self.now).1);
                 until.checked_add(1)
             })
         });

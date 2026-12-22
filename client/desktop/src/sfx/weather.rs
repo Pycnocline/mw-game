@@ -5,6 +5,7 @@
 
 use mw_audio::{Cue, Sound};
 use mw_world::environment::EnvironmentView;
+use mw_world::Precipitation;
 
 /// 两段雨声的间隔（毫秒）：默认包的雨声长 3.5 秒，首尾各淡 0.5 秒，叠着接上不断档。
 const RAIN_CLIP_MS: f32 = 3_000.0;
@@ -38,6 +39,15 @@ pub struct WeatherSound {
 }
 
 impl WeatherSound {
+    /// 同 [`Self::update`]，但听者所在处下雪或什么都不下时没有雨点声；雷声照旧。
+    pub fn update_at(&mut self, env: &EnvironmentView, here: Precipitation, dt: f32) -> Vec<Cue> {
+        let mut heard = env.clone();
+        if here != Precipitation::Rain {
+            heard.precipitation = 0;
+        }
+        self.update(&heard, dt)
+    }
+
     /// 推进一帧，返回这一帧该播的声音。`dt` 为帧时间（秒）。
     pub fn update(&mut self, env: &EnvironmentView, dt: f32) -> Vec<Cue> {
         let mut cues = Vec::new();

@@ -146,6 +146,7 @@ mod player_host;
 mod player_record;
 mod pocket;
 mod pockets;
+mod precipitation;
 #[cfg(feature = "factory")]
 mod press_line_use;
 mod production;

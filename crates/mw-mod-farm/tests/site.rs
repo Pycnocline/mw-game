@@ -20,7 +20,7 @@ impl FarmSite for Site {
     fn irrigated(&self, _: Pos, _: u64) -> (bool, u64) {
         (self.irrigated, u64::MAX)
     }
-    fn raining(&self, at: u64) -> (bool, u64) {
+    fn raining(&self, _: Pos, at: u64) -> (bool, u64) {
         if at < self.rain_from {
             (false, self.rain_from - 1)
         } else {
@@ -173,7 +173,7 @@ impl FarmSite for Gate {
     fn irrigated(&self, _: Pos, _: u64) -> (bool, u64) {
         (true, u64::MAX)
     }
-    fn raining(&self, _: u64) -> (bool, u64) {
+    fn raining(&self, _: Pos, _: u64) -> (bool, u64) {
         (false, u64::MAX)
     }
 }
