@@ -223,3 +223,28 @@ fn distance_side_and_surroundings_shape_a_sound() {
     assert!(m.emit(at(1.0), &mut rec));
     assert!(rec.played[2].space.room);
 }
+
+#[test]
+fn turbine_clips_join_without_a_dip_or_a_bump() {
+    let clip = synth::placeholder("turbine");
+    let step = (synth::TURBINE_STEP_S * clip.rate as f32) as usize;
+    assert!(clip.samples.len() > step, "前后两段要叠上一截");
+    let mut joined = vec![0.0f32; step * 3 + clip.samples.len()];
+    for n in 0..4 {
+        for (i, v) in clip.samples.iter().enumerate() {
+            joined[n * step + i] += v;
+        }
+    }
+    // 每 0.1 秒一格的响度，掐掉头尾的淡入淡出。
+    let cell = clip.rate as usize / 10;
+    let loud = |c: &[f32]| (c.iter().map(|v| v * v).sum::<f32>() / c.len() as f32).sqrt();
+    let levels: Vec<f32> = joined[step / 2..step * 3]
+        .chunks_exact(cell)
+        .map(loud)
+        .collect();
+    let (low, high) = levels
+        .iter()
+        .fold((f32::MAX, 0.0f32), |(a, b), v| (a.min(*v), b.max(*v)));
+    assert!(low > 0.1 && high < low * 1.15, "响度 {low} 到 {high}");
+    assert!(joined.iter().all(|v| v.abs() < 0.9), "不能爆音");
+}

@@ -1,5 +1,6 @@
 //! 未成形结构的逐格清单：最接近成形的那种摆法要哪些方块、哪些还不对。
 
+use crate::blueprint::Blueprint;
 use crate::check::{required, Check};
 use crate::tracker::Structures;
 use mw_world::{BlockId, BlockPos};
@@ -15,6 +16,11 @@ pub struct PlanCell {
 }
 
 impl Structures {
+    /// 这种控制器方块对应的蓝图。
+    pub fn blueprint_by(&self, controller: BlockId) -> Option<&Blueprint> {
+        self.blueprints.get(self.blueprint_for(controller)?)
+    }
+
     /// 控制器处未成形结构的清单，可空格不列。已成形或没有跟踪时返回 `None`。
     pub fn plan(&self, controller: BlockPos) -> Option<Vec<PlanCell>> {
         let tracked = self.tracked.get(&controller)?;

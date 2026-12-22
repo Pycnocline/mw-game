@@ -51,11 +51,13 @@ BLOCK_RIGS = {
 }
 # The steel running along a finished plate line; `client/play/src/rig_stands/lines.rs` picks by length.
 STRIPS = ("mill_strip_1", "mill_strip_2", "mill_strip_3")
+# The moving parts of finished power plants, placed by `client/play/src/rig_stands/spectacles.rs`.
+LOOSE = (*STRIPS, "turbine_rotor", "refuel_bridge")
 
 
 def _shapes():
     every = rigs()
-    return {name: every[name] for name in sorted({*BLOCK_RIGS.values(), *STRIPS})}
+    return {name: every[name] for name in sorted({*BLOCK_RIGS.values(), *LOOSE})}
 
 
 def rig_block_tiles():

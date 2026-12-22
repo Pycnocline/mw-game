@@ -62,6 +62,16 @@ impl FactoryHost {
         self.state.spectacles(&self.mirror)
     }
 
+    /// `at` 处控制器外面配套厂房的逐格图；那里不是控制器、或设备没有配套厂房时返回 `None`。
+    pub(in crate::authority) fn structure_hall(
+        &self,
+        at: [i32; 3],
+        blocks: &dyn mw_world::BlockRegistry,
+    ) -> Option<Vec<(mw_world::BlockPos, mw_world::BlockId)>> {
+        let at = mw_world::BlockPos::new(at[0], at[1], at[2]);
+        self.state.structures.hall_cells(at, blocks)
+    }
+
     /// 报告当前是否下雨（集雨桶用）。
     pub(in crate::authority) fn set_raining(&mut self, raining: bool) {
         if let Some(sites) = &mut self.state.sites {

@@ -12,6 +12,7 @@ mod site;
 mod system;
 /// 按朝向列出蓝图的每一格，照着搭用。
 pub use mw_structure::industry_structures_2::preview;
+pub use mw_structure::power_plants::hall_cells;
 pub use mw_structure::star_forge_blueprint::{
     star_forge_blueprint, star_forge_parts, Dock, STAR_FORGE_CORE, STAR_FORGE_DOCKS, STAR_FORGE_ID,
 };

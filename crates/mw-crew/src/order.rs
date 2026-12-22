@@ -9,6 +9,8 @@ const FAR: i32 = 8_000_000;
 const BUILD: u8 = u8::MAX;
 /// 照厂房图纸搭的首字节，后接图纸编号和转向。
 const RAISE: u8 = u8::MAX - 1;
+/// 连厂房一起搭的首字节。
+const BUILD_HALL: u8 = u8::MAX - 2;
 /// 一块区域编码后的字节数。
 const MARK_LEN: usize = 21;
 
@@ -21,6 +23,8 @@ pub enum Order {
     Work(Vec<(Area, Job)>),
     /// 按图补齐下令处那个控制器的多方块，顶掉没搭完的上一座。
     Build,
+    /// 同 `Build`，外面的配套厂房也一起搭；设备已经搭好时只搭厂房。
+    BuildHall,
     /// 照厂房图纸补齐下令处那个终端的厂房，同样顶掉上一座。
     Raise {
         /// 图纸编号。
@@ -31,11 +35,12 @@ pub enum Order {
 }
 
 impl Order {
-    /// 写成字节。首字节是区域数，0 表示撤销，255 表示搭建，254 表示照厂房图纸搭。
+    /// 写成字节。首字节是区域数，0 表示撤销，255 表示搭建，254 表示照厂房图纸搭，253 表示连厂房一起搭。
     pub fn encode(&self) -> Vec<u8> {
         let marks = match self {
             Self::Cancel => return vec![0],
             Self::Build => return vec![BUILD],
+            Self::BuildHall => return vec![BUILD_HALL],
             Self::Raise { print, turn } => return vec![RAISE, *print, *turn],
             Self::Work(marks) => marks,
         };
@@ -60,6 +65,9 @@ impl Order {
         let (&count, body) = bytes.split_first().ok_or("工程命令是空的")?;
         if count == BUILD && body.is_empty() {
             return Ok(Self::Build);
+        }
+        if count == BUILD_HALL && body.is_empty() {
+            return Ok(Self::BuildHall);
         }
         if let (RAISE, &[print, turn @ 0..=3]) = (count, body) {
             return Ok(Self::Raise { print, turn });
@@ -117,7 +125,7 @@ mod tests {
             (area([5, 5], [132, 6]), Job::Level(-12)),
         ]);
         let raise = Order::Raise { print: 4, turn: 3 };
-        for order in [work, Order::Cancel, Order::Build, raise] {
+        for order in [work, Order::Cancel, Order::Build, Order::BuildHall, raise] {
             assert_eq!(Order::decode(&order.encode()), Ok(order));
         }
     }
@@ -136,6 +144,7 @@ mod tests {
         assert!(Order::decode(&[]).is_err());
         assert!(Order::decode(&[0, 1]).is_err());
         assert!(Order::decode(&[BUILD, 1]).is_err());
+        assert!(Order::decode(&[BUILD_HALL, 1]).is_err());
         assert!(Order::decode(&[RAISE, 0]).is_err());
         assert!(Order::decode(&[RAISE, 0, 4]).is_err());
         assert!(Order::decode(&[1; 10]).is_err());

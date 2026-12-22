@@ -43,7 +43,7 @@ pub(crate) fn cooldown_ms(family: &str) -> u32 {
 
 /// 返回 `(音量系数, 音高系数)`。旋律性的和界面的声音保持原样。
 pub(crate) fn jitter(family: &str, seed: u64) -> (f32, f32) {
-    if matches!(family, "click" | "horn" | "bell" | "rain") {
+    if matches!(family, "click" | "horn" | "bell" | "rain" | "turbine") {
         return (1.0, 1.0);
     }
     let h = hash(seed);
@@ -52,7 +52,7 @@ pub(crate) fn jitter(family: &str, seed: u64) -> (f32, f32) {
     (1.0 - unit(h >> 16) * VOLUME_JITTER, pitch)
 }
 
-/// 内置音效的默认听距（格）；`None` 表示不随距离衰减（雨雷、界面，蜂鸣器自己算过了）。
+/// 内置音效的默认听距（格）；`None` 表示不随距离衰减（雨雷、界面，蜂鸣器和汽轮机自己算过了）。
 pub(crate) fn default_distance(sound: Sound) -> Option<f32> {
     match sound {
         Sound::Step(_) => Some(16.0),

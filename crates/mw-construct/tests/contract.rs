@@ -157,3 +157,39 @@ fn a_hundred_thousand_cells_stay_within_budget() {
     let r = q.advance(job, &mut w, &mut Stock(u32::MAX), 2000);
     assert_eq!((r.placed, w.writes), (2000, 2000));
 }
+
+#[test]
+fn hollows_cost_no_material() {
+    let (mut q, mut w) = (Queue::default(), World::default());
+    w.unloaded.insert(at(9, 0, 0));
+    let cells = [(at(0, 0, 0), BlockId(1)), (at(1, 0, 0), AIR)];
+    // 空气格原来放着能盖掉的东西才要动手；这里本来就空着，直接算完成。
+    let job = q.push(BuildPlan::new(cells)).unwrap();
+    let r = q.advance(job, &mut w, &mut Stock(0), 10);
+    assert_eq!((r.placed, r.missing[&BlockId(1)]), (1, 1));
+    assert!(!r.missing.contains_key(&AIR));
+}
+
+/// 厂房只占空地和天然地面：1 号当天然的土，2 号当玩家的方块。
+#[test]
+fn a_hall_spares_what_is_already_there() {
+    let reg = registry();
+    let id = |name| mw_world::BlockRegistry::lookup(&reg, name).unwrap();
+    let (soil, wall) = (id("base:a"), id("base:b"));
+    let now = |p: BlockPos| match p.x {
+        0 | 1 => Some(soil),
+        2 | 3 => Some(wall),
+        4 | 5 => Some(AIR),
+        _ => None,
+    };
+    let hall = (0..8).map(|x| (at(x, 0, 0), if x % 2 == 0 { wall } else { AIR }));
+    let device = BuildPlan::new([(at(4, 0, 0), soil)]);
+    let plan = device.with_hall(hall, now, &reg, |name| name == "base:a");
+    let want = [
+        (at(0, 0, 0), wall), // 土上直接盖
+        (at(1, 0, 0), AIR),  // 土挖掉
+        (at(4, 0, 0), soil), // 设备优先
+        (at(6, 0, 0), wall), // 没载入，留着以后放
+    ];
+    assert_eq!(plan.cells(), want);
+}

@@ -41,6 +41,18 @@ impl Site {
         for name in mw_mod_structure::KILN_BLOCKS {
             reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
         }
+        // 厂房图里由别的包登记的方块，这里只当普通实心块。
+        for name in [
+            "concrete",
+            "fence_steel",
+            "vault_panel_lit_bright",
+            "door_shutter",
+        ] {
+            let name = format!("base:{name}");
+            if reg.lookup(&name).is_none() {
+                reg.register(mw_world::BlockDef::solid(&name, 0)).unwrap();
+            }
+        }
         let (items, recipes) = mw_content::default_items().unwrap();
         let (state, _) = FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
         let mut world = World::new();

@@ -18,7 +18,7 @@ use mw_mod_player::Mode;
 use mw_runtime::action::PlaceGate;
 use mw_sandbox::mapping::item_for_block;
 use mw_session::{Digest, OpId, PlayerId};
-use mw_world::{BlockId, BlockPos, Chunk, ChunkPos};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, AIR};
 use std::collections::BTreeSet;
 
 /// 触达余量：位姿有一刻的滞后，指挥台按格子中心量。
@@ -55,7 +55,7 @@ fn apply(
         bail!("不是工程命令");
     };
     st.ensure_player(player, ticket, now)?;
-    let build = matches!(order, Order::Build | Order::Raise { .. });
+    let build = matches!(order, Order::Build | Order::BuildHall | Order::Raise { .. });
     if build {
         near(st, player, *post)?;
     } else {
@@ -78,7 +78,7 @@ fn apply(
             return Ok((receipt, text));
         }
         Order::Work(marks) => marks.as_slice(),
-        Order::Build | Order::Raise { .. } => &[],
+        Order::Build | Order::BuildHall | Order::Raise { .. } => &[],
     };
     let depot_block = st.block_table.id(DEPOT_BLOCK);
     let depot = nearest_depot(*post, |p| {
@@ -100,7 +100,7 @@ fn apply(
     if build {
         let plan = match *order {
             Order::Raise { print, turn } => hall(st, *post, print, turn)?,
-            _ => structure(st, *post)?,
+            _ => structure(st, *post, *order == Order::BuildHall)?,
         };
         may_build(st, player, &plan)?;
         let text = format!("已派飞行机搭建，共 {} 格", plan.cells().len());
@@ -148,12 +148,28 @@ fn near(st: &AuthorityState, player: PlayerId, post: [i32; 3]) -> Result<()> {
     Ok(())
 }
 
-/// 控制器处缺的格子。
-fn structure(st: &AuthorityState, at: [i32; 3]) -> Result<BuildPlan> {
+/// 控制器处缺的格子。`with_hall` 为真时连外面的配套厂房一起，设备已经搭好也行。
+fn structure(st: &mut AuthorityState, at: [i32; 3], with_hall: bool) -> Result<BuildPlan> {
+    let blocks = st.physics_blocks()?;
     let factory = st.factory.as_ref();
     let gaps = factory.and_then(|f| f.structure_gaps(at));
-    let gaps = gaps.ok_or_else(|| anyhow!("这里没有待搭建的控制器"))?;
-    Ok(BuildPlan::new(gaps))
+    let around = factory.filter(|_| with_hall);
+    let around = around.and_then(|f| f.structure_hall(at, &*blocks));
+    if gaps.is_none() && around.is_none() {
+        bail!("这里没有待搭建的控制器");
+    }
+    let mut plan = BuildPlan::new(gaps.unwrap_or_default());
+    if let Some(around) = around {
+        let mut natural = Registry::new();
+        mw_worldgen::Palette::register(&mut natural).map_err(|e| anyhow!("{e}"))?;
+        plan = plan.with_hall(
+            around,
+            |p| st.block_at([p.x, p.y, p.z]),
+            &*blocks,
+            |name| natural.lookup(name).is_some(),
+        );
+    }
+    Ok(plan)
 }
 
 /// 厂房终端处照图纸 `print` 还缺的格子。
@@ -190,7 +206,7 @@ fn may_build(st: &mut AuthorityState, player: PlayerId, plan: &BuildPlan) -> Res
         return Ok(());
     }
     let kinds: BTreeSet<BlockId> = plan.cells().iter().map(|c| c.1).collect();
-    for block in kinds {
+    for block in kinds.into_iter().filter(|b| *b != AIR) {
         let name = st.block_names.get(block.0 as usize);
         let item = name.and_then(|n| item_for_block(st.players.registry(), n));
         let item = item.ok_or_else(|| anyhow!("图里有不能放置的方块"))?;

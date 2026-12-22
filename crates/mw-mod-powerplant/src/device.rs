@@ -178,6 +178,11 @@ pub trait Device: Send + Sync {
         0
     }
 
+    /// 刚刚有没有燃料棒进出；只有池式大堆芯有。画面读。
+    fn refuelling(&self) -> bool {
+        false
+    }
+
     /// 进汽阀现在的有效值、默认值与上限（毫升/秒）；没装叶轮的汽轮机与别的设备为 `None`。窗口读。
     fn valve_range(&self) -> Option<(u64, u64, u64)> {
         None

@@ -1,5 +1,5 @@
 use mw_structure::{Blueprint, Cell, Facing, Slot};
-use mw_world::{BlockId, BlockPos, CHUNK_SIZE};
+use mw_world::{BlockId, BlockPos, BlockRegistry, AIR, CHUNK_SIZE};
 use std::collections::BTreeMap;
 
 /// 一座建筑的逐格清单，按层从下往上，层内按区块分组。
@@ -21,6 +21,30 @@ impl BuildPlan {
         BuildPlan {
             cells: unique.into_values().collect(),
         }
+    }
+
+    /// 在设备的清单外面再加一座厂房。已有的东西不动：只占空地、草木、流体和天然地面，
+    /// 要挖空的（写空气的）格子也只挖天然地面；没载入的格子只留要放方块的。
+    pub fn with_hall(
+        self,
+        hall: impl IntoIterator<Item = (BlockPos, BlockId)>,
+        now: impl Fn(BlockPos) -> Option<BlockId>,
+        blocks: &dyn BlockRegistry,
+        natural: impl Fn(&str) -> bool,
+    ) -> Self {
+        let open = |id: BlockId| {
+            let def = blocks.def(id);
+            id == AIR || def.is_some_and(|d| !d.usable && (!d.solid || natural(&d.name)))
+        };
+        let wanted = hall.into_iter().filter(|&(pos, want)| match now(pos) {
+            None => want != AIR,
+            Some(id) if want == AIR => {
+                open(id) && blocks.def(id).is_some_and(|d| d.solid && natural(&d.name))
+            }
+            Some(id) => id != want && open(id),
+        });
+        // 设备的格子以设备的清单为准，所以排在后面。
+        Self::new(wanted.chain(self.cells.iter().copied()).collect::<Vec<_>>())
     }
 
     /// 放置顺序下的全部格子。

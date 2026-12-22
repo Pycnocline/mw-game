@@ -185,6 +185,7 @@ impl PowerPlantSite {
                 Some(plant) if plant.kind == kind => {
                     plant.ports = ports;
                     plant.outlets = outlets;
+                    plant.turn = facing as u8;
                     plant.cells.clone_from(&info.cells);
                 }
                 _ => {
@@ -205,6 +206,7 @@ impl PowerPlantSite {
                             device,
                             ports,
                             outlets,
+                            turn: facing as u8,
                             last_ms,
                             granted: 0,
                             cells: info.cells.clone(),

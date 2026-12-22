@@ -1,4 +1,5 @@
-//! 远远就看得到的运转景象：大堆芯水池随功率发蓝光，冷却塔按附近汽轮机的出力冒白汽。
+//! 远远就看得到的运转景象：大堆芯水池随功率发蓝光，冷却塔按附近汽轮机的出力冒白汽，
+//! 整机汽轮机组的叶轮按自己的出力转，大堆芯有燃料棒进出时池沿上的换料桥走动。
 //!
 //! 只读设备状态，不影响运转，不进存档。
 
@@ -39,7 +40,13 @@ impl PowerPlantSite {
             .filter(|p| p.kind == Kind::Pool)
             .filter_map(|p| pool_glow(p, world));
         let mouths = self.mouths.groups().iter();
-        pools.chain(mouths.map(|m| plume(m, &rows))).collect()
+        let rotors = rows.iter().filter(|(_, p)| p.kind == Kind::GrandTurbine);
+        let bridges = rows.iter().filter(|(_, p)| p.kind == Kind::Pool);
+        pools
+            .chain(bridges.map(|(at, p)| bridge(*at, p)))
+            .chain(rotors.map(|(at, p)| rotor(*at, p)))
+            .chain(mouths.map(|m| plume(m, &rows)))
+            .collect()
     }
 }
 
@@ -65,6 +72,29 @@ fn pool_glow(plant: &Plant, world: &dyn BlockAccess) -> Option<Spectacle> {
     })
 }
 
+/// 一台机组全部发电口的额定功率。
+fn rated(plant: &Plant) -> u64 {
+    plant.outlets.iter().map(Outlet::rating).sum()
+}
+
+fn rotor(at: BlockPos, plant: &Plant) -> Spectacle {
+    Spectacle {
+        kind: SpectacleKind::Rotor { turn: plant.turn },
+        at,
+        radius: 0,
+        permille: level(plant.meter.rate(), rated(plant)),
+    }
+}
+
+fn bridge(at: BlockPos, plant: &Plant) -> Spectacle {
+    Spectacle {
+        kind: SpectacleKind::RefuelBridge { turn: plant.turn },
+        at,
+        radius: 0,
+        permille: if plant.device.refuelling() { 1000 } else { 0 },
+    }
+}
+
 fn plume(mouth: &[BlockPos], rows: &BTreeMap<BlockPos, Plant>) -> Spectacle {
     let n = mouth.len().max(1) as i64;
     let mean = |axis: fn(&BlockPos) -> i32| {
@@ -76,7 +106,7 @@ fn plume(mouth: &[BlockPos], rows: &BTreeMap<BlockPos, Plant>) -> Spectacle {
     for (&pos, plant) in rows {
         if matches!(plant.kind, Kind::Turbine | Kind::GrandTurbine) && near(pos, at) {
             made += plant.meter.rate();
-            cap += plant.outlets.iter().map(Outlet::rating).sum::<u64>();
+            cap += rated(plant);
         }
     }
     // 汽口可以是镂空的格栅，所以按占地的宽度算，不按格数。

@@ -1,5 +1,6 @@
 //! 未成形多方块控制器的搭建清单：缺什么、各几个、缺在哪一层哪一格。
 
+use super::site::{OpenSite, ONE_CLICK, WITH_HALL};
 use super::{title, VoxelUi};
 use mw_play::{CellState, PlanSheet, VoxelGame};
 use mw_ui::i18n::{tr, tr_args};
@@ -111,8 +112,16 @@ impl VoxelUi {
             tones.push(Tone::Quiet);
         }
         let name = title(game, pos);
-        self.site_at = Some(super::site::OpenSite::one_click(pos));
-        self.ui.ui.open_site(name, rows, vec![tr(button)]);
+        let hall = game.has_hall(pos);
+        let mut buttons = vec![tr(button)];
+        if hall {
+            rows.push(tr("desk.vui.structure.hall_note"));
+            tones.push(Tone::Quiet);
+            buttons.push(tr("desk.vui.structure.hall"));
+        }
+        let keys = [ONE_CLICK].into_iter().chain(hall.then_some(WITH_HALL));
+        self.site_at = Some(OpenSite::buttons(pos, keys.map(Into::into)));
+        self.ui.ui.open_site(name, rows, buttons);
         self.ui.ui.mark_site_rows(tones);
         if !drawing.is_empty() {
             self.ui.ui.show_site_layers(drawing);
@@ -120,20 +129,32 @@ impl VoxelUi {
         self.ui.notify(mw_ui::UiAction::Opened);
     }
 
-    /// 按下“一键搭建”：返回要告诉玩家的话。
-    pub(super) fn press_build(&mut self, game: &mut VoxelGame, pos: BlockPos) -> Option<String> {
+    /// 搭建清单上的按钮：搭设备，或连厂房一起搭。返回给玩家看的提示。
+    pub(super) fn press_build(
+        &mut self,
+        game: &mut VoxelGame,
+        pos: BlockPos,
+        hall: bool,
+    ) -> Option<String> {
+        let at = [pos.x, pos.y, pos.z];
+        let order = if hall {
+            mw_crew::Order::BuildHall
+        } else {
+            mw_crew::Order::Build
+        };
         // 联机由服务端核对权限和材料，结果从公告里来。
-        if game.request_crew([pos.x, pos.y, pos.z], mw_crew::Order::Build) {
+        if game.request_crew(at, order) {
             return None;
         }
         let creative = self.ui.with_survival(|s| s.mode) == mw_play::Mode::Creative;
-        let count = if creative {
-            game.megabuild_start(pos)
-        } else {
-            let Some(depot) = game.find_depot([pos.x, pos.y, pos.z]) else {
-                return Some(tr("desk.vui.structure.no_depot"));
-            };
-            game.megabuild_haul(pos, depot)
+        let depot = game.find_depot(at).filter(|_| !creative);
+        if depot.is_none() && !creative {
+            return Some(tr("desk.vui.structure.no_depot"));
+        }
+        let count = match (hall, depot) {
+            (true, depot) => game.megabuild_hall(pos, depot),
+            (false, Some(depot)) => game.megabuild_haul(pos, depot),
+            (false, None) => game.megabuild_start(pos),
         };
         let count = count.to_string();
         Some(tr_args("desk.vui.structure.building", &[("n", &count)]))

@@ -1,7 +1,7 @@
 //! `--snapshot 路径`：不开窗口，等区块加载稳定后把体素局的画面存成 PNG。
 //!
 //! 环境变量：`MW_SEED` 种子；`MW_AT` 机位列表，形如 `x,z,偏航;x,z,偏航`（偏航为度，0 朝北；可再加一项俯仰，度），
-//! `MW_DEMO=lights` 在面前放岩浆和火把，`yard` 在南边搭一座小院，`blocks` 摆出 `MW_BLOCKS` 名单，`surfaces` 摆材质样板，`circuit` 搭一片运行中的信号电路。
+//! `MW_DEMO=lights` 在面前放岩浆和火把，`yard` 在南边搭一座小院，`blocks` 摆出 `MW_BLOCKS` 名单，`surfaces` 摆材质样板，`circuit` 搭一片运行中的信号电路，`halls` 见 `halls`。
 //! 每个机位存一张 `路径-序号.png`，玩家从高处落到那里的地面再拍；没有 `MW_AT` 时在出生点拍一张。`MW_LEAVES=0` 关掉蓬松树叶，
 //! `MW_COVER=off/sparse/standard/lush` 换装饰草档位（缺省标准），`MW_GLOW=1` 打开高档的光晕与自动曝光，`MW_WEATHER=rain` 或 `thunder` 换天气，`MW_VIEW=12,10` 换视距和细节距离（区块，缺省只加载一小圈），
 //! `MW_VISTA=目录` 载入 `mw-showcase --vista` 生成的景观存档，机位、时刻、天气和视距都按景观来，
@@ -23,6 +23,8 @@ mod figures;
 mod fly;
 #[cfg(feature = "factory")]
 mod forge;
+#[cfg(feature = "factory")]
+mod halls;
 mod hand;
 mod machines;
 mod mirror;
@@ -227,6 +229,8 @@ pub fn run(
                     "steelworks" => machines::steelworks(&mut game),
                     "early" => machines::early(&mut game),
                     "assembly" => machines::assembly(&mut game),
+                    #[cfg(feature = "factory")]
+                    "halls" => halls::build(&mut game),
                     "circuit" => circuit::build(&mut game),
                     "lights" => demo_lights(&mut game),
                     _ => demo_row(&mut game),

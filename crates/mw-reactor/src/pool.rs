@@ -28,6 +28,11 @@ pub const TRIP: u64 = SLOTS * FULL * 60_000;
 /// 停堆后池水降到这么多才重新升功率。
 pub const RESET: u64 = TRIP / 4;
 
+/// 跟着用汽量走时，池水攒的热不到这么多就不压功率：满功率堵 2 秒。待平衡。
+pub const FOLLOW_LOW: u64 = TRIP / 30;
+/// 攒到这么多就一路降到零：满功率堵 12 秒。待平衡。
+pub const FOLLOW_HIGH: u64 = TRIP / 5;
+
 /// 一座池式堆芯的状态。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Pool {
@@ -35,6 +40,7 @@ pub struct Pool {
     level: u64,
     target: u64,
     limit: u64,
+    demand: u64,
     heat: u64,
     tripped: bool,
 }
@@ -64,6 +70,7 @@ impl Pool {
             level: 0,
             target: 0,
             limit: FULL,
+            demand: FULL,
             heat: 0,
             tripped: false,
         }
@@ -101,6 +108,22 @@ impl Pool {
         self.limit / (FULL / 1000)
     }
 
+    /// 按池水攒的热定下这一段最多开多少：没人用汽时热攒起来，功率跟着降；用汽多了热被取走，
+    /// 功率跟着升，最高到设定值。宿主按固定节拍调用，两次之间不变。
+    ///
+    /// 满功率时忽然一点汽都不要，控制棒降到零要 100 秒，这期间放出 50 秒的热，加上开始压功率前的
+    /// 两三秒，不到停堆线的 60 秒，所以用电起落不会引起停堆。
+    pub fn follow(&mut self) {
+        let left = FOLLOW_HIGH.saturating_sub(self.heat);
+        let permille = (left * 1000 / (FOLLOW_HIGH - FOLLOW_LOW)).min(1000);
+        self.demand = permille * (FULL / 1000);
+    }
+
+    /// 是不是因为没人用汽，功率已经压到零。
+    pub fn is_idle(&self) -> bool {
+        self.demand == 0 && self.level == 0
+    }
+
     /// 控制棒现在的位置，0 到 [`FULL`]。水池的亮度读它。
     pub fn level(&self) -> u64 {
         self.level
@@ -125,7 +148,7 @@ impl Pool {
         if self.tripped {
             0
         } else {
-            self.target.min(self.limit)
+            self.target.min(self.limit).min(self.demand)
         }
     }
 
@@ -189,10 +212,19 @@ impl Pool {
     /// 存档字节。
     pub fn encode(&self) -> Vec<u8> {
         let mut e = Enc::new(TAG);
-        for v in [self.fuel, self.level, self.target, self.limit, self.heat] {
+        let Self {
+            fuel,
+            level,
+            target,
+            limit,
+            demand,
+            heat,
+            tripped,
+        } = *self;
+        for v in [fuel, level, target, limit, demand, heat] {
             e.word(v);
         }
-        e.byte(self.tripped.into());
+        e.byte(tripped.into());
         e.finish()
     }
 
@@ -204,6 +236,7 @@ impl Pool {
             level: d.word()?,
             target: d.word()?,
             limit: d.word()?,
+            demand: d.word()?,
             heat: d.word()?,
             tripped: d.flag()?,
         };
@@ -217,7 +250,9 @@ impl Pool {
             && p.level <= FULL
             && p.target <= FULL
             && p.limit <= FULL
+            && p.demand <= FULL
             && p.target % (FULL / 1000) == 0
+            && p.demand % (FULL / 1000) == 0
             && p.limit % (FULL / 1000) == 0
             && heat_ok;
         ok.then_some(p).ok_or(DecodeError::Invalid)

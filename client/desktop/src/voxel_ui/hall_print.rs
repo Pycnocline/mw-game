@@ -43,7 +43,7 @@ impl VoxelUi {
             layer.label = tr("desk.vui.print.floor");
         }
         self.show_plan(game, pos, &sheet, drawing, button);
-        self.site_at = Some(OpenSite::one_button(pos, raise_key(turn, id)));
+        self.site_at = Some(OpenSite::buttons(pos, [raise_key(turn, id)]));
     }
 
     /// 按下清单页的开工按钮；不是这种按钮返回 `None`，否则返回要提示玩家的话（联机时没有）。

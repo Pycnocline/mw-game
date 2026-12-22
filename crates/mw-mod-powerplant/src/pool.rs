@@ -1,6 +1,8 @@
 //! 池式大堆芯的运转：物料入口收新燃料棒，水换成蒸汽，烧完的燃料棒从出料口退回。
 //!
 //! 燃烧、升降功率与自动停堆的规则全在 `mw_reactor::pool::Pool`，这里只做口与存档。
+//! 每一拍按池水攒的热跟着用汽量升降功率，窗口里设的功率是上限。电网富余时汽轮机停下、蒸汽堵住，堆芯自己降；
+//! 缺电时汽轮机多要汽，堆芯自己升。
 //! 设备按固定的节拍（[`BEAT_MS`]）和口打交道，所以推进的步长不影响结果；一拍的蒸汽远小于一个口的罐容。
 
 use crate::balance::{RODS_PER_ASSEMBLY, STEAM_ML_PER_HEAT, UNSHELTERED_PERMILLE};
@@ -23,7 +25,12 @@ pub struct PoolCore {
     carry: u64,
     /// 烧完了、出料口还没放得下的燃料棒。它们占着格架，不退出去就装不进新的。
     spent_rods: u64,
+    /// 离“不在换料”还有多久（毫秒）。只给画面看，不进存档。
+    refuel_ms: u64,
 }
+
+/// 最近一次有燃料棒进出后，多久之内算在换料（毫秒）。
+const REFUEL_HOLD_MS: u64 = 5_000;
 
 impl Default for PoolCore {
     fn default() -> Self {
@@ -42,6 +49,7 @@ impl PoolCore {
             beat: Beat::default(),
             carry: 0,
             spent_rods: 0,
+            refuel_ms: 0,
         }
     }
 
@@ -54,6 +62,7 @@ impl PoolCore {
             beat: Beat::from_wait(word(0))?,
             carry: word(1),
             spent_rods: word(2),
+            refuel_ms: 0,
             pool,
         };
         (core.carry < ML_SHARES && core.free_slots().is_some()).then_some(core)
@@ -73,7 +82,9 @@ impl PoolCore {
     fn return_spent(&mut self, r: &Run<'_>) {
         if let (Some(item), 1..) = (r.ids.item("fission_rod_spent"), self.spent_rods) {
             let n = u32::try_from(self.spent_rods).unwrap_or(u32::MAX);
-            self.spent_rods -= u64::from(r.ports.put_items(Role::ItemOut, item, n));
+            let out = u64::from(r.ports.put_items(Role::ItemOut, item, n));
+            self.spent_rods -= out;
+            self.note_moved(out);
         }
     }
 
@@ -87,9 +98,17 @@ impl PoolCore {
         r.ports
             .take_items(Role::ItemIn, item, (n * RODS_PER_ASSEMBLY) as u32);
         self.pool.load(n);
+        self.note_moved(n);
+    }
+
+    fn note_moved(&mut self, n: u64) {
+        if n > 0 {
+            self.refuel_ms = REFUEL_HOLD_MS;
+        }
     }
 
     fn step(&mut self, r: &Run<'_>) {
+        self.refuel_ms = self.refuel_ms.saturating_sub(BEAT_MS);
         self.return_spent(r);
         self.load_fresh(r);
         let fluids = r.ids.fluid("steam").zip(r.ids.fluid("water"));
@@ -99,6 +118,7 @@ impl PoolCore {
                 .min(r.ports.fluid_in(Role::FluidIn, water))
         });
         let budget = (u64::from(ml) * ML_SHARES).saturating_sub(self.carry);
+        self.pool.follow();
         let step = self.pool.advance(BEAT_MS, budget);
         self.spent_rods += step.spent * RODS_PER_ASSEMBLY;
         let heat = self.carry + step.taken;
@@ -141,6 +161,10 @@ impl Device for PoolCore {
         self.pool.heat_per_s() * STEAM_ML_PER_HEAT
     }
 
+    fn refuelling(&self) -> bool {
+        self.refuel_ms > 0
+    }
+
     fn set_shelter(&mut self, qualified: bool) {
         self.pool.set_limit(if qualified {
             1000
@@ -161,7 +185,7 @@ impl Device for PoolCore {
             return Some(Stall::TurnedOff);
         }
         let dry = ports.fluid_in(Role::FluidIn, ids.fluid("water")?) == 0;
-        match (self.pool.is_tripped(), dry) {
+        match (self.pool.is_tripped() || self.pool.is_idle(), dry) {
             (_, true) => Some(Stall::NoWater),
             (true, false) => Some(Stall::SteamBlocked),
             (false, false) => None,

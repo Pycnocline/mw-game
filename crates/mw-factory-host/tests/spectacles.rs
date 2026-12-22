@@ -2,7 +2,7 @@
 
 mod grand_kit;
 
-use grand_kit::{Site, INLETS, OUTLETS, POOL, STEAM, WATER};
+use grand_kit::{Site, GRAND, INLETS, OUTLETS, POOL, STEAM, WATER};
 use mw_world::spectacle::{Spectacle, SpectacleKind};
 use mw_world::BlockPos;
 
@@ -28,12 +28,20 @@ fn the_pool_glows_at_its_water_line_by_its_power() {
     }
     assert_eq!(one(&s, SpectacleKind::PoolGlow).at, POOL.offset([0, -4, 9]));
 
+    // 控制器朝北。没有燃料棒进出，换料桥停着。
+    let bridge = SpectacleKind::RefuelBridge { turn: 0 };
+    let parked = one(&s, bridge);
+    assert_eq!((parked.at, parked.permille), (POOL, 0));
+
     s.rods(576);
     for d in WATER {
         s.fill(d, "water", 8_000);
     }
+    s.run(100, 1_000);
+    assert_eq!(one(&s, bridge).permille, 1000);
     // 每秒升百分之一，露天最多四分之一；汽全堵着，但离自动停堆还早。
-    s.run(100, 10_000);
+    s.run(100, 9_000);
+    assert_eq!(one(&s, bridge).permille, 0, "装完五秒以后就不算了");
     assert_eq!(one(&s, SpectacleKind::PoolGlow).permille, 100);
     s.run(100, 20_000);
     assert_eq!(one(&s, SpectacleKind::PoolGlow).permille, 250);
@@ -61,19 +69,28 @@ fn a_cooling_tower_steams_while_the_turbines_generate() {
         permille: 0,
     };
     assert_eq!(one(&s, SpectacleKind::Plume), idle);
+    // 机组朝西，是从北顺时针第三个朝向；停着也列出来，叶轮才知道要停下。
+    let west = SpectacleKind::Rotor { turn: 3 };
+    let still = one(&s, west);
+    assert_eq!((still.at, still.permille), (GRAND, 0));
 
     for d in INLETS {
         s.fill(d, "steam", 8_000);
     }
     s.run(100, 1_000);
     assert!(one(&s, SpectacleKind::Plume).permille > 0);
+    // 场上只有这一台，白汽的强弱就是它的出力。
+    let spinning = one(&s, west).permille;
+    assert_eq!(spinning, one(&s, SpectacleKind::Plume).permille);
     // 汽用完一秒以后就不冒了。
     s.run(100, 20_000);
     assert_eq!(one(&s, SpectacleKind::Plume), idle);
+
+    assert_eq!(one(&s, west), still);
 
     s.put(mouth.offset([9, 0, 0]), "cooling_tower");
     s.flush();
     let all = s.state.spectacles(&s.world);
     let mouths: Vec<BlockPos> = all.iter().map(|(at, _)| *at).collect();
-    assert_eq!(mouths.len(), 2, "不相连的另算一个口：{mouths:?}");
+    assert_eq!(mouths.len(), 3, "一台机组，不相连的另算一个口：{mouths:?}");
 }

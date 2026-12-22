@@ -15,6 +15,7 @@ mod backend;
 mod blast;
 mod horn;
 mod surroundings;
+mod turbine;
 mod weather;
 
 use backend::AudioBackend;
@@ -39,6 +40,7 @@ pub struct Sfx {
     dig_surface: Surface,
     weather: weather::WeatherSound,
     horn: horn::HornSound,
+    turbine: turbine::TurbineSound,
     blast: blast::BlastSound,
     /// 已经响过的敲钟次数。
     rung: u32,
@@ -157,6 +159,7 @@ impl Sfx {
             dig_surface: Surface::Stone,
             weather: weather::WeatherSound::default(),
             horn: horn::HornSound::default(),
+            turbine: turbine::TurbineSound::default(),
             blast: blast::BlastSound::default(),
             rung: 0,
         }
@@ -195,6 +198,10 @@ impl Sfx {
         }
         let (seen, booms) = game.booms_after(self.blast.seen);
         for cue in self.blast.update(dt, eye, seen, &booms) {
+            self.emit(cue);
+        }
+        let near = || game.turbine_near(eye, turbine::RADIUS);
+        if let Some(cue) = self.turbine.update(dt, eye, near) {
             self.emit(cue);
         }
         let (rung, bell) = game.bell_rung();

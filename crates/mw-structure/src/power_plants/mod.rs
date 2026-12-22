@@ -18,6 +18,7 @@ mod enriched;
 mod fission;
 mod fusion;
 mod grand_turbine;
+mod hall;
 mod incinerator;
 mod plan;
 mod pool;
@@ -38,6 +39,7 @@ pub use fusion::{
     FUSION_MAGNET_CELLS, PLASMA_ID, PLASMA_PORT_BLOCK, TURBINE_CASING_BLOCK,
 };
 pub use grand_turbine::{grand_turbine_blueprint_json, GRAND_TURBINE_ID};
+pub use hall::{hall_cells, HallCell};
 pub use incinerator::{incinerator_blueprint_json, INCINERATOR_ID};
 pub use plan::{tiers, WINDOW};
 pub use pool::{pool_blueprint_json, FLUID_IN_PREFIX, POOL_GRID_BLOCK, POOL_ID};

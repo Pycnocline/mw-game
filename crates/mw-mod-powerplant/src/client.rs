@@ -38,6 +38,8 @@ pub(crate) struct Plant {
     pub device: Box<dyn Device>,
     pub ports: Ports,
     pub outlets: Vec<Outlet>,
+    /// 结构的朝向，北东南西为 0..=3。
+    pub turn: u8,
     /// 设备推进到的游戏毫秒。
     pub last_ms: u64,
     /// 电网上次授予的功率（单位/秒），只有负载设备用。

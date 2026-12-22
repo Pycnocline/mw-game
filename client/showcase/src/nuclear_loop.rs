@@ -88,16 +88,25 @@ pub(crate) fn run_both_halves(
     [x, y, z]: [i32; 3],
     ms: u64,
 ) -> Result<(), String> {
-    for side in [-x, x] {
-        let stand = off(center, [side, y, z]);
-        goto(game, stand)?;
-        for x in (-26..=26).step_by(8) {
-            for z in (-26..=26).step_by(8) {
-                wait_loaded(game, off(stand, [x, 0, z]))?;
-            }
+    run_half(game, center, [-x, y, z], ms)?;
+    run_half(game, center, [x, y, z], ms)
+}
+
+/// 同 [`run_both_halves`]，只走 `stand` 那一处。
+pub(crate) fn run_half(
+    game: &mut VoxelGame,
+    center: BlockPos,
+    stand: [i32; 3],
+    ms: u64,
+) -> Result<(), String> {
+    let stand = off(center, stand);
+    goto(game, stand)?;
+    for x in (-26..=26).step_by(8) {
+        for z in (-26..=26).step_by(8) {
+            wait_loaded(game, off(stand, [x, 0, z]))?;
         }
-        settle(game, 5);
-        advance_ms(game, ms);
     }
+    settle(game, 5);
+    advance_ms(game, ms);
     Ok(())
 }

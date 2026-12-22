@@ -1,11 +1,11 @@
 //! 多方块一键搭建：创造模式按清单分帧铺上，生存模式由飞行机成批运料（见 `haul`）。
 //!
-//! 队列在 `mw-construct`，这里只接本地世界。清单里能右键使用和不可破坏的方块不覆盖；
+//! 队列在 `mw-construct`，这里只接本地世界。清单里能右键使用和不可破坏的方块不覆盖，水面直接填掉；
 //! 没载入的格子留着，走近后继续。没放完的队列随维度存档，见 `works`。
 
 use crate::game::VoxelGame;
 use mw_construct::{BuildPlan, JobId, Queue, Site, Supply};
-use mw_world::{BlockId, BlockPos, BlockRegistry, AIR, UNBREAKABLE};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Registry, AIR, UNBREAKABLE};
 
 mod haul;
 
@@ -67,7 +67,7 @@ impl Site for Local<'_> {
                 .0
                 .registry
                 .def(id)
-                .is_some_and(|d| !d.usable && d.break_ms != UNBREAKABLE)
+                .is_some_and(|d| !d.usable && (d.liquid || d.break_ms != UNBREAKABLE))
     }
 
     fn place(&mut self, cells: &[(BlockPos, BlockId)]) {
@@ -91,24 +91,45 @@ impl VoxelGame {
     /// 创造模式：把 `controller` 处缺的格子排进队列直接铺，返回格数。
     /// 同时只搭一座，新的顶掉旧的。
     pub fn megabuild_start(&mut self, controller: BlockPos) -> usize {
-        self.megabuild_structure(controller, None)
+        self.megabuild_structure(controller, None, false)
     }
 
     /// 生存模式：派 `depot` 处的飞行机搭建，材料从工程仓和附近箱子扣。返回格数。
     pub fn megabuild_haul(&mut self, controller: BlockPos, depot: [i32; 3]) -> usize {
-        self.megabuild_structure(controller, Some(depot))
+        self.megabuild_structure(controller, Some(depot), false)
     }
 
-    fn megabuild_structure(&mut self, controller: BlockPos, depot: Option<[i32; 3]>) -> usize {
-        let Some(cells) = self.structure_plan(controller) else {
+    /// 连外面的配套厂房一起搭；设备已经搭好时只搭厂房。`depot` 为空是创造模式直接铺。返回格数。
+    pub fn megabuild_hall(&mut self, controller: BlockPos, depot: Option<[i32; 3]>) -> usize {
+        self.megabuild_structure(controller, depot, true)
+    }
+
+    fn megabuild_structure(
+        &mut self,
+        controller: BlockPos,
+        depot: Option<[i32; 3]>,
+        hall: bool,
+    ) -> usize {
+        let cells = self.structure_plan(controller);
+        if cells.is_none() && !hall {
             return 0;
-        };
-        let plan = BuildPlan::new(
-            cells
-                .iter()
-                .filter(|c| !c.ok)
-                .filter_map(|c| Some((c.pos, *c.expected.first()?))),
-        );
+        }
+        let gaps = cells.iter().flatten().filter(|c| !c.ok);
+        let mut plan = BuildPlan::new(gaps.filter_map(|c| Some((c.pos, *c.expected.first()?))));
+        if hall {
+            let factory = self.dim.simulation.state().factory.as_ref();
+            let around = factory.and_then(|f| f.structures.hall_cells(controller, &*self.registry));
+            let mut natural = Registry::new();
+            if mw_worldgen::Palette::register(&mut natural).is_err() {
+                return 0;
+            }
+            plan = plan.with_hall(
+                around.unwrap_or_default(),
+                |pos| self.block(pos),
+                &*self.registry,
+                |name| natural.lookup(name).is_some(),
+            );
+        }
         self.megabuild_queue(plan, depot)
     }
 

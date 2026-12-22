@@ -11,11 +11,14 @@ use mw_world::{WorldEvent, CHUNK_SIZE};
 use std::collections::{BTreeMap, HashMap};
 use std::time::Instant;
 
+mod cranes;
 mod decks;
 mod kinds;
 #[cfg(feature = "factory")]
 mod lines;
 mod looks;
+mod rotors;
+mod spectacles;
 #[cfg(feature = "factory")]
 mod told;
 
@@ -77,6 +80,7 @@ pub(crate) struct RigStands {
     kinds: Option<HashMap<BlockId, Kind>>,
     chunks: BTreeMap<ChunkPos, BTreeMap<BlockPos, Spot>>,
     opened: Option<Instant>,
+    moving: spectacles::Moving,
     #[cfg(feature = "factory")]
     lines: Option<lines::Lines>,
     #[cfg(feature = "factory")]

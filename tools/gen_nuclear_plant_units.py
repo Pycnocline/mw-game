@@ -1,7 +1,7 @@
 """核电站厂区里的两种大设备：中央水池里的池式大堆芯、汽机厂房里的整机汽轮机组。
 
 格子照 mw-structure 的 `power_plants/pool.rs` 与 `grand_turbine.rs` 摆，尺寸和口位要和那两份一致；
-池边栏杆、换料桥、跨接汽管、机座这些不属于结构，只是造型。两座机组左右对称，`s` 是 -1（左）或 1（右）。
+池边栏杆、跨池走道、跨接汽管、机座这些不属于结构，只是造型。两座机组左右对称，`s` 是 -1（左）或 1（右）。
 """
 
 from gen_nuclear_plant_parts import (
@@ -55,7 +55,7 @@ def pool(cx, s):
         for y in range(floor + 4, -1, 2):
             put(*at(x, y, z), BLUE)
     disc(cx, 0, POOL_Z, 12.4, PANEL, 11.4)
-    # 换料桥沿 z 跨过水池，导柱从桥中间垂到格架顶上。
+    # 走道沿 z 跨过水池，池沿上会转的换料桥由画面画，从走道下面过。
     box(cx - 1, 5, POOL_Z - 12, cx + 1, 5, POOL_Z + 12, GRATE)
     for x in (cx - 1, cx + 1):
         box(x, 6, POOL_Z - 12, x, 6, POOL_Z + 12, RAIL)
@@ -64,8 +64,6 @@ def pool(cx, s):
     for i in range(5):
         box(cx, 1 + i, POOL_Z - 17 + i, cx, 1 + i, POOL_Z - 17 + i, BASE)
         box(cx, 1 + i, POOL_Z + 17 - i, cx, 1 + i, POOL_Z + 17 - i, BASE)
-    box(cx, RIM_Y + floor + 4, POOL_Z, cx, 25, POOL_Z, STEEL)
-    box(cx - 1, 8, POOL_Z - 1, cx + 1, 10, POOL_Z + 1, HOT)
     return ([at(-9, 0, z) for z in SIDES], [at(9, 0, z) for z in SIDES], [at(11, 0, z) for z in SIDES])
 
 
@@ -94,15 +92,10 @@ def grand_turbine(s):
                 near = ((z - 1, y, side), (z + 1, y, side), (z, y - 1, side), (z, y + 1, side),
                         (z, y, side - 1), (z, y, side + 1))
                 if all(solid(*p) for p in near):
-                    if y == side == 0:
-                        put(*at(z, y, side), HOT)  # 主轴
-                    continue
-                stage = any(a + 2 <= z <= a + 4 for a in LOW_PRESSURE)
-                glass = stage and abs(side) == 4 and abs(y) <= 1
+                    continue  # 里面空着，主轴和叶轮由画面按真实转速画
+                stage = any(a + 1 <= z <= a + 5 for a in LOW_PRESSURE)
+                glass = stage and abs(side) == 4
                 put(*at(z, y, side), WINDOW if glass else SHELL)
-    for a in LOW_PRESSURE:  # 观察窗里发光的叶轮
-        for y, side in ((-1, 0), (1, 0), (0, -1), (0, 1), (0, -2), (0, 2), (-1, -2), (1, -2), (-1, 2), (1, 2)):
-            put(*at(a + 3, y, side), BLUE)
     put(*at(0, 0, 0), "grand_turbine_controller_t6")
     inlets = [at(53, y, side) for y, side in INLETS]
     drains = [at(z, -4, 0) for z in DRAINS]

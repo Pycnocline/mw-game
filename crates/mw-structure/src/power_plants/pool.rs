@@ -23,15 +23,15 @@ const CASING: &str = "base:fission_core_casing_t3";
 pub const FLUID_IN_PREFIX: &str = "base:port_fluid_in";
 
 /// 池中心在控制器后面几格。
-const CENTRE_Z: i32 = 9;
+pub(super) const CENTRE_Z: i32 = 9;
 /// 池底圆盘的高度。
-const FLOOR_Y: i32 = -14;
+pub(super) const FLOOR_Y: i32 = -14;
 /// 格架的层。
 const GRID_Y: std::ops::RangeInclusive<i32> = -13..=-11;
 /// 池水截面：离中心的距离平方不超过它。
-const WATER_R2: i32 = 74;
+pub(super) const WATER_R2: i32 = 74;
 /// 池壁外沿：离中心的距离平方不超过它。
-const WALL_R2: i32 = 92;
+pub(super) const WALL_R2: i32 = 92;
 /// 池沿两侧四个口在前后方向上的位置。
 const SIDE_PORTS: [i32; 4] = [-3, -1, 1, 3];
 

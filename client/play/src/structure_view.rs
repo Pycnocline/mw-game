@@ -13,6 +13,19 @@ impl VoxelGame {
         factory.structures.plan(pos)
     }
 
+    /// 这里的控制器外面有没有配套厂房可以一起搭。单机和联机都能问。
+    pub fn has_hall(&self, pos: BlockPos) -> bool {
+        let Some(id) = self.block(pos) else {
+            return false;
+        };
+        if let Some(life) = &self.remote_life {
+            let site = life.controllers.as_ref().and_then(Option::as_ref);
+            return site.is_some_and(|s| s.has_hall(id));
+        }
+        let factory = self.dim.simulation.state().factory.as_ref();
+        factory.is_some_and(|f| f.structures.has_hall(id))
+    }
+
     /// 联机：这一格是不是某种多方块的控制器，是就向服务端要清单。
     pub(crate) fn controller_here(&mut self, pos: BlockPos) -> bool {
         let Some(id) = self.block(pos) else {

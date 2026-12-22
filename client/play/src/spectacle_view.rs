@@ -33,12 +33,14 @@ impl VoxelGame {
                     radius,
                     strength,
                 }),
+                // 这两种是立体造型，见 `rig_stands/spectacles.rs`。
+                SpectacleKind::Rotor { .. } | SpectacleKind::RefuelBridge { .. } => {}
             }
         }
         (beams, plumes)
     }
 
-    fn seen_spectacles(&self) -> Vec<Spectacle> {
+    pub(crate) fn seen_spectacles(&self) -> Vec<Spectacle> {
         if let Some(state) = &self.remote_life {
             return state.spectacles.values().flatten().copied().collect();
         }

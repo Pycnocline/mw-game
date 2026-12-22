@@ -1,9 +1,10 @@
 //! 在地形宿主已经拥有的世界上增量复检，无需再造区块或维护一份方块表。
 use crate::StructureSnapshot;
+use mw_structure::power_plants::hall_cells;
 use mw_structure::smelter_blueprint::{smelter_block_names, smelter_blueprint_json};
 use mw_structure::star_forge_blueprint::star_forge_blueprint;
 use mw_structure::{Blueprint, Check, Formed, Remembered, Shape, Structures};
-use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos, World, WorldEvent};
+use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos, World, WorldEvent, AIR};
 use std::collections::BTreeSet;
 
 /// 最小窑体所需的三种方块。
@@ -184,6 +185,35 @@ impl StructureSite {
     /// 未成形控制器的逐格清单，见 [`Structures::plan`]。
     pub fn plan(&self, pos: BlockPos) -> Option<Vec<crate::PlanCell>> {
         self.0.plan(pos)
+    }
+
+    /// 控制器外面配套厂房的逐格图，已按设备的朝向摆好，不含设备自己的格子；
+    /// 要挖空的格子写空气。设备没有配套厂房、方块表缺它的方块时返回 `None`。
+    pub fn hall_cells(
+        &self,
+        pos: BlockPos,
+        blocks: &dyn BlockRegistry,
+    ) -> Option<Vec<(BlockPos, BlockId)>> {
+        let blueprint = self.0.blueprint_of(pos)?;
+        let facing = match self.0.state(pos)? {
+            Check::Formed(f) => f.facing,
+            Check::Broken(r) => r.facing,
+        };
+        let device: BTreeSet<[i32; 3]> = blueprint.cells.iter().map(|c| c.at).collect();
+        hall_cells(&blueprint.id)?
+            .into_iter()
+            .filter(|(at, _)| *at != [0; 3] && !device.contains(at))
+            .map(|(at, block)| {
+                let id = block.map_or(Some(AIR), |name| blocks.lookup(name))?;
+                Some((pos.offset(facing.rotate(at)), id))
+            })
+            .collect()
+    }
+
+    /// 这种控制器外面有没有配套厂房可搭。
+    pub fn has_hall(&self, controller: BlockId) -> bool {
+        let blueprint = self.0.blueprint_by(controller);
+        blueprint.is_some_and(|b| hall_cells(&b.id).is_some())
     }
 
     /// 指定控制器当前成形的结构：段数与端口位置；未成形返回 `None`。

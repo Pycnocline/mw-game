@@ -15,7 +15,7 @@ use mw_construct::{BuildPlan, JobId, Queue, Site, Supply};
 use mw_crew::{Haul, Stall};
 use mw_session::PlayerId;
 use mw_world::body::{cells_of, fill_block, Body, Cell};
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};
 use std::sync::Arc;
 
 /// 一趟运多少格；创造模式不扣料，一趟多铺些。
@@ -182,7 +182,8 @@ fn bill<'a>(
     cells: impl IntoIterator<Item = &'a (BlockPos, BlockId)>,
 ) -> Option<Bill> {
     let mut out = Bill::new();
-    for (_, block) in cells {
+    // 挖空的格子不用料。
+    for (_, block) in cells.into_iter().filter(|c| c.1 != AIR) {
         *out.entry(item_of(st, *block)?).or_insert(0) += 1;
     }
     Some(out)

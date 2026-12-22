@@ -1,5 +1,5 @@
 use crate::queue::{Batch, Report, Site, Supply};
-use mw_world::{BlockId, BlockPos};
+use mw_world::{BlockId, BlockPos, AIR};
 use std::collections::{BTreeMap, VecDeque};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -78,7 +78,15 @@ impl Job {
         }
         let mut got: BTreeMap<BlockId, u32> = wanted
             .iter()
-            .map(|(&id, &want)| (id, supply.take(id, want).min(want)))
+            .map(|(&id, &want)| {
+                // 挖空不用料。
+                let got = if id == AIR {
+                    want
+                } else {
+                    supply.take(id, want).min(want)
+                };
+                (id, got)
+            })
             .collect();
         ready.retain(|&cell| match got.get_mut(&cell.1) {
             Some(n) if *n > 0 => {

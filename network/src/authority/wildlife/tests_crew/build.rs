@@ -70,6 +70,21 @@ fn a_short_depot_waits_and_nearby_chests_help() {
     assert_eq!((built(&st, &plan), left["dirt"]), (16, 2));
 }
 
+/// 清单里写空气的格子是要挖空的，不用料；和要放的格子排在同一批里也照常扣料。
+#[test]
+fn hollows_are_dug_without_material() {
+    let mut st = host(1);
+    let soil: Vec<_> = (8..12).map(|x| ([x, 16, 8], DIRT)).collect();
+    st.land_bulk(&group(&soil)).unwrap();
+    put_stock(&mut st, "dirt", 2);
+    let cells = (8..12).map(|x| (BlockPos::new(x, 16, 8), AIR));
+    let more = (8..10).map(|x| (BlockPos::new(x, 17, 8), DIRT));
+    let plan = BuildPlan::new(cells.chain(more));
+    build(&mut st, plan.clone());
+    wait_built(&mut st, 300);
+    assert_eq!((built(&st, &plan), stock(&st, "dirt")), (6, 0));
+}
+
 /// 飞在路上时料被拿走：一格不放，也不凭空多出料。
 #[test]
 fn stock_taken_mid_flight_builds_nothing() {

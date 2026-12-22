@@ -7,7 +7,7 @@ use crate::ctx::{advance_ms, goto, settle, wait_loaded};
 use crate::nuclear::{count_line, CENTER};
 use crate::nuclear_desk;
 use crate::nuclear_fuel;
-use crate::nuclear_loop::{fed, fill_tank};
+use crate::nuclear_loop::{self, fed, fill_tank};
 use crate::nuclear_store;
 use crate::plants::off;
 use mw_play::VoxelGame;
@@ -179,9 +179,21 @@ impl Grand {
     }
 
     /// 堆芯在运转、格架发光，机组发的电存进了储能阵列。
-    pub(crate) fn check(&self, game: &mut VoxelGame, when: &str) -> Result<Vec<String>, String> {
+    ///
+    /// 两半边的管道不能同时载入，走到一边时另一边的堆芯会降到零待命，所以查每座之前先在它那边走 `ms` 毫秒。
+    pub(crate) fn check(
+        &self,
+        game: &mut VoxelGame,
+        when: &str,
+        ms: u64,
+    ) -> Result<Vec<String>, String> {
         let (mut running, mut glowing, mut charged) = (0, 0, 0);
         for &pool in &self.pools {
+            if ms > 0 {
+                let [x, y, z] = nuclear_loop::BIG;
+                let side = if pool.x < CENTER.x { -x } else { x };
+                nuclear_loop::run_half(game, CENTER, [side, y, z], ms)?;
+            }
             running += usize::from(is_lit(game, pool)?);
             glowing += usize::from(is_lit(game, cell(pool, GRID))?);
         }

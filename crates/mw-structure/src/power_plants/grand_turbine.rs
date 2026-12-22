@@ -48,7 +48,7 @@ pub(super) fn block_names() -> Vec<String> {
 }
 
 /// 这一格在不在机组的外形里（外皮和里面都算）。
-fn solid([x, y, z]: [i32; 3]) -> bool {
+pub(super) fn solid([x, y, z]: [i32; 3]) -> bool {
     PARTS.iter().any(|&(from, to, half, corner)| {
         (from..=to).contains(&z)
             && x.abs() <= half

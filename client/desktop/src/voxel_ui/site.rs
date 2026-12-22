@@ -67,17 +67,14 @@ pub(super) struct OpenSite {
 const REFRESH: f32 = 1.;
 
 /// 搭建清单上一键搭建按钮的键。
-const ONE_CLICK: &str = "megabuild";
+pub(super) const ONE_CLICK: &str = "megabuild";
+/// 连厂房一起搭的按钮的键。
+pub(super) const WITH_HALL: &str = "megabuild_hall";
 
 impl OpenSite {
-    /// 搭建清单：只带一个搭建按钮。
-    pub(super) fn one_click(pos: BlockPos) -> Self {
-        Self::one_button(pos, ONE_CLICK.into())
-    }
-
-    /// 只带一个按钮的清单页，按钮的键是 `key`。
-    pub(super) fn one_button(pos: BlockPos, key: String) -> Self {
-        let action = mw_play::SiteAction {
+    /// 只带按钮的清单页，`keys` 是各按钮的键。
+    pub(super) fn buttons(pos: BlockPos, keys: impl IntoIterator<Item = String>) -> Self {
+        let action = |key: String| mw_play::SiteAction {
             key: key.into(),
             target: "".into(),
             op: "".into(),
@@ -85,7 +82,7 @@ impl OpenSite {
         };
         Self {
             pos,
-            actions: vec![action],
+            actions: keys.into_iter().map(action).collect(),
             remote: false,
             gaps: Vec::new(),
             // 清单不是站点页面，不重读，免得被同一格的站点页面顶掉。
@@ -203,8 +200,9 @@ impl VoxelUi {
             ..
         } = self.site_at.clone()?;
         let action = actions.get(index)?;
-        if action.key == ONE_CLICK {
-            return self.press_build(game, pos);
+        if action.key == ONE_CLICK || action.key == WITH_HALL {
+            let hall = action.key == WITH_HALL;
+            return self.press_build(game, pos, hall);
         }
         if let Some(id) = mw_play::parse_print(&action.key) {
             self.open_print(game, pos, id);
