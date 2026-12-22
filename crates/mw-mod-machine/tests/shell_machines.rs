@@ -137,7 +137,10 @@ fn every_mapped_shell_becomes_a_machine_or_a_power_terminal() {
     let reg = blocks();
     let mut shop = Workshop::new(&reg).unwrap();
     let mut world = World::new();
-    world.insert_chunk(BlockPos::new(0, 1, 1).chunk(), Chunk::filled(AIR));
+    let home = BlockPos::new(8, 1, 1);
+    for x in -1..=1 {
+        world.insert_chunk(home.offset([16 * x, 0, 0]).chunk(), Chunk::filled(AIR));
+    }
     world.drain_events();
     let keys = mw_content::shard_items::mapped_shell_keys();
     // 主线基线 40 + 4 + 5 = 49（40 台加工机与电力端子，4 台洁净车间，5 台装配线），
@@ -148,22 +151,16 @@ fn every_mapped_shell_becomes_a_machine_or_a_power_terminal() {
         keys.len(),
         40 + 3 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10 + 5 + 6 + 6 + 3 + 3 + 3 + 3 + 1 + 7
     );
-    // 整机最宽三格、深两格、高四格，隔开放才互不相占。
-    let spot_of = |i: usize| {
-        let i = i as i32;
-        BlockPos::new(i % 4 * 4 + 1, i / 32 * 4, i / 4 % 8 * 2)
-    };
-    for (i, key) in keys.iter().enumerate() {
-        let spot = spot_of(i);
-        world.set_block(spot, reg.lookup(&format!("base:{key}")).unwrap());
+    // 高档整机一台就有十几格宽，逐台放下、看过再拆掉，互不相占。
+    let mut machines = 0;
+    for key in &keys {
+        for block in [reg.lookup(&format!("base:{key}")).unwrap(), AIR] {
+            world.set_block(home, block);
+            let events = world.drain_events();
+            shop.factory.on_events(&world, &events);
+            machines += usize::from(block != AIR && shop.is_machine(home));
+        }
     }
-    let events = world.drain_events();
-    shop.factory.on_events(&world, &events);
-    let machines = keys
-        .iter()
-        .enumerate()
-        .filter(|(i, _)| shop.is_machine(spot_of(*i)))
-        .count();
     // 加工机 20 台、冶炼线 10 台（洗选 4、分离 4、熔炉 2）、冷却器 3 台与装配机 6 台是机器，
     // 再加装配线 5 台与口 5 个（物料入口、出料口、流体入口、耗材口、排放口）；电池 2 块、光伏 2 块是电力端子。
     // 合金炉 5 台、回收机 4 台、混合机与离心机共 6 台、终局三台与批量钻机三档也是机器。

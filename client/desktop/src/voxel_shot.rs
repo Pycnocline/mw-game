@@ -210,6 +210,7 @@ pub fn run(
                     "plate_line" => machines::plate_line(&mut game),
                     "steelworks" => machines::steelworks(&mut game),
                     "early" => machines::early(&mut game),
+                    "assembly" => machines::assembly(&mut game),
                     "circuit" => circuit::build(&mut game),
                     "lights" => demo_lights(&mut game),
                     _ => demo_row(&mut game),

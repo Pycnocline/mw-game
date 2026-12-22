@@ -118,6 +118,10 @@ pub const HULLS: &[Hull] = &[
     drawn("trim_tester_t5", [6, 4, 4], "trim_tester"),
     drawn("flip_bonder_t6", [5, 4, 3], "flip_bonder"),
     drawn("stack_bonder_t7", [5, 5, 4], "stack_bonder"),
+    drawn("assembler_t5", [15, 6, 7], "assembly_line"),
+    drawn("assembler_t6", [15, 6, 7], "assembly_line"),
+    drawn("assembler_t7", [15, 6, 7], "assembly_line"),
+    drawn("alloyer_t5", [9, 9, 7], "vacuum_furnace"),
 ];
 
 impl Hull {

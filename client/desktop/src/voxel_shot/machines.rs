@@ -37,6 +37,45 @@ pub(super) fn early(game: &mut VoxelGame) {
     put(game, "crusher", at.offset([11, 0, 7]));
 }
 
+/// `MW_DEMO=assembly`：在玩家南边摆出足尺寸的机器人总装线和真空熔炼炉，接上电、放好料开起来。
+pub(super) fn assembly(game: &mut VoxelGame) {
+    let at = yard(game, [-16, 22], 12, [-14, 18]);
+    let homes = [("assembler_t5", -6), ("alloyer_t5", 9)].map(|(name, x)| {
+        let home = at.offset([x, 0, 6]);
+        put(game, name, home);
+        put(game, "cable_t5", home.offset([0, 0, -1]));
+        put(game, "creative_source", home.offset([1, 0, -1]));
+        home
+    });
+    #[cfg(feature = "factory")]
+    feed(game, homes);
+    #[cfg(not(feature = "factory"))]
+    let _ = homes;
+}
+
+/// 每台机器选第一条配方，放进几份料；旁边的电源调到五档。
+#[cfg(feature = "factory")]
+fn feed(game: &mut VoxelGame, homes: [BlockPos; 2]) {
+    game.frame(&Default::default(), 0.05);
+    let Some(ind) = game.industry() else {
+        return;
+    };
+    for home in homes {
+        ind.use_block(home.offset([1, 0, -1]));
+        let Some(recipe) = ind.shop.recipes_at(home).first().cloned() else {
+            continue;
+        };
+        if let Err(why) = ind.shop.set_recipe_choice(home, Some(recipe.id)) {
+            eprintln!("{home:?} 没选上配方：{why}");
+        }
+        ind.with_machine(home, |m| {
+            for (item, count) in &recipe.inputs {
+                m.input.insert(*item, count * 8);
+            }
+        });
+    }
+}
+
 /// 玩家朝南看：前一排正面朝着玩家，后一排依次转向。
 pub(super) fn build(game: &mut VoxelGame) {
     let at = game.player().body.pos.floor().as_ivec3();

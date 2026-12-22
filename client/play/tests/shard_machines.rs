@@ -235,7 +235,7 @@ fn shell_machines_open_as_machines_and_pure_shells_do_not() {
     );
     let names = [
         "crusher_t3",
-        "assembler_t7",
+        "crusher_t4",
         "shell_t1",
         "port_fluid_in_t2",
         "washer_t1",

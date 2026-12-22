@@ -26,6 +26,8 @@ BLOCK_RIGS = {
     "wafer_etcher_t7": "etch_cluster", "frame_stamper_t5": "frame_stamper", "die_bonder_t5": "die_bonder",
     "wire_bonder_t5": "wire_bonder", "mold_press_t5": "mold_press", "trim_tester_t5": "trim_tester",
     "flip_bonder_t6": "flip_bonder", "stack_bonder_t7": "stack_bonder",
+    "assembler_t5": "assembly_line", "assembler_t6": "assembly_line", "assembler_t7": "assembly_line",
+    "alloyer_t5": "vacuum_furnace",
     **{f"voyage_{part}": f"voyage_{part}" for part in (
         "console", "hull", "nose", "tank", "pad", "drill", "mast", "strut", "cargo_console", "rail", "pod", "beacon")},
 }
