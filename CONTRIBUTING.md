@@ -59,6 +59,7 @@ python3 -B -m unittest discover -s tools
 | `mw-zone` | 无 |
 | `mw-ring` | 无 |
 | `mw-motion` | 无 |
+| `mw-space` | `mw-motion`、`mw-ring` |
 | `mw-rack` | 无 |
 | `mw-rack-site` | `mw-rack`、`mw-world` |
 | `mw-oredist` | `mw-worldgen`、`mw-fluidfield` |

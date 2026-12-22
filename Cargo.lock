@@ -1686,6 +1686,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-space"
+version = "0.2.0"
+dependencies = [
+ "mw-motion",
+ "mw-ring",
+]
+
+[[package]]
 name = "mw-steward"
 version = "0.2.0"
 dependencies = [
