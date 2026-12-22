@@ -37,7 +37,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"vacuum_dust", drifts(12, 24, glint=0)),
     (r"concrete|terracotta|dye_[a-z]+", drifts(8, 44, glint=0)),
     (r"sandstone", grain(10, 36)),
-    (r"sponge", grain(60, 20, 3)),
+    (r"(wet_)?sponge", grain(60, 20, 3)),
     (r"snow|biome_surface_snow_ridge", drifts(18, 80)),
     (r"grass_top|grass_side_overlay|biome_surface_[a-z_]+", grain(14, 44)),
     (r"volcanic_glass|ice", flat(232)),

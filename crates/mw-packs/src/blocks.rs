@@ -5,7 +5,7 @@ use crate::registry::{BlockStage, PackContent};
 use mw_items::{Catalog, DataError, ItemRegistry};
 use mw_mod_blocks::{find, has_collision, open_name, Phase, OPENABLES, SALOON_KEY, SHAPED, SMALL};
 use mw_mod_blocks::{puzzles, utility};
-use mw_world::{BlockRegistry, Registry};
+use mw_world::{BlockRegistry, Registry, TextureLayout};
 
 /// 方块状态包。
 pub(crate) struct Blocks;
@@ -162,13 +162,17 @@ fn register_puzzles(registry: &mut Registry) -> Result<(), String> {
     Ok(())
 }
 
-/// 湿海绵：末尾追加的方块，沿用海绵的定义。
+/// 湿海绵：末尾追加的方块，沿用海绵的定义，贴图用自己的槽。
 fn register_wet_sponge(registry: &mut Registry) -> Result<(), String> {
     let name = format!("base:{}", utility::WET_SPONGE);
     let dry = registry
         .lookup(&format!("base:{}", utility::SPONGE))
         .and_then(|id| registry.def(id).cloned());
     if let (None, Some(mut def)) = (registry.lookup(&name), dry) {
+        def.textures = registry
+            .texture_slots()
+            .solid(&name, TextureLayout::Cube)?
+            .textures;
         def.name = name;
         def.usable = false;
         registry.register(def)?;

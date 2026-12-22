@@ -47438,10 +47438,7 @@
     },
     "base:wet_sponge": {
       "faces": {
-        "down": "sponge",
-        "front": "sponge",
-        "side": "sponge",
-        "up": "dirt"
+        "all": "wet_sponge"
       },
       "model": "faces"
     },

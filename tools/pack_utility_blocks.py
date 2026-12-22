@@ -21,6 +21,6 @@ def utility_blocks():
     """Entries without the base: prefix."""
     return {
         "lift_pad": entry([box([1, 0, 1], [15, 3, 15], METAL), box([4, 3, 4], [12, 4, 12], GLASS)], METAL),
-        "wet_sponge": {"model": "faces", "faces": {"down": "sponge", "front": "sponge", "side": "sponge", "up": "dirt"}},
+        "wet_sponge": {"model": "faces", "faces": {"all": "wet_sponge"}},
         "bounce_pad": entry([box([0, 0, 0], [16, 4, 16], WOOD), box([2, 4, 2], [14, 5, 14], METAL)], WOOD),
     }

@@ -149,11 +149,16 @@ pub(crate) fn register(direct: &mut Registry) {
         def.name = name;
         direct.register(def).unwrap();
     }
-    // 湿海绵沿用海绵的定义，不可右键。
+    // 湿海绵沿用海绵的定义，不可右键，贴图用自己的槽。
     let mut wet = direct
         .def(direct.lookup("base:sponge").unwrap())
         .unwrap()
         .clone();
+    wet.textures = direct
+        .texture_slots()
+        .solid("base:wet_sponge", mw_world::TextureLayout::Cube)
+        .unwrap()
+        .textures;
     (wet.name, wet.usable) = ("base:wet_sponge".into(), false);
     direct.register(wet).unwrap();
     mw_packs::camera::register_block(direct).unwrap();

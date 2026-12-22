@@ -13,6 +13,16 @@ QUARTZ, CRYSTAL = RAMPS["quartz"], m.ramp("#4b3a94", "#6a55c4", "#8d7ae6", "#b5a
 WHITE, BLACK = m.CREAM, m.ramp("#23252c", "#30333b", "#3d414a", "#4c515b", "#646a76")
 
 
+def wet_sponge():
+    """The sponge's own stones, soaked: darker, with puddles in the pores and a few glints."""
+    img = m.cobbles(m.ramp("#3f3a1c", "#5e5222", "#766628", "#8d7c32", "#a69544"), 425)
+    for x, y in ((2, 3), (3, 3), (2, 4), (10, 2), (11, 2), (7, 8), (8, 8), (7, 9), (8, 9), (13, 11), (3, 12), (4, 12), (11, 14)):
+        img.putpixel((x, y), (52, 98, 150) + (255,) * (len(img.getbands()) - 3))
+    for x, y in ((2, 3), (10, 2), (7, 8), (3, 12)):
+        img.putpixel((x, y), (168, 214, 240) + (255,) * (len(img.getbands()) - 3))
+    return img
+
+
 def _cubes():
     """One tile on all six faces."""
     slate, vault, star = m.ashlar(m.ARCANE, 401), m.bricks(m.VAULT, 403), m.bricks(m.STAR, 405)
@@ -21,6 +31,7 @@ def _cubes():
         "brick": m.bricks(m.BRICK, 411), "marble": m.veined(m.MARBLE, 413), "concrete": m.smooth(m.CONCRETE, 415),
         "ceramic_tile": m.tiles(m.GLAZE, 417), "tile_ceramic": m.tiles(m.CREAM, 419), "metal_block": m.plate([*STEEL[1:], RAMPS["pearl"][3]], 421),
         "kitchen_floor": m.tiles(WHITE, 423, 8, BLACK), "sponge": m.cobbles(m.SPONGE, 425),
+        "wet_sponge": wet_sponge(),
         "floor_grate": m.grate(STEEL, 427), "dam_wall_block": m.ashlar(m.CONCRETE, 429),
         "vault_wall": vault, "vault_wall_cracked": m.cracked(vault, m.VAULT, 431),
         "vault_floor": floor, "vault_floor_cracked": m.cracked(floor, m.VAULT, 433),
