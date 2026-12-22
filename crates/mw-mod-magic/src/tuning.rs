@@ -71,3 +71,8 @@ pub const RESEARCH_NEEDS: &[(&str, &[(&str, u32)])] = &[
     ("base:research_wand_craft", &[("rigid", 20), ("cast", 20)]),
     ("base:research_weaving", &[("silt", 16), ("flow", 16)]),
 ];
+
+/// 缓转台配方（原方块，新方块）（暂定，待平衡；设计只举了泥土转草地）。
+pub const TRANSMUTE_RECIPES: &[(&str, &str)] = &[("base:dirt", "base:grass")];
+/// 缓转台最多欠着的周期数（暂定，待平衡）。
+pub const TRANSMUTE_OWED_CAP: u32 = 64;

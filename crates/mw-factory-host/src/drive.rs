@@ -86,6 +86,9 @@ impl FactoryState {
         );
         edits.extend(self.camera_block_edits(world));
         edits.extend(self.alarms.edits(world, &self.industry));
+        if let Some(sites) = &mut self.sites {
+            edits.extend(sites.run_world(world));
+        }
         edits
     }
 

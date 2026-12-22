@@ -3,13 +3,14 @@
 //! 一次 scan：读 [脚下, 东侧] 得 stone、air；站点见脚下是 stone 就排一条写（脚下换 brick，要求原为 stone）。
 //! 第二次泵：执行写，脚下变 brick，答复 1，painted=1。再泵：没有请求。
 //! 失败路径：脚下已是 brick 时再排 paint，原方块不符，答复 0，failed=1，方块不变。
+//! run_world 只读世界、返回改动：同一次调用里读与写两轮都跑完，世界本身不变。
 //! 读档：scan 排好、未泵就存档，读回后泵仍答复同一条读请求。
 
 use mw_factory_host::{SiteBinding, SiteHost, WorldAccess};
 use mw_runtime::sites::world_link::{Outbox, WorldRequest, WorldRequests};
 use mw_runtime::sites::{Site, SiteViews, Sites};
 use mw_runtime::{BuildError, Builder, MemoryStore, Module, ModuleSet};
-use mw_world::{BlockDef, BlockPos, Registry, World, WorldEvent, AIR};
+use mw_world::{BlockDef, BlockPos, Chunk, ChunkPos, Registry, World, WorldEvent, AIR};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Default)]
@@ -203,4 +204,35 @@ fn unloaded_cells_read_as_question_mark() {
     h.pump_world::<PainterView>(Painter::ID, &mut g);
     // 脚下读不到，站点不排写请求。
     assert_eq!(view(&h), (0, 0, 0));
+}
+
+#[test]
+fn run_world_returns_edits_without_writing_the_world() {
+    let mut reg = Registry::new();
+    let block = reg.register(BlockDef::solid(BINDING.block, 0)).unwrap();
+    let stone = reg.register(BlockDef::solid("base:stone", 0)).unwrap();
+    let brick = reg.register(BlockDef::solid("base:brick", 0)).unwrap();
+    let mut h = host(&reg);
+    h.set_world_sites(vec![(
+        Painter::ID,
+        mw_runtime::sites::world_link::collect::<PainterView>,
+    )]);
+    h.apply(
+        &World::new(),
+        &[WorldEvent::BlockChanged {
+            pos: POS,
+            old: AIR,
+            new: block,
+        }],
+    );
+    let below = BlockPos::new(1, 1, 3);
+    let mut world = World::new();
+    let mut chunk = Chunk::filled(AIR);
+    chunk.set(below.local(), stone);
+    world.insert_chunk(ChunkPos::new(0, 0, 0), chunk);
+    h.command(Painter::ID, "scan", POS, "").unwrap();
+    assert_eq!(h.run_world(&world), vec![(below, brick)]);
+    assert_eq!(view(&h), (1, 0, 0));
+    assert_eq!(mw_world::BlockAccess::block(&world, below), Some(stone));
+    assert!(h.run_world(&world).is_empty());
 }

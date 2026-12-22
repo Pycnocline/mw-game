@@ -19,6 +19,8 @@ mod admin;
 mod arrow_use;
 #[cfg(feature = "factory")]
 mod expedition;
+#[cfg(feature = "farm")]
+mod farm_watch;
 #[cfg(feature = "factory")]
 pub use expedition::EXPEDITION_PRESET;
 mod base_state;

@@ -42,6 +42,7 @@ pub struct SiteHost {
     bound: Vec<(BlockId, SiteBinding)>,
     pub(crate) ops: u64,
     dismantled: Vec<Dismantled>,
+    pub(crate) world: crate::world_pump::WorldState,
     /// 读档失败的原因。非空时宿主停用，存档时不写任何域，原数据原样保留。
     pub(crate) blocked: Option<String>,
     /// 绑定方块所在的状态族：按变体序号排列，只记有朝向等状态的方块。
@@ -90,6 +91,7 @@ impl SiteHost {
             bound,
             ops: 0,
             dismantled: Vec::new(),
+            world: crate::world_pump::WorldState::new(registry),
             blocked: None,
             families,
             resolver: None,

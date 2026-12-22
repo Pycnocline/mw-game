@@ -3,6 +3,7 @@
 //! 单机与服务端都经本函数取得同一份模块集合和方块绑定，再交给工厂宿主的 `SiteHost`；
 //! 本包不依赖宿主，只给描述。按特性开关编译，特性全关时集合为空。
 
+use mw_runtime::sites::world_link::CollectRequests;
 use mw_runtime::ModuleSet;
 
 /// 一种方块与站点模块的绑定描述。字段含义同工厂宿主的 `SiteBinding`。
@@ -22,6 +23,8 @@ pub struct PackSites {
     pub modules: ModuleSet,
     /// 方块绑定。
     pub sites: Vec<PackSite>,
+    /// 要读写世界的站点（目标名与取请求的函数），交给宿主的世界泵。
+    pub world_sites: Vec<(&'static str, CollectRequests)>,
 }
 
 /// 基因实验室终端：一座站点里有培养罐、实验台和基因库，窗口从这块方块打开。
@@ -53,6 +56,8 @@ pub fn pack_sites() -> PackSites {
         allow(unused_mut)
     )]
     let mut sites = Vec::new();
+    #[cfg_attr(not(feature = "magic"), allow(unused_mut))]
+    let mut world_sites: Vec<(&'static str, CollectRequests)> = Vec::new();
     #[cfg(feature = "culture")]
     {
         modules.add(mw_mod_culture::CultureModule);
@@ -180,5 +185,22 @@ pub fn pack_sites() -> PackSites {
             place_args: "",
         });
     }
-    PackSites { modules, sites }
+    #[cfg(feature = "magic")]
+    {
+        modules.add(mw_mod_magic::SlowTransmuterModule);
+        sites.push(PackSite {
+            block: mw_mod_magic::TRANSMUTER_BLOCK,
+            target: mw_mod_magic::TRANSMUTE_ID,
+            place_args: "",
+        });
+        world_sites.push((
+            mw_mod_magic::TRANSMUTE_ID,
+            mw_runtime::sites::world_link::collect::<mw_mod_magic::TransmuteView>,
+        ));
+    }
+    PackSites {
+        modules,
+        sites,
+        world_sites,
+    }
 }

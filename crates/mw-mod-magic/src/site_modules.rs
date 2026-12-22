@@ -1,8 +1,8 @@
 //! 站点模块（存储终端、注谐台、仪式祭台、熬釜、蒸馏器、研究台、谐质网络）与各自绑定的方块名，供站点宿主装入。
 
 use crate::{
-    BrewCauldron, EssenceNet, HerbDistillery, InfusionTable, RiteAltar, TeamResearch, ALTAR_ID,
-    BREW_ID, DISTILL_ID, RESEARCH_ID, STORE_ID, TABLE_ID,
+    BrewCauldron, EssenceNet, HerbDistillery, InfusionTable, RiteAltar, SlowTransmuter,
+    TeamResearch, ALTAR_ID, BREW_ID, DISTILL_ID, RESEARCH_ID, STORE_ID, TABLE_ID, TRANSMUTE_ID,
 };
 use mw_runtime::{BuildError, Builder, Module};
 
@@ -28,6 +28,9 @@ pub const PORT_BLOCKS: [(&str, &str); 4] = [
     ("base:essence_import_port", "import"),
     ("base:essence_export_port", "export"),
 ];
+
+/// 缓转台方块。
+pub const TRANSMUTER_BLOCK: &str = "base:slow_transmuter";
 
 /// 普通、加固、高密度谐罐方块，放置参数依次为 `tank`、`tank_reinforced`、`tank_dense`。
 pub const TANK_BLOCKS: [(&str, &str); 3] = [
@@ -121,6 +124,20 @@ impl Module for DistillModule {
         reg.kind("block");
         reg.ids("block", [DISTILL_BLOCK.to_owned()])?;
         b.system(mw_runtime::sites::Sites::<HerbDistillery>::new(b.seed()))
+    }
+}
+
+/// 缓转台站点模块，供站点宿主装入。
+pub struct SlowTransmuterModule;
+impl Module for SlowTransmuterModule {
+    fn id(&self) -> &'static str {
+        TRANSMUTE_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let reg = b.registry();
+        reg.kind("block");
+        reg.ids("block", [TRANSMUTER_BLOCK.to_owned()])?;
+        b.system(mw_runtime::sites::Sites::<SlowTransmuter>::new(b.seed()))
     }
 }
 

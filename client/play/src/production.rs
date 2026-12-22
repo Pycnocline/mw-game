@@ -264,7 +264,7 @@ fn install_pack_sites(
     state: &mut crate::factory_state::FactoryState,
     registry: &mw_world::Registry,
 ) -> Result<(), String> {
-    let packs = mw_packs::pack_sites(); // 与服务端同一份汇总
+    let packs = mw_packs::pack_sites();
     let bindings: Vec<mw_factory_host::SiteBinding> = packs
         .sites
         .iter()
@@ -276,25 +276,11 @@ fn install_pack_sites(
         .collect();
     state.install_sites(&packs.modules, &bindings, registry)?;
     if let Some(sites) = &mut state.sites {
+        sites.set_world_sites(packs.world_sites);
         sites.watch_crafts::<mw_packs::EssenceNetView>(mw_packs::ESSENCE_NET_ID);
         crate::expedition::watch(sites);
-    }
-    #[cfg(feature = "farm")]
-    if let Some(sites) = &mut state.sites {
-        sites.watch_world::<mw_packs::FarmDeviceView>(
-            mw_packs::FARM_DEVICES_ID,
-            &mw_packs::DEVICE_PROBES,
-            registry,
-        );
-        sites.watch_stock::<mw_packs::FarmDeviceView>(mw_packs::FARM_DEVICES_ID);
-        sites.watch_stock::<mw_packs::FarmManagerView>(mw_packs::FARM_MANAGER_ID);
-        sites.watch_stock::<mw_packs::GreenhouseView>(mw_packs::GREENHOUSE_STATION_ID);
-        sites.watch_rain::<mw_packs::FarmDeviceView>(mw_packs::FARM_DEVICES_ID);
-        sites.watch_world::<mw_packs::FarmManagerView>(
-            mw_packs::FARM_MANAGER_ID,
-            &[mw_packs::FRAME_BLOCK],
-            registry,
-        );
+        #[cfg(feature = "farm")]
+        crate::farm_watch::watch(sites, registry);
     }
     Ok(())
 }
