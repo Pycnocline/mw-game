@@ -1,7 +1,7 @@
 //! 玩家的眼睛和载具：看着哪辆的哪一格，离得多远。
 use super::SpaceHost;
 use glam::Vec3;
-use mw_player::{raycast, WorldView};
+use mw_player::{raycast, Hit, WorldView};
 use mw_space_store::SpaceKey;
 use mw_world::{BlockPos, Registry};
 
@@ -10,7 +10,11 @@ use mw_world::{BlockPos, Registry};
 pub(super) struct Aim {
     pub key: SpaceKey,
     pub at: BlockPos,
-    pub distance: f32,
+    /// 同一格和被点的面，坐标是载具的。
+    pub hit: Hit,
+    /// 眼睛和视线，坐标是载具的。
+    pub eye: Vec3,
+    pub way: Vec3,
 }
 
 impl SpaceHost {
@@ -28,10 +32,12 @@ impl SpaceHost {
             Some(Aim {
                 key,
                 at,
-                distance: hit.distance,
+                hit,
+                eye: from,
+                way: to,
             })
         });
-        near.min_by(|a, b| a.distance.total_cmp(&b.distance))
+        near.min_by(|a, b| a.hit.distance.total_cmp(&b.hit.distance))
     }
 
     /// 眼睛在每辆载具格子里的什么位置，减去眼高，核对触达距离用。
