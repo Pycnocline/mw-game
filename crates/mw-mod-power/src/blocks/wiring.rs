@@ -44,16 +44,17 @@ impl Blocks {
             let mut all = self.factory.power.positions();
             all.extend_from_slice(&terminals);
             let mut net = self.factory.cables.network(&all);
-            let grid = self.factory.plant.grid_mut();
             // 旧版独立域可在同一坐标放设备。保留旧物品，重叠负载停机到玩家移走一方。
             let occupied = terminals
                 .iter()
                 .filter(|p| self.blocks.contains_key(p))
                 .copied()
                 .collect::<Vec<_>>();
+            let tiers = self.factory.driven_tiers(&net);
+            let grid = self.factory.plant.grid_mut();
             grid.defer_topology();
             grid.set_network(net.nodes + occupied.len(), net.links.clone());
-            self.factory.power.rewire(grid, &net);
+            self.factory.power.rewire(grid, &net, &tiers);
             grid.finish_topology();
             for (i, p) in occupied.into_iter().enumerate() {
                 net.attach.insert(p, net.nodes + i);

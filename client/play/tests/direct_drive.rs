@@ -16,7 +16,7 @@ fn put(g: &VoxelGame, w: &mut World, pos: BlockPos, name: &str) {
 }
 
 /// 水车在 x=5，四面有水；粉碎机放在 `machine`。跑一阵后返回做出的铜粉。
-fn crushed(g: &VoxelGame, wheel: &str, machine: i32) -> u32 {
+fn crushed(g: &VoxelGame, wheel: &str, kind: &str, machine: i32) -> u32 {
     let mut ind = Industry::new(g.registry()).unwrap();
     let mut w = World::new();
     w.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
@@ -32,7 +32,7 @@ fn crushed(g: &VoxelGame, wheel: &str, machine: i32) -> u32 {
     ] {
         put(g, &mut w, BlockPos::new(x, y, z), "base:water");
     }
-    put(g, &mut w, at(machine), "base:crusher");
+    put(g, &mut w, at(machine), kind);
     if machine == 7 {
         put(g, &mut w, at(6), "base:cable_t1");
     }
@@ -54,10 +54,26 @@ fn crushed(g: &VoxelGame, wheel: &str, machine: i32) -> u32 {
 fn a_water_wheel_runs_the_machine_it_touches() {
     let g = game();
     // 接线缆时按发电量算，一架水车带不动 20 单位的粉碎机；直接带动只看转没转。
-    assert_eq!(crushed(&g, "base:waterwheel_t1", 7), 0);
-    assert!(crushed(&g, "base:waterwheel_t1", 6) > 0);
-    assert!(crushed(&g, "base:waterwheel_t0", 6) > 0, "木水车");
-    assert_eq!(crushed(&g, "base:waterwheel_t1", 8), 0, "隔着空气带不动");
+    assert_eq!(crushed(&g, "base:waterwheel_t1", "base:crusher", 7), 0);
+    assert!(crushed(&g, "base:waterwheel_t1", "base:crusher", 6) > 0);
+    assert!(
+        crushed(&g, "base:waterwheel_t0", "base:crusher", 6) > 0,
+        "木水车"
+    );
+    assert_eq!(
+        crushed(&g, "base:waterwheel_t1", "base:crusher", 8),
+        0,
+        "隔着空气带不动"
+    );
+}
+
+/// 二档粉碎机要二档电：金属水车带得动，木水车带不动。一份料不分档，
+/// 所以用配方档位为二的料来分辨。
+#[test]
+fn only_the_metal_wheel_reaches_a_tier_two_machine() {
+    let g = game();
+    assert!(crushed(&g, "base:waterwheel_t1", "base:crusher_t2", 6) > 0);
+    assert_eq!(crushed(&g, "base:waterwheel_t0", "base:crusher_t2", 6), 0);
 }
 
 #[test]

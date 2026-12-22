@@ -169,7 +169,6 @@ impl Ports {
     }
 
     /// 某个角色的出口口还放得下几件物品。
-    #[allow(dead_code)] // 汽轮机等后续设备使用
     pub(crate) fn item_space(&self, role: Role, item: u32) -> u32 {
         let mut space = 0u32;
         self.each(role, |m| space = space.saturating_add(m.output.space(item)));

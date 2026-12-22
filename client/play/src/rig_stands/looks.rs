@@ -73,6 +73,10 @@ impl VoxelGame {
         let Some(factory) = self.dim.simulation.state().factory.as_ref() else {
             return Look::Idle;
         };
+        // 归厂房统一推进的设备只看厂房；它自己的机器状态那时一直是缺料。
+        if factory.plant_device_running(pos) == Some(true) {
+            return Look::Run;
+        }
         match factory.industry.shop.diagnose(pos) {
             Some(D::Running) => Look::Run,
             Some(D::OutputBlocked(_) | D::FluidBlocked(_) | D::TierTooLow) => Look::Fault,
@@ -83,7 +87,6 @@ impl VoxelGame {
             None => match factory.industry.generator_status(pos) {
                 Some(g) if g.output > 0 => Look::Run,
                 Some(_) => Look::Idle,
-                None if factory.plant_device_running(pos) == Some(true) => Look::Run,
                 None => Look::Idle,
             },
         }

@@ -23,7 +23,13 @@ const WALLS: [&str; 12] = [
 ];
 
 /// 同样不漏的管线与设备外壳，方块名加 `_t0` 至 `_t7`，没有的档位跳过。
-const SEALED_PREFIXES: [&str; 4] = ["fluid_pipe", "cable", "shell", "fission_core_casing"];
+const SEALED_PREFIXES: [&str; 5] = [
+    "fluid_pipe",
+    "pipe",
+    "cable",
+    "shell",
+    "fission_core_casing",
+];
 
 /// 门；开着的那种外观名字后面加 `_open`。
 const DOORS: [&str; 3] = ["cleanroom_door", "door_shutter", "door_steel"];

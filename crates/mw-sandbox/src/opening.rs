@@ -11,6 +11,9 @@ pub const CALM_MS: u64 = 3 * DEFAULT_DAY_MS;
 /// 安稳期里刷怪出远程怪的百分比；过后回到平常的比例。
 pub const CALM_ARCHER_PERCENT: u32 = 5;
 
+/// 死后复活的这段时间里敌怪不盯上玩家（毫秒）；玩家先出手就提前结束。
+pub const REVIVE_SHELTER_MS: u64 = 60_000;
+
 /// 出生点附近要有露头的矿：方块名和水平距离（格）。个别种子凑不齐时从前往后放宽，要紧的放后面。
 pub const NEAR_ORES: [(&str, i64); 2] = [("base:ore_copper", 192), ("base:ore_tin", 192)];
 

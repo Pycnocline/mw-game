@@ -3243,6 +3243,10 @@
       "texture": "item/fishing_rod"
     },
     {
+      "key": "base:fission_rod_cooled",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:fission_rod_fresh",
       "texture": "item/iron_rod"
     },
