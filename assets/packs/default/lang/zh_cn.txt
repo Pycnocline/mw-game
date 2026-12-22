@@ -446,6 +446,7 @@ settings.val.ui_system = 跟随系统
 settings.val.ui_light = 亮
 settings.val.ui_dark = 暗
 settings.val.shaders_high = 高
+settings.val.scale_auto = 自动（{scale}%）
 settings.val.cover_sparse = 稀疏
 settings.val.cover_standard = 标准
 settings.val.cover_lush = 茂密

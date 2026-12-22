@@ -446,6 +446,7 @@ settings.val.ui_system = Follow System
 settings.val.ui_light = Light
 settings.val.ui_dark = Dark
 settings.val.shaders_high = High
+settings.val.scale_auto = Auto ({scale}%)
 settings.val.cover_sparse = Sparse
 settings.val.cover_standard = Standard
 settings.val.cover_lush = Lush

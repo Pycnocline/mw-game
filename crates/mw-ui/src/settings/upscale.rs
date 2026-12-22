@@ -4,7 +4,9 @@ use super::Field;
 use serde::{Deserialize, Serialize};
 
 /// 渲染比例的范围和步长，百分比。
-const SCALE: (u32, u32, u32) = (35, 100, 5);
+const SCALE: (u8, u8, u8) = (35, 100, 5);
+/// 滑块的格数：每档比例一格，最右边再加一格“自动”。
+const STEPS: u8 = (SCALE.1 - SCALE.0) / SCALE.2 + 1;
 /// 降低渲染比例时是否默认打开超分。macOS 的实现还没有真机验证，先由玩家自己打开。
 const AUTO: bool = !cfg!(target_os = "macos");
 
@@ -32,8 +34,12 @@ impl From<String> for UpscaleMethod {
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct UpscaleSettings {
-    /// 每条边占窗口的百分比，100 为原生分辨率。
-    pub scale: u32,
+    /// 玩家选的比例：每条边占窗口的百分比，100 为原生分辨率。`None` 是“自动”，
+    /// 实际取值见 [`Self::scale`]。
+    pub scale: Option<u8>,
+    /// “自动”现在取多少，由客户端按窗口尺寸和光影档位填。
+    #[serde(skip, default = "native")]
+    pub auto_scale: u8,
     /// 玩家是否打开时域超分；没选过时为 `None`，实际取值见 [`Self::temporal`]。
     pub temporal: Option<bool>,
     /// 超分的锐化强度，0 到 1。
@@ -45,10 +51,15 @@ pub struct UpscaleSettings {
     pub xess_installed: bool,
 }
 
+fn native() -> u8 {
+    SCALE.1
+}
+
 impl Default for UpscaleSettings {
     fn default() -> Self {
         Self {
-            scale: 100,
+            scale: Some(SCALE.1),
+            auto_scale: SCALE.1,
             temporal: None,
             sharpness: 0.3,
             method: UpscaleMethod::General,
@@ -58,10 +69,15 @@ impl Default for UpscaleSettings {
 }
 
 impl UpscaleSettings {
+    /// 实际用的渲染比例，百分比。
+    pub fn scale(&self) -> u8 {
+        self.scale.unwrap_or(self.auto_scale)
+    }
+
     /// 是否用时域超分补细节。玩家没选过时，比例低于 100 就打开；
     /// 比例为 100 时它只起抗锯齿作用，默认关闭。
     pub fn temporal(&self) -> bool {
-        self.temporal.unwrap_or(AUTO && self.scale < SCALE.1)
+        self.temporal.unwrap_or(AUTO && self.scale() < SCALE.1)
     }
 
     /// 该用的算法：库文件不在时按通用算法，选择仍然保留。
@@ -80,7 +96,7 @@ impl UpscaleSettings {
 
     /// 降低了比例却没开超分，画面会发糊。
     pub(crate) fn blurry(&self) -> bool {
-        self.scale < SCALE.1 && !self.temporal()
+        self.scale() < SCALE.1 && !self.temporal()
     }
 
     pub(super) fn toggle(&mut self) {
@@ -95,7 +111,7 @@ impl UpscaleSettings {
     }
 
     pub(super) fn clamped(mut self) -> Self {
-        self.scale = self.scale.clamp(SCALE.0, SCALE.1);
+        self.scale = self.scale.map(|s| s.clamp(SCALE.0, SCALE.1));
         self.sharpness = if self.sharpness.is_finite() {
             self.sharpness.clamp(0.0, 1.0)
         } else {
@@ -107,7 +123,10 @@ impl UpscaleSettings {
     /// 滑块位置；不归这里管的字段返回 `None`。
     pub(super) fn fraction(&self, f: Field) -> Option<f32> {
         match f {
-            Field::RenderScale => Some((self.scale - SCALE.0) as f32 / (SCALE.1 - SCALE.0) as f32),
+            Field::RenderScale => {
+                let step = self.scale.map_or(STEPS, |s| (s - SCALE.0) / SCALE.2);
+                Some(f32::from(step) / f32::from(STEPS))
+            }
             Field::Upscale => Some(f32::from(self.temporal())),
             Field::UpscaleMethod => Some(f32::from(self.method == UpscaleMethod::XessSr)),
             Field::Sharpness => Some(self.sharpness),
@@ -119,8 +138,8 @@ impl UpscaleSettings {
     pub(super) fn set_fraction(&mut self, f: Field, t: f32) -> bool {
         match f {
             Field::RenderScale => {
-                let steps = (SCALE.1 - SCALE.0) / SCALE.2;
-                self.scale = SCALE.0 + (t * steps as f32).round() as u32 * SCALE.2;
+                let step = (t * f32::from(STEPS)).round() as u8;
+                self.scale = (step < STEPS).then(|| SCALE.0 + step * SCALE.2);
             }
             Field::Sharpness => self.sharpness = (t * 20.0).round() / 20.0,
             Field::Upscale | Field::UpscaleMethod => {}
@@ -131,7 +150,13 @@ impl UpscaleSettings {
 
     pub(super) fn value_text(&self, f: Field) -> Option<String> {
         match f {
-            Field::RenderScale => Some(format!("{}%", self.scale)),
+            Field::RenderScale => Some(match self.scale {
+                Some(scale) => format!("{scale}%"),
+                None => crate::i18n::tr_args(
+                    "settings.val.scale_auto",
+                    &[("scale", &self.auto_scale.to_string())],
+                ),
+            }),
             Field::Upscale => Some(crate::i18n::tr(if self.temporal() {
                 "settings.val.on"
             } else {
@@ -155,15 +180,15 @@ mod tests {
     #[test]
     fn sliders_round_trip_and_files_are_clamped() {
         let mut s = Settings::default();
-        for scale in (SCALE.0..=SCALE.1).step_by(SCALE.2 as usize) {
-            s.upscale.scale = scale;
+        for scale in (SCALE.0..=SCALE.1).step_by(usize::from(SCALE.2)) {
+            s.upscale.scale = Some(scale);
             let t = s.fraction(Field::RenderScale);
-            s.upscale.scale = 50;
+            s.upscale.scale = Some(50);
             s.set_fraction(Field::RenderScale, t);
-            assert_eq!(s.upscale.scale, scale);
+            assert_eq!(s.upscale.scale, Some(scale));
         }
         let s = Settings::from_json(r#"{"upscale": {"scale": 7, "sharpness": 9}}"#).unwrap();
-        assert_eq!((s.upscale.scale, s.upscale.sharpness), (35, 1.0));
+        assert_eq!((s.upscale.scale, s.upscale.sharpness), (Some(35), 1.0));
         assert_eq!(s.upscale.temporal, None);
     }
 
@@ -180,15 +205,30 @@ mod tests {
     fn lowering_the_scale_turns_upscaling_on_until_the_player_chooses() {
         let mut s = Settings::default();
         assert!(!s.upscale.temporal());
-        s.upscale.scale = 65;
+        s.upscale.scale = Some(65);
         assert_eq!(s.upscale.temporal(), AUTO);
         assert_eq!(s.upscale.blurry(), !AUTO);
         s.upscale.temporal = Some(true);
         s.toggle(Field::Upscale);
-        s.upscale.scale = 50;
+        s.upscale.scale = Some(50);
         assert!(!s.upscale.temporal() && s.upscale.blurry());
         let back = Settings::from_json(&s.to_json()).unwrap();
         assert_eq!(back.upscale, s.upscale);
+    }
+
+    #[test]
+    fn automatic_scale_follows_the_client_and_survives_saving() {
+        let mut s = Settings::default();
+        assert_eq!(s.upscale.scale, Some(100), "没选过时仍是原生分辨率");
+        s.set_fraction(Field::RenderScale, 1.0);
+        assert_eq!((s.upscale.scale, s.upscale.scale()), (None, 100));
+        assert!(!s.upscale.temporal());
+        s.upscale.auto_scale = 67;
+        assert_eq!(s.upscale.scale(), 67);
+        assert_eq!(s.upscale.temporal(), AUTO);
+        assert_eq!(s.fraction(Field::RenderScale), 1.0);
+        let back = Settings::from_json(&s.to_json()).unwrap();
+        assert_eq!((back.upscale.scale, back.upscale.auto_scale), (None, 100));
     }
 
     #[test]
