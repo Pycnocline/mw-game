@@ -10,6 +10,11 @@ pub(super) fn all(a: &mut Audit) -> Result<(), String> {
     if std::env::var("MW_AUDIT_ONLY").as_deref() == Ok("casting") {
         return super::casting::scene(a);
     }
+    if std::env::var("MW_AUDIT_ONLY").as_deref() == Ok("blocks") {
+        super::casting::scene(a)?;
+        a.placement()?;
+        return a.usable_blocks();
+    }
     a.lines.push("## 世界与界面".into());
     a.shot("01-world-day")?;
     inventory(a)?;
