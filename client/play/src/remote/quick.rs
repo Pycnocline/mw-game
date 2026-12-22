@@ -59,6 +59,10 @@ pub(crate) enum Ask {
     Take,
     /// 扳手潜行：复制设置。
     Copy,
+    /// 蓝图或批量套配方：把这几行设置套上。
+    Setup { lines: Vec<String>, tries: u8 },
+    /// 复制蓝图：把这台的设置记进第 `index` 格。
+    Read { index: u32 },
     /// 右键：放料、粘贴设置或切换面。`swept` 是按住扫过来的，做不了也不开窗。
     Use {
         hand: Option<HandStack>,
@@ -79,6 +83,8 @@ pub(crate) fn resolve(
     let mut cmds = Vec::new();
     let mut notes = Vec::new();
     match (ask, window) {
+        // 这两种要改游戏里的状态，`remote_quick` 先处理掉。
+        (Ask::Setup { .. } | Ask::Read { .. }, _) => {}
         (Ask::Copy, None) => {
             if copied.take().is_some() {
                 notes.push(crate::i18n::tr("play.quick.cleared"));
@@ -156,6 +162,28 @@ pub(crate) fn resolve(
         }
     }
     QuickReply::Done { cmds, notes }
+}
+
+/// 设置文字翻成命令：配方行选配方，其余设置管件或各面进出。
+fn apply_lines(lines: &[String]) -> QuickReply {
+    let cmd = |line: &String| {
+        let kind = match line.starts_with("recipe:") {
+            true => Kind::Choose,
+            false => Kind::Configure,
+        };
+        QuickCmd::new(kind, line.clone(), 1)
+    };
+    QuickReply::Done {
+        cmds: lines.iter().map(cmd).collect(),
+        notes: Vec::new(),
+    }
+}
+
+/// 一台机器值得抄走的设置：锁定的配方与改过的各面进出。
+fn setting_lines(w: &MachineWindow) -> Vec<String> {
+    let recipe = w.choice.map(|id| recipe_item(Some(id)));
+    let faces = (w.faces != 0).then(|| faces_item(w.faces));
+    recipe.into_iter().chain(faces).collect()
 }
 
 fn fallback(swept: bool) -> QuickReply {

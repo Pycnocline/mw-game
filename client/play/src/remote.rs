@@ -2,6 +2,8 @@
 
 mod attack;
 pub(crate) mod boat;
+#[cfg(feature = "factory")]
+mod build;
 mod chest;
 mod dimension;
 mod edits;

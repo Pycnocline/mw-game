@@ -196,6 +196,11 @@ impl Play {
         {
             self.remote_inv.chest_dirty = true;
         }
+        // 蓝图和批量套配方排着的机器查询，不占开窗那一路。
+        #[cfg(feature = "factory")]
+        for pos in self.game.take_remote_queries() {
+            session.query_machine(pos);
+        }
         // 同帧切换到名单卡并右键时，让服务端先看到正确的主手。
         cmds.extend(self.game.remote_select_cmd());
         cmds.extend(self.game.remote_use_cmds());

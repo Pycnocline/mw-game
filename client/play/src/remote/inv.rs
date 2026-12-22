@@ -181,6 +181,12 @@ pub(crate) struct Sync {
     /// 右键时记下、等机器内容回来再执行的快速操作。
     #[cfg(feature = "factory")]
     pub(super) quick: BTreeMap<mw_world::BlockPos, super::quick::Ask>,
+    /// 蓝图和批量套配方排着的活儿。
+    #[cfg(feature = "factory")]
+    pub(super) jobs: Vec<super::build::Job>,
+    /// 这一帧要发的机器查询。
+    #[cfg(feature = "factory")]
+    pub(super) queries: Vec<[i32; 3]>,
     /// 服务端通知过的死亡与重生请求的进度。
     pub(super) death: super::respawn::Death,
 }

@@ -5,7 +5,7 @@ use crate::remote::open::WindowAsk;
 use crate::survival::Survival;
 use crate::VoxelGame;
 use mw_actions::factory::machine_tier;
-use mw_factory_host::MachineWindow;
+use mw_factory_host::{MachineWindow, PipeWindow};
 use mw_items::ItemId;
 use mw_machine::FACE_STEPS;
 use mw_player::{FrameInput, FrameOutput, UseAction};
@@ -109,9 +109,53 @@ impl VoxelGame {
         let Some(ask) = ask else {
             return QuickReply::Open;
         };
-        let window = data
-            .and_then(|d| crate::LockWindow::window(d).ok())
-            .and_then(|(_, d)| MachineWindow::decode(d).ok());
+        let data = data.and_then(|d| crate::LockWindow::window(d).ok());
+        let data = data.map(|(_, d)| d);
+        let window = data.and_then(|d| MachineWindow::decode(d).ok());
+        let pipe = data
+            .filter(|d| PipeWindow::is_pipe(d))
+            .and_then(|d| PipeWindow::decode(d).ok());
+        match ask {
+            Ask::Setup { lines, tries } => {
+                if window.is_none() && pipe.is_none() {
+                    self.retry_setup(pos, lines.clone(), tries);
+                }
+                return super::apply_lines(&lines_for(window.as_ref(), &lines));
+            }
+            Ask::Read { index } => {
+                let lines = match (&window, pipe) {
+                    (Some(w), _) => super::setting_lines(w),
+                    (None, Some(p)) => {
+                        let kept = p.lines.into_iter().filter(|l| !l.ends_with(':'));
+                        kept.collect()
+                    }
+                    (None, None) => Vec::new(),
+                };
+                self.record_setting(index, &lines);
+                return super::apply_lines(&[]);
+            }
+            _ => {}
+        }
         resolve(ask, window.as_ref(), &mut self.copied_recipe)
     }
+
+    /// 机器查询失败：丢掉这一格记着的意图。
+    pub fn remote_quick_failed(&mut self, pos: BlockPos) {
+        self.forget_quick(pos);
+    }
+}
+
+/// 只留这台机器做得了的配方行；不是机器时原样。
+fn lines_for(window: Option<&MachineWindow>, lines: &[String]) -> Vec<String> {
+    let offers = |line: &String| {
+        let Some(w) = window else {
+            return true;
+        };
+        match mw_factory_host::parse_recipe(line) {
+            Some(Some(id)) => w.recipes.iter().any(|r| r.id == id),
+            Some(None) => !w.recipes.is_empty(),
+            None => true,
+        }
+    };
+    lines.iter().filter(|l| offers(l)).cloned().collect()
 }

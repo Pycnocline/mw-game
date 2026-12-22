@@ -34,7 +34,7 @@ pub enum BuildCommand {
 pub(crate) struct BuildTool {
     queued: Option<BuildCommand>,
     corners: Vec<BlockPos>,
-    blueprint: Option<Blueprint>,
+    pub(crate) blueprint: Option<Blueprint>,
     /// 准星指着的面外侧那一格。
     place_at: Option<BlockPos>,
     /// 还没套上的设置：格、文字、已试帧数。
@@ -43,6 +43,17 @@ pub(crate) struct BuildTool {
 
 fn note(notes: &mut Vec<String>, key: &str) {
     notes.push(crate::i18n::tr(key));
+}
+
+fn missing_note(missing: &std::collections::BTreeMap<String, u32>, notes: &mut Vec<String>) {
+    if missing.is_empty() {
+        return;
+    }
+    let list: Vec<String> = missing.iter().map(|(n, c)| format!("{n} ×{c}")).collect();
+    notes.push(crate::i18n::tr_args(
+        "play.build.missing",
+        &[("list", &list.join(" "))],
+    ));
 }
 
 impl VoxelGame {
@@ -100,6 +111,8 @@ impl VoxelGame {
             BuildCommand::Clear => {
                 self.build.corners.clear();
                 self.build.blueprint = None;
+                #[cfg(feature = "factory")]
+                self.clear_remote_jobs();
                 note(notes, "play.build.cleared");
             }
             BuildCommand::Copy => self.copy_selection(notes),
@@ -130,6 +143,10 @@ impl VoxelGame {
             "play.build.copied",
             &[("count", &count)],
         ));
+        #[cfg(feature = "factory")]
+        if self.remote_edits.is_some() {
+            self.read_remote_settings(a, b, &bp);
+        }
         self.build.blueprint = Some(bp);
         self.build.corners.clear();
     }
@@ -138,6 +155,11 @@ impl VoxelGame {
         let Some(bp) = self.build.blueprint.take() else {
             return note(notes, "play.build.no_blueprint");
         };
+        #[cfg(feature = "factory")]
+        if self.remote_edits.is_some() {
+            self.paste_remote(bp, survival, notes);
+            return;
+        }
         if let Some(at) = self.build.place_at {
             let report = self.blueprint_paste(&bp, at, survival);
             let (placed, skipped) = (
@@ -148,17 +170,7 @@ impl VoxelGame {
                 "play.build.pasted",
                 &[("placed", &placed), ("skipped", &skipped)],
             ));
-            if !report.missing.is_empty() {
-                let list: Vec<String> = report
-                    .missing
-                    .iter()
-                    .map(|(name, n)| format!("{name} ×{n}"))
-                    .collect();
-                notes.push(crate::i18n::tr_args(
-                    "play.build.missing",
-                    &[("list", &list.join(" "))],
-                ));
-            }
+            missing_note(&report.missing, notes);
         } else {
             note(notes, "play.build.no_target");
         }
@@ -176,6 +188,19 @@ impl VoxelGame {
         if blueprint_api::cell_count(a, b) > blueprint_api::MAX_BLUEPRINT_CELLS {
             return note(notes, "play.build.too_big");
         }
+        if self.remote_edits.is_some() {
+            let (choice, faces) = setup;
+            let lines = [
+                mw_factory_host::recipe_item(choice),
+                mw_factory_host::faces_item(faces),
+            ];
+            let count = self.queue_remote_setup(a, b, &lines).to_string();
+            notes.push(crate::i18n::tr_args(
+                "play.build.queued_setup",
+                &[("count", &count)],
+            ));
+            return;
+        }
         let (done, refused) = self.apply_setup_in(a, b, setup);
         notes.push(crate::i18n::tr_args(
             "play.build.applied",
@@ -184,6 +209,31 @@ impl VoxelGame {
                 ("refused", &refused.to_string()),
             ],
         ));
+    }
+
+    #[cfg(feature = "factory")]
+    fn paste_remote(
+        &mut self,
+        bp: Blueprint,
+        survival: Option<&mut Survival<'_>>,
+        notes: &mut Vec<String>,
+    ) {
+        if self.still_reading() {
+            note(notes, "play.build.reading");
+        } else if let Some(at) = self.build.place_at {
+            let (queued, skipped, missing) = self.queue_remote_paste(&bp, at, survival.as_deref());
+            notes.push(crate::i18n::tr_args(
+                "play.build.queued",
+                &[
+                    ("count", &queued.to_string()),
+                    ("skipped", &skipped.to_string()),
+                ],
+            ));
+            missing_note(&missing, notes);
+        } else {
+            note(notes, "play.build.no_target");
+        }
+        self.build.blueprint = Some(bp);
     }
 
     #[cfg(not(feature = "factory"))]

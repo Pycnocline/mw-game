@@ -204,6 +204,8 @@ impl Play {
 
     /// 机器窗口查询失败。
     pub(in crate::voxel_app) fn on_machine_failed(&mut self, pos: [i32; 3], error: &str) {
+        self.game
+            .remote_quick_failed(BlockPos::new(pos[0], pos[1], pos[2]));
         self.vui.close_lock_target(pos);
         self.vui.cover_failed(BlockPos::new(pos[0], pos[1], pos[2]));
         self.remote_inv
