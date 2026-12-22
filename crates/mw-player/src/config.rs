@@ -50,6 +50,8 @@ pub struct PlayerConfig {
     pub sprint_speed: f32,
     pub crouch_speed: f32,
     pub ground_accel: f32,
+    /// 蹬地加速时抓地力的倍率。只管起步和转向，松手滑行不受影响；滑的地面不吃。
+    pub drive_grip: f32,
     pub ground_friction: f32,
     pub ice: SurfaceFeel,
     pub sand: SurfaceFeel,
@@ -123,7 +125,8 @@ impl Default for PlayerConfig {
             walk_speed: 4.3,
             sprint_speed: 5.6,
             crouch_speed: 1.4,
-            ground_accel: 28.0,
+            ground_accel: 45.0,
+            drive_grip: 1.6,
             ground_friction: 24.0,
             ice: feel(0.25, 0.12, 1.0),
             sand: feel(0.8, 1.6, 0.85),

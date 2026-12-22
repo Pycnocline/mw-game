@@ -11,6 +11,9 @@ use mw_physics::contact::{
 };
 use mw_physics::{ContactResult, MaterialId};
 
+/// 静摩擦系数低于它算滑的地面（冰），蹬地不加抓力。
+const SLIPPERY_BELOW: f32 = 0.5;
+
 /// 身体此刻靠什么改变速度。
 #[derive(Clone, Debug)]
 pub(crate) enum Footing {
@@ -113,7 +116,7 @@ fn solve_ground(
     let player_id = MaterialId("base:player".to_owned());
     let ground_def = c.surface_material(&material);
     let overrides = c.material_overrides();
-    let effective = resolve_material_pair(
+    let mut effective = resolve_material_pair(
         &player_id,
         c.player_material,
         &material,
@@ -121,6 +124,12 @@ fn solve_ground(
         &overrides,
     )
     .unwrap_or(ground_def);
+    // 自己蹬着加速时脚抓得更牢，起步才干脆；滑的地面和减速照旧。
+    let speeding_up = moving && w.vel.length() <= w.speed * speed_scale + 0.1;
+    if speeding_up && effective.static_friction >= SLIPPERY_BELOW {
+        effective.static_friction *= c.drive_grip;
+        effective.kinetic_friction *= c.drive_grip;
+    }
 
     // 重力在接触切平面上的外部冲量。
     let g_t = g_vec - normal * g_vec.dot(normal);

@@ -72,6 +72,27 @@ fn ground_decides_how_far_you_slide() {
     assert!(slide(Surface::Mud) < slide(Surface::Sand));
 }
 
+/// 站定后按住前进，多少秒到目标速度的 95%。
+fn start_time(ground: Surface, sprint: bool) -> f32 {
+    let (w, c) = (dry(ground), PlayerConfig::default());
+    let mut b = body(0.0);
+    run(&mut b, &w, MoveInput::default(), 0.5);
+    let target = if sprint { c.sprint_speed } else { c.walk_speed };
+    let mut t = 0.0;
+    while b.vel.length() < 0.95 * target && t < 5.0 {
+        b.step(&w, &c, 0.0, &forward(sprint), DT);
+        t += DT;
+    }
+    t
+}
+
+#[test]
+fn starting_to_move_is_snappy_except_on_ice() {
+    assert!(start_time(Surface::Plain, false) <= 0.1);
+    assert!(start_time(Surface::Plain, true) <= 0.13);
+    assert!(start_time(Surface::Ice, false) > 0.5);
+}
+
 #[test]
 fn sneaking_stops_almost_on_the_spot() {
     let w = dry(Surface::Plain);
