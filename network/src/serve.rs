@@ -133,15 +133,6 @@ impl Handlers {
                 .await
                 .map(Reply::Owned);
         }
-        if &message == crate::authority::CMD_REQUEST {
-            return self
-                .authority
-                .as_ref()
-                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
-                .respond(reader)
-                .await
-                .map(Reply::Owned);
-        }
         if &message == crate::authority::PRESENCE_REQUEST {
             return self
                 .authority
@@ -151,131 +142,8 @@ impl Handlers {
                 .await
                 .map(Reply::Owned);
         }
-        if &message == crate::authority::ROSTER_REQUEST {
-            return self
-                .authority
-                .as_ref()
-                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
-                .respond_roster(reader)
-                .await
-                .map(Reply::Owned);
-        }
-        if &message == crate::authority::INV_REQUEST {
-            return self
-                .authority
-                .as_ref()
-                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
-                .respond_inv(reader)
-                .await
-                .map(Reply::Owned);
-        }
-        if &message == crate::authority::CHEST_REQUEST {
-            return self
-                .authority
-                .as_ref()
-                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
-                .respond_chest(reader)
-                .await
-                .map(Reply::Owned);
-        }
-        if &message == crate::authority::FACTORY_REQUEST {
-            return self
-                .authority
-                .as_ref()
-                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
-                .respond_factory(reader)
-                .await
-                .map(Reply::Owned);
-        }
-        if &message == crate::authority::VAULT_REQUEST {
-            return self
-                .authority
-                .as_ref()
-                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
-                .respond_vault(reader)
-                .await
-                .map(Reply::Owned);
-        }
-        if &message == crate::authority::CARGO_REQUEST {
-            return self
-                .authority
-                .as_ref()
-                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
-                .respond_cargo(reader)
-                .await
-                .map(Reply::Owned);
-        }
-        if &message == crate::authority::DECKS_REQUEST {
-            return self
-                .authority
-                .as_ref()
-                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
-                .respond_decks(reader)
-                .await
-                .map(Reply::Owned);
-        }
-        if &message == crate::authority::VEHICLE_REQUEST {
-            return self
-                .authority
-                .as_ref()
-                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
-                .respond_vehicles(reader)
-                .await
-                .map(Reply::Owned);
-        }
-        if &message == crate::authority::MOTION_REQUEST {
-            return self
-                .authority
-                .as_ref()
-                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
-                .respond_motion(reader)
-                .await
-                .map(Reply::Owned);
-        }
-        if &message == crate::authority::DEATH_REQUEST {
-            return self
-                .authority
-                .as_ref()
-                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
-                .respond_death(reader)
-                .await
-                .map(Reply::Owned);
-        }
-        if &message == crate::authority::REQUIREMENTS_REQUEST {
-            return self
-                .authority
-                .as_ref()
-                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
-                .respond_requirements(reader)
-                .await
-                .map(Reply::Owned);
-        }
-        if &message == crate::authority::CHAT_SEND_REQUEST {
-            return self
-                .authority
-                .as_ref()
-                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
-                .respond_chat_send(reader)
-                .await
-                .map(Reply::Owned);
-        }
-        if &message == crate::authority::CHAT_POLL_REQUEST {
-            return self
-                .authority
-                .as_ref()
-                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
-                .respond_chat_poll(reader)
-                .await
-                .map(Reply::Owned);
-        }
-        if &message == crate::authority::SERVER_CMD_REQUEST {
-            return self
-                .authority
-                .as_ref()
-                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
-                .respond_server_cmd(reader)
-                .await
-                .map(Reply::Owned);
+        if let Some(reply) = self.command(&message, reader).await? {
+            return Ok(Reply::Owned(reply));
         }
         ensure!(&message == snapshot::REQUEST, "unknown request");
         let source = self
@@ -285,6 +153,38 @@ impl Handlers {
         let mut fields = [0; 12 + 32];
         reader.read_exact(&mut fields).await?;
         snapshot::response(source, &fields).map(Reply::Owned)
+    }
+
+    /// 只由实时权威服答的请求，一种一行；不是这类请求返回 `None`。
+    async fn command(
+        &self,
+        tag: &[u8; 4],
+        reader: &mut (impl AsyncRead + Unpin),
+    ) -> Result<Option<Vec<u8>>> {
+        use crate::authority as a;
+        let live = || {
+            let live = self.authority.as_ref();
+            live.ok_or_else(|| anyhow::anyhow!("authority commands disabled"))
+        };
+        let reply = match tag {
+            a::CMD_REQUEST => live()?.respond(reader).await?,
+            a::ROSTER_REQUEST => live()?.respond_roster(reader).await?,
+            a::INV_REQUEST => live()?.respond_inv(reader).await?,
+            a::CHEST_REQUEST => live()?.respond_chest(reader).await?,
+            a::FACTORY_REQUEST => live()?.respond_factory(reader).await?,
+            a::VAULT_REQUEST => live()?.respond_vault(reader).await?,
+            a::CARGO_REQUEST => live()?.respond_cargo(reader).await?,
+            a::DECKS_REQUEST => live()?.respond_decks(reader).await?,
+            a::VEHICLE_REQUEST => live()?.respond_vehicles(reader).await?,
+            a::MOTION_REQUEST => live()?.respond_motion(reader).await?,
+            a::DEATH_REQUEST => live()?.respond_death(reader).await?,
+            a::REQUIREMENTS_REQUEST => live()?.respond_requirements(reader).await?,
+            a::CHAT_SEND_REQUEST => live()?.respond_chat_send(reader).await?,
+            a::CHAT_POLL_REQUEST => live()?.respond_chat_poll(reader).await?,
+            a::SERVER_CMD_REQUEST => live()?.respond_server_cmd(reader).await?,
+            _ => return Ok(None),
+        };
+        Ok(Some(reply))
     }
 }
 
