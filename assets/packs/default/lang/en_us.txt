@@ -427,7 +427,7 @@ key.page.unbound = {name} unbound
 key.page.exported = Exported to {path}
 key.page.imported = Keybinds imported
 key.page.import_failed = Import failed: no keybinds in {path}
-key.page.export_failed = Export failed: cannot write {path}
+key.page.export_failed = Export failed: cannot write {path}: {reason}
 
 # --- Settings ---
 settings.title = Settings
@@ -855,8 +855,11 @@ desk.storage.player_corrupt_keep_failed = The player inventory is damaged ({erro
 desk.storage.player_read_failed = The world could not open because its player inventory could not be read ({error}).
 desk.storage.player_missing_item = The inventory contains an unavailable item ({item}). Restore the required gameplay pack before opening this world.
 desk.storage.settings_unreadable = The settings file could not be read; defaults are used: {error}
-desk.storage.screenshot_dir_failed = Failed to create the screenshot directory; check disk space and directory permissions
-desk.storage.settings_save_failed = Failed to save settings; check disk space and directory permissions
+desk.storage.screenshot_dir_failed = Could not create the screenshot folder {path}: {reason}
+desk.storage.settings_save_failed = Could not save settings to {path}: {reason}. Your changes still apply until you quit.
+desk.storage.settings_saved_elsewhere = Could not write {path}: {reason}. Settings were saved to {fallback} instead
+desk.storage.reason_denied = no write permission, or the file is read-only or in use by another program ({error})
+desk.storage.reason_full = the disk is full ({error})
 # --- storage/worlds.rs ---
 desk.worlds.bad_slug = Invalid world identifier
 desk.worlds.copy_dir_failed = Unable to allocate a directory for the copy

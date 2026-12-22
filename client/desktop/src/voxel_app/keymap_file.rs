@@ -16,11 +16,19 @@ pub(super) fn serve(
     let shown = path
         .as_ref()
         .map_or_else(|| "keymap.json".into(), |p| p.display().to_string());
+    let mut why = String::new();
     let (key, imported) = match (request, path) {
-        (KeymapRequest::Export, Some(p)) if storage::write_keymap(&p, &export) => {
-            ("key.page.exported", false)
+        (KeymapRequest::Export, Some(p)) => match storage::write_keymap(&p, &export) {
+            Ok(()) => ("key.page.exported", false),
+            Err(e) => {
+                why = e;
+                ("key.page.export_failed", false)
+            }
+        },
+        (KeymapRequest::Export, None) => {
+            why = mw_ui::i18n::tr("desk.storage.no_save_dir");
+            ("key.page.export_failed", false)
         }
-        (KeymapRequest::Export, _) => ("key.page.export_failed", false),
         (KeymapRequest::Import, p) => {
             let ok = p
                 .and_then(|p| std::fs::read_to_string(p).ok())
@@ -32,7 +40,8 @@ pub(super) fn serve(
             }
         }
     };
-    (mw_ui::i18n::tr_args(key, &[("path", &shown)]), imported)
+    let args = [("path", shown.as_str()), ("reason", why.as_str())];
+    (mw_ui::i18n::tr_args(key, &args), imported)
 }
 
 impl Play {

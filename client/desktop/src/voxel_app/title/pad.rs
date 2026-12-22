@@ -14,8 +14,8 @@ use winit::{
 impl TitleScene {
     /// 立刻把标题菜单中的设置写入磁盘，失败时更新底部提示。
     pub(super) fn save_title_settings(&mut self) {
-        if let Err(e) = storage::save_settings(self.title.settings()) {
-            self.notice = Some(e);
+        if let Some(note) = storage::save_settings(self.title.settings()).unwrap_or_else(Some) {
+            self.notice = Some(note);
         }
     }
 

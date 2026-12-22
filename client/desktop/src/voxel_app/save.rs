@@ -44,7 +44,8 @@ impl Play {
 
     /// 设置立刻落盘，失败写入诊断日志并推入 HUD 通知队列。
     pub(super) fn save_settings_now(&mut self) {
-        if let Err(e) = crate::storage::save_settings(&self.vui.ui.ui.settings) {
+        let saved = crate::storage::save_settings(&self.vui.ui.ui.settings);
+        if let Some(e) = saved.unwrap_or_else(Some) {
             crate::diag::log(Level::Warn, "voxel_app", &e);
             eprintln!("{e}");
             self.push_notice(e);

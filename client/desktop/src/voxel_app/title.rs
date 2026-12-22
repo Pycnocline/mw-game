@@ -219,8 +219,8 @@ impl TitleScene {
                             launch = Some(Launch::Perf);
                         }
                         TitleAction::SettingsDone(s) => {
-                            if let Err(e) = storage::save_settings(&s) {
-                                self.notice = Some(e);
+                            if let Some(n) = storage::save_settings(&s).unwrap_or_else(Some) {
+                                self.notice = Some(n);
                             }
                         }
                         TitleAction::SettingsChanged(s) => storage::sync_locale(&s.locale),

@@ -128,9 +128,19 @@ fn settings_round_trip_and_broken_file_falls_back_with_a_message() {
     let broken = crate::storage::directory().unwrap().join("settings.json");
     std::fs::write(broken, "{").unwrap();
     let (fallback, problem) = crate::storage::load_settings();
-    std::fs::remove_dir_all(&dir).unwrap();
     assert_eq!(fallback, Settings::default());
     assert!(problem.is_some());
+    // 写不进去（目标名上是个非空目录）时，这次运行里读到的仍是刚改的那份。
+    let path = crate::storage::directory().unwrap().join("settings.json");
+    std::fs::remove_file(&path).unwrap();
+    std::fs::create_dir_all(path.join("x")).unwrap();
+    let changed = Settings {
+        sensitivity: 2.0,
+        ..Settings::default()
+    };
+    assert!(crate::storage::save_settings(&changed).is_err());
+    assert_eq!(crate::storage::load_settings(), (changed, None));
+    std::fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]

@@ -30,6 +30,27 @@ pub(super) fn data_root(
     }
 }
 
+/// 设置的备用目录，和 [`data_root`] 不在同一处：Windows 用 APPDATA，
+/// macOS 用 `~/.mw-game`，其他系统用 XDG_CONFIG_HOME（缺省 ~/.config）。
+pub(super) fn fallback_root(
+    var: &dyn Fn(&str) -> Option<std::ffi::OsString>,
+    windows: bool,
+    macos: bool,
+) -> Option<PathBuf> {
+    let home = || var("HOME").map(PathBuf::from);
+    if windows {
+        return var("APPDATA").map(|p| PathBuf::from(p).join("mw-game"));
+    }
+    if macos {
+        return home().map(|h| h.join(".mw-game"));
+    }
+    var("XDG_CONFIG_HOME")
+        .filter(|p| !p.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| home().map(|h| h.join(".config")))
+        .map(|p| p.join("mw-game"))
+}
+
 /// 可以继续的存档目录必须含 `world.txt`；空目录或别的东西不算。
 pub(super) fn is_world(dir: &Path) -> bool {
     dir.is_dir() && dir.join("world.txt").is_file()
@@ -91,6 +112,20 @@ mod tests {
             data_root(&home, true, false, &none),
             Some("C:/L/mw-game".into())
         );
+    }
+
+    #[test]
+    fn the_fallback_differs_from_the_data_root_on_every_platform() {
+        let vars = env(&[
+            ("HOME", "/h"),
+            ("LOCALAPPDATA", "C:/L"),
+            ("APPDATA", "C:/R"),
+        ]);
+        for (windows, macos) in [(true, false), (false, true), (false, false)] {
+            let main = data_root(&vars, windows, macos, &|_| false);
+            let other = fallback_root(&vars, windows, macos);
+            assert!(other.is_some() && other != main);
+        }
     }
 
     #[test]

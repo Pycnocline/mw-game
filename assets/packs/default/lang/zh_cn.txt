@@ -427,7 +427,7 @@ key.page.unbound = {name} 已解绑
 key.page.exported = 已导出到 {path}
 key.page.imported = 已导入方案
 key.page.import_failed = 导入失败：{path} 读不出方案
-key.page.export_failed = 导出失败：写不了 {path}
+key.page.export_failed = 导出失败：写不了 {path}：{reason}
 
 # --- 设置 ---
 settings.title = 设置
@@ -855,8 +855,11 @@ desk.storage.player_corrupt_keep_failed = 玩家物品文件损坏且备份失�
 desk.storage.player_read_failed = 玩家物品文件无法读取，已取消打开世界（{error}）
 desk.storage.player_missing_item = 背包中的物品 {item} 不可用。请恢复相应玩法包后再打开世界。
 desk.storage.settings_unreadable = 设置文件无法读取，已用默认设置：{error}
-desk.storage.screenshot_dir_failed = 截图目录创建失败，请检查磁盘空间和目录权限
-desk.storage.settings_save_failed = 设置保存失败，请检查磁盘空间和目录权限
+desk.storage.screenshot_dir_failed = 截图目录 {path} 建不了：{reason}
+desk.storage.settings_save_failed = 设置没能存到 {path}：{reason}。改动在本次游戏里仍然有效。
+desk.storage.settings_saved_elsewhere = {path} 写不了：{reason}。设置已改存到 {fallback}
+desk.storage.reason_denied = 没有写入权限，或文件是只读的、正被别的程序占用（{error}）
+desk.storage.reason_full = 磁盘空间已满（{error}）
 # --- storage/worlds.rs ---
 desk.worlds.bad_slug = 世界标识不合法
 desk.worlds.copy_dir_failed = 无法分配副本目录

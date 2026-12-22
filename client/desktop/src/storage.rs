@@ -2,16 +2,19 @@ mod first_run;
 mod locale;
 mod player;
 mod roots;
+mod settings;
 mod worlds;
 
 pub use locale::{apply_locale, sync_locale};
 pub use player::quarantine_corrupt_player;
+pub use settings::save_settings;
 pub use worlds::{
     continue_candidates, copy_world_slug, format_skipped_notice, selected_world_dir,
     unique_backup_stamp, unix_now, world_entries, world_location,
 };
 
-use roots::{data_root, is_world};
+use roots::{data_root, fallback_root, is_world};
+use settings::read_settings;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::{
     env, fs, io,
@@ -26,6 +29,35 @@ pub(crate) fn directory() -> Result<PathBuf, String> {
     } else {
         root
     })
+}
+
+/// 首选存档根写不了时放设置的地方。指定了 `MW_SAVE_DIR` 时只用指定的目录。
+fn fallback() -> Option<PathBuf> {
+    if env::var_os("MW_SAVE_DIR").is_some() {
+        return None;
+    }
+    let root = fallback_root(
+        &|k| env::var_os(k),
+        cfg!(windows),
+        cfg!(target_os = "macos"),
+    )?;
+    Some(if cfg!(feature = "lab") {
+        root.join("lab")
+    } else {
+        root
+    })
+}
+
+/// 写盘失败的原因：常见两类给出说明，后面总带系统原话。
+fn reason(error: &io::Error) -> String {
+    let key = match error.kind() {
+        io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem => {
+            "desk.storage.reason_denied"
+        }
+        io::ErrorKind::StorageFull => "desk.storage.reason_full",
+        _ => return error.to_string(),
+    };
+    mw_ui::i18n::tr_args(key, &[("error", &error.to_string())])
 }
 
 fn base_directory() -> Result<PathBuf, String> {
@@ -112,25 +144,6 @@ pub fn block_pack() -> mw_ui::settings::BlockPack {
     read_settings().0.block_pack
 }
 
-fn read_settings() -> (mw_ui::Settings, Option<String>) {
-    let Ok(dir) = directory() else {
-        return (Default::default(), None);
-    };
-    match fs::read_to_string(dir.join("settings.json")) {
-        Err(_) => (first_run::settings(cfg!(target_os = "android")), None),
-        Ok(text) => match mw_ui::Settings::from_json(&text) {
-            Ok(settings) => (settings, None),
-            Err(e) => (
-                Default::default(),
-                Some(mw_ui::i18n::tr_args(
-                    "desk.storage.settings_unreadable",
-                    &[("error", &e.to_string())],
-                )),
-            ),
-        },
-    }
-}
-
 /// 截图的新文件路径：存档目录下的 `screenshots/`。
 pub fn screenshot_path() -> Result<PathBuf, String> {
     screenshot_in(&directory()?, unix_now())
@@ -139,7 +152,15 @@ pub fn screenshot_path() -> Result<PathBuf, String> {
 /// 在 `root/screenshots/` 里取一个还没用过的文件名：带时间，重名时加序号。
 fn screenshot_in(root: &Path, secs: u64) -> Result<PathBuf, String> {
     let dir = root.join("screenshots");
-    fs::create_dir_all(&dir).map_err(|_| mw_ui::i18n::tr("desk.storage.screenshot_dir_failed"))?;
+    fs::create_dir_all(&dir).map_err(|e| {
+        mw_ui::i18n::tr_args(
+            "desk.storage.screenshot_dir_failed",
+            &[
+                ("path", &dir.display().to_string()),
+                ("reason", &reason(&e)),
+            ],
+        )
+    })?;
     let mut path = dir.join(format!("screenshot-{secs}.png"));
     let mut n = 1;
     while path.exists() {
@@ -170,20 +191,13 @@ pub fn keymap_path() -> Option<PathBuf> {
     Some(directory().ok()?.join("keymap.json"))
 }
 
-/// 写按键方案；失败返回 `false`。
-pub fn write_keymap(path: &Path, text: &str) -> bool {
-    path.parent().is_some_and(|d| fs::create_dir_all(d).is_ok()) && fs::write(path, text).is_ok()
-}
-
-pub fn save_settings(settings: &mw_ui::Settings) -> Result<(), String> {
-    let dir = directory()?;
-    let write = || -> io::Result<()> {
-        fs::create_dir_all(&dir)?;
-        let temp = dir.join(format!("settings-{}.tmp", std::process::id()));
-        fs::write(&temp, settings.to_json())?;
-        fs::rename(temp, dir.join("settings.json"))
+/// 写按键方案；失败时给出原因。
+pub fn write_keymap(path: &Path, text: &str) -> Result<(), String> {
+    let write = || {
+        fs::create_dir_all(path.parent().unwrap_or(path))?;
+        fs::write(path, text)
     };
-    write().map_err(|_| mw_ui::i18n::tr("desk.storage.settings_save_failed"))
+    write().map_err(|e| reason(&e))
 }
 
 pub fn fonts(ctx: &egui::Context) {
