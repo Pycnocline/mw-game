@@ -50,7 +50,15 @@ pub fn car() -> BTreeMap<[i32; 3], &'static str> {
 
 pub fn blocks() -> Result<Registry> {
     let mut blocks = Registry::new();
-    let plain = ["stone", "planks", "iron_block", "copper_block", "glass"];
+    let plain = [
+        "stone",
+        "planks",
+        "iron_block",
+        "copper_block",
+        "glass",
+        "chest",
+        "furnace",
+    ];
     for name in plain.map(|n| format!("base:{n}")) {
         blocks
             .register(BlockDef::solid(&name, 1))
@@ -194,6 +202,29 @@ impl Me {
         Ok(())
     }
 
+    /// 往 `pos` 的箱子里放（`kind` 为 1）或往外拿（0）。
+    pub async fn shift(&mut self, pos: [i32; 3], kind: u8, slot: u16, count: u32) -> Result<()> {
+        self.op += 1;
+        let cmd = AuthorityCommand::Container {
+            pos,
+            kind,
+            slot,
+            count,
+            expect_rev: 0,
+        };
+        let op = OpId(self.op);
+        self.up.client.submit_command(Mode::Tcp, op, &cmd).await?;
+        Ok(())
+    }
+
+    pub async fn give(&mut self, item: &str, count: u32) -> Result<()> {
+        self.op += 1;
+        let (op, line) = (OpId(self.op), format!("/give {item} {count}"));
+        let c = &self.up.client;
+        c.submit_server_command(Mode::Tcp, op, &line).await?;
+        Ok(())
+    }
+
     pub async fn look(&self, controls: Option<Controls>) -> Result<VehicleFrame> {
         let c = &self.up.client;
         let ask = VehicleAsk {
@@ -236,4 +267,17 @@ impl Me {
         }
         Ok(pose)
     }
+}
+
+/// 背包里还有几件这种东西。
+pub async fn held(me: &Me, item: &str) -> Result<u32> {
+    let (_, snap) = me.up.client.fetch_inventory(Mode::Tcp).await?;
+    let mut catalog = mw_items::Catalog::default();
+    mw_sandbox::append_items(&mut catalog).map_err(|e| anyhow!("{e:?}"))?;
+    mw_packs::vehicle::append_items(&mut catalog).map_err(|e| anyhow!("{e:?}"))?;
+    let items = catalog.build().map_err(|e| anyhow!("{e:?}"))?.0;
+    let id = items.id(item).ok_or_else(|| anyhow!("item {item}"))?;
+    let inv = mw_player_store::decode_inv(&items, &snap.data)?;
+    let mine = inv.inv.slots().iter().flatten().filter(|s| s.item == id);
+    Ok(mine.map(|s| s.count).sum())
 }

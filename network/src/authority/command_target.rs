@@ -9,6 +9,14 @@ pub(super) fn chunk_of_block(pos: &[i32; 3]) -> ChunkPos {
 }
 
 impl AuthorityCommand {
+    /// 作用在载具里的箱子。它记在世界不会载入的远处坐标，没有区块可取，也不按区块核对权限。
+    pub fn in_craft(&self) -> bool {
+        let Self::Container { pos: [x, y, z], .. } = *self else {
+            return false;
+        };
+        mw_fleet::pocketed(mw_world::BlockPos::new(x, y, z)).is_some()
+    }
+
     /// 返回该命令作用的目标区块坐标，供服务端鉴权校验。
     pub fn chunk_pos(&self) -> ChunkPos {
         match self {
@@ -58,6 +66,8 @@ impl AuthorityCommand {
     /// 需要区块写权限的目标区块；只改自己背包的命令没有。
     pub fn grant_chunk(&self) -> Option<ChunkPos> {
         match self {
+            // 载具上的箱子由执行时按载具所在的区块核对。
+            _ if self.in_craft() => None,
             // 手持同频入口既不读写目标格，也不要求订阅远端箱区块。实体箱命令仍核对区块。
             Self::Factory {
                 pos, kind, item, ..

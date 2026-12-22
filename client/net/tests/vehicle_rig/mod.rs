@@ -1,4 +1,6 @@
 //! 载具联机测试的场地：一辆车、两个客户端和按墙钟推进的服务端。
+mod trunk;
+
 use glam::{Quat, Vec3};
 use mw_items::{ItemRegistry, ItemStack, PlayerInv};
 use mw_net::{
@@ -13,6 +15,8 @@ use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
+
+pub use trunk::{trunk_bytes, TRUNK};
 
 pub const FLOOR: i32 = 4;
 pub const CORE: BlockPos = BlockPos { x: 8, y: 7, z: 9 };
@@ -49,6 +53,7 @@ pub fn terrain(blocks: &Registry) -> BTreeMap<ChunkPos, Chunk> {
             put([x, -2, z], id("base:vehicle_wheel"));
         }
     }
+    put(TRUNK, id("base:chest"));
     put([0, 0, -2], id("base:vehicle_engine"));
     put(
         [0, 0, 0],
@@ -65,6 +70,8 @@ pub struct Client {
     /// 手里的东西。为空时用固定的快捷栏。
     pub bag: Option<(PlayerInv, ItemRegistry)>,
     pub ready: bool,
+    /// 最近一次右键打开的箱子。
+    pub opened: Option<BlockPos>,
 }
 
 impl Client {
@@ -88,6 +95,7 @@ impl Client {
             corrected: 0,
             bag: None,
             ready: false,
+            opened: None,
         }
     }
 
@@ -118,6 +126,12 @@ impl Client {
                         game.correct_position(p.feet, p.aboard.map(|a| (a.space, a.feet)));
                     }
                 }
+                SessionEvent::ChestContents { pos, data, .. } => {
+                    let at = BlockPos::new(pos[0], pos[1], pos[2]);
+                    let data = data.expect("箱子在");
+                    game.install_remote_chest(at, &data).unwrap();
+                }
+                SessionEvent::ChestQueryFailed { error, .. } => println!("打不开：{error}"),
                 SessionEvent::CommandErr { error, .. } => println!("被拒：{error}"),
                 _ => {}
             }
@@ -132,6 +146,11 @@ impl Client {
         };
         for note in out.notices {
             println!("提示：{note}");
+        }
+        // 桌面端也是右键时要一次内容，到了再开窗。
+        if let Some(at) = out.chest {
+            self.opened = Some(at);
+            self.session.query_chest([at.x, at.y, at.z]);
         }
         self.ready = game.remote_ready();
         for cmd in game.remote_use_cmds() {
