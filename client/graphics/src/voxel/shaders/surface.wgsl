@@ -46,6 +46,21 @@ const NORMALS = array<vec3<f32>, 6>(
 // 天光从上方来，朝下的面最暗；东西与南北略有差别，方块的棱才看得清。
 const SKY_SIDE = array<f32, 6>(0.72, 0.72, 1.0, 0.42, 0.60, 0.60);
 
+// 法线编号还原成方向：前六个贴着坐标轴，8 起是斜面，排布见 vertex.rs 的 turned_normal。
+fn normal_of(code: u32) -> vec3<f32> {
+    if code < 6u { return NORMALS[code]; }
+    let k = code - 8u;
+    let turn = f32(k % 30u) / 30. * 6.2831853;
+    let rise = ((f32(k / 30u) + 0.5) / 8. - 0.5) * 3.14159265;
+    return vec3(cos(turn) * cos(rise), sin(rise), sin(turn) * cos(rise));
+}
+
+// 斜面按各轴分量混合相邻两档天光。
+fn sky_side(n: vec3<f32>) -> f32 {
+    let w = n * n;
+    return w.x * SKY_SIDE[0] + w.z * SKY_SIDE[4] + w.y * select(SKY_SIDE[3], SKY_SIDE[2], n.y > 0.);
+}
+
 fn seen_by_sun(i: In, inst: u32, light: mat4x4<f32>) -> vec4<f32> {
     // 阴影图不是每帧重画，这里不加随风摆动，免得影子和树叶错开。
     // 叶簇不进阴影图：这一步没有透明测试，画进去会投出整块方形影子。
@@ -120,7 +135,7 @@ fn shadow_place(p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
     o.flags = flags;
     o.water = WATER_TONE[(flags >> 4u) & 3u];
 
-    let n = NORMALS[i.a.x];
+    let n = normal_of(i.a.x);
     let block = select(f32(i.l.z) / 255., 1., (flags & EMISSIVE) != 0u);
     let sky = f32(i.l.w) / 255.;
     o.sky = sky;
@@ -130,7 +145,7 @@ fn shadow_place(p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
         facing = mix(facing, 0.75, 0.5);
     }
     let ao = AO[i.a.w & 3u];
-    o.ambient = ambient_light(SKY_SIDE[i.a.x], sky, block, ao);
+    o.ambient = ambient_light(sky_side(n), sky, block, ao);
     // 直射光也吃一点遮蔽，墙角不至于发平。
     o.sun = direct_sun(facing, sky) * mix(1., ao, 0.35);
     // 正交投影，坐标可以在顶点上算好再插值。

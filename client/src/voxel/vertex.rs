@@ -11,6 +11,26 @@ pub const NORMALS: [[i32; 3]; 6] = [
     [0, 0, -1],
 ];
 
+/// 斜着的面用的法线编号从这里起：[`TURNED_STEPS`] 个方位 × [`TURNED_RINGS`] 圈仰角。
+/// 着色器 `surface.wgsl` 的 `normal_of` 按同一排布还原。
+pub const TURNED_FIRST: u8 = 8;
+pub const TURNED_STEPS: u8 = 30;
+pub const TURNED_RINGS: u8 = 8;
+
+/// 任意方向的法线编号：贴着坐标轴的用 [`NORMALS`] 的编号，其余取最近的一格方向。
+pub fn turned_normal(n: glam::Vec3) -> u8 {
+    let n = n.normalize_or_zero();
+    for (i, axis) in NORMALS.iter().enumerate() {
+        if n.dot(glam::IVec3::from(*axis).as_vec3()) > 0.9995 {
+            return i as u8;
+        }
+    }
+    let turn = n.z.atan2(n.x).rem_euclid(std::f32::consts::TAU) / std::f32::consts::TAU;
+    let step = (turn * f32::from(TURNED_STEPS)).round() as u8 % TURNED_STEPS;
+    let ring = ((n.y.asin() / std::f32::consts::PI + 0.5) * f32::from(TURNED_RINGS)) as u8;
+    TURNED_FIRST + ring.min(TURNED_RINGS - 1) * TURNED_STEPS + step
+}
+
 pub mod flags {
     /// Vertex sways with wind (foliage).
     pub const SWAY: u8 = 1;

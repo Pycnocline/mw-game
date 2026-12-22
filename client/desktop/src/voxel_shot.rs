@@ -6,9 +6,12 @@
 //! `MW_COVER=off/sparse/standard/lush` 换装饰草档位（缺省标准），
 //! `MW_GLOW=1` 打开高档的光晕与自动曝光，`MW_WEATHER=rain` 或 `thunder` 换天气，
 //! `MW_VIEW=12,10` 换视距和细节距离（区块，缺省只加载一小圈），
-//! `MW_VISTA=目录` 载入 `mw-showcase --vista` 生成的景观存档，机位、时刻、天气和视距都按景观来，`MW_LIFT=40` 把镜头抬高这么多格，从高处看远处。
+//! `MW_VISTA=目录` 载入 `mw-showcase --vista` 生成的景观存档，机位、时刻、天气和视距都按景观来，
+//! `MW_LIFT=40` 把镜头抬高这么多格，从高处看远处；`MW_RIGS=场景.json` 改拍机器造型，见 `rigs`。
 
 mod circuit;
+mod rigs;
+mod spots;
 mod vista;
 mod yard;
 
@@ -19,6 +22,7 @@ use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_scene::scene::Frame;
 use mw_stream::{LodRing, StreamConfig};
+use spots::spots;
 use std::{
     env,
     path::{Path, PathBuf},
@@ -26,39 +30,6 @@ use std::{
 };
 
 const SIZE: [u32; 2] = [1600, 1000];
-
-struct Spot {
-    x: f32,
-    z: f32,
-    yaw: f32,
-    pitch: f32,
-}
-
-fn spots() -> Result<Vec<Spot>, String> {
-    let Ok(text) = env::var("MW_AT") else {
-        return Ok(Vec::new());
-    };
-    text.split(';')
-        .map(|s| {
-            let v: Vec<f32> = s.split(',').filter_map(|n| n.trim().parse().ok()).collect();
-            match v[..] {
-                [x, z, yaw] => Ok(Spot {
-                    x,
-                    z,
-                    yaw,
-                    pitch: -0.05,
-                }),
-                [x, z, yaw, pitch] => Ok(Spot {
-                    x,
-                    z,
-                    yaw,
-                    pitch: pitch.to_radians(),
-                }),
-                _ => Err(format!("MW_AT 的机位格式应为 x,z,偏航：{s}")),
-            }
-        })
-        .collect()
-}
 
 /// 推进到流水线空闲并且玩家站稳。
 fn settle(game: &mut VoxelGame, gpu: &mut Renderer) {
@@ -211,6 +182,9 @@ pub fn run(
     tier: mw_graphics::voxel::pack::Tier,
     time_of_day: f32,
 ) -> Result<(), String> {
+    if let Some(scene) = env::var_os("MW_RIGS") {
+        return rigs::run(path, Path::new(&scene), compat, tier);
+    }
     if let Some(dir) = env::var_os("MW_VISTA") {
         return vista::run(path, Path::new(&dir), compat, tier);
     }

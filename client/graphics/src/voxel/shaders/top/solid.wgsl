@@ -25,7 +25,7 @@ fn surface_of(i: In, world: vec3<f32>) -> Solid {
     o.uv = vec2(f32(i.a.y), f32(i.a.z));
     if (flags & FINE_UV) != 0u { o.uv /= 32.; }
     o.tile = i.l.x | (i.l.y << 8u);
-    o.normal = NORMALS[i.a.x];
+    o.normal = normal_of(i.a.x);
     let block = select(f32(i.l.z) / 255., 1., (flags & EMISSIVE) != 0u);
     o.light = vec3(f32(i.l.w) / 255., block, AO[i.a.w & 3u]);
     o.flags = flags;

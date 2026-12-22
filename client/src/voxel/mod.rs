@@ -21,6 +21,7 @@ pub mod parts_spec;
 pub mod rain;
 pub mod residency;
 pub mod resource;
+pub mod rig;
 pub mod shadow;
 pub mod skirt;
 pub mod sky;
