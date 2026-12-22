@@ -1,22 +1,69 @@
 //! Transformer blocks: one block between two cable groups of adjacent tiers. It
 //! is not a node. It links the cable touching it at the high tier to the cable
 //! touching it at the tier below, so a high tier source can feed low tier loads.
+//! One that fills several cells may be touched on any of them.
 
 use super::skeleton::{chunk_span, CableIndex};
 use super::CableKind;
 use mw_power::{rated_power, Link, LinkKind};
-use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, Face};
+use mw_world::{body::Cell, BlockId, BlockPos, Chunk, ChunkPos, Face};
 use std::collections::BTreeMap;
+use std::sync::Arc;
+
+/// Its higher tier and the cells it fills besides its own.
+#[derive(Clone, Debug, PartialEq)]
+struct Kind {
+    high: u8,
+    cells: Arc<[Cell]>,
+}
+
+impl Kind {
+    /// Cables of `tier` against any of its cells.
+    fn touching<'a>(
+        &'a self,
+        pos: BlockPos,
+        tier: u8,
+        wires: &'a BTreeMap<BlockPos, CableKind>,
+    ) -> impl Iterator<Item = BlockPos> + 'a {
+        let cells = std::iter::once(pos).chain(self.cells.iter().map(move |c| pos.offset(c.at)));
+        cells
+            .flat_map(|c| Face::ALL.map(|f| c.neighbor(f)))
+            .filter(move |p| wires.get(p).is_some_and(|w| w.rated_tier == tier))
+    }
+}
 
 #[derive(Default)]
 pub(super) struct Transformers {
-    kinds: BTreeMap<BlockId, u8>,
-    at: BTreeMap<BlockPos, u8>,
+    kinds: BTreeMap<BlockId, Kind>,
+    at: BTreeMap<BlockPos, Kind>,
 }
 
 impl Transformers {
     pub(super) fn register(&mut self, block: BlockId, high_tier: u8) {
-        self.kinds.insert(block, high_tier);
+        let cells = Arc::from([]);
+        let high = high_tier;
+        self.kinds.insert(block, Kind { high, cells });
+    }
+
+    /// `block` is `base` turned another way, filling `cells`.
+    pub(super) fn note_body(&mut self, base: BlockId, block: BlockId, cells: &Arc<[Cell]>) {
+        if let Some(high) = self.kinds.get(&base).map(|k| k.high) {
+            let cells = cells.clone();
+            self.kinds.insert(block, Kind { high, cells });
+        }
+    }
+
+    /// Whether one has its own cell at `pos`.
+    pub(super) fn stands_at(&self, pos: BlockPos) -> bool {
+        self.at.contains_key(&pos)
+    }
+
+    pub(super) fn is_joined(&self, pos: BlockPos, wires: &BTreeMap<BlockPos, CableKind>) -> bool {
+        self.at.get(&pos).is_some_and(|kind| {
+            [kind.high, kind.high.saturating_sub(1)]
+                .iter()
+                .all(|&t| kind.touching(pos, t, wires).next().is_some())
+        })
     }
 
     pub(super) fn is_transformer(&self, block: BlockId) -> bool {
@@ -29,7 +76,7 @@ impl Transformers {
 
     pub(super) fn set(&mut self, pos: BlockPos, block: BlockId) -> bool {
         match self.kinds.get(&block) {
-            Some(&tier) => self.at.insert(pos, tier) != Some(tier),
+            Some(kind) => self.at.insert(pos, kind.clone()).as_ref() != Some(kind),
             None => self.at.remove(&pos).is_some(),
         }
     }
@@ -50,9 +97,9 @@ impl Transformers {
         let mut found = BTreeMap::new();
         if has {
             for (local, block) in chunk.iter() {
-                if let Some(&tier) = self.kinds.get(&block) {
+                if let Some(kind) = self.kinds.get(&block) {
                     let at = origin.offset([local.x.into(), local.y.into(), local.z.into()]);
-                    found.insert(at, tier);
+                    found.insert(at, kind.clone());
                 }
             }
         }
@@ -63,27 +110,24 @@ impl Transformers {
                 changed = true;
             }
         }
-        for (p, tier) in found {
-            changed |= self.at.insert(p, tier) != Some(tier);
+        for (p, kind) in found {
+            changed |= self.at.insert(p, kind.clone()) != Some(kind);
         }
         changed
     }
 
     /// One link per transformer that touches both a cable of its high tier and a
-    /// cable of the tier below. The first matching face in `Face::ALL` order wins.
+    /// cable of the tier below. The first match wins: its own cell first, then the
+    /// others in body order, each in `Face::ALL` order.
     pub(super) fn links(
         &self,
         index: &CableIndex,
         wires: &BTreeMap<BlockPos, CableKind>,
     ) -> Vec<Link> {
         let mut out = Vec::new();
-        for (&pos, &high) in &self.at {
-            let side = |tier: u8| {
-                Face::ALL.iter().find_map(|&f| {
-                    let p = pos.neighbor(f);
-                    (wires.get(&p)?.rated_tier == tier).then(|| index.get(p))?
-                })
-            };
+        for (&pos, kind) in &self.at {
+            let high = kind.high;
+            let side = |tier: u8| kind.touching(pos, tier, wires).find_map(|p| index.get(p));
             if let (Some(a), Some(b)) = (side(high), side(high.saturating_sub(1))) {
                 if a != b {
                     out.push(Link {

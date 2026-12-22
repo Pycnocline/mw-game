@@ -163,6 +163,22 @@ impl CableMap {
         self.transformers.is_transformer(block)
     }
 
+    /// `block` is another facing of `base` and also fills `cells`.
+    pub(crate) fn note_body(
+        &mut self,
+        base: BlockId,
+        block: BlockId,
+        cells: &std::sync::Arc<[mw_world::body::Cell]>,
+    ) {
+        self.layout = None;
+        self.transformers.note_body(base, block, cells);
+    }
+
+    /// Whether the transformer at `pos` has a cable of each of its two tiers on it.
+    pub fn is_joined(&self, pos: BlockPos) -> bool {
+        self.transformers.is_joined(pos, &self.wires.at)
+    }
+
     pub fn is_diode(&self, block: BlockId) -> bool {
         self.diodes.is_diode(block)
     }

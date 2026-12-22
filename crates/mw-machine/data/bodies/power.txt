@@ -1,0 +1,32 @@
+hand_crank_t0 1 1 1
+#
+
+waterwheel_t0 1 1 1
+#
+
+waterwheel_t1 1 1 1
+#
+
+steam_engine_t0 1 1 1
+#
+
+steam_engine_t1 1 1 1
+#
+
+generator_t2 1 1 1
+#
+
+gas_generator_t1 1 1 1
+#
+
+gas_generator_t2 1 1 1
+#
+
+battery_t2 1 1 1
+#
+
+transformer_t1 1 1 1
+#
+
+transformer_t2 1 1 1
+#

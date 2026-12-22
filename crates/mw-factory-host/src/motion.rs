@@ -1,7 +1,7 @@
 //! 一台机器此刻在转、停着还是故障。画面和联机查询共用这一条规则，不影响生产。
 
 use crate::FactoryState;
-use mw_machine::Diagnosis as D;
+use mw_machine::{Diagnosis as D, Trend};
 use mw_power::{TermStatus as T, Wait};
 use mw_world::BlockPos;
 
@@ -42,13 +42,21 @@ impl FactoryState {
             Some(D::NoPower(Wait::Status(T::Overvoltage | T::TierTooLow | T::TierConflict))) => {
                 Motion::Fault
             }
-            Some(_) => Motion::Idle,
-            None => match self.industry.generator_status(pos) {
-                Some(g) if g.output > 0 => Motion::Run,
-                // 风吹着叶片就转，不管有没有机器在用它的力。
-                Some(_) if self.wind_turns(pos) => Motion::Run,
-                _ => Motion::Idle,
-            },
+            // 烧流体的发电机也是一台机器，没有配方可做，要看它发不发电。
+            _ if self.power_moves(pos) => Motion::Run,
+            _ => Motion::Idle,
+        }
+    }
+
+    /// 发电机在出力、储能柜在充放，或者变压器两边都接上了。
+    fn power_moves(&self, pos: BlockPos) -> bool {
+        if let Some(g) = self.industry.generator_status(pos) {
+            // 风吹着叶片就转，不管有没有机器在用它的力。
+            return g.output > 0 || self.wind_turns(pos);
+        }
+        match self.industry.storage_status(pos) {
+            Some(s) => s.trend != Trend::Idle,
+            None => self.industry.shop.factory.cables.is_joined(pos),
         }
     }
 

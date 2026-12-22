@@ -131,6 +131,8 @@ impl Factory {
                 || self.power.terminal(p).is_some()
                 || self.power.is_site_terminal(p)
                 || self.cables.extra.contains_key(&p)
+                || self.machines.bodies.home(p).is_some()
+                || self.cables.transformers.stands_at(p)
         };
         // A terminal may select a different face even on restoration. Check
         // all six adjacent positions, including those across chunk borders.

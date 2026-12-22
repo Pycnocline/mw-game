@@ -968,7 +968,8 @@
         "side": "tech_pearl_machine_battery_amber_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "jar_bank"
     },
     "base:battery_t3": {
       "emission": 0.35,
@@ -978,7 +979,8 @@
         "side": "tech_pearl_machine_battery_amber_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "accumulator_rack"
     },
     "base:battery_winder_t5": {
       "emission": 0.35,
@@ -15506,7 +15508,8 @@
         "side": "tech_pearl_machine_bolt_amber_t1",
         "up": "tech_pearl_top_t1"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gas_twin"
     },
     "base:gas_generator_t2": {
       "emission": 0.35,
@@ -15516,7 +15519,8 @@
         "side": "tech_pearl_machine_bolt_amber_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gas_triple"
     },
     "base:gas_vent": {
       "model": "cross",
@@ -15641,7 +15645,8 @@
         "side": "tech_pearl_machine_bolt_amber_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "fuel_generator"
     },
     "base:geothermal_vent": {
       "emission": 0.35,
@@ -16012,7 +16017,8 @@
           "top": "steam_engine_top"
         },
         "template": "steam_engine"
-      }
+      },
+      "rig": "hand_dynamo"
     },
     "base:hardpan": {
       "faces": {
@@ -41757,7 +41763,8 @@
           "top": "steam_engine_top"
         },
         "template": "steam_engine"
-      }
+      },
+      "rig": "beam_engine"
     },
     "base:steam_engine_t1": {
       "faces": {
@@ -41775,7 +41782,8 @@
           "top": "steam_engine_top"
         },
         "template": "steam_engine"
-      }
+      },
+      "rig": "mill_engine"
     },
     "base:steam_engine_t2": {
       "emission": 0.35,
@@ -43420,7 +43428,8 @@
         "side": "tech_hull_machine_transformer_amber_t1",
         "up": "tech_hull_top_t1"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "coil_transformer"
     },
     "base:transformer_t2": {
       "emission": 0.35,
@@ -43430,7 +43439,8 @@
         "side": "tech_hull_machine_transformer_amber_t2",
         "up": "tech_hull_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "tank_transformer"
     },
     "base:transformer_t3": {
       "emission": 0.35,
@@ -43440,7 +43450,8 @@
         "side": "tech_hull_machine_transformer_amber_t3",
         "up": "tech_hull_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "riveted_transformer"
     },
     "base:transformer_t4": {
       "emission": 0.35,
@@ -43450,7 +43461,8 @@
         "side": "tech_hull_machine_transformer_amber_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "oil_transformer"
     },
     "base:transformer_t5": {
       "emission": 0.35,
@@ -43460,7 +43472,8 @@
         "side": "tech_hull_machine_transformer_amber_t5",
         "up": "tech_hull_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "switchyard_bay"
     },
     "base:transformer_t6": {
       "emission": 0.35,
@@ -43470,7 +43483,8 @@
         "side": "tech_hull_machine_transformer_amber_t6",
         "up": "tech_hull_top_t6"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gas_station"
     },
     "base:transformer_t7": {
       "emission": 0.35,
@@ -43480,7 +43494,8 @@
         "side": "tech_hull_machine_transformer_amber_t7",
         "up": "tech_hull_top_t7"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "ring_transformer"
     },
     "base:trellis": {
       "faces": {
@@ -47406,7 +47421,8 @@
           "top": "steam_engine_top"
         },
         "template": "steam_engine"
-      }
+      },
+      "rig": "wooden_wheel"
     },
     "base:waterwheel_t1": {
       "faces": {
@@ -47424,7 +47440,8 @@
           "top": "steam_engine_top"
         },
         "template": "steam_engine"
-      }
+      },
+      "rig": "iron_wheel"
     },
     "base:weather_sensor": {
       "emission": 0.35,

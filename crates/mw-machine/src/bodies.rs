@@ -114,9 +114,11 @@ impl Factory {
             let Some(Body::Home(cells)) = blocks.body(id) else {
                 continue;
             };
-            if let Some(first) = blocks.state(id).map(|s| s.first).filter(|f| *f != id) {
+            let first = blocks.state(id).map_or(id, |s| s.first);
+            if first != id {
                 self.alias_block(first, id);
             }
+            self.cables.note_body(first, id, cells);
             self.power.sky.note_body(id, cells);
             self.machines.bodies.kinds.insert(id, cells.clone());
         }
