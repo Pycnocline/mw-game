@@ -1830,6 +1830,7 @@ dependencies = [
  "mw-runtime",
  "mw-save",
  "mw-world",
+ "mw-worldgen",
 ]
 
 [[package]]
@@ -2151,6 +2152,7 @@ dependencies = [
  "mw-endgame",
  "mw-endgame-grid",
  "mw-machine",
+ "mw-oredist",
  "mw-power",
  "mw-runtime",
  "mw-structure",
@@ -2443,6 +2445,16 @@ dependencies = [
  "tokio",
  "tokio-rustls",
  "webpki-roots",
+]
+
+[[package]]
+name = "mw-oredist"
+version = "0.2.0"
+dependencies = [
+ "mw-fluidfield",
+ "mw-worldgen",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

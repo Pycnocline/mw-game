@@ -23,6 +23,8 @@ pub const VAULT_TOWER: &str = "workshop_vault_tower";
 /// 天体解析炉的状态域；旧存档没有它，按没有炉读入。
 pub const RESOLVER: &str = "workshop_resolver";
 
+/// 批量钻机的状态域；旧存档没有它，按没有钻机读入。
+pub const BULK_DRILL: &str = "workshop_bulk_drill";
 /// 恒星熔炉的状态域；旧存档没有它，按没有炉读入。
 pub const STAR_FORGE: &str = "workshop_star_forge";
 

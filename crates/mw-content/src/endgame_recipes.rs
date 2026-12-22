@@ -53,6 +53,38 @@ pub fn basalt_item_rows() -> Vec<Value> {
     ]
 }
 
+/// 三档批量钻机的物品与方块键。
+pub const DRILL_KEYS: [&str; 3] = ["bulk_drill_t1", "bulk_drill_t2", "bulk_drill_t3"];
+/// 批量钻机的装配工位。
+const DRILL_STATION: &str = "assembler";
+/// 三档批量钻机的暂定装配配方 `(产出, 配料)`：致密核做主料，高档吃低档。
+const DRILL_RECIPES: [(&str, [(&str, u64); 2]); 3] = [
+    (
+        "bulk_drill_t1",
+        [("dense_core_iron", 1), ("dense_core_copper", 1)],
+    ),
+    (
+        "bulk_drill_t2",
+        [("bulk_drill_t1", 4), ("dense_core_coal", 1)],
+    ),
+    (
+        "bulk_drill_t3",
+        [("bulk_drill_t2", 4), ("dense_core_quartz", 1)],
+    ),
+];
+
+/// 批量钻机的放置物品行（暂定新方块，方块由终局包登记）。
+pub fn bulk_drill_item_rows() -> Vec<Value> {
+    ["一型", "二型", "三型"]
+        .iter()
+        .enumerate()
+        .map(|(i, mark)| {
+            json!({"key": format!("bulk_drill_t{}", i + 1), "name": format!("批量钻机{mark}"),
+                   "category": "device", "max_stack": 64, "color": 9_211_020})
+        })
+        .collect()
+}
+
 /// 终局机器配方，输入物品须已登记（调用方保证终局物品已追加）。
 pub fn endgame_recipes() -> Result<Vec<Value>, DataError> {
     let mut out = Vec::new();
@@ -116,6 +148,18 @@ pub fn endgame_recipes() -> Result<Vec<Value>, DataError> {
             "energy": energy_for(b, SYNTH_MS),
         }));
     }
+    if let Some(b) = station_balance(DRILL_STATION) {
+        for (made, inputs) in DRILL_RECIPES {
+            out.push(json!({
+                "id": format!("{PROVISIONAL_PREFIX}endgame_{made}"),
+                "station": DRILL_STATION,
+                "output": stack(made, 1),
+                "inputs": inputs.map(|(k, n)| stack(k, n)),
+                "time_ms": b.default_ms,
+                "energy": energy_for(b, b.default_ms),
+            }));
+        }
+    }
     Ok(out)
 }
 
@@ -123,8 +167,10 @@ pub fn endgame_recipes() -> Result<Vec<Value>, DataError> {
 pub fn append_endgame_recipes(catalog: &mut Catalog) -> Result<usize, DataError> {
     let recipes = endgame_recipes()?;
     let n = recipes.len();
+    let mut items = basalt_item_rows();
+    items.extend(bulk_drill_item_rows());
     catalog.append(
-        &json!({ "items": basalt_item_rows() }).to_string(),
+        &json!({ "items": items }).to_string(),
         &json!({ "recipes": recipes }).to_string(),
     )?;
     Ok(n)

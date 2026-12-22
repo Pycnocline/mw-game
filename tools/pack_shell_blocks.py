@@ -47,6 +47,7 @@ def table(source, name):
 
 
 # `DECLARED_BY_MODULE` in `mw_content::shard_extra`: blocks whose handles the magic module declares, skipped.
+DRILL_KEYS = ("bulk_drill_t1", "bulk_drill_t2", "bulk_drill_t3")
 DECLARED_BY_MODULE = {"essence_pot", "infusion_pedestal_center", "infusion_pedestal_side"}
 
 
@@ -61,6 +62,9 @@ def extra_blocks():
                 if e["kind"] == "block" and e["id"].split(":", 1)[1] not in DECLARED_BY_MODULE:
                     out.setdefault(e["id"].split(":", 1)[1], {"model": "faces", "faces": {
                         "front": tex + "_front", "side": tex + "_side", "up": tex + "_top", "down": tex + "_top"}})
+    for key in DRILL_KEYS:  # not in the shards (`mw_content::endgame_recipes::DRILL_KEYS`)
+        out[key] = {"model": "faces", "faces": {
+            "front": "cooling_rack_front", "side": "cooling_rack_side", "up": "cooling_rack_top", "down": "cooling_rack_top"}}
     return out
 
 

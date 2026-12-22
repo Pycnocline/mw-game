@@ -75,6 +75,9 @@ pub fn extra_blocks(groups: &[ShardGroup]) -> Result<Vec<ExtraBlock>, DataError>
         .collect())
 }
 
+/// 带着批量钻机方块的分组。
+const DRILL_GROUP: &str = "endgame-cls-dense-core";
+
 /// 把占位方块追加到方块表末尾，返回新登记的编号。表里已有的同名方块跳过。
 pub fn register_extra_blocks(
     reg: &mut Registry,
@@ -92,6 +95,16 @@ pub fn register_extra_blocks(
             def.emission_color = color;
         }
         ids.push(reg.register(def)?);
+    }
+    // 批量钻机不在分片里，跟着终局分组接在占位方块之后。
+    if groups.iter().any(|g| g.name == DRILL_GROUP) {
+        for key in crate::endgame_recipes::DRILL_KEYS {
+            let id = format!("base:{key}");
+            if reg.lookup(&id).is_none() {
+                let def = slots.solid(&id, TextureLayout::Cube)?;
+                ids.push(reg.register(def)?);
+            }
+        }
     }
     Ok(ids)
 }

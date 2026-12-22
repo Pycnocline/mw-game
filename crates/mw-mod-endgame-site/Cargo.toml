@@ -9,6 +9,7 @@ publish.workspace = true
 mw-endgame.workspace = true
 mw-endgame-grid.workspace = true
 mw-machine.workspace = true
+mw-oredist.workspace = true
 mw-power.workspace = true
 mw-runtime.workspace = true
 mw-structure.workspace = true

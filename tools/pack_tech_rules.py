@@ -219,6 +219,7 @@ route_desk_block | timber table lines violet
 ore_complex_controller | hull control ore copper
 outage_recorder | hull machine lines crystal
 particle_array_cell|particle_collector | hull port atom glow
+bulk_drill | hull control ore amber
 particle_array_controller | hull control atom glow
 particle_array_output|resolver_(medium_out|output_port) | hull port arrow_out glow
 phase_frame|plasma_turbine_casing | hull shell bricks violet

@@ -949,6 +949,33 @@
    "output_cap": 64
   },
   {
+   "block": "base:bulk_drill_t1",
+   "station": "bulk_drill",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 10000000
+  },
+  {
+   "block": "base:bulk_drill_t2",
+   "station": "bulk_drill",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 10000000
+  },
+  {
+   "block": "base:bulk_drill_t3",
+   "station": "bulk_drill",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 10000000
+  },
+  {
    "block": "base:component_line_controller_t3",
    "station": "component_line_controller_t3",
    "tier": 3,

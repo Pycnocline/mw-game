@@ -170,12 +170,13 @@ fn recipe_split_follows_machine_families() {
     }
     // 组件线控制器 3 至 7 档 5 台。
     want_mapped.extend((3..=7).map(|t| format!("component_line_controller_t{t}")));
-    // 终局包的两台配方机器与微粒收集器（不在机器壳分片里，方块由终局分片登记）。
+    // 终局包的两台配方机器、微粒收集器与三档批量钻机（不在机器壳分片里，方块由终局分片登记）。
     want_mapped.extend(
         "dense_compressor star_fuel_synthesizer particle_collector star_forge_fuel_port star_forge_item_in star_forge_hot_out"
             .split(' ')
             .map(String::from),
     );
+    want_mapped.extend((1..=3).map(|t| format!("bulk_drill_t{t}")));
     let resolver = "sample_port output_port medium_in medium_out medium_mixer";
     want_mapped.extend(resolver.split(' ').map(|k| format!("resolver_{k}")));
     want_mapped.insert("hot_medium_cooler".into()); // 以上是解析炉的口与配套
@@ -248,11 +249,10 @@ fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
     );
     let old = registry(false);
     let c = Content::load_shell(&items, &recipes, &old).unwrap();
-    // 只装旧方块的宿主不报错，只跳过映射里的壳：38 台加工机、2 块光伏、2 块电池、洁净车间 4、装配线 5、无配方口 5 等。
-    // 38 = 原 26 台，加洗选机 4、分离机 4、熔炉 2、冷却器 3 至 4 档 2 台；再加终局三台（致密压缩机、星核燃料合成器、微粒收集器）。
+    // 只装旧方块的宿主只跳过映射里的壳。38 台加工机含洗选机、分离机、熔炉与冷却器，另有光伏、电池、洁净车间、装配线、无配方口与终局机器。
     assert_eq!(
         c.skipped_blocks().len(),
-        38 + 2 + 2 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10 + 5 + 6 + 6 + 3
+        38 + 2 + 2 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10 + 5 + 6 + 6 + 3 + 3
     );
 }
 

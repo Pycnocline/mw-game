@@ -50,6 +50,8 @@ impl FactoryState {
         );
         self.endgame
             .apply(&mut self.industry.shop.factory, world, device_events);
+        self.drills
+            .apply(&mut self.industry.shop.factory, world, device_events);
         self.compute.apply(world, device_events);
         self.drain_compute();
         self.drain_endgame();

@@ -788,6 +788,7 @@ dependencies = [
  "mw-runtime",
  "mw-save",
  "mw-world",
+ "mw-worldgen",
 ]
 
 [[package]]
@@ -1125,6 +1126,7 @@ dependencies = [
  "mw-endgame",
  "mw-endgame-grid",
  "mw-machine",
+ "mw-oredist",
  "mw-power",
  "mw-runtime",
  "mw-structure",
