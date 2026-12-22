@@ -88,6 +88,8 @@ pub(crate) struct SpaceHost {
     yard: Option<fleet::Yard>,
     painter: draw::Painter,
     outlook: Outlook,
+    /// 本维度里建好的双塔天桥，各自的建造原点。
+    towers: Vec<BlockPos>,
     /// 第一座巨型建筑出现时才建。
     #[cfg(feature = "factory")]
     landmarks: Option<mw_landmark::Landmarks>,
@@ -132,6 +134,7 @@ impl SpaceHost {
         let Some(saving) = saving else {
             return Ok(host);
         };
+        host.towers = saving.with_store(|store| crate::sky_towers::open(store))?;
         let read = saving.with_store(|store| Spaces::load(store, registry.as_ref()));
         let (spaces, ledger, missing) = read.map_err(|e| format!("存档里的附着空间读不出：{e}"))?;
         if !missing.is_empty() {
@@ -166,6 +169,7 @@ impl SpaceHost {
         let Some(registry) = self.registry.clone() else {
             return Ok(());
         };
+        crate::sky_towers::save(&self.towers, store)?;
         if let Some(yard) = &self.yard {
             yard.fleet.write_notes(&mut self.spaces);
         }

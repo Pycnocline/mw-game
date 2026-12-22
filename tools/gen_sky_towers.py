@@ -10,7 +10,7 @@ from pathlib import Path
 
 from campus_kit import Site
 
-OUT = Path(__file__).resolve().parent.parent / "client/showcase/data/megastructure/sky_towers.txt"
+OUT = Path(__file__).resolve().parent.parent / "client/play/data/sky_towers.txt"
 HEIGHT = 300
 # 两座塔的中心在 x = ±TOWER。
 TOWER = 52

@@ -1,4 +1,4 @@
-//! 区块没载入的地方，熔星炉照蓝图画一份简化的：大环远远地在转，炉体和塔也要在。
+//! 区块没载入的地方，巨型建筑照蓝图画一份简化的：熔星炉远远地在转的大环、炉体，还有双塔天桥。
 //!
 //! 有环就有炉体，两者一起出现、一起消失。环的归属和摆放都存盘，所以读档时离得再远也知道炉子在哪。
 //! 画法在 `mw-landmark`；加别的巨型建筑，就在 [`SpaceHost::giants`] 里加上名字和原点，在 [`cells`]
@@ -10,7 +10,7 @@ use mw_forge_ring::{Forge, Upkeep};
 use mw_landmark::{Cells, Landmarks, Name};
 use mw_mod_structure::{star_forge_blueprint, Facing, Slot, STAR_FORGE_CORE};
 use mw_stream::ChunkStreamer;
-use mw_world::{BlockPos, Registry};
+use mw_world::{BlockPos, BlockRegistry, Registry};
 
 /// 从这里起编号，避开存盘的空间和斜环。
 const FIRST_ID: u32 = 3 << 30;
@@ -23,8 +23,13 @@ const STAR_FORGE: [&str; 4] = [
     "star_forge/3",
 ];
 
+const SKY_TOWERS: &str = "sky_towers";
+
 /// 一座建筑刚落成时的全部方块。可空缺的格子不画。
 fn cells(&(name, at): &Name, registry: &Registry) -> Cells {
+    if name == SKY_TOWERS {
+        return tower_cells(at, registry);
+    }
     let Some(facing) = STAR_FORGE.iter().position(|n| *n == name) else {
         return Cells::new();
     };
@@ -43,7 +48,21 @@ fn cells(&(name, at): &Name, registry: &Registry) -> Cells {
         .collect()
 }
 
+fn tower_cells(at: BlockPos, registry: &Registry) -> Cells {
+    let block = |(c, name): ([i32; 3], &str)| {
+        let id = registry.lookup(&format!("base:{name}"))?;
+        Some((at.offset(c), id))
+    };
+    crate::sky_towers::cells().filter_map(block).collect()
+}
+
 impl SpaceHost {
+    pub(crate) fn add_tower(&mut self, at: BlockPos) {
+        if !self.towers.contains(&at) {
+            self.towers.push(at);
+        }
+    }
+
     /// 有环的熔星炉：控制器和朝向，以及最后一次看到时怎么样。联机时服务端只给附近的。
     fn ringed_forges(&self) -> impl Iterator<Item = (BlockPos, Facing, Upkeep)> + '_ {
         self.owners.iter().filter_map(|(key, o)| {
@@ -75,7 +94,11 @@ impl SpaceHost {
             let i = Facing::ALL.iter().position(|f| *f == facing)?;
             Some((STAR_FORGE[i], at))
         };
-        self.ringed_forges().filter_map(name).collect()
+        let towers = self.towers.iter().map(|&at| (SKY_TOWERS, at));
+        self.ringed_forges()
+            .filter_map(name)
+            .chain(towers)
+            .collect()
     }
 
     /// 把远景轮廓加进这一帧的画面。
