@@ -2,42 +2,35 @@
 //! 两个夹具分别按当时 builtin 的顺序连接普通表和库网表的原始行，仅压缩空白。
 //! 对照端走独立的单文件读取路径，不调用多包组装或分段插入。
 
-mod later_base;
 mod legacy_support;
-use later_base::is_later_base;
 
-use legacy_support::{is_high_tier_vault, recipe_signature};
+use legacy_support::{
+    base_recipes, is_high_tier_vault, new_base_items, placeholders_owned_by_base, recipe_signature,
+};
 use mw_content::default_items;
-use mw_items::{ItemId, ItemRegistry, RecipeRegistry};
-
-/// 信号电路的 13 条配方只给旧物品添新用途。
-fn is_signal(id: &str) -> bool {
-    id.starts_with("signal_") || matches!(id, "lever" | "button" | "pressure_plate_wood")
-}
+use mw_items::{ItemRegistry, RecipeRegistry};
 
 #[test]
 fn default_pack_retains_every_item_recipe_and_reverse_index() {
     // 终局与魔法分组新增物品 553，接在表尾，推导见 shard_extra 测试：item 条目 278 = 终局 98（33+21+8+13+11+12）加魔法 180（23 组逐组相加，组间无重复）；
     // block 条目的放置物品 275 = 终局 149（32+45+41+31）加魔法 126（129 个 block 减去玩法模块声明的 essence_pot 等 3 个）。
     const EXTRA: usize = (98 + 180) + (149 + 126) + 2; // 末尾 2 是工厂控制器与控制线缆
-    /// 信号电路的底座物品：四色信号线、拉杆、按钮、木压力板、信号灯、五种元件。
-    const SIGNAL: usize = 13;
-    /// 炸药，登记在信号电路之前。
-    const CHARGE: u32 = 1;
     let original = ItemRegistry::from_json(include_str!("fixtures/legacy-items.json")).unwrap();
     let old_recipes =
         RecipeRegistry::from_json(&original, include_str!("fixtures/legacy-recipes.json")).unwrap();
     let (items, recipes) = default_items().unwrap();
     assert_eq!((original.len(), old_recipes.all().len()), (354, 260));
+    let new_items = new_base_items(&original);
+    let mut new_recipes = base_recipes();
+    new_recipes.retain(|id| old_recipes.get(id).is_none());
     assert_eq!(
         items.len(),
         original.len()
-            // 代码追加的算力单元与漏斗、另外两项，以及钓鱼 3 件、篝火与砂床一组 5 件。
-            + 7 + 1 + 5
+            // 冻结之后加的底座物品，从主题文件里数。
+            + new_items.len()
+            + 1 // 代码追加的算力单元。
             + 3 // 池式大堆芯的控制器与格架、整机汽轮机组的控制器。
             + (22 - 4 - 1) // 厂房方块 22 个，减旧控制器 4 个与洁净室蓝图 1 个。
-            // 生态方块：七种地表、赤杉原木、四种树叶、三种花、垂藤、海草。
-            + 17 + (35 - 17) // 生态方块；底座建筑 35 项，其中 17 项原本就在分片里。
             + (507 + 13 + 56 + 45 + 107 + 46 + 223 + 189 - 10)
             + (225 + 6 + 145)
             + (51 + 44 + 49 + 91 + 54 + 91)
@@ -46,20 +39,12 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             + 3
             // 空电池：一至三级各一种，充电垫把它充成满电池。
             + 3
-            // 炸药
-            + 1
-            // 储块（铜、铁、煤）3 项，斧和铲（木、铜、铁）6 项，木船 1 项，剪刀 1 项，村民邀请函 1 项。
-            + 12
-            // 自动合成器。
-            + 1
             // 库网五至七级的存储组件与盘，物品和流体各三级。
             + 12
             // 单品巨库、单液巨库控制器和储量块。
             + 3
-            // 信号电路：四色信号线、拉杆、按钮、木压力板、信号灯、五种元件共 13 项。
-            // 拉杆、按钮、木压力板原是物流分片的占位方块，底座先登记后分片不再追加，减 3。
-            + SIGNAL
-            - 3
+            // 与物流分片占位方块同名的底座物品由底座先登记，分片不再追加。
+            - placeholders_owned_by_base()
             + EXTRA
     );
     // 10 为与旧表重复、改登记为别名的分片物品（见 shard_alias）。13 与 6 为洁净车间分组的物品与机器壳（最后接入）。46 为物流分片放置物品：三档箱、两档罐、八档大容量罐、封闭/宽口/宽封闭管各 8 档，加筛管、限量管、抽取管、驱动件与传输节点，再加分叉管与分拣管；
@@ -78,21 +63,23 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     assert_eq!(items.get(bed_id).name, "床");
     assert_eq!(items.get(bed_id).max_stack, 1);
 
+    // 旧物品的先后次序不变；中间只会插进新的底座物品。
+    let order: Vec<_> = items.ids().map(|id| items.get(id).key.as_str()).collect();
+    let is_old = |k: &str| original.id(k).is_some();
+    let kept: Vec<_> = order.iter().copied().filter(|k| is_old(k)).collect();
+    let old_order: Vec<_> = original
+        .ids()
+        .map(|id| original.get(id).key.as_str())
+        .collect();
+    assert_eq!(kept, old_order);
+    let end = order.iter().rposition(|k| is_old(k)).unwrap();
+    for key in &order[..end] {
+        assert!(is_old(key) || new_items.contains(*key), "{key} 插进了旧表");
+    }
+
     for id in original.ids() {
         let old = original.get(id);
-        let expected_id = if id.0 < door_id.0 - 17 {
-            id
-        } else {
-            // 门和床之外，沙盒目录末尾还有 3 种储块、漏斗、6 件斧铲、木船、3 件钓鱼物品、信号电路、篝火与 35 项建筑方块、砂床一组 5 件、剪刀、村民邀请函和自动合成器。
-            ItemId(id.0 + CHARGE + 2 + 3 + 1 + 6 + 1 + 3 + SIGNAL as u32 + 1 + 35 + 5 + 1 + 1 + 1)
-        };
-        // 生态方块 17 种插在蒸汽木叶之后，排在它后面的旧物品一起后移。
-        let expected_id = if expected_id.0 > items.id("leaves_steam").unwrap().0 {
-            ItemId(expected_id.0 + 17)
-        } else {
-            expected_id
-        };
-        assert_eq!(items.id(&old.key), Some(expected_id), "{}", old.key);
+        let expected_id = items.id(&old.key).unwrap();
         let cur = items.get(expected_id);
         let is_pick = matches!(
             old.key.as_str(),
@@ -110,15 +97,10 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         let makers: Vec<_> = recipes
             .makers(expected_id)
             .into_iter()
-            .filter(|r| old.key != "torch" || r.id != "torch_from_charcoal")
+            // 后加的底座配方只是多一个来源。
+            .filter(|r| !new_recipes.contains(&r.id))
             // 分片配方（冶炼线、与旧表重复而改作别名的物品）只是给旧物品多一些来源，旧来源一条不少。
             .filter(|r| !r.id.starts_with("shardm_") && !r.id.starts_with("shard_"))
-            // 储块拆回材料只是多一个来源。
-            .filter(|r| !r.id.ends_with("_from_block"))
-            // 赤杉原木同样劈成木板。
-            .filter(|r| r.id != "plank_from_redwood")
-            // 桶改用铁锭的底座配方；木船是底座后加的配方。
-            .filter(|r| !matches!(r.id.as_str(), "bucket" | "boat"))
             .map(|r| recipe_signature(&items, r))
             .collect();
         let old_makers: Vec<_> = old_recipes
@@ -130,25 +112,10 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         let uses: Vec<_> = recipes
             .uses(expected_id)
             .into_iter()
-            .filter(|r| r.id != "plank_from_redwood")
             // 库网五至七级组件是旧材料的新用途。
             .filter(|r| !is_high_tier_vault(&r.id))
-            .filter(|r| {
-                // 机器壳的暂定配方只是新增用途，旧物品的旧用途一项不少。
-                let is_new_use = r.id.starts_with("shardm_")
-                    || matches!(r.id.as_str(), "copper_block" | "iron_block" | "coal_block")
-                    // 桶改用铁锭，归底座配方表。
-                    || r.id == "bucket"
-                    || r.id == "charge"
-                    || matches!(r.id.as_str(), "hopper" | "boat" | "campfire" | "casting_bed" | "shears" | "crafter")
-                    || is_later_base(&r.id)
-                    || is_signal(&r.id)
-                    || (old.key == "plank" && matches!(r.id.as_str(), "wooden_door" | "bed"))
-                    || (old.key == "fiber" && r.id == "bed")
-                    || (matches!(old.key.as_str(), "charcoal" | "stick")
-                        && r.id == "torch_from_charcoal");
-                !is_new_use
-            })
+            // 机器壳的暂定配方和后加的底座配方只是新增用途，旧物品的旧用途一项不少。
+            .filter(|r| !r.id.starts_with("shardm_") && !new_recipes.contains(&r.id))
             .map(|r| recipe_signature(&items, r))
             .collect();
         let old_uses: Vec<_> = old_recipes
@@ -185,8 +152,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     );
     assert_eq!(
         recipes.all().len(),
-        // 开头另有自动合成器 1 条。赤杉劈木板、铁锭制桶（夹具里去掉了旧的铁板桶配方）、漏斗、木船各 1，鱼竿与烤鱼 2，篝火与砂床 2；37 是底座建筑方块。
-        1 + 1 + 1 + 1 + 1 + 2 + 2 + old_recipes.all().len() + 3 + 37 + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5 + 63 + 6 + 5 - 4
+        // 后加的底座配方从主题文件里数。
+        old_recipes.all().len() + new_recipes.len() + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5 + 63 + 6 + 5 - 4
             // 四种组件七档各一条装配机、一条组件线配方，再加首件菌种样本 1 条
             + 4 * 7 * 2 - 4 * 2 + 1 // 二至五档机壳改走流体配方
             + 1 // 换算抽屉的暂定合成配方
@@ -201,12 +168,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             + 12
             // 巨库的三个方块。
             + 3
-            // 炸药 1 条
-            + 1
             // 手持工具的暂定配方：线缆钳 1 条
             + 1
-            // 储块 6 条（铜、铁、煤各压拆一条），斧和铲 6 条，剪刀 1 条。
-            + 13
             // 创造电源是壳之一，但只能从创造物品栏取得，不给合成配方：少 1 条
             - 1
             // 厂房方块 22 条装配机配方；去掉旧控制器的 4 条壳配方与 4 条单方块切片配方
@@ -214,8 +177,6 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             - 8
             // 池式大堆芯的控制器与格架、整机汽轮机组的控制器各一条装配机配方。
             + 3
-            // 信号电路的 13 件物品各一条配方。
-            + SIGNAL
             + 11 // 原料来源配方，见 source_recipes。
     );
     // 混合机与离心机的暂定配方 6 条：三种粉料混合各一条混合、一条拆回。回收机的暂定拆解配方 63 条：21 种材料（含铁、铜）各有板、齿轮、杆三种成品件。 合金炉的暂定合金配方 5 条：青铜、黄铜、琥珀金、镍铬、焊料（钢与不锈钢配料未声明，不接）。后期分组的 145 个新机器壳放置物品各一条暂定装配机配方（见 shard_items 测试的推导）。
@@ -232,19 +193,10 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         .all()
         .iter()
         .filter(|r| {
-            !matches!(
-                r.id.as_str(),
-                "wooden_door" | "torch_from_charcoal" | "bed" | "plank_from_redwood" | "hopper" | "crafter"
-                    | "cooked_fish" | "campfire" | "casting_bed" | "charge"
-            )
+            !new_recipes.contains(&r.id)
                 && !r.id.starts_with("shard_")
                 && !r.id.starts_with("shardm_")
-                // 储块的压制与拆回。
-                && !r.id.ends_with("_from_block")
-                && !matches!(r.id.as_str(), "bucket" | "boat" | "shears" | "copper_block" | "iron_block" | "coal_block")
-                && !is_later_base(&r.id)
                 && !is_high_tier_vault(&r.id)
-                && !is_signal(&r.id)
         })
         .map(|r| recipe_signature(&items, r))
         .collect();

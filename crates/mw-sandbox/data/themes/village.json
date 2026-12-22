@@ -1,0 +1,15 @@
+{
+ "items": [
+  {
+   "key": "village_invite",
+   "name": "村民邀请函",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15255690
+  }
+ ],
+ "recipes": [],
+ "sources": {
+  "village_invite": "创造物品栏；小村生成做好后村民自己会来"
+ }
+}

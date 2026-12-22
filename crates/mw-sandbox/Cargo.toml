@@ -8,3 +8,6 @@ publish.workspace = true
 [dependencies]
 mw-items.workspace = true
 mw-world.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

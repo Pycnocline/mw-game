@@ -1,0 +1,53 @@
+{
+ "items": [
+  {
+   "key": "wooden_door",
+   "name": "木门",
+   "category": "block",
+   "max_stack": 16,
+   "color": 11765319
+  },
+  {
+   "key": "bed",
+   "name": "床",
+   "category": "block",
+   "max_stack": 1,
+   "color": 12465722
+  }
+ ],
+ "recipes": [
+  {
+   "id": "wooden_door",
+   "station": "workbench",
+   "shape": [
+    "PP",
+    "PP",
+    "PP"
+   ],
+   "key": {
+    "P": "plank"
+   },
+   "output": {
+    "item": "wooden_door",
+    "count": 1
+   }
+  },
+  {
+   "id": "bed",
+   "station": "workbench",
+   "shape": [
+    "FFF",
+    "PPP"
+   ],
+   "key": {
+    "F": "fiber",
+    "P": "plank"
+   },
+   "output": {
+    "item": "bed",
+    "count": 1
+   }
+  }
+ ],
+ "sources": {}
+}

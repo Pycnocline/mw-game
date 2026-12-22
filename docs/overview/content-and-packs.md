@@ -40,7 +40,7 @@
 
 | 装配顺序 | 物品数 | 配方数 | 数据位置（相对 `crates/`） |
 | --- | ---: | ---: | --- |
-| `mw_sandbox::append_items` | 89 | 26 | `mw-sandbox/data/{items,recipes}.json` |
+| `mw_sandbox::append_items` | 随主题文件 | 随主题文件 | `mw-sandbox/data/themes/*.json`（按主题分文件） |
 | `mw_content::append_region_items` | 41 | 0 | `mw-content/data/region_items.json` |
 | `mw_machine::append_items` | 66 | 77 | `mw-machine/data/{items,recipes}.json` |
 | `mw_vault::append_items` | 160 | 161 | `mw-vault/data/{vault_items,vault_recipes}.json` |

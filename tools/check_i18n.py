@@ -13,7 +13,7 @@ MIGRATED_DIRS = (
     "client/chat/src",
 )
 LOG_LINE_RE = re.compile(r"^\s*(?:eprintln!|println!|diag::log\(|eprint!|print!)")
-ITEMS_JSON = "crates/mw-sandbox/data/items.json"
+ITEMS_DIR = "crates/mw-sandbox/data/themes"
 PACK_DIR = "assets/packs/default/lang"
 KEY_RE = re.compile(r"^[a-z0-9_.:-]+$")
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
@@ -243,16 +243,19 @@ def scan_rust_cjk_literals(source: str, rel_path: str) -> list[str]:
 
 
 def check_items_coverage(root: Path = ROOT) -> list[str]:
-    """Verify every item key in items.json has an `item.<key>` entry in both packs."""
-    items_path = root / ITEMS_JSON
-    if not items_path.is_file():
-        return []
-    data = json.loads(items_path.read_text(encoding="utf-8"))
+    """Verify every item key in the sandbox theme files has an `item.<key>` entry in both packs."""
+    items = [
+        it
+        for path in sorted((root / ITEMS_DIR).glob("*.json"))
+        for it in json.loads(path.read_text(encoding="utf-8"))["items"]
+    ]
+    if not items:
+        return [] if not (root / ITEMS_DIR).is_dir() else [f"{ITEMS_DIR}: no items found"]
     pack_root = root / PACK_DIR
     zh, _ = parse_lang_text((pack_root / "zh_cn.txt").read_text(encoding="utf-8"), "zh_cn.txt")
     en, _ = parse_lang_text((pack_root / "en_us.txt").read_text(encoding="utf-8"), "en_us.txt")
     errors: list[str] = []
-    for it in data.get("items", []):
+    for it in items:
         key = f"item.{it['key']}"
         if key not in zh:
             errors.append(f"{PACK_DIR}/zh_cn.txt: missing item key '{key}'")
@@ -289,7 +292,7 @@ def main() -> int:
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1
-    print(f"i18n check passed: {PACK_DIR}, {ITEMS_JSON}, {len(PLAYER_VISIBLE_FILES)} player-visible files, and {', '.join(MIGRATED_DIRS)}.")
+    print(f"i18n check passed: {PACK_DIR}, {ITEMS_DIR}, {len(PLAYER_VISIBLE_FILES)} player-visible files, and {', '.join(MIGRATED_DIRS)}.")
     return 0
 
 

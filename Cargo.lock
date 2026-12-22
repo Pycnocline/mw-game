@@ -1838,6 +1838,7 @@ version = "0.2.0"
 dependencies = [
  "mw-items",
  "mw-world",
+ "serde_json",
 ]
 
 [[package]]

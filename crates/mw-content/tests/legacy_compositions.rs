@@ -1,5 +1,10 @@
 //! 只装沙盒、另加机器或地区时各自登记哪些物品，以及旧背包按键值读进不同组合。
 
+mod legacy_support;
+
+use std::collections::BTreeSet;
+
+use legacy_support::{base_items, base_recipes};
 use mw_content::default_items;
 use mw_items::{Catalog, ItemRegistry};
 
@@ -37,12 +42,13 @@ fn bare_sandbox_and_extensions_do_not_cross_register() {
     assert!(regions.id("ruin_brick").is_some());
     assert!(regions.id("press").is_none());
     assert!(regions.id("vault_term").is_none());
-    // 装配另一个世界不能污染已存在的沙盒。32 条旧配方加铁锭制桶与赤杉劈木板、三种材料的斧和铲、漏斗、木船、鱼竿与烤鱼，
-    // 信号电路物品与配方各 13，篝火各 1、砂床物品 5 配方 1，建筑方块物品 35、配方 37，剪刀各 1。
-    // 炸药物品与配方各 1，写在最前。
-    // 末尾是村民邀请函，以及自动合成器和它的配方。
-    assert_eq!(items.len(), 1 + 120 + 13 + 1 + 35 + 5 + 1 + 2);
-    assert_eq!(recipes.all().len(), 1 + 44 + 13 + 1 + 37 + 1 + 1 + 1);
+    // 装配另一个世界不能污染已存在的沙盒：物品与配方正好是主题文件里的那些。
+    let keys: BTreeSet<_> = items.ids().map(|id| items.get(id).key.clone()).collect();
+    assert_eq!(keys, base_items());
+    assert_eq!(items.len(), keys.len());
+    let ids: BTreeSet<_> = recipes.all().iter().map(|r| r.id.clone()).collect();
+    assert_eq!(ids, base_recipes());
+    assert_eq!(recipes.all().len(), ids.len());
 }
 
 #[test]

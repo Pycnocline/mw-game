@@ -72,6 +72,7 @@ TEST_ONLY = {
     "mw-reactor": {"mw-content"},
     "mw-rehearsal": {"mw-logistics", "mw-mod-structure"},
     "mw-ruins": {"serde_json"},
+    "mw-sandbox": {"serde_json"},
     "mw-save": {"mw-worldgen"},
     "mw-space-mesh": {"egui", "mw-graphics"},
     "mw-stream": {"mw-worldgen"},

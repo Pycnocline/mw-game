@@ -1,0 +1,309 @@
+{
+ "items": [
+  {
+   "key": "signal_wire",
+   "name": "信号线",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12607056
+  },
+  {
+   "key": "lever",
+   "name": "拉杆",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9080726
+  },
+  {
+   "key": "button",
+   "name": "按钮",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13081178
+  },
+  {
+   "key": "pressure_plate_wood",
+   "name": "木压力板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11108432
+  },
+  {
+   "key": "signal_lamp",
+   "name": "信号灯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15261352
+  },
+  {
+   "key": "signal_wire_blue",
+   "name": "蓝色信号线",
+   "category": "block",
+   "max_stack": 64,
+   "color": 4026320
+  },
+  {
+   "key": "signal_wire_green",
+   "name": "绿色信号线",
+   "category": "block",
+   "max_stack": 64,
+   "color": 4170586
+  },
+  {
+   "key": "signal_wire_yellow",
+   "name": "黄色信号线",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14201404
+  },
+  {
+   "key": "signal_inverter",
+   "name": "反相元件",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11556426
+  },
+  {
+   "key": "signal_delay",
+   "name": "延时元件",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9278371
+  },
+  {
+   "key": "signal_gate",
+   "name": "逻辑元件",
+   "category": "block",
+   "max_stack": 64,
+   "color": 6262720
+  },
+  {
+   "key": "signal_compare",
+   "name": "比较元件",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10124224
+  },
+  {
+   "key": "signal_latch",
+   "name": "锁存元件",
+   "category": "block",
+   "max_stack": 64,
+   "color": 6989690
+  }
+ ],
+ "recipes": [
+  {
+   "id": "signal_wire",
+   "station": "workbench",
+   "shape": [
+    "III"
+   ],
+   "key": {
+    "I": "copper_ingot"
+   },
+   "output": {
+    "item": "signal_wire",
+    "count": 8
+   }
+  },
+  {
+   "id": "lever",
+   "station": "hand",
+   "shape": [
+    "S",
+    "C"
+   ],
+   "key": {
+    "S": "stick",
+    "C": "cobble"
+   },
+   "output": {
+    "item": "lever",
+    "count": 1
+   }
+  },
+  {
+   "id": "button",
+   "station": "hand",
+   "shapeless": [
+    "stone"
+   ],
+   "output": {
+    "item": "button",
+    "count": 1
+   }
+  },
+  {
+   "id": "pressure_plate_wood",
+   "station": "hand",
+   "shape": [
+    "PP"
+   ],
+   "key": {
+    "P": "plank"
+   },
+   "output": {
+    "item": "pressure_plate_wood",
+    "count": 1
+   }
+  },
+  {
+   "id": "signal_lamp",
+   "station": "workbench",
+   "shape": [
+    " G ",
+    "GTG",
+    " C "
+   ],
+   "key": {
+    "G": "glass",
+    "T": "torch",
+    "C": "copper_ingot"
+   },
+   "output": {
+    "item": "signal_lamp",
+    "count": 1
+   }
+  },
+  {
+   "id": "signal_inverter",
+   "station": "workbench",
+   "shape": [
+    "WCW",
+    "PPP"
+   ],
+   "key": {
+    "C": "copper_ingot",
+    "P": "stone",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "signal_inverter",
+    "count": 1
+   }
+  },
+  {
+   "id": "signal_delay",
+   "station": "workbench",
+   "shape": [
+    "WWC",
+    "PPP"
+   ],
+   "key": {
+    "C": "copper_ingot",
+    "P": "stone",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "signal_delay",
+    "count": 1
+   }
+  },
+  {
+   "id": "signal_gate",
+   "station": "workbench",
+   "shape": [
+    "CWC",
+    "PPP"
+   ],
+   "key": {
+    "C": "copper_ingot",
+    "P": "stone",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "signal_gate",
+    "count": 1
+   }
+  },
+  {
+   "id": "signal_compare",
+   "station": "workbench",
+   "shape": [
+    " W ",
+    "CWC",
+    "PPP"
+   ],
+   "key": {
+    "C": "copper_ingot",
+    "P": "stone",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "signal_compare",
+    "count": 1
+   }
+  },
+  {
+   "id": "signal_latch",
+   "station": "workbench",
+   "shape": [
+    "CWC",
+    "CWC",
+    "PPP"
+   ],
+   "key": {
+    "C": "copper_ingot",
+    "P": "stone",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "signal_latch",
+    "count": 1
+   }
+  },
+  {
+   "id": "signal_wire_blue",
+   "station": "workbench",
+   "shape": [
+    "WWW",
+    "WDW",
+    "WWW"
+   ],
+   "key": {
+    "W": "signal_wire",
+    "D": "bloom_blue"
+   },
+   "output": {
+    "item": "signal_wire_blue",
+    "count": 8
+   }
+  },
+  {
+   "id": "signal_wire_green",
+   "station": "workbench",
+   "shape": [
+    "WWW",
+    "WDW",
+    "WWW"
+   ],
+   "key": {
+    "W": "signal_wire",
+    "D": "fiber"
+   },
+   "output": {
+    "item": "signal_wire_green",
+    "count": 8
+   }
+  },
+  {
+   "id": "signal_wire_yellow",
+   "station": "workbench",
+   "shape": [
+    "WWW",
+    "WDW",
+    "WWW"
+   ],
+   "key": {
+    "W": "signal_wire",
+    "D": "bloom_gold"
+   },
+   "output": {
+    "item": "signal_wire_yellow",
+    "count": 8
+   }
+  }
+ ],
+ "sources": {}
+}

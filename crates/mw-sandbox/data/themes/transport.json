@@ -1,0 +1,29 @@
+{
+ "items": [
+  {
+   "key": "boat",
+   "name": "木船",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 11567194
+  }
+ ],
+ "recipes": [
+  {
+   "id": "boat",
+   "station": "workbench",
+   "shape": [
+    "P P",
+    "PPP"
+   ],
+   "key": {
+    "P": "plank"
+   },
+   "output": {
+    "item": "boat",
+    "count": 1
+   }
+  }
+ ],
+ "sources": {}
+}

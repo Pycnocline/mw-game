@@ -1,0 +1,32 @@
+{
+ "items": [
+  {
+   "key": "charge",
+   "name": "炸药",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14717742
+  }
+ ],
+ "recipes": [
+  {
+   "id": "charge",
+   "station": "workbench",
+   "shape": [
+    "SCS",
+    "CFC",
+    "SCS"
+   ],
+   "key": {
+    "S": "sulfur",
+    "C": "charcoal",
+    "F": "fiber"
+   },
+   "output": {
+    "item": "charge",
+    "count": 4
+   }
+  }
+ ],
+ "sources": {}
+}

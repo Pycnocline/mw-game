@@ -1,0 +1,30 @@
+{
+ "items": [
+  {
+   "key": "campfire",
+   "name": "篝火",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15900234
+  }
+ ],
+ "recipes": [
+  {
+   "id": "campfire",
+   "station": "hand",
+   "shape": [
+    "SS",
+    "PP"
+   ],
+   "key": {
+    "S": "stick",
+    "P": "plank"
+   },
+   "output": {
+    "item": "campfire",
+    "count": 1
+   }
+  }
+ ],
+ "sources": {}
+}

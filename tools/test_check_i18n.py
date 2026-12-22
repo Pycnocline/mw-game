@@ -67,7 +67,7 @@ mod tests {
             lang.mkdir(parents=True)
             (lang / "zh_cn.txt").write_text("item.log = 原木\n", encoding="utf-8")
             (lang / "en_us.txt").write_text("item.log = Log\n", encoding="utf-8")
-            items = root / check_i18n.ITEMS_JSON
+            items = root / check_i18n.ITEMS_DIR / "basics.json"
             items.parent.mkdir(parents=True)
             items.write_text('{"items":[{"key":"log"},{"key":"stone"}]}', encoding="utf-8")
             errs = check_i18n.check_items_coverage(root)

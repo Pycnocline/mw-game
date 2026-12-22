@@ -13,15 +13,18 @@ pub mod doors;
 pub mod fishing;
 pub mod hopper;
 pub mod mapping;
+mod themes;
+
+pub use themes::THEMES;
 
 use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 
 /// 追加基础沙盒的物品和配方。组合多个包时，全部追加完再分配编号。
 pub fn append_items(catalog: &mut Catalog) -> Result<(), DataError> {
-    catalog.append(
-        include_str!("../data/items.json"),
-        include_str!("../data/recipes.json"),
-    )
+    for (_, data) in THEMES {
+        catalog.append(data, data)?;
+    }
+    Ok(())
 }
 
 /// 只装入基础沙盒，不读取其他玩法包的声明。

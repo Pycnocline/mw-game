@@ -1,11 +1,14 @@
 //! 工业分片装配：物品数、编号稳定、标识唯一、报告统计。预期数字由分片目录独立统计。
 
+mod legacy_support;
+
 use std::collections::BTreeSet;
 use std::path::Path;
 
+use legacy_support::{new_base_items, placeholders_owned_by_base};
 use mw_content::shard::load_dir;
 use mw_content::shard_items::{append_shard_items, is_pack_owned, item_key, INDUSTRY_GROUPS};
-use mw_items::Catalog;
+use mw_items::{Catalog, ItemRegistry};
 
 const PREFIXES: [&str; 6] = [
     "industry-",
@@ -109,13 +112,10 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
     let (reg, recipes) = mw_content::default_items().unwrap();
     // 终局与魔法分组追加在表尾：item 条目 98 + 180，block 条目的放置物品 149 + 126（推导见 legacy_catalog）。
     const EXTRA: usize = (98 + 180) + (149 + 126);
-    // 旧表 354 项加遗迹登记的 2 项（见 legacy_catalog），再加分片物品。
-    // 另加沙盒目录里的 3 种储块。
-    // 再加生态方块 17 种、斧和铲 6 件、漏斗、木船、钓鱼 3 件、信号电路 13 件、篝火，以及底座建筑方块 35 项、砂床一组 5 件。
-    // 库网五至七级组件与盘 12 项、巨库方块 3 项，接在库网表尾。剪刀 1 项。村民邀请函 1 项。
-    // 最前面的 1 是炸药。
-    // 末尾 1 是自动合成器。
-    let old = 1 + 354 + 2 + 3 + 17 + 6 + 1 + 1 + 3 + 13 + 1 + 35 + 5 + 12 + 3 + 1 + 1 + 1;
+    // 旧表 354 项，加上冻结之后的底座物品（从主题文件里数），再加分片物品。
+    // 库网五至七级组件与盘 12 项、巨库方块 3 项，接在库网表尾。
+    let legacy = ItemRegistry::from_json(include_str!("fixtures/legacy-items.json")).unwrap();
+    let old = 354 + new_base_items(&legacy).len() + 12 + 3;
     // 机器壳的放置物品接在分片物品之后：233 个机器壳方块（另有洁净车间 6 个、手摇发电机 1 个），其中 8 个已有同名物品。
     // 后期分组：145 个新机器壳放置物品（147 减 electrolyzer_t1、water_pump_t1）、44 个物流占位方块的放置物品。
     // 生物类后期分组的 54 个占位方块（场地 23、机器 31）也各有放置物品，接在工具类之后。
@@ -126,8 +126,8 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
             + 1
             // 最后 +3：池式大堆芯的控制器与格架、整机汽轮机组的控制器。
             + (233 + 6 + 1 - 8 + 145 + 22 - 4 + 3)
-            // 栅栏、梯子、地毯与染料等 17 项，以及拉杆、按钮、木压力板 3 项改由底座登记，物流分片不再追加。
-            + (51 + 44 + 49 + 91 + 54 + 91 - 17 - 3)
+            // 与底座物品同名的占位方块改由底座登记，物流分片不再追加。
+            + (51 + 44 + 49 + 91 + 54 + 91 - placeholders_owned_by_base())
             + 2
             + 3
             // 工厂控制器与控制线缆。
@@ -177,10 +177,10 @@ fn report_counts_match_independent_tallies() {
     // 厂房化：加 22 个厂房方块，去掉 4 个旧微型洁净舱控制器。
     assert_eq!(r.shell_items_added, 225 + 6 + 1 + 145 + 22 - 4 + 3);
     // 物流方块放置物品：51 + 44 + 49 + 91 + 54，另加生物类首期 14 个分组的 91 个占位方块。
-    // 减 20：建筑方块 17 项与拉杆、按钮、木压力板已由底座登记；加 2 是控制器与控制线缆。
+    // 与底座物品同名的已由底座登记，不再追加；加 2 是控制器与控制线缆。
     assert_eq!(
         r.logistics_items_added,
-        51 + 44 + 49 + 91 + 54 + 91 - 17 - 3 + 2
+        51 + 44 + 49 + 91 + 54 + 91 - placeholders_owned_by_base() + 2
     );
     assert_eq!(r.materials_skipped, wired_entries("material").len());
     assert_eq!(r.blocks_skipped, wired_entries("block").len());

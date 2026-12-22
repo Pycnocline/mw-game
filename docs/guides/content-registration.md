@@ -27,7 +27,7 @@ let (items, recipes) = catalog.build()?;
 
 | 顺序 | 调用 | 数据位置 | 增加物品 / 配方 |
 | --- | --- | --- | ---: |
-| 1 | `mw_sandbox::append_items` | [基础沙盒](../../crates/mw-sandbox/data/) | 87 / 23 |
+| 1 | `mw_sandbox::append_items` | [基础沙盒](../../crates/mw-sandbox/data/themes/)，按主题分文件 | 由主题文件决定 |
 | 2 | `mw_content::append_region_items` | [遗迹与外域](../../crates/mw-content/data/region_items.json) | 41 / 0 |
 | 3 | `mw_machine::append_items` | [工厂](../../crates/mw-machine/data/) | 66 / 77 |
 | 4 | `mw_vault::append_items` | [库网](../../crates/mw-vault/data/) | 160 / 161 |
@@ -44,6 +44,17 @@ let (items, recipes) = catalog.build()?;
 [`Catalog::append`](../../crates/mw-items/src/catalog.rs) 接受两份 JSON 文本，顶层分别为 `{"items":[...]}` 和 `{"recipes":[...]}`，允许空列表。重复键、格式错误或无效分段会拒绝整次追加。`build` 最后统一分配编号，校验堆叠上限与配方引用，构造正向及反向索引。若缺少某个包所需的物品，装配失败。不要将不完整的表交给存档读取器，也不要按另一套组合的数字编号读取背包。
 
 新包默认追加到表尾。迁移历史数据时，旧表可能交错排列。可在文件顶层给出 `"insert_before":[{"through":"circuit","before":"glass"}]`。这会将新表开头至 `circuit` 的连续行插在已有 `glass` 前，下一段从上段之后开始，最后未指定的行仍追加到末尾。物品和配方各自分段。独立单表读取器拒绝这种声明，以免忽略顺序约束。
+
+### 加底座物品
+
+底座的物品和配方在 `crates/mw-sandbox/data/themes/` 下按主题分文件，例如 `building.json`（建筑）、`signal.json`（信号电路）、`tools.json`（工具）。加一件物品只改它所属的主题文件：
+
+- `items` 写物品，`recipes` 写配方。没有配方的物品在 `sources` 里写明来处，例如“钓鱼”。
+- 不用改任何测试里的数量。各测试从主题文件里数底座条目，再核对其余内容包的固定数量。
+- 新主题：新建文件，并在 [`themes.rs`](../../crates/mw-sandbox/src/themes.rs) 的列表末尾加一行。合并按列表顺序，编号随之而定。
+- 删除或改名已有物品时，同时改 `crates/mw-sandbox/tests/known_items.txt`。这份名单只防误删，加物品不用改。
+
+图标、中英文名称和方块外观仍在资源包里，漏掉会由对应检查报错。
 
 ## 方块与世界生成
 

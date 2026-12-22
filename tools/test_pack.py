@@ -74,9 +74,12 @@ class PackTests(unittest.TestCase):
         for key in ("fiber", "strap", "bulk_core", "pouch", "leather_pack", "frame_pack", "assembler",
                     "warehouse", "cable", "pipe", "plate", "grass"):
             self.assertTrue((COMMITTED / "textures" / "item" / (key + ".png")).is_file(), key)
-        for owner, filename in (("sandbox", "items"), ("content", "region_items"),
-                                ("machine", "items"), ("vault", "vault_items")):
-            path = ROOT / "crates" / f"mw-{owner}" / "data" / f"{filename}.json"
+        data = ROOT / "crates"
+        paths = sorted((data / "mw-sandbox" / "data" / "themes").glob("*.json"))
+        self.assertTrue(paths)
+        paths += [data / "mw-content" / "data" / "region_items.json", data / "mw-machine" / "data" / "items.json",
+                  data / "mw-vault" / "data" / "vault_items.json"]
+        for path in paths:
             for item in json.loads(path.read_text(encoding="utf-8"))["items"]:
                 icon = COMMITTED / "textures" / "item" / (item.get("icon", item["key"]) + ".png")
                 self.assertTrue(icon.is_file(), item["key"])
