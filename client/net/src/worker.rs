@@ -90,6 +90,7 @@ struct Worker {
     inv_rev: Option<(u64, bool)>,
     last_death_at: Instant,
     death_seen: death::DeathSeen,
+    rejected: Option<String>,
 }
 
 impl Worker {
@@ -147,6 +148,7 @@ impl Worker {
             inv_rev: None,
             last_death_at: past,
             death_seen: Default::default(),
+            rejected: None,
         }
     }
 

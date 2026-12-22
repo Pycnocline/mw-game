@@ -63,9 +63,12 @@ pub fn show(root: &mut Ui, state: &mut State) {
     Panel::left("files")
         .default_size(230.)
         .show_inside(root, |ui| files(ui, state));
+    // 一开始就要看数值时多留些地方，那张表行数多。
+    let values = state.tab == crate::state::Tab::Values;
+    let tables = if values { 560. } else { 260. };
     Panel::bottom("tables")
         .resizable(true)
-        .default_size(260.)
+        .default_size(tables)
         .show_inside(root, |ui| tables::show(ui, state));
     CentralPanel::default().show_inside(root, |ui| {
         ui.horizontal(|ui| {

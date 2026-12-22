@@ -36,5 +36,10 @@ pub enum WireError {
     BadVarint,
     BadPalette,
     BadRun,
-    TableGap { have: u32, base: u32 },
+    TableGap {
+        have: u32,
+        base: u32,
+    },
+    /// 区块里真的用到了本机没有的方块，附对端编号。名称表里有而没用到的不算。
+    UnknownBlock(u32),
 }
