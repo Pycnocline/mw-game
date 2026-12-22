@@ -207,6 +207,22 @@ impl StructureSite {
         }
     }
 
+    /// 按某张蓝图跟踪着的控制器：位置、朝向、是否成形。没成形时朝向取最接近成形的那个。
+    pub fn tracked_of<'a>(
+        &'a self,
+        id: &'a str,
+    ) -> impl Iterator<Item = (BlockPos, mw_structure::Facing, bool)> + 'a {
+        self.0.controllers().filter_map(move |pos| {
+            if self.0.blueprint_of(pos)?.id != id {
+                return None;
+            }
+            match self.0.state(pos)? {
+                Check::Formed(f) => Some((pos, f.facing, true)),
+                Check::Broken(r) => Some((pos, r.facing, false)),
+            }
+        })
+    }
+
     /// 当前成形的全部结构：控制器位置与它占的全部格。宿主拿它登记整体模型。
     pub fn formed_cells(&self) -> Vec<(BlockPos, Vec<BlockPos>)> {
         self.0

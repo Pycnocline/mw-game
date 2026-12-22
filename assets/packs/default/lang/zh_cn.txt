@@ -695,6 +695,10 @@ desk.map.pointer = 指针 {x}, {z}
 desk.map.scale = 比例 1:{n}
 desk.map.controls = 拖动平移 · 滚轮缩放 · 右键加路标 · 空格回到自己 · M 关闭
 desk.map.added = 已添加 {name}（{x} {y} {z}）
+desk.map.dock_go = 点击传送
+desk.map.dock_unpowered = 未通电
+desk.map.dock_arrived = 已传送到{name}
+desk.map.dock_refused = {name}还没通电：先把整机搭完整
 # --- persist.rs ---
 desk.persist.waypoints_write = 路标写不进 {path}：{err}
 desk.persist.map_write = 地图写不进 {path}：{err}
@@ -1710,3 +1714,4 @@ play.face.closed = 关闭
 play.face.line = {side}面{mode}
 play.quick.upgraded = 已原地换档，库存和设置保留
 play.arrow.preview = 扳手右键：流向{side}
+structure.dock.star_forge_platform = 地面平台

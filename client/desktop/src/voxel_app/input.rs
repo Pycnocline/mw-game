@@ -1,7 +1,8 @@
 //! 体素局里叠加界面的输入：键盘分流、鼠标拖动和点击、鼠标与输入法的占用切换。
 
-use super::{status, Play};
+use super::Play;
 use crate::overlay::Press;
+mod map_click;
 use winit::{
     dpi::PhysicalPosition,
     event::{ElementState, KeyEvent, MouseButton},
@@ -223,22 +224,9 @@ impl Play {
         }
     }
 
-    /// 聊天或地图打开时的鼠标点击。全屏地图上右键加路标。
-    pub(super) fn overlay_click(&mut self, button: MouseButton, down: bool) {
-        if !(down && button == MouseButton::Right && self.overlay.map.open) {
-            return;
-        }
-        let size = self.window.inner_size();
-        let k = self.window.scale_factor() as f32;
-        let screen = (size.width as f32 / k, size.height as f32 / k);
-        let info = status::hud_info(&self.game, &self.vui.ui, None, ("", 0., None));
-        if let Some(note) = self.overlay.waypoint_at_hover(screen, &info) {
-            self.push_notice(note);
-        }
-    }
-
     /// 聊天或地图开着就释放鼠标；聊天开着才启用输入法。每帧调用。
     pub(super) fn sync_overlay(&mut self) {
+        self.refresh_docks();
         let free = self.overlay.captures();
         if free != self.free {
             self.free = free;

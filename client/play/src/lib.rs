@@ -85,6 +85,7 @@ mod far_terrain;
 pub use dimension_travel::{
     parse_dimension_name, Arrival, DimensionRegistry, DimensionTransfer, Landing,
 };
+pub mod docks;
 mod doors;
 mod drop_look;
 mod dropped;

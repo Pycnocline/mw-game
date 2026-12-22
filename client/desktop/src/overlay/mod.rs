@@ -22,6 +22,7 @@ mod goal;
 mod home;
 mod hud;
 mod keys;
+mod map_docks;
 mod map_draw;
 mod map_full;
 mod map_source;
@@ -82,6 +83,8 @@ pub struct Overlay {
     /// 作弊开关：打开后生存模式也能用 /give、/clear 和飞行。
     pub cheats: bool,
     pub map: map_draw::MapState,
+    /// 全屏地图上显示的停靠点，地图打开时由窗口循环填。
+    pub docks: Vec<mw_play::docks::DockPoint>,
     cache: MapCache,
     map_feed: map_source::MapFeed,
     map_store: map_store::MapStore,
@@ -130,6 +133,7 @@ impl Overlay {
             cheats: persist::load_cheats(world.as_deref()),
             goal: goal::load(world.as_deref()),
             map: map_draw::MapState::default(),
+            docks: Vec::new(),
             cache: map_store.load(&main_slug),
             map_feed: Default::default(),
             map_store,
@@ -251,6 +255,8 @@ impl Overlay {
 mod tests;
 #[cfg(test)]
 mod tests_cmds;
+#[cfg(test)]
+mod tests_docks;
 #[cfg(test)]
 mod tests_g3;
 #[cfg(test)]

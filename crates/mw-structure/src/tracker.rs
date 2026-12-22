@@ -67,6 +67,12 @@ impl Structures {
         self.by_block.contains_key(&block)
     }
 
+    /// The blueprint the controller at `controller` is followed with.
+    pub fn blueprint_of(&self, controller: BlockPos) -> Option<&Blueprint> {
+        let tracked = self.tracked.get(&controller)?;
+        self.blueprints.get(tracked.blueprint)
+    }
+
     /// Controllers being followed, in position order.
     pub fn controllers(&self) -> impl Iterator<Item = BlockPos> + '_ {
         self.tracked.keys().copied()
