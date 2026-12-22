@@ -1,7 +1,7 @@
 //! 创造模式的多方块一键搭建：按搭建清单把缺的格子分帧铺上。
 //!
 //! 队列在 `mw-construct`，这里只接本地世界。清单里能右键使用和不可破坏的方块不覆盖；
-//! 没载入的格子留着，走近后继续。任务不存盘：重开后再点一次，已放好的格子直接算完成。
+//! 没载入的格子留着，走近后继续。没放完的队列随维度存档，见 `works`。
 
 use crate::game::VoxelGame;
 use mw_construct::{BuildPlan, JobId, Queue, Site, Supply};
@@ -14,6 +14,18 @@ const PER_FRAME: usize = 400;
 pub(crate) struct Mega {
     queue: Queue,
     job: JobId,
+}
+
+impl Mega {
+    pub(crate) fn encode(&self, registry: &dyn BlockRegistry) -> Vec<u8> {
+        mw_construct::encode(&self.queue, registry)
+    }
+
+    pub(crate) fn decode(data: &[u8], registry: &dyn BlockRegistry) -> Option<Self> {
+        let queue = mw_construct::decode(data, registry).ok()?;
+        let job = queue.jobs().next()?;
+        Some(Self { queue, job })
+    }
 }
 
 /// 一键搭建要提示玩家的事。
@@ -70,13 +82,13 @@ impl VoxelGame {
         );
         let count = plan.cells().len();
         let mut queue = Queue::default();
-        self.build.mega = queue.push(plan).map(|job| Mega { queue, job });
+        self.dim.works.mega = queue.push(plan).map(|job| Mega { queue, job });
         count
     }
 
     /// 还没放的格数。
     pub fn megabuild_remaining(&self) -> usize {
-        self.build.mega.as_ref().map_or(0, |m| {
+        self.dim.works.mega.as_ref().map_or(0, |m| {
             m.queue
                 .status(m.job)
                 .map_or(0, |s| s.total.saturating_sub(s.done))
@@ -85,13 +97,13 @@ impl VoxelGame {
 
     /// 每帧铺一批。
     pub fn megabuild_tick(&mut self) -> Option<MegaNotice> {
-        let mut mega = self.build.mega.take()?;
+        let mut mega = self.dim.works.mega.take()?;
         mega.queue
             .advance(mega.job, &mut Local(self), &mut Unlimited, PER_FRAME);
         if mega.queue.status(mega.job).is_none() {
             return Some(MegaNotice::Finished);
         }
-        self.build.mega = Some(mega);
+        self.dim.works.mega = Some(mega);
         None
     }
 }

@@ -93,3 +93,31 @@ fn drones_dig_into_the_depot_and_fill_from_it() {
     assert_eq!(stored.read().unwrap().count_of(dug.item.0), 0);
     assert!(notices.contains(&CrewNotice::Stalled(mw_crew::Stall::NoMaterial)));
 }
+
+#[test]
+fn unfinished_orders_survive_a_reload() {
+    let dir = std::env::temp_dir().join(format!("mw-crew-save-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let cfg = || StreamConfig {
+        radius_h: 2,
+        radius_v: 1,
+        threads: 2,
+        ..StreamConfig::default()
+    };
+    let mut g = VoxelGame::open(Some(dir.clone()), 101, cfg()).unwrap();
+    for _ in 0..200 {
+        g.frame(&FrameInput::default(), 0.016);
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+    let feet = g.player().body.pos;
+    let [x, y, z] = [feet.x, feet.y, feet.z].map(|v| v.floor() as i32);
+    let area = Area::drag([x + 2, z], [x + 4, z + 2]);
+    let count = g.crew_order([x, y, z], &[(area, Job::Dig(2))], None);
+    assert!(count > 0);
+    g.save().unwrap();
+    drop(g);
+
+    let g = VoxelGame::open(Some(dir.clone()), 101, cfg()).unwrap();
+    assert_eq!(g.crew_remaining(), count);
+    let _ = std::fs::remove_dir_all(&dir);
+}

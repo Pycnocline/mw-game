@@ -98,6 +98,12 @@ impl Crew {
         self.queue.len() + self.drones.iter().filter(|d| d.task.is_some()).count()
     }
 
+    /// 还没做完的任务，正在施工的排在前面；存档用，读回后交给 [`Crew::order`]。
+    pub fn pending(&self) -> Vec<Task> {
+        let held = self.drones.iter().filter_map(|d| d.task);
+        held.chain(self.queue.iter().copied()).collect()
+    }
+
     /// 当前停工原因。
     pub fn stall(&self) -> Option<Stall> {
         self.stall

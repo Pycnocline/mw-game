@@ -145,6 +145,7 @@ mod plates;
 mod puzzle;
 mod trinket_effects;
 mod utility;
+mod works;
 pub use overlap::FrameTiming;
 pub mod first_line;
 mod pack;

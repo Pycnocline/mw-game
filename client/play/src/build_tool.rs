@@ -39,12 +39,6 @@ pub(crate) struct BuildTool {
     place_at: Option<BlockPos>,
     /// 还没套上的设置：格、文字、已试帧数。
     pub(crate) pending: Vec<(BlockPos, String, u8)>,
-    /// 指挥台的工程单位与它们放置时用的物品。
-    pub(crate) crew: mw_crew::Crew,
-    pub(crate) material: Option<mw_items::ItemId>,
-    /// 进行中的多方块一键搭建。
-    #[cfg(feature = "factory")]
-    pub(crate) mega: Option<crate::megabuild::Mega>,
 }
 
 fn note(notes: &mut Vec<String>, key: &str) {
