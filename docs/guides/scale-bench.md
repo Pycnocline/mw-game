@@ -129,7 +129,7 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 
 前后对比用 `compare_bench.py --only mixed_factory,mixed_factory_no_storage`，单线程、只看整刻。本节的命令只测当前版本，给出分项耗时并核对各线程数状态一致。
 
-`apps/mw-headless/examples/mixed_factory.rs` 经生产宿主（`mw-factory-host`）布置一座异构工厂：一张电网，多种机器与配方，带分叉口的物品管线，电池。默认 1k、10k 台，`--full` 加 100k；线程数 1、2、4、8，满档运行只取 1 和 4，因为十万台单是布置就要两分钟左右。有电池和无电池（`--no-storage`）各跑一遍，因为储能会改变电网走哪条求解路径。
+`apps/mw-headless/examples/mixed_factory.rs` 经生产宿主（`mw-factory-host`）布置一座异构工厂：一张电网，多种机器与配方，带分叉口的物品管线，电池。夜间运行测 1k、10k 台，线程数 1、2、4、8，满档也一样：约 1 万台以上时电网树过深会退回慢求解，一刻要几秒到几十秒（#2048），修好后再加回 100k。手动可用 `--sizes` 指定。有电池和无电池（`--no-storage`）各跑一遍，因为储能会改变电网走哪条求解路径。
 
 ```bash
 cargo run --release --locked -p mw-headless --example mixed_factory -- --sizes 1000,10000 --check
