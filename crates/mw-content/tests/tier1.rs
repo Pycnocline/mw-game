@@ -30,7 +30,15 @@ fn setup() -> (ItemRegistry, RecipeRegistry, Registry, Content) {
 #[test]
 fn every_first_tier_item_is_reachable_from_raw_resources() {
     let (items, recipes, _, _) = setup();
-    let raw = ["log", "cobble", "sand", "coal", "copper_ore", "iron_ore"];
+    let raw = [
+        "log",
+        "cobble",
+        "sand",
+        "coal",
+        "copper_ore",
+        "iron_ore",
+        "zinc_ore",
+    ];
     let mut have: BTreeSet<_> = raw.iter().map(|k| items.id(k).unwrap()).collect();
     loop {
         let before = have.len();
@@ -254,8 +262,8 @@ fn the_assembler_makes_circuits_and_the_machines_that_use_them() {
     assert_eq!(
         rs.len(),
         // 厂房化：28 个厂房方块走装配机，4 个旧微型洁净舱控制器移除。
-        // 最后 +3：池式大堆芯的控制器与格架、整机汽轮机组的控制器。再 +1：联动件。
-        6 + 7 + 7 + 185 + 6 + 1 + 145 - 4 - 3 - 4 - 1 + 4 * 7 - 4 + 1 + 28 - 4 + 3 + 1
+        // 最后 +3：池式大堆芯的控制器与格架、整机汽轮机组的控制器。再 +1：联动件。再 -3：水车和风车改在工作台做。
+        6 + 7 + 7 + 185 + 6 + 1 + 145 - 4 - 3 - 4 - 1 + 4 * 7 - 4 + 1 + 28 - 4 + 3 + 1 - 3
     );
     let circuit = items.id("circuit").unwrap();
     let r = rs

@@ -5,7 +5,7 @@
 use mw_items::{Catalog, DataError};
 use serde_json::json;
 
-use super::balance::PROVISIONAL_PREFIX;
+use super::super::balance::PROVISIONAL_PREFIX;
 
 /// 库网自带的烧沙配方，被这里顶替。
 const SMELTED: &str = "vault_smelt_silicon";
