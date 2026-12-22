@@ -5,6 +5,10 @@ struct Frame {
     sun: vec4<f32>,      // xyz 指向太阳，w 白天亮度
     field: vec4<f32>,    // xy 高度场原点，z 一格边长，w 最高处
     fog: vec4<f32>,      // x 雾起，y 雾满，z 输出线性颜色
+    view_proj: mat4x4<f32>,
+    sky_up: vec4<f32>,   // 最高档：天光落在朝上和朝四周的白面上的亮度
+    sky_side: vec4<f32>,
+    main_light: vec4<f32>,
 }
 @group(0) @binding(0) var<uniform> u: Frame;
 @group(0) @binding(2) var heights: texture_2d<f32>;
@@ -19,12 +23,37 @@ fn corner(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> {
     return vec4<f32>(p * 2.0 - 1.0, 0.0, 1.0);
 }
 
+struct Ground { found: bool, cell: vec2<i32>, normal: vec3<f32>, flat_distance: f32, distance: f32, at: vec3<f32> }
+
 @fragment
 fn far(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
-    let pixel = vec2<i32>(at.xy);
     // 近处已经画了东西的像素不动。
-    if (depth_at(pixel) < 1.0) { discard; }
-    let size = vec2<f32>(depth_size());
+    if (depth_at(vec2<i32>(at.xy)) < 1.0) { discard; }
+    let hit = trace(at.xy, vec2<f32>(depth_size()));
+    if (!hit.found) { discard; }
+    return shade(hit);
+}
+
+struct Lit {
+    @location(0) color: vec4<f32>,
+    @builtin(frag_depth) depth: f32,
+}
+
+// 最高档：画进场景通道并写深度，雾和天空由渲染器接着处理，这里只给不含雾的线性颜色。
+@fragment
+fn far_top(@builtin(position) at: vec4<f32>) -> Lit {
+    let hit = trace(at.xy, vec2<f32>(u.sky_up.w, u.sky_side.w));
+    // 高度场的边上留给天空。
+    if (!hit.found || hit.flat_distance > SIZE * 0.47 * u.field.z) { discard; }
+    let albedo = pow(textureLoad(colors, hit.cell, 0).rgb, vec3<f32>(2.2));
+    let sky = select(u.sky_side.rgb * 0.75, u.sky_up.rgb, hit.normal.y > 0.5);
+    let sun = u.main_light.rgb * max(dot(hit.normal, u.sun.xyz), 0.0);
+    let clip = u.view_proj * vec4<f32>(hit.at, 1.0);
+    return Lit(vec4<f32>(albedo * (sky + sun), 1.0), clamp(clip.z / clip.w, 0.0, 0.999999));
+}
+
+fn trace(at: vec2<f32>, size: vec2<f32>) -> Ground {
+    let miss = Ground(false, vec2<i32>(0), vec3<f32>(0.0), 0.0, 0.0, vec3<f32>(0.0));
     let ndc = vec2<f32>(at.x / size.x * 2.0 - 1.0, 1.0 - at.y / size.y * 2.0);
     let through = u.inv_view_proj * vec4<f32>(ndc, 0.5, 1.0);
     let dir = normalize(through.xyz / through.w - u.eye.xyz);
@@ -59,13 +88,17 @@ fn far(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
             if (y <= top && side == 0) { normal = vec3<f32>(-sign(d.x), 0.0, 0.0); }
             if (y <= top && side == 1) { normal = vec3<f32>(0.0, 0.0, -sign(d.y)); }
             if (y > top) { t = max(t, (top - u.eye.y) / dir.y); }
-            return shade(vec2<i32>(cell), normal, t * flat_len, t);
+            return Ground(true, vec2<i32>(cell), normal, t * flat_len, t, u.eye.xyz + dir * t);
         }
     }
-    discard;
+    return miss;
 }
 
-fn shade(cell: vec2<i32>, normal: vec3<f32>, flat_distance: f32, distance: f32) -> vec4<f32> {
+fn shade(hit: Ground) -> vec4<f32> {
+    let cell = hit.cell;
+    let normal = hit.normal;
+    let flat_distance = hit.flat_distance;
+    let distance = hit.distance;
     let albedo = pow(textureLoad(colors, cell, 0).rgb, vec3<f32>(2.2));
     let day = u.sun.w;
     let sky = mix(vec3<f32>(0.05, 0.07, 0.11), vec3<f32>(0.55, 0.62, 0.74), day);
