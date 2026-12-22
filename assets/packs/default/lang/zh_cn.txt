@@ -1560,6 +1560,7 @@ ui.site.act.power_on = 接通供电
 ui.site.act.power_off = 切断供电
 ui.site.act.nutrient_on = 开启营养液
 ui.site.act.nutrient_off = 关闭营养液
+ui.site.act.strain_out = 取出菌种
 ui.site.title.pond = 鱼塘
 ui.site.title.large_pond = 大型鱼塘
 ui.site.title.trap = 鱼篓

@@ -220,7 +220,21 @@ fn lab(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
         "running"
     };
     let (known, total) = view.bank;
-    Some(SitePage {
+    let put = |item: String, n: u32| SiteAction {
+        key: format!("put:{item}:{n}").into(),
+        target: "".into(),
+        op: "".into(),
+        args: "".into(),
+    };
+    let mut supplies = Vec::new();
+    if view.needs_strain() {
+        supplies.extend(["yeast", "enzyme", "culture"].map(|s| put(format!("strain_{s}"), 1)));
+    } else {
+        supplies.push(act("strain_out", "remove", ""));
+    }
+    supplies
+        .extend(mw_mod_culture::SUPPLY_ITEMS.map(|i| put(i.into(), mw_mod_culture::SUPPLY_BATCH)));
+    let mut page = SitePage {
         kind: "lab".into(),
         rows: vec![
             ("bank".into(), SiteValue::Text(format!("{known} / {total}"))),
@@ -246,5 +260,7 @@ fn lab(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
             act("nutrient_on", "nutrient", "true"),
             act("nutrient_off", "nutrient", "false"),
         ],
-    })
+    };
+    page.actions.extend(supplies);
+    Some(page)
 }
