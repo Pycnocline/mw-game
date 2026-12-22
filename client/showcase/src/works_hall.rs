@@ -80,6 +80,7 @@ pub const SAMPLE: Sample = Sample {
         ([-3, 1, 24], "creative_source"),
         (TERMINAL, "plant_terminal_steel"),
     ],
+    yard: crate::works_yard::YARD,
     arrows: &[
         ([144, 1, 26], [143, 1, 26]),
         ([144, 1, 28], [143, 1, 28]),
@@ -90,7 +91,7 @@ pub const SAMPLE: Sample = Sample {
     product: (PLATES, "plate_steel"),
     terminal: TERMINAL,
     warm_ms: 180_000,
-    views: "inside 474 7 200.5 82 6 11\niron 543 7 205 -8 18 11\nsteel 523 6 204 -20 12 11\nmill 512 8 198.5 118 -6 11\ncoke 602 8 201 -60 0 11\noutside 440 30 262 48 -10 15.5\n",
+    views: "inside 474 7 200.5 82 6 11\niron 543 7 205 -8 18 11\nsteel 523 6 204 -20 12 11\nmill 512 8 198.5 118 -6 11\ncoke 602 8 201 -60 0 11\noutside 425 34 262 48 -8 15.5\nyard 668 26 262 -52 -6 15.5\nstacks 660 22 130 -128 4 9.5\n",
 };
 
 /// 波形钢墙配钢柱，南北墙三条玻璃带，屋顶过道上方一条宽采光带、两侧各一条窄的，其间五排排风扇。

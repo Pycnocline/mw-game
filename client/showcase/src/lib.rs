@@ -78,6 +78,7 @@ pub mod vault;
 pub mod vista;
 pub mod wells;
 mod works_hall;
+mod works_yard;
 
 /// 一个分区在世界里的位置与验证结果，供 [`report`] 汇总。
 #[derive(Clone, Debug, Default)]
