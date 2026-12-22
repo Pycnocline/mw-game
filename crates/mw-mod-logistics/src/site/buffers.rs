@@ -190,7 +190,7 @@ impl Buffers {
                     continue;
                 }
                 if let Some(id) = factory.machines.machine_at(p) {
-                    dests.extend(factory.machine_face_range(id, 0));
+                    dests.extend(factory.sided_face(id, 0, mw_machine::face_toward(p, cell)));
                 } else if let Some((_, s)) = super::endpoint::open(chests, world, p, cell) {
                     dests.push(s);
                 }

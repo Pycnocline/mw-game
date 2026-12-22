@@ -32,7 +32,8 @@ impl Pipes {
     ) -> Option<(End, Shared<dyn ItemStore>)> {
         if let Some(id) = factory.machines.machine_at(pos) {
             let end = if source { self.item_count } else { 0 };
-            return Some((End::Machine(id), factory.machine_face_range(id, end)?));
+            let side = mw_machine::face_toward(pos, device);
+            return Some((End::Machine(id), factory.sided_face(id, end, side)?));
         }
         let (identity, store) = crate::site::endpoint::open(chests, world, pos, device)?;
         Some((End::Chest(pos, identity), store))

@@ -34,7 +34,9 @@ mod batches;
 mod cables;
 mod cooling;
 mod diagnosis;
+mod dismantle;
 mod entities;
+mod face_mode;
 mod faces;
 mod factory;
 mod fluid_codec;
@@ -89,6 +91,7 @@ pub use cables::{
 pub use cooling::{Cooler, CoolerSpec, CoolingRack, CoolingRackState};
 pub use diagnosis::{Diagnosis, Resource, Shortfall};
 pub use entities::{BlockEntities, Dropped, MachineKind};
+pub use face_mode::{face_toward, FaceMode, FACE_STEPS};
 pub use faces::MachineFace;
 pub use factory::{Factory, ResidentKind};
 pub use fuel_feed::FluidFuel;

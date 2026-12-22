@@ -89,7 +89,8 @@ pub(super) fn open_store<C: ChestAccess>(
     source: Option<u32>,
 ) -> Option<Shared<dyn ItemStore>> {
     if let Some(id) = factory.machines.machine_at(pos) {
-        return factory.machine_face_range(id, source.unwrap_or(0));
+        let side = mw_machine::face_toward(pos, peer);
+        return factory.sided_face(id, source.unwrap_or(0), side);
     }
     open(chests, world, pos, peer).map(|(_, store)| store)
 }

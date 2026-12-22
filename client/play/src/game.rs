@@ -56,7 +56,7 @@ pub struct VoxelGame {
     pub(crate) attack_cooldown_ms: u64,
     /// 用流向扳手从机器上复制的配方选择；`Some(None)` 是“自动”。
     #[cfg(feature = "factory")]
-    pub(crate) copied_recipe: Option<Option<u32>>,
+    pub(crate) copied_recipe: Option<(Option<u32>, u16)>,
     /// 当前会话已解析的确定性玩法包装配计划。
     pub(crate) pack_plan: mw_runtime::PackPlan,
     /// 当前会话持久化用的玩法包版本记录（含休眠包）。

@@ -127,6 +127,10 @@ fn encode_machine(s: &MachineState, names: &dyn ItemNames) -> Vec<u8> {
     if s.turn.class != PowerClass::Normal {
         w.u8(4).u8(s.turn.class.code());
     }
+    // 面的进出设置只在改过时写，标记 5。
+    if s.faces != 0 {
+        w.u8(5).u32(u32::from(s.faces));
+    }
     w.finish()
 }
 
@@ -180,6 +184,7 @@ fn decode_machine(bytes: &[u8], names: &dyn ItemNames) -> Result<MachineState, S
     let tail = fluid_codec::get_section(&mut r, &mut order, &mut batches)?;
     let mut choice = None;
     let mut warm_ms = 0;
+    let mut faces = 0;
     let mut turn = Turn::default();
     while !r.is_empty() {
         match r.u8()? {
@@ -187,6 +192,7 @@ fn decode_machine(bytes: &[u8], names: &dyn ItemNames) -> Result<MachineState, S
             2 => warm_ms = r.u64()?,
             3 => turn.waited_ms = Some(r.u64()?),
             4 => turn.class = PowerClass::from_code(r.u8()?).ok_or("供电档位非法")?,
+            5 => faces = r.u32()? as u16,
             _ => return Err("机器配方选择标记非法".into()),
         }
     }
@@ -198,6 +204,7 @@ fn decode_machine(bytes: &[u8], names: &dyn ItemNames) -> Result<MachineState, S
         output,
         order,
         choice,
+        faces,
         batches,
         next_seq,
         energy_used,

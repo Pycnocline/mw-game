@@ -1,5 +1,6 @@
 //! 不开窗口的机器操作：手持原料或燃料右键直接放入，空手潜行右键取出成品，
-//! 流向扳手潜行右键复制配方、右键粘贴。
+//! 流向扳手潜行右键复制配方和各面进出、右键粘贴；
+//! 没复制过时扳手右键切换点到的那个面。
 
 use crate::game::VoxelGame;
 use crate::survival::Survival;
@@ -9,6 +10,8 @@ use mw_player::{FrameInput, FrameOutput};
 use crate::survival::Mode;
 #[cfg(feature = "factory")]
 use mw_items::{ItemId, ItemStack};
+#[cfg(feature = "factory")]
+use mw_machine::{FaceMode, FACE_STEPS};
 #[cfg(feature = "factory")]
 use mw_player::UseAction;
 #[cfg(feature = "factory")]
@@ -39,13 +42,14 @@ impl VoxelGame {
             let used = matches!(out.action, Some(UseAction::Use(c)) if c == hit.cell);
             if input.movement.sneak {
                 return if wrench {
-                    self.copy_recipe(pos, notes)
+                    self.copy_setup(pos, notes)
                 } else {
                     self.quick_take(pos, survival, notes)
                 };
             }
             if used && wrench {
-                return self.paste_recipe(pos, notes);
+                let normal = hit.normal.to_array();
+                return self.paste_setup(pos, notes) || self.turn_face(pos, normal, notes);
             }
             if used {
                 return self.quick_insert(pos, survival, notes);
@@ -150,36 +154,81 @@ impl VoxelGame {
         true
     }
 
-    /// 记下这台机器的配方选择。没有可选配方的机器返回 `false`。
-    fn copy_recipe(&mut self, pos: BlockPos, notes: &mut Vec<String>) -> bool {
-        let Some(ind) = self.industry() else {
+    /// 记下这台机器的配方选择和各面进出。指着的不是机器时清掉记着的设置。
+    fn copy_setup(&mut self, pos: BlockPos, notes: &mut Vec<String>) -> bool {
+        let read = self
+            .industry()
+            .and_then(|ind| ind.read_machine(pos, |m| (m.recipe_choice(), m.faces())));
+        let Some(setup) = read else {
+            if self.copied_recipe.take().is_some() {
+                notes.push(crate::i18n::tr("play.quick.cleared"));
+            }
             return false;
         };
-        if ind.shop.recipes_at(pos).is_empty() {
-            return false;
-        }
-        let choice = ind.read_machine(pos, |m| m.recipe_choice()).flatten();
-        self.copied_recipe = Some(choice);
+        self.copied_recipe = Some(setup);
         notes.push(crate::i18n::tr("play.quick.copied"));
         true
     }
 
-    /// 把记下的配方选择用到这台机器上。没复制过返回 `false`，右键照旧开窗口。
-    fn paste_recipe(&mut self, pos: BlockPos, notes: &mut Vec<String>) -> bool {
-        let Some(choice) = self.copied_recipe else {
+    /// 把记下的设置用到这台机器上。没复制过或指着的不是机器返回 `false`。
+    fn paste_setup(&mut self, pos: BlockPos, notes: &mut Vec<String>) -> bool {
+        let Some((choice, faces)) = self.copied_recipe else {
             return false;
         };
         let Some(ind) = self.industry() else {
             return false;
         };
-        if ind.shop.recipes_at(pos).is_empty() {
+        if ind.with_machine(pos, |m| m.set_faces(faces)).is_none() {
             return false;
         }
-        let key = match ind.set_machine_recipe(pos, choice) {
-            Ok(()) => "play.quick.pasted",
-            Err(_) => "play.quick.paste_refused",
-        };
-        notes.push(crate::i18n::tr(key));
+        let refused =
+            !ind.shop.recipes_at(pos).is_empty() && ind.set_machine_recipe(pos, choice).is_err();
+        notes.push(crate::i18n::tr(match refused {
+            true => "play.quick.paste_refused",
+            false => "play.quick.pasted",
+        }));
         true
     }
+
+    /// 扳手点哪个面，哪个面换下一种进出设置。
+    fn turn_face(&mut self, pos: BlockPos, normal: [i32; 3], notes: &mut Vec<String>) -> bool {
+        let Some(face) = FACE_STEPS.iter().position(|&s| s == normal) else {
+            return false;
+        };
+        let turned = self.industry().and_then(|ind| {
+            ind.with_machine(pos, |m| {
+                let mode = m.face_mode(face).next();
+                m.set_face_mode(face, mode);
+                mode
+            })
+        });
+        let Some(mode) = turned else { return false };
+        notes.push(face_text(face, mode));
+        true
+    }
+}
+
+#[cfg(feature = "factory")]
+fn face_text(face: usize, mode: FaceMode) -> String {
+    const SIDES: [&str; 6] = ["east", "west", "up", "down", "south", "north"];
+    let side = crate::i18n::tr(&format!("play.face.{}", SIDES[face]));
+    let key = match mode {
+        FaceMode::Both => "play.face.both",
+        FaceMode::In => "play.face.in",
+        FaceMode::Out => "play.face.out",
+        FaceMode::Closed => "play.face.closed",
+    };
+    let mode = crate::i18n::tr(key);
+    crate::i18n::tr_args("play.face.line", &[("side", &side), ("mode", &mode)])
+}
+
+/// 改过进出的面列成一行，全通时为 `None`。
+#[cfg(feature = "factory")]
+pub(crate) fn face_summary(machine: &mw_machine::Machine) -> Option<String> {
+    let list: Vec<String> = (0..FACE_STEPS.len())
+        .map(|face| (face, machine.face_mode(face)))
+        .filter(|&(_, mode)| mode != FaceMode::Both)
+        .map(|(face, mode)| face_text(face, mode))
+        .collect();
+    (!list.is_empty()).then(|| list.join("  "))
 }

@@ -27,6 +27,7 @@ impl PartialEq for Machine {
             && self.gate == other.gate
             && self.order == other.order
             && self.choice == other.choice
+            && self.faces == other.faces
             && self.batches == other.batches
             && self.next_seq == other.next_seq
             && self.energy_used == other.energy_used

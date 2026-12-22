@@ -62,7 +62,7 @@ impl Pipes {
                 continue;
             };
             let store = match factory.machines.machine_at(found.source) {
-                Some(id) => factory.machine_face_range(id, 0),
+                Some(id) => factory.sided_face(id, 0, mw_machine::face_toward(found.source, cell)),
                 None => {
                     crate::site::endpoint::open(chests, world, found.source, cell).map(|(_, s)| s)
                 }

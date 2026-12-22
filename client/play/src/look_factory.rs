@@ -160,6 +160,10 @@ impl VoxelGame {
                 ],
             )));
         }
+        let faces = factory
+            .industry
+            .read_machine(pos, crate::quick_machine::face_summary);
+        rows.extend(faces.flatten().map(LookLine::detail));
         rows
     }
 

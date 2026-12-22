@@ -39,6 +39,8 @@ pub struct MachineState {
     pub order: Option<OrderState>,
     /// Recipe id the player pinned for this machine, if any.
     pub choice: Option<u32>,
+    /// 各面进出设置的打包值，0 表示全通。
+    pub faces: u16,
     pub batches: Vec<Batch>,
     pub next_seq: u64,
     pub energy_used: u64,
@@ -102,6 +104,7 @@ impl Machine {
                 mode: o.mode,
             }),
             choice: self.choice,
+            faces: self.faces,
             batches,
             next_seq: self.next_seq,
             energy_used: self.energy_used,
@@ -139,6 +142,7 @@ impl Machine {
                 mode: o.mode,
             });
         self.choice = s.choice;
+        self.faces = s.faces;
         self.batches = crate::batches::Batches::General(s.batches);
         self.next_seq = s.next_seq;
         self.energy_used = s.energy_used;

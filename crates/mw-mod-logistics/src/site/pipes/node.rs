@@ -198,7 +198,11 @@ impl Pipes {
             let mut dests = Vec::new();
             for r in found.dests {
                 let store = if let Some(id) = factory.machines.machine_at(r.pos) {
-                    factory.machine_face_range(id, 0)
+                    let side = r
+                        .path
+                        .last()
+                        .and_then(|&(tail, _)| mw_machine::face_toward(r.pos, tail));
+                    factory.sided_face(id, 0, side)
                 } else {
                     r.path
                         .last()

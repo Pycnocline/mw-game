@@ -275,3 +275,26 @@ fn catalog_pulls_observe_filters_and_shared_priority_at_the_same_instant() {
     assert_eq!(line.drain(), [Stack { item: 15, count: 1 }]);
     assert!(source.take_any(10).is_none());
 }
+
+#[test]
+fn a_closed_face_blocks_the_line_until_it_is_opened_again() {
+    let mut r = rig(0);
+    let id = r.id;
+    let face = r.f.sided_face(id, 1_024, Some(2)).unwrap();
+    let ore = Stack {
+        item: ORE,
+        count: 4,
+    };
+    let set = |f: &mut Factory, mode| f.plant.machine_mut(id).set_face_mode(2, mode);
+    set(&mut r.f, FaceMode::Out);
+    assert_eq!(face.write().unwrap().give(ore), 0, "只出的面不收货");
+    set(&mut r.f, FaceMode::In);
+    assert_eq!(face.write().unwrap().give(ore), 4);
+    r.f.plant.machine_mut(id).output.insert(PLATE, 3);
+    assert!(
+        face.write().unwrap().take(8, &|_| true).is_none(),
+        "只进的面取不走"
+    );
+    set(&mut r.f, FaceMode::Both);
+    assert_eq!(face.write().unwrap().take(8, &|_| true).unwrap().count, 3);
+}

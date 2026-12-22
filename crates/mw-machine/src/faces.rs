@@ -20,6 +20,8 @@ pub struct MachineFace {
     notice: crate::plant::Notice,
     outputs: Vec<ItemId>,
     catalog_end: ItemId,
+    /// 接上来的是哪个面；不按面接入（面件、远程件）为 `None`。
+    side: Option<usize>,
 }
 
 impl MachineFace {
@@ -32,7 +34,21 @@ impl MachineFace {
             notice,
             outputs,
             catalog_end: 0,
+            side: None,
         }
+    }
+
+    /// 这个面此刻放不放这一向；机器不在了当放行，反正什么也做不了。
+    fn open(&self, out: bool) -> bool {
+        let Some(side) = self.side else { return true };
+        self.machine.upgrade().is_none_or(|m| {
+            let mode = m.read().unwrap_or_else(|e| e.into_inner()).face_mode(side);
+            if out {
+                mode.gives()
+            } else {
+                mode.accepts()
+            }
+        })
     }
 
     fn priority(&self) -> impl Iterator<Item = ItemId> + '_ {
@@ -44,12 +60,23 @@ impl crate::Factory {
     /// Like [`Self::machine_face`] with outputs `(0..end).collect()`, sharing
     /// the same priority and save behavior without allocating a catalog per line.
     pub fn machine_face_range(&self, id: usize, end: ItemId) -> Option<Shared<dyn ItemStore>> {
+        self.sided_face(id, end, None)
+    }
+
+    /// 同 [`Self::machine_face_range`]，但按 `side` 面的进出设置放行。
+    pub fn sided_face(
+        &self,
+        id: usize,
+        end: ItemId,
+        side: Option<usize>,
+    ) -> Option<Shared<dyn ItemStore>> {
         let (machine, notice) = self.plant.face_handle(id)?;
         let face = MachineFace {
             machine,
             notice,
             outputs: Vec::new(),
             catalog_end: end,
+            side,
         };
         Some(Arc::new(RwLock::new(face)))
     }
@@ -57,6 +84,9 @@ impl crate::Factory {
 
 impl ItemStore for MachineFace {
     fn give(&mut self, stack: Stack) -> u32 {
+        if !self.open(false) {
+            return 0;
+        }
         self.machine.upgrade().map_or(0, |m| {
             let n = m
                 .write()
@@ -70,6 +100,9 @@ impl ItemStore for MachineFace {
     }
 
     fn take(&mut self, max: u32, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
+        if !self.open(true) {
+            return None;
+        }
         let machine = self.machine.upgrade()?;
         let mut machine = machine.write().unwrap_or_else(|e| e.into_inner());
         for item in self.priority().filter(|&i| filter(i)) {
@@ -83,6 +116,9 @@ impl ItemStore for MachineFace {
     }
 
     fn take_any(&mut self, max: u32) -> Option<Stack> {
+        if !self.open(true) {
+            return None;
+        }
         if self.catalog_end == 0 {
             return self.take(max, &|_| true);
         }
@@ -100,6 +136,9 @@ impl ItemStore for MachineFace {
     }
 
     fn peek(&self, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
+        if !self.open(true) {
+            return None;
+        }
         let machine = self.machine.upgrade()?;
         let machine = machine.read().unwrap_or_else(|e| e.into_inner());
         self.priority()
