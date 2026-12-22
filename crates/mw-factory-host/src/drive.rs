@@ -104,7 +104,7 @@ impl FactoryState {
         }
         self.sync_camera_loads();
         let before = self.industry.now_ms();
-        self.industry.shop.advance(dt_ms)?;
+        self.industry.advance_shop(dt_ms)?;
         self.plant.advance(dt_ms);
         self.drain_compute();
         self.drain_endgame();

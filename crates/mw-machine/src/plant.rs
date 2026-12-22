@@ -18,29 +18,18 @@ mod resident;
 mod reuse;
 mod rewire;
 mod snapshot;
+mod solve;
+use solve::{Powered, Request};
+mod turns;
 pub use snapshot::{ProductionOverview, ProductionRow};
 mod window;
 use parallel::Parallel;
 pub use parallel::ParallelStats;
 
 use crate::machine::Machine;
-use mw_power::{Allocation, Allocator, Grid, LoadReq, PowerClient, Wait};
+use mw_power::{Allocation, Allocator, Grid, PowerClient};
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock, RwLockReadGuard, RwLockWriteGuard, Weak};
-
-// One temporary row per live machine in stable map order. IDs can be
-// sparse after removal. No ID-indexed storage or per-batch tree lookup.
-struct Powered {
-    running: Vec<bool>,
-    starts: Option<u64>,
-    wait: Wait,
-}
-
-enum Request {
-    Running(usize, usize),
-    Start(usize),
-    Client,
-}
 
 /// Machines plus the grid that powers them, advanced on one integer clock.
 ///
@@ -62,6 +51,7 @@ pub struct Plant {
     resident: Option<resident::Resident>,
     watches: live::Watches,
     previous: Option<Box<reuse::Decision>>,
+    fair_turns: bool,
 }
 
 fn read_lock<T>(lock: &RwLock<T>) -> RwLockReadGuard<'_, T> {
@@ -87,6 +77,7 @@ impl Plant {
             resident: None,
             watches: Default::default(),
             previous: None,
+            fair_turns: false,
         }
     }
 
@@ -208,87 +199,5 @@ impl Plant {
 
     pub fn now_ms(&self) -> u64 {
         self.now
-    }
-
-    /// Allocate power, then start the new batches that received it.
-    fn solve(&mut self) -> Result<(Arc<Allocation>, Vec<Powered>), &'static str> {
-        for client in &mut self.clients {
-            client.refuel(&mut self.grid, self.now);
-        }
-        let mut loads: Vec<LoadReq> = Vec::with_capacity(self.machines.len());
-        let mut keys = Vec::with_capacity(self.machines.len());
-        let mut powered = Vec::with_capacity(self.machines.len());
-        for (row, cell) in self.machines.values().enumerate() {
-            let machine = read_lock(cell);
-            powered.push(Powered {
-                running: vec![false; machine.batches.len()],
-                starts: None,
-                wait: Wait::None,
-            });
-            for (index, batch) in machine.batches.iter().enumerate() {
-                loads.push(machine.load(loads.len(), batch.mode, batch.min_tier));
-                keys.push(Request::Running(row, index));
-            }
-        }
-        let mut client_spans = Vec::new();
-        for client in &self.clients {
-            let start = loads.len();
-            for mut req in client.requests(self.now) {
-                req.id = loads.len();
-                loads.push(req);
-                keys.push(Request::Client);
-            }
-            client_spans.push(start..loads.len());
-        }
-        let mut sequence_limits = Vec::new();
-        for (row, cell) in self.machines.values().enumerate() {
-            let machine = read_lock(cell);
-            if let (Ok(n), Some((mode, min_tier))) = (machine.startable(), machine.candidate()) {
-                powered[row].starts = Some(0);
-                let left = u64::MAX - machine.next_seq;
-                if n > left {
-                    sequence_limits.push((row, left));
-                }
-                for _ in 0..n {
-                    loads.push(machine.load(loads.len(), mode, min_tier));
-                    keys.push(Request::Start(row));
-                }
-            }
-        }
-        let alloc = self.dispatch(&loads);
-        for (result, key) in alloc.loads.iter().zip(keys) {
-            let row = match key {
-                Request::Client => continue,
-                Request::Running(row, _) | Request::Start(row) => row,
-            };
-            let state = &mut powered[row];
-            let ok = result.granted == loads[result.id].demand;
-            if let Request::Running(_, index) = key {
-                state.running[index] = ok;
-            } else {
-                *state.starts.as_mut().expect("start request") += u64::from(ok);
-            }
-            if !ok && state.wait == Wait::None {
-                state.wait = result.wait;
-            }
-        }
-        for (row, left) in sequence_limits {
-            if powered[row].starts.is_some_and(|n| n > left) {
-                return Err("machine sequence exhausted");
-            }
-        }
-        for (client, span) in self.clients.iter_mut().zip(client_spans) {
-            let granted: Vec<_> = alloc.loads[span].iter().map(|r| r.granted).collect();
-            client.step(self.now, &granted);
-        }
-        for (cell, state) in self.machines.values().zip(&mut powered) {
-            let mut machine = write_lock(cell);
-            if let Some(n) = state.starts {
-                machine.start(n);
-                state.running.extend(std::iter::repeat_n(true, n as usize));
-            }
-            machine.last_wait = state.wait;
-        }
-        Ok((alloc, powered))
     }
 }

@@ -18,6 +18,8 @@ const BATTERY_EVERY: usize = 16;
 
 /// 布置好的场景。
 pub struct Site {
+    /// 推进时走游戏宿主的逐事件路径（没有分项）。
+    pub game: bool,
     pub generators: usize,
     pub world: World,
     pub state: FactoryState,
@@ -50,7 +52,13 @@ impl Module {
 
 impl Site {
     /// 布置 `n` 台机器。`storage` 为假时不放电池。
+    #[allow(dead_code)] // 各示例共用本模块，只有曲线示例用它。
     pub fn build(n: usize, storage: bool) -> Result<Self, String> {
+        Self::build_powered(n, storage, false)
+    }
+
+    /// 同 [`Self::build`]；`short` 时只给一半发电机加燃料。
+    pub fn build_powered(n: usize, storage: bool, short: bool) -> Result<Self, String> {
         let reg = registry()?;
         let (items, book) = mw_content::default_items().map_err(|e| format!("{e:?}"))?;
         let (state, _) = FactoryState::open(&reg, items, &book, 1, None)?;
@@ -191,7 +199,10 @@ impl Site {
             return Err(format!("布置时掉落了 {} 项", lost.len()));
         }
         let generator_count = generators.len();
-        for g in generators {
+        for (i, g) in generators.into_iter().enumerate() {
+            if short && i % 2 == 1 {
+                continue;
+            }
             for _ in 0..16 {
                 if state.industry.add_fuel(g, "coal", 64) == 0 {
                     break;
@@ -224,6 +235,7 @@ impl Site {
             }
         }
         Ok(Self {
+            game: false,
             world,
             state,
             chests,

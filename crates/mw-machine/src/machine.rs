@@ -65,6 +65,7 @@ pub struct Machine {
     pub(crate) next_seq: u64,
     pub(crate) energy_used: Energy,
     pub(crate) last_wait: Wait,
+    pub(crate) turn: crate::turn::Turn,
     /// 冷启动要多烧的时间（毫秒），0 表示没有升温。由方块种类给定。
     pub(crate) warmup_ms: u64,
     /// 已经付过的升温时间（毫秒），到 `warmup_ms` 就是热态。
@@ -100,6 +101,7 @@ impl Machine {
             next_seq: 0,
             energy_used: 0,
             last_wait: Wait::None,
+            turn: Default::default(),
             warmup_ms: 0,
             warm_ms: 0,
             paused: false,

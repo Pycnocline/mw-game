@@ -229,6 +229,7 @@ fn loading_then_breaking_a_saved_machine_returns_parked_stock_once() {
             tanks_in: vec![],
             tanks_out: vec![],
             reserved_out: vec![],
+            turn: Default::default(),
         },
     );
     let mut chunk = Chunk::default();

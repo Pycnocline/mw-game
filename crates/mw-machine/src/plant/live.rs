@@ -100,6 +100,9 @@ impl Plant {
         if target < self.now {
             return Err("cannot move game time backwards");
         }
+        if self.fair_turns {
+            return self.advance_events(target, Some(orders));
+        }
         self.parallel.invalidate();
         if self.parallel.cells.len() != self.machines.len() {
             self.parallel.cells = self.machines.values().cloned().collect();

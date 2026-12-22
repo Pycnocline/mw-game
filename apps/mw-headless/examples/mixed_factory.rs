@@ -17,7 +17,8 @@ use mixed_site::{report, run};
 static GLOBAL: scale_curve::alloc::CountingAlloc = scale_curve::alloc::CountingAlloc;
 
 const HELP: &str = "mixed_factory [--sizes 1000,10000] [--threads 1,2,4,8] [--steps 100] [--warmup 20] \
-[--no-storage] [--check] [--out 文件.json]\n--check：分配次数随机器数的增长指数超过上限时失败。状态摘要随线程数不同总是失败。";
+[--no-storage] [--game] [--short] [--check] [--out 文件.json]\n--check：分配次数随机器数的增长指数超过上限时失败。状态摘要随线程数不同总是失败。\n\
+--game：走游戏宿主的逐事件推进。--short：只给一半发电机加燃料，量缺电时的开销。";
 
 fn list(v: &str) -> Result<Vec<usize>, String> {
     v.split(',')
@@ -33,6 +34,7 @@ fn list(v: &str) -> Result<Vec<usize>, String> {
 fn main() -> Result<(), String> {
     let (mut sizes, mut threads) = (vec![1_000, 10_000], vec![1, 2, 4, 8]);
     let (mut steps, mut warmup, mut storage, mut check) = (100, 20, true, false);
+    let (mut game, mut short) = (false, false);
     let mut out = None;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -45,6 +47,8 @@ fn main() -> Result<(), String> {
             "--out" => out = Some(value()?),
             "--no-storage" => storage = false,
             "--check" => check = true,
+            "--game" => game = true,
+            "--short" => short = true,
             "--help" | "-h" => {
                 println!("{HELP}");
                 return Ok(());
@@ -57,7 +61,7 @@ fn main() -> Result<(), String> {
         let mut runs: Vec<run::Run> = Vec::new();
         let mut shape = None;
         for &t in &threads {
-            let (site, one) = run::run(n, storage, t, warmup, steps, 5)?;
+            let (site, one) = run::run(n, storage, t, warmup, steps, 5, (game, short))?;
             shape = Some(report::Shape::of(&site));
             report::print(n, &one, &site);
             if let Some(first) = runs.first() {

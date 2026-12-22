@@ -171,10 +171,8 @@ impl Plant {
         self.close_resident();
         self.live.invalidate();
         let mut stats = ParallelStats::default();
-        if !self.clients.is_empty()
-            || !self.allocator.supports_flow_windows()
-            || !self.private_machines()
-        {
+        let ranked = self.fair_turns || !self.clients.is_empty();
+        if ranked || !self.allocator.supports_flow_windows() || !self.private_machines() {
             self.advance_to(target_ms)?;
             stats.fallback_solves += 1;
             return Ok(stats);

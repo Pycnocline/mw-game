@@ -94,6 +94,11 @@ pub fn step(site: &mut Site, pool: Option<&SimPool>, ns: &mut [u64; 7]) -> Resul
     }
     let mut last = Instant::now();
     ns[0] += (last - start).as_nanos() as u64;
+    if site.game {
+        site.state.advance(STEP_MS)?;
+        ns[6] += start.elapsed().as_nanos() as u64;
+        return Ok(());
+    }
     site.state
         .industry
         .shop
@@ -133,8 +138,10 @@ pub fn run(
     warmup: usize,
     steps: usize,
     saves: usize,
+    (game, short): (bool, bool),
 ) -> Result<(Site, Run), String> {
-    let mut site = Site::build(n, storage)?;
+    let mut site = Site::build_powered(n, storage, short)?;
+    site.game = game;
     let items = site.state.industry.items().len() as u32;
     let pool = (threads > 1).then(|| SimPool::new(threads)).transpose()?;
     for _ in 0..warmup {

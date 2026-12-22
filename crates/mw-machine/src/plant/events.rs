@@ -65,7 +65,9 @@ impl Plant {
                 }
             }
             for (machine, state) in self.machines.values().zip(&powered) {
-                write_lock(machine).advance(dt, &state.running);
+                let mut machine = write_lock(machine);
+                machine.advance(dt, &state.running);
+                machine.turn.wait(dt);
             }
             self.now += dt;
         }

@@ -144,9 +144,15 @@ impl Industry {
         if let Some(w) = &self.wells {
             w.settle_to(self.now_ms().saturating_add(ms));
         }
-        if let Err(err) = self.shop.advance(ms) {
+        if let Err(err) = self.advance_shop(ms) {
             eprintln!("工业时钟推进失败：{err}");
         }
+    }
+
+    /// 游戏里推进机器：缺电时按档位让路、同档轮流开工。
+    pub fn advance_shop(&mut self, ms: u64) -> Result<(), &'static str> {
+        self.shop.factory.plant.set_fair_turns(true);
+        self.shop.advance(ms)
     }
 
     /// 电网第 `index` 条链路的种类，机器窗口用它区分线缆、端站与远程链路的过载。
