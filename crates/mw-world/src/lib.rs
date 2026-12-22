@@ -11,6 +11,7 @@
 pub mod block;
 mod bushy;
 pub mod chunk;
+mod chunk_map;
 pub mod coords;
 mod cross_mesh;
 pub mod environment;

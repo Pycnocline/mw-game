@@ -1,10 +1,11 @@
 //! 世界：区块表、方块读写、变更事件和待重建网格的区块集合。
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use crate::block::{BlockId, BlockRegistry, AIR};
 use crate::chunk::Chunk;
+use crate::chunk_map::ChunkMap;
 use crate::coords::{BlockPos, ChunkPos, Face, CHUNK_VOLUME};
 use crate::light_rows::LightRows;
 
@@ -69,17 +70,17 @@ pub enum WorldEvent {
 #[derive(Default)]
 pub struct World {
     /// 区块用 `Arc` 存放：后台任务的快照共享同一份数据，主线程写入时才按需复制（写时复制）。
-    pub(crate) chunks: HashMap<ChunkPos, Arc<Chunk>>,
+    pub(crate) chunks: ChunkMap<Arc<Chunk>>,
     events: Vec<WorldEvent>,
     pub(crate) dirty: BTreeSet<ChunkPos>,
-    pub(crate) light: HashMap<ChunkPos, Arc<LightRows>>,
+    pub(crate) light: ChunkMap<Arc<LightRows>>,
     pub(crate) light_dirty: BTreeSet<ChunkPos>,
-    pub(crate) light_rev: HashMap<ChunkPos, u64>,
+    pub(crate) light_rev: ChunkMap<u64>,
     /// 区块最近一次参与光照计算时的方块内容。与现状逐格比较可得出自那以后的编辑，
     /// 供增量光照使用；没有记录的区块（新放入、边界光照待重算）只能整体重算。
-    pub(crate) lit: HashMap<ChunkPos, Arc<Chunk>>,
+    pub(crate) lit: ChunkMap<Arc<Chunk>>,
     modified: BTreeSet<ChunkPos>,
-    pub(crate) cuts: HashMap<ChunkPos, crate::links::ChunkCuts>,
+    pub(crate) cuts: ChunkMap<crate::links::ChunkCuts>,
     edit_check: Option<Box<dyn Fn(BlockPos) -> bool + Send + Sync>>,
     pub(crate) rev_counter: u64,
 }

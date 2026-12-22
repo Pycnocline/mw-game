@@ -47,6 +47,7 @@ impl Chunk {
         }
     }
 
+    #[inline]
     pub fn get(&self, p: LocalPos) -> BlockId {
         match &self.data {
             None => self.palette[0],
@@ -56,16 +57,16 @@ impl Chunk {
 
     /// 写入方块，返回旧值。内容未变时不增加修订号。
     pub fn set(&mut self, p: LocalPos, id: BlockId) -> BlockId {
-        let old = self.get(p);
+        let i = p.index();
+        // 升位宽不改变已有下标，旧下标读一次就够。
+        let old_idx = self.palette_index(i);
+        let old = self.palette[old_idx];
         if old == id {
             return old;
         }
         let new_idx = self.index_of(id);
-        let i = p.index();
         let data = self.data.as_mut().expect("调色板多于一项时必有数据");
-        let data = data.writable();
-        let old_idx = data.get(i);
-        data.set(i, new_idx);
+        data.writable().set(i, new_idx);
         self.counts[old_idx] -= 1;
         self.counts[new_idx] += 1;
         self.revision += 1;
@@ -162,6 +163,7 @@ impl Chunk {
     }
 
     /// 线性下标 `i` 的方块在调色板里的位置。整块同一方块时恒为 0。
+    #[inline]
     pub fn palette_index(&self, i: usize) -> usize {
         self.data.as_ref().map_or(0, |d| d.get(i))
     }

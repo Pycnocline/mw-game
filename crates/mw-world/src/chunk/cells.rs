@@ -10,12 +10,18 @@ pub(super) struct Packed {
     words: Vec<u16>,
 }
 
+/// 第 `i` 项所在的字与字内位移。位宽整除 16，项不跨字，所以按总位数算即可，不用除法。
+#[inline]
+fn locate(i: usize, bits: usize) -> (usize, usize) {
+    let at = i * bits;
+    (at >> 4, at & 15)
+}
+
 /// 从一行的字里取第 `x` 格。
 #[inline]
 fn pick(row: &[u16], bits: usize, x: usize) -> usize {
-    let per_word = 16 / bits;
-    let shift = (x % per_word) * bits;
-    (row[x / per_word] as usize >> shift) & ((1 << bits) - 1)
+    let (word, shift) = locate(x, bits);
+    (row[word] as usize >> shift) & ((1 << bits) - 1)
 }
 
 impl Packed {
@@ -32,17 +38,18 @@ impl Packed {
         &self.words[r * n..][..n]
     }
 
+    /// 各行首尾相接，整块当成一长行读，不必先切出所在的行。
     #[inline]
     pub(super) fn get(&self, i: usize) -> usize {
-        pick(self.row(i / ROW), self.bits as usize, i % ROW)
+        pick(&self.words, self.bits as usize, i)
     }
 
+    #[inline]
     pub(super) fn set(&mut self, i: usize, v: usize) {
         let bits = self.bits as usize;
-        let per_word = 16 / bits;
-        let shift = (i % per_word) * bits;
+        let (word, shift) = locate(i, bits);
         let mask = (((1u32 << bits) - 1) as u16) << shift;
-        let w = &mut self.words[i / per_word];
+        let w = &mut self.words[word];
         *w = (*w & !mask) | ((v as u16) << shift);
     }
 }
@@ -121,7 +128,10 @@ impl Cells {
 
     #[inline]
     pub(super) fn get(&self, i: usize) -> usize {
-        pick(self.row(i / ROW), self.bits() as usize, i % ROW)
+        match self {
+            Cells::Packed(p) => p.get(i),
+            Cells::Condensed(c) => pick(c.row(i / ROW), c.bits as usize, i % ROW),
+        }
     }
 
     /// 第 `r` 行 16 格的下标，按 x 升序。
