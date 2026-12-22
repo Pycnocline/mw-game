@@ -23,6 +23,8 @@ mod restore;
 #[cfg(feature = "factory")]
 mod route;
 #[cfg(feature = "factory")]
+mod script;
+#[cfg(feature = "factory")]
 mod site;
 #[cfg(feature = "factory")]
 mod site_research;
@@ -52,6 +54,8 @@ pub struct VoxelUi {
     lock: locks::LockPanel,
     #[cfg(feature = "factory")]
     controller: controller::Panel,
+    #[cfg(feature = "factory")]
+    script: script::Panel,
     /// 正在显示的砂床窗口。
     casting: Option<casting::Open>,
     trading: Option<trade::Open>,
@@ -126,6 +130,8 @@ impl VoxelUi {
             lock: Default::default(),
             #[cfg(feature = "factory")]
             controller: Default::default(),
+            #[cfg(feature = "factory")]
+            script: Default::default(),
             casting: None,
             trading: None,
             chest: None,
@@ -194,10 +200,14 @@ impl VoxelUi {
             self.lock.draw(c, game, self.local.online, true);
             #[cfg(feature = "factory")]
             self.controller.draw(c, ui);
+            #[cfg(feature = "factory")]
+            self.script.draw(c, ui);
             extra(c);
         });
         #[cfg(feature = "factory")]
         self.apply_controller(game);
+        #[cfg(feature = "factory")]
+        self.apply_script(game);
         full
     }
 
@@ -214,6 +224,7 @@ impl VoxelUi {
             #[cfg(feature = "factory")]
             {
                 self.controller = Default::default();
+                self.script = Default::default();
             }
             self.casting = None;
             self.trading = None;

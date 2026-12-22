@@ -140,3 +140,43 @@ fn saving_and_loading_keeps_names_program_and_timing() {
     assert_eq!(w.count(1, 0), 10);
     assert!(Controller::load(&c.save()[1..], select).is_err());
 }
+
+/// 像机器一样：放进去的算原料，能取出的只有成品。
+struct Device {
+    input: Chest,
+    output: Chest,
+}
+
+impl ItemStore for Device {
+    fn give(&mut self, stack: Stack) -> u32 {
+        self.input.give(stack)
+    }
+    fn take(&mut self, max: u32, filter: &dyn Fn(u32) -> bool) -> Option<Stack> {
+        self.output.take(max, filter)
+    }
+    fn peek(&self, filter: &dyn Fn(u32) -> bool) -> Option<Stack> {
+        self.output.peek(filter)
+    }
+    fn held(&self, item: u32) -> Option<u32> {
+        self.input.held(item)
+    }
+    fn takeable(&self, item: u32) -> Option<u32> {
+        self.output.held(item)
+    }
+}
+
+#[test]
+fn keep_counts_what_a_device_can_give_and_upto_what_it_was_fed() {
+    let mut output = Chest::new(1, 64);
+    output.give(Stack { item: 1, count: 20 });
+    let device: Store = Arc::new(RwLock::new(Device {
+        input: Chest::new(1, 64),
+        output,
+    }));
+    let source = "每 1 秒\n从 原料 到 仓库 只要 铁锭 留 8\n从 料仓 到 原料 只要 铁矿 补到 6\n结束";
+    let (mut c, w) = setup(source, [device, chest(9, &[(0, 30)]), chest(9, &[])]);
+    advance(&mut c, &w, 1000);
+    assert_eq!(w.count(2, 1), 12);
+    advance(&mut c, &w, 1000);
+    assert_eq!((w.count(0, 0), w.count(2, 1)), (6, 12));
+}
