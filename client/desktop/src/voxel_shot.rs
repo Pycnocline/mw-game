@@ -254,7 +254,7 @@ pub fn run(
     }
     for (i, spot) in spots.iter().enumerate() {
         let player = game.player_mut();
-        player.body.pos = Vec3::new(spot.x, 200., spot.z);
+        player.body.pos = Vec3::new(spot.x, spot.y, spot.z);
         player.body.vel = Vec3::ZERO;
         player.look.yaw = spot.yaw.to_radians();
         player.look.pitch = spot.pitch;

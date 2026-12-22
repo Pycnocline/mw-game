@@ -43,6 +43,7 @@ impl ChunkStreamer {
         if held != self.watch.held {
             self.watch.held = held;
             self.planned_at = ChunkPos::new(i32::MIN, 0, 0);
+            self.tiered_at = ChunkPos::new(i32::MIN, 0, 0);
         }
     }
 

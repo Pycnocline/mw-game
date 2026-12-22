@@ -1,24 +1,35 @@
 //! 流体网格：表面高度随液位变化，四个顶角的高度取共用该角的同类流体格的平均，
 //! 相邻格之间表面连续、不留缝，所以流体内部相邻面不需要输出。
 
-use crate::coords::{BlockPos, Face};
+use crate::block::{BlockId, AIR};
+use crate::coords::{BlockPos, ChunkPos, Face};
 use crate::face::Sampler;
 use crate::fluid::level_height;
 use crate::fluid_def::FluidInfo;
 use crate::mesh::{ChunkMesh, MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE};
 
-fn same(s: &Sampler, pos: BlockPos, kind: u8) -> Option<FluidInfo> {
-    s.registry.fluid(s.block(pos)).filter(|f| f.kind == kind)
+/// `home` 这个区块看到的 `pos`。邻区块按 [`crate::CoarseView`] 读作空气时，这里仍读真实方块。
+fn seen(s: &Sampler, pos: BlockPos, home: ChunkPos) -> BlockId {
+    match s.block(pos) {
+        AIR if pos.chunk() != home => s.world.real_block(pos).unwrap_or(AIR),
+        id => id,
+    }
+}
+
+fn same(s: &Sampler, pos: BlockPos, home: ChunkPos, kind: u8) -> Option<FluidInfo> {
+    let id = seen(s, pos, home);
+    s.registry.fluid(id).filter(|f| f.kind == kind)
 }
 
 /// 顶面在 (cx, cz) 角（0 或 1）的高度。
 fn corner_height(s: &Sampler, pos: BlockPos, info: FluidInfo, cx: i32, cz: i32) -> f32 {
+    let home = pos.chunk();
     let (sx, sz) = (2 * cx - 1, 2 * cz - 1);
     let (mut sum, mut n) = (0.0, 0);
     for d in [[0, 0], [sx, 0], [0, sz], [sx, sz]] {
         let p = pos.offset([d[0], 0, d[1]]);
-        if let Some(f) = same(s, p, info.kind) {
-            if same(s, p.offset([0, 1, 0]), info.kind).is_some() {
+        if let Some(f) = same(s, p, home, info.kind) {
+            if same(s, p.offset([0, 1, 0]), home, info.kind).is_some() {
                 return 1.0;
             }
             sum += level_height(f.level);
@@ -53,8 +64,8 @@ pub(crate) fn mesh_cell(
     let tint = s.tint.at(pos);
     for (fi, &face) in Face::ALL.iter().enumerate() {
         let front = pos.neighbor(face);
-        let n = s.block(front);
-        if s.registry.is_opaque(n) || same(s, front, info.kind).is_some() {
+        let n = seen(s, front, pos.chunk());
+        if s.registry.is_opaque(n) || same(s, front, pos.chunk(), info.kind).is_some() {
             continue;
         }
         let l = s.light(front);

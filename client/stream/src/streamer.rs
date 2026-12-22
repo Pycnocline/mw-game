@@ -54,7 +54,7 @@ pub struct ChunkStreamer {
     waiting_light: BTreeSet<ChunkPos>,
     light_resume: usize,
     latest: HashMap<ChunkPos, u64>,
-    /// 每个区块现有（或在途）网格的合并步长，1 为细网格。
+    /// 每个区块现有（或在途、即将建）的网格的合并步长，1 为细网格。
     mesh_step: HashMap<ChunkPos, i32>,
     /// 只影响画面的附加画法（蓬松树叶、装饰草）的范围与各区块现状。
     finishes: finishes::Finishes,

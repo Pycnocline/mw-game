@@ -131,3 +131,34 @@ fn winding_of_fluid_faces_points_outward() {
         assert!(dot >= 0.0, "三角形朝向应向外或退化");
     }
 }
+
+/// 水跨进粗区块时，边界上不立水墙：邻居真是水、真是岸都一样，真是空气才画侧面。
+#[test]
+fn water_beside_a_coarse_chunk_has_no_wall_unless_it_really_ends_there() {
+    let (r, src, _) = reg();
+    let stone = BlockId(1);
+    let is_coarse = |c: ChunkPos| c == ChunkPos::new(1, 0, 0);
+    let walls = |beyond: BlockId| {
+        let mut w = World::new();
+        for x in 0..2 {
+            w.insert_chunk(ChunkPos::new(x, 0, 0), Chunk::default());
+        }
+        for z in 0..16 {
+            for x in 0..32 {
+                w.set_block(BlockPos::new(x, 7, z), stone);
+                w.set_block(BlockPos::new(x, 8, z), if x < 16 { src } else { beyond });
+            }
+        }
+        let view = CoarseView::new(&w, &is_coarse);
+        [&FaceCullMesher as &dyn ChunkMesher, &GreedyMesher].map(|mesher| {
+            let m = mesher.mesh(&view, &r, ChunkPos::new(0, 0, 0));
+            // 石底朝粗区块的侧面照画，盖住粗细之间的缝。
+            assert!(m.opaque.vertices.iter().any(|v| v.face == 0));
+            let side = m.translucent.vertices.iter().filter(|v| v.face == 0);
+            side.count()
+        })
+    };
+    assert_eq!(walls(src), [0; 2]);
+    assert_eq!(walls(stone), [0; 2]);
+    assert_eq!(walls(AIR), [16 * 4; 2]);
+}

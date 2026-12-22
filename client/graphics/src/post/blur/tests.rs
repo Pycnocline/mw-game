@@ -102,6 +102,7 @@ fn shoot(left: f32, right: f32) -> Option<[Vec<[f32; 2]>; 2]> {
         color: &views[0],
         depth: &views[1],
         far: FAR,
+        open: 1.,
         size,
         delta_ms: 16.,
     };

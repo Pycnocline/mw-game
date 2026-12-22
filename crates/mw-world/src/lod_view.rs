@@ -3,6 +3,9 @@
 //! 粗区块的表面比真实地形低的地方，细区块若按真实方块剔除边界面，就会在交界处留下洞。
 //! 给细区块建网格时，用 [`CoarseView`] 把相邻的粗区块当作空气，细区块就会把朝向粗区块的
 //! 边界侧面都画出来，盖住缝隙；多画的面被粗网格挡在后面，代价很小。
+//!
+//! 液体例外：水是透的，多画的侧面会立在水里像一堵墙。液体网格用 [`BlockAccess::real_block`]
+//! 看清邻居到底是什么。
 
 use crate::block::{BlockId, AIR};
 use crate::chunk::Chunk;
@@ -30,6 +33,10 @@ impl BlockAccess for CoarseView<'_> {
         } else {
             self.world.block(pos)
         }
+    }
+
+    fn real_block(&self, pos: BlockPos) -> Option<BlockId> {
+        self.world.real_block(pos)
     }
 
     fn light(&self, pos: BlockPos) -> Light {

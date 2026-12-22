@@ -68,6 +68,8 @@ pub struct Shot<'a> {
     /// 单采样深度，尺寸不限。
     pub depth: &'a TextureView,
     pub far: f32,
+    /// 光圈是平时的几倍，越小越不虚。
+    pub open: f32,
     /// 结果的尺寸。
     pub size: [u32; 2],
     pub delta_ms: f32,
@@ -158,7 +160,7 @@ impl Blur {
         let values = [
             NEAR,
             shot.far,
-            APERTURE,
+            APERTURE * shot.open,
             WIDEST,
             adapt,
             self.detail.samples.max(1) as f32,

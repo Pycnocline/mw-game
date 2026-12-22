@@ -18,6 +18,12 @@ pub trait BlockAccess {
         Light { sky: 15, block: 0 }
     }
 
+    /// 世界里真正的方块。[`BlockAccess::block`] 为了画法改口的视图（如 [`crate::CoarseView`]）
+    /// 在这里照实回答，其余实现两者相同。
+    fn real_block(&self, pos: BlockPos) -> Option<BlockId> {
+        self.block(pos)
+    }
+
     /// 该格断开的连接面，第 i 位对应 `Face::ALL[i]`。见 [`World::set_cut`]。
     fn cut_faces(&self, _pos: BlockPos) -> u8 {
         0

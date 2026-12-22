@@ -46,6 +46,12 @@ impl VoxelRenderer {
         self.water.sunk.is_some()
     }
 
+    /// 镜头在水里时，画水之前的深度；不在水里为 `None`。
+    pub(crate) fn depth_behind_water(&self) -> Option<TextureView> {
+        let (water, _) = self.wet().filter(|_| self.is_sunk())?;
+        Some(water.behind.depth.create_view(&Default::default()))
+    }
+
     /// 对上网格里真正画出来的水面高度和水色。镜头已经露出画出来的水面就不算在水里。
     pub(super) fn find_surface(&mut self, eye: Vec3) {
         let over = self.water.over.filter(|_| self.effects.has(Effects::WATER));

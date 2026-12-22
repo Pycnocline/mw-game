@@ -52,10 +52,14 @@ impl Renderer {
             let blur = post
                 .blur
                 .get_or_insert_with(|| Blur::new(&s.device, Detail::BEST));
+            // 在水里时按水后面的东西对焦：头顶的水面近在眼前，看的却是它映出和透出的东西。
+            // 水里本来就看不远，再虚就什么都看不清了。
+            let sunk = self.voxel.as_ref().and_then(|v| v.depth_behind_water());
             let shot = Shot {
                 color: &image.view,
-                depth: &t.depth.view,
+                depth: sunk.as_ref().unwrap_or(&t.depth.view),
                 far,
+                open: if sunk.is_some() { 0.3 } else { 1. },
                 size: s.size,
                 delta_ms,
             };
