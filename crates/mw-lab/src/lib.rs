@@ -23,6 +23,6 @@ pub const EXPERIMENTS: &[Experiment] = &[
     Experiment {
         id: "far-horizon",
         title: "超远视距",
-        summary: "能看到两公里外的地形轮廓。远处不显示树和建筑。",
+        summary: "能看到两公里外的地形轮廓。远处的树是估出来的轮廓，不显示建筑。",
     },
 ];

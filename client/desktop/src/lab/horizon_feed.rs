@@ -2,7 +2,7 @@
 
 use mw_graphics::voxel::textures::TileSet;
 use mw_graphics::Renderer;
-use mw_lab_horizon::{Feed, Field, Horizon, ID, REACH};
+use mw_lab_horizon::{Feed, Field, Horizon, CELL, ID, REACH};
 use mw_play::{FarTerrain, VoxelGame};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -66,9 +66,22 @@ fn worker(
                     center = newer;
                 }
                 let field = Field::build(Field::origin_around(center), |x, z| {
-                    let (y, name) = terrain.column(x.into(), z.into());
-                    let color = colors.get(name).copied().unwrap_or([128, 128, 128, 255]);
-                    ((y + 1) as f32, color)
+                    let paint = |name: &str, shade: u16| {
+                        let [r, g, b, a] =
+                            colors.get(name).copied().unwrap_or([128, 128, 128, 255]);
+                        let [r, g, b] = [r, g, b].map(|v| (u16::from(v) * shade / 100) as u8);
+                        [r, g, b, a]
+                    };
+                    let half = i64::from(CELL) / 2;
+                    let corner = (i64::from(x) - half, i64::from(z) - half);
+                    match terrain.canopy(corner.0, corner.1, CELL.into()) {
+                        // 树叶贴图镂空，远看比平均色暗一些。
+                        Some((y, name)) => ((y + 1) as f32, paint(name, 92)),
+                        None => {
+                            let (y, name) = terrain.column(x.into(), z.into());
+                            ((y + 1) as f32, paint(name, 100))
+                        }
+                    }
                 });
                 if done.send(field).is_err() {
                     break;

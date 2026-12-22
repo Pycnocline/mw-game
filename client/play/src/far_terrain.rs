@@ -1,9 +1,14 @@
 //! 不生成区块就取远处地表：供远景类画面使用，和世界生成用同一套规则。
 use crate::VoxelGame;
-use mw_world::{BlockRegistry, Registry};
+use mw_world::{BlockId, BlockRegistry, Registry};
 use mw_worldgen::stages::top_of_column;
+use mw_worldgen::terrain::SEA_LEVEL;
+use mw_worldgen::trees::canopy_in;
 use mw_worldgen::versioning::{GeneratorPin, DEFAULT_PRESET};
 use mw_worldgen::{Palette, WorldGen};
+
+/// 高于这里不长树。
+const TREE_LINE: i64 = 150;
 
 /// 一个世界的远处地表取样器。可以挪到后台线程里用。
 pub struct FarTerrain {
@@ -24,8 +29,32 @@ impl FarTerrain {
     /// 这一列从上往下看到的第一个方块：`(y, 方块名)`。不含树木、建筑和玩家改动。
     pub fn column(&self, x: i64, z: i64) -> (i64, &str) {
         let (y, id) = top_of_column(&self.gen.ctx(), x, z);
-        let name = self.names.def(id).map_or("base:stone", |d| d.name.as_str());
-        (y, name)
+        (y, self.name(id))
+    }
+
+    /// 以 `(x, z)` 为西北角、边长 `size` 的一小块上的树冠：`(顶面 y, 树叶名)`。
+    /// 是按掷点估的，用来画远处树林的廓形，不保证和走近后逐棵一致。
+    pub fn canopy(&self, x: i64, z: i64, size: i64) -> Option<(i64, &str)> {
+        let ctx = self.gen.ctx();
+        let (cx, cz) = (x + size / 2, z + size / 2);
+        let ground = ctx.height.surface(ctx.seed, cx, cz);
+        if ground <= SEA_LEVEL + 1 || ground >= TREE_LINE {
+            return None;
+        }
+        let biome = ctx.climate.biome(ctx.seed, cx, cz);
+        let (rise, leaves) = canopy_in(&ctx, biome, x, z, size)?;
+        // 陡坡上不长树，和生成时一样。
+        let steep = [(x, z), (x + size, z + size)]
+            .into_iter()
+            .any(|(x, z)| (ctx.height.surface(ctx.seed, x, z) - ground).abs() > 3);
+        if steep {
+            return None;
+        }
+        Some((ground + rise, self.name(leaves)))
+    }
+
+    fn name(&self, id: BlockId) -> &str {
+        self.names.def(id).map_or("base:stone", |d| d.name.as_str())
     }
 }
 
@@ -44,8 +73,7 @@ impl VoxelGame {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mw_worldgen::terrain::HeightSource;
-    use mw_worldgen::terrain::{LayeredTerrain, SEA_LEVEL};
+    use mw_worldgen::terrain::{HeightSource, LayeredTerrain};
 
     #[test]
     fn columns_follow_the_generator() {
@@ -55,5 +83,21 @@ mod tests {
             let ground = LayeredTerrain::default().surface(42, x, z);
             assert_eq!(y, ground.max(SEA_LEVEL), "{name}");
         }
+    }
+
+    #[test]
+    fn some_land_cells_carry_a_canopy_above_the_ground() {
+        let far = FarTerrain::new(42).unwrap();
+        let mut found = 0;
+        for x in (-800..800).step_by(64) {
+            for z in (-800..800).step_by(64) {
+                if let Some((top, name)) = far.canopy(x, z, 4) {
+                    assert!(top > far.column(x + 2, z + 2).0, "{name}");
+                    assert!(name.contains("leaves"), "{name}");
+                    found += 1;
+                }
+            }
+        }
+        assert!(found > 0);
     }
 }

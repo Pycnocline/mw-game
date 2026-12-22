@@ -1,6 +1,7 @@
 //! 树木。起点只由种子和列坐标决定，邻近区块各自写入落在自己范围内的部分。
 
 use crate::access::{ChunkAccess, SIZE};
+use crate::climate::Biome;
 use crate::decor::Flora;
 use crate::generator::{GenCtx, Stage};
 use crate::hash::{below, hash2};
@@ -8,6 +9,7 @@ use crate::land::Species;
 use crate::terrain::SEA_LEVEL;
 pub use crate::tree_shapes::Shape;
 use crate::tree_shapes::{species, REACH};
+use mw_world::BlockId;
 
 /// 各生态 `tree_permille` 的上限：掷点超过它的列不用再查气候。
 const MAX_PERMILLE: u64 = 130;
@@ -57,6 +59,26 @@ fn candidate(ctx: &GenCtx, x: i64, z: i64) -> Option<Tree> {
         shape,
         species: species(biome, h),
     })
+}
+
+/// 一小块地上有没有树冠，给远景画廓形用：只掷点，不查坡度和邻列让位，
+/// 整块按同一种生态算。返回树冠顶高出地面多少格和树叶方块。
+pub fn canopy_in(
+    ctx: &GenCtx,
+    biome: Biome,
+    x0: i64,
+    z0: i64,
+    size: i64,
+) -> Option<(i64, BlockId)> {
+    let permille = biome.tree_permille();
+    let h = (z0..z0 + size)
+        .flat_map(|z| (x0..x0 + size).map(move |x| hash2(ctx.seed, 0x501, x, z)))
+        .find(|&h| below(h, 1000) < permille.min(MAX_PERMILLE))?;
+    let (min, count) = Shape::of(biome, h).trunk();
+    let trunk = min + below(h.rotate_left(24), count) as i64;
+    let p = ctx.palette;
+    let (_, leaves) = p.land.wood(species(biome, h), (p.log, p.leaves));
+    Some((trunk + 2, leaves))
 }
 
 /// 该列是否有树。相邻两列不同时长树：后者让位。
