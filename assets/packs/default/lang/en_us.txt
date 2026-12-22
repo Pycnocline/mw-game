@@ -1082,6 +1082,7 @@ item.fishing_rod = Fishing Rod
 item.raw_fish = Raw Fish
 item.cooked_fish = Cooked Fish
 item.ore_sulfur = Sulfur Ore
+item.ore_tungsten = Tungsten Ore
 item.specialty_red_crystal = Red Crystal
 item.specialty_resin_vine = Resin Vine
 item.specialty_frost_moss = Frost Moss

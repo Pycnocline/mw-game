@@ -1082,6 +1082,7 @@ item.fishing_rod = 鱼竿
 item.raw_fish = 生鱼
 item.cooked_fish = 烤鱼
 item.ore_sulfur = 硫矿石
+item.ore_tungsten = 钨矿
 item.specialty_red_crystal = 红晶
 item.specialty_resin_vine = 树脂藤
 item.specialty_frost_moss = 霜苔

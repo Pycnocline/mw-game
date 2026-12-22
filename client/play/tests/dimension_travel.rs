@@ -102,7 +102,8 @@ fn dim_creates_switches_isolates_coordinates_and_lands_on_safe_ground() {
     assert!(a.created && !a.stayed && !a.remembered);
     assert_eq!(a.dimension, nether());
     assert_eq!(game.active_dimension(), &nether());
-    assert_eq!(game.known_dimensions().len(), 2);
+    // 主维度、刚建的这个，加每局都登记的远外域。
+    assert_eq!(game.known_dimensions().len(), 3);
     arrive(&mut game);
     assert_safe_stand(&game);
     let there = game.player().body.pos;
