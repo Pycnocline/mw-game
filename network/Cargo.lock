@@ -658,6 +658,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-command"
+version = "0.2.0"
+dependencies = [
+ "glam",
+]
+
+[[package]]
 name = "mw-console"
 version = "0.2.0"
 dependencies = [
@@ -1306,6 +1313,7 @@ dependencies = [
 name = "mw-packs"
 version = "0.2.0"
 dependencies = [
+ "mw-command",
  "mw-content",
  "mw-expedition",
  "mw-items",

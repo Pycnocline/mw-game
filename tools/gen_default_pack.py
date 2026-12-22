@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pack_camera_blocks import camera_tiles
+from pack_command_blocks import command_tiles
 from pack_expedition_blocks import expedition_tiles
 from pack_rack import rack_icons, rack_tiles
 from pack_building_blocks import building_tiles
@@ -107,6 +108,7 @@ def generate(out, size=16, repaint=None):
         **plate_tiles(size),
         **steam_tiles(size),
         **camera_tiles(size),
+        **command_tiles(size),
         **tech_tiles(size, blocks()),
         **expedition_tiles(size),
         **small_tiles(size),

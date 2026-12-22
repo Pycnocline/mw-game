@@ -16,6 +16,7 @@ use winit::{
 
 mod background;
 mod binds;
+mod command;
 mod debug_hud;
 mod flow;
 mod flow_pad;
@@ -99,6 +100,8 @@ struct Play {
     thread_auto: bool,
     ready: Option<snapshot::Snapshot>,
     immediate: bool,
+    /// 指挥台俯视视角。
+    command: command::Command,
 }
 
 impl Play {
@@ -128,6 +131,8 @@ impl Play {
         let (mut out, displayed, defer) = self.update_frame(&input, dt)?;
         self.forward_remote_edit();
         self.do_pick(&out);
+        self.try_open_command(input.use_pressed && !input.movement.sneak, &out);
+        self.tick_command(dt, &out);
         #[cfg(feature = "lab")]
         crate::lab::chunks(&out, &self.game);
         view::upload(&mut self.gpu, &mut out);
@@ -158,7 +163,7 @@ impl Play {
         view::set_drops(&mut self.gpu, &self.game, &out.actors);
         let ctx = self.gui.egui_ctx().clone();
         let mut raw = self.gui.take_egui_input(&self.window);
-        if self.overlay.take_swallow() {
+        if self.overlay.take_swallow() | self.command.take_swallow() {
             raw.events.retain(|e| {
                 !matches!(
                     e,
@@ -182,11 +187,12 @@ impl Play {
         };
         let avatars = self.peers.avatars(&self.game, eye);
         self.gpu.set_players(&avatars);
-        let overlay = &self.overlay;
+        let (overlay, command) = (&self.overlay, &self.command);
         let full = timed("ui", || {
             self.vui.run(&mut self.game, &ctx, raw, &|c| {
                 mw_graphics::players::draw_names(c, &frame, &avatars);
                 overlay.draw(c, &hud);
+                Self::command_panel(command, c);
             })
         });
         self.forward_remote_inventory(dt);
@@ -270,6 +276,9 @@ impl Play {
                     MouseScrollDelta::PixelDelta(v) => v.y as f32,
                 };
                 self.overlay.map.zoom(y.signum() as i32);
+            }
+            WindowEvent::MouseWheel { delta, .. } if self.command.active() => {
+                self.command_wheel(delta)
             }
             WindowEvent::MouseWheel { delta, .. } if self.locked => {
                 let y = match delta {

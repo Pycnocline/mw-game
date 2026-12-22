@@ -4524,6 +4524,16 @@
       },
       "model": "faces"
     },
+    "base:command_post": {
+      "emission": 0.35,
+      "faces": {
+        "down": "command_post_top",
+        "side": "command_post_side",
+        "up": "command_post_top"
+      },
+      "feature": "factory",
+      "model": "faces"
+    },
     "base:compartment_tank_controller_t1": {
       "emission": 0.35,
       "faces": {

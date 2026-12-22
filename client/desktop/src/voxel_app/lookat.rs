@@ -15,8 +15,8 @@ impl Play {
         self.note_looked_at(out);
         let settings = &self.vui.ui.ui.settings;
         mw_ui::tips::set_advanced(settings.advanced_tips);
-        let card = settings
-            .look_panel
+        // 指挥台俯视时没有准星，不出信息面板。
+        let card = (settings.look_panel && !self.command.active())
             .then(|| self.look_card(out, expand))
             .flatten();
         self.vui.ui.ui.set_look(card);

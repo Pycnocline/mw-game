@@ -35,6 +35,9 @@ impl Play {
         self.pad.notify_keyboard_mouse();
         let down = event.state == ElementState::Pressed;
         self.input.track(raw, down);
+        if self.command_key(raw, down, event.repeat) {
+            return;
+        }
         let chord = self.input.chord(raw);
         let window = self.vui.ui.open();
         // 按键设置页等新键时，这个键只用来改键（Esc 留给界面取消）。
@@ -104,6 +107,9 @@ impl Play {
         self.pad.notify_keyboard_mouse();
         if button == MouseButton::Left {
             self.left_down = down;
+        }
+        if self.command_mouse(button, down) {
+            return;
         }
         let name = super::binds::mouse_name(button);
         let window = self.vui.ui.open();
@@ -247,7 +253,7 @@ impl Play {
             self.gui.egui_ctx().copy_text(text);
         }
         // F1 同时隐藏物品栏、准星和手持名等界面元素。
-        self.vui.ui.hud = self.overlay.shown;
+        self.vui.ui.hud = self.overlay.shown && !self.command.active();
         let ime = self.overlay.chat.is_open() || self.vui.ui.typing();
         if ime != self.ime {
             self.ime = ime;

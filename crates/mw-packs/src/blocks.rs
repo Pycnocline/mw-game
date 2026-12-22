@@ -74,6 +74,7 @@ impl PackContent for Blocks {
         register_utility(registry)?;
         register_puzzles(registry)?;
         crate::camera::register_block(registry)?;
+        crate::command_post::register_block(registry)?;
         crate::expedition::register_blocks(registry)?;
         crate::rack::register_block(registry)
     }
@@ -84,6 +85,7 @@ impl PackContent for Blocks {
         _known: &ItemRegistry,
     ) -> Result<(), DataError> {
         crate::camera::append_item(catalog)?;
+        crate::command_post::append_item(catalog)?;
         crate::rack::append_items(catalog)
     }
 }

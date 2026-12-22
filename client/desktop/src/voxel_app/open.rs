@@ -118,6 +118,7 @@ impl Play {
             thread_auto: settings.thread_auto,
             ready: None,
             immediate: true,
+            command: Default::default(),
         };
         crate::diag::set_world_meta("local", true, play.game.enabled_modules());
         let now = Instant::now();

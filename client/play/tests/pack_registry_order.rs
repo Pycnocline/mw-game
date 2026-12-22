@@ -55,6 +55,7 @@ fn item_order_matches_direct_calls() {
 
     // 方块状态包的探头物品接在全部后期物品之后。
     mw_packs::camera::append_item(&mut direct).unwrap();
+    mw_packs::command_post::append_item(&mut direct).unwrap();
     mw_packs::rack::append_items(&mut direct).unwrap();
 
     let plan = plan();
@@ -246,6 +247,7 @@ fn block_order_matches_direct_calls() {
         direct.register(def).unwrap();
     }
     mw_packs::camera::register_block(&mut direct).unwrap();
+    mw_packs::command_post::register_block(&mut direct).unwrap();
     mw_packs::expedition::register_blocks(&mut direct).unwrap();
     mw_packs::rack::register_block(&mut direct).unwrap();
 

@@ -186,6 +186,9 @@ impl Play {
 
     /// 渲染用的相机位置和朝向：F5 的第三人称视角在这里换算，射线与交互不受影响。
     pub(super) fn camera_view(&self, out: &mw_play::FrameOutput) -> (glam::Vec3, glam::Vec3) {
+        if let Some(view) = self.command.camera() {
+            return view;
+        }
         let forward = self.game.player().look.direction();
         self.game
             .render_view(self.overlay.view, out.camera.eye, forward)
@@ -198,7 +201,11 @@ impl Play {
         cargo: Vec<mw_scene::scene::Cube>,
     ) -> Vec<mw_scene::scene::Cube> {
         use crate::debug_marks as dm;
-        let mut marks = super::view::marks(out, &self.game);
+        let mut marks = if self.command.active() {
+            self.command.cubes(&self.game)
+        } else {
+            super::view::marks(out, &self.game)
+        };
         marks.extend(cargo);
         #[cfg(feature = "factory")]
         marks.extend(super::view::stall_cubes(&self.game.stall_marks()));
@@ -207,7 +214,7 @@ impl Play {
         }
         let player = self.game.player();
         let (feet, cfg) = (player.body.pos, &player.cfg);
-        if self.overlay.view != mw_player::ViewMode::First {
+        if self.command.active() || self.overlay.view != mw_player::ViewMode::First {
             marks.extend(dm::body(feet, cfg.radius, cfg.height));
         }
         if self.overlay.debug && self.overlay.show_chunks {

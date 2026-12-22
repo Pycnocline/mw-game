@@ -812,6 +812,12 @@ desk.flow.threads_line = Threads sim {sim} / chunks {chunks} / reserved {reserve
 desk.flow.render_line = Visible {visible}  Drawn {drawn}  Truncated {truncated}  DrawCalls {draws}  Pages {pages}
 desk.flow.on = on
 desk.flow.off = off
+# --- voxel_app/command.rs ---
+desk.command.keys = Command view: WASD pan, wheel zoom, Q/E rotate, V top-down, drag to mark, Backspace undo, Esc leave
+desk.command.marks = Marked areas: {count}
+desk.command.sized = Marked areas: {count} · current {width} × {depth}
+desk.command.marks_full = No room for more marks; press Backspace to remove some
+desk.command.local_only = The command post only works in single-player worlds for now
 # --- voxel_app/lookat.rs ---
 desk.look.panel_on = Crosshair info panel: on
 desk.look.panel_off = Crosshair info panel: off

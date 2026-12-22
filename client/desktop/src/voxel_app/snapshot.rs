@@ -100,6 +100,7 @@ impl Play {
 
     pub(super) fn may_defer(&self) -> bool {
         self.net.is_none()
+            && !self.command.active()
             && self.game.can_overlap()
             && !self.game.teleporting()
             && !self.vui.ui.open()

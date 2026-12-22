@@ -812,6 +812,12 @@ desk.flow.threads_line = 线程 模拟 {sim} / 区块 {chunks} / 预留 {reserve
 desk.flow.render_line = 可见 {visible}  绘制 {drawn}  截断 {truncated}  DrawCall {draws}  页 {pages}
 desk.flow.on = 开
 desk.flow.off = 关
+# --- voxel_app/command.rs ---
+desk.command.keys = 指挥视角：WASD 平移，滚轮缩放，Q/E 旋转，V 正俯视，左键拖框标记，退格撤销，Esc 离开
+desk.command.marks = 已标记 {count} 块区域
+desk.command.sized = 已标记 {count} 块区域 · 当前 {width} × {depth} 格
+desk.command.marks_full = 标记已满，按退格撤掉几块再标
+desk.command.local_only = 指挥台暂时只能在单机世界里使用
 # --- voxel_app/lookat.rs ---
 desk.look.panel_on = 准星信息面板：开
 desk.look.panel_off = 准星信息面板：关

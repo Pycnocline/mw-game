@@ -16,6 +16,8 @@ mod builtin;
 pub mod camera;
 #[cfg(feature = "combat")]
 mod combat;
+#[cfg(feature = "blocks")]
+pub mod command_post;
 #[cfg(feature = "endgame")]
 mod endgame;
 /// 废城探险固定地图：生成阶段与站点类型，供宿主接线。

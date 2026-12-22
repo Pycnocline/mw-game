@@ -24,7 +24,6 @@ pub struct VoxelGame {
     pub(crate) vehicles: crate::vehicles::Vehicles,
     /// 活动维度的实例；其余维度停放在 `dims` 里。
     pub(crate) dim: DimensionInstance,
-    /// 维度实例表。
     pub(crate) dims: DimensionTable,
     pub(crate) registry: Arc<Registry>,
     pub(crate) player: Player,

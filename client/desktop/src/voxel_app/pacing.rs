@@ -52,12 +52,16 @@ impl Play {
 
     /// 本帧的垂直视野（度）：设置里的视野乘上疾跑的放大系数。
     pub(super) fn fov(&self, sprint_scale: f32) -> f32 {
+        if self.command.active() {
+            return mw_command::FOV_DEGREES;
+        }
         self.vui.ui.ui.settings.fov * sprint_scale
     }
 
     /// 远裁剪面：比加载半径多留一截，视距拉远时远景不被裁掉。
     pub(super) fn far(&self) -> f32 {
-        (self.game.view_distance() as f32 * 16. * 1.5).max(220.)
+        let far = (self.game.view_distance() as f32 * 16. * 1.5).max(220.);
+        self.command.far().map_or(far, |f| f.max(far))
     }
 
     /// 设置里开了“显示帧率”就把它交给 HUD。
