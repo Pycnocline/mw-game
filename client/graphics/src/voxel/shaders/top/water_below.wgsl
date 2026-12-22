@@ -6,7 +6,7 @@ const TAPS_BELOW = 6;
 // 水里 `at` 处映在水面上有多亮：`color` 是还没算水的样子，照下来和照回水面的光都要穿过水。
 // `away` 是它离水面那一点多远。
 fn under_seen(i: Water, color: vec3<f32>, at: vec3<f32>, away: f32, width: f32, glow: vec3<f32>) -> vec3<f32> {
-    let extinct = ABSORB / i.tone + SCATTER;
+    let extinct = extinct_of(i);
     let deep = max(i.world.y - at.y, 0.);
     let lit = exp(-extinct * 0.8 * deep) * caustic_on(at, deep, i.light, width);
     return color * lit * exp(-extinct * away) + glow * filled(i, away);
@@ -17,7 +17,7 @@ fn water_from_below(i: Water, frame: mat3x3<f32>, to: vec3<f32>, at: vec2<f32>, 
     let far = length(to);
     // 朝眼睛翻过来：y 指向水里。
     let v = (-to / far) * frame * vec3(1., -1., 1.);
-    let calm = select(0., select(0.3, liveliness(i.world.y), i.wet == 1u), on(FX_WATER));
+    let calm = select(vec4(0.), select(vec4(STILL), chop(liveliness(i.world.y), sea_at(i.world)), i.wet == 1u), on(FX_WATER));
     let flip = vec3(1., -1., 1.);
     let size = vec2<f32>(textureDimensions(behind_depth));
     let len = length(major);
@@ -35,8 +35,8 @@ fn water_from_below(i: Water, frame: mat3x3<f32>, to: vec3<f32>, at: vec2<f32>, 
 
     var sum = vec3(0.);
     for (var k = 0; k < taps; k++) {
-        let s = slope_at(at + major * ((f32(k) + 0.5) / f32(taps) - 0.5), width);
-        var n = normalize(vec3(s.at.x * calm, 1., s.at.y * calm));
+        let s = slope_at(at + major * ((f32(k) + 0.5) / f32(taps) - 0.5), width, calm);
+        var n = normalize(vec3(s.at.x, 1., s.at.y));
         // 太斜时波面会背对眼睛，扶正一些。
         n = normalize(n + v * max(0.02 - dot(n, v), 0.));
 
@@ -76,6 +76,6 @@ fn water_from_below(i: Water, frame: mat3x3<f32>, to: vec3<f32>, at: vec2<f32>, 
     let c = sum / f32(taps);
     // 镜头在水里时，眼睛到水面这一段由 water_sunk.wgsl 统一算。
     if is_sunk() { return c; }
-    let extinct = ABSORB / i.tone + SCATTER;
+    let extinct = extinct_of(i);
     return c * exp(-extinct * far) + glow * filled(i, far);
 }
