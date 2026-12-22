@@ -16,8 +16,10 @@ on:
         default: ''
 permissions:
   contents: read
+# 每次运行独占一台机器，互不影响，只在同一分支、同一档位内排队。
+# 不分开的话，后来的手动运行会顶掉别的分支正在排队的运行。
 concurrency:
-  group: perf-nightly
+  group: perf-nightly-${{ github.ref }}-${{ inputs.full }}
   cancel-in-progress: false
 env:
   CARGO_INCREMENTAL: 0
