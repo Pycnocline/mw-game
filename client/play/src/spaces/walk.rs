@@ -1,0 +1,138 @@
+//! 每帧的移动：在主世界走，或在附着空间里走，并处理两者之间的切换。
+use super::{SpaceHost, Stash};
+use crate::game::VoxelGame;
+use crate::survival::{Hand, Survival};
+use glam::{IVec3, Vec3};
+use mw_player::{
+    Carried, FrameInput, FrameOutput, Medium, MiningEvent, Player, VoxelView, WorldView,
+};
+use mw_space_walk::Rider;
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry};
+
+/// 主世界用来推人和找落脚处的视图：没载入的地方当空气。
+///
+/// 走路的视图把没载入当实心，免得掉进还没生成的地面；用它来推人，会把环上的人从虚无里挤开。
+struct Loaded<'a, W: BlockAccess, R: BlockRegistry>(WorldView<'a, W, R>);
+
+impl<W: BlockAccess, R: BlockRegistry> VoxelView for Loaded<'_, W, R> {
+    fn medium(&self, c: IVec3) -> Medium {
+        match self.0.world.block(BlockPos::new(c.x, c.y, c.z)) {
+            None => Medium::Air,
+            Some(_) => self.0.medium(c),
+        }
+    }
+
+    fn solid_height(&self, c: IVec3) -> f32 {
+        self.0.solid_height(c)
+    }
+}
+
+impl SpaceHost {
+    /// 一帧开头：玩家还在上一帧交出去的位置，就换回格子坐标；被传送走了就算离开空间。
+    fn restore(&mut self, player: &mut Player) {
+        let Some(Stash { inner, shown }) = self.stash.take() else {
+            return;
+        };
+        let Some(shown) = shown else {
+            player.carry(inner);
+            return;
+        };
+        if player.body.pos != shown.pos {
+            self.rider = Rider::default();
+            return;
+        }
+        // 别处改过的速度（击退）和视角补到格子坐标里。
+        let kick = player.body.vel - shown.vel;
+        let look = player.look;
+        player.carry(inner);
+        if kick != Vec3::ZERO {
+            player.body.vel += self.rider.turn_in(player, kick);
+        }
+        let limit = player.cfg.pitch_limit;
+        let pitch = player.look.pitch + look.pitch - shown.look.pitch;
+        player.look.pitch = pitch.clamp(-limit, limit);
+        player.look.yaw += look.yaw - shown.look.yaw;
+    }
+
+    /// 一帧结尾：记下格子坐标，把主世界坐标交给其余部分。
+    fn stow(&mut self, player: &mut Player) {
+        if self.rider.current().is_none() {
+            return;
+        }
+        let inner = Carried {
+            pos: player.body.pos,
+            previous: player.previous(),
+            vel: player.body.vel,
+            look: player.look,
+        };
+        let shown = self.rider.outer(player);
+        player.carry(shown);
+        self.stash = Some(Stash {
+            inner,
+            shown: Some(shown),
+        });
+    }
+}
+
+impl VoxelGame {
+    /// 玩家走一帧。没有附着空间时就是在主世界走。
+    ///
+    /// 在空间里时，那里的挖放当场做完；返回的准星和动作都清空，后面的步骤不会拿格子坐标去改主世界。
+    pub(crate) fn walk(
+        &mut self,
+        input: &FrameInput,
+        dt: f32,
+        now_ms: u64,
+        held: (Option<BlockId>, Hand),
+        survival: Option<&mut Survival<'_>>,
+        notices: &mut Vec<String>,
+    ) -> FrameOutput {
+        let world = WorldView::new(self.dim.streamer.world(), &*self.registry);
+        if self.dim.spaces.ids.is_empty() {
+            return self.player.update(&world, input, dt);
+        }
+        let host = &mut self.dim.spaces;
+        host.restore(&mut self.player);
+        let current = host.rider.current();
+        let nearby = host.nearby(now_ms);
+        let here = nearby.iter().find(|n| Some(n.key) == current);
+        let mut out = match here {
+            Some(n) => self.player.update(&n.view(&*self.registry), input, dt),
+            None => self.player.update(&world, input, dt),
+        };
+        // 坐在船上时跟着船，不换空间。
+        if self.riding().is_none() {
+            let mut rider = std::mem::take(&mut self.dim.spaces.rider);
+            let nearby = self.dim.spaces.nearby(now_ms);
+            rider.update(
+                &mut self.player,
+                &nearby,
+                &Loaded(world),
+                &*self.registry,
+                dt,
+            );
+            self.dim.spaces.rider = rider;
+        }
+        if let Some(key) = current {
+            self.edit_space(key, &out, input, held, survival, notices);
+            (out.target, out.action, out.mining) = (None, None, MiningEvent::Idle);
+        }
+        let (eye, turn) = self.dim.spaces.rider.camera(&self.player);
+        self.dim.spaces.view = Some((eye, turn));
+        if self.dim.spaces.rider.current().is_some() {
+            self.dim.spaces.stow(&mut self.player);
+            out.camera.eye = Vec3::from(eye.map(|v| v as f32));
+            (out.camera.yaw, out.camera.pitch) = (self.player.look.yaw, self.player.look.pitch);
+        } else if current.is_some() {
+            out.camera = self.player.camera();
+        }
+        out
+    }
+
+    /// 镜头在主世界里的位置和完整转动，含歪斜。没有附着空间时为 `None`，用普通镜头即可。
+    ///
+    /// 离开空间后还会歪一小会儿再扶正，所以在主世界里也要用它。
+    pub fn space_camera(&self) -> Option<([f64; 3], mw_motion::Quat)> {
+        self.dim.spaces.view
+    }
+}

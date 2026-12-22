@@ -1,0 +1,115 @@
+//! 在附着空间里挖和放。只认不需要后台运转的普通方块。
+use crate::game::VoxelGame;
+use crate::survival::{Hand, Mode, Survival};
+use mw_player::{FrameInput, FrameOutput, MiningEvent, UseAction};
+use mw_space_store::SpaceKey;
+use mw_world::{can_harvest, can_stand, BlockId, BlockPos, BlockRegistry, Shape, AIR};
+
+/// 能不能放进附着空间：会流、会落、要后台运转的，以及多盒子模型（机器、管线）都还不行。
+fn plain(registry: &dyn BlockRegistry, block: BlockId) -> bool {
+    registry.def(block).is_some_and(|d| {
+        !d.usable
+            && !d.liquid
+            && !d.falling
+            && d.fluid.is_none()
+            && !matches!(d.shape, Shape::Parts(_))
+    })
+}
+
+impl VoxelGame {
+    pub(super) fn edit_space(
+        &mut self,
+        key: SpaceKey,
+        out: &FrameOutput,
+        input: &FrameInput,
+        held: (Option<BlockId>, Hand),
+        survival: Option<&mut Survival<'_>>,
+        notices: &mut Vec<String>,
+    ) {
+        if let MiningEvent::Break(c) = out.mining {
+            self.dig_space(key, BlockPos::new(c.x, c.y, c.z), input, survival, notices);
+        } else if let (Some(UseAction::Place(c)), Some(hit), (Some(block), hand)) =
+            (out.action, out.target, held)
+        {
+            let turn = self.placement_ctx(hit, &out.camera);
+            let block = self.registry.placement(block, &turn);
+            let at = BlockPos::new(c.x, c.y, c.z);
+            self.fill_space(key, at, (block, hand), survival, notices);
+        }
+    }
+
+    fn dig_space(
+        &mut self,
+        key: SpaceKey,
+        at: BlockPos,
+        input: &FrameInput,
+        mut survival: Option<&mut Survival<'_>>,
+        notices: &mut Vec<String>,
+    ) {
+        let Some(space) = self.dim.spaces.spaces.get_mut(key) else {
+            return;
+        };
+        let Some(old) = space.set(at, AIR).filter(|b| *b != AIR) else {
+            return;
+        };
+        // 没了支撑的花草跟着消失。
+        let above = at.offset([0, 1, 0]);
+        let top = space.get(above);
+        if top != AIR && !can_stand(&*space, &*self.registry, above, top) {
+            space.set(above, AIR);
+        }
+        let tool = survival.as_ref().and_then(|s| s.inv.held());
+        let gives = can_harvest(self.registry.harvest(old), input.held_tool);
+        if let Some(s) = survival
+            .as_deref_mut()
+            .filter(|s| gives && s.mode == Mode::Survival)
+        {
+            // 掉落物还不会跟着环走，先直接进背包，放不下的落在主世界里玩家的位置。
+            let item = self.bindings.drop_of(old);
+            let rest = s.give_all(item.map(|i| mw_items::ItemStack::new(i, 1)));
+            if !rest.is_empty() {
+                let feet = self.dim.spaces.rider.outer_feet(&self.player);
+                let [x, y, z] = feet.map(|v| v.floor() as i32);
+                if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
+                    let below = BlockPos::new(x, y, z);
+                    let loose = &mut state.base.loose;
+                    loose.drop_broken(s.items, s.mode, &self.bindings, old, below);
+                }
+            }
+        }
+        self.direct_finish(at, Some(old), tool, survival, notices, false);
+    }
+
+    fn fill_space(
+        &mut self,
+        key: SpaceKey,
+        at: BlockPos,
+        (block, hand): (BlockId, Hand),
+        survival: Option<&mut Survival<'_>>,
+        notices: &mut Vec<String>,
+    ) {
+        if !plain(&*self.registry, block) {
+            notices.push(crate::i18n::tr("play.space.not_yet"));
+            return;
+        }
+        #[cfg(feature = "factory")]
+        if survival
+            .as_deref()
+            .is_some_and(|s| s.mode != Mode::Creative)
+        {
+            if let Some(why) = self.place_blocked(block) {
+                notices.push(why.to_owned());
+                return;
+            }
+        }
+        let Some(space) = self.dim.spaces.spaces.get_mut(key) else {
+            return;
+        };
+        if !can_stand(&*space, &*self.registry, at, block) || space.set(at, block).is_none() {
+            return;
+        }
+        if let Some(s) = survival {
+            s.consume_from(hand);
+        }
+    }
+}

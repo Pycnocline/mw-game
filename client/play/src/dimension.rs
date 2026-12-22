@@ -36,6 +36,8 @@ pub struct DimensionInstance {
     pub(crate) casting: mw_casting::Beds,
     /// 信号电路，远程局为空。
     pub(crate) circuit: crate::circuit::Circuits,
+    /// 附着空间（大环等），远程局为空。
+    pub(crate) spaces: crate::spaces::SpaceHost,
     /// 没做完的工程，远程局为空。
     pub(crate) works: crate::works::Works,
 }
@@ -73,6 +75,7 @@ impl DimensionInstance {
             chest_pages: Default::default(),
             casting: crate::casting::open(saving.as_deref()),
             circuit: crate::circuit::Circuits::open(registry, saving.as_deref()),
+            spaces: crate::spaces::SpaceHost::open(registry, saving.as_deref())?,
             works: crate::works::Works::open(registry, saving.as_deref()),
             streamer,
             simulation: Host::Local(Box::new(simulation)),
@@ -102,6 +105,7 @@ impl DimensionInstance {
             chest_pages: Default::default(),
             casting: Default::default(),
             circuit: Default::default(),
+            spaces: Default::default(),
             works: Default::default(),
             streamer,
             physics: Physics::fresh(simulation.now_ms()),

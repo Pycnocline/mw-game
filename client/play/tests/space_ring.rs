@@ -1,0 +1,154 @@
+//! 单机里的大环：从下面被吸上环顶、跟着转、挖放、存档后还站在原处、传送离开。
+use glam::Vec3;
+use mw_items::{ItemStack, PlayerInv};
+use mw_play::{default_items, Mode, RingPlan, Survival, VoxelGame};
+use mw_player::{FrameInput, MoveInput};
+use mw_stream::StreamConfig;
+use mw_world::{BlockPos, BlockRegistry, AIR};
+use std::path::Path;
+
+const DT: f32 = 1.0 / 60.0;
+
+fn open(dir: &Path) -> VoxelGame {
+    let cfg = StreamConfig {
+        radius_h: 2,
+        radius_v: 1,
+        threads: 2,
+        ..StreamConfig::default()
+    };
+    VoxelGame::open(Some(dir.to_path_buf()), 2026, cfg).unwrap()
+}
+
+fn run(game: &mut VoxelGame, s: &mut Survival, input: &FrameInput, frames: u32) {
+    for _ in 0..frames {
+        game.frame_with(input, DT, s);
+    }
+}
+
+fn eye(game: &VoxelGame) -> Vec3 {
+    let (eye, _) = game.space_camera().unwrap();
+    Vec3::from(eye.map(|v| v as f32))
+}
+
+#[test]
+fn ride_dig_build_save_and_leave() {
+    let dir = std::env::temp_dir().join(format!("mw-space-ring-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let (items, _) = default_items().unwrap();
+    let mut inv = PlayerInv::new();
+    inv.sync(&items);
+    let stone = items.id("stone").unwrap();
+    inv.inv.set(0, Some(ItemStack::new(stone, 5)));
+    let mut s = Survival {
+        inv: &mut inv,
+        items: &items,
+        mode: Mode::Survival,
+    };
+    let idle = FrameInput::default();
+    let mut game = open(&dir);
+    let block = |g: &VoxelGame, n: &str| g.registry().lookup(n).unwrap();
+    let (dirt, rock) = (block(&game, "base:dirt"), block(&game, "base:stone"));
+    let center = [0.5, 400.0, 0.5];
+    let plan = RingPlan {
+        center,
+        heading: 0.0,
+        lap_seconds: 120.0,
+        skin: [dirt, dirt, rock],
+    };
+    let key = game.spawn_ring(&plan).unwrap();
+
+    // 环顶内侧的地面在环心上方 70.4 格。人从它下面 6 格处开始，头朝上。
+    let start = Vec3::new(0.5, 464.0, 0.5);
+    game.teleport(start);
+    for _ in 0..1500 {
+        run(&mut game, &mut s, &idle, 1);
+        if !game.teleporting() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+    assert!(!game.teleporting());
+    run(&mut game, &mut s, &idle, 240);
+    let (on, feet) = game.on_space().expect("应被环顶吸上去");
+    assert_eq!(on, key);
+    assert!(
+        feet.y.abs() < 0.01 && game.player().body.on_ground,
+        "{feet}"
+    );
+    let c = Vec3::new(0.5, 400.0, 0.5);
+    assert!((eye(&game) - c).truncate().length() < 70.0);
+    assert!(eye(&game).y > 460.0, "{}", eye(&game));
+
+    // 站着不动：格子坐标不变，主世界里跟着环转，其余部分看到的眼睛也在那。
+    let before = eye(&game);
+    run(&mut game, &mut s, &idle, 300);
+    let (_, still) = game.on_space().unwrap();
+    assert!(still.distance(feet) < 1e-3);
+    assert!(eye(&game).distance(before) > 10.0);
+    assert!(game.player().camera().eye.distance(eye(&game)) < 0.3);
+
+    // 低头挖开脚下，泥土进背包；再把石头放回去。
+    let below = BlockPos::new(feet.x.floor() as i32, -1, feet.z.floor() as i32);
+    assert_eq!(game.space_block(key, below), Some(dirt));
+    let down = FrameInput {
+        mouse_delta: glam::Vec2::new(0.0, 1e5),
+        ..idle
+    };
+    run(&mut game, &mut s, &down, 1);
+    let dig = FrameInput {
+        attack_held: true,
+        ..idle
+    };
+    for _ in 0..600 {
+        run(&mut game, &mut s, &dig, 1);
+        if game.space_block(key, below) == Some(AIR) {
+            break;
+        }
+    }
+    assert_eq!(game.space_block(key, below), Some(AIR));
+    assert_eq!(s.inv.inv.count(items.id("dirt").unwrap()), 1);
+    run(&mut game, &mut s, &idle, 60);
+    let jump = FrameInput {
+        movement: MoveInput {
+            jump: true,
+            ..MoveInput::default()
+        },
+        ..idle
+    };
+    let place = FrameInput {
+        use_pressed: true,
+        use_held: true,
+        ..jump
+    };
+    run(&mut game, &mut s, &jump, 1);
+    for _ in 0..60 {
+        run(&mut game, &mut s, &place, 1);
+        if game.space_block(key, below) == Some(rock) {
+            break;
+        }
+    }
+    assert_eq!(game.space_block(key, below), Some(rock));
+    assert_eq!(s.inv.inv.count(stone), 4);
+    run(&mut game, &mut s, &idle, 120);
+
+    // 存档再开，人还站在环上的同一格，环从原来的角度接着转。
+    let (_, feet) = game.on_space().unwrap();
+    let was = eye(&game);
+    game.save().unwrap();
+    drop(game);
+    let mut game = open(&dir);
+    run(&mut game, &mut s, &idle, 1);
+    let (on, back) = game.on_space().expect("读档后还在环上");
+    assert!(on == key && back.distance(feet) < 1e-3, "{back} {feet}");
+    assert!(eye(&game).distance(was) < 1.0, "{} {was}", eye(&game));
+    assert_eq!(game.space_block(key, below), Some(rock));
+    run(&mut game, &mut s, &idle, 120);
+    assert!(game.on_space().unwrap().1.distance(feet) < 1e-3);
+
+    // 传送走就离开环，回到普通的重力。
+    game.player_mut().teleport(Vec3::new(0.5, 300.0, 0.5));
+    run(&mut game, &mut s, &idle, 1);
+    assert!(game.on_space().is_none());
+    drop(game);
+    let _ = std::fs::remove_dir_all(&dir);
+}

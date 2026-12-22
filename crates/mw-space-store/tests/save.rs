@@ -102,3 +102,18 @@ fn damage_is_reported() {
         .is_none());
     assert!(!whole[DOMAIN].is_empty());
 }
+
+#[test]
+fn a_world_that_never_had_a_space_writes_nothing() {
+    let reg = registry(&["t:stone"]);
+    let (mut disk, mut s, mut ledger) = (Memory::default(), Spaces::new(), SaveLedger::default());
+    s.save(&mut disk, &mut ledger, &reg).unwrap();
+    assert!(disk.0.is_empty());
+    // 有过又删光的要写，否则旧的那份会留在存档里。
+    let key = s.create(None);
+    s.get_mut(key).unwrap().set(at(0, 0, 0), STONE);
+    s.save(&mut disk, &mut ledger, &reg).unwrap();
+    s.remove(key);
+    s.save(&mut disk, &mut ledger, &reg).unwrap();
+    assert_eq!(Spaces::load(&mut disk, &reg).unwrap().0.iter().count(), 0);
+}

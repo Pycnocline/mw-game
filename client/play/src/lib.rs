@@ -57,6 +57,8 @@ mod quick_machine;
 mod site_api;
 #[cfg(feature = "factory")]
 pub mod sorter_api;
+mod spaces;
+pub use spaces::RingPlan;
 mod sweep;
 #[cfg(feature = "factory")]
 mod tank_api;

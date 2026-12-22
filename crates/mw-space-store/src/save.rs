@@ -38,7 +38,7 @@ fn corrupt(what: impl std::fmt::Display) -> SaveError {
 }
 
 impl Spaces {
-    /// 写档，返回实际重写的页数。调用方负责把它和其他域放进同一次提交。
+    /// 写档，返回实际重写的页数。从来没有过空间时什么也不写。调用方负责把它和其他域放进同一次提交。
     ///
     /// # Errors
     ///
@@ -49,6 +49,10 @@ impl Spaces {
         ledger: &mut SaveLedger,
         registry: &dyn BlockRegistry,
     ) -> Result<usize, SaveError> {
+        // 编号只增不减，还没发过编号就是从来没有过空间，存档里也不会有旧内容要清。
+        if self.next == Self::default().next {
+            return Ok(0);
+        }
         for space in self.all.values_mut() {
             let used: BTreeSet<Page> = space
                 .chunks()

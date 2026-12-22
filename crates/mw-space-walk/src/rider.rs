@@ -5,7 +5,7 @@ use crate::push::{push, Home};
 use crate::view::SpaceView;
 use glam::Vec3;
 use mw_motion::Quat;
-use mw_player::{collide::any_solid, Player, VoxelView};
+use mw_player::{collide::any_solid, Carried, Player, VoxelView};
 use mw_space::{choose, Candidate, Grid, Hold, Placed, Settle};
 use mw_space_store::{Space, SpaceKey};
 use mw_world::BlockRegistry;
@@ -106,6 +106,22 @@ impl Rider {
         (eye, camera(player, &self.here, self.settle.turn()))
     }
 
+    /// 玩家换成外层世界的坐标，供不认识附着空间的部分使用（区块流、拾取、音效、界面）。
+    ///
+    /// 眼睛的位置是准的；上下颠倒时脚底仍算在眼睛正下方。视角取最接近的朝向，不含歪斜，
+    /// 画面请用 [`Self::camera`]。
+    #[must_use]
+    pub fn outer(&self, player: &Player) -> Carried {
+        between(player, &self.here, &OUTSIDE, self.settle.turn()).0
+    }
+
+    /// 把外层世界的一个方向或速度差换到玩家脚下格子的三个轴上，例如击退。
+    #[must_use]
+    pub fn turn_in(&self, player: &Player, way: Vec3) -> Vec3 {
+        let turn = self.here.turn_at(d3(player.body.pos));
+        f3(turn.inverse().apply(d3(way)))
+    }
+
     /// 传送以后调用：不把传送前后的两点当成一次下落。
     pub fn forget_path(&mut self) {
         self.last = None;
@@ -202,7 +218,7 @@ impl Rider {
         let home = self.here.grid.unwind(at);
         if home != at {
             let by = f3(home) - player.body.pos;
-            player.carry(mw_player::Carried {
+            player.carry(Carried {
                 pos: player.body.pos + by,
                 previous: player.previous() + by,
                 vel: player.body.vel,
