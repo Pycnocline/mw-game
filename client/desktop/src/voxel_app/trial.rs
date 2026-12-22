@@ -84,6 +84,11 @@ impl Play {
                 self.set_notice(e);
             }
         }
+        if let Some(chunks) = trial.vertical_view() {
+            self.game.set_vertical_view(chunks);
+            // 雾按水平视距算，塔顶离得远会融进天色；只把雾推远，水平加载范围不变。
+            crate::voxel_view::fit_fog(&mut self.gpu, chunks);
+        }
         self.game.allow_flight(trial.creative);
         self.game.set_flying(trial.flying);
         let look = &mut self.game.player_mut().look;

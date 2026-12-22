@@ -30,6 +30,16 @@ impl ChunkStreamer {
         self.planned_at = ChunkPos::new(i32::MIN, 0, 0);
     }
 
+    /// 运行中改竖直半径，下一次 `update` 起生效。
+    pub fn set_vertical(&mut self, radius_v: i32) {
+        let radius_v = radius_v.max(1);
+        self.cfg.radius_v = radius_v;
+        self.loader.radius_v = radius_v;
+        self.refresh_load_offsets();
+        self.load_cursor = 0;
+        self.planned_at = ChunkPos::new(i32::MIN, 0, 0);
+    }
+
     /// 玩家换了区块后，步长变了的区块重新网格化。
     pub(super) fn retier(&mut self) {
         if self.center == self.tiered_at {

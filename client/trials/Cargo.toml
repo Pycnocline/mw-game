@@ -14,3 +14,6 @@ mw-voyage = { path = "../../crates/mw-voyage" }
 mw-world = { path = "../../crates/mw-world" }
 mw-worldgen = { path = "../../crates/mw-worldgen" }
 glam.workspace = true
+
+[dev-dependencies]
+mw-player = { path = "../../crates/mw-player" }

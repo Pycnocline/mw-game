@@ -147,6 +147,12 @@ pub(crate) fn forge(game: &mut VoxelGame) -> Result<(), String> {
     Ok(())
 }
 
+/// 双塔天桥。进场站在南面空地上抬头看，往前走进左边的塔就是升降台。
+pub(crate) fn sky_towers(game: &mut VoxelGame) -> Result<(), String> {
+    mw_showcase::sky_towers::build(game)?;
+    stand(game, -52, 120)
+}
+
 /// 展示世界的核电站样板厂区，灌好料正在发电。
 pub(crate) fn nuclear(game: &mut VoxelGame) -> Result<(), String> {
     let report = mw_showcase::nuclear::build(game)?;

@@ -25,12 +25,12 @@ const ALL: [(&str, &str); 2] = [
 ];
 
 /// 一座厂区的造型：按区块归好的方块，和机位原文。
-struct Plan<'a> {
+pub(crate) struct Plan<'a> {
     chunks: BTreeMap<[i32; 3], Vec<(BlockPos, &'a str)>>,
-    views: Vec<&'a str>,
+    pub(crate) views: Vec<&'a str>,
 }
 
-fn parse(text: &str) -> Result<Plan<'_>, String> {
+pub(crate) fn parse(text: &str) -> Result<Plan<'_>, String> {
     let mut plan = Plan {
         chunks: BTreeMap::new(),
         views: Vec::new(),
@@ -82,7 +82,7 @@ fn lookup<'a>(game: &VoxelGame, plan: &Plan<'a>) -> Result<BTreeMap<&'a str, Blo
     Err(format!("没有这些方块：{missing:?}"))
 }
 
-fn place(game: &mut VoxelGame, plan: &Plan<'_>) -> Result<usize, String> {
+pub(crate) fn place(game: &mut VoxelGame, plan: &Plan<'_>) -> Result<usize, String> {
     let ids = lookup(game, plan)?;
     let mut count = 0;
     for ([cx, cz, cy], cells) in &plan.chunks {

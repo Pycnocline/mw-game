@@ -72,6 +72,7 @@ pub mod report;
 pub mod resolver;
 pub mod routing;
 pub mod running_hall;
+pub mod sky_towers;
 pub mod smelting;
 pub mod sorting;
 mod steel_hall;

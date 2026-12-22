@@ -3139,6 +3139,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-play",
+ "mw-player",
  "mw-scene",
  "mw-showcase",
  "mw-stream",

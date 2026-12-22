@@ -49,7 +49,7 @@ APPS = {
     "mw-space-mesh": ("client/space-mesh", {"glam", "mw-ring", "mw-scene", "mw-space-store", "mw-world"}),
     "mw-stream": ("client/stream", {"mw-scene", "mw-trace", "mw-world"}),
     "mw-trials": ("client/trials", {
-        "glam", "mw-play", "mw-scene", "mw-showcase", "mw-stream", "mw-voyage", "mw-world",
+        "glam", "mw-play", "mw-player", "mw-scene", "mw-showcase", "mw-stream", "mw-voyage", "mw-world",
         "mw-worldgen",
     }),
     "mw-uipaint": ("client/uipaint", {"egui", "mw-items", "mw-keymap", "mw-ui", "png"}),
@@ -87,6 +87,7 @@ TEST_ONLY = {
     "mw-stream": {"mw-worldgen"},
     "mw-structure": {"mw-content"},
     "mw-thermal": {"mw-content"},
+    "mw-trials": {"mw-player"},
     "mw-ui": {"mw-sandbox"},
     "mw-uipaint": {"mw-sandbox"},
     "mw-vault-host": {"mw-content", "mw-factory-host", "mw-mod-logistics", "mw-mod-structure", "mw-power", "mw-worldgen", "serde_json"},
