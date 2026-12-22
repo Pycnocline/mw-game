@@ -4,6 +4,7 @@
 
 mod blueprint_api;
 mod paste;
+mod turn;
 
 use crate::game::VoxelGame;
 use crate::survival::Survival;
@@ -30,6 +31,12 @@ pub enum BuildCommand {
     Paste,
     /// 把扳手复制的配方套给选区里的机器。
     ApplyRecipe,
+    /// 把手里的蓝图顺时针转 90 度。
+    Rotate,
+    /// 把手里的蓝图左右翻面。
+    Mirror,
+    /// 列出放一份蓝图要用的料。
+    Materials,
 }
 
 /// 框选工具的状态。
@@ -137,6 +144,15 @@ impl VoxelGame {
             BuildCommand::Copy => self.copy_selection(notes),
             BuildCommand::Paste => self.paste_here(survival, notes),
             BuildCommand::ApplyRecipe => self.apply_to_selection(notes),
+            BuildCommand::Rotate | BuildCommand::Mirror => {
+                let mirror = command == BuildCommand::Mirror;
+                let key = match self.turn_blueprint(mirror, u8::from(!mirror)) {
+                    true => "play.build.turned",
+                    false => "play.build.no_blueprint",
+                };
+                note(notes, key);
+            }
+            BuildCommand::Materials => self.list_materials(survival.as_deref(), notes),
         }
     }
 
