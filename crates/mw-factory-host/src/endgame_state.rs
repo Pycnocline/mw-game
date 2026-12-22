@@ -6,10 +6,10 @@ use crate::domains::{
 use crate::industry::Industry;
 use crate::FactoryState;
 use mw_mod_endgame_site::{
-    DrillSite, ResolverIds, ResolverSite, StarForgeIds, StarForgeSite, Vein,
+    DrillSite, EndgameView, ResolverIds, ResolverSite, StarForgeIds, StarForgeSite, Vein,
 };
 use mw_save::StateStore;
-use mw_world::{BlockId, BlockRegistry, Registry};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Registry};
 use mw_worldgen::ores::ScatteredDeposits;
 use mw_worldgen::palette::{Palette, ORE_NAMES};
 use std::collections::BTreeMap;
@@ -76,6 +76,20 @@ pub(crate) fn install_star_forges(industry: &mut Industry, registry: &Registry) 
 }
 
 impl FactoryState {
+    /// `p` 处成形的储能塔或解析炉的读数。
+    pub fn endgame_view(&self, p: BlockPos) -> Option<EndgameView> {
+        let factory = &self.industry.shop.factory;
+        (self
+            .vault_towers
+            .reading(factory, p)
+            .map(EndgameView::Tower))
+        .or_else(|| {
+            self.resolvers
+                .reading(factory, p)
+                .map(EndgameView::Resolver)
+        })
+    }
+
     /// 读回终局设备的各个域；读不出的跳过并打日志。
     pub(crate) fn load_endgame(&mut self, store: &mut dyn StateStore) {
         load_domain(store, ENDGAME_SITE, "终局设备状态", |b| {

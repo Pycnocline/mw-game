@@ -1590,6 +1590,7 @@ dependencies = [
  "mw-mod-culture",
  "mw-mod-economy",
  "mw-mod-endgame",
+ "mw-mod-endgame-site",
  "mw-mod-expedition",
  "mw-mod-farm",
  "mw-mod-fluidfield",

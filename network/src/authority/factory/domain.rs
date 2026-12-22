@@ -104,6 +104,10 @@ impl FactoryHost {
                 Some(mw_packs::plant_page(&view, short).encode())
             })
             .or_else(|| {
+                let view = self.state.endgame_view(at)?;
+                Some(mw_packs::endgame_page(&view).encode())
+            })
+            .or_else(|| {
                 let sites = self.state.sites.as_ref()?;
                 let mut page = mw_packs::describe_site(sites.sim(), pos)?;
                 page.add_stock(&self.state.site_tray(at));

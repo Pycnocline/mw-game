@@ -1,0 +1,107 @@
+//! 储能塔与解析炉的页面：状态放第一行，缺什么直接写出来。
+
+use super::{SitePage, SiteValue};
+use mw_mod_endgame_site::{Blocked, EndgameView, ResolverReading, TowerReading, TowerStatus};
+
+const TOWER_CORE: &str = "base:vault_core";
+const RESOLVER_CONTROLLER: &str = "base:resolver_controller_t";
+
+pub(super) fn is_block(block: &str) -> bool {
+    block == TOWER_CORE || block.starts_with(RESOLVER_CONTROLLER)
+}
+
+fn page(kind: &'static str, state: &'static str) -> SitePage {
+    SitePage {
+        kind: kind.into(),
+        rows: vec![("endgame_state".into(), SiteValue::Key(state.into()))],
+        actions: Vec::new(),
+    }
+}
+
+fn text(page: &mut SitePage, key: &'static str, value: String) {
+    page.rows.push((key.into(), SiteValue::Text(value)));
+}
+
+fn tower(t: &TowerReading) -> SitePage {
+    let state = match t.status {
+        TowerStatus::Active => "running",
+        TowerStatus::MissingStabilizers(_) => "tower_stabilizers",
+        TowerStatus::Overfull(_) => "tower_overfull",
+    };
+    let mut p = page("vault_tower", state);
+    match &t.status {
+        TowerStatus::Active => {}
+        TowerStatus::MissingStabilizers(at) => {
+            for [x, y, z] in at {
+                text(&mut p, "endgame_gap", format!("{x} {y} {z}"));
+            }
+        }
+        TowerStatus::Overfull(n) => text(&mut p, "endgame_excess", n.to_string()),
+    }
+    text(&mut p, "endgame_layers", t.layers.to_string());
+    text(
+        &mut p,
+        "endgame_stored",
+        format!("{} / {}", t.stored, t.capacity),
+    );
+    p
+}
+
+fn resolver(r: &ResolverReading) -> SitePage {
+    // 产物没出清比下一批的缺料更该先处理。
+    let (state, missing) = match r.blocked {
+        _ if r.owed > 0 => ("resolver_output_full", Some(r.owed)),
+        _ if r.running => ("running", None),
+        Some(Blocked::LevelTooLow { need, .. }) => ("resolver_level", Some(u64::from(need))),
+        Some(Blocked::Samples { missing }) => ("resolver_samples", Some(u64::from(missing))),
+        Some(Blocked::WorkingFluid { missing_ml }) => ("resolver_fluid", Some(missing_ml / 1000)),
+        Some(Blocked::OutputSpace { .. }) => ("resolver_hot_full", None),
+        Some(Blocked::Busy) | None => ("idle", None),
+    };
+    let mut p = page("resolver", state);
+    if let Some(n) = missing {
+        text(&mut p, "endgame_short", n.to_string());
+    }
+    text(&mut p, "endgame_level", r.level.to_string());
+    let rings = r.rings;
+    text(
+        &mut p,
+        "endgame_rings",
+        format!("{} / {} / {}", rings.compress, rings.lag, rings.stable),
+    );
+    text(&mut p, "endgame_batches", r.batches.to_string());
+    p
+}
+
+/// 终局设备页面。
+pub fn endgame_page(view: &EndgameView) -> SitePage {
+    match view {
+        EndgameView::Tower(t) => tower(t),
+        EndgameView::Resolver(r) => resolver(r),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_tower_missing_a_stabilizer_says_where() {
+        let p = tower(&TowerReading {
+            layers: 2,
+            capacity: 200,
+            stored: 50,
+            status: TowerStatus::MissingStabilizers(vec![[1, 2, 3]]),
+        });
+        assert_eq!(p.rows[0].1, SiteValue::Key("tower_stabilizers".into()));
+        assert_eq!(p.rows[1].1, SiteValue::Text("1 2 3".into()));
+        assert_eq!(p.rows[3].1, SiteValue::Text("50 / 200".into()));
+    }
+
+    #[test]
+    fn the_blocks_with_a_page_are_the_two_controllers() {
+        assert!(is_block("base:vault_core"));
+        assert!(is_block("base:resolver_controller_t5"));
+        assert!(!is_block("base:resolver_shell_t5"));
+    }
+}

@@ -193,6 +193,11 @@ fn a_formed_resolver_runs_two_batches_and_waits_for_the_hot_outlet() {
         s.run(599_000);
         assert_eq!(s.outputs(), [0, 0, 0]);
         assert!(s.reading().running);
+        // 站点页读的就是这份读数。
+        assert_eq!(
+            s.state.endgame_view(at([0, 0, 0])),
+            Some(mw_mod_endgame_site::EndgameView::Resolver(s.reading()))
+        );
         s.run(2000);
         assert_eq!(s.outputs(), [420, 210, 10], "单机 {single}");
         assert_eq!(s.hot(), 80_000);

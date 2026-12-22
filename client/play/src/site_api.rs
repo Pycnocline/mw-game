@@ -3,7 +3,7 @@
 //! 这里只走单机；联机经服务端的窗口查询与 `Configure` 命令。页面内容由 `mw_packs::describe_site` 生成，蜂场等后续站点在那里登记即可。
 
 use crate::game::VoxelGame;
-use mw_packs::{describe_site, plant_page, SiteAction, SitePage, SiteValue};
+use mw_packs::{describe_site, endgame_page, plant_page, SiteAction, SitePage, SiteValue};
 use mw_world::BlockPos;
 
 /// 站点页里货品的显示名：物品查物品表，流体查语言表，都没有时用稳定键。
@@ -23,6 +23,9 @@ impl VoxelGame {
         let factory = self.dim.simulation.state().factory.as_ref()?;
         if let Some(view) = factory.plant_view(p) {
             return Some(plant_page(&view, factory.plant_short(&view)));
+        }
+        if let Some(view) = factory.endgame_view(p) {
+            return Some(endgame_page(&view));
         }
         let sites = factory.sites.as_ref()?;
         let mut page = describe_site(sites.sim(), [p.x, p.y, p.z])?;

@@ -5,6 +5,8 @@
 
 #[cfg(feature = "magic")]
 mod altar;
+#[cfg(feature = "machine")]
+mod endgame;
 #[cfg(feature = "blocks")]
 mod expedition;
 #[cfg(feature = "farm")]
@@ -25,6 +27,8 @@ mod plant;
 mod research;
 mod wire;
 
+#[cfg(feature = "machine")]
+pub use endgame::endgame_page;
 #[cfg(feature = "plant")]
 pub use plant::{gap_cell, plant_page};
 
@@ -118,6 +122,8 @@ pub fn has_site_page(block: &str) -> bool {
         b if mw_mod_magic::TABLE_BLOCKS.contains(&b) => true,
         #[cfg(feature = "magic")]
         mw_mod_magic::ALTAR_BLOCK => true,
+        #[cfg(feature = "machine")]
+        b if endgame::is_block(b) => true,
         #[cfg(feature = "plant")]
         b if plant::is_block(b) => true,
         #[cfg(feature = "magic")]

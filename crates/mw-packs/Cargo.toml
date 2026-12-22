@@ -12,7 +12,7 @@ husbandry = ["dep:mw-mod-husbandry"]
 combat = ["dep:mw-mod-combat"]
 fluidfield = ["dep:mw-mod-fluidfield"]
 logistics = ["dep:mw-mod-logistics", "dep:mw-content"]
-machine = ["dep:mw-mod-machine", "dep:mw-machine", "dep:mw-content"]
+machine = ["dep:mw-mod-endgame-site", "dep:mw-mod-machine", "dep:mw-machine", "dep:mw-content"]
 power = ["dep:mw-mod-power"]
 structure = ["dep:mw-mod-structure"]
 vault = ["dep:mw-mod-vault", "dep:mw-vault"]
@@ -49,6 +49,7 @@ mw-vault = { workspace = true, optional = true }
 mw-runtime.workspace = true
 mw-world.workspace = true
 mw-mod-farm = { workspace = true, optional = true }
+mw-mod-endgame-site = { path = "../mw-mod-endgame-site", optional = true }
 mw-mod-fluidfield = { workspace = true, optional = true }
 mw-mod-logistics = { workspace = true, optional = true }
 mw-mod-machine = { workspace = true, optional = true }
