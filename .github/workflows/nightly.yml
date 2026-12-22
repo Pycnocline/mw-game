@@ -198,16 +198,25 @@ jobs:
           exit "$status"
 
   audit:
-    # 仅自查异常时另报红。自查与正式制品的成功条件仍相互独立。
-    needs: build
-    if: needs.build.outputs.audit != 'success'
+    # 发布之后再跑：自查异常时另报红并补进说明，不占发版的排队时间。
+    needs: [build, publish]
+    if: ${{ !cancelled() && needs.build.result != 'skipped' && needs.build.outputs.audit != 'success' }}
     name: 试玩自查
     runs-on: ubuntu-24.04
-    permissions: {}
-    timeout-minutes: 2
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    timeout-minutes: 5
     steps:
+      - name: 结果补进发布说明
+        if: needs.publish.result == 'success'
+        run: |
+          gh release view nightly -R "$GITHUB_REPOSITORY" --json body --jq .body > notes.md
+          printf '\n试玩自查有失败项，详见附件 mw-audit-report.zip。\n' >> notes.md
+          gh release edit nightly -R "$GITHUB_REPOSITORY" --notes-file notes.md
       - run: |
-          echo "::error::试玩自查失败，详见 mw-nightly-linux-x64 的自查日志及草稿报告"
+          echo "::error::试玩自查失败，详见 mw-nightly-linux-x64 的自查日志及发布附件"
           exit 1
 
   showcase-check:
@@ -224,7 +233,7 @@ jobs:
           exit 1
 
   publish:
-    needs: [prepare, showcase, wiki, audit, build]
+    needs: [prepare, showcase, wiki, build]
     # 核对与自查只报红，不拦发版；编译、打包、上传有一项失败就不替换旧版。
     if: ${{ !cancelled() && needs.prepare.outputs.build == 'true' && needs.showcase.result == 'success' && needs.wiki.result == 'success' && needs.build.result == 'success' }}
     name: 替换公开测试版
