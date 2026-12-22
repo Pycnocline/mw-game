@@ -17,36 +17,44 @@
 </p>
 
 <p align="center">
-  <img src="assets/readme/hero-dusk.jpg" alt="黄昏里的机器与线缆" width="100%">
+  <img src="assets/readme/hero-headland.jpg" alt="落日海岬与海蚀柱，海面映着夕阳与云层，近处山坡开满野花" width="100%">
 </p>
 
 ## 这是什么
 
 mw-game 把世界、方块、物品、玩家、界面、存档、联机和模组加载做成底座，丰富的内容以玩法包的形式运行在上面。先把底座做稳，再做工业工厂，顺序见[决策 0007](docs/decisions/0007-platform-and-dlc.md)。
 
-- **一份规则，两种模式**：单人游戏在进程内运行本地模拟，联机只连远端服务端，两边共用同一套生产规则，服务端不依赖图形设备。
+- **底座与玩法包**：底座自身是完整可玩的方块沙盒（按种子或超平坦建世界、拆建采集、背包合成、熔炉、生存与创造、多维度、生物与战斗、存档备份）；工业工厂、物流、电力、库网、农耕、畜牧、战斗、魔法、终局等玩法包经 `mw-packs` 统一接入。
+- **一份规则，两种模式**：单人游戏在进程内运行本地模拟，联机只连远端服务端；独立服务端无需客户端、图形设备或桌面环境，两边共用同一套生产规则。
 - **工业只认游戏时间**：同样的输入，换更新频率、线程数或推进方式，得到的库存、在制品和交期完全一致。预留、在制、运输和交付分别记账，每批货只属于一处。
-- **自研渲染与材质包**：原生桌面客户端，键鼠操作，材质、模型和界面都由材质包提供，默认包由脚本生成并可整体替换。
-- **边界清晰**：每个 crate 有明确的公开接口，依赖方向单一，每个手写源文件不超过 300 行，由 `tools/check_structure.py` 在 CI 里把关。
+- **立体机器与大型厂区**：多档加工设备使用立体造型，支持按图纸一键搭建整座厂房与核电站，内置电池厂区、炼化厂区等样板，以及轨道大环与熔星炉等巨型结构。
+- **可拼装载具与自动化建造**：用方块拼装车、船、飞艇和飞机（可携带机器与电网）；单机指挥台提供俯视规划与切面视角，并可配合工程仓与飞行机自动搬运搭建。
+- **自研渲染与超分**：原生桌面客户端支持高档及最高档（`--top`）光影、光追全局光照、云海与远景地形、水面反射与生态水色过渡、积雪与分区雨雪天气；内置自研、通用（Vulkan，或 macOS 13+ 系统级 MetalFX）及 Windows Vulkan 可选的 XeSS-SR 超分。材质、模型和界面由默认脚本生成的材质包提供，可整体替换。
+- **内置功能试玩**：标题菜单左下角的“功能试玩”内置 20 个独立场景，覆盖载具、炸药、库网、指挥台、熔星炉、核电站、电池厂房及五处光影景观。
+- **边界清晰**：依赖方向单一，每个手写源文件不超过 300 行、24 KiB，由 `tools/check_structure.py` 在 CI 里把关。
 
 ## 画面
 
 <table>
   <tr>
-    <td width="50%"><img src="assets/readme/machines-day.jpg" alt="白天的机器与线缆，背后是山丘"><br><sub>机器、线缆与地形</sub></td>
-    <td width="50%"><img src="assets/readme/machines-water.jpg" alt="水边的机器与线缆"><br><sub>水体与半透明</sub></td>
+    <td width="50%"><img src="assets/readme/star-forge.jpg" alt="暮色星空下的熔星炉巨构，核心发光并射出上下贯穿的等离子光束"><br><sub>熔星炉与外环</sub></td>
+    <td width="50%"><img src="assets/readme/steelworks-hall.jpg" alt="红色波纹墙轧机厂房内部，含发光加热炉、轧机机组、黄色高架走道与运输小车"><br><sub>全尺寸轧机厂房与厂内物流</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="assets/readme/conduit.jpg" alt="机器之间的物流管"><br><sub>机器之间的物流管</sub></td>
-    <td width="50%"><img src="assets/readme/meadow.jpg" alt="草地与花"><br><sub>地表与植物</sub></td>
+    <td width="50%"><img src="assets/readme/chip-hall.jpg" alt="洁净室芯片厂房内部，排列着带青色灯带的立体造型机器、格栅地面与运输小车"><br><sub>立体造型机器与芯片厂房</sub></td>
+    <td width="50%"><img src="assets/readme/misty-river.jpg" alt="晨雾笼罩的河面泛着日光反光，前景是木顶小屋与草丛，远方是雾林山丘"><br><sub>晨雾河岸、生态与水面反光</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/readme/garden-ring.jpg" alt="站在大环内侧仰望弯曲向上延伸的石砖路，两侧是发光路灯、树木与蓝天白云"><br><sub>轨道大环内侧视角</sub></td>
+    <td width="50%"><img src="assets/readme/lamp-room.jpg" alt="暮色下的木屋门口，墙上火把照亮木地板、天花板与木栅栏，木凳投下清晰阴影，门外是星空与晚霞"><br><sub>火把光影与室内间接光照</sub></td>
   </tr>
 </table>
 
-<sub>以上均为客户端离屏渲染的实机截图（`--snapshot`，高画质）。</sub>
+<sub>以上均为客户端离屏渲染的实机截图（`--snapshot`，最高档光影 `--top`，`MW_GLOW=1`，macOS / Metal 1600×1000，无界面与调试信息）。</sub>
 
 ## 快速开始
 
-**直接玩**：到 Releases 的 `nightly` 预发布下载对应系统的压缩包，解压后运行 `mw-game`。
+**直接玩**：到 Releases 的 `nightly` 预发布下载对应系统的压缩包（Windows x64、Linux x64、macOS 通用），解压后运行 `mw-game`。每期 `nightly` 同时发布独立服务端与物品百科，测试场景可从标题菜单的“功能试玩”直接进入。
 
 **从源码运行**（Rust 1.92.0）：
 
@@ -55,17 +63,18 @@ cd client
 cargo run --release --locked -p mw-desktop --bin mw-game
 ```
 
-按键、命令和启动参数见[桌面指南](client/README.md)。
+可选启动参数（如 `--low`、`--high`、`--top`、`--compat`、`--snapshot`）、按键、命令和超分说明见[桌面指南](client/README.md)。安卓入口（`client/android`，最低 Android 9 / Vulkan 1.1）正在推进，见[决策 0010](docs/decisions/0010-phone-entry.md)。
 
 ## 路线
 
 | 阶段 | 内容 |
 | --- | --- |
-| 底座 | 世界与流式加载、玩家、界面、存档、联机、多维度、模组接口 |
-| 玩法包 | 工业工厂、物流、电力、农业、魔法、终局，统一接口接入 |
-| 之后 | 更大规模的工厂、多核模拟与性能兜底 |
+| 底座 | 世界与流式加载、玩家与统一物理、界面、存档、联机、多维度、模组接口 |
+| 玩法包 | 工业工厂、物流、电力、库网、农耕、畜牧、战斗、魔法、终局，统一经 `mw-packs` 接入 |
+| 多端与画质 | 桌面原生客户端、滚动测试版与功能试玩；手机入口（安卓）与画质/超分持续打磨 |
+| 之后 | 更大规模的工厂、多核模拟、运行期模组接口与性能兜底 |
 
-详细排期见 [ROADMAP.md](ROADMAP.md)，设计文档索引见 [docs/README.md](docs/README.md)。
+详细排期见 [ROADMAP.md](ROADMAP.md)，设计文档索引见 [docs/README.md](docs/README.md)，模块分工见[模块总览](docs/overview/README.md)。
 
 ## 致谢
 
@@ -76,6 +85,10 @@ cargo run --release --locked -p mw-desktop --bin mw-game
 开发前请阅读[协作约定](CONTRIBUTING.md)：先用 Issue 明确验收条件，在任务分支提交，再通过 PR 评审并合入 main。本地检查：
 
 ```bash
+python3 -B tools/check_names.py
+python3 -B tools/check_structure.py
+python3 -B tools/check_doc_links.py
+
 cd client
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
