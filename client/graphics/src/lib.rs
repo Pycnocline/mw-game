@@ -141,6 +141,7 @@ impl Renderer {
 
     pub fn resize(&mut self, size: [u32; 2]) {
         self.screen.resize(size);
+        self.scratch = None;
     }
 
     pub fn draw(

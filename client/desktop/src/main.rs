@@ -6,6 +6,7 @@ mod diag;
 mod extensions;
 mod frame_bench;
 mod gameui;
+mod gpu_bench;
 mod overlay;
 mod probe;
 mod sfx;
@@ -100,6 +101,10 @@ fn run() -> Result<(), String> {
             Err(e) => diag::log(Level::Error, "mw_desktop", &format!("smoke failed: {e}")),
         }
         return res;
+    }
+    if let Some(i) = args.iter().position(|v| v == "--gpu-bench") {
+        let dir = args.get(i + 1).ok_or("--gpu-bench 需要输出目录")?;
+        return gpu_bench::run(Path::new(dir), &args, has("--compat"), tier);
     }
     if has("--bench") {
         return bench::run(&args, has("--compat"), tier);
