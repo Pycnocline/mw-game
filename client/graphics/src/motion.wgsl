@@ -59,10 +59,23 @@ fn fraction(d: vec2<f32>) -> vec2<f32> {
 // 云每秒飘多远，与 clouds.wgsl 的 cloud_drift 一致，motion.rs 的测试核对。
 fn cloud_drift(t: f32) -> vec2<f32> { return vec2(t * 1.6, t * 0.5); }
 
-// 天空像素上一帧在哪。日月和星星只随转头动，云还要算上人的移动和自己的飘动。
-fn heavens(at: vec2<f32>, ndc: vec2<f32>) -> vec4<f32> {
+fn cloud_pace(at: vec2<f32>) -> vec2<f32> {
     let size = textureDimensions(clouds);
-    let pace = textureLoad(clouds, min(vec2<u32>(at / r.size_jitter.xy * vec2<f32>(size)), size - 1u), 0).xy;
+    return textureLoad(clouds, min(vec2<u32>(at / r.size_jitter.xy * vec2<f32>(size)), size - 1u), 0).xy;
+}
+
+// 镜头高过这里，云可能挡在地面前面，见 clouds.wgsl 的 aloft。
+const ALOFT = 150.;
+
+// 地面像素上看到的主要是不是前面的云：云挡住得越多、离得越近，这个数越大。
+fn veiled(pace: vec2<f32>, ndc: vec2<f32>, d: f32) -> bool {
+    if r.eye.y < ALOFT || pace.x <= 0. { return false; }
+    let to = r.aim * vec4(ndc, d, 1.);
+    return length(to.xyz / to.w) * pace.x > 1.;
+}
+
+// 天空像素上一帧在哪。日月和星星只随转头动，云还要算上人的移动和自己的飘动。
+fn heavens(pace: vec2<f32>, ndc: vec2<f32>) -> vec4<f32> {
     if pace.x <= 0. { return r.sky * vec4(ndc, 0., 1.); }
     let far = r.aim * vec4(ndc, 0.5, 1.);
     // 各项都除以距离，远到无穷时就只剩方向。
@@ -76,7 +89,8 @@ fn heavens(at: vec2<f32>, ndc: vec2<f32>) -> vec4<f32> {
     let ndc = (at.xy / r.size_jitter.xy * 2. - 1.) * vec2(1., -1.);
     let clip = vec4(ndc, d - 1., 1.);
     var back: vec4<f32>;
-    if d >= 1. { back = heavens(at.xy, ndc); } else { back = r.world * clip; }
+    let pace = cloud_pace(at.xy);
+    if d >= 1. || veiled(pace, ndc, d) { back = heavens(pace, ndc); } else { back = r.world * clip; }
     var motion = vec2(0.);
     if back.w > 0. { motion = fraction(back.xy / back.w - (ndc - r.size_jitter.zw)); }
     return Target(motion, vec4(0.));

@@ -90,11 +90,13 @@ fn air_way(to: vec3<f32>, far: f32) -> Ray {
     // 加载范围的边缘已经融进天空，雾也跟着过渡到天空的算法，看不出接缝。
     let open = smoothstep(g.range.x, g.range.y, d / far);
     // 雨雾近处薄、远处厚：脚边的草坡颜色干净，几十格外才一层层淡下去。
+    // 高处的空气干净得多，从云上看得清地面。
+    let high = mix(1., 0.35, aloft(g.eye_time.y));
     // 傍晚的尘霾也一样，近处的暗部才压得住；清晨的雾贴着地面，近处也有。
     let dusk = under_clouds() * (1. - smoothstep(0., 0.0015, day.haze.x) * (1. - day.haze.z)) * day.haze.w;
     let near = mix(1., smoothstep(0., mix(260., 160., day.cloud.w), d), max(0.85 * day.cloud.w, 0.95 * dusk));
     // 天空的颜色里已含整层空气，只补低处的雾。
-    return Ray(to / d, mix(min(d, g.range.y * far), AIR_REACH, open), day.mist.x * near * (1. - open), open, near);
+    return Ray(to / d, mix(min(d, g.range.y * far), AIR_REACH, open), day.mist.x * near * (1. - open) * high, open, near * high);
 }
 
 // 从高度 `low` 出发走完这条光线，背后的东西还剩多少。
@@ -106,8 +108,7 @@ fn air_clear(ray: Ray, low: f32) -> f32 {
 
 // 云层里的细缝：同一束日光经过的点取到同一处，所以连成一道道光柱。
 fn slit(p: vec3<f32>) -> f32 {
-    let q = shade_place(p) + cloud_drift();
-    return smoothstep(0.45, 0.58, cloud_grain(vec3(q / 240., 0.6)).r);
+    return smoothstep(0.45, 0.58, flat_grain(GRAIN_SLIT, shade_place(p), 0.6).r);
 }
 
 // 朝 `dir` 看去雾有多亮：四面的光，和日月直接照到时另加的光。
@@ -131,7 +132,7 @@ fn milk(c: vec3<f32>, part: f32) -> vec3<f32> {
 // `sky` 是这里露天几成，`open` 是这条光线融进天空几成。
 fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
     // 四面的天光，加上从正前方透过来的，远处才接得上地平线。
-    let ahead = sky_toward(vec3(dir.x, max(dir.y, 0.03), dir.z));
+    let ahead = sky_behind(vec3(dir.x, select(max(dir.y, 0.03), dir.y, dir.y < -0.03 && aloft(g.eye_time.y) > 0.), dir.z));
     var level = sky_on(vec3(0., 1., 0.)) * 0.65 + sky_on(vec3(0., -1., 0.)) * 0.35;
     // 晨霾里日光弹了许多次，整片都染上日光的颜色，影子里也有。
     let warm = smoothstep(0., 0.005, day.haze.x) * (1. - day.cloud.w);
@@ -207,6 +208,19 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
     return vec4((glow.beam * light + glow.around * around + glow.shaded * shaded) / total, wet_phase * rain * mix(1.8, 0.66, smoothstep(0., 0.40, dir.y)));
 }
 
+// 镜头在云里或云上时，挡在 `to` 那个东西前面的云。云图不知道东西有多远，按视线在云里走了几成来估。
+// `gone` 是这个东西融进天空的程度，融得越多越要和旁边天空上的云接得上。
+fn cloud_between(to: vec3<f32>, gone: f32) -> vec4<f32> {
+    let eye = g.eye_time.xyz;
+    let over = aloft(eye.y);
+    if over <= 0. || !on(FX_CLOUDS) { return vec4(0.); }
+    let d = length(to);
+    let span = cloud_span(eye, to / d);
+    if span.y <= span.x || d <= span.x { return vec4(0.); }
+    let part = sqrt(min((d - span.x) / (span.y - span.x), 1.));
+    return cloud_seen(eye, to / d) * over * mix(part, 1., gone);
+}
+
 @fragment fn cover_air_fs(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
     let p = vec2<i32>(at.xy);
     let last = vec2<i32>(textureDimensions(depth_map)) - 1;
@@ -224,10 +238,26 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
         sum += textureLoad(air_half, q, 0) * w;
         weight += w;
     }
-    let ray = air_ray(from_eye(at.xy / vec2<f32>(textureDimensions(depth_map)), depth), p);
+    let to = from_eye(at.xy / vec2<f32>(textureDimensions(depth_map)), depth);
+    let ray = air_ray(to, p);
     let clear = air_clear(ray, g.eye_time.y);
     let air = sum / weight;
     // 云洞漏下的光柱落在山谷前面时发白，比背后的天暖；衬着云时仍是云的颜色。
     let shaft = through_grey(day.main_light.rgb) * mix(VALLEY_SHAFT, vec3(1.), ray.open);
-    return vec4(air.rgb * (1. - clear) + shaft * air.a, clear);
+    let mist = air.rgb * (1. - clear) + shaft * air.a;
+    // 天空像素上的云已经画好了。
+    if depth >= 1. { return vec4(mist, clear); }
+    // 加载范围之外的远景不经过打光通道，没有融进过天空，升高后在这里补上；几何贴图在那里是空的。
+    var gone = 0.;
+    if all(textureLoad(albedo_map, p, 0) == vec4(0.)) {
+        let d = length(to);
+        // 画得到的范围以外只剩零星几个方向上的海面，不管多高都融掉，不然天边会立着几根竖条。
+        gone = max(smoothstep(mix(g.range.x, g.range.y, 0.4), g.range.y, d) * aloft(g.eye_time.y), smoothstep(0.85, 1., d / g.range.y));
+    }
+    let cloud = cloud_between(to, gone);
+    let behind = mist + sky_behind(normalize(to)) * (clear * gone);
+    // 近处的云挡在贴地的雾前面；融进天空的远景要和旁边的天空一样，是雾挡在云前面。
+    let front = behind * (1. - cloud.a) + cloud.rgb;
+    let back = mist + (sky_behind(normalize(to)) * gone * (1. - cloud.a) + cloud.rgb) * clear;
+    return vec4(mix(front, back, gone), clear * (1. - gone) * (1. - cloud.a));
 }

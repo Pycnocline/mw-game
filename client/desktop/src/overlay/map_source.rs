@@ -1,9 +1,11 @@
 //! 小地图跟着世界更新：按世界事件和玩家移动标记可能变了的列，只重读这些列。
 
-use mw_map::{MapCache, Sweep};
+use super::map_aerial::Aerial;
+use mw_map::{Column, MapCache, MapSource, Sweep};
 use mw_map_world::{mark_event, mark_height, BlockSource, WorldColumns};
 use mw_play::VoxelGame;
 use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos};
+use std::cell::RefCell;
 
 /// 玩家周围多少列以内保持最新。
 const RADIUS: i32 = 80;
@@ -25,10 +27,27 @@ impl BlockSource for Blocks<'_> {
     }
 }
 
+/// 读列时顺手记下：人在的那层已经加载、往下却找不到地面的列。那是飞得太高，地面在加载范围之外。
+struct Seen<'a> {
+    src: &'a Blocks<'a>,
+    gaps: RefCell<Vec<(i32, i32)>>,
+}
+
+impl MapSource for Seen<'_> {
+    fn column(&self, x: i32, z: i32, near_y: i32) -> Option<Column> {
+        let found = WorldColumns(self.src).column(x, z, near_y);
+        if found.is_none() && self.src.block(BlockPos::new(x, near_y, z)).is_some() {
+            self.gaps.borrow_mut().push((x, z));
+        }
+        found
+    }
+}
+
 /// 地图刷新进度：待重读的列，以及读到了哪一帧的事件。
 pub(super) struct MapFeed {
     sweep: Sweep,
     seen: Option<u64>,
+    aerial: Aerial,
 }
 
 impl Default for MapFeed {
@@ -36,6 +55,7 @@ impl Default for MapFeed {
         Self {
             sweep: Sweep::new(RADIUS),
             seen: None,
+            aerial: Aerial::default(),
         }
     }
 }
@@ -58,7 +78,14 @@ impl MapFeed {
         } else {
             self.sweep.mark_all();
         }
-        cache.refresh(&mut self.sweep, &WorldColumns(&src), BUDGET)
+        let columns = Seen {
+            src: &src,
+            gaps: RefCell::default(),
+        };
+        let mut changed = cache.refresh(&mut self.sweep, &columns, BUDGET);
+        let gaps = columns.gaps.into_inner();
+        changed.extend(self.aerial.fill(game, cache, gaps));
+        changed
     }
 
     /// 还排着队的列数。
@@ -72,7 +99,6 @@ impl MapFeed {
 mod tests {
     use super::super::tests::rig;
     use super::*;
-    use mw_map::MapSource;
 
     /// 真实游戏里：站着不动后一列都不排，改一格只重读那一列，漏了帧就整体重读。
     #[test]

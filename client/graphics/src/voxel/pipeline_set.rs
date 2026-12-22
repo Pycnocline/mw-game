@@ -105,7 +105,7 @@ impl Layouts {
             ]),
             lamps,
             lighting: layout(&[Some(globals), Some(&geometry), None, Some(&shadow)]),
-            air: super::air::Layout::new(device, globals, &geometry),
+            air: super::air::Layout::new(device, globals, &geometry, &shadow),
             globals: globals.clone(),
             geometry,
             solid: layout(&[Some(globals), Some(&surfaced), Some(origins), Some(&shadow)]),

@@ -23,7 +23,8 @@ use mw_scene::voxel::{mood::Mood, rain::RainCover};
 use mw_stream::{LodRing, StreamConfig};
 use std::path::Path;
 use std::time::{Duration, Instant};
-use take::{camera, tagged, take};
+pub use take::tagged;
+use take::{camera, take};
 
 mod film;
 mod take;
@@ -108,13 +109,23 @@ pub fn run(path: &Path, world: &Path, compat: bool, tier: Tier) -> Result<(), St
     if !world.is_dir() {
         return Err(format!("没有存档目录 {}", world.display()));
     }
+    let world = World::Saved(world);
     shoot(path, world, &vista.view(), false, compat, tier)
 }
 
-/// 载入存档 `world`，按机位 `at` 拍一张到 `path`；`fly` 先把玩家送到机位，区块以那里为中心加载。
+/// 在哪个世界里拍。
+#[derive(Clone, Copy)]
+pub enum World<'a> {
+    /// 载入这个目录里的存档。
+    Saved(&'a Path),
+    /// 按种子新开一个，不存盘。
+    New(i64),
+}
+
+/// 在 `world` 里按机位 `at` 拍一张到 `path`；`fly` 先把玩家送到机位，区块以那里为中心加载。
 pub fn shoot(
     path: &Path,
-    world: &Path,
+    world: World<'_>,
     at: &VistaView,
     fly: bool,
     compat: bool,
@@ -135,7 +146,11 @@ pub fn shoot(
     };
     let (models, problems) = crate::voxel_pack::models();
     problems.iter().for_each(|p| eprintln!("{p}"));
-    let mut game = VoxelGame::open_with(&models, Some(world.to_path_buf()), 1, cfg)?;
+    let (dir, seed) = match world {
+        World::Saved(dir) => (Some(dir.to_path_buf()), 1),
+        World::New(seed) => (None, seed),
+    };
+    let mut game = VoxelGame::open_with(&models, dir, seed, cfg)?;
     game.set_bushy_leaves(crate::voxel_app::BUSHY_CHUNKS);
     game.set_ground_cover(crate::voxel_app::cover_from_env());
     // 只读：不让截图把推进过的时刻写回存档。
@@ -154,7 +169,8 @@ pub fn shoot(
     if super::mirror::build(&mut game, at)? {
         load(&mut game, &mut gpu, at)?;
     }
-    // 最高档的远景在后台线程算，等它到了再拍。
+    // 最高档的远景在后台线程算，等它到了再拍。它按线程记着，连拍几处时先丢掉上一处的。
+    crate::far_view::reset(&mut gpu);
     crate::far_view::ready(&mut gpu, &game);
     let eye = Vec3::from(at.eye);
     let mut weather = view::WeatherView::default();

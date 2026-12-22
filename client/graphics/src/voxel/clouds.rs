@@ -6,6 +6,7 @@ use super::VoxelRenderer;
 use std::sync::OnceLock;
 use wgpu::*;
 
+mod grains;
 mod noise;
 
 /// 云图的格式：已乘覆盖率的显示颜色和覆盖率。
@@ -20,10 +21,11 @@ const HIDDEN_SCALE: u32 = 12;
 /// 云影图的格式和边长。
 pub(super) const SHADE: TextureFormat = TextureFormat::R8Unorm;
 const SHADE_EDGE: u32 = 256;
-/// 第 3 组里云占的编号：噪声、噪声取样、云图、云图取样、云影、环境贴图。
-const BINDINGS: [u32; 6] = [2, 3, 4, 5, 7, 8];
+/// 第 3 组里云占的编号：噪声、噪声取样、云图、云图取样、云影、环境贴图、图案的位置。
+const BINDINGS: [u32; 7] = [2, 3, 4, 5, 7, 8, 9];
 
 pub(super) struct Clouds {
+    grains: grains::Grains,
     noise: TextureView,
     repeat: Sampler,
     clamp: Sampler,
@@ -38,7 +40,7 @@ pub(super) struct Clouds {
 }
 
 /// 第 3 组布局里云的部分。
-pub(super) fn layout_entries() -> [BindGroupLayoutEntry; 6] {
+pub(super) fn layout_entries() -> [BindGroupLayoutEntry; 7] {
     let entry = |i: usize, ty| BindGroupLayoutEntry {
         binding: BINDINGS[i],
         visibility: ShaderStages::FRAGMENT,
@@ -58,6 +60,14 @@ pub(super) fn layout_entries() -> [BindGroupLayoutEntry; 6] {
         entry(3, sampler),
         entry(4, texture(TextureViewDimension::D2)),
         entry(5, texture(TextureViewDimension::D2)),
+        entry(
+            6,
+            BindingType::Buffer {
+                ty: BufferBindingType::Uniform,
+                has_dynamic_offset: false,
+                min_binding_size: BufferSize::new(grains::Grains::BYTES),
+            },
+        ),
     ]
 }
 
@@ -129,6 +139,7 @@ impl Clouds {
             })
         };
         Self {
+            grains: grains::Grains::new(device),
             noise,
             repeat: sampler(AddressMode::Repeat),
             clamp: sampler(AddressMode::ClampToEdge),
@@ -138,6 +149,11 @@ impl Clouds {
             shade: top.then(|| sheet(device, [SHADE_EDGE; 2], SHADE)),
             mirror: top.then(|| Mirror::new(device)),
         }
+    }
+
+    /// 每帧调用：云飘到了哪里。`origin` 是渲染原点，单位 4096 格。
+    pub fn drift(&self, queue: &Queue, origin: [i32; 2], seconds: f32) {
+        self.grains.write(queue, origin, seconds);
     }
 
     pub fn sheet(&self) -> Option<&TextureView> {
@@ -157,7 +173,7 @@ impl Clouds {
     }
 
     /// 第 3 组里云的绑定。`drawing` 为真时给画云图的通道用。
-    pub fn entries(&self, drawing: bool) -> [BindGroupEntry<'_>; 6] {
+    pub fn entries(&self, drawing: bool) -> [BindGroupEntry<'_>; 7] {
         let sheet = match &self.sheet {
             Some((_, view)) if !drawing => view,
             _ => &self.blank,
@@ -171,13 +187,14 @@ impl Clouds {
             BindingResource::Sampler(&self.clamp),
             BindingResource::TextureView(shade.unwrap_or(&self.blank)),
             BindingResource::TextureView(mirror.unwrap_or(&self.blank)),
+            self.grains.binding(),
         ]
         .into_iter()
         .zip(BINDINGS)
         .map(|(resource, binding)| BindGroupEntry { binding, resource })
         .collect::<Vec<_>>()
         .try_into()
-        .expect("六项绑定")
+        .expect("七项绑定")
     }
 }
 

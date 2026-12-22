@@ -11,12 +11,13 @@
 //! `MW_CAMPUS=目录` 载入 `mw-showcase --vista campus-…` 生成的厂区存档，按自带机位各拍一张，见 `campus`。
 //! `MW_CLIMB=150,300,600` 让玩家飞到这么高往下看，见 `climb`。
 //! `MW_HAND=torch` 画出拿着东西的手，`MW_HAND_FILM=目录` 录手的短片，见 `hand`。
-//! `MW_VEHICLES=car,3` 搭一辆现成的载具开出去，从旁边跟拍三秒，见 `vehicles`。
+//! `MW_VEHICLES=car,3` 搭一辆现成的载具开出去，从旁边跟拍三秒，见 `vehicles`；`MW_FLY` 飞到几个高度各拍一张，见 `fly`。
 
 mod campus;
 mod circuit;
 mod climb;
 mod demos;
+mod fly;
 #[cfg(feature = "factory")]
 mod forge;
 mod hand;
@@ -40,7 +41,7 @@ use mw_stream::{LodRing, StreamConfig};
 use spots::spots;
 use std::{
     env,
-    path::{Path, PathBuf},
+    path::Path,
     time::{Duration, Instant},
 };
 
@@ -137,8 +138,9 @@ pub fn run(
     if let Some(scene) = env::var_os("MW_RIGS") {
         return rigs::run(path, Path::new(&scene), compat, tier);
     }
-    if let Some(scene) = env::var_os("MW_VEHICLES") {
-        return vehicles::run(path, &scene.to_string_lossy(), compat, tier);
+    let text = |name| env::var_os(name).map(|v| v.to_string_lossy().into_owned());
+    if let Some(scene) = text("MW_VEHICLES") {
+        return vehicles::run(path, &scene, compat, tier);
     }
     if let Some(scene) = env::var_os("MW_RING") {
         return ring::run(path, &scene.to_string_lossy(), compat, tier, time_of_day);
@@ -152,6 +154,9 @@ pub fn run(
     }
     if let Some(dir) = env::var_os("MW_VISTA") {
         return vista::run(path, Path::new(&dir), compat, tier);
+    }
+    if let Some(scene) = text("MW_FLY") {
+        return fly::run(path, &scene, compat, tier);
     }
     if let Some(dir) = env::var_os("MW_CAMPUS") {
         return campus::run(path, Path::new(&dir), compat, tier);
@@ -227,10 +232,7 @@ pub fn run(
                 }
             }
         }
-        let name = path
-            .file_stem()
-            .map_or_else(String::new, |s| s.to_string_lossy().into());
-        let file: PathBuf = path.with_file_name(format!("{name}-{i}.png"));
+        let file = vista::tagged(path, &format!("-{i}"));
         capture(&mut game, &mut gpu, time_of_day, &file)?;
         let stats = gpu.voxel_stats().unwrap_or_default();
         eprintln!(

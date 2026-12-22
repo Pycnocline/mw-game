@@ -3,7 +3,7 @@
 //! 每行一个机位：名称、眼睛坐标（y 从地面算起）、偏航、俯仰（度）、时刻（小时）。
 //! `MW_VIEW=17,8` 换水平与垂直视距（区块）。
 
-use super::vista::shoot;
+use super::vista::{shoot, World};
 use mw_graphics::voxel::pack::Tier;
 use mw_play::VistaView;
 use std::path::Path;
@@ -46,7 +46,7 @@ pub fn run(path: &Path, world: &Path, compat: bool, tier: Tier) -> Result<(), St
             chunks,
         };
         let file = path.with_file_name(format!("{stem}-{name}.png"));
-        shoot(&file, world, &at, true, compat, tier)?;
+        shoot(&file, World::Saved(world), &at, true, compat, tier)?;
         eprintln!("机位 {name} → {}", file.display());
     }
     Ok(())

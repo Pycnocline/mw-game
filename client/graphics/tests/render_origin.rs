@@ -63,7 +63,7 @@ impl Stage {
             .expect("着色器包");
         // 着色器包编不过会悄悄退回基础档，那样就没查到这一档。
         assert_eq!(used, pack.origin, "{tier:?}");
-        // 云按绝对位置生成，由云自己的测试查。
+        // 云按绝对位置生成，各处本来就不同，由最后一个测试单独查。
         r.voxels().expect("区块").0.effects = Effects::ALL.without(Effects::CLOUDS);
         r.time_of_day = 0.67;
         let file = format!("mw-origin-{}-{tier:?}-{name}.png", std::process::id());
@@ -83,6 +83,10 @@ impl Stage {
 
     /// 从这片地上空朝斜下方看一眼，返回像素。
     fn look(&mut self, corner: [i32; 3]) -> Vec<u8> {
+        self.look_along(corner, Vec3::new(0.3, -0.55, 0.8))
+    }
+
+    fn look_along(&mut self, corner: [i32; 3], forward: Vec3) -> Vec<u8> {
         let base = Vec3::from(corner.map(|c| c as f32 * 16.));
         let middle = ACROSS as f32 * 8.;
         let at = |x: f32, y: f32, z: f32| (base + Vec3::new(x, y, z)).to_array();
@@ -95,7 +99,7 @@ impl Stage {
         let frame = Frame {
             up: Vec3::Y,
             eye: base + Vec3::new(middle, 14.5, middle),
-            forward: Vec3::new(0.3, -0.55, 0.8).normalize(),
+            forward: forward.normalize(),
             seconds: 1.,
             landscape: &[],
             structures: &[],
@@ -161,4 +165,32 @@ fn uploaded_chunks_survive_the_origin_moving() {
         let share = off.count() as f32 / want.len() as f32;
         assert!(share < 0.01, "{tier:?}：{share} 的像素对不上");
     }
+}
+
+/// 站在同一处看天，云只由世界坐标决定，和原点停在哪无关。
+#[test]
+fn clouds_stay_put_when_the_origin_moves() {
+    let Some(mut stage) = Stage::new(Tier::Top, "sky") else {
+        return;
+    };
+    stage.r.voxels().expect("区块").0.effects = Effects::ALL;
+    let up = Vec3::new(0.3, 0.6, 0.8);
+    let home = [256, 4, 256];
+    // 一个区块都没有时不画最高档的天空。
+    stage.lay(home);
+    // 上一帧看得见天，这一帧才画云，所以每处多画几帧。
+    let mut settled = |at| {
+        (0..4)
+            .map(|_| stage.look_along(at, up))
+            .last()
+            .expect("画面")
+    };
+    let (want, elsewhere, got) = (settled(home), settled([1024, 4, 1024]), settled(home));
+    let off = |other: &[u8]| {
+        let far = want.iter().zip(other).filter(|(a, b)| a.abs_diff(**b) > 8);
+        far.count() as f32 / want.len() as f32
+    };
+    // 先确认画面里真有云：换个地方看，天不一样。
+    assert!(off(&elsewhere) > 0.1, "画面里没有云：{}", off(&elsewhere));
+    assert!(off(&got) < 0.01, "{} 的像素对不上", off(&got));
 }

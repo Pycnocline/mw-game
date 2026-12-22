@@ -24,6 +24,11 @@ fn sky_toward(dir: vec3<f32>) -> vec3<f32> {
     return mix(open, grey, 0.96 * day.cloud.w);
 }
 
+// 主画面的背景天空。飞到高处往下看，脚下隔着厚厚一层空气，越往下越蓝，不再是一整片地平线的灰白。
+fn sky_behind(dir: vec3<f32>) -> vec3<f32> {
+    return sky_toward(vec3(dir.x, max(dir.y, -0.7 * dir.y * aloft(g.eye_time.y)), dir.z));
+}
+
 // 圆盘的边缘按像素大小抹匀。
 fn disc(dir: vec3<f32>, body: vec4<f32>) -> f32 {
     // 夹角很小时 dot 的精度不够，用叉积。
@@ -86,15 +91,16 @@ fn into_sky(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
     // 融进同一个像素上带云的天空，云不会被地形的轮廓切出台阶。云图是主画面的，
     // 画水中倒影时方向对不上，改取环境贴图。
     if lens.planes.z != 0. { return mix(c, sky_mirror(normalize(vec3(dir.x, max(dir.y, 0.03), dir.z)), 0.), amount); }
-    // 先融进没有云的天色，快消失时才换成带云的，不然背后的云会从半透明的山里透出来。
-    let bare = sky_toward(dir);
-    return mix(c, mix(bare, cloud_over(on_screen(to).xy, bare), smoothstep(0.65, 1., amount)), amount);
+    // 先融进没有云的天色，快消失时才换成带云的，不然背后的云会从半透明的山里透出来。镜头在云里
+    // 或云上时，地面前面的云最后统一盖上，见 air.wgsl 的 cloud_between，这里不能再算一遍。
+    let bare = sky_behind(dir);
+    return mix(c, mix(bare, cloud_over(on_screen(to).xy, bare), smoothstep(0.65, 1., amount) * (1. - aloft(g.eye_time.y))), amount);
 }
 
 @fragment fn heavens_fs(s: Sky) -> @location(0) vec4<f32> {
     let far = g.inv_eye_proj * vec4(s.ndc, 1., 1.);
     let dir = normalize(far.xyz / far.w);
-    var c = sky_toward(dir);
+    var c = sky_behind(dir);
     let shown = smoothstep(-0.004, 0.004, dir.y) * (1. - smoothstep(0.1, 0.6, day.cloud.w));
     let moon = disc(dir, day.moon);
     // 星星在月亮后面，也被地平线的霭挡住。

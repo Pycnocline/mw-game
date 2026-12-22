@@ -140,8 +140,10 @@ fn trace(at: vec2<f32>, size: vec2<f32>, fill: bool) -> Ground {
         } else {
             // 进格子时已经低于顶面就是撞在侧面上，否则落在顶面。
             var normal = vec3<f32>(0.0, 1.0, 0.0);
-            if (y <= top && side == 0) { normal = vec3<f32>(-sign(d.x), 0.0, 0.0); }
-            if (y <= top && side == 1) { normal = vec3<f32>(0.0, 0.0, -sign(d.y)); }
+            // 跨格时多走的一小步会略低于顶面，那不算撞在侧面上，不然平坦的海面上会出一道道亮线。
+            let low = y <= top - 0.1;
+            if (low && side == 0) { normal = vec3<f32>(-sign(d.x), 0.0, 0.0); }
+            if (low && side == 1) { normal = vec3<f32>(0.0, 0.0, -sign(d.y)); }
             if (y > top) { t = max(t, (top - u.eye.y) / dir.y); }
             let first = min(vec2<i32>(cell * width + 0.5 * width), vec2<i32>(i32(SIZE) - 1));
             return Ground(true, first, normal, t * flat_len, t, u.eye.xyz + dir * t);

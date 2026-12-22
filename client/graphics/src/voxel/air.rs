@@ -10,7 +10,7 @@ use wgpu::*;
 /// 雾有多亮。
 const HALF: TextureFormat = TextureFormat::Rgba16Float;
 
-/// 放大那一步的绑定布局：第 2 组是半分辨率的雾，其余沿用打光通道的。
+/// 放大那一步的绑定布局：第 2 组是半分辨率的雾，第 3 组里有云图，其余沿用打光通道的。
 #[derive(Clone)]
 pub(super) struct Layout {
     half: BindGroupLayout,
@@ -29,7 +29,12 @@ pub(super) struct Half {
 }
 
 impl Layout {
-    pub fn new(device: &Device, globals: &BindGroupLayout, geometry: &BindGroupLayout) -> Self {
+    pub fn new(
+        device: &Device,
+        globals: &BindGroupLayout,
+        geometry: &BindGroupLayout,
+        shadow: &BindGroupLayout,
+    ) -> Self {
         let half = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
             label: Some("half air"),
             entries: &[BindGroupLayoutEntry {
@@ -45,7 +50,7 @@ impl Layout {
         });
         let cover = device.create_pipeline_layout(&PipelineLayoutDescriptor {
             label: Some("cover air"),
-            bind_group_layouts: &[Some(globals), Some(geometry), Some(&half)],
+            bind_group_layouts: &[Some(globals), Some(geometry), Some(&half), Some(shadow)],
             immediate_size: 0,
         });
         Self { half, cover }
@@ -198,6 +203,7 @@ impl VoxelRenderer {
         pass.set_bind_group(0, &self.groups[0], &[]);
         pass.set_bind_group(1, &geometry.group, &[]);
         pass.set_bind_group(2, &geometry.air.group, &[]);
+        pass.set_bind_group(3, &shadow.group, &[]);
         pass.draw(0..3, 0..1);
     }
 }

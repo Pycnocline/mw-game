@@ -93,6 +93,9 @@ impl VoxelRenderer {
         };
         self.globals_now = globals;
         queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&globals));
+        if let Some(shadow) = &self.shadow {
+            shadow.clouds.drift(queue, self.origin.units(), seconds);
+        }
         queue.write_buffer(&self.lens, 0, bytemuck::bytes_of(&view.rays));
         let mut times = [Duration::ZERO; 4];
         let mut mark = Instant::now();

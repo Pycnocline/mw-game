@@ -38,6 +38,12 @@ impl FarTerrain {
         (y, self.name(id))
     }
 
+    /// 这一列的地面高度，水下是水底。
+    pub fn bed(&self, x: i64, z: i64) -> i64 {
+        let ctx = self.gen.ctx();
+        ctx.height.surface(ctx.seed, x, z)
+    }
+
     /// 以 `(x, z)` 为西北角、边长 `size` 的一小块上的树冠：`(顶面 y, 树叶名)`。
     /// 是按掷点估的，用来画远处树林的廓形，不保证和走近后逐棵一致。
     pub fn canopy(&self, x: i64, z: i64, size: i64) -> Option<(i64, &str)> {
