@@ -59,6 +59,8 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::LookPanel),
             Cell::Field(Field::AdvancedTips),
             Cell::Field(Field::Language),
+            Cell::Field(Field::UiStyle),
+            Cell::Field(Field::UiBrightness),
         ],
     ),
     (

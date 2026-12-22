@@ -35,7 +35,7 @@ impl LookupDock {
             arrow(out, b, right, INK);
         }
         let page = format!("{}/{pages}", self.page.min(pages - 1) + 1);
-        out.text(
+        out.plain_text(
             rect.x + rect.w / 2.0,
             rect.y + 6.0,
             page,
@@ -67,7 +67,7 @@ impl LookupDock {
         } else {
             (self.query.clone(), TEXT)
         };
-        out.text(
+        out.plain_text(
             search.x + 6.0,
             search.y + 6.0,
             text,

@@ -8,6 +8,8 @@ use crate::slots::{Region, SlotPanel, Target};
 use crate::widgets;
 
 const GHOST: Color = Color(0, 0, 0, 70);
+/// 深色格子上用浅色剪影。
+const GHOST_DARK: Color = Color(255, 255, 255, 50);
 
 /// 黑底框里一个戴安全帽的工人。按 38×72 的小格画，每格两个界面单位。
 pub(super) fn draw(out: &mut DrawList, frame: Rect) {
@@ -74,7 +76,12 @@ pub(super) fn draw_marks(
             continue;
         }
         let mut mark = |x: f32, y: f32, w: f32, h: f32| {
-            out.fill(Rect::new(r.x + x, r.y + y, w, h), GHOST);
+            let ghost = if out.look == crate::skin::Look::Dark {
+                GHOST_DARK
+            } else {
+                GHOST
+            };
+            out.fill(Rect::new(r.x + x, r.y + y, w, h), ghost);
         };
         match t.region {
             // 背带：斜挎的一条带子和带扣。

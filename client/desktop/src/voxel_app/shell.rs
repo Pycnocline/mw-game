@@ -33,6 +33,8 @@ impl Shell {
             .with_inner_size(LogicalSize::new(size[0], size[1]))
             .with_min_inner_size(LogicalSize::new(960., 600.));
         let window = Arc::new(events.create_window(attrs).map_err(|e| e.to_string())?);
+        let dark = window.theme() == Some(winit::window::Theme::Dark);
+        crate::storage::SYSTEM_DARK.store(dark, std::sync::atomic::Ordering::Relaxed);
         let gpu = Renderer::window(window.clone(), window.inner_size().into(), compat)?;
         crate::probe::attach_gpu(&gpu);
         let ctx = egui::Context::default();

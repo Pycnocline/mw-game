@@ -107,10 +107,12 @@ fn audio_tab_lists_devices_switches_and_displays_failure_notice() {
     ui.set_audio_notice(Some(err.clone()));
     let mut list = DrawList::default();
     ui.draw(&data, &player, None, &mut list);
+    // 菜单有自己的外观，警示色随外观换。
+    let warn = ui.settings.look().palette().map_or(WARN, |p| p.warn);
     let has_warn_notice = list
         .cmds
         .iter()
-        .any(|c| matches!(c, DrawCmd::Text { text, color, .. } if text == &err && *color == WARN));
+        .any(|c| matches!(c, DrawCmd::Text { text, color, .. } if text == &err && *color == warn));
     assert!(has_warn_notice, "应以警示色渲染切换失败提示");
 
     // 切回默认输出设备后应清除旧提示并产出 SettingsChanged。

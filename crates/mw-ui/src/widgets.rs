@@ -7,7 +7,7 @@ use crate::pixel::{raised, sunken, RAISED, SUNKEN};
 use crate::theme::*;
 
 pub fn panel(out: &mut DrawList, rect: Rect, title: &str) {
-    if out.light {
+    if out.look.palette().is_some() {
         raised(out, rect, RAISED);
     } else {
         out.fill(rect, PANEL);
@@ -36,8 +36,15 @@ pub fn count_label(out: &mut DrawList, rect: Rect, count: u32) {
 
 /// 右对齐的格子数量：白字带阴影，深浅两种底上都看得清。
 pub(crate) fn count_text(out: &mut DrawList, at: (f32, f32), label: &str, size: f32) {
+    if out.look == crate::skin::Look::Light {
+        out.text(at.0, at.1, label, size, TEXT, Align::Right);
+        return;
+    }
+    // 四周描深色边，浅灰格子上也看得清。
     let shade = Color::rgb(0x23252b);
-    out.plain_text(at.0 + 1.0, at.1 + 1.0, label, size, shade, Align::Right);
+    for (dx, dy) in [(1.0, 1.0), (-1.0, 0.0), (0.0, -1.0), (1.0, 0.0), (0.0, 1.0)] {
+        out.plain_text(at.0 + dx, at.1 + dy, label, size, shade, Align::Right);
+    }
     out.plain_text(at.0, at.1, label, size, TEXT, Align::Right);
 }
 
@@ -75,7 +82,7 @@ pub fn slot(
     hover: bool,
     mark: bool,
 ) {
-    if out.light {
+    if out.look.palette().is_some() {
         let mut style = SUNKEN;
         if hover {
             style.fill = crate::skin::SLOT_LIT;
@@ -100,8 +107,13 @@ pub fn slot(
 }
 
 pub fn button(out: &mut DrawList, rect: Rect, label: &str, hover: bool, enabled: bool) {
-    if out.light {
-        raised(out, rect, RAISED);
+    if let Some(p) = out.look.palette() {
+        if out.look.flat() {
+            out.fill(rect, p.button);
+            out.frame(rect, p.border, 1.0);
+        } else {
+            raised(out, rect, RAISED);
+        }
         if hover && enabled {
             out.frame(rect.inset(2.0), Color::rgb(0x5a6bc0), 2.0);
         }
@@ -165,7 +177,7 @@ pub fn tooltip_lines(out: &mut DrawList, lines: &[&str], x: f32, y: f32, screen:
         y + 14.0
     };
     let r = Rect::new(tx, ty, w, h);
-    let light = std::mem::replace(&mut out.light, false);
+    let look = std::mem::take(&mut out.look);
     out.fill(r, Color(24, 8, 32, 240));
     out.frame(r.inset(1.0), Color::rgb(0x4a1d8f), 2.0);
     for (i, line) in lines.iter().enumerate() {
@@ -179,7 +191,7 @@ pub fn tooltip_lines(out: &mut DrawList, lines: &[&str], x: f32, y: f32, screen:
             Align::Left,
         );
     }
-    out.light = light;
+    out.look = look;
 }
 
 /// 把 `cols × rows` 个格子排成网格，返回行优先的格子矩形。

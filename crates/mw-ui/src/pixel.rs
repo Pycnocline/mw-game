@@ -36,6 +36,9 @@ pub const SUNKEN: Bevel = Bevel {
 
 /// 贴着 `r` 内侧画一圈斜面：上、左一色，下、右另一色。
 pub fn bevel(out: &mut DrawList, r: Rect, top_left: Color, bottom_right: Color) {
+    if out.look.flat() {
+        return;
+    }
     out.fill(Rect::new(r.x, r.y, r.w, ART), top_left);
     out.fill(Rect::new(r.x, r.y + ART, ART, r.h - ART), top_left);
     out.fill(
@@ -51,6 +54,9 @@ pub fn bevel(out: &mut DrawList, r: Rect, top_left: Color, bottom_right: Color) 
 /// 浮起的面板：底色、斜面、外描边。
 pub fn raised(out: &mut DrawList, r: Rect, style: Bevel) {
     out.fill(r, style.fill);
+    if flat_edge(out, r) {
+        return;
+    }
     out.frame(r, style.outline, ART);
     bevel(out, r.inset(ART), style.light, style.shade);
 }
@@ -58,7 +64,18 @@ pub fn raised(out: &mut DrawList, r: Rect, style: Bevel) {
 /// 凹下去的格子。
 pub fn sunken(out: &mut DrawList, r: Rect, style: Bevel) {
     out.fill(r, style.fill);
-    bevel(out, r, style.light, style.shade);
+    if !flat_edge(out, r) {
+        bevel(out, r, style.light, style.shade);
+    }
+}
+
+/// 扁平外观下只描一条细边；返回是否画过。
+fn flat_edge(out: &mut DrawList, r: Rect) -> bool {
+    let Some(p) = out.look.palette().filter(|_| out.look.flat()) else {
+        return false;
+    };
+    out.frame(r, p.border, 1.0);
+    true
 }
 
 /// 朝左或朝右的三角箭头，画在 `r` 中间。

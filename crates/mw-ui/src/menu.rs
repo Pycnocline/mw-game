@@ -229,6 +229,7 @@ impl Menu {
     }
 
     pub fn draw(&self, out: &mut DrawList) {
+        out.look = self.settings.look();
         out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
         let (px, py) = self.pointer;
         match self.page {
@@ -247,7 +248,8 @@ impl Menu {
                     }
                 }
                 let c = self.column(MAIN_ITEMS.len());
-                out.text(
+                // 压在深色遮罩上，不随外观换色。
+                out.plain_text(
                     c.x + c.w / 2.0,
                     (c.bottom() + 8.0).min(self.size.1 - TEXT_SIZE - 4.0),
                     crate::keybinds::function_hint(&self.settings.keys),

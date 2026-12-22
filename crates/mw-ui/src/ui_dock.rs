@@ -13,25 +13,6 @@ impl Ui {
         self.placement().map(|p| p.rect)
     }
 
-    /// 打开的是容器类窗口或配方页：用浅灰外观。
-    fn in_container(&self) -> bool {
-        matches!(
-            self.screen,
-            Screen::Inventory(_)
-                | Screen::Creative(_)
-                | Screen::Machine(_)
-                | Screen::Vault(_)
-                | Screen::Drive(_)
-                | Screen::Pattern(_)
-                | Screen::Providers(_)
-                | Screen::Order(_)
-                | Screen::Tank(_)
-                | Screen::Disposal(_)
-                | Screen::Site(_)
-                | Screen::Recipes(_)
-        )
-    }
-
     pub(crate) fn placement(&self) -> Option<Placement> {
         let panel = match &self.screen {
             Screen::Inventory(s) => s.panel_rect(),
@@ -58,7 +39,10 @@ impl Ui {
         out: &mut DrawList,
     ) {
         let mut list = DrawList {
-            light: self.in_container(),
+            look: match self.screen {
+                Screen::Hud => Default::default(),
+                _ => self.settings.look(),
+            },
             ..DrawList::default()
         };
         self.screen_draw(data, player, machine, &mut list);

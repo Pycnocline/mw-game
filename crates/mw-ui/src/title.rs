@@ -221,6 +221,7 @@ impl Title {
     }
 
     pub fn draw(&self, out: &mut DrawList) {
+        out.look = self.settings().look();
         if self.in_create {
             self.create.draw(out);
             return;
@@ -249,8 +250,9 @@ impl Title {
         self.crash.draw_banner(out);
         let mid = self.size.0 / 2.0;
         let top = (self.size.1 * 0.32).floor();
-        out.text(mid, top - 92.0, "mw-game", 44.0, ACCENT, Align::Center);
-        out.text(
+        // 标题压在深色遮罩上，不随外观换色。
+        out.plain_text(mid, top - 92.0, "mw-game", 44.0, ACCENT, Align::Center);
+        out.plain_text(
             mid,
             top - 34.0,
             crate::i18n::tr("ui.title.subtitle"),

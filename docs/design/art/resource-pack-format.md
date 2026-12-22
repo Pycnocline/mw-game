@@ -31,6 +31,7 @@
 | `format_version` | 整数，当前为 1。加载器遇到更高版本应拒绝并提示 |
 | `id` / `name` / `version` | 包标识、显示名、版本 |
 | `tile_size` | 16、32、64 或 128。同一包内全部方块和物品贴图宽度都等于它 |
+| `ui_theme` | 可选。`classic`（缺省）或 `modern`，声明本包配套的界面风格。界面颜色和边框只在界面模块里定义，明暗是玩家设置，不写进包 |
 | `authors` / `license` / `description` | 署名与许可 |
 
 ## blocks.json

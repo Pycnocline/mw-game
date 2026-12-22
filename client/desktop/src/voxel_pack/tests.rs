@@ -29,3 +29,12 @@ fn tile_layers_keep_headroom() {
         "贴图槽位 {slots} 个，超过 {SLOT_LIMIT} 的 {MAX_USE_PERCENT}%"
     );
 }
+
+#[test]
+fn only_an_explicit_modern_theme_is_modern() {
+    use super::declares_modern;
+    assert!(declares_modern(r#"{"ui_theme":"modern"}"#));
+    assert!(!declares_modern(r#"{"ui_theme":"classic"}"#));
+    assert!(!declares_modern(r#"{"id":"default"}"#));
+    assert!(!declares_modern("broken"));
+}

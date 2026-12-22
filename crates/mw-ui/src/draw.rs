@@ -89,26 +89,18 @@ pub enum DrawCmd {
 #[derive(Clone, Debug, Default)]
 pub struct DrawList {
     pub cmds: Vec<DrawCmd>,
-    /// 按容器窗口的浅色外观画，见 [`crate::skin`]。
-    pub(crate) light: bool,
+    /// 当前外观，见 [`crate::skin`]。
+    pub(crate) look: crate::skin::Look,
 }
 
 impl DrawList {
     pub fn fill(&mut self, rect: Rect, color: Color) {
-        let color = if self.light {
-            crate::skin::fill(color)
-        } else {
-            color
-        };
+        let color = self.look.fill(color);
         self.cmds.push(DrawCmd::Fill { rect, color });
     }
 
     pub fn frame(&mut self, rect: Rect, color: Color, width: f32) {
-        let color = if self.light {
-            crate::skin::frame(color)
-        } else {
-            color
-        };
+        let color = self.look.frame(color);
         self.cmds.push(DrawCmd::Frame { rect, color, width });
     }
 
@@ -121,11 +113,7 @@ impl DrawList {
         color: Color,
         align: Align,
     ) {
-        let color = if self.light {
-            crate::skin::text(color)
-        } else {
-            color
-        };
+        let color = self.look.text(color);
         self.plain_text(x, y, text, size, color, align);
     }
 

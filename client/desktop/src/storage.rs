@@ -11,6 +11,7 @@ pub use worlds::{
 };
 
 use roots::{data_root, is_world};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::{
     env, fs, io,
     path::{Path, PathBuf},
@@ -76,7 +77,16 @@ pub fn new_world_dir() -> Option<PathBuf> {
 pub fn load_settings() -> (mw_ui::Settings, Option<String>) {
     let (mut settings, problem) = read_settings();
     crate::extensions::build().install(settings.keys.keymap_mut());
+    fill_appearance(&mut settings.appearance);
     (settings, problem)
+}
+
+/// 系统是否深色模式，建窗口时记下；界面明暗选“跟随系统”时用。
+pub static SYSTEM_DARK: AtomicBool = AtomicBool::new(false);
+
+fn fill_appearance(a: &mut mw_ui::settings::Appearance) {
+    a.pack_modern = crate::voxel_pack::modern_ui();
+    a.system_dark = SYSTEM_DARK.load(Ordering::Relaxed);
 }
 
 fn read_settings() -> (mw_ui::Settings, Option<String>) {

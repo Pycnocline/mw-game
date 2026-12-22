@@ -60,13 +60,11 @@ pub fn paint(
                     Align::Center => Align2::CENTER_TOP,
                     Align::Right => Align2::RIGHT_TOP,
                 };
-                painter.text(
-                    at,
-                    anchor,
-                    text,
-                    FontId::proportional(size * scale),
-                    color(*c),
-                );
+                // 界面按字号给行高排版；字体实际行高更大，居中到字号框里才不偏下。
+                let font = FontId::proportional(size * scale);
+                let row = painter.fonts_mut(|f| f.row_height(&font));
+                let at = at - vec2(0.0, (row - size * scale) / 2.0);
+                painter.text(at, anchor, text, font, color(*c));
             }
             DrawCmd::Item {
                 rect,
