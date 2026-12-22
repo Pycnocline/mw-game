@@ -9,6 +9,7 @@
 mod cabinets;
 mod cards;
 mod disks;
+mod gear;
 mod net;
 mod op;
 mod order;
@@ -22,6 +23,7 @@ pub use cards::{
     PatternError, CARD_ENTRY,
 };
 pub use disks::{disk_stack, stack_disk, RackUse, DISK_ENTRY};
+pub use gear::{BagMove, Carried, DraftNames, GearEnv, GearOp};
 pub use mw_mod_vault::disk_for;
 pub use mw_rack::{Slot, Tier, Totals};
 pub use mw_rack_site::CabinetView;

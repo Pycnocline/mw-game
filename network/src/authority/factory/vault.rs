@@ -7,14 +7,19 @@ use crate::authority::handoff_hook::Part;
 use crate::authority::state::{qualify, split_qualified, AuthorityState};
 use anyhow::{anyhow, Result};
 use mw_items::ItemRegistry;
+use mw_items::RecipeRegistry;
 use mw_runtime::PackPlan;
 use mw_save::{DirStore, StateStore};
-use mw_vault_host::{TerminalView, VaultNet, VaultOp};
+use mw_vault_host::{BagMove, GearEnv, GearOp, TerminalView, VaultNet, VaultOp};
+use mw_world::{BlockId, BlockRegistry};
 use mw_world::{BlockPos, Registry, WorldEvent};
 
 pub(super) struct ServerVault {
     net: VaultNet,
     items: ItemRegistry,
+    recipes: RecipeRegistry,
+    /// 装配台与供料口的方块编号。
+    providers: [Option<BlockId>; 2],
     /// 写操作计数，随存档写出；崩溃重放按它判断日志记录是否已含。
     rev: u64,
 }
@@ -35,8 +40,8 @@ impl FactoryHost {
             return;
         }
         // 与工厂同一张装配表另建一份，编号一致。
-        let items = match crate::authority::pack_wire::build(plan) {
-            Ok((items, _)) => items,
+        let (items, recipes) = match crate::authority::pack_wire::build(plan) {
+            Ok(built) => built,
             Err(e) => {
                 eprintln!("mw-network: 库网未装配：{e}");
                 return;
@@ -59,7 +64,15 @@ impl FactoryHost {
             }
         };
         if failed.is_empty() {
-            self.vault = Some(ServerVault { net, items, rev });
+            let providers =
+                ["base:vault_assembler", "base:vault_port_feed"].map(|n| registry.lookup(n));
+            self.vault = Some(ServerVault {
+                net,
+                items,
+                recipes,
+                providers,
+                rev,
+            });
         } else {
             eprintln!(
                 "mw-network: 库网未装配，存档域读不出：{}",
@@ -84,17 +97,36 @@ impl FactoryHost {
         self.vault.as_ref().map_or(0, |v| v.rev)
     }
 
-    /// `pos` 处是在线终端，可以接写操作。
-    pub(in crate::authority) fn vault_ready(&self, pos: [i32; 3]) -> bool {
+    /// `pos` 能接这个写操作：盘架操作要是盘架，其余要是在线终端。
+    pub(in crate::authority) fn vault_ready(&mut self, pos: [i32; 3], op: &VaultOp) -> bool {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
-        self.vault
-            .as_ref()
-            .is_some_and(|v| v.net.is_terminal(at) && v.net.site().online(at))
+        self.vault.as_mut().is_some_and(|v| match op {
+            VaultOp::Gear(gear) => v.net.gear_target(at, gear),
+            _ => v.net.is_terminal(at) && v.net.site().online(at),
+        })
+    }
+
+    /// 盘和卡操作里背包的变化；做不成时为 `None`。
+    pub(in crate::authority) fn vault_gear_bag(
+        &mut self,
+        pos: [i32; 3],
+        op: &GearOp,
+    ) -> Option<BagMove> {
+        let v = self.vault.as_mut()?;
+        let env = GearEnv {
+            items: &v.items,
+            recipes: &v.recipes,
+            world: &self.mirror,
+            assembler: v.providers[0],
+            feed_port: v.providers[1],
+        };
+        v.net
+            .gear_bag(BlockPos::new(pos[0], pos[1], pos[2]), op, &env)
     }
 
     /// 执行一个写操作。成功时修订加一，失败时状态不变。
     pub(in crate::authority) fn vault_apply(&mut self, pos: [i32; 3], op: &VaultOp) -> bool {
-        if !self.vault_ready(pos) {
+        if !self.vault_ready(pos, op) {
             return false;
         }
         let Some(v) = self.vault.as_mut() else {

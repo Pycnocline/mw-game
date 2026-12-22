@@ -71,6 +71,13 @@ impl Players {
         self.state.rev(player.0)
     }
 
+    /// 当前背包第 `slot` 格里的物品内容。
+    pub(super) fn held_in(&self, player: PlayerId, slot: u16) -> Option<mw_vault_host::Carried> {
+        let core = self.state.core(player.0)?;
+        let stack = core.active().inv.get(usize::from(slot))?;
+        Some(mw_vault_host::Carried::of(self.registry(), stack))
+    }
+
     /// 玩家入场：用已存分片或新建的状态。已在场则不变。
     pub(super) fn admit(
         &mut self,

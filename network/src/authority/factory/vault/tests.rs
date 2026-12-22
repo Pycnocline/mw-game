@@ -8,6 +8,7 @@ use crate::authority::players::Players;
 use mw_runtime::{ModuleSet, WorldConfig};
 use mw_session::{Admit, Digest, OpId, Phase, PlayerId};
 use mw_vault_host::{disk_stack, written_card, PatternDraft, RackUse};
+use mw_vault_host::{Carried, DraftNames, GearOp};
 use mw_world::NameTable;
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, World};
 use std::sync::Arc;
@@ -156,6 +157,15 @@ fn server() -> (tempfile::TempDir, AuthorityState) {
 }
 
 fn send(st: &mut AuthorityState, n: u64, op: VaultOp) -> anyhow::Result<CommandReceipt> {
+    send_at(st, n, TERM, op)
+}
+
+fn send_at(
+    st: &mut AuthorityState,
+    n: u64,
+    pos: [i32; 3],
+    op: VaultOp,
+) -> anyhow::Result<CommandReceipt> {
     if matches!(st.sessions.phase(ME), Phase::Suspended { .. }) {
         st.sessions.resume(ME, 1, 0, 0, 0).unwrap();
     } else {
@@ -166,7 +176,7 @@ fn send(st: &mut AuthorityState, n: u64, op: VaultOp) -> anyhow::Result<CommandR
         st.sessions.submit(ME, OpId(n), Digest(n)),
         Ok(Admit::New)
     ));
-    let cmd = AuthorityCommand::Vault { pos: TERM, op };
+    let cmd = AuthorityCommand::Vault { pos, op };
     let bytes = cmd.encode().unwrap();
     assert_eq!(AuthorityCommand::decode(&bytes).unwrap(), cmd);
     run_vault_cmd(st, &[0; 32], (ME, OpId(n), Digest(n)), &cmd, 0)
@@ -252,3 +262,5 @@ fn taking_and_storing_over_the_wire_moves_goods_between_bag_and_network() {
     assert_eq!((planks(&mut st), bag(&st, "plank")), (5, 3));
     assert_eq!(st.factory.as_ref().unwrap().vault_rev(), 2);
 }
+
+mod gear;

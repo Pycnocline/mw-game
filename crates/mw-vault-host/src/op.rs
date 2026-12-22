@@ -3,7 +3,7 @@
 //! 下单与撤单只动库网；存入与取出的背包一侧由调用方处理，这里只改库存，
 //! 并且要么按给定数量整笔完成，要么什么都不改。
 
-use crate::VaultNet;
+use crate::{GearOp, VaultNet};
 use mw_factory_host::FactoryState;
 use mw_items::ItemRegistry;
 use mw_save::{Reader, Writer};
@@ -47,6 +47,8 @@ pub enum VaultOp {
         /// 件数，1 到 [`MAX_MOVE_QTY`]。
         qty: u32,
     },
+    /// 盘和工艺卡的操作。
+    Gear(GearOp),
 }
 
 fn read_name(r: &mut Reader<'_>) -> Result<String, String> {
@@ -84,6 +86,10 @@ impl VaultOp {
                     .bytes(item.as_bytes())
                     .u32(*qty);
             }
+            Self::Gear(gear) => {
+                w.u32(4);
+                gear.write(&mut w);
+            }
         }
         w.finish()
     }
@@ -110,6 +116,7 @@ impl VaultOp {
                 item: read_name(&mut r)?,
                 qty: read_qty(&mut r)?,
             },
+            4 => Self::Gear(GearOp::read(&mut r)?),
             _ => return Err("未知库网操作".into()),
         };
         if !r.is_empty() {
@@ -128,10 +135,14 @@ impl VaultNet {
         items: &ItemRegistry,
         factory: Option<&FactoryState>,
     ) -> bool {
+        if let VaultOp::Gear(gear) = op {
+            return self.gear_apply(term, gear, items);
+        }
         if !self.site().online(term) {
             return false;
         }
         match op {
+            VaultOp::Gear(_) => false,
             VaultOp::OrderStart { item, qty } => items
                 .id(item)
                 .is_some_and(|id| self.start_order(term, id.0, *qty, items, factory)),
