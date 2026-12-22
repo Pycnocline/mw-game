@@ -64,7 +64,15 @@ impl Catalog {
     pub fn drop_recipe(&mut self, id: &str) -> bool {
         let before = self.recipes.len();
         self.recipes.retain(|r| r.id != id);
+        // 去掉的标识可以再用：换料的配方沿用原来的标识。
+        self.recipe_ids.remove(id);
         self.recipes.len() != before
+    }
+
+    /// 物品 `key` 是否已经声明过。
+    #[must_use]
+    pub fn has_item(&self, key: &str) -> bool {
+        self.item_keys.contains(key)
     }
 
     /// 登记别名：`alias` 之后在注册表里解析为 `target` 的编号，不占新编号。

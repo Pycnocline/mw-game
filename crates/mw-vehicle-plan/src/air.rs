@@ -2,7 +2,7 @@
 use super::kit::*;
 use super::{Cell, Plan};
 
-/// 椭球气囊，下面吊舱。
+/// 椭球气囊，下面吊舱。只用蒸汽时代造得出的部件：没有机翼和陀螺仪，靠吊舱的重量保持平稳。
 pub fn airship() -> Plan {
     let mut p = Plan::default();
     let inside = |[x, y, z]: Cell| {
@@ -40,7 +40,6 @@ pub fn airship() -> Plan {
     p.put([0, 2, -5], CORE);
     p.put([0, 2, -3], ENGINE);
     p.put([0, 2, 1], BURNER);
-    p.put([0, 2, 4], GYRO);
     p.both([2, 2, 3], [2, 2, 3], ENGINE);
     p.both([2, 2, 8], [2, 2, 8], BLADE);
     for z in 11..=15 {
@@ -51,7 +50,7 @@ pub fn airship() -> Plan {
         }
         for x in 1..=5 {
             if z < 15 && !inside([x, 11, z]) && x <= z - 9 {
-                p.both([x, 11, z], [x, 11, z], WING);
+                p.both([x, 11, z], [x, 11, z], FIN);
             }
         }
     }

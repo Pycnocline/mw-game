@@ -146,3 +146,17 @@ fn standalone_loaders_do_not_silently_discard_order_constraints() {
     assert_eq!(recipes.get("first"), Some(&first));
     assert_eq!(recipes.makers(ItemId(1)), [&first]);
 }
+
+#[test]
+fn a_dropped_recipe_id_can_be_used_again() {
+    let none = r#"{"items":[]}"#;
+    let again = r#"{"recipes":[{"id":"first","output":{"item":"a"},"shapeless":["b"]}]}"#;
+    let mut catalog = Catalog::default();
+    catalog.append(PAIR, SAMPLE).unwrap();
+    assert!(catalog.append(none, again).is_err(), "还在用的标识");
+    assert!(catalog.drop_recipe("first"));
+    assert!(!catalog.drop_recipe("first"));
+    catalog.append(none, again).expect("去掉以后可以再用");
+    let (_, recipes) = catalog.build().unwrap();
+    assert_eq!(recipes.all().len(), 1);
+}

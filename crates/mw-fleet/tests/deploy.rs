@@ -140,3 +140,43 @@ fn kit_names_must_be_known() {
         .deploy(&y.world, &mut y.spaces, &y.catalog, &no_seat, to, &free);
     assert_eq!(refused, Err(Stop::NoCore));
 }
+
+/// 现成的飞艇没有机翼和陀螺仪，也要能升、能走、不翻。
+#[test]
+fn the_airship_climbs_and_cruises_level() {
+    let mut y = Yard::new();
+    let plan = mw_vehicle_plan::plan("airship").unwrap();
+    let kit = Kit::build(plan.cells().collect::<Vec<_>>(), plan.core(), &|n| {
+        y.registry.lookup(n)
+    })
+    .unwrap();
+    let free = |b: BlockId| b == AIR;
+    let to = (BlockPos::new(0, FLOOR + 1, 30), Heading::North);
+    let key = y
+        .fleet
+        .deploy(&y.world, &mut y.spaces, &y.catalog, &kit, to, &free)
+        .unwrap();
+    let from = y.fleet.pose(key).unwrap();
+    let mut level = 1.0f64;
+    let mut fly = |y: &mut Yard, lift: f32, throttle: f32, beats: u32| {
+        let go = Controls {
+            lift,
+            throttle,
+            brake: false,
+            manned: true,
+            ..Controls::default()
+        };
+        y.fleet.control(key, go);
+        for _ in 0..beats {
+            y.run(0.25);
+            let up = y.fleet.pose(key).unwrap().way_out([0.0, 1.0, 0.0]);
+            level = level.min(up[1]);
+        }
+    };
+    fly(&mut y, 1.0, 0.0, 10);
+    fly(&mut y, 0.0, 1.0, 20);
+    let now = y.fleet.pose(key).unwrap();
+    assert!(now.at[1] > from.at[1] + 3.0, "没升起来：{:?}", now.at);
+    assert!(now.at[2] < from.at[2] - 8.0, "没往前走：{:?}", now.at);
+    assert!(level > 0.94, "歪了 {:.0} 度", level.acos().to_degrees());
+}

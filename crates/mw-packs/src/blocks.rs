@@ -90,6 +90,10 @@ impl PackContent for Blocks {
         crate::rack::append_items(catalog)?;
         crate::vehicle::append_items(catalog)
     }
+
+    fn finish_items(&self, catalog: &mut Catalog) -> Result<(), DataError> {
+        crate::vehicle::eras::finish(catalog)
+    }
 }
 
 /// 宝库谜题：导线与裂纹表面可右键使用，导线块与灯换成真实外形，末尾追加朝向与通电状态。

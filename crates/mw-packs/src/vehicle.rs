@@ -1,6 +1,8 @@
 //! 载具部件的内容声明：十种方块、放置物品和配方，加上“整车”物品，随方块状态包装配。
 //! 每种部件多重、起什么作用在 `mw-fleet`，靠方块名对上。
 
+pub(crate) mod eras;
+
 use mw_items::{Catalog, DataError};
 use mw_world::{BlockDef, BlockRegistry, Registry, StateKind, TextureLayout};
 
@@ -48,7 +50,8 @@ pub fn register_blocks(registry: &mut Registry) -> Result<(), String> {
     Ok(())
 }
 
-/// 部件的放置物品与暂定配方（待平衡），只用基础材料，铁器时代就能造车。
+/// 部件的放置物品与暂定配方（待平衡），只用基础材料。装了工业材料时，
+/// 发动机这些由 [`eras`] 换成各自时代的料。
 pub fn append_items(catalog: &mut Catalog) -> Result<(), DataError> {
     let items = r#"{"items": [
         {"key": "vehicle_core", "name": "载具核心", "category": "device", "max_stack": 16, "color": 11286066},

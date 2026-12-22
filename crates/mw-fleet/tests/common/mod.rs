@@ -44,6 +44,9 @@ fn registry() -> Registry {
         ("base:vehicle_wheel", None),
         ("base:vehicle_engine", None),
         ("base:vehicle_envelope", None),
+        ("base:vehicle_propeller", None),
+        ("base:vehicle_fin", None),
+        ("base:vehicle_burner", None),
     ] {
         let mut d = BlockDef::solid(name, 0);
         d.harvest = harvest;
