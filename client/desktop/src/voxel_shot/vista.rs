@@ -5,8 +5,8 @@
 //! 逗号隔开几种就各拍一遍，文件名后面加上算法和比例。
 //! `MW_STEPS=24` 先平移加转头走这么多帧再到机位，最后四帧各存一张（`路径-3.png` 到 `路径-0.png`），看移动时的画质；
 //! 站定后再拍 `路径.png`。`MW_TURN=3` 改成每帧转 3 度。
-//! `MW_TRACE=0` 不让倒影在体素网格里找，`MW_TRACE=96:2` 走 96 步、每像素两条射线。
-//! `MW_MIRROR=1` 或方块名在机位四周搭一个倒影对照用的小院。
+//! `MW_TRACE=0` 关掉体素光追，`MW_TRACE=96:2:2` 走 96 步、倒影每像素两条射线、两盏没有阴影图的灯查遮挡。
+//! `MW_MIRROR=1` 或方块名在机位四周搭一个倒影对照用的小院，`MW_MIRROR=lamps` 搭一间灯很多的暗屋。
 //! `MW_CARTS=3` 先让世界接着运转，等厂房里同时有这么多辆搬运车在跑（最多一分钟）。
 //! `MW_FRAMEGEN=1` 走动时同时插帧：`路径-3-made.png` 是推算的画面，`路径-3-true.png` 是那一刻真正画出来的。
 
@@ -44,14 +44,15 @@ fn size() -> Result<[u32; 2], String> {
         .ok_or_else(|| format!("MW_SIZE 的格式应为 宽x高：{text}"))
 }
 
-/// `MW_TRACE=步数:射线数`，步数 0 关掉，射线数可以不写；不设用默认。
+/// `MW_TRACE=步数:射线数:灯数`，步数 0 关掉，后两个可以不写；不设用默认。
 fn tracing() -> Option<Tracing> {
     let text = std::env::var("MW_TRACE").ok()?;
-    let (steps, rays) = text.split_once(':').unwrap_or((&text, ""));
+    let mut parts = text.split(':').map(|part| part.parse::<u32>().ok());
     let usual = Tracing::default();
     Some(Tracing {
-        steps: steps.parse().ok()?,
-        rays: rays.parse().unwrap_or(usual.rays),
+        steps: parts.next()??,
+        rays: parts.next().flatten().unwrap_or(usual.rays),
+        lamps: parts.next().flatten().unwrap_or(usual.lamps),
         ..usual
     })
 }

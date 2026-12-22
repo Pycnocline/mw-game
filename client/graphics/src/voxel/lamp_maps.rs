@@ -18,6 +18,8 @@ mod pick;
 
 /// 同时有影子的灯数。与 `EDGE` 都和着色器里的同名常量一致。
 const LAMPS: usize = 8;
+/// 没有图、沿体素网格查遮挡的灯最多几盏，也要和着色器一致。
+const MORE: usize = 56;
 const EDGE: u32 = 256;
 /// 动态偏移要求的对齐。
 const STRIDE: u64 = 256;
@@ -27,6 +29,7 @@ const STRIDE: u64 = 256;
 struct Block {
     faces: [[f32; 16]; 6],
     lamps: [Entry; LAMPS],
+    more: [Entry; MORE],
 }
 
 #[repr(C)]
@@ -201,6 +204,7 @@ impl VoxelRenderer {
         let turned = cube::projections();
         let mut block = Block {
             faces: turned.map(|m| m.to_cols_array()),
+            more: [Entry::zeroed(); MORE],
             lamps: [Entry::zeroed(); LAMPS],
         };
         if !wanted {
@@ -209,7 +213,7 @@ impl VoxelRenderer {
             return;
         }
         for (slot, now) in maps.roster.choose(&self.chunks, eye) {
-            let Some(held) = &mut maps.roster.0[slot] else {
+            let Some(held) = &mut maps.roster.held[slot] else {
                 continue;
             };
             held.drawn = Some(now);
@@ -264,6 +268,7 @@ impl VoxelRenderer {
             }
         }
         block.lamps = maps.roster.entries();
+        maps.roster.rest(&mut block.more);
         self.queue
             .write_buffer(&maps.lamps, 0, bytemuck::bytes_of(&block));
         if let Some(t) = timer {

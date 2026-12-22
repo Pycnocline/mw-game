@@ -1,4 +1,4 @@
-//! 倒影在体素网格里步进的参数。各档、各种机器按自己的余量调，不用重新编译着色器。
+//! 倒影和灯光遮挡在体素网格里步进的参数。各档、各种机器按自己的余量调，不用重新编译着色器。
 
 /// 只走一条不散开的射线时，最粗糙到多少还像样。
 const SHARP: f32 = 0.34;
@@ -14,6 +14,8 @@ pub struct Tracing {
     pub rough: f32,
     /// 粗糙的面每个像素走几条，1 到 8。越多越干净也越慢；镜面只走一条。
     pub rays: u32,
+    /// 没有阴影图的灯，每个像素最多给几盏查遮挡，0 到 4。0 时它们只有方块光。
+    pub lamps: u32,
 }
 
 impl Tracing {
@@ -23,6 +25,7 @@ impl Tracing {
         reach: 0.,
         rough: 0.,
         rays: 1,
+        lamps: 0,
     };
 
     /// [`Self::packed`] 的字节数。
@@ -45,7 +48,7 @@ impl Tracing {
             } else {
                 1.
             },
-            0.,
+            self.lamps.min(4) as f32,
             0.,
             0.,
         ]
@@ -59,6 +62,7 @@ impl Default for Tracing {
             reach: 112.,
             rough: 0.6,
             rays: 2,
+            lamps: 2,
         }
     }
 }

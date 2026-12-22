@@ -47,7 +47,7 @@ fn ahead_of(depth: f32) -> f32 {
         skin = soaked(skin, min(mat.w * 2., 1.), clamp(mat.w * 2. - 1., 0., 1.));
     }
     let ao = shape.z;
-    let lamps = near_lamps(skin, v, world, face, lit.y);
+    let lamps = near_lamps(skin, v, to, face, lit.y, at.xy);
     // 倒影里的屋子按全部灯光算，照到面上的扣掉逐盏算过的那部分。
     let room = surrounding(skin.n, lit, ao)
         + indirect_light(at.xy, ahead_of(textureLoad(depth_map, p, 0)));
