@@ -35,6 +35,10 @@ jobs:
           version=$(sed -n 's/^RUSTUP_TOOLCHAIN=//p' /tmp/toolchain)
           echo "RUSTUP_TOOLCHAIN=$version" >> "$GITHUB_ENV"
           rustup target add ${{ matrix.triple }} --toolchain "$version"
+      # 放在编译前面：模拟器起不来时几分钟就知道，不用白等一次完整编译。
+      - name: 开模拟器
+        if: ${{ matrix.abi == 'x86_64' }}
+        run: tools/android/emulator.sh
       - name: 打包
         run: |
           export MW_BUILD="android-$(date -u +%Y%m%d)-${GITHUB_SHA::8}"
@@ -46,19 +50,6 @@ jobs:
           path: mw-game-${{ matrix.abi }}.apk
           compression-level: 0
           retention-days: 14
-      - name: 开模拟器
-        if: ${{ matrix.abi == 'x86_64' }}
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
-          image='system-images;android-34;default;x86_64'
-          (yes || true) | sdkmanager --install emulator platform-tools "$image" > /dev/null
-          echo no | avdmanager create avd -n phone -k "$image" -d pixel_6
-          nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -memory 4096 -cores 4 \
-            -gpu swiftshader_indirect > /tmp/emulator.log 2>&1 &
-          timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - name: 启动、切后台再回来
         if: ${{ matrix.abi == 'x86_64' }}
         run: tools/android/boot_check.sh mw-game-x86_64.apk shots
@@ -66,6 +57,8 @@ jobs:
       - name: 缩略图
         if: ${{ always() && matrix.abi == 'x86_64' }}
         run: |
+          sudo apt-get install -yq imagemagick > /dev/null
+          shopt -s nullglob
           for f in shots/*.png; do
             echo "== $f"
             convert "$f" -resize 640x -quality 45 jpg:- | base64 -w 0
