@@ -92,17 +92,21 @@ impl VoxelGame {
         self.player.cruise.set_dash(held);
     }
 
-    /// 滚轮换飞行档位，返回新倍率。
-    pub fn shift_fly_gear(&mut self, steps: i32) -> f32 {
-        self.player
-            .cruise
-            .shift_gear(&self.player.cfg.cruise, steps)
+    /// 指定飞行速度（方块每秒），0 是自动。
+    pub fn set_fly_speed(&mut self, speed: f32) {
+        let chosen = (speed > 0.0).then_some(speed);
+        self.player.cruise.set_speed(chosen);
     }
 
-    /// 自适应飞行中的目标速度与档位倍率；没在飞或没启用时为 `None`。
-    pub fn cruise_view(&self) -> Option<(f32, f32)> {
+    /// 现在能不能调飞行速度：允许飞行且自适应飞行开着。
+    pub fn can_tune_flight(&self) -> bool {
+        self.player.body.can_fly && self.player.cruise.enabled
+    }
+
+    /// 飞行中的目标速度、是否自动、被什么限速；没在飞或没启用时为 `None`。
+    pub fn cruise_view(&self) -> Option<(f32, bool, Option<mw_player::CruiseLimit>)> {
         let c = &self.player.cruise;
-        (self.player.body.flying && c.enabled).then(|| (c.speed(), c.gear(&self.player.cfg.cruise)))
+        (self.player.body.flying && c.enabled).then(|| (c.speed(), c.chosen().is_none(), c.limit()))
     }
 
     /// 移动速度倍率，1 为默认。

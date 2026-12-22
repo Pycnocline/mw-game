@@ -17,7 +17,7 @@ pub struct HudInfo<'a> {
     pub sprinting: bool,
     pub speed: f32,
     pub speed_scale: f32,
-    pub cruise: Option<(f32, f32)>, // 自适应飞行：目标速度、档位
+    pub cruise: Option<(f32, bool, Option<mw_player::CruiseLimit>)>, // 飞行速度、自动、限速原因
     pub loaded: usize,
     pub meshes: usize,
     pub notice: Option<&'a str>,
@@ -123,6 +123,7 @@ impl Overlay {
             self.draw_net_badge(&p, screen, r.bottom() + 6.);
             self.draw_goal(&p, info);
             self.draw_status(&p, &mut stage, info);
+            self.draw_speed_dial(&p);
             if let Some(hint) = info.prompt_hint.as_deref() {
                 let at = Pos2::new(screen.right() - 12., screen.bottom() - 12.);
                 let (at, anchor) = super::stage::placed(

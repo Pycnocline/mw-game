@@ -148,6 +148,7 @@ fn action_id(action: Action) -> String {
         Action::BlueprintPaste => "blueprint_paste",
         Action::ApplyRecipe => "apply_recipe",
         Action::Dash => "dash",
+        Action::FlySpeed => "fly_speed",
     };
     static_name.to_string()
 }

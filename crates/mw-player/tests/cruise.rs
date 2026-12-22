@@ -2,7 +2,9 @@
 
 use glam::{IVec3, Vec3};
 use mw_player::cruise::{Intent, Shape};
-use mw_player::{Cruise, CruiseConfig, Drive, FrameInput, Medium, Player, PlayerConfig, VoxelView};
+use mw_player::{
+    Cruise, CruiseConfig, CruiseLimit, Drive, FrameInput, Medium, Player, PlayerConfig, VoxelView,
+};
 
 /// 只有 x = `wall` 处一面墙（`i32::MAX` 表示全空）。
 struct Wall(i32);
@@ -30,6 +32,7 @@ fn run(world: &Wall, c: &mut Cruise, wish: Vec3, frames: u32) -> Drive {
         wish,
         look: Vec3::X,
         base: BASE,
+        sprint: false,
     };
     let mut out = Drive::default();
     for _ in 0..frames {
@@ -71,15 +74,37 @@ fn empty_sky_is_fast_and_near_blocks_is_normal_speed() {
 }
 
 #[test]
-fn gears_scale_speed_and_stop_at_both_ends() {
-    let cfg = CruiseConfig::default();
+fn chosen_speed_is_flown_as_is_and_sprint_doubles_it() {
+    let sky = Wall(i32::MAX);
     let mut c = on();
-    assert_eq!(c.shift_gear(&cfg, -9), 0.25);
+    c.set_speed(Some(5.0));
+    assert_eq!(run(&sky, &mut c, Vec3::X, 1), Drive::Scale(5.0 / BASE));
+    c.set_speed(Some(150.0));
+    run(&sky, &mut c, Vec3::X, 1);
+    assert_eq!((c.speed(), c.limit()), (150.0, None));
+    let intent = Intent {
+        wish: Vec3::X,
+        look: Vec3::X,
+        base: BASE * 2.0,
+        sprint: true,
+    };
+    c.plan(&sky, &CruiseConfig::default(), BODY, intent, DT);
+    assert_eq!(c.speed(), 200.0, "加倍后仍不超过硬上限");
+    c.reset();
+    assert_eq!(c.chosen(), Some(150.0));
+}
+
+#[test]
+fn chosen_speed_still_slows_for_blocks_and_unready_picture() {
+    let mut c = on();
+    c.set_speed(Some(100.0));
+    run(&Wall(8), &mut c, Vec3::X, 1);
+    assert!(c.speed() < 30.0, "{}", c.speed());
+    assert_eq!(c.limit(), Some(CruiseLimit::Obstacle));
+    c.set_horizon(Some(48.0));
     run(&Wall(i32::MAX), &mut c, Vec3::X, 120);
-    assert!((c.speed() - 25.0).abs() < 0.5);
-    assert_eq!(c.shift_gear(&cfg, 9), 2.0);
-    run(&Wall(i32::MAX), &mut c, Vec3::X, 120);
-    assert!((c.speed() - 200.0).abs() < 0.5);
+    assert!((c.speed() - 40.0).abs() < 1.0, "{}", c.speed());
+    assert_eq!(c.limit(), Some(CruiseLimit::Loading));
 }
 
 #[test]
@@ -95,6 +120,7 @@ fn dash_stops_short_of_a_wall() {
             wish: Vec3::ZERO,
             look: Vec3::X,
             base: BASE,
+            sprint: false,
         };
         let Drive::Dash(v) = c.plan(&world, &cfg, body, intent, DT) else {
             panic!("应在冲刺");

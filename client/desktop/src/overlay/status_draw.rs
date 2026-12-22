@@ -4,6 +4,7 @@ use super::hud::HudInfo;
 use super::Overlay;
 use egui::{Align2, Color32, Painter, Pos2};
 use mw_hudlayout::{Layer, Stage};
+use mw_player::CruiseLimit;
 use mw_ui::i18n::{tr, tr_args};
 
 impl Overlay {
@@ -27,14 +28,18 @@ impl Overlay {
                 &[("scale", &info.speed_scale.to_string())],
             ));
         }
-        if let Some((speed, gear)) = info.cruise {
-            parts.push(tr_args(
-                "desk.hud.cruise",
-                &[
-                    ("speed", &format!("{speed:.0}")),
-                    ("gear", &gear.to_string()),
-                ],
-            ));
+        if let Some((speed, auto, limit)) = info.cruise {
+            let key = if auto {
+                "desk.hud.cruise_auto"
+            } else {
+                "desk.hud.cruise"
+            };
+            parts.push(tr_args(key, &[("speed", &format!("{speed:.0}"))]));
+            match limit {
+                Some(CruiseLimit::Loading) => parts.push(tr("desk.hud.cruise_loading")),
+                Some(CruiseLimit::Obstacle) => parts.push(tr("desk.hud.cruise_obstacle")),
+                None => {}
+            }
         }
         let at = Pos2::new(screen.left() + 12., screen.bottom() - 12.);
         let color = if info.flying {

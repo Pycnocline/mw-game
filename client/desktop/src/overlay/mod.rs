@@ -14,6 +14,8 @@ use std::path::PathBuf;
 mod chat_draw;
 mod clock;
 mod death;
+pub mod dial;
+mod dial_draw;
 mod dimension;
 mod exec;
 mod exec_diet;
@@ -111,6 +113,8 @@ pub struct Overlay {
     pub death_cause: Option<String>,
     /// 按住 Tab 显示联机在线玩家列表。
     pub show_players: bool,
+    /// 按住调速键时飞行速度条的滑块位置。
+    pub speed_dial: Option<f32>,
     /// 远程联机模式下的连接状态与玩家列表；单人模式为 `None`。
     pub net: Option<NetHudState>,
     net_action: RefCell<Option<NetAction>>,
@@ -158,6 +162,7 @@ impl Overlay {
             swallow: false,
             death_cause: None,
             show_players: false,
+            speed_dial: None,
             net: None,
             net_action: RefCell::new(None),
             sfx: crate::sfx::Sfx::default(),

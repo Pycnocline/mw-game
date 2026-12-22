@@ -280,6 +280,7 @@ impl Player {
             wish,
             look: self.look.direction(),
             base: base * self.cfg.speed_scale,
+            sprint: m.sprint && !m.sneak,
         };
         self.body.drive = self.cruise.plan(v, &self.cfg.cruise, shape, intent, dt);
     }

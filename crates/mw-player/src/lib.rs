@@ -30,7 +30,7 @@ pub use body::{Body, Landing, StepReport};
 pub use clock::FixedClock;
 pub use collide::Aabb;
 pub use config::{PlayerConfig, SurfaceFeel};
-pub use cruise::{Cruise, CruiseConfig, Drive};
+pub use cruise::{Cruise, CruiseConfig, CruiseLimit, Drive};
 pub use hotbar::Hotbar;
 pub use input::{FrameInput, MoveInput};
 pub use interact::{right_click, RepeatTimer, UseAction};
