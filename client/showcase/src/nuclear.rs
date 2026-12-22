@@ -3,13 +3,13 @@
 //!
 //! 造型在 `data/nuclear_plant.txt`，由 `tools/gen_nuclear_plant.py` 生成，不要手改。每行是一段
 //! 沿 x 的连续格：`y z 起点 长度 方块`，偏移相对 [`CENTER`]。冷却塔和开关站目前只是外形。
-//! 大堆芯与大机组见 `nuclear_grand`。八座小堆芯各用自己多余的热给一台小汽轮机供汽（见 `nuclear_loop`），
+//! 大堆芯与大机组见 `nuclear_grand`，燃料厂房见 `nuclear_fuel`。八座小堆芯各用自己多余的热给一台小汽轮机供汽（见 `nuclear_loop`），
 //! 另外四台备用，用完灌进去的蒸汽就停。
 
 use crate::ctx::{advance_ms, goto, put, revive, settle};
 use crate::nuclear_grand::Grand;
 use crate::nuclear_loop;
-use crate::plants::{block, buffered, off};
+use crate::plants::{block, buffered, drain, off};
 use crate::port_tanks::pour;
 use crate::ZoneReport;
 use mw_play::VoxelGame;
@@ -155,7 +155,7 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
     let mut report = ZoneReport {
         id: "nuclear".into(),
         center: [CENTER.x, CENTER.y + 1, CENTER.z + 82],
-        title: format!("核电站样板厂区，{cells} 格，坐标在南大门外；两座发蓝光的大堆芯水池各推动一套五十四格长的汽轮机组，电存进旁边的储能阵列；另有八座小堆芯和十二台小汽轮机"),
+        title: format!("核电站样板厂区，{cells} 格，坐标在南大门外；两座发蓝光的大堆芯水池各推动一套五十四格长的汽轮机组，电存进旁边的储能阵列；两座大楼之间是燃料厂房，退下来的燃料棒经管道进乏燃料水池；另有八座小堆芯和十二台小汽轮机"),
         lines: vec![
             count_line("数据里的堆芯", cores.len(), CORES),
             count_line("数据里的汽轮机", turbines.len(), TURBINES),
@@ -222,6 +222,8 @@ pub fn verify(game: &mut VoxelGame) -> Result<Vec<String>, String> {
     let before = readings(game, &cores, &turbines);
     let mut lines = vec![grand.halls(game, "读档后")?];
     for &at in &turbines {
+        // 走远后载全的管道还会接着送汽，存盘前可能已经发满。
+        drain(game, at, &TURBINE_POWER);
         if let Err(e) = feed(game, at) {
             lines.push(format!("FAIL 读档后{e}"));
         }
@@ -235,12 +237,15 @@ pub fn verify(game: &mut VoxelGame) -> Result<Vec<String>, String> {
     let after = readings(game, &cores, &turbines);
     // 堆芯的缓冲可能早已充满，满了不再增加，只要存下的电没丢。
     let kept = (0..cores.len()).filter(|&i| after[i] > 0 && after[i] >= before[i]);
-    let more = (cores.len()..after.len()).filter(|&i| after[i] > before[i]);
+    let more = (cores.len()..after.len()).filter(|&i| before[i] > 0 && after[i] > 0);
     lines.extend([
         count_line("读档后还有电的堆芯", kept.count(), cores.len()),
         count_line("读档后继续发电的汽轮机", more.count(), turbines.len()),
     ]);
     lines.push(lit(game, "读档后亮起运转外观的堆芯", &cores)?);
     lines.extend(grand.check(game, "读档后")?);
+    // 只在读档后、汽轮机读数之后查：查这一项要多走半分钟，放在存盘前会把小汽轮机的缓冲充满，
+    // 读档后就看不出它们还在发电。
+    lines.extend(grand.fuel(game, "读档后")?);
     Ok(lines)
 }

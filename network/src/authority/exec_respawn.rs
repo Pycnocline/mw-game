@@ -127,8 +127,11 @@ pub(super) fn bed_stands(st: &AuthorityState, bed: [i32; 3]) -> bool {
         return false;
     };
     let terrain = LocalTerrain::gather(snapshot, &st.block_table, &st.chunk_revs, bed, bed);
-    let id = terrain.block_id(mw_sandbox::bed::BED_BLOCK);
-    id.is_some() && terrain.block(bed) == id
+    let block = terrain.block(bed);
+    block.is_some()
+        && std::iter::once(mw_sandbox::bed::BED_BLOCK)
+            .chain(mw_sandbox::opening::rest_spots())
+            .any(|name| terrain.block_id(name) == block)
 }
 
 fn commit(
@@ -169,5 +172,8 @@ fn commit(
     // 计划阶段已核对在线位姿与落点，同一线程上不会失败。
     let moved = st.teleport_player(player, ticket, feet);
     debug_assert!(moved, "presence moved during respawn");
+    if let Some(combat) = st.combat.as_mut() {
+        combat.player_revived(at, player);
+    }
     Ok(expected)
 }

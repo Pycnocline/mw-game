@@ -11,12 +11,27 @@ BLOCK_RIGS = {
     "press": "plate_bronze", "press_t2": "plate_iron", "press_t3": "plate_steam", "press_t4": "plate_electric",
     "crusher": "crusher", "smelting_furnace_t1": "kiln", "assembler_t4": "assembler", "lathe_t3": "lathe_1",
     "steam_engine_t2": "steam_generator",
+    "steel_coke_oven_t3": "coke_oven", "steel_blast_furnace_t3": "blast_furnace", "steel_converter_t3": "converter",
+    "steel_strand_caster_t3": "strand_caster", "steel_rolling_mill_t3": "rolling_mill",
+    "press_t5": "mill_stand", "mill_stand": "mill_stand",
+    "mill_furnace": "mill_furnace", "mill_cooling": "mill_cooling", "mill_coiler": "mill_coiler",
+    "works_blast_furnace": "works_blast_furnace", "works_hot_stoves": "works_hot_stoves", "works_converter": "works_converter",
+    "works_slab_caster": "works_slab_caster", "works_coke_ovens": "works_coke_ovens",
+    "crystal_puller_t5": "crystal_puller", "wafer_saw_t5": "wire_saw", "wafer_saw_t6": "wire_saw",
+    "wafer_saw_t7": "wire_saw", "wafer_cleaner_t5": "wash_bench", "wafer_implanter_t5": "implanter",
+    "film_coater_t5": "tube_furnace", "wafer_stepper_t5": "exposure_machine", "wafer_stepper_t6": "exposure_machine",
+    "wafer_stepper_t7": "exposure_machine", "wafer_etcher_t5": "etch_cluster", "wafer_etcher_t6": "etch_cluster",
+    "wafer_etcher_t7": "etch_cluster", "frame_stamper_t5": "frame_stamper", "die_bonder_t5": "die_bonder",
+    "wire_bonder_t5": "wire_bonder", "mold_press_t5": "mold_press", "trim_tester_t5": "trim_tester",
+    "flip_bonder_t6": "flip_bonder", "stack_bonder_t7": "stack_bonder",
 }
+# The steel running along a finished plate line; `client/play/src/rig_stands/lines.rs` picks by length.
+STRIPS = ("mill_strip_1", "mill_strip_2", "mill_strip_3")
 
 
 def _shapes():
     every = rigs()
-    return {name: every[name] for name in sorted(set(BLOCK_RIGS.values()))}
+    return {name: every[name] for name in sorted({*BLOCK_RIGS.values(), *STRIPS})}
 
 
 def rig_block_tiles():

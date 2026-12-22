@@ -7,8 +7,22 @@
 //! stays [`PowerBlocks::insert_fuel`].
 use crate::power_blocks::{PowerBlocks, Terminal};
 use crate::recipe::ItemId;
+use crate::solar::FreeModel;
 use mw_power::{Allocation, ChargeMode, Energy, Grid, Power};
 use mw_world::BlockPos;
+
+/// Why a generator could deliver nothing right now.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SourceStall {
+    /// Something overhead blocks the sun or the wind.
+    Covered,
+    /// Open to the sky, but it is night or calm.
+    Lull,
+    /// No flowing liquid beside a water wheel.
+    NoFlow,
+    /// The tank is empty.
+    NoFuel,
+}
 
 /// A generator's tank and output.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -19,6 +33,8 @@ pub struct GeneratorView {
     pub output: Power,
     /// What it could deliver now: a free source's current supply, or its maximum.
     pub available: Power,
+    /// Why `available` is nothing; `None` when it can deliver.
+    pub stall: Option<SourceStall>,
     /// A free source (sun, wind) has no tank.
     pub free: bool,
     pub fuel: Energy,
@@ -74,8 +90,16 @@ impl PowerBlocks {
             Some(_) => kind.max_output,
             None => grid.free_output(i),
         };
+        let stall = match kind.free {
+            _ if available > 0 && (kind.fuel.is_none() || fuel > 0) => None,
+            Some(FreeModel::Flow { .. }) => Some(SourceStall::NoFlow),
+            Some(f) if f.uses_sky() && self.covered(pos) => Some(SourceStall::Covered),
+            Some(_) => Some(SourceStall::Lull),
+            None => kind.fuel.as_ref().map(|_| SourceStall::NoFuel),
+        };
         Some(GeneratorView {
             pos,
+            stall,
             max_output: kind.max_output,
             output,
             available,

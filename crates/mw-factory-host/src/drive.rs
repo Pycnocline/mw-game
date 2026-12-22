@@ -78,6 +78,7 @@ impl FactoryState {
                 structures.formed_facing(pos)
             });
         self.star_forges.relink(factory);
+        self.press_lines.apply(factory, world, events);
         self.bulk_furnaces
             .apply(factory, seen, events, structures.controllers(), |pos| {
                 structures.formed(pos)

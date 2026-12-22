@@ -141,9 +141,9 @@ pub(super) fn build(
 
 /// 区块原点缓冲和格子摆放的绑定布局。
 pub(crate) fn origin_layout(device: &Device) -> BindGroupLayout {
-    let entry = |binding, ty| BindGroupLayoutEntry {
+    let entry = |binding, visibility, ty| BindGroupLayoutEntry {
         binding,
-        visibility: ShaderStages::VERTEX,
+        visibility,
         ty: BindingType::Buffer {
             ty,
             has_dynamic_offset: false,
@@ -154,8 +154,16 @@ pub(crate) fn origin_layout(device: &Device) -> BindGroupLayout {
     device.create_bind_group_layout(&BindGroupLayoutDescriptor {
         label: Some("chunk origins"),
         entries: &[
-            entry(0, BufferBindingType::Storage { read_only: true }),
-            entry(super::spaces::PLACE_BINDING, BufferBindingType::Uniform),
+            entry(
+                0,
+                ShaderStages::VERTEX,
+                BufferBindingType::Storage { read_only: true },
+            ),
+            entry(
+                super::spaces::PLACE_BINDING,
+                ShaderStages::VERTEX_FRAGMENT,
+                BufferBindingType::Uniform,
+            ),
         ],
     })
 }

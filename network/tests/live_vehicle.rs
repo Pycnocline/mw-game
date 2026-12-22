@@ -1,204 +1,13 @@
-//! 联机载具：出发、驾驶、跟着车走、停回地上，以及崩溃重开后方块不多也不少。
+//! 联机载具：出发、驾驶、跟着车走、停回地上，放下整车，在车上挖放，以及崩溃重开后方块和物品不多也不少。
 
 use anyhow::{anyhow, Context, Result};
-use mw_fleet::Controls;
-use mw_network::{
-    authority::{
-        hash_ticket, Aboard, AuthorityCommand, AuthorityGrants, PlayerMove, PlayerPose, VehicleAsk,
-        VehicleFrame, VehicleView,
-    },
-    identity::Identity,
-    Mode,
-};
-use mw_save::{ChunkStore, DirStore, WorldMeta};
-use mw_session::{OpId, PlayerId};
-use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry};
-use std::collections::BTreeMap;
-use std::path::Path;
+use mw_network::{authority::VehicleAsk, identity::Identity, Mode};
 
+mod garage;
 #[allow(dead_code)]
 mod support;
-use support::death::{crash, start, Up};
-
-const A: [u8; 32] = [77; 32];
-/// 地面所在的高度。
-const FLOOR: i32 = 4;
-/// 核心放在哪。
-const CORE: [i32; 3] = [8, 7, 9];
-
-fn chunks() -> Vec<ChunkPos> {
-    let row = |z| (-1..=1).map(move |x| ChunkPos::new(x, 0, z));
-    (-4..=1).flat_map(row).collect()
-}
-
-/// 一辆朝北的小车，坐标相对核心。
-fn car() -> BTreeMap<[i32; 3], &'static str> {
-    let mut out = BTreeMap::new();
-    for x in -1..=1 {
-        for z in -3..=1 {
-            out.insert([x, -1, z], "base:planks");
-        }
-    }
-    for x in [-2, 2] {
-        for z in [-3, 1] {
-            out.insert([x, -1, z], "base:planks");
-            out.insert([x, -2, z], "base:vehicle_wheel");
-        }
-    }
-    out.insert([0, 0, -2], "base:vehicle_engine");
-    out.insert([0, 0, 0], "base:vehicle_core");
-    out
-}
-
-fn blocks() -> Result<Registry> {
-    let mut blocks = Registry::new();
-    for name in ["base:stone", "base:planks"] {
-        blocks
-            .register(BlockDef::solid(name, 1))
-            .map_err(|e| anyhow!(e))?;
-    }
-    mw_packs::vehicle::register_blocks(&mut blocks).map_err(|e| anyhow!(e))?;
-    Ok(blocks)
-}
-
-fn make_save(dir: &Path) -> Result<()> {
-    let blocks = blocks()?;
-    let id = |name: &str| blocks.lookup(name).context("block");
-    let mut all: BTreeMap<ChunkPos, Chunk> = BTreeMap::new();
-    for c in chunks() {
-        let chunk = all.entry(c).or_default();
-        for x in 0..16 {
-            for z in 0..16 {
-                chunk.set(BlockPos::new(x, FLOOR, z).local(), id("base:stone")?);
-            }
-        }
-    }
-    for (d, name) in car() {
-        let p = BlockPos::new(CORE[0] + d[0], CORE[1] + d[1], CORE[2] + d[2]);
-        // 座椅的正面朝着放它的人，所以朝南的那个变体开起来朝北。
-        let block = match name {
-            "base:vehicle_core" => blocks.variant(id(name)?, 2).context("facing")?,
-            _ => id(name)?,
-        };
-        all.entry(p.chunk()).or_default().set(p.local(), block);
-    }
-    let meta = WorldMeta {
-        spawn: Some([12, i64::from(FLOOR), 9]),
-        records: [("items.names".into(), "base:planks".into())].into(),
-        ..WorldMeta::default()
-    };
-    let mut store = DirStore::create_generational(dir, &blocks, meta)?;
-    store.begin_batch();
-    for (pos, chunk) in &all {
-        store.put(*pos, chunk);
-    }
-    store.flush()?;
-    Ok(())
-}
-
-/// 盘上还剩多少格木板。
-fn planks_on_disk(dir: &Path) -> Result<usize> {
-    let blocks = blocks()?;
-    let plank = blocks.lookup("base:planks").context("planks")?;
-    let mut store = DirStore::open_readonly(dir, &blocks)?;
-    let mut n = 0;
-    for pos in chunks() {
-        let chunk = store.get(pos)?.context("chunk")?;
-        n += chunk.iter().filter(|(_, b)| *b == plank).count();
-    }
-    Ok(n)
-}
-
-struct Me {
-    up: Up,
-    lease: u64,
-    sequence: u64,
-    op: u64,
-}
-
-impl Me {
-    async fn join(dir: &Path, id: &Identity, first_op: u64) -> Result<Self> {
-        let mut grants = AuthorityGrants::new();
-        for c in chunks() {
-            grants.grant(hash_ticket(&A), PlayerId(7), 1, c)?;
-        }
-        let up = start(dir, id, grants, A).await?;
-        let ask = PlayerMove::default();
-        let (_, here) = up.client.update_presence(Mode::Tcp, ask).await?;
-        let mut me = Self {
-            up,
-            lease: here.lease,
-            sequence: 0,
-            op: first_op,
-        };
-        me.stand(here.pose).await?;
-        Ok(me)
-    }
-
-    async fn stand(&mut self, pose: PlayerPose) -> Result<PlayerPose> {
-        self.sequence += 1;
-        let input = PlayerMove {
-            lease: self.lease,
-            sequence: self.sequence,
-            pose: Some(pose),
-        };
-        let (_, at) = self.up.client.update_presence(Mode::Tcp, input).await?;
-        Ok(at.pose)
-    }
-
-    async fn send(&mut self, op: u8, id: u32, pos: [i32; 3]) -> Result<()> {
-        self.op += 1;
-        let cmd = AuthorityCommand::Vehicle { op, id, pos };
-        self.up
-            .client
-            .submit_command(Mode::Tcp, OpId(self.op), &cmd)
-            .await?;
-        Ok(())
-    }
-
-    async fn look(&self, controls: Option<Controls>) -> Result<VehicleFrame> {
-        let c = &self.up.client;
-        let ask = VehicleAsk {
-            controls,
-            ..VehicleAsk::default()
-        };
-        c.vehicles().fetch(Mode::Tcp, &ask).await
-    }
-
-    fn ticks(&self, n: usize) -> Result<()> {
-        (0..n).try_for_each(|_| self.up.auth.tick())
-    }
-
-    /// 坐在驾驶位上，`way` 是油门，开 `n` 刻。
-    async fn drive(&mut self, v: &VehicleView, way: f32, n: usize) -> Result<PlayerPose> {
-        let controls = Controls {
-            throttle: way,
-            brake: way == 0.0,
-            manned: true,
-            ..Controls::default()
-        };
-        let mut pose = PlayerPose::default();
-        for _ in 0..n {
-            self.look(Some(controls)).await?;
-            self.ticks(1)?;
-            let core = v.core.context("core")?;
-            let feet = [0, 1, 2].map(|i| core[i] as f32 + [0.5, 1.0, 0.5][i]);
-            let aboard = Some(Aboard {
-                space: v.key,
-                feet,
-                yaw: 0.0,
-                pitch: 0.0,
-            });
-            pose = self
-                .stand(PlayerPose {
-                    aboard,
-                    ..PlayerPose::default()
-                })
-                .await?;
-        }
-        Ok(pose)
-    }
-}
+use garage::{car, held, make_save, planks_on_disk, Me, CORE, FLOOR};
+use support::death::crash;
 
 #[tokio::test]
 async fn a_car_is_driven_parked_and_survives_a_crash() -> Result<()> {
@@ -260,6 +69,97 @@ async fn a_car_is_driven_parked_and_survives_a_crash() -> Result<()> {
     assert!(me.look(None).await?.vehicles.is_empty());
     me.up.auth.save_at_boundary(&dir)?;
     assert_eq!(planks_on_disk(&dir)?, planks);
+    me.up.handle.abort();
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_kit_is_spent_once_and_the_truck_survives_a_crash() -> Result<()> {
+    const KIT: &str = "vehicle_kit_truck";
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    make_save(&dir)?;
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let mut me = Me::join(&dir, &id, 1).await?;
+    // 空着手放不了。
+    let north = [10, FLOOR + 1, 5];
+    assert!(me.send(4, 0, north).await.is_err());
+    me.give(KIT, 1).await?;
+    assert_eq!(held(&me, KIT).await?, 1);
+    // 抬到最高也还撞着场地上的小车：不扣物品。
+    assert!(me.send(4, 0, [10, FLOOR - 1, 11]).await.is_err());
+    assert!(me.look(None).await?.told.is_some());
+    assert_eq!(held(&me, KIT).await?, 1);
+
+    me.send(4, 0, north).await?;
+    let frame = me.look(None).await?;
+    let total = mw_vehicle_plan::plan("truck").map_or(0, |p| p.cells().count());
+    assert_eq!(frame.vehicles.len(), 1);
+    let cells = |f: &mw_network::authority::VehicleFrame| {
+        f.vehicles[0].blocks.as_ref().map(|b| b.cells.len())
+    };
+    assert_eq!(cells(&frame), Some(total));
+    assert_eq!(held(&me, KIT).await?, 0);
+
+    // 没存过档就崩溃：车还在，物品没有回到背包。
+    crash(me.up).await;
+    let me = Me::join(&dir, &id, 100).await?;
+    me.ticks(2)?;
+    let frame = me.look(None).await?;
+    assert_eq!(frame.vehicles.len(), 1);
+    assert_eq!(cells(&frame), Some(total));
+    assert_eq!(held(&me, KIT).await?, 0);
+    me.up.handle.abort();
+    Ok(())
+}
+
+#[tokio::test]
+async fn blocks_are_dug_and_placed_aboard_and_survive_a_crash() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    make_save(&dir)?;
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let mut me = Me::join(&dir, &id, 1).await?;
+    let total = car().len();
+    me.send(0, 0, CORE).await?;
+    let car = me.look(None).await?.vehicles[0].clone();
+    let core = car.core.context("core")?;
+    let beside = |d: [i32; 3]| [0, 1, 2].map(|i| core[i] + d[i]);
+    let cells = |f: &mw_network::authority::VehicleFrame| {
+        f.vehicles[0].blocks.as_ref().map(|b| b.cells.len())
+    };
+    // 人不在车上改不了。
+    let floor = beside([1, -1, -1]);
+    assert!(me.edit(car.key, floor, 2, None).await.is_err());
+    assert!(me.look(None).await?.told.is_some());
+
+    // 坐在驾驶位上挖掉旁边的地板：少一格，木板进背包。
+    me.drive(&car, 0.0, 2).await?;
+    me.edit(car.key, floor, 2, None).await?;
+    let frame = me.look(None).await?;
+    assert_eq!(cells(&frame), Some(total - 1));
+    assert!(frame.vehicles[0].revision > car.revision);
+    assert_eq!(held(&me, "plank").await?, 1);
+    // 同一格挖不了第二次，物品也不会再多一份。
+    assert!(me.edit(car.key, floor, 2, None).await.is_err());
+    assert_eq!(held(&me, "plank").await?, 1);
+
+    // 自己站着的地方放不下；空着的那格补得回去。
+    let seat = beside([0, 0, 0]);
+    assert!(me.edit(car.key, seat, 2, Some((0, 0))).await.is_err());
+    let next = beside([0, -1, -1]);
+    me.edit(car.key, next, 0, Some((0, 0))).await?;
+    assert_eq!(cells(&me.look(None).await?), Some(total));
+    assert_eq!(held(&me, "plank").await?, 0);
+    assert!(me.edit(car.key, next, 0, Some((0, 0))).await.is_err());
+
+    // 再挖一格后没存档就崩溃：车上少一格，背包里多一件。
+    me.edit(car.key, floor, 2, None).await?;
+    crash(me.up).await;
+    let me = Me::join(&dir, &id, 100).await?;
+    me.ticks(2)?;
+    assert_eq!(cells(&me.look(None).await?), Some(total - 1));
+    assert_eq!(held(&me, "plank").await?, 1);
     me.up.handle.abort();
     Ok(())
 }

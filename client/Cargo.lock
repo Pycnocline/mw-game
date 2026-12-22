@@ -267,6 +267,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "bstr"
+version = "1.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a680398c10c7bc0488067c4612226ea905a85f607134b69f3068d505d58c4214"
+dependencies = [
+ "memchr",
+ "serde_core",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1514,6 +1524,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4050469837a6ff301cd14c1f8f24f88549e6d548f24f64e2148eb0f72cebc51f"
 
 [[package]]
+name = "luau0-src"
+version = "0.18.3+luau709"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e73f7d752fe2ef0a41f132b83d0be154c6ae0ed84967b4df80a16901866be075"
+dependencies = [
+ "cc",
+]
+
+[[package]]
 name = "mach2"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1634,6 +1653,35 @@ dependencies = [
  "libc",
  "wasi",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "mlua"
+version = "0.11.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ccd36acfa49ce6ee56d1307a061dd302c564eee757e6e4cd67eb4f7204846fab"
+dependencies = [
+ "bstr",
+ "either",
+ "libc",
+ "mlua-sys",
+ "num-traits",
+ "parking_lot",
+ "rustc-hash 2.1.5",
+ "rustversion",
+]
+
+[[package]]
+name = "mlua-sys"
+version = "0.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0f1c3a7fc7580227ece249fd90aa2fa3b39eb2b49d3aec5e103b3e85f2c3dfc8"
+dependencies = [
+ "cc",
+ "cfg-if",
+ "libc",
+ "luau0-src",
+ "pkg-config",
 ]
 
 [[package]]
@@ -1849,12 +1897,11 @@ dependencies = [
  "mw-crashdump",
  "mw-crew",
  "mw-graphics",
+ "mw-horizon",
  "mw-hudlayout",
  "mw-items",
  "mw-keymap",
  "mw-lab",
- "mw-lab-framegen",
- "mw-lab-horizon",
  "mw-lab-occlusion",
  "mw-lab-radiance",
  "mw-machine-ui",
@@ -1873,6 +1920,7 @@ dependencies = [
  "mw-scene",
  "mw-stream",
  "mw-telemetry",
+ "mw-trials",
  "mw-ui",
  "mw-uipaint",
  "mw-world",
@@ -1959,6 +2007,7 @@ dependencies = [
  "mw-program",
  "mw-runtime",
  "mw-save",
+ "mw-script",
  "mw-world",
  "mw-worldgen",
 ]
@@ -1975,6 +2024,7 @@ dependencies = [
  "mw-save",
  "mw-space-store",
  "mw-vehicle",
+ "mw-vehicle-plan",
  "mw-world",
 ]
 
@@ -1983,6 +2033,18 @@ name = "mw-fluidfield"
 version = "0.2.0"
 dependencies = [
  "mw-save",
+]
+
+[[package]]
+name = "mw-forge-ring"
+version = "0.2.0"
+dependencies = [
+ "mw-motion",
+ "mw-ring",
+ "mw-space-store",
+ "mw-space-walk",
+ "mw-structure",
+ "mw-world",
 ]
 
 [[package]]
@@ -2025,6 +2087,24 @@ dependencies = [
 [[package]]
 name = "mw-gridstore"
 version = "0.2.0"
+
+[[package]]
+name = "mw-hamlet"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
+name = "mw-horizon"
+version = "0.2.0"
+dependencies = [
+ "bytemuck",
+ "glam 0.29.3",
+ "mw-graphics",
+ "wgpu",
+]
 
 [[package]]
 name = "mw-hudlayout"
@@ -2083,29 +2163,6 @@ version = "0.2.0"
 [[package]]
 name = "mw-lab"
 version = "0.2.0"
-
-[[package]]
-name = "mw-lab-framegen"
-version = "0.2.0"
-dependencies = [
- "bytemuck",
- "egui",
- "glam 0.29.3",
- "mw-graphics",
- "mw-scene",
- "png",
- "wgpu",
-]
-
-[[package]]
-name = "mw-lab-horizon"
-version = "0.2.0"
-dependencies = [
- "bytemuck",
- "glam 0.29.3",
- "mw-graphics",
- "wgpu",
-]
 
 [[package]]
 name = "mw-lab-occlusion"
@@ -2257,6 +2314,7 @@ version = "0.2.0"
 dependencies = [
  "mw-culture",
  "mw-genome",
+ "mw-husbandry",
  "mw-runtime",
 ]
 
@@ -2352,6 +2410,15 @@ dependencies = [
  "mw-runtime",
  "mw-world",
  "mw-worldgen",
+]
+
+[[package]]
+name = "mw-mod-gear"
+version = "0.2.0"
+dependencies = [
+ "mw-gear",
+ "mw-runtime",
+ "mw-wear",
 ]
 
 [[package]]
@@ -2532,6 +2599,7 @@ name = "mw-net"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-items",
  "mw-network",
  "mw-play",
  "mw-player",
@@ -2560,6 +2628,8 @@ dependencies = [
  "mw-crew",
  "mw-factory-host",
  "mw-fleet",
+ "mw-forge-ring",
+ "mw-hamlet",
  "mw-items",
  "mw-journal",
  "mw-map",
@@ -2600,12 +2670,15 @@ dependencies = [
  "mw-telemetry",
  "mw-transport",
  "mw-vault-host",
+ "mw-vehicle-plan",
+ "mw-village",
  "mw-wire",
  "mw-world",
  "mw-worldgen",
  "quinn",
  "rcgen",
  "rustls",
+ "serde",
  "serde_json",
  "tempfile",
  "tokio",
@@ -2647,9 +2720,11 @@ dependencies = [
  "mw-mod-culture",
  "mw-mod-economy",
  "mw-mod-endgame",
+ "mw-mod-endgame-site",
  "mw-mod-expedition",
  "mw-mod-farm",
  "mw-mod-fluidfield",
+ "mw-mod-gear",
  "mw-mod-husbandry",
  "mw-mod-logistics",
  "mw-mod-machine",
@@ -2707,8 +2782,10 @@ dependencies = [
  "mw-factory-host",
  "mw-fleet",
  "mw-fluidfield",
+ "mw-forge-ring",
  "mw-gear",
  "mw-genome",
+ "mw-hamlet",
  "mw-items",
  "mw-logistics",
  "mw-machine",
@@ -2748,6 +2825,7 @@ dependencies = [
  "mw-save",
  "mw-scene",
  "mw-space",
+ "mw-space-mesh",
  "mw-space-store",
  "mw-space-walk",
  "mw-stream",
@@ -2756,6 +2834,7 @@ dependencies = [
  "mw-vault",
  "mw-vault-host",
  "mw-vault-site",
+ "mw-vehicle-plan",
  "mw-village",
  "mw-vitals",
  "mw-world",
@@ -2891,6 +2970,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-script"
+version = "0.2.0"
+dependencies = [
+ "mlua",
+ "mw-filter",
+]
+
+[[package]]
 name = "mw-session"
 version = "0.2.0"
 
@@ -3007,6 +3094,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-trials"
+version = "0.2.0"
+dependencies = [
+ "glam 0.29.3",
+ "mw-play",
+ "mw-scene",
+ "mw-showcase",
+ "mw-stream",
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-ui"
 version = "0.2.0"
 dependencies = [
@@ -3076,6 +3176,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-vehicle-plan"
+version = "0.2.0"
+
+[[package]]
 name = "mw-village"
 version = "0.2.0"
 dependencies = [
@@ -3086,6 +3190,14 @@ dependencies = [
 [[package]]
 name = "mw-vitals"
 version = "0.2.0"
+
+[[package]]
+name = "mw-wear"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "mw-wire"
@@ -3683,15 +3795,6 @@ dependencies = [
 
 [[package]]
 name = "ordered-float"
-version = "4.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7bb71e1b3fa6ca1c61f383464aaf2bb0e2f8e772a1f01d486832464de363b951"
-dependencies = [
- "num-traits",
-]
-
-[[package]]
-name = "ordered-float"
 version = "5.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c860fd3227ca4ac3cc032e2cd20cba3f02ccdf4b610538f8ee6584d56bb62e96"
@@ -3741,7 +3844,7 @@ dependencies = [
  "log",
  "num-derive 0.5.1",
  "num-traits",
- "ordered-float 5.4.0",
+ "ordered-float",
  "rstar",
  "simba",
  "slab",
@@ -5143,7 +5246,7 @@ dependencies = [
  "objc2-metal 0.3.2",
  "objc2-quartz-core 0.3.2",
  "once_cell",
- "ordered-float 4.6.0",
+ "ordered-float",
  "parking_lot",
  "portable-atomic",
  "portable-atomic-util",

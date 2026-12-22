@@ -5,6 +5,7 @@
 //! 方块表或物品表里没有的名字不会进对照表，所以可以先写工序、后补方块。
 
 mod nuclear;
+mod pack;
 mod shared;
 mod silicon;
 mod steel;
@@ -12,14 +13,19 @@ mod steel;
 use mw_machine::{FluidIo, Mode, Recipe};
 use mw_mod_plant::{Catalog, DeviceSpec, Part};
 use mw_plant_hall::{HallType, Need};
-use mw_world::BlockRegistry;
+use mw_world::{BlockId, BlockRegistry};
 
 use crate::Industry;
 
 pub(crate) use nuclear::REACTOR_HALL;
 
 /// 全部工厂。下标就是厂房类型编号。
-const PLANTS: [&Plant; 3] = [&silicon::PLANT, &steel::PLANT, &nuclear::PLANT];
+const PLANTS: [&Plant; 4] = [
+    &silicon::PLANT,
+    &steel::PLANT,
+    &nuclear::PLANT,
+    &pack::PLANT,
+];
 
 /// 一座工厂。
 struct Plant {
@@ -36,6 +42,9 @@ struct Plant {
     steps: &'static [Step],
 }
 
+/// 料与数量。
+type Goods = &'static [(&'static str, u32)];
+
 /// 一道工序：一种设备方块做一种东西。
 struct Step {
     /// 设备方块。
@@ -45,13 +54,13 @@ struct Step {
     /// 设备档位。
     tier: u8,
     /// 投料，按件。
-    inputs: &'static [(&'static str, u32)],
+    inputs: Goods,
     /// 投入的流体，按毫升。
-    fluids_in: &'static [(&'static str, u32)],
+    fluids_in: Goods,
     /// 产物，按件。
-    outputs: &'static [(&'static str, u32)],
+    outputs: Goods,
     /// 产出的流体，按毫升。
-    fluids_out: &'static [(&'static str, u32)],
+    fluids_out: Goods,
     /// 工时，毫秒。
     ms: u64,
     /// 每秒用电。
@@ -66,6 +75,20 @@ fn ids<K>(list: &[(&'static str, u32)], find: impl Fn(&str) -> Option<K>) -> Opt
 }
 
 impl Step {
+    /// 什么都没填的一行，各厂在它上面改。
+    const EMPTY: Step = Step {
+        block: "",
+        recipe: 1,
+        tier: 1,
+        inputs: &[],
+        fluids_in: &[],
+        outputs: &[],
+        fluids_out: &[],
+        ms: 0,
+        power: 0,
+        graded: false,
+    };
+
     fn recipe(&self, industry: &Industry) -> Option<Recipe> {
         let item = |key: &str| industry.items().id(key).map(|i| i.0);
         let fluid = |key: &str| industry.shop.fluid_id(key);
@@ -110,7 +133,12 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
             let (Some(id), Some(recipe)) = (block(step.block), step.recipe(industry)) else {
                 continue;
             };
-            out.parts.insert(id, Part::Device(out.devices.len()));
+            // 占多格的整机四个朝向各有编号，都算同一种设备。
+            let turns = blocks.state(id).map_or(1, |s| s.kind.variants());
+            for turn in 0..u32::from(turns) {
+                let part = Part::Device(out.devices.len());
+                out.parts.insert(BlockId(id.0 + turn), part);
+            }
             out.devices.push(DeviceSpec {
                 hall,
                 model: step.block.into(),
@@ -126,7 +154,7 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
 mod tests {
     use std::collections::BTreeSet;
 
-    use super::PLANTS;
+    use super::{catalog, PLANTS};
 
     /// 一个方块只能是一座工厂里的一道工序，否则后写的会悄悄盖掉先写的。
     #[test]
@@ -142,5 +170,28 @@ mod tests {
                 assert!(!step.graded || !step.outputs.is_empty(), "{}", step.block);
             }
         }
+    }
+
+    /// 名字写错的工序会被跳过；每一道都装上才说明方块、物品和流体名全对。
+    #[test]
+    fn every_step_resolves() {
+        let mut reg = mw_world::Registry::new();
+        mw_machine::register_machine_blocks(&mut reg).unwrap();
+        mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
+        mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
+        mw_content::steelworks_items::register_steelworks_blocks(&mut reg).unwrap();
+        for name in mw_mod_structure::KILN_BLOCKS {
+            reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
+        }
+        let (items, recipes) = mw_content::default_items().unwrap();
+        let (state, _) = crate::FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
+        let ready = catalog(&reg, &state.industry).devices;
+        let ready: BTreeSet<_> = ready.iter().map(|d| d.model.to_string()).collect();
+        let steps = PLANTS.iter().flat_map(|p| p.steps);
+        let lost: Vec<_> = steps
+            .map(|s| s.block)
+            .filter(|b| !ready.contains(*b))
+            .collect();
+        assert!(lost.is_empty(), "{lost:?}");
     }
 }

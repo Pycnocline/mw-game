@@ -1,6 +1,7 @@
 //! 整数格点插值（terrain-generation.md 第 1 节）。全程整数，向下取整，负坐标一致。
 
-use crate::hash::{below, hash2, hash3};
+use crate::access::SIZE;
+use crate::hash::{below, Partial};
 
 /// 格点之间沿 x、z 做整数线性插值：a + ⌊(b − a) × 偏移 ÷ 间距⌋。
 pub fn lerp_floor(a: i64, b: i64, offset: i64, spacing: i64) -> i64 {
@@ -29,42 +30,103 @@ impl Layer {
         }
     }
 
-    fn node(&self, seed: i64, gx: i64, gz: i64) -> i64 {
-        below(hash2(seed, self.purpose, gx, gz), 2 * self.amp as u64 + 1) as i64 - self.amp
-    }
-
-    fn node3(&self, seed: i64, gx: i64, gy: i64, gz: i64) -> i64 {
-        below(
-            hash3(seed, self.purpose, gx, gy, gz),
-            2 * self.amp as u64 + 1,
-        ) as i64
-            - self.amp
+    /// 散列值换成格点值。
+    fn level(&self, h: Partial) -> i64 {
+        below(h.value(), 2 * self.amp as u64 + 1) as i64 - self.amp
     }
 
     pub fn sample(&self, seed: i64, x: i64, z: i64) -> i64 {
         let s = self.spacing;
         let ((gx, ox), (gz, oz)) = (cell(x, s), cell(z, s));
-        let row = |dz: i64| {
-            let a = self.node(seed, gx, gz + dz);
-            let b = self.node(seed, gx + 1, gz + dz);
-            lerp_floor(a, b, ox, s)
-        };
-        lerp_floor(row(0), row(1), oz, s)
+        let start = Partial::new(seed, self.purpose);
+        let (west, east) = (start.with(gx).with(0), start.with(gx + 1).with(0));
+        let row = |gz: i64| lerp_floor(self.level(west.with(gz)), self.level(east.with(gz)), ox, s);
+        lerp_floor(row(gz), row(gz + 1), oz, s)
     }
 
     /// 三维版本，用于洞穴。先沿 x、再沿 z、最后沿 y。
     pub fn sample3(&self, seed: i64, x: i64, y: i64, z: i64) -> i64 {
         let s = self.spacing;
         let ((gx, ox), (gy, oy), (gz, oz)) = (cell(x, s), cell(y, s), cell(z, s));
-        let plane = |dy: i64| {
-            let row = |dz: i64| {
-                let a = self.node3(seed, gx, gy + dy, gz + dz);
-                let b = self.node3(seed, gx + 1, gy + dy, gz + dz);
-                lerp_floor(a, b, ox, s)
-            };
-            lerp_floor(row(0), row(1), oz, s)
+        let start = Partial::new(seed, self.purpose);
+        let (west, east) = (start.with(gx), start.with(gx + 1));
+        let plane = |gy: i64| {
+            let (west, east) = (west.with(gy), east.with(gy));
+            let row =
+                |gz: i64| lerp_floor(self.level(west.with(gz)), self.level(east.with(gz)), ox, s);
+            lerp_floor(row(gz), row(gz + 1), oz, s)
         };
-        lerp_floor(plane(0), plane(1), oy, s)
+        lerp_floor(plane(gy), plane(gy + 1), oy, s)
+    }
+
+    /// 准备一个区块范围内要用的三维格点，之后逐列取值不再算散列。`origin` 是区块最小角。
+    pub fn block3(&self, seed: i64, origin: [i64; 3]) -> Block3 {
+        let first = origin.map(|v| v.div_euclid(self.spacing));
+        let last = origin.map(|v| (v + SIZE - 1).div_euclid(self.spacing) + 1);
+        let count: [usize; 3] = std::array::from_fn(|i| (last[i] - first[i] + 1) as usize);
+        let start = Partial::new(seed, self.purpose);
+        let mut nodes = Vec::with_capacity(count.iter().product());
+        for gx in first[0]..=last[0] {
+            for gy in first[1]..=last[1] {
+                let h = start.with(gx).with(gy);
+                nodes.extend((first[2]..=last[2]).map(|gz| self.level(h.with(gz))));
+            }
+        }
+        Block3 {
+            spacing: self.spacing,
+            first,
+            count,
+            nodes,
+        }
+    }
+}
+
+/// 一个区块范围内的三维格点值，见 [`Layer::block3`]。
+pub struct Block3 {
+    spacing: i64,
+    /// 各轴第一个格点的编号。
+    first: [i64; 3],
+    /// 各轴的格点数。
+    count: [usize; 3],
+    /// 按 x、y、z 的次序排，z 变得最快。
+    nodes: Vec<i64>,
+}
+
+impl Block3 {
+    /// 取出一列。`x`、`z` 必须在区块范围内。
+    pub fn column(&self, x: i64, z: i64) -> Column3 {
+        let s = self.spacing;
+        let ((gx, ox), (gz, oz)) = (cell(x, s), cell(z, s));
+        let (ix, iz) = ((gx - self.first[0]) as usize, (gz - self.first[2]) as usize);
+        let node = |ix: usize, iy: usize, iz: usize| {
+            self.nodes[(ix * self.count[1] + iy) * self.count[2] + iz]
+        };
+        let mut planes = [0; SIZE as usize + 1];
+        for (iy, plane) in planes[..self.count[1]].iter_mut().enumerate() {
+            let row = |iz| lerp_floor(node(ix, iy, iz), node(ix + 1, iy, iz), ox, s);
+            *plane = lerp_floor(row(iz), row(iz + 1), oz, s);
+        }
+        Column3 {
+            spacing: s,
+            first: self.first[1],
+            planes,
+        }
+    }
+}
+
+/// 一列在各层格点高度上的值，中间的高度再插值一次。
+pub struct Column3 {
+    spacing: i64,
+    first: i64,
+    planes: [i64; SIZE as usize + 1],
+}
+
+impl Column3 {
+    /// 与 [`Layer::sample3`] 结果相同。`y` 必须在区块范围内。
+    pub fn at(&self, y: i64) -> i64 {
+        let (gy, oy) = cell(y, self.spacing);
+        let i = (gy - self.first) as usize;
+        lerp_floor(self.planes[i], self.planes[i + 1], oy, self.spacing)
     }
 }
 
@@ -76,6 +138,37 @@ pub fn sum_layers(layers: &[Layer], seed: i64, x: i64, z: i64) -> i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hash::{hash2, hash3};
+
+    /// 照文档逐个格点取散列的写法，用来核对共用中间结果的写法。
+    fn plain3(l: &Layer, seed: i64, [x, y, z]: [i64; 3]) -> i64 {
+        let s = l.spacing;
+        let ((gx, ox), (gy, oy), (gz, oz)) = (cell(x, s), cell(y, s), cell(z, s));
+        let node = |x, y, z| below(hash3(seed, l.purpose, x, y, z), 2 * l.amp as u64 + 1) as i64;
+        let row = |y, z| lerp_floor(node(gx, y, z) - l.amp, node(gx + 1, y, z) - l.amp, ox, s);
+        let plane = |y| lerp_floor(row(y, gz), row(y, gz + 1), oz, s);
+        lerp_floor(plane(gy), plane(gy + 1), oy, s)
+    }
+
+    #[test]
+    fn shared_nodes_give_the_same_values_as_single_samples() {
+        for (spacing, amp) in [(1, 7), (5, 40), (16, 100), (24, 100), (40, 100)] {
+            let l = Layer::new(0x401, spacing, amp);
+            for o in [[-16, 0, 32], [48, -32, -48], [0, 16, 0], [-64, 112, 80]] {
+                let block = l.block3(-17, o);
+                for x in o[0]..o[0] + SIZE {
+                    for z in o[2]..o[2] + SIZE {
+                        let column = block.column(x, z);
+                        for y in o[1]..o[1] + SIZE {
+                            let want = plain3(&l, -17, [x, y, z]);
+                            assert_eq!(column.at(y), want, "{spacing} {x} {y} {z}");
+                            assert_eq!(l.sample3(-17, x, y, z), want);
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn documented_interpolation_examples() {
@@ -101,7 +194,8 @@ mod tests {
         let l = Layer::new(9, 16, 20);
         for gx in -3..3 {
             for gz in -3..3 {
-                assert_eq!(l.sample(5, gx * 16, gz * 16), l.node(5, gx, gz));
+                let node = below(hash2(5, 9, gx, gz), 41) as i64 - 20;
+                assert_eq!(l.sample(5, gx * 16, gz * 16), node);
             }
         }
         for x in -50..50 {

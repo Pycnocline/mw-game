@@ -224,10 +224,15 @@ fn outward(i: In, p: vec3<f32>, n: vec3<f32>) -> Out {
     return o;
 }
 
+// 算雾用的距离。大环比地形融得晚，见 spaces.rs 的 CLEAR。
+fn hazy(to: vec3<f32>) -> vec3<f32> {
+    return to / max(space.ring.z, 1.);
+}
+
 @fragment fn opaque(i: Out) -> @location(0) vec4<f32> {
     let tex = tile_color(i.uv, i.tile);
     if tex.a < 0.5 { discard; }
-    let shown = encode(haze(tone(shade(i, tex)), i.world - g.eye_time.xyz));
+    let shown = encode(haze(tone(shade(i, tex)), hazy(i.world - g.eye_time.xyz)));
     // 发光方块真正比白墙亮，后处理才有光晕可取；显示空间里装不下这部分。
     let glows = (i.flags & EMISSIVE) != 0u && on(FX_LAMP) && linear_output();
     return vec4(shown.rgb * select(1., 2.5, glows), 1.);
@@ -243,8 +248,8 @@ fn outward(i: In, p: vec3<f32>, n: vec3<f32>) -> Out {
         c = seen.rgb;
         alpha = seen.a;
     }
-    let f = smoothstep(g.range.x, g.range.y, length(to));
-    c = haze(c, to);
+    let f = smoothstep(g.range.x, g.range.y, length(hazy(to)));
+    c = haze(c, hazy(to));
     // 按亮度混合时，明亮的水底会比在显示空间里透得更多；收一收，水色两边看着一致。
     if linear_output() && (i.flags & LIQUID) != 0u { alpha = 1. - pow(1. - alpha, 1.6); }
     return vec4(encode(c).rgb, alpha * (1. - f * 0.6));

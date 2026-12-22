@@ -226,6 +226,9 @@ impl Worker {
                 {
                     return;
                 }
+                if RequestError::of(&err).is_none() {
+                    self.reject_chunk(pos, &err);
+                }
                 self.invalidate_scene(pos);
                 self.cooldowns.insert(pos, Instant::now() + CHUNK_COOLDOWN);
             }
@@ -264,6 +267,7 @@ impl Worker {
             self.last_sync_at = Instant::now();
             self.sync_wildlife().await;
             self.sync_pipe_cargo().await;
+            self.sync_decks().await;
             // 限制单次串行请求数，轮转游标使远处区块也能得到刷新。
             let count = self.loaded.len().min(16);
             let list: Vec<_> = self

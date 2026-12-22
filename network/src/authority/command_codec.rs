@@ -98,12 +98,14 @@ impl AuthorityCommand {
                 put_pos(&mut out, pos_mm);
                 Ok(out)
             }
+            Self::Village { .. } => self.encode_village(),
             Self::Vehicle { op, id, pos } => {
                 let mut out = vec![24, *op];
                 out.extend_from_slice(&id.to_le_bytes());
                 put_pos(&mut out, pos);
                 Ok(out)
             }
+            Self::Deck(edit) => Ok(super::command_deck::encode(edit)),
             Self::FeedHound { actor_id } => {
                 let mut out = vec![9];
                 out.extend_from_slice(&actor_id.to_le_bytes());
@@ -278,14 +280,16 @@ impl AuthorityCommand {
                 })
             }
             24 => {
-                ensure!(input.len() == 17 && input[0] <= 3, "bad vehicle command");
+                ensure!(input.len() == 17 && input[0] <= 4, "bad vehicle command");
                 Ok(Self::Vehicle {
                     op: input[0],
                     id: u32::from_le_bytes(input[1..5].try_into()?),
                     pos: read_pos(&input[5..])?,
                 })
             }
+            super::command_deck::TAG => super::command_deck::decode(input),
             23 => super::circuit_chip::decode_command(input),
+            26 => Self::decode_village(input),
             other => bail!("unknown authority command tag {other}"),
         }
     }

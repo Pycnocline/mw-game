@@ -1,10 +1,12 @@
 //! 机器面件的设置文本：贴面走 [`crate::Kind::Configure`]，文本是 `cover:` 开头的一行。
 //!
 //! - `cover:<面>:push:<push|pull>:<级别>:<键,键>` 推送件
+//! - `cover:<面>:push:<push|pull>:<级别>:rule=<规则>` 按规则卡片筛选的推送件
 //! - `cover:<面>:meter:<push|pull>:<topup|exact|keep>:<件数>:<键>` 定量件
 //! - `cover:<面>:pump:<push|pull>:<级别>` 泵件
 //! - `cover:<面>:signal:<stock|progress|working>` 信号件
 //! - `cover:<面>:switch:<阈值 0 至 15>` 开关件
+//! - `cover:<面>:readout` 读数件
 //! - `cover:<面>:off` 取下
 //!
 //! 面序号 0 至 5 依次是 +x、-x、+y、-y、+z、-z。`push`/`pull` 是从宿主推出或从邻格拉入。
@@ -23,6 +25,15 @@ pub enum CoverWant<'a> {
         tier: u8,
         /// 白名单物品键。
         keys: Vec<&'a str>,
+    },
+    /// 按规则卡片筛选的推送件。
+    PushRule {
+        /// 从邻格拉入。
+        pull: bool,
+        /// 级别。
+        tier: u8,
+        /// `mw-filter` 的规则原文。
+        rule: &'a str,
     },
     /// 定量件。
     Meter {
@@ -46,6 +57,8 @@ pub enum CoverWant<'a> {
     Signal(&'a str),
     /// 开关件的阈值。
     Switch(u8),
+    /// 读数件。
+    Readout,
 }
 
 /// 一条面件设置：面序号和要贴的件；`None` 表示取下。
@@ -65,12 +78,16 @@ pub fn cover_item(face: u8, want: Option<&CoverWant<'_>>) -> String {
         Some(CoverWant::Push { pull, tier, keys }) => {
             format!("push:{}:{tier}:{}", dir(*pull), keys.join(","))
         }
+        Some(CoverWant::PushRule { pull, tier, rule }) => {
+            format!("push:{}:{tier}:rule={rule}", dir(*pull))
+        }
         Some(CoverWant::Meter { pull, mode, n, key }) => {
             format!("meter:{}:{mode}:{n}:{key}", dir(*pull))
         }
         Some(CoverWant::Pump { pull, tier }) => format!("pump:{}:{tier}", dir(*pull)),
         Some(CoverWant::Signal(what)) => format!("signal:{what}"),
         Some(CoverWant::Switch(need)) => format!("switch:{need}"),
+        Some(CoverWant::Readout) => "readout".to_owned(),
     };
     format!("{COVER_PREFIX}{face}:{body}")
 }
@@ -93,11 +110,18 @@ pub fn parse_cover(item: &str) -> Option<CoverSpec<'_>> {
     let want = match kind {
         "off" => None,
         "push" => {
+            // 第三段整段保留：规则原文里可以有冒号。
+            let mut p = rest.splitn(3, ':');
             let pull = pull_of(p.next()?)?;
             let tier = p.next()?.parse().ok()?;
-            let keys = p.next().unwrap_or("").split(',');
-            let keys = keys.filter(|k| !k.is_empty()).collect();
-            Some(CoverWant::Push { pull, tier, keys })
+            let last = p.next().unwrap_or("");
+            Some(match last.strip_prefix("rule=") {
+                Some(rule) => CoverWant::PushRule { pull, tier, rule },
+                None => {
+                    let keys = last.split(',').filter(|k| !k.is_empty()).collect();
+                    CoverWant::Push { pull, tier, keys }
+                }
+            })
         }
         "meter" => Some(CoverWant::Meter {
             pull: pull_of(p.next()?)?,
@@ -110,6 +134,7 @@ pub fn parse_cover(item: &str) -> Option<CoverSpec<'_>> {
             tier: p.next()?.parse().ok()?,
         }),
         "signal" => Some(CoverWant::Signal(p.next()?)),
+        "readout" => Some(CoverWant::Readout),
         "switch" => Some(CoverWant::Switch(p.next()?.parse().ok()?)),
         _ => return None,
     };

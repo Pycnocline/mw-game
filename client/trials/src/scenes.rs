@@ -1,0 +1,159 @@
+//! 超平坦地面上的场景。坐标以出生点为原点，`-z` 是北，也就是进场时面朝的方向。
+
+use glam::Vec3;
+use mw_play::VoxelGame;
+use mw_showcase::ctx::{goto, put, settle, wait_loaded};
+use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_worldgen::FLAT_SURFACE;
+use std::ops::RangeInclusive;
+
+/// 地面最上面一层实心方块的 y。
+const GROUND: i32 = FLAT_SURFACE as i32;
+/// 熔星炉控制器相对炉底的高度。
+const FORGE_HEIGHT: i32 = 111;
+/// 地不平时载具最多往上抬多少格。
+const LIFT: i32 = 16;
+
+fn at(x: i32, y: i32, z: i32) -> BlockPos {
+    BlockPos::new(x, GROUND + y, z)
+}
+
+fn id(game: &VoxelGame, name: &str) -> Result<BlockId, String> {
+    let full = format!("base:{name}");
+    let found = game.registry().lookup(&full);
+    found.ok_or_else(|| format!("没有方块 {full}"))
+}
+
+fn fill(
+    game: &mut VoxelGame,
+    xs: RangeInclusive<i32>,
+    ys: RangeInclusive<i32>,
+    zs: RangeInclusive<i32>,
+    name: &str,
+) -> Result<(), String> {
+    let block = id(game, name)?;
+    for x in xs {
+        for z in zs.clone() {
+            for y in ys.clone() {
+                reach(game, at(x, y, z))?;
+                put(game, at(x, y, z), block)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// 目标区块没载入就先飞过去，离得远的地方不会自己流进来。
+fn reach(game: &mut VoxelGame, at: BlockPos) -> Result<(), String> {
+    if game.block(at).is_none() {
+        goto(game, at)?;
+    }
+    Ok(())
+}
+
+/// 把玩家放到地面上的 `(x, z)`。
+fn stand(game: &mut VoxelGame, x: i32, z: i32) -> Result<(), String> {
+    goto(game, at(x, 1, z))?;
+    let feet = Vec3::new(x as f32 + 0.5, GROUND as f32 + 1.05, z as f32 + 0.5);
+    game.teleport(feet);
+    settle(game, 10);
+    Ok(())
+}
+
+/// 载具连同抬高余量占到的范围都载入才搭得下来。区块是后台陆续到的，逐块等。
+/// 水平和竖直都按区块边长取点，最长的飞艇前后各伸出十几格、高近二十格；
+/// 再往上超出竖直视距的区块永远不会到。
+fn wait_around(game: &mut VoxelGame, x: i32, z: i32) -> Result<(), String> {
+    for dx in (-16..=16).step_by(8) {
+        for dz in (-16..=16).step_by(8) {
+            for up in (0..=24).step_by(8) {
+                wait_loaded(game, at(x + dx, up, z + dz))?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// 车、飞艇、飞机停在地上，船停在水池里。
+pub(crate) fn vehicles(game: &mut VoxelGame) -> Result<(), String> {
+    stand(game, 0, 0)?;
+    fill(game, -32..=-18, -1..=0, -28..=-10, "water")?;
+    let parked = [
+        ("car", -8, -14),
+        ("boat", -25, -19),
+        ("airship", 4, -30),
+        ("plane", 24, -18),
+    ];
+    for (kind, x, z) in parked {
+        goto(game, at(x, 4, z))?;
+        wait_around(game, x, z)?;
+        let mut built = Err(String::new());
+        for up in 1..=LIFT {
+            built = game.build_vehicle(kind, at(x, up, z));
+            if built.is_ok() {
+                break;
+            }
+        }
+        built.map_err(|e| format!("{kind}：{e}"))?;
+        settle(game, 5);
+    }
+    stand(game, -2, 0)
+}
+
+/// 一间石屋，屋里屋外都埋着炸药。
+pub(crate) fn blast(game: &mut VoxelGame) -> Result<(), String> {
+    stand(game, 0, 0)?;
+    fill(game, -6..=6, 1..=6, -22..=-12, "cobble")?;
+    fill(game, -5..=5, 1..=5, -21..=-13, "air")?;
+    fill(game, -1..=1, 1..=3, -12..=-12, "air")?;
+    fill(game, -4..=-3, 3..=4, -12..=-12, "glass")?;
+    fill(game, 3..=4, 3..=4, -12..=-12, "glass")?;
+    fill(game, -6..=6, 7..=7, -22..=-12, "planks")?;
+    fill(game, -2..=2, 1..=2, -19..=-17, "charge")?;
+    // 屋外单独一块，点它看连锁之前的单个爆炸。
+    fill(game, 8..=8, 1..=1, -8..=-8, "charge")?;
+    stand(game, 0, 0)
+}
+
+/// 指挥台、工程仓和一块高低不平的地。
+pub(crate) fn console(game: &mut VoxelGame) -> Result<(), String> {
+    stand(game, 0, 0)?;
+    fill(game, -16..=-6, 1..=2, -24..=-14, "dirt")?;
+    fill(game, -13..=-9, 3..=4, -21..=-17, "dirt")?;
+    fill(game, 6..=16, -2..=0, -24..=-14, "air")?;
+    fill(game, 0..=0, 1..=1, -3..=-3, "command_post")?;
+    fill(game, 3..=3, 1..=1, -3..=-3, "work_depot")?;
+    stand(game, 0, 0)
+}
+
+/// 只放一个熔星炉控制器在它该在的高度，玩家飞在旁边，一键搭建由玩家自己点。
+pub(crate) fn forge(game: &mut VoxelGame) -> Result<(), String> {
+    stand(game, 0, 0)?;
+    let core = at(0, 1 + FORGE_HEIGHT, -50);
+    goto(game, core)?;
+    let block = id(game, "star_forge_core_controller")?;
+    put(game, core, block)?;
+    settle(game, 10);
+    game.teleport(Vec3::new(
+        core.x as f32 + 0.5,
+        core.y as f32,
+        core.z as f32 + 3.5,
+    ));
+    wait_loaded(game, core)?;
+    settle(game, 5);
+    Ok(())
+}
+
+/// 展示世界的核电站样板厂区，灌好料正在发电。
+pub(crate) fn nuclear(game: &mut VoxelGame) -> Result<(), String> {
+    let report = mw_showcase::nuclear::build(game)?;
+    if report.failed() {
+        return Err(report.lines.join("\n"));
+    }
+    let [x, y, z] = report.center;
+    let gate = BlockPos::new(x, y + 6, z);
+    mw_showcase::ctx::revive(game);
+    goto(game, gate)?;
+    settle(game, 5);
+    Ok(())
+}

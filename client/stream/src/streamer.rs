@@ -16,9 +16,6 @@ use std::time::{Duration, Instant};
 
 pub use report::{QueuePeaks, StreamStats, StreamTimings, StreamUpdate, WaitStats};
 
-/// 一帧里收工作线程结果的时间预算。
-const COLLECT_BUDGET: Duration = Duration::from_micros(2500);
-
 enum Msg {
     Generated(ChunkPos, Option<Chunk>),
     Lit {
@@ -36,7 +33,7 @@ enum Msg {
 }
 
 type Registry = Arc<dyn BlockRegistry + Send + Sync>;
-/// 逻辑贴图编号到渲染器驻留槽位的映射，在工作线程里换算。
+/// 逻辑贴图编号到渲染器驻留槽位的映射。
 pub type SlotMap = Arc<dyn Fn(u32) -> u16 + Send + Sync>;
 
 pub struct ChunkStreamer {
@@ -82,6 +79,7 @@ pub struct ChunkStreamer {
     offsets_lead: [i32; 3],
     load_cursor: usize,
     plan_gate: budget::PlanGate,
+    depth: depth::Depth,
     watch: watch::Watch,
     timings: StreamTimings,
     metrics: metrics::StreamMetrics,
@@ -138,6 +136,7 @@ impl ChunkStreamer {
             offsets_lead: [0; 3],
             load_cursor: 0,
             plan_gate: budget::PlanGate::default(),
+            depth: depth::Depth::default(),
             watch: watch::Watch::default(),
             timings: StreamTimings::default(),
             metrics: metrics::StreamMetrics::default(),
@@ -176,6 +175,7 @@ impl ChunkStreamer {
         let mut out = StreamUpdate::default();
         out.removed.append(&mut self.revoked);
         let t = Instant::now();
+        self.depth.tick(t, &self.worker_ns);
         let moved = self.center != self.planned_at;
         if moved {
             self.planned_at = self.center;
@@ -193,12 +193,10 @@ impl ChunkStreamer {
         let t = Instant::now();
         self.collect(&mut out);
         self.timings.collect += t.elapsed();
-        let s = self.stats();
-        self.metrics.record_peaks(s);
+        self.metrics.record_peaks(self.stats());
         let t = Instant::now();
         self.request_generation_cursor();
-        let s = self.stats();
-        self.metrics.record_peaks(s);
+        self.metrics.record_peaks(self.stats());
         self.timings.plan += t.elapsed();
         let t = Instant::now();
         self.insert_arrived();
@@ -210,13 +208,12 @@ impl ChunkStreamer {
         self.retier();
         self.request_meshes(&mut out);
         self.timings.meshes += t.elapsed();
-        let s = self.stats();
-        self.metrics.record_peaks(s);
+        self.metrics.record_peaks(self.stats());
         out
     }
 
     fn collect(&mut self, out: &mut StreamUpdate) {
-        let budget = budget::Budget::new(COLLECT_BUDGET);
+        let budget = budget::Budget::new(budget::COLLECT);
         let mut handled = 0;
         loop {
             // 一帧最多花这么久处理工作线程的结果，剩下的留在通道里下一帧再收。
@@ -271,8 +268,11 @@ impl ChunkStreamer {
 }
 
 mod budget;
+mod depth;
 mod finishes;
 mod jobs;
+#[cfg(test)]
+mod jobs_tests;
 mod light_jobs;
 mod mesh_jobs;
 mod mesh_queue;

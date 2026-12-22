@@ -168,6 +168,7 @@ fn main() -> Result<(), String> {
     let bend = RingBend {
         radius: shape.radius() as f32,
         deck_half: (shape.deck_width() / 2.) as f32,
+        lofty: true,
     };
     v.bend_space(device, ID, bend);
     v.upload_space(device, ID, &meshes);

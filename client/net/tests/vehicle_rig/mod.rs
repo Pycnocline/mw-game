@@ -1,17 +1,22 @@
 //! 载具联机测试的场地：一辆车、两个客户端和按墙钟推进的服务端。
+mod trunk;
+
 use glam::{Quat, Vec3};
+use mw_items::{ItemRegistry, ItemStack, PlayerInv};
 use mw_net::{
     Aboard, NetSession, PlayerPose, RemoteChunkSource, RemoteConfig, SessionCmd, SessionEvent,
     VisiblePlayer,
 };
 use mw_network::authority::AuthorityService;
-use mw_play::{PackConfig, RemoteCmd, VoxelGame};
+use mw_play::{default_items, Mode, PackConfig, RemoteCmd, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
 use mw_scene::voxel::models::Models;
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
+
+pub use trunk::{trunk_bytes, TRUNK};
 
 pub const FLOOR: i32 = 4;
 pub const CORE: BlockPos = BlockPos { x: 8, y: 7, z: 9 };
@@ -48,6 +53,7 @@ pub fn terrain(blocks: &Registry) -> BTreeMap<ChunkPos, Chunk> {
             put([x, -2, z], id("base:vehicle_wheel"));
         }
     }
+    put(TRUNK, id("base:chest"));
     put([0, 0, -2], id("base:vehicle_engine"));
     put(
         [0, 0, 0],
@@ -61,7 +67,11 @@ pub struct Client {
     pub session: NetSession,
     pub others: Vec<VisiblePlayer>,
     pub corrected: u32,
+    /// 手里的东西。为空时用固定的快捷栏。
+    pub bag: Option<(PlayerInv, ItemRegistry)>,
     pub ready: bool,
+    /// 最近一次右键打开的箱子。
+    pub opened: Option<BlockPos>,
 }
 
 impl Client {
@@ -83,7 +93,9 @@ impl Client {
             session,
             others: Vec::new(),
             corrected: 0,
+            bag: None,
             ready: false,
+            opened: None,
         }
     }
 
@@ -114,18 +126,40 @@ impl Client {
                         game.correct_position(p.feet, p.aboard.map(|a| (a.space, a.feet)));
                     }
                 }
+                SessionEvent::ChestContents { pos, data, .. } => {
+                    let at = BlockPos::new(pos[0], pos[1], pos[2]);
+                    let data = data.expect("箱子在");
+                    game.install_remote_chest(at, &data).unwrap();
+                }
+                SessionEvent::ChestQueryFailed { error, .. } => println!("打不开：{error}"),
                 SessionEvent::CommandErr { error, .. } => println!("被拒：{error}"),
                 _ => {}
             }
         }
-        for note in game.frame(input, dt).notices {
+        let out = match &mut self.bag {
+            Some((inv, items)) => {
+                let mode = Mode::Survival;
+                let mut hands = Survival { inv, items, mode };
+                game.frame_with(input, dt, &mut hands)
+            }
+            None => game.frame(input, dt),
+        };
+        for note in out.notices {
             println!("提示：{note}");
+        }
+        // 桌面端也是右键时要一次内容，到了再开窗。
+        if let Some(at) = out.chest {
+            self.opened = Some(at);
+            self.session.query_chest([at.x, at.y, at.z]);
         }
         self.ready = game.remote_ready();
         for cmd in game.remote_use_cmds() {
-            if let RemoteCmd::Vehicle { op, id, pos } = cmd {
-                self.session.send(SessionCmd::Vehicle { op, id, pos });
-            }
+            let cmd = match cmd {
+                RemoteCmd::Vehicle { op, id, pos } => SessionCmd::Vehicle { op, id, pos },
+                RemoteCmd::Deck(edit) => SessionCmd::Deck(edit),
+                _ => continue,
+            };
+            self.session.send(cmd);
         }
         let player = game.player();
         let pose = self.ready.then(|| PlayerPose {
@@ -143,11 +177,33 @@ impl Client {
         self.session.ask_vehicles(game.vehicle_ask());
     }
 
+    /// 手里拿上一件 `item`，和服务端背包里的一样。
+    pub fn hold(&mut self, item: &str) {
+        let (items, _) = default_items().unwrap();
+        let stack = ItemStack::new(items.id(item).unwrap(), 1);
+        let mut inv = PlayerInv::new();
+        inv.sync(&items);
+        inv.inv.set(0, Some(stack));
+        self.bag = Some((inv, items));
+    }
+
     pub fn look_at(&mut self, at: Vec3) {
         let to = at - self.game.player().camera().eye;
         let look = &mut self.game.player_mut().look;
         look.yaw = to.x.atan2(-to.z);
         look.pitch = to.y.atan2(to.x.hypot(to.z));
+    }
+
+    /// 这个客户端看到的载具上有几格方块。
+    pub fn cells(&self) -> usize {
+        let Some(&key) = self.game.vehicles().first() else {
+            return 0;
+        };
+        let around = (-6..=6).flat_map(|x| (-6..=6).map(move |z| (x, z)));
+        around
+            .flat_map(|(x, z)| (-4..=4).map(move |y| BlockPos::new(x, y, z)))
+            .filter(|p| self.game.space_block(key, *p).is_some_and(|b| b.0 != 0))
+            .count()
     }
 
     /// 这个客户端看到的载具，和它画在哪。

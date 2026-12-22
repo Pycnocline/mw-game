@@ -19,6 +19,7 @@ mod quick;
 mod respawn;
 mod spawn;
 mod uses;
+mod village;
 
 use crate::admin::Admin;
 use crate::blocks::Hotbar;
@@ -162,5 +163,7 @@ mod inv_tests;
 mod open_tests;
 #[cfg(test)]
 mod respawn_tests;
+#[cfg(test)]
+mod rest_tests;
 #[cfg(test)]
 mod uses_tests;

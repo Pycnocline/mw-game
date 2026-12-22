@@ -14,7 +14,7 @@ use mw_logistics::logistics_machine_covers::{SignalReading, TICK_MS};
 use mw_logistics::store::{ItemStore, Tank};
 use mw_machine::{Factory, MachineProbe};
 use mw_power::{Grid, LoadReq, Power, PowerClient};
-use mw_world::{BlockPos, World};
+use mw_world::{BlockPos, PosMap, World};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 enum Source {
@@ -50,7 +50,7 @@ pub(super) struct SignalSet {
     /// 最近一次取样的强度，也是存档内容。
     pub(super) levels: BTreeMap<(BlockPos, u8), u8>,
     /// 每格各面取最大，只记大于 0 的格。报警灯和开关按格查。
-    cells: HashMap<BlockPos, u8>,
+    cells: PosMap<u8>,
     /// 开关件与它要求的强度。一格有多个时全部满足才工作。
     switches: BTreeMap<(BlockPos, u8), u8>,
     /// 接了信号电路的开关件从电路读到的强度。
@@ -61,7 +61,7 @@ pub(super) struct SignalSet {
     machines: BTreeMap<BlockPos, MachineProbe>,
     off: BTreeSet<BlockPos>,
     /// 强度可能变过的格与它变化前的强度，取走即清。
-    changed: HashMap<BlockPos, u8>,
+    changed: PosMap<u8>,
     pub(super) next_ms: u64,
 }
 

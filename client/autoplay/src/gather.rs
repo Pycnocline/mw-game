@@ -224,7 +224,7 @@ impl Bot {
 }
 
 /// 站在这一格时眼睛的位置。
-fn eye_at(p: BlockPos) -> Vec3 {
+pub(crate) fn eye_at(p: BlockPos) -> Vec3 {
     Vec3::new(p.x as f32 + 0.5, p.y as f32 + 1.62, p.z as f32 + 0.5)
 }
 

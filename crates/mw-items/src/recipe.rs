@@ -60,6 +60,7 @@ pub struct RecipeRegistry {
     by_id: HashMap<String, usize>,
     made: HashMap<ItemId, Vec<usize>>,
     used: HashMap<ItemId, Vec<usize>>,
+    stations: HashMap<String, Vec<usize>>,
 }
 
 impl RecipeRegistry {
@@ -82,6 +83,12 @@ impl RecipeRegistry {
         for s in recipe.ingredients() {
             self.used.entry(s.item).or_default().push(index);
         }
+        match self.stations.get_mut(&recipe.station) {
+            Some(list) => list.push(index),
+            None => {
+                self.stations.insert(recipe.station.clone(), vec![index]);
+            }
+        }
         self.recipes.push(recipe);
         Ok(())
     }
@@ -92,6 +99,12 @@ impl RecipeRegistry {
 
     pub fn get(&self, id: &str) -> Option<&Recipe> {
         self.by_id.get(id).map(|&i| &self.recipes[i])
+    }
+
+    /// 在某个制作地点做的配方，按登记顺序。只看这一处的配方，条数不随其他地点的配方增加。
+    pub fn at_station<'a>(&'a self, station: &str) -> impl Iterator<Item = &'a Recipe> {
+        let list = self.stations.get(station);
+        list.into_iter().flatten().map(|&i| &self.recipes[i])
     }
 
     /// 能做出该物品的配方。

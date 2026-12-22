@@ -52,9 +52,9 @@ def main(argv=None):
         (out / "report.md").write_text("\n\n".join(text) + "\n", encoding="utf-8")
 
     if not args.skip_mixed:
-        # 满档也只到 1 万台：再大时电网树过深会退回慢求解，一刻要几秒到几十秒（Issue 2048），修好后加回 10 万台。
+        sizes = "1000,10000,100000" if args.full else "1000,10000"
         for storage, name in (([], "mixed-factory.json"), (["--no-storage"], "mixed-factory-no-storage.json")):
-            failed |= cargo(ROOT, ["-p", "mw-headless", "--example", "mixed_factory", "--", "--sizes", "1000,10000", *storage, "--check", "--out", str(out / name)]) != 0
+            failed |= cargo(ROOT, ["-p", "mw-headless", "--example", "mixed_factory", "--", "--sizes", sizes, *storage, "--check", "--out", str(out / name)]) != 0
 
     if not args.skip_mem:
         lines = []

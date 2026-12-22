@@ -18,6 +18,17 @@ const BTN_H: f32 = 26.0;
 const GAP: f32 = 4.0;
 /// 行很多时至少显示这么多行。
 const MIN_ROWS: usize = 4;
+/// 按钮超过这么多时排成两列，窗口加宽。
+const ONE_COLUMN: usize = 10;
+const WIDE: f32 = 460.0;
+
+fn columns(buttons: usize) -> usize {
+    if buttons > ONE_COLUMN {
+        2
+    } else {
+        1
+    }
+}
 
 pub struct SiteScreen {
     title: String,
@@ -36,7 +47,14 @@ pub struct SiteScreen {
 
 impl SiteScreen {
     pub fn new(size: (f32, f32), title: String, rows: Vec<String>, buttons: Vec<String>) -> Self {
-        let fixed = 28.0 + (buttons.len() + 1) as f32 * (BTN_H + GAP) + 2.0 * PAD;
+        // 按钮行数，加一行“关闭”。
+        let lines_of_buttons = buttons.len().div_ceil(columns(buttons.len())) + 1;
+        let fixed = 28.0 + lines_of_buttons as f32 * (BTN_H + GAP) + 2.0 * PAD;
+        let width = if columns(buttons.len()) > 1 {
+            WIDE
+        } else {
+            WIDTH
+        };
         let fit = ((size.1 - fixed) / ROW_H).max(0.0) as usize;
         // 放不下时留一行给“第几行 / 共几行”。
         let shown = if rows.len() <= fit {
@@ -47,9 +65,9 @@ impl SiteScreen {
         let lines = shown + usize::from(shown < rows.len());
         let h = fixed + lines as f32 * ROW_H;
         let rect = Rect::new(
-            ((size.0 - WIDTH) / 2.0).floor().max(0.0),
+            ((size.0 - width) / 2.0).floor().max(0.0),
             ((size.1 - h) / 2.0).floor().max(0.0),
-            WIDTH,
+            width,
             h,
         );
         Self {
@@ -102,10 +120,20 @@ impl SiteScreen {
         if !self.layers.is_empty() {
             top += site_diagram::height(&self.layers, self.rect.w - 2.0 * PAD) + PAD;
         }
+        let n = self.buttons.len();
+        let cols = columns(n);
+        let full = self.rect.w - 2.0 * PAD;
+        // “关闭”独占最后一行。
+        let (line, col, w) = if i >= n {
+            (n.div_ceil(cols), 0, full)
+        } else {
+            let w = (full - GAP * (cols - 1) as f32) / cols as f32;
+            (i / cols, i % cols, w)
+        };
         Rect::new(
-            self.rect.x + PAD,
-            top + i as f32 * (BTN_H + GAP),
-            self.rect.w - 2.0 * PAD,
+            self.rect.x + PAD + col as f32 * (w + GAP),
+            top + line as f32 * (BTN_H + GAP),
+            w,
             BTN_H,
         )
     }
@@ -218,6 +246,20 @@ mod tests {
         );
         let (second, close) = (s.button_rect(1), s.button_rect(2));
         assert_eq!(click(&mut s, second), [UiAction::SitePress(1)]);
+        assert_eq!(click(&mut s, close), [UiAction::Closed]);
+    }
+
+    #[test]
+    fn many_buttons_take_two_columns_and_stay_on_screen() {
+        let buttons: Vec<String> = (0..25).map(|i| i.to_string()).collect();
+        let mut s = SiteScreen::new((1280.0, 720.0), "t".into(), vec!["r".into(); 7], buttons);
+        let close = s.button_rect(25);
+        assert!(close.y + close.h <= 720.0);
+        let (left, right) = (s.button_rect(0), s.button_rect(1));
+        assert!(left.y == right.y && right.x > left.x + left.w);
+        assert!(close.w > left.w);
+        let last = s.button_rect(24);
+        assert_eq!(click(&mut s, last), [UiAction::SitePress(24)]);
         assert_eq!(click(&mut s, close), [UiAction::Closed]);
     }
 }

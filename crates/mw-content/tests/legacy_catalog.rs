@@ -19,7 +19,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     let old_recipes =
         RecipeRegistry::from_json(&original, include_str!("fixtures/legacy-recipes.json")).unwrap();
     let (items, recipes) = default_items().unwrap();
-    assert_eq!((original.len(), old_recipes.all().len()), (355, 257));
+    assert_eq!((original.len(), old_recipes.all().len()), (355, 255));
     let new_items = new_base_items(&original);
     let mut new_recipes = base_recipes();
     new_recipes.retain(|id| old_recipes.get(id).is_none());
@@ -29,8 +29,10 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             // 冻结之后加的底座物品，从主题文件里数。
             + new_items.len()
             + 1 // 代码追加的算力单元。
-            + 2 // 机械传动：传动轴、齿轮箱（机器目录，不在底座主题里）。
-            + 3 // 池式大堆芯的控制器与格架、整机汽轮机组的控制器。
+            + 4 // 机械传动：传动轴、齿轮箱、传送带、机械臂（机器目录，不在底座主题里）。
+            + 4 // 池式大堆芯的控制器与格架、整机汽轮机组与乏燃料水池的控制器。
+            + 1 // 冷却燃料棒。
+            + 15 + 11 // 芯片工序：设备与终端 15 个，中间品与成品芯片 11 种。
             + (28 - 4 - 1) - 2 // 厂房方块 28 个，减旧控制器 4 个与洁净室蓝图 1 个；五代晶片和芯片不做，再减 2。
             + (507 + 13 + 56 + 45 + 107 + 46 + 223 + 189 - 10)
             + (225 + 6 + 145)
@@ -75,7 +77,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     assert_eq!(kept, old_order);
     let end = order.iter().rposition(|k| is_old(k)).unwrap();
     for key in &order[..end] {
-        let drive = matches!(*key, "drive_shaft" | "gearbox");
+        let drive = matches!(*key, "drive_shaft" | "gearbox" | "conveyor" | "robot_arm");
         assert!(
             is_old(key) || new_items.contains(*key) || drive,
             "{key} 插进了旧表"
@@ -121,8 +123,13 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             .filter(|r| !is_high_tier_vault(&r.id))
             // 机器壳的暂定配方和后加的底座配方只是新增用途，旧物品的旧用途一项不少。
             .filter(|r| !r.id.starts_with("shardm_") && !new_recipes.contains(&r.id))
-            // 机械传动的两条配方在机器目录里，同样只是新增用途。
-            .filter(|r| !matches!(r.id.as_str(), "drive_shaft" | "gearbox"))
+            // 机械传动的四条配方在机器目录里，同样只是新增用途。
+            .filter(|r| {
+                !matches!(
+                    r.id.as_str(),
+                    "drive_shaft" | "gearbox" | "conveyor" | "robot_arm"
+                )
+            })
             .map(|r| recipe_signature(&items, r))
             .collect();
         let old_uses: Vec<_> = old_recipes
@@ -158,12 +165,13 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         (200, 350, 550)
     );
     assert_eq!(
-        // 减去机械传动的两条（在机器目录里，不在底座主题里）。
-        recipes.all().len() - 2,
-        // 后加的底座配方从主题文件里数。最前面是光伏切片与面板 2 条、电池 2 条、库网硅片 1 条（夹具里都去掉了旧的）。
-        2 + 2 + 1 + old_recipes.all().len() + new_recipes.len() + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5 + 63 + 6 + 5 - 4
+        // 减去机械传动的四条（在机器目录里，不在底座主题里）。
+        recipes.all().len() - 4,
+        // 后加的底座配方从主题文件里数。最前面是光伏切片与面板 2 条、电池 2 条、库网硅片 1 条、发电机 2 条（夹具里都去掉了旧的）。
+        2 + 2 + 1 + 2 + old_recipes.all().len() + new_recipes.len() + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5 + 63 + 6 + 5 - 4
             // 四种组件七档各一条装配机、一条组件线配方，再加首件菌种样本 1 条
-            + 4 * 7 * 2 - 4 * 2 + 1 // 二至五档机壳改走流体配方
+            + 4 * 7 * 2 - 5 * 2 + 1 // 二至六档机壳改走流体配方
+            + 1 // 钨锭打粉
             + 1 // 换算抽屉的暂定合成配方
             + 2 // 控制器、控制线缆的暂定合成配方
             // 蜂巢离心 17 条里产出已登记的 14 条（乳白蜂巢出鲜奶、油润蜂巢出植物油、酒香蜂巢出乙醇，三者的产出未登记，见 comb_recipes 测试）
@@ -176,15 +184,19 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             + 12
             // 巨库的三个方块。
             + 3
-            // 手持工具的暂定配方：线缆钳 1 条
-            + 1
+            // 手持工具的暂定配方：线缆钳、空电池、一型与二型区域建造器各 1 条
+            + 4
             // 创造电源是壳之一，但只能从创造物品栏取得，不给合成配方：少 1 条
             - 1
             // 厂房方块 28 条装配机配方；去掉旧控制器的 4 条壳配方与 4 条单方块切片配方
             + 28
             - 8
-            // 池式大堆芯的控制器与格架、整机汽轮机组的控制器各一条装配机配方。
+            // 芯片工序的 15 个方块，加五至七档用成品芯片装控制板的 3 条。
+            + 15
             + 3
+            // 池式大堆芯的控制器与格架、整机汽轮机组与乏燃料水池的控制器各一条装配机配方。
+            + 4
+            + 3 // 裂变燃料：铀、新燃料棒、回收铀，见 fuel_recipes。
             + 11 // 原料来源配方，见 source_recipes。
     );
     // 混合机与离心机的暂定配方 6 条：三种粉料混合各一条混合、一条拆回。回收机的暂定拆解配方 63 条：21 种材料（含铁、铜）各有板、齿轮、杆三种成品件。 合金炉的暂定合金配方 5 条：青铜、黄铜、琥珀金、镍铬、焊料（钢与不锈钢配料未声明，不接）。后期分组的 145 个新机器壳放置物品各一条暂定装配机配方（见 shard_items 测试的推导）。
@@ -202,7 +214,10 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         .iter()
         .filter(|r| {
             !new_recipes.contains(&r.id)
-                && !matches!(r.id.as_str(), "drive_shaft" | "gearbox")
+                && !matches!(
+                    r.id.as_str(),
+                    "drive_shaft" | "gearbox" | "conveyor" | "robot_arm"
+                )
                 && !r.id.starts_with("shard_")
                 && !r.id.starts_with("shardm_")
                 && !is_high_tier_vault(&r.id)

@@ -33,7 +33,7 @@ fn unpack(key: u64) -> (SpaceKey, Page) {
     (SpaceKey((key >> 30) as u32), [part(20), part(10), part(0)])
 }
 
-fn corrupt(what: impl std::fmt::Display) -> SaveError {
+pub(crate) fn corrupt(what: impl std::fmt::Display) -> SaveError {
     SaveError::Corrupt(format!("附着空间：{what}"))
 }
 
@@ -145,7 +145,7 @@ fn decode_root(bytes: &[u8]) -> Result<Spaces, SaveError> {
 }
 
 /// 一页：用到的方块名称，然后是各区块。
-fn encode_page(space: &Space, page: Page, registry: &dyn BlockRegistry) -> Vec<u8> {
+pub(crate) fn encode_page(space: &Space, page: Page, registry: &dyn BlockRegistry) -> Vec<u8> {
     let mut chunks: Vec<(ChunkPos, &Chunk)> = space
         .chunks()
         .filter(|(p, c)| page_of(p.origin()) == page && !c.is_empty())
@@ -169,7 +169,7 @@ fn encode_page(space: &Space, page: Page, registry: &dyn BlockRegistry) -> Vec<u
     w.finish()
 }
 
-fn decode_page(
+pub(crate) fn decode_page(
     space: &mut Space,
     page: Page,
     bytes: &[u8],

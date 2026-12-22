@@ -8,8 +8,24 @@
    "color": 15255690
   }
  ],
- "recipes": [],
- "sources": {
-  "village_invite": "创造物品栏；小村生成做好后村民自己会来"
- }
+ "recipes": [
+  {
+   "id": "village_invite",
+   "station": "workbench",
+   "shape": [
+    "FMF",
+    "PPP"
+   ],
+   "key": {
+    "F": "fiber",
+    "M": "roast_meat",
+    "P": "plank"
+   },
+   "output": {
+    "item": "village_invite",
+    "count": 1
+   }
+  }
+ ],
+ "sources": {}
 }

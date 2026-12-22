@@ -7,6 +7,7 @@ mod cart_cubes;
 mod debug_marks;
 mod diag;
 mod extensions;
+mod far_view;
 mod frame_bench;
 mod gameui;
 mod gpu_bench;
@@ -28,6 +29,7 @@ mod voxel_cabinet;
 mod voxel_craft_tests;
 #[cfg(feature = "vault")]
 mod voxel_drive;
+mod voxel_grid;
 #[cfg(feature = "vault")]
 mod voxel_order;
 mod voxel_pack;

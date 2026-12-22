@@ -30,13 +30,17 @@ const FIRST_CHUNKS: u64 = 16;
 /// 摆放在原点缓冲那一组里的绑定编号，着色器里写死同一个数。
 pub(super) const PLACE_BINDING: u32 = 7;
 
+/// 大环在多少倍远的地方才和地形一样融进天色。地形的雾用来遮住加载边缘，环是整座都在的，
+/// 站在一头要看得清另一头。
+const CLEAR: f32 = 4.;
+
 /// [`PLACE_BINDING`] 的内容，布局与 `surface.wgsl`、`motion.wgsl` 的 `Space` 一致。
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Place {
     now: [f32; 16],
     was: [f32; 16],
-    /// 大环的半径和甲板半宽，后两项补零；不是环时全为零。
+    /// 大环的半径、甲板半宽、几倍远才融进天色（1 或 [`CLEAR`]），最后补零；不是环时全为零。
     ring: [f32; 4],
 }
 
@@ -45,7 +49,9 @@ impl Place {
         Self {
             now: now.matrix().to_cols_array(),
             was: was.matrix().to_cols_array(),
-            ring: ring.map_or([0.; 4], |r| [r.radius, r.deck_half, 0., 0.]),
+            ring: ring.map_or([0.; 4], |r| {
+                [r.radius, r.deck_half, if r.lofty { CLEAR } else { 1. }, 0.]
+            }),
         }
     }
 }

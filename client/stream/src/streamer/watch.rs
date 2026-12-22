@@ -79,11 +79,7 @@ impl ChunkStreamer {
             .held
             .iter()
             .filter(|p| !self.world.is_loaded(**p) && !self.generating.contains(p))
-            .take(
-                self.cfg
-                    .max_generating
-                    .saturating_sub(self.generating.len()),
-            )
+            .take(self.max_generating().saturating_sub(self.generating.len()))
             .copied()
             .collect();
         for pos in waiting {
@@ -92,7 +88,7 @@ impl ChunkStreamer {
         let Some(at) = self.watch.at else {
             return;
         };
-        while self.generating.len() < self.cfg.max_generating {
+        while self.generating.len() < self.max_generating() {
             let Some(&[dx, dy, dz]) = self.watch.offsets.get(self.watch.cursor) else {
                 break;
             };

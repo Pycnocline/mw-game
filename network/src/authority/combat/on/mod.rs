@@ -23,10 +23,11 @@ use anyhow::{anyhow, Result};
 use mw_items::ItemRegistry;
 use mw_mod_combat::host::HOUND_MIN_STAGE;
 use mw_mod_combat::host::{
-    ActorInfo, ActorLookup, CombatHost, BONE_ITEM, COMBAT_STATE_DOMAIN, IRON_SWORD, MOB_KINDS,
-    WOODEN_SWORD,
+    ActorInfo, ActorLookup, Calm, CombatHost, BONE_ITEM, COMBAT_STATE_DOMAIN, IRON_SWORD,
+    MOB_KINDS, WOODEN_SWORD,
 };
 use mw_runtime::{PackPlan, StateStore};
+use mw_sandbox::opening::{CALM_ARCHER_PERCENT, CALM_MS, REVIVE_SHELTER_MS};
 use mw_session::PlayerId;
 use mw_world::environment::WeatherRegistry;
 use std::collections::{BTreeSet, VecDeque};
@@ -96,6 +97,10 @@ pub(in crate::authority) fn open(
     let mut host = host;
     // 服务端还没有进度系统给阶段，工作犬从一开始就会出现（与单机一致）。
     host.set_stage(HOUND_MIN_STAGE);
+    host.set_calm(Calm {
+        until_ms: CALM_MS,
+        archer_percent: CALM_ARCHER_PERCENT,
+    });
     Ok(Some(CombatServer {
         owners: hound::load(store)?,
         told: Vec::new(),
@@ -124,6 +129,11 @@ impl CombatServer {
             owners: Default::default(),
             told: Vec::new(),
         }
+    }
+
+    /// 玩家死后复活：一段时间内敌怪不盯他。
+    pub(in crate::authority) fn player_revived(&mut self, now: u64, player: PlayerId) {
+        self.host.player_revived(now, player.0, REVIVE_SHELTER_MS);
     }
 
     /// 写 `combat_state` 域，字节与单机相同。

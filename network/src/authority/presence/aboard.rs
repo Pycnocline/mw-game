@@ -36,6 +36,19 @@ impl AuthorityState {
         }
         pose
     }
+
+    /// 玩家站在哪个附着空间的哪里，在主世界时为空。
+    pub(in crate::authority) fn aboard(&self, id: PlayerId) -> Option<Aboard> {
+        let entry = self.presence.0.get(&id).filter(|e| self.live(id, e))?;
+        entry.pose.aboard
+    }
+
+    /// 站在这个附着空间上的人，坐标是空间自己的。
+    pub(in crate::authority) fn riders(&self, space: u32) -> Vec<(PlayerId, [f32; 3])> {
+        let all = self.presence.0.keys();
+        all.filter_map(|&id| Some((id, self.aboard(id).filter(|a| a.space == space)?.feet)))
+            .collect()
+    }
 }
 
 /// 核对一次至少有一端在结构上的移动，返回采纳的位姿和剩余预算。

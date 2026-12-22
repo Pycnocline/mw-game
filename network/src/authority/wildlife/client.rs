@@ -135,6 +135,14 @@ impl WildlifeClient {
 }
 
 impl LiveClient {
+    /// 取本人眼里的村庄状态（[`mw_village::VillageState`] 的编码）。
+    pub async fn fetch_village(&self, mode: Mode) -> Result<Vec<u8>> {
+        let mut req = REQUEST.to_vec();
+        req.extend(self.ticket);
+        req.push(b'V');
+        self.wildlife_reply(mode, &req, MAX_FRAME).await
+    }
+
     /// 先拉取最多 64 个授权区块的 MWA2 生物增量（带当前维度作用域），随后单独请求全局的 MWE1 环境。
     /// 返回被拒绝的区块。空视野也会同步环境。
     pub async fn fetch_wildlife(

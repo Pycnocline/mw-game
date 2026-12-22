@@ -22,6 +22,7 @@ pub const ITEM_KEYS: &[&str] = &[
     "turbine_rotor_refractory",
     "fission_rod_fresh",
     "fission_rod_spent",
+    "fission_rod_cooled",
 ];
 /// 设备认识的流体键（不带 `base:` 前缀）。
 pub const FLUID_KEYS: &[&str] = &[

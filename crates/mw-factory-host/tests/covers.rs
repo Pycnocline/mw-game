@@ -118,3 +118,61 @@ fn meters_reject_bad_numbers_and_survive_a_save() {
     fresh.state.industry.load_transit(&mut store).unwrap();
     assert_eq!(fresh.state.industry.config_of(CRUSHER).last(), Some(&spec));
 }
+
+#[test]
+fn a_push_cover_follows_its_rule_and_survives_a_save() {
+    let mut s = Site::open();
+    s.state
+        .industry
+        .configure(
+            CRUSHER,
+            "cover:0:push:pull:0:rule=white;all;item=copper_ore",
+        )
+        .unwrap();
+    s.feed();
+    let mut mem = Mem::default();
+    s.state.industry.save_transit(&mut mem).unwrap();
+    let mut back = Site::open();
+    back.state.industry.load_transit(&mut mem).unwrap();
+    back.feed();
+    assert_eq!(
+        back.state.industry.config_of(CRUSHER).last().unwrap(),
+        "cover:0:push:pull:0:rule=white;all;item=copper_ore"
+    );
+    back.run(&[250], 1000);
+    let [_, coal_in, ore_left, coal_left] = back.counts();
+    assert!(ore_left < 12, "铜矿该被拉走");
+    assert_eq!((coal_in, coal_left), (0, 6));
+}
+
+#[test]
+fn a_rule_that_picks_nothing_moves_nothing() {
+    let mut s = Site::open();
+    s.state
+        .industry
+        .configure(
+            CRUSHER,
+            "cover:0:push:pull:0:rule=white;all;name=没有这种东西",
+        )
+        .unwrap();
+    s.feed();
+    s.run(&[250], 2000);
+    assert_eq!(s.counts(), [0, 0, 12, 6]);
+}
+
+#[test]
+fn a_readout_cover_is_kept_across_a_save_and_moves_nothing() {
+    let mut s = Site::open();
+    s.state
+        .industry
+        .configure(CRUSHER, "cover:0:readout")
+        .unwrap();
+    s.feed();
+    s.run(&[250], 2000);
+    assert_eq!(s.counts(), [0, 0, 12, 6]);
+    let mut mem = Mem::default();
+    s.state.industry.save_transit(&mut mem).unwrap();
+    let mut back = Site::open();
+    back.state.industry.load_transit(&mut mem).unwrap();
+    assert!(back.state.industry.covers.shows_readout(CRUSHER));
+}

@@ -71,13 +71,18 @@ pub fn duration(ns: f64) -> String {
     }
 }
 
-/// 数值的文字。`mem.` 开头的是字节数，其余是个数。
+/// 数值的文字。单位看名字开头：`mem.` 是字节，`net.recv.`、`net.sent.` 是每秒字节，
+/// `net.wait.` 是毫秒，其余是个数。
 pub fn amount(name: &str, v: f64) -> String {
     if name.starts_with("mem.") {
         match v {
             v if v < 104_858. => format!("{:.1} KiB", v / 1024.),
             v => format!("{:.1} MiB", v / f64::from(1 << 20)),
         }
+    } else if name.starts_with("net.recv.") || name.starts_with("net.sent.") {
+        format!("{:.1} KiB/秒", v / 1024.)
+    } else if name.starts_with("net.wait.") {
+        format!("{v:.1} 毫秒")
     } else {
         format!("{v:.0}")
     }
@@ -102,6 +107,8 @@ mod tests {
         assert_eq!(amount("mem.gpu.used", 3. * 1048576.), "3.0 MiB");
         assert_eq!(change("mem.gpu.used", -1048576.), "-1.0 MiB");
         assert_eq!(change("mem.gpu.used", 512.), "+0.5 KiB");
+        assert_eq!(amount("net.recv.chunks", 2048.), "2.0 KiB/秒");
+        assert_eq!(change("net.wait.commands", -12.5), "-12.5 毫秒");
         assert_eq!(change("world.chunks", 12.), "+12");
         assert_eq!(change("world.chunks", 0.), "不变");
     }

@@ -249,6 +249,12 @@ pub fn parse(line: &str) -> Result<Command, String> {
                 .ok_or_else(bad),
             _ => Err(bad()),
         },
+        "ring" => match args.as_slice() {
+            [] => Ok(Command::Ring(RingOp::Build)),
+            [w] if w.eq_ignore_ascii_case("go") => Ok(Command::Ring(RingOp::Go)),
+            [w] if w.eq_ignore_ascii_case("clear") => Ok(Command::Ring(RingOp::Clear)),
+            _ => Err(bad()),
+        },
         "vehicle" => match args.as_slice() {
             [] => Ok(Command::Vehicle(None)),
             [kind] => Ok(Command::Vehicle(Some(kind.to_lowercase()))),

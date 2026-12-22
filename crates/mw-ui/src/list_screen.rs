@@ -30,6 +30,8 @@ pub struct ListChoice {
     pub rows: Vec<Vec<ItemId>>,
     /// 与 `rows` 等长；某行是 `Some` 时按这条规则设，忽略那一行的物品。
     pub rules: Vec<Option<String>>,
+    /// 应用之后接着为这一行打开代码编辑。
+    pub code: Option<usize>,
 }
 
 const COLS: usize = 9;
@@ -49,6 +51,8 @@ pub struct ListScreen {
     size: (f32, f32),
     pointer: (f32, f32),
     editor: Option<rules::Editor>,
+    /// 这一页的规则能不能改用代码写；只有管线页能。
+    code: bool,
 }
 
 impl ListScreen {
@@ -84,6 +88,7 @@ impl ListScreen {
             size,
             pointer: (0.0, 0.0),
             editor: None,
+            code: false,
         };
         for r in &mut screen.rows {
             r.items.truncate(cap);
@@ -157,14 +162,20 @@ impl ListScreen {
     fn apply(&self) -> Vec<UiAction> {
         let rows = self.rows.iter().map(|r| r.items.clone()).collect();
         let rules = self.rows.iter().map(|r| r.rule.clone()).collect();
-        let choice = ListChoice { rows, rules };
+        let choice = ListChoice {
+            rows,
+            rules,
+            code: None,
+        };
         vec![UiAction::ApplyLists(choice), UiAction::Closed]
     }
 
     pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
         if self.editor.is_some() {
-            self.editor_event(ev);
-            return vec![];
+            return match self.editor_event(ev) {
+                Some(row) => self.apply_and_code(row),
+                None => vec![],
+            };
         }
         match *ev {
             UiEvent::Key(Key::Escape) => return vec![UiAction::Closed],
@@ -185,6 +196,11 @@ impl ListScreen {
             let ruled = self.rows[row].rule.is_some();
             if self.rule_button(row).contains(x, y) || (ruled && self.summary(row).contains(x, y)) {
                 self.selected = row;
+                // 脚本规则在卡片页里显示不了，直接去代码编辑。
+                let rule = self.rows[row].rule.as_deref();
+                if rule.is_some_and(|r| r.starts_with(mw_filter::SCRIPT_PREFIX)) {
+                    return self.apply_and_code(row);
+                }
                 self.open_editor(row);
                 return vec![];
             } else if self.row_label(row).contains(x, y) {

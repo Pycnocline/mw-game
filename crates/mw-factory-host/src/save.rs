@@ -80,6 +80,7 @@ impl Industry {
         store
             .write_state(INLINE, &inline)
             .map_err(|e| e.to_string())?;
+        self.save_conveyor(store)?;
         store
             .write_state(FLIGHTS, &flights)
             .map_err(|e| e.to_string())?;
@@ -222,6 +223,7 @@ impl Industry {
                 {
                     eprintln!("存档里的机器面件读不出，已跳过：{e}");
                 }
+                self.load_cover_rules();
             }
             Ok(None) => {}
             Err(e) => eprintln!("存档里的机器面件读取失败，已跳过：{e}"),
@@ -239,6 +241,7 @@ impl Industry {
             Ok(None) => {}
             Err(e) => eprintln!("存档里的直插方块读取失败，已跳过：{e}"),
         }
+        self.load_conveyor(store);
         match store.read_state(FLUIDS) {
             Ok(Some(bytes)) => {
                 if let Err(e) = self

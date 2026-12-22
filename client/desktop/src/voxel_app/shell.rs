@@ -81,6 +81,8 @@ pub enum Launch {
         skipped_notice: Option<String>,
     },
     Remote(mw_net::RemoteConfig),
+    /// 现搭一个功能试玩场景。
+    Trial(&'static str),
     /// 性能测试页，不开世界。
     Perf,
 }
@@ -95,7 +97,7 @@ pub(super) struct App {
     pub(super) scene: Option<Scene>,
     error: Option<String>,
     compat: bool,
-    tier: mw_graphics::voxel::pack::Tier,
+    pub(super) tier: mw_graphics::voxel::pack::Tier,
 }
 
 impl App {
@@ -104,7 +106,7 @@ impl App {
         events.exit();
     }
 
-    fn back_to_title(&mut self, events: &ActiveEventLoop, shell: Shell, notice: String) {
+    pub(super) fn back_to_title(&mut self, events: &ActiveEventLoop, shell: Shell, notice: String) {
         crate::diag::log(mw_telemetry::Level::Error, "voxel_app", &notice);
         eprintln!("{notice}");
         match TitleScene::new_with_notice(shell, Some(notice)) {
@@ -138,6 +140,7 @@ impl App {
                 Ok(play) => self.scene = Some(Scene::Play(Box::new(play))),
                 Err((shell, err)) => self.back_to_title(events, shell, err),
             },
+            Launch::Trial(id) => self.start_trial(events, shell, id),
             Launch::Remote(cfg) => match Play::open_remote(shell, cfg, self.tier) {
                 Ok(play) => self.scene = Some(Scene::Play(Box::new(play))),
                 Err((shell, err)) => self.back_to_title(events, shell, err),

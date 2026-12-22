@@ -58,8 +58,10 @@ pub mod magic_team;
 pub mod mega;
 pub mod mega_grid;
 pub mod nuclear;
+mod nuclear_fuel;
 mod nuclear_grand;
 pub mod nuclear_loop;
+mod pack_hall;
 pub mod plants;
 mod port_tanks;
 pub mod reactors;
@@ -75,6 +77,7 @@ pub mod vacuum;
 pub mod vault;
 pub mod vista;
 pub mod wells;
+mod works_hall;
 
 /// 一个分区在世界里的位置与验证结果，供 [`report`] 汇总。
 #[derive(Clone, Debug, Default)]

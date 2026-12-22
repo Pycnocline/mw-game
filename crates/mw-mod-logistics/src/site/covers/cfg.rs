@@ -38,6 +38,8 @@ pub enum CoverCfg {
         pull: bool,
         /// 放行的物品编号。
         keys: Vec<u32>,
+        /// 规则原文。有它时 `keys` 是宿主按规则判定出的物品，没有项数上限，空表示什么都不搬。
+        rule: Option<String>,
     },
     /// 定量件：对一种物品按模式搬运。
     Meter {
@@ -59,6 +61,8 @@ pub enum CoverCfg {
     Signal(SignalSource),
     /// 开关件：同一格的信号强度达到阈值，宿主机器和同格的搬运件才工作。
     Switch(u8),
+    /// 读数件：只给界面看宿主里有多少，不搬东西也不出信号。
+    Readout,
 }
 
 /// 设置被拒绝的原因。

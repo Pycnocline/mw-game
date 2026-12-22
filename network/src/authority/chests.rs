@@ -200,9 +200,11 @@ impl ChestHost {
         }
         self.catch_up_written(&stage, now_ms);
         let written: Vec<_> = stage.writes().map(|(p, w)| (*p, w.clone())).collect();
+        let moves = stage.moves().to_vec();
         commit(&mut self.containers, stage, now_ms);
         self.rev += 1;
         self.after_commit(&written, now_ms);
+        self.after_moves(&moves);
     }
 
     /// 差量对应的日志部分；差量为空时没有。

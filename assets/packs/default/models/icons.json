@@ -1591,6 +1591,10 @@
       "texture": "item/circuit"
     },
     {
+      "key": "base:conveyor",
+      "texture": "item/conveyor"
+    },
+    {
       "key": "base:cooked_egg",
       "texture": "item/parcel"
     },
@@ -3239,6 +3243,10 @@
       "texture": "item/fishing_rod"
     },
     {
+      "key": "base:fission_rod_cooled",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:fission_rod_fresh",
       "texture": "item/iron_rod"
     },
@@ -3749,6 +3757,30 @@
     {
       "key": "base:hot_iron_ingot",
       "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:ic_g2",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:ic_g3",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:ic_g4",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:ic_molded",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:ic_mounted",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:ic_wired",
+      "texture": "item/circuit"
     },
     {
       "key": "base:ice",
@@ -4264,6 +4296,10 @@
     },
     {
       "key": "base:leach_residue",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:lead_frame",
       "texture": "item/parcel"
     },
     {
@@ -6169,6 +6205,10 @@
     {
       "key": "base:roast_meat",
       "texture": "item/roast_meat"
+    },
+    {
+      "key": "base:robot_arm",
+      "texture": "item/robot_arm"
     },
     {
       "key": "base:rod_aluminum",
@@ -8409,6 +8449,22 @@
     {
       "key": "base:volcanic_glass",
       "texture": "item/volcanic_glass"
+    },
+    {
+      "key": "base:wafer_blank",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:wafer_clean",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:wafer_doped",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:wafer_filmed",
+      "texture": "item/parcel"
     },
     {
       "key": "base:wafer_g2",

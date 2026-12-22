@@ -84,6 +84,7 @@ pub(super) enum SimRequest {
     },
     VaultQuery(super::vault_query::Query),
     CargoQuery(super::cargo_query::Query),
+    DecksQuery(super::decks_query::Query),
     VehicleQuery(super::vehicle_query::Query),
 }
 
@@ -102,6 +103,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
                 .and_then(|_| st.wildlife.tick(st.world.tick_ms().into()))
                 .and_then(|_| st.step_nature())
                 .and_then(|_| st.step_fleet())
+                .and_then(|_| st.step_hamlets())
                 .and_then(|_| st.step_circuit())
                 .and_then(|_| st.tick_life())
                 .and_then(|_| st.step_farm())
@@ -218,6 +220,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
         }
         SimRequest::VaultQuery(q) => q.respond(st),
         SimRequest::CargoQuery(q) => q.respond(st),
+        SimRequest::DecksQuery(q) => q.respond(st),
         SimRequest::VehicleQuery(q) => q.respond(st),
         SimRequest::DeathQuery {
             ticket,

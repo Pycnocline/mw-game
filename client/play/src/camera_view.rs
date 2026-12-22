@@ -18,16 +18,25 @@ impl VoxelGame {
         if let Some(whole) = self.whole_outline(at) {
             return whole;
         }
-        mw_world::outline_groups(self.dim.streamer.world(), &*self.registry, at).map_or_else(
-            || vec![vec![([0.0; 3], [1.0; 3])]],
-            |groups| {
-                groups
-                    .into_iter()
-                    .map(|g| g.into_iter().map(|b| b.to_f32()).collect())
-                    .collect()
-            },
-        )
+        groups(self.dim.streamer.world(), &self.registry, at)
     }
+}
+
+/// 一格的线框盒子组，见 [`VoxelGame::outline_groups`]。主世界和附着空间共用。
+pub(crate) fn groups(
+    world: &dyn mw_world::BlockAccess,
+    registry: &mw_world::Registry,
+    at: mw_world::BlockPos,
+) -> Vec<Vec<([f32; 3], [f32; 3])>> {
+    mw_world::outline_groups(world, registry, at).map_or_else(
+        || vec![vec![([0.0; 3], [1.0; 3])]],
+        |groups| {
+            groups
+                .into_iter()
+                .map(|g| g.into_iter().map(|b| b.to_f32()).collect())
+                .collect()
+        },
+    )
 }
 
 impl VoxelGame {

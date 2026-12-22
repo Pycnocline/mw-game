@@ -7,7 +7,7 @@ use std::ops::Deref;
 /// 按需借用或过滤后的配方表，避免要求 `RecipeRegistry` 实现 `Clone`。
 pub(crate) enum ScopedRecipes<'a> {
     Borrowed(&'a RecipeRegistry),
-    Owned(RecipeRegistry),
+    Owned(Box<RecipeRegistry>),
 }
 
 impl Deref for ScopedRecipes<'_> {
@@ -108,7 +108,7 @@ impl UiScope {
             recipes,
             allowed,
             || match self.scoped_recipes(recipes) {
-                ScopedRecipes::Owned(r) => r,
+                ScopedRecipes::Owned(r) => *r,
                 ScopedRecipes::Borrowed(_) => RecipeRegistry::default(),
             },
         ))
@@ -124,7 +124,7 @@ impl UiScope {
                 let _ = filtered.add(recipe.clone());
             }
         }
-        ScopedRecipes::Owned(filtered)
+        ScopedRecipes::Owned(Box::new(filtered))
     }
 }
 

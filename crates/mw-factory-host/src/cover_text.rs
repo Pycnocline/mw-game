@@ -16,12 +16,26 @@ impl Industry {
         self.covers.signal_around(pos)
     }
 
+    /// 这一格机器的现量与容量，和库存信号件读的是同一个数；不是机器为 `None`。
+    pub fn machine_stock(&self, pos: BlockPos) -> Option<(u32, u32)> {
+        let factory = &self.shop.factory;
+        let id = factory.machines.machine_at(pos)?;
+        Some(factory.machine_probe(id)?.stock())
+    }
+
     pub(crate) fn cover_cfg(&self, want: CoverWant<'_>) -> Result<CoverCfg, String> {
         Ok(match want {
             CoverWant::Push { pull, tier, keys } => CoverCfg::Push {
                 tier,
                 pull,
                 keys: self.resolve(&keys)?,
+                rule: None,
+            },
+            CoverWant::PushRule { pull, tier, rule } => CoverCfg::Push {
+                tier,
+                pull,
+                keys: self.select_items(rule)?,
+                rule: Some(rule.to_owned()),
             },
             CoverWant::Meter { pull, mode, n, key } => CoverCfg::Meter {
                 pull,
@@ -41,14 +55,54 @@ impl Industry {
                 other => return Err(format!("不认识的信号来源 {other}")),
             }),
             CoverWant::Switch(need) => CoverCfg::Switch(need),
+            CoverWant::Readout => CoverCfg::Readout,
         })
+    }
+
+    /// 读档后按当前物品表重新判定推送件的规则。读不懂的那个件取下，免得变成不限物品。
+    pub(crate) fn load_cover_rules(&mut self) {
+        for (pos, face, text) in self.covers.rules() {
+            let Some(CoverCfg::Push { tier, pull, .. }) = self.covers.get(pos, face).cloned()
+            else {
+                continue;
+            };
+            match self.select_items(&text) {
+                Ok(keys) => {
+                    let cfg = CoverCfg::Push {
+                        tier,
+                        pull,
+                        keys,
+                        rule: Some(text),
+                    };
+                    if let Err(e) = self.covers.set(pos, face, cfg) {
+                        eprintln!("{pos:?} 的面件规则装不回去：{e:?}");
+                    }
+                }
+                Err(e) => {
+                    eprintln!("{pos:?} 的面件规则读不懂，已取下：{e}");
+                    self.covers.remove(pos, face);
+                }
+            }
+        }
     }
 
     pub(crate) fn cover_text(&self, face: u8, cfg: &CoverCfg) -> String {
         let items = self.items();
         let key = |i: u32| items.get(mw_items::ItemId(i)).key.as_str();
         let want = match cfg {
-            CoverCfg::Push { tier, pull, keys } => CoverWant::Push {
+            CoverCfg::Push {
+                tier,
+                pull,
+                rule: Some(rule),
+                ..
+            } => CoverWant::PushRule {
+                pull: *pull,
+                tier: *tier,
+                rule,
+            },
+            CoverCfg::Push {
+                tier, pull, keys, ..
+            } => CoverWant::Push {
                 pull: *pull,
                 tier: *tier,
                 keys: keys.iter().map(|&i| key(i)).collect(),
@@ -76,6 +130,7 @@ impl Industry {
                 SignalSource::Working => "working",
             }),
             CoverCfg::Switch(need) => CoverWant::Switch(*need),
+            CoverCfg::Readout => CoverWant::Readout,
         };
         cover_item(face, Some(&want))
     }

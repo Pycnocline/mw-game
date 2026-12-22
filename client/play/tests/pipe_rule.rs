@@ -172,3 +172,26 @@ fn a_bad_rule_changes_nothing() {
     assert!(fx.ind.configure(A, "rule:in:white;all").is_err());
     assert_eq!(fx.ind.config_of(ROOT), ["filter:"]);
 }
+
+#[test]
+fn a_script_rule_on_the_entry_filters_and_is_recomputed_after_a_load() {
+    let mut fx = build("base:pipe_t0", "base:pipe_t0");
+    let (copper, iron) = (fx.id("copper_dust"), fx.id("iron_dust"));
+    let spec = "rule:in:lua:function accept(item)\n  return item.key ~= \"iron_dust\"\nend";
+    assert!(fx.ind.configurable(ROOT, spec));
+    fx.ind.configure(ROOT, spec).unwrap();
+    fx.settle();
+    assert_eq!(fx.ind.config_of(ROOT), ["filter:", spec]);
+    let mut store = mw_runtime::MemoryStore::default();
+    fx.ind.save_transit(&mut store).unwrap();
+    let mut b = build("base:pipe_t0", "base:pipe_t0");
+    b.ind.load_transit(&mut store).unwrap();
+    b.settle();
+    assert_eq!(b.ind.config_of(ROOT), ["filter:", spec]);
+    b.give(copper, 4);
+    b.give(iron, 4);
+    b.run(40);
+    assert_eq!(b.got(A, copper) + b.got(B, copper), 4);
+    assert_eq!(b.chest_count(iron), 4);
+    assert!(!b.ind.configurable(ROOT, "rule:in:lua:while true do end"));
+}

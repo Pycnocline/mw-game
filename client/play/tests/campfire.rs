@@ -5,6 +5,7 @@ use mw_items::{ItemRegistry, ItemStack, PlayerInv};
 use mw_play::{default_items, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
+use mw_world::environment::TimeOfDay;
 use mw_world::{BlockPos, BlockRegistry};
 use std::path::PathBuf;
 
@@ -152,4 +153,28 @@ fn a_coloured_fire_is_saved_as_a_plain_one() {
     assert_eq!(name(&game, at), "base:campfire");
     drop(game);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn resting_by_the_fire_at_night_reaches_dawn_and_keeps_the_respawn_point() {
+    let (items, _) = default_items().unwrap();
+    let mut inv = PlayerInv::new();
+    inv.sync(&items);
+    let mut s = Survival {
+        inv: &mut inv,
+        items: &items,
+        mode: Mode::Survival,
+    };
+    let mut game = open(None);
+    light(&mut game, &mut s);
+    let home = game.respawn_point();
+    assert!(!game.environment_view().is_night);
+    throw(&mut game, &mut s);
+    assert!(!game.environment_view().is_night);
+    game.set_time_of_day(TimeOfDay::Midnight);
+    assert!(game.environment_view().is_night);
+    assert_eq!(throw(&mut game, &mut s).len(), 1);
+    assert!(!game.environment_view().is_night);
+    assert_eq!(game.respawn_point(), home);
+    assert_eq!(game.respawn_bed(), None);
 }

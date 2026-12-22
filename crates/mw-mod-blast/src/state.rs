@@ -112,6 +112,12 @@ impl BlastState {
         self.delay(steps.saturating_sub(self.steps));
     }
 
+    /// 放弃欠下的步数，从当下接着走，引信跟着顺延，剩余时间不变。
+    /// 用于载入存档：欠时只该抹平几帧卡顿，带进新的一局会让引信和冲击波长时间加速。
+    pub fn drop_backlog(&mut self) {
+        self.delay((self.now_ms / STEP_MS).saturating_sub(self.steps));
+    }
+
     /// 时钟往前走 `gap` 步而什么都不发生，引信跟着顺延。
     pub(crate) fn delay(&mut self, gap: u64) {
         self.steps += gap;
@@ -191,6 +197,11 @@ impl BlastState {
         self.now_ms = self.now_ms.max(now_ms);
         let mut out = Vec::new();
         if self.waiting(view) {
+            return out;
+        }
+        // 什么都没有时空步没有结果，直接走到当下，不攒欠步。
+        if self.lit.is_empty() && self.wave.is_none() {
+            self.drop_backlog();
             return out;
         }
         let mut fresh = Fresh {

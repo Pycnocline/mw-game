@@ -150,10 +150,33 @@ fn change_item(
     receipt: &CommandReceipt,
 ) -> Result<()> {
     let player = who.0;
+    let Some(stage) = stage_item(st, player, item, give)? else {
+        return Ok(());
+    };
+    let parts: Vec<_> = st.player_part(player, &stage).into_iter().collect();
+    st.log_parts(
+        Ledger::Command,
+        who,
+        Handoff::None,
+        parts,
+        &receipt.encode(),
+    )?;
+    let world_now = st.world.now_ms();
+    st.players.commit_stage(stage, world_now);
+    Ok(())
+}
+
+/// 扣掉手里或放回一件 `item` 的暂存，还没记日志也没生效。创造模式不动背包，为 `None`。
+pub(super) fn stage_item(
+    st: &AuthorityState,
+    player: PlayerId,
+    item: &str,
+    give: bool,
+) -> Result<Option<PlayerStage>> {
     let snap = st.players.snap(player, st.player_position(player));
     let core = snap.core(player.0).context("player missing")?;
     if core.mode == Mode::Creative {
-        return Ok(());
+        return Ok(None);
     }
     if !give {
         let held = core.active().held().map(|s| snap.registry().get(s.item));
@@ -172,15 +195,5 @@ fn change_item(
     let checked = PlayerDomain::check(&snap, &intent).map_err(|r| anyhow::anyhow!("{r:?}"))?;
     let mut stage = PlayerStage::default();
     PlayerDomain::apply(&snap, &mut stage, &checked.plan).map_err(|r| anyhow::anyhow!("{r:?}"))?;
-    let parts: Vec<_> = st.player_part(player, &stage).into_iter().collect();
-    st.log_parts(
-        Ledger::Command,
-        who,
-        Handoff::None,
-        parts,
-        &receipt.encode(),
-    )?;
-    let world_now = st.world.now_ms();
-    st.players.commit_stage(stage, world_now);
-    Ok(())
+    Ok(Some(stage))
 }

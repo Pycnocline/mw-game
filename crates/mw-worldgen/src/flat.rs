@@ -65,6 +65,7 @@ impl WorldGen {
             climate: Box::new(LatticeClimate::default()),
             deposits: Box::new(deposits),
             stages: vec![Box::new(FlatStage)],
+            columns: Default::default(),
         }
     }
 }

@@ -6,13 +6,10 @@ use crate::container_edits::transfer;
 use crate::game::{FrameOutput, VoxelGame};
 use crate::pockets::{self, pocket, pocketed};
 use crate::survival::Survival;
-use mw_fleet::{Moved, Outcome, Place};
+use mw_fleet::{Moved, Outcome, Place, PINNED};
 use mw_items::ItemStack;
 use mw_space_store::SpaceKey;
 use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};
-
-/// 内容和位置绑在一起、还不能跟着走的箱子：换算抽屉要按方块重装规则，工程仓的机队认它的位置。
-const FIXED: [&str; 2] = ["base:drawer_convert", "base:work_depot"];
 
 /// 载具上能打开的一格。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -31,7 +28,7 @@ pub(super) struct Cargo {
 
 impl Cargo {
     pub fn read(registry: &dyn BlockRegistry) -> Self {
-        let fixed = FIXED.map(|n| registry.lookup(n));
+        let fixed = PINNED.map(|n| registry.lookup(n));
         Self {
             chests: crate::chests_kinds::resolve(registry)
                 .into_iter()
@@ -94,6 +91,9 @@ impl VoxelGame {
             state
                 .and_then(|s| s.base.furnaces.pocket_furnace(at))
                 .map(|_| Opened::Furnace(at))
+        } else if cargo.chests.contains(&block) && self.remote_life.is_some() {
+            // 联机时内容到了再装，见 `install_remote_chest`。
+            Some(Opened::Chest(at))
         } else if cargo.chests.contains(&block) {
             let state = self.dim.simulation.edit(CHESTS_ID);
             state

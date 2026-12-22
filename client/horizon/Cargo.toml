@@ -1,0 +1,12 @@
+[package]
+name = "mw-horizon"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.92"
+publish.workspace = true
+
+[dependencies]
+glam.workspace = true
+mw-graphics = { path = "../graphics" }
+wgpu = "29.0.4"
+bytemuck = { version = "1", features = ["derive"] }

@@ -11,8 +11,8 @@ use super::tanks::Tanks;
 use mw_logistics::client::Shared;
 use mw_logistics::logistics_machine_covers::{MAX_COVER_TIER, SIGNAL_MAX};
 use mw_machine::Factory;
-use mw_world::{BlockPos, World};
-use std::collections::{BTreeMap, HashMap};
+use mw_world::{BlockPos, PosMap, World};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 mod cfg;
@@ -34,7 +34,7 @@ pub use mw_logistics::logistics_machine_covers::MeterMode;
 pub struct Covers {
     cfg: BTreeMap<(BlockPos, u8), CoverCfg>,
     /// 贴着件的格与用掉的面（按位）。世界事件很多时查它，不查有序表。
-    faces: HashMap<BlockPos, u8>,
+    faces: PosMap<u8>,
     runs: Shared<items::RunSet>,
     fluids: Shared<pump::FluidSet>,
     signals: Shared<signal::SignalSet>,
@@ -60,7 +60,7 @@ impl Covers {
         )));
         Self {
             cfg: BTreeMap::new(),
-            faces: HashMap::new(),
+            faces: PosMap::default(),
             runs,
             fluids,
             signals,
@@ -79,7 +79,9 @@ impl Covers {
             CoverCfg::Push { tier, .. } | CoverCfg::Pump { tier, .. } if *tier > MAX_COVER_TIER => {
                 Err(CoverError::BadTier)
             }
-            CoverCfg::Push { keys, .. } if keys.len() > WHITELIST_MAX => Err(CoverError::TooMany),
+            CoverCfg::Push {
+                keys, rule: None, ..
+            } if keys.len() > WHITELIST_MAX => Err(CoverError::TooMany),
             CoverCfg::Meter { mode, .. } if !mode.valid() => Err(CoverError::BadMeter),
             CoverCfg::Switch(threshold) if *threshold > SIGNAL_MAX => Err(CoverError::BadThreshold),
             _ => Ok(()),
@@ -100,6 +102,22 @@ impl Covers {
         *self.faces.entry(pos).or_default() |= 1 << face;
         self.pending.key((pos, face));
         Ok(())
+    }
+
+    /// 设了规则的推送件与规则原文，读档后宿主据此重新判定。
+    pub fn rules(&self) -> Vec<(BlockPos, u8, String)> {
+        self.cfg
+            .iter()
+            .filter_map(|(&(p, face), c)| match c {
+                CoverCfg::Push { rule, .. } => Some((p, face, rule.clone()?)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// 这一格有没有贴读数件。
+    pub fn shows_readout(&self, pos: BlockPos) -> bool {
+        self.at(pos).any(|(_, c)| *c == CoverCfg::Readout)
     }
 
     /// 取下一个面上的件，返回它原来的设置。

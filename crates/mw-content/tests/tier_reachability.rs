@@ -12,10 +12,21 @@ const REACHABLE_TIER: u8 = 5;
 
 /// 连同流体配方一起推到不动点，返回拿得到的物品键。
 fn reachable() -> BTreeSet<String> {
+    reachable_with(|_| true)
+}
+
+/// 同 [`reachable`]，但只用 `allowed` 准许的工位（手工和工作台总是准许）。
+fn reachable_with(allowed: impl Fn(&str) -> bool) -> BTreeSet<String> {
+    reach(&[], allowed)
+}
+
+/// 另外白给 `extra` 里的原料，用来核对还没接上来源的那几档。
+fn reach(extra: &[&str], allowed: impl Fn(&str) -> bool) -> BTreeSet<String> {
     let (items, recipes) = mw_content::default_items().unwrap();
     let book = mw_content::station_book().unwrap();
     let mut have: BTreeSet<_> = RAW
         .split_whitespace()
+        .chain(extra.iter().copied())
         .map(|k| items.id(k).unwrap_or_else(|| panic!("没有原料 {k}")))
         .collect();
     let mut fluids: BTreeSet<&str> = BTreeSet::from(["water"]);
@@ -23,7 +34,8 @@ fn reachable() -> BTreeSet<String> {
         let before = (have.len(), fluids.len());
         for r in book.fluids() {
             let has = |k: &str| items.id(k).is_some_and(|i| have.contains(&i));
-            if has(&r.station)
+            if allowed(&r.station)
+                && has(&r.station)
                 && r.items_in.iter().all(|(k, _)| has(k))
                 && r.fluids_in.iter().all(|(f, _)| fluids.contains(f.as_str()))
             {
@@ -33,7 +45,7 @@ fn reachable() -> BTreeSet<String> {
         }
         for r in recipes.all() {
             let station_ok = matches!(r.station.as_str(), "hand" | "workbench")
-                || items.id(&r.station).is_some_and(|s| have.contains(&s));
+                || (allowed(&r.station) && items.id(&r.station).is_some_and(|s| have.contains(&s)));
             if station_ok && r.ingredients().iter().all(|s| have.contains(&s.item)) {
                 have.insert(r.output.item);
             }
@@ -116,6 +128,12 @@ fn aluminum_titanium_and_silicon_have_a_survival_source() {
     ] {
         assert!(have.contains(k), "从原料够不到 {k}");
     }
+}
+
+#[test]
+fn the_sixth_tier_only_waits_for_tungsten() {
+    assert!(!reachable().contains("casing_t6"));
+    assert!(reach(&["ingot_tungsten"], |_| true).contains("casing_t6"));
 }
 
 #[test]
@@ -244,5 +262,37 @@ fn vault_network_waits_for_silicon_and_can_be_started() {
         "vault_assembler",
     ] {
         assert!(have.contains(k), "从原料够不到 {k}");
+    }
+}
+
+/// 开局不靠发电机：水车只用手和熔炉就能做，一档机器靠它带动就能炼出黄铜，再做第一台发电机。
+#[test]
+fn wheels_come_first_and_the_generator_waits_for_brass() {
+    let by_hand = reachable_with(|s| s == "furnace");
+    for k in [
+        "waterwheel_t0",
+        "wind_hub",
+        "drive_shaft",
+        "press",
+        "assembler",
+    ] {
+        assert!(by_hand.contains(k), "没有动力时做不出 {k}");
+    }
+    assert!(!by_hand.contains("generator"), "发电机不该在黄铜之前");
+    // 直接带动只够一档机器。
+    let driven = ["furnace", "press", "assembler", "alloyer_t1"];
+    let have = reachable_with(|s| driven.contains(&s));
+    for k in ["waterwheel_t1", "plate_brass", "generator"] {
+        assert!(have.contains(k), "只靠水车带动做不出 {k}");
+    }
+    let (items, recipes) = mw_content::default_items().unwrap();
+    for r in recipes.makers(items.id("generator").unwrap()) {
+        assert!(
+            r.ingredients()
+                .iter()
+                .any(|s| items.get(s.item).key == "plate_brass"),
+            "{}",
+            r.id
+        );
     }
 }

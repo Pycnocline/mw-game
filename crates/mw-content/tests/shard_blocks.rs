@@ -25,11 +25,13 @@ fn shells_are_appended_after_existing_blocks_without_moving_old_ids() {
     // 后期（-later）分组再加 147 个机器壳方块（工业 79、电力 68），其中 electrolyzer_t1、water_pump_t1 已在旧表中，新登记 145。
     // 再加两个整体模型的整板外观方块（`base:plate_casing`、`base:plate_brick`），只给网格当贴图。
     // 厂房化：加 28 个厂房方块，去掉 4 个旧微型洁净舱控制器。
-    // 最后 +3：池式大堆芯的控制器与格架、整机汽轮机组的控制器。
-    assert_eq!(ids.len(), 233 + 6 + 1 - 8 + (147 - 2) + 2 + 28 - 4 + 3);
+    // 最后 +4：池式大堆芯的控制器与格架、整机汽轮机组与乏燃料水池的控制器。
+    // 芯片工序 +15：半导体厂 7 台设备，封装厂的终端与 7 台设备。
+    assert_eq!(ids.len(), 233 + 6 + 1 - 8 + (147 - 2) + 2 + 28 + 15 - 4 + 4);
     // 有造型的机器另占三个朝向的编号，都接在旧表之后。
     let turned = ids.iter().filter(|id| reg.body(**id).is_some()).count() * 3;
-    assert_eq!(turned, 6 * 3);
+    // 半导体厂 13 台、封装厂 7 台。
+    assert_eq!(turned, (12 + 13 + 7) * 3);
     assert_eq!(reg.len(), before.len() + ids.len() + turned);
     for (i, name) in before.iter().enumerate() {
         assert_eq!(&reg.def(mw_world::BlockId(i as u32)).unwrap().name, name);

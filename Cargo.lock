@@ -953,6 +953,7 @@ dependencies = [
  "mw-program",
  "mw-runtime",
  "mw-save",
+ "mw-script",
  "mw-world",
  "mw-worldgen",
 ]
@@ -969,6 +970,7 @@ dependencies = [
  "mw-save",
  "mw-space-store",
  "mw-vehicle",
+ "mw-vehicle-plan",
  "mw-world",
 ]
 
@@ -977,6 +979,18 @@ name = "mw-fluidfield"
 version = "0.2.0"
 dependencies = [
  "mw-save",
+]
+
+[[package]]
+name = "mw-forge-ring"
+version = "0.2.0"
+dependencies = [
+ "mw-motion",
+ "mw-ring",
+ "mw-space-store",
+ "mw-space-walk",
+ "mw-structure",
+ "mw-world",
 ]
 
 [[package]]
@@ -1002,6 +1016,14 @@ dependencies = [
 [[package]]
 name = "mw-gridstore"
 version = "0.2.0"
+
+[[package]]
+name = "mw-hamlet"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
 
 [[package]]
 name = "mw-headless"
@@ -1267,6 +1289,7 @@ version = "0.2.0"
 dependencies = [
  "mw-culture",
  "mw-genome",
+ "mw-husbandry",
  "mw-runtime",
 ]
 
@@ -1647,6 +1670,7 @@ dependencies = [
  "mw-mod-drops",
  "mw-mod-economy",
  "mw-mod-endgame",
+ "mw-mod-endgame-site",
  "mw-mod-expedition",
  "mw-mod-farm",
  "mw-mod-fluidfield",
@@ -1670,6 +1694,7 @@ dependencies = [
  "mw-mod-worldext",
  "mw-runtime",
  "mw-vault",
+ "mw-vehicle-plan",
  "mw-world",
 ]
 
@@ -2044,6 +2069,10 @@ dependencies = [
  "mw-motion",
  "rapier3d",
 ]
+
+[[package]]
+name = "mw-vehicle-plan"
+version = "0.2.0"
 
 [[package]]
 name = "mw-village"

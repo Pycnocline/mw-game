@@ -40,3 +40,93 @@ pub(super) fn build(game: &mut VoxelGame) {
         game.set_block(pos, turned.unwrap_or(id));
     }
 }
+
+/// 足尺寸压板线的各件和它们离加热炉主格几格。
+const LINE: [(&str, i32); 6] = [
+    ("mill_furnace", 0),
+    ("mill_stand", 13),
+    ("press_t5", 19),
+    ("mill_stand", 25),
+    ("mill_cooling", 34),
+    ("mill_coiler", 49),
+];
+
+/// 足尺寸钢铁厂的五台设备和主格离玩家几格，自西向东。
+const WORKS: [(&str, i32); 5] = [
+    ("works_coke_ovens", -63),
+    ("works_hot_stoves", -33),
+    ("works_blast_furnace", -11),
+    ("works_converter", 11),
+    ("works_slab_caster", 42),
+];
+
+/// 玩家脚下铺一片水泥地，把上面清空。范围是相对玩家的东西、上、南北格数。
+fn yard(game: &mut VoxelGame, xs: [i32; 2], high: i32, zs: [i32; 2]) -> BlockPos {
+    let at = game.player().body.pos.floor().as_ivec3();
+    let find = |name| game.registry().lookup(name);
+    let floor = find("base:concrete").or_else(|| find("base:stone"));
+    for x in xs[0]..=xs[1] {
+        for z in zs[0]..=zs[1] {
+            for y in -1..=high {
+                let block = if y < 0 { floor } else { None };
+                let pos = BlockPos::new(at.x + x, at.y + y, at.z + z);
+                game.set_block(pos, block.unwrap_or(AIR));
+            }
+        }
+    }
+    BlockPos::new(at.x, at.y, at.z)
+}
+
+/// 摆上一台，没有这种方块就说一声。
+fn put(game: &mut VoxelGame, name: &str, pos: BlockPos) {
+    match game.registry().lookup(&format!("base:{name}")) {
+        Some(id) => drop(game.set_block(pos, id)),
+        None => eprintln!("没有方块 {name}"),
+    }
+}
+
+/// `MW_DEMO=steelworks`：在玩家南边摆出足尺寸钢铁厂的五台设备，热风炉和高炉相接。
+pub(super) fn steelworks(game: &mut VoxelGame) {
+    let at = yard(game, [-82, 66], 34, [-20, 34]);
+    for (name, x) in WORKS {
+        put(game, name, at.offset([x, 0, 8]));
+    }
+}
+
+/// `MW_DEMO=plate_line`：在玩家南边铺一片水泥地，摆一条三台机架的压板线，接上电、放好料开起来。
+pub(super) fn plate_line(game: &mut VoxelGame) {
+    let at = yard(game, [-34, 44], 18, [-14, 40]);
+    let home = at.offset([-24, 0, 8]);
+    // 每件走道下面正中有个接线柜，电接在卷取机的柜子上。
+    let end = home.offset([49, 0, -1]);
+    let pieces = LINE.map(|(name, x)| (name, home.offset([x, 0, 0])));
+    let power = [
+        ("cable_t5", end),
+        ("creative_source", end.offset([1, 0, 0])),
+    ];
+    for (name, pos) in pieces.into_iter().chain(power) {
+        put(game, name, pos);
+    }
+    #[cfg(feature = "factory")]
+    start(game, home.offset([19, 0, 0]), end.offset([1, 0, 0]));
+}
+
+/// 给主机架放好料、选好配方，把电源调到五档。
+#[cfg(feature = "factory")]
+fn start(game: &mut VoxelGame, press: BlockPos, source: BlockPos) {
+    game.frame(&Default::default(), 0.05);
+    let Some(ind) = game.industry() else {
+        return;
+    };
+    // 创造电源默认四档，点一下升到五档。
+    ind.use_block(source);
+    let item = |key: &str| ind.items().id(key).map(|i| i.0);
+    if let (Some(ingot), Some(plate)) = (item("iron_ingot"), item("iron_plate")) {
+        let recipes = ind.shop.recipes_at(press);
+        let rolls = recipes.iter().find(|r| r.outputs[0].0 == plate);
+        if let Err(why) = ind.shop.set_recipe_choice(press, rolls.map(|r| r.id)) {
+            eprintln!("压板线没选上配方：{why}");
+        }
+        ind.with_machine(press, |m| m.input.insert(ingot, 512));
+    }
+}

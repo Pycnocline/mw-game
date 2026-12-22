@@ -2,7 +2,7 @@
 #![allow(dead_code)]
 
 use mw_factory_host::FactoryState;
-use mw_machine::Machine;
+use mw_machine::{machine_bodies::HULLS, Machine};
 use mw_mod_logistics::site::Containers;
 use mw_save::DirStore;
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
@@ -21,13 +21,19 @@ impl Hall {
         mw_machine::register_machine_blocks(&mut reg).unwrap();
         mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
         mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
+        mw_content::steelworks_items::register_steelworks_blocks(&mut reg).unwrap();
         for name in mw_mod_structure::KILN_BLOCKS {
             reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
         }
         let (items, recipes) = mw_content::default_items().unwrap();
         let (state, now) = FactoryState::open(&reg, items, &recipes, 1, store).unwrap();
         let mut world = World::new();
-        world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
+        let columns = (0..4).flat_map(|x| (0..6).map(move |z| (x, z)));
+        for (x, z) in columns {
+            for y in 0..3 {
+                world.insert_chunk(ChunkPos::new(x, y, z), Chunk::filled(AIR));
+            }
+        }
         world.drain_events();
         let chests = Containers::new(&reg, 64);
         Self {
@@ -42,6 +48,23 @@ impl Hall {
     pub fn put(&mut self, at: BlockPos, name: &str) {
         let id = self.reg.lookup(&format!("base:{name}")).unwrap();
         self.world.set_block(at, id);
+    }
+
+    /// 从 (3,2,3) 起朝北排开这些设备，左右各空一格，排到 x=44 就另起一行；返回占到的最远一格。
+    pub fn line_up(&mut self, devices: &[&str]) -> BlockPos {
+        let (mut x, mut z, mut deep) = (3, 3, 0);
+        let mut far = BlockPos::new(0, 0, 0);
+        for &device in devices {
+            let hull = HULLS.iter().find(|h| h.block == device).unwrap();
+            let [w, h, d] = hull.size;
+            if x + w > 45 {
+                (x, z, deep) = (3, z + deep + 2, 0);
+            }
+            self.put(BlockPos::new(x + hull.home()[0], 2, z), device);
+            far = BlockPos::new(far.x.max(x + w - 1), far.y.max(1 + h), far.z.max(z + d - 1));
+            (x, deep) = (x + w + 1, deep.max(d));
+        }
+        far
     }
 
     /// 从 (1,1,1) 到 `far` 围一个盒子，外壳按坐标轮着用 `walls`。
@@ -60,7 +83,11 @@ impl Hall {
     }
 
     pub fn flush(&mut self) {
-        let events = self.world.drain_events();
+        let mut events = self.world.drain_events();
+        // 整机只放主格，其余格子照游戏里的规则补上。
+        let fallen = mw_world::body::mend(&mut self.world, &self.reg, &events);
+        assert!(fallen.is_empty(), "{fallen:?}");
+        events.extend(self.world.drain_events());
         let back = self.state.on_events(&self.world, &events, &mut self.chests);
         assert!(back.is_empty(), "{back:?}");
     }

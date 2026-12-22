@@ -2,10 +2,13 @@
 //!
 //! 文件在探针目录的 `trace` 子目录下，见 `docs/guides/devtools.md`。
 
+mod net;
+
 use mw_graphics::{MemoryProbe, Renderer};
+use mw_net::Traffic;
 use mw_telemetry::trace::{self, plot, Flight, Site};
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 /// 超过这么多毫秒的一帧算卡顿，约等于连丢两帧。
@@ -41,6 +44,7 @@ struct Job {
     chunks: usize,
     meshes: usize,
     memory: MemoryProbe,
+    net: Option<Arc<Traffic>>,
 }
 
 struct Sampler {
@@ -54,7 +58,7 @@ static SAMPLER: Mutex<Option<Sampler>> = Mutex::new(None);
 ///
 /// 清点显存要几毫秒，放在主线程里会每秒顿一下，所以交给后台线程。那个线程只写数值，
 /// 缓冲不会被密集的分段冲掉，能往回看十来分钟。
-pub fn sample(chunks: usize, meshes: usize, gpu: &Renderer) {
+pub fn sample(chunks: usize, meshes: usize, gpu: &Renderer, net: Option<Arc<Traffic>>) {
     if !trace::recording() {
         return;
     }
@@ -79,6 +83,7 @@ pub fn sample(chunks: usize, meshes: usize, gpu: &Renderer) {
         chunks,
         meshes,
         memory: gpu.memory_probe(),
+        net,
     });
 }
 
@@ -89,7 +94,11 @@ fn work(inbox: &Receiver<Job>) {
     static USED: Site = Site::new("mem.gpu", "", 0);
     static RESERVED: Site = Site::new("mem.gpu.reserved", "", 0);
     let mut groups: Vec<&'static Site> = Vec::new();
+    let mut net = net::Curves::default();
     for job in inbox {
+        if let Some(traffic) = &job.net {
+            net.sample(traffic);
+        }
         plot(&CHUNKS, job.chunks as f64);
         plot(&MESHES, job.meshes as f64);
         if let Some(bytes) = mw_telemetry::process_memory() {

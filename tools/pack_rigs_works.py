@@ -176,10 +176,10 @@ def coiler():
     return rig((18, 9, 14), group(still), pinch, [mandrel, winding, sent, group(car, away)])
 
 
-def strip():
-    """The steel itself: every slab leaves the furnace thick and slow, and ends thin and fast."""
-    # start, end, thickness, colour: the stands sit where one piece ends and the next begins
-    spans = ((192, 368, 13, "hot"), (368, 560, 9, "hot"), (560, 656, 6, "hot"), (656, 752, 4, "fire"), (752, 896, 2.6, "dull"), (896, 1072, 2.6, "steel"))
+def strip(spans=((192, 368, 13, "hot"), (368, 560, 9, "hot"), (560, 656, 6, "hot"), (656, 752, 4, "fire"), (752, 896, 2.6, "dull"), (896, 1072, 2.6, "steel"))):
+    """The steel itself: every slab leaves the furnace thick and slow, and ends thin and fast.
+
+    A span is its start, its end, the thickness and the colour; stands sit where one ends and the next begins."""
     work = [(b - a) * h for a, b, h, _ in spans]
     pace = 2 * BEAT / sum(work)
     times = [0]
@@ -198,7 +198,7 @@ def strip():
                 # thinner pieces lie on the same rollers
                 solid = box(-half, PASS, S0, half, PASS + h, S1, tex, glow=tex != "steel")
                 out.append(group([solid], swell((0, PASS, MID), curve(2 * BEAT, keys, phase=phase)), slide((1, 0, 0), curve(2 * BEAT, path, phase=phase)), when=RUN))
-    return rig((68, 5, 8), out)
+    return rig((-(-spans[-1][1] // B), 5, 8), out)
 
 
 def crane():

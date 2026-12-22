@@ -114,6 +114,7 @@ mw-bench = { path = "crates/mw-bench" }
 mw-keymap = { path = "crates/mw-keymap" }
 mw-ui = { path = "crates/mw-ui" }
 mw-ruins = { path = "crates/mw-ruins" }
+mw-hamlet = { path = "crates/mw-hamlet" }
 mw-machine-ui = { path = "crates/mw-machine-ui" }
 mw-oredist = { path = "crates/mw-oredist" }
 mw-world = { path = "crates/mw-world" }
@@ -125,6 +126,7 @@ mw-vault = { path = "crates/mw-vault" }
 mw-vault-site = { path = "crates/mw-vault-site" }
 mw-vault-host = { path = "crates/mw-vault-host" }
 mw-zone = { path = "crates/mw-zone" }
+mw-forge-ring = { path = "crates/mw-forge-ring" }
 mw-ring = { path = "crates/mw-ring" }
 mw-space = { path = "crates/mw-space" }
 mw-space-store = { path = "crates/mw-space-store" }
@@ -132,6 +134,7 @@ mw-space-walk = { path = "crates/mw-space-walk" }
 mw-motion = { path = "crates/mw-motion" }
 mw-vehicle = { path = "crates/mw-vehicle" }
 mw-fleet = { path = "crates/mw-fleet" }
+mw-vehicle-plan = { path = "crates/mw-vehicle-plan" }
 mw-thermal = { path = "crates/mw-thermal" }
 mw-gridstore = { path = "crates/mw-gridstore" }
 mw-combat = { path = "crates/mw-combat" }

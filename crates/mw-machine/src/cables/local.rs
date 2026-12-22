@@ -4,6 +4,7 @@
 use super::skeleton::CableIndex;
 use crate::Factory;
 use mw_world::{BlockId, BlockPos, Face, WorldEvent, AIR};
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Weak;
 
 #[derive(Clone, Default)]
@@ -49,10 +50,11 @@ impl Factory {
         }
         // 链路、机器和端子全部换到新编号后只重算一次拓扑。
         self.machines.bind(&mut self.plant, &net.attach);
+        let tiers = self.driven_tiers(&net);
         let grid = self.plant.grid_mut();
         grid.defer_topology();
         grid.set_network(net.nodes, std::mem::take(&mut net.links));
-        self.power.bind(grid, &net);
+        self.power.bind(grid, &net, &tiers);
         grid.finish_topology();
         self.cables.layout = Some(Layout {
             nodes,
@@ -63,6 +65,26 @@ impl Factory {
             machines: self.machines.layout_token(),
             power: self.power.layout_token(),
         });
+    }
+
+    /// Tier of the machine on each node a wheel drives in `net`.
+    pub fn driven_tiers(&self, net: &crate::Network) -> BTreeMap<usize, u8> {
+        let driven: BTreeSet<usize> = net
+            .driven
+            .iter()
+            .filter_map(|p| net.attach.get(p).copied())
+            .collect();
+        let mut tiers = BTreeMap::new();
+        if driven.is_empty() {
+            return tiers;
+        }
+        for (id, pos) in self.machines.attachments() {
+            let node = net.attach.get(&pos).copied();
+            if let Some(node) = node.filter(|n| driven.contains(n)) {
+                tiers.insert(node, self.plant.machine(id).port.tier);
+            }
+        }
+        tiers
     }
 
     /// Discard the optional index so the next wiring event rebuilds from the

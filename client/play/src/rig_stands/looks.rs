@@ -10,7 +10,7 @@ const LOOK_MS: [u64; 2] = [200, 1000];
 /// 多远算远处。
 const FAR: f32 = 64.;
 /// 区块外还可能露出多少格：整机会伸到隔壁区块。
-const REACH: f32 = 8.;
+const REACH: f32 = mw_world::body::SPAN as f32;
 
 impl VoxelGame {
     /// 已载入区块里全部有造型的机器。
@@ -73,6 +73,10 @@ impl VoxelGame {
         let Some(factory) = self.dim.simulation.state().factory.as_ref() else {
             return Look::Idle;
         };
+        // 归厂房统一推进的设备只看厂房；它自己的机器状态那时一直是缺料。
+        if factory.plant_device_running(pos) == Some(true) {
+            return Look::Run;
+        }
         match factory.industry.shop.diagnose(pos) {
             Some(D::Running) => Look::Run,
             Some(D::OutputBlocked(_) | D::FluidBlocked(_) | D::TierTooLow) => Look::Fault,
@@ -82,7 +86,8 @@ impl VoxelGame {
             Some(_) => Look::Idle,
             None => match factory.industry.generator_status(pos) {
                 Some(g) if g.output > 0 => Look::Run,
-                _ => Look::Idle,
+                Some(_) => Look::Idle,
+                None => Look::Idle,
             },
         }
     }

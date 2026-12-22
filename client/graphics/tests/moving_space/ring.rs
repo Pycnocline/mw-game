@@ -40,6 +40,7 @@ fn ring_faces_are_shaded_by_where_they_are() {
                 let bend = RingBend {
                     radius: 80.,
                     deck_half: 10.,
+                    lofty: true,
                 };
                 v.bend_space(device, ID, bend);
                 place(&mut gpu, Placement { at, turn }, false);

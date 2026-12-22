@@ -1,5 +1,5 @@
 //! 晶圆厂房端到端（单机与服务端共用 `FactoryState`）：围合成形、净化到开工线、
-//! 硅棒与蒸馏水从进料口进，切出的晶圆留在厂内接着做成芯片，芯片从出料口出，存档读回后厂房仍在。
+//! 晶锭、镀膜片与流体从进料口进，曝光片留在厂内接着刻成裸片，原片和裸片从出料口出，存档读回后厂房仍在。
 
 mod hall_kit;
 
@@ -7,13 +7,14 @@ use hall_kit::Hall;
 use mw_save::DirStore;
 use mw_world::{BlockPos, AIR};
 
-const TERMINAL: BlockPos = BlockPos::new(5, 3, 5);
+const TERMINAL: BlockPos = BlockPos::new(24, 2, 10);
 const IN: BlockPos = BlockPos::new(1, 2, 3);
 const WATER: BlockPos = BlockPos::new(1, 2, 5);
-const OUT: BlockPos = BlockPos::new(9, 2, 3);
-const ENERGY: BlockPos = BlockPos::new(9, 2, 5);
-const CABLE: BlockPos = BlockPos::new(10, 2, 5);
-const SOURCE: BlockPos = BlockPos::new(11, 2, 5);
+const GAS: BlockPos = BlockPos::new(1, 2, 6);
+const OUT: BlockPos = BlockPos::new(25, 2, 3);
+const ENERGY: BlockPos = BlockPos::new(25, 2, 5);
+const CABLE: BlockPos = BlockPos::new(26, 2, 5);
+const SOURCE: BlockPos = BlockPos::new(27, 2, 5);
 
 /// 各种外壳混着用也算同一间厂房。
 const WALLS: [&str; 6] = [
@@ -25,19 +26,24 @@ const WALLS: [&str; 6] = [
     "plant_truss",
 ];
 
-/// 内部 x 2..=8、y 2..=4、z 2..=6，共 105 格。
+/// 内部 x 2..=24、y 2..=7、z 2..=11，共 1380 格；三台设备都是足尺寸整机，正面朝北。
 fn build(hall: &mut Hall) {
-    hall.shell(BlockPos::new(9, 5, 7), &WALLS);
-    hall.put(BlockPos::new(5, 5, 4), "plant_filter_t3");
+    hall.shell(BlockPos::new(25, 8, 12), &WALLS);
+    for x in [4, 8, 12, 16, 18, 20, 22, 24] {
+        hall.put(BlockPos::new(x, 8, 4), "plant_filter_t3");
+    }
     hall.put(IN, "port_item_in");
     hall.put(WATER, "port_fluid_in_t1");
+    hall.put(BlockPos::new(6, 8, 4), "plant_exhaust");
+    hall.put(GAS, "port_fluid_in_t1");
     hall.put(OUT, "port_item_out");
     hall.put(ENERGY, "port_energy_t5");
     hall.put(CABLE, "cable_t5");
     hall.put(SOURCE, "creative_source");
     hall.put(TERMINAL, "plant_terminal_wafer");
-    hall.put(BlockPos::new(3, 2, 3), "wafer_stepper_t5");
-    hall.put(BlockPos::new(4, 2, 3), "wafer_saw_t5");
+    hall.put(BlockPos::new(20, 2, 3), "wafer_stepper_t5");
+    hall.put(BlockPos::new(13, 2, 3), "wafer_saw_t5");
+    hall.put(BlockPos::new(6, 2, 3), "wafer_etcher_t5");
     hall.flush();
 }
 
@@ -47,47 +53,48 @@ fn hall_purifies_then_makes_chips_and_survives_reload() {
     build(&mut hall);
     // 成形检测按游戏时间推进，过一刻后出入口才开容量。
     hall.run(100);
-    let rod = hall.item("rod_silicon");
-    let water = hall
-        .state
-        .industry
-        .shop
-        .fluid_id("distilled_water")
-        .unwrap();
-    let wafer = hall.item("wafer_g2");
+    let rod = hall.item("boule_silicon");
+    let wafer = hall.item("wafer_filmed");
     let put = |m: &mut mw_machine::Machine| m.input.insert(rod, 2) + m.input.insert(wafer, 2);
     assert_eq!(hall.state.industry.with_machine(IN, put), Some(4));
-    let fill = |m: &mut mw_machine::Machine| m.tanks_in[0].write().unwrap().fill(water, 400);
-    assert_eq!(hall.state.industry.with_machine(WATER, fill), Some(Ok(400)));
+    for (at, key, ml) in [(WATER, "distilled_water", 400), (GAS, "hydrogen", 200)] {
+        let fluid = hall.state.industry.shop.fluid_id(key).unwrap();
+        let fill = |m: &mut mw_machine::Machine| m.tanks_in[0].write().unwrap().fill(fluid, ml);
+        assert_eq!(hall.state.industry.with_machine(at, fill), Some(Ok(ml)));
+    }
 
     hall.run(1_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert!(view.formed && view.missing.is_empty(), "{view:?}");
-    assert_eq!((view.devices, view.required), (2, 90));
-    assert_eq!(hall.state.plant_at(BlockPos::new(3, 2, 3)), Some(TERMINAL));
+    assert_eq!((view.devices, view.required), (3, 90));
+    assert_eq!(hall.state.plant_at(BlockPos::new(20, 2, 3)), Some(TERMINAL));
     assert_eq!(hall.state.plant_at(CABLE), None);
 
-    // 进料口在厂房的第 8 刻发车，前面已走过 2 刻，所以是 0.3 秒时。晶圆去光刻机 2 格、0.5 秒，已到；
-    // 硅棒去切片机 3 格、0.75 秒，走了 14 刻，还在路上，
-    // 贴着顶棚（y=4）走，已走 700/750。
-    let carts = hall.state.cart_marks([5, 3, 4], 16);
-    let [cart] = carts.as_slice() else {
-        panic!("{carts:?}");
-    };
-    assert_eq!((cart.from, cart.to), ([1, 2, 3], [4, 2, 3]));
-    assert_eq!((cart.cruise, cart.count, cart.permille), (4, 2, 933));
+    // 进料口在厂房的第 8 刻发车，前面已走过 2 刻，所以是 0.3 秒时，到现在走了 14 刻、0.7 秒。
+    // 晶锭去切片机 12 格、3 秒，走到 700/3000；镀膜片去光刻机 19 格、4.75 秒，走到 700/4750。
+    let carts = hall.state.cart_marks([13, 3, 4], 32);
+    let seen: Vec<_> = carts
+        .iter()
+        .map(|c| (c.from, c.to, c.count, c.permille))
+        .collect();
+    let from = [1, 2, 3];
+    let want = [(from, [13, 2, 3], 2, 233), (from, [20, 2, 3], 2, 147)];
+    assert_eq!(seen, want, "{carts:?}");
+    assert!(carts.iter().all(|c| c.cruise == 6), "{carts:?}");
     assert!(hall.state.cart_marks([200, 3, 4], 16).is_empty());
 
-    // 风量 500、105 格：每秒 4 点（上限），约 25 秒到 100。
+    // 风量 4000、1380 格：每秒 2.9 点，约 35 秒到 100。
     hall.run(80_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert_eq!(view.cleanliness, 100, "{view:?}");
-    // 两根硅棒切成两片晶圆，留在厂内；连同放进去的两片共四片，各出 6 到 8 颗。
-    assert!(hall.output(OUT, "chip_g2") >= 24, "{view:?}");
+    // 两根晶锭各切四片，厂里没有清洗台，直接出厂；两片镀膜片曝光后留在厂内，刻成各 6 到 8 枚裸片。
+    assert_eq!(hall.output(OUT, "wafer_blank"), 8, "{view:?}");
+    let chips = hall.output(OUT, "chip_g2");
+    assert!((12..=16).contains(&chips), "{chips} {view:?}");
     assert_eq!(hall.output(OUT, "wafer_g2"), 0, "{view:?}");
-    // 硅棒和晶圆都用完了，页面要说清缺哪样：按设备顺序先报切片机的硅棒。
+    // 晶锭和镀膜片都用完了，页面要说清缺哪样：按设备顺序先报切片机的晶锭。
     let short = hall.state.plant_short(&view);
-    assert_eq!(short, Some(("rod_silicon".to_owned(), false)), "{view:?}");
+    assert_eq!(short, Some(("boule_silicon".to_owned(), false)), "{view:?}");
 
     let dir = std::env::temp_dir().join(format!("mw-plant-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);

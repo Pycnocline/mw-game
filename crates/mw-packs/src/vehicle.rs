@@ -1,4 +1,4 @@
-//! 载具部件的内容声明：十种方块、放置物品和配方，随方块状态包装配。
+//! 载具部件的内容声明：十种方块、放置物品和配方，加上“整车”物品，随方块状态包装配。
 //! 每种部件多重、起什么作用在 `mw-fleet`，靠方块名对上。
 
 use mw_items::{Catalog, DataError};
@@ -87,5 +87,26 @@ pub fn append_items(catalog: &mut Catalog) -> Result<(), DataError> {
         {"id": "vehicle_gyro", "station": "workbench", "shape": ["CGC", "GIG", "CGC"],
          "key": {"C": "copper_ingot", "G": "gear", "I": "iron_ingot"},
          "output": {"item": "vehicle_gyro", "count": 1}}]}"#;
-    catalog.append(items, recipes)
+    catalog.append(items, recipes)?;
+    catalog.append(KITS, r#"{"recipes": []}"#)
+}
+
+/// “整车”物品：右键空地放下就是能开的车，每种图纸一件。没有手工配方，由工厂产出。
+const KITS: &str = include_str!("../data/vehicle_items.json");
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_plan_has_its_kit() {
+        let mut catalog = Catalog::default();
+        catalog.append(KITS, r#"{"recipes": []}"#).unwrap();
+        let (items, _) = catalog.build().unwrap();
+        assert_eq!(items.len(), mw_vehicle_plan::PLANS.len());
+        for id in mw_vehicle_plan::PLANS {
+            let key = mw_vehicle_plan::item_of(id);
+            assert!(items.id(&key).is_some(), "图纸 {id} 没有整车物品");
+        }
+    }
 }

@@ -4,7 +4,8 @@ use glam::Vec3;
 use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::Renderer;
 use mw_play::FrameOutput;
-use mw_scene::scene::{crack::crack, outline, Cube};
+use mw_scene::scene::outline::{self, LocalBox};
+use mw_scene::scene::{crack::crack, Cube};
 use mw_scene::voxel::rain::RainCover;
 use mw_scene::voxel::sky::{SkyState, Weather};
 
@@ -34,16 +35,17 @@ pub fn set_shaders(gpu: &mut Renderer, tier: Tier) -> Result<(), String> {
 pub fn fit_fog(gpu: &mut Renderer, radius_chunks: i32) {
     let reach = radius_chunks as f32 * 16.;
     let near = [reach * 0.55, reach * 0.9];
-    #[cfg(feature = "lab")]
-    let near = crate::lab::fog(radius_chunks).unwrap_or(near);
+    let near = crate::far_view::fog(radius_chunks).unwrap_or(near);
     if let Some((voxels, _)) = gpu.voxels() {
         voxels.fog = near;
     }
 }
 
-/// 把一帧的网格交给渲染器。
-pub fn upload(gpu: &mut Renderer, game: &mut mw_play::VoxelGame, out: &mut FrameOutput) {
+/// 把一帧的网格交给渲染器。返回附着空间有没有送来新网格。
+pub fn upload(gpu: &mut Renderer, game: &mut mw_play::VoxelGame, out: &mut FrameOutput) -> bool {
+    crate::voxel_grid::update(gpu, game, out);
     let spaces = game.space_draws();
+    let news = spaces.frames.iter().any(|s| !s.meshes.is_empty());
     if let Some((voxels, device)) = gpu.voxels() {
         for key in out.removed.drain(..) {
             voxels.remove(key);
@@ -56,10 +58,29 @@ pub fn upload(gpu: &mut Renderer, game: &mut mw_play::VoxelGame, out: &mut Frame
             s.removed
                 .iter()
                 .for_each(|k| voxels.remove_space_chunk(s.id, *k));
+            if let Some(ring) = s.bend {
+                voxels.bend_space(device, s.id, ring);
+            }
             voxels.upload_space(device, s.id, &s.meshes);
             voxels.place_space(device, s.id, s.place, s.cut);
         }
     }
+    news
+}
+
+/// 站在附着空间上时，瞄准的那一格的线框和裂纹，跟着空间一起歪。
+pub fn space_marks(game: &mw_play::VoxelGame) -> Vec<(Cube, glam::Quat)> {
+    let Some(aim) = game.space_aim() else {
+        return Vec::new();
+    };
+    let mut cubes = Vec::new();
+    trace(aim.cell, &aim.groups, aim.crack, &mut cubes);
+    let turned = |c: Cube| {
+        let (center, size, turn) = aim.put(c.center, c.size);
+        let (center, size) = (center.to_array(), size.to_array());
+        (Cube { center, size, ..c }, turn)
+    };
+    cubes.into_iter().map(turned).collect()
 }
 
 /// 目标方块沿实际形状的细线框，加上挖掘进度的裂纹。
@@ -68,17 +89,25 @@ pub fn marks(out: &FrameOutput, game: &mw_play::VoxelGame) -> Vec<Cube> {
     let Some(hit) = out.target else {
         return cubes;
     };
+    let crack = match out.mining {
+        mw_player::MiningEvent::Progress { fraction, .. } => Some(fraction),
+        _ => None,
+    };
     let cell = hit.cell.to_array();
-    let groups = game.outline_groups(cell);
-    for boxes in &groups {
-        outline::outline(cell, boxes, &mut cubes);
+    trace(cell, &game.outline_groups(cell), crack, &mut cubes);
+    cubes
+}
+
+/// 画一格的线框，在挖时加上裂纹。
+fn trace(cell: [i32; 3], groups: &[Vec<LocalBox>], cracked: Option<f32>, cubes: &mut Vec<Cube>) {
+    for boxes in groups {
+        outline::outline(cell, boxes, cubes);
     }
-    if let mw_player::MiningEvent::Progress { fraction, .. } = out.mining {
+    if let Some(fraction) = cracked {
         let start = cubes.len();
-        crack(cell, fraction, &mut cubes);
+        crack(cell, fraction, cubes);
         outline::fit(&mut cubes[start..], cell, outline::bounds(&groups.concat()));
     }
-    cubes
 }
 
 /// 停工机器头顶的小色块：红缺电、黄缺料、橙输出堵塞、紫等级不够、灰没配方、蓝开关停机。
@@ -175,6 +204,10 @@ const LIQUID_DROP: f32 = 0.1;
 /// 游戏里的天气画面：换天气时慢慢过渡，并记着相机周围哪里能淋到雨。
 #[derive(Default)]
 pub struct WeatherView {
+    /// 非空时天气钉在这一种上：自然换天气会把景观场景换没。
+    pub held: Option<&'static str>,
+    /// 只要雨天的云和湿气，不画雨丝（光影景观对比图的画法）。
+    pub dry: bool,
     now: Option<Weather>,
     cover: RainCover,
 }
@@ -201,7 +234,8 @@ impl WeatherView {
         }
         if let Some((voxels, _)) = gpu.voxels() {
             voxels.sky_override = Some(SkyState::with_weather(&env, now));
-            voxels.set_rain(now.rain, &self.cover);
+            let rain = if self.dry { 0. } else { now.rain };
+            voxels.set_rain(rain, &self.cover);
         }
     }
 }

@@ -58,6 +58,17 @@ pub enum SessionCmd {
         /// 工作犬编号。
         actor_id: u64,
     },
+    /// 村民的请来、买卖和送走。见 [`AuthorityCommand::Village`]。
+    Village {
+        /// 操作号。
+        op: u8,
+        /// 村民编号。
+        id: u64,
+        /// 落脚点（毫米）。
+        pos_mm: [i32; 3],
+        /// 货单条目名。
+        offer: String,
+    },
     /// 船的放置与上、下、收。见 [`AuthorityCommand::Boat`]。
     Boat {
         /// 操作号。
@@ -67,15 +78,17 @@ pub enum SessionCmd {
         /// 放置点（毫米）。
         pos_mm: [i32; 3],
     },
-    /// 载具的出发、上、下、停。见 [`AuthorityCommand::Vehicle`]。
+    /// 载具的出发、上、下、停和放下整车。见 [`AuthorityCommand::Vehicle`]。
     Vehicle {
         /// 操作号。
         op: u8,
-        /// 载具编号。
+        /// 载具编号，放下整车时是朝向。
         id: u32,
-        /// 出发时核心的坐标。
+        /// 出发时核心的坐标，或放下整车的位置。
         pos: [i32; 3],
     },
+    /// 站在载具上挖一格或放一格。见 [`AuthorityCommand::Deck`]。
+    Deck(mw_network::authority::DeckEdit),
     /// 指挥台上的工程命令。见 [`AuthorityCommand::Crew`]。
     Crew {
         /// 指挥台方块的世界坐标。
@@ -207,7 +220,19 @@ impl SessionCmd {
             Self::Attack { actor_id } => AuthorityCommand::Attack { actor_id },
             Self::Boat { op, id, pos_mm } => AuthorityCommand::Boat { op, id, pos_mm },
             Self::Vehicle { op, id, pos } => AuthorityCommand::Vehicle { op, id, pos },
+            Self::Deck(edit) => AuthorityCommand::Deck(edit),
             Self::Crew { post, order } => AuthorityCommand::Crew { post, order },
+            Self::Village {
+                op,
+                id,
+                pos_mm,
+                offer,
+            } => AuthorityCommand::Village {
+                op,
+                id,
+                pos_mm,
+                offer,
+            },
             Self::Interact { pos } => AuthorityCommand::Interact { pos },
             Self::Chip { pos, from } => AuthorityCommand::Chip { pos, from },
             Self::FeedHound { actor_id } => AuthorityCommand::FeedHound { actor_id },

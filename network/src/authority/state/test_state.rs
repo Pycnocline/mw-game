@@ -13,6 +13,7 @@ impl AuthorityState {
         let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
         Self {
             chat: Default::default(),
+            bells: Default::default(),
             angling: super::super::fishing::Angling::new(0),
             dims: Default::default(),
             cur_dim: mw_worldgen::dimension::DimensionId::main(),

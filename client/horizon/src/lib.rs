@@ -1,0 +1,235 @@
+//! 超远视距：把加载范围之外的地形存成高度场，在显卡上逐像素追踪。
+//!
+//! 逐级最大值跳过空处的做法出自公开论文《Maximum mipmaps for fast, accurate, and scalable
+//! dynamic height field rendering》（I3D 2008），代码自写。只画近处地形没画到的像素，
+//! 所以不改近处画面。只依赖渲染器公开的 [`mw_graphics::effect`]；地形数据由桌面端喂入。
+#![warn(missing_docs)]
+
+mod field;
+mod pipeline;
+mod textures;
+
+pub use field::{Field, CELL, REACH, SIZE};
+pub use pipeline::source;
+
+use glam::Vec3;
+use mw_graphics::effect::{FrameInputs, GeometryInputs, SceneEffect, SceneInputs};
+use pipeline::{Pipeline, Uniforms};
+use std::cell::RefCell;
+use std::rc::Rc;
+use textures::Textures;
+use wgpu::*;
+
+/// 画多远、多细、花多少。降档时改这里。
+#[derive(Clone, Copy, Debug)]
+pub struct Detail {
+    /// 画到离中心多远（方块），超出只接着画海面。
+    pub reach: f32,
+    /// 追踪停在高度场的第几层：0 按 [`CELL`] 一格，每加一层边长翻倍。
+    pub coarse: u32,
+    /// 每个像素最多走几步。
+    pub steps: u32,
+}
+
+impl Default for Detail {
+    fn default() -> Self {
+        Self {
+            reach: REACH * 0.94,
+            coarse: 0,
+            steps: 320,
+        }
+    }
+}
+
+/// 通道在渲染器里的名字，也是实验清单里的编号。
+pub const ID: &str = "far-horizon";
+
+/// 桌面端往里放东西：新算好的远景，以及开始追踪的距离和雾。
+#[derive(Default)]
+pub struct Inbox {
+    /// 待上传的远景。
+    pub field: Option<Field>,
+    /// 近处地形覆盖到的水平距离（方块）。
+    pub near: f32,
+    /// 雾起和雾满的距离，和近处地形一致。
+    pub fog: [f32; 2],
+    /// 画多远、多细。
+    pub detail: Detail,
+}
+
+/// 与实现方共享的收件箱。
+pub type Feed = Rc<RefCell<Inbox>>;
+
+/// 这一帧画到哪里。
+enum Target<'a> {
+    /// 场景画完后叠在天空像素上，读场景深度。
+    Over(&'a TextureView),
+    /// 最高档画进场景通道；带着天空环境贴图给海面反光。
+    Scene(&'a TextureView),
+}
+
+/// 远景通道。
+pub struct Horizon {
+    feed: Feed,
+    textures: Textures,
+    uniforms: Buffer,
+    pipeline: Option<Pipeline>,
+    /// 最高档本帧备好的绑定组；有它时画进场景通道，不再事后叠加。
+    ready: Option<BindGroup>,
+    sampler: Sampler,
+}
+
+impl Horizon {
+    /// 建贴图和缓冲。数据经 `feed` 送进来。
+    pub fn new(device: &Device, feed: Feed) -> Self {
+        Self {
+            feed,
+            textures: Textures::new(device),
+            uniforms: device.create_buffer(&BufferDescriptor {
+                label: Some("horizon frame"),
+                size: std::mem::size_of::<Uniforms>() as u64,
+                usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            }),
+            pipeline: None,
+            ready: None,
+            // 环境贴图横向是一整圈，首尾相接。
+            sampler: device.create_sampler(&SamplerDescriptor {
+                label: Some("horizon sky"),
+                address_mode_u: AddressMode::Repeat,
+                mag_filter: FilterMode::Linear,
+                min_filter: FilterMode::Linear,
+                ..Default::default()
+            }),
+        }
+    }
+
+    /// 上传远景、写全局量、备好管线和绑定组。没有数据时返回 `None`。
+    fn bind(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        frame: &FrameInputs,
+        target: Target<'_>,
+        light: [Vec3; 4],
+    ) -> Option<BindGroup> {
+        let mut inbox = self.feed.borrow_mut();
+        if let Some(field) = inbox.field.take() {
+            self.textures.set(queue, &field);
+        }
+        let (origin, top) = self.textures.loaded?;
+        let on_top = matches!(target, Target::Scene(_));
+        let fits = |p: &Pipeline| {
+            p.top == on_top && p.samples == frame.samples && p.format == frame.format
+        };
+        if !self.pipeline.as_ref().is_some_and(fits) {
+            let made = Pipeline::new(device, frame.samples, frame.format, on_top);
+            self.pipeline = Some(made);
+        }
+        let p = self.pipeline.as_ref()?;
+        let linear = frame.linear || frame.format.is_srgb();
+        let [toward, main, up, side] = light;
+        let uniforms = Uniforms {
+            inv_view_proj: frame.view_proj.inverse().to_cols_array_2d(),
+            eye: frame.eye.extend(inbox.near).to_array(),
+            sun: toward.extend(frame.daylight).to_array(),
+            field: [origin[0] as f32, origin[1] as f32, CELL as f32, top],
+            fog: [inbox.fog[0], inbox.fog[1], f32::from(u8::from(linear)), 0.],
+            view_proj: frame.view_proj.to_cols_array_2d(),
+            sky_up: up.extend(frame.size[0] as f32).to_array(),
+            sky_side: side.extend(frame.size[1] as f32).to_array(),
+            main_light: main.extend(0.).to_array(),
+            detail: {
+                let d = inbox.detail;
+                let reach = d.reach.min(REACH * 0.98) / CELL as f32;
+                [reach, d.coarse.min(6) as f32, d.steps as f32, 0.]
+            },
+        };
+        queue.write_buffer(&self.uniforms, 0, bytemuck::bytes_of(&uniforms));
+        let entry = |binding, resource| BindGroupEntry { binding, resource };
+        let height = BindingResource::TextureView(&self.textures.height_view);
+        let color = BindingResource::TextureView(&self.textures.color_view);
+        let mut entries = vec![
+            entry(0, self.uniforms.as_entire_binding()),
+            entry(2, height),
+            entry(3, color),
+        ];
+        match target {
+            Target::Over(depth) => entries.push(entry(1, BindingResource::TextureView(depth))),
+            Target::Scene(mirror) => entries.extend([
+                entry(4, BindingResource::TextureView(mirror)),
+                entry(5, BindingResource::Sampler(&self.sampler)),
+            ]),
+        }
+        Some(device.create_bind_group(&BindGroupDescriptor {
+            label: Some("horizon"),
+            layout: &p.pipeline.get_bind_group_layout(0),
+            entries: &entries,
+        }))
+    }
+}
+
+impl SceneEffect for Horizon {
+    fn light(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        _encoder: &mut CommandEncoder,
+        geometry: &GeometryInputs<'_>,
+    ) {
+        let day = geometry.daylight;
+        let side = [Vec3::X, Vec3::NEG_X, Vec3::Z, Vec3::NEG_Z]
+            .into_iter()
+            .map(|n| day.sky_on(n))
+            .sum::<Vec3>()
+            / 4.;
+        let main = day.main_on_average();
+        let light = [day.main.dir, main, day.sky_on(Vec3::Y), side];
+        let target = Target::Scene(geometry.sky_mirror);
+        self.ready = self.bind(device, queue, &geometry.frame, target, light);
+    }
+
+    fn draw(&self, pass: &mut RenderPass<'_>) {
+        if let (Some(p), Some(group)) = (&self.pipeline, &self.ready) {
+            pass.set_pipeline(&p.pipeline);
+            pass.set_bind_group(0, group, &[]);
+            pass.draw(0..3, 0..1);
+        }
+    }
+
+    fn record(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        encoder: &mut CommandEncoder,
+        scene: &SceneInputs<'_>,
+    ) {
+        if self.ready.take().is_some() {
+            return;
+        }
+        let light = [scene.sun, Vec3::ZERO, Vec3::ZERO, Vec3::ZERO];
+        let target = Target::Over(scene.depth);
+        let Some(group) = self.bind(device, queue, &scene.frame, target, light) else {
+            return;
+        };
+        let Some(p) = &self.pipeline else {
+            return;
+        };
+        let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+            label: Some("horizon"),
+            color_attachments: &[Some(RenderPassColorAttachment {
+                depth_slice: None,
+                view: scene.color,
+                resolve_target: None,
+                ops: Operations {
+                    load: LoadOp::Load,
+                    store: StoreOp::Store,
+                },
+            })],
+            ..Default::default()
+        });
+        pass.set_pipeline(&p.pipeline);
+        pass.set_bind_group(0, &group, &[]);
+        pass.draw(0..3, 0..1);
+    }
+}

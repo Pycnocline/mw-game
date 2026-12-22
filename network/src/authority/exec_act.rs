@@ -14,6 +14,7 @@ use mw_actions::base::{run_base, BaseStages, BaseViews};
 use mw_actions::{Action, ContainerOp, Outcome, Request};
 use mw_mod_containers::CONTAINERS_ID;
 use mw_mod_drops::{DropsSnapshot, DROPS_ID};
+use mw_mod_player::PlayerRead;
 use mw_runtime::action::{Pin, Scope, ScopeKey};
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{ChunkPos, CHUNK_SIZE};
@@ -87,6 +88,9 @@ fn check_and_commit(
     who: (PlayerId, OpId, u64, Digest),
     cmd: &AuthorityCommand,
 ) -> Result<CommandReceipt> {
+    if cmd.in_craft() {
+        return super::exec_pocket::run_pocket(st, ticket, who, cmd);
+    }
     let (player, op, now, _) = who;
     st.ensure_player(player, ticket, now)?;
     let snap = st.players.snap(player, st.player_position(player));
@@ -198,25 +202,10 @@ fn check_and_commit(
             if far {
                 bail!("out of reach");
             }
-            let lo = std::array::from_fn(|k| {
-                cells
-                    .iter()
-                    .map(|c| c[k])
-                    .min()
-                    .unwrap_or(0)
-                    .min(feet[k].floor() as i32)
-                    - 2 * mw_world::body::REACH
-            });
-            let hi = std::array::from_fn(|k| {
-                cells
-                    .iter()
-                    .map(|c| c[k])
-                    .max()
-                    .unwrap_or(0)
-                    .max(feet[k].floor() as i32 + 3)
-                    + 2 * mw_world::body::REACH
-            });
-            LocalTerrain::gather(snapshot, table, &st.chunk_revs, lo, hi)
+            let feet = feet.map(|v| v.floor() as i32);
+            let held = snap.core(player.0).and_then(|p| p.active().held());
+            let held = held.map(|h| snap.registry().get(h.item).key.as_str());
+            super::act_window::around(snapshot, table, &st.chunk_revs, (&cells, feet), held)
         }
     };
     let boxes = st.chests.snap_at(&cells, st.world.now_ms());

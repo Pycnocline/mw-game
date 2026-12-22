@@ -1,10 +1,8 @@
-//! 地形域的视图与写入口：窗口快照读，世界写。
+//! 地形域的视图：窗口快照。
 
 use crate::survival::Bindings;
 use mw_items::ItemRegistry;
-use mw_mod_terrain::{
-    break_spec_from, chunk_of, BreakSpec, TerrainRead, TerrainState, TerrainWrite,
-};
+use mw_mod_terrain::{break_spec_from, chunk_of, BreakSpec, TerrainRead, TerrainState};
 use mw_world::state::Aabb;
 use mw_world::{
     placed_variant, BlockAccess, BlockId, BlockPos, BlockRegistry, Body, Registry, StateInfo,
@@ -117,7 +115,7 @@ pub(crate) struct TerrainSnap {
     aim: Aim,
 }
 
-/// 窗口半径，格。触达 5 米加视线余量，再加整机伸出去的几格。
+/// 窗口半径，格。触达 5 米加视线余量，再加小件整机伸出去的几格。
 const RADIUS: i32 = 9;
 
 impl TerrainSnap {
@@ -166,25 +164,42 @@ impl TerrainSnap {
             for dy in -RADIUS..=RADIUS {
                 for dz in -RADIUS..=RADIUS {
                     let pos = [center[0] + dx, center[1] + dy, center[2] + dz];
-                    let Some(id) = world.block(BlockPos::new(pos[0], pos[1], pos[2])) else {
-                        continue;
-                    };
-                    let solid = reg.def(id).is_some_and(|d| {
-                        d.solid || (d.visible && (!d.liquid || reg.submerged_in(id).is_some()))
-                    });
-                    let replaceable =
-                        id != AIR && reg.def(id).is_some_and(|d| !d.solid && !d.liquid);
-                    snap.cells.insert(pos, (id, solid, replaceable));
-                    let boxes = mw_world::sight_boxes(reg, id);
-                    if boxes != [Aabb::FULL] {
-                        snap.partial.insert(pos, boxes);
-                    }
-                    let chunk = chunk_of(pos);
-                    snap.revs.entry(chunk).or_insert_with(|| state.rev(chunk));
+                    snap.take(world, reg, state, pos);
                 }
             }
         }
         snap
+    }
+
+    /// 再截取主格在 `home` 的整机 `block` 要占的格子，大件会伸到窗口外。
+    pub(crate) fn add_body(
+        &mut self,
+        world: &World,
+        reg: &Registry,
+        state: &TerrainState,
+        (home, block): (BlockPos, BlockId),
+    ) {
+        let cells = mw_world::body::cells_of(reg, home, block);
+        for at in std::iter::once(home).chain(cells) {
+            self.take(world, reg, state, [at.x, at.y, at.z]);
+        }
+    }
+
+    fn take(&mut self, world: &World, reg: &Registry, state: &TerrainState, pos: [i32; 3]) {
+        let Some(id) = world.block(BlockPos::new(pos[0], pos[1], pos[2])) else {
+            return;
+        };
+        let solid = reg.def(id).is_some_and(|d| {
+            d.solid || (d.visible && (!d.liquid || reg.submerged_in(id).is_some()))
+        });
+        let replaceable = id != AIR && reg.def(id).is_some_and(|d| !d.solid && !d.liquid);
+        self.cells.insert(pos, (id, solid, replaceable));
+        let boxes = mw_world::sight_boxes(reg, id);
+        if boxes != [Aabb::FULL] {
+            self.partial.insert(pos, boxes);
+        }
+        let chunk = chunk_of(pos);
+        self.revs.entry(chunk).or_insert_with(|| state.rev(chunk));
     }
 }
 
@@ -254,34 +269,5 @@ impl TerrainRead for TerrainSnap {
     fn placed_variant(&self, block: BlockId, face: u8, look: u8) -> Option<BlockId> {
         let state = self.specs.states.get(block.0 as usize).copied().flatten();
         placed_variant(state, block, face, look)
-    }
-}
-
-/// 把地形域的差量写进世界，区块修改记录与事件同玩家编辑一样。
-pub(crate) struct WorldWriter<'a> {
-    pub world: &'a mut World,
-    pub reg: &'a Registry,
-    /// 世界拒绝写入的格数。核对阶段已排除，出现即是程序错误。
-    pub refused: u32,
-}
-
-impl TerrainWrite for WorldWriter<'_> {
-    fn set(&mut self, pos: [i32; 3], block: BlockId) {
-        let at = BlockPos::new(pos[0], pos[1], pos[2]);
-        self.world.set_block_with(at, block, self.reg);
-        if self.world.block(at) != Some(block) {
-            self.refused += 1;
-        }
-    }
-
-    fn set_many(&mut self, chunk: [i32; 3], sets: &[([i32; 3], BlockId)]) {
-        let at = |p: [i32; 3]| BlockPos::new(p[0], p[1], p[2]);
-        let edits: Vec<_> = sets.iter().map(|&(p, b)| (at(p).local(), b)).collect();
-        let chunk = mw_world::ChunkPos::new(chunk[0], chunk[1], chunk[2]);
-        self.world.edit_chunk(chunk, &edits, self.reg);
-        let missed = sets
-            .iter()
-            .filter(|&&(p, b)| self.world.block(at(p)) != Some(b));
-        self.refused += missed.count() as u32;
     }
 }

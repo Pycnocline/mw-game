@@ -14,4 +14,17 @@ steel_blast_furnace | hull control ore amber
 steel_converter | hull control ore copper
 steel_strand_caster | hull control caster amber
 steel_rolling_mill | hull control press glow
+crystal_puller | hull machine crystal teal
+wafer_cleaner | hull port drop water
+wafer_implanter | hull control beam crystal
+film_coater | hull port filter violet
+wafer_etcher | hull control orbit glow
+plant_terminal_pack | hull machine chip violet
+frame_stamper | hull control press glow
+die_bonder | hull control crane glow
+wire_bonder | hull port link amber
+mold_press | hull port press teal
+trim_tester | hull machine target crystal
+flip_bonder | hull control crane glow
+stack_bonder | hull control chip glow
 """

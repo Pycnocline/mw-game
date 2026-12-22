@@ -3,7 +3,9 @@
 //! 造型在 `data/star_forge.txt`，由 `tools/gen_star_forge.py` 生成，不要手改。每行是一段
 //! 沿 x 的连续格：`y z 起点 长度 键`，偏移相对控制器。控制器在地面平台正前方，口与控制台
 //! 排在它后面一行，六个舱位（可空）再靠后一行；恒星核心悬在平台上方约 111 格。
-//! 外环表皮不在蓝图里，蓝图只含它内部的支承骨架与八根辐条；会转的斜环见 [`crate::star_forge_rotors`]。
+//! 外环表皮不在蓝图里，蓝图只含它内部的支承骨架、八根辐条，和从平台通到环上的楼梯塔与登环桥。
+//! 成形以后，宿主在 [`STAR_FORGE_CORE`] 处放上能走的大环。会转的斜环见
+//! [`crate::star_forge_rotors`]。
 
 use crate::{Blueprint, Cell, PortKind, Slot};
 use mw_world::{BlockId, BlockRegistry};
@@ -31,12 +33,20 @@ pub struct Dock {
 pub const STAR_FORGE_CORE: [i32; 3] = [0, 111, -50];
 
 /// 熔星炉的停靠点。是否通电目前按整机是否成形判断。
-pub const STAR_FORGE_DOCKS: &[Dock] = &[Dock {
-    id: "base:star_forge/platform",
-    name_key: "structure.dock.star_forge_platform",
-    at: [0, 0, -7],
-    up: [0, 1, 0],
-}];
+pub const STAR_FORGE_DOCKS: &[Dock] = &[
+    Dock {
+        id: "base:star_forge/platform",
+        name_key: "structure.dock.star_forge_platform",
+        at: [0, 0, -7],
+        up: [0, 1, 0],
+    },
+    Dock {
+        id: "base:star_forge/ring_bridge",
+        name_key: "structure.dock.star_forge_ring_bridge",
+        at: [0, 42, -31],
+        up: [0, 1, 0],
+    },
+];
 
 /// 控制台、口与舱位（键以 `@` 开头的单格）相对控制器的偏移。
 pub fn star_forge_parts() -> impl Iterator<Item = (&'static str, [i32; 3])> {
@@ -74,18 +84,20 @@ fn part(key: &str) -> Option<Part> {
         "P" => block!("deco_star_ceramic_block"),
         "Pb" => block!("deco_star_ceramic_brick"),
         "Pr" => block!("deco_star_ceramic_pillar"),
-        "Pm" => block!("deco_primal_alloy_block"),
+        "Pm" => block!("deco_stellar_alloy_block"),
         "F" => block!("deco_star_forge_catwalk"),
         "L" => block!("line_casing_t5"),
         "Z" => block!("deco_vault_plinth"),
-        "O" => block!("deco_primal_alloy_block"),
-        "C" => block!("catalyst_forge_coil_t6"),
-        "M" => block!("catalyst_forge_coil_t6"),
+        "O" => block!("deco_stellar_alloy_block"),
+        "C" => block!("deco_stellar_alloy_grate"),
+        "M" => block!("deco_stellar_alloy_block"),
         "K" => block!("deco_void_glass_block"),
         "Cu" => block!("deco_stellar_alloy_grate"),
         "V" => block!("deco_void_glass_block"),
         "a" => block!("deco_star_lamp"),
         "c" => block!("deco_resolver_ring_lamp"),
+        "R" => block!("fence_steel"),
+        "Sl" => block!("stone_slab"),
         "h" => block!("deco_star_forge_sun_model"),
         "@core" => block!("star_forge_core"),
         "@shell" => block!("star_forge_core_shell"),

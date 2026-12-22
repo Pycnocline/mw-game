@@ -11,6 +11,7 @@ mod chests_tests;
 mod death;
 #[cfg(test)]
 mod death_tests;
+mod decks;
 #[cfg(test)]
 mod dim_tests;
 mod dims;
@@ -33,7 +34,7 @@ pub(crate) use run::{run, Channels};
 use crate::{RemoteChunkSource, RemoteConfig, SessionEvent, SessionState, WorkerMsg};
 use mw_network::authority::{AuthorityCommand, ChatKind, LiveClient};
 use mw_network::sync::View;
-use mw_session::{OpId, Outbox};
+use mw_session::Outbox;
 use mw_world::{BlockRegistry, ChunkPos};
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::sync::{mpsc, Arc};
@@ -90,6 +91,8 @@ struct Worker {
     inv_rev: Option<(u64, bool)>,
     last_death_at: Instant,
     death_seen: death::DeathSeen,
+    decks: decks::Decks,
+    rejected: Option<String>,
 }
 
 impl Worker {
@@ -147,16 +150,13 @@ impl Worker {
             inv_rev: None,
             last_death_at: past,
             death_seen: Default::default(),
+            decks: Default::default(),
+            rejected: None,
         }
     }
 
     fn emit(&self, ev: SessionEvent) {
         let _ = self.event_tx.send(ev);
-    }
-
-    fn next_scene_op(&mut self) -> OpId {
-        self.scene_op += 1;
-        OpId(self.scene_op)
     }
 
     fn handle_msg(&mut self, msg: WorkerMsg) -> bool {

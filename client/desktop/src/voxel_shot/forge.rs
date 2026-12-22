@@ -1,44 +1,46 @@
-//! `MW_FORGE=张数,间隔秒[,机位]`：在半空一键搭好熔星炉，成形后隔几秒拍一张，看斜环转没转。
+//! `MW_FORGE=秒数[,每秒张数]`：在出生点旁搭一座熔星炉，拍全貌、人在环上、站在环上看炉心，
+//! 再从楼梯塔顶走上环往前走这么多秒，用玩家自己的镜头连拍，可以合成录像。
 //!
-//! 机位 `far`（缺省）看全貌，`near` 凑近炉心。
+//! 炉心按点着来画，不用真的喂燃料。
 
+use super::ring::Reel;
 use super::{view, SIZE};
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 use mw_graphics::voxel::pack::Tier;
-use mw_graphics::Renderer;
-use mw_play::megabuild::MegaNotice;
+use mw_graphics::{players::Avatar, Renderer};
 use mw_play::VoxelGame;
-use mw_player::FrameInput;
-use mw_scene::scene::Frame;
+use mw_player::{FrameInput, MoveInput};
+use mw_scene::voxel::energy;
 use mw_stream::{LodRing, StreamConfig};
 use mw_world::{BlockPos, BlockRegistry};
 use std::path::Path;
+use std::time::Duration;
 
-/// 炉底离地多高，免得和山坡重叠。
-const RAISE: i32 = 12;
-/// 炉心相对控制器的位置，和 `mw-structure` 的 `STAR_FORGE_CORE` 一致。
-const CORE: Vec3 = Vec3::new(0.5, 111.5, -49.5);
+const FPS: u32 = 60;
+/// 等区块、搭建和网格最多多少帧。
+const PATIENCE: u32 = 60_000;
+/// 炉心离控制器多远，与蓝图一致。
+const CORE: [i32; 3] = [0, 111, -50];
 
-pub fn run(
-    path: &Path,
-    scene: &str,
-    compat: bool,
-    tier: Tier,
-    time_of_day: f32,
-) -> Result<(), String> {
+struct Stage {
+    game: VoxelGame,
+    gpu: Renderer,
+    reel: Reel,
+    /// 炉心正中。
+    core: Vec3,
+}
+
+pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier, time: f32) -> Result<(), String> {
     let mut words = scene.split(',').map(str::trim);
     let mut number = |or: u32| words.next().and_then(|w| w.parse().ok()).unwrap_or(or);
-    let (shots, gap) = (number(2), number(10));
-    let from = match words.next() {
-        Some("near") => Vec3::new(40., 34., 62.),
-        _ => Vec3::new(105., 30., 150.),
-    };
+    let (seconds, rate) = (number(6), number(1).clamp(1, FPS));
     let mut gpu = Renderer::offscreen(SIZE, compat)?;
-    gpu.set_glow(true)?;
+    gpu.set_glow(std::env::var_os("MW_GLOW").is_some())?;
+    gpu.time_of_day = time;
     let cfg = StreamConfig {
-        radius_h: 12,
+        radius_h: 18,
         radius_v: 14,
-        lod: vec![LodRing { from: 12, step: 2 }],
+        lod: vec![LodRing { from: 16, step: 2 }],
         ..StreamConfig::default()
     };
     let (models, problems) = crate::voxel_pack::models();
@@ -47,66 +49,216 @@ pub fn run(
     for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), tier)? {
         eprintln!("{line}");
     }
-    view::fit_fog(&mut gpu, 20);
-    game.player_mut().body.pos = Vec3::new(304., 200., 304.);
+    view::fit_fog(&mut gpu, 18);
     super::settle(&mut game, &mut gpu);
-    game.set_time_hours(time_of_day * 24.);
+
     let feet = game.player().body.pos.floor().as_ivec3();
-    let at = BlockPos::new(feet.x, feet.y + RAISE, feet.z + 40);
-    let block = game.registry().lookup("base:star_forge_core_controller");
-    game.set_block(at, block.ok_or("方块表里没有熔星炉控制器")?);
-    step(&mut game, &mut gpu, 10);
-    let cells = game.megabuild_start(at);
-    let mut done = false;
-    for _ in 0..200_000 {
-        done = matches!(game.megabuild_tick(), Some(MegaNotice::Finished));
-        step(&mut game, &mut gpu, 1);
-        if done {
-            break;
-        }
-    }
-    if !done {
-        return Err(format!(
-            "{cells} 格里还剩 {} 格",
-            game.megabuild_remaining()
-        ));
-    }
-    super::settle(&mut game, &mut gpu);
-    let core = Vec3::new(at.x as f32, at.y as f32, at.z as f32) + CORE;
-    let mut moving = crate::moving::Moving::default();
-    for shot in 0..shots {
-        step(&mut game, &mut gpu, gap * 60);
-        gpu.time_of_day = time_of_day;
-        let frame = Frame {
-            eye: core + from,
-            forward: -from.normalize(),
-            up: Vec3::Y,
-            seconds: (shot * gap) as f32,
-            landscape: &[],
-            structures: &[],
-            revision: 1,
-            moving: &[],
-            fov: 0.,
-            far: 0.,
-        };
-        moving.draw(&mut gpu, &mut game, &[], &frame);
-        let ctx = egui::Context::default();
-        let size = egui::vec2(SIZE[0] as f32, SIZE[1] as f32);
-        let raw = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
-            ..Default::default()
-        };
-        let full = ctx.run_ui(raw, |_| {});
-        let file = format!("{}-{shot}.png", path.with_extension("").display());
-        gpu.draw(&frame, &ctx, full, Some(Path::new(&file)))?;
-        eprintln!("{file}：成形 {}", game.structure_plan(at).is_none());
-    }
-    Ok(())
+    let at = BlockPos::new(feet.x, feet.y + 1, feet.z - 8);
+    let id = game.registry().lookup("base:star_forge_core_controller");
+    game.set_block(at, id.ok_or("没有熔星炉的方块")?);
+    let core = at.offset(CORE);
+    let mut stage = Stage {
+        game,
+        gpu,
+        reel: Reel::new(path),
+        core: Vec3::new(core.x as f32, core.y as f32, core.z as f32) + 0.5,
+    };
+    stage.build(at)?;
+    stage.pictures()?;
+    stage.walk(seconds, rate)
 }
 
-fn step(game: &mut VoxelGame, gpu: &mut Renderer, frames: u32) {
-    for _ in 0..frames {
-        let mut out = game.frame(&FrameInput::default(), 1. / 60.);
-        view::upload(gpu, game, &mut out);
+impl Stage {
+    fn step(&mut self, input: &FrameInput) -> bool {
+        self.reel.step(&mut self.game, &mut self.gpu, input)
+    }
+
+    fn wait(&mut self, what: &str, done: impl Fn(&mut VoxelGame) -> bool) -> Result<(), String> {
+        for _ in 0..PATIENCE {
+            if done(&mut self.game) {
+                return Ok(());
+            }
+            self.step(&FrameInput::default());
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        Err(format!("等不到：{what}"))
+    }
+
+    fn build(&mut self, at: BlockPos) -> Result<(), String> {
+        let top = [-85, 85].map(|d| at.offset([d, 195, -50 + d]));
+        self.wait("周围区块", |g| {
+            top.iter().all(|&p| g.block(p).is_some())
+        })?;
+        // 控制器放下后的下一帧才查得到搭建清单。
+        self.step(&FrameInput::default());
+        let cells = self.game.megabuild_start(at);
+        if cells == 0 {
+            return Err("控制器没有搭建清单".into());
+        }
+        eprintln!("要搭 {cells} 格");
+        self.wait("搭完", |g| {
+            g.megabuild_tick();
+            g.megabuild_remaining() == 0
+        })?;
+        self.wait("成形", |g| g.ring_landing().is_some())?;
+        let mut built = false;
+        for _ in 0..PATIENCE {
+            built |= self.step(&FrameInput::default());
+            if built {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        // 网格分许多帧送完。
+        for _ in 0..FPS * 6 {
+            self.step(&FrameInput::default());
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        self.light();
+        Ok(())
+    }
+
+    fn light(&mut self) {
+        let core = self.core.floor().as_ivec3().to_array();
+        if let Some((voxels, _)) = self.gpu.voxels() {
+            voxels.set_energy(&energy::star_forge(core));
+        }
+    }
+
+    /// 从 `from` 看 `to`，都从炉心量起。
+    fn look(
+        &mut self,
+        from: Vec3,
+        to: Vec3,
+        up: Vec3,
+        people: &[(Vec3, f32)],
+    ) -> Result<(), String> {
+        self.light();
+        let core = self.core;
+        let people: Vec<Avatar<'_>> = people
+            .iter()
+            .enumerate()
+            .map(|(i, &(feet, yaw))| Avatar {
+                id: i as u64,
+                feet: core + feet,
+                turn: glam::Quat::IDENTITY,
+                yaw,
+                pitch: 0.0,
+                swing: 0.5,
+                label: None,
+            })
+            .collect();
+        self.gpu.set_players(&people);
+        let way = (to - from).normalize();
+        let view = [core + from, way, up];
+        self.reel.shoot(&mut self.game, &mut self.gpu, view, &[])
+    }
+
+    fn pictures(&mut self) -> Result<(), String> {
+        // 环内侧最低处的地面在炉心下方 70.4 格。
+        let deck = -70.4;
+        let people = [
+            (Vec3::new(3.0, deck + 0.1, 1.0), 1.2),
+            (Vec3::new(-6.0, deck + 0.3, -2.0), -1.0),
+            (Vec3::new(-2.0, deck + 0.4, 15.5), 0.0),
+            (Vec3::new(-9.0, deck + 0.6, 10.0), 2.2),
+        ];
+        let up = Vec3::Y;
+        self.look(
+            Vec3::new(62.0, -84.0, 138.0),
+            Vec3::new(0., -10., 0.),
+            up,
+            &people,
+        )?;
+        self.look(
+            Vec3::new(34.0, -52.0, 44.0),
+            Vec3::new(-4., deck + 2.0, 6.),
+            up,
+            &people,
+        )?;
+        self.look(
+            Vec3::new(20.0, deck + 5.5, 21.0),
+            Vec3::new(-6., deck + 5.0, 2.),
+            up,
+            &people,
+        )?;
+        // 站在环的两侧，头朝炉心：看见炉心在头顶，环从两边翻上去。
+        for angle in [-0.35f32, -0.95] {
+            let inward = -Vec3::new(angle.cos(), angle.sin(), 0.0);
+            let eye = inward * (deck + 1.7) + Vec3::Z * 9.0;
+            let along = inward.cross(Vec3::Z);
+            let to = eye + along * 0.35 + inward - Vec3::Z * 0.1;
+            self.look(eye, to, inward, &people)?;
+        }
+        Ok(())
+    }
+
+    /// 沿水平方向走到离炉心轴线 `to` 的地方，每 `every` 帧拍一张。
+    fn go(&mut self, to: Vec2, every: u32) -> Result<(), String> {
+        for i in 0..600 {
+            let p = self.game.player().body.pos - self.core;
+            let way = to - Vec2::new(p.x, p.z);
+            if way.length() < 0.3 || self.game.on_space().is_some() {
+                break;
+            }
+            self.game.player_mut().look.yaw = way.x.atan2(-way.y);
+            self.advance(i, every, [1.0, 0.0])?;
+        }
+        Ok(())
+    }
+
+    fn advance(&mut self, i: u32, every: u32, [forward, right]: [f32; 2]) -> Result<(), String> {
+        let ahead = FrameInput {
+            movement: MoveInput {
+                forward,
+                right,
+                ..MoveInput::default()
+            },
+            ..FrameInput::default()
+        };
+        if i.is_multiple_of(every) {
+            self.light();
+            self.reel.take(&mut self.game, &mut self.gpu, &ahead)
+        } else {
+            self.step(&ahead);
+            Ok(())
+        }
+    }
+
+    fn walk(&mut self, seconds: u32, rate: u32) -> Result<(), String> {
+        let every = FPS / rate;
+        // 楼梯最后一段的起点，再上六级就是塔顶。
+        self.game.teleport(self.core + Vec3::new(3.5, -72.5, 30.0));
+        self.wait("站稳", |g| !g.teleporting() && g.player().body.on_ground)?;
+        self.game.player_mut().look.pitch = 0.05;
+        for to in [[3.5, 22.5], [1.0, 20.0], [0.0, 13.2], [0.0, 4.0]] {
+            self.go(Vec2::from(to), every)?;
+        }
+        if self.game.on_space().is_none() {
+            return Err("没有踏上环".into());
+        }
+        // 踏上来时面朝步道；走到中线后慢慢转向前进方向，再抬头看炉心。
+        let mut turned = 0.0;
+        for i in 0..seconds * FPS {
+            let across = self.game.on_space().map_or(0.0, |(_, p)| p.z);
+            let look = &mut self.game.player_mut().look;
+            if across < 14.0 && turned < std::f32::consts::FRAC_PI_2 {
+                look.yaw += 0.02;
+                turned += 0.02;
+            }
+            if turned > 1.5 && look.pitch < 0.62 {
+                look.pitch += 0.003;
+            }
+            // 面前是护栏就先沿圆边走到没有护栏的一段。
+            let bay = self
+                .game
+                .on_space()
+                .map_or(0.0, |(_, p)| p.x.rem_euclid(32.0));
+            let open = (20.0..29.0).contains(&bay) || across < 17.0;
+            let way = if open { [1.0, 0.0] } else { [0.0, 1.0] };
+            self.advance(i, every, way)?;
+        }
+        eprintln!("走了 {seconds} 秒，在环上：{:?}", self.game.on_space());
+        Ok(())
     }
 }

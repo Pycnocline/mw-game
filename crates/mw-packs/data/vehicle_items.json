@@ -1,0 +1,10 @@
+{
+ "items": [
+  {"key": "vehicle_kit_car", "name": "整车：小车", "category": "device", "max_stack": 1, "color": 14251588},
+  {"key": "vehicle_kit_truck", "name": "整车：卡车", "category": "device", "max_stack": 1, "color": 4886745},
+  {"key": "vehicle_kit_digger", "name": "整车：工程车", "category": "device", "max_stack": 1, "color": 14918690},
+  {"key": "vehicle_kit_boat", "name": "整车：机动船", "category": "device", "max_stack": 1, "color": 10120517},
+  {"key": "vehicle_kit_airship", "name": "整车：飞艇", "category": "device", "max_stack": 1, "color": 13489891},
+  {"key": "vehicle_kit_plane", "name": "整车：飞机", "category": "device", "max_stack": 1, "color": 11056323}
+ ]
+}

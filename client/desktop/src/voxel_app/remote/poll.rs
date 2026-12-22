@@ -62,6 +62,7 @@ impl Play {
                 SessionEvent::Inventory { creative, data, .. } => {
                     self.remote_inv.offer(creative, data)
                 }
+                SessionEvent::Village(data) => self.game.adopt_village(&data),
                 SessionEvent::ChestContents { pos, data, .. } => {
                     let pos = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
                     let Some(open) = self.remote_inv.chest_arrived(pos, self.vui.open_box_pos())
@@ -79,6 +80,22 @@ impl Play {
                         .adopt_remote_chest(&mut self.game, pos, &data, open)
                     {
                         self.push_notice(tr_args("desk.net.chest_failed", &[("error", &e)]));
+                    }
+                }
+                SessionEvent::DeckBlocks { space, blocks } => {
+                    if let Err(e) = self.game.apply_remote_deck_blocks(space, &blocks) {
+                        eprintln!("{space} 号环的方块读不出：{e}");
+                    }
+                }
+                SessionEvent::Decks { list, received } => {
+                    let decks = mw_play::RemoteDecks {
+                        now_ms: list.now_ms,
+                        received,
+                        rings: list.rings,
+                        forges: list.forges,
+                    };
+                    if let Err(e) = self.game.apply_remote_decks(&decks) {
+                        eprintln!("附近的环放不上：{e}");
                     }
                 }
                 #[cfg(feature = "factory")]

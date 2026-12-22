@@ -9,6 +9,9 @@ use mw_world::BlockRegistry;
 /// 往脚下找空间地面时最多找多深，格。
 const PROBE: i32 = 6;
 
+/// 环面的上方与竖直方向夹角的余弦至少这么大，才能从环上踩到主世界的地面。约 45 度。
+const SAME_UP: f64 = 0.7;
+
 /// 脚离这个空间的地面多远。
 pub(crate) fn distance<R: BlockRegistry>(
     rider: &Rider,
@@ -59,19 +62,47 @@ pub(crate) fn landing<R: BlockRegistry>(
         if falling.velocity[1] > 0.0 {
             continue;
         }
-        let view = n.view(registry);
-        let steps = 1 + ((from[1] - to[1]).abs() * 4.0).min(64.0) as i32;
-        for i in 0..=steps {
-            let t = f64::from(i) / f64::from(steps);
-            let p = [0, 1, 2].map(|a| from[a] + (to[a] - from[a]) * t);
-            let foot = f3(p);
-            let c = foot.floor().as_ivec3();
-            let top = c.y as f32 + view.solid_height(c);
-            let above = view.medium(c + glam::IVec3::Y) != Medium::Solid;
-            if view.medium(c) == Medium::Solid && above && top - foot.y < 0.6 {
-                return Some((n.key, [p[0], f64::from(top), p[2]]));
-            }
+        if let Some(feet) = floor_between(&n.view(registry), from, to) {
+            return Some((n.key, feet));
         }
     }
     None
+}
+
+/// 脚沿直线从 `from` 到 `to`，途中第一处踩得住的地面。
+fn floor_between(view: &dyn VoxelView, from: [f64; 3], to: [f64; 3]) -> Option<[f64; 3]> {
+    let steps = 1 + ((from[1] - to[1]).abs() * 4.0).min(64.0) as i32;
+    (0..=steps).find_map(|i| {
+        let t = f64::from(i) / f64::from(steps);
+        let p = [0, 1, 2].map(|a| from[a] + (to[a] - from[a]) * t);
+        let foot = f3(p);
+        let c = foot.floor().as_ivec3();
+        let top = c.y as f32 + view.solid_height(c);
+        let above = view.medium(c + glam::IVec3::Y) != Medium::Solid;
+        let held = view.medium(c) == Medium::Solid && above && top - foot.y < 0.6;
+        held.then_some([p[0], f64::from(top), p[2]])
+    })
+}
+
+/// 在大环上离地时，脚是否从上方落到了主世界的方块上，例如登环桥。返回主世界的落脚处。
+///
+/// 两边的上方差得太多时不算：环侧面的人蹭到柱子，不该被拽正。
+pub(crate) fn outside_landing(
+    rider: &Rider,
+    player: &Player,
+    outside: &dyn VoxelView,
+) -> Option<[f64; 3]> {
+    let ring = rider.current.is_some() && matches!(rider.here.grid, Grid::Ring(_));
+    if !ring || player.body.on_ground || player.body.flying {
+        return None;
+    }
+    let at = d3(player.body.pos);
+    let up = rider.here.turn_at(at).apply([0.0, 1.0, 0.0]);
+    let velocity = d3(player.body.vel);
+    let falling = rider.here.leave(mw_space::Mover { at, velocity }).velocity[1] <= 0.0;
+    if up[1] < SAME_UP || !falling {
+        return None;
+    }
+    let now = rider.outer_feet(player);
+    floor_between(outside, rider.last.unwrap_or(now), now)
 }

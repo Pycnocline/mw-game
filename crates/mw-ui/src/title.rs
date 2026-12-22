@@ -15,6 +15,7 @@ mod manage;
 mod manage_draw;
 mod nav;
 mod pad;
+mod trials;
 
 pub use action::{ConnectMode, PackSelection, TitleAction, WorldProfileKind};
 pub use crash_banner::CrashBanner;
@@ -31,6 +32,7 @@ use crash_banner::CrashBannerView;
 use create::CreatePage;
 use credits::CreditsPage;
 use manage::WorldManager;
+use trials::TrialsPage;
 
 const ITEMS: [&str; 6] = [
     "ui.title.new_world",
@@ -42,6 +44,8 @@ const ITEMS: [&str; 6] = [
 ];
 /// 角落里的致谢按钮排在主菜单各项之后，键盘和手柄焦点按这个序号走到它。
 const CREDITS: usize = ITEMS.len();
+/// 左下角的功能试玩按钮，宿主给了场景才有。
+const TRIALS: usize = CREDITS + 1;
 const WIDTH: f32 = 260.0;
 const ROW: f32 = 34.0;
 const GAP: f32 = 10.0;
@@ -52,10 +56,12 @@ pub struct Title {
     create: CreatePage,
     connect: ConnectPage,
     credits: CreditsPage,
+    trials: TrialsPage,
     crash: CrashBannerView,
     in_create: bool,
     in_connect: bool,
     in_credits: bool,
+    in_trials: bool,
     in_settings: bool,
     in_manage: bool,
     has_save: bool,
@@ -74,10 +80,12 @@ impl Title {
             create: CreatePage::new(size),
             connect: ConnectPage::new(size),
             credits: CreditsPage::new(size),
+            trials: TrialsPage::new(size),
             crash: CrashBannerView::new(size),
             in_create: false,
             in_connect: false,
             in_credits: false,
+            in_trials: false,
             in_settings: false,
             in_manage: false,
             has_save,
@@ -144,6 +152,7 @@ impl Title {
         self.create.set_size(size);
         self.connect.set_size(size);
         self.credits.set_size(size);
+        self.trials.set_size(size);
         self.crash.set_size(size);
     }
 
@@ -192,6 +201,11 @@ impl Title {
         if self.in_credits {
             self.in_credits = !self.credits.event(ev);
             return vec![];
+        }
+        if self.in_trials {
+            let (actions, close) = self.trials.event(ev);
+            self.in_trials = !close;
+            return actions;
         }
         if self.in_manage {
             let (actions, close) = self.manage.event(ev);
@@ -246,6 +260,10 @@ impl Title {
             self.credits.draw(out);
             return;
         }
+        if self.in_trials {
+            self.trials.draw(out);
+            return;
+        }
         if self.in_manage {
             self.manage.draw(out);
             return;
@@ -276,6 +294,6 @@ impl Title {
                 draw_focus_ring(out, r);
             }
         }
-        self.draw_credits_button(out);
+        self.draw_corner_buttons(out);
     }
 }

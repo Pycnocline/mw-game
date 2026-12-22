@@ -1,6 +1,6 @@
 //! 跟着哪个空间，以及换空间。
 use crate::convert::{between, camera, d3, f3, OUTSIDE};
-use crate::ground::{distance, landing};
+use crate::ground::{distance, landing, outside_landing};
 use crate::push::{push, Home};
 use crate::view::SpaceView;
 use glam::Vec3;
@@ -154,10 +154,15 @@ impl Rider {
                 touched: landing.is_some_and(|(key, _)| key == n.key),
             })
             .collect();
-        let next = choose(self.current, grounded, &list);
+        let ashore = outside_landing(self, player, outside).filter(|_| landing.is_none());
+        let next = match ashore {
+            Some(_) => None,
+            None => choose(self.current, grounded, &list),
+        };
         if next != self.current {
             let to = nearby.iter().find(|n| Some(n.key) == next);
             let feet = landing.filter(|(key, _)| Some(*key) == next).map(|l| l.1);
+            let feet = feet.or(ashore);
             out.switched = self.switch(player, to, feet, outside, registry, here.is_none());
         }
         self.unwind(player);

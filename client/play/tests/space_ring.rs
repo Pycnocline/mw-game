@@ -154,3 +154,32 @@ fn ride_dig_build_save_and_leave() {
     drop(game);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn the_ready_made_ring_is_furnished_and_can_be_removed() {
+    let dir = std::env::temp_dir().join(format!("mw-garden-ring-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let mut game = open(&dir);
+    assert_eq!(game.ring_landing(), None);
+    let key = game.spawn_garden_ring().unwrap();
+    let block = |g: &VoxelGame, n: &str| g.registry().lookup(n);
+    // 内外两面都有路；横路翻过边缘；路灯立在内侧路边。
+    for (at, name) in [
+        ([200, -1, 10], "base:deco_stone_brick"),
+        ([200, -1, 50], "base:deco_stone_brick"),
+        ([80, -1, 30], "base:deco_stone_brick"),
+        ([10, 3, 7], "base:deco_lamp"),
+    ] {
+        let found = game.space_block(key, BlockPos::new(at[0], at[1], at[2]));
+        assert_eq!(found, block(&game, name), "{name}");
+    }
+    // 边缘只能走，上面不长东西。
+    let rim = (0..480).map(|u| game.space_block(key, BlockPos::new(u, 0, 30)));
+    assert!(rim.into_iter().all(|b| b == Some(AIR)));
+    let landing = game.ring_landing().unwrap();
+    assert!(game.ring_reach(landing).unwrap() > 150.0);
+    assert_eq!(game.clear_rings(), 1);
+    assert_eq!(game.ring_landing(), None);
+    assert_eq!(game.space_block(key, BlockPos::new(200, -1, 10)), None);
+    std::fs::remove_dir_all(&dir).unwrap();
+}

@@ -191,6 +191,13 @@ pub const SPECS: &[Spec] = &[
         privileged: false,
     },
     Spec {
+        name: "ring",
+        aliases: &[],
+        usage: "/ring [go|clear]",
+        help: "chat.cmd.ring.help",
+        privileged: true,
+    },
+    Spec {
         name: "vehicle",
         aliases: &["craft"],
         usage: "/vehicle [car|airship|boat|plane]",

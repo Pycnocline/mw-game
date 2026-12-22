@@ -7,9 +7,15 @@ import sys
 from pathlib import Path
 
 import pack_rigs_ages
+import pack_rigs_chip
+import pack_rigs_iron
 import pack_rigs_large
 import pack_rigs_medium
+import pack_rigs_mill
+import pack_rigs_package
 import pack_rigs_small
+import pack_rigs_steel
+import pack_rigs_steelworks
 import pack_rigs_vast
 import pack_rigs_works
 from pack_rig_tiles import tiles
@@ -19,7 +25,12 @@ MANIFEST = {"format_version": 1, "id": "machine_rigs", "name": "Machine rigs", "
 
 
 def rigs():
-    makers = {**pack_rigs_small.RIGS, **pack_rigs_medium.RIGS, **pack_rigs_large.RIGS, **pack_rigs_ages.RIGS, **pack_rigs_vast.RIGS, **pack_rigs_works.RIGS}
+    packs = (pack_rigs_small, pack_rigs_medium, pack_rigs_large, pack_rigs_ages, pack_rigs_vast, pack_rigs_works,
+             pack_rigs_steel, pack_rigs_mill, pack_rigs_iron, pack_rigs_steelworks,
+             pack_rigs_chip, pack_rigs_package)
+    makers = {name: make for pack in packs for name, make in pack.RIGS.items()}
+    if len(makers) != sum(len(pack.RIGS) for pack in packs):
+        raise ValueError("two rigs share a name")
     return {name: make() for name, make in makers.items()}
 
 

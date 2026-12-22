@@ -96,8 +96,16 @@ impl VoxelGame {
             &mut fx,
             &mut requests,
         );
+        let area =
+            !used_actor && self.use_area_builder(&input, survival.as_deref_mut(), fx.notices);
+        let used_actor = used_actor || area;
         let mut placed = None;
+        #[cfg(feature = "factory")]
         if !used_actor {
+            let (own, held) = (survival.as_deref_mut(), (held, hand));
+            placed = self.join_line(&mut out.action, out.target, held, own, fx.notices);
+        }
+        if !used_actor && placed.is_none() {
             placed = self.place_block(
                 out.action,
                 out.target,
@@ -170,6 +178,8 @@ impl VoxelGame {
         let (drops, results) = (scene.drops, scene.results);
         #[cfg(feature = "factory")]
         self.pump_site_writes();
+        #[cfg(feature = "factory")]
+        self.sync_forge_rings();
         self.feed.publish(events);
         self.advance_parked();
         placed = self

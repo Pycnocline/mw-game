@@ -4,6 +4,9 @@ use super::Play;
 use crate::{overlay::HudInfo, voxel_view as view};
 use mw_stream::{rings_for, StreamConfig};
 
+/// 大环最远画到多远，格。再远也看不出来了。
+const RING_FAR: f32 = 800.;
+
 impl Play {
     /// 按设置里的帧率上限和窗口焦点补足这一帧的时间。
     pub(super) fn limit_rate(&mut self) {
@@ -75,6 +78,10 @@ impl Play {
     /// 远裁剪面：比加载半径多留一截，视距拉远时远景不被裁掉。
     pub(super) fn far(&self) -> f32 {
         let far = (self.game.view_distance() as f32 * 16. * 1.5).max(220.);
+        // 大环比地形看得远，太远的也已经融进天色。
+        let eye = self.game.player().body.pos;
+        let ring = self.game.ring_reach(eye).map_or(0., |r| r.min(RING_FAR));
+        let far = far.max(ring);
         self.command.far().map_or(far, |f| f.max(far))
     }
 

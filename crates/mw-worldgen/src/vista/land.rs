@@ -62,6 +62,24 @@ fn cliff(at: impl Fn(i64, i64) -> i64, u: i64, v: i64) -> Column {
     c
 }
 
+/// 雨谷近处的草坡：镜头站在小丘上，前面先低下去，再缓缓抬到左前方的坡顶，坡面朝着镜头；
+/// 过了坡顶和右边都落进谷里。每级只差一格。
+fn rain_slope(u: i64, v: i64) -> i64 {
+    // 按十六分之一格相加，最后一起取整：几段坡度叠在一处也不会一下跳两格。
+    const FINE: i64 = 16;
+    let near = ramp(v, 5, 22, 102 * FINE, 98 * FINE);
+    let rise = ramp(v, 20, 62, 0, 4 * FINE + (-u).clamp(0, 40) * FINE / 10);
+    let fall = ramp(v + u * 3 / 4, 48, 150, 0, 38 * FINE) + (u - 6).max(0) * FINE / 5;
+    let soft = Layer::new(0x97E, 24, FINE).sample(0x7A11, u, v) * v.clamp(0, 20) / 20;
+    let valley = (66 + bumps(24, 60, 6, u, v)) * FINE;
+    ((near + rise - fall).max(valley) + soft).div_euclid(FINE)
+}
+
+/// 月湾的岸线在第几列。
+fn moon_shore(v: i64) -> i64 {
+    5 + v.max(0) / 4 + bumps(43, 24, 5, v, 0)
+}
+
 pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
     match vista {
         Vista::LampRoom => {
@@ -79,20 +97,21 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
         }
         Vista::LanternPond => {
             // 近处水面低一格，灯笼所在的浅池高一格，池边直接露出水的侧面。
-            if (4..=13).contains(&v) && (-9..=1).contains(&u) {
+            // 浅池退到远处偏左：右前方整片低水面正在云洞底下，映得出亮光。
+            if (6..=15).contains(&v) && (-16..=1).contains(&u) {
                 return Column {
                     top: SEA,
                     ground: Ground::Grass,
                     water: Some(SEA + 1),
                 };
             }
-            let bank = v >= 14 + bumps(4, 9, 2, u, 0) || u.abs() > 24 + bumps(5, 9, 3, v, 0);
+            let bank = v >= 16 + bumps(4, 9, 2, u, 0) || u.abs() > 24 + bumps(5, 9, 3, v, 0);
             if bank {
                 // 岸和高处水面平齐，草梢直接衬着天空。
                 grass(SEA + 1)
             } else {
                 Column {
-                    top: if v < 3 { SEA - 1 } else { SEA - 3 },
+                    top: if v < 5 { SEA - 1 } else { SEA - 3 },
                     ground: Ground::Sand,
                     water: Some(SEA),
                 }
@@ -105,7 +124,7 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
                 bumps(6, 34, 3, u, v)
             };
             let field = ramp(v, 40, 130, 74, 65) + near;
-            let ridges = [(190, 84), (270, 100), (370, 124), (480, 154)];
+            let ridges = [(140, 83), (200, 96), (275, 113), (360, 131)];
             let far = ridges
                 .iter()
                 .enumerate()
@@ -127,23 +146,25 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
             cliff(at, u, v)
         }
         Vista::RainValley => {
-            // 左边的坡肩一直留到远处，右边先落进谷里。
-            let hill = ramp(v + u * 3 / 4, 2, 115, 102, 66) - u.max(0) / 8;
-            // 左前方隆起一道朝着镜头的草坡，受光的坡面看得全。
-            let (mu, mv) = (u + 14, v - 34);
-            let hill = hill + (6 - (mu * mu + mv * mv) * 6 / 900).max(0);
-            let land = hill.max(66 + bumps(24, 60, 6, u, v))
-                + bumps(25, 20, 2, u, v) * v.clamp(0, 20) / 20;
+            let land = rain_slope(u, v);
             let (du, dv) = ((u - 40) / 2, v - 205 + bumps(26, 40, 8, u, 0));
             let lake = du * du + dv * dv < 34 * 34;
             let far = ridge(u, v, 330, 98, 27).max(ridge(u, v, 450, 122, 30));
-            grass(if lake { SEA - 5 } else { land.max(far) })
+            let mut c = grass(if lake { SEA - 5 } else { land.max(far) });
+            // 朝镜头的坎上断断续续露出泥土，不是一道道暗绿的墙。
+            let step = v < 90 && land > rain_slope(u, v - 1).min(rain_slope(u + 1, v));
+            if !lake && step && bumps(27, 7, 6, u, v) > -2 {
+                c.ground = Ground::Soil;
+            }
+            c
         }
         Vista::DawnMeadow => {
             let edge = 46 + bumps(33, 18, 5, u, 0);
+            // 一条湿土带从脚下直通海边，正对着傍晚的太阳，映出一整条光。
+            let path = |u: i64, v: i64| (u - v / 2 - bumps(35, 14, 1, v, 0)).abs();
             let at = |u: i64, v: i64| {
-                // 床边留平，往外才慢慢起伏。
-                let away = (u.abs().max(v) - 6).clamp(0, 12);
+                // 床边和土带两侧留平，往外才慢慢起伏。
+                let away = (u.abs().max(v) - 6).min(path(u, v) - 6).clamp(0, 12);
                 let flat = 74 + bumps(34, 30, 3, u, v) * away / 12;
                 if v > edge {
                     flat - (v - edge) * 3
@@ -153,9 +174,7 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
                 .max(SEA - 14)
             };
             let mut c = cliff(at, u, v);
-            // 床前一条踩出来的土路，正对着傍晚的太阳，湿了能映出光带。
-            let path = u - v / 2 - bumps(35, 9, 2, v, 0);
-            if c.ground == Ground::Grass && v > 3 && path.abs() <= 1 + (v / 14) {
+            if c.top > SEA && v >= 0 && path(u, v) <= 1 + v / 20 {
                 c.ground = Ground::Soil;
             }
             c
@@ -165,21 +184,22 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
             if u.abs() <= 1 && (-1..=0).contains(&v) {
                 // 石头顶上不长草，草叶不会挡在镜头前。
                 return Column {
-                    top: 80,
+                    top: 75,
                     ground: Ground::Stone,
                     water: None,
                 };
             }
-            let middle = 48 - u / 5 + bumps(37, 44, 10, u, 0);
+            // 河面宽、对岸低而远：贴着水面看过去，映的是天空而不是山坡。
+            let middle = 65 - u / 8 + bumps(37, 44, 6, u, 0);
             let off = (v - middle).abs();
-            let wide = 12 + bumps(38, 30, 3, u, 7);
-            let near = 65 + bumps(39, 15, 2, u, v);
+            let wide = 30 + bumps(38, 30, 3, u, 7);
+            let near = 65 + bumps(39, 15, 1, u, v);
             let mound = |cu: i64, cv: i64, r: i64, h: i64| {
                 let (du, dv) = (u - cu, v - cv);
                 h - (du * du + dv * dv) * h / (r * r)
             };
-            let beyond = 67 + (v - middle).max(0) / 14 + bumps(40, 26, 3, u, v);
-            let far = beyond + mound(-34, 175, 62, 16).max(0) + mound(52, 128, 34, 9).max(0);
+            let beyond = 66 + (v - middle).max(0) / 30 + bumps(40, 26, 3, u, v);
+            let far = beyond + mound(-40, 260, 80, 16).max(0) + mound(70, 210, 44, 8).max(0);
             let shore = if off < wide {
                 SEA - 4
             } else {
@@ -189,20 +209,25 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
         }
         Vista::MoonCove => {
             let at = |u: i64, v: i64| {
-                let shore = 7 + v.max(0) / 3 + bumps(43, 24, 7, v, 0);
+                let shore = moon_shore(v);
                 let step = u - shore;
                 let land = if step >= 0 {
-                    ramp(step, 0, 26, 66, 84) + bumps(44, 14, 3, u, v) - v.max(0) / 8
+                    ramp(step, 0, 34, 64, 84) + bumps(44, 14, 3, u, v) - v.max(0) / 8
                 } else {
                     SEA + step * 2
                 };
                 let stand = if u.abs() < 9 && v < 5 { 86 } else { i64::MIN };
                 land.max(stand)
                     .max(SEA - 14)
-                    .max(rock(u, v, (24, 96), 12, SEA + 18))
+                    .max(rock(u, v, (29, 118), 6, SEA + 9))
                     .max(rock(u, v, (-22, 260), 11, SEA + 26))
             };
-            cliff(at, u, v)
+            let mut c = cliff(at, u, v);
+            // 岸坡是一级级浅色岩石，月光照亮朝天的台面。
+            if c.top > SEA && v >= 5 && (0..30).contains(&(u - moon_shore(v))) {
+                c.ground = Ground::Pale;
+            }
+            c
         }
     }
 }
@@ -222,9 +247,9 @@ pub(super) fn cover(vista: Vista, u: i64, v: i64) -> &'static [(Flora, i64)] {
         Vista::GoldenVillage => &[(TallGrass, 420), (GrassTuft, 220), (BloomWhite, 8)],
         // 礁石顶上只有几丛草。
         Vista::RedHeadland if u < -12 => &[(GrassTuft, 90)],
-        Vista::RedHeadland => &[(Lavender, 380), (BloomPink, 330), (TallGrass, 240)],
+        Vista::RedHeadland => &[(BloomPink, 640), (BloomRed, 30), (TallGrass, 200)],
         // 镜头前只留矮草和花，看得到远处的林子和水面。
-        Vista::RainValley if v < 60 => &[(GrassTuft, 300), (BloomViolet, 14)],
+        Vista::RainValley if v < 60 => &[(GrassTuft, 140), (BloomViolet, 14)],
         Vista::RainValley => &[(TallGrass, 360), (GrassTuft, 260), (BloomViolet, 10)],
         // 矮草一丛一丛的，不挡低太阳。
         Vista::DawnMeadow if bumps(50, 5, 6, u, v) > 3 => &[(TallGrass, 420), (GrassTuft, 300)],

@@ -30,6 +30,8 @@ pub enum PackEvent {
         /// 伤害点数。
         damage: u32,
     },
+    /// 宿主发出：本机玩家死后复活了。
+    PlayerRevived,
 }
 
 /// 玩法包处理方块或生物交互后的结果。

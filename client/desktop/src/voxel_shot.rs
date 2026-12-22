@@ -3,21 +3,22 @@
 //! 环境变量：`MW_SEED` 种子；`MW_AT` 机位列表，形如 `x,z,偏航;x,z,偏航`（偏航为度，0 朝北；可再加一项俯仰，度），
 //! `MW_DEMO=lights` 在面前放岩浆和火把，`yard` 在南边搭一座小院，`blocks` 摆出 `MW_BLOCKS` 名单，`surfaces` 摆材质样板，`circuit` 搭一片运行中的信号电路。
 //! 每个机位存一张 `路径-序号.png`，玩家从高处落到那里的地面再拍；没有 `MW_AT` 时在出生点拍一张。`MW_LEAVES=0` 关掉蓬松树叶，
-//! `MW_COVER=off/sparse/standard/lush` 换装饰草档位（缺省标准），
-//! `MW_GLOW=1` 打开高档的光晕与自动曝光，`MW_WEATHER=rain` 或 `thunder` 换天气，
-//! `MW_VIEW=12,10` 换视距和细节距离（区块，缺省只加载一小圈），
+//! `MW_COVER=off/sparse/standard/lush` 换装饰草档位（缺省标准），`MW_GLOW=1` 打开高档的光晕与自动曝光，`MW_WEATHER=rain` 或 `thunder` 换天气，`MW_VIEW=12,10` 换视距和细节距离（区块，缺省只加载一小圈），
 //! `MW_VISTA=目录` 载入 `mw-showcase --vista` 生成的景观存档，机位、时刻、天气和视距都按景观来，
 //! 再用 `MW_TILT=-20` 可以把镜头压低这么多度，看俯视时的倒影；
 //! `MW_LIFT=40` 把镜头抬高这么多格，从高处看远处；`MW_RIGS=场景.json` 改拍机器造型，见 `rigs`。
+//! `MW_RING=6` 放一座大环，跑上去六秒连拍，见 `ring`；`MW_FORGE=8,30` 搭一座熔星炉再从楼梯塔走上环，见 `forge`。
 //! `MW_CAMPUS=目录` 载入 `mw-showcase --vista campus-…` 生成的厂区存档，按自带机位各拍一张，见 `campus`。
-//! `MW_VEHICLES=car,3` 搭一辆现成的载具开出去，从旁边跟拍三秒，见 `vehicles`；`MW_FORGE=2,10` 拍熔星炉，见 `forge`。
+//! `MW_VEHICLES=car,3` 搭一辆现成的载具开出去，从旁边跟拍三秒，见 `vehicles`。
 
 mod campus;
 mod circuit;
 #[cfg(feature = "factory")]
 mod forge;
 mod machines;
+mod mirror;
 mod rigs;
+mod ring;
 mod spots;
 mod vehicles;
 mod vista;
@@ -139,6 +140,7 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
         game.set_weather(&weather)?;
         view::WeatherView::default().update(gpu, game, out.camera.eye, 0.);
     }
+    crate::far_view::ready(gpu, game);
     let lift = env::var("MW_LIFT").ok().and_then(|v| v.parse().ok());
     let ctx = egui::Context::default();
     let raw = egui::RawInput {
@@ -165,12 +167,11 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
     let mut players = Vec::new();
     if env::var("MW_DEMO").as_deref() == Ok("players") {
         let front = (frame.forward * Vec3::new(1., 0., 1.)).normalize_or_zero();
-        let side = front.cross(Vec3::Y);
         for (id, dx, name) in [(1, -0.85, "Hill"), (2, 0.85, "Fern")] {
-            let feet = game.player().body.pos + front * 3.6 + side * dx;
             players.push(mw_graphics::players::Avatar {
                 id,
-                feet,
+                feet: game.player().body.pos + front * 3.6 + front.cross(Vec3::Y) * dx,
+                turn: Default::default(),
                 yaw: game.player().look.yaw + std::f32::consts::PI + dx * 0.65,
                 pitch: dx * 0.18,
                 swing: dx * 0.24,
@@ -197,6 +198,9 @@ pub fn run(
     }
     if let Some(scene) = env::var_os("MW_VEHICLES") {
         return vehicles::run(path, &scene.to_string_lossy(), compat, tier);
+    }
+    if let Some(scene) = env::var_os("MW_RING") {
+        return ring::run(path, &scene.to_string_lossy(), compat, tier, time_of_day);
     }
     #[cfg(feature = "factory")]
     if let Some(scene) = env::var_os("MW_FORGE") {
@@ -264,17 +268,15 @@ pub fn run(
                     "blocks" => yard::gallery(&mut game),
                     "surfaces" => yard::surfaces(&mut game),
                     "machines" => machines::build(&mut game),
+                    "plate_line" => machines::plate_line(&mut game),
+                    "steelworks" => machines::steelworks(&mut game),
                     "circuit" => circuit::build(&mut game),
                     "lights" => demo_lights(&mut game),
                     _ => demo_row(&mut game),
                 }
                 settle(&mut game, &mut gpu);
                 // MW_DEMO=row：只摆机器，镜头不低头看掉落物。
-                if ![
-                    "yard", "blocks", "surfaces", "machines", "circuit", "lights", "row",
-                ]
-                .contains(&kind)
-                {
+                if matches!(kind, "1" | "drops") {
                     demo_drops(&mut game);
                 }
             }

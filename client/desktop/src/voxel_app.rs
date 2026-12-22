@@ -16,6 +16,7 @@ mod debug_hud;
 mod events;
 mod flow;
 mod flow_pad;
+mod framegen;
 mod gamepad;
 mod input;
 mod keymap_file;
@@ -40,6 +41,7 @@ mod shot;
 mod snapshot;
 mod status;
 mod title;
+mod trial;
 mod ui_actions;
 
 struct Play {
@@ -134,8 +136,7 @@ impl Play {
         self.try_open_command(input.use_pressed && !input.movement.sneak, &out);
         self.tick_command(dt, &out);
         self.tick_crew(dt);
-        #[cfg(feature = "lab")]
-        crate::lab::chunks(&out, &self.game);
+        crate::far_view::sync(&mut self.gpu, &self.game);
         view::upload(&mut self.gpu, &mut self.game, &mut out);
         self.on_life(&out, dt);
         self.holding = out.holding.clone();
@@ -145,6 +146,7 @@ impl Play {
         self.overlay
             .update(&self.game, dt, seconds as f64, self.vui.ui.paused());
         self.gpu.time_of_day = self.overlay.clock.fraction();
+        self.hold_weather();
         self.weather
             .update(&mut self.gpu, &self.game, out.camera.eye, dt);
         let stats = self.game.stats();
@@ -184,6 +186,9 @@ impl Play {
             .draw(&mut self.gpu, &mut self.game, &out.actors, &frame);
         let avatars = self.peers.avatars(&self.game, eye);
         self.gpu.set_players(&avatars);
+        if !self.command.active() {
+            self.gpu.add_turned(&view::space_marks(&self.game));
+        }
         self.overlay.peek.apply(&mut self.gpu);
         let (overlay, command) = (&self.overlay, &self.command);
         let cut = self.game.cutaway();
@@ -212,7 +217,8 @@ impl Play {
             self.export_gpu();
         }
         self.report_shots();
-        crate::probe::gauges(stats.loaded, stats.live_meshes, &self.gpu);
+        let traffic = self.net.as_ref().and_then(mw_net::NetSession::traffic);
+        crate::probe::gauges(stats.loaded, stats.live_meshes, &self.gpu, traffic);
         let priming = deferred && !displayed;
         if self
             .display
@@ -220,7 +226,7 @@ impl Play {
         {
             crate::probe::draw_times(self.gpu.draw_times());
             #[cfg(feature = "lab")]
-            crate::lab::frame(&mut self.vui.ui.ui, &self.gpu);
+            crate::lab::frame(&mut self.vui.ui.ui);
             crate::probe::frame();
         }
         for action in self.vui.take_actions() {

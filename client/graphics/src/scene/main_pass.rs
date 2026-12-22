@@ -78,6 +78,10 @@ impl Renderer {
             sun: sky.sun_dir.into(),
             daylight: sky.daylight,
         };
+        if let Some(grid) = &mut self.grid {
+            let history = self.stage.method().is_some();
+            grid.write_tracing(&s.queue, self.tracing, history);
+        }
         for (name, effect) in &mut self.effects {
             effect.prepare(&s.device, &s.queue, encoder, &inputs);
             if let Some(t) = timer {
@@ -121,7 +125,7 @@ impl Renderer {
             if let Some(t) = timer {
                 t.mark(encoder, "clouds");
             }
-            if let Some(geometry) = v.geometry_inputs(inputs, depth) {
+            if let Some(geometry) = v.geometry_inputs(inputs, depth, self.grid.as_ref()) {
                 for (name, effect) in &mut self.effects {
                     effect.light(&s.device, &s.queue, encoder, &geometry);
                     if let Some(t) = timer {
@@ -130,7 +134,13 @@ impl Renderer {
                 }
             }
             let indirect = self.effects.iter().find_map(|(_, e)| e.indirect());
-            v.draw_light(&s.device, indirect, encoder, single, depth);
+            v.draw_light(
+                &s.device,
+                (indirect, self.grid.as_ref()),
+                encoder,
+                single,
+                depth,
+            );
             if let Some(t) = timer {
                 t.mark(encoder, "light");
             }
@@ -222,6 +232,7 @@ impl Renderer {
                 frame: inputs,
                 color: single,
                 depth: &images.depth.view,
+                grid: self.grid.as_ref(),
             };
             effect.record(&s.device, &s.queue, encoder, &inputs);
             if let Some(t) = timer {

@@ -13,7 +13,7 @@ struct Solid {
 
 // 四张薄贴图，格式见 voxel/deferred.rs。
 struct Layers {
-    @location(0) albedo: vec4<f32>,  // 显示空间的颜色；a 是面法线的编号（normal_of）除以 255，转过角度的模型记 TURNED
+    @location(0) albedo: vec4<f32>,  // 显示空间的颜色；a 是面法线的编号（normal_of）除以 255，转过角度的模型记 TURNED，大环记 LOFTY
     @location(1) shape: vec4<f32>,   // xy 折成正方形的像素法线，z 遮蔽（含缝隙），a 凹凸自己投下的影子（1 照得到）
     @location(2) light: vec4<f32>,   // 天光、方块光、发光（开方，1 是 64 倍）、透光
     @location(3) material: vec4<f32>,// 粗糙度、金属、灯的高光（开方，1 是 LAMP_SHINE）、湿润
@@ -21,6 +21,8 @@ struct Layers {
 
 // 面不朝着编号能表示的方向，打光时改看像素法线。
 const TURNED = 255u;
+// 大环上的面：同样看像素法线，另外比地形融得晚，见 air.wgsl。
+const LOFTY = 254u;
 
 // 顶点要插值的部分，不透明和半透明共用。
 fn surface_of(i: In, world: vec3<f32>, normal: vec3<f32>) -> Solid {
@@ -30,6 +32,7 @@ fn surface_of(i: In, world: vec3<f32>, normal: vec3<f32>) -> Solid {
     o.at = world - g.eye_time.xyz;
     // 会动的部件和格子自己带着转角，编号说的是转动之前的方向。门槛要窄，慢慢转起来时明暗才不会跳。
     o.face = select(TURNED, i.a.x, dot(normal, normal_of(i.a.x)) > 0.99999);
+    if space.ring.z > 0. { o.face = select(TURNED, LOFTY, space.ring.z > 1.); }
     o.uv = vec2(f32(i.a.y), f32(i.a.z));
     if (flags & FINE_UV) != 0u { o.uv /= 32.; }
     o.tile = i.l.x | (i.l.y << 8u);
@@ -72,6 +75,8 @@ const LEAF_ROUGH = 0.7;
 const BESIDE_FLAME = 0.88;
 // 一株花草最底下比顶端暗这么多。
 const ROOT_SHADE = 0.55;
+// 阳光竖直穿过一格高的草，被挡掉的程度（取指数）。草丛之间已经在阴影图里互相投影，这里只补同一丛里的。
+const TUFT_DENSE = 0.2;
 
 @fragment fn solid_fs(i: Solid) -> Layers { return solid_layers(i); }
 
@@ -146,16 +151,23 @@ fn solid_layers(i: Solid) -> Layers {
     let beside = (i.flags & EMISSIVE) != 0u && skin.a > 0. && skin.b < 0.05;
     let lamp = facing_lamp(select(i.light.y, BESIDE_FLAME, beside), i.at, flat_n, n, to, wet_rough(rough, wet), sways);
     var o: Layers;
-    o.albedo = vec4(tex.rgb, f32(select(i.face, TURNED, slant && !sways)) / 255.);
+    o.albedo = vec4(tex.rgb, f32(select(i.face, TURNED, slant && !sways && i.face != LOFTY)) / 255.);
     var ao = i.light.z;
     var thin = thinness(fine.z) * select(0., 1., on(FX_LEAVES));
-    if slant && sways && (i.flags & CARD) != CARD {
-        // 根部埋在草丛里，照不到天。
-        let high = 1. - fract(i.uv.y);
-        ao *= mix(ROOT_SHADE, 1., smoothstep(0., 0.8, high));
+    let sunk = below_tip(i.flags, i.uv);
+    if slant && sways && sunk >= 0. {
+        // 根部埋在草丛里，照不到天。草片的顶点已经带了这份遮蔽。
+        if (i.flags & CARD) != CARD { ao *= mix(1., ROOT_SHADE, smoothstep(0.2, 1., sunk)); }
         // 草尖和花穗又薄又没有别的叶子挡着，透过来的光最多。
-        thin = min(thin * mix(0.35, 1.7, smoothstep(0.1, 0.9, high)), 1.);
+        // 太阳升高后光从上面照进草丛，草身也透亮。
+        let stem = mix(0.15, 1.1, smoothstep(0.15, 0.5, g.sun.y));
+        thin = min(thin * mix(1.7, stem, smoothstep(0., 0.6, sunk)), 1.);
+        // 太阳越低，光要横穿越多的草才照到下半截，逆光时只有草尖亮。
+        sun *= exp(-TUFT_DENSE * max(sunk - 0.1, 0.) / max(g.sun.y, 0.1));
     }
+    // 树叶方块的一整面是许多朝向杂乱的叶子，不会整块反光。
+    // 光要穿过一整格枝叶，透过来的也少。
+    if thin > 0. && !slant { rough = 1.; thin *= 0.35; }
     // 缝里照不到多少天光，侧壁还要再减一些，凹凸在阴影里也看得出来。
     let gap = fine.w * fine.w * (1. - 0.25 * steep);
     o.shape = vec4(fold(n), ao * gap, sun);

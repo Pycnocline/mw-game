@@ -24,6 +24,8 @@ pub enum Stop {
     Locked(BlockPos),
     /// 太长，或离世界中心太远。
     OutOfRange,
+    /// 前面的空地放不下。
+    Crowded,
 }
 
 impl fmt::Display for Stop {
@@ -36,6 +38,7 @@ impl fmt::Display for Stop {
             Self::Holds(p) => write!(f, "{}的箱子或机器还不能带上车，先拆掉", at(p)),
             Self::Locked(p) => write!(f, "{}上了锁", at(p)),
             Self::OutOfRange => f.write_str("太长，或离世界中心太远"),
+            Self::Crowded => f.write_str("放不下，前面要有一块够大的空地"),
         }
     }
 }

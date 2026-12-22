@@ -1,15 +1,16 @@
 //! 终局设备站点（收集器、储能塔、解析炉）的装配与读写档。
 
 use crate::domains::{
-    load_domain, BULK_DRILL, BULK_FURNACE, ENDGAME_SITE, RESOLVER, STAR_FORGE, VAULT_TOWER,
+    load_domain, BULK_DRILL, BULK_FURNACE, ENDGAME_SITE, PRESS_LINE, RESOLVER, STAR_FORGE,
+    VAULT_TOWER,
 };
 use crate::industry::Industry;
 use crate::FactoryState;
 use mw_mod_endgame_site::{
-    DrillSite, ResolverIds, ResolverSite, StarForgeIds, StarForgeSite, Vein,
+    DrillSite, EndgameView, ResolverIds, ResolverSite, StarForgeIds, StarForgeSite, Vein,
 };
 use mw_save::StateStore;
-use mw_world::{BlockId, BlockRegistry, Registry};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Registry};
 use mw_worldgen::ores::ScatteredDeposits;
 use mw_worldgen::palette::{Palette, ORE_NAMES};
 use std::collections::BTreeMap;
@@ -76,6 +77,20 @@ pub(crate) fn install_star_forges(industry: &mut Industry, registry: &Registry) 
 }
 
 impl FactoryState {
+    /// `p` 处成形的储能塔或解析炉的读数。
+    pub fn endgame_view(&self, p: BlockPos) -> Option<EndgameView> {
+        let factory = &self.industry.shop.factory;
+        (self
+            .vault_towers
+            .reading(factory, p)
+            .map(EndgameView::Tower))
+        .or_else(|| {
+            self.resolvers
+                .reading(factory, p)
+                .map(EndgameView::Resolver)
+        })
+    }
+
     /// 读回终局设备的各个域；读不出的跳过并打日志。
     pub(crate) fn load_endgame(&mut self, store: &mut dyn StateStore) {
         load_domain(store, ENDGAME_SITE, "终局设备状态", |b| {
@@ -94,6 +109,10 @@ impl FactoryState {
             self.bulk_furnaces.load(b)
         });
         self.bulk_furnaces.relink(&mut self.industry.shop.factory);
+        load_domain(store, PRESS_LINE, "压板线状态", |b| {
+            self.press_lines.load(b)
+        });
+        self.press_lines.relink(&mut self.industry.shop.factory);
         load_domain(store, STAR_FORGE, "恒星熔炉状态", |b| {
             self.star_forges.load(b)
         });
@@ -109,6 +128,7 @@ impl FactoryState {
             (BULK_DRILL, self.drills.save(factory)),
             (STAR_FORGE, self.star_forges.save()),
             (BULK_FURNACE, self.bulk_furnaces.save()),
+            (PRESS_LINE, self.press_lines.save()),
         ] {
             if let Err(e) = store.write_state(domain, &bytes) {
                 failed.push(format!("{domain}：{e}"));

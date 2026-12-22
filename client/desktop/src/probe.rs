@@ -64,7 +64,12 @@ pub fn timed<T>(name: &'static str, f: impl FnOnce() -> T) -> T {
     }
 }
 
-pub fn gauges(chunks: usize, meshes: usize, gpu: &Renderer) {
+pub fn gauges(
+    chunks: usize,
+    meshes: usize,
+    gpu: &Renderer,
+    net: Option<std::sync::Arc<mw_net::Traffic>>,
+) {
     if let Some(d) = get() {
         if let Some(ms) = gpu.gpu_ms() {
             d.hub.gauge("gpu.frame_ms", f64::from(ms));
@@ -80,7 +85,7 @@ pub fn gauges(chunks: usize, meshes: usize, gpu: &Renderer) {
         }
         d.hub.gauge("world.chunks_loaded", chunks as f64);
         d.hub.gauge("world.live_meshes", meshes as f64);
-        crate::trace::sample(chunks, meshes, gpu);
+        crate::trace::sample(chunks, meshes, gpu, net);
     }
 }
 

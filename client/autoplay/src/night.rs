@@ -9,6 +9,8 @@ use mw_world::{BlockPos, ToolKind};
 const SPARE_WOOD: u32 = 6;
 /// 出门必带。
 const KIT: [&str; 2] = ["wooden_sword", "bed"];
+/// 没有床时靠着它过夜。
+const FIRE: &str = "campfire";
 
 /// 遗物箱去取几次还拿不到就算了。
 const MOST_TRIPS: u32 = 3;
@@ -44,32 +46,37 @@ impl Bot {
         self.resting = false;
     }
 
-    /// 摆床、睡到天亮、把床收走。
+    /// 摆下床或篝火，睡到天亮，再收走。没有床就靠着火睡，火现做也便宜。
     fn sleep(&mut self) -> Result<(), Stuck> {
-        if self.have("bed") == 0 {
-            return Err("没有床".into());
-        }
-        let bed = self.set_near("bed")?;
+        let item = if self.have("bed") > 0 {
+            "bed"
+        } else {
+            if self.have(FIRE) == 0 {
+                self.get(FIRE, 1)?;
+            }
+            FIRE
+        };
+        let spot = self.set_near(item)?;
         let mut slept = false;
         for _ in 0..4 {
-            self.open(bed, |_| true)?;
+            self.open(spot, |_| true)?;
             self.wait(0.3);
             slept = !self.dark();
             if slept {
                 break;
             }
         }
-        let had = self.have("bed");
-        // 半路被怪打断就再拆一次，床可不能丢下。
-        if self.break_cell(bed).is_err() {
-            self.face(bed)?;
-            self.break_cell(bed)?;
+        let had = self.have(item);
+        // 半路被怪打断就再拆一次，家当可不能丢下。
+        if self.break_cell(spot).is_err() {
+            self.face(spot)?;
+            self.break_cell(spot)?;
         }
-        self.pick_up("bed", had);
+        self.pick_up(item, had);
         if slept {
             Ok(())
         } else {
-            Err("右键床没睡着".into())
+            Err(format!("右键 {item} 没睡着"))
         }
     }
 
@@ -85,7 +92,7 @@ impl Bot {
             self.place_at(brick, lid)?;
             self.mine.remove(&[lid.x, lid.y, lid.z]);
         }
-        self.diary.note("没有床，在地里干等天亮");
+        self.diary.note("没睡成，在地里干等天亮");
         while self.dark() {
             self.wait(1.0);
         }

@@ -5,6 +5,10 @@
 
 #[cfg(feature = "magic")]
 mod altar;
+#[cfg(feature = "husbandry")]
+mod apiary;
+#[cfg(feature = "machine")]
+mod endgame;
 #[cfg(feature = "blocks")]
 mod expedition;
 #[cfg(feature = "farm")]
@@ -15,6 +19,8 @@ mod greenhouse;
 mod industry_research;
 #[cfg(feature = "magic")]
 mod infusion;
+#[cfg(feature = "culture")]
+mod lab;
 #[cfg(feature = "magic")]
 mod magic;
 #[cfg(feature = "magic")]
@@ -25,6 +31,8 @@ mod plant;
 mod research;
 mod wire;
 
+#[cfg(feature = "machine")]
+pub use endgame::endgame_page;
 #[cfg(feature = "plant")]
 pub use plant::{gap_cell, plant_page};
 
@@ -118,10 +126,14 @@ pub fn has_site_page(block: &str) -> bool {
         b if mw_mod_magic::TABLE_BLOCKS.contains(&b) => true,
         #[cfg(feature = "magic")]
         mw_mod_magic::ALTAR_BLOCK => true,
+        #[cfg(feature = "machine")]
+        b if endgame::is_block(b) => true,
         #[cfg(feature = "plant")]
         b if plant::is_block(b) => true,
         #[cfg(feature = "magic")]
         name if magic_net::is_block(name) => true,
+        #[cfg(feature = "husbandry")]
+        mw_mod_husbandry::WOOD_BLOCK | mw_mod_husbandry::INDUSTRIAL_BLOCK => true,
         _ => {
             let _ = block;
             false
@@ -132,7 +144,7 @@ pub fn has_site_page(block: &str) -> bool {
 /// 描述 `pos` 处的站点；没有站点或该种类还没有页面时返回 `None`。
 pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
     #[cfg(feature = "culture")]
-    if let Some(page) = lab(sim, pos) {
+    if let Some(page) = lab::describe(sim, pos) {
         return Some(page);
     }
     #[cfg(feature = "farm")]
@@ -167,6 +179,10 @@ pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
     if let Some(page) = industry_research::describe(sim, pos) {
         return Some(page);
     }
+    #[cfg(feature = "husbandry")]
+    if let Some(page) = apiary::describe(sim, pos) {
+        return Some(page);
+    }
     let _ = (sim, pos);
     None
 }
@@ -177,60 +193,4 @@ pub fn site_action(sim: &World, pos: [i32; 3], key: &str) -> Option<SiteAction> 
         .actions
         .into_iter()
         .find(|a| a.key == key)
-}
-
-#[cfg(feature = "culture")]
-fn lab(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
-    use mw_mod_culture::{CultureSnapshot, CULTURE_ID};
-    let (_, views) = sim.snapshot::<CultureSnapshot>()?;
-    let view = views.get(&mw_runtime::BlockPos::new(x, y, z))?;
-    let act = |key: &'static str, op: &'static str, args: &'static str| SiteAction {
-        key: key.into(),
-        target: CULTURE_ID.into(),
-        op: op.into(),
-        args: args.into(),
-    };
-    let stock: Vec<String> = view
-        .stock
-        .iter()
-        .map(|(id, n)| format!("{id} ×{n}"))
-        .collect();
-    let lab_state = match (&view.lab_stall, view.busy) {
-        (Some(_), _) => "stalled",
-        (None, true) => "busy",
-        (None, false) => "idle",
-    };
-    let vat_state = if view.vat_stall.is_some() {
-        "stalled"
-    } else {
-        "running"
-    };
-    let (known, total) = view.bank;
-    Some(SitePage {
-        kind: "lab".into(),
-        rows: vec![
-            ("bank".into(), SiteValue::Text(format!("{known} / {total}"))),
-            ("lab".into(), SiteValue::Key(lab_state.into())),
-            ("vat".into(), SiteValue::Key(vat_state.into())),
-            ("colony".into(), SiteValue::Text(view.colony.to_string())),
-            (
-                "genomes".into(),
-                SiteValue::Text(view.genomes.len().to_string()),
-            ),
-            (
-                "stock".into(),
-                if stock.is_empty() {
-                    SiteValue::Key("empty".into())
-                } else {
-                    SiteValue::Text(stock.join("，"))
-                },
-            ),
-        ],
-        actions: vec![
-            act("power_on", "power", "32 64"),
-            act("power_off", "power", "0 0"),
-            act("nutrient_on", "nutrient", "true"),
-            act("nutrient_off", "nutrient", "false"),
-        ],
-    })
 }

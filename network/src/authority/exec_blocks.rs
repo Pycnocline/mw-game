@@ -11,7 +11,7 @@ use anyhow::{anyhow, bail, ensure, Context, Result};
 use mw_items::ToolKind;
 use mw_journal::Handoff;
 use mw_mod_blast::{CHARGE_LIT_BLOCK, HAND_FUSE_MS};
-use mw_mod_blocks::{interact, InteractCtx, UseCtx};
+use mw_mod_blocks::{interact, refusal, utility::DESK_BELL, InteractCtx, UseCtx};
 use mw_mod_player::{Mode, PlayerRead};
 use mw_runtime::RawCmd;
 use mw_session::{Digest, OpId, PlayerId};
@@ -109,6 +109,16 @@ fn commit(
         let id = terrain.chunks.get(&p.chunk())?.get(p.local());
         names.get(id.0 as usize).cloned()
     };
+    if name_at(at).is_some_and(|n| n.strip_prefix("base:") == Some(DESK_BELL)) {
+        // 不改世界，回执沿用现有修订。
+        let receipt = CommandReceipt {
+            chunk: chunk_of_block(&pos),
+            revision: st.world.revision(TERRAIN_ID).unwrap_or(0),
+            placements: terrain.placements,
+        };
+        super::bell::ring(st, player, pos)?;
+        return Ok(receipt);
+    }
     let circuit = name_at(at)
         .and_then(|n| mw_circuit::Piece::parse(&n))
         .and_then(mw_circuit::activate);
@@ -122,7 +132,16 @@ fn commit(
     } else if let Some(next) = circuit {
         vec![(at, next.name())]
     } else {
-        interact(&name_at, at, ctx).context("nothing to do")?
+        match interact(&name_at, at, ctx) {
+            Some(writes) => writes,
+            None => {
+                // 通用回执只说“没执行”，原因单独告诉本人。
+                if let Some(why) = name_at(at).and_then(|n| refusal(&n, ctx)) {
+                    st.chat.tell(player, why.into())?;
+                }
+                bail!("nothing to do");
+            }
+        }
     };
     let placed = terrain.placements;
     let mut lines = Vec::with_capacity(writes.len());

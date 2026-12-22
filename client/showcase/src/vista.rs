@@ -16,6 +16,8 @@ type Span = RangeInclusive<i64>;
 
 /// 玩家离要放的方块超过这么多格就先走过去，免得等不到区块。
 const NEAR: i32 = 20;
+/// 竖直方向只加载上下各一个区块，人又站得比落点高，留得更紧。
+const NEAR_UP: i32 = 8;
 
 struct Site<'a> {
     vista: Vista,
@@ -27,8 +29,9 @@ impl Site<'_> {
     fn put(&mut self, u: i64, y: i64, v: i64, name: &str) -> Result<(), String> {
         let (x, z) = self.vista.to_world(u, v);
         let at = BlockPos::new(x as i32, y as i32, z as i32);
-        let far = |a: i32, b: i32| (a - b).abs() > NEAR;
-        if far(at.x, self.here.x) || far(at.y, self.here.y) || far(at.z, self.here.z) {
+        let far = |a: i32, b: i32, most: i32| (a - b).abs() > most;
+        let here = self.here;
+        if far(at.x, here.x, NEAR) || far(at.y, here.y, NEAR_UP) || far(at.z, here.z, NEAR) {
             ctx::goto(self.game, at)?;
             self.here = at;
         }
@@ -106,26 +109,28 @@ impl Site<'_> {
         self.fill(-7..=6, floor + 1..=floor + 1, 7..=10, "air")?;
         self.fill(-7..=6, floor + 1..=floor + 4, -6..=6, "log")?;
         self.fill(-6..=5, floor + 1..=floor + 4, -5..=4, "air")?;
-        self.fill(-7..=6, floor + 5..=floor + 5, -6..=7, "planks")?;
+        self.fill(-7..=6, floor + 5..=floor + 5, -6..=6, "planks")?;
         // 门洞两格厚，右上角缺一块，不是规整的方框。
         self.fill(-2..=1, floor + 1..=floor + 4, 5..=6, "air")?;
         self.put(1, floor + 4, 5, "planks")?;
         self.fill(-7..=6, floor + 1..=floor + 1, 10..=10, "fence_wood")?;
-        self.put(-2, floor + 1, 6, "chair")?;
-        self.put(-2, floor + 4, 5, "torch_south")
+        self.put(-1, floor + 1, 3, "stool")?;
+        // 灯挂在屋檐外的柱子上，只斜着扫到门洞，屋顶和屋里都暗。
+        self.fill(-3..=-3, floor + 1..=floor + 4, 7..=7, "log")?;
+        self.put(-2, floor + 3, 7, "torch_south")
     }
 
     fn lantern_pond(&mut self) -> Result<(), String> {
         let shore = VISTA_SEA + 2;
-        self.put(-1, shore - 1, 5, "cobble")?;
-        self.put(-1, shore, 5, "lantern")?;
+        self.put(-1, shore - 1, 7, "cobble")?;
+        self.put(-1, shore, 7, "lantern")?;
         for (u, v, name) in [
-            (-7, 7, "flower_red"),
-            (-5, 8, "flower_red"),
-            (-3, 6, "flower_red"),
-            (-2, 5, "bloom_white"),
-            (1, 7, "flower_red"),
-            (0, 9, "flower_red"),
+            (-6, 8, "flower_red"),
+            (-5, 9, "flower_red"),
+            (-3, 7, "flower_red"),
+            (-2, 7, "bloom_white"),
+            (1, 9, "flower_red"),
+            (0, 10, "flower_red"),
         ] {
             self.put(u, shore - 1, v, "grass")?;
             self.put(u, shore, v, name)?;
@@ -170,7 +175,7 @@ impl Site<'_> {
     }
 
     fn dawn_meadow(&mut self) -> Result<(), String> {
-        for (u, v) in [(0, 4), (3, 3)] {
+        for (u, v) in [(0, 5), (6, 5)] {
             let y = self.vista.ground(u, v);
             self.put(u, y + 1, v, "bed")?;
         }
@@ -179,9 +184,9 @@ impl Site<'_> {
 
     fn misty_river(&mut self) -> Result<(), String> {
         for (us, vs, high) in [
-            (9..=16, 24..=32, 5),
-            (20..=26, 21..=28, 4),
-            (-17..=-13, 20..=24, 3),
+            (16..=23, 20..=28, 5),
+            (29..=35, 20..=27, 4),
+            (-11..=-7, 20..=24, 3),
         ] {
             let floor = self.vista.ground((us.start() + us.end()) / 2, *vs.start());
             self.house(us, vs, (floor, high), "marble")?;

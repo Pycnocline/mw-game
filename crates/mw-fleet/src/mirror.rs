@@ -5,6 +5,7 @@
 use crate::catalog::Catalog;
 use crate::fleet::{between, Berth, Fleet, State};
 use crate::ground::{cell, footprint, pos};
+use crate::guess::Guess;
 use crate::launch::bounds;
 use crate::seen::{VehicleBlocks, VehicleFrame, VehicleView};
 use mw_motion::Pose;
@@ -45,10 +46,12 @@ struct Track {
 pub struct Playback {
     tracks: BTreeMap<SpaceKey, Track>,
     /// 最近一份的时刻，和一般隔多久来一份。
-    latest: f64,
+    pub(crate) latest: f64,
     gap: f64,
     /// 画面走到哪一刻。
     clock: Option<f64>,
+    /// 本机先画出来、还没有结果的改动。
+    pub(crate) guesses: Vec<Guess>,
 }
 
 impl Playback {
@@ -106,6 +109,7 @@ impl Playback {
             let key = SpaceKey(v.key);
             if let Some(blocks) = &v.blocks {
                 fill(spaces, key, blocks, lookup);
+                self.recheck(spaces, key);
                 let track = self.tracks.entry(key).or_insert_with(|| Track {
                     revision: v.revision,
                     samples: VecDeque::new(),
@@ -141,6 +145,7 @@ impl Playback {
                 }
             }
         }
+        self.expire(spaces);
         stirred
     }
 

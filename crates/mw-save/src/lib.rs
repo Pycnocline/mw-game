@@ -29,6 +29,7 @@ pub mod generation;
 mod gens;
 mod gens_fork;
 mod gens_ops;
+pub mod inspect;
 pub mod manage;
 mod meta;
 pub mod paged;

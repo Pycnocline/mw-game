@@ -22,7 +22,7 @@
       "inputs": [
         [
           "fluid_extract",
-          120
+          4
         ]
       ]
     },
@@ -32,8 +32,8 @@
       "power_w": 0,
       "inputs": [
         [
-          "carrier",
-          60
+          "culture_medium",
+          4
         ]
       ]
     },
@@ -44,8 +44,8 @@
       "steps": 4,
       "inputs": [
         [
-          "acclimation_agent",
-          120
+          "acclimation_temp",
+          4
         ]
       ]
     },

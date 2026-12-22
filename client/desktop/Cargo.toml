@@ -10,12 +10,14 @@ name = "mw-game"
 path = "src/main.rs"
 
 [features]
-default = ["factory", "vault", "farm", "husbandry", "combat", "claims", "gamepad"]
+default = ["factory", "vault", "farm", "husbandry", "combat", "claims", "gamepad", "trials"]
 # 时间线录制，随开发者探针开启。不带它时打点编译为空。正式版不带，滚动版由打包脚本打开。
 trace = ["mw-telemetry/trace", "mw-play/trace", "mw-graphics/trace"]
 gamepad = ["dep:gilrs"]
+# 标题菜单的功能试玩场景。场景用到全部玩法包。
+trials = ["factory", "vault", "farm", "husbandry", "combat", "dep:mw-trials"]
 # 实验版：单独的存档根和实验开关。默认不编译。
-lab = ["dep:mw-lab", "dep:mw-lab-framegen", "dep:mw-lab-horizon", "dep:mw-lab-occlusion", "dep:mw-lab-radiance"]
+lab = ["dep:mw-lab", "dep:mw-lab-occlusion", "dep:mw-lab-radiance"]
 factory = ["mw-play/factory", "dep:mw-machine-ui", "dep:mw-program"]
 vault = ["mw-play/vault", "factory"]
 farm = ["mw-play/farm"]
@@ -38,13 +40,13 @@ mw-console-gateway = { path = "../../crates/mw-console-gateway" }
 mw-net = { path = "../net" }
 mw-player = { path = "../../crates/mw-player" }
 mw-stream = { path = "../stream" }
+mw-trials = { path = "../trials", optional = true }
 mw-world = { path = "../../crates/mw-world" }
 mw-graphics = { path = "../graphics" }
+mw-horizon = { path = "../horizon" }
 mw-uipaint = { path = "../uipaint" }
 mw-keymap = { path = "../../crates/mw-keymap" }
 mw-lab = { path = "../../crates/mw-lab", optional = true }
-mw-lab-framegen = { path = "../lab/framegen", optional = true }
-mw-lab-horizon = { path = "../lab/horizon", optional = true }
 mw-lab-occlusion = { path = "../lab/occlusion", optional = true }
 mw-lab-radiance = { path = "../lab/radiance", optional = true }
 mw-ui = { path = "../../crates/mw-ui" }

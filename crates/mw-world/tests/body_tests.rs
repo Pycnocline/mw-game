@@ -124,8 +124,59 @@ fn a_taken_cell_is_left_alone() {
 #[test]
 fn cells_out_of_reach_are_refused() {
     let mut reg = Registry::new();
-    for bad in [[4, 0, 0], [0, 4, 0], [0, -1, 0], [0, 0, 0]] {
+    // 断开的、往下悬空的、离得太远的。
+    let far: Vec<_> = (1..=body::SPAN + 1).map(|x| [x, 0, 0]).collect();
+    for bad in [&[[4, 0, 0]][..], &[[0, 4, 0]], &[[0, -1, 0]], &far] {
         let def = BlockDef::solid("base:mill", 1);
-        assert!(reg.register_body(def, &[bad]).is_err(), "{bad:?}");
+        assert!(reg.register_body(def, bad).is_err(), "{bad:?}");
+    }
+}
+
+/// 大件：每一格都退得回主格；拆任意一格，或一下炸掉一片，都整台收走，不留占位。
+#[test]
+fn a_big_machine_is_one_machine_from_any_cell() {
+    let mut reg = Registry::new();
+    let stone = reg.register(BlockDef::solid("base:stone", 1)).unwrap();
+    let span = |lo: i32, hi: i32| lo..=hi;
+    let mut cells: Vec<_> = span(-7, 6)
+        .flat_map(|x| span(0, 8).flat_map(move |y| span(0, 11).map(move |z| [x, y, z])))
+        .collect();
+    // 中间掏一条过道，绕着走也要能退回去。
+    cells.retain(|c| !(c[2] == 5 && c[1] < 6));
+    let def = BlockDef::solid("base:furnace", 2);
+    let first = reg.register_body(def, &cells).unwrap();
+    let count = |w: &World| {
+        let all = span(-14, 14)
+            .flat_map(|x| span(0, 9).flat_map(move |y| span(-14, 14).map(move |z| (x, y, z))));
+        all.filter(|&(x, y, z)| w.block(BlockPos::new(x, y, z)) != Some(AIR))
+            .count()
+    };
+    let home = BlockPos::new(0, 0, 0);
+    for turn in 0..4 {
+        let block = BlockId(first.0 + turn);
+        let placed = || {
+            let mut w = World::new();
+            for (x, y, z) in (0..8).map(|i| (-(i & 1), (i >> 1) & 1, -(i >> 2))) {
+                w.insert_chunk(ChunkPos::new(x, y, z), Chunk::default());
+            }
+            w.drain_events();
+            w.set_block_with(home, block, &reg);
+            assert!(settle(&mut w, &reg).is_empty());
+            w
+        };
+        let w = placed();
+        assert_eq!(count(&w), cells.len());
+        let all: Vec<_> = cells_of(&reg, home, block).collect();
+        assert!(all
+            .iter()
+            .all(|at| home_of(&w, &reg, *at) == Some((home, block))));
+        for hit in [&all[all.len() - 1..], &all[200..900]] {
+            let mut w = placed();
+            for at in hit {
+                w.set_block_with(*at, stone, &reg);
+            }
+            assert_eq!(settle(&mut w, &reg), [(home, block)]);
+            assert_eq!(count(&w), hit.len(), "只剩放上去的石头");
+        }
     }
 }

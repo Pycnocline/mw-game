@@ -91,6 +91,19 @@ pub(crate) fn buffered(game: &mut VoxelGame, o: BlockPos, ports: &[([i32; 3], &s
         .sum()
 }
 
+/// 放空发电缓冲：缓冲满了不再增加，放空后才看得出还在不在发。
+pub(crate) fn drain(game: &mut VoxelGame, o: BlockPos, ports: &[([i32; 3], &str)]) {
+    let Some(ind) = game.industry() else {
+        return;
+    };
+    let factory = &mut ind.shop.factory;
+    for (d, _) in ports.iter().filter(|(_, n)| n.starts_with("port_energy")) {
+        if let Some(i) = factory.power.site_source(off(o, *d)) {
+            factory.plant.grid_mut().take_fuel(i);
+        }
+    }
+}
+
 /// 往入料口放塑料边角。
 fn feed_waste(game: &mut VoxelGame) -> Result<(), String> {
     let ind = game.industry().ok_or("工业未装配")?;

@@ -27,6 +27,11 @@ fn idle_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         4 => output("play.factory.block.output_full", item(&w.reason_item)),
         5 => output("play.factory.block.fluid_full", fluid_text(&w.reason_item)),
         6 => crate::i18n::tr("play.factory.block.switched_off"),
+        8 => crate::i18n::tr("play.factory.source.covered"),
+        9 => crate::i18n::tr("play.factory.source.lull"),
+        10 => crate::i18n::tr("play.factory.source.no_flow"),
+        11 => crate::i18n::tr("play.factory.source.no_fuel"),
+        12 => crate::i18n::tr("play.factory.source.unused"),
         _ => crate::i18n::tr("play.factory.block.no_recipe"),
     }
 }

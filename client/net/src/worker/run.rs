@@ -7,6 +7,8 @@ pub(crate) struct Channels {
     pub(crate) event_tx: mpsc::Sender<SessionEvent>,
     pub(crate) vehicle_rx: tokio::sync::watch::Receiver<Option<crate::VehicleAsk>>,
     pub(crate) pose_rx: tokio::sync::watch::Receiver<(u64, Option<crate::PlayerPose>)>,
+    /// 会话建好后由后台线程放进来。
+    pub(crate) traffic: Arc<std::sync::OnceLock<Arc<crate::Traffic>>>,
 }
 
 pub(crate) fn run(
@@ -21,6 +23,7 @@ pub(crate) fn run(
         event_tx,
         pose_rx,
         vehicle_rx,
+        traffic,
     } = channels;
     let Ok(rt) = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -33,6 +36,7 @@ pub(crate) fn run(
     };
     rt.block_on(async move {
         let mut w = Worker::new(cfg, blocks, source, event_tx);
+        let _ = traffic.set(w.client.session().traffic());
         w.presence.pose = Some(pose_rx);
         let _vehicles = w.watch_vehicles(vehicle_rx);
         w.emit(SessionEvent::StateChanged(SessionState::Connecting));

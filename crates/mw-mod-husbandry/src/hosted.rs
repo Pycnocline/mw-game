@@ -5,6 +5,8 @@
 use crate::HusbandrySystem;
 use crate::{HusbandryModule, HusbandrySnapshot};
 use mw_husbandry::Hive;
+use mw_runtime::sites::power_link::Powered;
+use mw_runtime::sites::world_link::Stocked;
 use mw_runtime::sites::{Site, SiteViews, Sites};
 use mw_runtime::{BuildError, Builder, Module, System, Wake};
 use std::num::NonZeroU64;
@@ -68,6 +70,16 @@ impl Site for ApiarySite {
         } else {
             &WOOD_OPS
         };
+        // 宿主喂电与出货盘取货，两种箱型里前者只对工业蜂场有意义。
+        if let ("unload", [item, n]) = (op, args) {
+            let line = format!("take base:{item} {n}");
+            return self.sys.command(self.at, line.as_bytes());
+        }
+        if let ("power", [on @ ("0" | "1")], true) = (op, args, self.industrial) {
+            let need = self.sys.snapshot().apiary.need_w;
+            let line = format!("apiary power {}", if *on == "1" { need } else { 0 });
+            return self.sys.command(self.at, line.as_bytes());
+        }
         if !ops.contains(&op) {
             return Err("该蜂箱不支持此操作".into());
         }
@@ -96,7 +108,10 @@ impl Site for ApiarySite {
             .and_then(|t| NonZeroU64::new(t.saturating_sub(self.at).max(1)))
     }
     fn view(&self) -> HusbandrySnapshot {
-        self.sys.snapshot()
+        HusbandrySnapshot {
+            industrial: self.industrial,
+            ..self.sys.snapshot()
+        }
     }
     fn encode(&self) -> Vec<u8> {
         let mut out = vec![u8::from(self.industrial), u8::from(self.seeded)];
@@ -118,6 +133,29 @@ impl Site for ApiarySite {
             seeded: flag(head[1])?,
             at: u64::from_le_bytes(head[2..10].try_into().map_err(|_| "蜂场站点时钟错误")?),
         })
+    }
+}
+
+impl Stocked for HusbandrySnapshot {
+    fn stock(&self) -> Vec<(String, u64)> {
+        self.outputs
+            .iter()
+            .filter_map(|(id, n)| Some((id.strip_prefix("base:")?.into(), u64::from(*n))))
+            .collect()
+    }
+}
+
+/// 只有蜂王在世的工业蜂场要电。
+impl Powered for HusbandrySnapshot {
+    fn demand_per_s(&self) -> u64 {
+        if self.industrial && self.apiary.life > 0 {
+            u64::from(self.apiary.need_w)
+        } else {
+            0
+        }
+    }
+    fn powered(&self) -> bool {
+        self.apiary.power >= self.apiary.need_w
     }
 }
 

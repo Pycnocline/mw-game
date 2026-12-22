@@ -10,6 +10,7 @@ use std::collections::BTreeSet;
 
 use serde_json::{json, Value};
 
+use super::balance::press_line::{press_line_part, STAND_PERCENT};
 use super::balance::{assembled_cost, energy_for_time, PROVISIONAL_PREFIX, UPGRADE_PARTS};
 use crate::content_shell::SHELL_JSON;
 use crate::data::Tier1;
@@ -40,7 +41,7 @@ const CREATIVE_ONLY: &str = "creative_source";
 /// 一批机器壳配方的数量统计。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ShellRecipeCount {
-    /// 工作台升级配方数。
+    /// 工作台配方数：升级机器，以及水车和风车。
     pub workbench: usize,
     /// 装配机配方数。
     pub assembler: usize,
@@ -80,7 +81,7 @@ fn predecessor(key: &str) -> Option<String> {
     }
 }
 
-/// 升级时要用同档机壳的档位。更高档的机壳材料在生存里还拿不到，先不接。
+/// 升级时要用同档机壳的档位。钨的采矿来源接上以后再加六档，否则六、七档加工机会做不出来；七档材料未定。
 const CASED_TIERS: [u8; 4] = [2, 3, 4, 5];
 /// 不用机壳的系列：浇铸机壳本身要靠它们供电。
 const UNCASED: &[&str] = &["solar_panel", "battery"];
@@ -179,20 +180,64 @@ fn upgrade(key: &str, pred: &str, exists: &impl Fn(&str) -> bool) -> Option<Valu
         "key": parts, "output": {"item": key, "count": 1}}))
 }
 
+/// 水车和风车在工作台上用木料做，不经装配机：第一台装配机要靠它们带动。
+fn wheel(key: &str) -> Option<Value> {
+    let (shape, parts) = match key {
+        "waterwheel_t0" => (
+            ["PSP", "SLS", "PSP"],
+            json!({"P": "plank", "S": "stick", "L": "linkage"}),
+        ),
+        "waterwheel_t1" => (
+            ["BGB", "GWG", "BGB"],
+            json!({"B": "plate_bronze", "G": "gear", "W": "waterwheel_t0"}),
+        ),
+        "wind_hub" => (
+            ["PSP", "SGS", "PLP"],
+            json!({"P": "plank", "S": "stick", "G": "gear", "L": "linkage"}),
+        ),
+        _ => return None,
+    };
+    Some(
+        json!({"id": format!("{PROVISIONAL_PREFIX}shell_{key}"), "station": "workbench",
+        "shape": shape, "key": parts, "output": {"item": key, "count": 1}}),
+    )
+}
+
+/// 由水车、风车带动的一档加工机：用联动件和传动轴，不用继电器和电缆。
+const SHAFT_DRIVEN: &[&str] = &["washer_t1", "alloyer_t1"];
+
 fn assembled(key: &str) -> Value {
     let tier = shell_tier(key);
     let c = assembled_cost(tier);
     let (plate, gear) = era_metal(shell_era(key));
+    let cable = format!("cable_t{tier}");
+    let (logic, link) = if SHAFT_DRIVEN.contains(&key) {
+        ("linkage", "drive_shaft")
+    } else {
+        ("circuit", cable.as_str())
+    };
     let inputs = [
         (plate, c.plates),
         (gear, c.gears),
-        ("circuit", c.circuits),
-        (format!("cable_t{tier}").as_str(), 1),
+        (logic, c.circuits),
+        (link, 1),
     ]
     .map(|(item, count)| json!({"item": item, "count": count}));
     json!({"id": format!("{PROVISIONAL_PREFIX}shell_{key}"), "station": "assembler",
         "output": {"item": key, "count": 1}, "inputs": inputs,
         "time_ms": c.time_ms, "energy": energy_for_time(c.time_ms)})
+}
+
+/// 五档压板机是压板线的主机架，造价同一台加装机架，不从四档压板机升级。
+fn line_stand(key: &str) -> Option<Value> {
+    let inputs = (key == "press_t5").then(|| press_line_part(STAND_PERCENT))?;
+    let time_ms = assembled_cost(5).time_ms;
+    Some(
+        json!({"id": format!("{PROVISIONAL_PREFIX}shell_{key}"), "station": "assembler",
+        "output": {"item": key, "count": 1},
+        "inputs": inputs.map(|(item, count)| json!({"item": item, "count": count})),
+        "time_ms": time_ms, "energy": energy_for_time(time_ms)}),
+    )
 }
 
 /// 为 `shells` 里的每个机器壳放置物品生成一条配方。`exists` 判断物品键是否已登记。
@@ -208,13 +253,19 @@ pub fn shell_recipes(
         if key == CREATIVE_ONLY {
             continue;
         }
+        if let Some(r) = line_stand(key) {
+            count.assembler += 1;
+            out.push(r);
+            continue;
+        }
+        let on_bench = wheel(key);
         let upgraded = mapped
             .contains(key)
             .then(|| predecessor(key))
             .flatten()
             .filter(|p| exists(p))
             .and_then(|p| upgrade(key, &p, exists));
-        match upgraded {
+        match on_bench.or(upgraded) {
             Some(r) => {
                 count.workbench += 1;
                 out.push(r);

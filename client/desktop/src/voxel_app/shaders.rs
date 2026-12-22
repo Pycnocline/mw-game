@@ -35,7 +35,7 @@ fn tier(setting: ShaderTier) -> Tier {
     }
 }
 
-fn report(e: &str) {
+pub(super) fn report(e: &str) {
     crate::diag::log(mw_telemetry::Level::Error, "voxel_app", e);
     eprintln!("{e}");
 }
@@ -113,6 +113,7 @@ impl Shaders {
         for line in view::enable(gpu, &game.tile_blocks(), &game.tile_names(), want)? {
             eprintln!("{line}");
         }
+        crate::far_view::reset(gpu);
         #[cfg(feature = "lab")]
         crate::lab::apply(gpu, game);
         let mut got = gpu.voxels().map(|(v, _)| v.tier());
@@ -208,11 +209,13 @@ impl Play {
             sharpness: u.sharpness,
             method: method(&self.vui.ui.ui.settings),
         });
+        self.apply_generation();
     }
 
     /// 每帧看一眼超分有没有启用失败。只在玩家自己打开时提示，且只提示一次；
     /// 设置保留，换台电脑或驱动后仍可用。
     pub(super) fn watch_quality(&mut self) {
+        self.watch_generation();
         let settings = &self.vui.ui.ui.settings;
         let asked = settings.upscale.temporal == Some(true);
         let automatic = settings.upscale.scale.is_none();
@@ -258,11 +261,7 @@ impl Play {
                 ("up", &mw_ui::i18n::tr(&format!("desk.hud.upscale.{state}"))),
             ],
         );
-        #[cfg(feature = "lab")]
-        if let Some(sent) = crate::lab::frame_line(&self.gpu) {
-            return format!("{line} · {sent}");
-        }
-        line
+        super::framegen::after(line, &self.gpu)
     }
 }
 

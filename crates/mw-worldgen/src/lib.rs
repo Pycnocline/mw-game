@@ -10,6 +10,7 @@ pub mod biome;
 pub mod cave_flora;
 pub mod caves;
 pub mod climate;
+pub mod columns;
 pub mod decor;
 pub mod decor_stage;
 pub mod dimension;

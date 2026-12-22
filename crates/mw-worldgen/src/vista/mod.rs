@@ -121,6 +121,7 @@ impl Vista {
             climate: Box::new(LatticeClimate::default()),
             deposits: Box::new(deposits),
             stages: vec![Box::new(self)],
+            columns: Default::default(),
         }
     }
 }
@@ -133,6 +134,8 @@ enum Ground {
     Sand,
     /// 裸露的泥土，不长草；下雨时积水反光。
     Soil,
+    /// 浅色的石灰岩。
+    Pale,
 }
 
 /// 一列的样子。
@@ -193,6 +196,7 @@ impl Stage for Vista {
                     Ground::Stone => (p.stone, p.stone),
                     Ground::Sand => (p.sand, p.sand),
                     Ground::Soil => (p.dirt, p.dirt),
+                    Ground::Pale => (p.decor.limestone, p.decor.limestone),
                 };
                 for y in oy..(oy + SIZE).min(c.top + 1) {
                     let b = match y {

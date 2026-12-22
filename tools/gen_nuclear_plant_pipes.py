@@ -24,6 +24,8 @@ def around(p):
 
 def over_pool(p):
     """在水池正上方：管子横在这里会挡住池面。"""
+    if abs(p[0]) <= 5 and -36 < p[2] < -26:  # 燃料厂房的乏燃料水池
+        return True
     return abs(p[0]) > 24 and (abs(p[0]) - POOL_X) ** 2 + (p[2] - POOL_Z) ** 2 <= 90
 
 

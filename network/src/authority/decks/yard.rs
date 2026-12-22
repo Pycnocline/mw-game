@@ -1,5 +1,4 @@
 //! 服务端的车队：物理和单机同一套 `mw-fleet`，地形读快照，方块变化经交接日志落地。
-use super::journal::Cause;
 use super::Decks;
 use crate::authority::block_table::reference;
 use crate::authority::death_scatter::table_index;
@@ -8,7 +7,7 @@ use crate::authority::terrain::bulk::{group, ChunkEdits};
 use crate::authority::terrain::{TerrainEvent, TerrainSnapshot, TERRAIN_ID};
 use crate::authority::writers;
 use anyhow::{anyhow, Context, Result};
-use mw_fleet::{Catalog, Controls, Fleet, Lost, Moved, Place, SpaceKey, Tune};
+use mw_fleet::{Catalog, Controls, Fleet, Lost, Moved, Outcome, Place, SpaceKey, Tune};
 use mw_runtime::action::ResKey;
 use mw_session::PlayerId;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, World, AIR};
@@ -125,6 +124,16 @@ impl Decks {
         self.spaces.iter().any(|(_, s)| s.wrap().is_none())
     }
 
+    /// 载具上的一点此刻在主世界哪一格。大环不算载具。
+    pub(in crate::authority) fn craft_point(
+        &self,
+        key: SpaceKey,
+        at: [f64; 3],
+    ) -> Option<[i32; 3]> {
+        let pose = self.yard.as_ref()?.fleet.pose(key)?;
+        Some(pose.point_out(at).map(|v| v.floor() as i32))
+    }
+
     /// 需要时才建车队：没有载具的服务器不付这份开销。
     pub(in crate::authority) fn ready(&mut self, names: &[String]) -> Result<&mut Yard> {
         if self.yard.is_none() {
@@ -163,8 +172,7 @@ impl AuthorityState {
             .step(&Land(terrain), &mut decks.spaces, &yard.catalog, now);
         yard.drivers.retain(|k, _| yard.fleet.core(*k).is_some());
         if !(out.lost.is_empty() && out.gone.is_empty() && out.split.is_empty()) {
-            self.commit_decks(None, &ChunkEdits::new())?;
-            self.spill(&out.lost)?;
+            self.settle(None, &ChunkEdits::new(), &out)?;
         }
         if now % CLEAR_EVERY_MS < u64::from(self.world.tick_ms()) {
             self.clear_wrecks()?;
@@ -219,11 +227,13 @@ impl AuthorityState {
         let decks = &mut self.decks;
         let yard = decks.yard.as_mut().context("fleet missing")?;
         let free = |b| mw_world::fluid::replaceable(&*blocks, b) || blocks.is_liquid(b);
+        let mut out = Outcome::default();
         let cleared = yard
             .fleet
             .clear_wrecks(&mut world, &mut decks.spaces, &yard.catalog, &free);
-        self.commit_decks(None, &landed(&world, &cleared.moved))?;
-        self.spill(&cleared.lost)
+        out.lost = cleared.lost;
+        self.commit_landed(None, &world, &cleared.moved)?;
+        self.settle(None, &ChunkEdits::new(), &out)
     }
 
     /// 从快照里抄出几个区块，成批搬方块时当作整个世界。没抄进来的当没加载，也就碰不到。
@@ -245,7 +255,7 @@ impl AuthorityState {
     }
 
     /// 撞碎的方块变成掉落物，规则与爆炸相同。
-    fn spill(&mut self, lost: &[Lost]) -> Result<()> {
+    pub(in crate::authority) fn spill(&mut self, lost: &[Lost]) -> Result<()> {
         for l in lost {
             let name = self.block_names.get(l.block.0 as usize);
             let item = name
@@ -258,20 +268,10 @@ impl AuthorityState {
         }
         Ok(())
     }
-
-    /// 命令引起的变化，见 [`Self::commit_decks`]。
-    pub(in crate::authority) fn commit_landed(
-        &mut self,
-        cause: Cause<'_>,
-        world: &World,
-        moved: &[Moved],
-    ) -> Result<()> {
-        self.commit_decks(Some(cause), &landed(world, moved))
-    }
 }
 
 /// 搬运清单换成地形改动：搬走的格子变空气，搬到的格子读搬完以后的世界。
-fn landed(world: &World, moved: &[Moved]) -> ChunkEdits {
+pub(super) fn landed(world: &World, moved: &[Moved]) -> ChunkEdits {
     let mut sets = Vec::new();
     for m in moved {
         for place in [m.from, m.to] {

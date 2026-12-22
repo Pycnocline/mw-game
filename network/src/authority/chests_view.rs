@@ -19,6 +19,12 @@ pub(super) struct ChestSnap {
 
 impl ChestSnap {
     pub(super) fn copy(src: &Containers, cells: &[[i32; 3]]) -> Self {
+        let same: Vec<_> = cells.iter().map(|&p| (p, p)).collect();
+        Self::copy_as(src, &same)
+    }
+
+    /// 同 [`Self::copy`]，每条是“真正的坐标，副本里当成哪个坐标”。
+    pub(super) fn copy_as(src: &Containers, cells: &[([i32; 3], [i32; 3])]) -> Self {
         let mut out = Self {
             disposals: Default::default(),
             items: src.items().clone(),
@@ -27,15 +33,15 @@ impl ChestSnap {
             access: BTreeMap::new(),
             revs: BTreeMap::new(),
         };
-        for &pos in cells {
-            if let Some(chest) = src.get(pos) {
+        for &(from, pos) in cells {
+            if let Some(chest) = src.get(from) {
                 out.chests.insert(pos, chest.clone());
             }
-            out.disposals.set(pos, src.disposals.get(pos).cloned());
-            if let Some(row) = src.locks.get(pos) {
+            out.disposals.set(pos, src.disposals.get(from).cloned());
+            if let Some(row) = src.locks.get(from) {
                 out.access.insert(pos, row.clone());
             }
-            out.revs.insert(pos, src.revision(pos));
+            out.revs.insert(pos, src.revision(from));
         }
         out
     }

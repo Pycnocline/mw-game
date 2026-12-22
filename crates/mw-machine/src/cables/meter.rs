@@ -28,6 +28,10 @@ impl Meters {
             return;
         }
         self.at.retain(|p| p.chunk() != c);
+        // Almost no chunk holds a meter, so ask the palette before walking every cell.
+        if !chunk.palette().iter().any(|b| self.kinds.contains(b)) {
+            return;
+        }
         let origin = c.origin();
         self.at.extend(
             chunk

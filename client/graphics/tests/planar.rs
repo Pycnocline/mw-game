@@ -9,6 +9,7 @@ use mw_scene::voxel::sky::{DayCycle, SkyState};
 use mw_scene::voxel::submerged::Submerged;
 use mw_scene::voxel::vertex::{flags, ChunkVertex};
 use mw_scene::voxel::{ChunkMesh, MeshPart};
+use std::sync::atomic::{AtomicU32, Ordering};
 
 /// 在水里斜着往上看水面。
 const UNDER: [Vec3; 2] = [Vec3::new(8., 5., 1.), Vec3::new(0., 0.42, 0.9)];
@@ -63,7 +64,10 @@ fn shot_from(
     moving: &[Cube],
     revision: u64,
 ) -> Vec<u8> {
-    let path = std::env::temp_dir().join(format!("mw-planar-{}.png", std::process::id()));
+    // 几个测试同时跑，每张截图各用各的文件。
+    static SHOTS: AtomicU32 = AtomicU32::new(0);
+    let shot = SHOTS.fetch_add(1, Ordering::Relaxed);
+    let path = std::env::temp_dir().join(format!("mw-planar-{}-{shot}.png", std::process::id()));
     let frame = Frame {
         eye,
         forward,
@@ -183,4 +187,77 @@ fn rain_rings_the_surface_only_while_it_rains() {
     let still = Effects::ALL.without(Effects::RAIN);
     assert!(look(1., Effects::ALL) != look(1., still), "水面没有涟漪");
     assert!(look(0., Effects::ALL) == look(0., still), "晴天也有涟漪");
+}
+
+/// 晨霾里有日光，可是照不进山洞：洞里的水面不该映出发亮的雾。
+#[test]
+fn no_sunlit_haze_shows_on_water_in_a_cave() {
+    let Ok(mut r) = Renderer::offscreen([240, 160], false) else {
+        return;
+    };
+    r.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin_top())
+        .expect("着色器包");
+    r.time_of_day = 7.5 / 24.;
+    let mut look = |sky: u8| {
+        let mut cave = pool(1.5);
+        cave.revision = 2 + u64::from(sky);
+        for part in [&mut cave.opaque, &mut cave.translucent] {
+            part.vertices.iter_mut().for_each(|v| v.sky_light = sky);
+        }
+        let (v, device) = r.voxels().expect("区块");
+        v.effects = Effects::ALL.without(Effects::EXPOSURE);
+        v.upload(device, &[cave]);
+        // 贴着水面看过去，反光最多。
+        let view = [Vec3::new(8., 2.6, 1.), Vec3::new(0., -0.12, 1.)];
+        let image = shot_from(&mut r, view, &[], &[], 1);
+        // 画面中间偏下的一点水。
+        let mut reader = png::Decoder::new(std::io::Cursor::new(image))
+            .read_info()
+            .expect("截图");
+        let mut pixels = vec![0; reader.output_buffer_size()];
+        reader.next_frame(&mut pixels).expect("像素");
+        let at = (100 * 240 + 120) * 4;
+        pixels[at..at + 3]
+            .iter()
+            .map(|&c| u32::from(c))
+            .sum::<u32>()
+    };
+    let (open, cave) = (look(255), look(0));
+    assert!(open > 100, "露天的水面是亮的：{open}");
+    assert!(cave < 30, "洞里的水面太亮：{cave}，露天 {open}");
+}
+
+/// 四周都是岸的水塘比大海浑；从哪里走过来都一样。
+#[test]
+fn a_pond_is_murkier_than_the_sea() {
+    let Ok(mut r) = Renderer::offscreen([240, 160], false) else {
+        return;
+    };
+    r.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin_top())
+        .expect("着色器包");
+    r.time_of_day = 0.42;
+    let mut revision = 1;
+    let mut look = |sea: bool| {
+        revision += 1;
+        let around = (-3..=3).flat_map(|x| (-3..=3).map(move |z| [x, 0, z]));
+        let chunks: Vec<_> = around
+            .map(|key| ChunkMesh {
+                key,
+                revision,
+                translucent: if sea || key == [0; 3] {
+                    pool(4.).translucent
+                } else {
+                    MeshPart::default()
+                },
+                ..pool(4.)
+            })
+            .collect();
+        let (v, device) = r.voxels().expect("区块");
+        v.upload(device, &chunks);
+        shot(&mut r, &[], &[], 1)
+    };
+    let pond = look(false);
+    let sea = look(true);
+    assert!(pond != sea, "水塘和大海一样清");
+    assert!(pond == look(false), "看过大海以后，水塘变了");
 }

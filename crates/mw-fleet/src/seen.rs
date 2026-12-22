@@ -56,3 +56,16 @@ pub struct VehicleBlocks {
     /// 位置，和它在 `names` 里的序号。
     pub cells: Vec<([i32; 3], u16)>,
 }
+
+/// 站在载具上挖一格或放一格的请求，坐标都是载具自己的。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct DeckEdit {
+    /// 载具编号。
+    pub space: u32,
+    /// 被点的格子；放的时候，新方块在它的 `face` 面外。
+    pub pos: [i32; 3],
+    /// 命中面：0 为 +x，1 为 -x，2 为 +y，3 为 -y，4 为 +z，5 为 -z。挖的时候 6 表示不要掉落。
+    pub face: u8,
+    /// 放的时候用哪只手（0 主手、1 副手）和放置环境编码，挖的时候没有。
+    pub put: Option<(u8, u8)>,
+}

@@ -8,7 +8,10 @@ use glam::Vec3;
 /// 大气外的阳光。略偏暖，正午落到地面接近白色。
 const SUN: Vec3 = Vec3::new(1.38, 1.27, 1.24);
 /// 月光。真实的月光只有阳光的四十万分之一，这里按人眼适应后的感觉放大，并偏蓝。
-const MOON: Vec3 = Vec3::new(0.0112, 0.0168, 0.0275);
+const MOON: Vec3 = Vec3::new(0.0084, 0.0126, 0.0206);
+/// 月光落到地上、照到云上，比散在空气里的再亮几倍：夜空要暗，岸边的石头要看得见。
+const MOON_GROUND: f32 = 1.9;
+const MOON_CLOUD: f32 = 0.9;
 /// 没有日月时夜空自己的微光。
 const NIGHT: Vec3 = Vec3::new(0.00026, 0.00042, 0.00078);
 /// 看天空时离地多高，千米。
@@ -38,6 +41,8 @@ pub struct Daylight {
     pub moon: Shine,
     /// 投下影子的那一个：方向已抬到能投影的高度，亮度是云影之外的地方的。
     pub main: Body,
+    /// `main` 是太阳还是月亮。
+    pub by_sun: bool,
     /// 照到云上的光，不计云自己的遮挡。
     pub cloud: Vec3,
     /// 天光落在朝各方向的白面上的亮度，球谐系数，按 1、y、z、x、xy、yz、3z²−1、xz、x²−y² 排列。
@@ -62,8 +67,8 @@ impl Daylight {
         // 月亮大致在太阳对面，偏开一些，免得总是满天正中。
         let mut moon = shine((-dir + Vec3::new(0., 0., 0.35)).normalize(), MOON);
         // 夜里的眼睛分不清颜色，低垂的月亮照出来的也是冷光，不发黄发绿。
-        let cold = |c: Vec3| MOON * (0.8 * luma(c) / luma(MOON));
-        moon.ground = cold(moon.ground);
+        let cold = |c: Vec3, gain: f32| MOON * (gain * luma(c) / luma(MOON));
+        moon.ground = cold(moon.ground, MOON_GROUND);
         let rich = richness(dir.y, state.mood.dust);
         let blush = blush(dir.y, state.mood.dust);
         let overcast = state.overcast.clamp(0., 1.);
@@ -85,7 +90,11 @@ impl Daylight {
             light: enrich(lead.ground, rich) * blush * open,
         };
         let falling = above(&lead);
-        let falling = if lead == moon { cold(falling) } else { falling };
+        let falling = if lead == moon {
+            cold(falling, MOON_CLOUD)
+        } else {
+            falling
+        };
         let cloud = enrich(falling, rich) * blush;
         let bodies = [sun.body, moon.body];
         Self {
@@ -93,6 +102,7 @@ impl Daylight {
             sun,
             moon,
             main,
+            by_sun: lead != moon,
             cloud,
             overcast,
             rich,

@@ -38,7 +38,7 @@ fn ahead_of(depth: f32) -> f32 {
     let mat = textureLoad(material_map, p, 0);
     let shown = textureLoad(albedo_map, p, 0);
     let code = u32(shown.a * 255. + 0.5);
-    let face = select(normal_of(code), unfold(shape.xy), code == TURNED);
+    let face = select(normal_of(code), unfold(shape.xy), code >= LOFTY);
     let world = to + g.eye_time.xyz;
     let v = -normalize(to);
 
@@ -61,5 +61,5 @@ fn ahead_of(depth: f32) -> f32 {
     c += lamps.light * ao;
     c += lamp_light(lit.y) * lamps.rest * ao * skin_f0(skin) * mat.z * mat.z * LAMP_SHINE;
     c += skin.albedo * shining(lit.z);
-    return vec4(into_sky(c, to), 1.);
+    return vec4(into_sky(c, to / select(1., LOFTY_CLEAR, code == LOFTY)), 1.);
 }

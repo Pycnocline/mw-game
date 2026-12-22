@@ -59,7 +59,8 @@
   "fresh_milk",
   "nutrient",
   "resolver_medium_gas",
-  "resolver_medium_hot"
+  "resolver_medium_hot",
+  "hot_blast"
  ],
  "machines": [
   {
@@ -726,6 +727,17 @@
   },
   {
    "block": "base:pool_core_controller_t6",
+   "station": "plant_port",
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [],
+   "tanks_out": []
+  },
+  {
+   "block": "base:fuel_basin_controller_t6",
    "station": "plant_port",
    "tier": 6,
    "slots": 1,
@@ -2660,6 +2672,35 @@
    ],
    "time_ms": 8000,
    "energy": 960
+  },
+  {
+   "key": "sinter_casing_t6",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "casing_t5",
+     1
+    ],
+    [
+     "powder_tungsten",
+     8
+    ]
+   ],
+   "inputs": [
+    [
+     "nitrogen",
+     2000
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "casing_t6",
+     1
+    ]
+   ],
+   "time_ms": 10000,
+   "energy": 1920
   },
   {
    "key": "cast_casing_t2",

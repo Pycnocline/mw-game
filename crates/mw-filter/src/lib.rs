@@ -10,6 +10,9 @@ mod codec;
 
 pub use codec::{ParseError, MAX_CARDS, MAX_TEXT};
 
+/// 管线规则原文以它开头时不是卡片规则，后面是一段玩家脚本，由宿主的脚本沙盒判定。
+pub const SCRIPT_PREFIX: &str = "lua:";
+
 /// 判定一种物品所需的属性。
 #[derive(Clone, Copy, Debug)]
 pub struct ItemFacts<'a> {

@@ -123,6 +123,11 @@ fn a_tall_plant_stands_two_blocks_high_only_with_air_above() {
         of.map(|v| v.pos[1]).fold(0., f32::max)
     };
     assert_eq!(cards(&m, HIGH).len(), 2);
+    let high = m.vertices.iter().filter(|v| v.texture == HIGH);
+    assert!(
+        high.map(|v| v.uv[0].floor()).all(|rank| rank == 4.),
+        "总是画的记 4，和树叶的 0 分开"
+    );
     assert!((15.4..=16.).contains(&top(&m, HIGH)));
     assert!(cards(&m, 3).is_empty());
     w.set_block(at.offset([0, 1, 0]), r.lookup("base:stone").unwrap());

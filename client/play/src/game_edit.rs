@@ -200,7 +200,7 @@ impl VoxelGame {
             return None;
         };
         let at = pos(cell);
-        let is_door = crate::doors::DoorIds::lookup(self.registry.as_ref())
+        let door = crate::doors::DoorIds::lookup(self.registry.as_ref())
             .is_some_and(|d| block == d.lower_closed);
         let body = self.player.body.aabb(&self.player.cfg);
         let overlap = |p: BlockPos| body.overlaps_cell(IVec3::new(p.x, p.y, p.z));
@@ -236,7 +236,7 @@ impl VoxelGame {
             if let Some(click) = click {
                 let cell = self.placed_cell(target, block, at, overlap)?;
                 let world = self.dim.streamer.world();
-                if is_door && !crate::doors::can_place_door(world, &*self.registry, at, overlap) {
+                if door && !crate::doors::can_place_door(world, &*self.registry, at, overlap) {
                     return None;
                 }
                 requests.push(Req {
@@ -248,7 +248,8 @@ impl VoxelGame {
                     },
                     tag: Tag::Place {
                         at: cell,
-                        door: is_door,
+                        block,
+                        door,
                     },
                 });
                 return None;
@@ -265,7 +266,7 @@ impl VoxelGame {
                 return None;
             }
         }
-        let ok = if is_door {
+        let ok = if door {
             crate::doors::place_door(self.dim.streamer.world_mut(), &*self.registry, at, overlap)
         } else {
             self.set_block(at, block).is_some()
@@ -274,7 +275,7 @@ impl VoxelGame {
             return None;
         }
         self.dim.streamer.mark_interactive(at);
-        if is_door {
+        if door {
             self.dim.streamer.mark_interactive(at.offset([0, 1, 0]));
         }
         if self

@@ -11,6 +11,8 @@ use mw_world::{WorldEvent, CHUNK_SIZE};
 use std::collections::{BTreeMap, HashMap};
 use std::time::Instant;
 
+#[cfg(feature = "factory")]
+mod lines;
 mod looks;
 
 /// 动作时间转满这么久归零，免得数字大了以后动作发抖。
@@ -30,13 +32,44 @@ struct Kind {
 #[derive(Clone, Copy)]
 struct Spot {
     kind: Kind,
-    look: Look,
     light: [u8; 2],
+    clock: Clock,
+}
+
+/// 一台机器的动作走到哪了，以及什么时候重查它的样子。
+#[derive(Clone, Copy, Default)]
+struct Clock {
+    look: Look,
     /// 动作走了多久。
     ran_ms: u64,
     /// 上次取用的时刻，和下次重查的时刻。
     seen_ms: u64,
     due_ms: u64,
+}
+
+impl Clock {
+    /// 该不该重查；该查时顺便定好下次。
+    fn due(&mut self, now_ms: u64, every: u64, id: u64) -> bool {
+        if self.due_ms > now_ms {
+            return false;
+        }
+        // 头一次查过之后按位置错开，不挤在同一帧。
+        let spread = if self.due_ms == 0 { id % every } else { 0 };
+        self.due_ms = now_ms + every - spread;
+        true
+    }
+
+    /// 走到此刻，只在开工时动。
+    fn run(&mut self, now_ms: u64) {
+        if self.look == Look::Run && self.seen_ms > 0 {
+            self.ran_ms = (self.ran_ms + now_ms.saturating_sub(self.seen_ms)) % WRAP_MS;
+        }
+        self.seen_ms = now_ms;
+    }
+
+    fn seconds(&self) -> f32 {
+        self.ran_ms as f32 / 1000.
+    }
 }
 
 /// 当前维度里有造型的机器。
@@ -46,6 +79,8 @@ pub(crate) struct RigStands {
     kinds: Option<HashMap<BlockId, Kind>>,
     chunks: BTreeMap<ChunkPos, BTreeMap<BlockPos, Spot>>,
     opened: Option<Instant>,
+    #[cfg(feature = "factory")]
+    lines: Option<lines::Lines>,
 }
 
 /// 有造型的方块不再画方块本身，也不挡邻面；碰撞和点选按整格算。
@@ -75,11 +110,11 @@ fn kinds_of(registry: &Registry, models: &Models) -> HashMap<BlockId, Kind> {
             continue;
         };
         for (turn, id) in (0u8..).zip(family(registry, first)) {
-            let cells: &[[i32; 3]] = match registry.body(id) {
+            let cells: &[mw_world::body::Cell] = match registry.body(id) {
                 Some(Body::Home(cells)) => cells,
                 _ => &[],
             };
-            let least = |i: usize| cells.iter().map(|c| c[i]).min().unwrap_or(0).min(0);
+            let least = |i: usize| cells.iter().map(|c| c.at[i]).min().unwrap_or(0).min(0);
             kinds.insert(
                 id,
                 Kind {
@@ -154,22 +189,29 @@ impl RigStands {
         mut probe: impl FnMut(BlockPos, &[[i32; 3]; 2]) -> (Look, [u8; 2]),
     ) -> Vec<Stand> {
         let mut out = Vec::new();
+        #[cfg(feature = "factory")]
+        let mut on_line = std::collections::BTreeSet::new();
+        #[cfg(feature = "factory")]
+        if let Some(lines) = &mut self.lines {
+            let front = [[0, 12, 0], [0, 2, 0]];
+            lines.step(now_ms, |pos| probe(pos, &front));
+        }
         let spots = self.chunks.iter_mut().filter_map(|(at, spots)| {
             let every = every(*at)?;
             Some(spots.iter_mut().map(move |(pos, spot)| (every, pos, spot)))
         });
         for (every, pos, spot) in spots.flatten() {
             let id = key(*pos);
-            if spot.due_ms <= now_ms {
-                (spot.look, spot.light) = probe(*pos, &spot.kind.lit_from);
-                // 头一次查过之后按位置错开，不挤在同一帧。
-                let spread = if spot.due_ms == 0 { id % every } else { 0 };
-                spot.due_ms = now_ms + every - spread;
+            if spot.clock.due(now_ms, every, id) {
+                (spot.clock.look, spot.light) = probe(*pos, &spot.kind.lit_from);
             }
-            if spot.look == Look::Run && spot.seen_ms > 0 {
-                spot.ran_ms = (spot.ran_ms + now_ms.saturating_sub(spot.seen_ms)) % WRAP_MS;
+            spot.clock.run(now_ms);
+            #[cfg(feature = "factory")]
+            if let Some(clock) = self.lines.as_ref().and_then(|l| l.clock(*pos)) {
+                spot.clock.look = clock.look;
+                spot.clock.ran_ms = clock.ran_ms;
+                on_line.insert(*pos);
             }
-            spot.seen_ms = now_ms;
             let corner = pos.offset(spot.kind.corner);
             out.push(Stand {
                 id,
@@ -177,12 +219,16 @@ impl RigStands {
                 placed: Placed {
                     at: [corner.x, corner.y, corner.z].map(|v| v as f32),
                     turns: spot.kind.turns,
-                    look: spot.look,
-                    seconds: spot.ran_ms as f32 / 1000.,
+                    look: spot.clock.look,
+                    seconds: spot.clock.seconds(),
                     clock: ((now_ms + id % 4096) % WRAP_MS) as f32 / 1000.,
                     light: spot.light,
                 },
             });
+        }
+        #[cfg(feature = "factory")]
+        if let Some(lines) = &self.lines {
+            out.extend(lines.strips(&on_line));
         }
         out
     }
@@ -192,11 +238,8 @@ impl Spot {
     fn new(kind: Kind) -> Self {
         Self {
             kind,
-            look: Look::Idle,
             light: [0, 255],
-            ran_ms: 0,
-            seen_ms: 0,
-            due_ms: 0,
+            clock: Clock::default(),
         }
     }
 }
@@ -217,6 +260,14 @@ impl VoxelGame {
             .rigs
             .note(self.dim.streamer.world(), &kinds, events);
         self.dim.rigs.kinds = Some(kinds);
+        #[cfg(feature = "factory")]
+        self.find_lines(events);
+    }
+
+    /// 点在 `home` 这台上时该开谁的窗口。
+    #[cfg(not(feature = "factory"))]
+    pub(crate) fn window_home(&self, home: BlockPos) -> BlockPos {
+        home
     }
 
     /// 材质包里机器造型的形状库；没有造型时为空。

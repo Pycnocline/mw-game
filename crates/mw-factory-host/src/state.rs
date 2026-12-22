@@ -58,6 +58,8 @@ pub struct FactoryState {
     pub drills: DrillSite,
     /// 并行熔炉：成形的控制器整批熔炼。
     pub bulk_furnaces: mw_mod_endgame_site::BulkFurnaceSite,
+    /// 压板线：排成线的压板机整批压。
+    pub press_lines: mw_mod_machine::PressLineSite,
     /// 断电记录仪。
     pub(crate) outage: OutageSite,
     /// 电网计量表的时段累计。
@@ -70,6 +72,8 @@ pub struct FactoryState {
     /// 工厂钟比世界钟多出的毫秒数，见 `circuit_link`。
     pub(crate) circuit_ahead: i64,
     pending: Option<residency::Pending>,
+    /// 工场位置索引上次写出或读入的页。
+    site_pages: mw_save::paged::PageLedger,
     /// 读档时按存下的形状接回来的结构，等设备状态读回后接手。
     pub(crate) recalled: Vec<(BlockPos, BlockId)>,
 }
@@ -115,11 +119,13 @@ impl FactoryState {
         industry.register_priority_use(registry);
         industry.register_creative_use();
         industry.inline.bind_blocks(registry);
+        industry.conveyor.bind_blocks(registry);
         industry.controllers.bind_blocks(registry);
         let mut conduits = Conduits::new(registry);
         let mut tanks = Tanks::new(registry);
         let mut frequencies = crate::frequency::Frequencies::new(registry);
         let mut pending = None;
+        let mut site_pages = Default::default();
         if let Some(store) = source.state() {
             frequencies.load(store, industry.items())?;
             let problems = industry.load_state(store);
@@ -134,7 +140,8 @@ impl FactoryState {
                 eprintln!("存档里的储罐读不出：{problem}");
             }
             if let Source::Dir(dir) = &source {
-                pending = residency::Pending::read(dir, &industry.shop.factory, ok)?;
+                pending =
+                    residency::Pending::read(dir, &industry.shop.factory, ok, &mut site_pages)?;
             }
         }
         let now = industry.wells.as_ref().map_or(0, |w| w.now_ms());
@@ -181,6 +188,7 @@ impl FactoryState {
                 resolvers,
                 drills,
                 bulk_furnaces: mw_mod_endgame_site::BulkFurnaceSite::new(registry),
+                press_lines: mw_mod_machine::PressLineSite::new(registry),
                 star_forges,
                 outage: OutageSite::new(registry),
                 meter_log: MeterLog::default(),
@@ -189,6 +197,7 @@ impl FactoryState {
                 site_loads: crate::camera_power::CameraLoads::skipping(crate::site_power::SEQ_BASE),
                 circuit_ahead: 0,
                 pending,
+                site_pages,
                 recalled,
             },
             now,
@@ -246,7 +255,7 @@ impl FactoryState {
         if let Err(e) = self.vacuum.persist(store) {
             failed.push(e);
         }
-        if let Err(e) = residency::save(&self.industry.shop.factory, store) {
+        if let Err(e) = residency::save(&self.industry.shop.factory, store, &mut self.site_pages) {
             failed.push(e);
         }
         if let Err(e) = structure_shapes::save(&self.structures, store) {

@@ -1,6 +1,6 @@
 //! 无图形的行走基准：新建世界，在出生点周围加载，再沿固定路线疾行，
 //! 记录主线程每帧 `update` 耗时和缺块情况。
-//! 运行：`cargo run --release -p mw-stream --example walk -- [半径] [线程数] [速度格每秒]`
+//! 运行：`cargo run --release -p mw-stream --example walk -- [半径] [线程数] [速度格每秒] [加载时的帧率，0 为不限]`
 
 use mw_stream::{ChunkStreamer, StreamConfig};
 use mw_world::{BlockPos, FaceCullMesher, Registry};
@@ -57,12 +57,18 @@ fn main() {
     let start = BlockPos::new(w.spawn.x as i32, w.spawn.y as i32, w.spawn.z as i32);
 
     // 可操作：玩家脚下 3 × 3 列都已有地面网格；视距就绪：流水线空闲。
+    let pace = arg(4, 0.);
+    let mut updates = 0u32;
+    let (mut load_costs, mut most) = (Vec::new(), 0);
     let t = Instant::now();
     let mut playable = None;
     let mut shown = std::collections::HashSet::new();
     let c = start.chunk();
     loop {
+        let begin = Instant::now();
         let u = s.update(start);
+        load_costs.push(ms(begin.elapsed()));
+        most = most.max(u.meshes.len());
         u.meshes.iter().for_each(|m| {
             shown.insert(m.key);
         });
@@ -78,7 +84,13 @@ fn main() {
         if s.is_idle() {
             break;
         }
-        std::thread::sleep(Duration::from_millis(1));
+        updates += 1;
+        let next = if pace > 0. {
+            Duration::from_secs_f64(f64::from(updates) / pace)
+        } else {
+            t.elapsed() + Duration::from_millis(1)
+        };
+        std::thread::sleep(next.saturating_sub(t.elapsed()));
     }
     println!(
         "线程 {}，半径 {}×{} 区块：脚下可操作 {:.0} ms，视距就绪 {:.0} ms，{} 个区块、{} 份网格",
@@ -108,6 +120,14 @@ fn main() {
         ms(t.insert),
         ms(t.light),
         ms(t.meshes)
+    );
+
+    println!(
+        "初次加载 update 耗时 P50 {:.2} / P95 {:.2} / P99 {:.2} / 最大 {:.2} ms，一帧最多收到 {most} 份网格",
+        pct(&mut load_costs, 0.5),
+        pct(&mut load_costs, 0.95),
+        pct(&mut load_costs, 0.99),
+        pct(&mut load_costs, 1.0)
     );
 
     // 沿 +x 方向疾行 20 秒，60 帧每秒。

@@ -60,6 +60,7 @@ mod star_forge_state;
 mod vault;
 mod vault_parts;
 mod vault_save;
+mod view;
 
 pub use bulk_furnace::{BulkFurnaceSite, BULK_FURNACE_RUNS};
 pub use client::HOLD_MAX;
@@ -73,6 +74,7 @@ pub use star_forge::{StarForgeReading, StarForgeSite};
 pub use star_forge_ids::{StarForgeIds, BATCH_MS};
 pub use vault::{TowerReading, TowerStatus, VaultSite};
 pub use vault_parts::VaultParts;
+pub use view::EndgameView;
 
 /// 玩法包静态清单，供依赖解析与离线冲突检查使用。
 pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {

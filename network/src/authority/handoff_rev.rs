@@ -37,6 +37,8 @@ pub(super) fn current_rev(st: &mut AuthorityState, rec: &Record, name: &str) -> 
     } else if name == super::diet::JOURNAL_DOMAIN {
         st.ensure_player_replay(PlayerId(rec.player), rec.now_ms)?;
         Ok(st.diets.stable_rev(rec.player))
+    } else if name == super::wildlife::village::DOMAIN {
+        Ok(st.wildlife.village.rev)
     } else if name == ENV_JOURNAL_DOMAIN {
         // 环境域修订不跨重启，且时间与天气的管理命令不进日志：睡觉跳夜以太阳偏移（补码）作修订，
         // 等于提交后的值算已含，其余一律当作未含而重做（绝对写入），不因环境偏离而拒绝开服。

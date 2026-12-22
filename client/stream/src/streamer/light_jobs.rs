@@ -2,14 +2,17 @@
 //! 其余交给后台，写区 L∞ ≤ 2 互斥并限制在途数。
 
 use super::budget::Budget;
+use super::depth::Kind;
 use super::jobs::{track, SNAPSHOT_BUDGET};
 use super::*;
 use std::cmp::Reverse;
 
 use mw_world::{apply_region, compute_region, PlainLight};
 
-/// 一帧里最多看多少个暂时还不能算的区块。加载时等邻居的可能有几千个，逐个检查比算还贵。
-const MAX_MISSES: usize = 192;
+/// 一帧里至少看多少个暂时还不能算的区块。加载时等邻居的可能有几千个，逐个检查比算还贵。
+const MIN_MISSES: usize = 192;
+/// 看够 [`MIN_MISSES`] 个之后，这段时间还没用完就接着看。
+const MISS_BUDGET: Duration = Duration::from_micros(500);
 
 impl ChunkStreamer {
     pub(super) fn apply_light(&mut self, pos: ChunkPos, serial: u64, region: Box<RegionLight>) {
@@ -61,7 +64,9 @@ impl ChunkStreamer {
 
     /// 光照在途上限。结果每帧只收一次，在途数要比工作线程多，线程才不会空等下一帧。
     fn max_lighting(&self) -> usize {
-        (self.cfg.threads * 2).clamp(2, 32)
+        let threads = self.cfg.threads;
+        self.depth
+            .limit(Kind::Light, threads, (threads * 2).clamp(2, 32))
     }
 
     /// 光照先后：编辑过的先算；其余水平距离近的先算，身后的按两倍距离排；
@@ -99,9 +104,10 @@ impl ChunkStreamer {
         }
         let mut list: Vec<ChunkPos> = self.waiting_light.iter().copied().collect();
         list.sort_by_cached_key(|p| self.light_order(*p));
-        let mut budget = self.cfg.max_snapshots;
+        let mut budget = self.depth.per_frame(self.cfg.max_snapshots);
         let (mut handled, mut misses) = (0, 0);
         let time = Budget::new(SNAPSHOT_BUDGET);
+        let scan = Budget::new(MISS_BUDGET);
         let max_lighting = self.max_lighting();
         // 编辑过的每帧都看，加载中的从上一帧停下的地方接着看，轮完再从最近处开始。
         let edited = list.partition_point(|p| self.world.light_settled(*p));
@@ -121,7 +127,7 @@ impl ChunkStreamer {
                 }
                 break;
             }
-            if misses >= MAX_MISSES {
+            if misses >= MIN_MISSES && scan.spent() {
                 self.light_resume = i;
                 break;
             }

@@ -1,0 +1,133 @@
+// 画面里找不到倒影时，在体素网格里沿反射方向找。空区块和区块里空的 4×4×4 小块一步跨过。
+// 网格布局见 grid.rs；没有网格时绑的是全零的小缓冲，步数为 0，不进循环。
+struct GridSlot { chunk: vec3<i32>, filled: i32, mask: vec4<u32> }
+struct Tracing {
+    steps: f32,
+    reach: f32,
+    rough: f32, // 更粗糙的面不找
+    turn: f32,  // 第几组方向，0 不散开
+    rays: f32,
+}
+@group(1) @binding(6) var<uniform> tracing: Tracing;
+@group(1) @binding(7) var<storage, read> grid_slots: array<GridSlot>;
+@group(1) @binding(8) var<storage, read> grid_cells: array<u32>;
+@group(1) @binding(9) var<storage, read> grid_materials: array<vec4<u32>>;
+@group(1) @binding(10) var grid_tiles: texture_2d_array<f32>;
+@group(1) @binding(11) var grid_tiles_more: texture_2d_array<f32>;
+@group(1) @binding(12) var grid_sampler: sampler;
+
+const GRID_SPAN = vec3<i32>(16, 8, 16);
+const GRID_LEAFY = 1u << 24u;     // 贴图有洞，透明处穿过去
+const GRID_LAMP_ONLY = 1u << 25u; // 不是整格的灯，只给间接光用
+
+fn grid_slot(chunk: vec3<i32>) -> i32 {
+    let w = ((chunk % GRID_SPAN) + GRID_SPAN) % GRID_SPAN;
+    return w.x + w.z * GRID_SPAN.x + w.y * GRID_SPAN.x * GRID_SPAN.z;
+}
+
+fn grid_cell(v: vec3<i32>) -> u32 {
+    let chunk = v >> vec3<u32>(4u);
+    let slot = grid_slot(chunk);
+    // 网格边上还没读到的区块按露天的空气算。
+    if any(grid_slots[slot].chunk != chunk) { return 15u << 16u; }
+    let l = v & vec3<i32>(15);
+    return grid_cells[slot * 4096 + l.x + l.z * 16 + l.y * 256];
+}
+
+// 贴图第 `level` 层的颜色。编号与 surface.wgsl 相同，2048 起在第二页。
+fn grid_tile(uv: vec2<f32>, tile: u32, level: f32) -> vec4<f32> {
+    if tile >= PAGE { return textureSampleLevel(grid_tiles_more, grid_sampler, uv, tile - PAGE, level); }
+    return textureSampleLevel(grid_tiles, grid_sampler, uv, tile, level);
+}
+
+// 粗糙的面朝四面八方反光：按粗糙度给法线随机偏一点，每个像素每帧不同，由时域累积平均成模糊的倒影。
+fn scattered(n: vec3<f32>, alpha: f32, pixel: vec2<f32>, part: f32) -> vec3<f32> {
+    if tracing.turn == 0. { return n; }
+    let p = pixel + 5.588238 * tracing.turn;
+    let a = fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
+    let b = fract(a * 13. + 0.61803399 * tracing.turn);
+    // 几条射线各占一圈。最外面那一成偏得太远，只会闪，不要。
+    let q = (part + b) / tracing.rays * 0.9;
+    let far = alpha * sqrt(q / (1. - q));
+    let side = normalize(cross(n, select(vec3(0., 1., 0.), vec3(1., 0., 0.), abs(n.y) > 0.9)));
+    let turn = a * 6.2831853 + part * 2.3999632;
+    return normalize(n + (side * cos(turn) + cross(n, side) * sin(turn)) * far);
+}
+
+// 面上一点的贴图坐标，朝向和区块网格一致：侧面 u 向右、v 向下，顶底面沿 +X、+Z。
+fn grid_uv(p: vec3<f32>, face: u32) -> vec2<f32> {
+    switch face {
+        case 0u: { return vec2(-p.z, -p.y); }
+        case 1u: { return vec2(p.z, -p.y); }
+        case 4u: { return vec2(p.x, -p.y); }
+        case 5u: { return vec2(-p.x, -p.y); }
+        default: { return p.xz; }
+    }
+}
+
+struct Traced {
+    light: vec3<f32>,
+    found: f32, // 1 照到东西
+    open: f32,  // 1 一路没有挡住，外面的天空看得见
+}
+
+// `start` 相对相机，`dir` 是单位向量，`wide` 是每走一格倒影模糊开多少格。
+fn trace_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32) -> Traced {
+    // 整格和零头分开算，离原点很远也不丢精度。
+    let base = vec3<i32>(floor(g.eye_time.xyz));
+    let o = start + fract(g.eye_time.xyz);
+    let d = select(dir, vec3(1e-5), abs(dir) < vec3(1e-5));
+    let inv = 1. / d;
+    let ahead = vec3<f32>(d > vec3(0.));
+    var t = 0.;
+    var side = vec3(0.);
+    for (var i = 0; i < i32(tracing.steps); i++) {
+        let p = o + d * (t + 0.0015);
+        let v = base + vec3<i32>(floor(p));
+        let chunk = v >> vec3<u32>(4u);
+        let slot = grid_slot(chunk);
+        var size = 1;
+        if any(grid_slots[slot].chunk != chunk) || grid_slots[slot].filled == 0 {
+            size = 16;
+        } else {
+            let b = vec3<u32>(v & vec3<i32>(15)) >> vec3<u32>(2u);
+            let bit = b.x + b.z * 4u + b.y * 16u;
+            if (grid_slots[slot].mask[bit >> 5u] & (1u << (bit & 31u))) == 0u {
+                size = 4;
+            } else {
+                let cell = grid_cell(v);
+                if (cell & 0xffffu) != 0u && (cell & GRID_LAMP_ONLY) == 0u && t > 0. {
+                    let m = grid_materials[cell & 0xffffu];
+                    let face = select(select(4u + u32(side.z < 0.), 2u + u32(side.y < 0.), side.y != 0.), u32(side.x < 0.), side.x != 0.);
+                    let tile = (m[1u + face / 2u] >> (16u * (face & 1u))) & 0xffffu;
+                    let hit = o + d * t;
+                    let texels = f32(textureDimensions(grid_tiles).x) * t * wide;
+                    let level = log2(max(texels, 1.));
+                    let tex = grid_tile(fract(grid_uv(hit, face)), tile, level);
+                    if (cell & GRID_LEAFY) == 0u || tex.a >= 0.5 {
+                        return Traced(grid_light(base, hit, v + vec3<i32>(side), side, tex.rgb, m.x >> 24u), 1., 0.);
+                    }
+                }
+            }
+        }
+        // 走到这一块的边界。整数算边界，远处也不会卡在边上。
+        let low = vec3<f32>((v & vec3<i32>(-size)) - base);
+        let each = (low + ahead * f32(size) - o) * inv;
+        t = max(min(each.x, min(each.y, each.z)), t);
+        side = -sign(d) * vec3<f32>(each <= vec3(t));
+        // 正好穿过棱时只认一个面。
+        if side.y != 0. { side = vec3(0., side.y, 0.); } else if side.x != 0. { side = vec3(side.x, 0., 0.); }
+        if t > tracing.reach { return Traced(vec3(0.), 0., 1.); }
+    }
+    return Traced(vec3(0.), 0., 0.);
+}
+
+// 照到的面有多亮，和画面里同一套光。`outer` 是面外侧那一格，天光和方块光取它的。
+fn grid_light(base: vec3<i32>, hit: vec3<f32>, outer: vec3<i32>, n: vec3<f32>, shown: vec3<f32>, glow: u32) -> vec3<f32> {
+    let air = grid_cell(outer);
+    let lit = vec4(f32((air >> 16u) & 15u) / 15., f32((air >> 20u) & 15u) / 15., 0., 0.);
+    let world = vec3<f32>(base) + hit;
+    let c = albedo(shown);
+    if glow > 0u && on(FX_LAMP) { return c * PLAIN_GLOW; }
+    return c * received(world, n, lit, 0.85);
+}

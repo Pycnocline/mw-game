@@ -41,7 +41,7 @@ combat = ["dep:mw-combat", "dep:mw-mod-combat", "dep:mw-mod-economy", "mw-packs/
 
 [dependencies]
 mw-pack-host = { path = "../../apps/mw-pack-host" }
-mw-packs = { path = "../../crates/mw-packs", features = ["waypoints"] }
+mw-packs = { path = "../../crates/mw-packs", features = ["waypoints", "area"] }
 mw-casting = { path = "../../crates/mw-casting" }
 mw-circuit = { path = "../../crates/mw-circuit" }
 mw-mod-blocks = { path = "../../crates/mw-mod-blocks" }
@@ -66,14 +66,18 @@ mw-world = { path = "../../crates/mw-world" }
 mw-items = { path = "../../crates/mw-items" }
 mw-sandbox = { path = "../../crates/mw-sandbox" }
 mw-ruins = { path = "../../crates/mw-ruins" }
+mw-hamlet = { path = "../../crates/mw-hamlet" }
 mw-worldgen = { path = "../../crates/mw-worldgen" }
 mw-save = { path = "../../crates/mw-save" }
 mw-migrate = { path = "../../crates/mw-migrate" }
 mw-player = { path = "../../crates/mw-player" }
 mw-motion = { path = "../../crates/mw-motion" }
+mw-forge-ring = { path = "../../crates/mw-forge-ring" }
 mw-ring = { path = "../../crates/mw-ring" }
 mw-space = { path = "../../crates/mw-space" }
 mw-fleet = { path = "../../crates/mw-fleet" }
+mw-vehicle-plan = { path = "../../crates/mw-vehicle-plan" }
+mw-space-mesh = { path = "../space-mesh" }
 mw-space-store = { path = "../../crates/mw-space-store" }
 mw-space-walk = { path = "../../crates/mw-space-walk" }
 mw-transport = { path = "../../crates/mw-transport" }

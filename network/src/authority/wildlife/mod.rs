@@ -6,6 +6,7 @@ mod crew;
 mod domain;
 #[cfg(feature = "combat")]
 mod hostile;
+mod kinds;
 mod limits;
 pub use limits::WildlifeLimits;
 mod pasture;
@@ -24,6 +25,7 @@ mod tests_domain;
 #[cfg(test)]
 mod tests_physics;
 mod vehicles;
+pub(super) mod village;
 mod wire;
 
 use super::AuthorityGrants;
@@ -72,6 +74,7 @@ pub(super) struct Wildlife {
     crews: crew::CrewHost,
     /// 正在乘载具的玩家与载具编号。只在内存里，重启后都算下了船。
     riders: std::collections::BTreeMap<u64, u64>,
+    pub(super) village: village::Village,
 }
 
 /// 读本世界的三个旧生物域，缺的域交给解码当作没存过。
@@ -109,18 +112,7 @@ impl Wildlife {
         limits: WildlifeLimits,
         kinds: &[(&str, ActorSpec)],
     ) -> Result<Self> {
-        let all: Vec<(&str, ActorSpec)> = [
-            // 按名称排序，与注册表冻结后的编号一致。
-            (mw_transport::BOAT_KIND, vehicles::BOAT_SPEC),
-            (mw_transport::CART_KIND, vehicles::CART_SPEC),
-            (mw_crew::DRONE_KIND, crew::DRONE_SPEC),
-            (mw_crew::TRUCK_KIND, crew::TRUCK_SPEC),
-            (mw_transport::MOUNT_KIND, vehicles::MOUNT_SPEC),
-            (WANDERER, WANDERER_SPEC),
-        ]
-        .into_iter()
-        .chain(kinds.iter().copied())
-        .collect();
+        let all = kinds::with_base(kinds);
         let template = ActorsState::new(seed as u64, &all).map_err(anyhow::Error::msg)?;
         let raw = read_actor_group(store)?;
         let mut actors =
@@ -179,6 +171,7 @@ impl Wildlife {
             blast: blast::BlastHost::open(store, now)?,
             crews: crew::CrewHost::open(store)?,
             riders: Default::default(),
+            village: village::Village::open(store)?,
         };
         for &pos in positions {
             host.load(pos);
@@ -191,6 +184,7 @@ impl Wildlife {
             store.write_state(name, &bytes)?;
         }
         store.write_state(ENVIRONMENT_DOMAIN, &self.env.env().to_bytes())?;
+        self.village.save(store)?;
         self.physics.save(store)?;
         self.blast.save(store)?;
         self.crews.save(store)
@@ -279,6 +273,7 @@ impl Wildlife {
         for pos in outside {
             self.unload(pos);
         }
+        self.tend_villagers();
         Ok(())
     }
 
@@ -289,6 +284,9 @@ impl Wildlife {
         if query.body.is_empty() {
             return mw_wire::seal_environment(mw_wire::WIRE_VERSION, &self.sync)
                 .map_err(|e| anyhow!("environment frame {e:?}"));
+        }
+        if query.body == b"V" {
+            return Ok(self.village.seen_by(player.0).encode());
         }
         self.streams.reply(player, &query.body, |pos| {
             grants
