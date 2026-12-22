@@ -201,7 +201,7 @@ fn thread_budget_settings_default_clamp_and_round_trip() {
 }
 
 #[test]
-fn recipe_tree_tab_shows_what_is_still_missing() {
+fn recipe_tree_tab_opens_the_flow_chart() {
     let w = world();
     let d = Data {
         items: &w.items,
@@ -209,22 +209,30 @@ fn recipe_tree_tab_shows_what_is_still_missing() {
     };
     let (mut ui, mut p) = (Ui::new(SIZE, Settings::default()), PlayerInv::new());
     ui.enable_recipes();
-    ui.event(&UiEvent::Key(Key::Recipes), &d, &mut p, None);
-    let Screen::Recipes(s) = &mut ui.screen else {
-        panic!("未打开配方查询")
+    ui.allow_all_stations();
+    ui.open_flow(&d, &mw_items::flow::Res::Item(w.items.id("chest").unwrap()));
+    let draw = |ui: &Ui, p: &PlayerInv| {
+        let mut list = DrawList::default();
+        ui.draw(&d, p, None, &mut list);
+        list.texts().map(str::to_owned).collect::<Vec<_>>()
     };
-    s.show(w.items.id("chest").unwrap(), mw_ui::recipe_view::Mode::Tree);
-    let mut list = DrawList::default();
-    ui.draw(&d, &p, None, &mut list);
-    let texts: Vec<&str> = list.texts().collect();
-    assert!(
-        texts.contains(&"还差：") && texts.contains(&"原木 × 2"),
-        "{texts:?}"
-    );
+    let texts = draw(&ui, &p);
+    assert!(texts.iter().any(|t| t == "还缺 ×2"), "{texts:?}");
     p.inv.set(0, Some(stack(&w, "log", 2)));
-    let mut list = DrawList::default();
-    ui.draw(&d, &p, None, &mut list);
-    assert!(list.texts().any(|t| t == "材料够了，没有缺口"));
+    assert!(draw(&ui, &p).iter().any(|t| t == "手里够了"));
+    ui.event(&UiEvent::Key(Key::Escape), &d, &mut p, None);
+    assert!(!ui.flow_open());
+    // 背包旁的配方窗口里按 Tab 也能打开。
+    ui.open_inventory(false);
+    let chest = w.items.id("chest").unwrap();
+    ui.dock_mut()
+        .window
+        .open(mw_ui::recipe_window::Target::Item {
+            item: chest,
+            uses: false,
+        });
+    ui.event(&UiEvent::Key(Key::Tab), &d, &mut p, None);
+    assert!(ui.flow_open());
 }
 
 #[test]

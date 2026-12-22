@@ -31,6 +31,8 @@ pub(crate) struct Layout {
     pub title: (Rect, Rect),
     pub pager: (Rect, Rect),
     pub cards: Vec<CardPlace>,
+    /// 打开生产流程图的按钮，挂在窗口下沿；查全部流体时没有。
+    pub flow: Rect,
 }
 
 impl Layout {
@@ -75,6 +77,12 @@ pub(crate) fn layout(area: Rect, page: &Page) -> Layout {
         title: row(y + 8.0),
         pager: row(y + 30.0),
         cards,
+        flow: Rect::new(
+            (x + (w - 130.0) / 2.0).floor(),
+            body.bottom() + 2.0,
+            130.0,
+            22.0,
+        ),
     }
 }
 

@@ -241,6 +241,15 @@ pub(crate) fn draw(
         );
         return;
     }
+    button(out, l.flow, l.flow.contains(pointer.0, pointer.1));
+    out.text(
+        l.flow.x + l.flow.w / 2.0,
+        l.flow.y + 5.0,
+        crate::i18n::tr("ui.flow.open"),
+        TEXT_SIZE,
+        INK,
+        Align::Center,
+    );
     let mut title = station_name(reg, page.station());
     if let Some(t) = tier {
         title = crate::i18n::tr_args(

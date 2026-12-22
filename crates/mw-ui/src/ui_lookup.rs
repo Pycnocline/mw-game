@@ -52,6 +52,10 @@ impl Ui {
             return None;
         }
         let page = self.dock.window.page(data, &player.inv, &self.dock.book)?;
+        if *ev == UiEvent::Key(Key::Tab) && !self.dock.focus {
+            self.open_flow_from_window(data);
+            return Some(vec![]);
+        }
         let area = area(place, self.size);
         let at = self.dock.pointer;
         let hit = self.dock.window.hit(area, &page, at);
@@ -87,6 +91,7 @@ impl Ui {
                 let uses = button == Button::Right;
                 match hit {
                     Some(Hit::Plus(i)) => return Some(self.fill_card(&page, i, data, player)),
+                    Some(Hit::Flow) => self.open_flow_from_window(data),
                     Some(hit) => self.dock.window.act(&hit, uses, &page),
                     None => self.dock.window.close(),
                 }
@@ -129,6 +134,12 @@ impl Ui {
         player: &mut PlayerInv,
         machine: Option<&mut dyn MachineModel>,
     ) -> Vec<UiAction> {
+        if let Some(flow) = self.flow.as_mut() {
+            if flow.event(ev, &player.inv) {
+                self.flow = None;
+            }
+            return vec![];
+        }
         let Some(place) = self.placement() else {
             self.dock.focus = false;
             self.dock.window.close();
@@ -188,6 +199,11 @@ impl Ui {
         machine: Option<&dyn MachineModel>,
         out: &mut DrawList,
     ) {
+        // 流程图盖住整屏。
+        if let Some(flow) = &self.flow {
+            flow.draw(data.items, &player.inv, out);
+            return;
+        }
         self.shifted_screen(data, player, machine, out);
         let Some(place) = self.placement() else {
             return;

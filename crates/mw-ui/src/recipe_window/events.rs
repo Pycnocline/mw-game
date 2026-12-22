@@ -14,12 +14,17 @@ pub(crate) enum Hit {
     Cell(Cell),
     /// 第几张卡的“摆进合成格”。
     Plus(usize),
+    /// 打开生产流程图。
+    Flow,
     /// 窗口里的空白处。
     Body,
 }
 
 pub(crate) fn hit(l: &Layout, at: (f32, f32)) -> Option<Hit> {
     let on = |r: Rect| r.contains(at.0, at.1);
+    if on(l.flow) {
+        return Some(Hit::Flow);
+    }
     if on(l.back) {
         return Some(Hit::Back);
     }
@@ -79,7 +84,7 @@ impl RecipeWindow {
             Hit::Category(step) => self.step_category(*step, page.categories.len()),
             Hit::Page(step) => self.step_page(*step, page.pages),
             Hit::Cell(c) => self.follow(c, uses),
-            Hit::Plus(_) | Hit::Body => {}
+            Hit::Plus(_) | Hit::Flow | Hit::Body => {}
         }
     }
 }

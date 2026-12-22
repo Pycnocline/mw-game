@@ -63,6 +63,8 @@ pub struct Ui {
     /// 刚离开的界面还没被取走的格子操作（关窗时的退回记录）。
     pub(crate) left_ops: Vec<crate::slot_ops::SlotOp>,
     pub(crate) dock: crate::lookup_dock::LookupDock,
+    /// 叠在当前界面上的生产流程图。
+    pub(crate) flow: Option<Box<crate::flow_view::FlowView>>,
     /// 实验版给的实验项，暂停菜单据此显示实验页。
     lab: Vec<crate::menu::LabRow>,
 }
@@ -93,6 +95,7 @@ impl Ui {
             scope: UiScope::default(),
             left_ops: Vec::new(),
             dock: Default::default(),
+            flow: None,
             lab: Vec::new(),
         }
     }
@@ -116,6 +119,7 @@ impl Ui {
 
     pub fn resize(&mut self, size: (f32, f32)) {
         self.size = size;
+        self.flow = None;
         match &mut self.screen {
             Screen::Menu(m) => m.set_size(size),
             screen => *screen = Screen::Hud,
@@ -135,6 +139,7 @@ impl Ui {
     /// 直接关闭当前界面，回到只有快捷栏的状态。
     pub fn close(&mut self) {
         self.dock.window.close();
+        self.flow = None;
         self.screen = Screen::Hud;
     }
 
@@ -180,7 +185,11 @@ impl Ui {
                     items: data.items,
                     recipes: &scoped,
                 };
-                s.event(ev, &scoped_data)
+                let actions = s.event(ev, &scoped_data);
+                if let Some(item) = s.take_flow() {
+                    self.open_flow(&scoped_data, &mw_items::flow::Res::Item(item));
+                }
+                actions
             }
             Screen::Label(s) => s.event(ev),
             Screen::List(s) => s.event(ev),

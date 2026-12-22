@@ -13,6 +13,7 @@ use mw_items::ItemId;
 pub(crate) use draw::draw;
 pub(crate) use events::Hit;
 pub use model::{Card, Cell, Page};
+pub(crate) use names::{fluid_color, fluid_name, station_name};
 
 /// 每页的配方卡数。
 pub const PER_PAGE: usize = 2;

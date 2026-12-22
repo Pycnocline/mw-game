@@ -15,7 +15,7 @@ use crate::Data;
 pub enum Mode {
     HowToMake,
     UsedFor,
-    /// 配方树：做一件要哪些步骤、还差什么。
+    /// 生产流程图：点了就叠加打开，本页只留一句提示。
     Tree,
 }
 
@@ -30,6 +30,8 @@ pub struct RecipeScreen {
     /// 机器等级资料。
     pub(crate) book: std::rc::Rc<mw_items::StationBook>,
     results: Vec<ItemId>,
+    /// 等 `Ui` 取走去打开流程图的物品。
+    flow: Option<ItemId>,
     scroll: usize,
     rect: Rect,
     size: (f32, f32),
@@ -49,6 +51,7 @@ impl RecipeScreen {
             page: 0,
             book: Default::default(),
             results: search(reg, ""),
+            flow: None,
             scroll: 0,
             rect: Rect::new(
                 ((size.0 - w) / 2.0).floor(),
@@ -66,6 +69,10 @@ impl RecipeScreen {
         self.selected = Some(item);
         self.mode = mode;
         self.page = 0;
+    }
+
+    pub(crate) fn take_flow(&mut self) -> Option<ItemId> {
+        self.flow.take()
     }
 
     fn cells(&self) -> Vec<(Rect, ItemId)> {
@@ -104,12 +111,16 @@ impl RecipeScreen {
                 let (x, y) = self.pointer;
                 if let Some(&(_, id)) = self.cells().iter().find(|(r, _)| r.contains(x, y)) {
                     self.show(id, self.mode);
+                    if self.mode == Mode::Tree {
+                        self.flow = Some(id);
+                    }
                 } else if self.tab(0).contains(x, y) {
                     (self.mode, self.page) = (Mode::HowToMake, 0);
                 } else if self.tab(1).contains(x, y) {
                     (self.mode, self.page) = (Mode::UsedFor, 0);
                 } else if self.tab(2).contains(x, y) {
                     (self.mode, self.page) = (Mode::Tree, 0);
+                    self.flow = self.selected;
                 }
             }
             _ => {}
@@ -208,7 +219,14 @@ impl RecipeScreen {
                 TEXT,
                 Align::Left,
             );
-            crate::recipe_tree_view::draw(out, data, inv, item, x, self.rect.y + 90.0);
+            out.text(
+                x,
+                self.rect.y + 90.0,
+                crate::i18n::tr("ui.recipe.tree.open"),
+                TEXT_SIZE,
+                TEXT_DIM,
+                Align::Left,
+            );
             return;
         }
         let list = if self.mode == Mode::HowToMake {

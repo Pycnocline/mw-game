@@ -4,6 +4,7 @@
 mod catalog;
 pub mod data;
 pub mod expand;
+pub mod flow;
 pub mod food;
 pub mod grid;
 pub mod inventory;
@@ -40,7 +41,6 @@ pub mod tools_puzzle_vaults_later;
 pub mod tools_trophies_later;
 pub mod tools_utility_blocks_later;
 pub mod transfer;
-pub mod tree;
 
 pub use catalog::Catalog;
 pub use data::{DataId, ItemData};

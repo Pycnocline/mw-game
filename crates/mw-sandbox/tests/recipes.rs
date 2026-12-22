@@ -159,45 +159,62 @@ fn bad_recipe_data_is_rejected() {
 }
 
 #[test]
-fn the_recipe_tree_lists_steps_and_what_is_still_missing() {
-    use mw_items::tree::plan;
+fn the_flow_graph_counts_runs_and_uses_what_is_in_stock() {
+    use mw_items::flow::{FlowBook, Res};
+    use std::collections::HashMap;
     let (items, recipes) = builtin().unwrap();
-    let id = |k: &str| items.id(k).unwrap();
-    let mut inv = Inventory::new(36);
-    // 木箱要 8 块木板；背包里 1 根原木 + 2 块木板，原木能出 4 块板。
-    inv.set(0, Some(ItemStack::new(id("log"), 1)));
-    inv.set(1, Some(ItemStack::new(id("plank"), 2)));
-    let p = plan(&recipes, &inv, id("chest"), 1).unwrap();
-    assert_eq!(p.steps.last().map(|s| s.0.as_str()), Some("chest"));
-    // 8 板 = 2 现成 + 6 要做（2 次原木出板，共需 2 原木，背包只有 1）。
-    assert_eq!(p.shortfall, vec![ItemStack::new(id("log"), 1)]);
-    // 材料充足时没有缺口。
-    inv.set(2, Some(ItemStack::new(id("log"), 5)));
-    assert!(plan(&recipes, &inv, id("chest"), 1)
-        .unwrap()
-        .shortfall
-        .is_empty());
+    let book = FlowBook::new(&items, &recipes, &[]);
+    let id = |k: &str| book.id(&Res::Item(items.id(k).unwrap())).unwrap();
+    // 木箱要 8 块木板；手里有 2 块，还要做 6 块，原木出板两次。
+    let plank = Res::Item(items.id("plank").unwrap());
+    let stock = |r: &Res| if *r == plank { 2 } else { 0 };
+    let g = book.graph(id("chest"), 1, &HashMap::new(), &stock);
+    let node = |k: &str| g.nodes.iter().find(|n| n.res == id(k)).unwrap();
+    assert_eq!((node("plank").need, node("plank").runs), (8, 2));
+    assert_eq!((node("log").need, node("log").way), (2, None));
+    assert_eq!(g.nodes[0].step, Some(2));
 }
 
 #[test]
-fn mutually_dependent_recipes_report_a_cycle() {
-    use mw_items::tree::{plan, PlanError};
+fn shared_parts_merge_and_loops_do_not_recurse() {
+    use mw_items::flow::{FlowBook, Res};
     use mw_items::{Kind, Recipe};
+    use std::collections::HashMap;
     let (items, _) = builtin().unwrap();
-    let (a, b) = (items.id("gear").unwrap(), items.id("sand").unwrap());
+    let id = |k: &str| items.id(k).unwrap();
+    let (a, b, c) = (id("gear"), id("sand"), id("log"));
     let mut recipes = RecipeRegistry::default();
-    for (id, from, to) in [("a", b, a), ("b", a, b)] {
+    let mut add = |name: &str, from: Vec<_>, to, n| {
         recipes
             .add(Recipe {
-                id: id.into(),
+                id: name.into(),
                 station: "workbench".into(),
-                kind: Kind::Shapeless(vec![from]),
-                output: ItemStack::new(to, 1),
+                kind: Kind::Shapeless(from),
+                output: ItemStack::new(to, n),
             })
             .unwrap();
-    }
-    let err = plan(&recipes, &Inventory::new(9), a, 1).unwrap_err();
-    assert_eq!(err, PlanError::Cycle(a));
+    };
+    add("a", vec![b, c], a, 1);
+    add("b", vec![c], b, 1);
+    // c 还能由 a 拆出来：默认不走，手动选上后成环也只展开一次。
+    add("c", vec![a], c, 1);
+    let book = FlowBook::new(&items, &recipes, &[]);
+    let res = |i| book.id(&Res::Item(i)).unwrap();
+    let g = book.graph(res(a), 3, &HashMap::new(), &|_| 0);
+    assert_eq!(g.nodes.len(), 3);
+    let log = g.nodes.iter().find(|n| n.res == res(c)).unwrap();
+    assert_eq!((log.need, log.way), (6, None));
+    let choice = HashMap::from([(res(c), Some(0))]);
+    let g = book.graph(res(a), 1, &choice, &|_| 0);
+    assert_eq!(g.nodes.len(), 3);
+    assert_eq!(
+        g.nodes
+            .iter()
+            .flat_map(|n| &n.inputs)
+            .filter(|e| e.back)
+            .count(),
+        1
+    );
 }
 
 #[test]
