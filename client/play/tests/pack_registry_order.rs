@@ -114,8 +114,11 @@ fn block_order_matches_direct_calls() {
     let mut direct = Registry::new();
     mw_machine::register_machine_blocks(&mut direct).unwrap();
     mw_vault::register_vault_blocks(&mut direct).unwrap();
+    // 窑炉三种方块各占自己的贴图槽。
+    let mut slots = direct.texture_slots();
     for n in mw_mod_structure::KILN_BLOCKS {
-        direct.register(mw_world::BlockDef::solid(n, 0)).unwrap();
+        let def = slots.solid(n, mw_world::TextureLayout::Faced).unwrap();
+        direct.register(def).unwrap();
     }
     mw_content::shard_blocks::register_shell_blocks(&mut direct).unwrap();
     mw_content::shard_blocks::register_glow_twins(&mut direct).unwrap();

@@ -87,6 +87,31 @@ def not_green(runs):
     return [f"{n}（{r['conclusion'] or r['status']}）" for n, r in latest.items() if r["conclusion"] not in good and n.split(" (")[0] not in RETIRED]
 
 
+def unchecked(runs):
+    """PR 提交上没有任何基本检查记录：开得早、之后没再推送的 PR。"""
+    return not any(r["name"].startswith("基本检查") for r in runs)
+
+
+def split_red(waiting, known):
+    """分出按别处已知的红放行的检查。只放行跑完且失败的，没跑完和取消的照样拦。"""
+    red = [w for w in waiting if w.endswith("（failure）") and w[:-len("（failure）")] in known]
+    return red, [w for w in waiting if w not in red]
+
+
+def basic_check(names, base):
+    """在合并结果上跑和 PR 基本检查同一套：改到的包的 clippy 和单元测试。"""
+    for name in names:
+        env = os.environ | {"CARGO_TARGET_DIR": str(ROOT / WORKSPACES[name] / "target"), "CARGO_TERM_COLOR": "never"}
+        for step in ("lint", "test"):
+            print(f"基本检查 {name} {step}", flush=True)
+            done = subprocess.run([sys.executable, "-B", "tools/ci/basic.py", name, step, "--base", base],
+                                  cwd=TREE, env=env, capture_output=True, text=True)
+            if done.returncode:
+                print((done.stdout + done.stderr).strip()[-6000:])
+                return False
+    return True
+
+
 def fetch(number):
     git("fetch", "-q", "origin", "main", f"pull/{number}/head:refs/premerge/{number}", "--force")
     return git("rev-parse", "origin/main"), git("rev-parse", f"refs/premerge/{number}")
@@ -161,6 +186,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("number", type=int, help="PR 号")
     parser.add_argument("--merge", action="store_true", help="通过后立即合入")
+    parser.add_argument("--known-red", action="append", default=[], metavar="检查名",
+                        help="主干上已经红、别处在修的检查：这次不拦合并（可重复）")
     args = parser.parse_args()
     repo = repo_name()
 
@@ -173,7 +200,10 @@ def main():
         main_sha, head = fetch(args.number)
         if main_sha == seen:
             break
-        waiting = not_green(api(repo, f"commits/{head}/check-runs?per_page=100")["check_runs"])
+        runs = api(repo, f"commits/{head}/check-runs?per_page=100")["check_runs"]
+        red, waiting = split_red(not_green(runs), args.known_red)
+        if red:
+            print("按别处已知的红放行：" + "、".join(red))
         if waiting:
             print("检查没有全部通过：" + "、".join(waiting))
             return 2
@@ -185,7 +215,11 @@ def main():
         own = git("diff", "--name-only", f"{main_sha}...{head}").splitlines()
         print(f"主干 {main_sha[:10]} 加 PR {head[:10]}", flush=True)
         names, shaders = workspaces(moved, own), shaders_touched(own)
-        if not examine(names, shaders):
+        passed = examine(names, shaders)
+        if passed and unchecked(runs) and not basic_check(names, main_sha):
+            print("合并结果的 clippy 或单元测试不过（这个提交没有跑过基本检查）")
+            return 1
+        if not passed:
             print("再查主干自己", flush=True)
             git("reset", "-q", "--hard", main_sha, cwd=TREE)
             if examine(names, shaders):
