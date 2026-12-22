@@ -821,6 +821,15 @@ desk.command.marks = Marked areas: {count}
 desk.command.sized = Marked areas: {count} · current {width} × {depth}
 desk.command.marks_full = No room for more marks; press Backspace to remove some
 desk.command.local_only = The command post only works in single-player worlds for now
+desk.command.no_marks = Drag to mark an area first
+desk.command.no_depot = A work depot is needed within 8 blocks of the command post
+desk.command.no_material_held = Hold the block to use in your hotbar, then give the order
+desk.command.ordered = Drones dispatched: {count} cells
+desk.command.cancelled = Work orders cancelled
+desk.command.stall_material = Work stopped: the depot has none of that block
+desk.command.stall_full = Work stopped: the depot is full
+desk.command.finished = Work finished
+desk.command.layers = Layers {layers} · X dig  F raise  G level  -/= layers  C cancel
 # --- voxel_app/lookat.rs ---
 desk.look.panel_on = Crosshair info panel: on
 desk.look.panel_off = Crosshair info panel: off

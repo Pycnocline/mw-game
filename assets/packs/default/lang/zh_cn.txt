@@ -821,6 +821,15 @@ desk.command.marks = 已标记 {count} 块区域
 desk.command.sized = 已标记 {count} 块区域 · 当前 {width} × {depth} 格
 desk.command.marks_full = 标记已满，按退格撤掉几块再标
 desk.command.local_only = 指挥台暂时只能在单机世界里使用
+desk.command.no_marks = 先拖框标记区域
+desk.command.no_depot = 指挥台 8 格内需要一个工程仓
+desk.command.no_material_held = 快捷栏里拿着要用的方块，再下这个命令
+desk.command.ordered = 已派出飞行机，共 {count} 格
+desk.command.cancelled = 工程任务已撤销
+desk.command.stall_material = 停工：工程仓里没有要用的方块
+desk.command.stall_full = 停工：工程仓装满了
+desk.command.finished = 工程任务完成
+desk.command.layers = 层数 {layers} · X 下挖  F 加高  G 整平  -/= 调层数  C 撤销
 # --- voxel_app/lookat.rs ---
 desk.look.panel_on = 准星信息面板：开
 desk.look.panel_off = 准星信息面板：关

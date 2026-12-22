@@ -5,6 +5,7 @@
 
 use super::Play;
 
+mod orders;
 mod panel;
 use glam::{Vec2, Vec3};
 use mw_command::{Area, Marks, Rig};
@@ -35,8 +36,10 @@ pub(super) struct Command {
     /// 本帧有键被指挥视角用掉，界面层不能再收到。
     swallow: bool,
     marks: Marks,
-    /// 每块标记边框各列的地面高度，与 `marks` 一一对应。
-    ground: Vec<Vec<[i32; 3]>>,
+    /// 每块标记的起拖高度与边框各列的地面格，与 `marks` 一一对应。
+    ground: Vec<(i32, Vec<[i32; 3]>)>,
+    /// 下挖、加高的层数减一。
+    extra_layers: i32,
 }
 
 struct View {
@@ -71,7 +74,7 @@ impl Command {
     pub(super) fn cubes(&self, game: &VoxelGame) -> Vec<Cube> {
         let mut out = Vec::new();
         let Some(v) = &self.view else { return out };
-        for cell in self.ground.iter().flatten() {
+        for cell in self.ground.iter().flat_map(|g| &g.1) {
             out.push(lid(*cell, 0xffa940, 1.0));
         }
         let pointed = v.hover.map(|h| [h[0], h[2]]);
@@ -235,7 +238,7 @@ impl Play {
                 self.command.marks.pop();
                 self.command.ground.pop();
             }
-            _ => {}
+            other => self.command_order(other),
         }
         true
     }
@@ -252,7 +255,7 @@ impl Play {
                     let area = Area::drag([from[0], from[2]], [to[0], to[2]]);
                     let ground = outline(&self.game, area, v.rig.focus().y);
                     if self.command.marks.add(area) {
-                        self.command.ground.push(ground);
+                        self.command.ground.push((from[1], ground));
                     } else {
                         self.push_notice(mw_ui::i18n::tr("desk.command.marks_full"));
                     }

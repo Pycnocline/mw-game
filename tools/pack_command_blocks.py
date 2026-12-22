@@ -1,6 +1,6 @@
-"""Look of the command post: a console with a top-view screen.
+"""Look of the command post (a console with a top-view screen) and the work depot.
 
-Mirrors `mw_command::POST_BLOCK`. Final art is the art owner's.
+Mirrors `mw_command::POST_BLOCK` and `mw_crew::DEPOT_BLOCK`. Final art is the art owner's.
 """
 from pack_canvas import Canvas
 from pack_palette import RAMPS
@@ -36,11 +36,38 @@ def post_top(size):
     return c.image()
 
 
+def depot_side(size):
+    c = Canvas(size)
+    c.rect(0, 0, 16, 16, HULL[2])
+    c.rect(0, 0, 16, 2, AMBER)
+    c.rect(0, 15, 16, 16, HULL[0])
+    c.rect(2, 4, 14, 14, STEEL[0])
+    for y in (6, 9, 12):
+        c.rect(3, y, 13, y + 1, STEEL[2])
+    return c.image()
+
+
+def depot_top(size):
+    c = Canvas(size)
+    c.rect(0, 0, 16, 16, HULL[2])
+    c.rect(2, 2, 14, 14, STEEL[0])
+    c.rect(3, 3, 13, 13, STEEL[2])
+    c.rect(7, 3, 9, 13, AMBER)
+    c.rect(3, 7, 13, 9, AMBER)
+    return c.image()
+
+
 def command_tiles(size=16):
-    return {"command_post_side": post_side(size), "command_post_top": post_top(size)}
+    return {
+        "command_post_side": post_side(size), "command_post_top": post_top(size),
+        "work_depot_side": depot_side(size), "work_depot_top": depot_top(size),
+    }
 
 
 def command_blocks():
     """Entries without the base: prefix."""
-    faces = {"side": "command_post_side", "up": "command_post_top", "down": "command_post_top"}
-    return {"command_post": {"feature": "factory", "model": "faces", "faces": faces}}
+    def entry(name):
+        faces = {"side": f"{name}_side", "up": f"{name}_top", "down": f"{name}_top"}
+        return {"feature": "factory", "model": "faces", "faces": faces}
+
+    return {name: entry(name) for name in ("command_post", "work_depot")}

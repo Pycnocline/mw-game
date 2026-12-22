@@ -30,6 +30,11 @@ impl Play {
                         None => mw_ui::i18n::tr_args("desk.command.marks", &[("count", &count)]),
                     };
                     ui.label(text);
+                    let layers = command.layers().to_string();
+                    ui.label(mw_ui::i18n::tr_args(
+                        "desk.command.layers",
+                        &[("layers", &layers)],
+                    ));
                 });
             });
     }

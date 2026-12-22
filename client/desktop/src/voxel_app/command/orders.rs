@@ -1,0 +1,112 @@
+//! 指挥视角的工程命令，以及飞行机的推进和绘制。
+
+use super::{Command, Play};
+use mw_crew::{Job, Stall, MAX_LAYERS};
+use mw_play::crew_api::CrewNotice;
+use mw_scene::scene::Cube;
+use winit::keyboard::KeyCode as Key;
+
+impl Command {
+    /// 下挖、加高时的层数。
+    pub(super) fn layers(&self) -> i32 {
+        self.extra_layers + 1
+    }
+}
+
+impl Play {
+    /// X 下挖、F 加高、G 整平、C 撤销、减号与等号调层数。
+    pub(super) fn command_order(&mut self, key: Key) {
+        match key {
+            Key::Minus => {
+                self.command.extra_layers = (self.command.extra_layers - 1).max(0);
+            }
+            Key::Equal => {
+                self.command.extra_layers = (self.command.extra_layers + 1).min(MAX_LAYERS - 1);
+            }
+            Key::KeyC => {
+                self.game.crew_cancel();
+                self.push_notice(mw_ui::i18n::tr("desk.command.cancelled"));
+            }
+            Key::KeyX | Key::KeyF | Key::KeyG => self.send_crew(key),
+            _ => {}
+        }
+    }
+
+    fn send_crew(&mut self, key: Key) {
+        let Some(seat) = self.command.view.as_ref().map(|v| v.seat) else {
+            return;
+        };
+        if self.command.marks.areas().is_empty() {
+            return self.push_notice(mw_ui::i18n::tr("desk.command.no_marks"));
+        }
+        let Some(depot) = self.game.find_depot(seat) else {
+            return self.push_notice(mw_ui::i18n::tr("desk.command.no_depot"));
+        };
+        let material = self.vui.ui.with_survival(|s| s.inv.held().map(|h| h.item));
+        if key != Key::KeyX && !material.is_some_and(|m| self.game.crew_can_place(m)) {
+            return self.push_notice(mw_ui::i18n::tr("desk.command.no_material_held"));
+        }
+        let layers = self.command.layers();
+        let marks: Vec<_> = self
+            .command
+            .marks
+            .areas()
+            .iter()
+            .zip(&self.command.ground)
+            .map(|(&area, (level, _))| {
+                let job = match key {
+                    Key::KeyX => Job::Dig(layers),
+                    Key::KeyF => Job::Fill(layers),
+                    _ => Job::Level(*level),
+                };
+                (area, job)
+            })
+            .collect();
+        let cells = self.game.crew_order(depot, &marks, material);
+        if cells > 0 {
+            self.command.marks = Default::default();
+            self.command.ground.clear();
+        }
+        let count = cells.to_string();
+        self.push_notice(mw_ui::i18n::tr_args(
+            "desk.command.ordered",
+            &[("count", &count)],
+        ));
+    }
+
+    /// 每帧推进工程单位，离开指挥台后照常施工；暂停时不动。
+    pub(in crate::voxel_app) fn tick_crew(&mut self, dt: f32) {
+        if self.net.is_some() || self.vui.ui.paused() {
+            return;
+        }
+        let ms = (dt * 1000.).round() as u32;
+        let notice = self.vui.ui.with_survival(|s| self.game.crew_tick(ms, s));
+        let key = match notice {
+            Some(CrewNotice::Stalled(Stall::NoMaterial)) => "desk.command.stall_material",
+            Some(CrewNotice::Stalled(Stall::DepotFull)) => "desk.command.stall_full",
+            Some(CrewNotice::Finished) => "desk.command.finished",
+            None => return,
+        };
+        self.push_notice(mw_ui::i18n::tr(key));
+    }
+
+    /// 飞行机：机身加两侧旋翼，施工时下方亮一道光。
+    pub(in crate::voxel_app) fn drone_cubes(&self) -> Vec<Cube> {
+        let mut out = Vec::new();
+        for (p, working) in self.game.crew_drones() {
+            let cube = |dx: f32, dy: f32, size: [f32; 3], color, glow| Cube {
+                center: [p.x + dx, p.y + dy, p.z],
+                size,
+                color,
+                glow,
+            };
+            out.push(cube(0., 0., [0.6, 0.3, 0.6], 0xffb24a, 0.3));
+            out.push(cube(-0.45, 0.18, [0.4, 0.06, 0.2], 0x30343c, 0.));
+            out.push(cube(0.45, 0.18, [0.4, 0.06, 0.2], 0x30343c, 0.));
+            if working {
+                out.push(cube(0., -0.65, [0.1, 1.0, 0.1], 0x8ce0d2, 1.0));
+            }
+        }
+        out
+    }
+}

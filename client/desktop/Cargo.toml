@@ -27,6 +27,7 @@ claims = ["dep:mw-mod-claims", "dep:mw-runtime"]
 mw-scene.workspace = true
 mw-play = { path = "../play", default-features = false }
 mw-command = { path = "../../crates/mw-command" }
+mw-crew = { path = "../../crates/mw-crew" }
 mw-audio = { path = "../audio" }
 mw-audio-out = { path = "../audio-out" }
 mw-chat = { path = "../chat" }

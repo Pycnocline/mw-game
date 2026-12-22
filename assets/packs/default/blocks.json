@@ -39613,6 +39613,15 @@
       },
       "render": "cutout"
     },
+    "base:work_depot": {
+      "faces": {
+        "down": "work_depot_top",
+        "side": "work_depot_side",
+        "up": "work_depot_top"
+      },
+      "feature": "factory",
+      "model": "faces"
+    },
     "base:workbench": {
       "faces": {
         "down": "bench_board",
