@@ -1690,6 +1690,7 @@ dependencies = [
  "mw-keymap",
  "mw-lab",
  "mw-lab-occlusion",
+ "mw-lab-radiance",
  "mw-machine-ui",
  "mw-map",
  "mw-map-world",
@@ -1878,6 +1879,15 @@ version = "0.2.0"
 
 [[package]]
 name = "mw-lab-occlusion"
+version = "0.2.0"
+dependencies = [
+ "bytemuck",
+ "mw-graphics",
+ "wgpu",
+]
+
+[[package]]
+name = "mw-lab-radiance"
 version = "0.2.0"
 dependencies = [
  "bytemuck",

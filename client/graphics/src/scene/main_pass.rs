@@ -1,4 +1,5 @@
 //! 主通道。装了剔除器时拆成两个渲染通道，中间让它读第一遍的深度；否则只有一个。
+use crate::effect::SceneInputs;
 use crate::geometry::Batch;
 use crate::gpu_timer;
 use crate::pipeline::{depth_attachment, Output, PassSet, Passes};
@@ -41,7 +42,7 @@ impl Renderer {
         }
         let shafts = voxels.and_then(|v| v.shaft_source());
         let single = images.scene.as_ref().map_or(target, |i| &i.view);
-        let keep_depth = wide || shafts.is_some();
+        let keep_depth = wide || shafts.is_some() || self.effect.is_some();
         let culled = voxels.zip(self.culler.as_mut()).and_then(|(v, culler)| {
             let input = v.cull_frame(view.raster, frame.eye)?;
             let first = culler.first(&s.device, &s.queue, encoder, &input);
@@ -80,6 +81,21 @@ impl Renderer {
             }
         }
         drop(pass);
+        if let Some(effect) = &mut self.effect {
+            let inputs = SceneInputs {
+                color: single,
+                format: self.stage.output().format,
+                linear: self.stage.linear(),
+                depth: &images.depth.view,
+                samples: images.depth.texture.sample_count(),
+                size: images.render,
+                view_proj: view.raster,
+                eye: frame.eye,
+                sun: sky.sun_dir.into(),
+                daylight: sky.daylight,
+            };
+            effect.record(&s.device, &s.queue, encoder, &inputs);
+        }
         if let Some(source) = shafts {
             let at = crate::shafts::Frame {
                 depth: &images.depth.view,

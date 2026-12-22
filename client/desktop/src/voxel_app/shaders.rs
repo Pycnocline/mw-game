@@ -53,7 +53,7 @@ impl Shaders {
             eprintln!("{line}");
         }
         #[cfg(feature = "lab")]
-        crate::lab::apply(gpu);
+        crate::lab::apply(gpu, game);
         let got = gpu.voxels().map(|(v, _)| v.tier());
         Ok(Self {
             setting,

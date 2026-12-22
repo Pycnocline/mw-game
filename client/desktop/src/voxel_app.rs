@@ -125,6 +125,8 @@ impl Play {
         let (mut out, displayed, defer) = self.update_frame(&input, dt)?;
         self.forward_remote_edit();
         self.do_pick(&out);
+        #[cfg(feature = "lab")]
+        crate::lab::chunks(&out, &self.game);
         view::upload(&mut self.gpu, &mut out);
         self.on_life(&out, dt);
         self.holding = out.holding.clone();

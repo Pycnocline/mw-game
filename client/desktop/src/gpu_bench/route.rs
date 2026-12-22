@@ -67,6 +67,8 @@ fn settle(game: &mut VoxelGame, gpu: &mut Renderer) -> Result<(), String> {
         }
         let mut out = game.frame(&FrameInput::default(), 0.);
         let quiet = out.meshes.is_empty();
+        #[cfg(feature = "lab")]
+        crate::lab::chunks(&out, game);
         view::upload(gpu, &mut out);
         let s = game.stats();
         let busy = s.generating + s.meshing + s.lighting > 0;
@@ -103,6 +105,8 @@ fn draw(
     shot: Option<&Path>,
 ) -> Result<f32, String> {
     let mut out = game.frame(&FrameInput::default(), 0.);
+    #[cfg(feature = "lab")]
+    crate::lab::chunks(&out, game);
     view::upload(gpu, &mut out);
     let ctx = egui::Context::default();
     let raw = egui::RawInput {

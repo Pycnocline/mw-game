@@ -3,9 +3,14 @@
 //! `--lab-list` 列出实验，`--lab 编号` 打开，`--lab-no 编号` 关闭，`--lab-off` 本次全关，
 //! `--lab-import 世界目录` 把一个现有世界复制进实验版。
 
+mod radiance_feed;
+
+pub use radiance_feed::chunks;
+
 use mw_graphics::Renderer;
 use mw_lab::{Session, EXPERIMENTS};
 use mw_lab_occlusion::Occlusion;
+use mw_play::VoxelGame;
 use mw_ui::{menu::LabRow, Ui};
 use std::ffi::OsString;
 use std::path::Path;
@@ -111,17 +116,20 @@ fn confirm(state: &mut State) {
 }
 
 /// 按当前开关装上或撤掉渲染实验。装不上就记下原因，照默认方式画。
-pub fn apply(gpu: &mut Renderer) {
+pub fn apply(gpu: &mut Renderer, game: &VoxelGame) {
     let Some(Ok(mut s)) = STATE.get().map(Mutex::lock) else {
         return;
     };
     let id = mw_lab_occlusion::ID;
     if !s.session.active(id) {
         gpu.remove_chunk_culler();
-        return;
-    }
-    if let Err(why) = gpu.set_chunk_culler(|device| Box::new(Occlusion::new(device))) {
+    } else if let Err(why) = gpu.set_chunk_culler(|device| Box::new(Occlusion::new(device))) {
         eprintln!("遮挡剔除用不了：{why}");
+        s.session.fail(id, why);
+    }
+    let id = mw_lab_radiance::ID;
+    if let Err(why) = radiance_feed::apply(s.session.active(id), gpu, game) {
+        eprintln!("间接光用不了：{why}");
         s.session.fail(id, why);
     }
 }
@@ -144,7 +152,7 @@ pub fn rows() -> Vec<LabRow> {
 }
 
 /// 实验页点了第 `row` 项：存盘并当场生效。
-pub fn toggle(row: usize, on: bool, gpu: &mut Renderer) {
+pub fn toggle(row: usize, on: bool, gpu: &mut Renderer, game: &VoxelGame) {
     if let Some(Ok(mut s)) = STATE.get().map(Mutex::lock) {
         let Some(e) = s.session.known().get(row) else {
             return;
@@ -156,7 +164,7 @@ pub fn toggle(row: usize, on: bool, gpu: &mut Renderer) {
         s.started = Instant::now();
         s.confirmed = false;
     }
-    apply(gpu);
+    apply(gpu, game);
 }
 
 /// 每画一帧调用一次。

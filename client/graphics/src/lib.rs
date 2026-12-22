@@ -5,6 +5,7 @@ mod device;
 mod device_select;
 mod diagnostics;
 mod draw_times;
+pub mod effect;
 mod geometry;
 mod gpu_timer;
 pub mod grid;
@@ -57,6 +58,8 @@ pub struct Renderer {
     glow: bool,
     /// 装上后主通道分两遍画不透明区块。
     culler: Option<Box<dyn voxel::cull::ChunkCuller>>,
+    /// 场景画完后叠加的附加通道。
+    effect: Option<Box<dyn effect::SceneEffect>>,
     shots: capture::Shots,
     /// 离屏且不存图时画进这里，只有基准会用到。
     scratch: Option<Texture>,
@@ -108,6 +111,7 @@ impl Renderer {
             voxel: None,
             glow: false,
             culler: None,
+            effect: None,
             shots: Default::default(),
             scratch: None,
             time_of_day: 0.45,

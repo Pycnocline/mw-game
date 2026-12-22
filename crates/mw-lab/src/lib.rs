@@ -9,8 +9,15 @@ mod session;
 pub use session::{Experiment, Session};
 
 /// 已登记的实验。新实验在这里加一行，实现放在自己的包里。
-pub const EXPERIMENTS: &[Experiment] = &[Experiment {
-    id: "occlusion-culling",
-    title: "遮挡剔除",
-    summary: "显卡判断区块是否被挡住，挡住的不画。需要支持间接多绘的显卡。",
-}];
+pub const EXPERIMENTS: &[Experiment] = &[
+    Experiment {
+        id: "occlusion-culling",
+        title: "遮挡剔除",
+        summary: "显卡判断区块是否被挡住，挡住的不画。需要支持间接多绘的显卡。",
+    },
+    Experiment {
+        id: "radiance-cascades",
+        title: "间接光",
+        summary: "阳光和灯光在方块之间反弹。很吃显卡。",
+    },
+];

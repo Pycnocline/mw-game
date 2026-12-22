@@ -130,7 +130,7 @@ impl Play {
             UiAction::SettingsChanged(_) => self.apply_settings(),
             #[cfg(feature = "lab")]
             UiAction::ToggleLab(row, on) => {
-                crate::lab::toggle(row, on, &mut self.gpu);
+                crate::lab::toggle(row, on, &mut self.gpu, &self.game);
                 self.vui.ui.ui.set_lab(crate::lab::rows());
             }
             #[cfg(not(feature = "lab"))]

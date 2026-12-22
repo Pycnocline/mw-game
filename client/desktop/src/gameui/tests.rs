@@ -124,7 +124,9 @@ fn settings_round_trip_and_broken_file_falls_back_with_a_message() {
     };
     crate::storage::save_settings(&custom).unwrap();
     assert_eq!(crate::storage::load_settings(), (custom, None));
-    std::fs::write(dir.join("settings.json"), "{").unwrap();
+    // 实验版的设置放在子目录里，按实际存档目录写坏文件。
+    let broken = crate::storage::directory().unwrap().join("settings.json");
+    std::fs::write(broken, "{").unwrap();
     let (fallback, problem) = crate::storage::load_settings();
     std::fs::remove_dir_all(&dir).unwrap();
     assert_eq!(fallback, Settings::default());
