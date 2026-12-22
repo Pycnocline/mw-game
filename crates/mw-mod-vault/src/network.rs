@@ -45,6 +45,16 @@ impl Network {
     /// 世界事件入账。盘架被拆后，由宿主把盘连同其内容返给玩家。
     pub fn apply(&mut self, world: &World, events: &[WorldEvent]) {
         self.site.apply(world, events);
+        self.sync();
+    }
+
+    /// 摆放变过之后，对齐巨库容量和网络索引。
+    fn sync(&mut self) {
+        if self.synced != self.site.revision() {
+            self.synced = self.site.revision();
+            self.racks.sync_bulk(&self.site);
+            self.racks.retarget(self.site.nets());
+        }
     }
 
     /// 这个位置是不是库网终端。
@@ -102,10 +112,7 @@ impl Network {
 
     /// 终端所在网络的合并库存，改动直接落在盘架里的盘上。终端不在线返回 `None`。
     pub fn stock(&mut self, term: BlockPos) -> Option<NetStock<'_>> {
-        if self.synced != self.site.revision() {
-            self.synced = self.site.revision();
-            self.racks.retarget(self.site.nets());
-        }
+        self.sync();
         self.racks.net(self.site.net_of(term)?)
     }
 

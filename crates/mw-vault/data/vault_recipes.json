@@ -666,6 +666,54 @@
    }
   },
   {
+   "id": "vault_part_cell_5",
+   "station": "workbench",
+   "shapeless": [
+    "vault_part_cell_4",
+    "vault_part_cell_4",
+    "vault_part_cell_4",
+    "vault_twin_core",
+    "vault_silicon"
+   ],
+   "output": {
+    "item": "vault_part_cell_5",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_part_cell_6",
+   "station": "workbench",
+   "shapeless": [
+    "vault_part_cell_5",
+    "vault_part_cell_5",
+    "vault_part_cell_5",
+    "vault_twin_core",
+    "vault_silicon",
+    "vault_prism_crystal"
+   ],
+   "output": {
+    "item": "vault_part_cell_6",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_part_cell_7",
+   "station": "workbench",
+   "shapeless": [
+    "vault_part_cell_6",
+    "vault_part_cell_6",
+    "vault_part_cell_6",
+    "vault_twin_core",
+    "vault_silicon",
+    "vault_prism_crystal",
+    "vault_proc_orch"
+   ],
+   "output": {
+    "item": "vault_part_cell_7",
+    "count": 1
+   }
+  },
+  {
    "id": "vault_part_tank_2",
    "station": "workbench",
    "shapeless": [
@@ -707,6 +755,54 @@
    ],
    "output": {
     "item": "vault_part_tank_4",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_part_tank_5",
+   "station": "workbench",
+   "shapeless": [
+    "vault_part_tank_4",
+    "vault_part_tank_4",
+    "vault_part_tank_4",
+    "vault_twin_core",
+    "glass"
+   ],
+   "output": {
+    "item": "vault_part_tank_5",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_part_tank_6",
+   "station": "workbench",
+   "shapeless": [
+    "vault_part_tank_5",
+    "vault_part_tank_5",
+    "vault_part_tank_5",
+    "vault_twin_core",
+    "glass",
+    "vault_prism_crystal"
+   ],
+   "output": {
+    "item": "vault_part_tank_6",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_part_tank_7",
+   "station": "workbench",
+   "shapeless": [
+    "vault_part_tank_6",
+    "vault_part_tank_6",
+    "vault_part_tank_6",
+    "vault_twin_core",
+    "glass",
+    "vault_prism_crystal",
+    "vault_proc_orch"
+   ],
+   "output": {
+    "item": "vault_part_tank_7",
     "count": 1
    }
   },
@@ -802,6 +898,42 @@
    }
   },
   {
+   "id": "vault_disk_5",
+   "station": "workbench",
+   "shapeless": [
+    "vault_cell_shell",
+    "vault_part_cell_5"
+   ],
+   "output": {
+    "item": "vault_disk_5",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_disk_6",
+   "station": "workbench",
+   "shapeless": [
+    "vault_cell_shell",
+    "vault_part_cell_6"
+   ],
+   "output": {
+    "item": "vault_disk_6",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_disk_7",
+   "station": "workbench",
+   "shapeless": [
+    "vault_cell_shell",
+    "vault_part_cell_7"
+   ],
+   "output": {
+    "item": "vault_disk_7",
+    "count": 1
+   }
+  },
+  {
    "id": "vault_disk_fluid_1",
    "station": "workbench",
    "shapeless": [
@@ -846,6 +978,42 @@
    ],
    "output": {
     "item": "vault_disk_fluid_4",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_disk_fluid_5",
+   "station": "workbench",
+   "shapeless": [
+    "vault_cell_shell",
+    "vault_part_tank_5"
+   ],
+   "output": {
+    "item": "vault_disk_fluid_5",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_disk_fluid_6",
+   "station": "workbench",
+   "shapeless": [
+    "vault_cell_shell",
+    "vault_part_tank_6"
+   ],
+   "output": {
+    "item": "vault_disk_fluid_6",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_disk_fluid_7",
+   "station": "workbench",
+   "shapeless": [
+    "vault_cell_shell",
+    "vault_part_tank_7"
+   ],
+   "output": {
+    "item": "vault_disk_fluid_7",
     "count": 1
    }
   },
@@ -2268,6 +2436,52 @@
    ],
    "output": {
     "item": "vault_proc_core_t4",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_bulk_cell",
+   "station": "workbench",
+   "shape": [
+    "IGI",
+    "GPG",
+    "IGI"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "G": "vault_glass",
+    "P": "vault_part_cell_5"
+   },
+   "output": {
+    "item": "vault_bulk_cell",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_bulk_core",
+   "station": "workbench",
+   "shapeless": [
+    "vault_rack",
+    "vault_part_cell_6",
+    "vault_twin_core",
+    "vault_proc_orch"
+   ],
+   "output": {
+    "item": "vault_bulk_core",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_bulk_core_fluid",
+   "station": "workbench",
+   "shapeless": [
+    "vault_rack",
+    "vault_part_tank_6",
+    "vault_twin_core",
+    "vault_proc_orch"
+   ],
+   "output": {
+    "item": "vault_bulk_core_fluid",
     "count": 1
    }
   }

@@ -3,31 +3,12 @@
 //! 对照端走独立的单文件读取路径，不调用多包组装或分段插入。
 
 mod later_base;
+mod legacy_support;
 use later_base::is_later_base;
-use mw_content::default_items;
-use mw_items::{ItemId, ItemRegistry, Kind, Recipe, RecipeRegistry};
 
-fn recipe_signature(
-    items: &ItemRegistry,
-    r: &Recipe,
-) -> (String, String, Vec<Option<String>>, String, u32) {
-    let key = |id: ItemId| items.get(id).key.clone();
-    let kind_keys = match &r.kind {
-        Kind::Shapeless(xs) => xs.iter().map(|&id| Some(key(id))).collect(),
-        Kind::Shaped { cells, .. } => cells.iter().map(|c| c.map(key)).collect(),
-        Kind::Process { inputs, .. } => inputs
-            .iter()
-            .map(|s| Some(format!("{}:{}", key(s.item), s.count)))
-            .collect(),
-    };
-    (
-        r.id.clone(),
-        r.station.clone(),
-        kind_keys,
-        key(r.output.item),
-        r.output.count,
-    )
-}
+use legacy_support::{is_high_tier_vault, recipe_signature};
+use mw_content::default_items;
+use mw_items::{ItemId, ItemRegistry, RecipeRegistry};
 
 /// 信号电路的 13 条配方只给旧物品添新用途。
 fn is_signal(id: &str) -> bool {
@@ -64,6 +45,10 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             + 3
             // 储块（铜、铁、煤）3 项，斧和铲（木、铜、铁）6 项，木船 1 项。
             + 10
+            // 库网五至七级的存储组件与盘，物品和流体各三级。
+            + 12
+            // 单品巨库、单液巨库控制器和储量块。
+            + 3
             // 信号电路：四色信号线、拉杆、按钮、木压力板、信号灯、五种元件共 13 项。
             // 拉杆、按钮、木压力板原是物流分片的占位方块，底座先登记后分片不再追加，减 3。
             + SIGNAL
@@ -139,6 +124,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             .uses(expected_id)
             .into_iter()
             .filter(|r| r.id != "plank_from_redwood")
+            // 库网五至七级组件是旧材料的新用途。
+            .filter(|r| !is_high_tier_vault(&r.id))
             .filter(|r| {
                 // 机器壳的暂定配方只是新增用途，旧物品的旧用途一项不少。
                 let is_new_use = r.id.starts_with("shardm_")
@@ -201,6 +188,10 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             + 8
             // 充电垫 4 条：一档充一级电池，三档充一至三级（空电池变满电池）
             + 4
+            // 库网五至七级组件与盘各一条配方。
+            + 12
+            // 巨库的三个方块。
+            + 3
             // 手持工具的暂定配方：线缆钳 1 条
             + 1
             // 储块 6 条（铜、铁、煤各压拆一条），斧和铲 6 条。
@@ -239,6 +230,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
                 && !r.id.ends_with("_from_block")
                 && !matches!(r.id.as_str(), "bucket" | "boat" | "copper_block" | "iron_block" | "coal_block")
                 && !is_later_base(&r.id)
+                && !is_high_tier_vault(&r.id)
                 && !is_signal(&r.id)
         })
         .map(|r| recipe_signature(&items, r))

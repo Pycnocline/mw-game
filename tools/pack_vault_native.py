@@ -10,7 +10,7 @@ from pack_surface import casing, status, window
 from pack_terrain_hd import Grid
 from pack_vault import seed_of
 from pack_vault_ae import ae_fronts
-from vault_blocks_data import DEVICES, FAMILIES, GLASS, ORES, PLAIN, TIERS
+from vault_blocks_data import HIGH_DEVICES, DEVICES, FAMILIES, GLASS, ORES, PLAIN, TIERS
 
 PEARL = RAMPS["pearl"]
 
@@ -84,13 +84,13 @@ def ore(size, key):
 
 def vault_tiles_native(size):
     tiles = {}
-    accents = {d[3] for d in DEVICES} | {t[3] for t in TIERS}
+    accents = {d[3] for d in DEVICES + HIGH_DEVICES} | {t[3] for t in TIERS}
     for name in sorted(accents):
         tiles[f"vault_side_{name}"] = casing(size, "side", RAMPS[name]).image()
         tiles[f"vault_top_{name}"] = casing(size, "top").image()
-    for key, _, _, accent, _ in DEVICES:
+    for key, _, _, accent, _ in DEVICES + HIGH_DEVICES:
         tiles[f"vault_{key}_front"] = front(size, key, RAMPS[accent])
-    strips = {key: RAMPS[accent][3] for key, _, _, accent, _ in DEVICES}
+    strips = {key: RAMPS[accent][3] for key, _, _, accent, _ in DEVICES + HIGH_DEVICES}
     tiles.update(ae_fronts(size, strips))  # terminals and drive bays: charcoal shell, lit cyan parts
     for key, _, _, accent, _ in TIERS:
         tiles[f"vault_{key}_side"] = tier_side(size, key, RAMPS[accent])

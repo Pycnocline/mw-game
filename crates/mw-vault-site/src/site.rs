@@ -180,7 +180,7 @@ impl Site {
                     out.cores.insert(cell(pos));
                 }
                 // 处理核不导电也不占通道。
-                Role::Processor(_) => {}
+                Role::Processor(_) | Role::BulkCell => {}
                 Role::Device(kind) => {
                     if let Some(&id) = self.ids.get(&pos) {
                         out.devices.insert(id, (kind, cell(pos)));
@@ -220,7 +220,7 @@ impl Site {
     /// `pos` 归属网络的序号。夹在几张网之间的设备归先发现的那张。
     pub(crate) fn label_at(&self, pos: BlockPos) -> Option<usize> {
         match self.placed.get(&pos)? {
-            Role::Device(_) | Role::Processor(_) => self
+            Role::Device(_) | Role::Processor(_) | Role::BulkCell => self
                 .layout()
                 .around(cell(pos))
                 .filter_map(|n| self.labels().get(&n).copied())

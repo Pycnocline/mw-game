@@ -10,19 +10,37 @@ fn disk(tier: u8) -> Store {
 #[test]
 fn tier_limits_follow_the_design_table() {
     use mw_vault::media::disk_limits;
-    let kinds: Vec<_> = (1..=4)
+    let kinds: Vec<_> = (1..=7)
         .map(|t| disk_limits(ITEM, t).unwrap().kinds)
         .collect();
-    let totals: Vec<_> = (1..=4)
+    let totals: Vec<_> = (1..=7)
         .map(|t| disk_limits(ITEM, t).unwrap().total)
         .collect();
-    assert_eq!(kinds, [12, 24, 48, 96]);
-    assert_eq!(totals, [6_000, 48_000, 384_000, 3_072_000]);
-    let fluid: Vec<_> = (1..=4)
+    assert_eq!(kinds, [12, 24, 48, 96, 192, 384, 768]);
+    let expected = [
+        6_000,
+        48_000,
+        384_000,
+        3_072_000,
+        24_576_000,
+        196_608_000,
+        1_572_864_000,
+    ];
+    assert_eq!(totals, expected);
+    let fluid: Vec<_> = (1..=7)
         .map(|t| disk_limits(Medium::Fluid, t).unwrap().total)
         .collect();
-    assert_eq!(fluid, [64_000, 512_000, 4_096_000, 32_768_000]);
-    assert!(disk_limits(ITEM, 0).is_none() && disk_limits(ITEM, 5).is_none());
+    let expected = [
+        64_000,
+        512_000,
+        4_096_000,
+        32_768_000,
+        262_144_000,
+        2_097_152_000,
+        16_777_216_000,
+    ];
+    assert_eq!(fluid, expected);
+    assert!(disk_limits(ITEM, 0).is_none() && disk_limits(ITEM, 8).is_none());
 }
 
 #[test]

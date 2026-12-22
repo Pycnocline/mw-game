@@ -3,6 +3,7 @@
 //! 不含窗口、输入和存档文件格式；盘架状态编成字节，由调用方存取，见 [`Racks::save`]。
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
+mod bulk;
 mod codec;
 mod cuts;
 mod nets;

@@ -107,6 +107,10 @@ impl Racks {
 
     /// 取走一个盘架上的全部盘，盘架拆除时用。
     pub fn take_all(&mut self, rack: BlockPos) -> Vec<Disk> {
+        // 巨库的内容不是盘，带不走，留在原位。
+        if self.is_bulk(rack) {
+            return Vec::new();
+        }
         let slots = self.racks.remove(&rack).unwrap_or_default();
         for (slot, disk) in slots.iter().enumerate() {
             if let Some(d) = disk {

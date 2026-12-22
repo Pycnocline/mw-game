@@ -1,6 +1,7 @@
 //! 盘与盘架在单机里的每帧处理：退还盘与卡、右键插盘、区域封存盘和库网工具。
 
 use crate::vault::VaultNet;
+use mw_vault::media::Medium;
 pub use mw_vault_host::{disk_stack, stack_disk, PortUse, RackUse, DISK_ENTRY};
 use mw_world::{BlockAccess, BlockPos};
 
@@ -43,6 +44,9 @@ fn rack_use(
     s: &mut crate::survival::Survival<'_>,
     pos: BlockPos,
 ) -> Option<String> {
+    if vault.bulk_view(pos).is_some() {
+        return Some(bulk_use(vault, s, pos));
+    }
     // 空手右键开驱动器窗口，取盘在窗口里做，这里不再直接弹出最后一张。
     let held = s.inv.held()?;
     match vault.use_rack(pos, Some(held), s.items) {
@@ -60,6 +64,55 @@ fn rack_use(
             Some(crate::i18n::tr("play.vault.disk_ejected"))
         }
     }
+}
+
+/// 右键巨库控制器：手持物品时指定物品巨库收哪一种，并说明现状。
+fn bulk_use(vault: &mut VaultNet, s: &crate::survival::Survival<'_>, pos: BlockPos) -> String {
+    let held = s.inv.held().filter(|h| h.data.is_none());
+    let refused = held.is_some_and(|h| {
+        let item = vault
+            .bulk_view(pos)
+            .is_some_and(|v| v.medium == Medium::Item);
+        item && !vault.bulk_lock(pos, Some(h.item.0))
+    });
+    let Some(view) = vault.bulk_view(pos) else {
+        return String::new();
+    };
+    if refused {
+        return crate::i18n::tr("play.vault.bulk_busy");
+    }
+    let layers = view.layers.to_string();
+    let used = grouped(view.used);
+    let cap = grouped(view.capacity);
+    let name = view
+        .locked
+        .filter(|_| view.medium == Medium::Item)
+        .map(|k| crate::i18n::item_def_name(s.items.get(mw_items::ItemId(k))));
+    let args = [
+        ("layers", layers.as_str()),
+        ("used", used.as_str()),
+        ("cap", cap.as_str()),
+        ("name", name.as_deref().unwrap_or("")),
+    ];
+    let key = match (view.medium, name.is_some()) {
+        (Medium::Fluid, _) => "play.vault.bulk_fluid",
+        (Medium::Item, true) => "play.vault.bulk_item",
+        (Medium::Item, false) => "play.vault.bulk_unset",
+    };
+    crate::i18n::tr_args(key, &args)
+}
+
+/// 带千位分隔的数字。
+fn grouped(n: u64) -> String {
+    let s = n.to_string();
+    let mut out = String::new();
+    for (i, c) in s.chars().enumerate() {
+        if i > 0 && (s.len() - i) % 3 == 0 {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    out
 }
 
 /// 玩家右键导入口或导出口：手持物品指定导出种类，不消耗手上的物品。

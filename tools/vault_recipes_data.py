@@ -70,16 +70,18 @@ def materials():
 
 
 def cells():
-    procs = ("@proc_path", "@proc_count", "@proc_orch")
+    procs = ("@proc_path", "@proc_count", "@proc_orch", "@twin_core", "@twin_core", "@twin_core")
     shaped("part_cell_1", ["RSR", "SPS", "RSR"], {"R": "@resonite_dust", "S": "@silicon", "P": "@proc_path"})
     shaped("part_tank_1", ["RGR", "GPG", "RGR"], {"R": "@resonite_dust", "G": "glass", "P": "@proc_path"})
     for kind, extra in (("cell", "@silicon"), ("tank", "glass")):
-        for n in range(2, 5):
-            free(f"part_{kind}_{n}", [f"@part_{kind}_{n - 1}"] * 3 + [procs[n - 2], extra])
+        for n in range(2, 8):
+            # 六、七级另需棱晶和编排处理器，不只是把前一级堆上去。
+            more = {6: ["@prism_crystal"], 7: ["@prism_crystal", "@proc_orch"]}.get(n, [])
+            free(f"part_{kind}_{n}", [f"@part_{kind}_{n - 1}"] * 3 + [procs[n - 2], extra] + more)
     free("part_region_1", ["@part_cell_2", "@prism_crystal", "@proc_count"])
     free("part_region_2", ["@part_region_1"] * 3 + ["@proc_orch", "@silicon"])
     free("part_region_3", ["@part_region_2"] * 3 + ["@proc_orch", "@twin_core"])
-    for kind, count in (("", 4), ("_fluid", 4), ("_region", 3)):
+    for kind, count in (("", 7), ("_fluid", 7), ("_region", 3)):
         stem = {"": "cell", "_fluid": "tank", "_region": "region"}[kind]
         for n in range(1, count + 1):
             free(f"disk{kind}_{n}", ["@cell_shell", f"@part_{stem}_{n}"])

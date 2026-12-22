@@ -84,3 +84,10 @@ def block_keys():
     for stem, _, _ in FAMILIES:
         keys += [stem] + [f"{stem}_{s}" for s, _ in SHAPED]
     return ["vault_" + k for k in keys + [p[0] for p in PLAIN] + [g[0] for g in GLASS]]
+
+# 后加的设备单列，接在整张库网表的表尾，旧编号顺序不变。
+HIGH_DEVICES = [
+    ("bulk_core", "单品巨库控制器", "faced", V, True),
+    ("bulk_core_fluid", "单液巨库控制器", "faced", W, True),
+    ("bulk_cell", "巨库储量块", "cube", Q, False),
+]

@@ -14,6 +14,8 @@ pub enum Role {
     Core,
     /// 处理核和它的路数。不导电，贴着控制核时增加同时能做的订单数。
     Processor(u8),
+    /// 巨库的储量块。不导电，叠在巨库控制器上方算容量。
+    BulkCell,
     /// 占 1 条通道的设备。
     Device(DeviceKind),
 }
@@ -24,7 +26,7 @@ impl Role {
         match self {
             Role::Core => Some(Supply::CORE),
             Role::Processor(lanes) => Some(Supply::lanes(u32::from(lanes))),
-            Role::Line(..) | Role::Device(_) => None,
+            Role::Line(..) | Role::Device(_) | Role::BulkCell => None,
         }
     }
 }
@@ -47,6 +49,9 @@ pub fn role_of(name: &str) -> Option<Role> {
         "vault_proc_core_t3" => Role::Processor(4),
         "vault_proc_core_t4" => Role::Processor(8),
         "vault_rack" => Role::Device(DeviceKind::Rack),
+        "vault_bulk_core" => Role::Device(DeviceKind::BulkItem),
+        "vault_bulk_core_fluid" => Role::Device(DeviceKind::BulkFluid),
+        "vault_bulk_cell" => Role::BulkCell,
         "vault_port_ext" | "vault_port_ext_fluid" | "vault_port_in" | "vault_port_out" => {
             Role::Device(DeviceKind::ExtPort)
         }

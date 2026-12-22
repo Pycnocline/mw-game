@@ -55,6 +55,8 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 3
             // 斧和铲。
             + 6
+            // 库网五至七级组件与盘、巨库方块。
+            + 15
             // 农耕包的堆肥和四种树苗。
             + 5 * usize::from(farm)
             // 底座建筑方块 35 个，其中 17 个原先由分片登记（见 mw-content 的 shard_items 测试）。
@@ -95,6 +97,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
     assert_eq!(
         a.recipes().all().len(),
         264 + 30
+            + 15 // 库网五至七级组件与盘、巨库方块的配方。
             + 3 // 木船、鱼竿与烤鱼。
             + 251
             // 原料来源的暂定配方 11 条，见 source_recipes。

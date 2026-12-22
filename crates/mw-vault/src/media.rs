@@ -18,10 +18,13 @@ pub struct Limits {
     pub total: u64,
 }
 
-/// 物品盘 1 至 4 级：12、24、48、96 种，6,000 件起每级乘 8。
-/// 液盘 1 至 4 级：4、8、16、32 种，64,000 毫升起每级乘 8。其他级返回 `None`。
+/// 盘的最高级别。
+pub const MAX_DISK_TIER: u8 = 7;
+
+/// 物品盘 1 至 7 级：12 种起每级翻倍，6,000 件起每级乘 8（七级约 15.7 亿件）。
+/// 液盘 1 至 7 级：4 种起每级翻倍，64,000 毫升起每级乘 8（七级约 1,678 万升）。其他级返回 `None`。
 pub fn disk_limits(medium: Medium, tier: u8) -> Option<Limits> {
-    if !(1..=4).contains(&tier) {
+    if !(1..=MAX_DISK_TIER).contains(&tier) {
         return None;
     }
     let n = u32::from(tier) - 1;

@@ -2,7 +2,7 @@
 
 use crate::game::VoxelGame;
 use crate::{VaultFilter, VaultLine};
-use mw_world::BlockRegistry;
+use mw_world::{BlockAccess, BlockRegistry};
 
 /// 服务端发来的一行库存：登记键、是否流体、数量、能否下单做。
 pub type OnlineLine<'a> = (&'a str, bool, u64, bool);
@@ -59,8 +59,31 @@ impl VoxelGame {
             "base:vault_term_card",
             "base:vault_term_feed",
             "base:vault_rack",
+            "base:vault_bulk_core",
         ]
         .iter()
         .any(|name| self.registry().lookup(name) == Some(id))
+    }
+
+    /// 右键的是单品巨库控制器时，给出指定物品的命令和给玩家的提示。
+    ///
+    /// 控制器没有窗口：空手或手持带附加数据的物品时命令为空，只提示做法。
+    pub fn online_bulk_lock(
+        &self,
+        pos: mw_world::BlockPos,
+        held: Option<mw_items::ItemStack>,
+    ) -> Option<(Option<String>, String)> {
+        let core = self.registry().lookup("base:vault_bulk_core")?;
+        if self.dim.streamer.world().block(pos) != Some(core) {
+            return None;
+        }
+        let held = held.filter(|h| h.data.is_none());
+        let Some(stack) = held else {
+            return Some((None, crate::i18n::tr("play.vault.bulk_online_hint")));
+        };
+        let def = self.items().get(stack.item);
+        let name = crate::i18n::item_def_name(def);
+        let notice = crate::i18n::tr_args("play.vault.bulk_online_asked", &[("name", &name)]);
+        Some((Some(def.key.clone()), notice))
     }
 }

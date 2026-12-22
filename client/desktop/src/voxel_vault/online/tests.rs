@@ -23,7 +23,7 @@ fn online_terminal_opens_on_reply_and_takes_by_command() {
     let mut vui = VoxelUi::new(&g).unwrap();
     vui.set_online(true);
     let pos = BlockPos::new(1, 2, 3);
-    vui.open_requested_terminal(&mut g, Some(pos));
+    vui.open_requested_terminal(&mut g, Some(pos), &mut Vec::new());
     assert_eq!(vui.take_vault_request(), Some(pos));
     assert_eq!(vui.online_vault_pos(), None, "内容没到，页面不开");
     let view = TerminalView {
@@ -65,7 +65,7 @@ fn online_order_plans_then_starts_by_command() {
     let mut vui = VoxelUi::new(&g).unwrap();
     vui.set_online(true);
     let pos = BlockPos::new(1, 2, 3);
-    vui.open_requested_terminal(&mut g, Some(pos));
+    vui.open_requested_terminal(&mut g, Some(pos), &mut Vec::new());
     vui.adopt_remote_vault(&g, pos, Some(TerminalView::default()), true);
     let item = g.items().id("plank").unwrap().0;
     assert!(vui.online_vault_action(&g, &UiAction::OrderOpen { item }));

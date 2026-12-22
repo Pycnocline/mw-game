@@ -37197,6 +37197,36 @@
       },
       "model": "faces"
     },
+    "base:vault_bulk_cell": {
+      "emission": 0.35,
+      "faces": {
+        "down": "vault_top_quartz",
+        "front": "vault_bulk_cell_front",
+        "side": "vault_side_quartz",
+        "up": "vault_top_quartz"
+      },
+      "model": "faces"
+    },
+    "base:vault_bulk_core": {
+      "emission": 0.35,
+      "faces": {
+        "down": "vault_top_violet",
+        "front": "vault_bulk_core_front",
+        "side": "vault_side_violet",
+        "up": "vault_top_violet"
+      },
+      "model": "faces"
+    },
+    "base:vault_bulk_core_fluid": {
+      "emission": 0.35,
+      "faces": {
+        "down": "vault_top_water",
+        "front": "vault_bulk_core_fluid_front",
+        "side": "vault_side_water",
+        "up": "vault_top_water"
+      },
+      "model": "faces"
+    },
     "base:vault_ceiling": {
       "faces": {
         "all": "vault_ceiling"

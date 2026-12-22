@@ -37,10 +37,24 @@ fn filter(q: &VaultQuery) -> VaultFilter {
 
 impl VoxelUi {
     /// 本帧右键了终端就打开它的页面。
-    pub(crate) fn open_requested_terminal(&mut self, game: &mut VoxelGame, at: Option<BlockPos>) {
+    pub(crate) fn open_requested_terminal(
+        &mut self,
+        game: &mut VoxelGame,
+        at: Option<BlockPos>,
+        notices: &mut Vec<String>,
+    ) {
         if let Some(pos) = at {
             if self.is_online() {
-                self.online_terminal.ask(pos);
+                let held = self.ui.with_survival(|s| s.inv.held());
+                match game.online_bulk_lock(pos, held) {
+                    Some((item, notice)) => {
+                        if item.is_some() {
+                            self.online_terminal.bulk_lock(pos, item);
+                        }
+                        notices.push(notice);
+                    }
+                    None => self.online_terminal.ask(pos),
+                }
             } else {
                 self.open_terminal(game, pos);
             }

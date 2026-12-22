@@ -41,3 +41,8 @@ def devices():
                                       ("part_cell_3", "proc_count"), ("part_cell_4", "proc_orch")], 1):
         free(f"proc_buffer_t{n}", ["@proc_shell", "@" + part])
         free(f"proc_core_t{n}", ["@proc_shell", "@" + chip] + (["@proc_core_t%d" % (n - 1)] if n > 1 else []))
+
+    # Bulk storage: one controller and up to 500 storage blocks on top of it.
+    shaped("bulk_cell", ["IGI", "GPG", "IGI"], {"I": "iron_ingot", "G": "@glass", "P": "@part_cell_5"})
+    free("bulk_core", ["@rack", "@part_cell_6", "@twin_core", "@proc_orch"])
+    free("bulk_core_fluid", ["@rack", "@part_tank_6", "@twin_core", "@proc_orch"])

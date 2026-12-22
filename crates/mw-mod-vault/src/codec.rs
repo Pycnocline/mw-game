@@ -23,6 +23,9 @@ fn role_to_code(role: Role) -> u32 {
         Role::Device(DeviceKind::ExtPort) => 5,
         Role::Device(DeviceKind::Feed) => 6,
         Role::Device(DeviceKind::Gate) => 7,
+        Role::Device(DeviceKind::BulkItem) => 48,
+        Role::Device(DeviceKind::BulkFluid) => 49,
+        Role::BulkCell => 50,
         // 处理核从 32 起，编号带路数。
         Role::Processor(lanes) => 32 + u32::from(lanes),
     }
@@ -38,6 +41,9 @@ fn code_to_role(code: u32) -> Result<Role, String> {
         5 => Ok(Role::Device(DeviceKind::ExtPort)),
         6 => Ok(Role::Device(DeviceKind::Feed)),
         7 => Ok(Role::Device(DeviceKind::Gate)),
+        48 => Ok(Role::Device(DeviceKind::BulkItem)),
+        49 => Ok(Role::Device(DeviceKind::BulkFluid)),
+        50 => Ok(Role::BulkCell),
         c if c >= 8 && (c - 8) / 2 < LINE_COLORS.len() as u32 => {
             let kind = if c % 2 == 0 {
                 LineKind::Light
@@ -206,7 +212,10 @@ pub(crate) fn restore_state(
     if racks
         .positions()
         .into_iter()
-        .any(|p| !matches!(site.role_at(p), Some(Role::Device(DeviceKind::Rack))))
+        // 控制器被毁掉的巨库仍留着内容，原位重放即接回。
+        .any(|p| {
+            !matches!(site.role_at(p), Some(Role::Device(DeviceKind::Rack))) && !racks.is_bulk(p)
+        })
     {
         return Err("缺少对应盘架".into());
     }

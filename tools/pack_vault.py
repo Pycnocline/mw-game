@@ -5,7 +5,7 @@ which network a block belongs to (violet storage, cyan processing, green items,
 blue fluids, amber power) and a small symmetric glyph on the display, derived
 from the block name, tells blocks of one family apart."""
 from pack_palette import RAMPS, TILE, h, new_tile, noise_tile
-from vault_blocks_data import (DEVICES, DYED_LINES, FAMILIES, GLASS, LINES, ORES, PLAIN, SHAPED, TIERS)
+from vault_blocks_data import HIGH_DEVICES, DEVICES, DYED_LINES, FAMILIES, GLASS, LINES, ORES, PLAIN, SHAPED, TIERS
 
 PEARL, HULL = RAMPS["pearl"], RAMPS["hull"]
 
@@ -123,11 +123,11 @@ def plain_tile(accent_name, seed, kind="cube"):
 def vault_tiles():
     """Every block texture of the vault blocks, by pack texture name."""
     tiles = {}
-    accents = {d[3] for d in DEVICES} | {t[3] for t in TIERS}
+    accents = {d[3] for d in DEVICES + HIGH_DEVICES} | {t[3] for t in TIERS}
     for i, name in enumerate(sorted(accents)):
         tiles[f"vault_side_{name}"] = shell(500 + i, "side", accent_ramp(name))
         tiles[f"vault_top_{name}"] = shell(520 + i, "top")
-    for key, _, look, accent, _ in DEVICES:
+    for key, _, look, accent, _ in DEVICES + HIGH_DEVICES:
         tiles[f"vault_{key}_front"] = faced(key, accent)
     for key, _, look, accent, _ in TIERS:
         side = shell(seed_of(key), "side", accent_ramp(accent))
@@ -156,7 +156,7 @@ def vault_tiles():
 def vault_blocks():
     """blocks.json entries, keyed without the base: prefix."""
     b = {}
-    for key, _, _, accent, _ in DEVICES:
+    for key, _, _, accent, _ in DEVICES + HIGH_DEVICES:
         b["vault_" + key] = {"model": "faces", "faces": {
             "front": f"vault_{key}_front", "side": f"vault_side_{accent}",
             "up": f"vault_top_{accent}", "down": f"vault_top_{accent}"}}

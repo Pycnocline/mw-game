@@ -32,6 +32,11 @@ impl OnlineTerminal {
     pub(super) fn ask(&mut self, pos: BlockPos) {
         self.request = Some(pos);
     }
+
+    pub(super) fn bulk_lock(&mut self, pos: BlockPos, item: Option<String>) {
+        let op = VaultOp::Gear(mw_net::GearOp::BulkLock { item });
+        self.ops.push(([pos.x, pos.y, pos.z], op));
+    }
 }
 
 fn all() -> VaultFilter {

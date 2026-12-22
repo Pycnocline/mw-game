@@ -7543,6 +7543,18 @@
       "texture": "item/vault_breach_charge"
     },
     {
+      "key": "base:vault_bulk_cell",
+      "texture": "item/vault_bulk_cell"
+    },
+    {
+      "key": "base:vault_bulk_core",
+      "texture": "item/vault_bulk_core"
+    },
+    {
+      "key": "base:vault_bulk_core_fluid",
+      "texture": "item/vault_bulk_core_fluid"
+    },
+    {
       "key": "base:vault_card_adv",
       "texture": "item/vault_card_adv"
     },
@@ -7679,6 +7691,18 @@
       "texture": "item/vault_disk_4"
     },
     {
+      "key": "base:vault_disk_5",
+      "texture": "item/vault_disk_5"
+    },
+    {
+      "key": "base:vault_disk_6",
+      "texture": "item/vault_disk_6"
+    },
+    {
+      "key": "base:vault_disk_7",
+      "texture": "item/vault_disk_7"
+    },
+    {
       "key": "base:vault_disk_creative",
       "texture": "item/vault_disk_creative"
     },
@@ -7697,6 +7721,18 @@
     {
       "key": "base:vault_disk_fluid_4",
       "texture": "item/vault_disk_fluid_4"
+    },
+    {
+      "key": "base:vault_disk_fluid_5",
+      "texture": "item/vault_disk_fluid_5"
+    },
+    {
+      "key": "base:vault_disk_fluid_6",
+      "texture": "item/vault_disk_fluid_6"
+    },
+    {
+      "key": "base:vault_disk_fluid_7",
+      "texture": "item/vault_disk_fluid_7"
     },
     {
       "key": "base:vault_disk_region_1",
@@ -7787,6 +7823,18 @@
       "texture": "item/vault_part_cell_4"
     },
     {
+      "key": "base:vault_part_cell_5",
+      "texture": "item/vault_part_cell_5"
+    },
+    {
+      "key": "base:vault_part_cell_6",
+      "texture": "item/vault_part_cell_6"
+    },
+    {
+      "key": "base:vault_part_cell_7",
+      "texture": "item/vault_part_cell_7"
+    },
+    {
       "key": "base:vault_part_region_1",
       "texture": "item/vault_part_region_1"
     },
@@ -7813,6 +7861,18 @@
     {
       "key": "base:vault_part_tank_4",
       "texture": "item/vault_part_tank_4"
+    },
+    {
+      "key": "base:vault_part_tank_5",
+      "texture": "item/vault_part_tank_5"
+    },
+    {
+      "key": "base:vault_part_tank_6",
+      "texture": "item/vault_part_tank_6"
+    },
+    {
+      "key": "base:vault_part_tank_7",
+      "texture": "item/vault_part_tank_7"
     },
     {
       "key": "base:vault_pass_card",

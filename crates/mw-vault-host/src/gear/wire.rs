@@ -130,6 +130,10 @@ impl GearOp {
                 w.u32(slot.map_or(u32::MAX, u32::from));
                 put_carried(w, part);
             }
+            Self::BulkLock { item } => {
+                w.u32(6);
+                put_str(w, item.as_deref().unwrap_or(""));
+            }
         }
     }
 
@@ -184,6 +188,9 @@ impl GearOp {
                     part: get_carried(r)?,
                 }
             }
+            6 => Self::BulkLock {
+                item: Some(get_str(r)?).filter(|s| !s.is_empty()),
+            },
             _ => return Err("未知盘卡操作".into()),
         })
     }

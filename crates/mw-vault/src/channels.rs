@@ -89,6 +89,10 @@ pub enum DeviceKind {
     ExtPort,
     Feed,
     Gate,
+    /// 单品巨库的控制器。
+    BulkItem,
+    /// 单液巨库的控制器。
+    BulkFluid,
 }
 
 /// 线缆、控制核和占通道设备的摆放。线缆与控制核导电，设备是挂在导电格旁的叶子。

@@ -6,7 +6,7 @@ use crate::VaultNet;
 use mw_items::{ItemId, ItemRegistry, ItemStack};
 use mw_mod_vault::disk_for;
 use mw_save::{Reader, StateStore, Writer};
-use mw_vault::media::{disk_limits, Medium, Store};
+use mw_vault::media::{disk_limits, Medium, Store, MAX_DISK_TIER};
 use mw_vault::Key;
 use mw_vault_site::{decode_disk, encode_disk};
 use mw_world::BlockPos;
@@ -28,7 +28,7 @@ fn name_of(items: &ItemRegistry) -> impl Fn(Key) -> Option<String> + '_ {
 
 /// 盘对应的物品标识，按介质和上限推出级别。
 fn item_key(disk: &Store) -> Option<String> {
-    let tier = (1..=4).find(|&t| disk_limits(disk.medium, t) == Some(disk.limits))?;
+    let tier = (1..=MAX_DISK_TIER).find(|&t| disk_limits(disk.medium, t) == Some(disk.limits))?;
     Some(match disk.medium {
         Medium::Item => format!("vault_disk_{tier}"),
         Medium::Fluid => format!("vault_disk_fluid_{tier}"),

@@ -48,7 +48,7 @@ impl Module for VaultModule {
         reg.kind("item");
         reg.ids(
             "item",
-            (1..=4).flat_map(|i| {
+            (1..=mw_vault::media::MAX_DISK_TIER).flat_map(|i| {
                 [
                     format!("base:vault_disk_{i}"),
                     format!("base:vault_disk_fluid_{i}"),

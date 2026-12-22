@@ -72,4 +72,13 @@ for n, edge in enumerate((4, 10, 24), 1):
     ITEMS.append((f"part_region_{n}", f"{edge}³ 封存组件", "material", "part", F, 64))
     ITEMS.append((f"disk_region_{n}", f"{edge}³ 封存盘", "tool", "disk", F, 1))
 
-KEYS = ["vault_" + i[0] for i in ITEMS]
+# 五至七级单列，生成器接在方块行之后（整张库网表的表尾），旧编号顺序不变；
+# 换强调色，图标才分得出来。
+HIGH_ITEMS = []
+for n, accent in ((5, A), (6, R), (7, G)):
+    HIGH_ITEMS.append((f"part_cell_{n}", f"{n} 级存储组件", "material", "part", accent, 64))
+    HIGH_ITEMS.append((f"disk_{n}", f"{n} 级存储盘", "tool", "disk", accent, 1))
+    HIGH_ITEMS.append((f"part_tank_{n}", f"{n} 级流体组件", "material", "part", accent, 64))
+    HIGH_ITEMS.append((f"disk_fluid_{n}", f"{n} 级流体盘", "tool", "disk", accent, 1))
+
+KEYS = ["vault_" + i[0] for i in ITEMS + HIGH_ITEMS]

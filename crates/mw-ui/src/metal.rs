@@ -96,7 +96,8 @@ pub fn short_count(n: u64) -> String {
         0..=999 => return n.to_string(),
         1_000..=999_999 => (1_000.0, "K"),
         1_000_000..=999_999_999 => (1_000_000.0, "M"),
-        _ => (1_000_000_000.0, "G"),
+        1_000_000_000..=999_999_999_999 => (1_000_000_000.0, "G"),
+        _ => (1_000_000_000_000.0, "T"),
     };
     let v = n as f64 / div;
     if v >= 100.0 {
@@ -131,6 +132,8 @@ mod tests {
         assert_eq!(short_count(1_500), "1.5K");
         assert_eq!(short_count(44_000), "44K");
         assert_eq!(short_count(250_000), "250K");
+        assert_eq!(short_count(500_000_000_000), "500G");
+        assert_eq!(short_count(2_500_000_000_000), "2.5T");
         assert_eq!(short_count(3_400_000), "3.4M");
         assert_eq!(grouped(1_005), "1,005");
         assert_eq!(grouped(16_000), "16,000");
