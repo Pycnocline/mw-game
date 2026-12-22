@@ -1,6 +1,6 @@
 //! 容器作为管网端点：箱子、抽屉柜与联柜器。联柜器没有自己的存储，端点是范围内抽屉柜的合集。
 
-use super::containers::{ChestAccess, Containers};
+use super::containers::{ChestAccess, Containers, Roster};
 use mw_logistics::client::Shared;
 use mw_logistics::logistics_drawers::HUB_MAX_CABINETS;
 use mw_logistics::logistics_drawers_later::relay_reach;
@@ -19,12 +19,36 @@ fn try_write(chest: &Shared<Chest>) -> Option<RwLockWriteGuard<'_, Chest>> {
 }
 
 /// 联柜器端点：只把货放进已经装着同种物品的抽屉柜，按坐标顺序；不出货。
-struct HubStore(Vec<Shared<Chest>>);
+struct HubStore {
+    roster: Roster,
+    hub: BlockPos,
+    reach: i32,
+}
+
+impl HubStore {
+    /// 范围内的抽屉柜（三轴最大距离），按坐标顺序取前 [`HUB_MAX_CABINETS`] 个。
+    fn members(&self) -> Vec<Shared<Chest>> {
+        let near = |p: &BlockPos| {
+            (p.x - self.hub.x)
+                .abs()
+                .max((p.y - self.hub.y).abs())
+                .max((p.z - self.hub.z).abs())
+                <= self.reach
+        };
+        let roster = self.roster.read().unwrap_or_else(|e| e.into_inner());
+        roster
+            .iter()
+            .filter(|(p, _)| near(p))
+            .take(HUB_MAX_CABINETS)
+            .map(|(_, c)| c.clone())
+            .collect()
+    }
+}
 
 impl ItemStore for HubStore {
     fn give(&mut self, stack: Stack) -> u32 {
         let mut left = stack.count;
-        for m in &self.0 {
+        for m in &self.members() {
             if left == 0 {
                 break;
             }
@@ -69,32 +93,16 @@ impl Containers {
         self.drawers.iter().any(|d| Some(d.0) == block)
     }
 
-    /// 联柜器的端点：三轴最大距离不超过 [`HUB_RANGE`] 格、最多 [`HUB_MAX_CABINETS`] 个、
-    /// 已建立存储的抽屉柜（按坐标顺序）。
+    /// 联柜器的端点。成员在每次放货时按名册现取，端点建好以后放的柜子也算数。
     fn hub_endpoint(&self, world: &World, hub: BlockPos) -> Shared<dyn ItemStore> {
         let reach = relay_reach([hub.x, hub.y, hub.z], |c| {
             self.relay.is_some() && world.block(BlockPos::new(c[0], c[1], c[2])) == self.relay
         });
-        let near = |p: &BlockPos| {
-            (p.x - hub.x)
-                .abs()
-                .max((p.y - hub.y).abs())
-                .max((p.z - hub.z).abs())
-                <= reach
-        };
-        let members = self
-            .chests
-            .iter()
-            .filter(|(p, c)| {
-                near(p)
-                    && self.is_chest(world, **p)
-                    && self.is_drawer_at(world, **p)
-                    && !c.is_poisoned()
-            })
-            .take(HUB_MAX_CABINETS)
-            .map(|(_, c)| c.clone())
-            .collect();
-        Arc::new(RwLock::new(HubStore(members)))
+        Arc::new(RwLock::new(HubStore {
+            roster: self.roster.clone(),
+            hub,
+            reach,
+        }))
     }
 }
 

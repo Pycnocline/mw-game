@@ -81,6 +81,9 @@ pub fn buffer_kinds(registry: &dyn BlockRegistry) -> Vec<(BlockId, u8)> {
         .collect()
 }
 
+/// 已建过存储的抽屉柜，按坐标升序。
+pub(super) type Roster = Arc<RwLock<BTreeMap<BlockPos, Shared<Chest>>>>;
+
 /// 当前加载和停放的箱体与储罐。
 pub struct Containers {
     /// 各箱子方块和它的格数；注册表里没有的型号不在其中。
@@ -98,6 +101,8 @@ pub struct Containers {
     /// 缓冲箱方块和它的档位。
     pub(super) buffers: Vec<(BlockId, u8)>,
     pub(super) chests: BTreeMap<BlockPos, Shared<Chest>>,
+    /// 抽屉柜名册，联柜器端点实时读它。
+    pub(super) roster: Roster,
     /// 内容变过或新建的箱子。
     changed: ChangeList,
     /// 储罐，和箱子同一个入口。
@@ -123,6 +128,7 @@ impl Containers {
             limit: stack_limit.max(1),
             buffers: buffer_kinds(registry),
             chests: BTreeMap::new(),
+            roster: Roster::default(),
             changed: ChangeList::default(),
             tanks: Tanks::new(registry),
         }
@@ -173,6 +179,9 @@ impl Containers {
             let Some(chest) = self.chests.remove(&pos) else {
                 continue;
             };
+            let mut roster = self.roster.write().unwrap_or_else(|e| e.into_inner());
+            roster.remove(&pos);
+            drop(roster);
             let items: Vec<(u32, u32)> = chest
                 .read()
                 .unwrap_or_else(|e| e.into_inner())
@@ -227,6 +236,12 @@ impl Containers {
         self.changed.track(&mut chest, [pos.x, pos.y, pos.z]);
         let chest = Arc::new(RwLock::new(chest));
         self.chests.insert(pos, chest.clone());
+        let mut roster = self.roster.write().unwrap_or_else(|e| e.into_inner());
+        if chest.read().is_ok_and(|c| c.is_unique_kind()) {
+            roster.insert(pos, chest.clone());
+        } else {
+            roster.remove(&pos);
+        }
         chest
     }
 

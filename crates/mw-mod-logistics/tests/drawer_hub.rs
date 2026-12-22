@@ -120,3 +120,20 @@ fn a_hub_skips_the_cabinet_that_is_pushing_into_it() {
     let got = finished.recv_timeout(std::time::Duration::from_secs(20));
     assert_eq!(got, Ok((3, 5, 11)));
 }
+
+/// 管线端点建好以后才放的柜子，联柜器也要认得（和单机一致）。
+#[test]
+fn a_cabinet_placed_after_the_endpoint_was_built_still_receives() {
+    let (reg, mut world) = world_with(&[("base:drawer_hub", (0, 0, 0))]);
+    let mut c = Containers::new(&reg, 64);
+    let (_, hub) = c.chest_endpoint(&world, BlockPos::new(0, 0, 0)).unwrap();
+    let late = BlockPos::new(1, 0, 0);
+    world.set_block(late, reg.lookup("base:drawer_1").unwrap());
+    c.chest_at(&world, late)
+        .unwrap()
+        .write()
+        .unwrap()
+        .give(Stack { item: 5, count: 1 });
+    assert_eq!(hub.write().unwrap().give(Stack { item: 5, count: 4 }), 4);
+    assert_eq!(count(&mut c, &world, late), 5);
+}
