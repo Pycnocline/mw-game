@@ -208,6 +208,7 @@ fn remote_restart_preserves_order_progress_before_terrain_arrives() {
 
 #[test]
 fn old_and_stale_indexes_fall_back_without_synthesizing_removed_devices() {
+    use mw_save::paged::{read_paged, write_paged};
     use mw_save::{ChunkStore, DirStore, StateStore};
     let path = std::env::temp_dir().join(format!("mw-grid-index-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&path);
@@ -216,41 +217,62 @@ fn old_and_stale_indexes_fall_back_without_synthesizing_removed_devices() {
     let start = build(&mut game);
     let pos = start.offset([END, 0, 0]);
     advance(&mut game, start, true, 2);
-    let original = snapshot(&mut game, start, 2_000);
     game.save().unwrap();
+    advance(&mut game, start, true, 2);
+    let original = snapshot(&mut game, start, 4_000);
+    game.save().unwrap();
+    // 设备没增没减，再存一次只重写记着时刻的目录。
+    let sites = mw_save::inspect::inspect(&path).unwrap().parts["factory_sites"];
+    assert!(sites.files > 1);
+    assert_eq!(sites.written_files, 1);
     drop(game);
 
     let reg = mw_world::Registry::new();
     let mut store = DirStore::open(&path, &reg).unwrap();
-    let mut bytes = store.read_state("factory_sites").unwrap().unwrap();
+    let bytes = store.read_state("factory_sites").unwrap().unwrap();
+    let saved = read_paged(&mut store, "factory_sites", &bytes).unwrap();
+    // 根里是版本 1 字节和时刻 8 字节。
+    let mut root = saved.root.clone();
+    assert_eq!(root.len(), 9);
     store.remove_state("factory_sites").unwrap();
     store.flush().unwrap();
     drop(store);
     let mut old = open(&path);
     assert!(!old.industry().unwrap().is_machine(pos));
     settle(&mut old, |_| {});
-    assert_eq!(snapshot(&mut old, start, 2_000), original);
+    assert_eq!(snapshot(&mut old, start, 4_000), original);
     drop(old);
 
-    let write = |data: &[u8]| {
+    // 用给定的根和最初那份位置重写索引，返回目录字节。
+    let write = |root: &[u8]| {
         let mut store = DirStore::open(&path, &reg).unwrap();
-        store.write_state("factory_sites", data).unwrap();
+        let revs: Vec<_> = saved.pages.iter().map(|p| (p.0, p.1)).collect();
+        let mut page = |key| saved.pages.iter().find(|p| p.0 == key).unwrap().2.clone();
+        let written = write_paged(
+            &mut store,
+            "factory_sites",
+            root,
+            &revs,
+            &mut Default::default(),
+            &mut page,
+        );
         store.flush().unwrap();
+        written.unwrap().directory
     };
-    bytes[1..9].copy_from_slice(&1_999u64.to_le_bytes());
-    write(&bytes);
+    root[1..9].copy_from_slice(&3_999u64.to_le_bytes());
+    write(&root);
     let mut stale = open(&path);
     assert!(!stale.industry().unwrap().is_machine(pos));
     settle(&mut stale, |_| {});
-    assert_eq!(snapshot(&mut stale, start, 2_000), original);
+    assert_eq!(snapshot(&mut stale, start, 4_000), original);
 
     // 工场索引来自上一回有效保存。即使时钟相同，清单中的真实方块仍应优先。
     stale.set_block(pos, mw_world::AIR).unwrap();
     stale.frame(&Default::default(), 0.0);
     stale.save().unwrap();
     drop(stale);
-    bytes[1..9].copy_from_slice(&2_000u64.to_le_bytes());
-    write(&bytes);
+    root[1..9].copy_from_slice(&4_000u64.to_le_bytes());
+    write(&root);
     let mut removed = open(&path);
     assert!(!removed.industry().unwrap().is_machine(pos));
     settle(&mut removed, |_| {});
@@ -258,8 +280,8 @@ fn old_and_stale_indexes_fall_back_without_synthesizing_removed_devices() {
     assert!(!removed.industry().unwrap().is_machine(pos));
     drop(removed);
 
-    bytes[0] = 2;
-    write(&bytes);
+    root[0] += 1;
+    let bytes = write(&root);
     assert!(VoxelGame::open(Some(path.clone()), 937, StreamConfig::default()).is_err());
     assert_eq!(
         DirStore::open_readonly(&path, &reg)

@@ -1,5 +1,5 @@
 use super::*;
-use crate::CHAIN_FUSE_MS;
+use crate::{decode_v1, encode_v1, CHAIN_FUSE_MS};
 
 /// 推进的切法不影响结果。
 #[test]
@@ -71,4 +71,27 @@ fn parked_time_does_not_burn_the_fuse() {
         assert!(land.step(&mut s, now).fired.is_empty());
     }
     assert_eq!(land.step(&mut s, 101_000).fired, [[0; 3]]);
+}
+
+#[test]
+fn long_idle_time_leaves_no_debt_and_a_loaded_fuse_burns_at_normal_speed() {
+    let mut land = Land::new(16);
+    let mut s = BlastState::at(0);
+    // 没有炸药时一次走很久，之后点燃的引信仍按足额时长烧。
+    s.advance(&land, 3_600_000);
+    assert_eq!(s, BlastState::at(3_600_000));
+
+    // 烧着引信时一次走太久会欠步。载入后放弃欠步，剩余的步数照常走完。
+    land.charge(&[[0; 3]]);
+    s.ignite(&land, &[[0; 3]], 60_000);
+    s.advance(&land, 7_200_000);
+    let burnt = s.steps - 3_600_000 / STEP_MS;
+    let mut s = decode_v1(&encode_v1(&s)).unwrap();
+    s.drop_backlog();
+    let left = 60_000 - burnt * STEP_MS;
+    assert_eq!(s.lit().collect::<Vec<_>>(), [([0; 3], left)]);
+    assert!(land
+        .step(&mut s, 7_200_000 + left - STEP_MS)
+        .fired
+        .is_empty());
 }

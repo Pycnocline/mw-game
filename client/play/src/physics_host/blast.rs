@@ -95,6 +95,7 @@ impl Blast {
         match bytes.as_deref().map(decode_v1) {
             Some(Ok(mut state)) => {
                 state.skip_to(now_ms);
+                state.drop_backlog();
                 blast.state = state;
             }
             Some(Err(e)) => eprintln!("存档里的爆炸状态读不出，已跳过：{e}"),
