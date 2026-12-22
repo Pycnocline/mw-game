@@ -9,6 +9,7 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod block;
+pub mod body;
 mod bulk_edit;
 mod bushy;
 pub mod chunk;
@@ -68,6 +69,7 @@ mod world_light;
 mod world_share;
 
 pub use block::{BlockDef, BlockId, BlockRegistry, Registry, AIR, UNBREAKABLE, WHITE};
+pub use body::Body;
 pub use chunk::Chunk;
 pub use coords::{BlockPos, ChunkPos, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME};
 pub use finish::{BlockFinish, Cover, MeshDetail, Petals, Tall};

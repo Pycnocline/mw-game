@@ -58,6 +58,20 @@ impl Play {
         self.vui.ui.ui.settings.fov * sprint_scale
     }
 
+    /// 本帧交给界面库的输入。刚被叠加界面用掉的按键和文字不再往下传。
+    pub(super) fn egui_input(&mut self) -> egui::RawInput {
+        let mut raw = self.gui.take_egui_input(&self.window);
+        if self.overlay.take_swallow() | self.command.take_swallow() {
+            raw.events.retain(|e| {
+                !matches!(
+                    e,
+                    egui::Event::Key { .. } | egui::Event::Text(_) | egui::Event::Ime(_)
+                )
+            });
+        }
+        raw
+    }
+
     /// 远裁剪面：比加载半径多留一截，视距拉远时远景不被裁掉。
     pub(super) fn far(&self) -> f32 {
         let far = (self.game.view_distance() as f32 * 16. * 1.5).max(220.);

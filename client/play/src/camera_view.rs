@@ -15,6 +15,9 @@ impl VoxelGame {
     /// 格内线框的盒子组（0..=1），每组单独描轮廓；整格给一个满盒。线框和裂纹按它画。
     pub fn outline_groups(&self, cell: [i32; 3]) -> Vec<Vec<([f32; 3], [f32; 3])>> {
         let at = mw_world::BlockPos::new(cell[0], cell[1], cell[2]);
+        if let Some(whole) = self.whole_outline(at) {
+            return whole;
+        }
         mw_world::outline_groups(self.dim.streamer.world(), &*self.registry, at).map_or_else(
             || vec![vec![([0.0; 3], [1.0; 3])]],
             |groups| {

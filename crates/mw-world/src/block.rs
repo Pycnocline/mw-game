@@ -1,15 +1,17 @@
 //! 方块编号与注册表。编号只在一个世界的存档内稳定，存档应保存名称表。
 
-use std::collections::HashMap;
 mod link;
+mod registry;
+pub use registry::Registry;
 
+use crate::body::Body;
 use crate::coords::Face;
 use crate::finish::BlockFinish;
 use crate::fluid_def::{FluidInfo, FluidKindDef};
 use crate::state::{placement_index, Aabb, Placement, Shape, StateInfo};
 use crate::tool::HarvestReq;
 
-/// 方块编号，0 恒为空气，32 位。只在一个世界的存档内稳定，存档写名称表，见 [`crate::NameTable`]。
+/// 方块编号，0 恒为空气。只在一个世界的存档内稳定，存档写名称表，见 [`crate::NameTable`]。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct BlockId(pub u32);
 
@@ -63,6 +65,8 @@ pub struct BlockDef {
     pub harvest: Option<HarvestReq>,
     /// 坡面连草、蓬松树叶等附加画法，由资源包填。
     pub finish: BlockFinish,
+    /// 占好几格的整机里的角色，单格方块为空，见 [`crate::body`]。
+    pub body: Option<Body>,
 }
 
 /// 不可破坏的挖掘时间。
@@ -93,6 +97,7 @@ impl BlockDef {
             needs_support: false,
             harvest: None,
             finish: BlockFinish::default(),
+            body: None,
         }
     }
 }
@@ -212,81 +217,11 @@ pub trait BlockRegistry {
         let f = self.fluid(id)?;
         self.fluid_block(f.kind, f.level).filter(|&w| w != id)
     }
+    /// 方块在整机里的角色。
+    fn body(&self, id: BlockId) -> Option<&Body> {
+        self.def(id).and_then(|d| d.body.as_ref())
+    }
     fn is_visible(&self, id: BlockId) -> bool {
         self.def(id).is_some_and(|d| d.visible)
-    }
-}
-
-/// 默认注册表。创建时已含空气。
-pub struct Registry {
-    pub(crate) defs: Vec<BlockDef>,
-    names: HashMap<String, BlockId>,
-    pub(crate) fluid_kinds: Vec<FluidKindDef>,
-    pub(crate) fluid_blocks: Vec<[BlockId; 8]>,
-    pub(crate) shapes: HashMap<Vec<Aabb>, Shape>,
-    coloured: bool,
-}
-
-impl Default for Registry {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl Registry {
-    pub fn new() -> Self {
-        let air = BlockDef {
-            solid: false,
-            opaque: false,
-            visible: false,
-            textures: [0; 6],
-            break_ms: UNBREAKABLE,
-            ..BlockDef::solid("base:air", 0)
-        };
-        let mut r = Self {
-            defs: Vec::new(),
-            names: HashMap::new(),
-            fluid_kinds: Vec::new(),
-            fluid_blocks: Vec::new(),
-            shapes: HashMap::new(),
-            coloured: false,
-        };
-        r.register(air).expect("空气必须能登记");
-        r
-    }
-
-    /// 登记新方块。名称重复或编号用尽时返回错误。
-    pub fn register(&mut self, def: BlockDef) -> Result<BlockId, String> {
-        if self.names.contains_key(&def.name) {
-            return Err(format!("方块名称重复：{}", def.name));
-        }
-        let id = u32::try_from(self.defs.len()).map_err(|_| "方块编号已用尽".to_string())?;
-        let id = BlockId(id);
-        self.coloured |= def.emission > 0 && def.emission_color != WHITE;
-        self.names.insert(def.name.clone(), id);
-        self.defs.push(def);
-        Ok(id)
-    }
-}
-
-impl BlockRegistry for Registry {
-    fn def(&self, id: BlockId) -> Option<&BlockDef> {
-        self.defs.get(id.0 as usize)
-    }
-    fn lookup(&self, name: &str) -> Option<BlockId> {
-        self.names.get(name).copied()
-    }
-    fn has_coloured_light(&self) -> bool {
-        self.coloured
-    }
-    fn len(&self) -> usize {
-        self.defs.len()
-    }
-    fn fluid_kind(&self, kind: u8) -> Option<&FluidKindDef> {
-        self.fluid_kinds.get(kind as usize)
-    }
-    fn fluid_block(&self, kind: u8, level: u8) -> Option<BlockId> {
-        let row = self.fluid_blocks.get(kind as usize)?;
-        (1..=8).contains(&level).then(|| row[level as usize - 1])
     }
 }

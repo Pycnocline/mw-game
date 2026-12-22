@@ -1,6 +1,7 @@
 //! 固定旧桌面档的四个完整区块，逐格核对跨界的两种矿团与围岩。
 //! 3 种储块插在箱子之后，矿石方块编号相应顺移 3。
 //! 新增生态方块后编号再顺移（正式版前不保存档兼容）：矿石 +17，深层岩 +5；碎石方块再插一位，矿石顺移 1；遗迹宝箱再顺移 1。
+//! 机器有了立体造型，矿石前面多出 195 个共用占位格（7×7×4 去掉主格自己）和 3 台机器各 3 个朝向，再顺移 204。
 
 use mw_mod_worldext::{Generators, EXTENDED, LEGACY};
 use mw_world::{BlockId, BlockPos, BlockRegistry, Registry};
@@ -14,21 +15,21 @@ const CHARGED: &str = "base:vault_ore_resonite_charged";
 fn desktop_ore_order_and_parameters_match_existing_worlds() {
     assert!(mw_vault::vault_ores(&Registry::new()).is_err());
     let gen = Generators::for_host(SEED, Some(""), &[]).unwrap();
-    assert_eq!(gen.blocks().lookup(NORMAL), Some(BlockId(273)));
-    assert_eq!(gen.blocks().lookup(CHARGED), Some(BlockId(274)));
+    assert_eq!(gen.blocks().lookup(NORMAL), Some(BlockId(477)));
+    assert_eq!(gen.blocks().lookup(CHARGED), Some(BlockId(478)));
     let world = gen.region(LEGACY, "home").unwrap();
     assert_eq!(
         world.palette.rare,
         [
             RareOre {
-                block: BlockId(273),
+                block: BlockId(477),
                 y_min: 8,
                 y_max: 44,
                 permille: 90,
                 radius: 2,
             },
             RareOre {
-                block: BlockId(274),
+                block: BlockId(478),
                 y_min: 4,
                 y_max: 22,
                 permille: 25,
@@ -44,13 +45,13 @@ fn desktop_matches_old_chunks_on_both_sides_of_each_seam() {
     for (seam, ore, west, east) in [
         (
             BlockPos::new(-337, 11, 38),
-            BlockId(273),
+            BlockId(477),
             NORMAL_WEST,
             NORMAL_EAST,
         ),
         (
             BlockPos::new(111, 11, 247),
-            BlockId(274),
+            BlockId(478),
             CHARGED_WEST,
             CHARGED_EAST,
         ),
@@ -75,8 +76,8 @@ fn desktop_matches_old_chunks_on_both_sides_of_each_seam() {
 #[test]
 fn extended_host_keeps_late_device_registration_and_its_own_ores() {
     let gen = Generators::for_host(SEED, None, &[]).unwrap();
-    assert_eq!(gen.blocks().lookup(NORMAL), Some(BlockId(302)));
-    assert_eq!(gen.blocks().lookup(CHARGED), Some(BlockId(303)));
+    assert_eq!(gen.blocks().lookup(NORMAL), Some(BlockId(506)));
+    assert_eq!(gen.blocks().lookup(CHARGED), Some(BlockId(507)));
     let pos = BlockPos::new(111, 11, 247).chunk();
     for (version, expected) in [
         (LEGACY, 11_475_753_323_110_819_245),
@@ -98,23 +99,23 @@ const NORMAL_WEST: &[(usize, u32)] = &[
     (449, 66),
     (1, 26),
     (405, 66),
-    (1, 273),
+    (1, 477),
     (239, 66),
-    (1, 273),
+    (1, 477),
     (14, 66),
-    (2, 273),
+    (2, 477),
     (223, 66),
-    (1, 273),
+    (1, 477),
     (14, 66),
-    (2, 273),
+    (2, 477),
     (14, 66),
-    (2, 273),
+    (2, 477),
     (14, 66),
-    (2, 273),
+    (2, 477),
     (15, 66),
-    (1, 273),
+    (1, 477),
     (223, 66),
-    (1, 273),
+    (1, 477),
     (843, 66),
     (1, 26),
     (68, 66),
@@ -123,13 +124,13 @@ const NORMAL_WEST: &[(usize, u32)] = &[
 const NORMAL_EAST: &[(usize, u32)] = &[
     (256, 18),
     (2384, 66),
-    (1, 273),
+    (1, 477),
     (31, 66),
-    (1, 273),
+    (1, 477),
     (239, 66),
-    (1, 273),
+    (1, 477),
     (15, 66),
-    (1, 273),
+    (1, 477),
     (248, 66),
     (1, 26),
     (680, 66),
@@ -144,29 +145,29 @@ const CHARGED_WEST: &[(usize, u32)] = &[
     (1173, 66),
     (1, 26),
     (1001, 66),
-    (1, 274),
+    (1, 478),
     (254, 66),
-    (2, 274),
+    (2, 478),
     (14, 66),
-    (1, 274),
+    (1, 478),
     (68, 66),
     (1, 26),
     (139, 66),
-    (1, 274),
+    (1, 478),
     (14, 66),
-    (2, 274),
+    (2, 478),
     (13, 66),
-    (3, 274),
+    (3, 478),
     (14, 66),
-    (2, 274),
+    (2, 478),
     (137, 66),
     (1, 26),
     (84, 66),
-    (2, 274),
+    (2, 478),
     (15, 66),
-    (1, 274),
+    (1, 478),
     (255, 66),
-    (1, 274),
+    (1, 478),
     (640, 66),
 ];
 
@@ -175,19 +176,19 @@ const CHARGED_EAST: &[(usize, u32)] = &[
     (1804, 66),
     (1, 26),
     (627, 66),
-    (1, 274),
+    (1, 478),
     (4, 66),
     (1, 26),
     (218, 66),
-    (1, 274),
+    (1, 478),
     (15, 66),
-    (2, 274),
+    (2, 478),
     (14, 66),
-    (1, 274),
+    (1, 478),
     (223, 66),
-    (1, 274),
+    (1, 478),
     (15, 66),
-    (1, 274),
+    (1, 478),
     (674, 66),
     (1, 26),
     (236, 66),

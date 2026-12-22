@@ -26,7 +26,8 @@ impl<'a> Wiring for BaseWiring<'a> {
     fn guard(&self, views: &BaseViews<'a>, req: &Request) -> Result<(), Reject> {
         let (target, mode, clicked) = match req.action {
             Action::Break { pos, .. } => {
-                if views.containers.access(pos).is_some_and(|a| a.locked()) {
+                let home = mw_mod_terrain::home(views.terrain, pos);
+                if views.containers.access(home).is_some_and(|a| a.locked()) {
                     return Err(Reject::Invalid("须由所有者先取下容器锁"));
                 }
                 (pos, Sight::Block, pos)

@@ -1,5 +1,6 @@
 //! 地形域测试：放置、移除、门两半、过期修订。编码兼容与确定性见 `codec`。
 
+mod body;
 mod codec;
 mod door;
 
@@ -79,6 +80,9 @@ impl TerrainRead for Host {
     }
     fn block_id(&self, name: &str) -> Option<BlockId> {
         self.reg.lookup(name)
+    }
+    fn body(&self, block: BlockId) -> Option<mw_world::Body> {
+        self.reg.body(block).cloned()
     }
 }
 

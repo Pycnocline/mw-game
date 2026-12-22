@@ -67,6 +67,7 @@ pub(super) fn remove(
     pos: [i32; 3],
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
+    let pos = mw_mod_terrain::home(v.terrain, pos);
     let mut result = super::brk::check_containers(v, pos, plans)?;
     if v.containers.access(pos).is_some() {
         plans.access = Some((pos, None));

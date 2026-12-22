@@ -142,6 +142,7 @@ mod registry_setup;
 mod remote;
 mod remote_life;
 mod remote_step;
+mod rig_stands;
 mod save_settle;
 mod saving;
 mod saving_meta;
@@ -198,6 +199,7 @@ pub mod village;
 mod water_tone;
 #[cfg(all(test, feature = "factory"))]
 mod wells;
+mod whole_machine;
 #[cfg(feature = "factory")]
 pub mod window_text;
 mod works;

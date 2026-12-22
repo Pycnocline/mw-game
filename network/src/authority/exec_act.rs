@@ -205,7 +205,7 @@ fn check_and_commit(
                     .min()
                     .unwrap_or(0)
                     .min(feet[k].floor() as i32)
-                    - 2
+                    - 2 * mw_world::body::REACH
             });
             let hi = std::array::from_fn(|k| {
                 cells
@@ -214,7 +214,7 @@ fn check_and_commit(
                     .max()
                     .unwrap_or(0)
                     .max(feet[k].floor() as i32 + 3)
-                    + 2
+                    + 2 * mw_world::body::REACH
             });
             LocalTerrain::gather(snapshot, table, &st.chunk_revs, lo, hi)
         }

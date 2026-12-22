@@ -1,6 +1,6 @@
 //! 一大群机器的会动部件：形状建一次，每帧只算姿态，远近分档，看不见的不算。
 
-use super::{solid, Group, Placed, Rig, Slots, UNITS};
+use super::{occlude, solid, Group, Placed, Rig, Slots, UNITS};
 use crate::voxel::parts::{PartFrame, PartInstance, PartRun};
 use crate::voxel::{Frustum, MeshPart};
 use glam::{Mat4, Vec3};
@@ -52,12 +52,30 @@ pub struct Crowd {
 }
 
 impl Crowd {
-    /// `slots` 是贴图名到驻留槽位的表。
+    /// 只含会动的部件，机身由调用方用 [`Rig::still`] 并进区块网格。`slots` 是贴图名到驻留槽位的表。
     pub fn new(rigs: &BTreeMap<String, Rig>, slots: &Slots) -> Self {
+        Self::build(rigs, slots, false)
+    }
+
+    /// 机身也当部件画，适合会随时放下、拆走的机器。
+    pub fn whole(rigs: &BTreeMap<String, Rig>, slots: &Slots) -> Self {
+        Self::build(rigs, slots, true)
+    }
+
+    fn build(rigs: &BTreeMap<String, Rig>, slots: &Slots, bodies: bool) -> Self {
         let mut crowd = Self::default();
         for (name, rig) in rigs {
+            let bodies = if bodies {
+                still_groups(rig)
+            } else {
+                Vec::new()
+            };
             let moving = rig.groups.iter().filter(|g| !g.ops.is_empty());
-            let parts = moving.map(|g| crowd.part(g, slots)).collect();
+            let parts = bodies
+                .iter()
+                .chain(moving)
+                .map(|g| crowd.part(g, slots))
+                .collect();
             let rig = rig.clone();
             crowd.names.insert(name.clone(), crowd.kinds.len() as u32);
             crowd.kinds.push(Kind { rig, parts });
@@ -70,11 +88,15 @@ impl Crowd {
         let shape = self.shapes.len() as u32;
         for coarse in [false, true] {
             let mut mesh = MeshPart::default();
+            let around = group
+                .ops
+                .is_empty()
+                .then(|| occlude::Around::of(std::iter::once(group)));
             for s in &group.solids {
                 let style = solid::Style {
                     slots,
                     light: [0; 2],
-                    near: None,
+                    near: around.as_ref(),
                     coarse,
                 };
                 solid::push(s, Mat4::IDENTITY, &style, &mut mesh);
@@ -171,6 +193,18 @@ impl Crowd {
         }
         out.order = order.0;
     }
+}
+
+/// 静止的组按出现的状态并成几组，一组一次画完。
+fn still_groups(rig: &Rig) -> Vec<Group> {
+    let mut out: Vec<Group> = Vec::new();
+    for g in rig.groups.iter().filter(|g| g.ops.is_empty()) {
+        match out.iter_mut().find(|o| o.when == g.when) {
+            Some(same) => same.solids.extend(g.solids.iter().cloned()),
+            None => out.push(g.clone()),
+        }
+    }
+    out
 }
 
 /// 顺序敏感的指纹。

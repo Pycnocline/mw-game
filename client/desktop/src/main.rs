@@ -10,6 +10,7 @@ mod gameui;
 mod gpu_bench;
 #[cfg(feature = "lab")]
 mod lab;
+mod moving;
 mod overlay;
 mod probe;
 mod sfx;

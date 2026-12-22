@@ -87,6 +87,10 @@ pub fn models() -> (Models, Vec<String>) {
             if let Ok(icons) = read("models/icons.json") {
                 models.add_icons(&icons)?;
             }
+            // 没有造型文件的包照旧画成方块。
+            if let Ok(rigs) = read("models/rigs.json") {
+                models.add_rigs(&blocks, &rigs)?;
+            }
             Ok(models)
         });
     match built {

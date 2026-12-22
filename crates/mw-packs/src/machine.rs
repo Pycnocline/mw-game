@@ -37,3 +37,8 @@ impl PackContent for Machine {
         .map(drop)
     }
 }
+
+/// 有立体造型的机器方块和整机的占位方块（服务端据此有挖掘与放置规则）。
+pub fn register_machine_bodies(registry: &mut Registry) -> Result<(), String> {
+    mw_machine::machine_bodies::register_hulls(registry)
+}

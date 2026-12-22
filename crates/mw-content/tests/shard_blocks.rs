@@ -27,13 +27,15 @@ fn shells_are_appended_after_existing_blocks_without_moving_old_ids() {
     // 厂房化：加 22 个厂房方块，去掉 4 个旧微型洁净舱控制器。
     // 最后 +3：池式大堆芯的控制器与格架、整机汽轮机组的控制器。
     assert_eq!(ids.len(), 233 + 6 + 1 - 8 + (147 - 2) + 2 + 22 - 4 + 3);
-    assert_eq!(reg.len(), before.len() + ids.len());
+    // 有造型的机器另占三个朝向的编号，都接在旧表之后。
+    let turned = ids.iter().filter(|id| reg.body(**id).is_some()).count() * 3;
+    assert_eq!(turned, 6 * 3);
+    assert_eq!(reg.len(), before.len() + ids.len() + turned);
     for (i, name) in before.iter().enumerate() {
         assert_eq!(&reg.def(mw_world::BlockId(i as u32)).unwrap().name, name);
     }
-    for (n, id) in ids.iter().enumerate() {
-        assert_eq!(id.0 as usize, before.len() + n);
-    }
+    assert_eq!(ids[0].0 as usize, before.len());
+    assert!(ids.windows(2).all(|w| w[0] < w[1]));
     // 重复登记不新增，也不报错。
     assert!(register_shell_blocks(&mut reg).unwrap().is_empty());
 }

@@ -52,6 +52,7 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier) -> Result<(), Str
         name: path.with_extension(""),
         shots: 0,
         back: if kind == "airship" { 2.2 } else { 1. },
+        moving: Default::default(),
     };
     let still = Vec3::new(core.x as f32 + 0.5, core.y as f32, core.z as f32 + 0.5);
     lens.take(&mut game, &mut gpu, still)?;
@@ -97,11 +98,11 @@ struct Lens {
     shots: u32,
     /// 镜头离得多远，倍数。
     back: f32,
+    moving: crate::moving::Moving,
 }
 
 impl Lens {
     fn take(&mut self, game: &mut VoxelGame, gpu: &mut Renderer, on: Vec3) -> Result<(), String> {
-        view::set_drops(gpu, game, &[]);
         gpu.time_of_day = 10. / 24.;
         let eye = on + Vec3::new(13., 7., 15.) * self.back;
         let frame = Frame {
@@ -116,6 +117,7 @@ impl Lens {
             fov: 0.,
             far: 0.,
         };
+        self.moving.draw(gpu, game, &[], &frame);
         let ctx = egui::Context::default();
         let size = egui::vec2(SIZE[0] as f32, SIZE[1] as f32);
         let raw = egui::RawInput {

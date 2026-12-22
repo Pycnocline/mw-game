@@ -2,7 +2,7 @@
 
 use crate::BreakSpec;
 use mw_world::state::Aabb;
-use mw_world::{BlockId, CHUNK_SIZE};
+use mw_world::{BlockId, Body, AIR, CHUNK_SIZE};
 
 /// 方块世界坐标。
 pub type BlockPos = [i32; 3];
@@ -38,6 +38,14 @@ pub trait TerrainRead {
     /// 含水方块所在的流体方块：放置要求原格是它，移除后原格变回它。默认都不含水。
     fn submerged_in(&self, _block: BlockId) -> Option<BlockId> {
         None
+    }
+    /// 方块在占好几格的整机里的角色，见 [`mw_world::body`]。默认都是单格方块。
+    fn body(&self, _block: BlockId) -> Option<Body> {
+        None
+    }
+    /// 整机能不能占用这一格：空气，或会被直接替换的草丛之类。看的是真实方块，与瞄准无关。
+    fn vacant(&self, pos: BlockPos) -> bool {
+        self.block(pos) == Some(AIR) || self.replaceable(pos)
     }
     /// 按稳定名称解析方块编号，未登记返回 `None`。
     fn block_id(&self, name: &str) -> Option<BlockId>;

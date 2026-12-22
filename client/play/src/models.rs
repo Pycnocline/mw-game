@@ -56,6 +56,7 @@ pub fn apply(
             })?;
         }
     }
+    crate::rig_stands::hide_blocks(registry, models)?;
     link_fences(registry)?;
     link_signals(registry)?;
     Ok(unknown)

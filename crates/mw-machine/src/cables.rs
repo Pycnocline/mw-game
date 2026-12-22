@@ -1,6 +1,7 @@
 //! Cable blocks to grid nodes. Each cable block is one node; touching cables are
 //! linked; a machine touches the cable on its first connected face.
 
+use crate::bodies::Bodies;
 use mw_power::{Link, Power};
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, World, WorldEvent};
 use std::collections::BTreeMap;
@@ -222,11 +223,15 @@ impl CableMap {
     /// Terminals with no cable on any face get a node of their own, unless a direct
     /// drive shares it with a touching machine.
     pub fn network(&self, terminals: &[BlockPos]) -> Network {
-        self.build_network(terminals).net
+        self.build_network(terminals, &Bodies::default()).net
     }
 
-    fn indexed_network(&self, terminals: &[BlockPos]) -> (Network, skeleton::CableIndex) {
-        let built = self.build_network(terminals);
+    fn indexed_network(
+        &self,
+        terminals: &[BlockPos],
+        bodies: &Bodies,
+    ) -> (Network, skeleton::CableIndex) {
+        let built = self.build_network(terminals, bodies);
         self.upkeep.set(built.stations.into_values().collect());
         (built.net, built.index)
     }

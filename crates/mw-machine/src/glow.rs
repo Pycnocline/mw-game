@@ -24,6 +24,8 @@ impl Factory {
         let base = |b: BlockId| self.glow.get(&b).copied().unwrap_or(b);
         old != new
             && base(old) == base(new)
+            // 多格机器转向后占的格子变了，要重新接线。
+            && self.machines.bodies.same(old, new)
             && (self.glow.contains_key(&old) || self.glow.contains_key(&new))
     }
 }

@@ -7,7 +7,8 @@ use mw_mod_terrain::{
 };
 use mw_world::state::Aabb;
 use mw_world::{
-    placed_variant, BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, StateInfo, World, AIR,
+    placed_variant, BlockAccess, BlockId, BlockPos, BlockRegistry, Body, Registry, StateInfo,
+    World, AIR,
 };
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -21,6 +22,8 @@ pub(crate) struct SpecTable {
     states: Vec<Option<StateInfo>>,
     /// 含水方块对应的水方块。
     submerged: Vec<Option<BlockId>>,
+    /// 占好几格的整机里的角色。
+    bodies: Vec<Option<Body>>,
 }
 
 impl SpecTable {
@@ -30,12 +33,14 @@ impl SpecTable {
         let mut names = HashMap::new();
         let mut states = Vec::with_capacity(reg.len());
         let mut submerged = Vec::with_capacity(reg.len());
+        let mut bodies = Vec::with_capacity(reg.len());
         for raw in 0..reg.len() as u32 {
             let id = BlockId(raw);
             let drop = |_: &str| bindings.drop_of(id).map(|i| items.get(i).key.clone());
             specs.push(break_spec_from(reg, id, drop));
             states.push(reg.state(id));
             submerged.push(reg.submerged_in(id));
+            bodies.push(reg.body(id).cloned());
             if let Some(def) = reg.def(id) {
                 names.insert(def.name.clone(), id);
             }
@@ -45,6 +50,7 @@ impl SpecTable {
             names,
             states,
             submerged,
+            bodies,
         }
     }
 }
@@ -111,8 +117,8 @@ pub(crate) struct TerrainSnap {
     aim: Aim,
 }
 
-/// 窗口半径，格。触达 5 米加视线余量。
-const RADIUS: i32 = 7;
+/// 窗口半径，格。触达 5 米加视线余量，再加整机伸出去的几格。
+const RADIUS: i32 = 9;
 
 impl TerrainSnap {
     /// 不含任何格的空窗口，供不碰地形的请求使用。
@@ -221,6 +227,10 @@ impl TerrainRead for TerrainSnap {
             .get(block.0 as usize)
             .copied()
             .flatten()
+    }
+
+    fn body(&self, block: BlockId) -> Option<Body> {
+        self.specs.bodies.get(block.0 as usize).cloned().flatten()
     }
 
     fn block_id(&self, name: &str) -> Option<BlockId> {

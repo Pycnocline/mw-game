@@ -22,19 +22,19 @@ def rigs():
     return {name: make() for name, make in makers.items()}
 
 
-def _tidy(value):
+def tidy(value):
     if isinstance(value, float):
         return round(value, 4)
     if isinstance(value, dict):
-        return {k: _tidy(v) for k, v in value.items()}
-    return [_tidy(v) for v in value] if isinstance(value, list) else value
+        return {k: tidy(v) for k, v in value.items()}
+    return [tidy(v) for v in value] if isinstance(value, list) else value
 
 
 def write(out):
     textures = out / "textures/block"
     textures.mkdir(parents=True, exist_ok=True)
     (out / "pack.json").write_text(json.dumps(MANIFEST, indent=2) + "\n", encoding="utf-8")
-    (out / "rigs.json").write_text(json.dumps(_tidy(rigs()), sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8")
+    (out / "rigs.json").write_text(json.dumps(tidy(rigs()), sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8")
     for name, image in tiles().items():
         image.save(textures / f"{name}.png")
 

@@ -1,6 +1,7 @@
 //! 电缆部分的节点与链路。坐标有序，平移任一方向后仍有序，因此相邻格用游标单向扫过即可，
 //! 不必逐格查树。编号规则与链路次序见 [`CableMap::network`]。
 use super::{CableKind, CableMap, Network};
+use crate::bodies::Bodies;
 use mw_power::{Link, LinkKind};
 use mw_world::{BlockPos, ChunkPos, Face, CHUNK_SIZE};
 use std::collections::BTreeMap;
@@ -94,7 +95,8 @@ impl CableMap {
         links
     }
 
-    pub(super) fn build_network(&self, terminals: &[BlockPos]) -> Build {
+    /// `bodies` 给出多格机器的其余各格：主格没挨着电缆时，再看这些格子。
+    pub(super) fn build_network(&self, terminals: &[BlockPos], bodies: &Bodies) -> Build {
         let index = CableIndex(self.wires.at.keys().copied().collect());
         let mut links = self.cable_links(&index);
         links.extend(self.transformers.links(&index, &self.wires.at));
@@ -110,6 +112,8 @@ impl CableMap {
             .map(|pos| {
                 let mut around = Face::ALL.into_iter().zip(&mut sides);
                 let found = around.find_map(|(f, cursor)| cursor.seek(pos.neighbor(f)));
+                let touch = |c: BlockPos| Face::ALL.iter().find_map(|&f| index.get(c.neighbor(f)));
+                let found = found.or_else(|| bodies.cells(pos).find_map(touch));
                 let node = found.unwrap_or_else(|| {
                     loose.insert(pos);
                     nodes += 1;
@@ -118,7 +122,7 @@ impl CableMap {
                 (pos, node)
             })
             .collect();
-        let driven = self.drives.couple(&loose, &mut attach);
+        let driven = self.drives.couple(&loose, bodies, &mut attach);
         let (bus_links, stations) = self.bus.links(&index, &bus, &attach);
         links.extend(bus_links);
         Build {

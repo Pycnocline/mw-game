@@ -5,6 +5,7 @@
 
 use super::skeleton::chunk_span;
 use super::CableMap;
+use crate::bodies::Bodies;
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, Face};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -60,6 +61,7 @@ impl Drives {
     pub(super) fn couple(
         &self,
         loose: &BTreeSet<BlockPos>,
+        bodies: &Bodies,
         attach: &mut BTreeMap<BlockPos, usize>,
     ) -> BTreeSet<BlockPos> {
         let mut driven = BTreeSet::new();
@@ -68,6 +70,7 @@ impl Drives {
             let next = Face::ALL
                 .into_iter()
                 .map(|f| drive.neighbor(f))
+                .map(|n| bodies.home(n).unwrap_or(n))
                 .find(|n| loose.contains(n) && !self.at.contains(n) && !taken.contains(n));
             if let (Some(machine), Some(&node)) = (next, attach.get(drive)) {
                 attach.insert(machine, node);

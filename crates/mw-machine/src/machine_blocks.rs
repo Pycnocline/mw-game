@@ -152,7 +152,7 @@ fn register_group(
         {
             (def.emission, def.emission_color) = (level, color);
         }
-        ids.push(reg.register(def)?);
+        ids.push(crate::machine_bodies::register_machine(reg, def)?);
     }
     Ok(())
 }

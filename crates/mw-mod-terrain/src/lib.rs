@@ -11,6 +11,7 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod body;
 mod codec;
 mod commit;
 mod domain;
@@ -21,6 +22,7 @@ mod view;
 #[cfg(test)]
 mod tests;
 
+pub use body::{home, NO_ROOM};
 pub use codec::{decode_v1, encode_v1, TerrainV1, STATE_VERSION};
 pub use commit::{commit, BlockChange, TerrainState};
 pub use domain::{Intent, TerrainDomain, TerrainPlan};

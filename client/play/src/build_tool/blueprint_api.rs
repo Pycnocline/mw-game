@@ -2,11 +2,12 @@
 //!
 //! 只平移，不旋转。方块按注册名记录（朝向已含在变体名里），机器设置按格记成文字：
 //! 锁定的配方是 `recipe:<编号>`，改过的各面进出是 `faces:<位图>`，管件设置是 `Industry::config_of` 的原文。
-//! 生存模式放一格扣一件；目标格不是空气就跳过。
+//! 生存模式放一格扣一件；目标格不是空气就跳过。占好几格的整机只记主格，放的时候整台的格子都要空着。
 
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
 use mw_gear::tools_blueprint_projection_later::{Blueprint, Selection};
+use mw_world::body::cells_of;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, AIR};
 use std::collections::BTreeMap;
 
@@ -46,7 +47,7 @@ impl VoxelGame {
         let mut bp = area.scan("", "", |[x, y, z]| {
             let id = world
                 .block(BlockPos::new(x, y, z))
-                .filter(|&id| id != AIR)?;
+                .filter(|&id| id != AIR && !self.is_fill(id))?;
             Some((registry.def(id)?.name.clone(), 0))
         });
         if bp.palette.is_empty() {
@@ -57,7 +58,10 @@ impl VoxelGame {
             for z in 0..sz {
                 for x in 0..sx {
                     let at = BlockPos::new(area.min[0] + x, area.min[1] + y, area.min[2] + z);
-                    let lines = self.settings_at(at);
+                    let lines = match self.machine_home(at) == at {
+                        true => self.settings_at(at),
+                        false => Vec::new(),
+                    };
                     if let (false, Some(i)) =
                         (lines.is_empty(), bp.index([x as u32, y as u32, z as u32]))
                     {
@@ -90,9 +94,11 @@ impl VoxelGame {
                         report.unsupported += 1;
                         continue;
                     };
-                    let free = self.dim.streamer.world().block(at) == Some(AIR)
-                        && !body.overlaps_cell(glam::IVec3::new(at.x, at.y, at.z));
-                    if !free {
+                    let free = |at: BlockPos| {
+                        self.dim.streamer.world().block(at) == Some(AIR)
+                            && !body.overlaps_cell(glam::IVec3::new(at.x, at.y, at.z))
+                    };
+                    if !free(at) || !cells_of(&*self.registry, at, id).all(free) {
                         report.blocked += 1;
                         continue;
                     }
@@ -193,13 +199,15 @@ impl VoxelGame {
     ) -> (u32, u32) {
         let area = Selection::from_markers([a.x, a.y, a.z], [b.x, b.y, b.z]);
         let (mut done, mut refused) = (0, 0);
-        let Some(ind) = self.industry() else {
-            return (done, refused);
-        };
+        let whole = |g: &Self, at| g.machine_home(at) == at;
         for x in area.min[0]..=area.max[0] {
             for y in area.min[1]..=area.max[1] {
                 for z in area.min[2]..=area.max[2] {
                     let at = BlockPos::new(x, y, z);
+                    let counted = whole(self, at);
+                    let Some(ind) = self.industry().filter(|_| counted) else {
+                        continue;
+                    };
                     if ind
                         .with_machine(at, |machine| machine.set_faces(faces))
                         .is_none()

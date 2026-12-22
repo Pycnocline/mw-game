@@ -74,6 +74,10 @@ fn every_breakable_block_drops_an_item() {
         if REGION_OWNED.iter().any(|p| def.name.starts_with(p)) {
             continue;
         }
+        // 整机的占位格：拆它就是拆整台，掉落记在主格上。
+        if matches!(def.body, Some(mw_world::Body::Fill(_))) {
+            continue;
+        }
         // 设备部件的发光变体（`_ready`、`_lit`）拆下来是本名的物品。
         let base = def
             .name

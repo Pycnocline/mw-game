@@ -41,6 +41,8 @@ pub struct DimensionInstance {
     pub(crate) spaces: crate::spaces::SpaceHost,
     /// 没做完的工程，远程局为空。
     pub(crate) works: crate::works::Works,
+    /// 有立体造型的机器，画面用。
+    pub(crate) rigs: crate::rig_stands::RigStands,
     /// 指挥视角的切面。
     pub(crate) cut: crate::cutaway::Cut,
 }
@@ -84,6 +86,7 @@ impl DimensionInstance {
             circuit: crate::circuit::Circuits::open(registry, saving.as_deref()),
             spaces: crate::spaces::SpaceHost::open(registry, saving.as_deref(), slot_of)?,
             works: crate::works::Works::open(registry, saving.as_deref()),
+            rigs: Default::default(),
             streamer,
             simulation: Host::Local(Box::new(simulation)),
             physics,
@@ -115,6 +118,7 @@ impl DimensionInstance {
             circuit: Default::default(),
             spaces: Default::default(),
             works: Default::default(),
+            rigs: Default::default(),
             cut: Default::default(),
             streamer,
             physics: Physics::fresh(simulation.now_ms()),

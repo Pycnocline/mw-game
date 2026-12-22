@@ -1,6 +1,7 @@
 //! 与逐格查树的朴素建网逐项对照。
 use super::super::BusBlock;
 use super::*;
+use crate::bodies::Bodies;
 use mw_world::{BlockId, Chunk, World, WorldEvent, AIR};
 use std::collections::BTreeMap;
 
@@ -98,7 +99,7 @@ fn naive(m: &CableMap, terminals: &[BlockPos]) -> (Vec<Link>, BTreeMap<BlockPos,
 }
 
 fn check(m: &CableMap, terminals: &[BlockPos]) {
-    let built = m.build_network(terminals);
+    let built = m.build_network(terminals, &Bodies::default());
     let (links, attach, nodes) = naive(m, terminals);
     assert_eq!(built.net.links[..links.len()], links);
     assert!(built.net.links[links.len()..]

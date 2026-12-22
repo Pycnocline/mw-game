@@ -38,6 +38,7 @@ impl VoxelGame {
         self.wear_effects(survival.as_deref());
         let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
         let mut out = self.player.update(&view, &input, dt);
+        self.aim_at_home(&mut out);
         if let MiningEvent::Break(cell) = out.mining {
             if !self.predict_remote_edit(BlockPos::new(cell.x, cell.y, cell.z), AIR) {
                 out.mining = MiningEvent::Idle;
@@ -124,6 +125,7 @@ impl VoxelGame {
             let touched = models.on_remote_events(self.dim.streamer.world(), &events);
             self.dim.streamer.remesh(touched);
         }
+        self.note_rigs(&events);
         self.feed.publish(events);
         let name = self.holding_name(survival.as_deref(), held);
         let alpha = self

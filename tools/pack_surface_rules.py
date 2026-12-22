@@ -17,8 +17,14 @@ def by_size(coarse, fine):
 ROCK, CLOTH, GLASS = rock(32, 44), grain(16, 16, 3), flat(240)
 BRICK = jointed(60, 56, lift=12, vary=50, fiber=1)
 WOOD = jointed(26, 60, lift=8, vary=26, groove=6, fiber=5)
-NO_MAP = re.compile(r"water|lava|tag_icon_\d+")  # drawn by the water and lava passes, or an overlay of the plate below
+NO_MAP = re.compile(r"water|lava|tag_icon_\d+|rig_(cyan|ember|fire|gauge|hot|lamp_[a-z]+|light|puff|screen|smoke|spark)")  # drawn by the water and lava passes, an overlay of the plate below, or lit by the rig itself
 RULES = [(re.compile(p), kind) for p, kind in (
+    (r"rig_(brass|bright|bronze|coil(_across)?|copper|steel|steel_rivet|thread)", flat(150, metal=255)),
+    (r"rig_(brick|stone)", BRICK),
+    (r"rig_(board|darkwood|timber)", WOOD),
+    (r"rig_ore", ROCK),
+    (r"rig_leather", CLOTH),
+    (r"rig_[a-z_]+", flat(96)),
     # ground
     (r"(deep_|moss_|lime)?stone|(cooled_)?basalt|bedrock|slag_rock|clump_(rock|crust)|reef_(crystal|slag)_rock"
      r"|realm_ground_\d|regolith_t\d|vault_slate(_tile)?|coal_block|soot|biome_surface_riverbank", ROCK),

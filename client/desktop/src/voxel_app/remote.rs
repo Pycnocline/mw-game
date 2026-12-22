@@ -7,7 +7,7 @@ mod poll;
 pub(super) use connect::parse_connect;
 
 use super::{gamepad, pacing, shell::Shell, Play};
-use crate::{overlay::NetAction, overlay::NetHudState, overlay::Overlay};
+use crate::overlay::{NetAction, NetHudState, Overlay};
 use crate::{voxel_ui::VoxelUi, voxel_view as view};
 use glam::{Vec2, Vec3};
 use mw_net::{negotiate_server_packs, NetSession, RemoteChunkSource, RemoteConfig, SessionCmd};
@@ -81,6 +81,7 @@ impl Play {
             present: String::new(),
             shaders,
             weather: Default::default(),
+            moving: Default::default(),
             start: now,
             locked: false,
             mouse: Vec2::ZERO,

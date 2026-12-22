@@ -148,8 +148,13 @@ fn every_mapped_shell_becomes_a_machine_or_a_power_terminal() {
         keys.len(),
         40 + 3 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10 + 5 + 6 + 6 + 3 + 3 + 3 + 3
     );
+    // 整机最宽三格、深两格、高四格，隔开放才互不相占。
+    let spot_of = |i: usize| {
+        let i = i as i32;
+        BlockPos::new(i % 4 * 4 + 1, i / 32 * 4, i / 4 % 8 * 2)
+    };
     for (i, key) in keys.iter().enumerate() {
-        let spot = BlockPos::new(i as i32 % 16, 1 + (i as i32 / 16) * 2, 1);
+        let spot = spot_of(i);
         world.set_block(spot, reg.lookup(&format!("base:{key}")).unwrap());
     }
     let events = world.drain_events();
@@ -157,10 +162,7 @@ fn every_mapped_shell_becomes_a_machine_or_a_power_terminal() {
     let machines = keys
         .iter()
         .enumerate()
-        .filter(|(i, _)| {
-            let spot = BlockPos::new(*i as i32 % 16, 1 + (*i as i32 / 16) * 2, 1);
-            shop.is_machine(spot)
-        })
+        .filter(|(i, _)| shop.is_machine(spot_of(*i)))
         .count();
     // 加工机 20 台、冶炼线 10 台（洗选 4、分离 4、熔炉 2）、冷却器 3 台与装配机 6 台是机器，
     // 再加装配线 5 台与口 5 个（物料入口、出料口、流体入口、耗材口、排放口）；电池 2 块、光伏 2 块是电力端子。

@@ -52,6 +52,8 @@ pub use builtin::builtin;
 pub use intent::{base_material_items, translate_intent, MAX_INTENT_FIELD};
 #[cfg(feature = "logistics")]
 pub use logistics::{register_drawer_blocks, register_frequency_chest};
+#[cfg(feature = "machine")]
+pub use machine::register_machine_bodies;
 /// 被动农区机器要看周围方块，宿主用这些登记世界读取。
 #[cfg(feature = "farm")]
 pub use mw_mod_farm::{

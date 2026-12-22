@@ -5,6 +5,7 @@
 //! logical id. Reading files and registering the shapes are done by callers.
 use crate::voxel::parts_spec::{BoxSpec, PartSpec, Templates};
 use crate::voxel::resource::Render;
+use crate::voxel::rig::book::RigBook;
 use mw_world::{rotate_arm, Aabb, Arms, BlockFinish, Face, PartBox, PartsShape, Tilt};
 use serde_json::Value;
 use std::collections::HashMap;
@@ -27,6 +28,8 @@ pub struct Models {
     pub finishes: Vec<(String, BlockFinish)>,
     /// Blocks whose tiles have holes or tinted glass, so neighbors stay visible.
     pub see_through: Vec<(String, Render)>,
+    /// 机器的立体造型，见 [`Models::add_rigs`]。
+    pub rigs: RigBook,
 }
 
 impl Models {

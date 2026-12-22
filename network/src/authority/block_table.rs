@@ -7,7 +7,7 @@ use anyhow::{anyhow, Result};
 use mw_items::ItemRegistry;
 use mw_mod_terrain::{break_spec_from, BreakSpec};
 use mw_world::state::Aabb;
-use mw_world::{BlockId, BlockRegistry, Registry, AIR};
+use mw_world::{BlockId, BlockRegistry, Body, Registry, AIR};
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
@@ -31,6 +31,7 @@ static REFERENCE: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
     }
     mw_packs::register_frequency_chest(&mut reg)?;
     mw_packs::register_drawer_blocks(&mut reg)?;
+    mw_packs::register_machine_bodies(&mut reg)?;
     Ok(reg)
 });
 
@@ -100,6 +101,8 @@ pub(super) struct BlockTable {
     boxes: Vec<Vec<Aabb>>,
     sight: Vec<Vec<Aabb>>,
     submerged: Vec<Option<BlockId>>,
+    /// 占好几格的整机里的角色。
+    bodies: Vec<Option<Body>>,
 }
 
 impl BlockTable {
@@ -116,6 +119,7 @@ impl BlockTable {
             boxes: Vec::with_capacity(names.len()),
             sight: Vec::with_capacity(names.len()),
             submerged: Vec::new(),
+            bodies: Vec::with_capacity(names.len()),
         };
         for (i, name) in names.iter().enumerate() {
             table.ids.entry(name.clone()).or_insert(BlockId(i as u32));
@@ -126,6 +130,9 @@ impl BlockTable {
                 })
             });
             table.specs.push(spec);
+            table
+                .bodies
+                .push(known.and_then(|id| reference.body(id).cloned()));
             let small = mw_mod_blocks::is_small(name);
             table.sight.push(match known {
                 _ if i == AIR.0 as usize || small => Vec::new(),
@@ -160,6 +167,10 @@ impl BlockTable {
             })
             .collect();
         Ok(table)
+    }
+
+    pub(super) fn body(&self, block: BlockId) -> Option<Body> {
+        self.bodies.get(block.0 as usize).cloned().flatten()
     }
 
     pub(super) fn submerged_in(&self, block: BlockId) -> Option<BlockId> {
@@ -268,3 +279,6 @@ mod sight_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod body_tests;

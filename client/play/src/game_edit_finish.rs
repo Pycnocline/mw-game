@@ -25,7 +25,7 @@ impl VoxelGame {
             match (res.tag, &res.outcome) {
                 (Tag::Place { at, .. }, Ok(_)) => placed = Some(at),
                 (Tag::Place { .. }, Err(Reject::Invalid(why)))
-                    if why.starts_with("需要先完成研究") =>
+                    if why.starts_with("需要先完成研究") || *why == mw_mod_terrain::NO_ROOM =>
                 {
                     notices.push((*why).to_owned());
                 }

@@ -32,7 +32,7 @@ impl VoxelGame {
         held: Option<mw_world::MiningTool>,
     ) -> Option<LookInfo> {
         let hit = hit?;
-        let pos = BlockPos::new(hit.cell.x, hit.cell.y, hit.cell.z);
+        let pos = self.machine_home(BlockPos::new(hit.cell.x, hit.cell.y, hit.cell.z));
         let block = self.block(pos)?;
         let (id, break_ms, flags, harvest) = {
             let reg = self.registry();

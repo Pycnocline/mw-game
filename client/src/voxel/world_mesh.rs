@@ -58,7 +58,8 @@ pub fn chunk_mesh_with(
 pub fn block_slots(registry: &dyn BlockRegistry) -> Vec<(String, [u32; 6])> {
     (0..registry.len() as u32)
         .filter_map(|i| registry.def(BlockId(i)))
-        .filter(|d| d.visible)
+        // 整机的主格由造型画，贴图仍给手持和掉落的小方块用。
+        .filter(|d| d.visible || matches!(d.body, Some(mw_world::Body::Home(_))))
         .map(|d| (d.name.clone(), d.textures))
         .collect()
 }

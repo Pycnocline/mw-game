@@ -31,6 +31,7 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 mod batches;
+mod bodies;
 mod bulk;
 mod cables;
 mod cooling;
@@ -65,6 +66,7 @@ pub mod industry_ore_later;
 mod inventory;
 mod machine;
 pub mod machine_blocks;
+pub mod machine_bodies;
 mod machine_eq;
 mod machine_fluids;
 pub mod orders;

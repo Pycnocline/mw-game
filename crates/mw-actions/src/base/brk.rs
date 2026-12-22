@@ -1,4 +1,4 @@
-//! 挖掘：玩家（磨损、掉落与箱内物入包；创造模式不磨损不掉落）→ 地形（可破坏、工具）→ 容器（清空）。
+//! 挖掘（占好几格的整机不论挖哪一格，都按主格算）：玩家（磨损、掉落与箱内物入包；创造模式不磨损不掉落）→ 地形（可破坏、工具）→ 容器（清空）。
 
 use crate::base::player_ops::{player_part, Book};
 use crate::base::tools::check_tool;
@@ -8,7 +8,7 @@ use crate::Part;
 use mw_mod_containers::{ContainersDomain, Intent as BoxIntent};
 use mw_mod_drops::{DropsDomain, Intent as DropsIntent};
 use mw_mod_player::Op;
-use mw_mod_terrain::{BreakSpec, Intent as TerrainIntent, TerrainDomain};
+use mw_mod_terrain::{home, BreakSpec, Intent as TerrainIntent, TerrainDomain};
 use mw_runtime::action::{Domain, Ledger, Place, Reason, Reject, ResKey};
 use mw_world::AIR;
 use std::collections::BTreeMap;
@@ -60,6 +60,7 @@ pub(crate) fn check_player(
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
     check_mode(face)?;
+    let pos = home(views.terrain, pos);
     let spec = spec_at(views, pos)?;
     let reg = views.player.registry();
     let creative = views.creative(player);
@@ -98,6 +99,7 @@ pub(crate) fn check_terrain(
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
     check_mode(face)?;
+    let pos = home(views.terrain, pos);
     let spec = spec_at(views, pos)?;
     if !spec.breakable() {
         return Err(Reject::Invalid("方块不可破坏"));
@@ -116,6 +118,7 @@ pub(crate) fn check_containers(
     pos: [i32; 3],
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
+    let pos = home(views.terrain, pos);
     let spec = spec_at(views, pos)?;
     if views.containers.disposal(pos).is_some() {
         return Ok(super::disposal::clear(views, pos, plans));
@@ -154,7 +157,7 @@ pub(crate) fn check_drops(
     if face != BREAK_TO_GROUND || views.creative(player) {
         return Ok(none);
     }
-    let spec = spec_at(views, pos)?;
+    let spec = spec_at(views, home(views.terrain, pos))?;
     let mut drops = spec.drops.iter().filter(|(_, n)| *n > 0);
     let (Some((item, count)), None) = (drops.next(), drops.next()) else {
         return Ok(none);

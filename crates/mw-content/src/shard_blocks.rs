@@ -107,7 +107,7 @@ pub fn register_shell_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String>
             def.emission = *level;
             def.emission_color = *color;
         }
-        ids.push(reg.register(def)?);
+        ids.push(mw_machine::machine_bodies::register_machine(reg, def)?);
     }
     // 整体模型的整板外观：只在网格里充当贴图，世界里不放、物品栏里没有（见 `mw_world::model`）。
     for name in [PLATE_BLOCK, PLATE_BRICK_BLOCK] {

@@ -1,6 +1,6 @@
 //! `Domain` 实现：放置、移除、门切换的核对与应用。
 
-use crate::{chunk_of, BlockPos, TerrainRead, TerrainStage, TERRAIN_ID};
+use crate::{body, chunk_of, BlockPos, TerrainRead, TerrainStage, TERRAIN_ID};
 use mw_runtime::{Checked, Domain, Ledger, Pin, Reject, Scope, ScopeKey};
 use mw_sandbox::doors::{
     WOODEN_DOOR_LOWER_CLOSED as LC, WOODEN_DOOR_LOWER_OPEN as LO, WOODEN_DOOR_UPPER_CLOSED as UC,
@@ -12,7 +12,7 @@ use mw_world::{BlockId, AIR};
 /// 床是单格方块，按普通 [`Intent::Place`] 放置，没有额外意图。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Intent {
-    /// 在 `pos` 放 `block`。放木门下半时同时放上半；目标格须非实心。
+    /// 在 `pos` 放 `block`。放木门下半时同时放上半，放整机主格时同时占好其余各格；目标格须非实心。
     Place {
         /// 位置。
         pos: BlockPos,
@@ -21,7 +21,7 @@ pub enum Intent {
         /// 预期区块修订。
         expect: Option<u64>,
     },
-    /// 移除 `pos` 的方块（改成空气）。门的另一半一并移除。
+    /// 移除 `pos` 的方块（改成空气）。门的另一半、整机的其余各格一并移除。
     Remove {
         /// 位置。
         pos: BlockPos,
@@ -90,7 +90,7 @@ fn pin_for(view: &dyn TerrainRead, chunk: [i32; 3]) -> Result<Pin, Reject> {
     })
 }
 
-fn loaded(view: &dyn TerrainRead, pos: BlockPos) -> Result<BlockId, Reject> {
+pub(crate) fn loaded(view: &dyn TerrainRead, pos: BlockPos) -> Result<BlockId, Reject> {
     view.block(pos).ok_or(Reject::Missing)
 }
 
@@ -153,6 +153,7 @@ fn check_place(
         return Err(Reject::Invalid("只能放在水里"));
     }
     let mut sets = vec![(pos, block)];
+    sets.extend(body::fills(view, pos, block)?);
     if let Some(d) = doors(view) {
         if block == d.lc {
             let up = above(pos)?;
@@ -169,6 +170,7 @@ fn check_place(
 }
 
 fn check_remove(view: &dyn TerrainRead, pos: BlockPos) -> Result<Vec<(BlockPos, BlockId)>, Reject> {
+    let pos = body::home(view, pos);
     let cur = loaded(view, pos)?;
     if cur == AIR {
         return Err(Reject::Missing);
@@ -178,6 +180,7 @@ fn check_remove(view: &dyn TerrainRead, pos: BlockPos) -> Result<Vec<(BlockPos, 
         return Err(Reject::Invalid("方块不可破坏"));
     }
     let mut sets = vec![(pos, view.submerged_in(cur).unwrap_or(AIR))];
+    sets.extend(body::clears(view, pos, cur)?);
     if let Some(d) = doors(view) {
         let partner = if cur == d.lc || cur == d.lo {
             Some((above(pos)?, if cur == d.lc { d.uc } else { d.uo }))

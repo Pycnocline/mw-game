@@ -238,6 +238,9 @@ impl VoxelGame {
                 if is_door && !crate::doors::can_place_door(world, &*self.registry, at, overlap) {
                     return None;
                 }
+                if self.body_hits(at, block, overlap) {
+                    return None;
+                }
                 requests.push(Req {
                     action: Action::UseBlock {
                         pos: [click.x, click.y, click.z],
