@@ -42,6 +42,7 @@ impl Industry {
             self.fluid_pipes
                 .rebuild(world, conduits, &self.shop.factory, containers),
         );
+        back.extend(self.run_controllers(world, containers, events));
         back
     }
 
@@ -76,6 +77,7 @@ impl Industry {
             &self.shop.factory,
             tanks,
         ));
+        back.extend(self.run_controllers(world, chests, events));
         back
     }
 

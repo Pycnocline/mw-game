@@ -80,7 +80,7 @@ pub(super) fn open(
 }
 
 /// 一格的存储句柄：`source` 是取货端时给出物品表大小，机器据此取货；箱子按接入方向取句柄。
-pub(super) fn open_store<C: ChestAccess>(
+pub fn open_store<C: ChestAccess>(
     factory: &Factory,
     chests: &mut C,
     world: &World,

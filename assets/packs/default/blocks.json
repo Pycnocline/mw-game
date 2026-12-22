@@ -7093,12 +7093,46 @@
       },
       "model": "faces"
     },
+    "base:control_cable": {
+      "arm": "pipe_t0_arm",
+      "core": "pipe_t0_core",
+      "emission": 0.35,
+      "feature": "factory",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "lamp_white",
+          "glow": "pipe_t0_glow",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "pipe_t0_rail",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 4
+    },
     "base:control_console": {
       "emission": 0.35,
       "faces": {
         "down": "tech_hull_top",
         "front": "tech_hull_machine_screen_glow",
         "side": "tech_hull_machine_screen_glow",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:controller": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_chip_violet",
+        "side": "tech_hull_control_chip_violet",
         "up": "tech_hull_top"
       },
       "model": "faces"

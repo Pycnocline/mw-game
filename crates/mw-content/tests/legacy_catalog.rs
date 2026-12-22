@@ -19,7 +19,7 @@ fn is_signal(id: &str) -> bool {
 fn default_pack_retains_every_item_recipe_and_reverse_index() {
     // 终局与魔法分组新增物品 553，接在表尾，推导见 shard_extra 测试：item 条目 278 = 终局 98（33+21+8+13+11+12）加魔法 180（23 组逐组相加，组间无重复）；
     // block 条目的放置物品 275 = 终局 149（32+45+41+31）加魔法 126（129 个 block 减去玩法模块声明的 essence_pot 等 3 个）。
-    const EXTRA: usize = (98 + 180) + (149 + 126);
+    const EXTRA: usize = (98 + 180) + (149 + 126) + 2; // 末尾 2 是工厂控制器与控制线缆
     /// 信号电路的底座物品：四色信号线、拉杆、按钮、木压力板、信号灯、五种元件。
     const SIGNAL: usize = 13;
     /// 炸药，登记在信号电路之前。

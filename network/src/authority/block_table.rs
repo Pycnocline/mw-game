@@ -52,6 +52,7 @@ fn unregistered_sight(name: &str) -> Aabb {
     let conduit = [
         "wire",
         "cable",
+        "control_cable",
         "pipe",
         "fluid_pipe",
         "pipe_sealed",

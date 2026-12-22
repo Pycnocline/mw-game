@@ -52,7 +52,8 @@ KILN_PARTS = {"kiln_ctrl": "smelting_furnace_t1", "kiln_brick": "ruin_brick",
 ICON_SOURCES = {name: "item/" + source for name, source in KILN_PARTS.items()}
 
 SPECIAL_PIPES = {"pipe_extractor": "lamp_green", "pipe_filter": "lamp_grow", "pipe_fork": "lamp_white",
-                 "pipe_limiter": "lamp_glow", "pipe_sorter": "lamp_red"}
+                 "pipe_limiter": "lamp_glow", "pipe_sorter": "lamp_red",
+                 "control_cable": "lamp_white"}
 
 
 def dump(path, data):

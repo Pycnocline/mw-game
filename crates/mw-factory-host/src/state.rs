@@ -111,6 +111,7 @@ impl FactoryState {
         industry.register_diode_use();
         industry.register_creative_use();
         industry.inline.bind_blocks(registry);
+        industry.controllers.bind_blocks(registry);
         let mut conduits = Conduits::new(registry);
         let mut tanks = Tanks::new(registry);
         let mut frequencies = crate::frequency::Frequencies::new(registry);

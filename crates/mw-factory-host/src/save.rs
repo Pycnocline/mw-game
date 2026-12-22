@@ -12,6 +12,7 @@ const FLUIDS: &str = "pipes_fluids";
 const FILTERS: &str = "pipes_filters";
 const LISTS: &str = "pipes_lists";
 const RULES: &str = "pipes_rules";
+const CONTROLLERS: &str = "controllers";
 const LIMITS: &str = "pipes_limits";
 const DRIVES: &str = "pipes_drives";
 const TREES: &str = "pipes_trees";
@@ -42,6 +43,9 @@ impl Industry {
             .map_err(|e| e.to_string())?;
         store
             .write_state(LISTS, &lists)
+            .map_err(|e| e.to_string())?;
+        store
+            .write_state(CONTROLLERS, &self.controllers.save())
             .map_err(|e| e.to_string())?;
         store
             .write_state(RULES, &self.pipes.save_rules())
@@ -140,6 +144,15 @@ impl Industry {
             }
             Ok(None) => {}
             Err(e) => eprintln!("存档里的分拣名单读取失败，已跳过：{e}"),
+        }
+        match store.read_state(CONTROLLERS) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self.load_controllers(&bytes) {
+                    eprintln!("存档里的工厂控制器读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的工厂控制器读取失败，已跳过：{e}"),
         }
         match store.read_state(RULES) {
             Ok(Some(bytes)) => {

@@ -6,6 +6,7 @@
 //! 共用同一个解析，窗口读回用 [`Industry::config_of`]。
 
 use crate::configure_route::Route;
+use crate::controllers::Control;
 use crate::industry::Industry;
 use crate::inline_host::InlineEdit;
 use mw_mod_factory::{
@@ -33,6 +34,8 @@ enum Parsed {
     Cover(u8, Option<CoverCfg>),
     /// 直插方块的一项设置。
     Inline(InlineEdit),
+    /// 工厂控制器的程序或起名。
+    Control(Control),
     /// 机器六个面的进出打包值。
     Faces(u16),
 }
@@ -56,6 +59,9 @@ impl Industry {
         }
         if let Some(route) = self.parse_route_config(spec) {
             return route.map(Parsed::Route);
+        }
+        if let Some(control) = Control::parse(spec) {
+            return control.map(Parsed::Control);
         }
         if let Some(keys) = parse_filter(spec) {
             return Ok(Parsed::Filter(self.resolve(&keys)?));
@@ -111,6 +117,7 @@ impl Industry {
                 None => face < mw_mod_logistics::site::FACES,
             },
             Ok(Parsed::Inline(edit)) => self.inline_fits(cell, &edit),
+            Ok(Parsed::Control(_)) => self.controllers.has(cell),
             Ok(Parsed::Faces(_)) => self.read_machine(cell, |_| ()).is_some(),
             Err(_) => false,
         }
@@ -126,6 +133,7 @@ impl Industry {
             Parsed::Node(kits) => self.pipes.set_node_kits(cell, kits),
             Parsed::Route(op) => return self.configure_route(cell, op),
             Parsed::Inline(edit) => return self.configure_inline(cell, edit),
+            Parsed::Control(control) => return self.configure_control(cell, control),
             Parsed::Faces(faces) => {
                 return self
                     .with_machine(cell, |m| m.set_faces(faces))
@@ -154,6 +162,9 @@ impl Industry {
                 .map(|&i| items.get(mw_items::ItemId(i)).key.clone())
                 .collect()
         };
+        if self.controllers.has(cell) {
+            return self.control_config_of(cell);
+        }
         if self.inline.has(cell) {
             return self.inline_config_of(cell);
         }

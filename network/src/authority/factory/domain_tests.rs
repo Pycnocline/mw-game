@@ -1,5 +1,7 @@
 //! 工厂域的服务端一侧：修订、日志部分、提交、存档域与崩溃重放。
 
+mod controller;
+
 use super::*;
 use crate::authority::pack_wire;
 use crate::authority::state::AuthorityState;

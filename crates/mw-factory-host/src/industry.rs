@@ -26,6 +26,8 @@ pub struct Industry {
     pub covers: mw_mod_logistics::site::Covers,
     /// 直插过滤、调节、分配、配方过滤方块。
     pub inline: mw_mod_logistics::site::Inline,
+    /// 工厂控制器。
+    pub(crate) controllers: crate::controllers::Controllers,
     /// 使用方块的处理者，见 [`crate::UseHandler`]。
     uses: Vec<crate::UseHandler>,
     /// 配对远程站时已选中的第一端；不存档，命令按日志顺序重放时结果一致。
@@ -39,6 +41,7 @@ impl Industry {
     pub fn new(blocks: &dyn BlockRegistry) -> Result<Self, String> {
         let mut industry = Self::from_workshop(Workshop::new(blocks)?);
         industry.inline.bind_blocks(blocks);
+        industry.controllers.bind_blocks(blocks);
         Ok(industry)
     }
 
@@ -59,6 +62,7 @@ impl Industry {
             buffers,
             covers,
             inline,
+            controllers: Default::default(),
             uses: vec![
                 crate::crank::HANDLER,
                 crate::pump_drive::HANDLER,

@@ -5,6 +5,8 @@ use mw_world::Registry;
 
 /// 装配站点型玩法模块，与单机同一份汇总；装不上只记日志。
 pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
+    // 箱子内容每步中途刷新，控制器要等刷新之后再执行。
+    state.defer_controllers();
     let packs = mw_packs::pack_sites();
     let bindings: Vec<SiteBinding> = packs
         .sites

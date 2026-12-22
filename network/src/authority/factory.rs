@@ -106,6 +106,8 @@ impl FactoryHost {
             .advance(dt)
             .map_err(|e| anyhow!("factory advance {e}"))?;
         self.state.craft_sites(&self.mirror, &mut self.containers);
+        self.state
+            .tick_controllers(&self.mirror, &mut self.containers);
         self.tick_vault(dt);
         let back = self
             .sync_chests

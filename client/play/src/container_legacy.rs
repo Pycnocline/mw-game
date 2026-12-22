@@ -214,7 +214,7 @@ mod tests {
             // 生物类后期分组再追加 223 个分片物品（各组 item 条目合计），其占位方块的放置物品计入下面的 54。
             // 生物类首期 14 个分组再追加 189 个分片物品（194 减去归属玩法包的 5 个），其 91 个占位方块的放置物品计入物流项（推导见 mw-content 的 legacy_catalog 测试）。
             // 终局与魔法分组再追加：item 条目 98 + 180，block 条目的放置物品 149 + 126（魔法 block 129 减去玩法模块声明的 3 个）（推导见 mw-content 的 legacy_catalog 测试）。
-            const EXTRA: usize = (98 + 180) + (149 + 126);
+            const EXTRA: usize = (98 + 180) + (149 + 126) + 2; // 末尾 2 是控制器与控制线缆
             let frozen = table(mask, true);
             let extra = if mask & 1 != 0 {
                 (507 + 13 + 56 + 45 + 107 + 46 + 223 + 189 - 10)

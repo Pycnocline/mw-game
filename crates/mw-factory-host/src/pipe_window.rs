@@ -105,7 +105,8 @@ impl FactoryState {
         let industry = &self.industry;
         let settings = industry.pipes().has_cell(pos)
             || industry.pipes().is_route(pos)
-            || industry.inline.has(pos);
+            || industry.inline.has(pos)
+            || industry.controllers.has(pos);
         settings.then(|| PipeWindow {
             rev,
             lines: self.industry.config_of(pos),

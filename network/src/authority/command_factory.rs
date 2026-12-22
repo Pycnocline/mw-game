@@ -9,8 +9,8 @@ use anyhow::{bail, ensure, Result};
 
 /// 物品名长度上限，与稳定名称的实际长度相比绰绰有余。
 const MAX_NAME: usize = 64;
-/// 管件设置是一行带前缀的文本（规则卡片最长 1024 字节），上限另算。
-const MAX_SETTING: usize = 1056;
+/// 设置是一段带前缀的文本（控制器程序最长 4096 字节），上限另算。
+const MAX_SETTING: usize = 4128;
 
 fn max_item(kind: u8) -> usize {
     if kind == mw_mod_factory::Kind::Configure.code() {

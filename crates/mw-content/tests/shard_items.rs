@@ -128,6 +128,8 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
             + (51 + 44 + 49 + 91 + 54 + 91 - 17 - 3)
             + 2
             + 3
+            // 工厂控制器与控制线缆。
+            + 2
             + EXTRA
     );
     // 再接物流方块的 51 个放置物品：三档箱、两档罐、八档大容量罐、三种物品管各八档，加筛管、限量管、抽取管与驱动件与传输节点，再加分叉管与分拣管，以及三种抽屉柜与联柜器。
@@ -173,10 +175,10 @@ fn report_counts_match_independent_tallies() {
     // 厂房化：加 22 个厂房方块，去掉 4 个旧微型洁净舱控制器。
     assert_eq!(r.shell_items_added, 225 + 6 + 1 + 145 + 22 - 4);
     // 物流方块放置物品：51 + 44 + 49 + 91 + 54，另加生物类首期 14 个分组的 91 个占位方块。
-    // 减 20：建筑方块 17 项与拉杆、按钮、木压力板已由底座登记。
+    // 减 20：建筑方块 17 项与拉杆、按钮、木压力板已由底座登记；加 2 是控制器与控制线缆。
     assert_eq!(
         r.logistics_items_added,
-        51 + 44 + 49 + 91 + 54 + 91 - 17 - 3
+        51 + 44 + 49 + 91 + 54 + 91 - 17 - 3 + 2
     );
     assert_eq!(r.materials_skipped, wired_entries("material").len());
     assert_eq!(r.blocks_skipped, wired_entries("block").len());

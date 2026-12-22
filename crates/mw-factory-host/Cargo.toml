@@ -6,6 +6,8 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+mw-controller.workspace = true
+mw-program.workspace = true
 mw-filter.workspace = true
 mw-gridstore.workspace = true
 mw-items.workspace = true
