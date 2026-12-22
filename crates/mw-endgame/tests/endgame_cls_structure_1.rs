@@ -161,10 +161,10 @@ fn stab_ring_yield_is_70_percent_plus_10_per_level() {
 }
 
 #[test]
-fn medium_ports_move_20000_in_and_16000_back() {
+fn medium_ports_move_100000_in_and_80000_back() {
     let mut r = Resolver::new(Rings::new(1, 0, 0).unwrap(), 3, kind());
     let short = Intake {
-        working_ml: 19_999,
+        working_ml: 99_999,
         ..FULL
     };
     assert_eq!(
@@ -172,20 +172,20 @@ fn medium_ports_move_20000_in_and_16000_back() {
         Err(Blocked::WorkingFluid { missing_ml: 1 })
     );
     let tight = Intake {
-        out_space_ml: 15_999,
+        out_space_ml: 79_999,
         ..FULL
     };
     assert_eq!(r.check(&tight), Err(Blocked::OutputSpace { missing_ml: 1 }));
     let draw = r.start(&FULL).unwrap();
-    assert_eq!(draw.working_ml, 20_000);
-    assert_eq!(r.advance(600_000, true).1.unwrap().return_ml, 16_000);
+    assert_eq!(draw.working_ml, 100_000);
+    assert_eq!(r.advance(600_000, true).1.unwrap().return_ml, 80_000);
     assert_eq!(
         entry("base:resolver_medium_in")["fields"]["ml_per_batch"],
-        20_000
+        100_000
     );
     assert_eq!(
         entry("base:resolver_medium_out")["fields"]["ml_per_batch"],
-        16_000
+        80_000
     );
 }
 
@@ -209,7 +209,7 @@ fn energy_port_power_is_1000_times_one_plus_ring_levels() {
 fn output_port_refuses_the_whole_batch_when_one_product_does_not_fit() {
     let batch = Batch {
         products: vec![(9, 7), (8, 2)],
-        return_ml: 16_000,
+        return_ml: 80_000,
     };
     let space = |k: u32| if k == 9 { 7 } else { 1 };
     assert_eq!(

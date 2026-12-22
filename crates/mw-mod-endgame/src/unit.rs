@@ -30,7 +30,7 @@ impl Unit {
                     yields: vec![Yield { item: 2, full: 15 }],
                 };
                 let rules = Resolver::new(Rings::new(1, 0, 0).unwrap(), 1, sample);
-                Self::Resolver(ResolverUnit::new(PORT, rules, 100_000), 0, 0)
+                Self::Resolver(ResolverUnit::new(PORT, rules, 500_000), 0, 0)
             }
             ["catalyst"] => {
                 Self::Catalyst(CatalystUnit::new(PORT, Forge::new(1, 1, 5000, 10_000), 50))

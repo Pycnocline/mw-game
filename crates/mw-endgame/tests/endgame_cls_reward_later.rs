@@ -88,7 +88,7 @@ fn resolver_calculator_matches_hand_numbers() {
     assert_eq!(p.batch_ms, 300_000);
     assert_eq!(p.total_ms, 900_000);
     assert_eq!(p.energy, 7_000 * 300 * 3);
-    assert_eq!((p.working_ml, p.return_ml), (60_000, 48_000));
+    assert_eq!((p.working_ml, p.return_ml), (300_000, 240_000));
 }
 
 #[test]
@@ -119,8 +119,8 @@ fn stop_reason_keys_follow_real_blockers() {
     let r = Resolver::new(Rings::new(2, 0, 0).unwrap(), 3, kind);
     let intake = Intake {
         samples: 1,
-        working_ml: 20_000,
-        out_space_ml: 16_000,
+        working_ml: 100_000,
+        out_space_ml: 80_000,
     };
     let b = r.check(&intake).unwrap_err();
     assert_eq!(resolver_reason(&b), "resolver.samples");
@@ -174,8 +174,8 @@ fn steady_resolve_ten_real_batches_and_a_stop_resets() {
     let mut r = Resolver::new(Rings::new(1, 0, 0).unwrap(), 3, kind);
     let ok = Intake {
         samples: 1,
-        working_ml: 20_000,
-        out_space_ml: 16_000,
+        working_ml: 100_000,
+        out_space_ml: 80_000,
     };
     let mut s = Streak::new(STEADY_BATCHES);
     for i in 0..10 {

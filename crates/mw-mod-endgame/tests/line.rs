@@ -71,7 +71,7 @@ fn full_power_only_and_once_per_pickup() {
 fn samples_yield_remainders_and_forge_orders() {
     let mut w = setup(&[
         "place 0 0 0 resolver",
-        "feed 0 0 0 2 40000",
+        "feed 0 0 0 2 200000",
         "power 0 0 0 2000",
         "place 1 0 0 catalyst",
         "order 1 0 0 2",
@@ -84,13 +84,13 @@ fn samples_yield_remainders_and_forge_orders() {
     w.advance(560_000).unwrap();
     assert_eq!(
         status(&w, 0),
-        Status::Resolver(1, 10, 16_000, 1_200_000_000)
+        Status::Resolver(1, 10, 80_000, 1_200_000_000)
     );
     round_trip(&mut w);
     w.advance(600_000).unwrap();
     assert_eq!(
         status(&w, 0),
-        Status::Resolver(2, 21, 32_000, 2_400_000_000)
+        Status::Resolver(2, 21, 160_000, 2_400_000_000)
     );
 }
 #[test]

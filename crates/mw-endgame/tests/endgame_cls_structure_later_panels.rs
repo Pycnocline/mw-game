@@ -33,13 +33,13 @@ fn resolver_status_shows_progress_remainder_loss_and_gap() {
     let mut r = Resolver::new(Rings::new(2, 0, 0).unwrap(), 3, kind);
     let full = Intake {
         samples: 2,
-        working_ml: 20_000,
-        out_space_ml: 16_000,
+        working_ml: 100_000,
+        out_space_ml: 80_000,
     };
     let short = Intake { samples: 1, ..full };
     let s = resolver_status(&r, &short);
     assert_eq!(s.gap, Some(Blocked::Samples { missing: 1 }));
-    assert_eq!((s.progress_permille, s.loss_ml_per_batch), (None, 4_000));
+    assert_eq!((s.progress_permille, s.loss_ml_per_batch), (None, 20_000));
     r.start(&full).unwrap();
     r.advance(150_000, true);
     let s = resolver_status(&r, &full);
@@ -54,7 +54,7 @@ fn sample_archive_accumulates_and_names_missing_regions() {
     let mut a = SampleArchive::default();
     let batch = Batch {
         products: vec![(9, 7)],
-        return_ml: 16_000,
+        return_ml: 80_000,
     };
     a.record(5, 3, &batch);
     a.record(5, 3, &batch);

@@ -108,7 +108,7 @@ fn output_full_blocks_without_drawing() {
     };
     assert_eq!(
         r.start(&tight),
-        Err(Blocked::OutputSpace { missing_ml: 6_000 })
+        Err(Blocked::OutputSpace { missing_ml: 70_000 })
     );
     assert!(r.active().is_none());
 }
@@ -128,7 +128,7 @@ fn other_blocks() {
             working_ml: 5_000,
             ..rich()
         }),
-        Err(Blocked::WorkingFluid { missing_ml: 15_000 })
+        Err(Blocked::WorkingFluid { missing_ml: 95_000 })
     );
     let mut hi = kind();
     hi.level = 2;
@@ -145,7 +145,7 @@ fn other_blocks() {
 fn rings_locked_at_start_and_multi_sample() {
     let mut r = Resolver::new(Rings::new(3, 3, 3).unwrap(), 1, kind());
     let d = r.start(&rich()).unwrap();
-    assert_eq!((d.samples, d.working_ml), (3, 20_000));
+    assert_eq!((d.samples, d.working_ml), (3, 100_000));
     r.set_rings(Rings::new(1, 0, 0).unwrap());
     let (_, b) = r.advance(150_000, true);
     assert_eq!(b.unwrap().products[0], (METAL, 1800));

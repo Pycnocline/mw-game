@@ -163,8 +163,8 @@ fn parallel_unit_cannot_be_removed_while_working() {
     p.install().unwrap();
     let intake = Intake {
         samples: 1,
-        working_ml: 20_000,
-        out_space_ml: 16_000,
+        working_ml: 100_000,
+        out_space_ml: 80_000,
     };
     r.start(&intake).unwrap();
     assert_eq!(p.remove(&r), Err(UnitError::Working));

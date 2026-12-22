@@ -87,12 +87,12 @@ fn resolver_medium_volumes() {
     let gas = entry(&shard, "resolver_medium_gas");
     assert_eq!(gas.tier, Some(5));
     assert_eq!(gas.fields["unit"], json!("l"));
-    assert_eq!(gas.fields["batch_l"], json!(20_000));
+    assert_eq!(gas.fields["batch_l"], json!(100));
     let hot = entry(&shard, "resolver_medium_hot");
     assert_eq!(hot.tier, Some(5));
-    assert_eq!(hot.fields["batch_return_l"], json!(16_000));
+    assert_eq!(hot.fields["batch_return_l"], json!(80));
     // 差额 4,000 升单列为工质损耗。
-    assert_eq!(hot.fields["loss_l_per_batch"], json!(4_000));
+    assert_eq!(hot.fields["loss_l_per_batch"], json!(20));
     assert_eq!(hot.fields["uses"], json!(["generate_power", "cool_to_gas"]));
     assert_eq!(hot.fields["cools_to"], json!("base:resolver_medium_gas"));
 }

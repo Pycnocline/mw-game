@@ -93,8 +93,8 @@ fn resolver_medal_comes_with_the_first_batch_only() {
     let mut r = Resolver::new(Rings::new(1, 0, 0).unwrap(), 3, kind);
     let intake = Intake {
         samples: 1,
-        working_ml: 20_000,
-        out_space_ml: 16_000,
+        working_ml: 100_000,
+        out_space_ml: 80_000,
     };
     let mut medals = Medals::new();
     r.start(&intake).unwrap();

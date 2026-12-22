@@ -54,10 +54,10 @@ fn supply(game: &mut VoxelGame) -> bool {
     let filled = ind.with_machine(off(GAS), |m| {
         m.tanks_in.first().and_then(|t| {
             let mut t = t.write().unwrap_or_else(|e| e.into_inner());
-            t.fill(gas, 20_000).ok()
+            t.fill(gas, 100_000).ok()
         })
     });
-    put == Some(1) && filled == Some(Some(20_000))
+    put == Some(1) && filled == Some(Some(100_000))
 }
 
 fn products(game: &mut VoxelGame) -> Option<[u32; 3]> {

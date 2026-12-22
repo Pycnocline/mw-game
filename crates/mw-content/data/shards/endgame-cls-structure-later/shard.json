@@ -142,7 +142,7 @@
     "structure": "resolver",
     "role": "machine",
     "output": "light_medium_gas",
-    "source_of_ml_per_batch": 20000,
+    "source_of_ml_per_batch": 100000,
     "input": "base_gases",
     "ratio": "pending"
    }
@@ -157,7 +157,7 @@
     "structure": "resolver",
     "role": "tank",
     "fluid": "light_medium_gas",
-    "min_capacity_ml": 20000,
+    "min_capacity_ml": 100000,
     "no_mixing": true
    }
   },

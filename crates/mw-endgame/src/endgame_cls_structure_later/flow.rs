@@ -204,7 +204,7 @@ impl Tank {
         }
     }
 
-    /// 工质罐：容量不低于一批的工质量（[`crate::resolver::WORKING_FLUID_ML`]，与设计里的 20,000 同数）。
+    /// 工质罐：容量不低于一批的工质量（[`crate::resolver::WORKING_FLUID_ML`]，与设计里的 100,000 同数）。
     pub fn for_medium(cap_ml: u64) -> Option<Self> {
         (cap_ml >= crate::resolver::WORKING_FLUID_ML).then(|| Self::new(cap_ml))
     }

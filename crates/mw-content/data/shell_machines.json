@@ -1110,7 +1110,7 @@
    "input_cap": 0,
    "output_cap": 0,
    "tanks_in": [
-    20000
+    100000
    ]
   },
   {
@@ -1122,7 +1122,7 @@
    "input_cap": 0,
    "output_cap": 0,
    "tanks_out": [
-    16000
+    80000
    ]
   },
   {

@@ -188,7 +188,7 @@
       "kind": "block",
       "class": "structure",
       "tier": null,
-      "role": "接入轻质工质气体，每批 20,000 升",
+      "role": "接入轻质工质气体，每批 100 升",
       "origin": "终局 01",
       "phase": "first",
       "existing": [
@@ -206,7 +206,7 @@
       "kind": "block",
       "class": "structure",
       "tier": null,
-      "role": "输出完工返还的 16,000 升高温工质",
+      "role": "输出完工返还的 80 升高温工质",
       "origin": "终局 01",
       "phase": "first",
       "existing": [
@@ -224,7 +224,7 @@
       "kind": "block",
       "class": "structure",
       "tier": "t5",
-      "role": "用基础气体调配轻质工质气体，是每批 20,000 升的来源",
+      "role": "用基础气体调配轻质工质气体，是每批 100 升的来源",
       "origin": "查漏",
       "phase": "later",
       "existing": [
@@ -242,7 +242,7 @@
       "kind": "block",
       "class": "structure",
       "tier": "t5",
-      "role": "存放轻质工质气体，容量不低于一批 20,000 升，防止与其他气体混装",
+      "role": "存放轻质工质气体，容量不低于一批 100 升，防止与其他气体混装",
       "origin": "查漏",
       "phase": "later",
       "existing": [

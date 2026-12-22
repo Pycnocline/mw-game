@@ -4,7 +4,7 @@
 //! - 三级炉，一级压缩环、无时滞与稳定环：每批 1 份样本、600 秒、产出率 70%、每秒 1,000×2 = 2,000 单位，
 //!   每批耗能 1,200,000；
 //! - 第 1 批 420、210、10（10.5 余 500 千分之一），第 2 批痕量 11，两批共 21；
-//! - 每批扣工质 20,000 毫升，返还高温工质 16,000 毫升；出口罐 16,000 满了下一批不开工；
+//! - 每批扣工质 100,000 毫升，返还高温工质 80,000 毫升；出口罐 80,000 满了下一批不开工；
 //! - 断电进度暂停；第 80 秒断、第 300 秒复电，完工时刻整体后移 220 秒（820 秒）。
 
 use mw_factory_host::FactoryState;
@@ -159,7 +159,7 @@ impl Site {
 
     fn drain_hot(&mut self) {
         self.with(HOT, |m| {
-            m.tanks_out[0].write().unwrap().drain(16_000);
+            m.tanks_out[0].write().unwrap().drain(80_000);
         });
     }
 
@@ -189,20 +189,20 @@ fn a_formed_resolver_runs_two_batches_and_waits_for_the_hot_outlet() {
         let mut s = Site::open(None);
         s.build(single);
         s.samples(1, 3);
-        s.gas(20_000);
+        s.gas(100_000);
         s.run(599_000);
         assert_eq!(s.outputs(), [0, 0, 0]);
         assert!(s.reading().running);
         s.run(2000);
         assert_eq!(s.outputs(), [420, 210, 10], "单机 {single}");
-        assert_eq!(s.hot(), 16_000);
+        assert_eq!(s.hot(), 80_000);
         assert_eq!(s.reading().spent_units, 1_200_000);
         // 出口罐没腾出来，下一批不开工，样本与工质不扣。
-        s.gas(20_000);
+        s.gas(100_000);
         s.run(1000);
         assert_eq!(
             s.reading().blocked,
-            Some(mw_mod_endgame_site::Blocked::OutputSpace { missing_ml: 16_000 })
+            Some(mw_mod_endgame_site::Blocked::OutputSpace { missing_ml: 80_000 })
         );
         s.drain_hot();
         s.run(601_000);
@@ -218,7 +218,7 @@ fn power_loss_pauses_and_a_higher_level_sample_is_refused() {
     let mut s = Site::open(None);
     s.build(false);
     s.samples(4, 1);
-    s.gas(20_000);
+    s.gas(100_000);
     s.run(2000);
     assert_eq!(
         s.reading().blocked,
@@ -242,7 +242,7 @@ fn a_batch_survives_save_and_load_with_its_remainder() {
     let mut s = Site::open(None);
     s.build(false);
     s.samples(1, 2);
-    s.gas(20_000);
+    s.gas(100_000);
     s.run(250_000);
     let mut store = DirStore::create(&dir, &s.reg, Default::default()).unwrap();
     store.begin_batch();
@@ -260,7 +260,7 @@ fn a_batch_survives_save_and_load_with_its_remainder() {
     r.run(2000);
     assert_eq!(r.outputs(), [420, 210, 10]);
     r.drain_hot();
-    r.gas(20_000);
+    r.gas(100_000);
     r.run(602_000);
     assert_eq!(r.outputs(), [840, 420, 21]);
     let _ = std::fs::remove_dir_all(&dir);
@@ -273,7 +273,7 @@ fn a_batch_finishes_on_time_while_its_chunk_is_away() {
         let mut s = Site::open(None);
         s.build(single);
         s.samples(1, 1);
-        s.gas(20_000);
+        s.gas(100_000);
         s.run(300_000);
         let chunk = s.world.remove_chunk(ChunkPos::new(0, 0, 0)).unwrap();
         s.flush();
@@ -285,6 +285,6 @@ fn a_batch_finishes_on_time_while_its_chunk_is_away() {
         s.world.insert_chunk(ChunkPos::new(0, 0, 0), chunk);
         s.flush();
         assert_eq!(s.outputs(), [420, 210, 10], "单机 {single}");
-        assert_eq!((s.hot(), s.reading().batches), (16_000, 1));
+        assert_eq!((s.hot(), s.reading().batches), (80_000, 1));
     }
 }

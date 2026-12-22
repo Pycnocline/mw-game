@@ -14,8 +14,8 @@
 | `base:catalyst_regen_agent` | 再生补料 | t6 | 再生槽每次还原消耗的少量补料 | 终局 03 |
 | `base:star_fuel_feedstock` | 星核燃料原料 | t6 | 合成星核燃料的原料 | 补全 |
 | `base:star_core_fuel` | 星核燃料 | t6 | 恒星核心每分钟耗 10 × k² 份 | 终局 02 |
-| `base:resolver_medium_gas` | 轻质工质气体 | t5 | 解析炉每批 20,000 升 | 终局 01 |
-| `base:resolver_medium_hot` | 高温工质 | t5 | 每批返还 16,000 升，可发电或冷却 | 终局 01 |
+| `base:resolver_medium_gas` | 轻质工质气体 | t5 | 解析炉每批 100 升 | 终局 01 |
+| `base:resolver_medium_hot` | 高温工质 | t5 | 每批返还 80 升，可发电或冷却 | 终局 01 |
 | `base:stellar_particle` | 星际微粒 | t7 | 微粒收集器的产出；用途提议见 `content.md` 占位项提议 C：合成星核燃料、调配 t7 催化前体、制作原初部件 | 终局 05 |
 
 ## 7. 压缩介质：致密核与图鉴

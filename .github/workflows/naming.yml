@@ -36,4 +36,4 @@ jobs:
           python3 -B -m unittest discover -s tools
           # 四项只读检查相互独立，任一失败都让整步失败。
           printf '%s\n' tools/check_structure.py tools/check_doc_links.py \
-            tools/check_i18n.py tools/check_packs.py | xargs -n 1 -P "$(nproc)" python3 -B
+            tools/check_i18n.py tools/check_packs.py tools/check_fluid_balance.py | xargs -n 1 -P "$(nproc)" python3 -B

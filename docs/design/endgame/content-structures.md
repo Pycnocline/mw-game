@@ -18,10 +18,10 @@
 | `base:resolver_stab_ring_t1` … `_t3`（3 项） | 稳定环 | 部件级 1–3 | 产出率 70% + 10% × s；0 级即不安装 | 终局 01 |
 | `base:resolver_sample_port` | 样本入口 | — | 输入区域样本，按订单预留 | 终局 01 |
 | `base:resolver_output_port` | 产物出口 | — | 输出样本产出表中的各项产物，按默认保护检查容量 | 终局 01 |
-| `base:resolver_medium_in` | 工质入口 | — | 接入轻质工质气体，每批 20,000 升 | 终局 01 |
-| `base:resolver_medium_out` | 高温工质出口 | — | 输出完工返还的 16,000 升高温工质 | 终局 01 |
-| `base:resolver_medium_mixer` | 工质调制器 | t5 | 用基础气体调配轻质工质气体，是每批 20,000 升的来源 | 查漏 |
-| `base:resolver_medium_tank` | 工质罐 | t5 | 存放轻质工质气体，容量不低于一批 20,000 升，防止与其他气体混装 | 查漏 |
+| `base:resolver_medium_in` | 工质入口 | — | 接入轻质工质气体，每批 100 升 | 终局 01 |
+| `base:resolver_medium_out` | 高温工质出口 | — | 输出完工返还的 80 升高温工质 | 终局 01 |
+| `base:resolver_medium_mixer` | 工质调制器 | t5 | 用基础气体调配轻质工质气体，是每批 100 升的来源 | 查漏 |
+| `base:resolver_medium_tank` | 工质罐 | t5 | 存放轻质工质气体，容量不低于一批 100 升，防止与其他气体混装 | 查漏 |
 | `base:resolver_hot_tank` | 高温工质罐 | t5 | 承接工质出口，空间不足时解析炉不开新批 | 查漏 |
 | `base:resolver_energy_port_t3` … `_t7`（5 项） | 解析炉能量口 | t3–t7 | 接入供电，运行功率每秒 1,000 × (1 + c + t + s) | 终局 01 |
 | `base:resolver_status_panel` | 解析炉状态面板 | — | 显示批次进度、产物余量、工质损耗与缺口原因 | 补全 |

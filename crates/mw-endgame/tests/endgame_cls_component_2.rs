@@ -124,8 +124,8 @@ fn sample_level_gates_the_resolver() {
     let mut r = Resolver::new(rings, 3, kind);
     let intake = Intake {
         samples: 1,
-        working_ml: 20_000,
-        out_space_ml: 16_000,
+        working_ml: 100_000,
+        out_space_ml: 80_000,
     };
     r.start(&intake).unwrap();
     let (_, batch) = r.advance(600_000, true);

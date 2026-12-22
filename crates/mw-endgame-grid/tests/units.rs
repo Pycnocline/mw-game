@@ -55,7 +55,7 @@ fn unit(c: u8, t: u8, s: u8) -> ResolverUnit {
     let mut u = ResolverUnit::new(
         port(),
         Resolver::new(Rings::new(c, t, s).unwrap(), 1, kind()),
-        100_000,
+        1_000_000,
     );
     u.add_working_fluid(1_000_000);
     u.add_samples(9);
@@ -81,11 +81,11 @@ fn resolver_blocked_by_full_output_and_snapshot() {
         Resolver::new(Rings::new(1, 0, 0).unwrap(), 1, kind()),
         10_000,
     );
-    u.add_working_fluid(40_000);
+    u.add_working_fluid(200_000);
     u.add_samples(1);
     assert_eq!(
         u.blocked(),
-        Some(Blocked::OutputSpace { missing_ml: 6_000 })
+        Some(Blocked::OutputSpace { missing_ml: 70_000 })
     );
     assert!(u.requests(0).is_empty());
 

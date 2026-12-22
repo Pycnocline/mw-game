@@ -6,9 +6,9 @@
 use crate::Key;
 
 /// 工质气体每批消耗，毫升。
-pub const WORKING_FLUID_ML: u64 = 20_000;
+pub const WORKING_FLUID_ML: u64 = 100_000;
 /// 完工后返还的高温工质，毫升。
-pub const RETURN_FLUID_ML: u64 = 16_000;
+pub const RETURN_FLUID_ML: u64 = 80_000;
 /// 基础批时长，毫秒。
 pub const BASE_BATCH_MS: u32 = 600_000;
 

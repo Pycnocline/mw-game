@@ -975,7 +975,7 @@
       "kind": "fluid",
       "class": "fluid",
       "tier": "t5",
-      "role": "解析炉每批 20,000 升",
+      "role": "解析炉每批 100 升",
       "origin": "终局 01",
       "phase": "first"
     },
@@ -990,7 +990,7 @@
       "kind": "fluid",
       "class": "fluid",
       "tier": "t5",
-      "role": "每批返还 16,000 升，可发电或冷却",
+      "role": "每批返还 80 升，可发电或冷却",
       "origin": "终局 01",
       "phase": "first"
     },

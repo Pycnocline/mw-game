@@ -15,7 +15,7 @@
 | `fields.samples_per_batch` | 压缩环：同时处理的样本数 = 环级 |
 | `fields.base_batch_ms` / `batch_ms` | 时滞环：每批时长 600 秒 ÷ (1 + 时滞环级)，毫秒 |
 | `fields.yield_permille` | 稳定环：产出率 70% + 10% × 稳定环级，千分比 |
-| `fields.fluid` / `ml_per_batch` | 工质入口 20,000 升（毫升计 20000）；高温工质出口 16,000 升 |
+| `fields.fluid` / `ml_per_batch` | 工质入口 100 升（毫升计 100000）；高温工质出口 80 升 |
 | `fields.base_power_per_s` / `power_terms` | 能量口：运行功率每秒 1,000 × (1 + c + t + s) |
 | `fields.base_temp` / `temp_per_level` | 恒星核心：核温 5,000 + 2,000 × k |
 | `fields.module_slots` / `holds_bays` | 每环 2 个模块位；一个底座装一个舱 |

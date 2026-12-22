@@ -343,7 +343,7 @@
     "role": "port",
     "port": "medium_in",
     "fluid": "light_medium_gas",
-    "ml_per_batch": 20000
+    "ml_per_batch": 100000
    }
   },
   {
@@ -356,7 +356,7 @@
     "role": "port",
     "port": "medium_out",
     "fluid": "hot_medium",
-    "ml_per_batch": 16000
+    "ml_per_batch": 80000
    }
   },
   {

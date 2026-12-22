@@ -15,7 +15,7 @@
 | `fields.source` | 信号口按存量占比输出 0 到 15 |
 | `fields.max_outputs` / `on_output_full` | 产物分拣口最多 8 个出口，某出口满则整批暂停并写明哪个出口 |
 | `fields.window_ms` | 压缩进度看板的吸收速率窗口 10 分钟 |
-| `fields.min_capacity_ml` / `no_mixing` | 工质罐容量不低于一批 20,000；各罐防混装 |
+| `fields.min_capacity_ml` / `no_mixing` | 工质罐容量不低于一批 100,000 毫升；各罐防混装 |
 | `fields.recipes` | 星核燃料合成器：原料 100 份加星际微粒 1 份得星核燃料 50 份（提议 C），`ms` 未给为 `pending` |
 | `fields.cosmetic_only` / `affects_numbers` | 恒星外观台纯外观，不耗燃料、不影响数值 |
 

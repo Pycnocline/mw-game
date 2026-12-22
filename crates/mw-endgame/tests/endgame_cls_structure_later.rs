@@ -68,7 +68,7 @@ fn shard_numbers_match_the_constants() {
     assert_eq!(f("base:resolver_output_sorter", "max_outputs"), MAX_OUTPUTS);
     assert_eq!(f("base:vault_flow_gate", "signal_max"), SIGNAL_MAX);
     assert_eq!(f("base:vault_signal_port", "signal_max"), SIGNAL_MAX);
-    assert_eq!(f("base:resolver_medium_tank", "min_capacity_ml"), 20_000);
+    assert_eq!(f("base:resolver_medium_tank", "min_capacity_ml"), 100_000);
     assert_eq!(
         f("base:star_forge_cosmetic_console", "affects_numbers"),
         false
@@ -177,14 +177,14 @@ fn sorter_names_the_full_output_and_moves_nothing() {
 
 #[test]
 fn tanks_never_mix_fluids() {
-    assert!(Tank::for_medium(19_999).is_none());
-    let mut t = Tank::for_medium(20_000).unwrap();
-    assert_eq!(t.fill(1, 15_000), Ok(15_000));
+    assert!(Tank::for_medium(99_999).is_none());
+    let mut t = Tank::for_medium(100_000).unwrap();
+    assert_eq!(t.fill(1, 95_000), Ok(95_000));
     assert_eq!(t.fill(1, 10_000), Ok(5_000));
     assert_eq!(t.fill(2, 1), Err(TankError::Mixed { held: 1 }));
-    assert_eq!(t.take(20_000), 20_000);
+    assert_eq!(t.take(100_000), 100_000);
     assert_eq!(t.fill(2, 100), Ok(100));
-    assert_eq!(t.space_ml(), 19_900);
+    assert_eq!(t.space_ml(), 99_900);
 }
 
 #[test]
