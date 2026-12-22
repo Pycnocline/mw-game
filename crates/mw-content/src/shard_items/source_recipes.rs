@@ -21,6 +21,8 @@ const RECIPES: &[(&str, &str, u32, &str, u64)] = &[
     ("furnace_t2", "slag", 1, "ingot_lead", 4000),
     ("centrifuge_t2", "tailings", 4, "ingot_gold", 4000),
     ("crusher", "coal", 1, "powder_coal", 2000),
+    // 六档机壳要把钨锭打成粉再烧结。
+    ("crusher", "ingot_tungsten", 1, "powder_tungsten", 4000),
     ("crusher", "ore_sulfur", 1, "powder_sulfur", 2000),
     ("crusher", "quartz", 1, "powder_quartz", 2000),
     ("crusher", "specialty_resin_vine", 1, "powder_resin", 2000),

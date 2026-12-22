@@ -1,0 +1,118 @@
+//! 打开载具上的箱子和熔炉，往里放、往外拿。
+//!
+//! 命令里的坐标是口袋坐标（`mw_fleet::pocket`），不在任何区块里，所以区块权限换成
+//! 载具此刻所在的区块，触达按人和那一格在载具坐标里的距离核对。
+
+use super::act_terrain::LocalTerrain;
+use super::act_views::DropsSnap;
+use super::command::{AuthorityCommand, CommandReceipt};
+use super::exec_act::Planned;
+use super::state::AuthorityState;
+use anyhow::{bail, ensure, Context, Result};
+use mw_actions::base::{run_base, BaseViews};
+use mw_actions::{Action, ContainerOp, Request};
+use mw_mod_containers::CONTAINERS_ID;
+use mw_runtime::action::{OpenGate, Pin, Scope, ScopeKey};
+use mw_session::{Digest, OpId, PlayerId};
+use mw_world::{BlockPos, ChunkPos};
+
+/// 物品搬运的操作编号到这里为止；再往后是锁和弃置，载具上没有。
+const LAST_MOVE: u8 = 5;
+/// 窗口开着时车在动，两边看到的位置差一点，多给几格。
+const SLACK: f64 = 3.0;
+
+/// `player` 够不够得着口袋 `at`。够得着时给出那一格的载具坐标和人在载具坐标里的脚底。
+pub(super) fn within(
+    st: &AuthorityState,
+    player: PlayerId,
+    at: [i32; 3],
+) -> Result<([i32; 3], [f32; 3])> {
+    let (key, cell) = st.decks.pocket_cell(at).context("箱子不在了")?;
+    let spot = st.decks.pocket_point(at).context("箱子不在了")?;
+    let feet = st.player_position(player).context("player missing")?;
+    let eye = [feet[0], feet[1] + 1.62, feet[2]].map(f64::from);
+    let far = (0..3).map(|i| (eye[i] - spot[i]).powi(2)).sum::<f64>();
+    let limit = f64::from(mw_actions::reach::block_reach()) + SLACK;
+    ensure!(far.sqrt() <= limit, "太远了");
+    let ground = spot.map(|v| v.floor() as i32);
+    let chunk = super::command::chunk_of_block(&ground);
+    ensure!(st.grants.may_edit(player, chunk), "这里不许改动");
+    let inner = st.decks.point_in(key, feet.map(f64::from));
+    let inner = inner.context("箱子不在了")?.map(|v| v as f32);
+    Ok(([cell.x, cell.y, cell.z], inner))
+}
+
+/// 和地上的箱子同一份规则，只是在载具坐标里核对。
+pub(super) fn run_pocket(
+    st: &mut AuthorityState,
+    ticket: &[u8; 32],
+    who: (PlayerId, OpId, u64, Digest),
+    cmd: &AuthorityCommand,
+) -> Result<CommandReceipt> {
+    let AuthorityCommand::Container {
+        pos: at,
+        kind,
+        slot,
+        count,
+        expect_rev,
+    } = *cmd
+    else {
+        bail!("not a container command");
+    };
+    let (player, op, now, _) = who;
+    st.ensure_player(player, ticket, now)?;
+    ensure!(kind <= LAST_MOVE, "载具上的容器不能上锁");
+    let (cell, feet) = within(st, player, at)?;
+    let (key, home) = st.decks.pocket_cell(at).context("箱子不在了")?;
+    let (_, space) = st.decks.craft(key).context("没有这辆载具")?;
+    let near = [home.x, home.y, home.z];
+    let terrain = LocalTerrain::of_space(space, &st.block_table, near, near);
+    let snap = st.players.snap(player, Some(closer(feet, home)));
+    let now_ms = st.world.now_ms();
+    let boxes = st.chests.snap_as(at, cell, now_ms);
+    let views = BaseViews {
+        player: &snap,
+        terrain: &terrain,
+        containers: &boxes,
+        drops: &DropsSnap::new(None, 0),
+        gate: &OpenGate,
+    };
+    let expect = (expect_rev != 0).then_some(Pin {
+        scope: Scope {
+            domain: CONTAINERS_ID,
+            key: ScopeKey::Block(cell),
+        },
+        rev: expect_rev,
+    });
+    let req = Request {
+        player: player.0,
+        op: op.0,
+        now_ms,
+        seq: op.0,
+        action: Action::Container {
+            pos: cell,
+            op: ContainerOp { kind, slot, count },
+        },
+        expect: expect.into_iter().collect(),
+    };
+    let done = run_base(&views, &req);
+    let mut outcome = done.map_err(|r| anyhow::anyhow!("rejected: {r:?}"))?;
+    let boxes = std::mem::take(&mut outcome.stages.containers);
+    outcome.stages.containers = boxes.shifted(|_| at);
+    let chunk: ChunkPos = cmd.chunk_pos();
+    super::exec_act_commit::commit(st, who, cmd, Planned { outcome, chunk })
+}
+
+/// 触达已经按放宽的距离核对过，规则里按严格距离再查一次；差得不多时把人往箱子挪近一点。
+fn closer(feet: [f32; 3], home: BlockPos) -> [f32; 3] {
+    let to = [
+        home.x as f32 + 0.5,
+        home.y as f32 - 1.0,
+        home.z as f32 + 0.5,
+    ];
+    let way: [f32; 3] = std::array::from_fn(|i| to[i] - feet[i]);
+    let far = way.iter().map(|v| v * v).sum::<f32>().sqrt();
+    let limit = mw_actions::reach::block_reach() - 1.0;
+    let skip = ((far - limit) / far.max(1.0)).clamp(0.0, 1.0);
+    std::array::from_fn(|i| feet[i] + way[i] * skip)
+}

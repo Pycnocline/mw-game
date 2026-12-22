@@ -19,11 +19,8 @@ impl VoxelGame {
         let shared = if let Some(shared) = self.chest_at(pos) {
             shared
         } else {
-            let block = self.block(pos).ok_or("该处不是箱子")?;
-            let (size, cap) = self
-                .chests()
-                .slots_of(self.dim.streamer.world(), pos)
-                .ok_or("该处不是箱子")?;
+            let block = self.window_block(pos).ok_or("该处不是箱子")?;
+            let (size, cap) = self.chests().size_of(block).ok_or("该处不是箱子")?;
             if size != slots.len() {
                 return Err("箱子格数不符".into());
             }

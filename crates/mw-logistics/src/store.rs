@@ -28,6 +28,12 @@ pub trait ItemStore: Send + Sync {
     fn held(&self, _item: ItemId) -> Option<u32> {
         None
     }
+    /// How many of `item` repeated `take` calls could yield. Differs from
+    /// [`Self::held`] for machines and furnaces, where `held` describes the
+    /// input side and only the output side can be taken from.
+    fn takeable(&self, item: ItemId) -> Option<u32> {
+        self.held(item)
+    }
     /// Items held and the most the store can hold, for stock signals. Stores
     /// that cannot tell say `None`.
     fn fill_level(&self) -> Option<(u32, u32)> {

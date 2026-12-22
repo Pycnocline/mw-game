@@ -54,3 +54,22 @@ fn a_ring_saved_by_the_single_player_game_opens_here() {
     );
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+impl Decks {
+    pub(in crate::authority) fn add_ring(
+        &mut self,
+        ring: Ring,
+        blocks: &[(BlockPos, BlockId)],
+    ) -> u32 {
+        use mw_ring::RingShape;
+        let shape = RingShape::standard();
+        let wrap = mw_space_store::Wrap::new(shape.along(), shape.around());
+        let key = self.spaces.create(wrap);
+        let space = self.spaces.get_mut(key).unwrap();
+        for &(at, block) in blocks {
+            space.set(at, block);
+        }
+        self.rings.insert(key, ring);
+        key.0
+    }
+}

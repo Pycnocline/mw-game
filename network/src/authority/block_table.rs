@@ -95,7 +95,7 @@ fn undyed(name: &str) -> &str {
         .unwrap_or(name)
 }
 
-/// 按存档方块编号索引的规则表。
+/// 按编号索引的规则表。
 pub(super) struct BlockTable {
     ids: BTreeMap<String, BlockId>,
     names: Vec<String>,
@@ -104,7 +104,6 @@ pub(super) struct BlockTable {
     boxes: Vec<Vec<Aabb>>,
     sight: Vec<Vec<Aabb>>,
     submerged: Vec<Option<BlockId>>,
-    /// 占好几格的整机里的角色。
     bodies: Vec<Option<Body>>,
 }
 
@@ -137,7 +136,9 @@ impl BlockTable {
                 .bodies
                 .push(known.and_then(|id| reference.body(id).cloned()));
             let small = mw_mod_blocks::is_small(name);
+            let door = mw_mod_blocks::door_boxes(name);
             table.sight.push(match known {
+                _ if door.is_some() => door.clone().unwrap_or_default(),
                 _ if i == AIR.0 as usize || small => Vec::new(),
                 Some(id) => mw_world::sight_boxes(reference, id),
                 None => vec![unregistered_sight(name)],
@@ -146,6 +147,7 @@ impl BlockTable {
                 i != AIR.0 as usize && !small && known.is_none_or(|id| reference.is_solid(id)),
             );
             let boxes = match known {
+                _ if door.is_some() => door.unwrap_or_default(),
                 _ if i == AIR.0 as usize => Vec::new(),
                 Some(id) if reference.is_solid(id) => reference.collision_boxes(id).to_vec(),
                 Some(_) => Vec::new(),
@@ -298,3 +300,5 @@ mod sight_tests {
 
 #[cfg(test)]
 mod body_tests;
+#[cfg(test)]
+mod door_tests;

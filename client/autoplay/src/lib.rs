@@ -8,7 +8,7 @@
 //! - [`sources`] 把配方翻成做法，[`know`] 给每样东西估价；[`goals`] 是要依次做到的里程碑。
 //! - [`bot`] 是身体，[`hands`] 是背包；[`path`] 找路，[`walk`] 照着走。
 //! - [`sense`] 记见闻，[`sight`] 判断看不看得见；[`search`] 找东西，[`gather`] 挖。
-//! - [`make`] 合成，[`furnace`] 烧炼，[`plant`] 摆设备，[`mold`] 想铸造的槽，[`power`] 接电和用机器。
+//! - [`make`] 合成，[`furnace`] 烧炼，[`plant`] 摆设备，[`mold`] 想铸造的槽，[`power`] 接电，[`machine`] 用机器。
 //! - [`fight`] 应付敌怪，[`night`] 过夜和收尸；[`diary`] 记账并写报告。
 #![warn(missing_docs)]
 
@@ -20,6 +20,7 @@ pub mod gather;
 pub mod goals;
 pub mod hands;
 pub mod know;
+pub mod machine;
 pub mod make;
 pub mod mold;
 pub mod night;
@@ -30,4 +31,7 @@ pub mod search;
 pub mod sense;
 pub mod sight;
 pub mod sources;
+mod stash;
+mod swim;
 pub mod walk;
+mod wind;

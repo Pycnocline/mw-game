@@ -55,6 +55,13 @@ impl Ui {
         )));
     }
 
+    /// 让刚打开的名单页可以改用代码写规则。
+    pub fn allow_list_code(&mut self) {
+        if let Screen::List(list) = &mut self.screen {
+            list.allow_code();
+        }
+    }
+
     /// 打开设置表单页。
     pub fn open_form(
         &mut self,

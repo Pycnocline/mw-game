@@ -25,9 +25,4 @@ pub const EXPERIMENTS: &[Experiment] = &[
         title: "超远视距",
         summary: "能看到两公里外的地形轮廓。远处的树是估出来的轮廓，不显示建筑。",
     },
-    Experiment {
-        id: "frame-generation",
-        title: "插帧",
-        summary: "真实帧之间多送一张推算的画面。要打开超分，真实帧数在 56 以上才起作用。",
-    },
 ];

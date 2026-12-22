@@ -75,13 +75,15 @@ fn recipe_split_follows_machine_families() {
         .filter(|r| r.id.starts_with("shardm_shell_") && r.station == "workbench")
         .map(|r| r.id.trim_start_matches("shardm_shell_"))
         .collect();
-    // 五类加工机各 2 至 5 档（4 台）、装配机 2 至 7 档（6 台）、储能 2 台、光伏 2 台。
+    // 五类加工机各 2 至 5 档（4 台，压板机只到 4 档）、装配机 2 至 7 档（6 台）、储能 2 台、光伏 2 台。
     let mut want = BTreeSet::new();
     for stem in ["press", "crusher", "lathe", "wire_drawer", "former"] {
         for t in 2..=5 {
             want.insert(format!("{stem}_t{t}"));
         }
     }
+    // 五档压板机是压板线的主机架，由装配机整台装出。
+    want.remove("press_t5");
     (2..=7).for_each(|t| {
         want.insert(format!("assembler_t{t}"));
     });
@@ -124,7 +126,7 @@ fn recipe_split_follows_machine_families() {
     ] {
         want.insert(k.to_string());
     }
-    assert_eq!(want.len(), 54);
+    assert_eq!(want.len(), 53);
     assert_eq!(
         workbench,
         want.iter().map(String::as_str).collect::<BTreeSet<_>>()
@@ -139,11 +141,16 @@ fn recipe_split_follows_machine_families() {
     // 手摇发电机是零档，走装配机，再加 1。
     // 后期分组的 145 个新壳都没有行为映射与上一档升级关系，全部走装配机。
     // 创造电源不给配方，少 1 条；水车和风车在工作台做，再少 3 条。芯片工序多 15 个方块。
-    assert_eq!(asm, 185 + 6 + 1 + 145 - 4 - 3 - 4 - 1 + 28 + 15 - 4 + 3 - 3);
+    // 五档压板机改由装配机装出，多 1 条。
+    assert_eq!(
+        asm,
+        185 + 6 + 1 + 145 - 4 - 3 - 4 - 1 + 28 + 15 - 4 + 3 - 3 + 1
+    );
     // 行为映射：升级配方 40 台，起始档 3 台（洗选机、分离机、二档冷却器），洁净车间 4 台，
     // 装配线 5 台，冶炼结构无配方口 5 个（物料入、出，流体入，耗材，排放）。合金炉 5 台（升级 4 加起始档 1）。共 62。
     let mut want_mapped = want;
     want_mapped.retain(|k| !k.starts_with("waterwheel") && k != "wind_hub");
+    want_mapped.insert("press_t5".to_string());
     for k in [
         "washer_t1",
         "separator_t3",

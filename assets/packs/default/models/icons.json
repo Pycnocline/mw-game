@@ -1591,6 +1591,10 @@
       "texture": "item/circuit"
     },
     {
+      "key": "base:conveyor",
+      "texture": "item/conveyor"
+    },
+    {
       "key": "base:cooked_egg",
       "texture": "item/parcel"
     },
@@ -6197,6 +6201,10 @@
     {
       "key": "base:roast_meat",
       "texture": "item/roast_meat"
+    },
+    {
+      "key": "base:robot_arm",
+      "texture": "item/robot_arm"
     },
     {
       "key": "base:rod_aluminum",

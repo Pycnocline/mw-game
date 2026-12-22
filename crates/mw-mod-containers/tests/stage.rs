@@ -3,7 +3,9 @@
 mod common;
 
 use common::*;
-use mw_mod_containers::{ContainersDomain, ContainersStage, Dir, Intent, Write};
+use mw_mod_containers::{
+    commit, Containers, ContainersDomain, ContainersStage, Dir, Intent, Write,
+};
 use mw_runtime::action::{Domain, Reject, Stage};
 
 fn transfer(slot: u32, count: u32, dir: Dir, key: mw_runtime::action::ResKey) -> Intent {
@@ -73,4 +75,34 @@ fn clear_conflicts_when_group_changed_contents_after_check() {
         ContainersDomain::apply(&c, &mut stage, &clear.plan),
         Err(Reject::Conflict)
     );
+}
+
+#[test]
+fn a_moved_furnace_keeps_its_fire_and_swaps_lose_nothing() {
+    let mut c = Containers::new(items());
+    let (a, b, gone) = ([1, 2, 3], [9, 9, 9], [0, 0, 0]);
+    let mut stage = ContainersStage::default();
+    let stone = |n| Some((plain("stone"), n));
+    stage.put(a, Write::Furnace(vec![stone(3), None, None, None]));
+    stage.put(b, Write::Image(vec![stone(5)]));
+    commit(&mut c, stage, 0);
+    let revs = [c.revision(a), c.revision(b)];
+
+    // 同一条里先改内容再搬，两处互换。
+    let mut stage = ContainersStage::default();
+    stage.put(b, Write::Image(vec![stone(4)]));
+    stage.relocate([(a, b), (b, a), (gone, [7, 7, 7])]);
+    assert_eq!(ContainersStage::decode(&stage.encode()), Ok(stage.clone()));
+    commit(&mut c, stage, 0);
+    assert_eq!(c.get(a).unwrap().keyed(), vec![stone(4)]);
+    assert_eq!(c.get(b).unwrap().keyed()[0], stone(3));
+    assert!(c.get(b).unwrap().burn().is_some() && c.get(a).unwrap().burn().is_none());
+    assert!(c.get([7, 7, 7]).is_none());
+    assert!(c.revision(a) > revs[0] && c.revision(b) > revs[1]);
+
+    // 坐标整体换算只动写入的位置。
+    let mut stage = ContainersStage::default();
+    stage.put(a, Write::Remove);
+    let there = stage.shifted(|p| p.map(|v| v + 1));
+    assert_eq!(there.write([2, 3, 4]), Some(&Write::Remove));
 }

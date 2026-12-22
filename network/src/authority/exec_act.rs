@@ -88,6 +88,9 @@ fn check_and_commit(
     who: (PlayerId, OpId, u64, Digest),
     cmd: &AuthorityCommand,
 ) -> Result<CommandReceipt> {
+    if cmd.in_craft() {
+        return super::exec_pocket::run_pocket(st, ticket, who, cmd);
+    }
     let (player, op, now, _) = who;
     st.ensure_player(player, ticket, now)?;
     let snap = st.players.snap(player, st.player_position(player));

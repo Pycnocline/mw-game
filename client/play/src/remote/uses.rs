@@ -8,6 +8,7 @@ use crate::doors::DoorIds;
 use crate::survival::{Mode, Survival};
 use crate::{Death, VoxelGame};
 use mw_player::{FrameInput, UseAction};
+use mw_sandbox::opening::rest_spots;
 use mw_vitals::DamageSource;
 use mw_world::{BlockPos, BlockRegistry};
 
@@ -38,6 +39,16 @@ impl VoxelGame {
                 pos: [at.x, at.y, at.z],
             }
         } else if self.registry.lookup(mw_sandbox::bed::BED_BLOCK) == Some(id) {
+            RemoteCmd::Sleep {
+                bed: [at.x, at.y, at.z],
+            }
+        } else if self.environment_view().is_night
+            && self
+                .registry
+                .def(id)
+                .is_some_and(|d| rest_spots().any(|name| name == d.name))
+        {
+            // 夜里右键篝火：没有床也能靠着它睡到天亮。
             RemoteCmd::Sleep {
                 bed: [at.x, at.y, at.z],
             }

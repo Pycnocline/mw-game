@@ -5,6 +5,7 @@ use super::data::{
     SHOCK_POWDER_COUNT,
 };
 use super::save::{decode, encode, LegacyData, Stored};
+use super::spawn::Calm;
 use crate::{CombatSnapshot, CombatSystem};
 use mw_runtime::{ActorPose, System};
 use std::collections::{BTreeMap, BTreeSet};
@@ -52,6 +53,8 @@ pub struct CombatHost {
     pub(super) blink_due: BTreeMap<u64, u64>,
     /// 世界进度阶段，决定工作犬是否出现；没有进度来源的宿主保持 0。不入存档。
     pub(super) stage: u8,
+    /// 开局安稳期；默认没有。不入存档，由宿主每次开档时设。
+    pub(super) calm: Calm,
     /// 工作犬上次吠叫的时刻（毫秒），压住连续吠叫；不入存档。
     pub(super) bark_at: BTreeMap<u64, u64>,
 }
@@ -65,6 +68,7 @@ impl CombatHost {
             settled_ms: 0,
             blink_due: BTreeMap::new(),
             stage: 0,
+            calm: Calm::default(),
             bark_at: BTreeMap::new(),
         };
         host.send(0, "mode regen_on_hit 1");
@@ -114,6 +118,7 @@ impl CombatHost {
             settled_ms: self.settled_ms,
             blink_due: self.blink_due.clone(),
             stage: self.stage,
+            calm: self.calm,
             bark_at: self.bark_at.clone(),
         }
     }

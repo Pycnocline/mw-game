@@ -5,6 +5,8 @@
 
 #[cfg(feature = "magic")]
 mod altar;
+#[cfg(feature = "husbandry")]
+mod apiary;
 #[cfg(feature = "machine")]
 mod endgame;
 #[cfg(feature = "blocks")]
@@ -128,6 +130,8 @@ pub fn has_site_page(block: &str) -> bool {
         b if plant::is_block(b) => true,
         #[cfg(feature = "magic")]
         name if magic_net::is_block(name) => true,
+        #[cfg(feature = "husbandry")]
+        mw_mod_husbandry::WOOD_BLOCK | mw_mod_husbandry::INDUSTRIAL_BLOCK => true,
         _ => {
             let _ = block;
             false
@@ -173,6 +177,10 @@ pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
     if let Some(page) = industry_research::describe(sim, pos) {
         return Some(page);
     }
+    #[cfg(feature = "husbandry")]
+    if let Some(page) = apiary::describe(sim, pos) {
+        return Some(page);
+    }
     let _ = (sim, pos);
     None
 }
@@ -212,7 +220,21 @@ fn lab(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
         "running"
     };
     let (known, total) = view.bank;
-    Some(SitePage {
+    let put = |item: String, n: u32| SiteAction {
+        key: format!("put:{item}:{n}").into(),
+        target: "".into(),
+        op: "".into(),
+        args: "".into(),
+    };
+    let mut supplies = Vec::new();
+    if view.needs_strain() {
+        supplies.extend(["yeast", "enzyme", "culture"].map(|s| put(format!("strain_{s}"), 1)));
+    } else {
+        supplies.push(act("strain_out", "remove", ""));
+    }
+    supplies
+        .extend(mw_mod_culture::SUPPLY_ITEMS.map(|i| put(i.into(), mw_mod_culture::SUPPLY_BATCH)));
+    let mut page = SitePage {
         kind: "lab".into(),
         rows: vec![
             ("bank".into(), SiteValue::Text(format!("{known} / {total}"))),
@@ -238,5 +260,7 @@ fn lab(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
             act("nutrient_on", "nutrient", "true"),
             act("nutrient_off", "nutrient", "false"),
         ],
-    })
+    };
+    page.actions.extend(supplies);
+    Some(page)
 }
