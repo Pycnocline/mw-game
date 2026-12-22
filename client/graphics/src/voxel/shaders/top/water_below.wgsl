@@ -35,7 +35,7 @@ fn water_from_below(i: Water, frame: mat3x3<f32>, to: vec3<f32>, at: vec2<f32>, 
 
     var sum = vec3(0.);
     for (var k = 0; k < taps; k++) {
-        let s = slope_at(at + major * ((f32(k) + 0.5) / f32(taps) - 0.5), width, calm);
+        let s = running(at + major * ((f32(k) + 0.5) / f32(taps) - 0.5), width, calm, select(vec2(0.), i.flow, on(FX_WATER)));
         var n = normalize(vec3(s.at.x, 1., s.at.y));
         // 太斜时波面会背对眼睛，扶正一些。
         n = normalize(n + v * max(0.02 - dot(n, v), 0.));

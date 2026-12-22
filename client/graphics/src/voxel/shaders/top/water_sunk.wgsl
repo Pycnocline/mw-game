@@ -45,7 +45,7 @@ fn is_sunk() -> bool { return planar.sunk.x > -1e5; }
         let s = reach * a * a;
         let q = g.eye_time.xyz + dir * s;
         let under = max(surface - q.y, 0.);
-        let ray = net_at(q.xz + way.xz / way.y * under + vec2(0.16, 0.10) * g.eye_time.w, NET_WIDE.y, 0.45);
+        let ray = net_at(q.xz + way.xz / way.y * under + vec2(0.16, 0.10) * g.eye_time.w, wave_table.starts[2].zw, NET_WIDE.y, 0.45);
         let beam = air_sunlit(q) * mix(1., ray * ray, 0.75);
         let step_long = reach * 2. * a / f32(SUNK_STEPS);
         glow += exp(-extinct * s) * step_long * (sun * beam * exp(-extinct * under / way.y) + around * exp(-extinct * under));

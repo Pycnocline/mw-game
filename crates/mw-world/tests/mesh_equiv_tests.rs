@@ -196,8 +196,9 @@ fn shaped_block_and_golden_hash_match_slow_view() {
     let (ch, gh) = (mesh_hash(&cull_f), mesh_hash(&greedy_f));
     assert_eq!(ch, mesh_hash(&cull_s));
     assert_eq!(gh, mesh_hash(&greedy_s));
-    assert_eq!(ch, 0x02d8_3809_b815_8643, "FaceCullMesher golden hash");
-    assert_eq!(gh, 0xd6e2_5318_693f_3aab, "GreedyMesher golden hash");
+    // 水的顶面 uv 改放流速后重算过；去掉这一项，和改之前的网格逐位相同。
+    assert_eq!(ch, 0x1c39_e1a1_9a0c_84f7, "FaceCullMesher golden hash");
+    assert_eq!(gh, 0x79bd_1061_7edb_ad8f, "GreedyMesher golden hash");
 }
 
 #[test]

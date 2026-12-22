@@ -5,9 +5,11 @@ fn water(i: Out, c: vec3<f32>, alpha: f32, to: vec3<f32>) -> vec4<f32> {
     let t = g.eye_time.w;
     // 波纹随距离收小，远处水面像镜子，也不会闪。
     let calm = 0.016 / (1. + length(to) * 0.03);
+    // 每个方向 4096 格里都是整数个周期，换渲染原点时波纹不跳。
+    let q = w.xz * (6.2831853 / 4096.);
     let n = normalize(vec3(
-        (sin(w.x * 1.7 + w.z * 0.6 + t) + sin(w.x * 0.6 - w.z * 1.1 + t * 0.7)) * calm, 1.,
-        (cos(w.z * 1.3 - w.x * 0.4 + t * 1.2) + sin(w.z * 0.7 + w.x * 0.9 - t * 0.8)) * calm));
+        (sin(q.x * 1108. + q.y * 391. + t) + sin(q.x * 391. - q.y * 717. + t * 0.7)) * calm, 1.,
+        (cos(q.y * 847. - q.x * 261. + t * 1.2) + sin(q.y * 456. + q.x * 587. - t * 0.8)) * calm));
     let v = normalize(to);
     var r = reflect(v, n);
     r.y = abs(r.y);

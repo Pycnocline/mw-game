@@ -225,7 +225,11 @@ pub fn emit_quad(
         }
         mesh.vertices.push(Vertex {
             pos: p,
-            uv: [(du * w) as f32, (dv * h) as f32],
+            uv: if info.flags & FLAG_LIQUID_SURFACE != 0 {
+                [0.; 2]
+            } else {
+                [(du * w) as f32, (dv * h) as f32]
+            },
             face: fi,
             texture: info.texture,
             ao: info.ao[k],

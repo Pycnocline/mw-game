@@ -146,6 +146,8 @@ fn outward(i: In, p: vec3<f32>, n: vec3<f32>) -> Out {
     o.world = p;
     o.flags = flags;
     o.uv = vec2(f32(i.a.y), f32(i.a.z));
+    // 水面的这两项是流向，贴图按位置铺。
+    if (flags & 6u) == 2u { o.uv = i.pos.xz * select(1., 32., (flags & 8u) != 0u); }
     // Flag 8: sub-block model box, uv counted in 1/32 block steps.
     if ((i.a.w >> 2u) & 8u) != 0u { o.uv = o.uv / 32.; }
     o.tile = i.l.x | (i.l.y << 8u);

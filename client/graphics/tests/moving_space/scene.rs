@@ -97,7 +97,7 @@ pub fn pool() -> Vec<ChunkMesh> {
     slab(&mut m.opaque, [1., 1., 2.], [15., 5., 13.], 1);
     slab(&mut m.translucent, [1., 5., 2.], [15., 9., 13.], 3);
     let tops = m.translucent.vertices.iter_mut().filter(|v| v.normal == 2);
-    tops.for_each(|v| v.flags = flags::LIQUID);
+    tops.for_each(|v| (v.flags, v.u, v.v) = (flags::LIQUID, 0, 0));
     vec![m]
 }
 

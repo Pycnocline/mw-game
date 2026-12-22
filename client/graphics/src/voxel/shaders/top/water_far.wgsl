@@ -22,6 +22,7 @@ struct FarWater {
     i.light = vec2(1., 0.);
     i.facing = vec3(0., 1., 0.);
     i.wet = 1u;
+    i.flow = vec2(0.);
     let seen = water_seen(i, clamp(-below.a - 1., 0., 1.), vec4(below.rgb, 1.));
     // 深度近一丝：挡在前面的玻璃看深度变没变，来认这里有没有画过水。
     return FarWater(seen.color, seen.light, bitcast<f32>(bitcast<u32>(depth) - 1u));

@@ -4,9 +4,10 @@
 use crate::block::{BlockId, AIR};
 use crate::coords::{BlockPos, ChunkPos, Face};
 use crate::face::Sampler;
-use crate::fluid::{level_height, lifts_surface, SOURCE_HEIGHT};
+use crate::fluid::{drift, level_height, lifts_surface, SOURCE_HEIGHT};
 use crate::fluid_def::FluidInfo;
 use crate::mesh::{ChunkMesh, MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE};
+use crate::world::BlockAccess;
 
 /// `home` 这个区块看到的 `pos`，还没载入时为 `None`。邻区块按 [`crate::CoarseView`] 读作空气时，
 /// 这里仍读真实方块。
@@ -58,6 +59,30 @@ fn corner_height(s: &Sampler, pos: BlockPos, info: FluidInfo, cx: i32, cz: i32) 
         }
     }
     sum / n.max(1) as f32
+}
+
+/// 按 [`seen`] 回答的世界：粗细交接处照样看见对面真实的水，流向才不会在边界上乱指。
+struct Seen<'a, 'b>(&'a Sampler<'b>, ChunkPos);
+
+impl BlockAccess for Seen<'_, '_> {
+    fn block(&self, pos: BlockPos) -> Option<BlockId> {
+        seen(self.0, pos, self.1)
+    }
+}
+
+/// 顶面在 (cx, cz) 角往哪边流、多快：共用这个角的同类流体格的 [`drift`] 取平均，流向因此连续。
+fn corner_flow(s: &Sampler, pos: BlockPos, info: FluidInfo, cx: i32, cz: i32) -> [f32; 2] {
+    let home = pos.chunk();
+    let (mut sum, mut n) = ([0.; 2], 0);
+    for (dx, dz) in [(-1, -1), (0, -1), (-1, 0), (0, 0)] {
+        let p = pos.offset([cx + dx, 0, cz + dz]);
+        if same(s, p, home, info.kind).is_some() {
+            let [x, z] = drift(&Seen(s, home), s.registry, p);
+            sum = [sum[0] + x, sum[1] + z];
+            n += 1;
+        }
+    }
+    sum.map(|v| v / n.max(1) as f32)
 }
 
 pub(crate) fn mesh_cell(
@@ -125,14 +150,11 @@ pub(crate) fn mesh_cell(
                     local[1] as f32 + top,
                     (local[2] + c[2]) as f32,
                 ],
-                uv: [
-                    du as f32,
-                    if face == Face::PosY || face == Face::NegY {
-                        dv as f32
-                    } else {
-                        top
-                    },
-                ],
+                uv: match face {
+                    Face::PosY => corner_flow(s, pos, info, c[0], c[2]),
+                    Face::NegY => [du as f32, dv as f32],
+                    _ => [du as f32, top],
+                },
                 face: fi as u8,
                 texture: kind.texture,
                 ao: 0,

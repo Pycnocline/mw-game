@@ -3,19 +3,21 @@
 //! 四张图的边长互不成整数比，又各转一个角度，叠起来看不出重复。每列波在图里都是整周期，
 //! 传播速度按深水重力波加表面张力算。取图时看不清的短波不能丢：它们的坡度方差记在
 //! [`Table::lost`]，着色器并进反光的粗糙度，远处的月光路由此拉成长条。
+use super::starts::starts;
+use crate::origin::Origin;
 use std::f32::consts::TAU;
 use wgpu::*;
 
 /// 坡度图边长、张数和每张的波数。后两项与 `shaders/top/waves.wgsl` 相同。
 const EDGE: u32 = 256;
-const LAYERS: usize = 4;
+pub(super) const LAYERS: usize = 4;
 const PER_LAYER: usize = 64;
 /// 缩小图的级数，直到一个像素。
 const MIPS: u32 = EDGE.ilog2() + 1;
 /// 各张图铺多少格宽。
-const SPANS: [f32; LAYERS] = [61.3, 16.7, 4.57, 1.27];
+pub(super) const SPANS: [f32; LAYERS] = [61.3, 16.7, 4.57, 1.27];
 /// 各张图相对世界转过的角度。
-const TURNS: [f32; LAYERS] = [0.31, 1.17, 2.23, 3.71];
+pub(super) const TURNS: [f32; LAYERS] = [0.31, 1.17, 2.23, 3.71];
 /// 一张图里的波长在这么多个周期之间。太少会看出重复，太多就不够细。
 const CYCLES: [f32; 2] = [6., 22.];
 /// 每张图的坡度方差（两个方向之和）。合起来约等于轻风下的海面。
@@ -31,6 +33,8 @@ struct Table {
     frames: [[f32; 4]; LAYERS],
     /// 每一级缩小图里各张图丢掉的坡度方差，单个方向上的。
     lost: [[f32; LAYERS]; MIPS as usize],
+    /// 渲染原点落在每张图的哪里，见 [`super::starts`]。
+    starts: [[f32; 4]; LAYERS],
     /// 液体的贴图层，见 `water::Liquids`。
     liquids: [u32; 4],
 }
@@ -105,6 +109,7 @@ fn table(waves: &[Vec<Wave>]) -> Table {
     Table {
         frames: std::array::from_fn(|i| [TURNS[i].cos(), TURNS[i].sin(), 1. / SPANS[i], SPANS[i]]),
         lost: std::array::from_fn(|mip| std::array::from_fn(|layer| lost(mip, layer))),
+        starts: [[0.; 4]; LAYERS],
         liquids: [u32::MAX; 4],
     }
 }
@@ -221,10 +226,13 @@ impl Waves {
         queue: &Queue,
         encoder: &mut CommandEncoder,
         seconds: f32,
+        origin: Origin,
         liquids: [u32; 4],
     ) {
         let at = std::mem::offset_of!(Table, liquids) as u64;
         queue.write_buffer(&self.table, at, bytemuck::cast_slice(&liquids));
+        let at = std::mem::offset_of!(Table, starts) as u64;
+        queue.write_buffer(&self.table, at, bytemuck::bytes_of(&starts(origin)));
         let turn = f64::from(TAU);
         let data: Vec<[f32; 4]> = self
             .waves

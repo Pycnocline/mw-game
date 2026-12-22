@@ -4,7 +4,7 @@ use crate::collide::Aabb;
 use crate::voxel::{Medium, Surface, VoxelView};
 use glam::{IVec3, Vec2, Vec3};
 use mw_world::block::UNBREAKABLE;
-use mw_world::{flow_vector, BlockAccess, BlockPos, BlockRegistry, HarvestReq};
+use mw_world::{drift, BlockAccess, BlockPos, BlockRegistry, HarvestReq};
 
 pub struct WorldView<'a, W: BlockAccess, R: BlockRegistry> {
     pub world: &'a W,
@@ -56,9 +56,7 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
     }
 
     fn current(&self, c: IVec3) -> Vec2 {
-        let [x, z] = flow_vector(self.world, self.registry, pos(c));
-        // 流向强度按液位差累加，折成和掉落物一样的速度。
-        (Vec2::new(x, z) * 0.4).clamp_length_max(1.6)
+        drift(self.world, self.registry, pos(c)).into()
     }
 
     /// 看得见、不实心、不是液体本身的方块（植物、火把、水草）：准星能选中，也能挖。

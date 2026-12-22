@@ -170,6 +170,7 @@ fn quad(
         p[v] += dv;
         p
     };
+    let liquid = fl & flags::LIQUID != 0;
     let mut verts = [None; 4];
     let mut ao = [0u8; 4];
     for (i, slot) in verts.iter_mut().enumerate() {
@@ -188,8 +189,9 @@ fn quad(
         *slot = Some(ChunkVertex {
             pos: pos.map(|c| c as f32),
             normal: face as u8,
-            u: cu as u8,
-            v: 1 - cv as u8,
+            // 水面的这两项是流向，这里的水都是静的。
+            u: if liquid { 0 } else { cu as u8 },
+            v: if liquid { 0 } else { 1 - cv as u8 },
             tile: SLOTS[tile as usize][face],
             block_light: 0,
             sky_light: (sky as u32 * 255 / 15) as u8,

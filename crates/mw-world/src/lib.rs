@@ -82,7 +82,10 @@ pub use chunk::Chunk;
 pub use chunk_map::PosMap;
 pub use coords::{BlockPos, ChunkPos, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME};
 pub use finish::{BlockFinish, Cover, MeshDetail, Petals, Tall};
-pub use fluid::{flow_vector, fluid_at, level_height, submerged_in, surface_y, SOURCE_HEIGHT};
+pub use fluid::{
+    drift, flow_vector, fluid_at, level_height, submerged_in, surface_y, FASTEST_DRIFT,
+    SOURCE_HEIGHT,
+};
 pub use fluid_def::{FluidContact, FluidInfo, FluidKindDef, FluidSpec};
 pub use fluid_sim::FluidSim;
 pub use gravity::{Fall, Gravity};

@@ -29,6 +29,7 @@ pub(super) mod pipelines;
 mod planar;
 mod seas;
 mod shift;
+mod starts;
 mod sunk;
 mod turned;
 mod waves;
@@ -151,9 +152,13 @@ impl VoxelRenderer {
                 }
             }
         };
-        water
-            .waves
-            .update(&self.queue, encoder, seconds, self.water.liquids.0);
+        water.waves.update(
+            &self.queue,
+            encoder,
+            seconds,
+            self.origin,
+            self.water.liquids.0,
+        );
         // 关掉水面效果时着色器不用倒影，也就不画。
         let hidden = water.probe.begin_frame(device) || !self.effects.has(Effects::WATER);
         let planar = &mut water.planar;

@@ -209,6 +209,8 @@ fn outward(i: In, p: vec3<f32>, n: vec3<f32>) -> Out {
     o.clip = on_film(p);
     o.uv = vec2(f32(i.a.y), f32(i.a.z));
     if (flags & FINE_UV) != 0u { o.uv /= 32.; }
+    // 水面的这两项是流向，贴图按位置铺。
+    if (flags & (LIQUID | EMISSIVE)) == LIQUID { o.uv = i.pos.xz; }
     o.tile = i.l.x | (i.l.y << 8u);
     o.world = p;
     o.flags = flags;

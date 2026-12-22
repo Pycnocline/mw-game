@@ -67,10 +67,12 @@ fn water_at(place: vec3<f32>) -> vec4<f32> {
 fn sea_at(place: vec3<f32>) -> f32 { return water_at(place).x; }
 // 四张波形图各剩几成。大浪要很长的风程，细波很快就长足；
 // 比水塘大又不是海的多是河，水流搅得比同样风吹的海面还碎。
+// 大海另加的起伏：长浪高，细波照旧，斜阳下才看得出一道道波纹。
+const SWELL = vec4(0.45, 0.4, 0.15, 0.);
 fn chop(size: f32, sea: f32) -> vec4<f32> {
     let t = clamp((size - STILL) / (1. - STILL), 0., 1.);
     let stirred = vec4(0.3, 0.9, 1.4, 1.4) * smoothstep(0., 0.35, t) * (1. - sea);
-    return (STILL + (1. - STILL) * pow(vec4(t), vec4(1.2, 0.8, 0.35, 0.3))) * (0.85 + stirred);
+    return (STILL + (1. - STILL) * pow(vec4(t), vec4(1.2, 0.8, 0.35, 0.3))) * (0.85 + stirred + SWELL * sea);
 }
 
 // 这处水面该看哪一张倒影，都不合适时为 -1。

@@ -4,6 +4,7 @@
 struct WaveTable {
     frames: array<vec4<f32>, 4>, // 每张图：转角的余弦、正弦，边长的倒数，边长
     lost: array<vec4<f32>, 9>,   // 每一级缩小图里四张图各自丢掉的坡度方差，单个方向
+    starts: array<vec4<f32>, 4>, // xy 四张波形图、zw 前两份水底光斑网在渲染原点处走到一张图的哪里
     liquids: vec4<u32>,          // 哪些贴图层是液体，用来认出水的侧面；没有的填最大值
 }
 @group(2) @binding(1) var behind_color: texture_2d<f32>;
@@ -34,8 +35,10 @@ fn slope_at(p: vec2<f32>, width: f32, calm: vec4<f32>) -> Slope {
     var s = Slope(vec2(0.), FINEST * calm.w * calm.w);
     let size = f32(textureDimensions(wave_map).x);
     for (var k = 0; k < 4; k++) {
+        if calm[k] <= 0. { continue; }
         let f = wave_table.frames[k];
-        let q = vec2(f.x * p.x + f.y * p.y, f.x * p.y - f.y * p.x) * f.z;
+        // 折回一张图以内再取，坐标大了显卡取不准。
+        let q = fract(vec2(f.x * p.x + f.y * p.y, f.x * p.y - f.y * p.x) * f.z + wave_table.starts[k].xy);
         let level = clamp(log2(width * f.z * size), 0., 8.);
         let lost = mix(wave_table.lost[u32(level)][k], wave_table.lost[min(u32(level) + 1u, 8u)][k], fract(level));
         s.rest += lost * calm[k] * calm[k];
@@ -87,6 +90,7 @@ struct Water {
     @location(2) @interpolate(flat) facing: vec3<f32>,
     @location(3) @interpolate(flat) wet: u32,
     @location(4) near: vec3<f32>, // 相对相机，走到几十万格外也准
+    @location(5) flow: vec2<f32>, // 水往 x、z 方向每秒流几格，静水为 0
 }
 
 // 液体的面：0 不是，1 顶面，2 其余的面，包括压在冰底下的顶面。
@@ -113,7 +117,7 @@ fn water_place(i: In, inst: u32, wet: u32) -> vec3<f32> {
 @vertex fn water_vs(i: In, @builtin(instance_index) inst: u32) -> Water {
     let wet = wetness(i.a.w >> 2u, i.l.x | (i.l.y << 8u));
     let p = water_place(i, inst, wet);
-    return Water(on_film(p), p, vec2(f32(i.l.w), f32(i.l.z)) / 255., face_normal(i, inst), wet, p - g.eye_time.xyz);
+    return Water(on_film(p), p, vec2(f32(i.l.w), f32(i.l.z)) / 255., face_normal(i, inst), wet, p - g.eye_time.xyz, flow_of(i.a.yz, wet));
 }
 
 // 从上面看水面反多少光。河湖比真水反得多：真水斜着看下去大半是暗的，水面和天色就分开了，
@@ -173,7 +177,7 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     }
     // 关掉水面效果时只剩平的、不反光的水体。
     let lively = on(FX_WATER);
-    let taps = select(0, clamp(i32(ceil(len / max(minor, 0.002))), 1, TAPS_WAVE), lively);
+    let taps = select(0, clamp(i32(ceil(len / max(minor, 0.002))), 1, select(TAPS_WAVE, TAPS_RUN, any(i.flow != vec2(0.)))), lively);
     // 比像素略宽，正好卡在像素边界上的短波才不会闪。
     let width = 1.4 * max(minor, len / f32(max(taps, 1)));
     // 侧面贴着水体往下淌，没有风吹出来的大起伏。
@@ -199,7 +203,7 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     if level >= 0 { guess = planar_reach(level, i.world, reflect(to / far, up), 0.); }
     for (var k = 0; k < taps; k++) {
         let at = place + major * ((f32(k) + 0.5) / f32(taps) - 0.5);
-        var s = slope_at(at, width, calm);
+        var s = running(at, width, calm, i.flow);
         if rain > 0. { s = pelted(s, i.near.xz + at - place, far, width, rain); }
         leans[k] = s;
         if sunny { sparkle += glints(s, at, width, v, sun, spread); }
@@ -209,7 +213,8 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
             let n = normalize(vec3(-lean.x, 1., -lean.y));
             // 朝着眼睛的波面看得更多。
             let w = max(dot(n, v), 0.);
-            if w <= 0. { continue; }
+            // 只擦着一点边的也当背对，不然下面除以极小的数，会冒出黑点。
+            if w <= 1e-3 { continue; }
             var r = reflect(-v, n);
             r.y = abs(r.y);
             let f = mirror_share(w, sea);
@@ -232,19 +237,19 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
         }
     }
     if lively && weight <= 0. {
-        // 擦着水面看，取到的波面全背对眼睛：按平的水面反光，不然会露出一道道黑。
+        // 取到的波面全背对眼睛：当作正好擦着波面看，全反光，不然亮的浪尖上会露出一道道黑。
         weight = 1.;
-        shone = mirror_share(v.y, sea);
+        shone = 1.;
         let d = frame * reflect(-v, vec3(0., 1., 0.));
         var open = 1.;
         if level >= 0 {
             let seen = planar_seen(level, i.world, d, guess);
-            planar_sum = seen.color * shone;
-            known = seen.inside * shone;
-            reach = seen.reach * seen.color.a * shone;
+            planar_sum = seen.color;
+            known = seen.inside;
+            reach = seen.reach * seen.color.a;
             open = 1. - seen.color.a;
         }
-        sky = sky_mirror(d, 0.03) * open * shone;
+        sky = sky_mirror(d, 0.03) * open;
     }
     sparkle /= f32(max(taps, 1));
     let shine = shone / max(weight, 1e-4);
@@ -281,6 +286,8 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     under /= f32(max(looks, 1));
 
     var c = mix(under, mirrored, shine);
+    let foam = select(0., froth(mean, width, i.flow), lively);
+    if foam > 0. { c = mix(c, 0.6 * received(i.world, up, vec4(i.light, 0., 0.), 1.), foam); }
     if sparkle > 0. {
         let open = smoothstep(0.35, 0.95, i.light.x) * sunlit(shadow_place(i.world, up), i.world) * cloud_shade(i.world);
         c += min(main_light() * sparkle * open, vec3(60.)) * mix(MOON_GLINT, 1., day.haze.w);

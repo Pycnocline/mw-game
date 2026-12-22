@@ -1,7 +1,7 @@
 //! `--snapshot 路径`：不开窗口，等区块加载稳定后把体素局的画面存成 PNG。
 //!
 //! 环境变量：`MW_SEED` 种子；`MW_AT` 机位列表，形如 `x,z,偏航;x,z,偏航`（偏航为度，0 朝北；可再加一项俯仰，度），
-//! `MW_DEMO=lights` 在面前放岩浆和火把，`yard` 在南边搭一座小院，`blocks` 摆出 `MW_BLOCKS` 名单，`surfaces` 摆材质样板，`ice` 搭冰池，`circuit` 搭一片运行中的信号电路，`halls` 见 `halls`。
+//! `MW_DEMO=lights` 在面前放岩浆和火把，`yard` 在南边搭一座小院，`blocks` 摆出 `MW_BLOCKS` 名单，`surfaces` 摆材质样板，`ice` 搭冰池，`circuit` 搭一片运行中的信号电路，`halls` 见 `halls`，`stream` 引一股水流下几级台阶，`bend` 是会转弯分叉的平渠；`MW_SECONDS=2.5` 指定动画走到第几秒，看水波、流水和草叶怎么动。
 //! 每个机位存一张 `路径-序号.png`，玩家从高处落到那里的地面再拍；没有 `MW_AT` 时在出生点拍一张。`MW_LEAVES=0` 关掉蓬松树叶，
 //! `MW_COVER=off/sparse/standard/lush` 换装饰草档位（缺省标准），`MW_GLOW=1` 打开高档的光晕与自动曝光，`MW_WEATHER=rain` 或 `thunder` 换天气，`MW_VIEW=12,10` 换视距和细节距离（区块，缺省只加载一小圈），
 //! `MW_VISTA=目录` 载入 `mw-showcase --vista` 生成的景观存档，机位、时刻、天气和视距都按景观来，
@@ -37,7 +37,7 @@ mod vista;
 mod yard;
 
 use crate::voxel_view as view;
-use demos::{demo_drops, demo_lights, demo_row};
+use demos::{demo_bend, demo_drops, demo_lights, demo_row, demo_stream};
 use glam::Vec3;
 use mw_graphics::{DepthBlur, Renderer};
 use mw_play::VoxelGame;
@@ -104,7 +104,7 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
         eye: out.camera.eye + Vec3::Y * lift.unwrap_or(0.),
         forward: game.player().look.direction(),
         up: Vec3::Y,
-        seconds: 0.,
+        seconds: env::var("MW_SECONDS").map_or(0., |s| s.parse().unwrap_or(0.)),
         landscape: &[],
         structures: &[],
         revision: 1,
@@ -239,6 +239,8 @@ pub fn run(
                     "halls" => halls::build(&mut game),
                     "circuit" => circuit::build(&mut game),
                     "lights" => demo_lights(&mut game),
+                    "stream" => demo_stream(&mut game, &mut gpu),
+                    "bend" => demo_bend(&mut game, &mut gpu),
                     _ => demo_row(&mut game),
                 }
                 settle(&mut game, &mut gpu);

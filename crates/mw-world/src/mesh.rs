@@ -31,6 +31,7 @@ pub const WATER_TONE_SHIFT: u8 = 4;
 pub struct Vertex {
     pub pos: [f32; 3],
     /// 贴图坐标，单位为方块：单格面为 0..1，合并面为 0..宽、0..高，渲染器应重复平铺。
+    /// 带 [`FLAG_LIQUID_SURFACE`] 的面这里放流向：x、z 两个方向每秒流几格，静水为 0。
     pub uv: [f32; 2],
     /// 面的下标，同 [`Face::ALL`]，可由渲染器换算法线与明暗。
     pub face: u8,
