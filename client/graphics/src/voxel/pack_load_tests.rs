@@ -62,7 +62,8 @@ fn default_pack_builds_a_full_tile_set() {
         .collect();
     let (set, log) = stack.build_tiles(&blocks, (0.6, 0.5));
     assert!(set.is_valid(), "layers must be square RGBA of one size");
-    assert_eq!((set.size, set.layers.len()), (16, 12));
+    // 叶簇贴图画 2×2 格，为留住它的细节，整套贴图按两倍边长装入。
+    assert_eq!((set.size, set.layers.len()), (32, 12));
     assert!(log.is_empty(), "{log:?}");
     let grass_top = &set.layers[1];
     assert!(grass_top[1] > grass_top[0], "grass top is tinted green");

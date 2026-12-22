@@ -2,7 +2,9 @@
 //!
 //! 只包一层网格器，不改世界数据；远处的粗网格经 [`ChunkMesher::decorate`] 走同一处理。
 
-use mw_world::{BlockAccess, BlockRegistry, ChunkMesh, ChunkMesher, ChunkPos, WATER_TONE_SHIFT};
+use mw_world::{
+    BlockAccess, BlockRegistry, ChunkMesh, ChunkMesher, ChunkPos, MeshDetail, WATER_TONE_SHIFT,
+};
 use mw_worldgen::climate::{Biome, ClimateSource, LatticeClimate};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -28,13 +30,14 @@ struct WaterToned {
 }
 
 impl ChunkMesher for WaterToned {
-    fn mesh(
+    fn mesh_detail(
         &self,
         world: &dyn BlockAccess,
         registry: &dyn BlockRegistry,
         chunk: ChunkPos,
+        detail: MeshDetail,
     ) -> ChunkMesh {
-        self.inner.mesh(world, registry, chunk)
+        self.inner.mesh_detail(world, registry, chunk, detail)
     }
 
     fn decorate(&self, chunk: ChunkPos, mesh: &mut ChunkMesh) {

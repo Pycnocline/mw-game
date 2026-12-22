@@ -73,6 +73,13 @@ def check_block(pack, key, spec, tile, errors, templates=None):
             errors.append(f"{key}: missing texture block/{name}")
         elif size[0] != tile or size[1] % tile:
             errors.append(f"{key}: block/{name} is {size}, width must be {tile} and height a multiple")
+    if not isinstance(spec.get("joins_slope", False), bool):
+        errors.append(f"{key}: joins_slope must be true or false")
+    if "bushy" in spec:  # leaf clump: one texture over 2x2 blocks
+        clump = spec["bushy"] if isinstance(spec["bushy"], dict) else {}
+        size = tex_size(pack, "block", clump["texture"]) if "texture" in clump else None
+        if model != "faces" or size != (tile * 2, tile * 2) or clump.get("tint", "foliage") not in TINTS:
+            errors.append(f"{key}: bushy needs a texture of {tile * 2} px square and an optional known tint")
     if "tag_overlay" in spec:  # the icon is chosen per instance; check it with the first one
         check_parts(pack, key, spec["tag_overlay"], tile, errors, templates, {"icon": "tag_icon_0"})
     if "parts" in spec:
@@ -166,11 +173,12 @@ def check_pack(pack):
         check_tags(pack, errors)
     if (pack / "models" / "icons.json").is_file():
         check_icons(pack, errors, tile)
+    clumps = {b["bushy"].get("texture") for b in ((data or {}).get("blocks") or {}).values() if isinstance(b.get("bushy"), dict)}
     for sub in sorted((pack / "textures").glob("*/*.png")) if (pack / "textures").is_dir() else []:
         with Image.open(sub) as im:
             if im.mode != "RGBA" and im.mode != "P":
                 errors.append(f"{sub.name}: PNG must be RGBA")
-            if im.size[0] != tile and sub.parent.name in ("block", "item"):
+            if im.size[0] != tile and sub.parent.name in ("block", "item") and sub.stem not in clumps:
                 errors.append(f"{sub.name}: width {im.size[0]} != tile_size {tile}")
     for anim in (pack / "textures" / "block").glob("*.anim.json"):
         info = load(anim, errors) or {}

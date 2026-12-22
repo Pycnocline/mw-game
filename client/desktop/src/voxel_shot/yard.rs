@@ -1,0 +1,61 @@
+//! 材质样板小院：草坡、断崖、墙、树和常用设备摆在玩家南边，同一机位换材质包就能对比。
+
+use mw_play::VoxelGame;
+use mw_world::{BlockId, BlockPos, BlockRegistry};
+
+/// 一组方块：名称，起点与终点（含两端），相对玩家脚下，`z` 向南。
+type Fill = (&'static str, [i32; 3], [i32; 3]);
+
+/// 按顺序填，后面的盖住前面的。
+const YARD: &[Fill] = &[
+    ("base:air", [-10, 0, -2], [11, 9, 16]),
+    ("base:grass", [-10, -1, -2], [11, -1, 16]),
+    // 右侧草坡一级一级升，左边留出两级断崖。
+    ("base:dirt", [-10, 0, 7], [-4, 0, 16]),
+    ("base:grass", [-10, 0, 5], [-4, 0, 6]),
+    ("base:grass", [-10, 1, 7], [-4, 1, 16]),
+    ("base:dirt", [-3, -1, 3], [2, -1, 4]),
+    // 墙：石头、木板，原木立柱。
+    ("base:stone", [3, 0, 9], [8, 3, 9]),
+    ("base:planks", [-3, 0, 9], [2, 3, 9]),
+    ("base:log", [-3, 0, 9], [-3, 4, 9]),
+    ("base:log", [3, 0, 9], [3, 4, 9]),
+    ("base:log", [8, 0, 9], [8, 4, 9]),
+    ("base:planks", [-2, -1, 6], [7, -1, 8]),
+    // 设备。
+    ("base:workbench", [0, 0, 7], [0, 0, 7]),
+    ("base:chest", [2, 0, 7], [2, 0, 7]),
+    ("base:furnace", [5, 0, 7], [5, 0, 7]),
+    ("base:ladder_wood", [7, 0, 8], [7, 3, 8]),
+    ("base:torch_south", [1, 2, 8], [1, 2, 8]),
+    ("base:torch_south", [5, 2, 8], [5, 2, 8]),
+    ("base:torch_floor", [9, 0, 6], [9, 0, 6]),
+    // 树。
+    ("base:leaves", [-9, 4, 8], [-5, 5, 12]),
+    ("base:leaves", [-8, 6, 9], [-6, 7, 11]),
+    ("base:log", [-7, 2, 10], [-7, 6, 10]),
+];
+
+/// 在玩家南边搭好小院，整体偏西三格，让设备落在画面中间。
+pub(super) fn build(game: &mut VoxelGame) {
+    let at = game.player().body.pos.floor().as_ivec3();
+    for (name, lo, hi) in YARD {
+        let id = match *name {
+            "base:air" => BlockId(0),
+            _ => match game.registry().lookup(name) {
+                Some(id) => id,
+                None => {
+                    eprintln!("没有方块 {name}");
+                    continue;
+                }
+            },
+        };
+        for y in lo[1]..=hi[1] {
+            for z in lo[2]..=hi[2] {
+                for x in lo[0]..=hi[0] {
+                    game.set_block(BlockPos::new(at.x + x - 3, at.y + y, at.z + z + 1), id);
+                }
+            }
+        }
+    }
+}

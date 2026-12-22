@@ -13,6 +13,7 @@
 use crate::block::BlockRegistry;
 use crate::coords::{BlockPos, ChunkPos, Face};
 use crate::face::{emit_quad, FaceInfo, Sampler};
+use crate::finish::MeshDetail;
 use crate::mesh::{ChunkMesh, ChunkMesher, MeshData};
 use crate::model_ghost::GhostRegistry;
 use crate::world::BlockAccess;
@@ -175,24 +176,26 @@ fn skinnable(r: &dyn BlockRegistry, id: BlockId) -> bool {
 }
 
 impl ChunkMesher for ModelMesher {
-    fn mesh(
+    fn mesh_detail(
         &self,
         world: &dyn BlockAccess,
         registry: &dyn BlockRegistry,
         chunk: ChunkPos,
+        detail: MeshDetail,
     ) -> ChunkMesh {
         let set = self.layer.set.read().unwrap_or_else(|e| e.into_inner());
         if !set.near(chunk) {
-            return self.inner.mesh(world, registry, chunk);
+            return self.inner.mesh_detail(world, registry, chunk, detail);
         }
+        let (inner, layer, set) = (world, &self.layer, &*set);
         let hollow = Hollow {
-            inner: world,
+            inner,
             registry,
-            set: &set,
-            layer: &self.layer,
+            set,
+            layer,
         };
         let ghost = GhostRegistry(registry);
-        let mut out = self.inner.mesh(&hollow, &ghost, chunk);
+        let mut out = self.inner.mesh_detail(&hollow, &ghost, chunk, detail);
         if let Some(cells) = set.by_chunk.get(&chunk) {
             skin(world, registry, chunk, cells, &self.layer, &mut out.opaque);
         }

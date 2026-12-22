@@ -8,6 +8,11 @@ impl VoxelGame {
         self.dim.streamer.set_view(radius_h, detail);
     }
 
+    /// 蓬松树叶画到水平多少个区块以内，0 为关。
+    pub fn set_bushy_leaves(&mut self, radius: i32) {
+        self.dim.streamer.set_bushy(radius);
+    }
+
     /// 当前水平加载半径（区块）。
     pub fn view_distance(&self) -> i32 {
         self.dim.streamer.view_radius()

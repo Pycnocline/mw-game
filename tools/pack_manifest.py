@@ -8,6 +8,7 @@ from pack_decor_blocks import decor_blocks
 from pack_gui import gui_manifest
 from pack_fluid_fields import fluid_field_blocks
 from pack_fluids import fluid_blocks
+from pack_foliage import add_finishes
 from pack_frontier import frontier_blocks
 from pack_ruins import ruin_blocks
 from pack_shell_blocks import shell_blocks
@@ -150,6 +151,7 @@ def blocks():
     b.update(ruin_blocks())
     b.update(fluid_blocks())
     b.update(frontier_blocks())
+    add_finishes(b)
     # storage lines share the conduit geometry; 2D faces remain the fallback
     for key in [*VAULT_LINES, *("vault_" + k for k, _ in DYED_LINES)]:
         b[key]["feature"] = "vault"

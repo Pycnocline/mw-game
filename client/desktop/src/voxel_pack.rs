@@ -37,6 +37,7 @@ pub fn models() -> (Models, Vec<String>) {
             let templates = Templates::parse(&read("models/templates.json")?)?;
             let mut models =
                 Models::from_pack(&templates, &read("blocks.json")?, &mw_play::conduit_group)?;
+            models.add_finishes(&read("blocks.json")?)?;
             // Item icons are optional: without the manifest drops show the missing tile.
             if let Ok(icons) = read("models/icons.json") {
                 models.add_icons(&icons)?;

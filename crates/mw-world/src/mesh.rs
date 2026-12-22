@@ -1,8 +1,10 @@
 //! 网格化：把区块变成纯顶点数据，不含任何图形库类型。
 
 use crate::block::BlockRegistry;
+use crate::bushy::mesh_bushy;
 use crate::coords::{ChunkPos, Face, CHUNK_SIZE};
 use crate::face::{emit_quad, Sampler};
+use crate::finish::MeshDetail;
 use crate::special::mesh_special;
 use crate::world::BlockAccess;
 
@@ -12,6 +14,10 @@ pub const FLAG_WAVING: u8 = 1;
 pub const FLAG_LIQUID_SURFACE: u8 = 2;
 /// 顶点标志：自发光方块，不受环境明暗影响。
 pub const FLAG_EMISSIVE: u8 = 4;
+/// 顶点标志：叶簇这类不贴着方块面的贴片，随风摆动。`uv` 以整张贴图为 1，渲染器直接用，不按位置推算。
+///
+/// 标志只有六位，16 与水色共用；水不会随风摆动，所以叶簇固定带上 [`FLAG_WAVING`]，两位都在才算。
+pub const FLAG_CARD: u8 = 16 | FLAG_WAVING;
 /// 水色下标在顶点标志里的起始位（占两位，0 为贴图原色）。8 已被细分盒体占用。
 pub const WATER_TONE_SHIFT: u8 = 4;
 
@@ -59,13 +65,24 @@ pub struct ChunkMesh {
 
 /// 网格生成器接口，可换成合并面等实现而不影响调用方。
 pub trait ChunkMesher {
-    /// 生成 `chunk` 的网格。邻接区块未加载时按空气处理，加载后应重建。
+    /// 生成 `chunk` 的网格，附加画法按 `detail`。邻接区块未加载时按空气处理，加载后应重建。
+    fn mesh_detail(
+        &self,
+        world: &dyn BlockAccess,
+        registry: &dyn BlockRegistry,
+        chunk: ChunkPos,
+        detail: MeshDetail,
+    ) -> ChunkMesh;
+
+    /// 不带附加画法的网格。
     fn mesh(
         &self,
         world: &dyn BlockAccess,
         registry: &dyn BlockRegistry,
         chunk: ChunkPos,
-    ) -> ChunkMesh;
+    ) -> ChunkMesh {
+        self.mesh_detail(world, registry, chunk, MeshDetail::default())
+    }
 
     /// 网格生成后的补充处理。调用方对任何细度的网格都调用一次，默认不改。
     fn decorate(&self, _chunk: ChunkPos, _mesh: &mut ChunkMesh) {}
@@ -76,14 +93,15 @@ pub trait ChunkMesher {
 pub struct FaceCullMesher;
 
 impl ChunkMesher for FaceCullMesher {
-    fn mesh(
+    fn mesh_detail(
         &self,
         world: &dyn BlockAccess,
         registry: &dyn BlockRegistry,
         chunk: ChunkPos,
+        detail: MeshDetail,
     ) -> ChunkMesh {
         let mut out = ChunkMesh::default();
-        let s = Sampler::new(world, registry, chunk);
+        let s = Sampler::new(world, registry, chunk).with_detail(detail);
         let origin = chunk.origin();
         for y in 0..CHUNK_SIZE {
             for z in 0..CHUNK_SIZE {
@@ -111,6 +129,9 @@ impl ChunkMesher for FaceCullMesher {
             }
         }
         mesh_special(&s, chunk, &mut out);
+        if detail.bushy_leaves {
+            mesh_bushy(&s, chunk, &mut out.opaque);
+        }
         out
     }
 }

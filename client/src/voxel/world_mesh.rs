@@ -24,6 +24,7 @@ fn part(data: &MeshData, slot: &dyn Fn(u32) -> u16) -> MeshPart {
             sky_light: v.sky_light,
             block_light: v.block_light,
             flags: v.flags,
+            uv: v.uv,
         })
         .collect();
     to_part(&raw, &data.indices)

@@ -1,0 +1,42 @@
+//! 方块的附加画法：坡面连草与蓬松树叶。由资源包按方块名开启，规则与存档不读它。
+
+use crate::block::{BlockId, BlockRegistry};
+use crate::coords::Face;
+
+/// 一种方块的附加画法。默认全关，网格与没有这个字段时一致。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct BlockFinish {
+    /// 侧面外侧低一格的方块也开了此项时，这个侧面整面改用顶面贴图，台阶状的坡看起来连成一片。
+    pub joins_slope: bool,
+    /// 蓬松树叶：近处在露出的方块上加几张伸出方块的叶簇，值为叶簇贴图的逻辑编号。
+    /// 叶簇贴图画的是 2×2 格的范围。
+    pub bushy: Option<u32>,
+}
+
+/// 生成网格时的细节选择，由调用方按距离和设置决定。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct MeshDetail {
+    /// 画叶簇，并省去树叶之间看不见的面。
+    pub bushy_leaves: bool,
+}
+
+/// `id` 朝 `face` 的面该用的贴图。`below_front` 查这个侧面外侧低一格的方块，
+/// 只有开了连坡的方块才会去查；两边都开时侧面改用顶面贴图。
+pub(crate) fn face_texture(
+    registry: &dyn BlockRegistry,
+    id: BlockId,
+    face: Face,
+    below_front: impl FnOnce() -> BlockId,
+) -> u32 {
+    let Some(def) = registry.def(id) else {
+        return 0;
+    };
+    let side = face.axes().0[1] == 0;
+    let joined = def.finish.joins_slope
+        && side
+        && registry
+            .def(below_front())
+            .is_some_and(|d| d.finish.joins_slope);
+    let shown = if joined { Face::PosY } else { face };
+    def.textures[Face::ALL.iter().position(|&f| f == shown).unwrap()]
+}

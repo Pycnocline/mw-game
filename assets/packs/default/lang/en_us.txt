@@ -336,6 +336,7 @@ settings.field.gui_scale = UI Scale
 settings.field.volume = Master Volume
 settings.field.vsync = V-Sync
 settings.field.shaders = Shaders
+settings.field.bushy_leaves = Bushy Leaves
 settings.field.render_scale = Render Scale (lower = faster)
 settings.field.upscale = Upscaling (sharper)
 settings.field.sharpness = Upscale Sharpness

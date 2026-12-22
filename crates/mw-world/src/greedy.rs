@@ -2,8 +2,10 @@
 //! 四角遮蔽与光照不一致的面不合并，保证画面与逐面网格一致。
 
 use crate::block::BlockRegistry;
+use crate::bushy::mesh_bushy;
 use crate::coords::{ChunkPos, Face, CHUNK_SIZE};
 use crate::face::{emit_quad, FaceInfo, Sampler};
+use crate::finish::MeshDetail;
 use crate::mesh::{ChunkMesh, ChunkMesher};
 use crate::special::mesh_special;
 use crate::world::BlockAccess;
@@ -17,14 +19,15 @@ pub struct GreedyMesher;
 type Cell = Option<(FaceInfo, bool)>;
 
 impl ChunkMesher for GreedyMesher {
-    fn mesh(
+    fn mesh_detail(
         &self,
         world: &dyn BlockAccess,
         registry: &dyn BlockRegistry,
         chunk: ChunkPos,
+        detail: MeshDetail,
     ) -> ChunkMesh {
         let mut out = ChunkMesh::default();
-        let s = Sampler::new(world, registry, chunk);
+        let s = Sampler::new(world, registry, chunk).with_detail(detail);
         let origin = chunk.origin();
         for face in Face::ALL {
             let (n, u, v) = face.axes();
@@ -75,6 +78,9 @@ impl ChunkMesher for GreedyMesher {
             }
         }
         mesh_special(&s, chunk, &mut out);
+        if detail.bushy_leaves {
+            mesh_bushy(&s, chunk, &mut out.opaque);
+        }
         out
     }
 }

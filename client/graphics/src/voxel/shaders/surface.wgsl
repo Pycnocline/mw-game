@@ -30,6 +30,8 @@ struct Out {
 }
 
 const SWAY = 1u;
+// 叶簇：16 与水色共用，水不摆动，两位都在才是叶簇。
+const CARD = 17u;
 const LIQUID = 2u;
 const EMISSIVE = 4u;
 const FINE_UV = 8u;
@@ -45,6 +47,8 @@ const SKY_SIDE = array<f32, 6>(0.72, 0.72, 1.0, 0.42, 0.60, 0.60);
 
 @vertex fn shadow_vs(i: In, @builtin(instance_index) inst: u32) -> @builtin(position) vec4<f32> {
     // 阴影图不是每帧重画，这里不加随风摆动，免得影子和树叶错开。
+    // 叶簇不进阴影图：这一步没有透明测试，画进去会投出整块方形影子。
+    if ((i.a.w >> 2u) & CARD) == CARD { return vec4(2., 2., 2., 1.); }
     return g.light_vp * vec4(i.pos + origins[inst].xyz, 1.);
 }
 

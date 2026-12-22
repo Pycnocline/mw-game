@@ -4,6 +4,7 @@ use std::collections::HashMap;
 mod link;
 
 use crate::coords::Face;
+use crate::finish::BlockFinish;
 use crate::fluid_def::{FluidInfo, FluidKindDef};
 use crate::state::{placement_index, Aabb, Placement, Shape, StateInfo};
 use crate::tool::HarvestReq;
@@ -61,6 +62,8 @@ pub struct BlockDef {
     pub needs_support: bool,
     /// 采集门槛：需要对应工具与最低等级才能按正常速度挖掘并掉落。
     pub harvest: Option<HarvestReq>,
+    /// 坡面连草、蓬松树叶等附加画法，由资源包填。
+    pub finish: BlockFinish,
 }
 
 /// 不可破坏的挖掘时间。
@@ -90,6 +93,7 @@ impl BlockDef {
             falling: false,
             needs_support: false,
             harvest: None,
+            finish: BlockFinish::default(),
         }
     }
 }
@@ -213,7 +217,7 @@ pub struct Registry {
     names: HashMap<String, BlockId>,
     pub(crate) fluid_kinds: Vec<FluidKindDef>,
     pub(crate) fluid_blocks: Vec<[BlockId; 8]>,
-    shapes: HashMap<Vec<Aabb>, Shape>,
+    pub(crate) shapes: HashMap<Vec<Aabb>, Shape>,
     coloured: bool,
 }
 
@@ -243,24 +247,6 @@ impl Registry {
         };
         r.register(air).expect("空气必须能登记");
         r
-    }
-
-    /// 相同的盒子组合只存一份，几十万个变体共用少数几种形状。
-    pub fn intern_shape(&mut self, boxes: Vec<Aabb>) -> Shape {
-        self.shapes
-            .entry(boxes.clone())
-            .or_insert_with(|| Shape::Boxes(boxes.into()))
-            .clone()
-    }
-
-    /// 换掉已登记方块的形状。资源包的三维模型在方块登记之后载入，用它填进来。
-    pub fn set_shape(&mut self, id: BlockId, shape: Shape) -> Result<(), String> {
-        let def = self
-            .defs
-            .get_mut(id.0 as usize)
-            .ok_or_else(|| format!("没有编号为 {} 的方块", id.0))?;
-        def.shape = shape;
-        Ok(())
     }
 
     /// 登记新方块。名称重复或编号用尽时返回错误。

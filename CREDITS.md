@@ -147,6 +147,7 @@ mw-game 是独立开发的游戏，与 Mojang Studios、微软公司及 Minecraf
 - [Chisel](https://github.com/GTNewHorizons/Chisel)（tterrag、Drullkus、minecreatr）、[ChiselTones](https://github.com/GTNewHorizons/ChiselTones)（TehNut）、[Ztones](https://www.curseforge.com/minecraft/mc-mods/ztones)：同一材料的多种外观
 - [Carpenter's Blocks](https://github.com/GTNewHorizons/CarpentersBlocks)（Mineshopper）、[ArchitectureCraft](https://github.com/GTNewHorizons/ArchitectureCraft)（Greg Ewing）、[LittleTiles](https://github.com/GTNewHorizons/LittleTiles)（CreativeMD）：框架方块、切割造型与微型方块
 - [BiblioCraft](https://www.curseforge.com/minecraft/mc-mods/bibliocraft)（Nuchaz）、[Malisis' Doors](https://github.com/GTNewHorizons/MalisisDoors)（Ordinastie）、[Catwalks 2](https://github.com/GTNewHorizons/Catwalks-2)、[FloodLights](https://github.com/GTNewHorizons/FloodLights)（Keridos）、[Modern Markings](https://github.com/GTNewHorizons/ModernMarkings)（jurrejelle）：陈列家具、动画门、步道、照明与地面标线
+- [Better Leaves: Lite](https://github.com/TeamMidnightDust/BetterLeavesLite)（Motschen）、[BetterGrassify](https://github.com/UltimatChamp/BetterGrassify)（UltimatChamp、JayemCeekay）：蓬松的树叶、草坡侧面连成整片草
 
 ## 随游戏分发的第三方内容
 

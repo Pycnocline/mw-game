@@ -4,6 +4,7 @@ use crate::block::BlockId;
 use crate::block::BlockRegistry;
 use crate::coords::{BlockPos, ChunkPos, Face};
 use crate::face_buf::NeighborBuf;
+use crate::finish::{face_texture, MeshDetail};
 use crate::mesh::{MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE, FLAG_WAVING};
 use crate::tint::TintField;
 use crate::world::{BlockAccess, Light};
@@ -37,6 +38,7 @@ pub struct Sampler<'a> {
     pub registry: &'a dyn BlockRegistry,
     pub tint: TintField,
     buf: NeighborBuf,
+    detail: MeshDetail,
 }
 
 impl<'a> Sampler<'a> {
@@ -53,7 +55,14 @@ impl<'a> Sampler<'a> {
             registry,
             tint,
             buf,
+            detail: MeshDetail::default(),
         }
+    }
+
+    /// 换用别的细节选择。
+    pub fn with_detail(mut self, detail: MeshDetail) -> Self {
+        self.detail = detail;
+        self
     }
 }
 
@@ -75,6 +84,14 @@ impl Sampler<'_> {
         self.registry.is_opaque(self.block(p))
     }
 
+    /// 是不是开了叶簇画法的树叶。
+    #[inline]
+    pub(crate) fn is_bushy(&self, id: BlockId) -> bool {
+        self.registry
+            .def(id)
+            .is_some_and(|d| d.finish.bushy.is_some())
+    }
+
     /// 方块 `pos` 的 `face` 面是否可见，可见则给出其属性。
     pub fn face_info(&self, pos: BlockPos, face: Face) -> Option<FaceInfo> {
         self.face_info_for(pos, self.block(pos), face)
@@ -90,6 +107,10 @@ impl Sampler<'_> {
         if r.face_occludes(n, face.opposite()) || (r.is_translucent(id) && n == id) {
             return None;
         }
+        // 树冠外层已被叶簇盖住，树叶之间的面看不见，不画可少填很多像素。
+        if self.detail.bushy_leaves && self.is_bushy(id) && self.is_bushy(n) {
+            return None;
+        }
         let mut flags = 0;
         if r.is_waving(id) {
             flags |= FLAG_WAVING;
@@ -100,10 +121,9 @@ impl Sampler<'_> {
         if r.emission(id) > 0 {
             flags |= FLAG_EMISSIVE;
         }
-        let texture = r.def(id).map_or(0, |d| {
-            d.textures[Face::ALL.iter().position(|&f| f == face).unwrap()]
-        });
         let (nrm, u, v) = face.axes();
+        let below_front = || self.block(pos.offset([nrm[0], -1, nrm[2]]));
+        let texture = face_texture(r, id, face, below_front);
         let front = pos.offset(nrm);
         let front_opaque = self.opaque(front);
         let front_tint = self.tint.at(front);

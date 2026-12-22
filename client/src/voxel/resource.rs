@@ -68,6 +68,10 @@ struct RawBlock {
     #[serde(default)]
     render: Render,
     core: Option<String>,
+    /// 2x2-block leaf clump drawn near the player on exposed leaves.
+    bushy: Option<FaceLook>,
+    #[serde(default)]
+    joins_slope: bool,
     /// Single texture of `cross` blocks (plants, torches).
     texture: Option<String>,
 }
@@ -82,6 +86,11 @@ pub struct BlockLook {
     pub render: Render,
     faces: BTreeMap<String, FaceLook>,
     core: Option<String>,
+    /// Leaf clump texture, see the pack format's `bushy`.
+    pub bushy: Option<FaceLook>,
+    /// Sides turn into the top texture where the next block down the slope
+    /// also has this set.
+    pub joins_slope: bool,
 }
 
 /// Names of the six faces in [`crate::voxel::vertex::NORMALS`] order.
@@ -142,6 +151,8 @@ pub fn parse_blocks(json: &str) -> Result<BTreeMap<String, BlockLook>, String> {
                     render: b.render,
                     faces,
                     core: b.core.or(b.texture),
+                    bushy: b.bushy,
+                    joins_slope: b.joins_slope,
                 },
             )
         })

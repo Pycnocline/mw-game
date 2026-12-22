@@ -90,6 +90,7 @@ mod tests {
                 sky_light: 200,
                 block_light: 4,
                 flags: 0,
+                uv: [0.; 2],
             })
             .to_vec()
     }

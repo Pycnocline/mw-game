@@ -2,7 +2,7 @@
 use super::arena::Slice;
 use super::batch::{build_batch_plan, sort_opaque, sort_translucent, BatchPlan, DrawEntry};
 use super::chunk_table::{ChunkTable, GpuChunk};
-use super::select::{Change, Selection};
+use super::select::{mesh_box, Change, Selection};
 use glam::{Mat4, Vec3};
 use mw_scene::voxel::Frustum;
 
@@ -89,7 +89,8 @@ impl Rig {
         let (mut opaque, mut translucent, mut visible) = (Vec::new(), Vec::new(), 0);
         for key in self.table.keys() {
             let min = key.map(|v| (v * 16) as f32);
-            if !frustum.intersects_aabb(min, min.map(|v| v + 16.)) {
+            let (low, high) = mesh_box(min);
+            if !frustum.intersects_aabb(low, high) {
                 continue;
             }
             visible += 1;

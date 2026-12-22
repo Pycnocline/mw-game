@@ -39,6 +39,17 @@ impl NearFar {
     }
 }
 
+/// 网格最多伸出所在区块多少方块：最外层树叶的叶簇会越界，按区块方框剔除会在屏幕边缘缺一块。
+const OVERHANG: f32 = 1.;
+
+/// 原点在 `origin` 的区块网格可能占到的范围。
+pub(super) fn mesh_box(origin: [f32; 3]) -> ([f32; 3], [f32; 3]) {
+    (
+        origin.map(|v| v - OVERHANG),
+        origin.map(|v| v + 16. + OVERHANG),
+    )
+}
+
 /// 区块中心到相机的距离平方。
 pub(super) fn distance_sq(table: &ChunkTable, slot: u32, eye: Vec3) -> f32 {
     let o = table.origins()[slot as usize];
@@ -184,8 +195,8 @@ impl Selection {
             (0u32..)
                 .zip(table.origins())
                 .filter(|(_, o)| {
-                    let min = [o[0], o[1], o[2]];
-                    frustum.intersects_aabb(min, min.map(|v| v + 16.))
+                    let (min, max) = mesh_box([o[0], o[1], o[2]]);
+                    frustum.intersects_aabb(min, max)
                 })
                 .map(|(slot, _)| slot),
         );

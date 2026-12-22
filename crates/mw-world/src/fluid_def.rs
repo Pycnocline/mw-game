@@ -94,6 +94,7 @@ impl Registry {
                 state: None,
                 falling: false,
                 needs_support: false,
+                finish: Default::default(),
                 harvest: None,
             };
             row[level as usize - 1] = self.register(def)?;

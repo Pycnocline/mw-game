@@ -4,10 +4,14 @@
 //! block-texture ids; the renderer maps them to resident slots like any other
 //! logical id. Reading files and registering the shapes are done by callers.
 use crate::voxel::parts_spec::{BoxSpec, PartSpec, Templates};
-use mw_world::{rotate_arm, Aabb, Arms, Face, PartBox, PartsShape, Tilt};
+use crate::voxel::resource::parse_blocks;
+use mw_world::{rotate_arm, Aabb, Arms, BlockFinish, Face, PartBox, PartsShape, Tilt};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::Arc;
+
+/// Texture names with this prefix mean "the leaf clump of the named block".
+pub const BUSHY_PREFIX: &str = "bushy:";
 
 /// First logical texture id handed out to model textures.
 pub const TEXTURE_BASE: u32 = 0x0100_0000;
@@ -20,6 +24,8 @@ pub struct Models {
     names: Vec<String>,
     index: HashMap<String, u32>,
     icons: HashMap<String, u32>,
+    /// Extra drawing of plain blocks (slopes, leaf clumps), by block name.
+    pub finishes: Vec<(String, BlockFinish)>,
 }
 
 impl Models {
@@ -133,6 +139,25 @@ impl Models {
             };
             let id = self.intern(texture);
             self.icons.insert(key.to_string(), id);
+        }
+        Ok(())
+    }
+
+    /// Reads which blocks of `blocks.json` join slopes or grow leaf clumps. A
+    /// clump gets a logical id whose name points back at the block, so the
+    /// tile builder can apply the block's own tint.
+    pub fn add_finishes(&mut self, blocks_json: &str) -> Result<(), String> {
+        for (name, look) in parse_blocks(blocks_json)? {
+            let bushy = look
+                .bushy
+                .map(|_| self.intern(&format!("{BUSHY_PREFIX}{name}")));
+            let finish = BlockFinish {
+                joins_slope: look.joins_slope,
+                bushy,
+            };
+            if finish != BlockFinish::default() {
+                self.finishes.push((name, finish));
+            }
         }
         Ok(())
     }

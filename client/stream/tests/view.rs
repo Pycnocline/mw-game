@@ -51,3 +51,34 @@ fn changing_the_view_radius_at_run_time_loads_and_unloads_chunks() {
         s.stats().loaded
     );
 }
+
+/// 画着叶簇的区块。
+fn bushy_chunks(shown: &Shown) -> Vec<[i32; 3]> {
+    let card = |v: &mw_scene::voxel::ChunkVertex| mw_scene::voxel::vertex::flags::is_card(v.flags);
+    let mut keys: Vec<_> = shown
+        .meshes
+        .iter()
+        .filter(|(_, m)| m.opaque.vertices.iter().any(card))
+        .map(|(k, _)| *k)
+        .collect();
+    keys.sort_unstable();
+    keys
+}
+
+#[test]
+fn bushy_leaves_follow_the_player_and_switch_off_at_run_time() {
+    let mut s = common::streamer_with_bushy_leaves(3, 4);
+    let mut shown = Shown::default();
+    let at = |x| BlockPos::new(x, 8, 8);
+    settle(&mut s, at(8), &mut shown);
+    assert!(bushy_chunks(&shown).is_empty(), "默认不画");
+    s.set_bushy(1);
+    settle(&mut s, at(8), &mut shown);
+    assert_eq!(bushy_chunks(&shown), [[0, 0, 0]]);
+    // 走开两格区块：新位置补上，旧位置撤掉。
+    settle(&mut s, at(40), &mut shown);
+    assert_eq!(bushy_chunks(&shown), [[2, 0, 0]]);
+    s.set_bushy(0);
+    settle(&mut s, at(40), &mut shown);
+    assert!(bushy_chunks(&shown).is_empty());
+}

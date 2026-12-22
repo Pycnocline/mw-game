@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use crate::block::{BlockId, BlockRegistry, AIR, WHITE};
 use crate::coords::{BlockPos, ChunkPos, Face, CHUNK_SIZE};
 use crate::face::{emit_quad, FaceInfo};
+use crate::finish::{face_texture, MeshDetail};
 use crate::mesh::{ChunkMesh, ChunkMesher, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE};
 use crate::world::BlockAccess;
 
@@ -22,11 +23,8 @@ struct Votes {
     raw: HashMap<[i32; 3], BlockId>,
 }
 
-/// 树冠下面最多补几格柱子。
-const CROWN_PILLAR: i32 = 2;
-
-/// 粗格最多每边 16 个（step=1）。
-const MAX: usize = CHUNK_SIZE as usize;
+const CROWN_PILLAR: i32 = 2; // 树冠下面最多补几格柱子
+const MAX: usize = CHUNK_SIZE as usize; // 粗格最多每边 16 个（step=1）
 
 /// 一格的面信息、是否半透明（决定输出到哪一组），以及顶面要下沉的方块数。
 /// 液面不一定落在粗格的上沿，下沉量让粗网格的水面与细网格同高。
@@ -145,11 +143,12 @@ impl Default for LodMesher {
 }
 
 impl ChunkMesher for LodMesher {
-    fn mesh(
+    fn mesh_detail(
         &self,
         world: &dyn BlockAccess,
         registry: &dyn BlockRegistry,
         chunk: ChunkPos,
+        _detail: MeshDetail,
     ) -> ChunkMesh {
         let s = self.step;
         let n = (CHUNK_SIZE / s) as usize;
@@ -236,11 +235,11 @@ impl LodMesher {
         } else {
             0
         };
-        Some((
-            face_info(world, registry, id, cell, face, self.step),
-            translucent,
-            drop,
-        ))
+        let mut info = face_info(world, registry, id, cell, face, self.step);
+        info.texture = face_texture(registry, id, face, || {
+            self.cell_block(world, registry, cache, [nb[0], nb[1] - 1, nb[2]])
+        });
+        Some((info, translucent, drop))
     }
 
     /// 粗格里最高的同种液体格距格顶有几格：粗格顶面比真实液面高出的方块数。
@@ -287,9 +286,8 @@ fn face_info(
     if registry.is_liquid(id) && face == Face::PosY {
         flags |= FLAG_LIQUID_SURFACE;
     }
-    let fi = Face::ALL.iter().position(|&f| f == face).unwrap();
     FaceInfo {
-        texture: registry.def(id).map_or(0, |d| d.textures[fi]),
+        texture: 0, // 由调用方按坡面规则填
         flags,
         ao: [0; 4],
         sky: [sky; 4],

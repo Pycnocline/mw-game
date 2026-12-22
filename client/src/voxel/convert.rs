@@ -18,6 +18,9 @@ pub struct RawVertex {
     pub sky_light: u8,
     pub block_light: u8,
     pub flags: u8,
+    /// Texture coordinates over the whole tile, read only for
+    /// [`flags::CARD`] quads; all others derive theirs from the position.
+    pub uv: [f32; 2],
 }
 
 /// Axis and sign that grows to the right when looking at a face from outside.
@@ -31,6 +34,22 @@ fn right_axis(face: u8) -> (usize, f32) {
     }
 }
 
+/// A card keeps its own texture coordinates, in 1/32 tile steps.
+fn card_vertex(v: &RawVertex) -> ChunkVertex {
+    let step = |c: f32| (c * FINE_UV_STEPS).round().clamp(0., 255.) as u8;
+    ChunkVertex {
+        pos: v.pos,
+        normal: v.face,
+        u: step(v.uv[0]),
+        v: step(v.uv[1]),
+        tile: v.texture,
+        block_light: v.block_light,
+        sky_light: v.sky_light,
+        ao: v.ao.min(3),
+        flags: v.flags | flags::FINE_UV,
+    }
+}
+
 /// Builds a part from quads (four consecutive vertices each) and a triangle
 /// list. Texture coordinates are derived from the positions, in blocks: `u`
 /// grows to the right and `v` downwards on side faces, and along +X and +Z on
@@ -40,6 +59,10 @@ fn right_axis(face: u8) -> (usize, f32) {
 pub fn to_part(vertices: &[RawVertex], indices: &[u32]) -> MeshPart {
     let mut out = Vec::with_capacity(vertices.len());
     for quad in vertices.chunks(4) {
+        if flags::is_card(quad[0].flags) {
+            out.extend(quad.iter().map(card_vertex));
+            continue;
+        }
         let whole = quad.len() == 4;
         let face = quad[0].face;
         let (u_axis, u_sign, v_axis, v_sign) = match face {
@@ -110,6 +133,7 @@ mod tests {
                 sky_light: 200,
                 block_light: 5,
                 flags: 1,
+                uv: [0.; 2],
             })
             .to_vec()
     }
@@ -155,6 +179,35 @@ mod tests {
             uvs(&to_part(&q, &[0, 1, 2])),
             [[0, 0], [0, 2], [4, 2], [4, 0]]
         );
+    }
+
+    #[test]
+    fn cards_keep_their_own_texture_coordinates() {
+        let mut q = quad(
+            2,
+            [[0.1, 0., 0.], [1.7, 0., 0.3], [1.7, 1., 0.3], [0.1, 1., 0.]],
+        );
+        for (v, uv) in q
+            .iter_mut()
+            .zip([[0.25, 1.], [0.75, 1.], [0.75, 0.], [0.25, 0.]])
+        {
+            (v.flags, v.uv) = (flags::CARD, uv);
+        }
+        let part = to_part(&q, &[0, 1, 2, 0, 2, 3]);
+        assert_eq!(uvs(&part), [[8, 32], [24, 32], [24, 0], [8, 0]]);
+        assert!(part
+            .vertices
+            .iter()
+            .all(|v| v.flags == flags::CARD | flags::FINE_UV));
+    }
+
+    #[test]
+    fn every_water_tone_is_still_water_not_a_card() {
+        for tone in 0..4u8 {
+            assert!(!flags::is_card(tone << 4));
+            assert!(!flags::is_card((tone << 4) | flags::LIQUID));
+        }
+        assert!(flags::is_card(flags::CARD | flags::FINE_UV));
     }
 
     #[test]

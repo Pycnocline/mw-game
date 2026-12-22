@@ -662,6 +662,7 @@
         "side": "biome_surface_birch_side",
         "up": "biome_surface_birch"
       },
+      "joins_slope": true,
       "model": "faces"
     },
     "base:biome_surface_blossom": {
@@ -670,6 +671,7 @@
         "side": "biome_surface_blossom_side",
         "up": "biome_surface_blossom"
       },
+      "joins_slope": true,
       "model": "faces"
     },
     "base:biome_surface_boreal": {
@@ -678,6 +680,7 @@
         "side": "dirt",
         "up": "biome_surface_boreal"
       },
+      "joins_slope": true,
       "model": "faces"
     },
     "base:biome_surface_dry_steppe": {
@@ -686,6 +689,7 @@
         "side": "dirt",
         "up": "biome_surface_dry_steppe"
       },
+      "joins_slope": true,
       "model": "faces"
     },
     "base:biome_surface_golden": {
@@ -694,6 +698,7 @@
         "side": "biome_surface_golden_side",
         "up": "biome_surface_golden"
       },
+      "joins_slope": true,
       "model": "faces"
     },
     "base:biome_surface_gravel_flat": {
@@ -702,6 +707,7 @@
         "side": "dirt",
         "up": "biome_surface_gravel_flat"
       },
+      "joins_slope": true,
       "model": "faces"
     },
     "base:biome_surface_grove": {
@@ -710,6 +716,7 @@
         "side": "biome_surface_grove_side",
         "up": "biome_surface_grove"
       },
+      "joins_slope": true,
       "model": "faces"
     },
     "base:biome_surface_highland": {
@@ -718,6 +725,7 @@
         "side": "dirt",
         "up": "biome_surface_highland"
       },
+      "joins_slope": true,
       "model": "faces"
     },
     "base:biome_surface_lavender": {
@@ -726,6 +734,7 @@
         "side": "biome_surface_lavender_side",
         "up": "biome_surface_lavender"
       },
+      "joins_slope": true,
       "model": "faces"
     },
     "base:biome_surface_rain": {
@@ -734,6 +743,7 @@
         "side": "biome_surface_rain_side",
         "up": "biome_surface_rain"
       },
+      "joins_slope": true,
       "model": "faces"
     },
     "base:biome_surface_redwood": {
@@ -742,6 +752,7 @@
         "side": "biome_surface_redwood_side",
         "up": "biome_surface_redwood"
       },
+      "joins_slope": true,
       "model": "faces"
     },
     "base:biome_surface_riverbank": {
@@ -750,6 +761,7 @@
         "side": "dirt",
         "up": "biome_surface_riverbank"
       },
+      "joins_slope": true,
       "model": "faces"
     },
     "base:biome_surface_snow_ridge": {
@@ -758,6 +770,7 @@
         "side": "dirt",
         "up": "biome_surface_snow_ridge"
       },
+      "joins_slope": true,
       "model": "faces"
     },
     "base:biome_surface_wetland": {
@@ -766,6 +779,7 @@
         "side": "dirt",
         "up": "biome_surface_wetland"
       },
+      "joins_slope": true,
       "model": "faces"
     },
     "base:bloom_blue": {
@@ -7628,6 +7642,7 @@
           "tint": "grass"
         }
       },
+      "joins_slope": true,
       "model": "faces"
     },
     "base:grass_tuft": {
@@ -8744,6 +8759,10 @@
       "texture": "leaf_vine"
     },
     "base:leaves": {
+      "bushy": {
+        "texture": "leaves_clump",
+        "tint": "foliage"
+      },
       "faces": {
         "all": {
           "texture": "leaves",
@@ -8754,6 +8773,10 @@
       "render": "cutout"
     },
     "base:leaves_birch": {
+      "bushy": {
+        "texture": "leaves_birch_clump",
+        "tint": "foliage"
+      },
       "faces": {
         "all": {
           "texture": "leaves_birch",
@@ -8800,6 +8823,9 @@
       "model": "faces"
     },
     "base:leaves_golden": {
+      "bushy": {
+        "texture": "leaves_golden_clump"
+      },
       "faces": {
         "all": "leaves_golden"
       },
@@ -8834,6 +8860,10 @@
       "model": "faces"
     },
     "base:leaves_pine": {
+      "bushy": {
+        "texture": "leaves_pine_clump",
+        "tint": "foliage"
+      },
       "faces": {
         "all": {
           "texture": "leaves_pine",
@@ -8844,6 +8874,9 @@
       "render": "cutout"
     },
     "base:leaves_rain": {
+      "bushy": {
+        "texture": "leaves_rain_clump"
+      },
       "faces": {
         "all": "leaves_rain"
       },
@@ -8851,6 +8884,9 @@
       "render": "cutout"
     },
     "base:leaves_redwood": {
+      "bushy": {
+        "texture": "leaves_redwood_clump"
+      },
       "faces": {
         "all": "leaves_redwood"
       },
@@ -8867,6 +8903,10 @@
       "model": "faces"
     },
     "base:leaves_steam": {
+      "bushy": {
+        "texture": "leaves_steam_clump",
+        "tint": "foliage"
+      },
       "faces": {
         "all": {
           "texture": "leaves_steam",
@@ -8877,6 +8917,9 @@
       "render": "cutout"
     },
     "base:leaves_violet": {
+      "bushy": {
+        "texture": "leaves_violet_clump"
+      },
       "faces": {
         "all": "leaves_violet"
       },

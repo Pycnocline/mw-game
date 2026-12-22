@@ -14,12 +14,19 @@ pub fn apply(
     for (name, shape) in &models.shapes {
         if let Some(id) = registry.lookup(name) {
             registry.set_shape(id, Shape::Parts(shape.clone()))?;
+            // 有厚度的模型挡不满一整格，后面的面和光都要保留，否则脚下会露黑洞。
+            registry.update(id, |def| def.opaque = false)?;
             continue;
         }
         match models.feature(name) {
             Some("factory") if !registered_factory => {}
             Some("vault") if !registered_vault => {}
             _ => unknown.push(name.clone()),
+        }
+    }
+    for (name, finish) in &models.finishes {
+        if let Some(id) = registry.lookup(name) {
+            registry.update(id, |def| def.finish = *finish)?;
         }
     }
     Ok(unknown)

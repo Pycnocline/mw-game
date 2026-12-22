@@ -17,6 +17,7 @@ from pack_crate import crate_tiles
 from pack_biomes import biome_tiles
 from pack_block_icons import block_icons
 from pack_fallback import fallback_icons
+from pack_foliage import foliage_tiles
 from pack_food import food_icons
 from pack_fluids import lava_frames
 from pack_extra import extra_tiles, tube_tiles
@@ -83,6 +84,8 @@ def generate(out, size=16):
     for name, img in legacy.items():
         save(upscale(img, size // img.width), out / "textures" / "block" / (name + ".png"))
     for name, img in {**machines, **tube_tiles(size), **crate_tiles(size)}.items():
+        save(img, out / "textures" / "block" / (name + ".png"))
+    for name, img in foliage_tiles(size).items():  # two tiles wide, see pack_foliage
         save(img, out / "textures" / "block" / (name + ".png"))
     save(water_frames(size=size), out / "textures" / "block" / "water.png")
     save(lava_frames(size=size), out / "textures" / "block" / "lava.png")

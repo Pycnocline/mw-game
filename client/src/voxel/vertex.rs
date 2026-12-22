@@ -21,6 +21,15 @@ pub mod flags {
     /// `u`/`v` are 1/32 block steps inside the cell (sub-block model boxes),
     /// not whole blocks; shaders divide by [`FINE_UV_STEPS`].
     pub const FINE_UV: u8 = 8;
+    /// A leaf card that does not lie on a block face; it sways. Flags have six
+    /// bits, so 16 doubles as a water tone bit: water never sways, and only
+    /// both bits together mean a card. Test with [`is_card`].
+    pub const CARD: u8 = 16 | SWAY;
+
+    /// Whether `flags` mark a leaf card.
+    pub fn is_card(flags: u8) -> bool {
+        flags & CARD == CARD
+    }
 }
 
 /// Steps per block of `u`/`v` when [`flags::FINE_UV`] is set.

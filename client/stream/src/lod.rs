@@ -66,6 +66,12 @@ pub fn step_for(rings: &[LodRing], center: ChunkPos, p: ChunkPos, current: i32) 
     }
 }
 
+/// `p` 是否画蓬松树叶。`radius` 为 0 时都不画；已经画着的多留一圈才撤掉。
+pub fn bushy_at(radius: i32, center: ChunkPos, p: ChunkPos, current: bool) -> bool {
+    let reach = i64::from(radius + if current { HYSTERESIS } else { 0 });
+    radius > 0 && flat_dist_sq(center, p) < reach * reach
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -80,6 +86,13 @@ mod tests {
     #[test]
     fn no_rings_means_fine_everywhere() {
         assert_eq!(step_for(&[], C, at(50), 1), 1);
+    }
+
+    #[test]
+    fn bushy_leaves_stay_near_and_do_not_flicker_at_the_edge() {
+        assert!(!bushy_at(0, C, C, true));
+        assert!(bushy_at(3, C, at(2), false) && !bushy_at(3, C, at(3), false));
+        assert!(bushy_at(3, C, at(3), true) && !bushy_at(3, C, at(4), true));
     }
 
     #[test]

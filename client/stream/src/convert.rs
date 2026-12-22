@@ -15,6 +15,7 @@ fn raw(v: &Vertex, slot: &dyn Fn(u32) -> u16) -> RawVertex {
         sky_light: v.sky_light,
         block_light: v.block_light,
         flags: v.flags,
+        uv: v.uv,
     }
 }
 
@@ -32,13 +33,14 @@ pub fn part(mesh: &MeshData, slot: &dyn Fn(u32) -> u16, skirt: Option<f32>) -> M
 mod tests {
     use super::*;
     use mw_scene::voxel::vertex::flags;
-    use mw_world::{FLAG_EMISSIVE, FLAG_LIQUID_SURFACE, FLAG_WAVING};
+    use mw_world::{FLAG_CARD, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE, FLAG_WAVING};
 
     #[test]
     fn flag_values_agree_with_renderer() {
         assert_eq!(FLAG_WAVING, flags::SWAY);
         assert_eq!(FLAG_LIQUID_SURFACE, flags::LIQUID);
         assert_eq!(FLAG_EMISSIVE, flags::EMISSIVE);
+        assert_eq!(FLAG_CARD, flags::CARD);
     }
 
     #[test]

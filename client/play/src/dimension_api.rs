@@ -98,7 +98,9 @@ impl VoxelGame {
         let remainder = self.dim.simulation.remainder_ns();
         // 旧实例在渲染器上的网格撤下，新实例的区块重新出网格；未完成的传送与落点搜索作废。
         let stale = self.dim.streamer.withdraw_meshes();
+        let leaves = self.dim.streamer.bushy_radius();
         self.dims.switch_to(id, &mut self.dim)?;
+        self.dim.streamer.set_bushy(leaves);
         self.dims.travel.stale.extend(stale);
         self.dim.streamer.remesh_all();
         self.admin.pending = None;
