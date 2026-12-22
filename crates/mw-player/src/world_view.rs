@@ -1,10 +1,10 @@
 //! 把 `mw-world` 的世界和注册表接成玩家看到的 [`VoxelView`]。
 
 use crate::collide::Aabb;
-use crate::voxel::{Medium, VoxelView};
-use glam::{IVec3, Vec3};
+use crate::voxel::{Medium, Surface, VoxelView};
+use glam::{IVec3, Vec2, Vec3};
 use mw_world::block::UNBREAKABLE;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, HarvestReq};
+use mw_world::{flow_vector, BlockAccess, BlockPos, BlockRegistry, HarvestReq};
 
 pub struct WorldView<'a, W: BlockAccess, R: BlockRegistry> {
     pub world: &'a W,
@@ -38,6 +38,27 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
             Some(id) if self.registry.is_liquid(id) => Medium::Liquid,
             Some(_) => Medium::Air,
         }
+    }
+
+    fn surface(&self, c: IVec3) -> Surface {
+        let def = self
+            .world
+            .block(pos(c))
+            .and_then(|id| self.registry.def(id));
+        let name = def.map_or("", |d| d.name.as_str());
+        match name.strip_prefix("base:").unwrap_or(name) {
+            "ice" => Surface::Ice,
+            "sand" | "red_sand" | "gravel" => Surface::Sand,
+            "clay" | "silt" => Surface::Mud,
+            "snow" => Surface::Snow,
+            _ => Surface::Plain,
+        }
+    }
+
+    fn current(&self, c: IVec3) -> Vec2 {
+        let [x, z] = flow_vector(self.world, self.registry, pos(c));
+        // 流向强度按液位差累加，折成和掉落物一样的速度。
+        (Vec2::new(x, z) * 0.4).clamp_length_max(1.6)
     }
 
     /// 看得见、不实心、不是液体本身的方块（植物、火把、水草）：准星能选中，也能挖。

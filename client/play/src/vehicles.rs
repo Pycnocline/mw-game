@@ -63,6 +63,8 @@ pub(crate) struct Vehicles {
     back_down: bool,
     /// 各载具的运动状态，按实体编号。
     motions: BTreeMap<u64, Motion>,
+    /// 自己坐的载具这一帧的水平速度，下车时带着走。
+    carried: Vec3,
 }
 
 /// 实体朝向（0 朝 +z）与玩家朝向（0 朝 -z）互换。
@@ -119,6 +121,7 @@ impl VoxelGame {
             self.push_remote_boat(crate::remote::boat::BOARD, id);
         }
         self.vehicles.riding = Some(id);
+        self.vehicles.carried = Vec3::ZERO;
         // 上车那一下可能正按着潜行或后退，要松开再按才算。
         self.vehicles.sneak_down = true;
         self.vehicles.back_down = true;
@@ -145,6 +148,7 @@ impl VoxelGame {
         }
         let Some(m) = self.motion(id) else { return };
         let (pos, yaw) = (m.pos(), m.yaw());
+        let carried = std::mem::take(&mut self.vehicles.carried);
         let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
         let free = |p: Vec3| {
             let c = p.floor().as_ivec3();
@@ -161,6 +165,7 @@ impl VoxelGame {
             .find(|&p| free(p));
         self.player
             .teleport(land.unwrap_or(pos + Vec3::Y * BOAT_SPEC.height_mm as f32 / 1000.0));
+        self.player.body.vel = carried;
     }
 
     /// 载具的当前状态：内存里没有就按台账位姿补一份静止的。脱轨的矿车没有状态。
@@ -235,6 +240,9 @@ impl VoxelGame {
                 self.dim.actors.set_actor_pose(id, pose(&m));
             }
             if driven {
+                if dt > 0.0 {
+                    self.vehicles.carried = ((m.pos() - before.pos()) / dt).with_y(0.0);
+                }
                 self.player.set_seat(Some((m.seat(), SEAT_EYE)));
                 input.movement = Default::default();
                 input.sprint_pressed = false;

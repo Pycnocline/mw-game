@@ -1,7 +1,7 @@
 //! 空间里的方块，变成玩家看到的视图。
 use crate::convert::{d3, f3};
-use glam::{IVec3, Vec3};
-use mw_player::{Aabb, Bend, Medium, VoxelView, WorldView};
+use glam::{IVec3, Vec2, Vec3};
+use mw_player::{Aabb, Bend, Medium, Surface, VoxelView, WorldView};
 use mw_ring::{Cell, RingShape};
 use mw_space::Grid;
 use mw_space_store::Space;
@@ -59,6 +59,22 @@ impl<R: BlockRegistry> VoxelView for SpaceView<'_, R> {
             Medium::Solid
         } else {
             self.cells.medium(c)
+        }
+    }
+
+    fn surface(&self, c: IVec3) -> Surface {
+        if self.frame(c) {
+            Surface::Plain
+        } else {
+            self.cells.surface(c)
+        }
+    }
+
+    fn current(&self, c: IVec3) -> Vec2 {
+        if self.frame(c) {
+            Vec2::ZERO
+        } else {
+            self.cells.current(c)
         }
     }
 

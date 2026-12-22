@@ -76,7 +76,7 @@ impl Sprint {
             self.age = 0.0;
         }
         self.age += dt;
-        if m.forward <= 0.1 || m.sneak || (self.age > 0.3 && horizontal.length() < 1.5) {
+        if m.forward <= 0.1 || m.sneak || (self.age > 0.6 && horizontal.length() < 1.5) {
             self.latched = false;
         }
         m.sprint || self.latched

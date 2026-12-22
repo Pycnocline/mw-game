@@ -201,7 +201,7 @@ fn stop_after(c: &PlayerConfig, b: &mut Body, w: &GridView) -> (f32, f32) {
 }
 
 #[test]
-fn ground_stops_almost_instantly_and_starts_quickly() {
+fn ground_has_a_short_but_visible_run_up_and_slide() {
     let (w, c) = (GridView::flat(), PlayerConfig::default());
     let mut b = Body::new(Vec3::new(0.5, 0.0, 0.5), &c);
     let go = MoveInput {
@@ -214,16 +214,16 @@ fn ground_stops_almost_instantly_and_starts_quickly() {
         b.step(&w, &c, 0.0, &go, 1.0 / 120.0);
         t += 1.0 / 120.0;
     }
-    assert!(t < 0.1, "起步到 95% 速度用了 {t} 秒");
+    assert!((0.1..0.25).contains(&t), "起步到 95% 速度用了 {t} 秒");
     let (dist, secs) = stop_after(&c, &mut b, &w);
     assert!(
-        dist < 0.2 && secs < 0.1,
+        (0.4..0.8).contains(&dist) && secs < 0.3,
         "疾跑松键后滑了 {dist} 格、{secs} 秒"
     );
 }
 
 #[test]
-fn flying_stops_within_a_quarter_second() {
+fn flying_glides_a_little_then_stops() {
     let (w, c) = (GridView::flat(), PlayerConfig::default());
     for sprint in [false, true] {
         let mut b = Body::new(Vec3::new(0.5, 20.0, 0.5), &c);
@@ -238,24 +238,10 @@ fn flying_stops_within_a_quarter_second() {
             b.step(&w, &c, 0.0, &go, 1.0 / 120.0);
         }
         let (dist, secs) = stop_after(&c, &mut b, &w);
-        assert!(secs < 0.25, "飞行（疾跑 {sprint}）松键后 {secs} 秒才停");
-        assert!(dist < 1.5, "飞行（疾跑 {sprint}）松键后滑了 {dist} 格");
+        assert!(
+            (0.15..0.45).contains(&secs),
+            "飞行（疾跑 {sprint}）松键后 {secs} 秒才停"
+        );
+        assert!(dist < 4.5, "飞行（疾跑 {sprint}）松键后滑了 {dist} 格");
     }
-}
-
-#[test]
-fn air_slows_down_quickly_after_release() {
-    let (w, c) = (GridView::flat(), PlayerConfig::default());
-    let mut b = Body::new(Vec3::new(0.5, 30.0, 0.5), &c);
-    let go = MoveInput {
-        forward: 1.0,
-        sprint: true,
-        ..Default::default()
-    };
-    for _ in 0..60 {
-        b.step(&w, &c, 0.0, &go, 1.0 / 120.0);
-    }
-    assert!(!b.on_ground);
-    let (_, secs) = stop_after(&c, &mut b, &w);
-    assert!(secs < 0.7, "空中松键后 {secs} 秒才停");
 }

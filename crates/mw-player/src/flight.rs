@@ -44,7 +44,9 @@ impl Body {
         // 加减速跟着当前速度放大，高速时刹车不会滑出几十格。
         let gain = (self.vel.length().max(top) / c.fly_speed).max(1.0);
         let rate = if moving { c.fly_accel } else { c.fly_friction };
-        let h = toward(h, wish * top * amount, rate * gain * dt);
+        // 冲刺那种高速按指数再刹一把，免得松手后滑出几十格。
+        let over = (h.length() - c.fly_sprint_speed.max(top)).max(0.0) * c.fly_brake;
+        let h = toward(h, wish * top * amount, (rate * gain + over) * dt);
         self.vel.x = h.x;
         self.vel.z = h.y;
 

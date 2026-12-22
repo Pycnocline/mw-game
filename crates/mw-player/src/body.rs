@@ -4,6 +4,7 @@ use crate::climb;
 use crate::collide::{any_solid, liquid_at, supported, sweep, Aabb};
 use crate::config::PlayerConfig;
 use crate::cruise::Drive;
+use crate::inertia::{horizontal, Footing, Walk};
 use crate::input::MoveInput;
 use crate::movement::{grips, move_horizontal, stride};
 use crate::voxel::VoxelView;
@@ -157,40 +158,25 @@ impl Body {
         } * amount
             * c.speed_scale
             * c.gear_scale;
-        let h = Vec2::new(self.vel.x, self.vel.z);
-        let target = wish * speed;
-        let h = if self.in_liquid {
-            toward(
-                h,
-                target,
-                if moving {
-                    c.water_accel
-                } else {
-                    c.water_friction
-                } * dt,
-            )
+        let ladder = climb::on_ladder(v, self.pos);
+        let footing = if self.in_liquid {
+            let at = (self.pos + Vec3::Y * 0.4).floor().as_ivec3();
+            Footing::Water(v.current(at) * c.current_push)
         } else if self.on_ground && grips(down) {
-            toward(
-                h,
-                target,
-                if moving {
-                    c.ground_accel
-                } else {
-                    c.ground_friction
-                } * dt,
-            )
+            let under = (self.pos - Vec3::Y * 0.05).floor().as_ivec3();
+            Footing::Ground(v.surface(under))
+        } else if ladder {
+            Footing::Ladder
         } else {
-            let cap = h.length().max(speed);
-            let mut n = h + wish * (c.air_accel * dt);
-            if n.length() > cap {
-                n = n.normalize() * cap;
-            }
-            if moving {
-                n
-            } else {
-                toward(n, Vec2::ZERO, c.air_drag * dt)
-            }
+            Footing::Air
         };
+        let walk = Walk {
+            vel: Vec2::new(self.vel.x, self.vel.z),
+            wish,
+            speed,
+            crouching: self.crouching,
+        };
+        let h = horizontal(c, walk, footing, dt);
         // 站得住的坡上由摩擦抵消斜向的重力，其余情况顺着真正的下方滑。
         let held = self.in_liquid || (self.on_ground && grips(down));
         let pull = if held { 0.0 } else { c.gravity * dt };
@@ -219,8 +205,11 @@ impl Body {
                 0.0
             };
             self.vel.y = toward_f(self.vel.y, up, c.water_vertical_accel * dt);
-        } else if climb::on_ladder(v, self.pos) {
-            self.vel.y = climb::speed(c, i, self.pushing);
+        } else if ladder {
+            // 一把抓住：掉得再快也先收到下滑速度，然后再缓缓改变。
+            let grabbed = self.vel.y.max(-c.climb_speed);
+            let want = climb::speed(c, i, self.pushing);
+            self.vel.y = toward_f(grabbed, want, c.climb_accel * dt);
         } else {
             let can = (self.on_ground || self.coyote > 0.0) && self.repeat == 0.0;
             if can && (self.buffer > 0.0 || (i.jump && self.on_ground)) {
