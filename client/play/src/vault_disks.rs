@@ -1,7 +1,7 @@
 //! 盘与盘架在单机里的每帧处理：退还盘与卡、右键插盘、区域封存盘和库网工具。
 
 use crate::vault::VaultNet;
-pub use mw_vault_host::{disk_stack, stack_disk, RackUse, DISK_ENTRY};
+pub use mw_vault_host::{disk_stack, stack_disk, PortUse, RackUse, DISK_ENTRY};
 use mw_world::{BlockAccess, BlockPos};
 
 impl crate::production::Frame<'_> {
@@ -27,9 +27,11 @@ impl crate::production::Frame<'_> {
             .filter(|_| pressed)
             .map(|h| BlockPos::new(h.cell.x, h.cell.y, h.cell.z));
         let from_block = on_block.and_then(|at| {
-            rack_use(vault, s, at).or_else(|| {
-                crate::vault_region::region_use(self.streamer.world_mut(), self.registry, s, at)
-            })
+            rack_use(vault, s, at)
+                .or_else(|| port_use(vault, s, self.streamer.world(), self.registry, at))
+                .or_else(|| {
+                    crate::vault_region::region_use(self.streamer.world_mut(), self.registry, s, at)
+                })
         });
         from_block.or_else(|| self.tool_round(vault, s, tool?))
     }
@@ -58,4 +60,26 @@ fn rack_use(
             Some(crate::i18n::tr("play.vault.disk_ejected"))
         }
     }
+}
+
+/// 玩家右键导入口或导出口：手持物品指定导出种类，不消耗手上的物品。
+fn port_use(
+    vault: &mut VaultNet,
+    s: &crate::survival::Survival<'_>,
+    world: &mw_world::World,
+    registry: &dyn mw_world::BlockRegistry,
+    pos: BlockPos,
+) -> Option<String> {
+    let name = registry.def(world.block(pos)?)?.name.as_str();
+    let held = s.inv.held().map(|stack| stack.item);
+    let named = |item| crate::i18n::item_def_name(s.items.get(item));
+    let say = |key: &str, item| crate::i18n::tr_args(key, &[("item", &named(item))]);
+    Some(match vault.use_port(pos, name, held) {
+        PortUse::Nothing => return None,
+        PortUse::Import => crate::i18n::tr("play.vault.port_import"),
+        PortUse::Set(item) => say("play.vault.port_set", item),
+        PortUse::Cleared => crate::i18n::tr("play.vault.port_cleared"),
+        PortUse::Shows(Some(item)) => say("play.vault.port_shows", item),
+        PortUse::Shows(None) => crate::i18n::tr("play.vault.port_empty"),
+    })
 }

@@ -1768,6 +1768,7 @@ dependencies = [
  "mw-factory-host",
  "mw-items",
  "mw-machine",
+ "mw-mod-containers",
  "mw-mod-vault",
  "mw-power",
  "mw-rack",

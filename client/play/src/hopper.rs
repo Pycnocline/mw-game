@@ -6,10 +6,11 @@ use mw_items::ItemStack;
 use mw_mod_containers::hopper::{port, spout, step_hoppers, HopperWorld, Port, HOPPER_PERIOD_MS};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, World, WorldEvent};
 
-struct Local<'a> {
-    base: &'a mut BaseState,
-    world: &'a World,
-    registry: &'a dyn BlockRegistry,
+/// 单机的容器视图，漏斗和库网的导入导出口共用。
+pub(crate) struct Local<'a> {
+    pub(crate) base: &'a mut BaseState,
+    pub(crate) world: &'a World,
+    pub(crate) registry: &'a dyn BlockRegistry,
 }
 
 fn block_pos([x, y, z]: [i32; 3]) -> BlockPos {

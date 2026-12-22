@@ -21,6 +21,8 @@ const ORDERS_DOMAIN: &str = "vault-orders";
 const CUTS_DOMAIN: &str = "vault-cuts";
 /// 常备库存规则在存档里的域名。
 const KEEP_DOMAIN: &str = "vault-keep";
+/// 导出口指定的物品在存档里的域名。
+const PORTS_DOMAIN: &str = "vault-ports";
 
 /// 一个世界里的库网状态：拓扑、盘架、工艺卡、订单和待退还的盘。
 pub struct VaultNet {
@@ -31,6 +33,8 @@ pub struct VaultNet {
     pub(crate) providers: Providers,
     pub(crate) orders: order::Orders,
     pub(crate) keeps: crate::keep::Keeps,
+    /// 导入口和导出口的设置与节拍。
+    pub(crate) ports: crate::ports::Ports,
     /// 订单的算力排队，不进存档。
     pub(crate) compute: Compute,
     /// 下一次回收要核对的盘架位置。
@@ -70,6 +74,7 @@ impl VaultNet {
             providers: Providers::default(),
             orders: Default::default(),
             keeps: Default::default(),
+            ports: Default::default(),
             compute: Compute::default(),
             suspects: Default::default(),
             pages: PageLedger::default(),
@@ -97,6 +102,7 @@ impl VaultNet {
             self.sync_cabinets();
         }
         self.suspects.note(self.network.racks(), all);
+        self.ports.forget(all);
     }
 
     /// 不触发重新标记地借出库网，只供对照测试。
@@ -144,6 +150,9 @@ impl VaultNet {
         if let Err(e) = store.write_state(KEEP_DOMAIN, &self.keeps.save(items)) {
             failed.push(format!("{KEEP_DOMAIN}：{e}"));
         }
+        if let Err(e) = store.write_state(PORTS_DOMAIN, &self.ports.save(items)) {
+            failed.push(format!("{PORTS_DOMAIN}：{e}"));
+        }
         if let Err(e) = store.write_state(CUTS_DOMAIN, &self.network.save_cuts()) {
             failed.push(format!("{CUTS_DOMAIN}：{e}"));
         }
@@ -170,6 +179,9 @@ impl VaultNet {
         }
         if let Err(e) = self.load_keeps(store, items) {
             failed.push(format!("{KEEP_DOMAIN}：{e}"));
+        }
+        if let Err(e) = self.load_ports(store, items) {
+            failed.push(format!("{PORTS_DOMAIN}：{e}"));
         }
         self.suspects.mark_all();
         let cuts = store.read_state(CUTS_DOMAIN).map_err(|e| e.to_string());
@@ -210,6 +222,17 @@ impl VaultNet {
     ) -> Result<(), String> {
         if let Some(bytes) = store.read_state(KEEP_DOMAIN).map_err(|e| e.to_string())? {
             self.keeps = crate::keep::Keeps::load(&bytes, items)?;
+        }
+        Ok(())
+    }
+
+    fn load_ports(
+        &mut self,
+        store: &mut dyn StateStore,
+        items: &ItemRegistry,
+    ) -> Result<(), String> {
+        if let Some(bytes) = store.read_state(PORTS_DOMAIN).map_err(|e| e.to_string())? {
+            self.ports = crate::ports::Ports::load(&bytes, items)?;
         }
         Ok(())
     }

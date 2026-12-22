@@ -62,7 +62,8 @@ impl Topology {
         // 设备可以夹在几张网之间，终端看到它挨着的每一张。
         let mut lists: BTreeMap<BTreeSet<usize>, RackList> = BTreeMap::new();
         let mut nets = BTreeMap::new();
-        for term in online(DeviceKind::Terminal) {
+        // 终端和接口都要按自己的位置取放网络库存。
+        for term in online(DeviceKind::Terminal).chain(online(DeviceKind::ExtPort)) {
             let list = lists.entry(touching(term)).or_insert_with_key(|labels| {
                 let all: BTreeSet<BlockPos> = labels
                     .iter()

@@ -145,8 +145,9 @@ fn transfer(
     false
 }
 
-/// `slots` 里能再收一件 `stack` 的格：先补同种，再用空格。
-fn room(
+/// `slots` 里能再收一件 `stack` 的格：先补同种，再用空格。`down` 只对熔炉有意义：
+/// 为真进原料槽，为假进燃料槽（不是燃料就没有格）。其他自动搬运件也按这条规则放。
+pub fn room(
     slots: &[Option<ItemStack>],
     kind: Port,
     down: bool,

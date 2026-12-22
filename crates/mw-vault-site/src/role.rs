@@ -47,7 +47,9 @@ pub fn role_of(name: &str) -> Option<Role> {
         "vault_proc_core_t3" => Role::Processor(4),
         "vault_proc_core_t4" => Role::Processor(8),
         "vault_rack" => Role::Device(DeviceKind::Rack),
-        "vault_port_ext" | "vault_port_ext_fluid" => Role::Device(DeviceKind::ExtPort),
+        "vault_port_ext" | "vault_port_ext_fluid" | "vault_port_in" | "vault_port_out" => {
+            Role::Device(DeviceKind::ExtPort)
+        }
         "vault_port_feed" | "vault_assembler" => Role::Device(DeviceKind::Feed),
         "vault_port_gate" => Role::Device(DeviceKind::Gate),
         n if n.starts_with("vault_term") => Role::Device(DeviceKind::Terminal),
