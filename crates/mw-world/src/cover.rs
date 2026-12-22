@@ -7,6 +7,9 @@
 //! 树叶和花瓣的贴片这里总是 0，着色器也靠它认出草片。
 //! 面片都带 [`FLAG_CARD`]，按朝上的面受光，和脚下的地面明暗一致；根部遮蔽重，草尖没有。
 
+mod clump;
+
+use self::clump::{clump_at, hash, unit};
 use crate::block::{BlockId, AIR};
 use crate::coords::{BlockPos, ChunkPos};
 use crate::face::Sampler;
@@ -17,52 +20,26 @@ use crate::state::Shape;
 
 /// 面片按 +Y 面受光（[`crate::Face::ALL`] 的第 3 个）。
 const LIT_FACE: u8 = 2;
-/// 装饰草面片的宽度（方块）。再宽就会伸出台阶边缘，悬在半空。
+/// 装饰草面片的宽度（方块）；贴图上一簇占 1 格宽，按这个倍数放大。再宽就会伸出台阶边缘，悬在半空。
 const COVER_WIDE: f32 = 1.2;
-/// 疏密斑块的大小（方块）。
-const PATCH: i32 = 7;
+/// 离丛心多近算第 1、2 档，丛心为 1，边缘为 0；其余是第 3 档。调低档位时丛先变少，剩下的从外往里缩小。
+const CORE: [f32; 2] = [0.42, 0.2];
+/// 草尖向丛外倒多少（方块），边缘最多。
+const SPLAY: f32 = 0.38;
+/// 高于这么多（方块）用贴图上半的高簇，否则用下半的矮簇。
+const SHORT: f32 = 0.62;
 /// 两格高植物的面片宽度（方块），最矮的占最高的多少。
 const TALL_WIDE: f32 = 1.5;
 const TALL_LOW: f32 = 0.7;
 
-/// 档位 1、2、3 的草量占满档的比例，见 [`crate::MeshDetail::cover`]。
-const SHARE: [f32; 3] = [0.4, 0.7, 1.];
-/// 每丛的第二片从这一档起才画，远处一片就够。
-const SECOND_PLANE: u8 = 2;
+/// 每格草的几片各从哪一档起才画，远处一片就够。
+const PLANES: [u8; 3] = [1, 2, 3];
 /// 不分档位、总是画的面片记的数。
 const ALWAYS: u8 = 4;
 /// 一个区块最多几丛。平地一层草正好 256 丛；层层叠叠的草坪超出的部分不长。
 const MAX_TUFTS: u32 = 512;
-/// 贴图横坐标的右端，差一点不到整张，整数部分才不会串到下一档。
-const RIGHT: f32 = 31. / 32.;
-
-/// 坐标散列，只用整数运算，各平台一致。
-fn hash(x: i32, y: i32, z: i32) -> u32 {
-    let mut h = (x as u32).wrapping_mul(0x9E37_79B1)
-        ^ (y as u32).wrapping_mul(0x85EB_CA77)
-        ^ (z as u32).wrapping_mul(0xC2B2_AE3D);
-    h = (h ^ (h >> 15)).wrapping_mul(0x2C1B_3C6D);
-    h = (h ^ (h >> 12)).wrapping_mul(0x297A_2D39);
-    h ^ (h >> 15)
-}
-
-/// 取散列的 8 位，换成 0..=1。
-fn unit(h: u32, shift: u32) -> f32 {
-    ((h >> shift) & 255) as f32 / 255.
-}
-
-/// 疏密：0（斑秃）到 1（最密），在 [`PATCH`] 格的格点之间平滑过渡。
-fn lushness(x: i32, z: i32) -> f32 {
-    let (gx, gz) = (x.div_euclid(PATCH), z.div_euclid(PATCH));
-    let ease = |v: i32| {
-        let t = v.rem_euclid(PATCH) as f32 / PATCH as f32;
-        t * t * (3. - 2. * t)
-    };
-    let (tx, tz) = (ease(x), ease(z));
-    let node = |dx: i32, dz: i32| unit(hash(gx + dx, 77, gz + dz), 8);
-    let row = |dz: i32| node(0, dz) + (node(1, dz) - node(0, dz)) * tx;
-    row(0) + (row(1) - row(0)) * tz
-}
+/// 贴图上每簇左右各让开这么多，整数部分才不会串到下一档。
+const INSET: f32 = 1. / 128.;
 
 /// 一片立着的面片。
 struct Blade {
@@ -71,6 +48,8 @@ struct Blade {
     yaw: f32,
     wide: f32,
     tall: f32,
+    /// 上边比底边偏出多少（方块，x 和 z）。
+    lean: [f32; 2],
     /// 从哪一档起才画，[`ALWAYS`] 为总是画。
     rank: u8,
     /// 贴图上的左右和上下边，整张贴图为 1。
@@ -105,9 +84,9 @@ fn stand(b: &Blade, look: &Look, mesh: &mut MeshData) {
         let along = if side == 0 { -half } else { half };
         mesh.vertices.push(Vertex {
             pos: [
-                b.foot[0] + cos * along,
+                b.foot[0] + cos * along + b.lean[0] * up as f32,
                 b.foot[1] + b.tall * up as f32,
-                b.foot[2] + sin * along,
+                b.foot[2] + sin * along + b.lean[1] * up as f32,
             ],
             uv: [b.u[side] + f32::from(b.rank), b.v[1 - up]],
             face: LIT_FACE,
@@ -160,6 +139,7 @@ pub(crate) fn mesh_tall(
                 + (unit(h, 20) - 0.5) * 0.9,
             wide: TALL_WIDE,
             tall,
+            lean: [0.; 2],
             rank: ALWAYS,
             u: if flip { [u[1], u[0]] } else { u },
             // 矮的那些从根部截短，草尖总在。
@@ -212,46 +192,60 @@ fn tuft(
     if !has_room(s, s.block(above)) {
         return false;
     }
-    let h = hash(pos.x, pos.y, pos.z);
-    let lush = lushness(pos.x, pos.z);
-    // 斑秃处约四成，最密处长满，平均接近 `amount`。
-    let chance = f32::from(cover.amount) / 255. * (0.4 + 1.2 * lush);
-    let roll = unit(h, 0) / chance.min(1.);
-    let Some(rank) = (1..).zip(SHARE).find(|(_, share)| roll < *share) else {
+    let Some(spot) = clump_at(pos.x, pos.z, f32::from(cover.amount) / 255.) else {
         return false;
     };
-    let rank = rank.0;
+    let h = hash(pos.x, pos.y, pos.z);
+    // 边缘参差一点，不是正圆。
+    let depth = spot.depth + (unit(h, 0) - 0.5) * 0.2;
+    if depth <= 0. {
+        return false;
+    }
+    let rank = 1 + CORE.iter().filter(|&&core| depth < core).count() as u8;
+    let rank = rank.max(spot.rank);
     if rank > level {
         return false;
     }
     let look = look(s, above, cover.texture);
     let more = hash(pos.z, pos.y, pos.x ^ 0x55);
-    // 密的地方也高：矮的像刚割过，高的接近一格。
-    let tall = 0.4 + 0.35 * lush + 0.25 * unit(h, 8);
-    let shift = |bits| (unit(more, bits) - 0.5) * 0.3;
+    // 中间高边上矮，隆起成圆丘。
+    let tall = 0.36 + 0.66 * (depth * (2. - depth)).min(1.) + 0.16 * unit(h, 8);
+    let shift = |bits| (unit(more, bits) - 0.5) * 0.36;
     let foot = [
         local[0] as f32 + 0.5 + shift(0),
         local[1] as f32 + 1.,
         local[2] as f32 + 0.5 + shift(8),
     ];
-    for k in 0..2u32 {
-        let rank = if k == 0 { rank } else { rank.max(SECOND_PLANE) };
+    let half = if tall > SHORT { 0. } else { 0.5 };
+    let turn = std::f32::consts::PI / PLANES.len() as f32;
+    for (k, from) in (0u32..).zip(PLANES) {
+        let rank = rank.max(from);
         if rank > level {
             continue;
         }
-        let bits = 16 + 4 * k;
-        // 每片从两条草里任取一段，贴图不重复得太明显。
-        let from = ((more >> bits) & 7) as f32 / 7. * (RIGHT - COVER_WIDE / 2.);
-        let strip = ((more >> (bits + 3)) & 1) as f32 * 0.5;
+        let bits = more >> (16 + 2 * k);
+        let yaw = unit(h, 16) * std::f32::consts::PI + k as f32 * turn;
+        // 整丛向外倒，每片再朝自己的正反面歪一点，不会根根竖直。
+        let tip = ((bits >> 1) & 1) as f32 * 0.36 - 0.18;
+        let lean = [-yaw.sin(), yaw.cos()].map(|n| n * tip);
+        let lean = [0, 1].map(|i| (spot.out[i] * SPLAY + lean[i]) * tall);
+        // 每条两簇，任取一簇，左右可以翻过来。
+        let left = (bits & 1) as f32 * 0.5;
+        let u = [left + INSET, left + 0.5 - INSET];
         let blade = Blade {
             foot,
-            yaw: unit(h, 16) * std::f32::consts::PI + k as f32 * std::f32::consts::FRAC_PI_2,
+            yaw,
             wide: COVER_WIDE,
             tall,
+            lean,
             rank,
-            u: [from, from + COVER_WIDE / 2.],
+            u: if (h >> (28 + k)) & 1 == 1 {
+                [u[1], u[0]]
+            } else {
+                u
+            },
             // 从根部截短，草尖总在。
-            v: [strip, strip + tall / 2.],
+            v: [half, half + (tall / COVER_WIDE).min(1.) / 2.],
         };
         stand(&blade, &look, mesh);
     }

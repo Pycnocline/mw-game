@@ -72,8 +72,8 @@ fn each_level_keeps_part_of_the_next_and_off_draws_nothing() {
     let (few, some, all) = (level(1), level(2), level(3));
     assert!(few.is_subset(&some) && some.is_subset(&all));
     assert!(few.len() * 3 < some.len() * 2 && some.len() < all.len());
-    // 一个区块 256 格地面，满档至少一半长草，每丛两片。
-    assert!((256..=512).contains(&all.len()), "{}", all.len());
+    // 一个区块 256 格地面，每格至多三片；丛与丛之间要露出草坪。
+    assert!((128..=600).contains(&all.len()), "{}", all.len());
     assert_eq!(all, level(3), "重建结果不变");
 }
 

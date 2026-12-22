@@ -57,25 +57,30 @@ def _blade(img, x, base, tall, lean, wide, colors, unit, shade=0.0):
                 img.putpixel((col, y), colors[max(0, min(4, int(tone)))])
 
 
-def _strip(img, base, top, colors, seed, unit):
-    """A strip of tufts standing on `base`, none higher than `top` units."""
-    room, count = base - top, 38
-    blades = []
+def _tuft(img, middle, base, high, colors, seed, unit):
+    """A domed tuft up to 16 units wide around `middle`: the outer blades are lower and fan out,
+    broad ones stand behind thin ones."""
+    count, blades = 21, []
     for i in range(count):
-        x = 2 + (i + 0.6 * h(i, 0, seed)) * (SPAN - 4) / count
-        # Tufts: a slow wave over the strip makes groups of high and low blades.
-        wave = 0.5 + 0.5 * math.sin(x * 0.62 + seed) * math.sin(x * 0.27 + seed * 1.7)
-        tall = room * (0.22 + 0.36 * wave + 0.42 * h(i, 1, seed) ** 2)
-        blades.append((tall, x, (h(i, 2, seed) - 0.5) * 3.6, 2 if h(i, 3, seed) > 0.45 else 1, h(i, 4, seed) - 0.5))
+        side = (i + 0.5) / count * 2 - 1 + (h(i, 0, seed) - 0.5) * 0.12
+        broad = h(i, 3, seed)
+        tall = high * (0.5 + 0.5 * h(i, 1, seed)) * (1 - 0.45 * side * side)
+        wide = 2.4 if broad > 0.72 else 1.6 if broad > 0.3 else 0.8
+        lean = side * 2.6 + (h(i, 2, seed) - 0.5) * 2
+        blades.append((tall, middle + side * 4.6, lean, wide, h(i, 4, seed) - 0.5))
     for tall, x, lean, wide, shade in sorted(blades, reverse=True):  # low ones in front
-        _blade(img, x, base, min(tall, room), lean, wide, colors, unit, shade)
+        x = max(middle - 7, min(middle + 7, x))
+        lean = max(middle - 7 - x, min(middle + 7 - x, lean))
+        _blade(img, x, base, tall, lean, wide, colors, unit, shade)
 
 
 def cover_sheet(size, colors, seed):
+    """Four tufts, one block wide each: two high ones above, two low ones below."""
     img = Image.new("RGBA", (size * 2, size * 2), (0, 0, 0, 0))
     unit = SPAN / img.size[0]
-    _strip(img, 16, 1.5, colors, seed, unit)
-    _strip(img, 32, 17.5, colors, seed + 31, unit)
+    for i in range(2):
+        _tuft(img, 8 + 16 * i, 16, 14.5, colors, seed + i * 7, unit)
+        _tuft(img, 8 + 16 * i, 32, 8.0, colors, seed + 31 + i * 7, unit)
     return img
 
 
