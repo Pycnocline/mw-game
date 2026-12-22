@@ -17,7 +17,7 @@ APPS = {
     "mw-desktop": ("client/desktop", {
         "egui", "egui-winit", "gilrs", "glam", "mw-audio", "mw-audio-out", "mw-chat", "mw-command",
         "mw-console-gateway", "mw-crashdump", "mw-crew", "mw-graphics", "mw-horizon", "mw-hudlayout", "mw-items",
-        "mw-keymap", "mw-lab", "mw-lab-occlusion", "mw-lab-radiance",
+        "mw-keymap", "mw-lab", "mw-lab-occlusion", "mw-lab-radiance", "mw-lab-reconstruction",
         "mw-machine-ui", "mw-map", "mw-map-world", "mw-mod-claims", "mw-mod-waypoints", "mw-net", "mw-play",
         "mw-player", "mw-program", "mw-runtime", "mw-save", "mw-scene", "mw-stream", "mw-telemetry", "mw-trials",
         "mw-ui", "mw-uipaint",
@@ -35,6 +35,9 @@ APPS = {
     }),
     "mw-lab-occlusion": ("client/lab/occlusion", {"bytemuck", "mw-graphics", "wgpu"}),
     "mw-lab-radiance": ("client/lab/radiance", {"bytemuck", "glam", "mw-graphics", "wgpu"}),
+    "mw-lab-reconstruction": ("client/lab/reconstruction", {
+        "glam", "half", "mw-graphics", "mw-scene", "mw-world", "serde_json",
+    }),
     "mw-mcp": ("apps/mw-mcp", {"mw-telemetry", "serde_json"}),
     "mw-net": ("client/net", {"mw-network", "mw-session", "mw-world", "tokio"}),
     "mw-rehearsal-web": ("apps/mw-rehearsal-web", {"mw-rehearsal", "serde_json"}),
@@ -96,6 +99,7 @@ CLIENT_RUNTIME = {
     "mw-inspector",
     "mw-lab-occlusion",
     "mw-lab-radiance",
+    "mw-lab-reconstruction",
     "mw-net",
     "mw-play",
     "mw-showcase",

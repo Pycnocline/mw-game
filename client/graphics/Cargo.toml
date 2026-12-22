@@ -6,6 +6,8 @@ rust-version = "1.92"
 publish.workspace = true
 
 [features]
+# 只供离屏样本导出使用。
+training-capture = []
 # 时间线录制；不带它时打点编译为空。
 trace = ["mw-trace/record"]
 

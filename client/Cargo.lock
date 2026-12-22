@@ -1904,6 +1904,7 @@ dependencies = [
  "mw-lab",
  "mw-lab-occlusion",
  "mw-lab-radiance",
+ "mw-lab-reconstruction",
  "mw-machine-ui",
  "mw-map",
  "mw-map-world",
@@ -2181,6 +2182,18 @@ dependencies = [
  "glam 0.29.3",
  "mw-graphics",
  "wgpu",
+]
+
+[[package]]
+name = "mw-lab-reconstruction"
+version = "0.2.0"
+dependencies = [
+ "glam 0.29.3",
+ "half",
+ "mw-graphics",
+ "mw-scene",
+ "mw-world",
+ "serde_json",
 ]
 
 [[package]]
