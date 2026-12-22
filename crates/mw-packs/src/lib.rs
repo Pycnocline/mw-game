@@ -18,6 +18,9 @@ pub mod camera;
 mod combat;
 #[cfg(feature = "endgame")]
 mod endgame;
+/// 废城探险固定地图：生成阶段与站点类型，供宿主接线。
+#[cfg(feature = "blocks")]
+pub mod expedition;
 #[cfg(feature = "farm")]
 mod farm;
 #[cfg(feature = "husbandry")]

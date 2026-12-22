@@ -11,6 +11,7 @@ use super::{gamepad, pacing, shaders};
 impl Play {
     /// 在已有的窗口上开一局：`world` 为存档目录（没有则不存档），`seed` 与 `profile` 只在新世界时起作用。
     #[allow(clippy::result_large_err)] // 失败时原样归还窗口外壳以返回标题或回退下一存档
+    #[allow(clippy::too_many_arguments)] // 每项都是开局的独立选择
     pub(super) fn open(
         mut shell: Shell,
         world: Option<PathBuf>,
@@ -19,11 +20,17 @@ impl Play {
         packs: Option<mw_ui::PackSelection>,
         tier: mw_graphics::voxel::pack::Tier,
         is_new: bool,
+        expedition: bool,
     ) -> Result<Self, (Shell, String)> {
         let existed = world.as_ref().is_some_and(|d| d.exists());
         let settings = crate::storage::load_settings().0;
         crate::storage::apply_locale(&settings.locale);
         let mut radius_h = 0;
+        #[cfg(feature = "factory")]
+        let preset = expedition.then_some(mw_play::EXPEDITION_PRESET);
+        // 固定地图随工厂内容编译，纯底座构建里没有这个预设。
+        #[cfg(not(feature = "factory"))]
+        let preset: Option<&str> = expedition.then_some("").and(None);
         let setup = (|| -> Result<_, String> {
             let (models, problems) = crate::voxel_pack::models();
             problems.iter().for_each(|p| eprintln!("{p}"));
@@ -37,6 +44,7 @@ impl Play {
                 profile,
                 packs,
                 budget,
+                preset,
             )?;
             game.set_manual_autosave(true);
             game.set_background_save()?;
@@ -122,6 +130,7 @@ impl Play {
 }
 
 // 只有建档携带显式选择，继续游戏和打开指定存档都交给游戏按清单恢复。
+#[allow(clippy::too_many_arguments)]
 fn open_game(
     models: &mw_scene::voxel::models::Models,
     world: Option<PathBuf>,
@@ -130,23 +139,32 @@ fn open_game(
     profile: mw_play::WorldProfile,
     packs: Option<mw_ui::PackSelection>,
     budget: mw_play::ThreadBudget,
+    preset: Option<&str>,
 ) -> Result<VoxelGame, String> {
+    let flags = |sel: mw_ui::PackSelection| {
+        mw_play::PackConfig::from_flags(sel.factory, sel.vault, sel.farm, sel.husbandry, sel.combat)
+    };
     match packs {
-        Some(sel) => VoxelGame::open_with_packs_and_budget(
-            models,
-            world,
-            seed,
-            view_cfg,
-            profile,
-            mw_play::PackConfig::from_flags(
-                sel.factory,
-                sel.vault,
-                sel.farm,
-                sel.husbandry,
-                sel.combat,
+        Some(sel) => match preset {
+            Some(preset) => VoxelGame::open_with_preset(
+                models,
+                world,
+                seed,
+                view_cfg,
+                profile,
+                flags(sel),
+                preset,
             ),
-            budget,
-        ),
+            None => VoxelGame::open_with_packs_and_budget(
+                models,
+                world,
+                seed,
+                view_cfg,
+                profile,
+                flags(sel),
+                budget,
+            ),
+        },
         None => VoxelGame::open_profile_with_budget(models, world, seed, view_cfg, profile, budget),
     }
 }

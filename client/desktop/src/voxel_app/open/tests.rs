@@ -40,6 +40,7 @@ pub(super) fn open(dir: &Path, packs: Option<PackSelection>) -> VoxelGame {
         WorldProfile::stable(),
         packs,
         budget,
+        None,
     )
     .unwrap()
 }

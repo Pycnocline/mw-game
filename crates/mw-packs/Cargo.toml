@@ -17,7 +17,7 @@ power = ["dep:mw-mod-power"]
 structure = ["dep:mw-mod-structure"]
 vault = ["dep:mw-mod-vault", "dep:mw-vault"]
 automation = ["dep:mw-mod-automation"]
-blocks = ["dep:mw-mod-blocks", "dep:mw-mod-camera"]
+blocks = ["dep:mw-mod-blocks", "dep:mw-mod-camera", "dep:mw-expedition", "dep:mw-mod-expedition"]
 chronicle = ["dep:mw-mod-chronicle"]
 claims = ["dep:mw-mod-claims"]
 culture = ["dep:mw-mod-culture"]
@@ -59,6 +59,8 @@ mw-mod-combat = { workspace = true, optional = true }
 mw-mod-automation = { workspace = true, optional = true }
 mw-mod-blocks = { workspace = true, optional = true }
 mw-mod-camera = { workspace = true, optional = true }
+mw-expedition = { workspace = true, optional = true }
+mw-mod-expedition = { workspace = true, optional = true }
 mw-mod-chronicle = { workspace = true, optional = true }
 mw-mod-claims = { workspace = true, optional = true }
 mw-mod-culture = { workspace = true, optional = true }

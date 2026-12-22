@@ -259,13 +259,12 @@ impl LocalState for PlayState {
     }
 }
 
-/// 装配站点型玩法模块（基因实验室、蜂场）的宿主，与服务端同一份汇总。
 #[cfg(feature = "factory")]
 fn install_pack_sites(
     state: &mut crate::factory_state::FactoryState,
     registry: &mw_world::Registry,
 ) -> Result<(), String> {
-    let packs = mw_packs::pack_sites();
+    let packs = mw_packs::pack_sites(); // 与服务端同一份汇总
     let bindings: Vec<mw_factory_host::SiteBinding> = packs
         .sites
         .iter()
@@ -278,6 +277,7 @@ fn install_pack_sites(
     state.install_sites(&packs.modules, &bindings, registry)?;
     if let Some(sites) = &mut state.sites {
         sites.watch_crafts::<mw_packs::EssenceNetView>(mw_packs::ESSENCE_NET_ID);
+        crate::expedition::watch(sites);
     }
     #[cfg(feature = "farm")]
     if let Some(sites) = &mut state.sites {

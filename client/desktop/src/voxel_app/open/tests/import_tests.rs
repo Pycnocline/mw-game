@@ -112,6 +112,7 @@ fn open_with_error(dir: &Path) -> Result<(), String> {
         WorldProfile::stable(),
         None,
         budget,
+        None,
     )
     .map(drop)
 }

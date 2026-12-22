@@ -228,11 +228,16 @@ impl CreatePage {
             hover(profile_btn) || self.focus == Some(0),
             true,
         );
-        if self.profile == WorldProfileKind::Test {
+        let note = match self.profile {
+            WorldProfileKind::Stable => None,
+            WorldProfileKind::Test => Some("ui.title.profile_test_warn"),
+            WorldProfileKind::Expedition => Some("ui.title.profile_expedition_note"),
+        };
+        if let Some(key) = note {
             out.text(
                 p.x + PAD,
                 p.y + 172.0,
-                crate::i18n::tr("ui.title.profile_test_warn"),
+                crate::i18n::tr(key),
                 TEXT_SIZE,
                 WARN,
                 Align::Left,

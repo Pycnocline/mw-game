@@ -17,6 +17,10 @@ use mw_runtime::actors_save;
 mod admin;
 #[cfg(feature = "factory")]
 mod arrow_use;
+#[cfg(feature = "factory")]
+mod expedition;
+#[cfg(feature = "factory")]
+pub use expedition::EXPEDITION_PRESET;
 mod base_state;
 pub mod bench;
 mod blocks;

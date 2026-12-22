@@ -61,6 +61,8 @@ pub enum Launch {
         profile: mw_play::WorldProfile,
         packs: Option<mw_ui::PackSelection>,
         is_new: bool,
+        /// 新建时选了废城探险固定地图。已有存档按存档里钉选的预设打开。
+        expedition: bool,
     },
     Continue {
         candidates: Vec<PathBuf>,
@@ -133,7 +135,10 @@ impl App {
                 profile,
                 packs,
                 is_new,
-            } => match Play::open(shell, dir, seed, profile, packs, self.tier, is_new) {
+                expedition,
+            } => match Play::open(
+                shell, dir, seed, profile, packs, self.tier, is_new, expedition,
+            ) {
                 Ok(play) => self.scene = Some(Scene::Play(Box::new(play))),
                 Err((shell, err)) => self.back_to_title(events, shell, err),
             },
@@ -159,6 +164,7 @@ impl App {
                         mw_play::WorldProfile::stable(),
                         None,
                         self.tier,
+                        false,
                         false,
                     ) {
                         Ok(mut play) => {

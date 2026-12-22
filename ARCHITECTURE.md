@@ -65,6 +65,7 @@
 - `mw-migrate` 在存档边界按版本迁移数据，使用存档层提供的读写接口，具体版本的转换与文件提交分开处理。
 - `mw-worldgen` 从种子按区块生成地形、群系、洞穴（隧道、深处空腔、很深的裂谷）、洞穴植物、矿床、稀有矿团（别的包登记的矿块，经 `Palette::with_rare_ores` 交给生成器）、树木、地表花草、深层岩与随地貌带变化的岩层（石灰岩、砂岩、冻土、淤泥、苔石），并搜索出生点。只用整数运算，只依赖 `mw-world`，经 `ChunkSource` 接入。高度、气候、矿床来源和各生成阶段都在 trait 之后，可单独替换。
 - `mw-ruins` 根据种子与环境计算遗迹、浮礁布局，生成规则独立于客户端及实际区块写入。遗迹档案柜位置、遗迹锚点查询和试验地块的格布局也在此（见 `docs/design/world/late-placement.md`）。
+- `mw-expedition` 是废城探险的规则库与第一张固定地图（工程单缺口、积水排出、维修间物资、地图坐标与生成阶段），设计见 `docs/design/world/expedition-first-map.md`。
 - `mw-fluidfield` 是地下流体田的规则（`mw-worldgen` 另有 `FluidMarkerStage`，在轻质气体田和水田的地表放气孔与泉眼标记，原油田没有标记）：`Field` 是一块田（流体名、初始储量、基础产率），`FieldMap` 说明哪里有田，`cycle` 与 `Ledger` 按周期结算产量和储量（产量随储量降到维持产量后不再枯竭，停抽后缓慢恢复），`LedgerSave` 把储量接到 `mw-save`。它只依赖 `mw-save`，机器包不依赖它；会话层把 `Ledger::draw` 的结果当作抽取设备的产出。`mw-worldgen` 的 `LatticeFields` 按种子实现 `FieldMap`（48×48 田格，边界经噪声扭曲）。 `mw-mod-fluidfield` 的 `Wells` 是接缝：实现 `mw_machine::SourceGate`，按机器所在的柱查田，每台设备每 10 秒周期结算一次，批次从中取量；储量走状态存档（域 `fluid-fields`），读档用存档里的种子。
 - `mw-gridstore` 用整数单位结算储能、抽水蓄能与输电，并提供读数。调用方负责拓扑和世界读写。
 - `mw-machine::orders` 负责有限物资、多单、加工、运输、交期和存档校验。沿用核心配方类型，以 M0 及独立数据对照结果。M1 的三维试玩与原生回放共享这一个执行器。
@@ -146,6 +147,7 @@
 - `mw-mod-camera` 是监控探头站点模块（设计见 `docs/design/web/cctv.md`）：朝向、8/16/32 格三档视距、名称、通电与最后画面时刻、被破坏时的拆除回执；设置文本 `camera:` 走统一的设置命令，由 `mw-factory-host` 的站点宿主托管（单机与服务端同一份）。只管探头自己的状态，不读世界、不渲染；视体内容的帧编码见 `mw-camera`。
 - `mw-camera` 是监控画面规则库：视野盒、领地裁剪、首帧与差量编码、64 KiB 单帧上限；不依赖世界，方块由调用方按坐标给出。
 - 网关的监控：宿主实现 `CameraProvider`（账户能看哪些探头）并向 `CameraHub` 送画面；同一探头每帧只编码一次，经 WebSocket 发二进制帧给网页 `#/camera`，没人看的探头不采样。打开画面记一行 `camera-audit.log`。`mw-console-server --demo-camera` 可不开游戏试页面。网页图集由 `tools/build_camera_atlas.py` 从默认材质包生成。
+- `mw-mod-expedition` 是废城地图的接线模块：安全站登记台、泵站控制台、维修间物资柜三种站点；点灯与开闸走站点的世界请求，由宿主执行。
 - `mw-mod-gates` 是区域通行、货运门与封印区接线模块，门端点的能量、发送槽与接收空间由宿主交接。
 - `mw-mod-magic` 是成分锅与外围仪式接线模块，物品成分、配方与摆放由宿主校验，玩家不直接填写配方。
 - `mw-mod-endgame` 是终局设备接线模块，处理采集、解析、催化与塔层数，满功率只结算一次。

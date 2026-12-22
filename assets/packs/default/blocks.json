@@ -7899,6 +7899,49 @@
       },
       "model": "faces"
     },
+    "base:exp_depot": {
+      "faces": {
+        "all": "exp_depot"
+      },
+      "feature": "factory",
+      "model": "faces"
+    },
+    "base:exp_lamp_off": {
+      "faces": {
+        "all": "exp_lamp_off"
+      },
+      "feature": "factory",
+      "model": "faces"
+    },
+    "base:exp_lamp_on": {
+      "faces": {
+        "all": "exp_lamp_on"
+      },
+      "feature": "factory",
+      "model": "faces"
+    },
+    "base:exp_locker": {
+      "faces": {
+        "all": "exp_locker"
+      },
+      "feature": "factory",
+      "model": "faces"
+    },
+    "base:exp_pump": {
+      "faces": {
+        "all": "exp_pump"
+      },
+      "feature": "factory",
+      "model": "faces"
+    },
+    "base:exp_sluice": {
+      "faces": {
+        "all": "exp_sluice"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "render": "cutout"
+    },
     "base:farm_frame": {
       "faces": {
         "down": "tech_pearl_top",

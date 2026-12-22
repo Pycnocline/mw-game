@@ -40,6 +40,9 @@ pub(super) fn generator_catalog(
         .register(1, move |seed, preset| match preset {
             DEFAULT_PRESET => Ok(restore_world(seed, palette.clone(), overrides.clone())),
             FLAT_PRESET => Ok(WorldGen::flat(seed, palette.clone())),
+            // 固定地图的方块在打开存档时由 `expedition::dress` 接上。
+            #[cfg(feature = "factory")]
+            crate::EXPEDITION_PRESET => Ok(WorldGen::flat(seed, palette.clone())),
             _ => Err(format!("不支持的世界生成器预设：{preset}")),
         })
         .expect("register v1 generator");
@@ -72,7 +75,10 @@ pub(super) fn validate_world_pin(
         if !catalog.supports(dim.pin.version) {
             return Err(format!("不支持的世界生成器版本：{}", dim.pin.version));
         }
-        if !matches!(dim.pin.preset.as_str(), DEFAULT_PRESET | FLAT_PRESET) {
+        let known = matches!(dim.pin.preset.as_str(), DEFAULT_PRESET | FLAT_PRESET);
+        #[cfg(feature = "factory")]
+        let known = known || dim.pin.preset == crate::EXPEDITION_PRESET;
+        if !known {
             return Err(format!("不支持的世界生成器预设：{}", dim.pin.preset));
         }
     }

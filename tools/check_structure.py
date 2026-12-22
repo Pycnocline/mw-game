@@ -61,7 +61,7 @@ PACKAGES = {
     "mw-chronicle": ("crates/mw-chronicle", {"serde"}),
     "mw-wire": ("crates/mw-wire", {"mw-world"}),
     "mw-worldgen": ("crates/mw-worldgen", {"mw-world", "mw-fluidfield"}),
-    "mw-ruins": ("crates/mw-ruins", {"mw-world", "mw-worldgen"}),
+    "mw-ruins": ("crates/mw-ruins", {"mw-world", "mw-worldgen"}), "mw-expedition": ("crates/mw-expedition", {"mw-world", "mw-worldgen"}),
     "mw-save": ("crates/mw-save", {"mw-world"}),
     "mw-console-auth": ("crates/mw-console-auth", {"serde", "serde_json", "sha2"}),
     "mw-migrate": ("crates/mw-migrate", {"mw-save"}),
@@ -119,7 +119,7 @@ DOC_DEBT = {
     "mw-fluidfield", "mw-gates", "mw-gear", "mw-genome", "mw-gridstore", "mw-husbandry",
     "mw-industry", "mw-items", "mw-logistics", "mw-machine", "mw-machine-ui", "mw-magic",
     "mw-migrate", "mw-oredist", "mw-pathfind", "mw-power", "mw-power-opt", "mw-reactor",
-    "mw-rites", "mw-ruins", "mw-save", "mw-session", "mw-steward", "mw-structure", "mw-survey",
+    "mw-rites", "mw-ruins", "mw-expedition", "mw-save", "mw-session", "mw-steward", "mw-structure", "mw-survey",
     "mw-telemetry", "mw-thermal", "mw-ui", "mw-vault", "mw-vault-site", "mw-wear", "mw-wire",
     "mw-world", "mw-worldgen",
 }

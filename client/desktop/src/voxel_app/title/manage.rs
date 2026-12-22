@@ -14,6 +14,7 @@ impl TitleScene {
                 profile: mw_play::WorldProfile::stable(),
                 packs: None,
                 is_new: false,
+                expedition: false,
             }),
             Err(reason) => {
                 let msg = mw_ui::i18n::tr_args(

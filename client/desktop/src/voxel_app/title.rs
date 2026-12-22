@@ -144,11 +144,15 @@ impl TitleScene {
                             packs,
                         } => match seed_from_input(&seed_text) {
                             Some(seed) => {
+                                let expedition = profile == mw_ui::WorldProfileKind::Expedition;
                                 let profile = match profile {
                                     mw_ui::WorldProfileKind::Stable => {
                                         mw_play::WorldProfile::stable()
                                     }
                                     mw_ui::WorldProfileKind::Test => mw_play::WorldProfile::test(),
+                                    mw_ui::WorldProfileKind::Expedition => {
+                                        mw_play::WorldProfile::stable()
+                                    }
                                 };
                                 launch = Some(Launch::Local {
                                     dir: storage::new_world_dir(),
@@ -156,6 +160,7 @@ impl TitleScene {
                                     profile,
                                     packs: Some(packs),
                                     is_new: true,
+                                    expedition,
                                 });
                             }
                             None => {

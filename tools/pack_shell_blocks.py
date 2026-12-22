@@ -15,6 +15,7 @@ from pack_door_blocks import door_blocks
 from pack_furniture_blocks import furniture_blocks
 from pack_puzzle_blocks import puzzle_blocks
 from pack_camera_blocks import camera_blocks
+from pack_expedition_blocks import expedition_blocks
 from pack_utility_blocks import utility_blocks
 from pack_plant_parts import plant_entry, plant_look, plant_twins, window_entry
 from pack_plant_plate import plate_brick_entry, plate_entry
@@ -124,4 +125,5 @@ def shell_blocks():
     out.update(puzzle_blocks())  # vault circuit wires, source and lamps get real shapes; turns and the lit lamp are appended
     out.update(utility_blocks())  # lift and bounce pads are thin slabs
     out.update(camera_blocks())  # the surveillance probe is a small housing with a lens
+    out.update(expedition_blocks())  # consoles, street lamps and the sluice of the fixed expedition map
     return out

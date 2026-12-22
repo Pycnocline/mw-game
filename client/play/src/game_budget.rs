@@ -32,19 +32,25 @@ pub(crate) fn generate_preset(
     preset: &str,
 ) -> Result<NewWorld, String> {
     match preset {
-        mw_worldgen::FLAT_PRESET => Ok(NewWorld {
-            gen: mw_worldgen::WorldGen::flat(seed, palette),
-            spawn: mw_worldgen::Spawn {
-                index: 0,
-                candidate: (0, 0),
-                x: 0,
-                y: mw_worldgen::FLAT_SURFACE,
-                z: 0,
-            },
-            overrides: Vec::new(),
-        }),
+        mw_worldgen::FLAT_PRESET => Ok(flat(seed, palette)),
+        #[cfg(feature = "factory")]
+        crate::EXPEDITION_PRESET => Ok(flat(seed, palette)),
         mw_worldgen::versioning::DEFAULT_PRESET => generate(seed, palette, workers),
         other => Err(format!("不支持的世界生成器预设：{other}")),
+    }
+}
+
+fn flat(seed: i64, palette: Palette) -> NewWorld {
+    NewWorld {
+        gen: mw_worldgen::WorldGen::flat(seed, palette),
+        spawn: mw_worldgen::Spawn {
+            index: 0,
+            candidate: (0, 0),
+            x: 0,
+            y: mw_worldgen::FLAT_SURFACE,
+            z: 0,
+        },
+        overrides: Vec::new(),
     }
 }
 

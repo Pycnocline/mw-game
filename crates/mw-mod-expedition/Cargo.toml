@@ -1,0 +1,10 @@
+[package]
+name = "mw-mod-expedition"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+mw-expedition = { path = "../mw-expedition" }
+mw-runtime.workspace = true

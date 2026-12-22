@@ -3,6 +3,8 @@
 //! 只给稳定键和数值，文字由客户端本地化；按钮是一条站点命令（操作名与参数）。
 //! 新增一种站点时在 [`describe_site`] 里登记自己的描述函数。
 
+#[cfg(feature = "blocks")]
+mod expedition;
 #[cfg(feature = "farm")]
 mod farm;
 #[cfg(feature = "farm")]
@@ -81,6 +83,8 @@ pub fn has_site_page(block: &str) -> bool {
         crate::LAB_TERMINAL_BLOCK => true,
         #[cfg(feature = "farm")]
         b if farm::is_block(b) => true,
+        #[cfg(feature = "blocks")]
+        b if expedition::is_block(b) => true,
         _ => {
             let _ = block;
             false
@@ -96,6 +100,10 @@ pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
     }
     #[cfg(feature = "farm")]
     if let Some(page) = farm::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "blocks")]
+    if let Some(page) = expedition::describe(sim, pos) {
         return Some(page);
     }
     let _ = (sim, pos);
