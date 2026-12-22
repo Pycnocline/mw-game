@@ -60,6 +60,9 @@ pub use intent::{base_material_items, translate_intent, MAX_INTENT_FIELD};
 pub use logistics::{register_drawer_blocks, register_frequency_chest};
 #[cfg(feature = "machine")]
 pub use machine::register_machine_bodies;
+/// 数独、序列记忆与排查板的站点视图与目标名，宿主据此出货。
+#[cfg(feature = "blocks")]
+pub use mw_mod_blocks::puzzles::site::{PuzzleView, PUZZLE_ID};
 #[cfg(feature = "culture")]
 pub use mw_mod_culture::{CultureView, CULTURE_ID as LAB_ID};
 /// 被动农区机器要看周围方块，宿主用这些登记世界读取。

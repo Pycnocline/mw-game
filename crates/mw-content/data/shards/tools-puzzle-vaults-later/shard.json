@@ -13,7 +13,7 @@
   },
   {
    "id": "base:vault_board_sudoku",
-   "kind": "data",
+   "kind": "block",
    "fields": {
     "right_click": "plus_one",
     "sneak_right_click": "minus_one",

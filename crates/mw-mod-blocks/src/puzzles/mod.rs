@@ -3,10 +3,11 @@
 //! 规则取自 `mw_items::tools_puzzle_vaults_later`。电路谜题的状态就是方块编号：导线块转一次换一个朝向编号
 //! （`_r1` 到 `_r3` 在表末尾追加），谜题灯通电换成 `_lit`，所以存档与联机不需要额外状态。
 //! 板面约定：`vault_board_circuit` 标记板面西北角，6×6 的格子在它东南侧同一层，
-//! 第 r 行第 c 列在 (x+1+c, y, z+1+r)。数独、序列记忆与排查需要界面窗口，本模块暂不接。
+//! 第 r 行第 c 列在 (x+1+c, y, z+1+r)。数独、序列记忆与排查的盘面放不进方块状态，见 [`site`]。
 
 mod chisel;
 mod circuit;
+pub mod site;
 
 pub(crate) use chisel::plan_chisel;
 pub use chisel::{chisel, CRACKED};

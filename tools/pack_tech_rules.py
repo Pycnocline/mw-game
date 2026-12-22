@@ -72,7 +72,7 @@ chem_controller | hull control flask teal
 chest_blast|tank_blast | hull machine shield crystal
 chest_display|dense_core_shelf | timber carved shelf gold
 chest_vacuum | hull machine box_in violet
-pattern_chest|vault_(board|room)_sweep | hull machine grid violet
+pattern_chest|vault_(board|room)_sweep|vault_board_sudoku | hull machine grid violet
 chimney | brass shell bricks copper
 claim_boundary|gate_segment | hull shell lock gold
 home_anchor | hull machine home gold

@@ -27,6 +27,8 @@ mod magic;
 mod magic_net;
 #[cfg(feature = "plant")]
 mod plant;
+#[cfg(feature = "blocks")]
+mod puzzle;
 #[cfg(feature = "magic")]
 mod research;
 #[cfg(feature = "powerplant")]
@@ -120,6 +122,8 @@ pub fn has_site_page(block: &str) -> bool {
         b if farm::is_block(b) => true,
         #[cfg(feature = "blocks")]
         b if expedition::is_block(b) => true,
+        #[cfg(feature = "blocks")]
+        b if puzzle::is_block(b) => true,
         #[cfg(feature = "magic")]
         mw_mod_magic::RESEARCH_BLOCK => true,
         #[cfg(feature = "magic")]
@@ -159,6 +163,10 @@ pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
     }
     #[cfg(feature = "blocks")]
     if let Some(page) = expedition::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "blocks")]
+    if let Some(page) = puzzle::describe(sim, pos) {
         return Some(page);
     }
     #[cfg(feature = "magic")]

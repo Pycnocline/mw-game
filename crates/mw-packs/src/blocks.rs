@@ -115,6 +115,15 @@ fn register_puzzles(registry: &mut Registry) -> Result<(), String> {
             }
         })?;
     }
+    // 窗口谜题板右键开页；生存里拆不掉，免得拆了重放反复领奖励。
+    for (name, _) in puzzles::site::PUZZLE_BLOCKS {
+        if let Some(id) = registry.lookup(name) {
+            registry.update(id, |d| {
+                d.usable = true;
+                d.break_ms = mw_world::UNBREAKABLE;
+            })?;
+        }
+    }
     for key in [puzzles::SOURCE, puzzles::LAMP, "vault_lamp_broken"] {
         if let Some(id) = registry.lookup(&format!("base:{key}")) {
             registry.update(id, |d| d.opaque = false)?;

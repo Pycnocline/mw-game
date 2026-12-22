@@ -935,11 +935,14 @@
         "base:vault_board_sudoku"
       ],
       "name": "游戏板 数独",
-      "kind": "data",
+      "kind": "block",
       "tier": null,
       "role": "数据条目：游戏板方块，右键加一、潜行右键减一，提交后验证",
       "origin": "puzzle-vaults",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:vault_board_sudoku"
+      ]
     },
     {
       "file": "content-extra-guide",

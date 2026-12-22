@@ -43739,6 +43739,16 @@
       },
       "model": "faces"
     },
+    "base:vault_board_sudoku": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_grid_violet",
+        "side": "tech_hull_machine_grid_violet",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:vault_board_sweep": {
       "emission": 0.35,
       "faces": {

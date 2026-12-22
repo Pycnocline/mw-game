@@ -50,6 +50,7 @@ mod scale;
 pub mod settings;
 mod settings_page;
 pub mod site_diagram;
+mod site_grid;
 pub mod site_screen;
 pub mod skin;
 mod slot_click;

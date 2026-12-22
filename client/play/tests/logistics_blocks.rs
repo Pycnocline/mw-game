@@ -101,7 +101,7 @@ fn sealed_and_wide_pipes_are_registered_after_the_old_blocks_with_items() {
     // 再加生物类首期 14 个分组的 91 个占位方块（93 减去归属玩法包的 trough、pen_fence）。
     assert_eq!(
         ids.len(),
-        3 + 2 + 8 + 24 + 7 + 2 + 1 + 5 + 44 + 49 + 91 + 54 + 91 + 2 // 末尾 2 是控制器与控制线缆
+        3 + 2 + 8 + 24 + 7 + 2 + 1 + 5 + 44 + 50 + 91 + 54 + 91 + 2 // 50 含窗口数独板，末尾 2 是控制器与控制线缆
     );
     // 四种直插方块是六向状态族，各多占 5 个朝向变体；`ids` 只记每族首个。
     assert_eq!(reg.len(), old + ids.len() + 4 * 5);

@@ -1,0 +1,31 @@
+//! 站点页状态行的色块归类。
+
+use mw_play::SiteValue;
+use mw_ui::machine::Tone;
+
+/// 状态词决定行首色块；数字和清单不标。
+pub(super) fn tone(value: &SiteValue) -> Tone {
+    let SiteValue::Key(key) = value else {
+        return Tone::Quiet;
+    };
+    match key.as_ref() {
+        "stalled"
+        | "placed_bad"
+        | "plant_open"
+        | "plant_conditions"
+        | "plant_door"
+        | "plant_power"
+        | "plant_empty"
+        | "plant_shared"
+        | "plant_output"
+        | "station_steam_blocked"
+        | "station_condensate_blocked"
+        | "station_output_blocked" => Tone::Blocked,
+        "busy" | "running" | "placed_ok" | "research_ready" => Tone::Running,
+        "zone_none" | "plant_checking" | "plant_dirty" | "plant_input" | "station_no_fuel"
+        | "station_no_water" | "station_no_steam" | "station_no_rotor" | "station_no_coolant" => {
+            Tone::Waiting
+        }
+        _ => Tone::Quiet,
+    }
+}

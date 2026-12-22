@@ -135,6 +135,13 @@ impl Ui {
         self.screen = Screen::Site(Box::new(screen));
     }
 
+    /// 把开着的站点页开头 `cells` 个按钮排成盘面。
+    pub fn set_site_grid(&mut self, cells: usize) {
+        if let Screen::Site(page) = &mut self.screen {
+            page.set_grid(cells);
+        }
+    }
+
     /// 给开着的站点页逐行标状态性质。
     pub fn mark_site_rows(&mut self, tones: Vec<crate::machine::Tone>) {
         if let Screen::Site(page) = &mut self.screen {

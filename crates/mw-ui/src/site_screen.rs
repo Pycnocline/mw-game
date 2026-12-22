@@ -9,6 +9,7 @@ use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::machine::Tone;
 use crate::site_diagram::{self, Layer};
+use crate::site_grid;
 use crate::theme::*;
 use crate::widgets::{button, panel};
 
@@ -42,6 +43,26 @@ fn rows_in(room: f32, rows: usize) -> usize {
     }
 }
 
+/// 窗口矩形与一屏行数。
+fn layout(size: (f32, f32), rows: usize, buttons: usize, grid: usize) -> (Rect, usize) {
+    // 按钮行数，加一行“关闭”。
+    let rest = buttons - grid;
+    let lines_of_buttons = rest.div_ceil(columns(rest)) + 1;
+    let fixed =
+        28.0 + site_grid::height(grid) + lines_of_buttons as f32 * (BTN_H + GAP) + 2.0 * PAD;
+    let width = if columns(rest) > 1 { WIDE } else { WIDTH };
+    let shown = rows_in(size.1 - fixed, rows);
+    let lines = shown + usize::from(shown < rows);
+    let h = fixed + lines as f32 * ROW_H;
+    let rect = Rect::new(
+        ((size.0 - width) / 2.0).floor().max(0.0),
+        ((size.1 - h) / 2.0).floor().max(0.0),
+        width,
+        h,
+    );
+    (rect, shown)
+}
+
 pub struct SiteScreen {
     title: String,
     rows: Vec<String>,
@@ -51,6 +72,8 @@ pub struct SiteScreen {
     /// 分层图一格画多大。
     cell: f32,
     buttons: Vec<String>,
+    /// 开头这么多个按钮是盘面格子，排成正方形。
+    grid: usize,
     rect: Rect,
     /// 一屏显示的行数，以及第一行的序号。
     shown: usize,
@@ -61,23 +84,7 @@ pub struct SiteScreen {
 
 impl SiteScreen {
     pub fn new(size: (f32, f32), title: String, rows: Vec<String>, buttons: Vec<String>) -> Self {
-        // 按钮行数，加一行“关闭”。
-        let lines_of_buttons = buttons.len().div_ceil(columns(buttons.len())) + 1;
-        let fixed = 28.0 + lines_of_buttons as f32 * (BTN_H + GAP) + 2.0 * PAD;
-        let width = if columns(buttons.len()) > 1 {
-            WIDE
-        } else {
-            WIDTH
-        };
-        let shown = rows_in(size.1 - fixed, rows.len());
-        let lines = shown + usize::from(shown < rows.len());
-        let h = fixed + lines as f32 * ROW_H;
-        let rect = Rect::new(
-            ((size.0 - width) / 2.0).floor().max(0.0),
-            ((size.1 - h) / 2.0).floor().max(0.0),
-            width,
-            h,
-        );
+        let (rect, shown) = layout(size, rows.len(), buttons.len(), 0);
         Self {
             title,
             rows,
@@ -85,12 +92,19 @@ impl SiteScreen {
             layers: Vec::new(),
             cell: 0.0,
             buttons,
+            grid: 0,
             rect,
             shown,
             first: 0,
             size,
             pointer: (0.0, 0.0),
         }
+    }
+
+    /// 把开头 `cells` 个按钮排成盘面。要在分层图之前调。
+    pub(crate) fn set_grid(&mut self, cells: usize) {
+        self.grid = cells.min(self.buttons.len());
+        (self.rect, self.shown) = layout(self.size, self.rows.len(), self.buttons.len(), self.grid);
     }
 
     pub(crate) fn set_tones(&mut self, tones: Vec<Tone>) {
@@ -138,9 +152,15 @@ impl SiteScreen {
         if !self.layers.is_empty() {
             top += site_diagram::height(&self.layers, self.rect.w - 2.0 * PAD, self.cell) + PAD;
         }
-        let n = self.buttons.len();
-        let cols = columns(n);
         let full = self.rect.w - 2.0 * PAD;
+        let left = self.rect.x + PAD;
+        if i < self.grid {
+            return site_grid::rect(i, self.grid, left, top, full);
+        }
+        top += site_grid::height(self.grid);
+        let i = i - self.grid;
+        let n = self.buttons.len() - self.grid;
+        let cols = columns(n);
         // “关闭”独占最后一行。
         let (line, col, w) = if i >= n {
             (n.div_ceil(cols), 0, full)

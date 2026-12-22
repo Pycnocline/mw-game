@@ -113,6 +113,17 @@ pub fn pack_sites() -> PackSites {
             place_args: "",
         });
     }
+    #[cfg(feature = "blocks")]
+    {
+        modules.add(mw_mod_blocks::puzzles::site::PuzzleModule);
+        for (block, kind) in mw_mod_blocks::puzzles::site::PUZZLE_BLOCKS {
+            sites.push(PackSite {
+                block,
+                target: mw_mod_blocks::puzzles::site::PUZZLE_ID,
+                place_args: kind,
+            });
+        }
+    }
     // 工业研究是团队共享的系统；算力机柜是它的看板，研究台是收样品的机器。
     #[cfg(feature = "research")]
     {
