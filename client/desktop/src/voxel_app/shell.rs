@@ -1,6 +1,7 @@
 //! 窗口外壳：创建窗口和渲染器，在标题界面与游戏局之间切换。
 
-use super::{title::TitleScene, Play};
+pub use super::seed::{fresh_seed, seed_from_input};
+use super::{pacer::Pacer, title::TitleScene, Play};
 use mw_graphics::Renderer;
 use std::{path::PathBuf, sync::Arc};
 use winit::{
@@ -16,9 +17,14 @@ pub struct Shell {
     pub window: Arc<Window>,
     pub gui: egui_winit::State,
     pub gpu: Renderer,
+    pub(super) pacer: Pacer,
 }
 
 impl Shell {
+    pub(super) fn into_parts(self) -> (Arc<Window>, egui_winit::State, Renderer, Pacer) {
+        (self.window, self.gui, self.gpu, self.pacer)
+    }
+
     fn open(events: &ActiveEventLoop, compat: bool) -> Result<Self, String> {
         Self::open_sized(events, compat, [1280., 800.])
     }
@@ -49,7 +55,13 @@ impl Shell {
             None,
         );
         window.request_redraw();
-        Ok(Self { window, gui, gpu })
+        let pacer = Pacer::new();
+        Ok(Self {
+            window,
+            gui,
+            gpu,
+            pacer,
+        })
     }
 }
 
@@ -71,49 +83,20 @@ pub enum Launch {
     Remote(mw_net::RemoteConfig),
 }
 
-/// 新世界的种子：环境变量 `MW_SEED`，否则取当前时间打散成完整的 64 位。
-pub fn fresh_seed() -> i64 {
-    std::env::var("MW_SEED")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or_else(|| {
-            let nanos = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map_or(2026, |d| d.as_nanos() as u64);
-            scramble(nanos) as i64
-        })
-}
-
-/// 把时间戳打散成均匀的 64 位（splitmix64 的终结步），相邻时刻得到差别很大的种子。
-fn scramble(mut z: u64) -> u64 {
-    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-    z ^ (z >> 31)
-}
-
-/// 新建页输入的种子文字：留空随机，数字按整数，其他文字取哈希；数字超出 64 位范围返回 `None`。
-pub fn seed_from_input(text: &str) -> Option<i64> {
-    if text.trim().is_empty() {
-        Some(fresh_seed())
-    } else {
-        mw_play::seed_from_text(text)
-    }
-}
-
-enum Scene {
+pub(super) enum Scene {
     Title(Box<TitleScene>),
     Play(Box<Play>),
 }
 
-struct App {
-    scene: Option<Scene>,
+pub(super) struct App {
+    pub(super) scene: Option<Scene>,
     error: Option<String>,
     compat: bool,
     tier: mw_graphics::voxel::pack::Tier,
 }
 
 impl App {
-    fn fail(&mut self, events: &ActiveEventLoop, e: String) {
+    pub(super) fn fail(&mut self, events: &ActiveEventLoop, e: String) {
         self.error = Some(e);
         events.exit();
     }
@@ -228,7 +211,12 @@ impl ApplicationHandler for App {
         }
     }
 
+    fn about_to_wait(&mut self, events: &ActiveEventLoop) {
+        self.idle(events);
+    }
+
     fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
+        self.track_window(&event);
         match self.scene.take() {
             Some(Scene::Play(mut play)) => match play.event(events, event) {
                 Err(e) => self.fail(events, e),
@@ -274,26 +262,4 @@ pub fn run(compat: bool, tier: mw_graphics::voxel::pack::Tier) -> Result<(), Str
         eprintln!("诊断报告：{}", path.display());
     }
     app.error.map_or(Ok(()), Err)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn typed_seeds_follow_the_documented_rules() {
-        assert_eq!(seed_from_input("-17"), Some(-17));
-        assert_eq!(seed_from_input("9223372036854775807"), Some(i64::MAX));
-        assert_eq!(seed_from_input("9223372036854775808"), None);
-        assert_eq!(seed_from_input("风车"), seed_from_input(" 风车 "));
-        assert_ne!(seed_from_input("风车"), seed_from_input("磨坊"));
-        assert!(seed_from_input("  ").is_some());
-    }
-
-    #[test]
-    fn random_seeds_use_more_than_31_bits() {
-        assert_ne!(scramble(1) >> 40, scramble(2) >> 40);
-        let wide = (0u64..64).map(scramble).any(|s| s >> 31 != 0);
-        assert!(wide);
-    }
 }

@@ -32,6 +32,12 @@ impl Renderer {
         format!("{:?}", self.screen.set_vsync(on))
     }
 
+    /// 不画帧时也把已排队的网格上传交给显卡，免得暂存内存越积越多。
+    pub fn flush(&mut self) {
+        self.screen.queue.submit(std::iter::empty());
+        let _ = self.screen.device.poll(wgpu::PollType::Poll);
+    }
+
     /// 渲染比例与超分。可以每帧调用；需要新管线时在后台编译，编好前照常出画面。
     pub fn set_quality(&mut self, quality: Quality) {
         self.stage.set_quality(quality);

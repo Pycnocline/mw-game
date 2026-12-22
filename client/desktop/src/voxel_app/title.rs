@@ -5,7 +5,10 @@ mod manage;
 mod packs;
 mod pad;
 
-use super::shell::{seed_from_input, Launch, Shell};
+use super::{
+    pacer::Pacer,
+    shell::{seed_from_input, Launch, Shell},
+};
 use crate::storage;
 use glam::Vec3;
 use mw_scene::scene::Frame;
@@ -72,6 +75,10 @@ impl TitleScene {
         })
     }
 
+    pub(super) fn pacer(&mut self) -> (&mut Pacer, &winit::window::Window) {
+        (&mut self.shell.pacer, &self.shell.window)
+    }
+
     pub fn into_shell(self) -> Shell {
         self.shell
     }
@@ -99,7 +106,7 @@ impl TitleScene {
 
     fn draw(&mut self, events: &ActiveEventLoop) -> Result<Option<Launch>, String> {
         let size = self.shell.window.inner_size();
-        if size.width == 0 || size.height == 0 {
+        if self.shell.pacer.hidden() || size.width == 0 || size.height == 0 {
             return Ok(None);
         }
         let ctx = self.shell.gui.egui_ctx().clone();
@@ -248,6 +255,8 @@ impl TitleScene {
             far: 0.,
         };
         self.shell.gpu.draw(&frame, &ctx, full, None)?;
+        // 标题界面前台照旧不限帧，只在失焦时降下来。
+        self.shell.pacer.wait(0);
         self.shell.window.request_redraw();
         Ok(None)
     }

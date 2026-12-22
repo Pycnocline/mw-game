@@ -66,7 +66,7 @@ impl Play {
             Err(e) => return Err((shell, e)),
         };
         view::fit_fog(&mut shell.gpu, radius_h);
-        let Shell { window, gui, gpu } = shell;
+        let (window, gui, gpu, pacer) = shell.into_parts();
         window.request_redraw();
         let now = Instant::now();
         let mut play = Self {
@@ -79,7 +79,7 @@ impl Play {
             notices: mw_ui::NoticeQueue::new(),
             keys: HashSet::new(),
             last: now,
-            next_frame: now,
+            pacer,
             display: Default::default(),
             present: String::new(),
             shaders,
