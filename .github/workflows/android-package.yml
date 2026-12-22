@@ -1,8 +1,11 @@
 name: 安卓安装包
-# 打出测试用的安装包，并在模拟器里启动一次。安装包在运行结果的产物里。
+# 打出测试用的安装包，并在模拟器里启动一次。主干上通过后，手机用的那份发到预发布 android。
 # 整个客户端要编译两种架构，比较慢：只在打包脚本和安卓入口变化时自动跑，其余手动运行。
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['client/android/**', 'tools/android/**', '**/workflows/android-package.yml']
   pull_request:
     paths: ['client/android/**', 'tools/android/**', '**/workflows/android-package.yml']
 permissions:
@@ -79,3 +82,22 @@ jobs:
             shots
             /tmp/emulator.log
           retention-days: 14
+
+  publish:
+    name: 发布
+    needs: package
+    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          gh run download ${{ github.run_id }} --repo "$GITHUB_REPOSITORY" -n mw-game-arm64-v8a
+          gh release delete android --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+          gh release create android mw-game-arm64-v8a.apk --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
+            --title "安卓测试版 ${GITHUB_SHA::8}" \
+            --notes "不稳定。需要 64 位安卓 9 或更新的手机。每次签名不同，换新版前要先卸载旧版，存档会一起删除。"
