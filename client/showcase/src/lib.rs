@@ -33,6 +33,7 @@
 #![forbid(unsafe_code)]
 
 pub mod apiary;
+mod battery_hall;
 pub mod campus;
 mod chip_hall;
 pub mod coverage;

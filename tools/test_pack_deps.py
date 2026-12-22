@@ -19,6 +19,7 @@ ALLOWED = {
     "pack_rigs_steelworks": {"pack_rig_kit", "pack_rigs_works", "pack_rigs_iron"}, "pack_block_rigs": {"pack_rig_tiles"},
     "pack_rigs_early": {"pack_rig_kit"}, "pack_rigs_chip": {"pack_rig_kit"}, "pack_rigs_voyage": {"pack_rig_kit"},
     "pack_rigs_package": {"pack_rig_kit", "pack_rigs_chip"},
+    "pack_rigs_battery": {"pack_rig_kit", "pack_rigs_chip"},
     "pack_rigs_assembly": {"pack_rig_kit", "pack_rigs_chip", "pack_rigs_works"},
     "pack_surface": {"pack_palette", "pack_canvas"},
     "pack_tubes": {"pack_palette", "pack_canvas"},

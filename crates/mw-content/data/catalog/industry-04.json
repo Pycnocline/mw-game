@@ -1,0 +1,351 @@
+{
+  "catalog": "industry",
+  "batch": 4,
+  "sources": [
+  "docs/design/industry-core/content-plants.md"
+ ],
+  "entries": [
+  {
+   "file": "content-plants",
+   "section": "17",
+   "listed_as": "base:plant_terminal_battery",
+   "ids": [
+    "base:plant_terminal_battery"
+   ],
+   "name": "电池厂房终端",
+   "kind": "block",
+   "class": "structure",
+   "tier": null,
+   "role": "围合厂房的终端，洁净和排风达标就开工",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:plant_terminal_battery"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "17",
+   "listed_as": "base:battery_mixer_t5",
+   "ids": [
+    "base:battery_mixer_t5"
+   ],
+   "name": "搅拌机",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t5",
+   "role": "厂房内设备，镍粉、锂盐和石墨粉搅成电极浆料",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:battery_mixer_t5"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "17",
+   "listed_as": "base:battery_coater_t5",
+   "ids": [
+    "base:battery_coater_t5"
+   ],
+   "name": "涂布机",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t5",
+   "role": "厂房内设备，浆料涂上铝箔铜箔烘干成极卷",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:battery_coater_t5"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "17",
+   "listed_as": "base:battery_calender_t5",
+   "ids": [
+    "base:battery_calender_t5"
+   ],
+   "name": "辊压机",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t5",
+   "role": "厂房内设备，把极卷压实",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:battery_calender_t5"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "17",
+   "listed_as": "base:battery_slitter_t5",
+   "ids": [
+    "base:battery_slitter_t5"
+   ],
+   "name": "分切机",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t5",
+   "role": "厂房内设备，宽极卷切成窄极片",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:battery_slitter_t5"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "17",
+   "listed_as": "base:battery_winder_t5",
+   "ids": [
+    "base:battery_winder_t5"
+   ],
+   "name": "卷绕机",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t5",
+   "role": "厂房内设备，极片夹隔膜卷成卷芯",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:battery_winder_t5"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "17",
+   "listed_as": "base:battery_filler_t5",
+   "ids": [
+    "base:battery_filler_t5"
+   ],
+   "name": "注液机",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t5",
+   "role": "厂房内设备，卷芯装壳注入电解液",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:battery_filler_t5"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "17",
+   "listed_as": "base:battery_formation_t5",
+   "ids": [
+    "base:battery_formation_t5"
+   ],
+   "name": "化成架",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t5",
+   "role": "厂房内设备，成批充放电分容",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:battery_formation_t5"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "17",
+   "listed_as": "base:battery_packer_t5",
+   "ids": [
+    "base:battery_packer_t5"
+   ],
+   "name": "成组线",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t5",
+   "role": "厂房内设备，八只电芯装成一个电池组",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:battery_packer_t5"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "17",
+   "listed_as": "base:lithium_salt",
+   "ids": [
+    "base:lithium_salt"
+   ],
+   "name": "锂盐",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "黏土里分出的锂料，配正极和电解液",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:lithium_salt"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "17",
+   "listed_as": "base:graphite_powder",
+   "ids": [
+    "base:graphite_powder"
+   ],
+   "name": "石墨粉",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "焦炭或煤粉做的负极料",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:graphite_powder"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "17",
+   "listed_as": "base:separator_film",
+   "ids": [
+    "base:separator_film"
+   ],
+   "name": "隔膜",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "塑料板或布做的电芯隔层",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:separator_film"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "17",
+   "listed_as": "base:electrode_slurry",
+   "ids": [
+    "base:electrode_slurry"
+   ],
+   "name": "电极浆料",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "涂布用的浆料",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:electrode_slurry"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "17",
+   "listed_as": "base:electrode_coil",
+   "ids": [
+    "base:electrode_coil"
+   ],
+   "name": "涂布极卷",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "涂好烘干的宽极卷",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:electrode_coil"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "17",
+   "listed_as": "base:pressed_coil",
+   "ids": [
+    "base:pressed_coil"
+   ],
+   "name": "辊压极卷",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "压实后的极卷",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:pressed_coil"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "17",
+   "listed_as": "base:electrode_strip",
+   "ids": [
+    "base:electrode_strip"
+   ],
+   "name": "极片",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "分切好的窄极片",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:electrode_strip"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "17",
+   "listed_as": "base:cell_core",
+   "ids": [
+    "base:cell_core"
+   ],
+   "name": "卷芯",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "极片和隔膜卷成的芯",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:cell_core"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "17",
+   "listed_as": "base:green_cell",
+   "ids": [
+    "base:green_cell"
+   ],
+   "name": "待化成电芯",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "注好液、还没充过电的电芯",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:green_cell"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "17",
+   "listed_as": "base:battery_cell",
+   "ids": [
+    "base:battery_cell"
+   ],
+   "name": "动力电芯",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "化成分容合格的电芯",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:battery_cell"
+   ]
+  }
+ ]
+}

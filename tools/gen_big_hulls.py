@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import pack_rigs_assembly
+import pack_rigs_battery
 import pack_rigs_chip
 import pack_rigs_iron
 import pack_rigs_mill
@@ -15,9 +16,10 @@ import pack_rigs_package
 import pack_rigs_steelworks
 
 OUT = Path(__file__).resolve().parent.parent / "crates/mw-machine/data/big_hulls.txt"
-RIGS = {**pack_rigs_mill.RIGS, **pack_rigs_iron.RIGS, **pack_rigs_steelworks.RIGS, **pack_rigs_chip.RIGS, **pack_rigs_package.RIGS, **pack_rigs_assembly.RIGS}
+RIGS = {**pack_rigs_mill.RIGS, **pack_rigs_iron.RIGS, **pack_rigs_steelworks.RIGS, **pack_rigs_chip.RIGS, **pack_rigs_package.RIGS, **pack_rigs_assembly.RIGS,
+        **pack_rigs_battery.RIGS}
 PIECES = ("mill_furnace", "mill_stand", "mill_cooling", "mill_coiler", "works_blast_furnace", "works_hot_stoves", "works_converter", "works_slab_caster", "works_coke_ovens",
-          *pack_rigs_chip.RIGS, *pack_rigs_package.RIGS, *pack_rigs_assembly.RIGS)
+          *pack_rigs_chip.RIGS, *pack_rigs_package.RIGS, *pack_rigs_assembly.RIGS, *pack_rigs_battery.RIGS)
 B = 16
 FINE = 4  # samples along each side of a cell
 STEP = 3  # `mw_world::body::REACH`

@@ -4,6 +4,7 @@
 //! 外壳、门、过滤单元和出入口是所有工厂共用的，在 `shared`。
 //! 方块表或物品表里没有的名字不会进对照表，所以可以先写工序、后补方块。
 
+mod battery;
 mod nuclear;
 mod pack;
 mod refinery;
@@ -21,12 +22,13 @@ use crate::Industry;
 pub(crate) use nuclear::REACTOR_HALL;
 
 /// 全部工厂。下标就是厂房类型编号。
-const PLANTS: [&Plant; 5] = [
+const PLANTS: [&Plant; 6] = [
     &silicon::PLANT,
     &steel::PLANT,
     &nuclear::PLANT,
     &pack::PLANT,
     &refinery::PLANT,
+    &battery::PLANT,
 ];
 
 /// 一座工厂。

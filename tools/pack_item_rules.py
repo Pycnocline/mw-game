@@ -6,6 +6,14 @@ gives way to a material named in the key (`gear_tin` is tin), a sign with `~` to
 
 RULES = """
 shock_powder | sack ~leaf
+lithium_salt | dust water
+separator_film | plaque glass
+electrode_slurry | dust violet
+electrode_coil | coil violet
+pressed_coil | coil slate
+electrode_strip | plate violet
+cell_core | coil amber
+green_cell | cell slate
 strain_template | card violet ~tag
 tool_probe_rod | spear ~steel
 capsule_homing | device teal
