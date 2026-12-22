@@ -19,6 +19,7 @@ mod charge_recipes;
 mod comb_recipes;
 mod component_recipes;
 mod cooler;
+mod drawer_recipes;
 mod extra_items;
 mod farm_recipes;
 mod groups;
@@ -280,6 +281,7 @@ pub fn append_shard_items(
     let culture = culture_supply_recipes(&all_known);
     report.culture_recipes = culture.len();
     recipes.extend(culture);
+    recipes.extend(drawer_recipes::drawer_recipes(&all_known));
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(

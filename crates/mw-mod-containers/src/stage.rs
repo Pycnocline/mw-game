@@ -19,6 +19,8 @@ pub enum Write {
     Image(Vec<Slot>),
     /// 新建一座熔炉：四格内容，燃烧状态为空。只用于创建，已有容器不会收到它。
     Furnace(Vec<Slot>),
+    /// 新建一座抽屉柜：容量字（见 [`crate::Chest::cap_word`]）加内容。只用于创建。
+    Drawer(u32, Vec<Slot>),
 }
 
 type AccessUpdate = ([i32; 3], Option<std::sync::Arc<crate::Access>>);
@@ -51,6 +53,16 @@ impl ContainersStage {
         self.put(pos, Write::Disposal(site));
     }
 
+    /// 放置抽屉柜：空柜带上每格容量与换算标记。调用方须先确认该坐标没有容器。
+    pub fn create_drawer(&mut self, pos: [i32; 3], spec: crate::DrawerSpec) {
+        let flag = if spec.converting {
+            crate::CONVERT_FLAG
+        } else {
+            0
+        };
+        self.put(pos, Write::Drawer(spec.cap | flag, vec![None; spec.slots]));
+    }
+
     pub(crate) fn put(&mut self, pos: [i32; 3], write: Write) {
         self.writes.insert(pos, write);
     }
@@ -81,6 +93,14 @@ fn encode_into(stage: &ContainersStage, out: &mut Vec<u8>) -> Result<(), String>
             Write::Disposal(site) => {
                 out.push(3);
                 site.encode(out)?;
+            }
+            Write::Drawer(word, slots) => {
+                out.push(4);
+                out.extend(word.to_le_bytes());
+                out.extend(len(slots.len())?);
+                for s in slots {
+                    slot(out, s)?;
+                }
             }
             Write::Image(slots) | Write::Furnace(slots) => {
                 out.push(if matches!(write, Write::Furnace(_)) {
@@ -131,13 +151,16 @@ impl Stage for ContainersStage {
             let write = match r.take(1)?[0] {
                 0 => Write::Remove,
                 3 => Write::Disposal(crate::disposal::Disposal::read(&mut r)?),
-                tag @ (1 | 2) => {
+                tag @ (1 | 2 | 4) => {
+                    let word = if tag == 4 { r.word()? } else { 0 };
                     let n = r.word()?;
                     if !(1..=MAX_SLOTS).contains(&n) || n as usize > r.0.len() / 2 {
                         return Err(format!("{pos:?} 格数不合理或数据被截断"));
                     }
                     let slots: Result<Vec<Slot>, String> = (0..n).map(|_| r.slot()).collect();
-                    if tag == 2 {
+                    if tag == 4 {
+                        Write::Drawer(word, slots?)
+                    } else if tag == 2 {
                         Write::Furnace(slots?)
                     } else {
                         Write::Image(slots?)

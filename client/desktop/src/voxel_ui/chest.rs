@@ -4,7 +4,7 @@
 mod remote;
 
 use super::{title, VoxelUi};
-use mw_items::{Inventory, ItemStack};
+use mw_items::{Inventory, ItemId, ItemStack};
 use mw_play::{Chest, FrameOutput, VoxelGame};
 use mw_ui::machine::{MachineModel, MachineSpec, SlotRole, SlotSpec};
 use mw_ui::UiAction;
@@ -36,10 +36,11 @@ struct ChestAdapter<'a> {
 
 impl<'a> ChestAdapter<'a> {
     fn new(chest: &'a mut Chest, title: &str) -> Self {
-        let n = chest.slots().len();
+        let view = chest.window_slots();
+        let n = view.len();
         let mut slots = Inventory::new(n);
-        for (i, s) in chest.slots().iter().enumerate() {
-            slots.set(i, *s);
+        for (i, s) in view.into_iter().enumerate() {
+            slots.set(i, s);
         }
         Self {
             chest,
@@ -49,14 +50,8 @@ impl<'a> ChestAdapter<'a> {
     }
 
     fn finish(self) -> Vec<ItemStack> {
-        let mut refund = Vec::new();
-        for i in 0..self.slots.len() {
-            let stack = self.slots.get(i);
-            if let Some(left) = self.chest.set_slot(i, stack) {
-                refund.push(left);
-            }
-        }
-        refund
+        let view: Vec<_> = (0..self.slots.len()).map(|i| self.slots.get(i)).collect();
+        self.chest.set_window_slots(&view)
     }
 }
 
@@ -77,8 +72,13 @@ impl MachineModel for ChestAdapter<'_> {
         (0, 1)
     }
 
+    /// 换算抽屉的第二格只收对应的储块。
+    fn accepts(&self, slot: usize, item: ItemId) -> bool {
+        !self.chest.converting() || slot != 1 || self.chest.accepts_large(item)
+    }
+
     fn sortable(&self) -> bool {
-        true
+        !self.chest.converting()
     }
 }
 

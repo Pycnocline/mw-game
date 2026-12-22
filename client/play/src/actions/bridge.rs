@@ -139,13 +139,19 @@ pub(crate) fn open_boxes(
     };
     if let Some(shared) = chest {
         chests.apply_cap(world, pos, &shared);
-        let (slots, cap) = {
+        let (slots, word) = {
             let c = shared.read().unwrap_or_else(|e| e.into_inner());
-            (c.slots().to_vec(), c.slot_cap())
+            let flag = if c.converting() {
+                mw_mod_containers::CONVERT_FLAG
+            } else {
+                0
+            };
+            (c.slots().to_vec(), c.slot_cap().unwrap_or(0) | flag)
         };
+        boxes.set_pairs(chests.pairs.clone());
         boxes.insert(
             key,
-            DomainChest::from_slots(slots, items.clone()).with_slot_cap(cap),
+            DomainChest::from_slots(slots, items.clone()).with_cap_word(word),
         );
         return (boxes, Some(Shared::Chest(shared)));
     }

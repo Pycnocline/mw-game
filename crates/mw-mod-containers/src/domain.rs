@@ -1,16 +1,16 @@
 //! 容器域：意图、计划与 `check` / `apply`。玩家一侧的账与容量不在这里。
 
+use crate::convert::{Conv, RATIO};
 use crate::furnace;
 use crate::ops::{self, Limit};
-use crate::{
-    ContainersRead, ContainersStage, Dir, Intent, Kind, Plan, Slot, Write, CONTAINERS_ID, MAX_SLOTS,
-};
+use crate::plan_of::plan_of;
+use crate::{ContainersRead, ContainersStage, Dir, Intent, Plan, Slot, Write, CONTAINERS_ID};
 use mw_runtime::action::{Checked, Domain, Ledger, Pin, Place, Reject, ResKey, Scope, ScopeKey};
 
 /// 容器域。
 pub struct ContainersDomain;
 
-fn scope(pos: [i32; 3]) -> Scope {
+pub(crate) fn scope(pos: [i32; 3]) -> Scope {
     Scope {
         domain: CONTAINERS_ID,
         key: ScopeKey::Block(pos),
@@ -21,7 +21,9 @@ fn scope(pos: [i32; 3]) -> Scope {
 fn image(view: &dyn ContainersRead, stage: &ContainersStage, pos: [i32; 3]) -> Option<Vec<Slot>> {
     match stage.write(pos) {
         Some(Write::Remove | Write::Disposal(_)) => None,
-        Some(Write::Image(slots) | Write::Furnace(slots)) => Some(slots.clone()),
+        Some(Write::Image(slots) | Write::Furnace(slots) | Write::Drawer(_, slots)) => {
+            Some(slots.clone())
+        }
         None => view.chest(pos).map(|c| c.keyed()),
     }
 }
@@ -36,7 +38,21 @@ fn run(
     let cap = plan_pos(plan)
         .and_then(|p| view.chest(p))
         .and_then(|c| c.slot_cap());
-    let max = |k: &ResKey| view.max_stack(&k.item).map(|top| cap.unwrap_or(top));
+    // 换算抽屉：玩家在两格视图上操作，结果折回一个实际格子。
+    let conv = plan_pos(plan)
+        .and_then(|p| view.chest(p))
+        .filter(|c| c.converting())
+        .and_then(|c| {
+            view.pairs().map(|pairs| Conv {
+                items: c.items(),
+                pairs,
+            })
+        });
+    let max = |k: &ResKey| {
+        let large = conv.is_some_and(|c| c.small_of(k).is_some());
+        view.max_stack(&k.item)
+            .map(|top| cap.unwrap_or(top) / if large { RATIO } else { 1 })
+    };
     let max: Limit<'_> = &max;
     match plan {
         Plan::Create {
@@ -79,7 +95,21 @@ fn run(
             if view.chest(*pos).is_some_and(|c| c.is_furnace()) {
                 furnace::admit(*slot, *dir, key)?;
             }
-            ops::transfer(&mut img, *slot, *count, *dir, key, max)?;
+            match (conv, cap) {
+                (Some(conv), Some(cap)) => {
+                    let before = conv.view(&img);
+                    let mut next = before.clone();
+                    // 放入时按物品归格：大件进大件格，小件进小件格。
+                    let slot = match *dir {
+                        Dir::FromPlayer if conv.small_of(key).is_some() => 1,
+                        Dir::FromPlayer if *slot == 1 => 0,
+                        _ => *slot,
+                    };
+                    ops::transfer(&mut next, slot, *count, *dir, key, max)?;
+                    img = conv.fold(&before, &next, cap)?;
+                }
+                _ => ops::transfer(&mut img, *slot, *count, *dir, key, max)?,
+            }
             one_kind_per_slot(cap, &img)?;
             let n = i64::from(*count);
             let delta = if *dir == Dir::ToPlayer { -n } else { n };
@@ -95,7 +125,15 @@ fn run(
             if view.chest(*pos).is_some_and(|c| c.is_furnace()) {
                 furnace::admit_swap(*slot, from, to)?;
             }
-            ops::swap(&mut img, *slot, from, to, max)?;
+            match (conv, cap) {
+                (Some(conv), Some(cap)) => {
+                    let before = conv.view(&img);
+                    let mut next = before.clone();
+                    ops::swap(&mut next, *slot, from, to, max)?;
+                    img = conv.fold(&before, &next, cap)?;
+                }
+                _ => ops::swap(&mut img, *slot, from, to, max)?,
+            }
             one_kind_per_slot(cap, &img)?;
             let mut rows: Vec<(ResKey, i64)> = Vec::new();
             for (stack, sign) in [(from, -1i64), (to, 1)] {
@@ -110,7 +148,15 @@ fn run(
             if view.chest(*pos).is_some_and(|c| c.is_furnace()) {
                 return Err(Reject::Invalid("熔炉不接收整批放入"));
             }
-            ops::put(&mut img, stacks, max)?;
+            // 换算抽屉里大件先折成小件再放。
+            let folded: Vec<(ResKey, u32)> = stacks
+                .iter()
+                .map(|(k, n)| match conv.and_then(|c| c.small_of(k)) {
+                    Some(small) => (small, n.saturating_mul(RATIO)),
+                    None => (k.clone(), *n),
+                })
+                .collect();
+            ops::put(&mut img, &folded, max)?;
             one_kind_per_slot(cap, &img)?;
             let rows = stacks.iter().map(|(k, n)| (k.clone(), i64::from(*n)));
             Ok((Write::Image(img), rows.collect()))
@@ -141,95 +187,6 @@ fn plan_pos(plan: &Plan) -> Option<[i32; 3]> {
         | Plan::Swap { pos, .. }
         | Plan::Put { pos, .. } => Some(*pos),
     }
-}
-
-fn plan_of(
-    view: &dyn ContainersRead,
-    intent: &Intent,
-) -> Result<(Plan, [i32; 3], Option<u64>), Reject> {
-    Ok(match intent {
-        Intent::Create { pos, slots, kind } => {
-            if !(1..=MAX_SLOTS).contains(slots) {
-                return Err(Reject::Invalid("格数须在 1 至 1024 之间"));
-            }
-            let furnace = *kind == Kind::Furnace;
-            if furnace && *slots as usize != furnace::FURNACE_SLOTS {
-                return Err(Reject::Invalid("熔炉固定四格"));
-            }
-            let plan = Plan::Create {
-                pos: *pos,
-                slots: *slots,
-                furnace,
-            };
-            (plan, *pos, None)
-        }
-        Intent::Clear { pos, expect } => {
-            let contents = view
-                .chest(*pos)
-                .map(|c| c.keyed())
-                .unwrap_or_default()
-                .into_iter()
-                .enumerate()
-                .filter_map(|(i, s)| s.map(|(k, n)| (i as u32, k, n)))
-                .collect();
-            (
-                Plan::Clear {
-                    pos: *pos,
-                    contents,
-                },
-                *pos,
-                *expect,
-            )
-        }
-        Intent::Transfer {
-            pos,
-            slot,
-            count,
-            dir,
-            key,
-            expect,
-        } => {
-            let plan = Plan::Transfer {
-                pos: *pos,
-                slot: *slot,
-                count: *count,
-                dir: *dir,
-                key: ResKey::new(key.item.clone(), key.data.clone()),
-            };
-            (plan, *pos, *expect)
-        }
-        Intent::Swap {
-            pos,
-            slot,
-            from,
-            to,
-            expect,
-        } => {
-            let norm = |s: &Option<(ResKey, u32)>| {
-                s.as_ref()
-                    .map(|(k, n)| (ResKey::new(k.item.clone(), k.data.clone()), *n))
-            };
-            let plan = Plan::Swap {
-                pos: *pos,
-                slot: *slot,
-                from: norm(from),
-                to: norm(to),
-            };
-            (plan, *pos, *expect)
-        }
-        Intent::Put {
-            pos,
-            stacks,
-            expect,
-        } => {
-            let norm = |(k, n): &(ResKey, u32)| (ResKey::new(k.item.clone(), k.data.clone()), *n);
-            let plan = Plan::Put {
-                pos: *pos,
-                stacks: stacks.iter().map(norm).collect(),
-            };
-            (plan, *pos, *expect)
-        }
-    })
 }
 
 impl Domain for ContainersDomain {

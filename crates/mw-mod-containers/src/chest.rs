@@ -22,6 +22,8 @@ pub struct Chest {
     pub(crate) burn: Option<Burn>,
     /// 每格容量，覆盖物品的堆叠上限（抽屉柜）；`None` 按物品堆叠上限。
     slot_cap: Option<u32>,
+    /// 换算抽屉。
+    converting: bool,
     items: Arc<ItemRegistry>,
 }
 
@@ -32,6 +34,7 @@ impl Chest {
             slots: vec![None; slots],
             burn: None,
             slot_cap: None,
+            converting: false,
             items,
         }
     }
@@ -43,6 +46,7 @@ impl Chest {
             slots,
             burn: None,
             slot_cap: None,
+            converting: false,
             items,
         }
     }
@@ -53,6 +57,7 @@ impl Chest {
             slots,
             burn: Some(burn),
             slot_cap: None,
+            converting: false,
             items,
         }
     }
@@ -61,6 +66,27 @@ impl Chest {
     pub fn with_slot_cap(mut self, cap: Option<u32>) -> Self {
         self.slot_cap = cap.filter(|c| *c > 0);
         self
+    }
+
+    /// 存档与差量里的容量字：低位是每格容量（0 为没有），最高位标记换算抽屉。
+    pub fn with_cap_word(mut self, word: u32) -> Self {
+        self.converting = word & crate::CONVERT_FLAG != 0;
+        self.with_slot_cap(Some(word & !crate::CONVERT_FLAG))
+    }
+
+    /// 与 [`Chest::with_cap_word`] 相反。
+    pub fn cap_word(&self) -> u32 {
+        let flag = if self.converting {
+            crate::CONVERT_FLAG
+        } else {
+            0
+        };
+        self.slot_cap.unwrap_or(0) | flag
+    }
+
+    /// 是否换算抽屉。
+    pub fn converting(&self) -> bool {
+        self.converting
     }
 
     /// 每格容量覆盖值，普通箱子为 `None`。

@@ -45,6 +45,9 @@ fn plan(
             Some(_) => 0,
         })
         .sum();
+    // 换算抽屉里整格放大件按整件算。
+    let room = mw_mod_containers::large_room(chest, views.containers.pairs(), &key)
+        .map_or(room, u64::from);
     let want = stack.count.min(op.count.max(1));
     let n = u32::try_from(u64::from(want).min(room)).unwrap_or(want);
     if n == 0 {

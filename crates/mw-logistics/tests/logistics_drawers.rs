@@ -189,3 +189,26 @@ fn convert_capacity_caps_the_total_in_whole_items() {
     assert_eq!(c.insert(1, 9), 5);
     assert_eq!(c.total(), 100);
 }
+
+/// 物品管一侧的换算抽屉：编号 1 是锭、9 是块，容量 2304 锭。期望值手算。
+#[test]
+fn pipes_trade_whole_blocks_from_a_conversion_drawer() {
+    use mw_logistics::store::{Chest, ItemStore};
+    use mw_logistics::Stack;
+    let pairs = std::sync::Arc::new(std::collections::BTreeMap::from([(9, 1)]));
+    let mut c = Chest::new(1, 2304)
+        .with_unique_kind(true)
+        .with_conversion(Some(pairs));
+    let stack = |item, count| Stack { item, count };
+    assert_eq!(c.give(stack(1, 5)), 5);
+    assert_eq!(c.give(stack(9, 3)), 3);
+    assert_eq!(c.count_of(1), 32);
+    // 筛块：32 / 9 = 3 整块，余 5 锭。
+    assert_eq!(c.take(64, &|i| i == 9), Some(stack(9, 3)));
+    assert_eq!(c.count_of(1), 5);
+    assert_eq!(c.take(64, &|i| i == 9), None);
+    // 余量 2299，够 255 块。
+    assert_eq!(c.give(stack(9, 300)), 255);
+    // 不带筛选时按锭出。
+    assert_eq!(c.take_any(4), Some(stack(1, 4)));
+}

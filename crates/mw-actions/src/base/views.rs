@@ -92,8 +92,8 @@ impl Lookup for BaseViews<'_> {
             Place::Inventory(p) => self.inventory_stock(p, key),
             Place::Container(pos) => {
                 let chest = self.containers.chest(pos)?;
-                let sum: u64 = chest
-                    .keyed()
+                // 换算抽屉按两格视图计：小件总量与能换出的大件。
+                let sum: u64 = mw_mod_containers::shown(chest, self.containers.pairs())
                     .into_iter()
                     .flatten()
                     .filter(|(k, _)| k == key)

@@ -89,8 +89,7 @@ fn resolve(
     match op.kind {
         0 => {
             let chest = views.containers.chest(pos).ok_or(Reject::Missing)?;
-            let slot = chest
-                .keyed()
+            let slot = mw_mod_containers::shown(chest, views.containers.pairs())
                 .into_iter()
                 .nth(op.slot as usize)
                 .ok_or(Reject::Invalid("槽位越界"))?;
@@ -109,24 +108,20 @@ fn resolve(
     }
 }
 
-/// 光标点选：箱格与光标各算一次结果，两侧分别核对。
+/// 光标点选：箱格与光标各算一次结果，两侧分别核对。返回实际操作的格号与结果。
 fn cursor_click(
     views: &BaseViews<'_>,
     player: u64,
     pos: [i32; 3],
     op: &ContainerOp,
-) -> Result<Click, Reject> {
+) -> Result<(u32, Click), Reject> {
     let button = match op.kind {
         2 => Button::Left,
         3 => Button::Right,
         _ => Button::Place(op.count),
     };
     let chest = views.containers.chest(pos).ok_or(Reject::Missing)?;
-    let slot = chest
-        .keyed()
-        .into_iter()
-        .nth(op.slot as usize)
-        .ok_or(Reject::Invalid("槽位越界"))?;
+    let pairs = views.containers.pairs();
     let reg = views.player.registry();
     let cursor = views
         .player
@@ -136,13 +131,24 @@ fn cursor_click(
         .cursor
         .0
         .map(|s| (crate::base::keys::res_key(reg, s), s.count));
+    // 换算抽屉：拿着大件点哪一格都归大件格，小件同理。
+    let at = match &cursor {
+        Some((k, _)) => mw_mod_containers::route_slot(chest, pairs, op.slot.into(), k),
+        None => op.slot.into(),
+    };
+    let slot = mw_mod_containers::shown(chest, pairs)
+        .into_iter()
+        .nth(at)
+        .ok_or(Reject::Invalid("槽位越界"))?;
     let cap = |k: &ResKey| {
         views
             .containers
             .max_stack(&k.item)
             .ok_or(Reject::Invalid("物品未登记"))
     };
-    click(&slot, &cursor, button, &cap, chest.slot_cap())
+    let slot_cap = mw_mod_containers::shown_cap(chest, at);
+    let done = click(&slot, &cursor, button, &cap, slot_cap)?;
+    Ok((at as u32, done))
 }
 
 pub(crate) fn check_boxes(
@@ -156,10 +162,10 @@ pub(crate) fn check_boxes(
         return quick::check_boxes(views, player, pos, op, plans);
     }
     if op.kind >= 2 {
-        let c = cursor_click(views, player, pos, op)?;
+        let (slot, c) = cursor_click(views, player, pos, op)?;
         let intent = BoxIntent::Swap {
             pos,
-            slot: u32::from(op.slot),
+            slot,
             from: c.slot_from,
             to: c.slot_to,
             expect: None,
@@ -193,7 +199,7 @@ pub(crate) fn check_transfer(
         return quick::check_transfer(views, player, pos, op, plans);
     }
     if op.kind >= 2 {
-        let c = cursor_click(views, player, pos, op)?;
+        let (_, c) = cursor_click(views, player, pos, op)?;
         let set = Op::SetCursor {
             from: c.cur_from,
             to: c.cur_to,

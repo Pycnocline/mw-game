@@ -1,4 +1,4 @@
-//! 箱子与遗物箱领域：槽位、转移、清空与 `chests` v3 存档编码。
+//! 箱子与遗物箱领域：槽位、转移、清空与 `chests` v4 存档编码。
 //!
 //! 依赖 `mw-runtime`、`mw-items` 和 `mw-logistics` 的弃置和锁规则，不读地形：容器是否存在由编排层经意图传入。
 //! 自 `client/play` 的箱子实现复制抽出，原实现暂时保留，切换由后续 PR 完成。
@@ -8,7 +8,7 @@
 //! - [`ContainersDomain`]：实现 [`mw_runtime::action::Domain`]，意图见 [`Intent`]。
 //! - [`hopper`]：漏斗的搬运规则，单机与服务端只经它搬运；宿主提供方块、槽位和归属。
 //! - [`ContainersStage`]：绝对写入的暂存差量，[`commit`] 对已核对的修订不可失败。
-//! - [`Containers::encode`] / [`Containers::decode`]：`chests` v3 字节编码（不含熔炉）。
+//! - [`Containers::encode`] / [`Containers::decode`]：`chests` v4 字节编码（不含熔炉）。
 //! - [`Containers::encode_furnaces`] / [`Containers::decode_furnaces`]：`furnaces` v2 字节编码。
 #![warn(missing_docs)]
 #![deny(missing_docs)]
@@ -16,6 +16,7 @@
 
 mod changes;
 mod chest;
+mod convert;
 pub mod disposal;
 mod domain;
 mod furnace;
@@ -26,6 +27,7 @@ mod intent;
 mod lock_codec;
 mod locks;
 mod ops;
+mod plan_of;
 pub use locks::{lock_slots, Access, Locks, LOCKS_STATE, MAX_PLAYERS};
 mod save;
 mod stage;
@@ -35,6 +37,10 @@ mod wire;
 
 pub use changes::Seen;
 pub use chest::{Chest, ChestStack, CHEST_SLOTS};
+pub use convert::{
+    drawer_spec, fit_large, large_room, pairs, route_slot, shown, shown_cap, DrawerSpec, Pairs,
+    CONVERT_FLAG, RATIO,
+};
 pub use domain::ContainersDomain;
 pub use furnace::{
     fuel_burn_ms, Burn, FURNACE_FUEL_SLOT, FURNACE_INPUTS, FURNACE_OUTPUT_SLOT, FURNACE_SLOTS,

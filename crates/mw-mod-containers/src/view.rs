@@ -14,6 +14,10 @@ pub trait ContainersRead {
     fn chest(&self, pos: [i32; 3]) -> Option<&Chest>;
     /// 该坐标的修订号。容器被清空移除后修订仍保留，同一坐标重建不会撞上旧预期。
     fn rev(&self, pos: [i32; 3]) -> u64;
+    /// 换算抽屉的物品对；宿主没装时换算抽屉按普通抽屉处理。
+    fn pairs(&self) -> Option<&crate::Pairs> {
+        None
+    }
     /// 物品的单格堆叠上限，物品名未登记返回 `None`。键里的附加数据不影响上限。
     fn max_stack(&self, item: &str) -> Option<u32>;
 }
@@ -30,6 +34,9 @@ impl ContainersRead for Containers {
     }
     fn rev(&self, pos: [i32; 3]) -> u64 {
         self.revision(pos)
+    }
+    fn pairs(&self) -> Option<&crate::Pairs> {
+        Some(Containers::pairs(self))
     }
     fn max_stack(&self, item: &str) -> Option<u32> {
         let id = self.items().id(item)?;

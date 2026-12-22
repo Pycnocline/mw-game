@@ -4,7 +4,9 @@
 
 use mw_factory_host::{ChestSource, SourceSlot};
 use mw_items::{ItemId, ItemStack};
-use mw_mod_containers::Containers;
+use mw_mod_containers::{Chest, Containers, RATIO};
+use std::collections::BTreeMap;
+use std::sync::Arc;
 
 impl super::FactoryHost {
     /// 重建前把箱罐接到当前维度的权限表。只共享索引，运行中的管线持有单格的权限。
@@ -38,6 +40,16 @@ impl ChestSource for ServerChests<'_> {
         )
     }
 
+    fn slot_cap(&self, pos: [i32; 3]) -> Option<u32> {
+        self.0.get(pos)?.slot_cap()
+    }
+
+    fn conversion(&self, pos: [i32; 3]) -> Option<Arc<BTreeMap<u32, u32>>> {
+        self.0.get(pos).filter(|c| c.converting())?;
+        let ids = self.0.pairs().iter().map(|(l, s)| (l.0, s.0));
+        Some(Arc::new(ids.collect()))
+    }
+
     fn write(
         &mut self,
         pos: [i32; 3],
@@ -48,6 +60,8 @@ impl ChestSource for ServerChests<'_> {
             Some(c) => c.slots().to_vec(),
             None => vec![None; len],
         };
+        let cap_of = self.0.get(pos).and_then(Chest::slot_cap);
+        let converting = self.0.get(pos).is_some_and(Chest::converting);
         let mut overflow = Vec::new();
         for &(i, new) in changes {
             let Some(slot) = slots.get_mut(i) else {
@@ -58,8 +72,15 @@ impl ChestSource for ServerChests<'_> {
             };
             match new {
                 None => *slot = None,
-                Some((item, count)) => {
-                    let cap = self.0.items().max_stack(ItemId(item)).max(1);
+                Some((mut item, mut count)) => {
+                    // 换算抽屉里只存小件。
+                    let small = self.0.pairs().get(&ItemId(item)).filter(|_| converting);
+                    if let Some(small) = small {
+                        (item, count) = (small.0, count.saturating_mul(RATIO));
+                    }
+                    let cap = cap_of
+                        .unwrap_or_else(|| self.0.items().max_stack(ItemId(item)))
+                        .max(1);
                     let kept = count.min(cap);
                     *slot = Some(ItemStack::new(ItemId(item), kept));
                     if count > kept {

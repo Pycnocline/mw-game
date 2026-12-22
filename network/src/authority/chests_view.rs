@@ -11,6 +11,7 @@ use std::sync::Arc;
 pub(super) struct ChestSnap {
     disposals: mw_mod_containers::disposal::Disposals,
     items: Arc<ItemRegistry>,
+    pairs: mw_mod_containers::Pairs,
     chests: BTreeMap<[i32; 3], Chest>,
     access: BTreeMap<[i32; 3], Arc<mw_mod_containers::Access>>,
     revs: BTreeMap<[i32; 3], u64>,
@@ -21,6 +22,7 @@ impl ChestSnap {
         let mut out = Self {
             disposals: Default::default(),
             items: src.items().clone(),
+            pairs: src.pairs().clone(),
             chests: BTreeMap::new(),
             access: BTreeMap::new(),
             revs: BTreeMap::new(),
@@ -60,6 +62,9 @@ impl ContainersRead for ChestSnap {
 
     fn access(&self, pos: [i32; 3]) -> Option<&mw_mod_containers::Access> {
         self.access.get(&pos).map(AsRef::as_ref)
+    }
+    fn pairs(&self) -> Option<&mw_mod_containers::Pairs> {
+        Some(&self.pairs)
     }
     fn chest(&self, pos: [i32; 3]) -> Option<&Chest> {
         self.chests.get(&pos)

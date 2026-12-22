@@ -161,11 +161,17 @@ impl ChestHost {
                 continue;
             };
             let slots = mw_mod_containers::lock_slots(&spec.name);
+            let drawer = mw_mod_containers::drawer_spec(&spec.name);
             if spec.container.is_none() && slots.unwrap_or(0) == 0 {
                 continue;
             }
             let snap = self.snap(&[pos]);
             if snap.chest(pos).is_some() {
+                continue;
+            }
+            // 抽屉柜带上每格容量（换算抽屉再带换算标记）。
+            if let Some(drawer) = drawer {
+                stage.create_drawer(pos, drawer);
                 continue;
             }
             let furnace = table.spec(block).and_then(|s| s.container)

@@ -32,7 +32,12 @@ pub(crate) fn records(chests: &Chests) -> Result<Vec<(BlockPos, Vec<u8>)>, Strin
             return Err(format!("chests {pos:?} 格数不合理"));
         }
         out.extend(len(c.slots.len())?);
-        out.extend(c.cap.unwrap_or(0).to_le_bytes());
+        let flag = if c.converting() {
+            mw_mod_containers::CONVERT_FLAG
+        } else {
+            0
+        };
+        out.extend((c.cap.unwrap_or(0) | flag).to_le_bytes());
         for (i, s) in c.slots.iter().enumerate() {
             slot(&mut out, *s, &chests.items).map_err(|e| format!("chests {pos:?} 槽 {i}：{e}"))?;
         }
@@ -73,8 +78,9 @@ pub(crate) fn decode(
         let pos = r.pos()?;
         let slots = r.word()? as usize;
         // 版本 4 起带每格容量覆盖值（抽屉柜），0 为没有。
+        // 最高位标记换算抽屉；单机读档后按方块重新装上换算规则。
         let cap = if v >= 4 {
-            Some(r.word()?).filter(|c| *c > 0)
+            Some(r.word()? & !mw_mod_containers::CONVERT_FLAG).filter(|c| *c > 0)
         } else {
             None
         };

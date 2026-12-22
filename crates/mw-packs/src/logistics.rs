@@ -32,6 +32,12 @@ impl PackContent for Logistics {
     }
 }
 
+/// 抽屉柜方块（服务端据此有挖掘与放置规则）。
+pub fn register_drawer_blocks(registry: &mut Registry) -> Result<usize, String> {
+    mw_content::logistics_blocks::register_where(registry, |key| key.starts_with("drawer_"))
+        .map(|ids| ids.len())
+}
+
 /// 补在已有全部方块之后，不挪动魔法、终局及状态方块编号。旧存档同样按名追加。
 pub fn register_frequency_chest(registry: &mut Registry) -> Result<usize, String> {
     use mw_world::{BlockRegistry, TextureLayout};

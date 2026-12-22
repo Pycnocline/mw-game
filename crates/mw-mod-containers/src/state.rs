@@ -12,6 +12,8 @@ pub struct Containers {
     /// 归属与锁，含没有物品格的罐。
     pub locks: crate::Locks,
     items: Arc<ItemRegistry>,
+    /// 换算抽屉的物品对，不落盘，由宿主按配方表装上。
+    pairs: crate::Pairs,
     pub(crate) chests: BTreeMap<[i32; 3], Chest>,
     revs: BTreeMap<[i32; 3], u64>,
     changes: crate::changes::Changes,
@@ -24,12 +26,23 @@ impl Containers {
     pub fn new(items: Arc<ItemRegistry>) -> Self {
         Self {
             items,
+            pairs: Default::default(),
             locks: Default::default(),
             chests: BTreeMap::new(),
             revs: BTreeMap::new(),
             changes: Default::default(),
             disposals: Default::default(),
         }
+    }
+
+    /// 装上换算抽屉的物品对。
+    pub fn set_pairs(&mut self, pairs: crate::Pairs) {
+        self.pairs = pairs;
+    }
+
+    /// 换算抽屉的物品对。
+    pub fn pairs(&self) -> &crate::Pairs {
+        &self.pairs
     }
 
     /// 物品登记表。
@@ -80,8 +93,8 @@ impl Containers {
     pub fn set_slots(&mut self, pos: [i32; 3], slots: Vec<Option<ItemStack>>) {
         self.changes.mark(pos);
         let burn = self.chests.get(&pos).and_then(|c| c.burn.clone());
-        let cap = self.chests.get(&pos).and_then(Chest::slot_cap);
-        let mut chest = Chest::from_slots(slots, self.items.clone()).with_slot_cap(cap);
+        let word = self.chests.get(&pos).map_or(0, Chest::cap_word);
+        let mut chest = Chest::from_slots(slots, self.items.clone()).with_cap_word(word);
         chest.burn = burn;
         self.chests.insert(pos, chest);
         let rev = self.revs.entry(pos).or_insert(0);
@@ -136,11 +149,19 @@ pub fn commit(state: &mut Containers, stage: ContainersStage, _now_ms: u64) {
                 }
                 state.chests.insert(pos, chest);
             }
+            Write::Drawer(word, slots) => {
+                let mut chest = Chest::new(slots.len(), state.items.clone()).with_cap_word(word);
+                for (i, s) in slots.iter().enumerate() {
+                    let Some((key, count)) = s else { continue };
+                    chest.slots[i] = state.stack_of(key, *count);
+                }
+                state.chests.insert(pos, chest);
+            }
             Write::Image(slots) => {
                 let old = state.chests.remove(&pos);
                 // 转移只改槽位，燃烧状态与每格容量（抽屉柜）沿用原有的。
-                let cap = old.as_ref().and_then(Chest::slot_cap);
-                let mut chest = Chest::new(slots.len(), state.items.clone()).with_slot_cap(cap);
+                let word = old.as_ref().map_or(0, Chest::cap_word);
+                let mut chest = Chest::new(slots.len(), state.items.clone()).with_cap_word(word);
                 chest.burn = old.as_ref().and_then(|o| o.burn.clone());
                 for (i, s) in slots.iter().enumerate() {
                     let Some((key, count)) = s else { continue };

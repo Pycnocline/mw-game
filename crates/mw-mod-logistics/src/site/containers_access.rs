@@ -7,7 +7,16 @@ use mw_logistics::logistics_drawers_later::relay_reach;
 use mw_logistics::store::{Chest, ItemStore};
 use mw_logistics::Stack;
 use mw_world::{BlockAccess, BlockId, BlockPos, World};
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, RwLock, RwLockWriteGuard, TryLockError};
+
+/// 拿得到就上写锁；正被占着返回 `None`。
+fn try_write(chest: &Shared<Chest>) -> Option<RwLockWriteGuard<'_, Chest>> {
+    match chest.try_write() {
+        Ok(c) => Some(c),
+        Err(TryLockError::Poisoned(e)) => Some(e.into_inner()),
+        Err(TryLockError::WouldBlock) => None,
+    }
+}
 
 /// 联柜器端点：只把货放进已经装着同种物品的抽屉柜，按坐标顺序；不出货。
 struct HubStore(Vec<Shared<Chest>>);
@@ -19,7 +28,9 @@ impl ItemStore for HubStore {
             if left == 0 {
                 break;
             }
-            let mut c = m.write().unwrap_or_else(|e| e.into_inner());
+            // 推送方持着源柜的写锁时源柜就在成员里：跳过它，不能再等这把锁（#2146）。
+            // 管线在同一个线程里推进，占着锁的只会是这次搬运自己。
+            let Some(mut c) = try_write(m) else { continue };
             if c.count_of(stack.item) > 0 {
                 left -= c.give(Stack {
                     item: stack.item,
@@ -78,7 +89,7 @@ impl Containers {
                 near(p)
                     && self.is_chest(world, **p)
                     && self.is_drawer_at(world, **p)
-                    && c.read().is_ok()
+                    && !c.is_poisoned()
             })
             .take(HUB_MAX_CABINETS)
             .map(|(_, c)| c.clone())

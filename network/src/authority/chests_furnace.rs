@@ -31,6 +31,8 @@ pub(super) struct FurnaceSim {
 impl ChestHost {
     /// 装上配方表，并把已有熔炉的起算时间定在 `now_ms`。
     pub(super) fn with_sim(mut self, recipes: Arc<RecipeRegistry>, now_ms: u64) -> Self {
+        self.containers
+            .set_pairs(mw_mod_containers::pairs(&recipes));
         self.sim.recipes = Some(recipes);
         self.sim.epoch = now_ms;
         self
@@ -87,7 +89,7 @@ impl ChestHost {
                 Write::Remove => {
                     self.sim.clock.remove(pos);
                 }
-                Write::Image(_) | Write::Disposal(_) => {}
+                Write::Image(_) | Write::Drawer(..) | Write::Disposal(_) => {}
             }
         }
     }

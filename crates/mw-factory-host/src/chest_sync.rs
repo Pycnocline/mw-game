@@ -18,6 +18,7 @@ use mw_logistics::Stack;
 use mw_mod_logistics::site::Containers;
 use mw_world::BlockPos;
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use std::sync::RwLockReadGuard;
 
 /// 占位物品编号：服务端箱子里物品管取不了的格子（带附加数据的物品）。
@@ -40,6 +41,11 @@ pub trait ChestSource {
     /// 该坐标容器的每格容量覆盖值（抽屉柜）；普通箱子为 `None`，按物品堆叠上限。
     /// 宿主在 [`ChestSource::write`] 里也应按它判断放不下的部分。
     fn slot_cap(&self, _pos: [i32; 3]) -> Option<u32> {
+        None
+    }
+
+    /// 换算抽屉的大件到小件对照；其他容器为 `None`。
+    fn conversion(&self, _pos: [i32; 3]) -> Option<Arc<BTreeMap<u32, u32>>> {
         None
     }
 
@@ -151,7 +157,9 @@ impl ChestSync {
                     cap.is_some() || c.is_unique_kind(),
                 )
             };
-            let mut chest = Chest::new(slots.len(), limit).with_unique_kind(drawer);
+            let mut chest = Chest::new(slots.len(), limit)
+                .with_unique_kind(drawer)
+                .with_conversion(source.conversion(arr(pos)));
             for (i, slot) in slots.iter().enumerate() {
                 let stack = match slot {
                     None => continue,

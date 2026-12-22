@@ -182,3 +182,39 @@ fn the_conversion_drawer_keeps_one_total_for_ingots_and_blocks() {
     let c = store.read().unwrap();
     assert_eq!((c.count_of(ingot), c.count_of(block)), (63, 0));
 }
+
+#[test]
+fn the_conversion_drawer_window_shows_and_gives_both_forms() {
+    let mut g = VoxelGame::new(7, cfg()).unwrap();
+    run(&mut g, 300);
+    let at = spot(&g, 2);
+    g.set_block(at, g.registry().lookup("base:drawer_convert").unwrap());
+    let (ingot, block) = (
+        g.items().id("iron_ingot").unwrap().0,
+        g.items().id("iron_block").unwrap().0,
+    );
+    let store = g.chest_at(at).unwrap();
+    let mut c = store.write().unwrap();
+    assert_eq!(c.give(stack(ingot, 95)), 95);
+    // 95 锭：小件格 95，大件格 10 整块。
+    let view = c.window_slots();
+    assert_eq!(view, [Some(stack(ingot, 95)), Some(stack(block, 10))]);
+    // 窗口里拿走 4 块：95 - 36 = 59 锭。
+    assert!(c
+        .set_window_slots(&[view[0], Some(stack(block, 6))])
+        .is_empty());
+    assert_eq!(c.count_of(ingot), 59);
+    // 再往大件格放到 8 块（加 2 块）：59 + 18 = 77 锭。
+    let view = c.window_slots();
+    assert!(c
+        .set_window_slots(&[view[0], Some(stack(block, 8))])
+        .is_empty());
+    assert_eq!(c.count_of(ingot), 77);
+}
+
+#[test]
+fn the_conversion_drawer_has_a_recipe() {
+    let (items, recipes) = mw_play::default_items().unwrap();
+    let out = items.id("drawer_convert").unwrap();
+    assert!(recipes.all().iter().any(|r| r.output.item == out));
+}

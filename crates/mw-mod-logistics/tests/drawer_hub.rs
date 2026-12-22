@@ -88,3 +88,35 @@ fn a_relay_touching_the_hub_adds_six_cells_of_reach() {
     assert_eq!(count(&mut c, &world, in_reach), 11);
     assert_eq!(count(&mut c, &world, out_of_reach), 1);
 }
+
+/// 紧挨联柜器的抽屉柜往联柜器推送时，管线持着源柜的写锁再让联柜器收货（#2146）。
+/// 源柜要被跳过，货进另一个装着同种物品的柜；放在子线程里跑，死锁按超时失败。
+#[test]
+fn a_hub_skips_the_cabinet_that_is_pushing_into_it() {
+    let (done, finished) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let (reg, world) = world_with(&[
+            ("base:drawer_hub", (0, 0, 0)),
+            ("base:drawer_1", (1, 0, 0)),
+            ("base:drawer_1", (2, 0, 0)),
+        ]);
+        let mut c = Containers::new(&reg, 64);
+        let (source, other) = (BlockPos::new(1, 0, 0), BlockPos::new(2, 0, 0));
+        for p in [source, other] {
+            let chest = c.chest_at(&world, p).unwrap();
+            chest.write().unwrap().give(Stack { item: 5, count: 8 });
+        }
+        let (_, hub) = c.chest_endpoint(&world, BlockPos::new(0, 0, 0)).unwrap();
+        let held = c.chest_at(&world, source).unwrap();
+        let mut held = held.write().unwrap();
+        let pushed = held.take(3, &|_| true).unwrap();
+        let taken = hub.write().unwrap().give(pushed);
+        let left = held.count_of(5);
+        drop(held);
+        done.send((taken, left, count(&mut c, &world, other)))
+            .unwrap();
+    });
+    // 手算：源柜 8 - 3 = 5；另一柜 8 + 3 = 11。
+    let got = finished.recv_timeout(std::time::Duration::from_secs(20));
+    assert_eq!(got, Ok((3, 5, 11)));
+}

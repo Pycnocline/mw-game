@@ -1,41 +1,11 @@
-//! 换算抽屉：同一种东西的小件与大件共用一个总量，按小件计。
+//! 换算抽屉在单机箱子上的操作。换算规则（物品对、比例）与服务端同一套，在 `mw-mod-containers`。
 //!
-//! 互换的物品对只取配方表里可逆的 1:9 压缩配方（9 个小件压 1 个大件，1 个大件拆回 9 个）。
-//! 柜里始终存小件；放入大件按 9 倍折算，按大件取出时只出整件。
+//! 柜里始终存小件；放入大件按比例折算，按大件取出时只出整件。窗口看到两格：小件总量与大件。
 
 use crate::chests::{Chest, ChestStack};
-use mw_items::{ItemId, RecipeRegistry};
-use std::collections::BTreeMap;
-use std::sync::Arc;
-
-/// 一个大件等于几个小件。
-pub(crate) const RATIO: u32 = 9;
-
-/// 大件到小件的对照。
-pub(crate) type Pairs = Arc<BTreeMap<ItemId, ItemId>>;
-
-/// 从配方表里找出全部可逆的 1:9 物品对。
-pub(crate) fn pairs(recipes: &RecipeRegistry) -> Pairs {
-    let single = |r: &mw_items::Recipe| match r.ingredients()[..] {
-        [one] => Some((one.item, one.count)),
-        _ => None,
-    };
-    let mut out = BTreeMap::new();
-    for pack in recipes.all() {
-        let Some((small, RATIO)) = single(pack) else {
-            continue;
-        };
-        let large = pack.output.item;
-        let reversible = pack.output.count == 1
-            && recipes.all().iter().any(|r| {
-                single(r) == Some((large, 1)) && r.output.item == small && r.output.count == RATIO
-            });
-        if reversible {
-            out.insert(large, small);
-        }
-    }
-    Arc::new(out)
-}
+use mw_items::ItemId;
+use mw_mod_containers::fit_large;
+pub(crate) use mw_mod_containers::{pairs, Pairs, RATIO};
 
 impl Chest {
     /// 换算抽屉里放大件：折成小件存进唯一一格，只收整件；返回收下的大件数。
@@ -53,7 +23,7 @@ impl Chest {
             // 柜里装着别的（也可能正是大件本身）：按普通抽屉处理。
             Some(_) => return None,
         };
-        let units = stack.count.min(cap.saturating_sub(have) / RATIO);
+        let units = fit_large(have, cap, stack.count);
         if units > 0 {
             *slot = Some(ChestStack::new(small, have + units * RATIO));
         }
@@ -101,5 +71,85 @@ impl Chest {
         if held.count.checked_mul(RATIO).is_some_and(|n| n <= cap) {
             self.slots[0] = Some(ChestStack::new(small, held.count * RATIO));
         }
+    }
+
+    /// 是否换算抽屉。
+    pub fn converting(&self) -> bool {
+        self.convert.is_some()
+    }
+
+    /// 窗口显示的格子：换算抽屉是小件总量与能整件换出的大件两格，其余箱子就是实际格子。
+    pub fn window_slots(&self) -> Vec<Option<ChestStack>> {
+        if !self.converting() {
+            return self.slots.clone();
+        }
+        let small = self.slots.first().copied().flatten();
+        let large = self
+            .large_view(&|id| self.pairs_large(ItemId(id)))
+            .map(|(item, n)| ChestStack::new(item, n));
+        vec![small, large]
+    }
+
+    fn pairs_large(&self, item: ItemId) -> bool {
+        self.convert.as_ref().is_some_and(|p| p.contains_key(&item))
+    }
+
+    /// 换算抽屉的大件格收不收这种物品。
+    pub fn accepts_large(&self, item: ItemId) -> bool {
+        let small = self.convert.as_ref().and_then(|p| p.get(&item));
+        small.is_some_and(|&small| {
+            self.slots
+                .first()
+                .copied()
+                .flatten()
+                .is_none_or(|s| s.item == small && s.data.is_none())
+        })
+    }
+
+    /// 把窗口里改过的格子写回；放不下或换算不了的部分原样返回。
+    pub fn set_window_slots(&mut self, view: &[Option<ChestStack>]) -> Vec<ChestStack> {
+        let mut refund = Vec::new();
+        if !self.converting() {
+            for (i, &stack) in view.iter().enumerate() {
+                refund.extend(self.set_slot(i, stack));
+            }
+            return refund;
+        }
+        let before = self.window_slots();
+        let count = |s: Option<ChestStack>| s.map_or(0, |s| s.count);
+        if view[0] != before[0] {
+            refund.extend(self.set_slot(0, view[0]));
+            self.settle_large();
+        }
+        let (old, new) = (before[1], view[1]);
+        if old == new {
+            return refund;
+        }
+        // 大件格先扣掉拿走的，再收新放进来的。
+        if let Some(old) = old {
+            let same = new.is_some_and(|n| n.same_kind(&old));
+            let gone = old.count - if same { count(new).min(old.count) } else { 0 };
+            if let Some(s) = self.slots.first_mut().and_then(Option::as_mut) {
+                s.count = s.count.saturating_sub(gone * RATIO);
+                if s.count == 0 {
+                    self.slots[0] = None;
+                }
+            }
+        }
+        if let Some(new) = new {
+            let had = old.filter(|o| o.same_kind(&new)).map_or(0, |o| o.count);
+            let added = new.with_count(new.count.saturating_sub(had));
+            if added.count > 0 {
+                let taken = if self.accepts_large(added.item) {
+                    self.give_large(&added).unwrap_or(0)
+                } else {
+                    0
+                };
+                if taken < added.count {
+                    refund.push(added.with_count(added.count - taken));
+                }
+            }
+        }
+        refund
     }
 }

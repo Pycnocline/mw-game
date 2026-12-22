@@ -70,7 +70,13 @@ pub fn make_save_placed(
     extra: &[([i32; 3], &str)],
 ) -> Result<Registry> {
     let mut blocks = Registry::new();
-    for name in ["base:stone", "base:sand", "base:chest", "base:furnace"] {
+    for name in [
+        "base:stone",
+        "base:sand",
+        "base:chest",
+        "base:furnace",
+        "base:drawer_convert",
+    ] {
         blocks.register(BlockDef::solid(name, 1)).unwrap();
     }
     let extra: Vec<_> = extra
