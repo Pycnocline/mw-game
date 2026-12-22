@@ -61,6 +61,8 @@ impl VoxelGame {
         if self.pick_remote_feed(&input, &out, holding) {
             out.action = None;
         }
+        let mut notes = Vec::new();
+        self.run_build(&out, survival.as_deref_mut(), &mut notes);
         let boat = self.pick_remote_boat(&input, &out, survival.as_deref());
         if boat {
             out.action = None;
@@ -69,6 +71,9 @@ impl VoxelGame {
             out.action = None;
         }
         let used = boat || self.pick_remote_use(out.action);
+        let used = used
+            || matches!(out.action, Some(UseAction::Use(c))
+                if self.pick_remote_chip(BlockPos::new(c.x, c.y, c.z), &mut notes));
         // 门铃没有状态，只在本机提示。
         let used = used
             || matches!(out.action, Some(UseAction::Use(c))

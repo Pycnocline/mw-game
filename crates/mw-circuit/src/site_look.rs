@@ -23,6 +23,10 @@ impl Site {
             }
             Piece::Lamp(_) => Piece::Lamp(look()),
             Piece::Gate(g, _, front) => Piece::Gate(g, look(), front),
+            Piece::Chip { front, .. } => Piece::Chip {
+                set: self.chips.has(cell),
+                front,
+            },
             other => other,
         })
     }

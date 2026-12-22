@@ -33,6 +33,15 @@ fn corner(c: mw_world::ChunkPos) -> Cell {
 }
 
 impl Circuits {
+    /// 这个编号是哪种电路方块。
+    pub(crate) fn piece(&self, id: mw_world::BlockId) -> Option<Piece> {
+        self.pieces.get(id)
+    }
+
+    pub(crate) fn site_mut(&mut self) -> &mut Site {
+        &mut self.site
+    }
+
     /// 读本维度的电路；没有存档就从空电路开始。读不出时记一行，由载入的方块重建接线。
     pub(crate) fn open(registry: &Registry, saving: Option<&Saving>) -> Self {
         let read = saving.map(|s| s.with_store(|st| st.read_state(mw_circuit::DOMAIN)));
@@ -170,6 +179,27 @@ impl Circuits {
     #[cfg(not(feature = "factory"))]
     fn tell_factory(&self, _: &mut Host, _: &Output) {}
 
+    /// 把一格换成 `piece` 的样子。写不成就留到下次更新外观时再试。
+    pub(crate) fn show(
+        &mut self,
+        streamer: &mut ChunkStreamer,
+        registry: &Registry,
+        at: Cell,
+        piece: Piece,
+    ) {
+        let pos = BlockPos::new(at[0], at[1], at[2]);
+        let Some(id) = self.pieces.id(piece) else {
+            return;
+        };
+        let world = streamer.world_mut();
+        if world.block(pos).is_some() && world.set_block_with(pos, id, registry).is_some() {
+            // 立即记下，不等下一帧的事件报回来。
+            self.site.edit(at, Some(piece));
+        } else {
+            self.site.recheck([at]);
+        }
+    }
+
     /// 推进到 `now_ms`，把外观写回世界，返回刚收到信号的受控方块。
     pub(crate) fn advance(
         &mut self,
@@ -183,17 +213,7 @@ impl Circuits {
         self.tell_factory(simulation, &out);
         self.tell_hoppers(simulation);
         for (at, piece) in out.writes {
-            let pos = BlockPos::new(at[0], at[1], at[2]);
-            let Some(id) = self.pieces.id(piece) else {
-                continue;
-            };
-            let world = streamer.world_mut();
-            if world.block(pos).is_some() && world.set_block_with(pos, id, registry).is_some() {
-                // 立即记下，不等下一帧的事件报回来。
-                self.site.edit(at, Some(piece));
-            } else {
-                self.site.recheck([at]);
-            }
+            self.show(streamer, registry, at, piece);
         }
         let lit = out.signals.iter().filter(|c| c.old == 0 && c.new > 0);
         lit.map(|c| c.cell).collect()
@@ -210,6 +230,7 @@ impl VoxelGame {
     ) -> bool {
         self.life_toggle_door(at)
             || self.use_circuit(at)
+            || self.use_chip(at, notes)
             || self.use_openable(at, survival, notes)
             || self.use_puzzle(at, survival, notes)
     }

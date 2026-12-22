@@ -75,7 +75,8 @@ from pack_frontier_hd import frontier_tiles_hd
 def registered_items():
     """Items of the content crates; a data dependency only, nothing from their code."""
     items = []
-    for path in sorted((Path(__file__).resolve().parent.parent / "crates").glob("*/data/*items*.json")):
+    crates = Path(__file__).resolve().parent.parent / "crates"
+    for path in sorted(crates.glob("*/data/*items*.json")) + sorted(crates.glob("*/data/themes/*.json")):
         data = json.loads(path.read_text(encoding="utf-8"))
         items += [i for i in data.get("items", []) if {"key", "category", "color"} <= set(i)]
     return items

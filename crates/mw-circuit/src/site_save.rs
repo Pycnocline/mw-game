@@ -1,6 +1,7 @@
 //! [`Site`] 的存档字节。方块外观不存，载入区块时从世界读。
 
 use crate::site::{Site, BUTTON_STEPS, STEP_MS};
+use crate::site_chip::Chips;
 use crate::site_port::Links;
 use mw_save::{Reader, Writer};
 use mw_signal::{Cell, Circuit};
@@ -8,7 +9,7 @@ use mw_world::BlockPos;
 
 /// 存档域名，每个维度一份。没有电路的维度不写。
 pub const DOMAIN: &str = "signal-circuit";
-const VERSION: u8 = 2;
+const VERSION: u8 = 3;
 
 fn put_cells<'a>(w: &mut Writer, cells: impl ExactSizeIterator<Item = &'a Cell>) {
     w.u32(cells.len() as u32);
@@ -46,6 +47,7 @@ impl Site {
         put_cells(&mut w, doors.iter());
         w.bytes(&self.circuit.save());
         self.links.save(&mut w);
+        self.chips.save(&mut w);
         Some(w.finish())
     }
 
@@ -78,6 +80,10 @@ impl Site {
         // 第 1 版没有端口。
         if version > 1 {
             site.links = Links::load(&mut r)?;
+        }
+        // 第 2 版没有芯片。
+        if version > 2 {
+            site.chips = Chips::load(&mut r)?;
         }
         if !r.is_empty() {
             return Err("信号电路存档有多余字节".into());

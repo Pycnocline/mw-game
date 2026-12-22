@@ -114,6 +114,7 @@ impl AuthorityCommand {
                 put_pos(&mut out, pos);
                 Ok(out)
             }
+            Self::Chip { pos, from } => Ok(super::circuit_chip::encode_command(pos, from)),
             Self::Factory { .. } => self.encode_factory(),
             Self::Vault { pos, op } => {
                 let mut out = vec![20];
@@ -270,6 +271,7 @@ impl AuthorityCommand {
                     order: mw_crew::Order::decode(&input[12..]).map_err(anyhow::Error::msg)?,
                 })
             }
+            23 => super::circuit_chip::decode_command(input),
             other => bail!("unknown authority command tag {other}"),
         }
     }

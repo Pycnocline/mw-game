@@ -3,6 +3,7 @@
 //! 写回与设备外观走同一条路（先写交接日志）。电路状态自己存一个域，与区块同一批次提交；
 //! 崩溃后从上个存档点的状态继续，并按重放后的方块对账。
 
+use super::circuit_chip::ChipLog;
 use super::factory::link::Link;
 use super::state::AuthorityState;
 use super::terrain::{TerrainEvent, TerrainSnapshot, TERRAIN_ID};
@@ -21,6 +22,8 @@ pub(super) struct CircuitHost {
     seen: Option<u64>,
     /// 与工厂线的交换，见 `factory/link.rs`。
     pub(super) link: Link,
+    /// 装芯片的日志修订，见 `circuit_chip`。
+    pub(super) chips: ChipLog,
 }
 
 fn corner(c: ChunkPos) -> Cell {
@@ -39,6 +42,7 @@ impl CircuitHost {
             pieces: Pieces::new(names.iter().map(String::as_str)),
             seen: None,
             link: Link::open(store)?,
+            chips: ChipLog::open(store)?,
         })
     }
 
@@ -47,6 +51,7 @@ impl CircuitHost {
             Some(bytes) => store.write_state(DOMAIN, &bytes)?,
             None => store.remove_state(DOMAIN)?,
         }
+        self.chips.save(store)?;
         self.link.save(store)
     }
 
@@ -119,6 +124,15 @@ impl CircuitHost {
 }
 
 impl AuthorityState {
+    /// 让电路看到最新的方块。没有地形时返回假。
+    pub(super) fn observe_circuit(&mut self) -> bool {
+        let Some((_, terrain)) = self.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
+            return false;
+        };
+        self.circuit.observe(terrain);
+        true
+    }
+
     /// 当前维度的电路推进到现在。
     pub(super) fn step_circuit(&mut self) -> Result<()> {
         let feet: Vec<Cell> = self
@@ -128,10 +142,9 @@ impl AuthorityState {
             .map(|(_, f)| f.map(|v| v.floor() as i32))
             .collect();
         let now = self.world.now_ms();
-        let Some((_, terrain)) = self.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
+        if !self.observe_circuit() {
             return Ok(());
-        };
-        self.circuit.observe(terrain);
+        }
         // 先看过地形再登记端口：那一格可能刚从电路方块换成机器。
         self.hear_factory()?;
         let host = &mut self.circuit;

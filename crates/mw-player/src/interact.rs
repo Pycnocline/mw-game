@@ -26,8 +26,8 @@ pub fn right_click<V: VoxelView + ?Sized>(
     if !holds_block || hit.normal == IVec3::ZERO {
         return None;
     }
-    // 对着花草放方块：直接替换它，不是放在它旁边。
-    let cell = if v.selectable(hit.cell) {
+    // 对着花草放方块：直接替换它，不是放在它旁边。信号线、火把这类不能顶掉的，照样贴着放。
+    let cell = if v.selectable(hit.cell) && v.replaceable(hit.cell) {
         hit.cell
     } else {
         hit.adjacent()

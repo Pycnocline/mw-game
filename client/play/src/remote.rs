@@ -124,6 +124,7 @@ impl VoxelGame {
             copied_recipe: None,
             swept: None,
             build: Default::default(),
+            chip_clip: Default::default(),
             pack_plan,
             saved_packs,
             pack_requirements,

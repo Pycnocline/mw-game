@@ -29,6 +29,7 @@ mod chests_drawer;
 mod chests_kinds;
 mod chests_save;
 mod chests_stack;
+mod chip;
 mod circuit;
 #[cfg(feature = "factory")]
 mod conduits;

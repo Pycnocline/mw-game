@@ -79,11 +79,13 @@ pub enum Gate {
     Subtract,
     /// 锁存。
     Latch,
+    /// 引脚：平时延时一步，框选封装时是芯片的一只脚。
+    Pin,
 }
 
 impl Gate {
     /// 全部元件与设置，以及对应的方块短名。
-    pub(crate) const ALL: [(Self, &'static str); 10] = [
+    pub(crate) const ALL: [(Self, &'static str); 11] = [
         (Self::Inverter, "signal_inverter"),
         (Self::Delay(1), "signal_delay"),
         (Self::Delay(2), "signal_delay_2"),
@@ -94,6 +96,7 @@ impl Gate {
         (Self::Compare, "signal_compare"),
         (Self::Subtract, "signal_compare_subtract"),
         (Self::Latch, "signal_latch"),
+        (Self::Pin, "signal_pin"),
     ];
 
     /// 右键换到的下一种设置，没有设置的元件返回 `None`。
@@ -107,7 +110,7 @@ impl Gate {
             Self::Xor => Self::And,
             Self::Compare => Self::Subtract,
             Self::Subtract => Self::Compare,
-            Self::Inverter | Self::Latch => return None,
+            Self::Inverter | Self::Latch | Self::Pin => return None,
         })
     }
 
@@ -120,6 +123,7 @@ impl Gate {
             Self::Compare => (Op::Compare, 1),
             Self::Subtract => (Op::Subtract, 1),
             Self::Latch => (Op::Latch, 1),
+            Self::Pin => (Op::Pass, 1),
         }
     }
 }
@@ -144,6 +148,13 @@ pub enum Piece {
     },
     /// [`RECEIVERS`] 里的方块，内容是下标。
     Receiver(u8),
+    /// 芯片。
+    Chip {
+        /// 装着图纸。
+        set: bool,
+        /// 正面朝向，同元件。
+        front: u8,
+    },
 }
 
 impl Piece {
@@ -163,12 +174,16 @@ impl Piece {
             .iter()
             .map(|&(_, upper, open)| Self::Door { upper, open });
         let receivers = (0..RECEIVERS.len() as u8).map(Self::Receiver);
+        let chips = [false, true]
+            .into_iter()
+            .flat_map(|set| (0..4).map(move |front| Self::Chip { set, front }));
         wires
             .chain(switches)
             .chain(lamps)
             .chain(gates)
             .chain(doors)
             .chain(receivers)
+            .chain(chips)
     }
 
     /// 方块全名。
@@ -191,6 +206,11 @@ impl Piece {
                 .map_or("", |d| d.0)
                 .to_owned(),
             Self::Receiver(i) => RECEIVERS[usize::from(i)].to_owned(),
+            Self::Chip { set, front } => format!(
+                "base:signal_chip{}{}",
+                if set { "_on" } else { "" },
+                FACINGS[usize::from(front & 3)]
+            ),
         }
     }
 
@@ -199,9 +219,10 @@ impl Piece {
         Self::all().find(|p| p.name() == name)
     }
 
-    /// 在电路核心里是哪种件。
-    pub(crate) fn part(self) -> Part {
-        match self {
+    /// 在电路核心里是哪种件。芯片要看装了什么，由 [`crate::Site`] 决定，这里是 `None`。
+    pub(crate) fn part(self) -> Option<Part> {
+        Some(match self {
+            Self::Chip { .. } => return None,
             Self::Wire(color) => Part::Wire { color },
             Self::Switch(..) => Part::Source,
             Self::Lamp(_) | Self::Door { .. } | Self::Receiver(_) => Part::Sink,
@@ -210,7 +231,7 @@ impl Piece {
                 let dir = Dir::ALL[usize::from((front + 2) & 3)];
                 Part::Gate { op, dir, delay }
             }
-        }
+        })
     }
 
     /// 手动信号源该送出的强度。

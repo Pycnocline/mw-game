@@ -1,6 +1,7 @@
 //! 用一个会把写入原样报回来的小世界核对电路规则：和宿主的用法相同。
 
 use mw_circuit::*;
+use mw_world::{BlockRegistry, Registry};
 use std::collections::BTreeMap;
 
 #[derive(Default)]
@@ -255,4 +256,16 @@ fn blocks_changed_behind_the_saves_back_are_reconciled() {
     assert_eq!(land.site.level([2, 0, 0]), 0);
     assert_eq!(land.blocks[&[6, 0, 0]], LAMP);
     assert_eq!(land.blocks[&[2, 0, 1]], LAMP);
+}
+
+#[test]
+fn each_look_of_the_lamp_has_its_own_textures() {
+    let mut reg = Registry::new();
+    register_blocks(&mut reg).unwrap();
+    let slot = |look| {
+        let id = reg.lookup(&Piece::Lamp(look).name()).unwrap();
+        reg.def(id).unwrap().textures[0]
+    };
+    let slots = std::collections::BTreeSet::from([Look::Off, Look::On, Look::Busy].map(slot));
+    assert_eq!(slots.len(), 3, "共用一格贴图就看不出灯亮没亮");
 }

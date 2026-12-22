@@ -84,6 +84,14 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
             .is_some_and(|id| self.registry.is_usable(id))
     }
 
+    /// 空气、液体和一碰就碎的花草能被新方块顶掉；要花时间挖的小件（信号线、火把）不能。
+    fn replaceable(&self, c: IVec3) -> bool {
+        self.world.block(pos(c)).is_some_and(|id| {
+            let def = self.registry.def(id);
+            id == mw_world::AIR || def.is_none_or(|d| !d.solid && (d.liquid || d.break_ms == 0))
+        })
+    }
+
     /// 未加载区块不可放置。
     fn in_bounds(&self, c: IVec3) -> bool {
         self.world.block(pos(c)).is_some()

@@ -182,6 +182,8 @@ fn redo(
             }
         } else if super::state::split_qualified(&d.name)?.0 == super::factory::card::DOMAIN {
             super::factory::card::redo(st, &d.name, &d.stage, d.post_rev)?;
+        } else if super::state::split_qualified(&d.name)?.0 == super::circuit_chip::DOMAIN {
+            super::circuit_chip::redo(st, &d.name, &d.stage, d.post_rev)?;
         } else if super::state::split_qualified(&d.name)?.0 == super::factory::link::DOMAIN {
             super::factory::link::redo(st, &d.name, &d.stage, d.post_rev)?;
         } else if super::state::split_qualified(&d.name)?.0 == super::factory::vault::VAULT_JOURNAL

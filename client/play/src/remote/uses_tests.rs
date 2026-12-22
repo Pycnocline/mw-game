@@ -259,3 +259,42 @@ fn right_click_on_a_state_block_asks_the_server_and_changes_nothing_locally() {
     );
     assert_eq!(game.block(at), Some(gate), "不预测开合");
 }
+
+#[test]
+fn a_chip_asks_the_server_only_for_what_would_work() {
+    use mw_circuit::ChipSource;
+    let mut game = remote();
+    let mut chunk = Chunk::default();
+    let at = |x: i32| BlockPos::new(x, 3, 3);
+    for (x, name) in [
+        (1, "signal_pin:west"),
+        (2, "signal_inverter:west"),
+        (3, "signal_pin:west"),
+        (5, "signal_chip"),
+        (7, "signal_chip_on"),
+    ] {
+        let id = game.registry.lookup(&format!("base:{name}")).unwrap();
+        chunk.set(at(x).local(), id);
+    }
+    game.apply_remote_chunk(ChunkPos::new(0, 0, 0), chunk);
+    let mut notes = Vec::new();
+    let mut click = |game: &mut crate::VoxelGame, x| {
+        assert!(game.pick_remote_chip(at(x), &mut notes));
+        game.remote_use_cmds()
+    };
+    let ask = |from| RemoteCmd::Chip {
+        pos: [5, 3, 3],
+        from,
+    };
+    assert_eq!(click(&mut game, 5), [], "没选框也没拷贝，只提示");
+    // 没有朝外引脚的框不发给服务端。
+    game.build.select(at(2), at(2));
+    assert_eq!(click(&mut game, 5), []);
+    game.build.select(at(3), at(1));
+    let area = ChipSource::Area([3, 3, 3], [1, 3, 3]);
+    assert_eq!(click(&mut game, 5), [ask(area)]);
+    assert_eq!(click(&mut game, 7), [], "记住这片");
+    assert_eq!(click(&mut game, 5), [ask(ChipSource::Copy([7, 3, 3]))]);
+    assert_eq!(notes.len(), 5);
+    assert!(!game.pick_remote_chip(at(1), &mut notes));
+}

@@ -21960,6 +21960,832 @@
       },
       "model": "faces"
     },
+    "base:signal_chip": {
+      "faces": {
+        "all": "signal_chip_side"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "signal_chip_side",
+              "up": "signal_top_chip"
+            },
+            "from": [
+              2,
+              5,
+              2
+            ],
+            "to": [
+              14,
+              10,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led"
+            },
+            "from": [
+              11,
+              10,
+              11
+            ],
+            "to": [
+              13,
+              11,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              6.5,
+              6.5,
+              0
+            ],
+            "to": [
+              9.5,
+              9.5,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              6.5,
+              6.5,
+              14
+            ],
+            "to": [
+              9.5,
+              9.5,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              0,
+              6.5,
+              6.5
+            ],
+            "to": [
+              2,
+              9.5,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              14,
+              6.5,
+              6.5
+            ],
+            "to": [
+              16,
+              9.5,
+              9.5
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:signal_chip:east": {
+      "faces": {
+        "all": "signal_chip_side"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "signal_chip_side",
+              "up": "signal_top_chip"
+            },
+            "from": [
+              2,
+              5,
+              2
+            ],
+            "to": [
+              14,
+              10,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led"
+            },
+            "from": [
+              11,
+              10,
+              11
+            ],
+            "to": [
+              13,
+              11,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              6.5,
+              6.5,
+              0
+            ],
+            "to": [
+              9.5,
+              9.5,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              6.5,
+              6.5,
+              14
+            ],
+            "to": [
+              9.5,
+              9.5,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              0,
+              6.5,
+              6.5
+            ],
+            "to": [
+              2,
+              9.5,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              14,
+              6.5,
+              6.5
+            ],
+            "to": [
+              16,
+              9.5,
+              9.5
+            ]
+          }
+        ],
+        "rotate_y": 1
+      },
+      "render": "cutout"
+    },
+    "base:signal_chip:south": {
+      "faces": {
+        "all": "signal_chip_side"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "signal_chip_side",
+              "up": "signal_top_chip"
+            },
+            "from": [
+              2,
+              5,
+              2
+            ],
+            "to": [
+              14,
+              10,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led"
+            },
+            "from": [
+              11,
+              10,
+              11
+            ],
+            "to": [
+              13,
+              11,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              6.5,
+              6.5,
+              0
+            ],
+            "to": [
+              9.5,
+              9.5,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              6.5,
+              6.5,
+              14
+            ],
+            "to": [
+              9.5,
+              9.5,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              0,
+              6.5,
+              6.5
+            ],
+            "to": [
+              2,
+              9.5,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              14,
+              6.5,
+              6.5
+            ],
+            "to": [
+              16,
+              9.5,
+              9.5
+            ]
+          }
+        ],
+        "rotate_y": 2
+      },
+      "render": "cutout"
+    },
+    "base:signal_chip:west": {
+      "faces": {
+        "all": "signal_chip_side"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "signal_chip_side",
+              "up": "signal_top_chip"
+            },
+            "from": [
+              2,
+              5,
+              2
+            ],
+            "to": [
+              14,
+              10,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led"
+            },
+            "from": [
+              11,
+              10,
+              11
+            ],
+            "to": [
+              13,
+              11,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              6.5,
+              6.5,
+              0
+            ],
+            "to": [
+              9.5,
+              9.5,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              6.5,
+              6.5,
+              14
+            ],
+            "to": [
+              9.5,
+              9.5,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              0,
+              6.5,
+              6.5
+            ],
+            "to": [
+              2,
+              9.5,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              14,
+              6.5,
+              6.5
+            ],
+            "to": [
+              16,
+              9.5,
+              9.5
+            ]
+          }
+        ],
+        "rotate_y": 3
+      },
+      "render": "cutout"
+    },
+    "base:signal_chip_on": {
+      "emission": 0.35,
+      "faces": {
+        "all": "signal_chip_side"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "signal_chip_side",
+              "up": "signal_top_chip"
+            },
+            "from": [
+              2,
+              5,
+              2
+            ],
+            "to": [
+              14,
+              10,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led_on"
+            },
+            "from": [
+              11,
+              10,
+              11
+            ],
+            "to": [
+              13,
+              11,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              6.5,
+              6.5,
+              0
+            ],
+            "to": [
+              9.5,
+              9.5,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              6.5,
+              6.5,
+              14
+            ],
+            "to": [
+              9.5,
+              9.5,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              0,
+              6.5,
+              6.5
+            ],
+            "to": [
+              2,
+              9.5,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              14,
+              6.5,
+              6.5
+            ],
+            "to": [
+              16,
+              9.5,
+              9.5
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:signal_chip_on:east": {
+      "emission": 0.35,
+      "faces": {
+        "all": "signal_chip_side"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "signal_chip_side",
+              "up": "signal_top_chip"
+            },
+            "from": [
+              2,
+              5,
+              2
+            ],
+            "to": [
+              14,
+              10,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led_on"
+            },
+            "from": [
+              11,
+              10,
+              11
+            ],
+            "to": [
+              13,
+              11,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              6.5,
+              6.5,
+              0
+            ],
+            "to": [
+              9.5,
+              9.5,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              6.5,
+              6.5,
+              14
+            ],
+            "to": [
+              9.5,
+              9.5,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              0,
+              6.5,
+              6.5
+            ],
+            "to": [
+              2,
+              9.5,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              14,
+              6.5,
+              6.5
+            ],
+            "to": [
+              16,
+              9.5,
+              9.5
+            ]
+          }
+        ],
+        "rotate_y": 1
+      },
+      "render": "cutout"
+    },
+    "base:signal_chip_on:south": {
+      "emission": 0.35,
+      "faces": {
+        "all": "signal_chip_side"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "signal_chip_side",
+              "up": "signal_top_chip"
+            },
+            "from": [
+              2,
+              5,
+              2
+            ],
+            "to": [
+              14,
+              10,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led_on"
+            },
+            "from": [
+              11,
+              10,
+              11
+            ],
+            "to": [
+              13,
+              11,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              6.5,
+              6.5,
+              0
+            ],
+            "to": [
+              9.5,
+              9.5,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              6.5,
+              6.5,
+              14
+            ],
+            "to": [
+              9.5,
+              9.5,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              0,
+              6.5,
+              6.5
+            ],
+            "to": [
+              2,
+              9.5,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              14,
+              6.5,
+              6.5
+            ],
+            "to": [
+              16,
+              9.5,
+              9.5
+            ]
+          }
+        ],
+        "rotate_y": 2
+      },
+      "render": "cutout"
+    },
+    "base:signal_chip_on:west": {
+      "emission": 0.35,
+      "faces": {
+        "all": "signal_chip_side"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "signal_chip_side",
+              "up": "signal_top_chip"
+            },
+            "from": [
+              2,
+              5,
+              2
+            ],
+            "to": [
+              14,
+              10,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led_on"
+            },
+            "from": [
+              11,
+              10,
+              11
+            ],
+            "to": [
+              13,
+              11,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              6.5,
+              6.5,
+              0
+            ],
+            "to": [
+              9.5,
+              9.5,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              6.5,
+              6.5,
+              14
+            ],
+            "to": [
+              9.5,
+              9.5,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              0,
+              6.5,
+              6.5
+            ],
+            "to": [
+              2,
+              9.5,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_contact"
+            },
+            "from": [
+              14,
+              6.5,
+              6.5
+            ],
+            "to": [
+              16,
+              9.5,
+              9.5
+            ]
+          }
+        ],
+        "rotate_y": 3
+      },
+      "render": "cutout"
+    },
     "base:signal_compare": {
       "faces": {
         "all": "signal_case"
@@ -34301,6 +35127,1247 @@
             "faces": {
               "all": "signal_case",
               "up": "signal_top_latch"
+            },
+            "from": [
+              2,
+              5,
+              2
+            ],
+            "to": [
+              14,
+              11,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led_on"
+            },
+            "from": [
+              6.5,
+              6.5,
+              14
+            ],
+            "to": [
+              9.5,
+              9.5,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led_on"
+            },
+            "from": [
+              7,
+              11,
+              11
+            ],
+            "to": [
+              9,
+              12,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              6.5,
+              6.5,
+              0
+            ],
+            "to": [
+              9.5,
+              9.5,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              0,
+              6.5,
+              6.5
+            ],
+            "to": [
+              2,
+              9.5,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              14,
+              6.5,
+              6.5
+            ],
+            "to": [
+              16,
+              9.5,
+              9.5
+            ]
+          }
+        ],
+        "rotate_y": 3
+      },
+      "render": "cutout"
+    },
+    "base:signal_pin": {
+      "faces": {
+        "all": "signal_case"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "signal_case",
+              "up": "signal_top_pin"
+            },
+            "from": [
+              2,
+              5,
+              2
+            ],
+            "to": [
+              14,
+              11,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led"
+            },
+            "from": [
+              6.5,
+              6.5,
+              14
+            ],
+            "to": [
+              9.5,
+              9.5,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led"
+            },
+            "from": [
+              7,
+              11,
+              11
+            ],
+            "to": [
+              9,
+              12,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              6.5,
+              6.5,
+              0
+            ],
+            "to": [
+              9.5,
+              9.5,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              0,
+              6.5,
+              6.5
+            ],
+            "to": [
+              2,
+              9.5,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              14,
+              6.5,
+              6.5
+            ],
+            "to": [
+              16,
+              9.5,
+              9.5
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:signal_pin:east": {
+      "faces": {
+        "all": "signal_case"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "signal_case",
+              "up": "signal_top_pin"
+            },
+            "from": [
+              2,
+              5,
+              2
+            ],
+            "to": [
+              14,
+              11,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led"
+            },
+            "from": [
+              6.5,
+              6.5,
+              14
+            ],
+            "to": [
+              9.5,
+              9.5,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led"
+            },
+            "from": [
+              7,
+              11,
+              11
+            ],
+            "to": [
+              9,
+              12,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              6.5,
+              6.5,
+              0
+            ],
+            "to": [
+              9.5,
+              9.5,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              0,
+              6.5,
+              6.5
+            ],
+            "to": [
+              2,
+              9.5,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              14,
+              6.5,
+              6.5
+            ],
+            "to": [
+              16,
+              9.5,
+              9.5
+            ]
+          }
+        ],
+        "rotate_y": 1
+      },
+      "render": "cutout"
+    },
+    "base:signal_pin:south": {
+      "faces": {
+        "all": "signal_case"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "signal_case",
+              "up": "signal_top_pin"
+            },
+            "from": [
+              2,
+              5,
+              2
+            ],
+            "to": [
+              14,
+              11,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led"
+            },
+            "from": [
+              6.5,
+              6.5,
+              14
+            ],
+            "to": [
+              9.5,
+              9.5,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led"
+            },
+            "from": [
+              7,
+              11,
+              11
+            ],
+            "to": [
+              9,
+              12,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              6.5,
+              6.5,
+              0
+            ],
+            "to": [
+              9.5,
+              9.5,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              0,
+              6.5,
+              6.5
+            ],
+            "to": [
+              2,
+              9.5,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              14,
+              6.5,
+              6.5
+            ],
+            "to": [
+              16,
+              9.5,
+              9.5
+            ]
+          }
+        ],
+        "rotate_y": 2
+      },
+      "render": "cutout"
+    },
+    "base:signal_pin:west": {
+      "faces": {
+        "all": "signal_case"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "signal_case",
+              "up": "signal_top_pin"
+            },
+            "from": [
+              2,
+              5,
+              2
+            ],
+            "to": [
+              14,
+              11,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led"
+            },
+            "from": [
+              6.5,
+              6.5,
+              14
+            ],
+            "to": [
+              9.5,
+              9.5,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led"
+            },
+            "from": [
+              7,
+              11,
+              11
+            ],
+            "to": [
+              9,
+              12,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              6.5,
+              6.5,
+              0
+            ],
+            "to": [
+              9.5,
+              9.5,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              0,
+              6.5,
+              6.5
+            ],
+            "to": [
+              2,
+              9.5,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              14,
+              6.5,
+              6.5
+            ],
+            "to": [
+              16,
+              9.5,
+              9.5
+            ]
+          }
+        ],
+        "rotate_y": 3
+      },
+      "render": "cutout"
+    },
+    "base:signal_pin_busy": {
+      "emission": 0.35,
+      "faces": {
+        "all": "signal_case"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "signal_case",
+              "up": "signal_top_pin"
+            },
+            "from": [
+              2,
+              5,
+              2
+            ],
+            "to": [
+              14,
+              11,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led_busy"
+            },
+            "from": [
+              6.5,
+              6.5,
+              14
+            ],
+            "to": [
+              9.5,
+              9.5,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led_busy"
+            },
+            "from": [
+              7,
+              11,
+              11
+            ],
+            "to": [
+              9,
+              12,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              6.5,
+              6.5,
+              0
+            ],
+            "to": [
+              9.5,
+              9.5,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              0,
+              6.5,
+              6.5
+            ],
+            "to": [
+              2,
+              9.5,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              14,
+              6.5,
+              6.5
+            ],
+            "to": [
+              16,
+              9.5,
+              9.5
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:signal_pin_busy:east": {
+      "emission": 0.35,
+      "faces": {
+        "all": "signal_case"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "signal_case",
+              "up": "signal_top_pin"
+            },
+            "from": [
+              2,
+              5,
+              2
+            ],
+            "to": [
+              14,
+              11,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led_busy"
+            },
+            "from": [
+              6.5,
+              6.5,
+              14
+            ],
+            "to": [
+              9.5,
+              9.5,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led_busy"
+            },
+            "from": [
+              7,
+              11,
+              11
+            ],
+            "to": [
+              9,
+              12,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              6.5,
+              6.5,
+              0
+            ],
+            "to": [
+              9.5,
+              9.5,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              0,
+              6.5,
+              6.5
+            ],
+            "to": [
+              2,
+              9.5,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              14,
+              6.5,
+              6.5
+            ],
+            "to": [
+              16,
+              9.5,
+              9.5
+            ]
+          }
+        ],
+        "rotate_y": 1
+      },
+      "render": "cutout"
+    },
+    "base:signal_pin_busy:south": {
+      "emission": 0.35,
+      "faces": {
+        "all": "signal_case"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "signal_case",
+              "up": "signal_top_pin"
+            },
+            "from": [
+              2,
+              5,
+              2
+            ],
+            "to": [
+              14,
+              11,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led_busy"
+            },
+            "from": [
+              6.5,
+              6.5,
+              14
+            ],
+            "to": [
+              9.5,
+              9.5,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led_busy"
+            },
+            "from": [
+              7,
+              11,
+              11
+            ],
+            "to": [
+              9,
+              12,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              6.5,
+              6.5,
+              0
+            ],
+            "to": [
+              9.5,
+              9.5,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              0,
+              6.5,
+              6.5
+            ],
+            "to": [
+              2,
+              9.5,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              14,
+              6.5,
+              6.5
+            ],
+            "to": [
+              16,
+              9.5,
+              9.5
+            ]
+          }
+        ],
+        "rotate_y": 2
+      },
+      "render": "cutout"
+    },
+    "base:signal_pin_busy:west": {
+      "emission": 0.35,
+      "faces": {
+        "all": "signal_case"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "signal_case",
+              "up": "signal_top_pin"
+            },
+            "from": [
+              2,
+              5,
+              2
+            ],
+            "to": [
+              14,
+              11,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led_busy"
+            },
+            "from": [
+              6.5,
+              6.5,
+              14
+            ],
+            "to": [
+              9.5,
+              9.5,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led_busy"
+            },
+            "from": [
+              7,
+              11,
+              11
+            ],
+            "to": [
+              9,
+              12,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              6.5,
+              6.5,
+              0
+            ],
+            "to": [
+              9.5,
+              9.5,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              0,
+              6.5,
+              6.5
+            ],
+            "to": [
+              2,
+              9.5,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              14,
+              6.5,
+              6.5
+            ],
+            "to": [
+              16,
+              9.5,
+              9.5
+            ]
+          }
+        ],
+        "rotate_y": 3
+      },
+      "render": "cutout"
+    },
+    "base:signal_pin_on": {
+      "emission": 0.35,
+      "faces": {
+        "all": "signal_case"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "signal_case",
+              "up": "signal_top_pin"
+            },
+            "from": [
+              2,
+              5,
+              2
+            ],
+            "to": [
+              14,
+              11,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led_on"
+            },
+            "from": [
+              6.5,
+              6.5,
+              14
+            ],
+            "to": [
+              9.5,
+              9.5,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led_on"
+            },
+            "from": [
+              7,
+              11,
+              11
+            ],
+            "to": [
+              9,
+              12,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              6.5,
+              6.5,
+              0
+            ],
+            "to": [
+              9.5,
+              9.5,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              0,
+              6.5,
+              6.5
+            ],
+            "to": [
+              2,
+              9.5,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              14,
+              6.5,
+              6.5
+            ],
+            "to": [
+              16,
+              9.5,
+              9.5
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:signal_pin_on:east": {
+      "emission": 0.35,
+      "faces": {
+        "all": "signal_case"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "signal_case",
+              "up": "signal_top_pin"
+            },
+            "from": [
+              2,
+              5,
+              2
+            ],
+            "to": [
+              14,
+              11,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led_on"
+            },
+            "from": [
+              6.5,
+              6.5,
+              14
+            ],
+            "to": [
+              9.5,
+              9.5,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led_on"
+            },
+            "from": [
+              7,
+              11,
+              11
+            ],
+            "to": [
+              9,
+              12,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              6.5,
+              6.5,
+              0
+            ],
+            "to": [
+              9.5,
+              9.5,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              0,
+              6.5,
+              6.5
+            ],
+            "to": [
+              2,
+              9.5,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              14,
+              6.5,
+              6.5
+            ],
+            "to": [
+              16,
+              9.5,
+              9.5
+            ]
+          }
+        ],
+        "rotate_y": 1
+      },
+      "render": "cutout"
+    },
+    "base:signal_pin_on:south": {
+      "emission": 0.35,
+      "faces": {
+        "all": "signal_case"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "signal_case",
+              "up": "signal_top_pin"
+            },
+            "from": [
+              2,
+              5,
+              2
+            ],
+            "to": [
+              14,
+              11,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led_on"
+            },
+            "from": [
+              6.5,
+              6.5,
+              14
+            ],
+            "to": [
+              9.5,
+              9.5,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_led_on"
+            },
+            "from": [
+              7,
+              11,
+              11
+            ],
+            "to": [
+              9,
+              12,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              6.5,
+              6.5,
+              0
+            ],
+            "to": [
+              9.5,
+              9.5,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              0,
+              6.5,
+              6.5
+            ],
+            "to": [
+              2,
+              9.5,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "signal_case"
+            },
+            "from": [
+              14,
+              6.5,
+              6.5
+            ],
+            "to": [
+              16,
+              9.5,
+              9.5
+            ]
+          }
+        ],
+        "rotate_y": 2
+      },
+      "render": "cutout"
+    },
+    "base:signal_pin_on:west": {
+      "emission": 0.35,
+      "faces": {
+        "all": "signal_case"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "signal_case",
+              "up": "signal_top_pin"
             },
             "from": [
               2,

@@ -131,6 +131,13 @@ pub enum AuthorityCommand {
         /// 被点击方块的世界坐标。
         pos: [i32; 3],
     },
+    /// 给一片芯片装上框里的电路，或与另一片芯片一样的内容。规则见 `mw_circuit::Site::fill`。
+    Chip {
+        /// 芯片的世界坐标。
+        pos: [i32; 3],
+        /// 内容从哪来，坐标都在玩家所在的维度。
+        from: mw_circuit::ChipSource,
+    },
     /// 睡在床上：绑定个人重生点；服务器上只有发令玩家在线时才跳到下一次日出（白天或天气不允许时只绑定）。
     Sleep {
         /// 床的世界坐标。
@@ -229,6 +236,7 @@ impl AuthorityCommand {
             | Self::Use { pos, .. }
             | Self::Factory { pos, .. }
             | Self::Vault { pos, .. }
+            | Self::Chip { pos, .. }
             | Self::Container { pos, .. }
             | Self::Crew { post: pos, .. } => chunk_of_block(pos),
         }
@@ -274,6 +282,7 @@ impl AuthorityCommand {
             | Self::Use { .. }
             | Self::Factory { .. }
             | Self::Vault { .. }
+            | Self::Chip { .. }
             | Self::Container { .. }
             | Self::Crew { .. } => Some(self.chunk_pos()),
         }

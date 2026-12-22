@@ -17,6 +17,7 @@ mod chests_legacy;
 mod chests_migrate;
 mod chests_view;
 mod circuit;
+mod circuit_chip;
 #[cfg(test)]
 mod circuit_tests;
 mod client;
@@ -108,6 +109,7 @@ mod players;
 mod players_io;
 mod treasure;
 mod vault_query;
+pub use mw_circuit::ChipSource;
 pub use players_io::{enable_player_db, load_saved_player, stage_saved_player};
 mod backup;
 mod policy;

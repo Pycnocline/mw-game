@@ -129,7 +129,9 @@ fn dimension_change_drops_streamed_chunks_predictions_and_follows_the_new_dimens
     assert_eq!(game.active_dimension_slug(), crate::main_dimension_slug());
 
     let deep = mw_worldgen::dimension::DimensionId::parse("expedition:deep").unwrap();
+    game.build.select(at, at);
     game.enter_remote_dimension(&deep);
+    assert!(game.take_selection().is_none(), "旧维度里框的角不带过来");
     assert_eq!(game.active_dimension(), &deep);
     assert_eq!(game.active_dimension_slug(), "expedition-deep");
     // 区块在下一帧的流式更新里连同网格撤销，旧维度的预测不再留在待发队列里。

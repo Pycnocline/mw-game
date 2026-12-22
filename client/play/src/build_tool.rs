@@ -41,6 +41,13 @@ pub(crate) struct BuildTool {
     pub(crate) pending: Vec<(BlockPos, String, u8)>,
 }
 
+#[cfg(test)]
+impl BuildTool {
+    pub(crate) fn select(&mut self, a: BlockPos, b: BlockPos) {
+        self.corners = vec![a, b];
+    }
+}
+
 fn note(notes: &mut Vec<String>, key: &str) {
     notes.push(crate::i18n::tr(key));
 }
@@ -119,6 +126,18 @@ impl VoxelGame {
             BuildCommand::Paste => self.paste_here(survival, notes),
             BuildCommand::ApplyRecipe => self.apply_to_selection(notes),
         }
+    }
+
+    /// 换了维度，旧维度里选的角作废。
+    pub(crate) fn drop_selection(&mut self) {
+        self.build.corners.clear();
+    }
+
+    /// 选好的两个角，取走后选区清空；没选全时留着不动。
+    pub(crate) fn take_selection(&mut self) -> Option<(BlockPos, BlockPos)> {
+        let area = self.selected()?;
+        self.build.corners.clear();
+        Some(area)
     }
 
     fn selected(&self) -> Option<(BlockPos, BlockPos)> {

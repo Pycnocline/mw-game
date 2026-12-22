@@ -106,6 +106,13 @@ pub enum RemoteCmd {
         /// 方块坐标。
         pos: [i32; 3],
     },
+    /// 给一片信号芯片装内容，由服务端裁决。
+    Chip {
+        /// 芯片坐标。
+        pos: [i32; 3],
+        /// 内容从哪来。
+        from: mw_circuit::ChipSource,
+    },
     /// 睡在 `bed` 处的床上。
     Sleep {
         /// 床的世界坐标。
@@ -162,9 +169,11 @@ impl RemoteCmd {
     /// 这条命令的结论怎么告诉玩家。
     pub fn tell(&self) -> Tell {
         match self {
-            Self::Eat { .. } | Self::Door { .. } | Self::ToolUse { .. } | Self::Interact { .. } => {
-                Tell::Fail
-            }
+            Self::Eat { .. }
+            | Self::Door { .. }
+            | Self::ToolUse { .. }
+            | Self::Interact { .. }
+            | Self::Chip { .. } => Tell::Fail,
             Self::Sleep { .. } => Tell::Slept,
             Self::Boat { op: 1, .. } => Tell::Board,
             Self::Boat { op: 0 | 3 | 4, .. } => Tell::Fail,

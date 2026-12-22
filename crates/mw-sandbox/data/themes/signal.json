@@ -90,6 +90,20 @@
    "category": "block",
    "max_stack": 64,
    "color": 6989690
+  },
+  {
+   "key": "signal_pin",
+   "name": "信号引脚",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7895696
+  },
+  {
+   "key": "signal_chip",
+   "name": "信号芯片",
+   "category": "block",
+   "max_stack": 64,
+   "color": 2896958
   }
  ],
  "recipes": [
@@ -302,6 +316,42 @@
    "output": {
     "item": "signal_wire_yellow",
     "count": 8
+   }
+  },
+  {
+   "id": "signal_pin",
+   "station": "workbench",
+   "shape": [
+    "CW",
+    "PP"
+   ],
+   "key": {
+    "C": "copper_ingot",
+    "P": "stone",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "signal_pin",
+    "count": 2
+   }
+  },
+  {
+   "id": "signal_chip",
+   "station": "workbench",
+   "shape": [
+    "CWC",
+    "WGW",
+    "PPP"
+   ],
+   "key": {
+    "C": "copper_ingot",
+    "G": "glass",
+    "P": "stone",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "signal_chip",
+    "count": 1
    }
   }
  ],

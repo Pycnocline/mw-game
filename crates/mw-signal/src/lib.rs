@@ -15,6 +15,7 @@
 
 mod activity;
 mod cells;
+mod chip;
 mod part;
 mod port;
 mod save;
@@ -25,6 +26,7 @@ mod topology;
 
 pub use activity::Activity;
 pub use cells::FACES;
+pub use chip::{Chip, Design};
 pub use part::{Dir, Op, Part, MAX_DELAY};
 pub use port::PortChange;
 

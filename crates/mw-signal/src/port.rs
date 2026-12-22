@@ -65,9 +65,9 @@ impl Circuit {
         (s != ABSENT).then(|| known(self.sinks.level[s as usize]))?
     }
 
-    /// 有没有端口。还没算进去的改动不计。
-    pub fn has_ports(&self) -> bool {
-        self.ports.part.len() > self.ports.free.len()
+    /// 端口数。还没算进去的改动不计。
+    pub fn ports(&self) -> usize {
+        self.ports.part.len() - self.ports.free.len()
     }
 
     /// 最近一步里端口输入面的变化，按格、再按面升序。

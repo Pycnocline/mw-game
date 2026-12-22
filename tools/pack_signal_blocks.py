@@ -10,8 +10,9 @@ WIRES = {"": (196, 92, 48), "_blue": (58, 108, 208), "_green": (66, 158, 84), "_
 LEDS = {"": (74, 40, 38), "_on": (255, 214, 110), "_busy": (222, 126, 58)}
 FACINGS = {"": 0, ":east": 1, ":south": 2, ":west": 3}
 CASE, CASE_DARK, CASE_EDGE, INK = (92, 98, 112), (66, 71, 84), (120, 127, 142), (226, 232, 240)
+CHIP, CONTACT = (44, 52, 62), (206, 176, 104)
 GATES = ("inverter", "delay", "delay_2", "delay_4", "delay_8", "gate", "gate_xor", "compare",
-         "compare_subtract", "latch")
+         "compare_subtract", "latch", "pin")
 
 
 def box(lo, hi, faces, **more):
@@ -45,6 +46,20 @@ def gate(kind, look, turns):
     return entry(parts, "signal_case")
 
 
+def chip(on, turns):
+    """A flat package with a contact on every side; the notch marks the side that was north when it was packed."""
+    led = "signal_led_on" if on else "signal_led"
+    boxes = [box([2, 5, 2], [14, 10, 14], {"all": "signal_chip_side", "up": "signal_top_chip"}),
+             box([11, 10, 11], [13, 11, 13], led)]
+    boxes += [box(lo, hi, "signal_contact") for lo, hi in (
+        ([6.5, 6.5, 0], [9.5, 9.5, 2]), ([6.5, 6.5, 14], [9.5, 9.5, 16]),
+        ([0, 6.5, 6.5], [2, 9.5, 9.5]), ([14, 6.5, 6.5], [16, 9.5, 9.5]))]
+    parts = {"boxes": boxes}
+    if turns:
+        parts["rotate_y"] = turns
+    return entry(parts, "signal_chip_side")
+
+
 def signal_blocks():
     """Entries without the base: prefix."""
     out = {"signal_wire" + c: wire("signal_wire" + c) for c in WIRES}
@@ -58,6 +73,9 @@ def signal_blocks():
         for kind in GATES:
             for facing, turns in FACINGS.items():
                 out[f"signal_{kind}{look}{facing}"] = gate(kind, look, turns)
+    for on in (False, True):
+        for facing, turns in FACINGS.items():
+            out["signal_chip" + "_on" * on + facing] = chip(on, turns)
     out["signal_lamp_on"]["light"] = {"color": "#ffd67a", "level": 14}
     return out
 
@@ -126,6 +144,9 @@ def _top_tile(kind, size):
         c.rect(5, 8, 11, 9, ink)
     elif kind == "compare_subtract":
         c.rect(5, 6, 11, 8, ink)
+    elif kind == "pin":
+        c.rect(7, 4, 9, 9, ink)
+        c.poly([(4, 8), (12, 8), (8, 12)], ink)
     else:  # latch
         c.rect(5, 6, 11, 10, ink)
         c.rect(6, 4, 7, 6, ink)
@@ -134,10 +155,28 @@ def _top_tile(kind, size):
     return c.image()
 
 
+def _chip_top(size):
+    c = Canvas(size, _solid(CHIP))
+    c.rect(1, 1, 15, 15, _solid(CHIP, 1.35))
+    c.rect(2, 2, 14, 14, _solid(CHIP, 1.1))
+    c.rect(6, 1, 10, 3, _solid(CHIP, 0.6))
+    for v in (5, 8, 11):
+        c.rect(4, v, 9, v + 1, _solid(CONTACT, 0.8))
+    return c.image()
+
+
+def _flat_tile(color, size):
+    c = Canvas(size, _solid(color))
+    c.rect(0, 0, 16, 7, _solid(color, 1.2))
+    return c.image()
+
+
 def signal_tiles(size):
     out = {"signal_wire" + k: _wire_tile(v, size) for k, v in WIRES.items()}
     out.update({"signal_led" + k: _led_tile(v, size) for k, v in LEDS.items()})
     out.update({"signal_lamp" + k: _lamp_tile(v, size) for k, v in LEDS.items()})
     out.update({"signal_top_" + k: _top_tile(k, size) for k in GATES})
+    out["signal_top_chip"] = _chip_top(size)
+    out["signal_chip_side"], out["signal_contact"] = _flat_tile(CHIP, size), _flat_tile(CONTACT, size)
     out["signal_case"] = _case(size).image()
     return out

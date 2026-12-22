@@ -1,6 +1,7 @@
 use glam::{IVec3, Vec3};
 use mw_player::testing::GridView;
-use mw_player::{raycast, right_click, Aabb, UseAction, VoxelView};
+use mw_player::{raycast, right_click, Aabb, UseAction, VoxelView, WorldView};
+use mw_world::{BlockDef, BlockPos, Chunk, ChunkPos, Registry, World, AIR};
 
 #[test]
 fn a_plant_stops_the_ray_and_right_click_replaces_it() {
@@ -27,4 +28,27 @@ fn a_plant_stops_the_ray_and_right_click_replaces_it() {
 fn a_plain_air_cell_is_not_selectable() {
     let w = GridView::flat();
     assert!(raycast(&w, Vec3::new(0.5, 1.5, 0.5), Vec3::NEG_Z, 6.0).is_none());
+}
+
+#[test]
+fn a_block_goes_beside_a_wire_but_into_grass() {
+    let mut reg = Registry::new();
+    let mut thin = |name: &str, ms: u32| {
+        let mut def = BlockDef::solid(name, 0);
+        (def.solid, def.opaque, def.break_ms) = (false, false, ms);
+        reg.register(def).unwrap()
+    };
+    let (wire, grass) = (thin("t:wire", 100), thin("t:grass", 0));
+    let mut world = World::new();
+    world.insert_chunk(ChunkPos { x: 0, y: 0, z: 0 }, Chunk::filled(AIR));
+    let body = Aabb::from_feet(Vec3::new(20.0, 1.0, 20.0), 0.3, 1.8);
+    let cell = IVec3::new(4, 4, 4);
+    for (block, want) in [(wire, cell + IVec3::Z), (grass, cell)] {
+        world.set_block_with(BlockPos::new(4, 4, 4), block, &reg);
+        let view = WorldView::new(&world, &reg);
+        let hit = raycast(&view, Vec3::new(4.5, 4.5, 9.5), Vec3::NEG_Z, 6.0).unwrap();
+        assert_eq!(hit.cell, cell);
+        let act = right_click(&view, &hit, false, true, &body);
+        assert_eq!(act, Some(UseAction::Place(want)));
+    }
 }

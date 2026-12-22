@@ -5,7 +5,7 @@ use mw_world::{BlockId, BlockPos, BlockRegistry};
 
 /// 每行一条电路，自西向东排：`~` 是线，`/` 是拉开的拉杆，`o` 是灯，字母见 [`name`]。
 /// 数字前缀的行是平面图里的 z，向南递增。
-const PLAN: [&str; 9] = [
+const PLAN: [&str; 11] = [
     "/~~d~~~~~o",
     "          ",
     "/~~g~~o   ",
@@ -15,6 +15,8 @@ const PLAN: [&str; 9] = [
     "~i~D~~~o  ",
     "          ",
     "/~l~o c s ",
+    "          ",
+    "/~p~C~~o K",
 ];
 
 fn name(c: char) -> Option<&'static str> {
@@ -29,6 +31,9 @@ fn name(c: char) -> Option<&'static str> {
         'g' => "signal_gate:west",
         'x' => "signal_gate_xor:west",
         'l' => "signal_latch:west",
+        'p' => "signal_pin:west",
+        'C' => "signal_chip_on",
+        'K' => "signal_chip",
         'c' => "signal_compare:west",
         's' => "signal_compare_subtract:west",
         _ => return None,
@@ -41,7 +46,7 @@ pub(super) fn build(game: &mut VoxelGame) {
     let floor = id("snow").unwrap_or(BlockId(0));
     let mut sets = Vec::new();
     for x in -8..=8 {
-        for z in 1..16 {
+        for z in 1..18 {
             for y in -1..8 {
                 let block = if y < 0 { floor } else { BlockId(0) };
                 sets.push((BlockPos::new(at.x + x, at.y + y, at.z + z), block));

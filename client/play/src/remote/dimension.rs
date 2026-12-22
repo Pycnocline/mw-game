@@ -13,6 +13,9 @@ impl VoxelGame {
         };
         edits.clear_scene();
         self.reset_remote_life();
+        if dim != self.dims.active() {
+            self.drop_selection();
+        }
         for pos in self.loaded_chunks() {
             self.dim.streamer.revoke(pos);
         }

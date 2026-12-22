@@ -108,6 +108,7 @@ impl VoxelGame {
         self.dims.travel.stale_spaces.extend(spaces);
         self.dim.streamer.remesh_all();
         self.admin.pending = None;
+        self.drop_selection();
         self.dims.travel.search = None;
         self.dim.simulation.set_remainder_ns(remainder);
         for (_, parked) in self.dims.parked_mut() {
@@ -193,7 +194,9 @@ mod tests {
         main.set_block(p, marker);
         assert_eq!(main.block(p), Some(marker));
 
+        main.build.select(p, p);
         main.switch_dimension(&nether()).unwrap();
+        assert!(main.take_selection().is_none(), "旧维度里框的角不带过来");
         for _ in 0..200 {
             main.frame(&FrameInput::default(), 0.0);
             std::thread::sleep(std::time::Duration::from_millis(2));

@@ -6691,6 +6691,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:signal_chip",
+      "texture": "item/signal_chip"
+    },
+    {
       "key": "base:signal_compare",
       "texture": "item/signal_compare"
     },
@@ -6713,6 +6717,10 @@
     {
       "key": "base:signal_latch",
       "texture": "item/signal_latch"
+    },
+    {
+      "key": "base:signal_pin",
+      "texture": "item/signal_pin"
     },
     {
       "key": "base:signal_wire",
