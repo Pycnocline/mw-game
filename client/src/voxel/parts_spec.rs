@@ -41,6 +41,8 @@ pub struct PartSpec {
     pub boxes: Vec<BoxSpec>,
     /// Quarter turns clockwise (north to east) applied to the whole shape.
     pub turns: u8,
+    /// Arms stay level and block movement (fences), unlike cable arms.
+    pub fence: bool,
 }
 
 fn number(v: &Value, params: &Map<String, Value>, what: &str) -> Result<f64, String> {
@@ -223,6 +225,7 @@ impl Templates {
                 .get("rotate_y")
                 .and_then(Value::as_u64)
                 .map_or(0, |n| (n % 4) as u8),
+            fence: parts.get("fence").and_then(Value::as_bool) == Some(true),
         })
     }
 }

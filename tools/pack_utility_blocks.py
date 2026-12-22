@@ -2,10 +2,10 @@
 
 Mirrors `mw_mod_blocks::utility`. The pads are thin slabs on the cell floor (the player stands on the
 top, so the cell above is free); the desk bell keeps the shape from the furniture table.
-Boxes are in 1/16 units, multiples of 0.5. Final art is the art owner's.
+Boxes are in 1/16 units, multiples of 0.5.
 """
 
-METAL, GLASS, WOOD = "plate", "glass", "planks"
+METAL, GLASS, WOOD = "metal_block", "lamp_white", "planks"
 
 
 def box(lo, hi, tex):

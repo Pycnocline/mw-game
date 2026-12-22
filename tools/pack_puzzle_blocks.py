@@ -4,10 +4,9 @@ Mirrors `mw_mod_blocks::puzzles`: every wire key has its placeholder-stage id (t
 appended at the end of the block table, and the lamp has an appended `_lit` twin. Boxes are in 1/16 units,
 multiples of 0.5 (the world stores 1/32), flat on the cell floor. Openings follow `circuit::Piece`: north is
 the z=0 side, east is +x, and each turn rotates clockwise seen from above, (x, z) -> (16 - z, x).
-Final art is the art owner's.
 """
 
-METAL, GLASS = "plate", "glass"
+METAL, WIRE, UNLIT, LIT = "metal_block", "wire_strip", "lamp_off", "lamp_glow"
 
 
 def box(lo, hi, tex):
@@ -41,20 +40,21 @@ def turn(foot, times):
 
 
 def wire(key, rot):
-    boxes = [box([a, 0, b], [c, 2, d], METAL) for a, b, c, d in (turn(f, rot) for f in ARMS[key])]
-    return entry(boxes, METAL)
+    boxes = [box([a, 0, b], [c, 2, d], WIRE) for a, b, c, d in (turn(f, rot) for f in ARMS[key])]
+    return entry(boxes, WIRE)
 
 
 def source():
-    return entry([box([2, 0, 2], [14, 2, 14], METAL), box([5, 2, 5], [11, 9, 11], METAL)], METAL)
+    return entry([box([2, 0, 2], [14, 2, 14], METAL), box([5, 2, 5], [11, 9, 11], LIT)], METAL)
 
 
 def lamp(lit):
-    return entry([box([3, 0, 3], [13, 2, 13], METAL), box([5, 2, 5], [11, 10, 11], GLASS)], GLASS, light=10 if lit else None)
+    glow = LIT if lit else UNLIT
+    return entry([box([3, 0, 3], [13, 2, 13], METAL), box([5, 2, 5], [11, 10, 11], glow)], glow, light=10 if lit else None)
 
 
 def broken_lamp():
-    return entry([box([3, 0, 3], [13, 2, 13], METAL), box([6, 2, 6], [10, 5, 10], GLASS)], GLASS)
+    return entry([box([3, 0, 3], [13, 2, 13], METAL), box([6, 2, 6], [10, 5, 10], UNLIT)], UNLIT)
 
 
 def puzzle_blocks():

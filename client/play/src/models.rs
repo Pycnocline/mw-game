@@ -46,6 +46,7 @@ pub fn apply(
             })?;
         }
     }
+    link_fences(registry)?;
     Ok(unknown)
 }
 
@@ -55,8 +56,11 @@ pub fn slots(registry: &Registry, models: &Models) -> Result<TextureSlots, Strin
 }
 
 /// 管线方块的连接组：同组的互相连接。电缆 0，物品管 1，流体管 2，
-/// 库网线缆没染色是 3，染色的从 4 起每色一组。
+/// 库网线缆没染色是 3，染色的从 4 起每色一组。栅栏自成一组，见 [`link_fences`]。
 pub fn conduit_group(name: &str) -> u8 {
+    if name.starts_with("base:fence_") {
+        return FENCE_GROUP;
+    }
     #[cfg(feature = "vault")]
     if let Some((_, color)) = mw_vault::channels::line_color(name) {
         return VAULT_GROUP + color;
@@ -66,6 +70,24 @@ pub fn conduit_group(name: &str) -> u8 {
     } else {
         u8::from(name.contains("pipe"))
     }
+}
+
+/// 栅栏的连接组，避开管线用的低位。
+const FENCE_GROUP: u8 = 30;
+
+/// 栅栏除了互相连，也连整格实心方块和栅栏门。
+fn link_fences(registry: &mut Registry) -> Result<(), String> {
+    for i in 0..registry.len() {
+        let id = mw_world::BlockId(i as u32);
+        let Some(def) = registry.def(id) else {
+            continue;
+        };
+        let wall = def.solid && def.opaque && matches!(def.shape, Shape::Full);
+        if wall || def.name.starts_with("base:fence_gate_") {
+            registry.update(id, |d| d.link_groups |= 1 << FENCE_GROUP)?;
+        }
+    }
+    Ok(())
 }
 
 #[cfg(feature = "vault")]
@@ -110,7 +132,7 @@ pub fn link_machines(
             None => false,
         };
         if is_machine {
-            registry.set_link_groups(id, ALL_GROUPS)?;
+            registry.update(id, |def| def.link_groups |= ALL_GROUPS)?;
         }
     }
     Ok(())

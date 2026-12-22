@@ -95,14 +95,18 @@ def check_block(pack, key, spec, tile, errors, templates=None):
 def check_parts(pack, key, parts, tile, errors, templates=None, fill=None):
     """Optional 3D geometry: boxes in 1/16 units with per-face textures."""
     parts = expand(key, parts, templates, errors, fill) if isinstance(parts, dict) else parts
-    if not isinstance(parts, dict) or not parts or set(parts) - set(LIMITS) - {"rotate_y"}:
-        errors.append(f"{key}: parts must use only {sorted(LIMITS)} and rotate_y")
+    if not isinstance(parts, dict) or not parts or set(parts) - set(LIMITS) - {"rotate_y", "fence"}:
+        errors.append(f"{key}: parts must use only {sorted(LIMITS)}, rotate_y and fence")
         return
     turns = parts.get("rotate_y", 0)
     if isinstance(turns, bool) or turns not in (0, 1, 2, 3):
         errors.append(f"{key}: parts.rotate_y must be 0 to 3 quarter turns")
     for group, boxes in parts.items():
         if group == "rotate_y":
+            continue
+        if group == "fence":
+            if boxes is not True or "arm" not in parts:
+                errors.append(f"{key}: parts.fence is only for shapes with arms and must be true")
             continue
         if not isinstance(boxes, list) or not 1 <= len(boxes) <= LIMITS[group]:
             errors.append(f"{key}: parts.{group} needs 1 to {LIMITS[group]} boxes after expansion")

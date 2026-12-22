@@ -18,6 +18,7 @@ from pack_chests import chest_blocks, chest_tiles
 from pack_biomes import biome_tiles
 from pack_block_icons import block_icons
 from pack_fallback import fallback_icons
+from pack_fittings import fitting_tiles
 from pack_foliage import foliage_tiles
 from pack_food import food_icons
 from pack_fluids import lava_frames
@@ -46,6 +47,7 @@ from pack_terrain import terrain_tiles, water_frames
 from pack_plants import plant_tiles
 from pack_props import FLAT_ICONS, MODEL_ICONS, prop_tiles
 from pack_terrain_hd import terrain_tiles_hd
+from pack_wild_plants import wild_tiles
 from pack_world_hd import world_tiles_hd
 from pack_site_hd import site_tiles_hd
 from pack_specialty import specialty_tiles
@@ -73,11 +75,12 @@ def generate(out, size=16):
     if size % TILE:
         raise ValueError("size must be a multiple of 16")
     out, k = Path(out), size // TILE
-    legacy = {**terrain_tiles(), **extra_tiles(), **vault_tiles(), **prop_tiles(), **chest_tiles(), **building_tiles(), **grove_tiles()}
+    legacy = {**terrain_tiles(), **extra_tiles(), **vault_tiles(), **prop_tiles(), **chest_tiles(), **building_tiles(), **grove_tiles(), **fitting_tiles()}
     legacy.update(vault_tiles_native(size))
     legacy.update(plant_tiles(size))  # plants are drawn natively at every size
     legacy.update(specialty_tiles(size))
     legacy.update(biome_tiles(size))
+    legacy.update(wild_tiles(size))
     if size > TILE:  # terrain above 16 px is sampled finer, not enlarged
         legacy.update(terrain_tiles_hd(size))
         legacy.update(world_tiles_hd(size))

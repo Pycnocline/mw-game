@@ -72,12 +72,20 @@ impl PartsShape {
         Ok(PartsShape { boxes, arms, core })
     }
 
+    /// 四个方向的臂都算进碰撞范围，不管连没连上：碰撞按编号取，不知道邻居。
+    /// 栅栏用它，免得玩家从两根立柱之间的横杆里穿过去。
+    pub fn with_solid_arms(mut self) -> PartsShape {
+        let arms = self.arms.iter().flat_map(|a| a.boxes.iter().flatten());
+        self.core.extend(arms.map(|b| b.tilt.bounds(&b.aabb)));
+        self
+    }
+
     /// 主体盒子。
     pub fn boxes(&self) -> &[PartBox] {
         &self.boxes
     }
 
-    /// 主体盒子的范围，供碰撞与选中取用。
+    /// 参与碰撞的范围：主体盒子，栅栏另加四面的臂。
     pub fn core_aabbs(&self) -> &[Aabb] {
         &self.core
     }

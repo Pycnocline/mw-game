@@ -33,7 +33,11 @@ def _faces(faces):
 
 def _modeled(root, entry, size):
     """Icon of a block with its own boxes, or None for flat and templated blocks."""
-    boxes = entry.get("parts", {}).get("boxes")
+    parts = entry.get("parts", {})
+    boxes = parts.get("boxes")
+    if parts.get("fence"):  # a run of fence: the post with rails to both sides
+        mirrored = [{**b, "from": [16 - b["to"][0], *b["from"][1:]], "to": [16 - b["from"][0], *b["to"][1:]]} for b in parts["arm"]]
+        boxes = parts["core"] + parts["arm"] + mirrored
     if not boxes or any("tilt" in b for b in boxes):
         return None
     tiles = {n: _tile(root, n, size) for b in boxes for n in b["faces"].values()}

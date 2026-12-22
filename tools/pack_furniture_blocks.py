@@ -2,11 +2,11 @@
 
 Mirrors `mw_mod_blocks::SHAPED`: every key listed there has a `parts` shape here, and the Rust side
 decides whether the block still blocks movement. Boxes are in 1/16 units, multiples of 0.5 (the world
-stores 1/32), drawn facing north. Wooden pieces use the plank tile, metal pieces the plate tile and the
-catwalk glass the glass tile; final art is the art owner's. Collision and selection come from the same boxes.
+stores 1/32), drawn facing north. Tiles come from `pack_fittings`, `pack_props` and `pack_masonry`.
+Collision and selection come from the same boxes.
 """
 
-WOOD, METAL, GLASS = "planks", "plate", "glass"
+WOOD, LEG, METAL, GLASS, GOLD = "planks", "workbench_leg", "bar_steel", "glass", "gold_bar"
 
 
 def box(lo, hi, tex):
@@ -19,21 +19,21 @@ def entry(boxes, tex, render="cutout"):
 
 
 def table(tex):
-    legs = [box([x, 0, z], [x + 2, 13, z + 2], tex) for x in (1, 13) for z in (1, 13)]
+    legs = [box([x, 0, z], [x + 2, 13, z + 2], LEG) for x in (1, 13) for z in (1, 13)]
     return entry([box([0, 13, 0], [16, 16, 16], tex)] + legs, tex)
 
 
 def chair(tex):
-    legs = [box([x, 0, z], [x + 2, 7, z + 2], tex) for x in (3, 11) for z in (3, 11)]
+    legs = [box([x, 0, z], [x + 2, 7, z + 2], LEG) for x in (3, 11) for z in (3, 11)]
     return entry(legs + [box([2, 7, 2], [14, 9, 14], tex), box([2, 9, 12], [14, 16, 14], tex)], tex)
 
 
 def cabinet(tex):
-    return entry([box([1, 0, 1], [15, 16, 15], tex), box([7, 7, 15], [9, 9, 16], METAL)], tex)
+    return entry([box([1, 0, 1], [15, 16, 15], tex), box([7, 7, 15], [9, 9, 16], GOLD)], tex)
 
 
 def rack(tex):  # open frame with two shelves
-    posts = [box([x, 0, z], [x + 2, 16, z + 2], tex) for x in (0, 14) for z in (4, 10)]
+    posts = [box([x, 0, z], [x + 2, 16, z + 2], LEG) for x in (0, 14) for z in (4, 10)]
     return entry(posts + [box([0, 3, 4], [16, 5, 12], tex), box([0, 9, 4], [16, 11, 12], tex)], tex)
 
 
@@ -66,31 +66,31 @@ def stair(tex):  # two steps rising to the south
     return entry([box([0, 0, 0], [16, 8, 8], tex), box([0, 0, 8], [16, 16, 16], tex)], tex)
 
 
-def floodlight(tex):
-    return entry([box([4, 0, 4], [12, 3, 12], METAL), box([3, 3, 3], [13, 11, 11], tex), box([4, 4, 11], [12, 10, 12.5], GLASS)], tex)
+def floodlight(tex, glow):
+    return entry([box([4, 0, 4], [12, 3, 12], METAL), box([3, 3, 3], [13, 11, 11], tex), box([4, 4, 11], [12, 10, 12.5], glow)], tex)
 
 
-def ceiling_lamp(tex):  # flat disc under the ceiling
-    return entry([box([3, 13, 3], [13, 16, 13], METAL), box([4, 12, 4], [12, 13, 12], GLASS)], tex)
+def ceiling_lamp(tex, glow):  # flat disc under the ceiling
+    return entry([box([3, 13, 3], [13, 16, 13], METAL), box([4, 12, 4], [12, 13, 12], glow)], tex)
 
 
-# key -> (builder, tile); order mirrors `mw_mod_blocks::SHAPED`.
+# key -> (builder, tiles); order mirrors `mw_mod_blocks::SHAPED`.
 SHAPED = {
-    "table": (table, WOOD), "dining_table": (table, WOOD), "feast_table": (table, WOOD),
-    "chair": (chair, WOOD), "cabinet": (cabinet, WOOD),
-    "tool_rack": (rack, WOOD), "display_rack": (rack, WOOD), "desk_bell": (bell, METAL),
-    "picture_frame": (wall_plate, WOOD), "item_frame": (wall_plate, WOOD), "map_frame": (wall_plate, WOOD),
-    "trophy_plinth": (plinth, METAL), "trophy_plaque": (wall_plate, METAL),
-    "catwalk": (deck, METAL), "catwalk_iron": (deck, METAL), "catwalk_steel": (deck, METAL),
-    "catwalk_titanium": (deck, METAL), "catwalk_wood": (deck, WOOD), "catwalk_glass": (deck, GLASS),
-    "catwalk_cable": (deck_cable, METAL),
-    "catwalk_rail_iron": (rail, METAL), "catwalk_rail_steel": (rail, METAL), "catwalk_rail_titanium": (rail, METAL),
-    "catwalk_stair_iron": (stair, METAL), "catwalk_stair_steel": (stair, METAL), "catwalk_stair_titanium": (stair, METAL),
-    "floodlight": (floodlight, METAL), "ceiling_lamp": (ceiling_lamp, METAL),
-    "grow_lamp": (ceiling_lamp, METAL), "uv_lamp": (ceiling_lamp, METAL),
+    "table": (table, "table_top"), "dining_table": (table, "table_top"), "feast_table": (table, "curtain_cloth"),
+    "chair": (chair, "table_top"), "cabinet": (cabinet, "cabinet_front"),
+    "tool_rack": (rack, WOOD), "display_rack": (rack, "dark_wood"), "desk_bell": (bell, GOLD),
+    "picture_frame": (wall_plate, "painting"), "item_frame": (wall_plate, "empty_frame"), "map_frame": (wall_plate, "map_chart"),
+    "trophy_plinth": (plinth, "marble"), "trophy_plaque": (wall_plate, "gold_plaque"),
+    "catwalk": (deck, "grate_iron"), "catwalk_iron": (deck, "grate_iron"), "catwalk_steel": (deck, "grate_steel"),
+    "catwalk_titanium": (deck, "grate_titanium"), "catwalk_wood": (deck, WOOD), "catwalk_glass": (deck, GLASS),
+    "catwalk_cable": (deck_cable, "wire_strip"),
+    "catwalk_rail_iron": (rail, "bar_iron"), "catwalk_rail_steel": (rail, "bar_steel"), "catwalk_rail_titanium": (rail, "bar_titanium"),
+    "catwalk_stair_iron": (stair, "grate_iron"), "catwalk_stair_steel": (stair, "grate_steel"), "catwalk_stair_titanium": (stair, "grate_titanium"),
+    "floodlight": (floodlight, "bar_steel", "lamp_white"), "ceiling_lamp": (ceiling_lamp, "bar_steel", "lamp_glow"),
+    "grow_lamp": (ceiling_lamp, "bar_steel", "lamp_grow"), "uv_lamp": (ceiling_lamp, "bar_steel", "lamp_white"),
 }
 
 
 def furniture_blocks():
     """Entries without the base: prefix."""
-    return {key: build(tex) for key, (build, tex) in SHAPED.items()}
+    return {key: build(*tiles) for key, (build, *tiles) in SHAPED.items()}

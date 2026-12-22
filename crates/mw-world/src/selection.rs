@@ -61,7 +61,7 @@ pub fn outline_groups(
         .filter(|i| mask & (1 << i) != 0)
         .filter_map(|i| hull(arms.boxes[i].iter().map(|p| p.tilt.bounds(&p.aabb))));
     Some(
-        hull(shape.core_aabbs().iter().copied())
+        hull(shape.boxes().iter().map(|b| b.tilt.bounds(&b.aabb)))
             .into_iter()
             .chain(connected)
             .map(|b| vec![b])

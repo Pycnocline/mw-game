@@ -71,9 +71,21 @@ impl Models {
         let authored: Vec<PartBox> = spec.arm.iter().map(|b| self.part_box(b)).collect();
         let arms = Arms {
             group,
-            boxes: std::array::from_fn(|i| rotate_arm(&authored, Face::ALL[i])),
+            boxes: std::array::from_fn(|i| {
+                let level = !matches!(Face::ALL[i], Face::PosY | Face::NegY);
+                if level || !spec.fence {
+                    rotate_arm(&authored, Face::ALL[i])
+                } else {
+                    Vec::new()
+                }
+            }),
         };
-        PartsShape::new(body, Some(arms))
+        let shape = PartsShape::new(body, Some(arms))?;
+        Ok(if spec.fence {
+            shape.with_solid_arms()
+        } else {
+            shape
+        })
     }
 
     /// Builds the shapes of every block in a pack's `blocks.json` text that has
