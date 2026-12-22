@@ -12,7 +12,7 @@ path = "src/main.rs"
 [features]
 default = ["factory", "vault", "farm", "husbandry", "combat", "claims", "gamepad"]
 # 时间线录制，随开发者探针开启。不带它时打点编译为空。正式版不带，滚动版由打包脚本打开。
-trace = ["mw-telemetry/trace", "mw-play/trace"]
+trace = ["mw-telemetry/trace", "mw-play/trace", "mw-graphics/trace"]
 gamepad = ["dep:gilrs"]
 # 实验版：单独的存档根和实验开关。默认不编译。
 lab = ["dep:mw-lab", "dep:mw-lab-framegen", "dep:mw-lab-horizon", "dep:mw-lab-occlusion", "dep:mw-lab-radiance"]

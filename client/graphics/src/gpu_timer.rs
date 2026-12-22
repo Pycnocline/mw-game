@@ -16,6 +16,7 @@ use wgpu::*;
 mod parts;
 #[cfg(test)]
 mod tests;
+mod timeline;
 
 pub use parts::{PassCounts, PassTime};
 
@@ -41,6 +42,8 @@ struct Log {
     counted: Vec<usize>,
     /// 有一段统计还没结束。
     open: bool,
+    /// 提交前的时刻，录制用的时间；没在录制时为 0。
+    sent: u64,
 }
 
 pub struct GpuTimer {
@@ -60,6 +63,8 @@ pub struct GpuTimer {
     /// 录制通道时只借得到共享引用，所以放在单元格里。
     log: RefCell<Log>,
     last: Option<Reading>,
+    laps: RefCell<timeline::Laps>,
+    timeline: timeline::Timeline,
 }
 
 /// 一帧的结果。
@@ -120,6 +125,8 @@ impl GpuTimer {
                 parts: has(Features::TIMESTAMP_QUERY_INSIDE_PASSES),
                 log: RefCell::default(),
                 last: None,
+                laps: RefCell::default(),
+                timeline: Default::default(),
             }
         })
     }
@@ -137,11 +144,13 @@ impl GpuTimer {
 
     pub fn begin(&self, encoder: &mut CommandEncoder) {
         *self.log.borrow_mut() = Log::default();
+        self.laps.borrow_mut().start();
         encoder.write_timestamp(&self.stamps, 0);
     }
 
     /// 记下刚做完的一步，取得它的时间戳编号。留一个给 [`Self::end`]。
     fn step(&self, name: &'static str) -> Option<u32> {
+        self.laps.borrow_mut().lap(name);
         let mut log = self.log.borrow_mut();
         debug_assert!(!log.open, "先结束数量统计再打点");
         if !self.parts || log.names.len() as u32 + 2 >= STAMPS {
@@ -193,6 +202,9 @@ impl GpuTimer {
     pub fn end(&mut self, encoder: &mut CommandEncoder, name: &'static str) {
         let log = self.log.get_mut();
         log.names.push(name);
+        if mw_trace::recording() {
+            log.sent = mw_trace::now_ns();
+        }
         let stamps = log.names.len() as u32 + 1;
         encoder.write_timestamp(&self.stamps, stamps - 1);
         if self.asked[self.next] {
@@ -236,6 +248,10 @@ impl GpuTimer {
             self.asked[slot] = false;
             let (stamps, counts) = words.split_at(COUNT_AT as usize / 8);
             let log = std::mem::take(&mut self.logs[slot]);
+            if self.parts {
+                self.timeline
+                    .gpu(&log.names, stamps, self.period_ns, log.sent);
+            }
             self.last = Some(parts::read(
                 &log.names,
                 &log.counted,

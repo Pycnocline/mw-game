@@ -10,6 +10,14 @@ use mw_scene::voxel::sky::SkyState;
 use std::time::{Duration, Instant};
 use wgpu::*;
 
+/// 区块准备各段在时间线里的名字，次序同 [`crate::DrawDetail`]。
+const PREPARE: [&str; 4] = [
+    "draw.scene.cull",
+    "draw.scene.sort",
+    "draw.scene.batch",
+    "draw.scene.write",
+];
+
 impl VoxelRenderer {
     /// Writes per-frame uniforms and picks all chunks inside the view without truncation.
     /// 剔除用不抖动的矩阵，画面静止时选择结果才能沿用。
@@ -83,6 +91,7 @@ impl VoxelRenderer {
         let mut lap = |i: usize| {
             let now = Instant::now();
             times[i] += now - mark;
+            mw_trace::past(PREPARE[i], mark, now);
             mark = now;
         };
         // A chunk's slot in the table is its index in the origins buffer

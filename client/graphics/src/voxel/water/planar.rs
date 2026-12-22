@@ -79,6 +79,8 @@ fn turned(view: &View, eye: Vec3, height: f32) -> Lens {
         fovy: half.y.atan() * 2.,
         aspect: half.x / half.y,
         far: view.rays.planes[1],
+        // 只有运动信息用到时间，倒影不算运动信息。
+        seconds: 0.,
     }
 }
 
@@ -231,6 +233,7 @@ mod tests {
             fovy: 1.2,
             aspect: 1.6,
             far: 4000.,
+            seconds: 0.,
         };
         View {
             steady: lens.view_proj(),

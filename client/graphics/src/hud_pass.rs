@@ -19,10 +19,11 @@ impl Renderer {
             size_in_pixels: s.size,
             pixels_per_point,
         };
+        mw_trace::zone!("draw.hud");
         let t0 = Instant::now();
         let redone = self.hud_cache.update(ctx, shapes, pixels_per_point, s.size);
-        let mesh = t0.elapsed();
         let t1 = Instant::now();
+        mw_trace::past("draw.hud.mesh", t0, t1);
         let paint = &self.hud_cache.paint;
         let extra = if redone {
             self.hud
@@ -30,8 +31,8 @@ impl Renderer {
         } else {
             Vec::new()
         };
-        let upload = t1.elapsed();
         let t2 = Instant::now();
+        mw_trace::past("draw.hud.upload", t1, t2);
         for view in [Some(target), extra_target].into_iter().flatten() {
             let pass = encoder.begin_render_pass(&RenderPassDescriptor {
                 label: Some("hud"),
@@ -48,6 +49,6 @@ impl Renderer {
             });
             self.hud.render(&mut pass.forget_lifetime(), paint, &screen);
         }
-        (extra, [mesh, upload, t2.elapsed()])
+        (extra, [t1 - t0, t2 - t1, t2.elapsed()])
     }
 }

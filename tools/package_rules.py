@@ -23,7 +23,7 @@ APPS = {
     }),
     "mw-graphics": ("client/graphics", {
         "ash", "bytemuck", "egui", "egui-wgpu", "glam", "libloading", "mw-scene", "objc2", "objc2-foundation",
-        "objc2-metal", "png", "pollster", "wgpu", "wgpu-ffx",
+        "objc2-metal", "mw-trace", "png", "pollster", "wgpu", "wgpu-ffx",
     }),
     "mw-hudlayout": ("client/hudlayout", set()),
     "mw-inspector": ("client/inspector", {
