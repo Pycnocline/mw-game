@@ -65,8 +65,12 @@ impl VaultNet {
         }];
         let book = self.cards_of(term, items, factory);
         let engine = Engine::new(book);
-        let stock = self.stock(term)?;
-        let plan = engine.preview(&stock, &request, &FirstMaker);
+        let mut stock = self.stock(term)?;
+        let visible = Without {
+            inner: &mut stock,
+            hidden: Some((Medium::Item, item)),
+        };
+        let plan = engine.preview(&visible, &request, &FirstMaker);
         let mut rows: BTreeMap<Key, PlanRow> = BTreeMap::new();
         let mut row = |k: Key| {
             let blank = PlanRow {
@@ -106,24 +110,13 @@ impl VaultNet {
     }
 
     /// 确认下单：重新核对后扣料开工。缺料、订单太多或终端断网时返回 `false`。
+    ///
+    /// 要做的成品不从库存里凑，全部现做：下单 `qty` 个就是在库存之外再多 `qty` 个。
     pub fn start_order(
         &mut self,
         term: BlockPos,
         item: Key,
         qty: u64,
-        items: &ItemRegistry,
-        factory: Option<&FactoryState>,
-    ) -> bool {
-        self.submit_order(term, item, qty, false, items, factory)
-    }
-
-    /// `fresh` 为真时成品不从库存里凑，全部现做：常备补货要的是库存之外再多 `qty` 个。
-    pub(crate) fn submit_order(
-        &mut self,
-        term: BlockPos,
-        item: Key,
-        qty: u64,
-        fresh: bool,
         items: &ItemRegistry,
         factory: Option<&FactoryState>,
     ) -> bool {
@@ -143,7 +136,7 @@ impl VaultNet {
         };
         let mut visible = Without {
             inner: &mut stock,
-            hidden: fresh.then_some((Medium::Item, item)),
+            hidden: Some((Medium::Item, item)),
         };
         if engine
             .submit(1, &mut visible, &request, &FirstMaker, processor())

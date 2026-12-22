@@ -195,7 +195,7 @@ impl VaultNet {
         let wanted = n;
         while n > 0 {
             let id = self.orders.next_id;
-            if self.submit_order(term, key, n, true, items, factory) {
+            if self.start_order(term, key, n, items, factory) {
                 self.keeps.list[i].order = Some(id);
                 break;
             }

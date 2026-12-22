@@ -263,4 +263,19 @@ fn taking_and_storing_over_the_wire_moves_goods_between_bag_and_network() {
     assert_eq!(st.factory.as_ref().unwrap().vault_rev(), 2);
 }
 
+#[test]
+fn ordering_something_already_in_stock_still_makes_new_ones() {
+    let (_dir, mut st) = server();
+    let stage = st.players.plan_give(ME, "stick", 16).unwrap();
+    st.players.commit_stage(stage, 0);
+    let put = VaultOp::Put {
+        slot: 0,
+        item: "stick".into(),
+        qty: 16,
+    };
+    send(&mut st, 1, put).unwrap();
+    send(&mut st, 2, sticks(4)).unwrap();
+    assert!(planks(&mut st) < 8, "库里有木棍也要扣料现做");
+}
+
 mod gear;
