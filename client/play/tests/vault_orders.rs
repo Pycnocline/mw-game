@@ -200,7 +200,9 @@ fn a_machine_order_feeds_collects_and_survives_reopening() {
     if now == OrderState::Cancelling {
         g.order_cancel(rig.term, order.id);
     }
-    assert_eq!(g.order_list(rig.term)[0].state, OrderState::Cancelled);
+    let order = &g.order_list(rig.term)[0];
+    assert_eq!(order.state, OrderState::Cancelled);
+    assert_eq!((order.done, order.total), (1, 2), "撤掉的批次不算做完");
     assert_eq!(stored(&mut g, rig.term, raw), 6);
     assert_eq!(stored(&mut g, rig.term, made), 3, "做出来的不丢");
     let _ = std::fs::remove_dir_all(d);

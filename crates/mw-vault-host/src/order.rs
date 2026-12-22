@@ -43,6 +43,8 @@ pub(crate) struct Order {
     pub qty: u64,
     /// 下单时一共要做的批数。
     pub total: u64,
+    /// 撤单时丢掉、没做完的批数。
+    pub dropped: u64,
     pub engine: Engine,
     pub dispatch: Dispatch,
 }

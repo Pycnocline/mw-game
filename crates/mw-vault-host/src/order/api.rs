@@ -155,6 +155,7 @@ impl VaultNet {
             key: item,
             qty,
             total,
+            dropped: 0,
             engine,
             dispatch: Dispatch::default(),
         });
@@ -201,7 +202,7 @@ impl VaultNet {
                 };
                 let done = match state {
                     OrderState::Done => o.total,
-                    _ => o.total.saturating_sub(left),
+                    _ => o.total.saturating_sub(left + o.dropped),
                 };
                 OrderView {
                     id: o.id,
@@ -237,8 +238,19 @@ impl VaultNet {
             if ended && o.engine.overflow.is_empty() {
                 orders.list.remove(i);
             } else if let Some(mut stock) = self.stock(o.term) {
-                if !o.engine.cancel(JOB, &mut stock) {
+                // 撤单清掉没开的批次，放弃清掉机器里的批次：两者都不算做完。
+                let counts = |e: &Engine| {
+                    e.job(JOB).map_or((0, 0), |j| {
+                        let pending = j.pending.iter().map(|p| p.left).sum::<u64>();
+                        (pending, j.flights.len() as u64)
+                    })
+                };
+                let (pending, flying) = counts(&o.engine);
+                if o.engine.cancel(JOB, &mut stock) {
+                    o.dropped += pending;
+                } else {
                     o.dispatch.abandon(&mut o.engine, JOB, &mut stock);
+                    o.dropped += flying.saturating_sub(counts(&o.engine).1);
                 }
             }
         }

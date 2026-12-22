@@ -10,7 +10,7 @@ use mw_vault::engine::Engine;
 use mw_vault::media::Medium;
 use mw_world::BlockPos;
 
-const VERSION: u8 = 1;
+const VERSION: u8 = 2;
 
 fn put(out: &mut Vec<u8>, bytes: &[u8]) {
     out.extend((bytes.len() as u32).to_le_bytes());
@@ -54,6 +54,7 @@ impl Orders {
             put(&mut out, item.as_bytes());
             out.extend(o.qty.to_le_bytes());
             out.extend(o.total.to_le_bytes());
+            out.extend(o.dropped.to_le_bytes());
             put(&mut out, &o.engine.save(&names)?);
             put(&mut out, &o.dispatch.save());
         }
@@ -81,6 +82,7 @@ impl Orders {
                 .ok_or("订单的物品当前不存在")?;
             let qty = u64::from_le_bytes(number(&mut rest)?);
             let total = u64::from_le_bytes(number(&mut rest)?);
+            let dropped = u64::from_le_bytes(number(&mut rest)?);
             let mut engine = Engine::load(CardBook::new(), blob(&mut rest)?, &names)?;
             engine.wait_for_machines();
             out.list.push(Order {
@@ -89,6 +91,7 @@ impl Orders {
                 key,
                 qty,
                 total,
+                dropped,
                 engine,
                 dispatch: Dispatch::load(blob(&mut rest)?)?,
             });
