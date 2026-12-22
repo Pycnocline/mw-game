@@ -203,7 +203,7 @@ pub(super) fn build_state(
     }
     let (pubs, published_drops) = build_publications(
         &positions,
-        cfg.initial_revision,
+        (cfg.initial_revision, save.meta.seed),
         &terrain_snap.chunks,
         drops_snap,
         &blocks,

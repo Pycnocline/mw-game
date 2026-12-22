@@ -27,6 +27,7 @@ fn delta_omits_unchanged_tables_and_appends_suffix_only() {
         revision: 1,
         chunk: Chunk::default(),
         entities: BTreeMap::new(),
+        tones: None,
     };
     let mut pub_ = Publication::new_with_items(s1.clone(), blocks.clone(), items.clone()).unwrap();
     let full_reply = pub_.reply([0; 32]);
@@ -71,6 +72,7 @@ fn publication_clones_share_the_exact_wire_variant_and_release_old_replies() {
         revision: 1,
         chunk: Chunk::default(),
         entities: BTreeMap::new(),
+        tones: None,
     };
     let mut current = Publication::new(scene.clone(), blocks).unwrap();
     let base = current.tag;
@@ -103,4 +105,31 @@ fn publication_clones_share_the_exact_wire_variant_and_release_old_replies() {
         vec![Kind::ChunkDelta, Kind::Entity]
     );
     assert!(Arc::ptr_eq(&full, &current.reply([1; 32])));
+}
+
+#[test]
+fn water_tones_travel_with_the_full_scene_only() {
+    let pos = ChunkPos::new(0, 0, 0);
+    let blocks = Arc::new(NameTable::from_names(vec!["base:air".into()]));
+    let mut scene = Scene {
+        pos,
+        revision: 1,
+        chunk: Chunk::default(),
+        entities: BTreeMap::new(),
+        tones: Some([0b0110_0001; 64]),
+    };
+    let mut pub_ = Publication::new(scene.clone(), blocks).unwrap();
+    let registry = mw_world::Registry::new();
+    let decode = |reply: &[u8], base| {
+        crate::sync::decode::decode(&reply[4..], pos, base, &registry, None).unwrap()
+    };
+    let (_, full) = decode(&pub_.reply([0; 32]), None);
+    assert_eq!(full.scene().tones, scene.tones);
+    let tag = pub_.tag;
+    scene.revision = 2;
+    pub_.advance(scene.clone()).unwrap();
+    let delta = pub_.reply(tag);
+    assert!(!frame_kinds(&delta).contains(&Kind::WaterTones));
+    let (_, next) = decode(&delta, Some(&full));
+    assert_eq!(next.scene().tones, scene.tones);
 }

@@ -208,6 +208,7 @@ impl Worker {
             Ok((_transport, how, view)) => {
                 if how != Transfer::Unchanged {
                     let scene = view.scene();
+                    self.source.set_water_tones(pos, scene.tones);
                     self.source.insert_cached(pos, &scene.chunk);
                     self.emit(SessionEvent::ChunkUpdated {
                         pos,

@@ -166,6 +166,7 @@ pub(super) fn service(dir: &Path, file: &Path, opts: &PublishOptions) -> Result<
             revision,
             chunk,
             entities,
+            tones: None,
         };
         publications.insert(
             pos,

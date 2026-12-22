@@ -79,6 +79,7 @@ mod tests {
             revision: 1,
             chunk: Default::default(),
             entities: Default::default(),
+            tones: None,
         };
         let names = Arc::new(NameTable::from_names(vec!["base:air".into()]));
         let published = Publication::new(scene, names).unwrap();

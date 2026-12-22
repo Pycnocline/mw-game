@@ -53,6 +53,7 @@ fn publications(registry: &Registry, large: bool, chunks: usize) -> Result<Vec<P
             revision: i as u64 + 1,
             chunk,
             entities,
+            tones: None,
         };
         world.push(Publication::new_with_items(
             scene,

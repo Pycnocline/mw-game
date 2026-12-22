@@ -40,6 +40,7 @@ fn publication() -> Result<Publication> {
         revision: 12,
         chunk,
         entities: BTreeMap::from([(7, entity)]),
+        tones: None,
     };
     Publication::new(
         scene,
@@ -176,6 +177,7 @@ async fn shared_scene_bytes_are_charged_once_but_player_budgets_are_independent(
             },
         )]
         .into(),
+        tones: None,
     };
     let full = Publication::new(scene.clone(), names.clone())?;
     scene.entities.clear();

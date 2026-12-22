@@ -7,7 +7,7 @@ use mw_wire::{
     encode_table, try_seal, ChunkDelta, EntityDelta, EntityOp, ItemTableUpdate, Kind, TableUpdate,
     DROP_ENTITY_KIND, WIRE_VERSION,
 };
-use mw_world::{BlockId, Chunk, ChunkPos, NameTable};
+use mw_world::{BlockId, Chunk, ChunkPos, NameTable, WaterTones};
 use std::{collections::BTreeMap, sync::Arc};
 
 // 发布时就为长度与内容标签留出空间。标签只覆盖帧，保持既有线格式与缓存基准。
@@ -42,6 +42,8 @@ pub struct Scene {
     pub chunk: Chunk,
     /// 按实体编号索引。
     pub entities: BTreeMap<u64, Entity>,
+    /// 按列水色，只随整帧发送；生成后不变。
+    pub tones: Option<WaterTones>,
 }
 
 /// 当前整帧和可选的上一版差量。跨线程传递时只克隆共享引用。
@@ -117,6 +119,10 @@ impl Publication {
         }
         *self = newer;
         Ok(())
+    }
+
+    pub(crate) fn tones(&self) -> Option<WaterTones> {
+        self.current.tones
     }
 
     pub(super) fn pos(&self) -> ChunkPos {
@@ -209,6 +215,9 @@ fn encode(
         };
         frame(&mut out, Kind::ChunkDelta, &encode_delta(&diff))?;
     } else {
+        if let Some(tones) = &s.tones {
+            frame(&mut out, Kind::WaterTones, tones)?;
+        }
         frame(
             &mut out,
             Kind::ChunkFull,

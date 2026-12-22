@@ -60,7 +60,7 @@ pub(super) fn server(positions: &[[i32; 3]], tick_ms: u32, threads: usize) -> Au
         .chunks;
     let (published, grouped) = build_publications(
         &chunks.keys().copied().collect(),
-        1,
+        (1, 0),
         chunks,
         None,
         &blocks,

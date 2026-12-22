@@ -72,6 +72,7 @@ fn full_rebuild_publications(st: &mut AuthorityState) -> Result<usize> {
             revision: rev,
             chunk: chunk.clone(),
             entities: by_chunk.remove(&pos).unwrap_or_default(),
+            tones: None,
         };
         let next = encode_publication(
             pubs.get(&pos).map(Arc::as_ref),

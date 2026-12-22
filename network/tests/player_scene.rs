@@ -38,6 +38,7 @@ fn initial() -> Scene {
         revision: 12,
         chunk,
         entities: BTreeMap::from([(7, entity.clone()), (10, entity)]),
+        tones: None,
     }
 }
 fn publication(s: Scene) -> Result<Publication> {
@@ -186,6 +187,7 @@ async fn item_table_remaps_across_order_and_appends_incrementally() -> Result<()
         revision: 1,
         chunk: Chunk::default(),
         entities: BTreeMap::from([(1, drop_entity(1, 5))]),
+        tones: None,
     };
     let current = Arc::new(Mutex::new(Publication::new_with_items(
         scene.clone(),

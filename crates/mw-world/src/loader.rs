@@ -19,6 +19,11 @@ pub trait ChunkSource {
     fn deferred(&self) -> bool {
         false
     }
+
+    /// 权威端随区块给出的水色。本地来源不提供，由宿主按种子自行计算。
+    fn water_tones(&self, _pos: ChunkPos) -> Option<crate::WaterTones> {
+        None
+    }
 }
 
 /// 一次规划的结果。两个列表都按离中心由近到远排序，同距离按坐标排序。

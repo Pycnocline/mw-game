@@ -7,7 +7,7 @@ use mw_wire::{
     decode_item_table, decode_table, encode_drop_payload, open, DropPayload, EntityOp, ItemRemap,
     ItemTable, ItemTableUpdate, Kind, SessionTable, TableUpdate, DROP_ENTITY_KIND, MAX_FRAME,
 };
-use mw_world::{BlockRegistry, ChunkPos};
+use mw_world::{BlockRegistry, ChunkPos, WaterTones};
 use std::collections::BTreeMap;
 
 /// 经校验的不可变视图，缓存须按服务器、世界、玩家和本地方块/物品注册表隔离。
@@ -95,6 +95,7 @@ fn next<'a>(input: &mut &'a [u8]) -> Result<(Kind, &'a [u8])> {
 struct Header<'a> {
     blocks: Option<TableUpdate>,
     items: Option<ItemTableUpdate>,
+    tones: Option<WaterTones>,
     kind: Kind,
     body: &'a [u8],
 }
@@ -102,6 +103,7 @@ struct Header<'a> {
 fn read_header_tables<'a>(bytes: &mut &'a [u8]) -> Result<Header<'a>> {
     let mut blocks: Option<TableUpdate> = None;
     let mut items: Option<ItemTableUpdate> = None;
+    let mut tones: Option<WaterTones> = None;
     loop {
         let (kind, body) = next(bytes)?;
         match kind {
@@ -113,10 +115,15 @@ fn read_header_tables<'a>(bytes: &mut &'a [u8]) -> Result<Header<'a>> {
                 ensure!(items.is_none(), "duplicate item table frame");
                 items = Some(wire(decode_item_table(body))?);
             }
+            Kind::WaterTones => {
+                ensure!(tones.is_none(), "duplicate water tone frame");
+                tones = Some(body.try_into().context("bad water tone frame")?);
+            }
             _ => {
                 return Ok(Header {
                     blocks,
                     items,
+                    tones,
                     kind,
                     body,
                 });
@@ -162,6 +169,7 @@ pub(super) fn decode(
     let Header {
         blocks: block_upd,
         items: item_upd,
+        tones,
         kind: chunk_kind,
         body: chunk_body,
     } = read_header_tables(&mut bytes)?;
@@ -185,6 +193,7 @@ pub(super) fn decode(
                 revision: full.rev,
                 chunk: full.chunk,
                 entities: BTreeMap::new(),
+                tones,
             };
             (Transfer::Full, 0, scene, bt, it)
         }

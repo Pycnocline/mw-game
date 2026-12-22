@@ -1,6 +1,6 @@
 //! 远程联机区块来源：异步请求授权场景，权威快照由主线程安装。
 
-use mw_world::{Chunk, ChunkPos, ChunkSource};
+use mw_world::{Chunk, ChunkPos, ChunkSource, WaterTones};
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 use tokio::sync::mpsc;
@@ -10,6 +10,7 @@ use tokio::sync::mpsc;
 /// 区块流只使用异步接口。权威快照经主线程按序安装，不让旧缓存或占位块参与碰撞。
 pub struct RemoteChunkSource {
     cache: RwLock<HashMap<ChunkPos, Chunk>>,
+    tones: RwLock<HashMap<ChunkPos, WaterTones>>,
     req_tx: mpsc::UnboundedSender<ChunkPos>,
 }
 
@@ -20,6 +21,7 @@ impl RemoteChunkSource {
         (
             Arc::new(Self {
                 cache: RwLock::new(HashMap::new()),
+                tones: RwLock::new(HashMap::new()),
                 req_tx,
             }),
             req_rx,
@@ -30,6 +32,16 @@ impl RemoteChunkSource {
     pub(crate) fn insert_cached(&self, pos: ChunkPos, chunk: &Chunk) {
         if let Ok(mut guard) = self.cache.write() {
             guard.insert(pos, chunk.clone());
+        }
+    }
+
+    /// 记下服务端随区块给的水色；`None` 表示原色。
+    pub(crate) fn set_water_tones(&self, pos: ChunkPos, tones: Option<WaterTones>) {
+        if let Ok(mut guard) = self.tones.write() {
+            match tones {
+                Some(t) => guard.insert(pos, t),
+                None => guard.remove(&pos),
+            };
         }
     }
 
@@ -44,12 +56,19 @@ impl RemoteChunkSource {
         if let Ok(mut guard) = self.cache.write() {
             guard.clear();
         }
+        if let Ok(mut guard) = self.tones.write() {
+            guard.clear();
+        }
     }
 }
 
 impl ChunkSource for RemoteChunkSource {
     fn deferred(&self) -> bool {
         true
+    }
+
+    fn water_tones(&self, pos: ChunkPos) -> Option<WaterTones> {
+        self.tones.read().ok()?.get(&pos).copied()
     }
 
     fn try_generate(&self, pos: ChunkPos) -> Option<Chunk> {

@@ -44,6 +44,7 @@ pub mod terrain;
 pub mod tree_shapes;
 pub mod trees;
 pub mod versioning;
+pub mod water_tone;
 pub mod world_biome_catalog_later;
 pub mod world_misc_later;
 pub mod world_region_environments;

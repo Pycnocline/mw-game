@@ -100,7 +100,7 @@ pub(super) fn build_fixture(
     let terrain = world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID).unwrap().1;
     let (pubs, published_drops) = build_publications(
         positions,
-        1,
+        (1, 0),
         &terrain.chunks,
         Some(&snap),
         &blocks,

@@ -5,6 +5,7 @@ use anyhow::{ensure, Context, Result};
 use mw_mod_drops::DropsSnapshot;
 use mw_wire::{encode_drop_payload, DropPayload, DROP_ENTITY_KIND};
 use mw_world::{Chunk, ChunkPos, NameTable, CHUNK_SIZE};
+use mw_worldgen::water_tone::chunk_water_tones;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -97,7 +98,7 @@ where
 
 pub(super) fn build_publications(
     positions: &BTreeSet<ChunkPos>,
-    revision: u64,
+    (revision, seed): (u64, i64),
     chunks: &BTreeMap<ChunkPos, Chunk>,
     drops: Option<&DropsSnapshot>,
     blocks: &Arc<NameTable>,
@@ -121,6 +122,7 @@ pub(super) fn build_publications(
             revision,
             chunk,
             entities: by_chunk.get(&pos).cloned().unwrap_or_default(),
+            tones: chunk_water_tones(seed, pos),
         };
         out.insert(
             pos,

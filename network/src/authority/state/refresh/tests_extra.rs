@@ -124,7 +124,7 @@ fn random_command_sequence_matches_full_rebuild_byte_for_byte() {
             for &pos in &positions {
                 let (check, _) = build_publications(
                     &BTreeSet::from([pos]),
-                    expected_rev[&pos],
+                    (expected_rev[&pos], 0),
                     &terrain.chunks,
                     Some(&snap),
                     &st.blocks,
@@ -202,8 +202,16 @@ fn build_real_drops_state(threads: usize) -> AuthorityState {
         .unwrap();
     let terrain = world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID).unwrap().1;
     let drops = world.snapshot_of::<DropsSnapshot>(DROPS_ID).map(|(_, s)| s);
-    let (pubs, published_drops) =
-        build_publications(&positions, 1, &terrain.chunks, drops, &blocks, &items, true).unwrap();
+    let (pubs, published_drops) = build_publications(
+        &positions,
+        (1, 0),
+        &terrain.chunks,
+        drops,
+        &blocks,
+        &items,
+        true,
+    )
+    .unwrap();
     AuthorityState::for_test(
         world,
         blocks,

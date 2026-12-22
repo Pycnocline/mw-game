@@ -60,6 +60,7 @@ impl DimensionInstance {
         #[cfg(not(feature = "factory"))]
         let mesher: Arc<dyn mw_world::ChunkMesher + Send + Sync> = Arc::new(mw_world::GreedyMesher);
         let mesher = crate::water_tone::wrap(mesher, registry.as_ref(), seed);
+        let mesher = crate::water_tone::wrap_remote(mesher, registry.as_ref(), source.clone());
         let streamer =
             ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of);
         Ok(Self {
