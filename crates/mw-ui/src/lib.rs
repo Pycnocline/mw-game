@@ -108,7 +108,8 @@ pub use settings::Settings;
 pub use site_screen::SiteScreen;
 pub use tank_screen::{TankRow, TankScreen};
 pub use title::{
-    CrashBanner, PackSelection, Title, TitleAction, WorldEntry, WorldHealthBadge, WorldProfileKind,
+    ConnectMode, CrashBanner, PackSelection, Title, TitleAction, WorldEntry, WorldHealthBadge,
+    WorldProfileKind,
 };
 pub use ui::{Data, Screen, Ui};
 pub use ui_quick::interact_entry;

@@ -1,6 +1,7 @@
 //! 记住的服务器与账号，存在存档目录的 `servers.txt`，最近用过的在前。
-//! 每行：地址、账号、服务器指纹、登录凭证（失效时为 `-`），用制表符分隔。
+//! 每行：地址、账号、服务器指纹、登录凭证（失效时为 `-`）、协议，用制表符分隔。
 
+use mw_ui::ConnectMode;
 use std::fmt::Write as _;
 use std::fs::{self, OpenOptions};
 use std::io::Write as _;
@@ -14,6 +15,7 @@ pub(super) struct Entry {
     pub name: String,
     pub pin: String,
     pub token: Option<[u8; 32]>,
+    pub mode: ConnectMode,
 }
 
 fn path() -> Option<PathBuf> {
@@ -35,6 +37,11 @@ fn parse(line: &str) -> Option<Entry> {
         name: name.to_owned(),
         pin: pin.to_owned(),
         token: token.flatten(),
+        mode: match f.next() {
+            Some("quic") => ConnectMode::Quic,
+            Some("tcp") => ConnectMode::Tcp,
+            _ => ConnectMode::Auto,
+        },
     })
 }
 
@@ -48,7 +55,11 @@ fn format(entries: &[Entry]) -> String {
             }),
             None => text.push('-'),
         }
-        text.push('\n');
+        text.push_str(match e.mode {
+            ConnectMode::Auto => "\tauto\n",
+            ConnectMode::Quic => "\tquic\n",
+            ConnectMode::Tcp => "\ttcp\n",
+        });
     }
     text
 }
@@ -65,7 +76,13 @@ pub(super) fn load() -> Vec<Entry> {
 }
 
 /// 写不下只是下次要重新输密码，不阻止进服。
-pub(super) fn remember(addr: &str, name: &str, pin: &str, token: Option<[u8; 32]>) {
+pub(super) fn remember(
+    addr: &str,
+    name: &str,
+    pin: &str,
+    token: Option<[u8; 32]>,
+    mode: ConnectMode,
+) {
     let Some(path) = path() else { return };
     let mut entries = load();
     put(
@@ -75,6 +92,7 @@ pub(super) fn remember(addr: &str, name: &str, pin: &str, token: Option<[u8; 32]
             name: name.to_owned(),
             pin: pin.to_owned(),
             token,
+            mode,
         },
     );
     let write = || -> std::io::Result<()> {
@@ -105,6 +123,7 @@ mod tests {
             name: name.into(),
             pin: "ab".into(),
             token,
+            mode: ConnectMode::Tcp,
         };
         let mut list = vec![];
         put(&mut list, entry("a", "林间", Some([7; 32])));

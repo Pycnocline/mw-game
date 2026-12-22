@@ -68,7 +68,7 @@ pub fn join(addr: std::net::SocketAddr, pin: &str, name: &str, reg: Arc<Registry
         password: "secret-1",
         invite: "",
     };
-    let ticket = mw_net::sign_in(addr, pin, &request).expect("register");
+    let ticket = mw_net::sign_in(addr, Mode::Quic, pin, &request).expect("register");
     let (source, requests) = RemoteChunkSource::pair();
     let cfg = RemoteConfig {
         addr,

@@ -1,6 +1,7 @@
 //! 联机登录页：服务器地址、账号、密码与可选邀请码。记住过的账号可留空密码直接进入。
+//! “高级设置”里可以指定协议，按服务器记住。
 
-use super::action::TitleAction;
+use super::action::{ConnectMode, TitleAction};
 use super::Title;
 use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
@@ -32,11 +33,21 @@ impl Title {
         self.connect.remember(addr, name);
         self
     }
+
+    /// 各个记住过的服务器上次用的协议；填到这个地址时沿用。
+    pub fn with_server_modes(mut self, modes: Vec<(String, ConnectMode)>) -> Self {
+        self.connect.modes = modes;
+        self
+    }
 }
 
 pub(super) struct ConnectPage {
     fields: [String; 4],
     remembered: Option<(String, String)>,
+    pub(super) modes: Vec<(String, ConnectMode)>,
+    /// 这次手动选的协议；没选过就按服务器记住的。
+    chosen: Option<ConnectMode>,
+    advanced: bool,
     focus: usize,
     pub(super) error_key: Option<&'static str>,
     size: (f32, f32),
@@ -48,6 +59,9 @@ impl ConnectPage {
         Self {
             fields: Default::default(),
             remembered: None,
+            modes: Vec::new(),
+            chosen: None,
+            advanced: false,
             focus: ADDR,
             error_key: None,
             size,
@@ -68,6 +82,7 @@ impl ConnectPage {
     pub(super) fn reset(&mut self) {
         self.fields[PASSWORD].clear();
         self.error_key = None;
+        self.chosen = None;
         self.focus = if self.fields[ADDR].is_empty() {
             ADDR
         } else if self.fields[NAME].is_empty() {
@@ -84,9 +99,30 @@ impl ConnectPage {
         })
     }
 
+    /// 当前会用的协议。
+    fn mode(&self) -> ConnectMode {
+        let addr = self.fields[ADDR].trim();
+        let saved = self.modes.iter().find(|(a, _)| a == addr);
+        self.chosen.or(saved.map(|(_, m)| *m)).unwrap_or_default()
+    }
+
+    /// 协议不是默认值时一直显示，免得看不见自己在用什么。
+    fn shows_mode(&self) -> bool {
+        self.advanced || self.mode() != ConnectMode::Auto
+    }
+
+    /// “高级设置”开关和它右边的协议按钮。
+    pub(super) fn advanced_buttons(&self) -> [Rect; 2] {
+        let p = self.panel_rect();
+        let y = p.y + 260.0;
+        let toggle = Rect::new(p.x + PAD, y, 112.0, 26.0);
+        let mode = Rect::new(toggle.right() + 8.0, y, 200.0, 26.0);
+        [toggle, mode]
+    }
+
     fn panel_rect(&self) -> Rect {
         let w = (self.size.0 - 40.0).clamp(380.0, 540.0);
-        let h = 340.0;
+        let h = 376.0;
         Rect::new(
             ((self.size.0 - w) / 2.0).floor().max(0.0),
             ((self.size.1 - h) / 2.0).floor().max(0.0),
@@ -151,6 +187,7 @@ impl ConnectPage {
             password,
             invite: self.fields[INVITE].trim().to_owned(),
             register,
+            mode: self.mode(),
         }]
     }
 
@@ -171,7 +208,13 @@ impl ConnectPage {
             } => {
                 let (x, y) = self.pointer;
                 let [login, register, back] = self.buttons();
-                if let Some(i) = (0..4).find(|&i| self.field_rect(i).contains(x, y)) {
+                let [toggle, mode] = self.advanced_buttons();
+                if toggle.contains(x, y) {
+                    self.advanced = !self.advanced;
+                } else if self.shows_mode() && mode.contains(x, y) {
+                    self.chosen = Some(self.mode().next());
+                    self.error_key = None;
+                } else if let Some(i) = (0..4).find(|&i| self.field_rect(i).contains(x, y)) {
                     self.focus = i;
                 } else if login.contains(x, y) {
                     return (self.submit(false), false);
@@ -218,6 +261,14 @@ impl ConnectPage {
                 (crate::i18n::tr(HINTS[i]), TEXT_DIM)
             };
             out.text(r.x + 6.0, r.y + 6.0, text, TEXT_SIZE, color, Align::Left);
+        }
+        let [toggle, mode] = self.advanced_buttons();
+        let hover = |r: Rect| r.contains(self.pointer.0, self.pointer.1);
+        let text = crate::i18n::tr("ui.title.connect_advanced");
+        button(out, toggle, &text, hover(toggle), true);
+        if self.shows_mode() {
+            let text = crate::i18n::tr(self.mode().label_key());
+            button(out, mode, &text, hover(mode), true);
         }
         let buttons = self.buttons();
         if let Some(key) = self.error_key {

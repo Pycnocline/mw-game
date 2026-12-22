@@ -1,4 +1,4 @@
-use super::action::TitleAction;
+use super::action::{ConnectMode, TitleAction};
 use super::connect::ConnectPage;
 use crate::draw::{DrawCmd, DrawList};
 use crate::input::{Button, Key, UiEvent};
@@ -28,7 +28,41 @@ fn enter(password: &str, register: bool) -> TitleAction {
         password: password.into(),
         invite: String::new(),
         register,
+        mode: ConnectMode::Auto,
     }
+}
+
+fn click(page: &mut ConnectPage, r: crate::draw::Rect) {
+    page.event(&UiEvent::Move {
+        x: r.x + 5.0,
+        y: r.y + 5.0,
+    });
+    page.event(&UiEvent::Press {
+        button: Button::Left,
+        shift: false,
+    });
+}
+
+#[test]
+fn protocol_is_under_advanced_and_follows_the_server() {
+    let mut p = ConnectPage::new((800.0, 600.0));
+    p.remember("127.0.0.1", "林间");
+    p.modes = vec![("127.0.0.1".into(), ConnectMode::Tcp)];
+    p.reset();
+    let mode_of = |p: &mut ConnectPage| match p.event(&UiEvent::Key(Key::Enter)).0.pop() {
+        Some(TitleAction::ConnectServer { mode, .. }) => mode,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(mode_of(&mut p), ConnectMode::Tcp);
+    let [toggle, mode] = p.advanced_buttons();
+    click(&mut p, mode);
+    assert_eq!(mode_of(&mut p), ConnectMode::Auto);
+    // 回到自动后按钮收起，要从“高级设置”打开才能再点。
+    click(&mut p, mode);
+    assert_eq!(mode_of(&mut p), ConnectMode::Auto);
+    click(&mut p, toggle);
+    click(&mut p, mode);
+    assert_eq!(mode_of(&mut p), ConnectMode::Quic);
 }
 
 #[test]

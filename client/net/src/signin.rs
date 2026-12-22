@@ -47,20 +47,21 @@ fn block_on<T>(future: impl Future<Output = T>) -> Result<T, SignInError> {
 }
 
 /// 第一次连接这个地址时取服务器公钥指纹；之后调用方一直按记住的指纹连。
-pub fn server_fingerprint(addr: SocketAddr) -> Result<String, SignInError> {
-    block_on(mw_network::observe_fingerprint(addr, Mode::Auto))?
+pub fn server_fingerprint(addr: SocketAddr, mode: Mode) -> Result<String, SignInError> {
+    block_on(mw_network::observe_fingerprint(addr, mode))?
         .map_err(|e| classify(RequestError::of(&e), e))
 }
 
 /// 注册或登录，返回 32 字节登录凭证。
 pub fn sign_in(
     addr: SocketAddr,
+    mode: Mode,
     pin: &str,
     request: &Request<'_>,
 ) -> Result<[u8; 32], SignInError> {
     // 认证请求本身不带凭证，这里的全零票据不会被发送。
     let client = LiveClient::new(addr, Trust::Pinned(pin.to_owned()), [0; 32]);
-    let reply = block_on(client.authenticate(Mode::Auto, request))?;
+    let reply = block_on(client.authenticate(mode, request))?;
     reply
         .map_err(|e| classify(RequestError::of(&e), e))?
         .map(|session| session.token)
@@ -74,10 +75,15 @@ fn same_build(client: &str, server: &str) -> bool {
 }
 
 /// 进服前核对两边是不是同一版。`client` 是本机构建标记。
-pub fn check_build(addr: SocketAddr, pin: &str, client: &str) -> Result<(), SignInError> {
+pub fn check_build(
+    addr: SocketAddr,
+    mode: Mode,
+    pin: &str,
+    client: &str,
+) -> Result<(), SignInError> {
     let live = LiveClient::new(addr, Trust::Pinned(pin.to_owned()), [0; 32]);
     let server =
-        block_on(live.server_build(Mode::Auto))?.map_err(|e| classify(RequestError::of(&e), e))?;
+        block_on(live.server_build(mode))?.map_err(|e| classify(RequestError::of(&e), e))?;
     if same_build(client, &server) {
         Ok(())
     } else {
@@ -86,9 +92,14 @@ pub fn check_build(addr: SocketAddr, pin: &str, client: &str) -> Result<(), Sign
 }
 
 /// 记住的凭证是否还能进服。
-pub fn check_token(addr: SocketAddr, pin: &str, token: [u8; 32]) -> Result<(), SignInError> {
+pub fn check_token(
+    addr: SocketAddr,
+    mode: Mode,
+    pin: &str,
+    token: [u8; 32],
+) -> Result<(), SignInError> {
     let client = LiveClient::new(addr, Trust::Pinned(pin.to_owned()), token);
-    let reply = block_on(client.fetch_requirements(Mode::Auto, None))?;
+    let reply = block_on(client.fetch_requirements(mode, None))?;
     reply.map(|_| ()).map_err(|error| {
         if RequestError::of(&error) == Some(RequestError::Rejected) {
             SignInError::Expired

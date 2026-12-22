@@ -63,7 +63,9 @@ impl TitleScene {
             .with_available_packs(packs::AVAILABLE)
             .with_trials(super::trial::ids());
         if let Some((addr, name)) = super::remote::last_login() {
-            title = title.with_login(&addr, &name);
+            title = title
+                .with_login(&addr, &name)
+                .with_server_modes(super::remote::server_modes());
         }
         if let Some(crash) = crate::diag::latest_new_crash() {
             title.set_crash_banner(Some(mw_ui::CrashBanner {

@@ -18,7 +18,7 @@ mod nav;
 mod pad;
 mod trials;
 
-pub use action::{PackSelection, TitleAction, WorldProfileKind};
+pub use action::{ConnectMode, PackSelection, TitleAction, WorldProfileKind};
 pub use crash_banner::CrashBanner;
 pub use manage::{WorldEntry, WorldHealthBadge};
 
