@@ -590,6 +590,33 @@
    }
   },
   {
+   "id": "base:refinery_rubber_reactor_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:plate_rubber"
+   }
+  },
+  {
+   "id": "base:refinery_extractor_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:solvent"
+   }
+  },
+  {
+   "id": "base:refinery_paint_mixer_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:paint_white"
+   }
+  },
+  {
    "id": "base:crystal_puller_t5",
    "kind": "block",
    "tier": 5,

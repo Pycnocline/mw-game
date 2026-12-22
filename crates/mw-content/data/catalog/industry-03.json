@@ -1525,6 +1525,60 @@
     {
       "file": "content",
       "section": "7",
+      "listed_as": "base:refinery_rubber_reactor_t4",
+      "ids": [
+        "base:refinery_rubber_reactor_t4"
+      ],
+      "name": "橡胶反应釜",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t4",
+      "role": "厂房内设备，石脑油加硫粉聚合硫化成橡胶板",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:refinery_rubber_reactor_t4"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:refinery_extractor_t4",
+      "ids": [
+        "base:refinery_extractor_t4"
+      ],
+      "name": "抽提塔",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t4",
+      "role": "厂房内设备，从石脑油里抽出溶剂药液",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:refinery_extractor_t4"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:refinery_paint_mixer_t4",
+      "ids": [
+        "base:refinery_paint_mixer_t4"
+      ],
+      "name": "调漆机",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t4",
+      "role": "厂房内设备，溶剂加石英粉调成白色涂料",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:refinery_paint_mixer_t4"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
       "listed_as": "base:crystal_puller_t5",
       "ids": [
         "base:crystal_puller_t5"

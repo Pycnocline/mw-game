@@ -194,6 +194,9 @@
 | base:refinery_reformer_t4 | 重整反应器 | t4 | 厂房内设备，石脑油重整成燃料油，顺带出氢 | circuits |
 | base:refinery_polymerizer_t4 | 聚合釜 | t4 | 厂房内设备，轻气加催化剂聚合成塑料板 | circuits |
 | base:refinery_flare_t4 | 火炬 | t4 | 厂房内设备，烧掉用不完的轻气 | circuits |
+| base:refinery_rubber_reactor_t4 | 橡胶反应釜 | t4 | 厂房内设备，石脑油加硫粉聚合硫化成橡胶板 | circuits |
+| base:refinery_extractor_t4 | 抽提塔 | t4 | 厂房内设备，从石脑油里抽出溶剂药液 | circuits |
+| base:refinery_paint_mixer_t4 | 调漆机 | t4 | 厂房内设备，溶剂加石英粉调成白色涂料 | circuits |
 | base:crystal_puller_t5 | 单晶炉 | t5 | 厂房内设备，沙和氢气拉成硅晶锭 | circuits |
 | base:wafer_cleaner_t5 | 晶圆清洗台 | t5 | 厂房内设备，用蒸馏水洗净原片 | circuits |
 | base:wafer_implanter_t5 | 掺杂机 | t5 | 厂房内设备，往净片里打入杂质 | circuits |

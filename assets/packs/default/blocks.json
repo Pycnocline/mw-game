@@ -23082,12 +23082,32 @@
       },
       "model": "faces"
     },
+    "base:refinery_extractor_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_ore_violet_t4",
+        "side": "tech_hull_control_ore_violet_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces"
+    },
     "base:refinery_flare_t4": {
       "emission": 0.35,
       "faces": {
         "down": "tech_hull_top_t4",
         "front": "tech_hull_control_flame_glow_t4",
         "side": "tech_hull_control_flame_glow_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces"
+    },
+    "base:refinery_paint_mixer_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_flame_amber_t4",
+        "side": "tech_hull_control_flame_amber_t4",
         "up": "tech_hull_top_t4"
       },
       "model": "faces"
@@ -23108,6 +23128,16 @@
         "down": "tech_hull_top_t4",
         "front": "tech_hull_control_press_violet_t4",
         "side": "tech_hull_control_press_violet_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces"
+    },
+    "base:refinery_rubber_reactor_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_press_copper_t4",
+        "side": "tech_hull_control_press_copper_t4",
         "up": "tech_hull_top_t4"
       },
       "model": "faces"

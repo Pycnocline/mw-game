@@ -124,6 +124,51 @@ fn flare_burns_spare_gas() {
     assert_eq!(fluids(&hall, "light_gas"), 0, "{view:?}");
 }
 
+/// 只装常压塔和几台支线设备，料口放 `goods`，进 4000 毫升原油（石脑油 1200）后跑完。
+fn branch(devices: &[&str], goods: &str) -> Hall {
+    let mut hall = Hall::open(None);
+    build(&mut hall);
+    hall.put(BlockPos::new(5, 5, 5), "plant_exhaust");
+    for x in 3..8 {
+        hall.put(BlockPos::new(x, 2, 4), "air");
+    }
+    let names = ["refinery_atmos_tower_t4"].iter().chain(devices);
+    for (x, device) in (3..).zip(names) {
+        hall.put(BlockPos::new(x, 2, 4), device);
+    }
+    hall.flush();
+    hall.run(100);
+    let item = hall.item(goods);
+    let load = |m: &mut Machine| m.input.insert(item, 10);
+    assert_eq!(hall.state.industry.with_machine(CATALYST, load), Some(10));
+    let fluid = hall.state.industry.shop.fluid_id("crude_oil").unwrap();
+    let fill = |m: &mut Machine| m.tanks_in[0].write().unwrap().fill(fluid, 4000);
+    assert_eq!(
+        hall.state.industry.with_machine(CRUDE, fill),
+        Some(Ok(4000))
+    );
+    hall.run(200_000);
+    hall
+}
+
+/// 石脑油 1200 毫升够橡胶反应釜做 3 批，每批 4 块橡胶板。
+#[test]
+fn naphtha_and_sulfur_become_rubber() {
+    let hall = branch(&["refinery_rubber_reactor_t4"], "powder_sulfur");
+    let view = hall.state.plant_view(TERMINAL).unwrap();
+    assert_eq!(hall.output(PLASTIC, "plate_rubber"), 12, "{view:?}");
+}
+
+/// 同样的石脑油抽出 3 批共 900 毫升溶剂，调漆机配石英粉做 3 批共 24 份白色涂料。
+#[test]
+fn solvent_becomes_white_paint_inside_the_hall() {
+    let devices = ["refinery_extractor_t4", "refinery_paint_mixer_t4"];
+    let hall = branch(&devices, "powder_quartz");
+    let view = hall.state.plant_view(TERMINAL).unwrap();
+    assert_eq!(hall.output(PLASTIC, "paint_white"), 24, "{view:?}");
+    assert_eq!(fluids(&hall, "solvent"), 0);
+}
+
 /// 抽油机立在油田上就能出原油，这是炼化厂原料的来源。
 #[test]
 fn pump_rig_draws_crude_on_an_oil_field() {

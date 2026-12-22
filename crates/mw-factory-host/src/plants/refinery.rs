@@ -4,6 +4,7 @@
 //! 轻油 250、残油 350，残油再分出重油 250、沥青 100。重整出的氢正好够裂解掉重油。
 //! 火炬一次要攒 2000 毫升轻气，聚合釜一次只要 1000：有催化剂时气先进釜，多出来的才烧。
 //! 任何一种产物的缓冲满了，出它的设备停，料不丢。
+//! 橡胶、溶剂药液和涂料是支线：橡胶和抽提吃石脑油，调漆吃溶剂（装了调漆机溶剂就不出门）。
 
 use mw_plant_hall::{Capability, Need, Per};
 
@@ -72,6 +73,33 @@ pub(super) const PLANT: Plant = Plant {
             outputs: &[("powder_plastic", 5), ("plate_plastic", 5)],
             ms: 12_000,
             power: 60,
+            ..STEP
+        },
+        // 下面三条支线都从石脑油起头：装了就和重整反应器分石脑油。
+        Step {
+            block: "refinery_rubber_reactor_t4",
+            inputs: &[("powder_sulfur", 1)],
+            fluids_in: &[("naphtha", 400)],
+            outputs: &[("plate_rubber", 4)],
+            ms: 12_000,
+            power: 60,
+            ..STEP
+        },
+        Step {
+            block: "refinery_extractor_t4",
+            fluids_in: &[("naphtha", 400)],
+            fluids_out: &[("solvent", 300)],
+            ms: 8_000,
+            power: 60,
+            ..STEP
+        },
+        Step {
+            block: "refinery_paint_mixer_t4",
+            inputs: &[("powder_quartz", 1)],
+            fluids_in: &[("solvent", 300)],
+            outputs: &[("paint_white", 8)],
+            ms: 8_000,
+            power: 40,
             ..STEP
         },
         Step {

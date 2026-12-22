@@ -1433,7 +1433,8 @@
   "nutrient",
   "resolver_medium_gas",
   "resolver_medium_hot",
-  "hot_blast"
+  "hot_blast",
+  "solvent"
  ],
  "fluid_recipes": [
   {

@@ -30,6 +30,9 @@ refinery_cracker | hull control flame copper
 refinery_reformer | hull control press violet
 refinery_polymerizer | hull control caster steel
 refinery_flare | hull control flame glow
+refinery_rubber_reactor | hull control press copper
+refinery_extractor | hull control ore violet
+refinery_paint_mixer | hull control flame amber
 crystal_puller | hull machine crystal teal
 wafer_cleaner | hull port drop water
 wafer_implanter | hull control beam crystal
