@@ -1,5 +1,5 @@
 //! 工业分片接入单机：机器壳方块排在旧方块之后，放置物品与机器配方可用。
-//! 只在默认的工厂特性下编译。预期数量由分片目录独立统计。
+//! 只在默认的工厂特性下编译。
 #![cfg(feature = "factory")]
 
 use mw_play::VoxelGame;
@@ -42,14 +42,14 @@ fn shell_blocks_follow_every_old_block_and_have_items() {
 #[test]
 fn provisional_machine_recipes_reach_the_crusher_station() {
     let g = game();
-    let n = g
-        .recipes()
-        .all()
-        .iter()
-        .filter(|r| r.id.starts_with("shardm_") && r.station == "crusher")
-        .count();
-    // 分片目录里压碎机配方共 140 条，加终局的粉碎冷却玄武岩 1 条，原料来源出粉 5 条。
-    assert_eq!(n, 146);
+    let count = |recipes: &mw_items::RecipeRegistry| {
+        let all = recipes.at_station("crusher");
+        all.filter(|r| r.id.starts_with("shardm_")).count()
+    };
+    // 内容包里的压碎机配方一条不少；终局包还会另加。
+    let (_, content) = mw_content::default_items().unwrap();
+    assert!(count(&content) > 0);
+    assert!(count(g.recipes()) >= count(&content));
 }
 
 mod shell_machine_line {

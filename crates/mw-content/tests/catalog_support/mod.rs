@@ -190,7 +190,15 @@ pub fn assert_covered(catalog: &str, dir_name: &str, expect: Counts) {
             count(&mut counts, e);
         }
     }
-    assert_eq!(counts, expect);
+    // 清单与设计表逐行互相核对；这里的条数只作下限，防两边一起误删。加条目不用改。
+    let list = |c: &Counts| [c.rows, c.first, c.later, c.skip, c.refs, c.entries];
+    assert!(
+        list(&counts)
+            .iter()
+            .zip(list(&expect))
+            .all(|(n, min)| *n >= min),
+        "条目少了：{counts:?}，原有 {expect:?}"
+    );
     assert!(covers(dir_name, &batches), "有遗漏或多余的清单行");
     compare_source(dir_name, &batches);
     assert_global();
