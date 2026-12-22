@@ -1,5 +1,5 @@
 // 第五步：半分辨率下对周围探针插值得到受光，按上一帧的相机找回历史值混合。
-// 输出 rgb＝间接受光（线性，不含本表面颜色），a＝到相机的距离；没有表面时 a 为 0。
+// 输出 rgb＝间接受光（线性，不含本表面颜色），a＝沿视线方向的格数；没有表面时 a 为 0。
 @group(0) @binding(2) var<storage, read> keys: array<u32>;
 @group(0) @binding(3) var<storage, read> values: array<u32>;
 @group(0) @binding(12) var<storage, read> lit: array<vec4<f32>>;
@@ -47,7 +47,7 @@ fn before(at: vec3<f32>) -> vec4<f32> {
     let base = vec2<i32>(floor(q));
     let f = q - floor(q);
     let edge = vec2<i32>(textureDimensions(history)) - 1;
-    let expected = distance(at, u.prev_eye.xyz);
+    let expected = clip.w;
     var sum = vec4<f32>(0.0);
     for (var i = 0; i < 4; i++) {
         let o = vec2<i32>(i & 1, i >> 1);
@@ -80,5 +80,5 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         // 探针没覆盖到时沿用历史。
         light = select(past, mix(light, past, KEEP), now.a > 0.0);
     }
-    textureStore(out, q, vec4<f32>(light, distance(s.at, u.eye.xyz)));
+    textureStore(out, q, vec4<f32>(light, (u.view_proj * vec4<f32>(s.at, 1.0)).w));
 }

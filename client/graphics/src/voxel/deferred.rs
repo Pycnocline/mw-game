@@ -1,7 +1,7 @@
 //! 最高档的几何贴图：不透明物体先写颜色、形状、受光和材质，再由一个全屏通道统一打光。
 //! 着色器在 `shaders/top/`。全程单采样，锯齿交给时域抗锯齿。
 use super::pipeline_set::Layouts;
-use super::VoxelRenderer;
+use super::{geometry_group, VoxelRenderer};
 use crate::effect::GeometryInputs;
 use crate::gpu_timer::GpuTimer;
 use crate::pipeline::{Output, DEPTH};
@@ -19,9 +19,6 @@ pub(super) const LAYERS: [TextureFormat; 4] = [
     TextureFormat::Rgba8Unorm,
     TextureFormat::Rgba8Unorm,
 ];
-/// 打光通道里深度的绑定编号，排在各层之后。
-const DEPTH_BINDING: u32 = LAYERS.len() as u32;
-
 /// 一套按绘制尺寸建的几何贴图。
 pub(super) struct Geometry {
     size: [u32; 2],
@@ -30,29 +27,9 @@ pub(super) struct Geometry {
     pub air: super::air::Half,
     /// 场景深度贴图换新时要跟着重建。
     depth: Texture,
+    /// 各层和深度，换间接受光时用来重建绑定组。
+    views: Vec<TextureView>,
     pub group: BindGroup,
-}
-
-/// 打光通道第 1 组：几何贴图和深度。
-pub(super) fn layout(device: &Device) -> BindGroupLayout {
-    let entry = |binding, sample_type| BindGroupLayoutEntry {
-        binding,
-        visibility: ShaderStages::FRAGMENT,
-        ty: BindingType::Texture {
-            sample_type,
-            view_dimension: TextureViewDimension::D2,
-            multisampled: false,
-        },
-        count: None,
-    };
-    let mut entries: Vec<_> = (0..DEPTH_BINDING)
-        .map(|i| entry(i, TextureSampleType::Float { filterable: false }))
-        .collect();
-    entries.push(entry(DEPTH_BINDING, TextureSampleType::Depth));
-    device.create_bind_group_layout(&BindGroupLayoutDescriptor {
-        label: Some("geometry layers"),
-        entries: &entries,
-    })
 }
 
 /// 写几何贴图的管线，画区块和动态模型。
@@ -136,26 +113,19 @@ impl Geometry {
             targets::texture(device, "geometry layer", size, output, usage)
                 .create_view(&Default::default())
         });
-        let depth_view = depth.create_view(&Default::default());
-        let entries: Vec<_> = layers
+        let views: Vec<_> = layers
             .iter()
-            .chain([&depth_view])
-            .enumerate()
-            .map(|(i, view)| BindGroupEntry {
-                binding: i as u32,
-                resource: BindingResource::TextureView(view),
-            })
+            .cloned()
+            .chain([depth.create_view(&Default::default())])
             .collect();
-        let group = device.create_bind_group(&BindGroupDescriptor {
-            label: Some("geometry layers"),
-            layout: &layouts.geometry,
-            entries: &entries,
-        });
+        let nothing = geometry_group::no_indirect(device);
+        let group = geometry_group::group(device, &layouts.geometry, &views, &nothing);
         Self {
             size,
             layers,
             air: layouts.air.half(device, size),
             depth: depth.clone(),
+            views,
             group,
         }
     }
@@ -262,8 +232,11 @@ impl VoxelRenderer {
     }
 
     /// 清空 `color` 并给所有画了东西的像素打光。深度只读。
+    /// `indirect` 是附加通道备好的间接受光贴图。
     pub(crate) fn draw_light(
         &self,
+        device: &Device,
+        indirect: Option<&TextureView>,
         encoder: &mut CommandEncoder,
         color: &TextureView,
         depth: &TextureView,
@@ -273,6 +246,9 @@ impl VoxelRenderer {
         else {
             return;
         };
+        let fresh = indirect.map(|view| {
+            geometry_group::group(device, &self.layouts.geometry, &geometry.views, view)
+        });
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
             label: Some("light"),
             color_attachments: &[Some(RenderPassColorAttachment {
@@ -293,7 +269,7 @@ impl VoxelRenderer {
         });
         pass.set_pipeline(pipeline);
         pass.set_bind_group(0, &self.groups[0], &[]);
-        pass.set_bind_group(1, &geometry.group, &[]);
+        pass.set_bind_group(1, fresh.as_ref().unwrap_or(&geometry.group), &[]);
         pass.set_bind_group(3, &shadow.group, &[]);
         pass.draw(0..3, 0..1);
     }

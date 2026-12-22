@@ -67,7 +67,7 @@ impl Layouts {
             })
         };
         let all = [Some(globals), Some(tiles), Some(origins), Some(&shadow)];
-        let geometry = deferred::layout(device);
+        let geometry = super::geometry_group::layout(device);
         Self {
             lighting: layout(&[Some(globals), Some(&geometry), None, Some(&shadow)]),
             air: super::air::Layout::new(device, globals, &geometry),

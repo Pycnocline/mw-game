@@ -1,5 +1,6 @@
 //! 探针哈希表、方向格和受光缓冲。容量固定，和 `common.wgsl` 里的常量一致。
-use mw_graphics::effect::SceneInputs;
+use glam::Vec3;
+use mw_graphics::effect::FrameInputs;
 use wgpu::*;
 
 /// 每级哈希表的项数。
@@ -25,6 +26,8 @@ struct Uniforms {
     stride: u32,
     prev_view_proj: [f32; 16],
     prev_eye: [f32; 4],
+    /// rgb 是照到命中点的直射光；a 为 1 表示结果交给最高档打光。
+    sun_color: [f32; 4],
 }
 
 /// 每帧最多发这么多条射线。也保证了单个方向格的计数装得进 16 位。
@@ -36,6 +39,17 @@ pub fn stride(size: [u32; 2]) -> u32 {
     (2..64).find(|&s| rays(s) <= RAY_BUDGET).unwrap_or(64)
 }
 
+/// 照到命中点的主光。
+#[derive(Clone, Copy)]
+pub struct Sun {
+    pub toward: Vec3,
+    /// 大于 0 才算直射。
+    pub up: f32,
+    pub color: Vec3,
+    /// 结果交给最高档打光：单位按正午白色方块为 1，发光方块不重复算直射。
+    pub top: bool,
+}
+
 /// 一帧的相机，留给下一帧找回历史值。
 #[derive(Clone, Copy)]
 pub struct Camera {
@@ -44,7 +58,7 @@ pub struct Camera {
 }
 
 impl Camera {
-    pub fn of(scene: &SceneInputs<'_>) -> Self {
+    pub fn of(scene: &FrameInputs) -> Self {
         Self {
             view_proj: scene.view_proj.to_cols_array(),
             eye: scene.eye.extend(0.).to_array(),
@@ -114,20 +128,22 @@ impl Buffers {
         &self,
         queue: &Queue,
         encoder: &mut CommandEncoder,
-        scene: &SceneInputs<'_>,
+        scene: &FrameInputs,
         frame: u32,
         previous: Camera,
+        sun: Sun,
     ) {
         let uniforms = Uniforms {
             view_proj: scene.view_proj.to_cols_array(),
             inv_view_proj: scene.view_proj.inverse().to_cols_array(),
             eye: scene.eye.extend(0.).to_array(),
-            sun: scene.sun.extend(scene.daylight).to_array(),
+            sun: sun.toward.extend(sun.up).to_array(),
             size: scene.size,
             frame,
             stride: stride(scene.size),
             prev_view_proj: previous.view_proj,
             prev_eye: previous.eye,
+            sun_color: sun.color.extend(f32::from(u8::from(sun.top))).to_array(),
         };
         queue.write_buffer(&self.uniforms, 0, bytemuck::bytes_of(&uniforms));
         for buffer in [&self.keys, &self.counters, &self.probes, &self.bins] {

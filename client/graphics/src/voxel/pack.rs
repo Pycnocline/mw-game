@@ -40,6 +40,7 @@ pub const BUILTIN_TOP: &str = shared_with!(
     "shaders/top/clouds.wgsl",
     "shaders/top/shade.wgsl",
     "shaders/top/received.wgsl",
+    "shaders/top/indirect.wgsl",
     "shaders/top/water.wgsl",
     "shaders/top/clear.wgsl",
     "shaders/top/solid.wgsl",

@@ -1,7 +1,7 @@
 //! 各步的管线和绑定组。深度采样数和颜色格式变了才重建管线。
 use crate::buffers::Buffers;
 use crate::screen::Screen;
-use mw_graphics::effect::SceneInputs;
+use mw_graphics::effect::FrameInputs;
 use mw_graphics::grid::VoxelGrid;
 use wgpu::*;
 
@@ -177,7 +177,7 @@ impl Pipelines {
         }
     }
 
-    pub fn fits(&self, scene: &SceneInputs<'_>) -> bool {
+    pub fn fits(&self, scene: &FrameInputs) -> bool {
         self.samples == scene.samples && self.format == scene.format && self.linear == scene.linear
     }
 

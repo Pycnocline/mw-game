@@ -19,6 +19,7 @@ mod facing;
 #[cfg(test)]
 mod facing_tests;
 mod frame;
+mod geometry_group;
 mod gpu_buf;
 mod heavens;
 pub mod layers;

@@ -13,14 +13,15 @@ mod screen;
 
 pub use feed::Feed;
 
-use buffers::{Buffers, Camera};
-use mw_graphics::effect::{SceneEffect, SceneInputs};
+use buffers::{Buffers, Camera, Sun};
+use glam::Vec3;
+use mw_graphics::effect::{FrameInputs, GeometryInputs, SceneEffect, SceneInputs};
 use mw_graphics::grid::VoxelGrid;
-use pipelines::Pipelines;
+use pipelines::{Groups, Pipelines};
 use screen::Screen;
 use wgpu::{
     CommandEncoder, ComputePassDescriptor, Device, LoadOp, Operations, Queue,
-    RenderPassColorAttachment, RenderPassDescriptor, StoreOp,
+    RenderPassColorAttachment, RenderPassDescriptor, StoreOp, TextureView,
 };
 
 /// 实验编号，和清单里的一致。
@@ -35,6 +36,8 @@ pub struct Radiance {
     frame: u32,
     screen: Option<Screen>,
     previous: Option<Camera>,
+    /// 本帧的结果已经交给打光。
+    given: bool,
 }
 
 impl Radiance {
@@ -48,47 +51,47 @@ impl Radiance {
             frame: 0,
             screen: None,
             previous: None,
+            given: false,
         }
     }
 }
 
-impl SceneEffect for Radiance {
-    fn record(
+impl Radiance {
+    /// 算出本帧的受光贴图，返回叠加到画面上还要用的管线和绑定组。
+    fn compute(
         &mut self,
         device: &Device,
         queue: &Queue,
         encoder: &mut CommandEncoder,
-        scene: &SceneInputs<'_>,
-    ) {
+        frame: &FrameInputs,
+        depth: &TextureView,
+        sun: Sun,
+    ) -> Option<(&Pipelines, Groups)> {
         self.feed.drain(queue, &mut self.grid);
-        if !self.pipelines.as_ref().is_some_and(|p| p.fits(scene)) {
+        if !self.pipelines.as_ref().is_some_and(|p| p.fits(frame)) {
             self.pipelines = Some(Pipelines::new(
                 device,
-                scene.samples,
-                scene.format,
-                scene.linear,
+                frame.samples,
+                frame.format,
+                frame.linear,
             ));
         }
-        let Some(p) = &self.pipelines else {
-            return;
-        };
+        let p = self.pipelines.as_ref()?;
         self.frame = self.frame.wrapping_add(1);
-        if !self.screen.as_ref().is_some_and(|s| s.fits(scene.size)) {
-            self.screen = Some(Screen::new(device, scene.size));
+        if !self.screen.as_ref().is_some_and(|s| s.fits(frame.size)) {
+            self.screen = Some(Screen::new(device, frame.size));
         }
-        let Some(screen) = &mut self.screen else {
-            return;
-        };
+        let screen = self.screen.as_mut()?;
         screen.flip();
-        let now = Camera::of(scene);
+        let now = Camera::of(frame);
         let before = self.previous.replace(now).unwrap_or(now);
         let b = &self.buffers;
-        b.begin(queue, encoder, scene, self.frame, before);
-        let groups = p.groups(device, b, &self.grid, scene.depth, screen);
+        b.begin(queue, encoder, frame, self.frame, before, sun);
+        let groups = p.groups(device, b, &self.grid, depth, screen);
         // 登记按 2×2 一个点，射线按预算取更大的块。
-        let pixels = scene.size.map(|v| v.div_ceil(2).div_ceil(8));
-        let stride = buffers::stride(scene.size);
-        let rays = scene.size.map(|v| v.div_ceil(stride).div_ceil(8));
+        let pixels = frame.size.map(|v| v.div_ceil(2).div_ceil(8));
+        let stride = buffers::stride(frame.size);
+        let rays = frame.size.map(|v| v.div_ceil(stride).div_ceil(8));
         let half = screen.size().map(|v| v.div_ceil(8));
         let mut pass = encoder.begin_compute_pass(&ComputePassDescriptor {
             label: Some("radiance"),
@@ -120,6 +123,58 @@ impl SceneEffect for Radiance {
         pass.set_bind_group(0, &groups.resolve, &[]);
         pass.dispatch_workgroups(half[0], half[1], 1);
         drop(pass);
+        b.keep(encoder);
+        Some((p, groups))
+    }
+}
+
+impl SceneEffect for Radiance {
+    fn light(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        encoder: &mut CommandEncoder,
+        geometry: &GeometryInputs<'_>,
+    ) {
+        // 最高档：当帧算好交给打光着色器，不再往画面上叠。
+        let main = geometry.daylight.main;
+        let sun = Sun {
+            toward: main.dir,
+            up: main.light.max_element(),
+            color: main.light,
+            top: true,
+        };
+        let (frame, depth) = (&geometry.frame, geometry.depth);
+        self.given = self
+            .compute(device, queue, encoder, frame, depth, sun)
+            .is_some();
+    }
+
+    fn indirect(&self) -> Option<&TextureView> {
+        let screen = self.screen.as_ref().filter(|_| self.given);
+        screen.map(Screen::current)
+    }
+
+    fn record(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        encoder: &mut CommandEncoder,
+        scene: &SceneInputs<'_>,
+    ) {
+        if std::mem::take(&mut self.given) {
+            return;
+        }
+        let sun = Sun {
+            toward: scene.sun,
+            up: scene.daylight,
+            color: Vec3::new(1.0, 0.95, 0.85) * scene.daylight,
+            top: false,
+        };
+        let (frame, depth) = (&scene.frame, scene.depth);
+        let Some((p, groups)) = self.compute(device, queue, encoder, frame, depth, sun) else {
+            return;
+        };
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
             label: Some("radiance composite"),
             color_attachments: &[Some(RenderPassColorAttachment {
@@ -136,7 +191,5 @@ impl SceneEffect for Radiance {
         pass.set_pipeline(&p.composite);
         pass.set_bind_group(0, &groups.composite, &[]);
         pass.draw(0..3, 0..1);
-        drop(pass);
-        b.keep(encoder);
     }
 }

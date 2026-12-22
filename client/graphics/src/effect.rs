@@ -81,6 +81,12 @@ pub trait SceneEffect {
     ) {
     }
 
+    /// 本帧 [`Self::light`] 备好的间接受光贴图：半分辨率、`Rgba16Float`，rgb 是线性的间接受光
+    /// （不含本表面颜色），a 是那个点沿视线方向的格数，0 表示没有。打光着色器按深度放大它。
+    fn indirect(&self) -> Option<&TextureView> {
+        None
+    }
+
     /// 画进场景通道，在不透明物体之后、天空之前。可以写深度，之后的天空、水和雾会认它。
     /// 管线的颜色格式和采样数照 [`FrameInputs`]，深度格式是 [`DEPTH`](crate::DEPTH)，近处为 0。
     /// 绑定组和顶点缓冲不必还原。

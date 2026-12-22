@@ -105,7 +105,8 @@ impl Renderer {
                     }
                 }
             }
-            v.draw_light(encoder, single, depth);
+            let indirect = self.effects.iter().find_map(|(_, e)| e.indirect());
+            v.draw_light(&s.device, indirect, encoder, single, depth);
             if let Some(t) = timer {
                 t.mark(encoder, "light");
             }

@@ -46,10 +46,12 @@ fn radiance(at: vec3<f32>, hit: Hit) -> vec3<f32> {
     if (u.sun.w > 0.0 && facing > 0.0) {
         let shadow = march(at + hit.normal * 0.01, u.sun.xyz, 32.0);
         if (!solid(shadow.cell)) {
-            direct = vec3<f32>(1.0, 0.95, 0.85) * facing * u.sun.w;
+            direct = u.sun_color.rgb * facing;
         }
     }
-    return color * (direct + bounced(at, hit.normal)) + color * glow * 4.0;
+    // 最高档的打光已经按方块光算了灯的直射，这里再加就重复了。
+    let lamp = select(color * glow * 4.0, vec3<f32>(0.0), u.sun_color.a > 0.5);
+    return color * (direct + bounced(at, hit.normal)) + lamp;
 }
 
 fn hash(v: u32) -> f32 {
