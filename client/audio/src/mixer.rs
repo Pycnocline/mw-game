@@ -1,14 +1,15 @@
 //! 混音规则：六通道音量、失焦静音、距离衰减、冷却与发声数上限。只做决定，不出声。
 
 use crate::registry::{attenuation, clamp_unit};
+use crate::space::{place, Surroundings};
+use crate::vary::{default_distance, family, hash, jitter, voice_ms, MAX_PER_FAMILY};
 use crate::{Backend, Category, Channel, Cue, Play, Sound, SoundRegistry, SoundTable};
 use std::collections::HashMap;
 
 /// 同名音效的默认最短间隔毫秒：挖掘的重复声不会糊成一片。
 pub(crate) const DEFAULT_COOLDOWN_MS: u32 = 80;
-/// 同一时刻最多多少个声音在响（每个声音按 `VOICE_MS` 计时）。
+/// 同一时刻最多多少个声音在响（各类计时见 [`voice_ms`]）。
 const MAX_VOICES: usize = 16;
-const VOICE_MS: u32 = 400;
 
 /// 纯规则混音器：维护总音量、六通道音量、聚焦状态、听者位置、冷却与声音登记表。
 pub struct Mixer {
@@ -18,9 +19,13 @@ pub struct Mixer {
     mute_unfocused: bool,
     focused: bool,
     listener: Option<[f32; 3]>,
+    right: [f32; 2],
+    surroundings: Surroundings,
     now_ms: u64,
     last: HashMap<String, u64>,
-    voices: Vec<u64>,
+    last_file: HashMap<String, String>,
+    /// 正在响的声音：结束时刻与类别。
+    voices: Vec<(u64, String)>,
     table: SoundTable,
     registry: SoundRegistry,
     counter: usize,
@@ -35,8 +40,11 @@ impl Mixer {
             mute_unfocused: false,
             focused: true,
             listener: None,
+            right: [1.0, 0.0],
+            surroundings: Surroundings::default(),
             now_ms: 0,
             last: HashMap::new(),
+            last_file: HashMap::new(),
             voices: Vec::new(),
             table,
             registry: SoundRegistry::new(),
@@ -89,6 +97,16 @@ impl Mixer {
         self.listener = pos;
     }
 
+    /// 设置听者右手方向的水平单位向量 `(x, z)`，决定左右声像。
+    pub fn set_right(&mut self, right: [f32; 2]) {
+        self.right = right;
+    }
+
+    /// 设置听者所在环境（水下、室内）。
+    pub fn set_surroundings(&mut self, surroundings: Surroundings) {
+        self.surroundings = surroundings;
+    }
+
     /// 读取当前听者世界坐标。
     pub fn listener(&self) -> Option<[f32; 3]> {
         self.listener
@@ -134,7 +152,7 @@ impl Mixer {
     pub fn tick(&mut self, dt_ms: u32) {
         self.now_ms += u64::from(dt_ms);
         let now = self.now_ms;
-        self.voices.retain(|&end| end > now);
+        self.voices.retain(|(end, _)| *end > now);
     }
 
     /// 提交内置枚举提示。音量为 0、冷却内、发声数满了或超出听距都不播。
@@ -192,7 +210,15 @@ impl Mixer {
         let def = self.registry.get(&id);
         let channel = def.map_or(fallback_channel, |d| d.channel);
         let cooldown_ms = def.map_or(DEFAULT_COOLDOWN_MS, |d| d.cooldown_ms);
-        let dist_gain = attenuation(at, self.listener, def.and_then(|d| d.max_distance));
+        let distance = def
+            .and_then(|d| d.max_distance)
+            .or_else(|| sound.and_then(default_distance));
+        let dist_gain = attenuation(at, self.listener, distance);
+        let (space, space_gain) = place(self.surroundings, channel, at, self.listener, self.right);
+        let family = family(&key);
+        let same = self.voices.iter().filter(|(_, f)| f == family).count();
+        // 同类叠得越多，新加的越轻，连成一片也不会越来越响。
+        let duck = 1.0 / (1.0 + same as f32).sqrt();
         let volume = clamp_unit(cue_volume) * self.effective_gain(channel) * dist_gain;
         if volume <= 0.001 {
             return None;
@@ -202,18 +228,19 @@ impl Mixer {
             .get(&id)
             .is_some_and(|&t| self.now_ms < t + u64::from(cooldown_ms))
             || self.voices.len() >= MAX_VOICES
+            || same >= MAX_PER_FAMILY
         {
             return None;
         }
         self.last.insert(id.clone(), self.now_ms);
-        self.voices.push(self.now_ms + u64::from(VOICE_MS));
+        self.voices
+            .push((self.now_ms + voice_ms(family), family.to_string()));
         self.counter += 1;
-        let file = self.registry.resolve_file(&id, &self.table, self.counter);
-        let pitch = if pitch.is_nan() {
-            1.0
-        } else {
-            pitch.clamp(0.25, 4.0)
-        };
+        let file = self.pick_file(&id);
+        let pitch = if pitch.is_nan() { 1.0 } else { pitch };
+        let (volume_jitter, pitch_jitter) = jitter(family, self.counter as u64);
+        let volume = volume * space_gain * duck * volume_jitter;
+        let pitch = (pitch * pitch_jitter).clamp(0.25, 4.0);
         Some(Play {
             sound,
             id,
@@ -223,7 +250,19 @@ impl Mixer {
             at,
             volume: volume.min(1.0),
             pitch,
+            space,
         })
+    }
+
+    /// 在几个变体里随机挑一个，尽量不和上一次重复。
+    fn pick_file(&mut self, id: &str) -> Option<String> {
+        let n = (hash(self.counter as u64) >> 32) as usize;
+        let mut file = self.registry.resolve_file(id, &self.table, n)?;
+        if self.last_file.get(id) == Some(&file) {
+            file = self.registry.resolve_file(id, &self.table, n + 1)?;
+        }
+        self.last_file.insert(id.to_string(), file.clone());
+        Some(file)
     }
 
     /// 提交内置提示并交给后端。

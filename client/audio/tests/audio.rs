@@ -1,5 +1,6 @@
 use mw_audio::{
-    surface_of, synth, Backend, Category, Cue, Mixer, Recorder, Sound, SoundTable, Stepper, Surface,
+    surface_of, synth, Backend, Category, Cue, Mixer, Recorder, Sound, SoundTable, Stepper,
+    Surface, Surroundings,
 };
 
 #[test]
@@ -31,7 +32,7 @@ fn mixer_applies_cooldown_volume_and_voice_cap() {
     m.tick(100);
     assert!(m.emit(cue, &mut rec));
     assert_eq!(rec.played[0].file.as_deref(), Some("d.wav"));
-    assert!((rec.played[0].volume - 0.5).abs() < 1e-6);
+    assert!((0.4..=0.5).contains(&rec.played[0].volume));
 
     m.set_category(Category::Blocks, 0.0);
     m.tick(100);
@@ -50,7 +51,7 @@ fn mixer_applies_cooldown_volume_and_voice_cap() {
     ];
     let mut n = 0;
     for s in surfaces {
-        for mk in [Sound::Step, Sound::Dig, Sound::Place] {
+        for mk in [Sound::Step, Sound::Dig, Sound::Place, Sound::Break] {
             n += usize::from(m.emit(Cue::new(mk(s)), &mut rec));
         }
     }
@@ -122,39 +123,101 @@ fn wav_round_trips_and_rejects_garbage() {
 }
 
 #[test]
-fn committed_default_pack_matches_the_generator() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/packs/default");
-    let files = mw_audio::pack::default_pack();
-    assert!(files.len() > 40);
-    for (path, bytes) in files {
-        let on_disk = std::fs::read(root.join(&path)).unwrap_or_default();
-        let hint =
-            "与生成器不一致：cargo run -p mw-audio --example gen_pack -- assets/packs/default";
-        if path.ends_with(".wav") {
-            // 浮点函数在不同平台上末位可能不同，按采样近似比较，容差约 3 个量化级。
-            let a = mw_audio::synth::Clip::from_wav(&on_disk)
-                .unwrap_or_else(|e| panic!("{path} 读不了：{e}"));
-            let b = mw_audio::synth::Clip::from_wav(&bytes).unwrap();
-            assert_eq!(
-                (a.rate, a.samples.len()),
-                (b.rate, b.samples.len()),
-                "{path} {hint}"
-            );
-            assert!(
-                a.samples
-                    .iter()
-                    .zip(&b.samples)
-                    .all(|(x, y)| (x - y).abs() < 1e-4),
-                "{path} {hint}"
-            );
-        } else {
-            // Windows 检出时换行可能变成 CRLF，按文本比较。
-            let text = |b: &[u8]| String::from_utf8_lossy(b).replace("\r\n", "\n");
-            assert!(text(&on_disk) == text(&bytes), "{path} {hint}");
+fn every_sound_has_recorded_files_in_the_default_pack() {
+    let pack = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/packs/default");
+    let table = SoundTable::parse(&std::fs::read_to_string(pack.join("sounds.txt")).unwrap());
+    let surfaces = [
+        Surface::Stone,
+        Surface::Dirt,
+        Surface::Grass,
+        Surface::Sand,
+        Surface::Wood,
+        Surface::Metal,
+        Surface::Glass,
+        Surface::Water,
+    ];
+    let mut sounds: Vec<Sound> = surfaces
+        .iter()
+        .flat_map(|&s| {
+            [
+                Sound::Step(s),
+                Sound::Dig(s),
+                Sound::Break(s),
+                Sound::Place(s),
+            ]
+        })
+        .collect();
+    sounds.extend([
+        Sound::Land,
+        Sound::Splash,
+        Sound::Hurt,
+        Sound::Death,
+        Sound::Eat,
+        Sound::Click,
+        Sound::Rain,
+        Sound::Thunder,
+        Sound::Horn,
+        Sound::Bell,
+    ]);
+    for sound in sounds {
+        let key = sound.key();
+        for name in table.files(&key).unwrap_or_else(|| panic!("缺 {key}")) {
+            let bytes = std::fs::read(pack.join("sounds").join(name)).unwrap();
+            let clip = synth::Clip::from_wav(&bytes).unwrap();
+            let peak = clip.samples.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+            assert!(peak > 0.05 && peak < 0.72, "{name} 峰值 {peak}");
         }
     }
-    let table = SoundTable::parse(&std::fs::read_to_string(root.join("sounds.txt")).unwrap());
-    for key in mw_audio::pack::keys() {
-        assert!(table.files(&key).is_some(), "{key}");
+}
+
+#[test]
+fn repeats_vary_and_one_family_cannot_pile_up() {
+    let mut m = Mixer::new(SoundTable::parse("step = a, b, c"));
+    let mut rec = Recorder::default();
+    for _ in 0..40 {
+        m.tick(400);
+        assert!(m.emit(Cue::new(Sound::Step(Surface::Stone)), &mut rec));
     }
+    assert!(rec.played.windows(2).all(|w| w[0].file != w[1].file));
+    assert!(rec.played.windows(2).any(|w| w[0].pitch != w[1].pitch));
+    assert!(rec.played.iter().all(|p| (0.93..=1.07).contains(&p.pitch)));
+
+    let mut m = Mixer::new(SoundTable::default());
+    let mut rec = Recorder::default();
+    for s in [
+        Surface::Stone,
+        Surface::Dirt,
+        Surface::Wood,
+        Surface::Sand,
+        Surface::Metal,
+    ] {
+        m.emit(Cue::new(Sound::Break(s)), &mut rec);
+    }
+    assert_eq!(rec.played.len(), 4, "同类最多四个");
+    assert!(rec.played[3].volume < rec.played[0].volume, "叠上去的更轻");
+}
+
+#[test]
+fn distance_side_and_surroundings_shape_a_sound() {
+    let mut m = Mixer::new(SoundTable::default());
+    let mut rec = Recorder::default();
+    m.set_listener(Some([0.0; 3]));
+    let at = |x| Cue::new(Sound::Break(Surface::Stone)).at([x, 0.0, 0.0]);
+    assert!(!m.emit(at(100.0), &mut rec), "超出听距");
+    assert!(m.emit(at(6.0), &mut rec));
+    assert!(rec.played[0].space.pan > 0.5, "右边的声音偏右");
+    m.set_surroundings(Surroundings {
+        underwater: true,
+        sheltered: true,
+    });
+    m.tick(1_000);
+    assert!(m.emit(at(-6.0), &mut rec));
+    assert!(rec.played[1].space.pan < -0.5 && rec.played[1].space.cutoff_hz.is_some());
+    m.set_surroundings(Surroundings {
+        underwater: false,
+        sheltered: true,
+    });
+    m.tick(1_000);
+    assert!(m.emit(at(1.0), &mut rec));
+    assert!(rec.played[2].space.room);
 }

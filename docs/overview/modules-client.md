@@ -79,7 +79,7 @@ flowchart TB
 ## mw-audio 与 mw-audio-out　音效框架与声卡后端（`client/audio`、`client/audio-out`）
 
 - **做什么**：
-  - `mw-audio`（纯逻辑、无依赖）：四层音效框架——事件与材质类别（`Sound`/`Surface`）、资源包映射表与开放声音登记表（`SoundTable`/`SoundRegistry`）、六通道混音与冷却限流（`Mixer`/`Channel`）、播放接口（`Backend` 与记录器 `Recorder`）；缺音频文件时提供 `synth` 合成占位音。
+  - `mw-audio`（纯逻辑、无依赖）：四层音效框架——事件与材质类别（`Sound`/`Surface`）、资源包映射表与开放声音登记表（`SoundTable`/`SoundRegistry`）、六通道混音与冷却限流（`Mixer`/`Channel`）、播放接口（`Backend` 与记录器 `Recorder`）；默认包用录音剪成的音效，缺音频文件时退回 `synth` 合成音。
   - `mw-audio-out`：`mw_audio::Backend` 的 rodio 声卡实现，读取资源包 `sounds/` 下的 16 位 PCM WAV，并支持 `FallbackSpeaker` 在无声卡或设备断开时热回退至无声模式（#1002）。
 - **依赖 / 被依赖**：`mw-audio` 无依赖，被 `mw-audio-out`、`mw-desktop` 使用；`mw-audio-out` 依赖 `mw-audio`，被 `mw-desktop` 使用。
 - **负责方**：本方。**完成度**：已接入桌面（含雨雷音效与六通道设置）。

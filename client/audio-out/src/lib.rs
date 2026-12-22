@@ -5,10 +5,12 @@
 //! 也可使用 [`FallbackSpeaker`] 在运行时热回退到无声模式并向宿主提供提示。
 //!
 //! 音效文件从资源包的 `sounds/` 读（16 位 PCM WAV），读不到就用 `mw_audio::synth` 合成的占位音。
-//! 目前不做方位：位置信息先忽略，只有音量和音高。
+//! 所有声音先进自己的子混音器，过限幅器再到声卡，叠得再多也不削波。
 #![forbid(unsafe_code)]
 
+mod dsp;
 mod fallback;
+mod limiter;
 
 pub use fallback::FallbackSpeaker;
 
@@ -19,6 +21,8 @@ use rodio::{
         self,
         traits::{DeviceTrait, HostTrait},
     },
+    mixer::{mixer, Mixer},
+    source::{ChannelVolume, Zero},
     OutputStream, OutputStreamBuilder, Source, StreamError,
 };
 use std::{
@@ -91,7 +95,9 @@ fn open_by_name(
 
 /// 绑定到单个 rodio 输出流的音频后端。
 pub struct Speaker {
-    stream: OutputStream,
+    /// 只为让声卡流活着。
+    _stream: OutputStream,
+    bus: Mixer,
     stream_error: Arc<Mutex<Option<String>>>,
     /// 资源包目录，音效文件在它下面的 `sounds/`。
     pack: Option<PathBuf>,
@@ -111,8 +117,13 @@ impl Speaker {
             None => open_default(&stream_error)?,
             Some(name) => open_by_name(name, &stream_error)?,
         };
+        let (bus, mixed) = mixer(2, synth::RATE * 2);
+        // 垫一路静音，子混音器才不会在没声音时结束。
+        bus.add(Zero::new(2, synth::RATE * 2));
+        stream.mixer().add(limiter::Limiter::new(mixed));
         Ok(Self {
-            stream,
+            _stream: stream,
+            bus,
             stream_error,
             pack,
             clips: HashMap::new(),
@@ -150,10 +161,10 @@ impl Speaker {
 impl Backend for Speaker {
     fn play(&mut self, play: &Play) {
         let clip = self.clip(play);
-        let source = SamplesBuffer::new(1, clip.rate, clip.samples.clone())
-            .amplify(play.volume)
-            .speed(play.pitch);
-        self.stream.mixer().add(source);
+        let samples = dsp::apply(&clip.samples, clip.rate, play.space);
+        let source = SamplesBuffer::new(1, clip.rate, samples).speed(play.pitch);
+        let [left, right] = dsp::stereo(play.volume, play.space.pan);
+        self.bus.add(ChannelVolume::new(source, vec![left, right]));
     }
 
     fn take_notice(&mut self) -> Option<String> {

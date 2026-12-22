@@ -57,7 +57,7 @@ fn six_channel_gains_category_mapping_and_unfocused_mute() {
     assert_eq!(hurt.sound, Some(Sound::Hurt));
     assert_eq!(hurt.id, "base:hurt");
     assert_eq!(hurt.channel, Channel::Creatures);
-    assert!((hurt.volume - 0.6).abs() < 1e-6);
+    assert!((0.48..=0.6).contains(&hurt.volume));
 
     // NaN 总音量收敛为 0
     mixer.set_master(f32::NAN);
@@ -96,8 +96,8 @@ fn sound_enum_adapter_shares_mixer_path_with_pack_sounds() {
     assert_eq!(rec.played[1].id, "pack_a:press");
     assert_eq!(rec.played[1].channel, Channel::Blocks);
     assert_eq!(rec.played[1].file.as_deref(), Some("p.wav"));
-    assert!((rec.played[1].volume - 0.5).abs() < 1e-6);
-    assert!((rec.played[1].pitch - 1.2).abs() < 1e-6);
+    assert!((0.4..=0.5).contains(&rec.played[1].volume));
+    assert!((1.12..=1.28).contains(&rec.played[1].pitch));
 
     // 后端默认 take_notice 返回 None
     let b: &mut dyn Backend = &mut rec;
@@ -175,7 +175,7 @@ fn linear_distance_attenuation_respects_listener_and_max_distance() {
     let mid = mixer
         .submit(Cue::new(Sound::Dig(Surface::Stone)).at([5.0, 0.0, 0.0]))
         .expect("半距应按线性衰减一半");
-    assert!((mid.volume - 0.5).abs() < 1e-6);
+    assert!((0.4..=0.5).contains(&mid.volume));
 }
 
 #[test]

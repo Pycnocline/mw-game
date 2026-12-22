@@ -1,6 +1,6 @@
 //! 混音输出协议：旧分类兼容映射、播放指令与后端接口。
 
-use crate::{Channel, Sound};
+use crate::{Channel, Sound, Space};
 
 /// 旧的四分类混音枚举，过渡期映射到六通道 [`Channel`]。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -45,6 +45,8 @@ pub struct Play {
     pub volume: f32,
     /// 播放音高倍率，范围 `0.25..=4.0`。
     pub pitch: f32,
+    /// 方位、水下与室内效果。
+    pub space: Space,
 }
 
 /// 出声的一层。真正的声卡后端实现它；测试用 [`Recorder`]。

@@ -61,6 +61,7 @@ impl OutputOpener for FakeOpener {
 fn click_play() -> Play {
     Play {
         sound: Some(Sound::Click),
+        space: Default::default(),
         id: "base:click".to_string(),
         key: "click".to_string(),
         channel: Channel::Ui,

@@ -4,13 +4,16 @@
 //! [`mw_audio_out::FallbackSpeaker`]，测试或 `MW_MUTE` 环境下使用丢弃一切的 [`Silent`]。
 
 use glam::Vec3;
-use mw_audio::{surface_of, Backend, Cue, Mixer, Sound, SoundTable, Stepper, Surface};
+use mw_audio::{
+    surface_of, Backend, Cue, Mixer, Sound, SoundTable, Stepper, Surface, Surroundings,
+};
 use mw_play::{FrameOutput, VoxelGame};
 use mw_player::MiningEvent;
 use mw_world::{BlockPos, BlockRegistry};
 
 mod backend;
 mod horn;
+mod surroundings;
 mod weather;
 
 use backend::AudioBackend;
@@ -185,6 +188,11 @@ impl Sfx {
         let at = body.pos;
         let eye = [at.x, at.y + 1.0, at.z];
         self.mixer.set_listener(Some(eye));
+        let (sin, cos) = out.camera.yaw.sin_cos();
+        self.mixer.set_right([cos, sin]);
+        let around: Surroundings =
+            surroundings::around(eye, |p| game.block(p).map(|_| surface_at(game, p)));
+        self.mixer.set_surroundings(around);
         // 雨雷是环境声，不分方位，不随位置衰减。
         for cue in self.weather.update(&out.environment, dt) {
             self.emit(cue);
