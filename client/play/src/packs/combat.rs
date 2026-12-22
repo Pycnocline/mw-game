@@ -17,7 +17,7 @@ use mw_mod_combat::host::{
 };
 use mw_runtime::local::Interval;
 use mw_runtime::{ActorPose, StateStore};
-use mw_sandbox::opening::{CALM_ARCHER_PERCENT, CALM_MS};
+use mw_sandbox::opening::{CALM_ARCHER_PERCENT, CALM_MS, REVIVE_SHELTER_MS};
 use mw_world::{BlockPos, World, WorldEvent};
 
 /// 构建一个默认的战斗玩法包实例。
@@ -220,8 +220,13 @@ impl GameplayPack for CombatPack {
     }
 
     fn on_event(&mut self, event: &PackEvent, ctx: &mut PackContext<'_>) {
-        let &PackEvent::Blasted { actor_id, damage } = event else {
-            return;
+        let (actor_id, damage) = match *event {
+            PackEvent::Blasted { actor_id, damage } => (actor_id, damage),
+            PackEvent::PlayerRevived => {
+                let now = ctx.now_ms;
+                return self.core(ctx).player_revived(now, 0, REVIVE_SHELTER_MS);
+            }
+            PackEvent::EliteKilled { .. } => return,
         };
         let Some(rec) = ctx.actors.record(actor_id) else {
             return;

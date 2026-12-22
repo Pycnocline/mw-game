@@ -90,6 +90,20 @@ pub enum SessionEvent {
     Motions(Vec<([i32; 3], mw_network::authority::Motion)>),
     /// 玩家附近管里的货、机器进出面和厂房搬运车，每次都是完整的一份。
     PipeCargo(mw_network::authority::WorkshopMarks),
+    /// 一座会动的大环的全部方块，先于第一次提到它的 [`Self::Decks`] 到达。
+    DeckBlocks {
+        /// 环的编号，当前维度内唯一。
+        space: u32,
+        /// `mw_space_store::Space::pack` 的结果。
+        blocks: Vec<u8>,
+    },
+    /// 附近的大环和成形的熔星炉，每次都是完整的一份。
+    Decks {
+        /// 清单，带服务端当时的游戏时间。
+        list: mw_network::authority::DeckList,
+        /// 清单到达的时刻。
+        received: std::time::Instant,
+    },
     /// 区块撤权或卸载，丢弃对应的本地显示。
     ChunkRevoked {
         /// 失效的场景坐标。

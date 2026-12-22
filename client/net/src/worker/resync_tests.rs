@@ -1,6 +1,7 @@
 //! 在真实回环连接中分别耗尽命令和场景回执，检查两类请求的恢复策略。
 
 use super::*;
+use crate::OpId;
 use crate::{CommandFailure, Mode, PlayerId, PredictionId, Trust};
 use mw_network::authority::{hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService};
 use mw_network::{identity::Identity, Server};

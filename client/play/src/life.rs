@@ -50,6 +50,8 @@ pub(crate) struct Life {
     pub respawn_dim: mw_worldgen::dimension::DimensionId,
     /// 重生等帧外操作产生的提示，下一帧并入 `FrameOutput.notices`。
     pub pending_notices: Vec<String>,
+    /// 刚复活、还没通知玩法包。
+    pub(crate) revived: bool,
     pub hunger: crate::hunger::HungerHost,
     /// 帧外（命令、战斗）致死，等下一帧处理遗物。
     pub(crate) pending: Option<DamageSource>,
@@ -68,6 +70,7 @@ impl Life {
             respawn_bed: None,
             respawn_dim: mw_worldgen::dimension::DimensionId::main(),
             pending_notices: Vec::new(),
+            revived: false,
             hunger: crate::hunger::HungerHost::new(),
             pending: None,
             #[cfg(feature = "factory")]

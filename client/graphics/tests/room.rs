@@ -72,6 +72,7 @@ fn the_trial_covers_what_the_top_tier_really_takes() {
         r.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin_top())
             .expect("着色器包");
         r.set_depth_blur(true);
+        assert!(r.grid_writer().is_some(), "倒影要网格");
         pond(&mut r);
         r.set_quality(Quality {
             temporal: true,

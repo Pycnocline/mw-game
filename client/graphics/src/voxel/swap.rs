@@ -32,6 +32,11 @@ impl VoxelRenderer {
         Ok(())
     }
 
+    /// 区块网格里的贴图槽位在纹理数组的哪一层。
+    pub(crate) fn tile_layer(&self, slot: u16) -> u16 {
+        self.layers.layer(slot)
+    }
+
     /// 正在用的着色器档位；请求高档但不可用时会是基础档。
     pub fn tier(&self) -> pack::Tier {
         self.pack.tier

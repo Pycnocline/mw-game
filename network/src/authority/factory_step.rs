@@ -16,6 +16,7 @@ impl AuthorityState {
             return Ok(());
         }
         self.step_factory_slice()?;
+        self.sync_forge_decks();
         self.land_factory_drop()?;
         self.land_factory_looks();
         Ok(())

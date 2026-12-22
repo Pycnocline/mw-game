@@ -84,6 +84,22 @@ impl Play {
                         self.push_notice(tr_args("desk.net.chest_failed", &[("error", &e)]));
                     }
                 }
+                SessionEvent::DeckBlocks { space, blocks } => {
+                    if let Err(e) = self.game.apply_remote_deck_blocks(space, &blocks) {
+                        eprintln!("{space} 号环的方块读不出：{e}");
+                    }
+                }
+                SessionEvent::Decks { list, received } => {
+                    let decks = mw_play::RemoteDecks {
+                        now_ms: list.now_ms,
+                        received,
+                        rings: list.rings,
+                        forges: list.forges,
+                    };
+                    if let Err(e) = self.game.apply_remote_decks(&decks) {
+                        eprintln!("附近的环放不上：{e}");
+                    }
+                }
                 #[cfg(feature = "factory")]
                 SessionEvent::PipeCargo(marks) => self.game.set_remote_marks(marks),
                 #[cfg(feature = "factory")]

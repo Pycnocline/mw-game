@@ -35,6 +35,9 @@ impl VoxelGame {
     ) -> Vec<R> {
         // 宿主在上一帧末尾攒下的通知，随这次派发广播。
         let mut outbox = std::mem::take(&mut self.dim.physics.blast.struck);
+        if std::mem::take(&mut self.life.revived) {
+            outbox.push(crate::PackEvent::PlayerRevived);
+        }
         let Some(state) = self.dim.simulation.edit(PACKS_ID) else {
             return Vec::new();
         };

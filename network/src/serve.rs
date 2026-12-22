@@ -34,6 +34,7 @@ pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
         || tag == crate::authority::FACTORY_REQUEST
         || tag == crate::authority::VAULT_REQUEST
         || tag == crate::authority::CARGO_REQUEST
+        || tag == crate::authority::DECKS_REQUEST
         || tag == crate::authority::VEHICLE_REQUEST
         || tag == crate::authority::MOTION_REQUEST
         || tag == crate::authority::DEATH_REQUEST
@@ -201,6 +202,15 @@ impl Handlers {
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
                 .respond_cargo(reader)
+                .await
+                .map(Reply::Owned);
+        }
+        if &message == crate::authority::DECKS_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
+                .respond_decks(reader)
                 .await
                 .map(Reply::Owned);
         }

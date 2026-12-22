@@ -120,6 +120,8 @@ where
                 SessionEvent::ServerCommandResult { op, ok, .. } => {
                     format!("ServerCommandResult({op:?}, {ok})")
                 }
+                SessionEvent::DeckBlocks { space, .. } => format!("DeckBlocks({space})"),
+                SessionEvent::Decks { list, .. } => format!("Decks({})", list.rings.len()),
                 SessionEvent::DimensionChanged { scope } => format!("DimensionChanged({scope:?})"),
             });
             if matched {

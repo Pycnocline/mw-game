@@ -63,6 +63,11 @@ impl PowerBlocks {
         out
     }
 
+    /// Whether something overhead is known to block the sky above `pos`.
+    pub(crate) fn covered(&self, pos: BlockPos) -> bool {
+        self.sky.mask(pos).is_some_and(|m| m != 0)
+    }
+
     /// Whether any sun-driven source exists, so the factory knows to step by seconds.
     pub fn has_sun(&self) -> bool {
         !self.sky.is_empty()

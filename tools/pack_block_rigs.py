@@ -17,6 +17,13 @@ BLOCK_RIGS = {
     "mill_furnace": "mill_furnace", "mill_cooling": "mill_cooling", "mill_coiler": "mill_coiler",
     "works_blast_furnace": "works_blast_furnace", "works_hot_stoves": "works_hot_stoves", "works_converter": "works_converter",
     "works_slab_caster": "works_slab_caster", "works_coke_ovens": "works_coke_ovens",
+    "crystal_puller_t5": "crystal_puller", "wafer_saw_t5": "wire_saw", "wafer_saw_t6": "wire_saw",
+    "wafer_saw_t7": "wire_saw", "wafer_cleaner_t5": "wash_bench", "wafer_implanter_t5": "implanter",
+    "film_coater_t5": "tube_furnace", "wafer_stepper_t5": "exposure_machine", "wafer_stepper_t6": "exposure_machine",
+    "wafer_stepper_t7": "exposure_machine", "wafer_etcher_t5": "etch_cluster", "wafer_etcher_t6": "etch_cluster",
+    "wafer_etcher_t7": "etch_cluster", "frame_stamper_t5": "frame_stamper", "die_bonder_t5": "die_bonder",
+    "wire_bonder_t5": "wire_bonder", "mold_press_t5": "mold_press", "trim_tester_t5": "trim_tester",
+    "flip_bonder_t6": "flip_bonder", "stack_bonder_t7": "stack_bonder",
 }
 # The steel running along a finished plate line; `client/play/src/rig_stands/lines.rs` picks by length.
 STRIPS = ("mill_strip_1", "mill_strip_2", "mill_strip_3")

@@ -29,6 +29,7 @@ mod voxel_cabinet;
 mod voxel_craft_tests;
 #[cfg(feature = "vault")]
 mod voxel_drive;
+mod voxel_grid;
 #[cfg(feature = "vault")]
 mod voxel_order;
 mod voxel_pack;

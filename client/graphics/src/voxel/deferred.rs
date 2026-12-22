@@ -4,6 +4,7 @@ use super::pipeline_set::Layouts;
 use super::{geometry_group, VoxelRenderer};
 use crate::effect::GeometryInputs;
 use crate::gpu_timer::GpuTimer;
+use crate::grid::VoxelGrid;
 use crate::pipeline::{Output, DEPTH};
 use crate::targets;
 use mw_scene::voxel::daylight::Daylight;
@@ -116,8 +117,7 @@ impl Geometry {
                 .create_view(&Default::default())
         });
         let views: Vec<_> = layers.iter().cloned().chain([depth.clone()]).collect();
-        let nothing = geometry_group::no_indirect(device);
-        let group = geometry_group::group(device, &layouts.geometry, &views, &nothing);
+        let group = geometry_group::group(device, &layouts.geometry, &views, None, None);
         Self {
             size,
             layers,
@@ -221,6 +221,7 @@ impl VoxelRenderer {
         &'a self,
         frame: crate::effect::FrameInputs,
         depth: &'a TextureView,
+        grid: Option<&'a VoxelGrid>,
     ) -> Option<GeometryInputs<'a>> {
         let [albedo, shape, light, material] = self.geometry.as_ref()?.layers.each_ref();
         Some(GeometryInputs {
@@ -231,16 +232,17 @@ impl VoxelRenderer {
             light,
             material,
             daylight: self.daylight()?,
+            grid,
             sky_mirror: &self.shadow.as_ref()?.clouds.mirror()?.whole,
         })
     }
 
     /// 清空 `color` 并给所有画了东西的像素打光。深度只读。
-    /// `indirect` 是附加通道备好的间接受光贴图。
+    /// `indirect` 是附加通道备好的间接受光贴图，`grid` 是给倒影步进的体素网格。
     pub(crate) fn draw_light(
         &self,
         device: &Device,
-        indirect: Option<&TextureView>,
+        (indirect, grid): (Option<&TextureView>, Option<&VoxelGrid>),
         encoder: &mut CommandEncoder,
         color: &TextureView,
         depth: &TextureView,
@@ -250,8 +252,15 @@ impl VoxelRenderer {
         else {
             return;
         };
-        let fresh = indirect.map(|view| {
-            geometry_group::group(device, &self.layouts.geometry, &geometry.views, view)
+        let fresh = (indirect.is_some() || grid.is_some()).then(|| {
+            let traced = grid.map(|g| self.surfaces.traced(g));
+            geometry_group::group(
+                device,
+                &self.layouts.geometry,
+                &geometry.views,
+                indirect,
+                traced.as_ref(),
+            )
         });
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
             label: Some("light"),

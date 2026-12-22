@@ -159,12 +159,15 @@ fn solid_layers(i: Solid) -> Layers {
         // 根部埋在草丛里，照不到天。草片的顶点已经带了这份遮蔽。
         if (i.flags & CARD) != CARD { ao *= mix(1., ROOT_SHADE, smoothstep(0.2, 1., sunk)); }
         // 草尖和花穗又薄又没有别的叶子挡着，透过来的光最多。
-        thin = min(thin * mix(1.7, 0.15, smoothstep(0., 0.6, sunk)), 1.);
+        // 太阳升高后光从上面照进草丛，草身也透亮。
+        let stem = mix(0.15, 1.1, smoothstep(0.15, 0.5, g.sun.y));
+        thin = min(thin * mix(1.7, stem, smoothstep(0., 0.6, sunk)), 1.);
         // 太阳越低，光要横穿越多的草才照到下半截，逆光时只有草尖亮。
         sun *= exp(-TUFT_DENSE * max(sunk - 0.1, 0.) / max(g.sun.y, 0.1));
     }
     // 树叶方块的一整面是许多朝向杂乱的叶子，不会整块反光。
-    if thin > 0. && !slant { rough = 1.; }
+    // 光要穿过一整格枝叶，透过来的也少。
+    if thin > 0. && !slant { rough = 1.; thin *= 0.35; }
     // 缝里照不到多少天光，侧壁还要再减一些，凹凸在阴影里也看得出来。
     let gap = fine.w * fine.w * (1. - 0.25 * steep);
     o.shape = vec4(fold(n), ao * gap, sun);

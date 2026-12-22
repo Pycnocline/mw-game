@@ -37,12 +37,12 @@ pub(super) struct Online {
     clock_ms: f64,
 }
 
-/// 脚下是载具时的位置。
+/// 脚下是载具或大环时的位置。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DeckPose {
-    /// 哪辆。
+    /// 哪辆、哪座。
     pub space: u32,
-    /// 脚底，载具坐标。
+    /// 脚底，格子坐标。
     pub feet: [f32; 3],
     /// 偏航，相对载具坐标的 -z。
     pub yaw: f32,
@@ -178,7 +178,7 @@ impl VoxelGame {
         }
     }
 
-    /// 站在哪辆载具的哪里，坐着也算。跳得太高、脚下没有甲板时不算，与服务端同一条规矩。
+    /// 站在哪辆载具或哪座大环的哪里，坐着也算。在车上跳得太高、脚下没有甲板时不算，与服务端同一条规矩。
     pub fn deck_pose(&self) -> Option<DeckPose> {
         let host = &self.dim.spaces;
         let yard = host.yard.as_ref()?;
@@ -198,7 +198,8 @@ impl VoxelGame {
         }
         let key = host.rider.current()?;
         let inner = host.stash?.inner;
-        stands(host.spaces.get(key)?, &self.registry, inner.pos).then(|| DeckPose {
+        let ring = host.rings.contains_key(&key);
+        (ring || stands(host.spaces.get(key)?, &self.registry, inner.pos)).then(|| DeckPose {
             space: key.0,
             feet: inner.pos.to_array(),
             yaw: inner.look.yaw,
@@ -206,15 +207,20 @@ impl VoxelGame {
         })
     }
 
-    /// 载具上的一点此刻画在世界哪里。看不到那辆时为 `None`。
+    /// 载具或大环上的一点此刻画在世界哪里。看不到那辆、那座时为 `None`。
     pub fn deck_point(&self, space: u32, feet: [f32; 3]) -> Option<Vec3> {
-        let yard = self.dim.spaces.yard.as_ref()?;
-        let pose = yard.fleet.shown(SpaceKey(space))?;
-        let at = pose.point_out(feet.map(f64::from));
+        let (key, feet) = (SpaceKey(space), feet.map(f64::from));
+        let at = match self.dim.spaces.placed(key) {
+            Some(ring) => ring.point_out(feet),
+            None => {
+                let yard = self.dim.spaces.yard.as_ref()?;
+                yard.fleet.shown(key)?.point_out(feet)
+            }
+        };
         Some(Vec3::from(at.map(|v| v as f32)))
     }
 
-    /// 服务端没采纳本机报的位置，退回它认的地方。`deck` 是它认为玩家站着的载具和格子坐标。
+    /// 服务端没采纳本机报的位置，退回它认的地方。`deck` 是它认为玩家站着的载具或大环，和格子坐标。
     pub fn correct_position(&mut self, feet: [f32; 3], deck: Option<(u32, [f32; 3])>) {
         // 坐着的人跟着座位，不用退。
         if self.driving().is_some() {
@@ -227,6 +233,16 @@ impl VoxelGame {
                 let at = Vec3::from_array(at);
                 (stash.inner.pos, stash.inner.previous) = (at, at);
                 stash.inner.vel = Vec3::ZERO;
+                return;
+            }
+        }
+        if let Some((space, at)) = deck {
+            let look = self.player.look;
+            if self
+                .dim
+                .spaces
+                .put_on_ring(SpaceKey(space), Vec3::from_array(at), look)
+            {
                 return;
             }
         }
