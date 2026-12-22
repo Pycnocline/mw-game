@@ -183,25 +183,25 @@ fn take(
                 gpu,
                 at,
                 size,
-                left as f32,
+                (left as f32, SETTLED + 1 + left),
                 if left < KEPT { &file } else { path },
             )?;
         }
     }
     // 离屏时只有要存图才真的画，所以热身的几帧也存，随后被盖掉。
     // 时域放大要攒够样本，静止多画几帧；别的画法一帧就够。
-    for _ in 0..if temporal { SETTLED } else { 0 } {
-        draw(gpu, at, size, 0., path)?;
+    for ahead in (1..=if temporal { SETTLED } else { 0 }).rev() {
+        draw(gpu, at, size, (0., ahead), path)?;
     }
-    draw(gpu, at, size, 0., path)
+    draw(gpu, at, size, (0., 0), path)
 }
 
-/// 离机位还有 `left` 帧时的画面。
+/// 离机位还有 `left` 帧、离最后一张还有 `ahead` 帧时的画面。风一直在吹，最后一张总在第 0 秒。
 fn draw(
     gpu: &mut Renderer,
     at: &VistaView,
     size: [u32; 2],
-    left: f32,
+    (left, ahead): (f32, u32),
     save: &Path,
 ) -> Result<(), String> {
     let look = mw_player::Look {
@@ -220,7 +220,7 @@ fn draw(
         eye: Vec3::from(at.eye) - side * STRIDE.0 * left,
         forward,
         up: Vec3::Y,
-        seconds: 0.,
+        seconds: ahead as f32 / -60.,
         landscape: &[],
         structures: &[],
         revision: 1,

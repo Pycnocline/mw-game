@@ -9,7 +9,7 @@ const SKY = 2.;
 // 雨丝边上的像素也算活跃，但略轻一些。
 const WIDE = 0.85;
 // 每帧错开这么多绘制像素时，旧样本留一半。
-const DRIFT = 0.01;
+const DRIFT = 0.03;
 // 运动贴图是半精度，四个数相加减的舍入误差最多是数值的这么多倍。
 const GRAIN = 0.002;
 // 前后两种运动之差按这个比例也算进去。
@@ -109,7 +109,9 @@ fn outside(uv: vec2<f32>) -> bool {
         }
     }
     // 前后两层错开得越快，边缘混进的旧背景越多，旧样本留得越少。
-    let trust = 1. / (1. + parting / DRIFT);
+    // 放大越多，一个旧样本错开后影响的输出像素越多。
+    let ratio = k.sizes.z / k.sizes.x;
+    let trust = 1. / (1. + parting * ratio * ratio / DRIFT);
     // 边缘像素跟着前面的东西走，否则轮廓会留在原地。
     let t = trace(q);
     var out = Prepared(vec4(t.motion, 0., reactive), vec4(view_depth(raw(p)), 0., 0., 0.));

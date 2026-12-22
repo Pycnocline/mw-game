@@ -44,6 +44,8 @@ pub struct Motion {
     models: RenderPipeline,
     spaces: RenderPipeline,
     parts: RenderPipeline,
+    /// 随风摆动的草叶。
+    plants: RenderPipeline,
     sheets: RenderPipeline,
 }
 
@@ -86,6 +88,8 @@ impl Motion {
         let own = pipelines(&[Some(&layout)]);
         let with_origins = pipelines(&[Some(&layout), Some(&origins)]);
         let make = |vs, fs, layout, buffers: &[VertexBufferLayout], test: bool| {
+            // 草叶层层叠叠，先按深度筛掉挡住的；主通道另算一遍顶点会差一点点，所以放宽。
+            let layered = vs == "sway";
             // 半透明表面只写遮罩，其余只写运动。
             let mask = |on: bool| {
                 if on {
@@ -114,13 +118,21 @@ impl Motion {
                 depth_stencil: Some(DepthStencilState {
                     format: DEPTH,
                     depth_write_enabled: Some(false),
-                    depth_compare: Some(if test {
+                    depth_compare: Some(if test || layered {
                         CompareFunction::LessEqual
                     } else {
                         CompareFunction::Always
                     }),
                     stencil: Default::default(),
-                    bias: Default::default(),
+                    bias: if layered {
+                        DepthBiasState {
+                            constant: -16,
+                            slope_scale: -1.,
+                            clamp: 0.,
+                        }
+                    } else {
+                        Default::default()
+                    },
                 }),
                 multisample: Default::default(),
                 fragment: Some(FragmentState {
@@ -145,6 +157,7 @@ impl Motion {
                 &[POSITION, INSTANCES, INSTANCES_WAS],
                 false,
             ),
+            plants: make("sway", "shifted", &with_origins, &[VERTICES], false),
             sheets: make("sheet", "wary", &with_origins, &[VERTICES], true),
             globals: device.create_buffer(&BufferDescriptor {
                 label: Some("reprojection"),
@@ -216,6 +229,8 @@ impl Motion {
             v.draw_moved_spaces(&mut pass);
             pass.set_pipeline(&self.parts);
             v.draw_moved_parts(&mut pass);
+            pass.set_pipeline(&self.plants);
+            v.draw_opaque_shapes(&mut pass);
             pass.set_pipeline(&self.sheets);
             v.draw_translucent_shapes(&mut pass);
             v.draw_rain_mask(&mut pass);
@@ -229,4 +244,22 @@ pub struct Movers<'a> {
     pub mesh: &'a Buffer,
     pub cubes: &'a crate::geometry::Batch,
     pub voxels: Option<&'a crate::voxel::VoxelRenderer>,
+}
+
+#[cfg(test)]
+mod tests {
+    /// 摆动的算式在主着色器和运动通道各有一份，差一点运动信息就错。
+    #[test]
+    fn plants_and_water_move_as_in_the_main_shader() {
+        let body = |source: &str| -> Vec<String> {
+            source
+                .lines()
+                .map(|l| l.trim().to_owned())
+                .filter(|l| l.contains("n(t *") || l.contains("s(t *"))
+                .collect()
+        };
+        let motion = body(include_str!("motion.wgsl"));
+        assert_eq!(motion.len(), 3);
+        assert_eq!(motion, body(include_str!("voxel/shaders/surface.wgsl")));
+    }
 }

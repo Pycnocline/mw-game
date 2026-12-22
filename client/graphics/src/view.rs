@@ -24,6 +24,8 @@ pub struct Lens {
     pub fovy: f32,
     pub aspect: f32,
     pub far: f32,
+    /// 画面的时间，秒；草叶按它摆动。
+    pub seconds: f32,
 }
 
 impl Lens {
@@ -37,6 +39,7 @@ impl Lens {
             fovy: fovy(frame.fov, aspect),
             aspect,
             far: if frame.far > 0. { frame.far } else { FAR },
+            seconds: frame.seconds,
         }
     }
 
@@ -115,6 +118,7 @@ pub struct Reprojection {
     /// 以本帧、上一帧视点为原点的矩阵，不含抖动。
     pub now: [f32; 16],
     pub was: [f32; 16],
+    /// 视点，以及那一帧的时间（秒）。
     pub eye: [f32; 4],
     pub eye_was: [f32; 4],
     /// 绘制尺寸（像素）与抖动（裁剪坐标）。
@@ -182,8 +186,8 @@ impl History {
             raster: raster.to_cols_array(),
             now: flat(now_rel),
             was: flat(was_rel),
-            eye: lens.eye.extend(0.).to_array(),
-            eye_was: was.eye.extend(0.).to_array(),
+            eye: lens.eye.extend(lens.seconds).to_array(),
+            eye_was: was.eye.extend(was.seconds).to_array(),
             size_jitter: [size.x, size.y, offset.x, offset.y],
             planes: [NEAR, lens.far, 0., 0.],
         };

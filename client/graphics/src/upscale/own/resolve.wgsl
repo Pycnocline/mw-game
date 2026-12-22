@@ -13,7 +13,9 @@ const SHORT = 4.;
 const CHANGED = 3.;
 // 雨丝一类的像素留多少；水面标得低一些，不算在内。
 const LIVELY = 0.3;
-const CALM = 0.6;
+const CALM = 0.65;
+// 水面起伏没有运动信息，旧样本留这么多。
+const RIPPLE = 2.;
 // 没有旧样本时，平滑放大的本帧算多少份；放大越多，一个样本代表的地方越大，份数越少。
 const SEED = 3.;
 // 颜色范围放宽到几倍标准差：静止、移动、光影变了。
@@ -32,6 +34,8 @@ const SOFT = 1.5;
 const EDGE = 0.1;
 // 动起来样本少，放得更软，不靠单个样本的运气。
 const MOVING_EDGE = 0.4;
+// 每帧挪几十分之一个像素就算动起来：风里的草挪得再少，每帧也重采样一次，攒多了照样糊。
+const PACE = 60.;
 struct Resolved {
     @location(0) color: vec4<f32>, // 累积的颜色（输入的空间），样本份数
     @location(1) trend: vec4<f32>, // 低频亮度：快均值、慢均值、方差
@@ -109,7 +113,7 @@ fn recall(uv: vec2<f32>, e: f32) -> vec3<f32> {
         flow += vec3(m, 1.) * w.x * w.y * f32(near);
     }
     info = vec4(flow.xy / max(flow.z, 1e-4), info.zw);
-    let moving = clamp(length(info.xy * k.sizes.zw) * 4., 0., 1.);
+    let moving = clamp(length(info.xy * k.sizes.zw) * PACE, 0., 1.);
     let edge = mix(EDGE, MOVING_EDGE, moving);
 
     var hit = vec4(0.);
@@ -156,6 +160,7 @@ fn recall(uv: vec2<f32>, e: f32) -> vec3<f32> {
         let room = mix(LONG, SHORT, moving);
         count = min(count, max(mix(room, CHANGED, change) * valid, FEW * f32(valid > 0.02)));
         // 雨丝和粒子一帧就掠过，旧画面里没有它：越活跃越只信本帧。
+        count = min(count, mix(LONG, RIPPLE, smoothstep(0.505, 0.54, info.w)));
         count = min(count, mix(LONG, LIVELY, smoothstep(CALM, CALM + 0.2, info.w)));
         // 几何已经确认是同一个表面时放宽颜色范围，细草和斜线不会被误删。
         let width = mix(mix(STILL_BOX, MOVING_BOX, moving), CHANGED_BOX, change);

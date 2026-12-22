@@ -10,6 +10,7 @@ fn lens(eye: Vec3, yaw: f32) -> Lens {
         fovy: 1.2,
         aspect: 16. / 9.,
         far: 400.,
+        seconds: 0.,
     }
 }
 

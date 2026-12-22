@@ -6,7 +6,7 @@ struct Reprojection {
     raster: mat4x4<f32>,  // 主通道的绘制矩阵，含抖动
     now: mat4x4<f32>,     // 以本帧视点为原点，不含抖动
     was: mat4x4<f32>,     // 以上一帧视点为原点
-    eye: vec4<f32>,
+    eye: vec4<f32>,       // w 是那一帧的时间，秒
     eye_was: vec4<f32>,
     size_jitter: vec4<f32>, // 绘制尺寸，抖动（裁剪坐标）
     planes: vec4<f32>,      // 近、远裁剪面
@@ -20,8 +20,14 @@ struct Space { now: mat4x4<f32>, was: mat4x4<f32> }
 
 // 物体一帧里移动超过这么多格，就当作前后不是同一个东西。
 const LEAP = 4.;
-// 水面、玻璃对历史的不信任程度。
+// 玻璃对历史的不信任程度；水面自己会起伏，再高一些。
 const TRANSLUCENT = 0.5;
+const LIQUID = 0.64;
+
+struct Sheet {
+    @builtin(position) clip: vec4<f32>,
+    @location(0) @interpolate(flat) wary: f32,
+}
 
 struct Moving {
     @builtin(position) clip: vec4<f32>,
@@ -89,6 +95,7 @@ struct Cube {
 // 会动的格子里的方块。先后两次的摆放都在缓冲里，接不上的那一帧由渲染器跳过。
 @vertex fn carried(@location(0) pos: vec3<f32>, @location(1) a: vec4<u32>,
                    @builtin(instance_index) inst: u32) -> Moving {
+    if ((a.w >> 2u) & 1u) != 0u { return swinging(pos + origins[inst].xyz); }
     var p = vec4(pos + origins[inst].xyz, 1.);
     // 岩浆这类不透明的液面同样低一些。
     if ((a.w >> 2u) & 2u) != 0u { p.y -= 0.1; }
@@ -119,13 +126,38 @@ struct Part {
     return Target(fraction(i.was.xy / i.was.w - i.now.xy / i.now.w), vec4(0.));
 }
 
-@vertex fn sheet(@location(0) pos: vec3<f32>, @location(1) a: vec4<u32>,
-                 @builtin(instance_index) inst: u32) -> @builtin(position) vec4<f32> {
-    var p = pos + origins[inst].xyz;
-    // 液面比方块顶低一些，与主着色器一致。
-    if ((a.w >> 2u) & 2u) != 0u { p.y -= 0.1; }
-    return r.raster * vec4((space.now * vec4(p, 1.)).xyz, 1.);
+// 随风摆动后的位置。算式须与主着色器 surface.wgsl 的 placed 一致，motion.rs 的测试核对。
+fn swung(at: vec3<f32>, t: f32) -> vec3<f32> {
+    var p = at;
+    p.x += sin(t * 1.7 + p.z * 0.9 + p.y) * 0.04;
+    p.z += cos(t * 1.3 + p.x * 0.8) * 0.04;
+    return p;
 }
-@fragment fn wary() -> Target {
-    return Target(vec2(0.), vec4(TRANSLUCENT));
+
+fn swinging(p: vec3<f32>) -> Moving {
+    let now = space.now * vec4(swung(p, r.eye.w), 1.);
+    let was = space.was * vec4(swung(p, r.eye_was.w), 1.);
+    return moving(now.xyz, was.xyz, false);
+}
+
+// 不透明区块里只补画会摆动的面，其余移出画面。
+@vertex fn sway(@location(0) pos: vec3<f32>, @location(1) a: vec4<u32>,
+                @builtin(instance_index) inst: u32) -> Moving {
+    if ((a.w >> 2u) & 1u) == 0u { return Moving(vec4(2., 2., 2., 1.), vec4(1.), vec4(1.)); }
+    return swinging(pos + origins[inst].xyz);
+}
+
+@vertex fn sheet(@location(0) pos: vec3<f32>, @location(1) a: vec4<u32>,
+                 @builtin(instance_index) inst: u32) -> Sheet {
+    var p = pos + origins[inst].xyz;
+    let liquid = ((a.w >> 2u) & 2u) != 0u;
+    // 液面比方块顶低一些，还会起伏，与主着色器一致；水位差一点，水边那条线就漏标。
+    let t = r.eye.w;
+    if liquid {
+        p.y += sin(t * 1.1 + p.x * 0.7 + p.z * 0.5) * 0.03 - 0.1;
+    }
+    return Sheet(r.raster * vec4((space.now * vec4(p, 1.)).xyz, 1.), select(TRANSLUCENT, LIQUID, liquid));
+}
+@fragment fn wary(i: Sheet) -> Target {
+    return Target(vec2(0.), vec4(i.wary));
 }

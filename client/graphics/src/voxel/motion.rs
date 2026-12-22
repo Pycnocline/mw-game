@@ -8,6 +8,17 @@ impl VoxelRenderer {
         self.dynamic.draw_moved(pass);
     }
 
+    /// 不透明区块的形状，原点缓冲绑在第 1 组。
+    pub(crate) fn draw_opaque_shapes(&self, pass: &mut RenderPass<'_>) {
+        pass.set_bind_group(1, &self.groups[2], &[]);
+        batch::record_plan(
+            pass,
+            &self.arena,
+            &self.selection.opaque,
+            self.opaque_args(),
+        );
+    }
+
     /// 半透明区块的形状，原点缓冲绑在第 1 组。
     pub(crate) fn draw_translucent_shapes(&self, pass: &mut RenderPass<'_>) {
         pass.set_bind_group(1, &self.groups[2], &[]);
