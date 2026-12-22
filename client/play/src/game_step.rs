@@ -182,6 +182,7 @@ impl VoxelGame {
         self.sync_forge_rings();
         self.feed.publish(events);
         self.advance_parked();
+        self.freight_tick(&mut notices);
         placed = self
             .finish_actions(results, survival.as_deref_mut(), &mut notices)
             .or(placed);

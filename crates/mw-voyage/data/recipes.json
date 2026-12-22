@@ -82,6 +82,105 @@
     "item": "voyage_console",
     "count": 1
    }
+  },
+  {
+   "id": "voyage_drill",
+   "station": "workbench",
+   "shape": [
+    "TCT",
+    " T "
+   ],
+   "key": {
+    "T": "plate_titanium",
+    "C": "casing_t5"
+   },
+   "output": {
+    "item": "voyage_drill",
+    "count": 1
+   }
+  },
+  {
+   "id": "voyage_mast",
+   "station": "workbench",
+   "shape": [
+    "T",
+    "T",
+    "T"
+   ],
+   "key": {
+    "T": "plate_titanium"
+   },
+   "output": {
+    "item": "voyage_mast",
+    "count": 2
+   }
+  },
+  {
+   "id": "voyage_strut",
+   "station": "workbench",
+   "shape": [
+    "T ",
+    "TS"
+   ],
+   "key": {
+    "T": "plate_titanium",
+    "S": "stone"
+   },
+   "output": {
+    "item": "voyage_strut",
+    "count": 4
+   }
+  },
+  {
+   "id": "voyage_cargo_console",
+   "station": "workbench",
+   "shape": [
+    "TBT",
+    "TCT",
+    "TTT"
+   ],
+   "key": {
+    "T": "plate_titanium",
+    "B": "control_board_t5",
+    "C": "casing_t5"
+   },
+   "output": {
+    "item": "voyage_cargo_console",
+    "count": 1
+   }
+  },
+  {
+   "id": "voyage_rail",
+   "station": "workbench",
+   "shape": [
+    "T T",
+    "TTT",
+    "T T"
+   ],
+   "key": {
+    "T": "plate_titanium"
+   },
+   "output": {
+    "item": "voyage_rail",
+    "count": 6
+   }
+  },
+  {
+   "id": "voyage_pod",
+   "station": "workbench",
+   "shape": [
+    "TTT",
+    "T T",
+    "TBT"
+   ],
+   "key": {
+    "T": "plate_titanium",
+    "B": "control_board_t5"
+   },
+   "output": {
+    "item": "voyage_pod",
+    "count": 1
+   }
   }
  ]
 }

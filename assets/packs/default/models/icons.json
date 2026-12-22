@@ -8487,12 +8487,24 @@
       "texture": "item/volcanic_glass"
     },
     {
+      "key": "base:voyage_cargo_console",
+      "texture": "item/voyage_cargo_console"
+    },
+    {
       "key": "base:voyage_console",
       "texture": "item/voyage_console"
     },
     {
+      "key": "base:voyage_drill",
+      "texture": "item/voyage_drill"
+    },
+    {
       "key": "base:voyage_hull",
       "texture": "item/voyage_hull"
+    },
+    {
+      "key": "base:voyage_mast",
+      "texture": "item/voyage_mast"
     },
     {
       "key": "base:voyage_nose",
@@ -8501,6 +8513,18 @@
     {
       "key": "base:voyage_pad",
       "texture": "item/voyage_pad"
+    },
+    {
+      "key": "base:voyage_pod",
+      "texture": "item/voyage_pod"
+    },
+    {
+      "key": "base:voyage_rail",
+      "texture": "item/voyage_rail"
+    },
+    {
+      "key": "base:voyage_strut",
+      "texture": "item/voyage_strut"
     },
     {
       "key": "base:voyage_tank",

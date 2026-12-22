@@ -6,6 +6,7 @@ use mw_items::{ItemStack, PlayerInv};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
 use mw_voyage::capsule::{self, Ship, BEACON, CONSOLE};
+use mw_voyage::structures::{drill_layout, port_layout, CARGO_CONSOLE};
 use mw_world::{BlockPos, BlockRegistry};
 
 /// 帧推进到落点和区块都定下来。时间不走。
@@ -95,4 +96,71 @@ fn a_built_capsule_flies_there_and_back_and_returns_to_its_beacon() {
     );
     assert!(game.fly_home().is_ok());
     assert_eq!(s.inv.inv.count(coke), 192 - 160, "第二次又付了一趟往返");
+}
+
+/// 在外域搭发射台和一座钻机，回家后照常发货，矿进控制台旁的箱子。
+#[test]
+fn an_outpost_keeps_shipping_after_the_player_leaves() {
+    let cfg = StreamConfig {
+        radius_h: 2,
+        radius_v: 1,
+        threads: 2,
+        ..StreamConfig::default()
+    };
+    let (items, _) = default_items().unwrap();
+    let mut inv = PlayerInv::new();
+    inv.sync(&items);
+    let id = |k: &str| items.id(k).unwrap();
+    let mut s = Survival {
+        inv: &mut inv,
+        items: &items,
+        mode: Mode::Creative,
+    };
+    let mut game = VoxelGame::new(2026, cfg).unwrap();
+    settle(&mut game);
+    let at = feet(&game).offset([4, 1, 0]);
+    put(&mut game, at, CONSOLE);
+    for (o, name) in capsule::layout() {
+        put(&mut game, at.offset(o), name);
+    }
+    let chest_at = at.offset([1, 0, 0]);
+    put(&mut game, chest_at, "base:chest");
+    let chest = game.chest_at(chest_at).expect("开箱");
+    let coke = ItemStack::new(id("coke"), 64);
+    for slot in 0..2 {
+        chest.write().unwrap().set_slot(slot, Some(coke));
+    }
+
+    let ship = Ship::of_console(CONSOLE).unwrap();
+    game.launch(ship, at, &mut s).unwrap();
+    settle(&mut game);
+    let base = feet(&game).offset([6, 2, 0]);
+    assert!(game.open_port(base).is_err(), "还没搭");
+    put(&mut game, base, CARGO_CONSOLE);
+    for (o, name) in port_layout() {
+        put(&mut game, base.offset(o), name);
+    }
+    assert!(game.open_port(base).is_err(), "没有钻机");
+    let outcrop = base.offset([5, 0, 0]);
+    put(&mut game, outcrop, "base:outcrop_tungsten");
+    for (o, name) in drill_layout() {
+        put(&mut game, outcrop.offset(o), name);
+    }
+    let note = game.open_port(base).unwrap();
+    assert!(note.contains('1'), "{note}");
+
+    game.fly_home().unwrap();
+    settle(&mut game);
+    let mut notes = Vec::new();
+    // 第 600 秒发 300 份，第 720 秒到。
+    for _ in 0..25 {
+        notes.extend(game.frame(&FrameInput::default(), 30.0).notices);
+    }
+    let ore = id("ore_tungsten");
+    assert_eq!(chest.read().unwrap().count_of(ore.0), 300, "{notes:?}");
+    assert_eq!(
+        chest.read().unwrap().count_of(id("coke").0),
+        128 - 70,
+        "一舱 140 份燃料"
+    );
 }

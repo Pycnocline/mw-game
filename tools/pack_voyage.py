@@ -18,6 +18,40 @@ def _plate(ramp, seed, level=0.55):
     return img
 
 
+def freight_tiles():
+    """Drill tower and cargo launcher parts."""
+    drill = _plate(STEEL, 907, 0.45)
+    for row in range(2, 14):
+        half = max(1, 6 - (row - 2) // 2)
+        for x in range(8 - half, 8 + half):
+            drill.putpixel((x, row), COPPER[4 if (x + row) % 3 == 0 else 2])
+    mast = _plate(STEEL, 908, 0.3)
+    for i in range(1, TILE - 1):  # a lattice brace
+        mast.putpixel((i, i), STEEL[4])
+        mast.putpixel((TILE - 1 - i, i), STEEL[4])
+    strut = _plate(STEEL, 909, 0.4)
+    for y in range(3, 13):
+        for x in (3, 4, 11, 12):
+            strut.putpixel((x, y), AMBER[2 if y % 4 < 2 else 3])
+    console = _plate(STEEL, 910)
+    for y in range(3, 10):
+        for x in range(3, 13):
+            console.putpixel((x, y), AMBER[3 if (y % 3 == 0 and x > 5) else 1])
+    for x in (4, 7, 10):
+        console.putpixel((x, 12), GLOW[3])
+        console.putpixel((x + 1, 12), GLOW[3])
+    rail = _plate(STEEL, 911, 0.6)
+    for y in range(TILE):
+        for x in (5, 10):
+            rail.putpixel((x, y), GLOW[2] if y % 5 == 2 else STEEL[1])
+    pod = _plate(COPPER, 912, 0.65)
+    for y in range(5, 11):
+        for x in range(2, 14):
+            pod.putpixel((x, y), AMBER[3] if y in (5, 10) else COPPER[2 + (x // 3) % 2])
+    return {"voyage_drill": drill, "voyage_mast": mast, "voyage_strut": strut,
+            "voyage_cargo_console": console, "voyage_rail": rail, "voyage_pod": pod}
+
+
 def voyage_tiles():
     pad = _plate(STEEL, 901, 0.35)
     for i in range(2, TILE - 2):  # hazard marks along the diagonals
@@ -52,7 +86,7 @@ def voyage_tiles():
             if d < 7:
                 beacon.putpixel((x, y), GLOW[4] if d < 3 else GLOW[2 + int(d) % 2])
     return {"voyage_pad": pad, "voyage_console": console, "voyage_tank": tank, "voyage_hull": hull,
-            "voyage_nose": nose, "voyage_beacon": beacon}
+            "voyage_nose": nose, "voyage_beacon": beacon, **freight_tiles()}
 
 
 def voyage_blocks():

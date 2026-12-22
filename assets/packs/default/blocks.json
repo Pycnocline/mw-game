@@ -45172,15 +45172,33 @@
       },
       "model": "faces"
     },
+    "base:voyage_cargo_console": {
+      "faces": {
+        "all": "voyage_cargo_console"
+      },
+      "model": "faces"
+    },
     "base:voyage_console": {
       "faces": {
         "all": "voyage_console"
       },
       "model": "faces"
     },
+    "base:voyage_drill": {
+      "faces": {
+        "all": "voyage_drill"
+      },
+      "model": "faces"
+    },
     "base:voyage_hull": {
       "faces": {
         "all": "voyage_hull"
+      },
+      "model": "faces"
+    },
+    "base:voyage_mast": {
+      "faces": {
+        "all": "voyage_mast"
       },
       "model": "faces"
     },
@@ -45193,6 +45211,24 @@
     "base:voyage_pad": {
       "faces": {
         "all": "voyage_pad"
+      },
+      "model": "faces"
+    },
+    "base:voyage_pod": {
+      "faces": {
+        "all": "voyage_pod"
+      },
+      "model": "faces"
+    },
+    "base:voyage_rail": {
+      "faces": {
+        "all": "voyage_rail"
+      },
+      "model": "faces"
+    },
+    "base:voyage_strut": {
+      "faces": {
+        "all": "voyage_strut"
       },
       "model": "faces"
     },

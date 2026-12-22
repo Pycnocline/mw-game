@@ -29,6 +29,8 @@ pub struct Ship {
     pub region: &'static str,
     /// 目的维度。
     pub dimension: &'static str,
+    /// 那里的货运发射台运回来的矿。
+    pub ore: &'static str,
 }
 
 /// 全部舱型。
@@ -37,6 +39,7 @@ pub const SHIPS: [Ship; 1] = [Ship {
     level: 2,
     region: "far",
     dimension: crate::far::FAR_DIMENSION,
+    ore: "ore_tungsten",
 }];
 
 impl Ship {
@@ -45,11 +48,14 @@ impl Ship {
         SHIPS.into_iter().find(|s| s.console == name)
     }
 
+    /// 去这个目的地的航段数，等于目的区域的通行等级。
+    pub fn segments(&self) -> u32 {
+        region_clearance(self.region).map_or(0, |c| u32::from(c.0))
+    }
+
     /// 往返一趟（不带货）的燃料份数，出发时一次付清，返航不再收。
     pub fn fuel(&self) -> u64 {
-        // 航段数等于目的区域的通行等级。
-        let segments = region_clearance(self.region).map_or(0, |c| u32::from(c.0));
-        let (out, back) = round_trip_fuel(segments, 0);
+        let (out, back) = round_trip_fuel(self.segments(), 0);
         out + back
     }
 }
@@ -74,9 +80,12 @@ pub fn layout() -> Vec<([i32; 3], &'static str)> {
 }
 
 /// 还差哪些部件、各差几个。`has(偏移, 名称)` 回答那一格是不是这种方块。空表示搭好了。
-pub fn missing(has: impl Fn([i32; 3], &str) -> bool) -> Vec<(&'static str, usize)> {
+pub fn missing(
+    parts: Vec<([i32; 3], &'static str)>,
+    has: impl Fn([i32; 3], &str) -> bool,
+) -> Vec<(&'static str, usize)> {
     let mut gaps: Vec<(&'static str, usize)> = Vec::new();
-    for (at, name) in layout() {
+    for (at, name) in parts {
         if has(at, name) {
             continue;
         }
@@ -113,7 +122,7 @@ mod tests {
         for side in [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]] {
             assert!(parts.iter().all(|p| p.0 != side));
         }
-        let gaps = missing(|_, name| name != TANK);
+        let gaps = missing(layout(), |_, name| name != TANK);
         assert_eq!(gaps, [(TANK, 8)]);
     }
 

@@ -11,6 +11,7 @@ use crate::survival::{Mode, Survival};
 use glam::Vec3;
 use mw_player::FrameInput;
 use mw_voyage::capsule::{self, Ship, BEACON};
+use mw_voyage::structures::CARGO_CONSOLE;
 use mw_world::{BlockPos, BlockRegistry, AIR};
 use mw_worldgen::dimension::DimensionId;
 
@@ -51,6 +52,8 @@ pub(crate) fn voyage(
         game.fly_home()
     } else if let Some(ship) = Ship::of_console(&name) {
         game.launch(ship, at, survival)
+    } else if name == CARGO_CONSOLE {
+        game.open_port(at)
     } else {
         return;
     };
@@ -60,7 +63,7 @@ pub(crate) fn voyage(
 }
 
 impl VoxelGame {
-    fn block_name(&self, at: BlockPos) -> Option<String> {
+    pub(crate) fn block_name(&self, at: BlockPos) -> Option<String> {
         self.block(at)
             .and_then(|b| self.registry().def(b))
             .map(|d| d.name.clone())
@@ -77,21 +80,7 @@ impl VoxelGame {
         if !self.active_dimension().is_main() {
             return self.fly_home();
         }
-        let gaps =
-            capsule::missing(|o, name| self.block_name(console.offset(o)).as_deref() == Some(name));
-        if !gaps.is_empty() {
-            let list: Vec<String> = gaps
-                .iter()
-                .map(|(name, n)| {
-                    let key = name.trim_start_matches("base:");
-                    format!("{} ×{n}", tr(&format!("item.{key}")))
-                })
-                .collect();
-            return Err(tr_args(
-                "play.voyage.missing",
-                &[("list", &list.join("、"))],
-            ));
-        }
+        self.check_parts(capsule::layout(), console, "play.voyage.missing")?;
         let target = DimensionId::parse(ship.dimension)?;
         let fuel = self.fuel_bill(ship.fuel(), survival)?;
         self.dim.voyage.site = Some([console.x, console.y, console.z]);
@@ -113,6 +102,29 @@ impl VoxelGame {
             "play.voyage.launched",
             &[("fuel", &ship.fuel().to_string())],
         ))
+    }
+
+    /// 结构没搭全时返回缺什么。
+    pub(crate) fn check_parts(
+        &self,
+        parts: Vec<([i32; 3], &'static str)>,
+        at: BlockPos,
+        message: &str,
+    ) -> Result<(), String> {
+        let gaps = capsule::missing(parts, |o, name| {
+            self.block_name(at.offset(o)).as_deref() == Some(name)
+        });
+        if gaps.is_empty() {
+            return Ok(());
+        }
+        let list: Vec<String> = gaps
+            .iter()
+            .map(|(name, n)| {
+                let key = name.trim_start_matches("base:");
+                format!("{} ×{n}", tr(&format!("item.{key}")))
+            })
+            .collect();
+        Err(tr_args(message, &[("list", &list.join("、"))]))
     }
 
     /// 回到本土起航的控制台旁。返航燃料出发时已经付过。

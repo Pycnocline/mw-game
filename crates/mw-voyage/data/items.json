@@ -34,6 +34,48 @@
    "category": "block",
    "max_stack": 64,
    "color": 14197322
+  },
+  {
+   "key": "voyage_drill",
+   "name": "远域钻头",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9013641
+  },
+  {
+   "key": "voyage_mast",
+   "name": "钻杆",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7240562
+  },
+  {
+   "key": "voyage_strut",
+   "name": "撑脚",
+   "category": "block",
+   "max_stack": 64,
+   "color": 5923954
+  },
+  {
+   "key": "voyage_cargo_console",
+   "name": "货运控制台",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14197322
+  },
+  {
+   "key": "voyage_rail",
+   "name": "发射导轨",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12897494
+  },
+  {
+   "key": "voyage_pod",
+   "name": "货舱",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12088378
   }
  ]
 }
