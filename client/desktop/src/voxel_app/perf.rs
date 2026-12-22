@@ -100,7 +100,9 @@ impl PerfScene {
             }
             PerfAction::OpenFolder => {
                 if let Some(run) = &self.run {
-                    run::open_folder(run.dir());
+                    if let Err(e) = crate::storage::open_folder(run.dir()) {
+                        eprintln!("{e}");
+                    }
                 }
             }
             PerfAction::Back => return true,

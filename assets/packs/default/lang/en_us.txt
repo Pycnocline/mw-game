@@ -610,6 +610,7 @@ ui.manage.none = none
 ui.manage.info = ID: {slug}  Seed: {seed}  Backup: {backup}
 ui.manage.prev = Previous
 ui.manage.next = Next
+ui.manage.open_folder = Open save folder
 ui.manage.back = Back
 ui.manage.confirm_rename = Confirm rename
 ui.manage.cancel = Cancel
@@ -859,6 +860,7 @@ desk.storage.screenshot_dir_failed = Could not create the screenshot folder {pat
 desk.storage.settings_save_failed = Could not save settings to {path}: {reason}. Your changes still apply until you quit.
 desk.storage.settings_saved_elsewhere = Could not write {path}: {reason}. Settings were saved to {fallback} instead
 desk.storage.reason_denied = no write permission, or the file is read-only or in use by another program ({error})
+desk.storage.open_folder_failed = Could not open the folder {path}: {reason}
 desk.storage.reason_full = the disk is full ({error})
 # --- storage/worlds.rs ---
 desk.worlds.bad_slug = Invalid world identifier

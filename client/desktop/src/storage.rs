@@ -1,10 +1,12 @@
 mod first_run;
+mod folder;
 mod locale;
 mod player;
 mod roots;
 mod settings;
 mod worlds;
 
+pub use folder::{open_folder, open_save_folder};
 pub use locale::{apply_locale, sync_locale};
 pub use player::quarantine_corrupt_player;
 pub use settings::save_settings;

@@ -177,17 +177,3 @@ impl Drop for Run {
         let _ = self.child.wait();
     }
 }
-
-/// 在系统的文件管理器里打开目录。打不开不算失败，结果已经写好了。
-pub(super) fn open_folder(dir: &Path) {
-    let opener = if cfg!(windows) {
-        "explorer"
-    } else if cfg!(target_os = "macos") {
-        "open"
-    } else {
-        "xdg-open"
-    };
-    if let Err(e) = Command::new(opener).arg(dir).spawn() {
-        eprintln!("{}: {e}", dir.display());
-    }
-}

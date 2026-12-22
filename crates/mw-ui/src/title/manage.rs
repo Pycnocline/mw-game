@@ -146,14 +146,6 @@ impl WorldManager {
         self.backup_idx = len.saturating_sub(1);
     }
 
-    fn ensure_visible(&mut self) {
-        if self.selected < self.scroll {
-            self.scroll = self.selected;
-        } else if self.selected >= self.scroll + VISIBLE_ROWS {
-            self.scroll = self.selected + 1 - VISIBLE_ROWS;
-        }
-    }
-
     fn submit_prompt(&mut self) -> Vec<TitleAction> {
         let Some(world) = self.current() else {
             self.prompt = Prompt::None;
@@ -246,6 +238,9 @@ impl WorldManager {
         }
         if back.contains(x, y) {
             return (vec![], true);
+        }
+        if self.folder_rect().contains(x, y) {
+            return (vec![TitleAction::OpenSaveFolder], false);
         }
         let end = (self.scroll + VISIBLE_ROWS).min(self.worlds.len());
         for (vis, idx) in (self.scroll..end).enumerate() {

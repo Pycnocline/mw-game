@@ -610,6 +610,7 @@ ui.manage.none = 无
 ui.manage.info = 标识:{slug}  种子:{seed}  备份:{backup}
 ui.manage.prev = 上一份
 ui.manage.next = 下一份
+ui.manage.open_folder = 打开存档文件夹
 ui.manage.back = 返回
 ui.manage.confirm_rename = 确认重命名
 ui.manage.cancel = 取消
@@ -859,6 +860,7 @@ desk.storage.screenshot_dir_failed = 截图目录 {path} 建不了：{reason}
 desk.storage.settings_save_failed = 设置没能存到 {path}：{reason}。改动在本次游戏里仍然有效。
 desk.storage.settings_saved_elsewhere = {path} 写不了：{reason}。设置已改存到 {fallback}
 desk.storage.reason_denied = 没有写入权限，或文件是只读的、正被别的程序占用（{error}）
+desk.storage.open_folder_failed = 打不开文件夹 {path}：{reason}
 desk.storage.reason_full = 磁盘空间已满（{error}）
 # --- storage/worlds.rs ---
 desk.worlds.bad_slug = 世界标识不合法

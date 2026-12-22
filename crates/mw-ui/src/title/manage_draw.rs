@@ -59,6 +59,20 @@ impl WorldManager {
         (back, confirm, cancel)
     }
 
+    pub(super) fn ensure_visible(&mut self) {
+        if self.selected < self.scroll {
+            self.scroll = self.selected;
+        } else if self.selected >= self.scroll + VISIBLE_ROWS {
+            self.scroll = self.selected + 1 - VISIBLE_ROWS;
+        }
+    }
+
+    /// “打开存档文件夹”按钮，在“返回”左边。
+    pub(super) fn folder_rect(&self) -> Rect {
+        let (back, ..) = self.footer_rects();
+        Rect::new(back.x - 146.0, back.y, 140.0, back.h)
+    }
+
     pub(super) fn draw(&self, out: &mut DrawList) {
         out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
         let p = self.panel_rect();
@@ -188,6 +202,14 @@ impl WorldManager {
                     back,
                     &crate::i18n::tr("ui.manage.back"),
                     hover(back),
+                    true,
+                );
+                let folder = self.folder_rect();
+                button(
+                    out,
+                    folder,
+                    &crate::i18n::tr("ui.manage.open_folder"),
+                    hover(folder),
                     true,
                 );
             }

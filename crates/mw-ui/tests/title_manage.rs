@@ -237,3 +237,16 @@ fn open_world_follows_selection_via_button_and_enter() {
     assert!(click(&mut t, "打开").is_empty());
     assert!(t.event(&UiEvent::Key(Key::Enter)).is_empty());
 }
+
+#[test]
+fn the_save_folder_button_works_with_and_without_worlds() {
+    for worlds in [sample_worlds(), vec![]] {
+        let mut t = Title::new(SIZE, Settings::default(), true).with_worlds(sample_worlds());
+        click(&mut t, "世界管理");
+        t.set_worlds(worlds);
+        assert_eq!(
+            click(&mut t, "打开存档文件夹"),
+            vec![TitleAction::OpenSaveFolder]
+        );
+    }
+}

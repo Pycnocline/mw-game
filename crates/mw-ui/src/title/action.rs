@@ -222,6 +222,8 @@ pub enum TitleAction {
         /// 玩家输入的确认标识，必须与 `slug` 一致。
         confirm_slug: String,
     },
+    /// 在系统的文件管理器里打开存档根目录。
+    OpenSaveFolder,
     /// 设置页点了“性能测试…”。
     PerfTest,
     /// 设置改动，随时生效。

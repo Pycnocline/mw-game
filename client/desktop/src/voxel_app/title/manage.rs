@@ -34,6 +34,13 @@ impl TitleScene {
             self.trial = Some(id);
             return;
         }
+        if action == TitleAction::OpenSaveFolder {
+            if let Err(e) = storage::open_save_folder() {
+                self.title.set_status(None);
+                self.notice = Some(e);
+            }
+            return;
+        }
         const KEEP_BACKUPS: usize = 5;
         let res: Result<(String, Option<String>), String> = match action {
             TitleAction::RenameWorld { slug, new_name } => {
