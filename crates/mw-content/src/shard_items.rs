@@ -17,6 +17,7 @@ mod alloy_recipes;
 mod balance;
 mod battery_recipes;
 mod charge_recipes;
+mod chip_board_recipes;
 mod comb_recipes;
 mod component_recipes;
 mod controller_recipes;
@@ -280,6 +281,7 @@ pub fn append_shard_items(
     let tools = tool_recipes(&all_known);
     report.tool_recipes = tools.len();
     recipes.extend(tools);
+    recipes.extend(chip_board_recipes::chip_board_recipes(&all_known));
     let parts = component_recipes(&all_known);
     report.component_recipes = parts.len();
     recipes.extend(parts);

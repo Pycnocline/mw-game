@@ -115,10 +115,19 @@
 | base:drive_t1 | 驱动件 | t1–t7 | 旋转动力，比设备高至少一级时解锁超频档 | materials |
 | base:actuator_t1 | 执行件 | t1–t7 | 推压与抓取，决定压板、成型等执行类工艺的能级 | materials |
 | base:fluid_part_t1 | 流体件 | t1–t7 | 泵送，决定流体口每秒吞吐 | materials |
-| base:wafer_g2 | 晶片 | g2–g4（×3） | 在洁净车间里切出的芯片坯料，按工艺代命名 | circuits |
+| base:wafer_g2 | 曝光片 | g2–g4（×3） | 光刻过、等着刻蚀的圆片，按工艺代命名 | circuits |
 | base:chip_g2 | 芯片 | g2–g4（×3） | 每批 8 片，实际片数由开工时洁净度锁定（99 以上 8，95 至 98 为 7，90 至 94 为 6） | circuits |
 | base:discrete_part | 分立元件 | — | 第 1 代控制板的配方原料 | circuits |
 | base:substrate | 基板 | — | 塑料板与铜线压成的底板，控制板与分立元件的承载件 | 查漏 |
+| base:wafer_blank | 原片 | — | 硅晶锭切出的圆片 | circuits |
+| base:wafer_clean | 净片 | — | 洗净的原片 | circuits |
+| base:wafer_doped | 掺杂片 | — | 打入杂质的净片 | circuits |
+| base:wafer_filmed | 镀膜片 | — | 长好膜、等着光刻的圆片 | circuits |
+| base:lead_frame | 引线框 | — | 铜板冲出的引脚骨架，封装用 | circuits |
+| base:ic_mounted | 贴片坯 | — | 焊上裸片的引线框 | circuits |
+| base:ic_wired | 键合坯 | — | 打好铜线的贴片坯 | circuits |
+| base:ic_molded | 塑封坯 | — | 压好外壳、还没切筋的芯片 | circuits |
+| base:ic_g2 | 成品芯片 | g2–g4（×3） | 封装好的芯片，做五至七档控制板 | circuits |
 
 工艺代说明：第 g 代可制造能级 g、g+1、g+2 的控制板，同一能级的各代控制板是同一种物品。第 1 代不需要芯片，所以芯片与晶片只有 g2 至 g5。组件按 id 展开：机壳、控制板、驱动件、执行件、流体件各 7 档共 35 个，晶片与芯片各 4 个，分立元件 1 个，基板 1 个，合计 45 个。
 

@@ -46,7 +46,7 @@
    "tier": 5,
    "fields": {
     "role": "hall_device",
-    "cuts": "base:wafer_g2"
+    "cuts": "base:wafer_blank"
    }
   },
   {
@@ -55,7 +55,7 @@
    "tier": 6,
    "fields": {
     "role": "hall_device",
-    "cuts": "base:wafer_g3"
+    "cuts": "base:wafer_blank"
    }
   },
   {
@@ -64,7 +64,7 @@
    "tier": 7,
    "fields": {
     "role": "hall_device",
-    "cuts": "base:wafer_g4"
+    "cuts": "base:wafer_blank"
    }
   },
   {
@@ -73,7 +73,7 @@
    "tier": 5,
    "fields": {
     "role": "hall_device",
-    "makes": "base:chip_g2"
+    "makes": "base:wafer_g2"
    }
   },
   {
@@ -82,7 +82,7 @@
    "tier": 6,
    "fields": {
     "role": "hall_device",
-    "makes": "base:chip_g3"
+    "makes": "base:wafer_g3"
    }
   },
   {
@@ -91,7 +91,7 @@
    "tier": 7,
    "fields": {
     "role": "hall_device",
-    "makes": "base:chip_g4"
+    "makes": "base:wafer_g4"
    }
   },
   {
@@ -165,13 +165,12 @@
    "fields": {
     "role": "component",
     "generation": 2,
-    "cut_in": "clean room",
     "recipes": [
      {
-      "machine": "wafer_saw",
+      "machine": "wafer_stepper",
       "inputs": [
        [
-        "material:silicon",
+        "base:wafer_filmed",
         null
        ]
       ],
@@ -182,7 +181,8 @@
        ]
       ]
      }
-    ]
+    ],
+    "exposed_in": "clean room"
    }
   },
   {
@@ -192,13 +192,12 @@
    "fields": {
     "role": "component",
     "generation": 3,
-    "cut_in": "clean room",
     "recipes": [
      {
-      "machine": "wafer_saw",
+      "machine": "wafer_stepper",
       "inputs": [
        [
-        "material:silicon",
+        "base:wafer_filmed",
         null
        ]
       ],
@@ -209,7 +208,8 @@
        ]
       ]
      }
-    ]
+    ],
+    "exposed_in": "clean room"
    }
   },
   {
@@ -219,13 +219,12 @@
    "fields": {
     "role": "component",
     "generation": 4,
-    "cut_in": "clean room",
     "recipes": [
      {
-      "machine": "wafer_saw",
+      "machine": "wafer_stepper",
       "inputs": [
        [
-        "material:silicon",
+        "base:wafer_filmed",
         null
        ]
       ],
@@ -236,7 +235,8 @@
        ]
       ]
      }
-    ]
+    ],
+    "exposed_in": "clean room"
    }
   },
   {
@@ -525,6 +525,223 @@
    "fields": {
     "role": "hall_device",
     "makes": "base:plate_steel"
+   }
+  },
+  {
+   "id": "base:crystal_puller_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:boule_silicon"
+   }
+  },
+  {
+   "id": "base:wafer_cleaner_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:wafer_clean"
+   }
+  },
+  {
+   "id": "base:wafer_implanter_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:wafer_doped"
+   }
+  },
+  {
+   "id": "base:film_coater_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:wafer_filmed"
+   }
+  },
+  {
+   "id": "base:wafer_etcher_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:chip_g2"
+   }
+  },
+  {
+   "id": "base:wafer_etcher_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:chip_g3"
+   }
+  },
+  {
+   "id": "base:wafer_etcher_t7",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:chip_g4"
+   }
+  },
+  {
+   "id": "base:plant_terminal_pack",
+   "kind": "block",
+   "fields": {
+    "role": "terminal",
+    "hall": "pack"
+   }
+  },
+  {
+   "id": "base:frame_stamper_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:lead_frame"
+   }
+  },
+  {
+   "id": "base:die_bonder_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:ic_mounted"
+   }
+  },
+  {
+   "id": "base:wire_bonder_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:ic_wired"
+   }
+  },
+  {
+   "id": "base:mold_press_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:ic_molded"
+   }
+  },
+  {
+   "id": "base:trim_tester_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:ic_g2"
+   }
+  },
+  {
+   "id": "base:flip_bonder_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:ic_g3"
+   }
+  },
+  {
+   "id": "base:stack_bonder_t7",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:ic_g4"
+   }
+  },
+  {
+   "id": "base:wafer_blank",
+   "kind": "item",
+   "fields": {
+    "role": "component"
+   }
+  },
+  {
+   "id": "base:wafer_clean",
+   "kind": "item",
+   "fields": {
+    "role": "component"
+   }
+  },
+  {
+   "id": "base:wafer_doped",
+   "kind": "item",
+   "fields": {
+    "role": "component"
+   }
+  },
+  {
+   "id": "base:wafer_filmed",
+   "kind": "item",
+   "fields": {
+    "role": "component"
+   }
+  },
+  {
+   "id": "base:lead_frame",
+   "kind": "item",
+   "fields": {
+    "role": "component"
+   }
+  },
+  {
+   "id": "base:ic_mounted",
+   "kind": "item",
+   "fields": {
+    "role": "component"
+   }
+  },
+  {
+   "id": "base:ic_wired",
+   "kind": "item",
+   "fields": {
+    "role": "component"
+   }
+  },
+  {
+   "id": "base:ic_molded",
+   "kind": "item",
+   "fields": {
+    "role": "component"
+   }
+  },
+  {
+   "id": "base:ic_g2",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "role": "component",
+    "generation": 2
+   }
+  },
+  {
+   "id": "base:ic_g3",
+   "kind": "item",
+   "tier": 6,
+   "fields": {
+    "role": "component",
+    "generation": 3
+   }
+  },
+  {
+   "id": "base:ic_g4",
+   "kind": "item",
+   "tier": 7,
+   "fields": {
+    "role": "component",
+    "generation": 4
    }
   }
  ]
