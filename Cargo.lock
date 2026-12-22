@@ -1497,6 +1497,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-program"
+version = "0.2.0"
+dependencies = [
+ "mw-filter",
+]
+
+[[package]]
 name = "mw-rack"
 version = "0.2.0"
 

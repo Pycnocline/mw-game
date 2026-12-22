@@ -66,6 +66,7 @@ python3 -B -m unittest discover -s tools
 | `mw-crops` | `mw-genome` |
 | `mw-steward` | 无 |
 | `mw-filter` | 无 |
+| `mw-program` | `mw-filter` |
 | `mw-script` | `mw-filter`、第三方 `mlua`（内含 Luau） |
 | `mw-logistics` | `mw-world`、`mw-power`、`mw-payload` |
 | `mw-pathfind` | 无，仅测试可引用 `mw-logistics` |
