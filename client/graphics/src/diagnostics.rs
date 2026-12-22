@@ -9,12 +9,52 @@ impl Renderer {
 
     /// 最近一帧的 GPU 耗时（毫秒）。设备不支持时间戳查询时为 `None`。
     pub fn gpu_ms(&self) -> Option<f32> {
-        self.screen.timer.as_ref()?.last_ms
+        Some(self.screen.timer.as_ref()?.last()?.total_ms)
     }
 
-    /// 各通道的显卡耗时；显卡不支持在通道内打时间戳时为 `None`。
-    pub fn gpu_parts(&self) -> Option<crate::GpuParts> {
-        self.screen.timer.as_ref()?.last_parts
+    /// 各绘制步骤的显卡耗时，按绘制顺序；显卡不支持分段计时时为空。
+    /// 这一帧没有的步骤不出现；阴影图没重画的帧仍有 `shadow`，耗时接近 0。
+    pub fn gpu_passes(&self) -> &[crate::PassTime] {
+        let last = self.screen.timer.as_ref().and_then(|t| t.last());
+        last.map_or(&[], |r| &r.passes)
+    }
+
+    /// 开关每个步骤的顶点、三角形、像素数量统计。会拖慢画面，只在分析时打开，
+    /// 打开时的耗时不能当成绩。返回现在是否在统计；显卡或后端不支持时恒为假。
+    pub fn set_gpu_counting(&mut self, on: bool) -> bool {
+        let timer = self.screen.timer.as_mut();
+        timer.is_some_and(|t| t.set_counting(on))
+    }
+
+    /// 图形设备现在占用的显存；后端不提供时为 `None`。会遍历全部分配，不要每帧调用。
+    pub fn gpu_memory(&self) -> Option<crate::GpuMemory> {
+        crate::GpuMemory::of(&self.screen.device)
+    }
+
+    /// 不透明和半透明区块网格页各自的占用；没有体素渲染器时为 `None`。
+    pub fn chunk_pages(&self) -> Option<[crate::PageUse; 2]> {
+        self.voxel.as_ref().map(|v| v.page_use())
+    }
+
+    /// 开关场景的多重采样（只在不走时域超分时起作用），用于对照它的开销。
+    /// 会重编管线。显卡不支持时保持单采样。
+    pub fn set_multisample(&mut self, on: bool) -> Result<(), String> {
+        let s = &self.screen;
+        let samples = if on { s.samples } else { 1 };
+        if self.stage.base_output(self.stage.mode()).samples == samples {
+            return Ok(());
+        }
+        let passes = &self.pipelines.layouts;
+        self.stage.set_samples(&s.device, samples, passes);
+        if let Some(v) = &mut self.voxel {
+            v.set_output(&s.device, self.stage.base_output(self.stage.mode()))?;
+        }
+        Ok(())
+    }
+
+    /// 场景用的多重采样数，1 为没有。走时域超分时场景恒为单采样。
+    pub fn samples(&self) -> u32 {
+        self.stage.output().samples
     }
 
     /// 当前显卡、驱动与后端的详细参数。
@@ -75,12 +115,15 @@ impl Renderer {
         self.scratch = Some(crate::capture::texture(&s.device, s.size, s.format));
     }
 
-    /// 等显卡做完已提交的工作，基准用来隔开相邻两帧。
-    pub fn wait_idle(&self) -> Result<(), String> {
-        self.screen
-            .device
+    /// 等显卡做完已提交的工作，基准用来隔开相邻两帧。返回后显卡耗时就是刚画的那一帧。
+    pub fn wait_idle(&mut self) -> Result<(), String> {
+        let s = &mut self.screen;
+        s.device
             .poll(wgpu::PollType::wait_indefinitely())
-            .map(|_| ())
-            .map_err(|e| e.to_string())
+            .map_err(|e| e.to_string())?;
+        if let Some(t) = &mut s.timer {
+            t.collect(&s.device, false);
+        }
+        Ok(())
     }
 }

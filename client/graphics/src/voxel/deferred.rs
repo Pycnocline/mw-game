@@ -2,6 +2,7 @@
 //! 着色器在 `shaders/top/`。全程单采样，锯齿交给时域抗锯齿。
 use super::VoxelRenderer;
 use crate::effect::GeometryInputs;
+use crate::gpu_timer::GpuTimer;
 use crate::pipeline::{Output, DEPTH};
 use crate::targets;
 use wgpu::*;
@@ -215,13 +216,20 @@ impl VoxelRenderer {
         clear: bool,
         indirect: Option<&Buffer>,
         models: bool,
+        timer: Option<&GpuTimer>,
     ) {
         let Some(mut pass) = self.begin_solid(encoder, depth, clear) else {
             return;
         };
+        if let Some(t) = timer {
+            t.open(&mut pass);
+        }
         self.draw_opaque(&mut pass, indirect);
         if models {
             self.draw_models(&mut pass);
+        }
+        if let Some(t) = timer {
+            t.close(&mut pass);
         }
     }
 

@@ -121,7 +121,14 @@ fn run() -> Result<(), String> {
     }
     if let Some(i) = args.iter().position(|v| v == "--gpu-bench") {
         let dir = args.get(i + 1).ok_or("--gpu-bench 需要输出目录")?;
-        return gpu_bench::run(Path::new(dir), &args, has("--compat"), tier);
+        return gpu_bench::run(Path::new(dir), &args, has("--compat"));
+    }
+    if let Some(i) = args.iter().position(|v| v == "--gpu-compare") {
+        let (Some(old), Some(new)) = (args.get(i + 1), args.get(i + 2)) else {
+            return Err("--gpu-compare 需要旧、新两份 gpu-bench.json".into());
+        };
+        let again = args.get(i + 3).map(Path::new);
+        return gpu_bench::compare(Path::new(old), Path::new(new), again);
     }
     if has("--bench") {
         return bench::run(&args, has("--compat"), tier);

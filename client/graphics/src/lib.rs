@@ -13,6 +13,7 @@ mod hud_cache;
 mod hud_pass;
 mod hud_sync;
 pub mod lights;
+mod memory;
 mod motion;
 mod pipeline;
 pub mod players;
@@ -30,7 +31,8 @@ pub use device::GpuReport;
 use device::Screen;
 pub use draw_times::{DrawDetail, DrawTimes};
 use geometry::{cube_mesh, Batch};
-pub use gpu_timer::GpuParts;
+pub use gpu_timer::{PassCounts, PassTime};
+pub use memory::{GpuMemory, MemoryUse, PageUse};
 use mw_scene::scene::Frame;
 use pipeline::Passes;
 pub use pipeline::DEPTH;
@@ -203,7 +205,7 @@ impl Renderer {
                 capture::Shots::record(&s.device, &mut encoder, snapshot.as_ref(), window);
             let wrote = self.screen.timer.as_ref().is_some_and(|t| t.will_write());
             if let Some(t) = &mut self.screen.timer {
-                t.end(&mut encoder);
+                t.end(&mut encoder, "hud");
             }
             let s = &self.screen;
             let t3 = Instant::now();

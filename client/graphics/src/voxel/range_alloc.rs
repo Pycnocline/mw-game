@@ -16,6 +16,11 @@ impl RangeAlloc {
         }
     }
 
+    /// Units in the whole range.
+    pub fn size(&self) -> u32 {
+        self.size
+    }
+
     /// Units currently handed out.
     pub fn used(&self) -> u32 {
         self.size - self.free.iter().map(|r| r.1).sum::<u32>()

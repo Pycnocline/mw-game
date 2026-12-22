@@ -9,7 +9,6 @@
 //!
 //! 标准档和低档在没有缩放和超分时直接画到窗口，没有中间画面。
 use crate::geometry::Camera;
-use crate::gpu_timer::Part;
 use crate::pipeline::depth_attachment;
 use crate::stage::Recipe;
 use crate::view::{Lens, Step, View, DISTANT};
@@ -47,9 +46,12 @@ impl Renderer {
         let delta_ms = self.stage.frame_ms(self.screen.present_mode().is_none());
         let upscaled =
             step.is_some_and(|s| self.upscale(encoder, &mut earlier, &lens, (&s, delta_ms)));
+        if let Some(t) = self.screen.timer.as_ref().filter(|_| wide) {
+            t.mark(encoder, "upscale");
+        }
         self.finish(encoder, target, (upscaled, wide), delta_ms);
         if let Some(t) = &self.screen.timer {
-            t.mark(encoder, Part::Post);
+            t.mark(encoder, "post");
         }
         if let Some(v) = &mut self.voxel {
             v.finish_frame();

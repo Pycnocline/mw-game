@@ -6,6 +6,7 @@ use super::gpu_buf::GrowBuffer;
 use super::select::{self, NearFar};
 use super::shadow_cache::ShadowCache;
 use super::{shadow, VoxelRenderer};
+use crate::gpu_timer::GpuTimer;
 use glam::Vec3;
 use wgpu::*;
 
@@ -87,41 +88,62 @@ impl VoxelRenderer {
 
     /// Renders the sun shadow maps that are dirty, batched by arena page. Call before
     /// the main pass; does nothing when both are clean, on the baseline tier, or with the sun too low.
-    pub fn draw_shadow(&self, encoder: &mut CommandEncoder) {
+    /// `timer` gets a mark for each map.
+    pub(crate) fn draw_shadow(&self, encoder: &mut CommandEncoder, timer: Option<&GpuTimer>) {
         let Some(shadow) = &self.shadow else {
             return;
         };
         let targets = [
-            (&shadow.view, &self.pipelines.shadow),
-            (&shadow.far_view, &self.pipelines.far_shadow),
+            ("shadow", &shadow.view, &self.pipelines.shadow),
+            ("shadow_far", &shadow.far_view, &self.pipelines.far_shadow),
         ];
-        for (layer, (view, pipeline)) in self.casters.iter().zip(targets) {
-            let Some(pipeline) = pipeline.as_ref().filter(|_| layer.dirty) else {
-                continue;
-            };
-            let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
-                label: Some("voxel shadow"),
-                color_attachments: &[],
-                depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
-                    view,
-                    depth_ops: Some(Operations {
-                        load: LoadOp::Clear(1.),
-                        store: StoreOp::Store,
-                    }),
-                    stencil_ops: None,
-                }),
-                ..Default::default()
-            });
-            pass.set_pipeline(pipeline);
-            for (i, group) in self.groups.iter().enumerate() {
-                pass.set_bind_group(i as u32, group, &[]);
+        for (layer, (name, view, pipeline)) in self.casters.iter().zip(targets) {
+            if let Some(pipeline) = pipeline.as_ref().filter(|_| layer.dirty) {
+                self.draw_layer(encoder, layer, view, pipeline, timer);
             }
-            super::batch::record_plan(
-                &mut pass,
-                &self.arena,
-                &layer.plan,
-                layer.args.as_ref().map(|args| args.buffer()),
-            );
+            // 没重画也打点：报告里这一步是 0，而不是缺一行。
+            if let Some(t) = timer {
+                t.mark(encoder, name);
+            }
+        }
+    }
+
+    fn draw_layer(
+        &self,
+        encoder: &mut CommandEncoder,
+        layer: &ShadowLayer,
+        view: &TextureView,
+        pipeline: &RenderPipeline,
+        timer: Option<&GpuTimer>,
+    ) {
+        let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+            label: Some("voxel shadow"),
+            color_attachments: &[],
+            depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
+                view,
+                depth_ops: Some(Operations {
+                    load: LoadOp::Clear(1.),
+                    store: StoreOp::Store,
+                }),
+                stencil_ops: None,
+            }),
+            ..Default::default()
+        });
+        pass.set_pipeline(pipeline);
+        for (i, group) in self.groups.iter().enumerate() {
+            pass.set_bind_group(i as u32, group, &[]);
+        }
+        if let Some(t) = timer {
+            t.open(&mut pass);
+        }
+        super::batch::record_plan(
+            &mut pass,
+            &self.arena,
+            &layer.plan,
+            layer.args.as_ref().map(|args| args.buffer()),
+        );
+        if let Some(t) = timer {
+            t.close(&mut pass);
         }
     }
 }

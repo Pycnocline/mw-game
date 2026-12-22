@@ -14,6 +14,8 @@ pub struct GpuReport {
     pub backend: String,
     pub driver: String,
     pub driver_info: String,
+    /// 只在通道内用的画面（多重采样颜色、深度）能不占显存，常见于手机和核显。
+    pub transient_saves_memory: bool,
     /// 设备上限与实际选择，如最大纹理边长、多重采样数、表面格式。
     pub details: Vec<(String, String)>,
 }
@@ -151,6 +153,7 @@ impl Screen {
             backend: format!("{:?}", info.backend).to_lowercase(),
             driver: info.driver.clone(),
             driver_info: info.driver_info.clone(),
+            transient_saves_memory: info.transient_saves_memory,
             details: vec![
                 ("surface_format".into(), format!("{format:?}")),
                 ("msaa_samples".into(), samples.to_string()),
@@ -174,7 +177,7 @@ impl Screen {
                 ),
             ],
         };
-        let timer = crate::gpu_timer::GpuTimer::new(&device, &queue);
+        let timer = crate::gpu_timer::GpuTimer::new(&device, &queue, info.backend);
         let mdi = supports_mdi(
             device.features(),
             adapter.get_downlevel_capabilities().flags,

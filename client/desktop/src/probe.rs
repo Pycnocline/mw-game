@@ -13,6 +13,8 @@ use std::sync::{Mutex, OnceLock};
 pub struct Dev {
     pub hub: Telemetry,
     probe: Mutex<Option<Probe>>,
+    /// 最近一帧各绘制步骤的显卡耗时，毫秒。
+    passes: Mutex<Vec<(&'static str, f32)>>,
 }
 
 static DEV: OnceLock<Dev> = OnceLock::new();
@@ -62,32 +64,19 @@ pub fn timed<T>(name: &'static str, f: impl FnOnce() -> T) -> T {
     }
 }
 
-const PART_GAUGES: [&str; 6] = [
-    "gpu.shadow_ms",
-    "gpu.opaque_ms",
-    "gpu.sky_ms",
-    "gpu.translucent_ms",
-    "gpu.shafts_ms",
-    "gpu.post_ms",
-];
-
 pub fn gauges(chunks: usize, meshes: usize, gpu: &Renderer) {
     if let Some(d) = get() {
         if let Some(ms) = gpu.gpu_ms() {
             d.hub.gauge("gpu.frame_ms", f64::from(ms));
         }
-        if let Some(parts) = gpu.gpu_parts() {
-            let values = [
-                parts.shadow,
-                parts.opaque,
-                parts.sky,
-                parts.translucent,
-                parts.shafts,
-                parts.post,
-            ];
-            for (name, ms) in PART_GAUGES.iter().zip(values) {
-                d.hub.gauge(name, f64::from(ms));
-            }
+        // 名字按绘制顺序存一份给面板，数值同时进量表供外置工具读取。
+        let passes = gpu.gpu_passes();
+        for p in passes {
+            d.hub.gauge(&format!("gpu.{}_ms", p.name), f64::from(p.ms));
+        }
+        if let Ok(mut last) = d.passes.lock() {
+            last.clear();
+            last.extend(passes.iter().map(|p| (p.name, p.ms)));
         }
         d.hub.gauge("world.chunks_loaded", chunks as f64);
         d.hub.gauge("world.live_meshes", meshes as f64);
@@ -198,6 +187,7 @@ impl Dev {
         Self {
             hub,
             probe: Mutex::new(probe),
+            passes: Mutex::default(),
         }
     }
 
@@ -225,8 +215,8 @@ pub struct PanelData {
     pub spans: Vec<SpanRow>,
     pub threads: Vec<ThreadCpu>,
     pub gpu_ms: Option<f64>,
-    /// 阴影、不透明、天空、半透明、光柱、后处理的显卡耗时，毫秒。
-    pub gpu_parts: Option<[f64; 6]>,
+    /// 各绘制步骤的显卡耗时，毫秒，按绘制顺序；显卡不支持时为空。
+    pub gpu_passes: Vec<(&'static str, f32)>,
     pub hardware: Vec<String>,
 }
 
@@ -248,12 +238,7 @@ pub fn panel() -> Option<PanelData> {
         spans: mw_telemetry::analyze::breakdown_rows(&frames),
         threads: d.hub.threads(),
         gpu_ms: d.hub.gauge_value("gpu.frame_ms"),
-        gpu_parts: {
-            let v = PART_GAUGES.map(|n| d.hub.gauge_value(n));
-            v.iter()
-                .all(Option::is_some)
-                .then(|| v.map(Option::unwrap_or_default))
-        },
+        gpu_passes: d.passes.lock().map(|p| p.clone()).unwrap_or_default(),
         hardware: hardware_lines(&d.hub),
     };
     *cache = Some((std::time::Instant::now(), data.clone()));

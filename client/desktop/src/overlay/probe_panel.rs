@@ -22,6 +22,17 @@ fn level_color(ms: f32) -> Color32 {
     }
 }
 
+/// 绘制步骤的显示名；词条里没有的新步骤直接用原名。
+fn pass_name(name: &str) -> String {
+    let key = format!("desk.probe.pass.{name}");
+    let text = tr(&key);
+    if text == key {
+        name.to_owned()
+    } else {
+        text
+    }
+}
+
 impl Overlay {
     pub(super) fn draw_probe(&self, p: &Painter, screen: Rect) {
         let x = screen.right() - 12. - WIDTH;
@@ -74,20 +85,12 @@ impl Overlay {
             .bottom()
                 + 4.;
         }
-        if let Some(parts) = d.gpu_parts {
-            let [shadow, opaque, sky, translucent, shafts, post] =
-                parts.map(|ms| format!("{ms:.2}"));
-            let t = tr_args(
-                "desk.probe.gpu_parts",
-                &[
-                    ("shadow", &shadow),
-                    ("opaque", &opaque),
-                    ("sky", &sky),
-                    ("translucent", &translucent),
-                    ("shafts", &shafts),
-                    ("post", &post),
-                ],
-            );
+        // 一行放三步，步骤多少都放得下。
+        for part in d.gpu_passes.chunks(3) {
+            let cells = part
+                .iter()
+                .map(|(name, ms)| format!("{} {ms:.2}", pass_name(name)));
+            let t = cells.collect::<Vec<_>>().join(" · ");
             y = label(
                 p,
                 Pos2::new(x, y),

@@ -4,6 +4,7 @@ use wgpu::*;
 /// 渲染初始化时向适配器按需申请的可选特性集。
 pub(crate) const OPTIONAL_FEATURES: Features = crate::gpu_timer::FEATURES
     .union(Features::TIMESTAMP_QUERY_INSIDE_PASSES)
+    .union(Features::PIPELINE_STATISTICS_QUERY)
     .union(Features::INDIRECT_FIRST_INSTANCE);
 
 /// Chooses a present mode. With sync on that is the automatic synchronised
