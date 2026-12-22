@@ -114,6 +114,13 @@ class CompareTests(unittest.TestCase):
         self.assertEqual(bench_judge.regressions(rows), [])
         self.assertTrue(bench_judge.undecided(batches))
 
+    def test_small_repeatable_slowdown_is_only_a_warning(self):
+        # 代码摆放位置造成的几个百分点每批都能复现，不能让门禁失败，但要写出来。
+        rows, batches = self.merged((1, 1.07), (1, 1.07))
+        self.assertEqual(batches[0][0]["metrics"]["mean"]["verdict"], "slower")
+        self.assertEqual(rows[0]["metrics"]["mean"]["verdict"], "maybe-slower")
+        self.assertEqual(bench_judge.regressions(rows), [])
+
     def test_unconfirmed_slowdown_is_reported(self):
         rows, batches = self.merged((1, 1.3), (1, 1.3), (1, 1.3))
         for batch in batches[1:]:

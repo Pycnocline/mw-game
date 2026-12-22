@@ -49,13 +49,14 @@ def timed(rows):
 
 
 def merge(pooled, batches):
-    """数值取全部轮次合并的结果，结论取各批的多数：同方向显著至少两批才算数。"""
+    """数值取全部轮次合并的结果，结论取各批的多数：同方向显著至少两批、且幅度够大才算数。"""
     votes = [{(n, name): m["verdict"] for n, name, m in timed(rows)} for rows in batches]
     for n, name, m in timed(pooled):
         seen = [v.get((n, name)) for v in votes]
         settled = [w for w in ("slower", "faster") if seen.count(w) >= 2]
+        change = max(m["base"], m["head"]) / max(min(m["base"], m["head"]), 1) - 1
         if settled:
-            m["verdict"] = settled[0]
+            m["verdict"] = settled[0] if change > stats.CONFIRM[name] else "maybe-" + settled[0]
         elif m["verdict"] != "same":
             # 合并后仍过线才算拿不准；单批过线而合并后持平，是那一批的偶然。
             m["verdict"] = "maybe-slower" if m["head"] > m["base"] else "maybe-faster"
