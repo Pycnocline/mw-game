@@ -7,6 +7,7 @@
 #![warn(missing_docs)]
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
+mod altar_field;
 mod base_spectra;
 mod brew;
 mod charm;

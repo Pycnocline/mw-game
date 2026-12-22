@@ -20,11 +20,12 @@ fn charge_follows_plant_score_and_clamps_at_cap() {
     a.advance(2000, 1_000_000, 0);
     assert_eq!(a.view().cur, 2400);
     assert!(!a.advance(1_000_000, 1_001_000, 0));
-    // 满了就不再唤醒。
+    // 扫描请求没人答复时（这里没有宿主）不靠时间唤醒。
+    assert_eq!(a.view().requests.len(), 6);
     assert!(a.delay_ms(1_001_000).is_none());
-    // 没有植物：上限 0，永不唤醒。
+    // 刚放下就要扫一次周围植物；没扫到之前上限是 0。
     let mut b = RiteAltar::place(&[]).unwrap();
-    assert!(b.delay_ms(0).is_none());
+    assert!(b.delay_ms(0).is_some());
     b.edit("plants", &[]).unwrap();
     assert_eq!(b.view().cap, 0);
 }

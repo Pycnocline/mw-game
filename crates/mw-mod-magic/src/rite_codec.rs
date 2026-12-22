@@ -1,10 +1,12 @@
 //! 仪式祭台的二进制存档：版本、环境储量（规则库自带的快照）、供奉物、启动记录。
 
+use crate::altar_field::Field;
 use crate::rite_altar::RiteAltar;
 use mw_rites::{EnvAltar, RiteState};
+use mw_runtime::sites::world_link::Outbox;
 use std::collections::BTreeMap;
 
-const VERSION: u8 = 1;
+const VERSION: u8 = 2;
 
 fn put_str(out: &mut Vec<u8>, s: &str) {
     out.extend((s.len() as u16).to_le_bytes());
@@ -29,7 +31,30 @@ pub(crate) fn encode_altar(a: &RiteAltar) -> Vec<u8> {
         }
         None => out.push(0),
     }
+    encode_field(&mut out, &a.field);
     out
+}
+
+fn put_ids(out: &mut Vec<u8>, ids: &[u32]) {
+    out.push(ids.len() as u8);
+    ids.iter().for_each(|i| out.extend(i.to_le_bytes()));
+}
+
+fn encode_field(out: &mut Vec<u8>, f: &Field) {
+    out.extend(f.wait_ms.to_le_bytes());
+    put_ids(out, &f.scan);
+    put_ids(out, &f.grow);
+    out.push(f.tally.len() as u8);
+    for (name, n) in &f.tally {
+        put_str(out, name);
+        out.extend(n.to_le_bytes());
+    }
+    out.push(f.queue.len() as u8);
+    for (offset, stage) in &f.queue {
+        offset.iter().for_each(|v| out.extend(v.to_le_bytes()));
+        out.push(*stage);
+    }
+    f.out.encode_into(out);
 }
 
 struct Reader<'a>(&'a [u8]);
@@ -57,6 +82,40 @@ impl Reader<'_> {
         }
         Ok(s.to_owned())
     }
+    fn ids(&mut self) -> Result<Vec<u32>, String> {
+        (0..self.u8()?).map(|_| self.u32()).collect()
+    }
+    fn field(&mut self) -> Result<Field, String> {
+        let wait_ms = u64::from_le_bytes(self.take(8)?.try_into().unwrap());
+        let scan = self.ids()?;
+        let grow = self.ids()?;
+        let mut tally = BTreeMap::new();
+        for _ in 0..self.u8()? {
+            let name = self.string()?;
+            tally.insert(name, self.u32()?);
+        }
+        let mut queue = Vec::new();
+        for _ in 0..self.u8()? {
+            let mut offset = [0i32; 3];
+            for v in &mut offset {
+                *v = self.u32()? as i32;
+            }
+            let stage = self.u8()?;
+            if !(1..=3).contains(&stage) {
+                return Err("作物阶段无效".into());
+            }
+            queue.push((offset, stage));
+        }
+        let out = Outbox::decode_from(&mut self.0)?;
+        Ok(Field {
+            out,
+            wait_ms,
+            scan,
+            tally,
+            grow,
+            queue,
+        })
+    }
 }
 
 pub(crate) fn decode_altar(bytes: &[u8]) -> Result<RiteAltar, String> {
@@ -80,6 +139,7 @@ pub(crate) fn decode_altar(bytes: &[u8]) -> Result<RiteAltar, String> {
         1 => Some(r.string()?),
         _ => return Err("记录标记无效".into()),
     };
+    let field = r.field()?;
     if !r.0.is_empty() {
         return Err("存档有多余字节".into());
     }
@@ -88,5 +148,6 @@ pub(crate) fn decode_altar(bytes: &[u8]) -> Result<RiteAltar, String> {
         offerings,
         launched,
         last,
+        field,
     })
 }

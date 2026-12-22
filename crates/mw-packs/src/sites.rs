@@ -177,6 +177,10 @@ pub fn pack_sites() -> PackSites {
             target: mw_mod_magic::ALTAR_ID,
             place_args: "",
         });
+        world_sites.push((
+            mw_mod_magic::ALTAR_ID,
+            mw_runtime::sites::world_link::collect::<mw_mod_magic::AltarView>,
+        ));
     }
     #[cfg(feature = "magic")]
     {

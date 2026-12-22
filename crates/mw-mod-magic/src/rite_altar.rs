@@ -10,12 +10,17 @@
 //! - `plants 数量 权重 …`：重新喂入周围植物评分，成对给出；空参数表示没有植物；
 //! - `offer 物品 数量`：供奉台放入供奉物；
 //! - `preview 仪式 成本 [物品 数量 …]`：只读检查，不扣；缺项写进错误；
+//! - `grow`：生长仪式，成本与供奉物固定，催长半径 3 内的作物一阶；
+//! - `store 物品 件数`：玩家把供奉物放上供奉台；
+//! - `world 编号 方块名…`、`done 编号 0|1`：宿主答复扫描与写方块请求（见 `altar_field`）；
 //! - `launch 仪式 半径 供奉台数 成本 [物品 数量 …]`：启动，失败不扣任何东西。
 
+use crate::altar_field::{Field, GROWTH_COST, GROWTH_OFFERING, GROWTH_RADIUS, SCAN_MS};
 use crate::rite_codec::{decode_altar, encode_altar};
 use crate::tuning::MAX_OFFERING_KINDS;
 use mw_rites::magic_ritual_circles_1::{launch, preview};
 use mw_rites::{EnvAltar, Plant};
+use mw_runtime::sites::world_link::{Stocked, WorldRequest, WorldRequests};
 use mw_runtime::sites::{next_second, parse, Site};
 use std::collections::BTreeMap;
 use std::num::NonZeroU64;
@@ -38,6 +43,35 @@ pub struct AltarView {
     pub launched: u32,
     /// 最近一次启动的仪式标识。
     pub last: Option<String>,
+    /// 挂着的世界请求。
+    pub requests: Vec<WorldRequest>,
+}
+
+impl WorldRequests for AltarView {
+    fn world_requests(&self) -> Vec<WorldRequest> {
+        self.requests.clone()
+    }
+}
+
+/// 生长仪式的标识。
+const GROWTH: &str = "base:ritual_growth";
+
+/// 供奉台上每种最多放几件。
+const OFFER_CAP: u32 = 16;
+
+impl Stocked for AltarView {
+    /// 供奉物只进不出；仪式产生的是世界里的效果。
+    fn stock(&self) -> Vec<(String, u64)> {
+        Vec::new()
+    }
+
+    fn accepts(&self, item: &str) -> u64 {
+        if item != GROWTH_OFFERING.0 {
+            return 0;
+        }
+        let have = self.offerings.get(&format!("base:{item}")).copied();
+        u64::from(OFFER_CAP.saturating_sub(have.unwrap_or(0)))
+    }
 }
 
 /// 一座仪式祭台。
@@ -47,6 +81,7 @@ pub struct RiteAltar {
     pub(crate) offerings: BTreeMap<String, u32>,
     pub(crate) launched: u32,
     pub(crate) last: Option<String>,
+    pub(crate) field: Field,
 }
 
 fn pairs(words: &[&str]) -> Result<Vec<(String, u32)>, String> {
@@ -93,6 +128,7 @@ impl Site for RiteAltar {
             offerings: BTreeMap::new(),
             launched: 0,
             last: None,
+            field: Field::default(),
         })
     }
 
@@ -131,6 +167,39 @@ impl Site for RiteAltar {
                     items.join(",")
                 ))
             }
+            ("store", [item, n]) => {
+                let n: u32 = parse(n)?;
+                if n == 0 || u64::from(n) > self.view().accepts(item) {
+                    return Err("供奉台放不下".into());
+                }
+                *self.offerings.entry(format!("base:{item}")).or_default() += n;
+                Ok(Vec::new())
+            }
+            ("grow", []) => {
+                let mut field = self.field.clone();
+                field.start_growth()?;
+                let mut env = self.env.clone();
+                let mut have = self.offerings.clone();
+                let need = [(format!("base:{}", GROWTH_OFFERING.0), GROWTH_OFFERING.1)];
+                let radius = GROWTH_RADIUS as u32;
+                launch(&mut env, radius, GROWTH, GROWTH_COST, 1, &mut have, &need)
+                    .map_err(|e| e.to_string())?;
+                have.retain(|_, n| *n > 0);
+                (self.env, self.offerings, self.field) = (env, have, field);
+                self.launched = self.launched.checked_add(1).ok_or("次数溢出")?;
+                self.last = Some(GROWTH.to_owned());
+                Ok(self.launched.to_le_bytes().to_vec())
+            }
+            ("world", words) => {
+                if let Some(plants) = self.field.on_read(words)? {
+                    self.env.update(&plants);
+                }
+                Ok(Vec::new())
+            }
+            ("done", words) => {
+                self.field.on_done(words)?;
+                Ok(Vec::new())
+            }
             ("launch", [ritual, radius, stands, cost, rest @ ..]) => {
                 let need = pairs(rest)?;
                 let mut env = self.env.clone();
@@ -165,15 +234,21 @@ impl Site for RiteAltar {
     }
 
     fn delay_ms(&self, now: u64) -> Option<NonZeroU64> {
-        (self.env.regen_per_s() > 0 && self.env.cur() < self.env.cap())
-            .then(|| next_second(now))
-            .flatten()
+        let charging = self.env.regen_per_s() > 0 && self.env.cur() < self.env.cap();
+        let tick = charging.then(|| next_second(now)).flatten();
+        // 事务没做完时等答复，不靠时间唤醒。
+        let idle = self.field.out.pending().is_empty() && self.field.queue.is_empty();
+        let scan = idle
+            .then(|| NonZeroU64::new(self.field.wait_ms.clamp(1, SCAN_MS)))
+            .flatten();
+        tick.into_iter().chain(scan).min()
     }
 
     fn advance(&mut self, from: u64, to: u64, _: u64) -> bool {
         let before = self.env.cur();
         self.env.step(to - from);
-        self.env.cur() != before
+        let scanning = self.field.tick(to - from);
+        scanning || self.env.cur() != before
     }
 
     fn view(&self) -> AltarView {
@@ -184,6 +259,7 @@ impl Site for RiteAltar {
             offerings: self.offerings.clone(),
             launched: self.launched,
             last: self.last.clone(),
+            requests: self.field.out.pending().to_vec(),
         }
     }
 

@@ -66,7 +66,8 @@ pub use mw_mod_magic::TeamResearch as PlaceRules;
 /// 魔法站点的出货视图，宿主用它们登记出货盘。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{
-    BrewView, DistillView, FurnaceView, TableView, BREW_ID, DISTILL_ID, FURNACE_ID, TABLE_ID,
+    AltarView, BrewView, DistillView, FurnaceView, TableView, ALTAR_ID, BREW_ID, DISTILL_ID,
+    FURNACE_ID, TABLE_ID,
 };
 /// 谐质网络的工作台要从箱子取料出货，宿主用这些登记。
 #[cfg(feature = "magic")]

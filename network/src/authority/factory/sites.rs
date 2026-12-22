@@ -39,6 +39,7 @@ pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
         sites.watch_supplies::<mw_packs::FurnaceView>(mw_packs::FURNACE_ID);
         sites.watch_stock::<mw_packs::TableView>(mw_packs::TABLE_ID);
         sites.watch_needs::<mw_packs::TableView>(mw_packs::TABLE_ID);
+        sites.watch_stock::<mw_packs::AltarView>(mw_packs::ALTAR_ID);
         sites.watch_rain::<mw_packs::FarmDeviceView>(mw_packs::FARM_DEVICES_ID);
         sites.watch_world::<mw_packs::FarmManagerView>(
             mw_packs::FARM_MANAGER_ID,

@@ -6,7 +6,8 @@
 //! 期望值由规则独立推导（站点命令的返回值就是实收或实出量）：
 //! - 存储终端：1 级元件容量 1000，存刚 600、预留 100，取 600 只给自由量 500；
 //! - 注谐台（1 级每秒 5 谐）：灌刚 20、要刚 8，第 2 秒到齐，30 秒内必然完成；
-//! - 祭台：植物评分 3×4 + min(9,6)×2 = 24，每秒回复 24，30 秒共 720，启动成本 100 足够，启动记第 1 次；
+//! - 祭台：旁边摆 4 朵花、9 块树叶，评分 3×4 + min(9,6)×2 = 24，每秒回复 24；扫到植物后
+//!   几秒就攒够启动成本 100，启动记第 1 次；
 //! - 熬釜：基料速作，延时 ×2，增强 +1，出药 `base:potion_swift 2 1 0 1`；
 //! - 蒸馏器：2 束药草 100 毫升水通电 8 秒出 1 份药草精，30 秒内必然完成并搬进出货盘。
 
@@ -64,12 +65,27 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
         game.set_block(pos, id);
         settle(game, 5);
     }
-    let script: [(_, i32, &str, &str); 13] = [
+    // 祭台扫描周围植物回储量：4 朵花、9 块树叶摆在它东侧两排。
+    let altar = at(2);
+    for n in 0..13 {
+        let block = if n < 4 {
+            "base:flower_red"
+        } else {
+            "base:leaves"
+        };
+        let Some(id) = game.registry().lookup(block) else {
+            report.lines.push(format!("FAIL 缺少方块 {block}"));
+            return Ok(report);
+        };
+        let pos = BlockPos::new(altar.x + 2 + n % 3, altar.y, altar.z - 2 + n / 3);
+        game.set_block(pos, id);
+    }
+    settle(game, 5);
+    let script: [(_, i32, &str, &str); 12] = [
         (STORE, 0, "insert", "rigid 600"),
         (STORE, 0, "order", "1 rigid 100"),
         (TABLE, 1, "fill", "rigid 20"),
         (TABLE, 1, "start", "rigid 8"),
-        (ALTAR, 2, "plants", "3 4 9 2"),
         (ALTAR, 2, "offer", "base:herb 1"),
         (BREW, 3, "base", "swift"),
         (BREW, 3, "add", "delay"),
@@ -121,7 +137,7 @@ pub fn verify(game: &mut VoxelGame) -> Result<Vec<String>, String> {
         text(cmd(game, TABLE, 1, "collect", "")).map(|_| "已到齐".into()),
         "已到齐",
     );
-    // 祭台储量 720，成本 100：启动成功，记第 1 次。
+    // 祭台每秒回复 24，成本 100：启动成功，记第 1 次。
     check(
         "祭台启动仪式",
         num(cmd(
