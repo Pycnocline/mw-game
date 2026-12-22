@@ -158,6 +158,11 @@ impl Renderer {
         Ok(())
     }
 
+    /// 撤掉剔除器，回到单遍绘制。
+    pub fn remove_chunk_culler(&mut self) {
+        self.culler = None;
+    }
+
     /// Chunk renderer, once enabled. Use it to feed meshes.
     pub fn voxels(&mut self) -> Option<(&mut voxel::VoxelRenderer, &wgpu::Device)> {
         let device = &self.screen.device;

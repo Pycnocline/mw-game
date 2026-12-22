@@ -134,7 +134,9 @@ class PackageTests(unittest.TestCase):
                    "optional": True, "target": "cfg(windows)"}
             for owner in checks.PACKAGES:
                 error = checks.dependency_error(owner, dep, self.root)
-                self.assertEqual(error is None, owner == "mw-graphics", (owner, name))
+                # 渲染实验是 wgpu 后端的可拆插件，只允许直接用 wgpu。
+                owners = {"mw-graphics"} | ({"mw-lab-occlusion"} if name == "wgpu" else set())
+                self.assertEqual(error is None, owner in owners, (owner, name))
         backend = {"name": "mw-graphics", "kind": None, "path": self.root / "client/graphics"}
         self.assertIsNone(checks.dependency_error("mw-desktop", backend, self.root))
         self.assertTrue(checks.dependency_error("mw-scene", backend, self.root))

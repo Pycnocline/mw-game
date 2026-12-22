@@ -16,6 +16,12 @@ ui.menu.settings = Settings
 ui.menu.save = Save Game
 ui.menu.quit_to_title = Return to Title
 ui.menu.exit = Quit
+ui.menu.lab = Experiments
+ui.lab.title = Experiments
+ui.lab.on = On
+ui.lab.off = Off
+ui.lab.back = Back
+ui.lab.note = Experimental features may be unstable and turn off if the game fails.
 
 ui.creative.title = Creative
 ui.creative.search_hint = Click here to search by name

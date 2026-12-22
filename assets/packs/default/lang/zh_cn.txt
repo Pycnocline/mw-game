@@ -16,6 +16,12 @@ ui.menu.settings = 设置
 ui.menu.save = 保存游戏
 ui.menu.quit_to_title = 返回标题
 ui.menu.exit = 退出游戏
+ui.menu.lab = 实验功能
+ui.lab.title = 实验功能
+ui.lab.on = 开
+ui.lab.off = 关
+ui.lab.back = 返回
+ui.lab.note = 实验功能可能不稳定，出问题会自动关掉。
 
 ui.creative.title = 创造
 ui.creative.search_hint = 点击这里输入名称搜索

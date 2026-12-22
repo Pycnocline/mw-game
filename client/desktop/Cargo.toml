@@ -13,7 +13,7 @@ path = "src/main.rs"
 default = ["factory", "vault", "farm", "husbandry", "combat", "claims", "gamepad"]
 gamepad = ["dep:gilrs"]
 # 实验版：单独的存档根和实验开关。默认不编译。
-lab = ["dep:mw-lab"]
+lab = ["dep:mw-lab", "dep:mw-lab-occlusion"]
 factory = ["mw-play/factory", "dep:mw-machine-ui"]
 vault = ["mw-play/vault", "factory"]
 farm = ["mw-play/farm"]
@@ -39,6 +39,7 @@ mw-graphics = { path = "../graphics" }
 mw-uipaint = { path = "../uipaint" }
 mw-keymap = { path = "../../crates/mw-keymap" }
 mw-lab = { path = "../../crates/mw-lab", optional = true }
+mw-lab-occlusion = { path = "../lab/occlusion", optional = true }
 mw-ui = { path = "../../crates/mw-ui" }
 mw-telemetry = { path = "../../crates/mw-telemetry" }
 mw-crashdump = { path = "../../crates/mw-crashdump" }

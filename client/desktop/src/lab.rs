@@ -3,7 +3,10 @@
 //! `--lab-list` 列出实验，`--lab 编号` 打开，`--lab-no 编号` 关闭，`--lab-off` 本次全关，
 //! `--lab-import 世界目录` 把一个现有世界复制进实验版。
 
+use mw_graphics::Renderer;
 use mw_lab::{Session, EXPERIMENTS};
+use mw_lab_occlusion::Occlusion;
+use mw_ui::{menu::LabRow, Ui};
 use std::ffi::OsString;
 use std::path::Path;
 use std::sync::{Mutex, OnceLock};
@@ -18,6 +21,8 @@ struct State {
     session: Session,
     started: Instant,
     confirmed: bool,
+    /// 实验项交给界面了没有。
+    listed: bool,
 }
 
 fn value<'a>(args: &'a [OsString], key: &str) -> Result<Option<&'a OsString>, String> {
@@ -69,6 +74,7 @@ pub fn start(args: &[OsString]) -> Result<bool, String> {
         session,
         started: Instant::now(),
         confirmed: manage,
+        listed: false,
     };
     STATE
         .set(Mutex::new(state))
@@ -104,9 +110,64 @@ fn confirm(state: &mut State) {
     }
 }
 
-/// 每画一帧调用一次。
-pub fn frame() {
+/// 按当前开关装上或撤掉渲染实验。装不上就记下原因，照默认方式画。
+pub fn apply(gpu: &mut Renderer) {
+    let Some(Ok(mut s)) = STATE.get().map(Mutex::lock) else {
+        return;
+    };
+    let id = mw_lab_occlusion::ID;
+    if !s.session.active(id) {
+        gpu.remove_chunk_culler();
+        return;
+    }
+    if let Err(why) = gpu.set_chunk_culler(|device| Box::new(Occlusion::new(device))) {
+        eprintln!("遮挡剔除用不了：{why}");
+        s.session.fail(id, why);
+    }
+}
+
+/// 实验页要显示的各项。
+pub fn rows() -> Vec<LabRow> {
+    let Some(Ok(s)) = STATE.get().map(Mutex::lock) else {
+        return Vec::new();
+    };
+    s.session
+        .known()
+        .iter()
+        .map(|e| LabRow {
+            title: e.title.into(),
+            summary: e.summary.into(),
+            on: s.session.chosen(e.id),
+            problem: s.session.failure(e.id).map(str::to_string),
+        })
+        .collect()
+}
+
+/// 实验页点了第 `row` 项：存盘并当场生效。
+pub fn toggle(row: usize, on: bool, gpu: &mut Renderer) {
     if let Some(Ok(mut s)) = STATE.get().map(Mutex::lock) {
+        let Some(e) = s.session.known().get(row) else {
+            return;
+        };
+        if let Err(why) = s.session.set(e.id, on) {
+            eprintln!("实验开关读写失败：{why}");
+        }
+        // 重新打开后要再跑够一段时间才算正常。
+        s.started = Instant::now();
+        s.confirmed = false;
+    }
+    apply(gpu);
+}
+
+/// 每画一帧调用一次。
+pub fn frame(ui: &mut Ui) {
+    if let Some(Ok(mut s)) = STATE.get().map(Mutex::lock) {
+        if !s.listed {
+            s.listed = true;
+            drop(s);
+            ui.set_lab(rows());
+            return;
+        }
         if s.started.elapsed() >= HEALTHY_AFTER {
             confirm(&mut s);
         }

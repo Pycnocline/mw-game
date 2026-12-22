@@ -62,9 +62,19 @@ pub struct Ui {
     /// 刚离开的界面还没被取走的格子操作（关窗时的退回记录）。
     pub(crate) left_ops: Vec<crate::slot_ops::SlotOp>,
     pub(crate) dock: crate::lookup_dock::LookupDock,
+    /// 实验版给的实验项，暂停菜单据此显示实验页。
+    lab: Vec<crate::menu::LabRow>,
 }
 
 impl Ui {
+    /// 换上实验项；暂停菜单开着时当场更新。
+    pub fn set_lab(&mut self, rows: Vec<crate::menu::LabRow>) {
+        if let Screen::Menu(menu) = &mut self.screen {
+            menu.lab = rows.clone();
+        }
+        self.lab = rows;
+    }
+
     /// 换上这一帧的准星信息卡；`None` 表示没有可显示的目标。
     pub fn set_look(&mut self, card: Option<crate::look_card::LookCard>) {
         self.look = card;
@@ -82,6 +92,7 @@ impl Ui {
             scope: UiScope::default(),
             left_ops: Vec::new(),
             dock: Default::default(),
+            lab: Vec::new(),
         }
     }
 
@@ -217,6 +228,7 @@ impl Ui {
                     Menu::with_recipes(self.size, self.settings.clone(), self.scope.recipe_panel);
                 menu.set_audio_devices(self.audio_devices.clone());
                 menu.set_audio_notice(self.audio_notice.clone());
+                menu.lab = self.lab.clone();
                 self.screen = Screen::Menu(Box::new(menu));
             }
             _ => return vec![],
