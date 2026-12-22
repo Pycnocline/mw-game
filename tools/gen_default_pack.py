@@ -18,6 +18,7 @@ from pack_campfire import campfire_tiles
 from pack_casting import casting_tiles
 from pack_command_blocks import command_tiles
 from pack_vehicle_blocks import vehicle_tiles
+from pack_voyage import voyage_tiles
 from pack_vehicle_kits import vehicle_kit_icons
 from pack_expedition_blocks import expedition_tiles
 from pack_rack import rack_icons, rack_tiles
@@ -102,7 +103,7 @@ def generate(out, size=16, repaint=None):
     if size % TILE:
         raise ValueError("size must be a multiple of 16")
     out, k = Path(out), size // TILE
-    legacy = {**terrain_tiles(), **extra_tiles(), **vault_tiles(), **prop_tiles(), **campfire_tiles(), **casting_tiles(), **chest_tiles(), **building_tiles(), **grove_tiles(), **fitting_tiles()}
+    legacy = {**terrain_tiles(), **extra_tiles(), **vault_tiles(), **prop_tiles(), **campfire_tiles(), **casting_tiles(), **chest_tiles(), **building_tiles(), **grove_tiles(), **fitting_tiles(), **voyage_tiles()}
     legacy.update(charge_tiles())
     legacy.update(vault_tiles_native(size))
     legacy.update(plant_tiles(size))  # plants are drawn natively at every size

@@ -1,8 +1,40 @@
 //! 远行在单机宿主里的接线。规则在 `mw-voyage`。
 
+#[cfg(test)]
+mod tests;
+pub(crate) mod travel;
+
+use crate::saving::Saving;
+use mw_runtime::StateStore;
+use mw_voyage::station::{Station, DOMAIN};
+
 use crate::dimension_travel::DimensionRegistry;
 use mw_worldgen::dimension::{DimensionDef, DimensionId};
 use mw_worldgen::versioning::GeneratorPin;
+
+/// 读本维度的站点记录；读不出时记一行，当作没去过。
+pub(crate) fn open(saving: Option<&Saving>) -> Station {
+    let read = saving.map(|s| s.with_store(|st| st.read_state(DOMAIN)));
+    let station = match read {
+        Some(Ok(Some(bytes))) => Station::decode(&bytes),
+        Some(Err(e)) => Err(e.to_string()),
+        _ => Ok(Station::default()),
+    };
+    station.unwrap_or_else(|e| {
+        eprintln!("存档里的远行站点读不出：{e}");
+        Station::default()
+    })
+}
+
+/// 写本维度的站点记录，什么都没有就删掉这个域。
+pub(crate) fn save(station: &Station, store: &mut dyn StateStore) -> Result<(), String> {
+    if station.is_empty() {
+        store.remove_state(DOMAIN)
+    } else {
+        store.write_state(DOMAIN, &station.encode())
+    }
+    .map_err(|e| e.to_string())
+}
 
 /// 每一局都认得的外域维度。
 pub(crate) fn dimensions() -> DimensionRegistry {
@@ -21,7 +53,7 @@ pub(crate) fn dimensions() -> DimensionRegistry {
 }
 
 #[cfg(test)]
-mod tests {
+mod registry_tests {
     use crate::game::VoxelGame;
     use mw_stream::StreamConfig;
     use mw_world::BlockRegistry;

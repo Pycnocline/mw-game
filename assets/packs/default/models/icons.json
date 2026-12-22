@@ -8483,6 +8483,26 @@
       "texture": "item/volcanic_glass"
     },
     {
+      "key": "base:voyage_console",
+      "texture": "item/voyage_console"
+    },
+    {
+      "key": "base:voyage_hull",
+      "texture": "item/voyage_hull"
+    },
+    {
+      "key": "base:voyage_nose",
+      "texture": "item/voyage_nose"
+    },
+    {
+      "key": "base:voyage_pad",
+      "texture": "item/voyage_pad"
+    },
+    {
+      "key": "base:voyage_tank",
+      "texture": "item/voyage_tank"
+    },
+    {
       "key": "base:wafer_blank",
       "texture": "item/parcel"
     },

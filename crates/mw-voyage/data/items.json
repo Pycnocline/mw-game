@@ -1,0 +1,39 @@
+{
+ "items": [
+  {
+   "key": "voyage_pad",
+   "name": "发射坪",
+   "category": "block",
+   "max_stack": 64,
+   "color": 5923954
+  },
+  {
+   "key": "voyage_console",
+   "name": "远行舱控制台",
+   "category": "block",
+   "max_stack": 64,
+   "color": 4165535
+  },
+  {
+   "key": "voyage_tank",
+   "name": "燃料罐",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12088378
+  },
+  {
+   "key": "voyage_hull",
+   "name": "舱体",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12897494
+  },
+  {
+   "key": "voyage_nose",
+   "name": "舱鼻",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14197322
+  }
+ ]
+}
