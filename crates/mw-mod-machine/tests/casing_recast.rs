@@ -1,4 +1,4 @@
-//! 二、三档机壳走浇铸：以低一档机壳作底坯；三档多出的飞边（黄铜粉）可回炉。
+//! 二、三档机壳走浇铸、四档走电解镀铝：都以低一档机壳作底坯；三档的飞边（黄铜粉）可回炉。
 
 use mw_content::shard_blocks::register_shell_blocks;
 use mw_machine::{register_machine_blocks, ItemIo};
@@ -6,6 +6,11 @@ use mw_mod_machine::Workshop;
 use mw_world::{BlockPos, BlockRegistry, Chunk, Registry, World, AIR};
 
 fn place(device: &str) -> (Workshop, BlockPos) {
+    powered(device, 2)
+}
+
+/// 用 `tier` 档光伏和电缆给设备供电。
+fn powered(device: &str, tier: u8) -> (Workshop, BlockPos) {
     let mut reg = Registry::new();
     register_machine_blocks(&mut reg).unwrap();
     register_shell_blocks(&mut reg).unwrap();
@@ -15,11 +20,15 @@ fn place(device: &str) -> (Workshop, BlockPos) {
     world.insert_chunk(BlockPos::new(0, 1, 1).chunk(), Chunk::filled(AIR));
     world.drain_events();
     // 二档光伏 24 单位，设备要 40：并联两块。
+    let (panel, cable) = (
+        format!("base:solar_panel_t{tier}"),
+        format!("base:cable_t{tier}"),
+    );
     for (pos, name) in [
-        (BlockPos::new(0, 1, 1), "base:solar_panel_t2"),
-        (BlockPos::new(1, 1, 1), "base:cable_t2"),
+        (BlockPos::new(0, 1, 1), panel.as_str()),
+        (BlockPos::new(1, 1, 1), cable.as_str()),
         (BlockPos::new(2, 1, 1), device),
-        (BlockPos::new(1, 1, 2), "base:solar_panel_t2"),
+        (BlockPos::new(1, 1, 2), panel.as_str()),
     ] {
         world.set_block(pos, reg.lookup(name).unwrap());
     }
@@ -79,4 +88,26 @@ fn a_third_tier_casing_leaves_flash_that_melts_back() {
         .read_machine(spot, |m| m.tanks_out[0].read().unwrap().contents())
         .unwrap();
     assert_eq!(made.map(|(_, ml)| ml), Some(100));
+}
+
+#[test]
+fn a_fourth_tier_casing_is_plated_in_an_electrolyzer() {
+    let (mut shop, spot) = powered("base:electrolyzer_t3", 3);
+    let fluid = shop.fluid_id("molten_aluminum").unwrap();
+    let base = shop.items().id("casing_t3").unwrap().0;
+    let out = shop.items().id("casing_t4").unwrap().0;
+    let want = shop
+        .recipes_at(spot)
+        .into_iter()
+        .find(|r| r.outputs.first().is_some_and(|o| o.0 == out))
+        .expect("机壳有电解配方")
+        .id;
+    shop.set_recipe_choice(spot, Some(want)).unwrap();
+    shop.with_machine(spot, |m| {
+        m.tanks_in[0].write().unwrap().fill(fluid, 800).unwrap();
+        ItemIo::insert(m, base, 1)
+    })
+    .unwrap();
+    shop.advance(30_000).unwrap();
+    assert_eq!(shop.read_machine(spot, |m| m.output.count(out)), Some(1));
 }

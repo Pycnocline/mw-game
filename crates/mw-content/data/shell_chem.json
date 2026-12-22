@@ -2599,6 +2599,36 @@
    "energy": 80
   },
   {
+   "key": "plate_casing_t4",
+   "station": "electrolyzer_t3",
+   "items": [
+    [
+     "casing_t3",
+     1
+    ]
+   ],
+   "inputs": [
+    [
+     "molten_aluminum",
+     800
+    ]
+   ],
+   "outputs": [
+    [
+     "oxygen",
+     200
+    ]
+   ],
+   "item_outputs": [
+    [
+     "casing_t4",
+     1
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 480
+  },
+  {
    "key": "cast_casing_t2",
    "station": "caster_t2",
    "items": [

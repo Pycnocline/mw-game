@@ -58,7 +58,13 @@ fn components_are_reachable_up_to_the_supported_tier() {
 #[test]
 fn processors_that_need_casings_stay_reachable() {
     let have = reachable();
-    for k in ["crusher_t2", "crusher_t3", "press_t3", "assembler_t3"] {
+    for k in [
+        "crusher_t2",
+        "crusher_t3",
+        "crusher_t4",
+        "press_t3",
+        "assembler_t4",
+    ] {
         assert!(have.contains(k), "从原料够不到 {k}");
     }
 }
@@ -77,6 +83,7 @@ fn upgrades_need_a_casing_of_their_own_tier_except_power() {
     };
     assert!(uses_casing("crusher_t2", "casing_t2"));
     assert!(uses_casing("crusher_t3", "casing_t3"));
+    assert!(uses_casing("crusher_t4", "casing_t4"));
     for out in ["solar_panel_t2", "battery_t2", "melter_t2", "caster_t2"] {
         assert!(!uses_casing(out, "casing_t2"), "{out}");
     }
