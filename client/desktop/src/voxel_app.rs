@@ -41,6 +41,7 @@ mod shot;
 mod snapshot;
 mod status;
 mod title;
+mod touch;
 mod ui_actions;
 
 struct Play {
@@ -92,6 +93,7 @@ struct Play {
     /// 离开后去性能测试页而不是标题。
     perf: bool,
     pad: gamepad::GamepadInput,
+    touch: touch::Touch,
     pad_ui: Vec<mw_ui::UiEvent>,
     peers: players::Peers,
     net: Option<mw_net::NetSession>,
@@ -190,6 +192,7 @@ impl Play {
         }
         self.overlay.peek.apply(&mut self.gpu);
         let (overlay, command) = (&self.overlay, &self.command);
+        let touch = (!self.vui.ui.open() && !overlay.captures()).then_some(&self.touch);
         let cut = self.game.cutaway();
         let keeps = self.game.keeps_sites();
         let full = timed("ui", || {
@@ -197,6 +200,7 @@ impl Play {
                 mw_graphics::players::draw_names(c, &frame, &avatars);
                 overlay.draw(c, &hud);
                 Self::command_panel(command, cut, keeps, c);
+                touch.inspect(|t| t.draw(c));
             })
         });
         self.forward_remote_inventory(dt);
