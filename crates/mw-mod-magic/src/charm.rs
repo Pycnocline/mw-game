@@ -2,7 +2,7 @@
 //!
 //! 护盾余量不存档：脱战回复时间很短，读档后按满值开始。
 
-use mw_magic::magic_misc_later::Shield;
+use mw_magic::magic_misc_later::{Nourish, Shield};
 
 /// 一名玩家身上的护盾。
 #[derive(Clone, Debug, Default)]
@@ -18,5 +18,18 @@ impl ShieldCharm {
         self.shield.step(now.saturating_sub(self.at), false);
         self.at = now;
         self.shield.hit(damage)
+    }
+}
+
+/// 一名玩家身上的滋养护符：饱腹低于一半且冷却完毕时让宿主替他吃一口。冷却不存档。
+#[derive(Clone, Debug, Default)]
+pub struct NourishCharm {
+    nourish: Nourish,
+}
+
+impl NourishCharm {
+    /// 经过 `dt_ms` 游戏毫秒；返回现在是否该进食。
+    pub fn due(&mut self, dt_ms: u64, bar: u32, max: u32) -> bool {
+        self.nourish.step(dt_ms, bar, max, true)
     }
 }

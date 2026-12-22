@@ -56,6 +56,8 @@ pub(crate) struct Life {
     /// 戴着谐盾护符时的护盾。
     #[cfg(feature = "factory")]
     pub(crate) shield: Option<mw_packs::ShieldCharm>,
+    #[cfg(feature = "factory")]
+    pub(crate) nourish: Option<mw_packs::NourishCharm>,
 }
 
 impl Life {
@@ -70,6 +72,8 @@ impl Life {
             pending: None,
             #[cfg(feature = "factory")]
             shield: None,
+            #[cfg(feature = "factory")]
+            nourish: None,
         }
     }
 }

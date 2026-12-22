@@ -13,6 +13,14 @@ impl VoxelGame {
         } else {
             self.life.shield = None;
         }
+        #[cfg(feature = "factory")]
+        if survival.is_some_and(|s| s.inv.loadout(s.items).nourished()) {
+            self.life.nourish.get_or_insert_with(Default::default);
+        } else {
+            self.life.nourish = None;
+        }
+        let bonus = survival.map_or(0, |s| s.inv.loadout(s.items).reach_bonus());
+        self.player.cfg.reach = mw_player::PlayerConfig::default().reach + bonus as f32;
     }
 }
 

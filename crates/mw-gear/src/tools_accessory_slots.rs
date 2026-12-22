@@ -87,8 +87,16 @@ pub const CLASS_DIG: &str = "dig";
 pub const CLASS_FALL: &str = "fall";
 /// 效果类：谐盾护符（吸收规则在魔法玩法包）。
 pub const CLASS_SHIELD: &str = "shield";
-/// 能戴进护符槽的魔法护符物品。
-const SHIELD_CHARM: &str = "base:charm_shield";
+/// 效果类：方块交互距离加成（格）。
+pub const CLASS_REACH: &str = "reach";
+/// 效果类：饿了自动进食（冷却规则在魔法玩法包）。
+pub const CLASS_NOURISH: &str = "nourish";
+/// 能戴进护符槽的魔法护符物品与效果。
+const MAGIC_CHARMS: [(&str, &str, u32); 3] = [
+    ("base:charm_shield", CLASS_SHIELD, 1),
+    ("base:charm_reach", CLASS_REACH, 2),
+    ("base:charm_nourish", CLASS_NOURISH, 1),
+];
 
 /// 本组 11 件首版饰品的数值表：（id 后缀，槽，效果类，数值）。
 const TABLE: [(&str, SlotKind, &str, u32); 11] = [
@@ -107,12 +115,12 @@ const TABLE: [(&str, SlotKind, &str, u32); 11] = [
 
 /// 取一件首版饰品；`id` 写完整，如 `base:trinket_swift_belt_2`。
 pub fn trinket(id: &str) -> Option<Trinket> {
-    if id == SHIELD_CHARM {
+    if let Some(&(_, class, value)) = MAGIC_CHARMS.iter().find(|c| c.0 == id) {
         return Some(Trinket {
             id: id.to_owned(),
             slot: SlotKind::Charm,
-            class: CLASS_SHIELD.to_owned(),
-            value: 1,
+            class: class.to_owned(),
+            value,
         });
     }
     let key = id.strip_prefix("base:trinket_")?;
@@ -213,6 +221,16 @@ impl Loadout {
     /// 是否戴着谐盾护符。
     pub fn shielded(&self) -> bool {
         self.effective(CLASS_SHIELD).is_some()
+    }
+
+    /// 方块交互距离加成（格），没有远伸饰品为 0。
+    pub fn reach_bonus(&self) -> u32 {
+        self.effective(CLASS_REACH).unwrap_or(0)
+    }
+
+    /// 是否戴着滋养护符。
+    pub fn nourished(&self) -> bool {
+        self.effective(CLASS_NOURISH).is_some()
     }
 
     /// 吸取半径（格），没有吸取饰品为 0。

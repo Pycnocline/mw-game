@@ -81,8 +81,9 @@ fn commit(
         .map(|k| (f64::from(pos[k]) + 0.5 - eye[k]).powi(2))
         .sum::<f64>()
         .sqrt();
+    let bonus = core.active().loadout(snap.registry()).reach_bonus();
     ensure!(
-        dist <= f64::from(mw_actions::reach::block_reach()) + 1.0,
+        dist <= f64::from(mw_actions::reach::block_reach()) + f64::from(bonus) + 1.0,
         "out of reach"
     );
     // 别人看上报位姿；自己用同一份权威位姿（没上报过也算在场）。

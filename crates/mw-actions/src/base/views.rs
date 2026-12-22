@@ -35,6 +35,14 @@ impl BaseViews<'_> {
         Some([pos[0] as f32, pos[1] as f32 + eye, pos[2] as f32])
     }
 
+    /// 这名玩家的方块交互距离：默认值加身上饰品的加成。
+    pub fn reach(&self, player: u64) -> f32 {
+        let bonus = self.player.core(player).map_or(0, |c| {
+            c.active().loadout(self.player.registry()).reach_bonus()
+        });
+        crate::reach::block_reach() + bonus as f32
+    }
+
     /// 权威脚底位置。
     pub fn feet(&self, player: u64) -> Option<[f32; 3]> {
         let pos = self.player.core(player)?.pose.pos;

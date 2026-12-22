@@ -94,6 +94,8 @@ impl VoxelGame {
             self.life.hunger.reset_eating();
             return;
         }
+        #[cfg(feature = "factory")]
+        self.tick_nourish(s, ms);
         if self.life.dom.limits().sprint_blocked {
             input.movement.sprint = false;
             input.sprint_pressed = false;
@@ -121,6 +123,32 @@ impl VoxelGame {
         if host.eating_ms >= EAT_MS {
             self.life_eat(s);
             self.life.hunger.reset_eating();
+        }
+    }
+
+    /// 滋养护符：饿过半时替玩家吃背包里第一样吃得下的东西。联机的进食由服务端结算，
+    /// 本机拿不到饱腹值，这里只管单机。
+    #[cfg(feature = "factory")]
+    fn tick_nourish(&mut self, s: &mut Survival<'_>, ms: u32) {
+        let (Some(max), bar) = (self.preset().bar_max, self.life.dom.player_diet().bar()) else {
+            return;
+        };
+        let Some(charm) = self.life.nourish.as_mut() else {
+            return;
+        };
+        if self.remote_life.is_some() || !charm.due(u64::from(ms), u32::from(bar), u32::from(max)) {
+            return;
+        }
+        let food: Vec<usize> = (0..s.inv.inv.len())
+            .filter(|&i| {
+                let item = s.inv.inv.get(i).map(|h| h.item);
+                item.is_some_and(|id| s.items.get(id).food.is_some())
+            })
+            .collect();
+        for slot in food {
+            if self.life_eat_slot(s, slot) {
+                break;
+            }
         }
     }
 

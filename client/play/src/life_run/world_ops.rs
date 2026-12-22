@@ -244,13 +244,19 @@ impl VoxelGame {
 
     /// 吃掉当前手持格的一件食物：饮食域核对能吃，玩家域扣一件，同一次提交。
     pub(crate) fn life_eat(&mut self, s: &mut Survival<'_>) -> bool {
+        let slot = s.inv.selected;
+        self.life_eat_slot(s, slot)
+    }
+
+    /// 吃背包第 `slot` 格的东西；吃不了返回 `false`，状态不变。
+    pub(crate) fn life_eat_slot(&mut self, s: &mut Survival<'_>, slot: usize) -> bool {
         let items = self.life_items();
         let now = self.dim.simulation.now_ms();
         let eye = self.player.body.pos + Vec3::Y * PlayerConfig::default().eye_height;
         let Some(mut players) = open_players(s, &items, eye) else {
             return false;
         };
-        let slot = u16::try_from(s.inv.selected).unwrap_or(u16::MAX);
+        let slot = u16::try_from(slot).unwrap_or(u16::MAX);
         let ok = self
             .life
             .dom

@@ -44,7 +44,7 @@ mod transmute;
 mod tuning;
 
 pub use brew::{BrewCauldron, BrewView, BREW_ID};
-pub use charm::ShieldCharm;
+pub use charm::{NourishCharm, ShieldCharm};
 pub use desk::{ResearchDesk, DESK_ID};
 pub use distill::{DistillView, HerbDistillery, DISTILL_ID};
 pub use furnace::{EssenceFurnace, FurnaceView, FURNACE_ID};

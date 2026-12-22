@@ -182,6 +182,17 @@ pub fn check_aim_shaped(
     mode: Sight,
     boxes: &SightBoxes<'_>,
 ) -> Result<(), Reject> {
-    check_reach(eye, target, block_reach())?;
+    check_aim_within(block_reach(), eye, target, mode, boxes)
+}
+
+/// 同 [`check_aim_shaped`]，触达距离按调用方给出（戴了加距离饰品的玩家更远）。
+pub fn check_aim_within(
+    reach: f32,
+    eye: [f32; 3],
+    target: [i32; 3],
+    mode: Sight,
+    boxes: &SightBoxes<'_>,
+) -> Result<(), Reject> {
+    check_reach(eye, target, reach)?;
     check_sight_shaped(eye, target, mode, boxes)
 }
