@@ -3,15 +3,10 @@ name: 安卓编译检查
 # 不含 mw-desktop：它的加密依赖要用安卓原生工具链编译 C 代码，窗口和输入也还没有适配。
 # PR 只在渲染包和依赖变化时跑，其余改动合入主干后再查，避免占用排队名额。
 on:
+  # 耗时检查只在打 RC 和正式版标签时跑；需要时也可手动启动。
+  workflow_dispatch:
   push:
-    branches: [main]
-    paths:
-      - 'client/**'
-      - 'crates/**'
-      - 'Cargo.*'
-      - 'tools/ci/rust.sh'
-      - '!**/*.md'
-      - '**/workflows/android-check.yml'
+    tags: ['v*']
 permissions:
   contents: read
 concurrency:

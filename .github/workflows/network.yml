@@ -2,43 +2,10 @@ name: 加密连接快检
 # 共享包更改依赖时也要在合并前验证服务端锁文件。其余共享包源码合到主线后按全部路径依赖检查
 # （crates、apps/mw-pack-host 及编译期嵌入的 web、语言文件）。
 on:
-  pull_request:
-    paths:
-      - 'network/**'
-      - 'apps/mw-pack-host/**'
-      - 'crates/**/Cargo.toml'
-      - 'crates/mw-actions/**'
-      - 'crates/mw-console-gateway/**'
-      - 'crates/mw-factory-host/**'
-      - 'crates/mw-journal/**'
-      - 'crates/mw-player-store/**'
-      - 'crates/mw-session/**'
-      - 'crates/mw-wire/**'
-      - 'web/**'
-      - 'assets/packs/default/lang/**'
-      - 'Cargo.toml'
-      - 'tools/verify_server.sh'
-      - '!**/*.md'
-      - '.cargo/**'
-      - 'rust-toolchain*'
-      - 'tools/ci/**'
-      - '**/workflows/network.yml'
+  # 耗时检查只在打 RC 和正式版标签时跑；需要时也可手动启动。
+  workflow_dispatch:
   push:
-    branches: [main]
-    paths:
-      - 'network/**'
-      - 'crates/**'
-      - 'apps/mw-pack-host/**'
-      - 'web/**'
-      - 'assets/packs/default/lang/**'
-      - 'Cargo.toml'
-      - 'Cargo.lock'
-      - 'tools/verify_server.sh'
-      - '!**/*.md'
-      - '.cargo/**'
-      - 'rust-toolchain*'
-      - 'tools/ci/**'
-      - '**/workflows/network.yml'
+    tags: ['v*']
 permissions:
   contents: read
 concurrency:

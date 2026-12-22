@@ -2,12 +2,10 @@ name: 实验版
 # 打开了实验开关的 Windows 包，发布为预发布 `lab`，每次整个替换。和滚动版、正式版互不相干。
 # 手动运行，或主干上实验代码有变化时发布；修改本文件的 PR 只编译打包，不发布。
 on:
+  # 耗时检查只在打 RC 和正式版标签时跑；需要时也可手动启动。
   workflow_dispatch:
   push:
-    branches: [main]
-    paths: ['client/lab/**', 'crates/mw-lab/**', 'client/desktop/src/lab*', 'client/desktop/src/lab/**', 'tools/lab/**', '**/workflows/lab.yml']
-  pull_request:
-    paths: ['**/workflows/lab.yml']
+    tags: ['v*']
 permissions:
   contents: read
 concurrency:

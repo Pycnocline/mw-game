@@ -1,40 +1,9 @@
 name: 工业回放快检
 on:
+  # 耗时检查只在打 RC 和正式版标签时跑；需要时也可手动启动。
+  workflow_dispatch:
   push:
-    branches: [main]
-    paths:
-      - 'Cargo.*'
-      - 'crates/**'
-      - 'apps/**'
-      - 'fixtures/**'
-      - 'tools/check_simulator.sh'
-      - 'web/**'
-      - 'assets/packs/**'
-      - '!**/*.md'
-      # 这些文档是清单及分片测试的输入。
-      - 'docs/design/*/content*.md'
-      - 'crates/mw-content/data/shards/**/README.md'
-      - '.cargo/**'
-      - 'rust-toolchain*'
-      - 'tools/ci/**'
-      - '**/workflows/industrial.yml'
-  pull_request:
-    paths:
-      - 'Cargo.*'
-      - 'crates/**'
-      - 'apps/**'
-      - 'fixtures/**'
-      - 'tools/check_simulator.sh'
-      - 'web/**'
-      - 'assets/packs/**'
-      - '!**/*.md'
-      # 这些文档是清单及分片测试的输入。
-      - 'docs/design/*/content*.md'
-      - 'crates/mw-content/data/shards/**/README.md'
-      - '.cargo/**'
-      - 'rust-toolchain*'
-      - 'tools/ci/**'
-      - '**/workflows/industrial.yml'
+    tags: ['v*']
 permissions:
   contents: read
 # 保留进行中的主线回归。只在依赖键没有命中时由主线保存缓存。

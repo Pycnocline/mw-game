@@ -3,35 +3,10 @@ name: 客户端快检
 # 功能试玩场景（mw-trials）在 play-tests 里用优化配置跑，不在 clippy 任务里用调试配置重跑一遍。（mw-play 汇总所有接线 PR 的数量与顺序断言，
 # 以前只在“正式发版”里才跑，接线 PR 漏改断言没人发现）。全工作区测试与三平台打包仍在“正式发版”里。
 on:
+  # 耗时检查只在打 RC 和正式版标签时跑；需要时也可手动启动。
+  workflow_dispatch:
   push:
-    branches: [main]
-    paths:
-      - 'client/**'
-      - 'crates/**'
-      - 'network/**'
-      - 'apps/mw-pack-host/**'
-      - 'web/**'
-      - '!**/*.md'
-      - 'assets/packs/**'
-      - 'Cargo.*'
-      - '.cargo/**'
-      - 'rust-toolchain*'
-      - 'tools/ci/**'
-      - '**/workflows/client-check.yml'
-  pull_request:
-    paths:
-      - 'client/**'
-      - 'crates/**'
-      - 'network/**'
-      - 'apps/mw-pack-host/**'
-      - 'web/**'
-      - '!**/*.md'
-      - 'assets/packs/**'
-      - 'Cargo.*'
-      - '.cargo/**'
-      - 'rust-toolchain*'
-      - 'tools/ci/**'
-      - '**/workflows/client-check.yml'
+    tags: ['v*']
 permissions:
   contents: read
 concurrency:

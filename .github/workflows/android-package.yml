@@ -2,10 +2,10 @@ name: 安卓安装包
 # 打出测试用的安装包，并在模拟器里启动一次。主干上通过后，手机用的那份发到预发布 android。
 # 整个客户端要编译两种架构，比较慢：只在打包脚本和安卓入口变化时自动跑，其余手动运行。
 on:
+  # 耗时检查只在打 RC 和正式版标签时跑；需要时也可手动启动。
   workflow_dispatch:
   push:
-    branches: [main]
-    paths: ['client/android/**', 'tools/android/**', '**/workflows/android-package.yml']
+    tags: ['v*']
 permissions:
   contents: read
 concurrency:
@@ -84,7 +84,7 @@ jobs:
   publish:
     name: 发布
     needs: package
-    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    if: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

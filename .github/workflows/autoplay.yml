@@ -1,10 +1,11 @@
 name: 自动代玩
-# 每天一次（UTC 04:30），让自动玩家从空手做到机器转起来、磨出铁粉，做不到就失败。说明见 docs/guides/autoplay.md。
-# 也可在 Actions 页面手动运行。改动自动玩家本身时在 PR 里也跑。
+# 打版本标签时运行，让自动玩家从空手做到机器转起来、磨出铁粉，做不到就失败。说明见 docs/guides/autoplay.md。
+# 也可在 Actions 页面手动运行。
 on:
-  schedule:
-    - cron: '30 4 * * *'
+  # 耗时检查只在打 RC 和正式版标签时跑；需要时也可手动启动。
   workflow_dispatch:
+  push:
+    tags: ['v*']
 permissions:
   contents: read
 concurrency:
