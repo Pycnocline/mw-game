@@ -38,8 +38,8 @@ fn strips() -> ChunkMesh {
     let (mut opaque, mut translucent) = (MeshPart::default(), MeshPart::default());
     // 只有一层。
     slab(&mut opaque, 0.5, 1., SOLID);
-    // 先画远的再画近的，远的白画了。
-    slab(&mut opaque, 3.5, 1., SOLID);
+    // 先画远的再画近的，远的白画了。两层在同一格方块里，上传时不会重排先后。
+    slab(&mut opaque, 3.5, 1.5, SOLID);
     slab(&mut opaque, 3.5, 2., SOLID);
     // 先画近的，远的被挡住，不着色。
     slab(&mut opaque, 6.5, 2., SOLID);

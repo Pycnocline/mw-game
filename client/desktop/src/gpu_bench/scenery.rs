@@ -1,4 +1,4 @@
-//! 机位旁边要现搭的东西：地下小室、水池和树林。地图生成怎么改，这几处都不变。
+//! 机位旁边要现搭的东西：地下小室、水池、树林和机器阵列。地图生成怎么改，这几处都不变。
 
 use glam::Vec3;
 use mw_play::VoxelGame;
@@ -9,10 +9,13 @@ pub(super) enum Build {
     Cave,
     Pool,
     Grove,
+    Machines,
 }
 
 /// 平台半边长。
 const HALF: i32 = 20;
+/// 机器阵列要一眼望不到头，平台大一些。
+const FIELD: i32 = 40;
 
 /// 以站立的格子为中心搭好。重复调用结果相同：离开后区块可能被卸载，每次到位都要重搭。
 pub(super) fn build(game: &mut VoxelGame, feet: Vec3, what: Build) -> Result<(), String> {
@@ -69,6 +72,33 @@ pub(super) fn build(game: &mut VoxelGame, feet: Vec3, what: Build) -> Result<(),
                     if !gap && !on_trunk {
                         put(game, x, y, z, leaves);
                     }
+                }
+            }
+        }
+        Build::Machines => {
+            let grass = id(game, "base:grass")?;
+            let cable = id(game, "base:cable_t3")?;
+            let pipe = id(game, "base:fluid_pipe_t2")?;
+            let kinds = ["generator", "crusher", "assembler", "furnace"];
+            let mut machines = Vec::new();
+            for kind in kinds {
+                machines.push(id(game, &format!("base:{kind}"))?);
+            }
+            for (x, z) in square(FIELD) {
+                put(game, x, -1, z, grass);
+                // 南北向的走廊，自己站在里面。
+                if x.abs() < 2 {
+                    continue;
+                }
+                // 一排机器、一排线缆、一排管道；线缆和管道隔几格向机器伸一段。
+                match (x.rem_euclid(3), z.rem_euclid(4)) {
+                    (0, 0) => {
+                        let kind = (x.div_euclid(3) + z.div_euclid(4)).rem_euclid(4);
+                        put(game, x, 0, z, machines[kind as usize]);
+                    }
+                    (_, 1) => put(game, x, 0, z, cable),
+                    (_, 3) => put(game, x, 0, z, pipe),
+                    _ => {}
                 }
             }
         }

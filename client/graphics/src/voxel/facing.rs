@@ -4,6 +4,11 @@
 //! 正反两面都画的面片。
 //! 背对观察者的面本来就会被显卡剔掉，但那时顶点已经算过；整组不提交就省下了这部分，
 //! 画面不变。
+//!
+//! 朝向相同的面还逐格由前到后排好：看得见它们的观察者总在这一侧，所以越靠前的离得越近，
+//! 与观察者具体在哪无关。只在上传时排一次，被挡住的面多半后画，显卡不用给它们着色。
+//! 同一格内不排：远处相隔不到一格的两个面深度可能相等，那时后画的胜出，要保持模型
+//! 自己的先后，凸起的细节才不会被底下的面盖掉。
 use super::quads::{is_back_of, quads, Sides};
 use glam::Vec3;
 use mw_scene::voxel::vertex::flags;
@@ -14,6 +19,9 @@ use std::ops::Range;
 const SIDES: usize = 6;
 const BOTH: usize = SIDES + 1;
 const GROUPS: usize = BOTH + 1;
+/// 沿一根轴分几格来排先后。网格会略微伸出区块，更靠外的并进最近的一格。
+const CELLS: usize = 18;
+const BUCKETS: usize = SIDES * CELLS + GROUPS - SIDES;
 /// 两段之间隔着的背面不超过这么多个四边形时并成一条命令：多算几个顶点比多一条命令便宜。
 const BRIDGE: u32 = 32;
 /// 摆动的叶面会偏离原平面；偏移随位置变化，面会略微倾斜，所以离得越远余量越大。
@@ -42,6 +50,22 @@ pub(super) struct FaceGroups {
     sway: u8,
 }
 
+/// 朝向 `side` 指着所在轴的正向还是负向。
+fn sign(side: usize) -> f32 {
+    if side.is_multiple_of(2) {
+        1.
+    } else {
+        -1.
+    }
+}
+
+/// 朝向 `side`、平面在 `at` 的面在本组里排第几格，越靠前越小。平面正好在两格之间时，
+/// 算作它所属的方块那一格。
+fn cell(side: usize, at: f32) -> usize {
+    let back = (-at * sign(side)).floor() as i32 + if side.is_multiple_of(2) { 17 } else { 1 };
+    back.clamp(0, CELLS as i32 - 1) as usize
+}
+
 /// 三角形的朝向。斜面和没有面积的返回 `None`。
 fn side(corners: [Vec3; 3]) -> Option<usize> {
     let n = (corners[1] - corners[0]).cross(corners[2] - corners[0]);
@@ -54,14 +78,15 @@ fn side(corners: [Vec3; 3]) -> Option<usize> {
     Some(axis * 2 + usize::from(n[axis] < 0.))
 }
 
-/// 把 `part` 的四边形按组排好，组内保持原来的先后；返回重排后的顶点号，每四个是一个
-/// 四边形。`part` 须是有效网格。
+/// 把 `part` 的四边形按组排好，朝向相同的逐格由前到后，同一格和其余的保持
+/// 原来的先后；返回重排后的顶点号，每四个是一个四边形。`part` 须是有效网格。
 pub(super) fn arrange(part: &MeshPart) -> (Vec<u32>, FaceGroups) {
     let mut out = FaceGroups::default();
     for (g, plane) in out.planes.iter_mut().enumerate() {
         *plane = [f32::INFINITY, f32::NEG_INFINITY][g % 2];
     }
-    let mut heads = [0u32; GROUPS];
+    // 六个朝向各分 `CELLS` 格，之后是始终要画的两组。
+    let mut heads = [0u32; BUCKETS];
     let mut rest = quads(part).peekable();
     let sorted: Vec<(u8, [u32; 4])> = std::iter::from_fn(|| {
         let quad = rest.next()?;
@@ -70,8 +95,8 @@ pub(super) fn arrange(part: &MeshPart) -> (Vec<u32>, FaceGroups) {
     })
     .map(|(quad, paired)| {
         if paired {
-            heads[BOTH] += 1;
-            return (BOTH as u8, quad);
+            heads[BUCKETS - 1] += 1;
+            return ((BUCKETS - 1) as u8, quad);
         }
         let v = quad.map(|i| &part.vertices[i as usize]);
         let marks = v.iter().fold(0, |all, v| all | v.flags);
@@ -83,8 +108,10 @@ pub(super) fn arrange(part: &MeshPart) -> (Vec<u32>, FaceGroups) {
         let group = side([a, b, c])
             .filter(|&s| !loose && (single || side([a, c, d]) == Some(s)))
             .unwrap_or(SIDES);
+        let mut bucket = BUCKETS - 2;
         if let Some(plane) = out.planes.get_mut(group) {
             let at = a[group / 2];
+            bucket = group * CELLS + cell(group, at);
             *plane = if group.is_multiple_of(2) {
                 plane.min(at)
             } else {
@@ -92,19 +119,20 @@ pub(super) fn arrange(part: &MeshPart) -> (Vec<u32>, FaceGroups) {
             };
             out.sway |= u8::from(marks & flags::SWAY != 0) << group;
         }
-        heads[group] += 1;
-        (group as u8, quad)
+        heads[bucket] += 1;
+        (bucket as u8, quad)
     })
     .collect();
     let mut end = 0;
-    for (head, stop) in heads.iter_mut().zip(&mut out.ends) {
+    for (bucket, head) in heads.iter_mut().enumerate() {
         let count = std::mem::replace(head, end);
         end += count;
-        *stop = end;
+        let group = (bucket / CELLS).min(SIDES) + usize::from(bucket == BUCKETS - 1);
+        out.ends[group] = end;
     }
     let mut order = vec![[0; 4]; end as usize];
-    for (g, quad) in sorted {
-        let head = &mut heads[usize::from(g)];
+    for (bucket, quad) in sorted {
+        let head = &mut heads[usize::from(bucket)];
         order[*head as usize] = quad;
         *head += 1;
     }
@@ -115,7 +143,7 @@ impl FaceGroups {
     /// 第 `side` 组里是否可能有朝着观察者的面。拿不准时一律算有。
     fn faces(&self, side: usize, origin: Vec3, facing: Facing) -> bool {
         let axis = side / 2;
-        let sign = if side.is_multiple_of(2) { 1. } else { -1. };
+        let sign = sign(side);
         match facing {
             Facing::Light(dir) => dir[axis] * sign > -1e-4,
             Facing::Eye(eye) => {
