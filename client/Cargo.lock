@@ -2048,6 +2048,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-gates"
+version = "0.2.0"
+
+[[package]]
 name = "mw-gear"
 version = "0.2.0"
 dependencies = [
@@ -3196,7 +3200,10 @@ version = "0.2.0"
 name = "mw-voyage"
 version = "0.2.0"
 dependencies = [
+ "mw-gates",
+ "mw-items",
  "mw-oredist",
+ "mw-world",
  "mw-worldgen",
 ]
 

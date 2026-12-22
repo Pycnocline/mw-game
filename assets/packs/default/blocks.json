@@ -44466,6 +44466,46 @@
       },
       "model": "faces"
     },
+    "base:voyage_beacon": {
+      "faces": {
+        "all": "voyage_beacon"
+      },
+      "light": {
+        "color": "#7eeaf0",
+        "level": 10
+      },
+      "model": "faces"
+    },
+    "base:voyage_console": {
+      "faces": {
+        "all": "voyage_console"
+      },
+      "model": "faces"
+    },
+    "base:voyage_hull": {
+      "faces": {
+        "all": "voyage_hull"
+      },
+      "model": "faces"
+    },
+    "base:voyage_nose": {
+      "faces": {
+        "all": "voyage_nose"
+      },
+      "model": "faces"
+    },
+    "base:voyage_pad": {
+      "faces": {
+        "all": "voyage_pad"
+      },
+      "model": "faces"
+    },
+    "base:voyage_tank": {
+      "faces": {
+        "all": "voyage_tank"
+      },
+      "model": "faces"
+    },
     "base:wafer_cleaner_t5": {
       "emission": 0.35,
       "faces": {

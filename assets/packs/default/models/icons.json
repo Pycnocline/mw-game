@@ -8427,6 +8427,30 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:vehicle_kit_airship",
+      "texture": "item/vehicle_kit_airship"
+    },
+    {
+      "key": "base:vehicle_kit_boat",
+      "texture": "item/vehicle_kit_boat"
+    },
+    {
+      "key": "base:vehicle_kit_car",
+      "texture": "item/vehicle_kit_car"
+    },
+    {
+      "key": "base:vehicle_kit_digger",
+      "texture": "item/vehicle_kit_digger"
+    },
+    {
+      "key": "base:vehicle_kit_plane",
+      "texture": "item/vehicle_kit_plane"
+    },
+    {
+      "key": "base:vehicle_kit_truck",
+      "texture": "item/vehicle_kit_truck"
+    },
+    {
       "key": "base:vehicle_rover_t2",
       "texture": "item/parcel"
     },
@@ -8453,6 +8477,26 @@
     {
       "key": "base:volcanic_glass",
       "texture": "item/volcanic_glass"
+    },
+    {
+      "key": "base:voyage_console",
+      "texture": "item/voyage_console"
+    },
+    {
+      "key": "base:voyage_hull",
+      "texture": "item/voyage_hull"
+    },
+    {
+      "key": "base:voyage_nose",
+      "texture": "item/voyage_nose"
+    },
+    {
+      "key": "base:voyage_pad",
+      "texture": "item/voyage_pad"
+    },
+    {
+      "key": "base:voyage_tank",
+      "texture": "item/voyage_tank"
     },
     {
       "key": "base:wafer_blank",

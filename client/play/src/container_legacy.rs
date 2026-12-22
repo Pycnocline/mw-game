@@ -164,6 +164,7 @@ mod tests {
             };
             let added = |k: &str| {
                 k == "linkage"
+                    || k.starts_with("voyage_")
                     || new_base(k)
                     || matches!(k, "drive_shaft" | "gearbox" | "conveyor" | "robot_arm")
                     || is_high_tier_vault(k)
@@ -177,6 +178,7 @@ mod tests {
                 all.len() - keys.len(),
                 base.iter().filter(|k| new_base(k)).count()
                     + usize::from(mask & 1 != 0) // 工厂包的联动件
+                    + 5 * usize::from(mask & 1 != 0) // 工厂包的远行舱部件
                     + 15 * usize::from(mask & 2 != 0)
                     + foods
                     + 4 * (mask & 1),

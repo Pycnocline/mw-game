@@ -1,0 +1,87 @@
+{
+ "recipes": [
+  {
+   "id": "voyage_pad",
+   "station": "workbench",
+   "shape": [
+    "TTT",
+    "SSS"
+   ],
+   "key": {
+    "T": "plate_titanium",
+    "S": "stone"
+   },
+   "output": {
+    "item": "voyage_pad",
+    "count": 3
+   }
+  },
+  {
+   "id": "voyage_tank",
+   "station": "workbench",
+   "shape": [
+    "TTT",
+    "T T",
+    "TTT"
+   ],
+   "key": {
+    "T": "plate_titanium"
+   },
+   "output": {
+    "item": "voyage_tank",
+    "count": 2
+   }
+  },
+  {
+   "id": "voyage_hull",
+   "station": "workbench",
+   "shape": [
+    "TTT",
+    "TCT",
+    "TTT"
+   ],
+   "key": {
+    "T": "plate_titanium",
+    "C": "casing_t5"
+   },
+   "output": {
+    "item": "voyage_hull",
+    "count": 1
+   }
+  },
+  {
+   "id": "voyage_nose",
+   "station": "workbench",
+   "shape": [
+    " T ",
+    "TBT"
+   ],
+   "key": {
+    "T": "plate_titanium",
+    "B": "control_board_t5"
+   },
+   "output": {
+    "item": "voyage_nose",
+    "count": 1
+   }
+  },
+  {
+   "id": "voyage_console",
+   "station": "workbench",
+   "shape": [
+    "TBT",
+    "BCB",
+    "TBT"
+   ],
+   "key": {
+    "T": "plate_titanium",
+    "B": "control_board_t5",
+    "C": "casing_t5"
+   },
+   "output": {
+    "item": "voyage_console",
+    "count": 1
+   }
+  }
+ ]
+}
