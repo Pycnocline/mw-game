@@ -13,6 +13,8 @@ mod farm;
 mod furnace;
 mod inv;
 mod open;
+#[cfg(feature = "vault")]
+pub(crate) use open::WindowAsk;
 mod place;
 #[cfg(feature = "factory")]
 mod quick;

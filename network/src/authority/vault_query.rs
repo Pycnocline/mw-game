@@ -73,7 +73,7 @@ fn answer(
         st.chests.containers.locks.allows(pos, player.0),
         "容器已上锁"
     );
-    if !super::factory_query::in_reach(st, player, pos) {
+    if !super::vault_reach::reaches(st, player, pos) {
         return Ok(VaultSnapshot { view: None });
     }
     let chests = &mut st.chests.containers;

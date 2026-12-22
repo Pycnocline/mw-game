@@ -60,6 +60,7 @@ impl VoxelGame {
         [
             "base:rack_cabinet",
             "base:vault_term",
+            "base:vault_wireless_point",
             "base:vault_term_craft",
             "base:vault_term_card",
             "base:vault_term_feed",

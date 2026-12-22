@@ -57,6 +57,7 @@ pub fn role_of(name: &str) -> Option<Role> {
         }
         "vault_port_feed" | "vault_assembler" => Role::Device(DeviceKind::Feed),
         "vault_port_gate" => Role::Device(DeviceKind::Gate),
+        "vault_wireless_point" => Role::Device(DeviceKind::Terminal),
         n if n.starts_with("vault_term") => Role::Device(DeviceKind::Terminal),
         _ => return None,
     })

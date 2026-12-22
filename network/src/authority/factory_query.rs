@@ -50,16 +50,20 @@ impl MachineSnapshot {
     }
 }
 
+/// 玩家脚底位置：在线的取实时位置，否则取存下的。
+pub(super) fn feet_of(st: &AuthorityState, player: mw_session::PlayerId) -> Option<[f32; 3]> {
+    st.player_position(player).or_else(|| {
+        let core = st.players.state.core(player.0);
+        core.map(|p| p.pose.pos.map(|v| v as f32))
+    })
+}
+
 // 实体箱只能在近处查看。直接借用地形快照做短射线检查，无需复制区块或玩家背包。
 pub(super) fn in_reach(st: &AuthorityState, player: mw_session::PlayerId, pos: [i32; 3]) -> bool {
     use super::terrain::{TerrainSnapshot, TERRAIN_ID};
-    let feet = st.player_position(player).or_else(|| {
-        st.players
-            .state
-            .core(player.0)
-            .map(|p| p.pose.pos.map(|v| v as f32))
-    });
-    let Some(feet) = feet else { return false };
+    let Some(feet) = feet_of(st, player) else {
+        return false;
+    };
     let Some((_, terrain)) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
         return false;
     };

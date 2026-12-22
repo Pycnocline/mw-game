@@ -55,7 +55,7 @@ fn run(
         bail!("容器已上锁");
     }
     st.ensure_player(player, ticket, now)?;
-    if !super::factory_query::in_reach(st, player, *pos) {
+    if !super::vault_reach::reaches(st, player, *pos) {
         bail!("终端够不着");
     }
     let action = &fill_carried(st, player, action)?;

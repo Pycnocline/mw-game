@@ -127,6 +127,7 @@ mod players;
 mod players_io;
 mod treasure;
 mod vault_query;
+mod vault_reach;
 mod vehicle_query;
 pub use mw_circuit::ChipSource;
 pub use players_io::{enable_player_db, load_saved_player, stage_saved_player};

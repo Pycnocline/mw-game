@@ -3,10 +3,20 @@
 use super::ports::PortWorld;
 use super::FactoryHost;
 use mw_mod_containers::Containers;
-use mw_world::BlockPos;
+use mw_world::{BlockAccess, BlockPos, BlockRegistry};
 use std::collections::BTreeMap;
 
 impl FactoryHost {
+    /// `pos` 处是不是无线接入点。
+    pub(in crate::authority) fn vault_is_point(&self, pos: [i32; 3]) -> bool {
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        self.vault.as_ref().is_some_and(|v| {
+            let id = self.mirror.block(at);
+            let def = id.and_then(|id| v.blocks.def(id));
+            def.is_some_and(|d| d.name == mw_vault_host::POINT_BLOCK)
+        })
+    }
+
     /// 终端 `pos` 经外接口够得着的箱子，以及里面可并进网络的物品。
     pub(in crate::authority) fn vault_external(
         &mut self,

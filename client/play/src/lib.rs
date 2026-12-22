@@ -204,6 +204,8 @@ mod vault_drive;
 #[cfg(feature = "vault")]
 mod vault_online;
 #[cfg(feature = "vault")]
+mod vault_pocket;
+#[cfg(feature = "vault")]
 mod vault_region;
 #[cfg(feature = "vault")]
 mod vault_tools;

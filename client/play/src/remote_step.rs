@@ -109,6 +109,10 @@ impl VoxelGame {
         let used = used || self.pick_remote_farm(&input, &mut out, survival.as_deref());
         if !used {
             ask = self.pick_remote_window(out.action);
+            #[cfg(feature = "vault")]
+            if input.use_pressed && crate::vault_pocket::holds_pocket(survival.as_deref()) {
+                self.ask_pocket(&mut ask);
+            }
             let ms = (dt.max(0.) * 1000.) as u32;
             self.tick_remote_eating(&input, survival.as_deref(), ms);
         }

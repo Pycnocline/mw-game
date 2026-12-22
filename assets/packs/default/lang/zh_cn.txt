@@ -1418,6 +1418,7 @@ play.combat.dir_nw = 西北
 play.combat.hp = 生命 {hp}/{max}
 play.combat.siren = 警报器响了
 play.economy.elite_bag = 精英敌怪掉落了奖励袋，开出 {n} 件物品
+play.vault.pocket.no_point = 附近 16 格内没有在线的无线接入点
 play.vault.rack_full = 盘架已满
 play.vault.bulk_busy = 先取空，才能换成别的物品
 play.vault.bulk_fluid = 单液巨库 {layers} 层：{used} / {cap} 毫升
