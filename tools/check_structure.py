@@ -55,7 +55,7 @@ PACKAGES = {
     "mw-diet": ("crates/mw-diet", {"serde", "serde_json"}),
     "mw-gear": ("crates/mw-gear", {"serde", "serde_json"}),
     "mw-research": ("crates/mw-research", set()),
-    "mw-keymap": ("crates/mw-keymap", set()), "mw-ui": ("crates/mw-ui", {"mw-core", "mw-items", "mw-keymap", "serde", "serde_json"}),
+    "mw-keymap": ("crates/mw-keymap", set()), "mw-lab": ("crates/mw-lab", set()), "mw-ui": ("crates/mw-ui", {"mw-core", "mw-items", "mw-keymap", "serde", "serde_json"}),
     "mw-rites": ("crates/mw-rites", {"serde", "serde_json"}),
     "mw-world": ("crates/mw-world", set()),
     "mw-chronicle": ("crates/mw-chronicle", {"serde"}),
@@ -102,7 +102,7 @@ PACKAGES = {
         "mw-audio-out", "mw-chat", "mw-graphics", "mw-hudlayout", "mw-items",
         "mw-machine-ui", "mw-map", "mw-map-world", "mw-console-gateway", "mw-mod-claims", "mw-mod-waypoints", "mw-net", "mw-play",
         "mw-player", "mw-runtime", "mw-save", "mw-scene",
-        "mw-stream", "mw-telemetry", "mw-crashdump", "mw-keymap", "mw-ui", "mw-uipaint",
+        "mw-stream", "mw-telemetry", "mw-crashdump", "mw-keymap", "mw-lab", "mw-ui", "mw-uipaint",
         "mw-world", "serde_json", "winit", "gilrs",
     }),
 }

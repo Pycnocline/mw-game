@@ -1,0 +1,12 @@
+//! 实验功能的清单、开关状态和出错退回。
+//!
+//! 本包不依赖任何实验，也不依赖任何其他项目包。装配入口把实验清单交给 [`Session`]，
+//! 实验代码只问自己是否启用。机制见 `docs/design/foundation/tech-lab.md`。
+#![warn(missing_docs)]
+
+mod session;
+
+pub use session::{Experiment, Session};
+
+/// 已登记的实验。新实验在这里加一行，实现放在自己的包里。
+pub const EXPERIMENTS: &[Experiment] = &[];

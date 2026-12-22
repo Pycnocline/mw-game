@@ -1,0 +1,142 @@
+//! 实验版接线（`lab` 编译开关）：单独的存档根、命令行开关和运行正常的确认。
+//!
+//! `--lab-list` 列出实验，`--lab 编号` 打开，`--lab-no 编号` 关闭，`--lab-off` 本次全关，
+//! `--lab-import 世界目录` 把一个现有世界复制进实验版。
+
+use mw_lab::{Session, EXPERIMENTS};
+use std::ffi::OsString;
+use std::path::Path;
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
+
+/// 连续运行这么久算正常，撤掉布防标记。
+const HEALTHY_AFTER: Duration = Duration::from_secs(60);
+
+static STATE: OnceLock<Mutex<State>> = OnceLock::new();
+
+struct State {
+    session: Session,
+    started: Instant,
+    confirmed: bool,
+}
+
+fn value<'a>(args: &'a [OsString], key: &str) -> Result<Option<&'a OsString>, String> {
+    match args.iter().position(|v| v == key) {
+        None => Ok(None),
+        Some(i) => args
+            .get(i + 1)
+            .map(Some)
+            .ok_or_else(|| format!("{key} 后面缺参数")),
+    }
+}
+
+/// 处理实验版参数。返回 `true` 表示只是管理命令，做完就退出。
+pub fn start(args: &[OsString]) -> Result<bool, String> {
+    let dir = crate::storage::directory()?;
+    let off = args.iter().any(|v| v == "--lab-off");
+    let io = |e: std::io::Error| format!("实验开关读写失败：{e}");
+    let mut session = Session::start(&dir, EXPERIMENTS, off).map_err(io)?;
+    if session.tripped() {
+        eprintln!("上次带实验的运行没有正常结束，实验功能已全部关闭。");
+    }
+    for (key, on) in [("--lab", true), ("--lab-no", false)] {
+        if let Some(id) = value(args, key)? {
+            let id = id.to_string_lossy();
+            if !session.set(&id, on).map_err(io)? {
+                return Err(format!("没有这个实验：{id}"));
+            }
+        }
+    }
+    let mut manage = false;
+    if args.iter().any(|v| v == "--lab-list") {
+        manage = true;
+        if session.known().is_empty() {
+            println!("目前没有登记的实验。");
+        }
+        for e in session.known() {
+            let mark = if session.chosen(e.id) { "开" } else { "关" };
+            println!("[{mark}] {}  {}：{}", e.id, e.title, e.summary);
+        }
+    }
+    if let Some(from) = value(args, "--lab-import")? {
+        manage = true;
+        import(Path::new(from), &dir)?;
+    }
+    if manage {
+        session.healthy().map_err(io)?;
+    }
+    let state = State {
+        session,
+        started: Instant::now(),
+        confirmed: manage,
+    };
+    STATE
+        .set(Mutex::new(state))
+        .map_err(|_| "实验状态只能初始化一次".to_string())?;
+    Ok(manage)
+}
+
+/// 复制一个世界到实验版的存档根，原世界不动。
+fn import(from: &Path, root: &Path) -> Result<(), String> {
+    if !from.join("world.txt").is_file() {
+        return Err(format!("这不是世界目录：{}", from.display()));
+    }
+    let name = from
+        .canonicalize()
+        .ok()
+        .and_then(|p| p.file_name().map(OsString::from))
+        .ok_or("取不到世界目录名")?;
+    let to = root.join("worlds").join(name);
+    if to.exists() {
+        return Err(format!("实验版里已有同名世界：{}", to.display()));
+    }
+    mw_play::bench::cache::copy_dir_recursive(from, &to)?;
+    println!("已复制到 {}", to.display());
+    Ok(())
+}
+
+fn confirm(state: &mut State) {
+    if !state.confirmed {
+        state.confirmed = true;
+        if let Err(e) = state.session.healthy() {
+            eprintln!("实验开关读写失败：{e}");
+        }
+    }
+}
+
+/// 每画一帧调用一次。
+pub fn frame() {
+    if let Some(Ok(mut s)) = STATE.get().map(Mutex::lock) {
+        if s.started.elapsed() >= HEALTHY_AFTER {
+            confirm(&mut s);
+        }
+    }
+}
+
+/// 程序正常退出时调用。
+pub fn exit() {
+    if let Some(Ok(mut s)) = STATE.get().map(Mutex::lock) {
+        confirm(&mut s);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn importing_copies_and_never_overwrites() {
+        let base = std::env::temp_dir().join(format!("mw-lab-import-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let world = base.join("w1");
+        std::fs::create_dir_all(&world).unwrap();
+        std::fs::write(world.join("world.txt"), "seed 1\n").unwrap();
+        let root = base.join("lab");
+        import(&world, &root).unwrap();
+        assert!(root.join("worlds/w1/world.txt").is_file());
+        assert!(world.join("world.txt").is_file());
+        assert!(import(&world, &root).is_err());
+        assert!(import(&base, &root).is_err());
+        let _ = std::fs::remove_dir_all(&base);
+    }
+}

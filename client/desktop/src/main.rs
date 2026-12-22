@@ -7,6 +7,8 @@ mod extensions;
 mod frame_bench;
 mod gameui;
 mod gpu_bench;
+#[cfg(feature = "lab")]
+mod lab;
 mod overlay;
 mod probe;
 mod sfx;
@@ -86,6 +88,10 @@ fn run() -> Result<(), String> {
     );
     let args: Vec<_> = env::args_os().skip(1).collect();
     let has = |key: &str| args.iter().any(|v| v == key);
+    #[cfg(feature = "lab")]
+    if lab::start(&args)? {
+        return Ok(());
+    }
     // 只决定开局的光影档位，不改已保存的设置。
     let tier = if has("--high") {
         Tier::High
@@ -139,7 +145,11 @@ fn snapshot_time() -> f32 {
 
 fn main() -> std::process::ExitCode {
     mw_crashdump::run_helper_if_requested();
-    match run() {
+    let result = run();
+    // 报错退出也算走完了退出流程；崩溃和卡死走不到这里。
+    #[cfg(feature = "lab")]
+    lab::exit();
+    match result {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("{e}");

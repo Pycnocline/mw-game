@@ -84,6 +84,7 @@ python3 -B -m unittest discover -s tools
 | `mw-gear` | 无 |
 | `mw-research` | 无 |
 | `mw-keymap` | 无 |
+| `mw-lab` | 无 |
 | `mw-ui` | `mw-core`、`mw-items`、`mw-keymap`，仅测试可引用 `mw-sandbox` |
 | `mw-rites` | 无 |
 | `mw-world` | 无 |

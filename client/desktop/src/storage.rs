@@ -17,7 +17,17 @@ use std::{
     path::{Path, PathBuf},
 };
 
+/// 存档根。实验版在它下面另开 `lab`，不碰滚动版的世界和设置。
 pub(crate) fn directory() -> Result<PathBuf, String> {
+    let root = base_directory()?;
+    Ok(if cfg!(feature = "lab") {
+        root.join("lab")
+    } else {
+        root
+    })
+}
+
+fn base_directory() -> Result<PathBuf, String> {
     if let Some(path) = env::var_os("MW_SAVE_DIR") {
         return Ok(path.into());
     }
