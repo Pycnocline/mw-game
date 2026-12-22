@@ -1,7 +1,7 @@
 //! 培养罐和实验室共享站点仓库、分路限功率，批次输入由规则库一次扣除。
 //! 操作后跟 x y z。place 建站，inoculate 菌种，store 物品 件数（从背包放入，菌种即接种），stock/take 物品 数量，power 罐瓦数 实验室瓦数，
 //! temp 温度，nutrient 开关。实验个体是蜂（十六进制基因组，记作 g）：sample g 位点，inject g 位点 性状，
-//! load queen|drone g 放入个体，eject 取出第一只。acclimate g 位点，mutagen 母 父，grow 各位点性状 性别，incubate 菌种。collect 序号 返回基因组字节。
+//! load queen|drone g 放入个体，eject 取出第一只。next_target 换注入目标，inject_first 与 acclimate_first 位点 改造第一只。acclimate g 位点，mutagen 母 父，grow 各位点性状 性别，incubate 菌种。collect 序号 返回基因组字节。
 #![warn(missing_docs)]
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
@@ -77,6 +77,8 @@ pub struct CultureView {
     pub genomes: Vec<Genome>,
     /// 与 `genomes` 一一对应的性别，蜂王为真。
     pub female: Vec<bool>,
+    /// 当前选中的注入目标（位点，性状）。
+    pub target: Option<(String, String)>,
     /// 可取库存，不含已开工投入。
     pub stock: BTreeMap<String, u32>,
     /// 累计耗电，瓦毫秒。
@@ -92,6 +94,7 @@ struct Station {
     female: Vec<bool>,
     /// 实验台上这批产出的性别。
     pending_female: bool,
+    pick: u32,
     io: Inventory,
     at: u64,
     energy: u64,
@@ -138,6 +141,24 @@ impl Station {
         }
     }
 }
+impl Station {
+    /// 开一批实验；实验台忙或条件不符时不改变任何东西。
+    fn submit(&mut self, op: &str, args: &[&str]) -> Result<(), String> {
+        if self.lab.queued() != 0 || self.genomes.len() >= 256 {
+            return Err("实验台忙或个体槽满".into());
+        }
+        let (kind, order) = self.r.order(op, args)?;
+        // 培育命令末位是性别；其余实验默认产出蜂王。
+        self.pending_female = op != "grow" || args.last() != Some(&"false");
+        self.serial = self.serial.checked_add(1).ok_or("实验序号耗尽")?;
+        self.lab = Lab::new(kind, self.serial, 0, 1);
+        let ctx = self.r.ctx(&self.bank);
+        self.lab
+            .advance_to(self.at, &self.r.lab, &ctx, &mut self.io);
+        self.lab.submit(order, &ctx).map_err(|e| format!("{e:?}"))?;
+        Ok(())
+    }
+}
 impl Site for Station {
     const ID: &'static str = CULTURE_ID;
     type View = CultureView;
@@ -153,6 +174,7 @@ impl Site for Station {
             genomes: vec![],
             female: vec![],
             pending_female: true,
+            pick: 0,
             io: Inventory::new(),
             at: 0,
             energy: 0,
@@ -173,6 +195,9 @@ impl Site for Station {
             },
             ("load", [sex, hex]) => self.load_specimen(sex, hex)?,
             ("eject", []) => return self.eject_specimen(),
+            ("next_target", []) => self.next_target()?,
+            ("inject_first", []) => self.rework(None)?,
+            ("acclimate_first", [locus]) => self.rework(Some(locus))?,
             ("remove", []) => {
                 let id = self.vat.remove_strain()?;
                 self.settle();
@@ -205,18 +230,7 @@ impl Site for Station {
                 return Ok(e.finish());
             }
             _ => {
-                if self.lab.queued() != 0 || self.genomes.len() >= 256 {
-                    return Err("实验台忙或个体槽满".into());
-                }
-                let (kind, order) = self.r.order(op, args)?;
-                // 培育命令末位是性别；其余实验默认产出蜂王。
-                self.pending_female = op != "grow" || args.last() != Some(&"false");
-                self.serial = self.serial.checked_add(1).ok_or("实验序号耗尽")?;
-                self.lab = Lab::new(kind, self.serial, 0, 1);
-                let ctx = self.r.ctx(&self.bank);
-                self.lab
-                    .advance_to(self.at, &self.r.lab, &ctx, &mut self.io);
-                self.lab.submit(order, &ctx).map_err(|e| format!("{e:?}"))?;
+                self.submit(op, args)?;
             }
         }
         self.settle();
@@ -239,6 +253,7 @@ impl Site for Station {
             bank: self.bank.progress(self.r.schema),
             genomes: self.genomes.clone(),
             female: self.female.clone(),
+            target: self.target(),
             stock: self.io.stock.clone(),
             energy: self.energy,
         }

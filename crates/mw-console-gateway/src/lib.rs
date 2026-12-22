@@ -11,6 +11,7 @@
 #![warn(missing_docs)]
 mod assets;
 mod camera;
+mod camera_board;
 mod camera_ws;
 mod command;
 mod demo;
@@ -25,7 +26,8 @@ mod source;
 mod subscribe;
 mod ws;
 
-pub use camera::{CameraHub, CameraInfo, CameraProvider};
+pub use camera::{CameraHub, CameraInfo, CameraProvider, LostCamera};
+pub use camera_board::{CameraBoard, CameraSample};
 pub use command::{fingerprint, CommandSink, Refusal};
 pub use demo::DemoMap;
 pub use demo_camera::DemoCamera;

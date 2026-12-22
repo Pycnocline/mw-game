@@ -2858,6 +2858,7 @@ dependencies = [
  "mw-vehicle-plan",
  "mw-village",
  "mw-vitals",
+ "mw-voyage",
  "mw-world",
  "mw-worldgen",
 ]
@@ -3211,6 +3212,14 @@ dependencies = [
 [[package]]
 name = "mw-vitals"
 version = "0.2.0"
+
+[[package]]
+name = "mw-voyage"
+version = "0.2.0"
+dependencies = [
+ "mw-oredist",
+ "mw-worldgen",
+]
 
 [[package]]
 name = "mw-wear"

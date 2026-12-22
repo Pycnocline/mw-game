@@ -18269,6 +18269,26 @@
       },
       "model": "faces"
     },
+    "base:ore_root_7": {
+      "faces": {
+        "all": "ore_root_7"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 3
+      },
+      "model": "faces"
+    },
+    "base:ore_root_8": {
+      "faces": {
+        "all": "ore_root_8"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 3
+      },
+      "model": "faces"
+    },
     "base:ore_sulfur": {
       "faces": {
         "all": "ore_sulfur"
@@ -18278,6 +18298,12 @@
     "base:ore_tin": {
       "faces": {
         "all": "ore_tin"
+      },
+      "model": "faces"
+    },
+    "base:ore_tungsten": {
+      "faces": {
+        "all": "ore_tungsten"
       },
       "model": "faces"
     },

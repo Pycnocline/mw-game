@@ -68,6 +68,7 @@ TEST_ONLY = {
     "mw-magic": {"mw-content", "serde_json"},
     "mw-migrate": {"mw-world"},
     "mw-mod-worldext": {"serde_json"},
+    "mw-voyage": {"mw-world"},
     "mw-net": {"glam", "mw-items", "mw-play", "mw-player", "mw-save", "mw-scene", "mw-stream", "tempfile"},
     "mw-packs": {"mw-vehicle-plan"},
     "mw-pathfind": {"mw-logistics"},
