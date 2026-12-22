@@ -13,13 +13,20 @@
 use std::path::Path;
 
 pub const BUILTIN: &str = include_str!("voxel.wgsl");
-pub const BUILTIN_HIGH: &str = include_str!("voxel_high.wgsl");
-/// 低档由各效果的文件拼成；同一段天空和云以后也给高档用。
-pub const BUILTIN_LOW: &str = concat!(
-    include_str!("shaders/frame.wgsl"),
-    include_str!("shaders/sky.wgsl"),
-    include_str!("shaders/low.wgsl"),
-);
+/// 低档和高档由各效果的文件拼成。天空和方块着色共用，最后一个文件给出这一档自己的
+/// 阴影、云和光柱。
+macro_rules! shared_with {
+    ($($own:literal),+) => {
+        concat!(
+            include_str!("shaders/frame.wgsl"),
+            include_str!("shaders/sky.wgsl"),
+            include_str!("shaders/surface.wgsl"),
+            $(include_str!($own)),+
+        )
+    };
+}
+pub const BUILTIN_LOW: &str = shared_with!("shaders/block_clouds.wgsl", "shaders/low.wgsl");
+pub const BUILTIN_HIGH: &str = shared_with!("voxel_high.wgsl");
 /// Entry points every pack must provide.
 pub const ENTRY_POINTS: [&str; 5] = ["vs", "opaque", "translucent", "sky_vs", "sky_fs"];
 /// Extra entry point the shadowed tiers must provide for the shadow pass.

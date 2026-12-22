@@ -1,4 +1,4 @@
-//! 低档光影的效果开关：每项效果一位，经 `Globals.fog.w` 传给着色器。
+//! 低档和高档光影的效果开关：每项效果一位，经 `Globals.fog.w` 传给着色器。
 //! 着色器一侧的同名常量在 `shaders/frame.wgsl`。
 
 /// 要开的效果。用于逐项量开销，和以后在设置里单独关闭。
@@ -8,7 +8,7 @@ pub struct Effects(u8);
 impl Effects {
     /// 晨昏的晚霞。
     pub const SKY: Self = Self(1);
-    /// 方块云。
+    /// 云。
     pub const CLOUDS: Self = Self(2);
     /// 近处的太阳阴影。
     pub const SHADOW: Self = Self(4);
@@ -18,8 +18,10 @@ impl Effects {
     pub const WATER: Self = Self(16);
     /// 树叶和草透光。
     pub const LEAVES: Self = Self(32);
+    /// 空气里的光柱，只有高档有。
+    pub const SHAFTS: Self = Self(64);
     /// 全部打开，默认值。
-    pub const ALL: Self = Self(63);
+    pub const ALL: Self = Self(127);
 
     /// 关掉 `other` 里的效果。
     #[must_use]
@@ -57,6 +59,7 @@ mod tests {
             ("LAMP", Effects::LAMP),
             ("WATER", Effects::WATER),
             ("LEAVES", Effects::LEAVES),
+            ("SHAFTS", Effects::SHAFTS),
         ] {
             let line = format!("const FX_{name} = {}u;", e.0);
             assert!(source.contains(&line), "{line}");

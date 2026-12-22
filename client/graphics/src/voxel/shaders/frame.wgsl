@@ -1,4 +1,4 @@
-// 低档的公共部分：绑定、效果开关和小工具。各效果的文件只依赖这里。
+// 低档和高档的公共部分：绑定、效果开关和小工具。各效果的文件只依赖这里。
 // 光照在线性空间计算，天空、雾和贴图以显示空间给出，两者用 to_linear 和 tone 换算。
 struct Globals {
     view_proj: mat4x4<f32>,
@@ -20,6 +20,7 @@ const FX_SHADOW = 4u;
 const FX_LAMP = 8u;
 const FX_WATER = 16u;
 const FX_LEAVES = 32u;
+const FX_SHAFTS = 64u;
 
 fn on(effect: u32) -> bool {
     return (u32(g.fog.w) & effect) != 0u;

@@ -134,7 +134,7 @@ pub struct VoxelRenderer {
     /// Optional sky override derived from the authoritative environment snapshot.
     pub sky_override: Option<SkyState>,
     pub pack_origin: String,
-    /// 开着的效果，目前低档的着色器会看。
+    /// 开着的效果，低档和高档的着色器会看。
     pub effects: effects::Effects,
     /// 贴图槽位到纹理数组层的表，上传顶点时套用。
     layers: layers::LayerTable,

@@ -1,4 +1,4 @@
-//! 低档光影：每项效果都能单独关掉，关掉后画面确实变；有直射光的地方有影子。
+//! 低档和高档光影：每项效果都能单独关掉，关掉后画面确实变；有直射光的地方有影子。
 //! 没有能离屏渲染的设备时自动跳过。
 use glam::Vec3;
 use mw_graphics::voxel::effects::Effects;
@@ -44,13 +44,13 @@ fn scene() -> ChunkMesh {
     }
 }
 
-fn open() -> Option<Renderer> {
+fn open(pack: &ShaderPack) -> Option<Renderer> {
     let mut r = Renderer::offscreen([240, 160], false).ok()?;
-    r.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin_low())
-        .expect("低档");
+    r.enable_voxels(&TileSet::placeholder(4), pack)
+        .expect("着色器包");
     let (v, device) = r.voxels().expect("区块");
     // 校验失败会悄悄换成基础档，这里要拦住。
-    assert_eq!(v.tier(), Tier::Low);
+    assert_eq!(v.tier(), pack.tier);
     v.upload(device, &[scene()]);
     Some(r)
 }
@@ -83,7 +83,13 @@ fn shot(r: &mut Renderer, effects: Effects, time: f32, forward: Vec3) -> Vec<u8>
 
 #[test]
 fn each_effect_can_be_switched_off_on_its_own() {
-    let Some(mut r) = open() else { return };
+    for pack in [ShaderPack::builtin_low(), ShaderPack::builtin_high()] {
+        let Some(mut r) = open(&pack) else { return };
+        check_switches(&mut r, pack.tier);
+    }
+}
+
+fn check_switches(r: &mut Renderer, tier: Tier) {
     let (down, up) = (Vec3::new(0., -0.7, 0.8), Vec3::new(0., 0.6, 0.8));
     for (name, effect, time, look) in [
         ("晚霞", Effects::SKY, 0.27, up),
@@ -92,22 +98,23 @@ fn each_effect_can_be_switched_off_on_its_own() {
         ("灯火", Effects::LAMP, 0.0, down),
         ("水面", Effects::WATER, 0.42, down),
         ("树叶", Effects::LEAVES, 0.32, down),
+        ("光柱", Effects::SHAFTS, 0.32, down),
     ] {
-        let with = shot(&mut r, Effects::ALL, time, look);
-        let without = shot(&mut r, Effects::ALL.without(effect), time, look);
-        assert!(with != without, "关掉{name}后画面没有变化");
-        assert!(with == shot(&mut r, Effects::ALL, time, look), "{name}重开");
+        let with = shot(r, Effects::ALL, time, look);
+        let without = shot(r, Effects::ALL.without(effect), time, look);
+        let changes = effect != Effects::SHAFTS || tier == Tier::High;
+        assert_eq!(with != without, changes, "{tier:?} 关掉{name}");
+        assert!(with == shot(r, Effects::ALL, time, look), "{name}重开");
     }
 }
 
 #[test]
-fn effects_do_not_reach_the_other_tiers() {
-    let Some(mut r) = open() else { return };
+fn effects_do_not_reach_the_baseline() {
+    let Some(mut r) = open(&ShaderPack::builtin()) else {
+        return;
+    };
     let look = Vec3::new(0., -0.4, 0.8);
-    for pack in [ShaderPack::builtin(), ShaderPack::builtin_high()] {
-        r.set_shader_pack(&pack).expect("换档");
-        let all = shot(&mut r, Effects::ALL, 0.3, look);
-        let none = shot(&mut r, Effects::ALL.without(Effects::ALL), 0.3, look);
-        assert!(all == none, "{}", pack.origin);
-    }
+    let all = shot(&mut r, Effects::ALL, 0.3, look);
+    let none = shot(&mut r, Effects::ALL.without(Effects::ALL), 0.3, look);
+    assert!(all == none);
 }

@@ -26,8 +26,7 @@ impl VoxelRenderer {
         let (shadow_size, shadow_radius) =
             self.shadow.as_ref().map_or((1, 0.), |s| (s.size, s.radius));
         self.shadow_on = self.shadow.is_some()
-            && (self.tier() != super::pack::Tier::Low
-                || self.effects.has(super::effects::Effects::SHADOW))
+            && self.effects.has(super::effects::Effects::SHADOW)
             && sun_casts_shadows(sky.sun_dir);
         let (shadow_dirty, light_vp) =
             self.shadow_cache
