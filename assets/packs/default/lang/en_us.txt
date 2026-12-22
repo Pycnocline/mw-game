@@ -1720,6 +1720,7 @@ desk.vui.structure.building = Building {n} blocks
 desk.vui.structure.built = Construction finished
 desk.vui.structure.haul = Send drones to build
 desk.vui.structure.no_depot = No work depot within 8 blocks of the controller
+desk.vui.structure.haul_missing = Paused, missing {list}. Add it to the depot, nearby chests or the vault network
 play.build.corner = Corner marked
 play.build.cleared = Selection and blueprint cleared
 play.build.no_target = Aim at a block first

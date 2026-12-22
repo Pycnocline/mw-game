@@ -85,6 +85,22 @@ impl Play {
         }
         let ms = (dt * 1000.).round() as u32;
         let notice = self.vui.ui.with_survival(|s| self.game.crew_tick(ms, s));
+        #[cfg(feature = "factory")]
+        if notice == Some(CrewNotice::Stalled(Stall::NoMaterial)) {
+            let missing = self.game.megabuild_missing();
+            if !missing.is_empty() {
+                let list: Vec<_> = missing
+                    .iter()
+                    .take(3)
+                    .map(|(n, c)| format!("{n}×{c}"))
+                    .collect();
+                self.push_notice(mw_ui::i18n::tr_args(
+                    "desk.vui.structure.haul_missing",
+                    &[("list", &list.join(" "))],
+                ));
+                return;
+            }
+        }
         let key = match notice {
             Some(CrewNotice::Stalled(Stall::NoMaterial)) => "desk.command.stall_material",
             Some(CrewNotice::Stalled(Stall::DepotFull)) => "desk.command.stall_full",

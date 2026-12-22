@@ -1720,6 +1720,7 @@ desk.vui.structure.building = 开始搭建，共 {n} 格
 desk.vui.structure.built = 搭建完成
 desk.vui.structure.haul = 派飞行机搭建
 desk.vui.structure.no_depot = 控制器附近 8 格内没有工程仓
+desk.vui.structure.haul_missing = 缺料暂停：{list}。补进工程仓、附近箱子或库网后自动继续
 play.build.corner = 已记下一个角
 play.build.cleared = 已清掉选区和蓝图
 play.build.no_target = 先对准一个方块

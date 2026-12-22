@@ -1,7 +1,8 @@
 //! 生存模式的成批运料：飞行机回工程仓装一批，飞到现场放下。
 //!
 //! 批次和扣料记在 `mw-construct` 的队列里，随维度存档；飞行机丢了批次还在，之后重新领走。
-//! 材料从工程仓和它周围的箱子扣，放不下去的退回同一批箱子。
+//! 材料先从工程仓和它周围的箱子扣，再从旁边库网终端所在的网络取；退料按同样的顺序放回。
+//! 缺料时飞行机停工，隔一会儿再试，缺什么见 [`VoxelGame::megabuild_missing`]。
 
 use super::{Local, Mega};
 use crate::chests::Chest;
@@ -9,7 +10,9 @@ use crate::crew_api::{put, take};
 use crate::game::VoxelGame;
 use mw_construct::Supply;
 use mw_crew::{Haul, Stall, DEPOT_BLOCK};
+use mw_vault::terminal::{Sort, Tab, Terminal};
 use mw_world::{BlockId, BlockPos, BlockRegistry};
+use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
 /// 工程仓周围找料箱的半径，格。
@@ -21,9 +24,20 @@ const SCAN: usize = 4096;
 
 type Store = Arc<RwLock<Chest>>;
 
+/// 工程仓够得着的料源。
+struct Sources {
+    /// 工程仓和周围的箱子，工程仓排第一。
+    chests: Vec<Store>,
+    /// 最近的一个在线库网终端。只用一个，免得同一张网算两遍。
+    terminal: Option<BlockPos>,
+}
+
 struct Stock<'a> {
-    stores: &'a [Store],
+    chests: &'a [Store],
     bindings: &'a crate::survival::Bindings,
+    /// 库网里各物品的现货，领货时记账，领完再真正取出。
+    net: BTreeMap<u32, u64>,
+    owed: BTreeMap<u32, u32>,
 }
 
 impl Supply for Stock<'_> {
@@ -32,20 +46,26 @@ impl Supply for Stock<'_> {
             return 0;
         };
         let mut got = 0;
-        for store in self.stores {
+        for store in self.chests {
             let mut chest = store.write().unwrap_or_else(|e| e.into_inner());
             while got < want && take(&mut chest, item) {
                 got += 1;
             }
+        }
+        if let Some(have) = self.net.get_mut(&item.0) {
+            let more = u64::from(want - got).min(*have) as u32;
+            *have -= u64::from(more);
+            *self.owed.entry(item.0).or_insert(0) += more;
+            got += more;
         }
         got
     }
 }
 
 impl VoxelGame {
-    /// 工程仓和周围的箱子，工程仓排第一。
-    fn stores(&mut self, depot: BlockPos) -> Vec<Store> {
-        let mut out: Vec<Store> = self.chest_at(depot).into_iter().collect();
+    fn sources(&mut self, depot: BlockPos) -> Sources {
+        let mut chests: Vec<Store> = self.chest_at(depot).into_iter().collect();
+        let mut terminals = Vec::new();
         let span = -STORE_REACH..=STORE_REACH;
         for dx in span.clone() {
             for dy in span.clone() {
@@ -54,30 +74,68 @@ impl VoxelGame {
                     if at == depot {
                         continue;
                     }
-                    if let Some(chest) = self.chest_at(at) {
-                        if !out.iter().any(|s| Arc::ptr_eq(s, &chest)) {
-                            out.push(chest);
+                    let vault = self.dim.simulation.state().vault.as_ref();
+                    if vault.is_some_and(|v| v.is_terminal(at)) {
+                        terminals.push((dx * dx + dy * dy + dz * dz, [at.x, at.y, at.z]));
+                    } else if let Some(chest) = self.chest_at(at) {
+                        if !chests.iter().any(|s| Arc::ptr_eq(s, &chest)) {
+                            chests.push(chest);
                         }
                     }
                 }
             }
         }
-        out
+        terminals.sort_unstable();
+        let terminal = terminals
+            .into_iter()
+            .map(|(_, [x, y, z])| BlockPos::new(x, y, z))
+            .find(|&t| self.vault_entries(t, &everything()).is_some());
+        Sources { chests, terminal }
+    }
+
+    fn net_stock(&mut self, terminal: Option<BlockPos>) -> BTreeMap<u32, u64> {
+        let Some(entries) = terminal.and_then(|t| self.vault_entries(t, &everything())) else {
+            return BTreeMap::new();
+        };
+        entries.into_iter().map(|e| (e.key, e.count)).collect()
     }
 
     fn give_back(&mut self, depot: BlockPos, blocks: impl IntoIterator<Item = (BlockId, u32)>) {
-        let stores = self.stores(depot);
+        let sources = self.sources(depot);
         for (block, count) in blocks {
             let Some(item) = self.bindings.item_of(block) else {
                 continue;
             };
-            for _ in 0..count {
-                // 料刚从这些箱子取出，正常放得回；中途被别的东西填满时多出的部分丢弃。
-                stores
-                    .iter()
-                    .any(|s| put(&mut s.write().unwrap_or_else(|e| e.into_inner()), item));
+            let mut left = count;
+            for store in &sources.chests {
+                let mut chest = store.write().unwrap_or_else(|e| e.into_inner());
+                while left > 0 && put(&mut chest, item) {
+                    left -= 1;
+                }
+            }
+            // 料刚从这些地方取出，正常放得回；中途被别的东西填满时多出的部分丢弃。
+            if let Some(t) = sources.terminal.filter(|_| left > 0) {
+                self.vault_put_item(t, item.0, left);
             }
         }
+    }
+
+    /// 生存搭建正缺的材料：物品名和还要的总数。不缺时为空。
+    pub fn megabuild_missing(&self) -> Vec<(String, u32)> {
+        let Some(mega) = self.dim.works.mega.as_ref() else {
+            return Vec::new();
+        };
+        let Some(status) = mega.queue.status(mega.job) else {
+            return Vec::new();
+        };
+        mega.missing
+            .iter()
+            .filter_map(|block| {
+                let item = self.bindings.item_of(*block)?;
+                let name = crate::i18n::item_def_name(self.items().get(item));
+                Some((name, *status.remaining.get(block)?))
+            })
+            .collect()
     }
 
     /// 生存搭建在等、飞行机没派出时，从它的工程仓起飞。
@@ -128,15 +186,27 @@ impl VoxelGame {
         if let Some(batch) = { waiting }.find(|b| !carried.contains(&b.id)) {
             return Ok(Some(haul(batch.id, batch.cells[0].0)));
         }
-        let stores = self.stores(depot);
+        let sources = self.sources(depot);
+        let net = self.net_stock(sources.terminal);
         let bindings = self.bindings.clone();
         let mut stock = Stock {
-            stores: &stores,
+            chests: &sources.chests,
             bindings: &bindings,
+            net,
+            owed: BTreeMap::new(),
         };
         let (batch, report) = mega
             .queue
             .claim(mega.job, &Local(self), &mut stock, SCAN, LOAD);
+        if let Some(t) = sources.terminal {
+            for (item, count) in stock.owed {
+                self.vault_take_item(t, item, count);
+            }
+        }
+        mega.missing = match batch {
+            Some(_) => Vec::new(),
+            None => report.missing.keys().copied().collect(),
+        };
         match batch {
             Some(b) => Ok(Some(haul(b.id, b.cells[0].0))),
             None if !report.missing.is_empty() => Err(Stall::NoMaterial),
@@ -176,5 +246,16 @@ impl VoxelGame {
             self.give_back(BlockPos::new(d[0], d[1], d[2]), held);
             self.dim.works.crew.set_standby(false);
         }
+    }
+}
+
+/// 库网里全部物品的查询条件。
+fn everything() -> Terminal {
+    Terminal {
+        tab: Tab::Items,
+        search: String::new(),
+        sort: Sort::Name,
+        descending: false,
+        craftable_only: false,
     }
 }

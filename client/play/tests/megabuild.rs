@@ -107,3 +107,77 @@ fn drones_haul_materials_from_the_depot_in_batches() {
     settle(&mut g, 30);
     assert_eq!(g.structure_plan(at), None, "结构应已成形");
 }
+
+#[cfg(feature = "vault")]
+#[test]
+fn drones_take_from_the_vault_and_report_what_is_missing() {
+    let cfg = StreamConfig {
+        radius_h: 2,
+        radius_v: 2,
+        threads: 2,
+        ..StreamConfig::default()
+    };
+    let mut g = VoxelGame::open(None, 101, cfg).unwrap();
+    settle(&mut g, 200);
+    let feet = g.player().body.pos;
+    let [x, y, z] = [feet.x, feet.y, feet.z].map(|v| v.floor() as i32);
+    let at = BlockPos::new(x + 8, y + 6, z);
+    let id = |g: &VoxelGame, name: &str| g.registry().lookup(name).unwrap();
+    let controller = id(&g, "base:incinerator_large_controller_t3");
+    g.set_block(at, controller).unwrap();
+    settle(&mut g, 30);
+    let depot = BlockPos::new(at.x, at.y, at.z - 6);
+    let rack = BlockPos::new(depot.x - 3, depot.y, depot.z);
+    let term = BlockPos::new(depot.x - 1, depot.y, depot.z);
+    for (pos, name) in [
+        (depot, mw_crew::DEPOT_BLOCK),
+        (rack, "base:vault_rack"),
+        (
+            BlockPos::new(depot.x - 2, depot.y, depot.z),
+            "base:vault_line_light",
+        ),
+        (term, "base:vault_term"),
+    ] {
+        let block = id(&g, name);
+        g.set_block(pos, block).unwrap();
+    }
+    settle(&mut g, 5);
+    let disk = mw_play::disk_for("vault_disk_2").unwrap();
+    g.vault().unwrap().racks().insert(rack, 0, disk).unwrap();
+
+    let (items, _) = default_items().unwrap();
+    let mut inv = PlayerInv::new();
+    let mut s = Survival {
+        inv: &mut inv,
+        items: &items,
+        mode: Mode::Survival,
+    };
+    let count = g.megabuild_haul(at, [depot.x, depot.y, depot.z]);
+    for _ in 0..50 {
+        g.crew_tick(100, &mut s);
+    }
+    assert_eq!(g.megabuild_remaining(), count, "没料不施工");
+    let missing = g.megabuild_missing();
+    assert_eq!(missing.iter().map(|m| m.1 as usize).sum::<usize>(), count);
+
+    let plan = g.structure_plan(at).unwrap();
+    for cell in plan.iter().filter(|c| !c.ok) {
+        let name = g.registry().def(cell.expected[0]).unwrap().name.clone();
+        let item = items.id(name.trim_start_matches("base:")).unwrap();
+        assert_eq!(g.vault_put_item(term, item.0, 1), 1);
+    }
+    let done = (0..3000).any(|_| {
+        g.crew_tick(100, &mut s);
+        g.megabuild_tick() == Some(MegaNotice::Finished)
+    });
+    assert!(done, "剩 {} 格", g.megabuild_remaining());
+    assert!(g.megabuild_missing().is_empty());
+    let left = g.vault_lines(
+        term,
+        &mw_play::VaultFilter {
+            items: true,
+            ..Default::default()
+        },
+    );
+    assert_eq!(left.unwrap().iter().map(|l| l.count).sum::<u64>(), 0);
+}

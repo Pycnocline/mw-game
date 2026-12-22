@@ -18,6 +18,8 @@ pub(crate) struct Mega {
     job: JobId,
     /// 生存模式供料的工程仓；`None` 是创造模式直接铺。
     depot: Option<[i32; 3]>,
+    /// 上次领货时缺的方块，不存盘。
+    missing: Vec<BlockId>,
 }
 
 impl Mega {
@@ -35,7 +37,13 @@ impl Mega {
         let depot = (head[0] != 0).then_some([axis(1)?, axis(5)?, axis(9)?]);
         let queue = mw_construct::decode(data, registry).ok()?;
         let job = queue.jobs().next()?;
-        Some(Self { queue, job, depot })
+        let missing = Vec::new();
+        Some(Self {
+            queue,
+            job,
+            depot,
+            missing,
+        })
     }
 }
 
@@ -104,7 +112,12 @@ impl VoxelGame {
         let count = plan.cells().len();
         self.megabuild_abort();
         let mut queue = Queue::default();
-        self.dim.works.mega = queue.push(plan).map(|job| Mega { queue, job, depot });
+        self.dim.works.mega = queue.push(plan).map(|job| Mega {
+            queue,
+            job,
+            depot,
+            missing: Vec::new(),
+        });
         count
     }
 
