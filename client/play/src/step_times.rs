@@ -26,6 +26,7 @@ impl StepTimes {
         let now = Instant::now();
         if let Some(mark) = self.mark.replace(now) {
             self.parts.push((name, now - mark));
+            mw_trace::past(name, mark, now);
         }
     }
 
@@ -37,6 +38,7 @@ impl StepTimes {
         move |name| {
             let now = Instant::now();
             let dt = now - last;
+            mw_trace::past(name, last, now);
             last = now;
             if let Some((_, sum)) = self.parts[first..].iter_mut().find(|(n, _)| *n == name) {
                 *sum += dt;

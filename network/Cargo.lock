@@ -1479,11 +1479,16 @@ dependencies = [
 name = "mw-telemetry"
 version = "0.2.0"
 dependencies = [
+ "mw-trace",
  "serde_json",
 ]
 
 [[package]]
 name = "mw-thermal"
+version = "0.2.0"
+
+[[package]]
+name = "mw-trace"
 version = "0.2.0"
 
 [[package]]

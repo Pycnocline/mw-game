@@ -1,0 +1,10 @@
+[package]
+name = "mw-trace"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[features]
+# 不打开时所有打点编译为空，录制也永远为空。
+record = []

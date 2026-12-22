@@ -161,6 +161,7 @@ impl ChunkStreamer {
                 Arc::clone(&self.worker_ns),
             );
             self.pool.submit(true, move || {
+                mw_trace::zone!("区块.光照");
                 let t = Instant::now();
                 let mini = World::from_shared(shared);
                 let region = Box::new(compute_region(&mini, &*registry, pos));

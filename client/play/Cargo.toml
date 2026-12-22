@@ -35,6 +35,8 @@ factory = [
 vault = ["factory", "dep:mw-mod-vault", "dep:mw-vault", "dep:mw-vault-site", "dep:mw-vault-host", "mw-packs/vault"]
 farm = ["dep:mw-crops", "dep:mw-genome", "dep:mw-mod-farm", "mw-packs/farm"]
 husbandry = ["dep:mw-mod-husbandry", "mw-packs/husbandry"]
+# 时间线录制，含运行内核每个系统的耗时。
+trace = ["mw-trace/record", "mw-runtime/telemetry"]
 combat = ["dep:mw-combat", "dep:mw-mod-combat", "dep:mw-mod-economy", "mw-packs/combat", "mw-packs/economy"]
 
 [dependencies]
@@ -62,6 +64,7 @@ mw-migrate = { path = "../../crates/mw-migrate" }
 mw-player = { path = "../../crates/mw-player" }
 mw-player-store = { path = "../../crates/mw-player-store" }
 mw-stream = { path = "../stream" }
+mw-trace = { path = "../../crates/mw-trace" }
 mw-vitals = { path = "../../crates/mw-vitals" }
 mw-diet = { path = "../../crates/mw-diet" }
 mw-scene.workspace = true

@@ -27,6 +27,7 @@ pub fn enabled(args: &[std::ffi::OsString]) -> bool {
 pub fn init(on: bool) {
     if on {
         let _ = DEV.set(Dev::start());
+        crate::trace::start();
     }
 }
 
@@ -38,6 +39,7 @@ fn get() -> Option<&'static Dev> {
 pub fn frame() {
     if let Some(d) = get() {
         d.hub.frame();
+        crate::trace::frame();
     }
 }
 
@@ -53,6 +55,7 @@ pub fn timed<T>(name: &'static str, f: impl FnOnce() -> T) -> T {
     match get() {
         Some(d) => {
             let _span = d.hub.span(name);
+            let _zone = mw_telemetry::trace::Span::named(name);
             f()
         }
         None => f(),

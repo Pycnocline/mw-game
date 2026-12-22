@@ -253,6 +253,7 @@ impl ChunkStreamer {
                 crate::pool::Priority::Urgent
             };
             self.pool.submit_with(prio, move || {
+                mw_trace::zone!("区块.网格");
                 let t = Instant::now();
                 estimate_sky(&mut shared, &above, &*registry);
                 let snap = Snapshot::from_shared(shared);

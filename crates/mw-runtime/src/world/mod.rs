@@ -93,6 +93,7 @@ impl World {
             (true, None) => Some(Arc::new(
                 rayon::ThreadPoolBuilder::new()
                     .num_threads(b.cfg.threads)
+                    .thread_name(|i| format!("mw-sim-{i}"))
                     .build()
                     .map_err(|e| BuildError::Pool(e.to_string()))?,
             )),

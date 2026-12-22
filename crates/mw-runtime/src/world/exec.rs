@@ -191,6 +191,8 @@ fn exec_node(
     pool: Option<&rayon::ThreadPool>,
     hot: &crate::Hot,
 ) {
+    #[cfg(feature = "telemetry")]
+    let _zone = mw_telemetry::trace::Span::named(node.name);
     let clock = hot.system_clock();
     let mut ctx = Context {
         now: now_ms,

@@ -40,7 +40,7 @@ python3 -B -m unittest discover -s tools
 
 按[接入清单](docs/standards/checklist.md)核对 `底座 ← 接线模块 → 规则库`。规则库不得直接或间接依赖底座或接线模块。接线模块不能经其他包引用同层模块或宿主，只能直接引用底座、本线规则库及允许的外部库。底座只允许直接引用 `mw-save`、`mw-migrate`、可选 `mw-telemetry` 与允许的外部库。**编排层**（目前只有 `mw-actions`）是例外：它位于接线模块之上，可依赖 `mw-runtime`、`mw-mod-*` 域包与依赖表允许的规则库，但不得引用宿主、客户端或图形；接线模块与规则库不得反向引用编排层，各 `mw-mod-*` 之间仍禁止互引。锁文件遇到同名包时按版本、来源区分，避免把另一版本的依赖算进来。
 
-规则库正式代码禁用 `std::thread::spawn`、`Instant::now`、`SystemTime::now`。静态检查识别单文件内的常见路径和显式导入别名，跳过集成测试目录及明确标注 `#[test]` 或 `#[cfg(test)]` 的项。`mw-bench` 和 `mw-telemetry` 可读取墙钟做测量。评审还需核对宏展开、跨文件重导出、作用域线程和线程池，确保规则只使用游戏时间及宿主分配的线程预算。
+规则库正式代码禁用 `std::thread::spawn`、`Instant::now`、`SystemTime::now`。静态检查识别单文件内的常见路径和显式导入别名，跳过集成测试目录及明确标注 `#[test]` 或 `#[cfg(test)]` 的项。`mw-bench`、`mw-telemetry` 和 `mw-trace` 可读取墙钟做测量。评审还需核对宏展开、跨文件重导出、作用域线程和线程池，确保规则只使用游戏时间及宿主分配的线程预算。
 
 | 模块 | 允许直接引用的项目模块 |
 | --- | --- |
@@ -107,7 +107,8 @@ python3 -B -m unittest discover -s tools
 | `mw-claims` | `mw-world` |
 | `mw-machine-ui` | `mw-machine`、`mw-logistics`、`mw-items`、`mw-ui`，仅测试可引用 `mw-power` 和 `mw-sandbox` |
 | `mw-combat` | 无 |
-| `mw-telemetry` | 无 |
+| `mw-telemetry` | `mw-trace` |
+| `mw-trace` | 无 |
 | `mw-crashdump` | 无（外部库 `minidump-writer`，Linux 另用 `libc`） |
 | `mw-console-alerts` | 无 |
 | `mw-bench` | `mw-core` |
@@ -172,8 +173,8 @@ python3 -B -m unittest discover -s tools
 | `mw-vitals` | 无，位于 `crates/`，客户端与无窗口宿主共用 |
 | `mw-audio` | 无，位于客户端工作区 |
 | `mw-audio-out` | `mw-audio`、`rodio`，位于客户端工作区；Linux 编译需要 `libasound2-dev` 与 `pkg-config` |
-| `mw-stream` | `mw-world`、`mw-scene`；测试另用 `mw-worldgen`，位于客户端工作区 |
-| `mw-play` | 底座：`glam`、`mw-actions`、`mw-core`、`mw-diet`、`mw-items`、`mw-migrate`、`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-environment`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`、`mw-pack-host`、`mw-player`、`mw-runtime`、`mw-sandbox`、`mw-save`、`mw-scene`、`mw-stream`、`mw-vitals`、`mw-world`、`mw-worldgen`；默认特性 `factory` 另用 `mw-mod-blocks`、`mw-content`、`mw-fluidfield`、`mw-logistics`、`mw-machine`、`mw-mod-fluidfield`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-power`、`mw-mod-structure`、`mw-power`；默认特性 `vault`（含 `factory`）另用 `mw-mod-vault`、`mw-vault`、`mw-vault-site`；默认特性 `husbandry` 另用 `mw-mod-husbandry`；默认特性 `farm` 另用 `mw-crops`、`mw-genome`、`mw-mod-farm`；默认特性 `combat` 另用 `mw-combat`、`mw-mod-combat`、`mw-mod-economy` |
+| `mw-stream` | `mw-trace`、`mw-world`、`mw-scene`；测试另用 `mw-worldgen`，位于客户端工作区 |
+| `mw-play` | 底座：`glam`、`mw-actions`、`mw-core`、`mw-diet`、`mw-items`、`mw-migrate`、`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-environment`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`、`mw-pack-host`、`mw-player`、`mw-runtime`、`mw-sandbox`、`mw-save`、`mw-scene`、`mw-stream`、`mw-trace`、`mw-vitals`、`mw-world`、`mw-worldgen`；默认特性 `factory` 另用 `mw-mod-blocks`、`mw-content`、`mw-fluidfield`、`mw-logistics`、`mw-machine`、`mw-mod-fluidfield`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-power`、`mw-mod-structure`、`mw-power`；默认特性 `vault`（含 `factory`）另用 `mw-mod-vault`、`mw-vault`、`mw-vault-site`；默认特性 `husbandry` 另用 `mw-mod-husbandry`；默认特性 `farm` 另用 `mw-crops`、`mw-genome`、`mw-mod-farm`；默认特性 `combat` 另用 `mw-combat`、`mw-mod-combat`、`mw-mod-economy` |
 | `mw-showcase` | `glam`、`mw-fluidfield`、`mw-items`、`mw-runtime`、`mw-play`、`mw-player`、`mw-scene`、`mw-stream`、`mw-world`、`mw-worldgen`；只经 `mw-play` 公开接口读写世界，位于客户端工作区 |
 | `mw-graphics` | `mw-scene`、`wgpu`、`egui-wgpu`、`egui`、`bytemuck`、`glam`、`pollster`、`png`、`wgpu-ffx`（时域超分的计算着色器，MIT 许可，只在 `upscale/` 内使用）；仅 macOS 另用 `objc2`、`objc2-foundation`、`objc2-metal`（调用系统自带的超分，只在 `upscale/system.rs` 内使用）；macOS 以外另用 `ash`、`libloading`（运行时载入可选的厂商超分库，只在 `upscale/xess` 内使用） |
 | `mw-uipaint` | `mw-keymap`、`mw-ui`、`mw-items`，仅测试可引用 `mw-sandbox`，位于客户端工作区 |

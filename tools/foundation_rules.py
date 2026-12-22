@@ -13,7 +13,7 @@ ORCHESTRATION = {"mw-actions", "mw-packs", "mw-factory-host", "mw-vault-host", "
 STACKED = {"mw-rehearsal": {"mw-factory-host", "mw-packs"}, "mw-vault-host": {"mw-factory-host"}}
 RUNTIME_SUPPORT = {"mw-save", "mw-migrate", "mw-telemetry"}
 HOST_SERVICES = {"mw-bench", "mw-session", "mw-console-gateway"}
-TIMING_TOOLS = {"mw-telemetry", "mw-bench"}
+TIMING_TOOLS = {"mw-telemetry", "mw-trace", "mw-bench"}
 ASYNC_RUNTIME = {"tokio", "async-std", "smol", "glommio", "async-executor", "monoio"}
 GRAPHICS = {"ash", "bevy", "egui", "glow", "glutin", "metal", "naga", "softbuffer", "wgpu", "winit"}
 GRAPHICS_PREFIXES = ("bevy_", "egui-", "egui_", "glutin-", "glutin_", "wgpu-", "winit-")
@@ -66,8 +66,8 @@ def layer_error(owner, parent, name, packages):
         if name in ASYNC_RUNTIME or name.startswith(("tokio-", "async-std-")):
             return f"{owner} 的依赖树不能包含异步运行时 {name}"
         if name.startswith("mw-") and name not in RUNTIME_SUPPORT:
-            # 仅允许存储层在已有边上使用区块类型，不开放对世界逻辑的通用访问。
-            if (parent, name) != ("mw-save", "mw-world"):
+            # 仅允许存储层在已有边上使用区块类型，不开放对世界逻辑的通用访问；录制只经遥测引入。
+            if (parent, name) not in {("mw-save", "mw-world"), ("mw-telemetry", "mw-trace")}:
                 return f"{owner} 不得经 {parent} 依赖 {name}"
     return None
 

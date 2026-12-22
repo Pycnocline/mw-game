@@ -10,7 +10,9 @@ name = "mw-game"
 path = "src/main.rs"
 
 [features]
-default = ["factory", "vault", "farm", "husbandry", "combat", "claims", "gamepad"]
+default = ["factory", "vault", "farm", "husbandry", "combat", "claims", "gamepad", "trace"]
+# 时间线录制，随开发者探针开启。不带它时打点编译为空。
+trace = ["mw-telemetry/trace", "mw-play/trace"]
 gamepad = ["dep:gilrs"]
 # 实验版：单独的存档根和实验开关。默认不编译。
 lab = ["dep:mw-lab", "dep:mw-lab-horizon", "dep:mw-lab-occlusion", "dep:mw-lab-radiance"]

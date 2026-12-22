@@ -98,6 +98,7 @@ impl ChunkStreamer {
             );
             self.pool
                 .submit_with(crate::pool::Priority::Normal, move || {
+                    mw_trace::zone!("区块.生成");
                     let t = Instant::now();
                     let chunk = source.try_generate(pos);
                     track(&ns, 0, t);

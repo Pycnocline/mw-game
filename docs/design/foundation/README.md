@@ -23,7 +23,7 @@
 - [多维度](dimensions.md) · [按需地形](on-demand-terrain.md) · [时间与天气](world-time-and-weather.md)
 - [玩法包清单](gameplay-pack-manifest.md) · [生物生命周期](mobs-lifecycle.md) · [地图与领地](map-survey-claims-boundary.md)
 - [输入与可达性](input-and-accessibility.md) · [本地化](localization.md) · [音频](audio-channels-and-cues.md)
-- [日志与崩溃诊断](logging-and-crash-diagnostics.md)
+- [日志与崩溃诊断](logging-and-crash-diagnostics.md) · [引擎调试器](engine-debugger.md)
 
 ## 实验与前沿技术
 
