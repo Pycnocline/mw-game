@@ -71,6 +71,7 @@ mod world_share;
 pub use block::{BlockDef, BlockId, BlockRegistry, Registry, AIR, UNBREAKABLE, WHITE};
 pub use body::Body;
 pub use chunk::Chunk;
+pub use chunk_map::PosMap;
 pub use coords::{BlockPos, ChunkPos, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME};
 pub use finish::{BlockFinish, Cover, MeshDetail, Petals, Tall};
 pub use fluid::{flow_vector, fluid_at, level_height, submerged_in, surface_y, SOURCE_HEIGHT};

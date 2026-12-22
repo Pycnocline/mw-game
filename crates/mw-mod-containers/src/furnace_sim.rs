@@ -115,14 +115,14 @@ fn match_recipe(
         }
     }
     let mut best: Option<(usize, String, u64)> = None;
-    for r in recipes.all() {
+    for r in recipes.at_station("furnace") {
         let Kind::Process {
             inputs, time_ms, ..
         } = &r.kind
         else {
             continue;
         };
-        if r.station != "furnace" || !recipe_fits(slots, items, r) {
+        if !recipe_fits(slots, items, r) {
             continue;
         }
         if best

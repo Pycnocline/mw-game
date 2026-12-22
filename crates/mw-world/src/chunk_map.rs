@@ -1,18 +1,21 @@
-//! 以区块坐标为键的表。读写每一格方块都要先查它，所以用几次乘法的哈希代替标准库的防碰撞哈希。
+//! 以区块或方块坐标为键的表。读写每一格方块都要先查它，所以用几次乘法的哈希代替标准库的防碰撞哈希。
 //!
 //! 遍历次序仍不可依赖，凡影响结果的地方照旧先排序。
 
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};
 
-use crate::coords::ChunkPos;
+use crate::coords::{BlockPos, ChunkPos};
 
 /// 键为区块坐标的哈希表。
 pub(crate) type ChunkMap<V> = HashMap<ChunkPos, V, BuildHasherDefault<PosHasher>>;
 
+/// 键为方块坐标的哈希表，给逐格查询很频繁的地方用。遍历次序不可依赖。
+pub type PosMap<V> = HashMap<BlockPos, V, BuildHasherDefault<PosHasher>>;
+
 /// 只为三个坐标分量设计的哈希。
-#[derive(Default)]
-pub(crate) struct PosHasher(u64);
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PosHasher(u64);
 
 impl Hasher for PosHasher {
     #[inline]
@@ -36,14 +39,24 @@ impl Hasher for PosHasher {
 mod tests {
     use super::*;
     use std::collections::HashMap;
-    use std::hash::BuildHasher;
+    use std::hash::{BuildHasher, Hash};
 
     /// 同一桶里最多的键数。随机散布时这个装填率下约为 6 到 8。
-    fn fullest(keys: impl Iterator<Item = ChunkPos>, buckets: u64) -> usize {
+    fn fullest<K: Hash>(keys: impl Iterator<Item = K>, buckets: u64) -> usize {
         let build = BuildHasherDefault::<PosHasher>::default();
         let mut seen: HashMap<u64, usize> = HashMap::new();
         keys.for_each(|k| *seen.entry(build.hash_one(k) % buckets).or_default() += 1);
         seen.into_values().max().unwrap_or(0)
+    }
+
+    #[test]
+    fn blocks_spread_over_the_table() {
+        // 密铺一层、隔三格一台、沿一条线。
+        for (step, wide) in [(1, 181), (3, 181), (1, 32_768)] {
+            let cells = (0..32_768)
+                .map(|i| BlockPos::new(i % wide * step - 90, 64, i / wide * step + 1_000));
+            assert!(fullest(cells, 1 << 15) <= 10, "间隔 {step} 宽 {wide}");
+        }
     }
 
     #[test]

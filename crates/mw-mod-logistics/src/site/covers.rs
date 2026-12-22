@@ -11,8 +11,8 @@ use super::tanks::Tanks;
 use mw_logistics::client::Shared;
 use mw_logistics::logistics_machine_covers::{MAX_COVER_TIER, SIGNAL_MAX};
 use mw_machine::Factory;
-use mw_world::{BlockPos, World};
-use std::collections::{BTreeMap, HashMap};
+use mw_world::{BlockPos, PosMap, World};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 mod cfg;
@@ -34,7 +34,7 @@ pub use mw_logistics::logistics_machine_covers::MeterMode;
 pub struct Covers {
     cfg: BTreeMap<(BlockPos, u8), CoverCfg>,
     /// 贴着件的格与用掉的面（按位）。世界事件很多时查它，不查有序表。
-    faces: HashMap<BlockPos, u8>,
+    faces: PosMap<u8>,
     runs: Shared<items::RunSet>,
     fluids: Shared<pump::FluidSet>,
     signals: Shared<signal::SignalSet>,
@@ -60,7 +60,7 @@ impl Covers {
         )));
         Self {
             cfg: BTreeMap::new(),
-            faces: HashMap::new(),
+            faces: PosMap::default(),
             runs,
             fluids,
             signals,

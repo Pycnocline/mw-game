@@ -21,11 +21,12 @@ impl Factory {
 
     /// Whether a block change only swaps one look of a block for another.
     pub fn is_look_swap(&self, old: BlockId, new: BlockId) -> bool {
-        let base = |b: BlockId| self.glow.get(&b).copied().unwrap_or(b);
+        // 每个方块改动都要问一次，所以每边只查一次表。
+        let (a, b) = (self.glow.get(&old), self.glow.get(&new));
         old != new
-            && base(old) == base(new)
+            && (a.is_some() || b.is_some())
+            && a.unwrap_or(&old) == b.unwrap_or(&new)
             // 多格机器转向后占的格子变了，要重新接线。
             && self.machines.bodies.same(old, new)
-            && (self.glow.contains_key(&old) || self.glow.contains_key(&new))
     }
 }

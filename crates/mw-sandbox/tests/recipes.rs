@@ -205,3 +205,15 @@ fn all_logs_craft_four_planks_in_hand_and_workbench() {
         }
     }
 }
+
+#[test]
+fn at_station_lists_the_same_recipes_in_the_same_order() {
+    let (_, rec) = builtin().unwrap();
+    let stations: std::collections::BTreeSet<_> = rec.all().iter().map(|r| &r.station).collect();
+    assert!(stations.len() > 2);
+    for station in stations {
+        let scanned: Vec<_> = rec.all().iter().filter(|r| &r.station == station).collect();
+        assert_eq!(rec.at_station(station).collect::<Vec<_>>(), scanned);
+    }
+    assert_eq!(rec.at_station("nowhere").count(), 0);
+}
