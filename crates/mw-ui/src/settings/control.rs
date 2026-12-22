@@ -1,7 +1,7 @@
 //! 设置项与滑块/开关控件之间的映射。
 
 use super::audio::SoundChannel;
-use super::{Field, Settings, ShaderTier, FPS_CAPS, MAX_THREADS, MAX_VIEW_CHUNKS};
+use super::{BlockPack, Field, Settings, ShaderTier, FPS_CAPS, MAX_THREADS, MAX_VIEW_CHUNKS};
 use crate::keybinds::accessibility::HoldMode;
 
 fn flip_hold(mode: &mut HoldMode) {
@@ -131,6 +131,7 @@ impl Settings {
             Field::Vsync => self.vsync as u8 as f32,
             Field::Glow => self.glow as u8 as f32,
             Field::Shaders => self.shaders.fraction(),
+            Field::BlockPack => self.block_pack.fraction(),
             Field::FpsCap => {
                 let i = FPS_CAPS
                     .iter()
@@ -191,6 +192,7 @@ impl Settings {
             Field::GuiScale => self.gui_scale = (t * 3.0).round(),
             Field::Volume => self.master_volume = (t * 20.0).round() / 20.0,
             Field::Shaders => self.shaders = ShaderTier::at(t),
+            Field::BlockPack => self.block_pack = BlockPack::at(t),
             Field::FpsCap => {
                 let i = (t * (FPS_CAPS.len() - 1) as f32).round() as usize;
                 self.fps_cap = FPS_CAPS[i];

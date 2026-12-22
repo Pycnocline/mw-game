@@ -100,6 +100,11 @@ fn fill_appearance(a: &mut mw_ui::settings::Appearance) {
     a.system_dark = SYSTEM_DARK.load(Ordering::Relaxed);
 }
 
+/// 设置里选的材质包。
+pub fn block_pack() -> mw_ui::settings::BlockPack {
+    read_settings().0.block_pack
+}
+
 fn read_settings() -> (mw_ui::Settings, Option<String>) {
     let Ok(dir) = directory() else {
         return (Default::default(), None);

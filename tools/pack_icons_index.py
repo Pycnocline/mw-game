@@ -5,10 +5,11 @@ import json
 from pathlib import Path
 
 
-def write_icons(out, size):
-    """List every textures/item/*.png of the pack at `out`, sorted by key."""
+def write_icons(out, size, stand_ins):
+    """List every textures/item/*.png of the pack at `out`, sorted by key. `stand_ins` maps the
+    items that only the interface draws in full to the icon shown when they are dropped."""
     out = Path(out)
-    icons = [{"key": "base:" + p.stem, "texture": "item/" + p.stem}
+    icons = [{"key": "base:" + p.stem, "texture": "item/" + stand_ins.get(p.stem, p.stem)}
              for p in sorted((out / "textures" / "item").glob("*.png"))]
     path = out / "models" / "icons.json"
     path.parent.mkdir(parents=True, exist_ok=True)

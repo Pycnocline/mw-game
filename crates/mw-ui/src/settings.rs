@@ -2,6 +2,7 @@
 
 mod appearance;
 pub mod audio;
+mod block_pack;
 mod control;
 mod fields;
 mod shaders;
@@ -9,6 +10,7 @@ mod text;
 mod upscale;
 
 pub use appearance::{Appearance, UiBrightness, UiStyle};
+pub use block_pack::BlockPack;
 pub use fields::{Field, FIELDS, FPS_CAPS};
 pub use shaders::ShaderTier;
 pub use upscale::{UpscaleMethod, UpscaleSettings};
@@ -57,6 +59,8 @@ pub struct Settings {
     pub vsync: bool,
     /// 光影档位。
     pub shaders: ShaderTier,
+    /// 材质包，下次进世界生效。
+    pub block_pack: BlockPack,
     /// 近处的树叶画成伸出方块的叶簇。
     pub bushy_leaves: bool,
     /// 光晕与自动曝光，只在高档光影下起作用。真机耗时量过之前默认关。
@@ -117,6 +121,7 @@ impl Default for Settings {
             master_volume: 0.8,
             vsync: true,
             shaders: ShaderTier::default(),
+            block_pack: BlockPack::default(),
             bushy_leaves: true,
             glow: false,
             upscale: UpscaleSettings::default(),

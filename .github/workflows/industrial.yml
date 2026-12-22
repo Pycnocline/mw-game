@@ -9,7 +9,7 @@ on:
       - 'fixtures/**'
       - 'tools/check_simulator.sh'
       - 'web/**'
-      - 'assets/packs/default/**'
+      - 'assets/packs/**'
       - '!**/*.md'
       # 这些文档是清单及分片测试的输入。
       - 'docs/design/*/content*.md'
@@ -26,7 +26,7 @@ on:
       - 'fixtures/**'
       - 'tools/check_simulator.sh'
       - 'web/**'
-      - 'assets/packs/default/**'
+      - 'assets/packs/**'
       - '!**/*.md'
       # 这些文档是清单及分片测试的输入。
       - 'docs/design/*/content*.md'

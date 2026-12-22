@@ -3,7 +3,7 @@
 set -euo pipefail
 d="${1:?缺少成品目录}"
 mkdir -p "$d/assets/packs"
-cp -r assets/packs/default "$d/assets/packs/"
+cp -r assets/packs/default assets/packs/modern "$d/assets/packs/"
 cp -r assets/fonts "$d/assets/"
 cp "$2" "$d/"
 cp docs/guides/devtools.md "$d/开发者工具说明.md"

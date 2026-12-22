@@ -7,6 +7,9 @@ use mw_items::{ItemId, ItemRegistry};
 
 use crate::icons::{FlatIcons, IconSource};
 
+/// 一张正方形图标：边长和按行排列的 RGBA 像素。
+pub type IconPixels = (usize, Vec<u8>);
+
 /// 读取材质包里的物品图标。包目录按顺序叠加，后面的覆盖前面的同名图标；
 /// 没有图标的物品退回平面图标。
 pub struct PackIcons {
@@ -78,6 +81,31 @@ impl PackIcons {
             },
             problems,
         )
+    }
+
+    /// 给还没有图标的物品补图：`draw` 按图标名给出边长和 RGBA 像素，给不出的仍用平面图标。
+    pub fn fill(
+        &mut self,
+        ctx: &Context,
+        items: &ItemRegistry,
+        draw: &dyn Fn(&str) -> Option<IconPixels>,
+    ) {
+        for id in items.ids() {
+            if self.textures.contains_key(&id) {
+                continue;
+            }
+            let name = items.get(id).icon_name();
+            if let Some((side, px)) = draw(name) {
+                let image = ColorImage::from_rgba_unmultiplied([side, side], &px);
+                let tex = ctx.load_texture(format!("item/{name}"), image, TextureOptions::NEAREST);
+                self.textures.insert(id, tex);
+            }
+        }
+    }
+
+    /// 这个物品是否有图片图标，没有的画平面图标。
+    pub fn has(&self, item: ItemId) -> bool {
+        self.textures.contains_key(&item)
     }
 
     pub fn loaded(&self) -> usize {

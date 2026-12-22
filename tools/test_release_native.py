@@ -89,7 +89,7 @@ class NativeRelease(unittest.TestCase):
         self.assertIn("network -Cprofile-use=server.data build --release --locked", calls)
         self.assertIn("none build --release --locked -p mw-mcp --target-dir network/target", calls)
         self.env.update(x.split("=", 1) for x in (self.root / "env").read_text().splitlines())
-        for f in ["assets/fonts/font", "assets/packs/default/index", "docs/guides/devtools.md", "README.txt"]:
+        for f in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json", "docs/guides/devtools.md", "README.txt"]:
             (self.root / f).parent.mkdir(parents=True, exist_ok=True)
             (self.root / f).write_text("fixture")
         self.execute("package", "bundle", "README.txt", "build test")
@@ -97,7 +97,7 @@ class NativeRelease(unittest.TestCase):
             for name in ["mw-game", "mw-network", "mw-mcp"]:
                 self.assertTrue(archive.getmember(f"bundle/{name}").mode & 0o111)
             self.assertEqual(archive.extractfile("bundle/BUILD.txt").read(), b"build test\n")
-            for name in ["assets/fonts/font", "assets/packs/default/index", "README.txt", "开发者工具说明.md"]:
+            for name in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json", "README.txt", "开发者工具说明.md"]:
                 self.assertIn(f"bundle/{name}", archive.getnames())
 
     def test_crash_aborts_before_exporting_executable(self):
@@ -115,7 +115,7 @@ class NativeRelease(unittest.TestCase):
                           "MCP=network/target/mw-mcp-universal"])
         self.env.update(x.split("=", 1) for x in (self.root / "env").read_text().splitlines())
         self.script("bin/ditto", 'test -x "$4/mw-mcp"')
-        for f in ["assets/fonts/font", "assets/packs/default/index", "docs/guides/devtools.md", "README.txt"]:
+        for f in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json", "docs/guides/devtools.md", "README.txt"]:
             (self.root / f).parent.mkdir(parents=True, exist_ok=True)
             (self.root / f).write_text("fixture")
         self.execute("package", "bundle", "README.txt", "build test")

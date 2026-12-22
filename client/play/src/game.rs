@@ -163,7 +163,7 @@ impl VoxelGame {
         let hotbar = Hotbar::resolve(&*registry)?;
         let env =
             crate::environment::EnvState::open_seeded(opened.saving.as_ref(), opened.seed as u64);
-        let slots = Arc::new(crate::models::slots(&registry, models)?);
+        let slots = Arc::new(crate::tile_use::slots(&registry, models)?);
         let mapper = slots.clone();
         cfg.threads = opened.workers.budget().chunks;
         // 稳定世界不切分世界状态，但可对独立设备页并行。已有分区池时共享同一预算。

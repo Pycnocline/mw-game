@@ -386,6 +386,7 @@ settings.field.gui_scale = UI Scale
 settings.field.volume = Master Volume
 settings.field.vsync = V-Sync
 settings.field.shaders = Shaders
+settings.field.block_pack = Resource Pack (Next World)
 settings.field.bushy_leaves = Bushy Leaves
 settings.field.glow = Glow & Auto Exposure (High)
 settings.field.render_scale = Render Scale (lower = faster)
@@ -412,6 +413,8 @@ settings.val.on = On
 settings.val.off = Off
 settings.val.shaders_standard = Standard
 settings.val.shaders_low = Low
+settings.val.pack_classic = Classic
+settings.val.pack_modern = Modern
 settings.val.ui_auto = Follow Pack
 settings.val.ui_modern = Modern Flat
 settings.val.ui_classic = Classic Gray

@@ -45,6 +45,9 @@ KILN_PARTS = {"kiln_ctrl": "smelting_furnace_t1", "kiln_brick": "ruin_brick",
 
 ICON_SOURCES = {name: "item/" + source for name, source in KILN_PARTS.items()}
 
+SPECIAL_PIPES = {"pipe_extractor": "lamp_green", "pipe_filter": "lamp_grow", "pipe_fork": "lamp_white",
+                 "pipe_limiter": "lamp_glow", "pipe_sorter": "lamp_red"}
+
 
 def dump(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -117,6 +120,9 @@ def blocks():
     for tier in range(TIERS):
         for variant in ("pipe_sealed", "pipe_wide", "pipe_wide_sealed"):
             b[f"{variant}_t{tier}"] = dict(b[f"pipe_t{tier}"])
+    for name, core in SPECIAL_PIPES.items():  # item pipes without a tier: the core's color tells them apart
+        plain = {k: v for k, v in b["pipe_t0"].items() if k != "tag_overlay"}
+        b[name] = {**plain, "parts": {**plain["parts"], "params": {**plain["parts"]["params"], "core": core}}}
     for tier in (1, 2):
         b[f"tank_t{tier}"] = dict(b["tank"])
     for tier in range(8):
@@ -221,7 +227,7 @@ def write_layers(out, k, tpls):
         save(upscale(img, k), out / "templates" / (name + ".png"))
 
 
-def write_manifests(out, advance, size=TILE, tpls=None):
+def write_manifests(out, advance, size=TILE, tpls=None, table=None):
     k = size // TILE
     write_layers(out, k, tpls or templates())
     dump(out / "pack.json", {
@@ -229,7 +235,7 @@ def write_manifests(out, advance, size=TILE, tpls=None):
         "version": "1.0.0", "tile_size": size, "authors": ["mw-game contributors"],
         "license": "Project asset, produced by tools/gen_default_pack.py",
         "description": "Cool slate shadows, warm amber highlights."})
-    dump(out / "blocks.json", {"blocks": blocks()})
+    dump(out / "blocks.json", {"blocks": table or blocks()})
     dump(out / "models" / "templates.json", merged_part_templates())
     dump(out / "models" / "tags.json", tags_json())
     dump(out / "environment.json", environment())

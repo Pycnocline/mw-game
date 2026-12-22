@@ -33,6 +33,8 @@ pub enum Field {
     Vsync,
     /// 光影档位。
     Shaders,
+    /// 材质包（下次进世界生效）。
+    BlockPack,
     /// 蓬松树叶。
     BushyLeaves,
     /// 高档光影的光晕与自动曝光。
@@ -87,7 +89,7 @@ pub enum Field {
 pub const FPS_CAPS: [u32; 9] = [30, 60, 90, 120, 144, 165, 240, 360, 0];
 
 /// 设置字段与界面标签键（语言包里的 `settings.field.*`）。
-pub const FIELDS: [(Field, &str); 40] = [
+pub const FIELDS: [(Field, &str); 41] = [
     (Field::RenderDistance, "settings.field.render_distance"),
     (Field::DetailDistance, "settings.field.detail_distance"),
     (Field::Fov, "settings.field.fov"),
@@ -103,6 +105,7 @@ pub const FIELDS: [(Field, &str); 40] = [
     (Field::MuteUnfocused, "settings.field.mute_unfocused"),
     (Field::Vsync, "settings.field.vsync"),
     (Field::Shaders, "settings.field.shaders"),
+    (Field::BlockPack, "settings.field.block_pack"),
     (Field::BushyLeaves, "settings.field.bushy_leaves"),
     (Field::Glow, "settings.field.glow"),
     (Field::RenderScale, "settings.field.render_scale"),

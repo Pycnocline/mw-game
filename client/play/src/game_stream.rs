@@ -62,8 +62,8 @@ impl VoxelGame {
     /// 模型盒子面用到的贴图：驻留槽位和资源包里的贴图名。
     pub fn tile_names(&self) -> Vec<(u16, String)> {
         let slot = |id| self.slots.slot(id);
-        self.models
-            .textures()
+        crate::tile_use::textures(&self.registry, &self.models)
+            .into_iter()
             .map(|(id, n)| (slot(id), n.to_string()))
             .collect()
     }

@@ -1,0 +1,13 @@
+{
+  "authors": [
+    "mw-game contributors"
+  ],
+  "description": "Flat bright surfaces with soft shapes.",
+  "format_version": 1,
+  "id": "modern",
+  "license": "Project asset, produced by tools/gen_modern_pack.py",
+  "name": "Modern",
+  "tile_size": 32,
+  "ui_theme": "modern",
+  "version": "1.0.0"
+}

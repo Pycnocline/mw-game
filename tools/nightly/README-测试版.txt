@@ -19,7 +19,7 @@ MW 滚动测试版（每日自动构建，可能不稳定）
   运行日志写入 MW_LOG_DIR/logs/server.log（客户端为存档目录 logs/game.log），
   崩溃报告原子写入对应 crashes/ 目录并对用户主目录脱敏为 <HOME>。
 
-材质包在 assets/packs/default，可直接修改；MW_PACK 环境变量可指向别的材质包。
+材质包在 assets/packs：default 是经典版，modern 是现代版，在设置的画质页切换，可直接修改；MW_PACK 环境变量可指向别的材质包。
 存档目录默认在用户数据目录下的 mw-game，MW_SAVE_DIR 可改。测试版之间存档不保证兼容。
 具体版本见 BUILD.txt 和游戏窗口标题。反馈问题时请附上版本号。
 操作说明见 client/README.md（仓库内）。

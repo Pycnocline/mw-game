@@ -7,6 +7,7 @@ from pathlib import Path
 
 from PIL import Image
 from check_icons import check_icons
+from check_surfaces import check_surface_fields, check_surfaces
 from check_templates import LIMITS, check_tilt, expand
 
 MODELS = {"faces", "connector", "cross"}
@@ -50,6 +51,7 @@ def check_block(pack, key, spec, tile, errors, templates=None):
         errors.append(f"{key}: bad render mode")
     if "feature" in spec and spec["feature"] not in ("factory", "vault"):
         errors.append(f"{key}: feature must be factory or vault")
+    check_surface_fields(key, spec, errors)
     names = []
     if model == "faces":
         faces = spec.get("faces", {})
@@ -168,7 +170,8 @@ def check_pack(pack):
     for field in ("id", "name", "version"):
         if not meta.get(field):
             errors.append(f"pack.json: missing {field}")
-    data = load(pack / "blocks.json", errors)
+    layer = not (pack / "blocks.json").is_file()  # textures only, on top of the default pack
+    data = {} if layer else load(pack / "blocks.json", errors)
     tpl_file = pack / "models" / "templates.json"
     templates = (load(tpl_file, errors) or {}).get("templates", {}) if tpl_file.is_file() else {}
     for key, spec in (data or {}).get("blocks", {}).items():
@@ -182,7 +185,8 @@ def check_pack(pack):
         with Image.open(sub) as im:
             if im.mode != "RGBA" and im.mode != "P":
                 errors.append(f"{sub.name}: PNG must be RGBA")
-            if im.size[0] != tile and sub.parent.name in ("block", "item") and sub.stem not in clumps:
+            clump = sub.stem.removesuffix("_m").endswith("_clump") if layer else sub.stem.removesuffix("_m") in clumps
+            if im.size[0] != (2 * tile if clump else tile) and sub.parent.name in ("block", "item"):
                 errors.append(f"{sub.name}: width {im.size[0]} != tile_size {tile}")
     for anim in (pack / "textures" / "block").glob("*.anim.json"):
         info = load(anim, errors) or {}
@@ -195,6 +199,7 @@ def check_pack(pack):
             with Image.open(path) as im:
                 if im.size != (32, 32):
                     errors.append(f"colormaps/{cmap}.png must be 32x32")
+    check_surfaces(pack, errors)
     check_gui(pack, errors)
     check_layers(pack, errors)
     check_fonts(pack, errors)

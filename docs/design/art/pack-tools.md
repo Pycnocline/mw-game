@@ -25,10 +25,19 @@
 | `pack_templates` | 组合纹理的索引模板 | palette |
 | `pack_iso` | 由方块贴图合成等距小方块图标 | palette |
 | `pack_icons_survival` | 生存与背包物品图标 | palette、iso |
+| `pack_surface_kinds` | 材质图的做法：岩石、砖缝、金属、灯、机器屏幕等 | palette |
+| `pack_tech_surfaces` | 机器外壳的材质图，按形体直接画 | glyphs、palette |
+| `pack_surface_rules` | 每张方块贴图用哪种材质 | surface_kinds、tech_surfaces |
+| `pack_surfaces` | 写出材质图，给有屏幕的方块写 `emission` | palette、surface_rules、tech_blocks |
 | `pack_items` | 物品图标总表 | palette、iso、icons_survival |
+| `pack_item_rules` | 成族物品的规则表：名字对应外形、颜色、符号 | 无 |
+| `pack_item_forms`、`pack_item_forms_soft` | 成族物品的外形（硬质零件、容器与软质物品） | palette |
+| `pack_item_looks` | 按规则表画出图标 | item_rules、item_forms、icon_kit、glyphs、food |
 | `pack_extra` | 其余方块贴图与管线贴图总表 | palette、terrain、machines、tubes |
 | `pack_manifest` | 全部 JSON 清单 | palette、gui、templates、tubes |
 | `gen_default_pack` | 入口：串起以上模块写出整个包 | 以上各模块 |
+| `pack_modern` | 现代版的平滑画法，取默认贴图的颜色重画 | palette |
+| `gen_modern_pack` | 入口：写出现代版贴图层 | modern、foliage、gen_default_pack |
 | `check_pack` | 校验任意包目录 | 无（只读文件） |
 
 `tools/test_pack.py` 的边界测试读取每个模块的引用，超出此表就失败，所以表和代码必须一起改。

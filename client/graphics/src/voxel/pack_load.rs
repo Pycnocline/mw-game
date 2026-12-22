@@ -7,7 +7,7 @@ use mw_scene::voxel::models::BUSHY_PREFIX;
 use mw_scene::voxel::resource::{
     parse_blocks, parse_manifest, BlockLook, FaceLook, Manifest, Tint,
 };
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 use std::path::Path;
 
@@ -75,17 +75,37 @@ fn pngs_named(dir: &Path, prefix: &str) -> HashMap<String, Image> {
         .collect()
 }
 
-/// Reads one pack directory. Manifest and block table are required.
+/// Names of the surface maps: `<tile>_m` next to a color tile `<tile>`.
+fn surface_maps(tiles: &HashMap<String, Image>) -> HashSet<String> {
+    tiles
+        .keys()
+        .filter(|name| {
+            name.strip_suffix("_m")
+                .is_some_and(|tile| tiles.contains_key(tile))
+        })
+        .cloned()
+        .collect()
+}
+
+/// Reads one pack directory. The manifest is required. A pack without a block table is a
+/// layer: it replaces textures and leaves the blocks to the packs below it.
 pub fn load_dir(dir: &Path) -> Result<Pack, String> {
     let text = |f: &str| {
         fs::read_to_string(dir.join(f)).map_err(|e| format!("{}/{f}：{e}", dir.display()))
     };
     Ok(Pack {
         manifest: parse_manifest(&text("pack.json")?)?,
-        blocks: parse_blocks(&text("blocks.json")?)?,
+        blocks: if dir.join("blocks.json").is_file() {
+            parse_blocks(&text("blocks.json")?)?
+        } else {
+            BTreeMap::new()
+        },
         textures: {
             // Block textures by plain name, item icons as `item/<name>`.
             let mut all = pngs(&dir.join("textures/block"));
+            // Surface maps are not color tiles; the renderer does not read them yet.
+            let maps = surface_maps(&all);
+            all.retain(|name, _| !maps.contains(name));
             all.extend(pngs_named(&dir.join("textures/item"), "item/"));
             all
         },
@@ -150,6 +170,20 @@ impl PackStack {
             (None, Tint::Water) => [70, 120, 200],
             (None, _) => [255, 255, 255],
         }
+    }
+
+    /// The finished image of one block face, tint and overlay included. `None` when the block
+    /// or its texture is missing.
+    pub fn face_image(
+        &self,
+        block: &str,
+        face: usize,
+        size: u32,
+        climate: (f32, f32),
+    ) -> Option<Image> {
+        let look = self.block(block)?.face(face)?;
+        self.texture(&look.texture)?;
+        Some(self.look_layer(block, &look, size, climate, &mut vec![]))
     }
 
     fn layer(

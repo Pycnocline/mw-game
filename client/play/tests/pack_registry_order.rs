@@ -170,6 +170,8 @@ fn block_order_matches_direct_calls() {
         ("catwalk_stair_titanium", true),
         ("floodlight", true),
         ("ceiling_lamp", false),
+        ("lamp_post", true),
+        ("strip_light", false),
         ("grow_lamp", false),
         ("uv_lamp", false),
     ] {

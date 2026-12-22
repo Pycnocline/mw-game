@@ -50,6 +50,11 @@ fn unregistered_sight(name: &str) -> Aabb {
         "pipe_sealed",
         "pipe_wide",
         "pipe_wide_sealed",
+        "pipe_extractor",
+        "pipe_filter",
+        "pipe_fork",
+        "pipe_limiter",
+        "pipe_sorter",
         "vault_line_light",
         "vault_line_trunk",
     ]

@@ -186,6 +186,11 @@ impl Models {
         self.icons.get(key).copied()
     }
 
+    /// Every item icon as (item key, logical texture id).
+    pub fn icons(&self) -> impl Iterator<Item = (&str, u32)> {
+        self.icons.iter().map(|(k, id)| (k.as_str(), *id))
+    }
+
     /// Every interned texture as (logical id, pack texture name).
     pub fn textures(&self) -> impl Iterator<Item = (u32, &str)> {
         self.names

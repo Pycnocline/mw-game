@@ -4,11 +4,8 @@ use mw_graphics::voxel::{compose, pack_load, textures::TileSet};
 use mw_scene::voxel::{cross::cross_bounds, models::Models, parts_spec::Templates};
 use std::{env, fs, path::PathBuf};
 
-/// 材质包目录：`MW_PACK` 优先，否则从当前目录和程序所在目录向上找 `assets/packs/default`。
-pub fn pack_dir() -> Option<PathBuf> {
-    if let Some(dir) = env::var_os("MW_PACK") {
-        return Some(PathBuf::from(dir));
-    }
+/// 从当前目录和程序所在目录向上找 `assets/packs/default`。
+fn default_dir() -> Option<PathBuf> {
     [env::current_dir().ok(), env::current_exe().ok()]
         .into_iter()
         .flatten()
@@ -17,11 +14,58 @@ pub fn pack_dir() -> Option<PathBuf> {
         .find(|dir| dir.join("pack.json").is_file())
 }
 
-/// 材质包 `pack.json` 里 `ui_theme` 是否为 `modern`；缺省是经典界面。
+/// 从下到上的材质包目录，后面的盖住前面的。`MW_PACK` 优先于设置里的选择。
+pub fn stack_dirs() -> Vec<PathBuf> {
+    match env::var_os("MW_PACK") {
+        Some(dir) => layered(default_dir(), Some(dir.into())),
+        None => {
+            let base = default_dir();
+            let top = crate::storage::block_pack()
+                .layer()
+                .and_then(|name| Some(base.as_ref()?.with_file_name(name)))
+                .filter(|dir| dir.join("pack.json").is_file());
+            layered(base, top)
+        }
+    }
+}
+
+/// 没有方块表的包只换贴图，要垫着默认包；自带方块表的包单独使用。
+fn layered(base: Option<PathBuf>, top: Option<PathBuf>) -> Vec<PathBuf> {
+    match top {
+        Some(top) if top.join("blocks.json").is_file() => vec![top],
+        top => base.into_iter().chain(top).collect(),
+    }
+}
+
+/// 给出方块表、模型、语言和声音的那个包。
+pub fn pack_dir() -> Option<PathBuf> {
+    stack_dirs().into_iter().next()
+}
+
+/// 最上面的包在 `pack.json` 里是否声明 `ui_theme` 为 `modern`；缺省是经典界面。
 pub fn modern_ui() -> bool {
-    pack_dir()
+    stack_dirs()
+        .last()
         .and_then(|dir| fs::read_to_string(dir.join("pack.json")).ok())
         .is_some_and(|text| declares_modern(&text))
+}
+
+/// 读取全部叠起来的包。
+pub fn load_stack() -> Result<pack_load::PackStack, String> {
+    load_layers(&stack_dirs())
+}
+
+/// 最下面的包必须读得出来；上面的包坏了就跳过，画面退回下层的贴图。
+fn load_layers(dirs: &[PathBuf]) -> Result<pack_load::PackStack, String> {
+    let (base, layers) = dirs.split_first().ok_or("找不到材质包目录")?;
+    let mut packs = vec![pack_load::load_dir(base)?];
+    for dir in layers {
+        match pack_load::load_dir(dir) {
+            Ok(pack) => packs.push(pack),
+            Err(e) => eprintln!("材质包：跳过 {e}"),
+        }
+    }
+    Ok(pack_load::PackStack::new(packs))
 }
 
 fn declares_modern(manifest: &str) -> bool {
@@ -38,8 +82,7 @@ pub fn models() -> (Models, Vec<String>) {
             let blocks = read("blocks.json")?;
             let mut models = Models::from_pack(&templates, &blocks, &mw_play::conduit_group)?;
             models.add_finishes(&blocks)?;
-            let pack = pack_load::load_dir(&dir)?;
-            add_crosses(&mut models, &blocks, pack)?;
+            add_crosses(&mut models, &blocks, &load_stack()?)?;
             // Item icons are optional: without the manifest drops show the missing tile.
             if let Ok(icons) = read("models/icons.json") {
                 models.add_icons(&icons)?;
@@ -53,8 +96,11 @@ pub fn models() -> (Models, Vec<String>) {
 }
 
 /// 花草按贴图的不透明范围定点选盒。
-fn add_crosses(models: &mut Models, blocks: &str, pack: pack_load::Pack) -> Result<(), String> {
-    let stack = pack_load::PackStack::new(vec![pack]);
+fn add_crosses(
+    models: &mut Models,
+    blocks: &str,
+    stack: &pack_load::PackStack,
+) -> Result<(), String> {
     models.add_crosses(blocks, &|name| {
         let image = stack.texture(name)?.first_frame();
         cross_bounds(&image.px, image.width)
@@ -63,13 +109,9 @@ fn add_crosses(models: &mut Models, blocks: &str, pack: pack_load::Pack) -> Resu
 
 /// 给方块表里每个贴图槽一层材质，模型贴图按名称各占一层。找不到材质包时用纯色占位，游戏照常可玩。
 pub fn tiles(blocks: &[(String, [u16; 6])], named: &[(u16, String)]) -> (TileSet, Vec<String>) {
-    let loaded = pack_dir()
-        .ok_or_else(|| "找不到材质包目录".to_string())
-        .and_then(|dir| pack_load::load_dir(&dir));
-    match loaded {
-        Ok(pack) => {
-            let (mut set, log) =
-                pack_load::PackStack::new(vec![pack]).build_tiles_named(blocks, named, (0.6, 0.5));
+    match load_stack() {
+        Ok(stack) => {
+            let (mut set, log) = stack.build_tiles_named(blocks, named, (0.6, 0.5));
             // 槽位 0 留给缺失贴图。编号超出一页的面也落在这里，不能被它们的贴图占掉。
             if let Some(first) = set.layers.first_mut() {
                 *first = compose::missing(set.size).px;

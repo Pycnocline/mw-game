@@ -5,6 +5,7 @@ mod arena;
 pub mod batch;
 #[cfg(test)]
 mod batch_tests;
+pub mod block_icon;
 mod chunk_store;
 mod chunk_table;
 mod clouds;

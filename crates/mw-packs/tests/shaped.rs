@@ -14,13 +14,14 @@ fn registry() -> Registry {
 }
 
 /// 按设计逐个写出的不挡路方块：贴墙件、小摆件与吸顶灯。其余换形方块仍挡路。
-const WALK_THROUGH: [&str; 8] = [
+const WALK_THROUGH: [&str; 9] = [
     "desk_bell",
     "picture_frame",
     "item_frame",
     "map_frame",
     "trophy_plaque",
     "ceiling_lamp",
+    "strip_light",
     "grow_lamp",
     "uv_lamp",
 ];
@@ -44,7 +45,7 @@ fn shaped_blocks_keep_ids_and_only_walk_through_pieces_stop_blocking() {
         out
     };
     let after = registry();
-    assert_eq!(mw_mod_blocks::SHAPED.len(), 30);
+    assert_eq!(mw_mod_blocks::SHAPED.len(), 32);
     for sh in mw_mod_blocks::SHAPED {
         let name = format!("base:{}", sh.key);
         let id = after.lookup(&name).unwrap_or_else(|| panic!("缺少 {name}"));

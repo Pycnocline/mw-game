@@ -17,7 +17,7 @@ const fn s(key: &'static str, solid: bool) -> Shaped {
 }
 
 /// 全部换形方块；顺序与 `tools/pack_furniture_blocks.py` 的 `SHAPED` 一致。
-pub const SHAPED: [Shaped; 30] = [
+pub const SHAPED: [Shaped; 32] = [
     s("table", true),
     s("dining_table", true),
     s("feast_table", true),
@@ -46,6 +46,8 @@ pub const SHAPED: [Shaped; 30] = [
     s("catwalk_stair_titanium", true),
     s("floodlight", true),
     s("ceiling_lamp", false),
+    s("lamp_post", true),
+    s("strip_light", false),
     s("grow_lamp", false),
     s("uv_lamp", false),
 ];

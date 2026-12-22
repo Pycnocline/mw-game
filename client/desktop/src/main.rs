@@ -1,6 +1,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 mod audit;
 mod bench;
+mod block_icons;
 mod debug_marks;
 mod diag;
 mod extensions;

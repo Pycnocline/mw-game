@@ -74,6 +74,15 @@ def ceiling_lamp(tex, glow):  # flat disc under the ceiling
     return entry([box([3, 13, 3], [13, 16, 13], METAL), box([4, 12, 4], [12, 13, 12], glow)], tex)
 
 
+def lamp_post(tex, glow):  # one block tall, for the edge of a path
+    return entry([box([4, 0, 4], [12, 2, 12], METAL), box([7, 2, 7], [9, 10, 9], tex), box([5, 14.5, 5], [11, 16, 11], METAL),
+                  box([5.5, 10, 5.5], [10.5, 14.5, 10.5], glow)], tex)
+
+
+def strip_light(tex, glow):  # a long tube under the ceiling
+    return entry([box([0, 14.5, 6], [16, 16, 10], tex), box([1, 13, 7], [15, 14.5, 9], glow)], tex)
+
+
 # key -> (builder, tiles); order mirrors `mw_mod_blocks::SHAPED`.
 SHAPED = {
     "table": (table, "table_top"), "dining_table": (table, "table_top"), "feast_table": (table, "curtain_cloth"),
@@ -87,6 +96,7 @@ SHAPED = {
     "catwalk_rail_iron": (rail, "bar_iron"), "catwalk_rail_steel": (rail, "bar_steel"), "catwalk_rail_titanium": (rail, "bar_titanium"),
     "catwalk_stair_iron": (stair, "grate_iron"), "catwalk_stair_steel": (stair, "grate_steel"), "catwalk_stair_titanium": (stair, "grate_titanium"),
     "floodlight": (floodlight, "bar_steel", "lamp_white"), "ceiling_lamp": (ceiling_lamp, "bar_steel", "lamp_glow"),
+    "lamp_post": (lamp_post, "bar_steel", "lamp_glow"), "strip_light": (strip_light, "bar_steel", "lamp_white"),
     "grow_lamp": (ceiling_lamp, "bar_steel", "lamp_grow"), "uv_lamp": (ceiling_lamp, "bar_steel", "lamp_white"),
 }
 

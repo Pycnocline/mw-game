@@ -29,6 +29,7 @@ from pack_font import build as build_font
 from pack_groves import grove_tiles
 from pack_gui import gui_tiles
 from pack_icon_kit import kit_icons
+from pack_item_looks import drop_icon, table_icons
 from pack_fluid_fields import FLUID_COLORS
 from pack_icons_native import conduit_icons, native_icons
 from pack_items import item_icons
@@ -54,6 +55,7 @@ from pack_tech_blocks import tech_tiles
 from pack_wild_plants import wild_tiles
 from pack_world_hd import world_tiles_hd
 from pack_site_hd import site_tiles_hd
+from pack_surfaces import maps, with_emission, write_maps
 from pack_specialty import specialty_tiles
 from pack_frontier_hd import frontier_tiles_hd
 
@@ -67,6 +69,11 @@ def registered_items():
     return items
 
 
+# Items that the content crates register in code or under another kind.
+MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_egg", "wooden_sword", "iron_sword", "hot_iron_ingot",
+              "hot_copper_ingot", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "basalt_dust")
+
+
 def shard_item_keys():
     """Keys of every shard item entry; a data dependency only."""
     keys = []
@@ -75,7 +82,8 @@ def shard_item_keys():
     return keys
 
 
-def generate(out, size=16):
+def generate(out, size=16, repaint=None):
+    """`repaint(name, tile)` may replace every still block tile; icons of blocks then show the new tile."""
     if size % TILE:
         raise ValueError("size must be a multiple of 16")
     out, k = Path(out), size // TILE
@@ -90,17 +98,32 @@ def generate(out, size=16):
         legacy.update(world_tiles_hd(size))
         legacy.update(site_tiles_hd(size))
         legacy.update(frontier_tiles_hd(size))
-    machines = {**machine_tiles(size), **heavy_machine_tiles(size), **plant_part_tiles(size), **plate_tiles(size), **steam_tiles(size), **camera_tiles(size), **tech_tiles(size, blocks()), **expedition_tiles(size), **small_tiles(size), **rack_tiles(size)}
+    machines = {
+        **machine_tiles(size),
+        **heavy_machine_tiles(size),
+        **plant_part_tiles(size),
+        **plate_tiles(size),
+        **steam_tiles(size),
+        **camera_tiles(size),
+        **tech_tiles(size, blocks()),
+        **expedition_tiles(size),
+        **small_tiles(size),
+        **rack_tiles(size),
+    }
+    tubes, foliage = tube_tiles(size), foliage_tiles(size)
+    if repaint:
+        legacy = {n: upscale(i, size // i.width) for n, i in legacy.items()}
+        legacy, machines, tubes, foliage = ({n: repaint(n, i) for n, i in group.items()} for group in (legacy, machines, tubes, foliage))
     for name, img in legacy.items():
         save(upscale(img, size // img.width), out / "textures" / "block" / (name + ".png"))
-    for name, img in {**machines, **tube_tiles(size)}.items():
+    for name, img in {**machines, **tubes}.items():
         save(img, out / "textures" / "block" / (name + ".png"))
-    for name, img in foliage_tiles(size).items():  # two tiles wide, see pack_foliage
+    for name, img in foliage.items():  # two tiles wide, see pack_foliage
         save(img, out / "textures" / "block" / (name + ".png"))
     save(water_frames(size=size), out / "textures" / "block" / "water.png")
     save(lava_frames(size=size), out / "textures" / "block" / "lava.png")
     icon_tiles = {**{n: upscale(i, size // i.width) for n, i in legacy.items()}, **machines,
-                  **tube_tiles(size)}  # isometric icons sample tiles at the target size
+                  **tubes}  # isometric icons sample tiles at the target size
     drawn = {**item_icons(icon_tiles), **vault_icons(icon_tiles, size), **rack_icons(icon_tiles, size)}
     drawn.update({name: icon_tiles[name] for name in FLAT_ICONS})
     native = {**kit_icons(size), **native_icons(size, FLUID_COLORS)}  # drawn at the target size; they replace the 16-native versions
@@ -122,14 +145,24 @@ def generate(out, size=16):
         save(img, out / "textures" / "gui" / (name + ".png"))
     atlas, advance = build_font()
     save(upscale(atlas, k), out / "font" / "default.png")
-    write_manifests(out, advance, size, templates())
+    # Surfaces are judged on the shipped 16 px tiles; larger tiles share those maps.
+    shipped = Path(__file__).resolve().parent.parent / "assets/packs/default/textures/block"
+    surfaces = maps(out / "textures" / "block", blocks(), *(() if size == TILE else (shipped, lambda name: False)))
+    write_maps(out / "textures" / "block", surfaces)
+    write_manifests(out, advance, size, templates(), with_emission(blocks(), surfaces))
     # Block items without a hand-drawn icon, and every prop: an isometric view of the block itself.
-    for name, img in block_icons(out, registered_items(), hand_drawn, size, [*MODEL_ICONS, *chest_blocks()]).items():
+    modeled = block_icons(out, registered_items(), hand_drawn, size, [*MODEL_ICONS, *chest_blocks()])
+    for name, img in modeled.items():
         save(upscale(img, size // img.width), out / "textures" / "item" / (name + ".png"))
     for name, source in ICON_SOURCES.items():
         (out / "textures" / "item" / (name + ".png")).write_bytes(
             (out / "textures" / (source + ".png")).read_bytes())
-    write_icons(out, size)
+    # Every other item takes a shape and a material from the table.
+    done = {*drawn, *native, *modeled, *ICON_SOURCES}
+    table = table_icons([k for k in dict.fromkeys([*shard_item_keys(), *MORE_ITEMS]) if k not in done], size)
+    for name, img in table.items():
+        save(img, out / "textures" / "item" / (name + ".png"))
+    write_icons(out, size, {name: drop_icon(name) for name in table if name != "parcel"})
 
 
 if __name__ == "__main__":

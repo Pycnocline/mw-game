@@ -48,10 +48,15 @@ ALLOWED = {
     "pack_shell_blocks": {"pack_plant_parts", "pack_plant_plate", "pack_door_blocks", "pack_furniture_blocks", "pack_puzzle_blocks", "pack_utility_blocks", "pack_camera_blocks", "pack_expedition_blocks", "pack_rack"}, "pack_rack": {"pack_palette", "pack_canvas", "pack_iso"}, "pack_expedition_blocks": {"pack_palette", "pack_canvas"}, "pack_door_blocks": set(), "pack_furniture_blocks": set(), "pack_puzzle_blocks": set(), "pack_utility_blocks": set(), "pack_camera_blocks": {"pack_palette", "pack_canvas"},
     "pack_manifest": {"pack_tech_blocks", "pack_wild_plants", "pack_fixture_blocks", "pack_building_blocks", "pack_groves", "pack_chests", "pack_props", "pack_foliage", "pack_steam", "pack_steam_parts", "pack_palette", "pack_shell_blocks", "pack_gui", "pack_templates", "pack_tubes", "pack_parts", "pack_tags",
                       "pack_vault", "pack_vault_ae", "pack_decor_blocks", "pack_fluid_fields", "pack_world", "pack_biomes", "pack_ruins", "pack_frontier", "pack_fluids", "pack_small_models"},
-    "gen_default_pack": {"pack_rack", "pack_expedition_blocks", "pack_foliage", "pack_biomes", "pack_camera_blocks", "pack_icons_index", "pack_palette", "pack_compose", "pack_extra", "pack_font", "pack_gui", "pack_items",
+    "gen_default_pack": {"pack_surfaces", "pack_item_looks", "pack_rack", "pack_expedition_blocks", "pack_foliage", "pack_biomes", "pack_camera_blocks", "pack_icons_index", "pack_palette", "pack_compose", "pack_extra", "pack_font", "pack_gui", "pack_items",
                          "pack_tech_blocks", "pack_wild_plants", "pack_fittings", "pack_icon_kit", "pack_vault_native", "pack_icons_native", "pack_fluid_fields", "pack_plants", "pack_terrain_hd", "pack_world_hd", "pack_site_hd", "pack_specialty", "pack_frontier_hd", "pack_machines", "pack_machines_heavy", "pack_manifest", "pack_plant_parts", "pack_plant_plate", "pack_fluids", "pack_building_blocks", "pack_groves", "pack_chests", "pack_props", "pack_fallback", "pack_block_icons", "pack_templates", "pack_terrain",
                          "pack_vault", "pack_vault_icons", "pack_food", "pack_mobs", "pack_steam", "pack_small_models"},
     "check_pack": set(),
+    "pack_surface_kinds": {"pack_palette"}, "pack_tech_surfaces": {"pack_glyphs", "pack_palette"},
+    "pack_surface_rules": {"pack_surface_kinds", "pack_tech_surfaces"}, "pack_surfaces": {"pack_palette", "pack_surface_rules", "pack_tech_blocks"},
+    "pack_item_rules": set(), "pack_item_forms": {"pack_palette"}, "pack_item_forms_soft": {"pack_item_forms", "pack_palette"},
+    "pack_item_looks": {"pack_canvas", "pack_compose", "pack_food", "pack_glyphs", "pack_icon_kit", "pack_item_forms", "pack_item_forms_soft", "pack_item_rules", "pack_palette"},
+    "pack_modern": {"pack_palette"}, "gen_modern_pack": {"pack_surfaces", "pack_modern", "pack_foliage", "pack_palette"},
 }
 
 
@@ -59,7 +64,7 @@ class BoundaryTests(unittest.TestCase):
     def test_modules_only_import_what_the_layer_table_allows(self):
         import re
         tools = ROOT / "tools"
-        names = {p.stem for p in tools.glob("pack_*.py")} | {"gen_default_pack", "check_pack"}
+        names = {p.stem for p in tools.glob("pack_*.py")} | {"gen_default_pack", "gen_modern_pack", "check_pack"}
         self.assertEqual(names, set(ALLOWED))
         for name in names:
             text = (tools / (name + ".py")).read_text(encoding="utf-8")

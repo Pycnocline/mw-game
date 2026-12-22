@@ -1,0 +1,27 @@
+"""Checks of surface maps (`textures/block/<tile>_m.png`) and of the block fields that go with them."""
+from PIL import Image
+
+
+def check_surfaces(pack, errors):
+    folder = pack / "textures" / "block"
+    for path in sorted(folder.glob("*_m.png")):
+        tile = folder / (path.stem[:-2] + ".png")
+        if not tile.is_file():
+            errors.append(f"{path.name}: no color texture {tile.name} in the same pack")
+            continue
+        with Image.open(path) as img, Image.open(tile) as color:
+            if img.mode != "RGBA" or img.size != color.size:
+                errors.append(f"{path.name}: must be RGBA and {color.size} like its color texture")
+                continue
+            metal, height = img.getchannel("G"), img.getchannel("A")
+        if any(metal.histogram()[1:255]):
+            errors.append(f"{path.name}: metal (green) must be 0 or 255")
+        if height.getextrema()[0] < 1:
+            errors.append(f"{path.name}: height (alpha) must be 1 to 255")
+
+
+def check_surface_fields(key, spec, errors):
+    for field, top in (("translucency", 1), ("emission", 64)):
+        value = spec.get(field, 0)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= top:
+            errors.append(f"{key}: {field} must be a number from 0 to {top}")
