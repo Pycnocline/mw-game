@@ -5,7 +5,7 @@ use crate::collide::{liquid_at, supported, sweep, Aabb};
 use crate::config::PlayerConfig;
 use crate::cruise::Drive;
 use crate::input::MoveInput;
-use crate::movement::move_horizontal;
+use crate::movement::{move_horizontal, stride};
 use crate::voxel::VoxelView;
 use glam::{Vec2, Vec3};
 
@@ -63,7 +63,7 @@ impl Body {
         if (ay - dy).abs() > 1e-6 {
             self.vel.y = 0.0;
         }
-        let d = Vec2::new(self.vel.x, self.vel.z) * dt;
+        let d = stride(v, self.pos, self.vel, dt);
         let (res, _) = move_horizontal(v, c, self.pos, c.height, d, false, false);
         self.pos = res.pos;
         if res.blocked[0] {

@@ -38,5 +38,5 @@ pub use player::{Camera, FrameOutput, Player};
 pub use ray::{raycast, Hit};
 pub use taps::{DoubleTap, Sprint};
 pub use view::{render_view, ViewMode, THIRD_PERSON_DISTANCE};
-pub use voxel::{Medium, VoxelView};
+pub use voxel::{Bend, Medium, VoxelView};
 pub use world_view::WorldView;

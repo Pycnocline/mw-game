@@ -1507,6 +1507,8 @@ name = "mw-player"
 version = "0.2.0"
 dependencies = [
  "glam",
+ "mw-ring",
+ "mw-space",
  "mw-world",
 ]
 

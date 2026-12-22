@@ -1,5 +1,5 @@
 use crate::collide::Aabb;
-use crate::voxel::{Medium, VoxelView};
+use crate::voxel::{Bend, Medium, VoxelView};
 use glam::{IVec3, Vec3};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -17,9 +17,54 @@ impl Hit {
     }
 }
 
+/// 弯格子里每段视线的长度，格。段内当作直线，圆角半径 6 格时偏差约千分之一格。
+const PIECE: f32 = 0.25;
+
+/// 准星射线。弯的格子里视线在真实空间仍是直的，在格子里是一条弧，分成小段逐段找。
+/// 命中距离是真实距离。直格子等同 [`raycast_straight`]。
+pub fn raycast<V: VoxelView + ?Sized>(v: &V, origin: Vec3, dir: Vec3, reach: f32) -> Option<Hit> {
+    match v.bend() {
+        None => raycast_straight(v, origin, dir, reach),
+        Some(bend) => raycast_bent(v, bend, origin, dir.try_normalize()?, reach),
+    }
+}
+
+fn raycast_bent<V: VoxelView + ?Sized>(
+    v: &V,
+    bend: &dyn Bend,
+    origin: Vec3,
+    dir: Vec3,
+    reach: f32,
+) -> Option<Hit> {
+    let (mut from, mut done) = (origin, 0.0);
+    while done < reach {
+        let piece = PIECE.min(reach - done);
+        let to = bend.sight(origin, dir, done + piece);
+        let (step, len) = (to - from, from.distance(to));
+        if let Some(mut hit) = raycast_straight(v, from, step, len) {
+            // 分段点恰好压在方块面上时会算成“起点在方块里”，退回一点再找，取得朝外的面。
+            if hit.normal == IVec3::ZERO && done > 0.0 {
+                let back = from - step * 0.01;
+                let again = raycast_straight(v, back, step, len);
+                hit.normal = again.map_or(IVec3::ZERO, |h| h.normal);
+            }
+            hit.distance = done + piece * (hit.distance / len).min(1.0);
+            return Some(hit);
+        }
+        from = to;
+        done += piece;
+    }
+    None
+}
+
 /// 逐格推进的体素射线。液体不可选中，起点所在的实心格算作命中；植物这类不实心但可选的格子也会被命中。
 /// 非整格方块按 [`VoxelView::selection_boxes`] 判定，射线从空隙穿过时继续向后找。
-pub fn raycast<V: VoxelView + ?Sized>(v: &V, origin: Vec3, dir: Vec3, reach: f32) -> Option<Hit> {
+pub fn raycast_straight<V: VoxelView + ?Sized>(
+    v: &V,
+    origin: Vec3,
+    dir: Vec3,
+    reach: f32,
+) -> Option<Hit> {
     let dir = dir.try_normalize()?;
     let mut cell = origin.floor().as_ivec3();
     if v.medium(cell) == Medium::Solid {
