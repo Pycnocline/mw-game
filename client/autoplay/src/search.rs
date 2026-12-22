@@ -5,6 +5,9 @@ use crate::path::mid;
 use glam::Vec3;
 use mw_world::{BlockId, BlockPos, BlockRegistry, ToolKind};
 
+/// 找黏土时在水面附近游，这是水面那一格的高度。
+const SHOAL: f32 = 62.5;
+
 impl Bot {
     /// 没见过这种方块：地表的去远处转，矿就下去打巷道。每次只找一小段，看见了就停。
     pub(crate) fn search(&mut self, block: BlockId) -> Result<(), Stuck> {
@@ -35,16 +38,27 @@ impl Bot {
         };
         let mut goal = self.unseen(from.with_y(y));
         // 水面底下看不见露头，湖和海不去。
+        // 黏土正相反，只在浅水底下；还没载入的地方说不准，也去看看。
+        let shoal = name.ends_with(":clay");
+        let been = self.sense.been.clone();
         for _ in 0..600 {
-            if y < 60.0 || !self.is_wet(goal) {
+            if y < 60.0 || self.is_wet(goal).is_none_or(|wet| wet == shoal) {
                 break;
             }
             self.sense.been.insert(crate::sense::patch(goal));
             goal = self.unseen(from.with_y(y));
         }
+        if shoal {
+            // 旱地只是不长黏土，找别的东西时还要去。
+            self.sense.been = been;
+        }
         let place = crate::sense::patch(goal);
         if y > 60.0 {
-            goal.y = self.ground(goal).unwrap_or(from.y);
+            goal.y = if shoal {
+                SHOAL
+            } else {
+                self.ground(goal).unwrap_or(from.y)
+            };
         }
         // 露头底下就是矿床：在挖到过这种矿的地方往下打。
         let clue = self.sense.clues.get_mut(&block).and_then(Vec::pop);
@@ -62,8 +76,8 @@ impl Bot {
         out
     }
 
-    /// 这个水平位置的地表是水。
-    fn is_wet(&self, at: Vec3) -> bool {
+    /// 这个水平位置的地表是不是水；还没载入时为 `None`。
+    fn is_wet(&self, at: Vec3) -> Option<bool> {
         let (x, z) = (at.x.floor() as i32, at.z.floor() as i32);
         let top = self.cell().y + 40;
         (0..90)
@@ -71,7 +85,7 @@ impl Bot {
             .filter_map(|p| self.game.block(p))
             .filter_map(|b| self.game.registry().def(b))
             .find(|d| d.solid || d.liquid)
-            .is_some_and(|d| d.liquid)
+            .map(|d| d.liquid)
     }
 
     /// 离 `at` 最近的一块没到过的地方的中心，高度照旧。

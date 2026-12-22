@@ -39,6 +39,8 @@ pub enum Diagnosis {
     Missing(Vec<Shortfall>),
     /// 输出槽放不下这种产物：没人取走，或下游堵住了。
     OutputBlocked(ItemId),
+    /// 要进流体的罐里装着别的流体，这条配方要的进不来。
+    TankOccupied(FluidId),
     /// 输出罐放不下这种流体。
     FluidBlocked(FluidId),
     /// 机器等级做不了这条配方。
@@ -113,6 +115,20 @@ impl Machine {
             .map_or(0, |(_, ml)| ml)
     }
 
+    /// 配方要的流体该进的罐里，现在装着的别的流体。
+    fn occupied(&self, r: &Recipe) -> Option<FluidId> {
+        r.fluids
+            .inputs
+            .iter()
+            .enumerate()
+            .find_map(|(at, &(want, _))| {
+                let tank = self.tanks_in.get(at)?;
+                let held = tank.read().unwrap_or_else(|e| e.into_inner()).contents();
+                held.filter(|&(id, ml)| id != want && ml > 0)
+                    .map(|(id, _)| id)
+            })
+    }
+
     fn shortfalls(&self, r: &Recipe) -> Vec<Shortfall> {
         let items = r.inputs.iter().map(|&(i, need)| Shortfall {
             what: Resource::Item(i),
@@ -136,6 +152,9 @@ impl Machine {
     fn blocked_on(&self, r: &Recipe) -> Diagnosis {
         if r.min_tier > self.tier {
             return Diagnosis::TierTooLow;
+        }
+        if let Some(other) = self.occupied(r) {
+            return Diagnosis::TankOccupied(other);
         }
         let missing = self.shortfalls(r);
         if !missing.is_empty() {

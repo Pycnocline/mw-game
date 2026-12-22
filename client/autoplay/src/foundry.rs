@@ -69,7 +69,7 @@ pub(crate) fn ways(ways: &mut BTreeMap<String, Vec<Way>>) {
             let mut inputs = vec![(ore.clone(), per * times)];
             inputs.extend(c.items_in.iter().cloned());
             ways.entry(item.clone()).or_default().push(Way {
-                how: How::Melt(m.station.clone(), CASTER.to_owned(), ore.clone()),
+                how: How::Melt(m.station.clone(), CASTER.to_owned(), item.clone()),
                 inputs,
                 out: *out,
                 secs: f64::from(m.time_ms * times + c.time_ms) / 1000.0,
@@ -94,6 +94,12 @@ impl Bot {
         self.unload(caster)?;
         self.unload(at)?;
         let (charge, base) = w.inputs.split_first().ok_or("熔铸要有料")?;
+        // 少放一件，化出来的零头就留在铸造机罐里，别的料再也进不去。
+        for (k, c) in &w.inputs {
+            if self.have(k) < c * lots {
+                return Err(format!("熔铸时少了 {k}"));
+            }
+        }
         self.choose(caster, w, base)?;
         for (k, c) in base {
             self.feed(caster, k, c * lots)?;
@@ -106,6 +112,10 @@ impl Bot {
         self.collect(caster)?;
         self.unload(caster)?;
         self.unload(at)?;
+        if made.is_err() {
+            // 罐里剩着别的料会一直堵着，拆下来，下次重摆。
+            self.uproot(caster, to)?;
+        }
         let left = self.game.industry().and_then(|i| {
             i.read_machine(at, |unit| {
                 let tank = unit.tanks_out.first()?.read().ok()?.contents();

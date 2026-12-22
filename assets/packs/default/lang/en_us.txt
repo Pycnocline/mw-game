@@ -1329,6 +1329,7 @@ play.factory.block.tier_low = Machine tier too low
 play.factory.block.missing_input = Missing: {list}
 play.factory.block.output_full = No room for {name}: empty the output or check the pipes
 play.factory.block.fluid_full = {name} tank full: check the pipes
+play.factory.block.tank_occupied = The tank still holds {name}, so the needed fluid cannot enter; use it up, or break and replace the machine
 play.factory.missing.item = {name} ({have}/{need})
 play.factory.missing.fluid = {name} ({have}/{need} mL)
 play.factory.missing.separator = , 

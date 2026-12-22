@@ -1329,6 +1329,7 @@ play.factory.block.tier_low = 机器等级太低
 play.factory.block.missing_input = 缺料：{list}
 play.factory.block.output_full = {name} 放不下：取走产物，或检查下游管线
 play.factory.block.fluid_full = {name} 储罐满了：检查下游管线
+play.factory.block.tank_occupied = 罐里还剩{name}，要的流体进不来；先用掉它，或拆下机器重放
 play.factory.missing.item = {name}（{have}/{need}）
 play.factory.missing.fluid = {name}（{have}/{need} 毫升）
 play.factory.missing.separator = 、

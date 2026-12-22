@@ -68,7 +68,9 @@ impl VoxelGame {
                     Diagnosis::Running => return None,
                     Diagnosis::NoPower(_) => StallKind::NoPower,
                     Diagnosis::Missing(_) => StallKind::Missing,
-                    Diagnosis::OutputBlocked(_) | Diagnosis::FluidBlocked(_) => StallKind::Blocked,
+                    Diagnosis::OutputBlocked(_)
+                    | Diagnosis::FluidBlocked(_)
+                    | Diagnosis::TankOccupied(_) => StallKind::Blocked,
                     Diagnosis::TierTooLow => StallKind::TierTooLow,
                     Diagnosis::NoRecipe => StallKind::Idle,
                     Diagnosis::Switched => StallKind::Switched,

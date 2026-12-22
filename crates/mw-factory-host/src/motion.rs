@@ -36,7 +36,9 @@ impl FactoryState {
         }
         match self.industry.shop.diagnose(pos) {
             Some(D::Running) => Motion::Run,
-            Some(D::OutputBlocked(_) | D::FluidBlocked(_) | D::TierTooLow) => Motion::Fault,
+            Some(D::OutputBlocked(_) | D::FluidBlocked(_) | D::TankOccupied(_) | D::TierTooLow) => {
+                Motion::Fault
+            }
             Some(D::NoPower(Wait::Status(T::Overvoltage | T::TierTooLow | T::TierConflict))) => {
                 Motion::Fault
             }

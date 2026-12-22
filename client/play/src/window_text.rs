@@ -33,6 +33,10 @@ fn idle_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         10 => crate::i18n::tr("play.factory.source.no_flow"),
         11 => crate::i18n::tr("play.factory.source.no_fuel"),
         12 => crate::i18n::tr("play.factory.source.unused"),
+        13 => output(
+            "play.factory.block.tank_occupied",
+            fluid_text(&w.reason_item),
+        ),
         _ => crate::i18n::tr("play.factory.block.no_recipe"),
     }
 }

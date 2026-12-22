@@ -65,6 +65,8 @@ fn another_fluid_in_the_tank_blocks_the_recipe() {
     m.tanks_in[0].write().unwrap().fill(OXYGEN, 4_000).unwrap();
     m.set_order(split(), 1, 0).unwrap();
     assert_eq!(m.startable(), Err(Block::MissingFluid(WATER)));
+    // 说清罐里被什么占着，而不是只说缺水。
+    assert_eq!(m.diagnose(&[]), mw_machine::Diagnosis::TankOccupied(OXYGEN));
 }
 
 #[test]
