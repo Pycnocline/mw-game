@@ -24,7 +24,7 @@
 
 - **规则库**（现有的纯无图形规则包，如 `mw-power`、`mw-crops`）：纯 Rust、无 I/O、无线程、不依赖底座或接线模块，只暴露类型、函数与 trait。
 - **接线模块**（`mw-mod-<线>`）：依赖底座 `mw-runtime` 与所需规则库，把规则库登记为底座中的系统、标识、事件、命令、存档域与只读快照；接线模块之间禁止互引，只经事件、命令与公开查询协作。
-- **编排层**（`mw-actions`）：位于接线模块之上，按操作表把一次玩家操作拆给多个域，合并核对守恒、读写集与修订后再应用；可依赖接线模块，反向不可，接线模块之间仍只经事件、命令与公开查询协作。
+- **编排层**（玩家操作编排为 `mw-actions`；装配与宿主编排另有 `mw-packs`、`mw-factory-host`、`mw-vault-host`、`mw-rehearsal`，见 `tools/foundation_rules.py` 的 `ORCHESTRATION`）：位于接线模块之上，按操作表把一次玩家操作拆给多个域，合并核对守恒、读写集与修订后再应用；只做聚合编排、不含玩法规则，允许依赖接线模块（域包）与底座，接线模块与规则库不得直接或间接反向依赖它，接线模块之间仍只经事件、命令与公开查询协作。
 - **底座**（`mw-runtime`）：提供确定性并行调度、分类注册表、双缓冲事件、幂等命令、存档与版本迁移、快照与共享线程池预算；不认识任何具体玩法，不依赖图形、窗口或异步运行时。
 
 ### 现有模块清单
@@ -126,7 +126,7 @@
   工厂控制器（`controllers/`）也接在本层：认控制器与控制线缆、沿线缆找容器、按工厂时钟驱动 `mw-controller`；箱子内容中途刷新的宿主（服务端）用 `defer_controllers` / `tick_controllers` 挑执行时机。
 - `mw-vault-host` 是库网的宿主胶水：`VaultNet`（拓扑、盘架与盘、工艺卡、订单）及其存档域，单机与服务端共用；送料收料经 `mw-factory-host` 的机器状态。界面名称由宿主传入；玩家背包、右键交互与库网工具仍在 `mw-play`。服务端已装配并存档、推进订单（`network/src/authority/factory/vault.rs`），终端内容可经 `MWN1` 查询读取（`mw_vault_host::TerminalView`），下单撤单、背包存取、插盘取盘与写卡放卡命令已接入（`VaultOp`，经交接日志记录与重放）。
 - `mw-mod-factory` 是工厂域的领域包：窗口里“放入机器、加燃料、取走成品”的意图、按空位截断的核对、守恒账（`Place::Machine`）与可编码的暂存差量，实现 `mw_runtime::action::Domain`。只依赖 `mw-runtime`；机器空位与库存由宿主经 `FactoryRead` 回答，改工厂状态在 `mw-factory-host`；宿主的视图借着工厂状态，用 `check_in` / `apply_in` 核对。设计见[工厂域](docs/design/foundation/factory-domain.md)。
-- `mw-actions` 是玩家操作编排骨架：操作表（检查与应用顺序、守恒白名单）、多域结果合并核对（守恒、读写集冲突、修订过期）、触达与视线（复用 `mw-player` 射线）。本阶段不依赖域包，见[领域契约](docs/design/foundation/actions-contract.md)。工厂窗口操作（放入机器、加燃料、取走成品）在 `factory` 模块，与 `life` 同一做法：组合基础视图，加工厂域，检查与应用顺序为工厂、玩家，账为纯搬运。
+- `mw-actions` 是玩家操作编排层：操作表（检查与应用顺序、守恒白名单）、多域结果合并核对（守恒、读写集冲突、修订过期）、触达与视线（复用 `mw-player` 射线）。它是玩家操作侧唯一允许聚合多个域包的编排层（位于接线模块之上，不含玩法规则，只聚合协调各域的 `check`/`apply` 与守恒/修订核对；域包与规则库不得直接或间接反向依赖它，由 `tools/foundation_rules.py` 与 `tools/check_structure.py` 强制校验）。按 `crates/mw-actions/Cargo.toml`，当前直接依赖 `glam`、`mw-items`、`mw-player`、`mw-runtime`、`mw-sandbox`、`mw-world` 以及 8 个域包：`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-environment`、`mw-mod-factory`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`，见[领域契约](docs/design/foundation/actions-contract.md)。工厂窗口操作（放入机器、加燃料、取走成品）在 `factory` 模块，与 `life` 同一做法：组合基础视图，加工厂域，检查与应用顺序为工厂、玩家，账为纯搬运。
 - `mw-mod-power` 同时提供固定负载试点和方块电网接线，把 `mw-power` 与可替换的 `mw-power-opt` 分配器登记进 `mw-runtime`。
 - `mw-mod-structure` 是多方块结构与内容分片认领接线模块，把 `mw-content::shard` 冻结登记入 `mw-runtime`，并用 `mw-structure` 增量复检多方块结构成形状态与发布阶段事件。
 - `mw-mod-machine` 是加工机器、熔炉与冷却架接线模块，按装配方式使用方块电网或固定电网，订阅结构成形事件，在 `mw-runtime` 中提供下单、诊断与方块位置持久化能力。

@@ -1,6 +1,8 @@
 """底座依赖检查的锁文件回归样例。"""
 
+from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 import check_structure as checks
 
@@ -55,6 +57,23 @@ class FoundationGraphTests(unittest.TestCase):
                 self.assertTrue(self.errors(package("mw-actions", "helper"), package("helper", target)))
         self.assertTrue(self.errors(package("mw-mod-power", "mw-actions"), package("mw-actions")))
         self.assertTrue(self.errors(package("mw-power", "mw-actions"), package("mw-actions")))
+        self.assertTrue(self.errors(package("mw-runtime", "mw-actions"), package("mw-actions")))
+        for owner in ("mw-mod-power", "mw-power", "mw-runtime"):
+            with self.subTest(owner=owner):
+                self.assertTrue(self.errors(package(owner, "helper"), package("helper", "mw-actions"),
+                                            package("mw-actions")))
+        self.assertTrue(self.errors(package("mw-mod-power", "mw-machine"),
+                                    package("mw-machine", "mw-actions"), package("mw-actions")))
+
+    def test_allowlist_cannot_let_adapter_depend_on_mw_actions(self):
+        root = Path.cwd().resolve()
+        packages = {"mw-mod-a": ("crates/mw-mod-a", {"mw-actions"}),
+                    "mw-actions": ("crates/mw-actions", set())}
+        with patch.dict(checks.PACKAGES, packages):
+            for kind in (None, "dev", "build"):
+                dep = {"name": "mw-actions", "rename": "actions", "optional": True,
+                       "kind": kind, "path": root / "crates/mw-actions"}
+                self.assertTrue(checks.dependency_error("mw-mod-a", dep, root), kind)
 
     def test_graphics_roots_and_family_boundaries(self):
         root = package("mw-runtime", "helper")
