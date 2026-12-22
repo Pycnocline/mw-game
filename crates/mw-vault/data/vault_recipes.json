@@ -2210,7 +2210,7 @@
    "station": "workbench",
    "shapeless": [
     "press",
-    "vault_proc_path",
+    "circuit",
     "vault_resonite",
     "iron_ingot"
    ],

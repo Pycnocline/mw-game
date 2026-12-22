@@ -28,7 +28,7 @@ def devices():
         "tunnel_fluid": ["@twin_core", "pipe", "glass", "@line_trunk"], "tunnel_power": ["@twin_core", "cable", "@line_trunk"],
         "tunnel_signal": ["@twin_core", "wire", "@line_trunk"], "tunnel_light": ["@twin_core", "glass", "@line_trunk"],
         "spatial_io": ["@core_form", "@core_break", "@part_region_1", "@proc_orch"],
-        "stamper": ["press", "@proc_path", "@resonite", "iron_ingot"], "grinder": ["gear", "gear", "iron_ingot", "@resonite"],
+        "stamper": ["press", "circuit", "@resonite", "iron_ingot"], "grinder": ["gear", "gear", "iron_ingot", "@resonite"],
         "charger": ["generator", "@resonite_charged", "@line_light"], "growth_booster": ["glass", "@resonite_charged", "@proc_path", "iron_ingot"],
         "condenser": ["@cell_screen", "pipe", "@proc_count", "iron_ingot"], "cell_bench": ["workbench", "@proc_path", "@cell_shell"],
     }

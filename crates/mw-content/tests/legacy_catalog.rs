@@ -19,7 +19,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     let old_recipes =
         RecipeRegistry::from_json(&original, include_str!("fixtures/legacy-recipes.json")).unwrap();
     let (items, recipes) = default_items().unwrap();
-    assert_eq!((original.len(), old_recipes.all().len()), (355, 258));
+    assert_eq!((original.len(), old_recipes.all().len()), (355, 257));
     let new_items = new_base_items(&original);
     let mut new_recipes = base_recipes();
     new_recipes.retain(|id| old_recipes.get(id).is_none());
@@ -152,8 +152,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     );
     assert_eq!(
         recipes.all().len(),
-        // 后加的底座配方从主题文件里数。最前面是光伏切片与面板 2 条、电池 2 条（夹具里都去掉了旧的两条）。
-        2 + 2 + old_recipes.all().len() + new_recipes.len() + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5 + 63 + 6 + 5 - 4
+        // 后加的底座配方从主题文件里数。最前面是光伏切片与面板 2 条、电池 2 条、库网硅片 1 条（夹具里都去掉了旧的）。
+        2 + 2 + 1 + old_recipes.all().len() + new_recipes.len() + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5 + 63 + 6 + 5 - 4
             // 四种组件七档各一条装配机、一条组件线配方，再加首件菌种样本 1 条
             + 4 * 7 * 2 - 4 * 2 + 1 // 二至五档机壳改走流体配方
             + 1 // 换算抽屉的暂定合成配方

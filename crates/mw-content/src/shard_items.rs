@@ -35,6 +35,7 @@ mod shell_recipes;
 mod solar_recipes;
 mod source_recipes;
 mod tool_recipes;
+mod vault_silicon;
 pub use alloy_recipes::{alloy_recipes, ALLOYER_STATION};
 pub use balance::{
     assembled_cost, cooler as cooler_balance, energy_for, smelter as smelter_balance,
@@ -257,8 +258,7 @@ pub fn append_shard_items(
     report.ore_recipes = ore.len();
     recipes.extend(ore);
     recipes.extend(source_recipes(&all_known));
-    recipes.extend(solar_recipes(&all_known));
-    recipes.extend(battery_recipes(&all_known));
+    recipes.extend([solar_recipes(&all_known), battery_recipes(&all_known)].concat());
     let alloys = alloy_recipes(&all_known);
     report.alloy_recipes = alloys.len();
     recipes.extend(alloys);
@@ -294,5 +294,5 @@ pub fn append_shard_items(
         &json!({ "items": items }).to_string(),
         &json!({ "recipes": recipes }).to_string(),
     )?;
-    Ok(report)
+    vault_silicon::press_from_boules(catalog, &all_known).map(|()| report)
 }

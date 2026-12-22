@@ -46,6 +46,13 @@ impl Catalog {
         Ok(())
     }
 
+    /// 去掉一条已追加的配方，返回它是否存在。后装的内容要改掉前面一条来源时用。
+    pub fn drop_recipe(&mut self, id: &str) -> bool {
+        let before = self.recipes.len();
+        self.recipes.retain(|r| r.id != id);
+        self.recipes.len() != before
+    }
+
     /// 登记别名：`alias` 之后在注册表里解析为 `target` 的编号，不占新编号。
     ///
     /// 用于合并两套命名的同一物品；旧存档和配方里的别名键因此继续有效。
