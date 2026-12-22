@@ -1,4 +1,4 @@
-//! 连接游戏进程的探针。
+//! 从别的进程连接游戏的探针，供 `mw-mcp` 和调试器窗口使用。
 
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Write};
@@ -19,7 +19,7 @@ pub fn discover() -> Result<Endpoint, String> {
     ) {
         return Ok(Endpoint { addr, token });
     }
-    let dir: PathBuf = mw_telemetry::probe::default_dir();
+    let dir: PathBuf = crate::probe::default_dir();
     let file = dir.join("endpoint.json");
     let text = std::fs::read_to_string(&file).map_err(|_| {
         format!(

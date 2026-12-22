@@ -42,7 +42,7 @@ jobs:
         run: |
           export MW_BUILD="lab-$(date -u +%Y%m%d)-${GITHUB_SHA::8}"
           echo "MW_BUILD=$MW_BUILD" >> "$GITHUB_ENV"
-          (cd client && cargo build --release --locked -p mw-desktop --features lab)
+          (cd client && cargo build --release --locked -p mw-desktop --features lab,trace)
           MW_SAVE_DIR="$(mktemp -d)" client/target/release/mw-game.exe --smoke
       - name: 打包
         run: |

@@ -1,0 +1,9 @@
+[package]
+name = "mw-trace-model"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+mw-trace = { path = "../mw-trace" }

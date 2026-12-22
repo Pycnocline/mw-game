@@ -14,6 +14,7 @@ if [[ "$RUNNER_OS" == Windows ]]; then
     cp "$MCP" "$d/mw-mcp.exe"
     cp "$EXE" "$d/mw-game.exe"
     cp "$SRV" "$d/mw-network.exe"
+    if [[ -n "${INSPECTOR:-}" ]]; then cp "$INSPECTOR" "$d/mw-inspector.exe"; fi
     7z a -tzip "$d.zip" "./$d" > /dev/null
     echo "asset=$d.zip" >> "$MW_OUTPUT"
 else
@@ -21,6 +22,10 @@ else
     cp "$EXE" "$d/mw-game"
     cp "$SRV" "$d/mw-network"
     chmod +x "$d/mw-game" "$d/mw-network" "$d/mw-mcp"
+    if [[ -n "${INSPECTOR:-}" ]]; then
+        cp "$INSPECTOR" "$d/mw-inspector"
+        chmod +x "$d/mw-inspector"
+    fi
     if [[ "$RUNNER_OS" == macOS ]]; then
         ditto -c -k --keepParent "$d" "$d.zip"
         echo "asset=$d.zip" >> "$MW_OUTPUT"

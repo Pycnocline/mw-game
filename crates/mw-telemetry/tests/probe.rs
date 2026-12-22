@@ -63,6 +63,13 @@ fn logs_filter_and_system() {
 }
 
 #[test]
+fn asking_for_a_trace_without_recording_says_why() {
+    let r = probe::handle(&fed(), &json!({"cmd": "trace"}));
+    assert_eq!(r["ok"], false);
+    assert!(r["error"].as_str().is_some_and(|e| !e.is_empty()));
+}
+
+#[test]
 fn tcp_requires_token() {
     let t = fed();
     let dir = std::env::temp_dir().join(format!("mw-probe-test-{}", std::process::id()));

@@ -1730,6 +1730,13 @@ name = "mw-trace"
 version = "0.2.0"
 
 [[package]]
+name = "mw-trace-model"
+version = "0.2.0"
+dependencies = [
+ "mw-trace",
+]
+
+[[package]]
 name = "mw-transport"
 version = "0.2.0"
 dependencies = [

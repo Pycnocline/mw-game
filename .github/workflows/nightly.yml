@@ -166,9 +166,11 @@ jobs:
         run: |
           export MW_BUILD="$(date -u +%Y%m%d)-${GITHUB_SHA::8}"
           echo "MW_BUILD=$MW_BUILD" >> "$GITHUB_ENV"
-          MW_OUTPUT="$GITHUB_ENV" bash tools/release/native.sh client
+          MW_TRACE=1 MW_OUTPUT="$GITHUB_ENV" bash tools/release/native.sh client
       - name: 编译并验证服务端
         run: MW_OUTPUT="$GITHUB_ENV" bash tools/release/native.sh server
+      - name: 编译引擎调试器
+        run: MW_OUTPUT="$GITHUB_ENV" bash tools/release/native.sh inspector
       - name: 编译 MCP 服务
         run: MW_OUTPUT="$GITHUB_ENV" bash tools/release/native.sh mcp
       - name: 打包

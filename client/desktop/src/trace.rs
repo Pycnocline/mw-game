@@ -18,7 +18,7 @@ pub fn start() {
         return;
     }
     trace::set_recording(true);
-    let dir = mw_telemetry::probe::default_dir().join("trace");
+    let dir = mw_telemetry::probe::trace_dir();
     let meta = vec![("版本".to_owned(), crate::build_tag())];
     let _ = FLIGHT.set(Mutex::new(Flight::new(dir, HITCH_MS, KEEP, meta)));
 }

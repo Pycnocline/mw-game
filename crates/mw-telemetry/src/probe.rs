@@ -96,8 +96,9 @@ pub fn handle(hub: &Telemetry, req: &Value) -> Value {
         "diagnose" => json!({"ok": true, "findings": analyze::diagnose(hub, last)}),
         "hotspots" => hotspots(hub, req),
         "report" => report(hub),
+        "trace" => save_trace(&trace_dir(), &hub.system().extra),
         _ => json!({"ok": false, "error": format!("未知命令 {cmd:?}"),
-            "commands": ["ping","info","stats","frames","spans","counters","logs","hitches","threads","diagnose","hotspots","report"]}),
+            "commands": ["ping","info","stats","frames","spans","counters","logs","hitches","threads","diagnose","hotspots","report","trace"]}),
     }
 }
 
@@ -115,6 +116,21 @@ fn hotspots(hub: &Telemetry, req: &Value) -> Value {
         h.reset();
     }
     h.report(num(req, "top", 10).min(200) as usize)
+}
+
+/// 把内存里最近几秒的时间线存成文件，回文件路径。文件内容太大，不走按行协议。
+fn save_trace(dir: &Path, meta: &[(String, String)]) -> Value {
+    if !crate::trace::recording() {
+        return json!({"ok": false, "error": "这一版没有带时间线录制"});
+    }
+    let mut capture = crate::trace::capture();
+    capture.meta = meta.to_vec();
+    let path = dir.join("live.mwtrace");
+    let saved = std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&path, capture.encode()));
+    match saved {
+        Ok(()) => json!({"ok": true, "path": path}),
+        Err(e) => json!({"ok": false, "error": format!("录制没有存下来：{e}")}),
+    }
 }
 
 /// 完整报告：系统参数、统计、分段、计数器、诊断与最近日志。
@@ -145,6 +161,11 @@ pub fn default_dir() -> PathBuf {
     std::env::var_os("MW_PROBE_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| std::env::temp_dir().join("mw-probe"))
+}
+
+/// 时间线录制存放的目录。
+pub fn trace_dir() -> PathBuf {
+    default_dir().join("trace")
 }
 
 pub struct Probe {

@@ -33,9 +33,24 @@ cargo build --release -p mw-mcp
 
 ### 卡顿录制
 
+滚动版自带录制。自己构建时加 `--features trace`，正式版不带。
+
 探针开启时，游戏一直在内存里保留最近几秒的时间线：主循环各段、游戏一步的各部分、运行内核的每个系统、每个区块后台任务。某一帧超过 50 毫秒时，把前后几秒存到探针目录（默认是系统临时目录下的 `mw-probe`）的 `trace` 子目录，名为 `hitch-序号.mwtrace`，只留最近 8 份。同一次连续卡顿 10 秒内只存一份。
 
-查看用的窗口还在做，见[引擎调试器](../design/foundation/engine-debugger.md)。自己加打点写 `mw_telemetry::trace::zone!("名字")`，不要放在逐方块、逐物品的循环里。
+用调试器窗口查看，滚动版压缩包里自带 `mw-inspector`（Windows 为 `mw-inspector.exe`），源码构建用 `cargo build --release -p mw-inspector`（在 `client` 目录下）：
+
+```bash
+mw-inspector                        # 列出探针目录里的录制，也可以把文件拖进窗口
+mw-inspector 新.mwtrace 旧.mwtrace     # 打开并对比两份
+mw-inspector 文件 --shot 图.png        # 不开窗口，画一张图
+```
+
+- 左边选文件，“从运行中的游戏抓一份”会让游戏立刻存下最近几秒。
+- 上面一排是每帧的时间，绿、黄、红分别为 60 帧以内、30 帧以内、更慢，点一根就放大到那一帧，左右键换帧。
+- 中间是时间线，滚轮缩放，拖动或按住 Shift 滚轮平移，双击看全部。鼠标停在条上看耗时和源码位置。
+- 下面三张表：这一帧比平常多花时间的地方、看得见范围内的统计、两份录制对比。
+
+整套计划见[引擎调试器](../design/foundation/engine-debugger.md)。自己加打点写 `mw_telemetry::trace::zone!("名字")`，不要放在逐方块、逐物品的循环里。
 
 ### 登记 MCP 服务
 

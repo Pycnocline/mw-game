@@ -1,6 +1,6 @@
 //! 工具清单与调用。
 
-use crate::client;
+use mw_telemetry::client;
 use serde_json::{json, Value};
 
 fn int(desc: &str) -> Value {

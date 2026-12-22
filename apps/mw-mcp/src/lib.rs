@@ -4,6 +4,5 @@
 //! 发一条请求（见 `mw-telemetry::probe`），也可以读取游戏退出时写出的报告文件。
 //! 本包不认识游戏内部，只认识探针协议。
 
-pub mod client;
 pub mod rpc;
 pub mod tools;

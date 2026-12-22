@@ -1,0 +1,17 @@
+[package]
+name = "mw-inspector"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.92"
+publish.workspace = true
+
+[dependencies]
+egui.workspace = true
+egui-winit = { version = "0.34.3", default-features = false, features = ["x11"] }
+glam.workspace = true
+mw-graphics = { path = "../graphics" }
+mw-scene.workspace = true
+mw-telemetry = { path = "../../crates/mw-telemetry" }
+mw-trace-model = { path = "../../crates/mw-trace-model" }
+serde_json.workspace = true
+winit = { version = "0.30.9", default-features = false, features = ["rwh_06", "x11"] }

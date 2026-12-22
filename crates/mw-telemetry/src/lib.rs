@@ -7,6 +7,7 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod analyze;
+pub mod client;
 pub mod crash;
 pub mod file_log;
 pub mod hook;

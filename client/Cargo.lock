@@ -1881,6 +1881,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-inspector"
+version = "0.2.0"
+dependencies = [
+ "egui",
+ "egui-winit",
+ "glam",
+ "mw-graphics",
+ "mw-scene",
+ "mw-telemetry",
+ "mw-trace-model",
+ "serde_json",
+ "winit",
+]
+
+[[package]]
 name = "mw-items"
 version = "0.2.0"
 dependencies = [
@@ -2704,6 +2719,13 @@ version = "0.2.0"
 [[package]]
 name = "mw-trace"
 version = "0.2.0"
+
+[[package]]
+name = "mw-trace-model"
+version = "0.2.0"
+dependencies = [
+ "mw-trace",
+]
 
 [[package]]
 name = "mw-transport"

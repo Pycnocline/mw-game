@@ -15,7 +15,7 @@ set -eu
 echo "${PWD##*/} ${RUSTFLAGS:-none} $*" >> "$CALLS"
 [[ "$1" == build ]] || exit 0
 case "${PWD##*/}" in
-    client) name=mw-game; dst=target ;;
+    client) name=mw-game; dst=target; [[ "$*" != *mw-inspector* ]] || name=mw-inspector ;;
     network) name=mw-network; dst=target ;;
     *) name=mw-mcp; dst=network/target ;;
 esac
@@ -79,7 +79,7 @@ class NativeRelease(unittest.TestCase):
         self.assertEqual(result.returncode, expect, result.stderr)
 
     def test_isolation_and_linux_archive(self):
-        for step in ["test", "client", "server", "mcp"]:
+        for step in ["test", "client", "inspector", "server", "mcp"]:
             self.execute("native", step)
         calls = (self.root / "commands").read_text()
         self.assertIn("fmt --all -- --check", calls)
@@ -95,12 +95,21 @@ class NativeRelease(unittest.TestCase):
             (self.root / f).write_text("fixture")
         self.execute("package", "bundle", "README.txt", "build test")
         with tarfile.open(self.root / "bundle.tar.gz") as archive:
-            for name in ["mw-game", "mw-network", "mw-mcp"]:
+            for name in ["mw-game", "mw-network", "mw-mcp", "mw-inspector"]:
                 self.assertTrue(archive.getmember(f"bundle/{name}").mode & 0o111)
             self.assertEqual(archive.extractfile("bundle/BUILD.txt").read(), b"build test\n")
             for name in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json",
                          "README.txt", "开发者工具说明.md", "第三方许可证.txt"]:
                 self.assertIn(f"bundle/{name}", archive.getnames())
+
+    def test_recording_ships_only_with_rolling_builds(self):
+        self.env["PGO_CLIENT"] = ""
+        self.execute("native", "client")
+        self.env["MW_TRACE"] = "1"
+        self.execute("native", "client")
+        formal, rolling = (self.root / "commands").read_text().splitlines()
+        self.assertTrue(rolling.endswith("-p mw-desktop --features trace"))
+        self.assertTrue(formal.endswith("-p mw-desktop"))
 
     def test_crash_aborts_before_exporting_executable(self):
         self.env["CRASH"] = "1"

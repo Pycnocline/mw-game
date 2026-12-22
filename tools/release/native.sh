@@ -32,7 +32,10 @@ test)
     ;;
 client)
     if [[ -n "${PGO_CLIENT:-}" ]]; then export RUSTFLAGS="-Cprofile-use=$PGO_CLIENT"; fi
-    native client mw-game client/target -p mw-desktop
+    # 时间线录制默认不编译，只有滚动版的工作流会打开。
+    trace=()
+    if [[ "${MW_TRACE:-}" == 1 ]]; then trace=(--features trace); fi
+    native client mw-game client/target -p mw-desktop ${trace[@]+"${trace[@]}"}
     smoke_dir="$(mktemp -d)"
     trap 'rm -rf "$smoke_dir"' EXIT
     MW_SAVE_DIR="$smoke_dir" "$binary" --smoke
@@ -43,6 +46,11 @@ client)
         exit 1
     fi
     echo "EXE=$binary" >> "$MW_OUTPUT"
+    ;;
+inspector)
+    # 引擎调试器窗口，只随滚动版。
+    native client mw-inspector client/target -p mw-inspector
+    echo "INSPECTOR=$binary" >> "$MW_OUTPUT"
     ;;
 server)
     if [[ -n "${PGO_SERVER:-}" ]]; then export RUSTFLAGS="-Cprofile-use=$PGO_SERVER"; fi
