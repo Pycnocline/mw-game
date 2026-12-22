@@ -126,7 +126,16 @@ impl VoxelUi {
         } = self.site_at.clone()?;
         let action = actions.get(index)?;
         if action.key == ONE_CLICK {
-            let count = game.megabuild_start(pos).to_string();
+            let creative = self.ui.with_survival(|s| s.mode) == mw_play::Mode::Creative;
+            let count = if creative {
+                game.megabuild_start(pos)
+            } else {
+                let Some(depot) = game.find_depot([pos.x, pos.y, pos.z]) else {
+                    return Some(tr("desk.vui.structure.no_depot"));
+                };
+                game.megabuild_haul(pos, depot)
+            };
+            let count = count.to_string();
             return Some(tr_args("desk.vui.structure.building", &[("n", &count)]));
         }
         if action.key == "register" || action.key.starts_with("unlock:") {

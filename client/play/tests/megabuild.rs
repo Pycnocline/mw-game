@@ -2,7 +2,8 @@
 
 #![cfg(feature = "factory")]
 
-use mw_play::{megabuild::MegaNotice, VoxelGame};
+use mw_items::{ItemStack, PlayerInv};
+use mw_play::{default_items, megabuild::MegaNotice, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry};
@@ -41,6 +42,68 @@ fn a_multiblock_is_filled_in_over_several_frames() {
     assert_eq!(g.megabuild_remaining(), cells);
     let done = (0..200).any(|_| g.megabuild_tick() == Some(MegaNotice::Finished));
     assert!(done, "剩 {} 格", g.megabuild_remaining());
+    settle(&mut g, 30);
+    assert_eq!(g.structure_plan(at), None, "结构应已成形");
+}
+
+#[test]
+fn drones_haul_materials_from_the_depot_in_batches() {
+    let cfg = StreamConfig {
+        radius_h: 2,
+        radius_v: 2,
+        threads: 2,
+        ..StreamConfig::default()
+    };
+    let mut g = VoxelGame::open(None, 101, cfg).unwrap();
+    settle(&mut g, 200);
+    let feet = g.player().body.pos;
+    let [x, y, z] = [feet.x, feet.y, feet.z].map(|v| v.floor() as i32);
+    let at = BlockPos::new(x + 8, y + 6, z);
+    let id = |g: &VoxelGame, name: &str| g.registry().lookup(name).unwrap();
+    let controller = id(&g, "base:incinerator_large_controller_t3");
+    g.set_block(at, controller).unwrap();
+    settle(&mut g, 30);
+    let depot = BlockPos::new(at.x, at.y, at.z - 6);
+    let depot_block = id(&g, mw_crew::DEPOT_BLOCK);
+    g.set_block(depot, depot_block).unwrap();
+
+    let plan = g.structure_plan(at).unwrap();
+    let missing: Vec<String> = plan
+        .iter()
+        .filter(|c| !c.ok)
+        .map(|c| g.registry().def(c.expected[0]).unwrap().name.clone())
+        .collect();
+    let (items, _) = default_items().unwrap();
+    let chest = g.chest_at(depot).unwrap();
+    {
+        let mut chest = chest.write().unwrap();
+        let mut names = missing.clone();
+        names.sort();
+        names.dedup();
+        for (slot, name) in names.iter().enumerate() {
+            let item = items.id(name.trim_start_matches("base:")).unwrap();
+            let count = missing.iter().filter(|n| *n == name).count() as u32;
+            chest.set_slot(slot, Some(ItemStack::new(item, count)));
+        }
+    }
+    let mut inv = PlayerInv::new();
+    let mut s = Survival {
+        inv: &mut inv,
+        items: &items,
+        mode: Mode::Survival,
+    };
+    assert_eq!(
+        g.megabuild_haul(at, [depot.x, depot.y, depot.z]),
+        missing.len()
+    );
+    g.crew_tick(100, &mut s);
+    assert_eq!(g.megabuild_remaining(), missing.len(), "不是瞬间完成");
+    let done = (0..3000).any(|_| {
+        g.crew_tick(100, &mut s);
+        g.megabuild_tick() == Some(MegaNotice::Finished)
+    });
+    assert!(done, "剩 {} 格", g.megabuild_remaining());
+    assert!(chest.read().unwrap().slots().iter().all(Option::is_none));
     settle(&mut g, 30);
     assert_eq!(g.structure_plan(at), None, "结构应已成形");
 }

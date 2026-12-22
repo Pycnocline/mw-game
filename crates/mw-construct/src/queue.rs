@@ -98,6 +98,11 @@ impl Queue {
         })
     }
 
+    /// 已领走还没放下的批次。
+    pub fn batches(&self, job: JobId) -> &[Batch] {
+        self.jobs.get(&job).map_or(&[], |j| &j.batches)
+    }
+
     /// 暂停或续建。暂停时不直接铺放、不发新批次；已领走的批次仍可完成。
     pub fn set_paused(&mut self, job: JobId, paused: bool) {
         if let Some(j) = self.jobs.get_mut(&job) {

@@ -4,7 +4,7 @@
 mod crew;
 mod plan;
 
-pub use crew::{Crew, Outcome, Site, Stall, DRONES};
+pub use crew::{Crew, Haul, Outcome, Site, Stall, DRONES};
 pub use plan::{plan, Job, Task, MAX_LAYERS, MAX_TASKS};
 
 /// 工程仓的方块名。

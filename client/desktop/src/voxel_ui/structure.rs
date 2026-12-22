@@ -59,7 +59,12 @@ impl VoxelUi {
             return false;
         };
         let creative = self.ui.with_survival(|s| s.mode) == mw_play::Mode::Creative;
-        self.show_plan(game, pos, &PlanSheet::new(&plan), creative);
+        let button = if creative {
+            "desk.vui.structure.build"
+        } else {
+            "desk.vui.structure.haul"
+        };
+        self.show_plan(game, pos, &PlanSheet::new(&plan), Some(button));
         true
     }
 
@@ -69,7 +74,7 @@ impl VoxelUi {
         game: &VoxelGame,
         pos: BlockPos,
         sheet: &PlanSheet,
-        one_click: bool,
+        button: Option<&str>,
     ) {
         let mut need: BTreeMap<String, u32> = BTreeMap::new();
         for &(block, n) in &sheet.need {
@@ -103,8 +108,8 @@ impl VoxelUi {
             tones.push(Tone::Quiet);
         }
         let name = title(game, pos);
-        self.site_at = one_click.then(|| super::site::OpenSite::one_click(pos));
-        let buttons = one_click.then(|| tr("desk.vui.structure.build"));
+        self.site_at = button.map(|_| super::site::OpenSite::one_click(pos));
+        let buttons = button.map(tr);
         self.ui
             .ui
             .open_site(name, rows, buttons.into_iter().collect());

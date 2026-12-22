@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 /// 状态域名。
 const DOMAIN: &str = "works";
-const VERSION: u8 = 1;
+const VERSION: u8 = 2;
 
 /// 一个维度的工程。
 #[derive(Default)]
