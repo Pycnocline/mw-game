@@ -16,12 +16,14 @@ fn cloud_glow(depth: f32, c: f32) -> f32 {
     var strength = 1.;
     var reach = 1.;
     var sharp = 1.;
+    // 太阳低时光从侧面进来，要横穿整团云，散射几次也钻不透，背光那半边沉下去，云才有厚度。
+    let fade = mix(0.33, 0.44, (1. - smoothstep(0.10, 0.45, g.sun.y)) * (1. - day.cloud.w));
     for (var k = 0; k < 4; k++) {
         // 向前的一瓣给出对着太阳的亮边，向后的一瓣让背着太阳的云不发黑。
         let phase = mix(lobe(c, -0.35 * sharp), min(lobe(c, 0.82 * sharp), 9.), 0.55);
         sum += strength * phase * exp(-depth * reach);
         strength *= 0.6;
-        reach *= 0.33;
+        reach *= fade;
         sharp *= 0.5;
     }
     return sum * 0.36;

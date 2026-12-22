@@ -92,7 +92,7 @@ fn air_way(to: vec3<f32>, far: f32) -> Ray {
     // 雨雾近处薄、远处厚：脚边的草坡颜色干净，几十格外才一层层淡下去。
     // 傍晚的尘霾也一样，近处的暗部才压得住；清晨的雾贴着地面，近处也有。
     let dusk = under_clouds() * (1. - smoothstep(0., 0.0015, day.haze.x) * (1. - day.haze.z)) * day.haze.w;
-    let near = mix(1., smoothstep(0., 160., d), max(0.85 * day.cloud.w, 0.7 * dusk));
+    let near = mix(1., smoothstep(0., mix(260., 160., day.cloud.w), d), max(0.85 * day.cloud.w, 0.95 * dusk));
     // 天空的颜色里已含整层空气，只补低处的雾。
     return Ray(to / d, mix(min(d, g.range.y * far), AIR_REACH, open), day.mist.x * near * (1. - open), open, near);
 }

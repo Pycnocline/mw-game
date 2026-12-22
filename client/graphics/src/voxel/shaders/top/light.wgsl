@@ -29,10 +29,16 @@ fn ahead_of(depth: f32) -> f32 {
     return vec4(vec2(f32((k << 1u) & 2u), f32(k & 2u)) * 2. - 1., 1., 1.);
 }
 
-// 太阳低又全阴时光是一片灰黄，草木看着也发灰。太阳高的雨天仍是鲜绿。
-fn dulled(c: vec3<f32>) -> vec3<f32> {
-    let dim = 0.6 * day.cloud.w * (1. - smoothstep(0.36, 0.58, g.sun.y)) * greenness(c);
+// 太阳低又全阴时光是一片灰黄，透光的草叶看着也发灰；不透光的草坪只收一点。太阳高的雨天仍是鲜绿。
+fn dulled(c: vec3<f32>, thin: f32) -> vec3<f32> {
+    let dim = select(0.1, 0.6, thin > 0.) * day.cloud.w * (1. - smoothstep(0.36, 0.58, g.sun.y)) * greenness(c);
     return mix(c, dot(c, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.05, 0.99, 0.85), dim);
+}
+
+// 草坪和苔藓的面是无数竖着的细叶，湿了也一样：低着看不会像石板那样映出一片天。积水除外。
+fn turfy(s: Skin) -> f32 {
+    if s.thin > 0. { return 0.; }
+    return greenness(s.albedo) * smoothstep(0.45, 0.65, s.rough) * (1. - s.metal);
 }
 
 @fragment fn light_fs(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
@@ -49,10 +55,11 @@ fn dulled(c: vec3<f32>) -> vec3<f32> {
     let v = -normalize(to);
 
     var skin = Skin(albedo(shown.rgb), unfold(shape.xy), mat.x, mat.y, lit.w);
-    if mat.w > 0. {
-        skin = soaked(skin, min(mat.w * 2., 1.), clamp(mat.w * 2. - 1., 0., 1.));
-    }
-    skin.albedo = dulled(skin.albedo);
+    let pool = clamp(mat.w * 2. - 1., 0., 1.);
+    let turf = turfy(skin) * (1. - pool);
+    if mat.w > 0. { skin = soaked(skin, min(mat.w * 2., 1.), pool); }
+    skin.rough = mix(skin.rough, 1., turf);
+    skin.albedo = dulled(skin.albedo, skin.thin);
     // 云洞里的草坡被漫开的光照成一片，不是一片片草叶各亮各的。
     if lit.w > 0. { skin.n = normalize(skin.n + vec3(0., 1.6 * day.cloud.w * (1. - under_clouds()), 0.)); }
     let ao = shape.z;
