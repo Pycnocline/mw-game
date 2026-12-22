@@ -80,6 +80,9 @@ impl DimensionInstance {
         if let Err(e) = crate::casting::save(&self.casting, store) {
             problems.push(format!("{}：{e}", mw_casting::DOMAIN));
         }
+        if let Err(e) = crate::village::save(&self.village, store) {
+            problems.push(format!("{}：{e}", mw_village::DOMAIN));
+        }
         if let Err(e) = self.circuit.save(store) {
             problems.push(format!("{}：{e}", mw_circuit::DOMAIN));
         }

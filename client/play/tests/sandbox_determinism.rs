@@ -58,6 +58,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
             // 斧和铲。
             + 6
             + 1 // 剪刀。
+            + 1 // 村民邀请函。
             // 库网五至七级组件与盘、巨库方块。
             + 15
             // 农耕包的堆肥和四种树苗。

@@ -71,6 +71,9 @@ impl VoxelGame {
             }
             return (fresh, false);
         }
+        if hit.kind_name == crate::village::VILLAGER_KIND {
+            return (false, self.meet_villager(hit.id, input, s));
+        }
         let mut attacked = false;
         if input.attack_held && self.attack_cooldown_ms == 0 {
             let mut io = fx.io(s.as_deref_mut());

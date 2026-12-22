@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pack_villager import villager_tiles
 from pack_camera_blocks import camera_tiles
 from pack_campfire import campfire_tiles
 from pack_casting import casting_tiles
@@ -154,6 +155,8 @@ def generate(out, size=16, repaint=None):
     for name, img in native.items():
         save(img, out / "textures" / "item" / (name + ".png"))
     for name, img in mob_tiles(size).items():  # mob skins ride the icon table, so the client finds them by key
+        save(img, out / "textures" / "item" / (name + ".png"))
+    for name, img in villager_tiles(size).items():
         save(img, out / "textures" / "item" / (name + ".png"))
     for name, img in gui_tiles(size).items():
         save(img, out / "textures" / "gui" / (name + ".png"))

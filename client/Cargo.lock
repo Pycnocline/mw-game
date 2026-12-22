@@ -2616,6 +2616,7 @@ dependencies = [
  "mw-vault",
  "mw-vault-host",
  "mw-vault-site",
+ "mw-village",
  "mw-vitals",
  "mw-world",
  "mw-worldgen",
@@ -2924,6 +2925,14 @@ version = "0.2.0"
 dependencies = [
  "mw-vault",
  "mw-world",
+]
+
+[[package]]
+name = "mw-village"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

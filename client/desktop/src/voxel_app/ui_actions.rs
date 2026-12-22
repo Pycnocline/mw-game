@@ -50,6 +50,7 @@ impl Play {
             }
             #[cfg(not(feature = "factory"))]
             UiAction::ApplyForm(_) => {}
+            UiAction::SitePress(i) if self.vui.trading() => self.vui.trade(&mut self.game, i),
             #[cfg(feature = "factory")]
             UiAction::SitePress(i) => {
                 if let Some(note) = self.vui.press_site(&mut self.game, i) {

@@ -21,6 +21,8 @@ pub(crate) struct UtilityState {
     pub(crate) rung: (u32, [f32; 3]),
     /// 本帧右键打开的砂床，等界面取走。
     pub(crate) casting: Option<BlockPos>,
+    /// 本帧右键找的村民，等界面取走。
+    pub(crate) trading: Option<u64>,
     /// 正在变色的篝火。
     pub(crate) flames: Vec<crate::bucket_use::campfire::Burning>,
 }

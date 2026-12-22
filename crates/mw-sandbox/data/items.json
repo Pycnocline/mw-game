@@ -1349,6 +1349,13 @@
     "speed_pct": 600,
     "max_durability": 240
    }
+  },
+  {
+   "key": "village_invite",
+   "name": "村民邀请函",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15255690
   }
   ]
 }

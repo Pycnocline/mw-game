@@ -4623,6 +4623,38 @@
       "texture": "item/mob_cap_top"
     },
     {
+      "key": "base:mob_villager_arm",
+      "texture": "item/mob_villager_arm"
+    },
+    {
+      "key": "base:mob_villager_face",
+      "texture": "item/mob_villager_face"
+    },
+    {
+      "key": "base:mob_villager_hat_front",
+      "texture": "item/mob_villager_hat_front"
+    },
+    {
+      "key": "base:mob_villager_hat_top",
+      "texture": "item/mob_villager_hat_top"
+    },
+    {
+      "key": "base:mob_villager_head",
+      "texture": "item/mob_villager_head"
+    },
+    {
+      "key": "base:mob_villager_leg",
+      "texture": "item/mob_villager_leg"
+    },
+    {
+      "key": "base:mob_villager_torso_front",
+      "texture": "item/mob_villager_torso_front"
+    },
+    {
+      "key": "base:mob_villager_torso_side",
+      "texture": "item/mob_villager_torso_side"
+    },
+    {
       "key": "base:mob_walker_arm",
       "texture": "item/mob_walker_arm"
     },
@@ -8297,6 +8329,10 @@
     {
       "key": "base:vehicle_shuttle",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:village_invite",
+      "texture": "item/village_invite"
     },
     {
       "key": "base:vinegar",

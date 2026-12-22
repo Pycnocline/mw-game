@@ -28,6 +28,11 @@ pub enum TradeError {
     Unknown,
     /// 还没到开放的时代。
     Locked,
+    /// 工分不够。
+    Poor {
+        /// 这一笔要多少工分。
+        need: u64,
+    },
     /// 今天剩下的手数不够。
     SoldOut {
         /// 今天还能成交的手数。

@@ -31,6 +31,7 @@ mod structure;
 #[cfg(feature = "factory")]
 mod tank;
 mod title;
+mod trade;
 mod window_commit;
 mod window_ops;
 #[cfg(feature = "factory")]
@@ -49,6 +50,7 @@ pub struct VoxelUi {
     lock: locks::LockPanel,
     /// 正在显示的砂床窗口。
     casting: Option<casting::Open>,
+    trading: Option<trade::Open>,
     pub ui: GameUi,
     /// 正在显示的机器窗口对应的位置。
     #[cfg(feature = "factory")]
@@ -119,6 +121,7 @@ impl VoxelUi {
             remote_machine: None,
             lock: Default::default(),
             casting: None,
+            trading: None,
             chest: None,
             furnace: None,
             #[cfg(feature = "vault")]
@@ -162,6 +165,7 @@ impl VoxelUi {
     ) -> egui::FullOutput {
         let mut raw = Some(raw);
         self.refresh_casting(game);
+        self.refresh_trade(game);
         self.snapshot_window(game);
         if let Some(full) = self.run_furnace(game, ctx, &mut raw, extra) {
             return full;
@@ -197,6 +201,7 @@ impl VoxelUi {
             }
             self.lock = Default::default();
             self.casting = None;
+            self.trading = None;
             self.chest = None;
             self.furnace = None;
             #[cfg(feature = "vault")]

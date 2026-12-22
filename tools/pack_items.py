@@ -12,6 +12,7 @@ from pack_iso import iso_cube
 from pack_iso_parts import iso_parts
 from pack_solar import solar_icons
 from pack_lantern import lantern_blocks
+from pack_villager import invite_icon
 from pack_palette import RAMPS, TILE, new_tile
 
 def lump(ramp_name, specks=None):
@@ -276,7 +277,7 @@ def item_icons(tiles):
         "wooden_axe": axe("wood"), "copper_axe": axe("copper"), "iron_axe": axe("iron"),
         "wooden_shovel": shovel("wood"), "copper_shovel": shovel("copper"),
         "iron_shovel": shovel("iron"),
-        "shears": shears(), "compost": compost(),
+        "shears": shears(), "compost": compost(), "village_invite": invite_icon(),
         "bed": bed_icon(),
         "boat": boat(),
     }

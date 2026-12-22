@@ -60,6 +60,26 @@ impl VoxelGame {
                 .map(|id| self.slots.slot(id))
         };
         match kind {
+            crate::village::VILLAGER_KIND => {
+                let side = slot("villager_head")?;
+                let hat = [slot("villager_hat_front")?, slot("villager_hat_top")?];
+                let torso_side = slot("villager_torso_side")?;
+                Some(ActorSkin {
+                    head: [side, side, side, side, slot("villager_face")?, side],
+                    cap: Some([hat[0], hat[0], hat[1]]),
+                    torso: [
+                        torso_side,
+                        torso_side,
+                        torso_side,
+                        torso_side,
+                        slot("villager_torso_front")?,
+                        torso_side,
+                    ],
+                    arm: slot("villager_arm")?,
+                    leg: slot("villager_leg")?,
+                    arm_pitch: [0.0, 0.0],
+                })
+            }
             "base:mob_wanderer" => {
                 let (side, back) = (slot("walker_head_side")?, slot("walker_head_back")?);
                 let torso_side = slot("walker_torso_side")?;

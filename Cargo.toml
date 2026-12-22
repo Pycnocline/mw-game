@@ -140,6 +140,7 @@ serde = { version = "1", features = ["derive"] }
 mw-claims = { path = "crates/mw-claims" }
 glam = { version = "0.29", features = ["serde"] }
 mw-player = { path = "crates/mw-player" }
+mw-village = { path = "crates/mw-village" }
 mw-transport = { path = "crates/mw-transport" }
 mw-vitals = { path = "crates/mw-vitals" }
 serde_json = "1"

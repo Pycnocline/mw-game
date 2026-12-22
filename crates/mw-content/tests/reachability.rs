@@ -65,6 +65,8 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "bronze_axe",
         "bronze_shovel",
         "bronze_bell",
+        // 村民邀请函只在创造物品栏里取；小村生成做好后村民自己会来。
+        "village_invite",
         // 满桶：从机器流体槽灌装，或用空桶在世界里舀起，不走配方。
         "bucket_water",
         "bucket_lava",

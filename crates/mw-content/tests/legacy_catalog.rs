@@ -48,8 +48,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             + 3
             // 炸药
             + 1
-            // 储块（铜、铁、煤）3 项，斧和铲（木、铜、铁）6 项，木船 1 项，剪刀 1 项。
-            + 11
+            // 储块（铜、铁、煤）3 项，斧和铲（木、铜、铁）6 项，木船 1 项，剪刀 1 项，村民邀请函 1 项。
+            + 12
             // 库网五至七级的存储组件与盘，物品和流体各三级。
             + 12
             // 单品巨库、单液巨库控制器和储量块。
@@ -82,7 +82,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             id
         } else {
             // 门和床之外，沙盒目录末尾还有 3 种储块、漏斗、6 件斧铲、木船、3 件钓鱼物品、信号电路、篝火与 35 项建筑方块、砂床一组 5 件和剪刀。
-            ItemId(id.0 + CHARGE + 2 + 3 + 1 + 6 + 1 + 3 + SIGNAL as u32 + 1 + 35 + 5 + 1)
+            ItemId(id.0 + CHARGE + 2 + 3 + 1 + 6 + 1 + 3 + SIGNAL as u32 + 1 + 35 + 5 + 1 + 1)
         };
         // 生态方块 17 种插在蒸汽木叶之后，排在它后面的旧物品一起后移。
         let expected_id = if expected_id.0 > items.id("leaves_steam").unwrap().0 {

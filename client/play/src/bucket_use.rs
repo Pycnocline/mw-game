@@ -116,6 +116,7 @@ pub(crate) fn bucket_use(
     fishing::fishing(game, input, survival, out);
     campfire::campfire(game, input, survival, out);
     casting::casting(game, input, out);
+    crate::village::village_use(game, input, survival, out);
     if out.opened.is_some()
         || out.chest.is_some()
         || out.opened_vault.is_some()
