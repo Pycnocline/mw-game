@@ -19,6 +19,7 @@ combat = ["dep:mw-mod-combat", "mw-packs/economy"]
 
 [dependencies]
 mw-factory-host = { path = "../crates/mw-factory-host" }
+mw-vault-host = { path = "../crates/mw-vault-host" }
 mw-rehearsal = { path = "../crates/mw-rehearsal" }
 mw-mod-factory = { path = "../crates/mw-mod-factory" }
 mw-mod-logistics = { path = "../crates/mw-mod-logistics" }
