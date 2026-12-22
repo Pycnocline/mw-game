@@ -2,13 +2,13 @@
 
 use crate::scenes::{at, fill, stand};
 use mw_play::{VoxelGame, ANIMAL_DAIRY_KIND, ANIMAL_FOWL_KIND};
-use mw_play::{MOB_ARCHER_KIND, MOB_WANDERER_KIND};
+use mw_play::MOB_WANDERER_KIND;
 use mw_runtime::Residency;
 
 /// 放出的生物：种类和相对出生点的 `(x, z)`。
 const CAST: [(&str, i32, i32); 7] = [
     (MOB_WANDERER_KIND, -3, -8),
-    (MOB_ARCHER_KIND, 3, -9),
+    ("base:mob_wanderer_ranged", 3, -9),
     (MOB_WANDERER_KIND, 0, -14),
     ("base:mob_shocker", -7, -13),
     ("base:mob_blinker", 7, -12),
