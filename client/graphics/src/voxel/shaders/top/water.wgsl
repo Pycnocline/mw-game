@@ -11,7 +11,7 @@ struct WaveTable {
 @group(2) @binding(3) var wave_map: texture_2d_array<f32>;
 @group(2) @binding(4) var wave_sampler: sampler;
 @group(2) @binding(5) var<uniform> wave_table: WaveTable;
-// 画完水之后的深度，只有水前面那遍玻璃读。
+// 画完水之后的深度，只有水下的全屏通道读。
 @group(2) @binding(6) var water_depth: texture_depth_2d;
 
 // 正对水面时的反光。
@@ -89,26 +89,30 @@ struct Water {
     @location(4) near: vec3<f32>, // 相对相机，走到几十万格外也准
 }
 
-// 液体的面：0 不是，1 顶面，2 其余的面。
+// 液体的面：0 不是，1 顶面，2 其余的面，包括压在冰底下的顶面。
 fn wetness(flags: u32, tile: u32) -> u32 {
     if (flags & EMISSIVE) != 0u { return 0u; }
     if (flags & LIQUID) != 0u { return 1u; }
     return select(0u, 2u, any(wave_table.liquids == vec4(tile)));
 }
 
-@vertex fn water_vs(i: In, @builtin(instance_index) inst: u32) -> Water {
-    let flags = i.a.w >> 2u;
-    let wet = wetness(flags, i.l.x | (i.l.y << 8u));
+// 水面顶点的世界位置，`wet` 见上。
+fn water_place(i: In, inst: u32, wet: u32) -> vec3<f32> {
     var p = i.pos + origins[inst].xyz;
     // 水面保持平的，起伏都在法线里；高度与 motion.wgsl 一致。
     if wet == 1u {
         p.y -= 0.1;
         // 远处的粗网格把水面画在整格高度，近处低八分之一格，拉平了才没有台阶。
-        if (flags & FINE_UV) == 0u { p.y -= 0.125; }
+        if ((i.a.w >> 2u) & FINE_UV) == 0u { p.y -= 0.125; }
     }
     // 侧面的上沿跟着水面走；整格高的上沿是水柱中间，上面还有水。
     if wet == 2u && fract(i.pos.y) > 0.001 { p.y -= 0.1; }
-    p = settled(p);
+    return settled(p);
+}
+
+@vertex fn water_vs(i: In, @builtin(instance_index) inst: u32) -> Water {
+    let wet = wetness(i.a.w >> 2u, i.l.x | (i.l.y << 8u));
+    let p = water_place(i, inst, wet);
     return Water(on_film(p), p, vec2(f32(i.l.w), f32(i.l.z)) / 255., face_normal(i, inst), wet, p - g.eye_time.xyz);
 }
 
@@ -146,7 +150,7 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     let side = normalize(select(vec3(1., 0., 0.) - up * up.x, vec3(up.z, 0., -up.x), abs(up.y) < 0.5));
     let frame = mat3x3<f32>(side, up, cross(side, up));
     // 侧面的波纹往下流。
-    let slide = select(vec2(0., -g.eye_time.w * 0.9), vec2(0.), i.wet == 1u);
+    let slide = select(vec2(0., -g.eye_time.w * 0.9), vec2(0.), i.wet == 1u || abs(up.y) > 0.5);
     let place = vec2(dot(i.world, frame[0]), dot(i.world, frame[2])) + slide;
     let dx = dpdx(place);
     let dy = dpdy(place);
@@ -162,6 +166,8 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     let len = max(length(major), 1e-5);
     let minor = abs(dx.x * dy.y - dx.y * dy.x) / len;
     if v.y <= 0. {
+        // 压在冰底下的水面：水和冰折射得差不多，从水里看不到这层界面。
+        if i.wet == 2u && up.y > 0.5 { discard; }
         let c = water_from_below(i, frame, to, place, major, minor);
         return WaterSeen(vec4(into_sky(c, to), 1.), vec4(i.light, 0., 0.));
     }

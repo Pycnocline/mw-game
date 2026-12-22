@@ -35,6 +35,7 @@ mod light_rows;
 mod links;
 pub mod loader;
 pub mod lod;
+mod lod_lid;
 mod lod_light;
 mod lod_liquid;
 mod lod_surface;

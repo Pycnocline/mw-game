@@ -80,7 +80,8 @@ fn see_through_blocks_have_fitted_pick_boxes() {
     };
     let mut oversized = Vec::new();
     for (name, entry) in root["blocks"].as_object().unwrap() {
-        if entry.get("parts").is_some() {
+        // 写了 inside 的是有厚度的实心整格（冰），贴图透明是看进里面，不是缺了一块。
+        if entry.get("parts").is_some() || entry.get("inside").is_some() {
             continue;
         }
         if entry["model"] == "cross" {

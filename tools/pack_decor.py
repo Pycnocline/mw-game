@@ -1,11 +1,14 @@
 """Surface decoration blocks drawn on the 16 px tile: a cactus, clay, deep stone and ice.
 Cross plants live in `pack_plants`, which draws them natively at any size."""
+import math
+
+from PIL import Image, ImageDraw
+
 from pack_palette import RAMPS, TILE, fbm, h, new_tile, noise_tile, pick
 
 LEAF, VINE, FROST = RAMPS["leaf"], RAMPS["vine"], RAMPS["frost"]
 EMBER = ["#4a1418", "#8a2a28", "#c8483c", "#f07a5a", "#ffc8a8"]
 CLAY = ["#463e4c", "#645a68", "#82788a", "#a096a8", "#c4bace"]
-ICE = ["#5a88b8", "#78a8d0", "#9ccae4", "#c4e4f2", "#eaf8ff"]
 
 
 def _c(code):
@@ -15,7 +18,6 @@ def _c(code):
 
 EMBER = [_c(c) for c in EMBER]
 CLAY = [_c(c) for c in CLAY]
-ICE = [_c(c) for c in ICE]
 
 
 def cactus_side():
@@ -60,16 +62,31 @@ def deep_stone():
 
 
 def ice():
-    img = noise_tile(ICE, 514, bias=0.12, contrast=0.8)
+    """Clear ice: an even pale body, soft frost patches and a few long bright cracks. No single-pixel noise."""
+    return clear_ice(TILE, 1)
+
+
+# Cracks as open polylines in 16 px design units; they leave one edge where they enter the opposite one.
+ICE_CRACKS = (((0, 5), (3, 6), (6, 9), (10, 10), (13, 8), (16, 5)), ((6, 9), (7, 5), (9, 2), (9, 0)), ((9, 16), (11, 13), (10, 10)))
+ICE_BODY, ICE_RIME, ICE_CRACK = (168, 208, 232), (206, 230, 243), (236, 248, 255)
+
+
+def clear_ice(size, scale):
+    img = Image.new("RGBA", (size, size))
     px = img.load()
-    for y in range(TILE):
-        for x in range(TILE):
-            r, g, b, _ = px[x, y]
-            px[x, y] = (r, g, b, 185)  # translucent
-    for k in range(3, 9):
-        px[k, k - 1] = (234, 248, 255, 215)
-    for k in range(10, 13):
-        px[k, k + 1 - 4] = (234, 248, 255, 215)
+    unit = TILE / size
+    for y in range(size):
+        for x in range(size):
+            u, v = (x + 0.5) * unit, (y + 0.5) * unit
+            # Two low waves that repeat with the tile.
+            wave = math.sin(math.tau * (u + 2 * v) / TILE) + math.sin(math.tau * (2 * u - v) / TILE + 1.3)
+            share = min(max((wave - 0.7) / 1.1, 0), 1)
+            share = round(share * 3) / 3
+            color = [round(a + (b - a) * share) for a, b in zip(ICE_BODY, ICE_RIME)]
+            px[x, y] = (*color, round(118 + 34 * share))
+    draw = ImageDraw.Draw(img)
+    for line in ICE_CRACKS:
+        draw.line([(min(x / unit, size - 1), min(y / unit, size - 1)) for x, y in line], fill=(*ICE_CRACK, 168), width=scale)
     return img
 
 

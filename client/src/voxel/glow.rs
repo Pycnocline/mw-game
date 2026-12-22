@@ -9,6 +9,41 @@ pub(super) struct RawGlow {
     translucency: Option<f32>,
     emission: Option<f32>,
     soaks: Option<bool>,
+    inside: Option<RawInside>,
+}
+
+#[derive(Deserialize)]
+struct RawInside {
+    tint: Tint,
+    #[serde(default)]
+    cloudy: f32,
+}
+
+/// `#rrggbb`.
+#[derive(Clone, Copy, Deserialize)]
+#[serde(try_from = "String")]
+struct Tint([u8; 3]);
+
+impl TryFrom<String> for Tint {
+    type Error = String;
+
+    fn try_from(text: String) -> Result<Self, String> {
+        let digits = text.strip_prefix('#').filter(|d| d.len() == 6);
+        let value = digits.and_then(|d| u32::from_str_radix(d, 16).ok());
+        let [_, r, g, b] = value
+            .ok_or_else(|| format!("颜色应写成 #rrggbb：{text}"))?
+            .to_be_bytes();
+        Ok(Self([r, g, b]))
+    }
+}
+
+/// What light meets inside a see-through block.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Inside {
+    /// Display colour of white light after one block of it.
+    pub tint: [u8; 3],
+    /// Share of light scattered on the way through one block, 255 for all of it.
+    pub cloudy: u8,
 }
 
 /// How light passes through a block, how strongly its glowing texels shine and how it takes rain.
@@ -20,6 +55,8 @@ pub struct Glow {
     pub emission: f32,
     /// Rain sinks in: the surface gets damp but never holds a puddle.
     pub soaks: bool,
+    /// Set for blocks with a thick clear body, such as ice.
+    pub inside: Option<Inside>,
 }
 
 impl Glow {
@@ -30,6 +67,10 @@ impl Glow {
             translucency: raw.translucency.unwrap_or(if plant { 0.5 } else { 0. }),
             emission: raw.emission.unwrap_or(if lights { 1. } else { 0. }),
             soaks: raw.soaks.unwrap_or(grassy),
+            inside: raw.inside.as_ref().map(|i| Inside {
+                tint: i.tint.0,
+                cloudy: (i.cloudy.clamp(0., 1.) * 255.).round() as u8,
+            }),
         }
     }
 
@@ -40,6 +81,7 @@ impl Glow {
             translucency: self.translucency.max(other.translucency),
             emission: self.emission.max(other.emission),
             soaks: self.soaks || other.soaks,
+            inside: self.inside.or(other.inside),
         }
     }
 }
@@ -65,6 +107,20 @@ pub(super) fn model_textures(arm: Option<String>, parts: Option<&Value>) -> Vec<
 #[cfg(test)]
 mod tests {
     use crate::voxel::resource::parse_blocks;
+
+    #[test]
+    fn a_clear_body_reads_its_colour_and_haze() {
+        let read = |inside: &str| {
+            let block =
+                format!(r##"{{"blocks":{{"ice":{{"faces":{{"all":"i"}},"inside":{inside}}}}}}}"##);
+            parse_blocks(&block).map(|b| b["ice"].glow.inside)
+        };
+        let ice = read(r##"{"tint":"#dcf3fa","cloudy":0.2}"##)
+            .unwrap()
+            .unwrap();
+        assert_eq!((ice.tint, ice.cloudy), ([0xdc, 0xf3, 0xfa], 51));
+        assert!(read(r##"{"tint":"blue"}"##).is_err());
+    }
 
     #[test]
     fn plants_transmit_and_lights_glow_by_default() {

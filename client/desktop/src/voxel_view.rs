@@ -61,6 +61,9 @@ pub fn upload(gpu: &mut Renderer, game: &mut mw_play::VoxelGame, out: &mut Frame
         for key in out.removed.drain(..) {
             voxels.remove(key);
         }
+        if !out.meshes.is_empty() {
+            voxels.know_liquids(&game.liquid_tiles());
+        }
         voxels.upload(device, &out.meshes);
         for id in spaces.gone {
             voxels.remove_space(id);

@@ -5,7 +5,8 @@ use wgpu::*;
 pub(crate) const OPTIONAL_FEATURES: Features = crate::gpu_timer::FEATURES
     .union(Features::TIMESTAMP_QUERY_INSIDE_PASSES)
     .union(Features::PIPELINE_STATISTICS_QUERY)
-    .union(Features::INDIRECT_FIRST_INSTANCE);
+    .union(Features::INDIRECT_FIRST_INSTANCE)
+    .union(Features::DUAL_SOURCE_BLENDING);
 
 /// Chooses a present mode. With sync on that is the automatic synchronised
 /// mode; with it off, Immediate (lowest latency), then Mailbox, then whatever

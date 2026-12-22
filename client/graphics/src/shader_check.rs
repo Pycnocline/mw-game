@@ -8,8 +8,10 @@ pub fn validate(source: &str) -> Result<(), String> {
     let module = naga::front::wgsl::parse_str(source).map_err(|e| e.emit_to_string(source))?;
     let flags = naga::valid::ValidationFlags::all();
     // 桌面显卡都支持 `pack2x16float` 一类的内置函数，wgpu 建管线时也放行。
-    let capabilities =
-        naga::valid::Capabilities::default() | naga::valid::Capabilities::SHADER_FLOAT16_IN_FLOAT32;
+    let capabilities = naga::valid::Capabilities::default()
+        | naga::valid::Capabilities::SHADER_FLOAT16_IN_FLOAT32
+        // 冰和玻璃按颜色透光；不支持的显卡另有一份写法，也在清单里。
+        | naga::valid::Capabilities::DUAL_SOURCE_BLENDING;
     naga::valid::Validator::new(flags, capabilities)
         .validate(&module)
         .map_err(|e| e.emit_to_string(source))?;

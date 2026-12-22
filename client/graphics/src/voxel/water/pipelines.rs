@@ -6,15 +6,13 @@ use wgpu::*;
 use super::{far, sunk};
 
 /// 几何贴图里记着天光和方块光的那一层。水面画完后改写成水面自己的，雾才不会按水底的明暗算。
-pub(super) const LIGHT: usize = 2;
+pub(in crate::voxel) const LIGHT: usize = 2;
 
 /// 水面通道的管线。
 pub(crate) struct WaterPipelines {
     pub surface: RenderPipeline,
     /// 加载范围之外的海。
     pub far: RenderPipeline,
-    pub first: RenderPipeline,
-    pub last: RenderPipeline,
     /// 镜头在水里时全屏加上水的颜色。
     pub sunk: RenderPipeline,
     /// 平面倒影里的不透明方块和会动的部件，写几何贴图。
@@ -68,23 +66,19 @@ pub(in crate::voxel) fn layout(device: &Device) -> BindGroupLayout {
     })
 }
 
-/// `solid` 是写几何贴图的布局，画倒影用；其余三条用 `layout`，它的第 2 组换成水面那组。
+/// `solid` 是写几何贴图的布局，画倒影用；其余用 `layout`，它的第 2 组换成水面那组。
 pub(in crate::voxel) fn pipelines(
     device: &Device,
     module: &ShaderModule,
     [solid, layout]: [&PipelineLayout; 2],
     output: Output,
 ) -> WaterPipelines {
-    let make = |vs, fs, solid: bool| {
+    let surface = {
+        let (vs, fs) = ("water_vs", "water_fs");
         let color = ColorTargetState {
             format: output.format,
-            blend: (!solid).then_some(BlendState::ALPHA_BLENDING),
-            // 半透明的面不改 a，远景通道拿它标出海面。
-            write_mask: if solid {
-                ColorWrites::ALL
-            } else {
-                ColorWrites::COLOR
-            },
+            blend: None,
+            write_mask: ColorWrites::ALL,
         };
         // 水面另外写下自己受的天光和方块光。
         let both = [Some(color), Some(deferred::LAYERS[LIGHT].into())];
@@ -100,7 +94,7 @@ pub(in crate::voxel) fn pipelines(
             primitive: Default::default(),
             depth_stencil: Some(DepthStencilState {
                 format: DEPTH,
-                depth_write_enabled: Some(solid),
+                depth_write_enabled: Some(true),
                 depth_compare: Some(CompareFunction::LessEqual),
                 stencil: Default::default(),
                 bias: Default::default(),
@@ -109,7 +103,7 @@ pub(in crate::voxel) fn pipelines(
             fragment: Some(FragmentState {
                 module,
                 entry_point: Some(fs),
-                targets: if solid { &both } else { &both[..1] },
+                targets: &both,
                 compilation_options: Default::default(),
             }),
             cache: None,
@@ -117,10 +111,8 @@ pub(in crate::voxel) fn pipelines(
         })
     };
     WaterPipelines {
-        surface: make("water_vs", "water_fs", true),
+        surface,
         far: far::pipeline(device, module, layout, output),
-        first: make("clear_vs", "clear_first", false),
-        last: make("clear_vs", "clear_last", false),
         sunk: sunk::pipeline(device, module, layout, output),
         planar: [
             ("solid_vs", &[pipeline_set::VERTICES][..]),

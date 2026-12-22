@@ -19,8 +19,28 @@ pub(super) struct GpuChunk {
     /// `opaque` 按面朝向的分组。
     pub faces: FaceGroups,
     pub translucent: Option<Slice>,
+    /// `translucent` 里都有些什么。
+    pub sheets: Sheets,
     /// 区块里的灯，见 `lamp_maps`。
     pub lamps: Vec<Lamp>,
+}
+
+/// 半透明的面分两种，各有自己的通道，没有的那种整步跳过。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) struct Sheets {
+    /// 冰和玻璃。
+    pub clear: bool,
+    /// 水。发光的液体算在上一种里。
+    pub wet: bool,
+}
+
+impl Sheets {
+    pub fn or(self, other: Self) -> Self {
+        Self {
+            clear: self.clear || other.clear,
+            wet: self.wet || other.wet,
+        }
+    }
 }
 
 #[derive(Default)]

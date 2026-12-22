@@ -6,6 +6,7 @@ use super::layers::LayerTable;
 use super::quads::quads;
 use super::shadow_cache::ShadowCache;
 use super::stats::VoxelStats;
+use super::water::Liquids;
 use super::VoxelRenderer;
 use mw_scene::voxel::{ChunkMesh, Frustum, MeshPart};
 use std::collections::HashSet;
@@ -26,15 +27,20 @@ pub(super) fn apply_shadow_invalidation(cache: &mut ShadowCache, change: ChunkCh
     }
 }
 
+/// 半透明部分，水排在最前面。
 fn upload_part(
     arena: &mut Arena,
     device: &Device,
     queue: &Queue,
     part: &MeshPart,
-    layers: &LayerTable,
+    (liquids, layers): (&Liquids, &LayerTable),
 ) -> Option<Slice> {
     (part.is_valid() && !part.is_empty()).then(|| {
-        let order: Vec<u32> = quads(part).flatten().collect();
+        // 一个区块里不再逐面排远近。人多半从水上往下看，水先画，冰和玻璃才不会被水盖住。
+        // 最高档另有通道，不受这里的先后影响。
+        let mut faces: Vec<[u32; 4]> = quads(part).collect();
+        faces.sort_by_key(|q| !liquids.is_wet(&part.vertices[q[0] as usize], layers));
+        let order: Vec<u32> = faces.into_iter().flatten().collect();
         arena.alloc(device, queue, &pack(part, &order, layers))
     })
 }
@@ -79,6 +85,11 @@ impl VoxelRenderer {
         }
     }
 
+    /// 告诉渲染器哪些贴图是透明液体的，要在上传网格之前说。
+    pub fn know_liquids(&mut self, tiles: &[u16]) {
+        self.water.liquids.know(tiles, &self.layers);
+    }
+
     /// Adds or replaces chunks whose revision changed; unchanged ones are skipped.
     pub fn upload(&mut self, device: &Device, meshes: &[ChunkMesh]) {
         for m in meshes {
@@ -113,8 +124,9 @@ impl VoxelRenderer {
                 device,
                 queue,
                 &m.translucent,
-                layers,
+                (&self.water.liquids, layers),
             ),
+            sheets: self.water.liquids.sort(&m.translucent, layers),
             lamps: m.lamps.clone(),
         }
     }

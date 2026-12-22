@@ -1,4 +1,5 @@
 //! 材质图在显存里的纹理数组，分页和层号与颜色数组相同，只有最高档建。
+use super::clear::media;
 use super::geometry_group::Traced;
 use super::layers::{pages, PAGES};
 use super::pack::ShaderPack;
@@ -15,6 +16,8 @@ struct SurfaceStore {
     size: u32,
     per_page: usize,
     layers: Vec<(Surface, Vec<u8>)>,
+    /// 各种介质的系数，按编号排。
+    media: [[f32; 4]; media::MOST + 1],
 }
 
 /// 最高档的贴图绑定组。第一次用到时才上传材质，之后留着，来回换档不用重传。
@@ -56,6 +59,11 @@ impl Surfaces {
     /// 倒影步进要绑的网格缓冲和颜色数组。
     pub fn traced(&self, grid: &VoxelGrid) -> Traced {
         Traced::new(grid, &self.tiles)
+    }
+
+    /// 各种介质的系数，按编号排。
+    pub fn media(&self) -> [[f32; 4]; media::MOST + 1] {
+        self.store.media
     }
 
     pub fn group(&self) -> Option<&BindGroup> {
@@ -154,7 +162,7 @@ impl TileArray {
 impl SurfaceStore {
     fn new(set: &TileSet, per_page: usize) -> Self {
         let plain = Surface::default();
-        let layers = set
+        let mut layers: Vec<_> = set
             .layers
             .iter()
             .enumerate()
@@ -169,6 +177,7 @@ impl SurfaceStore {
             })
             .collect();
         Self {
+            media: media::number(layers.iter_mut().map(|(surface, _)| surface)),
             size: set.size,
             per_page,
             layers,

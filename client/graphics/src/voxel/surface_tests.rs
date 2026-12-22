@@ -5,6 +5,7 @@ const OPAQUE: Glow = Glow {
     translucency: 0.,
     emission: 1.,
     soaks: false,
+    inside: None,
 };
 
 /// 4×4 的图，`pixel` 给出每个像素的材质。
@@ -100,6 +101,7 @@ fn emission_keeps_dim_screens_and_bright_lamps_apart() {
         translucency: 0.5,
         emission,
         soaks: false,
+        inside: None,
     };
     let lit = |e| {
         let map = four(|_, _| [0, 0, 255, 255]);
@@ -120,6 +122,7 @@ fn soaking_does_not_change_light_through_or_the_drawn_level() {
             translucency: 0.5,
             emission: 0.,
             soaks,
+            inside: None,
         };
         let made = mips(&Surface::new(None, 1, 1, glow), &[255; 16], 4);
         texel(&made.detail[0], 0)[2]
@@ -135,6 +138,7 @@ fn emission_only_tells_surfaces_with_glowing_texels_apart() {
             translucency: 0.,
             emission,
             soaks: false,
+            inside: None,
         };
         let map = four(|x, y| [90, 0, if (x, y) == (0, 0) { glowing } else { 0 }, 255]);
         Surface::new(Some(map), 1, 1, glow)

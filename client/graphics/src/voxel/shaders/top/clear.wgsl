@@ -1,4 +1,4 @@
-// 最高档的半透明方块：玻璃、冰。画在天空之后，按透明度叠上去，写线性亮度。水在 water.wgsl。
+// 半透明方块最简单的画法：按透明度叠上去，写线性亮度。最高档平时用 clear_thick.wgsl 里的。
 struct Clear {
     @builtin(position) clip: vec4<f32>,
     @location(0) uv: vec2<f32>,
@@ -28,18 +28,3 @@ fn clear_block(i: Clear) -> vec4<f32> {
 }
 
 @fragment fn clear_fs(i: Clear) -> @location(0) vec4<f32> { return clear_block(i); }
-
-// 先画一遍全部玻璃，水面折射里才看得到水下的那些。
-@fragment fn clear_first(i: Clear) -> @location(0) vec4<f32> {
-    let c = clear_block(i);
-    if wetness(i.flags, i.tile) != 0u { discard; }
-    return c;
-}
-
-// 水画完后，把挡在水前面的玻璃补画一遍；没有水的像素上一遍已经画过。
-@fragment fn clear_last(i: Clear) -> @location(0) vec4<f32> {
-    let c = clear_block(i);
-    let p = vec2<i32>(i.clip.xy);
-    if wetness(i.flags, i.tile) != 0u || textureLoad(water_depth, p, 0) == textureLoad(behind_depth, p, 0) { discard; }
-    return c;
-}

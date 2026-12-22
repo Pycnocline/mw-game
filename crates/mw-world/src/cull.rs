@@ -1,6 +1,7 @@
 //! 可见面剔除：每行 18 格的性质存成位图，一次位运算得出一整行朝某个方向露出的面。
 
-use crate::coords::Face;
+use crate::block::BlockId;
+use crate::coords::{BlockPos, Face};
 use crate::face_buf::{NeighborBuf, BUF, BUF_ROWS};
 use crate::look::{class, Look};
 
@@ -71,12 +72,14 @@ impl Masks {
     }
 
     /// 朝 `Face::ALL[fi]` 露出的整方块面，返回面数。规则同 [`crate::face::Sampler::face_info_for`]。
+    /// `real` 给出世界里真正的方块，邻区块为了画法读作空气时用它。
     pub(crate) fn exposed(
         &self,
         buf: &NeighborBuf,
         looks: &[Look],
         fi: usize,
         hide_between_leaves: bool,
+        real: &dyn Fn(BlockPos) -> Option<BlockId>,
         out: &mut FaceRows,
     ) -> usize {
         *out = [[0; S]; S];
@@ -114,8 +117,12 @@ impl Masks {
                 let rare = align(of(class::OCCLUDES_SOME, n)) | of(class::TRANSLUCENT, r);
                 for x in ones(seen & rare) {
                     let me = buf.codes()[r * BUF + x];
-                    let next = buf.codes()[(n * BUF + x).wrapping_add_signed(side)];
-                    let same = me == next && looks[me as usize].has(class::TRANSLUCENT);
+                    let beyond = (n * BUF + x).wrapping_add_signed(side);
+                    let next = buf.codes()[beyond];
+                    let same = looks[me as usize].has(class::TRANSLUCENT)
+                        && (me == next
+                            || (next == 0
+                                && real(buf.pos(beyond)) == Some(buf.ids()[me as usize])));
                     if same || looks[next as usize].covers(toward_me) {
                         seen &= !(1 << x);
                     }

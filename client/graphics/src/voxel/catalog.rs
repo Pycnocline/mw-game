@@ -6,9 +6,12 @@ pub(crate) fn shader_sources() -> Vec<(String, String)> {
     for tier in [Tier::Baseline, Tier::Low, Tier::High, Tier::Top] {
         let pack = ShaderPack::builtin_for(tier);
         let varying = if pack.caps().deferred { "Solid" } else { "Out" };
-        let counted = super::overdraw::source(&pack, varying);
-        all.push((format!("{} 计数", pack.origin), counted));
-        all.push((pack.origin, pack.source));
+        // 支不支持双源混合的显卡各用一种写法。
+        for dual in [true, false] {
+            let counted = super::overdraw::source(&pack, varying, dual);
+            all.push((format!("{} 计数，双源 {dual}", pack.origin), counted));
+            all.push((format!("{}，双源 {dual}", pack.origin), pack.compiled(dual)));
+        }
     }
     let frame = include_str!("shaders/frame.wgsl");
     all.extend(
@@ -18,6 +21,7 @@ pub(crate) fn shader_sources() -> Vec<(String, String)> {
             ("rain", super::rain::SOURCE),
             ("energy", super::energy::SOURCE),
             ("plume", super::plume::SOURCE),
+            ("soften", include_str!("shaders/top/soften.wgsl")),
             ("crack", super::crack::SOURCE),
             ("waves", include_str!("shaders/top/waves.wgsl")),
             ("mirror_blur", include_str!("shaders/top/mirror_blur.wgsl")),

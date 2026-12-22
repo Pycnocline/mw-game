@@ -3,7 +3,7 @@
 //! 顺序约定与 `batch` 里的参照排序相同：不透明按（页、近到远、坐标），半透明按（远到近、坐标）。
 //! 只按距离排一次，不透明再按页分桶，半透明倒着读。
 use super::batch::{BatchPlan, DrawIndexedIndirectArgs, PageRun};
-use super::chunk_table::ChunkTable;
+use super::chunk_table::{ChunkTable, Sheets};
 use super::facing::Facing;
 use super::quads::{self, Sides};
 use glam::{Mat4, Vec3};
@@ -161,6 +161,14 @@ impl Selection {
     /// 可见区块数，含没有网格的空区块。
     pub fn len(&self) -> usize {
         self.visible.len()
+    }
+
+    /// 可见区块里有哪些半透明方块。
+    pub fn sheets(&self, table: &ChunkTable) -> Sheets {
+        let drawn = self.translucent.cmds.iter();
+        drawn.fold(Sheets::default(), |seen, cmd| {
+            seen.or(table.chunk(cmd.first_instance).sheets)
+        })
     }
 
     /// 批计划每重建一次加一。

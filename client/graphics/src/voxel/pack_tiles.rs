@@ -15,6 +15,7 @@ const GRASS: Glow = Glow {
     translucency: 0.5,
     emission: 0.,
     soaks: true,
+    inside: None,
 };
 
 impl PackStack {

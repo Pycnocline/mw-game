@@ -10,6 +10,11 @@ fn found(uv: vec2<f32>, away: f32) -> Echo {
 
 // 沿反射方向在画面里找挡住它的东西。`from` 相对相机。
 fn screen_echo(start: vec3<f32>, dir: vec3<f32>, jitter: f32) -> Echo {
+    return echo_in(start, dir, jitter, STEPS);
+}
+
+// `steps` 要写常数：平的冰面映得清楚，步子太粗会漏掉柱子顶这样短的一截，要比水面走得细。
+fn echo_in(start: vec3<f32>, dir: vec3<f32>, jitter: f32, steps: i32) -> Echo {
     let none = Echo(vec3(0.), 0., 0., vec3(0.));
     let a = g.eye_proj * vec4(start, 1.);
     // 往镜头后面去的射线截在近裁剪面之前。
@@ -30,10 +35,10 @@ fn screen_echo(start: vec3<f32>, dir: vec3<f32>, jitter: f32) -> Echo {
     var before = 0.;
     var z_before = a.w;
     var hidden = false;
-    for (var k = 1; k <= STEPS + 1; k++) {
+    for (var k = 1; k <= steps + 1; k++) {
         // 起点附近走得细，贴着水面的东西才接得上。
         // 最后一步正好落在尽头，远处的东西都挤在那里。
-        let x = min((f32(k) - 1. + jitter) / f32(STEPS), 1.);
+        let x = min((f32(k) - 1. + jitter) / f32(steps), 1.);
         let t = cut * x * mix(x, 1., 0.35);
         let uv = pa + d * t;
         let z = 1. / mix(ia, ib, t);

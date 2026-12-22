@@ -10,9 +10,9 @@ use crate::block::{BlockId, BlockRegistry, AIR, WHITE};
 use crate::coords::{BlockPos, ChunkPos, Face, CHUNK_SIZE};
 use crate::face::{emit_quad, FaceInfo};
 use crate::finish::{face_texture, MeshDetail};
-use crate::lod_liquid;
 use crate::mesh::{ChunkMesh, ChunkMesher, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE};
 use crate::world::BlockAccess;
+use crate::{lod_lid, lod_liquid};
 
 /// 一次网格生成里已算出的粗格代表方块。每个粗格会被它自己和六个邻居反复查询。
 #[derive(Default)]
@@ -123,28 +123,24 @@ impl LodMesher {
         let s = self.step;
         // 每种方块的格数，和它在格里最高出现在哪层。
         let mut counts: HashMap<BlockId, (u32, i32)> = HashMap::new();
-        for dy in 0..s {
-            for dz in 0..s {
-                for dx in 0..s {
-                    let p = BlockPos::new(cell[0] * s + dx, cell[1] * s + dy, cell[2] * s + dz);
-                    let id = crate::lod_trunk::seen_at(world, registry, p);
-                    if crate::cross_mesh::seen_far(registry, id) {
-                        let (n, top) = counts.entry(id).or_insert((0, dy));
-                        (*n, *top) = (*n + 1, dy);
-                    }
-                }
+        for k in 0..s * s * s {
+            let (dx, dz, dy) = (k % s, k / s % s, k / (s * s));
+            let p = BlockPos::new(cell[0] * s + dx, cell[1] * s + dy, cell[2] * s + dz);
+            let id = crate::lod_trunk::seen_at(world, registry, p);
+            if crate::cross_mesh::seen_far(registry, id) {
+                let (n, top) = counts.entry(id).or_insert((0, dy));
+                (*n, *top) = (*n + 1, dy);
             }
         }
         let solid: u32 = counts.values().map(|(n, _)| n).sum();
-        let air = (s * s * s) as u32 - solid;
-        if air > solid {
+        if (s * s * s) as u32 > 2 * solid {
             return (AIR, solid);
         }
         let most = counts
             .into_iter()
             .max_by_key(|&(id, (n, top))| (n, top, std::cmp::Reverse(id.0)))
             .map_or(AIR, |(id, _)| id);
-        (most, solid)
+        (lod_lid::shown(s, world, registry, cell, most), solid)
     }
 }
 
@@ -251,11 +247,13 @@ impl LodMesher {
         if liquid && nv[1] == 0 && lod_liquid::unloaded(world, nb, self.step) {
             return None;
         }
+        // 水和盖在水上的冰都要与细网格同高。
+        let sunk = liquid || (translucent && lod_lid::is_lid(self.step, world, registry, cell, id));
         let above = [cell[0], cell[1] + 1, cell[2]];
         let surface = match face {
-            Face::PosY => liquid,
+            Face::PosY => sunk,
             Face::NegY => false,
-            _ => liquid && self.cell_block(world, registry, cache, above) != id,
+            _ => sunk && self.cell_block(world, registry, cache, above) != id,
         };
         let drop = if surface {
             lod_liquid::drop(world, cell, id, self.step)
@@ -267,6 +265,8 @@ impl LodMesher {
         info.texture = face_texture(registry, seen, face, || {
             self.cell_block(world, registry, cache, [nb[0], nb[1] - 1, nb[2]])
         });
+        // 压在冰下的液面不起伏，与细网格一致。
+        info.flags &= lod_lid::calm(registry, nid);
         Some((info, translucent, drop))
     }
 }

@@ -6,7 +6,7 @@ Tiles stay seamless: all noise wraps at 16 design units."""
 from PIL import Image
 
 from pack_palette import RAMPS, TILE, h, pick, vnoise_f
-from pack_decor import CLAY, ICE, VINE
+from pack_decor import CLAY, VINE, clear_ice
 from pack_terrain import ORES, WARM_SPECK
 
 
@@ -212,12 +212,7 @@ def deep_stone(size):
 
 
 def ice(size):
-    g = _noise(size, ICE, 514, bias=0.12, contrast=0.8)
-    for x, y, xd, yd in g.each():
-        r, gr, b, _ = g.img.getpixel((x, y))
-        glint = abs(xd - yd - 1) < 0.35 and 3 < xd < 9 or abs(xd - yd + 3) < 0.35 and 10 < xd < 13
-        g.img.putpixel((x, y), (234, 248, 255, 215) if glint else (r, gr, b, 185))  # translucent
-    return g.img
+    return clear_ice(size, max(size // 32, 1))
 
 
 def terrain_tiles_hd(size):

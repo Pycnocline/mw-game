@@ -8,6 +8,8 @@ use wgpu::*;
 
 mod grains;
 mod noise;
+mod pipeline;
+pub(super) use pipeline::cloud_pipeline;
 
 /// 云图的格式：已乘覆盖率的显示颜色和覆盖率。
 pub(super) const SHEET: TextureFormat = TextureFormat::Rgba16Float;

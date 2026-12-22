@@ -1,4 +1,6 @@
 """Checks of surface maps (`textures/block/<tile>_m.png`) and of the block fields that go with them."""
+import re
+
 from PIL import Image
 
 
@@ -27,3 +29,10 @@ def check_surface_fields(key, spec, errors):
             errors.append(f"{key}: {field} must be a number from 0 to {top}")
     if not isinstance(spec.get("soaks", False), bool):
         errors.append(f"{key}: soaks must be true or false")
+    if "inside" in spec:
+        inside = spec["inside"] if isinstance(spec["inside"], dict) else {}
+        if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(inside.get("tint"))):
+            errors.append(f"{key}: inside needs a tint written as #rrggbb")
+        cloudy = inside.get("cloudy", 0)
+        if isinstance(cloudy, bool) or not isinstance(cloudy, (int, float)) or not 0 <= cloudy <= 1:
+            errors.append(f"{key}: inside.cloudy must be a number from 0 to 1")

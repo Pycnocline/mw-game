@@ -5,7 +5,7 @@ use glam::Vec3;
 use mw_player::{Camera, Look};
 use mw_scene::voxel::world_mesh::block_slots;
 use mw_stream::StreamUpdate;
-use mw_world::{BlockPos, CHUNK_SIZE};
+use mw_world::{BlockPos, BlockRegistry, CHUNK_SIZE};
 
 impl VoxelGame {
     /// 玩家原地不动、镜头看向别处时（指挥视角），让 `at` 附近也加载出来；`None` 撤销。
@@ -105,6 +105,15 @@ impl VoxelGame {
     /// 模型盒子的一张贴图驻留在哪个槽位。
     pub fn tile_slot(&self, texture: u32) -> u16 {
         self.slots.slot(texture)
+    }
+
+    /// 看得穿的液体用的贴图槽位。
+    pub fn liquid_tiles(&self) -> Vec<u16> {
+        let kinds = (0..=u8::MAX).map_while(|k| self.registry.fluid_kind(k));
+        kinds
+            .filter(|k| k.translucent)
+            .map(|k| self.slots.slot(k.texture))
+            .collect()
     }
 
     /// 模型盒子面用到的贴图：驻留槽位和资源包里的贴图名。

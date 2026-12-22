@@ -185,7 +185,9 @@ fn shade(i: Out, tex: vec4<f32>) -> vec3<f32> {
     return encode(shade(i, tex));
 }
 
-@fragment fn translucent(i: Out) -> @location(0) vec4<f32> {
+@fragment fn translucent(i: Out, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
+    // 冰和玻璃的背面不画，缘由见 shaders/surface.wgsl。
+    if !front && (i.flags & 2u) == 0u { discard; }
     let tex = tile_color(i.uv, i.tile);
     let f = smoothstep(g.range.x, g.range.y, i.dist);
     let c = encode(shade(i, vec4(tex.rgb * i.water, tex.a)));

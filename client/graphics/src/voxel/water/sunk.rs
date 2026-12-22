@@ -58,7 +58,11 @@ impl VoxelRenderer {
         self.water.sunk = over.and_then(|over| {
             let at = Vec3::new(eye.x, over.surface, eye.z);
             let drawn = self.water.levels.over(at);
-            let surface = drawn.unwrap_or(over.surface);
+            let mut surface = drawn.unwrap_or(over.surface);
+            // 整格高的水面贴在冰或玻璃底下，旁边露天的水面比它低，不能拿来用。
+            if over.surface.fract() == 0. {
+                surface = over.surface;
+            }
             (eye.y < surface).then_some([surface, over.sky, over.lamp, 0.])
         });
     }

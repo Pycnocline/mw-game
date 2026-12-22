@@ -6,11 +6,15 @@ use wgpu::naga::front::wgsl;
 use wgpu::naga::valid::{Capabilities, ValidationFlags, Validator};
 
 fn check(pack: &ShaderPack) -> Result<(), String> {
-    let module = wgsl::parse_str(&pack.source).map_err(|e| e.emit_to_string(&pack.source))?;
-    Validator::new(ValidationFlags::all(), Capabilities::all())
-        .validate(&module)
-        .map(|_| ())
-        .map_err(|e| e.emit_to_string(&pack.source))
+    // 支不支持双源混合的显卡各用一种写法，两种都查。
+    [true, false].into_iter().try_for_each(|dual| {
+        let source = pack.compiled(dual);
+        let module = wgsl::parse_str(&source).map_err(|e| e.emit_to_string(&source))?;
+        Validator::new(ValidationFlags::all(), Capabilities::all())
+            .validate(&module)
+            .map(|_| ())
+            .map_err(|e| e.emit_to_string(&source))
+    })
 }
 
 #[test]

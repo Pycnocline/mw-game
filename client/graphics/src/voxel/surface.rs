@@ -4,7 +4,7 @@
 //! 缝隙遮蔽都从高度算，一个画上去的像素一个值，保住像素块面。远处的层级（mip）平均的是
 //! 法线本身，平均后变短的部分折成更大的粗糙度，凹凸缩小后高光变宽而不是变闪。
 
-use mw_scene::voxel::glow::Glow;
+use mw_scene::voxel::glow::{Glow, Inside};
 
 /// 高度图从 0 到 255 对应的深度（格）。
 pub const DEPTH: f32 = 0.14;
@@ -28,6 +28,10 @@ pub struct Surface {
     pub emission: u8,
     /// 雨水会渗下去，只变湿，不积水。
     pub soaks: bool,
+    /// 半透明方块里面的介质。
+    pub inside: Option<Inside>,
+    /// 介质的编号，建材质数组时给，见 `clear/media.rs`；0 是没有。
+    pub medium: u8,
 }
 
 impl Surface {
@@ -46,6 +50,8 @@ impl Surface {
             },
             translucency: (glow.translucency.clamp(0., 1.) * 255.).round() as u8,
             soaks: glow.soaks,
+            inside: glow.inside,
+            medium: 0,
             map,
         }
     }
@@ -231,11 +237,17 @@ fn material(t: &Texel) -> [u8; 4] {
     ]
 }
 
-/// 透光留高 4 位，第 3 位记渗不渗水，低 3 位记画上去的一个像素在第几级正好是一个像素。
+/// 透光留高 4 位，有介质的半透明方块改记介质编号，并把第 3 位置上；第 3 位平时记渗不渗水，低 3 位记画上去的一个像素在第几级正好是一个像素。
 fn thin_and_level(surface: &Surface) -> u8 {
     let thin = (u32::from(surface.translucency) * 15 + 127) / 255;
+    let thin = if surface.medium > 0 {
+        u32::from(surface.medium)
+    } else {
+        thin
+    };
     let level = surface.texel.max(1).trailing_zeros().min(7);
-    (thin << 4 | u32::from(surface.soaks) << 3 | level) as u8
+    let soaks = surface.soaks || surface.medium > 0;
+    (thin << 4 | u32::from(soaks) << 3 | level) as u8
 }
 
 /// 法线的 x、y（128 为零），透光与像素级别，缝隙遮蔽。

@@ -7,7 +7,7 @@
 //! 目前的限制：半透明方块按格子整体从远到近画在静止世界的之后，水面后方的玻璃会叠错先后；
 //! 不参与两遍剔除。
 use super::batch::{self, BatchPlan};
-use super::chunk_table::ChunkTable;
+use super::chunk_table::{ChunkTable, Sheets};
 use super::gpu_buf::{self, GrowBuffer};
 use super::select::{Change, Selection};
 use super::shadow_layer::Casters;
@@ -90,6 +90,8 @@ pub(super) struct Space {
     pub group: BindGroup,
     /// 画水和补画玻璃用的两组，见 `water.rs`；原点缓冲或场景贴图换新后重建。
     pub water: Option<[BindGroup; 2]>,
+    /// 画冰和玻璃用的两组，见 `clear.rs`，重建的时机同上。
+    pub clear: Option<[BindGroup; 2]>,
     /// 不透明、半透明的间接参数。
     indirect: Option<[GrowBuffer; 2]>,
 }
@@ -111,6 +113,7 @@ impl Space {
             casters: [(); 2].map(|()| Casters::new(mdi.then(|| args("space shadow indirect")))),
             group: gpu_buf::origin_bind_group(device, layout, origins.buffer(), &place_buffer),
             water: None,
+            clear: None,
             origins,
             place_buffer,
             written: None,
@@ -167,6 +170,7 @@ impl Space {
             let origins = self.origins.buffer();
             self.group = gpu_buf::origin_bind_group(device, layout, origins, &self.place_buffer);
             self.water = None;
+            self.clear = None;
         }
         let local = view_proj * place.matrix();
         let change = self
@@ -240,6 +244,13 @@ impl Spaces {
     fn visible(&self) -> impl DoubleEndedIterator<Item = &Space> {
         let spaces = self.order.iter().filter_map(|id| self.all.get(id));
         spaces.filter(|s| s.selection.len() > 0)
+    }
+
+    /// 看得见的格子里有哪些半透明方块。
+    pub fn sheets(&self) -> Sheets {
+        self.visible().fold(Sheets::default(), |seen, s| {
+            seen.or(s.selection.sheets(&s.table))
+        })
     }
 
     /// 这一帧有没有半透明方块要画。

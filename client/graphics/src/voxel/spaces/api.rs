@@ -98,10 +98,20 @@ impl VoxelRenderer {
         }
     }
 
-    /// 最高档水面通道里的半透明方块，由远到近。`which` 选画水还是补画玻璃的那组绑定。
-    pub(in crate::voxel) fn record_wet_spaces(&self, pass: &mut RenderPass<'_>, which: usize) {
+    /// 最高档的水面，由远到近。
+    pub(in crate::voxel) fn record_wet_spaces(&self, pass: &mut RenderPass<'_>) {
         for space in self.spaces.visible() {
             if let Some(groups) = &space.water {
+                pass.set_bind_group(2, &groups[0], &[]);
+                space.record(pass, &self.translucent_arena, 1);
+            }
+        }
+    }
+
+    /// 最高档的冰和玻璃，由远到近。`which` 选记距离还是上色的那组绑定。
+    pub(in crate::voxel) fn record_thick_spaces(&self, pass: &mut RenderPass<'_>, which: usize) {
+        for space in self.spaces.visible() {
+            if let Some(groups) = &space.clear {
                 pass.set_bind_group(2, &groups[which], &[]);
                 space.record(pass, &self.translucent_arena, 1);
             }

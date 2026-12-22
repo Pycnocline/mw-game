@@ -25,9 +25,14 @@ impl VoxelGame {
             }
             top = top.offset([0, 1, 0]);
         }
+        let above = world.block(top.offset([0, 1, 0]));
+        let surface = match above {
+            Some(id) if fluid::lifts_surface(self.registry(), id) => (top.y + 1) as f32,
+            _ => fluid::surface_y(world, self.registry(), top)?,
+        };
         let light = self.light_at(cell)?;
         Some(Submerged {
-            surface: fluid::surface_y(world, self.registry(), top)?,
+            surface,
             sky: f32::from(light.sky) / 15.,
             lamp: f32::from(light.block) / 15.,
         })

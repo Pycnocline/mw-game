@@ -13,6 +13,15 @@ pub fn level_height(level: u8) -> f32 {
     level as f32 * SOURCE_HEIGHT / 8.0
 }
 
+/// `above` 压在液面上时，液面会不会贴着它：整格的透明方块（冰、玻璃）会，
+/// 不然中间留一条缝，从侧面看得穿。
+pub fn lifts_surface(registry: &dyn BlockRegistry, above: BlockId) -> bool {
+    registry.is_translucent(above)
+        && registry.is_visible(above)
+        && !registry.is_partial(above)
+        && registry.fluid(above).is_none()
+}
+
 /// 该格的流体，非流体或未加载时为 `None`。
 pub fn fluid_at(
     world: &dyn BlockAccess,

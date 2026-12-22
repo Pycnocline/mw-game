@@ -1,7 +1,6 @@
 //! 单个面的顶点属性计算与四边形输出，逐面与合并面两种网格生成器共用。
 
-use crate::block::BlockId;
-use crate::block::{BlockRegistry, WHITE};
+use crate::block::{BlockId, BlockRegistry, AIR, WHITE};
 use crate::coords::{BlockPos, ChunkPos, Face};
 use crate::cull::{FaceRows, Masks};
 use crate::face_buf::NeighborBuf;
@@ -104,7 +103,9 @@ impl Sampler<'_> {
     /// 本区块朝 `Face::ALL[fi]` 露出的全部整方块面，返回面数。
     pub(crate) fn exposed(&self, fi: usize, out: &mut FaceRows) -> usize {
         let hide = self.detail.bushy_leaves;
-        self.masks.exposed(&self.buf, &self.looks, fi, hide, out)
+        let real = |p| self.world.real_block(p);
+        self.masks
+            .exposed(&self.buf, &self.looks, fi, hide, &real, out)
     }
 
     /// 邻域缓冲里下标为 `i` 的格子的光色。
@@ -132,7 +133,10 @@ impl Sampler<'_> {
             return None;
         }
         let n = self.block(pos.neighbor(face));
-        if r.face_occludes(n, face.opposite()) || (r.is_translucent(id) && n == id) {
+        // 冰和玻璃看得穿，挨着粗区块也不能多画侧面，所以看邻居真正是什么。
+        let same = r.is_translucent(id)
+            && (n == id || (n == AIR && self.world.real_block(pos.neighbor(face)) == Some(id)));
+        if r.face_occludes(n, face.opposite()) || same {
             return None;
         }
         // 树冠外层已被叶簇盖住，树叶之间的面看不见，不画可少填很多像素。

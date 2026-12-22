@@ -270,6 +270,7 @@ fn a_mesh_beyond_sixteen_bit_indices_is_split_and_fully_covered() {
     rig.table.insert(
         [0, 0, -2],
         GpuChunk {
+            sheets: Default::default(),
             revision: 1,
             opaque: Some(big(2)),
             faces: FaceGroups::whole(quads),
