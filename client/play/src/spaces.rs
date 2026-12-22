@@ -5,44 +5,39 @@
 //!
 //! 载具也在这里，见 `fleet`：单机的姿态由 `mw-fleet` 的物理给出，联机的由服务端给。大环还只有单机有。
 
+mod aim;
 mod draw;
 mod edit;
 mod fleet;
 #[cfg(feature = "factory")]
+mod forge;
+mod look;
+mod ring;
+#[cfg(feature = "factory")]
 mod rotors;
 mod walk;
 
+pub use aim::SpaceAim;
 pub use draw::{SpaceDraws, SpaceFrame};
 pub use fleet::{preset::PRESETS, DeckPose};
+pub use ring::RingPlan;
 
 use crate::game::VoxelGame;
 use crate::saving::Saving;
-use mw_motion::{Act, Drive, Pose, Quat, Rig, Seat, SpaceId, Time};
+use mw_motion::{Quat, Rig, SpaceId, Time};
 use mw_player::Carried;
 use mw_ring::RingShape;
 use mw_save::StateStore;
 use mw_space::{Grid, Hold, Placed};
-use mw_space_store::{SaveLedger, SpaceKey, Spaces, Wrap};
+use mw_space_store::{SaveLedger, SpaceKey, Spaces};
 use mw_space_walk::{decode_ring, encode_ring, Nearby, Rider, Ring};
 use mw_world::{BlockId, BlockPos, Registry};
+use ring::placed_at_rest;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// 跳离载具甲板这么高以内还算在车上，格。跳起来时不会被甩在后面。
 const DECK: f64 = 3.0;
-
-/// 要放下的大环。
-#[derive(Clone, Copy, Debug)]
-pub struct RingPlan {
-    /// 环心在世界里的位置。
-    pub center: [f64; 3],
-    /// 环轴的朝向，绕竖直轴转多少弧度。0 时轴朝 z。
-    pub heading: f64,
-    /// 转一圈多少秒，负数反着转，0 为不转。
-    pub lap_seconds: f64,
-    /// 表皮三层的方块，从最上面一层起。
-    pub skin: [BlockId; 3],
-}
 
 /// 玩家在空间里时的两份坐标。
 #[derive(Clone, Copy, Debug)]
@@ -62,13 +57,25 @@ pub(crate) struct SpaceHost {
     rings: BTreeMap<SpaceKey, Ring>,
     rig: Rig,
     ids: BTreeMap<SpaceKey, SpaceId>,
+    /// 属于某座熔星炉的大环，值是控制器位置。
+    owners: BTreeMap<SpaceKey, BlockPos>,
+    /// 上次核对时工厂结构的变化次数，没变就不用再核对。
+    #[cfg(feature = "factory")]
+    structures_seen: Option<u64>,
     /// 车队。
     yard: Option<fleet::Yard>,
     painter: draw::Painter,
+    looks: look::Looks,
+    /// 这一帧走路时的游戏时间，毫秒。
+    now_ms: u64,
     #[cfg(feature = "factory")]
     rotors: rotors::Rotors,
     rider: Rider,
     stash: Option<Stash>,
+    /// 玩家在飞。熔星炉的环对步行的人踩上才算，免得在登环的楼梯上一跳就被吸走。
+    flying: bool,
+    /// 这一帧瞄准的格子。
+    target: Option<aim::Target>,
     /// 这一帧右键打开的载具窗口。
     opened: Option<fleet::Opened>,
     /// 可能有方块已经没了、东西还没还给玩家的口袋。
@@ -111,6 +118,9 @@ impl SpaceHost {
             let (ring, inside) = decode_ring(space.note())
                 .ok_or_else(|| format!("存档里 {} 号附着空间的姿态读不出", key.0))?;
             host.attach(key, ring)?;
+            if let Some(owner) = ring::decode_owner(space.note()) {
+                host.owners.insert(key, owner);
+            }
             if let Some(inner) = inside {
                 host.stash = Some(Stash { inner, shown: None });
                 host.rider = Rider::inside(key, placed_at_rest(ring));
@@ -132,56 +142,17 @@ impl SpaceHost {
         for (&key, ring) in &self.rings {
             let inside = self.stash.filter(|_| current == Some(key));
             if let Some(space) = self.spaces.get_mut(key) {
-                space.set_note(encode_ring(ring, inside.map(|s| s.inner).as_ref()));
+                let mut note = encode_ring(ring, inside.map(|s| s.inner).as_ref());
+                if let Some(owner) = self.owners.get(&key) {
+                    note.extend(ring::encode_owner(*owner));
+                }
+                space.set_note(note);
             }
         }
         self.spaces
             .save(store, &mut self.ledger, registry.as_ref())
             .map(|_| ())
             .map_err(|e| e.to_string())
-    }
-
-    fn attach(&mut self, key: SpaceKey, ring: Ring) -> Result<(), String> {
-        let id = self
-            .rig
-            .add(None, ring.seat, Act::Spin(Ring::AXIS), ring.drive);
-        self.ids.insert(key, id.map_err(|e| e.to_string())?);
-        self.rings.insert(key, ring);
-        Ok(())
-    }
-
-    /// 放下一座新的大环。
-    fn build(&mut self, plan: &RingPlan, now_ms: i64) -> Result<SpaceKey, String> {
-        let shape = RingShape::standard();
-        let rate = if plan.lap_seconds == 0.0 {
-            0.0
-        } else {
-            1.0 / plan.lap_seconds
-        };
-        let ring = Ring {
-            seat: Seat {
-                at: plan.center,
-                turn: Quat::about([0.0, 1.0, 0.0], plan.heading),
-            },
-            drive: Drive::steady(now_ms, 0.0, rate),
-        };
-        let (along, around) = (shape.along(), shape.around());
-        let wrap = Wrap::new(along, around).ok_or("大环的尺寸不能首尾相接")?;
-        let key = self.spaces.create(Some(wrap));
-        if let Err(e) = self.attach(key, ring) {
-            self.spaces.remove(key);
-            return Err(e);
-        }
-        let space = self.spaces.get_mut(key).ok_or("新建的空间不见了")?;
-        for (depth, block) in (1..).zip(plan.skin) {
-            for u in 0..along as i32 {
-                for s in 0..around as i32 {
-                    space.set(BlockPos::new(u, -depth, s), block);
-                }
-            }
-        }
-        space.take_changes();
-        Ok(key)
     }
 
     /// 全部空间在某一刻的样子。
@@ -195,7 +166,13 @@ impl SpaceHost {
                     grid: Grid::Ring(RingShape::standard()),
                     pose: self.rig.pose(id, now)?,
                 },
-                hold: Ring::HOLD,
+                hold: if self.flying || !self.owners.contains_key(&key) {
+                    Ring::HOLD
+                } else {
+                    Hold::Touch {
+                        leave: mw_ring::FIELD_LEAVE,
+                    }
+                },
                 priority: 0,
             })
         });
@@ -229,28 +206,7 @@ impl SpaceHost {
     }
 }
 
-/// 读档时先按零时刻摆放，第一帧就会换成当时的姿态。
-fn placed_at_rest(ring: Ring) -> Placed {
-    Placed {
-        grid: Grid::Ring(RingShape::standard()),
-        pose: Pose {
-            at: ring.seat.at,
-            turn: ring.seat.turn,
-            ..Pose::REST
-        },
-    }
-}
-
 impl VoxelGame {
-    /// 在当前维度放下一座能走能挖的大环，返回编号。联机时不支持。
-    pub fn spawn_ring(&mut self, plan: &RingPlan) -> Result<SpaceKey, String> {
-        if self.remote_life.is_some() {
-            return Err("联机时还不能放大环".into());
-        }
-        let now = i64::try_from(self.dim.simulation.now_ms()).unwrap_or(i64::MAX);
-        self.dim.spaces.build(plan, now)
-    }
-
     /// 玩家脚下的附着空间，以及在它格子里的脚底位置。
     pub fn on_space(&self) -> Option<(SpaceKey, glam::Vec3)> {
         let host = &self.dim.spaces;

@@ -16,6 +16,9 @@ fn registry() -> Registry {
     for name in mw_mod_structure::KILN_BLOCKS {
         reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
     }
+    // 楼梯塔的台阶由沙盒登记，这里只要名字。
+    reg.register(mw_world::BlockDef::solid("base:stone_slab", 0))
+        .unwrap();
     mw_content::shard_extra::register_extra_blocks(
         &mut reg,
         mw_content::shard_items::ENDGAME_GROUPS,

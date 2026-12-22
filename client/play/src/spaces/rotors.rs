@@ -251,6 +251,7 @@ impl Rotors {
                 id: SpaceId(t.key.0),
                 place: placement(&t.pose),
                 cut: !std::mem::replace(&mut t.shown, true),
+                bend: None,
                 meshes,
                 removed: Vec::new(),
             });

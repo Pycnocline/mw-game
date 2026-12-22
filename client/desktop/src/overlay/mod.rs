@@ -18,6 +18,7 @@ mod exec;
 mod exec_diet;
 mod exec_dim;
 mod exec_env;
+mod exec_ring;
 mod exec_vehicle;
 mod goal;
 mod home;

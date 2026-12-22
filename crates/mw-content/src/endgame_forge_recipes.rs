@@ -84,6 +84,7 @@ pub const FORGE_RECIPES: &[(&str, u64, Inputs)] = &[
         &[("stone", 8), ("iron_plate", 4)],
     ),
     ("deco_star_forge_catwalk", 16, &[("iron_plate", 4)]),
+    ("fence_steel", 16, &[("plate_steel", 2)]),
     (
         "deco_void_glass_block",
         8,

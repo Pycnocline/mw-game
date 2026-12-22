@@ -24,8 +24,8 @@ pub(in crate::voxel) fn layout(device: &Device) -> BindGroupLayout {
     let entry = |binding, ty| BindGroupLayoutEntry {
         binding,
         visibility: match binding {
-            0 | PLACE_BINDING => ShaderStages::VERTEX,
-            5 => ShaderStages::VERTEX_FRAGMENT,
+            0 => ShaderStages::VERTEX,
+            5 | PLACE_BINDING => ShaderStages::VERTEX_FRAGMENT,
             _ => ShaderStages::FRAGMENT,
         },
         ty,

@@ -115,8 +115,21 @@ pub enum Command {
     Diet(Option<DietLevel>),
     /// 换到指定维度，不存在就创建；`None` 列出维度。名字没写命名空间时由执行方补 `base:`。
     Dim(Option<String>),
+    /// 可以走上去的大环。
+    Ring(RingOp),
     /// 在北边搭一辆现成的载具；`None` 列出有哪几种。
     Vehicle(Option<String>),
+}
+
+/// `/ring` 要做什么。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RingOp {
+    /// 在北边放一座。
+    Build,
+    /// 传送到最近一座的内侧。
+    Go,
+    /// 拆掉当前维度的全部大环。
+    Clear,
 }
 
 impl Command {
@@ -150,6 +163,7 @@ impl Command {
             Self::Spawnpoint => "spawnpoint",
             Self::Diet(_) => "diet",
             Self::Dim(_) => "dim",
+            Self::Ring(_) => "ring",
             Self::Vehicle(_) => "vehicle",
         }
     }

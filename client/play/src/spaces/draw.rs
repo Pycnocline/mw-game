@@ -3,7 +3,7 @@ use super::SpaceHost;
 use crate::game::VoxelGame;
 use glam::{DQuat, DVec3};
 use mw_motion::Pose;
-use mw_scene::voxel::{ChunkMesh, Placement, SpaceId};
+use mw_scene::voxel::{ChunkMesh, Placement, RingBend, SpaceId};
 use mw_space_store::{Space, SpaceKey};
 use mw_stream::{mesh_part, SlotMap};
 use mw_world::{
@@ -25,6 +25,8 @@ pub struct SpaceFrame {
     pub place: Placement,
     /// 和上一帧接不上，这一帧不算运动。
     pub cut: bool,
+    /// 弯成大环的空间给出尺寸，平直的为 `None`。
+    pub bend: Option<RingBend>,
     pub meshes: Vec<ChunkMesh>,
     pub removed: Vec<[i32; 3]>,
 }
@@ -146,10 +148,11 @@ impl SpaceHost {
     /// 换维度时渲染器上要撤下的空间。换回来以后会重新上传。
     pub(crate) fn withdraw(&mut self) -> Vec<SpaceId> {
         let drawn = std::mem::take(&mut self.painter.drawn);
-        let gone = drawn.into_keys().map(|k| SpaceId(k.0));
+        let mut gone = self.looks.withdraw();
+        gone.extend(drawn.into_keys().map(|k| SpaceId(k.0)));
         #[cfg(feature = "factory")]
-        let gone = gone.chain(self.rotors.withdraw());
-        gone.collect()
+        gone.extend(self.rotors.withdraw());
+        gone
     }
 
     /// 一辆载具画多亮，0..=255：方块光、天光。
@@ -159,10 +162,15 @@ impl SpaceHost {
     }
 
     fn paint(&mut self, world: &World, out: &mut SpaceDraws) {
-        let (Some(yard), Some(registry)) = (&self.yard, &self.registry) else {
+        let Some(slots) = self.painter.slots.clone() else {
             return;
         };
-        let Some(slots) = self.painter.slots.clone() else {
+        self.paint_rings(&*slots, out);
+        self.paint_vehicles(world, &slots, out);
+    }
+
+    fn paint_vehicles(&mut self, world: &World, slots: &SlotMap, out: &mut SpaceDraws) {
+        let (Some(yard), Some(registry)) = (&self.yard, &self.registry) else {
             return;
         };
         let keys: Vec<SpaceKey> = yard.fleet.keys().collect();
@@ -191,6 +199,7 @@ impl SpaceHost {
                 id: SpaceId(key.0),
                 place,
                 cut: fresh,
+                bend: None,
                 meshes: Vec::new(),
                 removed: Vec::new(),
             };
@@ -210,7 +219,7 @@ impl SpaceHost {
             for c in BTreeSet::from_iter(todo) {
                 let mut mesh = GreedyMesher.mesh(&shell, &**registry, c);
                 GreedyMesher.decorate(c, &mut mesh);
-                let part = |m| mesh_part(m, &*slots, None);
+                let part = |m| mesh_part(m, &**slots, None);
                 let (opaque, translucent) = (part(&mesh.opaque), part(&mesh.translucent));
                 let at = [c.x, c.y, c.z];
                 if opaque.is_empty() && translucent.is_empty() {
@@ -224,10 +233,9 @@ impl SpaceHost {
                 frame.meshes.push(ChunkMesh {
                     key: at,
                     revision: self.painter.revision,
-                    // 移动的灯还不投影子。
-                    lamps: Vec::new(),
                     opaque,
                     translucent,
+                    lamps: Vec::new(),
                 });
             }
             out.frames.push(frame);
@@ -244,6 +252,7 @@ impl SpaceHost {
                     id: SpaceId(key.0),
                     place: d.place,
                     cut: false,
+                    bend: None,
                     meshes: Vec::new(),
                     removed: Vec::new(),
                 });

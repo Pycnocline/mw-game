@@ -2748,6 +2748,7 @@ dependencies = [
  "mw-save",
  "mw-scene",
  "mw-space",
+ "mw-space-mesh",
  "mw-space-store",
  "mw-space-walk",
  "mw-stream",

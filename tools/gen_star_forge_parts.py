@@ -5,6 +5,7 @@ import random
 
 import numpy as np
 
+import gen_star_forge_access
 from gen_star_forge import CORE_Y, RING_FLAT, RING_RADIUS, ball, beam, box, cells, line, put, rot, rotor, rotors, shell, torus
 
 
@@ -142,7 +143,10 @@ def crown():
 
 
 def ring():
-    """清出外环周围 16 格，再放支承骨架与八根辐条。"""
+    """清出外环周围 16 格，再放支承骨架与八根辐条。
+
+    人走在环内侧时头朝环心，辐条留到半径 60 以内，不挡路。
+    """
     for x, y, z in list(cells):
         across = math.hypot(max(abs(z) - RING_FLAT, 0), math.hypot(x, y - CORE_Y) - RING_RADIUS)
         if across - 6 < 16:
@@ -168,7 +172,8 @@ def ring():
     for k in range(8):
         a = k * math.pi / 4 + math.pi / 8
         at = lambda r: (r * math.cos(a), CORE_Y + r * math.sin(a), 0)
-        beam(at(24), at(68), 1.6, 1.6, np.array([0, 0, 1]))
+        beam(at(24), at(58), 1.6, 1.6, np.array([0, 0, 1]))
+        ball(at(59), 2.2, "a")
     for x, y, z in list(cells):
         if abs(z) <= 3 and 70.0 < math.hypot(x, y - CORE_Y) < 73:
             del cells[(x, y, z)]
@@ -201,3 +206,4 @@ def build():
     crown()
     ring()
     turning()
+    gen_star_forge_access.build()

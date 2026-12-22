@@ -60,12 +60,18 @@ struct Ray {
     open: f32, // 融进天空的程度
 }
 
-fn air_ray(to: vec3<f32>) -> Ray {
+// 大环在这么多倍远的地方才融进天空，与 spaces.rs 的 CLEAR 相同。
+const LOFTY_CLEAR = 4.;
+
+// `p` 是这条视线在画面上的像素。
+fn air_ray(to: vec3<f32>, p: vec2<i32>) -> Ray {
     let d = length(to);
+    let code = u32(round(textureLoad(albedo_map, p, 0).a * 255.));
+    let far = select(1., LOFTY_CLEAR, code == LOFTY);
     // 加载范围的边缘已经融进天空，雾也跟着过渡到天空的算法，看不出接缝。
-    let open = smoothstep(g.range.x, g.range.y, d);
+    let open = smoothstep(g.range.x, g.range.y, d / far);
     // 天空的颜色里已含整层空气，只补低处的雾。
-    return Ray(to / d, mix(min(d, g.range.y), AIR_REACH, open), day.mist.x * (1. - open), open);
+    return Ray(to / d, mix(min(d, g.range.y * far), AIR_REACH, open), day.mist.x * (1. - open), open);
 }
 
 // 走完这条视线，背后的东西还剩多少。
@@ -88,7 +94,7 @@ fn slit(p: vec3<f32>) -> f32 {
     let p = min(cell * 2, size - 1);
     let depth = textureLoad(depth_map, p, 0);
     let to = from_eye((vec2<f32>(p) + 0.5) / vec2<f32>(size), depth);
-    let ray = air_ray(to);
+    let ray = air_ray(to, p);
     let dir = ray.dir;
     // 洞里没有天光，雾不该自己亮。
     let sky = max(smoothstep(0., 0.3, textureLoad(light_map, p, 0).x), ray.open);
@@ -154,7 +160,7 @@ fn slit(p: vec3<f32>) -> f32 {
         sum += textureLoad(air_half, q, 0) * w;
         weight += w;
     }
-    let clear = air_clear(air_ray(from_eye(at.xy / vec2<f32>(textureDimensions(depth_map)), depth)));
+    let clear = air_clear(air_ray(from_eye(at.xy / vec2<f32>(textureDimensions(depth_map)), depth), p));
     let air = sum / weight;
     return vec4(air.rgb * (1. - clear) + through_grey(day.main_light.rgb) * air.a, clear);
 }

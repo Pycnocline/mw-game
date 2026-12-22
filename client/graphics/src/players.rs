@@ -28,6 +28,11 @@ impl Renderer {
             player.append(&mut self.avatars);
         }
     }
+
+    /// 给即将提交的这一帧再加一些转过的小方块，尺寸是转之前的。要在 [`Self::set_players`] 之后调用。
+    pub fn add_turned(&mut self, cubes: &[(Cube, Quat)]) {
+        self.avatars.extend_from_slice(cubes);
+    }
 }
 
 impl Avatar<'_> {

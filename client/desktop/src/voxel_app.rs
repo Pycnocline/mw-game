@@ -184,6 +184,9 @@ impl Play {
             .draw(&mut self.gpu, &mut self.game, &out.actors, &frame);
         let avatars = self.peers.avatars(&self.game, eye);
         self.gpu.set_players(&avatars);
+        if !self.command.active() {
+            self.gpu.add_turned(&view::space_marks(&self.game));
+        }
         self.overlay.peek.apply(&mut self.gpu);
         let (overlay, command) = (&self.overlay, &self.command);
         let cut = self.game.cutaway();

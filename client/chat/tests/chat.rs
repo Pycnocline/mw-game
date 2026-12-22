@@ -283,3 +283,16 @@ fn log_caps_fades_and_scrolls() {
     log.push(Kind::System, "a\nb", 9.0);
     assert_eq!(log.recent(2, 0)[0].text, "a");
 }
+
+#[test]
+fn ring_takes_nothing_go_or_clear() {
+    use mw_chat::RingOp;
+    let ring = |line: &str| mw_chat::parse(line);
+    assert_eq!(ring("/ring"), Ok(mw_chat::Command::Ring(RingOp::Build)));
+    assert_eq!(ring("/ring GO"), Ok(mw_chat::Command::Ring(RingOp::Go)));
+    assert_eq!(
+        ring("/ring clear"),
+        Ok(mw_chat::Command::Ring(RingOp::Clear))
+    );
+    assert!(ring("/ring spin").is_err());
+}
