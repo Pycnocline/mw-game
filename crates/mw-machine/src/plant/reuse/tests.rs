@@ -119,6 +119,7 @@ fn store_room_and_discharge_both_change_the_decision() {
         leak: 0,
         charge: ChargeMode::Any,
         priority: 2,
+        shared: None,
     });
     let mut p = Probe::new(g, true);
     let loads = [load(0)];
@@ -172,6 +173,7 @@ fn empty_requests_reuse_until_supply_or_layout_changes_and_opted_out_allocators_
         leak: 0,
         charge: ChargeMode::Any,
         priority: 2,
+        shared: None,
     });
     let mut p = Probe::new(g, true);
     assert_eq!(p.check(&[], 1).store_in, [30]);

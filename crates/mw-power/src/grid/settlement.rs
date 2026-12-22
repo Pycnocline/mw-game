@@ -130,10 +130,17 @@ impl Grid {
                 note(self.fuel[i] / out);
             }
         }
+        let totals = self.spec.slot_flows(alloc);
         for (i, store) in self.spec.stores.iter().enumerate() {
+            if store.shared.is_some() {
+                continue;
+            }
             let held = self.stored[i];
-            let drain = alloc.store_out[i] + if held > 0 { store.leak } else { 0 };
-            let fill = alloc.store_in[i];
+            let (out, fill) = totals.get(i, alloc);
+            let drain = out + if held > 0 { store.leak } else { 0 };
+            if totals.multi_port(i) && self.ports_need_step(i, alloc, out, fill, drain) {
+                note(1);
+            }
             if drain > fill && held > 0 {
                 note(held / (drain - fill));
             } else if fill > drain {
@@ -162,12 +169,20 @@ impl Grid {
                 changed |= before != self.fuel[i] && self.fuel[i] < self.spec.sources[i].max_output;
             }
         }
+        let totals = self.spec.slot_flows(alloc);
         for (i, store) in self.spec.stores.iter().enumerate() {
-            let gain = alloc.store_in[i] * dt_ms;
-            let loss = (alloc.store_out[i] + store.leak) * dt_ms;
+            if store.shared.is_some() {
+                continue;
+            }
+            let (out, fill) = totals.get(i, alloc);
+            let gain = fill * dt_ms;
+            let loss = (out + store.leak) * dt_ms;
             let before = self.stored[i];
             self.stored[i] = (before + gain).saturating_sub(loss).min(store.capacity);
             changed |= self.stored[i] != before;
+        }
+        if totals.any() {
+            self.mirror_shared();
         }
         if changed {
             Arc::make_mut(&mut self.supply);

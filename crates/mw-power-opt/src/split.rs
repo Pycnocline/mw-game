@@ -33,7 +33,14 @@ pub(crate) fn level(net: &Network, state: &mut State, hint: &Hint) {
                     }
                     let gap = state.out[a] - state.out[b];
                     let target = (gap + u64::from(rank(b) < rank(a))) / 2;
-                    let limit = target.min(net.supplies[b].cap - state.out[b]);
+                    // 同一储能两口之间挪动不改整台用量。
+                    let pool = |k: usize| net.supplies[k].pool.map(|p| p.0);
+                    let spare = if pool(a).is_some() && pool(a) == pool(b) {
+                        net.supplies[b].cap - state.out[b]
+                    } else {
+                        net.spare(&state.out, b)
+                    };
+                    let limit = target.min(spare);
                     if limit == 0 {
                         continue;
                     }

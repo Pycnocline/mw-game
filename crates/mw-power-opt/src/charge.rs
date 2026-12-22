@@ -1,4 +1,4 @@
-use crate::flow::{push, Network, State};
+use crate::flow::{push, slot, Network, State};
 use mw_power::{AllocInput, Allocation, ChargeMode, SourceKind, TermStatus};
 impl State {
     pub fn charge(mut self, i: &AllocInput, net: &Network) -> Allocation {
@@ -25,6 +25,14 @@ impl State {
                 continue;
             }
             let mut room = i.store_room[j].min(store.port.capacity());
+            if let Some(k) = slot(i.spec, j) {
+                let used: u64 = (0..i.spec.stores.len())
+                    .filter(|&v| slot(i.spec, v) == Some(k))
+                    .map(|v| result.store_in[v])
+                    .sum();
+                let limit = i.store_room[k].min(i.spec.stores[k].port.capacity());
+                room = room.min(limit - used);
+            }
             for s in &net.supplies {
                 if room == 0 {
                     break;

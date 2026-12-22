@@ -239,6 +239,7 @@ impl PowerBlocks {
                     leak: s.leak,
                     charge: s.charge,
                     priority: s.priority,
+                    shared: None,
                 };
                 let i = grid.add_store(store);
                 if let Some(e) = saved {

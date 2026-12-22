@@ -1,6 +1,6 @@
 //! A single signed variable per usable cable. An augmentation may cancel
 //! another path, but cannot revoke a terminal's accepted batch.
-use mw_power::{AllocInput, LoadResult, Power, TermStatus, Wait};
+use mw_power::{AllocInput, GridSpec, LoadResult, Power, TermStatus, Wait};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Copy, Default)]
@@ -15,6 +15,8 @@ pub(crate) struct Supply {
     pub priority: u8,
     pub index: usize,
     pub cap: Power,
+    /// 多端口储能各口共用的 `(主条目下标, 整台限额)`。
+    pub pool: Option<(usize, Power)>,
 }
 
 pub(crate) struct Network {
@@ -53,6 +55,7 @@ impl Network {
                     cap: i.source_avail[index]
                         .min(v.max_output)
                         .min(v.port.capacity()),
+                    pool: None,
                 });
             }
         }
@@ -63,6 +66,8 @@ impl Network {
                     node: v.port.node,
                     priority: v.priority,
                     cap: i.store_avail[j].min(v.port.capacity()),
+                    pool: slot(s, j)
+                        .map(|k| (k, i.store_avail[k].min(s.stores[k].port.capacity()))),
                 });
             }
         }
@@ -72,6 +77,29 @@ impl Network {
             capacities,
             supplies,
         }
+    }
+}
+
+/// 有附加端口的储能返回主条目下标。
+pub(crate) fn slot(spec: &GridSpec, j: usize) -> Option<usize> {
+    let slot = spec.stores[j].shared.unwrap_or(j);
+    let shared = slot != j || spec.stores.iter().any(|v| v.shared == Some(j));
+    shared.then_some(slot)
+}
+
+impl Network {
+    /// 第 `k` 个供给还能给出的量，多端口储能另受整台限额约束。
+    pub fn spare(&self, out: &[Power], k: usize) -> Power {
+        let s = &self.supplies[k];
+        let own = s.cap - out[k];
+        let Some((slot, limit)) = s.pool else {
+            return own;
+        };
+        let used: Power = (self.supplies.iter().zip(out))
+            .filter(|(v, _)| v.pool.is_some_and(|p| p.0 == slot))
+            .map(|(_, &n)| n)
+            .sum();
+        own.min(limit - used)
     }
 }
 
@@ -129,7 +157,7 @@ impl State {
                 &mut self.flow,
                 s.node,
                 load.port.node,
-                need.min(s.cap - self.out[k]),
+                need.min(net.spare(&self.out, k)),
                 false,
             );
             self.out[k] += sent;
@@ -147,8 +175,8 @@ impl State {
         // Reachable from any non-exhausted supply (source side of a minimum cut).
         let mut seen = vec![false; net.adj.len()];
         let mut queue = Vec::new();
-        for (s, &n) in net.supplies.iter().zip(&self.out) {
-            if n < s.cap && !seen[s.node] {
+        for (k, s) in net.supplies.iter().enumerate() {
+            if net.spare(&self.out, k) > 0 && !seen[s.node] {
                 queue.push(s.node);
                 seen[s.node] = true;
             }

@@ -2,6 +2,7 @@
 
 use crate::alloc::{AllocInput, Allocation, LoadResult, Wait};
 use crate::route::{Method, Routes};
+use crate::shared::Pools;
 use crate::supplies::Supplies;
 use crate::types::*;
 use std::collections::BTreeMap;
@@ -96,13 +97,19 @@ pub(crate) fn allocate(input: &AllocInput, method: Method) -> Allocation {
         Supply::Source(i) => spec.sources[i].priority,
         Supply::Store(i) => spec.stores[i].priority,
     });
+    // 多端口储能的几个口共用一份放电限额，单端口电网里这张表为空。
+    let mut pools = Pools::discharge(input);
     let mut active = Supplies::new(spec.nodes, order.len());
     for (rank, supply) in order.iter().enumerate() {
         let node = match *supply {
             Supply::Source(i) => spec.sources[i].port.node,
             Supply::Store(i) => spec.stores[i].port.node,
         };
-        active.append(routes.root(node), rank);
+        let root = routes.root(node);
+        active.append(root, rank);
+        if let Supply::Store(i) = *supply {
+            pools.join(i, rank, root);
+        }
     }
     let loads = serve(input, |load| {
         trial.clear();
@@ -116,8 +123,18 @@ pub(crate) fn allocate(input: &AllocInput, method: Method) -> Allocation {
             let supply = order[rank];
             let (node, have) = match supply {
                 Supply::Source(i) => (spec.sources[i].port.node, sources[i]),
-                Supply::Store(i) => (spec.stores[i].port.node, stores[i]),
+                Supply::Store(i) => {
+                    let drawn = trial.iter().filter_map(|&(r, moved, _)| match order[r] {
+                        Supply::Store(j) => Some((j, moved)),
+                        Supply::Source(_) => None,
+                    });
+                    (spec.stores[i].port.node, pools.cap(i, stores[i], drawn))
+                }
             };
+            // 同一储能的另一个口已把限额用完。
+            if have == 0 {
+                continue;
+            }
             if have < need && active.single(root) {
                 if let Some(reason) = routes.shortfall(load.port.node, node, have) {
                     if reason != Wait::SourceShort {
@@ -139,20 +156,36 @@ pub(crate) fn allocate(input: &AllocInput, method: Method) -> Allocation {
         if need == 0 {
             routes.consumed(root);
             for &(rank, moved, exhausted) in &trial {
-                if exhausted {
-                    active.exhaust(root, rank);
-                }
                 match order[rank] {
                     Supply::Source(i) => {
                         sources[i] -= moved;
                         source_out[i] += moved;
+                        if exhausted {
+                            active.exhaust(root, rank);
+                        }
                     }
                     Supply::Store(i) => {
                         stores[i] -= moved;
                         store_out[i] += moved;
+                        // 共用限额的口按自己的余量判断，限额见底在下面一起撤。
+                        let own = pools.take(i, moved);
+                        if exhausted && (!own || stores[i] == 0) {
+                            active.exhaust(root, rank);
+                        }
                     }
                 }
             }
+            pools.settle(|rank, root, empty| {
+                // 限额变了，各口所在连通块缓存的短缺原因作废。
+                routes.consumed(root);
+                let Supply::Store(i) = order[rank] else {
+                    return;
+                };
+                if empty && stores[i] != 0 {
+                    stores[i] = 0;
+                    active.exhaust(root, rank);
+                }
+            });
             Wait::None
         } else {
             active.wait(root, failure)
@@ -162,11 +195,13 @@ pub(crate) fn allocate(input: &AllocInput, method: Method) -> Allocation {
     // Surplus charges stores, lowest index first. Stores never feed stores.
     routes.begin_charging();
     let mut store_in = vec![0; spec.stores.len()];
+    let mut rooms = Pools::charge(input);
     for (i, store) in spec.stores.iter().enumerate() {
         if topo.store_status[i] != TermStatus::Ok {
             continue;
         }
-        let mut want = input.store_room[i].min(store.port.capacity());
+        let own = input.store_room[i].min(store.port.capacity());
+        let mut want = rooms.cap(i, own, std::iter::empty());
         for rank in active.local(routes.root(store.port.node)) {
             let Supply::Source(s) = order[rank] else {
                 continue;
@@ -184,6 +219,7 @@ pub(crate) fn allocate(input: &AllocInput, method: Method) -> Allocation {
             want -= moved;
             store_in[i] += moved;
         }
+        rooms.take(i, store_in[i]);
     }
     Allocation {
         loads,

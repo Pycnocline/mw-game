@@ -51,7 +51,12 @@ pub(super) struct Tree {
 impl Tree {
     pub(super) fn build(grid: &Grid) -> Option<Self> {
         let spec = grid.spec();
-        if spec.sources.len() < 64 || spec.links.is_empty() || spec.links.len() >= spec.nodes {
+        // 多端口储能的几个口共用限额，分级计划按独立供给处理它们，交给通用求解器。
+        if spec.sources.len() < 64
+            || spec.links.is_empty()
+            || spec.links.len() >= spec.nodes
+            || spec.has_shared_stores()
+        {
             return None;
         }
         let graph = Graph::new(spec, grid.topology());

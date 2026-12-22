@@ -19,6 +19,7 @@ mod regional_loop;
 mod regions;
 mod route;
 mod scheduled;
+mod shared;
 mod solve;
 mod star;
 mod supplies;

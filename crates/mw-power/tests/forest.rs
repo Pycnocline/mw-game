@@ -183,6 +183,7 @@ fn unsupported_topology_is_rejected_even_when_idle() {
             leak: 0,
             charge: ChargeMode::Any,
             priority: 1,
+            shared: None,
         })
     });
 }

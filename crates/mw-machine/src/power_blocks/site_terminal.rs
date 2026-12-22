@@ -29,6 +29,12 @@ pub enum SiteKind {
         /// Which sources may charge it.
         charge: ChargeMode,
     },
+    /// Another port of the store registered at `of` by the same owner. It shares that
+    /// store's energy, leak and power limit; tier and width are its own.
+    StorePort {
+        /// Position of the primary [`SiteKind::Store`].
+        of: BlockPos,
+    },
 }
 
 /// A site terminal's electrical description. Equal specs at one position keep the same terminal.
@@ -77,7 +83,7 @@ impl Terminals {
             };
             match e.spec.kind {
                 SiteKind::Source { .. } => sources.push((e.index, node)),
-                SiteKind::Store { .. } => stores.push((e.index, node)),
+                SiteKind::Store { .. } | SiteKind::StorePort { .. } => stores.push((e.index, node)),
             }
         }
     }
@@ -97,7 +103,11 @@ impl PowerBlocks {
     /// The grid store index of the site terminal at `pos`, if it is a store.
     pub fn site_store(&self, pos: BlockPos) -> Option<usize> {
         let e = self.site.0.get(&pos)?;
-        matches!(e.spec.kind, SiteKind::Store { .. }).then_some(e.index)
+        matches!(
+            e.spec.kind,
+            SiteKind::Store { .. } | SiteKind::StorePort { .. }
+        )
+        .then_some(e.index)
     }
 
     /// Replace the set of site terminals. Terminals whose position and spec are unchanged keep their
@@ -112,26 +122,46 @@ impl PowerBlocks {
         let want: BTreeMap<BlockPos, SiteSpec> = want.iter().copied().collect();
         let mut retired = Vec::new();
         let mut changed = false;
+        let stale = |p: &BlockPos, e: &Entry| e.owner == owner && want.get(p) != Some(&e.spec);
+        // An extra port goes with its primary, even when its own spec did not change.
+        let orphan = |e: &Entry| match e.spec.kind {
+            SiteKind::StorePort { of } => self.site.0.get(&of).is_none_or(|p| stale(&of, p)),
+            _ => false,
+        };
         let gone: Vec<BlockPos> = self
             .site
             .0
             .iter()
-            .filter(|(p, e)| e.owner == owner && want.get(p) != Some(&e.spec))
+            .filter(|(p, e)| e.owner == owner && (stale(p, e) || orphan(e)))
             .map(|(p, _)| *p)
             .collect();
         for pos in gone {
             let e = self.site.0.remove(&pos).expect("listed above");
             let held = match e.spec.kind {
                 SiteKind::Source { .. } => grid.retire_source(e.index),
-                SiteKind::Store { .. } => grid.retire_store(e.index),
+                SiteKind::Store { .. } | SiteKind::StorePort { .. } => grid.retire_store(e.index),
             };
             retired.push((pos, held));
             changed = true;
         }
+        // Primaries first, so that every extra port finds the store it belongs to.
+        let mut want: Vec<_> = want.into_iter().collect();
+        want.sort_by_key(|(_, s)| matches!(s.kind, SiteKind::StorePort { .. }));
         for (pos, spec) in want {
             if self.site.0.contains_key(&pos) {
                 continue;
             }
+            let primary = match spec.kind {
+                SiteKind::StorePort { of } => match self.site.0.get(&of) {
+                    Some(e)
+                        if e.owner == owner && matches!(e.spec.kind, SiteKind::Store { .. }) =>
+                    {
+                        Some(e.index)
+                    }
+                    _ => continue,
+                },
+                _ => None,
+            };
             let port = Port {
                 node: 0,
                 tier: spec.tier,
@@ -156,7 +186,11 @@ impl PowerBlocks {
                     leak,
                     charge,
                     priority: spec.priority,
+                    shared: None,
                 }),
+                SiteKind::StorePort { .. } => {
+                    grid.add_store_port(primary.expect("checked above"), port)
+                }
             };
             self.site.0.insert(pos, Entry { spec, index, owner });
             changed = true;

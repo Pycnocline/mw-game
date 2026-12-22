@@ -1,3 +1,4 @@
+use crate::flow::slot;
 use crate::{validate, Detailed, Options};
 use mw_power::{AllocInput, Allocator, FlowAllocator, TermStatus, Wait};
 use std::collections::BTreeMap;
@@ -78,6 +79,21 @@ pub fn check_allocation(i: &AllocInput, d: &Detailed) -> Result<(), Violation> {
             return Err(StoreOverCap(j));
         }
         net[v.port.node] += i128::from(give) - i128::from(take);
+        // 多端口储能整台的充放不超过主条目的限额。
+        if let Some(k) = slot(s, j) {
+            let total = |flow: &[u64]| -> u64 {
+                (0..s.stores.len())
+                    .filter(|&v| slot(s, v) == Some(k))
+                    .map(|v| flow[v])
+                    .sum()
+            };
+            let limit = s.stores[k].port.capacity();
+            if total(&a.store_out) > i.store_avail[k].min(limit)
+                || total(&a.store_in) > i.store_room[k].min(limit)
+            {
+                return Err(StoreOverCap(k));
+            }
+        }
     }
     let mut left = BTreeMap::new();
     let mut granted = Vec::new();

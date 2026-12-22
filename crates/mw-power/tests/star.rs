@@ -196,6 +196,7 @@ fn unsupported_strategies_and_networks_are_rejected() {
             leak: 0,
             priority: 0,
             charge: ChargeMode::Any,
+            shared: None,
         })
     });
     reject(|s| s.nodes += 1);

@@ -88,6 +88,9 @@ pub struct Store {
     pub leak: Power,
     pub charge: ChargeMode,
     pub priority: u8,
+    /// 同一台储能的附加端口填主条目下标，存量、漏电和功率上限都记在主条目上。
+    /// 主条目与单端口储能为 `None`。见 [`crate::Grid::add_store_port`]。
+    pub shared: Option<usize>,
 }
 
 /// A consumer asks for exactly `demand` or nothing, as with a whole batch.

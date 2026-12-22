@@ -47,6 +47,7 @@ impl TowerSite {
             leak: 0,
             charge: self.charge,
             priority: self.priority,
+            shared: None,
         }
     }
 

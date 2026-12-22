@@ -50,6 +50,7 @@ pub fn store(
         leak,
         charge,
         priority: 2,
+        shared: None,
     }
 }
 

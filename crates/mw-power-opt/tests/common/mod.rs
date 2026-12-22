@@ -35,6 +35,7 @@ pub fn store(node: usize, charge: ChargeMode) -> Store {
         charge,
         capacity: 100_000,
         leak: 0,
+        shared: None,
     }
 }
 

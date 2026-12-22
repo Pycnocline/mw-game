@@ -93,3 +93,19 @@ fn batteries_keep_the_tree_plan_and_every_allocation_field() {
         "fell back to per-request search"
     );
 }
+
+// 储能挂了附加端口时分级计划让位给通用求解器，结果仍与之一致。
+#[test]
+fn a_multi_port_battery_falls_back_to_the_full_solver() {
+    let (mut grid, loads) = site();
+    grid.add_store_port(0, port(150, 0, 4, 10));
+    let counting = Counting::default();
+    let mut plan = ScheduledFlow::default();
+    for step in 0..10 {
+        let expected = FlowAllocator.allocate(&grid.allocation_input(&loads));
+        let actual = plan.allocate(&grid, &counting, &loads, &Serial);
+        assert_eq!(actual, expected, "step {step}");
+        grid.advance(&actual, 50);
+    }
+    assert_eq!(counting.0.load(Ordering::Relaxed), 10);
+}

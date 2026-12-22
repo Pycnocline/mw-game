@@ -35,6 +35,7 @@ fn edit(g: &mut Grid) {
         leak: 0,
         charge: ChargeMode::Any,
         priority: 2,
+        shared: None,
     });
     g.set_stored(store, 77);
     assert_eq!(g.retire_source(0), 1_000);

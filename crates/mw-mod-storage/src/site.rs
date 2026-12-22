@@ -2,7 +2,7 @@
 
 use crate::parts::{Part, Parts};
 use mw_machine::{Factory, SiteKind, SiteSpec};
-use mw_power::{ChargeMode, Energy};
+use mw_power::{rated_power, ChargeMode, Energy};
 use mw_structure::Formed;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, WorldEvent, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
@@ -91,8 +91,14 @@ impl StorageSite {
         self.refresh(factory, world, formed);
     }
 
-    /// 一座成形阵列的电网描述：端子位置与规格，没有真口或没有够档的单元时不入网。
-    fn describe(&self, world: &dyn BlockAccess, info: &Formed) -> Option<(BlockPos, SiteSpec)> {
+    /// 一座成形阵列的电网描述：每个能量口一个端子，首项是记存量的主口，其余共用它的存量。
+    /// 主口取功率上限最大的口（并列取位置靠前者），整座阵列的充放上限就是它的上限。
+    /// 没有真口或没有够档的单元时不入网。
+    fn describe(
+        &self,
+        world: &dyn BlockAccess,
+        info: &Formed,
+    ) -> Option<Vec<(BlockPos, SiteSpec)>> {
         let parts: Vec<(BlockPos, Part)> = info
             .cells
             .iter()
@@ -120,26 +126,36 @@ impl StorageSite {
                 }
             }
         }
-        let (at, tier, width) = parts
+        let mut ports: Vec<(BlockPos, u8, u8)> = parts
             .iter()
             .filter_map(|&(p, part)| match part {
                 Part::Port { tier, width } => Some((p, tier, width)),
                 _ => None,
             })
-            .min_by_key(|&(p, _, _)| p)?;
-        (capacity > 0).then_some((
-            at,
-            SiteSpec {
+            .collect();
+        let limit = |tier, width| rated_power(tier) * u64::from(width);
+        ports.sort_by_key(|&(p, tier, width)| (std::cmp::Reverse(limit(tier, width)), p));
+        let (at, ..) = *ports.first()?;
+        let store = SiteKind::Store {
+            capacity,
+            leak,
+            charge: ChargeMode::FreeOnly,
+        };
+        let terminals = ports.into_iter().map(|(p, tier, width)| {
+            let kind = if p == at {
+                store
+            } else {
+                SiteKind::StorePort { of: at }
+            };
+            let spec = SiteSpec {
                 tier,
                 width,
                 priority: PRIORITY,
-                kind: SiteKind::Store {
-                    capacity,
-                    leak,
-                    charge: ChargeMode::FreeOnly,
-                },
-            },
-        ))
+                kind,
+            };
+            (p, spec)
+        });
+        (capacity > 0).then(|| terminals.collect())
     }
 
     fn refresh(
@@ -155,7 +171,7 @@ impl StorageSite {
                 held.insert(ctl, factory.plant.grid().stored(i));
             }
         }
-        let mut next: BTreeMap<BlockPos, (BlockPos, SiteSpec)> = BTreeMap::new();
+        let mut next: BTreeMap<BlockPos, Vec<(BlockPos, SiteSpec)>> = BTreeMap::new();
         for &ctl in &self.tracked {
             if world.block(ctl) != self.parts.controller {
                 continue;
@@ -165,9 +181,13 @@ impl StorageSite {
                 next.insert(ctl, d);
             }
         }
-        let want: Vec<(BlockPos, SiteSpec)> = next.values().copied().collect();
+        // 两座阵列挨着时一个口可能被数到两次，主口不让附加口顶掉。
+        let mut want: BTreeMap<BlockPos, SiteSpec> = next.values().flatten().copied().collect();
+        want.extend(next.values().map(|ports| ports[0]));
+        let want: Vec<(BlockPos, SiteSpec)> = want.into_iter().collect();
         factory.set_site_terminals_for(OWNER, &want);
-        for (&ctl, &(at, _)) in &next {
+        for (&ctl, ports) in &next {
+            let at = ports[0].0;
             let parked = self.pending.remove(&ctl);
             let energy = held.remove(&ctl).or(parked);
             if let (Some(e), Some(i)) = (energy, factory.power.site_store(at)) {
@@ -176,6 +196,6 @@ impl StorageSite {
         }
         // 没有入网的存量留在待接手表，修好结构后接回。
         self.pending.extend(held);
-        self.rows = next.into_iter().map(|(c, (at, _))| (c, at)).collect();
+        self.rows = next.into_iter().map(|(c, ports)| (c, ports[0].0)).collect();
     }
 }
