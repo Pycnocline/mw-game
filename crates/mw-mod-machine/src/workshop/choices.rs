@@ -180,6 +180,11 @@ fn fit(m: &Machine, recipe: &Recipe) -> u64 {
         }
         n = n.min(u64::from(ml / k.max(1)));
     }
+    // 订单取整批数：零头订单会让成批机器隔一批只开半批。不足一批时照实下。
+    let bulk = u64::from(m.bulk());
+    if n > bulk {
+        n -= n % bulk;
+    }
     n
 }
 

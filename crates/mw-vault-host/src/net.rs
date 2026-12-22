@@ -35,6 +35,9 @@ pub struct VaultNet {
     pub(crate) keeps: crate::keep::Keeps,
     /// 导入口和导出口的设置与节拍。
     pub(crate) ports: crate::ports::Ports,
+    /// 成批机器搬运的节拍与两种接口的方块编号。
+    pub(crate) machine_ports_ms: u64,
+    pub(crate) port_blocks: [Option<mw_world::BlockId>; 2],
     /// 订单的算力排队，不进存档。
     pub(crate) compute: Compute,
     /// 下一次回收要核对的盘架位置。
@@ -75,6 +78,8 @@ impl VaultNet {
             orders: Default::default(),
             keeps: Default::default(),
             ports: Default::default(),
+            machine_ports_ms: 0,
+            port_blocks: Self::port_block_ids(blocks),
             compute: Compute::default(),
             suspects: Default::default(),
             pages: PageLedger::default(),

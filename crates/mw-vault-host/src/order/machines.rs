@@ -158,6 +158,9 @@ impl VaultNet {
     ) {
         self.tick_keeps(dt_ms, items, factory.as_deref());
         self.tick_compute(dt_ms);
+        if let Some(factory) = factory.as_deref_mut() {
+            self.tick_machine_ports(factory, world, dt_ms);
+        }
         if self.orders.list.is_empty() {
             return;
         }
