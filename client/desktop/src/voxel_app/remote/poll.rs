@@ -52,6 +52,8 @@ impl Play {
                         .apply(&mut self.game, correction, players, received);
                 }
                 SessionEvent::Vehicles(frame) => self.install_vehicles(&frame),
+                #[cfg(feature = "factory")]
+                SessionEvent::Motions(told) => self.game.tell_motions(&told),
                 SessionEvent::Roster { revision, players } => {
                     self.remote_inv.chest_dirty |= self
                         .game
@@ -154,6 +156,8 @@ impl Play {
         }
         self.peers.send(&self.game, self.net.as_ref());
         self.ask_vehicles();
+        #[cfg(feature = "factory")]
+        self.ask_motions();
         if self.last_loaded_sync.elapsed() >= LOADED_SYNC_INTERVAL {
             self.last_loaded_sync = Instant::now();
             let loaded = self.game.loaded_chunks();

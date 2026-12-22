@@ -89,8 +89,13 @@ impl Lines {
         self.formed.get(press).map(|r| &r.clock)
     }
 
+    /// 各条线的主机架。
+    pub fn presses(&self) -> impl Iterator<Item = BlockPos> + '_ {
+        self.formed.keys().copied()
+    }
+
     /// 主格在 `home` 的部件所在整条线的主机架。
-    fn press_of(&self, home: BlockPos) -> Option<BlockPos> {
+    pub fn press_of(&self, home: BlockPos) -> Option<BlockPos> {
         self.joined.get(&home).copied()
     }
 

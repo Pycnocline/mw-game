@@ -54,6 +54,11 @@ pub trait TerrainRead {
     fn placed_variant(&self, block: BlockId, _face: u8, _look: u8) -> Option<BlockId> {
         Some(block)
     }
+    /// 手持大件 `held` 点在 `clicked` 上时改接到哪一格、放哪个方块：同一条生产线上的整机
+    /// 会首尾贴齐。默认都放在被点的那一面外侧。
+    fn joined(&self, _clicked: BlockPos, _held: BlockId) -> Option<(BlockPos, BlockId)> {
+        None
+    }
     /// 半砖叠成整格：`pos` 处是半砖、`face` 是它朝空着那半边的面、`block` 是同种半砖时，
     /// 返回叠成后的方块。
     fn stacked(&self, _pos: BlockPos, _face: u8, _block: BlockId) -> Option<BlockId> {

@@ -84,6 +84,11 @@ impl FactoryHost {
         self.state.with_covers(at, self.rev, data)
     }
 
+    /// 某坐标机器此刻在转、停着还是故障。
+    pub(in crate::authority) fn motion(&self, pos: mw_world::BlockPos) -> mw_factory_host::Motion {
+        self.state.motion(pos)
+    }
+
     pub(in crate::authority) fn window_for(
         &self,
         pos: [i32; 3],

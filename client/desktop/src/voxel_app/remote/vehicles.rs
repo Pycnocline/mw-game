@@ -1,4 +1,4 @@
-//! 联机载具在会话和游戏之间的传递。
+//! 联机载具和机器动静在会话和游戏之间的传递。
 use super::Play;
 use mw_net::VehicleFrame;
 
@@ -14,6 +14,16 @@ impl Play {
     pub(super) fn ask_vehicles(&self) {
         if let Some(session) = &self.net {
             session.ask_vehicles(self.game.vehicle_ask());
+        }
+    }
+
+    /// 到时间就问一次看得见的机器在不在转。
+    #[cfg(feature = "factory")]
+    pub(super) fn ask_motions(&mut self) {
+        if let Some(session) = &self.net {
+            if let Some(cells) = self.game.motion_ask(mw_net::MAX_MOTIONS) {
+                session.ask_motions(cells);
+            }
         }
     }
 }

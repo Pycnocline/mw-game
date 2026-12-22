@@ -205,7 +205,9 @@ fn check_and_commit(
             let feet = feet.map(|v| v.floor() as i32);
             let held = snap.core(player.0).and_then(|p| p.active().held());
             let held = held.map(|h| snap.registry().get(h.item).key.as_str());
-            super::act_window::around(snapshot, table, &st.chunk_revs, (&cells, feet), held)
+            let joined = held.and_then(|h| super::line_join::of_use(snapshot, table, &action, h));
+            let what = (held, joined);
+            super::act_window::around(snapshot, table, &st.chunk_revs, (&cells, feet), what)
         }
     };
     let boxes = st.chests.snap_at(&cells, st.world.now_ms());
@@ -263,6 +265,7 @@ fn check_and_commit(
             return Err(anyhow!("rejected: {r:?}"));
         }
     };
+    super::exec_act_commit::may_write(st, ticket, &outcome.stages.terrain)?;
     if matches!(action, Action::UseBlock { .. }) {
         let placed: Vec<_> = outcome.stages.terrain.iter().collect();
         st.gate_charges(player, &placed)?;
