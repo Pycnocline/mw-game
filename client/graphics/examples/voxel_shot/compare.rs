@@ -82,6 +82,7 @@ fn draw(r: &mut Renderer, shot: Shot, left: u32, out: &Path) -> Result<(), Strin
     let frame = Frame {
         eye,
         forward: (target - eye).normalize(),
+        up: Vec3::Y,
         seconds: 1.,
         landscape: &[],
         structures: &[],

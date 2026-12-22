@@ -90,6 +90,7 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
         let frame = Frame {
             eye: out.camera.eye,
             forward,
+            up: Vec3::Y,
             seconds: t0.elapsed().as_secs_f32(),
             landscape: &[],
             structures: &[],

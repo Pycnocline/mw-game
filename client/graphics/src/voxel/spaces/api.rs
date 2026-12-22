@@ -2,7 +2,7 @@
 use super::Space;
 use crate::voxel::chunk_store::release;
 use crate::voxel::VoxelRenderer;
-use mw_scene::voxel::{ChunkMesh, Placement, SpaceId};
+use mw_scene::voxel::{ChunkMesh, Placement, RingBend, SpaceId};
 use wgpu::*;
 
 impl VoxelRenderer {
@@ -14,6 +14,13 @@ impl VoxelRenderer {
         if cut {
             space.was = None;
         }
+    }
+
+    /// 说明这个格子的网格弯成了大环，给一次就够。没说明时，环面编号的法线没有意义。
+    pub fn bend_space(&mut self, device: &Device, id: SpaceId, ring: RingBend) {
+        let space = self.space(device, id);
+        space.ring = Some(ring);
+        space.written = None;
     }
 
     /// 增加或替换格子里的区块，坐标是格子自己的。摆放过才会画出来。

@@ -140,6 +140,7 @@ fn draw(r: &mut Renderer, file: Option<&Path>) -> f32 {
     let frame = Frame {
         eye,
         forward: (Vec3::new(0., 78., 0.) - eye).normalize(),
+        up: Vec3::Y,
         seconds: 0.,
         landscape: &[],
         structures: &[],

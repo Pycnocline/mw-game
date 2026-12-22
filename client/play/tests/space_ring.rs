@@ -78,6 +78,8 @@ fn ride_dig_build_save_and_leave() {
     let c = Vec3::new(0.5, 400.0, 0.5);
     assert!((eye(&game) - c).truncate().length() < 70.0);
     assert!(eye(&game).y > 460.0, "{}", eye(&game));
+    let (_, up) = game.space_view().unwrap();
+    assert!(up.y < -0.9, "站在环顶时画面上方朝下：{up}");
 
     // 站着不动：格子坐标不变，主世界里跟着环转，其余部分看到的眼睛也在那。
     let before = eye(&game);

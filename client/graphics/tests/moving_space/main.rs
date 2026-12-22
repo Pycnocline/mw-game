@@ -8,6 +8,7 @@ use mw_graphics::{Quality, Renderer};
 use mw_scene::voxel::Placement;
 use std::f64::consts::FRAC_PI_2;
 
+mod ring;
 mod scene;
 mod upkeep;
 use scene::{cargo, load, open, place, settled, shoot, ID, TIERS};

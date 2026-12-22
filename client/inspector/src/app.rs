@@ -19,6 +19,7 @@ fn empty() -> Frame<'static> {
     Frame {
         eye: Default::default(),
         forward: glam::Vec3::NEG_Z,
+        up: glam::Vec3::Y,
         seconds: 0.,
         landscape: &[],
         structures: &[],

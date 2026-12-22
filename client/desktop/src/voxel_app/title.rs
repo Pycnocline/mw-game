@@ -246,6 +246,7 @@ impl TitleScene {
         let frame = Frame {
             eye: Vec3::new(0., 12., 0.),
             forward: Vec3::new(turn.sin(), 0.08, turn.cos()),
+            up: Vec3::Y,
             seconds,
             landscape: &[],
             structures: &[],

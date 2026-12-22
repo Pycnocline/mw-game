@@ -18,7 +18,7 @@ struct Globals {
 @group(2) @binding(0) var<storage, read> origins: array<vec4<f32>>;
 // Where the grid these chunks belong to sits in the world, this frame and the
 // last. The identity for the still world.
-struct Space { now: mat4x4<f32>, was: mat4x4<f32> }
+struct Space { now: mat4x4<f32>, was: mat4x4<f32>, ring: vec4<f32> }
 @group(2) @binding(7) var<uniform> space: Space;
 
 struct In {
@@ -52,6 +52,19 @@ fn normal_of(code: u32) -> vec3<f32> {
     let turn = f32(k % 30u) / 30. * 6.2831853;
     let rise = ((f32(k / 30u) + 0.5) / 8. - 0.5) * 3.14159265;
     return vec3(cos(turn) * cos(rise), sin(rise), sin(turn) * cos(rise));
+}
+
+// Codes from 248 up lie on a bent ring: along it, away from its ground, around its section, each
+// with both signs. `p` is the position inside the grid; the maths mirrors mw-ring.
+fn ring_normal(code: u32, p: vec3<f32>) -> vec3<f32> {
+    let r = length(p.xy);
+    let out = vec3(p.xy / r, 0.);
+    let side = p.z - clamp(p.z, -space.ring.y, space.ring.y);
+    let up = normalize(out * select(r - space.ring.x, sign(r - space.ring.x), side == 0.) + vec3(0., 0., side));
+    let along = vec3(-out.y, out.x, 0.);
+    var n = up;
+    if code < 250u { n = along; } else if code >= 252u { n = cross(along, up); }
+    return select(n, -n, (code & 1u) != 0u);
 }
 
 // Slanted faces blend the three nearest axis shades.
@@ -99,7 +112,9 @@ fn part_lit(i: In, p: Part) -> In {
     if (flags & 2u) != 0u {
         p.y += sin(t * 1.1 + p.x * 0.7 + p.z * 0.5) * 0.03 - 0.1;
     }
-    return outward(i, (space.now * vec4(p, 1.)).xyz, (space.now * vec4(normal_of(i.a.x), 0.)).xyz);
+    var n: vec3<f32>;
+    if i.a.x < 248u { n = normal_of(i.a.x); } else { n = ring_normal(i.a.x, i.pos + origins[inst].xyz); }
+    return outward(i, (space.now * vec4(p, 1.)).xyz, (space.now * vec4(n, 0.)).xyz);
 }
 
 fn outward(i: In, p: vec3<f32>, n: vec3<f32>) -> Out {

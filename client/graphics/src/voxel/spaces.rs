@@ -14,7 +14,7 @@ use super::shadow_layer::Casters;
 use super::{indirect_buffer, ORIGIN_BYTES};
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3};
-use mw_scene::voxel::{Bounds, Placement, SpaceId};
+use mw_scene::voxel::{Bounds, Placement, RingBend, SpaceId};
 use std::collections::BTreeMap;
 use wgpu::*;
 
@@ -36,13 +36,16 @@ pub(super) const PLACE_BINDING: u32 = 7;
 struct Place {
     now: [f32; 16],
     was: [f32; 16],
+    /// 大环的半径和甲板半宽，后两项补零；不是环时全为零。
+    ring: [f32; 4],
 }
 
 impl Place {
-    fn new(now: &Placement, was: &Placement) -> Self {
+    fn new(now: &Placement, was: &Placement, ring: Option<RingBend>) -> Self {
         Self {
             now: now.matrix().to_cols_array(),
             was: was.matrix().to_cols_array(),
+            ring: ring.map_or([0.; 4], |r| [r.radius, r.deck_half, 0., 0.]),
         }
     }
 }
@@ -55,7 +58,7 @@ pub(super) fn place_buffer(device: &Device, queue: &Queue) -> Buffer {
         usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
         mapped_at_creation: false,
     });
-    let rest = Place::new(&Placement::REST, &Placement::REST);
+    let rest = Place::new(&Placement::REST, &Placement::REST, None);
     queue.write_buffer(&buffer, 0, bytemuck::bytes_of(&rest));
     buffer
 }
@@ -64,6 +67,8 @@ pub(super) struct Space {
     pub table: ChunkTable,
     /// 还没摆放过的格子不画。
     pub place: Option<Placement>,
+    /// 弯成大环的格子才有。
+    ring: Option<RingBend>,
     /// 上一帧画在哪；刚出现或刚断开时没有。
     was: Option<Placement>,
     /// 有网格的范围和它对应的槽位版本。
@@ -92,6 +97,7 @@ impl Space {
         Self {
             table: ChunkTable::default(),
             place: None,
+            ring: None,
             was: None,
             bounds: (0, None),
             selection: Selection::default(),
@@ -128,7 +134,7 @@ impl Space {
         let Some(place) = self.place else { return };
         let was = self.was.unwrap_or(place);
         if self.written != Some([place, was]) {
-            let bytes = Place::new(&place, &was);
+            let bytes = Place::new(&place, &was, self.ring);
             queue.write_buffer(&self.place_buffer, 0, bytemuck::bytes_of(&bytes));
             self.written = Some([place, was]);
         }

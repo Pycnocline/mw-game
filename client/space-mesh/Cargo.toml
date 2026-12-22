@@ -1,0 +1,17 @@
+[package]
+name = "mw-space-mesh"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+mw-ring = { path = "../../crates/mw-ring" }
+mw-scene.workspace = true
+mw-space-store = { path = "../../crates/mw-space-store" }
+mw-world = { path = "../../crates/mw-world" }
+glam.workspace = true
+
+[dev-dependencies]
+egui.workspace = true
+mw-graphics = { path = "../graphics" }

@@ -108,7 +108,7 @@ fn wetness(flags: u32, tile: u32) -> u32 {
     if wet == 2u && fract(i.pos.y) > 0.001 { p.y -= 0.1; }
     p = settled(p);
     return Water(g.view_proj * vec4(p, 1.), p, vec2(f32(i.l.w), f32(i.l.z)) / 255.,
-        WATER_TONE[(flags >> 4u) & 3u], face_normal(i.a.x), wet);
+        WATER_TONE[(flags >> 4u) & 3u], face_normal(i, inst), wet);
 }
 
 fn grain(at: vec2<f32>) -> f32 {

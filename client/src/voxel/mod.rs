@@ -36,7 +36,7 @@ pub mod world_mesh;
 
 pub use frustum::Frustum;
 pub use mesh::{ChunkMesh, MeshPart};
-pub use space::{Bounds, Placement, SpaceId};
+pub use space::{Bounds, Placement, RingBend, SpaceId};
 pub use vertex::ChunkVertex;
 
 /// Edge length of a chunk in blocks.

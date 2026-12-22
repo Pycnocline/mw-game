@@ -60,6 +60,7 @@ fn last_frame(detached: bool) -> Option<Vec<u8>> {
         let frame = Frame {
             eye: glam::Vec3::ZERO,
             forward: glam::Vec3::NEG_Z,
+            up: glam::Vec3::Y,
             seconds: 0.,
             landscape: &[],
             structures: &[],
@@ -114,6 +115,7 @@ fn the_old_shadow_map_grows_only_when_something_casts() {
         let frame = Frame {
             eye: glam::Vec3::new(0., 1.5, 0.),
             forward: glam::Vec3::new(0., -1., 0.01),
+            up: glam::Vec3::Y,
             seconds: 0.,
             landscape: &[],
             structures,

@@ -4,9 +4,8 @@ use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::voxel::{effects::Effects, surface::Surface, textures::TileSet};
 use mw_graphics::{Quality, Renderer};
 use mw_scene::scene::Frame;
-use mw_scene::voxel::rain::RainCover;
 use mw_scene::voxel::vertex::{flags, ChunkVertex};
-use mw_scene::voxel::{ChunkMesh, MeshPart};
+use mw_scene::voxel::{rain::RainCover, ChunkMesh, MeshPart};
 
 /// 朝上的一块板：高度、范围、标志、方块光。
 fn slab(part: &mut MeshPart, y: f32, [x0, z0, x1, z1]: [f32; 4], flags: u8, block_light: u8) {
@@ -78,6 +77,7 @@ fn shot(r: &mut Renderer, effects: Effects, time: f32, forward: Vec3) -> Vec<u8>
     let frame = Frame {
         eye: Vec3::new(8., 10., -5.),
         forward: forward.normalize(),
+        up: Vec3::Y,
         seconds: 1.,
         landscape: &[],
         structures: &[],

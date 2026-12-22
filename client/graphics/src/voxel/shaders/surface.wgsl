@@ -10,7 +10,7 @@
 @group(2) @binding(0) var<storage, read> origins: array<vec4<f32>>;
 // 区块所在格子的摆放：格子坐标到世界坐标，这一帧和上一帧。静止世界的恒为单位矩阵。
 // 编号让开 water.wgsl 在同一组里用的 1 到 6。
-struct Space { now: mat4x4<f32>, was: mat4x4<f32> }
+struct Space { now: mat4x4<f32>, was: mat4x4<f32>, ring: vec4<f32> }
 @group(2) @binding(7) var<uniform> space: Space;
 @group(3) @binding(0) var shadow_map: texture_depth_2d;
 @group(3) @binding(1) var shadow_cmp: sampler_comparison;
@@ -59,9 +59,25 @@ fn normal_of(code: u32) -> vec3<f32> {
     return vec3(cos(turn) * cos(rise), sin(rise), sin(turn) * cos(rise));
 }
 
+// 248 起是弯在大环上的面：沿环、离开地面、绕截面，各有正反，由格子里的位置 p 定。换算同 mw-ring。
+fn ring_normal(code: u32, p: vec3<f32>) -> vec3<f32> {
+    let r = length(p.xy);
+    let out = vec3(p.xy / r, 0.);
+    let side = p.z - clamp(p.z, -space.ring.y, space.ring.y);
+    let up = normalize(out * select(r - space.ring.x, sign(r - space.ring.x), side == 0.) + vec3(0., 0., side));
+    let along = vec3(-out.y, out.x, 0.);
+    var n = up;
+    if code < 250u { n = along; } else if code >= 252u { n = cross(along, up); }
+    return select(n, -n, (code & 1u) != 0u);
+}
+
 // 格子里的点、面朝的方向换到世界。
 fn settled(p: vec3<f32>) -> vec3<f32> { return (space.now * vec4(p, 1.)).xyz; }
-fn face_normal(code: u32) -> vec3<f32> { return (space.now * vec4(normal_of(code), 0.)).xyz; }
+fn face_normal(i: In, inst: u32) -> vec3<f32> {
+    var n: vec3<f32>;
+    if i.a.x < 248u { n = normal_of(i.a.x); } else { n = ring_normal(i.a.x, i.pos + origins[inst].xyz); }
+    return (space.now * vec4(n, 0.)).xyz;
+}
 
 // 斜面和转过的面按各轴分量混合相邻两档天光。
 fn sky_side(n: vec3<f32>) -> f32 {
@@ -164,7 +180,7 @@ fn part_lit(i: In, p: Part) -> In {
 }
 
 @vertex fn vs(i: In, @builtin(instance_index) inst: u32) -> Out {
-    return outward(i, placed(i, inst), face_normal(i.a.x));
+    return outward(i, placed(i, inst), face_normal(i, inst));
 }
 
 // 顶点在 p、朝向 n 时交给片元的全部内容。

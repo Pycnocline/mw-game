@@ -26,6 +26,8 @@ use serde_json::Value;
 pub struct Frame<'a> {
     pub eye: Vec3,
     pub forward: Vec3,
+    /// 镜头的上方，不必与 `forward` 垂直。平时是 `Vec3::Y`，在大环上会歪甚至倒过来。
+    pub up: Vec3,
     pub seconds: f32,
     pub landscape: &'a [Cube],
     pub structures: &'a [Cube],

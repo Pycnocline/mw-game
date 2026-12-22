@@ -44,6 +44,7 @@ APPS = {
         "mw-world", "mw-worldgen",
     }),
     "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}),
+    "mw-space-mesh": ("client/space-mesh", {"glam", "mw-ring", "mw-scene", "mw-space-store", "mw-world"}),
     "mw-stream": ("client/stream", {"mw-scene", "mw-trace", "mw-world"}),
     "mw-uipaint": ("client/uipaint", {"egui", "mw-items", "mw-keymap", "mw-ui", "png"}),
     "mw-wiki": ("apps/mw-wiki", {"mw-items", "mw-packs", "mw-runtime", "mw-sandbox", "serde_json"}),
@@ -72,6 +73,7 @@ TEST_ONLY = {
     "mw-rehearsal": {"mw-logistics", "mw-mod-structure"},
     "mw-ruins": {"serde_json"},
     "mw-save": {"mw-worldgen"},
+    "mw-space-mesh": {"egui", "mw-graphics"},
     "mw-stream": {"mw-worldgen"},
     "mw-structure": {"mw-content"},
     "mw-thermal": {"mw-content"},
@@ -90,6 +92,7 @@ CLIENT_RUNTIME = {
     "mw-net",
     "mw-play",
     "mw-showcase",
+    "mw-space-mesh",
     "mw-stream",
     "mw-uipaint",
 }

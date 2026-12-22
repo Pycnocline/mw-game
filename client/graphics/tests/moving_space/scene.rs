@@ -24,7 +24,7 @@ const NORMALS: [[f32; 3]; 6] = [
 ];
 
 /// 一个长方体的六个面，外侧逆时针。
-fn slab(part: &mut MeshPart, lo: [f32; 3], hi: [f32; 3], tile: u16) {
+pub fn slab(part: &mut MeshPart, lo: [f32; 3], hi: [f32; 3], tile: u16) {
     for (side, n) in NORMALS.iter().enumerate() {
         let n = Vec3::from(*n);
         let (axis, front) = (side / 2, side % 2 == 0);
@@ -183,6 +183,7 @@ pub fn shoot(gpu: &mut Renderer) -> Vec<u8> {
     let frame = Frame {
         eye,
         forward: (Vec3::new(2., 8., 0.) - eye).normalize(),
+        up: Vec3::Y,
         seconds: 0.,
         landscape: &[],
         structures: &[],

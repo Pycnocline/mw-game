@@ -33,6 +33,7 @@ fn shot(r: &mut Renderer, name: &str) -> (Vec<u8>, usize) {
     let frame = Frame {
         eye: glam::Vec3::ZERO,
         forward: glam::Vec3::NEG_Z,
+        up: glam::Vec3::Y,
         seconds: 0.,
         landscape: &[],
         structures: &[],

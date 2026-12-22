@@ -93,6 +93,7 @@ impl Bench<'_> {
         let view = Frame {
             eye: out.camera.eye,
             forward: self.game.player().look.direction(),
+            up: Vec3::Y,
             seconds: frame as f32 / 60.,
             landscape: &[],
             structures: &[],

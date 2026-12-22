@@ -18,6 +18,8 @@ const JUMP: f64 = 8.;
 pub struct Lens {
     pub eye: Vec3,
     pub forward: Vec3,
+    /// 镜头的上方，不必与 `forward` 垂直。
+    pub up: Vec3,
     /// 垂直视野，弧度。
     pub fovy: f32,
     pub aspect: f32,
@@ -31,6 +33,7 @@ impl Lens {
         Self {
             eye: frame.eye,
             forward: frame.forward,
+            up: frame.up,
             fovy: fovy(frame.fov, aspect),
             aspect,
             far: if frame.far > 0. { frame.far } else { FAR },
@@ -39,7 +42,7 @@ impl Lens {
 
     pub fn view_proj(&self) -> Mat4 {
         Mat4::perspective_rh(self.fovy, self.aspect, NEAR, self.far)
-            * Mat4::look_to_rh(self.eye, self.forward, Vec3::Y)
+            * Mat4::look_to_rh(self.eye, self.forward, self.up)
     }
 
     /// 各像素的视线。`shift` 是抖动，裁剪坐标。
@@ -47,7 +50,7 @@ impl Lens {
         let up = (self.fovy * 0.5).tan();
         let size = Vec2::new(up * self.aspect, up);
         // 列依次是相机的右、上、后。
-        let turn = Mat4::look_to_rh(Vec3::ZERO, self.forward, Vec3::Y).inverse();
+        let turn = Mat4::look_to_rh(Vec3::ZERO, self.forward, self.up).inverse();
         let at = |ndc: Vec2| {
             let p = (ndc - shift) * size;
             turn.transform_vector3(p.extend(-1.))
@@ -69,7 +72,7 @@ impl Lens {
             self.aspect.into(),
             NEAR.into(),
             self.far.into(),
-        ) * DMat4::look_to_rh(DVec3::ZERO, self.forward.into(), DVec3::Y)
+        ) * DMat4::look_to_rh(DVec3::ZERO, self.forward.into(), self.up.into())
     }
 }
 
@@ -218,71 +221,4 @@ pub fn jitter(index: u32, phases: u32) -> Vec2 {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use glam::{Vec3Swizzles, Vec4, Vec4Swizzles};
-
-    fn lens(eye: Vec3, yaw: f32) -> Lens {
-        Lens {
-            eye,
-            forward: Vec3::new(yaw.sin(), -0.2, yaw.cos()).normalize(),
-            fovy: 1.2,
-            aspect: 16. / 9.,
-            far: 400.,
-        }
-    }
-
-    /// 重投影得到的上一帧位置与直接投影一致，误差以像素计。
-    fn error(a: Lens, b: Lens, at: Vec3) -> f32 {
-        let (render, display) = ([960, 540], [1920, 1080]);
-        let mut h = History::default();
-        h.step(a, render, display);
-        let step = h.step(b, render, display);
-        assert!(!step.reset);
-        let shift = Vec4::from(step.reprojection.size_jitter).zw();
-        let local = (at - b.eye).as_dvec3();
-        let clip = b.relative() * local.extend(1.);
-        let jittered = Mat4::from_translation(shift.extend(0.)).as_dmat4() * clip;
-        let mut ndc = (jittered / jittered.w).as_vec4();
-        // 深度贴图存的是单精度值。
-        ndc.z -= 1.;
-        let back = Mat4::from_cols_array(&step.reprojection.world) * ndc;
-        let direct = a.relative() * (at - a.eye).as_dvec3().extend(1.);
-        let want = (direct.truncate() / direct.w).as_vec3().xy();
-        ((back.xy() / back.w - want) * Vec2::new(480., 270.)).length()
-    }
-
-    #[test]
-    fn reprojection_finds_the_previous_pixel_near_and_far_from_the_origin() {
-        for base in [Vec3::ZERO, Vec3::new(100_000., 70., -80_000.)] {
-            let a = lens(base, 0.1);
-            let b = lens(base + Vec3::new(0.25, 0.125, 0.5), 0.13);
-            for at in [Vec3::new(1., -1., 6.), Vec3::new(20., -9., 90.)] {
-                let e = error(a, b, base + at);
-                assert!(e < 0.1, "{base} {at}: {e}");
-            }
-        }
-    }
-
-    #[test]
-    fn jitter_stays_inside_the_pixel_and_averages_out() {
-        assert_eq!([phases(1920, 1920), phases(960, 1920)], [8, 32]);
-        let sum: Vec2 = (0..32).map(|i| jitter(i, 32)).sum();
-        assert!((sum / 32.).abs().max_element() < 0.05);
-        for i in 0..200 {
-            assert!(jitter(i, 72).abs().max_element() <= 0.5);
-        }
-    }
-
-    #[test]
-    fn a_jump_or_an_explicit_reset_drops_the_history() {
-        let size = [640, 360];
-        let mut h = History::default();
-        let here = lens(Vec3::ZERO, 0.);
-        assert!(h.step(here, size, size).reset, "第一帧没有历史");
-        assert!(!h.step(here, size, size).reset);
-        assert!(h.step(lens(Vec3::X * 50., 0.), size, size).reset, "传送");
-        h.reset();
-        assert!(h.step(lens(Vec3::X * 50., 0.), size, size).reset);
-    }
-}
+mod tests;

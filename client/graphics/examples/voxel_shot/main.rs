@@ -41,6 +41,7 @@ fn main() -> Result<(), String> {
     let frame = Frame {
         eye,
         forward: (Vec3::new(24., 7., 20.) - eye).normalize(),
+        up: Vec3::Y,
         seconds: 1.0,
         landscape: &[],
         structures: &[],

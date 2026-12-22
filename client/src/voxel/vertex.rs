@@ -31,6 +31,20 @@ pub fn turned_normal(n: glam::Vec3) -> u8 {
     TURNED_FIRST + ring.min(TURNED_RINGS - 1) * TURNED_STEPS + step
 }
 
+/// [`turned_normal`] 编号代表的方向。编号须在斜面那一段内。
+pub fn turned_direction(code: u8) -> glam::Vec3 {
+    let k = code - TURNED_FIRST;
+    let turn = f32::from(k % TURNED_STEPS) / f32::from(TURNED_STEPS) * std::f32::consts::TAU;
+    let ring = (f32::from(k / TURNED_STEPS) + 0.5) / f32::from(TURNED_RINGS);
+    let rise = (ring - 0.5) * std::f32::consts::PI;
+    let (sin, cos) = turn.sin_cos();
+    glam::vec3(cos * rise.cos(), rise.sin(), sin * rise.cos())
+}
+
+/// 弯在大环上的面用的六个法线编号从这里起，先后同 [`NORMALS`]：沿环、离开地面、绕截面，
+/// 各有正反。方向随位置变，由着色器按顶点在环上的位置算。
+pub const RING_FIRST: u8 = 248;
+
 pub mod flags {
     /// Vertex sways with wind (foliage).
     pub const SWAY: u8 = 1;

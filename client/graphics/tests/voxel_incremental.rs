@@ -81,6 +81,7 @@ fn shoot(gpu: &mut Renderer, eye: Vec3, file: &Path) -> Vec<u8> {
     let frame = Frame {
         eye,
         forward: Vec3::new(0.1, -0.1, -1.),
+        up: Vec3::Y,
         seconds: 0.,
         landscape: &[],
         structures: &[],

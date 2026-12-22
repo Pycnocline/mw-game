@@ -54,6 +54,7 @@ fn shot(r: &mut Renderer) -> Vec<u8> {
     let frame = Frame {
         eye: glam::Vec3::new(8., 12., -6.),
         forward: glam::Vec3::new(0., -0.7, 0.8).normalize(),
+        up: glam::Vec3::Y,
         seconds: 1.,
         landscape: &[],
         structures: &[],

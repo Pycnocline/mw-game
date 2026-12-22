@@ -42,6 +42,7 @@ fn draw(r: &mut Renderer, t: f32, turn: f32, out: &Path) {
     let frame = Frame {
         eye: Vec3::new(0.06 * t, 4., -4.),
         forward: Vec3::new(yaw.sin(), -0.15, yaw.cos()).normalize(),
+        up: Vec3::Y,
         seconds: 1.,
         landscape: &[],
         structures: &ground,

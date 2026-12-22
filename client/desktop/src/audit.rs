@@ -147,6 +147,7 @@ impl Audit {
         let frame = Frame {
             eye: out.camera.eye,
             forward: self.game.player().look.direction(),
+            up: Vec3::Y,
             seconds: 0.,
             landscape: &[],
             structures: &[],

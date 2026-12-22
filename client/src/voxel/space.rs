@@ -49,6 +49,16 @@ impl Placement {
     }
 }
 
+/// 格子弯成的大环：环心在格子原点，轴朝格子的 z。法线编号从
+/// [`RING_FIRST`](super::vertex::RING_FIRST) 起的面，方向按顶点在环上的位置算，要用到它。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RingBend {
+    /// 环心到截面中心线多远。
+    pub radius: f32,
+    /// 平直的甲板半宽，再往外就是圆角。
+    pub deck_half: f32,
+}
+
 /// 格子里有网格的区块占的范围，格子坐标。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Bounds {

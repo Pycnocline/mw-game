@@ -181,6 +181,7 @@ fn draw(
     let frame = Frame {
         eye,
         forward: (target - eye).normalize(),
+        up: Vec3::Y,
         seconds,
         landscape: &[],
         structures: &[],

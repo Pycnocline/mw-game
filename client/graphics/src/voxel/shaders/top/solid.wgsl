@@ -41,7 +41,7 @@ fn surface_of(i: In, world: vec3<f32>, normal: vec3<f32>) -> Solid {
 }
 
 @vertex fn solid_vs(i: In, @builtin(instance_index) inst: u32) -> Solid {
-    return surface_of(i, placed(i, inst), face_normal(i.a.x));
+    return surface_of(i, placed(i, inst), face_normal(i, inst));
 }
 
 @vertex fn part_solid_vs(i: In, m: Part) -> Solid {

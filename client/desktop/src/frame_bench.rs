@@ -203,6 +203,7 @@ impl Rig {
         let frame = Frame {
             eye,
             forward,
+            up: Vec3::Y,
             seconds: 0.,
             landscape: &[],
             structures: &[],

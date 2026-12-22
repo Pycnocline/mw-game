@@ -129,6 +129,13 @@ impl VoxelGame {
         out
     }
 
+    /// 画面的前方和上方，主世界方向。没有附着空间时为 `None`。
+    pub fn space_view(&self) -> Option<(Vec3, Vec3)> {
+        let (_, turn) = self.dim.spaces.view?;
+        let way = |d| Vec3::from(turn.apply(d).map(|v| v as f32));
+        Some((way([0.0, 0.0, -1.0]), way([0.0, 1.0, 0.0])))
+    }
+
     /// 镜头在主世界里的位置和完整转动，含歪斜。没有附着空间时为 `None`，用普通镜头即可。
     ///
     /// 离开空间后还会歪一小会儿再扶正，所以在主世界里也要用它。

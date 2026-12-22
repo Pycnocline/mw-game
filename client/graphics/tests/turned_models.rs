@@ -30,6 +30,7 @@ fn centre(r: &mut Renderer, degrees: f32) -> [u8; 3] {
     let frame = Frame {
         eye: Vec3::new(8., 10.125, 7.),
         forward: Vec3::Z,
+        up: Vec3::Y,
         seconds: 1.,
         landscape: &[],
         structures: &[],
