@@ -94,5 +94,9 @@ fn into_sky(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
     // 圆盘越低越红，颜色与照到地面的光一致；真实亮度太高，压到够发出光晕为止。
     let tint = day.main_light.rgb / max(max(day.main_light.r, day.main_light.g), 1e-4);
     c += tint * disc(dir, day.sun) * shown * 30. * day.sun_light.w;
+    // 太阳贴近地平线时光穿过厚厚一层尘，周围晕开一圈。
+    let near_sun = length(dir - day.sun.xyz);
+    let aureole = 2.6 * exp(-near_sun / 0.02) + 0.5 * exp(-near_sun / 0.10);
+    c += tint * aureole * shown * day.sun_light.w * (1. - smoothstep(0.1, 0.45, day.sun.y));
     return vec4(cloud_layer(g.eye_time.xyz, dir, c), 1.);
 }

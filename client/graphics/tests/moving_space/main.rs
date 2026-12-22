@@ -3,7 +3,7 @@
 //! 参照画面由测试自己把顶点和法线转好，再当成静止区块上传，不经过摆放。
 //! 需要一块显卡或软件光栅化驱动；没有时打印原因并跳过。
 use glam::{DQuat, DVec3};
-use mw_graphics::voxel::{pack::Tier, ShadowPace};
+use mw_graphics::voxel::{effects::Effects, pack::Tier, ShadowPace};
 use mw_graphics::{Quality, Renderer};
 use mw_scene::voxel::Placement;
 use std::f64::consts::FRAC_PI_2;
@@ -20,6 +20,12 @@ fn difference(a: &[u8], b: &[u8]) -> (usize, u8) {
     let gaps = a.chunks(4).zip(b.chunks(4)).filter_map(gap);
     gaps.filter(|g| *g > 0)
         .fold((0, 0), |(n, most), g| (n + 1, most.max(g)))
+}
+
+/// 关掉自动曝光：边缘一个像素不同，会让整幅画面的亮度跟着差一丝。
+fn steady(gpu: &mut Renderer) {
+    let voxels = gpu.voxels().unwrap().0;
+    voxels.effects = voxels.effects.without(Effects::EXPOSURE);
 }
 
 /// 转四分之一圈的倍数，外加整格平移。
@@ -46,6 +52,7 @@ fn a_placed_grid_looks_the_same_as_blocks_put_in_the_world() {
             let Some(mut gpu) = open(tier, i == 1) else {
                 return;
             };
+            steady(&mut gpu);
             place(&mut gpu, to, false);
             load(&mut gpu);
             // 高档的云头一帧画得粗，都取第二帧。
@@ -54,6 +61,7 @@ fn a_placed_grid_looks_the_same_as_blocks_put_in_the_world() {
             gpu.voxels().unwrap().0.remove_space(ID);
             let empty = shoot(&mut gpu);
             let mut still = open(tier, i == 1).unwrap();
+            steady(&mut still);
             let (voxels, device) = still.voxels().unwrap();
             voxels.upload(device, &settled(&cargo(), to));
             shoot(&mut still);

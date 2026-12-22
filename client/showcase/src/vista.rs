@@ -109,13 +109,15 @@ impl Site<'_> {
         self.fill(-7..=6, floor + 1..=floor + 1, 7..=10, "air")?;
         self.fill(-7..=6, floor + 1..=floor + 4, -6..=6, "log")?;
         self.fill(-6..=5, floor + 1..=floor + 4, -5..=4, "air")?;
-        self.fill(-7..=6, floor + 5..=floor + 5, -6..=7, "planks")?;
+        self.fill(-7..=6, floor + 5..=floor + 5, -6..=6, "planks")?;
         // 门洞两格厚，右上角缺一块，不是规整的方框。
         self.fill(-2..=1, floor + 1..=floor + 4, 5..=6, "air")?;
         self.put(1, floor + 4, 5, "planks")?;
         self.fill(-7..=6, floor + 1..=floor + 1, 10..=10, "fence_wood")?;
-        self.put(-2, floor + 1, 6, "chair")?;
-        self.put(-2, floor + 4, 5, "torch_south")
+        self.put(-1, floor + 1, 3, "stool")?;
+        // 灯挂在屋檐外的柱子上，只斜着扫到门洞，屋顶和屋里都暗。
+        self.fill(-3..=-3, floor + 1..=floor + 4, 7..=7, "log")?;
+        self.put(-2, floor + 3, 7, "torch_south")
     }
 
     fn lantern_pond(&mut self) -> Result<(), String> {
@@ -173,7 +175,7 @@ impl Site<'_> {
     }
 
     fn dawn_meadow(&mut self) -> Result<(), String> {
-        for (u, v) in [(0, 4), (3, 3)] {
+        for (u, v) in [(0, 5), (6, 5)] {
             let y = self.vista.ground(u, v);
             self.put(u, y + 1, v, "bed")?;
         }

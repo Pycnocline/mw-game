@@ -125,6 +125,16 @@ impl Decks {
         self.spaces.iter().any(|(_, s)| s.wrap().is_none())
     }
 
+    /// 载具上的一点此刻在主世界哪一格。大环不算载具。
+    pub(in crate::authority) fn craft_point(
+        &self,
+        key: SpaceKey,
+        at: [f64; 3],
+    ) -> Option<[i32; 3]> {
+        let pose = self.yard.as_ref()?.fleet.pose(key)?;
+        Some(pose.point_out(at).map(|v| v.floor() as i32))
+    }
+
     /// 需要时才建车队：没有载具的服务器不付这份开销。
     pub(in crate::authority) fn ready(&mut self, names: &[String]) -> Result<&mut Yard> {
         if self.yard.is_none() {
@@ -245,7 +255,7 @@ impl AuthorityState {
     }
 
     /// 撞碎的方块变成掉落物，规则与爆炸相同。
-    fn spill(&mut self, lost: &[Lost]) -> Result<()> {
+    pub(in crate::authority) fn spill(&mut self, lost: &[Lost]) -> Result<()> {
         for l in lost {
             let name = self.block_names.get(l.block.0 as usize);
             let item = name

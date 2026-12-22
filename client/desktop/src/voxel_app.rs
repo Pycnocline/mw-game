@@ -224,7 +224,8 @@ impl Play {
             self.export_gpu();
         }
         self.report_shots();
-        crate::probe::gauges(stats.loaded, stats.live_meshes, &self.gpu);
+        let traffic = self.net.as_ref().and_then(mw_net::NetSession::traffic);
+        crate::probe::gauges(stats.loaded, stats.live_meshes, &self.gpu, traffic);
         let priming = deferred && !displayed;
         if self
             .display

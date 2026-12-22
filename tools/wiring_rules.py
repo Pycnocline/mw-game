@@ -22,7 +22,7 @@ WIRING = {
         "mw-combat", "mw-runtime",
     }),
     "mw-mod-culture": ("crates/mw-mod-culture", {
-        "mw-culture", "mw-genome", "mw-runtime",
+        "mw-culture", "mw-genome", "mw-husbandry", "mw-runtime",
     }),
     "mw-mod-containers": ("crates/mw-mod-containers", {
         "mw-items", "mw-logistics", "mw-runtime",

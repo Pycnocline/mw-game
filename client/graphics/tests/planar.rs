@@ -9,6 +9,7 @@ use mw_scene::voxel::sky::{DayCycle, SkyState};
 use mw_scene::voxel::submerged::Submerged;
 use mw_scene::voxel::vertex::{flags, ChunkVertex};
 use mw_scene::voxel::{ChunkMesh, MeshPart};
+use std::sync::atomic::{AtomicU32, Ordering};
 
 /// 在水里斜着往上看水面。
 const UNDER: [Vec3; 2] = [Vec3::new(8., 5., 1.), Vec3::new(0., 0.42, 0.9)];
@@ -63,7 +64,10 @@ fn shot_from(
     moving: &[Cube],
     revision: u64,
 ) -> Vec<u8> {
-    let path = std::env::temp_dir().join(format!("mw-planar-{}.png", std::process::id()));
+    // 几个测试同时跑，每张截图各用各的文件。
+    static SHOTS: AtomicU32 = AtomicU32::new(0);
+    let shot = SHOTS.fetch_add(1, Ordering::Relaxed);
+    let path = std::env::temp_dir().join(format!("mw-planar-{}-{shot}.png", std::process::id()));
     let frame = Frame {
         eye,
         forward,

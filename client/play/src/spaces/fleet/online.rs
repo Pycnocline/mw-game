@@ -29,7 +29,7 @@ enum Op {
 /// 联机才用到的那部分状态。
 #[derive(Default)]
 pub(super) struct Online {
-    playback: Playback,
+    pub(super) playback: Playback,
     /// 刚下了哪辆。服务端知道之前，不再被它按回座位。
     left: Option<SpaceKey>,
     levers: Option<Controls>,
@@ -61,6 +61,9 @@ impl VoxelGame {
         let Some(yard) = host.yard.as_mut() else {
             return Vec::new();
         };
+        if frame.told.is_some() {
+            yard.online.playback.unguess(&mut host.spaces);
+        }
         let registry = &self.registry;
         let stirred = yard.online.playback.take(
             &mut yard.fleet,

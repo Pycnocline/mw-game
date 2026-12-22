@@ -40,15 +40,30 @@ fn energy_vs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> 
 @fragment
 fn energy_fs(p: Glow) -> @location(0) vec4<f32> {
     let past = max(max(-p.at.y, p.at.y - p.len), 0.);
-    let d = min(length(vec2(p.at.x, past)), 1.);
-    // 亮芯加一圈柔光，缓慢脉动；沿光束有流动的明暗。
-    let pulse = 0.9 + 0.1 * sin(g.eye_time.w * 2.1);
+    let t = g.eye_time.w;
+    let beam = p.len > 0.;
+    // 光束轻轻摆动，边上缠两股细丝，远端渐隐；光球只做脉动。
+    var x = p.at.x;
+    if beam { x += 0.07 * sin(p.at.y * 0.8 - t * 3.) + 0.04 * sin(p.at.y * 2.3 + t * 5.); }
+    let d = min(length(vec2(x, past)), 1.);
+    let pulse = 0.9 + 0.1 * sin(t * 2.1);
     var flow = 1.;
-    if p.len > 0. { flow = 0.85 + 0.15 * sin(p.at.y * 1.7 - g.eye_time.w * 9.); }
-    let core = exp(-d * d * 22.);
-    let halo = (1. - d) * (1. - d);
-    let soft = select(0.55, 0.9, p.len == 0.);
-    let light = (p.color * halo * soft + mix(p.color, vec3(1.), 0.7) * core) * pulse * flow;
+    var strand = 0.;
+    var fade = 1.;
+    if beam {
+        flow = 0.75 + 0.2 * sin(p.at.y * 1.7 - t * 9.) + 0.1 * sin(p.at.y * 0.43 - t * 4.);
+        let swing = 0.38 * sin(p.at.y * 0.9 - t * 4.);
+        let a = p.at.x - swing;
+        let b = p.at.x + swing;
+        strand = (exp(-a * a * 90.) + exp(-b * b * 90.)) * 0.45 * (1. - d);
+        // 很长的光束（冲天那道）后半段化开。
+        if p.len > 20. { fade = 1. - smoothstep(0.35, 1., p.at.y / p.len); }
+    }
+    let core = exp(-d * d * 30.) * select(1., 0.85, beam);
+    let halo = (1. - d) * (1. - d) * (1. - d * 0.3);
+    let soft = select(0.55, 0.9, !beam);
+    let tint = p.color * (halo * soft + strand);
+    let light = (tint + mix(p.color, vec3(1.), 0.7) * core) * pulse * flow * fade;
     // 线性输出时给到大于 1，让光晕后处理接得上。
     if linear_output() { return vec4(light * light * 2.4, 0.); }
     let shown = select(light, pow(light, vec3(2.2)), g.range.z > 0.5);

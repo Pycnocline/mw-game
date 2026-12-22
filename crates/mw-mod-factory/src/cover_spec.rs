@@ -6,6 +6,7 @@
 //! - `cover:<面>:pump:<push|pull>:<级别>` 泵件
 //! - `cover:<面>:signal:<stock|progress|working>` 信号件
 //! - `cover:<面>:switch:<阈值 0 至 15>` 开关件
+//! - `cover:<面>:readout` 读数件
 //! - `cover:<面>:off` 取下
 //!
 //! 面序号 0 至 5 依次是 +x、-x、+y、-y、+z、-z。`push`/`pull` 是从宿主推出或从邻格拉入。
@@ -56,6 +57,8 @@ pub enum CoverWant<'a> {
     Signal(&'a str),
     /// 开关件的阈值。
     Switch(u8),
+    /// 读数件。
+    Readout,
 }
 
 /// 一条面件设置：面序号和要贴的件；`None` 表示取下。
@@ -84,6 +87,7 @@ pub fn cover_item(face: u8, want: Option<&CoverWant<'_>>) -> String {
         Some(CoverWant::Pump { pull, tier }) => format!("pump:{}:{tier}", dir(*pull)),
         Some(CoverWant::Signal(what)) => format!("signal:{what}"),
         Some(CoverWant::Switch(need)) => format!("switch:{need}"),
+        Some(CoverWant::Readout) => "readout".to_owned(),
     };
     format!("{COVER_PREFIX}{face}:{body}")
 }
@@ -130,6 +134,7 @@ pub fn parse_cover(item: &str) -> Option<CoverSpec<'_>> {
             tier: p.next()?.parse().ok()?,
         }),
         "signal" => Some(CoverWant::Signal(p.next()?)),
+        "readout" => Some(CoverWant::Readout),
         "switch" => Some(CoverWant::Switch(p.next()?.parse().ok()?)),
         _ => return None,
     };

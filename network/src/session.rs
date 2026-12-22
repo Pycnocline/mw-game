@@ -4,6 +4,7 @@ use crate::{
     error::RequestError,
     limits::{CLIENT_IDLE, REQUEST_DEADLINE},
     session_tcp::{lane_of, Lanes},
+    traffic::{Counted, Traffic},
     trust::Trust,
     Mode, Transport, REQUEST, RESPONSE,
 };
@@ -11,6 +12,7 @@ use anyhow::{ensure, Context as _, Result};
 use std::{
     net::SocketAddr,
     pin::Pin,
+    sync::Arc,
     task::{Context, Poll},
     time::Instant,
 };
@@ -34,6 +36,7 @@ pub struct Session {
     trust: Trust,
     live: Mutex<Option<Live>>,
     lanes: Lanes,
+    traffic: Arc<Traffic>,
 }
 
 struct Live {
@@ -89,7 +92,13 @@ impl Session {
             trust,
             live: Mutex::new(None),
             lanes: Lanes::default(),
+            traffic: Arc::default(),
         }
+    }
+
+    /// 本会话的收发统计。
+    pub fn traffic(&self) -> Arc<Traffic> {
+        self.traffic.clone()
     }
 
     /// 探测服务端是否应答，返回实际使用的传输。
@@ -110,7 +119,18 @@ impl Session {
     /// - 连接层失败且还没收到任何回复字节：只读请求在新连接上重发一次，写请求由上层先核账。
     /// - 建连时被服务端拒绝（连接数已满）：按 0.25、0.5、1、2 秒退避再建，仍被拒则返回 `Busy`。
     /// - 服务端回复“忙”或请求超时：不在这里重试，以带类型的错误交给调用方。
-    pub(crate) async fn request(&self, mode: Mode, query: &[u8]) -> Result<(Transport, Reply)> {
+    pub(crate) async fn request(
+        &self,
+        mode: Mode,
+        query: &[u8],
+    ) -> Result<(Transport, Counted<Reply>)> {
+        let since = Instant::now();
+        let done = self.deliver(mode, query).await;
+        self.traffic.asked(query, since, done.is_ok());
+        done.map(|(t, reply)| (t, Counted::new(reply, query, self.traffic.clone())))
+    }
+
+    async fn deliver(&self, mode: Mode, query: &[u8]) -> Result<(Transport, Reply)> {
         // 重试与退避共用同一个总期限，不会各自再得一个 15 秒。
         let deadline = tokio::time::Instant::now() + REQUEST_DEADLINE;
         let mut retried = false;

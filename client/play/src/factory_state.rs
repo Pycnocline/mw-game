@@ -31,6 +31,11 @@ pub(crate) fn into_base_drops(drops: Vec<mw_machine::Dropped>) -> Vec<Dropped> {
 /// 底座箱子句柄到物流 `ItemStore` 的零拷贝适配桥。
 struct ChestBridge(SharedChest);
 
+/// 箱子的现量与容量，和库存信号件读的是同一个数。
+pub(crate) fn chest_fill(chest: SharedChest) -> Option<(u32, u32)> {
+    ChestBridge(chest).fill_level()
+}
+
 impl ItemStore for ChestBridge {
     fn give(&mut self, stack: Stack) -> u32 {
         self.0

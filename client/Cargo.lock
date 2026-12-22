@@ -2287,6 +2287,7 @@ version = "0.2.0"
 dependencies = [
  "mw-culture",
  "mw-genome",
+ "mw-husbandry",
  "mw-runtime",
 ]
 
@@ -2571,6 +2572,7 @@ name = "mw-net"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-items",
  "mw-network",
  "mw-play",
  "mw-player",

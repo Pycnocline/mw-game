@@ -91,7 +91,7 @@ fn apply(
 }
 
 /// 回执里的区块和计数只作参考，客户端以下一次位置查询看到的为准。
-fn receipt(st: &AuthorityState, at: [i32; 3]) -> CommandReceipt {
+pub(super) fn receipt(st: &AuthorityState, at: [i32; 3]) -> CommandReceipt {
     CommandReceipt {
         chunk: super::command::chunk_of_block(&at),
         revision: st.decks.revision(),

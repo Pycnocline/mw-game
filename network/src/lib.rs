@@ -19,6 +19,7 @@ pub mod snapshot;
 pub mod sync;
 #[cfg(test)]
 mod tcp_regress;
+pub mod traffic;
 pub mod trust;
 pub mod web;
 

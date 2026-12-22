@@ -62,6 +62,8 @@ impl VoxelUi {
                     }
                 } else if item == "cover_signal" {
                     CoverWant::Signal(SOURCES[at(0).min(SOURCES.len() - 1)])
+                } else if item == "cover_readout" {
+                    CoverWant::Readout
                 } else {
                     CoverWant::Switch(num(form.values.first()).min(15) as u8)
                 };

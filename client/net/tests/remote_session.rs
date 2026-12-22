@@ -1,6 +1,8 @@
 //! `mw-net` 与 `mw-play` 联合集成测试：验证真实服务端握手、区块同步、
 //! 放置/破坏方块、断线重连后 `Outbox::resume()` 幂等重试及在线玩家列表查询。
 
+mod traffic_check;
+
 use glam::Vec3;
 use mw_net::{
     CommandFailure, Mode, NetSession, PlayerId, RemoteChunkSource, RemoteConfig, SessionCmd,
@@ -283,6 +285,8 @@ fn remote_session_sync_place_reconnect_idempotent_and_roster() {
         saw_ack && saw_air
     });
     assert_eq!(auth2.placements().expect("placements after reconnect"), 2);
+
+    traffic_check::verify(&session);
 
     session.disconnect();
     handle2.abort();

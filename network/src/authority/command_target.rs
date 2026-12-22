@@ -20,6 +20,7 @@ impl AuthorityCommand {
             | Self::Boat { .. }
             | Self::Village { .. }
             | Self::Vehicle { .. }
+            | Self::Deck(_)
             | Self::FeedHound { .. }
             | Self::Craft { .. }
             | Self::GridClear
@@ -49,6 +50,7 @@ impl AuthorityCommand {
                 | Self::Attack { .. }
                 | Self::Boat { .. }
                 | Self::Vehicle { .. }
+                | Self::Deck(_)
                 | Self::Village { .. }
         ) || chunk == self.chunk_pos()
     }
@@ -72,6 +74,7 @@ impl AuthorityCommand {
             | Self::Boat { .. }
             | Self::Village { .. }
             | Self::Vehicle { .. }
+            | Self::Deck(_)
             | Self::FeedHound { .. }
             | Self::Craft { .. }
             | Self::GridClear

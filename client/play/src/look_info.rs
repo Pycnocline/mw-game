@@ -63,6 +63,8 @@ impl VoxelGame {
         rows.extend(self.furnace_lines(pos));
         #[cfg(feature = "factory")]
         rows.extend(self.factory_tank_lines(pos));
+        #[cfg(feature = "factory")]
+        rows.extend(self.factory_readout_line(pos));
         rows.extend(self.look_pack_block(pos, &id));
         rows.extend(self.look.lines(&LookTarget { pos, id: &id }));
         Some(compose(title, item.map(|i| i.0), &id, rows, expand))

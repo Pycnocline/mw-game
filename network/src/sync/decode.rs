@@ -5,11 +5,19 @@ use anyhow::{bail, ensure, Context, Result};
 use mw_wire::{
     apply_delta, decode_delta, decode_drop_payload, decode_entities, decode_full,
     decode_item_table, decode_table, encode_drop_payload, open, DropPayload, EntityOp, ItemRemap,
-    ItemTable, ItemTableUpdate, Kind, SessionTable, TableUpdate, BEAM_ENTITY_KIND,
+    ItemTable, ItemTableUpdate, Kind, SessionTable, TableUpdate, WireError, BEAM_ENTITY_KIND,
     DROP_ENTITY_KIND, MAX_FRAME,
 };
-use mw_world::{BlockRegistry, ChunkPos, WaterTones};
+use mw_world::{BlockId, BlockRegistry, ChunkPos, IdRemap, WaterTones};
 use std::collections::BTreeMap;
+
+/// 一块地形装不上的原因。只列前几个名称，存档里可能有很多。
+fn unknown_blocks(mapping: &IdRemap) -> String {
+    let names = mapping.missing();
+    let more = if names.len() > 4 { " 等" } else { "" };
+    let shown = names[..names.len().min(4)].join("、");
+    format!("区块用到了本机没有的方块，服务端多出的有 {shown}{more}")
+}
 
 /// 经校验的不可变视图，缓存须按服务器、世界、玩家和本地方块/物品注册表隔离。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -195,8 +203,10 @@ pub(super) fn decode(
                 wire(it.apply(&u))?;
             }
             let mapping = bt.remap_to(registry);
-            ensure!(mapping.missing().is_empty(), "unknown server blocks");
-            let full = wire(decode_full(chunk_body, bt.len(), &mapping))?;
+            let full = match decode_full(chunk_body, bt.len(), &mapping) {
+                Err(WireError::UnknownBlock(_)) => bail!(unknown_blocks(&mapping)),
+                other => wire(other)?,
+            };
             ensure!(full.pos == pos, "wrong scene");
             let scene = Scene {
                 pos,
@@ -220,8 +230,11 @@ pub(super) fn decode(
                 wire(it.apply(&u))?;
             }
             let mapping = bt.remap_to(registry);
-            ensure!(mapping.missing().is_empty(), "unknown server blocks");
             let delta = wire(decode_delta(chunk_body, bt.len()))?;
+            ensure!(
+                delta.runs.iter().all(|r| mapping.knows(BlockId(r.block))),
+                unknown_blocks(&mapping)
+            );
             let mut local = prev.scene.clone();
             ensure!(
                 delta.pos == pos && local.revision == delta.base_rev,

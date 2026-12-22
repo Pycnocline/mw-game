@@ -90,6 +90,9 @@ pub fn decode_full(
         if !seen.insert(wire) {
             return Err(BadPalette);
         }
+        if !remap.knows(BlockId(wire)) {
+            return Err(UnknownBlock(wire));
+        }
         palette.push(remap.apply(BlockId(wire)));
     }
     let bits = width(n);

@@ -115,6 +115,11 @@ impl Covers {
             .collect()
     }
 
+    /// 这一格有没有贴读数件。
+    pub fn shows_readout(&self, pos: BlockPos) -> bool {
+        self.at(pos).any(|(_, c)| *c == CoverCfg::Readout)
+    }
+
     /// 取下一个面上的件，返回它原来的设置。
     pub fn remove(&mut self, pos: BlockPos, face: u8) -> Option<CoverCfg> {
         let old = self.cfg.remove(&(pos, face));
