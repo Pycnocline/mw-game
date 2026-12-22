@@ -71,7 +71,17 @@ def may_yield(run, mine, heads, now):
         and other > mine
         and age < MAX_AGE_MINUTES
         and run["run_attempt"] <= MAX_ATTEMPT
+        and not retired(run)
     )
+
+
+# 这些工作流已改到版本标签上跑。旧 PR 上被取消的运行不能再补触发或挪队重跑。
+RETIRED = {"client-check", "industrial", "network", "showcase", "android-check", "android-package",
+           "lab", "telemetry", "autoplay", "release", "save-perf"}
+
+
+def retired(run):
+    return run.get("path", "").split("@")[0].rsplit("/", 1)[-1].removesuffix(".yml") in RETIRED
 
 
 def stranded(runs):
@@ -79,7 +89,8 @@ def stranded(runs):
     latest = {}
     for run in sorted(runs, key=lambda r: r["id"]):
         latest[run["workflow_id"]] = run
-    return [r for r in latest.values() if r["status"] == "completed" and r["conclusion"] == "cancelled"]
+    return [r for r in latest.values()
+            if r["status"] == "completed" and r["conclusion"] == "cancelled" and not retired(r)]
 
 
 def gh(*args, check=True):

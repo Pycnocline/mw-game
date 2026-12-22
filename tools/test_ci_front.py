@@ -51,6 +51,11 @@ class YieldTest(unittest.TestCase):
         self.assertFalse(may_yield(run(created_at="2030-01-01T11:00:00Z"), FIX, heads, NOW))
         self.assertFalse(may_yield(run(run_attempt=3), FIX, heads, NOW))
 
+    def test_retired_workflows_stay_cancelled(self):
+        gone = {"id": 1, "workflow_id": 1, "status": "completed", "conclusion": "cancelled",
+                "path": "workflows/client-check.yml"}
+        self.assertEqual(stranded([gone]), [])
+
     def test_stranded(self):
         def state(number, workflow, conclusion, status="completed"):
             return {"id": number, "workflow_id": workflow, "status": status, "conclusion": conclusion}
