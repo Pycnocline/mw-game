@@ -1,8 +1,10 @@
 //! 材质图在显存里的纹理数组，分页和层号与颜色数组相同，只有最高档建。
+use super::geometry_group::Traced;
 use super::layers::{pages, PAGES};
 use super::pack::ShaderPack;
 use super::surface::{mips, Surface, SurfaceMips};
 use super::textures::{array_view, page, TileArray, TileSet};
+use crate::grid::VoxelGrid;
 use wgpu::*;
 
 /// 一次算好并上传多少层。
@@ -49,6 +51,11 @@ impl Surfaces {
         })?;
         self.group = Some(made);
         Ok(())
+    }
+
+    /// 倒影步进要绑的网格缓冲和颜色数组。
+    pub fn traced(&self, grid: &VoxelGrid) -> Traced {
+        Traced::new(grid, &self.tiles)
     }
 
     pub fn group(&self) -> Option<&BindGroup> {

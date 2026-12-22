@@ -32,7 +32,7 @@ fn find(registry: &dyn BlockRegistry, name: &str) -> Result<BlockId, String> {
 }
 
 /// 三层表皮的底色，从最上面一层起。
-pub(super) fn skin(registry: &dyn BlockRegistry) -> Result<[BlockId; 3], String> {
+pub(crate) fn skin(registry: &dyn BlockRegistry) -> Result<[BlockId; 3], String> {
     let [a, b, c] = [PLATE, DARK, DARK].map(|name| find(registry, name));
     Ok([a?, b?, c?])
 }
@@ -68,7 +68,7 @@ fn plating(u: i32, s: i32) -> &'static str {
 }
 
 /// 表皮的花样和甲板上立着的东西，先摆的在前。内容里没有的方块留底色。
-pub(super) fn fittings(shape: RingShape, registry: &dyn BlockRegistry) -> Vec<(BlockPos, BlockId)> {
+pub(crate) fn fittings(shape: RingShape, registry: &dyn BlockRegistry) -> Vec<(BlockPos, BlockId)> {
     let mut out = Vec::new();
     let mut put = |u: i32, h: i32, s: i32, name: &str| {
         let c = shape.normalize(Cell { u, h, s });

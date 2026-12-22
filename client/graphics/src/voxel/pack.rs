@@ -48,6 +48,7 @@ pub const BUILTIN_TOP: &str = shared_with!(
     "shaders/top/shade.wgsl",
     "shaders/top/mirror.wgsl",
     "shaders/top/received.wgsl",
+    "shaders/top/voxel_trace.wgsl",
     "shaders/top/reflection.wgsl",
     "shaders/top/indirect.wgsl",
     "shaders/top/clear.wgsl",

@@ -193,6 +193,24 @@ impl VoxelUi {
             let count = count.to_string();
             return Some(tr_args("desk.vui.structure.building", &[("n", &count)]));
         }
+        if action.key.starts_with("specimen_") {
+            if remote {
+                return Some(tr("desk.vui.site_specimen_offline"));
+            }
+            let failed = self
+                .ui
+                .with_survival(|s| match action.key.as_ref() {
+                    "specimen_queen" => game.lab_put_bee(pos, true, s.inv),
+                    "specimen_drone" => game.lab_put_bee(pos, false, s.inv),
+                    _ => game.lab_take_bee(pos, s.inv),
+                })
+                .err()
+                .map(|e| tr_args("desk.vui.site_failed", &[("err", &e)]));
+            if let Some(page) = game.site_page_at(pos) {
+                self.show_site(pos, &page, false);
+            }
+            return failed;
+        }
         if action.key == "register" || action.key.starts_with("unlock:") {
             let failed = self.press_research(game, &action.key);
             // 联机页面每秒重新查询；单机这里直接重读。

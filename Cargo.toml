@@ -126,6 +126,7 @@ mw-vault = { path = "crates/mw-vault" }
 mw-vault-site = { path = "crates/mw-vault-site" }
 mw-vault-host = { path = "crates/mw-vault-host" }
 mw-zone = { path = "crates/mw-zone" }
+mw-forge-ring = { path = "crates/mw-forge-ring" }
 mw-ring = { path = "crates/mw-ring" }
 mw-space = { path = "crates/mw-space" }
 mw-space-store = { path = "crates/mw-space-store" }

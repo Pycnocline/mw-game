@@ -269,7 +269,10 @@ impl VoxelGame {
     /// 每帧走路之前调用：斜环跟上成形的熔炉和这一刻的角度。
     pub(super) fn turn_rotors(&mut self, now_ms: u64) {
         let factory = self.dim.simulation.state().factory.as_ref();
-        let formed = factory.map_or_else(Vec::new, |f| f.star_forges.formed());
+        let formed = match &self.dim.spaces.told {
+            Some(told) => told.forges.clone(),
+            None => factory.map_or_else(Vec::new, |f| f.star_forges.formed()),
+        };
         let host = &mut self.dim.spaces;
         let slots = host.painter.slots();
         host.rotors.follow(&formed, now_ms, &self.registry, slots);

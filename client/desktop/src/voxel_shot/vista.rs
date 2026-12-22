@@ -5,11 +5,14 @@
 //! 逗号隔开几种就各拍一遍，文件名后面加上算法和比例。
 //! `MW_STEPS=24` 先平移加转头走这么多帧再到机位，最后四帧各存一张（`路径-3.png` 到 `路径-0.png`），看移动时的画质；
 //! 站定后再拍 `路径.png`。`MW_TURN=3` 改成每帧转 3 度。
+//! `MW_TRACE=0` 不让倒影在体素网格里找，`MW_TRACE=96:2` 走 96 步、每像素两条射线。
+//! `MW_MIRROR=1` 或方块名在机位四周搭一个倒影对照用的小院。
 //! `MW_CARTS=3` 先让世界接着运转，等厂房里同时有这么多辆搬运车在跑（最多一分钟）。
 //! `MW_FRAMEGEN=1` 走动时同时插帧：`路径-3-made.png` 是推算的画面，`路径-3-true.png` 是那一刻真正画出来的。
 
 use super::view;
 use glam::Vec3;
+use mw_graphics::grid::Tracing;
 use mw_graphics::voxel::pack::Tier;
 use mw_graphics::{Quality, Renderer, UpscaleMethod};
 use mw_play::{Vista, VistaView, VoxelGame};
@@ -41,6 +44,18 @@ fn size() -> Result<[u32; 2], String> {
         .ok_or_else(|| format!("MW_SIZE 的格式应为 宽x高：{text}"))
 }
 
+/// `MW_TRACE=步数:射线数`，步数 0 关掉，射线数可以不写；不设用默认。
+fn tracing() -> Option<Tracing> {
+    let text = std::env::var("MW_TRACE").ok()?;
+    let (steps, rays) = text.split_once(':').unwrap_or((&text, ""));
+    let usual = Tracing::default();
+    Some(Tracing {
+        steps: steps.parse().ok()?,
+        rays: rays.parse().unwrap_or(usual.rays),
+        ..usual
+    })
+}
+
 /// `MW_UPSCALE` 里的一项：算法名加每边的百分比。
 fn quality(text: &str) -> Result<Quality, String> {
     let (name, scale) = text.split_once(':').unwrap_or((text, "100"));
@@ -69,7 +84,9 @@ fn load(game: &mut VoxelGame, gpu: &mut Renderer, at: &VistaView) -> Result<(), 
         let mut out = game.frame(&FrameInput::default(), 1. / 60.);
         view::upload(gpu, game, &mut out);
         let s = game.stats();
-        let busy = s.generating + s.meshing + s.lighting > 0 || !out.meshes.is_empty();
+        let busy = s.generating + s.meshing + s.lighting > 0
+            || !out.meshes.is_empty()
+            || crate::voxel_grid::busy();
         calm = if busy { 0 } else { calm + 1 };
         std::thread::sleep(Duration::from_millis(5));
     }
@@ -102,6 +119,9 @@ pub fn shoot(
 ) -> Result<(), String> {
     let size = size()?;
     let mut gpu = Renderer::offscreen(size, compat)?;
+    if let Some(tracing) = tracing() {
+        gpu.set_tracing(tracing);
+    }
     gpu.set_glow(std::env::var_os("MW_GLOW").is_some())?;
     gpu.set_depth_blur(std::env::var_os("MW_BLUR").is_some());
     let cfg = StreamConfig {
@@ -128,6 +148,9 @@ pub fn shoot(
     }
     view::fit_fog(&mut gpu, at.chunks.0);
     load(&mut game, &mut gpu, at)?;
+    if super::mirror::build(&mut game, at)? {
+        load(&mut game, &mut gpu, at)?;
+    }
     // 最高档的远景在后台线程算，等它到了再拍。
     crate::far_view::ready(&mut gpu, &game);
     let eye = Vec3::from(at.eye);

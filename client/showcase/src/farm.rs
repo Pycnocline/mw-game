@@ -33,13 +33,13 @@ fn manager() -> BlockPos {
     at(2, 5)
 }
 
+/// 农区跨区块边界，必须等目标区块加载后再放，否则写入会被丢掉。
 fn put(game: &mut VoxelGame, pos: BlockPos, name: &str) -> Result<(), String> {
     let id = game
         .registry()
         .lookup(name)
         .ok_or(format!("缺少方块 {name}"))?;
-    game.set_block(pos, id);
-    Ok(())
+    crate::ctx::put(game, pos, id)
 }
 
 /// 搭建、下命令并推进到鱼塘和苗圃各完成一次。

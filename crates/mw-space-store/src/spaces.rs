@@ -35,6 +35,12 @@ impl Spaces {
         key
     }
 
+    /// 按给定的编号放进一个空间，已有的被换掉。联机时编号由服务端定。
+    pub fn put(&mut self, key: SpaceKey, space: Space) {
+        self.next = self.next.max(key.0.saturating_add(1));
+        self.all.insert(key, space);
+    }
+
     /// 按原来的编号放回一个普通空间，已有的整个换掉。重放日志用，平时新建用 [`Self::create`]。
     pub fn restore(&mut self, key: SpaceKey, cells: &[(BlockPos, BlockId)], note: Vec<u8>) {
         let mut space = Space::new(None);

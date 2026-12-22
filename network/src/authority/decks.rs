@@ -1,15 +1,21 @@
 //! 附着空间在服务端的样子：大环按模拟时间转，载具由物理推着走，都给出此刻的姿态和方块。
 //!
-//! 大环在开服期间内容不变：在上面挖放、新建、发给客户端都还没有接。载具的推进在 `yard`，
-//! 方块变化怎样进交接日志在 `journal`，出发和停车的命令在 `exec_fleet`。
+//! 大环在开服期间没人能改：在上面挖放还没有接。熔星炉的环由 `forge` 在成形时放上、控制器拆掉时收走，
+//! 发给客户端见 `decks_query`。载具的推进在 `yard`，方块变化怎样进交接日志在 `journal`，出发和停车的
+//! 命令在 `exec_fleet`。
 mod cargo;
+mod forge;
+#[cfg(test)]
+mod forge_tests;
 mod journal;
+mod seat;
 #[cfg(test)]
 mod tests;
 mod yard;
 
 use anyhow::{anyhow, Result};
 use journal::Delta;
+use mw_forge_ring::{decode_owner, Forge};
 use mw_motion::Time;
 use mw_ring::Cell;
 use mw_save::StateStore;
@@ -17,8 +23,9 @@ use mw_session::PlayerId;
 use mw_space::{Grid, Hold, Placed};
 use mw_space_store::{SaveLedger, Space, SpaceKey, Spaces};
 use mw_space_walk::{decode_ring, Ring};
-use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos, CHUNK_SIZE};
-use std::collections::{BTreeMap, BTreeSet};
+use mw_world::{BlockId, BlockPos, BlockRegistry};
+use std::collections::BTreeMap;
+use std::sync::Arc;
 
 pub(super) use cargo::carries;
 pub(super) use journal::{current_rev, redo, DECKS_DOMAIN};
@@ -32,6 +39,14 @@ const DECK: f64 = 3.0;
 pub(super) struct Decks {
     spaces: Spaces,
     rings: BTreeMap<SpaceKey, Ring>,
+    /// 属于某座熔星炉的大环，值是控制器位置。
+    owners: BTreeMap<SpaceKey, BlockPos>,
+    /// 成形的熔星炉，按位置排序。
+    forges: Vec<Forge>,
+    /// 上次核对时工厂结构的变化次数。
+    structures_seen: Option<u64>,
+    /// 打包好的方块，有人要时才打。
+    packed: BTreeMap<SpaceKey, Arc<Vec<u8>>>,
     ledger: SaveLedger,
     /// 车队；第一次用到时才建，见 [`Decks::ready`]。
     pub(super) yard: Option<yard::Yard>,
@@ -67,12 +82,13 @@ impl Decks {
         if !missing.is_empty() {
             eprintln!("mw-network: attached spaces skip unknown blocks {missing:?}");
         }
-        let mut rings = BTreeMap::new();
+        let (mut rings, mut owners) = (BTreeMap::new(), BTreeMap::new());
         // 首尾相接的才是大环，其余是载具，第一次推进时由车队认领。
         for (key, space) in spaces.iter().filter(|(_, s)| s.wrap().is_some()) {
             let (ring, _) = decode_ring(space.note())
                 .ok_or_else(|| anyhow!("attached space {}: bad pose", key.0))?;
             rings.insert(key, ring);
+            owners.extend(decode_owner(space.note()).map(|at| (key, at)));
         }
         let rev = match store.read_state(DECKS_DOMAIN)? {
             Some(bytes) => u64::from_le_bytes(
@@ -86,6 +102,7 @@ impl Decks {
         Ok(Self {
             spaces,
             rings,
+            owners,
             ledger,
             rev,
             stamp: 1,
@@ -183,64 +200,6 @@ impl Decks {
             self.stamp += 1;
         }
         out
-    }
-
-    /// 核心上面坐着的人脚在主世界哪里。
-    pub(super) fn seat(&self, key: SpaceKey) -> Option<[f64; 3]> {
-        let fleet = &self.yard.as_ref()?.fleet;
-        let core = fleet.core(key)?;
-        let mid = [
-            f64::from(core.x) + 0.5,
-            f64::from(core.y) + 1.0,
-            f64::from(core.z) + 0.5,
-        ];
-        Some(fleet.pose(key)?.point_out(mid))
-    }
-
-    /// 这个玩家是不是正坐在这辆的驾驶位上，`feet` 是他报的格子坐标。
-    pub(super) fn seated(&self, player: PlayerId, key: u32, feet: [f32; 3]) -> bool {
-        let Some(yard) = self.yard.as_ref() else {
-            return false;
-        };
-        yard.driven_by(player) == Some(SpaceKey(key)) && self.beside_seat(key, feet, 0.1)
-    }
-
-    /// 离这辆的座位各方向都不到 `within` 格。
-    pub(super) fn beside_seat(&self, key: u32, feet: [f32; 3], within: f32) -> bool {
-        let yard = self.yard.as_ref();
-        let core = yard.and_then(|y| y.fleet.core(SpaceKey(key)));
-        core.is_some_and(|c| {
-            let seat = [c.x as f32 + 0.5, c.y as f32 + 1.0, c.z as f32 + 0.5];
-            (0..3).all(|i| (seat[i] - feet[i]).abs() < within)
-        })
-    }
-
-    /// 停车可能碰到的全部区块。
-    pub(super) fn landing(&self, key: SpaceKey) -> BTreeSet<ChunkPos> {
-        /// 停车会往四周和上面挪几格找空位，再加摆正时的零头。
-        const ROOM: i32 = 6;
-        let around = || {
-            let fleet = &self.yard.as_ref()?.fleet;
-            let (pose, (lo, hi)) = (fleet.pose(key)?, fleet.bounds(key)?);
-            let mid = std::array::from_fn(|i| f64::from(lo[i] + hi[i] + 1) / 2.0);
-            let wide = (0..3)
-                .map(|i| f64::from(hi[i] - lo[i] + 1).powi(2))
-                .sum::<f64>()
-                .sqrt();
-            let reach = (wide / 2.0).ceil() as i32 + ROOM;
-            let at = pose.point_out(mid).map(|v| v.floor() as i32);
-            let span = |i: usize| {
-                (at[i] - reach).div_euclid(CHUNK_SIZE)..=(at[i] + reach).div_euclid(CHUNK_SIZE)
-            };
-            let mut out = BTreeSet::new();
-            for x in span(0) {
-                for y in span(1) {
-                    out.extend(span(2).map(|z| ChunkPos::new(x, y, z)));
-                }
-            }
-            Some(out)
-        };
-        around().unwrap_or_default()
     }
 
     /// 编号对应的空间在 `now_ms` 时的样子。
