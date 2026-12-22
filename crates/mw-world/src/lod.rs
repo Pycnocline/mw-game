@@ -262,7 +262,7 @@ impl LodMesher {
     }
 }
 
-/// 粗格某个面的属性：光照取面外侧一格的中心位置。
+/// 粗格某个面的属性。
 fn face_info(
     world: &dyn BlockAccess,
     registry: &dyn BlockRegistry,
@@ -271,16 +271,7 @@ fn face_info(
     face: Face,
     s: i32,
 ) -> FaceInfo {
-    let (nv, _, _) = face.axes();
-    let mut p = [0; 3];
-    for a in 0..3 {
-        p[a] = match nv[a] {
-            1 => cell[a] * s + s,
-            -1 => cell[a] * s - 1,
-            _ => cell[a] * s + s / 2,
-        };
-    }
-    let light = world.light(BlockPos::new(p[0], p[1], p[2]));
+    let light = crate::lod_light::outside(world, registry, cell, face, s);
     let (sky, block) = (light.sky * 17, light.block * 17);
     let mut flags = 0;
     if registry.emission(id) > 0 {
