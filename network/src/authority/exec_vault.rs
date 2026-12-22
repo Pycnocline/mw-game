@@ -127,7 +127,7 @@ fn gear_op(moved: BagMove) -> Option<Op> {
 fn fill_carried(st: &AuthorityState, player: PlayerId, action: &VaultOp) -> Result<VaultOp> {
     let mut out = action.clone();
     let (slot, to) = match &mut out {
-        VaultOp::Gear(GearOp::RackInsert { slot, disk }) => (*slot, disk),
+        VaultOp::Gear(GearOp::RackInsert { slot, disk, .. }) => (*slot, disk),
         VaultOp::Gear(GearOp::CardInsert { slot, stack, .. }) => (*slot, stack),
         _ => return Ok(out),
     };

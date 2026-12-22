@@ -16,6 +16,7 @@ mod op;
 mod order;
 mod providers;
 mod remote;
+mod remote_page;
 mod remote_plan;
 mod suspects;
 
@@ -35,4 +36,5 @@ pub use op::{VaultOp, MAX_MOVE_QTY, MAX_ORDER_QTY};
 pub use order::{OrderState, OrderView, PlanRow, PlanView};
 pub use providers::{CardView, ProviderView};
 pub use remote::{RemoteLine, RemoteOrder, TerminalView, MAX_LINES};
+pub use remote_page::{Named, RemoteCard, RemoteDisk, RemotePage, RemoteProvider};
 pub use remote_plan::{PlanAsk, RemotePlan, RemotePlanRow};

@@ -73,7 +73,9 @@ fn racks_survive_a_server_reopen() {
     let view = host.vault_view([3, 1, 1], None).expect("terminal online");
     assert!(view.lines.is_empty() && view.orders.is_empty());
     assert_eq!(TerminalView::decode(&view.encode()), Ok(view));
-    assert!(host.vault_view([1, 1, 1], None).is_none(), "盘架不是终端");
+    let rack = host.vault_view([1, 1, 1], None).expect("rack window");
+    assert!(matches!(rack.page, Some(RemotePage::Drive(_))) && rack.lines.is_empty());
+    assert_eq!(TerminalView::decode(&rack.encode()), Ok(rack));
     host.save(&mut store).unwrap();
     let mut after = VaultNet::new(&reg);
     assert!(after.load_state(&mut store, &items).is_empty());

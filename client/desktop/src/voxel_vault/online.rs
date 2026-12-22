@@ -1,6 +1,7 @@
 //! 联机终端页：内容来自服务端，取出和存入只发命令，背包以服务端回来的为准。
 
 mod order;
+mod pages;
 
 use super::{filter, rows};
 use crate::voxel_ui::VoxelUi;
@@ -23,6 +24,8 @@ pub(crate) struct OnlineTerminal {
     plan: Option<PlanAsk>,
     /// 要尽快再问一次。
     refresh: bool,
+    /// 编码终端上最近一次的状态。
+    pattern: mw_ui::PatternStatus,
 }
 
 impl OnlineTerminal {
@@ -70,7 +73,14 @@ impl VoxelUi {
 
     /// 正开着的联机终端（含它的下单窗口）；页面已经关掉就清掉状态。
     pub(crate) fn online_vault_pos(&mut self) -> Option<BlockPos> {
-        if !matches!(self.ui.ui.screen, Screen::Vault(_) | Screen::Order(_)) {
+        if !matches!(
+            self.ui.ui.screen,
+            Screen::Vault(_)
+                | Screen::Order(_)
+                | Screen::Drive(_)
+                | Screen::Pattern(_)
+                | Screen::Providers(_)
+        ) {
             self.online_terminal.open = None;
             self.online_terminal.plan = None;
         }
@@ -97,7 +107,11 @@ impl VoxelUi {
             }
             return;
         };
-        if open {
+        if open && view.page.is_some() {
+            self.open_remote_page(game, &view);
+            self.online_terminal.open = Some((pos, all(), view));
+            self.ui.notify(UiAction::Opened);
+        } else if open {
             let f = all();
             self.ui.ui.open_vault(shown(game, &view, &f));
             self.online_terminal.open = Some((pos, f, view));
@@ -105,6 +119,7 @@ impl VoxelUi {
         } else if let Some((_, f, old)) = self.online_terminal.open.as_mut() {
             self.ui.ui.set_vault_rows(shown(game, &view, f));
             *old = view;
+            self.update_remote_page(game);
             self.show_remote_order(game);
         }
     }
@@ -115,6 +130,9 @@ impl VoxelUi {
             return false;
         };
         let at = [pos.x, pos.y, pos.z];
+        if self.online_page_action(game, at, action) {
+            return true;
+        }
         match action {
             UiAction::VaultQuery(q) => {
                 if let Some((_, f, view)) = self.online_terminal.open.as_mut() {

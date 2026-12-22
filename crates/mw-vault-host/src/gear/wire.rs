@@ -90,18 +90,18 @@ fn get_slot(r: &mut Reader<'_>) -> Result<u16, String> {
 }
 
 fn get_card(r: &mut Reader<'_>) -> Result<u8, String> {
-    u8::try_from(r.u32()?).map_err(|_| "卡位序号超限".into())
+    u8::try_from(r.u32()?).map_err(|_| "位置序号超限".into())
 }
 
 impl GearOp {
     pub(crate) fn write(&self, w: &mut Writer) {
         match self {
-            Self::RackInsert { slot, disk } => {
-                w.u32(0).u32(u32::from(*slot));
+            Self::RackInsert { slot, bay, disk } => {
+                w.u32(0).u32(u32::from(*slot)).u32(u32::from(*bay));
                 put_carried(w, disk);
             }
-            Self::RackEject => {
-                w.u32(1);
+            Self::RackEject { bay } => {
+                w.u32(1).u32(u32::from(*bay));
             }
             Self::CardWrite { draft, blank } => {
                 w.u32(2).u32(u32::from(draft.processing));
@@ -132,9 +132,10 @@ impl GearOp {
         Ok(match r.u32()? {
             0 => Self::RackInsert {
                 slot: get_slot(r)?,
+                bay: get_card(r)?,
                 disk: get_carried(r)?,
             },
-            1 => Self::RackEject,
+            1 => Self::RackEject { bay: get_card(r)? },
             2 => {
                 let processing = match r.u32()? {
                     0 => false,

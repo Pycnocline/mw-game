@@ -1,9 +1,10 @@
 //! 联机终端页：服务端内容到了才开窗，页面动作只发命令。
 
 use super::*;
-use mw_net::{RemoteLine, RemotePlan};
+use mw_net::{GearOp, RemoteDisk, RemoteLine, RemotePage, RemotePlan, RemoteProvider};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
+use mw_ui::Screen;
 
 fn game() -> VoxelGame {
     let cfg = StreamConfig {
@@ -101,6 +102,49 @@ fn online_order_plans_then_starts_by_command() {
                 target: 1
             },
             VaultOp::OrderCancel { id: 9 },
+        ]
+    );
+}
+
+#[test]
+fn online_drive_and_provider_windows_send_gear_commands() {
+    let mut g = game();
+    g.frame(&FrameInput::default(), 0.016);
+    let mut vui = VoxelUi::new(&g).unwrap();
+    vui.set_online(true);
+    let pos = BlockPos::new(1, 2, 3);
+    let view = |page| TerminalView {
+        page: Some(page),
+        ..TerminalView::default()
+    };
+    let disk = RemoteDisk {
+        item: "vault_disk_1".into(),
+        used: 8,
+        cap: 6000,
+        fluid: false,
+    };
+    let rack = RemotePage::Drive(vec![Some(disk), None]);
+    vui.adopt_remote_vault(&g, pos, Some(view(rack)), true);
+    assert!(matches!(vui.ui.ui.screen, Screen::Drive(_)));
+    assert!(vui.online_vault_action(&g, &UiAction::DriveEject { slot: 0 }));
+    let group = RemoteProvider {
+        pos: [4, 5, 6],
+        block: "base:vault_assembler".into(),
+        cards: vec![None; 2],
+    };
+    let feed = RemotePage::Providers(vec![group]);
+    vui.adopt_remote_vault(&g, pos, Some(view(feed)), true);
+    assert!(matches!(vui.ui.ui.screen, Screen::Providers(_)));
+    vui.online_vault_action(&g, &UiAction::PatternTake { group: 0, slot: 1 });
+    let ops: Vec<VaultOp> = vui.take_vault_ops().into_iter().map(|o| o.1).collect();
+    assert_eq!(
+        ops,
+        vec![
+            VaultOp::Gear(GearOp::RackEject { bay: 0 }),
+            VaultOp::Gear(GearOp::CardEject {
+                provider: [4, 5, 6],
+                card: 1
+            }),
         ]
     );
 }

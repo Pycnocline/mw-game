@@ -156,8 +156,8 @@ pub use mw_runtime::{
     PackManifest, PackRequirements, RequiredPack, RequirementMismatch, SemVer, ENGINE_VERSION,
 };
 pub use mw_vault_host::{
-    Carried, DraftNames, GearOp, PlanAsk, RemoteLine, RemoteOrder, RemotePlan, TerminalView,
-    VaultOp, MAX_MOVE_QTY,
+    Carried, DraftNames, GearOp, Named as RemoteNamed, PlanAsk, RemoteCard, RemoteDisk, RemoteLine,
+    RemoteOrder, RemotePage, RemotePlan, RemoteProvider, TerminalView, VaultOp, MAX_MOVE_QTY,
 };
 pub use policy::{validate_display_name, MAX_DISPLAY_NAME_BYTES};
 pub use recovery::{CommandOutcome, Spawn};

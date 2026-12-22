@@ -28,7 +28,10 @@ pub(super) fn forward(session: &NetSession, vui: &mut VoxelUi, inv: &mut RemoteI
     }
     let ops = vui.take_vault_ops();
     // 存入取的是背包里的东西；光标上拿着的那堆服务端还算在光标里，先收回背包。
-    if ops.iter().any(|(_, op)| matches!(op, VaultOp::Put { .. })) {
+    if ops
+        .iter()
+        .any(|(_, op)| matches!(op, VaultOp::Put { .. } | VaultOp::Gear(_)))
+    {
         if let Some(key) = session.send(SessionCmd::GridClear) {
             inv.pending.insert(key);
         }

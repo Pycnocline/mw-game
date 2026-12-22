@@ -1,6 +1,6 @@
 //! 联机终端看到的内容及其字节格式：库存与订单。物品一律按登记键传，两端编号不必一致。
 
-use crate::{OrderState, RemotePlan, VaultNet};
+use crate::{OrderState, RemotePage, RemotePlan, VaultNet};
 use mw_factory_host::FactoryState;
 use mw_items::{ItemId, ItemRegistry};
 use mw_save::{Reader, Writer};
@@ -8,7 +8,7 @@ use mw_vault::media::Medium;
 use mw_vault::terminal::Terminal;
 use mw_world::{BlockAccess, BlockPos};
 
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
 /// 一次回复最多带的库存行数，超出时置 [`TerminalView::truncated`]。
 pub const MAX_LINES: usize = 2000;
 
@@ -53,6 +53,8 @@ pub struct TerminalView {
     pub truncated: bool,
     /// 这次查询要的计划。
     pub plan: Option<RemotePlan>,
+    /// 打开的不是库存页时的窗口内容。
+    pub page: Option<RemotePage>,
 }
 
 const STATES: [OrderState; 14] = [
@@ -96,6 +98,10 @@ impl TerminalView {
         w.u32(u32::from(self.plan.is_some()));
         if let Some(plan) = &self.plan {
             plan.write(&mut w);
+        }
+        w.u32(u32::from(self.page.is_some()));
+        if let Some(page) = &self.page {
+            page.write(&mut w);
         }
         w.finish()
     }
@@ -142,6 +148,10 @@ impl TerminalView {
             0 => None,
             _ => Some(RemotePlan::read(&mut r)?),
         };
+        let page = match r.u32()? {
+            0 => None,
+            _ => Some(RemotePage::read(&mut r)?),
+        };
         if !r.is_empty() {
             return Err("库网内容含多余数据".into());
         }
@@ -150,6 +160,7 @@ impl TerminalView {
             orders,
             truncated,
             plan,
+            page,
         })
     }
 }
@@ -215,6 +226,7 @@ impl VaultNet {
             orders,
             truncated,
             plan: None,
+            page: None,
         })
     }
 }

@@ -3,55 +3,20 @@
 //! 每个操作分两步：[`VaultNet::gear_bag`] 只读地核对并给出背包要交出和收到什么，
 //! [`VaultNet::gear_apply`] 改库网。日志里记的是带上物品内容的操作，重放只靠它自己。
 
+mod carried;
 mod wire;
 
+pub use carried::Carried;
+
 use crate::{card_stack, disk_stack, read_card, stack_disk, written_card, PatternDraft};
-use crate::{RackUse, VaultNet, CARD_ENTRY};
-use mw_items::{ItemData, ItemRegistry, ItemStack, RecipeRegistry};
+use crate::{VaultNet, CARD_ENTRY};
+use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_vault::card::CardKind;
 use mw_vault::media::Medium;
 use mw_vault_site::{CARD_SLOTS, SLOTS};
 use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos};
 
 const BLANK: &str = "vault_rcard_blank";
-
-/// 在背包和库网之间搬的一件物品：登记键加附加数据。
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Carried {
-    /// 物品登记键。
-    pub item: String,
-    /// 附加数据，按键升序。
-    pub data: Vec<(String, Vec<u8>)>,
-}
-
-impl Carried {
-    /// 没有附加数据的物品。
-    pub fn plain(item: &str) -> Self {
-        Self {
-            item: item.into(),
-            data: Vec::new(),
-        }
-    }
-
-    /// 从运行期物品堆取出内容。
-    pub fn of(items: &ItemRegistry, stack: ItemStack) -> Self {
-        let data = stack.data.and_then(|d| items.try_item_data(d));
-        Self {
-            item: items.get(stack.item).key.clone(),
-            data: data.map_or_else(Vec::new, |m| {
-                m.iter().map(|(k, v)| (k.clone(), v.clone())).collect()
-            }),
-        }
-    }
-
-    /// 还原为一件物品；物品不存在时为 `None`。
-    pub fn stack(&self, items: &ItemRegistry) -> Option<ItemStack> {
-        let data: ItemData = self.data.iter().cloned().collect();
-        let mut out = ItemStack::new(items.id(&self.item)?, 1);
-        out.data = items.intern_data(data);
-        Some(out)
-    }
-}
 
 /// 按物品登记键描述的编码摆放。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -93,11 +58,16 @@ pub enum GearOp {
     RackInsert {
         /// 主背包格序号。
         slot: u16,
+        /// 插进哪个盘位。
+        bay: u8,
         /// 盘的内容，服务端填写。
         disk: Carried,
     },
-    /// 从盘架取出最后一张盘。
-    RackEject,
+    /// 从盘架的一个盘位取出盘。
+    RackEject {
+        /// 盘位序号。
+        bay: u8,
+    },
     /// 写一张工艺卡。`blank` 是空白卡所在的背包格，没有则从网络里扣。
     CardWrite {
         /// 要写的摆放。
@@ -173,15 +143,9 @@ impl VaultNet {
     /// 这个操作能否作用在 `pos` 上：盘架操作要是盘架，其余要是在线终端。
     pub fn gear_target(&mut self, pos: BlockPos, op: &GearOp) -> bool {
         match op {
-            GearOp::RackInsert { .. } | GearOp::RackEject => self.is_rack(pos),
+            GearOp::RackInsert { .. } | GearOp::RackEject { .. } => self.is_rack(pos),
             _ => self.is_terminal(pos) && self.site().online(pos),
         }
-    }
-
-    fn top_disk(&mut self, pos: BlockPos) -> Option<&mw_vault_site::Disk> {
-        let racks = self.racks();
-        let slot = (0..SLOTS).rev().find(|&s| racks.disk(pos, s).is_some())?;
-        racks.disk(pos, slot)
     }
 
     fn card_at(&mut self, term: BlockPos, provider: BlockPos, card: u8) -> Option<Option<&[u8]>> {
@@ -200,15 +164,16 @@ impl VaultNet {
         let items = env.items;
         let mut out = BagMove::default();
         match op {
-            GearOp::RackInsert { slot, disk } => {
+            GearOp::RackInsert { slot, bay, disk } => {
                 stack_disk(items, disk.stack(items)?)?;
-                if self.racks().disks_in(pos) >= SLOTS {
+                let bay = usize::from(*bay);
+                if bay >= SLOTS || self.racks().disk(pos, bay).is_some() {
                     return None;
                 }
                 out.take = Some((*slot, disk.clone()));
             }
-            GearOp::RackEject => {
-                let stack = disk_stack(items, self.top_disk(pos)?)?;
+            GearOp::RackEject { bay } => {
+                let stack = disk_stack(items, self.racks().disk(pos, usize::from(*bay))?)?;
                 out.give = Some(Carried::of(items, stack));
             }
             GearOp::CardWrite { draft, blank } => {
@@ -260,10 +225,16 @@ impl VaultNet {
             return false;
         }
         match op {
-            GearOp::RackInsert { disk, .. } => disk
-                .stack(items)
-                .is_some_and(|stack| self.use_rack(pos, Some(stack), items) == RackUse::Inserted),
-            GearOp::RackEject => matches!(self.use_rack(pos, None, items), RackUse::Ejected(_)),
+            GearOp::RackInsert { bay, disk, .. } => {
+                let bay = usize::from(*bay);
+                if bay >= SLOTS || self.racks().disk(pos, bay).is_some() {
+                    return false;
+                }
+                disk.stack(items)
+                    .and_then(|stack| stack_disk(items, stack))
+                    .is_some_and(|d| self.racks().insert(pos, bay, d).is_ok())
+            }
+            GearOp::RackEject { bay } => self.racks().eject(pos, usize::from(*bay)).is_some(),
             GearOp::CardWrite { blank: Some(_), .. } => true,
             GearOp::CardWrite { blank: None, .. } => items
                 .id(BLANK)

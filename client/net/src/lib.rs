@@ -73,7 +73,9 @@ mod cmd_life_tests;
 #[cfg(test)]
 mod cmd_tests;
 pub use cmd::SessionCmd;
+pub use mw_network::authority::{Carried, DraftNames, GearOp};
 pub use mw_network::authority::{PlanAsk, RemoteLine, RemotePlan, TerminalView, VaultOp};
+pub use mw_network::authority::{RemoteCard, RemoteDisk, RemoteNamed, RemotePage, RemoteProvider};
 /// 一次存取最多的件数。
 pub const MAX_MOVE_QTY: u32 = mw_network::authority::MAX_MOVE_QTY;
 

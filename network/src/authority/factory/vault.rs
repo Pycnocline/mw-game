@@ -10,10 +10,13 @@ use mw_items::ItemRegistry;
 use mw_items::RecipeRegistry;
 use mw_runtime::PackPlan;
 use mw_save::{DirStore, StateStore};
-use mw_vault_host::{BagMove, GearEnv, GearOp, PlanAsk, TerminalView, VaultNet, VaultOp};
+use mw_vault_host::{BagMove, GearEnv, GearOp, PlanAsk, RemotePage, TerminalView};
+use mw_vault_host::{VaultNet, VaultOp};
 use mw_world::{BlockId, BlockRegistry};
 use mw_world::{BlockPos, ChunkPos, Registry, WorldEvent};
 use std::collections::BTreeSet;
+
+mod blocks;
 
 pub(super) struct ServerVault {
     net: VaultNet,
@@ -21,6 +24,8 @@ pub(super) struct ServerVault {
     recipes: RecipeRegistry,
     /// 装配台与供料口的方块编号。
     providers: [Option<BlockId>; 2],
+    /// 查询供料终端时认方块名用。
+    blocks: blocks::Defs,
     /// 写操作计数，随存档写出；崩溃重放按它判断日志记录是否已含。
     rev: u64,
 }
@@ -72,6 +77,7 @@ impl FactoryHost {
                 items,
                 recipes,
                 providers,
+                blocks: blocks::Defs::copy(registry),
                 rev,
             });
         } else {
@@ -90,6 +96,13 @@ impl FactoryHost {
     ) -> Option<TerminalView> {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
         let v = self.vault.as_mut()?;
+        let page = v.net.remote_page(at, &v.items, &self.mirror, &v.blocks);
+        if let Some(RemotePage::Drive(_)) = page {
+            return Some(TerminalView {
+                page,
+                ..TerminalView::default()
+            });
+        }
         if !v.net.is_terminal(at) {
             return None;
         }
@@ -97,6 +110,7 @@ impl FactoryHost {
             .net
             .terminal_view(at, &v.items, &self.mirror, Some(&mut self.state))?;
         view.plan = plan.and_then(|ask| v.net.remote_plan(at, ask, &v.items, Some(&self.state)));
+        view.page = page;
         Some(view)
     }
 

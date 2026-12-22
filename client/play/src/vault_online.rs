@@ -48,10 +48,16 @@ impl VoxelGame {
         out
     }
 
-    /// 这个位置是不是联机局里能打开库存页的终端。
+    /// 这个方块在联机局里右键是否向服务端要库网窗口。
     pub(crate) fn online_terminal_at(&self, id: mw_world::BlockId) -> bool {
-        ["base:vault_term", "base:vault_term_craft"]
-            .iter()
-            .any(|name| self.registry().lookup(name) == Some(id))
+        [
+            "base:vault_term",
+            "base:vault_term_craft",
+            "base:vault_term_card",
+            "base:vault_term_feed",
+            "base:vault_rack",
+        ]
+        .iter()
+        .any(|name| self.registry().lookup(name) == Some(id))
     }
 }

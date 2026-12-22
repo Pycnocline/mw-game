@@ -22,11 +22,15 @@ fn disks_and_cards_move_with_their_contents_over_the_wire() {
     let (_dir, mut st) = server();
     let rack = [1, 1, 1];
     // 取盘：网络里的木板跟着盘走。
-    assert!(gear(&mut st, 1, rack, GearOp::RackEject));
+    assert!(gear(&mut st, 1, rack, GearOp::RackEject { bay: 0 }));
     assert_eq!(planks(&mut st), 0);
-    assert!(!gear(&mut st, 2, rack, GearOp::RackEject), "盘架已空");
+    assert!(
+        !gear(&mut st, 2, rack, GearOp::RackEject { bay: 0 }),
+        "盘架已空"
+    );
     let insert = GearOp::RackInsert {
         slot: slot_of(&st, "vault_disk_1"),
+        bay: 0,
         disk: Carried::default(),
     };
     assert!(gear(&mut st, 3, rack, insert));
@@ -73,6 +77,7 @@ fn replaying_a_logged_disk_insert_needs_only_the_record() {
     let carried = Carried::of(items, disk_stack(items, &disk).unwrap());
     let op = VaultOp::Gear(GearOp::RackInsert {
         slot: 0,
+        bay: 1,
         disk: carried,
     });
     let part = st.vault_part([1, 1, 1], &op).unwrap();
@@ -87,7 +92,7 @@ fn racks_holding_disks_cannot_be_broken_and_stay_loaded() {
     let host = st.factory.as_mut().unwrap();
     assert!(host.vault_holds(rack) && host.vault_holds([2, 2, 1]));
     assert!(!host.vault_holds(TERM));
-    assert!(gear(&mut st, 1, rack, GearOp::RackEject));
+    assert!(gear(&mut st, 1, rack, GearOp::RackEject { bay: 0 }));
     let host = st.factory.as_mut().unwrap();
     assert!(!host.vault_holds(rack));
     assert_eq!(host.vault_chunks(), Some([ChunkPos::new(0, 0, 0)].into()));
