@@ -23,7 +23,7 @@ pub const EYE_HEIGHT: f32 = 0.2;
 const CLOUD_HEIGHT: f32 = 2.;
 /// 光线再斜也按这个高度投影，影子不会长到无穷远。
 const LOWEST: f32 = 0.07;
-/// 日光照到的云往下看有照着它的光的几成亮。
+/// 日光照到的云往下看有照着它的光的几成亮。眼睛会适应满天的红光，草看着仍是绿的，所以颜色另外收淡。
 const CLOUD_GLOW: f32 = 0.35;
 /// 全阴时云缝里漏下来的直射光有多亮。周围都暗，眼睛看着比晴天的还亮，所以大于 1。
 const THROUGH_CLOUD: f32 = 1.3;
@@ -109,7 +109,10 @@ impl Daylight {
         let glowing = if lead == moon {
             (Vec3::ZERO, 0.)
         } else {
-            (enrich(falling, rich) * CLOUD_GLOW, cover)
+            (
+                Vec3::splat(luma(falling)).lerp(falling, 0.3) * CLOUD_GLOW,
+                cover,
+            )
         };
         Self {
             sky: gather(air, &bodies, main, overcast, state.storm, glowing)
