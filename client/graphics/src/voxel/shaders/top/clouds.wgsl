@@ -107,7 +107,7 @@ fn cloud_sun() -> vec3<f32> {
     let pale = vec3(dot(day.cloud.rgb, vec3(0.2126, 0.7152, 0.0722)));
     // 天边已经发红时也往金色带一点，不然云是粉的。
     let warm = (1. - smoothstep(0.12, 0.40, g.sun.y)) * smoothstep(0., 0.05, g.sun.y) * day.sun_light.w;
-    let gold = max(mix(pale, day.cloud.rgb, 1. + 0.55 * low), vec3(0.)) * mix(vec3(1.), mix(vec3(1., 1.08, 0.72), vec3(1., 1.13, 0.55), low), warm);
+    let gold = max(mix(pale, day.cloud.rgb, 1. + 0.55 * low), vec3(0.)) * mix(vec3(1.), mix(vec3(1., 1.08, 0.72), vec3(0.97, 1.22, 0.32), low), warm);
     return through_grey(gold) * (1. - 0.35 * day.cloud.w) * (1. - 0.75 * day.weather.x);
 }
 
@@ -169,7 +169,7 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
     let below = (sky_on(vec3(0., -1., 0.)) * 0.7 + above * 0.3) * mix(vec3(1.), 0.40 * mix(overcast_tint(), overcast_tint() * overcast_tint(), 0.8), day.cloud.w);
     // 阴天只有太阳附近的云透亮，离得远的沉下去。太阳低时光从侧面钻进云底，亮的一片更宽。
     let wide = under_clouds();
-    let sun = cloud_sun() * mix(1., 0.13 + 2.7 * pow(smoothstep(0.4 - 0.4 * wide, 1., c), 2.6), day.cloud.w);
+    let sun = cloud_sun() * mix(1., 0.13 + 0.09 * wide + mix(2.7, 3.8, wide) * pow(smoothstep(0.4 - 0.4 * wide, 1., c), 2.6), day.cloud.w);
     let stride = (far - near) / f32(steps);
     var light = vec3(0.);
     var clear = 1.;

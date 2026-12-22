@@ -11,20 +11,24 @@ const AIR_SHAFT_SPAN = 305.;
 
 // 光照到空气里的 `p` 了吗。只取一次，靠步数和放大抹匀。
 fn air_sunlit(p: vec3<f32>) -> f32 {
-    let clouds = max(cloud_gap(p), 0.14 * day.cloud.w * under_clouds());
-    if g.shadow.x < 0.5 { return clouds; }
+    return max(cloud_gap(p), 0.14 * day.cloud.w * under_clouds()) * air_unshaded(p);
+}
+
+// 同上，只看地形和树挡不挡，不管云。
+fn air_unshaded(p: vec3<f32>) -> f32 {
+    if g.shadow.x < 0.5 { return 1.; }
     let l = g.light_vp * vec4(p, 1.);
     let s = vec3(l.x * 0.5 + 0.5, 0.5 - l.y * 0.5, l.z - 0.002);
     let edge = shadow_edge(s);
     var near = 1.;
     if edge < 1. { near = textureSampleCompareLevel(shadow_map, shadow_cmp, s.xy, s.z); }
-    if edge <= 0. || g.far.x < 0.5 { return clouds * near; }
+    if edge <= 0. || g.far.x < 0.5 { return near; }
     let m = g.far_vp * vec4(p, 1.);
     let f = vec3(m.x * 0.5 + 0.5, 0.5 - m.y * 0.5, m.z - 0.001);
     let away = shadow_edge(f);
     var far = 1.;
     if away < 1. { far = mix(textureSampleCompareLevel(far_map, shadow_cmp, f.xy, f.z), 1., away); }
-    return clouds * mix(near, far, edge);
+    return mix(near, far, edge);
 }
 
 // 4×4 格里每格的起点都不同，放大时取满 4×4 格，条纹正好互相抵消。
@@ -33,6 +37,14 @@ fn air_jitter(c: vec2<i32>) -> f32 {
     let a = x.x ^ x.y;
     let k = ((a & 1u) << 3u) | ((x.y & 1u) << 2u) | (a & 2u) | ((x.y & 2u) >> 1u);
     return (f32(k) + 0.5) / 16.;
+}
+
+// 空气里的 `p` 露天几成：体素网格里每格存着天光，进屋几格就暗下来，屋里不会有室外的雾。
+// 没有网格时用 `there`，视线尽头那个面的天光。
+fn air_open(p: vec3<f32>, there: f32) -> f32 {
+    var sky = there;
+    if tracing.steps > 0. { sky = f32((grid_cell(vec3<i32>(floor(p))) >> 16u) & 15u) / 15.; }
+    return sky * sky * sky * sky;
 }
 
 // 往上散开的一层雾，从最浓的高度累加到 `y`，相当于多少格最浓的雾。
@@ -59,6 +71,7 @@ struct Ray {
     reach: f32,
     even: f32,
     open: f32, // 融进天空的程度
+    thin: f32, // 低处的雾留几成，近处的雨雾薄
 }
 
 // 大环在这么多倍远的地方才融进天空，与 spaces.rs 的 CLEAR 相同。
@@ -75,15 +88,17 @@ fn air_way(to: vec3<f32>, far: f32) -> Ray {
     let d = length(to);
     // 加载范围的边缘已经融进天空，雾也跟着过渡到天空的算法，看不出接缝。
     let open = smoothstep(g.range.x, g.range.y, d / far);
+    // 雨雾近处薄、远处厚：脚边的草坡颜色干净，几十格外才一层层淡下去。
+    let near = mix(1., smoothstep(0., 160., d), 0.85 * day.cloud.w);
     // 天空的颜色里已含整层空气，只补低处的雾。
-    return Ray(to / d, mix(min(d, g.range.y * far), AIR_REACH, open), day.mist.x * (1. - open), open);
+    return Ray(to / d, mix(min(d, g.range.y * far), AIR_REACH, open), day.mist.x * near * (1. - open), open, near);
 }
 
 // 从高度 `low` 出发走完这条光线，背后的东西还剩多少。
 fn air_clear(ray: Ray, low: f32) -> f32 {
     let rise = ray.dir.y * ray.reach;
     let layers = day.mist.y * layer_share(low, rise, day.mist.w) + day.haze.x * layer_share(low, rise, day.haze.y);
-    return exp(-(ray.even + layers) * ray.reach);
+    return exp(-(ray.even + layers * ray.thin) * ray.reach);
 }
 
 // 云层里的细缝：同一束日光经过的点取到同一处，所以连成一道道光柱。
@@ -94,7 +109,8 @@ fn slit(p: vec3<f32>) -> f32 {
 
 // 朝 `dir` 看去雾有多亮：四面的光，和日月直接照到时另加的光。
 struct AirGlow {
-    around: vec3<f32>,
+    around: vec3<f32>, // 前面没有挡着日月时
+    shaded: vec3<f32>, // 站在山影里时：山后的霞光被山挡着，透不到这里
     beam: vec3<f32>,
 }
 
@@ -105,16 +121,19 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
     var level = sky_on(vec3(0., 1., 0.)) * 0.65 + sky_on(vec3(0., -1., 0.)) * 0.35;
     // 晨霾里日光弹了许多次，整片都染上日光的颜色，影子里也有。
     let warm = smoothstep(0., 0.005, day.haze.x) * (1. - day.cloud.w);
-    level = mix(level, day.main_light.rgb * 0.30, 0.65 * warm);
+    level = mix(level, day.main_light.rgb * 0.21, 0.65 * warm);
     let c = dot(dir, g.sun.xyz);
     // 厚云底下的雾不会比云亮。太阳低时日光从云底下斜穿过来，朝太阳那边的雾亮成一片。
     let lit = mix(0.6, 1.9, under_clouds() * smoothstep(0.3, 1., c));
     // 雨雾里的光弹了许多次，比云的青灰更中性；天空那边仍是云的颜色。
     let veil = mix(overcast_tint(), vec3(1.06, 1., 0.92), 0.6 * (1. - open));
-    let around = mix(level, ahead, 0.6) * sky * mix(vec3(1.), lit * veil, day.cloud.w);
+    let tone = sky * mix(vec3(1.), lit * veil, day.cloud.w);
+    // 山影里只剩那一侧天空的平均亮度，太阳周围最亮的那一块不算。
+    let side = min(sky_on(normalize(vec3(dir.x, max(dir.y, 0.3), dir.z))), ahead);
     // 对着光看雾最亮。
     let phase = 0.25 * mix(lobe(c, -0.1), min(lobe(c, 0.76), mix(mix(3.5, 2., day.haze.z), 14., day.cloud.w)), 0.55);
-    return AirGlow(around, through_grey(day.main_light.rgb) * phase);
+    return AirGlow(mix(level, ahead, 0.6) * tone, mix(level, side, 0.6) * tone,
+        through_grey(day.main_light.rgb) * phase);
 }
 
 // 这条视线上的雾平均有多亮。
@@ -126,13 +145,14 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
     let to = from_eye((vec2<f32>(p) + 0.5) / vec2<f32>(size), depth);
     let ray = air_ray(to, p);
     let dir = ray.dir;
-    // 洞里没有天光，雾不该自己亮。
-    let sky = max(smoothstep(0., 0.3, textureLoad(light_map, p, 0).x), ray.open);
-    let glow = air_glow(dir, sky, ray.open);
+    let there = max(textureLoad(light_map, p, 0).x, ray.open);
+    let glow = air_glow(dir, 1., ray.open);
     let c = dot(dir, g.sun.xyz);
     let grey = day.cloud.w;
     let jitter = air_jitter(cell);
     var light = 0.;
+    var around = 0.;
+    var shaded = 0.;
     var total = 1e-6;
     var clear = 1.;
     // 阴天另算远处照到几成：相机站在云缝的亮处时，近处的雾会把远处一道道光柱盖住。
@@ -142,11 +162,16 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
         let a = (f32(k) + jitter) / f32(AIR_STEPS);
         let q = g.eye_time.xyz + dir * (ray.reach * a * a);
         let stride = ray.reach * 2. * a / f32(AIR_STEPS);
-        let thick = ray.even + layers_at(q.y);
+        let thick = ray.even + layers_at(q.y) * ray.thin;
         let through = exp(-thick * stride);
         let share = clear * (1. - through);
-        let seen = air_sunlit(q);
+        // 洞里没有天光，雾不该自己亮；日光也照不进来，这样挡住阴影图漏进来的那一点。
+        let skylit = air_open(q, there);
+        let bare = air_unshaded(q);
+        let seen = bare * max(cloud_gap(q), 0.14 * grey * under_clouds()) * smoothstep(0., 0.2, skylit);
         light += share * seen;
+        around += share * skylit * bare;
+        shaded += share * skylit * (1. - bare);
         let away = ray.reach * a * a;
         let far = stride * smoothstep(30., 120., away) * exp(-away / 380.);
         if grey > 0. { shafts += far * smoothstep(0.10, 0.7, seen) * slit(q); }
@@ -159,7 +184,7 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
     let rain = grey * (1. - exp(-0.0016 * fall)) * smoothstep(0.08, 0.60, shafts / AIR_SHAFT_SPAN);
     // 雨滴比雾更散，侧着看也亮。往高处渐隐，不把云冲白。
     let wet_phase = 0.30 * mix(1.2, min(lobe(c, 0.65), 8.), 0.6);
-    return vec4(glow.beam * light / total + glow.around, wet_phase * rain * 2.2 * mix(1., 0.3, smoothstep(0.05, 0.40, dir.y)));
+    return vec4((glow.beam * light + glow.around * around + glow.shaded * shaded) / total, wet_phase * rain * 2.2 * mix(1., 0.3, smoothstep(0.05, 0.40, dir.y)));
 }
 
 @fragment fn cover_air_fs(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {

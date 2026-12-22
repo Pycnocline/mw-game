@@ -10,6 +10,8 @@ use mw_scene::voxel::lamps::Lamp;
 const REACH: f32 = 48.;
 /// 离名额边缘不到这么多格的灯逐渐淡掉，进出名额时看不出跳变。
 const FADE: f32 = 6.;
+/// 背对着相机的灯当作远这么多格。
+const BEHIND: f32 = 12.;
 /// 一帧最多重画几盏，其余下一帧再画。
 const PER_FRAME: usize = 2;
 /// 没有指定颜色的灯：近处偏黄的火光，与着色器的 `lamp_light` 相同。
@@ -49,7 +51,7 @@ impl Roster {
             .filter(|&slot| !table.chunk(slot).lamps.is_empty())
             .filter(|&slot| select::distance_sq(table, slot, eye) < (REACH + 14.).powi(2))
             .flat_map(|slot| &table.chunk(slot).lamps)
-            .map(|lamp| (Vec3::from(lamp.at).distance(eye), *lamp))
+            .map(|lamp| (rank(lamp, eye), *lamp))
             .filter(|(away, _)| *away < REACH)
             .collect();
         near.sort_by(|a, b| {
@@ -122,6 +124,13 @@ fn entry(lamp: &Lamp, part: f32) -> Entry {
     }
 }
 
+/// 灯离相机多远。嵌在地里、墙里又背对着相机的灯，照亮的地方多半看不见，排到后面。
+fn rank(lamp: &Lamp, eye: Vec3) -> f32 {
+    let to = eye - Vec3::from(lamp.at);
+    let away = to.dot(Vec3::from(lamp.side.map(f32::from))) < 0.;
+    to.length() + if away { BEHIND } else { 0. }
+}
+
 /// 灯照得到的那些区块现在的样子，任何一个换了网格都会变。
 fn surroundings(table: &ChunkTable, lamp: &Lamp) -> u64 {
     let reach = f32::from(lamp.level) + 1.;
@@ -159,11 +168,26 @@ mod tests {
     use super::*;
 
     #[test]
+    fn lamps_facing_away_wait_behind_the_others() {
+        let lamp = |side| Lamp {
+            at: [0.; 3],
+            color: [255; 3],
+            level: 14,
+            side,
+        };
+        let eye = Vec3::new(0., 3., 0.);
+        assert_eq!(rank(&lamp([0; 3]), eye), 3.);
+        assert_eq!(rank(&lamp([0, 1, 0]), eye), 3.);
+        assert_eq!(rank(&lamp([0, -1, 0]), eye), 3. + BEHIND);
+    }
+
+    #[test]
     fn a_fading_map_and_the_list_add_up_to_one_lamp() {
         let lamp = |x: f32| Lamp {
             at: [x, 0., 0.],
             color: [255; 3],
             level: 14,
+            side: [0; 3],
         };
         let mut roster = Roster {
             near: vec![(3., lamp(3.)), (20., lamp(20.)), (45., lamp(45.))],
@@ -191,6 +215,7 @@ mod tests {
             at: [0.; 3],
             color,
             level: 14,
+            side: [0; 3],
         };
         let luma = |c: Vec3| c.dot(Vec3::new(0.2126, 0.7152, 0.0722));
         let (fire, green) = (tint(&lamp([255; 3])), tint(&lamp([40, 255, 60])));

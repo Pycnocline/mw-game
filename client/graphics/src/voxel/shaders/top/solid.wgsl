@@ -9,6 +9,7 @@ struct Solid {
     @location(4) @interpolate(flat) flags: u32,
     @location(5) at: vec3<f32>,      // 相对相机的位置
     @location(6) @interpolate(flat) face: u32,
+    @location(7) block: f32,         // 这一格真正的方块光，发光的方块也不当成最亮
 }
 
 // 四张薄贴图，格式见 voxel/deferred.rs。
@@ -37,8 +38,8 @@ fn surface_of(i: In, world: vec3<f32>, normal: vec3<f32>) -> Solid {
     if (flags & FINE_UV) != 0u { o.uv /= 32.; }
     o.tile = i.l.x | (i.l.y << 8u);
     o.normal = normal;
-    let block = select(f32(i.l.z) / 255., 1., (flags & EMISSIVE) != 0u);
-    o.light = vec3(f32(i.l.w) / 255., block, AO[i.a.w & 3u]);
+    o.block = f32(i.l.z) / 255.;
+    o.light = vec3(f32(i.l.w) / 255., select(o.block, 1., (flags & EMISSIVE) != 0u), AO[i.a.w & 3u]);
     o.flags = flags;
     return o;
 }
@@ -147,9 +148,9 @@ fn solid_layers(i: Solid) -> Layers {
     }
     // 缝的侧壁没有打磨过，不映东西。
     rough = mix(rough, max(rough, 0.75), steep);
-    // 发光的方块整个记成最亮。材质图说不发光的部分（火把的杆）只当作紧挨着火。
+    // 发光的方块整个记成最亮。材质图说不发光的部分（火把的杆、灯框）只当作紧挨着火，灯弱时照得也弱。
     let beside = (i.flags & EMISSIVE) != 0u && skin.a > 0. && skin.b < 0.05;
-    let lamp = facing_lamp(select(i.light.y, BESIDE_FLAME, beside), i.at, flat_n, n, to, wet_rough(rough, wet), sways);
+    let lamp = facing_lamp(select(i.light.y, min(i.block + 0.13, BESIDE_FLAME), beside), i.at, flat_n, n, to, wet_rough(rough, wet), sways);
     var o: Layers;
     o.albedo = vec4(tex.rgb, f32(select(i.face, TURNED, slant && !sways && i.face != LOFTY)) / 255.);
     var ao = i.light.z;

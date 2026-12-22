@@ -1,17 +1,20 @@
 //! 这一刻照亮世界的光：太阳、月亮、天空各来多少。全部由 [`super::atmosphere`] 算出，
 //! 所以地面、云、雾和天空的颜色总是对得上。亮度的单位：正午太阳下的白色方块约为 1。
-use super::atmosphere::{sphere, Atmosphere, Body, GROUND, SOIL};
+use super::atmosphere::{Atmosphere, Body, GROUND};
 use super::sky::SkyState;
-use super::tint::{blush, enrich, luma, overcast_tint, richness};
+use super::tint::{blush, enrich, gilded, luma, richness};
 use glam::Vec3;
+
+mod gather;
+use gather::{basis, gather};
 
 /// 大气外的阳光。略偏暖，正午落到地面接近白色。
 const SUN: Vec3 = Vec3::new(1.38, 1.27, 1.24);
 /// 月光。真实的月光只有阳光的四十万分之一，这里按人眼适应后的感觉放大，并偏蓝。
-const MOON: Vec3 = Vec3::new(0.0084, 0.0126, 0.0206);
+const MOON: Vec3 = Vec3::new(0.0050, 0.0075, 0.0123);
 /// 月光落到地上、照到云上，比散在空气里的再亮几倍：夜空要暗，岸边的石头要看得见。
-const MOON_GROUND: f32 = 1.9;
-const MOON_CLOUD: f32 = 0.9;
+const MOON_GROUND: f32 = 4.4;
+const MOON_CLOUD: f32 = 1.2;
 /// 没有日月时夜空自己的微光。
 const NIGHT: Vec3 = Vec3::new(0.00026, 0.00042, 0.00078);
 /// 看天空时离地多高，千米。
@@ -20,6 +23,8 @@ pub const EYE_HEIGHT: f32 = 0.2;
 const CLOUD_HEIGHT: f32 = 2.;
 /// 光线再斜也按这个高度投影，影子不会长到无穷远。
 const LOWEST: f32 = 0.07;
+/// 日光照到的云往下看有照着它的光的几成亮。眼睛会适应满天的红光，草看着仍是绿的，所以颜色另外收淡。
+const CLOUD_GLOW: f32 = 0.35;
 /// 全阴时云缝里漏下来的直射光有多亮。周围都暗，眼睛看着比晴天的还亮，所以大于 1。
 const THROUGH_CLOUD: f32 = 1.3;
 /// 雷暴时的。
@@ -97,8 +102,21 @@ impl Daylight {
         };
         let cloud = enrich(falling, rich) * blush;
         let bodies = [sun.body, moon.body];
+        let fill = gilded(dir.y, state.mood.dust).lerp(Vec3::ONE, overcast);
+        // 太阳低时地面只剩天光，头顶烧红的云也在往下照；太阳高时它的份量不值一提。
+        let low = 1. - ((dir.y - 0.07) / 0.08).clamp(0., 1.);
+        let cover = 0.4 * (state.mood.heaps + state.mood.veils) * low * (1. - overcast);
+        let glowing = if lead == moon {
+            (Vec3::ZERO, 0.)
+        } else {
+            (
+                Vec3::splat(luma(falling)).lerp(falling, 0.3) * CLOUD_GLOW,
+                cover,
+            )
+        };
         Self {
-            sky: gather(air, &bodies, main, overcast, state.storm).map(|c| c * blush),
+            sky: gather(air, &bodies, main, overcast, state.storm, glowing)
+                .map(|c| c * blush * fill),
             sun,
             moon,
             main,
@@ -137,66 +155,6 @@ impl Daylight {
     pub fn strength(&self) -> f32 {
         luma(self.main_on_average()).min(1.)
     }
-}
-
-fn basis(n: Vec3) -> [f32; 9] {
-    [
-        1.,
-        n.y,
-        n.z,
-        n.x,
-        n.x * n.y,
-        n.y * n.z,
-        3. * n.z * n.z - 1.,
-        n.x * n.z,
-        n.x * n.x - n.y * n.y,
-    ]
-}
-
-/// 把整个天空（下半边是反光的地面）收成九个系数，并折算成朝各方向的白面看到的亮度。
-fn gather(air: &Atmosphere, bodies: &[Body], main: Body, overcast: f32, storm: f32) -> [Vec3; 9] {
-    const RAYS: usize = 128;
-    let upper: Vec<(Vec3, Vec3)> = sphere(RAYS)
-        .filter(|d| d.y > 0.)
-        .map(|d| (d, air.sky(EYE_HEIGHT, d, bodies, 12) + NIGHT))
-        .collect();
-    let level = |list: &[(Vec3, Vec3)]| {
-        list.iter().map(|(d, c)| *c * d.y).sum::<Vec3>() * (4. / RAYS as f32)
-    };
-    // 阴天时云把日月和天空的光搅匀，透下来一部分，四面八方一样灰。
-    let direct: Vec3 = bodies
-        .iter()
-        .map(|b| b.light * air.through(GROUND, b.dir.y) * b.dir.y.max(0.))
-        .sum();
-    let whole = direct + level(&upper);
-    let grey = Vec3::splat(luma(whole)).lerp(whole, 0.2)
-        * overcast_tint(main.dir.y)
-        * (0.24 - 0.12 * storm);
-    let below = SOIL
-        * (main.light * (1. - (1. - GAPS) * overcast) * main.dir.y
-            + level(&upper).lerp(grey, overcast));
-    // 各阶的归一系数，已乘上白面按余弦收光的折减（1、2/3、1/4）。
-    const Y: [f32; 9] = [
-        0.282_095, 0.488_603, 0.488_603, 0.488_603, 1.092_548, 1.092_548, 0.315_392, 1.092_548,
-        0.546_274,
-    ];
-    let fold = |k: usize| match k {
-        0 => 1.,
-        1..=3 => 2. / 3.,
-        _ => 0.25,
-    };
-    let mut sums = [Vec3::ZERO; 9];
-    let mut add = |d: Vec3, c: Vec3| {
-        for (k, b) in basis(d).into_iter().enumerate() {
-            sums[k] += c * b * Y[k] * Y[k] * fold(k) * (4. * std::f32::consts::PI / RAYS as f32);
-        }
-    };
-    for (d, c) in upper {
-        // 云底比四周天边略亮。
-        add(d, c.lerp(grey * (0.75 + 0.5 * d.y), overcast));
-        add(-d, below);
-    }
-    sums
 }
 
 #[cfg(test)]

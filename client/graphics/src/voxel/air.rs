@@ -2,6 +2,7 @@
 //! 再按深度放大盖上去。着色器在 `shaders/top/shade.wgsl` 和 `shaders/top/air.wgsl`。
 use super::effects::Effects;
 use super::VoxelRenderer;
+use crate::grid::VoxelGrid;
 use crate::pipeline::Output;
 use crate::targets;
 use wgpu::*;
@@ -168,7 +169,14 @@ impl VoxelRenderer {
     }
 
     /// 给画好的场景加上雾和光柱。读场景深度，所以要在写深度的通道都结束之后。
-    pub(crate) fn draw_mist(&self, encoder: &mut CommandEncoder, color: &TextureView) {
+    /// `grid` 里存着每格的天光，屋里的雾靠它暗下来；没有时按视线尽头那个面的天光估计。
+    pub(crate) fn draw_mist(
+        &self,
+        device: &Device,
+        grid: Option<&VoxelGrid>,
+        encoder: &mut CommandEncoder,
+        color: &TextureView,
+    ) {
         if !self.effects.has(Effects::SHAFTS) {
             return;
         }
@@ -177,10 +185,11 @@ impl VoxelRenderer {
         else {
             return;
         };
+        let fresh = self.read_geometry(device, None, grid);
         let mut pass = begin(encoder, &geometry.air.view, LoadOp::Clear(Color::BLACK));
         pass.set_pipeline(&air.march);
         pass.set_bind_group(0, &self.groups[0], &[]);
-        pass.set_bind_group(1, &geometry.group, &[]);
+        pass.set_bind_group(1, fresh.as_ref().unwrap_or(&geometry.group), &[]);
         pass.set_bind_group(3, &shadow.group, &[]);
         pass.draw(0..3, 0..1);
         drop(pass);

@@ -38,6 +38,7 @@ fn shot(r: &mut Renderer, revision: u64, roof: bool, color: [u8; 3]) -> Vec<[u8;
         at: [7.5, 6.5, 7.5],
         color,
         level: 14,
+        side: [0; 3],
     };
     let mesh = ChunkMesh {
         key: [0; 3],

@@ -27,6 +27,7 @@ fn scene() -> ChunkMesh {
         at,
         color: [255; 3],
         level,
+        side: [0; 3],
     };
     let mut lamps: Vec<_> = (0..8)
         .map(|i| lamp([i as f32 + 4.5, 12.5, 0.5], 1))

@@ -73,9 +73,11 @@ fn lamp_seen(k: i32, v: vec3<f32>) -> f32 {
 // 灯光在屋里弹来弹去，照到背着灯的墙上的那部分。
 const LAMP_BOUNCE = 0.3;
 
+fn bright_of(c: vec3<f32>) -> f32 { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+
 struct FromLamps {
     light: vec3<f32>, // 直接照到、已按材质反射的亮度，不含遮蔽
-    rest: f32,        // 方块光还留几成：来自这几盏灯的已经逐盏算过，只留一点四处弹开的
+    rest: vec3<f32>,  // 这里的方块光换成多亮：来自这几盏灯的已经逐盏算过，只留一点四处弹开的，颜色随灯
 }
 
 // 没被挡住时灯有多亮，不分颜色。`d` 是离灯几格。
@@ -96,8 +98,12 @@ fn near_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: 
     let world = eye_to + g.eye_time.xyz;
     var light = vec3(0.);
     var known = 0.;
+    let all = lamp_light(block);
+    var bounced = all;
+    var nearest = -1.;
+    var hue = 0.;
     // 方块光按走格子的步数衰减，斜着看得见灯的地方也可能是 0，不能拿它当照不到。
-    if !on(FX_LAMP) { return FromLamps(light, 1.); }
+    if !on(FX_LAMP) { return FromLamps(light, all); }
     for (var k = 0; k < LAMP_COUNT; k++) {
         let lamp = near.lamps[k];
         if lamp.color.w <= 0. { continue; }
@@ -105,6 +111,13 @@ fn near_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: 
         let d = length(to);
         if d > lamp.at.w + 1. { continue; }
         known = max(known, lamp_known(lamp, to, block));
+        // 几块挨着的灯合成一盏后，路程会差几格：颜色放宽了认，亮度才按 `known` 扣。
+        let level = (lamp.at.w - abs(to.x) - abs(to.y) - abs(to.z)) / 15.;
+        if level > nearest {
+            nearest = level;
+            hue = lamp.color.w * smoothstep(-0.40, -0.25, level - block);
+            bounced = lamp.color.rgb * (bright_of(all) / max(bright_of(lamp.color.rgb), 1e-4));
+        }
         // 叶片透光，背面来的灯也要算。
         if dot(face, to) <= 0. && s.thin <= 0. { continue; }
         let bright = lamp_bright(lamp, d);
@@ -115,7 +128,7 @@ fn near_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: 
     let more = more_lamps(s, v, eye_to, face, block, pixel);
     // 同一盏灯可能两边各算了几成，加起来才是全部。
     known = min(known + more.known, 1.);
-    return FromLamps(light + more.light, mix(1., LAMP_BOUNCE, known));
+    return FromLamps(light + more.light, mix(all, bounced, hue) * mix(1., LAMP_BOUNCE, known));
 }
 
 // 画阴影图。发光的面和灯自己那一格里的东西不挡自己的光。
