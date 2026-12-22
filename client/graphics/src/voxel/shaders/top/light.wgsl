@@ -47,15 +47,19 @@ fn ahead_of(depth: f32) -> f32 {
         skin = soaked(skin, min(mat.w * 2., 1.), clamp(mat.w * 2. - 1., 0., 1.));
     }
     let ao = shape.z;
-    let around = surrounding(skin.n, lit, ao)
+    let lamps = near_lamps(skin, v, world, face, lit.y);
+    // 倒影里的屋子按全部灯光算，照到面上的扣掉逐盏算过的那部分。
+    let room = surrounding(skin.n, lit, ao)
         + indirect_light(at.xy, ahead_of(textureLoad(depth_map, p, 0)));
-    var c = material_ambient(skin, v, around, mirrored(skin, to, v, lit, ao, around));
+    let around = room - lamp_light(lit.y) * (1. - lamps.rest) * ao;
+    var c = material_ambient(skin, v, around, mirrored(skin, to, v, lit, ao, room));
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。
     let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, select(0.25, 0.8, lit.w > 0.)) * shape.a;
     if sun.r + sun.b > 1e-5 && (dot(face, g.sun.xyz) > 0. || lit.w > 0.) {
         c += material_direct(skin, v, g.sun.xyz, sun * sunlit(shadow_place(world, face), world) * cloud_shade(world));
     }
-    c += lamp_light(lit.y) * ao * skin_f0(skin) * mat.z * mat.z * LAMP_SHINE;
+    c += lamps.light * ao;
+    c += lamp_light(lit.y) * lamps.rest * ao * skin_f0(skin) * mat.z * mat.z * LAMP_SHINE;
     c += skin.albedo * shining(lit.z);
     return vec4(into_sky(c, to), 1.);
 }

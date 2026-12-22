@@ -272,6 +272,9 @@ impl VoxelRenderer {
         pass.set_pipeline(pipeline);
         pass.set_bind_group(0, &self.groups[0], &[]);
         pass.set_bind_group(1, fresh.as_ref().unwrap_or(&geometry.group), &[]);
+        if let Some(lamps) = &shadow.lamps {
+            pass.set_bind_group(2, &lamps.group, &[]);
+        }
         pass.set_bind_group(3, &shadow.group, &[]);
         pass.draw(0..3, 0..1);
     }

@@ -25,6 +25,8 @@ pub struct Shadow {
     pub group: BindGroup,
     /// 画云图时用的同一组，不含云图自己。
     pub(super) cloud_group: BindGroup,
+    /// 近处几盏灯的影子，最高档才有。
+    pub(super) lamps: Option<super::lamp_maps::LampMaps>,
     /// Map edge in texels.
     pub size: u32,
     /// Half-width in blocks the map covers.
@@ -111,6 +113,7 @@ pub(super) fn create(
         clouds,
         group,
         cloud_group,
+        lamps: None,
         size,
         radius,
     }

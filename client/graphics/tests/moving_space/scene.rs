@@ -138,6 +138,7 @@ pub fn settled(meshes: &[ChunkMesh], place: Placement) -> Vec<ChunkMesh> {
                 revision: 1,
                 opaque: part(&m.opaque, m.key, to),
                 translucent: part(&m.translucent, m.key, to),
+                ..Default::default()
             }
         })
         .collect()

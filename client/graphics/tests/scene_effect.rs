@@ -102,7 +102,7 @@ fn ground() -> ChunkMesh {
             vertices: vertices.into(),
             indices: vec![0, 1, 2, 0, 2, 3],
         },
-        translucent: MeshPart::default(),
+        ..Default::default()
     }
 }
 

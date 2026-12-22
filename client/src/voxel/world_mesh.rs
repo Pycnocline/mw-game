@@ -49,6 +49,7 @@ pub fn chunk_mesh_with(
         revision,
         opaque: part(&mesh.opaque, slot),
         translucent: part(&mesh.translucent, slot),
+        ..Default::default()
     }
 }
 

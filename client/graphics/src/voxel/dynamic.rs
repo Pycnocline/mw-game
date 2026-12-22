@@ -189,7 +189,7 @@ mod tests {
                 vertices: vec![v(x), v(x + 1.0), v(x + 2.0)],
                 indices: vec![0, 1, 2],
             },
-            translucent: MeshPart::default(),
+            ..Default::default()
         }
     }
 

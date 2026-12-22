@@ -3,7 +3,7 @@
 
 pub use crate::config::StreamConfig;
 use crate::pool::Pool;
-use mw_scene::voxel::{ChunkMesh, MeshPart};
+use mw_scene::voxel::{lamps::Lamp, ChunkMesh, MeshPart};
 use mw_world::{
     BlockPos, BlockRegistry, Chunk, ChunkLoader, ChunkMesher, ChunkPos, ChunkSource, RegionLight,
     World,
@@ -31,6 +31,7 @@ enum Msg {
         serial: u64,
         opaque: MeshPart,
         translucent: MeshPart,
+        lamps: Vec<Lamp>,
     },
 }
 
@@ -239,6 +240,7 @@ impl ChunkStreamer {
                     serial,
                     opaque,
                     translucent,
+                    lamps,
                 } => {
                     self.meshing -= 1;
                     if self.latest.get(&pos) != Some(&serial) || !self.world.is_loaded(pos) {
@@ -257,6 +259,7 @@ impl ChunkStreamer {
                             revision: serial,
                             opaque,
                             translucent,
+                            lamps,
                         });
                     }
                 }

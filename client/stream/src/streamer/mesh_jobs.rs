@@ -6,7 +6,8 @@ use super::*;
 use crate::convert::part;
 use crate::lod::step_for;
 use crate::snapshot::Snapshot;
-use mw_world::{estimate_sky, CoarseView, LodMesher, SharedChunk};
+use mw_scene::voxel::lamps::lamps_in;
+use mw_world::{estimate_sky, BlockAccess, CoarseView, LodMesher, SharedChunk};
 
 impl ChunkStreamer {
     /// 运行中改视距和细节距离：水平半径和粗网格环一起换，下一次 `update` 起生效，
@@ -219,6 +220,10 @@ impl ChunkStreamer {
                     serial,
                     opaque: part(&m.opaque, &*slots, skirt),
                     translucent: part(&m.translucent, &*slots, None),
+                    lamps: snap
+                        .chunk_ref(pos)
+                        .map(|c| lamps_in(c, pos, &*registry))
+                        .unwrap_or_default(),
                 });
             });
         }

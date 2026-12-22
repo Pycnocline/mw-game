@@ -39,6 +39,7 @@ impl Renderer {
                     .write_buffer(&self.pipelines.camera, Lit::OFFSET, bytes_of(&lit));
             }
             v.draw_shadow(encoder, s.timer.as_ref());
+            v.draw_lamps(encoder, frame.eye, s.timer.as_ref());
             v.draw_clouds(&s.device, encoder, images.render);
             v.draw_shade(encoder);
             v.draw_mirror(encoder);

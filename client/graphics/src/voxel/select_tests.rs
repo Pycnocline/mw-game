@@ -56,6 +56,7 @@ impl Rig {
             opaque: (kind & 1 != 0).then(|| sample(page, n)),
             faces: FaceGroups::whole(1),
             translucent: (kind & 2 != 0).then(|| sample(page / 2, n)),
+            ..Default::default()
         };
         self.table.insert(key, chunk);
     }
@@ -273,6 +274,7 @@ fn a_mesh_beyond_sixteen_bit_indices_is_split_and_fully_covered() {
             opaque: Some(big(2)),
             faces: FaceGroups::whole(quads),
             translucent: Some(big(1)),
+            lamps: Vec::new(),
         },
     );
     rig.update(camera(Vec3::ZERO, 0.), Vec3::ZERO);

@@ -1,3 +1,4 @@
+use crate::voxel::lamps::Lamp;
 use crate::voxel::vertex::ChunkVertex;
 use crate::voxel::CHUNK;
 
@@ -34,6 +35,8 @@ pub struct ChunkMesh {
     pub revision: u64,
     pub opaque: MeshPart,
     pub translucent: MeshPart,
+    /// 这个区块里的灯。
+    pub lamps: Vec<Lamp>,
 }
 
 impl ChunkMesh {

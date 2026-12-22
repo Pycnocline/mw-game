@@ -119,6 +119,7 @@ pub(super) fn label(pass: &str) -> &str {
         CPU => "处理器提交",
         "shadow" => "近处阴影",
         "shadow_far" => "远处阴影",
+        "lamps" => "灯影",
         "clouds" => "云图",
         "opaque" => "不透明",
         "sky" => "天空",

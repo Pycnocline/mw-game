@@ -1,5 +1,4 @@
-//! 低档和高档光影：每项效果都能单独关掉，关掉后画面确实变；有直射光的地方有影子。
-//! 没有能离屏渲染的设备时自动跳过。
+//! 光影的每项效果都能单独关掉，关掉后画面确实变；有直射光的地方有影子。没有离屏设备时跳过。
 use glam::Vec3;
 use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::voxel::{effects::Effects, surface::Surface, textures::TileSet};
@@ -41,6 +40,7 @@ fn scene() -> ChunkMesh {
         revision: 1,
         opaque,
         translucent,
+        ..Default::default()
     }
 }
 
@@ -241,7 +241,7 @@ fn far_ground_is_shaded_on_the_high_tier_and_never_falsely_dark() {
             key: [x, 0, 0],
             revision: 1,
             opaque,
-            translucent: MeshPart::default(),
+            ..Default::default()
         }
     };
     for pack in [ShaderPack::builtin_low(), ShaderPack::builtin_high()] {
@@ -279,7 +279,7 @@ fn cloud_sheet_coarsens_while_no_sky_is_on_screen() {
             key: [0; 3],
             revision: 2,
             opaque: floor,
-            translucent: MeshPart::default(),
+            ..Default::default()
         }],
     );
     let sheet = |r: &mut Renderer| r.voxels().expect("区块").0.cloud_sheet_size();
