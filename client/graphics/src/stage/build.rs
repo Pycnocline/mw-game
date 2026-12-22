@@ -23,16 +23,21 @@ impl Stage {
         }
     }
 
-    /// 当前算法不能再用：先退到通用算法，已经退过就改用普通放大。
+    /// 当前算法不能再用：厂商算法先退到通用，通用算法再退到自研，都失败才退回普通放大。
     pub fn fail(&mut self, why: String) {
         // 编译到一半失败时还没有成品，按玩家选的算。
         let used = match &self.temporal {
             Temporal::Ready(kit) => kit.method,
             _ => self.quality.method,
         };
-        let picked = used != Method::General;
-        if picked && self.refused.is_none() {
+        if used == Method::XessSr && self.refused.is_none() {
             eprintln!("改用通用超分：{why}");
+            self.refused = Some(why);
+            self.restart();
+            return;
+        }
+        if used == Method::General && self.refused.is_none() {
+            eprintln!("改用自研超分：{why}");
             self.refused = Some(why);
             self.restart();
             return;
@@ -55,12 +60,14 @@ impl Stage {
             return None;
         }
         if matches!(self.temporal, Temporal::Off) {
-            let method = match self.refused {
-                Some(_) => Method::General,
-                None => self.quality.method,
+            let method = match (&self.refused, self.quality.method) {
+                (Some(_), Method::XessSr) => Method::General,
+                (Some(_), Method::General) => Method::Own,
+                _ => self.quality.method,
             };
             if let Some(why) = upscale::missing(device, source, method) {
-                self.fail(why.into());
+                eprintln!("超分不可用，改用普通放大：{why}");
+                self.temporal = Temporal::Failed(why.into());
                 return None;
             }
             self.temporal = Temporal::Building(spawn(

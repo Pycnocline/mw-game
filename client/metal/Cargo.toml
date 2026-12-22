@@ -1,0 +1,62 @@
+[package]
+name = "mw-metal"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.92"
+publish.workspace = true
+
+[features]
+# 时间线录制；不带它时打点编译为空。
+trace = ["mw-trace/record"]
+
+[dependencies]
+mw-scene.workspace = true
+mw-trace = { path = "../../crates/mw-trace" }
+egui.workspace = true
+glam.workspace = true
+bytemuck = { version = "1", features = ["derive"] }
+png = "0.17"
+raw-window-handle = "0.6"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3.2", default-features = false, features = [
+    "std",
+    "NSArray",
+    "NSBundle",
+    "NSError",
+    "NSGeometry",
+    "NSString",
+    "NSURL",
+] }
+objc2-metal = { version = "0.3.2", default-features = false, features = [
+    "std",
+    "MTLArgument",
+    "MTLBinaryArchive",
+    "MTLBlitCommandEncoder",
+    "MTLBuffer",
+    "MTLCommandBuffer",
+    "MTLCommandEncoder",
+    "MTLCommandQueue",
+    "MTLDepthStencil",
+    "MTLDevice",
+    "MTLDrawable",
+    "MTLLibrary",
+    "MTLPixelFormat",
+    "MTLRenderCommandEncoder",
+    "MTLRenderPass",
+    "MTLRenderPipeline",
+    "MTLResource",
+    "MTLSampler",
+    "MTLTexture",
+    "MTLTypes",
+    "MTLVertexDescriptor",
+] }
+objc2-quartz-core = { version = "0.3.2", default-features = false, features = [
+    "std",
+    "CAMetalLayer",
+    "objc2-core-foundation",
+    "objc2-metal",
+] }
+raw-window-metal = "1.1"
+naga = { version = "29.0.4", default-features = false, features = ["wgsl-in", "msl-out"] }

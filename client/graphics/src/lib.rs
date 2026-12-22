@@ -230,8 +230,8 @@ impl Renderer {
             }
             let cubes = origin::Cubes::new(self.origin, frame);
             let local = cubes.frame(self.origin, frame);
-            let earlier = self.scene(&mut encoder, &local, clean.as_ref().unwrap_or(&target));
-            let made = self.generate(&mut encoder, &target);
+            let mut earlier = self.scene(&mut encoder, &local, clean.as_ref().unwrap_or(&target));
+            let made = self.generate(&mut encoder, &mut earlier, &local, &target);
             self.draw_hand(&mut encoder, [Some(&target), made.as_ref()]);
             let scene = t1.elapsed();
             mw_trace::past("draw.scene", t1, t1 + scene);

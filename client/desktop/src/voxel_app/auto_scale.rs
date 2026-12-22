@@ -32,8 +32,7 @@ impl AutoScale {
                 lowered: many && tier == Tier::Top,
             };
         }
-        // macOS 的超分还没有真机验证，不降。
-        if self.lowered && upscaling && !cfg!(target_os = "macos") {
+        if self.lowered && upscaling {
             67
         } else {
             100
@@ -61,7 +60,7 @@ impl AutoScale {
 mod tests {
     use super::*;
 
-    const LOW: u8 = if cfg!(target_os = "macos") { 100 } else { 67 };
+    const LOW: u8 = 67;
     const UHD: [u32; 2] = [3840, 2160];
     const HD: [u32; 2] = [1920, 1080];
 

@@ -74,6 +74,9 @@ mw-save = { path = "../../crates/mw-save" }
 gilrs = { version = "0.11", optional = true }
 mw-runtime = { path = "../../crates/mw-runtime", optional = true }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+mw-metal = { path = "../metal" }
+
 [dev-dependencies]
 mw-network = { path = "../../network", default-features = false, features = ["farm"] }
 tempfile = "3"

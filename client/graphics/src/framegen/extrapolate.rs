@@ -127,7 +127,7 @@ impl FrameGenerator for Extrapolator {
         encoder: &mut CommandEncoder,
         i: &GenerateInputs<'_>,
         out: &TextureView,
-    ) -> Result<(), String> {
+    ) -> Result<Option<CommandBuffer>, String> {
         if self.landed.as_ref().is_none_or(|l| l.render != i.render) {
             self.landed = Some(Landed::new(device, i.render));
         }
@@ -217,6 +217,6 @@ impl FrameGenerator for Extrapolator {
         pass.set_pipeline(draw);
         pass.set_bind_group(0, &group, &[]);
         pass.draw(0..3, 0..1);
-        Ok(())
+        Ok(None)
     }
 }

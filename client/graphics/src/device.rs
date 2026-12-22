@@ -198,6 +198,11 @@ impl Screen {
             .push(("gpu_timestamps".into(), timer.is_some().to_string()));
         gpu.details
             .push(("multi_draw_indirect".into(), mdi.to_string()));
+        #[cfg(target_os = "macos")]
+        if info.backend == Backend::Metal {
+            gpu.details
+                .extend(crate::upscale::system::fx::probe_gpu_details(&device));
+        }
         let backlog = backlog::Backlog::watch(&device);
         Ok(Self {
             gpu,

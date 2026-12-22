@@ -32,8 +32,8 @@ fn lowering_the_scale_turns_upscaling_on_until_the_player_chooses() {
     let mut s = Settings::default();
     assert!(!s.upscale.temporal());
     s.upscale.scale = Some(65);
-    assert_eq!(s.upscale.temporal(), AUTO);
-    assert_eq!(s.upscale.blurry(), !AUTO);
+    assert!(s.upscale.temporal());
+    assert!(!s.upscale.blurry());
     s.upscale.temporal = Some(true);
     s.toggle(Field::Upscale);
     s.upscale.scale = Some(50);
@@ -51,7 +51,7 @@ fn automatic_scale_follows_the_client_and_survives_saving() {
     assert!(!s.upscale.temporal());
     s.upscale.auto_scale = 67;
     assert_eq!(s.upscale.scale(), 67);
-    assert_eq!(s.upscale.temporal(), AUTO);
+    assert!(s.upscale.temporal());
     assert_eq!(s.fraction(Field::RenderScale), 1.0);
     let back = Settings::from_json(&s.to_json()).unwrap();
     assert_eq!((back.upscale.scale, back.upscale.auto_scale), (None, 100));

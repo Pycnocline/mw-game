@@ -15,7 +15,7 @@ pub(crate) fn shader_sources() -> Vec<(String, String)> {
     own::shader_sources()
 }
 #[cfg(target_os = "macos")]
-mod system;
+pub(crate) mod system;
 #[cfg(not(target_os = "macos"))]
 mod xess;
 
@@ -213,7 +213,13 @@ pub fn create(
     }
     #[cfg(target_os = "macos")]
     if source.backend == Backend::Metal {
-        return Ok((Box::new(system::System::new(device)?), Method::General));
+        return match system::System::new(device, linear) {
+            Ok(made) => Ok((Box::new(made), Method::General)),
+            Err(why) => {
+                eprintln!("改用自研超分：{why}");
+                Ok((Box::new(own::Own::new(device, queue, linear)?), Method::Own))
+            }
+        };
     }
     debug_assert_eq!(source.backend, Backend::Vulkan);
     let _queue = QUEUE.lock().unwrap_or_else(|e| e.into_inner());

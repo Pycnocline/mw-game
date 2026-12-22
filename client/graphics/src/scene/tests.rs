@@ -20,7 +20,9 @@ impl Upscaler for Detached {
         inputs: &Inputs<'_>,
     ) -> Result<Option<CommandBuffer>, String> {
         let mut own = self.device.create_command_encoder(&Default::default());
-        self.inner.record(&mut own, inputs)?;
+        if let Some(cmd) = self.inner.record(&mut own, inputs)? {
+            return Ok(Some(cmd));
+        }
         Ok(Some(own.finish()))
     }
 }

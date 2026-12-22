@@ -7,8 +7,8 @@ use serde::{Deserialize, Serialize};
 const SCALE: (u8, u8, u8) = (35, 100, 5);
 /// 滑块的格数：每档比例一格，最右边再加一格“自动”。
 const STEPS: u8 = (SCALE.1 - SCALE.0) / SCALE.2 + 1;
-/// 降低渲染比例时是否默认打开超分。macOS 的实现还没有真机验证，先由玩家自己打开。
-const AUTO: bool = !cfg!(target_os = "macos");
+/// 降低渲染比例时是否默认打开超分。
+const AUTO: bool = true;
 
 /// 时域超分用哪种算法。存盘用名字，认不出的名字按自研的。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

@@ -5,7 +5,9 @@ mod sweep;
 
 use super::shaders::report;
 use super::Play;
-use mw_graphics::framegen::{Extrapolator, Mode, Presented, State};
+use mw_graphics::framegen::{
+    Extrapolator, FrameGenerator, MetalFxInterpolator, Mode, Presented, State,
+};
 use mw_graphics::Renderer;
 use mw_ui::settings::FrameGenLive;
 use screen::{Plan, Screen};
@@ -57,6 +59,11 @@ pub(super) struct Control {
     live: Option<(Instant, FrameGenLive)>,
 }
 
+/// 检查是否通过环境变量 `MW_METALFX_FRAMEGEN=1` 主动启用 macOS 26+ 原生 MetalFX 插帧。
+fn wants_metalfx_framegen(val: Option<&str>) -> bool {
+    matches!(val.map(str::trim), Some("1" | "true" | "TRUE"))
+}
+
 /// 按开关装上或撤掉插帧。已经装着就不动，免得改别的画质选项时画面断一下。
 fn apply(on: bool, gpu: &mut Renderer) -> Result<(), String> {
     if !on {
@@ -66,7 +73,16 @@ fn apply(on: bool, gpu: &mut Renderer) -> Result<(), String> {
     if gpu.generating() {
         return Ok(());
     }
-    gpu.set_frame_generator(|device| Box::new(Extrapolator::new(device)))
+    let prefer_fx = wants_metalfx_framegen(std::env::var("MW_METALFX_FRAMEGEN").ok().as_deref());
+    gpu.set_frame_generator(|device| -> Box<dyn FrameGenerator> {
+        if prefer_fx {
+            match MetalFxInterpolator::new(device) {
+                Ok(gen) => return Box::new(gen),
+                Err(why) => report(&format!("MetalFX 插帧回退到外推：{why}")),
+            }
+        }
+        Box::new(Extrapolator::new(device))
+    })
 }
 
 impl Play {
@@ -237,5 +253,13 @@ mod tests {
         assert_eq!(r.sample(at(500), count(130, 65)), Some([60., 110.]));
         assert_eq!(r.sample(at(600), count(136, 71)), Some([60., 110.]));
         assert_eq!(r.sample(at(700), count(2, 0)), None, "重新装过");
+    }
+
+    #[test]
+    fn metalfx_framegen_env_opt_in() {
+        assert!(!wants_metalfx_framegen(None));
+        assert!(!wants_metalfx_framegen(Some("0")));
+        assert!(wants_metalfx_framegen(Some("1")));
+        assert!(wants_metalfx_framegen(Some("true")));
     }
 }
