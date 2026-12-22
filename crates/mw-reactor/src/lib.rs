@@ -4,6 +4,7 @@
 
 pub mod basin;
 mod codec;
+pub mod dry_store;
 pub mod enriched;
 pub mod fission;
 pub mod fusion;

@@ -20,6 +20,7 @@ mod balance;
 mod basin;
 mod client;
 mod device;
+mod dry_store;
 mod enriched;
 mod fission;
 mod fusion;

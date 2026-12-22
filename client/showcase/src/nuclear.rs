@@ -3,7 +3,8 @@
 //!
 //! 造型在 `data/nuclear_plant.txt`，由 `tools/gen_nuclear_plant.py` 生成，不要手改。每行是一段
 //! 沿 x 的连续格：`y z 起点 长度 方块`，偏移相对 [`CENTER`]。冷却塔和开关站目前只是外形。
-//! 大堆芯与大机组见 `nuclear_grand`，燃料厂房见 `nuclear_fuel`。八座小堆芯各用自己多余的热给一台小汽轮机供汽（见 `nuclear_loop`），
+//! 大堆芯与大机组见 `nuclear_grand`，燃料厂房见 `nuclear_fuel`，干式贮存场见 `nuclear_store`。
+//! 八座小堆芯各用自己多余的热给一台小汽轮机供汽（见 `nuclear_loop`），
 //! 另外四台备用，用完灌进去的蒸汽就停。
 
 use crate::ctx::{advance_ms, goto, put, revive, settle};
@@ -155,7 +156,7 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
     let mut report = ZoneReport {
         id: "nuclear".into(),
         center: [CENTER.x, CENTER.y + 1, CENTER.z + 82],
-        title: format!("核电站样板厂区，{cells} 格，坐标在南大门外；两座发蓝光的大堆芯水池各推动一套五十四格长的汽轮机组，电存进旁边的储能阵列；两座大楼之间是燃料厂房，退下来的燃料棒经管道进乏燃料水池；另有八座小堆芯和十二台小汽轮机"),
+        title: format!("核电站样板厂区，{cells} 格，坐标在南大门外；两座发蓝光的大堆芯水池各推动一套五十四格长的汽轮机组，电存进旁边的储能阵列；两座大楼之间是燃料厂房，退下来的燃料棒经管道进乏燃料水池，凉透后再送到南门外的干式贮存场，余热还能发一点电；另有八座小堆芯和十二台小汽轮机"),
         lines: vec![
             count_line("数据里的堆芯", cores.len(), CORES),
             count_line("数据里的汽轮机", turbines.len(), TURBINES),

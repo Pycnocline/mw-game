@@ -3,7 +3,7 @@
 //! - 世界里没有铀矿方块，铀和金一样从尾砂里离心出来，量更少；
 //! - 一根新燃料棒要两根铀杆加一片铁板；
 //! - 乏燃料先在水池里泡凉才能回收。九根（一件组件）能收回十二根铀杆，新做九根要十八根，
-//!   所以走完整个循环，燃料只需补三分之一的铀。
+//!   所以走完整个循环，燃料只需补三分之一的铀。在干式贮存场里放完余热的陈化燃料棒收回的一样多。
 
 use serde_json::{json, Value};
 
@@ -34,6 +34,13 @@ const RECIPES: &[(&str, Parts, &str, u32, u64)] = &[
         12,
         18_000,
     ),
+    (
+        "centrifuge_t2",
+        &[("fission_rod_aged", 9)],
+        "rod_uranium",
+        12,
+        18_000,
+    ),
 ];
 
 /// 可接入的燃料配方。`exists` 判断物品键是否已登记，缺料的跳过。
@@ -48,7 +55,8 @@ pub fn fuel_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
                 .iter()
                 .map(|(item, count)| json!({"item": item, "count": count}))
                 .collect();
-            json!({"id": format!("{PROVISIONAL_PREFIX}fuel_{out}_{station}"),
+            // 两种燃料棒收回同一种铀杆，编号用投料区分。
+            json!({"id": format!("{PROVISIONAL_PREFIX}fuel_{}_to_{out}_{station}", parts[0].0),
                 "station": station,
                 "output": {"item": out, "count": count},
                 "inputs": inputs,

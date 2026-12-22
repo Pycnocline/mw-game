@@ -52,6 +52,14 @@ fn recycling_nine_rods_returns_two_thirds_of_their_uranium() {
     assert_eq!(back["inputs"][0]["item"], "fission_rod_cooled");
     assert_eq!(back["inputs"][0]["count"], 9);
     assert_eq!(back["output"]["count"], 12);
+    // 陈化燃料棒收回的一样多，编号不能和上一条重。
+    let aged = recipes
+        .iter()
+        .find(|r| r["inputs"][0]["item"] == "fission_rod_aged")
+        .unwrap();
+    assert_eq!(aged["inputs"][0]["count"], 9);
+    assert_eq!(aged["output"], back["output"]);
+    assert_ne!(aged["id"], back["id"]);
     // 铀锭也要有来源，否则第一批燃料做不出来。
     assert_eq!(by("ingot_uranium")["inputs"][0]["item"], "tailings");
 }

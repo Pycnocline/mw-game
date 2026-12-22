@@ -58,6 +58,8 @@
 | `pool_core_grid_t6` | 燃料格架 | 6 | 池底的燃料架，三层共 192 格，堆芯运转时发蓝光 | 核对（pool-core.md） |
 | `fuel_basin_controller_t6` | 乏燃料水池控制器 | 6 | 大型结构，一池最多泡 64 件乏燃料组件，每件泡 8,000 秒，边泡边耗水 | 核对（pool-core.md） |
 | `fission_rod_cooled` | 冷却燃料棒 | 6 | 乏燃料棒在水池里泡凉后的样子，可以离心回收铀 | 核对（pool-core.md） |
+| `dry_store_controller_t6` | 干式贮存场控制器 | 6 | 大型结构，最多放 64 件冷却燃料组件，不用水不用电；余热每件每秒发 2 单位，8,000 秒后减半，再过 8,000 秒放完 | 核对（pool-core.md） |
+| `fission_rod_aged` | 陈化燃料棒 | 6 | 冷却燃料棒在干式贮存场里放完余热后的样子，照样能离心回收铀 | 核对（pool-core.md） |
 | `grand_turbine_controller_t6` | 整机汽轮机组控制器 | 6 | 大型结构，五十四格长，叶轮固定不磨损，满汽 14,400 单位/秒，四个发电口 | 核对（pool-core.md） |
 
 ## 4. 补能

@@ -1,6 +1,7 @@
 """核电站厂区里的燃料厂房：夹在两座反应堆大楼之间，一口乏燃料水池给两座大堆芯共用。
 
 水池照 mw-structure 的 `power_plants/basin.rs` 摆，尺寸和口位要和那份一致；侧墙就用两座大楼的外墙。
+南门外是露天的干式贮存场，照 `power_plants/dry_store.rs` 摆，水池凉透的燃料棒沿管道过去。
 """
 
 from gen_nuclear_plant_parts import (
@@ -12,6 +13,7 @@ CASING, RIM = "fission_core_casing_t3", "shell_t6"
 WIDE, NORTH, SOUTH, TOP = 9, -46, -14, 14  # 室内半宽、两头的墙、屋顶高度
 FRONT, RIM_Y = -36, 1  # 水池控制器的 z 与池沿
 WATER_TOP = -4  # 水没过格架两格
+STORE = -10  # 干式贮存场控制器的 z
 
 
 def at(x, y, z):
@@ -20,7 +22,7 @@ def at(x, y, z):
 
 
 def basin():
-    """水池本体，加上水罐和收冷却燃料棒的抽屉柜。返回收料口外的两格，给两座堆芯各接一条物料管。"""
+    """水池本体，加上水罐。返回收料口外的两格，给两座堆芯各接一条物料管。"""
     for x in range(-6, 7):
         for z in range(11):
             put(*at(x, -9, z), CASING)
@@ -39,8 +41,6 @@ def basin():
     put(*at(0, 0, 0), "fuel_basin_controller_t6")
     put(*at(-6, 0, 5), "port_item_in")
     put(*at(6, 0, 5), "port_item_out")
-    put(*at(7, 0, 5), ITEM_PIPE)
-    put(*at(8, 0, 5), "drawer_1")
     for x in (-2, 2):
         put(*at(x, 0, 10), "port_fluid_in_t7")
     put(*at(2, 0, 11), "fluid_pipe_t7")
@@ -77,7 +77,33 @@ def fuel_hall():
     box(-4, 1, -37, 4, 1, -37, GRATE)
 
 
+def dry_store():
+    """露天的干式贮存场：台子上四排储运桶。余热发的电充进后面两台电池，陈化燃料棒进抽屉柜。"""
+    box(-8, 0, -13, 8, 0, 1, CONCRETE)
+    box(-4, 0, STORE, 4, 0, STORE + 8, RIM)
+    for x in (-3, -1, 1, 3):
+        for z in (1, 3, 5, 7):
+            box(x, 1, STORE + z, x, 3, STORE + z, "spent_rod_cask")
+    put(0, 1, STORE, "dry_store_controller_t6")
+    put(-4, 1, STORE, "port_item_in")
+    put(4, 1, STORE, "port_item_out")
+    put(5, 1, STORE, ITEM_PIPE)
+    put(6, 1, STORE, "drawer_1")
+    for x in (-2, 2):
+        put(x, 1, STORE + 8, "port_energy_t3")
+        put(x, 1, STORE + 9, "cable_t3")
+        put(x, 1, STORE + 10, "battery_t3")
+    for x in (-8, 8):
+        for z in (STORE - 2, STORE + 4, STORE + 10):
+            box(x, 1, z, x, 3, z, RAIL)
+            put(x, 4, z, PANEL)
+
+
 def spent_lines(targets):
-    """两座大堆芯的退料口各走一条物料管到水池。起点是退料口外的一格：左边的池朝南，右边的朝北。"""
+    """两座大堆芯的退料口各走一条物料管到水池，水池再走一条到干式贮存场。
+
+    起点是出料口外的一格：左边的池朝南，右边的朝北。
+    """
     starts = ((-38, 1, -41), (38, 1, -21))
-    return [("spent", a, b, ITEM_PIPE) for a, b in zip(starts, targets, strict=True)], []
+    lines = [("spent", a, b, ITEM_PIPE) for a, b in zip(starts, targets, strict=True)]
+    return [*lines, ("cooled", at(7, 0, 5), (-4, 1, STORE - 1), ITEM_PIPE)], []

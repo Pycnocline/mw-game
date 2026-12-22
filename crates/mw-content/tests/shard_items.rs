@@ -126,8 +126,8 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
         reg.len(),
         old + items.len()
             + 1
-            // 最后 +4：池式大堆芯的控制器与格架、整机汽轮机组与乏燃料水池的控制器。
-            + (233 + 6 + 1 - 8 + 145 + 28 + 15 - 4 + 4)
+            // 最后 +5：池式大堆芯的控制器与格架、整机汽轮机组、乏燃料水池与干式贮存场的控制器。
+            + (233 + 6 + 1 - 8 + 145 + 28 + 15 - 4 + 5)
             // 与底座物品同名的占位方块改由底座登记，物流分片不再追加。
             + (51 + 44 + 49 + 91 + 54 + 91 - placeholders_owned_by_base())
             + 2
@@ -177,7 +177,7 @@ fn report_counts_match_independent_tallies() {
     // 物品条目 = 全部 item 条目 - 10 个别名 - 5 个归属玩法包的条目（milk、egg、fodder、seed_wheat、produce_wheat）。
     assert_eq!(r.items_added, wired_entries("item").len() - 10 - 5);
     // 厂房化：加 28 个厂房方块，去掉 4 个旧微型洁净舱控制器。
-    assert_eq!(r.shell_items_added, 225 + 6 + 1 + 145 + 28 + 15 - 4 + 4);
+    assert_eq!(r.shell_items_added, 225 + 6 + 1 + 145 + 28 + 15 - 4 + 5);
     // 物流方块放置物品：51 + 44 + 49 + 91 + 54，另加生物类首期 14 个分组的 91 个占位方块。
     // 与底座物品同名的已由底座登记，不再追加；加 2 是控制器与控制线缆。
     assert_eq!(
@@ -215,8 +215,8 @@ fn report_counts_match_independent_tallies() {
             // 芯片工序：半导体厂 7 台设备，封装厂的终端与 7 台设备。
             + 15
             - 4
-            // 池式大堆芯的控制器与格架、整机汽轮机组与乏燃料水池的控制器。
-            + 4
+            // 池式大堆芯的控制器与格架、整机汽轮机组、乏燃料水池与干式贮存场的控制器。
+            + 5
             // 两种水车和风车在工作台做。
             - 3
     );
