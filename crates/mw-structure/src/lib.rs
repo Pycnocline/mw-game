@@ -33,6 +33,7 @@ pub mod resolver_blueprint;
 mod scan;
 pub mod smelter_blueprint;
 pub mod star_forge_blueprint;
+pub mod star_forge_rotors;
 mod tracker;
 pub mod vault_blueprint;
 

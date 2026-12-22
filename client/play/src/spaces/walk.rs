@@ -93,6 +93,8 @@ impl VoxelGame {
         survival: Option<&mut Survival<'_>>,
         notices: &mut Vec<String>,
     ) -> FrameOutput {
+        #[cfg(feature = "factory")]
+        self.turn_rotors(now_ms);
         let world = WorldView::new(self.dim.streamer.world(), &*self.registry);
         if self.dim.spaces.quiet() {
             self.dim.spaces.view = None;

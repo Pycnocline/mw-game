@@ -15,6 +15,8 @@ pub enum Hold {
         /// 离开地面远于这个距离就回到外层。
         leave: f64,
     },
+    /// 只会把人推开，踩上去也不跟着走，例如原地转的机件。
+    Never,
 }
 
 /// 一个可选的空间。
@@ -53,15 +55,20 @@ pub fn choose<Id: Copy + Ord>(
     if grounded && (current.is_none() || here.is_some()) {
         return current;
     }
-    if let Some(c) = best(candidates.iter().filter(|c| c.touched)) {
+    if let Some(c) = best(
+        candidates
+            .iter()
+            .filter(|c| c.touched && c.hold != Hold::Never),
+    ) {
         return Some(c.id);
     }
     let entered = best(candidates.iter().filter(|c| match c.hold {
         Hold::Field { enter, .. } => c.distance < enter,
-        Hold::Touch { .. } => false,
+        Hold::Touch { .. } | Hold::Never => false,
     }));
     let stay = here.filter(|c| match c.hold {
         Hold::Field { leave, .. } | Hold::Touch { leave } => c.distance < leave,
+        Hold::Never => false,
     });
     match (stay, entered) {
         (Some(s), Some(e)) if e.priority > s.priority => Some(e.id),

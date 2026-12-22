@@ -88,6 +88,12 @@ impl StarForgeSite {
             .collect()
     }
 
+    /// 成形熔炉的控制器位置和朝向，按位置排序。成形后会转的部分按它摆。
+    pub fn formed(&self) -> Vec<(BlockPos, Facing)> {
+        let rows = self.forges.rows.read().unwrap_or_else(|e| e.into_inner());
+        rows.iter().map(|(&pos, row)| (pos, row.facing)).collect()
+    }
+
     /// 在结构复检完成后更新熔炉。`controllers` 是结构跟踪器认得的全部控制器（含别的结构的），
     /// `facing` 回答某个控制器位置是否成形、朝哪边。借用跟踪器的清单，区块载入不用再扫一遍。
     pub fn apply(

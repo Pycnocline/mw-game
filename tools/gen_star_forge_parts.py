@@ -5,7 +5,7 @@ import random
 
 import numpy as np
 
-from gen_star_forge import CORE_Y, RING_FLAT, RING_RADIUS, ball, beam, box, cells, line, put, rot, shell, torus
+from gen_star_forge import CORE_Y, RING_FLAT, RING_RADIUS, ball, beam, box, cells, line, put, rot, rotor, rotors, shell, torus
 
 
 def platform(radius):
@@ -83,8 +83,6 @@ def core():
     shell(c, 17, cage, 1.6)
     shell(c, 23, petal, 2.0)
     torus(c, 32, 3, 2.5, np.eye(3), "a", 24)
-    torus(c, 42, 2, 2, rot("z", math.radians(26)) @ rot("x", math.radians(10)), "c", 36, "Pm")
-    torus(c, 27, 1, 1, rot("x", math.radians(72)), "a", 18)
 
 
 def arms():
@@ -176,6 +174,25 @@ def ring():
             del cells[(x, y, z)]
 
 
+def turning():
+    """会转的部分。倾角和 star_forge_rotors.rs 里的一致；挡在转动路上的静止方块在这里挖掉。"""
+    rotor("outer", lambda c: torus(c, 42, 2, 2, np.eye(3), "c", 36, "Pm"))
+    rotor("inner", lambda c: torus(c, 26, 1, 1, np.eye(3), "a", 18, studs=False))
+    for name, turn in [("outer", rot("z", math.radians(26))), ("inner", rot("x", math.radians(72)))]:
+        swept = {b for p in rotors[name] for b in profile(np.array(p) + 0.5, np.eye(3))}
+        near = {(r + i, y + j) for r, y in swept for i in (-1, 0, 1) for j in (-1, 0, 1)}
+        for p in list(cells):
+            if near.intersection(profile(np.array(p) - (0, CORE_Y, 0), turn)):
+                del cells[p]
+
+
+def profile(center, turn):
+    """一格转到环的格子里以后，八个角和中心各离轴多远、多高，按半格取整。"""
+    corners = np.array([(0, 0, 0)] + [(i, j, k) for i in (-0.5, 0.5) for j in (-0.5, 0.5) for k in (-0.5, 0.5)])
+    q = (center + corners) @ turn
+    return zip((np.hypot(q[:, 0], q[:, 2]) * 2).astype(int), np.floor(q[:, 1] * 2).astype(int))
+
+
 def build():
     platform(54)
     houses(42, 6)
@@ -183,3 +200,4 @@ def build():
     arms()
     crown()
     ring()
+    turning()

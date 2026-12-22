@@ -1,9 +1,9 @@
-//! 恒星熔炉（熔星炉）蓝图：十一万格级的整机。
+//! 恒星熔炉（熔星炉）蓝图：十万格级的整机。
 //!
 //! 造型在 `data/star_forge.txt`，由 `tools/gen_star_forge.py` 生成，不要手改。每行是一段
 //! 沿 x 的连续格：`y z 起点 长度 键`，偏移相对控制器。控制器在地面平台正前方，口与控制台
 //! 排在它后面一行，六个舱位（可空）再靠后一行；恒星核心悬在平台上方约 111 格。
-//! 外环表皮不在蓝图里，蓝图只含它内部的支承骨架与八根辐条。
+//! 外环表皮不在蓝图里，蓝图只含它内部的支承骨架与八根辐条；会转的斜环见 [`crate::star_forge_rotors`]。
 
 use crate::{Blueprint, Cell, PortKind, Slot};
 use mw_world::{BlockId, BlockRegistry};
@@ -117,6 +117,11 @@ fn part(key: &str) -> Option<Part> {
         ),
         _ => return None,
     })
+}
+
+/// 一个键对应的方块名，有多种可选时取第一种。
+pub(crate) fn block_name(key: &str) -> Option<&'static str> {
+    part(key)?.0.first().copied()
 }
 
 /// 按方块表建蓝图；缺任何一种方块时返回 `None`，旧宿主照常运行。

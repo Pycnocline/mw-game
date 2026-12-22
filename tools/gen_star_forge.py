@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""生成熔星炉蓝图数据 crates/mw-structure/data/star_forge.txt。
+"""生成熔星炉蓝图数据 star_forge.txt 和会转部分的数据 star_forge_rotors.txt。
 
 依赖 numpy，只在改造型时手动运行：`python3 -B tools/gen_star_forge.py`。
 坐标以核心正下方地面为原点生成，写出时平移到控制器。外环表皮以后由弯方块生成，
 这里只出环面内的支承骨架，且其余方块与环面相距不少于 16 格。
+会转的部分不进蓝图，各自放在以炉心为原点、不倾斜的格子里，原点在格角上，转起来才不偏。
 """
 
 import math
@@ -11,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-OUT = Path(__file__).resolve().parent.parent / "crates/mw-structure/data/star_forge.txt"
+DATA = Path(__file__).resolve().parent.parent / "crates/mw-structure/data"
 CORE_Y = 112
 RING_RADIUS = 480 / (2 * math.pi)
 RING_FLAT = 10.575
@@ -19,6 +20,7 @@ CONTROLLER = (0, 1, 50)
 PARTS = ["fuel_port", "ignitor", "burn_console", "upgrade_console", "item_in", "item_out", "fluid_in",
          "hot_out", "molten_out", "plasma_out", "energy_port", "energy_port"]
 cells = {}
+rotors = {}
 
 
 def put(p, key):
@@ -71,7 +73,7 @@ def line(a, b, key):
         put(a + (b - a) * i / n, key)
 
 
-def torus(c, radius, w, h, turn, glow, seg, arm="P"):
+def torus(c, radius, w, h, turn, glow, seg, arm="P", studs=True):
     """分段铠甲环：内外发光槽、肋条与凸起段。"""
     n = int(2 * math.pi * (radius + w) * 2.4)
     for i in range(n):
@@ -96,7 +98,7 @@ def torus(c, radius, w, h, turn, glow, seg, arm="P"):
                 if abs(dy) < 0.55 and not rib:
                     key = "K" if bulge else glow
                 put(at(radius + dr, dy), key)
-        if rib:
+        if rib and studs:
             for t in (1, 2):
                 put(at(radius, h + t), "G" if t < 2 else glow)
                 put(at(radius + w + t, 0), "Gg")
@@ -142,6 +144,30 @@ def consoles():
     put(CONTROLLER, "@controller")
 
 
+def rotor(name, build):
+    """`build` 往空格子里放一个会转的部分，中心在原点。"""
+    kept = dict(cells)
+    cells.clear()
+    build((-0.5, -0.5, -0.5))
+    rotors[name] = dict(cells)
+    cells.clear()
+    cells.update(kept)
+
+
+def write_rotors():
+    lines = []
+    for name, part in rotors.items():
+        for (x, y, z), key in sorted(part.items(), key=lambda c: (c[0][1], c[0][2], c[0][0])):
+            last = lines[-1] if lines else None
+            if last and last[:3] == [name, y, z] and last[3] + last[4] == x and last[5] == key:
+                last[4] += 1
+            else:
+                lines.append([name, y, z, x, 1, key])
+        print(f"{name}：{len(part)} 格")
+    text = "".join(" ".join(map(str, line)) + "\n" for line in lines)
+    (DATA / "star_forge_rotors.txt").write_text(text)
+
+
 def write():
     cx, cy, cz = CONTROLLER
     rows = {}
@@ -156,7 +182,7 @@ def write():
                 lines.append(f"{y} {z} {start} {prev - start + 1} {key}\n")
                 start = x
             prev = x
-    OUT.write_text("".join(sorted(lines, key=lambda t: [int(v) for v in t.split()[:3]])))
+    (DATA / "star_forge.txt").write_text("".join(sorted(lines, key=lambda t: [int(v) for v in t.split()[:3]])))
     print(f"{len(cells)} 格，{len(lines)} 行")
 
 
@@ -169,3 +195,4 @@ if __name__ == "__main__":
     gen_star_forge_parts.build()
     consoles()
     write()
+    write_rotors()

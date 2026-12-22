@@ -73,3 +73,16 @@ fn overlaps_pick_one_and_do_not_flicker() {
     let strong = Candidate { priority: 1, ..b };
     assert_eq!(choose(Some(1), false, &[a, strong]), Some(2));
 }
+
+#[test]
+fn a_space_that_never_holds_people_is_not_chosen_even_when_touched() {
+    let wheel = Candidate {
+        id: 9,
+        distance: 0.0,
+        hold: Hold::Never,
+        priority: 9,
+        touched: true,
+    };
+    assert_eq!(choose(None, false, &[wheel]), None);
+    assert_eq!(choose(Some(9), false, &[wheel]), None);
+}

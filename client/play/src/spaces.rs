@@ -8,6 +8,8 @@
 mod draw;
 mod edit;
 mod fleet;
+#[cfg(feature = "factory")]
+mod rotors;
 mod walk;
 
 pub use draw::{SpaceDraws, SpaceFrame};
@@ -63,6 +65,8 @@ pub(crate) struct SpaceHost {
     /// 车队，远程局没有。
     yard: Option<fleet::Yard>,
     painter: draw::Painter,
+    #[cfg(feature = "factory")]
+    rotors: rotors::Rotors,
     rider: Rider,
     stash: Option<Stash>,
     /// 这一帧右键打开的载具窗口。
@@ -210,12 +214,17 @@ impl SpaceHost {
                 })
             })
         });
-        rings.chain(vehicles).collect()
+        let all = rings.chain(vehicles);
+        #[cfg(feature = "factory")]
+        let all = all.chain(self.rotors.nearby());
+        all.collect()
     }
 
     /// 这个维度里一个附着空间也没有，玩家也不在哪个上面。
     fn quiet(&self) -> bool {
         let parked = self.yard.as_ref().is_none_or(|y| y.fleet.is_empty());
+        #[cfg(feature = "factory")]
+        let parked = parked && self.rotors.is_empty();
         self.ids.is_empty() && parked && self.stash.is_none() && self.rider.current().is_none()
     }
 }

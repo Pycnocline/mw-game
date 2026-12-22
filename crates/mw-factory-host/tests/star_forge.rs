@@ -2,7 +2,7 @@
 
 use mw_factory_host::FactoryState;
 use mw_mod_logistics::site::Containers;
-use mw_mod_structure::{star_forge_blueprint, Slot, STAR_FORGE_ID};
+use mw_mod_structure::{star_forge_blueprint, Slot, STAR_FORGE_ID, STAR_FORGE_ROTORS};
 use mw_world::{BlockPos, BlockRegistry, Chunk, Registry, World, AIR};
 use std::collections::BTreeSet;
 
@@ -29,7 +29,17 @@ fn the_whole_forge_forms_and_breaks() {
     let reg = registry();
     let forge = star_forge_blueprint(&reg).expect("默认方块表应含熔星炉的全部方块");
     assert_eq!(forge.id, STAR_FORGE_ID);
-    assert!(forge.cells.len() > 100_000, "{}", forge.cells.len());
+    // 整机十万格以上，成形后才出现的斜环也算在内。
+    let turning: usize = STAR_FORGE_ROTORS
+        .iter()
+        .map(|r| {
+            r.cells(&reg)
+                .expect("默认方块表应含转动部分的全部方块")
+                .len()
+        })
+        .sum();
+    let total = forge.cells.len() + turning;
+    assert!(turning > 0 && total > 100_000, "{total}");
     let distinct: BTreeSet<[i32; 3]> = forge.cells.iter().map(|c| c.at).collect();
     assert_eq!(distinct.len(), forge.cells.len(), "蓝图里有重复格");
 

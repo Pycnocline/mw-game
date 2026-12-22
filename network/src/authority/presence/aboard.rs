@@ -143,7 +143,7 @@ fn held(st: &AuthorityState, deck: &Deck<'_>, a: &Aboard) -> bool {
             f64::from(a.feet[1]) <= leave + HOLD_SLACK || stands(st, deck, wide(a.feet))
         }
         // 踩上去才算的结构（载具）还没有接到服务端。
-        Hold::Touch { .. } => false,
+        Hold::Touch { .. } | Hold::Never => false,
     }
 }
 

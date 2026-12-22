@@ -16,6 +16,7 @@ pub use mw_structure::star_forge_blueprint::{
     star_forge_blueprint, star_forge_parts, Dock, STAR_FORGE_CORE, STAR_FORGE_DOCKS, STAR_FORGE_ID,
 };
 /// 识别结构用的蓝图。
+pub use mw_structure::star_forge_rotors::{Rotor, STAR_FORGE_ROTORS};
 pub use mw_structure::Blueprint;
 pub use mw_structure::Slot;
 pub use mw_structure::{Facing, PlanCell, Shape};

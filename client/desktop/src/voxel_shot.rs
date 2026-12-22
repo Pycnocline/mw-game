@@ -10,10 +10,12 @@
 //! 再用 `MW_TILT=-20` 可以把镜头压低这么多度，看俯视时的倒影；
 //! `MW_LIFT=40` 把镜头抬高这么多格，从高处看远处；`MW_RIGS=场景.json` 改拍机器造型，见 `rigs`。
 //! `MW_CAMPUS=目录` 载入 `mw-showcase --vista campus-…` 生成的厂区存档，按自带机位各拍一张，见 `campus`。
-//! `MW_VEHICLES=car,3` 搭一辆现成的载具开出去，从旁边跟拍三秒，见 `vehicles`。
+//! `MW_VEHICLES=car,3` 搭一辆现成的载具开出去，从旁边跟拍三秒，见 `vehicles`；`MW_FORGE=2,10` 拍熔星炉，见 `forge`。
 
 mod campus;
 mod circuit;
+#[cfg(feature = "factory")]
+mod forge;
 mod machines;
 mod rigs;
 mod spots;
@@ -195,6 +197,10 @@ pub fn run(
     }
     if let Some(scene) = env::var_os("MW_VEHICLES") {
         return vehicles::run(path, &scene.to_string_lossy(), compat, tier);
+    }
+    #[cfg(feature = "factory")]
+    if let Some(scene) = env::var_os("MW_FORGE") {
+        return forge::run(path, &scene.to_string_lossy(), compat, tier, time_of_day);
     }
     if let Some(dir) = env::var_os("MW_VISTA") {
         return vista::run(path, Path::new(&dir), compat, tier);
