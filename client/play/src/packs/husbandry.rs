@@ -1,5 +1,6 @@
 //! 畜牧玩法包：饲槽喂养、生物绑定、离区时间戳追赶产出、繁殖出生新生物与存档。
 
+use super::husbandry_graze::Grazing;
 use crate::look_extra::LookLine;
 use crate::pack::{ActorTypeReg, GameplayPack};
 use crate::pack_ctx::{InteractionOutcome, PackContext};
@@ -29,6 +30,7 @@ pub fn husbandry_pack() -> Box<dyn GameplayPack> {
 /// 可选畜牧玩法包：玩法状态与规则都在 `mw-mod-husbandry` 的共享宿主，这里只做方块、物品与输入接线。
 pub struct HusbandryPack {
     host: HusbandryHost,
+    graze: Grazing,
 }
 
 impl Default for HusbandryPack {
@@ -42,6 +44,7 @@ impl HusbandryPack {
     pub fn new() -> Self {
         Self {
             host: HusbandryHost::new(),
+            graze: Grazing::default(),
         }
     }
 }
@@ -96,6 +99,7 @@ impl GameplayPack for HusbandryPack {
         time: Interval,
     ) -> bool {
         let now = ctx.now_ms;
+        self.graze.step(ctx, time);
         self.host.step(now, events, time, &mut CtxHost(ctx))
     }
 
@@ -151,6 +155,7 @@ impl GameplayPack for HusbandryPack {
         let [x, y, z] = rec.pose.pos_mm.map(|v| v.div_euclid(1_000));
         if ctx.drop_by_key(BlockPos::new(x, y, z), RAW_MEAT_ITEM, meat) {
             ctx.actors.remove(actor_id);
+            self.graze.scare(rec.pose.pos_mm, ctx.now_ms);
         }
         InteractionOutcome::Consumed
     }

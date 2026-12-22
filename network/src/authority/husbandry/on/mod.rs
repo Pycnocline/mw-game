@@ -9,6 +9,7 @@
 //!   以“原地重写饲槽方块”作为世界写入，让回执与日志照常；
 //!   宿主状态只在安全边界落盘，崩溃后按日志重放的只有方块与背包。
 
+mod graze;
 pub(in crate::authority) mod hunt;
 pub(in crate::authority) mod plan;
 mod specs;
@@ -25,6 +26,11 @@ use mw_runtime::{PackPlan, StateStore};
 use mw_world::ChunkPos;
 use std::collections::BTreeSet;
 
+pub(in crate::authority) use graze::Round;
+pub(in crate::authority) use mw_mod_husbandry::host::{
+    FODDER_ITEM as FODDER, PEN_FENCE_BLOCK as FENCE,
+};
+
 use specs::{apply_specs, HUSBANDRY_PACK};
 
 /// 畜牧宿主与它需要的世界读数。
@@ -37,6 +43,8 @@ pub(in crate::authority) struct HusbandryServer {
     last_ms: u64,
     seen: BTreeSet<ChunkPos>,
     land: world::Land,
+    /// 最近的惊吓，只在内存里。
+    scares: Vec<mw_behavior::Scare>,
 }
 
 /// 计划里有畜牧且物品表认识畜牧物品时装配，并把方块破坏规格补进规则表。
@@ -78,6 +86,7 @@ pub(in crate::authority) fn open(
         trough,
         last_ms: now,
         seen: BTreeSet::new(),
+        scares: Vec::new(),
         land: world::Land {
             seed: seed as u64,
             grass: block_names

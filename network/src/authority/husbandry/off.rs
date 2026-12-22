@@ -15,6 +15,24 @@ impl HusbandryServer {
     pub(in crate::authority) fn save(&self, _: &mut dyn StateStore) -> Result<()> {
         match self.0 {}
     }
+
+    pub(in crate::authority) fn graze(
+        &mut self,
+        _: &mut crate::authority::wildlife::Wildlife,
+        _: &dyn Fn([i32; 3]) -> Option<mw_behavior::Cell>,
+        _: Round<'_>,
+    ) {
+        match self.0 {}
+    }
+}
+
+pub(in crate::authority) const FENCE: &str = "base:pen_fence";
+pub(in crate::authority) const FODDER: &str = "fodder";
+
+pub(in crate::authority) struct Round<'a> {
+    pub lures: &'a [[i32; 3]],
+    pub now_ms: u64,
+    pub dt_ms: u64,
 }
 
 pub(in crate::authority) fn open(

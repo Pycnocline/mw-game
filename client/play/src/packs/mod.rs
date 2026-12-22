@@ -19,6 +19,8 @@ pub mod husbandry;
 #[cfg(feature = "husbandry")]
 pub(crate) mod husbandry_data;
 #[cfg(feature = "husbandry")]
+mod husbandry_graze;
+#[cfg(feature = "husbandry")]
 mod husbandry_host;
 
 #[cfg(feature = "combat")]

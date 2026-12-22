@@ -97,6 +97,14 @@ pub const RECIPES_JSON: &str = r#"{
   ]
 }"#;
 
+/// 牲畜自己走动时的半身宽与平时步速（毫米每秒）；不是牲畜返回 `None`。
+pub fn walker(species: &str) -> Option<(i32, i64)> {
+    actor_specs()
+        .into_iter()
+        .find(|(name, _)| *name == species)
+        .map(|(_, s)| (s.half_width_mm, i64::from(s.speed_mm_s)))
+}
+
 /// 牧场两个物种的生物规格，顺序与登记顺序一致：乳牛、家禽。
 pub fn actor_specs() -> [(&'static str, ActorSpec); 2] {
     [

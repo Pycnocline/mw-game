@@ -92,5 +92,8 @@ fn hunt(
     let world_now = st.world.now_ms();
     st.players.commit_stage(stage, world_now);
     st.wildlife.despawn(actor_id);
+    if let Some(husbandry) = st.husbandry.as_mut() {
+        husbandry.startle(pos_mm, world_now);
+    }
     Ok(receipt)
 }
