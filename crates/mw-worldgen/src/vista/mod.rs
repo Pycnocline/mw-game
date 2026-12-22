@@ -8,8 +8,9 @@ use crate::climate::LatticeClimate;
 use crate::decor::Flora;
 use crate::generator::{GenCtx, Stage, WorldGen};
 use crate::hash::{below, hash2};
+use crate::land::Surface;
 use crate::ores::ScatteredDeposits;
-use crate::palette::Palette;
+use crate::palette::{BlockId, Palette};
 use crate::terrain::HeightSource;
 
 mod land;
@@ -137,6 +138,14 @@ impl HeightSource for Vista {
 }
 
 impl Vista {
+    /// 草地用哪种地表方块，草的颜色跟着它走。
+    fn turf(self, p: &Palette) -> BlockId {
+        match self {
+            Vista::MistyRiver => p.land.surface(Surface::Golden),
+            _ => p.grass,
+        }
+    }
+
     /// 地面上长的植物。
     fn plant(self, u: i64, v: i64) -> Option<Flora> {
         let mut left = below(roll(1, u, v), 1000) as i64;
@@ -160,7 +169,7 @@ impl Stage for Vista {
                 let (u, v) = (-z, -x);
                 let c = land::column(*self, u, v);
                 let (cap, fill) = match c.ground {
-                    Ground::Grass => (p.grass, p.dirt),
+                    Ground::Grass => (self.turf(p), p.dirt),
                     Ground::Stone => (p.stone, p.stone),
                     Ground::Sand => (p.sand, p.sand),
                 };

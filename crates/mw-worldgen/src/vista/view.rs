@@ -28,7 +28,7 @@ impl Vista {
             Vista::LampRoom => (0.6, 0., 13., 21.5, "clear", (20, 3)),
             Vista::LanternPond => (0., 8., 7., 16.6, "rain", (12, 3)),
             Vista::GoldenVillage => (1.62, 3., 6., 17.45, "clear", (32, 6)),
-            Vista::RedHeadland => (1.62, 6., -3., 17.7, "clear", (24, 4)),
+            Vista::RedHeadland => (1.62, 6., -3., 17.5, "clear", (24, 4)),
             Vista::RainValley => (1.62, 6., 3., 15.6, "rain", (32, 4)),
             Vista::DawnMeadow => (1.62, 10., 1., 17.2, "rain", (20, 3)),
             Vista::MistyRiver => (1.62, 0., -16., 8.2, "clear", (24, 4)),

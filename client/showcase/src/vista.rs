@@ -52,8 +52,14 @@ impl Site<'_> {
     }
 
     /// 一间坡顶小屋，屋脊沿 `v`；`us`、`vs` 是墙的外沿，`floor` 是地板所在格，`high` 是墙高。
-    /// 墙脚一圈石头，四角立柱，墙面开窗。
-    fn house(&mut self, us: Span, vs: Span, floor: i64, high: i64) -> Result<(), String> {
+    /// 墙脚一圈石头，四角立柱，墙面用 `wall` 砌，开窗。
+    fn house(
+        &mut self,
+        us: Span,
+        vs: Span,
+        (floor, high): (i64, i64),
+        wall: &str,
+    ) -> Result<(), String> {
         let (u0, u1, v0, v1) = (*us.start(), *us.end(), *vs.start(), *vs.end());
         let top = floor + high;
         self.fill(us.clone(), floor - 3..=floor, vs.clone(), "cobble")?;
@@ -70,7 +76,7 @@ impl Site<'_> {
                         (false, false) => "air",
                         _ if y == floor + 1 => "cobble",
                         _ if window => "glass",
-                        _ => "marble",
+                        _ => wall,
                     };
                     self.put(u, y, v, name)?;
                 }
@@ -85,7 +91,7 @@ impl Site<'_> {
                 let gable = v == v0 || v == v1;
                 if gable && step > 0 {
                     for u in a + 1..b {
-                        self.put(u, y, v, "marble")?;
+                        self.put(u, y, v, wall)?;
                     }
                 }
             }
@@ -129,9 +135,10 @@ impl Site<'_> {
 
     fn golden_village(&mut self) -> Result<(), String> {
         let ground = self.vista.ground(0, 0);
-        self.house(-15..=-6, 5..=14, ground, 5)?;
+        // 土黄色的砂岩墙，哑光：低太阳直照也不会反光烧白。
+        self.house(-15..=-6, 5..=14, (ground, 5), "sandstone")?;
         let far = self.vista.ground(9, 26);
-        self.house(6..=12, 23..=29, far, 3)?;
+        self.house(6..=12, 23..=29, (far, 3), "sandstone")?;
         for (u, name) in [
             (-3, "flower_red"),
             (-2, "flower_yellow"),
@@ -177,7 +184,7 @@ impl Site<'_> {
             (-25..=-21, 38..=42, 3),
         ] {
             let floor = self.vista.ground((us.start() + us.end()) / 2, *vs.start());
-            self.house(us, vs, floor, high)?;
+            self.house(us, vs, (floor, high), "marble")?;
         }
         Ok(())
     }

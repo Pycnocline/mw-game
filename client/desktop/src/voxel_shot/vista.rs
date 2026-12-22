@@ -73,7 +73,9 @@ fn load(game: &mut VoxelGame, gpu: &mut Renderer, at: &VistaView) -> Result<(), 
         calm = if busy { 0 } else { calm + 1 };
         std::thread::sleep(Duration::from_millis(5));
     }
-    game.set_time_hours(at.hours);
+    // 挑光照时临时换个时刻看，不改机位。
+    let hours = std::env::var("MW_HOURS").ok().and_then(|v| v.parse().ok());
+    game.set_time_hours(hours.unwrap_or(at.hours));
     game.set_weather(at.weather).map(drop)
 }
 
