@@ -23,18 +23,29 @@ impl Bench {
 
     /// 处理一幅由 `pixel` 给出的灰度图，取回每个像素的红色通道。
     fn run(&mut self, look: Look, delta_ms: f32, pixel: impl Fn(u32, u32) -> f32) -> Vec<u8> {
+        self.run_at(SIZE, look, delta_ms, pixel)
+    }
+
+    /// 同上，画面尺寸另给；宽度须是 64 的倍数。
+    fn run_at(
+        &mut self,
+        size: [u32; 2],
+        look: Look,
+        delta_ms: f32,
+        pixel: impl Fn(u32, u32) -> f32,
+    ) -> Vec<u8> {
         let (device, queue) = (&self.s.device, &self.s.queue);
         let image = |format, usage| {
             let output = Output { format, samples: 1 };
-            targets::texture(device, "test", SIZE, output, usage)
+            targets::texture(device, "test", size, output, usage)
         };
         let from = image(
             TextureFormat::Rgba16Float,
             TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
         );
         let to = image(TextureFormat::Rgba8Unorm, TextureUsages::COPY_SRC);
-        let data: Vec<u16> = (0..SIZE[1])
-            .flat_map(|y| (0..SIZE[0]).map(move |x| (x, y)))
+        let data: Vec<u16> = (0..size[1])
+            .flat_map(|y| (0..size[0]).map(move |x| (x, y)))
             .flat_map(|(x, y)| {
                 let v = half(pixel(x, y));
                 [v, v, v, half(1.)]
@@ -45,14 +56,14 @@ impl Bench {
             bytemuck::cast_slice(&data),
             TexelCopyBufferLayout {
                 offset: 0,
-                bytes_per_row: Some(SIZE[0] * 8),
+                bytes_per_row: Some(size[0] * 8),
                 rows_per_image: None,
             },
             from.size(),
         );
         let buffer = device.create_buffer(&BufferDescriptor {
             label: None,
-            size: u64::from(SIZE[0] * SIZE[1] * 4),
+            size: u64::from(size[0] * size[1] * 4),
             usage: BufferUsages::COPY_DST | BufferUsages::MAP_READ,
             mapped_at_creation: false,
         });
@@ -63,7 +74,7 @@ impl Bench {
             queue,
             &mut encoder,
             (&views[0], &views[1]),
-            SIZE,
+            size,
             look,
             delta_ms,
         );
@@ -73,7 +84,7 @@ impl Bench {
                 buffer: &buffer,
                 layout: TexelCopyBufferLayout {
                     offset: 0,
-                    bytes_per_row: Some(SIZE[0] * 4),
+                    bytes_per_row: Some(size[0] * 4),
                     rows_per_image: None,
                 },
             },
@@ -161,9 +172,44 @@ fn exposure_adapts_over_time() {
     assert!(middle(&b.run(look, 16., |_, _| 0.03)).abs_diff(last) <= 1);
 }
 
+/// 叠加用的几级只看宽高比，大窗口前面多垫的级数每步不超过四分之一。
 #[test]
-fn levels_shrink_and_stop() {
-    assert_eq!(level_sizes([1, 1]), [[1, 1]]);
-    assert_eq!(level_sizes([64, 64]), [[16, 16], [8, 8], [4, 4]]);
-    assert_eq!(level_sizes([2560, 1440]).len(), LEVELS);
+fn glow_levels_keep_their_share_of_the_picture() {
+    let full = level_sizes([1920, 1080]);
+    assert_eq!(
+        full,
+        [[480, 270], [240, 135], [120, 67], [60, 33], [30, 16]]
+    );
+    for height in [360, 720, 1440, 2160, 4320] {
+        let sizes = level_sizes([height * 16 / 9, height]);
+        assert_eq!(sizes[sizes.len() - LEVELS..], full[..], "{height}");
+        assert!(sizes[0][1] * 4 >= height, "{height}");
+    }
+}
+
+/// 同一幅画面放大一倍，光晕散开的距离也放大一倍。
+#[test]
+fn glow_spreads_with_the_window() {
+    let Some(mut b) = Bench::new() else { return };
+    let look = Look {
+        bloom: 1.,
+        metering: false,
+    };
+    let mut row = |size: u32| {
+        let lit = |v: u32| (size * 7 / 16..size * 9 / 16).contains(&v);
+        let image = b.run_at([size; 2], look, 16., |x, y| {
+            if lit(x) && lit(y) {
+                6.
+            } else {
+                0.02
+            }
+        });
+        // 从中心往右，每十六分之一画面取一点。
+        [10, 11, 12, 13].map(|k| image[(size * size / 2 + size * k / 16) as usize])
+    };
+    let (small, large) = (row(512), row(1536));
+    assert!(small[0] > small[3], "{small:?}");
+    for (a, b) in small.iter().zip(large) {
+        assert!(a.abs_diff(b) <= 6, "{small:?} {large:?}");
+    }
 }

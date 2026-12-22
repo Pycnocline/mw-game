@@ -1,6 +1,6 @@
 //! Renders a small generated landscape through the chunk renderer into a PNG.
 //! Usage: cargo run -p mw-graphics --example voxel_shot -- out.png [time_of_day] [base|low|high] [shader_dir] [--compat]
-//! 或 `-- --compare 输出目录 [base|low|high]` 比较各种画质设置，见 `compare.rs`。
+//! 或 `-- --compare 输出目录 [base|low|high|linear]` 比较各种画质设置，见 `compare.rs`。
 use glam::Vec3;
 use mw_graphics::voxel::{
     pack::{ShaderPack, Tier},
@@ -10,6 +10,7 @@ use mw_graphics::Renderer;
 use mw_scene::scene::Frame;
 
 mod compare;
+mod measure;
 mod world;
 
 fn main() -> Result<(), String> {

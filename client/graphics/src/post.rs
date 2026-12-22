@@ -10,8 +10,12 @@ use parts::{fill, layout};
 
 /// 曝光贴图的格式，1×1。
 pub const EXPOSURE: TextureFormat = TextureFormat::R16Float;
-/// 光晕最多缩小几级；窗口越小级数越少。
+/// 光晕叠加几级。
 const LEVELS: usize = 5;
+/// 光晕最细一级的高度，像素。各种窗口都从这一级叠起，光晕占画面的比例才一样宽。
+const GLOW_HEIGHT: u32 = 270;
+/// 贴图边长上限，只有极扁的窗口才碰得到。
+const WIDEST: u32 = 4096;
 /// 适应快慢：每秒向新曝光靠近的速率。
 const ADAPT_PER_SECOND: f32 = 1.6;
 
@@ -33,10 +37,12 @@ impl Default for Look {
     }
 }
 
-/// 随窗口尺寸重建的光晕贴图，从四分之一尺寸起逐级减半。
+/// 随窗口尺寸重建的光晕贴图，尺寸见 [`level_sizes`]。
 struct Glow {
     size: [u32; 2],
     views: Vec<TextureView>,
+    /// 前几级只负责把大窗口平稳缩小，不参与叠加。
+    lead: usize,
 }
 
 pub struct Post {
@@ -192,7 +198,7 @@ impl Post {
         let last = &views[views.len() - 1];
         run(&self.meter, last, (blank, blank), &self.exposure_view, load);
         if look.bloom > 0. {
-            for k in (1..views.len()).rev() {
+            for k in (glow.lead + 1..views.len()).rev() {
                 run(
                     &self.up,
                     &views[k],
@@ -205,7 +211,7 @@ impl Post {
         run(
             &self.finish,
             from,
-            (&views[0], &self.exposure_view),
+            (&views[glow.lead], &self.exposure_view),
             to,
             clear,
         );
@@ -220,14 +226,16 @@ impl Post {
             format: WIDE,
             samples: 1,
         };
-        let views = level_sizes(size)
+        let sizes = level_sizes(size);
+        let lead = sizes.len() - LEVELS;
+        let views = sizes
             .into_iter()
             .map(|s| {
                 targets::texture(device, "glow", s, output, TextureUsages::TEXTURE_BINDING)
                     .create_view(&Default::default())
             })
             .collect();
-        self.glow = Some(Glow { size, views });
+        self.glow = Some(Glow { size, views, lead });
     }
 
     fn group(
@@ -252,17 +260,20 @@ impl Post {
     }
 }
 
-/// 各级光晕的尺寸：从四分之一开始减半，短边小于 4 像素就停，至少一级。
-fn level_sizes(size: [u32; 2]) -> Vec<[u32; 2]> {
-    let mut sizes = vec![size.map(|v| (v / 4).max(1))];
-    while sizes.len() < LEVELS {
-        let next = sizes[sizes.len() - 1].map(|v| v / 2);
-        if next.iter().any(|v| *v < 4) {
-            break;
-        }
-        sizes.push(next);
+/// 各级光晕的尺寸，从大到小逐级减半，最后 [`LEVELS`] 级只由窗口的宽高比决定。
+/// 窗口更高时前面多垫几级：一步最多缩到四分之一，细小的亮点才不会漏采而闪烁。
+fn level_sizes([width, height]: [u32; 2]) -> Vec<[u32; 2]> {
+    let wide = GLOW_HEIGHT as f32 * width as f32 / height.max(1) as f32;
+    let base = [(wide.round() as u32).clamp(1, WIDEST), GLOW_HEIGHT];
+    let mut lead = 0;
+    while (GLOW_HEIGHT << lead) * 4 < height {
+        lead += 1;
     }
-    sizes
+    let before = (1..=lead)
+        .rev()
+        .map(|k| base.map(|v| (v << k).min(2 * WIDEST)));
+    let after = (0..LEVELS).map(|k| base.map(|v| (v >> k).max(1)));
+    before.chain(after).collect()
 }
 
 #[cfg(test)]
