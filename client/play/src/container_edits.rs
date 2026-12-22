@@ -152,7 +152,7 @@ impl VoxelGame {
             .peek(at)
             .filter(|_| base.furnaces.is_furnace(world, at));
         if c.is_none() && f.is_none() {
-            return self.set_block(at, AIR).is_some();
+            return !self.commit_terrain_blocks(&[(at, AIR)]).is_empty();
         }
         let mut pending = Vec::new();
         if let Some(c) = &c {
@@ -170,7 +170,7 @@ impl VoxelGame {
         }
         pending.retain(|(_, s)| s.data.is_some());
         if pending.is_empty() {
-            return self.set_block(at, AIR).is_some();
+            return !self.commit_terrain_blocks(&[(at, AIR)]).is_empty();
         }
         let Some(s) = player else { return false };
         let mut staged = s.inv.clone();
@@ -197,7 +197,7 @@ impl VoxelGame {
             }
         };
         update(false);
-        if self.set_block(at, AIR).is_none() {
+        if self.commit_terrain_blocks(&[(at, AIR)]).is_empty() {
             update(true);
             return false;
         }

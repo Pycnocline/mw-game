@@ -101,6 +101,35 @@ impl VoxelGame {
         Some(old)
     }
 
+    /// 查询地形域里指定区块的修订号；从未经过地形域提交的区块为 0。
+    pub fn terrain_chunk_rev(&self, chunk: [i32; 3]) -> u64 {
+        self.dim.simulation.state().actions.terrain.rev(chunk)
+    }
+
+    /// 经地形域提交一组格子写入，推进涉及区块修订并清理被覆盖格的容器归属。
+    /// 远程局或写入被拒绝（未加载、被宿主编辑检查拦截）时整批拒绝，返回空。
+    pub(crate) fn commit_terrain_blocks(&mut self, sets: &[(BlockPos, BlockId)]) -> Vec<[i32; 3]> {
+        let now_ms = self.dim.simulation.now_ms();
+        let (touched, changed) = {
+            let Some(state) = self.dim.simulation.edit(crate::actions::ACTIONS_ID) else {
+                return Vec::new();
+            };
+            let world = self.dim.streamer.world_mut();
+            let reg = &*self.registry;
+            crate::actions::commit_terrain_checked(
+                world,
+                reg,
+                &mut state.actions.terrain,
+                sets,
+                now_ms,
+            )
+        };
+        for pos in changed {
+            self.drop_lock(pos);
+        }
+        touched
+    }
+
     /// 玩家动作经共享容器域清理。编辑工具和非玩家写入也不能遗留归属。
     pub(crate) fn drop_lock(&mut self, p: BlockPos) {
         let pos = [p.x, p.y, p.z];

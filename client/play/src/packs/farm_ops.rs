@@ -9,32 +9,42 @@ use crate::PackContext;
 use mw_crops::{Block as CropBlock, PlotState};
 use mw_mod_farm::host::{grow_edits, sapling_blocks, Env, FarmHost};
 use mw_mod_farm::CellView;
+#[cfg(test)]
+use mw_mod_terrain::TerrainState;
 use mw_runtime::local::Interval;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, Registry, World, WorldEvent};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World, WorldEvent};
 
 pub(crate) use mw_mod_farm::host::{crop_stage_of, stage_block_name};
 
-/// 把作物方块同步到已开始的阶段。作物被别的方块替换时，迟到的阶段变化不能再把它盖掉。
-pub(crate) fn sync_crop_block(
-    world: &mut World,
+/// 计算把作物方块同步到指定阶段所需的写入。作物被别的方块替换时，迟到的阶段变化不能再把它盖掉。
+pub(crate) fn crop_sync_edit(
+    world: &World,
     registry: &Registry,
     farm_pos: BlockPos,
     stage: u8,
-) {
-    let Some(y) = farm_pos.y.checked_add(1) else {
-        return;
-    };
+) -> Option<(BlockPos, BlockId)> {
+    let y = farm_pos.y.checked_add(1)?;
     let above = BlockPos::new(farm_pos.x, y, farm_pos.z);
-    let Some(id) = world.block(above) else {
-        return;
-    };
-    let Some(current) = registry.def(id).and_then(|d| crop_stage_of(&d.name)) else {
-        return;
-    };
-    if stage != current {
-        if let Some(block) = registry.lookup(stage_block_name(stage)) {
-            world.set_block(above, block);
-        }
+    let id = world.block(above)?;
+    let current = registry.def(id).and_then(|d| crop_stage_of(&d.name))?;
+    if stage == current || !world.may_edit(above) {
+        return None;
+    }
+    Some((above, registry.lookup(stage_block_name(stage))?))
+}
+
+/// 经地形域把作物方块同步到已开始的阶段。
+#[cfg(test)]
+pub(crate) fn sync_crop_block(
+    world: &mut World,
+    registry: &Registry,
+    terrain: &mut TerrainState,
+    farm_pos: BlockPos,
+    stage: u8,
+    now_ms: u64,
+) {
+    if let Some(edit) = crop_sync_edit(world, registry, farm_pos, stage) {
+        crate::actions::commit_terrain_checked(world, registry, terrain, &[edit], now_ms);
     }
 }
 
@@ -46,14 +56,7 @@ pub(crate) fn env_of<'a>(ctx: &'a PackContext<'_>) -> Env<'a> {
     }
 }
 
-/// 同步宿主列出的作物方块。
-pub(crate) fn sync_all(ctx: &mut PackContext<'_>, sync: &[(BlockPos, u8)]) {
-    for &(pos, stage) in sync {
-        sync_crop_block(ctx.world, ctx.registry, pos, stage);
-    }
-}
-
-/// 一帧推进：宿主换读数并结算，再同步变化了的作物方块。
+/// 一帧推进：宿主换读数并结算，再把作物阶段变化与树苗生长合批经地形域写回。
 pub(crate) fn step_frame(
     host: &mut FarmHost,
     ctx: &mut PackContext<'_>,
@@ -65,31 +68,43 @@ pub(crate) fn step_frame(
         registry: ctx.registry,
     };
     let stepped = host.step(&grid, env_of(ctx), events, time);
-    sync_all(ctx, &stepped.sync);
-    for pos in stepped.grow {
-        grow_sapling(host, ctx, pos);
+    let mut edits = Vec::new();
+    for &(pos, stage) in &stepped.sync {
+        if let Some(edit) = crop_sync_edit(ctx.world, ctx.registry, pos, stage) {
+            edits.push(edit);
+        }
     }
+    for pos in stepped.grow {
+        edits.extend(sapling_growth_edits(host, ctx, pos));
+    }
+    ctx.commit_blocks(&edits);
     stepped.ran
 }
 
-/// 到期的树苗长成树；已经不是树苗的忽略，树干被挡住的过一阵再试。
-fn grow_sapling(host: &mut FarmHost, ctx: &mut PackContext<'_>, pos: BlockPos) {
+/// 计算到期树苗长成树所需的写入；已经不是树苗的忽略，树干被挡住的过一阵再试。
+fn sapling_growth_edits(
+    host: &mut FarmHost,
+    ctx: &mut PackContext<'_>,
+    pos: BlockPos,
+) -> Vec<(BlockPos, BlockId)> {
     let name_at = |p: BlockPos| {
         let id = ctx.world.block(p)?;
         Some(ctx.registry.def(id)?.name.clone())
     };
     let Some(name) = name_at(pos).filter(|n| sapling_blocks().any(|s| s == n)) else {
-        return;
+        return Vec::new();
     };
     let Some(edits) = grow_edits(ctx.seed, pos, &name, &name_at) else {
         host.plant_sapling(pos, ctx.now_ms);
-        return;
+        return Vec::new();
     };
-    for (at, block) in edits {
-        if let Some(id) = ctx.registry.lookup(block) {
-            ctx.world.set_block(at, id);
-        }
-    }
+    edits
+        .into_iter()
+        .filter_map(|(at, block)| {
+            let id = ctx.registry.lookup(block)?;
+            (ctx.world.block(at).is_some() && ctx.world.may_edit(at)).then_some((at, id))
+        })
+        .collect()
 }
 
 /// 交互前把该格追到此刻。返回该格是否就绪。
@@ -100,7 +115,9 @@ pub(crate) fn refresh_cell(host: &mut FarmHost, ctx: &mut PackContext<'_>, pos: 
     };
     let (ready, stage) = host.refresh(&grid, env_of(ctx), pos, ctx.now_ms);
     if let Some(stage) = stage {
-        sync_crop_block(ctx.world, ctx.registry, pos, stage);
+        if let Some((above, block)) = crop_sync_edit(ctx.world, ctx.registry, pos, stage) {
+            ctx.commit_block(above, block);
+        }
     }
     ready
 }
@@ -119,7 +136,7 @@ pub(crate) fn harvest_cell(
     let _ = ctx.drop_by_key(above, PRODUCE_WHEAT, count);
     let _ = ctx.drop_by_key(above, SEED_WHEAT, 1);
     if let Some(s1) = ctx.registry.lookup(CROP_STAGE_BLOCKS[0]) {
-        ctx.world.set_block(above, s1);
+        ctx.commit_block(above, s1);
     }
     true
 }

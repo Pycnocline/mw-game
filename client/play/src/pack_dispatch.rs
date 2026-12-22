@@ -51,6 +51,7 @@ impl VoxelGame {
         }
         let items = &state.base.items;
         let packs = &mut state.packs;
+        let terrain = &mut state.actions.terrain;
         let world = self.dim.streamer.world_mut();
         let registry = &*self.registry;
         let bindings = &self.bindings;
@@ -77,6 +78,7 @@ impl VoxelGame {
                     seed: self.admin.seed,
                     now_ms,
                     events: $events,
+                    terrain: &mut *terrain,
                 }
             };
         }

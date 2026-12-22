@@ -35,7 +35,7 @@ pub use mw_runtime::action::Reject;
 pub(crate) use pickup::body;
 pub(crate) use run::run_hook;
 pub(crate) use snapshot::{Aim, SpecTable, TerrainSnap};
-pub(crate) use writer::WorldWriter;
+pub(crate) use writer::{commit_terrain_checked, WorldWriter};
 
 use mw_items::ItemStack;
 use mw_mod_terrain::TerrainState;

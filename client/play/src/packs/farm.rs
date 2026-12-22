@@ -107,17 +107,22 @@ impl GameplayPack for FarmPack {
                 let Some(farmland) = ctx.registry.lookup(FARMLAND_BLOCK) else {
                     return InteractionOutcome::Ignored;
                 };
-                ctx.world.set_block(pos, farmland);
+                if !ctx.commit_block(pos, farmland) {
+                    return InteractionOutcome::Ignored;
+                }
                 self.host.till(pos, ctx.now_ms);
                 InteractionOutcome::Consumed
             }
             Some(UseKind::Plant) => {
                 let above = pos.offset([0, 1, 0]);
-                if ctx.world.block(above) != Some(AIR) || !ctx.consume_held(1) {
+                if ctx.world.block(above) != Some(AIR)
+                    || !ctx.world.may_edit(above)
+                    || !ctx.consume_held(1)
+                {
                     return InteractionOutcome::Ignored;
                 }
                 if let Some(s1) = ctx.registry.lookup(CROP_STAGE_BLOCKS[0]) {
-                    ctx.world.set_block(above, s1);
+                    ctx.commit_block(above, s1);
                 }
                 self.host.plant_cell(pos, ctx.now_ms);
                 refresh_cell(&mut self.host, ctx, pos);
@@ -137,10 +142,13 @@ impl GameplayPack for FarmPack {
                 let Some(block) = ctx.registry.lookup(sapling) else {
                     return InteractionOutcome::Ignored;
                 };
-                if ctx.world.block(above) != Some(AIR) || !ctx.consume_held(1) {
+                if ctx.world.block(above) != Some(AIR)
+                    || !ctx.world.may_edit(above)
+                    || !ctx.consume_held(1)
+                {
                     return InteractionOutcome::Ignored;
                 }
-                ctx.world.set_block(above, block);
+                ctx.commit_block(above, block);
                 self.host.plant_sapling(above, ctx.now_ms);
                 InteractionOutcome::Consumed
             }
@@ -185,7 +193,7 @@ impl GameplayPack for FarmPack {
                     .and_then(|id| ctx.registry.def(id))
                     .and_then(|def| crop_stage_of(&def.name));
                 if had_plant && crop.is_some() {
-                    ctx.world.set_block(above, AIR);
+                    ctx.commit_block(above, AIR);
                     let _ = ctx.drop_by_key(above, SEED_WHEAT, 1);
                 }
             }

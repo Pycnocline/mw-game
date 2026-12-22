@@ -8,6 +8,7 @@ import sys
 import tomllib
 
 import foundation_rules as foundation
+import terrain_write_rules as terrain_writes
 from package_rules import CLIENT_ONLY, CLIENT_RUNTIME, DOC_DEBT, PACKAGES, TEST_ONLY
 from project_files import ROOT, WORKSPACES, entries
 
@@ -39,6 +40,7 @@ def source_errors(path, data):
                f"上限为 {MAX_LINES} 行、{MAX_BYTES} 字节，请按职责拆分")
     if path.suffix == ".rs":
         yield from foundation.source_errors(path, data)
+        yield from terrain_writes.source_errors(path, data)
         if re.search(rb"\binclude\s*!|#\s*\[\s*path\s*=", data):
             yield f"{path} 请用常规模块和显式依赖组织源码，禁止直接嵌入其他源码"
     if path.suffix == ".js" and path.parts[0] == "demo":

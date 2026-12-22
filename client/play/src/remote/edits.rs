@@ -1,4 +1,8 @@
 //! 每个待核对格子保留一份权威基线。有序叠加纯显示预测，不写本地背包或生成掉落。
+//!
+//! 豁免说明（#1398）：远程联机局下 `Host::Remote` 不建本地模拟与地形域状态，这里的
+//! `set_block` / `set_block_with` 只维护客户端缓存区块上的临时预测显示与回滚；权威写入
+//! 与区块修订全部由远端服务端经地形域提交。
 
 use crate::VoxelGame;
 use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos};

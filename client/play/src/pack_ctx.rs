@@ -7,7 +7,7 @@ use glam::Vec3;
 use mw_items::{ItemRegistry, ItemStack, PlayerInv};
 use mw_vitals::DamageSource;
 use mw_world::environment::{EnvironmentView, WeatherRegistry};
-use mw_world::{BlockPos, Registry, World};
+use mw_world::{BlockId, BlockPos, Registry, World};
 
 /// 玩法包之间的单向通知：发出方不依赖接收方，接收方按需忽略。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -86,9 +86,28 @@ pub struct PackContext<'a> {
     pub now_ms: u64,
     /// 本次派发结束后广播给全部玩法包的事件。
     pub events: &'a mut Vec<PackEvent>,
+    /// 地形域修订与待发记录；玩法包通过 [`Self::commit_block`] 等入口写格子。
+    pub(crate) terrain: &'a mut mw_mod_terrain::TerrainState,
 }
 
 impl PackContext<'_> {
+    /// 经地形域提交单格方块写入并推进所在区块修订；未加载或被宿主拒绝时返回 `false`。
+    pub(crate) fn commit_block(&mut self, pos: BlockPos, block: BlockId) -> bool {
+        !self.commit_blocks(&[(pos, block)]).is_empty()
+    }
+
+    /// 经地形域成批提交方块写入，每个被触及的区块修订只加一。
+    pub(crate) fn commit_blocks(&mut self, sets: &[(BlockPos, BlockId)]) -> Vec<[i32; 3]> {
+        crate::actions::commit_terrain_checked(
+            self.world,
+            self.registry,
+            self.terrain,
+            sets,
+            self.now_ms,
+        )
+        .0
+    }
+
     /// 查询当前主手物品堆（若有背包且非空）。
     pub fn held_item(&self) -> Option<ItemStack> {
         self.inv.as_ref().and_then(|inv| inv.held())

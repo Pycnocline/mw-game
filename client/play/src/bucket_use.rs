@@ -156,7 +156,12 @@ pub(crate) fn bucket_use(
             .find(|(_, b)| Some(*b) == name.as_deref())
             .and_then(|(i, _)| survival.items.id(i));
         let Some(filled) = filled else { return };
-        game.set_block(pos, mw_world::AIR);
+        if game
+            .commit_terrain_blocks(&[(pos, mw_world::AIR)])
+            .is_empty()
+        {
+            return;
+        }
         swap_bucket(game, survival, filled);
         return;
     }
@@ -178,7 +183,9 @@ pub(crate) fn bucket_use(
     if !free {
         return;
     }
-    game.set_block(pos, source);
+    if game.commit_terrain_blocks(&[(pos, source)]).is_empty() {
+        return;
+    }
     swap_bucket(game, survival, empty);
 }
 

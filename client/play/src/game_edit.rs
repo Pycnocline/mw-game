@@ -220,6 +220,9 @@ impl VoxelGame {
             }
         }
         // 上面没走动作的直接写路径，同样要过放置前置条件。
+        // 豁免说明（#1398）：此路径仅服务无玩家宿主或缺少命中面的放置，有意保留在地形域
+        // 意图迁移范围之外；有玩家且带命中面的放置已在上方转为 `UseBlock` 请求经 `mw-actions`
+        // 与地形域提交。
         #[cfg(feature = "factory")]
         if survival
             .as_deref()
