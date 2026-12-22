@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+"""合并前按最新主干再检查一次，防止两个各自通过的 PR 先后合入后主干编译不过。
+
+用法：python3 -B tools/premerge.py PR号 [--merge]
+
+PR 的检查跑在当时的主干上，等它跑完，主干往往又进了好几个提交。这里把 PR 合到此刻的主干上，
+在固定的临时工作目录里跑结构检查和受影响工作区的 cargo check（含测试与示例）。只用本机，不占 CI。
+检查期间主干又动了就接着查，增量编译很快。--merge 时通过后立即按查过的提交 squash 合入。
+
+退出码：0 可以合；1 合起来有问题；2 现在不能合（冲突、检查没过、PR 已关）；3 主干自己就编译不过。
+"""
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TREE = ROOT / "target" / "premerge"
+MAX_ROUNDS = 6
+CODE = (".rs", ".toml", ".lock", ".json", ".wgsl", ".txt")
+# 三个工作区都会用到的目录和文件。
+SHARED = {"crates", "apps", "assets", "fixtures", ".cargo", "Cargo.toml", "Cargo.lock"}
+WORKSPACES = {"root": ".", "client": "client", "network": "network"}
+
+
+def run(*args, cwd=ROOT, check=True):
+    done = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
+    if check and done.returncode:
+        sys.exit(f"命令失败：{' '.join(args)}\n{done.stderr.strip()}")
+    return done
+
+
+def git(*args, cwd=ROOT, check=True):
+    return run("git", *args, cwd=cwd, check=check).stdout.strip()
+
+
+def api(repo, path):
+    return json.loads(run("gh", "api", f"repos/{repo}/{path}").stdout)
+
+
+def repo_name():
+    """从 origin 地址取“所有者/仓库”。"""
+    parts = git("remote", "get-url", "origin").rstrip("/").removesuffix(".git").replace(":", "/").split("/")
+    return "/".join(parts[-2:])
+
+
+def workspaces(moved, own):
+    """主干新动的文件和 PR 自己的文件合起来要查哪些工作区。有一边没动代码就不用编译。
+
+    根工作区的包被另外两个工作区引用，所以动了根就全查。
+    """
+    sides = [[f for f in files if f.endswith(CODE)] for files in (moved, own)]
+    if not all(sides):
+        return []
+    names = {f.split("/", 1)[0] for f in sides[0] + sides[1]}
+    if names & SHARED:
+        return ["root", "client", "network"]
+    # 客户端和服务端的测试互相引用，改一边也查另一边。
+    return ["client", "network"] if names & {"client", "network"} else []
+
+
+def not_green(runs):
+    """返回没有通过的检查。一个检查都没有也算没过。"""
+    if not runs:
+        return ["还没有检查"]
+    latest = {}
+    for item in sorted(runs, key=lambda r: r["started_at"] or ""):
+        latest[item["name"]] = item  # 重跑过的只看最后一次。
+    good = {"success", "neutral", "skipped"}
+    return [f"{n}（{r['conclusion'] or r['status']}）" for n, r in latest.items() if r["conclusion"] not in good]
+
+
+def fetch(number):
+    git("fetch", "-q", "origin", "main", f"pull/{number}/head:refs/premerge/{number}", "--force")
+    return git("rev-parse", "origin/main"), git("rev-parse", f"refs/premerge/{number}")
+
+
+def combine(main, head):
+    """在临时工作目录里把 PR 合到主干上。冲突时返回 False。"""
+    if not (TREE / ".git").exists():
+        git("worktree", "prune")
+        git("worktree", "add", "-q", "--detach", "--force", str(TREE), main)
+    git("reset", "-q", "--hard", main, cwd=TREE)
+    git("clean", "-qfd", cwd=TREE)
+    who = ("-c", "user.name=premerge", "-c", "user.email=premerge@localhost")
+    return run("git", *who, "merge", "-q", "--no-edit", head, cwd=TREE, check=False).returncode == 0
+
+
+def compile_check(name):
+    """编译错误和编译警告都算不过：CI 的静态分析把警告当错误。"""
+    folder = WORKSPACES[name]
+    env = os.environ | {"CARGO_TARGET_DIR": str(ROOT / folder / "target"), "CARGO_TERM_COLOR": "never"}
+    done = subprocess.run(
+        ["cargo", "check", "--workspace", "--all-targets", "--locked"],
+        cwd=TREE / folder, env=env, capture_output=True, text=True,
+    )
+    bad = done.returncode or re.search(r"^warning: (?!.*generated \d+ warning)", done.stderr, re.M)
+    if bad:
+        start = re.search(r"^(error|warning)", done.stderr, re.M)
+        print(done.stderr[start.start() if start else 0:][:6000])
+    return not bad
+
+
+def examine(names):
+    done = run(sys.executable, "-B", "tools/check_structure.py", cwd=TREE, check=False)
+    if done.returncode:
+        print((done.stdout + done.stderr).strip()[-3000:])
+        return False
+    for name in names:
+        print(f"编译检查 {name} 工作区", flush=True)
+        if not compile_check(name):
+            return False
+    return True
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("number", type=int, help="PR 号")
+    parser.add_argument("--merge", action="store_true", help="通过后立即合入")
+    args = parser.parse_args()
+    repo = repo_name()
+
+    pull = api(repo, f"pulls/{args.number}")
+    if pull["state"] != "open":
+        print("PR 不在打开状态")
+        return 2
+    seen = None
+    for _ in range(MAX_ROUNDS):
+        main_sha, head = fetch(args.number)
+        if main_sha == seen:
+            break
+        waiting = not_green(api(repo, f"commits/{head}/check-runs?per_page=100")["check_runs"])
+        if waiting:
+            print("检查没有全部通过：" + "、".join(waiting))
+            return 2
+        if not combine(main_sha, head):
+            print("和最新主干有冲突，先同步主干")
+            return 2
+        since = seen or git("merge-base", main_sha, head)
+        moved = git("diff", "--name-only", since, main_sha).splitlines()
+        own = git("diff", "--name-only", f"{main_sha}...{head}").splitlines()
+        print(f"主干 {main_sha[:10]} 加 PR {head[:10]}", flush=True)
+        names = workspaces(moved, own)
+        if not examine(names):
+            print("再查主干自己", flush=True)
+            git("reset", "-q", "--hard", main_sha, cwd=TREE)
+            if examine(names):
+                print("主干没问题，合上这个 PR 就不行了：同步主干、修好再合")
+                return 1
+            print("主干自己就不过，不是这个 PR 的问题：等主干修好再合")
+            return 3
+        seen = main_sha
+    else:
+        print("主干一直在动，最后一轮之后又有新提交；前面各轮都通过，仍可以合")
+
+    command = ["gh", "api", "-X", "PUT", f"repos/{repo}/pulls/{args.number}/merge",
+               "-f", "merge_method=squash", "-f", f"sha={head}"]
+    if not args.merge:
+        print("可以合：" + " ".join(command))
+        return 0
+    done = run(*command, check=False)
+    print("已合入" if done.returncode == 0 else f"合入失败：{(done.stdout + done.stderr).strip()}")
+    return 0 if done.returncode == 0 else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

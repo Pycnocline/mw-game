@@ -1,0 +1,40 @@
+"""tools/premerge.py 的判断规则。"""
+
+import unittest
+
+import premerge
+
+
+def check(name, conclusion, started="2026-01-01T00:00:00Z"):
+    return {"name": name, "conclusion": conclusion, "status": "completed" if conclusion else "in_progress",
+            "started_at": started}
+
+
+class PremergeTest(unittest.TestCase):
+    def test_nothing_to_compile_when_one_side_has_no_code(self):
+        self.assertEqual(premerge.workspaces([], ["crates/a/src/lib.rs"]), [])
+        self.assertEqual(premerge.workspaces(["CONTRIBUTING.md"], ["crates/a/src/lib.rs"]), [])
+        self.assertEqual(premerge.workspaces(["crates/a/src/lib.rs"], ["README.md"]), [])
+
+    def test_shared_crates_reach_every_workspace(self):
+        both = premerge.workspaces(["client/play/src/lib.rs"], ["crates/a/src/lib.rs"])
+        self.assertEqual(both, ["root", "client", "network"])
+
+    def test_client_and_network_are_checked_together(self):
+        self.assertEqual(premerge.workspaces(["client/a.rs"], ["client/b.rs"]), ["client", "network"])
+        self.assertEqual(premerge.workspaces(["network/a.rs"], ["network/b.rs"]), ["client", "network"])
+
+    def test_unfinished_failed_or_missing_checks_block(self):
+        self.assertTrue(premerge.not_green([]))
+        self.assertTrue(premerge.not_green([check("a", None)]))
+        self.assertTrue(premerge.not_green([check("a", "success"), check("b", "failure")]))
+        self.assertFalse(premerge.not_green([check("a", "success"), check("b", "skipped")]))
+
+    def test_only_the_last_run_of_a_check_counts(self):
+        old, new = "2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z"
+        self.assertFalse(premerge.not_green([check("a", "success", new), check("a", "cancelled", old)]))
+        self.assertTrue(premerge.not_green([check("a", "failure", new), check("a", "success", old)]))
+
+
+if __name__ == "__main__":
+    unittest.main()
