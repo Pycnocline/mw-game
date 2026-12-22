@@ -46,7 +46,9 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
             light = sum[f].rgb / sum[f].a;
         }
         if (old != NONE) {
-            light = mix(was[old * 6u + f].rgb, light, BLEND);
+            // 这一帧没有射线落到这个朝向时沿用旧值。
+            let blend = select(0.0, BLEND, sum[f].a > 0.0);
+            light = mix(was[old * 6u + f].rgb, light, blend);
         }
         lit[probe * 6u + f] = vec4<f32>(light, 1.0);
     }

@@ -1,5 +1,6 @@
-//! 五步的管线和绑定组。深度采样数和颜色格式变了才重建管线。
+//! 各步的管线和绑定组。深度采样数和颜色格式变了才重建管线。
 use crate::buffers::Buffers;
+use crate::screen::Screen;
 use mw_graphics::effect::SceneInputs;
 use mw_graphics::grid::VoxelGrid;
 use wgpu::*;
@@ -9,6 +10,9 @@ pub struct Pipelines {
     pub trace: ComputePipeline,
     pub merge: [ComputePipeline; 3],
     pub irradiance: ComputePipeline,
+    pub args: ComputePipeline,
+    pub neighbors: [ComputePipeline; 2],
+    pub resolve: ComputePipeline,
     pub composite: RenderPipeline,
     samples: u32,
     format: TextureFormat,
@@ -21,6 +25,9 @@ pub struct Groups {
     pub trace: BindGroup,
     pub merge: [BindGroup; 3],
     pub irradiance: BindGroup,
+    pub args: BindGroup,
+    pub neighbors: [BindGroup; 2],
+    pub resolve: BindGroup,
     pub composite: BindGroup,
 }
 
@@ -41,8 +48,8 @@ fn depth_source(samples: u32) -> String {
     )
 }
 
-/// 各步拼好的着色器源码：登记、追踪、合并、受光、叠加。
-pub fn sources(samples: u32) -> [String; 5] {
+/// 各步拼好的着色器源码：登记、追踪、合并、受光、屏幕累积、叠加、派发大小、查邻居。
+pub fn sources(samples: u32) -> [String; 8] {
     let depth = depth_source(samples);
     let depth = depth.as_str();
     let join = |parts: &[&str]| parts.concat();
@@ -56,16 +63,24 @@ pub fn sources(samples: u32) -> [String; 5] {
             LOOKUP,
             include_str!("shaders/trace.wgsl"),
         ]),
-        join(&[COMMON, LOOKUP, include_str!("shaders/merge.wgsl")]),
+        join(&[COMMON, include_str!("shaders/merge.wgsl")]),
         join(&[COMMON, include_str!("shaders/irradiance.wgsl")]),
         join(&[
             COMMON,
             depth,
             SURFACE,
-            MARCH,
             LOOKUP,
+            include_str!("shaders/resolve.wgsl"),
+        ]),
+        join(&[
+            COMMON,
+            depth,
+            SURFACE,
+            MARCH,
             include_str!("shaders/composite.wgsl"),
         ]),
+        join(&[COMMON, include_str!("shaders/args.wgsl")]),
+        join(&[COMMON, LOOKUP, include_str!("shaders/neighbors.wgsl")]),
     ]
 }
 
@@ -145,12 +160,16 @@ fn composite(
 
 impl Pipelines {
     pub fn new(device: &Device, samples: u32, format: TextureFormat, linear: bool) -> Self {
-        let [insert, trace, merge, irradiance, add] = sources(samples).map(|s| module(device, &s));
+        let [insert, trace, merge, irradiance, resolve, add, args, neighbors] =
+            sources(samples).map(|s| module(device, &s));
         Self {
             insert: compute(device, &insert, &[]),
             trace: compute(device, &trace, &[]),
             merge: [0., 1., 2.].map(|level| compute(device, &merge, &[("LEVEL", level)])),
             irradiance: compute(device, &irradiance, &[]),
+            resolve: compute(device, &resolve, &[]),
+            args: compute(device, &args, &[]),
+            neighbors: [0., 1.].map(|level| compute(device, &neighbors, &[("LEVEL", level)])),
             composite: composite(device, &add, format, linear),
             samples,
             format,
@@ -168,6 +187,7 @@ impl Pipelines {
         b: &Buffers,
         grid: &VoxelGrid,
         depth: &TextureView,
+        screen: &Screen,
     ) -> Groups {
         let resource = |binding: u32| -> BindingResource<'_> {
             match binding {
@@ -183,6 +203,12 @@ impl Pipelines {
                 9 => b.previous.as_entire_binding(),
                 10 => b.was.as_entire_binding(),
                 11 => b.merged.as_entire_binding(),
+                13 => BindingResource::TextureView(screen.previous()),
+                14 => BindingResource::TextureView(screen.current()),
+                // 叠加时读的是本帧写好的那张。
+                15 => BindingResource::TextureView(screen.current()),
+                16 => b.near.as_entire_binding(),
+                17 => b.args.as_entire_binding(),
                 _ => b.lit.as_entire_binding(),
             }
         };
@@ -206,12 +232,12 @@ impl Pipelines {
         Groups {
             insert: of(&self.insert, &[0, 1, 2, 3, 4, 5]),
             trace: of(&self.trace, &[0, 1, 2, 3, 6, 7, 8, 9, 10]),
-            merge: [0, 1, 2].map(|i| of(&self.merge[i], &[2, 3, 5, 8, 11])),
+            merge: [0, 1, 2].map(|i| of(&self.merge[i], &[5, 8, 11, 16])),
+            args: of(&self.args, &[4, 17]),
+            neighbors: [0, 1].map(|i| of(&self.neighbors[i], &[2, 3, 5, 16])),
             irradiance: of(&self.irradiance, &[5, 9, 10, 11, 12]),
-            composite: group(
-                self.composite.get_bind_group_layout(0),
-                &[0, 1, 2, 3, 6, 7, 12],
-            ),
+            resolve: of(&self.resolve, &[0, 1, 2, 3, 12, 13, 14]),
+            composite: group(self.composite.get_bind_group_layout(0), &[0, 1, 6, 7, 15]),
         }
     }
 }

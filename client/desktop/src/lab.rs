@@ -7,6 +7,7 @@ mod horizon_feed;
 mod radiance_feed;
 
 pub use horizon_feed::{fog, wait as wait_far};
+pub use radiance_feed::busy;
 
 use mw_graphics::Renderer;
 use mw_lab::{Session, EXPERIMENTS};

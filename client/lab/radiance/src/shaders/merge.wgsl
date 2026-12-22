@@ -1,25 +1,20 @@
 // 第三步：从最远一级往回合并。本级没挡住的部分，接上一级同方向四个子格的平均。
 override LEVEL: u32 = 0u;
 
-@group(0) @binding(2) var<storage, read> keys: array<u32>;
-@group(0) @binding(3) var<storage, read> values: array<u32>;
 @group(0) @binding(5) var<storage, read> probes: array<vec4<i32>>;
 @group(0) @binding(8) var<storage, read> bins: array<u32>;
 @group(0) @binding(11) var<storage, read_write> merged: array<vec4<f32>>;
-
-fn table_key(at: u32) -> u32 { return keys[at]; }
-fn table_value(at: u32) -> u32 { return values[at]; }
+@group(0) @binding(16) var<storage, read> near: array<u32>;
 
 // 上一级在 `x` 处、粗方向 `cell` 的平均光：只对存在的探针做三线性。
-fn farther(x: vec3<f32>, cell: vec2<u32>) -> vec4<f32> {
+fn farther(probe: u32, x: vec3<f32>, cell: vec2<u32>) -> vec4<f32> {
     let up = LEVEL + 1u;
     let p = x / spacing(up) - 0.5;
-    let base = vec3<i32>(floor(p));
     let f = p - floor(p);
     var sum = vec4<f32>(0.0);
     for (var i = 0u; i < 8u; i++) {
         let o = vec3<u32>(i & 1u, (i >> 1u) & 1u, (i >> 2u) & 1u);
-        let index = find(up, base + vec3<i32>(o));
+        let index = near[probe * 8u + i];
         if (index == NONE) {
             continue;
         }
@@ -45,7 +40,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     let dir = id.x % n;
     let at = LEVEL * BINS + id.x;
     let info = probes[first_probe(LEVEL) + probe];
-    if (info.w == 0) {
+    if (probe >= capacity(LEVEL) || info.w == 0) {
         return;
     }
     let count = bins[at * 4u + 3u] & 0xffffu;
@@ -61,7 +56,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     if (LEVEL + 1u < CASCADES) {
         let g = grid_of(LEVEL);
         let x = (vec3<f32>(info.xyz) + 0.5) * spacing(LEVEL);
-        far = farther(x, vec2<u32>(dir % g.x, dir / g.x));
+        far = farther(first_probe(LEVEL) + probe, x, vec2<u32>(dir % g.x, dir / g.x));
     }
     let known = max(f32(count > 0u), far.a);
     merged[at] = vec4<f32>(own + through * far.rgb, known);

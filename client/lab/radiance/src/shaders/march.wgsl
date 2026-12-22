@@ -20,6 +20,9 @@ fn cell_at(v: vec3<i32>) -> u32 {
     return cells[slot * 4096 + l.x + l.z * 16 + l.y * 256];
 }
 
+// 第 15 位是占用位；更高的位存别的信息，不能拿整格是否为 0 判断。
+fn solid(cell: u32) -> bool { return (cell & 0x8000u) != 0u; }
+
 struct Hit { t: f32, cell: u32, normal: vec3<f32> }
 
 fn march(origin: vec3<f32>, d: vec3<f32>, limit: f32) -> Hit {
@@ -38,7 +41,7 @@ fn march(origin: vec3<f32>, d: vec3<f32>, limit: f32) -> Hit {
             size = 16.0;
         } else {
             let cell = cell_at(v);
-            if (cell != 0u) {
+            if (solid(cell)) {
                 return Hit(t, cell, normal);
             }
         }

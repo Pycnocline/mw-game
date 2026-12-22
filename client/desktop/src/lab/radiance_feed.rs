@@ -1,6 +1,6 @@
-//! 间接光实验的装配：算每种方块的颜色与发光，把加载和改动的区块送进体素网格。
+//! 间接光实验的装配：算每种方块的颜色与发光，把相机周围加载和改动的区块送进体素网格。
 
-use mw_graphics::grid::{cell, CELLS};
+use mw_graphics::grid::{cell, CELLS, SPAN};
 use mw_graphics::voxel::textures::TileSet;
 use mw_graphics::Renderer;
 use mw_lab_radiance::{Feed, Radiance};
@@ -8,9 +8,15 @@ use mw_play::{FrameOutput, VoxelGame};
 use mw_world::{BlockId, BlockPos, BlockRegistry};
 use std::cell::RefCell;
 use std::collections::{BTreeSet, VecDeque};
+use std::time::{Duration, Instant};
 
-/// 每帧最多读这么多区块，避免刚打开时卡住。
-const PER_FRAME: usize = 64;
+/// 每帧读区块最多花这么久，至少读一个。
+const PER_FRAME: Duration = Duration::from_micros(300);
+
+/// 网格只有 [`SPAN`] 个区块宽：只留中心周围这一圈，别的区块会和它们抢槽位。
+fn in_window(center: [i32; 3], key: [i32; 3]) -> bool {
+    (0..3).all(|i| (-SPAN[i] / 2..SPAN[i] / 2).contains(&(key[i] - center[i])))
+}
 
 struct State {
     feed: Feed,
@@ -18,18 +24,61 @@ struct State {
     table: Vec<u32>,
     pending: VecDeque<[i32; 3]>,
     queued: BTreeSet<[i32; 3]>,
+    /// 相机所在区块，网格窗口以它为中心。
+    center: [i32; 3],
+    /// 已经送进网格的区块。
+    resident: BTreeSet<[i32; 3]>,
 }
 
 impl State {
     fn queue(&mut self, key: [i32; 3]) {
-        if self.queued.insert(key) {
+        if in_window(self.center, key) && self.queued.insert(key) {
             self.pending.push_back(key);
+        }
+    }
+
+    fn drop_chunk(&mut self, key: [i32; 3]) {
+        self.queued.remove(&key);
+        if self.resident.remove(&key) {
+            self.feed.remove(key);
+        }
+    }
+
+    /// 相机换了区块：撤掉出窗口的，补上进窗口的。
+    fn recenter(&mut self, game: &VoxelGame) {
+        let center = chunk_of(game);
+        if center == self.center {
+            return;
+        }
+        self.center = center;
+        let gone: Vec<_> = self
+            .resident
+            .iter()
+            .filter(|&&k| !in_window(center, k))
+            .copied()
+            .collect();
+        for key in gone {
+            self.drop_chunk(key);
+        }
+        for c in game.loaded_chunks() {
+            let key = [c.x, c.y, c.z];
+            if !self.resident.contains(&key) {
+                self.queue(key);
+            }
         }
     }
 }
 
 thread_local! {
     static STATE: RefCell<Option<State>> = const { RefCell::new(None) };
+}
+
+fn chunk_of(game: &VoxelGame) -> [i32; 3] {
+    game.player()
+        .body
+        .pos
+        .to_array()
+        .map(|v| (v.floor() as i32).div_euclid(16))
 }
 
 /// 一层贴图里不透明像素的平均色。
@@ -98,6 +147,8 @@ pub fn apply(on: bool, gpu: &mut Renderer, game: &VoxelGame) -> Result<(), Strin
             table: table(game),
             pending: VecDeque::new(),
             queued: BTreeSet::new(),
+            center: chunk_of(game),
+            resident: BTreeSet::new(),
         };
         for c in game.loaded_chunks() {
             new.queue([c.x, c.y, c.z]);
@@ -126,24 +177,53 @@ pub fn chunks(out: &FrameOutput, game: &VoxelGame) {
             return;
         };
         for &key in &out.removed {
-            state.queued.remove(&key);
-            state.feed.remove(key);
+            state.drop_chunk(key);
         }
+        state.recenter(game);
         for mesh in &out.meshes {
             state.queue(mesh.key);
         }
-        let mut done = 0;
-        while done < PER_FRAME {
-            let Some(key) = state.pending.pop_front() else {
-                break;
-            };
+        let start = Instant::now();
+        while let Some(key) = state.pending.pop_front() {
             if !state.queued.remove(&key) {
                 continue;
             }
             if let Some(cells) = read(game, &state.table, key) {
                 state.feed.set(key, cells);
-                done += 1;
+                state.resident.insert(key);
+            }
+            if start.elapsed() >= PER_FRAME {
+                break;
             }
         }
     });
+}
+
+/// 还有区块等着送进网格。离屏截图要等它清空。
+pub fn busy() -> bool {
+    STATE.with_borrow(|state| state.as_ref().is_some_and(|s| !s.pending.is_empty()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn chunks_in_the_window_never_share_a_slot() {
+        let center = [3, -1, 40];
+        let mut slots = BTreeSet::new();
+        let mut inside = 0;
+        for x in -20..20 {
+            for y in -8..8 {
+                for z in 20..60 {
+                    if in_window(center, [x, y, z]) {
+                        inside += 1;
+                        slots.insert(mw_graphics::grid::slot([x, y, z]));
+                    }
+                }
+            }
+        }
+        assert_eq!(inside, 16 * 8 * 16);
+        assert_eq!(slots.len(), inside);
+    }
 }

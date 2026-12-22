@@ -6,7 +6,9 @@ struct Frame {
     sun: vec4<f32>,
     size: vec2<u32>,
     frame: u32,
-    pad: u32,
+    stride: u32,
+    prev_view_proj: mat4x4<f32>,
+    prev_eye: vec4<f32>,
 }
 @group(0) @binding(0) var<uniform> u: Frame;
 

@@ -14,10 +14,13 @@ pub const CELLS: usize = 16 * 16 * 16;
 const CELL_BYTES: u64 = (CELLS * 4) as u64;
 const TAG_BYTES: u64 = 16;
 
+/// 占用位。是不是空气只看它：其余的位可能另存别的信息。
+pub const SOLID: u32 = 1 << 15;
+
 /// 一格的编码。0 是空气。
 pub fn cell(albedo: [u8; 3], emission: u8) -> u32 {
     let [r, g, b] = albedo.map(|v| u32::from(v >> 3));
-    r | g << 5 | b << 10 | 1 << 15 | u32::from(emission.min(15)) << 16
+    r | g << 5 | b << 10 | SOLID | u32::from(emission.min(15)) << 16
 }
 
 /// 区块坐标落在哪个槽位。相距整数个 [`SPAN`] 的区块共用槽位。
@@ -65,7 +68,7 @@ impl VoxelGrid {
     /// 写入一个区块，顶掉槽位里原来的。
     pub fn set(&mut self, queue: &Queue, chunk: [i32; 3], cells: &[u32; CELLS]) {
         let at = slot(chunk);
-        let filled = cells.iter().filter(|&&c| c != 0).count() as i32;
+        let filled = cells.iter().filter(|&&c| c & SOLID != 0).count() as i32;
         if filled > 0 {
             let offset = u64::from(at) * CELL_BYTES;
             queue.write_buffer(&self.cells, offset, bytemuck::cast_slice(cells));

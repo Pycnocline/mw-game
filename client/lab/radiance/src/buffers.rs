@@ -22,7 +22,34 @@ struct Uniforms {
     sun: [f32; 4],
     size: [u32; 2],
     frame: u32,
-    pad: u32,
+    stride: u32,
+    prev_view_proj: [f32; 16],
+    prev_eye: [f32; 4],
+}
+
+/// 每帧最多发这么多条射线。也保证了单个方向格的计数装得进 16 位。
+const RAY_BUDGET: u32 = 65535;
+
+/// 一条射线管的像素块边长。
+pub fn stride(size: [u32; 2]) -> u32 {
+    let rays = |s: u32| size[0].div_ceil(s) * size[1].div_ceil(s);
+    (2..64).find(|&s| rays(s) <= RAY_BUDGET).unwrap_or(64)
+}
+
+/// 一帧的相机，留给下一帧找回历史值。
+#[derive(Clone, Copy)]
+pub struct Camera {
+    view_proj: [f32; 16],
+    eye: [f32; 4],
+}
+
+impl Camera {
+    pub fn of(scene: &SceneInputs<'_>) -> Self {
+        Self {
+            view_proj: scene.view_proj.to_cols_array(),
+            eye: scene.eye.extend(0.).to_array(),
+        }
+    }
 }
 
 pub struct Buffers {
@@ -38,6 +65,10 @@ pub struct Buffers {
     pub previous: Buffer,
     /// 上一帧的受光。
     pub was: Buffer,
+    /// 各探针在上一级的八个邻居。
+    pub near: Buffer,
+    /// 按探针数写出的派发大小。
+    pub args: Buffer,
 }
 
 impl Buffers {
@@ -69,6 +100,12 @@ impl Buffers {
             lit: store("radiance lit", lit),
             previous: store("radiance previous", 2 * TABLE * 4),
             was: store("radiance was", lit),
+            near: store("radiance near", PROBES * 8 * 4),
+            args: make(
+                "radiance args",
+                6 * 12,
+                BufferUsages::STORAGE | BufferUsages::INDIRECT,
+            ),
         }
     }
 
@@ -79,6 +116,7 @@ impl Buffers {
         encoder: &mut CommandEncoder,
         scene: &SceneInputs<'_>,
         frame: u32,
+        previous: Camera,
     ) {
         let uniforms = Uniforms {
             view_proj: scene.view_proj.to_cols_array(),
@@ -87,7 +125,9 @@ impl Buffers {
             sun: scene.sun.extend(scene.daylight).to_array(),
             size: scene.size,
             frame,
-            pad: 0,
+            stride: stride(scene.size),
+            prev_view_proj: previous.view_proj,
+            prev_eye: previous.eye,
         };
         queue.write_buffer(&self.uniforms, 0, bytemuck::bytes_of(&uniforms));
         for buffer in [&self.keys, &self.counters, &self.probes, &self.bins] {
@@ -101,5 +141,20 @@ impl Buffers {
         encoder.copy_buffer_to_buffer(&self.keys, 0, &self.previous, 0, half);
         encoder.copy_buffer_to_buffer(&self.values, 0, &self.previous, half, half);
         encoder.copy_buffer_to_buffer(&self.lit, 0, &self.was, 0, self.was.size());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rays_stay_within_budget_at_any_size() {
+        for size in [[640, 360], [1715, 965], [1920, 1080], [3840, 2160]] {
+            let s = stride(size);
+            assert!(size[0].div_ceil(s) * size[1].div_ceil(s) <= RAY_BUDGET);
+        }
+        assert_eq!(stride([640, 360]), 2);
+        assert_eq!(stride([3840, 2160]), 12);
     }
 }

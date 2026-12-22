@@ -1,7 +1,7 @@
 //! 实验：稀疏探针加分裂光线的间接光，做法参考公开论文 arXiv 2607.20384，代码自写。
 //!
 //! 每帧：为看得见的表面登记稀疏探针，从表面发射线并按命中距离分摊到各级，从远到近合并，
-//! 折成六个轴向的受光后叠到画面上。只加方块表面之间的反弹光和发光方块的光，
+//! 折成六个轴向的受光；再在半分辨率下插值、跨帧累积成一张受光贴图，放大后叠到画面上。只加方块表面之间的反弹光和发光方块的光，
 //! 天光仍由原来的着色器算。只依赖渲染器公开的 [`mw_graphics::effect`] 和
 //! [`mw_graphics::grid`]。
 #![warn(missing_docs)]
@@ -9,13 +9,15 @@
 mod buffers;
 mod feed;
 mod pipelines;
+mod screen;
 
 pub use feed::Feed;
 
-use buffers::Buffers;
+use buffers::{Buffers, Camera};
 use mw_graphics::effect::{SceneEffect, SceneInputs};
 use mw_graphics::grid::VoxelGrid;
 use pipelines::Pipelines;
+use screen::Screen;
 use wgpu::{
     CommandEncoder, ComputePassDescriptor, Device, LoadOp, Operations, Queue,
     RenderPassColorAttachment, RenderPassDescriptor, StoreOp,
@@ -31,6 +33,8 @@ pub struct Radiance {
     pipelines: Option<Pipelines>,
     feed: Feed,
     frame: u32,
+    screen: Option<Screen>,
+    previous: Option<Camera>,
 }
 
 impl Radiance {
@@ -42,6 +46,8 @@ impl Radiance {
             pipelines: None,
             feed,
             frame: 0,
+            screen: None,
+            previous: None,
         }
     }
 }
@@ -67,27 +73,52 @@ impl SceneEffect for Radiance {
             return;
         };
         self.frame = self.frame.wrapping_add(1);
+        if !self.screen.as_ref().is_some_and(|s| s.fits(scene.size)) {
+            self.screen = Some(Screen::new(device, scene.size));
+        }
+        let Some(screen) = &mut self.screen else {
+            return;
+        };
+        screen.flip();
+        let now = Camera::of(scene);
+        let before = self.previous.replace(now).unwrap_or(now);
         let b = &self.buffers;
-        b.begin(queue, encoder, scene, self.frame);
-        let groups = p.groups(device, b, &self.grid, scene.depth);
+        b.begin(queue, encoder, scene, self.frame, before);
+        let groups = p.groups(device, b, &self.grid, scene.depth, screen);
+        // 登记按 2×2 一个点，射线按预算取更大的块。
         let pixels = scene.size.map(|v| v.div_ceil(2).div_ceil(8));
+        let stride = buffers::stride(scene.size);
+        let rays = scene.size.map(|v| v.div_ceil(stride).div_ceil(8));
+        let half = screen.size().map(|v| v.div_ceil(8));
         let mut pass = encoder.begin_compute_pass(&ComputePassDescriptor {
             label: Some("radiance"),
             timestamp_writes: None,
         });
-        for (pipeline, group) in [(&p.insert, &groups.insert), (&p.trace, &groups.trace)] {
-            pass.set_pipeline(pipeline);
-            pass.set_bind_group(0, group, &[]);
-            pass.dispatch_workgroups(pixels[0], pixels[1], 1);
+        pass.set_pipeline(&p.insert);
+        pass.set_bind_group(0, &groups.insert, &[]);
+        pass.dispatch_workgroups(pixels[0], pixels[1], 1);
+        pass.set_pipeline(&p.args);
+        pass.set_bind_group(0, &groups.args, &[]);
+        pass.dispatch_workgroups(1, 1, 1);
+        pass.set_pipeline(&p.trace);
+        pass.set_bind_group(0, &groups.trace, &[]);
+        pass.dispatch_workgroups(rays[0], rays[1], 1);
+        for level in 0..p.neighbors.len() {
+            pass.set_pipeline(&p.neighbors[level]);
+            pass.set_bind_group(0, &groups.neighbors[level], &[]);
+            pass.dispatch_workgroups_indirect(&b.args, (3 + level as u64) * 12);
         }
         for level in (0..p.merge.len()).rev() {
             pass.set_pipeline(&p.merge[level]);
             pass.set_bind_group(0, &groups.merge[level], &[]);
-            pass.dispatch_workgroups(buffers::BINS / 64, 1, 1);
+            pass.dispatch_workgroups_indirect(&b.args, level as u64 * 12);
         }
         pass.set_pipeline(&p.irradiance);
         pass.set_bind_group(0, &groups.irradiance, &[]);
-        pass.dispatch_workgroups(buffers::PROBES_0 / 64, 1, 1);
+        pass.dispatch_workgroups_indirect(&b.args, 5 * 12);
+        pass.set_pipeline(&p.resolve);
+        pass.set_bind_group(0, &groups.resolve, &[]);
+        pass.dispatch_workgroups(half[0], half[1], 1);
         drop(pass);
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
             label: Some("radiance composite"),

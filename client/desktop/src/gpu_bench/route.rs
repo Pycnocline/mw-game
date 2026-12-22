@@ -72,6 +72,8 @@ fn settle(game: &mut VoxelGame, gpu: &mut Renderer) -> Result<(), String> {
         view::upload(gpu, &mut out);
         let s = game.stats();
         let busy = s.generating + s.meshing + s.lighting > 0;
+        #[cfg(feature = "lab")]
+        let busy = busy || crate::lab::busy();
         calm = if quiet && !busy { calm + 1 } else { 0 };
         std::thread::sleep(Duration::from_millis(5));
     }

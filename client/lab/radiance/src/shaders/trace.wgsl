@@ -45,7 +45,7 @@ fn radiance(at: vec3<f32>, hit: Hit) -> vec3<f32> {
     var direct = vec3<f32>(0.0);
     if (u.sun.w > 0.0 && facing > 0.0) {
         let shadow = march(at + hit.normal * 0.01, u.sun.xyz, 32.0);
-        if (shadow.cell == 0u) {
+        if (!solid(shadow.cell)) {
             direct = vec3<f32>(1.0, 0.95, 0.85) * facing * u.sun.w;
         }
     }
@@ -74,7 +74,10 @@ fn deposit(c: u32, x: vec3<f32>, dir: vec3<f32>, light: vec3<f32>, passed: bool)
 
 @compute @workgroup_size(8, 8)
 fn main(@builtin(global_invocation_id) id: vec3<u32>) {
-    let p = id.xy * 2u + vec2<u32>(u.frame & 1u, (u.frame >> 1u) & 1u);
+    // 射线数有固定预算：分辨率越高，每条射线管的像素块越大，各帧轮流取块内不同像素。
+    let s2 = u.stride;
+    let turn = u.frame % (s2 * s2);
+    let p = id.xy * s2 + vec2<u32>(turn % s2, turn / s2);
     if (any(p >= u.size)) {
         return;
     }
@@ -94,7 +97,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     let hit = march(origin, dir, reach(2u));
     var band = 2u;
     var light = vec3<f32>(0.0);
-    if (hit.cell != 0u) {
+    if (solid(hit.cell)) {
         light = radiance(origin + dir * hit.t, hit);
         band = select(select(2u, 1u, hit.t <= reach(1u)), 0u, hit.t <= reach(0u));
     }
