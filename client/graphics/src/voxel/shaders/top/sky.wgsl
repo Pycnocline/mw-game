@@ -86,10 +86,10 @@ fn into_sky(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
     // 星星在月亮后面，也被地平线的霭挡住。
     c += stars(dir) * day.moon_light.w * shown * (1. - moon) * smoothstep(0.0, 0.25, dir.y);
     // 白天也看得见淡淡的月亮。
-    c += vec3(0.40, 0.43, 0.47) * moon_face(dir) * moon * shown * mix(0.25, 1., day.moon_light.w);
+    c += vec3(0.15, 0.17, 0.20) * moon_face(dir) * moon * shown * mix(0.25, 1., day.moon_light.w);
     // 月光被高处的薄云和水汽散开，月亮周围有一圈柔光；离得越远越淡。
     let apart = length(dir - day.moon.xyz);
-    let halo = 0.07 * exp(-apart / 0.035) + 0.016 * exp(-apart / 0.16);
+    let halo = 0.045 * exp(-apart / 0.035) + 0.011 * exp(-apart / 0.16);
     c += vec3(0.62, 0.78, 1.) * halo * day.moon_light.w * shown;
     // 圆盘越低越红，颜色与照到地面的光一致；真实亮度太高，压到够发出光晕为止。
     let tint = day.main_light.rgb / max(max(day.main_light.r, day.main_light.g), 1e-4);

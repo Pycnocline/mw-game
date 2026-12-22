@@ -8,10 +8,10 @@ use glam::Vec3;
 /// 大气外的阳光。略偏暖，正午落到地面接近白色。
 const SUN: Vec3 = Vec3::new(1.38, 1.27, 1.24);
 /// 月光。真实的月光只有阳光的四十万分之一，这里按人眼适应后的感觉放大，并偏蓝。
-const MOON: Vec3 = Vec3::new(0.0084, 0.0126, 0.0206);
+const MOON: Vec3 = Vec3::new(0.0050, 0.0075, 0.0123);
 /// 月光落到地上、照到云上，比散在空气里的再亮几倍：夜空要暗，岸边的石头要看得见。
-const MOON_GROUND: f32 = 2.6;
-const MOON_CLOUD: f32 = 0.9;
+const MOON_GROUND: f32 = 4.4;
+const MOON_CLOUD: f32 = 1.2;
 /// 没有日月时夜空自己的微光。
 const NIGHT: Vec3 = Vec3::new(0.00026, 0.00042, 0.00078);
 /// 看天空时离地多高，千米。
