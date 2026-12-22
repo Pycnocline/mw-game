@@ -1,4 +1,4 @@
-//! 厂房里搬运车的画面数据：沿顶棚走的路线、走到哪、运的什么颜色的货。
+//! 厂房里搬运车和地面机器人的画面数据：走哪条路线、走到哪、运的什么颜色的货。
 //!
 //! 每辆车对应厂房规则里的一车在途货。单机直接读，联机由服务端算好随 `MWG1` 回给客户端。
 
@@ -6,8 +6,8 @@ use mw_plant_line::Res;
 
 use crate::{item_color, CargoMark, FaceMark, FactoryState};
 
-/// 一辆搬运车。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// 一辆搬运车，或一台地面机器人。
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CartMark {
     /// 出发的格。
     pub from: [i32; 3],
@@ -23,11 +23,55 @@ pub struct CartMark {
     pub count: u32,
     /// 物品名定的颜色（0xRRGGBB）。
     pub color: u32,
+    /// 地面机器人依次经过的格；空的表示沿顶棚走的搬运车。
+    pub route: Vec<[i32; 3]>,
+}
+
+/// 两格之间横平竖直要走几格。
+fn long(a: [i32; 3], b: [i32; 3]) -> u32 {
+    (0..3).map(|i| a[i].abs_diff(b[i])).sum()
+}
+
+/// 沿 `stops` 走 `left` 格后在哪（格中心），正走在哪一段；走过头就停在终点。
+fn along(stops: &[[i32; 3]], mut left: f32) -> ([f32; 3], usize) {
+    for (leg, w) in stops.windows(2).enumerate() {
+        let len = long(w[0], w[1]) as f32;
+        if left < len {
+            let k = left / len;
+            let at = [0, 1, 2].map(|i| w[0][i] as f32 + (w[1][i] - w[0][i]) as f32 * k + 0.5);
+            return (at, leg);
+        }
+        left -= len;
+    }
+    let end = stops.last().copied().unwrap_or_default();
+    (end.map(|v| v as f32 + 0.5), stops.len().saturating_sub(2))
 }
 
 impl CartMark {
-    /// 车现在的位置（格中心）：先升到平走高度，走完 X 再走 Z，最后降到目的地。
+    /// 地面机器人走到哪、正走在哪一段。装货和卸货各停一格的工夫。
+    fn on_floor(&self) -> ([f32; 3], usize) {
+        let steps: u32 = self.route.windows(2).map(|w| long(w[0], w[1])).sum();
+        let gone = (steps + 2) as f32 * self.permille.min(1000) as f32 / 1000. - 1.;
+        along(&self.route, gone.clamp(0., steps as f32))
+    }
+
+    /// 地面机器人的朝向（X、Z 各为 -1、0 或 1）；搬运车不分前后，为 `None`。
+    pub fn heading(&self) -> Option<[i32; 2]> {
+        if self.route.is_empty() {
+            return None;
+        }
+        let (_, leg) = self.on_floor();
+        let ends = self.route.get(leg).zip(self.route.get(leg + 1));
+        Some(ends.map_or([0, 1], |(a, b)| {
+            [(b[0] - a[0]).signum(), (b[2] - a[2]).signum()]
+        }))
+    }
+
+    /// 车现在的位置（格中心）。机器人沿过道走；搬运车先升到平走高度，走完 X 再走 Z，最后降到目的地。
     pub fn position(&self) -> [f32; 3] {
+        if !self.route.is_empty() {
+            return self.on_floor().0;
+        }
         let ([x0, y0, z0], [x1, y1, z1]) = (self.from, self.to);
         let y = self.cruise;
         let stops = [
@@ -37,18 +81,12 @@ impl CartMark {
             [x1, y, z1],
             [x1, y1, z1],
         ];
-        let long = |a: [i32; 3], b: [i32; 3]| (0..3).map(|i| a[i].abs_diff(b[i])).sum::<u32>();
         let whole: u32 = stops.windows(2).map(|w| long(w[0], w[1])).sum();
-        let mut left = whole as f32 * self.permille.min(1000) as f32 / 1000.;
-        for w in stops.windows(2) {
-            let leg = long(w[0], w[1]) as f32;
-            if left < leg {
-                let k = left / leg;
-                return [0, 1, 2].map(|i| w[0][i] as f32 + (w[1][i] - w[0][i]) as f32 * k + 0.5);
-            }
-            left -= leg;
-        }
-        self.to.map(|v| v as f32 + 0.5)
+        along(
+            &stops,
+            whole as f32 * self.permille.min(1000) as f32 / 1000.,
+        )
+        .0
     }
 
     /// 又过了 `ms` 毫秒：按速度往前走，最多走到目的地。
@@ -91,6 +129,7 @@ impl FactoryState {
                 permille: share(done * 1000),
                 rate: share(1_000_000),
                 count: u32::try_from(trip.n).unwrap_or(u32::MAX),
+                route: trip.route.iter().map(|p| [p.x, p.y, p.z]).collect(),
                 color: known.then(|| item_color(&items.get(mw_items::ItemId(id)).key))?,
             })
         });
@@ -114,6 +153,7 @@ mod tests {
                 rate: 100,
                 count: 1,
                 color: 0,
+                route: Vec::new(),
             }
             .position()
         };
@@ -122,5 +162,27 @@ mod tests {
         // 走一半是 5.5 格：升 2 格，再沿 X 走 3.5 格。
         let [x, y, z] = at(500);
         assert!((x - 4.).abs() < 1e-4 && y == 3.5 && z == 0.5);
+    }
+    /// 从口走 3 格、拐弯再走 2 格：全程 5 + 2 = 7 格，头尾各停一格的工夫。
+    #[test]
+    fn a_robot_waits_turns_and_waits() {
+        let at = |permille| CartMark {
+            from: [-1, 1, 0],
+            to: [3, 1, 3],
+            cruise: 1,
+            permille,
+            rate: 100,
+            count: 1,
+            color: 0,
+            route: vec![[0, 1, 0], [3, 1, 0], [3, 1, 2]],
+        };
+        assert_eq!(at(0).position(), [0.5, 1.5, 0.5]);
+        assert_eq!(at(140).position(), [0.5, 1.5, 0.5]);
+        assert_eq!(at(0).heading(), Some([1, 0]));
+        // 一半是 3.5 格，扣掉装货那格，走了 2.5 格。
+        assert_eq!(at(500).position(), [3., 1.5, 0.5]);
+        assert_eq!(at(700).heading(), Some([0, 1]));
+        assert_eq!(at(900).position(), [3.5, 1.5, 2.5]);
+        assert_eq!(at(1000).heading(), Some([0, 1]));
     }
 }

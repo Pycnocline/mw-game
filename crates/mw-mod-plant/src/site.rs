@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use mw_enclosure::{Limits, RoomId, Rooms, Verdict};
 use mw_plant_hall::{depths, inner_minimum};
 use mw_plant_line::{Stock, TICK_MS};
-use mw_world::{BlockAccess, BlockPos, WorldEvent, CHUNK_SIZE};
+use mw_world::{BlockAccess, BlockPos, WorldEvent, AIR, CHUNK_SIZE};
 
 use crate::catalog::{Catalog, Part};
 use crate::hall::Hall;
@@ -121,6 +121,7 @@ impl PlantSite {
             if relevant && self.rooms.get(hall.room).is_some_and(|r| r.holds(pos)) {
                 hall.edits.insert(pos, catalog.part(new));
             }
+            hall.floor_changed(pos, new != AIR);
             let Some(formed) = &hall.formed else {
                 continue;
             };
@@ -172,6 +173,7 @@ impl PlantSite {
             match self.rooms.get(hall.room).and_then(|r| r.verdict()) {
                 Some(Verdict::Formed(formed)) => {
                     hall.formed = Some(formed.clone());
+                    hall.aisles.forget();
                     hall.gaps.clear();
                     hall.stale = true;
                 }
@@ -212,12 +214,8 @@ impl PlantSite {
             .collect();
         let rooms: Vec<_> = formed.iter().map(|f| f.2).collect();
         let layers = depths(&rooms);
-        let own = |kind: usize| {
-            self.catalog
-                .halls
-                .get(kind)
-                .map_or(0, |h| h.min_cleanliness)
-        };
+        let halls = &self.catalog.halls;
+        let own = |kind: usize| halls.get(kind).map_or(0, |h| h.min_cleanliness);
         let mut order: Vec<usize> = (0..formed.len()).collect();
         order.sort_by_key(|&i| layers[i]);
         let mut ranked = Vec::new();

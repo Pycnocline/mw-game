@@ -71,16 +71,22 @@ fn hall_purifies_then_makes_chips_and_survives_reload() {
     assert_eq!(hall.state.plant_at(CABLE), None);
 
     // 进料口在厂房的第 8 刻发车，前面已走过 2 刻，所以是 0.3 秒时，到现在走了 14 刻、0.7 秒。
-    // 晶锭去切片机 12 格、3 秒，走到 700/3000；镀膜片去光刻机 19 格、4.75 秒，走到 700/4750。
+    // 口贴着地面，由地面机器人沿过道送。从口前 (2,3) 出发绕开排头的刻蚀机，停在设备旁边：
+    // 晶锭去切片机走 12 步，加装卸两格共 14 格、3.5 秒，走到 700/3500；
+    // 镀膜片去光刻机走 19 步，共 21 格、5.25 秒，走到 700/5250。
     let carts = hall.state.cart_marks([13, 3, 4], 32);
     let seen: Vec<_> = carts
         .iter()
         .map(|c| (c.from, c.to, c.count, c.permille))
         .collect();
     let from = [1, 2, 3];
-    let want = [(from, [13, 2, 3], 2, 233), (from, [20, 2, 3], 2, 147)];
+    let want = [(from, [13, 2, 3], 2, 200), (from, [20, 2, 3], 2, 133)];
     assert_eq!(seen, want, "{carts:?}");
-    assert!(carts.iter().all(|c| c.cruise == 6), "{carts:?}");
+    let steps = |c: &mw_factory_host::CartMark| -> i32 {
+        let far = |a: [i32; 3], b: [i32; 3]| (0..3).map(|i| (a[i] - b[i]).abs()).sum::<i32>();
+        c.route.windows(2).map(|w| far(w[0], w[1])).sum()
+    };
+    assert_eq!(carts.iter().map(steps).collect::<Vec<_>>(), [12, 19]);
     assert!(hall.state.cart_marks([200, 3, 4], 16).is_empty());
 
     // 风量 4000、1380 格：每秒 2.9 点，约 35 秒到 100。

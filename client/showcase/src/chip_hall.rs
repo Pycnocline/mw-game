@@ -77,6 +77,7 @@ pub const SAMPLE: Sample = Sample {
         ([67, 1, 8], "creative_source"),
         (TERMINAL, "plant_terminal_wafer"),
     ],
+    yard: &[],
     arrows: &[([-3, 1, 2], [-2, 1, 2]), ([65, 1, 12], [66, 1, 12])],
     goods: &[(SAND, "sand", 2_048)],
     fluids: &[

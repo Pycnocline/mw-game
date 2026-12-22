@@ -2,12 +2,13 @@
 //!
 //! 形状变过才从头清点，按格数分几刻做完；形状没变时只改动过的那几格，大厂房里放一台设备也不卡。
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use mw_enclosure::{Interior, NEAR};
 use mw_plant_hall::{evaluate, Capability, Census};
-use mw_world::{BlockAccess, BlockPos, ChunkPos};
+use mw_world::{BlockAccess, BlockPos, ChunkPos, AIR};
 
+use crate::aisle::low;
 use crate::catalog::{Catalog, Part};
 use crate::hall::{Hall, PORT_RATE};
 use crate::view::PortKind;
@@ -59,11 +60,31 @@ pub(crate) fn near(interior: &Interior, pos: BlockPos) -> bool {
 pub(crate) struct Survey {
     census: Census,
     found: Found,
+    /// 贴地两格里被方块占住的。
+    blocked: BTreeSet<BlockPos>,
     /// 没载入的一格。
     away: Option<BlockPos>,
 }
 
 impl Hall {
+    /// 内部的一格放了或拆了方块：贴地的话过道跟着变。
+    pub fn floor_changed(&mut self, pos: BlockPos, full: bool) {
+        let Some(formed) = &self.formed else {
+            return;
+        };
+        if !low(&formed.interior, pos) {
+            return;
+        }
+        self.aisles.set(pos, full);
+        // 清点到一半：看过的格不会再看，这里补上。
+        if let Some(survey) = &mut self.survey {
+            match full {
+                true => survey.blocked.insert(pos),
+                false => survey.blocked.remove(&pos),
+            };
+        }
+    }
+
     /// 区块 `chunk` 回来了，里面现有的部件在 `parts`：和上次记下的都重新核对一遍。
     pub fn returned(&mut self, chunk: ChunkPos, parts: &[BlockPos]) {
         let Some(formed) = self.formed.as_ref().filter(|_| self.assessment.is_some()) else {
@@ -100,6 +121,7 @@ impl Hall {
             self.survey = Some(Survey {
                 census: Census::new(&formed.interior),
                 found: Found::default(),
+                blocked: BTreeSet::new(),
                 away: None,
             });
         }
@@ -123,10 +145,16 @@ impl Hall {
         let Survey {
             census,
             found,
+            blocked,
             away,
         } = &mut survey;
         let spent = census.step(&formed.interior, budget, |pos| {
-            if let Some(block) = world.block(pos) {
+            let here = world.block(pos);
+            let full = here.map_or_else(|| self.aisles.holds(pos), |b| b != AIR);
+            if full && low(&formed.interior, pos) {
+                blocked.insert(pos);
+            }
+            if let Some(block) = here {
                 return found.put(pos, catalog.part(block), produces);
             }
             // 少看一格就会把那边的设备当成拆掉，丢掉在制批次。
@@ -154,6 +182,7 @@ impl Hall {
             }
         };
         self.open_doors = formed.doors.iter().copied().filter(open).collect();
+        self.aisles.reset(survey.blocked);
         self.settle(world, catalog, survey.found);
         spent
     }

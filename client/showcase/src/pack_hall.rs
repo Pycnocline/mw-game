@@ -84,6 +84,7 @@ pub const SAMPLE: Sample = Sample {
         ([53, 1, 5], "creative_source"),
         (TERMINAL, "plant_terminal_pack"),
     ],
+    yard: &[],
     arrows: &[
         ([-3, 1, 1], [-2, 1, 1]),
         ([-3, 1, 3], [-2, 1, 3]),

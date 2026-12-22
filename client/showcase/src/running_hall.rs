@@ -27,6 +27,8 @@ pub struct Sample {
     pub shell: fn(Cell) -> &'static str,
     /// 设备、墙上的口、厂外的管线和电源。
     pub parts: &'static [(Cell, &'static str)],
+    /// 墙外的造型，依次铺满的长方体（两个对角，含）；不参与生产。
+    pub yard: &'static [(Cell, Cell, &'static str)],
     /// 两头都能进出货的管线，用箭头定下往哪边流。
     pub arrows: &'static [(Cell, Cell)],
     /// 开工前往哪个柜子放什么、放多少件。
@@ -68,7 +70,11 @@ impl Sample {
     /// 站到厂房正中，把视距放到装得下整座厂房；返回原来的视距。
     fn enter(&self, game: &mut VoxelGame) -> Result<i32, String> {
         let old = game.view_distance();
-        let half = self.last[0].max(self.last[2]) / 2 / 16;
+        // 从正中到最远一格有多少个区块，墙外的造型也算上。
+        let ends = self.yard.iter().flat_map(|&(a, b, _)| [a, b]);
+        let far = |c: Cell| [0, 2].map(|i| (c[i] - self.last[i] / 2).abs());
+        let reach = ends.chain([self.last]).flat_map(far).max();
+        let half = reach.unwrap_or(0) / 16;
         game.set_view_distance(old.max(half + 2), 1);
         goto(game, self.at(self.last.map(|v| v / 2)))?;
         Ok(old)
@@ -89,6 +95,16 @@ impl Sample {
         for &(at, name) in self.parts {
             let id = block(game, name)?;
             put(game, self.at(at), id)?;
+        }
+        for &(from, to, name) in self.yard {
+            let id = block(game, name)?;
+            for x in from[0]..=to[0] {
+                for y in from[1]..=to[1] {
+                    for z in from[2]..=to[2] {
+                        put(game, self.at([x, y, z]), id)?;
+                    }
+                }
+            }
         }
         Ok(())
     }

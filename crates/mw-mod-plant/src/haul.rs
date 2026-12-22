@@ -1,13 +1,17 @@
-//! 厂内搬运：进料口到设备、设备到出料口的固体货要在路上走一段，走到才算数。
+//! 厂内搬运：贴地的口由地面机器人沿过道送，够不着的走顶棚下的搬运车。
+//!
+//! 进料口到设备、设备到出料口的固体货要在路上走一段，走到才算数。
 //!
 //! 每个口每秒发一次车，货多就分成几车，各去（来自）不同的设备。车上的货只记在这里，发车时从口或待发货里扣掉，到站时再加上，
 //! 所以每件货只归一处。流体走管道，不经过这里。画面按 [`Trip`] 插值画车，画不画都不影响结果。
 
 use std::collections::BTreeMap;
 
+use mw_enclosure::Interior;
 use mw_plant_line::{Ledger, Line, Res, Stock, TICK_MS};
 use mw_world::BlockPos;
 
+use crate::aisle::Aisles;
 use crate::catalog::Catalog;
 use crate::site::PlantSite;
 use crate::view::{HallIo, PortKind};
@@ -42,6 +46,8 @@ pub struct Trip {
     pub left_ms: u64,
     /// 是否往出料口送。
     pub outbound: bool,
+    /// 地面机器人依次经过的转折点（含两头）；空的表示走顶棚下的搬运车。
+    pub route: Vec<BlockPos>,
 }
 
 /// 一间厂房的全部车次。
@@ -62,6 +68,8 @@ pub(crate) struct Floor<'a> {
     pub devices: &'a BTreeMap<BlockPos, usize>,
     /// 车速倍数。
     pub speed: u64,
+    /// 成形后的内部；没成形时不发车。
+    pub interior: Option<&'a Interior>,
 }
 
 impl Floor<'_> {
@@ -125,10 +133,34 @@ impl Haul {
         (self.clock + phase.rem_euclid(EVERY as i64) as u64) % EVERY == 0
     }
 
-    fn send(&mut self, speed: u64, cargo: (Res, u64), road: (BlockPos, BlockPos), outbound: bool) {
-        let ((res, n), (from, to)) = (cargo, road);
-        let far = from.x.abs_diff(to.x) + from.y.abs_diff(to.y) + from.z.abs_diff(to.z);
-        let total_ms = u64::from(far) * MS_PER_BLOCK / speed.max(1);
+    fn send(
+        &mut self,
+        floor: &Floor,
+        aisles: &mut Aisles,
+        (res, n): (Res, u64),
+        (from, to): (BlockPos, BlockPos),
+        outbound: bool,
+    ) {
+        let (port, device) = if outbound { (to, from) } else { (from, to) };
+        let road = floor
+            .interior
+            .filter(|_| port != device)
+            .and_then(|i| aisles.route(i, port, device));
+        let (route, far) = match road {
+            // 两头各加一格，是装货和卸货时靠上去的那一步。
+            Some((mut stops, steps)) => {
+                if outbound {
+                    stops.reverse();
+                }
+                (stops, steps + 2)
+            }
+            None => {
+                let far = [from.x - to.x, from.y - to.y, from.z - to.z];
+                let far = far.iter().map(|d| u64::from(d.unsigned_abs())).sum();
+                (Vec::new(), far)
+            }
+        };
+        let total_ms = far * MS_PER_BLOCK / floor.speed.max(1);
         self.sent += 1;
         self.trips.push(Trip {
             res,
@@ -138,11 +170,18 @@ impl Haul {
             total_ms,
             left_ms: total_ms,
             outbound,
+            route,
         });
     }
 
-    /// 走一刻，到站的卸货；`open` 时进料口再发车。
-    pub fn arrive(&mut self, floor: &Floor, open: bool, line: &mut Line, io: &mut dyn HallIo) {
+    /// 走一刻，到站的卸货；成形时进料口再发车。
+    pub fn arrive(
+        &mut self,
+        floor: &Floor,
+        aisles: &mut Aisles,
+        line: &mut Line,
+        io: &mut dyn HallIo,
+    ) {
         self.clock += 1;
         for trip in &mut self.trips {
             trip.left_ms = trip.left_ms.saturating_sub(TICK_MS);
@@ -159,7 +198,7 @@ impl Haul {
             }
         }
         self.trips.retain(|t| t.n > 0);
-        if !open {
+        if floor.interior.is_none() {
             return;
         }
         for port in floor.ports(PortKind::In) {
@@ -172,7 +211,7 @@ impl Haul {
                     let n = left.min(CART);
                     left -= n;
                     match floor.device(res, false, self.sent) {
-                        Some(to) => self.send(floor.speed, (res, n), (port, to), false),
+                        Some(to) => self.send(floor, aisles, (res, n), (port, to), false),
                         None => line.offer(res, n),
                     }
                 }
@@ -181,7 +220,13 @@ impl Haul {
     }
 
     /// 把产出的货装车发往出料口；流体直接进口。
-    pub fn dispatch(&mut self, floor: &Floor, line: &mut Line, io: &mut dyn HallIo) {
+    pub fn dispatch(
+        &mut self,
+        floor: &Floor,
+        aisles: &mut Aisles,
+        line: &mut Line,
+        io: &mut dyn HallIo,
+    ) {
         for port in floor.ports(PortKind::Out) {
             let ready: Vec<(Res, u64)> = line
                 .ledger
@@ -203,7 +248,7 @@ impl Haul {
                         let n = left.min(CART);
                         left -= n;
                         let from = floor.device(res, true, self.sent).unwrap_or(port);
-                        self.send(floor.speed, (res, n), (from, port), true);
+                        self.send(floor, aisles, (res, n), (from, port), true);
                     }
                 }
             }
