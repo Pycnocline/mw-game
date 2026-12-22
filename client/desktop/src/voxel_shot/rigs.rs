@@ -1,10 +1,10 @@
 //! `MW_RIGS=场景.json`：在平地上摆一组机器造型，按镜头拍图或拍连续帧，给造型评审用。
 //!
 //! 场景文件写明造型文件、搭景的方块、机器摆放和镜头；坐标都相对搭景的西北角地面。
-//! 静止的机身并进区块网格，会动的部件每帧走动态网格，和游戏里的分工一致。
+//! 静止的机身并进区块网格，会动的部件合批画，和游戏里的分工一致。
 
 use super::view;
-use glam::{IVec3, Vec3};
+use glam::{IVec3, Mat4, Vec3};
 use mw_graphics::voxel::pack::Tier;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
@@ -12,10 +12,11 @@ use mw_player::FrameInput;
 use mw_scene::scene::Frame;
 use mw_scene::voxel::rig::{
     self,
+    crowd::{Crowd, Stand, Viewpoint},
     stage::{Machine, Scene},
     Look, Placed, Slots,
 };
-use mw_scene::voxel::{ChunkMesh, CHUNK};
+use mw_scene::voxel::{parts::PartFrame, ChunkMesh, Frustum, CHUNK};
 use mw_stream::{LodRing, StreamConfig};
 use mw_world::{BlockId, BlockPos, BlockRegistry};
 use std::collections::BTreeMap;
@@ -48,6 +49,7 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
         .map(|(i, n)| (n, i))
         .collect();
     names.extend(slots.iter().map(|(n, i)| (*i, n.clone())));
+    let mut crowd = Crowd::new(&rigs, &slots);
     for line in view::enable(&mut gpu, &blocks, &names, tier)? {
         eprintln!("{line}");
     }
@@ -95,32 +97,45 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
     }
     if let Some((voxels, device)) = gpu.voxels() {
         voxels.upload(device, &meshes.values().cloned().collect::<Vec<_>>());
+        voxels.set_part_shapes(device, crowd.shapes());
     }
     view::WeatherView::default().update(&mut gpu, &game, base.as_vec3(), 0.);
+    let mut parts = PartFrame::default();
     for shot in &scene.shots {
         let started = Instant::now();
         for i in 0..shot.frames {
             let t = shot.from + i as f32 / shot.fps;
-            let mut mesh = ChunkMesh {
-                key: base.div_euclid(IVec3::splat(CHUNK)).to_array(),
-                revision: u64::from(i) + 1,
-                ..Default::default()
-            };
-            let origin = mesh.origin();
-            for m in &scene.machines {
-                rigs[&m.rig].moving(&placed(m, t), origin, &slots, &mut mesh.opaque);
-            }
-            if i == 0 {
-                eprintln!("{}：动态 {} 个顶点", shot.name, mesh.opaque.vertices.len());
-            }
-            if let Some((voxels, device)) = gpu.voxels() {
-                voxels.set_dynamic(device, &[mesh]);
-            }
             let along = i as f32 / (shot.frames.max(2) - 1) as f32;
             let mix = |a: [f32; 3], b: Option<[f32; 3]>| {
                 base.as_vec3() + Vec3::from(a).lerp(Vec3::from(b.unwrap_or(a)), along)
             };
             let (eye, target) = (mix(shot.eye, shot.eye_to), mix(shot.target, shot.target_to));
+            let stands: Vec<Stand> = (0..)
+                .zip(&scene.machines)
+                .filter_map(|(id, m)| {
+                    Some(Stand {
+                        id,
+                        rig: crowd.find(&m.rig)?,
+                        placed: placed(m, t),
+                    })
+                })
+                .collect();
+            let view = Viewpoint {
+                eye,
+                frustum: frustum(scene.size, eye, target, shot.fov),
+            };
+            crowd.pose(&stands, &view, &mut parts);
+            if i == 0 {
+                eprintln!(
+                    "{}：会动的部件 {} 个，{} 种形状",
+                    shot.name,
+                    parts.instances.len(),
+                    parts.runs.len()
+                );
+            }
+            if let Some((voxels, device)) = gpu.voxels() {
+                voxels.set_parts(device, &parts);
+            }
             let name = if shot.frames == 1 {
                 format!("{}.png", shot.name)
             } else {
@@ -139,6 +154,13 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
         eprintln!("{}：{:?}", shot.name, started.elapsed());
     }
     Ok(())
+}
+
+/// 与渲染器相同的视锥；`fov` 是竖直视角，弧度由场景层换算。
+fn frustum(size: [u32; 2], eye: Vec3, target: Vec3, fov: f32) -> Frustum {
+    let aspect = size[0] as f32 / size[1] as f32;
+    let lens = Mat4::perspective_rh(fov, aspect, 0.05, 2000.);
+    Frustum::from_view_proj(lens * Mat4::look_at_rh(eye, target, Vec3::Y))
 }
 
 fn draw(

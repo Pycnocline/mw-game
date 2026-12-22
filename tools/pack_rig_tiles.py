@@ -186,6 +186,7 @@ def tiles():
         "belt": _base(BLACK, 18, .8, 1), "hazard": _hazard(), "soot": _base(R["coal"], 19, 1, 1),
         "gauge": _gauge(), "screen": _screen(), "board": _board(),
         "fire": _glow(FIRE, 20), "hot": _glow(HOT, 21), "ember": _glow([R["amber"][0], R["amber"][1], R["coal"][1]], 22),
+        "dull": _glow([R["amber"][0], R["amber"][1], R["amber"][1]], 28),
         "spark": _flat(R["amber"][2]), "cyan": _flat(R["glow"][1], R["glow"][2]),
         "violet": _flat(R["violet"][1], R["violet"][2]), "light": _flat(WHITE[4]),
         "lamp_green": _flat(R["tubegreen"][1], R["tubegreen"][2]),

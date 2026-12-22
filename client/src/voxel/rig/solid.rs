@@ -22,22 +22,27 @@ struct Panel {
     size: [f32; 2],
 }
 
+/// 一批实体共用的画法。
+pub(super) struct Style<'a> {
+    pub slots: &'a Slots,
+    pub light: [u8; 2],
+    /// 周围的实体，用来算墙角暗部和去掉被盖住的面。
+    pub near: Option<&'a Around>,
+    /// 远看用的粗形状：每面一张四边形，圆柱最多八棱。
+    pub coarse: bool,
+}
+
 struct Paint<'a> {
     world: Mat4,
     tile: u16,
     light: [u8; 2],
     flags: u8,
     near: Option<&'a Around>,
+    coarse: bool,
 }
 
-pub(super) fn push(
-    s: &Solid,
-    world: Mat4,
-    slots: &Slots,
-    light: [u8; 2],
-    near: Option<&Around>,
-    out: &mut MeshPart,
-) {
+pub(super) fn push(s: &Solid, world: Mat4, style: &Style, out: &mut MeshPart) {
+    let light = style.light;
     let world = s.turn.map_or(world, |t| {
         let p = Vec3::from(t.pivot);
         let turn = Mat4::from_axis_angle(t.axis.unit(), t.deg.to_radians());
@@ -45,7 +50,7 @@ pub(super) fn push(
     });
     let tile = |keys: &[&str]| {
         let name = keys.iter().find_map(|k| s.tex.get(*k));
-        name.and_then(|n| slots.get(n)).copied().unwrap_or(0)
+        name.and_then(|n| style.slots.get(n)).copied().unwrap_or(0)
     };
     let glow = if s.glow { flags::EMISSIVE } else { 0 };
     let mut paint = Paint {
@@ -53,7 +58,8 @@ pub(super) fn push(
         tile: 0,
         light: if s.glow { [255, light[1]] } else { light },
         flags: flags::FINE_UV | glow,
-        near: near.filter(|_| s.turn.is_none() && !s.glow),
+        near: style.near.filter(|_| s.turn.is_none() && !s.glow),
+        coarse: style.coarse,
     };
     match s.form {
         Form::Box(b) => {
@@ -156,9 +162,16 @@ impl Paint<'_> {
         }
         let hem = self.near.is_some();
         let normal = turned_normal(self.world.transform_vector3(p.normal));
-        for a in strips(w, hem) {
+        let strips = |len| {
+            if self.coarse {
+                vec![Strip::new(0., len, [0, 32])]
+            } else {
+                strips(len, hem)
+            }
+        };
+        for a in strips(w) {
             // 贴图从上往下数，面从下往上走。
-            for b in strips(h, hem) {
+            for b in strips(h) {
                 let ([u0, u1], [v0, v1]) = (a.tex, b.tex.map(|v| 32 - v));
                 let quad = [
                     (a.from, b.from, u0, v0),
@@ -207,7 +220,7 @@ fn drum(d: &Drum, paint: &mut Paint, body: u16, cap: u16, out: &mut MeshPart) {
     // 任取两条与轴垂直、成右手系的方向。
     let (a, b) = (axis.zxy(), axis.yzx());
     let centre = Vec3::from(d.at) * (Vec3::ONE - axis);
-    let n = d.sides.clamp(3, 32);
+    let n = d.sides.clamp(3, if paint.coarse { 8 } else { 32 });
     let angle = |i: f32| (i + 0.5) / n as f32 * std::f32::consts::TAU;
     let rim = |i: f32, r: f32| centre + (a * angle(i).cos() + b * angle(i).sin()) * r;
     for i in 0..n {
@@ -242,6 +255,10 @@ fn drum(d: &Drum, paint: &mut Paint, body: u16, cap: u16, out: &mut MeshPart) {
                 }
                 push_quad(quad, out);
             };
+            if paint.coarse {
+                ring(inner, d.radius, false);
+                continue;
+            }
             ring(lip, d.radius, true);
             if lip > inner {
                 ring(inner, lip, false);

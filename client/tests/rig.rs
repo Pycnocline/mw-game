@@ -1,9 +1,11 @@
 //! 机器造型的公开约定：姿态只看时间、静动分开、停机停住、转向不出占用范围。
 
-use glam::Vec3;
+use glam::{Mat4, Vec3};
+use mw_scene::voxel::parts::{PartFrame, PART_BYTES};
+use mw_scene::voxel::rig::crowd::{Crowd, Stand, Viewpoint};
 use mw_scene::voxel::rig::{motion::Op, parse, textures, Look, Placed, Rig, Slots};
 use mw_scene::voxel::vertex::{turned_normal, NORMALS, TURNED_FIRST};
-use mw_scene::voxel::MeshPart;
+use mw_scene::voxel::{Frustum, MeshPart};
 
 /// 一格宽两格长：静止底座，绕竖轴每 2 秒一圈的横杆，故障时才有、停机也动的烟。
 const SAMPLE: &str = r#"{"mill":{"size":[1,1,2],"groups":[
@@ -35,9 +37,57 @@ fn placed(look: Look, seconds: f32, turns: u8) -> Placed {
     }
 }
 
+fn crowd() -> Crowd {
+    Crowd::new(&parse(SAMPLE).unwrap(), &slots())
+}
+
+/// 从 `eye` 朝 `to` 看。
+fn from(eye: Vec3, to: Vec3) -> Viewpoint {
+    let lens = Mat4::perspective_rh(1.2, 1.6, 0.05, 2000.);
+    let look = Mat4::look_at_rh(eye, to, Vec3::Y);
+    Viewpoint {
+        eye,
+        frustum: Frustum::from_view_proj(lens * look),
+    }
+}
+
+const AT: Vec3 = Vec3::new(10., 20., 30.);
+
+fn pose(crowd: &mut Crowd, all: &[Placed], view: &Viewpoint) -> PartFrame {
+    let rig = crowd.find("mill").unwrap();
+    let stands: Vec<Stand> = (0..)
+        .zip(all)
+        .map(|(id, p)| Stand {
+            id,
+            rig,
+            placed: *p,
+        })
+        .collect();
+    let mut out = PartFrame::default();
+    crowd.pose(&stands, view, &mut out);
+    out
+}
+
+/// 会动的部件按姿态摆好后的样子，和显卡画的一致。
 fn moving(p: &Placed) -> MeshPart {
+    let mut crowd = crowd();
+    let frame = pose(&mut crowd, &[*p], &from(AT + Vec3::new(3., 3., 6.), AT));
     let mut out = MeshPart::default();
-    sample().moving(p, [0.; 3], &slots(), &mut out);
+    for run in &frame.runs {
+        let shape = &crowd.shapes()[run.shape as usize];
+        for i in &frame.instances[run.first as usize..(run.first + run.count) as usize] {
+            let base = out.vertices.len() as u32;
+            let row = |r: [f32; 4], v: Vec3| Vec3::new(r[0], r[1], r[2]).dot(v);
+            out.vertices.extend(shape.vertices.iter().map(|v| {
+                let (at, n) = (Vec3::from(v.pos), shown(v.normal));
+                let mut v = *v;
+                v.pos = i.rows.map(|r| row(r, at) + r[3]);
+                v.normal = turned_normal(Vec3::from(i.rows.map(|r| row(r, n))).normalize());
+                v
+            }));
+            out.indices.extend(shape.indices.iter().map(|i| i + base));
+        }
+    }
     out
 }
 
@@ -167,4 +217,57 @@ fn names_are_listed_once_and_bad_files_are_errors() {
         panic!("应是转动")
     };
     assert_eq!(*period, 2.);
+}
+
+#[test]
+fn far_machines_use_the_coarse_shape_and_cast_no_shadow() {
+    let mut crowd = crowd();
+    let p = [placed(Look::Run, 0., 0)];
+    let near = pose(&mut crowd, &p, &from(AT + Vec3::Z * 6., AT));
+    let far = pose(&mut crowd, &p, &from(AT + Vec3::Z * 40., AT));
+    let gone = pose(&mut crowd, &p, &from(AT + Vec3::Z * 400., AT));
+    let (a, b) = (near.runs[0], far.runs[0]);
+    assert_eq!((b.shape, b.casts), (a.shape + 1, 0));
+    assert_eq!((a.hidden, a.casts, a.count), (0, 1, 1));
+    let size = |i: u32| crowd.shapes()[i as usize].vertices.len();
+    assert_eq!(size(b.shape), 24, "一个方盒六张四边形");
+    assert!(size(a.shape) > 24);
+    assert!(gone.is_empty());
+}
+
+#[test]
+fn a_machine_behind_the_camera_still_casts_its_shadow() {
+    let eye = AT + Vec3::Z * 8.;
+    let frame = pose(
+        &mut crowd(),
+        &[placed(Look::Run, 0., 0)],
+        &from(eye, eye + Vec3::Z),
+    );
+    let run = frame.runs[0];
+    assert_eq!((run.hidden, run.casts, run.count), (1, 1, 1));
+}
+
+#[test]
+fn the_order_print_holds_while_parts_move_and_changes_when_one_leaves() {
+    let mut crowd = crowd();
+    let view = from(AT + Vec3::Z * 6., AT);
+    let two = |t| [placed(Look::Run, t, 0), placed(Look::Fault, t, 1)];
+    let a = pose(&mut crowd, &two(0.), &view);
+    let b = pose(&mut crowd, &two(0.3), &view);
+    assert_eq!(a.order, b.order);
+    assert_ne!(a.instances, b.instances);
+    let c = pose(&mut crowd, &two(0.3)[..1], &view);
+    assert_ne!(a.order, c.order);
+}
+
+#[test]
+fn an_instance_is_three_rows_then_light() {
+    let mut p = placed(Look::Run, 0., 0);
+    p.light = [7, 9];
+    let frame = pose(&mut crowd(), &[p], &from(AT + Vec3::Z * 6., AT));
+    let bytes = frame.instances[0].to_bytes();
+    assert_eq!(bytes.len(), PART_BYTES);
+    let x = f32::from_le_bytes(bytes[12..16].try_into().unwrap());
+    assert!((x - 10.).abs() < 1e-5, "第一行末尾是西边的坐标，实为 {x}");
+    assert_eq!(bytes[48..], [7, 9, 0, 0]);
 }

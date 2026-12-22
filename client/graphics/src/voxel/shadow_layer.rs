@@ -78,6 +78,75 @@ impl ShadowLayer {
 }
 
 impl VoxelRenderer {
+    /// 这一帧有没有会动的部件要投影子。
+    pub(super) fn casting_parts(&self) -> bool {
+        self.shadow_on && self.pipelines.part_shadow.is_some() && self.parts.casts()
+    }
+
+    /// 第一次有部件投影子时，把静止的影子分到单独一张图里，并让它重画。
+    pub(super) fn ready_overlay(&mut self, device: &Device) {
+        let wanted = self.casting_parts();
+        let shadow = self.shadow.as_mut().filter(|_| wanted);
+        if shadow.is_some_and(|s| s.split(device)) {
+            self.casters[0].cache.reset();
+        }
+    }
+
+    /// 近处阴影图 = 静止的影子 + 会动部件的影子。都没变时沿用上一帧的。
+    fn overlay_parts(&self, encoder: &mut CommandEncoder, timer: Option<&GpuTimer>) {
+        let Some((shadow, still)) = self
+            .shadow
+            .as_ref()
+            .and_then(|s| Some((s, s.still.as_ref()?)))
+        else {
+            return;
+        };
+        let casting = self.casting_parts();
+        if !(casting || self.parts.cast_before || self.casters[0].dirty) {
+            return;
+        }
+        let (from, to) = (still.texture(), shadow.view.texture());
+        encoder.copy_texture_to_texture(from.as_image_copy(), to.as_image_copy(), to.size());
+        if let Some(pipeline) = self.pipelines.part_shadow.as_ref().filter(|_| casting) {
+            let mut pass = self.shadow_pass(encoder, &shadow.view, LoadOp::Load, timer);
+            pass.set_pipeline(pipeline);
+            self.draw_part_shadows(&mut pass);
+            if let Some(t) = timer {
+                t.close(&mut pass);
+            }
+        }
+    }
+
+    /// 只写深度的通道，绑好各组。
+    fn shadow_pass<'e>(
+        &self,
+        encoder: &'e mut CommandEncoder,
+        view: &TextureView,
+        load: LoadOp<f32>,
+        timer: Option<&GpuTimer>,
+    ) -> RenderPass<'e> {
+        let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+            label: Some("voxel shadow"),
+            color_attachments: &[],
+            depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
+                view,
+                depth_ops: Some(Operations {
+                    load,
+                    store: StoreOp::Store,
+                }),
+                stencil_ops: None,
+            }),
+            ..Default::default()
+        });
+        for (i, group) in self.groups.iter().enumerate() {
+            pass.set_bind_group(i as u32, group, &[]);
+        }
+        if let Some(t) = timer {
+            t.open(&mut pass);
+        }
+        pass
+    }
+
     /// Origins are shared with the main pass and already written by `prepare`.
     pub(super) fn select_shadow_casters(&mut self, device: &Device, queue: &Queue, eye: Vec3) {
         let near = self.shadow.as_ref().map_or(shadow::RADIUS, |s| s.radius);
@@ -96,7 +165,7 @@ impl VoxelRenderer {
         let targets = [
             (
                 "shadow",
-                &shadow.view,
+                shadow.still.as_ref().unwrap_or(&shadow.view),
                 &self.pipelines.shadow,
                 self.pipelines.plant_shadow.as_ref(),
             ),
@@ -110,6 +179,9 @@ impl VoxelRenderer {
         for (layer, (name, view, pipeline, plants)) in self.casters.iter().zip(targets) {
             if let Some(pipeline) = pipeline.as_ref().filter(|_| layer.dirty) {
                 self.draw_layer(encoder, layer, view, [Some(pipeline), plants], timer);
+            }
+            if name == "shadow" {
+                self.overlay_parts(encoder, timer);
             }
             // 没重画也打点：报告里这一步是 0，而不是缺一行。
             if let Some(t) = timer {
@@ -126,25 +198,7 @@ impl VoxelRenderer {
         pipelines: [Option<&RenderPipeline>; 2],
         timer: Option<&GpuTimer>,
     ) {
-        let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
-            label: Some("voxel shadow"),
-            color_attachments: &[],
-            depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
-                view,
-                depth_ops: Some(Operations {
-                    load: LoadOp::Clear(1.),
-                    store: StoreOp::Store,
-                }),
-                stencil_ops: None,
-            }),
-            ..Default::default()
-        });
-        for (i, group) in self.groups.iter().enumerate() {
-            pass.set_bind_group(i as u32, group, &[]);
-        }
-        if let Some(t) = timer {
-            t.open(&mut pass);
-        }
+        let mut pass = self.shadow_pass(encoder, view, LoadOp::Clear(1.), timer);
         for pipeline in pipelines.into_iter().flatten() {
             pass.set_pipeline(pipeline);
             super::batch::record_plan(

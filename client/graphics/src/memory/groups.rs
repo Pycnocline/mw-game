@@ -26,7 +26,7 @@ pub(super) fn group_of(label: &str) -> &'static str {
         "translucent vertex page" => "chunk_translucent",
         "scene samples" => "scene_samples",
         "scene depth" => "depth",
-        "voxel shadow map" | "voxel far shadow map" => "shadow",
+        "voxel shadow map" | "voxel still shadow map" | "voxel far shadow map" => "shadow",
         // 没有区块时才用得上的固定 2048² 阴影图。
         "sunlight" => "fixed_shadow",
         "scene" | "geometry layer" | "motion" | "reactive" | "upscaled" | "glow" | "shafts"

@@ -83,6 +83,22 @@ struct Cube {
     return moving(p, q, distance(p, q) > LEAP);
 }
 
+// 成批的部件：同一个顶点套本帧和上一帧的姿态。
+struct Part {
+    @location(3) x: vec4<f32>,
+    @location(4) y: vec4<f32>,
+    @location(5) z: vec4<f32>,
+    @location(7) x_was: vec4<f32>,
+    @location(8) y_was: vec4<f32>,
+    @location(9) z_was: vec4<f32>,
+}
+@vertex fn part(@location(0) pos: vec3<f32>, m: Part) -> Moving {
+    let v = vec4(pos, 1.);
+    let p = vec3(dot(m.x, v), dot(m.y, v), dot(m.z, v));
+    let q = vec3(dot(m.x_was, v), dot(m.y_was, v), dot(m.z_was, v));
+    return moving(p, q, distance(p, q) > LEAP);
+}
+
 // 只在这个表面就是画面上看到的那一层时写：镂空处和被挡住处保留背景的运动。
 @fragment fn shifted(i: Moving) -> Target {
     let d = textureLoad(depths, vec2<i32>(i.clip.xy), 0);

@@ -22,6 +22,7 @@ mod frame;
 mod geometry_group;
 mod gpu_buf;
 mod heavens;
+mod indirect;
 pub mod layers;
 mod mirror;
 mod motion;
@@ -29,6 +30,7 @@ pub mod pack;
 pub mod pack_load;
 #[cfg(test)]
 mod pack_load_tests;
+pub(crate) mod parts;
 pub(crate) mod pipeline_set;
 mod pipelines;
 mod quads;
@@ -53,10 +55,10 @@ pub use stats::VoxelStats;
 
 use crate::pipeline::Output;
 use arena::Arena;
-use batch::DrawIndexedIndirectArgs;
 use chunk_table::ChunkTable;
 use dynamic::DynamicRing;
 use gpu_buf::GrowBuffer;
+use indirect::{indirect_buffer, IndirectBuffers};
 use mw_scene::voxel::sky::SkyState;
 use pack::ShaderPack;
 use textures::TileSet;
@@ -66,8 +68,6 @@ use wgpu::*;
 pub const INITIAL_DRAWN_CAP: usize = 4096;
 /// One chunk origin (xyz + pad) per draw in the origins storage buffer.
 const ORIGIN_BYTES: u64 = 16;
-/// Byte size of one indirect indexed draw command.
-const INDIRECT_BYTES: u64 = std::mem::size_of::<DrawIndexedIndirectArgs>() as u64;
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
@@ -84,27 +84,6 @@ struct Globals {
     shadow: [f32; 4],
     far_vp: [f32; 16],
     far: [f32; 4],
-}
-
-// 不支持间接执行的设备也不能创建带 INDIRECT 用途的缓冲。
-struct IndirectBuffers {
-    opaque: GrowBuffer,
-    translucent: GrowBuffer,
-}
-
-/// 能放下 `count` 条绘制命令的间接参数缓冲，不够时自己变大。
-fn indirect_buffer(device: &Device, label: &'static str, count: u64) -> GrowBuffer {
-    let usage = BufferUsages::INDIRECT | BufferUsages::COPY_DST;
-    GrowBuffer::new(device, label, INDIRECT_BYTES * count, usage)
-}
-
-impl IndirectBuffers {
-    fn new(device: &Device) -> Self {
-        Self {
-            opaque: indirect_buffer(device, "opaque indirect", INITIAL_DRAWN_CAP as u64),
-            translucent: indirect_buffer(device, "translucent indirect", 1024),
-        }
-    }
 }
 
 pub struct VoxelRenderer {
@@ -130,6 +109,7 @@ pub struct VoxelRenderer {
     casters: [shadow_layer::ShadowLayer; 2],
     dynamic_origin_group: BindGroup,
     dynamic: DynamicRing,
+    parts: parts::Parts,
     groups: [BindGroup; 3],
     chunks: ChunkTable,
     arena: Arena,
@@ -216,6 +196,7 @@ impl VoxelRenderer {
             casters: shadow_layer::ShadowLayer::pair(device, mdi),
             dynamic_origin_group: b.dynamic_origin_group,
             dynamic: DynamicRing::new(device),
+            parts: parts::Parts::new(device),
             layers: layers.table,
             groups: b.groups,
             shadow: b.shadow,

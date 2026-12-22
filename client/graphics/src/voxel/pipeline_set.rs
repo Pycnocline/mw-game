@@ -3,6 +3,7 @@
 use super::clouds::{Clouds, SHADE, SHEET};
 use super::deferred;
 use super::pack::ShaderPack;
+use super::parts::INSTANCES;
 use super::shadow::Shadow;
 use super::water::pipelines::{self as water_pipelines, WaterPipelines};
 use crate::pipeline::{Output, DEPTH};
@@ -26,12 +27,16 @@ pub(crate) struct PipelineSet {
     pub opaque: RenderPipeline,
     /// 按几何贴图全屏打光，最高档才有。
     pub light: Option<RenderPipeline>,
+    /// 会动的部件，目标与 `opaque` 相同。着色器包没有这个入口时不画。
+    pub parts: Option<RenderPipeline>,
     pub translucent: RenderPipeline,
     /// 水面和它前后的玻璃，最高档才有，代替 `translucent`。
     pub water: Option<WaterPipelines>,
     pub sky: RenderPipeline,
     /// 只写深度的阴影管线，低档和高档才有。
     pub shadow: Option<RenderPipeline>,
+    /// 往近处阴影图里补画会动的部件。
+    pub part_shadow: Option<RenderPipeline>,
     /// 同上，画远处那张，内置高档才有。
     pub far_shadow: Option<RenderPipeline>,
     /// 往近处阴影图里补画草、花和叶簇，按贴图镂空，最高档才有。
@@ -133,16 +138,21 @@ impl Layouts {
         } else {
             (["vs", "translucent"], "sky_fs", "clouds_fs")
         };
-        let depth_only =
-            |entry, cut| super::shadow::pipeline(device, &module, &self.base, entry, cut);
-        let make = |label, layout, vs, fs, blend: bool, sky: bool| {
+        let depth_only = |entry, cut, buffers: &[VertexBufferLayout]| {
+            super::shadow::pipeline(device, &module, &self.base, (entry, cut), buffers)
+        };
+        let has = |entry: &str| pack.source.contains(&format!("fn {entry}("));
+        let mesh: &[_] = &[VERTICES];
+        let posed: &[_] = &[VERTICES, INSTANCES];
+        let make = |label, layout, (vs, fs), buffers: &[VertexBufferLayout], blend: bool| {
+            let sky = buffers.is_empty();
             device.create_render_pipeline(&RenderPipelineDescriptor {
                 label: Some(label),
                 layout: Some(layout),
                 vertex: VertexState {
                     module: &module,
                     entry_point: Some(vs),
-                    buffers: if sky { &[] } else { &[VERTICES] },
+                    buffers,
                     compilation_options: Default::default(),
                 },
                 primitive: PrimitiveState {
@@ -178,18 +188,30 @@ impl Layouts {
         };
         let set = PipelineSet {
             opaque: if caps.deferred {
-                deferred::solid_pipeline(device, &module, world)
+                deferred::solid_pipeline(device, &module, world, "solid_vs", mesh)
             } else {
-                make("voxel opaque", world, "vs", "opaque", false, false)
+                make("voxel opaque", world, ("vs", "opaque"), mesh, false)
             },
             light: caps
                 .deferred
                 .then(|| deferred::light_pipeline(device, &module, &self.lighting, output)),
-            translucent: make("voxel translucent", world, clear[0], clear[1], true, false),
+            parts: if caps.deferred {
+                Some(deferred::solid_pipeline(
+                    device,
+                    &module,
+                    world,
+                    "part_solid_vs",
+                    posed,
+                ))
+            } else {
+                has("part_vs")
+                    .then(|| make("voxel parts", world, ("part_vs", "opaque"), posed, false))
+            },
+            translucent: make("voxel translucent", world, (clear[0], clear[1]), mesh, true),
             water: caps
                 .deferred
                 .then(|| water_pipelines::pipelines(device, &module, &self.wet, output)),
-            sky: make("voxel sky", sky, "sky_vs", heavens, false, true),
+            sky: make("voxel sky", sky, ("sky_vs", heavens), &[], false),
             clouds: caps
                 .cloud_sheet
                 .then(|| cloud_pipeline(device, &module, world, clouds, SHEET)),
@@ -202,11 +224,15 @@ impl Layouts {
             air: caps
                 .deferred
                 .then(|| self.air.pipelines(device, &module, &self.lighting, output)),
-            shadow: shadowed.then(|| depth_only("shadow_vs", None)),
-            far_shadow: caps.far_shadow.then(|| depth_only("far_shadow_vs", None)),
+            shadow: shadowed.then(|| depth_only("shadow_vs", None, mesh)),
+            part_shadow: (shadowed && has("part_shadow_vs"))
+                .then(|| depth_only("part_shadow_vs", None, posed)),
+            far_shadow: caps
+                .far_shadow
+                .then(|| depth_only("far_shadow_vs", None, mesh)),
             plant_shadow: caps
                 .deferred
-                .then(|| depth_only("plant_shadow_vs", Some("plant_shadow_fs"))),
+                .then(|| depth_only("plant_shadow_vs", Some("plant_shadow_fs"), mesh)),
         };
         match pollster::block_on(validation.pop()) {
             Some(e) => Err(e.to_string()),

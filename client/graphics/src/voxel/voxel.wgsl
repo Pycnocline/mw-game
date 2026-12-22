@@ -38,6 +38,52 @@ const AO_SHADE = array<f32, 4>(1.0, 0.8, 0.62, 0.45);
 const WATER_TONE = array<vec3<f32>, 4>(
     vec3(1., 1., 1.), vec3(0.62, 1.2, 0.98), vec3(0.9, 1.0, 0.55), vec3(0.66, 0.74, 1.04));
 
+// Codes from 8 up are slanted faces, see `turned_normal` in vertex.rs.
+fn normal_of(code: u32) -> vec3<f32> {
+    if code < 6u {
+        let side = select(1., -1., (code & 1u) != 0u);
+        return vec3(select(0., side, code < 2u), select(0., side, code >> 1u == 1u), select(0., side, code >= 4u));
+    }
+    let k = code - 8u;
+    let turn = f32(k % 30u) / 30. * 6.2831853;
+    let rise = ((f32(k / 30u) + 0.5) / 8. - 0.5) * 3.14159265;
+    return vec3(cos(turn) * cos(rise), sin(rise), sin(turn) * cos(rise));
+}
+
+// Slanted faces blend the three nearest axis shades.
+fn face_shade(n: vec3<f32>) -> f32 {
+    let w = n * n;
+    return w.x * FACE_SHADE[0] + w.z * FACE_SHADE[4] + w.y * select(FACE_SHADE[3], FACE_SHADE[2], n.y > 0.);
+}
+
+// 会动的部件：形状共用，姿态按实例给，见 voxel/parts.rs。
+struct Part {
+    @location(3) x: vec4<f32>, // 变换的三行
+    @location(4) y: vec4<f32>,
+    @location(5) z: vec4<f32>,
+    @location(6) light: vec4<f32>, // 方块光、天光
+}
+
+fn part_place(p: Part, at: vec3<f32>) -> vec3<f32> {
+    let v = vec4(at, 1.);
+    return vec3(dot(p.x, v), dot(p.y, v), dot(p.z, v));
+}
+
+fn part_normal(p: Part, n: vec3<f32>) -> vec3<f32> {
+    return normalize(vec3(dot(p.x.xyz, n), dot(p.y.xyz, n), dot(p.z.xyz, n)));
+}
+
+// 顶点自带的光照换成这台机器所在处的。
+fn part_lit(i: In, p: Part) -> In {
+    var o = i;
+    o.l = vec4(i.l.xy, vec2<u32>(round(p.light.xy * 255.)));
+    return o;
+}
+
+@vertex fn part_vs(i: In, m: Part) -> Out {
+    return outward(part_lit(i, m), part_place(m, i.pos), part_normal(m, normal_of(i.a.x)));
+}
+
 @vertex fn vs(i: In, @builtin(instance_index) inst: u32) -> Out {
     var p = i.pos + origins[inst].xyz;
     let flags = i.a.w >> 2u;
@@ -49,6 +95,11 @@ const WATER_TONE = array<vec3<f32>, 4>(
     if (flags & 2u) != 0u {
         p.y += sin(t * 1.1 + p.x * 0.7 + p.z * 0.5) * 0.03 - 0.1;
     }
+    return outward(i, p, normal_of(i.a.x));
+}
+
+fn outward(i: In, p: vec3<f32>, n: vec3<f32>) -> Out {
+    let flags = i.a.w >> 2u;
     var o: Out;
     o.water = WATER_TONE[(i.a.w >> 6u) & 3u];
     o.clip = g.view_proj * vec4(p, 1.);
@@ -59,7 +110,7 @@ const WATER_TONE = array<vec3<f32>, 4>(
     var block = f32(i.l.z) / 255.;
     if (flags & 4u) != 0u { block = 1.; }
     o.light = vec2(block, f32(i.l.w) / 255. * g.sun.w);
-    o.shade = FACE_SHADE[i.a.x] * AO_SHADE[i.a.w & 3u];
+    o.shade = face_shade(n) * AO_SHADE[i.a.w & 3u];
     o.dist = distance(p, g.eye_time.xyz);
     return o;
 }

@@ -1,0 +1,189 @@
+//! 一大群机器的会动部件：形状建一次，每帧只算姿态，远近分档，看不见的不算。
+
+use super::{solid, Group, Placed, Rig, Slots, UNITS};
+use crate::voxel::parts::{PartFrame, PartInstance, PartRun};
+use crate::voxel::{Frustum, MeshPart};
+use glam::{Mat4, Vec3};
+use std::collections::BTreeMap;
+
+/// 部件半径与距离之比大于它时用细形状，并且投影子。一格大的部件约 20 格内。
+const FINE: f32 = 1. / 40.;
+/// 小于它时在画面上只剩两三个像素，不画。
+const GONE: f32 = 1. / 400.;
+
+/// 一台摆在世界里的机器。
+#[derive(Clone, Copy, Debug)]
+pub struct Stand {
+    /// 稳定编号，同一台机器每帧相同。
+    pub id: u64,
+    /// 造型编号，来自 [`Crowd::find`]。
+    pub rig: u32,
+    pub placed: Placed,
+}
+
+/// 从哪里看。
+#[derive(Clone, Copy, Debug)]
+pub struct Viewpoint {
+    pub eye: Vec3,
+    pub frustum: Frustum,
+}
+
+struct Part {
+    group: Group,
+    /// 细形状的编号；粗形状紧跟其后。
+    shape: u32,
+    /// 静止时包围盒的半对角线，造型单位。
+    radius: f32,
+}
+
+struct Kind {
+    rig: Rig,
+    parts: Vec<Part>,
+}
+
+/// 全部造型的会动部件。
+#[derive(Default)]
+pub struct Crowd {
+    kinds: Vec<Kind>,
+    names: BTreeMap<String, u32>,
+    shapes: Vec<MeshPart>,
+    /// 每个形状这一帧的实例，分只投影、又投影又可见、只可见三类。
+    bins: Vec<[Vec<PartInstance>; 3]>,
+}
+
+impl Crowd {
+    /// `slots` 是贴图名到驻留槽位的表。
+    pub fn new(rigs: &BTreeMap<String, Rig>, slots: &Slots) -> Self {
+        let mut crowd = Self::default();
+        for (name, rig) in rigs {
+            let moving = rig.groups.iter().filter(|g| !g.ops.is_empty());
+            let parts = moving.map(|g| crowd.part(g, slots)).collect();
+            let rig = rig.clone();
+            crowd.names.insert(name.clone(), crowd.kinds.len() as u32);
+            crowd.kinds.push(Kind { rig, parts });
+        }
+        crowd.bins.resize_with(crowd.shapes.len(), Default::default);
+        crowd
+    }
+
+    fn part(&mut self, group: &Group, slots: &Slots) -> Part {
+        let shape = self.shapes.len() as u32;
+        for coarse in [false, true] {
+            let mut mesh = MeshPart::default();
+            for s in &group.solids {
+                let style = solid::Style {
+                    slots,
+                    light: [0; 2],
+                    near: None,
+                    coarse,
+                };
+                solid::push(s, Mat4::IDENTITY, &style, &mut mesh);
+            }
+            self.shapes.push(mesh);
+        }
+        let points = || {
+            let fine = &self.shapes[shape as usize].vertices;
+            fine.iter().map(|v| Vec3::from(v.pos))
+        };
+        let lo = points().fold(Vec3::MAX, Vec3::min);
+        let hi = points().fold(Vec3::MIN, Vec3::max);
+        Part {
+            group: group.clone(),
+            shape,
+            radius: (hi - lo).length() / 2.,
+        }
+    }
+
+    /// 造型编号。
+    pub fn find(&self, name: &str) -> Option<u32> {
+        self.names.get(name).copied()
+    }
+
+    /// 按编号取造型。
+    pub fn rig(&self, id: u32) -> Option<&Rig> {
+        self.kinds.get(id as usize).map(|k| &k.rig)
+    }
+
+    /// 要上传一次的全部形状，下标就是形状编号。
+    pub fn shapes(&self) -> &[MeshPart] {
+        &self.shapes
+    }
+
+    /// 算出这一帧的部件，写进 `out`。
+    pub fn pose(&mut self, stands: &[Stand], view: &Viewpoint, out: &mut PartFrame) {
+        out.clear();
+        self.bins.iter_mut().flatten().for_each(Vec::clear);
+        let mut order = Print::default();
+        for s in stands {
+            let Some(kind) = self.kinds.get(s.rig as usize) else {
+                continue;
+            };
+            let at = Vec3::from(s.placed.at);
+            let size = Vec3::from(kind.rig.size.map(|n| n as f32));
+            let wide = Vec3::new(size.x.max(size.z), size.y, size.x.max(size.z));
+            // 部件会伸出机身，烟会往上飘。
+            let (lo, hi) = (at - Vec3::splat(1.), at + wide + Vec3::new(1., 3., 1.));
+            let seen = view.frustum.intersects_aabb(lo.into(), hi.into());
+            let away = view.eye.clamp(lo, hi).distance(view.eye).max(1.);
+            if !seen && away > 48. {
+                continue;
+            }
+            let world = kind.rig.stand(&s.placed, [0.; 3]);
+            for (i, part) in kind.parts.iter().enumerate() {
+                let ratio = part.radius / UNITS / away;
+                let fine = ratio > FINE;
+                if ratio < GONE || !(seen || fine) || !part.group.shown(s.placed.look) {
+                    continue;
+                }
+                let Some(pose) = part.group.pose(&s.placed) else {
+                    continue;
+                };
+                let shape = part.shape + u32::from(!fine);
+                let bin = match (seen, fine) {
+                    (false, _) => 0,
+                    (true, true) => 1,
+                    (true, false) => 2,
+                };
+                let m = world * pose;
+                self.bins[shape as usize][bin].push(PartInstance {
+                    rows: [m.row(0), m.row(1), m.row(2)].map(|r| r.to_array()),
+                    light: s.placed.light,
+                });
+                order.add(s.id);
+                order.add((i as u64) << 32 | u64::from(shape) << 2 | bin as u64);
+            }
+        }
+        for (shape, [hidden, both, plain]) in self.bins.iter().enumerate() {
+            let first = out.instances.len() as u32;
+            [hidden, both, plain]
+                .iter()
+                .for_each(|b| out.instances.extend_from_slice(b));
+            let count = out.instances.len() as u32 - first;
+            if count > 0 {
+                out.runs.push(PartRun {
+                    shape: shape as u32,
+                    first,
+                    hidden: hidden.len() as u32,
+                    casts: (hidden.len() + both.len()) as u32,
+                    count,
+                });
+            }
+        }
+        out.order = order.0;
+    }
+}
+
+/// 顺序敏感的指纹。
+struct Print(u64);
+
+impl Default for Print {
+    fn default() -> Self {
+        Self(0xcbf2_9ce4_8422_2325)
+    }
+}
+
+impl Print {
+    fn add(&mut self, v: u64) {
+        self.0 = (self.0.rotate_left(5) ^ v).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+    }
+}

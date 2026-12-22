@@ -22,5 +22,7 @@ impl VoxelRenderer {
     /// 这一帧画完了：下一帧拿现在的动态模型当“上一帧”。
     pub(crate) fn finish_frame(&mut self) {
         self.dynamic.finish_frame();
+        let cast = self.casting_parts();
+        self.parts.finish_frame(cast);
     }
 }

@@ -37,6 +37,8 @@ pub(super) fn solid_pipeline(
     device: &Device,
     module: &ShaderModule,
     layout: &PipelineLayout,
+    entry: &str,
+    buffers: &[VertexBufferLayout],
 ) -> RenderPipeline {
     let targets = LAYERS.map(|format| Some(format.into()));
     device.create_render_pipeline(&RenderPipelineDescriptor {
@@ -44,8 +46,8 @@ pub(super) fn solid_pipeline(
         layout: Some(layout),
         vertex: VertexState {
             module,
-            entry_point: Some("solid_vs"),
-            buffers: &[super::pipeline_set::VERTICES],
+            entry_point: Some(entry),
+            buffers,
             compilation_options: Default::default(),
         },
         primitive: PrimitiveState {

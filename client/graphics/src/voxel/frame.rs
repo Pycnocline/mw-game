@@ -32,6 +32,7 @@ impl VoxelRenderer {
         self.shadow_on = self.shadow.is_some()
             && self.effects.has(super::effects::Effects::SHADOW)
             && sun_casts_shadows(sky.sun_dir);
+        self.ready_overlay(device);
         let far_on = self.shadow_on && self.shadow.as_ref().is_some_and(|s| s.has_far);
         let (far_size, far_radius) = super::shadow::FAR;
         let maps = [
@@ -112,6 +113,7 @@ impl VoxelRenderer {
         let mdi = self.indirect.is_some();
         let draw_calls = opaque.draw_calls(mdi)
             + usize::from(self.dynamic.has_draw())
+            + self.parts.draws()
             + translucent.draw_calls(mdi);
         let (pages, vertices) = self.arena_stats();
         self.last_stats = VoxelStats::from_counts(
@@ -166,13 +168,14 @@ impl VoxelRenderer {
         batch::record_plan(pass, &self.arena, &self.selection.opaque, indirect);
     }
 
-    /// 掉落物、生物等动态模型，管线与不透明区块相同。
+    /// 掉落物、生物等动态模型，以及成批的机器部件。
     pub(crate) fn draw_models(&self, pass: &mut RenderPass<'_>) {
         if self.dynamic.has_draw() {
             self.bind(pass, &self.active().opaque);
             pass.set_bind_group(2, &self.dynamic_origin_group, &[]);
             self.dynamic.draw(pass);
         }
+        self.draw_parts(pass);
     }
 
     /// 不透明区块之后的部分：动态网格、`far` 画的远处景物、天空、半透明区块。

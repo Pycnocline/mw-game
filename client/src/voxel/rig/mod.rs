@@ -2,9 +2,10 @@
 //!
 //! 一台机器是一份纯数据 [`Rig`]：占几格、由哪些组构成；每组有若干实体（方盒或棱柱），
 //! 带动作的组按游戏时间直接算出姿态（见 [`motion`]），不保存任何逐帧状态。
-//! 静止的组并进区块网格，和普通方块一起画、一起投影；会动的组走动态网格。
+//! 静止的组并进区块网格，和普通方块一起画、一起投影；会动的组按姿态合批画，见 [`crowd`]。
 //! 本模块不认识玩法：宿主只告诉它机器在哪、朝哪、是什么状态。坐标单位 1/16 格，机器正面朝北（-Z）。
 
+pub mod crowd;
 pub mod motion;
 mod occlude;
 mod solid;
@@ -121,40 +122,17 @@ pub struct Placed {
 impl Rig {
     /// 静止的部分加进 `out`，坐标相对 `origin`。`slots` 是贴图名到驻留槽位的表。
     pub fn still(&self, p: &Placed, origin: [f32; 3], slots: &Slots, out: &mut MeshPart) {
-        self.emit(p, origin, slots, out, false);
-    }
-
-    /// 会动的部分按 `p.seconds` 的姿态加进 `out`。
-    pub fn moving(&self, p: &Placed, origin: [f32; 3], slots: &Slots, out: &mut MeshPart) {
-        self.emit(p, origin, slots, out, true);
-    }
-
-    fn emit(&self, p: &Placed, origin: [f32; 3], slots: &Slots, out: &mut MeshPart, moves: bool) {
         let world = self.stand(p, origin);
-        let shown = |g: &&Group| g.when.is_empty() || g.when.contains(&p.look);
-        let around = occlude::Around::of(
-            self.groups
-                .iter()
-                .filter(shown)
-                .filter(|g| g.ops.is_empty()),
-        );
-        for g in self.groups.iter().filter(shown) {
-            if g.ops.is_empty() == moves {
-                continue;
-            }
-            let seconds = if g.always { p.clock } else { p.seconds };
-            let pose = g
-                .ops
-                .iter()
-                .fold(Mat4::IDENTITY, |m, op| op.at(seconds) * m);
-            // 缩成一点的烟团不出面。
-            if pose.determinant().abs() < 1e-6 {
-                continue;
-            }
-            let near = (!moves).then_some(&around);
-            for s in &g.solids {
-                solid::push(s, world * pose, slots, p.light, near, out);
-            }
+        let shown = |g: &&Group| g.ops.is_empty() && g.shown(p.look);
+        let around = occlude::Around::of(self.groups.iter().filter(shown));
+        let style = solid::Style {
+            slots,
+            light: p.light,
+            near: Some(&around),
+            coarse: false,
+        };
+        for s in self.groups.iter().filter(shown).flat_map(|g| &g.solids) {
+            solid::push(s, world, &style, out);
         }
     }
 
@@ -167,6 +145,23 @@ impl Rig {
             * Mat4::from_rotation_y(f32::from(p.turns % 4) * std::f32::consts::FRAC_PI_2)
             * Mat4::from_translation(Vec3::new(-w / 2., 0., -d / 2.))
             * Mat4::from_scale(Vec3::splat(1. / UNITS))
+    }
+}
+
+impl Group {
+    /// 这个状态下出不出现。
+    fn shown(&self, look: Look) -> bool {
+        self.when.is_empty() || self.when.contains(&look)
+    }
+
+    /// 造型坐标里的姿态；缩成一点的烟团没有姿态。
+    fn pose(&self, p: &Placed) -> Option<Mat4> {
+        let seconds = if self.always { p.clock } else { p.seconds };
+        let pose = self
+            .ops
+            .iter()
+            .fold(Mat4::IDENTITY, |m, op| op.at(seconds) * m);
+        (pose.determinant().abs() >= 1e-6).then_some(pose)
     }
 }
 

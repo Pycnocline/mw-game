@@ -11,7 +11,7 @@ struct Clear {
 
 @vertex fn clear_vs(i: In, @builtin(instance_index) inst: u32) -> Clear {
     let world = placed(i, inst);
-    let s = surface_of(i, world);
+    let s = surface_of(i, world, normal_of(i.a.x));
     return Clear(s.clip, s.uv, s.tile, s.normal, s.light, s.flags, world);
 }
 

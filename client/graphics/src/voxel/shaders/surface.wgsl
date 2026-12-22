@@ -123,9 +123,45 @@ fn shadow_place(p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
     return vec3(l.x * 0.5 + 0.5, 0.5 - l.y * 0.5, l.z - texel * 0.0128);
 }
 
+// 会动的部件：形状共用，姿态按实例给，见 voxel/parts.rs。
+struct Part {
+    @location(3) x: vec4<f32>, // 变换的三行
+    @location(4) y: vec4<f32>,
+    @location(5) z: vec4<f32>,
+    @location(6) light: vec4<f32>, // 方块光、天光
+}
+
+fn part_place(p: Part, at: vec3<f32>) -> vec3<f32> {
+    let v = vec4(at, 1.);
+    return vec3(dot(p.x, v), dot(p.y, v), dot(p.z, v));
+}
+
+fn part_normal(p: Part, n: vec3<f32>) -> vec3<f32> {
+    return normalize(vec3(dot(p.x.xyz, n), dot(p.y.xyz, n), dot(p.z.xyz, n)));
+}
+
+// 顶点自带的光照换成这台机器所在处的。
+fn part_lit(i: In, p: Part) -> In {
+    var o = i;
+    o.l = vec4(i.l.xy, vec2<u32>(round(p.light.xy * 255.)));
+    return o;
+}
+
+@vertex fn part_shadow_vs(i: In, m: Part) -> @builtin(position) vec4<f32> {
+    return g.light_vp * vec4(part_place(m, i.pos), 1.);
+}
+
+@vertex fn part_vs(i: In, m: Part) -> Out {
+    return outward(part_lit(i, m), part_place(m, i.pos), part_normal(m, normal_of(i.a.x)));
+}
+
 @vertex fn vs(i: In, @builtin(instance_index) inst: u32) -> Out {
+    return outward(i, placed(i, inst), normal_of(i.a.x));
+}
+
+// 顶点在 p、朝向 n 时交给片元的全部内容。
+fn outward(i: In, p: vec3<f32>, n: vec3<f32>) -> Out {
     let flags = i.a.w >> 2u;
-    let p = placed(i, inst);
     var o: Out;
     o.clip = g.view_proj * vec4(p, 1.);
     o.uv = vec2(f32(i.a.y), f32(i.a.z));
@@ -135,7 +171,6 @@ fn shadow_place(p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
     o.flags = flags;
     o.water = WATER_TONE[(flags >> 4u) & 3u];
 
-    let n = normal_of(i.a.x);
     let block = select(f32(i.l.z) / 255., 1., (flags & EMISSIVE) != 0u);
     let sky = f32(i.l.w) / 255.;
     o.sky = sky;
