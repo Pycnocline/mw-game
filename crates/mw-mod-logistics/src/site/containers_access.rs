@@ -118,6 +118,10 @@ impl ChestAccess for Containers {
         Some((identity, store))
     }
 
+    fn is_collective(&self, world: &World, pos: BlockPos) -> bool {
+        self.is_hub(world, pos)
+    }
+
     fn chest_identity(&self, pos: BlockPos) -> Option<usize> {
         if self.hubs_seen.contains(&pos) {
             return Some(hub_identity(pos));

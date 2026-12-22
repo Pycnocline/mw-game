@@ -6,36 +6,13 @@
 use super::tanks::Tanks;
 use mw_logistics::changes::ChangeList;
 use mw_logistics::client::Shared;
-use mw_logistics::store::{Chest, ItemStore};
+use mw_logistics::store::Chest;
 use mw_machine::Dropped;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent};
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
-/// 管网访问箱子端点的最小接口，让底座箱子不必依赖物流库的 `Containers`。
-pub trait ChestAccess {
-    /// 宿主可在首次加载吸物箱时建立库存句柄。它不作为管线端点。
-    fn vacuum_chest(&mut self, _world: &World, _pos: BlockPos) {}
-
-    /// 本维度的设备权限。未装配容器锁的宿主保持原行为。
-    fn ports(&self) -> Option<&mw_logistics::logistics_x_later::Ports> {
-        None
-    }
-    /// 这一格是不是可接管的箱子方块。
-    fn is_chest_block(&self, world: &World, pos: BlockPos) -> bool;
-    /// 取得这一格箱子的身份编号和共享存储句柄。
-    fn chest_endpoint(
-        &mut self,
-        world: &World,
-        pos: BlockPos,
-    ) -> Option<(usize, Shared<dyn ItemStore>)>;
-    /// 查询已实例化箱子的当前身份编号，用于判断拆毁后是否已换新箱。
-    fn chest_identity(&self, pos: BlockPos) -> Option<usize>;
-    /// 这个方块是缓冲箱时返回它的档位（0 到 3），否则 `None`。
-    fn buffer_tier(&self, _block: BlockId) -> Option<u8> {
-        None
-    }
-}
+pub use super::chest_access::ChestAccess;
 
 /// 普通箱子的格数。
 pub const CHEST_SLOTS: usize = 27;

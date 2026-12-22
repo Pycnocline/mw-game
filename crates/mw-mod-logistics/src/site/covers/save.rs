@@ -81,9 +81,16 @@ impl Covers {
             }
             map.insert(key, cfg);
         }
+        let old: Vec<_> = self.cfg.keys().copied().collect();
         self.cfg = map;
-        self.signals_mut().levels = levels;
-        self.dirty = true;
+        self.faces.clear();
+        for &(pos, face) in self.cfg.keys() {
+            *self.faces.entry(pos).or_default() |= 1 << face;
+        }
+        for key in old.into_iter().chain(self.cfg.keys().copied()) {
+            self.pending.key(key);
+        }
+        self.signals_mut().replace(levels);
         Ok(())
     }
 }

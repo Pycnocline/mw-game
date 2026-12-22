@@ -11,11 +11,12 @@ use super::tanks::Tanks;
 use mw_logistics::client::Shared;
 use mw_logistics::logistics_machine_covers::{MAX_COVER_TIER, SIGNAL_MAX};
 use mw_machine::Factory;
-use mw_world::{BlockPos, World, WorldEvent};
-use std::collections::BTreeMap;
+use mw_world::{BlockPos, World};
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 mod cfg;
+mod dirty;
 mod items;
 mod meter;
 mod pump;
@@ -30,13 +31,16 @@ pub use mw_logistics::logistics_machine_covers::MeterMode;
 /// 世界里所有贴着的机器面件。
 pub struct Covers {
     cfg: BTreeMap<(BlockPos, u8), CoverCfg>,
+    /// 贴着件的格与用掉的面（按位）。世界事件很多时查它，不查有序表。
+    faces: HashMap<BlockPos, u8>,
     runs: Shared<items::RunSet>,
     fluids: Shared<pump::FluidSet>,
     signals: Shared<signal::SignalSet>,
-    /// 方块变过的宿主候选，重建时确认它是否还在。
-    touched: Vec<BlockPos>,
+    /// 上一次取走的强度变化。
+    changes: Vec<([i32; 3], u8, u8)>,
+    /// 还没重建的部分。
+    pending: dirty::Pending,
     item_count: u32,
-    dirty: bool,
 }
 
 impl Covers {
@@ -54,12 +58,13 @@ impl Covers {
         )));
         Self {
             cfg: BTreeMap::new(),
+            faces: HashMap::new(),
             runs,
             fluids,
             signals,
-            touched: Vec::new(),
+            changes: Vec::new(),
+            pending: Default::default(),
             item_count: item_count as u32,
-            dirty: false,
         }
     }
 
@@ -85,7 +90,8 @@ impl Covers {
         if self.cfg.insert((pos, face), cfg.clone()) != Some(cfg) {
             self.signals_mut().forget((pos, face));
         }
-        self.dirty = true;
+        *self.faces.entry(pos).or_default() |= 1 << face;
+        self.pending.key((pos, face));
         Ok(())
     }
 
@@ -93,10 +99,20 @@ impl Covers {
     pub fn remove(&mut self, pos: BlockPos, face: u8) -> Option<CoverCfg> {
         let old = self.cfg.remove(&(pos, face));
         if old.is_some() {
+            self.drop_face(pos, face);
             self.signals_mut().forget((pos, face));
-            self.dirty = true;
+            self.pending.key((pos, face));
         }
         old
+    }
+
+    fn drop_face(&mut self, pos: BlockPos, face: u8) {
+        if let Some(mask) = self.faces.get_mut(&pos) {
+            *mask &= !(1 << face);
+            if *mask == 0 {
+                self.faces.remove(&pos);
+            }
+        }
     }
 
     /// 一个面上的件的设置。
@@ -113,7 +129,7 @@ impl Covers {
 
     /// 这一格上有没有面件。
     pub fn has(&self, pos: BlockPos) -> bool {
-        self.at(pos).next().is_some()
+        self.faces.contains_key(&pos)
     }
 
     /// 这一格上信号件给出的强度，多个取最大，没有信号件是 0。强度按 250 毫秒一拍取样。
@@ -126,8 +142,9 @@ impl Covers {
 
     /// 六个邻格里信号件给出的最大强度，给挨着被监视设备的报警器、阀门之类用。
     pub fn signal_around(&self, pos: BlockPos) -> u8 {
+        let signals = self.signals.read().unwrap_or_else(|e| e.into_inner());
         STEP.iter()
-            .map(|s| self.signal(pos.offset(*s)))
+            .map(|s| signals.strength(pos.offset(*s)))
             .max()
             .unwrap_or(0)
     }
@@ -140,35 +157,29 @@ impl Covers {
             .is_off(pos)
     }
 
-    fn signals_mut(&self) -> std::sync::RwLockWriteGuard<'_, signal::SignalSet> {
-        self.signals.write().unwrap_or_else(|e| e.into_inner())
+    /// 取走上次调用以来强度变过的格子：坐标、旧强度、新强度，按坐标升序。
+    ///
+    /// 取走即清，只应有一个取走方（宿主），其他使用者从它那里分发。
+    pub fn take_signal_changes(&mut self) -> &[([i32; 3], u8, u8)] {
+        let mut changes = std::mem::take(&mut self.changes);
+        self.signals_mut().take_changes(&mut changes);
+        self.changes = changes;
+        &self.changes
     }
 
-    /// 世界事件：宿主格或它邻格的方块变了、区块载入了，都要重新找两端。
-    pub fn note(&mut self, events: &[WorldEvent]) {
-        for event in events {
-            match *event {
-                WorldEvent::BlockChanged { pos, .. } => {
-                    let near = std::iter::once(pos).chain(STEP.iter().map(|s| pos.offset(*s)));
-                    if near.into_iter().any(|p| self.has(p)) {
-                        self.touched.push(pos);
-                        self.dirty = true;
-                    }
-                }
-                WorldEvent::ChunkLoaded(_) => self.dirty |= !self.cfg.is_empty(),
-                _ => {}
-            }
-        }
+    fn signals_mut(&self) -> std::sync::RwLockWriteGuard<'_, signal::SignalSet> {
+        self.signals.write().unwrap_or_else(|e| e.into_inner())
     }
 
     /// 重建的第一步：推送件与定量件。后面必须接着调 [`Covers::rebuild_tanks`]。
     /// 分两步是因为单机的箱子和储罐表在同一个宿主对象里，不能同时可变借用。
     pub fn rebuild<C: ChestAccess>(&mut self, world: &World, factory: &Factory, chests: &mut C) {
-        if !self.dirty {
+        if !self.pending.dirty {
             return;
         }
+        self.resolve_pending(world, chests);
         // 只留下已经不是机器也不是箱子的宿主，下一步再排除储罐。
-        self.touched.retain(|p| {
+        self.pending.hosts.retain(|p| {
             factory.machines.machine_at(*p).is_none() && !chests.is_chest_block(world, *p)
         });
         self.rebuild_items(world, factory, chests);
@@ -177,22 +188,20 @@ impl Covers {
 
     /// 重建的第二步：泵件、储罐上的信号件，然后让开关件生效。宿主已经不在的面件在这里取消。
     pub fn rebuild_tanks(&mut self, world: &World, factory: &Factory, tanks: &mut Tanks) {
-        if !std::mem::take(&mut self.dirty) {
+        if !self.pending.dirty {
             return;
         }
-        let touched = std::mem::take(&mut self.touched);
-        let gone: Vec<(BlockPos, u8)> = self
-            .cfg
-            .keys()
-            .filter(|(p, _)| touched.contains(p) && tanks.tank_at(world, *p).is_none())
-            .copied()
+        let gone: Vec<(BlockPos, u8)> = std::mem::take(&mut self.pending.hosts)
+            .into_iter()
+            .filter(|&p| tanks.tank_at(world, p).is_none())
+            .flat_map(|p| self.at(p).map(move |(face, _)| (p, face)))
             .collect();
         for (pos, face) in gone {
             self.remove(pos, face);
         }
-        // `remove` 只记脏，本次已经在重建。
-        self.dirty = false;
         self.rebuild_pumps(world, factory, tanks);
         self.finish_signals(world, factory, tanks);
+        // `remove` 记下的件本次已经处理过。
+        self.pending.clear();
     }
 }

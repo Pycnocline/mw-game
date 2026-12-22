@@ -73,6 +73,12 @@ impl FactoryState {
         self.resolvers.relink(factory);
     }
 
+    /// 对照测试与排查用：下一次处理时面件全部重接、报警器全部重查。结果应当与增量处理一致。
+    pub fn invalidate_signal_caches(&mut self) {
+        self.industry.covers.invalidate();
+        self.alarms.recheck_all();
+    }
+
     /// 取走设备部件该换的外观（成形待机、运转、不成形换回本名），由宿主写进世界。
     ///
     /// 工厂不改世界，只说“哪一格该是哪个方块”；宿主写完后产生的方块事件下一刻照常喂回 [`Self::on_events`]。
@@ -86,6 +92,8 @@ impl FactoryState {
                 .take_appearance_edits(world, now, |pos| structures.formed_info(pos)),
         );
         edits.extend(self.camera_block_edits(world));
+        let changed = self.industry.covers.take_signal_changes();
+        self.alarms.signals_changed(changed);
         edits.extend(self.alarms.edits(world, &self.industry));
         if let Some(sites) = &mut self.sites {
             edits.extend(sites.run_world(world));

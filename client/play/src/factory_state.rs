@@ -109,6 +109,10 @@ impl ChestAccess for ChestsAdapter<'_> {
         self.chests.chest_at(world, pos);
     }
 
+    fn is_collective(&self, world: &World, pos: BlockPos) -> bool {
+        self.chests.is_hub(world, pos)
+    }
+
     fn chest_endpoint(
         &mut self,
         world: &World,

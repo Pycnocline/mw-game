@@ -24,7 +24,7 @@ struct FluidRun {
 }
 
 #[derive(Default)]
-pub(super) struct FluidSet(Vec<FluidRun>);
+pub(super) struct FluidSet(BTreeMap<(BlockPos, u8), FluidRun>);
 
 pub(super) struct SharedFluids(pub(super) Shared<FluidSet>, pub(super) Shared<SignalSet>);
 
@@ -35,13 +35,13 @@ impl PowerClient for SharedFluids {
 
     fn next_event_ms(&self, _now_ms: u64) -> Option<u64> {
         let set = self.0.read().unwrap_or_else(|e| e.into_inner());
-        set.0.iter().map(|r| r.cover.next_ms()).min()
+        set.0.values().map(|r| r.cover.next_ms()).min()
     }
 
     fn step(&mut self, now_ms: u64, _granted: &[Power]) {
         let signals = self.1.read().unwrap_or_else(|e| e.into_inner());
         let mut set = self.0.write().unwrap_or_else(|e| e.into_inner());
-        for run in &mut set.0 {
+        for run in set.0.values_mut() {
             if signals.is_off(run.key.0) {
                 if run.cover.next_ms() <= now_ms {
                     let next = (now_ms / TICK_MS + 1) * TICK_MS;
@@ -71,17 +71,13 @@ fn open(
 }
 
 impl Covers {
-    /// 重建泵件的运行集，设置没变的件沿用拍点。
+    /// 重接待重建的泵件，设置没变的件沿用拍点。
     pub(super) fn rebuild_pumps(&mut self, world: &World, factory: &Factory, tanks: &mut Tanks) {
         let now = factory.plant.now_ms();
         let mut set = self.fluids.write().unwrap_or_else(|e| e.into_inner());
-        let old: BTreeMap<(BlockPos, u8), (CoverCfg, u64)> = set
-            .0
-            .drain(..)
-            .map(|r| (r.key, (r.cfg, r.cover.next_ms())))
-            .collect();
-        for (&(pos, face), cfg) in &self.cfg {
-            let &CoverCfg::Pump { tier, pull } = cfg else {
+        for &(pos, face) in &self.pending.keys {
+            let old = set.0.remove(&(pos, face));
+            let Some(cfg @ &CoverCfg::Pump { tier, pull }) = self.cfg.get(&(pos, face)) else {
                 continue;
             };
             let other = pos.offset(STEP[usize::from(face)]);
@@ -96,17 +92,18 @@ impl Covers {
             } else {
                 Direction::Push
             };
-            let next = match old.get(&(pos, face)) {
-                Some((was, next)) if was == cfg => *next,
+            let next = match &old {
+                Some(was) if was.cfg == *cfg => was.cover.next_ms(),
                 _ => (now / TICK_MS + 1) * TICK_MS,
             };
-            set.0.push(FluidRun {
+            let run = FluidRun {
                 key: (pos, face),
                 cfg: cfg.clone(),
                 cover: PumpCover::new(tier, dir).resume_at(next),
                 host,
                 other: far,
-            });
+            };
+            set.0.insert((pos, face), run);
         }
     }
 }

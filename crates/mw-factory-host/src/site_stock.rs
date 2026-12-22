@@ -272,6 +272,9 @@ impl<C: ChestAccess> ChestAccess for WithTrays<'_, C> {
         }
         self.chests.chest_endpoint(world, pos)
     }
+    fn is_collective(&self, world: &World, pos: BlockPos) -> bool {
+        self.chests.is_collective(world, pos)
+    }
     fn chest_identity(&self, pos: BlockPos) -> Option<usize> {
         let tray = self.sites.as_ref().and_then(|s| s.trays.get(&pos));
         match tray {

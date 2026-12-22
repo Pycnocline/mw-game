@@ -87,6 +87,7 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 | `storage_cabinets` | 储能柜数 | 1k / 5k / 20k（`--full` 到 50k） | 同上 |
 | `light_edit`、`light_reload` | 区块数 | 300 / 1200 / 5k | 同上，每刻改一格方块或换入一个区块，再把光照算完 |
 | `fluid_lines`、`fluid_lines_stuck` | 流体管线数 | 1k / 10k（`--full` 到 50k） | `apps/mw-headless/examples/site_curve.rs` |
+| `cover_alarms` | 信号件加报警灯组数 | 1k / 10k | 同上 |
 | `structures_edit`、`structures_load` | 多方块窑数 | 1k / 10k | 同上 |
 | `mixed_factory`、`mixed_factory_no_storage` | 机器台数 | 1k / 10k | `apps/mw-headless/examples/mixed_curve.rs` |
 | `network_publish` | 生物数 | 1k / 10k / 40k | `network/examples/publish_curve.rs` |
@@ -96,6 +97,7 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 - `tools/check_scale_slope.py` 给出分配次数和耗时的分段斜率（低段 `s_low`、高段 `s_high`）与曲率 `Δs`。1 表示线性，2 表示平方。默认只报告；加 `--fail-above` 才失败。
 - v2 的耗时与分配次数按 50 ms 一刻计，且不含取摘要的开销，不能与 v1 的数字直接比较。
 - `fluid_lines` 全部管线都在流动；`fluid_lines_stuck` 只有百分之一在流动，其余目标罐已满，专门看休眠是否失效。两者直接推进游戏管道网络所用的 `LinkSet`，不含建网与接口授权。
+- `cover_alarms` 每 5 刻让全部箱子在空与半满之间切换，报警灯随之全部亮灭；只测工厂宿主，不含光照和网格。
 - `structures_edit` 每刻在 32 座窑上各拆或补一块砖，`structures_load` 每刻有一个区块重新载入。
 - `furnaces` 测熔炼规则本身，不含单机与服务端各自的调度；服务端平时是一次补算一大段。
 - 混合工厂只看整刻，单个子系统的退化要达到整刻的 5% 才看得出来，细分请跑对应的单项场景。它预热 120 刻，此前还有机器没开工。

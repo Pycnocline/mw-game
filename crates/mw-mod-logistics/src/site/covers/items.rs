@@ -41,7 +41,7 @@ struct Run {
 }
 
 #[derive(Default)]
-pub(super) struct RunSet(Vec<Run>);
+pub(super) struct RunSet(BTreeMap<(BlockPos, u8), Run>);
 
 pub(super) struct SharedRuns(pub(super) Shared<RunSet>, pub(super) Shared<SignalSet>);
 
@@ -52,13 +52,13 @@ impl PowerClient for SharedRuns {
 
     fn next_event_ms(&self, _now_ms: u64) -> Option<u64> {
         let set = self.0.read().unwrap_or_else(|e| e.into_inner());
-        set.0.iter().map(|r| r.act.next_ms()).min()
+        set.0.values().map(|r| r.act.next_ms()).min()
     }
 
     fn step(&mut self, now_ms: u64, _granted: &[Power]) {
         let signals = self.1.read().unwrap_or_else(|e| e.into_inner());
         let mut set = self.0.write().unwrap_or_else(|e| e.into_inner());
-        for run in &mut set.0 {
+        for run in set.0.values_mut() {
             // 被开关件停住时拍点照走但不搬，恢复后不补发。
             let off = signals.is_off(run.key.0);
             let mut host = run.host.write().unwrap_or_else(|e| e.into_inner());
@@ -96,7 +96,7 @@ impl PowerClient for SharedRuns {
 }
 
 impl Covers {
-    /// 重建推送件与定量件，设置没变的件沿用原来的拍点。
+    /// 重接待重建的推送件与定量件，设置没变的件沿用原来的拍点。
     pub(super) fn rebuild_items<C: ChestAccess>(
         &mut self,
         world: &World,
@@ -105,12 +105,11 @@ impl Covers {
     ) {
         let now = factory.plant.now_ms();
         let mut set = self.runs.write().unwrap_or_else(|e| e.into_inner());
-        let old: BTreeMap<(BlockPos, u8), (CoverCfg, u64)> = set
-            .0
-            .drain(..)
-            .map(|r| (r.key, (r.cfg, r.act.next_ms())))
-            .collect();
-        for (&(pos, face), cfg) in &self.cfg {
+        for &(pos, face) in &self.pending.keys {
+            let old = set.0.remove(&(pos, face));
+            let Some(cfg) = self.cfg.get(&(pos, face)) else {
+                continue;
+            };
             let (pull, step) = match cfg {
                 CoverCfg::Push { pull, .. } => (*pull, TICK_MS),
                 CoverCfg::Meter { pull, .. } => (*pull, METER_INTERVAL_MS),
@@ -125,8 +124,8 @@ impl Covers {
             let Some(far) = open(factory, chests, world, other, pos, pull.then_some(count)) else {
                 continue;
             };
-            let next = match old.get(&(pos, face)) {
-                Some((was, next)) if was == cfg => *next,
+            let next = match &old {
+                Some(was) if was.cfg == *cfg => was.act.next_ms(),
                 _ => (now / step + 1) * step,
             };
             let act = match cfg {
@@ -147,14 +146,15 @@ impl Covers {
                 },
                 _ => continue,
             };
-            set.0.push(Run {
+            let run = Run {
                 key: (pos, face),
                 cfg: cfg.clone(),
                 pull,
                 act,
                 host,
                 other: far,
-            });
+            };
+            set.0.insert((pos, face), run);
         }
     }
 }
