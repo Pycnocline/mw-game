@@ -1,163 +1,15 @@
-//! 两个真实客户端连一台真实服务端：两边都看到熔星炉的环，一人走上去，另一人看着他跟着环转。
+//! 两个真实客户端连一台真实服务端：两边都看到熔星炉的环，一人走上去，另一人看着他跟着环转；
+//! 他在环上挖一格、补上、再挖开，另一人看得到，服务端没存盘就重开也还在。
+mod rig;
+
 use super::*;
-use mw_net::{Mode, PlayerId, RemoteChunkSource, RemoteConfig, SessionEvent, Trust};
+use mw_net::{Mode, PlayerId};
 use mw_network::authority::{hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService};
 use mw_network::{identity::Identity, Server};
-use mw_play::{PackConfig, WorldProfile};
 use mw_player::{FrameInput, MoveInput};
-use mw_save::{ChunkStore, DirStore, StateStore};
-use mw_stream::StreamConfig;
-use mw_world::{Chunk, ChunkPos};
+use mw_world::{BlockId, AIR};
+use rig::{area, build, Client, DT};
 use std::path::Path;
-
-const DT: f32 = 1.0 / 60.0;
-/// 平坦世界的地面高度。
-const SURFACE: i32 = 64;
-/// 控制器。炉心在它北边 50 格。
-const AT: BlockPos = BlockPos::new(8, SURFACE + 2, 58);
-/// 登环桥上多放的一块石头，玩家从这里进服。环在它北边几格。
-const START: BlockPos = BlockPos::new(AT.x, AT.y + 42, AT.z - 34);
-
-/// 盖住整座熔星炉的区块。
-fn area() -> impl Iterator<Item = ChunkPos> {
-    let columns = (-7..=7).flat_map(|x| (-7..=7).map(move |z| (x, z)));
-    columns.flat_map(|(x, z)| (3..=18).map(move |y| ChunkPos::new(x, y, z)))
-}
-
-/// 单机里搭好一座熔星炉存盘。
-fn build(dir: &Path) {
-    let cfg = StreamConfig {
-        radius_h: 8,
-        radius_v: 13,
-        threads: 4,
-        ..Default::default()
-    };
-    let models = crate::voxel_pack::models().0;
-    let profile = WorldProfile::stable();
-    let packs = PackConfig::default();
-    let dir = Some(dir.to_path_buf());
-    let mut game =
-        VoxelGame::open_with_preset(&models, dir, 5, cfg, profile, packs, "flat").unwrap();
-    let far = [-90, 90].map(|d| BlockPos::new(AT.x + d, AT.y + 190, AT.z - 50));
-    let end = Instant::now() + Duration::from_secs(300);
-    let wait = |game: &mut VoxelGame, done: &mut dyn FnMut(&mut VoxelGame) -> bool| {
-        while !done(game) {
-            assert!(Instant::now() < end, "单机搭不完");
-            game.frame(&FrameInput::default(), DT);
-            std::thread::sleep(Duration::from_millis(1));
-        }
-    };
-    wait(&mut game, &mut |g| {
-        far.iter().chain([&AT]).all(|&p| g.block(p).is_some())
-    });
-    let id = |g: &VoxelGame, name| g.registry().lookup(name).unwrap();
-    let controller = id(&game, "base:star_forge_core_controller");
-    game.set_block(AT, controller).unwrap();
-    game.frame(&FrameInput::default(), DT);
-    assert!(game.megabuild_start(AT) > 100_000);
-    wait(&mut game, &mut |g| {
-        g.megabuild_tick();
-        g.megabuild_remaining() == 0
-    });
-    let stone = id(&game, "base:stone");
-    game.set_block(START, stone).unwrap();
-    game.save().unwrap();
-    let spawn = [START.x, START.y, START.z].map(i64::from);
-    let edit = |s: &mut DirStore| {
-        // 单机建好的环不带过去，让服务端自己认出成形、自己建。
-        s.remove_state("spaces").unwrap();
-        // 服务端只认存过的区块，没动过的补成空的。
-        for pos in area() {
-            if s.get(pos).unwrap().is_none() {
-                s.put(pos, &Chunk::default());
-            }
-        }
-        s.update_meta(|m| m.spawn = Some(spawn)).unwrap();
-        s.flush().unwrap();
-    };
-    game.with_save_store(edit).unwrap();
-}
-
-struct Client {
-    game: VoxelGame,
-    peers: Peers,
-    session: NetSession,
-    corrections: usize,
-}
-
-impl Client {
-    fn join(auth: &AuthorityService, addr: std::net::SocketAddr, id: &Identity, me: u8) -> Self {
-        let (source, requests) = RemoteChunkSource::pair();
-        let need = auth.requirements().clone();
-        let cfg = StreamConfig {
-            radius_h: 2,
-            radius_v: 2,
-            threads: 1,
-            ..Default::default()
-        };
-        let game = VoxelGame::open_remote(
-            &crate::voxel_pack::models().0,
-            source.clone(),
-            Vec3::new(0.5, 4.0, 0.5),
-            cfg,
-            mw_play::pack_config_from_requirements(&need).unwrap(),
-        )
-        .unwrap();
-        let config = RemoteConfig {
-            addr,
-            trust: Trust::Pinned(id.fingerprint()),
-            ticket: [me; 32],
-            mode: Mode::Tcp,
-            expected_packs: need,
-            appearance_pack: None,
-        };
-        let session =
-            NetSession::connect_with_source(config, game.registry_arc(), source, requests);
-        Self {
-            game,
-            peers: Peers::default(),
-            session,
-            corrections: 0,
-        }
-    }
-
-    fn frame(&mut self, input: &FrameInput) {
-        for event in self.session.poll_events() {
-            match event {
-                SessionEvent::StateChanged(state) => self.peers.connection(&state),
-                SessionEvent::Spawn { feet } => self.game.apply_remote_spawn(feet),
-                SessionEvent::ChunkUpdated { pos, chunk, .. } => {
-                    self.game.apply_remote_chunk(pos, chunk)
-                }
-                SessionEvent::DeckBlocks { space, blocks } => {
-                    self.game.apply_remote_deck_blocks(space, &blocks).unwrap()
-                }
-                SessionEvent::Decks { list, received } => {
-                    let decks = mw_play::RemoteDecks {
-                        now_ms: list.now_ms,
-                        received,
-                        rings: list.rings,
-                        forges: list.forges,
-                    };
-                    self.game.apply_remote_decks(&decks).unwrap()
-                }
-                SessionEvent::Presence {
-                    correction,
-                    players,
-                    received,
-                } => {
-                    self.corrections += usize::from(correction.is_some());
-                    self.peers
-                        .apply(&mut self.game, correction, players, received)
-                }
-                _ => {}
-            }
-        }
-        self.game.frame(input, DT);
-        self.peers.send(&self.game, Some(&self.session));
-        self.session.set_loaded_chunks(self.game.loaded_chunks());
-    }
-}
 
 /// 两边一起按真实时间推进，直到 `done`。
 fn run(
@@ -186,36 +38,55 @@ fn still(_: &mut Client) -> FrameInput {
     FrameInput::default()
 }
 
+/// 一台真实服务端。
+struct Host {
+    auth: std::sync::Arc<AuthorityService>,
+    rt: tokio::runtime::Runtime,
+    addr: std::net::SocketAddr,
+    id: Identity,
+}
+
+impl Host {
+    fn open(home: &Path) -> Self {
+        let mut grants = AuthorityGrants::new();
+        for me in [1, 2] {
+            for pos in area() {
+                let ticket = hash_ticket(&[me; 32]);
+                grants.grant(ticket, PlayerId(me.into()), 1, pos).unwrap();
+            }
+        }
+        let cfg = AuthorityConfig::from_saved(home.join("save"), grants);
+        let auth = AuthorityService::open(cfg).unwrap();
+        let id = Identity::load_or_create(&home.join("id")).unwrap();
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let bind = Server::bind("127.0.0.1:0".parse().unwrap(), Mode::Tcp, &id);
+        let server = rt.block_on(bind).unwrap().with_authority(auth.clone());
+        let addr = server.local_addr();
+        rt.spawn(server.run());
+        let inside = rt.enter();
+        auth.spawn_ticker(Duration::from_millis(50));
+        drop(inside);
+        Self { auth, rt, addr, id }
+    }
+
+    /// 两个人进服，都看到环。
+    fn join(&self) -> [Client; 2] {
+        let mut pair = [1, 2].map(|me| Client::join(&self.auth, self.addr, &self.id, me));
+        run(&mut pair, "两边都看到环", 120, still, |pair| {
+            pair.iter()
+                .all(|c| c.game.remote_ready() && c.game.ring_landing().is_some())
+        });
+        pair
+    }
+}
+
 #[test]
-fn one_walks_onto_the_turning_ring_and_the_other_sees_it() {
+fn two_players_walk_and_build_on_the_turning_ring() {
     let home = tempfile::tempdir().unwrap();
     let save = home.path().join("save");
     build(&save);
-
-    let mut grants = AuthorityGrants::new();
-    for me in [1, 2] {
-        for pos in area() {
-            let ticket = hash_ticket(&[me; 32]);
-            grants.grant(ticket, PlayerId(me.into()), 1, pos).unwrap();
-        }
-    }
-    let auth = AuthorityService::open(AuthorityConfig::from_saved(&save, grants)).unwrap();
-    let id = Identity::load_or_create(&home.path().join("id")).unwrap();
-    let rt = tokio::runtime::Runtime::new().unwrap();
-    let bind = Server::bind("127.0.0.1:0".parse().unwrap(), Mode::Tcp, &id);
-    let server = rt.block_on(bind).unwrap().with_authority(auth.clone());
-    let addr = server.local_addr();
-    rt.spawn(server.run());
-    let clock = {
-        let _inside = rt.enter();
-        auth.spawn_ticker(Duration::from_millis(50))
-    };
-
-    let mut pair = [1, 2].map(|me| Client::join(&auth, addr, &id, me));
-    run(&mut pair, "两边都看到环", 120, still, |pair| {
-        pair.iter()
-            .all(|c| c.game.remote_ready() && c.game.ring_landing().is_some())
-    });
+    let host = Host::open(home.path());
+    let mut pair = host.join();
 
     // 一直朝北走，踏上环为止。
     let north = |c: &mut Client| {
@@ -258,5 +129,119 @@ fn one_walks_onto_the_turning_ring_and_the_other_sees_it() {
     let rode = pair[0].game.player().body.pos.distance(first);
     assert!(rode > 8.0, "十秒只被带走 {rode} 格");
     eprintln!("被带走 {rode} 格，两边差 {worst} 格，看到 {seen} 帧");
-    clock.abort();
+
+    let (space, at) = dig_and_fill(&mut pair);
+    // 不存盘就关服：改动靠日志留下来。
+    drop(pair);
+    host.rt.shutdown_timeout(Duration::from_secs(10));
+    drop(host.auth);
+    let host = Host::open(home.path());
+    let pair = host.join();
+    for c in &pair {
+        assert_eq!(c.cell(space, at), Some(AIR), "重开后改动没了");
+    }
+}
+
+/// 低头挖开身前一格，另一人看到缺口；把挖下的补上，再挖开。返回哪座环、哪一格。
+fn dig_and_fill(pair: &mut [Client; 2]) -> (u32, BlockPos) {
+    let space = pair[0].game.deck_pose().unwrap().space;
+    // 登上来的地方是圆边，不能改，先走到甲板上。
+    let level = FrameInput {
+        movement: MoveInput {
+            forward: 1.0,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    // 截面每 40 列里前 21 列是甲板，其余是圆边。
+    let deck = |c: &Client| {
+        let [_, h, s] = c.game.deck_pose().unwrap().feet;
+        (0.0..0.5).contains(&h) && (4.0..17.0).contains(&s.rem_euclid(40.0))
+    };
+    run(pair, "走上甲板", 60, |_| level, |pair| deck(&pair[0]));
+    // 视线压到脚前一两格。
+    let tilt = |c: &mut Client| {
+        let off = c.game.deck_pose().unwrap().pitch + 1.0;
+        FrameInput {
+            mouse_delta: glam::Vec2::new(0.0, off * 200.0),
+            ..Default::default()
+        }
+    };
+    run(pair, "低头", 20, tilt, |pair| {
+        (pair[0].game.deck_pose().unwrap().pitch + 1.0).abs() < 0.05
+    });
+    let feet = pair[0].game.deck_pose().unwrap().feet;
+    let before = scan(&pair[0], space, feet);
+    let dig = FrameInput {
+        attack_held: true,
+        ..Default::default()
+    };
+    run(
+        pair,
+        "挖开一格",
+        60,
+        |_| dig,
+        |pair| scan(&pair[0], space, feet) != before,
+    );
+    let after = scan(&pair[0], space, feet);
+    let changed = before.iter().zip(&after).find(|(a, b)| a != b);
+    let (&(at, old), &(_, hole)) = changed.unwrap();
+    assert!(old != AIR && hole == AIR);
+    run(pair, "另一人看到缺口", 10, still, |pair| {
+        pair[1].cell(space, at) == Some(AIR)
+    });
+
+    // 挖下来的进了背包，正好拿它补回去。
+    run(pair, "挖下的到手", 10, still, |pair| {
+        pair[0].bag.held().is_some()
+    });
+    let click = std::cell::Cell::new(true);
+    let put = |_: &mut Client| {
+        let now = click.replace(false);
+        FrameInput {
+            use_pressed: now,
+            use_held: now,
+            ..Default::default()
+        }
+    };
+    run(pair, "补上，另一人也看到", 10, put, |pair| {
+        pair.iter().all(|c| c.cell(space, at) == Some(old))
+    });
+    // 本机先画的过了期限还在，说明服务端认了，也扣了东西。
+    wait(pair, 3);
+    assert!(pair.iter().all(|c| c.cell(space, at) == Some(old)));
+    assert!(pair[0].bag.held().is_none(), "没扣东西");
+    // 再挖开，留着缺口等重开。
+    run(
+        pair,
+        "再挖开",
+        60,
+        |_| dig,
+        |pair| pair.iter().all(|c| c.cell(space, at) == Some(AIR)),
+    );
+    wait(pair, 3);
+    assert!(pair.iter().all(|c| c.cell(space, at) == Some(AIR)));
+    (space, at)
+}
+
+fn wait(pair: &mut [Client; 2], seconds: u64) {
+    let start = Instant::now();
+    run(pair, "时间到", seconds + 5, still, |_| {
+        start.elapsed() > Duration::from_secs(seconds)
+    });
+}
+
+/// `feet` 身边的方块。
+fn scan(c: &Client, space: u32, feet: [f32; 3]) -> Vec<(BlockPos, BlockId)> {
+    let [x, y, z] = feet.map(|v| v.floor() as i32);
+    let mut out = Vec::new();
+    for dx in -4..=4 {
+        for dy in -3..=2 {
+            for dz in -4..=4 {
+                let at = BlockPos::new(x + dx, y + dy, z + dz);
+                out.push((at, c.cell(space, at).unwrap_or(AIR)));
+            }
+        }
+    }
+    out
 }

@@ -6,7 +6,7 @@ use mw_fleet::{
     Controls, Fleet, Heading, Playback, SpaceKey, Spaces, Tune, VehicleBlocks, VehicleFrame,
     VehicleView,
 };
-use mw_world::{BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, AIR};
 
 fn frame(y: &Yard, key: SpaceKey, now_ms: u64, blocks: bool) -> VehicleFrame {
     let cells = y.spaces.get(key).unwrap().cells();
@@ -150,4 +150,26 @@ fn a_guess_shows_at_once_and_gives_way_to_the_server() {
     take(&mut playback, &mut spaces, &done);
     playback.unguess(&mut spaces);
     assert_eq!(shown(&spaces), AIR);
+}
+
+#[test]
+fn cells_from_the_server_go_under_a_pending_guess() {
+    let mut spaces = Spaces::new();
+    let key = spaces.create(None);
+    let [at, near] = [0, 1].map(|x| BlockPos::new(x, 0, 0));
+    let [old, new] = [1, 2].map(mw_world::BlockId);
+    let mut playback = Playback::default();
+    let write = |playback: &mut Playback, spaces: &mut Spaces, p, block| {
+        playback.withdraw(spaces, key);
+        spaces.get_mut(key).unwrap().set(p, block);
+        playback.recheck(spaces, key);
+    };
+    write(&mut playback, &mut spaces, at, old);
+    assert!(playback.guess(&mut spaces, key, at, AIR));
+    // 别人改了旁边一格：自己猜的照样画着，被拒时退回真的。
+    write(&mut playback, &mut spaces, near, new);
+    let shown = |spaces: &Spaces| [at, near].map(|p| spaces.get(key).unwrap().get(p));
+    assert_eq!(shown(&spaces), [AIR, new]);
+    playback.unguess(&mut spaces);
+    assert_eq!(shown(&spaces), [old, new]);
 }

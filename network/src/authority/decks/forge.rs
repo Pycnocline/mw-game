@@ -52,12 +52,7 @@ impl Decks {
             .filter(|(_, at)| !tracked.iter().any(|(p, ..)| p == *at) && known(**at))
             .map(|(&key, _)| key)
             .collect();
-        for key in gone {
-            self.spaces.remove(key);
-            self.rings.remove(&key);
-            self.owners.remove(&key);
-            self.packed.remove(&key);
-        }
+        gone.into_iter().for_each(|key| self.forget_ring(key));
     }
 
     /// 成形了还没有环的。
@@ -90,10 +85,10 @@ impl Decks {
         &self.forges
     }
 
-    /// 每座环的编号、环心，以及摆放和转动的文本。
+    /// 每座环的编号、环心、修订，以及摆放和转动的文本。
     pub(in crate::authority) fn rings(
         &self,
-    ) -> impl Iterator<Item = (u32, [f64; 3], Vec<u8>)> + '_ {
+    ) -> impl Iterator<Item = (u32, [f64; 3], u64, Vec<u8>)> + '_ {
         let all = self.rings.iter();
         all.map(|(key, ring)| {
             let mut note = encode_ring(ring, None);
@@ -103,7 +98,7 @@ impl Decks {
                     .into_iter()
                     .flat_map(|at| encode_owner(*at)),
             );
-            (key.0, ring.seat.at, note)
+            (key.0, ring.seat.at, self.ring_revision(*key), note)
         })
     }
 

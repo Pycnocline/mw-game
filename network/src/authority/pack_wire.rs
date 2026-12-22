@@ -111,6 +111,7 @@ pub(super) fn open(
             table.override_block(name, spec, true);
         }
     }
+    table.learn_ring(registry, items);
     super::tool_use::add_specs(&mut table, block_names, registry, items);
     let economy = super::economy::open(plan, store, seed)?;
     let waypoints = super::waypoints::open(plan, store)?;

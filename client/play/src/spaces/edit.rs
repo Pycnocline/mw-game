@@ -3,18 +3,7 @@ use crate::game::VoxelGame;
 use crate::survival::{Hand, Mode, Survival};
 use mw_player::{FrameInput, FrameOutput, MiningEvent, UseAction};
 use mw_space_store::SpaceKey;
-use mw_world::{can_harvest, can_stand, BlockId, BlockPos, BlockRegistry, Shape, AIR};
-
-/// 能不能放进附着空间：会流、会落、要后台运转的，以及多盒子模型（机器、管线）都还不行。
-fn plain(registry: &dyn BlockRegistry, block: BlockId) -> bool {
-    registry.def(block).is_some_and(|d| {
-        !d.usable
-            && !d.liquid
-            && !d.falling
-            && d.fluid.is_none()
-            && !matches!(d.shape, Shape::Parts(_))
-    })
-}
+use mw_world::{can_harvest, can_stand, BlockId, BlockPos, BlockRegistry, AIR};
 
 impl VoxelGame {
     pub(super) fn edit_space(
@@ -114,7 +103,7 @@ impl VoxelGame {
         let yard = self.dim.spaces.yard.as_ref();
         let vehicle = yard.filter(|y| y.fleet.pose(key).is_some());
         let fits = vehicle.map_or_else(
-            || plain(&*self.registry, block),
+            || mw_forge_ring::takes(&*self.registry, block),
             |y| y.takes(&*self.registry, block),
         );
         if !fits {

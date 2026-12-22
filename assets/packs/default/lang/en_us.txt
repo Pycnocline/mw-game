@@ -1222,7 +1222,6 @@ play.container.take_first = Inventory full or container unavailable. Remove item
 play.vehicle.unknown = No such vehicle
 play.vehicle.no_room = Not enough open space to the north
 play.vehicle.offline = Vehicles cannot be spawned by command in multiplayer
-play.vehicle.no_edit_online = Building on this is not available in multiplayer yet
 play.vehicle.bag_full = Make room in your bag first: this container holds items that cannot be dropped
 play.space.not_yet = Only plain blocks can be placed here for now
 play.look.drop_count = Count {count}

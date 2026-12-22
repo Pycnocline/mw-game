@@ -52,8 +52,17 @@ impl Playback {
         }
     }
 
+    /// 要写进服务端给的 `key` 的方块了：先把猜的换回去。写完调用 [`Self::recheck`]。
+    pub fn withdraw(&self, spaces: &mut Spaces, key: SpaceKey) {
+        if let Some(space) = spaces.get_mut(key) {
+            for g in self.guesses.iter().filter(|g| g.key == key) {
+                space.set(g.at, g.truth);
+            }
+        }
+    }
+
     /// `key` 的方块刚换成服务端给的：对上的有了结果，没对上的可能还在路上，接着按本机的画。
-    pub(crate) fn recheck(&mut self, spaces: &mut Spaces, key: SpaceKey) {
+    pub fn recheck(&mut self, spaces: &mut Spaces, key: SpaceKey) {
         let Some(space) = spaces.get_mut(key) else {
             return;
         };

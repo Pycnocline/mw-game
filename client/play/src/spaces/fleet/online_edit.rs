@@ -1,4 +1,4 @@
-//! 联机时站在载具上挖放：本机先画出来，同时发命令，成不成以服务端为准。
+//! 联机时站在载具或大环上挖放：本机先画出来，同时发命令，成不成以服务端为准。
 use crate::game::VoxelGame;
 use crate::game_edit::face_of;
 use crate::remote::RemoteCmd;
@@ -19,19 +19,11 @@ impl VoxelGame {
         (block, hand): (Option<BlockId>, Hand),
         notices: &mut Vec<String>,
     ) {
-        let craft = self.dim.spaces.yard.as_ref();
-        let craft = craft.is_some_and(|y| y.fleet.pose(key).is_some());
         if let MiningEvent::Break(c) = out.mining {
-            if craft {
-                self.dig_deck(key, BlockPos::new(c.x, c.y, c.z), input);
-            } else {
-                notices.push(crate::i18n::tr("play.vehicle.no_edit_online"));
-            }
+            self.dig_deck(key, BlockPos::new(c.x, c.y, c.z), input);
         } else if let (Some(UseAction::Place(c)), Some(block)) = (out.action, block) {
             let at = BlockPos::new(c.x, c.y, c.z);
-            if !craft {
-                notices.push(crate::i18n::tr("play.vehicle.no_edit_online"));
-            } else if !self.fill_deck(key, at, out, (block, hand)) {
+            if !self.fill_deck(key, at, out, (block, hand)) {
                 notices.push(crate::i18n::tr("play.space.not_yet"));
             }
         }
@@ -51,7 +43,7 @@ impl VoxelGame {
         }));
     }
 
-    /// 返回假表示这种方块不能放在车上。
+    /// 返回假表示这种方块不能放在这上面。
     fn fill_deck(
         &mut self,
         key: SpaceKey,
@@ -64,8 +56,14 @@ impl VoxelGame {
         };
         let ctx = self.placement_ctx(hit, &out.camera);
         let block = self.registry.placement(block, &ctx);
-        let yard = self.dim.spaces.yard.as_ref();
-        if !yard.is_some_and(|y| y.takes(&*self.registry, block)) {
+        let host = &self.dim.spaces;
+        let fits = if host.rings.contains_key(&key) {
+            mw_forge_ring::takes(&*self.registry, block)
+        } else {
+            let yard = host.yard.as_ref();
+            yard.is_some_and(|y| y.takes(&*self.registry, block))
+        };
+        if !fits {
             return false;
         }
         let Some(face) = face_of(hit.normal) else {

@@ -3,7 +3,7 @@ use super::*;
 use crate::save_read::block_registry;
 use mw_forge_ring::{decode_owner, wrap, Facing};
 
-const NAMES: [&str; 11] = [
+pub(super) const NAMES: [&str; 11] = [
     "base:air",
     "base:deco_star_ceramic_brick",
     "base:line_casing_t5",
@@ -27,7 +27,7 @@ fn a_ring_comes_and_goes_with_its_controller() {
     let mut decks = Decks::default();
     let key = decks.raise(forge, &blocks).unwrap();
 
-    let (sent, _, note) = decks.rings().next().unwrap();
+    let (sent, _, _, note) = decks.rings().next().unwrap();
     assert_eq!(sent, key.0);
     assert_eq!(decode_ring(&note).unwrap().0, forge.ring());
     assert_eq!(decode_owner(&note), Some(forge.controller));
@@ -52,7 +52,7 @@ fn a_ring_comes_and_goes_with_its_controller() {
     again.forges = vec![forge];
     assert_eq!(again.owners.get(&key), Some(&forge.controller));
     assert!(again.ringless().is_empty());
-    assert!(again.take_deltas().is_empty(), "环不进载具的日志");
+    assert!(again.take_deltas().is_empty(), "没改过的环不进日志");
 
     // 还在、只是暂时不成形，或者区块没载入：都留着。
     decks.drop_ownerless(&[(forge.controller, forge.facing, false)], |_| true);

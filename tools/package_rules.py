@@ -57,7 +57,7 @@ PACKAGES = CRATES | WIRING | APPS
 
 # 只允许出现在开发依赖里的边。
 TEST_ONLY = {
-    "mw-desktop": {"mw-network", "mw-rehearsal", "tempfile", "tokio"},
+    "mw-desktop": {"mw-network", "mw-rehearsal", "mw-space-store", "tempfile", "tokio"},
     "mw-endgame": {"mw-content", "serde_json"},
     "mw-factory-host": {"mw-content"},
     "mw-headless": {"mw-circuit", "mw-factory-host", "mw-logistics", "mw-signal", "mw-zone"},

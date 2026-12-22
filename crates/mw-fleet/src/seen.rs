@@ -57,7 +57,7 @@ pub struct VehicleBlocks {
     pub cells: Vec<([i32; 3], u16)>,
 }
 
-/// 站在载具上挖一格或放一格的请求，坐标都是载具自己的。
+/// 站在载具或大环上挖一格或放一格的请求，坐标都是那里自己的格子。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct DeckEdit {
     /// 载具编号。

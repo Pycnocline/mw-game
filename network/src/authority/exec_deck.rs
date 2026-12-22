@@ -1,12 +1,12 @@
-//! 站在载具上挖一格、放一格。
+//! 站在载具或大环上挖一格、放一格。
 //!
-//! 触达、视线、工具、掉落入包和扣料都走和地面同一份基础规则（`run_base`），只是把载具自己的格子
-//! 当成地形、把人在载具上的坐标当成位置。方块和背包的变化写进同一条日志。
+//! 触达、视线、工具、掉落入包和扣料都走和地面同一份基础规则（`run_base`），只是把那里自己的格子
+//! 当成地形、把人在那里的坐标当成位置。方块和背包的变化写进同一条日志。
 
 use super::act_terrain::LocalTerrain;
 use super::act_views::DropsSnap;
 use super::command::{AuthorityCommand, CommandReceipt};
-use super::decks::carries;
+use super::decks::{carries, editable, near};
 use super::exec_blocks::inside;
 use super::state::AuthorityState;
 use super::terrain::bulk::ChunkEdits;
@@ -69,19 +69,27 @@ fn apply(
     st.ensure_player(player, ticket, now)?;
     let key = SpaceKey(space);
     let aboard = st.aboard(player).filter(|a| a.space == space);
-    let feet = aboard.context("要站在载具上才能改它")?.feet;
+    let feet = aboard.context("要站在上面才能改它")?.feet;
+    let ring = st.decks.ring(key).is_some();
+    let pos = if ring { near(pos, feet) } else { pos };
     let foot = feet.map(|v| v.floor() as i32);
-    let near = (0..3).all(|i| foot[i].abs_diff(pos[i]) <= FAR as u32);
-    ensure!(near, "太远了");
-    st.decks.ready(&st.block_names)?;
-    let spot = st
-        .decks
-        .craft_point(key, pos.map(|v| f64::from(v) + 0.5))
-        .context("没有这辆载具")?;
+    let close = (0..3).all(|i| foot[i].abs_diff(pos[i]) <= FAR as u32);
+    ensure!(close, "太远了");
+    let mid = pos.map(|v| f64::from(v) + 0.5);
+    let spot = if ring {
+        st.decks.ring_point(key, mid, st.world.now_ms())
+    } else {
+        st.decks.ready(&st.block_names)?;
+        st.decks.craft_point(key, mid)
+    };
+    let spot = spot.context("没有这辆载具")?;
     let chunk = BlockPos::new(spot[0], spot[1], spot[2]).chunk();
     ensure!(st.grants.may_edit(player, chunk), "这里不许改动");
 
-    let (_, cells) = st.decks.craft(key).context("没有这辆载具")?;
+    let cells = match st.decks.ring(key) {
+        Some((_, space)) => space,
+        None => st.decks.craft(key).context("没有这辆载具")?.1,
+    };
     let lo = [0, 1, 2].map(|i| pos[i].min(foot[i]) - MARGIN);
     let hi = [0, 1, 2].map(|i| pos[i].max(foot[i] + 2) + MARGIN);
     let terrain = LocalTerrain::of_space(cells, &st.block_table, lo, hi);
@@ -122,16 +130,24 @@ fn apply(
     let mut boxes = stages.containers.shifted(pouch);
     let sets: Vec<_> = stages.terrain.iter().collect();
     let [(at, block)] = sets[..] else {
-        bail!("这种方块还不能在车上改");
+        bail!("这种方块还不能在这上面改");
     };
     let at = BlockPos::new(at[0], at[1], at[2]);
+    ensure!(!ring || editable(at), "环的边缘和骨架不能改");
     if put.is_some() {
         st.gate_charges(player, &sets)?;
         check_put(st, key, at, block)?;
+        ensure!(!crowded(st, key, at, block)?, "有人站在这里");
         let new = [(pouch([at.x, at.y, at.z]), block)];
         st.chests.create_placed(&st.block_table, &new, &mut boxes)?;
     }
-    let out = change(st, key, at, block)?;
+    let out = if ring {
+        let blocks = st.physics_blocks()?;
+        st.decks.set_on_ring(key, at, block, &*blocks)?;
+        Outcome::default()
+    } else {
+        change(st, key, at, block)?
+    };
     let (rest, spilt) = st.cargo_after(&out);
     boxes.absorb(rest);
     let receipt = super::exec_fleet::receipt(st, spot);
@@ -146,9 +162,32 @@ fn apply(
     Ok(receipt)
 }
 
-/// 能不能把 `block` 放在载具的 `at`：不收要后台运转的方块，不能压着人，下面要站得住。
+/// 放下实心方块会不会压着人。
+fn crowded(st: &mut AuthorityState, key: SpaceKey, at: BlockPos, block: BlockId) -> Result<bool> {
+    if !st.physics_blocks()?.is_solid(block) {
+        return Ok(false);
+    }
+    let ring = st.decks.ring(key).is_some();
+    let riders = st.riders(key.0);
+    Ok(riders.into_iter().any(|(who, feet)| {
+        let at = if ring {
+            let [x, y, z] = near([at.x, at.y, at.z], feet);
+            BlockPos::new(x, y, z)
+        } else {
+            at
+        };
+        inside(&[(who, feet)], at) > 0
+    }))
+}
+
+/// 能不能把 `block` 放在 `at`：不收要后台运转的方块，下面要站得住。
 fn check_put(st: &mut AuthorityState, key: SpaceKey, at: BlockPos, block: BlockId) -> Result<()> {
     let blocks = st.physics_blocks()?;
+    if let Some((_, space)) = st.decks.ring(key) {
+        ensure!(st.block_table.ring_takes(block), "这种方块还不能放在环上");
+        ensure!(can_stand(space, &*blocks, at, block), "这里放不稳");
+        return Ok(());
+    }
     let usable = blocks.def(block).is_some_and(|d| d.usable);
     let cargo = st.block_table.spec(block).is_some_and(|s| carries(&s));
     let (yard, spaces) = st.decks.parts().context("fleet missing")?;
@@ -157,9 +196,6 @@ fn check_put(st: &mut AuthorityState, key: SpaceKey, at: BlockPos, block: BlockI
     ensure!(fits, "这种方块还不能放在车上");
     let space = spaces.get(key).context("没有这辆载具")?;
     ensure!(can_stand(space, &*blocks, at, block), "这里放不稳");
-    if blocks.is_solid(block) {
-        ensure!(inside(&st.riders(key.0), at) == 0, "有人站在这里");
-    }
     Ok(())
 }
 

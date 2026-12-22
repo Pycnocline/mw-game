@@ -4,11 +4,12 @@
 use super::Yard;
 use crate::game::VoxelGame;
 use crate::remote::RemoteCmd;
+use crate::spaces::SpaceHost;
 use crate::survival::Survival;
 use glam::Vec3;
 use mw_fleet::{Controls, Heading, Playback, VehicleAsk, VehicleFrame};
 use mw_player::FrameInput;
-use mw_space_store::{Space, SpaceKey};
+use mw_space_store::{Space, SpaceKey, Spaces};
 use mw_space_walk::Rider;
 use mw_world::{BlockPos, BlockRegistry, ChunkPos, Registry};
 
@@ -251,6 +252,15 @@ impl VoxelGame {
         self.dim.spaces.stash = None;
         self.player
             .teleport(shown.unwrap_or(Vec3::from_array(feet)));
+    }
+}
+
+impl SpaceHost {
+    /// 借出本机先画的挖放。
+    pub(in crate::spaces) fn with_guesses(&mut self, act: impl FnOnce(&mut Playback, &mut Spaces)) {
+        if let Some(yard) = self.yard.as_mut() {
+            act(&mut yard.online.playback, &mut self.spaces);
+        }
     }
 }
 

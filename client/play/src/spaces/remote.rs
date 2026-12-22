@@ -1,6 +1,6 @@
 //! 联机时的附着空间：环的方块和转动由服务端给出，这里照服务端的游戏时间摆放。
 //!
-//! 环上还不能挖放。成形的熔星炉也在清单里，两道斜环照它们画。
+//! 挖放见 `fleet::online_edit`。成形的熔星炉也在清单里，两道斜环照它们画。
 use super::{Rider, SpaceHost, Stash};
 use crate::game::VoxelGame;
 use glam::{DQuat, DVec3, Quat, Vec3};
@@ -11,7 +11,7 @@ use mw_space::Placed;
 use mw_space_store::{Space, SpaceKey};
 use mw_space_walk::decode_ring;
 use mw_stream::SlotMap;
-use mw_world::{BlockPos, Registry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Registry, AIR};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Instant;
@@ -116,6 +116,29 @@ impl SpaceHost {
         Ok(())
     }
 
+    /// 写进服务端给的方块，本机先画、还没有结果的挖放接着画。
+    fn settled(
+        &mut self,
+        key: SpaceKey,
+        write: impl FnOnce(&mut Self, SpaceKey) -> Result<(), String>,
+    ) -> Result<(), String> {
+        self.with_guesses(|guesses, spaces| guesses.withdraw(spaces, key));
+        let done = write(self, key);
+        self.with_guesses(|guesses, spaces| guesses.recheck(spaces, key));
+        done
+    }
+
+    /// 改掉服务端说变了的格子，不认识的方块当空气。
+    fn patch(&mut self, key: SpaceKey, cells: &[([i32; 3], String)]) -> Result<(), String> {
+        let registry = self.registry.clone().ok_or("没有方块表")?;
+        let space = self.spaces.get_mut(key).ok_or("还没有这座环")?;
+        for ([x, y, z], name) in cells {
+            let block = registry.lookup(name).unwrap_or(AIR);
+            space.set(BlockPos::new(*x, *y, *z), block);
+        }
+        Ok(())
+    }
+
     /// 手里有方块的环。载具也在同一张表里，由车队自己管。
     fn rings_held(&self) -> Vec<SpaceKey> {
         let rings = self.spaces.iter().filter(|(_, s)| s.wrap().is_some());
@@ -190,7 +213,20 @@ impl VoxelGame {
         if self.dim.spaces.told.is_none() {
             return Err("不是远程局".into());
         }
-        self.dim.spaces.fill(SpaceKey(space), blocks)
+        self.dim
+            .spaces
+            .settled(SpaceKey(space), |host, key| host.fill(key, blocks))
+    }
+
+    /// 收到一座环变了的格子和现在的方块名。
+    pub fn apply_remote_deck_cells(
+        &mut self,
+        space: u32,
+        cells: &[([i32; 3], String)],
+    ) -> Result<(), String> {
+        self.dim
+            .spaces
+            .settled(SpaceKey(space), |host, key| host.patch(key, cells))
     }
 
     /// 收到附近大环的清单，每次都是完整的一份。

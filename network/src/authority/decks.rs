@@ -1,6 +1,6 @@
 //! 附着空间在服务端的样子：大环按模拟时间转，载具由物理推着走，都给出此刻的姿态和方块。
 //!
-//! 大环在开服期间没人能改：在上面挖放还没有接。熔星炉的环由 `forge` 在成形时放上、控制器拆掉时收走，
+//! 大环上的挖放和它的修订在 `ring_edit`。熔星炉的环由 `forge` 在成形时放上、控制器拆掉时收走，
 //! 发给客户端见 `decks_query`。载具的推进在 `yard`，方块变化怎样进交接日志在 `journal`，出发和停车的
 //! 命令在 `exec_fleet`。
 mod cargo;
@@ -8,6 +8,9 @@ mod forge;
 #[cfg(test)]
 mod forge_tests;
 mod journal;
+mod ring_edit;
+#[cfg(test)]
+mod ring_edit_tests;
 mod seat;
 mod strays;
 #[cfg(test)]
@@ -25,11 +28,12 @@ use mw_space::{Grid, Hold, Placed};
 use mw_space_store::{SaveLedger, Space, SpaceKey, Spaces};
 use mw_space_walk::{decode_ring, Ring};
 use mw_world::{BlockId, BlockPos, BlockRegistry};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 pub(super) use cargo::carries;
 pub(super) use journal::{current_rev, redo, DECKS_DOMAIN};
+pub(super) use ring_edit::{editable, near, Patch};
 pub(super) use yard::Land;
 
 /// 跳离载具甲板这么高以内还算在车上，与客户端一致。
@@ -48,6 +52,10 @@ pub(super) struct Decks {
     structures_seen: Option<u64>,
     /// 打包好的方块，有人要时才打。
     packed: BTreeMap<SpaceKey, Arc<Vec<u8>>>,
+    /// 每座环改过哪些格子。
+    ring_logs: BTreeMap<SpaceKey, ring_edit::Log>,
+    /// 日志或存档里已经有的环。
+    logged: BTreeSet<SpaceKey>,
     ledger: SaveLedger,
     /// 车队；第一次用到时才建，见 [`Decks::ready`]。
     pub(super) yard: Option<yard::Yard>,
@@ -103,6 +111,7 @@ impl Decks {
         };
         Ok(Self {
             spaces,
+            logged: rings.keys().copied().collect(),
             rings,
             owners,
             ledger,
@@ -165,7 +174,7 @@ impl Decks {
         self.yard = None;
     }
 
-    /// 上次以来载具的方块变化。
+    /// 上次以来载具和大环的方块变化。
     fn take_deltas(&mut self) -> Vec<Delta> {
         if let Some(yard) = &self.yard {
             yard.fleet.write_notes(&mut self.spaces);
@@ -176,7 +185,7 @@ impl Decks {
             .filter(|(_, s)| s.wrap().is_none())
             .map(|(k, _)| k)
             .collect();
-        let mut out = Vec::new();
+        let mut out = self.ring_deltas();
         self.known.retain(|k, _| {
             let still = keys.binary_search(k).is_ok();
             if !still {

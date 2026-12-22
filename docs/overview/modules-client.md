@@ -101,7 +101,7 @@ flowchart TB
 ## 联机与协议
 
 - **mw-wire**（`crates/mw-wire`）：区块、环境快照、生物同步与增量帧（`ChunkDelta`）及线上物品名称表的编解码，校验帧与标识映射，有序接收实体更新；依赖 `mw-world`，被 `mw-network` 使用。
-- **会动的结构上的位置**：玩家站在大环上时，位姿帧另带空间编号和格子坐标（`mw_wire::Aboard`），主世界坐标由服务端按模拟时间重算，环带着人走不占移动预算。服务端从存档读出大环（`authority/decks.rs`，依赖 `mw-motion`、`mw-ring`、`mw-space`、`mw-space-store`、`mw-space-walk`），在 `authority/presence/` 里核对上下环、在环上走动，以及主世界和环两边的墙。熔星炉成形时服务端按 `mw-forge-ring` 建环，控制器拆掉就收走。客户端每秒用 `MWY1` 取一次附近的环、成形的熔星炉和服务端游戏时间，没见过的环再取整份方块（`Space::pack`）；`mw-play::spaces::remote` 照校对过的服务端时间摆放，两次校对之间自己往下算。看别人也用格子坐标加环此刻的姿态，延迟不会让人从甲板上滑开。在环上挖放还没做（#2105）。
+- **会动的结构上的位置**：玩家站在大环上时，位姿帧另带空间编号和格子坐标（`mw_wire::Aboard`），主世界坐标由服务端按模拟时间重算，环带着人走不占移动预算。服务端从存档读出大环（`authority/decks.rs`，依赖 `mw-motion`、`mw-ring`、`mw-space`、`mw-space-store`、`mw-space-walk`），在 `authority/presence/` 里核对上下环、在环上走动，以及主世界和环两边的墙。熔星炉成形时服务端按 `mw-forge-ring` 建环，控制器拆掉就收走。客户端每秒用 `MWY1` 取一次附近的环、成形的熔星炉和服务端游戏时间，附近有环时改为每 0.3 秒，没见过的环取整份方块（`Space::pack`），改过的只取变了的格子；`mw-play::spaces::remote` 照校对过的服务端时间摆放，两次校对之间自己往下算。看别人也用格子坐标加环此刻的姿态，延迟不会让人从甲板上滑开。环上挖放沿用载具的 `Deck` 命令（`exec_deck.rs`），边缘和骨架不能改；环第一次被改时它的摆放进日志，铺面重放时照规则重铺（`decks/ring_edit.rs`）。环上还不能放箱子和机器。
 - **mw-session**（`crates/mw-session`）：联机会话纯状态机，按玩家去重，重连时选择差量或快照；无依赖，被 `mw-network` 与 `mw-net` 使用。
 - **mw-network**（`network/`，独立工作区）：加密连接与实时权威服务端。QUIC 优先，UDP 不通时回退 TCP + TLS 1.3，两条路径共用身份与指纹验证；支持只读场景同步、一致快照读盘、过渡存档双槽选新、幂等命令闭环与在线玩家列表（#1010 / #1014–#1016）。依赖 `mw-world`、`mw-save`、`mw-runtime`、`mw-wire`、`mw-session`、`mw-mod-drops`；被 `mw-net` 使用。
 - **mw-net**（`client/net`）：客户端联机会话门面。在独立后台线程运行异步网络协议，对外暴露非阻塞轮询接口、`RemoteChunkSource`、权威命令发送与断线幂等重连（#1029）。依赖 `mw-network`、`mw-session`、`mw-world`；被 `mw-desktop` 使用。
