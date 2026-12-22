@@ -1,12 +1,12 @@
 //! 载入一份存档副本，按给定步长推进，在约定的时刻取各系统的状态。
 
-use crate::diff::Track;
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_player::FrameInput;
 use mw_runtime::ThreadBudget;
 use mw_scene::voxel::{models::Models, parts_spec::Templates};
 use mw_showcase::ctx;
 use mw_stream::StreamConfig;
+use mw_trace_model::states::Track;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -37,6 +37,8 @@ pub struct Options {
     pub radius: i32,
     pub a: Pace,
     pub b: Pace,
+    /// 结果另存到这里，给调试器窗口看。
+    pub out: Option<PathBuf>,
 }
 
 impl Options {
@@ -53,6 +55,7 @@ impl Options {
                 fps: 60,
                 threads: 4,
             },
+            out: None,
         };
         while let Some(flag) = args.next() {
             let value = args.next().ok_or_else(|| format!("{flag} 缺少参数"))?;
@@ -61,6 +64,7 @@ impl Options {
                 "--world" => o.world = value.into(),
                 "--seconds" => o.seconds = value.parse().map_err(|_| bad())?,
                 "--radius" => o.radius = value.parse().map_err(|_| bad())?,
+                "--out" => o.out = Some(value.into()),
                 "--a" => o.a = pace(&value).ok_or_else(bad)?,
                 "--b" => o.b = pace(&value).ok_or_else(bad)?,
                 _ => return Err(format!("未知选项 {flag}")),

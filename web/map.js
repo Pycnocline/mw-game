@@ -9,6 +9,7 @@ export async function mountMap(app, token) {
     <p class="map-bar"><label>维度 <select id="dim">${dims.map(d => `<option>${esc(d)}</option>`).join("")}</select></label>
     <label><input type="checkbox" id="l-claims" checked> 领地</label>
     <label><input type="checkbox" id="l-waypoints" checked> 路标</label>
+    <label><input type="checkbox" id="l-cameras" checked> 探头</label>
     <form id="go" style="display:inline"><input id="coords" placeholder="x z" size="12" aria-label="坐标"><button>跳转</button></form>
     <span id="pos" class="dim"></span></p>
     <canvas id="map" style="width:100%;height:65vh;background:#1b1d22;touch-action:none"></canvas>`;
@@ -19,7 +20,7 @@ export async function mountMap(app, token) {
   const cache = new TileCache(token, redraw);
 
   async function loadLayers() {
-    for (const kind of ["claims", "waypoints"]) {
+    for (const kind of ["claims", "waypoints", "cameras"]) {
       const res = await fetch(`/api/map/${st.dim}/layer/${kind}`, auth);
       st.layers[kind] = res.ok ? (await res.json()).markers : [];
     }
@@ -56,6 +57,13 @@ export async function mountMap(app, token) {
         ctx.fillText(w.name, toX(w.x) + 7, toZ(w.z) + 4);
       }
     }
+    if (app.querySelector("#l-cameras").checked) {
+      ctx.fillStyle = "#4da3ff"; ctx.font = "12px sans-serif";
+      for (const c of st.layers.cameras || []) {
+        ctx.fillRect(toX(c.x) - 5, toZ(c.z) - 5, 10, 10);
+        ctx.fillText(c.name || "探头", toX(c.x) + 8, toZ(c.z) + 4);
+      }
+    }
   }
 
   function subscribe() {
@@ -71,7 +79,15 @@ export async function mountMap(app, token) {
   }
 
   let drag = null;
-  cv.addEventListener("pointerdown", e => { drag = { x: e.clientX, z: e.clientY }; cv.setPointerCapture(e.pointerId); });
+  let pressed = null;
+  // 点一下（没拖动）探头标记就打开它的画面。
+  function cameraAt(e) {
+    if (!app.querySelector("#l-cameras").checked) return null;
+    const r = cv.getBoundingClientRect();
+    return (st.layers.cameras || []).find(c =>
+      Math.hypot((c.x - st.x) * st.scale + r.width / 2 - (e.clientX - r.left), (c.z - st.z) * st.scale + r.height / 2 - (e.clientY - r.top)) <= 9);
+  }
+  cv.addEventListener("pointerdown", e => { pressed = drag = { x: e.clientX, z: e.clientY }; cv.setPointerCapture(e.pointerId); });
   cv.addEventListener("pointermove", e => {
     const r = cv.getBoundingClientRect();
     app.querySelector("#pos").textContent = ` x ${Math.round(st.x + (e.clientX - r.left - r.width / 2) / st.scale)}  z ${Math.round(st.z + (e.clientY - r.top - r.height / 2) / st.scale)}`;
@@ -80,14 +96,20 @@ export async function mountMap(app, token) {
     drag = { x: e.clientX, z: e.clientY };
     redraw();
   });
-  cv.addEventListener("pointerup", () => { drag = null; });
+  cv.addEventListener("pointerup", e => {
+    drag = null;
+    const still = pressed && Math.hypot(e.clientX - pressed.x, e.clientY - pressed.z) < 6;
+    pressed = null;
+    const camera = still && cameraAt(e);
+    if (camera) location.hash = `#/camera/${encodeURIComponent(camera.id)}`;
+  });
   cv.addEventListener("wheel", e => {
     e.preventDefault();
     st.scale = Math.max(1 / 16, Math.min(16, st.scale * (e.deltaY < 0 ? 1.25 : 0.8)));
     redraw();
   }, { passive: false });
   app.querySelector("#dim").addEventListener("change", e => { st.dim = e.target.value; loadLayers(); subscribe(); redraw(); });
-  for (const id of ["#l-claims", "#l-waypoints"]) app.querySelector(id).addEventListener("change", redraw);
+  for (const id of ["#l-claims", "#l-waypoints", "#l-cameras"]) app.querySelector(id).addEventListener("change", redraw);
   app.querySelector("#go").addEventListener("submit", e => {
     e.preventDefault();
     const m = app.querySelector("#coords").value.match(/-?\d+/g);

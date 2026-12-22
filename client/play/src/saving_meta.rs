@@ -40,6 +40,7 @@ pub(super) fn generator_catalog(
         .register(1, move |seed, preset| match preset {
             DEFAULT_PRESET => Ok(restore_world(seed, palette.clone(), overrides.clone())),
             FLAT_PRESET => Ok(WorldGen::flat(seed, palette.clone())),
+            mw_voyage::FAR_PRESET => mw_voyage::far_world(seed, palette.clone()),
             // 固定地图的方块在打开存档时由 `expedition::dress` 接上。
             #[cfg(feature = "factory")]
             crate::EXPEDITION_PRESET => Ok(WorldGen::flat(seed, palette.clone())),
@@ -77,8 +78,10 @@ pub(super) fn validate_world_pin(
         if !catalog.supports(dim.pin.version) {
             return Err(format!("不支持的世界生成器版本：{}", dim.pin.version));
         }
-        let known = matches!(dim.pin.preset.as_str(), DEFAULT_PRESET | FLAT_PRESET)
-            || Vista::from_preset(&dim.pin.preset).is_some();
+        let known = matches!(
+            dim.pin.preset.as_str(),
+            DEFAULT_PRESET | FLAT_PRESET | mw_voyage::FAR_PRESET
+        ) || Vista::from_preset(&dim.pin.preset).is_some();
         #[cfg(feature = "factory")]
         let known = known || dim.pin.preset == crate::EXPEDITION_PRESET;
         if !known {

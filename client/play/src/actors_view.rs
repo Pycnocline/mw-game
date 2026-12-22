@@ -47,14 +47,15 @@ impl ActorsState {
             let Some(spec) = specs.get(&rec.kind) else {
                 continue;
             };
+            let pose = self.glides.shown(id, rec.pose, self.domain.clock_ms());
             let kind_name = names.name(rec.kind).unwrap_or(WANDERER_KIND).to_owned();
             motions.push(ActorMotion {
                 id,
                 kind_name,
                 prev_pos_mm: prev.pos_mm,
-                curr_pos_mm: rec.pose.pos_mm,
+                curr_pos_mm: pose.pos_mm,
                 prev_yaw_mdeg: prev.yaw_mdeg,
-                curr_yaw_mdeg: rec.pose.yaw_mdeg,
+                curr_yaw_mdeg: pose.yaw_mdeg,
                 half_width_mm: spec.half_width_mm,
                 height_mm: spec.height_mm,
             });

@@ -92,7 +92,12 @@ pub use machine_window::{
     GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState,
 };
 pub use meter_log::MeterReadout;
+pub use mw_camera::{
+    Actor as CameraActor, ActorKind as CameraActorKind, Scene as CameraScene,
+    Volume as CameraVolume,
+};
 pub use mw_machine::{GridHealth, PowerClass};
+pub use mw_mod_camera::CameraView;
 pub use mw_mod_factory::{
     cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant,
 };

@@ -9,7 +9,7 @@ use mw_world::BlockPos;
 mod garage;
 #[allow(dead_code)]
 mod support;
-use garage::{held, make_save, Me, CORE};
+use garage::{held, make_save, make_save_with, Me, CORE, FLOOR};
 use support::death::crash;
 
 /// 箱子里共有几件东西；没有箱子时是 `None`。
@@ -176,6 +176,66 @@ async fn a_furnace_burns_on_the_road_and_goes_with_the_piece_that_breaks_off() -
     let later = furnace(&me, spot.context("熔炉没落地")?).await?;
     let left = later[0].as_ref().map_or(0, |s| s.1);
     assert!(left < ore, "断下来以后不烧了：{later:?}");
+    me.up.handle.abort();
+    Ok(())
+}
+
+/// 地上一共有几个圆石。
+async fn on_ground(me: &Me, op: u64) -> Result<u32> {
+    let blocks = garage::blocks()?;
+    let mut n = 0;
+    for (i, pos) in (0..).zip(garage::chunks()) {
+        let op = mw_session::OpId(op + i);
+        let c = &me.up.client;
+        let (_, _, view) = c
+            .fetch_scene(Mode::Tcp, op, pos, None, &blocks, None)
+            .await?;
+        let stones = view.drops().filter(|d| d.item.ends_with("cobble"));
+        n += stones.map(|d| d.count).sum::<u32>();
+    }
+    Ok(n)
+}
+
+#[tokio::test]
+async fn a_smashed_chest_spills_and_a_worn_tool_comes_back_once() -> Result<()> {
+    use mw_mod_containers::{commit, ContainersStage, Write};
+    use mw_runtime::action::ResKey;
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    // 二十几格高处的一根柱子上站着人，旁边悬着核心、发动机和一只箱子。
+    let top = BlockPos::new(10, 28, 9);
+    let chest = [top.x, top.y - 1, top.z];
+    let mut extra: Vec<_> = (FLOOR..27)
+        .map(|y| (BlockPos::new(12, y, 9), "base:stone"))
+        .collect();
+    extra.push((top, "base:vehicle_core"));
+    extra.push((top.offset([0, -1, 0]), "base:chest"));
+    extra.push((top.offset([0, 1, 0]), "base:vehicle_engine"));
+    let mut slots = vec![None; 27];
+    slots[0] = Some((ResKey::plain("cobble"), 20));
+    let worn = vec![("tool.wear".into(), vec![7, 0])];
+    slots[1] = Some((ResKey::new("iron_pick", worn), 1));
+    let mut boxes = Containers::new(support::chests::items());
+    let mut stage = ContainersStage::default();
+    stage.put(chest, Write::Image(slots));
+    commit(&mut boxes, stage, 0);
+    let bytes = boxes.encode().map_err(|e| anyhow!("{e:?}"))?;
+    make_save_with(&dir, [12, 26, 9], &extra, Some(bytes))?;
+
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let mut me = Me::join(&dir, &id, 1).await?;
+    assert_eq!(inside(&me, chest).await?, Some(21));
+    me.send(0, 0, [top.x, top.y, top.z]).await?;
+    assert_eq!(inside(&me, chest).await?, None);
+    // 摔下去：圆石撒在地上，磨损过的镐掉不了地，还给柱子上的人。
+    me.ticks(100)?;
+    assert_eq!(on_ground(&me, 500).await?, 20);
+    assert_eq!(held(&me, "iron_pick").await?, 1);
+    crash(me.up).await;
+    let me = Me::join(&dir, &id, 1000).await?;
+    me.ticks(60)?;
+    assert_eq!(held(&me, "iron_pick").await?, 1);
+    assert_eq!(on_ground(&me, 1500).await?, 20);
     me.up.handle.abort();
     Ok(())
 }

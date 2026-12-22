@@ -6,14 +6,16 @@ use crate::pack::{ActorTypeReg, GameplayPack};
 use crate::pack_ctx::{InteractionOutcome, PackContext, PackEvent};
 use crate::packs::combat_data::{
     actor_regs, BONE_ITEM, COMBAT_PACK_ID, COMBAT_STATE_DOMAIN, HOUND_KIND, HOUND_TAME_ITEM,
-    MOB_ARCHER_KIND, MOB_BLINKER_KIND, MOB_KINDS, MOB_SHOCKER_KIND, SHOCK_POWDER_ITEM,
+    MOB_KINDS, SHOCK_POWDER_ITEM,
 };
+use crate::packs::combat_look::look_lines;
 use crate::packs::combat_ops::{step_mob_ai, try_spawn_mob, ActorBook};
 use crate::packs::combat_sites;
 use mw_combat::tools_hostile_fauna_later::HOUND_MIN_STAGE;
 use mw_items::{Catalog, DataError, ItemRegistry};
 use mw_mod_combat::host::{
-    is_current_layout, validate, weapon_damage, Calm, CombatHost, Feed, Strike,
+    is_current_layout, mob_steps, validate, weapon_damage, Calm, CombatHost, Feed, Strike,
+    MOB_STEP_MS,
 };
 use mw_runtime::local::Interval;
 use mw_runtime::{ActorPose, StateStore};
@@ -154,13 +156,18 @@ impl GameplayPack for CombatPack {
         events: &[WorldEvent],
         time: Interval,
     ) -> bool {
-        let dt_ms = time.to.saturating_sub(time.from);
         let host = self.core(ctx);
         combat_sites::sync_sites(host, ctx, events);
-        try_spawn_mob(host, ctx);
-        step_mob_ai(host, dt_ms, ctx);
-        combat_sites::settle_sites(host, ctx);
-        dt_ms > 0
+        let now = ctx.now_ms;
+        // 每一步都当成正好在那一刻发生，画面快慢不影响敌怪走多远、何时出手。
+        for at in mob_steps(time.from, time.to) {
+            ctx.now_ms = at;
+            try_spawn_mob(host, ctx);
+            step_mob_ai(host, MOB_STEP_MS, ctx);
+            combat_sites::settle_sites(host, ctx);
+        }
+        ctx.now_ms = now;
+        time.to > time.from
     }
 
     fn on_use_actor(&mut self, actor_id: u64, ctx: &mut PackContext<'_>) -> InteractionOutcome {
@@ -244,53 +251,6 @@ impl GameplayPack for CombatPack {
         _world: &World,
         _items: &ItemRegistry,
     ) -> Vec<LookLine> {
-        if kind_name == HOUND_KIND {
-            let hound = self
-                .host
-                .as_ref()
-                .and_then(|h| h.view().later.hounds.get(&actor_id));
-            let state = match hound {
-                Some(h) if h.tamed() => crate::i18n::tr("play.combat.hound_state_tamed"),
-                Some(h) => crate::i18n::tr_args(
-                    "play.combat.hound_state_wild",
-                    &[("n", &h.feeds().to_string())],
-                ),
-                None => crate::i18n::tr("play.combat.hound_state_unknown"),
-            };
-            return vec![
-                LookLine::brief(crate::i18n::tr("play.combat.hound")),
-                LookLine::brief(state),
-            ];
-        }
-        if !MOB_KINDS.contains(&kind_name) {
-            return Vec::new();
-        }
-        match self
-            .host
-            .as_ref()
-            .and_then(|h| h.view().enemies.get(&actor_id))
-        {
-            Some(mob) => {
-                let title = crate::i18n::tr(match (kind_name, mob.elite.is_some()) {
-                    (MOB_BLINKER_KIND, true) => "play.combat.elite_blinker",
-                    (MOB_BLINKER_KIND, false) => "play.combat.blinker",
-                    (MOB_SHOCKER_KIND, true) => "play.combat.elite_shocker",
-                    (MOB_SHOCKER_KIND, false) => "play.combat.shocker",
-                    (MOB_ARCHER_KIND, true) => "play.combat.elite_archer",
-                    (MOB_ARCHER_KIND, false) => "play.combat.archer",
-                    (_, true) => "play.combat.elite_wanderer",
-                    (_, false) => "play.combat.wanderer",
-                });
-                let (hp_s, max_s) = (mob.fighter.hp.to_string(), mob.fighter.max_hp.to_string());
-                vec![
-                    LookLine::brief(title),
-                    LookLine::brief(crate::i18n::tr_args(
-                        "play.combat.hp",
-                        &[("hp", &hp_s), ("max", &max_s)],
-                    )),
-                ]
-            }
-            None => vec![LookLine::brief(crate::i18n::tr("play.combat.wanderer"))],
-        }
+        look_lines(self.host.as_ref(), actor_id, kind_name)
     }
 }
