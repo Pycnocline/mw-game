@@ -156,7 +156,7 @@ fn high_only_effects_follow_every_sample_count_and_quality() {
                 ..Quality::default()
             });
             let mut cover = RainCover::default();
-            cover.refresh([8., 10., -5.], 1, |[_, y, _]| Some(y >= 1));
+            cover.refresh([8., 10., -5.], 1, |[_, y, _]| Some(y >= 1), |_| 0.);
             r.voxels().expect("区块").0.set_rain(1., &cover);
             // 超分要多帧累积，每次从同样多的历史帧之后比较。
             let mut settled = |effects, time| {
@@ -217,7 +217,7 @@ fn rain_falls_only_under_open_sky() {
         let look = Vec3::new(0., -0.5, 0.8);
         let mut rain = |amount: f32, roof: bool, effects: Effects| {
             let mut cover = RainCover::default();
-            cover.refresh([8., 10., -5.], 1, |[_, y, _]| Some(!roof && y >= 1));
+            cover.refresh([8., 10., -5.], 1, |[_, y, _]| Some(!roof && y >= 1), |_| 0.);
             r.voxels().expect("区块").0.set_rain(amount, &cover);
             shot(&mut r, effects, 0.42, look)
         };

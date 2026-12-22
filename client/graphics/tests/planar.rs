@@ -1,9 +1,11 @@
 //! 水中倒影：画面外的物体也要映在水里。没有能离屏渲染的设备时自动跳过。
 use glam::Vec3;
+use mw_graphics::voxel::effects::Effects;
 use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::voxel::textures::TileSet;
 use mw_graphics::Renderer;
 use mw_scene::scene::{Cube, Frame};
+use mw_scene::voxel::sky::{DayCycle, SkyState};
 use mw_scene::voxel::submerged::Submerged;
 use mw_scene::voxel::vertex::{flags, ChunkVertex};
 use mw_scene::voxel::{ChunkMesh, MeshPart};
@@ -156,4 +158,29 @@ fn under_water_the_surface_shows_the_bottom_outside_the_picture() {
         empty == shot_from(&mut r, UNDER, &[], &[far_up], 1),
         "水面以上的东西被当成水底映下来了"
     );
+}
+
+#[test]
+fn rain_rings_the_surface_only_while_it_rains() {
+    let Ok(mut r) = Renderer::offscreen([240, 160], false) else {
+        return;
+    };
+    r.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin_top())
+        .expect("着色器包");
+    r.time_of_day = 0.42;
+    let (v, device) = r.voxels().expect("区块");
+    v.upload(device, &[pool(1.5)]);
+    // 只变阴，不画雨丝，画面的差别就只来自水面。
+    let mut look = |overcast: f32, effects: Effects| {
+        let (v, _) = r.voxels().expect("区块");
+        v.sky_override = Some(SkyState {
+            overcast,
+            ..DayCycle::new(0.42).state()
+        });
+        v.effects = effects;
+        shot(&mut r, &[], &[], 1)
+    };
+    let still = Effects::ALL.without(Effects::RAIN);
+    assert!(look(1., Effects::ALL) != look(1., still), "水面没有涟漪");
+    assert!(look(0., Effects::ALL) == look(0., still), "晴天也有涟漪");
 }

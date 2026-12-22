@@ -169,6 +169,9 @@ pub fn gap_cubes(cells: &[mw_world::BlockPos]) -> Vec<Cube> {
     out
 }
 
+/// 各档都把液面画得比液体本身低这么多。
+const LIQUID_DROP: f32 = 0.1;
+
 /// 游戏里的天气画面：换天气时慢慢过渡，并记着相机周围哪里能淋到雨。
 #[derive(Default)]
 pub struct WeatherView {
@@ -184,9 +187,15 @@ impl WeatherView {
         let now = self.now.map_or(goal, |w| w.toward(goal, dt));
         self.now = Some(now);
         if now.rain > 0. {
-            self.cover.refresh(eye.to_array(), RAIN_ROWS, |cell| {
-                Some(game.light_at(cell.into())?.sky == 15)
-            });
+            // 天光照得进水里，雨落不进去。
+            let open = |cell: [i32; 3]| {
+                Some(game.light_at(cell.into())?.sky == 15 && game.liquid_top(cell).is_none())
+            };
+            let sink = |[x, y, z]: [i32; 3]| {
+                let top = game.liquid_top([x, y - 1, z]);
+                top.map_or(0., |top| y as f32 - top + LIQUID_DROP)
+            };
+            self.cover.refresh(eye.to_array(), RAIN_ROWS, open, sink);
         } else {
             self.cover.clear();
         }

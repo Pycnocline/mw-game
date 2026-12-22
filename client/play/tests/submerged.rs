@@ -43,6 +43,9 @@ fn plants_standing_in_water_are_under_water_too() {
         "{open:?}"
     );
     assert!(g.submerged_at(eye(2.99)).is_none(), "露出水面");
+    let cell = |y: i32| [feet.x, feet.y + 6 + y, feet.z];
+    assert_eq!(g.liquid_top(cell(2)), Some(open.surface));
+    assert_eq!(g.liquid_top(cell(3)), None);
     // 从池底一直长到水面的水草。
     for y in 0..3 {
         g.set_block(at(0, y, 0), plant);
@@ -51,6 +54,7 @@ fn plants_standing_in_water_are_under_water_too() {
         let there = g.submerged_at(eye(y)).expect("在水草里也是在水里");
         assert_eq!(there.surface, open.surface);
     }
+    assert_eq!(g.liquid_top(cell(2)), Some(open.surface));
     // 岩浆不透光，不归水下画面管。
     for y in 0..3 {
         g.set_block(at(0, y, 0), AIR);

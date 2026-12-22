@@ -85,6 +85,7 @@ struct Water {
     @location(2) @interpolate(flat) tone: vec3<f32>,
     @location(3) @interpolate(flat) facing: vec3<f32>,
     @location(4) @interpolate(flat) wet: u32,
+    @location(5) near: vec3<f32>, // 相对相机，走到几十万格外也准
 }
 
 // 液体的面：0 不是，1 顶面，2 其余的面。
@@ -108,19 +109,21 @@ fn wetness(flags: u32, tile: u32) -> u32 {
     if wet == 2u && fract(i.pos.y) > 0.001 { p.y -= 0.1; }
     p = settled(p);
     return Water(g.view_proj * vec4(p, 1.), p, vec2(f32(i.l.w), f32(i.l.z)) / 255.,
-        WATER_TONE[(flags >> 4u) & 3u], face_normal(i, inst), wet);
+        WATER_TONE[(flags >> 4u) & 3u], face_normal(i, inst), wet, p - g.eye_time.xyz);
 }
 
 fn grain(at: vec2<f32>) -> f32 {
     return fract(52.9829189 * fract(dot(at, vec2(0.06711056, 0.00583715))));
 }
 
-// 一段 `path` 格长的水自己有多亮。
-fn water_body(i: Water, path: f32) -> vec3<f32> {
-    let down = (ABSORB / i.tone + SCATTER) * 1.7;
+// 一段 `path` 格长的水自己的亮度是 `water_glow` 乘 `filled`。
+// 深不见底时有多亮。要查阴影，一个像素算一次就够。
+fn water_glow(i: Water) -> vec3<f32> {
     let lit = received(i.world, vec3(0., 1., 0.), vec4(i.light, 0., 0.), 1.);
-    return SCATTER * i.tone * lit / down * (1. - exp(-down * path));
+    return SCATTER * i.tone * lit / fading(i);
 }
+fn fading(i: Water) -> vec3<f32> { return (ABSORB / i.tone + SCATTER) * 1.7; }
+fn filled(i: Water, path: f32) -> vec3<f32> { return 1. - exp(-fading(i) * path); }
 
 struct WaterSeen {
     @location(0) color: vec4<f32>,
@@ -169,6 +172,7 @@ struct WaterSeen {
     let away = normalize(v.xz + vec2(1e-5, 0.));
     var mean = vec2(0.);
     var bumpy = 0.;
+    var leans: array<Slope, TAPS_WAVE>;
     var weight = 0.;
     var shone = 0.;
     var sparkle = 0.;
@@ -178,12 +182,15 @@ struct WaterSeen {
     var known = 0.;
     var level = -1;
     if lively && i.wet == 1u { level = on_planar(i.world.y); }
+    let rain = rain_on(i);
     var guess = OPEN_SKY;
     if level >= 0 { guess = planar_reach(level, i.world, reflect(to / far, up), 0.); }
     for (var k = 0; k < taps; k++) {
         let at = place + major * ((f32(k) + 0.5) / f32(taps) - 0.5);
         var s = slope_at(at, width);
         s = Slope(s.at * calm, s.rest * calm * calm);
+        if rain > 0. { s = pelted(s, i.near.xz + at - place, far, width, rain); }
+        leans[k] = s;
         if sunny { sparkle += glints(s, at, width, v, sun, spread); }
         // 看不清的起伏也会把倒影抬高：在左右两档坡度上各看一次天。
         for (var e = -1; e <= 1; e += 2) {
@@ -256,32 +263,22 @@ struct WaterSeen {
         }
     }
 
-    // 折射：按波面偏转后的方向看水底，挪到水面以上的东西上就作废。
-    let straight = ahead_of(textureLoad(behind_depth, vec2<i32>(i.clip.xy), 0));
-    let through = min((straight - z) / z * far, 6.);
-    let flat_way = refract(-v, vec3(0., 1., 0.), INTO_WATER);
-    let bent_way = refract(-v, n, INTO_WATER);
-    let moved = g.view_proj * vec4(i.world + frame * (-v + bent_way - flat_way) * through, 1.);
-    var uv = clamp(vec2(moved.x, -moved.y) / moved.w * 0.5 + 0.5, vec2(0.), vec2(0.9999));
-    var bottom = textureLoad(behind_depth, vec2<i32>(uv * size), 0);
-    if ahead_of(bottom) < z {
-        uv = here;
-        bottom = textureLoad(behind_depth, vec2<i32>(i.clip.xy), 0);
+    // 折射：一个像素里各段波面偏的方向不同，各看一次水底再平均，远处才不碎成一粒粒。
+    var under = vec3(0.);
+    let glow = water_glow(i);
+    let looks = clamp(taps, 1, LOOKS);
+    for (var k = 0; k < looks; k++) {
+        var lean = mean;
+        if looks > 1 {
+            // 看不清的起伏轮流加在正反两边。
+            let s = leans[(k * taps + taps / 2) / looks];
+            lean = s.at + away * select(-1., 1., (k & 1) == 0) * sqrt(s.rest);
+        }
+        under += through_water(i, frame, v, to, normalize(vec3(-lean.x, 1., -lean.y)), 1.5 * len, bumpy, glow);
     }
-    let floor_at = from_eye(uv, bottom);
-    // 光在水里走得比看上去陡，路程按真正的折射角算。
-    let deep = max(dot(to - floor_at, up), 0.);
-    let path = min(distance(floor_at, to), deep / max(-flat_way.y, 0.1) + 0.3);
-    var seen = without_sky(behind_at(uv), to);
-    // 侧面看进去不知道头顶有多深，不画光斑。
-    if lively && i.wet == 1u && !is_sunk() { seen *= caustic_on(g.eye_time.xyz + floor_at, deep, i.light, 1.5 * len + bumpy * path); }
+    under /= f32(looks);
 
-    // 水体：吸收，加上被散射回来的天光和阳光。照到水底的光从水面下来也要走一段。
-    let extinct = ABSORB / i.tone + SCATTER;
-    let clear = exp(-extinct * (path + 0.8 * deep));
-    let body = water_body(i, path);
-
-    var c = mix(seen * clear + body, mirrored, shine);
+    var c = mix(under, mirrored, shine);
     if sparkle > 0. {
         let open = smoothstep(0.35, 0.95, i.light.x) * sunlit(shadow_place(i.world, up), i.world) * cloud_shade(i.world);
         c += min(main_light() * sparkle * open, vec3(60.));

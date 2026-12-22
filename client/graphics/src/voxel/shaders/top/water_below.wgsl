@@ -5,11 +5,11 @@ const TAPS_BELOW = 6;
 
 // 水里 `at` 处映在水面上有多亮：`color` 是还没算水的样子，照下来和照回水面的光都要穿过水。
 // `away` 是它离水面那一点多远。
-fn under_seen(i: Water, color: vec3<f32>, at: vec3<f32>, away: f32, width: f32) -> vec3<f32> {
+fn under_seen(i: Water, color: vec3<f32>, at: vec3<f32>, away: f32, width: f32, glow: vec3<f32>) -> vec3<f32> {
     let extinct = ABSORB / i.tone + SCATTER;
     let deep = max(i.world.y - at.y, 0.);
     let lit = exp(-extinct * 0.8 * deep) * caustic_on(at, deep, i.light, width);
-    return color * lit * exp(-extinct * away) + water_body(i, away);
+    return color * lit * exp(-extinct * away) + glow * filled(i, away);
 }
 
 // `at` 是水面坐标，`major` 是一个像素在水面上的长边，`minor` 是短边的宽度。返回还没融进天空的颜色。
@@ -27,7 +27,8 @@ fn water_from_below(i: Water, frame: mat3x3<f32>, to: vec3<f32>, at: vec2<f32>, 
     let width = 1.4 * max(minor, len / f32(taps));
     let pixel = far * length(lens.down.xyz) / size.y;
     // 看不到尽头的水。
-    let open = water_body(i, 60.);
+    let glow = water_glow(i);
+    let open = glow * filled(i, 60.);
     let flat_way = to / far * vec3(1., -1., 1.);
     var guess = OPEN_SKY;
     if level >= 0 { guess = planar_reach(level, i.world, flat_way, 0.); }
@@ -49,14 +50,14 @@ fn water_from_below(i: Water, frame: mat3x3<f32>, to: vec3<f32>, at: vec2<f32>, 
             let seen = planar_seen(level, i.world, away, guess);
             if seen.color.a > 0. {
                 let c = without_sky(seen.color.rgb / seen.color.a, to);
-                mirrored = mix(open, under_seen(i, c, i.world + away * reach, reach, pixel + 0.05 * reach), seen.color.a);
+                mirrored = mix(open, under_seen(i, c, i.world + away * reach, reach, pixel + 0.05 * reach, glow), seen.color.a);
             }
         } else if on(FX_WATER) {
             // 在画面里找很贵，镜头不在水里时只取一次。
             let echo = screen_echo(to, away, grain(i.clip.xy) * 0.9 + 0.1);
             if echo.seen > 0. {
                 let reach = max(echo.away - far * 0.8, 0.);
-                mirrored = mix(open, under_seen(i, without_sky(echo.color, to), i.world + away * reach, reach, pixel), echo.seen);
+                mirrored = mix(open, under_seen(i, without_sky(echo.color, to), i.world + away * reach, reach, pixel, glow), echo.seen);
             }
         }
 
@@ -76,5 +77,5 @@ fn water_from_below(i: Water, frame: mat3x3<f32>, to: vec3<f32>, at: vec2<f32>, 
     // 镜头在水里时，眼睛到水面这一段由 water_sunk.wgsl 统一算。
     if is_sunk() { return c; }
     let extinct = ABSORB / i.tone + SCATTER;
-    return c * exp(-extinct * far) + water_body(i, far);
+    return c * exp(-extinct * far) + glow * filled(i, far);
 }

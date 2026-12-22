@@ -1,4 +1,4 @@
-//! 镜头是不是泡在水里，头顶的水面有多高。画面据此换成水下的颜色。
+//! 水面在哪：镜头是不是泡在水里、头顶的水面有多高，画面据此换成水下的颜色；雨落到多高。
 use crate::VoxelGame;
 use mw_scene::voxel::submerged::Submerged;
 use mw_world::{fluid, BlockAccess, BlockPos, BlockRegistry, FluidInfo};
@@ -7,6 +7,12 @@ use mw_world::{fluid, BlockAccess, BlockPos, BlockRegistry, FluidInfo};
 const REACH: i32 = 96;
 
 impl VoxelGame {
+    /// 这一格里的液体表面有多高；不是液体或没加载时为 `None`。
+    pub fn liquid_top(&self, [x, y, z]: [i32; 3]) -> Option<f32> {
+        let cell = BlockPos::new(x, y, z);
+        fluid::surface_y(self.dim.streamer.world(), self.registry(), cell)
+    }
+
     /// `eye` 在水里时给出头顶的水；在空气里或岩浆这类不透光的液体里为 `None`。
     pub fn submerged_at(&self, eye: glam::Vec3) -> Option<Submerged> {
         let world = self.dim.streamer.world();
