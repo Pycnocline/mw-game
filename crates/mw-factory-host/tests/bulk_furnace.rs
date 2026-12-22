@@ -53,8 +53,8 @@ impl Site {
     }
 
     fn casings(&mut self) {
-        // 3×3×3 的方体，控制器在一面的底层正中。
-        for x in -1..=1 {
+        // 3×3×3 的方体，控制器在底层的一个角上。
+        for x in 0..=2 {
             for y in 0..=2 {
                 for z in 0..=2 {
                     if [x, y, z] != [0, 0, 0] {

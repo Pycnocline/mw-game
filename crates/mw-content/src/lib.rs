@@ -57,6 +57,16 @@ pub fn default_items() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
     catalog.build()
 }
 
+/// [`default_items`] 再加终局包的机器配方与中间件，装配方式与终局玩法包一致。
+pub fn endgame_items() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
+    let known = catalog_base()?.build()?.0;
+    let mut catalog = catalog_base()?;
+    shard_items::append_shard_items(&mut catalog, &known, shard_items::INDUSTRY_GROUPS)?;
+    shard_extra::append_extra_items(&mut catalog, &known, shard_items::ENDGAME_GROUPS)?;
+    endgame_recipes::append_endgame_recipes(&mut catalog)?;
+    catalog.build()
+}
+
 fn catalog_base() -> Result<Catalog, DataError> {
     let mut catalog = Catalog::default();
     mw_sandbox::append_items(&mut catalog)?;

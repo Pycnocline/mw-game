@@ -2,7 +2,7 @@
 //!
 //! 期望值由规则独立推导：收集器每份需要 300 秒（一格方块一个单元），所以供电充足时
 //! 310 秒至少出 1 份。展示世界里别的分区也在推进游戏时间，产出只会更多，因此这里只核对
-//! “有产出”与“读档后继续增加”。精确的账目（450 秒 1 份、900 秒 3 份、断电不走）在
+//! “有产出”与“读档后取空缓冲仍有新产出”。精确的账目（450 秒 1 份、900 秒 3 份、断电不走）在
 //! `mw-factory-host` 的集成测试里手算。
 
 use crate::ctx::{advance_ms, goto, settle};
@@ -96,8 +96,12 @@ pub fn verify(game: &mut VoxelGame) -> Result<Vec<String>, String> {
     let mut lines = vec![line(Some(before), 1, "读档后保留：")];
     if let Some(ind) = game.industry() {
         stock(ind, &cell(), at);
+        // 别的分区推进很久时缓冲会堆满 64 而停产，先取空再看有没有新出的。
+        if let Some(item) = ind.items().id(ITEM) {
+            ind.with_machine(at, |mach| mach.output.extract(item.0, u32::MAX));
+        }
     }
     advance_ms(game, ONE_PARTICLE_MS);
-    lines.push(line(count(game), before + 1, "读档后继续："));
+    lines.push(line(count(game), 1, "读档后继续："));
     Ok(lines)
 }

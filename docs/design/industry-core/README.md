@@ -17,5 +17,6 @@
 | [束能窗口与自动调节](energy-window.md) | 需维持在区间内的束能、越界暂停、内置调节器的锯齿循环 |
 | [研究与算力](research.md) | 机房产出算力、样品扫描、按存档永久解锁配方 |
 | [分格储罐](storage-arrays.md) | 每格一种流体、预留时绑定格子；储能见发电分类 |
+| [终局分档提量](endgame-scale.md) | 三件终局核心的原料量级、钻机配置与备料时间 |
 | [流水装配线](assembly-line.md) | 分段流水、缺料只卡一段、研究解锁 |
 | [详细内容清单](content.md) | 分册：[材料与资源](content-materials.md)、[玩法循环](content-loops.md)、[第三轮补充与覆盖核对](content-supplement.md)、[汇总与有意不做](content-notes.md) |

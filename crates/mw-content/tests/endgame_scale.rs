@@ -4,10 +4,10 @@ use mw_content::endgame_recipes::endgame_recipes;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
-/// 一颗致密核折合多少块矿：吃 10000 锭；铁、铜一块矿熔出 1.5 锭，锡、锌、镍一比一。
+/// 一颗致密核折合多少块矿：吃 10000 锭；铁、铜 3 块矿熔出 2 锭，锡、锌、镍一比一。
 const CORE_ORE: [(&str, u64); 5] = [
-    ("dense_core_iron", 6_667),
-    ("dense_core_copper", 6_667),
+    ("dense_core_iron", 15_000),
+    ("dense_core_copper", 15_000),
     ("dense_core_tin", 10_000),
     ("dense_core_zinc", 10_000),
     ("dense_core_nickel", 10_000),
@@ -48,9 +48,6 @@ fn the_three_endgame_cores_cost_a_hundred_million_to_ten_billion() {
         ("star_forge_core_controller", 10_000_000_000_u64),
     ] {
         let got = ores(&recipes, key);
-        assert!(
-            got >= want * 9 / 10 && got <= want * 11 / 10,
-            "{key}：{got}"
-        );
+        assert!(got >= want && got <= want * 6 / 5, "{key}：{got}");
     }
 }
