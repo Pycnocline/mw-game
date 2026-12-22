@@ -118,6 +118,36 @@ impl Stage for TreeStage {
     }
 }
 
+/// 玩家种下的树苗长成后占的格子：`(树干, 树叶)`。`(x, y, z)` 是树苗所在格。
+pub fn planted_cells(
+    seed: i64,
+    x: i32,
+    y: i32,
+    z: i32,
+    species: Species,
+) -> (Vec<[i32; 3]>, Vec<[i32; 3]>) {
+    let shape = match species {
+        Species::Pine | Species::Redwood => Shape::Cone,
+        _ => Shape::Round,
+    };
+    let (min, count) = shape.trunk();
+    let h = hash2(seed, 0x503, i64::from(x), i64::from(z));
+    let trunk = (min + below(h, count) as i64) as i32;
+    let top = y - 1 + trunk;
+    let logs = (y..=top).map(|ly| [x, ly, z]).collect();
+    let mut leaves = Vec::new();
+    for &(dy, r) in shape.crown() {
+        for dz in -r..=r {
+            for dx in -r..=r {
+                if covers(1, r, dx, dz) {
+                    leaves.push([x + dx as i32, top + dy as i32, z + dz as i32]);
+                }
+            }
+        }
+    }
+    (logs, leaves)
+}
+
 fn grow(ctx: &GenCtx, chunk: &mut dyn ChunkAccess, t: &Tree) {
     let p = ctx.palette;
     let (log, leaves) = p.land.wood(t.species, (p.log, p.leaves));

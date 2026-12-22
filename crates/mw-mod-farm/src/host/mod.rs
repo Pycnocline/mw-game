@@ -5,6 +5,7 @@
 mod book;
 mod data;
 mod rules;
+mod sapling;
 mod save;
 mod site;
 #[cfg(test)]
@@ -15,6 +16,7 @@ pub use book::WaterBook;
 pub use data::*;
 pub use mw_crops::PlotState;
 pub use rules::{empty_farm, use_kind, CropDrops, Env, FarmHost, Stepped, UseKind};
+pub use sapling::{grow_edits, sapling_blocks, sapling_for_item, Saplings, SAPLING_GROW_MS};
 pub use save::{decode, encode, WaterCache};
 pub use site::{block_of, pos_of, rain_window, SharedSite};
 pub use water::{

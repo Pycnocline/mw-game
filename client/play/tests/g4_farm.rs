@@ -63,16 +63,8 @@ fn aim_at(game: &mut VoxelGame, target: BlockPos) {
 fn build_farm_items() -> mw_items::ItemRegistry {
     let mut cat = Catalog::default();
     mw_sandbox::append_items(&mut cat).unwrap();
-    cat.append(
-        r#"{"items":[
-          {"key":"seed_wheat","name":"小麦种子","category":"material","max_stack":64,"color":11579472},
-          {"key":"produce_wheat","name":"小麦","category":"material","max_stack":64,"color":14467160},
-          {"key":"bread","name":"面包","category":"other","max_stack":64,"color":13146700},
-          {"key":"wooden_hoe","name":"木锄","category":"tool","max_stack":1,"color":10516544,"durability":60}
-        ]}"#,
-        r#"{"recipes":[]}"#,
-    )
-    .unwrap();
+    cat.append(mw_mod_farm::host::FARM_ITEMS_JSON, r#"{"recipes":[]}"#)
+        .unwrap();
     cat.build().unwrap().0
 }
 

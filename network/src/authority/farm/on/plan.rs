@@ -170,6 +170,26 @@ pub(in crate::authority) fn plan_use(
             let id = farm.ids[usize::from(stage.unwrap_or(1).clamp(1, 4))];
             set(&mut stages, above, id);
         }
+        UseKind::PlantSapling(sapling) => {
+            let above = [pos[0], pos[1] + 1, pos[2]];
+            if views.terrain.block(above) != Some(AIR) {
+                bail!("target not free");
+            }
+            let block = st.block_names.iter().position(|n| n == sapling);
+            let block = block.context("sapling block missing")?;
+            let item = sapling.strip_prefix("base:").unwrap_or(sapling);
+            let ops = if creative {
+                Vec::new()
+            } else {
+                vec![Op::Take {
+                    key: key(item),
+                    count: 1,
+                }]
+            };
+            stages.player = player_stage(views, player, ops)?;
+            draft.plant_sapling(bp(above), now);
+            set(&mut stages, above, block as u32);
+        }
         UseKind::Harvest => {
             let below = [pos[0], pos[1] - 1, pos[2]];
             if draft.cell(bp(below)).is_none_or(|c| c.state.is_none()) {

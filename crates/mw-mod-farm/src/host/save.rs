@@ -1,6 +1,7 @@
 //! 农田域的编码：`farm_plots` 现在只有一个写编码器（v4 = `mw-mod-farm` 状态加水源缓存）。
 //! v1 是单机旧版的地块列表，只在读档时一次性导入模块，下次存档即写成 v4。
 
+use super::sapling::Saplings;
 use super::site::pos_of;
 use super::water::{valid_water, Water};
 use crate::FarmSystem;
@@ -16,13 +17,15 @@ const SAVE_VERSION: u32 = 4;
 const NO_MODULES_VERSION: u32 = 3;
 // 旧读器读完 v1 的地块列表即返回。新读器还可读取附加的水源采样缓存。
 const WATER_V1: u32 = u32::from_le_bytes(*b"MWI1");
+// v4 末尾可选的树苗段。
+const SAPLINGS: u32 = u32::from_le_bytes(*b"MWS1");
 const UNSAMPLED: u64 = u64::MAX;
 
 /// 水源缓存：键是耕地坐标，值是半径内各区块最近一次采样的水源数。
 pub type WaterCache = BTreeMap<BlockPos, Water>;
 
 /// 编码成 v4：模块状态加水源缓存。
-pub fn encode(farm: &FarmSystem, cache: &WaterCache) -> Vec<u8> {
+pub fn encode(farm: &FarmSystem, cache: &WaterCache, saplings: &Saplings) -> Vec<u8> {
     let mut e = Enc::default();
     e.u32(SAVE_VERSION).bytes(&farm.save());
     e.u32(cache.len() as u32);
@@ -30,14 +33,24 @@ pub fn encode(farm: &FarmSystem, cache: &WaterCache) -> Vec<u8> {
         e.u32(pos.x as u32).u32(pos.y as u32).u32(pos.z as u32);
         e.u64(u64::from_le_bytes(*water));
     }
+    if !saplings.0.is_empty() {
+        e.u32(SAPLINGS).u32(saplings.0.len() as u32);
+        for (pos, at) in &saplings.0 {
+            e.u32(pos.x as u32).u32(pos.y as u32).u32(pos.z as u32);
+            e.u64(*at);
+        }
+    }
     e.finish()
 }
 
 /// 读入存档：`fresh` 是尚未装入状态的空系统，v1 经 `adopt` 导入，v4 经模块的恢复入口。
-pub fn decode(bytes: &[u8], fresh: &FarmSystem) -> Result<(FarmSystem, WaterCache), String> {
+pub fn decode(
+    bytes: &[u8],
+    fresh: &FarmSystem,
+) -> Result<(FarmSystem, WaterCache, Saplings), String> {
     let mut d = Dec::new(bytes);
     match d.u32()? {
-        LEGACY_VERSION => decode_legacy(bytes, fresh),
+        LEGACY_VERSION => decode_legacy(bytes, fresh).map(|(f, c)| (f, c, Saplings::default())),
         v @ (NO_MODULES_VERSION | SAVE_VERSION) => {
             let farm = fresh.restore(v, d.bytes()?)?;
             let mut cache = WaterCache::new();
@@ -49,8 +62,18 @@ pub fn decode(bytes: &[u8], fresh: &FarmSystem) -> Result<(FarmSystem, WaterCach
                 }
                 cache.insert(pos, n.to_le_bytes());
             }
+            let mut saplings = Saplings::default();
+            if !d.is_empty() {
+                if d.u32()? != SAPLINGS {
+                    return Err("未知的农田存档尾段".into());
+                }
+                for _ in 0..d.u32()? {
+                    let pos = BlockPos::new(d.u32()? as i32, d.u32()? as i32, d.u32()? as i32);
+                    saplings.0.insert(pos, d.u64()?);
+                }
+            }
             d.finish()?;
-            Ok((farm, cache))
+            Ok((farm, cache, saplings))
         }
         v => Err(format!("不支持的农田存档版本 {v}")),
     }

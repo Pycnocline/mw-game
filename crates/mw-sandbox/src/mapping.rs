@@ -9,7 +9,12 @@ use mw_items::ItemRegistry;
 use mw_world::BlockRegistry;
 
 /// `(方块名, 物品名, 能否反向放置)`：名字不同或只掉落不放置的对应。
-pub const RENAMED: [(&str, &str, bool); 23] = [
+pub const RENAMED: [(&str, &str, bool); 27] = [
+    // 树苗只能经农耕包种在泥土或草地上，不能当普通方块放。
+    ("base:sapling_oak", "sapling_oak", false),
+    ("base:sapling_birch", "sapling_birch", false),
+    ("base:sapling_pine", "sapling_pine", false),
+    ("base:sapling_steam", "sapling_steam", false),
     ("base:planks", "plank", true),
     // 物品管和流体管一档在方块表里叫 t0，物品沿用旧名。
     ("base:pipe_t0", "pipe", true),
@@ -43,20 +48,37 @@ pub const DROP_OVERRIDES: [(&str, &str); 1] = [("base:stone", "cobble")];
 /// 能藏着野生麦种的草。
 const SEED_GRASS: [&str; 2] = ["base:grass_tuft", "base:tall_grass"];
 
+/// `(树叶, 能掉的树苗)`。
+const LEAF_SAPLINGS: [(&str, &str); 8] = [
+    ("base:leaves", "sapling_oak"),
+    ("base:leaves_violet", "sapling_oak"),
+    ("base:leaves_rain", "sapling_oak"),
+    ("base:leaves_birch", "sapling_birch"),
+    ("base:leaves_golden", "sapling_birch"),
+    ("base:leaves_pine", "sapling_pine"),
+    ("base:leaves_redwood", "sapling_pine"),
+    ("base:leaves_steam", "sapling_steam"),
+];
+
 /// 拆 `pos` 处的方块时在固定掉落之外再给的物品名。
 ///
 /// 约八分之一的草丛藏着一粒小麦种子，是农耕的第一份种子来源。由坐标决定，
 /// 单机与服务端一致，重放不变；草本身放不回去，刷不出第二粒。
-/// 没装农耕包时物品表里没有种子，返回 `None`。
+/// 树叶约十六分之一掉对应树苗。
+/// 没装农耕包时物品表里没有种子和树苗，返回 `None`。
 pub fn bonus_drop(items: &ItemRegistry, block: &str, pos: [i32; 3]) -> Option<&'static str> {
     const SEED: &str = "seed_wheat";
-    if !SEED_GRASS.contains(&block) || items.id(SEED).is_none() {
-        return None;
-    }
+    let (item, mask) = if SEED_GRASS.contains(&block) {
+        (SEED, 7)
+    } else {
+        let leaf = LEAF_SAPLINGS.iter().find(|(l, _)| *l == block)?;
+        (leaf.1, 15)
+    };
+    items.id(item)?;
     let mixed = pos.iter().fold(0x9e37_79b9_7f4a_7c15_u64, |h, &v| {
         (h ^ u64::from(v as u32)).wrapping_mul(0xbf58_476d_1ce4_e5b9)
     });
-    ((mixed >> 32) & 7 == 0).then_some(SEED)
+    ((mixed >> 32) & mask == 0).then_some(item)
 }
 
 /// 拆掉这个方块对应的物品名（显示名、取块用）。
@@ -97,6 +119,13 @@ pub fn block_for_item(blocks: &dyn BlockRegistry, item: &str) -> Option<String> 
         .iter()
         .find(|(_, i, place)| *place && *i == item)
         .map(|(b, _, _)| (*b).to_owned());
+    let own = format!("base:{item}");
+    if RENAMED
+        .iter()
+        .any(|(b, i, place)| !place && *i == item && *b == own)
+    {
+        return None;
+    }
     let name = renamed.unwrap_or_else(|| format!("base:{item}"));
     blocks.lookup(&name).map(|_| name)
 }
@@ -140,6 +169,24 @@ mod tests {
             drop_for_block(&items, "base:reed").as_deref(),
             Some("fiber")
         );
+    }
+
+    #[test]
+    fn leaves_sometimes_drop_their_sapling_and_saplings_are_not_placeable() {
+        let mut catalog = mw_items::Catalog::default();
+        crate::append_items(&mut catalog).unwrap();
+        let farm = r#"{"items":[{"key":"sapling_oak","name":"s","category":"material","max_stack":64,"color":1}]}"#;
+        catalog.append(farm, r#"{"recipes":[]}"#).unwrap();
+        let items = catalog.build().unwrap().0;
+        let hits = (0..1600)
+            .filter(|&x| bonus_drop(&items, "base:leaves", [x, 70, 3]).is_some())
+            .count();
+        assert!((60..140).contains(&hits), "约十六分之一，实际 {hits}");
+        let mut blocks = mw_world::Registry::new();
+        blocks
+            .register(mw_world::BlockDef::solid("base:sapling_oak", 0))
+            .unwrap();
+        assert_eq!(block_for_item(&blocks, "sapling_oak"), None);
     }
 
     #[test]

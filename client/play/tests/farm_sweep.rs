@@ -26,7 +26,7 @@ fn holding_use_tills_each_cell_swept_and_sneaking_tills_a_square() {
     mw_sandbox::append_items(&mut cat).unwrap();
     cat.append(
         // 物品表须与游戏里的顺序对得上，否则锄头会撞上某个方块物品的编号。
-        r#"{"items":[{"key":"seed_wheat","name":"小麦种子","category":"material","max_stack":64,"color":11579472},{"key":"produce_wheat","name":"小麦","category":"material","max_stack":64,"color":14467160},{"key":"bread","name":"面包","category":"other","max_stack":64,"color":13146700},{"key":"wooden_hoe","name":"木锄","category":"tool","max_stack":1,"color":10516544,"durability":60}]}"#,
+        mw_mod_farm::host::FARM_ITEMS_JSON,
         r#"{"recipes":[]}"#,
     )
     .unwrap();

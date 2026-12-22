@@ -133,7 +133,7 @@ fn legacy(water: Option<Water>) -> Vec<u8> {
 #[test]
 fn v1_without_water_still_loads_and_cache_is_checked() {
     let fresh = empty_farm(&SharedSite::new());
-    let (farm, cache) = decode(&legacy(None), &fresh).unwrap();
+    let (farm, cache, _) = decode(&legacy(None), &fresh).unwrap();
     assert!(cache.is_empty());
     let cell = farm.cell_at(pos_of(POS)).unwrap();
     assert_eq!(cell.nutrient, 100);
@@ -144,7 +144,7 @@ fn v1_without_water_still_loads_and_cache_is_checked() {
             due_ms: 0
         })
     );
-    let (_, cache) = decode(&legacy(Some(WET)), &fresh).unwrap();
+    let (_, cache, _) = decode(&legacy(Some(WET)), &fresh).unwrap();
     assert_eq!(cache[&POS], WET);
     let cached = legacy(Some(WET));
     assert!(decode(&cached[..cached.len() - 1], &fresh).is_err());

@@ -1,7 +1,9 @@
 //! 农耕方块在宿主规则表里的破坏规格与实心属性，以及存档方块表的补登记。
 
 use crate::authority::block_table::BlockTable;
-use mw_mod_farm::host::{CROP_STAGE_BLOCKS, FARMLAND_BLOCK, PRODUCE_WHEAT, SEED_WHEAT};
+use mw_mod_farm::host::{
+    sapling_blocks, CROP_STAGE_BLOCKS, FARMLAND_BLOCK, PRODUCE_WHEAT, SEED_WHEAT,
+};
 use mw_mod_terrain::BreakSpec;
 
 /// 清单里的农耕包标识，对应 `mw_mod_farm::MANIFEST`。
@@ -33,5 +35,9 @@ pub(in crate::authority) fn apply_specs(table: &mut BlockTable) {
             &[(SEED_WHEAT, 1)]
         };
         table.override_block(name, spec(name, 0, drops), true);
+    }
+    for name in sapling_blocks() {
+        let item = name.strip_prefix("base:").unwrap_or(name);
+        table.override_block(name, spec(name, 0, &[(item, 1)]), true);
     }
 }

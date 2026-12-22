@@ -4,10 +4,10 @@ use super::grid::ServerGrid;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
-use mw_mod_farm::host::{crop_stage_of, Env};
+use mw_mod_farm::host::{crop_stage_of, grow_edits, sapling_blocks, Env};
 use mw_runtime::local::Interval;
 use mw_runtime::RawCmd;
-use mw_world::{ChunkPos, WorldEvent, CHUNK_SIZE};
+use mw_world::{BlockPos, ChunkPos, WorldEvent, CHUNK_SIZE};
 use std::collections::BTreeSet;
 
 /// 农耕写地形用的写者编号，不与玩家、管理命令和物理的写者相撞。
@@ -62,6 +62,7 @@ impl AuthorityState {
             from: farm.last_ms,
             to: now.max(farm.last_ms),
         };
+        let env_seed = farm.seed;
         let stepped = farm.host.step(&grid, env, &events, time);
         farm.last_ms = time.to;
         // 只改仍是作物方块且阶段不同的格子，作物被别的方块替换后迟到的阶段不能盖掉它。
@@ -72,6 +73,22 @@ impl AuthorityState {
                 .and_then(|n| crop_stage_of(&n));
             if current.is_some_and(|c| c != stage) {
                 edits.push((above, super::FarmServer::stage_name(stage).to_owned()));
+            }
+        }
+        let now = time.to;
+        for pos in stepped.grow {
+            let name_at =
+                |p: BlockPos| super::plan::block_name_in(snap, &self.block_names, [p.x, p.y, p.z]);
+            let here = name_at(pos);
+            let Some(name) = here.filter(|n| sapling_blocks().any(|s| s == n)) else {
+                continue;
+            };
+            match grow_edits(env_seed, pos, &name, &name_at) {
+                Some(tree) => edits.extend(
+                    tree.into_iter()
+                        .map(|(p, block)| ([p.x, p.y, p.z], block.to_owned())),
+                ),
+                None => farm.host.plant_sapling(pos, now),
             }
         }
         self.farm_write(&edits)

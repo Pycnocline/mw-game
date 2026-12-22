@@ -1,5 +1,6 @@
 //! 农耕玩法包的常量、作物表、物品与配方声明、气候映射和方块登记。单机与服务端共用。
 
+use super::sapling::sapling_blocks;
 use mw_genome::Climate;
 use mw_world::{BlockDef, BlockPos, BlockRegistry, Registry};
 use mw_worldgen::climate::{ClimateSource, LatticeClimate};
@@ -47,6 +48,10 @@ pub const FARM_ITEMS_JSON: &str = r#"{
     {"key": "seed_wheat", "name": "小麦种子", "category": "material", "max_stack": 64, "color": 11579472},
     {"key": "produce_wheat", "name": "小麦", "category": "material", "max_stack": 64, "color": 14467160},
     {"key": "bread", "name": "面包", "category": "other", "max_stack": 64, "color": 13146700, "food": {"satiety": 5, "groups": ["grain"]}},
+    {"key": "sapling_oak", "name": "橡树苗", "category": "material", "max_stack": 64, "color": 5212224},
+    {"key": "sapling_birch", "name": "桦树苗", "category": "material", "max_stack": 64, "color": 7323722},
+    {"key": "sapling_pine", "name": "松树苗", "category": "material", "max_stack": 64, "color": 3107386},
+    {"key": "sapling_steam", "name": "蒸汽树苗", "category": "material", "max_stack": 64, "color": 10135722},
     {"key": "wooden_hoe", "name": "木锄", "category": "tool", "max_stack": 1, "color": 10516544, "durability": 60}
   ]
 }"#;
@@ -104,10 +109,18 @@ fn block_defs() -> Vec<BlockDef> {
         crop.break_ms = 0;
         defs.push(crop);
     }
+    for name in sapling_blocks() {
+        let mut sapling = BlockDef::solid(name, 0);
+        sapling.solid = false;
+        sapling.opaque = false;
+        sapling.needs_support = true;
+        sapling.break_ms = 0;
+        defs.push(sapling);
+    }
     defs
 }
 
-/// 登记耕地与四个作物阶段方块。已登记的名称会报错，调用方先查名再登记。
+/// 登记耕地、四个作物阶段与树苗方块。已登记的名称会报错，调用方先查名再登记。
 pub fn register_blocks(registry: &mut Registry) -> Result<(), String> {
     for def in block_defs() {
         registry.register(def)?;

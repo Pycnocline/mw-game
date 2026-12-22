@@ -54,6 +54,8 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 3
             // 斧和铲。
             + 6
+            // 农耕包的四种树苗。
+            + 4 * usize::from(farm)
             // 漏斗。
             + 1
             // 生态方块：七种地表、赤杉原木、四种树叶、三种花、垂藤、海草。

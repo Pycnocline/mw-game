@@ -7,7 +7,7 @@ use crate::packs::farm_data::{
 };
 use crate::PackContext;
 use mw_crops::{Block as CropBlock, PlotState};
-use mw_mod_farm::host::{Env, FarmHost};
+use mw_mod_farm::host::{grow_edits, sapling_blocks, Env, FarmHost};
 use mw_mod_farm::CellView;
 use mw_runtime::local::Interval;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, Registry, World, WorldEvent};
@@ -66,7 +66,30 @@ pub(crate) fn step_frame(
     };
     let stepped = host.step(&grid, env_of(ctx), events, time);
     sync_all(ctx, &stepped.sync);
+    for pos in stepped.grow {
+        grow_sapling(host, ctx, pos);
+    }
     stepped.ran
+}
+
+/// 到期的树苗长成树；已经不是树苗的忽略，树干被挡住的过一阵再试。
+fn grow_sapling(host: &mut FarmHost, ctx: &mut PackContext<'_>, pos: BlockPos) {
+    let name_at = |p: BlockPos| {
+        let id = ctx.world.block(p)?;
+        Some(ctx.registry.def(id)?.name.clone())
+    };
+    let Some(name) = name_at(pos).filter(|n| sapling_blocks().any(|s| s == n)) else {
+        return;
+    };
+    let Some(edits) = grow_edits(ctx.seed, pos, &name, &name_at) else {
+        host.plant_sapling(pos, ctx.now_ms);
+        return;
+    };
+    for (at, block) in edits {
+        if let Some(id) = ctx.registry.lookup(block) {
+            ctx.world.set_block(at, id);
+        }
+    }
 }
 
 /// 交互前把该格追到此刻。返回该格是否就绪。
