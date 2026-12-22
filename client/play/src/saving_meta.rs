@@ -1,5 +1,6 @@
 //! 存档元数据解析、生成器版本校验与迁移时间戳辅助函数。
 
+use crate::pocket::PLOT_PRESET;
 use glam::Vec3;
 use mw_runtime::profile::{WorldProfile, RECORD_KEY};
 use mw_save::WorldMeta;
@@ -41,6 +42,7 @@ pub(super) fn generator_catalog(
             DEFAULT_PRESET => Ok(restore_world(seed, palette.clone(), overrides.clone())),
             FLAT_PRESET => Ok(WorldGen::flat(seed, palette.clone())),
             mw_voyage::FAR_PRESET => mw_voyage::far_world(seed, palette.clone()),
+            PLOT_PRESET => crate::pocket::plot_world(seed, palette.clone()),
             // 固定地图的方块在打开存档时由 `expedition::dress` 接上。
             #[cfg(feature = "factory")]
             crate::EXPEDITION_PRESET => Ok(WorldGen::flat(seed, palette.clone())),
@@ -80,7 +82,7 @@ pub(super) fn validate_world_pin(
         }
         let known = matches!(
             dim.pin.preset.as_str(),
-            DEFAULT_PRESET | FLAT_PRESET | mw_voyage::FAR_PRESET
+            DEFAULT_PRESET | FLAT_PRESET | mw_voyage::FAR_PRESET | PLOT_PRESET
         ) || Vista::from_preset(&dim.pin.preset).is_some();
         #[cfg(feature = "factory")]
         let known = known || dim.pin.preset == crate::EXPEDITION_PRESET;

@@ -37,7 +37,7 @@ pub(crate) fn save(station: &Station, store: &mut dyn StateStore) -> Result<(), 
     .map_err(|e| e.to_string())
 }
 
-/// 每一局都认得的外域维度。
+/// 每一局都认得的外域维度与试验地块。
 pub(crate) fn dimensions() -> DimensionRegistry {
     let mut registry = DimensionRegistry::default();
     let id = DimensionId::parse(mw_voyage::FAR_DIMENSION).expect("远外域标识");
@@ -50,6 +50,7 @@ pub(crate) fn dimensions() -> DimensionRegistry {
         spawn: None,
     };
     registry.register(def).expect("远外域只登记一次");
+    crate::pocket::register(&mut registry);
     registry
 }
 
