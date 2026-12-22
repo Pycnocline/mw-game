@@ -124,6 +124,7 @@ mw-vault-host = { path = "crates/mw-vault-host" }
 mw-zone = { path = "crates/mw-zone" }
 mw-ring = { path = "crates/mw-ring" }
 mw-space = { path = "crates/mw-space" }
+mw-space-store = { path = "crates/mw-space-store" }
 mw-motion = { path = "crates/mw-motion" }
 mw-thermal = { path = "crates/mw-thermal" }
 mw-gridstore = { path = "crates/mw-gridstore" }

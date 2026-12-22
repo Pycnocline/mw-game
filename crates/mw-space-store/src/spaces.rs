@@ -1,0 +1,57 @@
+//! 全部空间的登记表。
+use crate::space::{Space, Wrap};
+use std::collections::BTreeMap;
+
+/// 空间编号。删掉的编号不再使用，存档里保持不变。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct SpaceKey(pub u32);
+
+/// 一个存档里的全部附着空间。
+#[derive(Default)]
+pub struct Spaces {
+    pub(crate) all: BTreeMap<SpaceKey, Space>,
+    pub(crate) next: u32,
+    /// 页修订的计数，只增不减，保证内容变过的页修订一定不同。
+    pub(crate) revision: u64,
+}
+
+impl Spaces {
+    /// 没有任何空间。
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 新建一个空的空间。大环给出首尾相接的尺寸，载具传 `None`。
+    ///
+    /// # Panics
+    ///
+    /// 编号用尽（四十多亿个）时。
+    pub fn create(&mut self, wrap: Option<Wrap>) -> SpaceKey {
+        let key = SpaceKey(self.next);
+        self.next = self.next.checked_add(1).expect("空间编号用尽");
+        self.all.insert(key, Space::new(wrap));
+        key
+    }
+
+    /// 删掉一个空间，连同里面的方块。
+    pub fn remove(&mut self, key: SpaceKey) -> Option<Space> {
+        self.all.remove(&key)
+    }
+
+    /// 查一个空间。
+    #[must_use]
+    pub fn get(&self, key: SpaceKey) -> Option<&Space> {
+        self.all.get(&key)
+    }
+
+    /// 改一个空间。
+    pub fn get_mut(&mut self, key: SpaceKey) -> Option<&mut Space> {
+        self.all.get_mut(&key)
+    }
+
+    /// 全部空间，按编号升序。
+    pub fn iter(&self) -> impl Iterator<Item = (SpaceKey, &Space)> {
+        self.all.iter().map(|(k, s)| (*k, s))
+    }
+}

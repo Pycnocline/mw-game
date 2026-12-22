@@ -152,21 +152,26 @@ impl World {
         self.edit_check = Some(Box::new(check));
     }
 
+    /// 宿主检查是否允许换掉这一格，只看不写。成批改动先逐格问清，免得改到一半被拒。
+    pub fn may_edit(&self, pos: BlockPos) -> bool {
+        self.edit_check.as_ref().is_none_or(|check| check(pos))
+    }
+
     fn write_block(
         &mut self,
         pos: BlockPos,
         id: BlockId,
         light_if: impl FnOnce(BlockId, BlockId) -> bool,
     ) -> Option<BlockId> {
-        let chunk = self.chunks.get_mut(&pos.chunk())?;
-        let prev = chunk.get(pos.local());
-        if prev != AIR && prev != id && self.edit_check.as_ref().is_some_and(|check| !check(pos)) {
+        let prev = self.chunks.get(&pos.chunk())?.get(pos.local());
+        if prev != AIR && prev != id && !self.may_edit(pos) {
             return None;
         }
         // 没有变化就不碰数据：写时复制会让本区块与光照基线各占一份。
         if prev == id {
             return Some(prev);
         }
+        let chunk = self.chunks.get_mut(&pos.chunk())?;
         let old = Arc::make_mut(chunk).set(pos.local(), id);
         self.events
             .push(WorldEvent::BlockChanged { pos, old, new: id });

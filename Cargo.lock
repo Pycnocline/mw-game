@@ -1694,6 +1694,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-space-store"
+version = "0.2.0"
+dependencies = [
+ "mw-save",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-steward"
 version = "0.2.0"
 dependencies = [
