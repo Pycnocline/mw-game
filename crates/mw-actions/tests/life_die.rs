@@ -214,3 +214,27 @@ fn same_inputs_give_identical_stages_and_failures_change_nothing() {
     assert!(matches!(w.exec(&req), Err(Reject::Invalid(_))));
     assert_eq!(w.digest(), before);
 }
+
+#[test]
+fn what_is_on_the_cursor_and_in_the_crafting_grid_goes_into_the_relic_too() {
+    let mut w = World::new();
+    w.put_block([5, 5, 5], CHEST_IRON);
+    w.join(ME, &[("stone", 4)]);
+    let mut core = w.players.core(ME).unwrap().clone();
+    core.survival.cursor.0 = Some(w.stack("axe", 1));
+    core.survival.grid.set(0, Some(w.stack("bread", 2)));
+    w.players.insert(ME, core, 0);
+    let seq = w.kill(ME);
+
+    let req = w.request(ME, die(seq));
+    let out = w.exec(&req).unwrap();
+    let chest = w.chests.get(relic_at(&out.output)).unwrap();
+    assert_eq!(chest.total(), 4 + 1 + 2);
+    let inv = w.players.core(ME).unwrap().active();
+    assert!(inv.cursor.0.is_none());
+    assert!(inv.grid.slots().iter().all(Option::is_none));
+    assert!(out
+        .ledger
+        .check_conservation(spec(LifeKind::Die).allowed)
+        .is_ok());
+}

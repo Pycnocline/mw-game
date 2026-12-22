@@ -127,6 +127,19 @@ impl PlayerInv {
         }
     }
 
+    /// 把合成格和光标上的东西收回背包，放不下的原样留在原处。死亡结算前用。
+    pub fn stow_held(&mut self, reg: &ItemRegistry) {
+        for i in 0..self.grid.len() {
+            if let Some(stack) = self.grid.take_from(i, u32::MAX) {
+                let left = self.give(reg, stack);
+                self.grid.set(i, left);
+            }
+        }
+        if let Some(stack) = self.cursor.0.take() {
+            self.cursor.0 = self.give(reg, stack);
+        }
+    }
+
     /// 整理主背包，快捷栏不动。
     pub fn sort_main(&mut self, reg: &ItemRegistry) {
         let end = self.inv.len();

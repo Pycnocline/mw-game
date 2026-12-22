@@ -29,6 +29,7 @@ impl Play {
             self.push_notice_for(msg, Duration::from_secs(4));
         }
         if let Some(death) = out.died.as_ref() {
+            self.vui.ui.close_for_death();
             self.overlay.on_death(death);
         }
     }

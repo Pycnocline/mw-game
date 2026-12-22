@@ -31,11 +31,12 @@ impl RelicPlan {
     }
 }
 
-/// 玩家当前背包（主背包加收纳包）里的全部物品，按物品键合并。
+/// 玩家当前背包（主背包加收纳包，合成格和光标上的先收回）里的全部物品，按物品键合并。
 fn belongings(v: &LifeViews<'_>, player: u64) -> Result<BTreeMap<ResKey, u32>, Reject> {
     let core = v.base.player.core(player).ok_or(Reject::Missing)?;
     let reg = v.base.player.registry();
-    let inv = core.active();
+    let mut inv = core.active().clone();
+    inv.stow_held(reg);
     let mut all = BTreeMap::new();
     for s in [&inv.inv, &inv.pack]
         .into_iter()

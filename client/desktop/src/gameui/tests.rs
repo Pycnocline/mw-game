@@ -201,3 +201,18 @@ fn the_look_card_is_painted_by_the_window_path() {
     // 打开界面时不画。
     ui.ui.set_look(None);
 }
+
+#[test]
+fn death_closes_the_open_window_but_leaves_the_pause_menu() {
+    let mut ui = GameUi::new(mw_ui::Settings::default()).unwrap();
+    ui.ui.resize((960., 540.));
+    ui.ui.open_inventory(false);
+    ui.close_for_death();
+    assert!(matches!(ui.ui.screen, mw_ui::Screen::Hud));
+    assert!(ui.take_actions().contains(&mw_ui::UiAction::Closed));
+    // Esc 在游戏里开的是暂停菜单，死亡不收它。
+    frame(&mut ui, vec![key(Key::Escape)]);
+    assert!(matches!(ui.ui.screen, mw_ui::Screen::Menu(_)));
+    ui.close_for_death();
+    assert!(matches!(ui.ui.screen, mw_ui::Screen::Menu(_)));
+}

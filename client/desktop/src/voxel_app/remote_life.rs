@@ -120,6 +120,7 @@ impl Play {
         cause: mw_play::DamageSource,
     ) {
         let death = self.game.remote_death(relic, cause);
+        self.vui.ui.close_for_death();
         self.overlay.on_death(&death);
         let cause = death.source.cause();
         self.set_notice(tr_args("desk.net.died", &[("cause", cause)]));

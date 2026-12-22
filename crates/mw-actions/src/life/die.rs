@@ -106,17 +106,9 @@ pub(crate) fn check_player(
     let Some(relic) = relic::plan(v, player)? else {
         return Ok(blank(PLAYER));
     };
-    let ops = relic
-        .moved
-        .iter()
-        .map(|(key, count)| {
-            let take = Op::Take {
-                key: key.clone(),
-                count: *count,
-            };
-            (take, Book::Transfer)
-        })
-        .collect();
+    // 手上和合成格里的东西按背包里的一样处理：先收回背包，再一起搬进遗物箱。
+    let stacks = relic.moved.clone();
+    let ops = vec![(Op::Surrender { stacks }, Book::Transfer)];
     let part = player_part(&v.base, player, ops, &mut plans.base)?;
     if let Some(note) = plans.die.as_mut() {
         note.relic = Some(relic);

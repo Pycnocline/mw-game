@@ -32,6 +32,25 @@ impl GameUi {
         self.ui.take_slot_ops()
     }
 
+    /// 死亡时关掉还开着的窗口，走和按 Esc 一样的收尾。暂停菜单留着。
+    pub fn close_for_death(&mut self) {
+        // 配方查询层和窗口各要一次，给足三次。
+        for _ in 0..3 {
+            if matches!(self.ui.screen, mw_ui::Screen::Hud | mw_ui::Screen::Menu(_)) {
+                return;
+            }
+            let data = mw_ui::Data {
+                items: &self.items,
+                recipes: &self.recipes,
+            };
+            let escape = mw_ui::UiEvent::Key(mw_ui::Key::Escape);
+            let got = self.ui.event(&escape, &data, self.host.inv_mut(), None);
+            self.actions.extend(got);
+        }
+        self.ui.close();
+        self.actions.push(mw_ui::UiAction::Closed);
+    }
+
     /// 当前模式背包。
     pub fn player(&self) -> &PlayerInv {
         self.host.inv()

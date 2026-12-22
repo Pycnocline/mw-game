@@ -63,6 +63,11 @@ pub enum Op {
         /// 件数，至少 1。
         count: u32,
     },
+    /// 死亡交出物品：先把合成格和光标上的收回背包，再按清单取走。账同 `Take`。
+    Surrender {
+        /// 物品键与件数。
+        stacks: Vec<(ResKey, u32)>,
+    },
     /// 从副手格取走物品，不足则拒绝。账：背包到 `Burn(Consume)`。
     TakeOff {
         /// 物品键与完整附加数据。

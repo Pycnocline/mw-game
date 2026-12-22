@@ -165,6 +165,15 @@ pub(crate) fn run_op(
     let mut l = Ledger::default();
     match op {
         Op::Inv(i) => run_inv(reg, core.active_mut(), i)?,
+        Op::Surrender { stacks } => {
+            core.active_mut().stow_held(reg);
+            for (key, count) in stacks {
+                take(reg, core, key, *count)?;
+                let n = i64::from(*count);
+                l.push(key.clone(), Place::Inventory(player), -n);
+                l.push(key.clone(), Place::Burn(Reason::Consume), n);
+            }
+        }
         Op::Give { key, count } => {
             give(reg, core, key, *count)?;
             let n = i64::from(*count);
