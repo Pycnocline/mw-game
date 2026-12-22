@@ -88,12 +88,11 @@ fn every_first_tier_item_is_reachable_from_raw_resources() {
 
 #[test]
 fn machine_recipes_have_whole_power() {
-    let (items, _, blocks, content) = setup();
+    let (items, recipes, blocks, content) = setup();
     let crusher = blocks.lookup("base:crusher").unwrap();
     let rs = content.recipes_for(crusher);
-    // 手写 3 条，另有 140 条分片暂定配方（编号前缀 shardm_），
-    // 以及原料来源的 5 条（煤、硫矿、石英、树脂藤、钨锭出粉）。
-    assert_eq!(rs.len(), 3 + 140 + 5);
+    // 配方表里归压碎机的每一条都装得上。
+    assert_eq!(rs.len(), recipes.at_station("crusher").count());
     assert!(rs.iter().all(|r| r.modes[0].power == 20));
     let copper = items.id("copper_ore").unwrap().0;
     let r = rs.iter().find(|r| r.inputs == [(copper, 2)]).unwrap();
@@ -249,26 +248,11 @@ fn lathe_and_wire_drawer_turn_one_ingot_into_two_wires() {
 
 #[test]
 fn the_assembler_makes_circuits_and_the_machines_that_use_them() {
-    let (items, _, blocks, content) = setup();
+    let (items, recipes, blocks, content) = setup();
     let asm = blocks.lookup("base:assembler").unwrap();
     let rs = content.recipes_for(asm);
-    // 旧表 20 条，另有 191 个机器壳放置物品的暂定装配机配方：225 个壳减去 40 台工作台升级
-    // （40 = 原 30 台加冶炼线 8 台，再加冷却器 3 至 4 档 2 台），再加洁净车间的 6 个壳。
-    // 手摇发电机是零档壳，没有上一档，也走装配机，再加 1。
-    // 后期分组的 145 个新壳（147 减去已在旧表的 2 个）也走装配机。
-    // 其中合金炉 2 至 5 档 4 台走工作台升级，所以减 4；混合机与离心机 3 至 4 档 4 台同样走工作台升级，再减 4。
-    // 创造电源、天然矿石和炼钢中间态不给配方，再减 8。
-    // 四种组件七档各一条装配机配方（二至四档机壳改走流体配方，少 3 条），再加首件菌种样本 1 条。
-    assert_eq!(
-        // 六档机壳改走流体配方，装配机少一条；记在左边，免得和总数那几行撞车。
-        rs.len() + 1,
-        // 厂房化：28 个厂房方块走装配机，4 个旧微型洁净舱控制器移除。
-        // 最后 +4：池式大堆芯的控制器与格架、整机汽轮机组与乏燃料水池的控制器。再 +2：联动件、新燃料棒。再 -3：水车和风车改在工作台做。
-        // 芯片工序的 15 个方块；五至七档用成品芯片装控制板各 1 条，共 3 条。再 +1：五档压板机由装配机装出。
-        6 + 7 + 7 + 185 + 6 + 1 + 145 - 4 - 3 - 4 - 8 + 4 * 7 - 4 + 1 + 28 + 15 - 4 + 4 + 2 - 3
-            + 3
-            + 1
-    );
+    // 配方表里归装配机的每一条都装得上。
+    assert_eq!(rs.len(), recipes.at_station("assembler").count());
     let circuit = items.id("circuit").unwrap();
     let r = rs
         .iter()

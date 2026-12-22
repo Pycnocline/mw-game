@@ -264,6 +264,6 @@ impl Bot {
                 key
             }
         };
-        self.feed(at, &key, 1)
+        self.feed(at, &key, 1).map(drop)
     }
 }

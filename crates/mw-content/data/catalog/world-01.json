@@ -1456,7 +1456,11 @@
       "tier": "1",
       "role": "补：近外域 2、远外域 2、深外域 2、浮礁 1 的矿根，各区域矿床表引用。",
       "origin": "region-ore-tables",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ore_root_7",
+        "base:ore_root_8"
+      ]
     },
     {
       "file": "content",
@@ -1486,7 +1490,10 @@
       "tier": "2",
       "role": "远外域特产金属矿，三级远行舱的组件原料。",
       "origin": "region-access",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ore_tungsten"
+      ]
     },
     {
       "file": "content",
