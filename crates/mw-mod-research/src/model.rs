@@ -66,4 +66,6 @@ pub struct ResearchSnapshot {
     pub done_names: Vec<String>,
     /// 研究看板方块的位置，按坐标排序。
     pub terminals: Vec<[i32; 3]>,
+    /// 还没研究完成、因而不能放置的物品名（研究表里的 `place.<物品名>`）。
+    pub locked_places: Vec<String>,
 }

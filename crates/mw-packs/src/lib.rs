@@ -25,6 +25,7 @@ mod endgame;
 pub mod expedition;
 #[cfg(feature = "farm")]
 mod farm;
+mod gate;
 #[cfg(feature = "husbandry")]
 mod husbandry;
 mod intent;
@@ -49,6 +50,7 @@ pub mod vehicle;
 mod worldext;
 
 pub use builtin::builtin;
+pub use gate::{LabView, PlaceRules, TeamView};
 pub use intent::{base_material_items, translate_intent, MAX_INTENT_FIELD};
 #[cfg(feature = "logistics")]
 pub use logistics::{register_drawer_blocks, register_frequency_chest};
@@ -60,9 +62,6 @@ pub use mw_mod_farm::{
     FarmDeviceView, FarmManagerView, GreenhouseView, DEVICE_PROBES, FARM_DEVICES_ID,
     FARM_MANAGER_ID, FRAME_BLOCK, GREENHOUSE_STATION_ID,
 };
-/// 放置前置条件的规则来源：宿主从站点宿主里取它的快照交给动作层；没装魔法包时恒放行。
-#[cfg(feature = "magic")]
-pub use mw_mod_magic::TeamResearch as PlaceRules;
 /// 魔法站点的出货视图，宿主用它们登记出货盘。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{
@@ -75,8 +74,6 @@ pub use mw_mod_magic::{NetView as EssenceNetView, STORE_ID as ESSENCE_NET_ID};
 /// 谐盾护符在伤害结算前吸收。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{NourishCharm, ShieldCharm};
-#[cfg(not(feature = "magic"))]
-pub use mw_runtime::action::OpenGate as PlaceRules;
 pub use registry::{ActorKind, BlockStage, PackContent, PackEntry, PackRegistry};
 pub use site_page::{
     describe_site, has_site_page, parse_put, parse_take, site_action, SiteAction, SitePage,

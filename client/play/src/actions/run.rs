@@ -180,7 +180,9 @@ fn exec(
     std::mem::swap(&mut boxes.locks, &mut p.base.locks);
     let outcome = {
         #[cfg(feature = "factory")]
-        let gate = super::place_rules::rules(p.factory.as_ref());
+        let rules = super::place_rules::rules(p.factory.as_ref());
+        #[cfg(feature = "factory")]
+        let gate = rules.as_ref();
         #[cfg(not(feature = "factory"))]
         let gate = mw_runtime::action::OpenGate;
         let views = BaseViews {

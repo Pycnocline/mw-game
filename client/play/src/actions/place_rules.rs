@@ -6,8 +6,12 @@ use mw_runtime::action::PlaceGate;
 use mw_world::{BlockId, BlockRegistry};
 
 /// 当前放置规则；没装站点宿主时为 `None`，即不设限。
-pub(crate) fn rules(factory: Option<&FactoryState>) -> Option<&mw_packs::PlaceRules> {
-    factory?.sites.as_ref()?.snapshot::<mw_packs::PlaceRules>()
+pub(crate) fn rules(factory: Option<&FactoryState>) -> Option<mw_packs::PlaceRules> {
+    let sites = factory?.sites.as_ref()?;
+    Some(mw_packs::PlaceRules::new(
+        sites.snapshot(),
+        sites.snapshot(),
+    ))
 }
 
 impl VoxelGame {
@@ -15,6 +19,8 @@ impl VoxelGame {
     pub(crate) fn place_blocked(&mut self, block: BlockId) -> Option<&'static str> {
         let name = self.registry.def(block)?.name.clone();
         let state = self.dim.simulation.edit(mw_mod_machine::MACHINE_ID)?;
-        rules(state.factory.as_ref()).blocked(crate::actions::LOCAL_PLAYER, &name)
+        rules(state.factory.as_ref())
+            .as_ref()
+            .blocked(crate::actions::LOCAL_PLAYER, &name)
     }
 }

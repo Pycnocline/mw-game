@@ -223,6 +223,12 @@ impl System for ResearchSystem {
             active_names,
             done_names,
             terminals: self.terminals.iter().copied().collect(),
+            locked_places: self
+                .graph
+                .locked_places(self.lab.done())
+                .into_iter()
+                .map(str::to_string)
+                .collect(),
         }
     }
 

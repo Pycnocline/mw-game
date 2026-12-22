@@ -90,6 +90,15 @@ impl ResearchGraph {
         self.unlocks.get(recipe).map(String::as_str)
     }
 
+    /// Item names behind a `place.<item>` unlock whose research is not finished yet.
+    pub fn locked_places(&self, done: &DoneSet) -> Vec<&str> {
+        self.unlocks
+            .iter()
+            .filter(|(_, id)| !done.contains(id))
+            .filter_map(|(key, _)| key.strip_prefix("place."))
+            .collect()
+    }
+
     /// Only positively identified research unlocks are reported.
     pub fn recipe_unlocked(&self, recipe: &str, done: &DoneSet) -> bool {
         self.needed_for(recipe).is_some_and(|id| done.contains(id))
