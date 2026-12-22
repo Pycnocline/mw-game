@@ -41,8 +41,12 @@ const YARD: &[Fill] = &[
 
 /// 在玩家南边搭好小院，整体偏西三格，让设备落在画面中间。
 pub(super) fn build(game: &mut VoxelGame) {
-    let at = game.player().body.pos.floor().as_ivec3();
-    for (name, lo, hi) in YARD {
+    fill(game, YARD, [-3, 0, 1]);
+}
+
+fn fill(game: &mut VoxelGame, fills: &[Fill], shift: [i32; 3]) {
+    let at = game.player().body.pos.floor().as_ivec3() + glam::IVec3::from(shift);
+    for (name, lo, hi) in fills {
         let id = match *name {
             "base:air" => BlockId(0),
             _ => match game.registry().lookup(name) {
@@ -56,11 +60,38 @@ pub(super) fn build(game: &mut VoxelGame) {
         for y in lo[1]..=hi[1] {
             for z in lo[2]..=hi[2] {
                 for x in lo[0]..=hi[0] {
-                    game.set_block(BlockPos::new(at.x + x - 3, at.y + y, at.z + z + 1), id);
+                    game.set_block(BlockPos::new(at.x + x, at.y + y, at.z + z), id);
                 }
             }
         }
     }
+}
+
+/// 材质样板：地面一条条铺不同材质，西边立一面墙，中间种一丛花草。朝南拍逆光的地面反光，朝西拍墙面凹凸。
+const SURFACES: &[Fill] = &[
+    ("base:air", [-9, 0, -4], [20, 9, 18]),
+    ("base:dirt", [-9, -3, -4], [20, -2, 18]),
+    ("base:grass", [-9, -1, -4], [20, -1, 18]),
+    ("base:planks", [-6, -1, 0], [-4, -1, 14]),
+    ("base:deco_stone_brick", [-3, -1, 0], [-1, -1, 14]),
+    ("base:iron_block", [0, -1, 0], [1, -1, 14]),
+    ("base:sand", [2, -1, 0], [3, -1, 14]),
+    ("base:stone", [-7, 0, 0], [-7, 3, 1]),
+    ("base:deco_stone_brick", [-7, 0, 2], [-7, 3, 4]),
+    ("base:planks", [-7, 0, 5], [-7, 3, 6]),
+    ("base:iron_block", [-7, 0, 7], [-7, 3, 8]),
+    ("base:industrial_lamp", [-7, 2, 9], [-7, 2, 9]),
+    ("base:generator", [-7, 1, 9], [-7, 1, 9]),
+    ("base:silt", [-7, 0, 9], [-7, 0, 9]),
+    ("base:tall_grass", [6, 0, 1], [14, 0, 5]),
+    ("base:flower_red", [5, 0, 2], [6, 0, 3]),
+    ("base:lavender", [7, 0, 6], [12, 0, 8]),
+    ("base:leaves", [8, 1, 11], [11, 4, 13]),
+];
+
+/// 摆好材质样板。
+pub(super) fn surfaces(game: &mut VoxelGame) {
+    fill(game, SURFACES, [0, 0, 0]);
 }
 
 /// 陈列架每阶摆几个。

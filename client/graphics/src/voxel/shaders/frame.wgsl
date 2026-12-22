@@ -11,7 +11,7 @@ struct Globals {
     horizon: vec4<f32>,
     light_vp: mat4x4<f32>,
     shadow: vec4<f32>,      // x 为 1 时阴影图有效，y 纹素边长，z 覆盖半径（格），w 阴天的程度 0..1
-    // 远处的阴影图，只有高档有；字段含义同上。
+    // 远处的阴影图，只有高档有；字段含义同上，w 是露天地面的湿润 0..1。
     far_vp: mat4x4<f32>,
     far: vec4<f32>,
 }
@@ -29,6 +29,8 @@ const FX_BLOOM = 128u;
 const FX_EXPOSURE = 256u;
 // 雨由 rain.wgsl 单独画，关掉时不提交。
 const FX_RAIN = 512u;
+// 材质图的凹凸，只有最高档有。
+const FX_RELIEF = 1024u;
 
 fn on(effect: u32) -> bool {
     return (u32(g.fog.w) & effect) != 0u;

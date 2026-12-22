@@ -116,6 +116,9 @@ pub fn tiles(blocks: &[(String, [u16; 6])], named: &[(u16, String)]) -> (TileSet
             if let Some(first) = set.layers.first_mut() {
                 *first = compose::missing(set.size).px;
             }
+            if let Some(first) = set.surfaces.first_mut() {
+                *first = Default::default();
+            }
             (set, log)
         }
         Err(e) => {

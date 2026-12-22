@@ -13,6 +13,7 @@ pub mod daylight;
 pub mod drops;
 pub mod finishes;
 pub mod frustum;
+pub mod glow;
 pub mod light;
 pub mod mesh;
 pub mod mist;

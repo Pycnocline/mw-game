@@ -201,7 +201,7 @@ impl VoxelRenderer {
         else {
             return;
         };
-        self.bind(pass, pipeline);
+        self.bind_solid(pass, pipeline);
         self.parts.draw(pass, Pick::Seen);
     }
 

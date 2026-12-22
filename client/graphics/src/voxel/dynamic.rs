@@ -224,6 +224,7 @@ mod tests {
         let set = TileSet {
             size: 1,
             layers: vec![vec![0; 4], vec![5; 4], vec![5; 4]],
+            surfaces: vec![],
         };
         let table = dedupe(&set, 16).table;
         let mut mesh = sample_mesh([0, 0, 0], 0.0);

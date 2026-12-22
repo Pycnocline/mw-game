@@ -72,7 +72,7 @@ impl VoxelRenderer {
                 sky.overcast,
             ],
             far_vp: light[1].to_cols_array(),
-            far: [f32::from(far_on), 1. / far_size as f32, far_radius, 0.],
+            far: [f32::from(far_on), 1. / far_size as f32, far_radius, sky.wet],
         };
         queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&globals));
         queue.write_buffer(&self.lens, 0, bytemuck::bytes_of(&view.rays));
@@ -147,6 +147,14 @@ impl VoxelRenderer {
         self.draw_rest(pass, timer, far);
     }
 
+    /// 不透明物体的管线。最高档第 1 组还带材质图。
+    pub(super) fn bind_solid(&self, pass: &mut RenderPass<'_>, pipeline: &RenderPipeline) {
+        self.bind(pass, pipeline);
+        if let Some(group) = self.surfaces.group().filter(|_| self.caps().deferred) {
+            pass.set_bind_group(1, group, &[]);
+        }
+    }
+
     pub(super) fn bind(&self, pass: &mut RenderPass<'_>, pipeline: &RenderPipeline) {
         pass.set_pipeline(pipeline);
         pass.set_bind_group(0, &self.groups[0], &[]);
@@ -164,14 +172,14 @@ impl VoxelRenderer {
 
     /// 不透明区块。`indirect` 是间接参数，排布须与本帧的批计划一致。
     pub(crate) fn draw_opaque(&self, pass: &mut RenderPass<'_>, indirect: Option<&Buffer>) {
-        self.bind(pass, &self.active().opaque);
+        self.bind_solid(pass, &self.active().opaque);
         batch::record_plan(pass, &self.arena, &self.selection.opaque, indirect);
     }
 
     /// 掉落物、生物等动态模型，以及成批的机器部件。
     pub(crate) fn draw_models(&self, pass: &mut RenderPass<'_>) {
         if self.dynamic.has_draw() {
-            self.bind(pass, &self.active().opaque);
+            self.bind_solid(pass, &self.active().opaque);
             pass.set_bind_group(2, &self.dynamic_origin_group, &[]);
             self.dynamic.draw(pass);
         }

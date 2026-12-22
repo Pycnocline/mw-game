@@ -1,10 +1,13 @@
 //! Block texture array: one square RGBA layer per tile id, with mip levels.
+use super::surface::Surface;
 use wgpu::*;
 
 /// CPU-side layers. All layers share one square size.
 pub struct TileSet {
     pub size: u32,
     pub layers: Vec<Vec<u8>>,
+    /// 与 `layers` 同序的材质；比它短时，缺的按没有材质图处理。
+    pub surfaces: Vec<Surface>,
 }
 
 impl TileSet {
@@ -33,7 +36,11 @@ impl TileSet {
                     .collect()
             })
             .collect();
-        Self { size, layers }
+        Self {
+            size,
+            layers,
+            surfaces: vec![],
+        }
     }
 
     pub fn is_valid(&self) -> bool {

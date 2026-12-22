@@ -1,7 +1,7 @@
 //! `--snapshot 路径`：不开窗口，等区块加载稳定后把体素局的画面存成 PNG。
 //!
 //! 环境变量：`MW_SEED` 种子；`MW_AT` 机位列表，形如 `x,z,偏航;x,z,偏航`（偏航为度，0 朝北；可再加一项俯仰，度），
-//! `MW_DEMO=lights` 在面前放岩浆和火把，`yard` 在南边搭一座小院，`blocks` 摆出 `MW_BLOCKS` 名单，`circuit` 搭一片运行中的信号电路，比较材质用。
+//! `MW_DEMO=lights` 在面前放岩浆和火把，`yard` 在南边搭一座小院，`blocks` 摆出 `MW_BLOCKS` 名单，`surfaces` 摆材质样板，`circuit` 搭一片运行中的信号电路。
 //! 每个机位存一张 `路径-序号.png`，玩家从高处落到那里的地面再拍；没有 `MW_AT` 时在出生点拍一张。`MW_LEAVES=0` 关掉蓬松树叶，
 //! `MW_COVER=off/sparse/standard/lush` 换装饰草档位（缺省标准），
 //! `MW_GLOW=1` 打开高档的光晕与自动曝光，`MW_WEATHER=rain` 或 `thunder` 换天气，
@@ -234,26 +234,23 @@ pub fn run(
         player.look.yaw = spot.yaw.to_radians();
         player.look.pitch = spot.pitch;
         settle(&mut game, &mut gpu);
-        if env::var("MW_DEMO").as_deref() == Ok("yard") {
-            yard::build(&mut game);
-            settle(&mut game, &mut gpu);
-        } else if env::var("MW_DEMO").as_deref() == Ok("blocks") {
-            yard::gallery(&mut game);
-            settle(&mut game, &mut gpu);
-        } else if env::var("MW_DEMO").as_deref() == Ok("circuit") {
-            circuit::build(&mut game);
-            settle(&mut game, &mut gpu);
-        } else if env::var("MW_DEMO").as_deref() == Ok("lights") {
-            demo_lights(&mut game);
-            settle(&mut game, &mut gpu);
-        } else if env::var_os("MW_DEMO").is_some()
-            && env::var("MW_DEMO").as_deref() != Ok("players")
-        {
-            demo_row(&mut game);
-            settle(&mut game, &mut gpu);
-            // MW_DEMO=row：只摆机器，镜头不低头看掉落物。
-            if env::var("MW_DEMO").as_deref() != Ok("row") {
-                demo_drops(&mut game, &mut gpu);
+        let demo = env::var("MW_DEMO").ok();
+        match demo.as_deref() {
+            None | Some("players") => {}
+            Some(kind) => {
+                match kind {
+                    "yard" => yard::build(&mut game),
+                    "blocks" => yard::gallery(&mut game),
+                    "surfaces" => yard::surfaces(&mut game),
+                    "circuit" => circuit::build(&mut game),
+                    "lights" => demo_lights(&mut game),
+                    _ => demo_row(&mut game),
+                }
+                settle(&mut game, &mut gpu);
+                // MW_DEMO=row：只摆机器，镜头不低头看掉落物。
+                if !["yard", "blocks", "surfaces", "circuit", "lights", "row"].contains(&kind) {
+                    demo_drops(&mut game, &mut gpu);
+                }
             }
         }
         let name = path

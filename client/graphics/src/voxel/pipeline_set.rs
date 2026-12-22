@@ -5,6 +5,7 @@ use super::deferred;
 use super::pack::ShaderPack;
 use super::parts::INSTANCES;
 use super::shadow::Shadow;
+use super::surface_array;
 use super::water::pipelines::{self as water_pipelines, WaterPipelines};
 use crate::pipeline::{Output, DEPTH};
 use mw_scene::voxel::vertex::VERTEX_BYTES;
@@ -60,6 +61,9 @@ pub(crate) struct Layouts {
     shadow: BindGroupLayout,
     lighting: PipelineLayout,
     pub(super) geometry: BindGroupLayout,
+    /// 写几何贴图的管线，第 1 组多两张材质数组。
+    solid: PipelineLayout,
+    pub(super) surfaced: BindGroupLayout,
     wet: PipelineLayout,
     pub(super) water: BindGroupLayout,
     pub(super) air: super::air::Layout,
@@ -82,11 +86,14 @@ impl Layouts {
         };
         let all = [Some(globals), Some(tiles), Some(origins), Some(&shadow)];
         let geometry = super::geometry_group::layout(device);
+        let surfaced = surface_array::layout(device);
         let water = water_pipelines::layout(device);
         Self {
             lighting: layout(&[Some(globals), Some(&geometry), None, Some(&shadow)]),
             air: super::air::Layout::new(device, globals, &geometry),
             geometry,
+            solid: layout(&[Some(globals), Some(&surfaced), Some(origins), Some(&shadow)]),
+            surfaced,
             wet: layout(&[Some(globals), Some(tiles), Some(&water), Some(&shadow)]),
             water,
             sky: layout(&all[..1]),
@@ -188,7 +195,7 @@ impl Layouts {
         };
         let set = PipelineSet {
             opaque: if caps.deferred {
-                deferred::solid_pipeline(device, &module, world, "solid_vs", mesh)
+                deferred::solid_pipeline(device, &module, &self.solid, "solid_vs", mesh)
             } else {
                 make("voxel opaque", world, ("vs", "opaque"), mesh, false)
             },
@@ -199,7 +206,7 @@ impl Layouts {
                 Some(deferred::solid_pipeline(
                     device,
                     &module,
-                    world,
+                    &self.solid,
                     "part_solid_vs",
                     posed,
                 ))

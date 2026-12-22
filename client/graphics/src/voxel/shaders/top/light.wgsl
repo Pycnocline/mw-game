@@ -35,9 +35,27 @@ fn ahead_of(depth: f32) -> f32 {
     let to = from_eye(uv, textureLoad(depth_map, p, 0));
     let shape = textureLoad(shape_map, p, 0);
     let lit = textureLoad(light_map, p, 0);
-    let base = albedo(textureLoad(albedo_map, p, 0).rgb);
-    let light = received(to + g.eye_time.xyz, unfold(shape.xy), lit, shape.z) + indirect_light(at.xy, ahead_of(textureLoad(depth_map, p, 0)));
-    // 自己发光的方块不看四周的光。
-    let glow = select(0., 2.4, lit.z > 0.5 && on(FX_LAMP));
-    return vec4(into_sky(base * max(light, vec3(glow)), to), 1.);
+    let mat = textureLoad(material_map, p, 0);
+    let shown = textureLoad(albedo_map, p, 0);
+    let code = u32(shown.a * 255. + 0.5);
+    let face = select(normal_of(code), unfold(shape.xy), code == TURNED);
+    let world = to + g.eye_time.xyz;
+    let v = -normalize(to);
+
+    var skin = Skin(albedo(shown.rgb), unfold(shape.xy), mat.x, mat.y, lit.w);
+    if mat.w > 0. {
+        skin = soaked(skin, min(mat.w * 2., 1.), clamp(mat.w * 2. - 1., 0., 1.));
+    }
+    let ao = shape.z;
+    let around = surrounding(skin.n, lit, ao)
+        + indirect_light(at.xy, ahead_of(textureLoad(depth_map, p, 0)));
+    var c = material_ambient(skin, v, around, mirrored(skin, to, v, lit, ao, around));
+    // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。
+    let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, select(0.25, 0.8, lit.w > 0.)) * shape.a;
+    if sun.r + sun.b > 1e-5 && (dot(face, g.sun.xyz) > 0. || lit.w > 0.) {
+        c += material_direct(skin, v, g.sun.xyz, sun * sunlit(shadow_place(world, face), world) * cloud_shade(world));
+    }
+    c += lamp_light(lit.y) * ao * skin_f0(skin) * mat.z * mat.z * LAMP_SHINE;
+    c += skin.albedo * shining(lit.z);
+    return vec4(into_sky(c, to), 1.);
 }

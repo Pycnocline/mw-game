@@ -22,6 +22,8 @@ pub struct SkyState {
     pub dusk: f32,
     /// 云把太阳遮住多少，0 晴，1 全阴。
     pub overcast: f32,
+    /// 露天的地面有多湿，0 干，1 湿透。
+    pub wet: f32,
     /// 雷暴的阴沉程度，0..1。
     pub storm: f32,
 }
@@ -72,6 +74,7 @@ impl DayCycle {
             daylight: MIN_SKYLIGHT + (1. - MIN_SKYLIGHT) * day,
             dusk,
             overcast: 0.,
+            wet: 0.,
             storm: 0.,
         }
     }
@@ -91,11 +94,16 @@ pub struct Weather {
     pub rain: f32,
     /// 雷暴的阴沉程度，0..=1。
     pub storm: f32,
+    /// 地面的湿润，0..=1。下雨很快打湿，雨停后慢慢晾干。
+    pub wet: f32,
 }
 
 impl Weather {
     /// 天气从晴到最大雨要过渡的秒数。
     const TURN: f32 = 8.;
+    /// 地面从干到湿透、从湿透到晾干的秒数。
+    const SOAK: f32 = 45.;
+    const DRY: f32 = 300.;
 
     /// 环境快照对应的天气，不带过渡。
     pub fn of(view: &EnvironmentView) -> Self {
@@ -103,6 +111,7 @@ impl Weather {
             gloom: f32::from(view.sky_light_penalty.min(15)) / 15.,
             rain: f32::from(view.precipitation.min(100)) / 100.,
             storm: f32::from(u8::from(view.thunder)),
+            wet: f32::from(view.wetness.min(100)) / 100.,
         }
     }
 
@@ -110,11 +119,13 @@ impl Weather {
     #[must_use]
     pub fn toward(self, goal: Self, dt: f32) -> Self {
         let step = (dt / Self::TURN).max(0.);
+        let (dry, soak) = ((dt / Self::DRY).max(0.), (dt / Self::SOAK).max(0.));
         let near = |a: f32, b: f32| a + (b - a).clamp(-step, step);
         Self {
             gloom: near(self.gloom, goal.gloom),
             rain: near(self.rain, goal.rain),
             storm: near(self.storm, goal.storm),
+            wet: (self.wet + (goal.wet - self.wet).clamp(-dry, soak)).clamp(0., 1.),
         }
     }
 }
@@ -128,6 +139,7 @@ impl SkyState {
     /// 时刻取自快照，天气用给定的（过渡中的）值：阴雨压暗天光、收掉晚霞、天空转灰。
     pub fn with_weather(view: &EnvironmentView, w: Weather) -> Self {
         let mut sky = DayCycle::from_environment(view).state();
+        sky.wet = w.wet;
         let overcast = w.gloom.max(w.rain * 0.7);
         if overcast > 0. || w.storm > 0. {
             let dark = 1. - w.storm * 0.2;
@@ -219,6 +231,7 @@ mod tests {
             gloom: 0.4,
             rain: 1.,
             storm: 1.,
+            wet: 0.,
         };
         let mut w = Weather::default();
         let mut last = w;
@@ -229,5 +242,20 @@ mod tests {
         }
         assert_eq!(w, goal);
         assert_eq!(w.toward(Weather::default(), 1e3), Weather::default());
+    }
+
+    #[test]
+    fn the_ground_soaks_fast_and_dries_slowly() {
+        let rain = Weather {
+            rain: 1.,
+            wet: 1.,
+            ..Weather::default()
+        };
+        let soaked = Weather::default().toward(rain, Weather::SOAK);
+        assert_eq!(soaked.wet, 1.);
+        let later = soaked.toward(Weather::default(), Weather::SOAK);
+        assert!(later.rain == 0. && later.wet > 0.8);
+        assert_eq!(later.toward(Weather::default(), Weather::DRY).wet, 0.);
+        assert_eq!(soaked.toward(Weather::default(), -1.), soaked);
     }
 }

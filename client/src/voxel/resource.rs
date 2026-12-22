@@ -1,5 +1,6 @@
 //! Resource-pack metadata (format v1): manifest and block looks.
 //! Pure parsing; reading files and decoding images happens in the backend.
+use super::glow::{self, Glow};
 use crate::voxel::finishes::{CoverLook, PetalLook, TallLook};
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -80,6 +81,13 @@ struct RawBlock {
     joins_slope: bool,
     /// Single texture of `cross` blocks (plants, torches).
     texture: Option<String>,
+    #[serde(default)]
+    model: String,
+    light: Option<serde_json::Value>,
+    arm: Option<String>,
+    parts: Option<serde_json::Value>,
+    translucency: Option<f32>,
+    emission: Option<f32>,
 }
 
 #[derive(Deserialize)]
@@ -102,6 +110,9 @@ pub struct BlockLook {
     /// Sides turn into the top texture where the next block down the slope
     /// also has this set.
     pub joins_slope: bool,
+    pub glow: Glow,
+    /// Textures used by the block's multi-box model besides its faces.
+    pub model_textures: Vec<String>,
 }
 
 /// Names of the six faces in [`crate::voxel::vertex::NORMALS`] order.
@@ -158,6 +169,9 @@ pub fn parse_blocks(json: &str) -> Result<BTreeMap<String, BlockLook>, String> {
         .blocks
         .into_iter()
         .map(|(name, b)| {
+            let plant = b.bushy.is_some() || (b.model == "cross" && b.light.is_none());
+            let glow = Glow::new(b.translucency, b.emission, plant, b.light.is_some());
+            let model_textures = glow::model_textures(b.arm, b.parts.as_ref());
             let faces = b
                 .faces
                 .into_iter()
@@ -185,6 +199,8 @@ pub fn parse_blocks(json: &str) -> Result<BTreeMap<String, BlockLook>, String> {
                     tall: b.tall,
                     petals: b.petals,
                     joins_slope: b.joins_slope,
+                    glow,
+                    model_textures,
                 },
             )
         })

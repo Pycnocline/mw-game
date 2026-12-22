@@ -26,8 +26,10 @@ impl Effects {
     pub const EXPOSURE: Self = Self(256);
     /// 下雨时的雨丝和水花，各档都有。
     pub const RAIN: Self = Self(512);
+    /// 材质图的凹凸，只有最高档有。
+    pub const RELIEF: Self = Self(1024);
     /// 全部打开，默认值。
-    pub const ALL: Self = Self(1023);
+    pub const ALL: Self = Self(2047);
 
     /// 关掉 `other` 里的效果。
     #[must_use]
@@ -70,6 +72,7 @@ mod tests {
             ("BLOOM", Effects::BLOOM),
             ("EXPOSURE", Effects::EXPOSURE),
             ("RAIN", Effects::RAIN),
+            ("RELIEF", Effects::RELIEF),
         ] {
             let line = format!("const FX_{name} = {}u;", e.0);
             assert!(source.contains(&line), "{line}");

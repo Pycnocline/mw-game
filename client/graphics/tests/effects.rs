@@ -1,9 +1,8 @@
 //! 低档和高档光影：每项效果都能单独关掉，关掉后画面确实变；有直射光的地方有影子。
 //! 没有能离屏渲染的设备时自动跳过。
 use glam::Vec3;
-use mw_graphics::voxel::effects::Effects;
 use mw_graphics::voxel::pack::{ShaderPack, Tier};
-use mw_graphics::voxel::textures::TileSet;
+use mw_graphics::voxel::{effects::Effects, surface::Surface, textures::TileSet};
 use mw_graphics::{Quality, Renderer};
 use mw_scene::scene::Frame;
 use mw_scene::voxel::rain::RainCover;
@@ -53,13 +52,20 @@ fn open(pack: &ShaderPack) -> Option<Renderer> {
 fn open_as(pack: &ShaderPack, compat: bool) -> Option<Renderer> {
     let mut r = Renderer::offscreen([240, 160], compat).ok()?;
     r.set_glow(true).expect("后处理");
-    r.enable_voxels(&TileSet::placeholder(4), pack)
-        .expect("着色器包");
+    r.enable_voxels(&tiles(), pack).expect("着色器包");
     let (v, device) = r.voxels().expect("区块");
     // 校验失败会悄悄换成基础档，这里要拦住。
     assert_eq!(v.tier(), pack.tier);
     v.upload(device, &[scene()]);
     Some(r)
+}
+
+/// 占位贴图，每种都透一半光，关掉透光才看得出差别。
+fn tiles() -> TileSet {
+    let mut set = TileSet::placeholder(4);
+    set.surfaces = vec![Surface::default(); 4];
+    set.surfaces.iter_mut().for_each(|s| s.translucency = 128);
+    set
 }
 
 fn shot(r: &mut Renderer, effects: Effects, time: f32, forward: Vec3) -> Vec<u8> {

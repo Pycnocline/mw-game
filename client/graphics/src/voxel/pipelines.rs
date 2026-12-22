@@ -19,6 +19,7 @@ pub(super) struct Built {
     pub origin_layout: BindGroupLayout,
     pub dynamic_origin_group: BindGroup,
     pub groups: [BindGroup; 3],
+    pub tiles: TileArray,
     pub shadow: Option<Shadow>,
 }
 
@@ -160,6 +161,7 @@ pub(super) fn build(
         origin_layout,
         dynamic_origin_group,
         groups,
+        tiles: array,
         shadow,
     })
 }

@@ -25,6 +25,7 @@ impl VoxelRenderer {
         self.pack = pack.clone();
         self.wide = None; // 时域超分那套还是旧包的，等重新编译。
         self.geometry = None;
+        self.load_surfaces(device);
         self.water.live = None;
         // 新的阴影图是空的，下一帧重画。
         self.casters.iter_mut().for_each(|c| c.cache.reset());
