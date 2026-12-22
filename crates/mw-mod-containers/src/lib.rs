@@ -13,6 +13,7 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod changes;
 mod chest;
 pub mod disposal;
 mod domain;
@@ -30,6 +31,7 @@ mod state;
 mod view;
 mod wire;
 
+pub use changes::Seen;
 pub use chest::{Chest, ChestStack, CHEST_SLOTS};
 pub use domain::ContainersDomain;
 pub use furnace::{

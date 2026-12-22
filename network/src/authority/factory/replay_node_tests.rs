@@ -84,6 +84,27 @@ fn totals(host: &mut FactoryHost, chests: &Containers) -> (u32, u32, u32) {
     )
 }
 
+/// 带附加数据的物品（磨损的工具等）管线搬不了：节点跳过它，它留在原格，旁边的普通货照常送走。
+#[test]
+fn a_node_leaves_items_with_data_where_they_are() {
+    let mut server = server_chests();
+    let items = server.items().clone();
+    let mut worn = ItemStack::new(items.id("coal").unwrap(), 1);
+    worn.data = items.intern_data([("worn".to_owned(), vec![1])].into());
+    assert!(worn.data.is_some());
+    let dust = server.get(arr(SRC)).unwrap().slots()[0];
+    let mut src = vec![None; 27];
+    (src[0], src[1]) = (Some(worn), dust);
+    server.set_slots(arr(SRC), src);
+    let mut host = line_host();
+    for now in (0..=9_000).step_by(STEP_MS as usize) {
+        host.step_chests(&snapshot(), &revs(), now, &mut server)
+            .unwrap();
+    }
+    assert_eq!(server.get(arr(SRC)).unwrap().slots()[0], Some(worn));
+    assert_eq!(totals(&mut host, &server), (0, 8, 0));
+}
+
 #[test]
 fn node_cargo_in_the_pipe_replays_to_the_same_ledger() {
     let mut server = server_chests();

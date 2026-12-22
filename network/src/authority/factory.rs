@@ -33,6 +33,8 @@ pub(super) struct FactoryHost {
     resume: Vec<ChunkPos>,
     /// 物品管借用服务端箱子的同步记录。
     sync_chests: mw_factory_host::ChestSync,
+    /// 服务端箱子的变化读到哪了。
+    chests_seen: mw_mod_containers::Seen,
     /// 拍预演快照时带给浏览器的装配信息。
     origin: rehearsal::Origin,
     vault: Option<vault::ServerVault>,
@@ -110,6 +112,7 @@ impl FactoryHost {
             lost_fluids: 0,
             resume: Vec::new(),
             sync_chests: Default::default(),
+            chests_seen: Default::default(),
             origin: rehearsal::Origin::new(registry, seed),
             vault: None,
         };
@@ -175,6 +178,8 @@ impl FactoryHost {
         server: &mut mw_mod_containers::Containers,
     ) -> Result<bool> {
         self.bind_locks(&server.locks);
+        self.sync_chests
+            .note_source(server.changed_since(&mut self.chests_seen));
         self.sync_chests
             .clear_removed(&self.containers, &chest_source::ServerChests(server));
         self.sync_world(snap, revs);

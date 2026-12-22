@@ -1,5 +1,6 @@
 //! Chests and tanks, with the receive/give traits used by machine faces.
 
+use crate::changes::Mark;
 use crate::watch::Watchers;
 use crate::{Blocked, FluidId, ItemId, Stack};
 
@@ -32,6 +33,10 @@ pub trait ItemStore: Send + Sync {
     }
 }
 
+/// Reserved item number for a slot that is occupied by something this crate
+/// cannot carry. It takes up its slot, but `take` and `peek` pass it by.
+pub const SEALED: ItemId = ItemId::MAX;
+
 /// Fixed slot chest. Each slot holds one item kind up to `stack_limit`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Chest {
@@ -39,6 +44,8 @@ pub struct Chest {
     stack_limit: u32,
     /// Drawer cabinets: one kind occupies one slot.
     unique: bool,
+    /// Reports changes of contents to a [`crate::changes::ChangeList`].
+    pub(crate) mark: Mark,
 }
 
 impl Chest {
@@ -47,6 +54,7 @@ impl Chest {
             slots: vec![None; slots],
             stack_limit,
             unique: false,
+            mark: Mark::default(),
         }
     }
 
@@ -54,6 +62,13 @@ impl Chest {
     pub fn with_unique_kind(mut self, unique: bool) -> Self {
         self.unique = unique;
         self
+    }
+
+    /// Takes over everything from `other` except its place on a change list, and
+    /// does not report the change: whoever replaces the contents knows about it.
+    pub fn replace(&mut self, other: Chest) {
+        let mark = std::mem::take(&mut self.mark);
+        *self = Chest { mark, ..other };
     }
 
     /// Whether one kind may occupy only one slot.
@@ -92,7 +107,9 @@ impl Chest {
             return stack;
         };
         let Some(s) = stack.filter(|s| s.count > 0) else {
-            *slot = None;
+            if slot.take().is_some() {
+                self.mark.touch();
+            }
             return None;
         };
         let kept = s.count.min(limit);
@@ -100,6 +117,7 @@ impl Chest {
             item: s.item,
             count: kept,
         });
+        self.mark.touch();
         (s.count > kept).then_some(Stack {
             item: s.item,
             count: s.count - kept,
@@ -154,6 +172,9 @@ impl ItemStore for Chest {
                 break;
             }
         }
+        if left < stack.count {
+            self.mark.touch();
+        }
         stack.count - left
     }
 
@@ -161,7 +182,7 @@ impl ItemStore for Chest {
         let slot = self
             .slots
             .iter_mut()
-            .find(|s| s.is_some_and(|s| filter(s.item)))?;
+            .find(|s| s.is_some_and(|s| s.item != SEALED && filter(s.item)))?;
         let s = slot.as_mut()?;
         let n = max.min(s.count);
         let out = Stack {
@@ -172,6 +193,9 @@ impl ItemStore for Chest {
         if s.count == 0 {
             *slot = None;
         }
+        if n > 0 {
+            self.mark.touch();
+        }
         (n > 0).then_some(out)
     }
 
@@ -179,7 +203,7 @@ impl ItemStore for Chest {
         self.slots
             .iter()
             .flatten()
-            .find(|s| filter(s.item))
+            .find(|s| s.item != SEALED && filter(s.item))
             .copied()
     }
 }

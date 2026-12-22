@@ -4,6 +4,7 @@
 //! 箱子在第一次被用到时才建（右键或管线接口），不用扫描区块。
 
 use super::tanks::Tanks;
+use mw_logistics::changes::ChangeList;
 use mw_logistics::client::Shared;
 use mw_logistics::store::{Chest, ItemStore};
 use mw_machine::Dropped;
@@ -120,6 +121,8 @@ pub struct Containers {
     /// 缓冲箱方块和它的档位。
     pub(super) buffers: Vec<(BlockId, u8)>,
     pub(super) chests: BTreeMap<BlockPos, Shared<Chest>>,
+    /// 内容变过或新建的箱子。
+    changed: ChangeList,
     /// 储罐，和箱子同一个入口。
     pub(crate) tanks: Tanks,
 }
@@ -143,6 +146,7 @@ impl Containers {
             limit: stack_limit.max(1),
             buffers: buffer_kinds(registry),
             chests: BTreeMap::new(),
+            changed: ChangeList::default(),
             tanks: Tanks::new(registry),
         }
     }
@@ -176,11 +180,7 @@ impl Containers {
         }
         let (slots, limit) = self.slots_of(world, pos)?;
         let drawer = self.is_drawer_at(world, pos);
-        let chest = Arc::new(RwLock::new(
-            Chest::new(slots, limit).with_unique_kind(drawer),
-        ));
-        self.chests.insert(pos, chest.clone());
-        Some(chest)
+        Some(self.install(pos, Chest::new(slots, limit).with_unique_kind(drawer)))
     }
 
     /// 方块变化：箱子被拆掉或换成别的方块时，里面的东西全部掉出，一件不丢。
@@ -230,6 +230,29 @@ impl Containers {
         self.chests.iter().map(|(p, c)| (*p, c.clone())).collect()
     }
 
+    /// 已建过存储的箱子有多少。
+    pub fn cached_count(&self) -> usize {
+        self.chests.len()
+    }
+
+    /// 某处已建过存储的箱子。
+    pub fn cached_chest(&self, pos: BlockPos) -> Option<&Shared<Chest>> {
+        self.chests.get(&pos)
+    }
+
+    /// 取走上次以来新建的和内容变过的箱子位置，次序不定。只供一个读取方使用。
+    pub fn take_changed(&self) -> Vec<BlockPos> {
+        let at = self.changed.drain().into_iter();
+        at.map(|[x, y, z]| BlockPos::new(x, y, z)).collect()
+    }
+
+    fn install(&mut self, pos: BlockPos, mut chest: Chest) -> Shared<Chest> {
+        self.changed.track(&mut chest, [pos.x, pos.y, pos.z]);
+        let chest = Arc::new(RwLock::new(chest));
+        self.chests.insert(pos, chest.clone());
+        chest
+    }
+
     /// 每格最多放多少。
     pub fn stack_limit(&self) -> u32 {
         self.limit
@@ -240,7 +263,7 @@ impl Containers {
     }
 
     pub(crate) fn restore(&mut self, pos: BlockPos, chest: Chest) {
-        self.chests.insert(pos, Arc::new(RwLock::new(chest)));
+        self.install(pos, chest);
     }
 
     pub(crate) fn limit(&self) -> u32 {

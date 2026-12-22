@@ -14,6 +14,7 @@ pub struct Containers {
     items: Arc<ItemRegistry>,
     pub(crate) chests: BTreeMap<[i32; 3], Chest>,
     revs: BTreeMap<[i32; 3], u64>,
+    changes: crate::changes::Changes,
     /// 与普通箱子隔离的手动弃置记录。
     pub disposals: crate::disposal::Disposals,
 }
@@ -26,6 +27,7 @@ impl Containers {
             locks: Default::default(),
             chests: BTreeMap::new(),
             revs: BTreeMap::new(),
+            changes: Default::default(),
             disposals: Default::default(),
         }
     }
@@ -45,6 +47,13 @@ impl Containers {
         self.revs.get(&pos).copied().unwrap_or(0)
     }
 
+    /// 自 `seen` 上次读取以来内容可能变过的坐标，含放置和拆除，按最后一次改动的先后。第一次读，
+    /// 或 `seen` 记的不是这份集合（读档、克隆）时返回 `None`，应全部核对。
+    /// 熔炉的烧炼推进不算在内，熔炉由读取方按内容核对。
+    pub fn changed_since(&self, seen: &mut crate::Seen) -> Option<Vec<[i32; 3]>> {
+        self.changes.since(seen)
+    }
+
     /// 容器个数。
     pub fn len(&self) -> usize {
         self.chests.len()
@@ -62,12 +71,14 @@ impl Containers {
 
     /// 宿主装载或替换一个容器，不改修订。返回被替换的旧容器。
     pub fn insert(&mut self, pos: [i32; 3], chest: Chest) -> Option<Chest> {
+        self.changes.mark(pos);
         self.chests.insert(pos, chest)
     }
 
     /// 宿主（工厂线）整体替换一个容器的槽位：沿用原有的燃烧状态，没有该容器就新建；该坐标修订加一。
     /// 不经暂存差量，所以不改容器域修订，也不进交接日志：工厂的搬运由崩溃重放重新算出。
     pub fn set_slots(&mut self, pos: [i32; 3], slots: Vec<Option<ItemStack>>) {
+        self.changes.mark(pos);
         let burn = self.chests.get(&pos).and_then(|c| c.burn.clone());
         let cap = self.chests.get(&pos).and_then(Chest::slot_cap);
         let mut chest = Chest::from_slots(slots, self.items.clone()).with_slot_cap(cap);
@@ -78,6 +89,7 @@ impl Containers {
     }
 
     pub(crate) fn restore(&mut self, pos: [i32; 3], chest: Chest) {
+        self.changes.mark(pos);
         self.chests.insert(pos, chest);
     }
 
@@ -107,6 +119,7 @@ pub fn commit(state: &mut Containers, stage: ContainersStage, _now_ms: u64) {
         }
     }
     for (pos, write) in stage.writes {
+        state.changes.mark(pos);
         match write {
             Write::Disposal(site) => state.disposals.set(pos, Some(site)),
             Write::Remove => {
