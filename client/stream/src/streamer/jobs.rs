@@ -36,6 +36,21 @@ impl ChunkStreamer {
         self.wanting_mesh.extend(all);
     }
 
+    /// 画法从高度 `y` 往上变了（如指挥视角分层切开）：够得着这个高度的已加载区块马上重建网格。
+    ///
+    /// 按玩家直接操作处理：不等周围光照算完，也不受后台网格化并发上限限制。
+    /// 区块的网格会看上下相邻一格，所以往下多带一个区块。
+    pub fn redraw_from(&mut self, y: i32) {
+        let size = mw_world::CHUNK_SIZE;
+        let hit: Vec<ChunkPos> = self
+            .world
+            .loaded()
+            .filter(|c| (c.y + 2) * size > y)
+            .collect();
+        self.interactive_dirty.extend(hit.iter().copied());
+        self.wanting_mesh.extend(hit);
+    }
+
     pub(super) fn center_block(&self) -> BlockPos {
         self.center.origin()
     }

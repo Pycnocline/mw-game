@@ -841,7 +841,7 @@ desk.flow.render_line = 可见 {visible}  绘制 {drawn}  截断 {truncated}  Dr
 desk.flow.on = 开
 desk.flow.off = 关
 # --- voxel_app/command.rs ---
-desk.command.keys = 指挥视角：WASD 平移，滚轮缩放，Q/E 旋转，V 正俯视，左键拖框标记，退格撤销，Esc 离开
+desk.command.keys = 指挥视角：WASD 平移，滚轮缩放，Q/E 旋转，V 正俯视，左键拖框标记，退格撤销，Esc 离开　[ ] 分层切开
 desk.command.marks = 已标记 {count} 块区域
 desk.command.sized = 已标记 {count} 块区域 · 当前 {width} × {depth} 格
 desk.command.marks_full = 标记已满，按退格撤掉几块再标
@@ -855,6 +855,7 @@ desk.command.stall_material = 停工：工程仓里没有要用的方块
 desk.command.stall_full = 停工：工程仓装满了
 desk.command.finished = 工程任务完成
 desk.command.layers = 层数 {layers} · X 下挖  F 加高  G 整平  -/= 调层数  C 撤销
+desk.command.cut = 切开到高度 {y}（[ ] 调整，反斜杠键复原）
 # --- voxel_app/lookat.rs ---
 desk.look.panel_on = 准星信息面板：开
 desk.look.panel_off = 准星信息面板：关

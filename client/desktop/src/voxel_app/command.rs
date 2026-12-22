@@ -152,6 +152,7 @@ impl Play {
         if self.command.view.take().is_none() {
             return;
         }
+        self.game.set_cutaway(None);
         super::view::fit_fog(&mut self.gpu, self.game.view_distance());
         if !self.vui.ui.open() && !self.overlay.captures() {
             self.grab(true);

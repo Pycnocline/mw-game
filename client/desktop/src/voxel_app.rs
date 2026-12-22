@@ -187,11 +187,12 @@ impl Play {
         let avatars = self.peers.avatars(&self.game, eye);
         self.gpu.set_players(&avatars);
         let (overlay, command) = (&self.overlay, &self.command);
+        let cut = self.game.cutaway();
         let full = timed("ui", || {
             self.vui.run(&mut self.game, &ctx, raw, &|c| {
                 mw_graphics::players::draw_names(c, &frame, &avatars);
                 overlay.draw(c, &hud);
-                Self::command_panel(command, c);
+                Self::command_panel(command, cut, c);
             })
         });
         self.forward_remote_inventory(dt);

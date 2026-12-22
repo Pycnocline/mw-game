@@ -28,8 +28,23 @@ impl Play {
                 self.push_notice(mw_ui::i18n::tr("desk.command.cancelled"));
             }
             Key::KeyX | Key::KeyF | Key::KeyG => self.send_crew(key),
+            Key::BracketLeft | Key::BracketRight | Key::Backslash => self.move_cut(key),
             _ => {}
         }
+    }
+
+    /// 分层切开：从注视点地面上两层切起。
+    fn move_cut(&mut self, key: Key) {
+        let Some(view) = &self.command.view else {
+            return;
+        };
+        let start = view.rig.focus().y.floor() as i32 + 1;
+        let now = self.game.cutaway();
+        self.game.set_cutaway(match key {
+            Key::BracketLeft => Some(now.map_or(start, |top| top - 1)),
+            Key::BracketRight => now.map(|top| top + 1),
+            _ => None,
+        });
     }
 
     fn send_crew(&mut self, key: Key) {

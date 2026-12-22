@@ -841,7 +841,7 @@ desk.flow.render_line = Visible {visible}  Drawn {drawn}  Truncated {truncated} 
 desk.flow.on = on
 desk.flow.off = off
 # --- voxel_app/command.rs ---
-desk.command.keys = Command view: WASD pan, wheel zoom, Q/E rotate, V top-down, drag to mark, Backspace undo, Esc leave
+desk.command.keys = Command view: WASD pan, wheel zoom, Q/E rotate, V top-down, drag to mark, Backspace undo, Esc leave  [ ] cutaway
 desk.command.marks = Marked areas: {count}
 desk.command.sized = Marked areas: {count} · current {width} × {depth}
 desk.command.marks_full = No room for more marks; press Backspace to remove some
@@ -855,6 +855,7 @@ desk.command.stall_material = Work stopped: the depot has none of that block
 desk.command.stall_full = Work stopped: the depot is full
 desk.command.finished = Work finished
 desk.command.layers = Layers {layers} · X dig  F raise  G level  -/= layers  C cancel
+desk.command.cut = Cut at height {y} ([ ] to move, backslash to restore)
 # --- voxel_app/lookat.rs ---
 desk.look.panel_on = Crosshair info panel: on
 desk.look.panel_off = Crosshair info panel: off
