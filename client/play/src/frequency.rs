@@ -28,6 +28,8 @@ impl VoxelGame {
             .map(|_| p)
             // 联机局的本地工厂不一定认得蓄能站，按方块名放行，内容向服务端查。
             .or_else(|| self.is_pumped_controller(p).then_some(p))
+            // 没搭完的多方块控制器：开缺料清单。
+            .or_else(|| self.structure_plan(p).map(|_| p))
     }
 
     /// 方块判断不依赖本地工厂，远端局也可使用。

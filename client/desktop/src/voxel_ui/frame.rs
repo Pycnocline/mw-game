@@ -48,7 +48,7 @@ impl VoxelUi {
                 self.local.machine_request = Some(pos);
             } else if pos == mw_play::POUCH || game.is_frequency_chest(pos) {
                 self.local_frequency(game, pos, true);
-            } else {
+            } else if !self.open_structure(game, pos) {
                 self.open_machine(game, pos);
             }
         }

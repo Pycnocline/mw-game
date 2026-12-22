@@ -46,6 +46,7 @@ pub mod route_screen;
 mod scale;
 pub mod settings;
 mod settings_page;
+pub mod site_diagram;
 pub mod site_screen;
 pub mod skin;
 mod slot_click;

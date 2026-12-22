@@ -24,6 +24,7 @@ pub mod industry_structures_1;
 pub mod industry_structures_2;
 pub mod industry_structures_later;
 mod memory;
+mod plan;
 pub mod power_plants;
 pub mod resolver_blueprint;
 mod scan;
@@ -37,6 +38,7 @@ pub use check::{check, Check, Formed, Issue, Report};
 pub use data::BlueprintError;
 pub use event::StructureEvent;
 pub use memory::Remembered;
+pub use plan::PlanCell;
 pub use tracker::Structures;
 
 /// 多方块结构状态变化事件值，可供订阅该事件的其他系统跨模块读取。

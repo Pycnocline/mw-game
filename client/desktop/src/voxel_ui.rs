@@ -23,6 +23,8 @@ mod site;
 #[cfg(feature = "factory")]
 mod sorter;
 #[cfg(feature = "factory")]
+mod structure;
+#[cfg(feature = "factory")]
 mod tank;
 mod title;
 mod window_commit;

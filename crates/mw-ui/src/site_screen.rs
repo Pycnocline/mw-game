@@ -7,6 +7,7 @@ use crate::action::UiAction;
 use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::machine::Tone;
+use crate::site_diagram::{self, Layer};
 use crate::theme::*;
 use crate::widgets::{button, panel};
 
@@ -20,6 +21,7 @@ pub struct SiteScreen {
     rows: Vec<String>,
     /// 每行状态的性质；缺省或 [`Tone::Quiet`] 的行不画色块。
     tones: Vec<Tone>,
+    layers: Vec<Layer>,
     buttons: Vec<String>,
     rect: Rect,
     size: (f32, f32),
@@ -42,6 +44,7 @@ impl SiteScreen {
             title,
             rows,
             tones: Vec::new(),
+            layers: Vec::new(),
             buttons,
             rect,
             size,
@@ -53,13 +56,28 @@ impl SiteScreen {
         self.tones = tones;
     }
 
+    /// 在文字行和按钮之间放一张分层图，窗口跟着变高并保持居中。
+    pub(crate) fn set_layers(&mut self, layers: Vec<Layer>) {
+        let extra = site_diagram::height(&layers, self.rect.w - 2.0 * PAD);
+        self.layers = layers;
+        self.rect.h += extra + PAD;
+        self.rect.y = ((self.size.1 - self.rect.h) / 2.0).floor().max(0.0);
+    }
+
+    fn rows_bottom(&self) -> f32 {
+        self.rect.y + 28.0 + self.rows.len() as f32 * ROW_H
+    }
+
     pub(crate) fn keep_pointer(&mut self, old: &Self) {
         self.pointer = old.pointer;
     }
 
     /// 第 `i` 个按钮的矩形；序号等于按钮数时是“关闭”。
     pub fn button_rect(&self, i: usize) -> Rect {
-        let top = self.rect.y + 28.0 + self.rows.len() as f32 * ROW_H + PAD;
+        let mut top = self.rows_bottom() + PAD;
+        if !self.layers.is_empty() {
+            top += site_diagram::height(&self.layers, self.rect.w - 2.0 * PAD) + PAD;
+        }
         Rect::new(
             self.rect.x + PAD,
             top + i as f32 * (BTN_H + GAP),
@@ -102,6 +120,8 @@ impl SiteScreen {
             }
             out.text(x, y, row, TEXT_SIZE, TEXT, Align::Left);
         }
+        let origin = (self.rect.x + PAD, self.rows_bottom() + PAD);
+        site_diagram::draw(out, &self.layers, origin, self.rect.w - 2.0 * PAD);
         let close = crate::i18n::tr("ui.label.close");
         let labels = self.buttons.iter().chain(std::iter::once(&close));
         for (i, label) in labels.enumerate() {

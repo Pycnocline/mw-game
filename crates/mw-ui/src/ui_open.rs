@@ -110,6 +110,13 @@ impl Ui {
         }
     }
 
+    /// 给开着的站点页加分层图。
+    pub fn show_site_layers(&mut self, layers: Vec<crate::site_diagram::Layer>) {
+        if let Screen::Site(page) = &mut self.screen {
+            page.set_layers(layers);
+        }
+    }
+
     /// 站点页是否开着。
     pub fn site_open(&self) -> bool {
         matches!(self.screen, Screen::Site(_))

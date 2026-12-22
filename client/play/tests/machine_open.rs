@@ -206,4 +206,30 @@ mod aim {
         let out = g.frame_with(&click, 0.016, &mut s);
         assert_eq!(out.opened, Some(at));
     }
+
+    /// 没搭完的控制器空手右键列出缺料。
+    #[test]
+    fn an_unfinished_controller_opens_its_missing_list() {
+        let (items, _) = default_items().unwrap();
+        let mut g = VoxelGame::new(7, cfg()).unwrap();
+        let mut inv = PlayerInv::new();
+        inv.sync(&items);
+        let mut s = Survival {
+            inv: &mut inv,
+            items: &items,
+            mode: Mode::Survival,
+        };
+        let at = aim_down(&mut g, &mut s);
+        g.set_block(at, g.registry().lookup("base:kiln_ctrl").unwrap());
+        g.frame_with(&FrameInput::default(), 0.016, &mut s);
+        let plan = g.structure_plan(at).expect("控制器被跟踪");
+        assert!(plan.iter().any(|c| c.pos == at && c.ok));
+        assert_eq!(plan.iter().filter(|c| !c.ok).count(), 16);
+        let click = FrameInput {
+            use_pressed: true,
+            ..FrameInput::default()
+        };
+        let out = g.frame_with(&click, 0.016, &mut s);
+        assert_eq!(out.opened, Some(at));
+    }
 }

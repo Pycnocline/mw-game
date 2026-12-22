@@ -203,8 +203,9 @@ impl VoxelGame {
             }
         }
         #[cfg(feature = "factory")]
-        if pouch {
-            opened = Some(crate::POUCH);
+        {
+            let bare = input.use_pressed && out.action.is_none() && held.is_none();
+            opened = self.late_window(pouch, bare, out.target.map(|h| pos(h.cell)), opened);
         }
         self.times.lap("edit");
         let update = self.stream_around(&out.camera);

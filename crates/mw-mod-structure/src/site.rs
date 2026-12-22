@@ -163,6 +163,11 @@ impl StructureSite {
         matches!(self.0.state(pos), Some(Check::Formed(_)))
     }
 
+    /// 未成形控制器的逐格清单，见 [`Structures::plan`]。
+    pub fn plan(&self, pos: BlockPos) -> Option<Vec<crate::PlanCell>> {
+        self.0.plan(pos)
+    }
+
     /// 指定控制器当前成形的结构：段数与端口位置；未成形返回 `None`。
     pub fn formed_info(&self, pos: BlockPos) -> Option<Formed> {
         match self.0.state(pos) {
