@@ -70,6 +70,27 @@ impl VoxelGame {
             .as_mut()
     }
 
+    /// 网页监控的探头清单。工厂包未启用或当前不在主维度时为空。
+    #[cfg(feature = "factory")]
+    pub fn cameras(&self) -> Vec<(mw_world::BlockPos, crate::CameraView)> {
+        self.camera_factory().map_or_else(Vec::new, |f| f.cameras())
+    }
+
+    /// 视野盒里的机器和在途货物。
+    #[cfg(feature = "factory")]
+    pub fn camera_scene(&self, volume: &crate::CameraVolume) -> crate::CameraScene {
+        self.camera_factory()
+            .map_or_else(Default::default, |f| f.camera_scene(volume))
+    }
+
+    #[cfg(feature = "factory")]
+    fn camera_factory(&self) -> Option<&mw_factory_host::FactoryState> {
+        if !self.dims.active().is_main() {
+            return None;
+        }
+        self.dim.simulation.state().factory.as_ref()
+    }
+
     /// 世界里的库网。库网包未启用或已停用时返回 `None`。
     #[cfg(feature = "vault")]
     pub fn vault(&mut self) -> Option<&mut crate::vault::VaultNet> {

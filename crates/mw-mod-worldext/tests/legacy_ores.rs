@@ -3,6 +3,7 @@
 //! 新增生态方块后编号再顺移（正式版前不保存档兼容）：矿石 +17，深层岩 +5；碎石方块再插一位，矿石顺移 1；遗迹宝箱再顺移 1。
 //! 机器有了立体造型，矿石前面多出 195 个共用占位格（7×7×4 去掉主格自己）和 3 台机器各 3 个朝向，再顺移 204。
 //! 传动轴、齿轮箱再顺移 2；传送带、机械臂各四个朝向再顺移 8。
+//! 远外域矿床 4 种登记在地形段末尾：桌面档矿石顺移 4；扩展档本来就登记了其中 3 种，只顺移 1。
 
 use mw_mod_worldext::{Generators, EXTENDED, LEGACY};
 use mw_world::{BlockId, BlockPos, BlockRegistry, Registry};
@@ -16,21 +17,21 @@ const CHARGED: &str = "base:vault_ore_resonite_charged";
 fn desktop_ore_order_and_parameters_match_existing_worlds() {
     assert!(mw_vault::vault_ores(&Registry::new()).is_err());
     let gen = Generators::for_host(SEED, Some(""), &[]).unwrap();
-    assert_eq!(gen.blocks().lookup(NORMAL), Some(BlockId(487)));
-    assert_eq!(gen.blocks().lookup(CHARGED), Some(BlockId(488)));
+    assert_eq!(gen.blocks().lookup(NORMAL), Some(BlockId(491)));
+    assert_eq!(gen.blocks().lookup(CHARGED), Some(BlockId(492)));
     let world = gen.region(LEGACY, "home").unwrap();
     assert_eq!(
         world.palette.rare,
         [
             RareOre {
-                block: BlockId(487),
+                block: BlockId(491),
                 y_min: 8,
                 y_max: 44,
                 permille: 90,
                 radius: 2,
             },
             RareOre {
-                block: BlockId(488),
+                block: BlockId(492),
                 y_min: 4,
                 y_max: 22,
                 permille: 25,
@@ -46,13 +47,13 @@ fn desktop_matches_old_chunks_on_both_sides_of_each_seam() {
     for (seam, ore, west, east) in [
         (
             BlockPos::new(-337, 11, 38),
-            BlockId(487),
+            BlockId(491),
             NORMAL_WEST,
             NORMAL_EAST,
         ),
         (
             BlockPos::new(111, 11, 247),
-            BlockId(488),
+            BlockId(492),
             CHARGED_WEST,
             CHARGED_EAST,
         ),
@@ -77,12 +78,12 @@ fn desktop_matches_old_chunks_on_both_sides_of_each_seam() {
 #[test]
 fn extended_host_keeps_late_device_registration_and_its_own_ores() {
     let gen = Generators::for_host(SEED, None, &[]).unwrap();
-    assert_eq!(gen.blocks().lookup(NORMAL), Some(BlockId(516)));
-    assert_eq!(gen.blocks().lookup(CHARGED), Some(BlockId(517)));
+    assert_eq!(gen.blocks().lookup(NORMAL), Some(BlockId(517)));
+    assert_eq!(gen.blocks().lookup(CHARGED), Some(BlockId(518)));
     let pos = BlockPos::new(111, 11, 247).chunk();
     for (version, expected) in [
         (LEGACY, 11_475_753_323_110_819_245),
-        (EXTENDED, 15_278_584_873_962_710_889),
+        (EXTENDED, 17_741_998_058_714_865_975),
     ] {
         assert!(gen.region(version, "home").unwrap().palette.rare.is_empty());
         let chunk = gen.load_or_generate(version, "home", pos, None).unwrap();
@@ -100,23 +101,23 @@ const NORMAL_WEST: &[(usize, u32)] = &[
     (449, 66),
     (1, 26),
     (405, 66),
-    (1, 487),
+    (1, 491),
     (239, 66),
-    (1, 487),
+    (1, 491),
     (14, 66),
-    (2, 487),
+    (2, 491),
     (223, 66),
-    (1, 487),
+    (1, 491),
     (14, 66),
-    (2, 487),
+    (2, 491),
     (14, 66),
-    (2, 487),
+    (2, 491),
     (14, 66),
-    (2, 487),
+    (2, 491),
     (15, 66),
-    (1, 487),
+    (1, 491),
     (223, 66),
-    (1, 487),
+    (1, 491),
     (843, 66),
     (1, 26),
     (68, 66),
@@ -125,13 +126,13 @@ const NORMAL_WEST: &[(usize, u32)] = &[
 const NORMAL_EAST: &[(usize, u32)] = &[
     (256, 18),
     (2384, 66),
-    (1, 487),
+    (1, 491),
     (31, 66),
-    (1, 487),
+    (1, 491),
     (239, 66),
-    (1, 487),
+    (1, 491),
     (15, 66),
-    (1, 487),
+    (1, 491),
     (248, 66),
     (1, 26),
     (680, 66),
@@ -146,29 +147,29 @@ const CHARGED_WEST: &[(usize, u32)] = &[
     (1173, 66),
     (1, 26),
     (1001, 66),
-    (1, 488),
+    (1, 492),
     (254, 66),
-    (2, 488),
+    (2, 492),
     (14, 66),
-    (1, 488),
+    (1, 492),
     (68, 66),
     (1, 26),
     (139, 66),
-    (1, 488),
+    (1, 492),
     (14, 66),
-    (2, 488),
+    (2, 492),
     (13, 66),
-    (3, 488),
+    (3, 492),
     (14, 66),
-    (2, 488),
+    (2, 492),
     (137, 66),
     (1, 26),
     (84, 66),
-    (2, 488),
+    (2, 492),
     (15, 66),
-    (1, 488),
+    (1, 492),
     (255, 66),
-    (1, 488),
+    (1, 492),
     (640, 66),
 ];
 
@@ -177,19 +178,19 @@ const CHARGED_EAST: &[(usize, u32)] = &[
     (1804, 66),
     (1, 26),
     (627, 66),
-    (1, 488),
+    (1, 492),
     (4, 66),
     (1, 26),
     (218, 66),
-    (1, 488),
+    (1, 492),
     (15, 66),
-    (2, 488),
+    (2, 492),
     (14, 66),
-    (1, 488),
+    (1, 492),
     (223, 66),
-    (1, 488),
+    (1, 492),
     (15, 66),
-    (1, 488),
+    (1, 492),
     (674, 66),
     (1, 26),
     (236, 66),

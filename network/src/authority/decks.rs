@@ -9,6 +9,7 @@ mod forge;
 mod forge_tests;
 mod journal;
 mod seat;
+mod strays;
 #[cfg(test)]
 mod tests;
 mod yard;
@@ -57,6 +58,7 @@ pub(super) struct Decks {
     stamp: u64,
     /// 还没捎给玩家的话：命令为什么没成。
     told: BTreeMap<PlayerId, String>,
+    strays: strays::Strays,
 }
 
 /// 某一刻的一个附着空间。

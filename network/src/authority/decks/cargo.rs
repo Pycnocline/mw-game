@@ -77,13 +77,17 @@ impl AuthorityState {
 
     /// 撞碎、撞断以后：内容跟着方块去新的那一辆，方块没了的掉出来。
     ///
-    /// 带附加数据的东西存不进掉落物，地上的掉落物满了时其余的也放不下，都留在口袋里，不会丢。
-    pub(in crate::authority) fn cargo_after(&self, out: &Outcome) -> (ContainersStage, Vec<Spilt>) {
+    /// 带附加数据的东西存不进掉落物，地上的掉落物满了时其余的也放不下，都留在口袋里，由 `return_strays` 还给附近的人。
+    pub(in crate::authority) fn cargo_after(
+        &mut self,
+        out: &Outcome,
+    ) -> (ContainersStage, Vec<Spilt>) {
         let (mut stage, mut spilt) = (ContainersStage::default(), Vec::new());
         let boxes = &self.chests.containers;
         if boxes.is_empty() || (out.lost.is_empty() && out.split.is_empty()) {
             return (stage, spilt);
         }
+        let mut kept = Vec::new();
         let drops = self.world.snapshot_of::<DropsSnapshot>(DROPS_ID);
         let mut room = drops.map_or(0, |(_, s)| DROP_CAP.saturating_sub(s.drop_count));
         for lost in &out.lost {
@@ -109,6 +113,7 @@ impl AuthorityState {
                 let write = if slots.iter().all(Option::is_none) {
                     Write::Remove
                 } else {
+                    kept.push((at, lost.at));
                     Write::Image(slots)
                 };
                 stage.put(at, write);
@@ -127,6 +132,9 @@ impl AuthorityState {
                     && self.decks.pocket_cell(raw(pocket(*new, cell))).is_some()
             });
             stage.relocate(heir.map(|new| (*at, raw(pocket(new, cell)))));
+        }
+        for (at, spot) in kept {
+            self.decks.strays.note(at, spot);
         }
         (stage, spilt)
     }

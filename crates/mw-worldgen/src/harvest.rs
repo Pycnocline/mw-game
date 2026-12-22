@@ -20,7 +20,7 @@ pub(crate) fn harvest_req(name: &str) -> Option<HarvestReq> {
         "stone" | "deep_stone" | "limestone" | "sandstone" | "moss_stone" | "cooled_basalt"
         | "volcanic_glass" | "ore_coal" | "ore_copper" | "ore_tin" | "ore_sulfur" => pick(1),
         "ore_iron" | "ore_zinc" | "ore_quartz" => pick(2),
-        "ore_nickel" => pick(3),
+        "ore_nickel" | "ore_tungsten" => pick(3),
         "dirt" | "grass" | "topsoil_loam" | "sand" | "red_sand" | "gravel" | "snow" | "clay" => {
             easier(ToolKind::Shovel)
         }
