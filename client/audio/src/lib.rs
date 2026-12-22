@@ -6,7 +6,7 @@
 //! - [`Mixer`]：音量分类、距离与方位、水下和室内、冷却与发声数上限，决定一个提示要不要播、怎么播；
 //! - [`Backend`]：真正出声的一层。这里只有记录用的 [`Recorder`]，声卡后端另行实现。
 //!
-//! 默认资源包的音效由公有领域录音剪成；包里没有对应文件时用 [`synth`] 合成的占位音。
+//! 默认资源包的音效由程序化物理建模脚本生成；包里没有对应文件时用 [`synth`] 合成的占位音。
 #![forbid(unsafe_code)]
 
 mod backend;
@@ -16,6 +16,9 @@ mod registry;
 mod space;
 mod stepper;
 pub mod synth;
+mod synth_dsp;
+mod synth_surface;
+mod synth_turbine;
 mod table;
 mod vary;
 mod wav;

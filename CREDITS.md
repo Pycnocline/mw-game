@@ -10,7 +10,7 @@ mw-game 是独立项目，与这些项目及其作者没有隶属、授权或合
 
 ## 独立声明
 
-mw-game 是独立开发的游戏，与 Mojang Studios、微软公司及 Minecraft 没有关联，也未获其认可或授权。我们借鉴的是方块沙盒这类玩法，没有使用 Minecraft、其他模组或光影包的代码、贴图、模型、音效和字体。贴图由本项目的脚本生成，音效取自公有领域（CC0）录音；第三方开源库和字体按各自的许可证使用。
+mw-game 是独立开发的游戏，与 Mojang Studios、微软公司及 Minecraft 没有关联，也未获其认可或授权。我们借鉴的是方块沙盒这类玩法，没有使用 Minecraft、其他模组或光影包的代码、贴图、模型、音效和字体。贴图与默认音效由本项目的脚本程序合成（爆炸声例外，取自公有领域 CC0 录音）；第三方开源库和字体按各自的许可证使用。
 
 ## 整合包
 
@@ -157,25 +157,11 @@ mw-game 是独立开发的游戏，与 Mojang Studios、微软公司及 Minecraf
 
 ### 音效录音
 
-下面的录音都以 CC0 放弃权利，本来不要求署名；我们剪短、调音高、混合后使用。括号里是 `tools/build_sounds.py` 用的代号。授权以各来源随附的说明为准。
+爆炸声用下面的录音剪成，其余默认音效是程序合成的。这些录音都以 CC0 放弃权利，本来不要求署名；我们剪短、调音高、混合后使用。括号里是 `tools/build_blast_sounds.py` 用的代号。授权以各来源随附的说明为准。
 
-- [Freesound #521587](https://freesound.org/people/Fission9/sounds/521587/)（Fission9）：走在草地上（`walk_grass`）
-- [Freesound #142008](https://freesound.org/people/jop9798/sounds/142008/)（jop9798）：走在地毯上（用于泥土）（`walk_carpet`）
-- [Freesound #148466](https://freesound.org/people/conleec/sounds/148466/)（conleec）：走在木地板上（`walk_floor`）
-- [Freesound #167685](https://freesound.org/people/cris/sounds/167685/)（cris）：走在水泥地上（`walk_concrete`）
 - [Freesound #703247](https://freesound.org/people/xkeril/sounds/703247/)（xkeril）：碎石塌落（`rubble`）
-- [Freesound #183450](https://freesound.org/people/utsuru/sounds/183450/)（utsuru）：木头断裂（`wood_crack`）
-- [Freesound #212698](https://freesound.org/people/dasebr/sounds/212698/)（dasebr）：玻璃瓶碎裂（`glass_break`）
-- [Freesound #504626](https://freesound.org/people/leonelmail/sounds/504626/)（leonelmail）：重物落在土上（`thud_dirt`）
-- [Freesound #406562](https://freesound.org/people/Anthousai/sounds/406562/)（Anthousai）：敲金属（`metal_hit`）
 - [Freesound #840628](https://freesound.org/people/loganzsound/sounds/840628/)（loganzsound）：近雷（`thunder_a`）
 - [Freesound #534023](https://freesound.org/people/Fission9/sounds/534023/)（Fission9）：中距离雷（`thunder_b`）
 - [Freesound #473864](https://freesound.org/people/Kragnour/sounds/473864/)（Kragnour）：远雷（`thunder_c`）
-- [Freesound #157487](https://freesound.org/people/loopbasedmusic/sounds/157487/)（loopbasedmusic）：雨（`rain`）
-- [Freesound #421829](https://freesound.org/people/dersinnsspace/sounds/421829/)（dersinnsspace）：钵声（用于青铜钟）（`bowl`）
-- [Freesound #278176](https://freesound.org/people/kangaroovindaloo/sounds/278176/)（kangaroovindaloo）：汽笛（用于蜂鸣器）（`horn`）
 - [Freesound #149966](https://freesound.org/people/NenadSimic/sounds/149966/)（NenadSimic）：远处的低沉轰鸣，用于爆炸（`boom`）
-- [Impact Sounds](https://kenney.nl/assets/impact-sounds)（Kenney）：硬地与木头脚步、敲木头、闷响、拳击、玻璃（`step_hard_*`、`step_wood_*`、`knock_wood_*`、`soft_*`、`punch_*`、`glass_hit_*`、`glass_tap_*`）
-- [UI Audio](https://kenney.nl/assets/ui-audio)（Kenney）：点击（`click_a`）
-- [BB_Retail Therapy Sample Pack](https://abstractionmusic.com)（Ben Burnes）：重击闷声（`thunk_a`、`thunk_b`）
-- 100 CC0 SFX：水花（`splash_a`、`splash_b`）
+- [Impact Sounds](https://kenney.nl/assets/impact-sounds)（Kenney）：闷响（`soft_*`）

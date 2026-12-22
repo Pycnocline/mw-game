@@ -28,26 +28,123 @@ impl Surface {
     }
 }
 
-/// 按方块名猜材质，如 `base:ore_iron` 是金属。认不出的当石头。
+/// 按方块名判断材质：先识别真实流体与生态地表，再按 `_` 分词匹配，避免 `"boreal"` 误判为矿石、
+/// `"fluid_pipe"` 误判为水或 `"sandstone"` 误判为沙。认不出的当石头。
 pub fn surface_of(block_name: &str) -> Surface {
     let n = block_name.rsplit(':').next().unwrap_or(block_name);
-    let has = |words: &[&str]| words.iter().any(|w| n.contains(w));
-    if has(&["water", "lava", "fluid"]) {
-        Surface::Water
-    } else if has(&["glass"]) {
+    if n == "water"
+        || n.starts_with("water_flow")
+        || n == "lava"
+        || n.starts_with("lava_flow")
+        || n.starts_with("fluid_source")
+        || n.starts_with("fluid_flow")
+    {
+        return Surface::Water;
+    }
+    let has = |words: &[&str]| n.split('_').any(|tok| words.contains(&tok));
+    if n.starts_with("biome_surface_") {
+        return if has(&["gravel"]) {
+            Surface::Sand
+        } else if has(&["riverbank", "wetland"]) {
+            Surface::Dirt
+        } else {
+            Surface::Grass
+        };
+    }
+    if has(&["glass", "ice", "crystal", "pane"]) {
         Surface::Glass
-    } else if has(&["grass", "leaves", "leaf", "moss", "snow"]) {
+    } else if has(&[
+        "grass", "leaves", "leaf", "snow", "fern", "bush", "bloom", "flower", "reed", "vine",
+        "cactus", "shroom", "flora", "hay", "straw",
+    ]) || (has(&["moss"]) && !has(&["stone"]))
+    {
         Surface::Grass
-    } else if has(&["dirt", "mud", "clay", "soil"]) {
+    } else if has(&[
+        "dirt", "mud", "clay", "soil", "silt", "loam", "humus", "peat", "farmland", "topsoil",
+        "podzol",
+    ]) {
         Surface::Dirt
     } else if has(&["sand", "gravel"]) {
         Surface::Sand
-    } else if has(&["log", "plank", "wood", "chest", "bench"]) {
-        Surface::Wood
     } else if has(&[
-        "ore", "iron", "copper", "steel", "machine", "cable", "pipe", "metal",
-    ]) {
+        "ore",
+        "iron",
+        "copper",
+        "bronze",
+        "steel",
+        "gold",
+        "silver",
+        "tin",
+        "zinc",
+        "nickel",
+        "lead",
+        "brass",
+        "alloy",
+        "titanium",
+        "aluminum",
+        "chromium",
+        "tungsten",
+        "metal",
+        "machine",
+        "cable",
+        "pipe",
+        "wire",
+        "conduit",
+        "tank",
+        "casing",
+        "generator",
+        "press",
+        "assembler",
+        "crusher",
+        "reactor",
+        "battery",
+        "turbine",
+        "anvil",
+        "bell",
+        "horn",
+        "siren",
+        "valve",
+        "pump",
+        "motor",
+        "hopper",
+        "chute",
+        "rail",
+        "grate",
+        "hatch",
+        "port",
+        "busbar",
+        "coil",
+        "rotor",
+        "airlock",
+        "bars",
+        "shutter",
+    ]) || (has(&["boiler"]) && !has(&["brick"]))
+    {
         Surface::Metal
+    } else if has(&[
+        "wood",
+        "wooden",
+        "log",
+        "plank",
+        "planks",
+        "timber",
+        "bark",
+        "chest",
+        "bench",
+        "workbench",
+        "crate",
+        "barrel",
+        "boardwalk",
+        "shelf",
+        "table",
+        "desk",
+        "fence",
+        "door",
+        "ladder",
+        "bookshelf",
+        "apiary",
+    ]) {
+        Surface::Wood
     } else {
         Surface::Stone
     }
