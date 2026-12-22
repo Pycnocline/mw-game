@@ -872,6 +872,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-behavior"
+version = "0.2.0"
+
+[[package]]
 name = "mw-camera"
 version = "0.2.0"
 
@@ -1274,6 +1278,7 @@ dependencies = [
 name = "mw-mod-combat"
 version = "0.2.0"
 dependencies = [
+ "mw-behavior",
  "mw-combat",
  "mw-runtime",
 ]
@@ -1582,6 +1587,7 @@ dependencies = [
  "aws-lc-rs",
  "mw-accounts",
  "mw-actions",
+ "mw-behavior",
  "mw-camera",
  "mw-circuit",
  "mw-command",

@@ -27,7 +27,7 @@ pub(crate) fn id(game: &VoxelGame, name: &str) -> Result<BlockId, String> {
     found.ok_or_else(|| format!("没有方块 {full}"))
 }
 
-fn fill(
+pub(crate) fn fill(
     game: &mut VoxelGame,
     xs: RangeInclusive<i32>,
     ys: RangeInclusive<i32>,

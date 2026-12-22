@@ -74,7 +74,8 @@ impl AuthorityState {
     pub(in crate::authority) fn step_nature(&mut self) -> Result<()> {
         self.step_physics()?;
         self.step_blast()?;
-        self.step_crews()
+        self.step_crews()?;
+        self.step_falls()
     }
 
     /// 炸药的摆放与点燃：开关不许时给出原因。

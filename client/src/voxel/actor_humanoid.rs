@@ -4,6 +4,7 @@
 //! ([`ActorSkin`]) and [`push_humanoid`] adds the boxes to a mesh part.
 //! Face order everywhere is [`NORMALS`]: +X, -X, +Y, -Y, +Z (front), -Z.
 
+use crate::voxel::actor_anim::ActorAnim;
 use crate::voxel::actors::ActorRenderInstance;
 use crate::voxel::drops::{nearest_normal, FACES};
 use crate::voxel::mesh::MeshPart;
@@ -26,24 +27,20 @@ pub struct ActorSkin {
     pub arm_pitch: [f32; 2],
 }
 
-/// Walking phase: radians per block walked on the ground plane.
-const STRIDE: f32 = 5.0;
-/// Leg swing amplitude, radians.
-const LEG_SWING: f32 = 0.55;
-/// Arm sway amplitude, radians.
-const ARM_SWAY: f32 = 0.09;
 /// Model height in model units; every size below is a fraction of it.
 const MODEL_H: f32 = 1.8;
 
 type V3 = [f32; 3];
 
 /// One box of a figure: where it hangs from, its centre relative to that
-/// pivot, half extents, pitch around the pivot's X axis and its tiles.
+/// pivot, half extents, pitch around the pivot's X axis, then turn around
+/// its Y axis, and its tiles.
 struct Part {
     pivot: V3,
     offset: V3,
     half: V3,
     pitch: f32,
+    turn: f32,
     tiles: [u16; 6],
 }
 
@@ -67,7 +64,7 @@ fn push_part(out: &mut MeshPart, feet: V3, yaw: f32, light: [u8; 2], p: &Part) {
                 .sum::<f32>()
         };
         let (depth, er, eu) = (extent(n), extent(r), extent(u));
-        let normal = nearest_normal(yaw_y(pitch_x(*n, p.pitch), yaw));
+        let normal = nearest_normal(yaw_y(pitch_x(*n, p.pitch), yaw + p.turn));
         let base = out.vertices.len() as u32;
         for (k, (sr, su)) in [(-1., -1.), (1., -1.), (1., 1.), (-1., 1.)]
             .into_iter()
@@ -76,7 +73,7 @@ fn push_part(out: &mut MeshPart, feet: V3, yaw: f32, light: [u8; 2], p: &Part) {
             let corner: V3 = std::array::from_fn(|i| {
                 p.offset[i] + n[i] * depth + r[i] * sr * er + u[i] * su * eu
             });
-            let w = yaw_y(pitch_x(corner, p.pitch), yaw);
+            let w = yaw_y(pitch_x(corner, p.pitch), yaw + p.turn);
             out.vertices.push(ChunkVertex {
                 pos: std::array::from_fn(|i| feet[i] + yaw_y(p.pivot, yaw)[i] + w[i]),
                 normal,
@@ -94,26 +91,28 @@ fn push_part(out: &mut MeshPart, feet: V3, yaw: f32, light: [u8; 2], p: &Part) {
     }
 }
 
-/// Adds the whole figure of `a` standing at `feet` (chunk-relative).
+/// Adds the whole figure of `a` standing at `feet` (chunk-relative), posed by `anim`.
 pub fn push_humanoid(
     out: &mut MeshPart,
     feet: V3,
     a: &ActorRenderInstance,
+    anim: &ActorAnim,
     skin: &ActorSkin,
     light: [u8; 2],
 ) {
     let s = a.height / MODEL_H;
     let sc = |v: V3| v.map(|x| x * s);
-    let swing = ((a.pos[0] + a.pos[2]) * STRIDE).sin();
-    let mut add = |pivot: V3, offset: V3, half: V3, pitch: f32, tiles: [u16; 6]| {
+    let yaw = anim.yaw.unwrap_or(a.yaw);
+    let mut add = |pivot: V3, offset: V3, half: V3, [pitch, turn]: [f32; 2], tiles: [u16; 6]| {
         let part = Part {
             pivot: sc(pivot),
             offset: sc(offset),
             half: sc(half),
             pitch,
+            turn,
             tiles,
         };
-        push_part(out, feet, a.yaw, light, &part);
+        push_part(out, feet, yaw, light, &part);
     };
     let leg_half = [0.1125, 0.3375, 0.1125];
     for (side, dir) in [(-1.0_f32, 1.0_f32), (1.0, -1.0)] {
@@ -122,7 +121,7 @@ pub fn push_humanoid(
             hip,
             [0.0, -0.3375, 0.0],
             leg_half,
-            dir * swing * LEG_SWING,
+            [dir * anim.leg, 0.0],
             [skin.leg; 6],
         );
     }
@@ -130,34 +129,36 @@ pub fn push_humanoid(
         [0.0; 3],
         [0.0, 1.0125, 0.0],
         [0.225, 0.3375, 0.1125],
-        0.0,
+        [0.0; 2],
         skin.torso,
     );
     for (i, side) in [-1.0_f32, 1.0].into_iter().enumerate() {
-        let sway = -side * swing * ARM_SWAY;
         let shoulder = [side * 0.3375, 1.35, 0.0];
         add(
             shoulder,
             [0.0, -0.3375, 0.0],
             [0.1125, 0.3375, 0.1125],
-            skin.arm_pitch[i] + sway,
+            [skin.arm_pitch[i] - side * anim.arm, 0.0],
             [skin.arm; 6],
         );
     }
-    add([0.0; 3], [0.0, 1.575, 0.0], [0.225; 3], 0.0, skin.head);
+    // 头和帽子绕脖子一起转。
+    let neck = [0.0, 1.35, 0.0];
+    let look = [anim.head_pitch, anim.head_yaw];
+    add(neck, [0.0, 0.225, 0.0], [0.225; 3], look, skin.head);
     if let Some([front, side, top]) = skin.cap {
         add(
-            [0.0; 3],
-            [0.0, 1.85, 0.0],
+            neck,
+            [0.0, 0.5, 0.0],
             [0.25, 0.06, 0.25],
-            0.0,
+            look,
             [side, side, top, top, front, side],
         );
         add(
-            [0.0; 3],
-            [0.0, 1.805, 0.36],
+            neck,
+            [0.0, 0.455, 0.36],
             [0.25, 0.015, 0.11],
-            0.0,
+            look,
             [top; 6],
         );
     }
@@ -192,8 +193,22 @@ mod tests {
     #[test]
     fn six_boxes_bare_and_eight_with_cap() {
         let (mut bare, mut capped) = (MeshPart::default(), MeshPart::default());
-        push_humanoid(&mut bare, [1.0; 3], &actor(), &skin(false), [0, 255]);
-        push_humanoid(&mut capped, [1.0; 3], &actor(), &skin(true), [0, 255]);
+        push_humanoid(
+            &mut bare,
+            [1.0; 3],
+            &actor(),
+            &ActorAnim::default(),
+            &skin(false),
+            [0, 255],
+        );
+        push_humanoid(
+            &mut capped,
+            [1.0; 3],
+            &actor(),
+            &ActorAnim::default(),
+            &skin(true),
+            [0, 255],
+        );
         assert_eq!(bare.vertices.len(), 6 * 24);
         assert_eq!(capped.vertices.len(), 8 * 24);
         assert_eq!(capped.indices.len(), 8 * 36);
@@ -204,7 +219,14 @@ mod tests {
         let mut a = actor();
         a.yaw = std::f32::consts::FRAC_PI_2; // facing +X
         let mut part = MeshPart::default();
-        push_humanoid(&mut part, [0.0; 3], &a, &skin(false), [0, 255]);
+        push_humanoid(
+            &mut part,
+            [0.0; 3],
+            &a,
+            &ActorAnim::default(),
+            &skin(false),
+            [0, 255],
+        );
         let front: Vec<_> = part.vertices.iter().filter(|v| v.tile == 4).collect();
         assert_eq!(front.len(), 4);
         assert!(front.iter().all(|v| v.pos[0] > 0.2 && v.normal == 0));
@@ -213,7 +235,14 @@ mod tests {
     #[test]
     fn raised_arms_reach_forward_and_figure_fits_its_height() {
         let mut part = MeshPart::default();
-        push_humanoid(&mut part, [0.0; 3], &actor(), &skin(false), [0, 255]);
+        push_humanoid(
+            &mut part,
+            [0.0; 3],
+            &actor(),
+            &ActorAnim::default(),
+            &skin(false),
+            [0, 255],
+        );
         let arm_z = part
             .vertices
             .iter()

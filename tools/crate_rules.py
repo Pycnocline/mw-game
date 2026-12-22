@@ -5,6 +5,7 @@
 
 CRATES = {
     "mw-accounts": ("crates/mw-accounts", {"aws-lc-rs"}),
+    "mw-behavior": ("crates/mw-behavior", set()),
     "mw-bench": ("crates/mw-bench", {"mw-core", "serde_json"}),
     "mw-board": ("crates/mw-board", {"serde", "serde_json"}),
     "mw-bridge": ("crates/mw-bridge", {"serde", "serde_json"}),

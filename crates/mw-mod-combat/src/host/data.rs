@@ -85,6 +85,8 @@ pub const MOB_AGGRO_RADIUS_MM: i64 = 12_000;
 pub const MOB_ATTACK_RADIUS_MM: i64 = 1_800;
 /// 敌怪两次近战之间的冷却（毫秒）。
 pub const MOB_ATTACK_COOLDOWN_MS: u64 = 1_000;
+/// 敌怪闲逛速度（毫米每秒，待平衡）。
+pub const MOB_WANDER_SPEED_MM_S: i64 = 900;
 /// 敌怪追击速度（毫米每秒）。
 pub const MOB_CHASE_SPEED_MM_S: i64 = 2_200;
 /// 远程敌怪射击的最远距离（毫米）。

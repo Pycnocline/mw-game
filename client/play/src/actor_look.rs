@@ -42,6 +42,7 @@ impl VoxelGame {
                 ActorDraw {
                     actor: a.clone(),
                     skin: self.actor_skin(&a.kind_name),
+                    anim: Default::default(),
                     tile,
                     eye_tile,
                     block_light: light.block * 17,

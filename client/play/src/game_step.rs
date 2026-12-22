@@ -137,6 +137,7 @@ impl VoxelGame {
         self.dim.actors.on_world_events(&events);
         self.dim.spaces.on_world_events(&events);
         self.dim.actors.step_frame(time);
+        self.drop_actors(time);
         self.step_circuit(&events, time.to);
         crate::casting::on_events(&mut self.dim.casting, &self.registry, &events);
         self.note_rigs(&events);

@@ -29,7 +29,12 @@ fn mock_pack_registers_actor_remaps_and_routes_interactions() {
         let eye = g.player().camera().eye;
         let dir_vec = g.player().look.direction();
         let p = eye + dir_vec * 2.0 - glam::Vec3::Y * 0.75;
-        let pos_mm = [(p.x * 1e3) as i32, (p.y * 1e3) as i32, (p.z * 1e3) as i32];
+        // 悬空的生物会往下掉，给它垫一块脚下的方块。
+        let feet = eye.y.floor();
+        let stand = BlockPos::new(p.x.floor() as i32, feet as i32 - 1, p.z.floor() as i32);
+        g.set_block(stand, g.registry().lookup(MOCK_BLOCK).unwrap())
+            .unwrap();
+        let pos_mm = [p.x, feet, p.z].map(|v| (v * 1e3) as i32);
         let id = g
             .spawn_actor_kind(MOCK_KIND, pos_mm, None)
             .expect("mock actor kind registered");

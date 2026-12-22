@@ -3,10 +3,11 @@
 use super::data::{
     ARCHER_COOLDOWN_MS, ARCHER_HOLD_MAX_MM, ARCHER_HOLD_MIN_MM, ARCHER_RANGE_MM, BASE_MOB_DAMAGE,
     MOB_AGGRO_RADIUS_MM, MOB_ARCHER_KIND, MOB_ATTACK_COOLDOWN_MS, MOB_ATTACK_RADIUS_MM,
-    MOB_BLINKER_KIND, MOB_CHASE_SPEED_MM_S, MOB_SHOCKER_KIND,
+    MOB_BLINKER_KIND, MOB_CHASE_SPEED_MM_S, MOB_SHOCKER_KIND, MOB_SPEC,
 };
 use super::driver::CombatHost;
 use super::ground::{line_clear, standable_feet, Ground};
+use mw_behavior::{steer, Heading, Stride};
 use mw_combat::{resolve, Elite, NoArmor};
 use mw_runtime::ActorPose;
 
@@ -44,6 +45,10 @@ pub struct AiOutput {
     pub frozen: Vec<u64>,
     /// 新位姿（移动或转向）。
     pub poses: Vec<(u64, ActorPose)>,
+    /// 这一步没有目标、在闲逛或张望的敌怪；宿主同样要暂停它们的被动游走。
+    pub idle: Vec<u64>,
+    /// 闲逛走出的新位姿。宿主先落实它们再落实 `poses`，震开等结果以后者为准。
+    pub strolls: Vec<(u64, ActorPose)>,
     /// 近战命中。
     pub hits: Vec<MobHit>,
     /// 被敌怪打垮的路障或护墙所在方块，宿主把它们从世界里拿掉。
@@ -53,7 +58,7 @@ pub struct AiOutput {
 }
 
 impl CombatHost {
-    /// 推进 `dt_ms` 的追击：每只在世敌怪找最近的玩家，进入索敌圈就追，进入触及圈且冷却过了就出手。
+    /// 推进 `dt_ms`：没有目标的敌怪闲逛；每只在世敌怪找最近的玩家，进入索敌圈就追，进入触及圈且冷却过了就出手。
     /// 没有战斗记录的敌怪先按默认状态登记。出手时刻记入战斗状态。
     pub fn step_ai(
         &mut self,
@@ -91,7 +96,19 @@ impl CombatHost {
             // 瞬移幼体是中立的：不追玩家、不伤人，只推开震荡者、受袭后瞬移。
             if mob.kind == MOB_BLINKER_KIND {
                 let live = live_poses(mobs, &out);
+                let moved = out.poses.len();
                 self.blinker_turn(now_ms, id, &pose, &live, g, &mut out);
+                if out.poses.len() == moved {
+                    let still = sites.rooted(id, now_ms);
+                    self.stroll(
+                        now_ms,
+                        if still { 0 } else { dt_ms },
+                        id,
+                        &pose,
+                        g,
+                        &mut out,
+                    );
+                }
                 continue;
             }
             let (elite, last_attack_ms) = (mob.elite.clone(), mob.last_attack_ms);
@@ -107,14 +124,25 @@ impl CombatHost {
                 let dz = t.pos_mm[1] - i64::from(pose.pos_mm[2]);
                 (dx * dx + dz * dz, t.key, dx, dz, t.eye_y_mm)
             });
-            let Some((dist_sq, key, dx, dz, eye_y)) = near.min_by_key(|&(d, k, ..)| (d, k)) else {
+            // 高低也要算：隔着几层地面的怪既不追，也打不着。
+            let rise_of = |eye_y: i64| (eye_y - i64::from(pose.pos_mm[1]) - ARCHER_EYE_MM).abs();
+            let chased = near.min_by_key(|&(d, k, ..)| (d, k)).filter(|t| {
+                t.0 <= MOB_AGGRO_RADIUS_MM * MOB_AGGRO_RADIUS_MM
+                    && rise_of(t.4) <= MOB_AGGRO_RADIUS_MM
+            });
+            let Some((dist_sq, key, dx, dz, eye_y)) = chased else {
+                let still = sites.rooted(id, now_ms);
+                self.stroll(
+                    now_ms,
+                    if still { 0 } else { dt_ms },
+                    id,
+                    &pose,
+                    g,
+                    &mut out,
+                );
                 continue;
             };
-            // 高低也要算：隔着几层地面的怪既不追，也打不着。
-            let rise = (eye_y - i64::from(pose.pos_mm[1]) - ARCHER_EYE_MM).abs();
-            if dist_sq > MOB_AGGRO_RADIUS_MM * MOB_AGGRO_RADIUS_MM || rise > MOB_AGGRO_RADIUS_MM {
-                continue;
-            }
+            let rise = rise_of(eye_y);
             // 震荡者贴到触及圈就自爆：不伤玩家，把附近的生物震开，自己消失。
             if mob_is_shocker
                 && dist_sq <= MOB_ATTACK_RADIUS_MM * MOB_ATTACK_RADIUS_MM
@@ -200,10 +228,11 @@ impl CombatHost {
                             vel_mm_s: [0; 3],
                             yaw_mdeg: yaw,
                         },
-                        None => ActorPose {
+                        // 正前方是墙或深坑：绕过去。后退的弓手只停下。
+                        None => detour(g, &pose, yaw, step).unwrap_or(ActorPose {
                             yaw_mdeg: yaw,
                             ..pose
-                        },
+                        }),
                     }
                 };
                 out.poses.push((id, next));
@@ -226,6 +255,26 @@ impl CombatHost {
         }
         out
     }
+}
+
+/// 直走不通时绕行一步；`step` 不是向前走时返回 `None`。
+fn detour(g: &dyn Ground, pose: &ActorPose, yaw: i32, step: i64) -> Option<ActorPose> {
+    if step <= 0 {
+        return None;
+    }
+    let stride = Stride {
+        half_width_mm: MOB_SPEC.half_width_mm,
+        length_mm: step,
+        drop: 2,
+    };
+    let facing = Heading::from_yaw(pose.yaw_mdeg);
+    let want = Heading::from_yaw(yaw);
+    let (pos_mm, heading) = steer(&|p| g.cell(p), pose.pos_mm, facing, want, stride)?;
+    Some(ActorPose {
+        pos_mm,
+        vel_mm_s: [0; 3],
+        yaw_mdeg: heading.yaw_mdeg(),
+    })
 }
 
 /// 此刻在世（未自爆）的敌怪，位姿取本轮已算出的最新值。

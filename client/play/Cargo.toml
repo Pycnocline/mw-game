@@ -40,6 +40,7 @@ trace = ["mw-trace/record", "mw-runtime/telemetry"]
 combat = ["dep:mw-combat", "dep:mw-mod-combat", "dep:mw-mod-economy", "mw-packs/combat", "mw-packs/economy"]
 
 [dependencies]
+mw-behavior = { path = "../../crates/mw-behavior" }
 mw-pack-host = { path = "../../apps/mw-pack-host" }
 mw-packs = { path = "../../crates/mw-packs", features = ["waypoints", "area"] }
 mw-casting = { path = "../../crates/mw-casting" }

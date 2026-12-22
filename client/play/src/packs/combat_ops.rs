@@ -222,10 +222,10 @@ pub(crate) fn step_mob_ai(host: &mut CombatHost, dt_ms: u64, ctx: &mut PackConte
         &[me]
     };
     let out = host.step_ai(ctx.now_ms, dt_ms, &mobs, targets, &ground);
-    for id in out.frozen {
+    for id in out.frozen.into_iter().chain(out.idle) {
         ctx.actors.set_next_turn_ms(id, u64::MAX);
     }
-    for (id, pose) in out.poses {
+    for (id, pose) in out.strolls.into_iter().chain(out.poses) {
         ctx.actors.set_pose(id, pose);
     }
     for hit in out.hits {

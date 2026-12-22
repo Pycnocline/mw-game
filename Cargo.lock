@@ -712,6 +712,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-behavior"
+version = "0.2.0"
+
+[[package]]
 name = "mw-bench"
 version = "0.2.0"
 dependencies = [
@@ -1315,6 +1319,7 @@ dependencies = [
 name = "mw-mod-combat"
 version = "0.2.0"
 dependencies = [
+ "mw-behavior",
  "mw-combat",
  "mw-runtime",
 ]

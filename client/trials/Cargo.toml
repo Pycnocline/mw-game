@@ -11,6 +11,7 @@ mw-items = { path = "../../crates/mw-items" }
 mw-scene.workspace = true
 mw-showcase = { path = "../showcase" }
 mw-stream = { path = "../stream" }
+mw-runtime = { path = "../../crates/mw-runtime" }
 mw-voyage = { path = "../../crates/mw-voyage" }
 mw-world = { path = "../../crates/mw-world" }
 mw-worldgen = { path = "../../crates/mw-worldgen" }

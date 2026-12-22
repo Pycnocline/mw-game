@@ -3,10 +3,12 @@
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_scene::scene::Frame;
+use mw_scene::voxel::actor_anim::Animator;
 use mw_scene::voxel::actors::ActorRenderInstance;
 use mw_scene::voxel::parts::PartFrame;
 use mw_scene::voxel::rig::crowd::{Crowd, Viewpoint};
 use mw_scene::voxel::{actor_mesh, drops};
+use std::time::Instant;
 
 /// 一局里会动的东西。
 #[derive(Default)]
@@ -16,6 +18,9 @@ pub struct Moving {
     built: bool,
     parts: PartFrame,
     revision: u64,
+    /// 生物的步子和转头。
+    animator: Animator,
+    last: Option<Instant>,
 }
 
 impl Moving {
@@ -27,16 +32,35 @@ impl Moving {
         actors: &[ActorRenderInstance],
         frame: &Frame<'_>,
     ) {
-        self.drops(gpu, game, actors);
+        let now = Instant::now();
+        let dt = self
+            .last
+            .replace(now)
+            .map_or(0.0, |was| now.duration_since(was).as_secs_f32());
+        self.drops(gpu, game, actors, dt, frame.eye.to_array());
         self.machines(gpu, game, frame);
     }
 
-    /// 掉落物：方块用真实贴图的小方块，其他物品是图标做的薄片。生物是简单的盒子模型。
-    fn drops(&mut self, gpu: &mut Renderer, game: &VoxelGame, actors: &[ActorRenderInstance]) {
+    /// 掉落物：方块用真实贴图的小方块，其他物品是图标做的薄片。生物是盒子拼的模型，按 [`Animator`] 迈步和转头。
+    fn drops(
+        &mut self,
+        gpu: &mut Renderer,
+        game: &VoxelGame,
+        actors: &[ActorRenderInstance],
+        dt: f32,
+        eye: [f32; 3],
+    ) {
         self.revision += 1;
+        let mut draws = game.actor_draws(actors);
+        for (draw, anim) in draws
+            .iter_mut()
+            .zip(self.animator.update(dt, actors, Some(eye)))
+        {
+            draw.anim = anim;
+        }
         let meshes = actor_mesh::merge_dynamic(
             drops::drop_meshes(&game.drop_instances(), self.revision),
-            actor_mesh::actor_meshes(&game.actor_draws(actors), self.revision),
+            actor_mesh::actor_meshes(&draws, self.revision),
         );
         let meshes = actor_mesh::merge_dynamic(meshes, game.vehicle_pieces(self.revision));
         if let Some((voxels, device)) = gpu.voxels() {

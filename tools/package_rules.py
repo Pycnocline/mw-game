@@ -49,7 +49,7 @@ APPS = {
     "mw-space-mesh": ("client/space-mesh", {"glam", "mw-ring", "mw-scene", "mw-space-store", "mw-world"}),
     "mw-stream": ("client/stream", {"mw-scene", "mw-trace", "mw-world"}),
     "mw-trials": ("client/trials", {
-        "glam", "mw-items", "mw-play", "mw-player", "mw-scene", "mw-showcase", "mw-stream", "mw-voyage",
+        "glam", "mw-items", "mw-play", "mw-player", "mw-runtime", "mw-scene", "mw-showcase", "mw-stream", "mw-voyage",
         "mw-world", "mw-worldgen",
     }),
     "mw-uipaint": ("client/uipaint", {"egui", "mw-items", "mw-keymap", "mw-ui", "png"}),
