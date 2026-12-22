@@ -6,6 +6,16 @@ use crate::draw::{DrawList, Rect};
 use crate::widgets::{button, draw_focus_ring};
 
 impl Title {
+    /// 手机上该不该叫出软键盘。新建页随时收字，但多数人不填种子，点了输入框才叫。
+    pub fn wants_keyboard(&self) -> bool {
+        self.is_text_editing()
+            && (!self.in_create
+                || self
+                    .create
+                    .field()
+                    .contains(self.create.pointer.0, self.create.pointer.1))
+    }
+
     pub(super) fn row(&self, i: usize) -> Rect {
         let top = (self.size.1 * 0.32).floor();
         Rect::new(

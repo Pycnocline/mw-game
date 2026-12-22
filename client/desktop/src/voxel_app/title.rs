@@ -33,6 +33,8 @@ pub struct TitleScene {
     /// 选中的试玩场景；提示画出来一帧之后才开始搭。
     pub(super) trial: Option<&'static str>,
     input: super::binds::InputState,
+    /// 正在打字：手机上要叫出软键盘。
+    ime: bool,
 }
 
 impl TitleScene {
@@ -75,6 +77,7 @@ impl TitleScene {
             notice,
             trial: None,
             input: Default::default(),
+            ime: false,
             shell,
         })
     }
@@ -83,7 +86,14 @@ impl TitleScene {
         (&mut self.shell.pacer, &self.shell.window)
     }
 
+    pub(super) fn shell_mut(&mut self) -> &mut Shell {
+        &mut self.shell
+    }
+
     pub fn into_shell(self) -> Shell {
+        if self.ime {
+            self.shell.window.set_ime_allowed(false);
+        }
         self.shell
     }
 
@@ -231,6 +241,21 @@ impl TitleScene {
                 }
             }
             self.serve_keymap_request();
+            let keyboard = self.title.wants_keyboard();
+            // 软键盘被收起后，再点一下输入框要能重新叫出来。
+            let tapped = input.iter().any(|e| {
+                matches!(
+                    e,
+                    egui::Event::Touch {
+                        phase: egui::TouchPhase::End,
+                        ..
+                    }
+                )
+            });
+            if keyboard != self.ime || keyboard && tapped {
+                self.ime = keyboard;
+                self.shell.window.set_ime_allowed(keyboard);
+            }
             self.title.draw(&mut list);
             let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-title"));
             paint(

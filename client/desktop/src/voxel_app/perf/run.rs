@@ -48,6 +48,10 @@ fn minutes(seconds: u64) -> String {
 
 impl Run {
     pub(super) fn start(depth: Depth, compat: bool) -> Result<Self, String> {
+        // 手机上程序是系统进程载入的库，没有能再开一份的可执行文件。
+        if cfg!(target_os = "android") {
+            return Err(mw_ui::i18n::tr("desk.perf.no_phone"));
+        }
         let dir = crate::storage::directory()?
             .join("bench")
             .join(crate::storage::unix_now().to_string());

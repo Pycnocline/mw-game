@@ -4,6 +4,7 @@ use super::{command, Play};
 use winit::{
     event::{ElementState, WindowEvent},
     event_loop::ActiveEventLoop,
+    keyboard::{Key, NamedKey},
 };
 
 impl Play {
@@ -18,6 +19,7 @@ impl Play {
             || matches!(
                 event,
                 WindowEvent::MouseInput { .. }
+                    | WindowEvent::Touch(_)
                     | WindowEvent::MouseWheel { .. }
                     | WindowEvent::Ime(_)
                     | WindowEvent::Focused(_)
@@ -39,7 +41,14 @@ impl Play {
                 self.apply_quality();
             }
             WindowEvent::RedrawRequested => self.draw(events)?,
+            // 安卓的返回键没有物理键码，由界面当 Esc 处理；这里只放开按着的手指。
+            WindowEvent::KeyboardInput { event, .. }
+                if event.logical_key == Key::Named(NamedKey::BrowserBack) =>
+            {
+                self.touch.clear();
+            }
             WindowEvent::KeyboardInput { event, .. } => self.keyboard(event),
+            WindowEvent::Touch(touch) => self.touch_event(touch),
             WindowEvent::Ime(ime) => self.ime_event(ime),
             WindowEvent::CursorMoved { position, .. } => self.cursor_moved(position),
             WindowEvent::MouseInput { button, state, .. } => {

@@ -103,6 +103,7 @@ impl Play {
             extensions: crate::extensions::build(),
             interact_item: None,
             preedit: false,
+            touch: Default::default(),
             cursor: (0., 0.),
             left_down: false,
             leave: false,

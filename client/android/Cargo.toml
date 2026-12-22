@@ -1,0 +1,23 @@
+[package]
+name = "mw-android"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.92"
+publish.workspace = true
+
+# 安卓按名字加载 libmw_android.so，名字也写在 tools/android/AndroidManifest.xml 里。
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+tar = { version = "0.4", default-features = false }
+
+[target.'cfg(target_os = "android")'.dependencies]
+# 不带手柄：手柄库不支持安卓。
+mw-desktop = { path = "../desktop", default-features = false, features = ["factory", "vault", "farm", "husbandry", "combat", "claims"] }
+# 藏系统栏只有 Java 接口。
+jni = "0.22"
+winit = { version = "0.30.9", default-features = false, features = ["rwh_06", "android-native-activity"] }
+
+[dev-dependencies]
+tempfile = "3"

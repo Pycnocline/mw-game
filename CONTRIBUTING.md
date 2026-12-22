@@ -207,7 +207,7 @@ python3 -B -m unittest discover -s tools
 
 ### 持续集成范围
 
-客户端暂时只面向桌面键鼠。保留[部署决策](docs/decisions/0002-runtime.md)中的两个 P0 和两个 P1 环境。
+客户端以桌面键鼠为主，手机入口见[决策 0010](docs/decisions/0010-phone-entry.md)。保留[部署决策](docs/decisions/0002-runtime.md)中的两个 P0 和两个 P1 环境。
 
 | 变更 | 执行范围 |
 | --- | --- |

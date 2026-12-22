@@ -55,6 +55,34 @@ impl Screen {
         self.configure();
     }
 
+    /// 系统要收回窗口：丢掉画面，设备和已上传的资源都留着。之后照常可以画，只是不出画面。
+    pub fn drop_surface(&mut self) {
+        if let Some((slot, _)) = &mut self.surface {
+            self.device.poll(PollType::wait_indefinitely()).ok();
+            *slot = None;
+        }
+    }
+
+    /// 窗口回来了：在同一个设备上给它建新画面，沿用原来的格式和呈现方式。
+    pub fn renew_surface(
+        &mut self,
+        target: SurfaceTarget<'static>,
+        size: [u32; 2],
+    ) -> Result<(), String> {
+        let Some((slot, _)) = &mut self.surface else {
+            return Ok(());
+        };
+        *slot = None;
+        *slot = Some(
+            self.instance
+                .create_surface(target)
+                .map_err(|e| e.to_string())?,
+        );
+        self.size = [0; 2];
+        self.resize(size);
+        Ok(())
+    }
+
     pub fn present_mode(&self) -> Option<PresentMode> {
         self.surface.as_ref().map(|(_, c)| c.present_mode)
     }
@@ -76,6 +104,10 @@ impl Screen {
         let Some((Some(surface), config)) = &self.surface else {
             return Ok(None);
         };
+        // 桌面显卡用不着等，免得影响高刷新率。
+        if cfg!(target_os = "android") && !self.backlog.settled(&self.device) {
+            return Ok(None);
+        }
         use CurrentSurfaceTexture as Frame;
         match surface.get_current_texture() {
             Frame::Success(t) | Frame::Suboptimal(t) => Ok(Some(t)),
@@ -84,7 +116,26 @@ impl Screen {
                 Ok(None)
             }
             Frame::Timeout | Frame::Occluded => Ok(None),
-            Frame::Validation => Err("获取窗口帧时图形校验失败".into()),
+            Frame::Validation => Err(match self.backlog.lost() {
+                Some(why) => format!("显卡已丢失：{why}"),
+                None => "获取窗口帧时图形校验失败".into(),
+            }),
         }
+    }
+}
+
+impl crate::Renderer {
+    /// 系统收回了窗口（手机切到后台）。资源都留着，画了也不出画面。
+    pub fn suspend_window(&mut self) {
+        self.screen.drop_surface();
+    }
+
+    /// 窗口回来后接着画，不用重新上传任何东西。
+    pub fn resume_window(
+        &mut self,
+        target: impl Into<SurfaceTarget<'static>>,
+        size: [u32; 2],
+    ) -> Result<(), String> {
+        self.screen.renew_surface(target.into(), size)
     }
 }

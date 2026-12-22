@@ -67,12 +67,13 @@ impl Play {
     /// 采样本帧输入。鼠标增量、滚轮和单击事件取走后清零；非游玩状态严格归零防止穿透。
     pub(super) fn sample(&mut self, dt: f32) -> FrameInput {
         let (pad, active) = self.poll_pad_route(dt);
+        let touch = self.touch.take(std::time::Instant::now());
         let held = |k| self.keys.contains(&k);
         let axis = |a, b| i8::from(held(a)) as f32 - i8::from(held(b)) as f32;
         let settings = &self.vui.ui.ui.settings;
         let access = &settings.accessibility;
         let pad_binds = &settings.pad_binds;
-        let mut mouse_delta = std::mem::take(&mut self.mouse) * settings.sensitivity;
+        let mut mouse_delta = (std::mem::take(&mut self.mouse) + touch.look) * settings.sensitivity;
         if access.invert_mouse_y {
             mouse_delta.y = -mouse_delta.y;
         }
@@ -83,11 +84,14 @@ impl Play {
             mouse_delta = glam::Vec2::ZERO;
             self.pad.reset_latch();
         }
-        let sneak_raw =
-            active && (held(Key::ShiftLeft) || pad.action_held(pad_binds, Action::Sneak));
-        let sprint_raw =
-            active && (held(Key::ControlLeft) || pad.action_held(pad_binds, Action::Sprint));
-        let attack_raw = active && (self.attack || pad.action_held(pad_binds, Action::Attack));
+        let sneak_raw = active
+            && (held(Key::ShiftLeft) || touch.sneak || pad.action_held(pad_binds, Action::Sneak));
+        let sprint_raw = active
+            && (held(Key::ControlLeft)
+                || touch.sprint
+                || pad.action_held(pad_binds, Action::Sprint));
+        let attack_raw =
+            active && (self.attack || touch.dig || pad.action_held(pad_binds, Action::Attack));
         let use_raw = active && (self.using || pad.action_held(pad_binds, Action::Use));
         let sneak = self.pad.latch_update(
             access,
@@ -113,9 +117,11 @@ impl Play {
             std::mem::take(&mut self.sprint_tap) || pad.action_pressed(pad_binds, Action::Sprint);
         let use_tap =
             std::mem::take(&mut self.use_pressed) || pad.action_pressed(pad_binds, Action::Use);
-        let forward = (axis(Key::KeyW, Key::KeyS) + pad.move_axis.1).clamp(-1.0, 1.0);
-        let right = (axis(Key::KeyD, Key::KeyA) + pad.move_axis.0).clamp(-1.0, 1.0);
-        let jump = active && (held(Key::Space) || pad.action_held(pad_binds, Action::Jump));
+        let forward =
+            (axis(Key::KeyW, Key::KeyS) + pad.move_axis.1 + touch.walk.y).clamp(-1.0, 1.0);
+        let right = (axis(Key::KeyD, Key::KeyA) + pad.move_axis.0 + touch.walk.x).clamp(-1.0, 1.0);
+        let jump =
+            active && (held(Key::Space) || touch.jump || pad.action_held(pad_binds, Action::Jump));
         let mut raw_scroll = std::mem::take(&mut self.scroll);
         // 联机时只有服务端认的创造身份才能按高速飞，否则会被拉回。
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;

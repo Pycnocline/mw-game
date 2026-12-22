@@ -8,6 +8,7 @@ from wiring_rules import WIRING
 
 # 应用与客户端：目录、运行时直接依赖。
 APPS = {
+    "mw-android": ("client/android", {"jni", "mw-desktop", "tar", "winit"}),
     "mw-audio": ("client/audio", set()),
     "mw-audio-out": ("client/audio-out", {"mw-audio", "rodio"}),
     "mw-autoplay": ("client/autoplay", {"glam", "mw-items", "mw-play", "mw-player", "mw-stream", "mw-world"}),
@@ -57,6 +58,7 @@ PACKAGES = CRATES | WIRING | APPS
 
 # 只允许出现在开发依赖里的边。
 TEST_ONLY = {
+    "mw-android": {"tempfile"},
     "mw-desktop": {"mw-network", "mw-rehearsal", "pollster", "tempfile", "tokio", "wgpu"},
     "mw-endgame": {"mw-content", "serde_json"},
     "mw-factory-host": {"mw-content"},
@@ -90,6 +92,7 @@ TEST_ONLY = {
 }
 
 CLIENT_RUNTIME = {
+    "mw-android",
     "mw-autoplay",
     "mw-desktop",
     "mw-graphics",

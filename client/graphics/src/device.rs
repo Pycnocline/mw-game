@@ -4,6 +4,7 @@ use crate::upscale::shared::{FEATURES as UPSCALE, STORAGE_TEXTURES};
 use crate::upscale::{open_device, Method, Source};
 use wgpu::*;
 
+mod backlog;
 mod window;
 
 /// 显卡与图形后端的详细参数，供诊断工具记录。不依赖任何遥测库。
@@ -33,12 +34,15 @@ pub struct Screen {
     pub samples: u32,
     /// 这台设备能用的超分算法。
     pub upscalers: Source,
+    /// 手机切回前台时要用它给新窗口重建画面。
+    instance: Instance,
     /// 窗口画面和它的配置。画面借给呈现线程时只留配置。
     surface: Option<(Option<Surface<'static>>, SurfaceConfiguration)>,
     /// 画面借出期间，配置改动发给这里。
     borrower: Option<window::Configure>,
     /// Present modes the surface supports, for choosing among them later.
     modes: Vec<PresentMode>,
+    pub(crate) backlog: backlog::Backlog,
 }
 
 impl Screen {
@@ -194,6 +198,7 @@ impl Screen {
             .push(("gpu_timestamps".into(), timer.is_some().to_string()));
         gpu.details
             .push(("multi_draw_indirect".into(), mdi.to_string()));
+        let backlog = backlog::Backlog::watch(&device);
         Ok(Self {
             gpu,
             timer,
@@ -204,9 +209,11 @@ impl Screen {
             format,
             samples,
             upscalers,
+            instance,
             surface,
             borrower: None,
             modes,
+            backlog,
         })
     }
 
