@@ -24,6 +24,7 @@ impl Play {
         if let Some(vs) = self.gpu.voxel_stats() {
             hud.extra.push(super::status::render_stats_line(vs));
         }
+        hud.extra.push(self.resolution_line());
         let view = match self.overlay.view {
             mw_player::ViewMode::First => "desk.flow.view_first",
             mw_player::ViewMode::Back => "desk.flow.view_back",

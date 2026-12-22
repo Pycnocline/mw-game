@@ -90,4 +90,26 @@ impl Play {
         self.shaders.warned = true;
         self.set_notice(mw_ui::i18n::tr("desk.upscale.unavailable"));
     }
+
+    /// F3 里的一行：场景实际绘制的尺寸，以及超分是否真的在用。
+    pub(super) fn resolution_line(&self) -> String {
+        let ([w, h], problem) = self.gpu.render_size();
+        let state = if self.gpu.upscaling() {
+            "on"
+        } else if problem.is_some() {
+            "failed"
+        } else if self.vui.ui.ui.settings.upscale.temporal {
+            "waiting"
+        } else {
+            "off"
+        };
+        mw_ui::i18n::tr_args(
+            "desk.hud.dbg_scene",
+            &[
+                ("w", &w.to_string()),
+                ("h", &h.to_string()),
+                ("up", &mw_ui::i18n::tr(&format!("desk.hud.upscale.{state}"))),
+            ],
+        )
+    }
 }

@@ -1,5 +1,5 @@
 //! 各种画质设置与四倍边长超采样参考图的差距，静止、移动和切镜头三种情形。
-//! 用法：cargo run --release -p mw-graphics --example voxel_shot -- --compare 输出目录 [base|high]
+//! 用法：cargo run --release -p mw-graphics --example voxel_shot -- --compare 输出目录 [base|high] [窗口高度，默认 540]
 //! 每行给出信噪比（dB，越高越接近参考图），并把最后一帧存成 PNG。
 use glam::Vec3;
 use mw_graphics::voxel::pack::{ShaderPack, Tier};
@@ -10,7 +10,6 @@ use std::path::Path;
 
 use crate::world;
 
-const SIZE: [u32; 2] = [960, 540];
 /// 参考图每条边放大几倍。
 const SUPER: u32 = 4;
 const FRAMES: u32 = 40;
@@ -122,12 +121,17 @@ pub fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         Some("high") => Tier::High,
         _ => Tier::Baseline,
     };
+    let height: u32 = match args.next() {
+        Some(h) => h.parse().map_err(|_| "窗口高度要是整数")?,
+        None => 540,
+    };
+    let size = [height * 16 / 9, height];
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let shot_of = |r: &mut Renderer, shot, name: &str| {
         let path = dir.join(name);
         draw(r, shot, 0, &path).map(|()| load(&path))
     };
-    let mut big = renderer(SIZE.map(|v| v * SUPER), tier)?;
+    let mut big = renderer(size.map(|v| v * SUPER), tier)?;
     let quality = |scale, temporal| Quality {
         scale,
         temporal,
@@ -151,7 +155,7 @@ pub fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         want.push(shrink(full));
     }
     drop(big);
-    let mut r = renderer(SIZE, tier)?;
+    let mut r = renderer(size, tier)?;
     for (mode, q) in modes {
         r.set_quality(q);
         for ((name, shot), want) in shots.iter().zip(&want) {
@@ -159,13 +163,13 @@ pub fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
                 draw(&mut r, *shot, left, &dir.join("warmup.png"))?;
             }
             let (got, _) = shot_of(&mut r, *shot, &format!("{mode}-{name}.png"))?;
-            let (size, problem) = r.render_size();
+            let (drawn, problem) = r.render_size();
             let note = problem.unwrap_or("");
             println!(
                 "{mode:14} {name:7} {:5.2} dB  {}×{} {note}",
                 psnr(want, &got),
-                size[0],
-                size[1]
+                drawn[0],
+                drawn[1]
             );
         }
     }

@@ -42,6 +42,11 @@ impl Renderer {
         (self.stage.targets.render, self.stage.problem())
     }
 
+    /// 上一帧是否真的走了时域超分；还在后台编译、用不了或窗口太小时为假。
+    pub fn upscaling(&self) -> bool {
+        self.stage.targets.temporal.is_some()
+    }
+
     /// 当前呈现模式名；离屏渲染没有。
     pub fn present_mode(&self) -> Option<String> {
         self.screen.present_mode().map(|m| format!("{m:?}"))
