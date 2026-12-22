@@ -1,4 +1,4 @@
-//! 弱网模拟：本机的 UDP 转发代理，给 QUIC 连接加往返时延、丢包和限速。只供测试与测量。
+//! 弱网模拟：本机的转发代理，给 QUIC（UDP）和 TCP 连接加往返时延、丢包和限速。只供测试与测量。
 //!
 //! 客户端连 [`Proxy::addr`]，代理把数据报转给真实服务端。时延两个方向各一半；限速按方向
 //! 排队，队列超过 [`QUEUE`] 就丢包（相当于家用路由器的缓冲）。不模拟乱序和抖动。
@@ -13,6 +13,9 @@ use std::{
     time::Duration,
 };
 use tokio::{net::UdpSocket, sync::mpsc, task::JoinSet, time::Instant};
+
+mod tcp;
+pub use tcp::tcp;
 
 /// 限速队列最多积压的时长，超过就丢。
 pub const QUEUE: Duration = Duration::from_millis(200);

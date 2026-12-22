@@ -138,9 +138,11 @@ impl Session {
         loop {
             match timeout_at(deadline, self.attempt(mode, query)).await {
                 Ok(Ok(done)) => return Ok(done),
-                Ok(Err(Failure::Stale(_)))
-                    if !retried && !query.starts_with(crate::authority::CMD_REQUEST) =>
-                {
+                Ok(Err(Failure::Stale(error))) => {
+                    self.lanes.expire();
+                    if retried || query.starts_with(crate::authority::CMD_REQUEST) {
+                        return Err(error);
+                    }
                     retried = true;
                     self.live.lock().await.take();
                     self.lanes.clear(lane_of(query)).await;
@@ -152,10 +154,7 @@ impl Session {
                     backoff *= 2;
                 }
                 Ok(Err(
-                    Failure::Stale(error)
-                    | Failure::Refused(error)
-                    | Failure::Partial(error)
-                    | Failure::Final(error),
+                    Failure::Refused(error) | Failure::Partial(error) | Failure::Final(error),
                 )) => return Err(error),
                 Err(_) => {
                     self.live.lock().await.take();

@@ -62,19 +62,29 @@ pub struct Player {
 }
 
 pub fn join(addr: std::net::SocketAddr, pin: &str, name: &str, reg: Arc<Registry>) -> Player {
+    join_with(addr, pin, name, reg, Mode::Quic)
+}
+
+pub fn join_with(
+    addr: std::net::SocketAddr,
+    pin: &str,
+    name: &str,
+    reg: Arc<Registry>,
+    mode: Mode,
+) -> Player {
     let request = Request {
         kind: Kind::Register,
         name,
         password: "secret-1",
         invite: "",
     };
-    let ticket = mw_net::sign_in(addr, Mode::Quic, pin, &request).expect("register");
+    let ticket = mw_net::sign_in(addr, mode, pin, &request).expect("register");
     let (source, requests) = RemoteChunkSource::pair();
     let cfg = RemoteConfig {
         addr,
         trust: Trust::Pinned(pin.to_owned()),
         ticket,
-        mode: Mode::Quic,
+        mode,
         expected_packs: mw_net::PackRequirements::empty(mw_net::ENGINE_VERSION),
         appearance_pack: None,
     };
@@ -93,6 +103,11 @@ pub struct Yard {
 
 impl Yard {
     pub fn open(line: netsim::Line) -> Self {
+        Self::open_with(line, false)
+    }
+
+    /// `tcp` 为真时代理走 TCP，客户端要用 [`Mode::Tcp`] 进服。
+    pub fn open_with(line: netsim::Line, tcp: bool) -> Self {
         let tmp = tempfile::tempdir().unwrap();
         let (save, home) = (tmp.path().join("world"), tmp.path().join("server"));
         std::fs::create_dir_all(&home).unwrap();
@@ -118,14 +133,18 @@ impl Yard {
         let auth = AuthorityService::open(AuthorityConfig::new(&save, grants)).unwrap();
         let id = Identity::load_or_create(&home.join("id")).unwrap();
         let proxy = rt.block_on(async {
-            let server = Server::bind("127.0.0.1:0".parse().unwrap(), Mode::Quic, &id)
+            let server = Server::bind("127.0.0.1:0".parse().unwrap(), Mode::Auto, &id)
                 .await
                 .unwrap()
                 .with_authority(auth.clone());
             let addr = server.local_addr();
             tokio::spawn(server.run());
             auth.spawn_ticker(Duration::from_millis(50));
-            netsim::udp(addr, line).await.unwrap()
+            if tcp {
+                netsim::tcp(addr, line).await.unwrap()
+            } else {
+                netsim::udp(addr, line).await.unwrap()
+            }
         });
         let pin = id.fingerprint();
         Self {
