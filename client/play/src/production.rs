@@ -100,7 +100,7 @@ impl PlayState {
                     registry, f_items, &f_recipes, seed, None,
                 ),
             }?;
-            state.tanks.ports = base.chests.locks.ports().clone();
+            state.tanks.ports = base.locks.ports().clone();
             now = clock;
             let mut state = state;
             install_pack_sites(&mut state, registry)?;

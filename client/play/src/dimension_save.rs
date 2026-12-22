@@ -33,8 +33,8 @@ impl DimensionInstance {
             disposals: (!base.disposals.is_empty())
                 .then(|| base.disposals.encode())
                 .transpose()?,
-            locks: (!base.chests.locks.is_empty())
-                .then(|| base.chests.locks.encode())
+            locks: (!base.locks.is_empty())
+                .then(|| base.locks.encode())
                 .transpose()?,
             chests: crate::chests_save::records(&base.chests)?,
             furnaces: crate::furnaces_save::encode(&base.furnaces, &base.items)?,

@@ -69,7 +69,7 @@ impl HopperWorld for Local<'_> {
     }
 
     fn allows(&self, hopper: [i32; 3], target: [i32; 3]) -> bool {
-        let locks = &self.base.chests.locks;
+        let locks = &self.base.locks;
         let owner = locks.get(hopper).map_or(0, |a| a.owner());
         locks.allows(target, owner)
     }

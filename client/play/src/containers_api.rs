@@ -30,7 +30,7 @@ impl VoxelGame {
         let Some(factory) = state.factory.as_mut() else {
             return Vec::new();
         };
-        let locks = &state.base.chests.locks;
+        let locks = &state.base.locks;
         if !locks.allows([pos.x, pos.y, pos.z], crate::actions::LOCAL_PLAYER) {
             return vec![];
         }

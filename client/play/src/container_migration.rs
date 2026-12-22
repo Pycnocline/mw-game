@@ -72,11 +72,12 @@ fn prepare(
     store: &DirStore,
     dir: &Path,
     c: &mut Chests,
+    locks: &mut mw_mod_containers::Locks,
     f: &mut Furnaces,
 ) -> Result<Vec<Step>, String> {
     let mut steps = Vec::new();
     if let Some(bytes) = read(store, dir, mw_mod_containers::LOCKS_STATE)? {
-        c.locks = mw_mod_containers::Locks::decode(&bytes)?;
+        *locks = mw_mod_containers::Locks::decode(&bytes)?;
     }
     if let Some(mut b) = read(store, dir, "chests")? {
         if b.first() == Some(&1) {
@@ -236,11 +237,12 @@ pub(crate) fn load(
     saving: &mut Saving,
     registry: &dyn BlockRegistry,
     c: &mut Chests,
+    locks: &mut mw_mod_containers::Locks,
     f: &mut Furnaces,
 ) -> Result<(), String> {
     let notices = saving.with_store(|store| {
         let dir = &saving.dir;
-        let steps = prepare(store, dir, c, f)?;
+        let steps = prepare(store, dir, c, locks, f)?;
         // 旧布局先完成两个域的版本迁移，随后按宿主约定转成代文件。
         // 两域都能读取后才允许清理孤儿、启动区域巡检和提交新版。
         if !store.is_generational() {

@@ -51,7 +51,7 @@ impl DimMaker {
             Some(s) => (s.dimension_source(gen, &slug), Some(s.scoped(&slug))),
             None => (Arc::new(gen) as _, None),
         };
-        DimensionInstance::open(
+        let mut made = DimensionInstance::open(
             registry,
             seed,
             scoped.as_mut(),
@@ -59,6 +59,8 @@ impl DimMaker {
             source,
             self.cfg.clone(),
             self.slot_of.clone(),
-        )
+        )?;
+        made.install_container_guards();
+        Ok(made)
     }
 }

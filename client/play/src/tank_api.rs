@@ -19,9 +19,7 @@ impl VoxelGame {
     pub fn tank_window_at(&self, p: BlockPos) -> Option<TankWindow> {
         let factory = self.dim.simulation.state().factory.as_ref()?;
         factory.tank_window_for(self.dim.streamer.world(), p, 0, |pos| {
-            self.chests()
-                .locks
-                .allows(pos, crate::actions::LOCAL_PLAYER)
+            self.locks().allows(pos, crate::actions::LOCAL_PLAYER)
         })
     }
 }

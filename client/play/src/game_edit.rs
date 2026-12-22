@@ -277,7 +277,7 @@ impl VoxelGame {
             .is_some()
         {
             if let Some(state) = self.dim.simulation.edit(ACTIONS_ID) {
-                state.base.chests.locks.set(
+                state.base.locks.set(
                     [at.x, at.y, at.z],
                     Some(mw_mod_containers::Access::placed(crate::actions::LOCAL_PLAYER).into()),
                 );

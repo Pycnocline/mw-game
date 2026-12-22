@@ -91,12 +91,14 @@ fn hub_identity(pos: BlockPos) -> usize {
 /// 让工厂物品管网络直接借用底座 [`Chests`] 的包装器。
 pub(crate) struct ChestsAdapter<'a> {
     pub chests: &'a mut Chests,
+    /// 管线取放前核对的设备授权。
+    pub ports: mw_logistics::logistics_x_later::Ports,
     pub vacuum: Option<BlockId>,
 }
 
 impl ChestAccess for ChestsAdapter<'_> {
     fn ports(&self) -> Option<&mw_logistics::logistics_x_later::Ports> {
-        Some(self.chests.locks.ports())
+        Some(&self.ports)
     }
     fn is_chest_block(&self, world: &World, pos: BlockPos) -> bool {
         world.block(pos) != self.vacuum
@@ -166,6 +168,7 @@ mod tests {
         let mut chests = Chests::new(&registry, Arc::new(crate::default_items().unwrap().0));
         let mut adapter = ChestsAdapter {
             chests: &mut chests,
+            ports: Default::default(),
             vacuum: Some(vacuum),
         };
         adapter.vacuum_chest(&world, at);
@@ -213,6 +216,7 @@ mod hub_tests {
         chests.chest_at(&world, empty).unwrap();
         let mut a = ChestsAdapter {
             chests: &mut chests,
+            ports: Default::default(),
             vacuum: None,
         };
         assert!(a.is_chest_block(&world, hub));
@@ -263,6 +267,7 @@ mod hub_tests {
         // 手算：范围 12 + 6 = 18。x=15 距枢纽 14 够得着，x=21 距 20 够不着。
         let mut a = ChestsAdapter {
             chests: &mut chests,
+            ports: Default::default(),
             vacuum: None,
         };
         let (_, store) = a.chest_endpoint(&world, hub).unwrap();
@@ -274,6 +279,7 @@ mod hub_tests {
     fn a_take(chests: &mut Chests, world: &World, hub: BlockPos) -> Option<Stack> {
         let mut a = ChestsAdapter {
             chests,
+            ports: Default::default(),
             vacuum: None,
         };
         let (_, store) = a.chest_endpoint(world, hub).unwrap();

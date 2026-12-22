@@ -121,7 +121,6 @@ pub type SharedChest = Arc<RwLock<Chest>>;
 
 /// 当前世界已打开或从存档恢复的箱子集合。
 pub struct Chests {
-    pub(crate) locks: mw_mod_containers::Locks,
     pub(crate) guards: crate::container_edits::Guards,
     pub(crate) kinds: Vec<(BlockId, usize, Option<u32>)>,
     buffers: Vec<(BlockId, u8)>,
@@ -144,7 +143,6 @@ impl Chests {
     /// 从方块注册表收集本局已存在的箱子型号。
     pub fn new(registry: &dyn BlockRegistry, items: Arc<mw_items::ItemRegistry>) -> Self {
         Self {
-            locks: Default::default(),
             kinds: crate::chests_kinds::resolve(registry),
             buffers: (0..4u8)
                 .filter_map(|t| {

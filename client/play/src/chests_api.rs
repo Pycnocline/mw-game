@@ -8,17 +8,20 @@ use mw_world::BlockPos;
 impl VoxelGame {
     /// 只有放置者可见授权名单。按需借用当前格，窗口展开期间无需逐帧复制。
     pub fn lock_window(&self, pos: BlockPos) -> Option<&crate::LockWindow> {
-        self.chests()
-            .locks
+        self.locks()
             .get([pos.x, pos.y, pos.z])
             .filter(|a| a.owner() == crate::actions::LOCAL_PLAYER)
             .map(AsRef::as_ref)
     }
 
     pub(crate) fn allowed(&self, pos: BlockPos) -> bool {
-        self.chests()
-            .locks
+        self.locks()
             .allows([pos.x, pos.y, pos.z], crate::actions::LOCAL_PLAYER)
+    }
+
+    /// 容器归属与锁。
+    pub(crate) fn locks(&self) -> &mw_mod_containers::Locks {
+        &self.dim.simulation.state().base.locks
     }
 
     /// 只读访问底座箱子表。

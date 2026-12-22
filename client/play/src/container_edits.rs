@@ -103,12 +103,19 @@ pub(crate) fn transfer(
     })
 }
 
+impl crate::dimension::DimensionInstance {
+    /// 让本维度的世界在写入容器格前核对锁和带数据的物品。每个维度各有一份世界，都要装。
+    pub(crate) fn install_container_guards(&mut self) {
+        let base = &self.simulation.state().base;
+        base.chests
+            .guards
+            .install(self.streamer.world_mut(), &base.locks);
+    }
+}
+
 impl VoxelGame {
     pub(crate) fn with_container_guards(mut self) -> Self {
-        let chests = &self.dim.simulation.state().base.chests;
-        chests
-            .guards
-            .install(self.dim.streamer.world_mut(), &chests.locks);
+        self.dim.install_container_guards();
         self
     }
 
@@ -119,7 +126,6 @@ impl VoxelGame {
     ) -> bool {
         let base = &self.dim.simulation.state().base;
         if base
-            .chests
             .locks
             .get([at.x, at.y, at.z])
             .is_some_and(|a| a.locked())
