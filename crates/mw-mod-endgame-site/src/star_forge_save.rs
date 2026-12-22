@@ -3,7 +3,7 @@
 use mw_world::BlockPos;
 use std::collections::BTreeMap;
 
-const VERSION: u8 = 1;
+const VERSION: u8 = 2;
 
 #[derive(Default)]
 pub(crate) struct Writer(pub Vec<u8>);

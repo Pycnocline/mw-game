@@ -2,7 +2,7 @@
 //!
 //! 熔炉暂不耗电：挂成客户端只为按游戏时间推进。每个整秒和每批完工时刻结算一次。
 
-use crate::star_forge::StarForgeIds;
+use crate::star_forge_ids::StarForgeIds;
 use crate::star_forge_row::Row;
 use mw_power::{Grid, LoadReq, Power, PowerClient};
 use mw_world::BlockPos;

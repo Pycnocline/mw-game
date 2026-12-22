@@ -1,0 +1,198 @@
+//! 熔星炉的生存配方（暂定，待平衡）。
+//!
+//! 时代：熔星炉是“超越”时代的标志建筑，本体用智能时代（6 档）的料造，点燃即算进入超越；
+//! 等离子舱用 7 档的料。成千上万格的结构块只收便宜材料，贵料只放在核心部件上。
+//! 星熔合金要靠它才炼得出，所以这里哪一项都不收星熔合金。
+//! 钨、铂目前生存里还拿不到来源（另一条线在补），在那之前这些配方在生存里做不出来。
+
+use crate::shard_items::{energy_for, station_balance, PROVISIONAL_PREFIX};
+use serde_json::{json, Value};
+
+/// 装配工位。
+const STATION: &str = "assembler";
+
+type Inputs = &'static [(&'static str, u64)];
+
+/// `(产出, 份数, 配料)`。
+pub const FORGE_RECIPES: &[(&str, u64, Inputs)] = &[
+    // 结构与装饰块。
+    ("deco_vault_pillar", 16, &[("stone", 8), ("iron_plate", 1)]),
+    ("deco_vault_plinth", 16, &[("stone", 16)]),
+    (
+        "deco_star_ceramic_block",
+        16,
+        &[("brick", 8), ("quartz", 2)],
+    ),
+    ("deco_star_ceramic_brick", 16, &[("brick", 12)]),
+    (
+        "deco_star_ceramic_pillar",
+        16,
+        &[("brick", 8), ("stone", 8)],
+    ),
+    (
+        "deco_stellar_alloy_block",
+        16,
+        &[("stone", 8), ("plate_tungsten", 1)],
+    ),
+    (
+        "deco_stellar_alloy_grate",
+        16,
+        &[("iron_plate", 4), ("plate_tungsten", 1)],
+    ),
+    (
+        "deco_primal_alloy_block",
+        16,
+        &[("stone", 8), ("iron_plate", 4)],
+    ),
+    ("deco_star_forge_catwalk", 16, &[("iron_plate", 4)]),
+    (
+        "deco_void_glass_block",
+        8,
+        &[("glass", 8), ("iron_plate", 1)],
+    ),
+    ("deco_star_lamp", 8, &[("glass", 4), ("wire", 4)]),
+    (
+        "deco_resolver_ring_lamp",
+        8,
+        &[("glass", 4), ("wire", 4), ("quartz", 1)],
+    ),
+    (
+        "deco_star_forge_sun_model",
+        8,
+        &[("glass", 8), ("wire", 2), ("brick", 2)],
+    ),
+    // 炉心与线圈。
+    (
+        "catalyst_forge_coil_t6",
+        1,
+        &[("wire", 8), ("plate_tungsten", 1)],
+    ),
+    (
+        "star_forge_core_shell",
+        8,
+        &[("iron_plate", 8), ("plate_tungsten", 1)],
+    ),
+    (
+        "star_forge_core",
+        1,
+        &[("casing_t6", 8), ("control_board_t6", 4)],
+    ),
+    (
+        "star_forge_core_controller",
+        1,
+        &[
+            ("casing_t6", 16),
+            ("control_board_t6", 8),
+            ("drive_t6", 4),
+            ("actuator_t6", 4),
+        ],
+    ),
+    // 控制台、口与舱。
+    (
+        "star_forge_module_socket",
+        1,
+        &[("casing_t6", 1), ("iron_plate", 4)],
+    ),
+    (
+        "star_forge_ignitor",
+        1,
+        &[("casing_t6", 2), ("control_board_t6", 2)],
+    ),
+    (
+        "star_forge_burn_console",
+        1,
+        &[("casing_t6", 2), ("control_board_t6", 3)],
+    ),
+    (
+        "star_forge_upgrade_console",
+        1,
+        &[("casing_t6", 3), ("control_board_t6", 2)],
+    ),
+    (
+        "star_forge_fuel_port",
+        1,
+        &[("casing_t6", 2), ("drive_t6", 1)],
+    ),
+    (
+        "star_forge_item_in",
+        1,
+        &[("casing_t6", 2), ("actuator_t6", 1)],
+    ),
+    (
+        "star_forge_item_out",
+        1,
+        &[("casing_t6", 2), ("actuator_t6", 1), ("iron_plate", 1)],
+    ),
+    (
+        "star_forge_hot_out",
+        1,
+        &[("casing_t6", 2), ("actuator_t6", 1), ("brick", 4)],
+    ),
+    (
+        "star_forge_fluid_in",
+        1,
+        &[("casing_t6", 2), ("drive_t6", 1), ("glass", 4)],
+    ),
+    (
+        "star_forge_molten_out",
+        1,
+        &[("casing_t6", 2), ("drive_t6", 1), ("brick", 4)],
+    ),
+    (
+        "star_forge_plasma_out",
+        1,
+        &[("casing_t6", 2), ("drive_t6", 2)],
+    ),
+    (
+        "star_forge_energy_port_t6",
+        1,
+        &[("casing_t6", 2), ("control_board_t6", 1)],
+    ),
+    (
+        "star_forge_smelt_bay",
+        1,
+        &[
+            ("casing_t6", 4),
+            ("control_board_t6", 2),
+            ("actuator_t6", 2),
+        ],
+    ),
+    (
+        "star_forge_molten_bay",
+        1,
+        &[("casing_t6", 4), ("control_board_t6", 2), ("drive_t6", 2)],
+    ),
+    (
+        "star_forge_plasma_bay",
+        1,
+        &[
+            ("casing_t7", 4),
+            ("control_board_t7", 2),
+            ("actuator_t7", 2),
+        ],
+    ),
+];
+
+/// 上表的配方行；装配机不在参数表里时为空。
+pub fn forge_recipes() -> Vec<Value> {
+    let Some(b) = station_balance(STATION) else {
+        return Vec::new();
+    };
+    FORGE_RECIPES
+        .iter()
+        .map(|&(made, count, inputs)| {
+            let inputs: Vec<Value> = inputs
+                .iter()
+                .map(|&(item, n)| json!({"item": item, "count": n}))
+                .collect();
+            json!({
+                "id": format!("{PROVISIONAL_PREFIX}endgame_{made}"),
+                "station": STATION,
+                "output": {"item": made, "count": count},
+                "inputs": inputs,
+                "time_ms": b.default_ms,
+                "energy": energy_for(b, b.default_ms),
+            })
+        })
+        .collect()
+}

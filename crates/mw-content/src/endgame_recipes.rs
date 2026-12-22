@@ -188,6 +188,7 @@ pub fn endgame_recipes() -> Result<Vec<Value>, DataError> {
             "energy": ASSEMBLE_MS / crate::shard_items::STEP_MS,
         }));
     }
+    out.extend(crate::endgame_forge_recipes::forge_recipes());
     Ok(out)
 }
 

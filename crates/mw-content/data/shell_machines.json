@@ -1175,6 +1175,43 @@
    "output_cap": 4096
   },
   {
+   "block": "base:star_forge_fluid_in",
+   "station": "smelter_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    80000
+   ]
+  },
+  {
+   "block": "base:star_forge_molten_out",
+   "station": "smelter_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_out": [
+    80000,
+    80000
+   ]
+  },
+  {
+   "block": "base:star_forge_plasma_out",
+   "station": "smelter_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_out": [
+    80000
+   ]
+  },
+  {
    "block": "base:resolver_sample_port",
    "station": "smelter_port",
    "tier": 3,

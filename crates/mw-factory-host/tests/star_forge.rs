@@ -110,8 +110,8 @@ fn hot_ingots(state: &FactoryState) -> u32 {
         .sum()
 }
 
-/// 整机摆好、装一个熔炼舱并成形。
-fn built() -> FactoryState {
+/// 整机摆好、按顺序装上给定种类的舱并成形。
+fn built(bays: &[&str]) -> FactoryState {
     let reg = registry();
     let forge = star_forge_blueprint(&reg).unwrap();
     let mut cells = vec![(O, forge.controllers[0])];
@@ -121,8 +121,11 @@ fn built() -> FactoryState {
             allowed, optional, ..
         } => (!optional).then(|| (O.offset(c.at), allowed[0])),
     }));
-    let bay = reg.lookup("base:star_forge_smelt_bay").unwrap();
-    cells.push((at("@bay"), bay));
+    let slots = mw_mod_structure::star_forge_parts().filter(|&(k, _)| k == "@bay");
+    for ((_, a), kind) in slots.zip(bays) {
+        let bay = reg.lookup(&format!("base:star_forge_{kind}_bay")).unwrap();
+        cells.push((O.offset(a), bay));
+    }
     let mut world = World::new();
     for chunk in cells
         .iter()
@@ -153,7 +156,7 @@ fn run(state: &mut FactoryState, seconds: u32) {
 /// 整机摆好后：燃料口放燃料、入料口放矿，熔炼舱并行四批，十秒后热锭出口有货，读档接着走。
 #[test]
 fn fuel_and_ore_become_hot_ingots() {
-    let mut state = built();
+    let mut state = built(&["smelt"]);
     give(&state, "@fuel_port", "star_core_fuel", 500);
     give(&state, "@item_in", "iron_ore", 6);
     run(&mut state, 30);
@@ -173,7 +176,7 @@ fn fuel_and_ore_become_hot_ingots() {
 /// 批次在制时燃料烧光会熄火；只补燃料就能重新点着、接着做完。
 #[test]
 fn refuelling_resumes_stalled_batches() {
-    let mut state = built();
+    let mut state = built(&["smelt"]);
     give(&state, "@fuel_port", "star_core_fuel", 100);
     give(&state, "@item_in", "iron_ore", 4);
     run(&mut state, 30);
@@ -183,4 +186,60 @@ fn refuelling_resumes_stalled_batches() {
     give(&state, "@fuel_port", "star_core_fuel", 500);
     run(&mut state, 30);
     assert_eq!(hot_ingots(&state), 4);
+}
+
+fn fluid(state: &FactoryState, key: &str) -> u32 {
+    state.industry.shop.fluid_id(key).unwrap()
+}
+
+/// 某个出口罐里这种流体的总量。
+fn poured(state: &FactoryState, port: &str, key: &str) -> u32 {
+    let id = fluid(state, key);
+    let m = machine(state, at(port));
+    let m = m.read().unwrap();
+    m.tanks_out
+        .iter()
+        .filter_map(|t| t.read().unwrap().contents())
+        .filter(|&(f, _)| f == id)
+        .map(|(_, ml)| ml)
+        .sum()
+}
+
+/// 熔融舱直接出熔融金属；等离子舱要燃烧档 3，有原料气时自动升档，做完降回 1。
+#[test]
+fn molten_and_plasma_bays_fill_the_fluid_ports() {
+    let mut state = built(&["molten", "plasma"]);
+    give(&state, "@fuel_port", "star_core_fuel", 2000);
+    give(&state, "@item_in", "iron_ore", 3);
+    let gas = fluid(&state, "hydrogen");
+    let port = machine(&state, at("@fluid_in"));
+    let filled = port.read().unwrap().tanks_in[0]
+        .write()
+        .unwrap()
+        .fill(gas, 500);
+    assert_eq!(filled.ok(), Some(500));
+    run(&mut state, 2);
+    let busy = state.star_forges.reading(O).unwrap();
+    assert_eq!((busy.level, busy.bays, busy.running), (3, 2, 6), "{busy:?}");
+
+    // 存读档后接着做。
+    let bytes = state.star_forges.save();
+    state.star_forges.load(&bytes).unwrap();
+    run(&mut state, 30);
+    assert_eq!(poured(&state, "@molten_out", "molten_iron"), 300);
+    assert_eq!(poured(&state, "@plasma_out", "hot_plasma"), 500);
+    assert_eq!(state.star_forges.reading(O).unwrap().level, 1);
+}
+
+/// 料供得少时，吃同一种矿的两个舱轮着拿，不会有一个一直空着。
+#[test]
+fn bays_take_turns_when_ore_is_scarce() {
+    let mut state = built(&["smelt", "molten"]);
+    give(&state, "@fuel_port", "star_core_fuel", 2000);
+    for _ in 0..4 {
+        give(&state, "@item_in", "iron_ore", 2);
+        run(&mut state, 12);
+    }
+    assert_eq!(hot_ingots(&state), 4);
+    assert_eq!(poured(&state, "@molten_out", "molten_iron"), 400);
 }

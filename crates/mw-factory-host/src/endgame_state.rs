@@ -68,7 +68,10 @@ pub(crate) fn install_drills(industry: &mut Industry, registry: &Registry) -> Dr
 
 /// 解析出宿主编号，把恒星熔炉客户端装进工厂。
 pub(crate) fn install_star_forges(industry: &mut Industry, registry: &Registry) -> StarForgeSite {
-    let ids = StarForgeIds::resolve(|k| industry.items().id(k).map(|i| i.0));
+    let ids = StarForgeIds::resolve(
+        |k| industry.items().id(k).map(|i| i.0),
+        |k| industry.shop.fluid_id(k),
+    );
     StarForgeSite::install(&mut industry.shop.factory, registry, ids)
 }
 

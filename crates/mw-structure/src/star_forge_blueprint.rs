@@ -80,7 +80,7 @@ fn part(key: &str) -> Option<Part> {
         "Z" => block!("deco_vault_plinth"),
         "O" => block!("deco_primal_alloy_block"),
         "C" => block!("catalyst_forge_coil_t6"),
-        "M" => block!("fusion_magnet_t7"),
+        "M" => block!("catalyst_forge_coil_t6"),
         "K" => block!("deco_void_glass_block"),
         "Cu" => block!("deco_stellar_alloy_grate"),
         "V" => block!("deco_void_glass_block"),

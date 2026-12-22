@@ -7,7 +7,10 @@
 //! - 熔融舱、等离子舱、终局合成舱与能量口暂不参与（配方与耗电未定）。
 
 use crate::star_forge_clock::Forges;
+use crate::star_forge_ids::StarForgeIds;
+use crate::star_forge_port as port;
 use crate::star_forge_row::Row;
+use mw_endgame::star_forge::Bay;
 use mw_machine::Factory;
 use mw_structure::star_forge_blueprint::{
     star_forge_parts, STAR_FORGE_CONTROLLER, STAR_FORGE_CORE,
@@ -16,39 +19,6 @@ use mw_structure::Facing;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, WorldEvent};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// 一批熔炼时长（暂定）。
-pub const BATCH_MS: u32 = 10_000;
-/// 熔炼要求的核温（设计篇 L14）。
-pub const SMELT_TEMP: u32 = 7_000;
-/// 自动点火用的燃烧档。
-pub const BURN_LEVEL: u8 = 1;
-
-/// 熔炼舱收的矿与做出的热锭（暂定，与冶炼炉的现有热锭表一致）。
-const SMELT: [(&str, &str); 2] = [
-    ("iron_ore", "hot_iron_ingot"),
-    ("copper_ore", "hot_copper_ingot"),
-];
-
-/// 宿主编号：燃料与“矿石 → 热锭”。
-#[derive(Clone, Default)]
-pub struct StarForgeIds {
-    pub(crate) fuel: Option<u32>,
-    pub(crate) smelt: Vec<(u32, u32)>,
-}
-
-impl StarForgeIds {
-    /// 把稳定键换成宿主里的编号。
-    pub fn resolve(item: impl Fn(&str) -> Option<u32>) -> Self {
-        Self {
-            fuel: item("star_core_fuel"),
-            smelt: SMELT
-                .iter()
-                .filter_map(|&(ore, hot)| Some((item(ore)?, item(hot)?)))
-                .collect(),
-        }
-    }
-}
-
 /// 一台成形熔炉的读数。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct StarForgeReading {
@@ -56,7 +26,9 @@ pub struct StarForgeReading {
     pub lit: bool,
     /// 核心里的燃料份数。
     pub fuel: u64,
-    /// 熔炼舱数。
+    /// 燃烧档，熄火时是上一次的档位。
+    pub level: u8,
+    /// 舱数。
     pub bays: usize,
     /// 在制批数。
     pub running: u64,
@@ -67,7 +39,8 @@ pub struct StarForgeReading {
 /// 恒星熔炉站点。
 pub struct StarForgeSite {
     controller: Option<BlockId>,
-    bay: Option<BlockId>,
+    /// 熔炼、熔融、等离子三种舱的方块。
+    bays: [(Option<BlockId>, Bay); 3],
     /// 口与舱位相对控制器的偏移；蓝图数据很大，装站点时解析一次。
     parts: Vec<(&'static str, [i32; 3])>,
     pub(crate) forges: Forges,
@@ -89,7 +62,11 @@ impl StarForgeSite {
         factory.plant.add_client(Box::new(forges.clone()));
         Self {
             controller: blocks.lookup(STAR_FORGE_CONTROLLER),
-            bay: blocks.lookup("base:star_forge_smelt_bay"),
+            bays: [
+                (blocks.lookup("base:star_forge_smelt_bay"), Bay::Smelt),
+                (blocks.lookup("base:star_forge_molten_bay"), Bay::Melt),
+                (blocks.lookup("base:star_forge_plasma_bay"), Bay::Plasma),
+            ],
             parts: star_forge_parts().collect(),
             forges,
             pending: BTreeMap::new(),
@@ -157,16 +134,18 @@ impl StarForgeSite {
         for &pos in found {
             let Some(dir) = facing(pos) else { continue };
             keep.insert(pos);
-            let mut ports = [None; 3];
-            let mut bays = 0;
+            let mut ports = [None; port::COUNT];
+            let (mut bays, mut slot) = (Vec::new(), 0u8);
             for &(key, at) in &self.parts {
                 let cell = offset(pos, dir, at);
-                match key {
-                    "@fuel_port" => ports[0] = Some(cell),
-                    "@item_in" => ports[1] = Some(cell),
-                    "@hot_out" => ports[2] = Some(cell),
-                    "@bay" => bays += usize::from(world.block(cell) == self.bay),
-                    _ => {}
+                if let Some(at) = port::KEYS.iter().position(|&k| k == key) {
+                    ports[at] = Some(cell);
+                } else if key == "@bay" {
+                    let block = world.block(cell);
+                    if let Some(&(_, bay)) = self.bays.iter().find(|&&(b, _)| b == block) {
+                        bays.push((slot, bay));
+                    }
+                    slot += 1;
                 }
             }
             let row = rows.entry(pos).or_insert_with(|| {
@@ -180,7 +159,7 @@ impl StarForgeSite {
             });
             row.facing = dir;
             row.set_ports(ports);
-            row.set_bays(bays);
+            row.set_bays(&bays);
         }
         let gone: Vec<BlockPos> = rows.keys().copied().filter(|p| !keep.contains(p)).collect();
         for pos in gone {
