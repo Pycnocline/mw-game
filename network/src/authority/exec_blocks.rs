@@ -1,4 +1,4 @@
-//! 右键状态方块（开合、电路导线、裂纹表面）：规则在 `mw-mod-blocks::interact`，这里只给权威条件。
+//! 右键状态方块（开合、电路导线、裂纹表面，以及手持火把点燃炸药）：规则在 `mw-mod-blocks::interact`，这里只给权威条件。
 //!
 //! 钥匙看创造模式，镐看服务端手持，门洞受阻看在线玩家的身体；客户端什么都不预测。
 //! 改动按地形命令先落交接日志再提交；回执是地形修订加一与累计放置数。
@@ -10,6 +10,7 @@ use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, ensure, Context, Result};
 use mw_items::ToolKind;
 use mw_journal::Handoff;
+use mw_mod_blast::{CHARGE_LIT_BLOCK, HAND_FUSE_MS};
 use mw_mod_blocks::{interact, InteractCtx, UseCtx};
 use mw_mod_player::{Mode, PlayerRead};
 use mw_runtime::RawCmd;
@@ -70,6 +71,11 @@ fn commit(
             let tool = snap.registry().get(s.item).tool;
             tool.is_some_and(|t| t.kind == ToolKind::Pickaxe)
         });
+    let torch = core
+        .active()
+        .held()
+        .is_some_and(|s| snap.registry().get(s.item).key.starts_with("torch"));
+    let denied = st.blast_denied(player);
     let eye = [feet[0], feet[1] + EYE_HEIGHT, feet[2]];
     let dist = (0..3)
         .map(|k| (f64::from(pos[k]) + 0.5 - eye[k]).powi(2))
@@ -103,9 +109,17 @@ fn commit(
     let circuit = name_at(at)
         .and_then(|n| mw_circuit::Piece::parse(&n))
         .and_then(mw_circuit::activate);
-    let writes = match circuit {
-        Some(next) => vec![(at, next.name())],
-        None => interact(&name_at, at, ctx).context("nothing to do")?,
+    let charge = name_at(at).filter(|n| st.unlit_charge(pos, n)).is_some();
+    let writes = if charge {
+        ensure!(torch, "needs a torch");
+        if let Some(why) = denied {
+            bail!("rejected: {why}");
+        }
+        vec![(at, CHARGE_LIT_BLOCK.to_owned())]
+    } else if let Some(next) = circuit {
+        vec![(at, next.name())]
+    } else {
+        interact(&name_at, at, ctx).context("nothing to do")?
     };
     let placed = terrain.placements;
     let mut lines = Vec::with_capacity(writes.len());
@@ -148,6 +162,9 @@ fn commit(
     }
     for chunk in touched {
         st.mark_chunk_dirty(chunk);
+    }
+    if charge {
+        st.ignite_charges(player, &[pos], HAND_FUSE_MS)?;
     }
     Ok(expected)
 }

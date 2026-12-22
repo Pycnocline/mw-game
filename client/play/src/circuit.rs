@@ -170,14 +170,14 @@ impl Circuits {
     #[cfg(not(feature = "factory"))]
     fn tell_factory(&self, _: &mut Host, _: &Output) {}
 
-    /// 推进到 `now_ms`，把外观写回世界。
+    /// 推进到 `now_ms`，把外观写回世界，返回刚收到信号的受控方块。
     pub(crate) fn advance(
         &mut self,
         (streamer, simulation): (&mut ChunkStreamer, &mut Host),
         registry: &Registry,
         feet: &[Cell],
         now_ms: u64,
-    ) {
+    ) -> Vec<Cell> {
         self.hear_factory(simulation);
         let out = self.site.advance(now_ms, feet);
         self.tell_factory(simulation, &out);
@@ -195,6 +195,8 @@ impl Circuits {
                 self.site.recheck([at]);
             }
         }
+        let lit = out.signals.iter().filter(|c| c.old == 0 && c.new > 0);
+        lit.map(|c| c.cell).collect()
     }
 }
 
@@ -235,6 +237,10 @@ impl VoxelGame {
         let dim = &mut self.dim;
         dim.circuit.note(dim.streamer.world(), events);
         let world = (&mut dim.streamer, &mut dim.simulation);
-        dim.circuit.advance(world, &self.registry, &[feet], now_ms);
+        let lit = dim.circuit.advance(world, &self.registry, &[feet], now_ms);
+        // 炸药从没信号变成有信号的那一刻点着。
+        if !lit.is_empty() {
+            self.ignite_charges(&lit, mw_mod_blast::CHAIN_FUSE_MS);
+        }
     }
 }

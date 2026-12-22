@@ -10,6 +10,7 @@
 //!   刷怪对象按序号轮流，追击取最近的玩家。
 
 pub(in crate::authority) mod attack;
+mod blasted;
 mod ground;
 pub(in crate::authority) mod hound;
 mod sites;

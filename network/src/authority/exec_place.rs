@@ -66,6 +66,9 @@ fn check(
     if !st.block_names.contains(block) || st.grants.can_edit(ticket, target).is_none() || !loaded {
         return Err(anyhow!("place not allowed"));
     }
+    if let Some(id) = st.block_table.id(block) {
+        st.gate_charges(player, &[(*pos, id)])?;
+    }
     if st.chests.containers.locks.get(*pos).is_some() || st.chests.containers.get(*pos).is_some() {
         return Err(anyhow!("container occupied"));
     }

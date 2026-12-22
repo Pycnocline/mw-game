@@ -34,6 +34,37 @@ pub fn validate_display_name(raw: &str) -> Result<String> {
     Ok(name.to_owned())
 }
 
+/// 服务器里谁能摆放和点燃炸药。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum BlastAccess {
+    /// 谁都不能，正在烧的引信也作废。
+    Off,
+    /// 只有管理员。没写设置时按这一档。
+    #[default]
+    Admins,
+    /// 所有人，仍只能炸到自己有编辑权的地方。
+    Everyone,
+}
+
+impl BlastAccess {
+    /// 授权文件、策略日志与 `/explosives` 命令里的写法。
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::Admins => "admins",
+            Self::Everyone => "everyone",
+        }
+    }
+
+    /// [`Self::as_str`] 的逆。
+    pub fn parse(raw: &str) -> Result<Self> {
+        [Self::Off, Self::Admins, Self::Everyone]
+            .into_iter()
+            .find(|a| a.as_str() == raw)
+            .ok_or_else(|| anyhow::anyhow!("expected off, admins or everyone, got {raw}"))
+    }
+}
+
 #[derive(Clone, Debug, Default)]
 struct Inner {
     display_names: BTreeMap<PlayerId, String>,
@@ -42,6 +73,7 @@ struct Inner {
     kicked: BTreeMap<PlayerId, Instant>,
     whitelist_enabled: bool,
     whitelist: BTreeSet<PlayerId>,
+    blast: BlastAccess,
     log: Option<PathBuf>,
 }
 
@@ -135,6 +167,14 @@ impl SharedPolicy {
 
     pub(crate) fn is_whitelisted(&self, player: PlayerId) -> bool {
         self.read().whitelist.contains(&player)
+    }
+
+    pub(crate) fn set_blast_access(&self, access: BlastAccess) {
+        self.write().blast = access;
+    }
+
+    pub(crate) fn blast_access(&self) -> BlastAccess {
+        self.read().blast
     }
 
     pub(crate) fn set_log(&self, path: PathBuf) {

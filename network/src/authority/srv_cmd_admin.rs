@@ -1,7 +1,8 @@
-//! 管理员斜杠命令（`/kick`、`/ban`、`/unban`、`/whitelist`）的解析与执行。
+//! 管理员斜杠命令（`/kick`、`/ban`、`/unban`、`/whitelist`、`/explosives`）的解析与执行。
 //!
 //! 所有管理命令严格按数字 [`PlayerId`] 定位目标，绝不按显示名授权或匹配。
 
+use super::policy::BlastAccess;
 use super::srv_cmd::{ServerCommand, ServerCommandOutcome, ServerCommandReceipt};
 use super::state::AuthorityState;
 use anyhow::{bail, ensure, Result};
@@ -54,6 +55,13 @@ pub(super) fn parse_whitelist(args: &[&str]) -> Result<ServerCommand> {
         _ => bail!("usage: /whitelist <on|off|add <player_id>|remove <player_id>>"),
     };
     Ok(ServerCommand::Whitelist(op))
+}
+
+pub(super) fn parse_explosives(args: &[&str]) -> Result<ServerCommand> {
+    let &[access] = args else {
+        bail!("usage: /explosives <off|admins|everyone>");
+    };
+    Ok(ServerCommand::Explosives(BlastAccess::parse(access)?))
 }
 
 fn parse_player_id(raw: &str) -> Result<PlayerId> {
@@ -125,6 +133,12 @@ pub(super) fn execute_admin(
                 format!("removed player #{} from whitelist", target.0)
             }
         },
+        ServerCommand::Explosives(access) => {
+            let line = format!("explosives {}", access.as_str());
+            st.grants.record_policy(&line)?;
+            st.grants.set_blast_access(*access);
+            line
+        }
         _ => bail!("not an admin command"),
     };
     let rev = st.srv_world.admin_revision.saturating_add(1);

@@ -88,6 +88,7 @@ mod handoff_replay;
 mod handoff_rev;
 mod handshake;
 mod hopper;
+mod host_write;
 mod husbandry;
 mod inv_query;
 mod life_env;
@@ -171,7 +172,7 @@ pub use mw_vault_host::{
     RemoteDisk, RemoteLine, RemoteOrder, RemotePage, RemotePlan, RemoteProvider, TerminalView,
     VaultOp, MAX_MOVE_QTY,
 };
-pub use policy::{validate_display_name, MAX_DISPLAY_NAME_BYTES};
+pub use policy::{validate_display_name, BlastAccess, MAX_DISPLAY_NAME_BYTES};
 pub use recovery::{CommandOutcome, Spawn};
 pub(crate) use recovery::{QUERY_REQUEST, SPAWN_REQUEST};
 pub(crate) use roster::ROSTER_REQUEST;

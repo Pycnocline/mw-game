@@ -84,6 +84,12 @@ pub(super) fn recover(st: &mut AuthorityState, applied_upto: u64) -> Result<Repl
     // 日志里最后一条记录或心跳是工厂至少推进到的时刻。
     out.factory_ms = records.iter().map(|r| r.now_ms).max().unwrap_or(0);
     st.replay_factory_to(out.factory_ms)?;
+    if out.redone > 0 {
+        st.settle_blast_after_replay();
+        for dim in st.extra_dims() {
+            st.in_dim(&dim, |st| st.settle_blast_after_replay())?;
+        }
+    }
     Ok(out)
 }
 
@@ -232,13 +238,15 @@ fn redo_world(
     writer_op: u64,
     payload: &[u8],
 ) -> Result<u64> {
-    let cells = if domain == super::terrain::TERRAIN_ID {
-        terrain_cells(payload)
-    } else {
-        Vec::new()
-    };
-    for (pos, _) in &cells {
-        st.ensure_resident(pos.chunk())?;
+    let (mut cells, mut bulk) = (Vec::new(), Vec::new());
+    if domain == super::terrain::TERRAIN_ID {
+        bulk = super::terrain::bulk::chunks(payload).map_err(|e| anyhow!("bulk payload: {e}"))?;
+        if bulk.is_empty() {
+            cells = terrain_cells(payload);
+        }
+    }
+    for pos in cells.iter().map(|(p, _)| p.chunk()).chain(bulk.clone()) {
+        st.ensure_resident(pos)?;
     }
     let returned =
         if domain == mw_mod_drops::DROPS_ID && writer == super::factory_step::RETURN_WRITER {
@@ -259,6 +267,9 @@ fn redo_world(
         .map_err(|e| anyhow!("redo submit: {e:?}"))?;
     if let Some(index) = returned {
         st.finish_return(index);
+    }
+    for pos in bulk {
+        st.mark_chunk_dirty(pos);
     }
     for (pos, placed) in cells {
         st.mark_chunk_dirty(pos.chunk());

@@ -1,6 +1,7 @@
 //! [`AuthorityGrants`] 的动态访问策略委托方法与授权文件扩展指令解析。
 
 use super::grants::{AuthorityGrants, CommandPerm};
+use super::policy::BlastAccess;
 use anyhow::{ensure, Context, Result};
 use mw_session::PlayerId;
 
@@ -85,6 +86,16 @@ impl AuthorityGrants {
     pub fn is_whitelisted(&self, player: PlayerId) -> bool {
         self.policy.is_whitelisted(player)
     }
+
+    /// 设置谁能用炸药，立即生效。
+    pub fn set_blast_access(&self, access: BlastAccess) {
+        self.policy.set_blast_access(access);
+    }
+
+    /// 谁能用炸药。
+    pub fn blast_access(&self) -> BlastAccess {
+        self.policy.blast_access()
+    }
 }
 
 pub(super) fn apply_directive(grants: &mut AuthorityGrants, fields: &[&str]) -> Result<bool> {
@@ -116,6 +127,10 @@ pub(super) fn apply_directive(grants: &mut AuthorityGrants, fields: &[&str]) -> 
         }
         ["whitelist", "off"] => {
             grants.set_whitelist_enabled(false);
+            Ok(true)
+        }
+        ["explosives", access] => {
+            grants.set_blast_access(BlastAccess::parse(access)?);
             Ok(true)
         }
         ["whitelist", id] => {

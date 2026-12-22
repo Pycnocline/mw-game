@@ -4,8 +4,8 @@
 //! 两个系统共用一个编号时，操作号走得快的一方会让另一方的命令全部被当成过期而拒收，
 //! 所以每个系统占一个编号。玩家编号从 1 往上分配，这里从最大值往下排。
 
-/// 物理成批写地形。
-pub(super) const PHYSICS: u64 = u64::MAX;
+/// 物理与爆炸成批写地形。两者共用 `land_bulk`，操作号取地形修订，不会互相抢先。
+pub(super) const WORLD: u64 = u64::MAX;
 /// 机器外观写回地形。
 pub(super) const FACTORY: u64 = u64::MAX - 1;
 /// 吸物箱收走掉落物。
@@ -20,13 +20,15 @@ pub(super) const FARM: u64 = u64::MAX - 5;
 pub(super) const DEATH: u64 = u64::MAX - 6;
 /// 信号电路给开关件的读数，只进交接日志。
 pub(super) const CIRCUIT: u64 = u64::MAX - 7;
+/// 爆炸留下的掉落。
+pub(super) const BLAST: u64 = u64::MAX - 8;
 
 #[cfg(test)]
 mod tests {
     #[test]
     fn every_system_has_its_own_writer() {
         let all = [
-            super::PHYSICS,
+            super::WORLD,
             super::FACTORY,
             super::VACUUM,
             super::RETURNS,
@@ -34,6 +36,7 @@ mod tests {
             super::FARM,
             super::DEATH,
             super::CIRCUIT,
+            super::BLAST,
         ];
         let unique: std::collections::BTreeSet<u64> = all.into_iter().collect();
         assert_eq!(unique.len(), all.len());

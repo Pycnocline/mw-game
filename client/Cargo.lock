@@ -2545,6 +2545,7 @@ dependencies = [
  "mw-map-world",
  "mw-maptile",
  "mw-mod-actors",
+ "mw-mod-blast",
  "mw-mod-blocks",
  "mw-mod-combat",
  "mw-mod-containers",

@@ -57,6 +57,10 @@ impl AuthorityState {
         Vec::new()
     }
 
+    pub(in crate::authority) fn blast_mobs(&mut self, _: &[(u64, u32)]) -> Result<()> {
+        Ok(())
+    }
+
     pub(in crate::authority) fn step_combat(&mut self) -> Result<()> {
         Ok(())
     }

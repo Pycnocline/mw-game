@@ -121,3 +121,35 @@ fn a_lever_drives_lamp_and_door_and_the_latch_survives_a_reload() {
     frames(&mut game, 40);
     assert_eq!(name(&game, lamp), "base:signal_lamp");
 }
+
+#[test]
+fn pulling_a_lever_sets_off_a_charge_at_the_end_of_the_wire() {
+    let dir = Dir(std::env::temp_dir().join(format!("mw-play-fuse-{}", std::process::id())));
+    let _ = std::fs::remove_dir_all(&dir.0);
+    let mut game = open(&dir.0);
+    let feet = game.player().body.pos.floor().as_ivec3();
+    let at = |x, y, z| BlockPos::new(feet.x + x, feet.y + y, feet.z + z);
+    let id = |game: &VoxelGame, n: &str| game.registry().lookup(&format!("base:{n}")).unwrap();
+    for x in -4..=9 {
+        for z in -4..=4 {
+            for y in -1..4 {
+                let block = if y < 0 { id(&game, "stone") } else { AIR };
+                game.set_block(at(x, y, z), block);
+            }
+        }
+    }
+    let charge = at(8, 0, 2);
+    for x in -1..8 {
+        let wire = id(&game, "signal_wire");
+        game.set_block(at(x, 0, 2), wire);
+    }
+    let (lever, bomb) = (id(&game, "lever"), id(&game, "charge"));
+    game.set_block(at(-2, 0, 2), lever);
+    game.set_block(charge, bomb);
+    frames(&mut game, 40);
+    assert_eq!(name(&game, charge), "base:charge");
+    click(&mut game, at(-2, 0, 2));
+    frames(&mut game, 60);
+    assert_eq!(game.block(charge), Some(AIR));
+    assert_eq!(game.block(at(8, -1, 2)), Some(AIR), "地面也炸开了");
+}

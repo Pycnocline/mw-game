@@ -2,10 +2,11 @@
 //!
 //! 日志放在授权文件旁边（`<授权文件>.policy-log`），授权文件本身由运维维护，服务端不改写。
 //! 每行一条：`ban <id>`、`unban <id>`、`whitelist on|off`、`whitelist add <id>`、
-//! `whitelist remove <id>`。日志在授权文件之后重放，所以同一玩家的运行期变更优先于授权文件；
+//! `whitelist remove <id>`、`explosives off|admins|everyone`。日志在授权文件之后重放，所以同一玩家的运行期变更优先于授权文件；
 //! 要让授权文件重新说了算，删除或编辑日志里对应的行。
 
 use super::grants::AuthorityGrants;
+use super::policy::BlastAccess;
 use anyhow::{bail, ensure, Context, Result};
 use mw_session::PlayerId;
 use std::fs::{self, OpenOptions};
@@ -56,6 +57,7 @@ fn apply(grants: &AuthorityGrants, fields: &[&str]) -> Result<()> {
         ["whitelist", "off"] => grants.set_whitelist_enabled(false),
         ["whitelist", "add", id] => grants.whitelist_add(player(id)?),
         ["whitelist", "remove", id] => grants.whitelist_remove(player(id)?),
+        ["explosives", access] => grants.set_blast_access(BlastAccess::parse(access)?),
         _ => bail!("unknown policy log entry"),
     }
     Ok(())
@@ -105,10 +107,13 @@ mod tests {
             "运行期解封要覆盖授权文件里的封禁"
         );
         assert!(g.whitelist_enabled() && g.is_whitelisted(PlayerId(7)));
+        assert_eq!(g.blast_access(), BlastAccess::Admins, "没写就只给管理员");
+        g.record_policy("explosives everyone").unwrap();
         g.record_policy("unban 7").unwrap();
         g.record_policy("whitelist remove 7").unwrap();
         let g = reload(&path);
         assert!(!g.is_banned(PlayerId(7)) && !g.is_whitelisted(PlayerId(7)));
+        assert_eq!(g.blast_access(), BlastAccess::Everyone);
         // 运维之后在授权文件里新加的、日志没提到的封禁仍然生效。
         fs::write(&path, format!("{ACCESS}ban 9\n")).unwrap();
         assert!(reload(&path).is_banned(PlayerId(9)));

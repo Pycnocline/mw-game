@@ -142,6 +142,22 @@ impl BlastState {
         self.lit.is_empty() && self.wave.as_ref().is_none_or(Wave::settled)
     }
 
+    /// 下一步有没有正事要做：有波在传，或有引信到期。只烧着引信时几乎不花时间。
+    pub fn is_busy(&self) -> bool {
+        let due = self
+            .due
+            .first()
+            .is_some_and(|&(at, _)| at <= self.steps + 1);
+        due || self.wave.as_ref().is_some_and(|w| !w.settled())
+    }
+
+    /// 放弃没传完的波，引信照旧。世界比本状态新时用：接着传会把已经炸过的地方再算一遍。
+    pub fn drop_wave(&mut self) {
+        self.wave = None;
+        self.faded.clear();
+        self.hold = Hold::default();
+    }
+
     /// 点燃这些位置上的炸药，`fuse_ms` 后起爆，返回新点着的个数。只排队，不改方块。
     /// 不是炸药的位置忽略；已经点着的保留较早的到期时刻，重复点燃没有副作用。
     pub fn ignite(&mut self, view: &dyn BlastRead, sites: &[Pos], fuse_ms: u64) -> usize {

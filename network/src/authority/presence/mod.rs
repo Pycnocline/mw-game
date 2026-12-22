@@ -2,6 +2,8 @@
 mod lift;
 mod logout;
 mod motion;
+#[cfg(test)]
+mod stand;
 mod transport;
 
 use super::{hash_ticket, state::AuthorityState, PlayerMove, PlayerPose, Presence, VisiblePlayer};

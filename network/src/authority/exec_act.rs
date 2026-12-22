@@ -276,6 +276,7 @@ fn check_and_commit(
     };
     if matches!(action, Action::UseBlock { .. }) {
         let placed: Vec<_> = outcome.stages.terrain.iter().collect();
+        st.gate_charges(player, &placed)?;
         st.chests
             .create_placed(&st.block_table, &placed, &mut outcome.stages.containers)?;
     }

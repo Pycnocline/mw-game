@@ -7,8 +7,8 @@ use super::*;
 
 /// 载荷首字节；文本命令以字母开头，驻留变化用 0 与 1，互不相撞。
 pub(super) const TAG: u8 = 2;
-/// 获准成批写入的写者：只有宿主内的物理。
-pub(in crate::authority) const HOST_WRITER: u64 = crate::authority::writers::PHYSICS;
+/// 获准成批写入的写者：物理与爆炸，都经 `land_bulk` 提交。
+pub(in crate::authority) const HOST_WRITER: u64 = crate::authority::writers::WORLD;
 
 /// 按区块分组的改动，每项是区块内位置与存档方块编号，依次生效。
 pub(in crate::authority) type ChunkEdits = BTreeMap<ChunkPos, Vec<(LocalPos, BlockId)>>;
@@ -38,6 +38,24 @@ pub(in crate::authority) fn encode(edits: &ChunkEdits) -> Vec<u8> {
         }
     }
     w.finish()
+}
+
+/// 成批载荷涉及的区块；不是成批载荷时为空。崩溃重放先按它补载区块。
+pub(in crate::authority) fn chunks(payload: &[u8]) -> Result<Vec<ChunkPos>, String> {
+    let Some((&TAG, body)) = payload.split_first() else {
+        return Ok(Vec::new());
+    };
+    let mut r = Reader::new(body);
+    let mut out = Vec::new();
+    for _ in 0..r.u32()? {
+        let at = [r.u32()?, r.u32()?, r.u32()?].map(|v| v as i32);
+        out.push(ChunkPos::new(at[0], at[1], at[2]));
+        for _ in 0..r.u32()? {
+            r.u32()?;
+            r.u32()?;
+        }
+    }
+    Ok(out)
 }
 
 impl TerrainSystem {

@@ -1,7 +1,10 @@
 //! 实时权威服务端斜杠命令通道（`MWX1`）的解析、权限映射、回执编解码与受控状态。
 
 use super::grants::CommandPerm;
-use super::srv_cmd_admin::{parse_ban, parse_kick, parse_unban, parse_whitelist, WhitelistOp};
+use super::policy::BlastAccess;
+use super::srv_cmd_admin::{
+    parse_ban, parse_explosives, parse_kick, parse_unban, parse_whitelist, WhitelistOp,
+};
 use super::srv_cmd_parse::{
     parse_dim, parse_give, parse_kill, parse_setblock, parse_time, parse_tp, parse_waypoint,
     parse_weather,
@@ -83,6 +86,8 @@ pub enum ServerCommand {
     },
     /// 管理员管理白名单开关与成员。
     Whitelist(WhitelistOp),
+    /// 管理员设置谁能摆放和点燃炸药。
+    Explosives(BlastAccess),
     /// 让发令玩家自己立即死亡：体征域判死，生存模式在同一次提交里放遗物箱并搬走背包。
     /// 同一操作号重试得到原回执，不再执行。需要 `give` 级权限。
     Kill,
@@ -114,6 +119,7 @@ impl ServerCommand {
             "ban" => parse_ban(&parts[1..]),
             "unban" => parse_unban(&parts[1..]),
             "whitelist" => parse_whitelist(&parts[1..]),
+            "explosives" => parse_explosives(&parts[1..]),
             "kill" => parse_kill(&parts[1..]),
             "waypoint" => parse_waypoint(&parts[1..]),
             "webpair" => {
@@ -135,9 +141,11 @@ impl ServerCommand {
             Self::Weather(_) => CommandPerm::Weather,
             Self::Dim { .. } => CommandPerm::Dim,
             Self::WebPair => CommandPerm::Web,
-            Self::Kick { .. } | Self::Ban { .. } | Self::Unban { .. } | Self::Whitelist(_) => {
-                CommandPerm::Admin
-            }
+            Self::Kick { .. }
+            | Self::Ban { .. }
+            | Self::Unban { .. }
+            | Self::Whitelist(_)
+            | Self::Explosives(_) => CommandPerm::Admin,
         }
     }
 

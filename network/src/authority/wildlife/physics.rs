@@ -2,8 +2,7 @@
 //!
 //! - 时间：模拟线程每个固定步长把世界毫秒时钟交给 [`PhysicsState::advance`]，
 //!   流体每 50 ms、下落与支撑每 60 ms 一步，补算与预算上限见域包，结果与调度频率无关。
-//! - 写格子：拟议的格子变化经地形系统的成批写入一次提交（要么全成要么全不成），
-//!   提交后逐区块调用 `mark_chunk_dirty`，区块修订与发布、落盘与玩家编辑走同一条路径。
+//! - 写格子：拟议的格子变化经 `land_bulk` 先落交接日志再一次提交（要么全成要么全不成），区块修订与发布、落盘与玩家编辑走同一条路径。
 //! - 观察：玩家与管理命令改了区块（区块修订变了）时，与上次见到的内容逐格比对，
 //!   只通知真变了的格子，跨区块边缘的邻格由域包处理；物理自己写的内容当场记下，不会自己触发自己。
 //!   新装载的区块按单机的区块载入规则排队，卸载的区块丢弃其中的待查项。
@@ -13,11 +12,11 @@
 
 use super::physics_view::{Cells, PhysicsBlocks};
 use crate::authority::state::AuthorityState;
-use crate::authority::terrain::bulk::{encode, group, HOST_WRITER};
+use crate::authority::terrain::bulk::group;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
 use mw_mod_physics::{decode_v1, encode_v1, PhysicsState, Pos};
-use mw_runtime::{RawCmd, StateStore};
+use mw_runtime::StateStore;
 use mw_world::{Chunk, ChunkPos, LocalPos};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -33,7 +32,6 @@ pub(super) struct PhysicsHost {
     /// 上次见到的区块内容。
     seen: BTreeMap<ChunkPos, Chunk>,
     revs: BTreeMap<[i32; 3], u64>,
-    last_op: u64,
 }
 
 fn at(c: ChunkPos) -> Pos {
@@ -48,7 +46,6 @@ impl PhysicsHost {
             blocks: None,
             seen: BTreeMap::new(),
             revs: BTreeMap::new(),
-            last_op: 0,
         };
         if let Some(bytes) = store.read_state(PHYSICS_DOMAIN)? {
             match decode_v1(&bytes) {
@@ -135,18 +132,20 @@ impl PhysicsHost {
 }
 
 impl AuthorityState {
+    /// 存档方块表上的方块规则，首次用到时建，物理与爆炸共用。
+    pub(super) fn physics_blocks(&mut self) -> Result<Arc<PhysicsBlocks>> {
+        let slot = &mut self.wildlife.physics.blocks;
+        if let Some(blocks) = slot {
+            return Ok(blocks.clone());
+        }
+        let built = Arc::new(PhysicsBlocks::build(&self.block_names)?);
+        Ok(slot.insert(built).clone())
+    }
+
     /// 把物理推进到世界时钟，拟议的格子变化经地形命令提交。
     pub(in crate::authority) fn step_physics(&mut self) -> Result<()> {
         let now = self.world.now_ms();
-        if self.wildlife.physics.blocks.is_none() {
-            self.wildlife.physics.blocks = Some(Arc::new(PhysicsBlocks::build(&self.block_names)?));
-        }
-        let blocks = self
-            .wildlife
-            .physics
-            .blocks
-            .clone()
-            .context("physics blocks")?;
+        let blocks = self.physics_blocks()?;
         let host = &mut self.wildlife.physics;
         let proposed = {
             let (_, terrain) = self
@@ -164,22 +163,11 @@ impl AuthorityState {
             return Ok(());
         }
         let edits = group(&proposed.sets);
-        let op = now.max(host.last_op + 1);
-        let expected_revision = self.world.revision(TERRAIN_ID).unwrap_or(0);
         // 与单机一致：地形拒绝写入（区块恰在此刻被淘汰）时丢弃这一批，队列由后续区块事件重建。
-        if let Err(e) = self.world.submit(RawCmd {
-            target: TERRAIN_ID.into(),
-            player: HOST_WRITER,
-            op,
-            expected_revision,
-            payload: encode(&edits),
-        }) {
-            eprintln!("physics write rejected: {e:?}");
+        if !self.land_bulk(&edits)? {
             return Ok(());
         }
-        self.wildlife.physics.last_op = op;
         for (pos, cells) in edits {
-            self.mark_chunk_dirty(pos);
             let key = at(pos);
             let rev = self.chunk_revs.get(&key).copied().unwrap_or(0);
             self.wildlife.physics.revs.insert(key, rev);
