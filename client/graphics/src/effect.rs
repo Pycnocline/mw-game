@@ -57,6 +57,8 @@ pub struct GeometryInputs<'a> {
     pub material: &'a TextureView,
     /// 太阳、月亮和天空这一刻各来多少光。打光、间接光和远景都用它，颜色才一致。
     pub daylight: &'a Daylight,
+    /// 天空加云的环境贴图（逐级抹糊），横竖排法见 `shaders/top/mirror.wgsl`。
+    pub sky_mirror: &'a TextureView,
 }
 
 /// 附加通道的实现方。

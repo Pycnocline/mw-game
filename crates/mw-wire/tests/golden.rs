@@ -113,10 +113,14 @@ fn table_gap_and_missing() {
     assert_eq!(map.missing().len(), 4);
     let bytes = encode_full(P, 9, &Chunk::filled(BlockId(4)), &wire);
     assert_eq!(
-        decode_full(&bytes, 5, &map).unwrap().chunk.uniform(),
-        Some(AIR)
+        decode_full(&bytes, 5, &map),
+        Err(WireError::UnknownBlock(4))
     );
     assert_eq!(decode_full(&bytes, 4, &map), Err(WireError::BadPalette));
+    // 名称表里有本机不认识的方块，但这个区块没用到，照常读出。
+    let empty = encode_full(P, 9, &Chunk::default(), &wire);
+    let chunk = decode_full(&empty, 5, &map).unwrap().chunk;
+    assert_eq!(chunk.uniform(), Some(AIR));
 }
 
 #[test]

@@ -38,6 +38,6 @@ pub(super) fn enrich(c: Vec3, rich: f32) -> Vec3 {
 
 /// 厚云透下来的光偏什么颜色，亮度不变。白天青灰，太阳低时像隔着一层奶油。着色器里有同一条公式。
 pub(super) fn overcast_tint(height: f32) -> Vec3 {
-    let t = ((height - 0.25) / 0.40).clamp(0., 1.);
-    Vec3::new(1.05, 1., 0.74).lerp(Vec3::new(0.71, 1.02, 1.27), t * t * (3. - 2. * t))
+    let t = ((height - 0.36) / 0.28).clamp(0., 1.);
+    Vec3::new(1.01, 1.02, 0.76).lerp(Vec3::new(0.71, 1.02, 1.27), t * t * (3. - 2. * t))
 }

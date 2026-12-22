@@ -157,6 +157,31 @@ impl VoxelGame {
         rows
     }
 
+    /// 贴了读数件的机器、储罐或箱子：现量、容量与百分比。
+    pub(crate) fn factory_readout_line(&mut self, pos: BlockPos) -> Option<LookLine> {
+        let industry = &self.dim.simulation.state().factory.as_ref()?.industry;
+        if !industry.covers.shows_readout(pos) {
+            return None;
+        }
+        let machine = industry.machine_stock(pos);
+        let (value, capacity) = machine
+            .or_else(|| {
+                let tank = self.tank_at(pos)?;
+                let tank = tank.read().unwrap_or_else(|e| e.into_inner());
+                Some((tank.amount(), tank.capacity()))
+            })
+            .or_else(|| {
+                let chest = self.chest_at(pos)?;
+                crate::factory_state::chest_fill(chest)
+            })?;
+        let shown = mw_logistics::logistics_machine_covers_later::readout(value, capacity);
+        let [value, cap, percent] = [shown.value, capacity, shown.percent].map(|n| n.to_string());
+        Some(LookLine::brief(crate::i18n::tr_args(
+            "play.factory.readout",
+            &[("value", &value), ("cap", &cap), ("percent", &percent)],
+        )))
+    }
+
     /// 储罐的液体摘要：种类和量。
     pub(crate) fn factory_tank_lines(&mut self, pos: BlockPos) -> Vec<LookLine> {
         let Some(tank) = self.tank_at(pos) else {

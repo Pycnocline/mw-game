@@ -3,6 +3,7 @@
 use super::block_table::BlockTable;
 use super::terrain::TerrainSnapshot;
 use mw_mod_terrain::{BlockPos, BreakSpec, TerrainRead};
+use mw_space_store::Space;
 use mw_world::state::Aabb;
 use mw_world::{BlockId, Body, Chunk, ChunkPos, LocalPos, CHUNK_SIZE};
 use std::collections::BTreeMap;
@@ -26,6 +27,29 @@ impl LocalTerrain {
             revs: BTreeMap::new(),
             joined: None,
         }
+    }
+
+    /// 附着空间里 `lo..=hi`（含）覆盖的区块，坐标是空间自己的。没有方块的地方是空气，修订都是 0。
+    pub(super) fn of_space(
+        space: &Space,
+        table: &Arc<BlockTable>,
+        lo: [i32; 3],
+        hi: [i32; 3],
+    ) -> Self {
+        let mut out = Self::empty(table);
+        let [xs, ys, zs] = [0, 1, 2].map(|i| lo[i]..=hi[i]);
+        for x in xs {
+            for y in ys.clone() {
+                for z in zs.clone() {
+                    let at = mw_world::BlockPos::new(x, y, z);
+                    let pos = at.chunk();
+                    out.revs.insert([pos.x, pos.y, pos.z], 0);
+                    let chunk = out.chunks.entry(pos).or_default();
+                    chunk.set(at.local(), space.get(at));
+                }
+            }
+        }
+        out
     }
 
     /// 拷贝覆盖 `lo..=hi`（含）方块坐标范围的已加载区块。范围由调用方限定在触达距离附近。

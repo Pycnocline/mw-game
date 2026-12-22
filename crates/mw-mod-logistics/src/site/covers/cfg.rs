@@ -61,6 +61,8 @@ pub enum CoverCfg {
     Signal(SignalSource),
     /// 开关件：同一格的信号强度达到阈值，宿主机器和同格的搬运件才工作。
     Switch(u8),
+    /// 读数件：只给界面看宿主里有多少，不搬东西也不出信号。
+    Readout,
 }
 
 /// 设置被拒绝的原因。

@@ -21,6 +21,7 @@ mod edit;
 mod fleet;
 mod gather;
 mod ground;
+mod guess;
 mod heading;
 mod launch;
 mod mirror;
@@ -41,7 +42,7 @@ pub use mirror::Playback;
 pub use moving::{Gear, Moving};
 pub use park::{Cleared, Parked, Stuck};
 pub use run::Outcome;
-pub use seen::{VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView};
+pub use seen::{DeckEdit, VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView};
 // 宿主接线要用到的上下游类型。
 pub use mw_space_store::{Moved, Place, SpaceKey, Spaces};
 pub use mw_vehicle::{Controls, Status, Tune};

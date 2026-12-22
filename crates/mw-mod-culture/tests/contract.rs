@@ -1,4 +1,6 @@
 //! 验证命令去重、快照、跨线程分段时间和禁用恢复。
+use mw_genome::{Gene, Genome};
+use mw_husbandry::{bee_genome_bytes, bee_schema};
 use mw_mod_culture::{CultureModule, CultureSnapshot, CULTURE_ID};
 use mw_runtime::{MemoryStore, ModuleSet, RawCmd, World, WorldConfig};
 
@@ -64,8 +66,28 @@ fn compare(commands: &[&str], split: u64, end: u64) -> World {
     first.unwrap()
 }
 use mw_mod_culture::CultureView;
+
+/// 纯合蜂的十六进制基因组：指定蜂种与劳作，其余位点取第一个性状。
+fn bee(species: &str, work: &str) -> String {
+    let s = bee_schema();
+    let mut genes = vec![Gene::pure(0); s.loci.len()];
+    for (locus, name) in [("species", species), ("work", work)] {
+        let i = s.locus(locus).unwrap();
+        genes[i] = Gene::pure(s.allele(i, name).unwrap());
+    }
+    let g = Genome {
+        genes,
+        identified: (1 << s.loci.len()) - 1,
+    };
+    bee_genome_bytes(&g)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
 #[test]
 fn vat_and_sample_then_inject() {
+    // 蜂的基因表共 22+4+3+3+3+3 = 38 个性状；劳作位的 work100 是第 2 个（下标 1）。
+    let sample = format!("sample 0 0 0 {} work", bee("field", "work100"));
     let mut w = compare(
         &[
             "place 0 0 0",
@@ -73,20 +95,26 @@ fn vat_and_sample_then_inject() {
             "stock 0 0 0 fruit_puree 40",
             "stock 0 0 0 water 40",
             "stock 0 0 0 fluid_extract 120",
-            "sample 0 0 0 field steady t1 work",
+            &sample,
         ],
         15321,
         180000,
     );
-    assert_eq!(snap(&w).bank, (1, 9));
+    assert_eq!(snap(&w).bank, (1, 38));
     assert_eq!(snap(&w).colony, 160);
     assert_eq!(snap(&w).stock["ethanol"], 2);
     assert_eq!(snap(&w).stock["water"], 20);
     assert!(!snap(&w).stock.contains_key("fluid_extract"));
     let before = w.digest();
-    assert!(!run(&mut w, 7, "inject 0 0 0 shade slow t0 work keen"));
+    let target = bee("shade", "work70");
+    let unregistered = format!("inject 0 0 0 {target} work work130");
+    assert!(!run(&mut w, 7, &unregistered));
     assert_eq!(before, w.digest());
-    assert!(run(&mut w, 8, "inject 0 0 0 shade slow t0 work steady"));
+    assert!(run(
+        &mut w,
+        8,
+        &format!("inject 0 0 0 {target} work work100")
+    ));
     assert!(snap(&w).lab_stall.is_some());
     assert!(run(&mut w, 9, "stock 0 0 0 carrier 60"));
     w.advance(60000).unwrap();
@@ -95,13 +123,15 @@ fn vat_and_sample_then_inject() {
 #[test]
 fn pause_does_not_double_charge() {
     let mut w = world(1);
-    for (i, c) in [
-        "place 0 0 0",
-        "stock 0 0 0 mutagen 120",
-        "mutagen 0 0 0 field slow t0 shade steady t1",
-    ]
-    .iter()
-    .enumerate()
+    // 原野 × 林荫在湿度 1 处的突变行给花蜜（蜂种第 3 个，下标 2）。
+    let cross = format!(
+        "mutagen 0 0 0 {} {}",
+        bee("field", "work70"),
+        bee("shade", "work100")
+    );
+    for (i, c) in ["place 0 0 0", "stock 0 0 0 mutagen 120", &cross]
+        .iter()
+        .enumerate()
     {
         assert!(run(&mut w, i as u64 + 1, c));
     }

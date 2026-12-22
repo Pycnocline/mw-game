@@ -34,6 +34,8 @@ const FILM_MIDDLE = 0.17;
 const FILM_RECOVER = 0.46;
 const FILM_DARKEST = 0.45;
 const FILM_LIGHTEST = 6.;
+// 比它还暗的地方都当成一样黑：屋里大片黑墙不该把灯照亮的那一角冲得太亮。
+const FILM_BLACK = 0.002;
 
 struct Out { @builtin(position) clip: vec4<f32>, @location(0) uv: vec2<f32> }
 
@@ -87,7 +89,7 @@ fn bright(c: vec3<f32>) -> vec3<f32> {
         // 最高档不设门槛：镜头里每个亮点都散开一点，比例固定，所以暗处的灯也有光晕。
         sum += select(bright(c), c, film()) * w;
         weight += w;
-        level += log2(max(luma(c), select(1e-3, 1e-5, film())));
+        level += log2(max(luma(c), select(1e-3, FILM_BLACK, film())));
     }
     return vec4(sum / weight, level / 4.);
 }

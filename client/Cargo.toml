@@ -1,5 +1,5 @@
 [workspace]
-members = ["audio", "audio-out", "autoplay", "chat", "desktop", "graphics", "hudlayout", "inspector", "lab/framegen", "lab/horizon", "lab/occlusion", "lab/radiance", "net", "play", "showcase", "space-mesh", "stream", "trials", "uipaint"]
+members = ["audio", "audio-out", "autoplay", "chat", "desktop", "graphics", "horizon", "hudlayout", "inspector", "lab/framegen", "lab/occlusion", "lab/radiance", "net", "play", "showcase", "space-mesh", "stream", "trials", "uipaint"]
 default-members = ["audio", "audio-out", "chat", "hudlayout", "desktop"]
 resolver = "3"
 

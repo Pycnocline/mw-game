@@ -17,7 +17,7 @@ impl Station {
         }
         e.bytes(&self.bank.encode()).u32(self.genomes.len() as u32);
         for g in &self.genomes {
-            write_genome(&mut e, &self.r.schema, g);
+            write_genome(&mut e, self.r.schema, g);
         }
         self.vat.encode(&mut e);
         self.lab.encode(&mut e);
@@ -44,7 +44,7 @@ impl Station {
                 return Err("库存记录错误".into());
             }
         }
-        let bank = GeneBank::decode_for(d.bytes()?, std::slice::from_ref(&r.schema))?.0;
+        let bank = GeneBank::decode_for(d.bytes()?, std::slice::from_ref(r.schema))?.0;
         let mut genomes = vec![];
         let count = d.u32()?;
         if count > 256 {
@@ -53,7 +53,7 @@ impl Station {
         for _ in 0..count {
             genomes.push(read_genome(
                 &mut d,
-                &r.schema,
+                r.schema,
                 &Fallbacks::default(),
                 &mut RewriteLog::default(),
             )?);

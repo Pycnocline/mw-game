@@ -35,8 +35,7 @@ pub fn set_shaders(gpu: &mut Renderer, tier: Tier) -> Result<(), String> {
 pub fn fit_fog(gpu: &mut Renderer, radius_chunks: i32) {
     let reach = radius_chunks as f32 * 16.;
     let near = [reach * 0.55, reach * 0.9];
-    #[cfg(feature = "lab")]
-    let near = crate::lab::fog(radius_chunks).unwrap_or(near);
+    let near = crate::far_view::fog(radius_chunks).unwrap_or(near);
     if let Some((voxels, _)) = gpu.voxels() {
         voxels.fog = near;
     }

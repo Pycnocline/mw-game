@@ -63,8 +63,6 @@ impl VoxelGame {
         if self.pick_remote_feed(&input, &out, holding) {
             out.action = None;
         }
-        let mut notes = Vec::new();
-        self.run_build(&out, survival.as_deref_mut(), &mut notes);
         #[cfg(feature = "factory")]
         let joined = (survival.is_some() && hand == Hand::Main)
             .then(|| self.join_remote_line(&mut out.action, out.target, held, &mut notes))

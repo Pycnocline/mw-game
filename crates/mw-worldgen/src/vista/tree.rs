@@ -5,6 +5,7 @@ use crate::access::{ChunkAccess, SIZE};
 use crate::hash::{below, hash3};
 use crate::land::Species;
 use crate::palette::Palette;
+use land::bumps;
 
 /// 树冠离树干最远多少格。
 const REACH: i64 = 7;
@@ -43,15 +44,20 @@ fn wood(vista: Vista, u: i64, v: i64) -> Option<Wood> {
         }
         Vista::GoldenVillage if v > 90 => make(11, 420, Species::Oak, (4, 3), (3, 3)),
         Vista::RedHeadland if u > 26 && v > 60 => make(18, 300, Species::Oak, (4, 3), (3, 2)),
-        Vista::RainValley if v > 115 => make(8, 640, Species::Pine, (7, 7), (2, 6)),
+        // 湖和朝着镜头的岸留空；林子一片一片的，阔叶与松树相间，高低不一。
+        Vista::RainValley if ((u - 40) / 2).pow(2) + (v - 190).pow(2) < 62 * 62 => None,
+        Vista::RainValley if v > 115 && bumps(60, 44, 6, u, v) > 1 => {
+            make(12, 620, Species::Oak, (5, 7), (4, 4))
+        }
+        Vista::RainValley if v > 115 => make(17, 300, Species::Pine, (6, 11), (3, 6)),
         Vista::RainValley if u < -16 && v > 20 => make(26, 350, Species::Oak, (5, 2), (4, 2)),
         // 树墙从左近处斜着收到画面中间。
-        Vista::DawnMeadow if u < -13 + v / 3 && v > 4 => make(8, 940, Species::Oak, (9, 9), (5, 7)),
+        Vista::DawnMeadow if u < -9 + v / 3 && v > 4 => make(8, 940, Species::Oak, (9, 9), (5, 7)),
         Vista::MistyRiver if (24..45).contains(&v) && u < -4 => {
             make(15, 520, Species::Oak, (6, 6), (3, 4))
         }
         Vista::MistyRiver if v > 125 => make(15, 420, Species::Oak, (6, 6), (3, 4)),
-        Vista::MoonCove if u > 24 => make(10, 480, Species::Oak, (4, 4), (3, 3)),
+        Vista::MoonCove if u > 38 + v.max(0) / 4 => make(10, 480, Species::Oak, (4, 4), (3, 3)),
         _ => None,
     }
 }

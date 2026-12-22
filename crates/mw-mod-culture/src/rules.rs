@@ -1,12 +1,16 @@
 //! 以稳定名称查询配方和遗传位点，交由规则库校验实验条件。
+//!
+//! 基因表与突变表就是蜂的那一套（[`mw_husbandry::bee_schema`]），实验个体即蜂个体，
+//! 命令里的个体用十六进制基因组表示，与个体物品读出的文本一致。
 use mw_culture::{Ctx, JobKind, LabRules, Order, VatRules};
-use mw_genome::{Climate, Gene, GeneBank, Genome, MutationTable, Schema, SiteView, Template};
+use mw_genome::{Climate, GeneBank, MutationTable, Schema, SiteView, Template};
+use mw_husbandry::{bee_genome_from_hex as genome, bee_mutations, bee_schema};
 use std::sync::OnceLock;
 pub(super) struct Rules {
     pub vat: VatRules,
     pub lab: LabRules,
-    pub schema: Schema,
-    table: MutationTable,
+    pub schema: &'static Schema,
+    table: &'static MutationTable,
 }
 impl SiteView for Rules {
     fn climate(&self) -> Climate {
@@ -26,11 +30,9 @@ impl Rules {
     pub fn get() -> Result<&'static Self, String> {
         static R: OnceLock<Result<Rules, String>> = OnceLock::new();
         R.get_or_init(|| {
-            let schema = Schema::from_json(include_str!("../data/schema.json"))?;
-            let table = MutationTable::from_json(&schema, include_str!("../data/rows.json"))?;
             Ok(Self {
-                schema,
-                table,
+                schema: bee_schema(),
+                table: bee_mutations(),
                 vat: VatRules::from_json(include_str!("../data/strains.json"))?,
                 lab: LabRules::from_json(include_str!("../data/jobs.json"))?,
             })
@@ -40,9 +42,9 @@ impl Rules {
     }
     pub fn ctx<'a>(&'a self, bank: &'a GeneBank) -> Ctx<'a> {
         Ctx {
-            schema: &self.schema,
+            schema: self.schema,
             bank,
-            table: Some(&self.table),
+            table: Some(self.table),
             site: self,
         }
     }
@@ -65,19 +67,9 @@ impl Rules {
                 .iter()
                 .any(|d| d.inputs.iter().any(|(k, _)| k == id))
     }
-    fn genes(&self, keys: &[&str]) -> Result<Genome, String> {
-        let genes = keys
-            .iter()
-            .enumerate()
-            .map(|(i, k)| self.schema.allele(i, k).map(Gene::pure).ok_or("未知性状"))
-            .collect::<Result<Vec<_>, _>>()?;
-        Ok(Genome {
-            genes,
-            identified: 7,
-        })
-    }
     pub fn order(&self, op: &str, args: &[&str]) -> Result<(JobKind, Order), String> {
         let locus = |name: &str| self.schema.locus(name).ok_or("未知位点");
+        let allele = |i: usize, name: &str| self.schema.allele(i, name).ok_or("未知性状");
         Ok(match (op, args) {
             ("incubate", [key]) => (
                 JobKind::Incubate,
@@ -85,45 +77,45 @@ impl Rules {
                     strain: self.strain(key)?.into(),
                 },
             ),
-            ("sample", [s, w, t, l]) => (
+            ("sample", [g, l]) => (
                 JobKind::Sample,
                 Order::Sample {
-                    genome: self.genes(&[s, w, t])?,
+                    genome: genome(g)?,
                     locus: locus(l)?,
                 },
             ),
-            ("inject", [s, w, t, l, a]) => {
+            ("inject", [g, l, a]) => {
                 let i = locus(l)?;
                 (
                     JobKind::Inject,
                     Order::Inject {
-                        genome: self.genes(&[s, w, t])?,
+                        genome: genome(g)?,
                         locus: i,
-                        allele: self.schema.allele(i, a).ok_or("未知性状")?,
+                        allele: allele(i, a)?,
                     },
                 )
             }
-            ("acclimate", [_, _, _]) => (
+            ("acclimate", [g, l]) => (
                 JobKind::Acclimate,
                 Order::Acclimate {
-                    genome: self.genes(args)?,
-                    locus: locus("temp_tol")?,
+                    genome: genome(g)?,
+                    locus: locus(l)?,
                 },
             ),
-            ("mutagen", [_, _, _, _, _, _]) => (
+            ("mutagen", [mother, father]) => (
                 JobKind::Mutagen,
                 Order::Mutagen {
-                    mother: self.genes(&args[..3])?,
-                    father: self.genes(&args[3..])?,
+                    mother: genome(mother)?,
+                    father: genome(father)?,
                 },
             ),
-            ("grow", [s, w, t, f]) => {
-                let picks = self
-                    .genes(&[s, w, t])?
-                    .genes
-                    .into_iter()
-                    .map(|g| g.first)
-                    .collect();
+            // 模板按基因表位点顺序各给一个性状，末尾是性别。
+            ("grow", [picks @ .., f]) if picks.len() == self.schema.loci.len() => {
+                let picks = picks
+                    .iter()
+                    .enumerate()
+                    .map(|(i, name)| allele(i, name))
+                    .collect::<Result<Vec<_>, _>>()?;
                 (
                     JobKind::Grow,
                     Order::Grow {

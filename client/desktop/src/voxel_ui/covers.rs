@@ -155,6 +155,8 @@ impl VoxelUi {
                 &SOURCES,
                 source,
             )]
+        } else if item == "cover_readout" {
+            Vec::new()
         } else {
             let need = match current {
                 Some(CoverWant::Switch(n)) => u32::from(n),

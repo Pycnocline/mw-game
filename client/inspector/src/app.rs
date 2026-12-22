@@ -38,14 +38,18 @@ fn context() -> egui::Context {
 }
 
 pub fn shot(mut state: State, path: &Path) -> Result<(), String> {
-    let mut gpu = Renderer::offscreen(SIZE, false)?;
+    let mut size = SIZE;
+    if state.tab == crate::state::Tab::Values {
+        size[1] = 1300;
+    }
+    let mut gpu = Renderer::offscreen(size, false)?;
     let ctx = context();
     // 第一遍量尺寸，第二遍才是最终布局；字形贴图两遍都要交给渲染器。
     for file in [None, Some(path)] {
         let raw = egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
-                egui::vec2(SIZE[0] as f32, SIZE[1] as f32),
+                egui::vec2(size[0] as f32, size[1] as f32),
             )),
             ..Default::default()
         };

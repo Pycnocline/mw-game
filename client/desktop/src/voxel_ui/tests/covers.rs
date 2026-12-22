@@ -210,3 +210,36 @@ fn a_push_cover_can_filter_by_rule_cards() {
         mw_ui::FormField::Choice { at: 1, .. }
     ));
 }
+
+#[test]
+fn a_readout_cover_shows_the_count_where_the_player_looks() {
+    let mut g = game();
+    let at = place(&mut g, "base:chest");
+    let coal = g.items().id("coal").unwrap();
+    let chest = g.chest_at(at).unwrap();
+    chest
+        .write()
+        .unwrap()
+        .give(mw_play::ChestStack::new(coal, 40));
+    let mut vui = VoxelUi::new(&g).unwrap();
+    let hit = mw_player::Hit {
+        cell: glam::IVec3::new(at.x, at.y, at.z),
+        normal: glam::IVec3::Y,
+        distance: 1.0,
+    };
+    let shows = |g: &mut VoxelGame| {
+        let info = g.look_info(Some(hit), false).unwrap();
+        info.lines.iter().any(|l| l.starts_with("读数：40 / "))
+    };
+    assert!(!shows(&mut g));
+    vui.open_cover(
+        &mut g,
+        CoverTarget {
+            pos: at,
+            face: 2,
+            item: "cover_readout".into(),
+        },
+    );
+    vui.apply_form(&mut g, apply(false, Vec::new()));
+    assert!(shows(&mut g));
+}

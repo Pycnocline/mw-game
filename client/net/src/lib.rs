@@ -16,6 +16,7 @@ pub use mw_network::authority::{
 pub use mw_network::authority::{Motion, VehicleAsk, VehicleFrame, MAX_MOTIONS};
 pub use mw_network::dimension::DimScope;
 pub use mw_network::sync::SceneDrop;
+pub use mw_network::traffic::{Tally, Traffic};
 pub use mw_network::{trust::Trust, Mode, Transport};
 pub use mw_session::{OpId, PlayerId};
 pub use source::RemoteChunkSource;
@@ -25,7 +26,7 @@ pub use actors::{ActorNameTable, ActorSnapshot, ActorStatus, TrackedActor, MAX_A
 use mw_world::{BlockRegistry, Chunk, ChunkPos};
 use std::num::NonZeroU64;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{mpsc, Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex, OnceLock};
 use std::thread::JoinHandle;
 use tokio::sync::mpsc as tokio_mpsc;
 
@@ -123,6 +124,7 @@ pub struct NetSession {
     actors: actors::ActorFeed,
     _worker: Option<JoinHandle<()>>,
     prediction: AtomicU64,
+    traffic: Arc<OnceLock<Arc<Traffic>>>,
 }
 
 impl NetSession {
@@ -145,6 +147,8 @@ impl NetSession {
         let (pose, pose_rx) = tokio::sync::watch::channel((0, None));
         let (vehicles, vehicle_rx) = tokio::sync::watch::channel(None);
         let (motions, motion_rx) = tokio::sync::watch::channel(Vec::new());
+        let traffic = Arc::<OnceLock<_>>::default();
+        let shared = Arc::clone(&traffic);
         let worker = std::thread::Builder::new()
             .name("mw-net".into())
             .spawn(move || {
@@ -159,6 +163,7 @@ impl NetSession {
                         pose_rx,
                         vehicle_rx,
                         motion_rx,
+                        traffic: shared,
                     },
                 )
             })
@@ -174,12 +179,18 @@ impl NetSession {
             actors: actors::ActorFeed::default(),
             _worker: worker,
             prediction: AtomicU64::new(0),
+            traffic,
         }
     }
 
     /// 获取可注入 `VoxelGame::open_remote` 的远程区块源句柄。
     pub fn chunk_source(&self) -> Arc<RemoteChunkSource> {
         Arc::clone(&self.source)
+    }
+
+    /// 收发统计，供开发者工具取用。后台线程还没建好会话时为 `None`。
+    pub fn traffic(&self) -> Option<Arc<Traffic>> {
+        self.traffic.get().cloned()
     }
 
     /// 为预测分配本地号再异步入队。入队失败只撤销本次本地预测。

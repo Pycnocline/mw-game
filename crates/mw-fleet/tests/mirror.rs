@@ -6,7 +6,7 @@ use mw_fleet::{
     Controls, Fleet, Heading, Playback, SpaceKey, Spaces, Tune, VehicleBlocks, VehicleFrame,
     VehicleView,
 };
-use mw_world::BlockRegistry;
+use mw_world::{BlockRegistry, AIR};
 
 fn frame(y: &Yard, key: SpaceKey, now_ms: u64, blocks: bool) -> VehicleFrame {
     let cells = y.spaces.get(key).unwrap().cells();
@@ -110,4 +110,44 @@ fn the_mirror_follows_smoothly_and_clears_up() {
         playback.take(&mut fleet, &mut spaces, &y.catalog, &none, &|_| None);
         assert!(fleet.is_empty() && spaces.get(key).is_none());
     }
+}
+
+#[test]
+fn a_guess_shows_at_once_and_gives_way_to_the_server() {
+    let mut y = Yard::new();
+    let core = y.car(CAR);
+    let key = y.launch(core, Heading::North).unwrap();
+    let (mut fleet, mut spaces) = (Fleet::new(Tune::default()), Spaces::new());
+    let mut playback = Playback::default();
+    let mut take = |playback: &mut Playback, spaces: &mut Spaces, f: &VehicleFrame| {
+        playback.take(&mut fleet, spaces, &y.catalog, f, &|n| y.registry.lookup(n));
+    };
+    take(&mut playback, &mut spaces, &frame(&y, key, 1000, true));
+    let (at, old) = y.spaces.get(key).unwrap().cells()[0];
+    let shown = |spaces: &Spaces| spaces.get(key).unwrap().get(at);
+
+    // 先画出来；同一格没结果前不重复猜。
+    assert!(playback.guess(&mut spaces, key, at, AIR));
+    assert!(!playback.guess(&mut spaces, key, at, AIR));
+    assert_eq!(shown(&spaces), AIR);
+    // 命令还在路上时到的旧方块不会让它闪回去。
+    take(&mut playback, &mut spaces, &frame(&y, key, 1050, true));
+    assert_eq!(shown(&spaces), AIR);
+    // 被拒绝就换回去。
+    playback.unguess(&mut spaces);
+    assert_eq!(shown(&spaces), old);
+    // 一直没有结果也换回去。
+    assert!(playback.guess(&mut spaces, key, at, AIR));
+    take(&mut playback, &mut spaces, &frame(&y, key, 9000, false));
+    assert_eq!(shown(&spaces), old);
+
+    // 服务端也改了：有了结果，之后不再换回去。
+    assert!(playback.guess(&mut spaces, key, at, AIR));
+    let mut done = frame(&y, key, 9050, true);
+    if let Some(blocks) = &mut done.vehicles[0].blocks {
+        blocks.cells.retain(|(p, _)| *p != [at.x, at.y, at.z]);
+    }
+    take(&mut playback, &mut spaces, &done);
+    playback.unguess(&mut spaces);
+    assert_eq!(shown(&spaces), AIR);
 }

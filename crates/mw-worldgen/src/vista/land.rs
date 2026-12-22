@@ -62,6 +62,11 @@ fn cliff(at: impl Fn(i64, i64) -> i64, u: i64, v: i64) -> Column {
     c
 }
 
+/// 月湾的岸线在第几列。
+fn moon_shore(v: i64) -> i64 {
+    5 + v.max(0) / 4 + bumps(43, 24, 5, v, 0)
+}
+
 pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
     match vista {
         Vista::LampRoom => {
@@ -105,7 +110,7 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
                 bumps(6, 34, 3, u, v)
             };
             let field = ramp(v, 40, 130, 74, 65) + near;
-            let ridges = [(190, 84), (270, 100), (370, 124), (480, 154)];
+            let ridges = [(140, 83), (200, 96), (275, 113), (360, 131)];
             let far = ridges
                 .iter()
                 .enumerate()
@@ -141,9 +146,11 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
         }
         Vista::DawnMeadow => {
             let edge = 46 + bumps(33, 18, 5, u, 0);
+            // 一条湿土带从脚下直通海边，正对着傍晚的太阳，映出一整条光。
+            let path = |u: i64, v: i64| (u - v / 2 - bumps(35, 14, 1, v, 0)).abs();
             let at = |u: i64, v: i64| {
-                // 床边留平，往外才慢慢起伏。
-                let away = (u.abs().max(v) - 6).clamp(0, 12);
+                // 床边和土带两侧留平，往外才慢慢起伏。
+                let away = (u.abs().max(v) - 6).min(path(u, v) - 6).clamp(0, 12);
                 let flat = 74 + bumps(34, 30, 3, u, v) * away / 12;
                 if v > edge {
                     flat - (v - edge) * 3
@@ -153,9 +160,7 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
                 .max(SEA - 14)
             };
             let mut c = cliff(at, u, v);
-            // 床前一条踩出来的土路，正对着傍晚的太阳，湿了能映出光带。
-            let path = u - v / 2 - bumps(35, 9, 2, v, 0);
-            if c.ground == Ground::Grass && v > 3 && path.abs() <= 1 + (v / 14) {
+            if c.top > SEA && v >= 0 && path(u, v) <= 1 + v / 20 {
                 c.ground = Ground::Soil;
             }
             c
@@ -190,20 +195,25 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
         }
         Vista::MoonCove => {
             let at = |u: i64, v: i64| {
-                let shore = 7 + v.max(0) / 3 + bumps(43, 24, 7, v, 0);
+                let shore = moon_shore(v);
                 let step = u - shore;
                 let land = if step >= 0 {
-                    ramp(step, 0, 26, 66, 84) + bumps(44, 14, 3, u, v) - v.max(0) / 8
+                    ramp(step, 0, 34, 64, 84) + bumps(44, 14, 3, u, v) - v.max(0) / 8
                 } else {
                     SEA + step * 2
                 };
                 let stand = if u.abs() < 9 && v < 5 { 86 } else { i64::MIN };
                 land.max(stand)
                     .max(SEA - 14)
-                    .max(rock(u, v, (24, 96), 12, SEA + 18))
+                    .max(rock(u, v, (29, 118), 6, SEA + 9))
                     .max(rock(u, v, (-22, 260), 11, SEA + 26))
             };
-            cliff(at, u, v)
+            let mut c = cliff(at, u, v);
+            // 岸坡是一级级浅色岩石，月光照亮朝天的台面。
+            if c.top > SEA && v >= 5 && (0..30).contains(&(u - moon_shore(v))) {
+                c.ground = Ground::Pale;
+            }
+            c
         }
     }
 }

@@ -68,6 +68,9 @@ fn lamp_seen(k: i32, v: vec3<f32>) -> f32 {
     return open / 16.;
 }
 
+// 灯光在屋里弹来弹去，照到背着灯的墙上的那部分。
+const LAMP_BOUNCE = 0.3;
+
 struct FromLamps {
     light: vec3<f32>, // 直接照到、已按材质反射的亮度，不含遮蔽
     rest: f32,        // 方块光还留几成：来自这几盏灯的已经逐盏算过，只留一点四处弹开的
@@ -95,7 +98,7 @@ fn near_lamps(s: Skin, v: vec3<f32>, world: vec3<f32>, face: vec3<f32>, block: f
         let side = face * select(-0.04, 0.04, dot(face, to) > 0.);
         light += material_direct(s, v, to / max(d, 1e-3), lamp.color.rgb * bright * lamp_seen(k, side - to));
     }
-    return FromLamps(light, mix(1., 0.12, known));
+    return FromLamps(light, mix(1., LAMP_BOUNCE, known));
 }
 
 // 画阴影图。发光的面和灯自己那一格里的东西不挡自己的光。

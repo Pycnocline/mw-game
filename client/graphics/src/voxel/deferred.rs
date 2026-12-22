@@ -231,6 +231,7 @@ impl VoxelRenderer {
             light,
             material,
             daylight: self.daylight()?,
+            sky_mirror: &self.shadow.as_ref()?.clouds.mirror()?.whole,
         })
     }
 

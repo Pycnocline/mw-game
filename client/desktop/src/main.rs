@@ -7,6 +7,7 @@ mod cart_cubes;
 mod debug_marks;
 mod diag;
 mod extensions;
+mod far_view;
 mod frame_bench;
 mod gameui;
 mod gpu_bench;

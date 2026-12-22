@@ -86,6 +86,11 @@ impl IdRemap {
         self.map.get(id.0 as usize).copied().unwrap_or(AIR)
     }
 
+    /// 这个存档编号能不能换成当前的方块。换不成的 [`Self::apply`] 给空气。
+    pub fn knows(&self, id: BlockId) -> bool {
+        id == AIR || self.apply(id) != AIR
+    }
+
     /// 当前注册表里找不到的名称。
     pub fn missing(&self) -> &[String] {
         &self.missing
