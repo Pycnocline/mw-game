@@ -93,8 +93,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config
       - name: 准备工具链
         run: |
-          rustup toolchain install 1.85.1 --profile minimal
-          rustup default 1.85.1
+          rustup toolchain install 1.92.0 --profile minimal
+          rustup default 1.92.0
       # 只缓存下载的依赖。发布包、带档案的目标文件与训练数据不跨运行复用。
       - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
         with:
@@ -187,7 +187,9 @@ jobs:
       - name: 安装构建环境
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates git cmake build-essential cargo rustc rustfmt rust-clippy
+          apt-get install -y --no-install-recommends ca-certificates git cmake build-essential rustup
+          rustup toolchain install 1.92.0 --profile minimal --component rustfmt --component clippy
+          rustup default 1.92.0
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
@@ -214,8 +216,8 @@ jobs:
           persist-credentials: false
       - name: 准备工具链
         run: |
-          rustup toolchain install 1.85.1 --profile minimal
-          rustup default 1.85.1
+          rustup toolchain install 1.92.0 --profile minimal
+          rustup default 1.92.0
       - name: 生成静态百科（纯静态，浏览器直接打开 index.html）
         run: |
           d=mw-wiki
