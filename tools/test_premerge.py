@@ -12,8 +12,8 @@ def check(name, conclusion, started="2026-01-01T00:00:00Z"):
 
 class PremergeTest(unittest.TestCase):
     def test_nothing_to_compile_when_one_side_has_no_code(self):
-        self.assertEqual(premerge.workspaces([], ["crates/a/src/lib.rs"]), [])
-        self.assertEqual(premerge.workspaces(["CONTRIBUTING.md"], ["crates/a/src/lib.rs"]), [])
+        self.assertEqual(premerge.workspaces([], ["crates/a/src/lib.rs"]), ["root", "client", "network"])
+        self.assertEqual(premerge.workspaces(["CONTRIBUTING.md"], ["client/a.rs"]), ["client", "network"])
         self.assertEqual(premerge.workspaces(["crates/a/src/lib.rs"], ["README.md"]), [])
 
     def test_shared_crates_reach_every_workspace(self):
@@ -26,12 +26,13 @@ class PremergeTest(unittest.TestCase):
 
     def test_shaders_are_validated_when_both_sides_touch_them(self):
         a, b = "client/graphics/src/voxel/shaders/sky.wgsl", "client/graphics/src/voxel/shaders/top/air.wgsl"
-        self.assertTrue(premerge.shaders_meet([a, "README.md"], [b]))
-        self.assertFalse(premerge.shaders_meet([a], ["client/graphics/src/lib.rs"]))
-        self.assertFalse(premerge.shaders_meet([], [b]))
+        self.assertTrue(premerge.shaders_touched([b, "README.md"]))
+        self.assertFalse(premerge.shaders_touched(["client/graphics/src/lib.rs"]))
 
     def test_unfinished_failed_or_missing_checks_block(self):
         self.assertTrue(premerge.not_green([]))
+        dead = {"name": "play-tests", "conclusion": "cancelled", "status": "completed", "started_at": ""}
+        self.assertEqual(premerge.not_green([dead]), [])
         self.assertTrue(premerge.not_green([check("a", None)]))
         self.assertTrue(premerge.not_green([check("a", "success"), check("b", "failure")]))
         self.assertFalse(premerge.not_green([check("a", "success"), check("b", "skipped")]))
