@@ -19,9 +19,10 @@ const SIZE: i32 = 16;
 /// 存档里放机位的文件名。
 pub const VIEWS_FILE: &str = "campus-views.txt";
 /// 全部样板厂区：标识与造型数据。
-const ALL: [(&str, &str); 2] = [
+const ALL: [(&str, &str); 3] = [
     ("silicon", include_str!("../data/campus/silicon.txt")),
     ("steel", include_str!("../data/campus/steel.txt")),
+    ("refinery", include_str!("../data/campus/refinery.txt")),
 ];
 
 /// 一座厂区的造型：按区块归好的方块，和机位原文。
