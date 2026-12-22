@@ -156,6 +156,13 @@ pub struct VoxelRenderer {
 }
 
 impl VoxelRenderer {
+    /// 参考图会从路径起点重放，不能沿用上一遍末尾的阴影锚点或天空查询。
+    #[cfg(feature = "training-capture")]
+    pub(crate) fn reset_capture(&mut self, device: &Device) {
+        self.casters.iter_mut().for_each(|c| c.cache.reset());
+        self.sky_probe = sky_probe::SkyProbe::new(device);
+    }
+
     /// Builds pipelines from `pack`. A pack that fails validation is replaced
     /// by the built-in baseline, and the reason is returned in the log line.
     pub fn new(

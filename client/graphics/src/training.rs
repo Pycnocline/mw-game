@@ -29,8 +29,8 @@ pub struct Temporal {
     pub exposure: u16,
     /// 本帧相机参数。
     pub view: View,
-    /// 自研结果，输出尺寸的 RGBA16Float。
-    pub own: Vec<u8>,
+    /// 开启比较时的自研结果，输出尺寸的 RGBA16Float。
+    pub own: Option<Vec<u8>>,
     /// 通用结果，输出尺寸的 RGBA16Float。设备缺少能力时为空。
     pub general: Option<Vec<u8>>,
 }
@@ -88,6 +88,7 @@ impl Comparison {
 }
 
 pub(crate) struct Probe {
+    compare: bool,
     comparison: Option<Comparison>,
     recorded: Option<Result<(View, Plane), String>>,
 }
@@ -161,9 +162,19 @@ impl Renderer {
         {
             return Err("时域样本的输出宽高须为不小于 256 的偶数".into());
         }
+        let limits = self.screen.device.limits();
+        let pitch =
+            (u64::from(size[0]) * 8).next_multiple_of(u64::from(COPY_BYTES_PER_ROW_ALIGNMENT));
+        if size
+            .iter()
+            .any(|&n| n == 0 || n > limits.max_texture_dimension_2d)
+            || pitch * u64::from(size[1]) > limits.max_buffer_size
+        {
+            return Err("样本尺寸超出设备纹理或读回缓冲上限".into());
+        }
         self.resize(size);
-        if self.screen.size != size {
-            return Err("样本尺寸超出设备范围".into());
+        if let Some(v) = &mut self.voxel {
+            v.reset_capture(&self.screen.device);
         }
         self.set_multisample(false)?;
         self.stage.restart();
@@ -188,6 +199,7 @@ impl Renderer {
                 post.exposure().size(),
             );
             self.probe = Some(Probe {
+                compare,
                 comparison,
                 recorded: None,
             });
@@ -226,7 +238,7 @@ impl Capture<'_> {
                 copy(&t.depth.texture),
                 copy(&images.motion.texture),
                 copy(&images.reactive.texture),
-                copy(&images.result.texture),
+                p.compare.then(|| copy(&images.result.texture)),
                 p.comparison.as_ref().map(|c| copy(&c.result)),
             ))
         } else {
@@ -243,7 +255,7 @@ impl Capture<'_> {
                     depth: depth.read(&s.device)?,
                     motion: motion.read(&s.device)?,
                     reactive: reactive.read(&s.device)?,
-                    own: own.read(&s.device)?,
+                    own: own.map(|p| p.read(&s.device)).transpose()?,
                     general: general.map(|p| p.read(&s.device)).transpose()?,
                 })
             } else {

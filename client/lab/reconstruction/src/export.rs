@@ -44,7 +44,7 @@ impl Clip<'_> {
             grid,
         } = self.settings;
         let engine = git(&["rev-parse", "HEAD"])?;
-        let dirty = !git(&["status", "--porcelain"]).map(|s| s.is_empty())?;
+        let dirty = !git(&["status", "--porcelain"])?.is_empty();
         let parent = root.join(self.split).join(self.scene);
         fs::create_dir_all(&parent).map_err(|e| e.to_string())?;
         let dir = parent.join(format!("{}-{}", self.seed, self.path));
@@ -125,7 +125,10 @@ fn inputs(
     write(&dir.join("motion.rg16f"), &t.motion)?;
     write(&dir.join("reactive.r8"), &t.reactive)?;
     if compare {
-        write(&dir.join("own.rgba16f"), &t.own)?;
+        write(
+            &dir.join("own.rgba16f"),
+            t.own.as_deref().ok_or("缺少自研基线")?,
+        )?;
         if let Some(general) = t.general {
             write(&dir.join("general.rgba16f"), &general)?;
         }

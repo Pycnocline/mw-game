@@ -14,6 +14,26 @@ VISTAS = ("lamp-room", "lantern-pond", "golden-village", "red-headland",
           "rain-valley", "dawn-meadow", "misty-river", "moon-cove")
 
 
+def _pose(frame):
+    return frame["eye"], frame["forward"], frame["up"]
+
+
+def _check_camera(frames, path):
+    # 导出器按剩余帧数求时刻，走动末帧比静止末帧早 65 帧。
+    offset = 65 if path == "walk" else 0
+    for i, frame in enumerate(frames):
+        for vector in _pose(frame):
+            if len(vector) != 3 or not all(map(math.isfinite, vector)):
+                raise ValueError("验收机位缺少有限的三维向量")
+        expected = -(len(frames) - 1 - i + offset) / 60
+        if not math.isclose(frame["seconds"], expected, rel_tol=1e-7, abs_tol=1e-7):
+            raise ValueError("验收时刻与机位路径不符")
+        if path == "still" and _pose(frame) != _pose(frames[0]):
+            raise ValueError("静止序列机位变化")
+    if path == "walk" and frames[0]["eye"] == frames[-1]["eye"]:
+        raise ValueError("走动序列首末帧没有位移")
+
+
 def _check(meta, folder):
     split, scene, path, seed = (meta[k] for k in ("split", "scene", "path", "seed"))
     if meta["version"] != 1 or meta["linear"] is not True or not meta["engine"]:
@@ -40,6 +60,8 @@ def _check(meta, folder):
         raise ValueError("第 1 版需要双倍放大")
     if not meta["frames"] or meta["frames"][0]["reset"] is not True:
         raise ValueError("序列须有首帧且重置历史")
+    if split == "vista":
+        _check_camera(meta["frames"], path)
     for i, f in enumerate(meta["frames"]):
         if f["index"] != i or type(f["reset"]) is not bool:
             raise ValueError("帧号或重置标记错误")
@@ -143,4 +165,11 @@ def clips(root, split):
     for key in PROVENANCE:
         if any(c.meta[key] != items[0].meta[key] for c in items):
             raise ValueError(f"{key} 不一致，须分开测量")
+    if split == "vista":
+        endings = {}
+        for clip in items:
+            scene, frames = clip.meta["scene"], clip.meta["frames"]
+            signature = len(frames), _pose(frames[-1])
+            if endings.setdefault(scene, signature) != signature:
+                raise ValueError(f"{scene} 静止和走动的帧数或末帧机位不一致")
     return items

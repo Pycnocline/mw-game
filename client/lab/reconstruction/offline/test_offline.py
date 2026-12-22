@@ -122,7 +122,11 @@ class Files(unittest.TestCase):
                     render=[4, 2], display=[8, 4], linear=True, frames=[])
         frame = _frame()
         for i in range(length):
-            meta["frames"].append(dict(frame.info, index=i, reset=i == 0))
+            left = length - 1 - i
+            eye = [left if path == "walk" else 0, 1, 2]
+            seconds = -(left + (65 if path == "walk" else 0)) / 60
+            meta["frames"].append(dict(frame.info, index=i, reset=i == 0, seconds=seconds,
+                                       eye=eye, forward=[0, 0, 1], up=[0, 1, 0]))
             p = folder / f"{i:04d}"
             p.mkdir()
             rgba = np.repeat(frame.rgb[..., :1], 4, axis=2)
@@ -155,7 +159,7 @@ class Files(unittest.TestCase):
         self._fixture("train")
         validation = self._fixture("validation")
         (validation.parent / "0001" / "general.rgba16f").unlink()
-        vista = self._fixture("vista", VISTAS[0], length=1)
+        vista = self._fixture("vista", VISTAS[0], "still", length=1)
         vista.write_text("验收清单不得被训练或验证读取")
         with redirect_stdout(io.StringIO()):
             train(self.root, self.weights, epochs=2)
@@ -176,11 +180,38 @@ class Files(unittest.TestCase):
 
     def test_both_camera_paths_and_contiguous_frames_required(self):
         Model(np.random.default_rng(0)).save(self.weights, {})
-        self._fixture("vista", VISTAS[0], length=1)
+        self._fixture("vista", VISTAS[0], "still", length=1)
         report = evaluate(self.root, self.weights, "vista")
         self.assertFalse(report["complete_vista_comparison"])
         self.assertEqual(len(report["missing_sequences"]), 15)
         self.assertEqual(len(report["insufficient_frames"]), 1)
+
+    def test_vista_pose_and_sampling_clock(self):
+        walk = self._fixture("vista", VISTAS[0], "walk", length=3)
+        still = self._fixture("vista", VISTAS[0], "still", length=3)
+        for file, index, change in [
+            (walk, 0, dict(eye=[0, 1, 2])),
+            (walk, 1, dict(forward=[0, 0, float("nan")])),
+            (walk, 1, dict(seconds=-65 / 60)),
+            (walk, 2, dict(seconds=0)),
+            (still, 2, dict(seconds=-0.1)),
+            (still, 1, dict(eye=[2, 1, 2])),
+            (still, 0, dict(forward=[1, 0, 0])),
+            (walk, 2, dict(eye=[-1, 1, 2])),
+        ]:
+            original = file.read_text()
+            meta = json.loads(original)
+            meta["frames"][index].update(change)
+            file.write_text(json.dumps(meta))
+            with self.subTest(index=index, change=change), self.assertRaises(ValueError):
+                clips(self.root, "vista")
+            file.write_text(original)
+
+    def test_vista_pair_requires_matching_length(self):
+        self._fixture("vista", VISTAS[0], "walk", length=2)
+        self._fixture("vista", VISTAS[0], "still", length=3)
+        with self.assertRaisesRegex(ValueError, "帧数"):
+            clips(self.root, "vista")
 
     def test_all_vistas_still_and_walking_are_counted_once(self):
         Model(np.random.default_rng(0)).save(self.weights, {})
