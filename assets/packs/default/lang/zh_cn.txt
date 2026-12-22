@@ -252,6 +252,7 @@ ui.vault.tip.take = 左键取一组，右键取半组，Shift 全部取出
 ui.vault.side.clear = 清空
 ui.vault.tip.clear = 清空合成区
 ui.vault.tip.pick = 中键：选入合成区
+ui.vault.tip.fluid = 液体用导出口送回储罐
 ui.vault.tip.craft = 点击制作，Shift 连续制作
 ui.vault.tip.missing = 网络里材料不足
 ui.vault.tip.pattern = 中键选物品，左键放进合成格，右键清格

@@ -67,6 +67,11 @@ pub enum RemotePage {
     Providers(Vec<RemoteProvider>),
     /// 机柜。
     Cabinet(RemoteCabinet),
+    /// 流体导出口。
+    Port {
+        /// 正在送的液体登记名；没指定为空。
+        fluid: String,
+    },
 }
 
 fn text(r: &mut Reader<'_>) -> Result<String, String> {
@@ -102,6 +107,9 @@ impl RemotePage {
     pub(crate) fn write(&self, w: &mut Writer) {
         match self {
             Self::Cabinet(c) => c.write(w),
+            Self::Port { fluid } => {
+                w.u32(4).bytes(fluid.as_bytes());
+            }
             Self::Drive(disks) => {
                 w.u32(0).u32(disks.len() as u32);
                 for disk in disks {
@@ -174,6 +182,7 @@ impl RemotePage {
                 Self::Providers(groups)
             }
             3 => Self::Cabinet(RemoteCabinet::read(r)?),
+            4 => Self::Port { fluid: text(r)? },
             _ => return Err("未知库网窗口".into()),
         })
     }
@@ -189,6 +198,13 @@ impl VaultNet {
         world: &dyn BlockAccess,
         blocks: &dyn BlockRegistry,
     ) -> Option<RemotePage> {
+        let block = world.block(pos).and_then(|id| blocks.def(id));
+        if block.is_some_and(|d| d.name == crate::ports::EXPORT) {
+            // 液体名要工厂的液体表，由调用方填。
+            return Some(RemotePage::Port {
+                fluid: String::new(),
+            });
+        }
         if self.is_rack(pos) {
             let disks = (0..SLOTS)
                 .map(|i| {

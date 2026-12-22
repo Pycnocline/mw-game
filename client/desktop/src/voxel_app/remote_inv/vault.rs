@@ -4,7 +4,7 @@
 use super::RemoteInv;
 use crate::voxel_app::Play;
 use crate::voxel_ui::VoxelUi;
-use mw_net::{NetSession, SessionCmd, SessionEvent, TerminalView, VaultOp};
+use mw_net::{NetSession, RemotePage, SessionCmd, SessionEvent, TerminalView, VaultOp};
 use mw_ui::i18n::{tr, tr_args};
 use mw_world::BlockPos;
 
@@ -45,6 +45,9 @@ pub(super) fn forward(session: &NetSession, vui: &mut VoxelUi, inv: &mut RemoteI
     if !inv.settled() {
         return;
     }
+    if let Some(pos) = vui.take_port_query() {
+        session.query_vault([pos.x, pos.y, pos.z], None);
+    }
     let Some(pos) = vui.online_vault_pos() else {
         inv.vault.dirty = false;
         inv.vault.since_ms = 0.0;
@@ -72,6 +75,11 @@ impl Play {
     /// 服务端终端内容到了。
     fn on_vault_contents(&mut self, pos: [i32; 3], view: Option<TerminalView>) {
         let pos = BlockPos::new(pos[0], pos[1], pos[2]);
+        if let Some(RemotePage::Port { fluid }) = view.as_ref().and_then(|v| v.page.as_ref()) {
+            let notice = self.game.port_fluid_notice(fluid);
+            self.push_notice(notice);
+            return;
+        }
         let open = self.remote_inv.vault.awaiting == Some(pos);
         if open {
             self.remote_inv.vault.awaiting = None;

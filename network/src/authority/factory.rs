@@ -108,7 +108,11 @@ impl FactoryHost {
         self.state.craft_sites(&self.mirror, &mut self.containers);
         self.state
             .tick_controllers(&self.mirror, &mut self.containers);
-        self.tick_vault(dt);
+        let locks = &server.locks;
+        self.tick_vault(dt, &|port, tank| {
+            let owner = locks.get(port).map_or(0, |a| a.owner());
+            locks.allows(tank, owner)
+        });
         let back = self
             .sync_chests
             .write_back(&self.containers, &mut chest_source::ServerChests(server));

@@ -79,6 +79,8 @@ pub enum GearOp {
         /// 手上物品的内容，服务端填写；空名表示空手。
         part: Carried,
     },
+    /// 流体导出口换下一种要送的液体。
+    PortFluid,
 }
 
 /// 一次操作里背包的变化。
@@ -138,6 +140,7 @@ impl VaultNet {
             GearOp::RackInsert { .. } | GearOp::RackEject { .. } => self.is_rack(pos),
             GearOp::BulkLock { .. } => self.site().bulk_medium(pos) == Some(Medium::Item),
             GearOp::CabinetClick { .. } => self.cabinet(pos).is_some(),
+            GearOp::PortFluid => self.is_port(pos),
             _ => self.is_terminal(pos) && self.site().online(pos),
         }
     }
@@ -214,6 +217,7 @@ impl VaultNet {
                 let bytes = self.card_at(pos, at(*provider), *card)??.to_vec();
                 out.give.push(Carried::of(items, card_stack(items, bytes)?));
             }
+            GearOp::PortFluid => {}
             GearOp::CabinetClick { socket, slot, part } => {
                 return self.cabinet_bag(pos, usize::from(*socket), *slot, part, items);
             }
@@ -271,6 +275,7 @@ impl VaultNet {
             GearOp::CabinetClick { socket, part, .. } => {
                 self.cabinet_click(pos, usize::from(*socket), part, items)
             }
+            GearOp::PortFluid => self.next_port_fluid(pos).is_some(),
         }
     }
 }

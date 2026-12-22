@@ -10,7 +10,7 @@ use mw_items::ItemRegistry;
 use mw_items::RecipeRegistry;
 use mw_runtime::PackPlan;
 use mw_save::{DirStore, StateStore};
-use mw_vault_host::{BagMove, GearEnv, GearOp, PlanAsk, RemotePage, TerminalView};
+use mw_vault_host::{Allows, BagMove, GearEnv, GearOp, PlanAsk, RemotePage, TerminalView};
 use mw_vault_host::{VaultNet, VaultOp};
 use mw_world::{BlockId, BlockRegistry};
 use mw_world::{BlockPos, ChunkPos, Registry, WorldEvent};
@@ -96,8 +96,14 @@ impl FactoryHost {
     ) -> Option<TerminalView> {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
         let v = self.vault.as_mut()?;
-        let page = v.net.remote_page(at, &v.items, &self.mirror, &v.blocks);
-        if let Some(RemotePage::Drive(_) | RemotePage::Cabinet(_)) = page {
+        let mut page = v.net.remote_page(at, &v.items, &self.mirror, &v.blocks);
+        if let Some(RemotePage::Port { fluid }) = page.as_mut() {
+            let key = v.net.port_fluid(at);
+            let key = key.and_then(|k| self.state.industry.fluid_key(k));
+            *fluid = key.unwrap_or_default().to_owned();
+        }
+        if let Some(RemotePage::Drive(_) | RemotePage::Cabinet(_) | RemotePage::Port { .. }) = page
+        {
             return Some(TerminalView {
                 page,
                 ..TerminalView::default()
@@ -177,10 +183,13 @@ impl FactoryHost {
         }
     }
 
-    pub(super) fn tick_vault(&mut self, dt_ms: u64) {
+    /// 订单和流体导出入口按游戏时间走。`allows` 按容器锁回答口能不能动用储罐。
+    pub(super) fn tick_vault(&mut self, dt_ms: u64, allows: &Allows<'_>) {
         if let Some(v) = self.vault.as_mut() {
             v.net
                 .tick_orders(Some(&mut self.state), &self.mirror, &v.items, dt_ms);
+            let tanks = (&mut self.state, &self.mirror);
+            v.net.tick_fluid_ports(&v.blocks, tanks, allows, dt_ms);
         }
     }
 

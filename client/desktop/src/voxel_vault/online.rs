@@ -16,6 +16,8 @@ use mw_world::BlockPos;
 pub(crate) struct OnlineTerminal {
     /// 右键了终端，还没向服务端问。
     request: Option<BlockPos>,
+    /// 换过液体的导出口。
+    port: Option<BlockPos>,
     /// 正开着的终端：位置、查询条件、最近一次内容。
     open: Option<(BlockPos, VaultFilter, TerminalView)>,
     /// 等着发给服务端的操作。
@@ -31,6 +33,12 @@ pub(crate) struct OnlineTerminal {
 impl OnlineTerminal {
     pub(super) fn ask(&mut self, pos: BlockPos) {
         self.request = Some(pos);
+    }
+
+    pub(super) fn next_port_fluid(&mut self, pos: BlockPos) {
+        let op = VaultOp::Gear(mw_net::GearOp::PortFluid);
+        self.ops.push(([pos.x, pos.y, pos.z], op));
+        self.port = Some(pos);
     }
 
     pub(super) fn bulk_lock(&mut self, pos: BlockPos, item: Option<String>) {
@@ -59,6 +67,11 @@ impl VoxelUi {
     /// 本帧要向服务端问的终端。
     pub(crate) fn take_vault_request(&mut self) -> Option<BlockPos> {
         self.online_terminal.request.take()
+    }
+
+    /// 换过液体、等命令落定后要问一次的导出口。
+    pub(crate) fn take_port_query(&mut self) -> Option<BlockPos> {
+        self.online_terminal.port.take()
     }
 
     /// 本帧要发的操作。

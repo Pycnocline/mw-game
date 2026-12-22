@@ -24,8 +24,8 @@ pub const PORT_BATCH: u32 = 4;
 /// 一次调用最多补跑的拍数，停顿更久的部分不补。
 const MAX_CATCH_UP: u64 = 20;
 const VERSION: u8 = 2;
-const IMPORT: &str = "base:vault_port_in";
-const EXPORT: &str = "base:vault_port_out";
+pub(crate) const IMPORT: &str = "base:vault_port_in";
+pub(crate) const EXPORT: &str = "base:vault_port_out";
 pub(crate) const SIDES: [[i32; 3]; 6] = [
     [0, -1, 0],
     [0, 1, 0],
@@ -62,6 +62,14 @@ pub(crate) struct Ports {
 }
 
 impl Ports {
+    /// 走过 `dt_ms` 后该跑的拍数。
+    pub(crate) fn beats(&mut self, dt_ms: u64) -> u64 {
+        self.carry_ms += dt_ms;
+        let beats = self.carry_ms / PORT_PERIOD_MS;
+        self.carry_ms %= PORT_PERIOD_MS;
+        beats.min(MAX_CATCH_UP)
+    }
+
     /// 方块换掉后丢掉它的设置。
     pub(crate) fn forget(&mut self, events: &[WorldEvent]) {
         for event in events {
@@ -128,6 +136,11 @@ impl VaultNet {
         }
     }
 
+    /// 记下的摆放里 `pos` 是不是库网接口。联机命令用它认导出口。
+    pub(crate) fn is_port(&mut self, pos: BlockPos) -> bool {
+        self.port_positions().contains(&pos)
+    }
+
     /// 导入导出口按游戏时间走 `dt_ms`，返回是否搬动过东西。
     pub fn tick_ports(
         &mut self,
@@ -136,28 +149,26 @@ impl VaultNet {
         dt_ms: u64,
         mut tanks: Option<Tanked<'_>>,
     ) -> bool {
-        self.ports.carry_ms += dt_ms;
-        let beats = self.ports.carry_ms / PORT_PERIOD_MS;
+        let beats = self.ports.beats(dt_ms);
         if beats == 0 {
             return false;
         }
-        self.ports.carry_ms %= PORT_PERIOD_MS;
         let at = self.port_positions();
         let mut moved = false;
-        for _ in 0..beats.min(MAX_CATCH_UP) {
+        for _ in 0..beats {
             for &pos in &at {
                 let here = [pos.x, pos.y, pos.z];
                 match world.block_name(here) {
                     Some(IMPORT) => {
                         moved |= self.import(pos, world, items);
                         if let Some(t) = tanks.as_mut() {
-                            moved |= self.import_fluid(pos, world, t);
+                            moved |= self.import_fluid(pos, &|a, b| world.allows(a, b), t);
                         }
                     }
                     Some(EXPORT) => {
                         moved |= self.export(pos, world, items);
                         if let Some(t) = tanks.as_mut() {
-                            moved |= self.export_fluid(pos, world, t);
+                            moved |= self.export_fluid(pos, &|a, b| world.allows(a, b), t);
                         }
                     }
                     _ => {}
@@ -167,7 +178,7 @@ impl VaultNet {
         moved
     }
 
-    fn port_positions(&mut self) -> Vec<BlockPos> {
+    pub(crate) fn port_positions(&mut self) -> Vec<BlockPos> {
         let site = self.network.site();
         if self.ports.at.0 != site.revision() {
             let at = site

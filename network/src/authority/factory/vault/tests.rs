@@ -10,7 +10,6 @@ use mw_vault_host::{disk_stack, written_card, PatternDraft, RackUse};
 use mw_vault_host::{Carried, DraftNames, GearOp};
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, NameTable, World};
 use std::sync::Arc;
-
 const ME: PlayerId = PlayerId(7);
 const TERM: [i32; 3] = [3, 1, 1];
 
@@ -297,4 +296,5 @@ fn a_query_can_ask_for_a_plan_without_taking_stock() {
     assert!(back.unwrap().plan.is_some());
 }
 
+mod fluid;
 mod gear;

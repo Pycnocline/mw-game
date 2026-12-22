@@ -65,9 +65,25 @@ impl VoxelGame {
             "base:vault_term_feed",
             "base:vault_rack",
             "base:vault_bulk_core",
+            "base:vault_port_out",
         ]
         .iter()
         .any(|name| self.registry().lookup(name) == Some(id))
+    }
+
+    /// 右键的是不是流体导出口（空手时换液体）。
+    pub fn online_export_port(&self, pos: mw_world::BlockPos) -> bool {
+        let port = self.registry().lookup("base:vault_port_out");
+        port.is_some() && self.dim.streamer.world().block(pos) == port
+    }
+
+    /// 导出口现在送什么，给玩家的提示。
+    pub fn port_fluid_notice(&self, key: &str) -> String {
+        if key.is_empty() {
+            return crate::i18n::tr("play.vault.port_fluid_off");
+        }
+        let name = crate::look_factory::fluid_name(key).unwrap_or_else(|| key.to_owned());
+        crate::i18n::tr_args("play.vault.port_fluid_set", &[("fluid", &name)])
     }
 
     /// 右键的是单品巨库控制器时，给出指定物品的命令和给玩家的提示。

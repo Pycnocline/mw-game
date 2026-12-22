@@ -142,10 +142,16 @@ impl VaultScreen {
             grouped(row.count)
         };
         let stored = crate::i18n::tr_args("ui.vault.tip.stored", &[("n", &amount)]);
-        let hint = crate::i18n::tr("ui.vault.tip.take");
-        let pick = crate::i18n::tr("ui.vault.tip.pick");
+        // 液体不能手取，也进不了合成区。
+        let hints: &[&str] = if row.fluid {
+            &["ui.vault.tip.fluid"]
+        } else {
+            &["ui.vault.tip.take", "ui.vault.tip.pick"]
+        };
+        let hints: Vec<_> = hints.iter().map(|key| crate::i18n::tr(key)).collect();
         let order = crate::i18n::tr("ui.vault.tip.order");
-        let mut lines = vec![row.name.as_str(), &stored, &hint, &pick];
+        let mut lines = vec![row.name.as_str(), &stored];
+        lines.extend(hints.iter().map(String::as_str));
         if row.craftable {
             lines.push(&order);
         }
