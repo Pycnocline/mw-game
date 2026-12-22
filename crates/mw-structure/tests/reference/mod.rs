@@ -87,6 +87,7 @@ impl Structures {
         let placeholder = Check::Broken(Report {
             facing: Facing::North,
             segments: u32::MAX,
+            total: 0,
             issues: vec![],
         });
         self.tracked.insert(

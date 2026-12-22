@@ -1,7 +1,9 @@
 use crate::blueprint::Blueprint;
 use crate::check::{check, footprint, Check, Report};
 use crate::event::StructureEvent;
+use crate::incremental::Grid;
 use crate::index::ReachIndex;
+use crate::layout::Layout;
 use crate::memory::{Memory, Remembered};
 use crate::scan::find_blocks;
 use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, WorldEvent};
@@ -12,6 +14,8 @@ pub(crate) struct Tracked {
     pub(crate) last: Check,
     /// What stood at each position of the footprint when last found formed.
     pub(crate) seen: Vec<BlockId>,
+    /// Cell-by-cell results of a large structure, so it is never reread whole.
+    pub(crate) grid: Option<Box<Grid>>,
 }
 
 /// Follows every controller and rechecks only the structures a block change or a
@@ -20,6 +24,10 @@ pub(crate) struct Tracked {
 #[derive(Default)]
 pub struct Structures {
     pub(crate) blueprints: Vec<Blueprint>,
+    /// Per blueprint, set when it is large enough to be followed cell by cell.
+    pub(crate) layouts: Vec<Option<Layout>>,
+    /// Overrides [`crate::incremental::LARGE`].
+    pub(crate) large: Option<usize>,
     /// The first blueprint each controller block belongs to.
     by_block: HashMap<BlockId, usize>,
     pub(crate) tracked: BTreeMap<BlockPos, Tracked>,
@@ -28,7 +36,7 @@ pub struct Structures {
     pub(crate) memory: Memory,
     /// Chunks some structure reaches into that changed since its last check.
     pub(crate) deferred: BTreeSet<ChunkPos>,
-    formed: usize,
+    pub(crate) formed: usize,
     checks: u64,
     changes: u64,
 }
@@ -40,6 +48,7 @@ impl Structures {
             self.by_block.entry(block).or_insert(index);
         }
         self.index.add_shape(&bp);
+        self.layouts.push(Layout::of(&bp, self.large));
         self.blueprints.push(bp);
         index
     }
@@ -83,7 +92,7 @@ impl Structures {
         self.by_block.get(&block).copied()
     }
 
-    fn send(&mut self, event: StructureEvent, out: &mut Vec<StructureEvent>) {
+    pub(crate) fn send(&mut self, event: StructureEvent, out: &mut Vec<StructureEvent>) {
         self.changes += 1;
         out.push(event);
     }
@@ -98,6 +107,9 @@ impl Structures {
             return;
         };
         self.checks += 1;
+        if self.layouts[t.blueprint].is_some() {
+            return self.recheck_cells(world, pos, out);
+        }
         let bp = &self.blueprints[t.blueprint];
         let world = &Remembered {
             world,
@@ -109,27 +121,9 @@ impl Structures {
             let cells = footprint(bp, pos, f.facing, f.segments);
             t.seen.extend(cells.filter_map(|p| world.block(p)));
         }
-        if t.last == now {
-            return;
+        if t.last != now {
+            self.settle(pos, now, out);
         }
-        let was = std::mem::replace(&mut t.last, now.clone());
-        self.formed -= usize::from(matches!(was, Check::Formed(_)));
-        self.formed += usize::from(matches!(now, Check::Formed(_)));
-        let event = match (now, was) {
-            (Check::Formed(formed), Check::Formed(_)) => StructureEvent::Changed {
-                controller: pos,
-                formed,
-            },
-            (Check::Formed(formed), _) => StructureEvent::Formed {
-                controller: pos,
-                formed,
-            },
-            (Check::Broken(report), _) => StructureEvent::Broken {
-                controller: pos,
-                report,
-            },
-        };
-        self.send(event, out);
     }
 
     /// Start following the controller at `pos` if its block belongs to a
@@ -151,6 +145,7 @@ impl Structures {
         let last = Check::Broken(Report {
             facing: crate::Facing::North,
             segments: u32::MAX,
+            total: 0,
             issues: vec![],
         });
         self.track(pos, blueprint, last);
@@ -166,6 +161,7 @@ impl Structures {
             blueprint,
             last,
             seen,
+            grid: None,
         };
         self.tracked.insert(pos, new);
         self.index.insert((pos, blueprint));
@@ -215,7 +211,9 @@ impl Structures {
                 dirty.remove(&pos);
                 fresh.remove(&pos);
             }
-            dirty.extend(self.index.reaching(pos));
+            let reached: Vec<BlockPos> = self.index.reaching(pos).collect();
+            self.note_cell(&reached, pos);
+            dirty.extend(reached);
             dirty.extend(self.index.missing_near(&self.deferred, pos));
             if self.adopt(world, pos, &mut out) {
                 fresh.insert(pos);
@@ -253,6 +251,7 @@ impl Structures {
         let mut stale: BTreeSet<BlockPos> = BTreeSet::new();
         for chunk in std::mem::take(&mut self.deferred).iter().chain(chunks) {
             stale.extend(self.index.touching(*chunk));
+            self.note_chunk(*chunk);
         }
         let mut out = Vec::new();
         for &chunk in chunks {

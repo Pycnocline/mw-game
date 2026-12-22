@@ -128,6 +128,7 @@ pub fn check(bp: &Blueprint, origin: BlockPos, world: &dyn BlockAccess) -> Check
                 best = Some(Report {
                     facing,
                     segments: n,
+                    total: found.len(),
                     issues: found,
                 });
             }

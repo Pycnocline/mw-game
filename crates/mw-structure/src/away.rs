@@ -44,6 +44,12 @@ impl Structures {
             let Check::Formed(f) = &t.last else {
                 continue;
             };
+            if let Some(layout) = &self.layouts[t.blueprint] {
+                for (pos, block) in layout.seen_in(c, f.facing, chunk, &t.seen) {
+                    self.memory.keep(pos, block);
+                }
+                continue;
+            }
             let cells = footprint(&self.blueprints[t.blueprint], c, f.facing, f.segments);
             for (pos, &block) in cells.zip(&t.seen).filter(|(p, _)| p.chunk() == chunk) {
                 self.memory.keep(pos, block);
@@ -57,6 +63,7 @@ impl Structures {
     /// [`Blueprint::reach`] of the controller; either then rechecks what reaches it.
     pub fn defer_chunk(&mut self, chunk: ChunkPos) {
         if self.index.touches(chunk) {
+            self.note_chunk(chunk);
             self.deferred.insert(chunk);
         }
     }

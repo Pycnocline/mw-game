@@ -22,11 +22,15 @@ impl Structures {
             return None;
         };
         let bp = self.blueprints.get(tracked.blueprint)?;
+        if let Some(grid) = &tracked.grid {
+            return Some(grid.plan(bp, controller, report));
+        }
         let cells = required(bp, controller, report.facing, report.segments);
         Some(
             cells
                 .map(|(pos, expected)| {
-                    let issue = report.issues.iter().find(|i| i.pos == pos);
+                    let found = report.issues.binary_search_by_key(&pos, |i| i.pos);
+                    let issue = found.ok().map(|n| &report.issues[n]);
                     PlanCell {
                         pos,
                         expected: expected.to_vec(),

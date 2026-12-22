@@ -49,7 +49,8 @@ struct Rig {
 }
 
 impl Rig {
-    fn open(seed: u64) -> Self {
+    /// `large`：改按格跟踪的门槛，`Some(0)` 让能按格的蓝图都走那条路。
+    fn open(seed: u64, large: Option<usize>) -> Self {
         let mut reg = Registry::new();
         for (i, n) in NAMES.iter().enumerate() {
             reg.register(BlockDef::solid(&format!("base:{n}"), i as u32 + 1))
@@ -60,6 +61,9 @@ impl Rig {
             .map(|b| Blueprint::from_json(b, &reg).unwrap())
             .collect();
         let (mut new, mut old) = (Structures::default(), reference::Structures::default());
+        if let Some(cells) = large {
+            new.set_incremental_threshold(cells);
+        }
         for bp in &blueprints {
             assert_eq!(new.add_blueprint(bp.clone()), old.add_blueprint(bp.clone()));
         }
@@ -212,8 +216,8 @@ fn chunks() -> impl Iterator<Item = (i32, i32, i32)> {
 #[test]
 fn random_edits_send_the_same_events_as_the_full_scan() {
     let mut formed = 0;
-    for seed in 0..24 {
-        let mut r = Rig::open(seed);
+    for (seed, large) in (0..24).flat_map(|s| [(s, None), (s, Some(0))]) {
+        let mut r = Rig::open(seed, large);
         for _ in 0..80 {
             for _ in 0..=r.rng.below(6) {
                 r.edit();
@@ -230,8 +234,8 @@ fn random_edits_send_the_same_events_as_the_full_scan() {
 
 #[test]
 fn random_chunk_loads_send_the_same_events_as_the_full_scan() {
-    for seed in 100..124 {
-        let mut r = Rig::open(seed);
+    for (seed, large) in (100..124).flat_map(|s| [(s, None), (s, Some(0))]) {
+        let mut r = Rig::open(seed, large);
         // 先搭好再全部流出，然后逐批流入，期间穿插编辑。
         for _ in 0..70 {
             r.edit();
@@ -257,8 +261,8 @@ fn random_chunk_loads_send_the_same_events_as_the_full_scan() {
 #[test]
 fn chunks_coming_and_going_leave_every_loaded_structure_the_same() {
     let (mut compared, mut formed, mut kept) = (0, 0, 0);
-    for seed in 200..328 {
-        let mut r = Rig::open(seed);
+    for (seed, large) in (200..328).flat_map(|s| [(s, None), (s, Some(0))]) {
+        let mut r = Rig::open(seed, large);
         for _ in 0..100 {
             for _ in 0..r.rng.below(4) {
                 match r.rng.below(4) {
