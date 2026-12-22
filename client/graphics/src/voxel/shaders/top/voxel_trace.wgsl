@@ -1,6 +1,6 @@
 // 画面里找不到倒影时，在体素网格里沿反射方向找。空区块和区块里空的 4×4×4 小块一步跨过。
 // 网格布局见 grid.rs；没有网格时绑的是全零的小缓冲，步数为 0，不进循环。
-struct GridSlot { chunk: vec3<i32>, filled: i32, mask: vec4<u32> }
+struct GridSlot { chunk: vec3<i32>, filled: i32, mask: vec4<u32> } // mask.z 为 1：内容还没写进来
 struct Tracing {
     steps: f32,
     reach: f32,
@@ -26,11 +26,18 @@ fn grid_slot(chunk: vec3<i32>) -> i32 {
     return w.x + w.z * GRID_SPAN.x + w.y * GRID_SPAN.x * GRID_SPAN.z;
 }
 
+// 这一格的区块已经加载，内容还没写进来。
+fn grid_waiting(v: vec3<i32>) -> bool {
+    let chunk = v >> vec3<u32>(4u);
+    let slot = grid_slot(chunk);
+    return grid_slots[slot].mask.z != 0u && all(grid_slots[slot].chunk == chunk);
+}
+
 fn grid_cell(v: vec3<i32>) -> u32 {
     let chunk = v >> vec3<u32>(4u);
     let slot = grid_slot(chunk);
     // 网格边上还没读到的区块按露天的空气算。
-    if any(grid_slots[slot].chunk != chunk) { return 15u << 16u; }
+    if any(grid_slots[slot].chunk != chunk) || grid_slots[slot].mask.z != 0u { return 15u << 16u; }
     let l = v & vec3<i32>(15);
     return grid_cells[slot * 4096 + l.x + l.z * 16 + l.y * 256];
 }
@@ -80,6 +87,7 @@ struct Met {
     hit: vec3<f32>, // 相对相机所在那一格的角
     shown: vec3<f32>,
     glow: u32,
+    unsure: bool, // 路上穿过了还没写进来的区块
 }
 const MET_NOTHING = 0u; // 走到头也没有挡住
 const MET_BLOCK = 1u;
@@ -117,7 +125,7 @@ fn lamp_hit(m: vec4<u32>, o: vec3<f32>, inv: vec3<f32>) -> LampHit {
 fn walk_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp: vec3<i32>) -> Met {
     // 整格和零头分开算，离原点很远也不丢精度。
     let base = vec3<i32>(floor(g.eye_time.xyz));
-    var met = Met(MET_NOTHING, vec3<i32>(0), vec3(0.), vec3(0.), vec3(0.), 0u);
+    var met = Met(MET_NOTHING, vec3<i32>(0), vec3(0.), vec3(0.), vec3(0.), 0u, false);
     let o = start + fract(g.eye_time.xyz);
     let d = select(dir, vec3(1e-5), abs(dir) < vec3(1e-5));
     let inv = 1. / d;
@@ -133,6 +141,7 @@ fn walk_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp: vec3
         var size = 1;
         if any(grid_slots[slot].chunk != chunk) || grid_slots[slot].filled == 0 {
             size = 16;
+            met.unsure = met.unsure || (all(grid_slots[slot].chunk == chunk) && grid_slots[slot].mask.z != 0u);
         } else {
             let b = vec3<u32>(v & vec3<i32>(15)) >> vec3<u32>(2u);
             let bit = b.x + b.z * 4u + b.y * 16u;
@@ -161,7 +170,7 @@ fn walk_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp: vec3
                     let glow = m.x >> 24u;
                     let passes = glow > 0u && lamp.x != NO_LAMP.x;
                     if ((cell & GRID_LEAFY) == 0u || tex.a >= 0.5) && !passes {
-                        return Met(MET_BLOCK, v, side, hit, tex.rgb, glow);
+                        return Met(MET_BLOCK, v, side, hit, tex.rgb, glow, met.unsure);
                     }
                 }
             }
@@ -173,15 +182,17 @@ fn walk_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp: vec3
         side = -sign(d) * vec3<f32>(each <= vec3(t));
         // 正好穿过棱时只认一个面。
         if side.y != 0. { side = vec3(0., side.y, 0.); } else if side.x != 0. { side = vec3(side.x, 0., 0.); }
-        if t > reach { return met; }
+        if t > reach { break; }
     }
-    met.end = MET_LIMIT;
+    if t <= reach { met.end = MET_LIMIT; }
     return met;
 }
 
 // 沿 `dir` 看过去有多亮。参数同上。
 fn trace_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32) -> Traced {
     let met = walk_grid(start, dir, wide, tracing.reach, NO_LAMP);
+    // 前面也许还挡着没写进来的方块，看见什么都不作数。
+    if met.unsure { return Traced(vec3(0.), 0., 0.); }
     if met.end != MET_BLOCK { return Traced(vec3(0.), 0., select(0., 1., met.end == MET_NOTHING)); }
     let base = vec3<i32>(floor(g.eye_time.xyz));
     let light = grid_light(base, met.hit, met.cell + vec3<i32>(met.side), met.side, met.shown, met.glow);

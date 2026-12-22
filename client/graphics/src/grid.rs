@@ -145,7 +145,8 @@ impl VoxelGrid {
         &self.cells
     }
 
-    /// 每槽位一项：`vec4<i32>`（区块坐标和占用格数）加 `vec4<u32>`（前两个是小块掩码）。
+    /// 每槽位一项：`vec4<i32>`（区块坐标和占用格数）加 `vec4<u32>`（前两个是小块掩码，
+    /// 第三个为 1 表示内容还没写进来）。
     pub fn slots(&self) -> &Buffer {
         &self.slots
     }
@@ -190,11 +191,24 @@ impl VoxelGrid {
         // 全是空气也要写：旁边区块的面要读这里的光照。
         let offset = u64::from(at) * CELL_BYTES;
         queue.write_buffer(&self.cells, offset, bytemuck::cast_slice(cells));
-        self.record(queue, at, chunk, filled, mask);
+        self.record(queue, at, chunk, filled, mask, false);
         if let Some(old) = self.held[at as usize].replace(chunk) {
             self.lights.remove(old);
         }
         self.lights.set(chunk, cells, &self.table);
+    }
+
+    /// 区块已经加载，内容还没轮到写。射线穿过它时不能说看见了天空。
+    /// 已经写过内容的区块保持原样，等新内容来换。
+    pub fn expect(&mut self, queue: &Queue, chunk: [i32; 3]) {
+        let at = slot(chunk);
+        if self.held[at as usize] == Some(chunk) {
+            return;
+        }
+        self.record(queue, at, chunk, 0, 0, true);
+        if let Some(old) = self.held[at as usize].replace(chunk) {
+            self.lights.remove(old);
+        }
     }
 
     /// 区块卸载。槽位已被别的区块顶掉时什么也不做。
@@ -202,15 +216,24 @@ impl VoxelGrid {
         let at = slot(chunk);
         if self.held[at as usize] == Some(chunk) {
             // 记一个到不了的坐标，着色器才知道这里没有数据。
-            self.record(queue, at, [i32::MAX; 3], 0, 0);
+            self.record(queue, at, [i32::MAX; 3], 0, 0, false);
             self.held[at as usize] = None;
             self.lights.remove(chunk);
         }
     }
 
-    fn record(&self, queue: &Queue, at: u32, [x, y, z]: [i32; 3], filled: i32, mask: u64) {
+    fn record(
+        &self,
+        queue: &Queue,
+        at: u32,
+        [x, y, z]: [i32; 3],
+        filled: i32,
+        mask: u64,
+        waiting: bool,
+    ) {
         let offset = u64::from(at) * SLOT_BYTES;
-        let record = [x, y, z, filled, mask as i32, (mask >> 32) as i32, 0, 0];
+        let (low, high) = (mask as i32, (mask >> 32) as i32);
+        let record = [x, y, z, filled, low, high, i32::from(waiting), 0];
         queue.write_buffer(&self.slots, offset, bytemuck::cast_slice(&record));
     }
 }

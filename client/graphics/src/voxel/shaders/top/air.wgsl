@@ -40,10 +40,11 @@ fn air_jitter(c: vec2<i32>) -> f32 {
 }
 
 // 空气里的 `p` 露天几成：体素网格里每格存着天光，进屋几格就暗下来，屋里不会有室外的雾。
-// 没有网格时用 `there`，视线尽头那个面的天光。
+// 没有网格或还没写进来时用 `there`，视线尽头那个面的天光。
 fn air_open(p: vec3<f32>, there: f32) -> f32 {
     var sky = there;
-    if tracing.steps > 0. { sky = f32((grid_cell(vec3<i32>(floor(p))) >> 16u) & 15u) / 15.; }
+    let v = vec3<i32>(floor(p));
+    if tracing.steps > 0. && !grid_waiting(v) { sky = f32((grid_cell(v) >> 16u) & 15u) / 15.; }
     return sky * sky * sky * sky;
 }
 

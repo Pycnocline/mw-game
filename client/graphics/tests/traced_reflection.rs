@@ -26,14 +26,14 @@ fn tiles() -> TileSet {
     set
 }
 
-/// 高 1 的一块光滑地面。
-fn floor() -> ChunkMesh {
+/// 高 1 的一块光滑地面，`sky_light` 是照到它的天光。
+fn floor(sky_light: u8) -> ChunkMesh {
     let corners = [(0., 0.), (0., 16.), (16., 16.), (16., 0.)];
     let vertex = |(x, z)| ChunkVertex {
         pos: [x, 1., z],
         normal: 2,
         tile: FLOOR.into(),
-        sky_light: 255,
+        sky_light,
         u: 0,
         v: 0,
         block_light: 0,
@@ -51,14 +51,14 @@ fn floor() -> ChunkMesh {
     }
 }
 
-fn renderer() -> Option<Renderer> {
+fn renderer(sky_light: u8) -> Option<Renderer> {
     let mut r = Renderer::offscreen([240, 160], false).ok()?;
     r.enable_voxels(&tiles(), &ShaderPack::builtin_top())
         .expect("着色器包");
     r.time_of_day = 0.42;
     let (v, device) = r.voxels().expect("区块");
     assert_eq!(v.tier(), Tier::Top);
-    v.upload(device, &[floor()]);
+    v.upload(device, &[floor(sky_light)]);
     Some(r)
 }
 
@@ -124,7 +124,7 @@ fn shot(r: &mut Renderer) -> Vec<u8> {
 
 #[test]
 fn a_shiny_floor_shows_blocks_outside_the_picture() {
-    let Some(mut r) = renderer() else { return };
+    let Some(mut r) = renderer(255) else { return };
     r.set_tracing(Tracing::OFF);
     assert!(r.grid_writer().is_none(), "不找倒影就不占网格的显存");
     let plain = shot(&mut r);
@@ -145,9 +145,43 @@ fn a_shiny_floor_shows_blocks_outside_the_picture() {
     assert!(through != shot(&mut r), "树叶没有倒影");
 }
 
+/// 画面平均有多亮，0 到 255。
+fn brightness(png: &[u8]) -> f64 {
+    let mut reader = png::Decoder::new(std::io::Cursor::new(png))
+        .read_info()
+        .expect("PNG");
+    let mut pixels = vec![0; reader.output_buffer_size()];
+    let info = reader.next_frame(&mut pixels).expect("像素");
+    let used = &pixels[..info.buffer_size()];
+    used.iter().map(|&v| f64::from(v)).sum::<f64>() / used.len() as f64
+}
+
+#[test]
+fn a_dark_floor_shows_no_sky_until_its_chunk_is_written() {
+    let Some(mut r) = renderer(0) else { return };
+    r.set_tracing(Tracing::OFF);
+    let plain = brightness(&shot(&mut r));
+    r.set_tracing(Tracing::default());
+    r.grid_writer().expect("网格").expect([0; 3]);
+    let waiting = brightness(&shot(&mut r));
+    let air = [cell(0, 0, 0); CELLS];
+    r.grid_writer().expect("网格").set([0; 3], &air);
+    let open = brightness(&shot(&mut r));
+    // 改过的区块在等新内容时，旧内容接着用。
+    r.grid_writer().expect("网格").expect([0; 3]);
+    let again = brightness(&shot(&mut r));
+    let all = [plain, waiting, open, again];
+    assert!(open > plain + 8., "写进来是空的，就该映出天空：{all:?}");
+    // 雾也读这份网格，所以不会分毫不差。
+    let near = (waiting - plain).abs() < (open - plain) * 0.1;
+    assert!(near, "还没写进来的区块被当成了露天：{all:?}");
+    let kept = (again - open).abs() < 0.5;
+    assert!(kept, "已有内容的区块被当成了没写：{all:?}");
+}
+
 #[test]
 fn new_tiles_start_a_new_grid() {
-    let Some(mut r) = renderer() else { return };
+    let Some(mut r) = renderer(255) else { return };
     let was = r.grid_writer().expect("网格").serial();
     r.enable_voxels(&tiles(), &ShaderPack::builtin_top())
         .expect("着色器包");

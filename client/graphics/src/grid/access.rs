@@ -2,7 +2,10 @@
 use super::{Material, Tracing, VoxelGrid, CELLS};
 use crate::voxel::VoxelRenderer;
 use crate::Renderer;
+use std::sync::atomic::{AtomicU64, Ordering};
 use wgpu::Queue;
+
+static NEXT_SERIAL: AtomicU64 = AtomicU64::new(1);
 
 /// 往网格里写材质和区块。
 pub struct GridWriter<'a> {
@@ -33,6 +36,11 @@ impl GridWriter<'_> {
         self.grid.set(self.queue, chunk, cells);
     }
 
+    /// 区块已经加载、排着队等写入。写入前射线把它当作看不清，而不是露天。
+    pub fn expect(&mut self, chunk: [i32; 3]) {
+        self.grid.expect(self.queue, chunk);
+    }
+
     /// 区块卸载。
     pub fn remove(&mut self, chunk: [i32; 3]) {
         self.grid.remove(self.queue, chunk);
@@ -55,8 +63,8 @@ impl Renderer {
         }
         let device = &self.screen.device;
         let grid = self.grid.get_or_insert_with(|| {
-            self.grids += 1;
-            VoxelGrid::numbered(device, self.grids)
+            // 全程序一起编号：换了渲染器也要重写，装配入口靠编号认网格。
+            VoxelGrid::numbered(device, NEXT_SERIAL.fetch_add(1, Ordering::Relaxed))
         });
         Some(GridWriter {
             grid,

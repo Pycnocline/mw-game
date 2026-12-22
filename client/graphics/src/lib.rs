@@ -74,8 +74,6 @@ pub struct Renderer {
     effects: Vec<(&'static str, Box<dyn effect::SceneEffect>)>,
     /// 相机周围的体素网格，有人要读时才建，见 [`grid::GridWriter`]。
     grid: Option<grid::VoxelGrid>,
-    /// 建过多少次网格。
-    grids: u64,
     tracing: grid::Tracing,
     /// 装上后两张真实帧之间多送一张生成的画面。
     generation: Option<framegen::Generation>,
@@ -137,7 +135,6 @@ impl Renderer {
             culler: None,
             effects: Vec::new(),
             grid: None,
-            grids: 0,
             tracing: grid::Tracing::default(),
             generation: None,
             generation_problem: None,

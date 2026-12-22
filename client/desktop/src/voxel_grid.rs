@@ -10,8 +10,11 @@ use mw_graphics::Renderer;
 use mw_play::{FrameOutput, VoxelGame};
 use mw_world::{BlockDef, BlockRegistry, ChunkPos, Shape};
 use std::cell::RefCell;
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
+
+mod queue;
+use queue::Queue;
 
 /// 每帧读区块最多花这么久，至少读一个。
 const PER_FRAME: Duration = Duration::from_micros(300);
@@ -26,8 +29,7 @@ struct State {
     serial: u64,
     /// 按方块编号排列的格编码。
     table: Vec<u32>,
-    pending: VecDeque<[i32; 3]>,
-    queued: BTreeSet<[i32; 3]>,
+    queue: Queue,
     /// 相机所在区块，网格窗口以它为中心。
     center: [i32; 3],
     /// 已经送进网格的区块。
@@ -35,15 +37,21 @@ struct State {
 }
 
 impl State {
-    fn queue(&mut self, key: [i32; 3]) {
-        if in_window(self.center, key) && self.queued.insert(key) {
-            self.pending.push_back(key);
+    /// 排队等读。有方块却还没读到的区块先在网格里记一笔；全是空气的本来就看得穿，不用记。
+    fn queue(&mut self, grid: &mut GridWriter<'_>, game: &VoxelGame, key: [i32; 3]) {
+        if !in_window(self.center, key) {
+            return;
+        }
+        let known = self.resident.contains(&key);
+        let [x, y, z] = key;
+        if self.queue.push(key, known) && !known && game.has_blocks(ChunkPos { x, y, z }) {
+            grid.expect(key);
         }
     }
 
     fn drop_chunk(&mut self, grid: &mut GridWriter<'_>, key: [i32; 3]) {
-        self.queued.remove(&key);
-        if self.resident.remove(&key) {
+        let waiting = self.queue.cancel(key);
+        if self.resident.remove(&key) || waiting {
             grid.remove(key);
         }
     }
@@ -55,21 +63,25 @@ impl State {
             return;
         }
         self.center = center;
-        let gone: Vec<_> = self
-            .resident
-            .iter()
+        let gone: Vec<_> = (self.resident.iter().chain(self.queue.iter()))
             .filter(|&&k| !in_window(center, k))
             .copied()
             .collect();
         for key in gone {
             self.drop_chunk(grid, key);
         }
+        self.queue_loaded(grid, game);
+    }
+
+    /// 已加载但还没进网格的都排上队，离相机近的先读。
+    fn queue_loaded(&mut self, grid: &mut GridWriter<'_>, game: &VoxelGame) {
         for c in game.loaded_chunks() {
             let key = [c.x, c.y, c.z];
             if !self.resident.contains(&key) {
-                self.queue(key);
+                self.queue(grid, game, key);
             }
         }
+        self.queue.sort(self.center);
     }
 }
 
@@ -159,14 +171,11 @@ fn start(grid: &mut GridWriter<'_>, game: &VoxelGame) -> State {
     let mut new = State {
         serial: grid.serial(),
         table,
-        pending: VecDeque::new(),
-        queued: BTreeSet::new(),
+        queue: Queue::default(),
         center: chunk_of(game),
         resident: BTreeSet::new(),
     };
-    for c in game.loaded_chunks() {
-        new.queue([c.x, c.y, c.z]);
-    }
+    new.queue_loaded(grid, game);
     new
 }
 
@@ -195,16 +204,16 @@ pub fn update(gpu: &mut Renderer, game: &VoxelGame, out: &FrameOutput) {
         }
         state.recenter(&mut grid, game);
         for mesh in &out.meshes {
-            state.queue(mesh.key);
+            state.queue(&mut grid, game, mesh.key);
         }
         let start = Instant::now();
-        while let Some(key) = state.pending.pop_front() {
-            if !state.queued.remove(&key) {
-                continue;
-            }
+        while let Some(key) = state.queue.pop() {
             if let Some(cells) = read(game, &state.table, key) {
                 grid.set(key, &cells);
                 state.resident.insert(key);
+            } else {
+                state.resident.remove(&key);
+                grid.remove(key);
             }
             if start.elapsed() >= PER_FRAME {
                 break;
@@ -215,7 +224,7 @@ pub fn update(gpu: &mut Renderer, game: &VoxelGame, out: &FrameOutput) {
 
 /// 还有区块等着送进网格。离屏截图要等它清空。
 pub fn busy() -> bool {
-    STATE.with_borrow(|state| state.as_ref().is_some_and(|s| !s.pending.is_empty()))
+    STATE.with_borrow(|state| state.as_ref().is_some_and(|s| !s.queue.is_empty()))
 }
 
 #[cfg(test)]
