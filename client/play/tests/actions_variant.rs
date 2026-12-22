@@ -70,3 +70,42 @@ fn placing_onto_a_replaceable_block_uses_the_cell_behind_it_as_the_click() {
     assert_eq!(rig.game.block(at), Some(stone));
     assert_eq!(rig.count("stone"), 1);
 }
+
+#[test]
+fn placing_same_lavender_or_over_torch_is_rejected_without_consuming() {
+    let mut rig = Rig::new(Mode::Survival);
+    let lavender = rig.block("base:lavender");
+    let torch = rig.block("base:torch_floor");
+    let floor = rig.floor.offset([1, 0, 0]);
+    let at = rig.floor.offset([1, 1, 0]);
+
+    rig.inv.inv.set(0, Some(rig.stack("lavender", 2)));
+    rig.game.set_block(at, lavender);
+    let res = rig.act(
+        Action::UseBlock {
+            pos: pos(floor),
+            face: 2,
+            hand: 0,
+            look: 0xFF,
+        },
+        Mode::Survival,
+    );
+    assert!(res.outcome.is_err(), "{:?}", res.outcome);
+    assert_eq!(rig.game.block(at), Some(lavender));
+    assert_eq!(rig.count("lavender"), 2);
+
+    rig.inv.inv.set(0, Some(rig.stack("stone", 2)));
+    rig.game.set_block(at, torch);
+    let res = rig.act(
+        Action::UseBlock {
+            pos: pos(floor),
+            face: 2,
+            hand: 0,
+            look: 0xFF,
+        },
+        Mode::Survival,
+    );
+    assert!(res.outcome.is_err(), "{:?}", res.outcome);
+    assert_eq!(rig.game.block(at), Some(torch));
+    assert_eq!(rig.count("stone"), 2);
+}

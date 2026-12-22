@@ -200,3 +200,43 @@ fn a_bad_placement_code_is_refused_without_a_trace() {
     }
     assert_eq!(w.digest(), before);
 }
+
+#[test]
+fn placing_the_same_replaceable_flower_rejects_without_consuming() {
+    use basekit::terrain::FLOWER;
+    let target = [0, 65, 1];
+    let click = [0, 65, 0];
+    let mut w = World::new();
+    w.join(ME, &[("flower", 2)]);
+    w.put_block(target, FLOWER);
+    let before = w.digest();
+    let same = w.request(
+        ME,
+        Action::UseBlock {
+            pos: click,
+            face: 4,
+            hand: 0,
+            look: mw_actions::LOOK_NONE,
+        },
+    );
+    assert_eq!(
+        w.exec(&same).unwrap_err(),
+        Reject::Invalid("目标格已是相同方块")
+    );
+    assert_eq!(w.digest(), before);
+    assert_eq!(w.count_in_inv(ME, "flower"), 2);
+    // 不同方块仍可替换可替换植物。
+    w.join(ME, &[("dirt", 2)]);
+    let replace = w.request(
+        ME,
+        Action::UseBlock {
+            pos: click,
+            face: 4,
+            hand: 0,
+            look: mw_actions::LOOK_NONE,
+        },
+    );
+    w.exec(&replace).unwrap();
+    assert_eq!(w.terrain.blocks.get(&target), Some(&DIRT));
+    assert_eq!(w.count_in_inv(ME, "dirt"), 1);
+}

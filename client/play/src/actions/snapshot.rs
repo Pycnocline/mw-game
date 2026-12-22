@@ -107,8 +107,8 @@ impl Aim {
 /// 够核对触达、视线与放置的相邻格。
 pub(crate) struct TerrainSnap {
     specs: Arc<SpecTable>,
-    /// 每格：方块、是否参与视线、能否被放置直接替换。
-    cells: HashMap<[i32; 3], (BlockId, bool, bool)>,
+    /// 每格：方块、是否参与视线、能否被放置直接替换、是否是流体。
+    cells: HashMap<[i32; 3], (BlockId, bool, bool, bool)>,
     /// 非整格方块（线缆、门、半砖、花草之类）挡视线的盒子。
     partial: HashMap<[i32; 3], Vec<Aabb>>,
     revs: HashMap<[i32; 3], u64>,
@@ -135,7 +135,7 @@ impl TerrainSnap {
         let mut snap = Self::empty(specs);
         snap.aim = Aim::Block(pos);
         if let Some(id) = world.block(BlockPos::new(pos[0], pos[1], pos[2])) {
-            snap.cells.insert(pos, (id, true, false));
+            snap.cells.insert(pos, (id, true, false, false));
         }
         snap
     }
@@ -144,7 +144,7 @@ impl TerrainSnap {
     pub(crate) fn aboard(specs: Arc<SpecTable>, cell: [i32; 3]) -> Self {
         let mut snap = Self::empty(specs);
         snap.aim = Aim::Block(cell);
-        snap.cells.insert(cell, (AIR, true, false));
+        snap.cells.insert(cell, (AIR, true, false, false));
         snap
     }
 
@@ -192,8 +192,12 @@ impl TerrainSnap {
         let solid = reg.def(id).is_some_and(|d| {
             d.solid || (d.visible && (!d.liquid || reg.submerged_in(id).is_some()))
         });
-        let replaceable = id != AIR && reg.def(id).is_some_and(|d| !d.solid && !d.liquid);
-        self.cells.insert(pos, (id, solid, replaceable));
+        let replaceable = id != AIR
+            && reg
+                .def(id)
+                .is_some_and(|d| !d.solid && !d.liquid && d.break_ms == 0);
+        let liquid = reg.def(id).is_some_and(|d| d.liquid);
+        self.cells.insert(pos, (id, solid, replaceable, liquid));
         let boxes = mw_world::sight_boxes(reg, id);
         if boxes != [Aabb::FULL] {
             self.partial.insert(pos, boxes);
@@ -214,6 +218,10 @@ impl TerrainRead for TerrainSnap {
 
     fn replaceable(&self, pos: [i32; 3]) -> bool {
         self.cells.get(&pos).is_some_and(|c| c.2)
+    }
+
+    fn liquid(&self, pos: [i32; 3]) -> bool {
+        self.cells.get(&pos).is_some_and(|c| c.3)
     }
 
     fn break_spec(&self, block: BlockId) -> Option<BreakSpec> {

@@ -44,8 +44,8 @@ impl<'a> Wiring for BaseWiring<'a> {
             }
             Action::UseBlock { pos, face, .. } => {
                 let target = use_block::offset(pos, face)?;
-                // 放进可替换的方块（草丛之类，射线会停在它身上）时，射线首个命中就是目标格。
-                let mode = if views.terrain.replaceable(target) {
+                // 放进可替换且参与视线的方块（单机里草丛之类，射线会停在它身上）时，首个命中就是目标格。
+                let mode = if views.terrain.replaceable(target) && views.terrain.solid(target) {
                     Sight::Block
                 } else {
                     Sight::Place

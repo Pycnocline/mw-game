@@ -39,6 +39,10 @@ pub trait TerrainRead {
     fn replaceable(&self, _pos: BlockPos) -> bool {
         false
     }
+    /// 该格是否是流体方块（非实心但可被放置直接覆盖，含水植物要求原格是它）。默认返回 `false`。
+    fn liquid(&self, _pos: BlockPos) -> bool {
+        false
+    }
     /// 含水方块所在的流体方块：放置要求原格是它，移除后原格变回它。默认都不含水。
     fn submerged_in(&self, _block: BlockId) -> Option<BlockId> {
         None

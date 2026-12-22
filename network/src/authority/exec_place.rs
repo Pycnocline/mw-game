@@ -60,7 +60,8 @@ fn check(
         .is_some_and(|chunk| {
             let cell = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
             let old = chunk.get(cell.local());
-            Some(old) != st.block_table.id(mw_factory_host::VACUUM_BLOCK)
+            Some(old) != st.block_table.id(block)
+                && Some(old) != st.block_table.id(mw_factory_host::VACUUM_BLOCK)
                 && (block != mw_factory_host::VACUUM_BLOCK || old == mw_world::AIR)
         });
     if !st.block_names.contains(block) || st.grants.can_edit(ticket, target).is_none() || !loaded {

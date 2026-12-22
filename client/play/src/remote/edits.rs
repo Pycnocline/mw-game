@@ -84,6 +84,9 @@ impl VoxelGame {
         let Some(previous) = self.block(pos) else {
             return false;
         };
+        if previous == block {
+            return false;
+        }
         let Some(edits) = &mut self.remote_edits else {
             return false;
         };

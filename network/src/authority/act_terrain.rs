@@ -115,6 +115,15 @@ impl TerrainRead for LocalTerrain {
         self.block(pos).is_some_and(|b| self.table.is_solid(b))
     }
 
+    fn replaceable(&self, pos: BlockPos) -> bool {
+        self.block(pos)
+            .is_some_and(|b| self.table.is_replaceable(b))
+    }
+
+    fn liquid(&self, pos: BlockPos) -> bool {
+        self.block(pos).is_some_and(|b| self.table.is_liquid(b))
+    }
+
     fn sight_boxes(&self, pos: BlockPos) -> Vec<Aabb> {
         self.block(pos)
             .map_or_else(Vec::new, |b| self.table.sight_boxes(b).to_vec())

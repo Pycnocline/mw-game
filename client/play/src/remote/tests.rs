@@ -150,3 +150,30 @@ fn dimension_change_drops_streamed_chunks_predictions_and_follows_the_new_dimens
     game.apply_remote_chunk(at.chunk(), Chunk::default());
     assert!(game.loaded_chunks().contains(&at.chunk()));
 }
+
+#[test]
+fn predict_remote_place_skips_same_block() {
+    let mut game = remote();
+    let at = BlockPos::new(4, 3, 3);
+    let stone = game.registry.lookup("base:stone").unwrap();
+    let mut chunk = Chunk::default();
+    chunk.set(at.local(), stone);
+    game.apply_remote_spawn([2.5, 2., 3.5]);
+    game.apply_remote_chunk(at.chunk(), chunk);
+    assert!(!game.predict_remote_place(at, stone, None));
+    assert!(!game.predict_remote_place(
+        at,
+        stone,
+        Some(RemoteClick {
+            pos: [4, 2, 3],
+            face: 2,
+            look: 0xFF,
+        })
+    ));
+    let mut sent = 0;
+    game.send_remote_edits(|_, _, _| {
+        sent += 1;
+        NonZeroU64::new(sent)
+    });
+    assert_eq!(sent, 0, "同格同方块不得记录预测或发请求");
+}

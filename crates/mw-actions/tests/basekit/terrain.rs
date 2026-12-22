@@ -16,12 +16,14 @@ pub const SLAB_TOP: BlockId = BlockId(6);
 
 pub const BIN: BlockId = BlockId(7);
 pub const SINK: BlockId = BlockId(8);
-const NAMES: [(&str, BlockId); 7] = [
+pub const FLOWER: BlockId = BlockId(9);
+const NAMES: [(&str, BlockId); 8] = [
     ("base:disposal_sink", SINK),
     ("base:disposal_bin", BIN),
     ("base:slab", SLAB),
     ("base:stone", STONE),
     ("base:dirt", DIRT),
+    ("base:flower", FLOWER),
     ("base:chest", CHEST),
     ("base:bedrock", BEDROCK),
 ];
@@ -56,6 +58,7 @@ impl TerrainRead for Terrain {
             SINK => spec("base:disposal_sink", 100, None, "chest"),
             BIN => spec("base:disposal_bin", 100, None, "chest"),
             DIRT => spec("base:dirt", 300, None, "dirt"),
+            FLOWER => spec("base:flower", 0, None, "flower"),
             CHEST => BreakSpec {
                 container: Some(ContainerKind::Chest),
                 ..spec("base:chest", 500, None, "chest")
@@ -67,6 +70,9 @@ impl TerrainRead for Terrain {
     }
     fn solid(&self, pos: BlockPos) -> bool {
         self.blocks.get(&pos).is_some_and(|b| *b != AIR)
+    }
+    fn replaceable(&self, pos: BlockPos) -> bool {
+        self.blocks.get(&pos) == Some(&FLOWER)
     }
     fn block_id(&self, name: &str) -> Option<BlockId> {
         NAMES.iter().find(|(n, _)| *n == name).map(|(_, id)| *id)

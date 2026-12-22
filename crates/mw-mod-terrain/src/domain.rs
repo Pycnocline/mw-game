@@ -149,18 +149,16 @@ fn check_place(
     if block == AIR || view.break_spec(block).is_none() {
         return Err(Reject::Invalid("放置的方块无效"));
     }
-    loaded(view, pos)?;
-    let door = doors(view).is_some_and(|d| {
-        view.block(pos)
-            .is_some_and(|b| [d.lc, d.uc, d.lo, d.uo].contains(&b))
-    });
-    if view.solid(pos) && (door || !view.replaceable(pos)) {
+    let cur = loaded(view, pos)?;
+    if cur == block {
+        return Err(Reject::Invalid("目标格已是相同方块"));
+    }
+    let door = doors(view).is_some_and(|d| [d.lc, d.uc, d.lo, d.uo].contains(&cur));
+    let occupied = view.solid(pos) || (cur != AIR && !view.liquid(pos));
+    if occupied && (door || !view.replaceable(pos)) {
         return Err(Reject::Invalid("目标格已被占用"));
     }
-    if view
-        .submerged_in(block)
-        .is_some_and(|water| view.block(pos) != Some(water))
-    {
+    if view.submerged_in(block).is_some_and(|water| cur != water) {
         return Err(Reject::Invalid("只能放在水里"));
     }
     let mut sets = vec![(pos, block)];

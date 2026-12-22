@@ -4,6 +4,7 @@ mod bed_cells;
 mod body;
 mod codec;
 mod door;
+mod place;
 
 use crate::*;
 use mw_runtime::action::Stage;
@@ -113,6 +114,11 @@ fn place_then_remove_bumps_chunk_revision() {
     assert_eq!(h.state.placements, 1);
     assert_eq!(
         place_err(&mut h, at, stone),
+        Reject::Invalid("目标格已是相同方块")
+    );
+    let planks = h.id("base:planks");
+    assert_eq!(
+        place_err(&mut h, at, planks),
         Reject::Invalid("目标格已被占用")
     );
     h.run(

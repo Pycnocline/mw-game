@@ -235,6 +235,8 @@ impl VoxelGame {
         }
         let ok = if door {
             crate::doors::place_door(self.dim.streamer.world_mut(), &*self.registry, at, overlap)
+        } else if self.block(at) == Some(block) {
+            false
         } else {
             self.set_block(at, block).is_some()
         };

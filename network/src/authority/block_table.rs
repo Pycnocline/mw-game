@@ -71,6 +71,8 @@ pub(super) struct BlockTable {
     names: Vec<String>,
     specs: Vec<Option<BreakSpec>>,
     solid: Vec<bool>,
+    replaceable: Vec<bool>,
+    liquid: Vec<bool>,
     boxes: Vec<Vec<Aabb>>,
     sight: Vec<Vec<Aabb>>,
     submerged: Vec<Option<BlockId>>,
@@ -89,6 +91,8 @@ impl BlockTable {
             names: names.to_vec(),
             specs: Vec::with_capacity(names.len()),
             solid: Vec::with_capacity(names.len()),
+            replaceable: Vec::with_capacity(names.len()),
+            liquid: Vec::with_capacity(names.len()),
             boxes: Vec::with_capacity(names.len()),
             sight: Vec::with_capacity(names.len()),
             submerged: Vec::new(),
@@ -121,6 +125,15 @@ impl BlockTable {
             table.solid.push(
                 i != AIR.0 as usize && !small && known.is_none_or(|id| reference.is_solid(id)),
             );
+            let (replaceable, liquid) = match known.and_then(|id| reference.def(id)) {
+                Some(d) => (
+                    i != AIR.0 as usize && !d.solid && !d.liquid && d.break_ms == 0,
+                    d.liquid,
+                ),
+                None => (false, false),
+            };
+            table.replaceable.push(replaceable);
+            table.liquid.push(liquid);
             let boxes = match known {
                 _ if door.is_some() => door.unwrap_or_default(),
                 _ if i == AIR.0 as usize => Vec::new(),
@@ -167,6 +180,9 @@ impl BlockTable {
         if let Some(id) = self.ids.get(name).copied() {
             self.specs[id.0 as usize] = Some(spec);
             self.solid[id.0 as usize] = solid;
+            if solid {
+                self.replaceable[id.0 as usize] = false;
+            }
             self.boxes[id.0 as usize] = if solid { vec![Aabb::FULL] } else { Vec::new() };
         }
     }
@@ -231,6 +247,17 @@ impl BlockTable {
 
     pub(super) fn is_solid(&self, block: BlockId) -> bool {
         self.solid.get(block.0 as usize).copied().unwrap_or(false)
+    }
+
+    pub(super) fn is_replaceable(&self, block: BlockId) -> bool {
+        self.replaceable
+            .get(block.0 as usize)
+            .copied()
+            .unwrap_or(false)
+    }
+
+    pub(super) fn is_liquid(&self, block: BlockId) -> bool {
+        self.liquid.get(block.0 as usize).copied().unwrap_or(false)
     }
 }
 
