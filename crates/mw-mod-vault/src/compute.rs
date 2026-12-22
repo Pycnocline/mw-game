@@ -5,10 +5,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use mw_vault::compute::{capacity, CRAFT_COST};
+use mw_vault::compute::{capacity, CRAFT_COST, GATE_UNITS};
 use mw_vault_site::Site;
 use mw_world::BlockPos;
-use mw_zone::{Priority, Request, Scheduler, ZoneId};
+use mw_zone::{Boundary, Priority, Request, Scheduler, ZoneId};
 
 /// 订单排队与开工许可。
 #[derive(Default)]
@@ -98,6 +98,15 @@ impl Compute {
             self.sched.set_zone(id, capacity(f.supply));
             zones.insert(f.key, id);
         }
+        let ports = site.boundaries().into_iter().filter_map(|(a, b)| {
+            Some(Boundary {
+                a: *zones.get(&a)?,
+                b: *zones.get(&b)?,
+                units: GATE_UNITS,
+                open: true,
+            })
+        });
+        self.sched.set_boundaries(ports.collect());
         let live: BTreeSet<ZoneId> = zones.values().copied().collect();
         self.revision = Some(site.revision());
         let old = std::mem::replace(&mut self.zones, zones);
@@ -146,6 +155,29 @@ mod tests {
         s.set_role(BlockPos::new(2, 1, 0), Some(Role::Processor(2)));
         c.update(&s, 1000, &rest);
         assert_eq!(running(&c, 5), 4);
+    }
+
+    #[test]
+    fn a_gate_borrows_from_the_neighbor_until_its_face_is_cut() {
+        let mut s = Site::default();
+        s.set_role(at(0), Some(Role::Device(DeviceKind::Terminal)));
+        s.set_role(at(1), Some(Role::Line(LineKind::Light, 0)));
+        s.set_role(at(2), Some(Role::Device(DeviceKind::Gate)));
+        s.set_role(at(3), Some(Role::Line(LineKind::Light, 0)));
+        s.set_role(at(4), Some(Role::Core));
+        assert_eq!(s.boundaries(), [(at(1), at(3))]);
+        // 本区没有控制核，每刻只有 4 份；两张单共 24 份，借到邻区的算力会快一些。
+        let ticks = |s: &Site| {
+            let mut c = Compute::default();
+            (1..=20).find(|_| {
+                c.update(s, 50, &orders(2));
+                running(&c, 2) == 2
+            })
+        };
+        let joined = ticks(&s);
+        s.toggle_cut(at(3), mw_world::Face::NegX);
+        assert!(s.boundaries().is_empty());
+        assert!(joined < ticks(&s), "断开后借不到，做得更慢");
     }
 
     #[test]

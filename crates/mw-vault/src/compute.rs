@@ -2,6 +2,8 @@
 
 use mw_zone::Capacity;
 
+/// 一个隔离口每刻最多借过去的份数。
+pub const GATE_UNITS: u32 = 6;
 /// 没有控制核的分区也有的保底算力，每刻份数。
 pub const BASE_UNITS: u32 = 4;
 /// 每块控制核每刻多给的份数。

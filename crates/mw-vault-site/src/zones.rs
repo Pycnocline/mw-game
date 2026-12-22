@@ -1,7 +1,8 @@
 //! 分区的事实：每张网由哪一格代表、区内的算力来源一共多少。
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
+use mw_vault::channels::DeviceKind;
 use mw_vault::compute::Supply;
 use mw_world::BlockPos;
 
@@ -47,6 +48,38 @@ impl Site {
             }
         }
         found.into_values().collect()
+    }
+
+    /// 隔离口连着的分区对，用代表格表示。隔离口挨着几张网就两两相邻；扳手断开朝它的那一面即断开。
+    pub fn boundaries(&self) -> Vec<(BlockPos, BlockPos)> {
+        let gates: Vec<BlockPos> = self
+            .placed()
+            .filter(|&(_, r)| r == Role::Device(DeviceKind::Gate))
+            .map(|(p, _)| p)
+            .collect();
+        if gates.is_empty() {
+            return Vec::new();
+        }
+        let mut keys: BTreeMap<usize, BlockPos> = BTreeMap::new();
+        for (&[x, y, z], &label) in self.labels() {
+            let cell = BlockPos::new(x, y, z);
+            let key = keys.entry(label).or_insert(cell);
+            *key = (*key).min(cell);
+        }
+        let layout = self.layout();
+        let mut out = Vec::new();
+        for p in gates {
+            let touched: BTreeSet<usize> = layout
+                .around([p.x, p.y, p.z])
+                .filter_map(|n| self.labels().get(&n).copied())
+                .collect();
+            for (i, a) in touched.iter().enumerate() {
+                for b in touched.iter().skip(i + 1) {
+                    out.push((keys[a], keys[b]));
+                }
+            }
+        }
+        out
     }
 
     /// `pos` 归属分区的代表格。线缆和控制核看自己那张网，设备看它挨着的那张。
