@@ -26,12 +26,16 @@ struct Out {
     @location(5) shadow: vec3<f32>,  // 阴影图坐标
     @location(6) @interpolate(flat) flags: u32,
     @location(7) sky: f32,
+    @location(8) water: vec3<f32>,
 }
 
 const SWAY = 1u;
 const LIQUID = 2u;
 const EMISSIVE = 4u;
 const FINE_UV = 8u;
+// 标志 16|32：所在生态的水色（原色、热带、沼泽、寒带）。
+const WATER_TONE = array<vec3<f32>, 4>(
+    vec3(1., 1., 1.), vec3(0.62, 1.2, 0.98), vec3(0.9, 1.0, 0.55), vec3(0.66, 0.74, 1.04));
 const AO = array<f32, 4>(1.0, 0.72, 0.50, 0.32);
 const NORMALS = array<vec3<f32>, 6>(
     vec3(1., 0., 0.), vec3(-1., 0., 0.), vec3(0., 1., 0.),
@@ -62,6 +66,7 @@ const SKY_SIDE = array<f32, 6>(0.72, 0.72, 1.0, 0.42, 0.60, 0.60);
     o.tile = i.l.x | (i.l.y << 8u);
     o.world = p;
     o.flags = flags;
+    o.water = WATER_TONE[(flags >> 4u) & 3u];
 
     let n = NORMALS[i.a.x];
     let block = select(f32(i.l.z) / 255., 1., (flags & EMISSIVE) != 0u);
@@ -131,7 +136,7 @@ fn shadow_edge(s: vec3<f32>) -> f32 {
 @fragment fn translucent(i: Out) -> @location(0) vec4<f32> {
     let tex = textureSampleBias(tiles, tile_sampler, i.uv, i.tile, g.range.w);
     let to = i.world - g.eye_time.xyz;
-    var c = tone(shade(i, tex));
+    var c = tone(shade(i, vec4(tex.rgb * i.water, tex.a)));
     var alpha = tex.a;
     if (i.flags & LIQUID) != 0u && (i.flags & EMISSIVE) == 0u && on(FX_WATER) {
         let w = i.world;

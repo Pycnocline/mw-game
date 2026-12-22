@@ -71,7 +71,7 @@ pub use lod_view::CoarseView;
 pub use memory::WorldMemory;
 pub use mesh::{
     ChunkMesh, ChunkMesher, FaceCullMesher, MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE,
-    FLAG_WAVING,
+    FLAG_WAVING, WATER_TONE_SHIFT,
 };
 pub use mount::support_face;
 pub use names::{IdRemap, NameTable};

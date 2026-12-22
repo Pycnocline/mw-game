@@ -178,6 +178,7 @@ mod vault_region;
 #[cfg(feature = "vault")]
 mod vault_tools;
 mod view_distance;
+mod water_tone;
 #[cfg(all(test, feature = "factory"))]
 mod wells;
 mod world_feed;

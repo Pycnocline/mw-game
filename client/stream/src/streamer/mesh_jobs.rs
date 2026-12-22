@@ -164,6 +164,7 @@ impl ChunkStreamer {
                 self.tx.clone(),
                 Arc::clone(&self.worker_ns),
             );
+            let decorator = Arc::clone(&self.mesher);
             let skirt = (step > 1).then_some(step as f32);
             // 细区块贴着粗区块时，把粗区块读作空气，朝它的边界面才会画出来。
             let coarse = if step == 1 {
@@ -181,11 +182,12 @@ impl ChunkStreamer {
                 estimate_sky(&mut shared, &above, &*registry);
                 let snap = Snapshot::from_shared(shared);
                 let is_coarse = |c: ChunkPos| coarse.contains(&c);
-                let m = if coarse.is_empty() {
+                let mut m = if coarse.is_empty() {
                     mesher.mesh(&snap, &*registry, pos)
                 } else {
                     mesher.mesh(&CoarseView::new(&snap, &is_coarse), &*registry, pos)
                 };
+                decorator.decorate(pos, &mut m);
                 track(&ns, 2, t);
                 let _ = tx.send(Msg::Meshed {
                     pos,

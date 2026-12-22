@@ -12,6 +12,8 @@ pub const FLAG_WAVING: u8 = 1;
 pub const FLAG_LIQUID_SURFACE: u8 = 2;
 /// 顶点标志：自发光方块，不受环境明暗影响。
 pub const FLAG_EMISSIVE: u8 = 4;
+/// 水色下标在顶点标志里的起始位（占两位，0 为贴图原色）。8 已被细分盒体占用。
+pub const WATER_TONE_SHIFT: u8 = 4;
 
 /// 顶点。位置为相对区块原点的局部坐标，渲染器用区块原点平移。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -64,6 +66,9 @@ pub trait ChunkMesher {
         registry: &dyn BlockRegistry,
         chunk: ChunkPos,
     ) -> ChunkMesh;
+
+    /// 网格生成后的补充处理。调用方对任何细度的网格都调用一次，默认不改。
+    fn decorate(&self, _chunk: ChunkPos, _mesh: &mut ChunkMesh) {}
 }
 
 /// 逐面剔除加环境遮蔽与平滑光照。只生成与透明方块或空气相邻的面，每格一个四边形。

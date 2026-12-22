@@ -29,10 +29,14 @@ struct Out {
     @location(2) light: vec2<f32>,
     @location(3) shade: f32,
     @location(4) dist: f32,
+    @location(5) water: vec3<f32>,
 }
 
 const FACE_SHADE = array<f32, 6>(0.78, 0.78, 1.0, 0.55, 0.66, 0.66);
 const AO_SHADE = array<f32, 4>(1.0, 0.8, 0.62, 0.45);
+// Flags 16|32: water tone of the biome (plain, tropical, marsh, cold).
+const WATER_TONE = array<vec3<f32>, 4>(
+    vec3(1., 1., 1.), vec3(0.62, 1.2, 0.98), vec3(0.9, 1.0, 0.55), vec3(0.66, 0.74, 1.04));
 
 @vertex fn vs(i: In, @builtin(instance_index) inst: u32) -> Out {
     var p = i.pos + origins[inst].xyz;
@@ -46,6 +50,7 @@ const AO_SHADE = array<f32, 4>(1.0, 0.8, 0.62, 0.45);
         p.y += sin(t * 1.1 + p.x * 0.7 + p.z * 0.5) * 0.03 - 0.1;
     }
     var o: Out;
+    o.water = WATER_TONE[(i.a.w >> 6u) & 3u];
     o.clip = g.view_proj * vec4(p, 1.);
     o.uv = vec2(f32(i.a.y), f32(i.a.z));
     // Flag 8: sub-block model box, uv counted in 1/32 block steps.
@@ -82,7 +87,7 @@ fn shade(i: Out, tex: vec4<f32>) -> vec3<f32> {
 @fragment fn translucent(i: Out) -> @location(0) vec4<f32> {
     let tex = textureSampleBias(tiles, tile_sampler, i.uv, i.tile, g.range.w);
     let f = smoothstep(g.range.x, g.range.y, i.dist);
-    let c = encode(shade(i, tex));
+    let c = encode(shade(i, vec4(tex.rgb * i.water, tex.a)));
     return vec4(c.rgb, tex.a * (1. - f * 0.6));
 }
 
