@@ -37,6 +37,7 @@ pub trait BlockAccess {
     }
 
     /// 该区块是否整体视作空气（粗网格接缝视图可覆写此快路径）。
+    /// 能确定整块没有载入（`block()` 处处为 `None`）的实现也应答是，免得网格器逐格去问。
     /// 覆写 [`BlockAccess::block`] 的实现必须一并覆写 [`BlockAccess::chunk_ref`] 与此方法。
     fn is_uniform_air(&self, pos: ChunkPos) -> bool {
         self.chunk_ref(pos).is_some_and(Chunk::is_empty)

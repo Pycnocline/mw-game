@@ -3,10 +3,9 @@
 //! 叶簇只有贴图和四边形，不改碰撞、点选与光照。朝向、倾斜和偏移由方块坐标决定，
 //! 同一棵树每次重建网格都一样。只输出朝着露出方向的那一面，被包住的树叶不加。
 
-use crate::block::BlockId;
-use crate::coords::{BlockPos, ChunkPos, Face, CHUNK_SIZE};
+use crate::coords::{BlockPos, ChunkPos, Face};
 use crate::face::Sampler;
-use crate::finish::BlockFinish;
+use crate::look::class;
 use crate::mesh::{MeshData, Vertex, FLAG_CARD};
 use crate::petals::blossom;
 
@@ -58,26 +57,16 @@ fn open_faces<'a>(s: &'a Sampler<'a>, pos: BlockPos) -> impl Iterator<Item = Fac
 /// 把 `chunk` 里全部叶簇和花瓣加到 `mesh`。
 pub(crate) fn mesh_bushy(s: &Sampler, chunk: ChunkPos, mesh: &mut MeshData) {
     let origin = chunk.origin();
-    let (mut last, mut finish) = (BlockId(0), BlockFinish::default());
-    for y in 0..CHUNK_SIZE {
-        for z in 0..CHUNK_SIZE {
-            for x in 0..CHUNK_SIZE {
-                let pos = origin.offset([x, y, z]);
-                let id = s.block(pos);
-                if id != last {
-                    finish = s
-                        .registry
-                        .def(id)
-                        .map_or(BlockFinish::default(), |d| d.finish);
-                    last = id;
-                }
-                if let Some(texture) = finish.bushy {
-                    clump(s, pos, [x, y, z], texture, mesh);
-                }
-                if let Some(petals) = finish.petals {
-                    blossom(s, pos, [x, y, z], petals, mesh);
-                }
-            }
+    for local in s.masks.cells(class::NEAR) {
+        let pos = origin.offset(local);
+        let Some(def) = s.registry.def(s.block(pos)) else {
+            continue;
+        };
+        if let Some(texture) = def.finish.bushy {
+            clump(s, pos, local, texture, mesh);
+        }
+        if let Some(petals) = def.finish.petals {
+            blossom(s, pos, local, petals, mesh);
         }
     }
 }

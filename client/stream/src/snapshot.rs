@@ -67,6 +67,11 @@ impl BlockAccess for Snapshot {
     fn light_ref(&self, pos: ChunkPos) -> Option<&LightRows> {
         self.chunks.get(&pos).and_then(|(_, l, _)| l.as_deref())
     }
+
+    /// 没有载入的区块读出来处处是空，按空气算，网格器就不会逐格来问。
+    fn is_uniform_air(&self, pos: ChunkPos) -> bool {
+        self.chunks.get(&pos).is_none_or(|(c, ..)| c.is_empty())
+    }
 }
 
 #[cfg(test)]
@@ -87,6 +92,7 @@ mod tests {
         assert!(s.chunk_ref(ChunkPos::new(0, 0, 0)).is_some());
         assert!(s.chunk_ref(ChunkPos::new(-1, 0, 0)).is_none());
         assert!(!s.is_uniform_air(ChunkPos::new(0, 0, 0)));
+        assert!(s.is_uniform_air(ChunkPos::new(-1, 0, 0)));
         assert!(s.light_ref(ChunkPos::new(0, 0, 0)).is_none());
         let mut w_air = World::new();
         w_air.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::default());

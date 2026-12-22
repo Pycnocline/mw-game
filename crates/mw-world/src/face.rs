@@ -1,10 +1,12 @@
 //! 单个面的顶点属性计算与四边形输出，逐面与合并面两种网格生成器共用。
 
 use crate::block::BlockId;
-use crate::block::BlockRegistry;
+use crate::block::{BlockRegistry, WHITE};
 use crate::coords::{BlockPos, ChunkPos, Face};
+use crate::cull::{FaceRows, Masks};
 use crate::face_buf::NeighborBuf;
 use crate::finish::{face_texture, MeshDetail};
+use crate::look::Look;
 use crate::mesh::{MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE, FLAG_WAVING};
 use crate::tint::TintField;
 use crate::world::{BlockAccess, Light};
@@ -37,7 +39,10 @@ pub struct Sampler<'a> {
     pub world: &'a dyn BlockAccess,
     pub registry: &'a dyn BlockRegistry,
     pub tint: TintField,
-    buf: NeighborBuf,
+    pub(crate) buf: NeighborBuf,
+    /// 邻域里各种方块的画法，下标为 `buf` 的代号。
+    pub(crate) looks: Vec<Look>,
+    pub(crate) masks: Masks,
     detail: MeshDetail,
 }
 
@@ -50,11 +55,15 @@ impl<'a> Sampler<'a> {
     ) -> Self {
         let tint = TintField::collect(world, registry, chunk);
         let buf = NeighborBuf::collect(world, chunk);
+        let looks: Vec<Look> = buf.ids().iter().map(|&b| Look::new(registry, b)).collect();
+        let masks = Masks::new(&buf, &looks);
         Sampler {
             world,
             registry,
             tint,
             buf,
+            looks,
+            masks,
             detail: MeshDetail::default(),
         }
     }
@@ -92,12 +101,31 @@ impl Sampler<'_> {
             .is_some_and(|d| d.finish.bushy.is_some())
     }
 
+    /// 本区块朝 `Face::ALL[fi]` 露出的全部整方块面，返回面数。
+    pub(crate) fn exposed(&self, fi: usize, out: &mut FaceRows) -> usize {
+        let hide = self.detail.bushy_leaves;
+        self.masks.exposed(&self.buf, &self.looks, fi, hide, out)
+    }
+
+    /// 邻域缓冲里下标为 `i` 的格子的光色。
+    #[inline]
+    pub(crate) fn tint_at(&self, i: usize) -> [u8; 3] {
+        if self.tint.is_plain() {
+            WHITE
+        } else {
+            self.tint.at(self.buf.pos(i))
+        }
+    }
+
     /// 方块 `pos` 的 `face` 面是否可见，可见则给出其属性。
     pub fn face_info(&self, pos: BlockPos, face: Face) -> Option<FaceInfo> {
         self.face_info_for(pos, self.block(pos), face)
     }
 
     /// 已知 `pos` 处方块编号 `id` 时计算 `face` 面属性，避免调用方重复查表。
+    ///
+    /// 这是逐格的参照写法。[`crate::GreedyMesher`] 批量算同样的结果，改规则时两处一起改，
+    /// `tests/greedy_reference_tests.rs` 会逐顶点核对。
     pub fn face_info_for(&self, pos: BlockPos, id: BlockId, face: Face) -> Option<FaceInfo> {
         let r = self.registry;
         if !r.is_visible(id) || r.is_partial(id) || r.fluid(id).is_some() {

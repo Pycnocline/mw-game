@@ -1,12 +1,60 @@
-//! 整体模型层用的注册表外壳：多认一个“幽灵”编号，其余原样转交。
+//! 整体模型层用的世界与注册表外壳：登记的整格方块读作“幽灵”编号，其余原样转交。
 
 use crate::block::{BlockDef, BlockRegistry};
-use crate::coords::Face;
+use crate::chunk::Chunk;
+use crate::coords::{BlockPos, ChunkPos, Face};
 use crate::fluid_def::{FluidInfo, FluidKindDef};
-use crate::model::GHOST;
+use crate::light_rows::LightRows;
+use crate::model::{ModelLayer, ModelSet};
 use crate::state::{Aabb, StateInfo};
 use crate::tool::HarvestReq;
+use crate::world::{BlockAccess, Light};
 use crate::BlockId;
+
+/// 登记格读作这个编号：不出面，但像不透明方块一样遮住邻格的面，也就不会在板后面多画一层。
+pub(crate) const GHOST: BlockId = BlockId(u32::MAX);
+
+/// 把登记的整格方块读作 [`GHOST`]，逐格网格就不会为它们出面。
+pub(crate) struct Hollow<'a> {
+    pub(crate) inner: &'a dyn BlockAccess,
+    pub(crate) registry: &'a dyn BlockRegistry,
+    pub(crate) set: &'a ModelSet,
+    pub(crate) layer: &'a ModelLayer,
+}
+
+impl BlockAccess for Hollow<'_> {
+    fn block(&self, pos: BlockPos) -> Option<BlockId> {
+        let b = self.inner.block(pos)?;
+        Some(
+            if self.set.hides(pos) && self.layer.skinnable(self.registry, b) {
+                GHOST
+            } else {
+                b
+            },
+        )
+    }
+
+    fn light(&self, pos: BlockPos) -> Light {
+        self.inner.light(pos)
+    }
+
+    /// 没有登记格的区块原样给出，有的只能逐格问。
+    fn chunk_ref(&self, pos: ChunkPos) -> Option<&Chunk> {
+        if self.set.touches(pos) {
+            None
+        } else {
+            self.inner.chunk_ref(pos)
+        }
+    }
+
+    fn light_ref(&self, pos: ChunkPos) -> Option<&LightRows> {
+        self.inner.light_ref(pos)
+    }
+
+    fn is_uniform_air(&self, pos: ChunkPos) -> bool {
+        self.inner.is_uniform_air(pos)
+    }
+}
 
 /// 在原注册表之上多认一个 [`GHOST`]：不可见、不透明、遮面；其余编号原样转交。
 pub(crate) struct GhostRegistry<'a>(pub(crate) &'a dyn BlockRegistry);

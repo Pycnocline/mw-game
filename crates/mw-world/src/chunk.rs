@@ -131,6 +131,14 @@ impl Chunk {
         self.data.as_ref().map_or([0; 16], |d| d.decode_row(r))
     }
 
+    /// 第 `r` 行有没有方块在调色板里的位置属于 `wanted`。比解开整行快得多，适合找稀少的方块。
+    pub(crate) fn row_has(&self, r: usize, wanted: &[usize]) -> bool {
+        match &self.data {
+            Some(d) => d.row_has(r, wanted),
+            None => wanted.contains(&0),
+        }
+    }
+
     /// 按线性下标升序，对与 `now` 方块不同的每一格调用 `f(下标, 本区块的方块, now 的方块)`。
     /// 两边位宽与调色板前段一致时（只编辑过几格的常见情形）整行整行地跳过相同内容。
     pub fn differences(&self, now: &Chunk, mut f: impl FnMut(usize, BlockId, BlockId)) {
@@ -160,6 +168,12 @@ impl Chunk {
     pub fn present(&self) -> impl Iterator<Item = BlockId> + '_ {
         let live = self.palette.iter().zip(&self.counts);
         live.filter(|(_, &n)| n > 0).map(|(&b, _)| b)
+    }
+
+    /// 同 [`Chunk::present`]，并给出各方块在调色板里的位置。
+    pub(crate) fn present_indexed(&self) -> impl Iterator<Item = (usize, BlockId)> + '_ {
+        let all = self.palette.iter().zip(&self.counts).enumerate();
+        all.filter(|(_, (_, &n))| n > 0).map(|(i, (&b, _))| (i, b))
     }
 
     /// 线性下标 `i` 的方块在调色板里的位置。整块同一方块时恒为 0。

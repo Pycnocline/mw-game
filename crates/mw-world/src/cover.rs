@@ -7,9 +7,10 @@
 //! 面片都带 [`FLAG_CARD`]，按朝上的面受光，和脚下的地面明暗一致；根部遮蔽重，草尖没有。
 
 use crate::block::{BlockId, AIR};
-use crate::coords::{BlockPos, ChunkPos, CHUNK_SIZE};
+use crate::coords::{BlockPos, ChunkPos};
 use crate::face::Sampler;
 use crate::finish::{Cover, Tall};
+use crate::look::class;
 use crate::mesh::{MeshData, Vertex, FLAG_CARD};
 use crate::state::Shape;
 
@@ -181,22 +182,15 @@ pub(crate) fn mesh_cover(s: &Sampler, chunk: ChunkPos, level: u8, mesh: &mut Mes
     }
     let mut room = MAX_TUFTS;
     let origin = chunk.origin();
-    let (mut last, mut cover) = (AIR, None);
-    for y in 0..CHUNK_SIZE {
-        for z in 0..CHUNK_SIZE {
-            for x in 0..CHUNK_SIZE {
-                let pos = origin.offset([x, y, z]);
-                let id = s.block(pos);
-                if id != last {
-                    cover = s.registry.def(id).and_then(|d| d.finish.cover);
-                    last = id;
-                }
-                let Some(cover) = cover else {
-                    continue;
-                };
-                if room > 0 && tuft(s, pos, [x, y, z], cover, level, mesh) {
-                    room -= 1;
-                }
+    for local in s.masks.cells(class::NEAR) {
+        let pos = origin.offset(local);
+        let Some(cover) = s.registry.def(s.block(pos)).and_then(|d| d.finish.cover) else {
+            continue;
+        };
+        if tuft(s, pos, local, cover, level, mesh) {
+            room -= 1;
+            if room == 0 {
+                return;
             }
         }
     }

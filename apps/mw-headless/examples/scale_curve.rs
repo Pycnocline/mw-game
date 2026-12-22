@@ -8,6 +8,7 @@ mod scale_curve {
     pub(super) mod joint;
     pub(super) mod light_cases;
     pub(super) mod machines;
+    pub(super) mod mesh_cases;
     pub(super) mod probe;
     pub(super) mod tick;
     pub(super) mod world_cases;
@@ -15,7 +16,9 @@ mod scale_curve {
 
 use scale_curve::probe::{Degrade, Probe};
 use scale_curve::tick::{case_json, report_json, tier, Plan, Tier};
-use scale_curve::{edit_cases::*, light_cases::Lit, machines::*, world_cases::*};
+use scale_curve::{
+    edit_cases::*, light_cases::Lit, machines::*, mesh_cases::Terrain, world_cases::*,
+};
 
 #[global_allocator]
 static GLOBAL: scale_curve::alloc::CountingAlloc = scale_curve::alloc::CountingAlloc;
@@ -131,6 +134,15 @@ const CASES: &[Case] = &[
         cap_note: "",
         ticks: 400,
         run: |n, plan| tier(n, plan, Lit::build, Lit::reload, Lit::digest),
+    },
+    Case {
+        name: "chunk_mesh",
+        unit: "chunks",
+        tiers: &[400, 1_600],
+        full: &[],
+        cap_note: "",
+        ticks: 400,
+        run: |n, plan| tier(n, plan, Terrain::build, Terrain::step, Terrain::digest),
     },
 ];
 

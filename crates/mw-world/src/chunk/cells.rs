@@ -24,6 +24,27 @@ fn pick(row: &[u16], bits: usize, x: usize) -> usize {
     (row[word] as usize >> shift) & ((1 << bits) - 1)
 }
 
+#[inline]
+fn join(a: u16, b: u16, c: u16, d: u16) -> u64 {
+    [d, c, b, a]
+        .into_iter()
+        .fold(0, |k, w| (k << 16) | u64::from(w))
+}
+
+/// 一批格子（每项 `bits` 位，不超过一行、不超过 64 位）里有没有等于 `wanted` 之一的。
+#[inline]
+fn any_equal(cells: u64, bits: u32, wanted: &[usize]) -> bool {
+    let used = u64::MAX >> (64 - (ROW as u32 * bits).min(64));
+    // 每项最低位为 1；乘以下标就是每项都是该下标的样子。
+    let ones = used / ((1 << bits) - 1);
+    let tops = ones << (bits - 1);
+    wanted.iter().any(|&i| {
+        // 有某项全为 0 时，最低的那项减 1 会借位，最高位变成 1；没有则处处不借位。
+        let x = cells ^ (ones * i as u64);
+        x.wrapping_sub(ones) & !x & tops != 0
+    })
+}
+
 impl Packed {
     pub(super) fn new(bits: u32) -> Self {
         Self {
@@ -136,8 +157,34 @@ impl Cells {
 
     /// 第 `r` 行 16 格的下标，按 x 升序。
     pub(super) fn decode_row(&self, r: usize) -> [u16; ROW] {
-        let (row, bits) = (self.row(r), self.bits() as usize);
-        std::array::from_fn(|x| pick(row, bits, x) as u16)
+        // 位宽写成常量，编译器才能展开整行。
+        fn unpack<const BITS: usize>(row: &[u16]) -> [u16; ROW] {
+            std::array::from_fn(|x| pick(row, BITS, x) as u16)
+        }
+        let row = self.row(r);
+        match self.bits() {
+            1 => unpack::<1>(row),
+            2 => unpack::<2>(row),
+            4 => unpack::<4>(row),
+            8 => unpack::<8>(row),
+            _ => unpack::<16>(row),
+        }
+    }
+
+    /// 第 `r` 行有没有下标等于 `wanted` 之一的格子。整行一起比，不逐格解开。
+    #[inline]
+    pub(super) fn row_has(&self, r: usize, wanted: &[usize]) -> bool {
+        let bits = self.bits();
+        match *self.row(r) {
+            [a] => any_equal(u64::from(a), bits, wanted),
+            [a, b] => any_equal(u64::from(a) | (u64::from(b) << 16), bits, wanted),
+            [a, b, c, d] => any_equal(join(a, b, c, d), bits, wanted),
+            [a, b, c, d, e, f, g, h] => {
+                any_equal(join(a, b, c, d), bits, wanted)
+                    || any_equal(join(e, f, g, h), bits, wanted)
+            }
+            ref wide => wide.iter().any(|&i| wanted.contains(&usize::from(i))),
+        }
     }
 
     /// 取出可写的形式，收拢着的先展开。
@@ -180,3 +227,37 @@ impl Eq for Cells {}
 
 // 行表覆盖整个区块。
 const _: () = assert!(ROWS * ROW == CHUNK_VOLUME);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn whole_row_search_agrees_with_cell_by_cell_search() {
+        for bits in [1u32, 2, 4, 8, 16] {
+            let kinds = 1usize << bits.min(9);
+            let mut p = Packed::new(bits);
+            let mut h = 1u32;
+            for i in 0..CHUNK_VOLUME {
+                h = h.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                // 前一半行只用少数几种，后一半随机。
+                let k = if i < CHUNK_VOLUME / 2 { 2 } else { kinds };
+                p.set(i, (h >> 8) as usize % k);
+            }
+            let cells = Cells::Packed(p);
+            for r in 0..ROWS {
+                let row = cells.decode_row(r);
+                for wanted in [
+                    vec![],
+                    vec![0],
+                    vec![1],
+                    vec![kinds - 1],
+                    vec![1, kinds / 2],
+                ] {
+                    let want = row.iter().any(|&v| wanted.contains(&usize::from(v)));
+                    assert_eq!(cells.row_has(r, &wanted), want, "{bits} 位，第 {r} 行");
+                }
+            }
+        }
+    }
+}

@@ -86,6 +86,7 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 | `routed_edit` | 路由管格数，每十刻改一格 | 1k / 10k / 100k | 同上 |
 | `storage_cabinets` | 储能柜数 | 1k / 5k / 20k（`--full` 到 50k） | 同上 |
 | `light_edit`、`light_reload` | 区块数 | 300 / 1200 / 5k | 同上，每刻改一格方块或换入一个区块，再把光照算完 |
+| `chunk_mesh` | 区块数 | 400 / 1600 | 同上，真实地形，每刻生成一个区块的网格 |
 | `fluid_lines`、`fluid_lines_stuck` | 流体管线数 | 1k / 10k（`--full` 到 50k） | `apps/mw-headless/examples/site_curve.rs` |
 | `cover_alarms` | 信号件加报警灯组数 | 1k / 10k | 同上 |
 | `structures_edit`、`structures_load` | 多方块窑数 | 1k / 10k | 同上 |
