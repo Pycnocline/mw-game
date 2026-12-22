@@ -28,6 +28,6 @@ fn received(world: vec3<f32>, n: vec3<f32>, lit: vec4<f32>, ao: f32) -> vec3<f32
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。
     let sun = day.main_light.rgb * facing * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, 0.35);
     var light = surrounding(n, lit, ao);
-    if sun.r + sun.b > 1e-5 { light += sun * sunlit(shadow_place(world, n), world) * cloud_shade(world); }
+    if sun.r + sun.b > 1e-5 { light += sun * sunlit(shadow_place(world, n), world) * ground_shade(world); }
     return light;
 }

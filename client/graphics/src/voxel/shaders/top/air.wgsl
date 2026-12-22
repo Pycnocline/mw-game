@@ -59,6 +59,7 @@ struct Ray {
     reach: f32,
     even: f32,
     open: f32, // 融进天空的程度
+    thin: f32, // 低处的雾留几成，近处的雨雾薄
 }
 
 // 大环在这么多倍远的地方才融进天空，与 spaces.rs 的 CLEAR 相同。
@@ -75,15 +76,17 @@ fn air_way(to: vec3<f32>, far: f32) -> Ray {
     let d = length(to);
     // 加载范围的边缘已经融进天空，雾也跟着过渡到天空的算法，看不出接缝。
     let open = smoothstep(g.range.x, g.range.y, d / far);
+    // 雨雾近处薄、远处厚：脚边的草坡颜色干净，几十格外才一层层淡下去。
+    let near = mix(1., smoothstep(0., 160., d), 0.85 * day.cloud.w);
     // 天空的颜色里已含整层空气，只补低处的雾。
-    return Ray(to / d, mix(min(d, g.range.y * far), AIR_REACH, open), day.mist.x * (1. - open), open);
+    return Ray(to / d, mix(min(d, g.range.y * far), AIR_REACH, open), day.mist.x * near * (1. - open), open, near);
 }
 
 // 从高度 `low` 出发走完这条光线，背后的东西还剩多少。
 fn air_clear(ray: Ray, low: f32) -> f32 {
     let rise = ray.dir.y * ray.reach;
     let layers = day.mist.y * layer_share(low, rise, day.mist.w) + day.haze.x * layer_share(low, rise, day.haze.y);
-    return exp(-(ray.even + layers) * ray.reach);
+    return exp(-(ray.even + layers * ray.thin) * ray.reach);
 }
 
 // 云层里的细缝：同一束日光经过的点取到同一处，所以连成一道道光柱。
@@ -142,7 +145,7 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
         let a = (f32(k) + jitter) / f32(AIR_STEPS);
         let q = g.eye_time.xyz + dir * (ray.reach * a * a);
         let stride = ray.reach * 2. * a / f32(AIR_STEPS);
-        let thick = ray.even + layers_at(q.y);
+        let thick = ray.even + layers_at(q.y) * ray.thin;
         let through = exp(-thick * stride);
         let share = clear * (1. - through);
         let seen = air_sunlit(q);
