@@ -13,6 +13,11 @@ const TOO_SLOW: f64 = 1. / 50.;
 /// 停止后，平均间隔短过它（真实帧超过 56）才恢复，免得在边界上来回跳。
 /// 不设在 60 以上，否则限到 60 帧时永远恢复不了。
 const FAST_ENOUGH: f64 = 1. / 56.;
+/// 开了不到这么久就停，算这台机器撑不住：垂直同步下多送的画面会占掉真实帧的位置，
+/// 真实帧掉一半，停下后又回满，不拦就会反复开关。
+const SHORT: Duration = Duration::from_secs(5);
+/// 撑不住后先等这么久再试，每再失败一次翻倍。
+const RETRY: (Duration, Duration) = (Duration::from_secs(10), Duration::from_secs(600));
 /// 生成帧提前这么久送出：等待总会略微睡过头。
 const EARLY: f64 = 0.0002;
 
@@ -22,14 +27,25 @@ pub struct Pace {
     last: Option<Instant>,
     gaps: VecDeque<f64>,
     on: bool,
+    /// 这一次是什么时候打开的。
+    since: Option<Instant>,
+    /// 到这个时刻之前不再打开，以及下次失败后要等多久。
+    retry: Option<(Instant, Duration)>,
+    /// 多慢都生成，见 [`Self::always`]。
+    always: bool,
 }
 
 impl Pace {
+    /// 不看帧率，画面连续就生成。只给检查用：没有显卡的机器只有十来帧。
+    pub fn always(&mut self) {
+        self.always = true;
+    }
+
     /// 记一张真实帧，返回这一帧要不要生成。`steady` 为假表示画面不连续（传送、换画质）。
     pub fn arrive(&mut self, now: Instant, steady: bool) -> bool {
         let gap = self.last.replace(now).map(|l| now - l);
         match gap {
-            Some(gap) if steady && gap < HITCH => {
+            Some(gap) if steady && (gap < HITCH || self.always) => {
                 if self.gaps.len() == KEPT {
                     self.gaps.pop_front();
                 }
@@ -43,8 +59,31 @@ impl Pace {
         if self.gaps.len() < ENOUGH {
             return false;
         }
-        self.on = mean <= limit;
+        if self.always {
+            return true;
+        }
+        self.switch(now, mean <= limit);
         self.on
+    }
+
+    fn switch(&mut self, now: Instant, want: bool) {
+        match (self.on, want) {
+            (false, true) => {
+                if self.retry.is_some_and(|(until, _)| now < until) {
+                    return;
+                }
+                self.since = Some(now);
+            }
+            (true, false) => {
+                let short = self.since.is_some_and(|at| now - at < SHORT);
+                self.retry = short.then(|| {
+                    let wait = self.retry.map_or(RETRY.0, |(_, next)| next);
+                    (now + wait, (wait * 2).min(RETRY.1))
+                });
+            }
+            _ => return,
+        }
+        self.on = want;
     }
 
     fn mean(&self) -> f64 {
@@ -101,7 +140,7 @@ mod tests {
     fn slow_frames_switch_it_off_with_some_slack() {
         let (mut p, mut now) = (Pace::default(), Instant::now());
         let last = |v: Vec<bool>| *v.last().unwrap();
-        assert!(last(run(&mut p, &mut now, &[16.7; 20])), "60 帧要能开");
+        assert!(last(run(&mut p, &mut now, &[16.7; 400])), "60 帧要能开");
         assert!(
             last(run(&mut p, &mut now, &[19.; 20])),
             "略低于 56 帧仍开着"
@@ -112,5 +151,35 @@ mod tests {
             "没回到 56 帧不恢复"
         );
         assert!(last(run(&mut p, &mut now, &[12.; 20])));
+    }
+
+    #[test]
+    fn a_check_can_ask_for_every_frame_however_slow() {
+        let (mut p, mut now) = (Pace::default(), Instant::now());
+        p.always();
+        let made = run(&mut p, &mut now, &[120.; 8]);
+        assert_eq!(made[4..], [true; 4]);
+        assert!(p.half().is_some());
+    }
+
+    #[test]
+    fn giving_up_quickly_waits_longer_each_time() {
+        let (mut p, mut now) = (Pace::default(), Instant::now());
+        let mut waits = Vec::new();
+        for _ in 0..3 {
+            // 60 赫兹垂直同步：一打开真实帧就减半。
+            while !p.arrive(now, true) {
+                now += Duration::from_micros(16_667);
+            }
+            run(&mut p, &mut now, &[33.3; 20]);
+            let stopped = now;
+            while !p.arrive(now, true) {
+                now += Duration::from_micros(16_667);
+            }
+            waits.push((now - stopped).as_secs());
+            run(&mut p, &mut now, &[33.3; 20]);
+        }
+        assert!(waits.windows(2).all(|w| w[1] > w[0]), "{waits:?}");
+        assert!(waits[0] >= 9, "{waits:?}");
     }
 }

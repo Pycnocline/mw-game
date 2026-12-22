@@ -1854,7 +1854,6 @@ dependencies = [
  "mw-items",
  "mw-keymap",
  "mw-lab",
- "mw-lab-framegen",
  "mw-lab-occlusion",
  "mw-lab-radiance",
  "mw-machine-ui",
@@ -2103,19 +2102,6 @@ version = "0.2.0"
 [[package]]
 name = "mw-lab"
 version = "0.2.0"
-
-[[package]]
-name = "mw-lab-framegen"
-version = "0.2.0"
-dependencies = [
- "bytemuck",
- "egui",
- "glam 0.29.3",
- "mw-graphics",
- "mw-scene",
- "png",
- "wgpu",
-]
 
 [[package]]
 name = "mw-lab-occlusion"

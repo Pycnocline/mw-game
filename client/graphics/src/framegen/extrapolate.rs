@@ -1,4 +1,4 @@
-//! 插帧实验：按运动信息把刚画完的一帧往前推半个间隔，不等下一帧，所以不压后真实帧。
+//! 默认的生成器：按运动信息把刚画完的一帧往前推半个间隔，不等下一帧，所以不压后真实帧。
 //!
 //! 两步计算加一步绘制，只用核心规范的功能，各图形后端通用：
 //!
@@ -9,16 +9,12 @@
 //!
 //! 已知简化：假定下半个间隔里运动不变，突然转向时那一张会偏；倒影、影子和半透明跟着所在表面走；
 //! 画面边缘露出的部分只能延伸边缘颜色。
-#![warn(missing_docs)]
 
+use super::{FrameGenerator, GenerateInputs};
 use bytemuck::{Pod, Zeroable};
-use mw_graphics::framegen::{FrameGenerator, GenerateInputs};
 use wgpu::*;
 
-/// 实验编号，和清单里的一致。
-pub const ID: &str = "frame-generation";
-
-/// 与 `shader.wgsl` 的 `Params` 一致。
+/// 与 `extrapolate.wgsl` 的 `Params` 一致。
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Params {
@@ -49,7 +45,7 @@ pub struct Extrapolator {
 impl Extrapolator {
     /// 编译计算步骤；绘制步骤等知道窗口格式后再编译。
     pub fn new(device: &Device) -> Self {
-        let module = device.create_shader_module(include_wgsl!("shader.wgsl"));
+        let module = device.create_shader_module(include_wgsl!("extrapolate.wgsl"));
         let compute = |name| {
             device.create_compute_pipeline(&ComputePipelineDescriptor {
                 label: Some(name),

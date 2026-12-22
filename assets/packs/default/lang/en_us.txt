@@ -452,6 +452,7 @@ settings.field.render_scale = Render Scale (lower = faster)
 settings.field.upscale = Upscaling (sharper)
 settings.field.upscale_method = Upscaler
 settings.field.sharpness = Upscale Sharpness
+settings.field.frame_gen = Frame Generation
 settings.field.fps_cap = FPS Cap
 settings.field.show_fps = Show FPS
 settings.field.look_panel = Target Info Panel
@@ -771,6 +772,7 @@ desk.hud.cruise = Flight {speed} blocks/s · gear ×{gear}
 desk.hud.dbg_frame = Frame {ms} ms  GPU {gpu}  Present {present}
 desk.hud.dbg_scene = Scene {w}×{h}  Upscaling {up}
 desk.hud.dbg_framegen = Frame generation: {real} real, {sent} shown
+desk.framegen.failed = Frame generation is unavailable and has been turned off.
 desk.hud.upscale.on = on
 desk.hud.upscale.own = on (built-in)
 desk.hud.upscale.xess = on (XeSS-SR)

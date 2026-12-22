@@ -44,6 +44,9 @@ jobs:
           echo "MW_BUILD=$MW_BUILD" >> "$GITHUB_ENV"
           (cd client && cargo build --release --locked -p mw-desktop --features lab,trace)
           MW_SAVE_DIR="$(mktemp -d)" client/target/release/mw-game.exe --smoke
+      # 插帧从单独的线程送画面，只有真开窗口才查得出来。
+      - name: 插帧呈现检查
+        run: cd client && cargo run --release --locked -p mw-desktop --features lab,trace --example present_check
       - name: 打包
         run: |
           d=mw-lab-windows-x64
