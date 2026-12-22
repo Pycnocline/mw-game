@@ -1,6 +1,6 @@
 //! 固定旧桌面档的四个完整区块，逐格核对跨界的两种矿团与围岩。
 //! 3 种储块插在箱子之后，矿石方块编号相应顺移 3。
-//! 新增生态方块后编号再顺移（正式版前不保存档兼容）：矿石 +15，深层岩 +3。
+//! 新增生态方块后编号再顺移（正式版前不保存档兼容）：矿石 +16，深层岩 +4。
 
 use mw_mod_worldext::{Generators, EXTENDED, LEGACY};
 use mw_world::{BlockId, BlockPos, BlockRegistry, Registry};
@@ -14,21 +14,21 @@ const CHARGED: &str = "base:vault_ore_resonite_charged";
 fn desktop_ore_order_and_parameters_match_existing_worlds() {
     assert!(mw_vault::vault_ores(&Registry::new()).is_err());
     let gen = Generators::for_host(SEED, Some(""), &[]).unwrap();
-    assert_eq!(gen.blocks().lookup(NORMAL), Some(BlockId(269)));
-    assert_eq!(gen.blocks().lookup(CHARGED), Some(BlockId(270)));
+    assert_eq!(gen.blocks().lookup(NORMAL), Some(BlockId(270)));
+    assert_eq!(gen.blocks().lookup(CHARGED), Some(BlockId(271)));
     let world = gen.region(LEGACY, "home").unwrap();
     assert_eq!(
         world.palette.rare,
         [
             RareOre {
-                block: BlockId(269),
+                block: BlockId(270),
                 y_min: 8,
                 y_max: 44,
                 permille: 90,
                 radius: 2,
             },
             RareOre {
-                block: BlockId(270),
+                block: BlockId(271),
                 y_min: 4,
                 y_max: 22,
                 permille: 25,
@@ -44,13 +44,13 @@ fn desktop_matches_old_chunks_on_both_sides_of_each_seam() {
     for (seam, ore, west, east) in [
         (
             BlockPos::new(-337, 11, 38),
-            BlockId(269),
+            BlockId(270),
             NORMAL_WEST,
             NORMAL_EAST,
         ),
         (
             BlockPos::new(111, 11, 247),
-            BlockId(270),
+            BlockId(271),
             CHARGED_WEST,
             CHARGED_EAST,
         ),
@@ -75,12 +75,12 @@ fn desktop_matches_old_chunks_on_both_sides_of_each_seam() {
 #[test]
 fn extended_host_keeps_late_device_registration_and_its_own_ores() {
     let gen = Generators::for_host(SEED, None, &[]).unwrap();
-    assert_eq!(gen.blocks().lookup(NORMAL), Some(BlockId(298)));
-    assert_eq!(gen.blocks().lookup(CHARGED), Some(BlockId(299)));
+    assert_eq!(gen.blocks().lookup(NORMAL), Some(BlockId(299)));
+    assert_eq!(gen.blocks().lookup(CHARGED), Some(BlockId(300)));
     let pos = BlockPos::new(111, 11, 247).chunk();
     for (version, expected) in [
-        (LEGACY, 17_455_900_492_191_398_919),
-        (EXTENDED, 17_453_573_850_766_398_726),
+        (LEGACY, 10_445_465_293_858_183_076),
+        (EXTENDED, 11_460_226_791_286_881_492),
     ] {
         assert!(gen.region(version, "home").unwrap().palette.rare.is_empty());
         let chunk = gen.load_or_generate(version, "home", pos, None).unwrap();
@@ -93,102 +93,102 @@ fn extended_host_keeps_late_device_registration_and_its_own_ores() {
 // 每个区块展开后恰为 4096 格。未启用桌面覆盖的两个摘要也取自同一提交。
 const NORMAL_WEST: &[(usize, u32)] = &[
     (256, 18),
-    (1303, 64),
+    (1303, 65),
     (1, 26),
-    (449, 64),
+    (449, 65),
     (1, 26),
-    (405, 64),
-    (1, 269),
-    (239, 64),
-    (1, 269),
-    (14, 64),
-    (2, 269),
-    (223, 64),
-    (1, 269),
-    (14, 64),
-    (2, 269),
-    (14, 64),
-    (2, 269),
-    (14, 64),
-    (2, 269),
-    (15, 64),
-    (1, 269),
-    (223, 64),
-    (1, 269),
-    (843, 64),
+    (405, 65),
+    (1, 270),
+    (239, 65),
+    (1, 270),
+    (14, 65),
+    (2, 270),
+    (223, 65),
+    (1, 270),
+    (14, 65),
+    (2, 270),
+    (14, 65),
+    (2, 270),
+    (14, 65),
+    (2, 270),
+    (15, 65),
+    (1, 270),
+    (223, 65),
+    (1, 270),
+    (843, 65),
     (1, 26),
-    (68, 64),
+    (68, 65),
 ];
 
 const NORMAL_EAST: &[(usize, u32)] = &[
     (256, 18),
-    (2384, 64),
-    (1, 269),
-    (31, 64),
-    (1, 269),
-    (239, 64),
-    (1, 269),
-    (15, 64),
-    (1, 269),
-    (248, 64),
+    (2384, 65),
+    (1, 270),
+    (31, 65),
+    (1, 270),
+    (239, 65),
+    (1, 270),
+    (15, 65),
+    (1, 270),
+    (248, 65),
     (1, 26),
-    (680, 64),
+    (680, 65),
     (1, 26),
-    (16, 64),
+    (16, 65),
     (1, 26),
-    (220, 64),
+    (220, 65),
 ];
 
 const CHARGED_WEST: &[(usize, u32)] = &[
     (256, 18),
-    (1173, 64),
+    (1173, 65),
     (1, 26),
-    (1001, 64),
-    (1, 270),
-    (254, 64),
-    (2, 270),
-    (14, 64),
-    (1, 270),
-    (68, 64),
+    (1001, 65),
+    (1, 271),
+    (254, 65),
+    (2, 271),
+    (14, 65),
+    (1, 271),
+    (68, 65),
     (1, 26),
-    (139, 64),
-    (1, 270),
-    (14, 64),
-    (2, 270),
-    (13, 64),
-    (3, 270),
-    (14, 64),
-    (2, 270),
-    (137, 64),
+    (139, 65),
+    (1, 271),
+    (14, 65),
+    (2, 271),
+    (13, 65),
+    (3, 271),
+    (14, 65),
+    (2, 271),
+    (137, 65),
     (1, 26),
-    (84, 64),
-    (2, 270),
-    (15, 64),
-    (1, 270),
-    (255, 64),
-    (1, 270),
-    (640, 64),
+    (84, 65),
+    (2, 271),
+    (15, 65),
+    (1, 271),
+    (255, 65),
+    (1, 271),
+    (640, 65),
 ];
 
 const CHARGED_EAST: &[(usize, u32)] = &[
     (256, 18),
-    (1804, 64),
+    (1804, 65),
     (1, 26),
-    (627, 64),
-    (1, 270),
-    (4, 64),
+    (627, 65),
+    (1, 271),
+    (4, 65),
     (1, 26),
-    (218, 64),
-    (1, 270),
-    (15, 64),
-    (2, 270),
-    (14, 64),
-    (1, 270),
-    (223, 64),
-    (1, 270),
-    (15, 64),
-    (1, 270),
-    (674, 64),
+    (218, 65),
+    (1, 271),
+    (15, 65),
+    (2, 271),
+    (14, 65),
+    (1, 271),
+    (223, 65),
+    (1, 271),
+    (15, 65),
+    (1, 271),
+    (674, 65),
     (1, 26),
-    (236, 64),
+    (236, 65),
 ];

@@ -865,6 +865,7 @@ item.leaves_rain = Rainforest Leaves
 item.lavender = Lavender
 item.bloom_red = Red Bloom
 item.bloom_pink = Pink Bloom
+item.leaf_vine = Leaf Vine
 item.volcanic_glass = Volcanic Glass
 item.cooled_basalt = Cooled Basalt
 item.wooden_door = Wooden Door

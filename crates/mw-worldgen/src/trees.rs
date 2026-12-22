@@ -1,6 +1,7 @@
 //! 树木。起点只由种子和列坐标决定，邻近区块各自写入落在自己范围内的部分。
 
 use crate::access::{ChunkAccess, SIZE};
+use crate::decor::Flora;
 use crate::generator::{GenCtx, Stage};
 use crate::hash::{below, hash2};
 use crate::land::Species;
@@ -74,6 +75,7 @@ impl Stage for TreeStage {
 
     fn apply(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
         let (ox, oy, oz) = chunk.origin();
+        let mut grown = Vec::new();
         for z in oz - REACH..oz + SIZE + REACH {
             for x in ox - REACH..ox + SIZE + REACH {
                 let Some(t) = tree_at(ctx, x, z) else {
@@ -84,7 +86,12 @@ impl Stage for TreeStage {
                     continue;
                 }
                 grow(ctx, chunk, &t);
+                grown.push(t);
             }
+        }
+        // 藤在所有树长完后再挂，只占空气，不挡别的树冠。
+        for t in grown.iter().filter(|t| t.shape == Shape::Jungle) {
+            hang_vines(ctx, chunk, t);
         }
     }
 }
@@ -97,10 +104,7 @@ fn grow(ctx: &GenCtx, chunk: &mut dyn ChunkAccess, t: &Tree) {
     for &(dy, r) in t.shape.crown() {
         for dz in -r..r + w {
             for dx in -r..r + w {
-                // 离树干（一格或两格见方）的距离，削成圆冠。
-                let ex = (-dx).max(dx - (w - 1)).max(0);
-                let ez = (-dz).max(dz - (w - 1)).max(0);
-                let round = r < 2 || ex * ex + ez * ez <= r * r + r / 2;
+                let round = covers(w, r, dx, dz);
                 let (bx, by, bz) = (t.x + dx, top + dy, t.z + dz);
                 if round && chunk.get(bx, by, bz) == Some(p.air) {
                     chunk.set(bx, by, bz, leaves);
@@ -123,4 +127,42 @@ fn grow(ctx: &GenCtx, chunk: &mut dyn ChunkAccess, t: &Tree) {
             }
         }
     }
+}
+
+/// 雨林大树：最低一层树叶下面按列垂藤，长 2 到 6 格。位置只由树冠形状和列坐标决定。
+fn hang_vines(ctx: &GenCtx, chunk: &mut dyn ChunkAccess, t: &Tree) {
+    let p = ctx.palette;
+    let vine = p.decor.flora(Flora::Vine);
+    let Some(&(low, r)) = t.shape.crown().iter().min_by_key(|(dy, _)| *dy) else {
+        return;
+    };
+    let w = t.shape.width();
+    for dz in -r..r + w {
+        for dx in -r..r + w {
+            let trunk = (0..w).contains(&dx) && (0..w).contains(&dz);
+            let (x, z) = (t.x + dx, t.z + dz);
+            let h = hash2(ctx.seed, 0x502, x, z);
+            if trunk || !covers(w, r, dx, dz) || below(h, 100) >= 22 {
+                continue;
+            }
+            let top = t.base_y + t.trunk + low;
+            let len = 2 + below(h.rotate_left(24), 5) as i64;
+            for y in (top - len..top).rev() {
+                match chunk.get(x, y, z) {
+                    Some(b) if b == p.air => {
+                        chunk.set(x, y, z, vine);
+                    }
+                    Some(b) if b != vine => break,
+                    _ => {}
+                }
+            }
+        }
+    }
+}
+
+/// 离树干（一格或两格见方）的距离削成圆冠后，(dx, dz) 是否在这层里。
+fn covers(w: i64, r: i64, dx: i64, dz: i64) -> bool {
+    let ex = (-dx).max(dx - (w - 1)).max(0);
+    let ez = (-dz).max(dz - (w - 1)).max(0);
+    r < 2 || ex * ex + ez * ez <= r * r + r / 2
 }

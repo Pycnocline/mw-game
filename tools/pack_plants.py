@@ -255,6 +255,19 @@ def lavender(size):
     return c.image()
 
 
+def leaf_vine(size):
+    """Two hanging strands with small leaves."""
+    c = Cutout(size)
+    for x, sway, end in ((5, 1.2, 16), (11, -1.0, 13)):
+        c.line((x, 0), (x + sway, end * 0.5), 0.8, VINE[1])
+        c.line((x + sway, end * 0.5), (x, end), 0.8, VINE[1])
+        for i in range(int(end / 2.6)):
+            y = 1.5 + i * 2.6
+            side = 1 if i % 2 else -1
+            ellipse(c, x + side * 1.6 + sway * 0.4, y, 1.5, 0.9, VINE[3 if i % 3 else 4])
+    return c.image()
+
+
 def plant_tiles(size):
     gold, blue, white, violet = RAMPS["amber"], RAMPS["water"], RAMPS["snow"], RAMPS["violet"]
     ember = [(74, 20, 24, 255), (138, 42, 40, 255), (200, 72, 60, 255), (240, 122, 90, 255), (255, 200, 168, 255)]
@@ -275,4 +288,5 @@ def plant_tiles(size):
         "dry_tuft": grass_tuft(size, SAND, 508), "cactus_flower": cactus_flower(size),
         "lavender": lavender(size), "bloom_red": bloom(size, ember, gold[4], 528),
         "bloom_pink": bloom(size, pink, gold[4], 529),
+        "leaf_vine": leaf_vine(size),
     }

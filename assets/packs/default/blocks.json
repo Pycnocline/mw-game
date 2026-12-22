@@ -8767,6 +8767,12 @@
       },
       "model": "faces"
     },
+    "base:leaf_vine": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "leaf_vine"
+    },
     "base:leaves": {
       "faces": {
         "all": {

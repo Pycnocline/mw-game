@@ -10,6 +10,8 @@ pub(crate) enum Shape {
     Full,
     Cutout,
     Plant,
+    /// 垂挂物：同植物，但不靠下方支撑。
+    Drape,
     /// 半透明实心（冰）。
     Glass,
 }
@@ -115,6 +117,7 @@ impl Adder {
                 (d.solid, d.opaque, d.waving) = (false, false, kind.sway);
                 d.needs_support = true;
             }
+            Shape::Drape => (d.solid, d.opaque, d.waving) = (false, false, kind.sway),
             Shape::Glass => {
                 (d.opaque, d.translucent) = (false, true);
             }

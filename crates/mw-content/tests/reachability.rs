@@ -14,7 +14,7 @@ const WILD: &str = "\
     moss_stone biome_surface_highland biome_surface_riverbank biome_surface_wetland \
     biome_surface_gravel_flat biome_surface_snow_ridge biome_surface_dry_steppe \
     biome_surface_boreal topsoil_loam log_birch leaves_birch log_pine leaves_pine \
-    log_steam leaves_steam biome_surface_lavender biome_surface_blossom biome_surface_redwood biome_surface_rain biome_surface_grove biome_surface_birch biome_surface_golden log_redwood leaves_redwood leaves_violet leaves_golden leaves_rain lavender bloom_red bloom_pink \
+    log_steam leaves_steam biome_surface_lavender biome_surface_blossom biome_surface_redwood biome_surface_rain biome_surface_grove biome_surface_birch biome_surface_golden log_redwood leaves_redwood leaves_violet leaves_golden leaves_rain lavender bloom_red bloom_pink leaf_vine \
     ruin_brick ruin_brick_cracked ruin_floor ruin_pillar \
     ruin_marker ruin_stair ruin_door_t1 ruin_door_t2 ruin_door_t3 regolith_t1 regolith_t2 \
     regolith_t3 slag_rock glassy_rock vacuum_dust clump_rock clump_crust reef_crystal_rock \

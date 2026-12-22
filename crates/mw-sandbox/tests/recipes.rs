@@ -19,7 +19,7 @@ const WILD: &str = "\
     moss_stone biome_surface_highland biome_surface_riverbank biome_surface_wetland \
     biome_surface_gravel_flat biome_surface_snow_ridge biome_surface_dry_steppe \
     biome_surface_boreal topsoil_loam log_birch leaves_birch log_pine leaves_pine \
-    log_steam leaves_steam biome_surface_lavender biome_surface_blossom biome_surface_redwood biome_surface_rain biome_surface_grove biome_surface_birch biome_surface_golden log_redwood leaves_redwood leaves_violet leaves_golden leaves_rain lavender bloom_red bloom_pink volcanic_glass cooled_basalt \
+    log_steam leaves_steam biome_surface_lavender biome_surface_blossom biome_surface_redwood biome_surface_rain biome_surface_grove biome_surface_birch biome_surface_golden log_redwood leaves_redwood leaves_violet leaves_golden leaves_rain lavender bloom_red bloom_pink leaf_vine volcanic_glass cooled_basalt \
 ";
 
 #[test]

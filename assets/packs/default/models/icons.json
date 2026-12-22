@@ -1111,6 +1111,10 @@
       "texture": "item/lavender"
     },
     {
+      "key": "base:leaf_vine",
+      "texture": "item/leaf_vine"
+    },
+    {
       "key": "base:leather_pack",
       "texture": "item/leather_pack"
     },

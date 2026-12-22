@@ -96,6 +96,16 @@ fn table(biome: Biome) -> &'static [(Flora, u64)] {
     }
 }
 
+/// 水边芦苇的百分比。
+fn shore_reeds(biome: Biome) -> u64 {
+    match biome {
+        Biome::Wetland => 22,
+        Biome::Rainforest => 16,
+        Biome::Riverbank => 7,
+        _ => 0,
+    }
+}
+
 /// 掷到的植物。千分点超出表的总和则不放。
 fn pick(table: &[(Flora, u64)], roll: u64) -> Option<Flora> {
     let mut acc = 0;
@@ -136,9 +146,8 @@ impl Stage for DecorStage {
                     if let Some(f) = pick(table(biome), below(hash.rotate_left(16), 1000)) {
                         place(chunk, (x, h + 1, z), d.flora(f), p.air);
                     }
-                } else if biome == Biome::Wetland
-                    && (SEA_LEVEL..=SEA_LEVEL + 2).contains(&h)
-                    && below(hash.rotate_left(16), 100) < 22
+                } else if (SEA_LEVEL..=SEA_LEVEL + 2).contains(&h)
+                    && below(hash.rotate_left(16), 100) < shore_reeds(biome)
                 {
                     place(chunk, (x, h + 1, z), d.flora(Flora::Reed), p.air);
                 }

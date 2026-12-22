@@ -747,6 +747,13 @@
    "color": 14444696
   },
   {
+   "key": "leaf_vine",
+   "name": "垂藤",
+   "category": "block",
+   "max_stack": 64,
+   "color": 4159546
+  },
+  {
    "key": "volcanic_glass",
    "name": "火山玻璃",
    "category": "block",

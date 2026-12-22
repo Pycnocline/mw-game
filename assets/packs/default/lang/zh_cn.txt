@@ -865,6 +865,7 @@ item.leaves_rain = 雨林叶
 item.lavender = 紫穗花
 item.bloom_red = 红花
 item.bloom_pink = 粉花
+item.leaf_vine = 垂藤
 item.volcanic_glass = 火山玻璃
 item.cooled_basalt = 冷却玄武岩
 item.wooden_door = 木门
