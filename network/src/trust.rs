@@ -88,6 +88,7 @@ pub(crate) struct Verifier {
     trust: Trust,
     public: Arc<WebPkiServerVerifier>,
     failure: OnceLock<String>,
+    seen: OnceLock<String>,
 }
 
 impl Verifier {
@@ -107,6 +108,7 @@ impl Verifier {
             trust,
             public,
             failure: OnceLock::new(),
+            seen: OnceLock::new(),
         });
         let mut tls = ClientConfig::builder_with_provider(provider())
             .with_protocol_versions(&[&rustls::version::TLS13])?
@@ -123,6 +125,11 @@ impl Verifier {
             bail!("{message}");
         }
         Ok(())
+    }
+
+    /// `Trust::Inspect` 握手时看到的公钥指纹。
+    pub(crate) fn seen(&self) -> Option<String> {
+        self.seen.get().cloned()
     }
 
     fn reject(&self, message: String) -> Error {
@@ -146,6 +153,7 @@ impl ServerCertVerifier for Verifier {
                 let pin =
                     fingerprint(leaf).map_err(|_| self.reject("invalid public key".into()))?;
                 let Trust::Pinned(expected) = private else {
+                    let _ = self.seen.set(pin.clone());
                     return Err(self.reject(format!(
                         "unconfirmed identity {pin}. Verify with the operator before using --pin"
                     )));
@@ -214,6 +222,7 @@ mod tests {
             public: WebPkiServerVerifier::builder_with_provider(Arc::new(roots), provider())
                 .build()?,
             failure: OnceLock::new(),
+            seen: OnceLock::new(),
         };
         let verify = |host: &'static str| {
             verifier.verify_server_cert(

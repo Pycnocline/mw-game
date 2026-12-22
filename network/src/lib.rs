@@ -23,7 +23,7 @@ pub mod traffic;
 pub mod trust;
 pub mod web;
 
-pub use client::{fetch_chunk, probe};
+pub use client::{fetch_chunk, observe_fingerprint, probe};
 pub use error::RequestError;
 pub use limiter::Limiter;
 pub use limits::Limits;

@@ -82,7 +82,8 @@ impl AuthorityGrants {
         if perm == CommandPerm::Admin {
             return self.policy.is_admin(player);
         }
-        if perm == CommandPerm::Waypoint {
+        // 开服时用 `--admin` 指名的账号拥有全部命令。
+        if perm == CommandPerm::Waypoint || (self.member(player) && self.policy.is_admin(player)) {
             return true;
         }
         self.command_perms

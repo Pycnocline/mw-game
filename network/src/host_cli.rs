@@ -1,0 +1,126 @@
+//! `host`：一条命令用账号密码开服；`account`：停服后重设某个账号的密码。
+//! 身份与账号放在存档旁边的 `<存档>.server/`，复制或分享存档时不会带出私钥和账号。
+
+use crate::{live_cli, USAGE};
+use anyhow::{bail, ensure, Context, Result};
+use mw_network::authority::accounts_api::{FileAccounts, Policy};
+use mw_network::authority::AuthorityGrants;
+use mw_network::Mode;
+use mw_world::{BlockPos, ChunkPos};
+use std::collections::BTreeSet;
+use std::io::BufRead as _;
+use std::net::SocketAddr;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+const DEFAULT_LISTEN: &str = "0.0.0.0:28080";
+
+/// `live` 的进服规则来源。
+pub(super) enum Access<'a> {
+    File(&'a Path),
+    Accounts(Open),
+}
+
+/// 账号开服的设置。
+pub(super) struct Open {
+    accounts: PathBuf,
+    invite: Option<String>,
+    admins: Vec<String>,
+}
+
+impl Open {
+    pub(super) fn grants(self, world: &Path) -> Result<AuthorityGrants> {
+        let policy = Policy {
+            invite: self.invite,
+            ..Policy::default()
+        };
+        let accounts = FileAccounts::open(&self.accounts, policy).context("open accounts")?;
+        let [x, y, z] = mw_save::read_world_meta(world)?
+            .spawn
+            .context("this world has no spawn point")?;
+        let narrow = |v: i64| i32::try_from(v).context("spawn out of range");
+        let floor = BlockPos::new(narrow(x)?, narrow(y)?, narrow(z)?);
+        // 出生点四周和头顶先挂载好，其余地形走到哪里加载到哪里。
+        let mut spawn = BTreeSet::new();
+        for dy in [0, 2] {
+            let c = floor.offset([0, dy, 0]).chunk();
+            for dx in -1..=1 {
+                for dz in -1..=1 {
+                    spawn.insert(ChunkPos::new(c.x + dx, c.y, c.z + dz));
+                }
+            }
+        }
+        let mut grants = AuthorityGrants::new();
+        grants.open_to(Arc::new(accounts), spawn, self.admins)?;
+        // 游戏里下的封禁与白名单记在账号文件旁边，重启后照样生效。
+        grants.keep_policy_log(&self.accounts)?;
+        Ok(grants)
+    }
+}
+
+/// 存档旁的服务端目录。
+fn server_dir(world: &Path) -> Result<PathBuf> {
+    let world = world.canonicalize().context("world folder not found")?;
+    let mut name = world
+        .file_name()
+        .context("invalid world folder")?
+        .to_owned();
+    name.push(".server");
+    Ok(world.with_file_name(name))
+}
+
+pub(super) async fn host(args: &[String]) -> Result<()> {
+    let [world, options @ ..] = args else {
+        bail!("{USAGE}");
+    };
+    ensure!(
+        Path::new(world).join("world.txt").is_file(),
+        "{world} is not a world folder; create a world in the game first"
+    );
+    let dir = server_dir(Path::new(world))?;
+    let mut listen = DEFAULT_LISTEN.to_owned();
+    let mut open = Open {
+        accounts: dir.join("accounts"),
+        invite: None,
+        admins: Vec::new(),
+    };
+    let mut pass = Vec::new();
+    for pair in options.chunks(2) {
+        let [flag, value] = pair else {
+            bail!("{USAGE}");
+        };
+        match flag.as_str() {
+            "--listen" => listen.clone_from(value),
+            "--invite" => open.invite = Some(value.clone()),
+            "--admin" => open.admins.push(value.clone()),
+            "--stop-file" => pass.extend([flag.clone(), value.clone()]),
+            _ => bail!("{USAGE}"),
+        }
+    }
+    let addr: SocketAddr = listen.parse().context("invalid listen address")?;
+    let identity = dir.join("identity");
+    pass.push(identity.to_str().context("non UTF-8 path")?.to_owned());
+    pass.extend(["--world".to_owned(), world.clone()]);
+    println!("账号文件 {}", open.accounts.display());
+    if open.invite.is_none() {
+        println!("没有设邀请码：能连到这个地址的人都可以注册。用 --invite 限制。");
+    }
+    live_cli::serve_live(addr, Mode::Auto, &pass, Some(Access::Accounts(open))).await
+}
+
+/// `account WORLD reset NAME`，新密码从标准输入读一行。
+pub(super) fn account(args: &[String]) -> Result<()> {
+    let [world, action, name] = args else {
+        bail!("{USAGE}");
+    };
+    ensure!(action == "reset", "{USAGE}");
+    let path = server_dir(Path::new(world))?.join("accounts");
+    ensure!(path.is_file(), "no accounts for this world yet");
+    eprintln!("停服后再改。输入 {name} 的新密码：");
+    let mut password = String::new();
+    std::io::stdin().lock().read_line(&mut password)?;
+    let store = FileAccounts::open(path, Policy::default())?;
+    store.reset_password(name, password.trim_end_matches(['\r', '\n']))?;
+    println!("已重设 {name}，原来记住的登录全部作废。");
+    Ok(())
+}

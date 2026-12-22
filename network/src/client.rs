@@ -196,3 +196,14 @@ pub async fn fetch_chunk(
     let (kind, value) = snapshot::decode(&frame, key, local)?;
     Ok((transport, kind, value))
 }
+
+/// 只握手、不发任何应用数据，取回服务端公钥指纹。首次连接时记下它，之后按它固定。
+pub async fn observe_fingerprint(addr: SocketAddr, mode: Mode) -> Result<String> {
+    let (verifier, tls, name) = Verifier::config(Trust::Inspect)?;
+    let attempt = timeout(DEADLINE, select(addr, mode, &tls, name, &verifier)).await;
+    if let Some(pin) = verifier.seen() {
+        return Ok(pin);
+    }
+    attempt.context("connection timed out")??;
+    anyhow::bail!("server identity unavailable")
+}

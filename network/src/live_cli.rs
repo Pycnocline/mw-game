@@ -1,6 +1,6 @@
 //! 无界面实时权威服务端（`live`）与无图形测试客户端（`place`）命令行入口。
 
-use crate::{diag, USAGE};
+use crate::{diag, host_cli::Access, USAGE};
 use anyhow::{bail, ensure, Context, Result};
 use mw_network::{
     authority::{AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService, LiveClient},
@@ -77,7 +77,12 @@ pub(super) async fn wait_shutdown(stop_file: Option<&Path>) -> Result<&'static s
     }
 }
 
-pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String]) -> Result<()> {
+pub(super) async fn serve_live(
+    addr: SocketAddr,
+    mode: Mode,
+    options: &[String],
+    open: Option<Access<'_>>,
+) -> Result<()> {
     let diag = diag::init();
     let (limits, options) = Limits::take_flags(options).map_err(anyhow::Error::msg)?;
     let (stop_file, stripped) = extract_stop_file(&options)?;
@@ -133,9 +138,12 @@ pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String])
     } else {
         None
     };
-    let (id_opts, world_dir, access_file) = match rest {
-        [opts @ .., world, dir, access, file] if world == "--world" && access == "--access" => {
-            (opts, Path::new(dir), Path::new(file))
+    let (id_opts, world_dir, access) = match rest {
+        [opts @ .., world, dir, flag, file] if world == "--world" && flag == "--access" => {
+            (opts, Path::new(dir), Access::File(Path::new(file)))
+        }
+        [opts @ .., world, dir] if world == "--world" && open.is_some() => {
+            (opts, Path::new(dir), open.context(USAGE)?)
         }
         _ => bail!("{USAGE}"),
     };
@@ -146,7 +154,10 @@ pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String])
         }
         _ => bail!("{USAGE}"),
     };
-    let (revision, grants) = AuthorityGrants::from_access_file(access_file)?;
+    let (revision, grants) = match access {
+        Access::File(file) => AuthorityGrants::from_access_file(file)?,
+        Access::Accounts(open) => (1, open.grants(world_dir)?),
+    };
     let mut cfg = AuthorityConfig::from_saved(world_dir, grants);
     cfg.initial_revision = revision;
     cfg.publish = publish;

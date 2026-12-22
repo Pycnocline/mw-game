@@ -65,6 +65,7 @@
 - `mw-player-store` 提供联机玩家检查点接口 `PlayerStore`。本地实现 `LocalPlayers` 按 `mw-session` 的稳定玩家号分片，以 `mw-items` 的物品表解析两套背包，借 `mw-save` 的同一世界批次发布分片索引。只保存权威快照，操作、权限和跨分片物品交接仍由上层负责。`encode_inv/decode_inv` 公开单套背包的线上编码（物品用稳定键），服务端背包同步查询（`MWK1`）用它搬运，客户端 `mw-play` 只借它解码，不读分片。见[联机玩家检查点](docs/design/foundation/online-loop.md#联机玩家检查点)。
 - `mw-player-db` 是玩家分片的本地数据库后端（每世界一个 `players.db`，SQLite WAL）。只实现 `mw_save::generation::SaveIo`，经 `mw_player_store::BlobPlayers` 使用；编码与索引不另写一份。世界用 `player-backend` 域声明绑定，文件后端见到它就拒开。运行内核、规则库和客户端不依赖它。独服默认仍是文件分片，停服执行 `mw-network player-db 世界目录` 后该世界改用数据库。客户端连接库关掉 `mw-network` 的 `player-db` 特性，不带数据库驱动。
 - `mw-journal` 是联机权威的交接重做日志：按序追加、`crc32` 校验、分段（8 MiB）、只容忍末尾截断记录，载荷对它不透明（域名、修订、暂存字节、回执字节）。只依赖 `std`，不读世界也不认识玩法；首版只写不删，回收接口 `prunable/prune` 仅供测试。设计见[领域契约与 `mw-actions`](docs/design/foundation/actions-contract.md#4-1140命令校验玩家分片与交接日志)。
+- `mw-accounts` 是内部测试用的账号密码认证，账号只存在开服机器上。宿主只经 `Accounts` 接口使用它，换统一认证平台时另写实现，联机协议与权限不改。密码只存加盐慢哈希，客户端只保存登录凭证。
 - `mw-session` 用显式输入推进联机会话状态机。线格式由 `mw-wire` 处理，传输由 `network/` 负责，生产结算由 `mw-machine::orders` 负责，三者都不直接接入本包。
 - `mw-world` 保存体素世界：方块注册、区块存储、加载规划、变更事件、天光与方块光传播、流体模拟、方块状态与形状、逐面、合并面与远景粗网格（`LodMesher`，接缝用 `CoarseView`）的顶点数据、方块光色调（`TintField`）与多盒子模型方块（`Shape::Parts`，线缆、管道、机器）。不依赖任何其他模块与图形库，供生成、客户端、服务端共用。区块数据按行去重常驻：光照一律存成 `LightRows`，方块在放入世界和取走改动时收拢（`Chunk::condense`），写入时自动展开，读法与逐格结果不变，也不影响存档格式；`World::memory` 给出字节读数。流式加载用 `World::settle_plain_light` 当场写好填满的和开阔天空的区块光照，其余才整区泛洪；`estimate_sky` 给还没算完的区块估直射天光，只供网格先上屏，不写回世界。
 - `mw-chronicle` 用整数坐标和方块编号记录基地变化，提供历史查询，不依赖世界实现。

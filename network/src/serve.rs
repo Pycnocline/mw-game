@@ -167,6 +167,7 @@ impl Handlers {
             live.ok_or_else(|| anyhow::anyhow!("authority commands disabled"))
         };
         let reply = match tag {
+            a::ACCOUNT_REQUEST => live()?.respond_account(reader).await?,
             a::CMD_REQUEST => live()?.respond(reader).await?,
             a::ROSTER_REQUEST => live()?.respond_roster(reader).await?,
             a::INV_REQUEST => live()?.respond_inv(reader).await?,

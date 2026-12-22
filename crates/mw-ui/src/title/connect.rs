@@ -1,38 +1,43 @@
-//! 多人联机连接页：填写服务端地址、证书指纹或域名、掩码票据（十六进制或路径）与传输模式。
+//! 联机登录页：服务器地址、账号、密码与可选邀请码。记住过的账号可留空密码直接进入。
 
-use super::action::{ConnectMode, TitleAction};
+use super::action::TitleAction;
+use super::Title;
 use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
 use crate::widgets::{button, panel};
 
-const MAX_ADDR_CHARS: usize = 64;
-const MAX_TRUST_CHARS: usize = 128;
-const MAX_TICKET_CHARS: usize = 256;
+/// 各栏的字符上限：地址、账号、密码、邀请码。
+const LIMITS: [usize; 4] = [64, 16, 64, 32];
+const ADDR: usize = 0;
+const NAME: usize = 1;
+const PASSWORD: usize = 2;
+const INVITE: usize = 3;
+const LABELS: [&str; 4] = [
+    "ui.title.connect_addr",
+    "ui.title.connect_name",
+    "ui.title.connect_password",
+    "ui.title.connect_invite",
+];
+const HINTS: [&str; 4] = [
+    "ui.title.connect_addr_hint",
+    "ui.title.connect_name_hint",
+    "ui.title.connect_password_hint",
+    "ui.title.connect_invite_hint",
+];
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Field {
-    Addr,
-    Trust,
-    Ticket,
-}
-
-impl Field {
-    fn next(self) -> Self {
-        match self {
-            Self::Addr => Self::Trust,
-            Self::Trust => Self::Ticket,
-            Self::Ticket => Self::Addr,
-        }
+impl Title {
+    /// 预填上次进过的服务器和账号；这台电脑记着它的登录时，密码留空即可进入。
+    pub fn with_login(mut self, addr: &str, name: &str) -> Self {
+        self.connect.remember(addr, name);
+        self
     }
 }
 
 pub(super) struct ConnectPage {
-    addr: String,
-    trust: String,
-    ticket: String,
-    pub(super) mode: ConnectMode,
-    focus: Field,
+    fields: [String; 4],
+    remembered: Option<(String, String)>,
+    focus: usize,
     pub(super) error_key: Option<&'static str>,
     size: (f32, f32),
     pointer: (f32, f32),
@@ -41,11 +46,9 @@ pub(super) struct ConnectPage {
 impl ConnectPage {
     pub(super) fn new(size: (f32, f32)) -> Self {
         Self {
-            addr: String::new(),
-            trust: String::new(),
-            ticket: String::new(),
-            mode: ConnectMode::Auto,
-            focus: Field::Addr,
+            fields: Default::default(),
+            remembered: None,
+            focus: ADDR,
             error_key: None,
             size,
             pointer: (0.0, 0.0),
@@ -56,10 +59,29 @@ impl ConnectPage {
         self.size = size;
     }
 
+    pub(super) fn remember(&mut self, addr: &str, name: &str) {
+        self.fields[ADDR] = addr.to_owned();
+        self.fields[NAME] = name.to_owned();
+        self.remembered = Some((addr.to_owned(), name.to_owned()));
+    }
+
     pub(super) fn reset(&mut self) {
-        self.ticket.clear();
+        self.fields[PASSWORD].clear();
         self.error_key = None;
-        self.focus = Field::Addr;
+        self.focus = if self.fields[ADDR].is_empty() {
+            ADDR
+        } else if self.fields[NAME].is_empty() {
+            NAME
+        } else {
+            PASSWORD
+        };
+    }
+
+    /// 当前填的正是记住登录的那个账号。
+    fn is_remembered(&self) -> bool {
+        self.remembered.as_ref().is_some_and(|(addr, name)| {
+            addr == self.fields[ADDR].trim() && name == self.fields[NAME].trim()
+        })
     }
 
     fn panel_rect(&self) -> Rect {
@@ -73,84 +95,62 @@ impl ConnectPage {
         )
     }
 
-    fn field_rect(&self, idx: usize) -> Rect {
+    pub(super) fn field_rect(&self, idx: usize) -> Rect {
         let p = self.panel_rect();
         Rect::new(
             p.x + PAD,
-            p.y + 62.0 + idx as f32 * 64.0,
+            p.y + 54.0 + idx as f32 * 56.0,
             p.w - 2.0 * PAD,
-            28.0,
+            26.0,
         )
     }
 
-    pub(super) fn mode_rect(&self) -> Rect {
-        let p = self.panel_rect();
-        Rect::new(p.x + PAD, p.y + 244.0, 180.0, 28.0)
-    }
-
-    fn buttons(&self) -> (Rect, Rect) {
+    /// 登录、注册、返回。
+    pub(super) fn buttons(&self) -> [Rect; 3] {
         let p = self.panel_rect();
         let y = p.bottom() - PAD - 28.0;
         let back = Rect::new(p.right() - PAD - 88.0, y, 88.0, 28.0);
-        let connect = Rect::new(back.x - 112.0, y, 104.0, 28.0);
-        (connect, back)
+        let register = Rect::new(back.x - 112.0, y, 104.0, 28.0);
+        let login = Rect::new(register.x - 112.0, y, 104.0, 28.0);
+        [login, register, back]
     }
 
     fn push_char(&mut self, c: char) {
         if c.is_control() {
             return;
         }
-        let (buf, limit) = match self.focus {
-            Field::Addr => (&mut self.addr, MAX_ADDR_CHARS),
-            Field::Trust => (&mut self.trust, MAX_TRUST_CHARS),
-            Field::Ticket => (&mut self.ticket, MAX_TICKET_CHARS),
-        };
-        if buf.chars().count() < limit {
+        let buf = &mut self.fields[self.focus];
+        if buf.chars().count() < LIMITS[self.focus] {
             buf.push(c);
             self.error_key = None;
         }
     }
 
-    fn pop_char(&mut self) {
-        match self.focus {
-            Field::Addr => {
-                self.addr.pop();
-            }
-            Field::Trust => {
-                self.trust.pop();
-            }
-            Field::Ticket => {
-                self.ticket.pop();
-            }
-        }
-        self.error_key = None;
-    }
-
-    fn submit(&mut self) -> Vec<TitleAction> {
-        let addr = self.addr.trim().to_owned();
-        let trust = self.trust.trim().to_owned();
-        let ticket = self.ticket.trim().to_owned();
-        if addr.is_empty() {
-            self.error_key = Some("ui.title.connect_err_addr");
-            self.focus = Field::Addr;
-            return vec![];
-        }
-        if trust.is_empty() {
-            self.error_key = Some("ui.title.connect_err_trust");
-            self.focus = Field::Trust;
-            return vec![];
-        }
-        if ticket.is_empty() {
-            self.error_key = Some("ui.title.connect_err_ticket");
-            self.focus = Field::Ticket;
+    fn submit(&mut self, register: bool) -> Vec<TitleAction> {
+        let addr = self.fields[ADDR].trim().to_owned();
+        let name = self.fields[NAME].trim().to_owned();
+        let password = self.fields[PASSWORD].clone();
+        let missing = if addr.is_empty() {
+            Some((ADDR, "ui.title.connect_err_addr"))
+        } else if name.is_empty() {
+            Some((NAME, "ui.title.connect_err_name"))
+        } else if password.is_empty() && (register || !self.is_remembered()) {
+            Some((PASSWORD, "ui.title.connect_err_password"))
+        } else {
+            None
+        };
+        if let Some((field, key)) = missing {
+            self.focus = field;
+            self.error_key = Some(key);
             return vec![];
         }
         self.error_key = None;
         vec![TitleAction::ConnectServer {
             addr,
-            trust,
-            ticket,
-            mode: self.mode,
+            name,
+            password,
+            invite: self.fields[INVITE].trim().to_owned(),
+            register,
         }]
     }
 
@@ -158,31 +158,27 @@ impl ConnectPage {
         match *ev {
             UiEvent::Move { x, y } => self.pointer = (x, y),
             UiEvent::Key(Key::Escape) => return (vec![], true),
-            UiEvent::Key(Key::Tab) => self.focus = self.focus.next(),
-            UiEvent::Key(Key::Enter) => return (self.submit(), false),
-            UiEvent::Key(Key::Backspace) => self.pop_char(),
+            UiEvent::Key(Key::Tab) => self.focus = (self.focus + 1) % self.fields.len(),
+            UiEvent::Key(Key::Enter) => return (self.submit(false), false),
+            UiEvent::Key(Key::Backspace) => {
+                self.fields[self.focus].pop();
+                self.error_key = None;
+            }
             UiEvent::Char(c) => self.push_char(c),
             UiEvent::Press {
                 button: Button::Left,
                 ..
             } => {
                 let (x, y) = self.pointer;
-                if self.field_rect(0).contains(x, y) {
-                    self.focus = Field::Addr;
-                } else if self.field_rect(1).contains(x, y) {
-                    self.focus = Field::Trust;
-                } else if self.field_rect(2).contains(x, y) {
-                    self.focus = Field::Ticket;
-                } else if self.mode_rect().contains(x, y) {
-                    self.mode = self.mode.next();
-                } else {
-                    let (connect, back) = self.buttons();
-                    if connect.contains(x, y) {
-                        return (self.submit(), false);
-                    }
-                    if back.contains(x, y) {
-                        return (vec![], true);
-                    }
+                let [login, register, back] = self.buttons();
+                if let Some(i) = (0..4).find(|&i| self.field_rect(i).contains(x, y)) {
+                    self.focus = i;
+                } else if login.contains(x, y) {
+                    return (self.submit(false), false);
+                } else if register.contains(x, y) {
+                    return (self.submit(true), false);
+                } else if back.contains(x, y) {
+                    return (vec![], true);
                 }
             }
             _ => {}
@@ -194,88 +190,49 @@ impl ConnectPage {
         out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
         let p = self.panel_rect();
         panel(out, p, &crate::i18n::tr("ui.title.connect_title"));
-        let masked_ticket: String = "*".repeat(self.ticket.chars().count());
-        let rows = [
-            (
-                Field::Addr,
-                "ui.title.connect_addr",
-                "ui.title.connect_addr_hint",
-                self.addr.as_str(),
-            ),
-            (
-                Field::Trust,
-                "ui.title.connect_trust",
-                "ui.title.connect_trust_hint",
-                self.trust.as_str(),
-            ),
-            (
-                Field::Ticket,
-                "ui.title.connect_ticket",
-                "ui.title.connect_ticket_hint",
-                masked_ticket.as_str(),
-            ),
-        ];
-        for (i, (field, label_key, hint_key, val)) in rows.iter().enumerate() {
+        for (i, value) in self.fields.iter().enumerate() {
             let r = self.field_rect(i);
-            let active = self.focus == *field;
+            let active = self.focus == i;
             out.text(
                 p.x + PAD,
-                r.y - 18.0,
-                crate::i18n::tr(label_key),
+                r.y - 17.0,
+                crate::i18n::tr(LABELS[i]),
                 TEXT_SIZE,
                 TEXT_DIM,
                 Align::Left,
             );
             out.fill(r, SLOT);
             out.frame(r, if active { ACCENT } else { ACCENT_DIM }, 1.0);
-            let shown = if val.is_empty() && !active {
-                (crate::i18n::tr(hint_key), TEXT_DIM)
-            } else if active {
-                (format!("{val}_"), TEXT)
+            let value = if i == PASSWORD {
+                "*".repeat(value.chars().count())
             } else {
-                ((*val).to_owned(), TEXT)
+                value.clone()
             };
-            out.text(
-                r.x + 6.0,
-                r.y + 7.0,
-                shown.0,
-                TEXT_SIZE,
-                shown.1,
-                Align::Left,
-            );
+            let (text, color) = if !value.is_empty() {
+                (value + if active { "_" } else { "" }, TEXT)
+            } else if i == PASSWORD && self.is_remembered() {
+                (crate::i18n::tr("ui.title.connect_remembered"), TEXT_DIM)
+            } else if active {
+                ("_".to_owned(), TEXT)
+            } else {
+                (crate::i18n::tr(HINTS[i]), TEXT_DIM)
+            };
+            out.text(r.x + 6.0, r.y + 6.0, text, TEXT_SIZE, color, Align::Left);
         }
-        let mr = self.mode_rect();
-        let hover = |r: Rect| r.contains(self.pointer.0, self.pointer.1);
-        let mode_label = format!(
-            "{}: {}",
-            crate::i18n::tr("ui.title.connect_mode"),
-            crate::i18n::tr(self.mode.label_key())
-        );
-        button(out, mr, &mode_label, hover(mr), true);
+        let buttons = self.buttons();
         if let Some(key) = self.error_key {
-            out.text(
-                mr.right() + 12.0,
-                mr.y + 7.0,
-                crate::i18n::tr(key),
-                TEXT_SIZE,
-                WARN,
-                Align::Left,
-            );
+            let y = buttons[0].y - 20.0;
+            let text = crate::i18n::tr(key);
+            out.text(p.x + PAD, y, text, TEXT_SIZE, WARN, Align::Left);
         }
-        let (connect, back) = self.buttons();
-        button(
-            out,
-            connect,
-            &crate::i18n::tr("ui.title.connect_btn"),
-            hover(connect),
-            true,
-        );
-        button(
-            out,
-            back,
-            &crate::i18n::tr("ui.manage.back"),
-            hover(back),
-            true,
-        );
+        let labels = [
+            "ui.title.connect_btn",
+            "ui.title.connect_register",
+            "ui.manage.back",
+        ];
+        for (rect, key) in buttons.into_iter().zip(labels) {
+            let hover = rect.contains(self.pointer.0, self.pointer.1);
+            button(out, rect, &crate::i18n::tr(key), hover, true);
+        }
     }
 }

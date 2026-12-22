@@ -131,6 +131,7 @@ mod vault_reach;
 mod vehicle_query;
 pub use mw_circuit::ChipSource;
 pub use players_io::{enable_player_db, load_saved_player, stage_saved_player};
+mod accounts;
 mod area;
 mod backup;
 mod bell;
@@ -162,6 +163,9 @@ mod web_step;
 mod wildlife;
 mod writers;
 
+pub(crate) use accounts::ACCOUNT_REQUEST;
+/// 账号认证接口与文件实现，供开服程序与客户端组装。
+pub use mw_accounts::{self as accounts_api};
 pub(crate) use wildlife::REQUEST as WILDLIFE_REQUEST;
 pub use wildlife::{WildActor, WildlifeClient, WildlifeLimits, WildlifeView};
 

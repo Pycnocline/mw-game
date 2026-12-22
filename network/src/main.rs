@@ -5,6 +5,7 @@ mod demo;
 mod diag;
 mod fetch;
 mod host;
+mod host_cli;
 mod live_cli;
 mod web_cli;
 use anyhow::{bail, Context, Result};
@@ -17,7 +18,9 @@ use mw_network::{
 };
 use std::{env, io::Write, net::SocketAddr, path::Path};
 
-const USAGE: &str = "mw-network serve ADDR MODE DIR [--world SAVE --access FILE [--disable MODULE]...] [--stop-file PATH] [--limit NAME=N]...
+const USAGE: &str = "mw-network host WORLD [--listen ADDR] [--invite CODE] [--admin NAME]... [--stop-file PATH]
+mw-network account WORLD reset NAME
+mw-network serve ADDR MODE DIR [--world SAVE --access FILE [--disable MODULE]...] [--stop-file PATH] [--limit NAME=N]...
 mw-network serve ADDR MODE --cert CHAIN.pem KEY.pem [--world SAVE --access FILE [--disable MODULE]...] [--stop-file PATH] [--limit NAME=N]...
 mw-network live ADDR MODE (DIR | --cert CHAIN.pem KEY.pem) --world SAVE --access FILE [--disable MODULE]... [--missing-packs refuse|keep-dormant] [--threads auto | --sim-threads N --chunk-threads M] [--web-console ADDR [--web-console-expose]] [--backup-every MINUTES [--backup-keep N]] [--stop-file PATH] [--limit NAME=N]...
 mw-network init-demo DIR
@@ -49,6 +52,12 @@ async fn main() -> Result<()> {
             bail!("{USAGE}");
         };
         return mw_network::authority::enable_player_db(Path::new(dir));
+    }
+    if args[0] == "host" {
+        return host_cli::host(&args[1..]).await;
+    }
+    if args[0] == "account" {
+        return host_cli::account(&args[1..]);
     }
     let [action, addr, mode, options @ ..] = &args[..] else {
         bail!("{USAGE}");
@@ -118,7 +127,7 @@ async fn main() -> Result<()> {
                 }
             }
         }
-        "live" => live_cli::serve_live(addr, mode, options).await,
+        "live" => live_cli::serve_live(addr, mode, options, None).await,
         "probe" | "scene" | "place" | "command" => {
             let (options, scene, place, command) = if action == "scene" {
                 let (opts, args) = options.split_last_chunk::<8>().context(USAGE)?;

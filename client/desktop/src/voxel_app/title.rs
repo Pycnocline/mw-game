@@ -1,6 +1,7 @@
 //! 标题主菜单的窗口部分：把 egui 输入喂给界面层的 `Title`，画出绘制命令，
 //! 并把“新建世界”“继续游戏”“打开世界”翻译成要开的世界。菜单本身在 `mw-ui`，不碰世界和存档。
 
+mod join;
 mod manage;
 mod packs;
 mod pad;
@@ -60,6 +61,9 @@ impl TitleScene {
             .with_worlds(worlds)
             .with_available_packs(packs::AVAILABLE)
             .with_trials(super::trial::ids());
+        if let Some((addr, name)) = super::remote::last_login() {
+            title = title.with_login(&addr, &name);
+        }
         if let Some(crash) = crate::diag::latest_new_crash() {
             title.set_crash_banner(Some(mw_ui::CrashBanner {
                 file_name: crash.file_name,
@@ -205,15 +209,7 @@ impl TitleScene {
                             }
                         }
                         TitleAction::OpenWorld { slug } => launch = self.open_world(&slug),
-                        TitleAction::ConnectServer {
-                            addr,
-                            trust,
-                            ticket,
-                            mode,
-                        } => match super::remote::parse_connect(&addr, &trust, &ticket, mode) {
-                            Ok(cfg) => launch = Some(Launch::Remote(cfg)),
-                            Err(err) => self.notice = Some(err),
-                        },
+                        join @ TitleAction::ConnectServer { .. } => launch = self.join(join),
                         TitleAction::PerfTest => {
                             self.save_title_settings();
                             launch = Some(Launch::Perf);

@@ -5,13 +5,13 @@ use crate::authority::chat_hub::ChatHub;
 use crate::authority::packs::Resolved;
 use crate::authority::pool::prepare_world;
 use crate::authority::publish::{build_items, build_publications};
-use crate::authority::service::AuthorityConfig;
+use crate::authority::service::{loader::Loader, AuthorityConfig};
 use crate::authority::srv_cmd_parse::ServerWorldState;
 use crate::authority::terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID};
 use crate::authority::wildlife::Wildlife;
 use crate::save_read::load_consistent_save;
 use crate::sync::Publication;
-use anyhow::{anyhow, Context, Result};
+use anyhow::{anyhow, bail, Context, Result};
 use mw_mod_drops::{DropsSnapshot, DROPS_ID};
 use mw_runtime::{ModuleSet, WorldConfig};
 use mw_save::{DirStore, StateStore};
@@ -44,11 +44,16 @@ pub(in crate::authority) fn build_state(
         .collect::<Vec<_>>();
     let blocks = Arc::new(NameTable::from_registry(&save.blocks));
     let mut initial_chunks = BTreeMap::new();
+    let mut generator = None;
     for pos in &positions {
-        let chunk = save
-            .chunks
-            .remove(pos)
-            .with_context(|| format!("chunk {pos:?} is not saved"))?;
+        let chunk = match save.chunks.remove(pos) {
+            Some(chunk) => chunk,
+            // 单机存档只写改过的区块，账号开服时出生点周围多半要现生成。
+            None if cfg.grants.directory().is_some() => loader(&mut generator, &cfg.save_dir)?
+                .load(*pos)
+                .with_context(|| format!("generate spawn chunk {pos:?}"))?,
+            None => bail!("chunk {pos:?} is not saved"),
+        };
         initial_chunks.insert(*pos, chunk);
     }
     let mut store = DirStore::open_readonly(&cfg.save_dir, &save.blocks)?;
@@ -236,4 +241,11 @@ pub(in crate::authority) fn build_state(
         eprintln!("mw-network: journal replay {replayed:?}");
     }
     Ok((state, budget, packs.info, handles))
+}
+
+fn loader<'a>(slot: &'a mut Option<Loader>, dir: &std::path::Path) -> Result<&'a Loader> {
+    if slot.is_none() {
+        *slot = Some(Loader::open(dir.to_path_buf())?);
+    }
+    slot.as_ref().context("missing chunk loader")
 }
