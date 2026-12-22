@@ -163,11 +163,11 @@ fn report_counts_match_independent_tallies() {
     // 徒手配方 30 条（#1427）。机器配方按分片目录统计：压碎机 140、成型机 42、车床 24、
     // 压板机 24、拉丝机 21，共 251 条，均有暂定平衡表里的工位。
     assert_eq!(r.recipes_added, 30 + 140 + 42 + 24 + 24 + 21);
-    // 每个新机器壳一条配方，只有创造电源不给。走工作台的是哪些，见 shell_machines 测试。
+    // 每个新机器壳一条配方，创造电源、天然矿石和炼钢中间态不给。走工作台的是哪些，见 shell_machines 测试。
     // 其余各类配方有没有少，由 known_recipes.txt 核对。
     assert_eq!(
         r.shell_recipes.workbench + r.shell_recipes.assembler,
-        shells - 1
+        shells - mw_content::shard_items::NOT_CRAFTED.len()
     );
     // 工位无暂定平衡：三代晶片各 1 条，加生物类首期 bio-wild-flora 的 2 条（绳子用工作台、粘合胶用熔炉，两工位都不在平衡表）。
     assert_eq!(

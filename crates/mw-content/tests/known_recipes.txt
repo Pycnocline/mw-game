@@ -103,7 +103,6 @@ assembler control_board_t6 2
 assembler control_board_t7 2
 assembler control_console 1
 assembler cooler_t2 1
-assembler cooling_steel 1
 assembler cooling_tower 1
 assembler crusher 1
 assembler crystal_puller_t5 1
@@ -193,7 +192,6 @@ assembler gas_generator_t1 1
 assembler gas_generator_t2 1
 assembler generator 1
 assembler generator_t2 1
-assembler geothermal_vent 1
 assembler geothermal_well_t1 1
 assembler grand_turbine_controller_t6 1
 assembler grid_diode 1
@@ -203,7 +201,6 @@ assembler grid_switch 1
 assembler grindstone 1
 assembler hand_crank_t0 1
 assembler hazard_plate 1
-assembler hot_steel 1
 assembler incinerator_large_controller_t3 1
 assembler incinerator_large_liner_t3 1
 assembler incinerator_t1 1
@@ -226,15 +223,11 @@ assembler melter_t5 1
 assembler mixer_t2 1
 assembler mold_press_t5 1
 assembler order_terminal_t1 1
-assembler ore_bauxite 1
-assembler ore_chromium 1
-assembler ore_clay 1
 assembler ore_complex_controller_t2 1
 assembler ore_complex_controller_t3 1
 assembler ore_complex_controller_t4 1
 assembler ore_complex_controller_t5 1
 assembler ore_complex_controller_t6 1
-assembler ore_uranium 1
 assembler outage_recorder 1
 assembler pipe_rack 1
 assembler plant_column 1

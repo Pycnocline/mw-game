@@ -3,7 +3,7 @@
 mod legacy_support;
 
 use mw_content::shard_blocks::{register_shell_blocks, shell_blocks};
-use mw_content::shard_items::{mapped_shell_keys, shell_tier, UPGRADE_PARTS};
+use mw_content::shard_items::{mapped_shell_keys, shell_tier, NOT_CRAFTED, UPGRADE_PARTS};
 use mw_content::{default_items, Content};
 use mw_items::{Grid, ItemStack, Kind};
 use mw_world::{BlockId, BlockRegistry, Registry};
@@ -43,8 +43,8 @@ fn every_shell_item_has_exactly_one_provisional_recipe() {
             .iter()
             .filter(|r| r.id.starts_with("shardm_shell_"))
             .collect();
-        // 创造电源只能从创造物品栏取得，不给任何合成配方。
-        if s.key == "creative_source" {
+        // 创造电源、天然矿石和炼钢中间态不给任何合成配方。
+        if NOT_CRAFTED.contains(&s.key.as_str()) {
             assert!(makers.is_empty());
             continue;
         }

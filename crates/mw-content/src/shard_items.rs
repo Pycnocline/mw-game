@@ -37,6 +37,7 @@ mod recycle_recipes;
 mod refinery_recipes;
 mod replaced;
 mod report;
+mod shell_era;
 mod shell_recipes;
 mod solar_recipes;
 mod source_recipes;
@@ -64,6 +65,7 @@ pub use ore_recipes::{ore_byproducts, ore_recipes};
 pub use pack_owned::{is_pack_owned, PACK_OWNED}; // 玩法包已有同名物品（含战斗包的骨头）时分片不再追加
 pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};
 pub use report::ShardReport;
+pub use shell_era::NOT_CRAFTED;
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
 pub use solar_recipes::solar_recipes;
 pub use source_recipes::source_recipes;
