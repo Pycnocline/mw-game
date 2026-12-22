@@ -25,6 +25,8 @@ impl Host {
             actions: Default::default(),
             #[cfg(feature = "factory")]
             factory: None,
+            #[cfg(feature = "factory")]
+            beat: Default::default(),
             #[cfg(feature = "vault")]
             vault: None,
             packs: config.packs,

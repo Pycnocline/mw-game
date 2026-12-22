@@ -57,7 +57,7 @@ impl VoxelGame {
         active: Option<&DimensionId>,
     ) -> Result<(), String> {
         if self.saving.is_some() {
-            self.settle_container_changes();
+            self.settle_for_save();
         }
         let Some(s) = self.saving.as_mut() else {
             return Ok(());
@@ -124,7 +124,7 @@ impl VoxelGame {
 
     // 两帧之间也可保存，例如指令把箱子换成熔炉后立即退回标题。
     // 只结算旧容器。下帧仍分派事件，已移除的存储不会再次掉落。
-    fn settle_container_changes(&mut self) {
+    pub(crate) fn settle_container_changes(&mut self) {
         let world = self.dim.streamer.world();
         let simulation = &mut self.dim.simulation;
         use crate::base_state::{CHESTS_ID, FURNACES_ID};

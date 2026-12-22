@@ -18,9 +18,14 @@ impl VoxelGame {
                 .map_or(0, |t| t.elapsed().as_millis().min(500) as u32);
             return life.cargo.iter().map(|m| advance(*m, ms)).collect();
         }
+        // 工厂按拍推进，两拍之间按速度往前画，货才走得顺。
+        let ms = self.dim.simulation.state().beat.owed_ms() as u32;
         self.industry()
             .map(|i| i.pipe_cargo_marks())
             .unwrap_or_default()
+            .into_iter()
+            .map(|m| advance(m, ms))
+            .collect()
     }
 
     /// 联机：存下服务端回来的在途货位置和机器进出面，下一帧画出来。

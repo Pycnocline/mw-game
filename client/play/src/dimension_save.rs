@@ -163,6 +163,20 @@ pub(crate) fn write_parked(
 }
 
 impl VoxelGame {
+    /// 存档前让全部维度的工厂和容器停在世界现在的时刻。
+    ///
+    /// 工厂必须先补齐：管线还不知道刚拆掉的箱子，箱子里的东西一旦先掉出来，
+    /// 补齐时送到的货就进了没人要的旧箱子，或者从旧箱子里再取一遍。
+    pub(crate) fn settle_for_save(&mut self) {
+        #[cfg(feature = "factory")]
+        for inst in std::iter::once(&mut self.dim).chain(self.dims.parked_mut().map(|(_, i)| i)) {
+            if let Some(state) = inst.simulation.edit(mw_mod_machine::MACHINE_ID) {
+                state.settle_factory();
+            }
+        }
+        self.settle_container_changes();
+    }
+
     /// 多维世界的存档：全部维度同一时刻、同一批次落盘。主维度实例先放回宿主字段，
     /// 玩家实际所在的维度记进元数据，存完再切回去。
     pub(crate) fn save_multi(&mut self, durable: bool) -> Result<(), String> {

@@ -58,13 +58,14 @@ fn pump_reserve_cooldown_and_machine_output_resume_from_the_same_instant() {
     for _ in 0..200 {
         g.frame(&Default::default(), 0.05);
     }
+    // 工厂按拍推进，存档把它补齐到世界时刻，之后读到的才是盘上那一刻。
+    g.save().unwrap();
     let before = g.production_snapshot();
     let water = water_in_tank(&mut g, p);
     assert!(water > 0);
     assert_eq!(before.fields.pumps.len(), 1);
     assert_eq!(before.fields.now_ms, before.now_ms);
     assert!(before.fields.pumps[0].reserve < before.fields.pumps[0].field.reserve);
-    g.save().unwrap();
     let copy_path = dir.0.with_file_name(format!(
         "{}-copy",
         dir.0.file_name().unwrap().to_string_lossy()

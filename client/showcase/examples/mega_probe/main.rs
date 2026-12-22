@@ -255,9 +255,9 @@ fn main() -> Result<(), String> {
     if game.global_time_ms() != start + target(o.warmup + o.frames) {
         return Err("模拟推进时长与固定输入不符".into());
     }
-    if factory_clock(&mut game)?.checked_sub(factory_start)
-        != Some(target(o.warmup + o.frames) - target(o.warmup))
-    {
+    // 工厂每 50 毫秒停一次，首尾两次读数各可能落后世界不到一拍。
+    let ran = factory_clock(&mut game)?.saturating_sub(factory_start);
+    if ran.abs_diff(target(o.warmup + o.frames) - target(o.warmup)) >= 50 {
         return Err("工场推进时长与固定输入不符".into());
     }
     if game.player().body.pos != fixed {
