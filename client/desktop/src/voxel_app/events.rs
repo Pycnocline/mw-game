@@ -35,6 +35,7 @@ impl Play {
             WindowEvent::Focused(focused) => self.on_focus(focused),
             WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => {
                 self.gpu.resize(size.into());
+                self.recheck_room();
                 self.apply_quality();
             }
             WindowEvent::RedrawRequested => self.draw(events)?,

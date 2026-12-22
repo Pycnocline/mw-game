@@ -170,6 +170,7 @@ impl Settings {
         self.accessibility = self.accessibility.clamped();
         self.audio = self.audio.clamped();
         self.upscale = self.upscale.clamped();
+        self.upscale.needs_smoothing = self.shaders.needs_smoothing();
         self.output_device = self
             .output_device
             .map(|d| d.trim().to_owned())

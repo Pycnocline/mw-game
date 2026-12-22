@@ -85,7 +85,7 @@ impl Menu {
         if self.settings.keys == before {
             vec![]
         } else {
-            vec![UiAction::SettingsChanged(self.settings.clone())]
+            vec![UiAction::SettingsChanged(Box::new(self.settings.clone()))]
         }
     }
 }

@@ -142,7 +142,7 @@ impl Menu {
             .event(self.size, self.pointer, ev, &mut self.settings)
         {
             Outcome::None => vec![],
-            Outcome::Changed => vec![UiAction::SettingsChanged(self.settings.clone())],
+            Outcome::Changed => vec![UiAction::SettingsChanged(Box::new(self.settings.clone()))],
             Outcome::Done => {
                 self.page = Page::Main;
                 vec![]
@@ -197,7 +197,7 @@ impl Menu {
                     Some(false) => {}
                     None => self.pad_binds.cancel(),
                 }
-                vec![UiAction::SettingsChanged(self.settings.clone())]
+                vec![UiAction::SettingsChanged(Box::new(self.settings.clone()))]
             }
             (
                 UiEvent::Release { .. }

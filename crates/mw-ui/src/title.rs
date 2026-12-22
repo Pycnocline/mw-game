@@ -157,13 +157,17 @@ impl Title {
             let changed = (self.menu.event(ev).iter())
                 .any(|a| matches!(a, crate::UiAction::SettingsChanged(_)));
             if changed {
-                out.push(TitleAction::SettingsChanged(self.menu.settings.clone()));
+                out.push(TitleAction::SettingsChanged(Box::new(
+                    self.menu.settings.clone(),
+                )));
             }
             // 设置页的“返回”和 Esc 会把页面切回暂停菜单主页：此时回到标题。
             if self.menu.page == Page::Main {
                 self.menu.page = Page::Settings;
                 self.in_settings = false;
-                out.push(TitleAction::SettingsDone(self.menu.settings.clone()));
+                out.push(TitleAction::SettingsDone(Box::new(
+                    self.menu.settings.clone(),
+                )));
             }
             return out;
         }

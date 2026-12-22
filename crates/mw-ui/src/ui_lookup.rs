@@ -168,7 +168,7 @@ impl Ui {
         match self.dock.event(place, ev, data.items, marks) {
             Some(mut actions) => {
                 if self.settings.bookmarks.len() != before {
-                    actions.push(UiAction::SettingsChanged(self.settings.clone()));
+                    actions.push(UiAction::SettingsChanged(Box::new(self.settings.clone())));
                 }
                 actions
             }

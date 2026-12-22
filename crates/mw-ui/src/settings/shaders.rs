@@ -13,11 +13,13 @@ pub enum ShaderTier {
     Low,
     /// 加上太阳阴影、光柱和水面反射。
     High,
+    /// 画质优先，还在测试。没有多重采样，锯齿交给时域抗锯齿。
+    Top,
 }
 
 impl ShaderTier {
     /// 设置页里从左到右的顺序。
-    pub const ALL: [Self; 3] = [Self::Standard, Self::Low, Self::High];
+    pub const ALL: [Self; 4] = [Self::Standard, Self::Low, Self::High, Self::Top];
 
     /// 界面标签键。
     pub fn label_key(self) -> &'static str {
@@ -25,7 +27,13 @@ impl ShaderTier {
             Self::Standard => "settings.val.shaders_standard",
             Self::Low => "settings.val.shaders_low",
             Self::High => "settings.val.shaders_high",
+            Self::Top => "settings.val.shaders_top",
         }
+    }
+
+    /// 没有多重采样，锯齿要靠时域抗锯齿。
+    pub fn needs_smoothing(self) -> bool {
+        self == Self::Top
     }
 
     /// 在 [`Self::ALL`] 里的位置，换算成 0 到 1。
@@ -45,6 +53,7 @@ impl From<String> for ShaderTier {
         match name.as_str() {
             "low" => Self::Low,
             "high" => Self::High,
+            "top" => Self::Top,
             _ => Self::Standard,
         }
     }
@@ -65,9 +74,12 @@ mod tests {
             let t = s.fraction(Field::Shaders);
             let saved = Settings::from_json(&s.to_json()).unwrap();
             assert_eq!(saved.shaders, tier);
+            let smooth = tier == ShaderTier::Top;
+            assert_eq!(saved.upscale.temporal(), smooth, "读档后就要对");
             s.shaders = ShaderTier::default();
             s.set_fraction(Field::Shaders, t);
             assert_eq!(s.shaders, tier);
+            assert_eq!(s.upscale.temporal(), smooth);
         }
     }
 
@@ -75,6 +87,8 @@ mod tests {
     fn files_use_names_and_unknown_names_mean_standard() {
         let s = Settings::from_json(r#"{"shaders": "high"}"#).unwrap();
         assert_eq!(s.shaders, ShaderTier::High);
+        let s = Settings::from_json(r#"{"shaders": "top"}"#).unwrap();
+        assert_eq!(s.shaders, ShaderTier::Top);
         let s = Settings::from_json(r#"{"shaders": "later", "fov": 90}"#).unwrap();
         assert_eq!((s.shaders, s.fov), (ShaderTier::Standard, 90.));
     }

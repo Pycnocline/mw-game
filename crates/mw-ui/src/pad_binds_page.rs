@@ -156,7 +156,9 @@ impl PadBindsPage {
         let n = self.members().len();
         match self.activate(i, s) {
             Some(true) => (true, vec![]),
-            Some(false) if i == n + 1 => (false, vec![UiAction::SettingsChanged(s.clone())]),
+            Some(false) if i == n + 1 => {
+                (false, vec![UiAction::SettingsChanged(Box::new(s.clone()))])
+            }
             _ => (false, vec![]),
         }
     }
@@ -178,7 +180,7 @@ impl PadBindsPage {
                 &[("action", &name), ("button", &button.label())],
             ),
         };
-        vec![UiAction::SettingsChanged(s.clone())]
+        vec![UiAction::SettingsChanged(Box::new(s.clone()))]
     }
 
     /// 绘制手柄按键设置页。

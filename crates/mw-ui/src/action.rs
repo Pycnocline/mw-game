@@ -16,7 +16,7 @@ pub enum UiAction {
     Closed,
     /// 有界面打开，客户端应释放鼠标。
     Opened,
-    SettingsChanged(Settings),
+    SettingsChanged(Box<Settings>),
     /// 实验页点了第几项，以及点完是开是关。
     ToggleLab(usize, bool),
     /// 实验页点了“跑性能测试”。

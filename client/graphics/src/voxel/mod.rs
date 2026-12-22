@@ -50,7 +50,7 @@ mod sky_probe;
 mod spaces;
 mod stats;
 pub mod surface;
-mod surface_array;
+pub(crate) mod surface_array;
 #[cfg(test)]
 mod surface_tests;
 mod swap;

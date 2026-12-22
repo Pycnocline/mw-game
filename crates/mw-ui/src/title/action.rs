@@ -218,9 +218,9 @@ pub enum TitleAction {
         confirm_slug: String,
     },
     /// 设置改动，随时生效。
-    SettingsChanged(Settings),
+    SettingsChanged(Box<Settings>),
     /// 离开设置页，调用方应把设置落盘。
-    SettingsDone(Settings),
+    SettingsDone(Box<Settings>),
     /// 玩家关闭标题页的新崩溃提示横幅，调用方应记录该文件已读。
     DismissCrashBanner {
         /// 被关闭的崩溃报告文件名。

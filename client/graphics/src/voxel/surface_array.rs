@@ -56,7 +56,7 @@ impl Surfaces {
 
 /// 建显存资源，显存不够时返回原因。建失败的资源接着用会再报一次用法错误，也在这里接住，
 /// 否则程序会直接退出。
-pub(super) fn guarded<T>(device: &Device, make: impl FnOnce() -> T) -> Result<T, String> {
+pub(crate) fn guarded<T>(device: &Device, make: impl FnOnce() -> T) -> Result<T, String> {
     let misuse = device.push_error_scope(ErrorFilter::Validation);
     let memory = device.push_error_scope(ErrorFilter::OutOfMemory);
     let made = make();

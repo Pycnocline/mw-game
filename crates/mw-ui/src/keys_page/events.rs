@@ -175,6 +175,6 @@ impl KeysPage {
                 }
             };
         }
-        vec![UiAction::SettingsChanged(s.clone())]
+        vec![UiAction::SettingsChanged(Box::new(s.clone()))]
     }
 }

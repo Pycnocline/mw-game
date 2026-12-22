@@ -43,6 +43,10 @@ pub struct UpscaleSettings {
     /// “自动”现在取多少，由客户端按窗口尺寸和光影档位填。
     #[serde(skip, default = "native")]
     pub auto_scale: u8,
+    /// 现在的光影没有多重采样，锯齿要靠时域抗锯齿。改光影档位时跟着变，
+    /// 启动参数指定了档位时由客户端填。
+    #[serde(skip)]
+    pub needs_smoothing: bool,
     /// 玩家是否打开时域超分；没选过时为 `None`，实际取值见 [`Self::temporal`]。
     pub temporal: Option<bool>,
     /// 超分的锐化强度，0 到 1。
@@ -63,6 +67,7 @@ impl Default for UpscaleSettings {
         Self {
             scale: Some(SCALE.1),
             auto_scale: SCALE.1,
+            needs_smoothing: false,
             temporal: None,
             sharpness: 0.3,
             method: UpscaleMethod::General,
@@ -78,14 +83,17 @@ impl UpscaleSettings {
     }
 
     /// 是否用时域超分补细节。玩家没选过时，比例低于 100 就打开；
-    /// 比例为 100 时它只起抗锯齿作用，默认关闭。
+    /// 比例为 100 时它只起抗锯齿作用，光影要靠它抗锯齿时才默认打开。
     pub fn temporal(&self) -> bool {
-        self.temporal.unwrap_or(AUTO && self.scale() < SCALE.1)
+        let lowered = AUTO && self.scale() < SCALE.1;
+        self.temporal.unwrap_or(self.needs_smoothing || lowered)
     }
 
     /// 该用的算法：库文件不在时按通用算法，选择仍然保留。
+    /// 替玩家打开抗锯齿时用自研的，它在哪种显卡上都能用。
     pub fn method(&self) -> UpscaleMethod {
         match self.method {
+            _ if self.temporal.is_none() && self.needs_smoothing => UpscaleMethod::Own,
             UpscaleMethod::XessSr if !self.xess_installed => UpscaleMethod::General,
             method => method,
         }
@@ -101,7 +109,10 @@ impl UpscaleSettings {
     }
 
     pub(super) fn toggle_method(&mut self) {
-        self.method = match self.method() {
+        // 玩家动手选了算法，开关也跟着定下来，不再替他做主。
+        let (on, now) = (self.temporal(), self.method());
+        self.temporal = Some(on);
+        self.method = match now {
             UpscaleMethod::General => UpscaleMethod::Own,
             UpscaleMethod::Own if self.xess_installed => UpscaleMethod::XessSr,
             UpscaleMethod::Own | UpscaleMethod::XessSr => UpscaleMethod::General,
@@ -256,5 +267,25 @@ mod tests {
         assert_eq!(back.upscale.method, UpscaleMethod::General);
         let s = Settings::from_json(r#"{"upscale": {"method": "later"}}"#).unwrap();
         assert_eq!(s.upscale.method, UpscaleMethod::General);
+    }
+
+    #[test]
+    fn smoothing_is_on_when_the_shaders_need_it_until_the_player_chooses() {
+        let mut u = UpscaleSettings {
+            needs_smoothing: true,
+            ..Default::default()
+        };
+        assert!(u.temporal());
+        assert_eq!(u.method(), UpscaleMethod::Own);
+        // 换算法就是玩家在做主，开关保持打开。
+        u.toggle_method();
+        assert_eq!(
+            (u.temporal, u.method()),
+            (Some(true), UpscaleMethod::General)
+        );
+        u.toggle();
+        assert!(!u.temporal());
+        u = UpscaleSettings::default();
+        assert!(!u.temporal(), "其他档位照旧");
     }
 }
