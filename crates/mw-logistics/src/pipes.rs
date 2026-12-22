@@ -7,12 +7,16 @@
 
 mod advance;
 mod dispatch;
+mod paths;
+mod reserve;
+#[cfg(test)]
+mod tests;
 
 use crate::belt::Segment;
 use crate::route::{RoundRobin, Topology};
 use crate::store::{Chest, ItemStore};
 use crate::{Blocked, Cell, ItemId, Stack};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Packet {
@@ -61,6 +65,10 @@ pub struct Pipes {
     segments: BTreeMap<Cell, Segment>,
     docks: BTreeMap<Cell, Dock>,
     cargo: BTreeMap<Cell, Transit>,
+    /// Incoming counts per destination and item, always equal to the packets.
+    reserved: BTreeMap<Cell, BTreeMap<ItemId, u64>>,
+    /// Installed since the last step. Packets have not looked at them yet.
+    fresh: BTreeSet<Cell>,
     split: BTreeMap<Cell, RoundRobin>,
     merge: BTreeMap<Cell, RoundRobin>,
 }
@@ -114,7 +122,10 @@ impl Pipes {
                 },
             );
         }
-        self.invalidate_paths();
+        // Packets sent later see the segment anyway.
+        if !self.cargo.is_empty() {
+            self.fresh.insert(at);
+        }
         Ok(())
     }
 
@@ -123,19 +134,15 @@ impl Pipes {
         self.split.remove(&at);
         self.merge.remove(&at);
         self.release(at);
-        self.invalidate_paths();
+        self.fresh.remove(&at);
+        self.drop_paths_through(at);
+        self.book(at, None);
         let packet = self.cargo.remove(&at).map(|t| Packet {
             destination: None,
             blocked: None,
             ..t.packet
         });
         Some(Removed { segment, packet })
-    }
-
-    fn invalidate_paths(&mut self) {
-        for t in self.cargo.values_mut() {
-            t.route.clear();
-        }
     }
 
     /// A higher priority is preferred. None allows only extraction and returns.
@@ -161,6 +168,7 @@ impl Pipes {
             t.packet.destination = None;
             t.route.clear();
         }
+        self.reserved.remove(&destination);
     }
 
     pub fn chest(&self, at: Cell) -> Option<&Chest> {
@@ -173,12 +181,7 @@ impl Pipes {
 
     /// Returns the number actually accepted, leaving space for incoming items.
     pub fn give(&mut self, at: Cell, mut stack: Stack) -> u32 {
-        stack.count = self.room(
-            at,
-            stack,
-            self.packets()
-                .filter_map(|(_, p)| (p.destination == Some(at)).then_some(p.stack)),
-        );
+        stack.count = self.room(at, stack);
         self.docks.get_mut(&at).map_or(0, |d| d.chest.give(stack))
     }
 
@@ -189,13 +192,11 @@ impl Pipes {
     /// Cancel delivery. A return waits for the origin to have room and a
     /// connected route. The packet still pays for every segment on the way.
     pub fn recall(&mut self, at: Cell) -> bool {
-        let Some(t) = self.cargo.get_mut(&at) else {
-            return false;
-        };
-        if t.packet.returning {
+        if self.cargo.get(&at).is_none_or(|t| t.packet.returning) {
             return false;
         }
-        t.packet.destination = None;
+        self.book(at, None);
+        let t = self.cargo.get_mut(&at).expect("checked above");
         t.packet.returning = true;
         t.route.clear();
         true

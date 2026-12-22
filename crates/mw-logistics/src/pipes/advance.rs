@@ -36,16 +36,19 @@ impl Pipes {
 
     fn settle(&mut self) {
         let mut requests: BTreeMap<Cell, Vec<Cell>> = BTreeMap::new();
+        self.drop_slower_paths();
+        let mut ways = self.shared_ways();
         for at in self.cargo.keys().copied().collect::<Vec<_>>() {
             let t = &self.cargo[&at];
             if t.route.is_empty() && t.packet.destination != Some(at) {
-                self.reroute(at);
+                self.reroute(at, &mut ways);
             }
             let t = self.cargo.get_mut(&at).unwrap();
             if t.packet.elapsed_ms < self.segments[&at].service_ms {
                 continue;
             }
             if t.packet.destination == Some(at) {
+                self.book(at, None);
                 let stack = self.cargo.remove(&at).unwrap().packet.stack;
                 let n = self.docks.get_mut(&at).unwrap().chest.give(stack);
                 debug_assert_eq!(n, stack.count);

@@ -81,6 +81,8 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 | `machines_star` | 机器台数 | 1k / 10k / 100k | `apps/mw-headless/examples/scale_curve.rs` |
 | `machines_trunk` | 机器台数 | 100 / 500 / 2k（`--full` 到 8k） | 同上 |
 | `logistics_links`、`logistics_command`、`save_world` | 物流链路数 | 1k / 10k / 100k | 同上 |
+| `items_relink`、`fluids_relink` | 管线数，每刻拆一条再接回 | 1k / 10k / 50k | 同上 |
+| `routed_edit` | 路由管格数，每十刻改一格 | 1k / 10k / 100k | 同上 |
 | `storage_cabinets` | 储能柜数 | 1k / 5k / 20k（`--full` 到 50k） | 同上 |
 | `light_edit`、`light_reload` | 区块数 | 300 / 1200 / 5k | 同上，每刻改一格方块或换入一个区块，再把光照算完 |
 | `fluid_lines`、`fluid_lines_stuck` | 流体管线数 | 1k / 10k（`--full` 到 50k） | `apps/mw-headless/examples/site_curve.rs` |
@@ -115,6 +117,12 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 `cargo run --release --locked -p mw-headless --example factory_load -- --cables 1000,10000,100000 --repeat 5`
 
 真实方块场景（每 200 格电缆配 20 块光伏板、5 台机器、1 个电池），走生产的事件入口，分别测一次登记全部设备、区块原样装回、区块带改动装回、各类单格与多格改线、日出／正午／夜间各推进一秒。每项给出中位数、最大值和分配次数。`digest` 是电网、流量、电量和机器状态的摘要，同规模、同 `--repeat` 下优化前后应完全相同。
+
+## 寻路
+
+`cargo run --release --locked -p mw-mod-automation --example route_bench` 测提前停止的寻路、按块失效的路线缓存和成环枚举，每项先核对结果与全图搜索相同。
+
+`routed_edit` 的 10 万格档在路线全部失效的旧版本上每刻要几十秒，对比旧版本时加 `--max-n 10000`。
 
 ## 混合工厂
 

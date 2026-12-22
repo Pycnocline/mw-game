@@ -1,4 +1,7 @@
+mod routes;
+
 use crate::{components::footprint, search, Cell, Graph, Tree};
+use routes::Routes;
 use std::collections::{BTreeMap, HashSet};
 
 struct Entry {
@@ -22,6 +25,7 @@ pub struct RouteCache {
     clock: u64,
     hits: u64,
     uncached: Tree,
+    routes: Routes,
 }
 
 impl RouteCache {
@@ -34,6 +38,7 @@ impl RouteCache {
             clock: 0,
             hits: 0,
             uncached: Tree::default(),
+            routes: Routes::new(cap),
         }
     }
     pub fn hits(&self) -> u64 {
@@ -47,7 +52,8 @@ impl RouteCache {
         let version = g.version();
         if self.dirty.is_empty() {
             if self.version != Some(version) {
-                self.entries.clear()
+                self.entries.clear();
+                self.routes.clear();
             }
         } else {
             // A new cell can merge two former components. Both previous
@@ -63,8 +69,19 @@ impl RouteCache {
                 affected.extend(neighbors.iter().copied());
             }
             self.entries.retain(|_, e| e.cells.is_disjoint(&affected));
+            self.routes.forget(&affected);
         }
         self.version = Some(version);
+    }
+    /// The same route as [`crate::route`], kept until an edit touches a block of
+    /// 16 cells a side that its search looked into. Up to `cap` routes are kept,
+    /// apart from the trees, and "no route" is remembered as well. The search
+    /// stops early for graphs that give [`Graph::local_min_ms`].
+    pub fn route(&mut self, g: &dyn Graph, from: Cell, to: Cell, packet: u32) -> Option<Vec<Cell>> {
+        self.refresh(g);
+        let (path, hit) = self.routes.get(g, (from, to, packet));
+        self.hits = self.hits.saturating_add(hit.into());
+        path
     }
     pub fn tree(&mut self, g: &dyn Graph, from: Cell, packet: u32) -> &Tree {
         if self.cap == 0 {

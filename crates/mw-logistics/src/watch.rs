@@ -5,7 +5,7 @@
 //! empties its list, and each sleeping line's number goes into the schedule's
 //! queue. Lines that are awake are not looked at, however many share the store.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 /// Numbers of the lines rung since the schedule last looked, in ring order.
@@ -42,7 +42,7 @@ impl Queue {
 #[derive(Debug)]
 pub(crate) struct Bell {
     asleep: AtomicBool,
-    id: usize,
+    id: AtomicUsize,
     queue: Arc<Queue>,
     ends: [Watchers; 2],
     /// Whether the bell is on the list of each end. Waking through one end
@@ -55,11 +55,16 @@ impl Bell {
     pub(crate) fn new(id: usize, queue: &Arc<Queue>, ends: [Watchers; 2]) -> Arc<Self> {
         Arc::new(Self {
             asleep: AtomicBool::new(false),
-            id,
+            id: AtomicUsize::new(id),
             queue: queue.clone(),
             ends,
             listed: Default::default(),
         })
+    }
+
+    /// Moves the line one number down, after an earlier line was removed.
+    pub(crate) fn renumber(&self) {
+        self.id.fetch_sub(1, Ordering::Relaxed);
     }
 
     pub(crate) fn sleep(self: &Arc<Self>) {
@@ -124,7 +129,7 @@ impl Watchers {
         {
             bell.0.listed[bell.1].store(false, Ordering::Release);
             if bell.0.wake() {
-                bell.0.queue.push(bell.0.id);
+                bell.0.queue.push(bell.0.id.load(Ordering::Relaxed));
             }
         }
     }

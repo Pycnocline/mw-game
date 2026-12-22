@@ -15,8 +15,17 @@ pub struct FastestPath<'a> {
 
 impl Router for FastestPath<'_> {
     fn route(&self, topo: &dyn Topology, from: Cell, to: Cell) -> Option<Vec<Cell>> {
-        self.search(topo, from).path(to)
+        self.search_until(topo, from, Some(to), u64::MAX).path(to)
     }
+}
+
+#[cfg(test)]
+thread_local!(static EXPANDED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) });
+
+/// Cells expanded by all searches of this thread, to test the work done.
+#[cfg(test)]
+pub(crate) fn expanded() -> usize {
+    EXPANDED.with(std::cell::Cell::get)
 }
 
 #[derive(Clone, Copy)]
@@ -42,10 +51,40 @@ impl Routes {
         path.reverse();
         Some(path)
     }
+
+    /// The way from `at` to the start of this search, start first and without
+    /// `at`. Times count both ends and edges run both ways, so stepping to the
+    /// lowest cell that is nearer by exactly this cell's own time gives the way a
+    /// search from `at` would choose.
+    pub fn way_back(&self, topo: &dyn Topology, mut at: Cell) -> Option<Vec<Cell>> {
+        self.time(at)?;
+        let mut path = Vec::new();
+        let mut neighbors = Vec::new();
+        // The start has no parent. Every other label got one.
+        while let Some(parent) = self.0[&at].parent {
+            let before = self.time(parent)?;
+            neighbors.clear();
+            topo.neighbors(at, &mut neighbors);
+            let equal = neighbors.iter().filter(|&&n| self.time(n) == Some(before));
+            at = *equal.min()?;
+            path.push(at);
+        }
+        path.reverse();
+        Some(path)
+    }
 }
 
 impl FastestPath<'_> {
-    pub(crate) fn search(&self, topo: &dyn Topology, from: Cell) -> Routes {
+    /// Labels from `from`, without looking further than needed: up to the time of
+    /// `goal`, and never beyond `limit`. With a goal, only the goal and cells
+    /// nearer than it are sure to be right.
+    pub(crate) fn search_until(
+        &self,
+        topo: &dyn Topology,
+        from: Cell,
+        goal: Option<Cell>,
+        limit: u64,
+    ) -> Routes {
         let cost = |c: Cell| {
             self.segments
                 .get(&c)
@@ -67,11 +106,20 @@ impl FastestPath<'_> {
         let mut neighbors = Vec::new();
         let mut onward = BTreeMap::<Cell, Vec<Cell>>::new();
         while let Some(Reverse((time, at))) = queue.pop() {
+            // Every tied way into the goal comes from an earlier cell.
+            if goal.and_then(|g| routes.time(g)).is_some_and(|t| time >= t) {
+                break;
+            }
+            #[cfg(test)]
+            EXPANDED.with(|n| n.set(n.get() + 1));
             neighbors.clear();
             topo.neighbors(at, &mut neighbors);
             neighbors.sort_unstable();
             for &next in &neighbors {
-                let Some(arrival) = cost(next).and_then(|ms| time.checked_add(ms)) else {
+                let Some(arrival) = cost(next)
+                    .and_then(|ms| time.checked_add(ms))
+                    .filter(|&t| t <= limit)
+                else {
                     continue;
                 };
                 // Every edge entering a cell adds the same positive cost.

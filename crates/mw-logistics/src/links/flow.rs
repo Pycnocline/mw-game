@@ -10,6 +10,7 @@
 //! 统计堵住的线，推算轮询会有的最近一次回调。
 
 mod phases;
+mod remove;
 
 use crate::client::FluidLink;
 use crate::fluid::{FluidLine, FluidLineState, TICK_MS};
@@ -24,7 +25,8 @@ use std::sync::Arc;
 /// 一组流体线的调度表。线由调用方持有，下标就是处理次序。
 ///
 /// 时钟由调用方决定，可以是游戏时间，也可以是只在流体步前进的虚拟时间。
-/// 调用方增删线以后要调用 [`Self::reset`]，只在末尾追加时调用 [`Self::extend`]。
+/// 末尾追加线以后调用 [`Self::extend`]，拆一条线时调用 [`Self::remove`]，
+/// 其余改动以后调用 [`Self::reset`]。
 #[derive(Default)]
 pub struct FluidSchedule {
     bells: Vec<Arc<Bell>>,

@@ -7,6 +7,8 @@ pub struct Grid2 {
     pub segments: BTreeMap<Cell, Segment>,
     pub version: u64,
     pub shuffle: usize,
+    pub promise: Option<u32>,
+    pub asked: std::cell::Cell<usize>,
 }
 
 pub fn c(x: i32, y: i32) -> Cell {
@@ -21,6 +23,7 @@ impl Grid2 {
 }
 impl Graph for Grid2 {
     fn neighbors(&self, [x, y, z]: Cell, out: &mut Vec<Cell>) {
+        self.asked.set(self.asked.get() + 1);
         let mut adjacent = [
             [x + 1, y, z],
             [x, y + 1, z],
@@ -44,6 +47,9 @@ impl Graph for Grid2 {
     }
     fn packet(&self, c: Cell) -> u32 {
         self.segments[&c].packet
+    }
+    fn local_min_ms(&self) -> Option<u32> {
+        self.promise
     }
     fn version(&self) -> u64 {
         self.version

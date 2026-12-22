@@ -34,7 +34,7 @@ impl AsMut<FluidLink> for FluidLinkEntry {
 }
 
 impl LogisticsSystem {
-    // 命令只能追加线路和注液，拆除、读档时重建。避免每次发命令都遍历空管。
+    // 读档时重建，之后随命令和流体步维护。避免每次发命令都遍历空管。
     pub(super) fn rebuild_fluid_index(&mut self) {
         self.fluid_sources = self.fluid_links.iter().map(|e| e.src_pos).collect();
         self.flow.in_transit = self
@@ -45,14 +45,17 @@ impl LogisticsSystem {
         self.fluid_running = self.has_fluid_work();
     }
 
-    /// 取出一条流体线。其余线先补齐时钟，下一个流体步重新登记。
+    /// 取出一条流体线，其余线照旧休眠或排队。
     pub(super) fn take_fluid_link(&mut self, i: usize) -> FluidLinkEntry {
-        self.flow.schedule.materialize(&mut self.fluid_links);
-        self.flow.schedule = FluidSchedule::default();
-        self.fluid_links.remove(i)
+        self.flow.schedule.remove(i);
+        let old = self.fluid_links.remove(i);
+        if self.fluid_links.iter().all(|e| e.src_pos != old.src_pos) {
+            self.fluid_sources.remove(&old.src_pos);
+        }
+        old
     }
 
-    fn has_fluid_work(&self) -> bool {
+    pub(super) fn has_fluid_work(&self) -> bool {
         self.flow.in_transit > 0
             || self.fluid_links.iter().any(|e| {
                 let src = e.link.src.read().unwrap_or_else(|e| e.into_inner());

@@ -2,7 +2,7 @@
 //! entry copies its ancestors, even for a grid with many equal routes.
 use crate::{graph::cost, Cell, Graph};
 use std::cmp::Reverse;
-use std::collections::{BinaryHeap, HashMap};
+use std::collections::{BinaryHeap, HashMap, HashSet};
 
 #[derive(Clone, Copy, Debug)]
 struct Label {
@@ -70,13 +70,15 @@ impl Tree {
 }
 
 pub fn search(g: &dyn Graph, from: Cell, packet: u32) -> Tree {
-    explore(g, from, packet, None, 0)
+    explore(g, from, packet, None, 0, None)
 }
 pub fn route(g: &dyn Graph, from: Cell, to: Cell, packet: u32) -> Option<Vec<Cell>> {
-    explore(g, from, packet, Some(to), 0).path(to)
+    explore(g, from, packet, Some(to), 0, None).path(to)
 }
 /// Manhattan ordering first. Nonlocal edges are legal, so a final lower
 /// bound check also covers graphs where min_ms overestimates the distance.
+/// With [`Graph::local_min_ms`] the ordering itself is a lower bound, and the
+/// search ends once nothing open can improve or tie the route.
 pub fn route_astar(
     g: &dyn Graph,
     from: Cell,
@@ -84,7 +86,7 @@ pub fn route_astar(
     packet: u32,
     min_ms: u32,
 ) -> Option<Vec<Cell>> {
-    explore(g, from, packet, Some(to), min_ms).path(to)
+    explore(g, from, packet, Some(to), min_ms, None).path(to)
 }
 
 fn heuristic(c: Cell, to: Option<Cell>, min_ms: u32) -> u64 {
@@ -96,7 +98,20 @@ fn heuristic(c: Cell, to: Option<Cell>, min_ms: u32) -> u64 {
         .saturating_mul(min_ms.into())
 }
 
-fn explore(g: &dyn Graph, from: Cell, packet: u32, goal: Option<Cell>, mut hint: u32) -> Tree {
+/// `seen` collects every cell the search looked at, passable or not.
+pub(crate) fn explore(
+    g: &dyn Graph,
+    from: Cell,
+    packet: u32,
+    goal: Option<Cell>,
+    mut hint: u32,
+    mut seen: Option<&mut HashSet<Cell>>,
+) -> Tree {
+    let local = g.local_min_ms();
+    hint = hint.min(local.unwrap_or(hint));
+    if let Some(seen) = &mut seen {
+        seen.insert(from);
+    }
     let mut tree = Tree::default();
     let Some(start) = cost(g, from, packet) else {
         return tree;
@@ -106,17 +121,28 @@ fn explore(g: &dyn Graph, from: Cell, packet: u32, goal: Option<Cell>, mut hint:
     let mut queue = BinaryHeap::from([Reverse((start, start, 0usize))]);
     let mut neighbors = Vec::new();
     let mut upper = None;
-    while let Some(Reverse((_, time, k))) = queue.pop() {
+    while let Some(Reverse((bound, time, k))) = queue.pop() {
         let current = tree.labels[k];
         if current.time != time {
             continue;
         }
-        if upper.is_some_and(|end| time >= end) {
+        // With the promise `bound` never exceeds the time of a route through this
+        // cell. Ties are still expanded, for the lexicographic choice.
+        let reach = if local.is_some() && hint > 0 {
+            bound.saturating_sub(1)
+        } else {
+            time
+        };
+        if upper.is_some_and(|end| reach >= end) {
             break;
         }
         if Some(current.cell) == goal {
             if hint == 0 {
                 break;
+            }
+            if local.is_some() {
+                upper = Some(time);
+                continue;
             }
             // After finding a path use exact prefix cost to exclude every
             // open label that cannot improve it or tie it. No assumption
@@ -133,6 +159,9 @@ fn explore(g: &dyn Graph, from: Cell, packet: u32, goal: Option<Cell>, mut hint:
         g.neighbors(current.cell, &mut neighbors);
         neighbors.sort_unstable();
         neighbors.dedup();
+        if let Some(seen) = &mut seen {
+            seen.extend(neighbors.iter().copied());
+        }
         edges[k].clear();
         for &next in &neighbors {
             let known = tree.index.get(&next).copied();

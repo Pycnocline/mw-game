@@ -4,6 +4,7 @@
 
 mod scale_curve {
     pub(super) mod alloc;
+    pub(super) mod edit_cases;
     pub(super) mod joint;
     pub(super) mod light_cases;
     pub(super) mod machines;
@@ -14,7 +15,7 @@ mod scale_curve {
 
 use scale_curve::probe::{Degrade, Probe};
 use scale_curve::tick::{case_json, report_json, tier, Plan, Tier};
-use scale_curve::{light_cases::Lit, machines::*, world_cases::*};
+use scale_curve::{edit_cases::*, light_cases::Lit, machines::*, world_cases::*};
 
 #[global_allocator]
 static GLOBAL: scale_curve::alloc::CountingAlloc = scale_curve::alloc::CountingAlloc;
@@ -85,6 +86,33 @@ const CASES: &[Case] = &[
         cap_note: "存档对象为物流世界，规模与 logistics_links 相同。",
         ticks: 120,
         run: |n, plan| tier(n, plan, Chain::build, Chain::save, Chain::digest),
+    },
+    Case {
+        name: "items_relink",
+        unit: "item_links",
+        tiers: &[1_000, 10_000, 50_000],
+        full: &[],
+        cap_note: "每刻拆一条互不相连的管线再接回，箱子为空。",
+        ticks: 120,
+        run: |n, plan| tier(n, plan, Relink::items, Relink::step, Relink::digest),
+    },
+    Case {
+        name: "fluids_relink",
+        unit: "fluid_links",
+        tiers: &[1_000, 10_000, 50_000],
+        full: &[],
+        cap_note: "同 items_relink，换成流体管线。",
+        ticks: 120,
+        run: |n, plan| tier(n, plan, Relink::fluids, Relink::step, Relink::digest),
+    },
+    Case {
+        name: "routed_edit",
+        unit: "pipe_cells",
+        tiers: &[1_000, 10_000, 100_000],
+        full: &[],
+        cap_note: "16 个源箱持续送货，每十刻拆一格再装回。",
+        ticks: 100,
+        run: |n, plan| tier(n, plan, Routed::build, Routed::step, Routed::digest),
     },
     Case {
         name: "light_edit",

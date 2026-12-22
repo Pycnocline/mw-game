@@ -11,7 +11,8 @@ pub(super) struct Changes {
     pub tanks: BTreeSet<BlockPos>,
     pub lines: BTreeSet<usize>,
     pub fluid_moved: bool,
-    pub rebuild: bool,
+    /// 上次发布后依次拆掉的物品线，各是拆的那一刻的编号。
+    pub cut_lines: Vec<usize>,
 }
 
 impl ChestEntry {
@@ -104,10 +105,6 @@ impl LogisticsSystem {
 
     pub(super) fn publish(&mut self, view: &mut LogisticsSnapshot) {
         let changes = std::mem::take(&mut self.changes);
-        if changes.rebuild {
-            *view = self.full_snapshot();
-            return;
-        }
         let update = |entry: &ChestEntry, old: &mut ChestDiag, total: &mut u64| {
             *total -= u64::from(old.total);
             entry.refresh(old);
@@ -144,6 +141,12 @@ impl LogisticsSystem {
                     view.tanks[i] = entry;
                 }
                 Err(i) => view.tanks.insert(i, entry),
+            }
+        }
+        for i in changes.cut_lines {
+            // 登记后还没发布就拆掉的线不在快照里，编号总在已发布的线之后。
+            if i < view.lines.len() {
+                view.lines.remove(i);
             }
         }
         for i in changes.lines {

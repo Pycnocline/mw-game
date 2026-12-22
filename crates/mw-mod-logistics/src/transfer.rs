@@ -76,7 +76,20 @@ impl ItemLinkEntry {
     }
 }
 
-// 只索引已登记的线，读档、拆线导致编号变化时重建，不进入存档。
+fn renumber(i: usize, removed: usize) -> usize {
+    i - usize::from(i > removed)
+}
+
+/// 从编号集合里去掉一条线，其后的编号各减一。
+pub(super) fn cut(ids: &mut BTreeSet<usize>, removed: usize) {
+    ids.remove(&removed);
+    if ids.last().is_some_and(|&i| i > removed) {
+        let old = std::mem::take(ids).into_iter();
+        *ids = old.map(|i| renumber(i, removed)).collect();
+    }
+}
+
+// 只索引已登记的线，编号就是登记序。读档时重建，不进入存档。
 #[derive(Default)]
 pub(super) struct Schedule {
     incoming: BTreeMap<BlockPos, Vec<usize>>,
@@ -103,6 +116,36 @@ impl Schedule {
         self.outgoing.entry(line.src_pos).or_default().push(id);
         self.pending.insert(id);
         self.in_transit += u64::from(line.link.line.in_transit());
+    }
+
+    /// 去掉一条线，其后的编号各减一。在这条线退货之前调用。
+    pub(super) fn remove(&mut self, id: usize, line: &ItemLinkEntry) {
+        if id >= self.waiting.len() {
+            return;
+        }
+        debug_assert!(self.retry.is_empty(), "两次结算之间没有待重试的线");
+        self.waiting.remove(id);
+        self.in_transit -= u64::from(line.link.line.in_transit());
+        for (ends, pos) in [
+            (&mut self.incoming, line.dst_pos),
+            (&mut self.outgoing, line.src_pos),
+        ] {
+            if let Some(ids) = ends.get_mut(&pos) {
+                ids.retain(|&i| i != id);
+                if ids.is_empty() {
+                    ends.remove(&pos);
+                }
+            }
+            for i in ends.values_mut().flatten() {
+                *i = renumber(*i, id);
+            }
+        }
+        let deadlines = std::mem::take(&mut self.deadlines).into_iter();
+        self.deadlines = deadlines
+            .filter(|&(_, i)| i != id)
+            .map(|(t, i)| (t, renumber(i, id)))
+            .collect();
+        cut(&mut self.pending, id);
     }
 
     fn next(&mut self) -> Option<(usize, bool)> {

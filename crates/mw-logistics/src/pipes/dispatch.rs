@@ -1,9 +1,9 @@
+use super::paths::SharedWays;
 use super::{faces, Packet, Pipes, Transit};
 use crate::route::{Arbiter, FastestPath, Routes};
 use crate::store::ItemStore;
-use crate::{Blocked, Cell, ItemId, Stack};
+use crate::{Blocked, Cell, ItemId};
 use std::cmp::Reverse;
-use std::collections::BTreeMap;
 
 struct Choice {
     path: Vec<Cell>,
@@ -34,35 +34,27 @@ impl Pipes {
         let route = self.plan(at, &mut packet, 1)?;
         let pulled = self.take(at, item, packet.stack.count);
         debug_assert_eq!(pulled, Some(packet.stack));
+        let to = packet.destination.take();
+        let count = packet.stack.count;
         self.cargo.insert(at, Transit { packet, route });
-        Ok(packet.stack.count)
+        self.book(at, to);
+        Ok(count)
     }
 
-    // Project real contents and every reservation into the same slots.
-    // Empty slots cannot be promised to two different item kinds.
-    pub(super) fn room(
-        &self,
-        at: Cell,
-        stack: Stack,
-        reserved: impl Iterator<Item = Stack>,
-    ) -> u32 {
-        let Some(mut chest) = self.chest(at).cloned() else {
-            return 0;
-        };
-        for incoming in reserved {
-            let n = chest.give(incoming);
-            debug_assert_eq!(n, incoming.count);
-        }
-        chest.give(stack)
-    }
-
-    pub(super) fn reroute(&mut self, at: Cell) {
+    pub(super) fn reroute(&mut self, at: Cell, ways: &mut SharedWays) {
         let mut packet = self.cargo[&at].packet;
         let required = packet.stack.count;
-        match self.plan(at, &mut packet, required) {
+        let shared = ways.route(self, at, &packet);
+        let planned = shared.unwrap_or_else(|| self.plan(at, &mut packet, required));
+        match planned {
             Ok(route) => {
-                packet.blocked = None;
-                self.cargo.insert(at, Transit { packet, route });
+                if let Some(to) = packet.destination {
+                    ways.found(to, required);
+                }
+                let t = self.cargo.get_mut(&at).unwrap();
+                t.packet.blocked = None;
+                t.route = route;
+                self.book(at, packet.destination);
             }
             Err(why) => self.cargo.get_mut(&at).unwrap().packet.blocked = Some(why),
         }
@@ -73,7 +65,7 @@ impl Pipes {
             segments: &self.segments,
             packet: required,
         }
-        .search(self, at);
+        .search_until(self, at, p.destination, u64::MAX);
         let mut path = if let Some(target) = p.destination {
             // An intermediate cut retains the reservation while disconnected.
             routes.path(target).ok_or(Blocked::NoRoute)?
@@ -95,15 +87,6 @@ impl Pipes {
         routes: &Routes,
         required: u32,
     ) -> Result<Vec<Choice>, Blocked> {
-        let mut reserved = BTreeMap::<Cell, Vec<Stack>>::new();
-        for (_, incoming) in self.packets() {
-            if let Some(destination) = incoming.destination {
-                reserved
-                    .entry(destination)
-                    .or_default()
-                    .push(incoming.stack);
-            }
-        }
         let mut best = None;
         let mut choices = Vec::new();
         let mut reason = Blocked::NoRoute;
@@ -118,7 +101,7 @@ impl Pipes {
             if best.is_some_and(|old| old < key) {
                 continue;
             }
-            let room = self.room(to, p.stack, reserved.remove(&to).into_iter().flatten());
+            let room = self.room(to, p.stack);
             if room < required {
                 reason = Blocked::ReceiverFull;
                 continue;

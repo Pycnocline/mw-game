@@ -1,6 +1,8 @@
 //! Route finding and channel sharing behind swappable traits.
 
 mod fastest;
+#[cfg(test)]
+pub(crate) use fastest::expanded;
 pub use fastest::FastestPath;
 pub(crate) use fastest::Routes;
 

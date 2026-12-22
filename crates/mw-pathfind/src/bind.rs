@@ -79,6 +79,10 @@ impl TunnelGraph {
     /// Enumerate directed simple cycles. Search only vertices able to
     /// reach the chosen root, and never visit a smaller id. Each path is
     /// reported exactly once with its smallest id first.
+    ///
+    /// A vertex that led nowhere stays blocked until a vertex it waits for is
+    /// freed (Johnson, 1975), so the time per reported cycle is linear in the
+    /// graph. The order is that of plain depth-first search.
     pub fn find_cycles(&self) -> Vec<Vec<u32>> {
         let mut back: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
         for (&a, next) in &self.edges {
@@ -118,24 +122,56 @@ impl TunnelGraph {
                     }
                 }
             }
-            let mut path = vec![root];
-            let mut active = BTreeSet::from([root]);
-            let mut stack = vec![self.edges[&root].iter()];
-            while let Some(top) = stack.last_mut() {
-                match top.next() {
-                    Some(&v) if v == root => result.push(path.clone()),
-                    Some(&v) if reach.contains(&v) && active.insert(v) => {
-                        stack.push(self.edges[&v].iter());
-                        path.push(v);
-                    }
-                    Some(_) => {}
-                    None => {
-                        stack.pop();
-                        active.remove(&path.pop().unwrap());
+            self.cycles_from(root, &reach, &mut result);
+        }
+        result
+    }
+
+    /// Appends the cycles through `root` that stay inside `reach`, the vertices
+    /// able to return to it.
+    fn cycles_from(&self, root: u32, reach: &BTreeSet<u32>, result: &mut Vec<Vec<u32>>) {
+        let mut blocked = BTreeSet::from([root]);
+        let mut waiting: BTreeMap<u32, BTreeSet<u32>> = BTreeMap::new();
+        let mut path = vec![root];
+        // The flag says whether a cycle was closed below this vertex.
+        let mut stack = vec![(self.edges[&root].iter(), false)];
+        while let Some((next, closed)) = stack.last_mut() {
+            match next.next() {
+                Some(&v) if v == root => {
+                    *closed = true;
+                    result.push(path.clone());
+                }
+                Some(&v) if reach.contains(&v) && blocked.insert(v) => {
+                    stack.push((self.edges[&v].iter(), false));
+                    path.push(v);
+                }
+                Some(_) => {}
+                None => {
+                    let closed = *closed;
+                    stack.pop();
+                    let v = path.pop().unwrap();
+                    if closed {
+                        release(v, &mut blocked, &mut waiting);
+                        if let Some((_, above)) = stack.last_mut() {
+                            *above = true;
+                        }
+                    } else {
+                        for w in self.edges[&v].iter().filter(|w| reach.contains(w)) {
+                            waiting.entry(*w).or_default().insert(v);
+                        }
                     }
                 }
             }
         }
-        result
+    }
+}
+
+/// Unblocks `v` and everything that was waiting for it.
+fn release(v: u32, blocked: &mut BTreeSet<u32>, waiting: &mut BTreeMap<u32, BTreeSet<u32>>) {
+    let mut todo = vec![v];
+    while let Some(v) = todo.pop() {
+        if blocked.remove(&v) {
+            todo.extend(waiting.remove(&v).into_iter().flatten());
+        }
     }
 }

@@ -6,7 +6,7 @@ use mw_runtime::{ModuleSet, RawCmd, World, WorldConfig};
 use mw_save::{SaveError, StateStore};
 use std::collections::HashMap;
 
-fn world<M: mw_runtime::Module + 'static>(module: M) -> World {
+pub(super) fn world<M: mw_runtime::Module + 'static>(module: M) -> World {
     let mut modules = ModuleSet::new();
     modules.add(module);
     modules
@@ -18,7 +18,7 @@ fn world<M: mw_runtime::Module + 'static>(module: M) -> World {
         .unwrap()
 }
 
-fn submit(world: &mut World, op: &mut u64, target: &str, text: String) {
+pub(super) fn submit(world: &mut World, op: &mut u64, target: &str, text: String) {
     *op += 1;
     let cmd = RawCmd {
         target: target.into(),

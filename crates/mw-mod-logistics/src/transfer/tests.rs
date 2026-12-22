@@ -213,3 +213,44 @@ fn simultaneous_handoffs_preserve_order_and_rearm_every_busy_line() {
         assert_eq!(pair.live.next_item_ms(), expected);
     }
 }
+
+#[test]
+fn random_unlinks_match_each_full_scan() {
+    let mut pair = Pair::default();
+    for x in 0..9 {
+        pair.send(0, &format!("chest_add {x} 0 0 2 8"));
+    }
+    let mut dice = 11u64;
+    let mut roll = |n: u64| {
+        dice = dice.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+        (dice >> 33) % n
+    };
+    let mut links: Vec<(u64, u64)> = Vec::new();
+    let (mut now, mut cuts) = (0, 0);
+    for _ in 0..2_500 {
+        now += [0, 0, 1, 99, 400, 500, 1_500][roll(7) as usize];
+        let (a, b) = (roll(9), roll(9));
+        match roll(6) {
+            0 | 1 if a != b => {
+                let cmd = format!("link_item {a} 0 0 {b} 0 0 {} {}", 1 + roll(3), roll(2));
+                pair.send(now, &cmd);
+                links.push((a, b));
+            }
+            2 if !links.is_empty() => {
+                let (a, b) = links.remove(roll(links.len() as u64) as usize);
+                let cmd = format!("unlink_item {a} 0 0 {b} 0 0");
+                // 同一次发布前拆掉的线可能多于一条，也可能还没发布过。
+                if roll(2) == 0 {
+                    let bytes = cmd.as_bytes();
+                    let old = pair.live.command(now, bytes);
+                    assert_eq!(old, full_command(&mut pair.full, now, bytes));
+                } else {
+                    pair.send(now, &cmd);
+                }
+                cuts += 1;
+            }
+            _ => pair.send(now, &format!("chest_put {a} 0 0 {} 5", 1 + roll(3))),
+        }
+    }
+    assert!(cuts > 200, "{cuts}");
+}

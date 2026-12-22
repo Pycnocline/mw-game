@@ -19,6 +19,7 @@ fn full_tick(sys: &mut LogisticsSystem) -> (bool, BTreeSet<mw_world::BlockPos>) 
         }
         moved |= before != (src.amount(), dst.amount(), e.link.line.volumes().to_vec());
     }
+    sys.rebuild_fluid_index();
     (moved, tanks)
 }
 
@@ -66,4 +67,48 @@ fn fluid_steps_match_ticking_every_line() {
         assert_eq!(live.flow.in_transit, u64::from(volume), "第 {step} 步");
         assert_eq!(live.save(), full.save(), "第 {step} 步");
     }
+}
+
+#[test]
+fn unlinking_leaves_the_other_lines_asleep_or_queued() {
+    let (mut live, mut full) = (LogisticsSystem::empty(), LogisticsSystem::empty());
+    for x in 0..12 {
+        let cmd = format!("tank_add {x} 0 0 {}", 400 + x * 90);
+        send([&mut live, &mut full], &cmd);
+    }
+    let mut dice = 7u64;
+    let mut roll = |n: u64| {
+        dice = dice.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+        (dice >> 33) % n
+    };
+    let mut links: Vec<(u64, u64)> = Vec::new();
+    let mut cuts = 0;
+    for step in 0..4_000 {
+        let (a, b) = (roll(12), roll(12));
+        match roll(12) {
+            0 | 1 if a != b && !links.contains(&(a, b)) => {
+                let cmd = format!("link_fluid {a} 0 0 {b} 0 0 {} 1", 1 + roll(4));
+                send([&mut live, &mut full], &cmd);
+                links.push((a, b));
+            }
+            2 if !links.is_empty() => {
+                let (a, b) = links.remove(roll(links.len() as u64) as usize);
+                let cmd = format!("unlink_fluid {a} 0 0 {b} 0 0");
+                send([&mut live, &mut full], &cmd);
+                cuts += 1;
+            }
+            3 => {
+                let cmd = format!("tank_fill {a} 0 0 1 {}", 1 + roll(300));
+                send([&mut live, &mut full], &cmd);
+            }
+            _ => {}
+        }
+        assert_eq!(live.fluid_running, full.has_fluid_work(), "第 {step} 步");
+        let moved = live.fluid_tick();
+        assert_eq!(moved, full_tick(&mut full).0, "第 {step} 步");
+        assert_eq!(live.flow.in_transit, full.flow.in_transit, "第 {step} 步");
+        assert_eq!(live.fluid_sources, full.fluid_sources, "第 {step} 步");
+        assert_eq!(live.save(), full.save(), "第 {step} 步");
+    }
+    assert!(cuts > 200, "{cuts}");
 }
