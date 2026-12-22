@@ -150,6 +150,22 @@ def noise_tile(colors, seed, bias=0.0, contrast=1.0):
     return img
 
 
+def filled(img):
+    """Gives each clear pixel the mean blade color of its row, or of the nearest row below that has one.
+
+    Mip levels average clear pixels in; black there would darken the ends of leaves and blades."""
+    out = img.convert("RGBA")
+    px, near = out.load(), None
+    for y in reversed(range(out.height)):
+        row = [px[x, y][:3] for x in range(out.width) if px[x, y][3]]
+        if row:
+            near = tuple(round(sum(c[k] for c in row) / len(row)) for k in range(3))
+        for x in range(out.width):
+            if near and not px[x, y][3]:
+                px[x, y] = (*near, 0)
+    return out
+
+
 def save(img, path):
     path.parent.mkdir(parents=True, exist_ok=True)
     img.save(path, format="PNG")

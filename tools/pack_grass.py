@@ -5,15 +5,19 @@ large in the world as on the ground below. A cover sheet holds two strips, each
 two blocks wide and one block tall, that the mesher cuts pieces from; a tall
 sheet is one plant two blocks high. Blades darken towards the root and end in a
 light tip, which reads as depth once many cards overlap. Everything is a cutout:
-pixels are fully opaque or fully transparent.
+pixels are fully opaque or fully transparent. Clear pixels still carry the color
+of the blades beside them (`filled`): smaller mip levels average them in, and
+black there would darken the tips, where most of the gaps are.
 """
 import math
 
 from PIL import Image
 
 from pack_biomes import GRASS
-from pack_palette import RAMPS, h, muted, ramp
+from pack_palette import RAMPS, filled, h, muted, ramp
 
+ROOT = 0.4  # how much of its color a blade keeps at the root
+TIP = 1.1  # how much brighter a blade's tip is than the rest
 SPAN = 32  # design units across a sheet, two blocks of 16
 # Ground family: ramp from root to tip, shared with the ground tile where one ramp fits. `meadow` is gray, the client tints it.
 COVER = {
@@ -45,29 +49,38 @@ def _blade(img, x, base, tall, lean, wide, colors, unit, shade=0.0):
     `shade` moves the whole blade up or down the ramp, so neighbors stay apart."""
     px, rows = img.size[0], max(2, round(tall / unit))
     foot = round(base / unit)
-    tip = max(1, rows // 7)
+    tip = max(1, rows // 6)
     for i in range(rows):
         t = i / rows
         y = foot - 1 - i
         across = max(1, round(wide * (1.0 if t < 0.6 else 0.5) / unit))
         left = round((x + lean * t * t - wide / 2) / unit)
-        tone = 0.25 + t * 2.9 + shade + (0.9 if i >= rows - tip else 0)
+        tone = 0.5 + t * 2.8 + shade + (1.2 if i >= rows - tip else 0)
+        color = _rooted(colors[max(0, min(4, int(tone)))], t)
+        if i >= rows - tip:
+            color = (*(min(255, round(c * TIP)) for c in color[:3]), 255)
         for col in range(left, left + across):
             if 0 <= col < px and 0 <= y < px:
-                img.putpixel((col, y), colors[max(0, min(4, int(tone)))])
+                img.putpixel((col, y), color)
+
+
+def _rooted(color, t):
+    """Shades a blade color for height `t` (0 root, 1 tip): little light gets down into a tuft."""
+    left = ROOT + (1 - ROOT) * min(1, int(t * 10) / 7)
+    return (*(round(c * left) for c in color[:3]), 255)
 
 
 def _tuft(img, middle, base, high, colors, seed, unit):
     """A domed tuft up to 16 units wide around `middle`: the outer blades are lower and fan out,
     broad ones stand behind thin ones."""
-    count, blades = 21, []
+    count, blades = 15, []
     for i in range(count):
         side = (i + 0.5) / count * 2 - 1 + (h(i, 0, seed) - 0.5) * 0.12
         broad = h(i, 3, seed)
         tall = high * (0.5 + 0.5 * h(i, 1, seed)) * (1 - 0.45 * side * side)
-        wide = 2.4 if broad > 0.72 else 1.6 if broad > 0.3 else 0.8
+        wide = 1.6 if broad > 0.7 else 0.9
         lean = side * 2.6 + (h(i, 2, seed) - 0.5) * 2
-        blades.append((tall, middle + side * 4.6, lean, wide, h(i, 4, seed) - 0.5))
+        blades.append((tall, middle + side * 4.6, lean, wide, 2 * h(i, 4, seed) - 1.1))
     for tall, x, lean, wide, shade in sorted(blades, reverse=True):  # low ones in front
         x = max(middle - 7, min(middle + 7, x))
         lean = max(middle - 7 - x, min(middle + 7 - x, lean))
@@ -89,11 +102,11 @@ def tall_grass(size, colors):
     img = Image.new("RGBA", (size * 2, size * 2), (0, 0, 0, 0))
     unit = SPAN / img.size[0]
     blades = []
-    for i in range(44):
-        side = (i + 0.5) / 44 * 2 - 1 + (h(i, 0, 911) - 0.5) * 0.1
+    for i in range(32):
+        side = (i + 0.5) / 32 * 2 - 1 + (h(i, 0, 911) - 0.5) * 0.1
         tall = 30 * (0.42 + 0.58 * h(i, 1, 911)) * (1 - 0.35 * abs(side) ** 1.5)
-        wide = 2 if h(i, 3, 911) > 0.35 else 1
-        blades.append((tall, 16 + side * 10, side * 3.4 + (h(i, 2, 911) - 0.5) * 2.4, wide, h(i, 4, 911) - 0.5))
+        wide = 1.6 if h(i, 3, 911) > 0.65 else 0.9
+        blades.append((tall, 16 + side * 10, side * 3.4 + (h(i, 2, 911) - 0.5) * 2.4, wide, 2 * h(i, 4, 911) - 1.1))
     for tall, x, lean, wide, shade in sorted(blades, reverse=True):
         _blade(img, x, SPAN, tall, lean, wide, colors, unit, shade)
     return img
@@ -129,7 +142,7 @@ def grass_card_tiles(size):
     out |= {f"tall_{name}_sward": tall_grass(size, COVER[name]) for name in HIGH}
     out[TALL["lavender"][0]] = spikes(size, RAMPS["violet"])
     out[TALL["bloom_pink"][0]] = spikes(size, RAMPS["coral"], 7, 2.3)
-    return out
+    return {name: filled(img) for name, img in out.items()}
 
 
 def add_cover(blocks):

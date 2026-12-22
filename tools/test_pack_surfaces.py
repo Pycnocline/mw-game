@@ -174,6 +174,15 @@ class Surfaces(unittest.TestCase):
         self.assertEqual(len(errors), 5, errors)
         self.assertEqual(check_pack(PACKS / "default"), [])
 
+    def test_far_grass_stays_light_at_the_tips(self):
+        """Averaged down like a mip level, a sheet is still lighter near the tips than at the root."""
+        for pack, tiles in TILES.items():
+            for name in ("tall_sward", "tall_fresh_sward", "tall_deep_sward", "tall_straw_sward"):
+                img = Image.open(tiles / f"{name}.png").convert("RGBA")
+                rows = [[sum(img.getpixel((x, y))[:3]) for x in range(img.width)] for y in (img.height // 4, img.height - 1)]
+                tips, root = (sum(row) / len(row) for row in rows)
+                self.assertGreater(tips, root * 1.5, (pack, name))
+
 
 if __name__ == "__main__":
     unittest.main()

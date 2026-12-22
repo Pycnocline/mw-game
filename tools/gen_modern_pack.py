@@ -15,7 +15,7 @@ from PIL import Image
 import pack_modern as modern
 from gen_default_pack import generate
 from pack_foliage import clump
-from pack_palette import save
+from pack_palette import filled, save
 from pack_petals import SHEETS
 from pack_surfaces import maps, write_maps
 
@@ -35,7 +35,7 @@ def block_tile(name, source, art):
     if name.endswith("_clump"):
         return clump(SIZE, modern.tones(source(name[:-6]), name[:-6])[:4], 0.05, 3.1, 2.4, 90, 811)
     if name.endswith("_sward"):  # drawn at this size too, only as dark as the default ground
-        return modern.lifted(art)
+        return filled(modern.lifted(art))
     if name == "grass_side_overlay":
         return modern.fringe(SIZE, modern.tones(source("grass_top"), "grass_top"))
     if re.fullmatch(r"biome_surface_[a-z_]+_side", name):
