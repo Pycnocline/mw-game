@@ -1,4 +1,4 @@
-use super::queue::{Queue, PARALLEL, RECENT};
+use super::queue::{Queue, BATCH, RECENT};
 use super::*;
 
 fn online(at: ChunkPos, view: [u8; 2]) -> Queue {
@@ -23,9 +23,13 @@ fn nearest_chunk_goes_first_however_many_arrive_later() {
             }
         }
     }
-    assert_eq!(q.next().map(|(p, _)| p), Some(ChunkPos::new(0, 0, 0)));
-    let second = q.next().map(|(p, _)| p).unwrap();
-    assert_eq!(second.x.abs() + second.y.abs() + second.z.abs(), 1);
+    let first = q.next_new();
+    assert_eq!(first.len(), BATCH);
+    assert_eq!(first[0], ChunkPos::new(0, 0, 0));
+    assert_eq!(first[1].x.abs() + first[1].y.abs() + first[1].z.abs(), 1);
+    assert!(first
+        .iter()
+        .all(|p| p.x <= 3 && p.y.abs() <= 3 && p.z.abs() <= 3));
 }
 
 #[test]
@@ -39,8 +43,8 @@ fn chunks_outside_the_server_window_are_not_asked_for() {
     ] {
         q.want(p, now);
     }
-    assert_eq!(q.next().map(|(p, _)| p), Some(ChunkPos::new(8, 4, -8)));
-    assert!(q.next().is_none());
+    assert_eq!(q.next_new(), [ChunkPos::new(8, 4, -8)]);
+    assert!(q.next_new().is_empty());
 }
 
 #[test]
@@ -48,10 +52,12 @@ fn in_flight_is_bounded_and_not_repeated() {
     let mut q = online(ChunkPos::new(0, 0, 0), [12, 6]);
     let now = Instant::now();
     for x in -12..=12 {
-        q.want(ChunkPos::new(x, 0, 0), now);
+        for z in -2..=2 {
+            q.want(ChunkPos::new(x, 0, z), now);
+        }
     }
-    let sent: Vec<_> = std::iter::from_fn(|| q.next()).map(|(p, _)| p).collect();
-    assert_eq!(sent.len(), PARALLEL);
+    let sent = q.next_new();
+    assert_eq!(sent.len(), BATCH);
     q.want(sent[0], now);
     assert!(!q.wanted.contains(&sent[0]), "在途的不重复排");
     assert!(q.finish(sent[0], None, now));
@@ -68,7 +74,7 @@ fn forgotten_and_failed_chunks_are_dropped_or_cooled() {
     let (a, b) = (ChunkPos::new(0, 0, 0), ChunkPos::new(1, 0, 0));
     q.want(a, now);
     q.want(b, now);
-    while q.next().is_some() {}
+    assert_eq!(q.next_new().len(), 2);
     q.handle(Ask::Forget(a));
     assert!(!q.finish(a, None, now), "卸载掉的区块结果不要");
     assert!(q.finish(b, Some(Duration::from_secs(1)), now));
@@ -78,5 +84,5 @@ fn forgotten_and_failed_chunks_are_dropped_or_cooled() {
     assert!(q.wanted.contains(&b));
     q.handle(Ask::Clear);
     q.want(b, now);
-    assert!(q.next().is_none(), "断线时不发请求");
+    assert!(q.next_new().is_empty(), "断线时不发请求");
 }

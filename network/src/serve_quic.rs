@@ -103,6 +103,9 @@ async fn write_reply(
 ) -> anyhow::Result<()> {
     match outcome {
         Ok(body) => {
+            if matches!(body, Reply::Bulk(_)) {
+                send.set_priority(-1)?;
+            }
             send.write_all(&[RequestError::STATUS_OK]).await?;
             send.write_all(body.as_slice()).await?;
         }

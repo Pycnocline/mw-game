@@ -12,7 +12,7 @@ use tokio::sync::Semaphore;
 
 const MAX_KEYS: usize = 1024;
 const MAX_WAITERS: usize = 8192;
-const PLAYER_LIMIT: usize = 128;
+const PLAYER_LIMIT: usize = 256;
 
 pub(in crate::authority) struct Waiting {
     pub ticket: [u8; 32],
@@ -112,7 +112,7 @@ impl AuthorityService {
     }
 
     /// 预取维度 `dim` 里的一块。`dim` 须是已挂载的维度。
-    async fn prepare_chunk_in(
+    pub(super) async fn prepare_chunk_in(
         &self,
         ticket: [u8; 32],
         dim: mw_worldgen::dimension::DimensionId,

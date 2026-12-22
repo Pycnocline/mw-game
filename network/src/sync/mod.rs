@@ -4,6 +4,7 @@
 mod actor_client;
 mod actors;
 mod actors_net;
+pub(crate) mod batch;
 mod contention;
 mod decode;
 mod partition;
@@ -18,6 +19,7 @@ pub use actors::{delta_to_wire, ActorPublication, MAX_REPLY_BYTES};
 pub(crate) use actors_net::ACTOR_REQUEST;
 pub use actors_net::{sync_actors, sync_actors_with, ActorSyncService};
 use anyhow::{anyhow, bail, ensure, Context, Result};
+pub use batch::MAX_BATCH;
 pub use contention::SceneLocks;
 pub use decode::SceneDrop;
 pub use mw_runtime::NameTable as ActorNameTable;
@@ -44,6 +46,16 @@ pub use partition_net::{
 };
 pub use publication::{Entity, Publication, Scene};
 pub use receive::{Client, View};
+
+/// 解一份场景回复；`base` 须是请求时报过摘要的那个视图。
+pub(crate) fn decode_scene(
+    bytes: &[u8],
+    pos: ChunkPos,
+    base: Option<&View>,
+    blocks: &dyn mw_world::BlockRegistry,
+) -> Result<(crate::snapshot::Transfer, View)> {
+    decode::decode(bytes, pos, base, blocks, None)
+}
 pub(crate) use reply::SceneReply;
 pub use reply::SceneReplyMetrics;
 use std::{
@@ -143,6 +155,19 @@ impl SyncService {
         self.locks
             .acquire(&self.sessions[player.0 as usize % SESSION_SHARDS])
             .map_err(|_| anyhow!("session state unavailable"))
+    }
+    /// 不走回执账本的只读场景：鉴权后按手里版本给出整帧、差量或“没变”。
+    pub(crate) fn snapshot(
+        &self,
+        ticket: &[u8; 32],
+        pos: ChunkPos,
+        base: [u8; 32],
+    ) -> Option<Arc<[u8]>> {
+        let (player, _) = (self.authorize)(ticket, pos)?;
+        (self.subscription)(player, pos)?;
+        let publication = (self.source)(player, pos).filter(|p| p.pos() == pos)?;
+        // 回执路径的回复带四字节总长，成批回复自己记长度。
+        Some(publication.reply(base)[4..].into())
     }
     pub(crate) async fn respond(
         &self,

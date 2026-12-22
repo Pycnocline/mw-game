@@ -15,6 +15,7 @@ fn only_ticketed_requests_expose_a_ticket() {
     assert_eq!(ticket_of(&scene[..20]), None);
     let tags = [
         crate::authority::INTEREST_REQUEST,
+        crate::sync::batch::BATCH_REQUEST,
         crate::authority::SPAWN_REQUEST,
         crate::authority::QUERY_REQUEST,
         crate::authority::PRESENCE_REQUEST,

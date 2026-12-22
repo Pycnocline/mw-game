@@ -5,10 +5,10 @@ use mw_world::ChunkPos;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::{Duration, Instant};
 
-/// 同时在途的区块数。须小于服务端每个玩家保留的场景回执条数（16）。
-pub(super) const PARALLEL: usize = 12;
-/// 还有新区块要取时，复查最多占几个。
-const REFRESH_SHARE: usize = 3;
+/// 一批带几个区块。
+pub(super) const BATCH: usize = mw_network::sync::MAX_BATCH;
+/// 新区块同时在途几批。复查另占一批，不被载入地形拖住。
+pub(super) const BATCHES: usize = 4;
 /// 刚交出去的区块在这段时间里不重取，免得主线程安装前又要一遍。
 pub(super) const RECENT: Duration = Duration::from_secs(1);
 #[derive(Default)]
@@ -18,7 +18,7 @@ pub(super) struct Queue {
     refresh: VecDeque<(ChunkPos, Box<View>)>,
     /// 在途的区块；值为假表示结果作废。
     flying: HashMap<ChunkPos, bool>,
-    refreshing: HashSet<ChunkPos>,
+    refreshing: bool,
     pub(super) cooling: HashMap<ChunkPos, Instant>,
     pub(super) recent: HashMap<ChunkPos, Instant>,
     pub(super) center: Option<ChunkPos>,
@@ -42,45 +42,56 @@ impl Queue {
         })
     }
 
-    /// 离玩家最近的待取区块。范围外的直接丢掉：服务端不给，走近了主线程会再要。
-    pub(super) fn nearest(&mut self) -> Option<ChunkPos> {
-        let center = self.center?;
+    /// 离玩家最近的一批待取区块，由近到远。范围外的直接丢掉：服务端不给，走近了主线程会再要。
+    pub(super) fn next_new(&mut self) -> Vec<ChunkPos> {
+        let Some(center) = self.center.filter(|_| self.online) else {
+            return Vec::new();
+        };
         let mut wanted = std::mem::take(&mut self.wanted);
         wanted.retain(|&p| self.in_reach(p));
         let far = |p: &ChunkPos| {
             let d = [p.x - center.x, p.y - center.y, p.z - center.z].map(i64::from);
             (d[0] * d[0] + d[1] * d[1] + d[2] * d[2], d)
         };
-        let best = wanted.iter().copied().min_by_key(far);
-        if let Some(p) = best {
-            wanted.remove(&p);
+        let mut best: Vec<_> = wanted.iter().copied().collect();
+        if best.len() > BATCH {
+            best.select_nth_unstable_by_key(BATCH, far);
+            best.truncate(BATCH);
+        }
+        best.sort_unstable_by_key(far);
+        for p in &best {
+            wanted.remove(p);
+            self.flying.insert(*p, true);
         }
         self.wanted = wanted;
         best
     }
 
-    /// 下一个要发出去的请求；`Some` 的基线表示复查。
-    pub(super) fn next(&mut self) -> Option<(ChunkPos, Option<Box<View>>)> {
-        if !self.online || self.flying.len() >= PARALLEL {
-            return None;
+    /// 下一批复查；上一批回来之前为空。
+    pub(super) fn next_refresh(&mut self) -> Vec<(ChunkPos, Box<View>)> {
+        let mut batch = Vec::new();
+        if !self.online || self.refreshing {
+            return batch;
         }
-        if self.refreshing.len() < REFRESH_SHARE || self.wanted.is_empty() {
-            while let Some((pos, view)) = self.refresh.pop_front() {
-                if !self.flying.contains_key(&pos) && self.in_reach(pos) {
-                    self.flying.insert(pos, true);
-                    self.refreshing.insert(pos);
-                    return Some((pos, Some(view)));
-                }
+        while batch.len() < BATCH {
+            let Some((pos, view)) = self.refresh.pop_front() else {
+                break;
+            };
+            if !self.flying.contains_key(&pos) && self.in_reach(pos) {
+                self.flying.insert(pos, true);
+                batch.push((pos, view));
             }
         }
-        let pos = self.nearest()?;
-        self.flying.insert(pos, true);
-        Some((pos, None))
+        self.refreshing = !batch.is_empty();
+        batch
     }
 
-    /// 一个请求回来了。返回结果是否还要。
+    pub(super) fn refresh_done(&mut self) {
+        self.refreshing = false;
+    }
+
+    /// 一个区块的结果回来了。返回结果是否还要。
     pub(super) fn finish(&mut self, pos: ChunkPos, failed: Option<Duration>, now: Instant) -> bool {
-        self.refreshing.remove(&pos);
         let keep = self.flying.remove(&pos).unwrap_or(false);
         match failed {
             Some(wait) => {

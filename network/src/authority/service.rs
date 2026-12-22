@@ -1,5 +1,6 @@
 //! 实时权威服务：在独立模拟线程中托管 `World`，通过通道与异步网络线程交互。
 
+mod batch;
 mod config;
 pub(super) mod loader;
 mod requirements;

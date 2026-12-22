@@ -32,6 +32,7 @@ const KINDS: &[(&[u8; 4], &str)] = &[
     (crate::REQUEST, "probe"),
     (crate::snapshot::REQUEST, "snapshot"),
     (crate::sync::REQUEST, "chunks"),
+    (crate::sync::batch::BATCH_REQUEST, "chunks"),
     (crate::sync::ACTOR_REQUEST, "actors"),
     (crate::sync::PARTITION_REQUEST, "partition"),
     (crate::authority::INTEREST_REQUEST, "interest"),

@@ -23,6 +23,7 @@ mod circuit_chip;
 #[cfg(test)]
 mod circuit_tests;
 mod client;
+mod client_batch;
 mod client_cargo;
 mod client_chat;
 mod client_chest;

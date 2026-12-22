@@ -2688,6 +2688,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
+ "miniz_oxide 0.8.9",
  "mw-accounts",
  "mw-actions",
  "mw-behavior",

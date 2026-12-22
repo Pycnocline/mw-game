@@ -1,12 +1,11 @@
 //! 区块下载任务：独立于主循环运行，由近到远、多个同时取，结果交回主循环安装。
 //!
 //! 主线程每帧把视距内还缺的区块全要一遍。这里去重后只取服务端开放范围内的，每次挑离玩家
-//! 最近的。高延迟下一问一答每个来回只拿得到一块，所以同时在途 [`PARALLEL`] 个。
+//! 最近的一批。高延迟下一问一答太慢，所以一个请求带一批，同时在途几批。
 use mw_network::authority::LiveClient;
 use mw_network::snapshot::Transfer;
 use mw_network::sync::View;
 use mw_network::{Mode, RequestError};
-use mw_session::OpId;
 use mw_world::{BlockPos, BlockRegistry, ChunkPos};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
@@ -15,7 +14,7 @@ use tokio::sync::{mpsc, watch};
 use tokio::task::JoinSet;
 
 mod queue;
-use queue::Queue;
+use queue::{Queue, BATCHES};
 #[cfg(test)]
 mod tests;
 
@@ -90,40 +89,56 @@ struct Job {
     mode: Mode,
     blocks: Arc<dyn BlockRegistry + Send + Sync>,
     ops: Arc<AtomicU64>,
-    pos: ChunkPos,
-    base: Option<Box<View>>,
+    /// 带旧视图的是复查。
+    wanted: Vec<(ChunkPos, Option<Box<View>>)>,
 }
 
 impl Job {
-    fn op(&self) -> u64 {
-        self.ops.fetch_add(1, Ordering::Relaxed).saturating_add(1)
-    }
-
-    async fn fetch(&self, op: u64, base: Option<&View>) -> anyhow::Result<(Transfer, View)> {
-        let blocks = self.blocks.as_ref();
-        self.client
-            .fetch_scene(self.mode, OpId(op), self.pos, base, blocks, None)
-            .await
-            .map(|(_, how, view)| (how, view))
-    }
-
-    async fn run(self) -> Done {
-        let pos = self.pos;
-        if self.base.is_none() {
-            if let Err(e) = self.client.prepare_chunk(self.mode, pos).await {
-                let result = Err(e);
-                return Done { pos, op: 0, result };
+    /// 发出时给每块一个递增的序号，主线程据此丢掉过期的结果。序号 0 表示失败只记在后台。
+    async fn run(self) -> Vec<Done> {
+        let count = self.wanted.len() as u64;
+        let first = self.ops.fetch_add(count, Ordering::Relaxed);
+        let asked: Vec<_> = self
+            .wanted
+            .iter()
+            .map(|(p, base)| (*p, base.as_deref()))
+            .collect();
+        let replies = self
+            .client
+            .fetch_chunks(self.mode, &asked, self.blocks.as_ref())
+            .await;
+        let results = match replies {
+            Ok(items) => items,
+            Err(error) => {
+                let code = RequestError::of(&error);
+                let again = || match code {
+                    Some(code) => code.into(),
+                    None => anyhow::anyhow!("{error:#}"),
+                };
+                return asked
+                    .iter()
+                    .map(|&(pos, _)| Done {
+                        pos,
+                        op: 0,
+                        result: Err(again()),
+                    })
+                    .collect();
             }
-        }
-        let mut op = self.op();
-        let mut result = self.fetch(op, self.base.as_deref()).await;
-        let expired = |e: &anyhow::Error| RequestError::of(e) == Some(RequestError::ResyncRequired);
-        if result.as_ref().is_err_and(expired) {
-            // 只读请求允许换号取全量，最多一次。
-            op = self.op();
-            result = self.fetch(op, None).await;
-        }
-        Done { pos, op, result }
+        };
+        asked
+            .iter()
+            .zip(results)
+            .zip(1u64..)
+            .map(|((&(pos, base), result), nth)| {
+                // 还没载好、或新区块暂时不给：不惊动主线程，过一会儿再要。
+                let quiet = result.as_ref().err().is_some_and(|e| {
+                    let code = RequestError::of(e);
+                    code == Some(RequestError::Busy) || code.is_some() && base.is_none()
+                });
+                let op = if quiet { 0 } else { first.saturating_add(nth) };
+                Done { pos, op, result }
+            })
+            .collect()
     }
 }
 
@@ -133,21 +148,29 @@ async fn run(
     done: mpsc::UnboundedSender<Done>,
 ) {
     let mut queue = Queue::default();
+    // 新区块和复查分开，复查的那批不必等别处的地形载入。
     let mut jobs = JoinSet::new();
+    let mut refresh = JoinSet::new();
     let mut spawn_serial = 0;
     loop {
-        while let Some((pos, base)) = queue.next() {
-            jobs.spawn(
-                Job {
-                    client: inputs.client.clone(),
-                    mode: inputs.mode,
-                    blocks: inputs.blocks.clone(),
-                    ops: inputs.ops.clone(),
-                    pos,
-                    base,
-                }
-                .run(),
-            );
+        let job = |wanted| Job {
+            client: inputs.client.clone(),
+            mode: inputs.mode,
+            blocks: inputs.blocks.clone(),
+            ops: inputs.ops.clone(),
+            wanted,
+        };
+        while jobs.len() < BATCHES {
+            let batch = queue.next_new();
+            if batch.is_empty() {
+                break;
+            }
+            jobs.spawn(job(batch.into_iter().map(|p| (p, None)).collect()).run());
+        }
+        let again = queue.next_refresh();
+        if !again.is_empty() {
+            let wanted = again.into_iter().map(|(p, v)| (p, Some(v))).collect();
+            refresh.spawn(job(wanted).run());
         }
         tokio::select! {
             // 先处理清空，免得旧结果混进新一轮。
@@ -158,16 +181,19 @@ async fn run(
                     spawn_serial = serial;
                 }
                 if queue.handle(ask) {
-                    jobs.abort_all();
                     jobs = JoinSet::new();
+                    refresh = JoinSet::new();
                 }
             }
             Some(finished) = jobs.join_next(), if !jobs.is_empty() => {
-                if let Ok(finished) = finished {
-                    let failed = finished.result.as_ref().err().map(backoff);
-                    if queue.finish(finished.pos, failed, Instant::now()) && done.send(finished).is_err() {
-                        return;
-                    }
+                if !hand_over(&mut queue, finished.unwrap_or_default(), &done) {
+                    return;
+                }
+            }
+            Some(finished) = refresh.join_next(), if !refresh.is_empty() => {
+                queue.refresh_done();
+                if !hand_over(&mut queue, finished.unwrap_or_default(), &done) {
+                    return;
                 }
             }
             _ = tokio::time::sleep(LOOP_TICK) => {}
@@ -185,4 +211,13 @@ async fn run(
         queue.cooling.retain(|_, t| *t > now);
         queue.recent.retain(|_, t| *t > now);
     }
+}
+
+/// 记账后交给主循环；主循环没了返回假。
+fn hand_over(queue: &mut Queue, batch: Vec<Done>, done: &mpsc::UnboundedSender<Done>) -> bool {
+    let now = Instant::now();
+    batch.into_iter().all(|finished| {
+        let failed = finished.result.as_ref().err().map(backoff);
+        !queue.finish(finished.pos, failed, now) || done.send(finished).is_ok()
+    })
 }
