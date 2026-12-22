@@ -982,6 +982,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-forge-ring"
+version = "0.2.0"
+dependencies = [
+ "mw-motion",
+ "mw-ring",
+ "mw-space-store",
+ "mw-space-walk",
+ "mw-structure",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-gates"
 version = "0.2.0"
 

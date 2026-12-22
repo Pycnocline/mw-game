@@ -19,6 +19,7 @@ impl VoxelGame {
         for pos in self.loaded_chunks() {
             self.dim.streamer.revoke(pos);
         }
+        self.forget_remote_decks();
         self.dims.relabel_active(dim.clone());
     }
 }

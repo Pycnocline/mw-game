@@ -80,6 +80,23 @@ impl FactoryHost {
         self.furnaces.begin()
     }
 
+    /// 熔星炉控制器（位置、朝向、是否成形），和结构的变化次数；后者没变时前者也没变。
+    pub(super) fn star_forges(
+        &self,
+    ) -> (
+        u64,
+        impl Iterator<Item = (BlockPos, mw_forge_ring::Facing, bool)> + '_,
+    ) {
+        let structures = &self.state.structures;
+        let list = structures.tracked_of(mw_forge_ring::STAR_FORGE_ID);
+        (structures.changes(), list)
+    }
+
+    /// 镜像里有没有这一格，没有就是所在区块还没载入。
+    pub(super) fn knows(&self, at: BlockPos) -> bool {
+        mw_world::BlockAccess::block(&self.mirror, at).is_some()
+    }
+
     /// 工厂状态，只读。
     pub(super) fn state(&self) -> &mw_factory_host::FactoryState {
         &self.state

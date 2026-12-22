@@ -16,6 +16,7 @@ mod circuit;
 #[cfg(feature = "factory")]
 mod forge;
 mod machines;
+mod mirror;
 mod rigs;
 mod ring;
 mod spots;
@@ -166,12 +167,11 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
     let mut players = Vec::new();
     if env::var("MW_DEMO").as_deref() == Ok("players") {
         let front = (frame.forward * Vec3::new(1., 0., 1.)).normalize_or_zero();
-        let side = front.cross(Vec3::Y);
         for (id, dx, name) in [(1, -0.85, "Hill"), (2, 0.85, "Fern")] {
-            let feet = game.player().body.pos + front * 3.6 + side * dx;
             players.push(mw_graphics::players::Avatar {
                 id,
-                feet,
+                feet: game.player().body.pos + front * 3.6 + front.cross(Vec3::Y) * dx,
+                turn: Default::default(),
                 yaw: game.player().look.yaw + std::f32::consts::PI + dx * 0.65,
                 pitch: dx * 0.18,
                 swing: dx * 0.24,
