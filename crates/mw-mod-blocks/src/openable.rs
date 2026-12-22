@@ -45,7 +45,7 @@ const fn o(key: &'static str, kind: Kind, material: Material) -> Openable {
 }
 
 /// 全部可开合方块，顺序固定：“开”状态方块按此顺序在末尾追加。
-pub const OPENABLES: [Openable; 10] = [
+pub const OPENABLES: [Openable; 11] = [
     o("door_wood", Kind::Door, Material::Wood),
     o("door_steel", Kind::Door, Material::Steel),
     o("hatch_wood", Kind::Door, Material::Wood),
@@ -56,6 +56,7 @@ pub const OPENABLES: [Openable; 10] = [
     o("door_sliding", Kind::Sliding, Material::Wood),
     o("door_shutter", Kind::Sliding, Material::Wood),
     o("curtain", Kind::Curtain, Material::Wood),
+    o("cleanroom_door", Kind::Sliding, Material::Wood),
 ];
 
 /// 键对应的“开”状态方块全名，如 `base:door_wood_open`。

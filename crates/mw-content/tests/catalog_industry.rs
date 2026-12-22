@@ -17,24 +17,24 @@ fn every_listed_row_is_covered() {
         "industry",
         "industry-core",
         Counts {
-            rows: 211,
-            first: 112,
+            rows: 221,
+            first: 122,
             later: 63,
             skip: 3,
             refs: 33,
-            entries: 211,
+            entries: 221,
         },
     );
     let batches = files("industry");
     assert_eq!(
         batches.iter().map(|f| f.entries.len()).collect::<Vec<_>>(),
-        [99, 100, 12]
+        [99, 100, 22]
     );
     let mut totals = BTreeMap::new();
     for r in rows_of("industry-core") {
         *totals.entry(r.file).or_insert(0) += 1;
     }
-    assert_eq!(totals["content"], 79);
+    assert_eq!(totals["content"], 89);
     assert_eq!(totals["content-materials"], 111);
     assert_eq!(totals["content-supplement"], 21);
 }
@@ -118,8 +118,8 @@ fn ids_match_listed_as() {
     );
     assert_eq!(
         entries.iter().map(|e| e.ids.len()).sum::<usize>(),
-        // 厂房化：去掉洁净室蓝图 1 个与控制器 4 个，加厂房方块 12 个。
-        642 + 31 + 17
+        // 厂房化：去掉洁净室蓝图 1 个与控制器 4 个，加厂房方块 22 个。
+        652 + 31 + 17
     );
 }
 

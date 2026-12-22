@@ -122,7 +122,7 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
         reg.len(),
         old + items.len()
             + 1
-            + (233 + 6 + 1 - 8 + 145 + 12 - 4)
+            + (233 + 6 + 1 - 8 + 145 + 22 - 4)
             // 栅栏、梯子、地毯与染料等 17 项，以及拉杆、按钮、木压力板 3 项改由底座登记，物流分片不再追加。
             + (51 + 44 + 49 + 91 + 54 + 91 - 17 - 3)
             + 2
@@ -169,8 +169,8 @@ fn report_counts_match_independent_tallies() {
     assert_eq!(r.aliased, 10);
     // 物品条目 = 全部 item 条目 - 10 个别名 - 5 个归属玩法包的条目（milk、egg、fodder、seed_wheat、produce_wheat）。
     assert_eq!(r.items_added, wired_entries("item").len() - 10 - 5);
-    // 厂房化：加 12 个厂房方块，去掉 4 个旧微型洁净舱控制器。
-    assert_eq!(r.shell_items_added, 225 + 6 + 1 + 145 + 12 - 4);
+    // 厂房化：加 22 个厂房方块，去掉 4 个旧微型洁净舱控制器。
+    assert_eq!(r.shell_items_added, 225 + 6 + 1 + 145 + 22 - 4);
     // 物流方块放置物品：51 + 44 + 49 + 91 + 54，另加生物类首期 14 个分组的 91 个占位方块。
     // 减 20：建筑方块 17 项与拉杆、按钮、木压力板已由底座登记。
     assert_eq!(
@@ -197,8 +197,8 @@ fn report_counts_match_independent_tallies() {
         195 - 8 - 2 + 6 + 1 + 145 - 4 - 3 - 4
             // 创造电源只能从创造物品栏取得，不给装配机配方
             - 1
-            // 厂房方块：终端 1、过滤单元 3、切割机与光刻机各 4 台；旧微型洁净舱控制器 4 台已移除。
-            + 12
+            // 厂房方块：终端 1、过滤单元 3、切割机与光刻机各 4 台、通用外壳与钢坯 10 种；旧微型洁净舱控制器 4 台已移除。
+            + 22
             - 4
     );
     // 合金炉配方：青铜、黄铜、琥珀金、镍铬、焊料；铸造控制器工位再各一份。

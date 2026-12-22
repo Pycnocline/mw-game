@@ -230,8 +230,11 @@ pub fn build(vista: Vista, dir: &Path) -> Result<(), String> {
     game.save()
 }
 
-/// 在 `out` 下为每处选中的景观各建一个存档目录；`which` 是标识或 `all`。
+/// 在 `out` 下为每处选中的景观各建一个存档目录；`which` 是标识或 `all`，`campus-` 开头的交给 [`crate::campus`]。
 pub fn build_named(which: &str, out: &Path) -> Result<(), String> {
+    if let Some(site) = which.strip_prefix("campus-") {
+        return crate::campus::build_named(site, out);
+    }
     let list: Vec<Vista> = Vista::ALL
         .into_iter()
         .filter(|v| which == "all" || v.slug() == which)

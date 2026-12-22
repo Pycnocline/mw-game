@@ -6533,12 +6533,73 @@
     "base:cleanroom_door": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_pearl_top",
-        "front": "tech_pearl_machine_door_frost",
-        "side": "tech_pearl_machine_door_frost",
-        "up": "tech_pearl_top"
+        "all": "tech_pearl_machine_door_frost"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "tech_pearl_machine_door_frost"
+            },
+            "from": [
+              0,
+              0,
+              6
+            ],
+            "to": [
+              16,
+              16,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "bar_steel"
+            },
+            "from": [
+              6,
+              6,
+              10
+            ],
+            "to": [
+              10,
+              10,
+              11
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:cleanroom_door_open": {
+      "emission": 0.35,
+      "faces": {
+        "all": "tech_pearl_machine_door_frost"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "tech_pearl_machine_door_frost"
+            },
+            "from": [
+              0,
+              0,
+              6
+            ],
+            "to": [
+              4,
+              16,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:cleanroom_panel": {
       "faces": {
@@ -7065,6 +7126,16 @@
         },
         "template": "machine"
       }
+    },
+    "base:cooling_steel": {
+      "faces": {
+        "all": "factory_cooling_steel"
+      },
+      "light": {
+        "color": "#e0522a",
+        "level": 5
+      },
+      "model": "faces"
     },
     "base:cooling_tower": {
       "emission": 0.35,
@@ -14067,6 +14138,16 @@
       },
       "model": "faces"
     },
+    "base:hot_steel": {
+      "faces": {
+        "all": "factory_hot_steel"
+      },
+      "light": {
+        "color": "#ff8a2c",
+        "level": 13
+      },
+      "model": "faces"
+    },
     "base:ice": {
       "faces": {
         "all": "ice"
@@ -18335,6 +18416,12 @@
       },
       "model": "faces"
     },
+    "base:plant_column": {
+      "faces": {
+        "all": "factory_plant_column"
+      },
+      "model": "faces"
+    },
     "base:plant_filter_t1": {
       "emission": 0.35,
       "faces": {
@@ -18365,6 +18452,31 @@
       },
       "model": "faces"
     },
+    "base:plant_glass": {
+      "faces": {
+        "all": "factory_plant_glass"
+      },
+      "model": "faces",
+      "render": "cutout"
+    },
+    "base:plant_housing": {
+      "faces": {
+        "all": "factory_plant_housing"
+      },
+      "model": "faces"
+    },
+    "base:plant_roof": {
+      "faces": {
+        "all": "factory_plant_roof"
+      },
+      "model": "faces"
+    },
+    "base:plant_siding": {
+      "faces": {
+        "all": "factory_plant_siding"
+      },
+      "model": "faces"
+    },
     "base:plant_terminal_wafer": {
       "emission": 0.35,
       "faces": {
@@ -18372,6 +18484,25 @@
         "front": "tech_hull_machine_wafer_glow",
         "side": "tech_hull_machine_wafer_glow",
         "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:plant_truss": {
+      "faces": {
+        "all": "factory_plant_truss"
+      },
+      "model": "faces",
+      "render": "cutout"
+    },
+    "base:plant_wall": {
+      "faces": {
+        "all": "factory_plant_wall"
+      },
+      "model": "faces"
+    },
+    "base:plant_window_band": {
+      "faces": {
+        "all": "factory_plant_window_band"
       },
       "model": "faces"
     },

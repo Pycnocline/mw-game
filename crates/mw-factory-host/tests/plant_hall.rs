@@ -15,6 +15,16 @@ const ENERGY: BlockPos = BlockPos::new(9, 2, 5);
 const CABLE: BlockPos = BlockPos::new(10, 2, 5);
 const SOURCE: BlockPos = BlockPos::new(11, 2, 5);
 
+/// 各种外壳混着用也算同一间厂房。
+const WALLS: [&str; 6] = [
+    "cleanroom_panel",
+    "plant_wall",
+    "plant_roof",
+    "plant_window_band",
+    "plant_column",
+    "plant_truss",
+];
+
 struct Hall {
     reg: Registry,
     world: World,
@@ -64,7 +74,8 @@ impl Hall {
             for y in 1..=5 {
                 for z in 1..=7 {
                     if x == 1 || x == 9 || y == 1 || y == 5 || z == 1 || z == 7 {
-                        self.put(BlockPos::new(x, y, z), "cleanroom_panel");
+                        let wall = WALLS[(x + y + z) as usize % WALLS.len()];
+                        self.put(BlockPos::new(x, y, z), wall);
                     }
                 }
             }

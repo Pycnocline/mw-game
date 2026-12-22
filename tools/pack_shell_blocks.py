@@ -19,6 +19,7 @@ from pack_command_blocks import command_blocks
 from pack_expedition_blocks import expedition_blocks
 from pack_rack import rack_blocks
 from pack_utility_blocks import utility_blocks
+from pack_factory_shell import factory_entry
 from pack_plant_parts import plant_entry, plant_look, plant_twins, window_entry
 from pack_plant_plate import plate_brick_entry, plate_entry
 
@@ -115,6 +116,9 @@ def shell_blocks():
             part = plant_look(key)  # parts of the large plants get a role look of their own
             if key == "shell_window":
                 out.setdefault(key, window_entry())
+                continue
+            if factory_entry(key):
+                out.setdefault(key, factory_entry(key))
                 continue
             out.setdefault(key, plant_entry(part) if part else {"model": "faces", "faces": {
                 "front": tex + "_front", "side": tex + "_side", "up": tex + "_top", "down": tex + "_top"}})

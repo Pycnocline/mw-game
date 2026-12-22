@@ -78,6 +78,7 @@ OPENABLES = {
     "fence_gate_wood": (fence_gate, WOOD_BAR), "fence_gate_steel": (fence_gate, STEEL_BAR),
     "door_bars": (bars, STEEL_BAR), "door_sliding": (sliding, "door_paper"),
     "door_shutter": (shutter, "louver"), "curtain": (curtain, "curtain_cloth"),
+    "cleanroom_door": (sliding, "tech_pearl_machine_door_frost"),
 }
 
 

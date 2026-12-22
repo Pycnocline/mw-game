@@ -4,7 +4,7 @@
 //! mw-showcase --check-coverage
 //! mw-showcase --out DIR --vista all|标识
 //! ```
-//! `--vista` 只生成光影验收景观，每处一个存档 `DIR/<标识>/`。其余生成结果：`DIR/world/` 是可直接拖进游戏 `worlds/` 目录的存档，`DIR/ZONES.md` 是分区说明。
+//! `--vista` 只生成光影验收景观，每处一个存档 `DIR/<标识>/`；`campus-all`、`campus-<标识>` 生成样板厂区。其余生成结果：`DIR/world/` 是可直接拖进游戏 `worlds/` 目录的存档，`DIR/ZONES.md` 是分区说明。
 //! 任一单元验证失败或有未覆盖的玩法包时以非零状态退出。
 
 mod opts;

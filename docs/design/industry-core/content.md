@@ -169,5 +169,15 @@
 | base:plant_filter_t1 | 厂房过滤单元 | t1–t3 | 嵌在外壳里提供风量，等级决定洁净度上限 95、99、100 | circuits |
 | base:wafer_saw_t3 | 晶圆切割机 | t3–t6 | 厂房内设备，硅棒切成对应代的晶片 | circuits |
 | base:wafer_stepper_t3 | 光刻机 | t3–t6 | 厂房内设备，晶片与蒸馏水制芯片，良率随洁净度 | circuits |
+| base:plant_wall | 厂房墙板 | — | 厂房外壳墙板，各类大型厂房通用 | circuits |
+| base:plant_roof | 厂房屋面板 | — | 厂房外壳屋面，各类大型厂房通用 | circuits |
+| base:plant_window_band | 厂房带形窗 | — | 透光的厂房外壳，各类大型厂房通用 | circuits |
+| base:plant_column | 厂房钢柱 | — | 厂房外壳钢柱，各类大型厂房通用 | circuits |
+| base:plant_truss | 厂房钢桁架 | — | 厂房外壳桁架，各类大型厂房通用 | circuits |
+| base:plant_siding | 波形钢墙板 | — | 重工厂房外壳 | circuits |
+| base:plant_glass | 厂房玻璃幕墙 | — | 通透的厂房外壳 | circuits |
+| base:plant_housing | 设备白壳 | — | 厂房设备的外罩 | circuits |
+| base:hot_steel | 红热钢坯 | — | 刚出连铸机的钢坯，会发光 | circuits |
+| base:cooling_steel | 降温钢坯 | — | 轧制后慢慢变暗的钢坯 | circuits |
 
 > **已确认取舍**：本类清单中标“待拍板”的项，按 [内容清单已确认取舍](../confirmed-decisions.md) 处理。

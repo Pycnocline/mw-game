@@ -1,0 +1,180 @@
+//! 样板厂区：把 `data/campus/` 里的造型数据搭成可直接载入的存档。
+//!
+//! 数据由 `tools/gen_campus_*.py` 生成。`view` 行是机位（名称、眼睛坐标、偏航、俯仰、时刻），
+//! `= 方块名` 之后每行是一个长方体的两角 `x y z x y z`；y=0 是地面那一层。
+//! 存档目录里另放一份 `campus-views.txt`，截图工具按它取景。
+
+use crate::ctx;
+use mw_play::{PackConfig, VoxelGame, WorldProfile};
+use mw_scene::voxel::models::Models;
+use mw_stream::StreamConfig;
+use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};
+use mw_worldgen::{FLAT_PRESET, FLAT_SURFACE};
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+/// 区块边长。
+const SIZE: i32 = 16;
+/// 存档里放机位的文件名。
+pub const VIEWS_FILE: &str = "campus-views.txt";
+/// 全部样板厂区：标识与造型数据。
+const ALL: [(&str, &str); 2] = [
+    ("silicon", include_str!("../data/campus/silicon.txt")),
+    ("steel", include_str!("../data/campus/steel.txt")),
+];
+
+/// 一座厂区的造型：按区块归好的方块，和机位原文。
+struct Plan<'a> {
+    chunks: BTreeMap<[i32; 3], Vec<(BlockPos, &'a str)>>,
+    views: Vec<&'a str>,
+}
+
+fn parse(text: &str) -> Result<Plan<'_>, String> {
+    let mut plan = Plan {
+        chunks: BTreeMap::new(),
+        views: Vec::new(),
+    };
+    let ground = FLAT_SURFACE as i32;
+    let mut name = "";
+    for line in text.lines().filter(|l| !l.starts_with('#')) {
+        if let Some(view) = line.strip_prefix("view ") {
+            plan.views.push(view);
+            continue;
+        }
+        if let Some(block) = line.strip_prefix("= ") {
+            name = block;
+            continue;
+        }
+        let n: Vec<i32> = line.split(' ').filter_map(|v| v.parse().ok()).collect();
+        let [x0, y0, z0, x1, y1, z1] = n[..] else {
+            return Err(format!("看不懂的一行：{line}"));
+        };
+        for x in x0..=x1 {
+            for y in y0 + ground..=y1 + ground {
+                for z in z0..=z1 {
+                    let at = [x, y, z].map(|v| v.div_euclid(SIZE));
+                    let cells = plan.chunks.entry([at[0], at[2], at[1]]).or_default();
+                    cells.push((BlockPos::new(x, y, z), name));
+                }
+            }
+        }
+    }
+    Ok(plan)
+}
+
+/// 用到的每种方块的编号；缺了就一次报全。
+fn lookup<'a>(game: &VoxelGame, plan: &Plan<'a>) -> Result<BTreeMap<&'a str, BlockId>, String> {
+    let mut ids = BTreeMap::from([("air", AIR)]);
+    let mut missing = BTreeSet::new();
+    for name in plan.chunks.values().flatten().map(|c| c.1) {
+        if ids.contains_key(name) || missing.contains(name) {
+            continue;
+        }
+        match game.registry().lookup(&format!("base:{name}")) {
+            Some(id) => drop(ids.insert(name, id)),
+            None => drop(missing.insert(name)),
+        }
+    }
+    if missing.is_empty() {
+        return Ok(ids);
+    }
+    Err(format!("没有这些方块：{missing:?}"))
+}
+
+fn place(game: &mut VoxelGame, plan: &Plan<'_>) -> Result<usize, String> {
+    let ids = lookup(game, plan)?;
+    let mut count = 0;
+    for ([cx, cz, cy], cells) in &plan.chunks {
+        let middle = [*cx, *cy, *cz].map(|c| c * SIZE + SIZE / 2);
+        ctx::goto(game, BlockPos::new(middle[0], middle[1], middle[2]))?;
+        for (at, name) in cells {
+            ctx::put(game, *at, ids[name])?;
+            count += 1;
+        }
+    }
+    Ok(count)
+}
+
+fn build(text: &str, dir: &Path) -> Result<usize, String> {
+    let cfg = StreamConfig {
+        radius_h: 3,
+        radius_v: 2,
+        threads: 2,
+        ..StreamConfig::default()
+    };
+    let mut game = VoxelGame::open_with_preset(
+        &Models::default(),
+        Some(dir.to_path_buf()),
+        1,
+        cfg,
+        WorldProfile::stable(),
+        PackConfig::default(),
+        FLAT_PRESET,
+    )?;
+    ctx::hover(&mut game);
+    let plan = parse(text)?;
+    let count = place(&mut game, &plan)?;
+    if let Some(view) = plan.views.first() {
+        let n: Vec<f32> = view.split(' ').filter_map(|v| v.parse().ok()).collect();
+        if let [x, y, z, ..] = n[..] {
+            game.teleport(glam::Vec3::new(x, y + FLAT_SURFACE as f32, z));
+        }
+    }
+    game.set_time_hours(16.5);
+    game.save()?;
+    std::fs::write(dir.join(VIEWS_FILE), plan.views.join("\n")).map_err(|e| e.to_string())?;
+    Ok(count)
+}
+
+/// 在 `out` 下为每座选中的厂区各建一个存档目录；`which` 是标识或 `all`。
+pub fn build_named(which: &str, out: &Path) -> Result<(), String> {
+    let picked = ALL.iter().filter(|c| which == "all" || c.0 == which);
+    let mut any = false;
+    for (slug, text) in picked {
+        any = true;
+        let dir = out.join(slug);
+        if dir.exists() {
+            return Err(format!("{} 已存在，请换个目录", dir.display()));
+        }
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        println!("ok 厂区 {}：{} 格", dir.display(), build(text, &dir)?);
+    }
+    if any {
+        return Ok(());
+    }
+    let names = ALL.map(|c| c.0).join("、");
+    Err(format!("没有厂区 {which}，可选：all、{names}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 每座厂区的方块都登记过，重新打开后第一个机位没被挡住，地面也在。
+    #[test]
+    fn every_campus_builds_and_reopens() {
+        let root = std::env::temp_dir().join(format!("mw-campus-{}", std::process::id()));
+        build_named("all", &root).unwrap();
+        for (slug, text) in ALL {
+            let view = parse(text).unwrap().views[0].to_owned();
+            let n: Vec<f32> = view.split(' ').filter_map(|v| v.parse().ok()).collect();
+            let ground = FLAT_SURFACE as i32;
+            let eye = BlockPos::new(n[0] as i32, n[1] as i32 + ground, n[2] as i32);
+            let cfg = StreamConfig {
+                radius_h: 2,
+                radius_v: 2,
+                threads: 2,
+                ..StreamConfig::default()
+            };
+            let dir = root.join(slug);
+            assert!(dir.join(VIEWS_FILE).is_file());
+            let mut game = VoxelGame::open_with(&Models::default(), Some(dir), 1, cfg).unwrap();
+            ctx::hover(&mut game);
+            ctx::goto(&mut game, eye).unwrap();
+            assert_eq!(game.block(eye), Some(AIR), "{slug}");
+        }
+        assert!(build_named("nowhere", &root).is_err());
+        assert!(build_named("all", &root).is_err(), "不能盖掉已有存档");
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+}

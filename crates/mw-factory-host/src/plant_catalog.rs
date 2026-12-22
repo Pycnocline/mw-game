@@ -22,6 +22,20 @@ const CHIP_WATER_ML: u32 = 100;
 /// 晶圆厂开工最低洁净度。
 const WAFER_CLEAN: u8 = 90;
 
+/// 算作厂房外壳的方块：洁净壁板、通用厂房件，以及混凝土和玻璃。
+const WALLS: [&str; 10] = [
+    "base:cleanroom_panel",
+    "base:plant_wall",
+    "base:plant_roof",
+    "base:plant_window_band",
+    "base:plant_column",
+    "base:plant_truss",
+    "base:plant_siding",
+    "base:plant_glass",
+    "base:concrete",
+    "base:glass",
+];
+
 /// 按方块名与当前物品表装配对照表。
 pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalog {
     let mut out = Catalog {
@@ -38,9 +52,13 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
         }
     };
     put(TERMINAL, Part::Terminal(0));
-    put("base:cleanroom_panel", Part::Wall);
-    put("base:cleanroom_door", Part::Door { open: false });
-    put("base:cleanroom_door_open", Part::Door { open: true });
+    for wall in WALLS {
+        put(wall, Part::Wall);
+    }
+    for door in ["cleanroom_door", "door_shutter", "door_steel"] {
+        put(&format!("base:{door}"), Part::Door { open: false });
+        put(&format!("base:{door}_open"), Part::Door { open: true });
+    }
     for grade in 1..=3 {
         let filter = Part::Provider {
             capability: Capability::Filter(grade),

@@ -46,6 +46,7 @@ from pack_manifest import ICON_SOURCES, blocks, write_manifests
 from pack_palette import TILE, save, upscale
 from pack_plant_parts import plant_part_tiles
 from pack_plant_plate import plate_tiles
+from pack_factory_shell import factory_tiles
 from pack_signal_blocks import signal_tiles
 from pack_small_models import small_tiles
 from pack_steam import steam_tiles
@@ -109,6 +110,7 @@ def generate(out, size=16, repaint=None):
         **heavy_machine_tiles(size),
         **plant_part_tiles(size),
         **plate_tiles(size),
+        **factory_tiles(size),
         **steam_tiles(size),
         **camera_tiles(size),
         **command_tiles(size),

@@ -8,7 +8,9 @@
 //! `MW_VIEW=12,10` 换视距和细节距离（区块，缺省只加载一小圈），
 //! `MW_VISTA=目录` 载入 `mw-showcase --vista` 生成的景观存档，机位、时刻、天气和视距都按景观来，
 //! `MW_LIFT=40` 把镜头抬高这么多格，从高处看远处；`MW_RIGS=场景.json` 改拍机器造型，见 `rigs`。
+//! `MW_CAMPUS=目录` 载入 `mw-showcase --vista campus-…` 生成的厂区存档，按自带机位各拍一张，见 `campus`。
 
+mod campus;
 mod circuit;
 mod rigs;
 mod spots;
@@ -187,6 +189,9 @@ pub fn run(
     }
     if let Some(dir) = env::var_os("MW_VISTA") {
         return vista::run(path, Path::new(&dir), compat, tier);
+    }
+    if let Some(dir) = env::var_os("MW_CAMPUS") {
+        return campus::run(path, Path::new(&dir), compat, tier);
     }
     let mut gpu = Renderer::offscreen(SIZE, compat)?;
     gpu.set_glow(env::var_os("MW_GLOW").is_some())?;

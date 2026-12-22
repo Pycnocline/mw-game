@@ -100,8 +100,12 @@ pub fn register_shell_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String>
         let mut def = slots.solid(&s.id, TextureLayout::Faced)?;
         def.usable = true;
         // 观察窗是透明的：不挡邻格的面，也不挡光之外的视线，能看见窗后部件的发光。
-        if s.key == "shell_window" {
+        if CLEAR_SHELLS.contains(&s.key.as_str()) {
             def.opaque = false;
+        }
+        if let Some((_, level, color)) = HOT_BLOCKS.iter().find(|h| h.0 == s.key) {
+            def.emission = *level;
+            def.emission_color = *color;
         }
         ids.push(reg.register(def)?);
     }
@@ -115,6 +119,20 @@ pub fn register_shell_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String>
     }
     Ok(ids)
 }
+
+/// 看得穿的外壳方块（不带 `base:`）。
+const CLEAR_SHELLS: [&str; 4] = [
+    "shell_window",
+    "plant_window_band",
+    "plant_truss",
+    "plant_glass",
+];
+
+/// 本身就发光的钢坯：键、亮度、颜色；与 `tools/pack_factory_shell.py` 的 `FACTORY_LIGHT` 一致。
+const HOT_BLOCKS: [(&str, u8, [u8; 3]); 2] = [
+    ("hot_steel", 13, [255, 138, 44]),
+    ("cooling_steel", 5, [224, 82, 42]),
+];
 
 /// 整体模型的整板外观方块（只给网格当贴图用）。
 pub const PLATE_BLOCK: &str = "base:plate_casing";

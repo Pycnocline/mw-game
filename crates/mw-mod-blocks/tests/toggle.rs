@@ -38,6 +38,17 @@ fn wooden_door_opens_by_hand_and_closes_again() {
 }
 
 #[test]
+fn cleanroom_door_opens_by_hand() {
+    let (reg, mut world) = fixture();
+    let (at, closed) = put(&mut world, &reg, "base:cleanroom_door");
+    let ctx = UseCtx::default();
+    assert_eq!(toggle(&mut world, &reg, at, ctx), Outcome::Opened);
+    assert_eq!(world.block(at), reg.lookup("base:cleanroom_door_open"));
+    assert_eq!(toggle(&mut world, &reg, at, ctx), Outcome::Closed);
+    assert_eq!(world.block(at), Some(closed));
+}
+
+#[test]
 fn steel_door_needs_key_or_signal() {
     let (reg, mut world) = fixture();
     let (at, closed) = put(&mut world, &reg, "base:door_steel");

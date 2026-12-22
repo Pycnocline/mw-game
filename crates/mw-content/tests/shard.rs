@@ -97,7 +97,7 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
         }
     }
     // 厂房化：加 12 个厂房方块，去掉 4 个旧控制器与 1 个洁净室蓝图。
-    assert_eq!(plan_ids.len(), 3727);
+    assert_eq!(plan_ids.len(), 3737);
 
     let catalog_dir = Path::new(ROOT).join("data/catalog");
     let mut catalog_ids = BTreeSet::new();

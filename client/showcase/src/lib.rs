@@ -26,12 +26,14 @@
 //! - [`resolver`]：解析炉分区，一份区域样本出一批三种产物，读档后余量续算。
 //! - [`tower`]：分层储能塔分区，三层塔成形入网，存量读档后保留。
 //! - [`vault`]：库网分区，盘架、线路、终端联网。
+//! - [`campus`]：样板厂区，各自单独一个存档。
 //! - [`coverage`]：玩法包与分区的对照检查。
 //! - [`report`]：写出分区坐标说明。
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
 pub mod apiary;
+pub mod campus;
 pub mod coverage;
 pub mod ctx;
 pub mod disposal;
