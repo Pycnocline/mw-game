@@ -41,6 +41,7 @@ pub mod drawer_hub;
 pub mod drawers;
 pub mod endgame;
 pub mod factory;
+pub mod farm;
 pub mod fauna;
 pub mod fluid_cells;
 pub mod frequency;

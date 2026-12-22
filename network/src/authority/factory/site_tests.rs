@@ -141,3 +141,71 @@ fn a_rain_catcher_hears_the_weather_from_the_host() {
         .unwrap();
     assert_eq!(got, b"2");
 }
+
+/// 放下一个站点方块并跑第一步的宿主。
+fn host_with_block(name: &'static str) -> (FactoryHost, TerrainSnapshot) {
+    let mut reg = registry();
+    let block = reg
+        .lookup(name)
+        .unwrap_or_else(|| reg.register(BlockDef::solid(name, 0)).unwrap());
+    // 种子物品来自农耕包，这里要装全部玩法包。
+    let all = mw_runtime::PackPlan {
+        ordered: mw_packs::builtin().manifests(),
+    };
+    let (items, recipes) = pack_wire::build(&all).unwrap();
+    let mut host = FactoryHost::open(&reg, items, &recipes, 1, None, 0).expect("factory");
+    let mut chunk = Chunk::filled(AIR);
+    chunk.set(TERMINAL.local(), block);
+    let snap = TerrainSnapshot {
+        log: Default::default(),
+        placements: 0,
+        chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
+    };
+    host.step(&snap, &BTreeMap::from([([0, 0, 0], 1)]), 0)
+        .unwrap();
+    (host, snap)
+}
+
+/// 联机的取出与放入走同一套工厂操作：出货盘里的东西取走后盘就空了，种子能放进温室。
+#[test]
+fn a_station_tray_can_be_taken_from_and_seeds_put_in() {
+    use mw_mod_factory::{apply_in, check_in, FactoryOp, FactoryStage, Intent, Kind};
+    let at = [TERMINAL.x, TERMINAL.y, TERMINAL.z];
+    let run = |host: &mut FactoryHost, kind, item: &str| {
+        let intent = Intent {
+            expect_rev: None,
+            op: FactoryOp {
+                kind,
+                pos: at,
+                item: item.into(),
+                n: 1,
+            },
+        };
+        let checked = check_in(&host.view(), &intent).unwrap();
+        let mut stage = FactoryStage::default();
+        apply_in(&host.view(), &mut stage, &checked.plan).unwrap();
+        host.commit(&stage).unwrap();
+    };
+    let keys = |host: &FactoryHost| {
+        let page = mw_packs::SitePage::decode(&host.window_data(at).expect("站点页"));
+        let actions = page.expect("可解码").actions;
+        actions.into_iter().map(|a| a.key).collect::<Vec<_>>()
+    };
+    let (mut host, snap) = host_with_block("base:nursery_t2");
+    let sites = host.state_mut().sites.as_mut().expect("站点宿主已装配");
+    for (op, args) in [("water", "1"), ("load", "base:sapling base:sapling_maple")] {
+        sites
+            .command(mw_packs::FARM_DEVICES_ID, op, TERMINAL, args)
+            .unwrap();
+    }
+    host.step(&snap, &BTreeMap::from([([0, 0, 0], 1)]), 180_000)
+        .unwrap();
+    assert!(keys(&host).iter().any(|k| k == "take:sapling:1"));
+    run(&mut host, Kind::Take, "sapling");
+    assert!(!keys(&host).iter().any(|k| k.starts_with("take:")));
+
+    let (mut host, _) = host_with_block("base:greenhouse_t3");
+    assert!(!keys(&host).iter().any(|k| k == "unbank"));
+    run(&mut host, Kind::Insert, "seed_wheat");
+    assert!(keys(&host).iter().any(|k| k == "unbank"));
+}

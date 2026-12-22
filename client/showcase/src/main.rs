@@ -12,9 +12,9 @@ mod opts;
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
 use mw_showcase::{
-    apiary, coverage, ctx, disposal, drawer_hub, drawers, factory, fauna, fluid_cells, garden,
-    kiln, lines, mega, nuclear, plants, reactors, report, routing, smelting, sorting, vacuum,
-    vault, wells,
+    apiary, coverage, ctx, disposal, drawer_hub, drawers, factory, farm, fauna, fluid_cells,
+    garden, kiln, lines, mega, nuclear, plants, reactors, report, routing, smelting, sorting,
+    vacuum, vault, wells,
 };
 use mw_stream::StreamConfig;
 use mw_worldgen::FLAT_PRESET;
@@ -94,6 +94,7 @@ fn run() -> Result<bool, String> {
     range.lines.extend(fauna::verify(&mut game, &mobs, "")?);
     let mut fluids = fluid_cells::build(&mut game)?;
     let mut bees = apiary::build(&mut game)?;
+    let mut crops = farm::build(&mut game)?;
     let mut cabinets = drawers::build(&mut game)?;
     let mut cabinet_hub = drawer_hub::build(&mut game)?;
     let (mut field, pump) = wells::build(&mut game, o.seed)?;
@@ -172,6 +173,7 @@ fn run() -> Result<bool, String> {
         .lines
         .extend(fluid_cells::verify(&mut game, "读档后："));
     bees.lines.extend(apiary::verify(&mut game, "读档后："));
+    crops.lines.extend(farm::verify(&mut game, "读档后："));
     cabinets
         .lines
         .extend(drawers::verify(&mut game, "读档后：")?);
@@ -211,6 +213,7 @@ fn run() -> Result<bool, String> {
         zone,
         fluids,
         bees,
+        crops,
         cabinets,
         cabinet_hub,
         yard,
