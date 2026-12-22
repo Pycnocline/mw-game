@@ -25,7 +25,7 @@ fn a_snapshot_of_the_running_game_loads_into_a_rehearsal() {
         p.z.floor() as i32,
     );
     let former = game.registry().lookup("base:former_t1").unwrap();
-    game.set_block(at, former);
+    super::tests_orders::place(&mut game, at, former);
     for _ in 0..10 {
         game.frame(&FrameInput::default(), 1. / 60.);
     }

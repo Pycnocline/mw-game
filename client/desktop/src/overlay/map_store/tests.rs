@@ -83,11 +83,16 @@ fn a_late_failure_never_replaces_newer_content() {
     let pipe = dir.join("map.0.0.bin.tmp");
     let made = std::process::Command::new("mkfifo").arg(&pipe).status();
     assert!(made.unwrap().success());
-    cache.insert(0, 0, column(1));
+    // 整块区域填满，一份超过管道缓冲区：读端开始读之前写盘线程写不完，也就换不了名。
+    for x in 0..REGION {
+        for z in 0..REGION {
+            cache.insert(x, z, column(1));
+        }
+    }
     assert!(store.save(&main, &mut cache, false).is_empty());
     cache.insert(0, 0, column(2));
     assert!(store.save(&main, &mut cache, false).is_empty());
-    // 读端读完再放行：管道不能刷盘，第一份失败；删掉管道后第二份写成。
+    // 先删掉管道名再读完：第一份刷盘或换名必然失败（各系统对管道刷盘的结果不同），第二份写成。
     let mut reader = std::fs::File::open(&pipe).unwrap();
     std::fs::remove_file(&pipe).unwrap();
     std::io::copy(&mut reader, &mut std::io::sink()).unwrap();

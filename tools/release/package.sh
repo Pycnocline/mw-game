@@ -5,6 +5,8 @@ d="${1:?缺少成品目录}"
 mkdir -p "$d/assets/packs"
 cp -r assets/packs/default assets/packs/modern "$d/assets/packs/"
 cp -r assets/fonts "$d/assets/"
+# 开源库要求随副本附版权与许可声明。
+cp THIRD_PARTY_LICENSES.txt "$d/第三方许可证.txt"
 cp "$2" "$d/"
 cp docs/guides/devtools.md "$d/开发者工具说明.md"
 printf '%s\n' "$3" > "$d/BUILD.txt"

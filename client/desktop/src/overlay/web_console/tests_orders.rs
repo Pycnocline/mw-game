@@ -35,7 +35,7 @@ fn order(op: u64, desk: [i32; 3], item: &str) -> String {
 }
 
 /// 等区块在后台载入后再放。固定跑若干帧不够，机器忙时区块还没到，放置会落空。
-fn place(game: &mut VoxelGame, at: mw_world::BlockPos, id: mw_world::BlockId) {
+pub(super) fn place(game: &mut VoxelGame, at: mw_world::BlockPos, id: mw_world::BlockId) {
     for _ in 0..1000 {
         if game.set_block(at, id).is_some() {
             return;

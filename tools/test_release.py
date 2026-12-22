@@ -52,6 +52,8 @@ elif op == "view":
         print("\\n".join(rel[tag]["assets"]))
     else:
         print(rel[tag]["sha"])
+elif op == "upload":
+    rel[tag]["assets"].append(os.path.basename(args[3]))
 elif op == "delete":
     del rel[tag]
 elif op == "edit":
@@ -146,6 +148,7 @@ class ReleaseScript(unittest.TestCase):
         code, after = self.run_script("stage", before)
         self.assertEqual(code, 0)
         self.assertEqual(sorted(after), ["nightly-staging-1", "nightly-staging-2"])
+        self.assertEqual(after["nightly-staging-2"]["assets"], ["THIRD_PARTY_LICENSES.txt"])
 
     def test_stage_keeps_draft_when_query_fails(self):
         before = {"nightly-staging-1": release("full", True)}

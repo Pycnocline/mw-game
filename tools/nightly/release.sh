@@ -12,6 +12,8 @@ staging="${2:?缺少草稿名}"
 sha="${3:?缺少提交号}"
 short="${sha::8}"
 wait_step="${RELEASE_WAIT:-10}"
+# 发布页上单独附一份许可证全文，压缩包内另有一份。
+licenses="$(cd "$(dirname "$0")/../.." && pwd)/THIRD_PARTY_LICENSES.txt"
 required=(
     mw-nightly-windows-x64.zip
     mw-nightly-linux-x64.tar.gz
@@ -92,6 +94,7 @@ stage)
     done
     gh release create "$staging" --draft --prerelease --target "$sha" \
         --title "测试版 $(date -u +%Y-%m-%d) ($short)" --notes-file notes.md
+    retry gh release upload "$staging" "$licenses" --clobber
     ;;
 publish)
     if published; then

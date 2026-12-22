@@ -42,7 +42,7 @@ jobs:
           if [ "${{ inputs.force }}" != "true" ] && [ -n "$last" ] && git cat-file -e "$last^{commit}" 2>/dev/null; then
             if git diff --quiet "$last" HEAD -- client crates apps assets network web Cargo.toml Cargo.lock \
               .cargo 'rust-toolchain*' tools/nightly tools/release/native.sh tools/release/package.sh \
-              tools/verify_server.sh docs/guides/devtools.md '**/workflows/nightly.yml'; then
+              tools/verify_server.sh docs/guides/devtools.md THIRD_PARTY_LICENSES.txt '**/workflows/nightly.yml'; then
               build=false
             fi
           fi

@@ -1,6 +1,20 @@
+import re
 import unittest
 
-from gen_licenses import render
+from gen_licenses import MANIFESTS, ROOT, render
+
+LOCKED = re.compile(r'\[\[package\]\]\nname = "([^"]+)"\nversion = "([^"]+)"\nsource = ')
+
+
+class CommittedFileTest(unittest.TestCase):
+    def test_every_locked_dependency_is_listed(self):
+        text = (ROOT / "THIRD_PARTY_LICENSES.txt").read_text(encoding="utf-8")
+        missing = []
+        for manifest in MANIFESTS:
+            lock = (ROOT / manifest).with_name("Cargo.lock").read_text(encoding="utf-8")
+            missing += [f"{n} {v}" for n, v in LOCKED.findall(lock) if f"\n{n} {v}  " not in text]
+        self.assertFalse(missing, "依赖变了，请运行 python3 -B tools/gen_licenses.py "
+                         "THIRD_PARTY_LICENSES.txt 并提交")
 
 
 class RenderTest(unittest.TestCase):

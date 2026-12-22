@@ -26,6 +26,8 @@ test)
     cd client
     if [[ "$RUNNER_OS" != Windows ]]; then cargo fmt --all -- --check; fi
     cargo clippy --workspace --all-targets --locked -- -D warnings
+    # Windows 运行器上多个离屏渲染器并行时测试进程会段错误，测试改为逐个运行。
+    if [[ "$RUNNER_OS" == Windows ]]; then export RUST_TEST_THREADS=1; fi
     cargo test --workspace --locked --release
     ;;
 client)
