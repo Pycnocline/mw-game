@@ -5,12 +5,13 @@ use mw_plant_hall::Air;
 use mw_plant_line::Res;
 use mw_world::{BlockAccess, BlockPos};
 
+use crate::aisle::MAX_STOPS;
 use crate::crew::Crew;
 use crate::hall::Hall;
 use crate::haul::{Haul, Trip};
 use crate::site::PlantSite;
 
-const VERSION: u8 = 3;
+const VERSION: u8 = 4;
 
 /// 读回、等终端出现的厂房。
 #[derive(Clone)]
@@ -94,7 +95,10 @@ impl Reader<'_> {
             let (from, to) = (self.pos()?, self.pos()?);
             let (total_ms, left_ms) = (self.u64()?, self.u64()?);
             let [outbound] = self.take()?;
-            if n == 0 || left_ms > total_ms || outbound > 1 {
+            let [stops] = self.take()?;
+            let route = (0..stops).map(|_| self.pos()).collect::<Option<Vec<_>>>()?;
+            let fits = route.len() <= MAX_STOPS;
+            if n == 0 || left_ms > total_ms || outbound > 1 || !fits {
                 return None;
             }
             out.trips.push(Trip {
@@ -105,6 +109,7 @@ impl Reader<'_> {
                 total_ms,
                 left_ms,
                 outbound: outbound == 1,
+                route,
             });
         }
         Some(out)
@@ -156,6 +161,11 @@ fn put(out: &mut Vec<u8>, pos: BlockPos, saved: &Saved) {
         out.extend(t.total_ms.to_le_bytes());
         out.extend(t.left_ms.to_le_bytes());
         out.push(u8::from(t.outbound));
+        // 路线不超过 [`MAX_STOPS`] 个点，一个字节够记。
+        out.push(t.route.len() as u8);
+        for &p in &t.route {
+            put_pos(out, p);
+        }
     }
     out.push(saved.crew.to_byte());
 }

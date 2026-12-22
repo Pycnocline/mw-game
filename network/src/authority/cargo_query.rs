@@ -143,11 +143,11 @@ pub(super) fn answer(
             .authorize(ticket, super::command::chunk_of_block(&m.cell))
             .is_some()
     });
-    // 两头和现在所在的区块都要在授权范围内，路线不透露看不到的地方。
+    // 两头、转折点和现在所在的区块都要在授权范围内，路线不透露看不到的地方。
     let mut carts = host.cart_marks(center, RADIUS);
     carts.retain(|m| {
         let here = m.position().map(|v| v.floor() as i32);
-        [m.from, m.to, here].iter().all(|c| {
+        [m.from, m.to, here].iter().chain(&m.route).all(|c| {
             let chunk = super::command::chunk_of_block(c);
             st.grants.authorize(ticket, chunk).is_some()
         })

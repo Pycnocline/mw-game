@@ -8,6 +8,7 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod aisle;
 mod catalog;
 mod crew;
 mod factory;
