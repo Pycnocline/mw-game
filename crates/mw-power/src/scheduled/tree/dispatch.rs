@@ -2,6 +2,7 @@
 //! active supply lists. Partial routes are reversible in exact reverse order.
 
 use super::charge::charge;
+use super::compact::MAX_TOTAL;
 use super::{Paths, Terminal, Tree, EMPTY, NONE};
 use crate::supplies::Supplies;
 use crate::{AllocInput, Allocation, Power, Wait};
@@ -10,14 +11,14 @@ pub(super) struct Supply {
     pub(super) terminal: Terminal,
     pub(super) node: usize,
     pub(super) left: Power,
-    next: usize,
+    next: u32,
 }
 
 struct Draw {
     rank: usize,
     join: usize,
     amount: Power,
-    cut: Option<usize>,
+    cut: Option<u32>,
 }
 
 struct Dispatch<'a> {
@@ -28,8 +29,8 @@ struct Dispatch<'a> {
 }
 
 impl Tree {
-    pub(in crate::scheduled) fn solve(&self, input: &AllocInput) -> Option<Allocation> {
-        let mut active = Supplies::new(self.groups, self.order.len());
+    pub(in crate::scheduled) fn solve(&mut self, input: &AllocInput) -> Option<Allocation> {
+        let mut total: Power = 0;
         let mut supplies = Vec::with_capacity(self.order.len());
         for &terminal in &self.order {
             let (port, left) = match terminal {
@@ -41,11 +42,10 @@ impl Tree {
             };
             let left = left.min(port.capacity());
             if left != 0 {
-                let node = self.index[port.node];
-                active.append(self.branches[node].root, supplies.len());
+                total = total.checked_add(left)?;
                 supplies.push(Supply {
                     terminal,
-                    node,
+                    node: port.node,
                     left,
                     next: NONE,
                 });
@@ -53,15 +53,23 @@ impl Tree {
         }
         // A single short source benefits from the general solver's
         // all-load shortfall cache.
-        if supplies.len() < 2 {
+        if supplies.len() < 2 || total > MAX_TOTAL {
             return None;
         }
+        self.fold(input);
+        let tree = &*self;
+        let branches = tree.compact.branches.as_slice();
+        let mut active = Supplies::new(tree.compact.roots.len(), supplies.len());
+        for (rank, s) in supplies.iter_mut().enumerate() {
+            s.node = tree.place(s.node);
+            active.append(branches[s.node].root as usize, rank);
+        }
         let mut paths = Paths {
-            branches: &self.branches,
-            state: vec![EMPTY; self.index.len()],
+            branches,
+            state: vec![EMPTY; branches.len()],
         };
         for (rank, s) in supplies.iter_mut().enumerate().rev() {
-            s.next = std::mem::replace(&mut paths.state[s.node].local, rank);
+            s.next = std::mem::replace(&mut paths.state[s.node].local, rank as u32);
         }
         for i in (0..paths.state.len()).rev() {
             paths.refresh(i);
@@ -79,28 +87,29 @@ impl Tree {
             ..Allocation::default()
         };
         out.loads = crate::solve::serve(input, |load| {
-            dispatch.request(self.index[load.port.node], load.demand, &mut out)
+            dispatch.request(tree.place(load.port.node), load.demand, &mut out)
         });
         // Charging adds to what delivery already uses and never reverses it.
-        let mut used: Vec<i128> = dispatch.paths.state.iter().map(|s| s.flow.abs()).collect();
-        charge(self, input, &mut dispatch.supplies, &mut used, &mut out);
-        out.link_used = vec![0; input.spec.links.len()];
-        for (b, used) in self.branches.iter().zip(used) {
-            if b.edge != NONE {
-                out.link_used[b.edge] = used as Power;
-            }
-        }
+        let mut used: Vec<i64> = dispatch.paths.state.iter().map(|s| s.flow.abs()).collect();
+        charge(tree, input, &mut dispatch.supplies, &mut used, &mut out);
+        out.link_used = tree
+            .compact
+            .owner
+            .iter()
+            .map(|&at| used.get(at as usize).map_or(0, |&flow| flow as Power))
+            .collect();
         Some(out)
     }
 }
 
 impl Dispatch<'_> {
     fn request(&mut self, load: usize, mut need: Power, out: &mut Allocation) -> Wait {
-        let root = self.paths.branches[load].root;
+        let root = self.paths.branches[load].root as usize;
         let first = self.active.local(root).next();
-        let Some(mut lower_bound) = first else {
+        let Some(first) = first else {
             return self.active.wait(root, None);
         };
+        let mut lower_bound = first as u32;
         while need > 0 {
             let rank = self.paths.first(load, lower_bound);
             if rank == NONE {
@@ -110,11 +119,11 @@ impl Dispatch<'_> {
             // Every draw either finishes the batch, exhausts this source,
             // or cuts its path. Paths from this same load can only lose
             // capacity in their search direction, so ranks increase.
-            let s = &self.supplies[rank];
+            let s = &self.supplies[rank as usize];
             let (join, amount, cut) = self.paths.limit(load, s.node, need.min(s.left));
             debug_assert!(amount > 0);
             self.trial.push(Draw {
-                rank,
+                rank: rank as usize,
                 join,
                 amount,
                 cut,
@@ -123,8 +132,8 @@ impl Dispatch<'_> {
                 self.paths.state[s.node].local = s.next;
             }
             self.paths
-                .adjust(s.node, join, -i128::from(amount), amount == s.left);
-            self.paths.adjust(load, join, i128::from(amount), false);
+                .adjust(s.node, join, -(amount as i64), amount == s.left);
+            self.paths.adjust(load, join, amount as i64, false);
             lower_bound = rank + 1;
             need -= amount;
         }
@@ -152,13 +161,13 @@ impl Dispatch<'_> {
                 let s = &self.supplies[rank];
                 let (_, amount, cut) = self.paths.limit(load, s.node, s.left);
                 debug_assert_eq!(amount, 0);
-                failure = Some((rank, Wait::Link(cut.unwrap())));
+                failure = Some((rank, Wait::Link(cut.unwrap() as usize)));
                 break;
             }
             let draw = self.trial.pop().unwrap();
             self.paths.undo(load, &draw, &self.supplies[draw.rank]);
             if let Some(edge) = draw.cut {
-                failure = Some((rank, Wait::Link(edge)));
+                failure = Some((rank, Wait::Link(edge as usize)));
                 break;
             }
         }
@@ -171,13 +180,8 @@ impl Dispatch<'_> {
 
 impl Paths<'_> {
     fn undo(&mut self, load: usize, draw: &Draw, s: &Supply) {
-        self.state[s.node].local = draw.rank;
-        self.adjust(load, draw.join, -i128::from(draw.amount), false);
-        self.adjust(
-            s.node,
-            draw.join,
-            i128::from(draw.amount),
-            s.left == draw.amount,
-        );
+        self.state[s.node].local = draw.rank as u32;
+        self.adjust(load, draw.join, -(draw.amount as i64), false);
+        self.adjust(s.node, draw.join, draw.amount as i64, s.left == draw.amount);
     }
 }

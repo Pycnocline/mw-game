@@ -42,7 +42,7 @@ impl ScheduledFlow {
                     None
                 };
             }
-            if let Some(plan) = &self.tree {
+            if let Some(plan) = &mut self.tree {
                 if allocator.supports_ranked_trees() {
                     let input = grid.allocation_input(loads);
                     return plan
