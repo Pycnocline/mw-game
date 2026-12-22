@@ -222,6 +222,7 @@ impl GameUi {
         if self.icons.is_none() {
             let mut icons = PackIcons::load(ctx, &crate::voxel_pack::stack_dirs(), &self.items);
             match crate::block_icons::BlockIcons::load() {
+                // 画图用的整套方块贴图随图标来源留到退出世界（默认包约 6 MB，叠高清包约 28 MB）。
                 Ok(blocks) => icons.fill(move |name| {
                     let icon = blocks.draw(&format!("base:{name}"))?;
                     Some((icon.width as usize, icon.px))

@@ -63,4 +63,6 @@ fn icons_load_on_first_use_and_fall_back_in_order() {
 
     assert!(icons.has(drawn) && icons.has(drawn));
     assert_eq!((icons.loaded(), calls.get()), (3, 1), "只画一次");
+    fs::remove_dir_all(&below).unwrap();
+    fs::remove_dir_all(&above).unwrap();
 }

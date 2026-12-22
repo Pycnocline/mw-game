@@ -160,6 +160,7 @@ fn decoding_on_several_threads_matches_one_thread() {
     std::fs::write(&files[40].1, b"not a png").unwrap();
     let one = decode_all(files.clone(), 1);
     let many = decode_all(files, 4);
+    std::fs::remove_dir_all(&dir).unwrap();
     assert_eq!(one.len(), 149);
     assert_eq!(many.len(), one.len());
     for (name, image) in &one {
