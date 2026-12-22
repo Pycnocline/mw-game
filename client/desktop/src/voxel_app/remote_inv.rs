@@ -5,6 +5,8 @@
 
 #[cfg(feature = "factory")]
 mod machine;
+#[cfg(feature = "vault")]
+mod vault;
 
 use super::Play;
 use mw_net::{PredictionId, SessionCmd};
@@ -32,6 +34,8 @@ pub(super) struct RemoteInv {
     /// 联机机器窗口的同步状态。
     #[cfg(feature = "factory")]
     machine: machine::MachineSync,
+    #[cfg(feature = "vault")]
+    vault: vault::VaultSync,
 }
 
 impl RemoteInv {
@@ -209,6 +213,8 @@ impl Play {
         }
         #[cfg(feature = "factory")]
         machine::forward(session, &mut self.vui, &mut self.remote_inv, dt);
+        #[cfg(feature = "vault")]
+        vault::forward(session, &mut self.vui, &mut self.remote_inv, dt);
         // 熔炉窗口开着：本机按同一条规则往前推，量表才走动；隔一阵向服务端要一次，以它为准。
         if let Some(pos) = self.vui.open_furnace_pos() {
             self.game.step_remote_furnace(pos, (dt * 1000.) as u64);

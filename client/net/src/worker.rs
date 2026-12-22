@@ -21,6 +21,7 @@ mod ops;
 mod presence;
 #[cfg(test)]
 mod resync_tests;
+mod vault;
 mod wildlife;
 mod writes;
 
@@ -63,6 +64,7 @@ struct Worker {
     queued_srv_cmds: VecDeque<String>,
     queued_chests: VecDeque<[i32; 3]>,
     queued_machines: VecDeque<[i32; 3]>,
+    queued_vault: Option<[i32; 3]>,
     pending_chat: VecDeque<(u64, ChatKind, String)>,
     next_chat_id: u64,
     chat_cursor: u64,
@@ -113,6 +115,7 @@ impl Worker {
             queued_srv_cmds: VecDeque::new(),
             queued_chests: VecDeque::new(),
             queued_machines: VecDeque::new(),
+            queued_vault: None,
             pending_chat: VecDeque::new(),
             // 新客户端实例不能复用同一玩家在服务端去重缓冲中的旧编号。
             next_chat_id: std::time::SystemTime::now()
@@ -185,6 +188,7 @@ impl Worker {
             }
             WorkerMsg::QueryChest(pos) => self.enqueue_chest_query(pos),
             WorkerMsg::QueryMachine(pos) => self.enqueue_machine_query(pos),
+            WorkerMsg::QueryVault(pos) => self.queued_vault = Some(pos),
             WorkerMsg::EnableActors(max_chunks, local_kinds, chunks, feed) => {
                 self.actors = None;
                 self.actors = Some(actors::Actors::new(max_chunks, local_kinds, chunks, feed));
@@ -271,12 +275,7 @@ pub(crate) fn run(
                 if w.connected {
                     w.flush_chat().await;
                 }
-                if w.connected {
-                    w.flush_chest_queries().await;
-                }
-                if w.connected {
-                    w.flush_machine_queries().await;
-                }
+                w.flush_window_queries().await;
                 if w.connected {
                     w.sync_chunks().await;
                 }

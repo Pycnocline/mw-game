@@ -203,6 +203,9 @@ impl Play {
                 SessionEvent::MachineQueryFailed { pos, error } => {
                     self.on_machine_failed(pos, &error)
                 }
+                #[cfg(feature = "vault")]
+                ev @ (SessionEvent::VaultContents { .. }
+                | SessionEvent::VaultQueryFailed { .. }) => self.on_vault_event(ev),
                 SessionEvent::ChestQueryFailed { pos, error } => {
                     self.vui.close_lock_target(pos);
                     self.remote_inv

@@ -189,6 +189,8 @@ mod vault_disks;
 #[cfg(feature = "vault")]
 mod vault_drive;
 #[cfg(feature = "vault")]
+mod vault_online;
+#[cfg(feature = "vault")]
 mod vault_region;
 #[cfg(feature = "vault")]
 mod vault_tools;

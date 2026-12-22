@@ -102,6 +102,8 @@ where
                 SessionEvent::MachineQueryFailed { pos, .. } => {
                     format!("MachineQueryFailed({pos:?})")
                 }
+                SessionEvent::VaultContents { pos, .. } => format!("VaultContents({pos:?})"),
+                SessionEvent::VaultQueryFailed { pos, .. } => format!("VaultQueryFailed({pos:?})"),
                 SessionEvent::CommandAck { op, .. } => format!("CommandAck({op:?})"),
                 SessionEvent::CommandErr { op, error, .. } => {
                     format!("CommandErr({op:?}, {error})")

@@ -1,0 +1,91 @@
+//! 联机库网终端的转发：右键终端先问服务端，页面上的存取发成库网命令，命令落定后重新问，
+//! 页面开着时也按固定间隔刷新。
+
+use super::RemoteInv;
+use crate::voxel_app::Play;
+use crate::voxel_ui::VoxelUi;
+use mw_net::{NetSession, SessionCmd, SessionEvent, TerminalView, VaultOp};
+use mw_ui::i18n::{tr, tr_args};
+use mw_world::BlockPos;
+
+/// 页面开着时的刷新间隔，毫秒。
+const REFRESH_MS: f32 = 1000.0;
+
+#[derive(Default)]
+pub(super) struct VaultSync {
+    /// 问过服务端、等着开窗的终端。
+    awaiting: Option<BlockPos>,
+    /// 发过命令，落定后重新问一次。
+    dirty: bool,
+    since_ms: f32,
+}
+
+/// 每帧在背包操作发完之后调用。
+pub(super) fn forward(session: &NetSession, vui: &mut VoxelUi, inv: &mut RemoteInv, dt: f32) {
+    if let Some(pos) = vui.take_vault_request() {
+        session.query_vault([pos.x, pos.y, pos.z]);
+        inv.vault.awaiting = Some(pos);
+    }
+    let ops = vui.take_vault_ops();
+    // 存入取的是背包里的东西；光标上拿着的那堆服务端还算在光标里，先收回背包。
+    if ops.iter().any(|(_, op)| matches!(op, VaultOp::Put { .. })) {
+        if let Some(key) = session.send(SessionCmd::GridClear) {
+            inv.pending.insert(key);
+        }
+    }
+    for (pos, op) in ops {
+        if let Some(key) = session.send(SessionCmd::Vault { pos, op }) {
+            inv.pending.insert(key);
+            inv.vault.dirty = true;
+        }
+    }
+    if !inv.settled() {
+        return;
+    }
+    let Some(pos) = vui.online_vault_pos() else {
+        inv.vault.dirty = false;
+        inv.vault.since_ms = 0.0;
+        return;
+    };
+    inv.vault.since_ms += dt * 1000.0;
+    if inv.vault.dirty || inv.vault.since_ms >= REFRESH_MS {
+        inv.vault.dirty = false;
+        inv.vault.since_ms = 0.0;
+        session.query_vault([pos.x, pos.y, pos.z]);
+    }
+}
+
+impl Play {
+    /// 库网终端的联机事件。
+    pub(in crate::voxel_app) fn on_vault_event(&mut self, ev: SessionEvent) {
+        match ev {
+            SessionEvent::VaultContents { pos, view } => self.on_vault_contents(pos, view),
+            SessionEvent::VaultQueryFailed { pos, error } => self.on_vault_failed(pos, &error),
+            _ => {}
+        }
+    }
+
+    /// 服务端终端内容到了。
+    fn on_vault_contents(&mut self, pos: [i32; 3], view: Option<TerminalView>) {
+        let pos = BlockPos::new(pos[0], pos[1], pos[2]);
+        let open = self.remote_inv.vault.awaiting == Some(pos);
+        if open {
+            self.remote_inv.vault.awaiting = None;
+            if view.is_none() {
+                self.push_notice(tr("desk.net.vault_offline"));
+            }
+        } else if !self.remote_inv.settled() {
+            // 还有命令在途时这份是旧快照，落定后会再取一次。
+            return;
+        }
+        self.vui.adopt_remote_vault(&self.game, pos, view, open);
+    }
+
+    /// 终端查询失败。
+    fn on_vault_failed(&mut self, pos: [i32; 3], error: &str) {
+        if self.remote_inv.vault.awaiting == Some(BlockPos::new(pos[0], pos[1], pos[2])) {
+            self.remote_inv.vault.awaiting = None;
+            self.push_notice(tr_args("desk.net.vault_failed", &[("error", error)]));
+        }
+    }
+}

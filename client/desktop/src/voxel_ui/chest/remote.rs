@@ -10,6 +10,12 @@ impl VoxelUi {
         self.local.online = online;
     }
 
+    /// 当前是不是联机局。
+    #[cfg(feature = "vault")]
+    pub(crate) fn is_online(&self) -> bool {
+        self.local.online
+    }
+
     /// 取走本帧右键箱子登记的坐标，宿主据此向服务端查询内容。
     pub fn take_chest_request(&mut self) -> Option<BlockPos> {
         self.local.chest_request.take()

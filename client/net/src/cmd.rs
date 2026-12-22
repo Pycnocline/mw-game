@@ -105,6 +105,13 @@ pub enum SessionCmd {
         /// 按键，见 [`AuthorityCommand::Palette`]。
         button: u8,
     },
+    /// 库网终端上的操作。
+    Vault {
+        /// 终端方块的世界坐标。
+        pos: [i32; 3],
+        /// 具体操作。
+        op: mw_network::authority::VaultOp,
+    },
     /// 工厂窗口操作：放入机器、给发电机加燃料、从机器取走成品。映射见 `cmd_factory`。
     Factory {
         /// 机器方块的世界坐标。
@@ -181,6 +188,7 @@ impl SessionCmd {
                 button,
                 expect_rev,
             },
+            Self::Vault { pos, op } => AuthorityCommand::Vault { pos, op },
             Self::Factory {
                 pos,
                 kind,

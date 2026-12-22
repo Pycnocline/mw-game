@@ -20,6 +20,8 @@ pub(crate) struct WindowAsk {
     pub opened: Option<BlockPos>,
     /// 储罐：待服务端回连柱内容。
     pub tank: Option<BlockPos>,
+    /// 库网终端：待服务端回内容。
+    pub vault: Option<BlockPos>,
 }
 
 impl VoxelGame {
@@ -56,6 +58,8 @@ impl VoxelGame {
             ask.bench = true;
         } else if self.tank_here(at) {
             ask.tank = Some(at);
+        } else if self.vault_here(id) {
+            ask.vault = Some(at);
         } else if self.registry.is_usable(id) || self.site_here(id) {
             ask.opened = Some(at);
         }
@@ -79,6 +83,18 @@ impl VoxelGame {
     }
 
     /// 这一格是不是储罐；工厂包没编进来时永远不是。
+    fn vault_here(&self, id: mw_world::BlockId) -> bool {
+        #[cfg(feature = "vault")]
+        {
+            self.online_terminal_at(id)
+        }
+        #[cfg(not(feature = "vault"))]
+        {
+            let _ = id;
+            false
+        }
+    }
+
     fn tank_here(&self, at: BlockPos) -> bool {
         #[cfg(feature = "factory")]
         {

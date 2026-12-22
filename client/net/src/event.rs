@@ -166,6 +166,20 @@ pub enum SessionEvent {
         /// 错误说明。
         error: String,
     },
+    /// 库网终端查询的结果；那里不是能用的终端时内容为空。
+    VaultContents {
+        /// 查询的终端坐标。
+        pos: [i32; 3],
+        /// 终端内容。
+        view: Option<mw_network::authority::TerminalView>,
+    },
+    /// 库网终端查询失败。
+    VaultQueryFailed {
+        /// 查询的终端坐标。
+        pos: [i32; 3],
+        /// 错误说明。
+        error: String,
+    },
     /// 权威命令已确认生效。
     CommandAck {
         /// 这次发出的预测。

@@ -1,0 +1,143 @@
+//! 联机终端页：内容来自服务端，取出和存入只发命令，背包以服务端回来的为准。
+
+use super::{filter, rows};
+use crate::voxel_ui::VoxelUi;
+use mw_items::ItemId;
+use mw_net::{TerminalView, VaultOp, MAX_MOVE_QTY};
+use mw_play::{VaultFilter, VoxelGame};
+use mw_ui::{Screen, UiAction};
+use mw_world::BlockPos;
+
+/// 联机终端页的状态。
+#[derive(Default)]
+pub(crate) struct OnlineTerminal {
+    /// 右键了终端，还没向服务端问。
+    request: Option<BlockPos>,
+    /// 正开着的终端：位置、查询条件、最近一次内容。
+    open: Option<(BlockPos, VaultFilter, TerminalView)>,
+    /// 等着发给服务端的操作。
+    ops: Vec<([i32; 3], VaultOp)>,
+}
+
+impl OnlineTerminal {
+    pub(super) fn ask(&mut self, pos: BlockPos) {
+        self.request = Some(pos);
+    }
+}
+
+fn all() -> VaultFilter {
+    VaultFilter {
+        items: true,
+        fluids: true,
+        ..VaultFilter::default()
+    }
+}
+
+fn shown(game: &VoxelGame, view: &TerminalView, f: &VaultFilter) -> Vec<mw_ui::VaultRow> {
+    let lines = view
+        .lines
+        .iter()
+        .map(|l| (l.key.as_str(), l.fluid, l.count, l.craftable));
+    rows(game.online_vault_lines(lines, f))
+}
+
+impl VoxelUi {
+    /// 本帧要向服务端问的终端。
+    pub(crate) fn take_vault_request(&mut self) -> Option<BlockPos> {
+        self.online_terminal.request.take()
+    }
+
+    /// 本帧要发的操作。
+    pub(crate) fn take_vault_ops(&mut self) -> Vec<([i32; 3], VaultOp)> {
+        std::mem::take(&mut self.online_terminal.ops)
+    }
+
+    /// 正开着的联机终端；页面已经关掉就清掉状态。
+    pub(crate) fn online_vault_pos(&mut self) -> Option<BlockPos> {
+        if !matches!(self.ui.ui.screen, Screen::Vault(_)) {
+            self.online_terminal.open = None;
+        }
+        self.online_terminal.open.as_ref().map(|o| o.0)
+    }
+
+    /// 服务端内容到了。`open` 为真时开窗；`view` 为空表示那里不是能用的终端。
+    pub(crate) fn adopt_remote_vault(
+        &mut self,
+        game: &VoxelGame,
+        pos: BlockPos,
+        view: Option<TerminalView>,
+        open: bool,
+    ) {
+        let current = self.online_vault_pos();
+        if !open && current != Some(pos) {
+            return;
+        }
+        let Some(view) = view else {
+            if current == Some(pos) {
+                self.online_terminal.open = None;
+                self.ui.ui.close();
+                self.ui.notify(UiAction::Closed);
+            }
+            return;
+        };
+        if open {
+            let f = all();
+            self.ui.ui.open_vault(shown(game, &view, &f));
+            self.online_terminal.open = Some((pos, f, view));
+            self.ui.notify(UiAction::Opened);
+        } else if let Some((_, f, old)) = self.online_terminal.open.as_mut() {
+            self.ui.ui.set_vault_rows(shown(game, &view, f));
+            *old = view;
+        }
+    }
+
+    /// 联机终端页上的动作。返回是否处理过。
+    pub(super) fn online_vault_action(&mut self, game: &VoxelGame, action: &UiAction) -> bool {
+        let Some(pos) = self.online_vault_pos() else {
+            return false;
+        };
+        let at = [pos.x, pos.y, pos.z];
+        match action {
+            UiAction::VaultQuery(q) => {
+                if let Some((_, f, view)) = self.online_terminal.open.as_mut() {
+                    *f = filter(q);
+                    self.ui.ui.set_vault_rows(shown(game, view, f));
+                }
+            }
+            UiAction::VaultTake {
+                fluid: false,
+                key,
+                amount,
+            } => {
+                let def = game.items().get(ItemId(*key));
+                let most = u64::from(def.max_stack.min(MAX_MOVE_QTY));
+                let qty = (*amount).min(most) as u32;
+                if qty > 0 {
+                    let item = def.key.clone();
+                    self.online_terminal
+                        .ops
+                        .push((at, VaultOp::Take { item, qty }));
+                }
+            }
+            UiAction::VaultPutHeld => {
+                let held = self
+                    .ui
+                    .with_survival(|s| s.inv.held().map(|h| (s.inv.selected, h)));
+                // 带附加数据的物品网络不收，服务端也会拒绝。
+                if let Some((slot, stack)) = held.filter(|h| h.1.data.is_none()) {
+                    let op = VaultOp::Put {
+                        slot: slot as u16,
+                        item: game.items().get(stack.item).key.clone(),
+                        qty: stack.count.min(MAX_MOVE_QTY),
+                    };
+                    self.online_terminal.ops.push((at, op));
+                }
+            }
+            _ => {}
+        }
+        true
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -113,7 +113,7 @@ impl VoxelGame {
                 holding: name,
                 drops: vec![],
                 opened: ask.opened,
-                opened_vault: None,
+                opened_vault: ask.vault,
                 notices: notes,
                 chest: ask.chest,
                 furnace: ask.furnace,
