@@ -1422,6 +1422,24 @@
     "item": "robot_arm",
     "count": 1
    }
+  },
+  {
+   "id": "quarry",
+   "station": "workbench",
+   "shape": [
+    "ISI",
+    "ILI",
+    "I I"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "L": "linkage",
+    "S": "drive_shaft"
+   },
+   "output": {
+    "item": "quarry",
+    "count": 1
+   }
   }
  ]
 }

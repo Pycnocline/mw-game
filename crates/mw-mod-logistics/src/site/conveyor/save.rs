@@ -10,13 +10,20 @@ impl Conveyor {
         let set = self.read();
         let mut out = String::new();
         for (pos, cell) in &set.cells {
-            let kind = if cell.arm { "arm" } else { "belt" };
+            let kind = match (cell.arm, cell.digs) {
+                (true, true) => "quarry",
+                (true, false) => "arm",
+                _ => "belt",
+            };
             let [dx, _, dz] = cell.dir;
             out.push_str(&format!("{} {} {} {kind} {dx} {dz}", pos.x, pos.y, pos.z));
             for slot in cell.slots {
                 let name = slot.and_then(&key).unwrap_or_else(|| "-".into());
                 out.push(' ');
                 out.push_str(&name);
+            }
+            if cell.digs {
+                out.push_str(&format!(" {}", cell.dug));
             }
             out.push('\n');
         }
@@ -29,7 +36,12 @@ impl Conveyor {
         let mut cells = Vec::new();
         for line in text.lines() {
             let bad = || format!("传送带存档行不认识：{line}");
-            let words: Vec<&str> = line.split(' ').collect();
+            let mut words: Vec<&str> = line.split(' ').collect();
+            let dug = if words.get(3) == Some(&"quarry") {
+                words.pop().and_then(|w| w.parse().ok()).ok_or_else(bad)?
+            } else {
+                0
+            };
             let [x, y, z, kind, dx, dz, back, front] = words[..] else {
                 return Err(bad());
             };
@@ -38,7 +50,8 @@ impl Conveyor {
                 "-" => Ok(None),
                 _ => id(w).map(Some).ok_or_else(|| format!("未知物品 {w}")),
             };
-            let mut cell = Cell::new(kind == "arm", [num(dx)?, 0, num(dz)?]);
+            let mut cell = Cell::new(kind != "belt", [num(dx)?, 0, num(dz)?]);
+            (cell.digs, cell.dug) = (kind == "quarry", dug);
             cell.slots = [item(back)?, item(front)?];
             cells.push((BlockPos::new(num(x)?, num(y)?, num(z)?), cell));
         }

@@ -25,6 +25,10 @@ pub trait Ports {
 pub struct Cell {
     /// 是机械臂。
     pub arm: bool,
+    /// 是采石机：当机械臂用，但不从身后取，货由 [`crate::quarry`] 挖来。
+    pub digs: bool,
+    /// 采石机下一个要看的格子。
+    pub dug: u32,
     /// 货的去向，水平单位向量。
     pub dir: [i32; 3],
     /// 传送带：后、前两个位子。机械臂只用第一个。
@@ -36,6 +40,8 @@ impl Cell {
     pub fn new(arm: bool, dir: [i32; 3]) -> Self {
         Self {
             arm,
+            digs: false,
+            dug: 0,
             dir,
             slots: [None; 2],
         }
@@ -182,7 +188,7 @@ pub fn step(cells: &mut Cells, moving: &BTreeSet<BlockPos>, ports: &mut dyn Port
                 fresh.insert((to, 0));
             }
         }
-        if held.is_none() {
+        if held.is_none() && !cell.digs {
             held = match cells.get_mut(&from) {
                 Some(belt) if !belt.arm => (0..2)
                     .rev()

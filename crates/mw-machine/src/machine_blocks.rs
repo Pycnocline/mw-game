@@ -84,9 +84,9 @@ const DEVICES: &[Spec] = &[
     spec("battery", Look::Capped, true, true, true),
 ];
 
-/// Conveyor belt and mechanical arm, four ways each, with their height in
+/// Conveyor belt, mechanical arm and quarry, four ways each, with their height in
 /// half sixteenths. Registered after everything else in this list.
-const CONVEYORS: &[(&str, u8)] = &[("conveyor", 14), ("robot_arm", 32)];
+const CONVEYORS: &[(&str, u8)] = &[("conveyor", 14), ("robot_arm", 32), ("quarry", 32)];
 const WAYS: [&str; 4] = ["", ":east", ":south", ":west"];
 
 /// Blocks that glow: name, light level and colour. Matches the `light` entries of

@@ -5887,6 +5887,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:quarry",
+      "texture": "item/quarry"
+    },
+    {
       "key": "base:quartz",
       "texture": "item/quartz"
     },
@@ -8417,6 +8421,30 @@
     {
       "key": "base:vehicle_hopper",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:vehicle_kit_airship",
+      "texture": "item/vehicle_kit_airship"
+    },
+    {
+      "key": "base:vehicle_kit_boat",
+      "texture": "item/vehicle_kit_boat"
+    },
+    {
+      "key": "base:vehicle_kit_car",
+      "texture": "item/vehicle_kit_car"
+    },
+    {
+      "key": "base:vehicle_kit_digger",
+      "texture": "item/vehicle_kit_digger"
+    },
+    {
+      "key": "base:vehicle_kit_plane",
+      "texture": "item/vehicle_kit_plane"
+    },
+    {
+      "key": "base:vehicle_kit_truck",
+      "texture": "item/vehicle_kit_truck"
     },
     {
       "key": "base:vehicle_rover_t2",

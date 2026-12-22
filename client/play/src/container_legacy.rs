@@ -165,7 +165,10 @@ mod tests {
             let added = |k: &str| {
                 k == "linkage"
                     || new_base(k)
-                    || matches!(k, "drive_shaft" | "gearbox" | "conveyor" | "robot_arm")
+                    || matches!(
+                        k,
+                        "drive_shaft" | "gearbox" | "conveyor" | "robot_arm" | "quarry"
+                    )
                     || is_high_tier_vault(k)
                     || FARMING.split_whitespace().any(|t| t == k)
             };
@@ -179,7 +182,7 @@ mod tests {
                     + usize::from(mask & 1 != 0) // 工厂包的联动件
                     + 15 * usize::from(mask & 2 != 0)
                     + foods
-                    + 4 * (mask & 1),
+                    + 5 * (mask & 1),
                 "组合 {mask}"
             );
             // 冻结的旧顺序是前缀；工厂开启时其后追加 507+13 个工业分片物品（含洁净车间，减去 10 个与旧表重复而改作别名的）、225+6 个机器壳放置物品、

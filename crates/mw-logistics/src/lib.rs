@@ -71,6 +71,7 @@ pub mod payload;
 pub mod pipes;
 pub mod port;
 pub mod pump;
+pub mod quarry;
 pub mod route;
 pub mod store;
 pub mod tag;

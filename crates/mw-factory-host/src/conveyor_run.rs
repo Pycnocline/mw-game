@@ -4,7 +4,7 @@ use crate::industry::Industry;
 use mw_machine::Dropped;
 use mw_mod_logistics::site::ChestAccess;
 use mw_save::StateStore;
-use mw_world::{World, WorldEvent};
+use mw_world::{BlockId, BlockPos, World, WorldEvent};
 
 /// 传送带与机械臂在存档里的域名。
 const CONVEYOR: &str = "pipes_conveyor";
@@ -21,6 +21,14 @@ impl Industry {
         self.conveyor.rebuild(world, &self.shop.factory, chests);
         self.power_conveyor();
         back
+    }
+
+    /// 采石机下挖，返回要改成空气的格子。
+    pub fn dig_quarries(&mut self, world: &World) -> Vec<(BlockPos, BlockId)> {
+        let now = self.now_ms();
+        let items = self.shop.items();
+        self.conveyor
+            .dig(world, now, |key| items.id(key).map(|i| i.0))
     }
 
     /// 把传动直接碰到的格子告诉传送带。
