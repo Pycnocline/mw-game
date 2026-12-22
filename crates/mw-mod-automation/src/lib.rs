@@ -5,12 +5,14 @@
 #![warn(missing_docs)]
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
+mod lanes;
 mod live;
-pub use live::{Binding, Lane};
+pub use lanes::{Lane, Lanes};
+pub use live::Binding;
 mod network;
 mod watch;
 use mw_runtime::{
-    sites::{next_second, parse, Site, SiteViews, Sites},
+    sites::{next_second, parse, MakeSampler, Site, SiteViews, Sites},
     BuildError, Builder, Module, Reader, Writer,
 };
 use network::Network;
@@ -24,13 +26,14 @@ pub const AUTOMATION_ID: &str = "base:automation";
 /// 登记库存规则与寻路系统。
 pub struct AutomationModule;
 /// 从装配入口注入数据的调度台模块。只接收物流的只读投影。
-pub struct Connected(pub fn(&mut Desk, &mw_runtime::Context<'_>) -> bool);
+/// 参数为每个系统实例造一个读取函数，函数可自带一张共用的 [`Lanes`]。
+pub struct Connected(pub MakeSampler<Desk>);
 impl Module for AutomationModule {
     fn id(&self) -> &'static str {
         AUTOMATION_ID
     }
     fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
-        Connected(|_, _| false).build(b)
+        Connected(|| Box::new(|_, _| false)).build(b)
     }
 }
 impl Module for Connected {

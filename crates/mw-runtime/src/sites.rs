@@ -113,10 +113,17 @@ pub mod world_link;
 use bucket::Storage;
 use views::Views;
 
+/// 到期站点的上游读取函数，可自带只由上游快照推出的缓存。返回视图是否需要刷新。
+pub type Sampler<S> = Box<dyn FnMut(&mut S, &Context<'_>) -> bool + Send + Sync>;
+
+/// 为一个系统实例造读取函数。
+pub type MakeSampler<S> = fn() -> Sampler<S>;
+
 /// 一条玩法线的方块组件表、绝对时间队列与快照缓存。
 pub struct Sites<S: Site> {
     reads: &'static [&'static str],
-    sample: Option<fn(&mut S, &Context<'_>) -> bool>,
+    /// 造读取函数的办法与本实例的那一个。读档得到的实例另造，不沿用旧世界的缓存。
+    sample: Option<(MakeSampler<S>, Sampler<S>)>,
     seed: u64,
     storage: Storage<S>,
     views: Views<S::View>,
@@ -137,13 +144,10 @@ impl<S: Site> Sites<S> {
         }
     }
     /// 到期时先读取声明过的上游快照，再按相同毫秒结算本站。读者在存档恢复后保持装配。
-    pub fn observing(
-        mut self,
-        reads: &'static [&'static str],
-        sample: fn(&mut S, &Context<'_>) -> bool,
-    ) -> Self {
+    /// `sample` 为每个系统实例造一个读取函数。
+    pub fn observing(mut self, reads: &'static [&'static str], sample: fn() -> Sampler<S>) -> Self {
         self.reads = reads;
-        self.sample = Some(sample);
+        self.sample = Some((sample, sample()));
         self.storage = std::mem::replace(&mut self.storage, Storage::flat()).into_flat();
         self
     }
@@ -214,7 +218,8 @@ impl<S: Site> System for Sites<S> {
                     let clock = hot.site_clock();
                     let changed = self
                         .sample
-                        .is_some_and(|sample| sample(&mut row.state, ctx));
+                        .as_mut()
+                        .is_some_and(|(_, sample)| sample(&mut row.state, ctx));
                     let advanced = row.state.advance(row.at, t, self.seed);
                     batch.site(clock, S::ID, grid, p);
                     due_n += 1;
@@ -246,6 +251,11 @@ impl<S: Site> System for Sites<S> {
     fn refresh_snapshot(&mut self, previous: &mut Self::Snapshot) {
         self.views.refresh(previous);
     }
+    fn upstream_replaced(&mut self) {
+        if let Some((make, sample)) = &mut self.sample {
+            *sample = make();
+        }
+    }
     fn save(&self) -> Vec<u8> {
         self.storage.save()
     }
@@ -256,7 +266,7 @@ impl<S: Site> System for Sites<S> {
         let mut r = Reader::new(bytes);
         let mut out = Self {
             reads: self.reads,
-            sample: self.sample,
+            sample: self.sample.as_ref().map(|&(make, _)| (make, make())),
             seed: self.seed,
             storage: self.storage.empty_like(),
             views: Views::new(),

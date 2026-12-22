@@ -56,6 +56,11 @@ impl Scheduler {
         }
     }
 
+    /// 最早的预约时刻，没有预约时为空。
+    pub fn next_due(&self) -> Option<u64> {
+        self.due.first().map(|&(at, _)| at)
+    }
+
     pub fn pop_due(&mut self, now_ms: u64) -> Vec<(u32, u64)> {
         let mut ready = Vec::new();
         while let Some(&(at, base)) = self.due.first() {

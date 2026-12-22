@@ -80,14 +80,6 @@ impl SettleSystem {
     pub fn report(&self) -> mw_settle::Report {
         self.notes.report()
     }
-
-    fn earliest_wake(&self) -> Wake {
-        self.pending
-            .values()
-            .copied()
-            .min()
-            .map_or(Wake::Idle, Wake::At)
-    }
 }
 
 impl System for SettleSystem {
@@ -118,7 +110,12 @@ impl System for SettleSystem {
         if changed {
             ctx.changed();
         }
-        self.earliest_wake()
+        self.scheduler.next_due().map_or(Wake::Idle, Wake::At)
+    }
+
+    /// 新预约可能早于已登记的唤醒。没有预约时沿用底座的默认安排。
+    fn wake_after_command(&self, _: u64) -> Option<Wake> {
+        self.scheduler.next_due().map(Wake::At)
     }
 
     fn command(&mut self, now_ms: u64, payload: &[u8]) -> Result<Vec<u8>, String> {

@@ -170,3 +170,34 @@ fn reject_bad_version_truncation_invalid_groups_and_duplicate_timers() {
     assert!(Scheduler::decode(b"\x01S[[100,1],[200,1]]").is_err());
     assert!(Scheduler::decode(b"\x01S[[100,1],[99,2]]").is_err());
 }
+
+/// 最早时刻随时等于逐个找最小值的结果。
+#[test]
+fn next_due_matches_scanning_every_booking() {
+    let (mut s, mut all) = (Scheduler::new(), std::collections::BTreeMap::new());
+    assert_eq!(s.next_due(), None);
+    let mut rng = 0x9E37_79B9_7F4A_7C15u64;
+    let mut now = 0;
+    for _ in 0..5000 {
+        rng ^= rng << 13;
+        rng ^= rng >> 7;
+        rng ^= rng << 17;
+        let (base, at) = ((rng >> 20) as u32 % 40, now + 1 + (rng >> 32) % 90);
+        match (rng >> 8) & 7 {
+            0 => {
+                s.cancel(base);
+                all.remove(&base);
+            }
+            1 => {
+                now += at % 7;
+                let due = s.pop_due(now);
+                assert!(due.iter().all(|(b, t)| all.remove(b) == Some(*t)));
+            }
+            _ => {
+                s.schedule(base, at);
+                all.insert(base, at);
+            }
+        }
+        assert_eq!(s.next_due(), all.values().copied().min());
+    }
+}

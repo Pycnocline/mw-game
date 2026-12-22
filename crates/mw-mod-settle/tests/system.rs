@@ -161,3 +161,26 @@ fn settle_system_determinism_persistence_and_disable() {
     dw.advance(200).unwrap();
     assert!(dw.snapshot::<SettleSnapshot>().is_none());
 }
+
+/// 已有较晚的预约时，后来登记的较早预约也要准时到期。
+#[test]
+fn an_earlier_booking_moves_the_wake_forward() {
+    let obs = DueObs::default();
+    let mut set = ModuleSet::new();
+    set.add(SettleModule::default()).add(ObsMod(obs.clone()));
+    let mut w = set.build(WorldConfig::default()).unwrap();
+    let r = w.submit(cmd(1, 0, "schedule 1 10000")).unwrap().revision;
+    w.advance(100).unwrap();
+    let r = w.revision(SETTLE_ID).unwrap().max(r);
+    w.submit(cmd(2, r, "schedule 2 500")).unwrap();
+    w.advance(900).unwrap();
+    let early = BaseDue {
+        base: 2,
+        at_ms: 500,
+    };
+    assert_eq!(*obs.0.lock().unwrap(), [early]);
+    let (_, view) = w.snapshot::<SettleSnapshot>().unwrap();
+    assert_eq!((view.pending_wakeups, view.due_dispatched), (1, 1));
+    w.advance(9_000).unwrap();
+    assert_eq!(obs.0.lock().unwrap().len(), 2);
+}

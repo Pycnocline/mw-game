@@ -14,6 +14,7 @@ pub(crate) trait Erased: Send + Sync {
     fn steady_after(&self, ctx: &crate::SteadyContext<'_>, ms: u64) -> Option<Box<dyn Erased>>;
     fn snapshot(&self) -> Box<Value>;
     fn refresh_snapshot(&mut self, previous: &mut Value);
+    fn upstream_replaced(&mut self);
     fn save(&self) -> Vec<u8>;
     fn restore(&self, version: u32, bytes: &[u8]) -> Result<Box<dyn Erased>, String>;
     fn save_mapped(&self, slots: &crate::NameRemap) -> Vec<u8>;
@@ -67,6 +68,9 @@ impl<T: System> Erased for T {
             .downcast_mut::<T::Snapshot>()
             .expect("系统快照类型不变");
         System::refresh_snapshot(self, previous);
+    }
+    fn upstream_replaced(&mut self) {
+        System::upstream_replaced(self);
     }
     fn save(&self) -> Vec<u8> {
         System::save(self)

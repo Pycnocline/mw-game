@@ -12,6 +12,8 @@ mod more;
 #[cfg(test)]
 mod pool;
 #[cfg(test)]
+mod reload_tests;
+#[cfg(test)]
 mod tests;
 
 pub(super) use measure::bench;
@@ -72,7 +74,7 @@ pub(super) fn extend(
                 continue;
             }
             "base:automation" => {
-                s.add(mw_mod_automation::Connected(live::observe));
+                s.add(mw_mod_automation::Connected(live::observer));
             }
             "base:machine" => {
                 s.add(machine().wired());

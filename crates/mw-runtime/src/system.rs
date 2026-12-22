@@ -113,6 +113,9 @@ pub trait System: Send + Sync + 'static {
     fn refresh_snapshot(&mut self, previous: &mut Self::Snapshot) {
         *previous = self.snapshot();
     }
+    /// 世界原地读入了一份没有本系统的存档，本系统的状态照旧保留。
+    /// 由上游快照推出的缓存须在此丢弃：上游已换成另一份历史，修订号可能碰巧相同。
+    fn upstream_replaced(&mut self) {}
     /// 编码所有影响后续推进的状态。持久数据中的内容标识须使用稳定名称。
     fn save(&self) -> Vec<u8>;
     /// 从经迁移的存档构造新实例，全体校验成功才替换运行中的状态。

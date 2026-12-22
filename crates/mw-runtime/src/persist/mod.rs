@@ -195,12 +195,14 @@ fn load_world_inner(
 
     let mut active = BTreeSet::new();
     let mut staged = Vec::new();
+    let mut kept_nodes = Vec::new();
     let mut ledgers = BTreeMap::new();
     for (b_idx, batch) in world.batches.iter().enumerate() {
         for (n_idx, node) in batch.nodes.iter().enumerate() {
             active.insert(node.name.to_owned());
             // 只有元数据声明过的域才属于此存档。另一个世界留下的同名文件不能生效。
             if !meta.known_domains.contains(node.name) {
+                kept_nodes.push((b_idx, n_idx));
                 continue;
             }
             let node_meta = meta
@@ -264,6 +266,10 @@ fn load_world_inner(
         None => meta.saved_packs,
     };
     world.incoming.clear();
+    for (b_idx, n_idx) in kept_nodes {
+        let node = &mut world.batches[b_idx].nodes[n_idx];
+        node.system.upstream_replaced();
+    }
     for (b_idx, n_idx, restored, node_meta) in staged {
         let node = &mut world.batches[b_idx].nodes[n_idx];
         node.replace(restored);
