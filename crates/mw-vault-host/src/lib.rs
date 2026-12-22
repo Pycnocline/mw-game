@@ -24,6 +24,7 @@ mod providers;
 mod remote;
 mod remote_page;
 mod remote_plan;
+mod signal_port;
 mod stock;
 mod suspects;
 
@@ -50,3 +51,4 @@ pub use providers::{CardView, ProviderView};
 pub use remote::{RemoteLine, RemoteOrder, TerminalView, MAX_LINES};
 pub use remote_page::{Named, RemoteCabinet, RemoteCard, RemoteDisk, RemotePage, RemoteProvider};
 pub use remote_plan::{PlanAsk, RemotePlan, RemotePlanRow};
+pub use signal_port::SIGNAL_BLOCK;

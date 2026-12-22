@@ -108,8 +108,7 @@ impl FactoryHost {
             let key = key.and_then(|k| self.state.industry.fluid_key(k));
             *fluid = key.unwrap_or_default().to_owned();
         }
-        if let Some(RemotePage::Drive(_) | RemotePage::Cabinet(_) | RemotePage::Port { .. }) = page
-        {
+        if page.as_ref().is_some_and(RemotePage::stands_alone) {
             return Some(TerminalView {
                 page,
                 ..TerminalView::default()

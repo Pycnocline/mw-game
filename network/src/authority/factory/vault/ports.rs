@@ -59,6 +59,12 @@ impl FactoryHost {
         out
     }
 
+    /// 库存信号口现在要送进电路的强度。
+    pub(in crate::authority) fn vault_signals(&self) -> Vec<(BlockPos, Option<u8>)> {
+        let vault = self.vault.as_ref();
+        vault.map_or_else(Vec::new, |v| v.net.signal_outputs().collect())
+    }
+
     /// 导入导出口按游戏时间搬物品和液体，返回是否搬动过。
     pub(in crate::authority::factory) fn tick_vault_ports(
         &mut self,

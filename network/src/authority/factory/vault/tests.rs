@@ -21,7 +21,6 @@ fn plan() -> PackPlan {
         .collect();
     PackPlan { ordered }
 }
-
 #[test]
 fn racks_survive_a_server_reopen() {
     let plan = plan();
@@ -298,3 +297,4 @@ mod crew;
 mod external;
 mod fluid;
 mod gear;
+mod signal;

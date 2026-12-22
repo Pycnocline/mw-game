@@ -93,6 +93,8 @@ pub enum DeviceKind {
     BulkItem,
     /// 单液巨库的控制器。
     BulkFluid,
+    /// 库存信号口。
+    Signal,
 }
 
 /// 线缆、控制核和占通道设备的摆放。线缆与控制核导电，设备是挂在导电格旁的叶子。

@@ -58,6 +58,11 @@ impl VoxelUi {
                         let item = game.online_port_item(held);
                         self.online_terminal.use_port(pos, item);
                     }
+                    // 信号口同理：拿着东西指定看哪种，随后问一次现状。
+                    None if held.is_some() && game.online_signal_port(pos) => {
+                        let item = game.online_port_item(held);
+                        self.online_terminal.use_port(pos, item);
+                    }
                     None => self.online_terminal.ask(pos),
                 }
             } else {

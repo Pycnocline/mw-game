@@ -67,9 +67,23 @@ impl VoxelGame {
             "base:vault_rack",
             "base:vault_bulk_core",
             "base:vault_port_out",
+            "base:vault_port_signal",
         ]
         .iter()
         .any(|name| self.registry().lookup(name) == Some(id))
+    }
+
+    /// 右键的是不是库存信号口。
+    pub fn online_signal_port(&self, pos: mw_world::BlockPos) -> bool {
+        let port = self.registry().lookup("base:vault_port_signal");
+        port.is_some() && self.dim.streamer.world().block(pos) == port
+    }
+
+    /// 库存信号口现状的提示，`item` 是登记键，空串是没指定。
+    pub fn signal_port_notice(&self, item: &str, target: u32, level: u32) -> String {
+        let named = self.items().id(item);
+        let named = named.map(|id| crate::i18n::item_def_name(self.items().get(id)));
+        crate::vault_disks::signal_notice(named, target, level as u8)
     }
 
     /// 右键的是不是流体导出口（空手时换液体）。

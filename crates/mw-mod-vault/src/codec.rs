@@ -25,6 +25,7 @@ fn role_to_code(role: Role) -> u32 {
         Role::Device(DeviceKind::Gate) => 7,
         Role::Device(DeviceKind::BulkItem) => 48,
         Role::Device(DeviceKind::BulkFluid) => 49,
+        Role::Device(DeviceKind::Signal) => 51,
         Role::BulkCell => 50,
         // 处理核从 32 起，编号带路数。
         Role::Processor(lanes) => 32 + u32::from(lanes),
@@ -43,6 +44,7 @@ fn code_to_role(code: u32) -> Result<Role, String> {
         7 => Ok(Role::Device(DeviceKind::Gate)),
         48 => Ok(Role::Device(DeviceKind::BulkItem)),
         49 => Ok(Role::Device(DeviceKind::BulkFluid)),
+        51 => Ok(Role::Device(DeviceKind::Signal)),
         50 => Ok(Role::BulkCell),
         c if c >= 8 && (c - 8) / 2 < LINE_COLORS.len() as u32 => {
             let kind = if c % 2 == 0 {

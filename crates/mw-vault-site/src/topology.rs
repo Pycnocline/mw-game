@@ -68,7 +68,11 @@ impl Topology {
         let mut lists: BTreeMap<BTreeSet<usize>, RackList> = BTreeMap::new();
         let mut nets = BTreeMap::new();
         // 终端和接口都要按自己的位置取放网络库存。
-        for term in online(&[DeviceKind::Terminal, DeviceKind::ExtPort]) {
+        for term in online(&[
+            DeviceKind::Terminal,
+            DeviceKind::ExtPort,
+            DeviceKind::Signal,
+        ]) {
             let list = lists.entry(touching(term)).or_insert_with_key(|labels| {
                 let all: BTreeSet<BlockPos> = labels
                     .iter()

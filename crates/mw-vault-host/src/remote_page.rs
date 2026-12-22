@@ -9,6 +9,7 @@ use mw_vault_site::SLOTS;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry};
 
 mod cabinet;
+mod wire;
 
 const MAX_NAME: usize = 64;
 /// 一份供料终端内容最多带的组数。
@@ -74,6 +75,15 @@ pub enum RemotePage {
         /// 指定的物品登记键；没指定为空。
         item: String,
     },
+    /// 库存信号口。
+    Signal {
+        /// 在看的物品登记键；没指定为空。
+        item: String,
+        /// 满强度要的件数。
+        target: u32,
+        /// 当前强度。
+        level: u32,
+    },
 }
 
 fn text(r: &mut Reader<'_>) -> Result<String, String> {
@@ -105,94 +115,6 @@ fn get_named(r: &mut Reader<'_>) -> Result<Named, String> {
         .collect()
 }
 
-impl RemotePage {
-    pub(crate) fn write(&self, w: &mut Writer) {
-        match self {
-            Self::Cabinet(c) => c.write(w),
-            Self::Port { fluid, item } => {
-                w.u32(4).bytes(fluid.as_bytes()).bytes(item.as_bytes());
-            }
-            Self::Drive(disks) => {
-                w.u32(0).u32(disks.len() as u32);
-                for disk in disks {
-                    w.u32(u32::from(disk.is_some()));
-                    if let Some(d) = disk {
-                        w.bytes(d.item.as_bytes())
-                            .u64(d.used)
-                            .u64(d.cap)
-                            .u32(u32::from(d.fluid));
-                    }
-                }
-            }
-            Self::Encoder { blanks } => {
-                w.u32(1).u64(*blanks);
-            }
-            Self::Providers(groups) => {
-                w.u32(2).u32(groups.len().min(MAX_GROUPS) as u32);
-                for g in groups.iter().take(MAX_GROUPS) {
-                    for c in g.pos {
-                        w.u32(c as u32);
-                    }
-                    w.bytes(g.block.as_bytes()).u32(g.cards.len() as u32);
-                    for card in &g.cards {
-                        w.u32(u32::from(card.is_some()));
-                        if let Some(c) = card {
-                            put_named(w, &c.inputs);
-                            put_named(w, &c.outputs);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    pub(crate) fn read(r: &mut Reader<'_>) -> Result<Self, String> {
-        Ok(match r.u32()? {
-            0 => Self::Drive(
-                (0..count(r, MAX_PARTS)?)
-                    .map(|_| {
-                        if r.u32()? == 0 {
-                            return Ok(None);
-                        }
-                        Ok(Some(RemoteDisk {
-                            item: text(r)?,
-                            used: r.u64()?,
-                            cap: r.u64()?,
-                            fluid: r.u32()? != 0,
-                        }))
-                    })
-                    .collect::<Result<_, String>>()?,
-            ),
-            1 => Self::Encoder { blanks: r.u64()? },
-            2 => {
-                let mut groups = Vec::new();
-                for _ in 0..count(r, MAX_GROUPS)? {
-                    let pos = [r.u32()? as i32, r.u32()? as i32, r.u32()? as i32];
-                    let block = text(r)?;
-                    let mut cards = Vec::new();
-                    for _ in 0..count(r, MAX_PARTS)? {
-                        cards.push(match r.u32()? {
-                            0 => None,
-                            _ => Some(RemoteCard {
-                                inputs: get_named(r)?,
-                                outputs: get_named(r)?,
-                            }),
-                        });
-                    }
-                    groups.push(RemoteProvider { pos, block, cards });
-                }
-                Self::Providers(groups)
-            }
-            3 => Self::Cabinet(RemoteCabinet::read(r)?),
-            4 => Self::Port {
-                fluid: text(r)?,
-                item: text(r)?,
-            },
-            _ => return Err("未知库网窗口".into()),
-        })
-    }
-}
-
 impl VaultNet {
     /// `pos` 处的方块对应哪种窗口；库存终端和别的方块为 `None`。
     /// 编码和供料终端要在线才有内容。
@@ -210,6 +132,9 @@ impl VaultNet {
                 fluid: String::new(),
                 item: String::new(),
             });
+        }
+        if block.is_some_and(|d| d.name == crate::signal_port::SIGNAL_BLOCK) {
+            return Some(self.signal_page(pos, items));
         }
         if self.is_rack(pos) {
             let disks = (0..SLOTS)

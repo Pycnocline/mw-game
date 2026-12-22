@@ -133,6 +133,15 @@ impl AuthorityState {
         true
     }
 
+    /// 库存信号口往外送的强度。要在工厂对接之后：对接会撤掉不认识的端口。
+    fn hear_vault(&mut self, now_ms: u64) {
+        let ports = self.factory.as_ref().map(|f| f.vault_signals());
+        for (pos, level) in ports.unwrap_or_default() {
+            let cell = [pos.x, pos.y, pos.z];
+            self.circuit.site.emit(cell, level, now_ms);
+        }
+    }
+
     /// 当前维度的电路推进到现在。
     pub(super) fn step_circuit(&mut self) -> Result<()> {
         let feet: Vec<Cell> = self
@@ -147,6 +156,7 @@ impl AuthorityState {
         }
         // 先看过地形再登记端口：那一格可能刚从电路方块换成机器。
         self.hear_factory()?;
+        self.hear_vault(now);
         let host = &mut self.circuit;
         let out = host.site.advance(now, &feet);
         self.tell_factory(&out.ports)?;

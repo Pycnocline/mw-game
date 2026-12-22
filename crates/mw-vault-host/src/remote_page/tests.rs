@@ -14,6 +14,11 @@ fn every_window_survives_the_wire() {
     for page in [
         RemotePage::Drive(vec![None]),
         RemotePage::Encoder { blanks: 3 },
+        RemotePage::Signal {
+            item: "dirt".into(),
+            target: 64,
+            level: 7,
+        },
         RemotePage::Providers(vec![group]),
         RemotePage::Cabinet(RemoteCabinet {
             slots: vec![vec![Some("rack_server".into()), None], Vec::new()],

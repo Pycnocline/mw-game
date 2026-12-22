@@ -145,7 +145,8 @@ impl VaultNet {
             GearOp::RackInsert { .. } | GearOp::RackEject { .. } => self.is_rack(pos),
             GearOp::BulkLock { .. } => self.site().bulk_medium(pos) == Some(Medium::Item),
             GearOp::CabinetClick { .. } => self.cabinet(pos).is_some(),
-            GearOp::PortFluid | GearOp::PortItem { .. } => self.is_port(pos),
+            GearOp::PortFluid => self.is_port(pos),
+            GearOp::PortItem { .. } => self.is_port(pos) || self.is_signal(pos),
             _ => self.is_terminal(pos) && self.site().online(pos),
         }
     }
@@ -285,7 +286,11 @@ impl VaultNet {
             }
             GearOp::PortFluid => self.next_port_fluid(pos).is_some(),
             GearOp::PortItem { item } => items.id(item).is_some_and(|id| {
-                self.use_port(pos, crate::ports::EXPORT, Some(id)) != crate::PortUse::Nothing
+                let name = match self.is_signal(pos) {
+                    true => crate::signal_port::SIGNAL_BLOCK,
+                    false => crate::ports::EXPORT,
+                };
+                self.use_port(pos, name, Some(id)) != crate::PortUse::Nothing
             }),
         }
     }

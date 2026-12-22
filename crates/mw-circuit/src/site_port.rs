@@ -110,6 +110,22 @@ impl Site {
         due.insert((cell, face), level);
     }
 
+    /// 只往外送信号的方块（例如库存信号口）：六面都送 `level`，从 `now_ms` 起生效；`None` 撤掉端口。
+    ///
+    /// 宿主每次推进前重报即可，强度没变时电路没有动静。
+    pub fn emit(&mut self, cell: Cell, level: Option<u8>, now_ms: u64) {
+        let Some(level) = level else {
+            self.set_port(cell, 0, 0);
+            return;
+        };
+        self.set_port(cell, 0x3f, 0);
+        if self.is_port(cell) {
+            for face in 0..6 {
+                self.drive_port(cell, face, level, now_ms);
+            }
+        }
+    }
+
     /// 有没有受控方块。有的话，一次推进越久，[`Site::held_every`] 要记的越多。
     pub fn has_receivers(&self) -> bool {
         !self.receivers.is_empty()

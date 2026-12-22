@@ -162,5 +162,19 @@ fn port_use(
         PortUse::Cleared => crate::i18n::tr("play.vault.port_cleared"),
         PortUse::Shows(Some(item)) => say("play.vault.port_shows", item),
         PortUse::Shows(None) => crate::i18n::tr("play.vault.port_empty"),
+        PortUse::Signal(watch) => {
+            let item = watch.map(|w| named(w.0));
+            signal_notice(item, watch.map_or(0, |w| w.1), watch.map_or(0, |w| w.2))
+        }
     })
+}
+
+/// 库存信号口现状的提示；`item` 是在看的物品名称。
+pub(crate) fn signal_notice(item: Option<String>, target: u32, level: u8) -> String {
+    let Some(item) = item else {
+        return crate::i18n::tr("play.vault.signal_empty");
+    };
+    let (target, level) = (target.to_string(), level.to_string());
+    let args = [("item", &*item), ("target", &target), ("level", &level)];
+    crate::i18n::tr_args("play.vault.signal_shows", &args)
 }

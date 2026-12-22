@@ -48,6 +48,8 @@ pub enum PortUse {
     Cleared,
     /// 空手查看导出口当前指定的物品。
     Shows(Option<ItemId>),
+    /// 库存信号口现在看的东西：物品、满强度件数、当前强度。
+    Signal(Option<(ItemId, u32, u8)>),
 }
 
 #[derive(Default)]
@@ -126,6 +128,7 @@ impl VaultNet {
     pub fn use_port(&mut self, pos: BlockPos, name: &str, held: Option<ItemId>) -> PortUse {
         match name {
             IMPORT => PortUse::Import,
+            crate::signal_port::SIGNAL_BLOCK => self.use_signal(pos, held),
             EXPORT => match held {
                 None => PortUse::Shows(self.ports.filters.get(&pos).copied()),
                 Some(item) if self.ports.filters.get(&pos) == Some(&item) => {
@@ -158,6 +161,7 @@ impl VaultNet {
         if beats == 0 {
             return false;
         }
+        self.sample_signals(world, items);
         let at = self.port_positions();
         let mut moved = false;
         for _ in 0..beats {

@@ -109,6 +109,7 @@ impl Circuits {
     /// 停放的维度：只运算，外观等玩家回来再换，免得攒下没人处理的世界事件。
     pub(crate) fn advance_parked(&mut self, simulation: &mut Host, now_ms: u64) {
         self.hear_factory(simulation);
+        self.hear_vault(simulation, now_ms);
         let out = self.site.advance_unseen(now_ms);
         self.tell_factory(simulation, &out);
         self.tell_hoppers(simulation);
@@ -161,6 +162,19 @@ impl Circuits {
         }
     }
 
+    /// 库存信号口往外送的强度。要在工厂对接之后：对接会撤掉不认识的端口。
+    #[cfg(feature = "vault")]
+    fn hear_vault(&mut self, simulation: &Host, now_ms: u64) {
+        if let Some(vault) = simulation.state().vault.as_ref() {
+            for (p, level) in vault.signal_outputs() {
+                self.site.emit(cell(p), level, now_ms);
+            }
+        }
+    }
+
+    #[cfg(not(feature = "vault"))]
+    fn hear_vault(&mut self, _: &Host, _: u64) {}
+
     /// 把电路在开关件那几面的读数交给工厂。
     #[cfg(feature = "factory")]
     fn tell_factory(&self, simulation: &mut Host, out: &Output) {
@@ -209,6 +223,7 @@ impl Circuits {
         now_ms: u64,
     ) -> Vec<Cell> {
         self.hear_factory(simulation);
+        self.hear_vault(simulation, now_ms);
         let out = self.site.advance(now_ms, feet);
         self.tell_factory(simulation, &out);
         self.tell_hoppers(simulation);

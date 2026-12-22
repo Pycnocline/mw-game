@@ -82,6 +82,17 @@ impl Play {
             self.push_notice(notice);
             return;
         }
+        if let Some(RemotePage::Signal {
+            item,
+            target,
+            level,
+        }) = view.as_ref().and_then(|v| v.page.as_ref())
+        {
+            self.remote_inv.vault.awaiting = None;
+            let notice = self.game.signal_port_notice(item, *target, *level);
+            self.push_notice(notice);
+            return;
+        }
         let open = self.remote_inv.vault.awaiting == Some(pos);
         if open {
             self.remote_inv.vault.awaiting = None;
