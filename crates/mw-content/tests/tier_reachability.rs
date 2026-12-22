@@ -2,6 +2,8 @@
 
 use std::collections::BTreeSet;
 
+use mw_content::shard_items::NOT_CRAFTED;
+
 /// 世界里直接挖得到、砍得到的原料。
 const RAW: &str = "log cobble sand coal stone glass copper_ore iron_ore tin_ore zinc_ore \
                    nickel_ore quartz ore_sulfur clay grass \
@@ -104,7 +106,7 @@ fn every_shell_item_is_reachable_from_raw_resources() {
     let missing: Vec<_> = mw_content::shard_blocks::shell_blocks()
         .unwrap()
         .into_iter()
-        .filter(|s| s.key != "creative_source" && !have.contains(&s.key))
+        .filter(|s| !NOT_CRAFTED.contains(&s.key.as_str()) && !have.contains(&s.key))
         .map(|s| s.key)
         .collect();
     assert!(missing.is_empty(), "从原料够不到的机器壳：{missing:?}");
@@ -220,6 +222,9 @@ fn shells_are_built_from_the_metal_of_their_era() {
         ("centrifuge_t2", "plate_aluminum"),
         ("gas_generator_t1", "plate_aluminum"),
         ("electrolyzer_t4", "plate_aluminum"),
+        ("pump_rig_t1", "plate_aluminum"),
+        ("threshold_switch", "plate_aluminum"),
+        ("cleanroom_panel", "plate_titanium"),
         ("fission_core_controller_t3", "plate_titanium"),
         ("culture_controller_t2", "plate_titanium"),
         ("chem_controller_t5", "plate_titanium"),

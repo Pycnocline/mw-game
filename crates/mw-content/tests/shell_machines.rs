@@ -1,7 +1,7 @@
 //! 机器壳的行为映射与暂定合成配方。预期数量由目录与机器族独立推导，不从实现回填。
 
 use mw_content::shard_blocks::{register_shell_blocks, shell_blocks};
-use mw_content::shard_items::{mapped_shell_keys, shell_tier, UPGRADE_PARTS};
+use mw_content::shard_items::{mapped_shell_keys, shell_tier, NOT_CRAFTED, UPGRADE_PARTS};
 use mw_content::{default_items, Content};
 use mw_items::{Grid, ItemStack, Kind};
 use mw_world::{BlockId, BlockRegistry, Registry};
@@ -40,8 +40,8 @@ fn every_shell_item_has_exactly_one_provisional_recipe() {
             .iter()
             .filter(|r| r.id.starts_with("shardm_shell_"))
             .collect();
-        // 创造电源只能从创造物品栏取得，不给任何合成配方。
-        if s.key == "creative_source" {
+        // 创造电源、天然矿石和炼钢中间态不给任何合成配方。
+        if NOT_CRAFTED.contains(&s.key.as_str()) {
             assert!(makers.is_empty());
             continue;
         }
@@ -54,15 +54,15 @@ fn every_shell_item_has_exactly_one_provisional_recipe() {
     // 末尾 +28 -4：厂房方块 28 个，旧微型洁净舱控制器 4 个已移除（下同）；再 +3 是池式大堆芯的控制器与格架、
     // 整机汽轮机组的控制器（下同）；+15 是芯片工序的设备与封装厂终端（下同）。
     assert_eq!(shells.len(), 233 + 6 + 1 + 147 + 28 + 15 - 4 + 3);
-    // 创造电源不给配方，少 1 条。
-    assert_eq!(made, 225 + 6 + 1 + 145 - 1 + 28 + 15 - 4 + 3);
+    // 创造电源、天然矿石和地热热源 5 个、炼钢中间态 2 个都不给配方，少 8 条。
+    assert_eq!(made, 225 + 6 + 1 + 145 - 8 + 28 + 15 - 4 + 3);
     assert_eq!(
         recipes
             .all()
             .iter()
             .filter(|r| r.id.starts_with("shardm_shell_"))
             .count(),
-        225 + 6 + 1 + 145 - 1 + 28 + 15 - 4 + 3
+        225 + 6 + 1 + 145 - 8 + 28 + 15 - 4 + 3
     );
 }
 
@@ -140,11 +140,11 @@ fn recipe_split_follows_machine_families() {
     // 其余走装配机：225 个壳减 40 台升级，加洁净车间的 6 个壳。
     // 手摇发电机是零档，走装配机，再加 1。
     // 后期分组的 145 个新壳都没有行为映射与上一档升级关系，全部走装配机。
-    // 创造电源不给配方，少 1 条；水车和风车在工作台做，再少 3 条。芯片工序多 15 个方块。
+    // 不给配方的壳少 8 条；水车和风车在工作台做，再少 3 条。芯片工序多 15 个方块。
     // 五档压板机改由装配机装出，多 1 条。
     assert_eq!(
         asm,
-        185 + 6 + 1 + 145 - 4 - 3 - 4 - 1 + 28 + 15 - 4 + 3 - 3 + 1
+        185 + 6 + 1 + 145 - 4 - 3 - 4 - 8 + 28 + 15 - 4 + 3 - 3 + 1
     );
     // 行为映射：升级配方 40 台，起始档 3 台（洗选机、分离机、二档冷却器），洁净车间 4 台，
     // 装配线 5 台，冶炼结构无配方口 5 个（物料入、出，流体入，耗材，排放）。合金炉 5 台（升级 4 加起始档 1）。共 62。

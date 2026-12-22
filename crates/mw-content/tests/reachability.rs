@@ -18,6 +18,8 @@ const WILD: &str = "\
     specialty_deep_glow_lichen specialty_reef_crystal specialty_reef_slag \
     specialty_reef_tundra specialty_realm_1 specialty_realm_2 specialty_realm_3 \
     specialty_realm_4 specialty_realm_5 specialty_realm_6 \
+    ore_uranium ore_bauxite ore_chromium ore_clay geothermal_vent \
+    hot_steel cooling_steel \
 ";
 
 #[test]

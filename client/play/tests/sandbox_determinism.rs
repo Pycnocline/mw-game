@@ -106,6 +106,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
         264 - 27 + base_recipes.all().len()
             + 30
             + 15 // 库网五至七级组件与盘、巨库方块的配方。
+            - 7 // 天然矿石、地热热源和炼钢中间态不再能用铁板合成。
             + 2 // 传动轴、齿轮箱。
             + 251
             // 原料来源的暂定配方 11 条，见 source_recipes。
