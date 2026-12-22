@@ -12,6 +12,7 @@ pub(super) struct Built {
     pub layouts: Layouts,
     pub pipelines: PipelineSet,
     pub globals: Buffer,
+    pub lens: Buffer,
     pub origins: Buffer,
     pub origin_layout: BindGroupLayout,
     pub dynamic_origin_group: BindGroup,
@@ -44,7 +45,7 @@ pub(super) fn build(
             entries,
         })
     };
-    let globals_layout = layout_of(&[uniform(0, false, both)]);
+    let globals_layout = layout_of(&[uniform(0, false, both), uniform(1, false, both)]);
     let tiles_layout = layout_of(&[
         BindGroupLayoutEntry {
             binding: 0,
@@ -70,6 +71,12 @@ pub(super) fn build(
         usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
         mapped_at_creation: false,
     });
+    let lens = device.create_buffer(&BufferDescriptor {
+        label: Some("voxel lens"),
+        size: std::mem::size_of::<crate::view::Rays>() as u64,
+        usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
     let origins = device.create_buffer(&BufferDescriptor {
         label: Some("chunk origins"),
         size: ORIGIN_BYTES * INITIAL_DRAWN_CAP as u64,
@@ -90,10 +97,16 @@ pub(super) fn build(
         device.create_bind_group(&BindGroupDescriptor {
             label: None,
             layout: &globals_layout,
-            entries: &[BindGroupEntry {
-                binding: 0,
-                resource: globals.as_entire_binding(),
-            }],
+            entries: &[
+                BindGroupEntry {
+                    binding: 0,
+                    resource: globals.as_entire_binding(),
+                },
+                BindGroupEntry {
+                    binding: 1,
+                    resource: lens.as_entire_binding(),
+                },
+            ],
         }),
         device.create_bind_group(&BindGroupDescriptor {
             label: None,
@@ -134,6 +147,7 @@ pub(super) fn build(
         layouts,
         pipelines: pipelines?,
         globals,
+        lens,
         origins,
         origin_layout,
         dynamic_origin_group,

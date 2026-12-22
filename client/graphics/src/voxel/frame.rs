@@ -71,6 +71,7 @@ impl VoxelRenderer {
             far: [f32::from(far_on), 1. / far_size as f32, far_radius, 0.],
         };
         queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&globals));
+        queue.write_buffer(&self.lens, 0, bytemuck::bytes_of(&view.rays));
         let mut times = [Duration::ZERO; 4];
         let mut mark = Instant::now();
         let mut lap = |i: usize| {
@@ -138,10 +139,7 @@ impl VoxelRenderer {
         timer: Option<&GpuTimer>,
         far: impl FnOnce(&mut RenderPass<'_>),
     ) {
-        self.draw_opaque(
-            pass,
-            self.indirect.as_ref().map(|args| args.opaque.buffer()),
-        );
+        self.draw_opaque(pass, self.opaque_args());
         self.draw_rest(pass, timer, far);
     }
 
@@ -155,10 +153,24 @@ impl VoxelRenderer {
         }
     }
 
+    /// 不剔除时的间接参数。
+    pub(crate) fn opaque_args(&self) -> Option<&Buffer> {
+        self.indirect.as_ref().map(|args| args.opaque.buffer())
+    }
+
     /// 不透明区块。`indirect` 是间接参数，排布须与本帧的批计划一致。
     pub(crate) fn draw_opaque(&self, pass: &mut RenderPass<'_>, indirect: Option<&Buffer>) {
         self.bind(pass, &self.active().opaque);
         batch::record_plan(pass, &self.arena, &self.selection.opaque, indirect);
+    }
+
+    /// 掉落物、生物等动态模型，管线与不透明区块相同。
+    pub(crate) fn draw_models(&self, pass: &mut RenderPass<'_>) {
+        if self.dynamic.has_draw() {
+            self.bind(pass, &self.active().opaque);
+            pass.set_bind_group(2, &self.dynamic_origin_group, &[]);
+            self.dynamic.draw(pass);
+        }
     }
 
     /// 不透明区块之后的部分：动态网格、`far` 画的远处景物、天空、半透明区块。
@@ -173,13 +185,19 @@ impl VoxelRenderer {
                 t.mark_pass(pass, part);
             }
         };
-        if self.dynamic.has_draw() {
-            self.bind(pass, &self.active().opaque);
-            pass.set_bind_group(2, &self.dynamic_origin_group, &[]);
-            self.dynamic.draw(pass);
-        }
+        self.draw_models(pass);
         far(pass);
         mark(pass, Part::Opaque);
+        self.draw_air(pass, timer);
+    }
+
+    /// 天空、半透明区块和雨。
+    pub(crate) fn draw_air(&self, pass: &mut RenderPass<'_>, timer: Option<&GpuTimer>) {
+        let mark = |pass: &mut RenderPass<'_>, part| {
+            if let Some(t) = timer {
+                t.mark_pass(pass, part);
+            }
+        };
         self.sky_probe.around(pass, |pass| self.draw_sky(pass));
         mark(pass, Part::Sky);
         self.bind(pass, &self.active().translucent);

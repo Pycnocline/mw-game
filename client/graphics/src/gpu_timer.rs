@@ -19,6 +19,7 @@ const STAMP_BYTES: u64 = 8;
 pub enum Part {
     Shadow,
     Opaque,
+    Light,
     Sky,
     Translucent,
     Shafts,
@@ -32,6 +33,8 @@ pub struct GpuParts {
     pub shadow: f32,
     /// 清屏、场景物体和不透明区块。
     pub opaque: f32,
+    /// 最高档的全屏打光，含打光之前的附加通道。
+    pub light: f32,
     /// 天空与云，含三分之一分辨率的云图。
     pub sky: f32,
     /// 水等半透明区块。
@@ -47,6 +50,7 @@ impl GpuParts {
         match part {
             Part::Shadow => &mut self.shadow,
             Part::Opaque => &mut self.opaque,
+            Part::Light => &mut self.light,
             Part::Sky => &mut self.sky,
             Part::Translucent => &mut self.translucent,
             Part::Shafts => &mut self.shafts,

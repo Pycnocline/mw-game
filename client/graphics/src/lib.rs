@@ -18,6 +18,7 @@ mod pipeline;
 pub mod players;
 mod post;
 mod scene;
+mod shading;
 mod shafts;
 mod stage;
 mod targets;
@@ -124,59 +125,6 @@ impl Renderer {
             moving: Batch::default(),
             avatars: Vec::new(),
         })
-    }
-
-    /// Turns on the chunk renderer. `pack` selects the shader set; unusable
-    /// packs fall back to the built-in baseline. Returns the pack in use.
-    pub fn enable_voxels(
-        &mut self,
-        tiles: &voxel::textures::TileSet,
-        pack: &voxel::pack::ShaderPack,
-    ) -> Result<String, String> {
-        let s = &self.screen;
-        let linear = self.glow && pack.caps().linear;
-        let output = self.stage.base_output(linear);
-        let mut v = voxel::VoxelRenderer::new(&s.device, &s.queue, output, s.mdi, tiles, pack)?;
-        let kept = linear && v.caps().linear;
-        if kept != linear {
-            // 高档不可用，退回了基础档：它只会直接输出显示颜色。
-            v.set_output(&s.device, self.stage.base_output(kept))?;
-        }
-        let passes = &self.pipelines.layouts;
-        self.stage.set_linear(&s.device, &s.queue, kept, passes);
-        let origin = v.pack_origin.clone();
-        self.voxel = Some(v);
-        self.stage.restart();
-        Ok(origin)
-    }
-
-    /// 游戏中换着色器包，世界和贴图不重传。失败时返回原因，画面继续用原来那套。
-    pub fn set_shader_pack(&mut self, pack: &voxel::pack::ShaderPack) -> Result<(), String> {
-        let s = &self.screen;
-        if let Some(v) = &mut self.voxel {
-            let linear = self.glow && pack.caps().linear;
-            v.set_pack(&s.device, self.stage.base_output(linear), pack)?;
-            let passes = &self.pipelines.layouts;
-            self.stage.set_linear(&s.device, &s.queue, linear, passes);
-            self.stage.restart();
-        }
-        Ok(())
-    }
-
-    /// 高档光影的光晕与自动曝光，默认关；其他档位和资源包自带的着色器不受影响。
-    /// 会重编管线，画面停一下。失败时返回原因，继续用原来的。
-    pub fn set_glow(&mut self, on: bool) -> Result<(), String> {
-        if self.glow == on {
-            return Ok(());
-        }
-        let s = &self.screen;
-        if let Some(v) = self.voxel.as_mut().filter(|v| v.caps().linear) {
-            v.set_output(&s.device, self.stage.base_output(on))?;
-            let passes = &self.pipelines.layouts;
-            self.stage.set_linear(&s.device, &s.queue, on, passes);
-        }
-        self.glow = on;
-        Ok(())
     }
 
     /// 装上不透明区块剔除器。设备不支持间接多绘，或创建时显卡报错，都返回原因并照原样画。

@@ -11,6 +11,7 @@ mod chunk_table;
 mod clouds;
 pub mod compose;
 pub mod cull;
+mod deferred;
 mod dynamic;
 pub mod effects;
 mod frame;
@@ -106,6 +107,10 @@ pub struct VoxelRenderer {
     /// 正在用的着色器包，换输出格式时按它重编管线。
     pack: ShaderPack,
     globals: Buffer,
+    /// 镜头参数，第 0 组的第二项。
+    lens: Buffer,
+    /// 最高档的几何贴图，按需建。
+    geometry: Option<deferred::Geometry>,
     origins: GrowBuffer,
     origin_layout: BindGroupLayout,
     /// 近处、远处两张阴影图各自的投射体。
@@ -183,6 +188,8 @@ impl VoxelRenderer {
             wide: None,
             use_wide: false,
             globals: b.globals,
+            lens: b.lens,
+            geometry: None,
             origins: GrowBuffer::from_existing(
                 b.origins,
                 ORIGIN_BYTES * INITIAL_DRAWN_CAP as u64,
@@ -235,6 +242,7 @@ impl VoxelRenderer {
         self.pack = pack.clone();
         // 时域超分那套还是旧包的，等重新编译。
         self.wide = None;
+        self.geometry = None;
         // 新的阴影图是空的，下一帧重画。
         self.casters.iter_mut().for_each(|c| c.cache.reset());
         Ok(())

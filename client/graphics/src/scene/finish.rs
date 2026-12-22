@@ -33,12 +33,12 @@ impl Renderer {
         };
         let effects = self.voxel.as_ref().map(|v| v.effects).unwrap_or_default();
         let look = Look {
-            bloom: if effects.has(Effects::BLOOM) {
+            bloom: if self.glow && effects.has(Effects::BLOOM) {
                 Look::default().bloom
             } else {
                 0.
             },
-            metering: effects.has(Effects::EXPOSURE),
+            metering: self.glow && effects.has(Effects::EXPOSURE),
         };
         if s.present_mode().is_none() {
             // 离屏截图只画一两帧，曝光直接到位，结果才可重复。

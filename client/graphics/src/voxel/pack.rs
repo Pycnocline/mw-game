@@ -29,6 +29,13 @@ macro_rules! shared_with {
 }
 pub const BUILTIN_LOW: &str = shared_with!("shaders/block_clouds.wgsl", "shaders/low.wgsl");
 pub const BUILTIN_HIGH: &str = shared_with!("voxel_high.wgsl", "shaders/clouds.wgsl");
+/// 高档的全部内容，另加几何贴图和全屏打光。
+pub const BUILTIN_TOP: &str = shared_with!(
+    "voxel_high.wgsl",
+    "shaders/clouds.wgsl",
+    "shaders/top/solid.wgsl",
+    "shaders/top/light.wgsl"
+);
 /// Entry points every pack must provide.
 pub const ENTRY_POINTS: [&str; 5] = ["vs", "opaque", "translucent", "sky_vs", "sky_fs"];
 /// Extra entry point the shadowed tiers must provide for the shadow pass.
@@ -40,6 +47,8 @@ pub enum Tier {
     /// 入门显卡和核显：晚霞、方块云、近处阴影、暖色灯火、水面反天空。
     Low,
     High,
+    /// 画质优先：先画几何和材质，再逐像素打光。单采样，要配时域抗锯齿。还在做，设置里不列。
+    Top,
 }
 
 impl Tier {
@@ -48,7 +57,7 @@ impl Tier {
         match self {
             Self::Baseline => None,
             Self::Low => Some((1024, 48.)),
-            Self::High => Some((2048, super::shadow::RADIUS)),
+            Self::High | Self::Top => Some((2048, super::shadow::RADIUS)),
         }
     }
 }
@@ -74,6 +83,8 @@ pub struct Caps {
     pub far_shadow: bool,
     /// 半分辨率的光柱通道。
     pub shafts: bool,
+    /// 不透明物体先写几何贴图，再统一打光；场景固定单采样、线性亮度。
+    pub deferred: bool,
 }
 
 impl Caps {
@@ -82,6 +93,11 @@ impl Caps {
         cloud_sheet: true,
         far_shadow: true,
         shafts: true,
+        deferred: false,
+    };
+    const TOP: Self = Self {
+        deferred: true,
+        ..Self::HIGH
     };
 }
 
@@ -117,7 +133,17 @@ impl ShaderPack {
     pub fn caps(&self) -> Caps {
         match self.tier {
             Tier::High if self.builtin => Caps::HIGH,
+            Tier::Top if self.builtin => Caps::TOP,
             _ => Caps::default(),
+        }
+    }
+
+    pub fn builtin_top() -> Self {
+        Self {
+            source: BUILTIN_TOP.into(),
+            tier: Tier::Top,
+            origin: "内置最高档".into(),
+            builtin: true,
         }
     }
 
@@ -127,18 +153,20 @@ impl ShaderPack {
             Tier::Baseline => Self::builtin(),
             Tier::Low => Self::builtin_low(),
             Tier::High => Self::builtin_high(),
+            Tier::Top => Self::builtin_top(),
         }
     }
 
     /// Reads `want` from `dir`, or the baseline when that tier is missing there.
+    /// 最高档的通道和着色器绑得紧，只有内置的。
     pub fn load(dir: Option<&Path>, want: Tier) -> Self {
-        let Some(dir) = dir else {
+        let Some(dir) = dir.filter(|_| want != Tier::Top) else {
             return Self::builtin_for(want);
         };
         let read = |name: &str| std::fs::read_to_string(dir.join(name)).ok();
         let candidates = [
             match want {
-                Tier::Baseline => None,
+                Tier::Baseline | Tier::Top => None,
                 Tier::Low => Some(("voxel_low.wgsl", want)),
                 Tier::High => Some(("voxel_high.wgsl", want)),
             },

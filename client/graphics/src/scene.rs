@@ -12,8 +12,9 @@ use crate::geometry::Camera;
 use crate::gpu_timer::Part;
 use crate::pipeline::depth_attachment;
 use crate::stage::Recipe;
-use crate::view::{Lens, Step, View};
+use crate::view::{Lens, Step, View, DISTANT};
 use crate::{Frame, Renderer};
+use glam::Vec2;
 use wgpu::*;
 
 mod finish;
@@ -30,12 +31,13 @@ impl Renderer {
     ) -> Vec<CommandBuffer> {
         let mut earlier = Vec::new();
         let step = self.begin_view(frame);
-        let lens = Lens::new(frame, self.screen.size);
+        let lens = self.lens(frame);
         let steady = lens.view_proj();
         let view = View {
             steady,
             raster: step.as_ref().map_or(steady, |s| s.raster),
             mip_bias: step.as_ref().map_or(0., |_| self.mip_bias()),
+            rays: lens.rays(step.as_ref().map_or(Vec2::ZERO, |s| s.shift())),
             encoding: self.stage.encoding(),
         };
         self.upload(encoder, frame, &view);
@@ -73,8 +75,17 @@ impl Renderer {
             return None;
         }
         let (render, display) = (self.stage.targets.render, self.stage.targets.display);
-        let lens = Lens::new(frame, s.size);
+        let lens = self.lens(frame);
         Some(self.stage.history.step(lens, render, display))
+    }
+
+    /// 这一帧的镜头。最高档把远裁剪面推远，加载范围之外的远景也写得进深度。
+    fn lens(&self, frame: &Frame<'_>) -> Lens {
+        let mut lens = Lens::new(frame, self.screen.size);
+        if self.voxel.as_ref().is_some_and(|v| v.caps().deferred) {
+            lens.far = DISTANT;
+        }
+        lens
     }
 
     /// 低分辨率绘制时按窗口分辨率选贴图层级，细节由多帧累积补齐。

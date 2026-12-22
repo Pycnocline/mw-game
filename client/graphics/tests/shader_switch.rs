@@ -102,6 +102,28 @@ fn a_broken_pack_leaves_the_current_one_running() {
     assert!(shot(&mut r) == want);
 }
 
+/// 最高档的采样数、亮度写法和通道都和别的档不同，来回换要互不影响；光晕开关照常起作用。
+#[test]
+fn the_top_tier_switches_in_and_out() {
+    let (high, top) = (ShaderPack::builtin_high(), ShaderPack::builtin_top());
+    let (Some(mut r), Some(mut fresh)) = (open(&high), open(&top)) else {
+        return;
+    };
+    let (want_high, want_top) = (shot(&mut r), shot(&mut fresh));
+    for _ in 0..2 {
+        r.set_shader_pack(&top).expect("最高档");
+        assert_eq!(r.voxels().map(|(v, _)| v.tier()), Some(Tier::Top));
+        assert!(shot(&mut r) == want_top, "换上最高档");
+        r.set_shader_pack(&high).expect("高档");
+        assert!(shot(&mut r) == want_high, "换回高档");
+    }
+    r.set_shader_pack(&top).expect("最高档");
+    r.set_glow(false).expect("关");
+    assert!(shot(&mut r) != want_top, "关掉光晕");
+    r.set_glow(true).expect("开");
+    assert!(shot(&mut r) == want_top, "重开光晕");
+}
+
 /// 高档写线性亮度，标准档不会；开局就退回标准档时，输出格式也要跟着退。
 #[test]
 fn starting_with_a_broken_high_pack_looks_like_the_baseline() {

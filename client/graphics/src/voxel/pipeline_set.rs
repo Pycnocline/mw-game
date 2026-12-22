@@ -1,6 +1,7 @@
 //! 随着色器包、颜色格式和采样数变化的一组管线。整组新建、整组替换，不碰区块网格和贴图，
 //! 所以换着色器包或画面设置都不必重传世界。[`Layouts`] 可以复制到工作线程，在后台编译。
 use super::clouds::{Clouds, SHEET};
+use super::deferred;
 use super::pack::ShaderPack;
 use super::shadow::Shadow;
 use crate::pipeline::{Output, DEPTH};
@@ -20,7 +21,10 @@ pub(crate) const VERTICES: VertexBufferLayout<'static> = VertexBufferLayout {
 
 /// 一套着色器包在一种输出上的全部管线。
 pub(crate) struct PipelineSet {
+    /// 不透明区块。最高档写几何贴图，其余直接写颜色。
     pub opaque: RenderPipeline,
+    /// 按几何贴图全屏打光，最高档才有。
+    pub light: Option<RenderPipeline>,
     pub translucent: RenderPipeline,
     pub sky: RenderPipeline,
     /// 只写深度的阴影管线，低档和高档才有。
@@ -38,6 +42,8 @@ pub(crate) struct Layouts {
     base: PipelineLayout,
     shadowed: PipelineLayout,
     shadow: BindGroupLayout,
+    lighting: PipelineLayout,
+    pub(super) geometry: BindGroupLayout,
 }
 
 impl Layouts {
@@ -56,7 +62,10 @@ impl Layouts {
             })
         };
         let all = [Some(globals), Some(tiles), Some(origins), Some(&shadow)];
+        let geometry = deferred::layout(device);
         Self {
+            lighting: layout(&[Some(globals), Some(&geometry), None, Some(&shadow)]),
+            geometry,
             sky: layout(&all[..1]),
             base: layout(&all[..3]),
             shadowed: layout(&all),
@@ -143,7 +152,14 @@ impl Layouts {
             })
         };
         let set = PipelineSet {
-            opaque: make("voxel opaque", world, "vs", "opaque", false, false),
+            opaque: if caps.deferred {
+                deferred::solid_pipeline(device, &module, world)
+            } else {
+                make("voxel opaque", world, "vs", "opaque", false, false)
+            },
+            light: caps
+                .deferred
+                .then(|| deferred::light_pipeline(device, &module, &self.lighting, output)),
             translucent: make("voxel translucent", world, "vs", "translucent", true, false),
             sky: make("voxel sky", sky, "sky_vs", "sky_fs", false, true),
             clouds: caps

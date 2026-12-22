@@ -8,6 +8,8 @@ use glam::{DMat4, DVec3, Mat4, Vec2, Vec3};
 pub const NEAR: f32 = 0.035;
 /// 没给远裁剪面时的默认值，方块。
 pub const FAR: f32 = 220.;
+/// 最高档的远裁剪面，方块：远景画在加载范围之外，也要写深度。
+pub const DISTANT: f32 = 4000.;
 /// 一帧里视点移动超过这么远就当作传送，丢掉历史。
 const JUMP: f64 = 8.;
 
@@ -40,6 +42,26 @@ impl Lens {
             * Mat4::look_to_rh(self.eye, self.forward, Vec3::Y)
     }
 
+    /// 各像素的视线。`shift` 是抖动，裁剪坐标。
+    pub fn rays(&self, shift: Vec2) -> Rays {
+        let up = (self.fovy * 0.5).tan();
+        let size = Vec2::new(up * self.aspect, up);
+        // 列依次是相机的右、上、后。
+        let turn = Mat4::look_to_rh(Vec3::ZERO, self.forward, Vec3::Y).inverse();
+        let at = |ndc: Vec2| {
+            let p = (ndc - shift) * size;
+            turn.transform_vector3(p.extend(-1.))
+        };
+        let corner = at(Vec2::new(-1., 1.));
+        let flat = |v: Vec3| v.extend(0.).to_array();
+        Rays {
+            corner: flat(corner),
+            right: flat(at(Vec2::new(1., 1.)) - corner),
+            down: flat(at(Vec2::new(-1., -1.)) - corner),
+            planes: [NEAR, self.far, 0., 0.],
+        }
+    }
+
     /// 以视点为原点的视图投影矩阵。
     fn relative(&self) -> DMat4 {
         DMat4::perspective_rh(
@@ -51,6 +73,19 @@ impl Lens {
     }
 }
 
+/// 从像素位置和深度求出相对相机的位置，布局与 `shaders/top/light.wgsl` 的 `Lens` 一致。
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Pod, Zeroable)]
+pub struct Rays {
+    /// 画面左上角方向上，沿视线前进一格时的位移。
+    pub corner: [f32; 4],
+    /// 横穿、纵穿整幅画面的位移。
+    pub right: [f32; 4],
+    pub down: [f32; 4],
+    /// 近、远裁剪面。
+    pub planes: [f32; 4],
+}
+
 /// 渲染器各通道使用的相机。
 pub struct View {
     /// 不抖动，用于剔除。
@@ -58,6 +93,7 @@ pub struct View {
     /// 实际绘制用；没有开超分时与 `steady` 相同。
     pub raster: Mat4,
     pub mip_bias: f32,
+    pub rays: Rays,
     /// 着色器写颜色的方式。
     pub encoding: crate::pipeline::Encoding,
 }
@@ -98,6 +134,14 @@ pub struct Step {
     pub raster: Mat4,
     pub reprojection: Reprojection,
     pub reset: bool,
+}
+
+impl Step {
+    /// 抖动，裁剪坐标。
+    pub fn shift(&self) -> Vec2 {
+        let [_, _, x, y] = self.reprojection.size_jitter;
+        Vec2::new(x, y)
+    }
 }
 
 impl History {

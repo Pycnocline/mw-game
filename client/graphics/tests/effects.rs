@@ -90,7 +90,11 @@ fn shot(r: &mut Renderer, effects: Effects, time: f32, forward: Vec3) -> Vec<u8>
 
 #[test]
 fn each_effect_can_be_switched_off_on_its_own() {
-    for pack in [ShaderPack::builtin_low(), ShaderPack::builtin_high()] {
+    for pack in [
+        ShaderPack::builtin_low(),
+        ShaderPack::builtin_high(),
+        ShaderPack::builtin_top(),
+    ] {
         let Some(mut r) = open(&pack) else { return };
         check_switches(&mut r, pack.tier);
     }
@@ -112,7 +116,7 @@ fn check_switches(r: &mut Renderer, tier: Tier) {
         let with = shot(r, Effects::ALL, time, look);
         let without = shot(r, Effects::ALL.without(effect), time, look);
         let high_only = [Effects::SHAFTS, Effects::BLOOM, Effects::EXPOSURE];
-        let changes = !high_only.contains(&effect) || tier == Tier::High;
+        let changes = !high_only.contains(&effect) || matches!(tier, Tier::High | Tier::Top);
         assert_eq!(with != without, changes, "{tier:?} 关掉{name}");
         assert!(with == shot(r, Effects::ALL, time, look), "{name}重开");
     }
@@ -121,8 +125,14 @@ fn check_switches(r: &mut Renderer, tier: Tier) {
 #[test]
 fn high_only_effects_follow_every_sample_count_and_quality() {
     let down = Vec3::new(0., -0.7, 0.8);
-    for compat in [false, true] {
-        let Some(mut r) = open_as(&ShaderPack::builtin_high(), compat) else {
+    // 最高档自己固定单采样，窗口要不要多重采样都一样。
+    let runs = [
+        (ShaderPack::builtin_high(), false),
+        (ShaderPack::builtin_high(), true),
+        (ShaderPack::builtin_top(), false),
+    ];
+    for (pack, compat) in runs {
+        let Some(mut r) = open_as(&pack, compat) else {
             return;
         };
         for (scale, temporal) in [(1., false), (0.67, false), (0.67, true), (1., true)] {
@@ -161,7 +171,11 @@ fn high_only_effects_follow_every_sample_count_and_quality() {
             ] {
                 let with = settled(Effects::ALL, time);
                 let without = settled(Effects::ALL.without(effect), time);
-                assert!(with != without, "{effect:?} {compat} {scale} {temporal}");
+                assert!(
+                    with != without,
+                    "{:?} {effect:?} {compat} {scale} {temporal}",
+                    pack.tier
+                );
             }
         }
     }

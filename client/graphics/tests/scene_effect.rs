@@ -1,8 +1,8 @@
 //! 附加通道的三个挂点：主通道前备料，天空前画进场景并写深度，场景画完后叠加。
 //! 没有能离屏渲染的设备时自动跳过。
 use glam::Vec3;
-use mw_graphics::effect::{FrameInputs, SceneEffect, SceneInputs};
-use mw_graphics::voxel::pack::ShaderPack;
+use mw_graphics::effect::{FrameInputs, GeometryInputs, SceneEffect, SceneInputs};
+use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::voxel::textures::TileSet;
 use mw_graphics::{Renderer, DEPTH};
 use mw_scene::scene::Frame;
@@ -72,6 +72,11 @@ impl SceneEffect for Backdrop {
         pass.draw(0..3, 0..1);
     }
 
+    fn light(&mut self, _: &Device, _: &Queue, _: &mut CommandEncoder, g: &GeometryInputs<'_>) {
+        assert_eq!((g.frame.samples, g.frame.size), (1, SIZE));
+        self.calls.borrow_mut().push("light");
+    }
+
     fn record(&mut self, _: &Device, _: &Queue, _: &mut CommandEncoder, _: &SceneInputs<'_>) {
         self.calls.borrow_mut().push("record");
     }
@@ -132,7 +137,11 @@ fn pixel(picture: &[u8], (x, y): (usize, usize)) -> [u8; 4] {
 
 #[test]
 fn far_scenery_hides_the_sky_but_not_the_ground() {
-    let packs = [ShaderPack::builtin(), ShaderPack::builtin_high()];
+    let packs = [
+        ShaderPack::builtin(),
+        ShaderPack::builtin_high(),
+        ShaderPack::builtin_top(),
+    ];
     for (i, pack) in packs.iter().enumerate() {
         for compat in [false, true] {
             let Ok(mut r) = Renderer::offscreen(SIZE, compat) else {
@@ -155,7 +164,11 @@ fn far_scenery_hides_the_sky_but_not_the_ground() {
             })
             .expect("装上");
             let after = shot(&mut r, &name);
-            assert_eq!(*seen.borrow(), ["prepare", "draw", "record"]);
+            let expected: &[_] = match pack.tier {
+                Tier::Top => &["prepare", "light", "draw", "record"],
+                _ => &["prepare", "draw", "record"],
+            };
+            assert_eq!(*seen.borrow(), expected);
             let (sky, floor) = ((80, 4), (80, 90));
             let red = pixel(&after, sky);
             assert!(red[0] > 180 && red[2] < 60, "天空该被盖住：{red:?}");

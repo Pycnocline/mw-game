@@ -1,6 +1,6 @@
 //! 附加通道接口：渲染器之外的模块在固定的几处插进自己的绘制。默认没有装任何通道。
 //!
-//! 一帧里依次经过：[`SceneEffect::prepare`]（主通道之前）、[`SceneEffect::draw`]（不透明之后、
+//! 一帧里依次经过：[`SceneEffect::prepare`]（主通道之前）、[`SceneEffect::light`]（最高档打光之前）、[`SceneEffect::draw`]（不透明之后、
 //! 天空之前，在场景通道里）、[`SceneEffect::record`]（场景全部画完之后）。用不到的不必实现。
 use crate::Renderer;
 use glam::{Mat4, Vec3};
@@ -42,6 +42,20 @@ impl Deref for SceneInputs<'_> {
     }
 }
 
+/// 最高档的几何贴图，都是绘制尺寸、单采样。格式见 `voxel/deferred.rs`。
+pub struct GeometryInputs<'a> {
+    pub frame: FrameInputs,
+    pub depth: &'a TextureView,
+    /// 显示空间的颜色。
+    pub albedo: &'a TextureView,
+    /// xy 折成正方形的法线，z 遮蔽。
+    pub shape: &'a TextureView,
+    /// 天光、方块光、发光、透光。
+    pub light: &'a TextureView,
+    /// 光滑度、金属。
+    pub material: &'a TextureView,
+}
+
 /// 附加通道的实现方。
 pub trait SceneEffect {
     /// 主通道之前：上传数据、做计算、备好 [`Self::draw`] 要的管线。
@@ -51,6 +65,16 @@ pub trait SceneEffect {
         _queue: &Queue,
         _encoder: &mut CommandEncoder,
         _frame: &FrameInputs,
+    ) {
+    }
+
+    /// 几何贴图画完、打光之前，只有最高档会调用。间接光、灯影这类当帧要用的光照在这里算。
+    fn light(
+        &mut self,
+        _device: &Device,
+        _queue: &Queue,
+        _encoder: &mut CommandEncoder,
+        _geometry: &GeometryInputs<'_>,
     ) {
     }
 

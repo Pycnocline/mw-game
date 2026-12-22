@@ -97,7 +97,9 @@ fn run() -> Result<(), String> {
         return Ok(());
     }
     // 只决定开局的光影档位，不改已保存的设置。
-    let tier = if has("--high") {
+    let tier = if has("--top") {
+        Tier::Top
+    } else if has("--high") {
         Tier::High
     } else if has("--low") {
         Tier::Low

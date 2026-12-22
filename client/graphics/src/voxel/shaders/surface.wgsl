@@ -61,7 +61,8 @@ fn seen_by_sun(i: In, inst: u32, light: mat4x4<f32>) -> vec4<f32> {
     return seen_by_sun(i, inst, g.far_vp);
 }
 
-@vertex fn vs(i: In, @builtin(instance_index) inst: u32) -> Out {
+// 顶点的世界位置，带随风的摆动和水面的起伏。
+fn placed(i: In, inst: u32) -> vec3<f32> {
     let flags = i.a.w >> 2u;
     var p = i.pos + origins[inst].xyz;
     let t = g.eye_time.w;
@@ -72,6 +73,44 @@ fn seen_by_sun(i: In, inst: u32, light: mat4x4<f32>) -> vec4<f32> {
     if (flags & LIQUID) != 0u {
         p.y += sin(t * 1.1 + p.x * 0.7 + p.z * 0.5) * 0.03 - 0.1;
     }
+    return p;
+}
+
+// 照到面上的太阳光，没有算阴影。`facing` 是面朝太阳的程度，`sky` 是这里的天光 0..1。
+fn direct_sun(facing: f32, sky: f32) -> vec3<f32> {
+    // 太阳贴近地平线时逐渐收掉直射光，正好接上阴影图停用的角度。
+    let height = smoothstep(0.05, 0.16, g.sun.y);
+    let sun_colour = mix(vec3(1.6, 1.47, 1.24), vec3(2.7, 1.2, 0.48), g.zenith.w);
+    return sun_colour * facing * height * g.sun.w * sun_through() * smoothstep(0.35, 0.95, sky);
+}
+
+// 天光与灯光。`side` 是面朝天空的程度，`block` 是方块光 0..1，`ao` 是遮蔽。
+fn ambient_light(side: f32, sky: f32, block: f32, ao: f32) -> vec3<f32> {
+    let sky_colour = mix(mix(g.horizon.rgb, g.zenith.rgb, 0.45), vec3(0.62, 0.48, 0.66), g.zenith.w * 0.6);
+    let day_sky = to_linear(sky_colour) * 1.35 + vec3(0.17, 0.18, 0.2) * g.sun.w
+        // 阴天没有直射光，散射光补上一些，地面发灰而不是发黑。
+        + vec3(0.24, 0.26, 0.29) * g.shadow.w;
+    let night = vec3(0.042, 0.058, 0.105);
+    let sky_light = (day_sky * g.sun.w + night) * sky * sky * side;
+    var lamp = vec3(1.0, 0.86, 0.68) * block * block;
+    if on(FX_LAMP) {
+        // 离灯越远越红，近处偏黄白。
+        let b2 = block * block;
+        lamp = vec3(1.55, 0.95, 0.42) * vec3(b2, b2 * mix(1., block, 0.65), b2 * block);
+    }
+    return (sky_light + lamp + vec3(0.006, 0.007, 0.010)) * ao;
+}
+
+// 阴影图坐标。沿法线推开一个纹素，避免自己挡自己。
+fn shadow_place(p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
+    let texel = 2. * g.shadow.z * g.shadow.y;
+    let l = g.light_vp * vec4(p + n * texel, 1.);
+    return vec3(l.x * 0.5 + 0.5, 0.5 - l.y * 0.5, l.z - texel * 0.0128);
+}
+
+@vertex fn vs(i: In, @builtin(instance_index) inst: u32) -> Out {
+    let flags = i.a.w >> 2u;
+    let p = placed(i, inst);
     var o: Out;
     o.clip = g.view_proj * vec4(p, 1.);
     o.uv = vec2(f32(i.a.y), f32(i.a.z));
@@ -85,36 +124,17 @@ fn seen_by_sun(i: In, inst: u32, light: mat4x4<f32>) -> vec4<f32> {
     let block = select(f32(i.l.z) / 255., 1., (flags & EMISSIVE) != 0u);
     let sky = f32(i.l.w) / 255.;
     o.sky = sky;
-    let dusk = g.zenith.w;
-    // 太阳贴近地平线时逐渐收掉直射光，正好接上阴影图停用的角度。
-    let height = smoothstep(0.05, 0.16, g.sun.y);
     var facing = max(dot(n, g.sun.xyz), 0.);
     if (flags & SWAY) != 0u && on(FX_LEAVES) {
         // 叶片薄，背光的一面也透出光来。
         facing = mix(facing, 0.75, 0.5);
     }
-    let sun_colour = mix(vec3(1.6, 1.47, 1.24), vec3(2.7, 1.2, 0.48), dusk);
-    o.sun = sun_colour * facing * height * g.sun.w * sun_through() * smoothstep(0.35, 0.95, sky);
-    let sky_colour = mix(mix(g.horizon.rgb, g.zenith.rgb, 0.45), vec3(0.62, 0.48, 0.66), dusk * 0.6);
-    let day_sky = to_linear(sky_colour) * 1.35 + vec3(0.17, 0.18, 0.2) * g.sun.w
-        // 阴天没有直射光，散射光补上一些，地面发灰而不是发黑。
-        + vec3(0.24, 0.26, 0.29) * g.shadow.w;
-    let night = vec3(0.042, 0.058, 0.105);
-    let sky_light = (day_sky * g.sun.w + night) * sky * sky * SKY_SIDE[i.a.x];
-    var lamp = vec3(1.0, 0.86, 0.68) * block * block;
-    if on(FX_LAMP) {
-        // 离灯越远越红，近处偏黄白。
-        let b2 = block * block;
-        lamp = vec3(1.55, 0.95, 0.42) * vec3(b2, b2 * mix(1., block, 0.65), b2 * block);
-    }
     let ao = AO[i.a.w & 3u];
-    o.ambient = (sky_light + lamp + vec3(0.006, 0.007, 0.010)) * ao;
+    o.ambient = ambient_light(SKY_SIDE[i.a.x], sky, block, ao);
     // 直射光也吃一点遮蔽，墙角不至于发平。
-    o.sun *= mix(1., ao, 0.35);
-    // 正交投影，坐标可以在顶点上算好再插值。沿法线推开一个纹素，避免自己挡自己。
-    let texel = 2. * g.shadow.z * g.shadow.y;
-    let l = g.light_vp * vec4(p + n * texel, 1.);
-    o.shadow = vec3(l.x * 0.5 + 0.5, 0.5 - l.y * 0.5, l.z - texel * 0.0128);
+    o.sun = direct_sun(facing, sky) * mix(1., ao, 0.35);
+    // 正交投影，坐标可以在顶点上算好再插值。
+    o.shadow = shadow_place(p, n);
     return o;
 }
 

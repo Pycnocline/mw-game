@@ -1,0 +1,67 @@
+//! 选着色器包，以及随之而来的场景写法：线性亮度还是显示颜色，多重采样还是单采样。
+use crate::stage::Mode;
+use crate::voxel::pack::{Caps, ShaderPack};
+use crate::voxel::{textures::TileSet, VoxelRenderer};
+use crate::Renderer;
+
+/// 这个包在当前设置下怎么写场景。最高档固定用线性亮度和单采样。
+fn mode(caps: Caps, glow: bool) -> Mode {
+    Mode {
+        linear: caps.deferred || glow && caps.linear,
+        single: caps.deferred,
+    }
+}
+
+impl Renderer {
+    /// Turns on the chunk renderer. `pack` selects the shader set; unusable
+    /// packs fall back to the built-in baseline. Returns the pack in use.
+    pub fn enable_voxels(&mut self, tiles: &TileSet, pack: &ShaderPack) -> Result<String, String> {
+        let s = &self.screen;
+        let wanted = mode(pack.caps(), self.glow);
+        let output = self.stage.base_output(wanted);
+        let mut v = VoxelRenderer::new(&s.device, &s.queue, output, s.mdi, tiles, pack)?;
+        let kept = mode(v.caps(), self.glow);
+        if kept != wanted {
+            // 想用的档位不可用，退回了基础档：它只会直接输出显示颜色。
+            v.set_output(&s.device, self.stage.base_output(kept))?;
+        }
+        let passes = &self.pipelines.layouts;
+        self.stage.set_mode(&s.device, &s.queue, kept, passes);
+        let origin = v.pack_origin.clone();
+        self.voxel = Some(v);
+        self.stage.restart();
+        Ok(origin)
+    }
+
+    /// 游戏中换着色器包，世界和贴图不重传。失败时返回原因，画面继续用原来那套。
+    pub fn set_shader_pack(&mut self, pack: &ShaderPack) -> Result<(), String> {
+        let s = &self.screen;
+        if let Some(v) = &mut self.voxel {
+            let wanted = mode(pack.caps(), self.glow);
+            v.set_pack(&s.device, self.stage.base_output(wanted), pack)?;
+            let passes = &self.pipelines.layouts;
+            self.stage.set_mode(&s.device, &s.queue, wanted, passes);
+            self.stage.restart();
+        }
+        Ok(())
+    }
+
+    /// 高档和最高档光影的光晕与自动曝光，默认关；其他档位和资源包自带的着色器不受影响。
+    /// 高档会重编管线，画面停一下。失败时返回原因，继续用原来的。
+    pub fn set_glow(&mut self, on: bool) -> Result<(), String> {
+        if self.glow == on {
+            return Ok(());
+        }
+        let s = &self.screen;
+        if let Some(v) = &mut self.voxel {
+            let (was, wanted) = (mode(v.caps(), self.glow), mode(v.caps(), on));
+            if was != wanted {
+                v.set_output(&s.device, self.stage.base_output(wanted))?;
+                let passes = &self.pipelines.layouts;
+                self.stage.set_mode(&s.device, &s.queue, wanted, passes);
+            }
+        }
+        self.glow = on;
+        Ok(())
+    }
+}

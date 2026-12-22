@@ -57,6 +57,15 @@ impl Default for Quality {
     }
 }
 
+/// 场景颜色怎么写，由着色器包和设置决定。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Mode {
+    /// 写线性亮度，由后处理映射到窗口。
+    pub linear: bool,
+    /// 固定单采样，不随窗口设置。
+    pub single: bool,
+}
+
 /// 时域超分运行时要的一整套东西。
 pub struct Kit {
     pub passes: PassSet,
@@ -91,6 +100,7 @@ pub struct Stage {
     pub post: Option<Post>,
     pub targets: Targets,
     pub history: History,
+    mode: Mode,
     /// 窗口的格式和采样数。
     window: Output,
     temporal: Temporal,
@@ -108,6 +118,7 @@ impl Stage {
             targets: Targets::new(device, size, 1., output, false, false),
             post: None,
             history: History::default(),
+            mode: Mode::default(),
             window: output,
             temporal: Temporal::Off,
             refused: None,
@@ -131,28 +142,34 @@ impl Stage {
     }
 
     /// 不走时域超分时，场景颜色的格式和采样数。区块渲染器按它编译管线。
-    pub fn base_output(&self, linear: bool) -> Output {
+    pub fn base_output(&self, mode: Mode) -> Output {
         Output {
-            format: if linear { WIDE } else { self.window.format },
-            samples: self.window.samples,
+            format: if mode.linear {
+                WIDE
+            } else {
+                self.window.format
+            },
+            samples: if mode.single { 1 } else { self.window.samples },
         }
     }
 
-    /// 场景改写线性亮度（或改回来）。区块渲染器的管线由调用方同时换掉。
-    pub fn set_linear(&mut self, device: &Device, queue: &Queue, on: bool, passes: &PassLayouts) {
-        if on == self.linear() {
+    /// 换场景的写法。区块渲染器的管线由调用方同时换掉。
+    pub fn set_mode(&mut self, device: &Device, queue: &Queue, mode: Mode, passes: &PassLayouts) {
+        if mode == self.mode {
             return;
         }
+        self.mode = mode;
+        let on = mode.linear;
         self.post = on.then(|| Post::new(device, queue, self.window.format));
-        self.base = passes.build(device, self.base_output(on));
+        self.base = passes.build(device, self.base_output(mode));
         let (display, scale) = (self.targets.display, self.quality.scale);
-        self.targets = Targets::new(device, display, scale, self.base_output(on), false, on);
+        self.targets = Targets::new(device, display, scale, self.base_output(mode), false, on);
         self.restart();
     }
 
     /// 场景是否写线性亮度。
     pub fn linear(&self) -> bool {
-        self.post.is_some()
+        self.mode.linear
     }
 
     /// 着色器这一帧该怎么写颜色。
@@ -205,7 +222,7 @@ impl Stage {
             let output = if temporal {
                 TEMPORAL
             } else {
-                self.base_output(linear)
+                self.base_output(self.mode)
             };
             self.targets = Targets::new(
                 device,
@@ -235,7 +252,7 @@ impl Stage {
     pub fn output(&self) -> Output {
         match self.targets.temporal {
             Some(_) => TEMPORAL,
-            None => self.base_output(self.linear()),
+            None => self.base_output(self.mode),
         }
     }
 
