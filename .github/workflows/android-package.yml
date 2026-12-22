@@ -38,7 +38,9 @@ jobs:
       # 放在编译前面：模拟器起不来时几分钟就知道，不用白等一次完整编译。
       - name: 开模拟器
         if: ${{ matrix.abi == 'x86_64' }}
-        run: tools/android/emulator.sh
+        run: |
+          tools/android/emulator.sh
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - name: 打包
         run: |
           export MW_BUILD="android-$(date -u +%Y%m%d)-${GITHUB_SHA::8}"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 在 GitHub 的 Linux 机器上开一个没有窗口的安卓模拟器，等它启动完再返回。
+# 在托管的 Linux 机器上开一个没有窗口的安卓模拟器，等它启动完再返回。
 # 起不来时打印模拟器自己的日志。日志在 /tmp/emulator.log。
 set -euo pipefail
 sdk="${ANDROID_HOME:?没有安卓开发包}"
@@ -26,7 +26,6 @@ pid=$!
 for _ in $(seq 150); do
     if [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; then
         echo "模拟器启动完成"
-        if [ -n "${GITHUB_PATH:-}" ]; then echo "$sdk/platform-tools" >> "$GITHUB_PATH"; fi
         exit 0
     fi
     if ! kill -0 "$pid" 2> /dev/null; then
