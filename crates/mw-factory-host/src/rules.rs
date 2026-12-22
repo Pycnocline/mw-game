@@ -8,6 +8,10 @@ use mw_mod_logistics::site::Pipes;
 impl Industry {
     /// 按规则文本对整张物品表判定一次。
     pub(crate) fn select_items(&self, text: &str) -> Result<Vec<u32>, String> {
+        // 规则原文按行存档，控制字符会把存档行弄坏。
+        if text.chars().any(char::is_control) {
+            return Err("规则里有控制字符".into());
+        }
         let rule = Rule::parse(text).map_err(|e| format!("规则读不懂：{e:?}"))?;
         let items = self.items();
         Ok(rule.select(items.ids().map(|ItemId(id)| {

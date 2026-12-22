@@ -5,12 +5,15 @@
 use super::VoxelUi;
 
 mod apply;
+mod rules;
+
 use mw_items::ItemId;
 use mw_play::sorter_api::cover::{parse_cover, parse_inline, CoverTarget, CoverWant, InlineWant};
 use mw_play::VoxelGame;
 use mw_ui::i18n::{tr, tr_args};
 use mw_ui::{FormChoice, FormField, UiAction};
 use mw_world::BlockPos;
+pub(super) use rules::CoverRules;
 
 /// 窗口对应的是什么，应用时按它解读各字段。
 #[derive(Clone, Debug)]
@@ -23,6 +26,8 @@ const DIRS: [&str; 2] = ["push", "pull"];
 const MODES: [&str; 3] = ["topup", "exact", "keep"];
 const SOURCES: [&str; 3] = ["stock", "progress", "working"];
 const LIST_CAP: usize = 9;
+/// 推送件怎么筛物品：手选名单或规则卡片。
+const FILTERS: [&str; 2] = ["list", "rule"];
 const EXITS: usize = 5;
 
 fn choice(label: &str, prefix: &str, names: &[&str], current: &str) -> FormField {
@@ -108,12 +113,23 @@ impl VoxelUi {
         let ids =
             |keys: &[&str]| -> Vec<ItemId> { keys.iter().filter_map(|k| reg.id(k)).collect() };
         let item = target.item.as_str();
+        let mut rule = None;
         let fields = if item.starts_with("cover_push") {
             let (pull, keys) = match &current {
                 Some(CoverWant::Push { pull, keys, .. }) => (*pull, ids(keys)),
+                Some(CoverWant::PushRule { pull, rule: r, .. }) => {
+                    rule = Some((*r).to_owned());
+                    (*pull, Vec::new())
+                }
                 _ => (false, Vec::new()),
             };
-            vec![dir_field(pull), items_field(keys, LIST_CAP)]
+            let filter = choice(
+                "ui.cover.filter",
+                "ui.cover.filter",
+                &FILTERS,
+                FILTERS[usize::from(rule.is_some())],
+            );
+            vec![dir_field(pull), filter, items_field(keys, LIST_CAP)]
         } else if item.starts_with("cover_pump") {
             let pull = matches!(current, Some(CoverWant::Pump { pull: true, .. }));
             vec![dir_field(pull)]
@@ -150,6 +166,7 @@ impl VoxelUi {
             "ui.cover.title",
             &[("face", &tr(&format!("ui.cover.face.{}", target.face)))],
         );
+        self.local.cover_rule = rule;
         self.show_form(title, fields, true, FormTarget::Cover(target));
     }
 
@@ -221,10 +238,18 @@ impl VoxelUi {
         let Some(target) = self.form_at.take() else {
             return String::new();
         };
+        if let Some(note) = self.open_cover_rules(&target, &form) {
+            return note;
+        }
         let (pos, specs) = match self.form_specs(&target, &form) {
             Ok(specs) => specs,
             Err(note) => return note,
         };
+        self.write_specs(game, pos, specs)
+    }
+
+    /// 把设置文本写进那一格：单机直接写，联机交给宿主发命令。
+    fn write_specs(&mut self, game: &mut VoxelGame, pos: BlockPos, specs: Vec<String>) -> String {
         for spec in specs {
             if self.local.online {
                 self.local.machine_cmds.push(super::machine::MachineCmd {

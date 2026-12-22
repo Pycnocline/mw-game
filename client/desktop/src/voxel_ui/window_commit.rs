@@ -37,6 +37,12 @@ pub(super) struct Local {
     /// 联机局：右键机器先记下坐标，宿主向服务端查询窗口内容。
     #[cfg(feature = "factory")]
     pub(super) machine_request: Option<BlockPos>,
+    /// 面件窗口打开时读到的规则原文，转到名单页时带过去。
+    #[cfg(feature = "factory")]
+    pub(super) cover_rule: Option<String>,
+    /// 正在名单页上编规则的推送件。
+    #[cfg(feature = "factory")]
+    pub(super) cover_rules_at: Option<super::covers::CoverRules>,
     /// 联机时等服务端给现值的面件窗口；后一项表示查询已发出。
     #[cfg(feature = "factory")]
     pub(super) cover_query: Option<(mw_play::sorter_api::cover::CoverTarget, bool)>,

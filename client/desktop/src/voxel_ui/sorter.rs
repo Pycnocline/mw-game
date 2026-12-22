@@ -31,6 +31,8 @@ impl VoxelUi {
 
     /// 摆出名单页：`config` 是这一格现有的设置文本行（单机读本机，联机由服务端给）。
     pub(super) fn show_sorter(&mut self, game: &VoxelGame, pos: BlockPos, config: &[String]) {
+        // 打开别的名单页：上一次没应用的面件规则作废。
+        self.local.cover_rules_at = None;
         if game.is_route_node(pos) {
             return self.show_route(game, pos, config);
         }
@@ -111,6 +113,9 @@ impl VoxelUi {
 
     /// 名单页点了“应用”：入口过滤和各出口名单逐条写进这一格，返回给玩家看的提示。
     pub fn apply_lists(&mut self, game: &mut VoxelGame, choice: ListChoice) -> String {
+        if let Some(note) = self.apply_cover_rules(game, &choice) {
+            return note;
+        }
         let Some((pos, exits)) = self.sorter_at.take() else {
             return String::new();
         };

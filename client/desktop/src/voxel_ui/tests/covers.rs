@@ -33,7 +33,11 @@ fn the_push_cover_window_writes_its_face_and_can_take_it_off() {
     let coal = vui.ui.items().id("coal").unwrap();
     let choice = apply(
         false,
-        vec![FormValue::Choice(1), FormValue::Items(vec![coal])],
+        vec![
+            FormValue::Choice(1),
+            FormValue::Choice(0),
+            FormValue::Items(vec![coal]),
+        ],
     );
     let note = vui.apply_form(&mut g, choice);
     assert_eq!(note, mw_ui::i18n::tr("desk.vui.sorter_applied"));
@@ -168,4 +172,41 @@ fn the_inline_filter_takes_rule_cards_like_a_filter_pipe() {
     };
     vui.apply_lists(&mut g, choice);
     assert_eq!(g.pipe_config(at), ["inline:allow:coal"]);
+}
+
+#[test]
+fn a_push_cover_can_filter_by_rule_cards() {
+    let mut g = game();
+    let at = place(&mut g, "base:crusher");
+    let mut vui = VoxelUi::new(&g).unwrap();
+    let target = CoverTarget {
+        pos: at,
+        face: 2,
+        item: "cover_push_t1".into(),
+    };
+    vui.open_cover(&mut g, target.clone());
+    let form = vec![
+        FormValue::Choice(0),
+        FormValue::Choice(1),
+        FormValue::Items(Vec::new()),
+    ];
+    vui.apply_form(&mut g, apply(false, form));
+    assert!(matches!(vui.ui.ui.screen, mw_ui::Screen::List(_)));
+    let rule = "white;all;name=锭".to_owned();
+    let choice = mw_ui::ListChoice {
+        rows: vec![Vec::new()],
+        rules: vec![Some(rule.clone())],
+    };
+    vui.apply_lists(&mut g, choice);
+    let want = format!("cover:2:push:push:1:rule={rule}");
+    assert!(g.pipe_config(at).contains(&want), "{:?}", g.pipe_config(at));
+    // 再打开时表单记得是按规则筛的。
+    vui.open_cover(&mut g, target);
+    let mw_ui::Screen::Form(form) = &vui.ui.ui.screen else {
+        panic!("没有开窗");
+    };
+    assert!(matches!(
+        form.fields()[1],
+        mw_ui::FormField::Choice { at: 1, .. }
+    ));
 }

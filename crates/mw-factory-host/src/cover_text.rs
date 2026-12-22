@@ -22,6 +22,13 @@ impl Industry {
                 tier,
                 pull,
                 keys: self.resolve(&keys)?,
+                rule: None,
+            },
+            CoverWant::PushRule { pull, tier, rule } => CoverCfg::Push {
+                tier,
+                pull,
+                keys: self.select_items(rule)?,
+                rule: Some(rule.to_owned()),
             },
             CoverWant::Meter { pull, mode, n, key } => CoverCfg::Meter {
                 pull,
@@ -44,11 +51,50 @@ impl Industry {
         })
     }
 
+    /// 读档后按当前物品表重新判定推送件的规则。读不懂的那个件取下，免得变成不限物品。
+    pub(crate) fn load_cover_rules(&mut self) {
+        for (pos, face, text) in self.covers.rules() {
+            let Some(CoverCfg::Push { tier, pull, .. }) = self.covers.get(pos, face).cloned()
+            else {
+                continue;
+            };
+            match self.select_items(&text) {
+                Ok(keys) => {
+                    let cfg = CoverCfg::Push {
+                        tier,
+                        pull,
+                        keys,
+                        rule: Some(text),
+                    };
+                    if let Err(e) = self.covers.set(pos, face, cfg) {
+                        eprintln!("{pos:?} 的面件规则装不回去：{e:?}");
+                    }
+                }
+                Err(e) => {
+                    eprintln!("{pos:?} 的面件规则读不懂，已取下：{e}");
+                    self.covers.remove(pos, face);
+                }
+            }
+        }
+    }
+
     pub(crate) fn cover_text(&self, face: u8, cfg: &CoverCfg) -> String {
         let items = self.items();
         let key = |i: u32| items.get(mw_items::ItemId(i)).key.as_str();
         let want = match cfg {
-            CoverCfg::Push { tier, pull, keys } => CoverWant::Push {
+            CoverCfg::Push {
+                tier,
+                pull,
+                rule: Some(rule),
+                ..
+            } => CoverWant::PushRule {
+                pull: *pull,
+                tier: *tier,
+                rule,
+            },
+            CoverCfg::Push {
+                tier, pull, keys, ..
+            } => CoverWant::Push {
                 pull: *pull,
                 tier: *tier,
                 keys: keys.iter().map(|&i| key(i)).collect(),

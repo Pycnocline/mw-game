@@ -1,6 +1,7 @@
 //! 机器面件的设置文本：贴面走 [`crate::Kind::Configure`]，文本是 `cover:` 开头的一行。
 //!
 //! - `cover:<面>:push:<push|pull>:<级别>:<键,键>` 推送件
+//! - `cover:<面>:push:<push|pull>:<级别>:rule=<规则>` 按规则卡片筛选的推送件
 //! - `cover:<面>:meter:<push|pull>:<topup|exact|keep>:<件数>:<键>` 定量件
 //! - `cover:<面>:pump:<push|pull>:<级别>` 泵件
 //! - `cover:<面>:signal:<stock|progress|working>` 信号件
@@ -23,6 +24,15 @@ pub enum CoverWant<'a> {
         tier: u8,
         /// 白名单物品键。
         keys: Vec<&'a str>,
+    },
+    /// 按规则卡片筛选的推送件。
+    PushRule {
+        /// 从邻格拉入。
+        pull: bool,
+        /// 级别。
+        tier: u8,
+        /// `mw-filter` 的规则原文。
+        rule: &'a str,
     },
     /// 定量件。
     Meter {
@@ -65,6 +75,9 @@ pub fn cover_item(face: u8, want: Option<&CoverWant<'_>>) -> String {
         Some(CoverWant::Push { pull, tier, keys }) => {
             format!("push:{}:{tier}:{}", dir(*pull), keys.join(","))
         }
+        Some(CoverWant::PushRule { pull, tier, rule }) => {
+            format!("push:{}:{tier}:rule={rule}", dir(*pull))
+        }
         Some(CoverWant::Meter { pull, mode, n, key }) => {
             format!("meter:{}:{mode}:{n}:{key}", dir(*pull))
         }
@@ -93,11 +106,18 @@ pub fn parse_cover(item: &str) -> Option<CoverSpec<'_>> {
     let want = match kind {
         "off" => None,
         "push" => {
+            // 第三段整段保留：规则原文里可以有冒号。
+            let mut p = rest.splitn(3, ':');
             let pull = pull_of(p.next()?)?;
             let tier = p.next()?.parse().ok()?;
-            let keys = p.next().unwrap_or("").split(',');
-            let keys = keys.filter(|k| !k.is_empty()).collect();
-            Some(CoverWant::Push { pull, tier, keys })
+            let last = p.next().unwrap_or("");
+            Some(match last.strip_prefix("rule=") {
+                Some(rule) => CoverWant::PushRule { pull, tier, rule },
+                None => {
+                    let keys = last.split(',').filter(|k| !k.is_empty()).collect();
+                    CoverWant::Push { pull, tier, keys }
+                }
+            })
         }
         "meter" => Some(CoverWant::Meter {
             pull: pull_of(p.next()?)?,

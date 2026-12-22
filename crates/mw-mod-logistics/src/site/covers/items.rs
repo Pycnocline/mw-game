@@ -129,6 +129,12 @@ impl Covers {
                 _ => (now / step + 1) * step,
             };
             let act = match cfg {
+                // 规则一样也没选中：空名单在搬运规则里是“不限”，这里要的是不搬。
+                CoverCfg::Push {
+                    keys,
+                    rule: Some(_),
+                    ..
+                } if keys.is_empty() => continue,
                 CoverCfg::Push { tier, keys, .. } => {
                     let dir = if pull {
                         Direction::Pull
