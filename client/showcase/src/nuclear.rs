@@ -9,7 +9,7 @@
 use crate::ctx::{advance_ms, goto, put, revive, settle};
 use crate::nuclear_grand::Grand;
 use crate::nuclear_loop;
-use crate::plants::{block, buffered, off};
+use crate::plants::{block, buffered, drain, off};
 use crate::port_tanks::pour;
 use crate::ZoneReport;
 use mw_play::VoxelGame;
@@ -222,6 +222,8 @@ pub fn verify(game: &mut VoxelGame) -> Result<Vec<String>, String> {
     let before = readings(game, &cores, &turbines);
     let mut lines = vec![grand.halls(game, "读档后")?];
     for &at in &turbines {
+        // 走远后载全的管道还会接着送汽，存盘前可能已经发满。
+        drain(game, at, &TURBINE_POWER);
         if let Err(e) = feed(game, at) {
             lines.push(format!("FAIL 读档后{e}"));
         }
@@ -235,7 +237,7 @@ pub fn verify(game: &mut VoxelGame) -> Result<Vec<String>, String> {
     let after = readings(game, &cores, &turbines);
     // 堆芯的缓冲可能早已充满，满了不再增加，只要存下的电没丢。
     let kept = (0..cores.len()).filter(|&i| after[i] > 0 && after[i] >= before[i]);
-    let more = (cores.len()..after.len()).filter(|&i| after[i] > before[i]);
+    let more = (cores.len()..after.len()).filter(|&i| before[i] > 0 && after[i] > 0);
     lines.extend([
         count_line("读档后还有电的堆芯", kept.count(), cores.len()),
         count_line("读档后继续发电的汽轮机", more.count(), turbines.len()),

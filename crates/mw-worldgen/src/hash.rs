@@ -23,6 +23,26 @@ pub fn hash2_versioned(version: u32, seed: i64, purpose: u32, x: i64, z: i64) ->
     hash3_versioned(version, seed, purpose, x, 0, z)
 }
 
+/// 散列的中间状态：逐个吃进坐标。相邻格点的前几个坐标相同，可以共用前面几步。
+/// 依次吃进 x、y、z 与 [`hash3`] 结果相同。
+#[derive(Clone, Copy)]
+pub(crate) struct Partial(u64);
+
+impl Partial {
+    pub fn new(seed: i64, purpose: u32) -> Self {
+        let tag = (u64::from(purpose) << 32) | u64::from(GENERATOR_VERSION);
+        Partial(mix64(seed as u64 ^ tag))
+    }
+
+    pub fn with(self, v: i64) -> Self {
+        Partial(mix64(self.0 ^ v as u64))
+    }
+
+    pub fn value(self) -> u64 {
+        self.0
+    }
+}
+
 /// 由种子、用途标识和三个整数坐标得到 64 位散列。
 pub fn hash3(seed: i64, purpose: u32, x: i64, y: i64, z: i64) -> u64 {
     hash3_versioned(GENERATOR_VERSION, seed, purpose, x, y, z)
@@ -60,6 +80,12 @@ mod tests {
         assert_eq!(hash2(7, 1, 3, -4), hash2(7, 1, 3, -4));
         assert_ne!(hash2(7, 1, 3, -4), hash2(7, 2, 3, -4));
         assert_ne!(hash2(7, 1, 3, -4), hash2(7, 1, -4, 3));
+    }
+
+    #[test]
+    fn partial_hash_matches_the_whole() {
+        let p = Partial::new(-9, 5).with(-3).with(12).with(7);
+        assert_eq!(p.value(), hash3(-9, 5, -3, 12, 7));
     }
 
     #[test]

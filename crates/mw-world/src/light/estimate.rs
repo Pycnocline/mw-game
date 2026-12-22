@@ -6,39 +6,49 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use super::spread;
-use crate::block::BlockRegistry;
+use crate::block::{BlockId, BlockRegistry};
 use crate::chunk::Chunk;
 use crate::coords::{BlockPos, ChunkPos, CHUNK_VOLUME};
 use crate::light_rows::LightRows;
+use crate::rows::ROW;
 use crate::world::{BlockAccess, Light, World};
 use crate::world_share::SharedChunk;
 
 /// 一层 16×16 格的天光。
 type Layer = [u8; 256];
+/// 开阔天空和全黑。
+const OPEN: Layer = [15; 256];
+const DARK: Layer = [0; 256];
 
 /// 一列里的一个区块：高度、在待估列表里的下标（只用来挡光的没有）、内容。
 type Entry = (i32, Option<usize>, Arc<Chunk>);
 
 /// 天光穿过一个区块，`each` 按从上到下的次序收到每层下标与该层的天光。
+/// 全黑之后下面各层也全黑，不再回调。
 fn descend(
     chunk: &Chunk,
     registry: &dyn BlockRegistry,
     sky: &mut Layer,
     mut each: impl FnMut(usize, &Layer),
 ) {
-    let props: Vec<(bool, u8)> = chunk
-        .palette()
-        .iter()
-        .map(|&id| (registry.is_opaque(id), registry.light_filter(id)))
-        .collect();
+    // 过滤 15 就一点光也不剩，与不透明相同。
+    let cost = |&id: &BlockId| match registry.is_opaque(id) {
+        true => 15,
+        false => registry.light_filter(id).min(15),
+    };
+    let costs: Vec<u8> = chunk.palette().iter().map(cost).collect();
+    let clear = chunk.uniform().is_some() && costs[0] == 0 && *sky == OPEN;
     for y in (0..16).rev() {
-        for (i, level) in sky.iter_mut().enumerate() {
-            let (opaque, filter) = props[chunk.palette_index(y * 256 + i)];
-            *level = if opaque {
-                0
-            } else {
-                spread(*level, true, true, filter)
-            };
+        if *sky == DARK {
+            return;
+        }
+        if !clear {
+            for (z, row) in sky.chunks_exact_mut(ROW).enumerate() {
+                let codes = chunk.palette_row(y * ROW + z);
+                for (level, code) in row.iter_mut().zip(codes) {
+                    *level = spread(*level, true, true, costs[code as usize]);
+                }
+            }
         }
         each(y, sky);
     }
@@ -67,11 +77,16 @@ pub fn estimate_sky(
     above.iter().for_each(|p| add(p.pos, None, &p.chunk));
     for column in columns.values_mut() {
         column.sort_by_key(|c| std::cmp::Reverse(c.0));
-        let mut sky: Layer = [15; 256];
+        // 最低的待估区块以下不影响结果。
+        let wanted = |c: &Entry| c.1.is_some_and(|i| parts[i].lit.is_none());
+        let Some(lowest) = column.iter().rposition(wanted) else {
+            continue;
+        };
+        let mut sky = OPEN;
         let mut last = None;
-        for (y, at, chunk) in column.iter() {
+        for (y, at, chunk) in &column[..=lowest] {
             if last.is_some_and(|l| l != y + 1) {
-                sky = [15; 256];
+                sky = OPEN;
             }
             last = Some(*y);
             let target = at.filter(|&i| parts[i].lit.is_none());

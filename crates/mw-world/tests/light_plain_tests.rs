@@ -185,6 +185,42 @@ fn the_estimate_is_never_brighter_and_exact_under_open_sky() {
     ));
 }
 
+/// 整块估算与逐格往上找的 [`World::light_or_sky`] 一致，列里缺区块、部分算过光照时也一样。
+#[test]
+fn the_estimate_matches_the_single_cell_version() {
+    let reg = registry();
+    for seed in 1..=12 {
+        let mut rng = Rng(seed * 15_485_863);
+        let mut w = World::new();
+        let mut fill = |w: &mut World, share: u32| {
+            for i in 0..54 {
+                let p = ChunkPos::new(i % 3, i / 9, i / 3 % 3);
+                if !w.is_loaded(p) && rng.below(100) < share {
+                    w.insert_chunk(p, chunk(&mut rng));
+                }
+            }
+        };
+        fill(&mut w, 40);
+        FloodLight.update(&mut w, &reg);
+        fill(&mut w, 70);
+        let mut parts = w.share_around(ChunkPos::new(1, 1, 1), 1);
+        let above = w.share_around(ChunkPos::new(1, 4, 1), 1);
+        estimate_sky(&mut parts, &above, &reg);
+        for part in &parts {
+            let guess = part.light.as_deref().expect("都有光照");
+            for (i, &g) in guess.iter().enumerate() {
+                let at = part.pos.origin().offset([
+                    (i % 16) as i32,
+                    (i / 256) as i32,
+                    (i / 16 % 16) as i32,
+                ]);
+                let one = w.light_or_sky(at, &reg);
+                assert_eq!((g >> 4, g & 15), (one.sky, one.block), "{seed} {at:?}");
+            }
+        }
+    }
+}
+
 /// 与整区泛洪不同的区块。
 fn wrong(w: &World, reg: &Registry) -> Vec<ChunkPos> {
     let mut full = World::new();

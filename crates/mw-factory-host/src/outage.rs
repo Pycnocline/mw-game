@@ -93,6 +93,11 @@ impl OutageSite {
                     let (Some(kind), Some(chunk)) = (self.kind, world.chunk(c)) else {
                         continue;
                     };
+                    // 绝大多数区块没有记录仪，先看调色板，不逐格扫。
+                    if !chunk.palette().contains(&kind) {
+                        self.at.retain(|p, _| p.chunk() != c);
+                        continue;
+                    }
                     let origin = c.origin();
                     let found: BTreeSet<BlockPos> = chunk
                         .iter()

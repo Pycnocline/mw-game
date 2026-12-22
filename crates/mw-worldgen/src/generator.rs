@@ -4,6 +4,7 @@ use crate::access::{ChunkAccess, Slab};
 use crate::cave_flora::CaveFloraStage;
 use crate::caves::CaveStage;
 use crate::climate::{ClimateSource, LatticeClimate};
+use crate::columns::{ColumnCache, Columns};
 use crate::decor_stage::DecorStage;
 use crate::dispatch::{SerialDispatch, WorkDispatch};
 use crate::ores::{DepositSource, ScatteredDeposits};
@@ -31,6 +32,7 @@ pub trait Stage: Send + Sync {
     fn apply(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess);
 }
 
+/// `seed`、`height` 和 `climate` 要在生成第一个区块之前定好：地表按列缓存，之后再换会混用旧值。
 pub struct WorldGen {
     pub seed: i64,
     pub palette: Palette,
@@ -38,6 +40,8 @@ pub struct WorldGen {
     pub climate: Box<dyn ClimateSource>,
     pub deposits: Box<dyn DepositSource>,
     pub stages: Vec<Box<dyn Stage>>,
+    /// 算过的地表，新建时取默认值即可。
+    pub columns: ColumnCache,
 }
 
 impl WorldGen {
@@ -64,6 +68,7 @@ impl WorldGen {
                 Box::new(SpecialtyStage),
                 Box::new(crate::support::SupportStage),
             ],
+            columns: ColumnCache::default(),
         }
     }
 
@@ -94,7 +99,13 @@ impl WorldGen {
     /// 生成一个区块。
     pub fn chunk(&self, pos: ChunkPos) -> Chunk {
         let mut slab = Slab::new(pos, AIR);
-        let ctx = self.ctx();
+        let (height, climate) = (&*self.height, &*self.climate);
+        let columns = Columns::new(self.seed, height, climate, &self.columns, pos);
+        let ctx = GenCtx {
+            height: &columns,
+            climate: &columns,
+            ..self.ctx()
+        };
         for s in &self.stages {
             s.apply(&ctx, &mut slab);
         }

@@ -1,6 +1,7 @@
 //! 流式加载的网格后台任务：粗细层级切换与网格任务派发。
 
 use super::budget::Budget;
+use super::depth::Kind;
 use super::jobs::{neighbours, track, SNAPSHOT_BUDGET};
 use super::*;
 use crate::convert::part;
@@ -116,7 +117,9 @@ impl ChunkStreamer {
 
     /// 后台网格化并发上限（显式标记的玩家交互编辑可旁路）。
     pub(super) fn max_meshing(&self) -> usize {
-        (self.cfg.threads * 4).clamp(4, 32)
+        let threads = self.cfg.threads;
+        self.depth
+            .limit(Kind::Mesh, threads, (threads * 4).clamp(4, 32))
     }
 
     pub(super) fn request_meshes(&mut self, out: &mut StreamUpdate) {
@@ -124,7 +127,8 @@ impl ChunkStreamer {
         self.wanting_mesh.extend(self.world.take_dirty());
         self.interactive_dirty
             .retain(|p| self.wanting_mesh.contains(p));
-        let mut budget = self.cfg.max_snapshots;
+        let snapshots = self.depth.per_frame(self.cfg.max_snapshots);
+        let mut budget = snapshots;
         let time = Budget::new(SNAPSHOT_BUDGET);
         let max_meshing = self.max_meshing();
         let mut deferred = Vec::new();
@@ -147,7 +151,7 @@ impl ChunkStreamer {
                 continue;
             }
             let interactive = self.interactive_dirty.contains(&pos);
-            if budget == 0 || (budget < self.cfg.max_snapshots && time.spent()) {
+            if budget == 0 || (budget < snapshots && time.spent()) {
                 deferred.push(pos);
                 break;
             }

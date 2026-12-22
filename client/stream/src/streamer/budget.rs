@@ -2,6 +2,9 @@
 
 use std::time::{Duration, Instant};
 
+/// 一帧里收工作线程结果的时间预算。
+pub(super) const COLLECT: Duration = Duration::from_micros(2500);
+
 /// 一段工作的时间预算。至少允许做一件事，避免预算太小而饿死。
 pub(super) struct Budget {
     start: Instant,
