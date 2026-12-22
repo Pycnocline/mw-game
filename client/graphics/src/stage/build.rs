@@ -15,9 +15,15 @@ pub(super) const TEMPORAL: Output = Output {
 };
 
 impl Stage {
-    /// 当前算法不能再用：厂商算法改用通用的，通用的改用普通放大。
+    /// 当前算法不能再用：先退到通用算法，已经退过就改用普通放大。
     pub fn fail(&mut self, why: String) {
-        if matches!(&self.temporal, Temporal::Ready(kit) if kit.method != Method::General) {
+        // 编译到一半失败时还没有成品，按玩家选的算。
+        let used = match &self.temporal {
+            Temporal::Ready(kit) => kit.method,
+            _ => self.quality.method,
+        };
+        let picked = used != Method::General;
+        if picked && self.refused.is_none() {
             eprintln!("改用通用超分：{why}");
             self.refused = Some(why);
             self.restart();
@@ -72,6 +78,8 @@ impl Stage {
         match built {
             Ok((kit, voxels)) => {
                 self.temporal = Temporal::Ready(kit);
+                // 新算法还没有自己的贴图：让 [`Stage::fit`] 重建一遍，尺寸没变也不例外。
+                self.targets.temporal = None;
                 voxels
             }
             Err(why) => {

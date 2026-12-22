@@ -17,6 +17,8 @@ pub enum UpscaleMethod {
     /// 各家显卡都能用的算法。
     #[default]
     General,
+    /// 自研的，按方块世界定制；静止画面更清楚，通用算法用不了的电脑也能用。
+    Own,
     /// XeSS-SR，要玩家自己把库文件放到游戏旁边。
     XessSr,
 }
@@ -24,6 +26,7 @@ pub enum UpscaleMethod {
 impl From<String> for UpscaleMethod {
     fn from(name: String) -> Self {
         match name.as_str() {
+            "own" => Self::Own,
             "xess_sr" => Self::XessSr,
             _ => Self::General,
         }
@@ -46,7 +49,7 @@ pub struct UpscaleSettings {
     pub sharpness: f32,
     /// 玩家选的算法；能不能用见 [`Self::method`]。
     pub method: UpscaleMethod,
-    /// 游戏旁边有没有 XeSS-SR 的库文件，由客户端读设置时填。没有就不列出这个选项。
+    /// 游戏旁边有没有 XeSS-SR 的库文件，由客户端读设置时填。没有就选不到它。
     #[serde(skip)]
     pub xess_installed: bool,
 }
@@ -82,16 +85,10 @@ impl UpscaleSettings {
 
     /// 该用的算法：库文件不在时按通用算法，选择仍然保留。
     pub fn method(&self) -> UpscaleMethod {
-        if self.xess_installed {
-            self.method
-        } else {
-            UpscaleMethod::General
+        match self.method {
+            UpscaleMethod::XessSr if !self.xess_installed => UpscaleMethod::General,
+            method => method,
         }
-    }
-
-    /// 设置页是否列出这一项。
-    pub(crate) fn lists(&self, f: Field) -> bool {
-        f != Field::UpscaleMethod || self.xess_installed
     }
 
     /// 降低了比例却没开超分，画面会发糊。
@@ -104,9 +101,10 @@ impl UpscaleSettings {
     }
 
     pub(super) fn toggle_method(&mut self) {
-        self.method = match self.method {
-            UpscaleMethod::General => UpscaleMethod::XessSr,
-            UpscaleMethod::XessSr => UpscaleMethod::General,
+        self.method = match self.method() {
+            UpscaleMethod::General => UpscaleMethod::Own,
+            UpscaleMethod::Own if self.xess_installed => UpscaleMethod::XessSr,
+            UpscaleMethod::Own | UpscaleMethod::XessSr => UpscaleMethod::General,
         };
     }
 
@@ -128,7 +126,7 @@ impl UpscaleSettings {
                 Some(f32::from(step) / f32::from(STEPS))
             }
             Field::Upscale => Some(f32::from(self.temporal())),
-            Field::UpscaleMethod => Some(f32::from(self.method == UpscaleMethod::XessSr)),
+            Field::UpscaleMethod => Some(f32::from(self.method() != UpscaleMethod::General)),
             Field::Sharpness => Some(self.sharpness),
             _ => None,
         }
@@ -162,8 +160,9 @@ impl UpscaleSettings {
             } else {
                 "settings.val.off"
             })),
-            Field::UpscaleMethod => Some(crate::i18n::tr(match self.method {
+            Field::UpscaleMethod => Some(crate::i18n::tr(match self.method() {
                 UpscaleMethod::General => "settings.val.upscale_general",
+                UpscaleMethod::Own => "settings.val.upscale_own",
                 UpscaleMethod::XessSr => "settings.val.upscale_xess",
             })),
             Field::Sharpness => Some(format!("{}%", (self.sharpness * 100.0).round())),
@@ -234,15 +233,27 @@ mod tests {
     #[test]
     fn the_method_is_kept_by_name_but_needs_its_library() {
         let mut s = Settings::default();
-        assert!(!s.upscale.lists(Field::UpscaleMethod));
+        s.toggle(Field::UpscaleMethod);
+        assert_eq!(s.upscale.method(), UpscaleMethod::Own);
+        assert!(s.to_json().contains("\"own\""));
+        assert_eq!(
+            Settings::from_json(&s.to_json()).unwrap().upscale,
+            s.upscale
+        );
+        s.toggle(Field::UpscaleMethod);
+        assert_eq!(s.upscale.method, UpscaleMethod::General, "没有库文件时跳过");
+
+        s.upscale.xess_installed = true;
+        s.toggle(Field::UpscaleMethod);
         s.toggle(Field::UpscaleMethod);
         assert!(s.to_json().contains("xess_sr"));
         let mut back = Settings::from_json(&s.to_json()).unwrap();
         assert_eq!(back.upscale.method, UpscaleMethod::XessSr);
         assert_eq!(back.upscale.method(), UpscaleMethod::General);
         back.upscale.xess_installed = true;
-        assert!(back.upscale.lists(Field::UpscaleMethod));
         assert_eq!(back.upscale.method(), UpscaleMethod::XessSr);
+        back.toggle(Field::UpscaleMethod);
+        assert_eq!(back.upscale.method, UpscaleMethod::General);
         let s = Settings::from_json(r#"{"upscale": {"method": "later"}}"#).unwrap();
         assert_eq!(s.upscale.method, UpscaleMethod::General);
     }

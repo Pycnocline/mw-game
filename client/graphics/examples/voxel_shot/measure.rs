@@ -106,3 +106,17 @@ pub fn ghost(want: &Image, got: &Image, passed: &[Image], now: &Image) -> f32 {
     }
     sum / count.max(1) as f32
 }
+
+/// 移动时抖不抖：相邻两帧之间，亮度变化与参考图的变化差多少（均方根）。两组画面按同样的顺序排。
+/// 单帧信噪比看不出锯齿爬动，这个数能。
+pub fn crawl(want: &[Vec<f32>], got: &[Vec<f32>]) -> f32 {
+    let (mut sum, mut count) = (0f64, 0usize);
+    for (w, g) in want.windows(2).zip(got.windows(2)) {
+        for i in 0..w[0].len() {
+            let off = (g[1][i] - g[0][i]) - (w[1][i] - w[0][i]);
+            sum += f64::from(off).powi(2);
+            count += 1;
+        }
+    }
+    (sum / count.max(1) as f64).sqrt() as f32
+}

@@ -103,6 +103,7 @@ impl Shared {
                 motion: &motion,
                 reactive: &reactive,
                 result: &result,
+                reprojection: glam::Mat4::IDENTITY.to_cols_array(),
                 jitter: [0.; 2],
                 near: crate::view::NEAR,
                 far: crate::view::FAR,

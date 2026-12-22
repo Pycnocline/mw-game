@@ -88,6 +88,7 @@ impl Renderer {
             motion: &images.motion.texture,
             reactive: &images.reactive.texture,
             result: &images.result.texture,
+            reprojection: step.reprojection.world,
             jitter: step.jitter.to_array(),
             near: NEAR,
             far: lens.far,

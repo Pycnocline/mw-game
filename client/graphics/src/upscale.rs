@@ -4,7 +4,10 @@ use std::sync::Arc;
 use std::sync::Mutex;
 use wgpu::*;
 
+#[cfg(test)]
+mod bench;
 mod dilate;
+mod own;
 pub mod shared;
 #[cfg(target_os = "macos")]
 mod system;
@@ -22,6 +25,8 @@ pub struct Inputs<'a> {
     pub motion: &'a Texture,
     pub reactive: &'a Texture,
     pub result: &'a Texture,
+    /// 本帧抖动后的裁剪坐标（深度先减一）到上一帧裁剪坐标，只对静止的世界成立。
+    pub reprojection: [f32; 16],
     /// 子像素偏移，单位绘制像素。
     pub jitter: [f32; 2],
     pub near: f32,
@@ -55,9 +60,11 @@ pub trait Upscaler: Send {
 /// 玩家选的放大算法。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Method {
-    /// 各家显卡通用的，或系统自带的。
+    /// 各家显卡通用的，或系统自带的；用不了时自动改用自研的。
     #[default]
     General,
+    /// 自研的，按方块世界定制，任何后端都能用。
+    Own,
     /// 厂商的 XeSS-SR；用不了时自动改用通用的。
     XessSr,
 }
@@ -97,11 +104,22 @@ impl Source {
     }
 
     /// 实际会用的算法。
-    fn method(&self, wanted: Method) -> Method {
+    fn method(&self, device: &Device, wanted: Method) -> Method {
         match (wanted, self.vendor()) {
             (Method::XessSr, Some(_)) => Method::XessSr,
+            (Method::Own, _) => Method::Own,
+            _ if self.general_missing(device).is_some() => Method::Own,
             _ => Method::General,
         }
+    }
+
+    /// 通用算法缺什么；`None` 表示可用。
+    pub fn general_missing(&self, device: &Device) -> Option<&'static str> {
+        #[cfg(target_os = "macos")]
+        if self.backend == Backend::Metal {
+            return system::System::missing(device);
+        }
+        Shared::missing(device, self.backend)
     }
 }
 
@@ -145,14 +163,10 @@ pub fn open_device(
 
 /// 这台设备为什么用不了时域放大；`None` 表示有算法可用。
 pub fn missing(device: &Device, source: &Source, method: Method) -> Option<&'static str> {
-    if source.method(method) == Method::XessSr {
-        return None;
+    match source.method(device, method) {
+        Method::Own => own::Own::missing(source.backend),
+        Method::General | Method::XessSr => None,
     }
-    #[cfg(target_os = "macos")]
-    if source.backend == Backend::Metal {
-        return system::System::missing(device);
-    }
-    Shared::missing(device, source.backend)
 }
 
 /// 选一种算法并备好，连同实际选中的一起返回。先用 [`missing`] 确认可用。
@@ -164,20 +178,26 @@ pub fn create(
     method: Method,
     linear: bool,
 ) -> Result<(Box<dyn Upscaler>, Method), String> {
+    let method = source.method(device, method);
     #[cfg(not(target_os = "macos"))]
     if let (Method::XessSr, Some(library)) = (method, source.vendor()) {
         let made = xess::Xess::new(device, library.clone(), linear);
         return Ok((Box::new(made), Method::XessSr));
     }
-    let _ = method;
+    if method == Method::Own {
+        return Ok((Box::new(own::Own::new(device, queue, linear)?), Method::Own));
+    }
     #[cfg(target_os = "macos")]
     if source.backend == Backend::Metal {
         return Ok((Box::new(system::System::new(device)?), Method::General));
     }
     debug_assert_eq!(source.backend, Backend::Vulkan);
     let _queue = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
-    Ok((
-        Box::new(Shared::new(device, queue, linear)?),
-        Method::General,
-    ))
+    match Shared::new(device, queue, linear) {
+        Ok(made) => Ok((Box::new(made), Method::General)),
+        Err(why) => {
+            eprintln!("改用自研超分：{why}");
+            Ok((Box::new(own::Own::new(device, queue, linear)?), Method::Own))
+        }
+    }
 }

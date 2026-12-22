@@ -415,7 +415,7 @@ settings.field.ground_cover = Ground Cover
 settings.field.glow = Glow & Auto Exposure (High)
 settings.field.render_scale = Render Scale (lower = faster)
 settings.field.upscale = Upscaling (sharper)
-settings.field.upscale_method = Upscaler (restart to apply)
+settings.field.upscale_method = Upscaler
 settings.field.sharpness = Upscale Sharpness
 settings.field.fps_cap = FPS Cap
 settings.field.show_fps = Show FPS
@@ -452,7 +452,8 @@ settings.val.cover_sparse = Sparse
 settings.val.cover_standard = Standard
 settings.val.cover_lush = Lush
 settings.val.upscale_general = General
-settings.val.upscale_xess = XeSS-SR
+settings.val.upscale_own = Built-in
+settings.val.upscale_xess = XeSS-SR (restart to apply)
 
 settings.lang.zh_cn = 简体中文
 settings.lang.en_us = English
@@ -721,6 +722,7 @@ desk.hud.dbg_frame = Frame {ms} ms  GPU {gpu}  Present {present}
 desk.hud.dbg_scene = Scene {w}×{h}  Upscaling {up}
 desk.hud.dbg_framegen = Frame generation: {real} real, {sent} shown
 desk.hud.upscale.on = on
+desk.hud.upscale.own = on (built-in)
 desk.hud.upscale.xess = on (XeSS-SR)
 desk.hud.upscale.off = off
 desk.hud.upscale.waiting = preparing

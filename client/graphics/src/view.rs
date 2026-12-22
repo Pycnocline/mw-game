@@ -203,7 +203,7 @@ pub fn phases(render: u32, display: u32) -> u32 {
 }
 
 /// 低差异序列给出的子像素偏移，±0.5 像素。
-fn jitter(index: u32, phases: u32) -> Vec2 {
+pub fn jitter(index: u32, phases: u32) -> Vec2 {
     let radical = |mut i: u32, base: u32| {
         let (mut f, mut r) = (1., 0.);
         while i > 0 {

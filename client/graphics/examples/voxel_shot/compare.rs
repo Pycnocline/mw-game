@@ -1,11 +1,12 @@
 //! 各种画质设置与四倍边长超采样参考图的差距。
-//! 用法：cargo run --release -p mw-graphics --example voxel_shot -- --compare 输出目录 [base|low|high|linear] [窗口高度，默认 540]
+//! 用法：cargo run --release -p mw-graphics --example voxel_shot -- --compare 输出目录 [base|low|high|linear] [窗口高度，默认 540] [own]
+//! 末尾加 `own` 用自研的时域放大，否则用通用的。
 //! `linear` 是高档加光晕，场景走线性亮度。四种情形：静止、移动、切镜头、物体横穿而镜头不动。
-//! 每行给出信噪比（dB，越高越接近参考图）、细节（1 最好）、闪烁和拖影（越小越好），
+//! 每行给出信噪比（dB，越高越接近参考图）、细节（1 最好）、闪烁、爬动和拖影（越小越好），
 //! 含义见 [`crate::measure`]；最后一帧存成 PNG。
 use glam::Vec3;
 use mw_graphics::voxel::pack::{ShaderPack, Tier};
-use mw_graphics::{Quality, Renderer};
+use mw_graphics::{Quality, Renderer, UpscaleMethod};
 use mw_scene::scene::{Cube, Frame};
 use mw_scene::voxel::{ChunkMesh, MeshPart};
 use std::path::Path;
@@ -18,6 +19,8 @@ const SUPER: u32 = 4;
 const FRAMES: u32 = 40;
 /// 静止时量最后这么多帧的闪烁；是抖动周期 8 的整数倍。
 const WATCHED: u32 = 16;
+/// 移动时看最后这么多帧抖不抖。
+const TRACKED: u32 = 4;
 /// 物体前几帧经过的地方要看有没有拖影。
 const PASSED: u32 = 12;
 
@@ -104,6 +107,10 @@ pub fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         Some(h) => h.parse().map_err(|_| "窗口高度要是整数")?,
         None => 540,
     };
+    let method = match args.next().as_deref() {
+        Some("own") => UpscaleMethod::Own,
+        _ => UpscaleMethod::General,
+    };
     let size = [height * 16 / 9, height];
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let take = |r: &mut Renderer, shot, left, name: &str| {
@@ -115,7 +122,7 @@ pub fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         scale,
         temporal,
         sharpness: 0.,
-        ..Quality::default()
+        method,
     };
     let modes = [
         ("native", quality(1., false)),
@@ -135,6 +142,16 @@ pub fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         let full = take(&mut big, shot, 0, &format!("reference-{name}.png"))?;
         want.push(full.shrink(SUPER as usize));
     }
+    let mut path = Vec::new();
+    for left in (1..TRACKED).rev() {
+        let full = take(
+            &mut big,
+            Shot::Moving,
+            left,
+            &format!("reference-moving-{left}.png"),
+        )?;
+        path.push(full.shrink(SUPER as usize));
+    }
     drop(big);
     let mut r = renderer(size, tier)?;
     // 不带历史的画面，用来找物体刚离开的地方。
@@ -147,22 +164,39 @@ pub fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         r.set_quality(q);
         for ((name, shot), want) in shots.iter().zip(&want) {
             let mut watched = Vec::new();
+            let mut trail = Vec::new();
             for left in (1..=if q.temporal { FRAMES } else { 0 }).rev() {
                 let image = take(&mut r, *shot, left, "warmup.png")?;
-                if *shot == Shot::Still && left < WATCHED {
+                let last = match shot {
+                    Shot::Still => WATCHED,
+                    Shot::Moving => TRACKED,
+                    _ => 0,
+                };
+                if left < last {
                     watched.push(image.luma());
+                    trail.push(image);
                 }
             }
             let got = take(&mut r, *shot, 0, &format!("{mode}-{name}.png"))?;
             let (drawn, problem) = r.render_size();
+            // 移动时每一帧的抖动位置不同，看最后几帧的平均，单独一帧靠运气。
+            let mut near = vec![measure::psnr(want, &got)];
+            if *shot == Shot::Moving {
+                near.extend(path.iter().zip(&trail).map(|(w, g)| measure::psnr(w, g)));
+            }
             let mut line = format!(
                 "{mode:14} {name:7} {:5.2} dB  细节 {:4.2}  {}×{}",
-                measure::psnr(want, &got),
+                near.iter().sum::<f32>() / near.len() as f32,
                 measure::detail(want, &got),
                 drawn[0],
                 drawn[1]
             );
-            if !watched.is_empty() {
+            if *shot == Shot::Moving && q.temporal {
+                watched.push(got.luma());
+                let mut wanted: Vec<_> = path.iter().map(Image::luma).collect();
+                wanted.push(want.luma());
+                line += &format!("  爬动 {:.2}", measure::crawl(&wanted, &watched));
+            } else if !watched.is_empty() {
                 watched.push(got.luma());
                 let [mean, top] = measure::flicker(&watched);
                 line += &format!("  闪烁 {mean:.3}，最闪处 {top:.2}");

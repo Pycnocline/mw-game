@@ -73,8 +73,37 @@ fn an_unsupported_backend_scales_plainly_and_says_why() {
     let p = Passes::new(&s.device);
     let mut stage = Stage::new(&s.device, size, s.output(), &p.layouts);
     stage.set_quality(ON);
-    advance(&mut stage, &s, &p, &Source::general(Backend::Metal));
+    advance(&mut stage, &s, &p, &Source::general(Backend::Gl));
     assert!(stage.problem().is_some());
     assert!(!stage.fit(&s.device, &s.queue, size));
     assert_eq!(stage.targets.render, [256, 256]);
+}
+
+/// 通用算法用不了的后端自动用自研的；游戏里改选算法、窗口没变时也要换得过去。
+#[test]
+fn own_upscaler_covers_other_backends_and_can_be_switched_to() {
+    let size = [512, 512];
+    let Ok(s) = Screen::open(None, size, false, crate::UpscaleMethod::General) else {
+        return;
+    };
+    let p = Passes::new(&s.device);
+    let mut stage = Stage::new(&s.device, size, s.output(), &p.layouts);
+    let mut run = |method, source: &Source| {
+        stage.set_quality(Quality { method, ..ON });
+        let recipe = || Recipe {
+            passes: p.layouts.clone(),
+            voxels: None,
+        };
+        stage.advance(&s.device, &s.queue, source, recipe, true);
+        assert_eq!(stage.problem(), None);
+        assert!(stage.fit(&s.device, &s.queue, size));
+        stage.method()
+    };
+    let other = Source::general(Backend::Dx12);
+    assert_eq!(run(Method::General, &other), Some(Method::Own));
+    if s.upscalers.general_missing(&s.device).is_none() {
+        assert_eq!(run(Method::Own, &s.upscalers), Some(Method::Own));
+        assert_eq!(run(Method::General, &s.upscalers), Some(Method::General));
+        assert_eq!(run(Method::Own, &s.upscalers), Some(Method::Own));
+    }
 }

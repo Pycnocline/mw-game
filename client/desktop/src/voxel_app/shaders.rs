@@ -35,6 +35,7 @@ fn tier(setting: ShaderTier) -> Tier {
 pub(super) fn method(settings: &Settings) -> UpscaleMethod {
     match settings.upscale.method() {
         settings::UpscaleMethod::General => UpscaleMethod::General,
+        settings::UpscaleMethod::Own => UpscaleMethod::Own,
         settings::UpscaleMethod::XessSr => UpscaleMethod::XessSr,
     }
 }
@@ -135,7 +136,7 @@ impl Play {
             self.apply_quality();
             return;
         }
-        let vendor = method(settings) != UpscaleMethod::General;
+        let vendor = method(settings) == UpscaleMethod::XessSr;
         if vendor && !self.shaders.refusal_shown && self.gpu.upscale_refused().is_some() {
             self.shaders.refusal_shown = true;
             self.set_notice(mw_ui::i18n::tr("desk.upscale.xess_unavailable"));
@@ -150,8 +151,11 @@ impl Play {
     /// F3 里的一行：场景实际绘制的尺寸，以及超分是否真的在用。
     pub(super) fn resolution_line(&self) -> String {
         let ([w, h], problem) = self.gpu.render_size();
-        let state = if self.gpu.upscale_method() == Some(UpscaleMethod::XessSr) {
+        let used = self.gpu.upscale_method();
+        let state = if used == Some(UpscaleMethod::XessSr) {
             "xess"
+        } else if used == Some(UpscaleMethod::Own) {
+            "own"
         } else if self.gpu.upscaling() {
             "on"
         } else if problem.is_some() {
