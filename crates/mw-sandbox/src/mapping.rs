@@ -43,7 +43,10 @@ pub const RENAMED: [(&str, &str, bool); 27] = [
 ];
 
 /// `(方块名, 掉落物品名)`：生存模式破坏时不掉自身对应物品的方块。
-pub const DROP_OVERRIDES: [(&str, &str); 1] = [("base:stone", "cobble")];
+pub const DROP_OVERRIDES: [(&str, &str); 2] = [
+    ("base:stone", "cobble"),
+    ("base:specialty_red_crystal", "item_red_crystal"),
+];
 
 /// 能藏着野生麦种的草。
 const SEED_GRASS: [&str; 2] = ["base:grass_tuft", "base:tall_grass"];
@@ -164,6 +167,10 @@ mod tests {
         assert_eq!(
             drop_for_block(&items, "base:ore_coal").as_deref(),
             Some("coal")
+        );
+        assert_eq!(
+            drop_for_block(&items, "base:ore_sulfur").as_deref(),
+            Some("ore_sulfur")
         );
         assert_eq!(
             drop_for_block(&items, "base:reed").as_deref(),

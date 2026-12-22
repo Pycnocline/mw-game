@@ -23,7 +23,7 @@ fn smelting_line_machines_share_one_recipe_list_per_station() {
     let c = Content::load_shell(&items, &recipes, &full).unwrap();
     let id = |n: &str| full.lookup(&format!("base:{n}")).unwrap();
     let key = |item: u32| items.get(mw_items::ItemId(item)).key.clone();
-    // 每个工位的配方条数由 ore_recipes 的表独立数出：洗选 2、分离 1、熔炼 2。
+    // 每个工位的配方条数由 ore_recipes 的表独立数出：洗选 2、分离 1、熔炼 2；二、三档熔炉另有炉渣出铅锭 1 条。
     for (blocks, want) in [
         (vec!["washer_t1", "washer_t2", "washer_t3", "washer_t4"], 2),
         (
@@ -35,7 +35,7 @@ fn smelting_line_machines_share_one_recipe_list_per_station() {
             ],
             1,
         ),
-        (vec!["furnace_t2", "furnace_t3"], 2),
+        (vec!["furnace_t2", "furnace_t3"], 3),
     ] {
         for b in blocks {
             assert_eq!(c.recipes_for(id(b)).len(), want, "{b}");
