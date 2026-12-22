@@ -6,7 +6,7 @@ mw-game 是第一人称体素工业沙盒，本机单人运行，无需联网。
 | --- | --- | --- |
 | Windows x64 | `mw-nightly-windows-x64.zip` | 双击 `mw-game.exe` |
 | Linux x64 | `mw-nightly-linux-x64.tar.gz` | `./mw-game`（要声音需系统有 ALSA 库 `libasound2`） |
-| macOS 通用 | `mw-nightly-macos-universal.zip` | 在 `mw-game` 上按住 Control 点击选“打开”，被拦截时到“隐私与安全性”里放行 |
+| macOS（Apple 芯片） | `mw-nightly-macos-arm64.zip` | 在 `mw-game` 上按住 Control 点击选“打开”，被拦截时到“隐私与安全性”里放行 |
 
 测试版没有开发者签名，系统可能提示风险，请核对来源。界面使用系统中文字体，缺字时用环境变量 `MW_FONT` 指定中文字体文件。
 
@@ -40,7 +40,7 @@ mw-game 是第一人称体素工业沙盒，本机单人运行，无需联网。
 
 ## 从源码启动
 
-安装 Rust 1.92.0 和本机链接工具，在 `client` 目录运行下方命令。使用 rustup 时，[工具链配置](rust-toolchain.toml)会自动选择客户端版本并准备通用桌面包的交叉编译目标。
+安装 Rust 1.92.0 和本机链接工具，在 `client` 目录运行下方命令。使用 rustup 时，[工具链配置](rust-toolchain.toml)会自动选择客户端版本。
 
 ```bash
 cargo run --release --locked -p mw-desktop --bin mw-game

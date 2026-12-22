@@ -17,10 +17,10 @@ licenses="$(cd "$(dirname "$0")/../.." && pwd)/THIRD_PARTY_LICENSES.txt"
 required=(
     mw-nightly-windows-x64.zip
     mw-nightly-linux-x64.tar.gz
-    mw-nightly-macos-universal.zip
+    mw-nightly-macos-arm64.zip
     mw-server-windows-x64.zip
     mw-server-linux-x64.tar.gz
-    mw-server-macos-universal.zip
+    mw-server-macos-arm64.zip
     mw-wiki.zip
 )
 
@@ -58,6 +58,21 @@ published() {
 drafts() {
     releases | sed -n 's/^true \(nightly-staging-.*\)$/\1/p'
 }
+# 草稿名末尾是运行号。只有确认那次运行已经结束才可以删它的草稿；查不到按仍在运行处理。
+finished() {
+    local status
+    status="$(gh api "repos/{owner}/{repo}/actions/runs/${1##*-}" --jq .status 2>/dev/null)" || return 1
+    [[ "$status" == completed ]]
+}
+# 两轮可以同时编。公开版已经是本提交的后代时，本轮作废，不能用旧的盖新的。
+superseded() {
+    local current relation
+    public nightly || return 1
+    current="$(retry gh release view nightly --json targetCommitish --jq .targetCommitish)" || exit 1
+    [[ "$current" != "$sha" ]] || return 1
+    relation="$(retry gh api "repos/{owner}/{repo}/compare/$sha...$current" --jq .status)" || exit 1
+    [[ "$relation" == ahead ]]
+}
 # 只能在没有公开发布占用该标签时调用，否则那个发布会变回草稿。
 drop_tag() {
     gh api -X DELETE "repos/{owner}/{repo}/git/refs/tags/$1" >/dev/null 2>&1 || true
@@ -69,6 +84,7 @@ cleanup() {
     fi
     list="$(drafts)" || return 0
     for old in $list; do
+        finished "$old" || continue
         gh release delete "$old" --yes || echo "草稿 $old 清理失败。" >&2
     done
 }
@@ -86,13 +102,13 @@ restore() {
 
 case "$mode" in
 stage)
-    # 同一并发组一次只跑一个。不完整的草稿来自失败或取消的运行；完整的留作恢复用。
+    # 已结束的运行留下的不完整草稿来自失败或取消；完整的留作恢复用，运行中的不碰。
     list="$(drafts)"
     for old in $list; do
         found=0
         complete "$old" || found=$?
         # 只删确认缺产物的草稿，查询出错（2）时保留。
-        [[ $found != 1 ]] || gh release delete "$old" --yes
+        if [[ $found == 1 ]] && finished "$old"; then gh release delete "$old" --yes; fi
     done
     gh release create "$staging" --draft --prerelease --target "$sha" \
         --title "测试版 $(date -u +%Y-%m-%d) ($short)" --notes-file notes.md
@@ -101,6 +117,11 @@ stage)
 publish)
     if published; then
         cleanup
+        exit 0
+    fi
+    if superseded; then
+        echo "公开版已经比本次提交新，丢弃本次草稿 $staging。"
+        gh release delete "$staging" --yes
         exit 0
     fi
     complete "$staging" || {

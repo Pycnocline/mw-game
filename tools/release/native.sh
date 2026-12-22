@@ -3,21 +3,13 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
-# 两个架构交给同一次调度，共用宿主侧的宏、构建脚本与编译并发预算。
+# macOS 只出 Apple 芯片版，运行器本身就是这个架构，三个平台走同一条编译命令。
 native() {
     local workspace="$1" name="$2" target="$3"
     shift 3
-    if [[ "$RUNNER_OS" == macOS ]]; then
-        local arm=aarch64-apple-darwin intel=x86_64-apple-darwin
-        (cd "$workspace" && cargo build --release --locked "$@" --target "$arm" --target "$intel")
-        binary="$target/$name-universal"
-        lipo -create -output "$binary" "$target/$arm/release/$name" "$target/$intel/release/$name"
-        codesign --force --sign - "$binary"
-    else
-        (cd "$workspace" && cargo build --release --locked "$@")
-        binary="$target/release/$name"
-        if [[ "$RUNNER_OS" == Windows ]]; then binary+=.exe; fi
-    fi
+    (cd "$workspace" && cargo build --release --locked "$@")
+    binary="$target/release/$name"
+    if [[ "$RUNNER_OS" == Windows ]]; then binary+=.exe; fi
 }
 
 case "${1:?缺少发版步骤}" in
@@ -54,7 +46,6 @@ inspector)
     ;;
 server)
     if [[ -n "${PGO_SERVER:-}" ]]; then export RUSTFLAGS="-Cprofile-use=$PGO_SERVER"; fi
-    if [[ "$RUNNER_OS" == macOS ]]; then rustup target add x86_64-apple-darwin; fi
     native network mw-network network/target
     bash tools/verify_server.sh "$binary"
     echo "SRV=$binary" >> "$MW_OUTPUT"

@@ -54,7 +54,7 @@ mw-game 把世界、方块、物品、玩家、界面、存档、联机和模组
 
 ## 快速开始
 
-**直接玩**：到 Releases 的 `nightly` 预发布下载对应系统的压缩包（Windows x64、Linux x64、macOS 通用），解压后运行 `mw-game`。每期 `nightly` 同时发布独立服务端与物品百科，测试场景可从标题菜单的“功能试玩”直接进入。
+**直接玩**：到 Releases 的 `nightly` 预发布下载对应系统的压缩包（Windows x64、Linux x64、macOS Apple 芯片版），解压后运行 `mw-game`。每期 `nightly` 同时发布独立服务端与物品百科，测试场景可从标题菜单的“功能试玩”直接进入。
 
 **从源码运行**（Rust 1.92.0）：
 

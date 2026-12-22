@@ -1,6 +1,9 @@
 name: 滚动测试版
 # 每天一次（UTC 02:00），检查运行内容、依赖和随包文件是否变化。
+# 各平台的客户端、服务端、调试器分开同时编译（macOS 只出 Apple 芯片版），外部依赖的编译结果跨运行缓存，再按平台打包。
 # 产物先传草稿，三平台包和百科都成功才替换公开的 nightly，否则保留上一版。
+# 两轮可以同时跑：只有发布一步排队，旧提交不会盖掉新提交。
+# 在主干以外的分支手动运行只编译打包，产物挂在运行页面，不动任何发布。
 # 试玩自查未通过只报红，不拦发版。
 # 也可在 Actions 页面手动运行，勾选“强制”则无视是否有新提交。
 on:
@@ -14,9 +17,6 @@ on:
         default: false
 permissions:
   contents: read
-concurrency:
-  group: nightly
-  cancel-in-progress: false
 env:
   STAGING_TAG: nightly-staging-${{ github.run_id }}
 
@@ -26,8 +26,11 @@ jobs:
     timeout-minutes: 10
     outputs:
       build: ${{ steps.check.outputs.build }}
+      publish: ${{ steps.check.outputs.publish }}
+      stamp: ${{ steps.check.outputs.stamp }}
     permissions:
       contents: write
+      actions: read
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -38,18 +41,23 @@ jobs:
       - name: 判断是否需要构建
         id: check
         run: |
+          publish=false
+          if [ "$GITHUB_REF" = refs/heads/main ]; then publish=true; fi
           last=$(gh release view nightly --json targetCommitish --jq .targetCommitish 2>/dev/null || true)
           build=true
-          if [ "${{ inputs.force }}" != "true" ] && [ -n "$last" ] && git cat-file -e "$last^{commit}" 2>/dev/null; then
+          if [ "$publish" = true ] && [ "${{ inputs.force }}" != "true" ] && [ -n "$last" ] && git cat-file -e "$last^{commit}" 2>/dev/null; then
             if git diff --quiet "$last" HEAD -- client crates apps assets network web Cargo.toml Cargo.lock \
               .cargo 'rust-toolchain*' tools/nightly tools/release/native.sh tools/release/package.sh tools/release/server_package.sh tools/release/开服说明.txt \
+              tools/release/assemble.sh tools/release/prune_deps.sh \
               tools/verify_server.sh docs/guides/devtools.md THIRD_PARTY_LICENSES.txt '**/workflows/nightly.yml'; then
               build=false
             fi
           fi
           echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          echo "stamp=$(date -u +%Y%m%d)-${GITHUB_SHA::8}" >> "$GITHUB_OUTPUT"
       - name: 新建草稿（旧版保持可下载）
-        if: steps.check.outputs.build == 'true'
+        if: steps.check.outputs.build == 'true' && steps.check.outputs.publish == 'true'
         run: |
           {
             printf '滚动测试版，每日自动更新，**不稳定**。\n\n'
@@ -87,29 +95,31 @@ jobs:
           zip -qr "$d.zip" "$d"
           echo "asset=$d.zip" >> "$GITHUB_ENV"
       - name: 上传到本次草稿（独立文件）
+        if: needs.prepare.outputs.publish == 'true'
         run: gh release upload "$STAGING_TAG" "$asset" --clobber
 
   build:
     needs: prepare
     if: needs.prepare.outputs.build == 'true'
-    name: ${{ matrix.name }}
+    name: 编译 ${{ matrix.id }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-2025, name: mw-nightly-windows-x64 }
-          - { os: ubuntu-24.04, name: mw-nightly-linux-x64 }
-          - { os: macos-15, name: mw-nightly-macos-universal }
+          - { id: windows-x64-client, os: windows-2025, parts: client }
+          - { id: windows-x64-server, os: windows-2025, parts: server mcp }
+          - { id: windows-x64-inspector, os: windows-2025, parts: inspector }
+          - { id: linux-x64-client, os: ubuntu-24.04, parts: client }
+          - { id: linux-x64-server, os: ubuntu-24.04, parts: server mcp }
+          - { id: linux-x64-inspector, os: ubuntu-24.04, parts: inspector }
+          - { id: macos-arm64-client, os: macos-15, parts: client }
+          - { id: macos-arm64-server, os: macos-15, parts: server mcp }
+          - { id: macos-arm64-inspector, os: macos-15, parts: inspector }
     runs-on: ${{ matrix.os }}
-    # 只有 Linux 写入非空结果，其他平台不覆盖。
-    outputs:
-      audit: ${{ runner.os == 'Linux' && steps.audit.outcome || '' }}
-    timeout-minutes: ${{ matrix.os == 'ubuntu-24.04' && 85 || 45 }}
-    permissions:
-      contents: write
+    timeout-minutes: 60
     env:
-      GH_TOKEN: ${{ github.token }}
-      MW_BUILD: ${{ github.sha }}
+      MW_BUILD: ${{ needs.prepare.outputs.stamp }}
+      PARTS: ${{ matrix.parts }}
     defaults:
       run:
         shell: bash
@@ -126,7 +136,6 @@ jobs:
         run: |
           rustup toolchain install 1.92.0 --profile minimal
           rustup default 1.92.0
-      # 只缓存下载的依赖。发布包、带档案的目标文件与训练数据不跨运行复用。
       - uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
         with:
           path: |
@@ -134,76 +143,102 @@ jobs:
             ~/.cargo/registry/cache
           key: publish-src-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'client/Cargo.lock', 'network/Cargo.lock') }}
           restore-keys: publish-src-v1-${{ runner.os }}-${{ runner.arch }}-
-      - name: 编译并冒烟验证
+      # 只缓存外部依赖的编译结果（见 prune_deps.sh），自家代码每次重新编译。
+      - name: 取回外部依赖的编译结果
+        id: deps
+        uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        with:
+          path: |
+            client/target
+            network/target
+          key: publish-deps-v1-${{ matrix.id }}-${{ hashFiles('**/Cargo.lock', '**/rust-toolchain.toml', '**/Cargo.toml') }}
+          restore-keys: publish-deps-v1-${{ matrix.id }}-
+      - name: 编译
         run: |
-          export MW_BUILD="$(date -u +%Y%m%d)-${GITHUB_SHA::8}"
-          echo "MW_BUILD=$MW_BUILD" >> "$GITHUB_ENV"
-          MW_TRACE=1 MW_OUTPUT="$GITHUB_ENV" bash tools/release/native.sh client
-      - name: 编译并验证服务端
-        run: MW_OUTPUT="$GITHUB_ENV" bash tools/release/native.sh server
-      - name: 编译引擎调试器
-        run: MW_OUTPUT="$GITHUB_ENV" bash tools/release/native.sh inspector
-      - name: 编译 MCP 服务
-        run: MW_OUTPUT="$GITHUB_ENV" bash tools/release/native.sh mcp
-      - name: 打包
+          mkdir -p bin
+          for part in $PARTS; do
+            MW_TRACE=1 MW_OUTPUT="$RUNNER_TEMP/built" bash tools/release/native.sh "$part"
+          done
+          while IFS='=' read -r _ file; do
+            cp "$file" bin/
+          done < "$RUNNER_TEMP/built"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bin-${{ matrix.id }}
+          path: bin
+          retention-days: 1
+          if-no-files-found: error
+      - name: 去掉自家代码的编译结果
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: bash tools/release/prune_deps.sh client/target network/target
+      - name: 存下外部依赖的编译结果
+        if: steps.deps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        with:
+          path: |
+            client/target
+            network/target
+          key: ${{ steps.deps.outputs.cache-primary-key }}
+
+  package:
+    needs: [prepare, build]
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2025, name: mw-nightly-windows-x64, bins: windows-x64 }
+          - { os: ubuntu-24.04, name: mw-nightly-linux-x64, bins: linux-x64 }
+          - { os: macos-15, name: mw-nightly-macos-arm64, bins: macos-arm64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MW_BUILD: ${{ needs.prepare.outputs.stamp }}
+      BINS: bin-${{ matrix.bins }}-*
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 取回可执行文件并打包
         run: |
+          gh run download "${{ github.run_id }}" --pattern "$BINS" --dir "$RUNNER_TEMP/parts"
+          MW_OUTPUT="$RUNNER_TEMP/env" bash tools/release/assemble.sh "$RUNNER_TEMP/parts"
+          while IFS='=' read -r key value; do export "$key=$value"; done < "$RUNNER_TEMP/env"
           MW_OUTPUT="$GITHUB_ENV" bash tools/release/package.sh "${{ matrix.name }}" tools/nightly/README-测试版.txt \
             "build $MW_BUILD commit $GITHUB_SHA"
       - name: 上传到本次草稿
+        if: needs.prepare.outputs.publish == 'true'
         run: gh release upload "$STAGING_TAG" "$asset" "$server_asset" --clobber
-
-      # 已冒烟的同一份可执行文件直接自查，不重编也不跨任务下载制品。
-      - name: 试玩自查并上传报告
-        id: audit
-        if: runner.os == 'Linux'
-        continue-on-error: true
-        timeout-minutes: 40
-        env:
-          VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.json
-        run: |
-          sudo apt-get install -y --no-install-recommends libvulkan1 mesa-vulkan-drivers fonts-wqy-zenhei
-          out="$RUNNER_TEMP/audit"
-          status=0
-          "$EXE" --audit "$out" || status=$?
-          cat "$out/REPORT.md"
-          d=mw-audit-report; mkdir -p "$d"
-          cp -r "$out"/. "$d/"
-          echo "commit $GITHUB_SHA" > "$d/BUILD.txt"
-          zip -qr "$d.zip" "$d"
-          gh release upload "$STAGING_TAG" "$d.zip" --clobber
-          exit "$status"
-
-  audit:
-    # 发布之后再跑：自查异常时另报红并补进说明，不占发版的排队时间。
-    needs: [build, publish]
-    if: ${{ !cancelled() && needs.build.result != 'skipped' && needs.build.outputs.audit != 'success' }}
-    name: 试玩自查
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-    timeout-minutes: 5
-    steps:
-      - name: 结果补进发布说明
-        if: needs.publish.result == 'success'
-        run: |
-          gh release view nightly -R "$GITHUB_REPOSITORY" --json body --jq .body > notes.md
-          printf '\n试玩自查有失败项，详见附件 mw-audit-report.zip。\n' >> notes.md
-          gh release edit nightly -R "$GITHUB_REPOSITORY" --notes-file notes.md
-      - run: |
-          echo "::error::试玩自查失败，详见 mw-nightly-linux-x64 的自查日志及发布附件"
-          exit 1
+      - name: 试编的包挂在运行页面
+        if: needs.prepare.outputs.publish != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ${{ matrix.name }}
+          path: |
+            ${{ env.asset }}
+            ${{ env.server_asset }}
+          retention-days: 3
 
   publish:
-    needs: [prepare, wiki, build]
+    needs: [prepare, wiki, package]
     # 自查只报红，不拦发版；编译、打包、上传有一项失败就不替换旧版。
-    if: ${{ !cancelled() && needs.prepare.outputs.build == 'true' && needs.wiki.result == 'success' && needs.build.result == 'success' }}
+    if: ${{ !cancelled() && needs.prepare.outputs.publish == 'true' && needs.wiki.result == 'success' && needs.package.result == 'success' }}
     name: 替换公开测试版
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    concurrency:
+      group: nightly-publish
+      cancel-in-progress: false
     permissions:
       contents: write
+      actions: read
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -212,3 +247,45 @@ jobs:
           persist-credentials: false
       - name: 草稿转为 nightly
         run: bash tools/nightly/release.sh publish "$STAGING_TAG" "$GITHUB_SHA"
+
+  audit:
+    # 发布之后再跑，不占发版时间；失败时报红并把结果补进发布说明。
+    needs: [build, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    name: 试玩自查
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.json
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 试玩自查并上传报告
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev libvulkan1 mesa-vulkan-drivers fonts-wqy-zenhei
+          gh run download "${{ github.run_id }}" --name bin-linux-x64-client --dir client/target/release
+          chmod +x client/target/release/mw-game
+          out="$RUNNER_TEMP/audit"
+          status=0
+          client/target/release/mw-game --audit "$out" || status=$?
+          cat "$out/REPORT.md"
+          d=mw-audit-report; mkdir -p "$d"
+          cp -r "$out"/. "$d/"
+          echo "commit $GITHUB_SHA" > "$d/BUILD.txt"
+          zip -qr "$d.zip" "$d"
+          # 期间公开版可能已换成更新的一轮，那就不往上写。
+          if [ "$(gh release view nightly --json targetCommitish --jq .targetCommitish)" = "$GITHUB_SHA" ]; then
+            gh release upload nightly "$d.zip" --clobber
+            if [ "$status" != 0 ]; then
+              gh release view nightly --json body --jq .body > notes.md
+              printf '\n试玩自查有失败项，详见附件 mw-audit-report.zip。\n' >> notes.md
+              gh release edit nightly --notes-file notes.md
+            fi
+          fi
+          exit "$status"

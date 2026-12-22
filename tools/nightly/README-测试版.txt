@@ -3,7 +3,7 @@ MW 滚动测试版（每日自动构建，可能不稳定）
 启动：直接运行解压目录里的 mw-game，进入标题菜单，选“新建世界”或“继续游戏”。
   Windows：双击 mw-game.exe。
   Linux：./mw-game（需要可用的 Vulkan 显卡驱动）
-  macOS（Apple 芯片和 Intel 通用，未签名未公证）：
+  macOS（仅 Apple 芯片，不支持 Intel 机型，未签名未公证）：
     1. 解压后，在 mw-game 上按住 Control 点击（或右键）选择“打开”，在弹窗里再点“打开”。
     2. 如果提示“无法验证开发者”，到 系统设置 → 隐私与安全性，下拉找到被拦截的项目，点“仍要打开”。
     3. 也可在终端运行：xattr -dr com.apple.quarantine <解压目录>，然后运行 ./mw-game。

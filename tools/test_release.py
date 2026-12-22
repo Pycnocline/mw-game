@@ -12,10 +12,10 @@ SCRIPT = Path(__file__).resolve().parent / "nightly" / "release.sh"
 ASSETS = [
     "mw-nightly-windows-x64.zip",
     "mw-nightly-linux-x64.tar.gz",
-    "mw-nightly-macos-universal.zip",
+    "mw-nightly-macos-arm64.zip",
     "mw-server-windows-x64.zip",
     "mw-server-linux-x64.tar.gz",
-    "mw-server-macos-universal.zip",
+    "mw-server-macos-arm64.zip",
     "mw-wiki.zip",
 ]
 # 状态：releases 按标签记录；faults 按“操作:标签”记录剩余故障次数。
@@ -36,6 +36,13 @@ def fault(key):
     return bool(left)
 rel = state["releases"]
 if args[0] == "api":
+    path = args[1]
+    if "/actions/runs/" in path:
+        number = path.rsplit("/", 1)[1]
+        print("in_progress" if number in state["running"] else "completed")
+    elif "/compare/" in path:
+        base, head = path.rsplit("/", 1)[1].split("...")
+        print("ahead" if [base, head] in state["newer"] else "diverged")
     sys.exit(0)
 op = args[1]
 if op == "list":
@@ -80,14 +87,16 @@ def release(sha, draft=False, assets=ASSETS):
 
 @unittest.skipUnless(os.name == "posix", "需要 bash")
 class ReleaseScript(unittest.TestCase):
-    def run_script(self, mode, releases, faults=None, staging="nightly-staging-2"):
+    def run_script(self, mode, releases, faults=None, staging="nightly-staging-2",
+                   running=(), newer=()):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             gh = root / "gh"
             gh.write_text(f"#!{sys.executable}\n{FAKE}", encoding="utf-8")
             gh.chmod(0o755)
             state = root / "state.json"
-            state.write_text(json.dumps({"releases": releases, "faults": faults or {}}))
+            state.write_text(json.dumps({"releases": releases, "faults": faults or {},
+                                         "running": list(running), "newer": list(newer)}))
             (root / "notes.md").write_text("说明")
             env = dict(os.environ, PATH=f"{root}{os.pathsep}{os.environ['PATH']}",
                        FAKE_STATE=str(state), RELEASE_WAIT="0")
@@ -157,6 +166,26 @@ class ReleaseScript(unittest.TestCase):
         code, after = self.run_script("stage", before, {"view:nightly-staging-1": 9})
         self.assertEqual(code, 0)
         self.assertIn("nightly-staging-1", after)
+
+    def test_stage_leaves_running_draft(self):
+        before = {"nightly-staging-1": release("half", True, ASSETS[:1])}
+        code, after = self.run_script("stage", before, running=["1"])
+        self.assertEqual(code, 0)
+        self.assertIn("nightly-staging-1", after)
+
+    def test_publish_leaves_running_draft(self):
+        before = self.ready()
+        before["nightly-staging-3"] = release("next", True, ASSETS[:1])
+        code, after = self.run_script("publish", before, running=["3"])
+        self.assertEqual(code, 0)
+        self.assertEqual(sorted(after), ["nightly", "nightly-staging-3"])
+
+    def test_older_run_never_replaces_newer(self):
+        before = self.ready()
+        before["nightly"] = release("newest")
+        code, after = self.run_script("publish", before, newer=[["new", "newest"]])
+        self.assertEqual(code, 0)
+        self.assertEqual(after, {"nightly": release("newest")})
 
 
 if __name__ == "__main__":
