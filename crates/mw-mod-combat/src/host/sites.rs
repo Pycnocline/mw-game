@@ -147,6 +147,9 @@ impl CombatHost {
     /// 玩家键 `key` 的保护是否已过：第一次见到时登记进入时刻，保护期内返回 `false`。
     pub(super) fn admit(&mut self, now_ms: u64, key: u64) -> bool {
         self.ensure_joined(now_ms, key);
+        if self.sheltered.get(&key).is_some_and(|&end| now_ms < end) {
+            return false;
+        }
         self.view()
             .later
             .protection_of(key)
@@ -159,8 +162,15 @@ impl CombatHost {
         }
     }
 
-    /// 玩家打出一击：保护期内的第一击提前结束保护。
+    /// 玩家复活：`shelter_ms` 毫秒内敌怪不盯他，好离开守在复活点旁的怪；自己先出手就提前结束。
+    pub fn player_revived(&mut self, now_ms: u64, key: u64, shelter_ms: u64) {
+        self.sheltered
+            .insert(key, now_ms.saturating_add(shelter_ms));
+    }
+
+    /// 玩家打出一击：保护期内的第一击提前结束保护，复活后的庇护也一样。
     pub fn player_struck(&mut self, now_ms: u64, key: u64) {
+        self.sheltered.remove(&key);
         self.ensure_joined(now_ms, key);
         self.send(now_ms, &format!("strike {key} {now_ms}"));
     }

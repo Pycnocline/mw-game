@@ -19,7 +19,7 @@ const ITEMS: [&str; 9] = [
 ];
 
 /// 每一步需要拿到过的物品（[`ITEMS`] 的下标）。最后还有一步“产线自己动起来”。
-const STEPS: [&[usize]; 6] = [&[0], &[1], &[2, 3], &[4], &[5], &[6, 7, 8]];
+const STEPS: [&[usize]; 7] = [&[0], &[7], &[1], &[2, 3], &[4], &[5], &[6, 7, 8]];
 
 /// 总步数，含最后一步。
 pub const FIRST_LINE_STEPS: usize = STEPS.len() + 1;
@@ -84,11 +84,11 @@ mod tests {
         assert_eq!(goal.current(), Some(1), "用掉了也算做过");
         let mut windy = goal;
         windy.note_items(|k| matches!(k, "furnace" | "iron_ingot" | "copper_ingot"));
-        assert_eq!(windy.current(), Some(3));
+        assert_eq!(windy.current(), Some(4));
         windy.note_items(|k| k == "wind_hub");
-        assert_eq!(windy.current(), Some(4), "风机也算动力");
+        assert_eq!(windy.current(), Some(5), "风机也算动力");
         goal.note_items(|k| k == "crusher");
-        assert_eq!(goal.current(), Some(5), "后面的做到了，前面的不再提示");
+        assert_eq!(goal.current(), Some(6), "后面的做到了，前面的不再提示");
         assert_eq!(FirstLine::from_text(&goal.to_text()), goal);
         goal.note_running();
         assert_eq!(goal.current(), None);

@@ -55,6 +55,8 @@ pub struct CombatHost {
     pub(super) stage: u8,
     /// 开局安稳期；默认没有。不入存档，由宿主每次开档时设。
     pub(super) calm: Calm,
+    /// 刚复活的玩家键到庇护结束时刻（毫秒）；不入存档。
+    pub(super) sheltered: BTreeMap<u64, u64>,
     /// 工作犬上次吠叫的时刻（毫秒），压住连续吠叫；不入存档。
     pub(super) bark_at: BTreeMap<u64, u64>,
 }
@@ -69,6 +71,7 @@ impl CombatHost {
             blink_due: BTreeMap::new(),
             stage: 0,
             calm: Calm::default(),
+            sheltered: BTreeMap::new(),
             bark_at: BTreeMap::new(),
         };
         host.send(0, "mode regen_on_hit 1");
@@ -119,6 +122,7 @@ impl CombatHost {
             blink_due: self.blink_due.clone(),
             stage: self.stage,
             calm: self.calm,
+            sheltered: self.sheltered.clone(),
             bark_at: self.bark_at.clone(),
         }
     }

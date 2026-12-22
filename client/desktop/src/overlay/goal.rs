@@ -71,6 +71,7 @@ impl Overlay {
         };
         const KEYS: [&str; FIRST_LINE_STEPS] = [
             "desk.goal.bench",
+            "desk.goal.chest",
             "desk.goal.furnace",
             "desk.goal.ingots",
             "desk.goal.power",

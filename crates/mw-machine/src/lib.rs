@@ -117,7 +117,7 @@ pub use plant::{
     ProductionMirror, ProductionOverview, ProductionRow, RegionalFreight,
 };
 pub use power_blocks::{FuelSpec, GeneratorKind, PowerBlocks, SiteKind, SiteSpec, StorageKind};
-pub use power_view::{GeneratorView, StorageView, Trend};
+pub use power_view::{GeneratorView, SourceStall, StorageView, Trend};
 pub use probe::MachineProbe;
 pub use recipe::{FluidId, FluidIo, ItemId, Mode, Recipe};
 pub use solar::{sun_permille, FreeModel, DAY_MS};
