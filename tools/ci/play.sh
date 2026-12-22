@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # 只有主线玩法测试能创建缓存。只读任务未恢复缓存时，直接编译即可。
 set -euo pipefail
+# 按实际耗时判过的测试，不和别的程序同时跑；新写这类测试要加到这里，能数步数或比耗时之比更好。
+alone=(--alone load_spikes --alone idle_step --alone remote_chat)
 cd "$(dirname "$0")/../../client"
 case "${1:?缓存模式}" in
     read|write) mode="$1"; shift ;;
@@ -9,7 +11,7 @@ esac
 dir="$HOME/.cache/sccache"
 if [[ "$mode" == read && ! -d "$dir" ]]; then
     if [[ "$1" == test ]]; then
-        exec python3 -B ../tools/ci/parallel_test.py --jobs 3 -- "${@:2}"
+        exec python3 -B ../tools/ci/parallel_test.py --jobs 3 "${alone[@]}" -- "${@:2}"
     fi
     exec cargo "$@"
 fi
@@ -22,7 +24,7 @@ fi
 export RUSTC_WRAPPER=sccache SCCACHE_DIR="$dir" SCCACHE_CACHE_SIZE=750M
 # 玩法测试里有限时用例，同时运行的程序少一些。
 if [[ "$1" == test ]]; then
-    python3 -B ../tools/ci/parallel_test.py --jobs 3 -- "${@:2}"
+    python3 -B ../tools/ci/parallel_test.py --jobs 3 "${alone[@]}" -- "${@:2}"
 else
     cargo "$@"
 fi

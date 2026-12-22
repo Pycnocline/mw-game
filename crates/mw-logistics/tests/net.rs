@@ -192,21 +192,32 @@ fn direction_is_replaceable() {
     assert_eq!((c.source, c.cells[0]), (p(3), p(2)));
 }
 
-#[test]
-fn a_very_long_run_scans_in_linear_time() {
+/// 扫一条 `len` 格的直管，取三次里最快的一次耗时。
+fn scan_time(len: i32) -> std::time::Duration {
     let f = fx();
     let mut names = vec!["chest"];
-    names.extend(std::iter::repeat_n("pipe_t0", 40_000));
+    names.extend(std::iter::repeat_n("pipe_t0", len as usize));
     names.push("press");
     let g = f.row(&names);
-    let t = std::time::Instant::now();
-    let c = f.run(&g, &TagMap::default(), p(20_000)).unwrap();
-    assert_eq!(c.cells.len(), 40_000);
-    assert_eq!(c.source, p(0));
-    assert_eq!(c.target, p(40_001));
+    (0..3)
+        .map(|_| {
+            let t = std::time::Instant::now();
+            let c = f.run(&g, &TagMap::default(), p(len / 2)).unwrap();
+            let took = t.elapsed();
+            assert_eq!(c.cells.len(), len as usize);
+            assert_eq!((c.source, c.target), (p(0), p(len + 1)));
+            took
+        })
+        .min()
+        .unwrap()
+}
+
+/// 只比两种长度的耗时之比，与机器快慢无关：线性约 4 倍，平方约 16 倍。
+#[test]
+fn a_very_long_run_scans_in_linear_time() {
+    let (short, long) = (scan_time(10_000), scan_time(40_000));
     assert!(
-        t.elapsed() < std::time::Duration::from_secs(1),
-        "扫描 4 万格耗时 {:?}",
-        t.elapsed()
+        long < short * 8,
+        "长度 4 倍，耗时超过 8 倍：1 万格 {short:?}，4 万格 {long:?}"
     );
 }
