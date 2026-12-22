@@ -4,15 +4,16 @@
 use anyhow::Result;
 use mw_network::{
     authority::{
-        enable_player_db, hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants,
-        AuthorityService, CommandPerm, LiveClient,
+        enable_player_db, hash_ticket, load_saved_player, stage_saved_player, AuthorityCommand,
+        AuthorityConfig, AuthorityGrants, AuthorityService, CommandPerm, LiveClient,
     },
     identity::Identity,
     trust::Trust,
     Mode, Server,
 };
 use mw_player_db::PlayerDb;
-use mw_player_store::{BlobPlayers, PlayerStore};
+use mw_player_store::{BlobPlayers, PlayerStore, BACKEND_DOMAIN};
+use mw_save::{ChunkStore, StateStore};
 use mw_session::{OpId, PlayerId};
 use std::path::Path;
 
@@ -66,10 +67,9 @@ async fn database_players_survive_restart_and_backup_restore() -> Result<()> {
     let home = tempfile::tempdir()?;
     let save_dir = home.path().join("save");
     let blocks = create_save(&save_dir)?;
-    enable_player_db(&save_dir)?;
-    enable_player_db(&save_dir)?;
-
+    // 新世界第一次开服就绑定数据库；之后手动再绑只核对。
     play(home.path(), &save_dir, 1, 3).await?;
+    enable_player_db(&save_dir)?;
     assert_eq!(selected(&save_dir, &blocks)?, 3);
     assert!(!save_dir.join("players").exists(), "不该再写文件分片");
 
@@ -79,5 +79,33 @@ async fn database_players_survive_restart_and_backup_restore() -> Result<()> {
 
     mw_save::backup::restore_backup(&save_dir, &backup, 2)?;
     assert_eq!(selected(&save_dir, &blocks)?, 3);
+    Ok(())
+}
+
+/// 已经在用文件分片的世界不静默改存储方式。
+#[tokio::test]
+async fn worlds_with_file_shards_keep_using_files() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let (donor, save_dir) = (home.path().join("donor"), home.path().join("save"));
+    let donor_blocks = create_save(&donor)?;
+    let blocks = create_save(&save_dir)?;
+    let (items, _) = mw_sandbox::builtin().map_err(|e| anyhow::anyhow!("{e:?}"))?;
+    play(home.path(), &donor, 1, 3).await?;
+    let mut store = mw_save::DirStore::open_readonly(&donor, &donor_blocks)?;
+    let state = load_saved_player(&mut store, &items, PlayerId(9))?.expect("donor player");
+
+    // 在开服之前先用文件分片写进一份玩家。
+    let mut store = mw_save::DirStore::open(&save_dir, &blocks)?;
+    let base = store.generation().expect("generational save");
+    store.begin_batch();
+    stage_saved_player(&mut store, &items, base, &[state])?;
+    store.flush()?;
+    drop(store);
+
+    play(home.path(), &save_dir, 2, 5).await?;
+    let mut store = mw_save::DirStore::open_readonly(&save_dir, &blocks)?;
+    assert!(store.read_state(BACKEND_DOMAIN)?.is_none());
+    let state = load_saved_player(&mut store, &items, PlayerId(9))?;
+    assert_eq!(state.expect("player").survival.selected, 5);
     Ok(())
 }

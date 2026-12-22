@@ -122,6 +122,9 @@ pub trait PlayerStore {
     fn stage(self, base_generation: u64, changes: &[PlayerState]) -> Result<(), PlayerError>;
 }
 
+/// 玩家分片索引域。两种后端都写它，没有即还没存过任何玩家。
+pub const INDEX_DOMAIN: &str = "authority-players";
+
 /// 声明玩家分片放在别处的状态域，内容由对应后端解释。
 pub const BACKEND_DOMAIN: &str = "player-backend";
 

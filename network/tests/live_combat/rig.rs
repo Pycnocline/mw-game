@@ -224,10 +224,7 @@ impl Rig {
         let mut store = DirStore::open_readonly(&self.dir, &self.blocks)?;
         let bytes = store.read_state(COMBAT_STATE_DOMAIN)?;
         let items = self.items.clone();
-        use mw_player_store::{LocalPlayers, PlayerStore};
-        let local = LocalPlayers::open(&mut store, &items).map_err(|e| anyhow::anyhow!("{e}"))?;
-        let state = local
-            .load(PlayerId(7))
+        let state = mw_network::authority::load_saved_player(&mut store, &items, PlayerId(7))
             .map_err(|e| anyhow::anyhow!("{e}"))?;
         let count = move |key: &str| {
             let id = items.id(key).unwrap();

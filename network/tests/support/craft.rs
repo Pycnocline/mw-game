@@ -1,7 +1,7 @@
 //! 合成与背包类命令测试共用：带火把变体的小世界，和直接写进存档的玩家分片（含合成格）。
 use anyhow::{anyhow, Result};
 use mw_items::{ItemRegistry, ItemStack, PlayerInv};
-use mw_player_store::{LocalPlayers, Mode, PlayerState, PlayerStore};
+use mw_player_store::{Mode, PlayerState};
 use mw_runtime::{ModuleSet, WorldConfig};
 use mw_save::{ChunkStore, DirStore, WorldMeta};
 use mw_session::PlayerId;
@@ -76,7 +76,7 @@ pub fn seed_player(
     let mut world = DirStore::open(dir, blocks)?;
     let base = world.generation().ok_or_else(|| anyhow!("no generation"))?;
     world.begin_batch();
-    LocalPlayers::open(&mut world, &items)?.stage(base, &[state])?;
+    mw_network::authority::stage_saved_player(&mut world, &items, base, &[state])?;
     world.flush()?;
     Ok(())
 }
@@ -90,7 +90,6 @@ pub fn stack(items: &ItemRegistry, key: &str, count: u32) -> ItemStack {
 pub fn player_on_disk(dir: &Path, blocks: &Registry) -> Result<PlayerState> {
     let items = mw_sandbox::builtin().map_err(|e| anyhow!("{e:?}"))?.0;
     let mut store = DirStore::open_readonly(dir, blocks)?;
-    LocalPlayers::open(&mut store, &items)?
-        .load(PlayerId(P))?
+    mw_network::authority::load_saved_player(&mut store, &items, PlayerId(P))?
         .ok_or_else(|| anyhow!("player missing"))
 }

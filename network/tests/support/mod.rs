@@ -111,14 +111,12 @@ pub fn stored_count(
     player: u64,
     item: &str,
 ) -> anyhow::Result<u32> {
-    use mw_player_store::{LocalPlayers, PlayerStore};
     let (reg, _) = mw_sandbox::builtin().map_err(|e| anyhow::anyhow!("{e:?}"))?;
     let mut store = mw_save::DirStore::open_readonly(dir, blocks)?;
-    let local = LocalPlayers::open(&mut store, &reg).map_err(|e| anyhow::anyhow!("{e}"))?;
-    let state = local
-        .load(mw_session::PlayerId(player))
-        .map_err(|e| anyhow::anyhow!("{e}"))?
-        .ok_or_else(|| anyhow::anyhow!("no shard"))?;
+    let state =
+        mw_network::authority::load_saved_player(&mut store, &reg, mw_session::PlayerId(player))
+            .map_err(|e| anyhow::anyhow!("{e}"))?
+            .ok_or_else(|| anyhow::anyhow!("no shard"))?;
     let id = reg
         .id(item.trim_start_matches("base:"))
         .ok_or_else(|| anyhow::anyhow!("item"))?;
@@ -137,12 +135,9 @@ pub fn stored_count(
 /// 读出玩家分片里生存背包选中的快捷栏格。
 #[allow(dead_code)]
 pub fn stored_selected(dir: &Path, blocks: &Registry, player: u64) -> anyhow::Result<usize> {
-    use mw_player_store::{LocalPlayers, PlayerStore};
     let (reg, _) = mw_sandbox::builtin().map_err(|e| anyhow::anyhow!("{e:?}"))?;
     let mut store = mw_save::DirStore::open_readonly(dir, blocks)?;
-    let local = LocalPlayers::open(&mut store, &reg).map_err(|e| anyhow::anyhow!("{e}"))?;
-    let state = local
-        .load(PlayerId(player))
+    let state = mw_network::authority::load_saved_player(&mut store, &reg, PlayerId(player))
         .map_err(|e| anyhow::anyhow!("{e}"))?
         .ok_or_else(|| anyhow::anyhow!("no shard"))?;
     Ok(state.survival.selected)
@@ -229,12 +224,9 @@ pub fn stored_player(
     blocks: &Registry,
     player: u64,
 ) -> anyhow::Result<mw_player_store::PlayerState> {
-    use mw_player_store::{LocalPlayers, PlayerStore};
     let (reg, _) = mw_sandbox::builtin().map_err(|e| anyhow::anyhow!("{e:?}"))?;
     let mut store = mw_save::DirStore::open_readonly(dir, blocks)?;
-    let local = LocalPlayers::open(&mut store, &reg).map_err(|e| anyhow::anyhow!("{e}"))?;
-    local
-        .load(PlayerId(player))
+    mw_network::authority::load_saved_player(&mut store, &reg, PlayerId(player))
         .map_err(|e| anyhow::anyhow!("{e}"))?
         .ok_or_else(|| anyhow::anyhow!("no shard"))
 }

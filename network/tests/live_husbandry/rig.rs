@@ -200,11 +200,8 @@ impl Rig {
         mw_sandbox::append_items(&mut catalog).unwrap();
         catalog.append(ITEMS_JSON, RECIPES_JSON).unwrap();
         let (items, _) = catalog.build().unwrap();
-        use mw_player_store::{LocalPlayers, PlayerStore};
-        let local = LocalPlayers::open(&mut store, &items).map_err(|e| anyhow::anyhow!("{e}"))?;
         // 玩家从没连过时没有分片，件数都是零。
-        let state = local
-            .load(PlayerId(7))
+        let state = mw_network::authority::load_saved_player(&mut store, &items, PlayerId(7))
             .map_err(|e| anyhow::anyhow!("{e}"))?;
         let count = move |key: &str| {
             let id = items.id(key).unwrap();

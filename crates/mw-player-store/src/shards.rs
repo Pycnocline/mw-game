@@ -6,7 +6,7 @@ use mw_save::{generation::SaveIo, Reader, SaveError, Writer};
 use mw_session::{digest, PlayerId};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(crate) const DOMAIN: &str = "authority-players";
+pub(crate) const DOMAIN: &str = crate::INDEX_DOMAIN;
 
 #[derive(Default)]
 pub(crate) struct Index(BTreeMap<PlayerId, Entry>);

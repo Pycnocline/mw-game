@@ -101,6 +101,7 @@ impl AuthorityService {
                 }
             })?;
         let (budget, packs, handles) = ready_rx.recv().context("authority thread stopped")??;
+        super::players_io::adopt_player_db(&dir)?;
         let loads = if grants.regional() {
             Some(terrain::Loads::new(dir, budget)?)
         } else {

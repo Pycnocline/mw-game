@@ -90,7 +90,7 @@ mod pack_wire;
 mod packs;
 mod players;
 mod players_io;
-pub use players_io::enable_player_db;
+pub use players_io::{enable_player_db, load_saved_player, stage_saved_player};
 mod backup;
 mod policy;
 mod policy_log;

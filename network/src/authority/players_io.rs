@@ -61,7 +61,7 @@ impl AuthorityState {
         let names = self.block_names.iter().skip(1).map(String::as_str);
         let reg = block_registry(std::iter::once("base:air").chain(names))?;
         let mut store = DirStore::open_readonly(&self.save_dir, &reg)?;
-        match load(&mut store, self.players.registry(), player) {
+        match load_saved_player(&mut store, self.players.registry(), player) {
             Ok(state) => Ok(state),
             // 旧布局没有代文件，无法保存玩家分片，只能按新玩家处理。
             Err(PlayerError::WrongBatch) => Ok(None),
@@ -103,7 +103,8 @@ pub(super) fn stage_players(
         return Ok(Vec::new());
     };
     let changes: Vec<_> = dirty.iter().map(|(s, _)| s.clone()).collect();
-    stage(store, st.players.registry(), base, &changes).context("player shard stage")?;
+    stage_saved_player(store, st.players.registry(), base, &changes)
+        .context("player shard stage")?;
     Ok(dirty)
 }
 
@@ -111,7 +112,8 @@ fn bound(store: &mut DirStore) -> Result<bool, PlayerError> {
     Ok(store.read_state(BACKEND_DOMAIN)?.is_some())
 }
 
-fn load(
+/// 读盘上的玩家快照，按世界绑定的后端取（运维与核对用）。没存过返回 `None`。
+pub fn load_saved_player(
     store: &mut DirStore,
     items: &ItemRegistry,
     player: PlayerId,
@@ -123,7 +125,8 @@ fn load(
     }
 }
 
-fn stage(
+/// 把玩家快照预写进当前批次，按世界绑定的后端写；`base` 是批次开始时的代号。
+pub fn stage_saved_player(
     store: &mut DirStore,
     items: &ItemRegistry,
     base: u64,
@@ -209,5 +212,30 @@ pub fn enable_player_db(dir: &std::path::Path) -> Result<()> {
     store.begin_batch();
     database::bind(&mut store)?;
     store.flush()?;
+    Ok(())
+}
+
+/// 新世界默认用本地数据库：代文件布局、还没绑定、也没写过任何玩家分片时绑定。
+/// 已经在用文件分片的世界保持原样。
+#[cfg(feature = "player-db")]
+pub(super) fn adopt_player_db(dir: &std::path::Path) -> Result<()> {
+    let save =
+        crate::save_read::load_consistent_save(dir, &Default::default(), &Default::default())?;
+    let mut store = DirStore::open(dir, &save.blocks)?;
+    if store.generation().is_none() || bound(&mut store)? {
+        return Ok(());
+    }
+    if store.read_state(mw_player_store::INDEX_DOMAIN)?.is_some() {
+        return Ok(());
+    }
+    store.begin_batch();
+    database::bind(&mut store)?;
+    store.flush()?;
+    Ok(())
+}
+
+/// 不带数据库后端的构建照旧用文件分片。
+#[cfg(not(feature = "player-db"))]
+pub(super) fn adopt_player_db(_: &std::path::Path) -> Result<()> {
     Ok(())
 }
