@@ -153,3 +153,34 @@ fn stops_where_the_stock_runs_out() {
     assert_eq!(r.changed, 5);
     assert_eq!(r.stop, Some(AreaStop::Stock { missing: 11 }));
 }
+
+#[test]
+fn journal_deltas_rebuild_the_same_ledger() {
+    let (items, mut world, mut inv) = setup();
+    give(&mut inv, &items, "stone", 16);
+    give(&mut inv, &items, "cell_t1", 1);
+    let stone = world.stone;
+    let mut live = AreaTool::default();
+    let mut replayed = AreaTool::default();
+    live.run(
+        1,
+        AreaJob::Fill(stone),
+        BOX,
+        0,
+        false,
+        &mut world,
+        &mut inv,
+        &items,
+    )
+    .unwrap();
+    // 电量 8 字节、种类与型号 2 字节、件数 4 字节，16 格每格 20 字节。
+    let ran = live.delta(Some(1));
+    assert_eq!(ran.len(), 8 + 2 + 4 + 16 * 20);
+    replayed.redo(&ran, 0).unwrap();
+    assert_eq!(replayed.encode(), live.encode());
+    live.undo(false, &mut world, &mut inv, &items).unwrap();
+    replayed.redo(&live.delta(None), 0).unwrap();
+    assert_eq!(replayed.encode(), live.encode());
+    assert_eq!(replayed.charge(), 1840);
+    assert!(replayed.redo(&ran[..30], 0).is_err());
+}

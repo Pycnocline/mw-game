@@ -30,9 +30,7 @@ pub(crate) fn build_catalog(
     // 工业分片物品与机器配方接在全部旧物品之后，旧编号不变；分片配方引用的物品以此前的表为准。
     #[cfg(feature = "factory")]
     if enable_factory {
-        let mut probe = Catalog::default();
-        fill_base(&mut probe, enable_factory, enable_vault, packs)?;
-        let known = probe.build()?.0;
+        let known = catalog.items_so_far()?;
         let plan = factory_plan(enable_factory, enable_vault);
         mw_packs::builtin().append_late_items(&plan, &mut catalog, &known)?;
     }

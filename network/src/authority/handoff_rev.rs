@@ -61,6 +61,8 @@ pub(super) fn current_rev(st: &mut AuthorityState, rec: &Record, name: &str) -> 
         Ok(st.in_dim(&dim, |st| st.chests.rev())?)
     } else if super::state::split_qualified(name)?.0 == super::decks::DECKS_DOMAIN {
         super::decks::current_rev(st, name)
+    } else if super::state::split_qualified(name)?.0 == super::area::DOMAIN {
+        Ok(super::area::current_rev(st))
     } else if super::state::split_qualified(name)?.0 == super::circuit_chip::DOMAIN {
         super::circuit_chip::current_rev(st, name)
     } else if super::state::split_qualified(name)?.0 == super::factory::link::DOMAIN {

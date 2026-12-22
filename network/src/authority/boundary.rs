@@ -39,6 +39,7 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
         .and_then(|()| super::packs::save(&mut store, &st.world, &st.pack_history))
         .and_then(|()| st.wildlife.save(&mut store))
         .and_then(|()| st.circuit.save(&mut store))
+        .and_then(|()| st.area.save(&mut store))
         .and_then(|()| st.decks.save(&mut store, &reg))
         .and_then(|()| st.farm.as_ref().map_or(Ok(()), |f| f.save(&mut store)))
         .and_then(|()| st.husbandry.as_ref().map_or(Ok(()), |h| h.save(&mut store)))

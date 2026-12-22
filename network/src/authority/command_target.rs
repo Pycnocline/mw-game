@@ -36,6 +36,9 @@ impl AuthorityCommand {
             | Self::Palette { .. }
             | Self::Respawn
             | Self::Intent { .. } => ChunkPos::new(0, 0, 0),
+            Self::Area { corners, .. } => {
+                corners.map_or(ChunkPos::new(0, 0, 0), |c| chunk_of_block(&c[0]))
+            }
             Self::Door { lower: pos, .. } | Self::Sleep { bed: pos } | Self::Interact { pos } => {
                 chunk_of_block(pos)
             }
@@ -91,6 +94,7 @@ impl AuthorityCommand {
             | Self::Throw { .. }
             | Self::Palette { .. }
             | Self::Respawn
+            | Self::Area { .. }
             | Self::Intent { .. } => None,
             Self::Door { .. }
             | Self::Sleep { .. }

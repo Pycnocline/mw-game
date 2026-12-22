@@ -1,0 +1,259 @@
+item basalt_dust
+item bread
+item bulk_drill_t1
+item bulk_drill_t2
+item bulk_drill_t3
+item bulk_furnace_casing
+item bulk_furnace_t1
+item bulk_furnace_t2
+item bulk_furnace_t3
+item camera_probe
+item command_post
+item compost
+item cooked_egg
+item dense_block
+item dense_frame
+item dense_matrix
+item egg
+item fodder
+item freq_chest
+item iron_sword
+item milk
+item mill_coiler
+item mill_cooling
+item mill_furnace
+item mill_stand
+item pen_fence
+item produce_wheat
+item rack_cabinet
+item rack_cpu_t1
+item rack_cpu_t2
+item rack_cpu_t3
+item rack_mem_t1
+item rack_mem_t2
+item rack_mem_t3
+item rack_server
+item rack_soft_cache
+item rack_soft_forecast
+item rack_soft_index
+item rack_soft_load
+item rack_soft_recorder
+item rack_soft_scheduler
+item rack_unit_cache
+item rack_unit_camera
+item rack_unit_forecast
+item rack_unit_index
+item rack_unit_load
+item rack_unit_process_1
+item rack_unit_process_2
+item rack_unit_process_4
+item rack_unit_process_8
+item raw_meat
+item sapling_birch
+item sapling_oak
+item sapling_pine
+item sapling_steam
+item seed_wheat
+item trough
+item vehicle_burner
+item vehicle_core
+item vehicle_engine
+item vehicle_envelope
+item vehicle_fin
+item vehicle_gyro
+item vehicle_kit_airship
+item vehicle_kit_boat
+item vehicle_kit_car
+item vehicle_kit_digger
+item vehicle_kit_plane
+item vehicle_kit_truck
+item vehicle_propeller
+item vehicle_rotor
+item vehicle_wheel
+item vehicle_wing
+item wooden_hoe
+item wooden_sword
+item work_depot
+item works_blast_furnace
+item works_coke_ovens
+item works_converter
+item works_hot_stoves
+item works_slab_caster
+recipe assembler bulk_drill_t1 1
+recipe assembler bulk_drill_t2 1
+recipe assembler bulk_drill_t3 1
+recipe assembler bulk_furnace_casing 1
+recipe assembler bulk_furnace_t1 1
+recipe assembler bulk_furnace_t2 1
+recipe assembler bulk_furnace_t3 1
+recipe assembler catalyst_forge_coil_t6 1
+recipe assembler core_drill_t1 1
+recipe assembler core_drill_t2 1
+recipe assembler core_drill_t3 1
+recipe assembler core_drill_t4 1
+recipe assembler core_drill_t5 1
+recipe assembler core_drill_t6 1
+recipe assembler core_drill_t7 1
+recipe assembler deco_primal_alloy_block 1
+recipe assembler deco_resolver_ring_lamp 1
+recipe assembler deco_star_ceramic_block 1
+recipe assembler deco_star_ceramic_brick 1
+recipe assembler deco_star_ceramic_pillar 1
+recipe assembler deco_star_forge_catwalk 1
+recipe assembler deco_star_forge_sun_model 1
+recipe assembler deco_star_lamp 1
+recipe assembler deco_stellar_alloy_block 1
+recipe assembler deco_stellar_alloy_grate 1
+recipe assembler deco_vault_pillar 1
+recipe assembler deco_vault_plinth 1
+recipe assembler deco_void_glass_block 1
+recipe assembler dense_block 1
+recipe assembler dense_frame 1
+recipe assembler dense_matrix 1
+recipe assembler fence_steel 1
+recipe assembler mill_coiler 1
+recipe assembler mill_cooling 1
+recipe assembler mill_furnace 1
+recipe assembler mill_stand 1
+recipe assembler resolver_compress_ring_t1 1
+recipe assembler resolver_compress_ring_t2 1
+recipe assembler resolver_compress_ring_t3 1
+recipe assembler resolver_controller_t3 1
+recipe assembler resolver_controller_t4 1
+recipe assembler resolver_controller_t5 1
+recipe assembler resolver_controller_t6 1
+recipe assembler resolver_controller_t7 1
+recipe assembler resolver_energy_port_t3 1
+recipe assembler resolver_energy_port_t4 1
+recipe assembler resolver_energy_port_t5 1
+recipe assembler resolver_energy_port_t6 1
+recipe assembler resolver_energy_port_t7 1
+recipe assembler resolver_lag_ring_t1 1
+recipe assembler resolver_lag_ring_t2 1
+recipe assembler resolver_lag_ring_t3 1
+recipe assembler resolver_medium_in 1
+recipe assembler resolver_medium_out 1
+recipe assembler resolver_output_port 1
+recipe assembler resolver_sample_port 1
+recipe assembler resolver_shell_t3 1
+recipe assembler resolver_shell_t4 1
+recipe assembler resolver_shell_t5 1
+recipe assembler resolver_shell_t6 1
+recipe assembler resolver_shell_t7 1
+recipe assembler resolver_stab_ring_t1 1
+recipe assembler resolver_stab_ring_t2 1
+recipe assembler resolver_stab_ring_t3 1
+recipe assembler star_forge_burn_console 1
+recipe assembler star_forge_core 1
+recipe assembler star_forge_core_controller 1
+recipe assembler star_forge_core_shell 1
+recipe assembler star_forge_energy_port_t6 1
+recipe assembler star_forge_fluid_in 1
+recipe assembler star_forge_fuel_port 1
+recipe assembler star_forge_hot_out 1
+recipe assembler star_forge_ignitor 1
+recipe assembler star_forge_item_in 1
+recipe assembler star_forge_item_out 1
+recipe assembler star_forge_module_socket 1
+recipe assembler star_forge_molten_bay 1
+recipe assembler star_forge_molten_out 1
+recipe assembler star_forge_plasma_bay 1
+recipe assembler star_forge_plasma_out 1
+recipe assembler star_forge_smelt_bay 1
+recipe assembler star_forge_upgrade_console 1
+recipe assembler vault_core 1
+recipe assembler works_blast_furnace 1
+recipe assembler works_coke_ovens 1
+recipe assembler works_converter 1
+recipe assembler works_hot_stoves 1
+recipe assembler works_slab_caster 1
+recipe crusher basalt_dust 1
+recipe dense_compressor dense_core_basalt 1
+recipe dense_compressor dense_core_coal 1
+recipe dense_compressor dense_core_copper 1
+recipe dense_compressor dense_core_gold 1
+recipe dense_compressor dense_core_iron 1
+recipe dense_compressor dense_core_lead 1
+recipe dense_compressor dense_core_nickel 1
+recipe dense_compressor dense_core_quartz 1
+recipe dense_compressor dense_core_red_crystal 1
+recipe dense_compressor dense_core_resin 1
+recipe dense_compressor dense_core_sulfur 1
+recipe dense_compressor dense_core_tin 1
+recipe dense_compressor dense_core_zinc 1
+recipe furnace cooked_egg 1
+recipe furnace roast_meat 1
+recipe hand compost 1
+recipe hand fodder 1
+recipe hand seed_wheat 1
+recipe star_fuel_synthesizer star_core_fuel 1
+recipe workbench bread 1
+recipe workbench brew_base_deft 1
+recipe workbench brew_base_hardy 1
+recipe workbench brew_base_keen 1
+recipe workbench brew_base_light 1
+recipe workbench brew_base_swift 1
+recipe workbench brew_cauldron 1
+recipe workbench brew_mod_amplify 1
+recipe workbench brew_mod_extend 1
+recipe workbench brew_mod_spread 1
+recipe workbench camera_probe 1
+recipe workbench charm_shield 1
+recipe workbench command_post 1
+recipe workbench essence_auto_workbench 1
+recipe workbench essence_converter 1
+recipe workbench essence_export_port 1
+recipe workbench essence_furnace 1
+recipe workbench essence_import_port 1
+recipe workbench essence_pipe 1
+recipe workbench essence_pump 1
+recipe workbench essence_supply_port 1
+recipe workbench essence_tank 1
+recipe workbench essence_tank_dense 1
+recipe workbench essence_tank_reinforced 1
+recipe workbench essence_terminal 1
+recipe workbench herb_bundle 1
+recipe workbench herb_distillery 1
+recipe workbench infusion_table_t1 1
+recipe workbench infusion_table_t2 1
+recipe workbench iron_sword 1
+recipe workbench pen_fence 1
+recipe workbench rack_cabinet 1
+recipe workbench rack_cpu_t1 1
+recipe workbench rack_cpu_t2 1
+recipe workbench rack_cpu_t3 1
+recipe workbench rack_mem_t1 1
+recipe workbench rack_mem_t2 1
+recipe workbench rack_mem_t3 1
+recipe workbench rack_server 1
+recipe workbench rack_soft_cache 1
+recipe workbench rack_soft_forecast 1
+recipe workbench rack_soft_index 1
+recipe workbench rack_soft_load 1
+recipe workbench rack_soft_recorder 1
+recipe workbench rack_soft_scheduler 1
+recipe workbench rack_unit_cache 1
+recipe workbench rack_unit_camera 1
+recipe workbench rack_unit_forecast 1
+recipe workbench rack_unit_index 1
+recipe workbench rack_unit_load 1
+recipe workbench rack_unit_process_1 1
+recipe workbench rack_unit_process_2 1
+recipe workbench rack_unit_process_4 1
+recipe workbench rack_unit_process_8 1
+recipe workbench research_desk 1
+recipe workbench ritual_altar 1
+recipe workbench trough 1
+recipe workbench vehicle_burner 1
+recipe workbench vehicle_core 1
+recipe workbench vehicle_engine 1
+recipe workbench vehicle_envelope 1
+recipe workbench vehicle_fin 1
+recipe workbench vehicle_gyro 1
+recipe workbench vehicle_propeller 1
+recipe workbench vehicle_rotor 1
+recipe workbench vehicle_wheel 1
+recipe workbench vehicle_wing 1
+recipe workbench wooden_hoe 1
+recipe workbench wooden_sword 1
+recipe workbench work_depot 1

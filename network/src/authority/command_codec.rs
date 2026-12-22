@@ -122,6 +122,7 @@ impl AuthorityCommand {
                 put_pos(&mut out, pos);
                 Ok(out)
             }
+            Self::Area { corners, sneak } => Ok(super::area::encode_command(corners, *sneak)),
             Self::Chip { pos, from } => Ok(super::circuit_chip::encode_command(pos, from)),
             Self::Factory { .. } => self.encode_factory(),
             Self::Vault { pos, op } => {
@@ -289,6 +290,7 @@ impl AuthorityCommand {
             }
             super::command_deck::TAG => super::command_deck::decode(input),
             23 => super::circuit_chip::decode_command(input),
+            27 => super::area::decode_command(input),
             26 => Self::decode_village(input),
             other => bail!("unknown authority command tag {other}"),
         }

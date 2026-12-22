@@ -1,5 +1,5 @@
 //! 把一份时间线录制整理成能看、能比的样子：泳道与嵌套、每帧每段的自身耗时、
-//! 卡顿归因、两份录制对比。
+//! 卡顿归因、两份录制对比；另有两次运行的逐刻状态比对（[`states`]）。
 //!
 //! 纯计算，不读时钟、不碰文件和界面，调试器窗口和自动化工具共用。
 //!
@@ -13,6 +13,7 @@ mod compare;
 mod frames;
 mod lanes;
 mod series;
+pub mod states;
 
 pub use compare::{compare, Change, Verdict};
 pub use frames::{Blame, FrameSpan, SiteStats};

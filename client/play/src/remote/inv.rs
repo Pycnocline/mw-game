@@ -128,6 +128,8 @@ pub enum RemoteCmd {
         /// 方块坐标。
         pos: [i32; 3],
     },
+    /// 区域建造器右键：选区两角与是否潜行，其余由服务端取。
+    Area(Option<[[i32; 3]; 2]>, bool),
     /// 给一片信号芯片装内容，由服务端裁决。
     Chip {
         /// 芯片坐标。
@@ -196,6 +198,8 @@ impl RemoteCmd {
             | Self::ToolUse { .. }
             | Self::Interact { .. }
             | Self::Chip { .. } => Tell::Fail,
+            // 成不成服务端都发一条话，本机不再另提示。
+            Self::Area(..) => Tell::Quiet,
             Self::Sleep { .. } => Tell::Slept,
             Self::Boat { op: 1, .. } => Tell::Board,
             Self::Boat {

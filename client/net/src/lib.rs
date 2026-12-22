@@ -7,7 +7,7 @@ mod worker;
 
 pub use config::{negotiate_server_packs, RemoteConfig};
 pub use mw_network::authority::WildlifeView;
-pub use mw_network::authority::{Aboard, CargoMark, DeckList, PlayerPose, VisiblePlayer};
+pub use mw_network::authority::{Aboard, CargoMark, DeckList, LiftDir, PlayerPose, VisiblePlayer};
 pub use mw_network::authority::{
     AuthorityCommand, ChatKind, CommandReceipt, HandshakeReply, PackRequirements, RequiredPack,
     RequirementMismatch, SemVer, ServerCommandOutcome, ServerCommandReceipt, ENGINE_VERSION,

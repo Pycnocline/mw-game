@@ -3,6 +3,7 @@
 //! 规则在 `mw-gear`，账本与撤销在 `mw-mod-gear`。能量取自背包里的手持电池（满电池用掉后
 //! 变成同级空电池），一次没用完的电量记在建造器里，下次先用。数值待平衡。
 
+mod journal;
 mod pack;
 
 use mw_items::{ItemId, ItemRegistry, PlayerInv};
