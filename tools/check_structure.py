@@ -88,7 +88,7 @@ PACKAGES = {
     "mw-scene": ("client", {"mw-machine", "mw-player", "mw-world", "glam", "serde", "serde_json"}),
     "mw-player": ("crates/mw-player", {"glam", "mw-world"}), "mw-transport": ("crates/mw-transport", {"glam", "mw-player"}),
     "mw-chat": ("client/chat", {"mw-core"}),
-    "mw-camera": ("crates/mw-camera", set()), "mw-command": ("crates/mw-command", {"glam"}), "mw-map": ("crates/mw-map", set()), "mw-seed-preview": ("apps/mw-seed-preview", {"mw-map", "mw-map-world", "mw-maptile", "mw-world", "mw-worldgen"}), "mw-map-world": ("crates/mw-map-world", {"mw-map", "mw-world"}), "mw-maptile": ("crates/mw-maptile", {"mw-map"}),
+    "mw-camera": ("crates/mw-camera", set()), "mw-command": ("crates/mw-command", {"glam"}), "mw-construct": ("crates/mw-construct", {"mw-structure", "mw-world"}), "mw-map": ("crates/mw-map", set()), "mw-seed-preview": ("apps/mw-seed-preview", {"mw-map", "mw-map-world", "mw-maptile", "mw-world", "mw-worldgen"}), "mw-map-world": ("crates/mw-map-world", {"mw-map", "mw-world"}), "mw-maptile": ("crates/mw-maptile", {"mw-map"}),
     "mw-hudlayout": ("client/hudlayout", set()), "mw-vitals": ("crates/mw-vitals", set()),
     "mw-audio": ("client/audio", set()),
     "mw-audio-out": ("client/audio-out", {"mw-audio", "rodio"}),

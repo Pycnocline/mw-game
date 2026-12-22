@@ -613,6 +613,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-construct"
+version = "0.2.0"
+dependencies = [
+ "mw-structure",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-content"
 version = "0.2.0"
 dependencies = [
