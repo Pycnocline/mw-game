@@ -55,7 +55,7 @@ impl Moving {
             eye: frame.eye,
             frustum: gpu.frustum(frame),
         };
-        crowd.pose(&game.rig_stands(), &view, &mut self.parts);
+        crowd.pose(&game.rig_stands_seen(&view), &view, &mut self.parts);
         if let Some((voxels, device)) = gpu.voxels() {
             if !voxels.has_part_shapes() {
                 voxels.set_part_shapes(device, crowd.shapes());

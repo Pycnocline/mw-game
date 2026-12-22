@@ -36,7 +36,7 @@ fn a_turned_machine_stands_on_the_cells_it_takes() {
     for turn in 0..4 {
         let id = BlockId(mill.0 + turn);
         put(&mut rigs, &mut world, &registry, &models, id);
-        let stands = rigs.stands(1, |_, _| (Look::Idle, [0; 2]));
+        let stands = rigs.stands(1, |_| Some(200), |_, _| (Look::Idle, [0; 2]));
         let [stand] = stands[..] else {
             panic!("应当只有一台：{stands:?}");
         };
@@ -51,7 +51,9 @@ fn a_turned_machine_stands_on_the_cells_it_takes() {
         assert_eq!(u32::from(stand.placed.turns), (4 - turn) % 4);
     }
     put(&mut rigs, &mut world, &registry, &models, AIR);
-    assert!(rigs.stands(2, |_, _| (Look::Idle, [0; 2])).is_empty());
+    assert!(rigs
+        .stands(2, |_| Some(200), |_, _| (Look::Idle, [0; 2]))
+        .is_empty());
 }
 
 #[test]
@@ -59,7 +61,11 @@ fn motion_runs_only_while_the_machine_works() {
     let (registry, models, mut world, mill) = setup();
     let mut rigs = RigStands::default();
     put(&mut rigs, &mut world, &registry, &models, mill);
-    let mut at = |ms, look| rigs.stands(ms, |_, _| (look, [0; 2]))[0].placed.seconds;
+    let mut at = |ms, look| {
+        rigs.stands(ms, |_| Some(200), |_, _| (look, [0; 2]))[0]
+            .placed
+            .seconds
+    };
     assert_eq!(at(1_000, Look::Run), 0.);
     assert_eq!(at(1_500, Look::Run), 0.5);
     assert_eq!(at(2_000, Look::Idle), 0.5, "停机停在原来的姿势");
@@ -75,7 +81,13 @@ fn loading_and_unloading_a_chunk_brings_its_machines_and_takes_them_away() {
     let kinds = kinds_of(&registry, &models);
     let mut rigs = RigStands::default();
     rigs.note(&world, &kinds, &[WorldEvent::ChunkLoaded(HOME.chunk())]);
-    assert_eq!(rigs.stands(1, |_, _| (Look::Idle, [0; 2])).len(), 1);
+    assert_eq!(
+        rigs.stands(1, |_| Some(200), |_, _| (Look::Idle, [0; 2]))
+            .len(),
+        1
+    );
     rigs.note(&world, &kinds, &[WorldEvent::ChunkUnloaded(HOME.chunk())]);
-    assert!(rigs.stands(2, |_, _| (Look::Idle, [0; 2])).is_empty());
+    assert!(rigs
+        .stands(2, |_| Some(200), |_, _| (Look::Idle, [0; 2]))
+        .is_empty());
 }

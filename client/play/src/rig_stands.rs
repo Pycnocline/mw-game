@@ -1,6 +1,6 @@
 //! 世界里哪些机器要画立体造型：位置、朝向、此刻的样子。
 //!
-//! 按区块记着主格，随世界事件增减；样子和光照每台每 200 毫秒查一次，错开来查。
+//! 按区块记着主格，随世界事件增减；样子和光照近处每台每 200 毫秒查一次，远处每秒一次，错开来查；整块看不见的不查。
 //! 动作只在开工时走：每台记自己转了多久，停机就停在那个姿势。这些都只用于画面，不进存档。
 
 use crate::game::VoxelGame;
@@ -11,8 +11,8 @@ use mw_world::{WorldEvent, CHUNK_SIZE};
 use std::collections::{BTreeMap, HashMap};
 use std::time::Instant;
 
-/// 隔多少毫秒重新查一次样子和光照。
-const LOOK_MS: u64 = 200;
+mod looks;
+
 /// 动作时间转满这么久归零，免得数字大了以后动作发抖。
 const WRAP_MS: u64 = 3_600_000;
 
@@ -146,20 +146,25 @@ impl RigStands {
         }
     }
 
-    /// 此刻的全部机器。`probe` 查一台的样子和光照，每台隔一会儿才查一次。
+    /// 此刻的机器。`every` 答一个区块里隔多久查一次，不用画的区块答 `None`；`probe` 查一台的样子和光照。
     fn stands(
         &mut self,
         now_ms: u64,
+        every: impl Fn(ChunkPos) -> Option<u64>,
         mut probe: impl FnMut(BlockPos, &[[i32; 3]; 2]) -> (Look, [u8; 2]),
     ) -> Vec<Stand> {
         let mut out = Vec::new();
-        for (pos, spot) in self.chunks.values_mut().flatten() {
+        let spots = self.chunks.iter_mut().filter_map(|(at, spots)| {
+            let every = every(*at)?;
+            Some(spots.iter_mut().map(move |(pos, spot)| (every, pos, spot)))
+        });
+        for (every, pos, spot) in spots.flatten() {
             let id = key(*pos);
             if spot.due_ms <= now_ms {
                 (spot.look, spot.light) = probe(*pos, &spot.kind.lit_from);
                 // 头一次查过之后按位置错开，不挤在同一帧。
-                let spread = if spot.due_ms == 0 { id % LOOK_MS } else { 0 };
-                spot.due_ms = now_ms + LOOK_MS - spread;
+                let spread = if spot.due_ms == 0 { id % every } else { 0 };
+                spot.due_ms = now_ms + every - spread;
             }
             if spot.look == Look::Run && spot.seen_ms > 0 {
                 spot.ran_ms = (spot.ran_ms + now_ms.saturating_sub(spot.seen_ms)) % WRAP_MS;
@@ -214,68 +219,10 @@ impl VoxelGame {
         self.dim.rigs.kinds = Some(kinds);
     }
 
-    /// 已载入区块里全部有造型的机器，画面用。
-    pub fn rig_stands(&mut self) -> Vec<Stand> {
-        let mut rigs = std::mem::take(&mut self.dim.rigs);
-        // 联机时没有本地模拟的钟，用真实时间；这里只决定画面。
-        let now_ms = match self.dim.simulation.now_ms() {
-            0 => rigs
-                .opened
-                .get_or_insert_with(Instant::now)
-                .elapsed()
-                .as_millis() as u64,
-            ms => ms,
-        };
-        let mut out = rigs.stands(now_ms, |pos, lit_from| {
-            let level = |off: &[i32; 3]| {
-                let p = pos.offset(*off);
-                self.light_at(glam::IVec3::new(p.x, p.y, p.z))
-            };
-            let lit = lit_from.iter().filter_map(level);
-            let light = lit.fold([0; 2], |[b, s]: [u8; 2], l| {
-                [b.max(l.block * 17), s.max(l.sky * 17)]
-            });
-            (self.machine_look(pos), light)
-        });
-        self.dim.rigs = rigs;
-        // 指挥视角切开时，立在切面以上的整台不画。
-        if let Some(top) = self.cutaway() {
-            out.retain(|s| s.placed.at[1] <= top as f32);
-        }
-        out
-    }
-
     /// 材质包里机器造型的形状库；没有造型时为空。
     pub fn rig_crowd(&self) -> Option<mw_scene::voxel::rig::crowd::Crowd> {
         let slots = self.tile_names().into_iter().map(|(i, n)| (n, i)).collect();
         (!self.models.rigs.is_empty()).then(|| self.models.rigs.crowd(&slots))
-    }
-
-    #[cfg(not(feature = "factory"))]
-    fn machine_look(&self, _: BlockPos) -> Look {
-        Look::Idle
-    }
-
-    /// 在生产就转；产物堵住、等级不够、电压不对亮故障；其余停着等料。联机时本机没有机器状态，都画成停着。
-    #[cfg(feature = "factory")]
-    fn machine_look(&self, pos: BlockPos) -> Look {
-        use mw_machine::Diagnosis as D;
-        use mw_power::{TermStatus as T, Wait};
-        let Some(factory) = self.dim.simulation.state().factory.as_ref() else {
-            return Look::Idle;
-        };
-        match factory.industry.shop.diagnose(pos) {
-            Some(D::Running) => Look::Run,
-            Some(D::OutputBlocked(_) | D::FluidBlocked(_) | D::TierTooLow) => Look::Fault,
-            Some(D::NoPower(Wait::Status(T::Overvoltage | T::TierTooLow | T::TierConflict))) => {
-                Look::Fault
-            }
-            Some(_) => Look::Idle,
-            None => match factory.industry.generator_status(pos) {
-                Some(g) if g.output > 0 => Look::Run,
-                _ => Look::Idle,
-            },
-        }
     }
 }
 

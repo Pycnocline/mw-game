@@ -165,3 +165,22 @@ fn a_pipe_into_any_cell_feeds_the_machine() {
     }
     assert_eq!(got, 4, "货从后排那一格进主格的机器");
 }
+
+#[test]
+fn machines_behind_the_camera_and_far_away_are_left_out() {
+    use glam::{Mat4, Vec3};
+    use mw_scene::voxel::{rig::crowd::Viewpoint, Frustum};
+    let (mut g, at) = game();
+    put(&mut g, at, "base:press_t3");
+    run(&mut g, 4);
+    let home = Vec3::new(at.x as f32, at.y as f32, at.z as f32);
+    let mut count = |away: f32, facing: Vec3| {
+        let eye = home + Vec3::X * away;
+        let look = Mat4::look_to_rh(eye, facing, Vec3::Y);
+        let frustum = Frustum::from_view_proj(Mat4::perspective_rh(1.2, 1.5, 0.1, 500.) * look);
+        g.rig_stands_seen(&Viewpoint { eye, frustum }).len()
+    };
+    assert_eq!(count(150., Vec3::NEG_X), 1, "远处在画面里");
+    assert_eq!(count(150., Vec3::X), 0, "远处在背后");
+    assert_eq!(count(20., Vec3::X), 1, "近处在背后，影子还可能看得见");
+}

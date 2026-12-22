@@ -11,6 +11,11 @@ const FINE: f32 = 1. / 40.;
 /// 小于它时在画面上只剩两三个像素，不画。
 const GONE: f32 = 1. / 400.;
 
+/// 一份活大约多少台，少于这么多不值得开线程。
+const SHARE: usize = 1000;
+/// 最多分几份，给区块和模拟的线程留地方。
+const MAX_SHARES: usize = 4;
+
 /// 一台摆在世界里的机器。
 #[derive(Clone, Copy, Debug)]
 pub struct Stand {
@@ -47,8 +52,16 @@ pub struct Crowd {
     kinds: Vec<Kind>,
     names: BTreeMap<String, u32>,
     shapes: Vec<MeshPart>,
+    /// 每份活各自的装箱，留着下一帧接着用。
+    shares: Vec<Share>,
+}
+
+/// 一份活算出的部件。
+#[derive(Default)]
+struct Share {
     /// 每个形状这一帧的实例，分只投影、又投影又可见、只可见三类。
     bins: Vec<[Vec<PartInstance>; 3]>,
+    order: Print,
 }
 
 impl Crowd {
@@ -80,7 +93,6 @@ impl Crowd {
             crowd.names.insert(name.clone(), crowd.kinds.len() as u32);
             crowd.kinds.push(Kind { rig, parts });
         }
-        crowd.bins.resize_with(crowd.shapes.len(), Default::default);
         crowd
     }
 
@@ -131,13 +143,60 @@ impl Crowd {
         &self.shapes
     }
 
-    /// 算出这一帧的部件，写进 `out`。
+    /// 算出这一帧的部件，写进 `out`。机器多时分给几个线程，结果和机器的先后一致。
     pub fn pose(&mut self, stands: &[Stand], view: &Viewpoint, out: &mut PartFrame) {
         out.clear();
-        self.bins.iter_mut().flatten().for_each(Vec::clear);
+        let shares = stands.len().div_ceil(SHARE).clamp(1, MAX_SHARES);
+        self.shares.resize_with(shares, Share::default);
+        let (kinds, shapes) = (&self.kinds, self.shapes.len());
+        let each = stands.len().div_ceil(shares).max(1);
+        let mut work = self.shares.iter_mut().zip(
+            stands
+                .chunks(each)
+                .chain(std::iter::repeat(&[] as &[Stand])),
+        );
+        let first = work.next();
+        std::thread::scope(|scope| {
+            for (share, stands) in work {
+                scope.spawn(move || share.fill(kinds, shapes, stands, view));
+            }
+            if let Some((share, stands)) = first {
+                share.fill(kinds, shapes, stands, view);
+            }
+        });
         let mut order = Print::default();
+        self.shares.iter().for_each(|s| order.add(s.order.0));
+        out.order = order.0;
+        for shape in 0..shapes {
+            let first = out.instances.len() as u32;
+            let [hidden, both, plain] = [0, 1, 2].map(|bin| {
+                let before = out.instances.len();
+                for share in &self.shares {
+                    out.instances.extend_from_slice(&share.bins[shape][bin]);
+                }
+                (out.instances.len() - before) as u32
+            });
+            let count = hidden + both + plain;
+            if count > 0 {
+                out.runs.push(PartRun {
+                    shape: shape as u32,
+                    first,
+                    hidden,
+                    casts: hidden + both,
+                    count,
+                });
+            }
+        }
+    }
+}
+
+impl Share {
+    fn fill(&mut self, kinds: &[Kind], shapes: usize, stands: &[Stand], view: &Viewpoint) {
+        self.bins.resize_with(shapes, Default::default);
+        self.bins.iter_mut().flatten().for_each(Vec::clear);
+        self.order = Print::default();
         for s in stands {
-            let Some(kind) = self.kinds.get(s.rig as usize) else {
+            let Some(kind) = kinds.get(s.rig as usize) else {
                 continue;
             };
             let at = Vec3::from(s.placed.at);
@@ -157,7 +216,12 @@ impl Crowd {
                 if ratio < GONE || !(seen || fine) || !part.group.shown(s.placed.look) {
                     continue;
                 }
-                let Some(pose) = part.group.pose(&s.placed) else {
+                // 机身不动，省掉一次相乘。
+                let m = if part.group.ops.is_empty() {
+                    world
+                } else if let Some(pose) = part.group.pose(&s.placed) {
+                    world * pose
+                } else {
                     continue;
                 };
                 let shape = part.shape + u32::from(!fine);
@@ -166,32 +230,15 @@ impl Crowd {
                     (true, true) => 1,
                     (true, false) => 2,
                 };
-                let m = world * pose;
                 self.bins[shape as usize][bin].push(PartInstance {
                     rows: [m.row(0), m.row(1), m.row(2)].map(|r| r.to_array()),
                     light: s.placed.light,
                 });
-                order.add(s.id);
-                order.add((i as u64) << 32 | u64::from(shape) << 2 | bin as u64);
+                self.order.add(s.id);
+                self.order
+                    .add((i as u64) << 32 | u64::from(shape) << 2 | bin as u64);
             }
         }
-        for (shape, [hidden, both, plain]) in self.bins.iter().enumerate() {
-            let first = out.instances.len() as u32;
-            [hidden, both, plain]
-                .iter()
-                .for_each(|b| out.instances.extend_from_slice(b));
-            let count = out.instances.len() as u32 - first;
-            if count > 0 {
-                out.runs.push(PartRun {
-                    shape: shape as u32,
-                    first,
-                    hidden: hidden.len() as u32,
-                    casts: (hidden.len() + both.len()) as u32,
-                    count,
-                });
-            }
-        }
-        out.order = order.0;
     }
 }
 

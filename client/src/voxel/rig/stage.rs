@@ -16,6 +16,9 @@ pub struct Scene {
     /// 搭景：方块名与起止格，`air` 为空。
     pub fills: Vec<(String, [i32; 3], [i32; 3])>,
     pub machines: Vec<Machine>,
+    /// 景里作比例的人：镜头开始时的脚底位置、朝向（弧度）、每秒向前走几格。
+    #[serde(default)]
+    pub people: Vec<([f32; 3], f32, f32)>,
     pub shots: Vec<Shot>,
 }
 
@@ -31,6 +34,8 @@ pub struct Machine {
     /// 错开相位，秒。
     #[serde(default)]
     pub offset: f32,
+    /// 机身的方块光和天光，0 到 15；不写就取机顶那一格的。
+    pub light: Option<[u8; 2]>,
 }
 
 /// 一个镜头。

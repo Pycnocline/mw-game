@@ -5,6 +5,7 @@
 
 use super::view;
 use glam::{IVec3, Mat4, Vec3};
+use mw_graphics::players::Avatar;
 use mw_graphics::voxel::pack::Tier;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
@@ -49,7 +50,17 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
         .map(|(i, n)| (n, i))
         .collect();
     names.extend(slots.iter().map(|(n, i)| (*i, n.clone())));
-    let mut crowd = Crowd::new(&rigs, &slots);
+    // 比区块大的机身整台当部件画，免得跟着一个区块被剔掉。
+    let large = scene
+        .machines
+        .iter()
+        .filter_map(|m| rigs.get(&m.rig))
+        .any(|r| r.size.iter().any(|&n| n > 8));
+    let mut crowd = if large {
+        Crowd::whole(&rigs, &slots)
+    } else {
+        Crowd::new(&rigs, &slots)
+    };
     for line in view::enable(&mut gpu, &blocks, &names, tier)? {
         eprintln!("{line}");
     }
@@ -78,12 +89,18 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
                 m.offset
             },
             clock: t + m.offset,
-            light: light.map_or([0, 255], |l| [level(l.block), level(l.sky)]),
+            light: match m.light {
+                Some(l) => l.map(level),
+                None => light.map_or([0, 255], |l| [level(l.block), level(l.sky)]),
+            },
         }
     };
     for m in &scene.machines {
         if !rigs.contains_key(&m.rig) {
             return Err(format!("没有造型 {}", m.rig));
+        }
+        if large {
+            continue;
         }
         let p = placed(m, 0.);
         let key = IVec3::from_array(p.at.map(|v| v as i32)).div_euclid(IVec3::splat(CHUNK));
@@ -125,7 +142,6 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
                 frustum: frustum(scene.size, eye, target, shot.fov),
             };
             crowd.pose(&stands, &view, &mut parts);
-            view::set_submerged(&mut gpu, &game, eye);
             if i == 0 {
                 eprintln!(
                     "{}：会动的部件 {} 个，{} 种形状",
@@ -137,6 +153,8 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
             if let Some((voxels, device)) = gpu.voxels() {
                 voxels.set_parts(device, &parts);
             }
+            // 渲染器每提交一帧就清空玩家，所以逐帧交。
+            gpu.set_players(&people(&scene, base.as_vec3(), t - shot.from));
             let name = if shot.frames == 1 {
                 format!("{}.png", shot.name)
             } else {
@@ -155,6 +173,25 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
         eprintln!("{}：{:?}", shot.name, started.elapsed());
     }
     Ok(())
+}
+
+/// 景里的人走了 `seconds` 秒之后的样子；站着的人手脚不动。
+fn people(scene: &Scene, base: Vec3, seconds: f32) -> Vec<Avatar<'static>> {
+    (1..)
+        .zip(&scene.people)
+        .map(|(id, &(feet, yaw, speed))| Avatar {
+            id,
+            feet: base + Vec3::from(feet) + Vec3::new(yaw.sin(), 0., -yaw.cos()) * speed * seconds,
+            yaw,
+            pitch: 0.,
+            swing: if speed > 0. {
+                (seconds * speed * 3.6 + id as f32).sin() * 0.55
+            } else {
+                0.
+            },
+            label: None,
+        })
+        .collect()
 }
 
 /// 与渲染器相同的视锥；`fov` 是竖直视角，弧度由场景层换算。

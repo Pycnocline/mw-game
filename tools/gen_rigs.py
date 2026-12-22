@@ -11,6 +11,7 @@ import pack_rigs_large
 import pack_rigs_medium
 import pack_rigs_small
 import pack_rigs_vast
+import pack_rigs_works
 from pack_rig_tiles import tiles
 
 MANIFEST = {"format_version": 1, "id": "machine_rigs", "name": "Machine rigs", "version": "1.0.0", "tile_size": 16,
@@ -18,7 +19,7 @@ MANIFEST = {"format_version": 1, "id": "machine_rigs", "name": "Machine rigs", "
 
 
 def rigs():
-    makers = {**pack_rigs_small.RIGS, **pack_rigs_medium.RIGS, **pack_rigs_large.RIGS, **pack_rigs_ages.RIGS, **pack_rigs_vast.RIGS}
+    makers = {**pack_rigs_small.RIGS, **pack_rigs_medium.RIGS, **pack_rigs_large.RIGS, **pack_rigs_ages.RIGS, **pack_rigs_vast.RIGS, **pack_rigs_works.RIGS}
     return {name: make() for name, make in makers.items()}
 
 
