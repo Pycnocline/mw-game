@@ -10,6 +10,7 @@ mw-play = { path = "../play" }
 mw-scene.workspace = true
 mw-showcase = { path = "../showcase" }
 mw-stream = { path = "../stream" }
+mw-voyage = { path = "../../crates/mw-voyage" }
 mw-world = { path = "../../crates/mw-world" }
 mw-worldgen = { path = "../../crates/mw-worldgen" }
 glam.workspace = true

@@ -1,5 +1,8 @@
 //! 超平坦地面上的场景。坐标以出生点为原点，`-z` 是北，也就是进场时面朝的方向。
 
+mod voyage;
+pub(crate) use voyage::voyage;
+
 use glam::Vec3;
 use mw_play::VoxelGame;
 use mw_showcase::ctx::{goto, put, settle, wait_loaded};

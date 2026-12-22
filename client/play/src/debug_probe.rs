@@ -66,6 +66,9 @@ impl VoxelGame {
 
     /// `cell` 处生态的中文名，小地图下方显示。
     pub fn biome_label_at(&self, cell: IVec3) -> &'static str {
+        if !self.active_dimension().is_main() {
+            return "外域";
+        }
         let climate = LatticeClimate::default();
         climate
             .biome(self.seed(), i64::from(cell.x), i64::from(cell.z))

@@ -26,6 +26,8 @@ BLOCK_RIGS = {
     "wafer_etcher_t7": "etch_cluster", "frame_stamper_t5": "frame_stamper", "die_bonder_t5": "die_bonder",
     "wire_bonder_t5": "wire_bonder", "mold_press_t5": "mold_press", "trim_tester_t5": "trim_tester",
     "flip_bonder_t6": "flip_bonder", "stack_bonder_t7": "stack_bonder",
+    **{f"voyage_{part}": f"voyage_{part}" for part in (
+        "console", "hull", "nose", "tank", "pad", "drill", "mast", "strut", "cargo_console", "rail", "pod", "beacon")},
 }
 # The steel running along a finished plate line; `client/play/src/rig_stands/lines.rs` picks by length.
 STRIPS = ("mill_strip_1", "mill_strip_2", "mill_strip_3")

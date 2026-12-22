@@ -119,9 +119,15 @@ impl VoxelGame {
         self.env.advance(sim_ms);
     }
 
-    /// 生成只读环境快照，供渲染、音效与界面消费。
+    /// 生成只读环境快照，供渲染、音效与界面消费。外域没有雨雪雷。
     pub fn environment_view(&self) -> EnvironmentView {
-        self.env.env.view(&self.env.weather)
+        let mut view = self.env.env.view(&self.env.weather);
+        if !self.active_dimension().is_main() {
+            view.weather = mw_world::environment::WEATHER_CLEAR.into();
+            view.sky_light_penalty = 0;
+            (view.precipitation, view.wetness, view.thunder) = (0, 0, false);
+        }
+        view
     }
 
     /// 只读访问当前天气注册表。

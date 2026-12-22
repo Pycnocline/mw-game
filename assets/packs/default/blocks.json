@@ -45177,73 +45177,85 @@
         "color": "#7eeaf0",
         "level": 10
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "voyage_beacon"
     },
     "base:voyage_cargo_console": {
       "faces": {
         "all": "voyage_cargo_console"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "voyage_cargo_console"
     },
     "base:voyage_console": {
       "faces": {
         "all": "voyage_console"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "voyage_console"
     },
     "base:voyage_drill": {
       "faces": {
         "all": "voyage_drill"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "voyage_drill"
     },
     "base:voyage_hull": {
       "faces": {
         "all": "voyage_hull"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "voyage_hull"
     },
     "base:voyage_mast": {
       "faces": {
         "all": "voyage_mast"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "voyage_mast"
     },
     "base:voyage_nose": {
       "faces": {
         "all": "voyage_nose"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "voyage_nose"
     },
     "base:voyage_pad": {
       "faces": {
         "all": "voyage_pad"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "voyage_pad"
     },
     "base:voyage_pod": {
       "faces": {
         "all": "voyage_pod"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "voyage_pod"
     },
     "base:voyage_rail": {
       "faces": {
         "all": "voyage_rail"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "voyage_rail"
     },
     "base:voyage_strut": {
       "faces": {
         "all": "voyage_strut"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "voyage_strut"
     },
     "base:voyage_tank": {
       "faces": {
         "all": "voyage_tank"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "voyage_tank"
     },
     "base:wafer_cleaner_t5": {
       "emission": 0.35,

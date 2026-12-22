@@ -62,7 +62,12 @@ fn every_rig_of_the_default_pack_fills_exactly_the_cells_its_machine_takes() {
         .map(|h| (format!("base:{}", h.block), h.size))
         .collect();
     let hulls: BTreeMap<&str, [i32; 3]> = hulls.iter().map(|(n, s)| (n.as_str(), *s)).collect();
-    assert_eq!(rigs, hulls);
+    // 远行的部件不是机器：一格一件，靠摆放拼出整体。
+    let (parts, machines): (BTreeMap<&str, [i32; 3]>, BTreeMap<_, _>) = rigs
+        .into_iter()
+        .partition(|(block, _)| block.starts_with("base:voyage_"));
+    assert!(parts.values().all(|size| *size == [1, 1, 1]), "{parts:?}");
+    assert_eq!(machines, hulls);
 }
 
 #[test]

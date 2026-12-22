@@ -1,6 +1,7 @@
 //! 远外域地形：本土的起伏与洞穴，风化层地表，远外域矿表的矿床与零散矿点。
 
 use mw_oredist::{builtin_tables, RegionDeposits, RegionTable, ScatterStage};
+use mw_world::AIR;
 use mw_worldgen::hash::{below, hash2};
 use mw_worldgen::palette::BlockId;
 use mw_worldgen::{ChunkAccess, GenCtx, Palette, Stage, WorldGen};
@@ -79,6 +80,7 @@ struct Regolith {
     top: BlockId,
     under: BlockId,
     ground: Vec<BlockId>,
+    water: Vec<BlockId>,
 }
 
 /// 风化层的厚度，格。
@@ -105,6 +107,7 @@ impl Regolith {
         ];
         ground.extend((0..mw_worldgen::land::SURFACE_NAMES.len()).map(|i| p.land.surface_at(i)));
         Ok(Self {
+            water: vec![p.water, p.decor.ice],
             top: outer("regolith_t2")?,
             under: outer("regolith_t1")?,
             ground,
@@ -120,6 +123,16 @@ impl Stage for Regolith {
     fn apply(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
         let (ox, oy, oz) = chunk.origin();
         let size = mw_worldgen::access::SIZE;
+        // 外域是干的：本土地形灌进来的水全部抽走。
+        for z in oz..oz + size {
+            for x in ox..ox + size {
+                for y in oy..oy + size {
+                    if chunk.get(x, y, z).is_some_and(|b| self.water.contains(&b)) {
+                        chunk.set(x, y, z, AIR);
+                    }
+                }
+            }
+        }
         for z in oz..oz + size {
             for x in ox..ox + size {
                 let h = ctx.height.surface(ctx.seed, x, z);
@@ -174,7 +187,7 @@ mod tests {
         let tungsten = p.outer.block("ore_tungsten").unwrap();
         let top = p.outer.block("regolith_t2").unwrap();
         let (x, z) = nearest_tungsten(&gen, 0, 0, 512).expect("512 格内有钨矿床");
-        let (mut ore, mut skin, mut grass) = (0, 0, 0);
+        let (mut ore, mut skin, mut grass, mut wet) = (0, 0, 0, 0);
         for cx in -1..=1 {
             for cz in -1..=1 {
                 for y in 0..8 {
@@ -183,12 +196,13 @@ mod tests {
                         ore += usize::from(b == tungsten);
                         skin += usize::from(b == top);
                         grass += usize::from(b == p.grass);
+                        wet += usize::from(b == p.water);
                     }
                 }
             }
         }
         assert!(ore > 50, "钨矿 {ore}");
         assert!(skin > 500, "风化层 {skin}");
-        assert_eq!(grass, 0);
+        assert_eq!((grass, wet), (0, 0));
     }
 }
