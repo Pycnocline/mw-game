@@ -85,6 +85,7 @@ CRATES = {
         "mw-content", "mw-factory-host", "mw-items", "mw-machine", "mw-mod-logistics", "mw-packs",
         "mw-runtime", "mw-sandbox", "mw-save", "mw-world",
     }),
+    "mw-relay": ("crates/mw-relay", {"aws-lc-rs"}),
     "mw-research": ("crates/mw-research", set()),
     "mw-ring": ("crates/mw-ring", set()),
     "mw-rites": ("crates/mw-rites", {"serde", "serde_json"}),

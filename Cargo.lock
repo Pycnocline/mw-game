@@ -1890,6 +1890,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-relay"
+version = "0.2.0"
+dependencies = [
+ "aws-lc-rs",
+]
+
+[[package]]
+name = "mw-relayd"
+version = "0.2.0"
+dependencies = [
+ "mw-relay",
+]
+
+[[package]]
 name = "mw-research"
 version = "0.2.0"
 

@@ -108,6 +108,7 @@ APPS = {
     "mw-net": ("client/net", {"anyhow", "mw-network", "mw-session", "mw-world", "tokio"}),
     "mw-rehearsal-web": ("apps/mw-rehearsal-web", {"mw-rehearsal", "serde_json"}),
     "mw-scene": ("client", {"glam", "mw-machine", "mw-player", "mw-world", "serde", "serde_json"}),
+    "mw-relayd": ("apps/mw-relayd", {"mw-relay"}),
     "mw-seed-preview": ("apps/mw-seed-preview", {"mw-map", "mw-map-world", "mw-maptile", "mw-world", "mw-worldgen"}),
     "mw-showcase": ("client/showcase", {
         "glam",
