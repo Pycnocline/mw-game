@@ -18,6 +18,9 @@ struct WaveTable {
 const ABSORB = vec3(0.32, 0.105, 0.080);
 // 每米向回散射多少，决定深水自己的颜色。
 const SCATTER = vec3(0.0045, 0.0075, 0.0075);
+// 河湖里有腐叶泡出的溶解物和细泥：蓝光吸得最多，水浑，看不深。
+const ABSORB_INLAND = vec3(0.42, 0.36, 0.50);
+const SCATTER_INLAND = vec3(0.0110, 0.0110, 0.0085);
 // 折射率之比与正对水面时的反光。
 const INTO_WATER = 0.75;
 const MIRROR = 0.02;
@@ -26,36 +29,46 @@ const FINEST = 0.0004;
 // 沿像素拉长的方向取几次波形。
 const TAPS_WAVE = 8;
 const STEPS = 40;
+// 夜里眼睛适应了暗处，月光的碎光全按真亮度画会连成一片白，收到这么多，才看得出一粒一粒。
+const MOON_GLINT = 0.08;
 
 struct Slope {
     at: vec2<f32>,
     rest: f32, // 这次取样看不清的坡度方差，单个方向
 }
 
-// 水面某处的坡度。`width` 是取样代表的宽度（格）。
-fn slope_at(p: vec2<f32>, width: f32) -> Slope {
-    var s = Slope(vec2(0.), FINEST);
+// 水面某处的坡度。`width` 是取样代表的宽度（格），`calm` 是四张图各剩几成。
+fn slope_at(p: vec2<f32>, width: f32, calm: vec4<f32>) -> Slope {
+    var s = Slope(vec2(0.), FINEST * calm.w * calm.w);
     let size = f32(textureDimensions(wave_map).x);
     for (var k = 0; k < 4; k++) {
         let f = wave_table.frames[k];
         let q = vec2(f.x * p.x + f.y * p.y, f.x * p.y - f.y * p.x) * f.z;
         let level = clamp(log2(width * f.z * size), 0., 8.);
         let lost = mix(wave_table.lost[u32(level)][k], wave_table.lost[min(u32(level) + 1u, 8u)][k], fract(level));
-        s.rest += lost;
+        s.rest += lost * calm[k] * calm[k];
         if level < 7. {
             let v = textureSampleLevel(wave_map, wave_sampler, q, k, level).xy;
-            s.at += vec2(f.x * v.x - f.y * v.y, f.x * v.y + f.y * v.x);
+            s.at += vec2(f.x * v.x - f.y * v.y, f.x * v.y + f.y * v.x) * calm[k];
         }
     }
     return s;
 }
+
+// 这片水每米吸收加散射掉多少、向回散射多少。`sea` 为 1 是大海，0 是河湖。
+fn extinct_in(sea: f32, tone: vec3<f32>) -> vec3<f32> {
+    return mix(ABSORB_INLAND, ABSORB, sea) / tone + mix(SCATTER_INLAND, SCATTER, sea);
+}
+fn scatter_in(sea: f32, tone: vec3<f32>) -> vec3<f32> { return mix(SCATTER_INLAND, SCATTER, sea) * tone; }
+fn extinct_of(i: Water) -> vec3<f32> { return extinct_in(sea_at(i.world), i.tone); }
+fn scatter_of(i: Water) -> vec3<f32> { return scatter_in(sea_at(i.world), i.tone); }
 
 // 主光照到水面的辐照度。`main_light` 是白色方块的亮度，乘回圆周率。
 fn main_light() -> vec3<f32> { return day.main_light.rgb * 3.14159; }
 
 // 主光圆盘折合成的坡度方差：圆盘越大，碎光越散。
 fn light_spread() -> f32 {
-    let wide = select(day.moon.w, day.sun.w, day.sun_light.w > 0.5);
+    let wide = select(day.moon.w, day.sun.w, day.haze.w > 0.5);
     return wide * wide / 16.;
 }
 
@@ -112,6 +125,12 @@ fn wetness(flags: u32, tile: u32) -> u32 {
         WATER_TONE[(flags >> 4u) & 3u], face_normal(i, inst), wet, p - g.eye_time.xyz);
 }
 
+// 从上面看水面反多少光。河湖比真水反得多：真水斜着看下去大半是暗的，水面和天色就分开了，
+// 不好看。这是画面上的取舍，大海仍按真水算。
+fn mirror_share(c: f32, sea: f32) -> f32 {
+    return mix(0.07 + 0.93 * pow(clamp(1. - c, 0., 1.), 3.2), fresnel(c), sea);
+}
+
 fn grain(at: vec2<f32>) -> f32 {
     return fract(52.9829189 * fract(dot(at, vec2(0.06711056, 0.00583715))));
 }
@@ -120,9 +139,9 @@ fn grain(at: vec2<f32>) -> f32 {
 // 深不见底时有多亮。要查阴影，一个像素算一次就够。
 fn water_glow(i: Water) -> vec3<f32> {
     let lit = received(i.world, vec3(0., 1., 0.), vec4(i.light, 0., 0.), 1.);
-    return SCATTER * i.tone * lit / fading(i);
+    return scatter_of(i) * lit / fading(i);
 }
-fn fading(i: Water) -> vec3<f32> { return (ABSORB / i.tone + SCATTER) * 1.7; }
+fn fading(i: Water) -> vec3<f32> { return extinct_of(i) * 1.7; }
 fn filled(i: Water, path: f32) -> vec3<f32> { return 1. - exp(-fading(i) * path); }
 
 struct WaterSeen {
@@ -146,10 +165,6 @@ struct WaterSeen {
     let far = length(to);
     let v = (-to / far) * frame;
     let sun = g.sun.xyz * frame;
-    let size = vec2<f32>(textureDimensions(behind_depth));
-    let here = i.clip.xy / size;
-    // 片元的 clip.w 在各图形接口里含义不同，距离一律从深度换算。
-    let z = ahead_of(i.clip.z);
 
     // 一个像素盖住的水面是个细长条：沿长边分段取波形，每段单独算反光。
     let long_x = dot(dx, dx) > dot(dy, dy);
@@ -166,7 +181,7 @@ struct WaterSeen {
     // 比像素略宽，正好卡在像素边界上的短波才不会闪。
     let width = 1.4 * max(minor, len / f32(max(taps, 1)));
     // 侧面贴着水体往下淌，没有风吹出来的大起伏。
-    let calm = select(0.3, liveliness(i.world.y), i.wet == 1u);
+    let calm = select(vec4(STILL), chop(liveliness(i.world.y), sea_at(i.world)), i.wet == 1u);
     let sunny = day.main_light.r + day.main_light.b > 1e-5;
     let spread = light_spread();
     let away = normalize(v.xz + vec2(1e-5, 0.));
@@ -180,15 +195,16 @@ struct WaterSeen {
     // 平面倒影和它盖住的份额。
     var planar_sum = vec4(0.);
     var known = 0.;
+    var reach = 0.;
     var level = -1;
     if lively && i.wet == 1u { level = on_planar(i.world.y); }
     let rain = rain_on(i);
+    let sea = sea_at(i.world);
     var guess = OPEN_SKY;
     if level >= 0 { guess = planar_reach(level, i.world, reflect(to / far, up), 0.); }
     for (var k = 0; k < taps; k++) {
         let at = place + major * ((f32(k) + 0.5) / f32(taps) - 0.5);
-        var s = slope_at(at, width);
-        s = Slope(s.at * calm, s.rest * calm * calm);
+        var s = slope_at(at, width, calm);
         if rain > 0. { s = pelted(s, i.near.xz + at - place, far, width, rain); }
         leans[k] = s;
         if sunny { sparkle += glints(s, at, width, v, sun, spread); }
@@ -201,7 +217,7 @@ struct WaterSeen {
             if w <= 0. { continue; }
             var r = reflect(-v, n);
             r.y = abs(r.y);
-            let f = fresnel(w);
+            let f = mirror_share(w, sea);
             var d = frame * r;
             d.y = abs(d.y);
             var open = 1.;
@@ -209,6 +225,7 @@ struct WaterSeen {
                 let seen = planar_seen(level, i.world, d, guess);
                 planar_sum += seen.color * f * w;
                 known += seen.inside * f * w;
+                reach += seen.reach * seen.color.a * f * w;
                 open = 1. - seen.color.a;
             }
             // 还差一点云的细节也看不出，用糊一级的环境贴图省得远处闪。
@@ -222,19 +239,21 @@ struct WaterSeen {
     if lively && weight <= 0. {
         // 擦着水面看，取到的波面全背对眼睛：按平的水面反光，不然会露出一道道黑。
         weight = 1.;
-        shone = fresnel(v.y);
+        shone = mirror_share(v.y, sea);
         let d = frame * reflect(-v, vec3(0., 1., 0.));
         var open = 1.;
         if level >= 0 {
             let seen = planar_seen(level, i.world, d, guess);
             planar_sum = seen.color * shone;
             known = seen.inside * shone;
+            reach = seen.reach * seen.color.a * shone;
             open = 1. - seen.color.a;
         }
         sky = sky_mirror(d, 0.03) * open * shone;
     }
     sparkle /= f32(max(taps, 1));
     let shine = shone / max(weight, 1e-4);
+    reach /= max(planar_sum.a, 1e-5);
     planar_sum /= max(shone, 1e-4);
     known /= max(shone, 1e-4);
     sky /= max(shone, 1e-4);
@@ -243,24 +262,11 @@ struct WaterSeen {
     bumpy = sqrt(max(bumpy / max(weight, 1e-4) - dot(mean, mean), 0.));
     let n = normalize(vec3(-mean.x, 1., -mean.y));
 
-    // 倒影：先看平面倒影，剩下的在画面里找，再没有就是天空。
     var mirrored = vec3(0.);
     if lively {
         var r = reflect(-v, n);
         r.y = max(r.y, 0.002);
-        r = frame * normalize(r);
-        // 洞里看不到天。
-        mirrored = sky * smoothstep(0.05, 0.6, i.light.x);
-        let open = 1. - planar_sum.a;
-        if open > 0.01 {
-            // 平面倒影照不到的方向和里面没有的远山，到画面里找；近处它说没有就是没有。
-            let echo = screen_echo(to, r, grain(i.clip.xy) * 0.9 + 0.1);
-            let trust = max(1. - known, smoothstep(0.8, 1., echo.away / g.range.y));
-            mirrored = mix(mirrored, without_sky(echo.color, to) * open, echo.seen * trust);
-        }
-        if planar_sum.a > 0. {
-            mirrored += without_sky(planar_sum.rgb / planar_sum.a, to) * planar_sum.a;
-        }
+        mirrored = mirrored_in(i, to, frame * normalize(r), sky, planar_sum, known, reach);
     }
 
     // 折射：一个像素里各段波面偏的方向不同，各看一次水底再平均，远处才不碎成一粒粒。
@@ -281,7 +287,7 @@ struct WaterSeen {
     var c = mix(under, mirrored, shine);
     if sparkle > 0. {
         let open = smoothstep(0.35, 0.95, i.light.x) * sunlit(shadow_place(i.world, up), i.world) * cloud_shade(i.world);
-        c += min(main_light() * sparkle * open, vec3(60.));
+        c += min(main_light() * sparkle * open, vec3(60.)) * mix(MOON_GLINT, 1., day.haze.w);
     }
     return WaterSeen(vec4(into_sky(c, to), 1.), vec4(i.light, 0., 0.));
 }

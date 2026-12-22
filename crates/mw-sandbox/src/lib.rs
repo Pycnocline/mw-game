@@ -13,6 +13,7 @@ pub mod doors;
 pub mod fishing;
 pub mod hopper;
 pub mod mapping;
+pub mod opening;
 pub mod rail;
 mod themes;
 

@@ -5,7 +5,7 @@
 
 use mw_sandbox::blocks::{BUILDING, FURNITURE};
 use mw_world::TextureLayout as Look;
-use mw_world::{BlockId, Registry};
+use mw_world::{Aabb, BlockId, Registry, StateKind};
 
 struct Spec {
     name: &'static str,
@@ -84,6 +84,11 @@ const DEVICES: &[Spec] = &[
     spec("battery", Look::Capped, true, true, true),
 ];
 
+/// Conveyor belt and mechanical arm, four ways each, with their height in
+/// half sixteenths. Registered after everything else in this list.
+const CONVEYORS: &[(&str, u8)] = &[("conveyor", 14), ("robot_arm", 32)];
+const WAYS: [&str; 4] = ["", ":east", ":south", ":west"];
+
 /// Blocks that glow: name, light level and colour. Matches the `light` entries of
 /// the default pack, which the tests check. Everything else gives off no light.
 const POWER_GLOW: &[(&str, u8, [u8; 3])] = &[
@@ -116,6 +121,11 @@ pub fn machine_block_names() -> impl Iterator<Item = String> {
         .chain(CONNECTORS.iter().map(|s| format!("base:{}", s.name)))
         .chain(FURNITURE.names())
         .chain(DEVICES.iter().map(|s| format!("base:{}", s.name)))
+        .chain(
+            CONVEYORS
+                .iter()
+                .flat_map(|&(name, _)| WAYS.map(|way| format!("base:{name}{way}"))),
+        )
 }
 
 /// `(name, level, colour)` of every glowing block, names with the `base:` prefix.
@@ -137,7 +147,22 @@ pub fn register_machine_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, Strin
     register_group(reg, CONNECTORS, &mut ids)?;
     ids.extend(FURNITURE.register(reg)?);
     register_group(reg, DEVICES, &mut ids)?;
+    register_conveyors(reg, &mut ids)?;
     Ok(ids)
+}
+
+fn register_conveyors(reg: &mut Registry, ids: &mut Vec<BlockId>) -> Result<(), String> {
+    let mut slots = reg.texture_slots();
+    for &(name, height) in CONVEYORS {
+        let mut def = slots.solid(&format!("base:{name}"), Look::Cube)?;
+        def.opaque = false;
+        if height < 32 {
+            def.shape = reg.intern_shape(vec![Aabb::new([0, 0, 0], [32, height, 32])]);
+        }
+        let first = reg.register_stateful(def, StateKind::Facing4)?;
+        ids.extend((0..WAYS.len() as u32).map(|i| BlockId(first.0 + i)));
+    }
+    Ok(())
 }
 
 fn register_group(

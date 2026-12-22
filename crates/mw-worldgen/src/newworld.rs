@@ -101,4 +101,41 @@ mod tests {
         }
         assert_eq!(w.gen.stage_names(), again.stage_names());
     }
+
+    /// 要求附近有锡时，每个种子的出生点旁边都真有锡露头；默认不作要求。
+    #[test]
+    fn required_ore_crops_out_near_the_spawn() {
+        use crate::guarantee::NearOre;
+        let near = NearOre {
+            block: "base:ore_tin".to_owned(),
+            radius: 192,
+        };
+        let g = GuaranteePreset {
+            near_ores: vec![near],
+            ..GuaranteePreset::default()
+        };
+        for seed in 1..=6 {
+            let w = new_world(seed, palette(), &SpawnPreset::default(), &g).unwrap();
+            let tin = w.gen.palette.ore[3];
+            let kinds = w.gen.deposits.kinds();
+            let (x, z) = (w.spawn.x, w.spawn.z);
+            let found = w
+                .gen
+                .deposits
+                .anchors_in(seed, &*w.gen.height, x - 200, z - 200, x + 200, z + 200)
+                .iter()
+                .filter(|d| kinds[d.kind].main.0 == tin)
+                .flat_map(|d| d.columns(seed, &*w.gen.height, kinds))
+                .any(|(a, b)| (a - x).pow(2) + (b - z).pow(2) <= 192 * 192);
+            assert!(found, "种子 {seed}");
+        }
+        let unknown = GuaranteePreset {
+            near_ores: vec![NearOre {
+                block: "base:stone".to_owned(),
+                radius: 192,
+            }],
+            ..GuaranteePreset::default()
+        };
+        assert!(new_world(1, palette(), &SpawnPreset::default(), &unknown).is_err());
+    }
 }

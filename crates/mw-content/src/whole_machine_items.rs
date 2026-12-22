@@ -10,7 +10,7 @@ use serde_json::json;
 const STATION: &str = "assembler";
 
 /// 一台大型设备：方块名（不带 `base:`）、中文名、配料。
-pub(crate) type Entry = (&'static str, &'static str, [(&'static str, u32); 3]);
+pub(crate) type Entry = (&'static str, &'static str, &'static [(&'static str, u32)]);
 
 /// 登记这些设备的方块，已有的跳过，返回新编号（朝北的那个）。
 pub(crate) fn register(reg: &mut Registry, entries: &[Entry]) -> Result<Vec<BlockId>, String> {
@@ -39,7 +39,7 @@ pub(crate) fn append(catalog: &mut Catalog, entries: &[Entry]) -> Result<(), Dat
             "id": format!("{PROVISIONAL_PREFIX}line_{key}"),
             "station": STATION,
             "output": {"item": key, "count": 1},
-            "inputs": inputs.map(|(k, n)| json!({"item": k, "count": n})),
+            "inputs": inputs.iter().map(|(k, n)| json!({"item": k, "count": n})).collect::<Vec<_>>(),
             "time_ms": time_ms,
             "energy": time_ms / STEP_MS,
         })

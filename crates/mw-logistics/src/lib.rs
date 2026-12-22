@@ -18,6 +18,7 @@
 //! | [`route`] | route finding and channel sharing traits | [`route::Topology`] |
 //! | [`tier`] | speed and heat limits from material tier | nothing, rules swap via `PipeRules` |
 //! | [`conduit`] | block names, tier and family of each conduit block | a world block registry |
+//! | [`conveyor`] | conveyor belt and mechanical arm movement | [`conveyor::Ports`] for what they touch |
 //! | [`view`] | read-only cargo placement for drawing | nothing |
 //!
 //! # Where other modules plug in
@@ -44,6 +45,7 @@ pub mod belt;
 pub mod changes;
 pub mod client;
 pub mod conduit;
+pub mod conveyor;
 pub mod drawer_convert;
 pub mod fluid;
 pub mod grid;

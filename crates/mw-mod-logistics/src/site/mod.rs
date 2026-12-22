@@ -6,6 +6,7 @@ mod conduits_save;
 pub(crate) mod containers;
 mod containers_access;
 mod containers_save;
+mod conveyor;
 mod covers;
 mod endpoint;
 mod fluid_pipes;
@@ -22,6 +23,7 @@ mod transit;
 pub use buffers::Buffers;
 pub use conduits::{Conduits, LabelerAction};
 pub use containers::{ChestAccess, Containers, DeviceOpen, CHEST_SLOTS};
+pub use conveyor::Conveyor;
 pub use covers::{
     CoverCfg, CoverError, CoverLinks, Covers, FaceKey, MeterMode, SignalSource, FACES,
     METER_INTERVAL_MS, WHITELIST_MAX,

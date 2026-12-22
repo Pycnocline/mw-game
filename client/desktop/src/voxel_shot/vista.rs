@@ -4,7 +4,9 @@
 //! `MW_UPSCALE=own:67` 用自研的时域放大、每边按 67% 绘制，`general` 是通用的，比例 100 只抗锯齿；
 //! 逗号隔开几种就各拍一遍，文件名后面加上算法和比例。
 //! `MW_STEPS=24` 先平移加转头走这么多帧再到机位，最后四帧各存一张（`路径-3.png` 到 `路径-0.png`），看移动时的画质；
-//! 站定后再拍 `路径.png`。`MW_CARTS=3` 先让世界接着运转，等厂房里同时有这么多辆搬运车在跑（最多一分钟）。
+//! 站定后再拍 `路径.png`。`MW_TURN=3` 改成每帧转 3 度。
+//! `MW_CARTS=3` 先让世界接着运转，等厂房里同时有这么多辆搬运车在跑（最多一分钟）。
+//! `MW_FRAMEGEN=1` 走动时同时插帧：`路径-3-made.png` 是推算的画面，`路径-3-true.png` 是那一刻真正画出来的。
 
 use super::view;
 use glam::Vec3;
@@ -12,11 +14,14 @@ use mw_graphics::voxel::pack::Tier;
 use mw_graphics::{Quality, Renderer, UpscaleMethod};
 use mw_play::{Vista, VistaView, VoxelGame};
 use mw_player::FrameInput;
-use mw_scene::scene::{Cube, Frame};
+use mw_scene::scene::Cube;
 use mw_scene::voxel::{mood::Mood, rain::RainCover};
 use mw_stream::{LodRing, StreamConfig};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::{Duration, Instant};
+use take::{camera, tagged, take};
+
+mod take;
 
 /// 等区块加载完的上限；视距比平常远得多。
 const LOAD_LIMIT: Duration = Duration::from_secs(900);
@@ -35,13 +40,6 @@ fn size() -> Result<[u32; 2], String> {
         .and_then(|(w, h)| Some([w.parse().ok()?, h.parse().ok()?]))
         .ok_or_else(|| format!("MW_SIZE 的格式应为 宽x高：{text}"))
 }
-
-/// 走动时每帧横移多少格、转多少度。
-const STRIDE: (f32, f32) = (0.06, 0.12);
-/// 走动时最后存这么多帧。
-const KEPT: u32 = 4;
-/// 静止时先画这么多帧，历史攒满。
-const SETTLED: u32 = 64;
 
 /// `MW_UPSCALE` 里的一项：算法名加每边的百分比。
 fn quality(text: &str) -> Result<Quality, String> {
@@ -162,7 +160,7 @@ pub fn shoot(
     }
     let cubes = carts(&game);
     // 机器造型、掉落物和生物也定格在这一刻。
-    let last = camera(at, &cubes, (0., 0));
+    let last = camera(at, &cubes, (0., 0.));
     crate::moving::Moving::default().draw(&mut gpu, &mut game, &[], &last);
     let mut shoot = |quality: Quality, tag: &str| {
         gpu.set_quality(quality);
@@ -184,18 +182,6 @@ pub fn shoot(
     }
 }
 
-/// `MW_TILT` 把镜头再抬高这么多度，负数是下压；不设就是机位原样。
-fn tilt() -> f32 {
-    let set = std::env::var("MW_TILT").ok().and_then(|v| v.parse().ok());
-    set.unwrap_or(0.)
-}
-
-/// 在文件名和扩展名之间插一段。
-fn tagged(path: &Path, tag: &str) -> PathBuf {
-    let name = path.file_stem().unwrap_or_default().to_string_lossy();
-    path.with_file_name(format!("{name}{tag}.png"))
-}
-
 /// 厂房里正在跑的搬运车，照定格那一刻的位置画。
 #[cfg(feature = "factory")]
 fn carts(game: &VoxelGame) -> Vec<Cube> {
@@ -205,77 +191,4 @@ fn carts(game: &VoxelGame) -> Vec<Cube> {
 #[cfg(not(feature = "factory"))]
 fn carts(_: &VoxelGame) -> Vec<Cube> {
     Vec::new()
-}
-
-/// 用一种画质拍完：先走动（可选），再站定拍一张。
-fn take(
-    gpu: &mut Renderer,
-    (at, cubes): (&VistaView, &[Cube]),
-    size: [u32; 2],
-    steps: u32,
-    temporal: bool,
-    path: &Path,
-) -> Result<(), String> {
-    if steps > 0 {
-        // 不带历史的画法只画要存的那几帧。
-        let first = if temporal { steps } else { KEPT - 1 };
-        for left in (0..=first).rev() {
-            let file = tagged(path, &format!("-{left}"));
-            draw(
-                gpu,
-                (at, cubes),
-                size,
-                (left as f32, SETTLED + 1 + left),
-                if left < KEPT { &file } else { path },
-            )?;
-        }
-    }
-    // 离屏时只有要存图才真的画，所以热身的几帧也存，随后被盖掉。
-    // 时域放大要攒够样本，静止多画几帧；别的画法一帧就够。
-    for ahead in (1..=if temporal { SETTLED } else { 0 }).rev() {
-        draw(gpu, (at, cubes), size, (0., ahead), path)?;
-    }
-    draw(gpu, (at, cubes), size, (0., 0), path)
-}
-
-/// 离机位还有 `left` 帧、离最后一张还有 `ahead` 帧时的镜头。风一直在吹，最后一张总在第 0 秒。
-fn camera<'a>(at: &VistaView, cubes: &'a [Cube], (left, ahead): (f32, u32)) -> Frame<'a> {
-    let look = mw_player::Look {
-        yaw: (at.yaw - STRIDE.1 * left).to_radians(),
-        pitch: (at.pitch + tilt()).to_radians(),
-    };
-    let forward = look.direction();
-    let side = forward.cross(Vec3::Y).normalize();
-    Frame {
-        eye: Vec3::from(at.eye) - side * STRIDE.0 * left,
-        forward,
-        up: Vec3::Y,
-        seconds: ahead as f32 / -60.,
-        landscape: &[],
-        structures: cubes,
-        revision: 1,
-        moving: &[],
-        fov: 0.,
-        // 远裁剪面放到视距四角之外，远山才画得出来。
-        far: at.chunks.0 as f32 * 16. * 1.5,
-    }
-}
-
-/// 画 `moment` 那一刻的画面，见 [`camera`]。
-fn draw(
-    gpu: &mut Renderer,
-    (at, cubes): (&VistaView, &[Cube]),
-    size: [u32; 2],
-    moment: (f32, u32),
-    save: &Path,
-) -> Result<(), String> {
-    let ctx = egui::Context::default();
-    let points = egui::vec2(size[0] as f32, size[1] as f32);
-    let raw = egui::RawInput {
-        screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, points)),
-        ..Default::default()
-    };
-    let frame = camera(at, cubes, moment);
-    let full = ctx.run_ui(raw, |_| {});
-    gpu.draw(&frame, &ctx, full, Some(save))
 }

@@ -7154,6 +7154,654 @@
       },
       "model": "faces"
     },
+    "base:conveyor": {
+      "faces": {
+        "all": "iron_block"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              3,
+              4,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              1,
+              0,
+              13
+            ],
+            "to": [
+              3,
+              4,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              13,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              4,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              13,
+              0,
+              13
+            ],
+            "to": [
+              15,
+              4,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "coal_block"
+            },
+            "from": [
+              2,
+              4,
+              0
+            ],
+            "to": [
+              14,
+              6,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              0,
+              3,
+              0
+            ],
+            "to": [
+              2,
+              7,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              14,
+              3,
+              0
+            ],
+            "to": [
+              16,
+              7,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              4,
+              6,
+              5
+            ],
+            "to": [
+              6,
+              7,
+              7
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              10,
+              6,
+              5
+            ],
+            "to": [
+              12,
+              7,
+              7
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              6,
+              6,
+              7
+            ],
+            "to": [
+              10,
+              7,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:conveyor:east": {
+      "faces": {
+        "all": "iron_block"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              13,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              4,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              3,
+              4,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              13,
+              0,
+              13
+            ],
+            "to": [
+              15,
+              4,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              1,
+              0,
+              13
+            ],
+            "to": [
+              3,
+              4,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "coal_block"
+            },
+            "from": [
+              0,
+              4,
+              2
+            ],
+            "to": [
+              16,
+              6,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              0,
+              3,
+              0
+            ],
+            "to": [
+              16,
+              7,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              0,
+              3,
+              14
+            ],
+            "to": [
+              16,
+              7,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              9,
+              6,
+              4
+            ],
+            "to": [
+              11,
+              7,
+              6
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              9,
+              6,
+              10
+            ],
+            "to": [
+              11,
+              7,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              6,
+              6,
+              6
+            ],
+            "to": [
+              9,
+              7,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:conveyor:south": {
+      "faces": {
+        "all": "iron_block"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              13,
+              0,
+              13
+            ],
+            "to": [
+              15,
+              4,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              13,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              4,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              1,
+              0,
+              13
+            ],
+            "to": [
+              3,
+              4,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              3,
+              4,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "coal_block"
+            },
+            "from": [
+              2,
+              4,
+              0
+            ],
+            "to": [
+              14,
+              6,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              14,
+              3,
+              0
+            ],
+            "to": [
+              16,
+              7,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              0,
+              3,
+              0
+            ],
+            "to": [
+              2,
+              7,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              10,
+              6,
+              9
+            ],
+            "to": [
+              12,
+              7,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              4,
+              6,
+              9
+            ],
+            "to": [
+              6,
+              7,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              6,
+              6,
+              6
+            ],
+            "to": [
+              10,
+              7,
+              9
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:conveyor:west": {
+      "faces": {
+        "all": "iron_block"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              1,
+              0,
+              13
+            ],
+            "to": [
+              3,
+              4,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              13,
+              0,
+              13
+            ],
+            "to": [
+              15,
+              4,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              3,
+              4,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              13,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              4,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "coal_block"
+            },
+            "from": [
+              0,
+              4,
+              2
+            ],
+            "to": [
+              16,
+              6,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              0,
+              3,
+              14
+            ],
+            "to": [
+              16,
+              7,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              0,
+              3,
+              0
+            ],
+            "to": [
+              16,
+              7,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              5,
+              6,
+              10
+            ],
+            "to": [
+              7,
+              7,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              5,
+              6,
+              4
+            ],
+            "to": [
+              7,
+              7,
+              6
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              7,
+              6,
+              6
+            ],
+            "to": [
+              10,
+              7,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
     "base:cookware_slot": {
       "emission": 0.35,
       "faces": {
@@ -7458,7 +8106,8 @@
         "side": "tech_hull_machine_crystal_teal_t5",
         "up": "tech_hull_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "crystal_puller"
     },
     "base:crystal_seed": {
       "faces": {
@@ -8929,7 +9578,8 @@
         "side": "tech_hull_control_crane_glow_t5",
         "up": "tech_hull_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "die_bonder"
     },
     "base:dining_table": {
       "faces": {
@@ -11634,7 +12284,8 @@
         "side": "tech_hull_port_filter_violet_t5",
         "up": "tech_hull_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "tube_furnace"
     },
     "base:fish_pond_t1": {
       "emission": 0.35,
@@ -11807,7 +12458,8 @@
         "side": "tech_hull_control_crane_glow_t6",
         "up": "tech_hull_top_t6"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "flip_bonder"
     },
     "base:floodlight": {
       "emission": 0.35,
@@ -12783,7 +13435,8 @@
         "side": "tech_hull_control_press_glow_t5",
         "up": "tech_hull_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "frame_stamper"
     },
     "base:free_essence_vent": {
       "emission": 0.35,
@@ -17260,7 +17913,8 @@
         "side": "tech_hull_port_press_teal_t5",
         "up": "tech_hull_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "mold_press"
     },
     "base:moon_sensor": {
       "emission": 0.35,
@@ -21164,6 +21818,474 @@
           }
         ]
       }
+    },
+    "base:robot_arm": {
+      "faces": {
+        "all": "iron_block"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              3,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              0,
+              3,
+              6
+            ],
+            "to": [
+              2,
+              14,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              14,
+              3,
+              6
+            ],
+            "to": [
+              16,
+              14,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              2,
+              12,
+              7
+            ],
+            "to": [
+              14,
+              14,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              7,
+              14,
+              2
+            ],
+            "to": [
+              9,
+              16,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "coal_block"
+            },
+            "from": [
+              7,
+              11,
+              12
+            ],
+            "to": [
+              9,
+              14,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              5,
+              10,
+              12
+            ],
+            "to": [
+              11,
+              11,
+              14
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:robot_arm:east": {
+      "faces": {
+        "all": "iron_block"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              3,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              6,
+              3,
+              0
+            ],
+            "to": [
+              10,
+              14,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              6,
+              3,
+              14
+            ],
+            "to": [
+              10,
+              14,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              7,
+              12,
+              2
+            ],
+            "to": [
+              9,
+              14,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              1,
+              14,
+              7
+            ],
+            "to": [
+              14,
+              16,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "coal_block"
+            },
+            "from": [
+              2,
+              11,
+              7
+            ],
+            "to": [
+              4,
+              14,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              2,
+              10,
+              5
+            ],
+            "to": [
+              4,
+              11,
+              11
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:robot_arm:south": {
+      "faces": {
+        "all": "iron_block"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              3,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              14,
+              3,
+              6
+            ],
+            "to": [
+              16,
+              14,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              0,
+              3,
+              6
+            ],
+            "to": [
+              2,
+              14,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              2,
+              12,
+              7
+            ],
+            "to": [
+              14,
+              14,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              7,
+              14,
+              1
+            ],
+            "to": [
+              9,
+              16,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "coal_block"
+            },
+            "from": [
+              7,
+              11,
+              2
+            ],
+            "to": [
+              9,
+              14,
+              4
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              5,
+              10,
+              2
+            ],
+            "to": [
+              11,
+              11,
+              4
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:robot_arm:west": {
+      "faces": {
+        "all": "iron_block"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              3,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              6,
+              3,
+              14
+            ],
+            "to": [
+              10,
+              14,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              6,
+              3,
+              0
+            ],
+            "to": [
+              10,
+              14,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              7,
+              12,
+              2
+            ],
+            "to": [
+              9,
+              14,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              2,
+              14,
+              7
+            ],
+            "to": [
+              15,
+              16,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "coal_block"
+            },
+            "from": [
+              12,
+              11,
+              7
+            ],
+            "to": [
+              14,
+              14,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_block"
+            },
+            "from": [
+              12,
+              10,
+              5
+            ],
+            "to": [
+              14,
+              11,
+              11
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:rock": {
       "faces": {
@@ -37966,7 +39088,8 @@
         "side": "tech_hull_control_chip_glow_t7",
         "up": "tech_hull_top_t7"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "stack_bonder"
     },
     "base:stalactite": {
       "faces": {
@@ -40125,7 +41248,8 @@
         "side": "tech_hull_machine_target_crystal_t5",
         "up": "tech_hull_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "trim_tester"
     },
     "base:trophy_plaque": {
       "faces": {
@@ -43289,7 +44413,8 @@
         "side": "tech_hull_port_drop_water_t5",
         "up": "tech_hull_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "wash_bench"
     },
     "base:wafer_etcher_t5": {
       "emission": 0.35,
@@ -43299,7 +44424,8 @@
         "side": "tech_hull_control_orbit_glow_t5",
         "up": "tech_hull_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "etch_cluster"
     },
     "base:wafer_etcher_t6": {
       "emission": 0.35,
@@ -43309,7 +44435,8 @@
         "side": "tech_hull_control_orbit_glow_t6",
         "up": "tech_hull_top_t6"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "etch_cluster"
     },
     "base:wafer_etcher_t7": {
       "emission": 0.35,
@@ -43319,7 +44446,8 @@
         "side": "tech_hull_control_orbit_glow_t7",
         "up": "tech_hull_top_t7"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "etch_cluster"
     },
     "base:wafer_implanter_t5": {
       "emission": 0.35,
@@ -43329,7 +44457,8 @@
         "side": "tech_hull_control_beam_crystal_t5",
         "up": "tech_hull_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "implanter"
     },
     "base:wafer_saw_t5": {
       "emission": 0.35,
@@ -43339,7 +44468,8 @@
         "side": "tech_pearl_machine_saw_steel_t5",
         "up": "tech_pearl_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "wire_saw"
     },
     "base:wafer_saw_t6": {
       "emission": 0.35,
@@ -43349,7 +44479,8 @@
         "side": "tech_pearl_machine_saw_steel_t6",
         "up": "tech_pearl_top_t6"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "wire_saw"
     },
     "base:wafer_saw_t7": {
       "emission": 0.35,
@@ -43359,7 +44490,8 @@
         "side": "tech_pearl_machine_saw_steel_t7",
         "up": "tech_pearl_top_t7"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "wire_saw"
     },
     "base:wafer_stepper_t5": {
       "emission": 0.35,
@@ -43369,7 +44501,8 @@
         "side": "tech_hull_machine_wafer_glow_t5",
         "up": "tech_hull_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "exposure_machine"
     },
     "base:wafer_stepper_t6": {
       "emission": 0.35,
@@ -43379,7 +44512,8 @@
         "side": "tech_hull_machine_wafer_glow_t6",
         "up": "tech_hull_top_t6"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "exposure_machine"
     },
     "base:wafer_stepper_t7": {
       "emission": 0.35,
@@ -43389,7 +44523,8 @@
         "side": "tech_hull_machine_wafer_glow_t7",
         "up": "tech_hull_top_t7"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "exposure_machine"
     },
     "base:warehouse": {
       "faces": {
@@ -44003,7 +45138,8 @@
         "side": "tech_hull_port_link_amber_t5",
         "up": "tech_hull_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "wire_bonder"
     },
     "base:wire_drawer_t1": {
       "faces": {

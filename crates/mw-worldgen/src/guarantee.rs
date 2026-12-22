@@ -15,6 +15,37 @@ pub struct GuaranteePreset {
     pub radius: i64,
     /// 补充点与出生点的最小距离，避开出生点的三项检查范围。
     pub keep_clear: i64,
+    /// 出生点附近一定要露头的矿。默认没有要求。
+    pub near_ores: Vec<NearOre>,
+}
+
+/// 一种矿的主矿床须在出生点 `radius` 格内至少有一处露头。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NearOre {
+    /// 矿石的方块名，如 `base:ore_tin`。
+    pub block: String,
+    /// 水平距离上限，格。
+    pub radius: i64,
+}
+
+impl NearOre {
+    fn met(&self, wg: &WorldGen, at: (i64, i64)) -> bool {
+        // 露头可偏离矿床中心几格，查找范围放宽一点再按露头位置核对。
+        let r = self.radius + 4;
+        let kinds = wg.deposits.kinds();
+        let Some(ore) = wg.palette.ore_named(&self.block) else {
+            return false;
+        };
+        wg.deposits
+            .anchors_in(wg.seed, &*wg.height, at.0 - r, at.1 - r, at.0 + r, at.1 + r)
+            .iter()
+            .filter(|d| kinds[d.kind].main.0 == ore)
+            .any(|d| {
+                d.columns(wg.seed, &*wg.height, kinds)
+                    .iter()
+                    .any(|c| d2(*c, at) <= self.radius * self.radius)
+            })
+    }
 }
 
 impl Default for GuaranteePreset {
@@ -23,6 +54,7 @@ impl Default for GuaranteePreset {
             required: (0..SPECIALTIES.len()).collect(),
             radius: 1024,
             keep_clear: 136,
+            near_ores: Vec::new(),
         }
     }
 }
@@ -168,6 +200,9 @@ pub fn find_spawn_guaranteed_with(
     dispatch: &impl WorkDispatch,
 ) -> Result<(Spawn, Vec<Override>), SpawnFailure> {
     find_spawn_with_dispatch(wg, preset, batch_size, dispatch, |s| {
+        if !g.near_ores.iter().all(|o| o.met(wg, (s.x, s.z))) {
+            return Err(Reject::NoNearOre);
+        }
         plan(wg, (s.x, s.z), g)
             .map(|p| (s, p))
             .map_err(|_| Reject::NoSpecialty)

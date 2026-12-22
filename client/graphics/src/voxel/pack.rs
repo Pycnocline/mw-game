@@ -58,6 +58,7 @@ pub const BUILTIN_TOP: &str = shared_with!(
     "shaders/top/water_below.wgsl",
     "shaders/top/water_echo.wgsl",
     "shaders/top/water_glint.wgsl",
+    "shaders/top/water_mirror.wgsl",
     "shaders/top/water_planar.wgsl",
     "shaders/top/water_rain.wgsl",
     "shaders/top/water_refract.wgsl",

@@ -131,6 +131,10 @@ impl<S: FurnaceSlots> ItemStore for FurnacePort<S> {
         })
     }
 
+    fn takeable(&self, item: u32) -> Option<u32> {
+        Some(self.output(&|i| i == item).map_or(0, |s| s.count))
+    }
+
     fn held(&self, item: u32) -> Option<u32> {
         let slots = self.slots.read();
         let same = slots.iter().flatten().filter(|s| s.item.0 == item);

@@ -30,6 +30,6 @@ fn through_water(i: Water, frame: mat3x3<f32>, v: vec3<f32>, to: vec3<f32>, n: v
         seen *= caustic_on(g.eye_time.xyz + floor_at, deep, i.light, blur + bumpy * path);
     }
     // 吸收，加上被散射回来的天光和阳光。照到水底的光从水面下来也要走一段。
-    let extinct = ABSORB / i.tone + SCATTER;
+    let extinct = extinct_of(i);
     return seen * exp(-extinct * (path + 0.8 * deep)) + glow * filled(i, path);
 }

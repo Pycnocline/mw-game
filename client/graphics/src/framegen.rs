@@ -6,16 +6,20 @@
 //!
 //! 生成器要用到运动信息，所以只有走时域超分（含比例 100% 时的抗锯齿）的帧才会生成；
 //! 真实帧率太低、刚卡过、刚传送时也只送真实帧，见 [`pace`]。
+//! 自带的生成器是 [`Extrapolator`]。
 use crate::pipeline::Output;
 use crate::targets::Image;
 use crate::Renderer;
 use pace::Pace;
 use present::{Pair, Presenter};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use wgpu::*;
 
+mod extrapolate;
 mod pace;
 mod present;
+
+pub use extrapolate::Extrapolator;
 
 /// 生成器一帧能拿到的东西。
 pub struct GenerateInputs<'a> {
@@ -139,6 +143,13 @@ impl Renderer {
         self.generation.is_some()
     }
 
+    /// 不看真实帧率，每一帧都推算。只给检查用，游戏里太慢时推算的画面错得明显。
+    pub fn generate_always(&mut self) {
+        if let Some(g) = &mut self.generation {
+            g.pace.always();
+        }
+    }
+
     /// 撤掉生成器，回到直接呈现。
     pub fn remove_frame_generator(&mut self) {
         if let Some(surface) = self
@@ -244,6 +255,15 @@ impl Renderer {
         }
         g.generated = true;
         Some(out)
+    }
+
+    /// 提交这一帧的命令之前调用：等呈现线程把上一帧要铺的画面都排进命令队列，返回等了多久。
+    pub(crate) fn wait_turn(&self) -> Duration {
+        let start = Instant::now();
+        if let Some(p) = self.generation.as_ref().and_then(|g| g.presenter.as_ref()) {
+            p.wait_turn();
+        }
+        start.elapsed()
     }
 
     /// 命令提交之后把这一份交给呈现线程。生成器这一帧出过错时，送完就撤掉。

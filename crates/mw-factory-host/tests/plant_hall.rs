@@ -7,14 +7,14 @@ use hall_kit::Hall;
 use mw_save::DirStore;
 use mw_world::{BlockPos, AIR};
 
-const TERMINAL: BlockPos = BlockPos::new(5, 3, 5);
+const TERMINAL: BlockPos = BlockPos::new(24, 2, 10);
 const IN: BlockPos = BlockPos::new(1, 2, 3);
 const WATER: BlockPos = BlockPos::new(1, 2, 5);
 const GAS: BlockPos = BlockPos::new(1, 2, 6);
-const OUT: BlockPos = BlockPos::new(9, 2, 3);
-const ENERGY: BlockPos = BlockPos::new(9, 2, 5);
-const CABLE: BlockPos = BlockPos::new(10, 2, 5);
-const SOURCE: BlockPos = BlockPos::new(11, 2, 5);
+const OUT: BlockPos = BlockPos::new(25, 2, 3);
+const ENERGY: BlockPos = BlockPos::new(25, 2, 5);
+const CABLE: BlockPos = BlockPos::new(26, 2, 5);
+const SOURCE: BlockPos = BlockPos::new(27, 2, 5);
 
 /// 各种外壳混着用也算同一间厂房。
 const WALLS: [&str; 6] = [
@@ -26,21 +26,23 @@ const WALLS: [&str; 6] = [
     "plant_truss",
 ];
 
-/// 内部 x 2..=8、y 2..=4、z 2..=6，共 105 格。
+/// 内部 x 2..=24、y 2..=7、z 2..=11，共 1380 格；三台设备都是足尺寸整机，正面朝北。
 fn build(hall: &mut Hall) {
-    hall.shell(BlockPos::new(9, 5, 7), &WALLS);
-    hall.put(BlockPos::new(5, 5, 4), "plant_filter_t3");
+    hall.shell(BlockPos::new(25, 8, 12), &WALLS);
+    for x in [4, 8, 12, 16, 18, 20, 22, 24] {
+        hall.put(BlockPos::new(x, 8, 4), "plant_filter_t3");
+    }
     hall.put(IN, "port_item_in");
     hall.put(WATER, "port_fluid_in_t1");
-    hall.put(BlockPos::new(7, 5, 4), "plant_exhaust");
+    hall.put(BlockPos::new(6, 8, 4), "plant_exhaust");
     hall.put(GAS, "port_fluid_in_t1");
     hall.put(OUT, "port_item_out");
     hall.put(ENERGY, "port_energy_t5");
     hall.put(CABLE, "cable_t5");
     hall.put(SOURCE, "creative_source");
     hall.put(TERMINAL, "plant_terminal_wafer");
-    hall.put(BlockPos::new(3, 2, 3), "wafer_stepper_t5");
-    hall.put(BlockPos::new(4, 2, 3), "wafer_saw_t5");
+    hall.put(BlockPos::new(20, 2, 3), "wafer_stepper_t5");
+    hall.put(BlockPos::new(13, 2, 3), "wafer_saw_t5");
     hall.put(BlockPos::new(6, 2, 3), "wafer_etcher_t5");
     hall.flush();
 }
@@ -65,21 +67,23 @@ fn hall_purifies_then_makes_chips_and_survives_reload() {
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert!(view.formed && view.missing.is_empty(), "{view:?}");
     assert_eq!((view.devices, view.required), (3, 90));
-    assert_eq!(hall.state.plant_at(BlockPos::new(3, 2, 3)), Some(TERMINAL));
+    assert_eq!(hall.state.plant_at(BlockPos::new(20, 2, 3)), Some(TERMINAL));
     assert_eq!(hall.state.plant_at(CABLE), None);
 
-    // 进料口在厂房的第 8 刻发车，前面已走过 2 刻，所以是 0.3 秒时。镀膜片去光刻机 2 格、0.5 秒，已到；
-    // 晶锭去切片机 3 格、0.75 秒，走了 14 刻，还在路上，
-    // 贴着顶棚（y=4）走，已走 700/750。
-    let carts = hall.state.cart_marks([5, 3, 4], 16);
-    let [cart] = carts.as_slice() else {
-        panic!("{carts:?}");
-    };
-    assert_eq!((cart.from, cart.to), ([1, 2, 3], [4, 2, 3]));
-    assert_eq!((cart.cruise, cart.count, cart.permille), (4, 2, 933));
+    // 进料口在厂房的第 8 刻发车，前面已走过 2 刻，所以是 0.3 秒时，到现在走了 14 刻、0.7 秒。
+    // 晶锭去切片机 12 格、3 秒，走到 700/3000；镀膜片去光刻机 19 格、4.75 秒，走到 700/4750。
+    let carts = hall.state.cart_marks([13, 3, 4], 32);
+    let seen: Vec<_> = carts
+        .iter()
+        .map(|c| (c.from, c.to, c.count, c.permille))
+        .collect();
+    let from = [1, 2, 3];
+    let want = [(from, [13, 2, 3], 2, 233), (from, [20, 2, 3], 2, 147)];
+    assert_eq!(seen, want, "{carts:?}");
+    assert!(carts.iter().all(|c| c.cruise == 6), "{carts:?}");
     assert!(hall.state.cart_marks([200, 3, 4], 16).is_empty());
 
-    // 风量 500、105 格：每秒 4 点（上限），约 25 秒到 100。
+    // 风量 4000、1380 格：每秒 2.9 点，约 35 秒到 100。
     hall.run(80_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert_eq!(view.cleanliness, 100, "{view:?}");

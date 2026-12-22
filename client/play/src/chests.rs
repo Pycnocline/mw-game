@@ -179,7 +179,11 @@ impl Chests {
     }
 
     pub(crate) fn slots_of(&self, world: &World, pos: BlockPos) -> Option<(usize, Option<u32>)> {
-        let block = world.block(pos)?;
+        self.size_of(world.block(pos)?)
+    }
+
+    /// 这种箱子方块有几格、每格放多少。
+    pub(crate) fn size_of(&self, block: BlockId) -> Option<(usize, Option<u32>)> {
         self.kinds.iter().find(|k| k.0 == block).map(|k| (k.1, k.2))
     }
 

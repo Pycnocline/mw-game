@@ -28,6 +28,7 @@ mod mirror;
 mod moving;
 mod note;
 mod park;
+mod pocket;
 mod run;
 mod seen;
 
@@ -41,6 +42,7 @@ pub use heading::Heading;
 pub use mirror::Playback;
 pub use moving::{Gear, Moving};
 pub use park::{Cleared, Parked, Stuck};
+pub use pocket::{pocket, pocketed, PINNED};
 pub use run::Outcome;
 pub use seen::{DeckEdit, VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView};
 // 宿主接线要用到的上下游类型。

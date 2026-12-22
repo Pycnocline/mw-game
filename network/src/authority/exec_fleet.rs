@@ -3,7 +3,7 @@
 //! 出发和停车只动玩家能改的区块；一格不许动就整辆不动。
 
 use super::command::{AuthorityCommand, CommandReceipt};
-use super::decks::Land;
+use super::decks::{carries, Land};
 use super::state::AuthorityState;
 use super::terrain::bulk::ChunkEdits;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
@@ -110,13 +110,16 @@ fn launch(
     let player = who.0;
     let blocks = st.physics_blocks()?;
     let boxes = &st.chests.containers;
+    let table = &st.block_table;
     let yard = st.decks.ready(&st.block_names)?;
     let catalog = &yard.catalog;
-    // 能右键打开的多半装着东西或在后台运转，服务端还不会让它们跟着走。
+    // 箱子和熔炉带着东西走。其余能右键打开的在后台运转，还不能跟着走；上了锁的也不行。
     let holds = |p: BlockPos, b: BlockId| {
         let at = [p.x, p.y, p.z];
         let usable = blocks.def(b).is_some_and(|d| d.usable) && !catalog.is_core(b);
-        usable || boxes.get(at).is_some() || boxes.locks.get(at).is_some()
+        let fixed = usable || boxes.get(at).is_some();
+        let locked = boxes.locks.get(at).is_some() || boxes.disposals.get(at).is_some();
+        locked || (fixed && !table.spec(b).is_some_and(|s| carries(&s)))
     };
     let (_, terrain) = st
         .world
@@ -138,7 +141,7 @@ fn launch(
         .launch(&mut world, spaces, &yard.catalog, from, &|_, _| false)?;
     yard.seat(key, player, now);
     let receipt = receipt(st, [core.x, core.y, core.z]);
-    st.commit_landed((who, &receipt.encode()), &world, &moved)?;
+    st.commit_landed(Some((who, &receipt.encode())), &world, &moved)?;
     Ok(receipt)
 }
 
@@ -168,7 +171,11 @@ fn deploy(
         .deploy(&world, spaces, &yard.catalog, &kit, (at, heading), &free)?;
     let receipt = receipt(st, [at.x, at.y, at.z]);
     let part = spent.as_ref().and_then(|s| st.player_part(player, s));
-    st.commit_decks(Some((who, &receipt.encode())), &ChunkEdits::new(), part)?;
+    st.commit_decks(
+        Some((who, &receipt.encode())),
+        &ChunkEdits::new(),
+        part.into_iter().collect(),
+    )?;
     if let Some(stage) = spent {
         let now = st.world.now_ms();
         st.players.commit_stage(stage, now);
@@ -193,6 +200,6 @@ fn park(
     yard.drivers.remove(&key);
     let core = parked.core;
     let receipt = receipt(st, [core.x, core.y, core.z]);
-    st.commit_landed((who, &receipt.encode()), &world, &parked.moved)?;
+    st.commit_landed(Some((who, &receipt.encode())), &world, &parked.moved)?;
     Ok(receipt)
 }

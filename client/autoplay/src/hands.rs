@@ -179,10 +179,13 @@ impl Bot {
                 })?;
             }
         }
-        // 土石丢完还是挤，就从最不值钱的一格丢起。
+        if self.room() < 6 && self.stow().is_ok() && self.room() > 6 {
+            return Ok(());
+        }
+        // 土石丢完还是挤，箱子也用不上，就从最不值钱的一格丢起。
         // 丢在窄处会自己捡回来，所以只试几次，不硬等。
-        for _ in 0..6 {
-            if self.inv.inv.slots().iter().filter(|s| s.is_none()).count() >= 4 {
+        for _ in 0..12 {
+            if self.inv.inv.slots().iter().filter(|s| s.is_none()).count() >= 8 {
                 break;
             }
             let Some(slot) = self.cheapest() else { break };

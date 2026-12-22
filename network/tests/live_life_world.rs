@@ -18,7 +18,7 @@ use std::path::Path;
 #[allow(dead_code)]
 mod support;
 use support::death::{crash, Up};
-use support::life::{block_on_disk, grants, make_save, start_with, BED, DOOR, FAR_DOOR};
+use support::life::{block_on_disk, grants, make_save, start_with, BED, DOOR, FAR_DOOR, FIRE};
 use support::stored_player;
 
 async fn up(dir: &Path, id: &Identity) -> Result<Up> {
@@ -184,6 +184,26 @@ async fn sleeping_at_night_binds_the_bed_and_skips_to_sunrise_but_not_by_day() -
     let shard = stored_player(&dir, &blocks, 7)?;
     let spot = shard.respawn.expect("绑定了重生点");
     assert_eq!((spot.position, spot.bed), ([1.5, 2.0, 2.5], Some(BED)));
+    u.handle.abort();
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_campfire_passes_the_night_without_binding_a_respawn_point() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    let blocks = make_save(&dir)?;
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let u = up(&dir, &id).await?;
+    let c = &u.client;
+    say(c, 1, "/time set 12").await?;
+    sleep(c, 2, FIRE, Mode::Tcp).await?;
+    assert_eq!(say(c, 3, "/time query").await?, "time is 12.00h");
+    say(c, 4, "/time set 23").await?;
+    sleep(c, 5, FIRE, Mode::Tcp).await?;
+    assert_eq!(say(c, 6, "/time query").await?, "time is 6.00h");
+    u.auth.save_at_boundary(&dir)?;
+    assert_eq!(stored_player(&dir, &blocks, 7)?.respawn, None);
     u.handle.abort();
     Ok(())
 }

@@ -57,7 +57,7 @@ impl Run<'_> {
                 let guard = read(store);
                 let next = guard.peek(&|i| set.contains(&i) && !seen.contains(&i));
                 let Some(stack) = next else { break };
-                total += u64::from(guard.held(stack.item).unwrap_or(0));
+                total += u64::from(guard.takeable(stack.item).unwrap_or(0));
                 seen.insert(stack.item);
             }
         }
@@ -108,7 +108,7 @@ impl Run<'_> {
                 let allowed = |i: ItemId| set.is_none_or(|s| s.contains(&i)) && !tried.contains(&i);
                 self.spend();
                 let seen = read(source).peek(&allowed);
-                // 说不出内容的容器（机器面）直接按取出的结果决定。
+                // 说不出内容的容器直接按取出的结果决定。
                 let (item, mut want) = match seen {
                     Some(stack) => (Some(stack.item), left),
                     None if m.keep.is_none() && m.upto.is_none() => (None, left),
@@ -117,7 +117,7 @@ impl Run<'_> {
                 if let Some(item) = item {
                     tried.insert(item);
                     if let Some(keep) = m.keep {
-                        let have = read(source).held(item).unwrap_or(0);
+                        let have = read(source).takeable(item).unwrap_or(0);
                         want = want.min(have.saturating_sub(keep));
                     }
                     if let Some(upto) = m.upto {

@@ -2,6 +2,7 @@
 //!
 //! 大环在开服期间内容不变：在上面挖放、新建、发给客户端都还没有接。载具的推进在 `yard`，
 //! 方块变化怎样进交接日志在 `journal`，出发和停车的命令在 `exec_fleet`。
+mod cargo;
 mod journal;
 #[cfg(test)]
 mod tests;
@@ -19,6 +20,7 @@ use mw_space_walk::{decode_ring, Ring};
 use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 
+pub(super) use cargo::carries;
 pub(super) use journal::{current_rev, redo, DECKS_DOMAIN};
 pub(super) use yard::Land;
 
@@ -267,20 +269,6 @@ impl Decks {
     pub(super) fn all(&self, now_ms: u64) -> impl Iterator<Item = (u32, Deck<'_>)> {
         let keys = self.spaces.iter().map(|(key, _)| key);
         keys.filter_map(move |key| Some((key.0, self.at(key.0, now_ms)?)))
-    }
-
-    #[cfg(test)]
-    pub(super) fn add_ring(&mut self, ring: Ring, blocks: &[(BlockPos, BlockId)]) -> u32 {
-        use mw_ring::RingShape;
-        let shape = RingShape::standard();
-        let wrap = mw_space_store::Wrap::new(shape.along(), shape.around());
-        let key = self.spaces.create(wrap);
-        let space = self.spaces.get_mut(key).unwrap();
-        for &(at, block) in blocks {
-            space.set(at, block);
-        }
-        self.rings.insert(key, ring);
-        key.0
     }
 }
 
