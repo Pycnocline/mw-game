@@ -138,6 +138,17 @@ def examine(names, shaders=False):
     return True
 
 
+def find_culprit(main_sha, names, depth=10):
+    """沿主干往回查，返回第一个让主干不过的提交；查了 depth 个还不过则返回 None。"""
+    history = git("log", "--first-parent", f"-{depth + 1}", "--format=%H", main_sha).splitlines()
+    for newer, older in zip(history, history[1:]):
+        git("reset", "-q", "--hard", older, cwd=TREE)
+        print(f"回查 {older[:10]}", flush=True)
+        if examine(names):
+            return git("log", "-1", "--format=%h %s", newer)
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("number", type=int, help="PR 号")
@@ -173,6 +184,9 @@ def main():
                 print("主干没问题，合上这个 PR 就不行了：同步主干、修好再合")
                 return 1
             print("主干自己就不过，不是这个 PR 的问题：等主干修好再合")
+            culprit = find_culprit(main_sha, names)
+            if culprit:
+                print(f"从这个提交起不过：{culprit}")
             return 3
         seen = main_sha
     else:

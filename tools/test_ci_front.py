@@ -3,7 +3,7 @@
 import unittest
 from datetime import datetime, timezone
 
-from ci_front import CONTENT, FIX, URGENT, may_yield, tier, untouched, waiting_since
+from ci_front import CONTENT, FIX, SPEED, URGENT, looks_mixed, may_yield, tier, untouched, waiting_since
 
 NOW = datetime(2030, 1, 1, 12, 0, tzinfo=timezone.utc)
 
@@ -28,6 +28,14 @@ class TierTest(unittest.TestCase):
         self.assertEqual(tier("feat: 甲", ["ci:urgent"]), URGENT)
         self.assertEqual(tier("fix: 甲", ["ci:content"]), CONTENT)
         self.assertEqual(tier("甲", ["ci:content", "ci:fix", "bug"]), FIX)
+        self.assertEqual(tier("chore: 甲", ["ci:speed"]), SPEED)
+        self.assertTrue(URGENT < SPEED < FIX < CONTENT)
+
+
+    def test_mixed_warning(self):
+        self.assertTrue(looks_mixed("厂房：一键搭整座厂房", 2113))
+        self.assertFalse(looks_mixed("fix: 甲", 2113))
+        self.assertFalse(looks_mixed("水底黑线没了", 40))
 
 
 class YieldTest(unittest.TestCase):

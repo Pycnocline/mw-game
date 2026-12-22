@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""让急修和修复类 PR 排到内容类前面。在本机运行，不占 CI。
+"""让急修、提速和修复类 PR 排到内容类前面。在本机运行，不占 CI。
 
 用法：推送之后运行 python3 -B tools/ci_front.py PR号 [--dry-run]
 
@@ -17,24 +17,30 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-URGENT, FIX, CONTENT = 0, 1, 2
-NAMES = {URGENT: "急修", FIX: "修复", CONTENT: "内容"}
-LABELS = {"ci:urgent": URGENT, "ci:fix": FIX, "ci:content": CONTENT}
+URGENT, SPEED, FIX, CONTENT = 0, 1, 2, 3
+NAMES = {URGENT: "急修", SPEED: "提速", FIX: "修复", CONTENT: "内容"}
+LABELS = {"ci:urgent": URGENT, "ci:speed": SPEED, "ci:fix": FIX, "ci:content": CONTENT}
 FIX_TITLE = re.compile(r"^\s*((hot)?fix\b|revert\b|修|回退)", re.I)
 # 等了这么久或被让过这么多次的运行不再往后挪，免得内容类一直跑不上。
 MAX_AGE_MINUTES = 60
 MAX_ATTEMPT = 2
+# 标题不像修复、新增又超过这么多行，多半是内容里夹带了修复。只提醒，不拦。
+MIXED_ADDITIONS = 300
 # 推送后检查要过一会儿才出现。
 WAIT_RUNS_SECONDS = 90
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def tier(title, labels):
-    """标签优先（多个时取最急的）；没有标签看标题；判断不了算内容。急修只认标签。"""
+    """标签优先（多个时取最急的）；没有标签看标题；判断不了算内容。急修和提速只认标签。"""
     marked = [LABELS[name] for name in labels if name in LABELS]
     if marked:
         return min(marked)
     return FIX if FIX_TITLE.search(title) else CONTENT
+
+
+def looks_mixed(title, additions):
+    return not FIX_TITLE.search(title) and additions > MIXED_ADDITIONS
 
 
 def stamp(text):
@@ -131,7 +137,7 @@ def requeue(repo, run):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("number", type=int, help="急修或修复类 PR 号")
+    parser.add_argument("number", type=int, help="急修、提速或修复类 PR 号")
     parser.add_argument("--dry-run", action="store_true", help="只列出会挪动的运行")
     args = parser.parse_args()
     repo = repo_name()
@@ -147,6 +153,9 @@ def main():
     if mine == CONTENT:
         print("内容类照常排队。它若是修复，加标签 ci:fix 或 ci:urgent 再运行。")
         return 0
+    additions = gh(f"repos/{repo}/pulls/{args.number}")["additions"]
+    if mine != SPEED and looks_mixed(target["title"], additions):
+        print(f"提醒：标题不像修复，且新增 {additions} 行。以内容为主的 PR 不该挂 ci:fix，把修复拆出来单独提。")
     since = own_queue_time(repo, target["head"]["sha"])
     if since is None:
         print("它没有在排队的任务，不用挪。")

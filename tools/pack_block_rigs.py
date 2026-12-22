@@ -4,7 +4,7 @@ The block table names the rig, `models/rigs.json` holds the shapes. How many cel
 is the game's rule (`crates/mw-machine/src/machine_bodies.rs`); the client tests compare the two."""
 import json
 
-from gen_rigs import rigs, tidy
+from gen_rigs import dump, rigs
 from pack_rig_tiles import tiles
 
 BLOCK_RIGS = {
@@ -62,4 +62,4 @@ def with_rigs(table):
 
 def write_rigs(out):
     path = out / "models" / "rigs.json"
-    path.write_text(json.dumps(tidy(_shapes()), sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8")
+    path.write_text(dump(_shapes()), encoding="utf-8")
