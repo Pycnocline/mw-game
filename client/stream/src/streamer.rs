@@ -82,6 +82,7 @@ pub struct ChunkStreamer {
     offsets_lead: [i32; 3],
     load_cursor: usize,
     plan_gate: budget::PlanGate,
+    watch: watch::Watch,
     timings: StreamTimings,
     metrics: metrics::StreamMetrics,
     worker_ns: Arc<[AtomicU64; 6]>,
@@ -137,6 +138,7 @@ impl ChunkStreamer {
             offsets_lead: [0; 3],
             load_cursor: 0,
             plan_gate: budget::PlanGate::default(),
+            watch: watch::Watch::default(),
             timings: StreamTimings::default(),
             metrics: metrics::StreamMetrics::default(),
             worker_ns: Arc::default(),
@@ -180,7 +182,7 @@ impl ChunkStreamer {
             self.load_cursor = 0;
         }
         if self.plan_gate.due(moved) {
-            let unload = self.loader.plan_unload(&self.world, self.center_block());
+            let unload = self.planned_unload();
             self.unload(&unload, &mut out);
             if self.load_cursor >= self.load_offsets.len() {
                 self.load_cursor = 0;
@@ -266,27 +268,6 @@ impl ChunkStreamer {
             }
         }
     }
-
-    fn unload(&mut self, list: &[ChunkPos], out: &mut StreamUpdate) {
-        for &pos in list {
-            let modified = self.world.is_modified(pos);
-            if let Some(chunk) = self.world.remove_chunk(pos) {
-                if modified {
-                    out.evicted.push((pos, chunk));
-                }
-            }
-            self.latest.remove(&pos);
-            self.mesh_step.remove(&pos);
-            self.finishes.forget(pos);
-            self.wanting_mesh.remove(&pos);
-            self.interactive_dirty.remove(&pos);
-            self.waiting_light.remove(&pos);
-            self.metrics.on_unloaded(pos);
-            if self.live.remove(&pos) {
-                out.removed.push([pos.x, pos.y, pos.z]);
-            }
-        }
-    }
 }
 
 mod budget;
@@ -298,3 +279,4 @@ mod mesh_queue;
 mod metrics;
 mod motion;
 mod report;
+mod watch;

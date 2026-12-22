@@ -42,7 +42,7 @@ impl ChunkStreamer {
         let stale: Vec<ChunkPos> = self
             .mesh_step
             .iter()
-            .filter(|(p, s)| step_for(&self.cfg.lod, self.center, **p, **s) != **s)
+            .filter(|(p, s)| step_for(&self.cfg.lod, self.detail_center(**p), **p, **s) != **s)
             .map(|(p, _)| *p)
             .collect();
         // 粗细切换后，贴着它的细区块要重新网格化，边界面才会跟着变。
@@ -172,7 +172,7 @@ impl ChunkStreamer {
             let above = self.unlit_cover(pos, &shared);
             let step = step_for(
                 &self.cfg.lod,
-                self.center,
+                self.detail_center(pos),
                 pos,
                 self.mesh_step.get(&pos).copied().unwrap_or(1),
             );

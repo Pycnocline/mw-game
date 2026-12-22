@@ -62,7 +62,9 @@ impl ChunkStreamer {
             i64::from(p.z - self.center.z),
         );
         let rh = i64::from(self.cfg.radius_h + slack);
-        dx * dx + dz * dz <= rh * rh && (p.y - self.center.y).abs() <= self.cfg.radius_v + slack
+        let near = dx * dx + dz * dz <= rh * rh
+            && (p.y - self.center.y).abs() <= self.cfg.radius_v + slack;
+        near || self.watched(p, slack)
     }
 
     pub(super) fn desired(&self, p: ChunkPos) -> bool {
@@ -100,6 +102,7 @@ impl ChunkStreamer {
     /// 沿缓存的预排序偏移表推进游标并派发生成任务，保证玩家静止时加载不中断。
     pub(super) fn request_generation_cursor(&mut self) {
         self.refresh_load_offsets();
+        self.request_watched();
         let center = self.center;
         while self.generating.len() < self.cfg.max_generating
             && self.load_cursor < self.load_offsets.len()
@@ -107,24 +110,29 @@ impl ChunkStreamer {
             let [dx, dy, dz] = self.load_offsets[self.load_cursor];
             self.load_cursor += 1;
             let pos = ChunkPos::new(center.x + dx, center.y + dy, center.z + dz);
-            if self.world.is_loaded(pos) || !self.generating.insert(pos) {
-                continue;
-            }
-            self.metrics.on_requested(pos);
-            let (source, tx, ns) = (
-                Arc::clone(&self.source),
-                self.tx.clone(),
-                Arc::clone(&self.worker_ns),
-            );
-            self.pool
-                .submit_with(crate::pool::Priority::Normal, move || {
-                    mw_trace::zone!("区块.生成");
-                    let t = Instant::now();
-                    let chunk = source.try_generate(pos);
-                    track(&ns, 0, t);
-                    let _ = tx.send(Msg::Generated(pos, chunk));
-                });
+            self.request_chunk(pos);
         }
+    }
+
+    /// 派发一个区块的生成任务；已加载或在生成中的跳过。
+    pub(super) fn request_chunk(&mut self, pos: ChunkPos) {
+        if self.world.is_loaded(pos) || !self.generating.insert(pos) {
+            return;
+        }
+        self.metrics.on_requested(pos);
+        let (source, tx, ns) = (
+            Arc::clone(&self.source),
+            self.tx.clone(),
+            Arc::clone(&self.worker_ns),
+        );
+        self.pool
+            .submit_with(crate::pool::Priority::Normal, move || {
+                mw_trace::zone!("区块.生成");
+                let t = Instant::now();
+                let chunk = source.try_generate(pos);
+                track(&ns, 0, t);
+                let _ = tx.send(Msg::Generated(pos, chunk));
+            });
     }
 
     pub(super) fn insert_arrived(&mut self) {

@@ -8,6 +8,13 @@ use mw_stream::StreamUpdate;
 use mw_world::{BlockPos, CHUNK_SIZE};
 
 impl VoxelGame {
+    /// 玩家原地不动、镜头看向别处时（指挥视角），让 `at` 附近也加载出来；`None` 撤销。
+    pub fn watch_at(&mut self, at: Option<Vec3>) {
+        let block =
+            |p: Vec3| BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32);
+        self.dim.streamer.set_watch(at.map(block));
+    }
+
     /// 推进区块流一步：以镜头所在为中心加载，镜头朝向的一侧先算光照。
     pub(crate) fn stream_around(&mut self, camera: &Camera) -> StreamUpdate {
         let look = Look {
