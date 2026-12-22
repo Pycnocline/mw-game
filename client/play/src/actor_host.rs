@@ -29,8 +29,9 @@ impl<'a> ActorHost<'a> {
     }
 
     /// 直接更新活跃生物的位姿并同步跨区块索引；发生变更时返回移动增量。
+    /// 台账立刻生效，画面用一个敌怪步长（50 毫秒）平滑跟上；一次挪很远时直接出现在新位置。
     pub fn set_pose(&mut self, id: u64, pose: ActorPose) -> Option<ActorDelta> {
-        self.state.set_actor_pose(id, pose)
+        self.state.glide_actor(id, pose)
     }
 
     /// 设置活跃生物下一次被动转向时刻（设为 `u64::MAX` 可暂停被动游走）。

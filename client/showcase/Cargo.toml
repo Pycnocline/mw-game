@@ -20,3 +20,6 @@ glam.workspace = true
 mw-items = { path = "../../crates/mw-items" }
 mw-runtime = { path = "../../crates/mw-runtime" }
 mw-fluidfield = { path = "../../crates/mw-fluidfield" }
+
+[dev-dependencies]
+mw-trace-model = { path = "../../crates/mw-trace-model" }
