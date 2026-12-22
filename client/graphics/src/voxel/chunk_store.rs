@@ -87,6 +87,7 @@ impl VoxelRenderer {
                 continue;
             }
             self.free_slices(m.key);
+            self.water.levels.learn(m.key, &m.translucent);
             let chunk = self.store(device, m);
             self.chunks.insert(m.key, chunk);
             self.shadow_changed(ChunkChange::Uploaded(m.key));
@@ -123,6 +124,7 @@ impl VoxelRenderer {
 
     pub fn remove(&mut self, key: [i32; 3]) {
         self.free_slices(key);
+        self.water.levels.forget(&key);
         if self.chunks.remove(&key).is_some() {
             self.shadow_changed(ChunkChange::Removed(key));
         }

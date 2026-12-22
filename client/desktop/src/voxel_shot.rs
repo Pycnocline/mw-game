@@ -7,6 +7,7 @@
 //! `MW_GLOW=1` 打开高档的光晕与自动曝光，`MW_WEATHER=rain` 或 `thunder` 换天气，
 //! `MW_VIEW=12,10` 换视距和细节距离（区块，缺省只加载一小圈），
 //! `MW_VISTA=目录` 载入 `mw-showcase --vista` 生成的景观存档，机位、时刻、天气和视距都按景观来，
+//! 再用 `MW_TILT=-20` 可以把镜头压低这么多度，看俯视时的倒影；
 //! `MW_LIFT=40` 把镜头抬高这么多格，从高处看远处；`MW_RIGS=场景.json` 改拍机器造型，见 `rigs`。
 //! `MW_CAMPUS=目录` 载入 `mw-showcase --vista campus-…` 生成的厂区存档，按自带机位各拍一张，见 `campus`。
 

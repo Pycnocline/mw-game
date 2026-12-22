@@ -64,7 +64,15 @@ fn visibility(p: vec3<f32>, n: vec3<f32>) -> f32 {
 }
 const horizon=vec3(0.835,0.92,0.942);
 
-@fragment fn shade(i: Varying) -> @location(0) vec4<f32> {
+@fragment fn shade(i: Varying) -> @location(0) vec4<f32> { return shaded(i); }
+
+// 画水中倒影时去掉水面以下的部分，水面高度放在 direct.w。
+@fragment fn shade_above(i: Varying) -> @location(0) vec4<f32> {
+    if i.world.y < cam.direct.w { discard; }
+    return shaded(i);
+}
+
+fn shaded(i: Varying) -> vec4<f32> {
     let d = i.world-cam.eye_time.xyz;
     let dist = length(d);
     let shadow = visibility(i.world,i.normal);

@@ -10,7 +10,7 @@ struct Lens {
     corner: vec4<f32>, // 画面左上角方向，沿视线前进一格时的位移
     right: vec4<f32>,  // 横穿整幅画面的位移
     down: vec4<f32>,
-    planes: vec4<f32>, // x 近裁剪面，y 远裁剪面
+    planes: vec4<f32>, // x 近裁剪面，y 远裁剪面；画水中倒影时 z 是真的视点高出多少，平时为 0
 }
 @group(0) @binding(1) var<uniform> lens: Lens;
 

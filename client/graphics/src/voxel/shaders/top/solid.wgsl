@@ -73,7 +73,10 @@ const BESIDE_FLAME = 0.88;
 // 一株花草最底下比顶端暗这么多。
 const ROOT_SHADE = 0.55;
 
-@fragment fn solid_fs(i: Solid) -> Layers {
+@fragment fn solid_fs(i: Solid) -> Layers { return solid_layers(i); }
+
+// 平面倒影也用它，入口之间不能互相调用。
+fn solid_layers(i: Solid) -> Layers {
     let ux = dpdx(i.uv);
     let uy = dpdy(i.uv);
     let f = frame_of(i.at, i.uv, i.normal);

@@ -1,5 +1,6 @@
 //! 主通道。装了剔除器时拆成两个渲染通道，中间让它读第一遍的深度；否则只有一个。
 mod begin;
+mod fixed;
 
 use crate::effect::{FrameInputs, SceneInputs};
 use crate::geometry::Lit;
@@ -7,8 +8,9 @@ use crate::pipeline::Output;
 use crate::view::View;
 use crate::voxel::cull::CullDepth;
 use crate::{Frame, Renderer};
-use begin::{begin_scene, Fixed};
+use begin::begin_scene;
 use bytemuck::bytes_of;
+use fixed::Fixed;
 use mw_scene::voxel::sky::DayCycle;
 use wgpu::*;
 
@@ -52,7 +54,7 @@ impl Renderer {
                 v.fit_geometry(&s.device, images.render, &images.depth.texture);
                 if let Some(scene) = &images.scene {
                     let read = [&scene.texture, &images.depth.texture];
-                    v.prepare_water(&s.device, encoder, read, frame.seconds);
+                    v.prepare_water(&s.device, encoder, read, view, frame.eye);
                     if let Some(t) = &s.timer {
                         t.mark(encoder, "waves");
                     }
@@ -121,6 +123,9 @@ impl Renderer {
             if let Some(t) = timer {
                 t.mark(encoder, "light");
             }
+            fixed.aim(&s.queue, v, frame.seconds);
+            let cubes = |pass: &mut RenderPass<'_>, k: usize| fixed.mirrored(pass, k);
+            v.draw_planar(encoder, timer, fixed.any().then_some(&cubes));
         }
         let effects = &self.effects;
         let far = |pass: &mut RenderPass<'_>| {

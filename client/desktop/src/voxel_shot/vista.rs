@@ -159,6 +159,12 @@ pub fn shoot(
     }
 }
 
+/// `MW_TILT` 把镜头再抬高这么多度，负数是下压；不设就是机位原样。
+fn tilt() -> f32 {
+    let set = std::env::var("MW_TILT").ok().and_then(|v| v.parse().ok());
+    set.unwrap_or(0.)
+}
+
 /// 在文件名和扩展名之间插一段。
 fn tagged(path: &Path, tag: &str) -> PathBuf {
     let name = path.file_stem().unwrap_or_default().to_string_lossy();
@@ -206,7 +212,7 @@ fn draw(
 ) -> Result<(), String> {
     let look = mw_player::Look {
         yaw: (at.yaw - STRIDE.1 * left).to_radians(),
-        pitch: at.pitch.to_radians(),
+        pitch: (at.pitch + tilt()).to_radians(),
     };
     let forward = look.direction();
     let side = forward.cross(Vec3::Y).normalize();

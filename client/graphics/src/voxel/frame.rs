@@ -75,6 +75,7 @@ impl VoxelRenderer {
             far_vp: light[1].to_cols_array(),
             far: [f32::from(far_on), 1. / far_size as f32, far_radius, sky.wet],
         };
+        self.globals_now = globals;
         queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&globals));
         queue.write_buffer(&self.lens, 0, bytemuck::bytes_of(&view.rays));
         let mut times = [Duration::ZERO; 4];

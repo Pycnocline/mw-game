@@ -163,7 +163,7 @@ struct WaterSeen {
     // 比像素略宽，正好卡在像素边界上的短波才不会闪。
     let width = 1.4 * max(minor, len / f32(max(taps, 1)));
     // 侧面贴着水体往下淌，没有风吹出来的大起伏。
-    let calm = select(0.3, 1., i.wet == 1u);
+    let calm = select(0.3, liveliness(i.world.y), i.wet == 1u);
     let sunny = day.main_light.r + day.main_light.b > 1e-5;
     let spread = light_spread();
     let away = normalize(v.xz + vec2(1e-5, 0.));
@@ -172,6 +172,13 @@ struct WaterSeen {
     var shone = 0.;
     var sparkle = 0.;
     var sky = vec3(0.);
+    // 平面倒影和它盖住的份额。
+    var planar_sum = vec4(0.);
+    var known = 0.;
+    var level = -1;
+    if lively && i.wet == 1u { level = on_planar(i.world.y); }
+    var guess = OPEN_SKY;
+    if level >= 0 { guess = planar_reach(level, i.world, reflect(to / far, up), 0.); }
     for (var k = 0; k < taps; k++) {
         let at = place + major * ((f32(k) + 0.5) / f32(taps) - 0.5);
         var s = slope_at(at, width);
@@ -189,7 +196,15 @@ struct WaterSeen {
             let f = fresnel(w);
             var d = frame * r;
             d.y = abs(d.y);
-            sky += sky_toward(d) * f * w;
+            var open = 1.;
+            if level >= 0 {
+                let seen = planar_seen(level, i.world, d, guess);
+                planar_sum += seen.color * f * w;
+                known += seen.inside * f * w;
+                open = 1. - seen.color.a;
+            }
+            // 还差一点云的细节也看不出，用糊一级的环境贴图省得远处闪。
+            sky += sky_mirror(d, 0.03) * open * f * w;
             mean += lean * w;
             weight += w;
             shone += f * w;
@@ -197,21 +212,30 @@ struct WaterSeen {
     }
     sparkle /= f32(max(taps, 1));
     let shine = shone / max(weight, 1e-4);
+    planar_sum /= max(shone, 1e-4);
+    known /= max(shone, 1e-4);
     sky /= max(shone, 1e-4);
     mean /= max(weight, 1e-4);
     let n = normalize(vec3(-mean.x, 1., -mean.y));
 
-    // 倒影：先在画面里找，找不到用天空。
+    // 倒影：先看平面倒影，剩下的在画面里找，再没有就是天空。
     var mirrored = vec3(0.);
     if lively {
         var r = reflect(-v, n);
         r.y = max(r.y, 0.002);
         r = frame * normalize(r);
-        let d = vec3(r.x, abs(r.y), r.z);
         // 洞里看不到天。
-        mirrored = reflected_clouds(i.world, d, sky) * smoothstep(0.05, 0.6, i.light.x);
-        let echo = screen_echo(to, r, grain(i.clip.xy) * 0.9 + 0.1);
-        mirrored = mix(mirrored, without_sky(echo.color, to), echo.seen);
+        mirrored = sky * smoothstep(0.05, 0.6, i.light.x);
+        let open = 1. - planar_sum.a;
+        if open > 0.01 {
+            // 平面倒影照不到的方向和里面没有的远山，到画面里找；近处它说没有就是没有。
+            let echo = screen_echo(to, r, grain(i.clip.xy) * 0.9 + 0.1);
+            let trust = max(1. - known, smoothstep(0.8, 1., echo.away / g.range.y));
+            mirrored = mix(mirrored, without_sky(echo.color, to) * open, echo.seen * trust);
+        }
+        if planar_sum.a > 0. {
+            mirrored += without_sky(planar_sum.rgb / planar_sum.a, to) * planar_sum.a;
+        }
     }
 
     // 折射：按波面偏转后的方向看水底，挪到水面以上的东西上就作废。

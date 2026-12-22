@@ -1,16 +1,18 @@
-//! 水面通道的绑定布局和三条管线。画的先后见 `../water.rs`。
+//! 水面通道的绑定布局和管线。画的先后见 `../water.rs`。
 use crate::pipeline::{Output, DEPTH};
-use crate::voxel::{deferred, pipeline_set, spaces::PLACE_BINDING};
+use crate::voxel::{deferred, parts::INSTANCES, pipeline_set, spaces::PLACE_BINDING};
 use wgpu::*;
 
 /// 几何贴图里记着天光和方块光的那一层。水面画完后改写成水面自己的，雾才不会按水底的明暗算。
 pub(super) const LIGHT: usize = 2;
 
-/// 随输出格式变化的三条管线。
+/// 水面通道的管线。
 pub(crate) struct WaterPipelines {
     pub surface: RenderPipeline,
     pub first: RenderPipeline,
     pub last: RenderPipeline,
+    /// 平面倒影里的不透明方块和会动的部件，写几何贴图。
+    pub planar: [RenderPipeline; 2],
 }
 
 /// 第 2 组：区块原点，加上水要读的贴图。
@@ -48,15 +50,22 @@ pub(in crate::voxel) fn layout(device: &Device) -> BindGroupLayout {
             entry(5, buffer(BufferBindingType::Uniform)),
             entry(6, texture(TextureSampleType::Depth, flat)),
             entry(PLACE_BINDING, buffer(BufferBindingType::Uniform)),
+            entry(8, buffer(BufferBindingType::Uniform)),
+            // 片元阶段最多能绑 16 张贴图，两张倒影叠成一张，省出两个位置。
+            entry(9, texture(float, TextureViewDimension::D2Array)),
+            entry(
+                10,
+                texture(TextureSampleType::Depth, TextureViewDimension::D2Array),
+            ),
         ],
     })
 }
 
-/// 三条都用 `layout`：普通区块的布局，第 2 组换成水面那组。
+/// `solid` 是写几何贴图的布局，画倒影用；其余三条用 `layout`，它的第 2 组换成水面那组。
 pub(in crate::voxel) fn pipelines(
     device: &Device,
     module: &ShaderModule,
-    layout: &PipelineLayout,
+    [solid, layout]: [&PipelineLayout; 2],
     output: Output,
 ) -> WaterPipelines {
     let make = |vs, fs, solid: bool| {
@@ -99,5 +108,12 @@ pub(in crate::voxel) fn pipelines(
         surface: make("water_vs", "water_fs", true),
         first: make("clear_vs", "clear_first", false),
         last: make("clear_vs", "clear_last", false),
+        planar: [
+            ("solid_vs", &[pipeline_set::VERTICES][..]),
+            ("part_solid_vs", &[pipeline_set::VERTICES, INSTANCES]),
+        ]
+        .map(|(vs, buffers)| {
+            deferred::solid_pipeline(device, module, solid, (vs, "planar_fs"), buffers)
+        }),
     }
 }

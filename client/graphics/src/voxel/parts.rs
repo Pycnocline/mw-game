@@ -205,6 +205,11 @@ impl VoxelRenderer {
         self.parts.draw(pass, Pick::Seen);
     }
 
+    /// 同上，管线和绑定组由调用方设好。
+    pub(super) fn draw_posed(&self, pass: &mut RenderPass<'_>) {
+        self.parts.draw(pass, Pick::Seen);
+    }
+
     /// 投影子的部件。管线和绑定组由调用方设好。
     pub(super) fn draw_part_shadows(&self, pass: &mut RenderPass<'_>) {
         self.parts.draw(pass, Pick::Casting);

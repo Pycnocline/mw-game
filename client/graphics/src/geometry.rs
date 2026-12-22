@@ -73,6 +73,22 @@ impl Camera {
     }
 }
 
+impl Camera {
+    /// 画水中倒影的相机：`view`、`eye` 翻到了水面底下，低于 `cut` 的部分不画。
+    pub fn reflected(view: Mat4, eye: Vec3, seconds: f32, day: &Daylight, cut: f32) -> Self {
+        let mut lit = Lit::by_day(day);
+        lit.direct[3] = cut;
+        Self {
+            view: view.to_cols_array(),
+            inverse: view.inverse().to_cols_array(),
+            // 倒影里不看老场景的阴影图：区块的影子在另外的图里。
+            light: Mat4::IDENTITY.to_cols_array(),
+            eye_time: eye.extend(seconds).to_array(),
+            lit,
+        }
+    }
+}
+
 pub fn cube_mesh(device: &Device) -> Buffer {
     let mut mesh = vec![];
     for axis in 0..3 {
@@ -185,6 +201,10 @@ impl Batch {
             }));
         }
         queue.write_buffer(self.buffer.as_ref().unwrap(), 0, bytes);
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.data.is_empty()
     }
 
     pub fn draw(&self, pass: &mut wgpu::RenderPass<'_>) {

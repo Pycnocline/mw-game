@@ -6,7 +6,7 @@ fn water_from_below(i: Water, frame: mat3x3<f32>, to: vec3<f32>, at: vec4<f32>) 
     // 朝眼睛翻过来：y 指向水里。
     let v = (-to / far) * frame * vec3(1., -1., 1.);
     let s = slope_at(at.xy, length(at.zw));
-    let calm = select(0., select(0.3, 1., i.wet == 1u), on(FX_WATER));
+    let calm = select(0., select(0.3, liveliness(i.world.y), i.wet == 1u), on(FX_WATER));
     var n = normalize(vec3(s.at.x * calm, 1., s.at.y * calm));
     // 太斜时波面会背对眼睛，扶正一些。
     n = normalize(n + v * max(0.02 - dot(n, v), 0.));

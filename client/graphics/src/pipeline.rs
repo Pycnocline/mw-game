@@ -25,6 +25,8 @@ pub enum Encoding {
 pub struct PassSet {
     pub sky: RenderPipeline,
     pub terrain: RenderPipeline,
+    /// 同 `terrain`，只画水面以上的部分，给水中倒影。
+    pub above: RenderPipeline,
 }
 
 /// 编译 [`PassSet`] 要用的着色器和布局，可复制到工作线程。
@@ -43,6 +45,8 @@ pub struct Passes {
     pub depth: RenderPipeline,
     pub camera: Buffer,
     pub global: BindGroup,
+    /// 两张水中倒影各自的相机。
+    pub mirrored: [(Buffer, BindGroup); 2],
     pub sampling: BindGroup,
     /// 老场景的阴影图。
     pub shadow: TextureView,
@@ -52,12 +56,6 @@ pub struct Passes {
 impl Passes {
     pub fn new(device: &Device) -> Self {
         let shader = device.create_shader_module(include_wgsl!("scene.wgsl"));
-        let camera = device.create_buffer(&BufferDescriptor {
-            label: Some("camera"),
-            usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
-            size: std::mem::size_of::<Camera>() as u64,
-            mapped_at_creation: false,
-        });
         let uniforms = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
             label: None,
             entries: &[BindGroupLayoutEntry {
@@ -71,14 +69,24 @@ impl Passes {
                 count: None,
             }],
         });
-        let global = device.create_bind_group(&BindGroupDescriptor {
-            label: None,
-            layout: &uniforms,
-            entries: &[BindGroupEntry {
-                binding: 0,
-                resource: camera.as_entire_binding(),
-            }],
-        });
+        let view = |_| {
+            let camera = device.create_buffer(&BufferDescriptor {
+                label: Some("camera"),
+                usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+                size: std::mem::size_of::<Camera>() as u64,
+                mapped_at_creation: false,
+            });
+            let group = device.create_bind_group(&BindGroupDescriptor {
+                label: None,
+                layout: &uniforms,
+                entries: &[BindGroupEntry {
+                    binding: 0,
+                    resource: camera.as_entire_binding(),
+                }],
+            });
+            (camera, group)
+        };
+        let (camera, global) = view(0);
         let sampler = device.create_sampler(&SamplerDescriptor {
             compare: Some(CompareFunction::LessEqual),
             min_filter: FilterMode::Linear,
@@ -124,6 +132,7 @@ impl Passes {
             depth: layouts.pipeline(device, "depth", None, &layouts.sky, None),
             layouts,
             global,
+            mirrored: [1, 2].map(view),
             sampling,
             camera,
             shadow,
@@ -175,6 +184,7 @@ impl PassLayouts {
         PassSet {
             sky: self.pipeline(device, "sky", Some("air"), &self.sky, out),
             terrain: self.pipeline(device, "world", Some("shade"), &self.terrain, out),
+            above: self.pipeline(device, "world", Some("shade_above"), &self.terrain, out),
         }
     }
 

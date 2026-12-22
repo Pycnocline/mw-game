@@ -57,6 +57,8 @@ pub(crate) struct PipelineSet {
 /// 各管线共用的绑定布局，与包和输出无关。
 #[derive(Clone)]
 pub(crate) struct Layouts {
+    /// 第 0 组：全局量、镜头和天空。
+    pub(super) globals: BindGroupLayout,
     sky: PipelineLayout,
     base: PipelineLayout,
     shadowed: PipelineLayout,
@@ -104,6 +106,7 @@ impl Layouts {
             lamps,
             lighting: layout(&[Some(globals), Some(&geometry), None, Some(&shadow)]),
             air: super::air::Layout::new(device, globals, &geometry),
+            globals: globals.clone(),
             geometry,
             solid: layout(&[Some(globals), Some(&surfaced), Some(origins), Some(&shadow)]),
             surfaced,
@@ -203,9 +206,12 @@ impl Layouts {
                 multiview_mask: None,
             })
         };
+        let solid = |vs, buffers| {
+            deferred::solid_pipeline(device, &module, &self.solid, (vs, "solid_fs"), buffers)
+        };
         let set = PipelineSet {
             opaque: if caps.deferred {
-                deferred::solid_pipeline(device, &module, &self.solid, "solid_vs", mesh)
+                solid("solid_vs", mesh)
             } else {
                 make("voxel opaque", world, ("vs", "opaque"), mesh, false)
             },
@@ -213,21 +219,15 @@ impl Layouts {
                 .deferred
                 .then(|| deferred::light_pipeline(device, &module, &self.lit, output)),
             parts: if caps.deferred {
-                Some(deferred::solid_pipeline(
-                    device,
-                    &module,
-                    &self.solid,
-                    "part_solid_vs",
-                    posed,
-                ))
+                Some(solid("part_solid_vs", posed))
             } else {
                 has("part_vs")
                     .then(|| make("voxel parts", world, ("part_vs", "opaque"), posed, false))
             },
             translucent: make("voxel translucent", world, (clear[0], clear[1]), mesh, true),
-            water: caps
-                .deferred
-                .then(|| water_pipelines::pipelines(device, &module, &self.wet, output)),
+            water: caps.deferred.then(|| {
+                water_pipelines::pipelines(device, &module, [&self.solid, &self.wet], output)
+            }),
             sky: make("voxel sky", sky, ("sky_vs", heavens), &[], false),
             clouds: caps
                 .cloud_sheet
