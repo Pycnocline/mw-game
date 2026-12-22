@@ -263,5 +263,16 @@ pub(crate) async fn shutdown(stop: &mut tokio::sync::watch::Receiver<bool>) {
     let _ = stop.wait_for(|stopped| *stopped).await;
 }
 
+/// 等到连接不再收取新请求：关机信号之后再过 `linger`。
+///
+/// 信号一到就停止读取会丢掉已经发出、但还在路上或尚未被读到的请求。
+pub(crate) async fn intake_closed(
+    stop: &mut tokio::sync::watch::Receiver<bool>,
+    linger: std::time::Duration,
+) {
+    shutdown(stop).await;
+    tokio::time::sleep(linger).await;
+}
+
 #[cfg(test)]
 mod tests;

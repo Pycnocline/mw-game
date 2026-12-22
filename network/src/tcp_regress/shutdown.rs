@@ -9,7 +9,7 @@ use crate::{
     snapshot, Mode, Server, Session,
 };
 use std::{sync::Arc, time::Duration};
-use tokio::time::Instant;
+use tokio::{io::AsyncWriteExt, time::Instant};
 
 #[tokio::test]
 async fn in_flight_slot_is_held_until_the_slow_reader_gives_up() {
@@ -101,6 +101,41 @@ async fn idle_connections_get_close_code_three_on_both_transports() {
         }
         other => panic!("unexpected close: {other:?}"),
     }
+    tokio::time::timeout(Duration::from_secs(3), f.run)
+        .await
+        .unwrap()
+        .unwrap()
+        .unwrap();
+}
+
+/// 客户端看不到服务端何时收到关机信号：紧挨着信号发出的请求仍要拿到回复，之后才收到关闭码 3。
+#[tokio::test]
+async fn requests_arriving_just_after_the_trigger_are_still_answered() {
+    let l = limits(|l| l.shutdown_linger = Duration::from_secs(1));
+    let f = start(l, Duration::ZERO).await;
+    let mut tcp = raw(&f).await;
+    let Channel::Quic(quic) = connect(f.addr, Mode::Quic, f.trust.clone()).await.unwrap() else {
+        unreachable!()
+    };
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    f.stop.trigger();
+    // 让服务端的连接任务先看到信号，再发请求。
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let request = snapshot::request(FAST, None).unwrap();
+    frame::write(&mut tcp, frame::REQ, &request).await.unwrap();
+    let (mut send, mut recv) = quic.open_bi().await.unwrap();
+    send.write_all(&request).await.unwrap();
+    send.shutdown().await.unwrap();
+
+    let (kind, len) = frame::read_header(&mut tcp).await.unwrap();
+    let reply = frame::read_payload(&mut tcp, len).await.unwrap();
+    assert_eq!((kind, reply[0]), (frame::RESP, 0));
+    let quic_reply = recv.read_to_end(1 << 10).await.unwrap();
+    assert_eq!(quic_reply, reply);
+
+    let (kind, len) = frame::read_header(&mut tcp).await.unwrap();
+    let payload = frame::read_payload(&mut tcp, len).await.unwrap();
+    assert_eq!((kind, payload), (CLOSE, vec![frame::CLOSE_SHUTDOWN]));
     tokio::time::timeout(Duration::from_secs(3), f.run)
         .await
         .unwrap()

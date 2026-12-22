@@ -24,7 +24,7 @@ use tokio_rustls::TlsAcceptor;
 pub struct Shutdown(Arc<watch::Sender<bool>>);
 
 impl Shutdown {
-    /// 停止接受新连接，让在途请求在 `Limits::shutdown_grace` 内收尾，再以关闭码 3 关闭连接。
+    /// 停止接受新连接，已有连接继续收取请求 `Limits::shutdown_linger`，让在途请求在 `Limits::shutdown_grace` 内收尾，再以关闭码 3 关闭连接。
     /// 之后 [`Server::run`] 正常返回。
     pub fn trigger(&self) {
         self.0.send_replace(true);
@@ -213,7 +213,8 @@ impl Server {
             endpoint.set_server_config(None);
         }
         let drain = async { while workers.join_next().await.is_some() {} };
-        let _ = timeout(limits.shutdown_grace + Duration::from_secs(1), drain).await;
+        let longest = limits.shutdown_linger + limits.shutdown_grace + Duration::from_secs(1);
+        let _ = timeout(longest, drain).await;
         Ok(())
     }
 }

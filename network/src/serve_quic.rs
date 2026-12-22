@@ -3,7 +3,7 @@ use crate::{
     error::RequestError,
     limiter::{ConnPermit, Handshake, Limiter},
     limits::MAX_REQUEST,
-    serve::{shutdown, ticket_of, Handlers, Reply},
+    serve::{intake_closed, ticket_of, Handlers, Reply},
 };
 use quinn::{RecvStream, SendStream, VarInt};
 use std::{net::IpAddr, sync::Arc, time::Duration};
@@ -35,6 +35,7 @@ pub(crate) async fn serve_conn(
     let ip = conn.remote_address().ip();
     let mut streams = JoinSet::new();
     let mut wait = limits.first_request;
+    let mut closed = std::pin::pin!(intake_closed(&mut stop, limits.shutdown_linger));
     loop {
         tokio::select! {
             accepted = timeout(wait, conn.accept_bi()) => match accepted {
@@ -49,8 +50,8 @@ pub(crate) async fn serve_conn(
                 }
             },
             Some(_) = streams.join_next(), if !streams.is_empty() => {}
-            _ = shutdown(&mut stop) => {
-                // 优雅关机：在途请求在宽限期内收尾，再以关闭码 3 关闭。
+            _ = &mut closed => {
+                // 优雅关机：收取期结束后，在途请求在宽限期内收尾，再以关闭码 3 关闭。
                 let drain = async { while streams.join_next().await.is_some() {} };
                 let _ = timeout(limits.shutdown_grace, drain).await;
                 conn.close(VarInt::from_u32(3), b"shutdown");

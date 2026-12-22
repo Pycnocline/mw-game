@@ -170,7 +170,8 @@ pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String])
         .with_limits(limits)?
         .with_authority(authority.clone());
     let shutdown = server.shutdown_handle();
-    let drain_limit = server.limiter().limits().shutdown_grace + Duration::from_secs(2);
+    let limits = server.limiter().limits().clone();
+    let drain_limit = limits.shutdown_linger + limits.shutdown_grace + Duration::from_secs(2);
     let local = server.local_addr();
     let pin = identity.fingerprint();
     if let Some(web) = authority.web_addr() {

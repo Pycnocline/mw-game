@@ -7,7 +7,7 @@ use crate::{
     frame::{self, CLOSE, CLOSE_NORMAL, CLOSE_OVERLOAD, CLOSE_SHUTDOWN, PING, PONG, REQ},
     limiter::{ConnPermit, Limiter},
     limits::MAX_REQUEST,
-    serve::{shutdown, ticket_of, Handlers},
+    serve::{intake_closed, ticket_of, Handlers},
     ALPN,
 };
 use std::{net::IpAddr, sync::Arc, time::Duration};
@@ -40,11 +40,13 @@ pub(crate) async fn serve_tcp(
     }
     // 应用层空闲期限只在完成一个请求后顺延，PING 不刷新它。
     let mut idle_until = Instant::now() + limits.first_request;
+    // 跨请求保留同一个收尾计时，连续发请求的对端不能把它往后推。
+    let mut closed = std::pin::pin!(intake_closed(&mut stop, limits.shutdown_linger));
     loop {
         // 两次请求之间才响应关机；正在处理的请求由 `Server::run` 的宽限期兜底。
         let header = tokio::select! {
             header = timeout_at(idle_until, frame::read_header(&mut stream)) => header,
-            _ = shutdown(&mut stop) => {
+            _ = &mut closed => {
                 let _ = frame::write(&mut stream, CLOSE, &[CLOSE_SHUTDOWN]).await;
                 return;
             }

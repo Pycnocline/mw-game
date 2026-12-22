@@ -32,6 +32,8 @@ pub struct Limits {
     pub app_idle: Duration,
     /// 传输层空闲超时。
     pub transport_idle: Duration,
+    /// 关机信号之后继续收取请求的时间：信号到达前已发出、还在路上或尚未读到的请求照常处理。
+    pub shutdown_linger: Duration,
     /// 优雅关机时给在途请求收尾的时间。
     pub shutdown_grace: Duration,
 }
@@ -53,6 +55,7 @@ impl Default for Limits {
             handle: Duration::from_secs(8),
             app_idle: Duration::from_secs(90),
             transport_idle: Duration::from_secs(30),
+            shutdown_linger: Duration::from_millis(200),
             shutdown_grace: Duration::from_secs(5),
         }
     }
