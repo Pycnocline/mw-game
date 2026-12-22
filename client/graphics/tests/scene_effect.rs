@@ -2,6 +2,7 @@
 //! 没有能离屏渲染的设备时自动跳过。
 use glam::Vec3;
 use mw_graphics::effect::{FrameInputs, GeometryInputs, SceneEffect, SceneInputs};
+use mw_graphics::voxel::effects::Effects;
 use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::voxel::textures::TileSet;
 use mw_graphics::{Renderer, DEPTH};
@@ -152,6 +153,10 @@ fn far_scenery_hides_the_sky_but_not_the_ground() {
             let (v, device) = r.voxels().expect("区块");
             assert_eq!(v.tier(), pack.tier);
             v.upload(device, &[ground()]);
+            // 自动曝光看整幅画面，远景一变地面也会跟着明暗，这里只比遮挡。
+            v.effects = Effects::ALL
+                .without(Effects::EXPOSURE)
+                .without(Effects::BLOOM);
             let name = format!("{i}-{compat}");
             let before = shot(&mut r, &name);
             let calls = Rc::new(RefCell::default());

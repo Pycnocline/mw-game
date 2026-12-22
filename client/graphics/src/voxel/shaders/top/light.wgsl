@@ -20,12 +20,6 @@ fn from_eye(uv: vec2<f32>, depth: f32) -> vec3<f32> {
     return (lens.corner.xyz + lens.right.xyz * uv.x + lens.down.xyz * uv.y) * ahead;
 }
 
-// 朝上的面天光最足，与各面固定的比例（SKY_SIDE）在正方向上一致，中间平滑过渡。
-fn sky_side(n: vec3<f32>) -> f32 {
-    let w = n * n;
-    return w.x * 0.72 + w.y * select(0.42, 1., n.y > 0.) + w.z * 0.60;
-}
-
 // 深度取 1：深度测试只放过画了东西的像素。
 @vertex fn light_vs(@builtin(vertex_index) k: u32) -> @builtin(position) vec4<f32> {
     return vec4(vec2(f32((k << 1u) & 2u), f32(k & 2u)) * 2. - 1., 1., 1.);
@@ -35,20 +29,11 @@ fn sky_side(n: vec3<f32>) -> f32 {
     let p = vec2<i32>(at.xy);
     let uv = at.xy / vec2<f32>(textureDimensions(depth_map));
     let to = from_eye(uv, textureLoad(depth_map, p, 0));
-    let world = to + g.eye_time.xyz;
-    let base = textureLoad(albedo_map, p, 0).rgb;
     let shape = textureLoad(shape_map, p, 0);
-    let n = unfold(shape.xy);
-    let ao = shape.z;
     let lit = textureLoad(light_map, p, 0);
-
-    var facing = max(dot(n, g.sun.xyz), 0.);
-    if on(FX_LEAVES) { facing = mix(facing, 0.75, 0.5 * lit.w); }
-    var light = ambient_light(sky_side(n), lit.x, lit.y, ao);
-    let sun = direct_sun(facing, lit.x) * mix(1., ao, 0.35);
-    if sun.r > 0. { light += sun * sunlit(shadow_place(world, n), world); }
-    // 岩浆、灯这类自己发光的方块比周围亮一截。
-    let glow = select(1., 1.6, lit.z > 0.5 && on(FX_LAMP));
-    let shown = encode(haze(tone(to_linear(base) * light * glow), to));
-    return vec4(shown.rgb * select(1., 2.5, lit.z > 0.5 && on(FX_LAMP)), 1.);
+    let base = albedo(textureLoad(albedo_map, p, 0).rgb);
+    let light = received(to + g.eye_time.xyz, unfold(shape.xy), lit, shape.z);
+    // 自己发光的方块不看四周的光。
+    let glow = select(0., 2.4, lit.z > 0.5 && on(FX_LAMP));
+    return vec4(through_air(base * max(light, vec3(glow)), to), 1.);
 }

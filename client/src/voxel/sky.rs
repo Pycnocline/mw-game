@@ -22,6 +22,8 @@ pub struct SkyState {
     pub dusk: f32,
     /// 云把太阳遮住多少，0 晴，1 全阴。
     pub overcast: f32,
+    /// 雷暴的阴沉程度，0..1。
+    pub storm: f32,
 }
 
 pub const MIN_SKYLIGHT: f32 = 0.2;
@@ -70,6 +72,7 @@ impl DayCycle {
             daylight: MIN_SKYLIGHT + (1. - MIN_SKYLIGHT) * day,
             dusk,
             overcast: 0.,
+            storm: 0.,
         }
     }
 }
@@ -132,6 +135,7 @@ impl SkyState {
             // 雨天的云盖满天，几乎看不到蓝色；夜里的云不能比夜空亮。
             let tint = (overcast * 2. + w.storm * 0.15).min(0.92);
             sky.overcast = tint / 0.92;
+            sky.storm = w.storm;
             sky.dusk *= 1. - sky.overcast * 0.9;
             let day = smooth(-0.12, 0.25, sky.sun_dir[1]) * 0.9 + 0.1;
             let low = mix([0.54, 0.58, 0.63], [0.30, 0.33, 0.38], w.storm).map(|v| v * day);

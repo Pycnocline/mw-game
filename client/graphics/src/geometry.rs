@@ -1,6 +1,7 @@
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Quat, Vec3};
 use mw_scene::scene::Cube;
+use mw_scene::voxel::daylight::Daylight;
 use wgpu::util::DeviceExt;
 use wgpu::{Buffer, BufferUsages, Device, Queue, VertexBufferLayout, VertexStepMode};
 
@@ -14,7 +15,33 @@ pub struct Camera {
     inverse: [f32; 16],
     light: [f32; 16],
     eye_time: [f32; 4],
+    lit: Lit,
+}
+
+/// 照在方块物体上的光。`sun.w` 是写颜色的方式，为 [`Lit::BY_DAY`] 时改用后三项按真实明暗着色。
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+pub struct Lit {
     sun: [f32; 4],
+    direct: [f32; 4],
+    above: [f32; 4],
+    below: [f32; 4],
+}
+
+impl Lit {
+    const BY_DAY: f32 = 3.;
+    pub const OFFSET: u64 = std::mem::offset_of!(Camera, lit) as u64;
+
+    /// 最高档：用和地形相同的日光月光，夜里才不会发白。
+    pub fn by_day(day: &Daylight) -> Self {
+        let full = |v: Vec3| v.extend(0.).to_array();
+        Self {
+            sun: day.main.dir.extend(Self::BY_DAY).to_array(),
+            direct: full(day.main.light),
+            above: full(day.sky_on(Vec3::Y)),
+            below: full(day.sky_on(Vec3::NEG_Y)),
+        }
+    }
 }
 
 /// 垂直视野（弧度）：设置里给了角度就用它（限制在 30 到 120 度），
@@ -38,7 +65,10 @@ impl Camera {
             inverse: view.inverse().to_cols_array(),
             light: light.to_cols_array(),
             eye_time: frame.eye.extend(frame.seconds).to_array(),
-            sun: sun.extend(encoding as u8 as f32).to_array(),
+            lit: Lit {
+                sun: sun.extend(encoding as u8 as f32).to_array(),
+                ..Lit::zeroed()
+            },
         }
     }
 }
@@ -175,7 +205,18 @@ impl Batch {
 
 #[cfg(test)]
 mod tests {
-    use super::fovy;
+    use super::{fovy, Lit};
+    use mw_scene::voxel::{daylight::Daylight, sky::DayCycle};
+
+    #[test]
+    fn moving_cubes_are_dark_at_night() {
+        let lit = |time| {
+            let lit = Lit::by_day(&Daylight::of(&DayCycle::new(time).state()));
+            lit.direct[1] + lit.above[1]
+        };
+        assert!(lit(0.5) > 0.8, "{}", lit(0.5));
+        assert!(lit(0.) < 0.03 && lit(0.) > 0.005, "{}", lit(0.));
+    }
 
     #[test]
     fn settings_fov_sets_the_vertical_angle() {

@@ -1,0 +1,11 @@
+// 这一刻的光，由 mw-scene 的 daylight.rs 算好。亮度单位：正午太阳下的白色方块约为 1。
+struct Daylight {
+    sun: vec4<f32>,         // xyz 方向，w 看上去的角半径（弧度）
+    sun_light: vec4<f32>,   // 大气外的亮度；w 为 1 时主光是太阳
+    moon: vec4<f32>,
+    moon_light: vec4<f32>,  // w 夜空有多暗，0 白天，1 深夜
+    main_light: vec4<f32>,  // 投影子的那个光落到地面的颜色，已扣阴天，方向在 Globals.sun；w 相对正午的强弱
+    cloud: vec4<f32>,       // 照到云上的颜色；w 阴天的程度
+    night: vec4<f32>,       // 夜空的微光；w 留给地面湿润程度
+    sky: array<vec4<f32>, 9>, // 天光球谐系数
+}

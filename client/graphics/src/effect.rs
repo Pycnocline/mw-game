@@ -4,6 +4,7 @@
 //! 天空之前，在场景通道里）、[`SceneEffect::record`]（场景全部画完之后）。用不到的不必实现。
 use crate::Renderer;
 use glam::{Mat4, Vec3};
+use mw_scene::voxel::daylight::Daylight;
 use std::ops::Deref;
 use wgpu::{CommandEncoder, Device, ErrorFilter, Queue, RenderPass, TextureFormat, TextureView};
 
@@ -46,7 +47,7 @@ impl Deref for SceneInputs<'_> {
 pub struct GeometryInputs<'a> {
     pub frame: FrameInputs,
     pub depth: &'a TextureView,
-    /// 显示空间的颜色。
+    /// 显示空间的颜色，线性亮度取它的 2.2 次方。
     pub albedo: &'a TextureView,
     /// xy 折成正方形的法线，z 遮蔽。
     pub shape: &'a TextureView,
@@ -54,6 +55,8 @@ pub struct GeometryInputs<'a> {
     pub light: &'a TextureView,
     /// 光滑度、金属。
     pub material: &'a TextureView,
+    /// 太阳、月亮和天空这一刻各来多少光。打光、间接光和远景都用它，颜色才一致。
+    pub daylight: &'a Daylight,
 }
 
 /// 附加通道的实现方。

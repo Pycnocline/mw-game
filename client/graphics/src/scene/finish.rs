@@ -32,13 +32,16 @@ impl Renderer {
             return;
         };
         let effects = self.voxel.as_ref().map(|v| v.effects).unwrap_or_default();
+        let film = self.voxel.as_ref().is_some_and(|v| v.caps().deferred);
         let look = Look {
             bloom: if self.glow && effects.has(Effects::BLOOM) {
                 Look::default().bloom
             } else {
                 0.
             },
-            metering: self.glow && effects.has(Effects::EXPOSURE),
+            // 最高档的明暗差有几百倍，离不开自动曝光；光晕开关只管光晕。
+            metering: (self.glow || film) && effects.has(Effects::EXPOSURE),
+            film,
         };
         if s.present_mode().is_none() {
             // 离屏截图只画一两帧，曝光直接到位，结果才可重复。

@@ -109,6 +109,12 @@ impl Layouts {
         // 立体云的天空要读云图，它在第 3 组。
         let caps = pack.caps();
         let sky = if caps.cloud_sheet { world } else { &self.sky };
+        // 最高档的天空、云和半透明方块有自己的入口，都写线性亮度。
+        let (clear, heavens, clouds) = if caps.deferred {
+            (["clear_vs", "clear_fs"], "heavens_fs", "lit_clouds_fs")
+        } else {
+            (["vs", "translucent"], "sky_fs", "clouds_fs")
+        };
         let depth_only = |entry| super::shadow::pipeline(device, &module, &self.base, entry);
         let make = |label, layout, vs, fs, blend: bool, sky: bool| {
             device.create_render_pipeline(&RenderPipelineDescriptor {
@@ -160,11 +166,11 @@ impl Layouts {
             light: caps
                 .deferred
                 .then(|| deferred::light_pipeline(device, &module, &self.lighting, output)),
-            translucent: make("voxel translucent", world, "vs", "translucent", true, false),
-            sky: make("voxel sky", sky, "sky_vs", "sky_fs", false, true),
+            translucent: make("voxel translucent", world, clear[0], clear[1], true, false),
+            sky: make("voxel sky", sky, "sky_vs", heavens, false, true),
             clouds: caps
                 .cloud_sheet
-                .then(|| cloud_pipeline(device, &module, world)),
+                .then(|| cloud_pipeline(device, &module, world, clouds)),
             shadow: shadowed.then(|| depth_only("shadow_vs")),
             far_shadow: caps.far_shadow.then(|| depth_only("far_shadow_vs")),
         };
@@ -179,6 +185,7 @@ fn cloud_pipeline(
     device: &Device,
     module: &ShaderModule,
     layout: &PipelineLayout,
+    entry: &str,
 ) -> RenderPipeline {
     device.create_render_pipeline(&RenderPipelineDescriptor {
         label: Some("clouds"),
@@ -194,7 +201,7 @@ fn cloud_pipeline(
         multisample: Default::default(),
         fragment: Some(FragmentState {
             module,
-            entry_point: Some("clouds_fs"),
+            entry_point: Some(entry),
             targets: &[Some(SHEET.into())],
             compilation_options: Default::default(),
         }),

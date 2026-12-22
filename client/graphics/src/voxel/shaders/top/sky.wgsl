@@ -1,0 +1,94 @@
+// 最高档的天空：大气全景、日月、星空，以及物体和眼睛之间的空气。全部是线性亮度。
+// 要天空颜色的地方（雾、倒影、环境光）都从这里取，不要另配颜色。
+@group(0) @binding(2) var<uniform> day: Daylight;
+@group(0) @binding(3) var panorama: texture_2d<f32>;
+@group(0) @binding(4) var panorama_sampler: sampler;
+
+// 每格空气挡掉多少远处的光。晴天 400 格外的山仍要看得清。
+const AIR = 0.00055;
+const RICH = 1.25;
+
+// 天光落在朝 n 的白面上的亮度。
+fn sky_on(n: vec3<f32>) -> vec3<f32> {
+    var c = day.sky[0].rgb + day.sky[1].rgb * n.y + day.sky[2].rgb * n.z + day.sky[3].rgb * n.x;
+    c += day.sky[4].rgb * n.x * n.y + day.sky[5].rgb * n.y * n.z + day.sky[6].rgb * (3. * n.z * n.z - 1.);
+    c += day.sky[7].rgb * n.x * n.z + day.sky[8].rgb * (n.x * n.x - n.y * n.y);
+    return max(c, vec3(0.));
+}
+
+// 某个方向的天空，不含日月圆盘、星星和云。地平线以下沿用地平线的颜色。
+fn sky_toward(dir: vec3<f32>) -> vec3<f32> {
+    let up = clamp(dir.y, 0., 1.);
+    if !on(FX_SKY) { return to_linear(mix(g.horizon.rgb, g.zenith.rgb, sqrt(up))) * 0.8; }
+    let uv = vec2(atan2(dir.z, dir.x) / 6.2831853 + 0.5, sqrt(asin(up) / 1.5707963));
+    let real = textureSampleLevel(panorama, panorama_sampler, uv, 0.).rgb;
+    // 色调曲线会冲淡颜色，这里先补浓一些，不改亮度。
+    let open = max(mix(vec3(dot(real, vec3(0.2126, 0.7152, 0.0722))), real, RICH), vec3(0.));
+    let grey = sky_on(vec3(0., 1., 0.)) * (0.72 + 0.45 * up);
+    return mix(open, grey, 0.96 * day.cloud.w);
+}
+
+// 圆盘的边缘按像素大小抹匀。
+fn disc(dir: vec3<f32>, body: vec4<f32>) -> f32 {
+    // 夹角很小时 dot 的精度不够，用叉积。
+    let away = length(cross(dir, body.xyz));
+    let edge = max(fwidth(away), 1e-5);
+    return select(0., clamp((body.w - away) / edge + 0.5, 0., 1.), dot(dir, body.xyz) > 0.);
+}
+
+fn moon_face(dir: vec3<f32>) -> f32 {
+    let right = normalize(cross(vec3(0., 1., 0.), day.moon.xyz));
+    let up = cross(day.moon.xyz, right);
+    let p = vec2(dot(dir, right), dot(dir, up)) / day.moon.w;
+    // 几块月海，边界用两层正弦揉碎。
+    let q = p * 2.1 + 0.35 * sin(p.yx * 5.3 + vec2(1.1, 0.4));
+    let seas = smoothstep(0.15, 0.75, sin(q.x * 1.7 + 0.8) * cos(q.y * 1.9 - 0.5) + 0.25 * sin(q.x * 5. + q.y * 3.));
+    return (1. - 0.38 * seas) * (0.75 + 0.25 * sqrt(max(1. - dot(p, p), 0.)));
+}
+
+// 星星按方向落在立方体的格子里，每格至多一颗，亮度相差很大。
+fn stars(dir: vec3<f32>) -> vec3<f32> {
+    let a = abs(dir);
+    var p = dir.yz / dir.x;
+    var side = select(1, 0, dir.x > 0.);
+    if a.y >= a.x && a.y >= a.z { p = dir.xz / dir.y; side = select(3, 2, dir.y > 0.); }
+    else if a.z >= a.x { p = dir.xy / dir.z; side = select(5, 4, dir.z > 0.); }
+    let grid = p * 60.;
+    let pixel = max(length(fwidth(dir)) * 60., 1e-4);
+    let cell = vec2<i32>(floor(grid));
+    let id = cell + vec2(side * 977, side * 331);
+    if cell_hash(id) > 0.08 { return vec3(0.); }
+    let at = vec2(cell_hash(id + vec2(71, 13)), cell_hash(id + vec2(17, 97))) * 0.7 + 0.15;
+    let far = length(fract(grid) - at);
+    let rank = cell_hash(id + vec2(53, 41));
+    let bright = 0.006 + 0.11 * pow(rank, 7.);
+    let twinkle = 1. + 0.25 * sin(g.eye_time.w * (2. + 3. * rank) + rank * 40.);
+    // 星点约一个半像素宽，换分辨率时大小不变。
+    let spot = exp(-far * far / (pixel * pixel * 0.7));
+    let tint = mix(vec3(1., 0.82, 0.62), vec3(0.72, 0.84, 1.), cell_hash(id + vec2(29, 83)));
+    return tint * bright * twinkle * spot;
+}
+
+// 眼睛和物体之间的空气：挡掉一部分，补上天空的颜色。加载范围的边缘完全融进天空。
+fn through_air(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
+    let d = length(to);
+    let dir = to / max(d, 1e-3);
+    let amount = max(1. - exp(-d * AIR), smoothstep(g.range.x, g.range.y, d));
+    return mix(c, sky_toward(vec3(dir.x, max(dir.y, 0.02), dir.z)), amount);
+}
+
+@fragment fn heavens_fs(s: Sky) -> @location(0) vec4<f32> {
+    let far = g.inv_view_proj * vec4(s.ndc, 1., 1.);
+    let dir = normalize(far.xyz / far.w - g.eye_time.xyz);
+    var c = sky_toward(dir);
+    let shown = smoothstep(-0.004, 0.004, dir.y) * (1. - smoothstep(0.1, 0.6, day.cloud.w));
+    let moon = disc(dir, day.moon);
+    // 星星在月亮后面，也被地平线的霭挡住。
+    c += stars(dir) * day.moon_light.w * shown * (1. - moon) * smoothstep(0.0, 0.25, dir.y);
+    // 白天也看得见淡淡的月亮。
+    c += vec3(0.40, 0.43, 0.47) * moon_face(dir) * moon * shown * mix(0.25, 1., day.moon_light.w);
+    // 圆盘越低越红，颜色与照到地面的光一致；真实亮度太高，压到够发出光晕为止。
+    let tint = day.main_light.rgb / max(max(day.main_light.r, day.main_light.g), 1e-4);
+    c += tint * disc(dir, day.sun) * shown * 30. * day.sun_light.w;
+    return vec4(cloud_layer(g.eye_time.xyz, dir, c), 1.);
+}

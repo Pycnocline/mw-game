@@ -1,5 +1,6 @@
 //! 区块渲染的长期资源：布局、全局量、贴图数组和原点缓冲，换着色器包或输出格式时都保留。
 //! 随包和输出格式变化的管线在 [`super::pipeline_set`]。
+use super::heavens::{self, Heavens};
 use super::pack::ShaderPack;
 use super::pipeline_set::{Layouts, PipelineSet};
 use super::shadow::{self, Shadow};
@@ -13,6 +14,7 @@ pub(super) struct Built {
     pub pipelines: PipelineSet,
     pub globals: Buffer,
     pub lens: Buffer,
+    pub heavens: Heavens,
     pub origins: Buffer,
     pub origin_layout: BindGroupLayout,
     pub dynamic_origin_group: BindGroup,
@@ -45,7 +47,9 @@ pub(super) fn build(
             entries,
         })
     };
-    let globals_layout = layout_of(&[uniform(0, false, both), uniform(1, false, both)]);
+    let mut first = vec![uniform(0, false, both), uniform(1, false, both)];
+    first.extend(heavens::layout_entries());
+    let globals_layout = layout_of(&first);
     let tiles_layout = layout_of(&[
         BindGroupLayoutEntry {
             binding: 0,
@@ -93,20 +97,23 @@ pub(super) fn build(
     let dynamic_origin_group =
         super::gpu_buf::origin_bind_group(device, &origin_layout, &dynamic_origin);
     let array = TileArray::new(device, queue, tiles);
+    let heavens = Heavens::new(device);
+    let mut first = vec![
+        BindGroupEntry {
+            binding: 0,
+            resource: globals.as_entire_binding(),
+        },
+        BindGroupEntry {
+            binding: 1,
+            resource: lens.as_entire_binding(),
+        },
+    ];
+    first.extend(heavens.entries());
     let groups = [
         device.create_bind_group(&BindGroupDescriptor {
             label: None,
             layout: &globals_layout,
-            entries: &[
-                BindGroupEntry {
-                    binding: 0,
-                    resource: globals.as_entire_binding(),
-                },
-                BindGroupEntry {
-                    binding: 1,
-                    resource: lens.as_entire_binding(),
-                },
-            ],
+            entries: &first,
         }),
         device.create_bind_group(&BindGroupDescriptor {
             label: None,
@@ -148,6 +155,7 @@ pub(super) fn build(
         pipelines: pipelines?,
         globals,
         lens,
+        heavens,
         origins,
         origin_layout,
         dynamic_origin_group,

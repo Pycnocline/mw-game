@@ -6,8 +6,10 @@
 pub mod actor_humanoid;
 pub mod actor_mesh;
 pub mod actors;
+pub mod atmosphere;
 pub mod convert;
 pub mod cross;
+pub mod daylight;
 pub mod drops;
 pub mod finishes;
 pub mod frustum;

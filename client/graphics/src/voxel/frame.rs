@@ -22,7 +22,10 @@ impl VoxelRenderer {
         seconds: f32,
         sky: &SkyState,
     ) {
-        let sky = self.sky_override.as_ref().unwrap_or(sky);
+        let mut sky = *self.sky_override.as_ref().unwrap_or(sky);
+        if self.caps().deferred {
+            sky = self.heavens.update(queue, &sky);
+        }
         let f = |c: [f32; 3], w: f32| [c[0], c[1], c[2], w];
         let (shadow_size, shadow_radius) =
             self.shadow.as_ref().map_or((1, 0.), |s| (s.size, s.radius));

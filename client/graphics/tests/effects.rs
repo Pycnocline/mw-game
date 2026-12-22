@@ -115,8 +115,12 @@ fn check_switches(r: &mut Renderer, tier: Tier) {
     ] {
         let with = shot(r, Effects::ALL, time, look);
         let without = shot(r, Effects::ALL.without(effect), time, look);
-        let high_only = [Effects::SHAFTS, Effects::BLOOM, Effects::EXPOSURE];
-        let changes = !high_only.contains(&effect) || matches!(tier, Tier::High | Tier::Top);
+        let changes = match effect {
+            // 最高档不用这套光柱，留给按雾计算的体积光。
+            Effects::SHAFTS => tier == Tier::High,
+            Effects::BLOOM | Effects::EXPOSURE => matches!(tier, Tier::High | Tier::Top),
+            _ => true,
+        };
         assert_eq!(with != without, changes, "{tier:?} 关掉{name}");
         assert!(with == shot(r, Effects::ALL, time, look), "{name}重开");
     }
@@ -169,6 +173,9 @@ fn high_only_effects_follow_every_sample_count_and_quality() {
                 (Effects::EXPOSURE, 0.),
                 (Effects::RAIN, 0.32),
             ] {
+                if effect == Effects::SHAFTS && pack.tier == Tier::Top {
+                    continue;
+                }
                 let with = settled(Effects::ALL, time);
                 let without = settled(Effects::ALL.without(effect), time);
                 assert!(

@@ -7,6 +7,7 @@ const SIZE: [u32; 2] = [64, 64];
 const PLAIN: Look = Look {
     bloom: 0.,
     metering: false,
+    film: false,
 };
 
 struct Bench {
@@ -129,6 +130,7 @@ fn only_highlights_glow() {
     let glow = Look {
         bloom: 1.,
         metering: false,
+        film: false,
     };
     let near = (32 * SIZE[0] + 40) as usize;
     let spot = |v: f32| {
@@ -146,6 +148,44 @@ fn only_highlights_glow() {
     assert!(b.run(glow, 16., spot(0.7))[near] <= dark + 1);
 }
 
+/// 最高档的曲线：越亮越亮、不提前顶到白；中灰保持不变；暗部比高档的曲线压得更深。
+#[test]
+fn film_curve_has_a_toe_and_a_shoulder() {
+    let Some(mut b) = Bench::new() else { return };
+    let film = Look {
+        film: true,
+        ..PLAIN
+    };
+    let steps = [0.002, 0.01, 0.05, 0.18, 0.5, 1., 2., 4., 8.];
+    let shown = steps.map(|v| middle(&b.run(film, 16., |_, _| v)));
+    assert!(shown.windows(2).all(|w| w[0] < w[1]), "{shown:?}");
+    // 0.18 的 2.2 次方根是 0.459。
+    assert!(shown[3].abs_diff(117) <= 2, "{shown:?}");
+    assert!(
+        (200..230).contains(&shown[5]) && shown[7] < 252,
+        "{shown:?}"
+    );
+    let plain = middle(&b.run(PLAIN, 16., |_, _| 0.002));
+    assert!(shown[0] < plain, "{} {plain}", shown[0]);
+}
+
+/// 夜里亮度只有白天的百分之一，曝光要能拉回到看得清，但仍比白天暗。
+#[test]
+fn film_exposure_opens_up_at_night_but_keeps_it_night() {
+    let Some(mut b) = Bench::new() else { return };
+    let look = Look {
+        metering: true,
+        film: true,
+        ..PLAIN
+    };
+    let [day, night] = [0.4, 0.004].map(|v| {
+        b.post.reset();
+        middle(&b.run(look, 16., |_, _| v))
+    });
+    assert!((95..150).contains(&day), "{day}");
+    assert!(night > 25 && night < day - 40, "{night} {day}");
+}
+
 /// 暗处慢慢变亮，亮处慢慢压暗；第一帧和重置之后立刻到位。
 #[test]
 fn exposure_adapts_over_time() {
@@ -153,6 +193,7 @@ fn exposure_adapts_over_time() {
     let look = Look {
         bloom: 0.,
         metering: true,
+        film: false,
     };
     let day = middle(&b.run(look, 16., |_, _| 0.8));
     // 关掉测光也是慢慢回到 1，重置后才能直接比。
@@ -194,6 +235,7 @@ fn glow_spreads_with_the_window() {
     let look = Look {
         bloom: 1.,
         metering: false,
+        film: false,
     };
     let mut row = |size: u32| {
         let lit = |v: u32| (size * 7 / 16..size * 9 / 16).contains(&v);

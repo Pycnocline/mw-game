@@ -17,10 +17,11 @@ struct Layers {
     @location(3) material: vec4<f32>,// 光滑度、金属、其余留空
 }
 
-@vertex fn solid_vs(i: In, @builtin(instance_index) inst: u32) -> Solid {
+// 顶点要插值的部分，不透明和半透明共用。
+fn surface_of(i: In, world: vec3<f32>) -> Solid {
     let flags = i.a.w >> 2u;
     var o: Solid;
-    o.clip = g.view_proj * vec4(placed(i, inst), 1.);
+    o.clip = g.view_proj * vec4(world, 1.);
     o.uv = vec2(f32(i.a.y), f32(i.a.z));
     if (flags & FINE_UV) != 0u { o.uv /= 32.; }
     o.tile = i.l.x | (i.l.y << 8u);
@@ -29,6 +30,10 @@ struct Layers {
     o.light = vec3(f32(i.l.w) / 255., block, AO[i.a.w & 3u]);
     o.flags = flags;
     return o;
+}
+
+@vertex fn solid_vs(i: In, @builtin(instance_index) inst: u32) -> Solid {
+    return surface_of(i, placed(i, inst));
 }
 
 // 单位向量和正方形上一点互换：先投到八面体，再把下半边翻到四角。

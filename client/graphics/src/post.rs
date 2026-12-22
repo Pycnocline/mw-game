@@ -6,7 +6,8 @@ use crate::targets::{self, WIDE};
 use wgpu::*;
 
 mod parts;
-use parts::{fill, layout};
+pub(crate) use parts::fill;
+use parts::layout;
 
 /// 曝光贴图的格式，1×1。
 pub const EXPOSURE: TextureFormat = TextureFormat::R16Float;
@@ -26,6 +27,8 @@ pub struct Look {
     pub bloom: f32,
     /// 自动曝光；关闭时曝光恒为 1。
     pub metering: bool,
+    /// 最高档的写法：带趾部和高光滚降的曲线、更宽的曝光范围、不设门槛的光晕。
+    pub film: bool,
 }
 
 impl Default for Look {
@@ -33,6 +36,7 @@ impl Default for Look {
         Self {
             bloom: 0.5,
             metering: true,
+            film: false,
         }
     }
 }
@@ -179,8 +183,13 @@ impl Post {
         } else {
             1.
         };
-        let metering = f32::from(u8::from(look.metering));
-        let values = [look.bloom.max(0.), adapt, metering, 0f32];
+        let flag = |on: bool| f32::from(u8::from(on));
+        let values = [
+            look.bloom.max(0.),
+            adapt,
+            flag(look.metering),
+            flag(look.film),
+        ];
         queue.write_buffer(&self.look, 0, bytemuck::cast_slice(&values));
         let Some(glow) = &self.glow else { return };
         let views = &glow.views;
