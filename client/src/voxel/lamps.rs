@@ -13,7 +13,7 @@ const OUT: f32 = 0.65;
 /// 一盏灯。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Lamp {
-    /// 世界坐标。一般在方块中心；整格的灯嵌在墙里、地里时挪到露出来的那一面外边，见 `shown_side`。
+    /// 世界坐标。一般在方块中心；整格的灯嵌在墙里、地里时挪到露出来的那一面外边，见 `shown_sides`。
     pub at: [f32; 3],
     /// 光的颜色（显示编码），白色表示没有特意指定。
     pub color: [u8; 3],
@@ -39,49 +39,73 @@ pub fn lamps_in(world: &dyn BlockAccess, pos: ChunkPos, registry: &dyn BlockRegi
             continue;
         }
         let at = pos.origin().offset([x as i32, y as i32, z as i32]);
-        let out = if registry.is_opaque(id) {
-            shown_side(world, at, registry)
+        let places = if registry.is_opaque(id) {
+            shown_sides(world, at, registry)
         } else {
-            [0.; 3]
+            vec![[0.; 3]]
         };
         let block = [at.x, at.y, at.z];
-        cells[x / CELL + (z / CELL + y / CELL * edge) * edge].push(Lamp {
-            at: [0, 1, 2].map(|a| block[a] as f32 + 0.5 + out[a]),
-            color: registry.emission_color(id),
-            level,
-        });
+        let cell = &mut cells[x / CELL + (z / CELL + y / CELL * edge) * edge];
+        cell.extend(places.into_iter().map(|out| {
+            let lamp = Lamp {
+                at: [0, 1, 2].map(|a| block[a] as f32 + 0.5 + out[a]),
+                color: registry.emission_color(id),
+                level,
+            };
+            (out, lamp)
+        }));
     }
+    // 朝不同方向露着的分开合，地板上下两面都有光时不会只剩一面。只要有一个没嵌着，
+    // 这一片就是立着或悬着的，都按中心算。
     cells
-        .into_iter()
+        .iter_mut()
         .flat_map(|cell| {
-            if cell.len() > APART {
-                vec![merged(&cell)]
-            } else {
-                cell
+            if cell.iter().any(|(out, _)| *out == [0.; 3]) {
+                for (out, lamp) in cell.iter_mut() {
+                    lamp.at = [0, 1, 2].map(|a| lamp.at[a] - out[a]);
+                    *out = [0.; 3];
+                }
+                cell.dedup();
             }
+            cell.sort_by_key(|(out, _)| out.map(|v| (v * 100.) as i32));
+            cell.chunk_by(|a, b| a.0 == b.0)
+                .flat_map(|side| {
+                    let lamps: Vec<Lamp> = side.iter().map(|&(_, lamp)| lamp).collect();
+                    if lamps.len() > APART {
+                        vec![merged(&lamps)]
+                    } else {
+                        lamps
+                    }
+                })
+                .collect::<Vec<_>>()
         })
         .collect()
 }
 
-/// 整格的灯 `at` 光从哪边出来。六面里至少四面挡住才算嵌着，摆在地上的灯四周都亮，不挪。
-/// 对着的两面一面挡住、一面露着，才往露着的那面挪；只挪一个方向，先上下后左右，不会挪进拐角的方块里。
-fn shown_side(world: &dyn BlockAccess, at: BlockPos, registry: &dyn BlockRegistry) -> [f32; 3] {
+/// 整格的灯 `at` 光从哪几处发出，相对方块中心。六面里至少四面挡住才算嵌着，从露出来的那面外边发光；
+/// 嵌在地板里、上下两面都露着的，两边各算一盏。摆在地上的灯四周都亮，就在中心。
+/// 拐角处露着相邻两面时只挪一个方向，先上下后左右，不会挪进旁边的方块里。
+fn shown_sides(
+    world: &dyn BlockAccess,
+    at: BlockPos,
+    registry: &dyn BlockRegistry,
+) -> Vec<[f32; 3]> {
     let step = |axis: usize, by: i32| [0, 1, 2].map(|a| if a == axis { by } else { 0 });
-    let shut = |axis: usize, by: i32| {
+    let open = |axis: usize, by: i32| {
         let id = world.block(at.offset(step(axis, by)));
-        id.is_some_and(|id| registry.is_opaque(id))
+        !id.is_some_and(|id| registry.is_opaque(id))
     };
-    let sides = [1, 0, 2].map(|axis| (axis, shut(axis, -1), shut(axis, 1)));
-    let closed: usize = sides
-        .iter()
-        .map(|s| usize::from(s.1) + usize::from(s.2))
-        .sum();
-    let open = sides.iter().find(|(_, low, high)| low != high);
-    match open {
-        Some(&(axis, low, _)) if closed >= 4 => {
-            step(axis, if low { 1 } else { -1 }).map(|v| v as f32 * OUT)
-        }
-        _ => [0.; 3],
+    let sides: Vec<_> = [1, 0, 2]
+        .into_iter()
+        .flat_map(|axis| [(axis, 1), (axis, -1)])
+        .filter(|&(axis, by)| open(axis, by))
+        .collect();
+    let out = |&(axis, by): &(usize, i32)| step(axis, by).map(|v| v as f32 * OUT);
+    match sides.as_slice() {
+        [one] => vec![out(one)],
+        [one, two] if one.0 == two.0 => vec![out(one), out(two)],
+        [one, _] => vec![out(one)],
+        _ => vec![[0.; 3]],
     }
 }
 
@@ -145,6 +169,12 @@ mod tests {
         let mut blocks: Vec<_> = around.map(|at| (at, "base:stone")).into();
         blocks.push(([1, 1, 1], "base:green"));
         assert_eq!(lit(&blocks)[0].at, [-14.5, 33.5 + OUT, 1.5]);
+        // 底下挖空了，两边各一盏。
+        let hollow = lit(&blocks[1..])
+            .iter()
+            .map(|l| l.at[1])
+            .collect::<Vec<_>>();
+        assert_eq!(hollow, [33.5 - OUT, 33.5 + OUT]);
         // 摆在地上的不挪，顶上也盖住的也不挪。
         let stood = [([1, 0, 1], "base:stone"), ([1, 1, 1], "base:green")];
         assert_eq!(lit(&stood)[0].at, [-14.5, 33.5, 1.5]);
