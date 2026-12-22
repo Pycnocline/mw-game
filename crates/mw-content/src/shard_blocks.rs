@@ -151,12 +151,13 @@ pub const CASING_PREFIXES: [&str; 4] = [
     "incinerator_large_liner",
 ];
 
-/// 设备部件里有发光变体的方块（不带 `base:`）：焚烧炉、裂变堆芯、聚变环的控制器与聚变环的环体段。
+/// 设备部件里有发光变体的方块（不带 `base:`）：焚烧炉、裂变堆芯、聚变环、池式大堆芯、整机汽轮机组的
+/// 控制器，以及聚变环的环体段与池式大堆芯的燃料格架。
 /// 变体按 [`mw_world::glow`] 的命名约定登记，设备成形与运转时由宿主换上。
 ///
 /// 汽轮机、富集堆、等离子涡轮的控制器同时是工场机器（装叶轮、收流体）：变体在工场的登记表里是本名的别名
 /// （`mw_machine::Factory::alias_block`），换外观不算机器变化，机器里的东西留着。
-pub const GLOW_PARTS: [&str; 22] = [
+pub const GLOW_PARTS: [&str; 25] = [
     "incinerator_large_controller_t3",
     "turbine_controller_t3",
     "enriched_reactor_controller_t4",
@@ -168,6 +169,9 @@ pub const GLOW_PARTS: [&str; 22] = [
     "fusion_ring_segment_t5",
     "fusion_ring_segment_t6",
     "fusion_ring_segment_t7",
+    "pool_core_controller_t6",
+    "pool_core_grid_t6",
+    "grand_turbine_controller_t6",
     "kiln_ctrl",
     "smelter_chamber",
     "smelter_controller_t1",
@@ -193,7 +197,11 @@ pub fn register_glow_twins(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
         let Some(base) = reg.lookup(&name).and_then(|id| reg.def(id).cloned()) else {
             continue;
         };
-        let light = if key.contains("segment") || key.starts_with("alarm_") {
+        let grid = key.starts_with("pool_core_grid");
+        let light = if grid {
+            // 池水会吸光，格架要够亮，蓝光才照得到水面。
+            14
+        } else if key.contains("segment") || key.starts_with("alarm_") {
             9
         } else {
             4
@@ -206,7 +214,7 @@ pub fn register_glow_twins(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
             let mut def = base.clone();
             def.name = twin;
             def.emission = emission;
-            def.emission_color = if key.contains("segment") {
+            def.emission_color = if grid || key.contains("segment") {
                 [88, 200, 255]
             } else {
                 [126, 240, 255]

@@ -1501,6 +1501,60 @@
     },
     {
       "file": "content-coverage",
+      "section": "3",
+      "listed_as": "pool_core_controller_t6",
+      "ids": [
+        "base:pool_core_controller_t6"
+      ],
+      "name": "池式堆芯控制器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "大型结构，一池最多装 64 件燃料组件，只出蒸汽不发电，满功率 32,000 毫升/秒；窗口里可调功率",
+      "origin": "核对（pool-core.md）",
+      "phase": "later",
+      "existing": [
+        "base:pool_core_controller_t6"
+      ]
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "pool_core_grid_t6",
+      "ids": [
+        "base:pool_core_grid_t6"
+      ],
+      "name": "燃料格架",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "池底的燃料架，三层共 192 格，堆芯运转时发蓝光",
+      "origin": "核对（pool-core.md）",
+      "phase": "later",
+      "existing": [
+        "base:pool_core_grid_t6"
+      ]
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "grand_turbine_controller_t6",
+      "ids": [
+        "base:grand_turbine_controller_t6"
+      ],
+      "name": "整机汽轮机组控制器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "大型结构，五十四格长，叶轮固定不磨损，满汽 14,400 单位/秒，四个发电口",
+      "origin": "核对（pool-core.md）",
+      "phase": "later",
+      "existing": [
+        "base:grand_turbine_controller_t6"
+      ]
+    },
+    {
+      "file": "content-coverage",
       "section": "4",
       "listed_as": "cell_disposable_t0",
       "ids": [

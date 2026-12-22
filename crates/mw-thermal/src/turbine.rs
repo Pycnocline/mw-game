@@ -101,6 +101,10 @@ impl Turbine {
         self.rotor = new;
         self.run_ms = 0;
     }
+    /// 现在装着的叶轮。
+    pub fn rotor(&self) -> Rotor {
+        self.rotor
+    }
     pub fn run_ms(&self) -> u64 {
         self.run_ms
     }

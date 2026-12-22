@@ -139,6 +139,30 @@
     ],
     "connects": "base:threshold_switch"
    }
+  },
+  {
+   "id": "base:pool_core_controller_t6",
+   "kind": "block",
+   "tier": 6,
+   "provisional": true,
+   "fields": {
+    "structure": "large",
+    "takes": "base:fission_rod_fresh",
+    "rods_per_assembly": 9,
+    "assemblies": 64,
+    "steam_ml_per_s": 32000,
+    "returns": "base:fission_rod_spent"
+   }
+  },
+  {
+   "id": "base:pool_core_grid_t6",
+   "kind": "block",
+   "tier": 6,
+   "provisional": true,
+   "fields": {
+    "structure": "casing",
+    "part_of": "base:pool_core_controller_t6"
+   }
   }
  ]
 }

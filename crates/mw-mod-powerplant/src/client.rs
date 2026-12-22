@@ -101,11 +101,13 @@ impl PowerClient for Plants {
                             .any(|o| o.index.is_some_and(|i| grid.fuel(i) > 0))
                 }
                 Supply::Free(units) => units > 0,
+                Supply::None { running } => running,
             };
             if producing {
                 plant.lit_until = now_ms.saturating_add(LIT_HOLD_MS);
             }
             match supply {
+                Supply::None { .. } => {}
                 Supply::Fuel(_) if load => {}
                 Supply::Fuel(mu) => {
                     // 各口的缓冲平均加：空位小的先装满，余量再平分给其余的口，顺序固定。

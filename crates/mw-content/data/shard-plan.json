@@ -2083,7 +2083,9 @@
 "base:fission_coolant_cell",
 "base:fission_plating",
 "base:fission_steam_port_t3",
-"base:fission_signal_port_t3"
+"base:fission_signal_port_t3",
+"base:pool_core_controller_t6",
+"base:pool_core_grid_t6"
 ],
 "power-fuel-generators": [
 "base:generator_t2",
@@ -2156,6 +2158,7 @@
 "base:turbine_steam_inlet_t3",
 "base:turbine_condensate_outlet_t3",
 "base:steam_valve_t3",
+"base:grand_turbine_controller_t6",
 "base:turbine_rotor_iron",
 "base:turbine_rotor_steel",
 "base:turbine_rotor_titanium",

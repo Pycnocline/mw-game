@@ -25,7 +25,8 @@ fn shells_are_appended_after_existing_blocks_without_moving_old_ids() {
     // 后期（-later）分组再加 147 个机器壳方块（工业 79、电力 68），其中 electrolyzer_t1、water_pump_t1 已在旧表中，新登记 145。
     // 再加两个整体模型的整板外观方块（`base:plate_casing`、`base:plate_brick`），只给网格当贴图。
     // 厂房化：加 22 个厂房方块，去掉 4 个旧微型洁净舱控制器。
-    assert_eq!(ids.len(), 233 + 6 + 1 - 8 + (147 - 2) + 2 + 22 - 4);
+    // 最后 +3：池式大堆芯的控制器与格架、整机汽轮机组的控制器。
+    assert_eq!(ids.len(), 233 + 6 + 1 - 8 + (147 - 2) + 2 + 22 - 4 + 3);
     assert_eq!(reg.len(), before.len() + ids.len());
     for (i, name) in before.iter().enumerate() {
         assert_eq!(&reg.def(mw_world::BlockId(i as u32)).unwrap().name, name);

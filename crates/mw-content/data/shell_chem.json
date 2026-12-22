@@ -719,6 +719,28 @@
     4000
    ],
    "tanks_out": []
+  },
+  {
+   "block": "base:pool_core_controller_t6",
+   "station": "plant_port",
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [],
+   "tanks_out": []
+  },
+  {
+   "block": "base:grand_turbine_controller_t6",
+   "station": "plant_port",
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [],
+   "tanks_out": []
   }
  ],
  "fluid_recipes": [

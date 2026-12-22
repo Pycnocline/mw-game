@@ -1,4 +1,5 @@
-//! 大型多方块发电设备的接线模块：大型焚烧炉、大型汽轮机、裂变堆芯、富集燃料堆、等离子涡轮、聚变环。
+//! 大型多方块发电设备的接线模块：大型焚烧炉、大型汽轮机、裂变堆芯、富集燃料堆、等离子涡轮、聚变环，
+//! 以及厂房尺寸的池式大堆芯与整机汽轮机组。
 //!
 //! 设备的结构由 `mw-structure` 的 [`mw_structure::power_plants`] 蓝图识别，成形后这里负责运转：
 //!
@@ -21,9 +22,11 @@ mod device;
 mod enriched;
 mod fission;
 mod fusion;
+mod grand_turbine;
 mod incinerator;
 mod kind;
 mod plasma;
+mod pool;
 mod ports;
 mod queries;
 mod save;
@@ -32,13 +35,15 @@ mod turbine;
 mod well;
 
 pub use client::BUFFER_SECONDS;
-pub use device::{Device, Ids, Run, Supply, FLUID_KEYS, ITEM_KEYS};
+pub use device::{Device, Ids, Run, Supply, BEAT_MS, FLUID_KEYS, ITEM_KEYS};
 pub use enriched::EnrichedReactor;
 pub use fission::FissionCore;
 pub use fusion::FusionRing;
+pub use grand_turbine::GrandTurbine;
 pub use incinerator::Incinerator;
 pub use kind::{port_rating, Kind, ALL as KINDS};
 pub use plasma::PlasmaTurbine;
+pub use pool::{PoolCore, FULL_STEAM_ML_S};
 pub use ports::{PortBlocks, Ports, Role};
 pub use site::PowerPlantSite;
 pub use turbine::SteamTurbine;

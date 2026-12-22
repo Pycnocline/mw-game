@@ -36,7 +36,7 @@ pub enum Role {
     FusionFuel,
     /// 等离子口。
     Plasma,
-    /// 裂变堆芯的蒸汽口。
+    /// 裂变堆芯与池式大堆芯的蒸汽口。
     SteamOut,
 }
 
@@ -59,7 +59,9 @@ impl PortBlocks {
         }
         put(p::ITEM_IN_BLOCK, Role::ItemIn);
         put(p::ITEM_OUT_BLOCK, Role::ItemOut);
-        put(p::FLUID_IN_BLOCK, Role::FluidIn);
+        for name in p::tiers(p::FLUID_IN_PREFIX) {
+            put(&name, Role::FluidIn);
+        }
         put(p::INLET_BLOCK, Role::SteamIn);
         put(p::OUTLET_BLOCK, Role::Condensate);
         put(p::VALVE_BLOCK, Role::Valve);
@@ -137,6 +139,13 @@ impl Ports {
         }
     }
 
+    /// 某个角色的入口口里有几件 `item`。
+    pub(crate) fn items_in(&self, role: Role, item: u32) -> u32 {
+        let mut n = 0u32;
+        self.each(role, |m| n = n.saturating_add(m.input.count(item)));
+        n
+    }
+
     /// 从某个角色的入口口取走至多 `n` 件物品，返回实取数。
     pub(crate) fn take_items(&self, role: Role, item: u32, n: u32) -> u32 {
         let mut got = 0;
@@ -183,17 +192,22 @@ impl Ports {
         ml
     }
 
-    /// 从某个角色的入口口罐里抽走至多 `ml` 毫升 `fluid`，返回实抽数。
+    /// 从某个角色的入口口罐里抽走至多 `ml` 毫升 `fluid`，返回实抽数。几个口平均抽，存得少的先抽空。
     pub(crate) fn drain_fluid(&self, role: Role, fluid: u32, ml: u32) -> u32 {
-        let mut got = 0u32;
+        let mut have = Vec::new();
         self.each(role, |m| {
             for t in &m.tanks_in {
-                if got >= ml {
-                    break;
-                }
-                let mut t = t.write().unwrap_or_else(|e| e.into_inner());
-                if t.contents().is_some_and(|(f, _)| f == fluid) {
-                    got += t.drain(ml - got).map_or(0, |(_, n)| n);
+                let held = t.read().unwrap_or_else(|e| e.into_inner()).contents();
+                have.push(held.map_or(0, |(f, n)| if f == fluid { n } else { 0 }));
+            }
+        });
+        let mut parts = share(&have, ml).into_iter();
+        let mut got = 0;
+        self.each(role, |m| {
+            for (t, n) in m.tanks_in.iter().zip(&mut parts) {
+                if n > 0 {
+                    let mut t = t.write().unwrap_or_else(|e| e.into_inner());
+                    got += t.drain(n).map_or(0, |(_, n)| n);
                 }
             }
         });
@@ -214,21 +228,58 @@ impl Ports {
         space
     }
 
-    /// 向某个角色的出口口罐里放 `ml` 毫升 `fluid`，返回实放数。
+    /// 向某个角色的出口口罐里放 `ml` 毫升 `fluid`，返回实放数。几个口平均放，快满的先放满，
+    /// 所以没接管道的口不会把东西全占走。
     pub(crate) fn fill_fluid(&self, role: Role, fluid: u32, ml: u32) -> u32 {
-        let mut put = 0u32;
+        let mut room = Vec::new();
         self.each(role, |m| {
             for t in &m.tanks_out {
-                if put >= ml {
-                    break;
-                }
-                let mut t = t.write().unwrap_or_else(|e| e.into_inner());
-                if t.contents().is_none_or(|(f, _)| f == fluid) {
-                    let room = t.space();
-                    put += t.fill(fluid, (ml - put).min(room)).unwrap_or(0);
+                let t = t.read().unwrap_or_else(|e| e.into_inner());
+                let fits = t.contents().is_none_or(|(f, _)| f == fluid);
+                room.push(if fits { t.space() } else { 0 });
+            }
+        });
+        let mut parts = share(&room, ml).into_iter();
+        let mut put = 0;
+        self.each(role, |m| {
+            for (t, n) in m.tanks_out.iter().zip(&mut parts) {
+                if n > 0 {
+                    let mut t = t.write().unwrap_or_else(|e| e.into_inner());
+                    put += t.fill(fluid, n).unwrap_or(0);
                 }
             }
         });
         put
+    }
+}
+
+/// 把 `total` 平均分给各个上限为 `limits` 的口：上限小的先给满，余量再平分给其余的；
+/// 除不尽的零头归上限最大的口，上限相同时归排在后面的。
+fn share(limits: &[u32], total: u32) -> Vec<u32> {
+    let mut order: Vec<usize> = (0..limits.len()).collect();
+    order.sort_by_key(|&i| limits[i]);
+    let mut out = vec![0; limits.len()];
+    let mut left = total;
+    for (k, &i) in order.iter().enumerate() {
+        out[i] = limits[i].min(left / (order.len() - k) as u32);
+        left -= out[i];
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::share;
+
+    #[test]
+    fn ports_share_evenly_and_small_ones_fill_first() {
+        assert_eq!(share(&[8_000; 4], 3_200), [800; 4]);
+        // 第二个口只剩 10：给满它，其余 90 分给两个口。
+        assert_eq!(share(&[100, 10, 100], 100), [45, 10, 45]);
+        // 除不尽的零头归最后一个。
+        assert_eq!(share(&[9, 9, 9], 10), [3, 3, 4]);
+        // 装不下就到上限为止。
+        assert_eq!(share(&[5, 0, 7], 100), [5, 0, 7]);
+        assert!(share(&[], 5).is_empty());
     }
 }

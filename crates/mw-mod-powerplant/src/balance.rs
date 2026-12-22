@@ -15,3 +15,5 @@ pub const STEAM_PORT_HEAT_PER_S: u64 = 100;
 /// 每 1 热烧出的蒸汽毫升数，用掉同样多的水。与锅炉同一把尺子：砖砌锅炉效率 75%，1 热出 1.5 毫升，
 /// 蒸汽口直接贴着堆壳，按 100% 算。待平衡。
 pub const STEAM_ML_PER_HEAT: u64 = 2;
+/// 一件大堆芯燃料组件由几根新燃料棒拼成，烧完退回同样多的乏燃料棒。待平衡。
+pub const RODS_PER_ASSEMBLY: u64 = 9;

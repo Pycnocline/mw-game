@@ -13391,6 +13391,41 @@
       },
       "model": "faces"
     },
+    "base:grand_turbine_controller_t6": {
+      "faces": {
+        "down": "plant_controller_top",
+        "front": "plant_controller_front",
+        "side": "plant_controller_side",
+        "up": "plant_controller_top"
+      },
+      "model": "faces"
+    },
+    "base:grand_turbine_controller_t6_lit": {
+      "faces": {
+        "down": "plant_controller_lit_top",
+        "front": "plant_controller_lit_front",
+        "side": "plant_controller_lit_side",
+        "up": "plant_controller_lit_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 4
+      },
+      "model": "faces"
+    },
+    "base:grand_turbine_controller_t6_ready": {
+      "faces": {
+        "down": "plant_controller_ready_top",
+        "front": "plant_controller_ready_front",
+        "side": "plant_controller_ready_side",
+        "up": "plant_controller_ready_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 2
+      },
+      "model": "faces"
+    },
     "base:grass": {
       "cover": {
         "amount": 0.85,
@@ -19011,6 +19046,76 @@
         "front": "tech_hull_machine_person_crystal",
         "side": "tech_hull_machine_person_crystal",
         "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:pool_core_controller_t6": {
+      "faces": {
+        "down": "plant_controller_top",
+        "front": "plant_controller_front",
+        "side": "plant_controller_side",
+        "up": "plant_controller_top"
+      },
+      "model": "faces"
+    },
+    "base:pool_core_controller_t6_lit": {
+      "faces": {
+        "down": "plant_controller_lit_top",
+        "front": "plant_controller_lit_front",
+        "side": "plant_controller_lit_side",
+        "up": "plant_controller_lit_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 4
+      },
+      "model": "faces"
+    },
+    "base:pool_core_controller_t6_ready": {
+      "faces": {
+        "down": "plant_controller_ready_top",
+        "front": "plant_controller_ready_front",
+        "side": "plant_controller_ready_side",
+        "up": "plant_controller_ready_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 2
+      },
+      "model": "faces"
+    },
+    "base:pool_core_grid_t6": {
+      "faces": {
+        "down": "plant_coil_top",
+        "front": "plant_coil_front",
+        "side": "plant_coil_side",
+        "up": "plant_coil_top"
+      },
+      "model": "faces"
+    },
+    "base:pool_core_grid_t6_lit": {
+      "faces": {
+        "down": "plant_coil_lit_top",
+        "front": "plant_coil_lit_front",
+        "side": "plant_coil_lit_side",
+        "up": "plant_coil_lit_top"
+      },
+      "light": {
+        "color": "#58c8ff",
+        "level": 14
+      },
+      "model": "faces"
+    },
+    "base:pool_core_grid_t6_ready": {
+      "faces": {
+        "down": "plant_coil_ready_top",
+        "front": "plant_coil_ready_front",
+        "side": "plant_coil_ready_side",
+        "up": "plant_coil_ready_top"
+      },
+      "light": {
+        "color": "#58c8ff",
+        "level": 2
       },
       "model": "faces"
     },

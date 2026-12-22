@@ -20,6 +20,8 @@ pub const ITEM_KEYS: &[&str] = &[
     "turbine_rotor_steel",
     "turbine_rotor_titanium",
     "turbine_rotor_refractory",
+    "fission_rod_fresh",
+    "fission_rod_spent",
 ];
 /// 设备认识的流体键（不带 `base:` 前缀）。
 pub const FLUID_KEYS: &[&str] = &[
@@ -75,6 +77,42 @@ pub enum Supply {
     Fuel(u64),
     /// 常开的输出，单位/秒，直到下次推进；多个发电口按额定功率分摊。
     Free(u64),
+    /// 不发电的设备（池式大堆芯），只说现在是不是在运转，外观换装用。
+    None {
+        /// 正在运转。
+        running: bool,
+    },
+}
+
+/// 大流量设备和口打交道的节拍（毫秒）：每拍算一次账，拍与拍之间口里的东西不动。
+pub const BEAT_MS: u64 = 100;
+
+/// 节拍器：把任意长短的推进换成整数拍，零头留到下一次，所以步长不影响拍数与拍点。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Beat {
+    /// 这一拍已经走了多少毫秒，小于 [`BEAT_MS`]。
+    into: u64,
+}
+
+impl Beat {
+    /// 过去 `dt_ms` 毫秒，返回走满了几拍。
+    pub(crate) fn pass(&mut self, dt_ms: u64) -> u64 {
+        let total = self.into.saturating_add(dt_ms);
+        self.into = total % BEAT_MS;
+        total / BEAT_MS
+    }
+
+    /// 离下一拍还有多少毫秒，1 至 [`BEAT_MS`]。
+    pub(crate) fn wait_ms(self) -> u64 {
+        BEAT_MS - self.into
+    }
+
+    /// 由存档里的 [`Beat::wait_ms`] 读回，超出范围为 `None`。
+    pub(crate) fn from_wait(wait_ms: u64) -> Option<Self> {
+        (1..=BEAT_MS).contains(&wait_ms).then(|| Self {
+            into: BEAT_MS - wait_ms,
+        })
+    }
 }
 
 /// 一次推进的输入。
@@ -121,12 +159,13 @@ pub trait Device: Send + Sync {
         None
     }
 
-    /// 设定进汽阀（毫升/秒），超出叶轮上限的按上限；只有汽轮机接受，返回是否接受。
+    /// 设定进汽阀（毫升/秒），超出上限的按上限；汽轮机与整机机组接受，池式大堆芯把它当作
+    /// 蒸汽产量来设功率。返回是否接受。
     fn set_valve(&mut self, _ml_s: u64) -> bool {
         false
     }
 
-    /// 进汽阀现在的有效值、叶轮默认值与上限（毫升/秒）；只有装着叶轮的汽轮机有。窗口读。
+    /// 进汽阀现在的有效值、默认值与上限（毫升/秒）；没装叶轮的汽轮机与别的设备为 `None`。窗口读。
     fn valve_range(&self) -> Option<(u64, u64, u64)> {
         None
     }

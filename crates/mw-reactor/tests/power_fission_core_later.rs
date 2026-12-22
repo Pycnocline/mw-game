@@ -25,7 +25,8 @@ fn shard_covers_plan_exactly() {
     let cov = coverage(&s, &shard_plan(GROUP).unwrap());
     assert!(cov.missing.is_empty(), "{:?}", cov.missing);
     assert!(cov.extra.is_empty(), "{:?}", cov.extra);
-    assert_eq!(s.entries.len(), 11);
+    // 早先 11 条，加池式大堆芯的控制器和燃料格架。
+    assert_eq!(s.entries.len(), 13);
 }
 
 #[test]
@@ -56,7 +57,12 @@ fn shard_numbers_and_provisional_flags() {
         .collect();
     assert_eq!(
         prov,
-        ["base:decay_generator_t1", "base:fission_steam_port_t3"]
+        [
+            "base:decay_generator_t1",
+            "base:fission_steam_port_t3",
+            "base:pool_core_controller_t6",
+            "base:pool_core_grid_t6"
+        ]
     );
 }
 

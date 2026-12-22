@@ -26,7 +26,8 @@ READY_LIGHT = {"coil": {"level": 2, "color": "#58c8ff"}, "controller": {"level":
 GLOW_PARTS = ("incinerator_large_controller_t3", "turbine_controller_t3", "enriched_reactor_controller_t4",
               "plasma_turbine_controller_t5", "fission_core_controller_t3", "fusion_ring_controller_t5",
               "fusion_ring_controller_t6", "fusion_ring_controller_t7", "fusion_ring_segment_t5",
-              "fusion_ring_segment_t6", "fusion_ring_segment_t7", "kiln_ctrl", "smelter_chamber",
+              "fusion_ring_segment_t6", "fusion_ring_segment_t7", "pool_core_controller_t6", "pool_core_grid_t6",
+              "grand_turbine_controller_t6", "kiln_ctrl", "smelter_chamber",
               *(f"smelter_controller_t{t}" for t in range(1, 8)),
               "alarm_lamp", "alarm_horn")
 
@@ -170,7 +171,7 @@ def plant_part_tiles(size=16):
 
 CONTROLLER_PREFIXES = ("fusion_ring_controller", "fission_core_controller", "enriched_reactor_controller",
                        "turbine_controller", "incinerator_large_controller", "plasma_turbine_controller",
-                       "smelter_controller")
+                       "smelter_controller", "pool_core_controller", "grand_turbine_controller")
 CASING_PREFIXES = ("shell_t", "fission_core_casing", "enriched_reactor_casing", "incinerator_large_liner")
 
 
@@ -180,7 +181,7 @@ def plant_look(key):
         return "plant_controller"
     if key.startswith(CASING_PREFIXES):
         return "plant_casing"
-    if key.startswith("fusion_ring_segment"):
+    if key.startswith(("fusion_ring_segment", "pool_core_grid")):
         return "plant_coil"
     if key in ("fission_fuel_rod", "smelter_chamber"):
         return "plant_core"
@@ -208,6 +209,14 @@ def plant_entry(look, state=None):
     return entry
 
 
+def pool_grid_twin(state):
+    """The fuel grid shares the coil art but shines brighter, to reach the surface of the pool."""
+    entry = plant_entry("plant_coil", state)
+    if state == "lit":
+        entry["light"]["level"] = 14
+    return entry
+
+
 # Alarms keep the generator casing; only the lit twin swaps to the lit controller plates.
 ALARM_LIGHTS = {"alarm_lamp": "#ff5a4a", "alarm_horn": "#ffb84a"}
 
@@ -230,6 +239,10 @@ def plant_twins():
         if key in ALARM_LIGHTS:
             out[f"{key}_ready"] = alarm_entry(key, "ready")
             out[f"{key}_lit"] = alarm_entry(key, "lit")
+            continue
+        if key.startswith("pool_core_grid"):
+            for state in ("ready", "lit"):
+                out[f"{key}_{state}"] = pool_grid_twin(state)
             continue
         look = plant_look(key)
         for state in ("ready", "lit"):

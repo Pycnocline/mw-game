@@ -1,19 +1,25 @@
 //! 设备种类：控制器方块、蓝图编号、存档标签，以及成形后是否满足运转条件。
 
+use crate::balance::RODS_PER_ASSEMBLY;
 use crate::device::{Device, Ids};
 use crate::enriched::EnrichedReactor;
 use crate::fission::FissionCore;
 use crate::fusion::FusionRing;
+use crate::grand_turbine::GrandTurbine;
 use crate::incinerator::Incinerator;
 use crate::plasma::PlasmaTurbine;
+use crate::pool::PoolCore;
 use crate::ports::{Ports, Role};
 use crate::turbine::{SteamTurbine, ROTOR_KEYS};
 use mw_power::{rated_power, SourceKind};
+use mw_reactor::pool::SLOTS;
 use mw_structure::power_plants as bp;
 use mw_world::BlockRegistry;
 
 /// 物料入口口对每种可烧物品留的容量。
 const PORT_ITEM_CAP: u32 = 64;
+/// 池式大堆芯的物料入口能放下一整盘的燃料棒。
+const POOL_ROD_CAP: u32 = (SLOTS * RODS_PER_ASSEMBLY) as u32;
 
 /// 一种大型发电设备。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -30,16 +36,22 @@ pub enum Kind {
     Plasma,
     /// 聚变环。
     Fusion,
+    /// 池式大堆芯。
+    Pool,
+    /// 整机汽轮机组。
+    GrandTurbine,
 }
 
 /// 全部种类，存档标签按此顺序编号。
-pub const ALL: [Kind; 6] = [
+pub const ALL: [Kind; 8] = [
     Kind::Incinerator,
     Kind::Turbine,
     Kind::Fission,
     Kind::Enriched,
     Kind::Plasma,
     Kind::Fusion,
+    Kind::Pool,
+    Kind::GrandTurbine,
 ];
 
 impl Kind {
@@ -62,6 +74,8 @@ impl Kind {
             Self::Enriched => bp::ENRICHED_ID,
             Self::Plasma => bp::PLASMA_ID,
             Self::Fusion => bp::FUSION_ID,
+            Self::Pool => bp::POOL_ID,
+            Self::GrandTurbine => bp::GRAND_TURBINE_ID,
         }
     }
 
@@ -76,6 +90,8 @@ impl Kind {
             Self::Fusion => (5..=7)
                 .map(|t| (format!("base:fusion_ring_controller_t{t}"), t))
                 .collect(),
+            Self::Pool => vec![("base:pool_core_controller_t6".to_owned(), 6)],
+            Self::GrandTurbine => vec![("base:grand_turbine_controller_t6".to_owned(), 6)],
         }
     }
 
@@ -92,7 +108,9 @@ impl Kind {
             | Self::Fission
             | Self::Enriched
             | Self::Plasma
-            | Self::Fusion => SourceKind::Fuel,
+            | Self::Fusion
+            | Self::Pool
+            | Self::GrandTurbine => SourceKind::Fuel,
         }
     }
 
@@ -100,14 +118,16 @@ impl Kind {
     pub fn ready(self, ports: &Ports) -> bool {
         let has = |r| ports.count(r) > 0;
         let power = ports.list().any(|(r, _)| matches!(r, Role::Power(_)));
-        power
+        // 池式大堆芯只出蒸汽，没有能量口。
+        (power || self == Self::Pool)
             && match self {
                 Self::Incinerator => has(Role::ItemIn) || has(Role::FluidIn),
-                Self::Turbine => has(Role::SteamIn) && has(Role::Condensate),
+                Self::Turbine | Self::GrandTurbine => has(Role::SteamIn) && has(Role::Condensate),
                 Self::Fission => true,
                 Self::Plasma => has(Role::FluidIn) && has(Role::Plasma),
                 Self::Fusion => has(Role::FusionFuel) && has(Role::Plasma),
                 Self::Enriched => has(Role::FluidIn) && has(Role::Coolant) && has(Role::Waste),
+                Self::Pool => has(Role::SteamOut) && has(Role::FluidIn) && has(Role::ItemIn),
             }
     }
 
@@ -118,6 +138,7 @@ impl Kind {
                 (&["straw", "tar_residue", "plastic_scrap"], PORT_ITEM_CAP)
             }
             (Self::Turbine, Role::Controller) => (&ROTOR_KEYS, 1),
+            (Self::Pool, Role::ItemIn) => (&["fission_rod_fresh"], POOL_ROD_CAP),
             _ => return,
         };
         ports.at(pos, |m| {
@@ -138,6 +159,8 @@ impl Kind {
             Self::Enriched => Box::new(EnrichedReactor::new()),
             Self::Plasma => Box::new(PlasmaTurbine::new()),
             Self::Fusion => Box::new(FusionRing::new(tier)),
+            Self::Pool => Box::new(PoolCore::new()),
+            Self::GrandTurbine => Box::new(GrandTurbine::new()),
         }
     }
 
@@ -150,16 +173,19 @@ impl Kind {
             Self::Enriched => Some(Box::new(EnrichedReactor::restore(bytes)?)),
             Self::Plasma => Some(Box::new(PlasmaTurbine::restore(bytes)?)),
             Self::Fusion => Some(Box::new(FusionRing::restore(bytes)?)),
+            Self::Pool => Some(Box::new(PoolCore::restore(bytes)?)),
+            Self::GrandTurbine => Some(Box::new(GrandTurbine::restore(bytes)?)),
         }
     }
 
-    /// 有发光变体的部件本名（带 `base:`）：控制器与聚变环的环体段，见 [`mw_world::glow`]。
+    /// 有发光变体的部件本名（带 `base:`）：控制器、聚变环的环体段与池式大堆芯的格架，见 [`mw_world::glow`]。
     pub(crate) fn glow_parts() -> Vec<String> {
         let mut out: Vec<String> = ALL
             .iter()
             .flat_map(|k| k.controllers().into_iter().map(|(n, _)| n))
             .collect();
         out.extend((5..=7).map(|t| format!("base:fusion_ring_segment_t{t}")));
+        out.push(bp::POOL_GRID_BLOCK.to_owned());
         out
     }
 
