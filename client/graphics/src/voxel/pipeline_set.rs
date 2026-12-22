@@ -67,12 +67,13 @@ impl Layouts {
     /// 低档和高档要用的阴影图，基础档没有。
     pub fn shadow_map(&self, device: &Device, queue: &Queue, pack: &ShaderPack) -> Option<Shadow> {
         let area = pack.tier.shadow_map()?;
-        let clouds = Clouds::new(device, queue, pack.linear());
+        let caps = pack.caps();
+        let clouds = Clouds::new(device, queue, caps.cloud_sheet);
         Some(super::shadow::create(
             device,
             &self.shadow,
             area,
-            pack.linear(),
+            caps.far_shadow,
             clouds,
         ))
     }
@@ -97,7 +98,8 @@ impl Layouts {
         let shadowed = pack.tier.shadow_map().is_some();
         let world = if shadowed { &self.shadowed } else { &self.base };
         // 立体云的天空要读云图，它在第 3 组。
-        let sky = if pack.linear() { world } else { &self.sky };
+        let caps = pack.caps();
+        let sky = if caps.cloud_sheet { world } else { &self.sky };
         let depth_only = |entry| super::shadow::pipeline(device, &module, &self.base, entry);
         let make = |label, layout, vs, fs, blend: bool, sky: bool| {
             device.create_render_pipeline(&RenderPipelineDescriptor {
@@ -144,11 +146,11 @@ impl Layouts {
             opaque: make("voxel opaque", world, "vs", "opaque", false, false),
             translucent: make("voxel translucent", world, "vs", "translucent", true, false),
             sky: make("voxel sky", sky, "sky_vs", "sky_fs", false, true),
-            clouds: pack
-                .linear()
+            clouds: caps
+                .cloud_sheet
                 .then(|| cloud_pipeline(device, &module, world)),
             shadow: shadowed.then(|| depth_only("shadow_vs")),
-            far_shadow: pack.linear().then(|| depth_only("far_shadow_vs")),
+            far_shadow: caps.far_shadow.then(|| depth_only("far_shadow_vs")),
         };
         match pollster::block_on(validation.pop()) {
             Some(e) => Err(e.to_string()),

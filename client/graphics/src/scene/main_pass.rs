@@ -1,7 +1,7 @@
 //! 主通道。装了剔除器时拆成两个渲染通道，中间让它读第一遍的深度；否则只有一个。
-use crate::effect::SceneInputs;
+use crate::effect::{FrameInputs, SceneInputs};
 use crate::geometry::Batch;
-use crate::gpu_timer;
+use crate::gpu_timer::Part;
 use crate::pipeline::{depth_attachment, Output, PassSet, Passes};
 use crate::targets::Targets;
 use crate::view::View;
@@ -34,19 +34,35 @@ impl Renderer {
             v.prepare(&s.device, &s.queue, view, frame.eye, frame.seconds, &sky);
             v.draw_shadow(encoder);
             if let Some(t) = &s.timer {
-                t.mark(encoder, gpu_timer::SHADOW_END);
+                t.mark(encoder, Part::Shadow);
             }
             v.draw_clouds(&s.device, encoder, images.render);
+            if let Some(t) = &s.timer {
+                t.mark(encoder, Part::Sky);
+            }
             v.prepare_rain(&s.device, self.stage.output(), wide);
             &*v
         });
         let timer = s.timer.as_ref();
-        if let Some(t) = timer {
-            if voxels.is_none() {
-                t.mark(encoder, gpu_timer::SHADOW_END);
-            }
-            t.mark(encoder, gpu_timer::CLOUDS_END);
+        let inputs = FrameInputs {
+            format: self.stage.output().format,
+            linear: self.stage.linear(),
+            samples: images.depth.texture.sample_count(),
+            size: images.render,
+            view_proj: view.raster,
+            eye: frame.eye,
+            sun: sky.sun_dir.into(),
+            daylight: sky.daylight,
+        };
+        for (_, effect) in &mut self.effects {
+            effect.prepare(&s.device, &s.queue, encoder, &inputs);
         }
+        let effects = &self.effects;
+        let far = |pass: &mut RenderPass<'_>| {
+            for (_, effect) in effects {
+                effect.draw(pass);
+            }
+        };
         let shafts = voxels.and_then(|v| v.shaft_source());
         let single = images.scene.as_ref().map_or(target, |i| &i.view);
         let keep_depth = wide || shafts.is_some() || !self.effects.is_empty();
@@ -63,7 +79,7 @@ impl Renderer {
                     begin_scene(images, encoder, single, true, true, keep_depth, queries);
                 fixed.draw(&mut pass, voxels.is_none());
                 if let Some(v) = voxels {
-                    v.draw(&mut pass, timer);
+                    v.draw(&mut pass, timer, far);
                 }
                 pass
             }
@@ -81,14 +97,14 @@ impl Renderer {
                 let mut pass =
                     begin_scene(images, encoder, single, false, true, keep_depth, queries);
                 v.draw_opaque(&mut pass, Some(&second));
-                v.draw_rest(&mut pass, timer);
+                v.draw_rest(&mut pass, timer, far);
                 pass
             }
         };
         if voxels.is_none() {
             self.landscape.draw(&mut pass);
             if let Some(t) = timer {
-                t.mark_empty_pass(&mut pass);
+                t.mark_pass(&mut pass, Part::Opaque);
             }
         }
         drop(pass);
@@ -97,16 +113,9 @@ impl Renderer {
         }
         for (_, effect) in &mut self.effects {
             let inputs = SceneInputs {
+                frame: inputs,
                 color: single,
-                format: self.stage.output().format,
-                linear: self.stage.linear(),
                 depth: &images.depth.view,
-                samples: images.depth.texture.sample_count(),
-                size: images.render,
-                view_proj: view.raster,
-                eye: frame.eye,
-                sun: sky.sun_dir.into(),
-                daylight: sky.daylight,
             };
             effect.record(&s.device, &s.queue, encoder, &inputs);
         }
@@ -123,7 +132,7 @@ impl Renderer {
             self.shafts.record(&s.device, encoder, source, at);
         }
         if let Some(t) = timer {
-            t.mark(encoder, gpu_timer::SHAFTS_END);
+            t.mark(encoder, Part::Shafts);
         }
     }
 }

@@ -245,9 +245,9 @@ impl VoxelRenderer {
         self.pack.tier
     }
 
-    /// 正在用的包能否输出线性亮度。
-    pub(crate) fn linear(&self) -> bool {
-        self.pack.linear()
+    /// 正在用的包能用哪些功能。
+    pub(crate) fn caps(&self) -> pack::Caps {
+        self.pack.caps()
     }
 
     /// 换掉输出格式，着色器包不变。

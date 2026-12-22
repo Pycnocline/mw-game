@@ -247,10 +247,10 @@ impl Stage {
         }
     }
 
-    /// 距上一次调用的毫秒数，第一次按 60 帧算。
-    pub fn frame_ms(&mut self) -> f32 {
+    /// 距上一次调用的毫秒数。第一次和离屏渲染都按 60 帧算，截图才可重复。
+    pub fn frame_ms(&mut self, offscreen: bool) -> f32 {
         let now = Instant::now();
-        let was = self.last.replace(now);
+        let was = self.last.replace(now).filter(|_| !offscreen);
         was.map_or(1000. / 60., |t| (now - t).as_secs_f32() * 1000.)
     }
 }

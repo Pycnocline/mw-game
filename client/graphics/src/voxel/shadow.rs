@@ -184,14 +184,14 @@ pub(super) fn pipeline(
 }
 
 impl super::VoxelRenderer {
-    /// 高档光柱通道要的资源。只有内置高档包走这条通道，自带包照旧在自己的着色器里做。
+    /// 高档光柱通道要的资源。能走这条通道的包见 [`Caps`](super::pack::Caps)，自带包照旧在自己的着色器里做。
     pub(crate) fn shaft_source(&self) -> Option<crate::shafts::Source<'_>> {
-        let builtin = self.pack.linear();
+        let able = self.pack.caps().shafts;
         let wanted = self.effects.has(super::effects::Effects::SHAFTS);
         let shadow = self
             .shadow
             .as_ref()
-            .filter(|_| builtin && wanted && self.shadow_on)?;
+            .filter(|_| able && wanted && self.shadow_on)?;
         Some(crate::shafts::Source {
             globals: &self.globals,
             shadow: &shadow.view,

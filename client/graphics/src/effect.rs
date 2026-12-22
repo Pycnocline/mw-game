@@ -1,18 +1,19 @@
-//! 场景画完后的附加通道接口：读场景深度，往场景颜色上叠加。默认没有装任何通道。
+//! 附加通道接口：渲染器之外的模块在固定的几处插进自己的绘制。默认没有装任何通道。
+//!
+//! 一帧里依次经过：[`SceneEffect::prepare`]（主通道之前）、[`SceneEffect::draw`]（不透明之后、
+//! 天空之前，在场景通道里）、[`SceneEffect::record`]（场景全部画完之后）。用不到的不必实现。
 use crate::Renderer;
 use glam::{Mat4, Vec3};
-use wgpu::{CommandEncoder, Device, ErrorFilter, Queue, TextureFormat, TextureView};
+use std::ops::Deref;
+use wgpu::{CommandEncoder, Device, ErrorFilter, Queue, RenderPass, TextureFormat, TextureView};
 
-/// 一帧场景通道画完后能拿到的东西。
-pub struct SceneInputs<'a> {
-    /// 单采样的场景颜色，可作渲染目标叠加。
-    pub color: &'a TextureView,
+/// 一帧里不变的相机、光照和输出格式。
+#[derive(Clone, Copy, Debug)]
+pub struct FrameInputs {
     pub format: TextureFormat,
     /// 颜色是线性亮度（高档泛光路径）还是显示编码。
     pub linear: bool,
-    /// 场景深度。
-    pub depth: &'a TextureView,
-    /// 深度的采样数。
+    /// 场景通道里颜色和深度的采样数。
     pub samples: u32,
     pub size: [u32; 2],
     /// 实际绘制用的视图投影矩阵。
@@ -24,16 +25,49 @@ pub struct SceneInputs<'a> {
     pub daylight: f32,
 }
 
+/// 一帧场景通道画完后能拿到的东西。[`FrameInputs`] 的字段可以直接取。
+pub struct SceneInputs<'a> {
+    pub frame: FrameInputs,
+    /// 单采样的场景颜色，可作渲染目标叠加。
+    pub color: &'a TextureView,
+    /// 场景深度，采样数见 [`FrameInputs::samples`]。
+    pub depth: &'a TextureView,
+}
+
+impl Deref for SceneInputs<'_> {
+    type Target = FrameInputs;
+
+    fn deref(&self) -> &FrameInputs {
+        &self.frame
+    }
+}
+
 /// 附加通道的实现方。
 pub trait SceneEffect {
-    /// 录制本帧的计算和绘制。
+    /// 主通道之前：上传数据、做计算、备好 [`Self::draw`] 要的管线。
+    fn prepare(
+        &mut self,
+        _device: &Device,
+        _queue: &Queue,
+        _encoder: &mut CommandEncoder,
+        _frame: &FrameInputs,
+    ) {
+    }
+
+    /// 画进场景通道，在不透明物体之后、天空之前。可以写深度，之后的天空、水和雾会认它。
+    /// 管线的颜色格式和采样数照 [`FrameInputs`]，深度格式是 [`DEPTH`](crate::DEPTH)，近处为 0。
+    /// 绑定组和顶点缓冲不必还原。
+    fn draw(&self, _pass: &mut RenderPass<'_>) {}
+
+    /// 场景全部画完之后，往场景颜色上叠加。
     fn record(
         &mut self,
-        device: &Device,
-        queue: &Queue,
-        encoder: &mut CommandEncoder,
-        scene: &SceneInputs<'_>,
-    );
+        _device: &Device,
+        _queue: &Queue,
+        _encoder: &mut CommandEncoder,
+        _scene: &SceneInputs<'_>,
+    ) {
+    }
 }
 
 impl Renderer {

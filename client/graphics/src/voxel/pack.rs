@@ -21,6 +21,8 @@ macro_rules! shared_with {
             include_str!("shaders/frame.wgsl"),
             include_str!("shaders/sky.wgsl"),
             include_str!("shaders/surface.wgsl"),
+            include_str!("shaders/light.wgsl"),
+            include_str!("shaders/water.wgsl"),
             $(include_str!($own)),+
         )
     };
@@ -57,6 +59,30 @@ pub struct ShaderPack {
     pub tier: Tier,
     /// Where the source came from, for logs.
     pub origin: String,
+    /// 随程序带的着色器，不是资源包里的。
+    builtin: bool,
+}
+
+/// 着色器包用到的渲染器功能。资源包自带的着色器不认识这些功能，一律没有。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Caps {
+    /// 能写线性亮度，交给后处理做泛光、曝光和色调映射。
+    pub linear: bool,
+    /// 天空读预先画好的立体云图。
+    pub cloud_sheet: bool,
+    /// 另有一张覆盖远处的阴影图。
+    pub far_shadow: bool,
+    /// 半分辨率的光柱通道。
+    pub shafts: bool,
+}
+
+impl Caps {
+    const HIGH: Self = Self {
+        linear: true,
+        cloud_sheet: true,
+        far_shadow: true,
+        shafts: true,
+    };
 }
 
 impl ShaderPack {
@@ -65,6 +91,7 @@ impl ShaderPack {
             source: BUILTIN.into(),
             tier: Tier::Baseline,
             origin: "内置基础档".into(),
+            builtin: true,
         }
     }
 
@@ -73,6 +100,7 @@ impl ShaderPack {
             source: BUILTIN_LOW.into(),
             tier: Tier::Low,
             origin: "内置低档".into(),
+            builtin: true,
         }
     }
 
@@ -81,13 +109,16 @@ impl ShaderPack {
             source: BUILTIN_HIGH.into(),
             tier: Tier::High,
             origin: "内置高档".into(),
+            builtin: true,
         }
     }
 
-    /// 这个包能否输出线性亮度，交给后处理做泛光、曝光和色调映射。只有内置高档包会；
-    /// 资源包自带的高档着色器照旧直接输出显示颜色。
-    pub fn linear(&self) -> bool {
-        self.tier == Tier::High && self.origin == Self::builtin_high().origin
+    /// 渲染器能为这个包做哪些事。
+    pub fn caps(&self) -> Caps {
+        match self.tier {
+            Tier::High if self.builtin => Caps::HIGH,
+            _ => Caps::default(),
+        }
     }
 
     /// Built-in pack for a tier.
@@ -119,6 +150,7 @@ impl ShaderPack {
                     source,
                     tier,
                     origin: format!("{}/{name}", dir.display()),
+                    builtin: false,
                 };
             }
         }
@@ -184,5 +216,7 @@ mod tests {
         let hi = ShaderPack::load(Some(&dir), Tier::High);
         assert_eq!(hi.tier, Tier::High);
         assert!(hi.source.starts_with("// high"));
+        assert_eq!(hi.caps(), Caps::default(), "自带的高档着色器不走内置通道");
+        assert_eq!(ShaderPack::builtin_high().caps(), Caps::HIGH);
     }
 }

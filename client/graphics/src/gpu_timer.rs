@@ -1,25 +1,29 @@
 //! GPU 帧耗时：在命令缓冲头尾各写一个时间戳，三份回读缓冲轮换，不阻塞主线程。
-//! 显卡支持在通道内写时间戳时，另在阴影、云图、不透明、天空、半透明、光柱、后处理之后各写一个。
+//! 显卡支持在通道内写时间戳时，每画完一段另写一个，按 [`Part`] 归类。
 //! 结果晚两三帧可用。显卡或驱动不支持时 [`GpuTimer::new`] 返回 `None`。
 
+use std::cell::RefCell;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use wgpu::*;
 
 const SLOTS: usize = 3;
-const STAMPS: u32 = 9;
-const BYTES: u64 = STAMPS as u64 * 8;
+/// 一帧最多写几个时间戳，含帧头和帧尾。
+const STAMPS: u32 = 32;
+const STAMP_BYTES: u64 = 8;
 
-/// 分段时间戳的编号。0 是帧头，1 是帧尾。调用方要按顺序全部写到。
-pub const SHADOW_END: u32 = 2;
-pub const OPAQUE_END: u32 = 3;
-pub const SKY_END: u32 = 4;
-pub const TRANSLUCENT_END: u32 = 5;
-pub const SHAFTS_END: u32 = 6;
-/// 超分和后处理之后。
-pub const POST_END: u32 = 7;
-/// 云图之后，在阴影与主通道之间。
-pub const CLOUDS_END: u32 = 8;
+/// 时间戳记在哪一项上：从上一个时间戳到这一个，算这一项的耗时。
+/// 同一项一帧里可以写几次，耗时相加；没画的项不写，记为 0。
+/// 新通道在这里和 [`GpuParts`] 各加一项。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Part {
+    Shadow,
+    Opaque,
+    Sky,
+    Translucent,
+    Shafts,
+    Post,
+}
 
 /// 一帧里各通道的显卡耗时（毫秒）。
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -38,6 +42,28 @@ pub struct GpuParts {
     pub post: f32,
 }
 
+impl GpuParts {
+    fn slot(&mut self, part: Part) -> &mut f32 {
+        match part {
+            Part::Shadow => &mut self.shadow,
+            Part::Opaque => &mut self.opaque,
+            Part::Sky => &mut self.sky,
+            Part::Translucent => &mut self.translucent,
+            Part::Shafts => &mut self.shafts,
+            Part::Post => &mut self.post,
+        }
+    }
+
+    /// `ms[i]` 是第 i 段的耗时，`marks[i]` 说明它属于哪一项。
+    fn sum(marks: &[Part], ms: impl Fn(usize) -> f32) -> Self {
+        let mut parts = Self::default();
+        for (i, &part) in marks.iter().enumerate() {
+            *parts.slot(part) += ms(i);
+        }
+        parts
+    }
+}
+
 pub const FEATURES: Features =
     Features::TIMESTAMP_QUERY.union(Features::TIMESTAMP_QUERY_INSIDE_ENCODERS);
 
@@ -48,6 +74,10 @@ pub struct GpuTimer {
     /// 该槽的映射请求已发出，尚未取走。
     asked: [bool; SLOTS],
     ready: [Arc<AtomicBool>; SLOTS],
+    /// 各槽那一帧写过的分段，按先后。
+    marks: [Vec<Part>; SLOTS],
+    /// 这一帧到目前为止写过的分段。
+    writing: RefCell<Vec<Part>>,
     next: usize,
     period_ns: f32,
     pub last_ms: Option<f32>,
@@ -62,7 +92,7 @@ impl GpuTimer {
             let buffer = |label, usage| {
                 device.create_buffer(&BufferDescriptor {
                     label: Some(label),
-                    size: BYTES,
+                    size: u64::from(STAMPS) * STAMP_BYTES,
                     usage,
                     mapped_at_creation: false,
                 })
@@ -86,6 +116,8 @@ impl GpuTimer {
                 read: [read(), read(), read()],
                 asked: [false; SLOTS],
                 ready: Default::default(),
+                marks: Default::default(),
+                writing: RefCell::default(),
                 next: 0,
                 period_ns: queue.get_timestamp_period(),
                 last_ms: None,
@@ -98,40 +130,48 @@ impl GpuTimer {
     }
 
     pub fn begin(&self, encoder: &mut CommandEncoder) {
+        self.writing.borrow_mut().clear();
         encoder.write_timestamp(&self.set, 0);
     }
 
-    /// 在通道之外写分段时间戳。
-    pub fn mark(&self, encoder: &mut CommandEncoder, stamp: u32) {
-        if self.parts {
+    /// 登记一段，返回它的时间戳编号；设备不支持分段或已经写满时为 `None`。
+    fn next_stamp(&self, part: Part) -> Option<u32> {
+        let mut writing = self.writing.borrow_mut();
+        // 0 号是帧头，最后留一个给帧尾。
+        let stamp = writing.len() as u32 + 1;
+        if !self.parts || stamp >= STAMPS - 1 {
+            return None;
+        }
+        writing.push(part);
+        Some(stamp)
+    }
+
+    /// 在通道之外写分段时间戳：到这里为止算 `part` 的。
+    pub fn mark(&self, encoder: &mut CommandEncoder, part: Part) {
+        if let Some(stamp) = self.next_stamp(part) {
             encoder.write_timestamp(&self.set, stamp);
         }
     }
 
-    /// 本帧没有区块渲染器时，把通道内的时间戳连着写完。
-    pub fn mark_empty_pass(&self, pass: &mut RenderPass<'_>) {
-        for stamp in OPAQUE_END..=TRANSLUCENT_END {
-            self.mark_pass(pass, stamp);
-        }
-    }
-
     /// 在渲染通道内写分段时间戳。
-    pub fn mark_pass(&self, pass: &mut RenderPass<'_>, stamp: u32) {
-        if self.parts {
+    pub fn mark_pass(&self, pass: &mut RenderPass<'_>, part: Part) {
+        if let Some(stamp) = self.next_stamp(part) {
             pass.write_timestamp(&self.set, stamp);
         }
     }
 
     /// 写结束时间戳并把结果复制到当前回读槽；槽还没取走时跳过这一帧。
     pub fn end(&mut self, encoder: &mut CommandEncoder) {
-        encoder.write_timestamp(&self.set, 1);
+        let last = self.writing.borrow().len() as u32 + 1;
+        encoder.write_timestamp(&self.set, last);
         if self.asked[self.next] {
             return;
         }
-        // 没写过的查询不能解析。
-        let count = if self.parts { STAMPS } else { 2 };
-        encoder.resolve_query_set(&self.set, 0..count, &self.resolve, 0);
-        encoder.copy_buffer_to_buffer(&self.resolve, 0, &self.read[self.next], 0, BYTES);
+        self.marks[self.next] = self.writing.take();
+        // 没写过的查询不能解析，只取写过的。
+        let bytes = u64::from(last + 1) * STAMP_BYTES;
+        encoder.resolve_query_set(&self.set, 0..last + 1, &self.resolve, 0);
+        encoder.copy_buffer_to_buffer(&self.resolve, 0, &self.read[self.next], 0, bytes);
     }
 
     /// 提交之后调用：为刚写入的槽请求映射，并取走已完成的槽。
@@ -156,16 +196,9 @@ impl GpuTimer {
             let ms = |from: usize, to: usize| {
                 word(to).saturating_sub(word(from)) as f32 * self.period_ns / 1.0e6
             };
-            let total = ms(0, 1);
-            let parts = self.parts.then(|| GpuParts {
-                shadow: ms(0, SHADOW_END as usize),
-                opaque: ms(CLOUDS_END as usize, OPAQUE_END as usize),
-                sky: ms(SHADOW_END as usize, CLOUDS_END as usize)
-                    + ms(OPAQUE_END as usize, SKY_END as usize),
-                translucent: ms(SKY_END as usize, TRANSLUCENT_END as usize),
-                shafts: ms(TRANSLUCENT_END as usize, SHAFTS_END as usize),
-                post: ms(SHAFTS_END as usize, POST_END as usize),
-            });
+            let marks = &self.marks[slot];
+            let total = ms(0, marks.len() + 1);
+            let parts = self.parts.then(|| GpuParts::sum(marks, |i| ms(i, i + 1)));
             drop(view);
             self.read[slot].unmap();
             self.asked[slot] = false;
@@ -177,5 +210,23 @@ impl GpuTimer {
     /// 本帧是否会写入回读槽（供调用方决定是否 `collect(.., true)`）。
     pub fn will_write(&self) -> bool {
         !self.asked[self.next]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn repeated_parts_add_up_and_missing_ones_stay_zero() {
+        let marks = [Part::Shadow, Part::Sky, Part::Opaque, Part::Sky];
+        let parts = GpuParts::sum(&marks, |i| [1., 2., 4., 8.][i]);
+        let want = GpuParts {
+            shadow: 1.,
+            opaque: 4.,
+            sky: 10.,
+            ..Default::default()
+        };
+        assert_eq!(parts, want);
     }
 }

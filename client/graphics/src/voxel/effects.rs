@@ -3,7 +3,7 @@
 
 /// 要开的效果。用于逐项量开销，和以后在设置里单独关闭。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Effects(u16);
+pub struct Effects(u32);
 
 impl Effects {
     /// 晨昏的晚霞。
@@ -39,9 +39,10 @@ impl Effects {
         self.0 & other.0 == other.0
     }
 
-    /// 写进全局量的值。
+    /// 写进全局量的值。单精度浮点能准确表示 24 位以内的整数，开关不能超过 24 项。
     pub(super) fn packed(self) -> f32 {
-        f32::from(self.0)
+        debug_assert!(self.0 < 1 << 24);
+        self.0 as f32
     }
 }
 

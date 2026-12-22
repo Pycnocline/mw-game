@@ -1,4 +1,4 @@
-// 各档共用的方块着色：直射光、天光、灯火暖光、水面和雾。
+// 各档共用的方块顶点和入口。受光与雾在 light.wgsl，水面在 water.wgsl。
 // 每档自己的文件提供三个函数，档位之间只差在这里：
 //   sunlit(s, world)               太阳照到多少，s 是阴影图坐标，world 是世界位置
 //   cloud_layer(at, dir, back)     沿视线叠上云
@@ -118,31 +118,6 @@ fn seen_by_sun(i: In, inst: u32, light: mat4x4<f32>) -> vec4<f32> {
     return o;
 }
 
-fn shade(i: Out, tex: vec4<f32>) -> vec3<f32> {
-    var light = i.ambient;
-    // 背着太阳的面和夜里不用查阴影。
-    if i.sun.r > 0. { light += i.sun * sunlit(i.shadow, i.world); }
-    // 岩浆、灯这类自己发光的方块比周围亮一截。
-    let glow = select(1., 1.6, (i.flags & EMISSIVE) != 0u && on(FX_LAMP));
-    return to_linear(tex.rgb) * light * glow;
-}
-
-fn haze(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
-    let d = length(to);
-    let f = smoothstep(g.range.x, g.range.y, d);
-    // 雾带之前先有一层薄霭，远山发淡，近处不受影响。
-    let thin = 0.22 * smoothstep(0.15, 1., d / g.range.y);
-    let amount = max(f, thin);
-    if amount <= 0. { return c; }
-    return mix(c, sky_glow(to / max(d, 1e-3)), amount);
-}
-
-// 阴影图边缘淡出成全亮，不留一道线。
-fn shadow_edge(s: vec3<f32>) -> f32 {
-    // 沿光线方向也有尽头，超出的地方图里没有东西可比。
-    return max(smoothstep(0.85, 1., max(abs(s.x - 0.5), abs(s.y - 0.5)) * 2.), smoothstep(0.95, 1., s.z));
-}
-
 @fragment fn opaque(i: Out) -> @location(0) vec4<f32> {
     let tex = textureSampleBias(tiles, tile_sampler, i.uv, i.tile, g.range.w);
     if tex.a < 0.5 { discard; }
@@ -158,27 +133,9 @@ fn shadow_edge(s: vec3<f32>) -> f32 {
     var c = tone(shade(i, vec4(tex.rgb * i.water, tex.a)));
     var alpha = tex.a;
     if (i.flags & LIQUID) != 0u && (i.flags & EMISSIVE) == 0u && on(FX_WATER) {
-        let w = i.world;
-        let t = g.eye_time.w;
-        // 波纹随距离收小，远处水面像镜子，也不会闪。
-        let calm = 0.016 / (1. + length(to) * 0.03);
-        let n = normalize(vec3(
-            (sin(w.x * 1.7 + w.z * 0.6 + t) + sin(w.x * 0.6 - w.z * 1.1 + t * 0.7)) * calm, 1.,
-            (cos(w.z * 1.3 - w.x * 0.4 + t * 1.2) + sin(w.z * 0.7 + w.x * 0.9 - t * 0.8)) * calm));
-        let v = normalize(to);
-        var r = reflect(v, n);
-        r.y = abs(r.y);
-        let facing = abs(dot(v, n));
-        // 洞里的水看不到天，反光按天光减掉。
-        let graze = (1. - facing) * (1. - facing);
-        let mirror = (0.04 + 0.96 * graze * graze) * i.sky * i.sky;
-        let glint = pow(max(dot(r, g.sun.xyz), 0.), 350.) * sunlit(i.shadow, i.world) * smoothstep(0.02, 0.1, g.sun.y) * sun_through();
-        var mirrored = sky_glow(r);
-        // 俯看时反光很弱，云的倒影看不出来，省掉。
-        if mirror > 0.06 { mirrored = mirrored_clouds(w, r, mirrored); }
-        mirrored += vec3(1., 0.85, 0.6) * glint;
-        c = mix(c * vec3(0.62, 0.80, 0.92), mirrored, mirror);
-        alpha = mix(max(alpha, 0.72), 1., mirror);
+        let seen = water(i, c, alpha, to);
+        c = seen.rgb;
+        alpha = seen.a;
     }
     let f = smoothstep(g.range.x, g.range.y, length(to));
     c = haze(c, to);
