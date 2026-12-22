@@ -8,20 +8,32 @@
 //! 推进到 75000 毫秒：最近 10 秒 0；最近 1 分钟是第 16～75 秒，其中第 16～50 秒共 35 秒
 //! → 700；10 分钟与 1 小时是全部 50 秒 → 1000。
 
-use mw_factory_host::{FactoryState, MeterReadout};
+use mw_factory_host::{FactoryState, GridHealth, MeterReadout};
 use mw_mod_logistics::site::Containers;
 use mw_save::{ChunkStore, DirStore};
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, WorldEvent, AIR};
 
 const METER: BlockPos = BlockPos::new(2, 1, 1);
 const CRUSHER: BlockPos = BlockPos::new(4, 1, 1);
+const BUSY: GridHealth = GridHealth {
+    demand: 20,
+    short: 0,
+    shed: None,
+};
+const QUIET: GridHealth = GridHealth {
+    demand: 0,
+    short: 0,
+    shed: None,
+};
 const AT_30S: MeterReadout = MeterReadout {
     power: 20,
     totals: [200, 600, 600, 600],
+    health: BUSY,
 };
 const AT_75S: MeterReadout = MeterReadout {
     power: 0,
     totals: [0, 700, 1000, 1000],
+    health: QUIET,
 };
 
 struct Site {

@@ -64,6 +64,11 @@ fn a_window_round_trips_with_and_without_a_generator() {
         meter: Some(mw_factory_host::MeterReadout {
             power: 20,
             totals: [200, 600, 700, u64::MAX],
+            health: mw_factory_host::GridHealth {
+                demand: 40,
+                short: 10,
+                shed: Some(mw_factory_host::PowerClass::Background),
+            },
         }),
         ..sample()
     };
@@ -73,7 +78,7 @@ fn a_window_round_trips_with_and_without_a_generator() {
 #[test]
 fn the_header_is_version_state_reason_then_the_revision() {
     let bytes = sample().encode();
-    assert_eq!(&bytes[..3], &[8, 2, 3]);
+    assert_eq!(&bytes[..3], &[9, 2, 3]);
     assert_eq!(&bytes[3..11], &0x0102_0304_0506_0708u64.to_le_bytes());
 }
 
@@ -85,7 +90,7 @@ fn truncated_extended_and_unknown_frames_are_rejected() {
     }
     assert!(MachineWindow::decode(&[&bytes[..], &[0]].concat()).is_err());
     let mut wrong_version = bytes.clone();
-    wrong_version[0] = 9;
+    wrong_version[0] = 10;
     assert!(MachineWindow::decode(&wrong_version).is_err());
     let mut wrong_state = bytes;
     wrong_state[1] = 7;
@@ -104,10 +109,10 @@ fn the_recipe_choice_flag_is_zero_or_one() {
     };
     let mut bytes = plain.encode();
     // 尾部依次是：选择标记（1）、选择编号（4）、配方条数（2）、阀门标记（1）、阀门三个数（24）、
-    // 计量表标记（1）、读数与四段累计（40）、断电记录标记（1）、条数（1）、蓄能站标记（1）；
-    // 没有配方、阀门、计量表和记录仪时尾部正好 76 字节。
-    let flag = bytes.len() - 76;
-    assert_eq!(&bytes[flag..], &[0; 76]);
+    // 计量表标记（1）、读数、四段累计、供需与受影响档位（57）、断电记录标记（1）、条数（1）、蓄能站标记（1）；
+    // 没有配方、阀门、计量表和记录仪时尾部正好 93 字节。
+    let flag = bytes.len() - 93;
+    assert_eq!(&bytes[flag..], &[0; 93]);
     bytes[flag] = 2;
     assert!(MachineWindow::decode(&bytes).is_err());
 }
@@ -120,7 +125,7 @@ fn the_valve_flag_is_zero_or_one() {
         ..sample()
     }
     .encode();
-    let flag = bytes.len() - 69;
+    let flag = bytes.len() - 86;
     assert_eq!(bytes[flag], 0);
     bytes[flag] = 2;
     assert!(MachineWindow::decode(&bytes).is_err());
@@ -133,7 +138,7 @@ fn the_meter_flag_is_zero_or_one() {
         ..sample()
     }
     .encode();
-    let flag = bytes.len() - 44;
+    let flag = bytes.len() - 61;
     assert_eq!(bytes[flag], 0);
     bytes[flag] = 2;
     assert!(MachineWindow::decode(&bytes).is_err());

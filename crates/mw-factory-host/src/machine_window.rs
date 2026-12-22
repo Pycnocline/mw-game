@@ -197,6 +197,7 @@ impl FactoryState {
         let meter = ind.shop.factory.meter_power(pos).map(|power| MeterReadout {
             power,
             totals: self.meter_log.totals(pos),
+            health: self.meter_log.health(&ind.shop.factory, ind.now_ms(), pos),
         });
         let now = ind.now_ms();
         let outages = self.outage.recent(pos, now).map(|list| {

@@ -112,6 +112,7 @@ impl FactoryState {
         industry.register_remote_use();
         industry.register_switch_use();
         industry.register_diode_use();
+        industry.register_priority_use(registry);
         industry.register_creative_use();
         industry.inline.bind_blocks(registry);
         industry.controllers.bind_blocks(registry);

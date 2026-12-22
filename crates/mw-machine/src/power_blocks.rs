@@ -43,7 +43,7 @@ pub struct StorageKind {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Terminal {
     Source(usize, BlockId),
-    Store(usize),
+    Store(usize, BlockId),
 }
 
 #[derive(Default)]
@@ -58,6 +58,7 @@ pub struct PowerBlocks {
     next_seq: u32,
     /// Creative sources whose tier was changed by hand (see `creative.rs`).
     pub(crate) creative: BTreeMap<BlockPos, u8>,
+    controls: control::Controls,
     /// Saved fuel or charge (milliunits) waiting for its block to appear.
     parked: BTreeMap<BlockPos, Energy>,
     /// Fluid generators: what each block burns from its machine tank.
@@ -72,6 +73,7 @@ pub struct PowerBlocks {
     drive: drive::Driven,
 }
 
+mod control;
 mod drive;
 mod free;
 mod fuel;
@@ -134,7 +136,7 @@ impl PowerBlocks {
                     .get(&block)
                     .and_then(|g| g.fuel.as_ref())
                     .map(|_| (*pos, grid.fuel(i))),
-                Terminal::Store(i) => Some((*pos, grid.stored(i))),
+                Terminal::Store(i, _) => Some((*pos, grid.stored(i))),
             })
             .collect()
     }
@@ -155,7 +157,7 @@ impl PowerBlocks {
         self.at.iter().map(move |(&pos, &t)| {
             let seq = match t {
                 Terminal::Source(i, _) => spec.sources[i].port.seq,
-                Terminal::Store(i) => spec.stores[i].port.seq,
+                Terminal::Store(i, _) => spec.stores[i].port.seq,
             };
             (seq, pos)
         })
@@ -176,7 +178,7 @@ impl PowerBlocks {
 
     pub fn store_at(&self, pos: BlockPos) -> Option<usize> {
         match self.at.get(&pos) {
-            Some(Terminal::Store(i)) => Some(*i),
+            Some(Terminal::Store(i, _)) => Some(*i),
             _ => None,
         }
     }
@@ -201,7 +203,7 @@ impl PowerBlocks {
                 self.observed.remove(pos);
                 match t {
                     Terminal::Source(i, _) => grid.retire_source(i),
-                    Terminal::Store(i) => grid.retire_store(i),
+                    Terminal::Store(i, _) => grid.retire_store(i),
                 };
                 changed = true;
             }
@@ -222,7 +224,7 @@ impl PowerBlocks {
                 let src = Source {
                     port: port(tier, g.width),
                     kind,
-                    priority: g.priority,
+                    priority: self.controls.at(pos).unwrap_or(g.priority),
                     max_output,
                 };
                 let i = grid.add_source(src);
@@ -240,14 +242,14 @@ impl PowerBlocks {
                     capacity: s.capacity,
                     leak: s.leak,
                     charge: s.charge,
-                    priority: s.priority,
+                    priority: self.controls.at(pos).unwrap_or(s.priority),
                     shared: None,
                 };
                 let i = grid.add_store(store);
                 if let Some(e) = saved {
                     grid.set_stored(i, e.min(s.capacity));
                 }
-                self.at.insert(pos, Terminal::Store(i));
+                self.at.insert(pos, Terminal::Store(i, new));
             } else {
                 continue;
             }
@@ -280,7 +282,7 @@ impl PowerBlocks {
             };
             match *t {
                 Terminal::Source(i, _) => sources.push((i, node)),
-                Terminal::Store(i) => stores.push((i, node)),
+                Terminal::Store(i, _) => stores.push((i, node)),
             }
         }
         self.site.rewire(attach, &mut sources, &mut stores);

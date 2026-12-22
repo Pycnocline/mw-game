@@ -93,7 +93,7 @@ impl PowerBlocks {
         flows: &Allocation,
         pos: BlockPos,
     ) -> Option<StorageView> {
-        let Terminal::Store(i) = *self.terminal(pos)? else {
+        let Terminal::Store(i, _) = *self.terminal(pos)? else {
             return None;
         };
         let spec = grid.spec().stores.get(i)?;

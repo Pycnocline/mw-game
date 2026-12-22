@@ -55,8 +55,16 @@ pub const CREATIVE_NOTICES: [&str; 8] = [
     "play.factory.creative.t7",
 ];
 
+/// 优先级调节器每右键一次换一档（默认、一至三档），各档的提示语键。
+pub const PRIORITY_NOTICES: [&str; 4] = [
+    "play.factory.priority.s0",
+    "play.factory.priority.s1",
+    "play.factory.priority.s2",
+    "play.factory.priority.s3",
+];
+
 /// 全部使用提示语键，顺序即编码。
-pub const USE_NOTICES: [&str; 28] = [
+pub const USE_NOTICES: [&str; 32] = [
     REMOTE_SELECTED,
     REMOTE_CANCELLED,
     REMOTE_PAIRED,
@@ -85,6 +93,10 @@ pub const USE_NOTICES: [&str; 28] = [
     CREATIVE_NOTICES[7],
     DIODE_FLIPPED,
     DIODE_DEFAULT,
+    PRIORITY_NOTICES[0],
+    PRIORITY_NOTICES[1],
+    PRIORITY_NOTICES[2],
+    PRIORITY_NOTICES[3],
 ];
 
 /// 提示语键对应的回执编码；不在表里为 0。

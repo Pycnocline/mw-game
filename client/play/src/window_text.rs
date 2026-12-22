@@ -1,6 +1,6 @@
 //! 机器窗口内容的文字：准星信息行与联机窗口共用，状态与原因只在这里翻成中文。
 
-use mw_factory_host::{MachineWindow, WindowState};
+use mw_factory_host::{GridHealth, MachineWindow, PowerClass, WindowState};
 
 /// 停摆原因的文字，`reason` 是 [`MachineWindow::reason`] 的编码。
 fn paused_text(reason: u8) -> String {
@@ -162,8 +162,35 @@ pub fn meter_lines(w: &MachineWindow) -> Vec<String> {
         "play.factory.meter_total.m10",
         "play.factory.meter_total.h1",
     ];
-    keys.into_iter()
-        .zip(reading.totals)
-        .map(|(key, n)| crate::i18n::tr_args(key, &[("total", &n.to_string())]))
+    health_lines(reading.health)
+        .into_iter()
+        .chain(
+            keys.into_iter()
+                .zip(reading.totals)
+                .map(|(key, n)| crate::i18n::tr_args(key, &[("total", &n.to_string())])),
+        )
         .collect()
+}
+
+/// 车间频率，缺电时再写缺多少、哪一档受影响。
+fn health_lines(health: GridHealth) -> Vec<String> {
+    let hz = health.frequency();
+    let hz = format!("{}.{:02}", hz / 100, hz % 100);
+    let mut lines = vec![crate::i18n::tr_args(
+        "play.factory.meter.frequency",
+        &[("hz", &hz)],
+    )];
+    if let Some(class) = health.shed {
+        let key = match class {
+            PowerClass::Protected => "play.factory.meter.short.protected",
+            PowerClass::Normal => "play.factory.meter.short.normal",
+            PowerClass::Background => "play.factory.meter.short.background",
+        };
+        let args = [
+            ("short", &*health.short.to_string()),
+            ("demand", &*health.demand.to_string()),
+        ];
+        lines.push(crate::i18n::tr_args(key, &args));
+    }
+    lines
 }

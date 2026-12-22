@@ -3,10 +3,10 @@
 use crate::machine_window::{
     GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState,
 };
-use crate::MeterReadout;
+use crate::{GridHealth, MeterReadout};
 use mw_mod_storage::PumpedReadout;
 
-const VERSION: u8 = 8;
+const VERSION: u8 = 9;
 
 fn put_str(out: &mut Vec<u8>, s: &str) {
     out.extend((s.len() as u16).to_le_bytes());
@@ -69,6 +69,9 @@ impl MachineWindow {
         for v in reading.totals {
             out.extend(v.to_le_bytes());
         }
+        out.extend(reading.health.demand.to_le_bytes());
+        out.extend(reading.health.short.to_le_bytes());
+        out.push(reading.health.shed.map_or(0, |c| c as u8 + 1));
         let rows = self.outages.as_deref().unwrap_or_default();
         out.push(u8::from(self.outages.is_some()));
         out.push(rows.len() as u8);
@@ -161,6 +164,11 @@ impl MachineWindow {
         let reading = MeterReadout {
             power: r.u64()?,
             totals: [r.u64()?, r.u64()?, r.u64()?, r.u64()?],
+            health: GridHealth {
+                demand: r.u64()?,
+                short: r.u64()?,
+                shed: crate::meter_log::shed_class(r.u8()?)?,
+            },
         };
         let meter = match has_meter {
             0 => None,

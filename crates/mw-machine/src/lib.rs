@@ -89,7 +89,8 @@ mod view;
 pub mod wind;
 
 pub use cables::{
-    BusBlock, CableKind, CableMap, Network, MAX_SPAN, REMOTE_CAPACITY, REMOTE_UPKEEP, TIER_CAPACITY,
+    BusBlock, CableKind, CableMap, GridHealth, Network, MAX_SPAN, REMOTE_CAPACITY, REMOTE_UPKEEP,
+    TIER_CAPACITY,
 };
 pub use cooling::{Cooler, CoolerSpec, CoolingRack, CoolingRackState};
 pub use diagnosis::{Diagnosis, Resource, Shortfall};

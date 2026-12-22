@@ -42,11 +42,11 @@ impl Factory {
         }
     }
 
-    /// Follow block changes: update cables, create and remove machines and power
-    /// terminals, then apply a local cable edit or rebuild the network once.
-    /// Items from removed machines come back as drops.
+    /// Follow block changes: cables, machines, power terminals and the network,
+    /// with a local cable edit where possible. Items from removed machines come back as drops.
     pub fn on_events(&mut self, world: &World, events: &[WorldEvent]) -> Vec<Dropped> {
         let drops = self.update_wiring(world, events);
+        self.follow_controls(world, events);
         self.power.refresh_sky(world, events);
         if self.power.has_site_sources() {
             self.power

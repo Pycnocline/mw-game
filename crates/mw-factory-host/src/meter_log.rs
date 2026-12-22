@@ -5,13 +5,15 @@
 //! 秒内的短暂波动按采样值计。累计窗口复用 `mw-gridstore` 的计量规则，随存档保存。
 
 use mw_gridstore::{Meter, Window};
-use mw_machine::Factory;
+use mw_machine::{Factory, GridHealth, PowerClass};
 use mw_world::{BlockPos, WorldEvent};
 use std::collections::BTreeMap;
+use std::sync::Mutex;
 
 /// 计量表的域名；旧存档没有它，按没有累计读入。
 pub const METERS: &str = "workshop_meters";
 const VERSION: u8 = 1;
+const HEALTH_MS: u64 = 250;
 const WINDOWS: [Window; 4] = [Window::S10, Window::M1, Window::M10, Window::H1];
 
 /// 计量表窗口里的读数。
@@ -21,11 +23,26 @@ pub struct MeterReadout {
     pub power: u64,
     /// 最近 10 秒、1 分钟、10 分钟、1 小时经过的电量（单位）。
     pub totals: [u64; 4],
+    /// 计量表所在电网此刻的供需，查看时现算。
+    pub health: GridHealth,
+}
+
+/// 窗口编码里的受影响档位：0 为不缺电。
+pub(crate) fn shed_class(code: u8) -> Result<Option<PowerClass>, String> {
+    Ok(match code {
+        0 => None,
+        1 => Some(PowerClass::Protected),
+        2 => Some(PowerClass::Normal),
+        3 => Some(PowerClass::Background),
+        _ => return Err("供电档位不对".into()),
+    })
 }
 
 #[derive(Default)]
 pub(crate) struct MeterLog {
     at: BTreeMap<BlockPos, Meter>,
+    /// 最近一次现算的车间供需：窗口一帧要构建几次，大工厂不值得回回重算。
+    health: Mutex<Option<(u64, BlockPos, GridHealth)>>,
 }
 
 impl MeterLog {
@@ -56,6 +73,20 @@ impl MeterLog {
         }
         for (&pos, meter) in &mut self.at {
             meter.record(1000, factory.meter_power(pos).unwrap_or(0));
+        }
+    }
+
+    /// `pos` 处的车间供需，每四分之一游戏秒最多重算一次。
+    pub(crate) fn health(&self, factory: &Factory, now_ms: u64, pos: BlockPos) -> GridHealth {
+        let slot = now_ms / HEALTH_MS;
+        let mut cached = self.health.lock().unwrap_or_else(|e| e.into_inner());
+        match *cached {
+            Some((at, p, health)) if at == slot && p == pos => health,
+            _ => {
+                let health = factory.grid_health(pos).unwrap_or_default();
+                *cached = Some((slot, pos, health));
+                health
+            }
         }
     }
 

@@ -1,5 +1,6 @@
 //! Settlement layer: owns fuel and stored energy and applies an allocation over time.
 
+mod priority;
 mod settlement;
 mod slot;
 use crate::alloc::{AllocInput, Allocation, Allocator};

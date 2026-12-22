@@ -42,7 +42,7 @@ impl PowerBlocks {
         let stores: BTreeSet<usize> = self
             .at
             .iter()
-            .filter(|(_, t)| matches!(t, Terminal::Store(_)))
+            .filter(|(_, t)| matches!(t, Terminal::Store(..)))
             .filter_map(|(p, _)| net.attach.get(p).copied())
             .collect();
         let next: BTreeSet<BlockPos> = net

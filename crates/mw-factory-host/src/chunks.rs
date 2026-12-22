@@ -38,6 +38,7 @@ impl FactoryState {
             factory.machines.is_machine(id)
                 || factory.cables.is_cable(id)
                 || factory.power.is_terminal(id)
+                || factory.power.is_controller(id)
                 || self.industry.controllers.owns(id)
                 || self.conduits.blocks().get(id).is_some()
                 || self.frequencies.is_chest(id)
