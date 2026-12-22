@@ -1,6 +1,7 @@
 //! 蜂箱站点页：木蜂箱（蜂框）与工业蜂场（模块、供电）。
 //!
 //! 蜂巢等产物进出货盘，页面的通用取出按钮拿走；工业蜂场从电网取电。
+//! 装蜂框、模块和诱变剂从背包扣物品；卸下的模块经出货盘拿回，蜂框卸下即报废。
 //! 站点命令带不了个体数据，所以不给取蜂和放蜂的按钮。
 
 use super::{SiteAction, SitePage, SiteValue};
@@ -24,6 +25,16 @@ fn act(key: String, op: &'static str, args: impl Into<Cow<'static, str>>) -> Sit
         target: APIARY_SITES_ID.into(),
         op: op.into(),
         args: args.into(),
+    }
+}
+
+/// 放入按钮由客户端走工厂的放入命令：从背包扣一件交给站点。
+fn put(item: &str) -> SiteAction {
+    SiteAction {
+        key: format!("put:{item}:1").into(),
+        target: "".into(),
+        op: "".into(),
+        args: "".into(),
     }
 }
 
@@ -63,33 +74,34 @@ fn page(v: &HusbandrySnapshot) -> SitePage {
             text(format!("{} / {}", v.apiary.power, v.apiary.need_w)),
         ));
         actions.push(act("hive_breed".into(), "apiary", "breed"));
+        rows.push(("hive_mutagen".into(), text(v.apiary.mutagen)));
+        actions.push(put("mutagen"));
         for m in MODULES {
-            let id = format!("base:apiary_module_{m}");
-            let (verb, op) = if v.apiary.modules.contains(&id) {
-                ("remove", "remove")
+            if v.apiary
+                .modules
+                .contains(&format!("base:apiary_module_{m}"))
+            {
+                actions.push(act(
+                    format!("hive_remove_module_{m}"),
+                    "apiary",
+                    format!("module remove {m}"),
+                ));
             } else {
-                ("add", "add")
-            };
-            actions.push(act(
-                format!("hive_{verb}_module_{m}"),
-                "apiary",
-                format!("module {op} {m}"),
-            ));
+                actions.push(put(&format!("apiary_module_{m}")));
+            }
         }
     } else {
         actions.push(act("hive_breed".into(), "breed", ""));
         for f in FRAMES {
-            let id = format!("base:hive_frame_{f}");
-            let verb = if v.frames.contains(&id) {
-                "remove"
+            if v.frames.contains(&format!("base:hive_frame_{f}")) {
+                actions.push(act(
+                    format!("hive_remove_frame_{f}"),
+                    "frame",
+                    format!("remove {f}"),
+                ));
             } else {
-                "add"
-            };
-            actions.push(act(
-                format!("hive_{verb}_frame_{f}"),
-                "frame",
-                format!("{verb} {f}"),
-            ));
+                actions.push(put(&format!("hive_frame_{f}")));
+            }
         }
     }
     SitePage {

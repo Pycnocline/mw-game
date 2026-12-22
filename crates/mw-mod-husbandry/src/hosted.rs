@@ -80,18 +80,35 @@ impl Site for ApiarySite {
             let line = format!("apiary power {}", if *on == "1" { need } else { 0 });
             return self.sys.command(self.at, line.as_bytes());
         }
+        if let ("store", [item, n]) = (op, args) {
+            return self.store(item, n);
+        }
         if !ops.contains(&op) {
             return Err("该蜂箱不支持此操作".into());
         }
         // 两种箱型的个体存取同名，工业蜂场走它自己的后代列表。
         let prefix = (self.industrial && op == "bees").then_some("apiary");
+        let removed = match (op, args) {
+            ("frame", _) => None,
+            ("apiary", ["module", "remove", name]) => Some(format!("base:apiary_module_{name}")),
+            _ => None,
+        };
+        if removed.is_some() && self.sys.free == 0 {
+            return Err("仓位已满，卸下的模块没处放".into());
+        }
         let line = prefix
             .into_iter()
             .chain(std::iter::once(op))
             .chain(args.iter().copied())
             .collect::<Vec<_>>()
             .join(" ");
-        self.sys.command(self.at, line.as_bytes())
+        let out = self.sys.command(self.at, line.as_bytes())?;
+        // 卸下的模块放进产物仓，经出货盘回到背包；蜂框有磨损，卸下即报废。
+        if let Some(id) = removed {
+            *self.sys.outputs.entry(id).or_default() += 1;
+            self.sys.free -= 1;
+        }
+        Ok(out)
     }
     fn advance(&mut self, from: u64, to: u64, seed: u64) -> bool {
         if !self.seeded {
@@ -136,7 +153,50 @@ impl Site for ApiarySite {
     }
 }
 
+impl ApiarySite {
+    /// 玩家从背包放进来的蜂框、模块或诱变剂。
+    fn store(&mut self, item: &str, n: &str) -> Result<Vec<u8>, String> {
+        let line = if let Some(f) = item
+            .strip_prefix("hive_frame_")
+            .filter(|_| !self.industrial)
+        {
+            format!("frame add {f}")
+        } else if let Some(m) = item
+            .strip_prefix("apiary_module_")
+            .filter(|_| self.industrial)
+        {
+            format!("apiary module add {m}")
+        } else if item == "mutagen" && self.industrial {
+            format!("apiary mutagen {n}")
+        } else {
+            return Err("这座蜂箱不收这个".into());
+        };
+        self.sys.command(self.at, line.as_bytes())
+    }
+}
+
+/// 页面放得进的蜂框与模块。
+const FRAMES: [&str; 6] = ["life", "yield", "mutate", "stable", "humid", "climate"];
+const MODULES: [&str; 4] = ["mutate", "stable", "pollinate", "sieve"];
+
 impl Stocked for HusbandrySnapshot {
+    fn accepts(&self, item: &str) -> u64 {
+        let free_slot = |prefix: &str, names: &[&str], fitted: &[String], name: &str| {
+            let id = format!("base:{prefix}{name}");
+            u64::from(names.contains(&name) && !fitted.contains(&id))
+        };
+        if self.industrial {
+            if item == "mutagen" {
+                return 64;
+            }
+            item.strip_prefix("apiary_module_").map_or(0, |m| {
+                free_slot("apiary_module_", &MODULES, &self.apiary.modules, m)
+            })
+        } else {
+            item.strip_prefix("hive_frame_")
+                .map_or(0, |f| free_slot("hive_frame_", &FRAMES, &self.frames, f))
+        }
+    }
     fn stock(&self) -> Vec<(String, u64)> {
         self.outputs
             .iter()
