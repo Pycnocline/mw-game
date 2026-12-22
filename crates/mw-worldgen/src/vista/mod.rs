@@ -1,7 +1,7 @@
 //! 光影验收用的八处固定景观。每处是一个生成器预设，地形、水面、植被和树只由坐标决定，
 //! 几百格外也是真方块；房屋、灯和机位由展示世界生成器另外摆放。
 //!
-//! 观景方向一律朝西（日落的方向）。景观内部用本地坐标：`u` 向右，`v` 向前，原点是机位。
+//! 观景方向朝西（日落的方向），只有晨雾里的河湾朝东，迎着早晨的太阳。景观内部用本地坐标：`u` 向右，`v` 向前，原点是机位。
 
 use crate::access::{ChunkAccess, SIZE};
 use crate::climate::LatticeClimate;
@@ -86,7 +86,24 @@ impl Vista {
 
     /// 本地坐标换成世界坐标（x，z）。
     pub fn to_world(self, u: i64, v: i64) -> (i64, i64) {
-        (-v, -u)
+        if self.faces_east() {
+            (v, u)
+        } else {
+            (-v, -u)
+        }
+    }
+
+    /// 世界坐标 `(x, z)` 在景观里的 `(u, v)`，与 [`Self::to_world`] 互逆。
+    fn to_local(self, x: i64, z: i64) -> (i64, i64) {
+        if self.faces_east() {
+            (z, x)
+        } else {
+            (-z, -x)
+        }
+    }
+
+    fn faces_east(self) -> bool {
+        self == Vista::MistyRiver
     }
 
     /// 本地坐标处最高的实心方块。
@@ -114,6 +131,8 @@ enum Ground {
     Grass,
     Stone,
     Sand,
+    /// 裸露的泥土，不长草；下雨时积水反光。
+    Soil,
 }
 
 /// 一列的样子。
@@ -133,7 +152,8 @@ fn roll(purpose: u32, u: i64, v: i64) -> u64 {
 
 impl HeightSource for Vista {
     fn surface(&self, _seed: i64, x: i64, z: i64) -> i64 {
-        self.ground(-z, -x)
+        let (u, v) = self.to_local(x, z);
+        self.ground(u, v)
     }
 }
 
@@ -166,12 +186,13 @@ impl Stage for Vista {
         let p = ctx.palette;
         for z in oz..oz + SIZE {
             for x in ox..ox + SIZE {
-                let (u, v) = (-z, -x);
+                let (u, v) = self.to_local(x, z);
                 let c = land::column(*self, u, v);
                 let (cap, fill) = match c.ground {
                     Ground::Grass => (self.turf(p), p.dirt),
                     Ground::Stone => (p.stone, p.stone),
                     Ground::Sand => (p.sand, p.sand),
+                    Ground::Soil => (p.dirt, p.dirt),
                 };
                 for y in oy..(oy + SIZE).min(c.top + 1) {
                     let b = match y {

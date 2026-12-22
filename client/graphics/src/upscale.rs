@@ -41,6 +41,19 @@ pub struct Inputs<'a> {
     pub reset: bool,
 }
 
+/// 放大时顺带算好的中间结果，供插帧这类功能使用，只读。两张贴图都是绘制尺寸、单采样，
+/// 只在下一次录制之前有效。
+#[derive(Clone, Copy)]
+pub struct Guides<'a> {
+    /// `Rgba16Float`。xy 是按近处物体扩张后的运动：以整幅画面的宽高为单位、指向上一帧、不含抖动；
+    /// z 是上一帧同一处的可信度，1 为同一个表面，0 为刚露出来或在画面外；
+    /// w 是反应遮罩，越大越不能沿用旧画面（水面、玻璃、雨丝）。
+    pub prepared: &'a TextureView,
+    /// `R32Float`，上一帧沿视线方向的距离，单位格；天空是远裁剪面的两倍。
+    pub past: &'a TextureView,
+    pub render: [u32; 2],
+}
+
 /// 时域放大算法。实现独占自己的历史贴图。
 pub trait Upscaler: Send {
     /// 按绘制尺寸和窗口尺寸准备贴图，历史随之清空。
@@ -55,6 +68,12 @@ pub trait Upscaler: Send {
         encoder: &mut CommandEncoder,
         inputs: &Inputs<'_>,
     ) -> Result<Option<CommandBuffer>, String>;
+
+    /// 这一帧算好的运动与上一帧深度，录完 [`Self::record`] 后取。
+    /// 算法不提供，或这一帧丢掉了历史时为 `None`。
+    fn guides(&self) -> Option<Guides<'_>> {
+        None
+    }
 }
 
 /// 玩家选的放大算法。

@@ -8,7 +8,7 @@
 //! 由低频亮度的长短两个均值是否拉开来决定，而不是每帧都按邻域硬裁。
 mod step;
 
-use super::{Inputs, Upscaler};
+use super::{Guides, Inputs, Upscaler};
 use crate::pipeline::Output;
 use crate::targets::{texture, WIDE};
 use bytemuck::{Pod, Zeroable};
@@ -63,6 +63,8 @@ pub struct Own {
     jitter_was: [f32; 2],
     /// 历史贴图是空的。
     empty: bool,
+    /// 刚录的这一帧接得上前一帧。
+    linked: bool,
 }
 
 impl Images {
@@ -144,6 +146,7 @@ impl Own {
             turn: 0,
             jitter_was: [0.; 2],
             empty: true,
+            linked: false,
         };
         match pollster::block_on(scope.pop()) {
             Some(e) => Err(e.to_string()),
@@ -157,6 +160,7 @@ impl Upscaler for Own {
         self.sizes = [render, display];
         self.images = Images::new(&self.device, self.sizes);
         self.empty = true;
+        self.linked = false;
     }
 
     fn record(
@@ -225,8 +229,18 @@ impl Upscaler for Own {
         );
         self.turn = 1 - self.turn;
         self.jitter_was = i.jitter;
+        self.linked = !(i.reset || self.empty);
         self.empty = false;
         Ok(None)
+    }
+
+    fn guides(&self) -> Option<Guides<'_>> {
+        // 录完已经换过手：`turn` 指的是上一帧那份，下一次录制才会覆盖它。
+        self.linked.then(|| Guides {
+            prepared: &self.images.prepared,
+            past: &self.images.past[self.turn].depth,
+            render: self.sizes[0],
+        })
     }
 }
 

@@ -150,3 +150,27 @@ fn every_modern_backend_is_supported() {
     }
     assert!(Own::missing(Backend::Gl).is_some());
 }
+
+/// 交给插帧的上一帧深度须是前一次录制写下的那张；丢掉历史的那一帧什么也不给。
+#[test]
+fn guides_pair_this_frame_with_the_one_before() {
+    let Some(b) = Bench::new(SIZE, SIZE) else {
+        return;
+    };
+    let mut own = own(&b, SIZE);
+    assert!(own.guides().is_none());
+    b.step(&mut own, [0.; 2], false);
+    assert!(own.guides().is_none(), "第一帧没有上一帧");
+    for _ in 0..3 {
+        let written = own.images.past[own.turn].depth.clone();
+        b.step(&mut own, [0.; 2], false);
+        let g = own.guides().expect("连续的帧");
+        assert!(*g.past != written, "本帧刚写的那张不能当上一帧");
+        b.step(&mut own, [0.; 2], false);
+        let g = own.guides().expect("连续的帧");
+        assert_eq!(g.render, SIZE);
+        assert!(*g.past == written, "该给前一次录制写下的那张");
+    }
+    b.step(&mut own, [0.; 2], true);
+    assert!(own.guides().is_none(), "传送");
+}

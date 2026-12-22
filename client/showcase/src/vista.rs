@@ -117,15 +117,15 @@ impl Site<'_> {
 
     fn lantern_pond(&mut self) -> Result<(), String> {
         let shore = VISTA_SEA + 2;
-        self.put(-1, shore - 1, 9, "cobble")?;
-        self.put(-1, shore, 9, "vault_lamp_lit")?;
+        self.put(-1, shore - 1, 5, "cobble")?;
+        self.put(-1, shore, 5, "lantern")?;
         for (u, v, name) in [
-            (-7, 8, "flower_red"),
-            (-5, 10, "flower_red"),
-            (-3, 9, "flower_red"),
-            (-2, 8, "bloom_white"),
-            (2, 10, "flower_red"),
-            (4, 9, "flower_red"),
+            (-7, 7, "flower_red"),
+            (-5, 8, "flower_red"),
+            (-3, 6, "flower_red"),
+            (-2, 5, "bloom_white"),
+            (1, 7, "flower_red"),
+            (0, 9, "flower_red"),
         ] {
             self.put(u, shore - 1, v, "grass")?;
             self.put(u, shore, v, name)?;
@@ -179,9 +179,9 @@ impl Site<'_> {
 
     fn misty_river(&mut self) -> Result<(), String> {
         for (us, vs, high) in [
-            (10..=17, 36..=45, 6),
-            (22..=28, 32..=39, 4),
-            (-25..=-21, 38..=42, 3),
+            (9..=16, 24..=32, 5),
+            (20..=26, 21..=28, 4),
+            (-17..=-13, 20..=24, 3),
         ] {
             let floor = self.vista.ground((us.start() + us.end()) / 2, *vs.start());
             self.house(us, vs, (floor, high), "marble")?;

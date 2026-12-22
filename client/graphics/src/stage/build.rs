@@ -3,7 +3,7 @@ use super::{Built, Kit, Recipe, Stage, Temporal};
 use crate::motion::Motion;
 use crate::pipeline::Output;
 use crate::targets::WIDE;
-use crate::upscale::{self, Method, Source};
+use crate::upscale::{self, Guides, Method, Source};
 use crate::voxel::pipeline_set::PipelineSet;
 use std::sync::mpsc::{Receiver, TryRecvError};
 use wgpu::*;
@@ -15,6 +15,14 @@ pub(super) const TEMPORAL: Output = Output {
 };
 
 impl Stage {
+    /// 超分这一帧算好的运动与上一帧深度；没走时域超分、算法不提供或丢了历史时为 `None`。
+    pub fn guides(&self) -> Option<Guides<'_>> {
+        match &self.temporal {
+            Temporal::Ready(kit) if self.targets.temporal.is_some() => kit.upscaler.guides(),
+            _ => None,
+        }
+    }
+
     /// 当前算法不能再用：先退到通用算法，已经退过就改用普通放大。
     pub fn fail(&mut self, why: String) {
         // 编译到一半失败时还没有成品，按玩家选的算。

@@ -15,6 +15,14 @@ fn preset_names_round_trip() {
     assert_eq!(Vista::from_preset("lamp-room"), None);
 }
 
+#[test]
+fn local_and_world_coordinates_are_inverse() {
+    for v in Vista::ALL {
+        let (x, z) = v.to_world(5, 12);
+        assert_eq!(v.to_local(x, z), (5, 12), "{v:?}");
+    }
+}
+
 /// 机位脚下是地面，头顶两格是空的；预设间的地形互不相同。
 #[test]
 fn the_viewpoint_stands_on_open_ground() {

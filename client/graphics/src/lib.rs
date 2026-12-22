@@ -43,7 +43,7 @@ pub use room::top_bytes;
 pub use stage::Quality;
 use std::path::Path;
 use std::time::{Duration, Instant};
-pub use upscale::{xess_installed, Method as UpscaleMethod};
+pub use upscale::{xess_installed, Guides, Method as UpscaleMethod};
 pub use voxel::VoxelStats;
 use wgpu::*;
 

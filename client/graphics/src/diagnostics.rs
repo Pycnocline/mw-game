@@ -98,6 +98,11 @@ impl Renderer {
         self.stage.method()
     }
 
+    /// 刚画的这一帧的扩张运动、可信度和上一帧深度，供插帧一类的功能读取。
+    pub fn upscale_guides(&self) -> Option<crate::Guides<'_>> {
+        self.stage.guides()
+    }
+
     /// 选了厂商算法却改用通用算法的原因。
     pub fn upscale_refused(&self) -> Option<&str> {
         let early = self.screen.upscalers.refused.as_deref();

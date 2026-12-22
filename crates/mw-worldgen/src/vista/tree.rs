@@ -37,6 +37,10 @@ fn wood(vista: Vista, u: i64, v: i64) -> Option<Wood> {
     match vista {
         Vista::LampRoom if u > 7 && v > 14 && v < 50 => make(12, 700, Species::Oak, (7, 3), (5, 2)),
         Vista::LampRoom if v > 230 => make(9, 600, Species::Pine, (7, 6), (2, 5)),
+        // 屋后一小片树，把左边的屋墙挡在暗处。
+        Vista::GoldenVillage if (33..45).contains(&v) && (2..15).contains(&u) => {
+            make(6, 1000, Species::Oak, (7, 3), (3, 3))
+        }
         Vista::GoldenVillage if v > 90 => make(11, 420, Species::Oak, (4, 3), (3, 3)),
         Vista::RedHeadland if u > 26 && v > 60 => make(18, 300, Species::Oak, (4, 3), (3, 2)),
         Vista::RainValley if v > 115 => make(8, 640, Species::Pine, (7, 7), (2, 6)),
@@ -56,7 +60,7 @@ pub(super) fn grow(vista: Vista, p: &Palette, chunk: &mut dyn ChunkAccess) {
     let (ox, oy, oz) = chunk.origin();
     for z in oz - REACH..oz + SIZE + REACH {
         for x in ox - REACH..ox + SIZE + REACH {
-            let (u, v) = (-z, -x);
+            let (u, v) = vista.to_local(x, z);
             let Some(w) = wood(vista, u, v) else { continue };
             let (gu, gv) = (u.div_euclid(w.spacing), v.div_euclid(w.spacing));
             let h = roll(2, gu, gv);
