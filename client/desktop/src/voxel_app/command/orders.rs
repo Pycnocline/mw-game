@@ -1,4 +1,4 @@
-//! 指挥视角的工程命令，以及飞行机的推进和绘制。
+//! 指挥视角的工程命令，以及飞行机与一键搭建的推进和绘制。
 
 use super::{Command, Play};
 use mw_crew::{Job, Stall, MAX_LAYERS};
@@ -78,6 +78,10 @@ impl Play {
     pub(in crate::voxel_app) fn tick_crew(&mut self, dt: f32) {
         if self.net.is_some() || self.vui.ui.paused() {
             return;
+        }
+        #[cfg(feature = "factory")]
+        if self.game.megabuild_tick().is_some() {
+            self.push_notice(mw_ui::i18n::tr("desk.vui.structure.built"));
         }
         let ms = (dt * 1000.).round() as u32;
         let notice = self.vui.ui.with_survival(|s| self.game.crew_tick(ms, s));

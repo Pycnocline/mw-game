@@ -58,12 +58,19 @@ impl VoxelUi {
         let Some(plan) = game.structure_plan(pos) else {
             return false;
         };
-        self.show_plan(game, pos, &PlanSheet::new(&plan));
+        let creative = self.ui.with_survival(|s| s.mode) == mw_play::Mode::Creative;
+        self.show_plan(game, pos, &PlanSheet::new(&plan), creative);
         true
     }
 
     /// 画一份搭建清单，单机和联机共用。
-    pub(super) fn show_plan(&mut self, game: &VoxelGame, pos: BlockPos, sheet: &PlanSheet) {
+    pub(super) fn show_plan(
+        &mut self,
+        game: &VoxelGame,
+        pos: BlockPos,
+        sheet: &PlanSheet,
+        one_click: bool,
+    ) {
         let mut need: BTreeMap<String, u32> = BTreeMap::new();
         for &(block, n) in &sheet.need {
             *need.entry(block_name(game, block)).or_default() += n;
@@ -96,8 +103,11 @@ impl VoxelUi {
             tones.push(Tone::Quiet);
         }
         let name = title(game, pos);
-        self.site_at = None;
-        self.ui.ui.open_site(name, rows, Vec::new());
+        self.site_at = one_click.then(|| super::site::OpenSite::one_click(pos));
+        let buttons = one_click.then(|| tr("desk.vui.structure.build"));
+        self.ui
+            .ui
+            .open_site(name, rows, buttons.into_iter().collect());
         self.ui.ui.mark_site_rows(tones);
         if !huge {
             self.ui.ui.show_site_layers(layers(&sheet.cells, pos));

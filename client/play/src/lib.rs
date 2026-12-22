@@ -132,6 +132,8 @@ mod look_info;
 mod look_power;
 mod loose;
 mod loose_api;
+#[cfg(feature = "factory")]
+pub mod megabuild;
 mod models;
 mod openable;
 mod output;

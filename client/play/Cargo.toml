@@ -46,6 +46,7 @@ mw-circuit = { path = "../../crates/mw-circuit" }
 mw-mod-blocks = { path = "../../crates/mw-mod-blocks" }
 mw-core = { path = "../../crates/mw-core", features = ["client-i18n"] }
 mw-command = { path = "../../crates/mw-command" }
+mw-construct = { path = "../../crates/mw-construct" }
 mw-crew = { path = "../../crates/mw-crew" }
 mw-runtime = { path = "../../crates/mw-runtime" }
 mw-mod-diet = { path = "../../crates/mw-mod-diet" }

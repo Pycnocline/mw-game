@@ -40,6 +40,26 @@ pub(super) struct OpenSite {
     remote: bool,
 }
 
+/// 搭建清单上一键搭建按钮的键。
+const ONE_CLICK: &str = "megabuild";
+
+impl OpenSite {
+    /// 单机搭建清单：只带一个一键搭建按钮。
+    pub(super) fn one_click(pos: BlockPos) -> Self {
+        let action = mw_play::SiteAction {
+            key: ONE_CLICK.into(),
+            target: "".into(),
+            op: "".into(),
+            args: "".into(),
+        };
+        Self {
+            pos,
+            actions: vec![action],
+            remote: false,
+        }
+    }
+}
+
 impl VoxelUi {
     /// 单机右键站点方块：读页面并打开。那里没有站点时什么也不开。
     pub(super) fn open_site(&mut self, game: &VoxelGame, pos: BlockPos) {
@@ -105,6 +125,10 @@ impl VoxelUi {
             remote,
         } = self.site_at.clone()?;
         let action = actions.get(index)?;
+        if action.key == ONE_CLICK {
+            let count = game.megabuild_start(pos).to_string();
+            return Some(tr_args("desk.vui.structure.building", &[("n", &count)]));
+        }
         if action.key == "register" || action.key.starts_with("unlock:") {
             let failed = self.press_research(game, &action.key);
             // 联机页面每秒重新查询；单机这里直接重读。
