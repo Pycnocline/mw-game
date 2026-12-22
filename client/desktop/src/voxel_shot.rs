@@ -16,6 +16,7 @@ mod circuit;
 #[cfg(feature = "factory")]
 mod forge;
 mod machines;
+mod mirror;
 mod rigs;
 mod ring;
 mod spots;

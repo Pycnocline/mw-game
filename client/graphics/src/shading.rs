@@ -29,6 +29,8 @@ impl Renderer {
         self.stage.set_mode(&s.device, &s.queue, kept, passes);
         let origin = v.pack_origin.clone();
         self.voxel = Some(v);
+        // 网格的材质表记着旧贴图的层号，下次要用时重建。
+        self.grid = None;
         self.stage.restart();
         Ok(origin)
     }

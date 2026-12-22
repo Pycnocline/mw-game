@@ -1,0 +1,130 @@
+//! 光滑的地面要映出画面外的方块。没有能离屏渲染的设备时自动跳过。
+use glam::Vec3;
+use mw_graphics::grid::{cell, Material, Tracing, CELLS, LAMP_ONLY, LEAFY};
+use mw_graphics::voxel::pack::{ShaderPack, Tier};
+use mw_graphics::voxel::surface::Surface;
+use mw_graphics::voxel::textures::TileSet;
+use mw_graphics::Renderer;
+use mw_scene::scene::Frame;
+use mw_scene::voxel::glow::Glow;
+use mw_scene::voxel::vertex::ChunkVertex;
+use mw_scene::voxel::{ChunkMesh, MeshPart};
+
+// 贴图槽位：地面、挡在画面上方之外的方块、全透明的方块。
+const FLOOR: u8 = 1;
+const WALL: u8 = 2;
+const HOLES: u8 = 3;
+
+fn tiles() -> TileSet {
+    let mut set = TileSet::placeholder(4);
+    let texels = (set.size * set.size) as usize;
+    set.layers[usize::from(WALL)] = [255, 20, 0, 255].repeat(texels);
+    set.layers[usize::from(HOLES)] = [255, 20, 0, 0].repeat(texels);
+    let map = [235, 255, 0, 128].repeat(texels);
+    let metal = Surface::new(Some(map), 1, 1, Glow::default());
+    set.surfaces = vec![Surface::default(), metal];
+    set
+}
+
+/// 高 1 的一块光滑地面。
+fn floor() -> ChunkMesh {
+    let corners = [(0., 0.), (0., 16.), (16., 16.), (16., 0.)];
+    let vertex = |(x, z)| ChunkVertex {
+        pos: [x, 1., z],
+        normal: 2,
+        tile: FLOOR.into(),
+        sky_light: 255,
+        u: 0,
+        v: 0,
+        block_light: 0,
+        ao: 0,
+        flags: 0,
+    };
+    ChunkMesh {
+        key: [0; 3],
+        revision: 1,
+        opaque: MeshPart {
+            vertices: corners.map(vertex).to_vec(),
+            indices: vec![0, 1, 2, 0, 2, 3],
+        },
+        ..Default::default()
+    }
+}
+
+fn renderer() -> Option<Renderer> {
+    let mut r = Renderer::offscreen([240, 160], false).ok()?;
+    r.enable_voxels(&tiles(), &ShaderPack::builtin_top())
+        .expect("着色器包");
+    r.time_of_day = 0.42;
+    let (v, device) = r.voxels().expect("区块");
+    assert_eq!(v.tier(), Tier::Top);
+    v.upload(device, &[floor()]);
+    Some(r)
+}
+
+/// 网格里只放一道横梁，画面本身看不见它。`flags` 是格编码里的标志位。
+fn beam(r: &mut Renderer, tile: u8, flags: u32) {
+    let mut grid = r.grid_writer().expect("最高档要网格");
+    let block = Material {
+        tiles: [tile.into(); 6],
+        ..Default::default()
+    };
+    grid.set_materials(vec![Material::default(), block]);
+    let mut cells = [cell(0, 15, 0); CELLS];
+    for (x, y) in (0..16).flat_map(|x| (8..13).map(move |y| (x, y))) {
+        cells[x + 14 * 16 + y * 256] = cell(1, 0, 0) | flags;
+    }
+    grid.set([0; 3], &cells);
+}
+
+fn shot(r: &mut Renderer) -> Vec<u8> {
+    let path = std::env::temp_dir().join(format!("mw-traced-{}.png", std::process::id()));
+    let frame = Frame {
+        eye: Vec3::new(8., 4., 0.),
+        forward: Vec3::new(0., -0.7, 0.7),
+        up: Vec3::Y,
+        seconds: 1.,
+        landscape: &[],
+        structures: &[],
+        revision: 1,
+        moving: &[],
+        fov: 50.,
+        far: 0.,
+    };
+    for _ in 0..3 {
+        let ctx = egui::Context::default();
+        let output = ctx.run_ui(Default::default(), |_| {});
+        r.draw(&frame, &ctx, output, Some(&path)).expect("绘制");
+    }
+    let data = std::fs::read(&path).expect("截图");
+    let _ = std::fs::remove_file(path);
+    data
+}
+
+#[test]
+fn a_shiny_floor_shows_blocks_outside_the_picture() {
+    let Some(mut r) = renderer() else { return };
+    r.set_tracing(Tracing::OFF);
+    assert!(r.grid_writer().is_none(), "不找倒影就不占网格的显存");
+    let plain = shot(&mut r);
+    r.set_tracing(Tracing::default());
+    beam(&mut r, WALL, 0);
+    assert!(plain != shot(&mut r), "画面外的方块没有倒影");
+    // 贴图全透明的和不是整格的灯，射线直接穿过去，两种看起来一样。
+    beam(&mut r, HOLES, LEAFY);
+    let through = shot(&mut r);
+    beam(&mut r, WALL, LAMP_ONLY);
+    assert!(through == shot(&mut r), "灯被画成了一整格");
+    beam(&mut r, WALL, LEAFY);
+    assert!(through != shot(&mut r), "树叶没有倒影");
+}
+
+#[test]
+fn new_tiles_start_a_new_grid() {
+    let Some(mut r) = renderer() else { return };
+    let was = r.grid_writer().expect("网格").serial();
+    r.enable_voxels(&tiles(), &ShaderPack::builtin_top())
+        .expect("着色器包");
+    let now = r.grid_writer().expect("网格").serial();
+    assert!(was != now, "换了贴图，材质表里的层号要重写");
+}

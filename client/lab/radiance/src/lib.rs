@@ -7,11 +7,8 @@
 #![warn(missing_docs)]
 
 mod buffers;
-mod feed;
 mod pipelines;
 mod screen;
-
-pub use feed::Feed;
 
 use buffers::{Buffers, Camera, Sun};
 use glam::Vec3;
@@ -29,10 +26,8 @@ pub const ID: &str = "radiance-cascades";
 
 /// 间接光通道。
 pub struct Radiance {
-    grid: VoxelGrid,
     buffers: Buffers,
     pipelines: Option<Pipelines>,
-    feed: Feed,
     frame: u32,
     screen: Option<Screen>,
     previous: Option<Camera>,
@@ -41,13 +36,11 @@ pub struct Radiance {
 }
 
 impl Radiance {
-    /// 建网格和缓冲。区块数据经 `feed` 送进来。
-    pub fn new(device: &Device, feed: Feed) -> Self {
+    /// 建缓冲。体素网格由渲染器持有，装配入口往里写。
+    pub fn new(device: &Device) -> Self {
         Self {
-            grid: VoxelGrid::new(device),
             buffers: Buffers::new(device),
             pipelines: None,
-            feed,
             frame: 0,
             screen: None,
             previous: None,
@@ -64,10 +57,9 @@ impl Radiance {
         queue: &Queue,
         encoder: &mut CommandEncoder,
         frame: &FrameInputs,
-        depth: &TextureView,
+        (depth, grid): (&TextureView, &VoxelGrid),
         sun: Sun,
     ) -> Option<(&Pipelines, Groups)> {
-        self.feed.drain(queue, &mut self.grid);
         if !self.pipelines.as_ref().is_some_and(|p| p.fits(frame)) {
             self.pipelines = Some(Pipelines::new(
                 device,
@@ -87,7 +79,7 @@ impl Radiance {
         let before = self.previous.replace(now).unwrap_or(now);
         let b = &self.buffers;
         b.begin(queue, encoder, frame, self.frame, before, sun);
-        let groups = p.groups(device, b, &self.grid, depth, screen);
+        let groups = p.groups(device, b, grid, depth, screen);
         // 登记按 2×2 一个点，射线按预算取更大的块。
         let pixels = frame.size.map(|v| v.div_ceil(2).div_ceil(8));
         let stride = buffers::stride(frame.size);
@@ -129,6 +121,10 @@ impl Radiance {
 }
 
 impl SceneEffect for Radiance {
+    fn needs_grid(&self) -> bool {
+        true
+    }
+
     fn light(
         &mut self,
         device: &Device,
@@ -144,9 +140,10 @@ impl SceneEffect for Radiance {
             color: main.light,
             top: true,
         };
-        let (frame, depth) = (&geometry.frame, geometry.depth);
+        let Some(grid) = geometry.grid else { return };
+        let read = (geometry.depth, grid);
         self.given = self
-            .compute(device, queue, encoder, frame, depth, sun)
+            .compute(device, queue, encoder, &geometry.frame, read, sun)
             .is_some();
     }
 
@@ -171,8 +168,10 @@ impl SceneEffect for Radiance {
             color: Vec3::new(1.0, 0.95, 0.85) * scene.daylight,
             top: false,
         };
-        let (frame, depth) = (&scene.frame, scene.depth);
-        let Some((p, groups)) = self.compute(device, queue, encoder, frame, depth, sun) else {
+        let Some(grid) = scene.grid else { return };
+        let read = (scene.depth, grid);
+        let Some((p, groups)) = self.compute(device, queue, encoder, &scene.frame, read, sun)
+        else {
             return;
         };
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {

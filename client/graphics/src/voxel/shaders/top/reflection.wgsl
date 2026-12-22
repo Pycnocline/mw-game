@@ -17,6 +17,11 @@ fn on_screen(p: vec3<f32>) -> vec3<f32> {
         dot(q, lens.down.xyz) / dot(lens.down.xyz, lens.down.xyz), ahead);
 }
 
+// 相对相机的一点在第几个像素。
+fn pixel_of(p: vec3<f32>) -> vec2<f32> {
+    return floor(on_screen(p).xy * vec2<f32>(textureDimensions(depth_map)) + 0.01);
+}
+
 fn depth_at(uv: vec2<f32>) -> f32 {
     let size = vec2<f32>(textureDimensions(depth_map));
     let d = textureLoad(depth_map, vec2<i32>(uv * size), 0);
@@ -86,6 +91,26 @@ fn outside(dir: vec3<f32>, rough: f32) -> vec3<f32> {
     return mix(EARTH * floor_light, sky, smoothstep(-wide, wide, dir.y));
 }
 
+// 按粗糙度散开几条射线取平均。light 已乘上照到东西的比例。
+fn trace_lobe(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, flat_side: bool) -> Traced {
+    let alpha = s.rough * s.rough;
+    let pixel = pixel_of(to);
+    let start = to + face * (0.01 + length(to) * 0.001);
+    let wide = select(alpha, alpha * 0.25, tracing.turn > 0.) + 0.002;
+    let rays = select(1., tracing.rays, alpha > 0.02);
+    var sum = Traced(vec3(0.), 0., 0.);
+    for (var k = 0.; k < rays; k += 1.) {
+        var ray = reflect(-v, scattered(s.n, alpha, pixel, k));
+        let sunk = 0.03 - dot(ray, face);
+        if sunk > 0. && flat_side { ray = normalize(ray + face * sunk); }
+        let one = trace_grid(start, ray, wide);
+        sum.light += one.light / rays;
+        sum.found += one.found / rays;
+        sum.open += one.open / rays;
+    }
+    return sum;
+}
+
 // `around` 是照到面上的天光与灯光；看不到天的地方，倒影就按它的亮度算。
 fn mirrored(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, lit: vec4<f32>, ao: f32, around: vec3<f32>) -> vec3<f32> {
     var r = reflect(-v, s.n);
@@ -100,9 +125,15 @@ fn mirrored(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, lit: vec4<f32
     // 屋里四周不是白墙，映出来比照在面上的光暗。
     var seen = mix(around * 0.5, far, lit.x * lit.x * ao);
     let sure = 1. - smoothstep(SEEK_ROUGH * 0.6, SEEK_ROUGH, s.rough);
-    if sure > 0. {
-        let hit = seek(to + s.n * (0.01 + length(to) * 0.003), r);
-        seen = mix(seen, hit.rgb, hit.a * sure);
+    var hit = vec4(0.);
+    if sure > 0. { hit = seek(to + s.n * (0.01 + length(to) * 0.003), r); }
+    // 画面里没有把握的部分在体素网格里找。画水中倒影时用的是另一台相机，省掉。
+    let trust = 1. - smoothstep(tracing.rough * 0.6, tracing.rough, s.rough);
+    if tracing.steps > 0. && trust > 0. && hit.a * sure < 0.99 && lens.planes.z == 0. {
+        let traced = trace_lobe(s, face, to, v, lit.w == 0.);
+        // 一路没有挡住就是真的看得见外面，不管这个面自己照不照得到天。
+        let known = trust * (traced.found + traced.open);
+        seen = seen * (1. - known) + (traced.light + far * traced.open) * trust;
     }
-    return seen;
+    return mix(seen, hit.rgb, hit.a * sure);
 }
