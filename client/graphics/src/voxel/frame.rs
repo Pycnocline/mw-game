@@ -110,8 +110,7 @@ impl VoxelRenderer {
     }
 
     fn draw_sky(&self, pass: &mut RenderPass<'_>) {
-        pass.set_pipeline(&self.active().sky);
-        pass.set_bind_group(0, &self.groups[0], &[]);
+        self.bind(pass, &self.active().sky);
         pass.draw(0..3, 0..1);
     }
 

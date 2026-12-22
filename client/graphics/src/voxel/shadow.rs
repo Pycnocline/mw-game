@@ -1,4 +1,5 @@
 //! Sun shadow map resources for the tiers that cast shadows.
+use super::clouds::{self, Clouds};
 use crate::pipeline::DEPTH;
 use wgpu::*;
 
@@ -7,7 +8,12 @@ pub const RADIUS: f32 = 64.;
 
 pub struct Shadow {
     pub view: TextureView,
+    sampler: Sampler,
+    /// 立体云的贴图，和阴影图绑在同一组。
+    pub(super) clouds: Clouds,
     pub group: BindGroup,
+    /// 画云图时用的同一组，不含云图自己。
+    pub(super) cloud_group: BindGroup,
     /// Map edge in texels.
     pub size: u32,
     /// Half-width in blocks the map covers.
@@ -15,31 +21,38 @@ pub struct Shadow {
 }
 
 pub(super) fn layout(device: &Device) -> BindGroupLayout {
+    let own = [
+        BindGroupLayoutEntry {
+            binding: 0,
+            visibility: ShaderStages::FRAGMENT,
+            ty: BindingType::Texture {
+                sample_type: TextureSampleType::Depth,
+                view_dimension: TextureViewDimension::D2,
+                multisampled: false,
+            },
+            count: None,
+        },
+        BindGroupLayoutEntry {
+            binding: 1,
+            visibility: ShaderStages::FRAGMENT,
+            ty: BindingType::Sampler(SamplerBindingType::Comparison),
+            count: None,
+        },
+    ];
+    let entries: Vec<_> = own.into_iter().chain(clouds::layout_entries()).collect();
     device.create_bind_group_layout(&BindGroupLayoutDescriptor {
         label: Some("voxel shadow"),
-        entries: &[
-            BindGroupLayoutEntry {
-                binding: 0,
-                visibility: ShaderStages::FRAGMENT,
-                ty: BindingType::Texture {
-                    sample_type: TextureSampleType::Depth,
-                    view_dimension: TextureViewDimension::D2,
-                    multisampled: false,
-                },
-                count: None,
-            },
-            BindGroupLayoutEntry {
-                binding: 1,
-                visibility: ShaderStages::FRAGMENT,
-                ty: BindingType::Sampler(SamplerBindingType::Comparison),
-                count: None,
-            },
-        ],
+        entries: &entries,
     })
 }
 
 /// Depth texture and the group that samples it.
-pub(super) fn create(device: &Device, layout: &BindGroupLayout, size: u32, radius: f32) -> Shadow {
+pub(super) fn create(
+    device: &Device,
+    layout: &BindGroupLayout,
+    (size, radius): (u32, f32),
+    clouds: Clouds,
+) -> Shadow {
     let texture = device.create_texture(&TextureDescriptor {
         label: Some("voxel shadow map"),
         size: Extent3d {
@@ -63,25 +76,50 @@ pub(super) fn create(device: &Device, layout: &BindGroupLayout, size: u32, radiu
         address_mode_v: AddressMode::ClampToEdge,
         ..Default::default()
     });
-    let group = device.create_bind_group(&BindGroupDescriptor {
-        label: None,
-        layout,
-        entries: &[
+    let [group, cloud_group] = groups(device, layout, &view, &sampler, &clouds);
+    Shadow {
+        view,
+        sampler,
+        clouds,
+        group,
+        cloud_group,
+        size,
+        radius,
+    }
+}
+
+fn groups(
+    device: &Device,
+    layout: &BindGroupLayout,
+    view: &TextureView,
+    sampler: &Sampler,
+    clouds: &Clouds,
+) -> [BindGroup; 2] {
+    [false, true].map(|drawing| {
+        let own = [
             BindGroupEntry {
                 binding: 0,
-                resource: BindingResource::TextureView(&view),
+                resource: BindingResource::TextureView(view),
             },
             BindGroupEntry {
                 binding: 1,
-                resource: BindingResource::Sampler(&sampler),
+                resource: BindingResource::Sampler(sampler),
             },
-        ],
-    });
-    Shadow {
-        view,
-        group,
-        size,
-        radius,
+        ];
+        let entries: Vec<_> = own.into_iter().chain(clouds.entries(drawing)).collect();
+        device.create_bind_group(&BindGroupDescriptor {
+            label: Some("voxel shadow"),
+            layout,
+            entries: &entries,
+        })
+    })
+}
+
+impl Shadow {
+    /// 云图换了尺寸后重建绑定。
+    pub(super) fn rebind(&mut self, device: &Device, layout: &BindGroupLayout) {
+        [self.group, self.cloud_group] =
+            groups(device, layout, &self.view, &self.sampler, &self.clouds);
     }
 }
 

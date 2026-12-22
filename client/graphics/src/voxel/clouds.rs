@@ -1,0 +1,189 @@
+//! 高档的立体云：三维噪声贴图、三分之一分辨率云图和画它的通道。着色器在 `shaders/clouds.wgsl`。
+//! 贴图和阴影图同在第 3 组；低档不画立体云，绑一像素的占位图。
+use super::effects::Effects;
+use super::VoxelRenderer;
+use std::sync::OnceLock;
+use wgpu::*;
+
+mod noise;
+
+/// 云图的格式：已乘覆盖率的显示颜色和覆盖率。
+pub(super) const SHEET: TextureFormat = TextureFormat::Rgba16Float;
+/// 第 3 组里云占的编号，从这里开始连续四个。
+const FIRST: u32 = 2;
+
+pub(super) struct Clouds {
+    noise: TextureView,
+    repeat: Sampler,
+    clamp: Sampler,
+    /// 画云图时云图本身不能又被绑着读，用它顶替。
+    blank: TextureView,
+    sheet: Option<([u32; 2], TextureView)>,
+}
+
+/// 第 3 组布局里云的部分。
+pub(super) fn layout_entries() -> [BindGroupLayoutEntry; 4] {
+    let entry = |binding, ty| BindGroupLayoutEntry {
+        binding: FIRST + binding,
+        visibility: ShaderStages::FRAGMENT,
+        ty,
+        count: None,
+    };
+    let texture = |view_dimension| BindingType::Texture {
+        sample_type: TextureSampleType::Float { filterable: true },
+        view_dimension,
+        multisampled: false,
+    };
+    let sampler = BindingType::Sampler(SamplerBindingType::Filtering);
+    [
+        entry(0, texture(TextureViewDimension::D3)),
+        entry(1, sampler),
+        entry(2, texture(TextureViewDimension::D2)),
+        entry(3, sampler),
+    ]
+}
+
+fn sheet(device: &Device, size: [u32; 2]) -> TextureView {
+    let texture = device.create_texture(&TextureDescriptor {
+        label: Some("cloud sheet"),
+        size: Extent3d {
+            width: size[0],
+            height: size[1],
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: TextureDimension::D2,
+        format: SHEET,
+        usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING,
+        view_formats: &[],
+    });
+    texture.create_view(&Default::default())
+}
+
+fn noise_texture(device: &Device, queue: &Queue, edge: u32, data: &[u8]) -> TextureView {
+    let size = Extent3d {
+        width: edge,
+        height: edge,
+        depth_or_array_layers: edge,
+    };
+    let texture = device.create_texture(&TextureDescriptor {
+        label: Some("cloud noise"),
+        size,
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: TextureDimension::D3,
+        format: TextureFormat::Rg8Unorm,
+        usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
+        view_formats: &[],
+    });
+    queue.write_texture(
+        texture.as_image_copy(),
+        data,
+        TexelCopyBufferLayout {
+            offset: 0,
+            bytes_per_row: Some(edge * 2),
+            rows_per_image: Some(edge),
+        },
+        size,
+    );
+    texture.create_view(&Default::default())
+}
+
+impl Clouds {
+    /// `real` 为假时只备占位图。噪声每个进程只算一次。
+    pub fn new(device: &Device, queue: &Queue, real: bool) -> Self {
+        static NOISE: OnceLock<Vec<u8>> = OnceLock::new();
+        let noise = if real {
+            noise_texture(device, queue, noise::EDGE, NOISE.get_or_init(noise::bake))
+        } else {
+            noise_texture(device, queue, 1, &[0, 0])
+        };
+        let sampler = |mode| {
+            device.create_sampler(&SamplerDescriptor {
+                label: Some("clouds"),
+                address_mode_u: mode,
+                address_mode_v: mode,
+                address_mode_w: mode,
+                mag_filter: FilterMode::Linear,
+                min_filter: FilterMode::Linear,
+                ..Default::default()
+            })
+        };
+        Self {
+            noise,
+            repeat: sampler(AddressMode::Repeat),
+            clamp: sampler(AddressMode::ClampToEdge),
+            blank: sheet(device, [1, 1]),
+            sheet: None,
+        }
+    }
+
+    /// 第 3 组里云的绑定。`drawing` 为真时给画云图的通道用。
+    pub fn entries(&self, drawing: bool) -> [BindGroupEntry<'_>; 4] {
+        let sheet = match &self.sheet {
+            Some((_, view)) if !drawing => view,
+            _ => &self.blank,
+        };
+        [
+            BindingResource::TextureView(&self.noise),
+            BindingResource::Sampler(&self.repeat),
+            BindingResource::TextureView(sheet),
+            BindingResource::Sampler(&self.clamp),
+        ]
+        .into_iter()
+        .enumerate()
+        .map(|(i, resource)| BindGroupEntry {
+            binding: FIRST + i as u32,
+            resource,
+        })
+        .collect::<Vec<_>>()
+        .try_into()
+        .expect("四项绑定")
+    }
+}
+
+impl VoxelRenderer {
+    /// 画这一帧的云图，在 `prepare` 之后、主通道之前调用。`size` 是绘制尺寸。
+    pub(crate) fn draw_clouds(
+        &mut self,
+        device: &Device,
+        encoder: &mut CommandEncoder,
+        size: [u32; 2],
+    ) {
+        if !self.effects.has(Effects::CLOUDS) || self.pipelines.clouds.is_none() {
+            return;
+        }
+        let Some(shadow) = &mut self.shadow else {
+            return;
+        };
+        let small = size.map(|v| v.div_ceil(3));
+        if shadow.clouds.sheet.as_ref().is_none_or(|s| s.0 != small) {
+            shadow.clouds.sheet = Some((small, sheet(device, small)));
+            self.layouts.bind_shadow(device, shadow);
+        }
+        let (Some((_, view)), Some(pipeline)) = (&shadow.clouds.sheet, &self.pipelines.clouds)
+        else {
+            return;
+        };
+        let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+            label: Some("clouds"),
+            color_attachments: &[Some(RenderPassColorAttachment {
+                depth_slice: None,
+                view,
+                resolve_target: None,
+                ops: Operations {
+                    load: LoadOp::Clear(Color::TRANSPARENT),
+                    store: StoreOp::Store,
+                },
+            })],
+            ..Default::default()
+        });
+        pass.set_pipeline(pipeline);
+        for (i, group) in self.groups.iter().enumerate() {
+            pass.set_bind_group(i as u32, group, &[]);
+        }
+        pass.set_bind_group(3, &shadow.cloud_group, &[]);
+        pass.draw(0..3, 0..1);
+    }
+}

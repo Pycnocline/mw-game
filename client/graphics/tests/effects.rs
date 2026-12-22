@@ -136,30 +136,31 @@ fn high_only_effects_follow_every_sample_count_and_quality() {
             cover.refresh([8., 10., -5.], 1, |[_, y, _]| Some(y >= 1));
             r.voxels().expect("区块").0.set_rain(1., &cover);
             // 超分要多帧累积，每次从同样多的历史帧之后比较。
-            let mut settled = |effects| {
+            let mut settled = |effects, time| {
                 r.set_quality(Quality {
                     scale,
                     temporal: false,
                     sharpness: 0.3,
                     ..Quality::default()
                 });
-                shot(&mut r, effects, 0.32, down);
+                shot(&mut r, effects, time, down);
                 r.set_quality(Quality {
                     scale,
                     temporal,
                     sharpness: 0.3,
                     ..Quality::default()
                 });
-                shot(&mut r, effects, 0.32, down)
+                shot(&mut r, effects, time, down)
             };
-            let with = settled(Effects::ALL);
-            for effect in [
-                Effects::SHAFTS,
-                Effects::BLOOM,
-                Effects::EXPOSURE,
-                Effects::RAIN,
+            for (effect, time) in [
+                (Effects::SHAFTS, 0.32),
+                (Effects::BLOOM, 0.32),
+                // 白天的亮度可能正好不用调，夜里一定要调。
+                (Effects::EXPOSURE, 0.),
+                (Effects::RAIN, 0.32),
             ] {
-                let without = settled(Effects::ALL.without(effect));
+                let with = settled(Effects::ALL, time);
+                let without = settled(Effects::ALL.without(effect), time);
                 assert!(with != without, "{effect:?} {compat} {scale} {temporal}");
             }
         }

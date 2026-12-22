@@ -26,7 +26,7 @@ macro_rules! shared_with {
     };
 }
 pub const BUILTIN_LOW: &str = shared_with!("shaders/block_clouds.wgsl", "shaders/low.wgsl");
-pub const BUILTIN_HIGH: &str = shared_with!("voxel_high.wgsl");
+pub const BUILTIN_HIGH: &str = shared_with!("voxel_high.wgsl", "shaders/clouds.wgsl");
 /// Entry points every pack must provide.
 pub const ENTRY_POINTS: [&str; 5] = ["vs", "opaque", "translucent", "sky_vs", "sky_fs"];
 /// Extra entry point the shadowed tiers must provide for the shadow pass.

@@ -1,5 +1,5 @@
 //! GPU 帧耗时：在命令缓冲头尾各写一个时间戳，三份回读缓冲轮换，不阻塞主线程。
-//! 显卡支持在通道内写时间戳时，另在阴影、不透明、天空、半透明、光柱、后处理之后各写一个。
+//! 显卡支持在通道内写时间戳时，另在阴影、云图、不透明、天空、半透明、光柱、后处理之后各写一个。
 //! 结果晚两三帧可用。显卡或驱动不支持时 [`GpuTimer::new`] 返回 `None`。
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -7,7 +7,7 @@ use std::sync::Arc;
 use wgpu::*;
 
 const SLOTS: usize = 3;
-const STAMPS: u32 = 8;
+const STAMPS: u32 = 9;
 const BYTES: u64 = STAMPS as u64 * 8;
 
 /// 分段时间戳的编号。0 是帧头，1 是帧尾。调用方要按顺序全部写到。
@@ -18,6 +18,8 @@ pub const TRANSLUCENT_END: u32 = 5;
 pub const SHAFTS_END: u32 = 6;
 /// 超分和后处理之后。
 pub const POST_END: u32 = 7;
+/// 云图之后，在阴影与主通道之间。
+pub const CLOUDS_END: u32 = 8;
 
 /// 一帧里各通道的显卡耗时（毫秒）。
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -26,7 +28,7 @@ pub struct GpuParts {
     pub shadow: f32,
     /// 清屏、场景物体和不透明区块。
     pub opaque: f32,
-    /// 天空与云。
+    /// 天空与云，含三分之一分辨率的云图。
     pub sky: f32,
     /// 水等半透明区块。
     pub translucent: f32,
@@ -157,8 +159,9 @@ impl GpuTimer {
             let total = ms(0, 1);
             let parts = self.parts.then(|| GpuParts {
                 shadow: ms(0, SHADOW_END as usize),
-                opaque: ms(SHADOW_END as usize, OPAQUE_END as usize),
-                sky: ms(OPAQUE_END as usize, SKY_END as usize),
+                opaque: ms(CLOUDS_END as usize, OPAQUE_END as usize),
+                sky: ms(SHADOW_END as usize, CLOUDS_END as usize)
+                    + ms(OPAQUE_END as usize, SKY_END as usize),
                 translucent: ms(SKY_END as usize, TRANSLUCENT_END as usize),
                 shafts: ms(TRANSLUCENT_END as usize, SHAFTS_END as usize),
                 post: ms(SHAFTS_END as usize, POST_END as usize),

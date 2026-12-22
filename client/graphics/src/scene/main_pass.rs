@@ -33,12 +33,19 @@ impl Renderer {
             v.use_wide_pipelines(wide);
             v.prepare(&s.device, &s.queue, view, frame.eye, frame.seconds, &sky);
             v.draw_shadow(encoder);
+            if let Some(t) = &s.timer {
+                t.mark(encoder, gpu_timer::SHADOW_END);
+            }
+            v.draw_clouds(&s.device, encoder, images.render);
             v.prepare_rain(&s.device, self.stage.output(), wide);
             &*v
         });
         let timer = s.timer.as_ref();
         if let Some(t) = timer {
-            t.mark(encoder, gpu_timer::SHADOW_END);
+            if voxels.is_none() {
+                t.mark(encoder, gpu_timer::SHADOW_END);
+            }
+            t.mark(encoder, gpu_timer::CLOUDS_END);
         }
         let shafts = voxels.and_then(|v| v.shaft_source());
         let single = images.scene.as_ref().map_or(target, |i| &i.view);

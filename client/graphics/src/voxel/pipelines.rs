@@ -126,7 +126,7 @@ pub(super) fn build(
         shadow::layout(device),
     );
     let pipelines = layouts.build(device, pack, output);
-    let shadow = layouts.shadow_map(device, pack);
+    let shadow = layouts.shadow_map(device, queue, pack);
     if let Some(e) = pollster::block_on(validation.pop()) {
         return Err(e.to_string());
     }

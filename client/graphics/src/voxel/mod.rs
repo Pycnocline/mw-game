@@ -7,6 +7,7 @@ pub mod batch;
 mod batch_tests;
 mod chunk_store;
 mod chunk_table;
+mod clouds;
 pub mod compose;
 pub mod cull;
 mod dynamic;
@@ -15,8 +16,6 @@ mod frame;
 mod gpu_buf;
 pub mod layers;
 mod motion;
-#[cfg(test)]
-mod noise_tests;
 pub mod pack;
 pub mod pack_load;
 #[cfg(test)]
@@ -230,7 +229,7 @@ impl VoxelRenderer {
     ) -> Result<(), String> {
         let memory = device.push_error_scope(ErrorFilter::OutOfMemory);
         let built = self.layouts.build(device, pack, output);
-        let shadow = self.layouts.shadow_map(device, pack);
+        let shadow = self.layouts.shadow_map(device, &self.queue, pack);
         if let Some(e) = pollster::block_on(memory.pop()) {
             return Err(e.to_string());
         }
