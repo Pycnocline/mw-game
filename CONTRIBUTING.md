@@ -262,7 +262,7 @@ cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json
 
 ## 5. 认领任务（内容任务与交接任务）
 
-**认领标签**：接下一个 Issue 时，实现方给它贴上以自己账号命名的标签（如维护者一方是 `kalijerry`），开始做和新开给自己做的 Issue 都要贴。接单前先看标签，带别人认领标签的不接。留给他人认领的交接任务不贴。下面的步骤用于带 `help wanted` 的 Issue。
+**认领标签**：真正开始做某个 Issue 时，实现方才给它贴上以自己账号命名的标签（如维护者一方是 `kalijerry`）；只是提出、登记或排了计划的不贴。停下不做了就摘掉。没有认领标签的 Issue 谁都可以接，带别人标签的不接。下面的步骤用于带 `help wanted` 的 Issue。
 
 适用于带 `help wanted` 标签的 Issue，人和 AI 实现方都按同一流程。
 
@@ -293,4 +293,4 @@ cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json
 | `ready` `blocked` | 可立即认领、等前置 |
 | `help wanted` | 欢迎外部实现方认领 |
 | `overview` | 总览与看板 |
-| 账号名（如 `kalijerry`） | 该账号已认领 |
+| 账号名（如 `kalijerry`） | 该账号正在做 |
