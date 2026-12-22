@@ -33,8 +33,11 @@ pub fn set_shaders(gpu: &mut Renderer, tier: Tier) -> Result<(), String> {
 /// 在加载边缘之前就已完全融进天空色。
 pub fn fit_fog(gpu: &mut Renderer, radius_chunks: i32) {
     let reach = radius_chunks as f32 * 16.;
+    let near = [reach * 0.55, reach * 0.9];
+    #[cfg(feature = "lab")]
+    let near = crate::lab::fog(radius_chunks).unwrap_or(near);
     if let Some((voxels, _)) = gpu.voxels() {
-        voxels.fog = [reach * 0.55, reach * 0.9];
+        voxels.fog = near;
     }
 }
 

@@ -52,6 +52,8 @@ pub fn run(dir: &Path, args: &[OsString], compat: bool, tier: Tier) -> Result<()
     view::fit_fog(&mut gpu, RADIUS);
     #[cfg(feature = "lab")]
     crate::lab::apply(&mut gpu, &game);
+    #[cfg(feature = "lab")]
+    crate::lab::wait_far(&game);
     let results = route::run(&mut game, &mut gpu, size, dir)?;
     let info = gpu.gpu_report();
     let head = report::Head {

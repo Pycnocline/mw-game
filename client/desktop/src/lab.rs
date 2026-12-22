@@ -3,14 +3,15 @@
 //! `--lab-list` 列出实验，`--lab 编号` 打开，`--lab-no 编号` 关闭，`--lab-off` 本次全关，
 //! `--lab-import 世界目录` 把一个现有世界复制进实验版。
 
+mod horizon_feed;
 mod radiance_feed;
 
-pub use radiance_feed::chunks;
+pub use horizon_feed::{fog, wait as wait_far};
 
 use mw_graphics::Renderer;
 use mw_lab::{Session, EXPERIMENTS};
 use mw_lab_occlusion::Occlusion;
-use mw_play::VoxelGame;
+use mw_play::{FrameOutput, VoxelGame};
 use mw_ui::{menu::LabRow, Ui};
 use std::ffi::OsString;
 use std::path::Path;
@@ -132,6 +133,19 @@ pub fn apply(gpu: &mut Renderer, game: &VoxelGame) {
         eprintln!("间接光用不了：{why}");
         s.session.fail(id, why);
     }
+    let id = mw_lab_horizon::ID;
+    if let Err(why) = horizon_feed::apply(s.session.active(id), gpu, game) {
+        eprintln!("超远视距用不了：{why}");
+        s.session.fail(id, why);
+    }
+    drop(s);
+    crate::voxel_view::fit_fog(gpu, game.view_distance());
+}
+
+/// 每帧在网格上传之前调用，给各实验送数据。
+pub fn chunks(out: &FrameOutput, game: &VoxelGame) {
+    radiance_feed::chunks(out, game);
+    horizon_feed::frame(game);
 }
 
 /// 实验页要显示的各项。

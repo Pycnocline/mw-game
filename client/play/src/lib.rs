@@ -75,6 +75,7 @@ mod dimension_make;
 mod dimension_records;
 mod dimension_save;
 mod dimension_travel;
+mod far_terrain;
 pub use dimension_travel::{
     parse_dimension_name, Arrival, DimensionRegistry, DimensionTransfer, Landing,
 };
@@ -216,6 +217,7 @@ pub use creative::{held_mining_tool, is_weapon};
 pub use debug_probe::{unpack_light, LightLevels};
 pub use doors::{break_door_partner, cleanup_orphaned_doors, place_door, toggle_door, DoorIds};
 pub use dropped::Dropped;
+pub use far_terrain::FarTerrain;
 #[cfg(feature = "factory")]
 pub use fluid_pipes::FluidPipes;
 pub use furnaces::{

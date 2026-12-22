@@ -81,7 +81,7 @@ fn table(game: &VoxelGame) -> Vec<u32> {
 pub fn apply(on: bool, gpu: &mut Renderer, game: &VoxelGame) -> Result<(), String> {
     STATE.with_borrow_mut(|state| {
         if !on {
-            gpu.remove_scene_effect();
+            gpu.remove_scene_effect(mw_lab_radiance::ID);
             *state = None;
             return Ok(());
         }
@@ -90,7 +90,9 @@ pub fn apply(on: bool, gpu: &mut Renderer, game: &VoxelGame) -> Result<(), Strin
         }
         let feed = Feed::default();
         let own = feed.clone();
-        gpu.set_scene_effect(|device| Box::new(Radiance::new(device, own)))?;
+        gpu.set_scene_effect(mw_lab_radiance::ID, |device| {
+            Box::new(Radiance::new(device, own))
+        })?;
         let mut new = State {
             feed,
             table: table(game),

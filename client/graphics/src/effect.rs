@@ -37,9 +37,11 @@ pub trait SceneEffect {
 }
 
 impl Renderer {
-    /// 装上附加通道。创建时显卡报错就返回原因，照原样画。
+    /// 按名字装上附加通道，同名的换掉。多个通道按装上的先后顺序画。
+    /// 创建时显卡报错就返回原因，照原样画。
     pub fn set_scene_effect(
         &mut self,
+        name: &'static str,
         make: impl FnOnce(&Device) -> Box<dyn SceneEffect>,
     ) -> Result<(), String> {
         let device = &self.screen.device;
@@ -48,12 +50,13 @@ impl Renderer {
         if let Some(e) = pollster::block_on(validation.pop()) {
             return Err(e.to_string());
         }
-        self.effect = Some(effect);
+        self.remove_scene_effect(name);
+        self.effects.push((name, effect));
         Ok(())
     }
 
-    /// 撤掉附加通道。
-    pub fn remove_scene_effect(&mut self) {
-        self.effect = None;
+    /// 撤掉这个名字的附加通道。
+    pub fn remove_scene_effect(&mut self, name: &str) {
+        self.effects.retain(|(n, _)| *n != name);
     }
 }

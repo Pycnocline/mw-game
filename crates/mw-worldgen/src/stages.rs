@@ -8,12 +8,68 @@ use crate::lattice::Layer;
 use crate::ores::MAX_RADIUS;
 use crate::strata::{soil, Strata};
 use crate::terrain::SEA_LEVEL;
+use mw_world::BlockId;
 
 /// 雪线：高于此处的地表覆盖雪。
 const SNOW_LINE: i64 = 118;
 
 /// 深层岩的平均顶面高度，边界按列抖动 ±2 格。
 const DEEP_Y: i64 = 24;
+
+/// 黏土斑块的噪声层。
+fn clay_field() -> Layer {
+    Layer::new(0x810, 20, 100)
+}
+
+/// 一列的地表：高度、生态和最上两种方块。
+struct Column {
+    h: i64,
+    biome: Biome,
+    beach: bool,
+    clay: bool,
+    top: BlockId,
+    filler: BlockId,
+}
+
+fn column(ctx: &GenCtx, clay_field: &Layer, x: i64, z: i64) -> Column {
+    let p = ctx.palette;
+    let h = ctx.height.surface(ctx.seed, x, z);
+    let biome = ctx.climate.biome(ctx.seed, x, z);
+    let beach = h <= SEA_LEVEL + 1;
+    let (mut top, filler) = biome.ground(p);
+    let (silty_top, filler) = soil(biome, beach, top, filler, p);
+    top = silty_top;
+    // 浅水底的黏土斑块：连同下面三层。
+    let clay = (SEA_LEVEL - 6..SEA_LEVEL).contains(&h) && clay_field.sample(ctx.seed, x, z) > 30;
+    if clay {
+        top = p.decor.clay;
+    } else if beach && biome != Biome::Wetland {
+        top = p.sand;
+    } else if h >= SNOW_LINE {
+        top = p.snow;
+    }
+    Column {
+        h,
+        biome,
+        beach,
+        clay,
+        top,
+        filler,
+    }
+}
+
+/// 从高处往下看到的第一层：返回 `(y, 方块)`，水面和冰面算在内，树木和植物不算。
+/// 和 [`TerrainStage`] 用同一套规则，远景之类不必生成区块就能取到。
+pub fn top_of_column(ctx: &GenCtx, x: i64, z: i64) -> (i64, BlockId) {
+    let c = column(ctx, &clay_field(), x, z);
+    if c.h >= SEA_LEVEL {
+        (c.h, c.top)
+    } else if c.biome == Biome::Tundra {
+        (SEA_LEVEL, ctx.palette.decor.ice)
+    } else {
+        (SEA_LEVEL, ctx.palette.water)
+    }
+}
 
 /// 基岩、岩层、填充层、地表层和海平面以下的水。
 pub struct TerrainStage;
@@ -26,26 +82,18 @@ impl Stage for TerrainStage {
     fn apply(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
         let (ox, oy, oz) = chunk.origin();
         let p = ctx.palette;
-        let clay_field = Layer::new(0x810, 20, 100);
+        let clay_field = clay_field();
         for z in oz..oz + SIZE {
             for x in ox..ox + SIZE {
-                let h = ctx.height.surface(ctx.seed, x, z);
-                let biome = ctx.climate.biome(ctx.seed, x, z);
-                let beach = h <= SEA_LEVEL + 1;
-                let (mut top, filler) = biome.ground(p);
-                let (silty_top, filler) = soil(biome, beach, top, filler, p);
-                top = silty_top;
+                let Column {
+                    h,
+                    biome,
+                    beach,
+                    clay,
+                    top,
+                    filler,
+                } = column(ctx, &clay_field, x, z);
                 let strata = Strata::column(ctx, biome, x, z);
-                // 浅水底的黏土斑块：连同下面三层。
-                let clay = (SEA_LEVEL - 6..SEA_LEVEL).contains(&h)
-                    && clay_field.sample(ctx.seed, x, z) > 30;
-                if clay {
-                    top = p.decor.clay;
-                } else if beach && biome != Biome::Wetland {
-                    top = p.sand;
-                } else if h >= SNOW_LINE {
-                    top = p.snow;
-                }
                 let deep = DEEP_Y - 2 + below(hash2(ctx.seed, 0x801, x, z), 5) as i64;
                 let frozen = biome == Biome::Tundra && h < SEA_LEVEL;
                 for y in oy..oy + SIZE {
