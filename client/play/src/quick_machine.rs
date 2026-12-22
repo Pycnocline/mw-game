@@ -1,6 +1,10 @@
 //! 不开窗口的机器操作：手持原料或燃料右键直接放入，空手潜行右键取出成品，
 //! 流向扳手潜行右键复制配方和各面进出、右键粘贴；
 //! 没复制过时扳手右键切换点到的那个面。
+//! 手持更高档的同种机器右键是原地换档（见 `upgrade`）。
+
+#[cfg(feature = "factory")]
+mod upgrade;
 
 use crate::game::VoxelGame;
 use crate::survival::Survival;
@@ -29,7 +33,9 @@ impl VoxelGame {
         &mut self,
         input: &FrameInput,
         out: &FrameOutput,
-        survival: Option<&mut Survival<'_>>,
+        #[cfg_attr(not(feature = "factory"), allow(unused_mut))] mut survival: Option<
+            &mut Survival<'_>,
+        >,
         notes: &mut Vec<String>,
     ) -> bool {
         #[cfg(feature = "factory")]
@@ -50,6 +56,9 @@ impl VoxelGame {
             if used && wrench {
                 let normal = hit.normal.to_array();
                 return self.paste_setup(pos, notes) || self.turn_face(pos, normal, notes);
+            }
+            if used && self.upgrade_machine(pos, survival.as_deref_mut(), notes) {
+                return true;
             }
             if used {
                 return self.quick_insert(pos, survival, notes);

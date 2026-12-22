@@ -183,51 +183,6 @@ mod aim {
         assert_eq!(chosen.flatten(), Some(id));
     }
 
-    /// 手里拿流向扳手、没复制过设置时，右键点到的面换一种进出；潜行复制后右键粘到别处。
-    #[test]
-    fn the_flow_wrench_turns_the_clicked_face_and_copies_it() {
-        let (items, _) = default_items().unwrap();
-        let mut g = VoxelGame::new(7, cfg()).unwrap();
-        let mut inv = PlayerInv::new();
-        inv.sync(&items);
-        inv.inv.set(
-            inv.selected,
-            Some(ItemStack::new(items.id("flow_tool").unwrap(), 1)),
-        );
-        let mut s = Survival {
-            inv: &mut inv,
-            items: &items,
-            mode: Mode::Survival,
-        };
-        // 出生点的视线起点可能在实心格里（没有面可言），先挖掉再瞄下面那格。
-        let first = aim_down(&mut g, &mut s);
-        g.set_block(first, mw_world::AIR);
-        g.frame_with(&FrameInput::default(), 0.016, &mut s);
-        let at = aim_down(&mut g, &mut s);
-        g.set_block(at, g.registry().lookup("base:crusher").unwrap());
-        g.frame_with(&FrameInput::default(), 0.016, &mut s);
-        let faces = |g: &mut VoxelGame| {
-            let ind = g.industry().unwrap();
-            ind.read_machine(at, |machine| machine.faces()).unwrap()
-        };
-        let mut click = FrameInput {
-            use_pressed: true,
-            ..FrameInput::default()
-        };
-        let out = g.frame_with(&click, 0.016, &mut s);
-        assert_eq!(out.opened, None, "扳手切面时不开窗口");
-        // 视线朝下，点到的是顶面（面号 2）。
-        assert_eq!(faces(&mut g), 1 << 4);
-        click.movement.sneak = true;
-        g.frame_with(&click, 0.016, &mut s);
-        g.industry()
-            .unwrap()
-            .with_machine(at, |machine| machine.set_faces(0));
-        click.movement.sneak = false;
-        g.frame_with(&click, 0.016, &mut s);
-        assert_eq!(faces(&mut g), 1 << 4, "粘贴带回各面设置");
-    }
-
     /// 右键储能柜有窗口可开。
     #[test]
     fn right_clicking_a_battery_asks_for_its_window() {

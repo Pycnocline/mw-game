@@ -54,6 +54,8 @@ pub struct BlockEntities {
     next_port_seq: u32,
     /// Saved state waiting for the machine block at that position to appear.
     parked: BTreeMap<BlockPos, MachineState>,
+    /// 马上要原地换档的位置：换方块时库存和设置跟过去，不退给玩家。
+    swapping: std::collections::BTreeSet<BlockPos>,
     gate: Option<Gate>,
     /// 机器方块冷启动的升温毫秒数；没登记的机器没有升温。
     warmups: BTreeMap<BlockId, u64>,
@@ -114,6 +116,11 @@ impl BlockEntities {
         self.parked.insert(pos, state);
     }
 
+    /// 下一次 `pos` 处换成另一种机器方块时，把库存、在做的批次和设置带过去。
+    pub fn keep_on_swap(&mut self, pos: BlockPos) {
+        self.swapping.insert(pos);
+    }
+
     // Plant ids increase on attachment and are never recycled. Avoid taking
     // a machine lock or reading its inventory to reconstruct that order.
     pub(crate) fn attachments(&self) -> impl Iterator<Item = (usize, BlockPos)> + '_ {
@@ -157,16 +164,21 @@ impl BlockEntities {
             let WorldEvent::BlockChanged { pos, old, new } = *event else {
                 continue;
             };
-            let saved = self.parked.remove(&pos);
+            let mut saved = self.parked.remove(&pos);
+            let keep = self.swapping.remove(&pos) && self.kinds.contains_key(&new);
             if self.kinds.contains_key(&old) {
                 if let Some(machine) = self.at.remove(&pos).and_then(|id| plant.remove_machine(id))
                 {
                     self.observed.remove(pos);
-                    dropped.push(Dropped {
-                        pos,
-                        fluids: machine.fluids(),
-                        items: machine.dismantle(),
-                    });
+                    if keep {
+                        saved = Some(machine.capture());
+                    } else {
+                        dropped.push(Dropped {
+                            pos,
+                            fluids: machine.fluids(),
+                            items: machine.dismantle(),
+                        });
+                    }
                 }
             }
             if let Some(kind) = self.kinds.get(&new) {

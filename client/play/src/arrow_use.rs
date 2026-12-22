@@ -73,3 +73,25 @@ pub(crate) fn arrow_use(
     };
     out.notices.extend(notice);
 }
+
+#[cfg(feature = "factory")]
+const NAMES: [&str; 6] = ["east", "west", "up", "down", "south", "north"];
+
+#[cfg(feature = "factory")]
+impl VoxelGame {
+    /// 手持流向扳手瞄着管线时，这一下会把流向设成哪边；不是管线或没有可指的邻格返回 `None`。
+    pub fn arrow_preview(&self, hit: Option<mw_player::Hit>) -> Option<String> {
+        let c = hit?.cell;
+        let cell = BlockPos::new(c.x, c.y, c.z);
+        let block = self.block(cell)?;
+        let factory = self.dim.simulation.state().factory.as_ref()?;
+        factory.conduits.blocks().get(block)?;
+        let next = facing_neighbour(self, cell, self.player().look.direction())?;
+        let step = STEPS.iter().position(|&s| cell.offset(s) == next)?;
+        let side = crate::i18n::tr(&format!("play.face.{}", NAMES[step]));
+        Some(crate::i18n::tr_args(
+            "play.arrow.preview",
+            &[("side", &side)],
+        ))
+    }
+}

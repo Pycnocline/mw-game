@@ -35,12 +35,15 @@ const AIR_TONES: Tones = [
     Color32::from_rgb(52, 112, 196),
 ];
 
+/// 饱腹图标轮廓是斜的，叠着画分不清有几个，一格挨一格摆。
+const FOOD_PITCH: f32 = CELLS as f32;
+
 /// 一行 `n` 个图标的宽度。
-fn row_width(n: u32, art: f32) -> f32 {
+fn row_width(n: u32, art: f32, pitch: f32) -> f32 {
     if n == 0 {
         0.
     } else {
-        ((n - 1) as f32 * PITCH + CELLS as f32) * art
+        ((n - 1) as f32 * pitch + CELLS as f32) * art
     }
 }
 
@@ -70,7 +73,7 @@ fn hearts(p: &Painter, from: Pos2, art: f32, v: &VitalsView) {
 fn drumsticks(p: &Painter, right: f32, y: f32, art: f32, h: &HungerView) {
     // 从左往右画，和生命行一样让右边的描边压住左边。
     for i in (0..u32::from(h.max).div_ceil(PER_ICON)).rev() {
-        let at = Pos2::new(right - (i as f32 * PITCH + CELLS as f32) * art, y);
+        let at = Pos2::new(right - (i as f32 * FOOD_PITCH + CELLS as f32) * art, y);
         let have = u32::from(h.bar).saturating_sub(i * PER_ICON).min(PER_ICON);
         let fill = fill_of(have, Fill::Right);
         vitals_icons::draw(p, at, art, &DRUMSTICK, fill, FOOD_TONES);
@@ -109,21 +112,21 @@ pub(super) fn vitals_rects(
     let y = hotbar.top() - LIFT * scale - icon;
     let hearts = Rect::from_min_size(
         Pos2::new(hotbar.left(), y),
-        egui::vec2(row_width(v.max_health.div_ceil(PER_ICON), art), icon),
+        egui::vec2(row_width(v.max_health.div_ceil(PER_ICON), art, PITCH), icon),
     );
-    let right_row = |n: u32, y: f32| {
-        let w = row_width(n, art);
+    let right_row = |n: u32, y: f32, pitch: f32| {
+        let w = row_width(n, art, pitch);
         Rect::from_min_size(Pos2::new(hotbar.right() - w, y), egui::vec2(w, icon))
     };
     let hunger_rect = hunger
         .filter(|h| h.max > 0)
-        .map(|h| right_row(u32::from(h.max).div_ceil(PER_ICON), y));
+        .map(|h| right_row(u32::from(h.max).div_ceil(PER_ICON), y, FOOD_PITCH));
     let air_y = if hunger_rect.is_some() {
         y - icon - art
     } else {
         y
     };
-    let air = (v.air_ms < v.max_air_ms).then(|| right_row(10, air_y));
+    let air = (v.air_ms < v.max_air_ms).then(|| right_row(10, air_y, PITCH));
     VitalsRects {
         hearts,
         hunger: hunger_rect,

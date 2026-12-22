@@ -59,6 +59,8 @@ pub const VISIBLE_ROWS: usize = 5;
 const CELL: f32 = SLOT_SIZE;
 const PITCH: f32 = CELL + 2.0;
 const SIDE: f32 = 28.0;
+/// 左侧栏按钮放得下两个字。
+const SIDE_W: f32 = 44.0;
 const BAR_W: f32 = 12.0;
 const STACK: u64 = 64;
 const BUCKET_ML: u64 = 1_000;
@@ -143,9 +145,9 @@ impl VaultScreen {
     /// 左侧栏第 `i` 个按钮：0 栏目、1 排序字段、2 升降序。
     pub fn side_rect(&self, i: usize) -> Rect {
         Rect::new(
-            self.rect.x - SIDE - 6.0,
+            self.rect.x - SIDE_W - 6.0,
             self.rect.y + 30.0 + i as f32 * (SIDE + 6.0),
-            SIDE,
+            SIDE_W,
             SIDE,
         )
     }

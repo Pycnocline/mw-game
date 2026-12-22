@@ -121,6 +121,11 @@ impl Industry {
         site::apply(factory, world, &events)
     }
 
+    /// 下一次 `pos` 处换机器方块时保留库存和设置，供原地换档。
+    pub fn keep_on_swap(&mut self, pos: BlockPos) {
+        self.shop.factory.machines.keep_on_swap(pos);
+    }
+
     /// 按秒推进工业时钟。
     pub fn tick(&mut self, dt: f32) {
         if !dt.is_finite() || dt < 0.0 {

@@ -22,15 +22,15 @@ impl VaultScreen {
             VaultSort::Name => "ui.vault.side.name",
             VaultSort::Count => "ui.vault.side.count",
         };
-        let dir = if self.query.descending { "↓" } else { "↑" };
+        let dir = if self.query.descending {
+            "ui.vault.side.desc"
+        } else {
+            "ui.vault.side.asc"
+        };
         let glyphs = [
-            crate::i18n::tr(tab)
-                .chars()
-                .next()
-                .unwrap_or('?')
-                .to_string(),
+            crate::i18n::tr(tab),
             crate::i18n::tr(sort),
-            dir.to_string(),
+            crate::i18n::tr(dir),
         ];
         for (i, g) in glyphs.iter().enumerate() {
             let r = self.side_rect(i);
