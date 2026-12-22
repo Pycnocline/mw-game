@@ -77,13 +77,44 @@ impl VoxelGame {
         port.is_some() && self.dim.streamer.world().block(pos) == port
     }
 
-    /// 导出口现在送什么，给玩家的提示。
-    pub fn port_fluid_notice(&self, key: &str) -> String {
-        if key.is_empty() {
-            return crate::i18n::tr("play.vault.port_fluid_off");
+    /// 拿着的东西能指定给导出口时，返回它的登记键。
+    pub fn online_port_item(&self, held: Option<mw_items::ItemStack>) -> Option<String> {
+        held.map(|stack| self.items().get(stack.item).key.clone())
+    }
+
+    /// 导出口现在送什么，给玩家的提示。`asked` 是刚才是否拿着东西点的。
+    pub fn port_notice(
+        &self,
+        pos: mw_world::BlockPos,
+        fluid: &str,
+        item: &str,
+        asked: bool,
+    ) -> String {
+        let named = self.items().id(item);
+        let named = named.map(|id| crate::i18n::item_def_name(self.items().get(id)));
+        let say = |key: &str, name: &str| crate::i18n::tr_args(key, &[("item", name)]);
+        match (asked, named) {
+            (true, Some(name)) => say("play.vault.port_set", &name),
+            (true, None) => crate::i18n::tr("play.vault.port_cleared"),
+            _ if !fluid.is_empty() => {
+                let name =
+                    crate::look_factory::fluid_name(fluid).unwrap_or_else(|| fluid.to_owned());
+                crate::i18n::tr_args("play.vault.port_fluid_set", &[("fluid", &name)])
+            }
+            (false, Some(name)) => say("play.vault.port_shows", &name),
+            (false, None) if self.beside_tank(pos) => crate::i18n::tr("play.vault.port_fluid_off"),
+            (false, None) => crate::i18n::tr("play.vault.port_empty"),
         }
-        let name = crate::look_factory::fluid_name(key).unwrap_or_else(|| key.to_owned());
-        crate::i18n::tr_args("play.vault.port_fluid_set", &[("fluid", &name)])
+    }
+
+    fn beside_tank(&self, pos: mw_world::BlockPos) -> bool {
+        let tank = self.registry().lookup("base:tank");
+        let world = self.dim.streamer.world();
+        [-1, 1].into_iter().any(|d| {
+            [[d, 0, 0], [0, d, 0], [0, 0, d]]
+                .into_iter()
+                .any(|step| tank.is_some() && world.block(pos.offset(step)) == tank)
+        })
     }
 
     /// 右键的是单品巨库控制器时，给出指定物品的命令和给玩家的提示。

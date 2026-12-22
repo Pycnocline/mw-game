@@ -5,13 +5,12 @@
 //! 节拍与物品共用（见 `ports`），一个口一拍最多搬 [`PORT_FLUID_ML`] 毫升（暂定值）。
 //! 液体在库网里用工厂的液体编号记，和储罐存档一致。
 
-use crate::ports::{EXPORT, IMPORT};
 use crate::VaultNet;
 use mw_factory_host::FactoryState;
 use mw_vault::media::Medium;
 use mw_vault::terminal::Terminal;
 use mw_vault::vault::Stock;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, World};
+use mw_world::{BlockPos, World};
 
 /// 一个口一拍最多搬的毫升数。
 pub const PORT_FLUID_ML: u32 = 1_000;
@@ -108,33 +107,6 @@ impl VaultNet {
             }
         }
         left < PORT_FLUID_ML
-    }
-
-    /// 只搬液体的一拍：服务端用，物品的导入导出口只在单机运行。返回是否搬动过。
-    pub fn tick_fluid_ports(
-        &mut self,
-        blocks: &dyn BlockRegistry,
-        mut tanks: Tanked<'_>,
-        allows: &Allows<'_>,
-        dt_ms: u64,
-    ) -> bool {
-        let beats = self.ports.beats(dt_ms);
-        if beats == 0 {
-            return false;
-        }
-        let at = self.port_positions();
-        let mut moved = false;
-        for _ in 0..beats {
-            for &pos in &at {
-                let name = tanks.1.block(pos).and_then(|id| blocks.def(id));
-                match name.map(|d| d.name.as_str()) {
-                    Some(IMPORT) => moved |= self.import_fluid(pos, allows, &mut tanks),
-                    Some(EXPORT) => moved |= self.export_fluid(pos, allows, &mut tanks),
-                    _ => {}
-                }
-            }
-        }
-        moved
     }
 
     /// `pos` 处的导出口现在指定的液体。

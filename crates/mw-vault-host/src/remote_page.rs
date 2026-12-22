@@ -71,6 +71,8 @@ pub enum RemotePage {
     Port {
         /// 正在送的液体登记名；没指定为空。
         fluid: String,
+        /// 指定的物品登记键；没指定为空。
+        item: String,
     },
 }
 
@@ -107,8 +109,8 @@ impl RemotePage {
     pub(crate) fn write(&self, w: &mut Writer) {
         match self {
             Self::Cabinet(c) => c.write(w),
-            Self::Port { fluid } => {
-                w.u32(4).bytes(fluid.as_bytes());
+            Self::Port { fluid, item } => {
+                w.u32(4).bytes(fluid.as_bytes()).bytes(item.as_bytes());
             }
             Self::Drive(disks) => {
                 w.u32(0).u32(disks.len() as u32);
@@ -182,7 +184,10 @@ impl RemotePage {
                 Self::Providers(groups)
             }
             3 => Self::Cabinet(RemoteCabinet::read(r)?),
-            4 => Self::Port { fluid: text(r)? },
+            4 => Self::Port {
+                fluid: text(r)?,
+                item: text(r)?,
+            },
             _ => return Err("未知库网窗口".into()),
         })
     }
@@ -200,9 +205,10 @@ impl VaultNet {
     ) -> Option<RemotePage> {
         let block = world.block(pos).and_then(|id| blocks.def(id));
         if block.is_some_and(|d| d.name == crate::ports::EXPORT) {
-            // 液体名要工厂的液体表，由调用方填。
+            // 名称要工厂的液体表和物品表，由调用方填。
             return Some(RemotePage::Port {
                 fluid: String::new(),
+                item: String::new(),
             });
         }
         if self.is_rack(pos) {

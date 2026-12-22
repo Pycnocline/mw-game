@@ -18,6 +18,8 @@ pub(crate) struct OnlineTerminal {
     request: Option<BlockPos>,
     /// 换过液体的导出口。
     port: Option<BlockPos>,
+    /// 刚才点导出口时手上拿着东西。
+    asked: bool,
     /// 正开着的终端：位置、查询条件、最近一次内容。
     open: Option<(BlockPos, VaultFilter, TerminalView)>,
     /// 等着发给服务端的操作。
@@ -35,10 +37,16 @@ impl OnlineTerminal {
         self.request = Some(pos);
     }
 
-    pub(super) fn next_port_fluid(&mut self, pos: BlockPos) {
-        let op = VaultOp::Gear(mw_net::GearOp::PortFluid);
+    /// 右键导出口：空手换液体，拿着东西指定或取消那种物品；随后查一次现状。
+    pub(super) fn use_port(&mut self, pos: BlockPos, item: Option<String>) {
+        let asked = item.is_some();
+        let op = VaultOp::Gear(match item {
+            Some(item) => mw_net::GearOp::PortItem { item },
+            None => mw_net::GearOp::PortFluid,
+        });
         self.ops.push(([pos.x, pos.y, pos.z], op));
         self.port = Some(pos);
+        self.asked = asked;
     }
 
     pub(super) fn bulk_lock(&mut self, pos: BlockPos, item: Option<String>) {
@@ -70,6 +78,10 @@ impl VoxelUi {
     }
 
     /// 换过液体、等命令落定后要问一次的导出口。
+    pub(crate) fn port_asked(&self) -> bool {
+        self.online_terminal.asked
+    }
+
     pub(crate) fn take_port_query(&mut self) -> Option<BlockPos> {
         self.online_terminal.port.take()
     }

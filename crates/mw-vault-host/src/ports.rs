@@ -24,7 +24,7 @@ pub const PORT_BATCH: u32 = 4;
 /// 一次调用最多补跑的拍数，停顿更久的部分不补。
 const MAX_CATCH_UP: u64 = 20;
 const VERSION: u8 = 2;
-pub(crate) const IMPORT: &str = "base:vault_port_in";
+const IMPORT: &str = "base:vault_port_in";
 pub(crate) const EXPORT: &str = "base:vault_port_out";
 pub(crate) const SIDES: [[i32; 3]; 6] = [
     [0, -1, 0],
@@ -117,6 +117,11 @@ impl Ports {
 }
 
 impl VaultNet {
+    /// `pos` 处的导出口现在指定的物品。
+    pub fn port_item(&self, pos: BlockPos) -> Option<ItemId> {
+        self.ports.filters.get(&pos).copied()
+    }
+
     /// 右键 `pos`。`name` 是该格方块名，`held` 是手上的物品种类。
     pub fn use_port(&mut self, pos: BlockPos, name: &str, held: Option<ItemId>) -> PortUse {
         match name {
@@ -178,7 +183,8 @@ impl VaultNet {
         moved
     }
 
-    pub(crate) fn port_positions(&mut self) -> Vec<BlockPos> {
+    /// 网络里全部导入导出口的位置。
+    pub fn port_positions(&mut self) -> Vec<BlockPos> {
         let site = self.network.site();
         if self.ports.at.0 != site.revision() {
             let at = site

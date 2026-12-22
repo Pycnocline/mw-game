@@ -81,6 +81,11 @@ pub enum GearOp {
     },
     /// 流体导出口换下一种要送的液体。
     PortFluid,
+    /// 拿着一种物品右键导出口：指定它，已经指定的就取消。
+    PortItem {
+        /// 物品登记键。
+        item: String,
+    },
 }
 
 /// 一次操作里背包的变化。
@@ -140,7 +145,7 @@ impl VaultNet {
             GearOp::RackInsert { .. } | GearOp::RackEject { .. } => self.is_rack(pos),
             GearOp::BulkLock { .. } => self.site().bulk_medium(pos) == Some(Medium::Item),
             GearOp::CabinetClick { .. } => self.cabinet(pos).is_some(),
-            GearOp::PortFluid => self.is_port(pos),
+            GearOp::PortFluid | GearOp::PortItem { .. } => self.is_port(pos),
             _ => self.is_terminal(pos) && self.site().online(pos),
         }
     }
@@ -218,6 +223,9 @@ impl VaultNet {
                 out.give.push(Carried::of(items, card_stack(items, bytes)?));
             }
             GearOp::PortFluid => {}
+            GearOp::PortItem { item } => {
+                items.id(item)?;
+            }
             GearOp::CabinetClick { socket, slot, part } => {
                 return self.cabinet_bag(pos, usize::from(*socket), *slot, part, items);
             }
@@ -276,6 +284,9 @@ impl VaultNet {
                 self.cabinet_click(pos, usize::from(*socket), part, items)
             }
             GearOp::PortFluid => self.next_port_fluid(pos).is_some(),
+            GearOp::PortItem { item } => items.id(item).is_some_and(|id| {
+                self.use_port(pos, crate::ports::EXPORT, Some(id)) != crate::PortUse::Nothing
+            }),
         }
     }
 }

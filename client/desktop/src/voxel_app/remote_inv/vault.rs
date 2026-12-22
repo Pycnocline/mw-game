@@ -75,8 +75,10 @@ impl Play {
     /// 服务端终端内容到了。
     fn on_vault_contents(&mut self, pos: [i32; 3], view: Option<TerminalView>) {
         let pos = BlockPos::new(pos[0], pos[1], pos[2]);
-        if let Some(RemotePage::Port { fluid }) = view.as_ref().and_then(|v| v.page.as_ref()) {
-            let notice = self.game.port_fluid_notice(fluid);
+        if let Some(RemotePage::Port { fluid, item }) = view.as_ref().and_then(|v| v.page.as_ref())
+        {
+            let asked = self.vui.port_asked();
+            let notice = self.game.port_notice(pos, fluid, item, asked);
             self.push_notice(notice);
             return;
         }

@@ -2,6 +2,7 @@
 //!
 //! 状态与规则在 `mw-vault-host`，与单机同一份。玩家对库网的命令和查询还没有接入。
 
+mod ports;
 use super::FactoryHost;
 use crate::authority::handoff_hook::Part;
 use crate::authority::state::{qualify, split_qualified, AuthorityState};
@@ -10,7 +11,7 @@ use mw_items::ItemRegistry;
 use mw_items::RecipeRegistry;
 use mw_runtime::PackPlan;
 use mw_save::{DirStore, StateStore};
-use mw_vault_host::{Allows, BagMove, GearEnv, GearOp, PlanAsk, RemotePage, TerminalView};
+use mw_vault_host::{BagMove, GearEnv, GearOp, PlanAsk, RemotePage, TerminalView};
 use mw_vault_host::{VaultNet, VaultOp};
 use mw_world::{BlockId, BlockRegistry};
 use mw_world::{BlockPos, ChunkPos, Registry, WorldEvent};
@@ -97,7 +98,10 @@ impl FactoryHost {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
         let v = self.vault.as_mut()?;
         let mut page = v.net.remote_page(at, &v.items, &self.mirror, &v.blocks);
-        if let Some(RemotePage::Port { fluid }) = page.as_mut() {
+        if let Some(RemotePage::Port { fluid, item }) = page.as_mut() {
+            if let Some(id) = v.net.port_item(at) {
+                *item = v.items.get(id).key.clone();
+            }
             let key = v.net.port_fluid(at);
             let key = key.and_then(|k| self.state.industry.fluid_key(k));
             *fluid = key.unwrap_or_default().to_owned();
@@ -183,13 +187,11 @@ impl FactoryHost {
         }
     }
 
-    /// 订单和流体导出入口按游戏时间走。`allows` 按容器锁回答口能不能动用储罐。
-    pub(super) fn tick_vault(&mut self, dt_ms: u64, allows: &Allows<'_>) {
+    /// 订单按游戏时间走。
+    pub(super) fn tick_vault(&mut self, dt_ms: u64) {
         if let Some(v) = self.vault.as_mut() {
             v.net
                 .tick_orders(Some(&mut self.state), &self.mirror, &v.items, dt_ms);
-            let tanks = (&mut self.state, &self.mirror);
-            v.net.tick_fluid_ports(&v.blocks, tanks, allows, dt_ms);
         }
     }
 
