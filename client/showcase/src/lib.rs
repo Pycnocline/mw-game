@@ -58,6 +58,7 @@ pub mod magic_team;
 pub mod mega;
 pub mod mega_grid;
 pub mod nuclear;
+mod nuclear_fuel;
 mod nuclear_grand;
 pub mod nuclear_loop;
 mod pack_hall;

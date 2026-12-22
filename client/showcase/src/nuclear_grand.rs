@@ -5,6 +5,7 @@
 
 use crate::ctx::{advance_ms, goto, settle, wait_loaded};
 use crate::nuclear::{count_line, CENTER};
+use crate::nuclear_fuel;
 use crate::nuclear_loop::{fed, fill_tank};
 use crate::plants::off;
 use mw_play::VoxelGame;
@@ -18,10 +19,12 @@ const ARRAY: &str = "storage_array_controller";
 const STORE_PORT: [i32; 3] = [0, 0, -1];
 /// 厂区里各有几个，数据改动后对不上就说明造型脚本漏摆了。
 const PAIRS: usize = 2;
-const TANKS: usize = 8;
+const TANKS: usize = 9; // 八个给大堆芯，一个给乏燃料水池
 const MAINS: usize = 8;
 /// 新燃料棒的入口，相对控制器，按堆芯朝北写。
 const FRESH: [i32; 3] = [-2, 0, 18];
+/// 乏燃料棒的退料口，同上。
+const SPENT: [i32; 3] = [2, 0, 18];
 /// 一层格架靠外的一格，也相对控制器。
 const GRID: [i32; 3] = [4, -11, 9];
 /// 满盘 64 件组件，每件 9 根。
@@ -36,6 +39,7 @@ pub(crate) struct Grand {
     turbines: Vec<BlockPos>,
     tanks: Vec<BlockPos>,
     arrays: Vec<BlockPos>,
+    basins: Vec<BlockPos>,
 }
 
 /// 大堆芯里的一格：厂区左半边的那座朝南摆，和朝北的相差半圈。
@@ -99,6 +103,7 @@ impl Grand {
             TURBINE => self.turbines.push(at),
             TANK => self.tanks.push(at),
             ARRAY => self.arrays.push(at),
+            nuclear_fuel::BASIN => self.basins.push(at),
             _ => {}
         }
     }
@@ -108,8 +113,10 @@ impl Grand {
         Ok(vec![
             count_line("数据里的大堆芯", self.pools.len(), PAIRS),
             count_line("数据里的整机汽轮机组", self.turbines.len(), PAIRS),
-            count_line("数据里的大堆芯水罐", self.tanks.len(), TANKS),
+            count_line("数据里的大水罐", self.tanks.len(), TANKS),
             count_line("数据里的主蒸汽管", fed("main")?, MAINS),
+            count_line("数据里的乏燃料水池", self.basins.len(), 1),
+            count_line("数据里的退料管", fed("spent")?, PAIRS),
         ])
     }
 
@@ -118,7 +125,7 @@ impl Grand {
         let mut bad = Vec::new();
         for &at in &self.tanks {
             if !fill_tank(game, at, WATER_ML)? {
-                bad.push(format!("FAIL 大堆芯的水罐 {at:?} 装不进水"));
+                bad.push(format!("FAIL 大水罐 {at:?} 装不进水"));
             }
         }
         for &at in &self.arrays {
@@ -139,7 +146,20 @@ impl Grand {
                 bad.push(format!("FAIL 大堆芯只装进 {put:?} 根燃料棒"));
             }
         }
+        for &basin in &self.basins {
+            bad.extend(nuclear_fuel::start(game, basin)?);
+        }
         Ok(bad)
+    }
+
+    /// 两座堆芯退下来的燃料进同一口水池。
+    pub(crate) fn fuel(&self, game: &mut VoxelGame, when: &str) -> Result<Vec<String>, String> {
+        let outlets: Vec<BlockPos> = self.pools.iter().map(|&p| cell(p, SPENT)).collect();
+        let mut lines = Vec::new();
+        for &basin in &self.basins {
+            lines.extend(nuclear_fuel::check(game, basin, &outlets, when)?);
+        }
+        Ok(lines)
     }
 
     /// 堆芯在运转、格架发光，机组发的电存进了储能阵列。

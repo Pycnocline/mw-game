@@ -736,6 +736,17 @@
    "tanks_out": []
   },
   {
+   "block": "base:fuel_basin_controller_t6",
+   "station": "plant_port",
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [],
+   "tanks_out": []
+  },
+  {
    "block": "base:grand_turbine_controller_t6",
    "station": "plant_port",
    "tier": 6,
