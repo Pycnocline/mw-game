@@ -11,7 +11,7 @@ mod shard_adapter;
 mod site;
 mod system;
 pub use mw_structure::star_forge_blueprint::{
-    star_forge_blueprint, star_forge_parts, Dock, STAR_FORGE_DOCKS, STAR_FORGE_ID,
+    star_forge_blueprint, star_forge_parts, Dock, STAR_FORGE_CORE, STAR_FORGE_DOCKS, STAR_FORGE_ID,
 };
 pub use mw_structure::Slot;
 pub use mw_structure::{Facing, PlanCell, Shape};

@@ -5,6 +5,7 @@ use crate::star_forge_save::{Reader, Writer};
 use mw_endgame::star_core::CoreSaved;
 use mw_endgame::star_forge::{Bay, Chamber, Forge, Order, Recipe};
 use mw_machine::{Factory, Machine};
+use mw_structure::Facing;
 use mw_world::BlockPos;
 use std::collections::BTreeMap;
 use std::sync::{RwLock, Weak};
@@ -34,6 +35,8 @@ fn idle(o: &Option<Order>) -> bool {
 /// 一台成形熔炉。
 pub(crate) struct Row {
     forge: Forge,
+    /// 控制器朝向。
+    pub facing: Facing,
     /// 每个舱这一轮做的热锭物品。
     making: Vec<u32>,
     /// 已做出、热锭出口还放不下的产物。
@@ -47,6 +50,7 @@ impl Row {
     pub fn new(now: u64) -> Self {
         Self {
             forge: Forge::new(&[]),
+            facing: Facing::North,
             making: Vec::new(),
             owed: BTreeMap::new(),
             ports: Default::default(),
@@ -93,6 +97,10 @@ impl Row {
                 .and_then(|pos| factory.machines.machine_at(pos))
                 .and_then(|id| factory.plant.machine_handle(id));
         }
+    }
+
+    pub fn lit(&self) -> bool {
+        self.forge.core.lit()
     }
 
     pub fn reading(&self) -> StarForgeReading {

@@ -9,7 +9,9 @@
 use crate::star_forge_clock::Forges;
 use crate::star_forge_row::Row;
 use mw_machine::Factory;
-use mw_structure::star_forge_blueprint::{star_forge_parts, STAR_FORGE_CONTROLLER};
+use mw_structure::star_forge_blueprint::{
+    star_forge_parts, STAR_FORGE_CONTROLLER, STAR_FORGE_CORE,
+};
 use mw_structure::Facing;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, WorldEvent};
 use std::collections::{BTreeMap, BTreeSet};
@@ -100,6 +102,15 @@ impl StarForgeSite {
         rows.get(&controller).map(Row::reading)
     }
 
+    /// 点着的成形熔炉的炉心格位置，给画面特效用。
+    pub fn lit_cores(&self) -> Vec<BlockPos> {
+        let rows = self.forges.rows.read().unwrap_or_else(|e| e.into_inner());
+        rows.iter()
+            .filter(|(_, row)| row.lit())
+            .map(|(&pos, row)| offset(pos, row.facing, STAR_FORGE_CORE))
+            .collect()
+    }
+
     /// 在结构复检完成后更新熔炉。`controllers` 是结构跟踪器认得的全部控制器（含别的结构的），
     /// `facing` 回答某个控制器位置是否成形、朝哪边。借用跟踪器的清单，区块载入不用再扫一遍。
     pub fn apply(
@@ -167,6 +178,7 @@ impl StarForgeSite {
                 }
                 row
             });
+            row.facing = dir;
             row.set_ports(ports);
             row.set_bays(bays);
         }

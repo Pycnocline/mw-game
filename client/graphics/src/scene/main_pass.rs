@@ -59,6 +59,7 @@ impl Renderer {
                 }
             }
             v.prepare_rain(&s.device, self.stage.output(), wide);
+            v.prepare_energy(&s.device, self.stage.output());
             &*v
         });
         let timer = s.timer.as_ref();

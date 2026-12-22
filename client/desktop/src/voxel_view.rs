@@ -184,6 +184,13 @@ pub fn set_environment(gpu: &mut Renderer, env: &mw_world::environment::Environm
     }
 }
 
+/// 点着的恒星熔炉的光球和光束交给渲染器。每帧调用。
+pub fn set_energy(gpu: &mut Renderer, game: &mw_play::VoxelGame) {
+    if let Some((voxels, _)) = gpu.voxels() {
+        voxels.set_energy(&game.energy_beams());
+    }
+}
+
 /// 世界里的掉落物交给渲染器：方块用真实贴图的小方块，其他物品是图标做的薄片。
 /// 每帧调用，没有掉落物时清空上一帧的。
 /// 生物也走同一条动态网格通道，画成简单的盒子模型。

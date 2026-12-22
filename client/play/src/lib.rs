@@ -56,6 +56,7 @@ mod doors;
 mod drawer_use;
 mod drop_look;
 mod dropped;
+mod energy_view;
 mod environment;
 #[cfg(feature = "factory")]
 mod expedition;

@@ -11,6 +11,7 @@ pub mod convert;
 pub mod cross;
 pub mod daylight;
 pub mod drops;
+pub mod energy;
 pub mod finishes;
 pub mod frustum;
 pub mod glow;

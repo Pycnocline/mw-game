@@ -14,6 +14,7 @@ pub mod cull;
 mod deferred;
 mod dynamic;
 pub mod effects;
+mod energy;
 mod facing;
 #[cfg(test)]
 mod facing_tests;
@@ -140,6 +141,7 @@ pub struct VoxelRenderer {
     /// Optional sky override derived from the authoritative environment snapshot.
     pub sky_override: Option<SkyState>,
     rain: rain::Rain,
+    energy: energy::Energy,
     /// 天空有没有露出来，决定云图画多细。
     sky_probe: sky_probe::SkyProbe,
     pub pack_origin: String,
@@ -224,6 +226,7 @@ impl VoxelRenderer {
             fog: [90., 150.],
             sky_override: None,
             rain: rain::Rain::default(),
+            energy: Default::default(),
             sky_probe: sky_probe::SkyProbe::new(device),
             pack_origin: used.origin.clone(),
             pack: used,

@@ -27,6 +27,9 @@ pub struct Dock {
     pub up: [i32; 3],
 }
 
+/// 炉心相对控制器的偏移（控制器朝默认方向时）。
+pub const STAR_FORGE_CORE: [i32; 3] = [0, 111, -50];
+
 /// 熔星炉的停靠点。是否通电目前按整机是否成形判断。
 pub const STAR_FORGE_DOCKS: &[Dock] = &[Dock {
     id: "base:star_forge/platform",
