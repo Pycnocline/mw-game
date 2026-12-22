@@ -52,4 +52,11 @@ pub trait TerrainRead {
 pub trait TerrainWrite {
     /// 把一格改成给定方块。区块已由 `check` 保证加载，宿主不得失败。
     fn set(&mut self, pos: BlockPos, block: BlockId);
+
+    /// 改写同一区块里的许多格，结果须与逐格 [`Self::set`] 相同。
+    /// 成片改动走这里，宿主可以换成更快的整块写法。
+    fn set_many(&mut self, chunk: [i32; 3], sets: &[(BlockPos, BlockId)]) {
+        let _ = chunk;
+        sets.iter().for_each(|&(pos, block)| self.set(pos, block));
+    }
 }

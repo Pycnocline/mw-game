@@ -133,7 +133,7 @@ impl Chunk {
 
     /// 按线性下标升序，对与 `now` 方块不同的每一格调用 `f(下标, 本区块的方块, now 的方块)`。
     /// 两边位宽与调色板前段一致时（只编辑过几格的常见情形）整行整行地跳过相同内容。
-    pub(crate) fn differences(&self, now: &Chunk, mut f: impl FnMut(usize, BlockId, BlockId)) {
+    pub fn differences(&self, now: &Chunk, mut f: impl FnMut(usize, BlockId, BlockId)) {
         let same_codes = self.palette.iter().zip(&now.palette).all(|(a, b)| a == b);
         for r in 0..CHUNK_VOLUME / 16 {
             if let (true, Some(a), Some(b)) = (same_codes, &self.data, &now.data) {

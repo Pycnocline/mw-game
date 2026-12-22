@@ -10,7 +10,7 @@ use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{ChunkPos, LocalPos, CHUNK_SIZE};
 
 /// 漏斗搬运在日志里的写者编号。
-const HOPPER_WRITER: u64 = u64::MAX - 4;
+const HOPPER_WRITER: u64 = crate::authority::writers::HOPPER;
 /// 一刻最多补跑的周期数（一分钟）；停顿更久的部分不补。
 const MAX_CATCH_UP: u64 = 60_000 / HOPPER_PERIOD_MS;
 

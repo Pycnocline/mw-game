@@ -89,4 +89,14 @@ impl PhysicsRead for Cells<'_> {
     fn registry(&self) -> &dyn BlockRegistry {
         self.blocks
     }
+    fn chunk_blocks(&self, [x, y, z]: Pos) -> Option<Vec<BlockId>> {
+        let chunk = self.terrain.chunks.get(&ChunkPos::new(x, y, z))?;
+        Some(chunk.present().collect())
+    }
+    fn each_block(&self, [x, y, z]: Pos, f: &mut dyn FnMut(usize, BlockId)) {
+        let chunk = self.terrain.chunks.get(&ChunkPos::new(x, y, z));
+        for (at, block) in chunk.into_iter().flat_map(|c| c.iter()) {
+            f(at.index(), block);
+        }
+    }
 }

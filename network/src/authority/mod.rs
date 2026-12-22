@@ -125,6 +125,7 @@ mod web_exec;
 mod web_snapshot;
 mod web_step;
 mod wildlife;
+mod writers;
 
 pub(crate) use wildlife::REQUEST as WILDLIFE_REQUEST;
 pub use wildlife::{WildActor, WildlifeClient, WildlifeLimits, WildlifeView};

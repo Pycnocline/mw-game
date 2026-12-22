@@ -5,7 +5,7 @@
 //!   不再有 `f32` 累加器，帧率与卡顿不改变追到同一游戏时刻的结果。
 //! - 写格子：拟议的格子变化 [`Proposed::sets`] 经地形域 [`mw_mod_terrain::commit`] 写进区块世界，
 //!   碎掉的方块 [`Proposed::broke`] 走原有的掉落路径。
-//! - 事件：玩家与别处的方块变化经 `notify_changed` 入队；物理自己写的格子在推进里已入队，
+//! - 事件：玩家与别处的方块变化经 `notify_changed_many` 成批入队；物理自己写的格子在推进里已入队，
 //!   下一帧回流的同一事件要跳过，否则按到达帧补一次会让队列随帧率不同。
 //! - 存档：状态域 [`PHYSICS_DOMAIN`] 每个维度各存一份，与区块同一代提交。没有该域但有
 //!   `runtime_local` 的是旧档，首个会话里每载入一个区块就按坐标并入一次（`adopt_chunks`）。
@@ -50,6 +50,12 @@ impl PhysicsRead for Cells<'_> {
     fn chunk_blocks(&self, chunk: Pos) -> Option<Vec<BlockId>> {
         let pos = mw_world::ChunkPos::new(chunk[0], chunk[1], chunk[2]);
         self.world.chunk(pos).map(|c| c.palette().to_vec())
+    }
+    fn each_block(&self, chunk: Pos, f: &mut dyn FnMut(usize, BlockId)) {
+        let pos = mw_world::ChunkPos::new(chunk[0], chunk[1], chunk[2]);
+        for (at, block) in self.world.chunk(pos).into_iter().flat_map(|c| c.iter()) {
+            f(at.index(), block);
+        }
     }
 }
 
@@ -121,21 +127,28 @@ impl Physics {
     fn observe(&mut self, world: &World, reg: &Registry, events: &[WorldEvent]) {
         let view = Cells { world, reg };
         let own = std::mem::take(&mut self.own);
+        // 相邻的方块变化攒成一批，遇到区块装卸先交出去，次序不变。
+        let mut changed = Vec::new();
         for e in events {
-            match *e {
-                WorldEvent::BlockChanged { pos, new, .. } => {
-                    let at = [pos.x, pos.y, pos.z];
-                    if own.get(&at) != Some(&new) {
-                        self.state.notify_changed(&view, at);
-                    }
+            if let WorldEvent::BlockChanged { pos, new, .. } = *e {
+                let at = [pos.x, pos.y, pos.z];
+                if own.get(&at) != Some(&new) {
+                    changed.push(at);
                 }
+                continue;
+            }
+            self.state.notify_changed_many(&view, &changed);
+            changed.clear();
+            match *e {
                 WorldEvent::ChunkLoaded(c) if self.legacy => {
                     self.state.adopt_chunks(&view, &[chunk_of(c)]);
                 }
                 WorldEvent::ChunkLoaded(c) => self.state.notify_chunk(&view, chunk_of(c)),
                 WorldEvent::ChunkUnloaded(c) => self.state.forget_chunks(&[chunk_of(c)]),
+                WorldEvent::BlockChanged { .. } => {}
             }
         }
+        self.state.notify_changed_many(&view, &changed);
     }
 }
 

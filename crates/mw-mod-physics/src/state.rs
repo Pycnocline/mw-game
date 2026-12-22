@@ -95,11 +95,11 @@ impl PhysicsState {
         self.observe(&Cells::new(view), &[bp(pos)]);
     }
 
-    pub(crate) fn observe(&mut self, cells: &Cells, changed: &[BlockPos]) {
-        for &p in changed {
-            self.fluid.notify(cells, p, self.fluid_steps);
-            self.fall.notice(p);
-        }
+    /// 宿主一次改了许多格：排队结果与逐格调用 [`Self::notify_changed`] 相同，
+    /// 前提是这些格子都已写进 `view`。成片挖掘和爆炸走这里。
+    pub fn notify_changed_many(&mut self, view: &dyn PhysicsRead, positions: &[Pos]) {
+        let changed: Vec<BlockPos> = positions.iter().map(|&p| bp(p)).collect();
+        self.observe(&Cells::new(view), &changed);
     }
 
     /// 区块载入：把会变化的流体格排入待更新，静止的水体不排入。

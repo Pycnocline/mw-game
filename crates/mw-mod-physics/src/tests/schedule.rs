@@ -120,8 +120,8 @@ fn falling_budget_carries_over_without_dropping() {
     let mut host = Host::new();
     let mut state = PhysicsState::new();
     let mut count = 0;
-    for x in 0..13 {
-        for z in 0..10 {
+    for x in 0..20 {
+        for z in 0..20 {
             host.put([x, 5, z], host.sand);
             state.notify_changed(&host, [x, 5, z]);
             count += 1;
@@ -129,15 +129,15 @@ fn falling_budget_carries_over_without_dropping() {
     }
     let p = state.advance(&host, 60);
     host.apply(&p);
-    // 一个下落步最多查 64 个重力格，落下的沙还会把新位置排到队首，
-    // 所以这一步只落了一部分，其余留在队列里。
-    assert!(!p.sets.is_empty() && p.sets.len() < 2 * 130);
+    // 一颗沙落地要查五六次，落下的沙还会把新位置排到队首，
+    // 所以一个下落步的 1024 次只够落一部分，其余留在队列里。
+    assert!(!p.sets.is_empty() && p.sets.len() < 2 * count);
     assert!(state.pending_gravity() > 0);
     settle(&mut host, &mut state, 6_000);
     let mut landed = 0;
-    for x in 0..13 {
-        for z in 0..10 {
-            landed += (host.get([x, 0, z]) == host.sand) as i32;
+    for x in 0..20 {
+        for z in 0..20 {
+            landed += (host.get([x, 0, z]) == host.sand) as usize;
         }
     }
     assert_eq!(landed, count);

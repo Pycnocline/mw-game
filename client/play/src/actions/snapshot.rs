@@ -249,4 +249,15 @@ impl TerrainWrite for WorldWriter<'_> {
             self.refused += 1;
         }
     }
+
+    fn set_many(&mut self, chunk: [i32; 3], sets: &[([i32; 3], BlockId)]) {
+        let at = |p: [i32; 3]| BlockPos::new(p[0], p[1], p[2]);
+        let edits: Vec<_> = sets.iter().map(|&(p, b)| (at(p).local(), b)).collect();
+        let chunk = mw_world::ChunkPos::new(chunk[0], chunk[1], chunk[2]);
+        self.world.edit_chunk(chunk, &edits, self.reg);
+        let missed = sets
+            .iter()
+            .filter(|&&(p, b)| self.world.block(at(p)) != Some(b));
+        self.refused += missed.count() as u32;
+    }
 }

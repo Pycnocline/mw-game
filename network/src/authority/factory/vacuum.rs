@@ -18,7 +18,7 @@ use mw_runtime::RawCmd;
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::BlockPos;
 
-const WRITER: u64 = u64::MAX - 2;
+const WRITER: u64 = crate::authority::writers::VACUUM;
 
 fn full(chest: &Chest) -> bool {
     chest

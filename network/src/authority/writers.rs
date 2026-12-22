@@ -1,0 +1,38 @@
+//! 服务端内部系统向世界提交命令时用的写者编号，集中登记。
+//!
+//! 世界按“写者 + 操作号”识别重复命令，每个写者只留最近一段回执，更早的操作号一律退役。
+//! 两个系统共用一个编号时，操作号走得快的一方会让另一方的命令全部被当成过期而拒收，
+//! 所以每个系统占一个编号。玩家编号从 1 往上分配，这里从最大值往下排。
+
+/// 物理成批写地形。
+pub(super) const PHYSICS: u64 = u64::MAX;
+/// 机器外观写回地形。
+pub(super) const FACTORY: u64 = u64::MAX - 1;
+/// 吸物箱收走掉落物。
+pub(super) const VACUUM: u64 = u64::MAX - 2;
+/// 工厂退回的物品落地。
+pub(super) const RETURNS: u64 = u64::MAX - 3;
+/// 漏斗搬运。
+pub(super) const HOPPER: u64 = u64::MAX - 4;
+/// 农田生长。
+pub(super) const FARM: u64 = u64::MAX - 5;
+/// 死亡散落。
+pub(super) const DEATH: u64 = u64::MAX - 6;
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn every_system_has_its_own_writer() {
+        let all = [
+            super::PHYSICS,
+            super::FACTORY,
+            super::VACUUM,
+            super::RETURNS,
+            super::HOPPER,
+            super::FARM,
+            super::DEATH,
+        ];
+        let unique: std::collections::BTreeSet<u64> = all.into_iter().collect();
+        assert_eq!(unique.len(), all.len());
+    }
+}

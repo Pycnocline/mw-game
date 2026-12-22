@@ -71,7 +71,7 @@ pub enum WorldEvent {
 pub struct World {
     /// 区块用 `Arc` 存放：后台任务的快照共享同一份数据，主线程写入时才按需复制（写时复制）。
     pub(crate) chunks: ChunkMap<Arc<Chunk>>,
-    events: Vec<WorldEvent>,
+    pub(crate) events: Vec<WorldEvent>,
     pub(crate) dirty: BTreeSet<ChunkPos>,
     pub(crate) light: ChunkMap<Arc<LightRows>>,
     pub(crate) light_dirty: BTreeSet<ChunkPos>,
@@ -79,9 +79,9 @@ pub struct World {
     /// 区块最近一次参与光照计算时的方块内容。与现状逐格比较可得出自那以后的编辑，
     /// 供增量光照使用；没有记录的区块（新放入、边界光照待重算）只能整体重算。
     pub(crate) lit: ChunkMap<Arc<Chunk>>,
-    modified: BTreeSet<ChunkPos>,
+    pub(crate) modified: BTreeSet<ChunkPos>,
     pub(crate) cuts: ChunkMap<crate::links::ChunkCuts>,
-    edit_check: Option<Box<dyn Fn(BlockPos) -> bool + Send + Sync>>,
+    pub(crate) edit_check: Option<Box<dyn Fn(BlockPos) -> bool + Send + Sync>>,
     pub(crate) rev_counter: u64,
 }
 

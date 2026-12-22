@@ -11,7 +11,7 @@ use mw_world::{BlockPos, ChunkPos, WorldEvent, CHUNK_SIZE};
 use std::collections::BTreeSet;
 
 /// 农耕写地形用的写者编号，不与玩家、管理命令和物理的写者相撞。
-const WRITER: u64 = u64::MAX - 1;
+const WRITER: u64 = crate::authority::writers::FARM;
 
 fn chunk_of(pos: [i32; 3]) -> ChunkPos {
     let [x, y, z] = pos.map(|v| v.div_euclid(CHUNK_SIZE));

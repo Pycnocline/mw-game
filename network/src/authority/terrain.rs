@@ -1,8 +1,9 @@
 //! 实时权威服务端使用的地形系统：以稳定方块名受理放置命令并输出只读快照。
 
+pub(super) mod bulk;
 mod mount;
 use mw_runtime::{BuildError, Builder, Context, Module, Reader, Stage, System, Wake, Writer};
-use mw_world::{BlockId, Chunk, ChunkPos, LocalPos, NameTable, CHUNK_SIZE};
+use mw_world::{BlockId, Chunk, ChunkPos, LocalPos, NameTable, CHUNK_SIZE, CHUNK_VOLUME};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 实时权威地形模块与系统的稳定标识。
@@ -207,6 +208,8 @@ impl System for TerrainSystem {
     fn command_as(&mut self, player: u64, now: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
         if player == 0 && matches!(payload.first(), Some(0 | 1)) {
             self.mount(payload)
+        } else if player == bulk::HOST_WRITER && payload.first() == Some(&bulk::TAG) {
+            self.bulk(&payload[1..])
         } else {
             self.command(now, payload)
         }

@@ -143,3 +143,54 @@ fn multi_line_place_is_all_or_nothing_and_one_revision() {
         BlockId(0)
     );
 }
+
+/// 成批写入与逐行文本得到同样的地形，且只有宿主能用、整批要么全成要么全不成。
+#[test]
+fn bulk_writes_match_text_and_are_host_only() {
+    use super::bulk::{encode, group, HOST_WRITER};
+    let mut text = TerrainSystem {
+        names: sample_names(),
+        chunks: sample_chunks(),
+        placements: 0,
+        snapshot_dirty: BTreeSet::new(),
+    };
+    let mut bulk = TerrainSystem {
+        names: sample_names(),
+        chunks: sample_chunks(),
+        placements: 0,
+        snapshot_dirty: BTreeSet::new(),
+    };
+    let sets = [
+        ([1, 2, 3], BlockId(1)),
+        ([33, 1, 1], BlockId(0)),
+        ([1, 2, 3], BlockId(2)),
+        ([17, 15, 0], BlockId(1)),
+    ];
+    let lines: Vec<String> = sets
+        .iter()
+        .map(|(p, b)| {
+            let name = &text.names.names()[b.0 as usize];
+            format!("place {} {} {} {name}", p[0], p[1], p[2])
+        })
+        .collect();
+    text.command(0, lines.join("\n").as_bytes()).unwrap();
+    let payload = encode(&group(&sets));
+    assert!(bulk.command_as(7, 0, &payload).is_err(), "玩家不能成批写入");
+    assert!(bulk.command_as(0, 0, &payload).is_err());
+    bulk.command_as(HOST_WRITER, 0, &payload).unwrap();
+    assert_eq!(bulk.snapshot(), text.snapshot());
+    assert_eq!(bulk.snapshot_dirty, text.snapshot_dirty);
+
+    let before = bulk.snapshot();
+    for bad in [([999, 0, 0], BlockId(1)), ([1, 1, 1], BlockId(3))] {
+        let payload = encode(&group(&[([0, 0, 0], BlockId(2)), bad]));
+        assert!(bulk.command_as(HOST_WRITER, 0, &payload).is_err());
+    }
+    let mut long = payload.clone();
+    long.push(0);
+    assert!(bulk.command_as(HOST_WRITER, 0, &long).is_err());
+    assert!(bulk
+        .command_as(HOST_WRITER, 0, &payload[..payload.len() - 1])
+        .is_err());
+    assert_eq!(bulk.snapshot(), before);
+}

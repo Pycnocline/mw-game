@@ -4,6 +4,9 @@ use crate::{chunk_of, BlockPos, TerrainStage, TerrainWrite};
 use mw_world::BlockId;
 use std::collections::BTreeMap;
 
+/// 一次提交的格数达到这么多时按区块成批写入。
+const BULK_FROM: usize = 256;
+
 /// 一格被改写的记录，进入待发队列，由系统在下个 `tick` 转成事件。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BlockChange {
@@ -48,19 +51,27 @@ pub fn commit<W: TerrainWrite + ?Sized>(
     stage: &TerrainStage,
     now_ms: u64,
 ) -> Vec<[i32; 3]> {
-    let mut touched = Vec::new();
+    // 少量写入保持按位置的次序；成片改动按区块写，区块之间仍按坐标升序。
+    let mut chunks: BTreeMap<[i32; 3], Vec<(BlockPos, BlockId)>> = BTreeMap::new();
+    let bulk = stage.len() >= BULK_FROM;
     for (pos, block) in stage.iter() {
-        host.set(pos, block);
+        if !bulk {
+            host.set(pos, block);
+        }
+        chunks.entry(chunk_of(pos)).or_default().push((pos, block));
         state.pending.push(BlockChange {
             pos,
             block,
             at_ms: now_ms,
         });
-        touched.push(chunk_of(pos));
+    }
+    if bulk {
+        for (chunk, sets) in &chunks {
+            host.set_many(*chunk, sets);
+        }
     }
     state.placements = state.placements.saturating_add(stage.len() as u64);
-    touched.sort_unstable();
-    touched.dedup();
+    let touched: Vec<[i32; 3]> = chunks.into_keys().collect();
     for chunk in &touched {
         let rev = state.revs.entry(*chunk).or_insert(0);
         *rev = rev.saturating_add(1);

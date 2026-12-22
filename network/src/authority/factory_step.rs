@@ -5,9 +5,9 @@ use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
 
 /// 工厂外观写入地形的世界写者编号。
-pub(super) const FACTORY_WRITER: u64 = u64::MAX - 1;
+pub(super) const FACTORY_WRITER: u64 = crate::authority::writers::FACTORY;
 /// 世界账本按写者与操作号去重。退货按掉落域修订编号，不能与按地形修订编号的外观共用写者。
-pub(super) const RETURN_WRITER: u64 = u64::MAX - 3;
+pub(super) const RETURN_WRITER: u64 = crate::authority::writers::RETURNS;
 
 impl AuthorityState {
     /// 当前维度的工厂线推进；没有装配工厂时什么也不做。
