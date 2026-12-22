@@ -18,6 +18,7 @@ mod arrow_use;
 mod base_state;
 pub mod bench;
 mod blocks;
+mod booms;
 mod bucket_use;
 pub mod build_tool;
 mod camera_view;

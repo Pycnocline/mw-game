@@ -43,6 +43,7 @@ pub(crate) struct Blast {
     rules: Rules,
     player: Exposure,
     actors: BTreeMap<u64, Exposure>,
+    pub(crate) booms: crate::booms::Booms,
     /// 这一帧挨炸的生物，下一帧随玩法包推进一起广播，由管着它们生命的包结算。
     pub(crate) struck: Vec<PackEvent>,
 }
@@ -176,6 +177,7 @@ impl Frame<'_> {
         let drops = survival.is_some_and(|s| s.mode == Mode::Survival);
         for blown in steps {
             any = true;
+            blast.booms.record(&blown.fired);
             let world = self.streamer.world_mut();
             let (air, spoils) = blast.rules.wreck(
                 &blown,

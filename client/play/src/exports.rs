@@ -12,6 +12,7 @@ pub use crate::actors_save::{
 pub use crate::area_tool::is_area_builder;
 pub use crate::base_state::{BaseSnapshot, CHESTS_ID, FURNACES_ID};
 pub use crate::blocks::{Hotbar, HOTBAR_NAMES};
+pub use crate::booms::Boom;
 pub use crate::chests::{Chest, ChestStack, Chests, SharedChest, CHEST_SLOTS};
 pub use crate::creative::{held_mining_tool, is_weapon};
 pub use crate::debug_probe::{unpack_light, LightLevels};

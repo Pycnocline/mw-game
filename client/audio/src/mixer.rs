@@ -2,7 +2,7 @@
 
 use crate::registry::{attenuation, clamp_unit};
 use crate::space::{place, Surroundings};
-use crate::vary::{default_distance, family, hash, jitter, voice_ms, MAX_PER_FAMILY};
+use crate::vary::{cooldown_ms, default_distance, family, hash, jitter, voice_ms, MAX_PER_FAMILY};
 use crate::{Backend, Category, Channel, Cue, Play, Sound, SoundRegistry, SoundTable};
 use std::collections::HashMap;
 
@@ -209,7 +209,7 @@ impl Mixer {
     ) -> Option<Play> {
         let def = self.registry.get(&id);
         let channel = def.map_or(fallback_channel, |d| d.channel);
-        let cooldown_ms = def.map_or(DEFAULT_COOLDOWN_MS, |d| d.cooldown_ms);
+        let cooldown_ms = def.map_or_else(|| cooldown_ms(family(&key)), |d| d.cooldown_ms);
         let distance = def
             .and_then(|d| d.max_distance)
             .or_else(|| sound.and_then(default_distance));

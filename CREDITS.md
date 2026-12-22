@@ -174,6 +174,7 @@ mw-game 是独立开发的游戏，与 Mojang Studios、微软公司及 Minecraf
 - [Freesound #157487](https://freesound.org/people/loopbasedmusic/sounds/157487/)（loopbasedmusic）：雨（`rain`）
 - [Freesound #421829](https://freesound.org/people/dersinnsspace/sounds/421829/)（dersinnsspace）：钵声（用于青铜钟）（`bowl`）
 - [Freesound #278176](https://freesound.org/people/kangaroovindaloo/sounds/278176/)（kangaroovindaloo）：汽笛（用于蜂鸣器）（`horn`）
+- [Freesound #149966](https://freesound.org/people/NenadSimic/sounds/149966/)（NenadSimic）：远处的低沉轰鸣，用于爆炸（`boom`）
 - [Impact Sounds](https://kenney.nl/assets/impact-sounds)（Kenney）：硬地与木头脚步、敲木头、闷响、拳击、玻璃（`step_hard_*`、`step_wood_*`、`knock_wood_*`、`soft_*`、`punch_*`、`glass_hit_*`、`glass_tap_*`）
 - [UI Audio](https://kenney.nl/assets/ui-audio)（Kenney）：点击（`click_a`）
 - [BB_Retail Therapy Sample Pack](https://abstractionmusic.com)（Ben Burnes）：重击闷声（`thunk_a`、`thunk_b`）

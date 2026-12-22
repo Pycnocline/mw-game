@@ -157,6 +157,19 @@ def placing(steps):
     return out
 
 
+def explosions():
+    """近处：冲击的一下，低沉的轰，碎石落下。远处：只剩滤掉高频的轰响。"""
+    near, far = [], []
+    for i, (ratio, debris) in enumerate([(0.9, 0.02), (0.75, 0.31), (0.82, 0.51)]):
+        boom = trim(speed(cut("boom", 0, 3.0), ratio))
+        hit = speed(cut(f"soft_{'ab'[i % 2]}"), 0.5)
+        roll = band(cut(f"thunder_{'abc'[i]}", 0.3, 2.2), 30, 900)
+        rock = band(cut("rubble", debris, 1.6), 80, 6_000)
+        near.append(one(mix((boom, 1, 0), (hit, 0.8, 0), (roll, 0.55, 0.04), (rock, 0.45, 0.12)), 2.4, 1.2))
+        far.append(fade(band(mix((boom, 1, 0), (roll, 0.6, 0.1)), 25, 350)[: int(2.8 * RATE)], 0.06, 1.5))
+    return {"blast.near": (near, -12), "blast.far": (far, -17)}
+
+
 def others(steps):
     rain = load("rain")
     bite = [speed(steps["grass"][i][: int(0.11 * RATE)], 1.3) for i in range(5)]
@@ -176,6 +189,7 @@ def others(steps):
         "thunder": ([one(cut(f"thunder_{c}", 0, 6.0), None, 2.0) for c in "abc"], -16),
         "horn": ([fade(band(cut("horn", 11.55, 0.75), 150, 6_000), 0.02, 0.1)], -20),
         "bell": ([one(speed(cut("bowl", 0, 5.0), 0.8), 5.5, 2.5)], -18),
+        **explosions(),
     }
 
 

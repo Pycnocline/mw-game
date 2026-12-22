@@ -4,7 +4,7 @@ use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_player::FrameInput;
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
-use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, LocalPos, AIR};
 use mw_worldgen::{FLAT_PRESET, FLAT_SURFACE};
 use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
@@ -254,4 +254,37 @@ fn a_crater_beside_deep_water_fills_up() {
         Some(id(&g, "base:torch_floor")),
         "悬空的火把掉下来"
     );
+}
+
+#[test]
+fn a_detonation_is_reported_once_for_the_sound() {
+    let mut g = open(None);
+    let at = [8, FLAT_SURFACE as i32 + 1, 8];
+    let charge = id(&g, "base:charge");
+    g.set_block(BlockPos::new(at[0], at[1], at[2]), charge);
+    assert_eq!(g.booms_after(0).1, []);
+    assert_eq!(g.ignite_charges(&[at], 100), 1);
+    for _ in 0..60 {
+        g.frame(&FrameInput::default(), 0.05);
+    }
+    let (seen, booms) = g.booms_after(0);
+    assert_eq!(booms.len(), 1);
+    assert_eq!(booms[0].charges, 1);
+    assert!((booms[0].at[0] - 8.5).abs() < 0.1);
+    assert!(g.booms_after(seen).1.is_empty());
+}
+
+#[test]
+fn a_remote_update_that_removes_lit_charges_counts_as_a_blast() {
+    let mut g = open(None);
+    let (lit, pos) = (id(&g, "base:charge_lit"), ChunkPos::new(0, 40, 0));
+    let mut chunk = Chunk::filled(AIR);
+    g.apply_remote_chunk(pos, chunk.clone());
+    chunk.set(LocalPos { x: 1, y: 2, z: 3 }, lit);
+    g.apply_remote_chunk(pos, chunk);
+    assert!(g.booms_after(0).1.is_empty(), "摆上去不算炸");
+    g.apply_remote_chunk(pos, Chunk::filled(AIR));
+    let booms = g.booms_after(0).1;
+    assert_eq!(booms.len(), 1);
+    assert_eq!(booms[0].at, [1.5, 642.5, 3.5]);
 }

@@ -1,0 +1,90 @@
+//! 刚发生的爆炸，只给音效等表现层读。单机由爆炸宿主记下，联机从服务端发来的区块变化认出。
+//!
+//! 只记最近几条，按序号读取；漏读的直接丢掉，不影响游戏状态。
+
+use crate::VoxelGame;
+use mw_mod_blast::{CHARGE_BLOCK, CHARGE_LIT_BLOCK};
+use mw_world::{BlockRegistry, Chunk, ChunkPos, AIR};
+use std::collections::VecDeque;
+
+/// 最多留几条。
+const KEEP: usize = 64;
+
+/// 一处爆炸：这一步起爆的炸药合在一起。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Boom {
+    /// 起爆位置的平均点。
+    pub at: [f32; 3],
+    /// 起爆了几个。
+    pub charges: u32,
+}
+
+#[derive(Default)]
+pub(crate) struct Booms {
+    last: u64,
+    recent: VecDeque<(u64, Boom)>,
+}
+
+impl Booms {
+    pub(crate) fn record(&mut self, cells: &[[i32; 3]]) {
+        if cells.is_empty() {
+            return;
+        }
+        let n = cells.len() as f64;
+        let at = std::array::from_fn(|i| {
+            (cells.iter().map(|c| f64::from(c[i])).sum::<f64>() / n + 0.5) as f32
+        });
+        self.last += 1;
+        self.recent.push_back((
+            self.last,
+            Boom {
+                at,
+                charges: cells.len() as u32,
+            },
+        ));
+        if self.recent.len() > KEEP {
+            self.recent.pop_front();
+        }
+    }
+}
+
+impl VoxelGame {
+    /// 序号大于 `seen` 的爆炸，连同读到的最新序号。换维度后序号会变小，这时从头读。
+    pub fn booms_after(&self, seen: u64) -> (u64, Vec<Boom>) {
+        let booms = &self.dim.physics.blast.booms;
+        let seen = if booms.last < seen { 0 } else { seen };
+        let new = booms.recent.iter().filter(|(n, _)| *n > seen);
+        (booms.last, new.map(|(_, b)| *b).collect())
+    }
+
+    /// 联机：服务端换上的新区块里，点着的炸药变成了空气就是炸了。
+    /// 被别的爆炸直接引爆的炸药不经点着这一步，一次少了两个以上也算。
+    pub(crate) fn note_remote_booms(&mut self, pos: ChunkPos, new: &Chunk) {
+        let id = |name| self.registry.lookup(name);
+        let (plain, lit) = (id(CHARGE_BLOCK), id(CHARGE_LIT_BLOCK));
+        let Some(old) = self.dim.streamer.world().chunk(pos) else {
+            return;
+        };
+        let origin = [pos.x * 16, pos.y * 16, pos.z * 16];
+        let (mut fired, mut unlit) = (Vec::new(), Vec::new());
+        for ((local, before), (_, after)) in old.iter().zip(new.iter()) {
+            if after != AIR || before == AIR {
+                continue;
+            }
+            let at = [
+                origin[0] + i32::from(local.x),
+                origin[1] + i32::from(local.y),
+                origin[2] + i32::from(local.z),
+            ];
+            if Some(before) == lit {
+                fired.push(at);
+            } else if Some(before) == plain {
+                unlit.push(at);
+            }
+        }
+        if !fired.is_empty() || unlit.len() > 1 {
+            fired.append(&mut unlit);
+            self.dim.physics.blast.booms.record(&fired);
+        }
+    }
+}

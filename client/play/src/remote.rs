@@ -143,6 +143,7 @@ impl VoxelGame {
         if let Some(edits) = self.remote_edits.as_mut() {
             edits.install(pos, &mut chunk);
         }
+        self.note_remote_booms(pos, &chunk);
         self.dim.streamer.world_mut().insert_chunk(pos, chunk);
     }
 

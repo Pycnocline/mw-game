@@ -74,6 +74,10 @@ pub enum Sound {
     Horn,
     /// 青铜钟：一声长长的余音。
     Bell,
+    /// 爆炸，听者附近：低沉有力，带碎石。
+    Blast,
+    /// 远处的爆炸：只剩发闷的轰响。
+    BlastFar,
 }
 
 impl Sound {
@@ -94,6 +98,8 @@ impl Sound {
             Self::Thunder => "thunder".into(),
             Self::Horn => "horn".into(),
             Self::Bell => "bell".into(),
+            Self::Blast => "blast.near".into(),
+            Self::BlastFar => "blast.far".into(),
         }
     }
 
@@ -106,9 +112,13 @@ impl Sound {
     pub fn category(self) -> crate::Category {
         match self {
             Self::Step(_) | Self::Land | Self::Splash => crate::Category::Movement,
-            Self::Dig(_) | Self::Break(_) | Self::Place(_) | Self::Horn | Self::Bell => {
-                crate::Category::Blocks
-            }
+            Self::Dig(_)
+            | Self::Break(_)
+            | Self::Place(_)
+            | Self::Horn
+            | Self::Bell
+            | Self::Blast
+            | Self::BlastFar => crate::Category::Blocks,
             Self::Hurt | Self::Death | Self::Eat => crate::Category::Player,
             Self::Click => crate::Category::Ui,
             Self::Rain | Self::Thunder => crate::Category::Ambient,

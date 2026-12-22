@@ -41,3 +41,5 @@ rain = rain_1.wav, rain_2.wav
 thunder = thunder_1.wav, thunder_2.wav, thunder_3.wav
 horn = horn_1.wav
 bell = bell_1.wav
+blast.near = blast_near_1.wav, blast_near_2.wav, blast_near_3.wav
+blast.far = blast_far_1.wav, blast_far_2.wav, blast_far_3.wav
