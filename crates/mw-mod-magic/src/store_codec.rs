@@ -9,7 +9,8 @@ const VERSION: u8 = 1;
 const FREE: u8 = 255;
 
 /// 谐质的命令名。
-pub(crate) fn kind_key(k: Kind) -> &'static str {
+/// 谐质种类的命令名（游离谐是 `free`），页面与命令共用。
+pub fn kind_key(k: Kind) -> &'static str {
     match k {
         Kind::Ess(e) => e.key(),
         Kind::Free => "free",

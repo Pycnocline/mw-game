@@ -77,3 +77,32 @@ fn herbs_go_in_and_extract_comes_back() {
         .sum();
     assert_eq!(held, n);
 }
+
+#[test]
+fn network_devices_show_their_state() {
+    let cfg = StreamConfig {
+        radius_h: 1,
+        radius_v: 1,
+        threads: 2,
+        ..StreamConfig::default()
+    };
+    let mut game = VoxelGame::open(None, 940, cfg).unwrap();
+    let f = game.player().body.pos.floor().as_ivec3();
+    let p = BlockPos::new(f.x + 2, f.y, f.z);
+    load(&mut game, p);
+    for (block, kind) in [
+        ("base:essence_terminal", "essence_terminal"),
+        ("base:essence_tank", "essence_tank"),
+        ("base:essence_converter", "essence_port"),
+        ("base:essence_auto_workbench", "essence_bench"),
+    ] {
+        let id = game.registry().lookup(block).unwrap();
+        game.set_block(p, id);
+        frames(&mut game, 5, 0.05);
+        let page = game.site_page_at(p).expect(block);
+        assert_eq!(page.kind, kind);
+        assert!(!page.rows.is_empty());
+        game.set_block(p, mw_world::AIR);
+        frames(&mut game, 5, 0.05);
+    }
+}

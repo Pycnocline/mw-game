@@ -11,8 +11,10 @@ fn essences(text: &str) -> String {
     let words: Vec<String> = text
         .split(',')
         .map(|part| match part.split_once(' ') {
-            Some((key, n)) => format!("{} {n}", tr(&format!("ui.site.essence.{key}"))),
-            None => part.to_owned(),
+            Some((key, n)) if n.parse::<u32>().is_ok() => {
+                format!("{} {n}", tr(&format!("ui.site.essence.{key}")))
+            }
+            _ => part.to_owned(),
         })
         .collect();
     words.join("，")
@@ -64,5 +66,16 @@ impl VoxelUi {
         })
         .err()
         .map(|e| tr_args("desk.vui.site_failed", &[("err", &e)]))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::essences;
+
+    #[test]
+    fn progress_and_coordinates_stay_as_written() {
+        assert_eq!(essences("3 / 6"), "3 / 6");
+        assert_eq!(essences("4 65 -7"), "4 65 -7");
     }
 }

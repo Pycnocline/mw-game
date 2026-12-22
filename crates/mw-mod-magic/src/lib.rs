@@ -63,6 +63,7 @@ pub use site_modules::{
     TANK_BLOCKS, TRANSMUTER_BLOCK,
 };
 pub use store::{EssenceStore, StoreView, STORE_ID};
+pub use store_codec::kind_key;
 pub use table::{InfusionTable, TableView, TABLE_ID};
 pub use transmute::{SlowTransmuter, TransmuteView, TRANSMUTE_ID};
 pub use tuning::{
