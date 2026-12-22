@@ -1924,9 +1924,11 @@ dependencies = [
  "mw-ui",
  "mw-uipaint",
  "mw-world",
+ "pollster",
  "serde_json",
  "tempfile",
  "tokio",
+ "wgpu",
  "winit",
 ]
 
