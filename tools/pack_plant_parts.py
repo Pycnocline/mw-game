@@ -27,7 +27,7 @@ GLOW_PARTS = ("incinerator_large_controller_t3", "turbine_controller_t3", "enric
               "plasma_turbine_controller_t5", "fission_core_controller_t3", "fusion_ring_controller_t5",
               "fusion_ring_controller_t6", "fusion_ring_controller_t7", "fusion_ring_segment_t5",
               "fusion_ring_segment_t6", "fusion_ring_segment_t7", "pool_core_controller_t6", "pool_core_grid_t6",
-              "grand_turbine_controller_t6", "fuel_basin_controller_t6", "kiln_ctrl", "smelter_chamber",
+              "grand_turbine_controller_t6", "fuel_basin_controller_t6", "dry_store_controller_t6", "kiln_ctrl", "smelter_chamber",
               *(f"smelter_controller_t{t}" for t in range(1, 8)),
               "alarm_lamp", "alarm_horn")
 
@@ -198,7 +198,8 @@ def plant_part_tiles(size=16):
 
 CONTROLLER_PREFIXES = ("fusion_ring_controller", "fission_core_controller", "enriched_reactor_controller",
                        "turbine_controller", "incinerator_large_controller", "plasma_turbine_controller",
-                       "smelter_controller", "pool_core_controller", "grand_turbine_controller", "fuel_basin_controller")
+                       "smelter_controller", "pool_core_controller", "grand_turbine_controller", "fuel_basin_controller",
+                       "dry_store_controller")
 CASING_PREFIXES = ("shell_t", "fission_core_casing", "enriched_reactor_casing", "incinerator_large_liner")
 
 

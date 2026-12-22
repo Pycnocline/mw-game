@@ -3,6 +3,7 @@
 use crate::balance::RODS_PER_ASSEMBLY;
 use crate::basin::FuelBasin;
 use crate::device::{Device, Ids};
+use crate::dry_store::DryStore;
 use crate::enriched::EnrichedReactor;
 use crate::fission::FissionCore;
 use crate::fusion::FusionRing;
@@ -14,6 +15,7 @@ use crate::ports::{Ports, Role};
 use crate::turbine::{SteamTurbine, ROTOR_KEYS};
 use mw_power::{rated_power, SourceKind};
 use mw_reactor::basin::BASIN_SLOTS;
+use mw_reactor::dry_store::STORE_SLOTS;
 use mw_reactor::pool::SLOTS;
 use mw_structure::power_plants as bp;
 use mw_world::BlockRegistry;
@@ -24,6 +26,9 @@ const PORT_ITEM_CAP: u32 = 64;
 const POOL_ROD_CAP: u32 = (SLOTS * RODS_PER_ASSEMBLY) as u32;
 /// 乏燃料水池的物料入口能放下一整池的燃料棒。
 const BASIN_ROD_CAP: u32 = (BASIN_SLOTS * RODS_PER_ASSEMBLY) as u32;
+
+/// 干式贮存场的物料入口能放下一整场的燃料棒。
+const STORE_ROD_CAP: u32 = (STORE_SLOTS * RODS_PER_ASSEMBLY) as u32;
 
 /// 一种大型发电设备。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -46,10 +51,12 @@ pub enum Kind {
     GrandTurbine,
     /// 乏燃料水池，不发电。
     Basin,
+    /// 干式贮存场，靠余热发一点电。
+    DryStore,
 }
 
 /// 全部种类，存档标签按此顺序编号。
-pub const ALL: [Kind; 9] = [
+pub const ALL: [Kind; 10] = [
     Kind::Incinerator,
     Kind::Turbine,
     Kind::Fission,
@@ -59,6 +66,7 @@ pub const ALL: [Kind; 9] = [
     Kind::Pool,
     Kind::GrandTurbine,
     Kind::Basin,
+    Kind::DryStore,
 ];
 
 impl Kind {
@@ -84,6 +92,7 @@ impl Kind {
             Self::Pool => bp::POOL_ID,
             Self::GrandTurbine => bp::GRAND_TURBINE_ID,
             Self::Basin => bp::BASIN_ID,
+            Self::DryStore => bp::DRY_STORE_ID,
         }
     }
 
@@ -101,6 +110,7 @@ impl Kind {
             Self::Pool => vec![("base:pool_core_controller_t6".to_owned(), 6)],
             Self::GrandTurbine => vec![("base:grand_turbine_controller_t6".to_owned(), 6)],
             Self::Basin => vec![("base:fuel_basin_controller_t6".to_owned(), 6)],
+            Self::DryStore => vec![("base:dry_store_controller_t6".to_owned(), 6)],
         }
     }
 
@@ -121,6 +131,8 @@ impl Kind {
             | Self::Pool
             | Self::GrandTurbine
             | Self::Basin => SourceKind::Fuel,
+            // 余热不用也会散掉，和风光一样算免费能量。
+            Self::DryStore => SourceKind::Free,
         }
     }
 
@@ -139,6 +151,7 @@ impl Kind {
                 Self::Enriched => has(Role::FluidIn) && has(Role::Coolant) && has(Role::Waste),
                 Self::Pool => has(Role::SteamOut) && has(Role::FluidIn) && has(Role::ItemIn),
                 Self::Basin => has(Role::FluidIn) && has(Role::ItemIn) && has(Role::ItemOut),
+                Self::DryStore => has(Role::ItemIn) && has(Role::ItemOut),
             }
     }
 
@@ -151,6 +164,7 @@ impl Kind {
             (Self::Turbine, Role::Controller) => (&ROTOR_KEYS, 1),
             (Self::Pool, Role::ItemIn) => (&["fission_rod_fresh"], POOL_ROD_CAP),
             (Self::Basin, Role::ItemIn) => (&["fission_rod_spent"], BASIN_ROD_CAP),
+            (Self::DryStore, Role::ItemIn) => (&["fission_rod_cooled"], STORE_ROD_CAP),
             _ => return,
         };
         ports.at(pos, |m| {
@@ -174,6 +188,7 @@ impl Kind {
             Self::Pool => Box::new(PoolCore::new()),
             Self::GrandTurbine => Box::new(GrandTurbine::new()),
             Self::Basin => Box::new(FuelBasin::new()),
+            Self::DryStore => Box::new(DryStore::new()),
         }
     }
 
@@ -189,6 +204,7 @@ impl Kind {
             Self::Pool => Some(Box::new(PoolCore::restore(bytes)?)),
             Self::GrandTurbine => Some(Box::new(GrandTurbine::restore(bytes)?)),
             Self::Basin => Some(Box::new(FuelBasin::restore(bytes)?)),
+            Self::DryStore => Some(Box::new(DryStore::restore(bytes)?)),
         }
     }
 

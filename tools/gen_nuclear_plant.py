@@ -11,7 +11,7 @@ from pathlib import Path
 from gen_nuclear_plant_parts import (
     AIR, ASPHALT, BASE, COLD, COLUMN, CONCRETE, GLASS, GRATE, HOT, PANEL, RAIL, ROOF, STEEL, TRIM, TRUSS,
     VENT, box, cells, disc, gate, lamp_post, lattice_stack, put, sealed_gate, shell, stairs, walls)
-from gen_nuclear_plant_fuel import basin, fuel_hall, spent_lines
+from gen_nuclear_plant_fuel import basin, dry_store, fuel_hall, spent_lines
 from gen_nuclear_plant_pipes import big_loop, connect, small_loops
 from gen_nuclear_plant_units import grand_turbine, pool, storage
 from gen_nuclear_plant_yard import switchyard, water_side, yard
@@ -224,6 +224,7 @@ def main():
     pools = [pool(cx, s) for cx, s in zip(UNITS, (-1, 1))]
     fuel_hall()
     racks = basin()
+    dry_store()
     lattice_stack(0, -68, 104)
     water_side()
     switchyard()

@@ -1,5 +1,5 @@
 //! 大型发电设备的结构蓝图（暂定布局，待设计）：大型焚烧炉、大型汽轮机、裂变堆芯、富集燃料堆与聚变环，
-//! 以及厂房尺寸的池式大堆芯、整机汽轮机组与乏燃料水池。
+//! 以及厂房尺寸的池式大堆芯、整机汽轮机组、乏燃料水池与干式贮存场。
 //!
 //! 分片只给出控制器、外壳、端口方块的名字与数值，没有给格子布局，所以各设备的格子布局都是暂定的最小结构，
 //! 写在各设备的文件开头。共同约定：
@@ -13,6 +13,7 @@
 //! 蓝图只回答“成没成形、口在哪”，成形后设备做什么由接线模块 `mw-mod-powerplant` 负责。
 
 mod basin;
+mod dry_store;
 mod enriched;
 mod fission;
 mod fusion;
@@ -23,6 +24,7 @@ mod pool;
 mod turbine;
 
 pub use basin::{basin_blueprint_json, BASIN_ID};
+pub use dry_store::{dry_store_blueprint_json, CASK_BLOCK, DRY_STORE_ID};
 pub use enriched::{
     enriched_blueprint_json, BOOSTER_BLOCK, COOLANT_BLOCK, ENRICHED_ID, WASTE_BLOCK,
 };
@@ -109,6 +111,11 @@ pub fn power_plant_blueprints() -> Vec<PlantBlueprint> {
             id: BASIN_ID,
             json: basin_blueprint_json(),
             blocks: basin::block_names(),
+        },
+        PlantBlueprint {
+            id: DRY_STORE_ID,
+            json: dry_store_blueprint_json(),
+            blocks: dry_store::block_names(),
         },
     ]
 }

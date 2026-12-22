@@ -7,6 +7,7 @@ use crate::ctx::{advance_ms, goto, settle, wait_loaded};
 use crate::nuclear::{count_line, CENTER};
 use crate::nuclear_fuel;
 use crate::nuclear_loop::{fed, fill_tank};
+use crate::nuclear_store;
 use crate::plants::off;
 use mw_play::VoxelGame;
 use mw_world::BlockPos;
@@ -40,6 +41,7 @@ pub(crate) struct Grand {
     tanks: Vec<BlockPos>,
     arrays: Vec<BlockPos>,
     basins: Vec<BlockPos>,
+    stores: Vec<BlockPos>,
 }
 
 /// 大堆芯里的一格：厂区左半边的那座朝南摆，和朝北的相差半圈。
@@ -104,6 +106,7 @@ impl Grand {
             TANK => self.tanks.push(at),
             ARRAY => self.arrays.push(at),
             nuclear_fuel::BASIN => self.basins.push(at),
+            nuclear_store::STORE => self.stores.push(at),
             _ => {}
         }
     }
@@ -116,6 +119,7 @@ impl Grand {
             count_line("数据里的大水罐", self.tanks.len(), TANKS),
             count_line("数据里的主蒸汽管", fed("main")?, MAINS),
             count_line("数据里的乏燃料水池", self.basins.len(), 1),
+            count_line("数据里的干式贮存场", self.stores.len(), 1),
             count_line("数据里的退料管", fed("spent")?, PAIRS),
         ])
     }
@@ -149,15 +153,22 @@ impl Grand {
         for &basin in &self.basins {
             bad.extend(nuclear_fuel::start(game, basin)?);
         }
+        for &store in &self.stores {
+            bad.extend(nuclear_store::start(game, store)?);
+        }
         Ok(bad)
     }
 
-    /// 两座堆芯退下来的燃料进同一口水池。
+    /// 两座堆芯退下来的燃料进同一口水池，凉透的再去干式贮存场。
     pub(crate) fn fuel(&self, game: &mut VoxelGame, when: &str) -> Result<Vec<String>, String> {
         let outlets: Vec<BlockPos> = self.pools.iter().map(|&p| cell(p, SPENT)).collect();
         let mut lines = Vec::new();
         for &basin in &self.basins {
             lines.extend(nuclear_fuel::check(game, basin, &outlets, when)?);
+            for &store in &self.stores {
+                let cooled = off(basin, nuclear_fuel::COOLED);
+                lines.extend(nuclear_store::check(game, store, cooled, when)?);
+            }
         }
         Ok(lines)
     }

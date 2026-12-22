@@ -399,6 +399,42 @@
     {
       "file": "content-coverage",
       "section": "3",
+      "listed_as": "dry_store_controller_t6",
+      "ids": [
+        "base:dry_store_controller_t6"
+      ],
+      "name": "干式贮存场控制器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "大型结构，最多放 64 件冷却燃料组件，不用水不用电；余热每件每秒发 2 单位，8,000 秒后减半，再过 8,000 秒放完",
+      "origin": "核对（pool-core.md）",
+      "phase": "later",
+      "existing": [
+        "base:dry_store_controller_t6"
+      ]
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "fission_rod_aged",
+      "ids": [
+        "base:fission_rod_aged"
+      ],
+      "name": "陈化燃料棒",
+      "kind": "item",
+      "class": "supply",
+      "tier": "6",
+      "role": "冷却燃料棒在干式贮存场里放完余热后的样子，照样能离心回收铀",
+      "origin": "核对（pool-core.md）",
+      "phase": "later",
+      "existing": [
+        "base:fission_rod_aged"
+      ]
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
       "listed_as": "grand_turbine_controller_t6",
       "ids": [
         "base:grand_turbine_controller_t6"

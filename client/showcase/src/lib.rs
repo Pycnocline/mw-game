@@ -61,6 +61,7 @@ pub mod nuclear;
 mod nuclear_fuel;
 mod nuclear_grand;
 pub mod nuclear_loop;
+mod nuclear_store;
 mod pack_hall;
 pub mod plants;
 mod port_tanks;

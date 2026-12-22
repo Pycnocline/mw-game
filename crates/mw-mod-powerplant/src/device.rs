@@ -23,6 +23,7 @@ pub const ITEM_KEYS: &[&str] = &[
     "fission_rod_fresh",
     "fission_rod_spent",
     "fission_rod_cooled",
+    "fission_rod_aged",
 ];
 /// 设备认识的流体键（不带 `base:` 前缀）。
 pub const FLUID_KEYS: &[&str] = &[

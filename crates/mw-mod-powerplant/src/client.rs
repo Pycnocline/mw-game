@@ -137,13 +137,15 @@ impl PowerClient for Plants {
                     }
                 }
                 Supply::Free(units) => {
+                    // 各口按额定功率分，后面的口凑齐余数，合计正好是 `units`。
+                    let (mut left, mut rest) = (units, cap);
                     for o in &plant.outlets {
                         let share =
-                            u128::from(units) * u128::from(o.rating()) / u128::from(cap.max(1));
-                        grid.set_free_output(
-                            o.index.unwrap_or(0),
-                            u64::try_from(share).unwrap_or(0),
-                        );
+                            u128::from(left) * u128::from(o.rating()) / u128::from(rest.max(1));
+                        let share = u64::try_from(share).unwrap_or(0);
+                        grid.set_free_output(o.index.unwrap_or(0), share);
+                        left -= share;
+                        rest -= o.rating();
                     }
                 }
             }

@@ -151,13 +151,13 @@ pub const CASING_PREFIXES: [&str; 4] = [
     "incinerator_large_liner",
 ];
 
-/// 设备部件里有发光变体的方块（不带 `base:`）：焚烧炉、裂变堆芯、聚变环、池式大堆芯、乏燃料水池、整机汽轮机组的
+/// 设备部件里有发光变体的方块（不带 `base:`）：焚烧炉、裂变堆芯、聚变环、池式大堆芯、乏燃料水池、干式贮存场、整机汽轮机组的
 /// 控制器，以及聚变环的环体段与池式大堆芯的燃料格架。
 /// 变体按 [`mw_world::glow`] 的命名约定登记，设备成形与运转时由宿主换上。
 ///
 /// 汽轮机、富集堆、等离子涡轮的控制器同时是工场机器（装叶轮、收流体）：变体在工场的登记表里是本名的别名
 /// （`mw_machine::Factory::alias_block`），换外观不算机器变化，机器里的东西留着。
-pub const GLOW_PARTS: [&str; 26] = [
+pub const GLOW_PARTS: [&str; 27] = [
     "incinerator_large_controller_t3",
     "turbine_controller_t3",
     "enriched_reactor_controller_t4",
@@ -173,6 +173,7 @@ pub const GLOW_PARTS: [&str; 26] = [
     "pool_core_grid_t6",
     "grand_turbine_controller_t6",
     "fuel_basin_controller_t6",
+    "dry_store_controller_t6",
     "kiln_ctrl",
     "smelter_chamber",
     "smelter_controller_t1",

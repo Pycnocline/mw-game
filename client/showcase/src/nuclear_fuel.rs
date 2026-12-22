@@ -11,8 +11,10 @@ use mw_world::BlockPos;
 
 /// 水池控制器的方块名。
 pub(crate) const BASIN: &str = "fuel_basin_controller_t6";
-/// 收料口与水罐，相对控制器。
+/// 收料口与水罐，相对控制器，下同。
 const HOT: [i32; 3] = [-6, 0, 5];
+/// 冷却燃料棒的出料口。
+pub(crate) const COOLED: [i32; 3] = [6, 0, 5];
 const TANK: [i32; 3] = [2, 0, 12];
 /// 一件组件的根数。
 const ASSEMBLY: u32 = 9;
