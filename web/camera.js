@@ -16,13 +16,23 @@ async function listing(token) {
   return res.json();
 }
 
+function overview(app, cameras, lost = []) {
+  const alerts = [
+    ...lost.map(c => `${esc(c.name || "未命名探头")}（${c.pos.join(" ")}）已被拆除或破坏，发现于游戏时间 ${clock(c.game_ms)}`),
+    ...cameras.filter(c => !c.powered).map(c => `${esc(c.name || "未命名探头")}（${c.pos.join(" ")}）断电`),
+  ];
+  app.innerHTML = `<h1>监控</h1>${alerts.map(a => `<p class="bad">告警：${a}</p>`).join("")}<div class="grid">${cameras.map(c => `
+    <a class="card" href="#/camera/${encodeURIComponent(c.id)}"><b>${esc(c.name || "未命名探头")}</b>
+    <div class="dim">${c.pos.join(" ")}</div><div class="${c.powered ? "ok" : "bad"}">${c.powered ? "有电" : "断电"}</div></a>`).join("") || "<p>没有可看的探头。</p>"}</div>`;
+}
+
 export async function mountCamera(app, token, id) {
-  const { cameras, blocks } = await listing(token);
+  const { cameras, lost, blocks } = await listing(token);
   if (id === undefined) {
-    app.innerHTML = `<h1>监控</h1><div class="grid">${cameras.map(c => `
-      <a class="card" href="#/camera/${encodeURIComponent(c.id)}"><b>${esc(c.name || "未命名探头")}</b>
-      <div class="dim">${c.pos.join(" ")}</div><div class="${c.powered ? "ok" : "bad"}">${c.powered ? "有电" : "断电"}</div></a>`).join("") || "<p>没有可看的探头。</p>"}</div>`;
-    return () => {};
+    overview(app, cameras, lost);
+    // 列表页自己刷新，断电和被拆的探头几秒内出现告警。
+    const timer = setInterval(() => listing(token).then(l => overview(app, l.cameras, l.lost), () => {}), 5000);
+    return () => clearInterval(timer);
   }
   const camera = cameras.find(c => c.id === id);
   app.innerHTML = `<h1>${esc(camera?.name || "监控")}</h1>

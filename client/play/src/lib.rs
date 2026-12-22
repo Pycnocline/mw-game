@@ -209,6 +209,7 @@ mod vault_tools;
 pub mod vehicles;
 mod view_distance;
 pub mod village;
+mod voyage;
 mod water_tone;
 #[cfg(all(test, feature = "factory"))]
 mod wells;

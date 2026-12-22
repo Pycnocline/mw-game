@@ -147,6 +147,7 @@ glam = { version = "0.29", features = ["serde"] }
 rapier3d = { version = "0.36.1", features = ["enhanced-determinism"] }
 mw-player = { path = "crates/mw-player" }
 mw-village = { path = "crates/mw-village" }
+mw-voyage = { path = "crates/mw-voyage" }
 mw-transport = { path = "crates/mw-transport" }
 mw-vitals = { path = "crates/mw-vitals" }
 serde_json = "1"

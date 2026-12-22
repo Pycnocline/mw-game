@@ -94,7 +94,12 @@ pub use machine_window::{
 };
 pub use meter_log::MeterReadout;
 pub use motion::Motion;
+pub use mw_camera::{
+    Actor as CameraActor, ActorKind as CameraActorKind, Scene as CameraScene,
+    Volume as CameraVolume,
+};
 pub use mw_machine::{press_line, GridHealth, PowerClass};
+pub use mw_mod_camera::CameraView;
 pub use mw_mod_factory::{
     cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant,
 };

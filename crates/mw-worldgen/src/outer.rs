@@ -63,6 +63,15 @@ const PLANTS: [(&str, Glow); 14] = [
     ("specialty_realm_6", None),
 ];
 
+/// 远外域矿床要用的方块（见 `mw-voyage`）。单独排在方块表末尾登记，不挪动已有地形编号。
+const FAR: [(&str, u32); 4] = [
+    ("ore_tungsten", 3000),
+    // 露头是远域钻塔的井口，挖不掉，避免玩家把自己的矿点铲没。
+    ("outcrop_tungsten", mw_world::UNBREAKABLE),
+    ("ore_root_7", mw_world::UNBREAKABLE),
+    ("ore_root_8", mw_world::UNBREAKABLE),
+];
+
 /// 挖掘时间（毫秒）：封印石与入口结构件不可破坏，其余按质地给一个默认值。
 fn solid_ms(name: &str) -> u32 {
     match name {
@@ -104,6 +113,21 @@ impl Outer {
             by_name.insert(name, adder.add(reg, name, kind)?);
         }
         Ok(Outer { by_name })
+    }
+
+    pub(crate) fn register_far(
+        &mut self,
+        reg: &mut Registry,
+        adder: &mut Adder,
+    ) -> Result<(), String> {
+        for (name, ms) in FAR {
+            let kind = Kind {
+                break_ms: ms,
+                ..solid(0)
+            };
+            self.by_name.insert(name, adder.add(reg, name, kind)?);
+        }
+        Ok(())
     }
 
     /// 按不带 `base:` 的名称取方块，例如 `"ruin_brick"`、`"specialty_realm_3"`。

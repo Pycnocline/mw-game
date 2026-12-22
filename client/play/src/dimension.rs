@@ -168,10 +168,12 @@ impl DimensionTable {
         let slots = slots.clone();
         let slot_of: SlotMap = Arc::new(move |id| slots.slot(id));
         let packs = PackFactory::flags_of(config);
-        Self {
+        let mut table = Self {
             maker: Some(DimMaker::new(palette, packs, seed, cfg.clone(), slot_of)),
             ..Self::new()
-        }
+        };
+        table.travel.registry = crate::voyage::dimensions();
+        table
     }
 
     pub(crate) fn maker(&self) -> Option<&DimMaker> {
