@@ -31,6 +31,57 @@ impl Station {
     }
 }
 
+impl Station {
+    /// 基因库里登记过的（位点，性状），按基因表顺序。
+    pub(super) fn known(&self) -> Vec<(usize, u16)> {
+        let s = self.r.schema;
+        (0..s.loci.len())
+            .flat_map(|i| (0..s.loci[i].alleles.len() as u16).map(move |a| (i, a)))
+            .filter(|&(i, a)| self.bank.contains(s, i, a))
+            .collect()
+    }
+    /// 当前选中的注入目标名（位点，性状）。
+    pub(super) fn target(&self) -> Option<(String, String)> {
+        let known = self.known();
+        let &(i, a) = known.get(self.pick as usize % known.len().max(1))?;
+        let locus = &self.r.schema.loci[i];
+        Some((locus.id.clone(), locus.alleles[a as usize].id.clone()))
+    }
+    /// 换下一个注入目标。
+    pub(super) fn next_target(&mut self) -> Result<(), String> {
+        let n = self.known().len() as u32;
+        if n == 0 {
+            return Err("基因库里还没有性状".into());
+        }
+        self.pick = (self.pick + 1) % n;
+        Ok(())
+    }
+    /// 把台上第一只送去改造：注入所选性状，或把某个耐性位点驯化一档。
+    /// 开工即从个体槽取走，做完带着原来的性别放回；开不了工则原样留下。
+    pub(super) fn rework(&mut self, locus: Option<&str>) -> Result<(), String> {
+        let hex: String = self
+            .genomes
+            .first()
+            .map(bee_genome_bytes)
+            .ok_or("台上没有个体")?
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        let female = self.female[0];
+        match locus {
+            Some(locus) => self.submit("acclimate", &[&hex, locus])?,
+            None => {
+                let (locus, allele) = self.target().ok_or("基因库里还没有性状")?;
+                self.submit("inject", &[&hex, &locus, &allele])?;
+            }
+        }
+        self.pending_female = female;
+        self.genomes.remove(0);
+        self.female.remove(0);
+        Ok(())
+    }
+}
+
 impl CultureView {
     /// 第一只个体的性别（蜂王为真）与十六进制基因组。
     pub fn specimen(&self) -> Option<(bool, String)> {

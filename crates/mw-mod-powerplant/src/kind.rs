@@ -1,6 +1,7 @@
 //! 设备种类：控制器方块、蓝图编号、存档标签，以及成形后是否满足运转条件。
 
 use crate::balance::RODS_PER_ASSEMBLY;
+use crate::basin::FuelBasin;
 use crate::device::{Device, Ids};
 use crate::enriched::EnrichedReactor;
 use crate::fission::FissionCore;
@@ -12,6 +13,7 @@ use crate::pool::PoolCore;
 use crate::ports::{Ports, Role};
 use crate::turbine::{SteamTurbine, ROTOR_KEYS};
 use mw_power::{rated_power, SourceKind};
+use mw_reactor::basin::BASIN_SLOTS;
 use mw_reactor::pool::SLOTS;
 use mw_structure::power_plants as bp;
 use mw_world::BlockRegistry;
@@ -20,6 +22,8 @@ use mw_world::BlockRegistry;
 const PORT_ITEM_CAP: u32 = 64;
 /// 池式大堆芯的物料入口能放下一整盘的燃料棒。
 const POOL_ROD_CAP: u32 = (SLOTS * RODS_PER_ASSEMBLY) as u32;
+/// 乏燃料水池的物料入口能放下一整池的燃料棒。
+const BASIN_ROD_CAP: u32 = (BASIN_SLOTS * RODS_PER_ASSEMBLY) as u32;
 
 /// 一种大型发电设备。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -40,10 +44,12 @@ pub enum Kind {
     Pool,
     /// 整机汽轮机组。
     GrandTurbine,
+    /// 乏燃料水池，不发电。
+    Basin,
 }
 
 /// 全部种类，存档标签按此顺序编号。
-pub const ALL: [Kind; 8] = [
+pub const ALL: [Kind; 9] = [
     Kind::Incinerator,
     Kind::Turbine,
     Kind::Fission,
@@ -52,6 +58,7 @@ pub const ALL: [Kind; 8] = [
     Kind::Fusion,
     Kind::Pool,
     Kind::GrandTurbine,
+    Kind::Basin,
 ];
 
 impl Kind {
@@ -76,6 +83,7 @@ impl Kind {
             Self::Fusion => bp::FUSION_ID,
             Self::Pool => bp::POOL_ID,
             Self::GrandTurbine => bp::GRAND_TURBINE_ID,
+            Self::Basin => bp::BASIN_ID,
         }
     }
 
@@ -92,6 +100,7 @@ impl Kind {
                 .collect(),
             Self::Pool => vec![("base:pool_core_controller_t6".to_owned(), 6)],
             Self::GrandTurbine => vec![("base:grand_turbine_controller_t6".to_owned(), 6)],
+            Self::Basin => vec![("base:fuel_basin_controller_t6".to_owned(), 6)],
         }
     }
 
@@ -110,7 +119,8 @@ impl Kind {
             | Self::Plasma
             | Self::Fusion
             | Self::Pool
-            | Self::GrandTurbine => SourceKind::Fuel,
+            | Self::GrandTurbine
+            | Self::Basin => SourceKind::Fuel,
         }
     }
 
@@ -118,8 +128,8 @@ impl Kind {
     pub fn ready(self, ports: &Ports) -> bool {
         let has = |r| ports.count(r) > 0;
         let power = ports.list().any(|(r, _)| matches!(r, Role::Power(_)));
-        // 池式大堆芯只出蒸汽，没有能量口。
-        (power || self == Self::Pool)
+        // 池式大堆芯只出蒸汽，水池只收水和燃料，都没有能量口。
+        (power || matches!(self, Self::Pool | Self::Basin))
             && match self {
                 Self::Incinerator => has(Role::ItemIn) || has(Role::FluidIn),
                 Self::Turbine | Self::GrandTurbine => has(Role::SteamIn) && has(Role::Condensate),
@@ -128,6 +138,7 @@ impl Kind {
                 Self::Fusion => has(Role::FusionFuel) && has(Role::Plasma),
                 Self::Enriched => has(Role::FluidIn) && has(Role::Coolant) && has(Role::Waste),
                 Self::Pool => has(Role::SteamOut) && has(Role::FluidIn) && has(Role::ItemIn),
+                Self::Basin => has(Role::FluidIn) && has(Role::ItemIn) && has(Role::ItemOut),
             }
     }
 
@@ -139,6 +150,7 @@ impl Kind {
             }
             (Self::Turbine, Role::Controller) => (&ROTOR_KEYS, 1),
             (Self::Pool, Role::ItemIn) => (&["fission_rod_fresh"], POOL_ROD_CAP),
+            (Self::Basin, Role::ItemIn) => (&["fission_rod_spent"], BASIN_ROD_CAP),
             _ => return,
         };
         ports.at(pos, |m| {
@@ -161,6 +173,7 @@ impl Kind {
             Self::Fusion => Box::new(FusionRing::new(tier)),
             Self::Pool => Box::new(PoolCore::new()),
             Self::GrandTurbine => Box::new(GrandTurbine::new()),
+            Self::Basin => Box::new(FuelBasin::new()),
         }
     }
 
@@ -175,6 +188,7 @@ impl Kind {
             Self::Fusion => Some(Box::new(FusionRing::restore(bytes)?)),
             Self::Pool => Some(Box::new(PoolCore::restore(bytes)?)),
             Self::GrandTurbine => Some(Box::new(GrandTurbine::restore(bytes)?)),
+            Self::Basin => Some(Box::new(FuelBasin::restore(bytes)?)),
         }
     }
 

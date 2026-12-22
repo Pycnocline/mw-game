@@ -56,6 +56,8 @@
 | `array_cell_blank` | 空白储能单元 | 3–7 | 占位用，容量 0、无自放电；允许阵列先搭满外形、再逐步换成真单元 | 核对（energy-storage.md） |
 | `pool_core_controller_t6` | 池式堆芯控制器 | 6 | 大型结构，一池最多装 64 件燃料组件，只出蒸汽不发电，满功率 32,000 毫升/秒；窗口里可调功率 | 核对（pool-core.md） |
 | `pool_core_grid_t6` | 燃料格架 | 6 | 池底的燃料架，三层共 192 格，堆芯运转时发蓝光 | 核对（pool-core.md） |
+| `fuel_basin_controller_t6` | 乏燃料水池控制器 | 6 | 大型结构，一池最多泡 64 件乏燃料组件，每件泡 8,000 秒，边泡边耗水 | 核对（pool-core.md） |
+| `fission_rod_cooled` | 冷却燃料棒 | 6 | 乏燃料棒在水池里泡凉后的样子，可以离心回收铀 | 核对（pool-core.md） |
 | `grand_turbine_controller_t6` | 整机汽轮机组控制器 | 6 | 大型结构，五十四格长，叶轮固定不磨损，满汽 14,400 单位/秒，四个发电口 | 核对（pool-core.md） |
 
 ## 4. 补能

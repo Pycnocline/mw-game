@@ -59,7 +59,8 @@
   "fresh_milk",
   "nutrient",
   "resolver_medium_gas",
-  "resolver_medium_hot"
+  "resolver_medium_hot",
+  "hot_blast"
  ],
  "machines": [
   {
@@ -726,6 +727,17 @@
   },
   {
    "block": "base:pool_core_controller_t6",
+   "station": "plant_port",
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [],
+   "tanks_out": []
+  },
+  {
+   "block": "base:fuel_basin_controller_t6",
    "station": "plant_port",
    "tier": 6,
    "slots": 1,

@@ -13545,6 +13545,41 @@
       },
       "model": "faces"
     },
+    "base:fuel_basin_controller_t6": {
+      "faces": {
+        "down": "plant_controller_top",
+        "front": "plant_controller_front",
+        "side": "plant_controller_side",
+        "up": "plant_controller_top"
+      },
+      "model": "faces"
+    },
+    "base:fuel_basin_controller_t6_lit": {
+      "faces": {
+        "down": "plant_controller_lit_top",
+        "front": "plant_controller_lit_front",
+        "side": "plant_controller_lit_side",
+        "up": "plant_controller_lit_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 4
+      },
+      "model": "faces"
+    },
+    "base:fuel_basin_controller_t6_ready": {
+      "faces": {
+        "down": "plant_controller_ready_top",
+        "front": "plant_controller_ready_front",
+        "side": "plant_controller_ready_side",
+        "up": "plant_controller_ready_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 2
+      },
+      "model": "faces"
+    },
     "base:fuel_cell_controller_t3": {
       "emission": 0.35,
       "faces": {
@@ -18234,6 +18269,26 @@
       },
       "model": "faces"
     },
+    "base:ore_root_7": {
+      "faces": {
+        "all": "ore_root_7"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 3
+      },
+      "model": "faces"
+    },
+    "base:ore_root_8": {
+      "faces": {
+        "all": "ore_root_8"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 3
+      },
+      "model": "faces"
+    },
     "base:ore_sulfur": {
       "faces": {
         "all": "ore_sulfur"
@@ -18243,6 +18298,12 @@
     "base:ore_tin": {
       "faces": {
         "all": "ore_tin"
+      },
+      "model": "faces"
+    },
+    "base:ore_tungsten": {
+      "faces": {
+        "all": "ore_tungsten"
       },
       "model": "faces"
     },

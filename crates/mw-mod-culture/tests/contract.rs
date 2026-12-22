@@ -148,3 +148,25 @@ fn pause_does_not_double_charge() {
     assert_eq!(snap(&w).genomes[0].genes[0].first, 2);
     assert_eq!(snap(&w).energy, 64 * 120000);
 }
+
+/// 页面用的改造命令：台上那只开工即取走，做完带原性别放回；开不了工就留着。
+#[test]
+fn rework_consumes_the_specimen_and_returns_it_with_its_sex() {
+    let mut w = world(1);
+    let drone = bee("shade", "work70");
+    let load = format!("load 0 0 0 drone {drone}");
+    for (i, cmd) in ["place 0 0 0", &load].iter().enumerate() {
+        assert!(run(&mut w, i as u64 + 1, cmd), "{cmd}");
+    }
+    // 基因库是空的，注不了，个体还在。
+    assert!(!run(&mut w, 3, "inject_first 0 0 0"));
+    assert_eq!(snap(&w).genomes.len(), 1);
+    // 驯化剂还没放：开工即取走，停在缺料。驯化分 4 步，每步吃 4 份。
+    assert!(run(&mut w, 4, "acclimate_first 0 0 0 temp_tol"));
+    assert!(snap(&w).genomes.is_empty() && snap(&w).lab_stall.is_some());
+    assert!(run(&mut w, 5, "stock 0 0 0 acclimation_temp 16"));
+    w.advance(4 * 600_000).unwrap();
+    assert_eq!(snap(&w).female, [false]);
+    let temp = bee_schema().locus("temp_tol").unwrap();
+    assert_eq!(snap(&w).genomes[0].genes[temp].first, 1);
+}

@@ -124,6 +124,25 @@ fn spawn_protection_blocks_the_chase_until_it_ends_or_the_player_strikes() {
 }
 
 #[test]
+fn a_revived_player_is_left_alone_for_a_while_or_until_striking() {
+    let g = Flat { light: 0 };
+    let step =
+        |h: &mut CombatHost, now| h.step_ai(now, 1_000, &[(1, at(0, 0))], &player(5_000), &g);
+    let mut host = open_fresh(1);
+    mob(&mut host, 1, [0, 5, 0]);
+    host.player_struck(0, 3);
+    assert_eq!(step(&mut host, 1_000).frozen, vec![1]);
+    host.player_revived(2_000, 3, 60_000);
+    assert!(step(&mut host, 2_000).frozen.is_empty());
+    assert!(host.fork().sheltered.contains_key(&3), "副本也认庇护");
+    assert!(step(&mut host, 61_999).frozen.is_empty());
+    assert_eq!(step(&mut host, 62_000).frozen, vec![1]);
+    host.player_revived(70_000, 3, 60_000);
+    host.player_struck(71_000, 3);
+    assert_eq!(step(&mut host, 72_000).frozen, vec![1]);
+}
+
+#[test]
 fn sync_block_is_idempotent_and_removes_sites_when_the_block_goes() {
     let mut host = open_empty(1);
     for _ in 0..2 {

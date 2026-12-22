@@ -11,6 +11,10 @@ impl CombatServer {
     pub(in crate::authority) fn save(&self, _: &mut dyn StateStore) -> Result<()> {
         match self.0 {}
     }
+
+    pub(in crate::authority) fn player_revived(&mut self, _: u64, _: mw_session::PlayerId) {
+        match self.0 {}
+    }
 }
 
 pub(in crate::authority) mod attack {

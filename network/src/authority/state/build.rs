@@ -179,6 +179,7 @@ pub(in crate::authority) fn build_state(
             sessions,
             srv_sessions,
             chat: ChatHub::default(),
+            bells: Default::default(),
             angling: crate::authority::fishing::Angling::new(save.meta.seed),
             srv_world: ServerWorldState::default(),
             blocks,

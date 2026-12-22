@@ -6,7 +6,7 @@
 
 use crate::{FactoryState, MeterReadout};
 use mw_gridstore::power_monitoring_later::OutageReason;
-use mw_machine::{Diagnosis, MachineView, Resource};
+use mw_machine::{Diagnosis, GeneratorView, MachineView, Resource, SourceStall};
 use mw_mod_storage::PumpedReadout;
 use mw_power::{LinkKind, TermStatus, Wait};
 use mw_world::BlockPos;
@@ -29,8 +29,10 @@ pub struct MachineWindow {
     pub rev: u64,
     /// 状态大类。
     pub state: WindowState,
-    /// 原因编码：停摆时 1 过压、2 档位不符、3 无供电、4 电量不足、5 端口限流、6 线路过载；
-    /// 闲置时 1 没有配方、2 档位太低、3 缺料、4 输出满、5 输出罐满、6 开关件停机；0 为无。
+    /// 原因编码：停摆时 1 过压、2 档位不符、3 无供电、4 电量不足、5 端口限流、6 线路过载、
+    /// 7 远程链路满、8 母线端站满、9 无供电而且挨着没带动它的水轮或风机；
+    /// 闲置时 1 没有配方、2 档位太低、3 缺料、4 输出满、5 输出罐满、6 开关件停机、7 反应堆没有厂房，
+    /// 发电设备另有 8 头顶被挡、9 没有风或日光、10 旁边没有流水、11 没有燃料、12 没有机器用电；0 为无。
     pub reason: u8,
     /// 放不下的产物：物品键（输出满）或流体键（输出罐满），否则空。
     pub reason_item: String,
@@ -127,6 +129,19 @@ fn wait_code(w: Wait, link: impl Fn(usize) -> Option<LinkKind>) -> u8 {
     }
 }
 
+/// 只发电、不加工的设备：在出力就算运行，否则说明为什么。
+fn source_state(g: &GeneratorView) -> (WindowState, u8) {
+    let reason = match g.stall {
+        _ if g.output > 0 => return (WindowState::Running, 0),
+        Some(SourceStall::Covered) => 8,
+        Some(SourceStall::Lull) => 9,
+        Some(SourceStall::NoFlow) => 10,
+        Some(SourceStall::NoFuel) => 11,
+        None => 12,
+    };
+    (WindowState::Idle, reason)
+}
+
 impl FactoryState {
     /// 某位置机器（或发电机）的窗口内容；那里什么都没有为 `None`。`rev` 由宿主传入。
     pub fn machine_window(&self, pos: BlockPos, rev: u64) -> Option<MachineWindow> {
@@ -156,7 +171,11 @@ impl FactoryState {
             None | Some(Diagnosis::NoRecipe) => (WindowState::Idle, 1, None, vec![]),
             Some(Diagnosis::Running) => (WindowState::Running, 0, None, vec![]),
             Some(Diagnosis::NoPower(w)) => {
-                let code = wait_code(w, |i| ind.link_kind(i));
+                let mut code = wait_code(w, |i| ind.link_kind(i));
+                // 挨着水轮或风机还没电：那架没在转，或者正带着别的机器。
+                if code == 3 && ind.shop.factory.cables.touches_source(pos) {
+                    code = 9;
+                }
                 (WindowState::Paused, code, None, vec![])
             }
             Some(Diagnosis::TierTooLow) => (WindowState::Idle, 2, None, vec![]),
@@ -226,8 +245,12 @@ impl FactoryState {
             .collect();
         let choice = ind.read_machine(pos, |m| m.recipe_choice()).flatten();
         let faces = ind.read_machine(pos, |m| m.faces()).unwrap_or(0);
-        // 发电机没有机器诊断，保持闲置且不给原因。
-        let reason = if machine.is_some() { reason } else { 0 };
+        // 发电设备没有机器诊断，按出力和停转原因给状态；其余读数件闲置且不给原因。
+        let (state, reason) = match (&machine, ind.generator_status(pos)) {
+            (Some(_), _) => (state, reason),
+            (None, Some(g)) => source_state(&g),
+            (None, None) => (state, 0),
+        };
         // 大堆芯不在合格的反应堆厂房里时限了功率，让玩家知道为什么。
         let (state, reason) = match self.powerplants.shelter(pos) {
             Some(false) => (WindowState::Idle, 7),

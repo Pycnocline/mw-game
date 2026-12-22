@@ -122,15 +122,15 @@ impl Site<'_> {
 
     fn lantern_pond(&mut self) -> Result<(), String> {
         let shore = VISTA_SEA + 2;
-        self.put(-1, shore - 1, 5, "cobble")?;
-        self.put(-1, shore, 5, "lantern")?;
+        self.put(-1, shore - 1, 7, "cobble")?;
+        self.put(-1, shore, 7, "lantern")?;
         for (u, v, name) in [
-            (-7, 7, "flower_red"),
-            (-5, 8, "flower_red"),
-            (-3, 6, "flower_red"),
-            (-2, 5, "bloom_white"),
-            (1, 7, "flower_red"),
-            (0, 9, "flower_red"),
+            (-6, 8, "flower_red"),
+            (-5, 9, "flower_red"),
+            (-3, 7, "flower_red"),
+            (-2, 7, "bloom_white"),
+            (1, 9, "flower_red"),
+            (0, 10, "flower_red"),
         ] {
             self.put(u, shore - 1, v, "grass")?;
             self.put(u, shore, v, name)?;

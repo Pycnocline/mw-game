@@ -172,5 +172,8 @@ fn commit(
     // 计划阶段已核对在线位姿与落点，同一线程上不会失败。
     let moved = st.teleport_player(player, ticket, feet);
     debug_assert!(moved, "presence moved during respawn");
+    if let Some(combat) = st.combat.as_mut() {
+        combat.player_revived(at, player);
+    }
     Ok(expected)
 }

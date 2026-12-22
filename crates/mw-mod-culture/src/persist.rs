@@ -20,7 +20,7 @@ impl Station {
             e.u8(u8::from(*female));
             write_genome(&mut e, self.r.schema, g);
         }
-        e.u8(u8::from(self.pending_female));
+        e.u8(u8::from(self.pending_female)).u32(self.pick);
         self.vat.encode(&mut e);
         self.lab.encode(&mut e);
         e.finish()
@@ -63,6 +63,7 @@ impl Station {
             )?);
         }
         let pending_female = d.u8()? != 0;
+        let pick = d.u32()?;
         let vat = Vat::decode(&mut d)?;
         let lab = Lab::decode(&mut d)?;
         d.finish()?;
@@ -74,6 +75,7 @@ impl Station {
             genomes,
             female,
             pending_female,
+            pick,
             io,
             at,
             energy,

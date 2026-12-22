@@ -21,14 +21,18 @@ impl Hall {
         mw_machine::register_machine_blocks(&mut reg).unwrap();
         mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
         mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
+        mw_content::steelworks_items::register_steelworks_blocks(&mut reg).unwrap();
         for name in mw_mod_structure::KILN_BLOCKS {
             reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
         }
         let (items, recipes) = mw_content::default_items().unwrap();
         let (state, now) = FactoryState::open(&reg, items, &recipes, 1, store).unwrap();
         let mut world = World::new();
-        for (x, z) in (0..4).flat_map(|x| (0..3).map(move |z| (x, z))) {
-            world.insert_chunk(ChunkPos::new(x, 0, z), Chunk::filled(AIR));
+        let columns = (0..4).flat_map(|x| (0..6).map(move |z| (x, z)));
+        for (x, z) in columns {
+            for y in 0..3 {
+                world.insert_chunk(ChunkPos::new(x, y, z), Chunk::filled(AIR));
+            }
         }
         world.drain_events();
         let chests = Containers::new(&reg, 64);

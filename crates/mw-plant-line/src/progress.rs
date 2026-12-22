@@ -5,15 +5,15 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::group::{Cohort, Group, GroupId};
 use crate::ledger::{add, take, Ledger, Res};
-use crate::line::TICK_MS;
 
 /// 电力按开工先后分配（同刻按组身份，再按进度多者优先），分不到的批次暂停一刻。
-/// `consumed` 里的产物厂内自用，直接进库存。
+/// `consumed` 里的产物厂内自用，直接进库存。有电的批次推进 `pace_ms` 毫秒。
 pub(crate) fn progress(
     groups: &mut BTreeMap<GroupId, Group>,
     ledger: &mut Ledger,
     consumed: &BTreeSet<Res>,
     mut power: u64,
+    pace_ms: u64,
 ) {
     let mut queue = Vec::new();
     for (id, group) in groups.iter() {
@@ -50,7 +50,7 @@ pub(crate) fn progress(
             if on == 0 {
                 continue;
             }
-            let progress_ms = cohort.progress_ms + TICK_MS;
+            let progress_ms = cohort.progress_ms + pace_ms;
             if progress_ms < duration {
                 let moved = Cohort {
                     progress_ms,

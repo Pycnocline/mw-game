@@ -269,11 +269,12 @@ impl PowerBlocks {
     }
 
     /// Move terminals to their nodes in a rebuilt network, with one grid rebuild.
-    pub fn rewire(&mut self, grid: &mut Grid, net: &Network) {
-        self.bind(grid, net);
+    /// `tiers` is [`crate::Factory::driven_tiers`] of the same network.
+    pub fn rewire(&mut self, grid: &mut Grid, net: &Network, tiers: &BTreeMap<usize, u8>) {
+        self.bind(grid, net, tiers);
     }
 
-    pub(crate) fn bind(&mut self, grid: &mut Grid, net: &Network) {
+    pub(crate) fn bind(&mut self, grid: &mut Grid, net: &Network, tiers: &BTreeMap<usize, u8>) {
         let attach = &net.attach;
         let (mut sources, mut stores) = (Vec::new(), Vec::new());
         for (pos, t) in &self.at {
@@ -287,6 +288,6 @@ impl PowerBlocks {
         }
         self.site.rewire(attach, &mut sources, &mut stores);
         grid.set_terminal_nodes(&sources, &stores);
-        self.rebind_driven(grid, net);
+        self.rebind_driven(grid, net, tiers);
     }
 }

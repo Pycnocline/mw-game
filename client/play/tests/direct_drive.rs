@@ -16,7 +16,7 @@ fn put(g: &VoxelGame, w: &mut World, pos: BlockPos, name: &str) {
 }
 
 /// 水车在 x=5，四面有水；粉碎机放在 `machine`。跑一阵后返回做出的铜粉。
-fn crushed(g: &VoxelGame, wheel: &str, machine: i32) -> u32 {
+fn crushed(g: &VoxelGame, wheel: &str, kind: &str, machine: i32) -> u32 {
     let mut ind = Industry::new(g.registry()).unwrap();
     let mut w = World::new();
     w.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
@@ -32,7 +32,7 @@ fn crushed(g: &VoxelGame, wheel: &str, machine: i32) -> u32 {
     ] {
         put(g, &mut w, BlockPos::new(x, y, z), "base:water");
     }
-    put(g, &mut w, at(machine), "base:crusher");
+    put(g, &mut w, at(machine), kind);
     if machine == 7 {
         put(g, &mut w, at(6), "base:cable_t1");
     }
@@ -54,10 +54,26 @@ fn crushed(g: &VoxelGame, wheel: &str, machine: i32) -> u32 {
 fn a_water_wheel_runs_the_machine_it_touches() {
     let g = game();
     // 接线缆时按发电量算，一架水车带不动 20 单位的粉碎机；直接带动只看转没转。
-    assert_eq!(crushed(&g, "base:waterwheel_t1", 7), 0);
-    assert!(crushed(&g, "base:waterwheel_t1", 6) > 0);
-    assert!(crushed(&g, "base:waterwheel_t0", 6) > 0, "木水车");
-    assert_eq!(crushed(&g, "base:waterwheel_t1", 8), 0, "隔着空气带不动");
+    assert_eq!(crushed(&g, "base:waterwheel_t1", "base:crusher", 7), 0);
+    assert!(crushed(&g, "base:waterwheel_t1", "base:crusher", 6) > 0);
+    assert!(
+        crushed(&g, "base:waterwheel_t0", "base:crusher", 6) > 0,
+        "木水车"
+    );
+    assert_eq!(
+        crushed(&g, "base:waterwheel_t1", "base:crusher", 8),
+        0,
+        "隔着空气带不动"
+    );
+}
+
+/// 二档粉碎机要二档电：金属水车带得动，木水车带不动。一份料不分档，
+/// 所以用配方档位为二的料来分辨。
+#[test]
+fn only_the_metal_wheel_reaches_a_tier_two_machine() {
+    let g = game();
+    assert!(crushed(&g, "base:waterwheel_t1", "base:crusher_t2", 6) > 0);
+    assert_eq!(crushed(&g, "base:waterwheel_t0", "base:crusher_t2", 6), 0);
 }
 
 #[test]
@@ -123,4 +139,32 @@ fn shafts_carry_the_drive_straight_and_a_gearbox_turns_it() {
     let long: Vec<_> = (6..23).map(|x| (at(x), shaft)).collect();
     assert!(turns(&long[..16], at(22)), "16 节带得动");
     assert!(!turns(&long, at(23)), "17 节带不动");
+}
+
+/// 粉碎机夹在两架水车中间，坐标小的那架没有水；转着的那架照样带得动。
+#[test]
+fn a_stopped_wheel_does_not_keep_a_turning_one_off_the_machine() {
+    let g = game();
+    let mut ind = Industry::new(g.registry()).unwrap();
+    let mut w = World::new();
+    w.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
+    w.drain_events();
+    put(&g, &mut w, at(5), "base:waterwheel_t1");
+    put(&g, &mut w, at(6), "base:crusher");
+    put(&g, &mut w, at(7), "base:waterwheel_t1");
+    for (x, y, z) in [(7, 2, 1), (7, 0, 1), (7, 1, 0), (7, 1, 2)] {
+        put(&g, &mut w, BlockPos::new(x, y, z), "base:water");
+    }
+    let events = w.drain_events();
+    ind.apply(&w, &events);
+    ind.tick(0.1);
+    let ore = ind.items().id("copper_ore").unwrap();
+    ind.with_machine(at(6), |m| m.input.insert(ore.0, 8))
+        .unwrap();
+    for _ in 0..600 {
+        ind.tick(0.1);
+    }
+    let dust = ind.items().id("copper_dust").unwrap();
+    let made = ind.read_machine(at(6), |m| m.output.count(dust.0));
+    assert!(made.unwrap() > 0);
 }
