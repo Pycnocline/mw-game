@@ -28,15 +28,18 @@ impl LabRow {
 }
 
 impl Menu {
-    /// 各项之后是“返回”。
+    /// 各项之后是“跑性能测试”和“返回”。
     fn lab_rows(&self) -> usize {
-        self.lab.len() + 1
+        self.lab.len() + 2
     }
 
     fn lab_press(&mut self, row: Option<usize>) -> Vec<UiAction> {
         let Some(row) = row else {
             return vec![];
         };
+        if row == self.lab.len() {
+            return vec![UiAction::LabBench];
+        }
         match self.lab.get_mut(row) {
             Some(item) => {
                 item.on = !item.on;
@@ -85,24 +88,25 @@ impl Menu {
         for i in 0..rows {
             let r = self.row(rows, i);
             let active = r.contains(px, py) || self.main_focus == Some(i);
-            let label = self
-                .lab
-                .get(i)
-                .map_or_else(|| crate::i18n::tr("ui.lab.back"), LabRow::label);
+            let bench = i == self.lab.len();
+            let label = self.lab.get(i).map_or_else(
+                || crate::i18n::tr(if bench { "ui.lab.bench" } else { "ui.lab.back" }),
+                LabRow::label,
+            );
             button(out, r, &label, active, true);
             if self.main_focus == Some(i) {
                 draw_focus_ring(out, r);
             }
             if active {
-                shown = self.lab.get(i);
+                shown = match self.lab.get(i) {
+                    Some(row) => Some(row.problem.clone().unwrap_or_else(|| row.summary.clone())),
+                    None => bench.then(|| crate::i18n::tr("ui.lab.bench_note")),
+                };
             }
         }
         // 说明压在深色遮罩上：指着哪项讲哪项，没指着就提醒风险。
         let below = Rect::new(column.x, column.bottom() + 8.0, column.w, TEXT_SIZE);
-        let text = match shown {
-            Some(row) => row.problem.clone().unwrap_or_else(|| row.summary.clone()),
-            None => crate::i18n::tr("ui.lab.note"),
-        };
+        let text = shown.unwrap_or_else(|| crate::i18n::tr("ui.lab.note"));
         out.plain_text(
             below.x + below.w / 2.0,
             below.y.min(self.size.1 - TEXT_SIZE - 4.0),
@@ -146,6 +150,9 @@ mod tests {
         let actions = menu.event(&UiEvent::Key(Key::Enter));
         assert_eq!(actions, vec![UiAction::ToggleLab(0, true)]);
         assert!(menu.lab[0].on);
+        menu.event(&UiEvent::Key(Key::Down));
+        let actions = menu.event(&UiEvent::Key(Key::Enter));
+        assert_eq!(actions, vec![UiAction::LabBench]);
         menu.event(&UiEvent::Key(Key::Escape));
         assert_eq!(menu.page, Page::Main);
     }

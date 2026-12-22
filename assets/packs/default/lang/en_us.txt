@@ -21,6 +21,8 @@ ui.lab.title = Experiments
 ui.lab.on = On
 ui.lab.off = Off
 ui.lab.back = Back
+ui.lab.bench = Run benchmark
+ui.lab.bench_note = The game closes and the result folder opens in a few minutes. Leave the computer alone.
 ui.lab.note = Experimental features may be unstable and turn off if the game fails.
 
 ui.creative.title = Creative

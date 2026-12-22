@@ -92,6 +92,11 @@ fn run() -> Result<(), String> {
     );
     let args: Vec<_> = env::args_os().skip(1).collect();
     let has = |key: &str| args.iter().any(|v| v == key);
+    // 要在实验状态布防之前分流：它自己只派子进程。
+    #[cfg(feature = "lab")]
+    if let Some(i) = args.iter().position(|v| v == "--lab-bench") {
+        return lab::bench::run(args.get(i + 1));
+    }
     #[cfg(feature = "lab")]
     if lab::start(&args)? {
         return Ok(());

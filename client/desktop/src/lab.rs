@@ -1,8 +1,9 @@
 //! 实验版接线（`lab` 编译开关）：单独的存档根、命令行开关和运行正常的确认。
 //!
 //! `--lab-list` 列出实验，`--lab 编号` 打开，`--lab-no 编号` 关闭，`--lab-off` 本次全关，
-//! `--lab-import 世界目录` 把一个现有世界复制进实验版。
+//! `--lab-import 世界目录` 把一个现有世界复制进实验版。这些开关和性能测试在游戏里的实验页也能点。
 
+pub mod bench;
 mod horizon_feed;
 mod radiance_feed;
 

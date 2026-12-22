@@ -1,0 +1,62 @@
+name: 实验版
+# 打开了实验开关的 Windows 包，发布为预发布 `lab`，每次整个替换。和滚动版、正式版互不相干。
+# 手动运行，或主干上实验代码有变化时发布；修改本文件的 PR 只编译打包，不发布。
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['client/lab/**', 'crates/mw-lab/**', 'client/desktop/src/lab*', 'client/desktop/src/lab/**', 'tools/lab/**', '**/workflows/lab.yml']
+  pull_request:
+    paths: ['**/workflows/lab.yml']
+permissions:
+  contents: read
+concurrency:
+  group: lab-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: windows-x64
+    runs-on: windows-2025
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+          key: lab-src-v1-${{ runner.os }}-${{ hashFiles('client/Cargo.lock') }}
+          restore-keys: lab-src-v1-${{ runner.os }}-
+      # 直接进入 client 使用其锁定工具链。
+      - name: 编译并冒烟验证
+        run: |
+          export MW_BUILD="lab-$(date -u +%Y%m%d)-${GITHUB_SHA::8}"
+          echo "MW_BUILD=$MW_BUILD" >> "$GITHUB_ENV"
+          (cd client && cargo build --release --locked -p mw-desktop --features lab)
+          MW_SAVE_DIR="$(mktemp -d)" client/target/release/mw-game.exe --smoke
+      - name: 打包
+        run: |
+          d=mw-lab-windows-x64
+          mkdir -p "$d/assets/packs"
+          cp -r assets/packs/default assets/packs/modern "$d/assets/packs/"
+          cp -r assets/fonts "$d/assets/"
+          cp client/target/release/mw-game.exe tools/lab/README-实验版.txt "$d/"
+          printf 'build %s commit %s\n' "$MW_BUILD" "$GITHUB_SHA" > "$d/BUILD.txt"
+          7z a -tzip "$d.zip" "./$d" > /dev/null
+      - name: 发布
+        if: ${{ github.event_name != 'pull_request' }}
+        run: |
+          gh release delete lab --cleanup-tag --yes || true
+          gh release create lab mw-lab-windows-x64.zip --prerelease --target "$GITHUB_SHA" \
+            --title "实验版 $MW_BUILD" \
+            --notes "不稳定。解压后双击 mw-game.exe，用法见压缩包内说明。"

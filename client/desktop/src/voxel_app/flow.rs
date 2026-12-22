@@ -137,6 +137,19 @@ impl Play {
             }
             #[cfg(not(feature = "lab"))]
             UiAction::ToggleLab(..) => {}
+            #[cfg(feature = "lab")]
+            UiAction::LabBench => {
+                let size = self.window.inner_size();
+                match crate::lab::bench::launch([size.width, size.height]) {
+                    Ok(()) => {
+                        self.save_on_exit();
+                        events.exit();
+                    }
+                    Err(e) => self.push_notice(e),
+                }
+            }
+            #[cfg(not(feature = "lab"))]
+            UiAction::LabBench => {}
             // 单机里经窗口动作丢出的那一堆已经排了 `Throw` 请求，不再直接丢一次；
             // 联机时物品在服务端，丢出由 `Throw` 命令完成，本机不生成掉落。
             UiAction::Drop(stack) => {

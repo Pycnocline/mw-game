@@ -21,6 +21,8 @@ ui.lab.title = 实验功能
 ui.lab.on = 开
 ui.lab.off = 关
 ui.lab.back = 返回
+ui.lab.bench = 跑性能测试
+ui.lab.bench_note = 游戏会关闭，几分钟后自动打开结果文件夹。期间别动电脑。
 ui.lab.note = 实验功能可能不稳定，出问题会自动关掉。
 
 ui.creative.title = 创造
