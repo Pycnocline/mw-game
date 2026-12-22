@@ -49,6 +49,13 @@ pub enum VaultOp {
     },
     /// 盘和工艺卡的操作。
     Gear(GearOp),
+    /// 让 `item` 保持不少于 `target` 个；用撤单停掉。
+    Keep {
+        /// 物品登记键。
+        item: String,
+        /// 目标数量，1 到 [`MAX_ORDER_QTY`]。
+        target: u64,
+    },
 }
 
 fn read_name(r: &mut Reader<'_>) -> Result<String, String> {
@@ -90,6 +97,9 @@ impl VaultOp {
                 w.u32(4);
                 gear.write(&mut w);
             }
+            Self::Keep { item, target } => {
+                w.u32(5).bytes(item.as_bytes()).u64(*target);
+            }
         }
         w.finish()
     }
@@ -117,6 +127,14 @@ impl VaultOp {
                 qty: read_qty(&mut r)?,
             },
             4 => Self::Gear(GearOp::read(&mut r)?),
+            5 => {
+                let item = read_name(&mut r)?;
+                let target = r.u64()?;
+                if target == 0 || target > MAX_ORDER_QTY {
+                    return Err("常备数量超限".into());
+                }
+                Self::Keep { item, target }
+            }
             _ => return Err("未知库网操作".into()),
         };
         if !r.is_empty() {
@@ -146,7 +164,13 @@ impl VaultNet {
             VaultOp::OrderStart { item, qty } => items
                 .id(item)
                 .is_some_and(|id| self.start_order(term, id.0, *qty, items, factory)),
+            VaultOp::Keep { item, target } => items
+                .id(item)
+                .is_some_and(|id| self.keep_stock(term, id.0, *target)),
             VaultOp::OrderCancel { id } => {
+                if self.stop_keep(*id) {
+                    return true;
+                }
                 let found = self.orders.list.iter().any(|o| o.id == *id);
                 if found {
                     self.cancel_order(term, *id);

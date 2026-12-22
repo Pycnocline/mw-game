@@ -123,6 +123,7 @@ impl Play {
             | UiAction::OrderOpen { .. }
             | UiAction::OrderJobs
             | UiAction::OrderPlan { .. }
+            | UiAction::OrderKeep { .. }
             | UiAction::OrderStart { .. }
             | UiAction::OrderCancel { .. }
             | UiAction::DriveEject { .. }

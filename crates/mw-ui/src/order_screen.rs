@@ -145,6 +145,12 @@ impl OrderScreen {
         )
     }
 
+    /// 数量页上“常备”按钮，在主按钮上方。
+    pub fn keep_rect(&self) -> Rect {
+        let c = self.confirm_rect();
+        Rect::new(c.x, c.y - c.h - 8.0, c.w, c.h)
+    }
+
     /// 底部左侧：取消或返回。
     pub fn back_rect(&self) -> Rect {
         let c = self.confirm_rect();
@@ -199,6 +205,12 @@ impl OrderScreen {
                 }
                 if confirm {
                     return self.plan_action();
+                }
+                if self.keep_rect().contains(x, y) {
+                    return vec![UiAction::OrderKeep {
+                        item: self.item,
+                        qty: self.amount,
+                    }];
                 }
                 if back {
                     return vec![UiAction::Closed];

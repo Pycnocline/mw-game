@@ -83,6 +83,14 @@ impl OrderScreen {
             hover(next),
             true,
         );
+        let keep = self.keep_rect();
+        button(
+            out,
+            keep,
+            &crate::i18n::tr("ui.order.keep"),
+            hover(keep),
+            true,
+        );
         if hover(item) {
             tooltip_lines(out, &[&name(items, self.item)], px, py, self.size);
         }

@@ -156,6 +156,7 @@ impl VaultNet {
         items: &ItemRegistry,
         dt_ms: u64,
     ) {
+        self.tick_keeps(dt_ms, items, factory.as_deref());
         self.tick_compute(dt_ms);
         if self.orders.list.is_empty() {
             return;

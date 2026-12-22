@@ -49,6 +49,10 @@ pub enum OrderState {
     Cancelled,
     /// 全部做完。
     Done,
+    /// 常备规则：够数，或正在补。
+    Keeping,
+    /// 常备规则：缺料，一件也补不出。
+    KeepShort,
 }
 
 /// 订单列表里的一行。

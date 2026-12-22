@@ -160,7 +160,9 @@ fn bag_stage(
             key: plain(item),
             count: *qty,
         },
-        VaultOp::OrderStart { .. } | VaultOp::OrderCancel { .. } => return Ok(None),
+        VaultOp::OrderStart { .. } | VaultOp::OrderCancel { .. } | VaultOp::Keep { .. } => {
+            return Ok(None)
+        }
         VaultOp::Gear(gear) => {
             let host = st
                 .factory

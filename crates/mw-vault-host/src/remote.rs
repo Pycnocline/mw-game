@@ -53,7 +53,7 @@ pub struct TerminalView {
     pub truncated: bool,
 }
 
-const STATES: [OrderState; 12] = [
+const STATES: [OrderState; 14] = [
     OrderState::Running,
     OrderState::Queued,
     OrderState::NoPower,
@@ -66,6 +66,8 @@ const STATES: [OrderState; 12] = [
     OrderState::Cancelling,
     OrderState::Cancelled,
     OrderState::Done,
+    OrderState::Keeping,
+    OrderState::KeepShort,
 ];
 
 impl TerminalView {

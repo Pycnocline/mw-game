@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use super::fresh::Without;
 use super::{book, machines, processor, Order, JOB, MAX_ORDERS};
 use crate::VaultNet;
 use mw_factory_host::FactoryState;
@@ -113,6 +114,19 @@ impl VaultNet {
         items: &ItemRegistry,
         factory: Option<&FactoryState>,
     ) -> bool {
+        self.submit_order(term, item, qty, false, items, factory)
+    }
+
+    /// `fresh` 为真时成品不从库存里凑，全部现做：常备补货要的是库存之外再多 `qty` 个。
+    pub(crate) fn submit_order(
+        &mut self,
+        term: BlockPos,
+        item: Key,
+        qty: u64,
+        fresh: bool,
+        items: &ItemRegistry,
+        factory: Option<&FactoryState>,
+    ) -> bool {
         let request = [Request {
             medium: Medium::Item,
             key: item,
@@ -127,8 +141,12 @@ impl VaultNet {
         let Some(mut stock) = self.stock(term) else {
             return false;
         };
+        let mut visible = Without {
+            inner: &mut stock,
+            hidden: fresh.then_some((Medium::Item, item)),
+        };
         if engine
-            .submit(1, &mut stock, &request, &FirstMaker, processor())
+            .submit(1, &mut visible, &request, &FirstMaker, processor())
             .is_err()
         {
             return false;
@@ -167,7 +185,7 @@ impl VaultNet {
         }
         let ends =
             machines::Machines::new(factory, world, &self.providers, items, Default::default());
-        let out = orders
+        let mut out: Vec<OrderView> = orders
             .list
             .iter()
             .rev()
@@ -203,11 +221,16 @@ impl VaultNet {
             })
             .collect();
         self.orders = orders;
+        out.splice(0..0, self.keep_views(term));
         out
     }
 
     /// 撤单。进行中的订单停止开新批次；已经撤过的放弃等待机器里的料；结束的从列表里清掉。
+    /// `id` 是常备规则号时停掉规则；是规则挂着的自动订单时连规则一起停。
     pub fn cancel_order(&mut self, term: BlockPos, id: u64) {
+        if self.stop_keep(id) {
+            return;
+        }
         let mut orders = std::mem::take(&mut self.orders);
         if let Some(i) = orders.list.iter().position(|o| o.id == id) {
             let o = &mut orders.list[i];

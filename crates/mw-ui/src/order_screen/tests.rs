@@ -22,6 +22,11 @@ fn amount_is_typed_or_stepped_and_a_short_plan_cannot_start() {
     assert_eq!(s.amount(), 9);
     s.event(&UiEvent::Char('5'));
     assert_eq!(s.amount(), 95);
+    let keep = s.keep_rect();
+    assert_eq!(
+        press(&mut s, keep),
+        vec![UiAction::OrderKeep { item: 3, qty: 95 }]
+    );
     let next = s.confirm_rect();
     assert_eq!(
         press(&mut s, next),

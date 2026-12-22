@@ -19,10 +19,13 @@ fn line(o: OrderView) -> OrderLine {
         OrderState::Cancelling => ("cancelling", false),
         OrderState::Cancelled => ("cancelled", false),
         OrderState::Done => ("done", false),
+        OrderState::Keeping => ("keeping", false),
+        OrderState::KeepShort => ("keep_short", true),
     };
     let action = match o.state {
         OrderState::Cancelling => "abandon",
         OrderState::Cancelled | OrderState::Done => "clear",
+        OrderState::Keeping | OrderState::KeepShort => "stop",
         _ => "cancel",
     };
     OrderLine {
@@ -83,6 +86,11 @@ impl VoxelUi {
                     .collect();
                 if let Some(s) = self.ui.ui.order_screen() {
                     s.show_plan(lines, plan.ready);
+                }
+            }
+            UiAction::OrderKeep { item, qty } => {
+                if game.order_keep(term, item, qty) {
+                    self.show_orders(game, term);
                 }
             }
             UiAction::OrderStart { item, qty } => {

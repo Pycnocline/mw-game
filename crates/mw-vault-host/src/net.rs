@@ -19,6 +19,8 @@ const CARDS_DOMAIN: &str = "vault-cards";
 const ORDERS_DOMAIN: &str = "vault-orders";
 /// 线缆断面在存档里的域名。
 const CUTS_DOMAIN: &str = "vault-cuts";
+/// 常备库存规则在存档里的域名。
+const KEEP_DOMAIN: &str = "vault-keep";
 
 /// 一个世界里的库网状态：拓扑、盘架、工艺卡、订单和待退还的盘。
 pub struct VaultNet {
@@ -28,6 +30,7 @@ pub struct VaultNet {
     /// 装配台和供料口里的工艺卡。
     pub(crate) providers: Providers,
     pub(crate) orders: order::Orders,
+    pub(crate) keeps: crate::keep::Keeps,
     /// 订单的算力排队，不进存档。
     pub(crate) compute: Compute,
     /// 下一次回收要核对的盘架位置。
@@ -66,6 +69,7 @@ impl VaultNet {
             pending: Vec::new(),
             providers: Providers::default(),
             orders: Default::default(),
+            keeps: Default::default(),
             compute: Compute::default(),
             suspects: Default::default(),
             pages: PageLedger::default(),
@@ -137,6 +141,9 @@ impl VaultNet {
         }) {
             failed.push(format!("{ORDERS_DOMAIN}：{e}"));
         }
+        if let Err(e) = store.write_state(KEEP_DOMAIN, &self.keeps.save(items)) {
+            failed.push(format!("{KEEP_DOMAIN}：{e}"));
+        }
         if let Err(e) = store.write_state(CUTS_DOMAIN, &self.network.save_cuts()) {
             failed.push(format!("{CUTS_DOMAIN}：{e}"));
         }
@@ -160,6 +167,9 @@ impl VaultNet {
         }
         if let Err(e) = self.load_orders(store, items) {
             failed.push(format!("{ORDERS_DOMAIN}：{e}"));
+        }
+        if let Err(e) = self.load_keeps(store, items) {
+            failed.push(format!("{KEEP_DOMAIN}：{e}"));
         }
         self.suspects.mark_all();
         let cuts = store.read_state(CUTS_DOMAIN).map_err(|e| e.to_string());
@@ -189,6 +199,17 @@ impl VaultNet {
     ) -> Result<(), String> {
         if let Some(bytes) = store.read_state(ORDERS_DOMAIN).map_err(|e| e.to_string())? {
             self.orders = order::Orders::load(&bytes, items)?;
+        }
+        Ok(())
+    }
+
+    fn load_keeps(
+        &mut self,
+        store: &mut dyn StateStore,
+        items: &ItemRegistry,
+    ) -> Result<(), String> {
+        if let Some(bytes) = store.read_state(KEEP_DOMAIN).map_err(|e| e.to_string())? {
+            self.keeps = crate::keep::Keeps::load(&bytes, items)?;
         }
         Ok(())
     }

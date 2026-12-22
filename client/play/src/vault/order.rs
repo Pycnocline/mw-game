@@ -37,6 +37,12 @@ impl VoxelGame {
         .unwrap_or(false)
     }
 
+    /// 让终端所在网络里的 `item` 保持不少于 `target` 个，见 [`mw_vault_host`]。
+    pub fn order_keep(&mut self, term: BlockPos, item: Key, target: u64) -> bool {
+        self.orders(|p| Some(p.vault.as_mut()?.keep_stock(term, item, target)))
+            .unwrap_or(false)
+    }
+
     /// 全部订单，新的在前。断网的订单改走正在查看的终端 `term`。
     pub fn order_list(&mut self, term: BlockPos) -> Vec<OrderView> {
         let Some(p) = self.dim.simulation.edit(mw_mod_vault::VAULT_ID) else {

@@ -77,6 +77,11 @@ pub enum UiAction {
         qty: u64,
     },
     /// 下单窗口：确认开工。
+    /// 让网络里这种物品保持不少于 `qty` 个。
+    OrderKeep {
+        item: u32,
+        qty: u64,
+    },
     OrderStart {
         item: u32,
         qty: u64,

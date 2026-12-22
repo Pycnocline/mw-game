@@ -230,3 +230,56 @@ fn new_orders_queue_first_and_all_finish() {
         .all(|o| o.state == OrderState::Done));
     assert_eq!(stored(&mut g, rig.term, out), u64::from(per) * 3);
 }
+
+#[test]
+fn a_kept_stock_refills_itself_until_stopped() {
+    let d = std::env::temp_dir().join(format!("mw-play-keep-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    let mut g = VoxelGame::open(Some(d.clone()), 2026, cfg()).unwrap();
+    run(&mut g, 300, 0.016);
+    let rig = build(&mut g);
+    let (draft, used, (out, per)) = shaped(&g);
+    let (card, _) = g.pattern_write(rig.term, &draft, true).unwrap();
+    assert!(g.pattern_insert(rig.assembler, 0, card));
+    let target = u64::from(per) * 2;
+
+    assert!(g.order_keep(rig.term, out, target));
+    run(&mut g, 40, 0.05);
+    let list = g.order_list(rig.term);
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0].state, OrderState::KeepShort, "没料时只挂着规则");
+
+    for &(key, n) in &used {
+        assert_eq!(g.vault_put_item(rig.term, key, n * 8), n * 8);
+    }
+    run(&mut g, 100, 0.05);
+    assert_eq!(stored(&mut g, rig.term, out), target);
+    assert_eq!(g.order_list(rig.term).len(), 1, "做完的自动订单当场清掉");
+
+    // 取走一批，自己补回来。
+    let took = g.vault_take_item(rig.term, out, per);
+    assert_eq!(took, per);
+    run(&mut g, 100, 0.05);
+    assert_eq!(stored(&mut g, rig.term, out), target);
+
+    // 同一种只有一条规则，再下一次是改目标。
+    assert!(g.order_keep(rig.term, out, target + u64::from(per)));
+    run(&mut g, 100, 0.05);
+    assert_eq!(stored(&mut g, rig.term, out), target + u64::from(per));
+
+    // 规则随档保存。
+    g.save().unwrap();
+    drop(g);
+    let mut g = VoxelGame::open(Some(d.clone()), 7, cfg()).unwrap();
+    run(&mut g, 300, 0.016);
+    let rule = g
+        .order_list(rig.term)
+        .into_iter()
+        .find(|o| o.state == OrderState::Keeping)
+        .unwrap();
+    g.order_cancel(rig.term, rule.id);
+    g.vault_take_item(rig.term, out, per);
+    run(&mut g, 100, 0.05);
+    assert_eq!(stored(&mut g, rig.term, out), target);
+    let _ = std::fs::remove_dir_all(d);
+}
