@@ -1563,6 +1563,10 @@ name = "mw-research"
 version = "0.2.0"
 
 [[package]]
+name = "mw-ring"
+version = "0.2.0"
+
+[[package]]
 name = "mw-rites"
 version = "0.2.0"
 dependencies = [

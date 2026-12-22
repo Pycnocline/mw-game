@@ -57,6 +57,7 @@ python3 -B -m unittest discover -s tools
 | `mw-plant-hall` | `mw-enclosure`、`mw-world` |
 | `mw-plant-line` | `mw-machine` |
 | `mw-zone` | 无 |
+| `mw-ring` | 无 |
 | `mw-rack` | 无 |
 | `mw-rack-site` | `mw-rack`、`mw-world` |
 | `mw-oredist` | `mw-worldgen`、`mw-fluidfield` |
