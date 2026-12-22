@@ -953,6 +953,7 @@ dependencies = [
  "mw-program",
  "mw-runtime",
  "mw-save",
+ "mw-script",
  "mw-world",
  "mw-worldgen",
 ]

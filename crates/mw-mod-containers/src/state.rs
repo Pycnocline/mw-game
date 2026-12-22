@@ -174,4 +174,17 @@ pub fn commit(state: &mut Containers, stage: ContainersStage, _now_ms: u64) {
         let rev = state.revs.entry(pos).or_insert(0);
         *rev = rev.saturating_add(1);
     }
+    let lifted: Vec<_> = stage
+        .moves
+        .into_iter()
+        .filter_map(|(from, to)| Some((from, to, state.chests.remove(&from)?)))
+        .collect();
+    for (from, to, chest) in lifted {
+        state.chests.insert(to, chest);
+        for pos in [from, to] {
+            state.changes.mark(pos);
+            let rev = state.revs.entry(pos).or_insert(0);
+            *rev = rev.saturating_add(1);
+        }
+    }
 }

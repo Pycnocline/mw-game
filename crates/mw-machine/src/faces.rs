@@ -134,6 +134,13 @@ impl ItemStore for MachineFace {
         Some(machine.input.count(item))
     }
 
+    fn takeable(&self, item: ItemId) -> Option<u32> {
+        let machine = self.machine.upgrade()?;
+        let machine = machine.read().unwrap_or_else(|e| e.into_inner());
+        let open = self.open(&machine, true);
+        Some(if open { machine.output.count(item) } else { 0 })
+    }
+
     fn peek(&self, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
         let machine = self.machine.upgrade()?;
         let machine = machine.read().unwrap_or_else(|e| e.into_inner());

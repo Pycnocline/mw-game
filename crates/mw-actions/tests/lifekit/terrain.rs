@@ -16,7 +16,10 @@ pub const DOOR_UC: BlockId = BlockId(6);
 pub const DOOR_LO: BlockId = BlockId(7);
 pub const DOOR_UO: BlockId = BlockId(8);
 
-const NAMES: [(&str, BlockId); 8] = [
+pub const CAMPFIRE: BlockId = BlockId(9);
+
+const NAMES: [(&str, BlockId); 9] = [
+    ("base:campfire", CAMPFIRE),
     ("base:stone", STONE),
     ("base:bed", BED),
     ("base:chest", CHEST),

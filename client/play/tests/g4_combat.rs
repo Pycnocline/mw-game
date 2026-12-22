@@ -4,6 +4,8 @@
 
 #![cfg(feature = "combat")]
 
+mod arena_kit;
+
 use mw_items::{Catalog, ItemStack, PlayerInv};
 use mw_play::{
     combat_pack, Mode, PackConfig, Survival, VoxelGame, BONE_ITEM, COMBAT_STATE_DOMAIN, IRON_SWORD,
@@ -91,6 +93,7 @@ fn combat_chase_damage_melee_kill_loot_and_residency() {
         )
         .unwrap();
         settle(&mut g);
+        arena_kit::flatten(&mut g);
 
         let feet = g.player().body.pos;
         let eye = g.player().camera().eye;

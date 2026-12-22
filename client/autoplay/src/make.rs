@@ -23,6 +23,10 @@ impl Bot {
         if self.free(item) >= n {
             return Ok(());
         }
+        self.fetch(item, n);
+        if self.free(item) >= n {
+            return Ok(());
+        }
         if self.late() {
             return Err(format!("超过时限，还没拿到 {item}"));
         }
@@ -110,7 +114,10 @@ impl Bot {
                 self.release(k, c * lots);
             }
             // 半路死了丢了料，重新备一遍。
-            if self.diary.all.deaths > deaths && redo < 4 && self.free(item) <= before {
+            let short = done
+                .as_ref()
+                .is_err_and(|e| e.contains("时少了") || e.contains("手上没有"));
+            if (self.diary.all.deaths > deaths || short) && redo < 4 && self.free(item) <= before {
                 redo += 1;
                 continue;
             }
@@ -233,7 +240,17 @@ impl Bot {
             }
             self.settle();
         }
-        Err(format!("右键 {} 没有打开窗口", self.name(at)))
+        let dir = (point - self.eye()).normalize_or_zero();
+        Err(format!(
+            "右键 {} 没有打开窗口（{},{},{}），准星落在 {:?}，手里 {:?}，提示 {:?}",
+            self.name(at),
+            at.x,
+            at.y,
+            at.z,
+            self.game.pick_far(self.eye(), dir, 5.0),
+            self.inv.held().map(|s| self.items.get(s.item).key.clone()),
+            self.last.as_ref().map(|o| o.notices.clone())
+        ))
     }
 }
 

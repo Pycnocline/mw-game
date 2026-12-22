@@ -11,11 +11,11 @@ use mw_network::{
 };
 use mw_play::{PackConfig, VoxelGame};
 use mw_player::FrameInput;
-use mw_save::{ChunkStore, DirStore, WorldMeta};
+use mw_save::{ChunkStore, DirStore, StateStore, WorldMeta};
 use mw_scene::voxel::models::Models;
 use mw_world::{BlockPos, BlockRegistry};
 use std::time::{Duration, Instant};
-use vehicle_rig::{chunks, press, terrain, Client, Stage, CORE, FLOOR};
+use vehicle_rig::{chunks, press, terrain, trunk_bytes, Client, Stage, CORE, FLOOR, TRUNK};
 
 #[test]
 fn two_players_share_one_car() {
@@ -40,6 +40,7 @@ fn two_players_share_one_car() {
     for (pos, chunk) in &terrain(blocks.registry()) {
         store.put(*pos, chunk);
     }
+    store.write_state("chests", &trunk_bytes()).unwrap();
     store.flush().unwrap();
     drop(store);
 
@@ -155,6 +156,23 @@ fn two_players_share_one_car() {
             .space_block(c.game.vehicles()[0], BlockPos::new(-1, 0, 3));
         assert_eq!((c.cells(), put), (whole, planks));
     }
+
+    // 出发时箱子跟着上了车：右键打开，里面的东西还在，拿走的也算数。
+    let trunk = Vec3::from(TRUNK.map(|v| v as f32 + 0.5));
+    let (at, turn) = s.all[0].car().unwrap();
+    s.all[0].look_at(at + turn * trunk);
+    s.wait(idle, 0.1);
+    s.run("打开车上的箱子", press(0.0, false, true), |all| {
+        all[0].opened.is_some()
+    });
+    s.wait(idle, 0.5);
+    assert_eq!(s.all[0].inside(), 8);
+    s.all[0].take(3);
+    s.wait(idle, 0.5);
+    let spot = s.all[0].opened.unwrap();
+    s.all[0].session.query_chest([spot.x, spot.y, spot.z]);
+    s.wait(idle, 0.5);
+    assert_eq!(s.all[0].inside(), 5);
 
     // 停稳后潜行右键核心：放回地上，两边都看得到方块，车没了。
     s.wait(idle, 1.5);

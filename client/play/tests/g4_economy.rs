@@ -3,6 +3,8 @@
 
 #![cfg(feature = "combat")]
 
+mod arena_kit;
+
 use mw_play::{
     combat_pack, economy_pack, GameplayPack, InteractionOutcome, Mode, PackConfig, PackContext,
     PackEvent, Survival, VoxelGame, MOB_WANDERER_KIND,
@@ -64,6 +66,7 @@ fn elite_kill_event_reaches_the_economy_ledger_and_the_save() {
     )
     .unwrap();
     frames(&mut g, 180, &FrameInput::default(), 0.016);
+    arena_kit::flatten(&mut g);
     let eye = g.player().camera().eye;
     let feet = g.player().body.pos;
     let ahead = eye + g.player().look.direction() * 3.0;

@@ -1,6 +1,7 @@
 //! 仪式祭台站点的契约。期望值手算：植物评分 = Σ min(数量,6)×权重，储量上限 = 评分×100，每秒回复 = 评分。
 
 use mw_mod_magic::{AltarView, RiteAltar, MAX_OFFERING_KINDS};
+use mw_runtime::sites::world_link::WorldRequest;
 use mw_runtime::sites::Site;
 
 fn charged() -> RiteAltar {
@@ -98,4 +99,28 @@ fn offerings_are_capped_and_dismantle_lists_them() {
     assert!(a.edit("offer", &["base:item_0", "0"]).is_err());
     let r = String::from_utf8(a.dismantle(None).unwrap()).unwrap();
     assert!(r.starts_with("offerings:base:item_0=5,base:item_1=1,"));
+}
+
+#[test]
+fn unreadable_scan_keeps_charge_instead_of_counting_no_plants() {
+    let mut a = charged();
+    a.advance(0, 2000, 0); // 储量 48，同时发出一轮扫描
+    let reads: Vec<_> = a.view().requests;
+    assert_eq!(reads.len(), 6);
+    for (i, r) in reads.iter().enumerate() {
+        let WorldRequest::Read { id, offsets } = r else {
+            panic!("应为读请求");
+        };
+        // 区块没载入：宿主对每格答 "?"。
+        let mut words = vec![id.to_string()];
+        words.extend(vec!["?".to_owned(); offsets.len()]);
+        let words: Vec<&str> = words.iter().map(String::as_str).collect();
+        a.edit("world", &words).unwrap();
+        // 扫到一半存档也要能读回来。
+        if i == 0 {
+            a = RiteAltar::decode(&a.encode()).unwrap();
+        }
+    }
+    let v = a.view();
+    assert_eq!((v.cap, v.cur), (2400, 48));
 }

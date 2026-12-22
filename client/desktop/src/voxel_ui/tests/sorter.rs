@@ -30,6 +30,7 @@ fn the_sorter_window_writes_lists_to_the_cell_and_reads_them_back() {
     let stick = vui.ui.items().id("stick").unwrap();
     // 第一行入口过滤，之后两个出口。
     let choice = ListChoice {
+        code: None,
         rules: Vec::new(),
         rows: vec![vec![coal], vec![], vec![coal, stick]],
     };
@@ -71,6 +72,7 @@ fn online_the_server_content_opens_the_list_page_and_apply_becomes_commands() {
     assert!(matches!(vui.ui.ui.screen, mw_ui::Screen::List(_)));
     let coal = vui.ui.items().id("coal").unwrap();
     let choice = ListChoice {
+        code: None,
         rules: Vec::new(),
         rows: vec![vec![coal], vec![], vec![coal]],
     };
@@ -119,6 +121,7 @@ fn the_filter_pipe_window_has_one_row_and_takes_nine_items() {
         ListChoice {
             rows: vec![ids],
             rules: vec![None],
+            code: None,
         },
     );
     assert_eq!(note, mw_ui::i18n::tr("desk.vui.sorter_applied"));
@@ -174,6 +177,7 @@ fn a_rule_row_is_written_as_a_rule_and_comes_back_on_reopen() {
     let choice = || ListChoice {
         rows: vec![vec![], vec![], vec![]],
         rules: vec![None, Some("white;all;food".into()), None],
+        code: None,
     };
     vui.open_sorter(&mut g, at);
     vui.apply_lists(&mut g, choice());

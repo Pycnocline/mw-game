@@ -16,7 +16,7 @@ cargo run --release --locked -p mw-autoplay -- --seed 2026 --out /tmp/autoplay.m
 | `--plan 物品` | 只打印这样东西最省的做法 |
 | `--loud` | 边玩边打印在做什么 |
 
-里程碑在 `client/autoplay/src/goals.rs`，加一行就多跑一步。每晚的检查是工作流 `autoplay.yml`，报告在运行日志和附件里。
+里程碑在 `client/autoplay/src/goals.rs`，加一行就多跑一步。每晚的检查是工作流 `autoplay.yml`，做到“铁粉”（风机带动粉碎机真的磨出东西）才算过；再往后的蒸汽时代还不稳，只供手动跑。报告在运行日志和附件里。
 
 ## 它守的规矩
 
@@ -24,6 +24,8 @@ cargo run --release --locked -p mw-autoplay -- --seed 2026 --out /tmp/autoplay.m
 - 看得见的矿才算知道。地下的矿要挖开才看得见。
 - 点一下算 0.15 秒，走路、挖掘、烧炼都按游戏时间算。
 - 会饿、会受伤、会死，死了自己去捡遗物箱。
+- 背包快满就做箱子存起来，要用再回去取。
+- 存档放在系统临时目录，跑完就删。不存档的局走远了会忘掉改过的方块，不能用来代玩。
 
 ## 怎么看结果
 

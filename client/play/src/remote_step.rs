@@ -145,38 +145,37 @@ impl VoxelGame {
             .remote_life
             .as_mut()
             .map_or(1.0, |state| state.interpolate(dt));
-        (
-            FrameOutput {
-                camera: out.camera,
-                meshes: update.meshes,
-                removed: update.removed,
-                target: out.target,
-                mining: out.mining,
-                holding: name,
-                drops: vec![],
-                opened: ask.opened,
-                opened_vault: ask.vault,
-                notices: notes,
-                chest: ask.chest,
-                furnace: ask.furnace,
-                #[cfg(feature = "factory")]
-                sorter: None,
-                #[cfg(feature = "factory")]
-                cover: None,
-                #[cfg(feature = "factory")]
-                tank: ask.tank,
-                #[cfg(feature = "factory")]
-                label: None,
-                vitals: self.vitals_view(),
-                died: None,
-                autosave_due: false,
-                save_notices: vec![],
-                placed,
-                bench: ask.bench,
-                environment: self.environment_view(),
-                actors: self.actor_instances(alpha),
-            },
-            true,
-        )
+        let mut shown = FrameOutput {
+            camera: out.camera,
+            meshes: update.meshes,
+            removed: update.removed,
+            target: out.target,
+            mining: out.mining,
+            holding: name,
+            drops: vec![],
+            opened: ask.opened,
+            opened_vault: ask.vault,
+            notices: notes,
+            chest: ask.chest,
+            furnace: ask.furnace,
+            #[cfg(feature = "factory")]
+            sorter: None,
+            #[cfg(feature = "factory")]
+            cover: None,
+            #[cfg(feature = "factory")]
+            tank: ask.tank,
+            #[cfg(feature = "factory")]
+            label: None,
+            vitals: self.vitals_view(),
+            died: None,
+            autosave_due: false,
+            save_notices: vec![],
+            placed,
+            bench: ask.bench,
+            environment: self.environment_view(),
+            actors: self.actor_instances(alpha),
+        };
+        self.show_opened(&mut shown);
+        (shown, true)
     }
 }

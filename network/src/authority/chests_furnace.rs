@@ -68,7 +68,8 @@ impl ChestHost {
 
     /// 提交前：差量碰到的熔炉先补算到 `now_ms`，燃烧状态才与命令核对时看到的一致。
     pub(super) fn catch_up_written(&mut self, stage: &ContainersStage, now_ms: u64) {
-        for (pos, _) in stage.writes() {
+        let moved = stage.moves().iter().map(|(from, _)| from);
+        for pos in stage.writes().map(|(p, _)| p).chain(moved) {
             self.catch_up(*pos, now_ms);
         }
     }
@@ -99,6 +100,25 @@ impl ChestHost {
                 Write::Image(_) | Write::Drawer(..) | Write::Disposal(_) => {}
             }
         }
+    }
+
+    /// 搬了家的熔炉接着原来的时间算。
+    pub(super) fn after_moves(&mut self, moves: &[mw_mod_containers::Move]) {
+        let clock = &mut self.sim.clock;
+        let lifted: Vec<_> = moves
+            .iter()
+            .filter_map(|(from, to)| Some((*to, clock.remove(from)?)))
+            .collect();
+        clock.extend(lifted);
+    }
+
+    /// `real` 处容器的副本，当成在 `shown`；熔炉已补算到 `now_ms`。
+    pub(super) fn snap_as(&self, real: [i32; 3], shown: [i32; 3], now_ms: u64) -> ChestSnap {
+        let mut snap = ChestSnap::copy_as(&self.containers, &[(real, shown)]);
+        if let Some(recipes) = &self.sim.recipes {
+            snap.advance(shown, recipes, self.behind(real, now_ms));
+        }
+        snap
     }
 
     /// 只含 `cells` 处容器的副本，其中的熔炉已补算到 `now_ms`。

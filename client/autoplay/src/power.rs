@@ -1,141 +1,18 @@
-//! 用机器：摆好、接上发电机、放料、等、取成品。全用右键，不开窗口；要指定配方时算点一下窗口。
+//! 给机器接电：挑摆得开的地方，接电缆和发电机，添燃料。
 
 use crate::bot::{Bot, Stuck};
-use crate::diary::Doing;
-use crate::know::Way;
 use crate::path::mid;
-use mw_player::FrameInput;
 use mw_world::BlockPos;
 
-/// 加工时间按估计的几倍等，超过就算停工。
-const PATIENCE: f64 = 6.0;
 /// 水平四邻。
-const FLAT: [[i32; 3]; 4] = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
+pub(crate) const FLAT: [[i32; 3]; 4] = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
 
 impl Bot {
-    /// 用机器加工 `lots` 份。
-    pub(crate) fn process(
-        &mut self,
-        station: &str,
-        w: &Way,
-        lots: u32,
-        depth: u32,
-    ) -> Result<(), Stuck> {
-        let at = self.powered(station, depth)?;
-        self.choose(at, w)?;
-        for (k, c) in &w.inputs {
-            self.feed(at, k, c * lots)?;
+    /// 一台有动力的机器；没有就新摆，动力也一起配上。
+    pub(crate) fn powered(&mut self, station: &str, depth: u32) -> Result<BlockPos, Stuck> {
+        if self.windy(station) {
+            return self.blown(station, depth);
         }
-        let was = std::mem::replace(&mut self.diary.doing, Doing::Wait);
-        let made = self.await_batch(at, w, lots, depth);
-        self.diary.doing = was;
-        self.collect(at)?;
-        made
-    }
-
-    fn await_batch(&mut self, at: BlockPos, w: &Way, lots: u32, depth: u32) -> Result<(), Stuck> {
-        let most = w.secs * f64::from(lots) * PATIENCE + 30.0;
-        let mut spent = 0.0;
-        while spent < most {
-            self.wait(1.0);
-            spent += 1.0;
-            let Some(ind) = self.game.industry() else {
-                return Err("没有工业".into());
-            };
-            let made: u32 = ind
-                .read_machine(at, |unit| unit.output.items().iter().map(|(_, n)| *n).sum())
-                .unwrap_or(0);
-            if made >= w.out * lots {
-                return Ok(());
-            }
-            if (spent as u32).is_multiple_of(20) {
-                self.stoke(depth)?;
-            }
-        }
-        let why = self
-            .game
-            .machine_status(at, &self.items)
-            .unwrap_or_default();
-        Err(format!("{} 等了 {most:.0} 秒没做完：{why}", self.name(at)))
-    }
-
-    /// 把要做的配方点上。默认配方就对的不用点。
-    fn choose(&mut self, at: BlockPos, w: &Way) -> Result<(), Stuck> {
-        let ids: Vec<u32> = w
-            .inputs
-            .iter()
-            .filter_map(|(k, _)| Some(self.items.id(k)?.0))
-            .collect();
-        let want = self
-            .book
-            .product(w)
-            .and_then(|k| Some(self.items.id(&k)?.0));
-        let Some(ind) = self.game.industry() else {
-            return Err("没有工业".into());
-        };
-        let id = ind.shop.recipes_at(at).iter().find_map(|r| {
-            let fits = r.outputs.first().map(|o| o.0) == want
-                && r.inputs.len() == ids.len()
-                && r.inputs.iter().all(|(i, _)| ids.contains(i));
-            fits.then_some(r.id)
-        });
-        let id = id.ok_or_else(|| format!("机器上选不到 {:?}", w.how))?;
-        if ind.machine_recipe(at) == Some(id) {
-            return Ok(());
-        }
-        ind.set_machine_recipe(at, Some(id))?;
-        self.diary.all.clicks += 2;
-        self.wait(0.5);
-        Ok(())
-    }
-
-    /// 手持原料右键放进去。
-    fn feed(&mut self, at: BlockPos, key: &str, n: u32) -> Result<(), Stuck> {
-        let before = self.have(key);
-        for _ in 0..12 {
-            if before - self.have(key) >= n {
-                return Ok(());
-            }
-            self.face(at)?;
-            self.hold(key)?;
-            let had = self.have(key);
-            self.tap(at, false)?;
-            if self.have(key) == had {
-                break;
-            }
-        }
-        match before - self.have(key) {
-            0 => Err(format!("{} 不收 {key}", self.name(at))),
-            _ => Ok(()),
-        }
-    }
-
-    /// 空手潜行右键取成品。
-    fn collect(&mut self, at: BlockPos) -> Result<(), Stuck> {
-        self.face(at)?;
-        self.empty_hand()?;
-        self.tap(at, true)
-    }
-
-    fn tap(&mut self, at: BlockPos, sneak: bool) -> Result<(), Stuck> {
-        let point = self
-            .sight_on(at)
-            .ok_or_else(|| format!("看不见 {}", self.name(at)))?;
-        self.aim(point);
-        let mouse_delta = self.turn_to(point).0;
-        let mut input = FrameInput {
-            mouse_delta,
-            use_pressed: true,
-            ..FrameInput::default()
-        };
-        input.movement.sneak = sneak;
-        self.tick(input);
-        self.settle();
-        Ok(())
-    }
-
-    /// 摆在电缆旁边的一台机器；没有就新摆，没有发电机也一起摆。
-    fn powered(&mut self, station: &str, depth: u32) -> Result<BlockPos, Stuck> {
         let at = match self.placed(station) {
             Some(at) => at,
             None => {
@@ -149,20 +26,137 @@ impl Bot {
                         self.place_at(station, p)?;
                         p
                     }
-                    None => self.set_near(station)?,
+                    None => self.set_with_room(station)?,
                 }
             }
         };
-        if !self.touches(at, "cable") {
+        let (cables, engines) = self.grid(at);
+        if cables.is_empty() {
             self.wire_up(at, depth)?;
+        } else if engines.is_empty() {
+            self.add_engine(&cables, depth)?;
         }
-        self.stoke(depth)?;
+        self.stoke(at, depth)?;
         Ok(at)
     }
 
-    fn touches(&self, at: BlockPos, what: &str) -> bool {
-        FLAT.iter()
-            .any(|d| self.name(at.offset(*d)).ends_with(what))
+    /// 由风机带动的机器。
+    fn blown(&mut self, station: &str, depth: u32) -> Result<BlockPos, Stuck> {
+        if let Some(at) = self.placed(station) {
+            self.face(at)?;
+            if self.has_wind(at) || !self.grid(at).1.is_empty() {
+                return Ok(at);
+            }
+            if FLAT.iter().any(|d| self.takes_wind(at.offset(*d), at)) {
+                self.add_wind(at, depth)?;
+                return Ok(at);
+            }
+            self.uproot(at, station)?;
+        }
+        self.obtain(station, 1, depth + 1)?;
+        self.keep(station, 1);
+        let at = self.set_in_wind(station, depth);
+        self.release(station, 1);
+        at
+    }
+
+    /// 备好风机，到露天处把机器和风机一起摆下；这处摆不成就拆了换一处。
+    fn set_in_wind(&mut self, station: &str, depth: u32) -> Result<BlockPos, Stuck> {
+        let mut why = String::new();
+        for _ in 0..3 {
+            self.obtain("wind_hub", 1, depth + 1)?;
+            self.seek_yard()?;
+            let at = self.set_with_room(station)?;
+            match self.add_wind(at, depth) {
+                Ok(()) => return Ok(at),
+                Err(e) => why = e,
+            }
+            self.uproot(at, station)?;
+            let from = self.feet();
+            self.go(from + glam::Vec3::X * 12.0, &move |_, p| {
+                mid(p).distance(from) > 8.0
+            })?;
+        }
+        Err(why)
+    }
+
+    /// 摆第一台机器：挑一处旁边还放得下电缆和发电机的平地，没有就平整出一条三格的来。
+    fn set_with_room(&mut self, station: &str) -> Result<BlockPos, Stuck> {
+        let windy = self.windy(station);
+        for tidy_up in [false, true] {
+            let me = self.cell();
+            let near = (-5i32..=5).flat_map(|x| (-5i32..=5).map(move |z| (x * x + z * z, x, z)));
+            let mut near: Vec<_> = near.filter(|n| n.0 > 2).collect();
+            near.sort_unstable();
+            for (_, x, z) in near {
+                for (y, d) in [0, 1, -1].into_iter().flat_map(|y| FLAT.map(|d| (y, d))) {
+                    let at = me.offset([x, y, z]);
+                    let row = [at, at.offset(d), at.offset(d).offset(d)];
+                    let floor = row.iter().all(|p| self.is_solid(p.offset([0, -1, 0])));
+                    let ours = |p: &BlockPos| self.mine.contains(&[p.x, p.y, p.z]);
+                    let wet = row.iter().any(|p| self.wet(*p));
+                    if !floor || wet || row.iter().any(ours) || row.contains(&me) {
+                        continue;
+                    }
+                    if windy && !(self.open_sky(at) && self.takes_wind(row[1], at)) {
+                        continue;
+                    }
+                    if !tidy_up && !row.iter().all(|p| self.stands(*p)) {
+                        continue;
+                    }
+                    if self.level(&row).is_ok()
+                        && self.reach_to_place(at).is_ok()
+                        && self.place_at(station, at).is_ok()
+                    {
+                        return Ok(at);
+                    }
+                }
+            }
+        }
+        self.set_near(station)
+    }
+
+    /// 把一排格子和它们头顶挖空。
+    fn level(&mut self, row: &[BlockPos]) -> Result<(), Stuck> {
+        for p in row.iter().flat_map(|p| [p.offset([0, 1, 0]), *p]) {
+            if self.is_solid(p) {
+                self.reach(p)?;
+                self.break_cell(p)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// 顺着电缆摸一遍，返回这台机器连着的电缆和发电机。
+    fn grid(&self, at: BlockPos) -> (Vec<BlockPos>, Vec<BlockPos>) {
+        let (mut cables, mut engines) = (Vec::<BlockPos>::new(), Vec::new());
+        let mut next = vec![at];
+        while let Some(p) = next.pop() {
+            for q in FLAT.iter().map(|d| p.offset(*d)) {
+                if self.name(q).ends_with(":cable") && !cables.contains(&q) {
+                    cables.push(q);
+                    next.push(q);
+                } else if p != at && self.name(q).ends_with(":generator") && !engines.contains(&q) {
+                    engines.push(q);
+                }
+            }
+        }
+        (cables, engines)
+    }
+
+    /// 有电缆没发电机：在电缆边上补一台。
+    fn add_engine(&mut self, cables: &[BlockPos], depth: u32) -> Result<(), Stuck> {
+        self.obtain("generator", 1, depth + 1)?;
+        let spots = cables.iter().flat_map(|c| FLAT.map(|d| c.offset(d)));
+        for p in spots.collect::<Vec<_>>() {
+            if self.stands(p)
+                && self.reach_to_place(p).is_ok()
+                && self.place_at("generator", p).is_ok()
+            {
+                return Ok(());
+            }
+        }
+        Err("电缆边上没地方摆发电机".into())
     }
 
     /// 电缆旁边还能摆机器的空格；电缆周围满了就再接一节。
@@ -199,11 +193,11 @@ impl Bot {
     }
 
     /// 空的、能站住一台机器。
-    fn stands(&self, p: BlockPos) -> bool {
+    pub(crate) fn stands(&self, p: BlockPos) -> bool {
         !self.is_solid(p)
             && self.is_solid(p.offset([0, -1, 0]))
             && !self.is_solid(p.offset([0, 1, 0]))
-            && !self.name(p).contains("water")
+            && !self.wet(p)
     }
 
     /// 在机器旁边接一节电缆和一台发电机。
@@ -229,16 +223,28 @@ impl Bot {
         Err(format!("{} 旁边没地方接电", self.name(at)))
     }
 
-    fn reach_to_place(&mut self, at: BlockPos) -> Result<(), Stuck> {
-        self.go(mid(at), &move |_, p| {
-            let far = mid(p).distance(mid(at));
-            (1.4..3.6).contains(&far)
+    /// 走到摆得下 `at` 的地方：离得合适，而且看得见要贴的地面。
+    pub(crate) fn reach_to_place(&mut self, at: BlockPos) -> Result<(), Stuck> {
+        let floor = at.offset([0, -1, 0]);
+        let point = mid(at) - glam::Vec3::Y * 0.52;
+        self.go(mid(at), &move |bot, p| {
+            let eye = crate::gather::eye_at(p);
+            let far = point.distance(eye);
+            if !(1.6..4.2).contains(&far) || (p.x, p.z) == (at.x, at.z) {
+                return false;
+            }
+            let hit = bot.game.pick_far(eye, (point - eye) / far, 5.0);
+            hit.is_some_and(|[x, y, z]| {
+                let hit = BlockPos::new(x, y, z);
+                hit == floor || !bot.is_solid(hit)
+            })
         })
     }
 
     /// 发电机快没燃料就添一把。
-    fn stoke(&mut self, depth: u32) -> Result<(), Stuck> {
-        let Some(at) = self.placed("generator") else {
+    pub(crate) fn stoke(&mut self, machine: BlockPos, depth: u32) -> Result<(), Stuck> {
+        self.face(machine)?;
+        let Some(at) = self.grid(machine).1.first().copied() else {
             return Ok(());
         };
         let Some(tank) = self.game.industry().and_then(|i| i.generator_fuel(at)) else {

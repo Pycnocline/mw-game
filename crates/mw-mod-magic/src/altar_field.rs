@@ -10,6 +10,10 @@ use std::collections::BTreeMap;
 
 /// 重新扫描植物的间隔（游戏毫秒）。
 pub(crate) const SCAN_MS: u64 = 10_000;
+/// 宿主对读不到的格子给的名字。
+const UNREAD: &str = "?";
+/// 本轮扫描有格子读不到；要能进存档，所以写成合法标识。
+const BLIND: &str = "base:unread";
 /// 生长仪式耗的储量。
 pub(crate) const GROWTH_COST: u32 = 1_500;
 /// 生长仪式要的供奉物（不带 `base:`）与件数。
@@ -128,8 +132,13 @@ impl Field {
         for name in names.iter().filter(|n| weight(n) > 0) {
             *self.tally.entry(name.clone()).or_default() += 1;
         }
+        // 有读不到的格子（区块没载入）时记个标记，这一轮作废：看不见不等于没有植物。
+        if names.iter().any(|n| n == UNREAD) {
+            self.tally.insert(BLIND.to_owned(), 1);
+        }
         self.write_queued();
-        Ok(self.scan.is_empty().then(|| {
+        let done = self.scan.is_empty() && !self.tally.contains_key(BLIND);
+        Ok(done.then(|| {
             self.tally
                 .iter()
                 .map(|(name, &count)| Plant {
