@@ -6,10 +6,12 @@
 //! [`ChunkMesh`] values grouped by chunk so the backend draws them through the
 //! same dynamic path as dropped items.
 
+use crate::voxel::actor_anim::ActorAnim;
 use crate::voxel::actor_humanoid::{push_humanoid, ActorSkin};
+use crate::voxel::actor_legs::{push_legs, LEG_SHARE};
 use crate::voxel::actors::ActorRenderInstance;
 use crate::voxel::drops::push_box;
-use crate::voxel::mesh::ChunkMesh;
+use crate::voxel::mesh::{ChunkMesh, MeshPart};
 use crate::voxel::vehicle_mesh::{
     push_boat, push_cart, push_mount, BOAT_KIND, CART_KIND, MOUNT_KIND,
 };
@@ -27,14 +29,16 @@ pub struct ActorDraw {
     pub eye_tile: u16,
     /// Humanoid skin; `None` draws the plain box model.
     pub skin: Option<ActorSkin>,
+    /// This frame's pose; the default stands still.
+    pub anim: ActorAnim,
     /// Block light at the actor, 0..=255.
     pub block_light: u8,
     /// Sky light at the actor, 0..=255.
     pub sky_light: u8,
 }
 
-/// Meshes for every actor, one [`ChunkMesh`] per chunk that holds any: a body
-/// box filling the collision box's lower part, a smaller head box in front and two eyes.
+/// Meshes for every actor, one [`ChunkMesh`] per chunk that holds any: legs, a
+/// body box, a smaller head box in front and two eyes, or a humanoid skin.
 /// Give each call a larger `revision` than the last so the backend replaces them.
 pub fn actor_meshes(actors: &[ActorDraw], revision: u64) -> Vec<ChunkMesh> {
     let mut by_chunk: BTreeMap<[i32; 3], ChunkMesh> = BTreeMap::new();
@@ -66,52 +70,59 @@ pub fn actor_meshes(actors: &[ActorDraw], revision: u64) -> Vec<ChunkMesh> {
             continue;
         }
         if let Some(skin) = &d.skin {
-            push_humanoid(&mut mesh.opaque, feet, a, skin, light);
+            push_humanoid(&mut mesh.opaque, feet, a, &d.anim, skin, light);
             continue;
         }
-        let body_h = a.height * 0.7;
-        let body = [a.half_width, body_h / 2., a.half_width * 1.3];
-        let centre = [feet[0], feet[1] + body_h / 2. + a.height * 0.05, feet[2]];
-        push_box(&mut mesh.opaque, centre, body, 0., [d.tile; 6], light);
-        // Head sits ahead of the body along the yaw direction.
-        let head = a.half_width * 0.7;
-        let (s, c) = a.yaw.sin_cos();
-        let reach = a.half_width * 1.3 + head * 0.5;
-        let head_centre = [
-            feet[0] + s * reach,
-            feet[1] + a.height - head,
-            feet[2] + c * reach,
-        ];
-        push_box(
-            &mut mesh.opaque,
-            head_centre,
-            [head; 3],
-            0.,
-            [d.tile; 6],
-            light,
-        );
-        // Two small eyes on the head's front face so facing is readable.
-        let eye = head * 0.28;
-        let front = head + eye * 0.4;
-        let (rs, rc) = (c, -s);
-        for side in [-1.0_f32, 1.0] {
-            let off = side * head * 0.5;
-            let eye_centre = [
-                head_centre[0] + s * front + rs * off,
-                head_centre[1] + head * 0.25,
-                head_centre[2] + c * front + rc * off,
-            ];
-            push_box(
-                &mut mesh.opaque,
-                eye_centre,
-                [eye; 3],
-                0.,
-                [d.eye_tile; 6],
-                [255, d.sky_light],
-            );
-        }
+        push_boxy(&mut mesh.opaque, feet, d);
     }
     by_chunk.into_values().collect()
+}
+
+/// The plain animal: legs, a body, a head that turns and two eyes.
+fn push_boxy(out: &mut MeshPart, feet: [f32; 3], d: &ActorDraw) {
+    let a = &d.actor;
+    let light = [d.block_light, d.sky_light];
+    let yaw = d.anim.yaw.unwrap_or(a.yaw);
+    push_legs(out, feet, a, yaw, &d.anim, d.tile, light);
+    let body_h = a.height * (0.75 - LEG_SHARE);
+    let body = [a.half_width, body_h / 2., a.half_width * 1.3];
+    let centre = [
+        feet[0],
+        feet[1] + a.height * LEG_SHARE + body_h / 2.,
+        feet[2],
+    ];
+    push_box(out, centre, body, yaw, [d.tile; 6], light);
+    // Head sits ahead of the body along the yaw direction.
+    let head = a.half_width * 0.7;
+    let (s, c) = yaw.sin_cos();
+    let reach = a.half_width * 1.3 + head * 0.5;
+    let head_centre = [
+        feet[0] + s * reach,
+        feet[1] + a.height - head - d.anim.head_pitch * head,
+        feet[2] + c * reach,
+    ];
+    let look = yaw + d.anim.head_yaw;
+    push_box(out, head_centre, [head; 3], look, [d.tile; 6], light);
+    // Two small eyes on the head's front face so facing is readable.
+    let eye = head * 0.28;
+    let front = head + eye * 0.4;
+    let (s, c) = look.sin_cos();
+    for side in [-1.0_f32, 1.0] {
+        let off = side * head * 0.5;
+        let eye_centre = [
+            head_centre[0] + s * front + c * off,
+            head_centre[1] + head * 0.25,
+            head_centre[2] + c * front - s * off,
+        ];
+        push_box(
+            out,
+            eye_centre,
+            [eye; 3],
+            look,
+            [d.eye_tile; 6],
+            [255, d.sky_light],
+        );
+    }
 }
 
 /// Merges two dynamic mesh sets, joining the opaque parts of equal chunk keys.
@@ -148,6 +159,7 @@ mod tests {
             tile: 3,
             eye_tile: 4,
             skin: None,
+            anim: ActorAnim::default(),
             block_light: 0,
             sky_light: 255,
         }
@@ -160,7 +172,8 @@ mod tests {
         assert_eq!(meshes.len(), 2);
         for m in &meshes {
             assert_eq!(m.revision, 7);
-            assert_eq!(m.opaque.vertices.len(), 4 * 24);
+            // 四条腿各三节、身子、头、两只眼。
+            assert_eq!(m.opaque.vertices.len(), 16 * 24);
             assert!(m.opaque.vertices.iter().any(|v| v.tile == 4));
         }
     }

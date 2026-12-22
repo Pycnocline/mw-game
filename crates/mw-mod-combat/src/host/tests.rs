@@ -125,10 +125,10 @@ fn mob_chases_waits_and_strikes_on_cooldown() {
         pos_mm: [0, 0],
         eye_y_mm: 6_620,
     }];
-    // 远处的怪不动；12 格内开始追，一秒走 2200 毫米。
+    // 远处的怪只闲逛，不追不打；12 格内开始追，一秒走 2200 毫米。
     let far = at(20_000, 0);
     let out = host.step_ai(1_000, 1_000, &[(1, far)], &me, &g);
-    assert_eq!(out, AiOutput::default());
+    assert_eq!((out.idle, out.frozen, out.poses), (vec![1], vec![], vec![]));
     let near = at(6_000, 0);
     let out = host.step_ai(1_000, 1_000, &[(2, near)], &me, &g);
     assert_eq!(out.frozen, vec![2]);

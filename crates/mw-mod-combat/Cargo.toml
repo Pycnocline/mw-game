@@ -6,5 +6,6 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+mw-behavior.workspace = true
 mw-runtime.workspace = true
 mw-combat.workspace = true

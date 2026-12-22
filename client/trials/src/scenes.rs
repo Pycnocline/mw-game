@@ -14,7 +14,7 @@ const FORGE_HEIGHT: i32 = 111;
 /// 地不平时载具最多往上抬多少格。
 const LIFT: i32 = 16;
 
-fn at(x: i32, y: i32, z: i32) -> BlockPos {
+pub(crate) fn at(x: i32, y: i32, z: i32) -> BlockPos {
     BlockPos::new(x, GROUND + y, z)
 }
 
@@ -24,7 +24,7 @@ fn id(game: &VoxelGame, name: &str) -> Result<BlockId, String> {
     found.ok_or_else(|| format!("没有方块 {full}"))
 }
 
-fn fill(
+pub(crate) fn fill(
     game: &mut VoxelGame,
     xs: RangeInclusive<i32>,
     ys: RangeInclusive<i32>,
@@ -52,7 +52,7 @@ fn reach(game: &mut VoxelGame, at: BlockPos) -> Result<(), String> {
 }
 
 /// 把玩家放到地面上的 `(x, z)`。
-fn stand(game: &mut VoxelGame, x: i32, z: i32) -> Result<(), String> {
+pub(crate) fn stand(game: &mut VoxelGame, x: i32, z: i32) -> Result<(), String> {
     goto(game, at(x, 1, z))?;
     let feet = Vec3::new(x as f32 + 0.5, GROUND as f32 + 1.05, z as f32 + 0.5);
     game.teleport(feet);

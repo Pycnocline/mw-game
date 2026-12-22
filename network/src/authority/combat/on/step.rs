@@ -135,10 +135,10 @@ pub(super) fn advance(
         .collect();
     let mobs = wildlife.active_of_any(&MOB_KINDS);
     let out = combat.host.step_ai(now, dt, &mobs, &targets, &ground);
-    for id in out.frozen {
+    for id in out.frozen.into_iter().chain(out.idle) {
         wildlife.freeze(id);
     }
-    for (id, pose) in out.poses {
+    for (id, pose) in out.strolls.into_iter().chain(out.poses) {
         wildlife.set_pose(id, pose);
     }
     combat.sites.note_broken(&out.broken);

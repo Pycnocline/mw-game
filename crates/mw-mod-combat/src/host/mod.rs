@@ -9,6 +9,7 @@ mod data;
 mod driver;
 mod ground;
 mod hound;
+mod idle;
 mod save;
 mod sites;
 mod spawn;
@@ -23,6 +24,8 @@ mod tests_burst;
 mod tests_cave;
 #[cfg(test)]
 mod tests_hound;
+#[cfg(test)]
+mod tests_idle;
 #[cfg(test)]
 mod tests_kinds;
 #[cfg(test)]

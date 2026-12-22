@@ -4,6 +4,7 @@
 //! 界面按 `ui.trial.<标识>.name|desc|hint` 三个语言包键取。
 //! 加一个场景：在 `scenes.rs`（或新文件）写搭建函数，在 [`TRIALS`] 加一行，补语言包。
 
+mod creatures;
 mod scenes;
 
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
@@ -39,6 +40,15 @@ enum Scene {
 
 /// 全部场景，按菜单里的顺序。
 pub const TRIALS: &[Trial] = &[
+    Trial {
+        id: "creatures",
+        creative: true,
+        flying: false,
+        top_tier: false,
+        items: &[("wooden_sword", 1)],
+        look: (0., -0.2),
+        scene: Scene::Flat(creatures::build),
+    },
     Trial {
         id: "vehicles",
         creative: true,

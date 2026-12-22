@@ -9,6 +9,7 @@ rust-version = "1.85"
 publish = false
 
 [workspace.dependencies]
+mw-behavior = { path = "crates/mw-behavior" }
 mw-enclosure = { path = "crates/mw-enclosure" }
 mw-rack = { path = "crates/mw-rack" }
 mw-rack-site = { path = "crates/mw-rack-site" }
