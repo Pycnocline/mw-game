@@ -37,7 +37,7 @@ impl Lit {
         let full = |v: Vec3| v.extend(0.).to_array();
         Self {
             sun: day.main.dir.extend(Self::BY_DAY).to_array(),
-            direct: full(day.main.light),
+            direct: full(day.main_on_average()),
             above: full(day.sky_on(Vec3::Y)),
             below: full(day.sky_on(Vec3::NEG_Y)),
         }

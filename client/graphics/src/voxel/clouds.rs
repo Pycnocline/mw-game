@@ -11,6 +11,8 @@ mod noise;
 pub(super) const SHEET: TextureFormat = TextureFormat::Rgba16Float;
 /// 云图比画面缩小几倍：平时，与看不到天空时。
 const SCALE: u32 = 3;
+/// 最高档的云边更细。
+const FINE_SCALE: u32 = 2;
 const HIDDEN_SCALE: u32 = 12;
 /// 云影图的格式和边长。
 pub(super) const SHADE: TextureFormat = TextureFormat::R8Unorm;
@@ -184,12 +186,17 @@ impl VoxelRenderer {
         if !self.effects.has(Effects::CLOUDS) || self.pipelines.clouds.is_none() {
             return;
         }
+        let scale = if self.caps().deferred {
+            FINE_SCALE
+        } else {
+            SCALE
+        };
         let Some(shadow) = &mut self.shadow else {
             return;
         };
         // 画面里一直没露出天空时只画很粗的云图；刚露出来的那几帧也有云可取。
         let hidden = self.sky_probe.begin_frame(device);
-        let small = size.map(|v| v.div_ceil(if hidden { HIDDEN_SCALE } else { SCALE }));
+        let small = size.map(|v| v.div_ceil(if hidden { HIDDEN_SCALE } else { scale }));
         if shadow.clouds.sheet.as_ref().is_none_or(|s| s.0 != small) {
             shadow.clouds.sheet = Some((small, sheet(device, small, SHEET)));
             self.layouts.bind_shadow(device, shadow);

@@ -64,3 +64,24 @@ fn unfold(q: vec2<f32>) -> vec3<f32> {
     o.material = vec4(0.);
     return o;
 }
+
+// 草、花和叶簇的影子：别的方块已经画过，这里挪到画面外；按贴图镂空，影子才是草叶的形状。
+struct Plant {
+    @builtin(position) clip: vec4<f32>,
+    @location(0) uv: vec2<f32>,
+    @location(1) @interpolate(flat) tile: u32,
+}
+
+@vertex fn plant_shadow_vs(i: In, @builtin(instance_index) inst: u32) -> Plant {
+    let flags = i.a.w >> 2u;
+    var o: Plant;
+    o.clip = select(vec4(2., 2., 2., 1.), g.light_vp * vec4(i.pos + origins[inst].xyz, 1.), (flags & CARD) == CARD);
+    o.uv = vec2(f32(i.a.y), f32(i.a.z));
+    if (flags & FINE_UV) != 0u { o.uv /= 32.; }
+    o.tile = i.l.x | (i.l.y << 8u);
+    return o;
+}
+
+@fragment fn plant_shadow_fs(i: Plant) {
+    if textureSampleLevel(tiles, tile_sampler, i.uv, i.tile, 0.).a < 0.5 { discard; }
+}

@@ -22,7 +22,7 @@ fn sky_toward(dir: vec3<f32>) -> vec3<f32> {
     let real = textureSampleLevel(panorama, panorama_sampler, uv, 0.).rgb;
     // 色调曲线会冲淡颜色，这里先补浓一些，不改亮度。
     let open = max(mix(vec3(dot(real, vec3(0.2126, 0.7152, 0.0722))), real, RICH), vec3(0.));
-    let grey = sky_on(vec3(0., 1., 0.)) * (0.72 + 0.45 * up);
+    let grey = sky_on(vec3(0., 1., 0.)) * (1.0 + 0.45 * up);
     return mix(open, grey, 0.96 * day.cloud.w);
 }
 

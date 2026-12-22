@@ -146,11 +146,13 @@ impl Shadow {
 }
 
 /// Depth-only pipeline that fills a shadow map; `entry` picks which one.
+/// `cut` 是按贴图镂空的片元入口，只有画草叶时才要。
 pub(super) fn pipeline(
     device: &Device,
     module: &ShaderModule,
     layout: &PipelineLayout,
     entry: &str,
+    cut: Option<&str>,
 ) -> RenderPipeline {
     device.create_render_pipeline(&RenderPipelineDescriptor {
         label: Some("voxel shadow"),
@@ -162,7 +164,7 @@ pub(super) fn pipeline(
             compilation_options: Default::default(),
         },
         primitive: PrimitiveState {
-            cull_mode: Some(Face::Back),
+            cull_mode: cut.is_none().then_some(Face::Back),
             ..Default::default()
         },
         depth_stencil: Some(DepthStencilState {
@@ -177,7 +179,12 @@ pub(super) fn pipeline(
             },
         }),
         multisample: MultisampleState::default(),
-        fragment: None,
+        fragment: cut.map(|entry| FragmentState {
+            module,
+            entry_point: Some(entry),
+            targets: &[],
+            compilation_options: Default::default(),
+        }),
         cache: None,
         multiview_mask: None,
     })

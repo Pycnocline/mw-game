@@ -94,12 +94,22 @@ impl VoxelRenderer {
             return;
         };
         let targets = [
-            ("shadow", &shadow.view, &self.pipelines.shadow),
-            ("shadow_far", &shadow.far_view, &self.pipelines.far_shadow),
+            (
+                "shadow",
+                &shadow.view,
+                &self.pipelines.shadow,
+                self.pipelines.plant_shadow.as_ref(),
+            ),
+            (
+                "shadow_far",
+                &shadow.far_view,
+                &self.pipelines.far_shadow,
+                None,
+            ),
         ];
-        for (layer, (name, view, pipeline)) in self.casters.iter().zip(targets) {
+        for (layer, (name, view, pipeline, plants)) in self.casters.iter().zip(targets) {
             if let Some(pipeline) = pipeline.as_ref().filter(|_| layer.dirty) {
-                self.draw_layer(encoder, layer, view, pipeline, timer);
+                self.draw_layer(encoder, layer, view, [Some(pipeline), plants], timer);
             }
             // 没重画也打点：报告里这一步是 0，而不是缺一行。
             if let Some(t) = timer {
@@ -113,7 +123,7 @@ impl VoxelRenderer {
         encoder: &mut CommandEncoder,
         layer: &ShadowLayer,
         view: &TextureView,
-        pipeline: &RenderPipeline,
+        pipelines: [Option<&RenderPipeline>; 2],
         timer: Option<&GpuTimer>,
     ) {
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
@@ -129,19 +139,21 @@ impl VoxelRenderer {
             }),
             ..Default::default()
         });
-        pass.set_pipeline(pipeline);
         for (i, group) in self.groups.iter().enumerate() {
             pass.set_bind_group(i as u32, group, &[]);
         }
         if let Some(t) = timer {
             t.open(&mut pass);
         }
-        super::batch::record_plan(
-            &mut pass,
-            &self.arena,
-            &layer.plan,
-            layer.args.as_ref().map(|args| args.buffer()),
-        );
+        for pipeline in pipelines.into_iter().flatten() {
+            pass.set_pipeline(pipeline);
+            super::batch::record_plan(
+                &mut pass,
+                &self.arena,
+                &layer.plan,
+                layer.args.as_ref().map(|args| args.buffer()),
+            );
+        }
         if let Some(t) = timer {
             t.close(&mut pass);
         }

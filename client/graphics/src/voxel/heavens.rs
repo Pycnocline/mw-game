@@ -36,11 +36,13 @@ struct Block {
     cloud: [f32; 4],
     night: [f32; 4],
     mist: [f32; 4],
+    weather: [f32; 4],
     sky: [[f32; 4]; 9],
 }
 
 impl Block {
-    fn new(day: &Daylight, mist: Mist) -> Self {
+    fn new(day: &Daylight, sky: &SkyState) -> Self {
+        let mist = Mist::of(sky);
         let with = |v: Vec3, w: f32| v.extend(w).to_array();
         let height = day.sun.body.dir.y;
         // 日落后天色慢慢暗透，星星才出来。
@@ -56,6 +58,7 @@ impl Block {
             cloud: with(day.cloud, day.overcast),
             night: with(Daylight::night(), 0.),
             mist: [mist.even, mist.low, mist.floor, mist.depth],
+            weather: [sky.storm, 0., 0., 0.],
             sky: day.sky.map(|c| with(c, 0.)),
         }
     }
@@ -172,11 +175,7 @@ impl Heavens {
         };
         if !self.now.as_ref().is_some_and(|(old, _)| near(old)) {
             let day = Daylight::of(sky);
-            queue.write_buffer(
-                &self.block,
-                0,
-                bytemuck::bytes_of(&Block::new(&day, Mist::of(sky))),
-            );
+            queue.write_buffer(&self.block, 0, bytemuck::bytes_of(&Block::new(&day, sky)));
             self.now = Some((*sky, day));
             self.stale = true;
         }

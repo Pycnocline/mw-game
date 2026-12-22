@@ -16,8 +16,12 @@ pub const EYE_HEIGHT: f32 = 0.2;
 const CLOUD_HEIGHT: f32 = 2.;
 /// 光线再斜也按这个高度投影，影子不会长到无穷远。
 const LOWEST: f32 = 0.07;
-/// 全阴时直射光剩下的比例。
-const THROUGH_CLOUD: f32 = 0.05;
+/// 全阴时云缝里漏下来的直射光还有多亮。
+const THROUGH_CLOUD: f32 = 0.7;
+/// 雷暴时的。
+const THROUGH_STORM: f32 = 0.2;
+/// 全阴时地面平均照到几成漏下来的光，其余被云影盖住。
+const GAPS: f32 = 0.25;
 
 /// 太阳或月亮。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -31,7 +35,7 @@ pub struct Shine {
 pub struct Daylight {
     pub sun: Shine,
     pub moon: Shine,
-    /// 投下影子的那一个：方向已抬到能投影的高度，亮度已扣掉阴天。
+    /// 投下影子的那一个：方向已抬到能投影的高度，亮度是云影之外的地方的。
     pub main: Body,
     /// 照到云上的光，不计云自己的遮挡。
     pub cloud: Vec3,
@@ -57,7 +61,9 @@ impl Daylight {
         // 月亮大致在太阳对面，偏开一些，免得总是满天正中。
         let moon = shine((-dir + Vec3::new(0., 0., 0.35)).normalize(), MOON);
         let overcast = state.overcast.clamp(0., 1.);
-        let open = 1. - (1. - THROUGH_CLOUD) * overcast;
+        let thick = state.storm.clamp(0., 1.);
+        let kept = THROUGH_CLOUD + (THROUGH_STORM - THROUGH_CLOUD) * thick;
+        let open = 1. - (1. - kept) * overcast;
         let above = |s: &Shine| s.body.light * air.through(GROUND + CLOUD_HEIGHT, s.body.dir.y);
         // 比的是云那么高的地方：太阳先照到云，再照到地面。交接时两者都贴着地平线，
         // 地面上几乎没有直射光，看不出切换。
@@ -102,9 +108,14 @@ impl Daylight {
             .max(Vec3::ZERO)
     }
 
+    /// 主光算上云影的平均亮度，给不看云影图的地方用。
+    pub fn main_on_average(&self) -> Vec3 {
+        self.main.light * (1. - (1. - GAPS) * self.overcast)
+    }
+
     /// 主光相对正午的强弱，0..1。
     pub fn strength(&self) -> f32 {
-        luma(self.main.light).min(1.)
+        luma(self.main_on_average()).min(1.)
     }
 }
 
@@ -141,7 +152,9 @@ fn gather(air: &Atmosphere, bodies: &[Body], main: Body, overcast: f32, storm: f
     let grey = Vec3::splat(luma(whole)).lerp(whole, 0.2)
         * Vec3::new(0.95, 1., 1.07)
         * (0.30 - 0.17 * storm);
-    let below = SOIL * (main.light * main.dir.y + level(&upper).lerp(grey, overcast));
+    let below = SOIL
+        * (main.light * (1. - (1. - GAPS) * overcast) * main.dir.y
+            + level(&upper).lerp(grey, overcast));
     // 各阶的归一系数，已乘上白面按余弦收光的折减（1、2/3、1/4）。
     const Y: [f32; 9] = [
         0.282_095, 0.488_603, 0.488_603, 0.488_603, 1.092_548, 1.092_548, 0.315_392, 1.092_548,
@@ -223,7 +236,12 @@ mod tests {
         let clear = Daylight::of(&state);
         state.overcast = 1.;
         let grey = Daylight::of(&state);
-        assert!(luma(grey.main.light) < 0.1 * luma(clear.main.light));
+        assert!(luma(grey.main_on_average()) < 0.25 * luma(clear.main.light));
+        // 云缝里照旧明亮，雷暴时连云缝也暗。
+        assert!(luma(grey.main.light) > 0.5 * luma(clear.main.light));
+        state.storm = 1.;
+        let storm = Daylight::of(&state);
+        assert!(luma(storm.main.light) < 0.3 * luma(clear.main.light));
         let up = grey.sky_on(Vec3::Y);
         assert!(luma(up) > 0.15 && up.z < 1.4 * up.x, "{up}");
     }

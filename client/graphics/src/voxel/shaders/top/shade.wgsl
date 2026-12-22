@@ -19,20 +19,21 @@ fn shade_centre() -> vec2<f32> { return floor(shade_place(g.eye_time.xyz) / 8.) 
     var depth = 0.;
     for (var k = 0; k < STEPS; k++) {
         let p = vec3(at.x, CLOUD_LOW, at.y) + g.sun.xyz * ((f32(k) + 0.5) * stride);
-        depth += cloud_density(p, cloud_cover(p.xz)) * stride;
+        depth += mass_density(p, mass_cover(p.xz)) * stride;
     }
     // 云里散射出来的光仍有一些往下走，云影不是全黑。
     let t = max(exp(-depth * CLOUD_THICK), 0.14 * exp(-depth * CLOUD_THICK * 0.12));
     return vec4(t, 0., 0., 1.);
 }
 
-// 主光到 `p` 之前穿过云还剩多少，0..1。阴天的主光已经整个减弱过，不再重复扣。
+// 主光到 `p` 之前穿过云还剩多少，0..1。
 fn cloud_shade(p: vec3<f32>) -> f32 {
-    if !on(FX_CLOUDS) || p.y >= CLOUD_HIGH { return 1.; }
+    if p.y >= CLOUD_HIGH { return 1.; }
+    if !on(FX_CLOUDS) { return 1. - 0.75 * day.cloud.w; }
     let q = (shade_place(p) - shade_centre()) / SHADE_REACH;
     let t = textureSampleLevel(shade_map, cloud_clamp, q * 0.5 + 0.5, 0.).r;
     // 图外当作半遮。
     let inside = 1. - smoothstep(0.85, 1., max(abs(q.x), abs(q.y)));
     let above = smoothstep(CLOUD_LOW, CLOUD_HIGH, p.y);
-    return mix(mix(0.6, t, inside), 1., max(above, day.cloud.w));
+    return mix(mix(mix(0.6, 0.25, day.cloud.w), t, inside), 1., above);
 }
