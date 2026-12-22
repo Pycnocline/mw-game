@@ -5,6 +5,7 @@ from pack_buckets import bucket_icons
 from pack_casting import bell_icon
 from pack_fishing import fishing_icons
 from pack_fluid_fields import survey_icons
+from pack_hand_tools import axe, shears, shovel
 from pack_icons_survival import survival_icons
 from pack_icons_tier1 import tier1_icons
 from pack_iso import iso_cube
@@ -133,26 +134,14 @@ def boat():
     return img
 
 
-def haft():
-    img = new_tile()
-    for i in range(2, 12):
-        img.putpixel((i, 15 - i), RAMPS["wood"][3])
-    return img
-
-
-def axe(head):
-    img, c = haft(), RAMPS[head]
-    for y, xs in ((2, range(10, 12)), (3, range(9, 14)), (4, range(9, 14)), (5, range(11, 14)), (6, range(11, 13))):
-        for x in xs:
-            img.putpixel((x, y), c[4] if y < 3 else c[3] if y < 5 else c[1])
-    return img
-
-
-def shovel(head):
-    img, c = haft(), RAMPS[head]
-    for y, xs in ((1, range(12, 14)), (2, range(11, 15)), (3, range(10, 15)), (4, range(10, 14)), (5, range(11, 13))):
-        for x in xs:
-            img.putpixel((x, y), c[4] if y < 3 else c[3] if y < 4 else c[1])
+def compost():
+    """堆肥：一小堆深色腐土，里面露出几截绿梗。"""
+    img, c, leaf = new_tile(), RAMPS["bark"], RAMPS["leaf"]
+    for y, x0, x1 in ((6, 6, 10), (7, 5, 11), (8, 4, 12), (9, 3, 13), (10, 2, 14), (11, 2, 14), (12, 3, 13)):
+        for x in range(x0, x1):
+            img.putpixel((x, y), c[(x * 3 + y * 5) % 3 + (1 if y < 9 else 0)])
+    for x, y in ((5, 9), (6, 8), (9, 7), (10, 10), (11, 9), (7, 11)):
+        img.putpixel((x, y), leaf[3])
     return img
 
 
@@ -287,6 +276,7 @@ def item_icons(tiles):
         "wooden_axe": axe("wood"), "copper_axe": axe("copper"), "iron_axe": axe("iron"),
         "wooden_shovel": shovel("wood"), "copper_shovel": shovel("copper"),
         "iron_shovel": shovel("iron"),
+        "shears": shears(), "compost": compost(),
         "bed": bed_icon(),
         "boat": boat(),
     }

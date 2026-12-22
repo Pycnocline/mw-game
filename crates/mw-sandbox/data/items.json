@@ -1329,6 +1329,19 @@
    "category": "block",
    "max_stack": 64,
    "color": 12484158
+  },
+  {
+   "key": "shears",
+   "name": "剪刀",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 13817564,
+   "tool": {
+    "kind": "shears",
+    "tier": 1,
+    "speed_pct": 600,
+    "max_durability": 240
+   }
   }
   ]
 }

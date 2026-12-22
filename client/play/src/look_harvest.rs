@@ -9,6 +9,7 @@ fn class_key(kind: ToolKind) -> &'static str {
         ToolKind::Pickaxe => "pickaxe",
         ToolKind::Axe => "axe",
         ToolKind::Shovel => "shovel",
+        ToolKind::Shears => "shears",
     }
 }
 

@@ -255,6 +255,21 @@
    }
   },
   {
+   "id": "shears",
+   "station": "workbench",
+   "shape": [
+    " I",
+    "I "
+   ],
+   "key": {
+    "I": "iron_ingot"
+   },
+   "output": {
+    "item": "shears",
+    "count": 1
+   }
+  },
+  {
    "id": "furnace",
    "station": "workbench",
    "shape": [

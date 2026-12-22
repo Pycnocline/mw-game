@@ -127,6 +127,15 @@ def shovel(size, head):
     return c.image()
 
 
+def shears(size):
+    h, k, c = _r("iron"), RAMPS["bark"], Canvas(size)
+    c.line((5, 10), (13, 2), 0.9, h[3])
+    c.line((3, 3), (11, 11), 0.9, h[2])
+    c.rect(2, 10, 5.5, 13.5, k[2])
+    c.rect(10.5, 10.5, 14, 14, k[2])
+    return c.image()
+
+
 def boat(size):
     w, c = RAMPS["wood"], Canvas(size)
     c.poly([(1.5, 7), (14.5, 7), (12, 12.5), (4, 12.5)], w[2])
@@ -238,7 +247,7 @@ def kit_icons(size):
     icons = {"stick": stick(size), "gear": gear(size), "wire": wire(size), "circuit": circuit(size),
              "coal": lump(size, "coal"), "charcoal": lump(size, "bark"),
              "sulfur": lump(size, "sulfur"), "quartz": lump(size, "quartz"),
-             "bucket": bucket(size), "boat": boat(size), "plate": plate(size, "iron"), "iron_tube": tube(size, "iron")}
+             "bucket": bucket(size), "boat": boat(size), "shears": shears(size), "plate": plate(size, "iron"), "iron_tube": tube(size, "iron")}
     for name, liquid in BUCKET_LIQUIDS.items():
         icons[name] = bucket(size, liquid)
     for metal in ("copper", "iron", "tin", "zinc", "nickel"):

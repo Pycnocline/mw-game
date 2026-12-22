@@ -26,6 +26,8 @@ pub(crate) fn harvest_req(name: &str) -> Option<HarvestReq> {
         }
         "log" => easier(ToolKind::Axe),
         _ if name.starts_with("log_") => easier(ToolKind::Axe),
+        "leaves" | "leaf_vine" => easier(ToolKind::Shears),
+        _ if name.starts_with("leaves_") => easier(ToolKind::Shears),
         _ => None,
     }
 }
@@ -78,6 +80,6 @@ mod tests {
             );
         }
         assert_eq!(req(p.log), easier(ToolKind::Axe));
-        assert_eq!(req(p.leaves), None);
+        assert_eq!(req(p.leaves), easier(ToolKind::Shears));
     }
 }

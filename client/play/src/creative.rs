@@ -15,6 +15,7 @@ pub(crate) fn mining_tool(spec: mw_items::ToolSpec) -> mw_world::MiningTool {
         mw_items::ToolKind::Pickaxe => mw_world::ToolKind::Pickaxe,
         mw_items::ToolKind::Axe => mw_world::ToolKind::Axe,
         mw_items::ToolKind::Shovel => mw_world::ToolKind::Shovel,
+        mw_items::ToolKind::Shears => mw_world::ToolKind::Shears,
     };
     mw_world::MiningTool {
         kind,

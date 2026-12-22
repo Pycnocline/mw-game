@@ -955,6 +955,7 @@ item.wooden_shovel = Wooden Shovel
 item.copper_axe = Copper Axe
 item.copper_shovel = Copper Shovel
 item.iron_axe = Iron Axe
+item.shears = Shears
 item.iron_shovel = Iron Shovel
 item.hopper = Hopper
 item.signal_wire = Signal Wire

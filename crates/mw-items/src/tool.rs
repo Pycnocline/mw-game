@@ -17,6 +17,8 @@ pub enum ToolKind {
     Axe,
     /// 铲：挖掘泥土、沙砾与雪。
     Shovel,
+    /// 剪刀：快速修剪树叶与藤蔓。
+    Shears,
 }
 
 /// 物品的工具规格。

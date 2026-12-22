@@ -1527,6 +1527,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:compost",
+      "texture": "item/compost"
+    },
+    {
       "key": "base:compute_unit",
       "texture": "item/circuit"
     },
@@ -6549,6 +6553,10 @@
     {
       "key": "base:seed_wheat",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:shears",
+      "texture": "item/shears"
     },
     {
       "key": "base:shield_bronze",
