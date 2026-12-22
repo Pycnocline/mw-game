@@ -164,6 +164,12 @@
  "diodes": [
   "base:grid_diode"
  ],
+ "shafts": [
+  "base:drive_shaft"
+ ],
+ "gearboxes": [
+  "base:gearbox"
+ ],
  "transformers": [
   {
    "block": "base:transformer_t1",

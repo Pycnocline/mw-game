@@ -40,6 +40,39 @@
    }
   },
   {
+   "id": "drive_shaft",
+   "station": "workbench",
+   "shape": [
+    "PIP"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "P": "plank"
+   },
+   "output": {
+    "item": "drive_shaft",
+    "count": 4
+   }
+  },
+  {
+   "id": "gearbox",
+   "station": "workbench",
+   "shape": [
+    "PIP",
+    "ISI",
+    "PIP"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "P": "plank",
+    "S": "drive_shaft"
+   },
+   "output": {
+    "item": "gearbox",
+    "count": 1
+   }
+  },
+  {
    "id": "chest_iron",
    "station": "workbench",
    "shape": [

@@ -61,6 +61,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 3 // 池式大堆芯的控制器与燃料格架、整机汽轮机组的控制器。
             + 4 // 三档并行熔炉与机壳。
             + 3 // 终局提量的核架、核块、核阵。
+            + 2 // 传动轴、齿轮箱。
             + 1 // 机房产出的算力单元
             // 通用机柜与 22 种插槽部件（方块状态包，工厂开关带它）。
             + 23
@@ -101,6 +102,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
         264 - 27 + base_recipes.all().len()
             + 30
             + 15 // 库网五至七级组件与盘、巨库方块的配方。
+            + 2 // 传动轴、齿轮箱。
             + 251
             // 原料来源的暂定配方 11 条，见 source_recipes。
             + 11

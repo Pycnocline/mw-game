@@ -15,9 +15,11 @@ fn table_holds_fuel_generators_and_transformers() {
             "fluid_generators",
             "fluid_recipes",
             "fluids",
+            "gearboxes",
             "generators",
             "liquids",
             "machines",
+            "shafts",
             "transformers"
         ]
     );

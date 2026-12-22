@@ -514,6 +514,22 @@
    "category": "material",
    "max_stack": 64,
    "color": 11897930
+  },
+  {
+   "key": "drive_shaft",
+   "name": "传动轴",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10132122,
+   "icon": "cable"
+  },
+  {
+   "key": "gearbox",
+   "name": "齿轮箱",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8026746,
+   "icon": "cable"
   }
  ]
 }

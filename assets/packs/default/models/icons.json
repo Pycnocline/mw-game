@@ -2815,6 +2815,10 @@
       "texture": "item/dried_grape"
     },
     {
+      "key": "base:drive_shaft",
+      "texture": "item/drive_shaft"
+    },
+    {
       "key": "base:drive_t1",
       "texture": "item/parcel"
     },
@@ -3461,6 +3465,10 @@
     {
       "key": "base:gear_zinc",
       "texture": "item/gear"
+    },
+    {
+      "key": "base:gearbox",
+      "texture": "item/gearbox"
     },
     {
       "key": "base:generator",

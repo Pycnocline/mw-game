@@ -24,6 +24,11 @@ pub struct Tier1 {
     /// One-way valve blocks.
     #[serde(default)]
     pub diodes: Vec<String>,
+    /// Blocks that carry rotation from a water wheel or wind hub.
+    #[serde(default)]
+    pub shafts: Vec<String>,
+    #[serde(default)]
+    pub gearboxes: Vec<String>,
     #[serde(default)]
     pub bus: Vec<BusDef>,
     #[serde(default)]

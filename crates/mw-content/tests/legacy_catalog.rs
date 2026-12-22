@@ -29,6 +29,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             // 冻结之后加的底座物品，从主题文件里数。
             + new_items.len()
             + 1 // 代码追加的算力单元。
+            + 2 // 机械传动：传动轴、齿轮箱（机器目录，不在底座主题里）。
             + 3 // 池式大堆芯的控制器与格架、整机汽轮机组的控制器。
             + (27 - 4 - 1) - 2 // 厂房方块 27 个，减旧控制器 4 个与洁净室蓝图 1 个；五代晶片和芯片不做，再减 2。
             + (507 + 13 + 56 + 45 + 107 + 46 + 223 + 189 - 10)
@@ -63,7 +64,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     assert_eq!(items.get(bed_id).name, "床");
     assert_eq!(items.get(bed_id).max_stack, 1);
 
-    // 旧物品的先后次序不变；中间只会插进新的底座物品。
+    // 旧物品的先后次序不变；中间只会插进新的底座物品和机器目录末尾的传动件。
     let order: Vec<_> = items.ids().map(|id| items.get(id).key.as_str()).collect();
     let is_old = |k: &str| original.id(k).is_some();
     let kept: Vec<_> = order.iter().copied().filter(|k| is_old(k)).collect();
@@ -74,7 +75,11 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     assert_eq!(kept, old_order);
     let end = order.iter().rposition(|k| is_old(k)).unwrap();
     for key in &order[..end] {
-        assert!(is_old(key) || new_items.contains(*key), "{key} 插进了旧表");
+        let drive = matches!(*key, "drive_shaft" | "gearbox");
+        assert!(
+            is_old(key) || new_items.contains(*key) || drive,
+            "{key} 插进了旧表"
+        );
     }
 
     for id in original.ids() {
@@ -116,6 +121,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             .filter(|r| !is_high_tier_vault(&r.id))
             // 机器壳的暂定配方和后加的底座配方只是新增用途，旧物品的旧用途一项不少。
             .filter(|r| !r.id.starts_with("shardm_") && !new_recipes.contains(&r.id))
+            // 机械传动的两条配方在机器目录里，同样只是新增用途。
+            .filter(|r| !matches!(r.id.as_str(), "drive_shaft" | "gearbox"))
             .map(|r| recipe_signature(&items, r))
             .collect();
         let old_uses: Vec<_> = old_recipes
@@ -151,7 +158,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         (200, 350, 550)
     );
     assert_eq!(
-        recipes.all().len(),
+        // 减去机械传动的两条（在机器目录里，不在底座主题里）。
+        recipes.all().len() - 2,
         // 后加的底座配方从主题文件里数。最前面是光伏切片与面板 2 条、电池 2 条、库网硅片 1 条（夹具里都去掉了旧的）。
         2 + 2 + 1 + old_recipes.all().len() + new_recipes.len() + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5 + 63 + 6 + 5 - 4
             // 四种组件七档各一条装配机、一条组件线配方，再加首件菌种样本 1 条
@@ -194,6 +202,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         .iter()
         .filter(|r| {
             !new_recipes.contains(&r.id)
+                && !matches!(r.id.as_str(), "drive_shaft" | "gearbox")
                 && !r.id.starts_with("shard_")
                 && !r.id.starts_with("shardm_")
                 && !is_high_tier_vault(&r.id)

@@ -87,3 +87,40 @@ fn a_wheel_keeps_its_own_rating_once_the_machine_is_gone() {
     step(&mut ind, &mut w);
     assert_eq!(available(&ind), 6, "机器拆掉后回到原来的出力");
 }
+
+#[test]
+fn shafts_carry_the_drive_straight_and_a_gearbox_turns_it() {
+    let g = game();
+    // 水车在 x=5；`parts` 之后把粉碎机放在 `machine`，看水车是否给出满端口功率。
+    let turns = |parts: &[(BlockPos, &str)], machine: BlockPos| {
+        let mut ind = Industry::new(g.registry()).unwrap();
+        let mut w = World::new();
+        w.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
+        w.insert_chunk(ChunkPos::new(1, 0, 0), Chunk::filled(AIR));
+        w.drain_events();
+        put(&g, &mut w, at(5), "base:waterwheel_t1");
+        for (x, y, z) in [(5, 2, 1), (5, 0, 1), (5, 1, 0), (5, 1, 2)] {
+            put(&g, &mut w, BlockPos::new(x, y, z), "base:water");
+        }
+        for &(pos, name) in parts {
+            put(&g, &mut w, pos, name);
+        }
+        put(&g, &mut w, machine, "base:crusher");
+        let events = w.drain_events();
+        ind.apply(&w, &events);
+        ind.tick(0.1);
+        ind.generator_status(at(5)).unwrap().available == 30
+    };
+    let shaft = "base:drive_shaft";
+    let line = [(at(6), shaft), (at(7), shaft)];
+    assert!(turns(&line, at(8)), "直轴传到头");
+    let bend = BlockPos::new(7, 1, 2);
+    assert!(!turns(&line[..1], BlockPos::new(6, 1, 2)), "轴不拐弯");
+    assert!(
+        turns(&[(at(6), shaft), (at(7), "base:gearbox")], bend),
+        "齿轮箱拐弯"
+    );
+    let long: Vec<_> = (6..23).map(|x| (at(x), shaft)).collect();
+    assert!(turns(&long[..16], at(22)), "16 节带得动");
+    assert!(!turns(&long, at(23)), "17 节带不动");
+}
