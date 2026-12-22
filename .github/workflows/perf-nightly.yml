@@ -42,6 +42,8 @@ jobs:
           client=$(python3 -c 'import tomllib; print(tomllib.load(open("client/rust-toolchain.toml", "rb"))["toolchain"]["channel"])')
           rustup toolchain install "$client" --profile minimal --no-self-update
           rustup override set --path client "$client"
+      - name: 安装指令计数工具（判退化前核对用）
+        run: sudo apt-get update -q && sudo apt-get install -y -q valgrind
       - name: 脚本自测
         run: |
           python3 -B -m unittest discover -s tools -p 'test_check_scale_slope.py'

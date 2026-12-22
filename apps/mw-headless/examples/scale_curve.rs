@@ -19,6 +19,7 @@ use scale_curve::tick::{case_json, report_json, tier, Plan, Tier};
 use scale_curve::{
     edit_cases::*, light_cases::Lit, machines::*, mesh_cases::Terrain, world_cases::*,
 };
+use std::ops::RangeInclusive;
 
 #[global_allocator]
 static GLOBAL: scale_curve::alloc::CountingAlloc = scale_curve::alloc::CountingAlloc;
@@ -153,28 +154,35 @@ const HELP: &str = "scale_curve [--full] [--only 名称,名称] [--out 文件.js
   --warmup 40       每档丢弃的预热刻数
   --ticks N         覆盖每档采样刻数（默认按场景固定）
   --max-n N         跳过更大的档
+  --min-n N         跳过更小的档
   --time-only       跳过分配计数轮
   --probe 方式      只跑判定器自检负载：none、slower、quadratic、alloc
 scale_curve --joint-commands 2000 [--steps 20]   单独测量联合命令";
 
-fn probe(kind: &str, plan: Plan) -> String {
+fn probe(kind: &str, plan: Plan, sizes_in: &RangeInclusive<usize>) -> String {
     let degrade = match kind {
         "none" => Degrade::None,
         "slower" => Degrade::Slower,
         "quadratic" => Degrade::Quadratic,
         "alloc" => Degrade::Alloc,
+        "rare" => Degrade::Rare,
+        "spike" => Degrade::Spike,
         _ => panic!("unknown probe {kind}"),
     };
-    let tiers = PROBE_TIERS.map(|n| {
-        let build = |n| Probe::build(n, degrade);
-        tier(n, plan, build, Probe::step, Probe::digest)
-    });
+    let tiers: Vec<_> = PROBE_TIERS
+        .into_iter()
+        .filter(|n| sizes_in.contains(n))
+        .map(|n| {
+            let build = |n| Probe::build(n, degrade);
+            tier(n, plan, build, Probe::step, Probe::digest)
+        })
+        .collect();
     case_json("selfcheck_probe", "cells", "", &tiers)
 }
 
 fn main() {
     let (mut full, mut only, mut out, mut kind) = (false, None::<String>, None, None);
-    let (mut joint, mut steps, mut ticks) = (None, 20_usize, None);
+    let (mut joint, mut steps, mut ticks, mut min_n) = (None, 20_usize, None, 0_usize);
     let (mut warmup, mut max_n, mut time_only) = (40_usize, usize::MAX, false);
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -185,6 +193,7 @@ fn main() {
             "--warmup" => warmup = number(),
             "--ticks" => ticks = Some(number()),
             "--max-n" => max_n = number(),
+            "--min-n" => min_n = number(),
             "--full" => full = true,
             "--time-only" => time_only = true,
             "--only" => only = args.next(),
@@ -210,19 +219,20 @@ fn main() {
         ticks: ticks.unwrap_or(default),
         time_only,
     };
+    let sizes_in = min_n..=max_n;
     let picked = |name| {
         only.as_ref()
             .is_none_or(|o| o.split(',').any(|x| x == name))
     };
     let cases: Vec<String> = match kind {
-        Some(kind) => vec![probe(&kind, plan(400))],
+        Some(kind) => vec![probe(&kind, plan(400), &sizes_in)],
         None => CASES
             .iter()
             .filter(|c| picked(c.name))
             .map(|c| {
                 let sizes = c.tiers.iter().chain(if full { c.full } else { &[] });
                 let tiers: Vec<_> = sizes
-                    .filter(|&&n| n <= max_n)
+                    .filter(|n| sizes_in.contains(*n))
                     .map(|&n| (c.run)(n, plan(c.ticks)))
                     .collect();
                 case_json(c.name, c.unit, c.cap_note, &tiers)

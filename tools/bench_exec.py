@@ -1,6 +1,6 @@
 """性能基准的执行层：构建示例、绑核、启动、收集逐刻原始样本、准备对照版本。
 
-新增一组场景：写一个示例，支持 --list、--only、--warmup、--ticks、--time-only、--full、
+新增一组场景：写一个示例，支持 --list、--only、--warmup、--ticks、--time-only、--full、--min-n、--max-n、
 --out，用 `scale_curve/tick.rs` 输出 mw-game/scale-samples/v1，再在 SUITES 登记一行。
 """
 
@@ -79,12 +79,16 @@ class Side:
         """两侧二进制逐字节相同：没有可比的差别，或构建有误。"""
         return self.cases[case].read_bytes() == other.cases[case].read_bytes()
 
+    def command(self, case, flags):
+        """只跑该场景的命令行。"""
+        return [self.cases[case], "--only", case, *flags]
+
     def launch(self, case, flags, cpus):
         """启动一次，返回该场景的报告对象。"""
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "samples.json"
             pin = ["taskset", "-c", cpus] if cpus else []
-            subprocess.run([*pin, self.cases[case], "--only", case, *flags, "--out", out], check=True)
+            subprocess.run([*pin, *self.command(case, flags), "--out", out], check=True)
             doc = json.loads(out.read_text(encoding="utf-8"))
         if doc["format"] != FORMAT:
             raise ValueError(f"不是 {FORMAT} 报告")

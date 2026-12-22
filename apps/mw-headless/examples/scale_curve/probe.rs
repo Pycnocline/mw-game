@@ -15,12 +15,17 @@ pub enum Degrade {
     Quadratic,
     /// 同样的结果，每刻多一次临时分配。
     Alloc,
+    /// 同样的结果，每一百刻才多做一大份工作，摊到均值约五成。
+    Rare,
+    /// 同样的结果，每五十刻有一刻多做一倍，均值几乎不变，只有 P99 看得出。
+    Spike,
 }
 
 /// 合成负载的状态。
 pub struct Probe {
     cells: Vec<u64>,
     sum: u64,
+    ticks: usize,
     degrade: Degrade,
 }
 
@@ -43,6 +48,7 @@ impl Probe {
         Self {
             cells,
             sum: 0,
+            ticks: 0,
             degrade,
         }
     }
@@ -70,9 +76,22 @@ impl Probe {
                 }
                 Self::total(cells)
             }
+            Degrade::Rare | Degrade::Spike => {
+                let (every, extra) = match self.degrade {
+                    Degrade::Rare => (100, 50),
+                    _ => (50, 1),
+                };
+                if self.ticks % every == 0 {
+                    for _ in 0..extra {
+                        std::hint::black_box(Self::total(cells));
+                    }
+                }
+                Self::total(cells)
+            }
             Degrade::Alloc => Self::total(&std::hint::black_box(cells.clone())),
         };
         self.sum = self.sum.wrapping_add(total);
+        self.ticks += 1;
     }
 
     /// 末状态摘要。

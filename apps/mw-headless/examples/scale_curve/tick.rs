@@ -38,6 +38,18 @@ pub struct Tier {
     pub digest: u64,
 }
 
+/// 建场景。单独成函数，好让指令计数按函数名只数这一段。
+#[inline(never)]
+fn counted_build<S>(build: &impl Fn(usize) -> S, n: usize) -> S {
+    build(n)
+}
+
+/// 推进一个采样刻，用途同上。预热刻与取摘要不经过这里，不计入。
+#[inline(never)]
+fn counted_step<S>(step: &mut impl FnMut(&mut S), scene: &mut S) {
+    step(scene);
+}
+
 /// `build` 建场景，`step` 推进一刻，`digest` 取末状态摘要。
 /// 摘要不计入耗时，也不计入分配次数。计时轮与计数轮各自重建场景。
 pub fn tier<S>(
@@ -49,12 +61,12 @@ pub fn tier<S>(
 ) -> Tier {
     let mut samples = Vec::with_capacity(plan.ticks);
     let start = Instant::now();
-    let mut scene = build(n);
+    let mut scene = counted_build(&build, n);
     let setup_ns = start.elapsed().as_nanos() as u64;
     (0..plan.warmup).for_each(|_| step(&mut scene));
     for _ in 0..plan.ticks {
         let start = Instant::now();
-        step(&mut scene);
+        counted_step(&mut step, &mut scene);
         samples.push(start.elapsed().as_nanos() as u64);
     }
     let end = digest(&scene);

@@ -23,6 +23,7 @@ def compare_case(base, head):
     for n in sorted(base.tiers.keys() | head.tiers.keys()):
         old, new = base.tiers.get(n), head.tiers.get(n)
         row = {"name": (head.meta or base.meta)["name"], "n": n, "metrics": {}, "note": ""}
+        row |= {k: (new or old).get(k) for k in ("warmup", "ticks")}
         rows.append(row)
         if old is None or new is None:
             row["note"] = "只有一侧有此档"
@@ -54,9 +55,10 @@ def merge(pooled, batches):
     for n, name, m in timed(pooled):
         seen = [v.get((n, name)) for v in votes]
         settled = [w for w in ("slower", "faster") if seen.count(w) >= 2]
-        change = max(m["base"], m["head"]) / max(min(m["base"], m["head"]), 1) - 1
-        if settled:
-            m["verdict"] = settled[0] if change > stats.CONFIRM[name] else "maybe-" + settled[0]
+        old, new = max(m["base"], 1), max(m["head"], 1)
+        # 合并后的方向也要一致，幅度也要够：各批投票与合并数值相反时，机器状态变过，不能定论。
+        if settled and (new / old if settled[0] == "slower" else old / new) - 1 > stats.CONFIRM[name]:
+            m["verdict"] = settled[0]
         elif m["verdict"] != "same":
             # 合并后仍过线才算拿不准；单批过线而合并后持平，是那一批的偶然。
             m["verdict"] = "maybe-slower" if m["head"] > m["base"] else "maybe-faster"

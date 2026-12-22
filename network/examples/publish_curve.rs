@@ -79,7 +79,8 @@ fn step(s: &mut Scene) {
 
 fn main() {
     let (mut warmup, mut ticks, mut out) = (40_usize, 400_usize, None);
-    let (mut max_n, mut time_only, mut only) = (usize::MAX, false, None::<String>);
+    let (mut min_n, mut max_n) = (0_usize, usize::MAX);
+    let (mut time_only, mut only) = (false, None::<String>);
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         let mut number = || args.next().unwrap().parse::<usize>().unwrap();
@@ -87,6 +88,7 @@ fn main() {
             "--warmup" => warmup = number(),
             "--ticks" => ticks = number(),
             "--max-n" => max_n = number(),
+            "--min-n" => min_n = number(),
             "--time-only" => time_only = true,
             "--full" => {} // 不追加档位，只为与其他工作区的参数一致。
             "--list" => {
@@ -113,7 +115,7 @@ fn main() {
         .iter()
         .filter(|(name, ..)| picked(name))
         .map(|(name, unit, note, run)| {
-            let sizes = SIZES.into_iter().filter(|&n| n <= max_n);
+            let sizes = SIZES.into_iter().filter(|n| (min_n..=max_n).contains(n));
             let tiers: Vec<_> = sizes.map(|n| run(n, plan)).collect();
             case_json(name, unit, note, &tiers)
         })

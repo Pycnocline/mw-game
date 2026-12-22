@@ -22,7 +22,7 @@ pub struct Case {
 /// 示例的 `main`：参数含义见 `tools/bench_exec.py` 开头。
 pub fn run(cases: &[Case]) {
     let (mut warmup, mut ticks, mut max_n) = (None, 400_usize, usize::MAX);
-    let (mut full, mut time_only) = (false, false);
+    let (mut min_n, mut full, mut time_only) = (0_usize, false, false);
     let (mut only, mut out) = (None::<String>, None);
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -31,6 +31,7 @@ pub fn run(cases: &[Case]) {
             "--warmup" => warmup = Some(number()),
             "--ticks" => ticks = number(),
             "--max-n" => max_n = number(),
+            "--min-n" => min_n = number(),
             "--full" => full = true,
             "--time-only" => time_only = true,
             "--only" => only = args.next(),
@@ -60,7 +61,7 @@ pub fn run(cases: &[Case]) {
             };
             let sizes = c.tiers.iter().chain(if full { c.full } else { &[] });
             let tiers: Vec<_> = sizes
-                .filter(|&&n| n <= max_n)
+                .filter(|&n| (min_n..=max_n).contains(n))
                 .map(|&n| (c.run)(n, plan))
                 .collect();
             case_json(c.name, c.unit, c.cap_note, &tiers)
