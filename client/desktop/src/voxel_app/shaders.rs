@@ -74,17 +74,19 @@ impl Play {
     /// 渲染比例和超分交给渲染器。需要的管线在后台编译，编好前先用普通放大。
     pub(super) fn apply_quality(&mut self) {
         let u = self.vui.ui.ui.settings.upscale;
-        self.shaders.warned &= u.temporal;
+        self.shaders.warned &= u.temporal();
         self.gpu.set_quality(Quality {
             scale: u.scale as f32 / 100.,
-            temporal: u.temporal,
+            temporal: u.temporal(),
             sharpness: u.sharpness,
         });
     }
 
-    /// 每帧看一眼超分有没有启用失败，失败时提示一次；设置保留，换台电脑或驱动后仍可用。
+    /// 每帧看一眼超分有没有启用失败。只在玩家自己打开时提示，且只提示一次；
+    /// 设置保留，换台电脑或驱动后仍可用。
     pub(super) fn watch_quality(&mut self) {
-        if self.shaders.warned || self.gpu.render_size().1.is_none() {
+        let asked = self.vui.ui.ui.settings.upscale.temporal == Some(true);
+        if !asked || self.shaders.warned || self.gpu.render_size().1.is_none() {
             return;
         }
         self.shaders.warned = true;
@@ -98,7 +100,7 @@ impl Play {
             "on"
         } else if problem.is_some() {
             "failed"
-        } else if self.vui.ui.ui.settings.upscale.temporal {
+        } else if self.vui.ui.ui.settings.upscale.temporal() {
             "waiting"
         } else {
             "off"
