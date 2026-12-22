@@ -205,3 +205,28 @@ fn a_machine_order_feeds_collects_and_survives_reopening() {
     assert_eq!(stored(&mut g, rig.term, made), 3, "做出来的不丢");
     let _ = std::fs::remove_dir_all(d);
 }
+
+#[test]
+fn new_orders_queue_first_and_all_finish() {
+    let mut g = VoxelGame::open(None, 2026, cfg()).unwrap();
+    run(&mut g, 300, 0.016);
+    let rig = build(&mut g);
+    let (draft, used, (out, per)) = shaped(&g);
+    let (card, _) = g.pattern_write(rig.term, &draft, true).unwrap();
+    assert!(g.pattern_insert(rig.assembler, 0, card));
+    for &(key, n) in &used {
+        assert_eq!(g.vault_put_item(rig.term, key, n * 3), n * 3);
+    }
+    for _ in 0..3 {
+        assert!(g.order_start(rig.term, out, u64::from(per)));
+    }
+    // 下单的那一刻还没拿到开工许可，都在排队；几刻之后依次开工。
+    let states: Vec<_> = g.order_list(rig.term).iter().map(|o| o.state).collect();
+    assert_eq!(states, [OrderState::Queued; 3]);
+    run(&mut g, 100, 0.05);
+    assert!(g
+        .order_list(rig.term)
+        .iter()
+        .all(|o| o.state == OrderState::Done));
+    assert_eq!(stored(&mut g, rig.term, out), u64::from(per) * 3);
+}

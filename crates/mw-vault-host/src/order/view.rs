@@ -27,6 +27,8 @@ pub struct PlanView {
 pub enum OrderState {
     /// 正常进行。
     Running,
+    /// 网络忙，等空出调度位和算力。
+    Queued,
     /// 供料口旁的机器没有接手或没出货。
     NoPower,
     /// 机器输出格满了。

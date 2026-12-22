@@ -185,6 +185,7 @@ impl VaultNet {
                     State::Cancelled if flying => OrderState::Cancelling,
                     State::Cancelled => OrderState::Cancelled,
                     State::Done => OrderState::Done,
+                    State::Running if !self.compute.granted(o.id) => OrderState::Queued,
                     State::Running => running_state(&o.engine, trouble),
                 };
                 let done = match state {

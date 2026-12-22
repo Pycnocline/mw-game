@@ -2,7 +2,7 @@
 
 use crate::order;
 use mw_items::ItemRegistry;
-use mw_mod_vault::Network;
+use mw_mod_vault::{Compute, Network};
 use mw_save::paged::{is_page_directory, PageLedger};
 use mw_save::paged_entries::{read_entries, write_entries};
 use mw_save::{decode_entries, StateStore};
@@ -28,6 +28,8 @@ pub struct VaultNet {
     /// 装配台和供料口里的工艺卡。
     pub(crate) providers: Providers,
     pub(crate) orders: order::Orders,
+    /// 订单的算力排队，不进存档。
+    pub(crate) compute: Compute,
     /// 下一次回收要核对的盘架位置。
     pub(crate) suspects: crate::suspects::Suspects,
     /// 盘架分页域最后一次写出或读入的记录。
@@ -62,9 +64,23 @@ impl VaultNet {
             pending: Vec::new(),
             providers: Providers::default(),
             orders: Default::default(),
+            compute: Compute::default(),
             suspects: Default::default(),
             pages: PageLedger::default(),
         }
+    }
+
+    /// 按在线且没做完的订单推进算力排队；一张都没有时也要走一次，归还做完的位子。
+    pub(crate) fn tick_compute(&mut self, dt_ms: u64) {
+        let site = self.network.site();
+        let wanted: Vec<(u64, BlockPos)> = self
+            .orders
+            .list
+            .iter()
+            .filter(|o| o.live() && site.online(o.term))
+            .map(|o| (o.id, o.term))
+            .collect();
+        self.compute.update(site, dt_ms, &wanted);
     }
 
     /// 世界事件入账。`devices` 更新布局；`all` 是未过滤的事件，记下哪些盘架可能已经不在了。

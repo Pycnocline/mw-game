@@ -19,7 +19,7 @@ use mw_vault::processor::Processor;
 use mw_vault::Key;
 use mw_world::BlockPos;
 
-/// 一张订单同时在做的批数。机房的处理核接上后由这里换成按网络计算。
+/// 一张订单同时在做的批数。能同时做几张订单由网络的算力决定，见 `mw_mod_vault::Compute`。
 const PARALLEL: u32 = 4;
 /// 最多保留的订单数，含已结束还没清掉的。
 pub(crate) const MAX_ORDERS: usize = 16;
@@ -44,6 +44,15 @@ pub(crate) struct Order {
     pub total: u64,
     pub engine: Engine,
     pub dispatch: Dispatch,
+}
+
+impl Order {
+    /// 还要继续做，或机器里还有料没收回。
+    pub(crate) fn live(&self) -> bool {
+        self.engine
+            .job(JOB)
+            .is_some_and(|j| j.state == mw_vault::job::State::Running || !j.flights.is_empty())
+    }
 }
 
 #[derive(Default)]

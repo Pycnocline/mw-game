@@ -2,7 +2,6 @@
 
 use std::collections::BTreeSet;
 
-use super::JOB;
 use crate::VaultNet;
 use mw_factory_host::FactoryState as Factory;
 use mw_items::{ItemId, ItemRegistry};
@@ -11,7 +10,6 @@ use mw_power::Wait;
 use mw_vault::card::{Amount, MachineId};
 use mw_vault::dispatch::Endpoints;
 use mw_vault::engine::Stall;
-use mw_vault::job::State;
 use mw_vault::media::Medium;
 use mw_vault::vault::Stock;
 use mw_vault_site::Providers;
@@ -158,6 +156,7 @@ impl VaultNet {
         items: &ItemRegistry,
         dt_ms: u64,
     ) {
+        self.tick_compute(dt_ms);
         if self.orders.list.is_empty() {
             return;
         }
@@ -169,10 +168,9 @@ impl VaultNet {
             .flat_map(|o| o.dispatch.holding(&o.engine))
             .collect();
         for o in &mut orders.list {
-            let live = o
-                .engine
-                .job(JOB)
-                .is_some_and(|j| j.state == State::Running || !j.flights.is_empty());
+            let live = o.live();
+            // 还在排队的订单不走时间。
+            let waiting = live && !self.compute.granted(o.id);
             if !live && o.engine.overflow.is_empty() {
                 continue;
             }
@@ -180,6 +178,9 @@ impl VaultNet {
                 continue;
             };
             retry_overflow(&mut o.engine.overflow, &mut stock);
+            if waiting {
+                continue;
+            }
             o.engine.advance(o.engine.now_ms() + dt_ms, &mut stock);
             let mine: BTreeSet<MachineId> = o.dispatch.holding(&o.engine).collect();
             let others = busy.difference(&mine).copied().collect();

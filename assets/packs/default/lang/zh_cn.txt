@@ -1363,6 +1363,7 @@ ui.order.state.no_machine = 没有可用机器
 ui.order.state.machine_busy = 等机器空出来
 ui.order.state.overdue = 超时未出货
 ui.order.state.offline = 终端断网
+ui.order.state.queued = 排队中
 ui.order.state.storage_full = 仓库放不下
 ui.order.state.cancelling = 等机器做完
 ui.order.state.cancelled = 已撤单

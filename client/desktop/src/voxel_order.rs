@@ -8,6 +8,7 @@ use mw_world::BlockPos;
 fn line(o: OrderView) -> OrderLine {
     let (state, stuck) = match o.state {
         OrderState::Running => ("running", false),
+        OrderState::Queued => ("queued", false),
         OrderState::NoPower => ("no_power", true),
         OrderState::OutputFull => ("output_full", true),
         OrderState::NoMachine => ("no_machine", true),

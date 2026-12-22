@@ -1363,6 +1363,7 @@ ui.order.state.no_machine = No machine
 ui.order.state.machine_busy = Waiting
 ui.order.state.overdue = Overdue
 ui.order.state.offline = Offline
+ui.order.state.queued = Queued
 ui.order.state.storage_full = Storage full
 ui.order.state.cancelling = Finishing
 ui.order.state.cancelled = Cancelled
