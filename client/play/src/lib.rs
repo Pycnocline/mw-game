@@ -11,6 +11,7 @@ mod actors_ops;
 mod actors_reg;
 mod actors_view;
 mod admin;
+mod area_tool;
 #[cfg(feature = "factory")]
 mod arrow_use;
 mod base_state;

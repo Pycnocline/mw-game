@@ -9,6 +9,8 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+#[cfg(feature = "area")]
+pub mod area;
 #[cfg(feature = "blocks")]
 mod blocks;
 mod builtin;

@@ -96,6 +96,9 @@ impl VoxelGame {
             &mut fx,
             &mut requests,
         );
+        let area =
+            !used_actor && self.use_area_builder(&input, survival.as_deref_mut(), fx.notices);
+        let used_actor = used_actor || area;
         let mut placed = None;
         if !used_actor {
             placed = self.place_block(

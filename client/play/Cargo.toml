@@ -41,7 +41,7 @@ combat = ["dep:mw-combat", "dep:mw-mod-combat", "dep:mw-mod-economy", "mw-packs/
 
 [dependencies]
 mw-pack-host = { path = "../../apps/mw-pack-host" }
-mw-packs = { path = "../../crates/mw-packs", features = ["waypoints"] }
+mw-packs = { path = "../../crates/mw-packs", features = ["waypoints", "area"] }
 mw-casting = { path = "../../crates/mw-casting" }
 mw-circuit = { path = "../../crates/mw-circuit" }
 mw-mod-blocks = { path = "../../crates/mw-mod-blocks" }

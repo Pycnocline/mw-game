@@ -77,6 +77,9 @@ impl DimensionInstance {
         if let Err(e) = self.actors.save(store) {
             problems.push(format!("{}：{e}", crate::actors_save::ACTORS_DOMAIN));
         }
+        if let Err(e) = crate::area_tool::save(&self.area, store) {
+            problems.push(format!("{}：{e}", crate::area_tool::AREA_DOMAIN));
+        }
         if let Err(e) = crate::casting::save(&self.casting, store) {
             problems.push(format!("{}：{e}", mw_casting::DOMAIN));
         }
