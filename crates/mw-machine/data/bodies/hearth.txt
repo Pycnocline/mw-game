@@ -1,0 +1,20 @@
+furnace_t2 1 1 1
+#
+
+cooler_t2 1 1 1
+#
+
+electrolyzer_t1 1 1 1
+#
+
+electrolyzer_t2 1 1 1
+#
+
+melter_t2 1 1 1
+#
+
+caster_t2 1 1 1
+#
+
+air_separator_t2 1 1 1
+#
