@@ -5,7 +5,7 @@ use mw_play::{OrderState, OrderView, VoxelGame};
 use mw_ui::{OrderLine, OrderPage, PlanLine, Screen, UiAction};
 use mw_world::BlockPos;
 
-fn line(o: OrderView) -> OrderLine {
+pub(crate) fn line(o: OrderView) -> OrderLine {
     let (state, stuck) = match o.state {
         OrderState::Running => ("running", false),
         OrderState::Queued => ("queued", false),

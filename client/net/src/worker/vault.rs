@@ -19,10 +19,14 @@ impl Worker {
     }
 
     async fn flush_vault_query(&mut self) {
-        let Some(pos) = self.queued_vault.take() else {
+        let Some((pos, plan)) = self.queued_vault.take() else {
             return;
         };
-        match self.client.fetch_vault(self.cfg.mode, pos).await {
+        match self
+            .client
+            .fetch_vault(self.cfg.mode, pos, plan.as_ref())
+            .await
+        {
             Ok((_, snap)) => self.emit(SessionEvent::VaultContents {
                 pos,
                 view: snap.view,

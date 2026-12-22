@@ -1,9 +1,11 @@
 //! 联机终端页：内容来自服务端，取出和存入只发命令，背包以服务端回来的为准。
 
+mod order;
+
 use super::{filter, rows};
 use crate::voxel_ui::VoxelUi;
 use mw_items::ItemId;
-use mw_net::{TerminalView, VaultOp, MAX_MOVE_QTY};
+use mw_net::{PlanAsk, TerminalView, VaultOp, MAX_MOVE_QTY};
 use mw_play::{VaultFilter, VoxelGame};
 use mw_ui::{Screen, UiAction};
 use mw_world::BlockPos;
@@ -17,6 +19,10 @@ pub(crate) struct OnlineTerminal {
     open: Option<(BlockPos, VaultFilter, TerminalView)>,
     /// 等着发给服务端的操作。
     ops: Vec<([i32; 3], VaultOp)>,
+    /// 等着服务端算的下单计划。
+    plan: Option<PlanAsk>,
+    /// 要尽快再问一次。
+    refresh: bool,
 }
 
 impl OnlineTerminal {
@@ -52,10 +58,21 @@ impl VoxelUi {
         std::mem::take(&mut self.online_terminal.ops)
     }
 
-    /// 正开着的联机终端；页面已经关掉就清掉状态。
+    /// 查询要带的计划请求。
+    pub(crate) fn online_plan_ask(&self) -> Option<PlanAsk> {
+        self.online_terminal.plan.clone()
+    }
+
+    /// 本帧是否要立刻再问一次。
+    pub(crate) fn take_vault_refresh(&mut self) -> bool {
+        std::mem::take(&mut self.online_terminal.refresh)
+    }
+
+    /// 正开着的联机终端（含它的下单窗口）；页面已经关掉就清掉状态。
     pub(crate) fn online_vault_pos(&mut self) -> Option<BlockPos> {
-        if !matches!(self.ui.ui.screen, Screen::Vault(_)) {
+        if !matches!(self.ui.ui.screen, Screen::Vault(_) | Screen::Order(_)) {
             self.online_terminal.open = None;
+            self.online_terminal.plan = None;
         }
         self.online_terminal.open.as_ref().map(|o| o.0)
     }
@@ -88,6 +105,7 @@ impl VoxelUi {
         } else if let Some((_, f, old)) = self.online_terminal.open.as_mut() {
             self.ui.ui.set_vault_rows(shown(game, &view, f));
             *old = view;
+            self.show_remote_order(game);
         }
     }
 
@@ -133,7 +151,7 @@ impl VoxelUi {
                     self.online_terminal.ops.push((at, op));
                 }
             }
-            _ => {}
+            _ => self.online_order_action(game, at, action),
         }
         true
     }

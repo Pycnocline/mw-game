@@ -64,7 +64,7 @@ struct Worker {
     queued_srv_cmds: VecDeque<String>,
     queued_chests: VecDeque<[i32; 3]>,
     queued_machines: VecDeque<[i32; 3]>,
-    queued_vault: Option<[i32; 3]>,
+    queued_vault: Option<([i32; 3], Option<crate::PlanAsk>)>,
     pending_chat: VecDeque<(u64, ChatKind, String)>,
     next_chat_id: u64,
     chat_cursor: u64,
@@ -188,7 +188,7 @@ impl Worker {
             }
             WorkerMsg::QueryChest(pos) => self.enqueue_chest_query(pos),
             WorkerMsg::QueryMachine(pos) => self.enqueue_machine_query(pos),
-            WorkerMsg::QueryVault(pos) => self.queued_vault = Some(pos),
+            WorkerMsg::QueryVault(pos, plan) => self.queued_vault = Some((pos, plan)),
             WorkerMsg::EnableActors(max_chunks, local_kinds, chunks, feed) => {
                 self.actors = None;
                 self.actors = Some(actors::Actors::new(max_chunks, local_kinds, chunks, feed));

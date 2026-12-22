@@ -1,6 +1,6 @@
 //! 联机终端看到的内容及其字节格式：库存与订单。物品一律按登记键传，两端编号不必一致。
 
-use crate::{OrderState, VaultNet};
+use crate::{OrderState, RemotePlan, VaultNet};
 use mw_factory_host::FactoryState;
 use mw_items::{ItemId, ItemRegistry};
 use mw_save::{Reader, Writer};
@@ -8,7 +8,7 @@ use mw_vault::media::Medium;
 use mw_vault::terminal::Terminal;
 use mw_world::{BlockAccess, BlockPos};
 
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 /// 一次回复最多带的库存行数，超出时置 [`TerminalView::truncated`]。
 pub const MAX_LINES: usize = 2000;
 
@@ -51,6 +51,8 @@ pub struct TerminalView {
     pub orders: Vec<RemoteOrder>,
     /// 库存行超过上限被截掉了一部分。
     pub truncated: bool,
+    /// 这次查询要的计划。
+    pub plan: Option<RemotePlan>,
 }
 
 const STATES: [OrderState; 14] = [
@@ -90,6 +92,10 @@ impl TerminalView {
                 .u64(o.done)
                 .u64(o.total)
                 .u32(state as u32);
+        }
+        w.u32(u32::from(self.plan.is_some()));
+        if let Some(plan) = &self.plan {
+            plan.write(&mut w);
         }
         w.finish()
     }
@@ -132,6 +138,10 @@ impl TerminalView {
                 state,
             });
         }
+        let plan = match r.u32()? {
+            0 => None,
+            _ => Some(RemotePlan::read(&mut r)?),
+        };
         if !r.is_empty() {
             return Err("库网内容含多余数据".into());
         }
@@ -139,6 +149,7 @@ impl TerminalView {
             lines,
             orders,
             truncated,
+            plan,
         })
     }
 }
@@ -203,6 +214,7 @@ impl VaultNet {
             lines,
             orders,
             truncated,
+            plan: None,
         })
     }
 }

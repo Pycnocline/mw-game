@@ -10,7 +10,7 @@ use mw_items::ItemRegistry;
 use mw_items::RecipeRegistry;
 use mw_runtime::PackPlan;
 use mw_save::{DirStore, StateStore};
-use mw_vault_host::{BagMove, GearEnv, GearOp, TerminalView, VaultNet, VaultOp};
+use mw_vault_host::{BagMove, GearEnv, GearOp, PlanAsk, TerminalView, VaultNet, VaultOp};
 use mw_world::{BlockId, BlockRegistry};
 use mw_world::{BlockPos, ChunkPos, Registry, WorldEvent};
 use std::collections::BTreeSet;
@@ -83,14 +83,21 @@ impl FactoryHost {
     }
 
     /// `pos` 处是在线的库网终端时，给出终端内容。
-    pub(in crate::authority) fn vault_view(&mut self, pos: [i32; 3]) -> Option<TerminalView> {
+    pub(in crate::authority) fn vault_view(
+        &mut self,
+        pos: [i32; 3],
+        plan: Option<PlanAsk>,
+    ) -> Option<TerminalView> {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
         let v = self.vault.as_mut()?;
         if !v.net.is_terminal(at) {
             return None;
         }
-        v.net
-            .terminal_view(at, &v.items, &self.mirror, Some(&mut self.state))
+        let mut view = v
+            .net
+            .terminal_view(at, &v.items, &self.mirror, Some(&mut self.state))?;
+        view.plan = plan.and_then(|ask| v.net.remote_plan(at, ask, &v.items, Some(&self.state)));
+        Some(view)
     }
 
     /// `pos` 处方块里还存着盘、卡或部件。

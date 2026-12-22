@@ -7,7 +7,7 @@ use super::chest_query::{encode_pos, ChestSnapshot};
 use super::service::AuthorityService;
 use super::state::{AuthorityState, SimRequest};
 use anyhow::{Context, Result};
-use mw_vault_host::TerminalView;
+use mw_vault_host::{PlanAsk, TerminalView};
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::oneshot;
 
@@ -43,6 +43,7 @@ impl VaultSnapshot {
 pub(super) struct Query {
     ticket: [u8; 32],
     pos: [i32; 3],
+    plan: Option<PlanAsk>,
     reply: oneshot::Sender<Result<VaultSnapshot>>,
 }
 
@@ -51,14 +52,19 @@ impl Query {
     pub(super) fn respond(self, st: &mut AuthorityState) {
         let dim = super::dim_route::issuer_dim(st, &self.ticket);
         let res = st
-            .in_dim(&dim, |st| answer(st, &self.ticket, self.pos))
+            .in_dim(&dim, |st| answer(st, &self.ticket, self.pos, self.plan))
             .and_then(|r| r);
         let _ = self.reply.send(res);
     }
 }
 
 /// 在模拟线程上鉴权并读取：要求坐标所在区块已授权、容器锁放行、且在触达距离内。
-fn answer(st: &mut AuthorityState, ticket: &[u8; 32], pos: [i32; 3]) -> Result<VaultSnapshot> {
+fn answer(
+    st: &mut AuthorityState,
+    ticket: &[u8; 32],
+    pos: [i32; 3],
+    plan: Option<PlanAsk>,
+) -> Result<VaultSnapshot> {
     let (player, _) = st
         .grants
         .authorize(ticket, super::command::chunk_of_block(&pos))
@@ -70,7 +76,7 @@ fn answer(st: &mut AuthorityState, ticket: &[u8; 32], pos: [i32; 3]) -> Result<V
     if !super::factory_query::in_reach(st, player, pos) {
         return Ok(VaultSnapshot { view: None });
     }
-    let view = st.factory.as_mut().and_then(|f| f.vault_view(pos));
+    let view = st.factory.as_mut().and_then(|f| f.vault_view(pos, plan));
     Ok(VaultSnapshot { view })
 }
 
@@ -83,22 +89,37 @@ impl AuthorityService {
         reader.read_exact(&mut ticket).await?;
         let mut raw = [0u8; 12];
         reader.read_exact(&mut raw).await?;
+        let len = reader.read_u32_le().await? as usize;
+        anyhow::ensure!(len <= PlanAsk::MAX_BYTES, "计划请求过长");
+        let mut ask = vec![0u8; len];
+        reader.read_exact(&mut ask).await?;
+        let plan = (len > 0)
+            .then(|| PlanAsk::decode(&ask).map_err(anyhow::Error::msg))
+            .transpose()?;
         self.check_player_access(&ticket)?;
         let pos = std::array::from_fn(|i| {
             i32::from_le_bytes(raw[i * 4..i * 4 + 4].try_into().unwrap_or([0; 4]))
         });
         let (reply, rx) = oneshot::channel();
-        self.queue
-            .request(SimRequest::VaultQuery(Query { ticket, pos, reply }))?;
+        let query = Query {
+            ticket,
+            pos,
+            plan,
+            reply,
+        };
+        self.queue.request(SimRequest::VaultQuery(query))?;
         rx.await.context("authority stopped")??.encode()
     }
 }
 
-/// 请求体：标记、票据与坐标。
-pub(crate) fn request_bytes(ticket: &[u8; 32], pos: [i32; 3]) -> Vec<u8> {
+/// 请求体：标记、票据、坐标，以及可选的计划请求（长度为零表示不要）。
+pub(crate) fn request_bytes(ticket: &[u8; 32], pos: [i32; 3], plan: Option<&PlanAsk>) -> Vec<u8> {
     let mut req = Vec::with_capacity(VAULT_REQUEST.len() + 44);
     req.extend_from_slice(VAULT_REQUEST);
     req.extend_from_slice(ticket);
     req.extend_from_slice(&encode_pos(pos));
+    let ask = plan.map(PlanAsk::encode).unwrap_or_default();
+    req.extend_from_slice(&(ask.len() as u32).to_le_bytes());
+    req.extend_from_slice(&ask);
     req
 }

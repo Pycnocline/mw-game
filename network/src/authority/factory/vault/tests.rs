@@ -70,10 +70,10 @@ fn racks_survive_a_server_reopen() {
         chunks: [(ChunkPos::new(0, 0, 0), chunk)].into(),
     };
     host.step(&snap, &[([0, 0, 0], 1)].into(), 0).unwrap();
-    let view = host.vault_view([3, 1, 1]).expect("terminal online");
+    let view = host.vault_view([3, 1, 1], None).expect("terminal online");
     assert!(view.lines.is_empty() && view.orders.is_empty());
     assert_eq!(TerminalView::decode(&view.encode()), Ok(view));
-    assert!(host.vault_view([1, 1, 1]).is_none(), "盘架不是终端");
+    assert!(host.vault_view([1, 1, 1], None).is_none(), "盘架不是终端");
     host.save(&mut store).unwrap();
     let mut after = VaultNet::new(&reg);
     assert!(after.load_state(&mut store, &items).is_empty());
@@ -183,7 +183,7 @@ fn send_at(
 }
 
 fn planks(st: &mut AuthorityState) -> u64 {
-    let view = st.factory.as_mut().unwrap().vault_view(TERM).unwrap();
+    let view = st.factory.as_mut().unwrap().vault_view(TERM, None).unwrap();
     let line = view.lines.iter().find(|l| l.key == "plank");
     line.map_or(0, |l| l.count)
 }
@@ -202,7 +202,7 @@ fn ordering_and_cancelling_over_the_wire_moves_goods_once() {
     assert_eq!(planks(&mut st), 8);
     assert_eq!(st.factory.as_ref().unwrap().vault_rev(), 0);
     assert_eq!(send(&mut st, 2, sticks(4)).unwrap().revision, 1);
-    let view = st.factory.as_mut().unwrap().vault_view(TERM).unwrap();
+    let view = st.factory.as_mut().unwrap().vault_view(TERM, None).unwrap();
     assert_eq!(view.orders.len(), 1);
     assert_eq!(view.orders[0].item, "stick");
     assert!(planks(&mut st) < 8, "开工时扣料");
@@ -219,7 +219,7 @@ fn replaying_a_logged_order_runs_it_once_and_aligns_the_revision() {
     assert_eq!(current_rev(&mut st, &part.name).unwrap(), 0);
     redo(&mut st, &part.name, &part.stage, part.post).unwrap();
     assert_eq!(current_rev(&mut st, &part.name).unwrap(), 1);
-    let view = st.factory.as_mut().unwrap().vault_view(TERM).unwrap();
+    let view = st.factory.as_mut().unwrap().vault_view(TERM, None).unwrap();
     assert_eq!(view.orders.len(), 1);
     // 做不成的记录只对齐修订，不拒绝开服。
     let bad = st.vault_part(TERM, &sticks(1000)).unwrap();
@@ -276,6 +276,23 @@ fn ordering_something_already_in_stock_still_makes_new_ones() {
     send(&mut st, 1, put).unwrap();
     send(&mut st, 2, sticks(4)).unwrap();
     assert!(planks(&mut st) < 8, "库里有木棍也要扣料现做");
+}
+
+#[test]
+fn a_query_can_ask_for_a_plan_without_taking_stock() {
+    let (_dir, mut st) = server();
+    let ask = PlanAsk {
+        item: "stick".into(),
+        qty: 4,
+    };
+    let factory = st.factory.as_mut().unwrap();
+    let view = factory.vault_view(TERM, Some(ask.clone())).unwrap();
+    let plan = view.plan.expect("有计划");
+    assert!(plan.ready && plan.ask == ask);
+    assert!(plan.rows.iter().any(|r| r.item == "plank" && r.used > 0));
+    assert!(view.orders.is_empty());
+    let back = TerminalView::decode(&factory.vault_view(TERM, Some(ask)).unwrap().encode());
+    assert!(back.unwrap().plan.is_some());
 }
 
 mod gear;

@@ -23,7 +23,7 @@ pub(super) struct VaultSync {
 /// 每帧在背包操作发完之后调用。
 pub(super) fn forward(session: &NetSession, vui: &mut VoxelUi, inv: &mut RemoteInv, dt: f32) {
     if let Some(pos) = vui.take_vault_request() {
-        session.query_vault([pos.x, pos.y, pos.z]);
+        session.query_vault([pos.x, pos.y, pos.z], None);
         inv.vault.awaiting = Some(pos);
     }
     let ops = vui.take_vault_ops();
@@ -48,10 +48,11 @@ pub(super) fn forward(session: &NetSession, vui: &mut VoxelUi, inv: &mut RemoteI
         return;
     };
     inv.vault.since_ms += dt * 1000.0;
+    inv.vault.dirty |= vui.take_vault_refresh();
     if inv.vault.dirty || inv.vault.since_ms >= REFRESH_MS {
         inv.vault.dirty = false;
         inv.vault.since_ms = 0.0;
-        session.query_vault([pos.x, pos.y, pos.z]);
+        session.query_vault([pos.x, pos.y, pos.z], vui.online_plan_ask());
     }
 }
 

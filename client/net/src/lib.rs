@@ -73,7 +73,7 @@ mod cmd_life_tests;
 #[cfg(test)]
 mod cmd_tests;
 pub use cmd::SessionCmd;
-pub use mw_network::authority::{RemoteLine, TerminalView, VaultOp};
+pub use mw_network::authority::{PlanAsk, RemoteLine, RemotePlan, TerminalView, VaultOp};
 /// 一次存取最多的件数。
 pub const MAX_MOVE_QTY: u32 = mw_network::authority::MAX_MOVE_QTY;
 
@@ -96,7 +96,7 @@ pub(crate) enum WorkerMsg {
     SetLoadedChunks(Vec<ChunkPos>),
     QueryChest([i32; 3]),
     QueryMachine([i32; 3]),
-    QueryVault([i32; 3]),
+    QueryVault([i32; 3], Option<PlanAsk>),
     EnableActors(usize, ActorNameTable, Vec<ChunkPos>, actors::ActorFeed),
     SetActorChunks(Vec<ChunkPos>),
     DisableActors,
@@ -220,8 +220,9 @@ impl NetSession {
 
     /// 异步查询某坐标处库网终端的内容，结果以 [`SessionEvent::VaultContents`] 或
     /// [`SessionEvent::VaultQueryFailed`] 回到 [`Self::poll_events`]。只保留最新一次请求。
-    pub fn query_vault(&self, pos: [i32; 3]) {
-        let _ = self.cmd_tx.send(WorkerMsg::QueryVault(pos));
+    /// `plan` 要求服务端顺带算一份下单计划。
+    pub fn query_vault(&self, pos: [i32; 3], plan: Option<PlanAsk>) {
+        let _ = self.cmd_tx.send(WorkerMsg::QueryVault(pos, plan));
     }
 
     /// 同步客户端当前已加载区块集合，供后台轮询增量更新。
