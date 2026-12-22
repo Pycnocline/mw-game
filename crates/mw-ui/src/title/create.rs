@@ -22,7 +22,12 @@ impl super::Title {
 
     /// 手机上该不该叫出软键盘。新建页随时收字，但多数人不填种子，点了输入框才叫。
     pub fn wants_keyboard(&self) -> bool {
-        self.is_text_editing() && (!self.in_create || self.create.in_field())
+        self.is_text_editing()
+            && (!self.in_create
+                || self
+                    .create
+                    .field()
+                    .contains(self.create.pointer.0, self.create.pointer.1))
     }
 }
 
@@ -79,11 +84,6 @@ impl CreatePage {
     fn field(&self) -> Rect {
         let p = self.panel_rect();
         Rect::new(p.x + PAD, p.y + 72.0, p.w - 2.0 * PAD, 28.0)
-    }
-
-    /// 指针停在种子框里：手机上点了它才叫出软键盘，免得一进页面就挡住半屏。
-    pub(super) fn in_field(&self) -> bool {
-        self.field().contains(self.pointer.0, self.pointer.1)
     }
 
     fn profile_button(&self) -> Rect {
