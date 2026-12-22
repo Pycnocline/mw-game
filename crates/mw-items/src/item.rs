@@ -44,6 +44,19 @@ fn default_stack() -> u32 {
 }
 
 /// 由内容包提供的单个物品声明，标识在同一张表内唯一。
+impl Category {
+    /// 小写英文名，与内容表里的写法一致。筛选规则按它比较类别。
+    pub fn id(self) -> &'static str {
+        match self {
+            Category::Tool => "tool",
+            Category::Device => "device",
+            Category::Block => "block",
+            Category::Material => "material",
+            Category::Other => "other",
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct ItemDef {
     pub key: String,

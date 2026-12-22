@@ -3,6 +3,10 @@
 //! 界面不认识物流包。它拿到若干行名单和一排候选物品，玩家点候选加进选中的那一行，
 //! 点名单里的物品取消，点“应用”时返回 [`ListChoice`]，外壳再把它翻译成自己的设置。
 //! 名单里放的是物品种类，不消耗背包里的东西。
+//!
+//! 每一行也可以改用规则卡片（见 `rules`）：这时行里不放物品，应用时返回规则文本。
+
+mod rules;
 
 use crate::action::UiAction;
 use crate::draw::{Align, DrawList, Rect};
@@ -16,41 +20,51 @@ use mw_items::{ItemId, ItemRegistry, ItemStack};
 pub struct ListRow {
     pub label: String,
     pub items: Vec<ItemId>,
+    /// 规则卡片文本（`mw-filter` 编码）；有它时忽略 `items`。
+    pub rule: Option<String>,
 }
 
 /// 玩家点了“应用”之后的各行名单，顺序与打开时的行一致。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ListChoice {
     pub rows: Vec<Vec<ItemId>>,
+    /// 与 `rows` 等长；某行是 `Some` 时按这条规则设，忽略那一行的物品。
+    pub rules: Vec<Option<String>>,
 }
 
 const COLS: usize = 9;
 const LABEL_W: f32 = 80.0;
+const RULE_W: f32 = 44.0;
 const ROW_H: f32 = SLOT_SIZE + SLOT_GAP + 4.0;
 
 pub struct ListScreen {
     rows: Vec<ListRow>,
     candidates: Vec<ItemId>,
+    /// 与 `candidates` 对应的登记键，规则卡片指定物品时用。
+    keys: Vec<String>,
     cap: usize,
     selected: usize,
     title: String,
     rect: Rect,
     size: (f32, f32),
     pointer: (f32, f32),
+    editor: Option<rules::Editor>,
 }
 
 impl ListScreen {
-    /// `cap` 是一行至多放几项；`candidates` 是可加进名单的物品种类（外壳通常给背包里有的）。
+    /// `cap` 是一行至多放几项；`candidates` 是可加进名单的物品种类（外壳通常给背包里有的），
+    /// 带各自的登记键。
     pub fn new(
         size: (f32, f32),
         title: String,
         rows: Vec<ListRow>,
-        candidates: Vec<ItemId>,
+        candidates: Vec<(ItemId, String)>,
         cap: usize,
     ) -> Self {
+        let (candidates, keys): (Vec<ItemId>, Vec<String>) = candidates.into_iter().unzip();
         let cand_rows = candidates.len().div_ceil(COLS).clamp(1, 4);
         let step = SLOT_SIZE + SLOT_GAP;
-        let w = grid_width(COLS).max(LABEL_W + cap as f32 * step) + 2.0 * PAD;
+        let w = grid_width(COLS).max(LABEL_W + cap as f32 * step + RULE_W) + 2.0 * PAD;
         let h =
             28.0 + rows.len() as f32 * ROW_H + 22.0 + cand_rows as f32 * step + 12.0 + 30.0 + PAD;
         let rect = Rect::new(
@@ -62,12 +76,14 @@ impl ListScreen {
         let mut screen = Self {
             rows,
             candidates,
+            keys,
             cap,
             selected: 0,
             title,
             rect,
             size,
             pointer: (0.0, 0.0),
+            editor: None,
         };
         for r in &mut screen.rows {
             r.items.truncate(cap);
@@ -97,6 +113,26 @@ impl ListScreen {
         Rect::new(self.rect.x + PAD, self.row_y(row), LABEL_W - 4.0, SLOT_SIZE)
     }
 
+    fn rule_button(&self, row: usize) -> Rect {
+        Rect::new(
+            self.rect.right() - PAD - RULE_W + 4.0,
+            self.row_y(row),
+            RULE_W - 4.0,
+            SLOT_SIZE,
+        )
+    }
+
+    /// 有规则的行里，名单位置显示的那一条摘要。
+    fn summary(&self, row: usize) -> Rect {
+        let x = self.rect.x + PAD + LABEL_W;
+        Rect::new(
+            x,
+            self.row_y(row),
+            self.rule_button(row).x - 4.0 - x,
+            SLOT_SIZE,
+        )
+    }
+
     fn candidate_cells(&self) -> Vec<Rect> {
         let y = self.row_y(self.rows.len()) + 22.0;
         let mut cells = grid_rects(
@@ -120,10 +156,16 @@ impl ListScreen {
 
     fn apply(&self) -> Vec<UiAction> {
         let rows = self.rows.iter().map(|r| r.items.clone()).collect();
-        vec![UiAction::ApplyLists(ListChoice { rows }), UiAction::Closed]
+        let rules = self.rows.iter().map(|r| r.rule.clone()).collect();
+        let choice = ListChoice { rows, rules };
+        vec![UiAction::ApplyLists(choice), UiAction::Closed]
     }
 
     pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
+        if self.editor.is_some() {
+            self.editor_event(ev);
+            return vec![];
+        }
         match *ev {
             UiEvent::Key(Key::Escape) => return vec![UiAction::Closed],
             UiEvent::Key(Key::Enter) => return self.apply(),
@@ -140,8 +182,15 @@ impl ListScreen {
     fn click(&mut self) -> Vec<UiAction> {
         let (x, y) = self.pointer;
         for row in 0..self.rows.len() {
-            if self.row_label(row).contains(x, y) {
+            let ruled = self.rows[row].rule.is_some();
+            if self.rule_button(row).contains(x, y) || (ruled && self.summary(row).contains(x, y)) {
                 self.selected = row;
+                self.open_editor(row);
+                return vec![];
+            } else if self.row_label(row).contains(x, y) {
+                self.selected = row;
+            } else if ruled {
+                continue;
             } else if let Some(i) = self.chips(row).iter().position(|r| r.contains(x, y)) {
                 self.rows[row].items.remove(i);
                 self.selected = row;
@@ -149,8 +198,10 @@ impl ListScreen {
         }
         if let Some(i) = self.candidate_cells().iter().position(|r| r.contains(x, y)) {
             let item = self.candidates[i];
-            let row = &mut self.rows[self.selected].items;
-            if !row.contains(&item) && row.len() < self.cap {
+            let target = &mut self.rows[self.selected];
+            let ruled = target.rule.is_some();
+            let row = &mut target.items;
+            if !ruled && !row.contains(&item) && row.len() < self.cap {
                 row.push(item);
             }
         } else if self.buttons().0.contains(x, y) {
@@ -163,6 +214,9 @@ impl ListScreen {
 
     pub fn draw(&self, reg: &ItemRegistry, out: &mut DrawList) {
         out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
+        if let Some(editor) = &self.editor {
+            return self.draw_editor(editor, reg, out);
+        }
         panel(out, self.rect, &self.title);
         let hover = |r: Rect| r.contains(self.pointer.0, self.pointer.1);
         let stack = |id: ItemId| Some(ItemStack::new(id, 1));
@@ -183,6 +237,13 @@ impl ListScreen {
                 TEXT,
                 Align::Left,
             );
+            let rb = self.rule_button(n);
+            button(out, rb, &crate::i18n::tr("ui.rule.button"), hover(rb), true);
+            if let Some(text) = &row.rule {
+                let r = self.summary(n);
+                button(out, r, &rules::summary(text, reg), hover(r), true);
+                continue;
+            }
             for (r, &id) in self.chips(n).into_iter().zip(&row.items) {
                 slot(out, reg, r, stack(id), hover(r), false);
             }

@@ -5,7 +5,9 @@
 
 use super::VoxelUi;
 use mw_items::ItemId;
-use mw_play::{filter_item, list_item, VoxelGame, FILTER_PREFIX, LIST_PREFIX};
+use mw_play::{
+    filter_item, list_item, parse_rule, rule_item, VoxelGame, FILTER_PREFIX, LIST_PREFIX,
+};
 use mw_ui::i18n::{tr, tr_args};
 use mw_ui::{ListChoice, ListRow, UiAction};
 use mw_world::BlockPos;
@@ -44,13 +46,20 @@ impl VoxelUi {
         let mut rows = vec![ListRow {
             label: tr("ui.list.row.filter"),
             items: Vec::new(),
+            rule: None,
         }];
         rows.extend((0..exits).map(|i| ListRow {
             label: tr_args("ui.list.row.exit", &[("n", &(i + 1).to_string())]),
             items: Vec::new(),
+            rule: None,
         }));
         for line in config {
-            if let Some(keys) = line.strip_prefix(FILTER_PREFIX) {
+            if let Some((exit, rule)) = parse_rule(line) {
+                let at = exit.map_or(0, |e| usize::from(e) + 1);
+                if let Some(row) = rows.get_mut(at) {
+                    row.rule = Some(rule.to_owned());
+                }
+            } else if let Some(keys) = line.strip_prefix(FILTER_PREFIX) {
                 rows[0].items = lookup(keys);
             } else if let Some((exit, keys)) = line
                 .strip_prefix(LIST_PREFIX)
@@ -77,7 +86,10 @@ impl VoxelUi {
                 "ui.list.title.sorter"
             }),
             rows,
-            candidates,
+            candidates
+                .iter()
+                .map(|&id| (id, items.get(id).key.clone()))
+                .collect(),
             if filter_pipe { FILTER_CAP } else { CAP },
         );
         self.sorter_at = Some((pos, exits));
@@ -96,7 +108,10 @@ impl VoxelUi {
         for (i, row) in choice.rows.iter().enumerate().take(exits + 1) {
             let names = keys(row);
             let names: Vec<&str> = names.iter().map(String::as_str).collect();
-            let spec = if i == 0 {
+            let exit = i.checked_sub(1).map(|n| n as u8);
+            let spec = if let Some(Some(rule)) = choice.rules.get(i) {
+                rule_item(exit, rule)
+            } else if i == 0 {
                 filter_item(&names)
             } else {
                 list_item((i - 1) as u8, &names)

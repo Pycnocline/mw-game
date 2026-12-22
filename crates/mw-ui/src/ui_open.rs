@@ -41,7 +41,7 @@ impl Ui {
         &mut self,
         title: String,
         rows: Vec<ListRow>,
-        candidates: Vec<mw_items::ItemId>,
+        candidates: Vec<(mw_items::ItemId, String)>,
         cap: usize,
     ) {
         self.screen = Screen::List(Box::new(ListScreen::new(

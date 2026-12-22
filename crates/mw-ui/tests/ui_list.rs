@@ -27,11 +27,14 @@ fn start(cap: usize) -> Fixture {
     let row = |label: &str, items: Vec<_>| ListRow {
         label: label.into(),
         items,
+        rule: None,
     };
     ui.open_list(
         "分拣管".into(),
         vec![row("出口 1", vec![ids[0]]), row("出口 2", vec![])],
-        ids.clone(),
+        ids.iter()
+            .map(|&id| (id, w.items.get(id).key.clone()))
+            .collect(),
         cap,
     );
     Fixture {
@@ -77,7 +80,7 @@ impl Fixture {
 
     fn apply(&mut self) -> Vec<Vec<mw_items::ItemId>> {
         match self.send(UiEvent::Key(mw_ui::Key::Enter)).remove(0) {
-            UiAction::ApplyLists(ListChoice { rows }) => rows,
+            UiAction::ApplyLists(ListChoice { rows, .. }) => rows,
             other => panic!("不是应用：{other:?}"),
         }
     }
@@ -135,4 +138,67 @@ fn escape_cancels_without_applying() {
         f.send(UiEvent::Key(mw_ui::Key::Escape)),
         vec![UiAction::Closed]
     );
+}
+
+impl Fixture {
+    fn draw(&self) -> DrawList {
+        let d = Data {
+            items: &self.w.items,
+            recipes: &self.w.recipes,
+        };
+        let mut list = DrawList::default();
+        self.ui.draw(&d, &self.p, None, &mut list);
+        list
+    }
+
+    /// 点第一个带这段文字的位置。
+    fn click_text(&mut self, wanted: &str) -> Vec<UiAction> {
+        let at = self.draw().cmds.iter().find_map(|c| match c {
+            DrawCmd::Text { x, y, text, .. } if text == wanted => Some((*x, *y + 6.0)),
+            _ => None,
+        });
+        let (x, y) = at.unwrap_or_else(|| panic!("界面上没有“{wanted}”"));
+        self.click(x, y)
+    }
+
+    fn rules(&mut self) -> Vec<Option<String>> {
+        match self.send(UiEvent::Key(mw_ui::Key::Enter)).remove(0) {
+            UiAction::ApplyLists(ListChoice { rules, .. }) => rules,
+            other => panic!("不是应用：{other:?}"),
+        }
+    }
+}
+
+#[test]
+fn a_rule_is_built_from_cards_and_returned_as_text() {
+    let mut f = start(2);
+    f.click_text("规则");
+    f.click_text("白名单");
+    f.click_text("加一条条件");
+    f.click_text("输入文字");
+    for c in "石".chars() {
+        f.send(UiEvent::Char(c));
+    }
+    // 回车先回到名单页，再回车才应用。
+    f.send(UiEvent::Key(mw_ui::Key::Enter));
+    assert_eq!(f.rules(), vec![Some("black;all;name=石".into()), None]);
+}
+
+#[test]
+fn picking_a_candidate_records_its_key_and_leaving_discards_the_edit() {
+    let mut f = start(2);
+    f.click_text("规则");
+    f.click_text("加一条条件");
+    f.click_text("名称包含");
+    f.click_text("点下面的物品");
+    let (_, x, y) = *f.icons().last().unwrap();
+    f.click(x, y);
+    f.click_text("确定");
+    assert_eq!(f.rules(), vec![Some("white;all;item=sand".into()), None]);
+
+    let mut f = start(2);
+    f.click_text("规则");
+    f.click_text("加一条条件");
+    f.send(UiEvent::Key(mw_ui::Key::Escape));
+    assert_eq!(f.rules(), vec![None, None]);
 }

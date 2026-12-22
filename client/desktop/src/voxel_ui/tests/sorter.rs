@@ -30,6 +30,7 @@ fn the_sorter_window_writes_lists_to_the_cell_and_reads_them_back() {
     let stick = vui.ui.items().id("stick").unwrap();
     // 第一行入口过滤，之后两个出口。
     let choice = ListChoice {
+        rules: Vec::new(),
         rows: vec![vec![coal], vec![], vec![coal, stick]],
     };
     let note = vui.apply_lists(&mut g, choice);
@@ -70,6 +71,7 @@ fn online_the_server_content_opens_the_list_page_and_apply_becomes_commands() {
     assert!(matches!(vui.ui.ui.screen, mw_ui::Screen::List(_)));
     let coal = vui.ui.items().id("coal").unwrap();
     let choice = ListChoice {
+        rules: Vec::new(),
         rows: vec![vec![coal], vec![], vec![coal]],
     };
     let note = vui.apply_lists(&mut g, choice);
@@ -112,7 +114,13 @@ fn the_filter_pipe_window_has_one_row_and_takes_nine_items() {
     ];
     let ids: Vec<_> = names.iter().filter_map(|n| vui.ui.items().id(n)).collect();
     assert_eq!(ids.len(), 9, "九种物品都在物品表里");
-    let note = vui.apply_lists(&mut g, ListChoice { rows: vec![ids] });
+    let note = vui.apply_lists(
+        &mut g,
+        ListChoice {
+            rows: vec![ids],
+            rules: vec![None],
+        },
+    );
     assert_eq!(note, mw_ui::i18n::tr("desk.vui.sorter_applied"));
     let line = g.pipe_config(at).remove(0);
     assert_eq!(line.matches(',').count(), 8, "九项都写进去了：{line}");
@@ -156,4 +164,33 @@ fn handheld_order_opens_from_inventory_and_sends_only_one_command_to_the_bound_d
     assert_eq!(cmds[0].pos, [12, 65, -1]);
     assert_eq!(cmds[0].item, "remote:order:coal:1");
     assert_eq!(cmds[0].count, 1);
+}
+
+#[test]
+fn a_rule_row_is_written_as_a_rule_and_comes_back_on_reopen() {
+    let mut g = game();
+    let at = t_junction(&mut g);
+    let mut vui = VoxelUi::new(&g).unwrap();
+    let choice = || ListChoice {
+        rows: vec![vec![], vec![], vec![]],
+        rules: vec![None, Some("white;all;food".into()), None],
+    };
+    vui.open_sorter(&mut g, at);
+    vui.apply_lists(&mut g, choice());
+    let config = g.pipe_config(at);
+    assert!(
+        config.contains(&"rule:0:white;all;food".to_owned()),
+        "{config:?}"
+    );
+
+    // 重开后这一行显示成规则摘要。
+    vui.open_sorter(&mut g, at);
+    let mut list = mw_ui::DrawList::default();
+    let data = mw_ui::Data {
+        items: g.items(),
+        recipes: g.recipes(),
+    };
+    vui.ui.ui.draw(&data, vui.ui.player(), None, &mut list);
+    let white = mw_ui::i18n::tr("ui.rule.white");
+    assert!(list.texts().any(|t| t.starts_with(&white)));
 }

@@ -55,7 +55,7 @@ PACKAGES = {
     "mw-diet": ("crates/mw-diet", {"serde", "serde_json"}),
     "mw-gear": ("crates/mw-gear", {"serde", "serde_json"}),
     "mw-research": ("crates/mw-research", set()),
-    "mw-keymap": ("crates/mw-keymap", set()), "mw-lab": ("crates/mw-lab", set()), "mw-lab-horizon": ("client/lab/horizon", {"mw-graphics", "wgpu", "bytemuck"}), "mw-lab-occlusion": ("client/lab/occlusion", {"mw-graphics", "wgpu", "bytemuck"}), "mw-lab-radiance": ("client/lab/radiance", {"mw-graphics", "wgpu", "bytemuck"}), "mw-ui": ("crates/mw-ui", {"mw-core", "mw-items", "mw-keymap", "serde", "serde_json"}),
+    "mw-keymap": ("crates/mw-keymap", set()), "mw-lab": ("crates/mw-lab", set()), "mw-lab-horizon": ("client/lab/horizon", {"mw-graphics", "wgpu", "bytemuck"}), "mw-lab-occlusion": ("client/lab/occlusion", {"mw-graphics", "wgpu", "bytemuck"}), "mw-lab-radiance": ("client/lab/radiance", {"mw-graphics", "wgpu", "bytemuck"}), "mw-ui": ("crates/mw-ui", {"mw-core", "mw-filter", "mw-items", "mw-keymap", "serde", "serde_json"}),
     "mw-rites": ("crates/mw-rites", {"serde", "serde_json"}),
     "mw-world": ("crates/mw-world", set()),
     "mw-chronicle": ("crates/mw-chronicle", {"serde"}),

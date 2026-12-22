@@ -80,8 +80,8 @@ pub use mw_mod_factory::{
     cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant,
 };
 pub use mw_mod_factory::{
-    filter_item, list_item, recipe_item, use_notice_code, use_notice_key, valve_item,
-    FILTER_PREFIX, LIST_PREFIX,
+    filter_item, list_item, parse_rule, recipe_item, rule_item, use_notice_code, use_notice_key,
+    valve_item, FILTER_PREFIX, LIST_PREFIX, RULE_PREFIX,
 };
 pub use mw_mod_plant::{HallView, PortKind as PlantPort};
 pub use mw_mod_storage::PumpedReadout;

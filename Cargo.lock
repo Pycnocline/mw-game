@@ -1596,6 +1596,7 @@ name = "mw-ui"
 version = "0.2.0"
 dependencies = [
  "mw-core",
+ "mw-filter",
  "mw-items",
  "mw-keymap",
  "mw-sandbox",
