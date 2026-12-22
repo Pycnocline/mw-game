@@ -19,6 +19,8 @@ pub struct Lamp {
     pub color: [u8; 3],
     /// 发光强度，1 到 15，也是照得到的格数。
     pub level: u8,
+    /// 嵌着的灯朝哪边亮，是个轴向单位向量；四周都亮的是零。
+    pub side: [i8; 3],
 }
 
 /// 区块 `pos` 里的灯。没有发光方块的区块只看一眼调色板。`world` 要带着相邻的区块。
@@ -42,70 +44,68 @@ pub fn lamps_in(world: &dyn BlockAccess, pos: ChunkPos, registry: &dyn BlockRegi
         let places = if registry.is_opaque(id) {
             shown_sides(world, at, registry)
         } else {
-            vec![[0.; 3]]
+            vec![[0; 3]]
         };
         let block = [at.x, at.y, at.z];
         let cell = &mut cells[x / CELL + (z / CELL + y / CELL * edge) * edge];
-        cell.extend(places.into_iter().map(|out| {
-            let lamp = Lamp {
-                at: [0, 1, 2].map(|a| block[a] as f32 + 0.5 + out[a]),
-                color: registry.emission_color(id),
-                level,
-            };
-            (out, lamp)
+        cell.extend(places.into_iter().map(|side| Lamp {
+            at: block.map(|v| v as f32 + 0.5),
+            color: registry.emission_color(id),
+            level,
+            side,
         }));
     }
-    // 朝不同方向露着的分开合，地板上下两面都有光时不会只剩一面。只要有一个没嵌着，
-    // 这一片就是立着或悬着的，都按中心算。
-    cells
-        .iter_mut()
-        .flat_map(|cell| {
-            if cell.iter().any(|(out, _)| *out == [0.; 3]) {
-                for (out, lamp) in cell.iter_mut() {
-                    lamp.at = [0, 1, 2].map(|a| lamp.at[a] - out[a]);
-                    *out = [0.; 3];
-                }
-                cell.dedup();
-            }
-            cell.sort_by_key(|(out, _)| out.map(|v| (v * 100.) as i32));
-            cell.chunk_by(|a, b| a.0 == b.0)
-                .flat_map(|side| {
-                    let lamps: Vec<Lamp> = side.iter().map(|&(_, lamp)| lamp).collect();
-                    if lamps.len() > APART {
-                        vec![merged(&lamps)]
-                    } else {
-                        lamps
-                    }
-                })
-                .collect::<Vec<_>>()
-        })
-        .collect()
+    cells.into_iter().flat_map(gathered).collect()
 }
 
-/// 整格的灯 `at` 光从哪几处发出，相对方块中心。六面里至少四面挡住才算嵌着，从露出来的那面外边发光；
-/// 嵌在地板里、上下两面都露着的，两边各算一盏。摆在地上的灯四周都亮，就在中心。
-/// 拐角处露着相邻两面时只挪一个方向，先上下后左右，不会挪进旁边的方块里。
+/// 一个小块里的灯合成几盏。朝不同方向亮的分开合，地板上下两面都有光时不会只剩一面；
+/// 嵌着的挨在一起就合，省下灯影的名额。只要有一个没嵌着，这一片就是立着或悬着的，都按中心算。
+fn gathered(mut cell: Vec<Lamp>) -> Vec<Lamp> {
+    if cell.iter().any(|l| l.side == [0; 3]) {
+        cell.iter_mut().for_each(|l| l.side = [0; 3]);
+        cell.dedup();
+    }
+    cell.sort_by_key(|l| l.side);
+    let mut out = Vec::new();
+    for group in cell.chunk_by(|a, b| a.side == b.side) {
+        let apart = if group[0].side == [0; 3] { APART } else { 1 };
+        if group.len() > apart {
+            out.push(merged(group));
+        } else {
+            out.extend_from_slice(group);
+        }
+    }
+    for lamp in &mut out {
+        lamp.at = [0, 1, 2].map(|a| lamp.at[a] + f32::from(lamp.side[a]) * OUT);
+    }
+    out
+}
+
+/// 整格的灯 `at` 朝哪几边亮。六面里至少四面挡住才算嵌着，只朝露出来的那面；嵌在地板里、
+/// 上下两面都露着的，两边各算一盏。摆在地上的灯四周都亮。
+/// 拐角处露着相邻两面时只取一面，先上下后左右，光源不会挪进旁边的方块里。
 fn shown_sides(
     world: &dyn BlockAccess,
     at: BlockPos,
     registry: &dyn BlockRegistry,
-) -> Vec<[f32; 3]> {
-    let step = |axis: usize, by: i32| [0, 1, 2].map(|a| if a == axis { by } else { 0 });
-    let open = |axis: usize, by: i32| {
-        let id = world.block(at.offset(step(axis, by)));
-        !id.is_some_and(|id| registry.is_opaque(id))
+) -> Vec<[i8; 3]> {
+    const SIDES: [[i8; 3]; 6] = [
+        [0, 1, 0],
+        [0, -1, 0],
+        [1, 0, 0],
+        [-1, 0, 0],
+        [0, 0, 1],
+        [0, 0, -1],
+    ];
+    let shut = |side: &[i8; 3]| {
+        let id = world.block(at.offset(side.map(i32::from)));
+        id.is_some_and(|id| registry.is_opaque(id))
     };
-    let sides: Vec<_> = [1, 0, 2]
-        .into_iter()
-        .flat_map(|axis| [(axis, 1), (axis, -1)])
-        .filter(|&(axis, by)| open(axis, by))
-        .collect();
-    let out = |&(axis, by): &(usize, i32)| step(axis, by).map(|v| v as f32 * OUT);
-    match sides.as_slice() {
-        [one] => vec![out(one)],
-        [one, two] if one.0 == two.0 => vec![out(one), out(two)],
-        [one, _] => vec![out(one)],
-        _ => vec![[0.; 3]],
+    let open: Vec<_> = SIDES.into_iter().filter(|side| !shut(side)).collect();
+    match open.as_slice() {
+        [one, two] if *two == one.map(|v| -v) => open,
+        [one] | [one, _] => vec![*one],
+        _ => vec![[0; 3]],
     }
 }
 

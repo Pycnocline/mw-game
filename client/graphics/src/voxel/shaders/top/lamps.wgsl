@@ -84,6 +84,8 @@ fn near_lamps(s: Skin, v: vec3<f32>, world: vec3<f32>, face: vec3<f32>, block: f
     var known = 0.;
     let all = lamp_light(block);
     var bounced = all;
+    var nearest = -1.;
+    var hue = 0.;
     if !on(FX_LAMP) || block <= 0. { return FromLamps(light, all); }
     for (var k = 0; k < LAMP_COUNT; k++) {
         let lamp = near.lamps[k];
@@ -94,8 +96,11 @@ fn near_lamps(s: Skin, v: vec3<f32>, world: vec3<f32>, face: vec3<f32>, block: f
         let steps = abs(to.x) + abs(to.y) + abs(to.z);
         let level = (lamp.at.w - steps) / 15.;
         let mine = lamp.color.w * smoothstep(-0.13, -0.05, level - block);
-        if mine > known {
-            known = mine;
+        known = max(known, mine);
+        // 几块挨着的灯合成一盏后，路程会差几格：颜色放宽了认，亮度才按 `known` 扣。
+        if level > nearest {
+            nearest = level;
+            hue = lamp.color.w * smoothstep(-0.40, -0.25, level - block);
             bounced = lamp.color.rgb * (bright_of(all) / max(bright_of(lamp.color.rgb), 1e-4));
         }
         // 叶片透光，背面来的灯也要算。
@@ -106,7 +111,7 @@ fn near_lamps(s: Skin, v: vec3<f32>, world: vec3<f32>, face: vec3<f32>, block: f
         let side = face * select(-0.04, 0.04, dot(face, to) > 0.);
         light += material_direct(s, v, to / max(d, 1e-3), lamp.color.rgb * bright * lamp_seen(k, side - to));
     }
-    return FromLamps(light, mix(all, bounced * LAMP_BOUNCE, known));
+    return FromLamps(light, mix(all, bounced, hue) * mix(1., LAMP_BOUNCE, known));
 }
 
 // 画阴影图。发光的面和灯自己那一格里的东西不挡自己的光。
