@@ -148,7 +148,7 @@ fn only_highlights_glow() {
     assert!(b.run(glow, 16., spot(0.7))[near] <= dark + 1);
 }
 
-/// 最高档的曲线：越亮越亮、不提前顶到白；中灰保持不变；暗部比高档的曲线压得更深。
+/// 最高档的曲线：越亮越亮、不提前顶到白；中灰只压暗一点；暗部比高档的曲线压得更深。
 #[test]
 fn film_curve_has_a_toe_and_a_shoulder() {
     let Some(mut b) = Bench::new() else { return };
@@ -159,8 +159,8 @@ fn film_curve_has_a_toe_and_a_shoulder() {
     let steps = [0.002, 0.01, 0.05, 0.18, 0.5, 1., 2., 4., 8.];
     let shown = steps.map(|v| middle(&b.run(film, 16., |_, _| v)));
     assert!(shown.windows(2).all(|w| w[0] < w[1]), "{shown:?}");
-    // 0.18 的 2.2 次方根是 0.459。
-    assert!(shown[3].abs_diff(117) <= 2, "{shown:?}");
+    // 0.18 落到 0.155，它的 2.2 次方根是 0.4285，乘 255 约 109。
+    assert!(shown[3].abs_diff(109) <= 2, "{shown:?}");
     assert!(
         (200..230).contains(&shown[5]) && shown[7] < 252,
         "{shown:?}"

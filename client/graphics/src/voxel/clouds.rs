@@ -1,6 +1,7 @@
 //! 高档的立体云：三维噪声贴图、三分之一分辨率云图和画它的通道。着色器在 `shaders/clouds.wgsl`。
 //! 贴图和阴影图同在第 3 组；低档不画立体云，绑一像素的占位图。
 use super::effects::Effects;
+use super::mirror::Mirror;
 use super::VoxelRenderer;
 use std::sync::OnceLock;
 use wgpu::*;
@@ -17,8 +18,8 @@ const HIDDEN_SCALE: u32 = 12;
 /// 云影图的格式和边长。
 pub(super) const SHADE: TextureFormat = TextureFormat::R8Unorm;
 const SHADE_EDGE: u32 = 256;
-/// 第 3 组里云占的编号：噪声、噪声取样、云图、云图取样、云影。
-const BINDINGS: [u32; 5] = [2, 3, 4, 5, 7];
+/// 第 3 组里云占的编号：噪声、噪声取样、云图、云图取样、云影、环境贴图。
+const BINDINGS: [u32; 6] = [2, 3, 4, 5, 7, 8];
 
 pub(super) struct Clouds {
     noise: TextureView,
@@ -29,10 +30,12 @@ pub(super) struct Clouds {
     sheet: Option<([u32; 2], TextureView)>,
     /// 云影图，最高档才有。
     shade: Option<TextureView>,
+    /// 天空加云的环境贴图，最高档才有。
+    mirror: Option<Mirror>,
 }
 
 /// 第 3 组布局里云的部分。
-pub(super) fn layout_entries() -> [BindGroupLayoutEntry; 5] {
+pub(super) fn layout_entries() -> [BindGroupLayoutEntry; 6] {
     let entry = |i: usize, ty| BindGroupLayoutEntry {
         binding: BINDINGS[i],
         visibility: ShaderStages::FRAGMENT,
@@ -51,6 +54,7 @@ pub(super) fn layout_entries() -> [BindGroupLayoutEntry; 5] {
         entry(2, texture(TextureViewDimension::D2)),
         entry(3, sampler),
         entry(4, texture(TextureViewDimension::D2)),
+        entry(5, texture(TextureViewDimension::D2)),
     ]
 }
 
@@ -102,8 +106,8 @@ fn noise_texture(device: &Device, queue: &Queue, edge: u32, data: &[u8]) -> Text
 }
 
 impl Clouds {
-    /// `real` 为假时只备占位图，`shades` 表示另要云影图。噪声每个进程只算一次。
-    pub fn new(device: &Device, queue: &Queue, real: bool, shades: bool) -> Self {
+    /// `real` 为假时只备占位图，`top` 表示另要云影图和环境贴图。噪声每个进程只算一次。
+    pub fn new(device: &Device, queue: &Queue, real: bool, top: bool) -> Self {
         static NOISE: OnceLock<Vec<u8>> = OnceLock::new();
         let noise = if real {
             noise_texture(device, queue, noise::EDGE, NOISE.get_or_init(noise::bake))
@@ -127,7 +131,8 @@ impl Clouds {
             clamp: sampler(AddressMode::ClampToEdge),
             blank: sheet(device, [1, 1], SHEET),
             sheet: None,
-            shade: shades.then(|| sheet(device, [SHADE_EDGE; 2], SHADE)),
+            shade: top.then(|| sheet(device, [SHADE_EDGE; 2], SHADE)),
+            mirror: top.then(|| Mirror::new(device)),
         }
     }
 
@@ -135,26 +140,32 @@ impl Clouds {
         self.shade.as_ref()
     }
 
+    pub fn mirror(&self) -> Option<&Mirror> {
+        self.mirror.as_ref()
+    }
+
     /// 第 3 组里云的绑定。`drawing` 为真时给画云图的通道用。
-    pub fn entries(&self, drawing: bool) -> [BindGroupEntry<'_>; 5] {
+    pub fn entries(&self, drawing: bool) -> [BindGroupEntry<'_>; 6] {
         let sheet = match &self.sheet {
             Some((_, view)) if !drawing => view,
             _ => &self.blank,
         };
         let shade = self.shade.as_ref().filter(|_| !drawing);
+        let mirror = self.mirror.as_ref().filter(|_| !drawing).map(|m| &m.whole);
         [
             BindingResource::TextureView(&self.noise),
             BindingResource::Sampler(&self.repeat),
             BindingResource::TextureView(sheet),
             BindingResource::Sampler(&self.clamp),
             BindingResource::TextureView(shade.unwrap_or(&self.blank)),
+            BindingResource::TextureView(mirror.unwrap_or(&self.blank)),
         ]
         .into_iter()
         .zip(BINDINGS)
         .map(|(resource, binding)| BindGroupEntry { binding, resource })
         .collect::<Vec<_>>()
         .try_into()
-        .expect("五项绑定")
+        .expect("六项绑定")
     }
 }
 

@@ -41,6 +41,7 @@ impl Renderer {
             v.draw_shadow(encoder, s.timer.as_ref());
             v.draw_clouds(&s.device, encoder, images.render);
             v.draw_shade(encoder);
+            v.draw_mirror(encoder);
             if let Some(t) = &s.timer {
                 t.mark(encoder, "clouds");
             }

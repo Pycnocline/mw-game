@@ -125,7 +125,7 @@ impl Layout {
     }
 }
 
-fn begin<'e>(
+pub(super) fn begin<'e>(
     encoder: &'e mut CommandEncoder,
     view: &TextureView,
     load: LoadOp<Color>,

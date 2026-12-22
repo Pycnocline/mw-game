@@ -58,7 +58,7 @@ impl Block {
             cloud: with(day.cloud, day.overcast),
             night: with(Daylight::night(), 0.),
             mist: [mist.even, mist.low, mist.floor, mist.depth],
-            weather: [sky.storm, 0., 0., 0.],
+            weather: [sky.storm, 0., 0., day.rich],
             sky: day.sky.map(|c| with(c, 0.)),
         }
     }
@@ -141,6 +141,8 @@ impl Heavens {
                 address_mode_u: AddressMode::Repeat,
                 mag_filter: FilterMode::Linear,
                 min_filter: FilterMode::Linear,
+                // 环境贴图也用它取样，要在两级之间过渡。
+                mipmap_filter: MipmapFilterMode::Linear,
                 ..Default::default()
             }),
             painter: None,

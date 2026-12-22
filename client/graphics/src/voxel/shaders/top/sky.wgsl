@@ -4,8 +4,6 @@
 @group(0) @binding(3) var panorama: texture_2d<f32>;
 @group(0) @binding(4) var panorama_sampler: sampler;
 
-const RICH = 1.25;
-
 // 天光落在朝 n 的白面上的亮度。
 fn sky_on(n: vec3<f32>) -> vec3<f32> {
     var c = day.sky[0].rgb + day.sky[1].rgb * n.y + day.sky[2].rgb * n.z + day.sky[3].rgb * n.x;
@@ -21,7 +19,7 @@ fn sky_toward(dir: vec3<f32>) -> vec3<f32> {
     let uv = vec2(atan2(dir.z, dir.x) / 6.2831853 + 0.5, sqrt(asin(up) / 1.5707963));
     let real = textureSampleLevel(panorama, panorama_sampler, uv, 0.).rgb;
     // 色调曲线会冲淡颜色，这里先补浓一些，不改亮度。
-    let open = max(mix(vec3(dot(real, vec3(0.2126, 0.7152, 0.0722))), real, RICH), vec3(0.));
+    let open = max(mix(vec3(dot(real, vec3(0.2126, 0.7152, 0.0722))), real, day.weather.w), vec3(0.));
     let grey = sky_on(vec3(0., 1., 0.)) * (1.0 + 0.45 * up);
     return mix(open, grey, 0.96 * day.cloud.w);
 }

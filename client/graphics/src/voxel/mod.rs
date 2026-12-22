@@ -23,6 +23,7 @@ mod geometry_group;
 mod gpu_buf;
 mod heavens;
 pub mod layers;
+mod mirror;
 mod motion;
 pub mod pack;
 pub mod pack_load;

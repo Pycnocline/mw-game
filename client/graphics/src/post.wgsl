@@ -31,9 +31,9 @@ const DARKEST = 0.85;
 const LIGHTEST = 1.7;
 // 最高档的同一组数。月夜只有白天的百分之一亮，要补回大半，但夜里仍然是夜里。
 const FILM_MIDDLE = 0.17;
-const FILM_RECOVER = 0.56;
+const FILM_RECOVER = 0.46;
 const FILM_DARKEST = 0.45;
-const FILM_LIGHTEST = 9.;
+const FILM_LIGHTEST = 6.;
 
 struct Out { @builtin(position) clip: vec4<f32>, @location(0) uv: vec2<f32> }
 
@@ -44,19 +44,19 @@ struct Out { @builtin(position) clip: vec4<f32>, @location(0) uv: vec2<f32> }
 
 fn film() -> bool { return look.film > 0.5; }
 
-// 最高档的曲线：y = x^A / (x^AD · B + C)。中灰 0.18 不变，暗部有趾，9 才顶到白。
-// 系数由“中灰不变”和“9 对应 1”两个条件解出，改 A、AD 要一起重算。
-const CURVE_A = 1.32;
-const CURVE_AD = 1.287;
-const CURVE_B = 1.047856;
-const CURVE_C = 0.462378;
+// 最高档的曲线：y = x^A / (x^AD · B + C)。中灰 0.18 落到 0.155，暗部有趾，8 才顶到白。
+// 系数由“0.18 对应 0.155”和“8 对应 1”两个条件解出，改 A、AD 要一起重算。
+const CURVE_A = 1.6;
+const CURVE_AD = 1.552;
+const CURVE_B = 1.091526;
+const CURVE_C = 0.338808;
 
 fn film_curve(seen: vec3<f32>) -> vec3<f32> {
     // 先向灰靠一点再分通道压缩，很亮的颜色会自然发白，不会卡在一个纯色上。
-    let x = mix(vec3(luma(seen)), seen, 0.88);
+    let x = mix(vec3(luma(seen)), seen, 0.95);
     let y = pow(x, vec3(CURVE_A)) / (pow(x, vec3(CURVE_AD)) * CURVE_B + CURVE_C);
     let grey = luma(y);
-    return clamp(grey + (y - grey) / 0.88, vec3(0.), vec3(1.));
+    return clamp(grey + (y - grey) / 0.95, vec3(0.), vec3(1.));
 }
 
 fn noise(p: vec2<u32>, k: u32) -> f32 {

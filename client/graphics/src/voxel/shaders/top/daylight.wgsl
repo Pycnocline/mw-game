@@ -8,6 +8,6 @@ struct Daylight {
     cloud: vec4<f32>,       // 照到云上的颜色；w 阴天的程度
     night: vec4<f32>,       // 夜空的微光；w 留给地面湿润程度
     mist: vec4<f32>,        // 雾：每格挡掉多少光（x 到处都有，y 低处），z 低处的高度，w 往上散开的格数
-    weather: vec4<f32>,     // x 雷暴的阴沉程度，其余留空
+    weather: vec4<f32>,     // x 雷暴的阴沉程度，w 天空的颜色补浓几倍，其余留空
     sky: array<vec4<f32>, 9>, // 天光球谐系数
 }

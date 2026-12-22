@@ -43,10 +43,24 @@ pub struct Daylight {
     pub sky: [Vec3; 9],
     /// 阴天的程度，0..1。
     pub overcast: f32,
+    /// 天空、日光和云的颜色补浓几倍；太阳越低越浓，见 [`richness`]。
+    pub rich: f32,
 }
 
 fn luma(c: Vec3) -> f32 {
     c.dot(Vec3::new(0.2126, 0.7152, 0.0722))
+}
+
+/// 色调曲线会冲淡颜色，要先补浓。太阳贴着地平线时补得最多，晚霞才够金够红。
+fn richness(height: f32) -> f32 {
+    let t = 1. - ((height - 0.05) / 0.45).clamp(0., 1.);
+    let up = ((height + 0.2) / 0.2).clamp(0., 1.);
+    1.22 + 0.5 * t * t * up
+}
+
+/// 不改亮度，只把颜色拉浓。
+fn enrich(c: Vec3, rich: f32) -> Vec3 {
+    Vec3::splat(luma(c)).lerp(c, rich).max(Vec3::ZERO)
 }
 
 impl Daylight {
@@ -60,6 +74,7 @@ impl Daylight {
         let sun = shine(dir, SUN);
         // 月亮大致在太阳对面，偏开一些，免得总是满天正中。
         let moon = shine((-dir + Vec3::new(0., 0., 0.35)).normalize(), MOON);
+        let rich = richness(dir.y);
         let overcast = state.overcast.clamp(0., 1.);
         let thick = state.storm.clamp(0., 1.);
         let kept = THROUGH_CLOUD + (THROUGH_STORM - THROUGH_CLOUD) * thick;
@@ -76,9 +91,9 @@ impl Daylight {
         let rise = lead.body.dir.y.max(LOWEST);
         let main = Body {
             dir: flat * (1. - rise * rise).max(0.).sqrt() + Vec3::Y * rise,
-            light: lead.ground * open,
+            light: enrich(lead.ground, rich) * open,
         };
-        let cloud = above(&lead);
+        let cloud = enrich(above(&lead), rich);
         let bodies = [sun.body, moon.body];
         Self {
             sky: gather(air, &bodies, main, overcast, state.storm),
@@ -87,6 +102,7 @@ impl Daylight {
             main,
             cloud,
             overcast,
+            rich,
         }
     }
 
@@ -150,8 +166,8 @@ fn gather(air: &Atmosphere, bodies: &[Body], main: Body, overcast: f32, storm: f
         .sum();
     let whole = direct + level(&upper);
     let grey = Vec3::splat(luma(whole)).lerp(whole, 0.2)
-        * Vec3::new(0.95, 1., 1.07)
-        * (0.30 - 0.17 * storm);
+        * Vec3::new(0.84, 1., 1.18)
+        * (0.24 - 0.12 * storm);
     let below = SOIL
         * (main.light * (1. - (1. - GAPS) * overcast) * main.dir.y
             + level(&upper).lerp(grey, overcast));
