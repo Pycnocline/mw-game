@@ -3,7 +3,7 @@
 struct Reprojection {
     world: mat4x4<f32>,   // 本帧裁剪坐标（深度先减一）→ 上一帧裁剪坐标
     sky: mat4x4<f32>,     // 同上，忽略视点平移
-    raster: mat4x4<f32>,  // 主通道的绘制矩阵，含抖动
+    raster: mat4x4<f32>,  // 主通道的绘制矩阵，以本帧视点为原点，含抖动
     now: mat4x4<f32>,     // 以本帧视点为原点，不含抖动
     was: mat4x4<f32>,     // 以上一帧视点为原点
     eye: vec4<f32>,       // w 是那一帧的时间，秒
@@ -63,7 +63,7 @@ fn fraction(d: vec2<f32>) -> vec2<f32> {
 fn moving(p: vec3<f32>, q: vec3<f32>, leap: bool) -> Moving {
     let q2 = select(q, p, leap);
     return Moving(
-        r.raster * vec4(p, 1.),
+        r.raster * vec4(p - r.eye.xyz, 1.),
         r.now * vec4(p - r.eye.xyz, 1.),
         r.was * vec4(q2 - r.eye_was.xyz, 1.));
 }
@@ -156,7 +156,7 @@ fn swinging(p: vec3<f32>) -> Moving {
     if liquid {
         p.y += sin(t * 1.1 + p.x * 0.7 + p.z * 0.5) * 0.03 - 0.1;
     }
-    return Sheet(r.raster * vec4((space.now * vec4(p, 1.)).xyz, 1.), select(TRANSLUCENT, LIQUID, liquid));
+    return Sheet(r.raster * vec4((space.now * vec4(p, 1.)).xyz - r.eye.xyz, 1.), select(TRANSLUCENT, LIQUID, liquid));
 }
 @fragment fn wary(i: Sheet) -> Target {
     return Target(vec2(0.), vec4(i.wary));

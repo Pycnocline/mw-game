@@ -94,6 +94,9 @@ struct Globals {
     shadow: [f32; 4],
     far_vp: [f32; 16],
     far: [f32; 4],
+    /// 以视点为原点，见 [`crate::view::Lens::eye_proj`]。
+    eye_proj: [f32; 16],
+    inv_eye_proj: [f32; 16],
 }
 
 pub struct VoxelRenderer {

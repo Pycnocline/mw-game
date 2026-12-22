@@ -7,12 +7,12 @@ use wgpu::*;
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub(crate) struct Uniforms {
-    pub(crate) inv_view_proj: [[f32; 4]; 4],
+    pub(crate) inv_eye_proj: [[f32; 4]; 4],
     pub(crate) eye: [f32; 4],
     pub(crate) sun: [f32; 4],
     pub(crate) field: [f32; 4],
     pub(crate) fog: [f32; 4],
-    pub(crate) view_proj: [[f32; 4]; 4],
+    pub(crate) eye_proj: [[f32; 4]; 4],
     /// xyz 朝上的天光，w 是画面宽。
     pub(crate) sky_up: [f32; 4],
     /// xyz 朝四周的天光，w 是画面高。

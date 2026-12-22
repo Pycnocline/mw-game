@@ -40,7 +40,7 @@ impl Fixed<'_> {
     pub fn aim(&self, queue: &Queue, voxels: &VoxelRenderer, seconds: f32) {
         let Some(day) = voxels.daylight() else { return };
         for (k, at) in voxels.planar_views() {
-            let camera = Camera::reflected(at.view_proj, at.eye, seconds, day, at.cut);
+            let camera = Camera::reflected(at.eye_proj, at.eye, seconds, day, at.cut);
             queue.write_buffer(&self.passes.mirrored[k].0, 0, bytes_of(&camera));
         }
     }

@@ -55,7 +55,7 @@ pub fn fovy(fov_degrees: f32, aspect: f32) -> f32 {
 }
 
 impl Camera {
-    /// `view` 是绘制用的视图投影矩阵。
+    /// `view` 是绘制用的视图投影矩阵，以视点为原点。
     pub fn new(frame: &Frame<'_>, view: Mat4, encoding: Encoding) -> Self {
         let sun = Vec3::new(-0.72, 1., 0.52).normalize();
         let light = Mat4::orthographic_rh(-21., 21., -21., 21., 1., 120.)
@@ -74,7 +74,7 @@ impl Camera {
 }
 
 impl Camera {
-    /// 画水中倒影的相机：`view`、`eye` 翻到了水面另一边，和 `eye` 在 `cut` 同一边的部分不画。
+    /// 画水中倒影的相机：`view`（以 `eye` 为原点）、`eye` 翻到了水面另一边，和 `eye` 在 `cut` 同一边的部分不画。
     pub fn reflected(view: Mat4, eye: Vec3, seconds: f32, day: &Daylight, cut: f32) -> Self {
         let mut lit = Lit::by_day(day);
         lit.direct[3] = cut;

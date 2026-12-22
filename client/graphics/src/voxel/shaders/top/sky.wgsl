@@ -90,8 +90,8 @@ fn into_sky(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
 }
 
 @fragment fn heavens_fs(s: Sky) -> @location(0) vec4<f32> {
-    let far = g.inv_view_proj * vec4(s.ndc, 1., 1.);
-    let dir = normalize(far.xyz / far.w - g.eye_time.xyz);
+    let far = g.inv_eye_proj * vec4(s.ndc, 1., 1.);
+    let dir = normalize(far.xyz / far.w);
     var c = sky_toward(dir);
     let shown = smoothstep(-0.004, 0.004, dir.y) * (1. - smoothstep(0.1, 0.6, day.cloud.w));
     let moon = disc(dir, day.moon);

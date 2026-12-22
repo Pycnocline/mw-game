@@ -1,5 +1,5 @@
 // 第一遍：上一帧看得见的照画，其余实例数写 0。
-struct Params { view_proj: mat4x4<f32>, size: vec2<f32>, count: u32, levels: u32 }
+struct Params { eye_proj: mat4x4<f32>, eye: vec4<f32>, size: vec2<f32>, count: u32, levels: u32 }
 struct Command { index_count: u32, instance_count: u32, first_index: u32, base_vertex: i32, slot: u32 }
 
 @group(0) @binding(0) var<uniform> params: Params;

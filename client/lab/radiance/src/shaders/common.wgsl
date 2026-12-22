@@ -1,13 +1,13 @@
 // 公共部分：全局量、级联尺寸、稀疏探针哈希和方向分格。
 struct Frame {
-    view_proj: mat4x4<f32>,
-    inv_view_proj: mat4x4<f32>,
+    eye_proj: mat4x4<f32>,
+    inv_eye_proj: mat4x4<f32>,
     eye: vec4<f32>,
     sun: vec4<f32>,
     size: vec2<u32>,
     frame: u32,
     stride: u32,
-    prev_view_proj: mat4x4<f32>,
+    prev_eye_proj: mat4x4<f32>,
     prev_eye: vec4<f32>,
     sun_color: vec4<f32>,
 }
@@ -60,6 +60,6 @@ fn bin_of(c: u32, d: vec3<f32>) -> u32 {
 fn world_at(pixel: vec2<f32>, depth: f32) -> vec3<f32> {
     let uv = pixel / vec2<f32>(u.size);
     let clip = vec4<f32>(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, depth, 1.0);
-    let p = u.inv_view_proj * clip;
-    return p.xyz / p.w;
+    let p = u.inv_eye_proj * clip;
+    return p.xyz / p.w + u.eye.xyz;
 }

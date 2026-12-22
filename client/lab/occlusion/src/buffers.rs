@@ -11,7 +11,8 @@ const MAX_LEVELS: u64 = 16;
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct Params {
-    view_proj: [f32; 16],
+    eye_proj: [f32; 16],
+    eye: [f32; 4],
     size: [f32; 2],
     count: u32,
     levels: u32,
@@ -22,7 +23,8 @@ pub struct Params {
 impl Params {
     pub fn new(frame: &CullFrame<'_>, size: [u32; 2], levels: u32, overhang: f32) -> Self {
         Self {
-            view_proj: frame.view_proj.to_cols_array(),
+            eye_proj: frame.eye_proj.to_cols_array(),
+            eye: frame.eye.extend(0.).to_array(),
             size: size.map(|v| v as f32),
             count: frame.commands.len() as u32,
             levels,

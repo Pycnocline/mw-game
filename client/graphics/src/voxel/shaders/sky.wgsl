@@ -38,8 +38,8 @@ struct Sky { @builtin(position) clip: vec4<f32>, @location(0) ndc: vec2<f32> }
 }
 
 @fragment fn sky_fs(s: Sky) -> @location(0) vec4<f32> {
-    let far = g.inv_view_proj * vec4(s.ndc, 1., 1.);
-    let dir = normalize(far.xyz / far.w - g.eye_time.xyz);
+    let far = g.inv_eye_proj * vec4(s.ndc, 1., 1.);
+    let dir = normalize(far.xyz / far.w);
     let c = cloud_layer(g.eye_time.xyz, dir, sky_glow(dir) + sun_disc(dir) * step(0., dir.y));
     // 不到一级灰度的抖动，消掉缓慢渐变里的色带。
     let grain = fract(52.9829189 * fract(dot(s.clip.xy, vec2(0.06711056, 0.00583715)))) - 0.5;

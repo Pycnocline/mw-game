@@ -23,6 +23,10 @@ struct Globals {
     horizon: vec4<f32>,
     light_vp: mat4x4<f32>,
     shadow: vec4<f32>,      // x 阴影图有效，z 覆盖半径，w 阴天的程度
+    far_vp: mat4x4<f32>,
+    far: vec4<f32>,
+    eye_proj: mat4x4<f32>,
+    inv_eye_proj: mat4x4<f32>,
 }
 @group(0) @binding(0) var<uniform> g: Globals;
 @group(1) @binding(0) var scene_depth: texture_depth_2d;
@@ -43,10 +47,10 @@ fn seen(p: vec2<i32>, sample: i32) -> vec4<f32> {
     let depth = textureLoad(scene_depth, p, sample);
     let size = vec2<f32>(textureDimensions(scene_depth));
     let uv = (vec2<f32>(p) + 0.5) / size;
-    let far = g.inv_view_proj * vec4(uv.x * 2. - 1., 1. - uv.y * 2., depth, 1.);
-    let world = far.xyz / far.w;
-    let d = select(distance(world, g.eye_time.xyz), NOWHERE, depth >= 1.);
-    return vec4(world, d);
+    let far = g.inv_eye_proj * vec4(uv.x * 2. - 1., 1. - uv.y * 2., depth, 1.);
+    let to = far.xyz / far.w;
+    let d = select(length(to), NOWHERE, depth >= 1.);
+    return vec4(to + g.eye_time.xyz, d);
 }
 
 fn sunlit(p: vec3<f32>) -> f32 {

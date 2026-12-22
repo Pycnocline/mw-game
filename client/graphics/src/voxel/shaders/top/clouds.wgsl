@@ -215,8 +215,8 @@ fn clouds_wanted(cell: vec2<i32>, dir: vec3<f32>) -> bool {
 }
 
 @fragment fn lit_clouds_fs(s: Sky) -> @location(0) vec4<f32> {
-    let far = g.inv_view_proj * vec4(s.ndc, 1., 1.);
-    let dir = normalize(far.xyz / far.w - g.eye_time.xyz);
+    let far = g.inv_eye_proj * vec4(s.ndc, 1., 1.);
+    let dir = normalize(far.xyz / far.w);
     if !clouds_wanted(vec2<i32>(s.clip.xy), dir) { return vec4(0.); }
     let cell = vec2<i32>(s.clip.xy) & vec2(1);
     let jitter = f32(cell.x) * 0.5 + f32(cell.y) * 0.25 + 0.125;

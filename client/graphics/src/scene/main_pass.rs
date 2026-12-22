@@ -73,7 +73,7 @@ impl Renderer {
             linear: self.stage.linear(),
             samples: images.depth.texture.sample_count(),
             size: images.render,
-            view_proj: view.raster,
+            eye_proj: view.eye_proj,
             eye: frame.eye,
             sun: sky.sun_dir.into(),
             daylight: sky.daylight,
@@ -97,7 +97,7 @@ impl Renderer {
             || !self.effects.is_empty()
             || self.peek.on();
         let mut culled = voxels.zip(self.culler.as_mut()).and_then(|(v, culler)| {
-            let input = v.cull_frame(view.raster, frame.eye)?;
+            let input = v.cull_frame(view.eye_proj, frame.eye)?;
             let first = culler.first(&s.device, &s.queue, encoder, &input);
             Some((v, culler, input, first))
         });

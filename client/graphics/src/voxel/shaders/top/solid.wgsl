@@ -28,7 +28,7 @@ const LOFTY = 254u;
 fn surface_of(i: In, world: vec3<f32>, normal: vec3<f32>) -> Solid {
     let flags = i.a.w >> 2u;
     var o: Solid;
-    o.clip = g.view_proj * vec4(world, 1.);
+    o.clip = on_film(world);
     o.at = world - g.eye_time.xyz;
     // 会动的部件和格子自己带着转角，编号说的是转动之前的方向。门槛要窄，慢慢转起来时明暗才不会跳。
     o.face = select(TURNED, i.a.x, dot(normal, normal_of(i.a.x)) > 0.99999);

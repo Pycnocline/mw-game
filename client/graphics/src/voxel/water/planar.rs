@@ -29,16 +29,17 @@ const EASE: f32 = 0.7;
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub(super) struct Seen {
-    view_proj: [f32; 16],
+    /// 以 `eye` 为原点。
+    eye_proj: [f32; 16],
     rays: Rays,
     /// 倒过来的视点；`w` 是水面高度，没有这张倒影时是 `ABSENT`。
     eye: [f32; 4],
 }
 
 impl Seen {
-    pub fn new(view_proj: Mat4, rays: Rays, eye: Vec3, height: f32) -> Self {
+    pub fn new(eye_proj: Mat4, rays: Rays, eye: Vec3, height: f32) -> Self {
         Self {
-            view_proj: view_proj.to_cols_array(),
+            eye_proj: eye_proj.to_cols_array(),
             rays,
             eye: eye.extend(height).to_array(),
         }

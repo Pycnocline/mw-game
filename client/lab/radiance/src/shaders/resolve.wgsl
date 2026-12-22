@@ -34,7 +34,7 @@ fn gather(s: Surface) -> vec4<f32> {
 
 // 上一帧同一个表面点的值；距离对不上的邻居不用。a 是用上的权重。
 fn before(at: vec3<f32>) -> vec4<f32> {
-    let clip = u.prev_view_proj * vec4<f32>(at, 1.0);
+    let clip = u.prev_eye_proj * vec4<f32>(at - u.prev_eye.xyz, 1.0);
     if (clip.w <= 0.0) {
         return vec4<f32>(0.0);
     }
@@ -80,5 +80,5 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         // 探针没覆盖到时沿用历史。
         light = select(past, mix(light, past, KEEP), now.a > 0.0);
     }
-    textureStore(out, q, vec4<f32>(light, (u.view_proj * vec4<f32>(s.at, 1.0)).w));
+    textureStore(out, q, vec4<f32>(light, (u.eye_proj * vec4<f32>(s.at - u.eye.xyz, 1.0)).w));
 }

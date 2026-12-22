@@ -1,5 +1,5 @@
 // 第二遍：用第一遍的深度金字塔测每个区块；新看见的补画，并记下本帧结果。
-struct Params { view_proj: mat4x4<f32>, size: vec2<f32>, count: u32, levels: u32, overhang: f32 }
+struct Params { eye_proj: mat4x4<f32>, eye: vec4<f32>, size: vec2<f32>, count: u32, levels: u32, overhang: f32 }
 struct Command { index_count: u32, instance_count: u32, first_index: u32, base_vertex: i32, slot: u32 }
 
 @group(0) @binding(0) var<uniform> params: Params;
@@ -28,7 +28,7 @@ fn seen(lo: vec3<f32>, hi: vec3<f32>) -> bool {
     var nearest = 1.0;
     for (var i = 0u; i < 8u; i++) {
         let pick = vec3<bool>((i & 1u) != 0u, (i & 2u) != 0u, (i & 4u) != 0u);
-        let clip = params.view_proj * vec4<f32>(select(lo, hi, pick), 1.0);
+        let clip = params.eye_proj * vec4<f32>(select(lo, hi, pick) - params.eye.xyz, 1.0);
         // 有角在相机后面或贴着近裁剪面时投影不可靠。
         if (clip.w <= 0.1) {
             return true;
