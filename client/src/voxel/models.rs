@@ -4,7 +4,7 @@
 //! block-texture ids; the renderer maps them to resident slots like any other
 //! logical id. Reading files and registering the shapes are done by callers.
 use crate::voxel::parts_spec::{BoxSpec, PartSpec, Templates};
-use crate::voxel::resource::parse_blocks;
+use crate::voxel::resource::{parse_blocks, Render};
 use mw_world::{rotate_arm, Aabb, Arms, BlockFinish, Face, PartBox, PartsShape, Tilt};
 use serde_json::Value;
 use std::collections::HashMap;
@@ -28,6 +28,8 @@ pub struct Models {
     icons: HashMap<String, u32>,
     /// Extra drawing of plain blocks (slopes, leaf clumps), by block name.
     pub finishes: Vec<(String, BlockFinish)>,
+    /// Blocks whose tiles have holes or tinted glass, so neighbors stay visible.
+    pub see_through: Vec<(String, Render)>,
 }
 
 impl Models {
@@ -145,11 +147,14 @@ impl Models {
         Ok(())
     }
 
-    /// Reads which blocks of `blocks.json` join slopes or grow leaf clumps. A
+    /// Reads which blocks of `blocks.json` are see-through, join slopes or grow leaf clumps. A
     /// clump gets a logical id whose name points back at the block, so the
     /// tile builder can apply the block's own tint.
     pub fn add_finishes(&mut self, blocks_json: &str) -> Result<(), String> {
         for (name, look) in parse_blocks(blocks_json)? {
+            if look.render != Render::Opaque {
+                self.see_through.push((name.clone(), look.render));
+            }
             let bushy = look
                 .bushy
                 .map(|_| self.intern(&format!("{BUSHY_PREFIX}{name}")));

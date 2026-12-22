@@ -29,8 +29,8 @@ class Grid:
     def fbm(self, x, y, xd, yd, seed=None):
         """Coarse to fine value noise plus per-pixel grain, like `fbm` at 16 px."""
         s = self.seed if seed is None else seed
-        return (0.42 * vnoise_f(xd, yd, s, 8) + 0.26 * vnoise_f(xd, yd, s + 1, 4)
-                + 0.14 * vnoise_f(xd, yd, s + 7, 2) + 0.18 * h(x, y, s + 2))
+        return (0.36 * vnoise_f(xd, yd, s, 4) + 0.36 * vnoise_f(xd, yd, s + 1, 2)
+                + 0.28 * h(x, y, s + 2))
 
     def cell(self, xd, yd, scale, salt):
         """White noise per cell of 1/scale design units, wrapping at the tile edge."""

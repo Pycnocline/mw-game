@@ -1,21 +1,34 @@
 """Procedural terrain, ore and wood tiles. Every pixel comes from the shared
 noise and the palette ramps; nothing is traced from any other artwork."""
+import math
+
 from PIL import Image
 
-from pack_palette import RAMPS, TILE, fbm, h, new_tile, noise_tile, pick, vnoise, vnoise_f
+from pack_palette import RAMPS, TILE, centered, fbm, h, new_tile, noise_tile, pick, vnoise, vnoise_f
 
 WARM_SPECK = (176, 138, 102, 255)
+PEBBLE = (127, 114, 118, 255)
+
+
+def _tile(color):
+    """A tile from `color(x, y)`; `None` leaves the pixel clear."""
+    img = new_tile()
+    for y in range(TILE):
+        for x in range(TILE):
+            c = color(x, y)
+            if c:
+                img.putpixel((x, y), c)
+    return img
 
 
 def stone(seed=11):
-    img = noise_tile(RAMPS["slate"], seed, bias=-0.04, contrast=1.15)
-    for y in range(TILE):
-        for x in range(TILE):
-            if (x + 3 * y + seed) % 11 == 0:  # faint diagonal strata hairline
-                img.putpixel((x, y), pick(RAMPS["slate"], fbm(x, y, seed) - 0.12))
-            if h(x, y, seed + 9) > 0.975:  # warm mineral speck in cool stone
-                img.putpixel((x, y), WARM_SPECK)
-    return img
+    """Mottled slate with faint slanted cracks."""
+    def color(x, y):
+        v = 0.5 + centered(vnoise(x, y, seed, 2), 0.6) + centered(vnoise(x, y, seed + 2, 4), 0.3) + centered(h(x, y, seed + 1), 0.22)
+        if (x + 2 * y + int(vnoise(x, y, seed + 3, 4) * 5)) % 16 == 0:
+            v -= 0.22
+        return pick(RAMPS["slate"], 0.16 + v * 0.72)
+    return _tile(color)
 
 
 def basalt():
@@ -39,27 +52,27 @@ def rubble():
 
 
 def dirt():
-    img = noise_tile(RAMPS["soil"], 41, contrast=1.1)
-    for y in range(TILE):
-        for x in range(TILE):
-            if h(x, y, 43) > 0.94:
-                img.putpixel((x, y), RAMPS["slate"][2])  # embedded pebbles
-    return img
+    def color(x, y):
+        if h(x, y, 31) > 0.982:
+            return PEBBLE
+        v = 0.5 + centered(vnoise(x, y, 21, 2), 0.75) + centered(h(x, y, 22), 0.3)
+        return pick(RAMPS["soil"], 0.22 + 0.6 * v)
+    return _tile(color)
+
+
+def _turf(x, y):
+    v = 0.5 + centered(vnoise(x, y, 5, 2), 0.55) + centered(h(x, y, 6), 0.42)
+    return pick(RAMPS["gray_tint"], 0.12 + v * 0.8)
 
 
 def grass_top():
     """Neutral gray: tinted at runtime by the grass color map."""
-    return noise_tile(RAMPS["gray_tint"], 51, bias=-0.1, contrast=1.2)
+    return _tile(_turf)
 
 
 def grass_side_overlay():
-    img = new_tile()
-    for x in range(TILE):
-        depth = 3 + int(h(x, 0, 53) * 4)
-        for y in range(depth):
-            v = fbm(x, y, 54) - 0.15 * (y / depth)
-            img.putpixel((x, y), pick(RAMPS["gray_tint"], v - 0.1))
-    return img
+    """The turf hanging over the soil; its upper rows match the top face."""
+    return _tile(lambda x, y: _turf(x, y) if y < 3 + int(h(x, 1, 9) * 3.2) else None)
 
 
 def sand():
@@ -95,46 +108,66 @@ def water_frames(frames=4, size=TILE):
     return img
 
 
+BARK_RIBS = (0.55, 0.75, 0.6, 0.12, 0.5, 0.7, 0.62, 0.2)  # brightness across one rib pair
+
+
+def bark(colors, seed):
+    """Upright ribs with dark grooves; some ribs shift sideways so they do not run ruler-straight."""
+    def color(x, y):
+        rib = BARK_RIBS[(x + (1 if vnoise(x, y, seed + 1, 4) > 0.6 else 0)) % 8]
+        return pick(colors, rib + centered(h(x, y // 3, seed), 0.3))
+    return _tile(color)
+
+
+def cut_end(rind, colors, seed):
+    """Sawn end: rounded growth rings inside a ring of bark."""
+    def color(x, y):
+        square = max(abs(x - 7.5), abs(y - 7.5))
+        if square > 6.6:
+            return pick(rind, 0.5 + centered(h(x, y, seed), 0.5))
+        ring = int(math.hypot(x - 7.5, y - 7.5) * 0.6 + square * 0.4)
+        return pick(colors, (0.72 if ring % 2 == 0 else 0.5) + centered(h(x, y, seed + 1), 0.14))
+    return _tile(color)
+
+
 def log_side():
-    img = new_tile()
-    for y in range(TILE):
-        for x in range(TILE):
-            grain = vnoise(x, y // 2 * 2, 101, 4) * 0.35 + (0.3 if x % 4 == 0 else 0.0)
-            img.putpixel((x, y), pick(RAMPS["bark"], grain + h(x, y, 102) * 0.25))
-    return img
+    return bark(RAMPS["bark"], 51)
 
 
 def log_top():
-    img = new_tile()
-    for y in range(TILE):
-        for x in range(TILE):
-            d = max(abs(x - 7.5), abs(y - 7.5))
-            ring = 0.5 + 0.35 * (1 if int(d) % 3 == 0 else -0.4) + h(x, y, 111) * 0.15
-            img.putpixel((x, y), pick(RAMPS["bark"] if d > 6 else RAMPS["wood"], ring))
-    return img
+    return cut_end(RAMPS["bark"], RAMPS["wood"], 55)
+
+
+def plank_color(colors, x, y, seed):
+    """Four boards per tile, each with its own tone, one butt joint and a lit upper edge."""
+    row = y // 4
+    if y % 4 == 3 or x == int(h(row, 0, seed) * TILE):
+        return pick(colors, 0.12)
+    v = 0.5 + centered(h(row, 2, seed), 0.18) + (0.12 if y % 4 == 0 else 0)
+    return pick(colors, v + centered(h((x + row * 5) // 3, y, seed + 1), 0.26))
+
+
+def boards(colors, seed):
+    return _tile(lambda x, y: plank_color(colors, x, y, seed))
 
 
 def planks():
-    img = new_tile()
-    for y in range(TILE):
-        for x in range(TILE):
-            board = y // 4
-            v = vnoise(x + board * 5, y, 121, 8) * 0.5 + h(x, board, 122) * 0.35
-            c = pick(RAMPS["wood"], v)
-            if y % 4 == 3:
-                c = RAMPS["wood"][0]
-            img.putpixel((x, y), c)
-    return img
+    return boards(RAMPS["wood"], 61)
+
+
+def leaf_tile(colors, seed, gap=0.27, shift=0.0):
+    """Cutout foliage: clear gaps between leaves two to three pixels wide."""
+    def color(x, y):
+        if vnoise(x, y, seed, 2) * 0.6 + h(x, y, seed + 1) * 0.4 < gap:
+            return None
+        leaf = 0.5 + centered(h(x // 2 + y // 2, y // 2, seed + 2), 0.6) + centered(h(x, y, seed + 3), 0.35)
+        return pick(colors, 0.1 + 0.85 * leaf + shift)
+    return _tile(color)
 
 
 def leaves():
     """Gray cutout with transparent holes, tinted by the foliage color map."""
-    img = new_tile()
-    for y in range(TILE):
-        for x in range(TILE):
-            if h(x, y, 131) > 0.22:
-                img.putpixel((x, y), pick(RAMPS["gray_tint"], fbm(x, y, 132)))
-    return img
+    return leaf_tile(RAMPS["gray_tint"], 71)
 
 
 ORES = {

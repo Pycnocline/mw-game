@@ -1,7 +1,7 @@
 //! `--snapshot 路径`：不开窗口，等区块加载稳定后把体素局的画面存成 PNG。
 //!
 //! 环境变量：`MW_SEED` 种子；`MW_AT` 机位列表，形如 `x,z,偏航;x,z,偏航`（偏航为度，0 朝北；可再加一项俯仰，度），
-//! `MW_DEMO=lights` 在面前放岩浆和火把，`yard` 在南边搭一座小院，比较材质用。
+//! `MW_DEMO=lights` 在面前放岩浆和火把，`yard` 在南边搭一座小院，`blocks` 摆出 `MW_BLOCKS` 名单，比较材质用。
 //! 每个机位存一张 `路径-序号.png`，玩家从高处落到那里的地面再拍；没有 `MW_AT` 时在出生点拍一张。`MW_LEAVES=0` 关掉蓬松树叶。
 
 mod yard;
@@ -235,6 +235,9 @@ pub fn run(
         settle(&mut game, &mut gpu);
         if env::var("MW_DEMO").as_deref() == Ok("yard") {
             yard::build(&mut game);
+            settle(&mut game, &mut gpu);
+        } else if env::var("MW_DEMO").as_deref() == Ok("blocks") {
+            yard::gallery(&mut game);
             settle(&mut game, &mut gpu);
         } else if env::var("MW_DEMO").as_deref() == Ok("lights") {
             demo_lights(&mut game);

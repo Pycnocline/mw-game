@@ -207,6 +207,18 @@
       "texture": "item/chest_iron"
     },
     {
+      "key": "base:chest_t1",
+      "texture": "item/chest_t1"
+    },
+    {
+      "key": "base:chest_t2",
+      "texture": "item/chest_t2"
+    },
+    {
+      "key": "base:chest_t3",
+      "texture": "item/chest_t3"
+    },
+    {
       "key": "base:chocolate",
       "texture": "item/chocolate"
     },
@@ -1011,6 +1023,10 @@
       "texture": "item/frame_pack"
     },
     {
+      "key": "base:freq_chest",
+      "texture": "item/freq_chest"
+    },
+    {
       "key": "base:furnace",
       "texture": "item/furnace"
     },
@@ -1101,6 +1117,10 @@
     {
       "key": "base:labeler",
       "texture": "item/labeler"
+    },
+    {
+      "key": "base:ladder_wood",
+      "texture": "item/ladder_wood"
     },
     {
       "key": "base:lathe_t1",
@@ -1521,6 +1541,10 @@
     {
       "key": "base:roast_meat",
       "texture": "item/roast_meat"
+    },
+    {
+      "key": "base:rope_ladder",
+      "texture": "item/rope_ladder"
     },
     {
       "key": "base:ruin_brick",

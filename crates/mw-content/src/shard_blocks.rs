@@ -8,7 +8,7 @@
 use std::collections::BTreeSet;
 
 use mw_items::DataError;
-use mw_world::{BlockDef, BlockId, BlockRegistry, Registry, TextureLayout};
+use mw_world::{BlockId, BlockRegistry, Registry, TextureLayout};
 
 use crate::shard::load_shard;
 use crate::shard_items::{item_key, INDUSTRY_GROUPS};
@@ -87,26 +87,17 @@ pub fn shell_blocks() -> Result<Vec<ShellBlock>, DataError> {
 
 /// 把机器壳追加到方块表末尾，返回新登记的编号。
 ///
-/// 表里已有的同名方块跳过，不改动。四套外观各占三个逻辑纹理槽，接在现有最高槽之后。
+/// 表里已有的同名方块跳过，不改动。每个方块各占三个逻辑纹理槽，接在现有最高槽之后，
+/// 资源包可以逐个换贴图；像素相同的贴图由渲染器合并，不多占显存。
 pub fn register_shell_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
     let shells = shell_blocks().map_err(|e| e.0)?;
     let mut slots = reg.texture_slots();
-    let mut looks = std::collections::BTreeMap::new();
-    for look in [
-        ShellLook::Processing,
-        ShellLook::Generator,
-        ShellLook::Storage,
-        ShellLook::Structure,
-    ] {
-        looks.insert(look, slots.solid("shell", TextureLayout::Faced)?);
-    }
     let mut ids = Vec::new();
     for s in shells {
         if reg.lookup(&s.id).is_some() {
             continue;
         }
-        let mut def: BlockDef = looks[&s.look].clone();
-        def.name = s.id;
+        let mut def = slots.solid(&s.id, TextureLayout::Faced)?;
         def.usable = true;
         // 观察窗是透明的：不挡邻格的面，也不挡光之外的视线，能看见窗后部件的发光。
         if s.key == "shell_window" {

@@ -13,7 +13,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pack_camera_blocks import camera_tiles
-from pack_crate import crate_tiles
+from pack_building_blocks import building_tiles
+from pack_chests import chest_blocks, chest_tiles
 from pack_biomes import biome_tiles
 from pack_block_icons import block_icons
 from pack_fallback import fallback_icons
@@ -22,6 +23,7 @@ from pack_food import food_icons
 from pack_fluids import lava_frames
 from pack_extra import extra_tiles, tube_tiles
 from pack_font import build as build_font
+from pack_groves import grove_tiles
 from pack_gui import gui_tiles
 from pack_icon_kit import kit_icons
 from pack_fluid_fields import FLUID_COLORS
@@ -42,6 +44,7 @@ from pack_vault_icons import vault_icons
 from pack_vault_native import vault_tiles_native
 from pack_terrain import terrain_tiles, water_frames
 from pack_plants import plant_tiles
+from pack_props import FLAT_ICONS, MODEL_ICONS, prop_tiles
 from pack_terrain_hd import terrain_tiles_hd
 from pack_world_hd import world_tiles_hd
 from pack_site_hd import site_tiles_hd
@@ -70,7 +73,7 @@ def generate(out, size=16):
     if size % TILE:
         raise ValueError("size must be a multiple of 16")
     out, k = Path(out), size // TILE
-    legacy = {**terrain_tiles(), **extra_tiles(), **vault_tiles()}
+    legacy = {**terrain_tiles(), **extra_tiles(), **vault_tiles(), **prop_tiles(), **chest_tiles(), **building_tiles(), **grove_tiles()}
     legacy.update(vault_tiles_native(size))
     legacy.update(plant_tiles(size))  # plants are drawn natively at every size
     legacy.update(specialty_tiles(size))
@@ -83,15 +86,16 @@ def generate(out, size=16):
     machines = {**machine_tiles(size), **heavy_machine_tiles(size), **plant_part_tiles(size), **plate_tiles(size), **steam_tiles(size), **camera_tiles(size)}
     for name, img in legacy.items():
         save(upscale(img, size // img.width), out / "textures" / "block" / (name + ".png"))
-    for name, img in {**machines, **tube_tiles(size), **crate_tiles(size)}.items():
+    for name, img in {**machines, **tube_tiles(size)}.items():
         save(img, out / "textures" / "block" / (name + ".png"))
     for name, img in foliage_tiles(size).items():  # two tiles wide, see pack_foliage
         save(img, out / "textures" / "block" / (name + ".png"))
     save(water_frames(size=size), out / "textures" / "block" / "water.png")
     save(lava_frames(size=size), out / "textures" / "block" / "lava.png")
     icon_tiles = {**{n: upscale(i, size // i.width) for n, i in legacy.items()}, **machines,
-                  **tube_tiles(size), **crate_tiles(size)}  # isometric icons sample tiles at the target size
+                  **tube_tiles(size)}  # isometric icons sample tiles at the target size
     drawn = {**item_icons(icon_tiles), **vault_icons(icon_tiles, size)}
+    drawn.update({name: icon_tiles[name] for name in FLAT_ICONS})
     native = {**kit_icons(size), **native_icons(size, FLUID_COLORS)}  # drawn at the target size; they replace the 16-native versions
     if size > TILE:  # a turned arm texture is only clean with room to rotate
         native.update(conduit_icons(icon_tiles))
@@ -112,8 +116,8 @@ def generate(out, size=16):
     atlas, advance = build_font()
     save(upscale(atlas, k), out / "font" / "default.png")
     write_manifests(out, advance, size, templates())
-    # Block items without a hand-drawn icon: an isometric cube of the block's own tiles.
-    for name, img in block_icons(out, registered_items(), hand_drawn, size).items():
+    # Block items without a hand-drawn icon, and every prop: an isometric view of the block itself.
+    for name, img in block_icons(out, registered_items(), hand_drawn, size, [*MODEL_ICONS, *chest_blocks()]).items():
         save(upscale(img, size // img.width), out / "textures" / "item" / (name + ".png"))
     for name, source in ICON_SOURCES.items():
         (out / "textures" / "item" / (name + ".png")).write_bytes(

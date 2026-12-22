@@ -49,14 +49,18 @@ fn shell_blocks_are_placeable_by_same_named_items() {
 }
 
 #[test]
-fn looks_follow_group_and_share_four_texture_sets() {
+fn looks_follow_group_and_every_shell_has_its_own_textures() {
     let mut reg = base_registry();
     register_shell_blocks(&mut reg).unwrap();
     let get = |n: &str| reg.def(reg.lookup(n).unwrap()).unwrap().textures;
-    assert_ne!(get("base:crusher_t2"), get("base:shell_t1"));
-    assert_eq!(get("base:crusher_t2"), get("base:lathe_t3"));
-    assert_eq!(get("base:battery_t2"), get("base:pump_unit_t2"));
-    assert_ne!(get("base:generator_t2"), get("base:battery_t3"));
+    // 同一种占位外观的机器也各有贴图槽：共用一组时，资源包给其中一个换贴图会不生效。
+    for (a, b) in [
+        ("base:crusher_t2", "base:shell_t1"),
+        ("base:crusher_t2", "base:lathe_t3"),
+        ("base:battery_t2", "base:pump_unit_t2"),
+    ] {
+        assert!(get(a).iter().all(|slot| !get(b).contains(slot)), "{a} {b}");
+    }
     let looks: std::collections::BTreeSet<_> =
         shell_blocks().unwrap().iter().map(|s| s.look).collect();
     assert_eq!(looks.len(), 4);

@@ -942,10 +942,7 @@
     },
     "base:brick": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "brick"
       },
       "model": "faces"
     },
@@ -2441,10 +2438,7 @@
     },
     "base:ceramic_tile": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "ceramic_tile"
       },
       "model": "faces"
     },
@@ -2656,7 +2650,74 @@
         "side": "chest_side",
         "up": "chest_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "chest_side",
+              "down": "chest_top"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              9,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "soot"
+            },
+            "from": [
+              1.5,
+              9,
+              1.5
+            ],
+            "to": [
+              14.5,
+              9.5,
+              14.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "chest_side",
+              "down": "chest_top",
+              "up": "chest_top"
+            },
+            "from": [
+              0.5,
+              9.5,
+              0.5
+            ],
+            "to": [
+              15.5,
+              14,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "chest_latch"
+            },
+            "from": [
+              6.5,
+              7,
+              0
+            ],
+            "to": [
+              9.5,
+              11,
+              1
+            ]
+          }
+        ]
+      }
     },
     "base:chest_blast": {
       "faces": {
@@ -2669,12 +2730,80 @@
     },
     "base:chest_copper": {
       "faces": {
-        "down": "chest_top",
-        "front": "chest_front",
-        "side": "chest_side",
-        "up": "chest_top"
+        "down": "chest_copper_top",
+        "front": "chest_copper_front",
+        "side": "chest_copper_side",
+        "up": "chest_copper_top"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "chest_copper_side",
+              "down": "chest_copper_top"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              9,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "soot"
+            },
+            "from": [
+              1.5,
+              9,
+              1.5
+            ],
+            "to": [
+              14.5,
+              9.5,
+              14.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "chest_copper_side",
+              "down": "chest_copper_top",
+              "up": "chest_copper_top"
+            },
+            "from": [
+              0.5,
+              9.5,
+              0.5
+            ],
+            "to": [
+              15.5,
+              14,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "chest_copper_latch"
+            },
+            "from": [
+              6.5,
+              7,
+              0
+            ],
+            "to": [
+              9.5,
+              11,
+              1
+            ]
+          }
+        ]
+      }
     },
     "base:chest_display": {
       "faces": {
@@ -2687,39 +2816,311 @@
     },
     "base:chest_iron": {
       "faces": {
-        "down": "chest_top",
-        "front": "chest_front",
-        "side": "chest_side",
-        "up": "chest_top"
+        "down": "chest_iron_top",
+        "front": "chest_iron_front",
+        "side": "chest_iron_side",
+        "up": "chest_iron_top"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "chest_iron_side",
+              "down": "chest_iron_top"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              9,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "soot"
+            },
+            "from": [
+              1.5,
+              9,
+              1.5
+            ],
+            "to": [
+              14.5,
+              9.5,
+              14.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "chest_iron_side",
+              "down": "chest_iron_top",
+              "up": "chest_iron_top"
+            },
+            "from": [
+              0.5,
+              9.5,
+              0.5
+            ],
+            "to": [
+              15.5,
+              14,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "chest_iron_latch"
+            },
+            "from": [
+              6.5,
+              7,
+              0
+            ],
+            "to": [
+              9.5,
+              11,
+              1
+            ]
+          }
+        ]
+      }
     },
     "base:chest_t1": {
       "faces": {
-        "down": "chest_top",
-        "front": "chest_front",
-        "side": "chest_side",
-        "up": "chest_top"
+        "down": "chest_copper_top",
+        "front": "chest_copper_front",
+        "side": "chest_copper_side",
+        "up": "chest_copper_top"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "chest_copper_side",
+              "down": "chest_copper_top"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              9,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "soot"
+            },
+            "from": [
+              1.5,
+              9,
+              1.5
+            ],
+            "to": [
+              14.5,
+              9.5,
+              14.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "chest_copper_side",
+              "down": "chest_copper_top",
+              "up": "chest_copper_top"
+            },
+            "from": [
+              0.5,
+              9.5,
+              0.5
+            ],
+            "to": [
+              15.5,
+              14,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "chest_copper_latch"
+            },
+            "from": [
+              6.5,
+              7,
+              0
+            ],
+            "to": [
+              9.5,
+              11,
+              1
+            ]
+          }
+        ]
+      }
     },
     "base:chest_t2": {
       "faces": {
-        "down": "chest_top",
-        "front": "chest_front",
-        "side": "chest_side",
-        "up": "chest_top"
+        "down": "chest_iron_top",
+        "front": "chest_iron_front",
+        "side": "chest_iron_side",
+        "up": "chest_iron_top"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "chest_iron_side",
+              "down": "chest_iron_top"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              9,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "soot"
+            },
+            "from": [
+              1.5,
+              9,
+              1.5
+            ],
+            "to": [
+              14.5,
+              9.5,
+              14.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "chest_iron_side",
+              "down": "chest_iron_top",
+              "up": "chest_iron_top"
+            },
+            "from": [
+              0.5,
+              9.5,
+              0.5
+            ],
+            "to": [
+              15.5,
+              14,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "chest_iron_latch"
+            },
+            "from": [
+              6.5,
+              7,
+              0
+            ],
+            "to": [
+              9.5,
+              11,
+              1
+            ]
+          }
+        ]
+      }
     },
     "base:chest_t3": {
       "faces": {
-        "down": "chest_top",
-        "front": "chest_front",
-        "side": "chest_side",
-        "up": "chest_top"
+        "down": "chest_t3_top",
+        "front": "chest_t3_front",
+        "side": "chest_t3_side",
+        "up": "chest_t3_top"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "chest_t3_side",
+              "down": "chest_t3_top"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              9,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "soot"
+            },
+            "from": [
+              1.5,
+              9,
+              1.5
+            ],
+            "to": [
+              14.5,
+              9.5,
+              14.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "chest_t3_side",
+              "down": "chest_t3_top",
+              "up": "chest_t3_top"
+            },
+            "from": [
+              0.5,
+              9.5,
+              0.5
+            ],
+            "to": [
+              15.5,
+              14,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "chest_t3_latch"
+            },
+            "from": [
+              6.5,
+              7,
+              0
+            ],
+            "to": [
+              9.5,
+              11,
+              1
+            ]
+          }
+        ]
+      }
     },
     "base:chest_vacuum": {
       "faces": {
@@ -2996,10 +3397,7 @@
     },
     "base:concrete": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "concrete"
       },
       "model": "faces"
     },
@@ -3420,10 +3818,7 @@
     },
     "base:dam_wall_block": {
       "faces": {
-        "down": "generator_top",
-        "front": "generator_front",
-        "side": "generator_side",
-        "up": "generator_top"
+        "all": "dam_wall_block"
       },
       "model": "faces"
     },
@@ -3465,30 +3860,41 @@
     },
     "base:deco_aged_brick": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "deco_aged_brick"
       },
       "model": "faces"
     },
     "base:deco_aged_cobble": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "deco_aged_cobble"
       },
       "model": "faces"
     },
     "base:deco_aged_slab": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "deco_aged_brick"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "deco_aged_brick"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              8,
+              16
+            ]
+          }
+        ]
+      }
     },
     "base:deco_banner": {
       "faces": {
@@ -3501,19 +3907,13 @@
     },
     "base:deco_catalyst_alloy_block": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "deco_catalyst_alloy_block"
       },
       "model": "faces"
     },
     "base:deco_catalyst_alloy_grate": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "deco_catalyst_alloy_grate"
       },
       "model": "faces"
     },
@@ -3555,37 +3955,45 @@
     },
     "base:deco_crystal_block": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "deco_crystal_block"
       },
       "model": "faces"
     },
     "base:deco_crystal_lamp": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "deco_crystal_lamp"
       },
       "model": "faces"
     },
     "base:deco_crystal_slab": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "deco_crystal_block"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "deco_crystal_block"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              8,
+              16
+            ]
+          }
+        ]
+      }
     },
     "base:deco_dense_atlas_wall": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "deco_dense_atlas_wall"
       },
       "model": "faces"
     },
@@ -3609,46 +4017,32 @@
     },
     "base:deco_floor": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "deco_floor"
       },
       "model": "faces"
     },
     "base:deco_glass": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "deco_glass"
       },
-      "model": "faces"
+      "model": "faces",
+      "render": "translucent"
     },
     "base:deco_glow_stone": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "deco_glow_stone"
       },
       "model": "faces"
     },
     "base:deco_glyph_floor": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "deco_glyph_floor"
       },
       "model": "faces"
     },
     "base:deco_lamp": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "deco_lamp"
       },
       "model": "faces"
     },
@@ -3681,82 +4075,63 @@
     },
     "base:deco_pillar": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "deco_pillar_end",
+        "side": "deco_pillar_side",
+        "up": "deco_pillar_end"
       },
       "model": "faces"
     },
     "base:deco_primal_alloy_block": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "deco_primal_alloy_block"
       },
       "model": "faces"
     },
     "base:deco_primal_alloy_grate": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "deco_primal_alloy_grate"
       },
       "model": "faces"
     },
     "base:deco_primal_alloy_pillar": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "down": "deco_primal_alloy_pillar_end",
+        "side": "deco_primal_alloy_pillar_side",
+        "up": "deco_primal_alloy_pillar_end"
       },
       "model": "faces"
     },
     "base:deco_quartz_block": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "deco_quartz_block"
       },
       "model": "faces"
     },
     "base:deco_quartz_chiseled": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "deco_quartz_chiseled"
       },
       "model": "faces"
     },
     "base:deco_quartz_pillar": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "deco_quartz_pillar_end",
+        "side": "deco_quartz_pillar_side",
+        "up": "deco_quartz_pillar_end"
       },
       "model": "faces"
     },
     "base:deco_resolver_pillar": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "down": "deco_resolver_pillar_end",
+        "side": "deco_resolver_pillar_side",
+        "up": "deco_resolver_pillar_end"
       },
       "model": "faces"
     },
     "base:deco_resolver_ring_lamp": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "deco_resolver_ring_lamp"
       },
       "model": "faces"
     },
@@ -3771,73 +4146,106 @@
     },
     "base:deco_slab": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "deco_stone_brick"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "deco_stone_brick"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              8,
+              16
+            ]
+          }
+        ]
+      }
     },
     "base:deco_stairs": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "deco_stone_brick"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "deco_stone_brick"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              8,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "deco_stone_brick"
+            },
+            "from": [
+              0,
+              8,
+              8
+            ],
+            "to": [
+              16,
+              16,
+              16
+            ]
+          }
+        ]
+      }
     },
     "base:deco_star_ceramic_block": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "deco_star_ceramic_block"
       },
       "model": "faces"
     },
     "base:deco_star_ceramic_brick": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "deco_star_ceramic_brick"
       },
       "model": "faces"
     },
     "base:deco_star_ceramic_chiseled": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "deco_star_ceramic_chiseled"
       },
       "model": "faces"
     },
     "base:deco_star_ceramic_cracked": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "deco_star_ceramic_cracked"
       },
       "model": "faces"
     },
     "base:deco_star_ceramic_overgrown": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "deco_star_ceramic_overgrown"
       },
       "model": "faces"
     },
     "base:deco_star_ceramic_pillar": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "down": "deco_star_ceramic_pillar_end",
+        "side": "deco_star_ceramic_pillar_side",
+        "up": "deco_star_ceramic_pillar_end"
       },
       "model": "faces"
     },
@@ -3879,10 +4287,7 @@
     },
     "base:deco_star_lamp": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "deco_star_lamp"
       },
       "model": "faces"
     },
@@ -3897,28 +4302,19 @@
     },
     "base:deco_stellar_alloy_block": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "deco_stellar_alloy_block"
       },
       "model": "faces"
     },
     "base:deco_stellar_alloy_grate": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "deco_stellar_alloy_grate"
       },
       "model": "faces"
     },
     "base:deco_stone_brick": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "deco_stone_brick"
       },
       "model": "faces"
     },
@@ -3933,10 +4329,9 @@
     },
     "base:deco_vault_pillar": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "down": "deco_vault_pillar_end",
+        "side": "deco_vault_pillar_side",
+        "up": "deco_vault_pillar_end"
       },
       "model": "faces"
     },
@@ -3951,19 +4346,14 @@
     },
     "base:deco_void_glass_block": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "deco_void_glass_block"
       },
-      "model": "faces"
+      "model": "faces",
+      "render": "translucent"
     },
     "base:deco_wall": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "deco_wall"
       },
       "model": "faces"
     },
@@ -5024,91 +5414,61 @@
     },
     "base:dye_azure": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "dye_azure"
       },
       "model": "faces"
     },
     "base:dye_blue": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "dye_blue"
       },
       "model": "faces"
     },
     "base:dye_cyan": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "dye_cyan"
       },
       "model": "faces"
     },
     "base:dye_green": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "dye_green"
       },
       "model": "faces"
     },
     "base:dye_lime": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "dye_lime"
       },
       "model": "faces"
     },
     "base:dye_magenta": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "dye_magenta"
       },
       "model": "faces"
     },
     "base:dye_orange": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "dye_orange"
       },
       "model": "faces"
     },
     "base:dye_red": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "dye_red"
       },
       "model": "faces"
     },
     "base:dye_rose": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "dye_rose"
       },
       "model": "faces"
     },
     "base:dye_teal": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "dye_teal"
       },
       "model": "faces"
     },
@@ -5123,19 +5483,13 @@
     },
     "base:dye_violet": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "dye_violet"
       },
       "model": "faces"
     },
     "base:dye_yellow": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "dye_yellow"
       },
       "model": "faces"
     },
@@ -5711,19 +6065,17 @@
     },
     "base:farmland": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "down": "dirt",
+        "side": "dirt",
+        "up": "farmland_top"
       },
       "model": "faces"
     },
     "base:farmland_rich": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "down": "soil_humus",
+        "side": "soil_humus",
+        "up": "farmland_rich_top"
       },
       "model": "faces"
     },
@@ -6368,10 +6720,7 @@
     },
     "base:floor_grate": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "floor_grate"
       },
       "model": "faces"
     },
@@ -7154,12 +7503,80 @@
     },
     "base:freq_chest": {
       "faces": {
-        "down": "chest_top",
-        "front": "chest_front",
-        "side": "chest_side",
-        "up": "chest_top"
+        "down": "freq_chest_top",
+        "front": "freq_chest_front",
+        "side": "freq_chest_side",
+        "up": "freq_chest_top"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "freq_chest_side",
+              "down": "freq_chest_top"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              9,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "soot"
+            },
+            "from": [
+              1.5,
+              9,
+              1.5
+            ],
+            "to": [
+              14.5,
+              9.5,
+              14.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "freq_chest_side",
+              "down": "freq_chest_top",
+              "up": "freq_chest_top"
+            },
+            "from": [
+              0.5,
+              9.5,
+              0.5
+            ],
+            "to": [
+              15.5,
+              14,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "freq_chest_latch"
+            },
+            "from": [
+              6.5,
+              7,
+              0
+            ],
+            "to": [
+              9.5,
+              11,
+              1
+            ]
+          }
+        ]
+      }
     },
     "base:freq_vault_harmony": {
       "faces": {
@@ -7217,7 +7634,148 @@
         "color": "#ff9a4a",
         "level": 8
       },
-      "model": "faces"
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "furnace_side"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              3,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "furnace_side"
+            },
+            "from": [
+              1,
+              3,
+              1
+            ],
+            "to": [
+              4,
+              9,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "furnace_side"
+            },
+            "from": [
+              12,
+              3,
+              1
+            ],
+            "to": [
+              15,
+              9,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "furnace_side",
+              "front": "furnace_fire"
+            },
+            "from": [
+              4,
+              3,
+              6
+            ],
+            "to": [
+              12,
+              9,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "furnace_side"
+            },
+            "from": [
+              1,
+              9,
+              1
+            ],
+            "to": [
+              15,
+              13,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "furnace_side"
+            },
+            "from": [
+              0,
+              13,
+              0
+            ],
+            "to": [
+              16,
+              14.5,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "furnace_side",
+              "up": "soot"
+            },
+            "from": [
+              4,
+              14.5,
+              4
+            ],
+            "to": [
+              12,
+              16,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_bar"
+            },
+            "from": [
+              5.5,
+              3,
+              2
+            ],
+            "to": [
+              6.5,
+              7,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_bar"
+            },
+            "from": [
+              9.5,
+              3,
+              2
+            ],
+            "to": [
+              10.5,
+              7,
+              3
+            ]
+          }
+        ]
+      }
     },
     "base:furnace_t2": {
       "faces": {
@@ -7591,12 +8149,10 @@
     },
     "base:glass_pigmented": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "glass_pigmented"
       },
-      "model": "faces"
+      "model": "faces",
+      "render": "translucent"
     },
     "base:glassy_rock": {
       "faces": {
@@ -7878,28 +8434,21 @@
     },
     "base:harmony_alloy_block": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "harmony_alloy_block"
       },
       "model": "faces"
     },
     "base:harmony_wood_log": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "harmony_wood_log_end",
+        "side": "harmony_wood_log_side",
+        "up": "harmony_wood_log_end"
       },
       "model": "faces"
     },
     "base:harmony_wood_planks": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "harmony_wood_planks"
       },
       "model": "faces"
     },
@@ -8073,10 +8622,9 @@
     },
     "base:hay_bale": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "down": "hay_bale_top",
+        "side": "hay_bale_side",
+        "up": "hay_bale_top"
       },
       "model": "faces"
     },
@@ -8228,10 +8776,7 @@
     },
     "base:industrial_lamp": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "industrial_lamp"
       },
       "model": "faces"
     },
@@ -8522,21 +9067,111 @@
     },
     "base:kitchen_floor": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "kitchen_floor"
       },
       "model": "faces"
     },
     "base:ladder_wood": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "ladder_wood"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "ladder_rail"
+            },
+            "from": [
+              2,
+              0,
+              14
+            ],
+            "to": [
+              4,
+              16,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "ladder_rail"
+            },
+            "from": [
+              12,
+              0,
+              14
+            ],
+            "to": [
+              14,
+              16,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "ladder_rail"
+            },
+            "from": [
+              1,
+              1.5,
+              13
+            ],
+            "to": [
+              15,
+              3.0,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "ladder_rail"
+            },
+            "from": [
+              1,
+              5.5,
+              13
+            ],
+            "to": [
+              15,
+              7.0,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "ladder_rail"
+            },
+            "from": [
+              1,
+              9.5,
+              13
+            ],
+            "to": [
+              15,
+              11.0,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "ladder_rail"
+            },
+            "from": [
+              1,
+              13.5,
+              13
+            ],
+            "to": [
+              15,
+              15.0,
+              14
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:landmark_arch": {
       "faces": {
@@ -8787,40 +9422,44 @@
       "render": "cutout"
     },
     "base:leaves_citrus": {
-      "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+      "bushy": {
+        "texture": "leaves_citrus_clump"
       },
-      "model": "faces"
+      "faces": {
+        "all": "leaves_citrus"
+      },
+      "model": "faces",
+      "render": "cutout"
     },
     "base:leaves_frost": {
-      "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+      "bushy": {
+        "texture": "leaves_frost_clump"
       },
-      "model": "faces"
+      "faces": {
+        "all": "leaves_frost"
+      },
+      "model": "faces",
+      "render": "cutout"
     },
     "base:leaves_fruit": {
-      "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+      "bushy": {
+        "texture": "leaves_fruit_clump"
       },
-      "model": "faces"
+      "faces": {
+        "all": "leaves_fruit"
+      },
+      "model": "faces",
+      "render": "cutout"
     },
     "base:leaves_giant": {
-      "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+      "bushy": {
+        "texture": "leaves_giant_clump"
       },
-      "model": "faces"
+      "faces": {
+        "all": "leaves_giant"
+      },
+      "model": "faces",
+      "render": "cutout"
     },
     "base:leaves_golden": {
       "bushy": {
@@ -8833,31 +9472,34 @@
       "render": "cutout"
     },
     "base:leaves_maple": {
-      "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+      "bushy": {
+        "texture": "leaves_maple_clump"
       },
-      "model": "faces"
+      "faces": {
+        "all": "leaves_maple"
+      },
+      "model": "faces",
+      "render": "cutout"
     },
     "base:leaves_nut": {
-      "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+      "bushy": {
+        "texture": "leaves_nut_clump"
       },
-      "model": "faces"
+      "faces": {
+        "all": "leaves_nut"
+      },
+      "model": "faces",
+      "render": "cutout"
     },
     "base:leaves_palm": {
-      "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+      "bushy": {
+        "texture": "leaves_palm_clump"
       },
-      "model": "faces"
+      "faces": {
+        "all": "leaves_palm"
+      },
+      "model": "faces",
+      "render": "cutout"
     },
     "base:leaves_pine": {
       "bushy": {
@@ -8894,13 +9536,14 @@
       "render": "cutout"
     },
     "base:leaves_resin": {
-      "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+      "bushy": {
+        "texture": "leaves_resin_clump"
       },
-      "model": "faces"
+      "faces": {
+        "all": "leaves_resin"
+      },
+      "model": "faces",
+      "render": "cutout"
     },
     "base:leaves_steam": {
       "bushy": {
@@ -9181,64 +9824,57 @@
     },
     "base:log_citrus": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "down": "log_citrus_top",
+        "side": "log_citrus_side",
+        "up": "log_citrus_top"
       },
       "model": "faces"
     },
     "base:log_frost": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "down": "log_frost_top",
+        "side": "log_frost_side",
+        "up": "log_frost_top"
       },
       "model": "faces"
     },
     "base:log_fruit": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "down": "log_fruit_top",
+        "side": "log_fruit_side",
+        "up": "log_fruit_top"
       },
       "model": "faces"
     },
     "base:log_giant": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "down": "log_giant_top",
+        "side": "log_giant_side",
+        "up": "log_giant_top"
       },
       "model": "faces"
     },
     "base:log_maple": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "down": "log_maple_top",
+        "side": "log_maple_side",
+        "up": "log_maple_top"
       },
       "model": "faces"
     },
     "base:log_nut": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "down": "log_nut_top",
+        "side": "log_nut_side",
+        "up": "log_nut_top"
       },
       "model": "faces"
     },
     "base:log_palm": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "down": "log_palm_top",
+        "side": "log_palm_side",
+        "up": "log_palm_top"
       },
       "model": "faces"
     },
@@ -9260,10 +9896,9 @@
     },
     "base:log_resin": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "down": "log_resin_top",
+        "side": "log_resin_side",
+        "up": "log_resin_top"
       },
       "model": "faces"
     },
@@ -9358,10 +9993,7 @@
     },
     "base:marble": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "marble"
       },
       "model": "faces"
     },
@@ -9476,10 +10108,7 @@
     },
     "base:metal_block": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "metal_block"
       },
       "model": "faces"
     },
@@ -9610,28 +10239,19 @@
     },
     "base:ore_bauxite": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "ore_bauxite"
       },
       "model": "faces"
     },
     "base:ore_chromium": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "ore_chromium"
       },
       "model": "faces"
     },
     "base:ore_clay": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "ore_clay"
       },
       "model": "faces"
     },
@@ -9786,10 +10406,7 @@
     },
     "base:ore_uranium": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "ore_uranium"
       },
       "model": "faces"
     },
@@ -9810,46 +10427,31 @@
     },
     "base:outcrop_iridium": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "outcrop_iridium"
       },
       "model": "faces"
     },
     "base:outcrop_reef_crystal": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "outcrop_reef_crystal"
       },
       "model": "faces"
     },
     "base:outcrop_reef_slag": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "outcrop_reef_slag"
       },
       "model": "faces"
     },
     "base:outcrop_titanium": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "outcrop_titanium"
       },
       "model": "faces"
     },
     "base:outcrop_tungsten": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "outcrop_tungsten"
       },
       "model": "faces"
     },
@@ -11072,10 +11674,7 @@
     },
     "base:planks_resin": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "planks_resin"
       },
       "model": "faces"
     },
@@ -11874,39 +12473,31 @@
     },
     "base:reinforced_glass_t1": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "reinforced_glass_t1"
       },
-      "model": "faces"
+      "model": "faces",
+      "render": "translucent"
     },
     "base:reinforced_glass_t2": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "reinforced_glass_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "render": "translucent"
     },
     "base:reinforced_glass_t3": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "reinforced_glass_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "render": "translucent"
     },
     "base:reinforced_glass_t4": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "reinforced_glass_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "render": "translucent"
     },
     "base:relay_port": {
       "faces": {
@@ -12384,12 +12975,105 @@
     },
     "base:rope_ladder": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "rope_ladder"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "rope"
+            },
+            "from": [
+              2,
+              0,
+              14
+            ],
+            "to": [
+              3,
+              16,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "rope"
+            },
+            "from": [
+              13,
+              0,
+              14
+            ],
+            "to": [
+              14,
+              16,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "ladder_rail"
+            },
+            "from": [
+              1,
+              1.5,
+              13
+            ],
+            "to": [
+              15,
+              3.0,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "ladder_rail"
+            },
+            "from": [
+              1,
+              5.5,
+              13
+            ],
+            "to": [
+              15,
+              7.0,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "ladder_rail"
+            },
+            "from": [
+              1,
+              9.5,
+              13
+            ],
+            "to": [
+              15,
+              11.0,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "ladder_rail"
+            },
+            "from": [
+              1,
+              13.5,
+              13
+            ],
+            "to": [
+              15,
+              15.0,
+              14
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:rotor_feeder_t3": {
       "faces": {
@@ -13212,19 +13896,13 @@
     },
     "base:soil_bog": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "soil_bog"
       },
       "model": "faces"
     },
     "base:soil_humus": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "soil_humus"
       },
       "model": "faces"
     },
@@ -13473,10 +14151,7 @@
     },
     "base:sponge": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "sponge"
       },
       "model": "faces"
     },
@@ -13929,10 +14604,7 @@
     },
     "base:stripe_floor": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "all": "stripe_floor"
       },
       "model": "faces"
     },
@@ -14249,10 +14921,7 @@
     },
     "base:tile_ceramic": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "tile_ceramic"
       },
       "model": "faces"
     },
@@ -14386,12 +15055,12 @@
         "boxes": [
           {
             "faces": {
-              "all": "torch"
+              "all": "torch_stick"
             },
             "from": [
-              6,
+              7,
               0,
-              6
+              7
             ],
             "tilt": {
               "deg": 25,
@@ -14408,9 +15077,96 @@
               ]
             },
             "to": [
-              10,
-              13,
-              10
+              9,
+              9,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_bar"
+            },
+            "from": [
+              6.5,
+              8,
+              6.5
+            ],
+            "tilt": {
+              "deg": 25,
+              "dir": "south",
+              "pivot": [
+                8,
+                0,
+                8
+              ],
+              "shift": [
+                0,
+                3,
+                -5.5
+              ]
+            },
+            "to": [
+              9.5,
+              9,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "torch_flame"
+            },
+            "from": [
+              6.5,
+              9,
+              6.5
+            ],
+            "tilt": {
+              "deg": 25,
+              "dir": "south",
+              "pivot": [
+                8,
+                0,
+                8
+              ],
+              "shift": [
+                0,
+                3,
+                -5.5
+              ]
+            },
+            "to": [
+              9.5,
+              12,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "torch_flame"
+            },
+            "from": [
+              7.5,
+              12,
+              7.5
+            ],
+            "tilt": {
+              "deg": 25,
+              "dir": "south",
+              "pivot": [
+                8,
+                0,
+                8
+              ],
+              "shift": [
+                0,
+                3,
+                -5.5
+              ]
+            },
+            "to": [
+              8.5,
+              13.5,
+              8.5
             ]
           }
         ],
@@ -14431,17 +15187,62 @@
         "boxes": [
           {
             "faces": {
-              "all": "torch"
+              "all": "torch_stick"
             },
             "from": [
-              6,
+              7,
               0,
-              6
+              7
             ],
             "to": [
-              10,
-              13,
-              10
+              9,
+              9,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_bar"
+            },
+            "from": [
+              6.5,
+              8,
+              6.5
+            ],
+            "to": [
+              9.5,
+              9,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "torch_flame"
+            },
+            "from": [
+              6.5,
+              9,
+              6.5
+            ],
+            "to": [
+              9.5,
+              12,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "torch_flame"
+            },
+            "from": [
+              7.5,
+              12,
+              7.5
+            ],
+            "to": [
+              8.5,
+              13.5,
+              8.5
             ]
           }
         ]
@@ -14461,12 +15262,12 @@
         "boxes": [
           {
             "faces": {
-              "all": "torch"
+              "all": "torch_stick"
             },
             "from": [
-              6,
+              7,
               0,
-              6
+              7
             ],
             "tilt": {
               "deg": 25,
@@ -14483,9 +15284,96 @@
               ]
             },
             "to": [
-              10,
-              13,
-              10
+              9,
+              9,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_bar"
+            },
+            "from": [
+              6.5,
+              8,
+              6.5
+            ],
+            "tilt": {
+              "deg": 25,
+              "dir": "south",
+              "pivot": [
+                8,
+                0,
+                8
+              ],
+              "shift": [
+                0,
+                3,
+                -5.5
+              ]
+            },
+            "to": [
+              9.5,
+              9,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "torch_flame"
+            },
+            "from": [
+              6.5,
+              9,
+              6.5
+            ],
+            "tilt": {
+              "deg": 25,
+              "dir": "south",
+              "pivot": [
+                8,
+                0,
+                8
+              ],
+              "shift": [
+                0,
+                3,
+                -5.5
+              ]
+            },
+            "to": [
+              9.5,
+              12,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "torch_flame"
+            },
+            "from": [
+              7.5,
+              12,
+              7.5
+            ],
+            "tilt": {
+              "deg": 25,
+              "dir": "south",
+              "pivot": [
+                8,
+                0,
+                8
+              ],
+              "shift": [
+                0,
+                3,
+                -5.5
+              ]
+            },
+            "to": [
+              8.5,
+              13.5,
+              8.5
             ]
           }
         ]
@@ -14505,12 +15393,12 @@
         "boxes": [
           {
             "faces": {
-              "all": "torch"
+              "all": "torch_stick"
             },
             "from": [
-              6,
+              7,
               0,
-              6
+              7
             ],
             "tilt": {
               "deg": 25,
@@ -14527,9 +15415,96 @@
               ]
             },
             "to": [
-              10,
-              13,
-              10
+              9,
+              9,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_bar"
+            },
+            "from": [
+              6.5,
+              8,
+              6.5
+            ],
+            "tilt": {
+              "deg": 25,
+              "dir": "south",
+              "pivot": [
+                8,
+                0,
+                8
+              ],
+              "shift": [
+                0,
+                3,
+                -5.5
+              ]
+            },
+            "to": [
+              9.5,
+              9,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "torch_flame"
+            },
+            "from": [
+              6.5,
+              9,
+              6.5
+            ],
+            "tilt": {
+              "deg": 25,
+              "dir": "south",
+              "pivot": [
+                8,
+                0,
+                8
+              ],
+              "shift": [
+                0,
+                3,
+                -5.5
+              ]
+            },
+            "to": [
+              9.5,
+              12,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "torch_flame"
+            },
+            "from": [
+              7.5,
+              12,
+              7.5
+            ],
+            "tilt": {
+              "deg": 25,
+              "dir": "south",
+              "pivot": [
+                8,
+                0,
+                8
+              ],
+              "shift": [
+                0,
+                3,
+                -5.5
+              ]
+            },
+            "to": [
+              8.5,
+              13.5,
+              8.5
             ]
           }
         ],
@@ -14550,12 +15525,12 @@
         "boxes": [
           {
             "faces": {
-              "all": "torch"
+              "all": "torch_stick"
             },
             "from": [
-              6,
+              7,
               0,
-              6
+              7
             ],
             "tilt": {
               "deg": 25,
@@ -14572,9 +15547,96 @@
               ]
             },
             "to": [
-              10,
-              13,
-              10
+              9,
+              9,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "iron_bar"
+            },
+            "from": [
+              6.5,
+              8,
+              6.5
+            ],
+            "tilt": {
+              "deg": 25,
+              "dir": "south",
+              "pivot": [
+                8,
+                0,
+                8
+              ],
+              "shift": [
+                0,
+                3,
+                -5.5
+              ]
+            },
+            "to": [
+              9.5,
+              9,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "torch_flame"
+            },
+            "from": [
+              6.5,
+              9,
+              6.5
+            ],
+            "tilt": {
+              "deg": 25,
+              "dir": "south",
+              "pivot": [
+                8,
+                0,
+                8
+              ],
+              "shift": [
+                0,
+                3,
+                -5.5
+              ]
+            },
+            "to": [
+              9.5,
+              12,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "torch_flame"
+            },
+            "from": [
+              7.5,
+              12,
+              7.5
+            ],
+            "tilt": {
+              "deg": 25,
+              "dir": "south",
+              "pivot": [
+                8,
+                0,
+                8
+              ],
+              "shift": [
+                0,
+                3,
+                -5.5
+              ]
+            },
+            "to": [
+              8.5,
+              13.5,
+              8.5
             ]
           }
         ],
@@ -15003,19 +16065,13 @@
     },
     "base:vault_ceiling": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "vault_ceiling"
       },
       "model": "faces"
     },
     "base:vault_ceiling_cracked": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "vault_ceiling_cracked"
       },
       "model": "faces"
     },
@@ -15138,19 +16194,13 @@
     },
     "base:vault_floor": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "vault_floor"
       },
       "model": "faces"
     },
     "base:vault_floor_cracked": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "vault_floor_cracked"
       },
       "model": "faces"
     },
@@ -16370,19 +17420,13 @@
     },
     "base:vault_wall": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "vault_wall"
       },
       "model": "faces"
     },
     "base:vault_wall_cracked": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "all": "vault_wall_cracked"
       },
       "model": "faces"
     },
@@ -17745,11 +18789,124 @@
     },
     "base:workbench": {
       "faces": {
-        "down": "planks",
+        "down": "bench_board",
         "side": "workbench_side",
         "up": "workbench_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "workbench_edge",
+              "down": "bench_board",
+              "up": "workbench_top"
+            },
+            "from": [
+              0,
+              13,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              4,
+              13,
+              4
+            ]
+          },
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              1,
+              0,
+              12
+            ],
+            "to": [
+              4,
+              13,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              12,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              13,
+              4
+            ]
+          },
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              12,
+              0,
+              12
+            ],
+            "to": [
+              15,
+              13,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "bench_board",
+              "front": "workbench_drawer",
+              "south": "workbench_drawer"
+            },
+            "from": [
+              3,
+              8,
+              1.5
+            ],
+            "to": [
+              13,
+              13,
+              14.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "bench_board"
+            },
+            "from": [
+              2,
+              2,
+              2
+            ],
+            "to": [
+              14,
+              3.5,
+              14
+            ]
+          }
+        ]
+      }
     }
   }
 }

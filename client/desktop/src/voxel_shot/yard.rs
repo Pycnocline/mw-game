@@ -1,4 +1,7 @@
 //! 材质样板小院：草坡、断崖、墙、树和常用设备摆在玩家南边，同一机位换材质包就能对比。
+//! 另有方块陈列架：按名单一阶一阶排开，成批换贴图时逐个核对。
+
+use std::env;
 
 use mw_play::VoxelGame;
 use mw_world::{BlockId, BlockPos, BlockRegistry};
@@ -57,5 +60,34 @@ pub(super) fn build(game: &mut VoxelGame) {
                 }
             }
         }
+    }
+}
+
+/// 陈列架每阶摆几个。
+const PER_STEP: i32 = 13;
+
+/// `MW_DEMO=blocks`：把 `MW_BLOCKS` 里逗号分隔的方块名（不带前缀）摆在南边，每阶高一格、退一格。
+pub(super) fn gallery(game: &mut VoxelGame) {
+    let names = env::var("MW_BLOCKS").unwrap_or_default();
+    let at = game.player().body.pos.floor().as_ivec3();
+    for y in -1..12 {
+        for z in 1..20 {
+            for x in -PER_STEP..=PER_STEP {
+                game.set_block(BlockPos::new(at.x + x, at.y + y, at.z + z), BlockId(0));
+            }
+        }
+    }
+    let base = game.registry().lookup("base:snow").unwrap_or(BlockId(0));
+    for (i, name) in names.split(',').filter(|n| !n.is_empty()).enumerate() {
+        let (column, step) = (i as i32 % PER_STEP, i as i32 / PER_STEP);
+        // 每个占一格、隔一格，南北都能看到侧面。
+        let x = at.x + (PER_STEP / 2 - column) * 2;
+        let (y, z) = (at.y + step, at.z + 9 + step);
+        game.set_block(BlockPos::new(x, y - 1, z), base);
+        let Some(id) = game.registry().lookup(&format!("base:{name}")) else {
+            eprintln!("没有方块 {name}");
+            continue;
+        };
+        game.set_block(BlockPos::new(x, y, z), id);
     }
 }

@@ -33,7 +33,7 @@ def ground_tiles():
     slag = noise_tile(ASH, 807, contrast=1.2)
     for y in range(TILE):
         for x in range(TILE):
-            if fbm(x, y, 808) < 0.17:
+            if fbm(x, y, 808) < 0.27:
                 slag.putpixel((x, y), RAMPS["copper"][3 + (x + y) % 2])  # ember veins
     t["slag_rock"] = slag
     glassy = noise_tile(ramp("#12161e", "#1c2230", "#2a3446", "#3c4a62", "#546482"), 809, contrast=1.0)

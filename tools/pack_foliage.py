@@ -12,6 +12,7 @@ from PIL import Image
 
 from pack_palette import RAMPS, h, pick
 from pack_biomes import LEAVES
+from pack_groves import TREES
 
 SPAN = 32  # design units across a clump, two blocks of 16
 # name: (brightness shift, leaf half length, leaf half width, stamps)
@@ -21,6 +22,7 @@ TINTED = {
     "_pine": (-0.2, 3.2, 0.72, 190),
     "_steam": (0.0, 2.7, 1.6, 110),
 }
+OWN_COLOR = {**{n: colors for n, (colors, _) in LEAVES.items()}, **{n: spec[0] for n, spec in TREES.items()}}
 COLORED = (-0.06, 2.0, 1.25, 150)
 
 
@@ -63,7 +65,7 @@ def foliage_tiles(size):
     out = {}
     for i, (name, spec) in enumerate(TINTED.items()):
         out[f"leaves{name}_clump"] = clump(size, RAMPS["gray_tint"], *spec, 811 + i * 7)
-    for i, (name, (colors, _gap)) in enumerate(LEAVES.items()):
+    for i, (name, colors) in enumerate(OWN_COLOR.items()):
         out[f"leaves_{name}_clump"] = clump(size, colors, *COLORED, 851 + i * 7)
     return out
 
@@ -75,5 +77,5 @@ def add_finishes(blocks):
             block["joins_slope"] = True
     for name in TINTED:
         blocks["leaves" + name]["bushy"] = {"texture": f"leaves{name}_clump", "tint": "foliage"}
-    for name in LEAVES:
+    for name in OWN_COLOR:
         blocks["leaves_" + name]["bushy"] = {"texture": f"leaves_{name}_clump"}

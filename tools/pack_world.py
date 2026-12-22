@@ -2,7 +2,8 @@
 loam topsoil, a shrub, a crystal seed and a planter bed. Block names match
 `docs/design/world/content.md`. Surfaces are untinted, with clearly different top
 faces; their sides reuse the dirt texture. Deterministic pixel art on the 16 px tile."""
-from pack_palette import RAMPS, TILE, fbm, h, new_tile, noise_tile, pick, ramp
+from pack_palette import RAMPS, TILE, centered, fbm, h, new_tile, noise_tile, pick, ramp, vnoise
+from pack_terrain import bark, cut_end
 
 SURFACES = ("highland", "riverbank", "wetland", "gravel_flat", "snow_ridge", "dry_steppe", "boreal")
 TREES = ("birch", "pine", "steam")
@@ -51,19 +52,15 @@ def surface_tiles():
     return {f"biome_surface_{n}": t for n, t in zip(SURFACES, (hl, rb, wl, gf, sr, ds, bo))}
 
 
-def _log(colors, seed, twist=0, pale=False):
-    side, top = new_tile(), new_tile()
+def _birch_side(seed):
+    """Pale bark with dark horizontal scars."""
+    img = new_tile()
     for y in range(TILE):
         for x in range(TILE):
-            xx = x + int(twist * fbm(x, y, seed + 3) * 3)
-            grain = 0.35 * (1 if xx % 4 in (0, 1) else 0.2) + h(x, y // 2, seed) * 0.3
-            if pale and h(x // 2, y // 3, seed + 5) > 0.82:
-                grain = 0.0  # dark birch bark scars
-            side.putpixel((x, y), pick(colors, grain + (0.1 if pale else 0)))
-            d = max(abs(x - 7.5), abs(y - 7.5))
-            ring = 0.5 + 0.3 * (1 if int(d) % 3 == 0 else -0.4) + h(x, y, seed + 7) * 0.15
-            top.putpixel((x, y), pick(colors if d > 6 else RAMPS["wood"], ring))
-    return side, top
+            scar = h(x // 3, y, seed + 5) > 0.88 or h((x + 1) // 3, y - y % 5, seed + 6) > 0.8 and y % 5 == 2
+            v = 0.72 + centered(vnoise(x, y, seed, 4), 0.3) + centered(h(x, y // 2, seed + 1), 0.2)
+            img.putpixel((x, y), BIRCH[0] if scar else pick(BIRCH, v))
+    return img
 
 
 def _leaves(kind):
@@ -85,9 +82,10 @@ def _leaves(kind):
 
 def tree_tiles():
     tiles = {}
-    for name, colors, twist, pale in (("birch", BIRCH, 0, True), ("pine", PINE, 0, False), ("steam", STEAM, 1, False)):
-        side, top = _log(colors, 621 + len(tiles), twist, pale)
-        tiles[f"log_{name}_side"], tiles[f"log_{name}_top"] = side, top
+    for i, (name, colors) in enumerate((("birch", BIRCH), ("pine", PINE), ("steam", STEAM))):
+        seed = 621 + i * 3
+        tiles[f"log_{name}_side"] = _birch_side(seed) if name == "birch" else bark(colors, seed)
+        tiles[f"log_{name}_top"] = cut_end(colors, RAMPS["wood"], seed + 7)
         tiles[f"leaves_{name}"] = _leaves(name)
     return tiles
 

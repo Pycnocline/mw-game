@@ -86,7 +86,14 @@ def vnoise_f(x, y, seed, cell):
 
 
 def fbm(x, y, seed):
-    return 0.5 * vnoise(x, y, seed, 8) + 0.3 * vnoise(x, y, seed + 1, 4) + 0.2 * h(x, y, seed + 2)
+    """Two noise octaves plus grain. No octave is wider than a quarter tile: a wider one
+    leaves one light and one dark half per tile, which shows as stripes across a field."""
+    return 0.32 * vnoise(x, y, seed, 4) + 0.38 * vnoise(x, y, seed + 1, 2) + 0.3 * h(x, y, seed + 2)
+
+
+def centered(v, weight):
+    """A noise value in 0..1 as an offset around zero, `weight` wide."""
+    return (v - 0.5) * weight
 
 
 def pick(colors, v, shift=0):

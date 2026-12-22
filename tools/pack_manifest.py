@@ -4,12 +4,16 @@ from pathlib import Path
 
 from PIL import Image
 
+from pack_building_blocks import building_blocks
+from pack_chests import chest_blocks
 from pack_decor_blocks import decor_blocks
+from pack_groves import grove_blocks
 from pack_gui import gui_manifest
 from pack_fluid_fields import fluid_field_blocks
 from pack_fluids import fluid_blocks
 from pack_foliage import add_finishes
 from pack_frontier import frontier_blocks
+from pack_props import prop_blocks
 from pack_ruins import ruin_blocks
 from pack_shell_blocks import shell_blocks
 from pack_steam import steam_blocks
@@ -74,17 +78,8 @@ def blocks():
         b["specialty_" + n] = {"model": "cross", "render": "cutout", "texture": "specialty_" + n}
     b["specialty_red_crystal"]["light"] = {"level": 4, "color": "#ff6070"}
     b.update(decor_blocks())
-    # The torch is a five-variant family: north, east, south, west wall and floor.
-    # Wall variants are authored on the north wall and turned; the post leans out of the wall.
-    for turns, label in enumerate(("north", "east", "south", "west", "floor")):
-        post = {"from": [6, 0, 6], "to": [10, 13, 10], "faces": {"all": "torch"}}
-        if label != "floor":
-            post["tilt"] = {"dir": "south", "deg": 25, "pivot": [8, 0, 8], "shift": [0, 3, -5.5]}
-        parts = {"boxes": [post]}
-        if 0 < turns < 4:
-            parts["rotate_y"] = turns
-        b["torch_" + label] = {"model": "faces", "render": "cutout", "faces": {"all": "torch"},
-                               "light": {"level": 14, "color": "#ffb25a"}, "parts": parts}
+    b.update(prop_blocks())
+    b.update(chest_blocks())
     for half in ("lower", "upper"):
         for state, hi in (("closed", [16, 16, 3]), ("open", [3, 16, 16])):
             b[f"wooden_door_{half}_{state}"] = {
@@ -95,15 +90,6 @@ def blocks():
         "model": "faces", "render": "cutout", "faces": {"all": "planks"},
         "parts": {"boxes": [{"from": [0, 0, 0], "to": [16, 9, 16], "faces": {"all": "planks"}}]},
     }
-    b["furnace"] = {"model": "faces", "faces": {
-        "front": "furnace_front", "side": "furnace_side", "up": "furnace_side", "down": "furnace_side"}}
-    b["workbench"] = {"model": "faces", "faces": {
-        "up": "workbench_top", "down": "planks", "side": "workbench_side"}}
-    b["chest"] = {"model": "faces", "faces": {
-        "front": "chest_front", "side": "chest_side", "up": "chest_top", "down": "chest_top"}}
-    # Bigger chests share the plain chest's look until the pack gives them their own.
-    for big in ("chest_copper", "chest_iron"):
-        b[big] = dict(b["chest"])
     b["tank"] = {"model": "faces", "faces": {"side": "tank_side", "up": "tank_top", "down": "tank_top"}}
     for m in MACHINES:
         b[m] = {"model": "faces", "faces": {
@@ -136,9 +122,6 @@ def blocks():
     for tier in range(TIERS):
         for variant in ("pipe_sealed", "pipe_wide", "pipe_wide_sealed"):
             b[f"{variant}_t{tier}"] = dict(b[f"pipe_t{tier}"])
-    b["freq_chest"] = dict(b["chest"])
-    for tier in (1, 2, 3):
-        b[f"chest_t{tier}"] = dict(b["chest_copper"])
     for tier in (1, 2):
         b[f"tank_t{tier}"] = dict(b["tank"])
     for tier in range(8):
@@ -151,6 +134,8 @@ def blocks():
     b.update(ruin_blocks())
     b.update(fluid_blocks())
     b.update(frontier_blocks())
+    b.update(building_blocks())
+    b.update(grove_blocks())
     add_finishes(b)
     # storage lines share the conduit geometry; 2D faces remain the fallback
     for key in [*VAULT_LINES, *("vault_" + k for k, _ in DYED_LINES)]:
