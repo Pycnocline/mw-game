@@ -3,6 +3,8 @@
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
+use mw_worldgen::water_tone::precipitation_at;
+use std::sync::Arc;
 
 /// 工厂外观写入地形的世界写者编号。
 pub(super) const FACTORY_WRITER: u64 = crate::authority::writers::FACTORY;
@@ -33,9 +35,17 @@ impl AuthorityState {
         let now = self.world.now_ms();
         let weather = mw_world::environment::WeatherRegistry::new();
         let raining = self.wildlife.environment().view(&weather).precipitation >= 50;
+        let (seed, main) = (self.wildlife.seed() as i64, self.cur_dim.is_main());
         match self.factory.as_mut() {
             Some(f) => {
-                f.set_raining(raining);
+                let at = move |p: mw_world::BlockPos| {
+                    if !main {
+                        return mw_world::Precipitation::Rain;
+                    }
+                    let kind = precipitation_at(seed, p.x.into(), p.z.into());
+                    kind.at_height(p.y)
+                };
+                f.report_weather(raining, Arc::new(at));
                 for pos in f.furnaces_to_catch_up() {
                     self.chests.catch_up(pos, now);
                 }

@@ -133,7 +133,7 @@ fn a_rain_catcher_hears_the_weather_from_the_host() {
         chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
     };
     let revs = BTreeMap::from([([0, 0, 0], 1)]);
-    host.set_raining(true);
+    host.report_weather(true, std::sync::Arc::new(|_| mw_world::Precipitation::Rain));
     host.step(&snap, &revs, 0).unwrap();
     let sites = host.state_mut().sites.as_mut().expect("站点宿主已装配");
     sites.advance(60_000).unwrap();

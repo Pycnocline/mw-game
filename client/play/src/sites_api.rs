@@ -5,17 +5,18 @@ use crate::game::VoxelGame;
 use mw_world::BlockPos;
 
 impl VoxelGame {
-    /// 把当前是否下雨告诉站点宿主（集雨桶用）。
+    /// 把天气告诉工厂：集雨桶和光伏按所在地区算。
     #[cfg(feature = "factory")]
     pub(crate) fn report_rain(&mut self, raining: bool) {
-        if let Some(sites) = self
+        let columns = self.dim.precipitation.clone();
+        let at = move |p: BlockPos| columns(p.x, p.z).at_height(p.y);
+        if let Some(factory) = self
             .dim
             .simulation
             .edit(mw_mod_machine::MACHINE_ID)
             .and_then(|s| s.factory.as_mut())
-            .and_then(|f| f.sites.as_mut())
         {
-            sites.set_raining(raining);
+            factory.report_weather(raining, std::sync::Arc::new(at));
         }
     }
 

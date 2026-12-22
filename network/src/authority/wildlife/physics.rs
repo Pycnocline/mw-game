@@ -18,7 +18,7 @@ use anyhow::{Context, Result};
 use mw_mod_environment::EnvironmentRead;
 use mw_mod_physics::{decode_v1, encode_v1, PhysicsState, Pos};
 use mw_runtime::StateStore;
-use mw_world::{snow_steps, snowfall, BlockId, Chunk, ChunkPos, LocalPos};
+use mw_world::{snow_steps, snowfall, snowmelt, BlockId, Chunk, ChunkPos, LocalPos};
 use mw_worldgen::water_tone::precipitation_at;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -169,8 +169,8 @@ impl AuthorityState {
         let now = self.world.now_ms();
         let blocks = self.physics_blocks()?;
         let weather = mw_world::environment::WeatherRegistry::new();
-        let snowing =
-            self.cur_dim.is_main() && self.wildlife.environment().view(&weather).precipitation > 0;
+        let snowing = self.wildlife.environment().view(&weather).precipitation > 0;
+        let outdoors = self.cur_dim.is_main();
         let seed = self.wildlife.env.seed();
         let host = &mut self.wildlife.physics;
         let steps = snow_steps(host.state.now_ms(), now);
@@ -185,11 +185,17 @@ impl AuthorityState {
             };
             host.observe(&view, &self.chunk_revs);
             let mut proposed = host.state.advance(&view, now);
-            if snowing {
+            if outdoors {
                 let chunks = || terrain.chunks.keys().copied();
                 let kind = |x: i32, z: i32| precipitation_at(seed as i64, x.into(), z.into());
                 let fallen: BTreeMap<Pos, BlockId> = steps
-                    .flat_map(|step| snowfall(&view, &*blocks, seed, step, chunks(), kind))
+                    .flat_map(|step| {
+                        if snowing {
+                            snowfall(&view, &*blocks, seed, step, chunks(), kind)
+                        } else {
+                            snowmelt(&view, &*blocks, seed, step, chunks())
+                        }
+                    })
                     .map(|(p, b)| ([p.x, p.y, p.z], b))
                     .collect();
                 proposed.sets.extend(fallen);
@@ -215,5 +221,12 @@ impl AuthorityState {
             }
         }
         Ok(())
+    }
+}
+
+impl super::Wildlife {
+    /// 世界种子，查地区降水用。
+    pub(in crate::authority) fn seed(&self) -> u64 {
+        self.env.seed()
     }
 }

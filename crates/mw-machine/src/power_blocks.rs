@@ -71,6 +71,7 @@ pub struct PowerBlocks {
     pub(crate) feeds: BTreeMap<BlockPos, (usize, usize)>,
     site: site_terminal::Terminals,
     drive: drive::Driven,
+    weather: free::Weather,
 }
 
 mod control;

@@ -7,7 +7,9 @@ use mw_runtime::sites::world_link::{
     collect, CollectRequests, RainAware, WorldRequest, WorldRequests,
 };
 use mw_runtime::sites::SiteViews;
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World};
+use mw_world::{
+    BlockAccess, BlockId, BlockPos, BlockRegistry, Precipitation, PrecipitationAt, Registry, World,
+};
 use std::collections::BTreeMap;
 
 /// 一次世界泵最多跑几轮：读答复后站点可能立刻排写请求或下一条读请求。
@@ -42,16 +44,19 @@ fn tell_rain<V: RainAware + Send + Sync + 'static>(
     target: &str,
     raining: bool,
 ) {
+    let at = host.precipitation_at.clone();
+    let wet = |p: BlockPos| raining && at.as_ref().is_none_or(|at| at(p) == Precipitation::Rain);
     let stale: Vec<BlockPos> = match host.snapshot::<SiteViews<V>>() {
         Some(views) => views
             .iter()
-            .filter(|(_, v)| v.rain_seen().is_some_and(|seen| seen != raining))
-            .map(|(p, _)| BlockPos::new(p.x, p.y, p.z))
+            .map(|(p, v)| (BlockPos::new(p.x, p.y, p.z), v.rain_seen()))
+            .filter(|&(p, seen)| seen.is_some_and(|seen| seen != wet(p)))
+            .map(|(p, _)| p)
             .collect(),
         None => return,
     };
     for pos in stale {
-        if let Err(e) = host.command(target, "rain", pos, &u8::from(raining).to_string()) {
+        if let Err(e) = host.command(target, "rain", pos, &u8::from(wet(pos)).to_string()) {
             eprintln!("天气通知失败：{e}");
         }
     }
@@ -112,6 +117,11 @@ impl SiteHost {
     /// 登记关心天气的站点模块：之后 [`Self::set_raining`] 的状态在喂世界事件时告诉它。
     pub fn watch_rain<V: RainAware + Send + Sync + 'static>(&mut self, target: &'static str) {
         self.rain_watches.push((tell_rain::<V>, target));
+    }
+
+    /// 登记各地区下什么：集雨桶只在下雨的地方接水。
+    pub fn set_precipitation_at(&mut self, at: PrecipitationAt) {
+        self.precipitation_at = Some(at);
     }
 
     /// 宿主每刻报告当前是否下雨。
@@ -267,5 +277,16 @@ impl WorldAccess for Overlay<'_> {
         self.seen.insert(pos, id);
         self.edits.push((pos, id));
         true
+    }
+}
+
+impl crate::FactoryState {
+    /// 宿主每刻报告天气：集雨桶和光伏都按所在地区算。
+    pub fn report_weather(&mut self, raining: bool, at: PrecipitationAt) {
+        if let Some(sites) = &mut self.sites {
+            sites.set_raining(raining);
+            sites.set_precipitation_at(at.clone());
+        }
+        self.industry.shop.factory.set_weather(raining, at);
     }
 }

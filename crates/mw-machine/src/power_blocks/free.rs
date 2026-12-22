@@ -6,8 +6,31 @@ use super::{GeneratorKind, PowerBlocks, Terminal};
 use crate::factory::Factory;
 use crate::solar::FreeModel;
 use mw_power::{rated_power, Grid, Power};
-use mw_world::{BlockPos, WorldEvent};
+use mw_world::{BlockPos, Precipitation, PrecipitationAt, WorldEvent};
 use std::collections::BTreeMap;
+
+/// What the host last said about the weather; clouds dim sun sources.
+#[derive(Default)]
+pub(super) struct Weather {
+    precipitating: bool,
+    at: Option<PrecipitationAt>,
+}
+
+impl Weather {
+    /// Sun output under cloud is two fifths; dry regions stay clear.
+    fn dimmed(&self, pos: BlockPos, permille: u64) -> u64 {
+        let cloudy = self.precipitating
+            && self
+                .at
+                .as_ref()
+                .is_none_or(|at| at(pos) != Precipitation::None);
+        if cloudy {
+            permille * 2 / 5
+        } else {
+            permille
+        }
+    }
+}
 
 /// Highest tier a creative source can be set to.
 pub const CREATIVE_MAX_TIER: u8 = 7;
@@ -51,6 +74,10 @@ impl PowerBlocks {
                     _ => free.sky_permille(ms),
                 };
                 last = Some((free, permille));
+                let permille = match free {
+                    FreeModel::Sun => self.weather.dimmed(pos, permille),
+                    _ => permille,
+                };
                 g.max_output * permille / 1000
             } else {
                 0
@@ -98,6 +125,15 @@ impl PowerBlocks {
 }
 
 impl Factory {
+    /// Say whether it is raining or snowing somewhere, and what falls where.
+    /// Takes effect from the next whole second of game time.
+    pub fn set_weather(&mut self, precipitating: bool, at: PrecipitationAt) {
+        self.power.weather = Weather {
+            precipitating,
+            at: Some(at),
+        };
+    }
+
     /// Set the tier of the creative source at `pos` (0 to 7) and rebuild the network at once.
     /// Returns the tier now in force, `None` when no creative source is there.
     pub fn set_creative_tier(&mut self, pos: BlockPos, tier: u8) -> Option<u8> {

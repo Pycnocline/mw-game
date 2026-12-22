@@ -1,7 +1,7 @@
 //! 站点宿主的装配与天气通知。
 use super::FactoryHost;
 use mw_factory_host::{FactoryState, SiteBinding};
-use mw_world::Registry;
+use mw_world::{PrecipitationAt, Registry};
 
 /// 装配站点型玩法模块，与单机同一份汇总；装不上只记日志。
 pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
@@ -73,10 +73,8 @@ impl FactoryHost {
         self.state.structures.hall_cells(at, blocks)
     }
 
-    /// 报告当前是否下雨（集雨桶用）。
-    pub(in crate::authority) fn set_raining(&mut self, raining: bool) {
-        if let Some(sites) = &mut self.state.sites {
-            sites.set_raining(raining);
-        }
+    /// 报告当前天气：集雨桶和光伏按所在地区算。
+    pub(in crate::authority) fn report_weather(&mut self, raining: bool, at: PrecipitationAt) {
+        self.state.report_weather(raining, at);
     }
 }
