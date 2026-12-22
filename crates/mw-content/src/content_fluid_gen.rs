@@ -22,6 +22,12 @@ impl Content {
         for &(b, tier) in &self.transformers {
             factory.cables.register_transformer(b, tier);
         }
+        // 水车和风轮没接线时直接带动挨着的一台机器。
+        for (b, k) in &self.generators {
+            if matches!(k.free, Some(FreeModel::Flow { .. } | FreeModel::Wind)) {
+                factory.cables.register_direct_drive(*b);
+            }
+        }
         for &(b, kind) in &self.bus {
             factory.register_bus_block(b, kind);
         }

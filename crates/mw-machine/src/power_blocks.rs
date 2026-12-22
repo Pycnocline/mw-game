@@ -69,8 +69,10 @@ pub struct PowerBlocks {
     manual: BTreeMap<BlockId, Energy>,
     pub(crate) feeds: BTreeMap<BlockPos, (usize, usize)>,
     site: site_terminal::Terminals,
+    drive: drive::Driven,
 }
 
+mod drive;
 mod free;
 mod fuel;
 mod site;
@@ -265,11 +267,12 @@ impl PowerBlocks {
     }
 
     /// Move terminals to their nodes in a rebuilt network, with one grid rebuild.
-    pub fn rewire(&self, grid: &mut Grid, net: &Network) {
-        self.bind(grid, &net.attach);
+    pub fn rewire(&mut self, grid: &mut Grid, net: &Network) {
+        self.bind(grid, net);
     }
 
-    pub(crate) fn bind(&self, grid: &mut Grid, attach: &BTreeMap<BlockPos, usize>) {
+    pub(crate) fn bind(&mut self, grid: &mut Grid, net: &Network) {
+        let attach = &net.attach;
         let (mut sources, mut stores) = (Vec::new(), Vec::new());
         for (pos, t) in &self.at {
             let Some(&node) = attach.get(pos) else {
@@ -282,5 +285,6 @@ impl PowerBlocks {
         }
         self.site.rewire(attach, &mut sources, &mut stores);
         grid.set_terminal_nodes(&sources, &stores);
+        self.rebind_driven(grid, net);
     }
 }

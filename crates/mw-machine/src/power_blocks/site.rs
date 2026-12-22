@@ -26,7 +26,13 @@ impl PowerBlocks {
     }
 
     /// Recompute the terrain-driven sources the events touch. Call after sync.
-    pub fn refresh_site(&self, grid: &mut Grid, world: &dyn BlockAccess, events: &[WorldEvent]) {
+    pub fn refresh_site(
+        &mut self,
+        grid: &mut Grid,
+        world: &dyn BlockAccess,
+        events: &[WorldEvent],
+    ) {
+        let mut changes = Vec::new();
         for (&pos, terminal) in &self.at {
             let Terminal::Source(i, block) = *terminal else {
                 continue;
@@ -56,6 +62,10 @@ impl PowerBlocks {
                 }
                 _ => continue,
             };
+            changes.push((pos, i, out));
+        }
+        for (pos, i, out) in changes {
+            let out = self.drive.note(pos, out);
             grid.set_free_output(i, out);
         }
     }

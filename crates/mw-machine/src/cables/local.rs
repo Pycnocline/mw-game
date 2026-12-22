@@ -37,7 +37,7 @@ impl Factory {
         all.extend(self.cables.extra.keys());
         all.sort();
         all.dedup();
-        let (net, nodes) = self.cables.indexed_network(&all);
+        let (mut net, nodes) = self.cables.indexed_network(&all);
         for (pos, node) in &mut self.cables.extra {
             *node = net.attach[pos];
         }
@@ -51,8 +51,8 @@ impl Factory {
         self.machines.bind(&mut self.plant, &net.attach);
         let grid = self.plant.grid_mut();
         grid.defer_topology();
-        grid.set_network(net.nodes, net.links);
-        self.power.bind(grid, &net.attach);
+        grid.set_network(net.nodes, std::mem::take(&mut net.links));
+        self.power.bind(grid, &net);
         grid.finish_topology();
         self.cables.layout = Some(Layout {
             nodes,

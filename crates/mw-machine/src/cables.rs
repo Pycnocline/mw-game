@@ -9,6 +9,7 @@ mod bus;
 mod bus_api;
 mod bus_rules;
 mod diode;
+mod drive;
 mod extra;
 mod local;
 mod meter;
@@ -29,6 +30,8 @@ pub struct Network {
     pub nodes: usize,
     pub links: Vec<Link>,
     pub attach: BTreeMap<BlockPos, usize>,
+    /// Sources with no cable that drive a touching machine directly.
+    pub driven: std::collections::BTreeSet<BlockPos>,
 }
 
 pub use bus::{BusBlock, MAX_SPAN, REMOTE_CAPACITY};
@@ -40,6 +43,7 @@ pub struct CableMap {
     wires: Wires,
     transformers: transformer::Transformers,
     switches: switch::Switches,
+    drives: drive::Drives,
     diodes: diode::Diodes,
     meters: meter::Meters,
     bus: bus::Bus,
@@ -188,6 +192,7 @@ impl CableMap {
                     changed |= self.wires.set(pos, self.kinds.get(&new).copied());
                     changed |= self.transformers.set(pos, new);
                     changed |= self.switches.set(pos, new);
+                    changed |= self.drives.set(pos, new);
                     changed |= self.diodes.set(pos, new);
                     changed |= self.bus.set(pos, new);
                     self.meters.set(pos, new);
@@ -197,6 +202,7 @@ impl CableMap {
                         changed |= self.wires.reconcile(c, chunk, &self.kinds);
                         changed |= self.transformers.reconcile(c, chunk);
                         changed |= self.switches.reconcile(c, chunk);
+                        changed |= self.drives.reconcile(c, chunk);
                         changed |= self.diodes.reconcile(c, chunk);
                         changed |= self.bus.reconcile(c, chunk);
                         self.meters.reconcile(c, chunk);
@@ -213,7 +219,8 @@ impl CableMap {
     }
 
     /// Nodes follow cable position order, so every run builds the same network.
-    /// Terminals with no cable on any face get a node of their own.
+    /// Terminals with no cable on any face get a node of their own, unless a direct
+    /// drive shares it with a touching machine.
     pub fn network(&self, terminals: &[BlockPos]) -> Network {
         self.build_network(terminals).net
     }

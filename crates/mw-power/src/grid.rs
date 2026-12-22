@@ -130,6 +130,17 @@ impl Grid {
         self.rebuild_after_edit();
     }
 
+    /// Change what a source can push: its port tier and output cap. Does nothing
+    /// if both are already so.
+    pub fn set_source_rating(&mut self, source: usize, tier: u8, max_output: Power) {
+        let s = &mut self.spec.sources[source];
+        if (s.port.tier, s.max_output) == (tier, max_output) {
+            return;
+        }
+        (s.port.tier, s.max_output) = (tier, max_output);
+        self.rebuild_after_edit();
+    }
+
     pub fn set_source_node(&mut self, source: usize, node: usize) {
         self.spec.sources[source].port.node = node;
         self.rebuild_after_edit();

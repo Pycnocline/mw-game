@@ -42,7 +42,7 @@ pub(crate) fn err<T>(msg: String) -> Result<T, ContentError> {
 /// Resolved first-tier content, ready to register on a [`Factory`].
 pub struct Content {
     cables: Vec<(BlockId, CableKind)>,
-    generators: Vec<(BlockId, GeneratorKind)>,
+    pub(crate) generators: Vec<(BlockId, GeneratorKind)>,
     pub(crate) transformers: Vec<(BlockId, u8)>,
     lines: LineParts,
     pub(crate) bus: Vec<(BlockId, mw_machine::BusBlock)>,

@@ -55,6 +55,7 @@ impl PowerBlocks {
             } else {
                 0
             };
+            let power = self.drive.boost(pos, power);
             if grid.free_output(i) != power {
                 out.push((i, power));
             }

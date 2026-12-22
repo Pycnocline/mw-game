@@ -104,18 +104,21 @@ impl CableMap {
         let mut sorted = terminals.to_vec();
         sorted.sort();
         let mut sides = Face::ALL.map(|_| index.cursor());
-        let attach = sorted
+        let mut loose = std::collections::BTreeSet::new();
+        let mut attach: std::collections::BTreeMap<_, _> = sorted
             .into_iter()
             .map(|pos| {
                 let mut around = Face::ALL.into_iter().zip(&mut sides);
                 let found = around.find_map(|(f, cursor)| cursor.seek(pos.neighbor(f)));
                 let node = found.unwrap_or_else(|| {
+                    loose.insert(pos);
                     nodes += 1;
                     nodes - 1
                 });
                 (pos, node)
             })
             .collect();
+        let driven = self.drives.couple(&loose, &mut attach);
         let (bus_links, stations) = self.bus.links(&index, &bus, &attach);
         links.extend(bus_links);
         Build {
@@ -123,6 +126,7 @@ impl CableMap {
                 nodes,
                 links,
                 attach,
+                driven,
             },
             index,
             stations,
