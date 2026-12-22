@@ -22,7 +22,7 @@
       "inputs": [
         [
           "fluid_extract",
-          120
+          4
         ]
       ]
     },
@@ -33,7 +33,7 @@
       "inputs": [
         [
           "culture_medium",
-          60
+          4
         ]
       ]
     },
