@@ -102,10 +102,7 @@ impl<'a> Wiring for BaseWiring<'a> {
                     hand,
                     look,
                 },
-            ) => {
-                let target = use_block::offset(*pos, *face)?;
-                use_block::check_terrain(v, who, target, (*hand, *face, *look), plans)
-            }
+            ) => use_block::check_terrain(v, who, *pos, (*hand, *face, *look), plans),
             (PLAYER, Action::Palette { item, button }) => {
                 inv::check_palette(v, who, *item, *button, plans)
             }

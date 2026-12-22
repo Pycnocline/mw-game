@@ -245,6 +245,12 @@ impl TerrainRead for TerrainSnap {
         self.specs.names.get(name).copied()
     }
 
+    fn stacked(&self, pos: [i32; 3], face: u8, block: BlockId) -> Option<BlockId> {
+        let state = |id: BlockId| self.specs.states.get(id.0 as usize).copied().flatten();
+        let face = *mw_world::Face::ALL.get(usize::from(face))?;
+        mw_world::stack_states(state(self.block(pos)?)?, face, state(block)?)
+    }
+
     fn placed_variant(&self, block: BlockId, face: u8, look: u8) -> Option<BlockId> {
         let state = self.specs.states.get(block.0 as usize).copied().flatten();
         placed_variant(state, block, face, look)

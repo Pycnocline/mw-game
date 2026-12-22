@@ -54,6 +54,11 @@ pub trait TerrainRead {
     fn placed_variant(&self, block: BlockId, _face: u8, _look: u8) -> Option<BlockId> {
         Some(block)
     }
+    /// 半砖叠成整格：`pos` 处是半砖、`face` 是它朝空着那半边的面、`block` 是同种半砖时，
+    /// 返回叠成后的方块。
+    fn stacked(&self, _pos: BlockPos, _face: u8, _block: BlockId) -> Option<BlockId> {
+        None
+    }
 }
 
 /// 宿主的区块存储。只在 [`crate::commit`] 里被调用。

@@ -103,4 +103,7 @@ SHAPED = {
 
 def furniture_blocks():
     """Entries without the base: prefix."""
-    return {key: build(*tiles) for key, (build, *tiles) in SHAPED.items()}
+    out = {key: build(*tiles) for key, (build, *tiles) in SHAPED.items()}
+    for key in ("table", "chair"):  # part of the survival base
+        del out[key]["feature"]
+    return out

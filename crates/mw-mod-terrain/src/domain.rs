@@ -28,6 +28,17 @@ pub enum Intent {
         /// 预期区块修订。
         expect: Option<u64>,
     },
+    /// 在已有半砖上放同种半砖，叠成整格。
+    Stack {
+        /// 已有半砖所在的格。
+        pos: BlockPos,
+        /// 被点的面。
+        face: u8,
+        /// 手里的半砖。
+        block: BlockId,
+        /// 预期区块修订。
+        expect: Option<u64>,
+    },
     /// 切换木门开关，`lower` 是下半格，上下两半在同一个计划里。
     DoorToggle {
         /// 下半格位置。
@@ -223,6 +234,19 @@ impl Domain for TerrainDomain {
             Intent::Place { pos, block, expect } => {
                 expect_rev(view, pos, expect)?;
                 finish(view, check_place(view, pos, block)?)
+            }
+            Intent::Stack {
+                pos,
+                face,
+                block,
+                expect,
+            } => {
+                expect_rev(view, pos, expect)?;
+                loaded(view, pos)?;
+                let full = view
+                    .stacked(pos, face, block)
+                    .ok_or(Reject::Invalid("这里叠不上"))?;
+                finish(view, vec![(pos, full)])
             }
             Intent::Remove { pos, expect } => {
                 expect_rev(view, pos, expect)?;

@@ -1,6 +1,6 @@
 //! 方块的破坏规格：硬度、工具门槛、掉落表与容器种类。
 
-use mw_world::{BlockId, BlockRegistry, ToolKind, UNBREAKABLE};
+use mw_world::{BlockId, BlockRegistry, StateKind, ToolKind, UNBREAKABLE};
 
 /// 方块自带的容器种类，决定拆除前要先清空哪类存储。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,6 +36,11 @@ impl BreakSpec {
     }
 }
 
+fn doubled(def: &mw_world::BlockDef) -> bool {
+    def.state
+        .is_some_and(|s| s.kind == StateKind::Slab && s.index == 2)
+}
+
 /// 由方块注册表生成破坏规格。
 ///
 /// `drop_item` 按方块名给出掉落物品名，通常是
@@ -66,7 +71,8 @@ pub fn break_spec_from(
         tool,
         min_tier,
         drops: drop_item(&def.name)
-            .map(|item| (item, 1))
+            // 叠成整格的半砖拆掉还是两块。
+            .map(|item| (item, if doubled(def) { 2 } else { 1 }))
             .into_iter()
             .collect(),
         container,

@@ -244,6 +244,34 @@
    "category": "block",
    "max_stack": 64,
    "color": 16757338
+  },
+  {
+   "key": "hatch_wood",
+   "name": "木活板门",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11043406
+  },
+  {
+   "key": "curtain",
+   "name": "布帘",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15263970
+  },
+  {
+   "key": "table",
+   "name": "桌子",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11043406
+  },
+  {
+   "key": "chair",
+   "name": "椅子",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11043406
   }
  ],
  "recipes": [
@@ -739,6 +767,72 @@
    "output": {
     "item": "lantern",
     "count": 2
+   }
+  },
+  {
+   "id": "hatch_wood",
+   "station": "workbench",
+   "shape": [
+    "PPP",
+    "PPP"
+   ],
+   "key": {
+    "P": "plank"
+   },
+   "output": {
+    "item": "hatch_wood",
+    "count": 2
+   }
+  },
+  {
+   "id": "curtain",
+   "station": "workbench",
+   "shape": [
+    "SSS",
+    "C C",
+    "C C"
+   ],
+   "key": {
+    "S": "stick",
+    "C": "cloth_white"
+   },
+   "output": {
+    "item": "curtain",
+    "count": 2
+   }
+  },
+  {
+   "id": "table",
+   "station": "workbench",
+   "shape": [
+    "PPP",
+    "S S",
+    "S S"
+   ],
+   "key": {
+    "P": "plank",
+    "S": "stick"
+   },
+   "output": {
+    "item": "table",
+    "count": 1
+   }
+  },
+  {
+   "id": "chair",
+   "station": "workbench",
+   "shape": [
+    "P  ",
+    "PPP",
+    "S S"
+   ],
+   "key": {
+    "P": "plank",
+    "S": "stick"
+   },
+   "output": {
+    "item": "chair",
+    "count": 1
    }
   }
  ],

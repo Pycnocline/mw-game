@@ -211,6 +211,15 @@ impl BlockTable {
         self.ids.get(&reference.def(picked)?.name).copied()
     }
 
+    /// 半砖叠整格，规则同单机；编号按名称对回存档方块表。
+    pub(super) fn stacked(&self, under: BlockId, face: u8, block: BlockId) -> Option<BlockId> {
+        let reference = reference().ok()?;
+        let known = |id: BlockId| reference.lookup(self.names.get(id.0 as usize)?);
+        let face = *mw_world::Face::ALL.get(usize::from(face))?;
+        let full = mw_world::merge_slab(reference, known(under)?, face, known(block)?)?;
+        self.ids.get(&reference.def(full)?.name).copied()
+    }
+
     pub(super) fn spec(&self, block: BlockId) -> Option<BreakSpec> {
         self.specs.get(block.0 as usize)?.clone()
     }

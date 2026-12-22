@@ -280,7 +280,15 @@ pub fn merge_slab(
     hit_face: Face,
     placing: BlockId,
 ) -> Option<BlockId> {
-    let (e, p) = (registry.state(existing)?, registry.state(placing)?);
+    stack_states(
+        registry.state(existing)?,
+        hit_face,
+        registry.state(placing)?,
+    )
+}
+
+/// 同 [`merge_slab`]，直接给两块的状态族位置；没有注册表的宿主用。
+pub fn stack_states(e: StateInfo, hit_face: Face, p: StateInfo) -> Option<BlockId> {
     if e.kind != StateKind::Slab || p.kind != StateKind::Slab || e.first != p.first {
         return None;
     }

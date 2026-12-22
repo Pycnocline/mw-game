@@ -234,11 +234,9 @@ impl VoxelGame {
                 _ => None,
             };
             if let Some(click) = click {
+                let cell = self.placed_cell(target, block, at, overlap)?;
                 let world = self.dim.streamer.world();
                 if is_door && !crate::doors::can_place_door(world, &*self.registry, at, overlap) {
-                    return None;
-                }
-                if self.body_hits(at, block, overlap) {
                     return None;
                 }
                 requests.push(Req {
@@ -248,7 +246,10 @@ impl VoxelGame {
                         hand: u8::from(hand == Hand::Off),
                         look: ctx.to_code(),
                     },
-                    tag: Tag::Place { at, door: is_door },
+                    tag: Tag::Place {
+                        at: cell,
+                        door: is_door,
+                    },
                 });
                 return None;
             }

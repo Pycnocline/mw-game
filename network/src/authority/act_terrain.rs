@@ -97,6 +97,10 @@ impl TerrainRead for LocalTerrain {
         self.table.id(name)
     }
 
+    fn stacked(&self, pos: BlockPos, face: u8, block: BlockId) -> Option<BlockId> {
+        self.table.stacked(self.block(pos)?, face, block)
+    }
+
     fn placed_variant(&self, block: BlockId, face: u8, look: u8) -> Option<BlockId> {
         self.table.placed(block, face, look)
     }

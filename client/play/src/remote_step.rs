@@ -113,6 +113,10 @@ impl VoxelGame {
                 .target
                 .filter(|_| survival.is_some() && main_hand)
                 .and_then(|hit| self.remote_click(pos, hit, &out.camera, held, block));
+            // 半砖叠整格时服务端改的是被点的那一格，预测也改那一格。
+            let (pos, block) = click
+                .and_then(|_| self.stack_slab(out.target, block))
+                .unwrap_or((pos, block));
             if self.predict_remote_place(pos, block, click) {
                 placed = Some(pos);
             }
