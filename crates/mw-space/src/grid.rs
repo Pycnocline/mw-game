@@ -58,6 +58,31 @@ impl Grid {
         }
     }
 
+    /// 把绕过整圈的坐标收回一圈以内。直格子原样返回。
+    #[must_use]
+    pub fn unwind(&self, p: [f64; 3]) -> [f64; 3] {
+        match self {
+            Self::Straight => p,
+            Self::Ring(ring) => [
+                p[0].rem_euclid(f64::from(ring.along())),
+                p[1],
+                p[2].rem_euclid(f64::from(ring.around())),
+            ],
+        }
+    }
+
+    /// `p` 的等价坐标里离 `to` 最近的一个。直格子原样返回，环面会加减整圈。
+    #[must_use]
+    pub fn near(&self, p: [f64; 3], to: [f64; 3]) -> [f64; 3] {
+        match self {
+            Self::Straight => p,
+            Self::Ring(ring) => {
+                let d = ring.delta(flat(to), flat(p));
+                [to[0] + d.u, p[1], to[2] + d.s]
+            }
+        }
+    }
+
     /// 从格子里的 `from` 出发，沿空间内的直线走 `distance` 格以后，落在格子里的哪里。
     ///
     /// `dir` 按 `from` 处格子三个轴的方向给出。环面的结果接着 `from` 往外数，不归一，

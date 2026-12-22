@@ -1,0 +1,126 @@
+//! 空间里的方块，变成玩家看到的视图。
+use crate::convert::{d3, f3};
+use glam::{IVec3, Vec3};
+use mw_player::{Aabb, Bend, Medium, VoxelView, WorldView};
+use mw_ring::{Cell, RingShape, Zone, SKIN_LAYERS};
+use mw_space::Grid;
+use mw_space_store::Space;
+use mw_world::{BlockRegistry, HarvestReq};
+
+/// 一个空间的视图。没放过方块的地方是空气。
+///
+/// 大环另有两处不在方块数据里：表皮底下的骨架，以及圆弧边缘的地面。它们实心、挖不动。
+pub struct SpaceView<'a, R: BlockRegistry> {
+    cells: WorldView<'a, Space, R>,
+    grid: Grid,
+    down: Vec3,
+}
+
+impl<'a, R: BlockRegistry> SpaceView<'a, R> {
+    /// 建立视图。`down` 是重力方向，按格子三个轴给出；大环和水平的平台传 [`Vec3::NEG_Y`]，
+    /// 倾斜的载具传外层的正下方换到格子里的结果。
+    #[must_use]
+    pub fn new(space: &'a Space, registry: &'a R, grid: Grid, down: Vec3) -> Self {
+        Self {
+            cells: WorldView::new(space, registry),
+            grid,
+            down,
+        }
+    }
+
+    fn ring(&self) -> Option<&RingShape> {
+        match &self.grid {
+            Grid::Straight => None,
+            Grid::Ring(ring) => Some(ring),
+        }
+    }
+
+    /// 骨架或边缘地面。
+    fn frame(&self, c: IVec3) -> bool {
+        self.ring().is_some_and(|ring| {
+            let rim = || {
+                let middle = f64::from(c.z) + 0.5;
+                ring.zone(middle) == Zone::Rim || !ring.buildable(cell(c))
+            };
+            c.y < -SKIN_LAYERS || (c.y < 0 && rim())
+        })
+    }
+
+    fn editable(&self, c: IVec3) -> bool {
+        self.ring().is_none_or(|ring| ring.buildable(cell(c)))
+    }
+}
+
+fn cell(c: IVec3) -> Cell {
+    Cell {
+        u: c.x,
+        h: c.y,
+        s: c.z,
+    }
+}
+
+impl<R: BlockRegistry> VoxelView for SpaceView<'_, R> {
+    fn medium(&self, c: IVec3) -> Medium {
+        if self.frame(c) {
+            Medium::Solid
+        } else {
+            self.cells.medium(c)
+        }
+    }
+
+    fn bend(&self) -> Option<&dyn Bend> {
+        self.ring().map(|_| self as &dyn Bend)
+    }
+
+    fn down(&self) -> Vec3 {
+        self.down
+    }
+
+    fn selectable(&self, c: IVec3) -> bool {
+        !self.frame(c) && self.cells.selectable(c)
+    }
+
+    fn selection_boxes(&self, c: IVec3) -> Option<Vec<Aabb>> {
+        if self.frame(c) {
+            None
+        } else {
+            self.cells.selection_boxes(c)
+        }
+    }
+
+    fn solid_height(&self, c: IVec3) -> f32 {
+        if self.frame(c) {
+            1.0
+        } else {
+            self.cells.solid_height(c)
+        }
+    }
+
+    fn break_seconds(&self, c: IVec3) -> Option<f32> {
+        (self.editable(c) && !self.frame(c))
+            .then(|| self.cells.break_seconds(c))
+            .flatten()
+    }
+
+    fn harvest_req(&self, c: IVec3) -> Option<HarvestReq> {
+        self.cells.harvest_req(c)
+    }
+
+    fn usable(&self, c: IVec3) -> bool {
+        !self.frame(c) && self.cells.usable(c)
+    }
+
+    fn in_bounds(&self, c: IVec3) -> bool {
+        self.editable(c)
+    }
+}
+
+impl<R: BlockRegistry> Bend for SpaceView<'_, R> {
+    fn pace(&self, at: Vec3) -> Vec3 {
+        f3(self.grid.pace(d3(at), [1.0; 3]))
+    }
+
+    fn sight(&self, from: Vec3, dir: Vec3, distance: f32) -> Vec3 {
+        f3(self.grid.sight(d3(from), d3(dir), f64::from(distance)))
+    }
+}

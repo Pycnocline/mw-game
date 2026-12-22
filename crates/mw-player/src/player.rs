@@ -23,6 +23,16 @@ pub struct Camera {
     pub fov_scale: f32,
 }
 
+/// 换坐标系以后的状态，见 [`Player::carry`]。
+#[derive(Clone, Copy, Debug)]
+pub struct Carried {
+    pub pos: Vec3,
+    /// 上一个物理步的位置，也换到新坐标里。
+    pub previous: Vec3,
+    pub vel: Vec3,
+    pub look: Look,
+}
+
 /// 一帧的结果。世界修改以命令形式交给唯一写入者。
 #[derive(Clone, Debug)]
 pub struct FrameOutput {
@@ -100,6 +110,20 @@ impl Player {
         self.prev_eye = self.body.eye_height;
         self.cruise.reset();
         self.body.drive = Drive::default();
+    }
+
+    /// 上一个物理步的脚底位置。画面在它和当前位置之间插值。
+    pub fn previous(&self) -> Vec3 {
+        self.prev_pos
+    }
+
+    /// 换到另一套坐标里继续：位置、速度和视角一起换，插值、下落高度和按键状态接着算。
+    pub fn carry(&mut self, to: Carried) {
+        self.body.apex_y += to.pos.y - self.body.pos.y;
+        self.body.pos = to.pos;
+        self.body.vel = to.vel;
+        self.prev_pos = to.previous;
+        self.look = to.look;
     }
 
     /// 坐到载具上（脚底位置、视点高度）或离开。坐着时身体跟着座位走，不受重力和移动输入影响；

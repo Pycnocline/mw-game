@@ -34,7 +34,7 @@ pub use input::{FrameInput, MoveInput};
 pub use interact::{right_click, RepeatTimer, UseAction};
 pub use look::Look;
 pub use mining::{crack_stage, Mining, MiningEvent};
-pub use player::{Camera, FrameOutput, Player};
+pub use player::{Camera, Carried, FrameOutput, Player};
 pub use ray::{raycast, Hit};
 pub use taps::{DoubleTap, Sprint};
 pub use view::{render_view, ViewMode, THIRD_PERSON_DISTANCE};

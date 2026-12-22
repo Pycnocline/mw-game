@@ -61,6 +61,7 @@ python3 -B -m unittest discover -s tools
 | `mw-motion` | 无 |
 | `mw-space` | `mw-motion`、`mw-ring` |
 | `mw-space-store` | `mw-save`、`mw-world` |
+| `mw-space-walk` | `glam`、`mw-motion`、`mw-player`、`mw-ring`、`mw-space`、`mw-space-store`、`mw-world` |
 | `mw-rack` | 无 |
 | `mw-rack-site` | `mw-rack`、`mw-world` |
 | `mw-oredist` | `mw-worldgen`、`mw-fluidfield` |

@@ -4,7 +4,7 @@ use crate::collide::{any_solid, liquid_at, supported, sweep, Aabb};
 use crate::config::PlayerConfig;
 use crate::cruise::Drive;
 use crate::input::MoveInput;
-use crate::movement::{move_horizontal, stride};
+use crate::movement::{grips, move_horizontal, stride};
 use crate::voxel::VoxelView;
 use glam::{Vec2, Vec3};
 
@@ -124,6 +124,7 @@ impl Body {
         if self.flying {
             return self.fly_step(v, c, yaw, i, dt);
         }
+        let down = v.down();
         let mut rep = StepReport::default();
         let was_ground = self.on_ground;
         let was_liquid = self.in_liquid;
@@ -164,7 +165,7 @@ impl Body {
                     c.water_friction
                 } * dt,
             )
-        } else if self.on_ground {
+        } else if self.on_ground && grips(down) {
             toward(
                 h,
                 target,
@@ -186,8 +187,11 @@ impl Body {
                 toward(n, Vec2::ZERO, c.air_drag * dt)
             }
         };
-        self.vel.x = h.x;
-        self.vel.z = h.y;
+        // 站得住的坡上由摩擦抵消斜向的重力，其余情况顺着真正的下方滑。
+        let held = self.in_liquid || (self.on_ground && grips(down));
+        let pull = if held { 0.0 } else { c.gravity * dt };
+        self.vel.x = h.x + down.x * pull;
+        self.vel.z = h.y + down.z * pull;
 
         let pressed = i.jump && !self.jump_down;
         self.jump_down = i.jump;
@@ -221,7 +225,7 @@ impl Body {
                 self.on_ground = false;
                 rep.jumped = true;
             } else {
-                self.vel.y = (self.vel.y - c.gravity * dt).max(-c.terminal_speed);
+                self.vel.y = (self.vel.y + down.y * c.gravity * dt).max(-c.terminal_speed);
             }
         }
 

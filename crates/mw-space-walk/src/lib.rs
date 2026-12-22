@@ -1,0 +1,23 @@
+//! 人在附着空间里：看到什么方块、跟着谁走、怎么上下、被撞到怎么让开。
+//!
+//! 每帧的次序：
+//!
+//! 1. 宿主按 [`Rider::current`] 选视图：在空间里用 [`SpaceView`]，否则用主世界的视图，
+//!    交给 [`mw_player::Player::update`] 走路。此时玩家坐标是所在格子的坐标。
+//! 2. 宿主算好各空间这一刻的姿态，连同附近的空间交给 [`Rider::update`]。它把人从扫过来的
+//!    方块里推开，决定要不要换空间，需要时把玩家换到新的坐标里。
+//! 3. 用 [`Rider::camera`] 取外层世界里的镜头去画。
+//!
+//! 本包只改传入的玩家，不写方块、不推进姿态、不读输入。被夹住时只报告，怎么罚由宿主定。
+//! 尚未接入游戏。
+#![warn(missing_docs)]
+#![forbid(unsafe_code)]
+
+mod convert;
+mod ground;
+mod push;
+mod rider;
+mod view;
+
+pub use rider::{Nearby, Outcome, Rider};
+pub use view::SpaceView;

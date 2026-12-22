@@ -1,0 +1,15 @@
+[package]
+name = "mw-space-walk"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+glam.workspace = true
+mw-motion.workspace = true
+mw-player.workspace = true
+mw-ring.workspace = true
+mw-space.workspace = true
+mw-space-store.workspace = true
+mw-world.workspace = true

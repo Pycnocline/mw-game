@@ -35,6 +35,11 @@ pub trait VoxelView {
         None
     }
 
+    /// 重力方向，单位向量，按格子三个轴给出。倾斜的载具由适配器改，默认正下方。
+    fn down(&self) -> Vec3 {
+        Vec3::NEG_Y
+    }
+
     /// 不是实心、却能被准星选中和徒手挖掉的格子（花草、灌木、火把）。射线穿不过它们。
     fn selectable(&self, _cell: IVec3) -> bool {
         false

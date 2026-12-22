@@ -269,12 +269,17 @@ impl Play {
 
     /// 指挥视角里的滚轮缩放。
     pub(super) fn command_wheel(&mut self, delta: MouseScrollDelta) {
-        let up = match delta {
-            MouseScrollDelta::LineDelta(_, y) => y,
-            MouseScrollDelta::PixelDelta(v) => v.y as f32,
-        };
+        let up = wheel_up(delta);
         if let Some(v) = self.command.view.as_mut().filter(|_| up != 0.) {
             v.rig.zoom(up.signum() as i32);
         }
+    }
+}
+
+/// 滚轮向上滚了多少，按行或像素，只看正负。
+pub(super) fn wheel_up(delta: MouseScrollDelta) -> f32 {
+    match delta {
+        MouseScrollDelta::LineDelta(_, y) => y,
+        MouseScrollDelta::PixelDelta(v) => v.y as f32,
     }
 }
