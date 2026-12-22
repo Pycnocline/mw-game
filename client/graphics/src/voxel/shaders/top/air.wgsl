@@ -166,12 +166,12 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
         let through = exp(-thick * stride);
         let share = clear * (1. - through);
         // 洞里没有天光，雾不该自己亮；日光也照不进来，这样挡住阴影图漏进来的那一点。
-        let open = air_open(q, there);
+        let skylit = air_open(q, there);
         let bare = air_unshaded(q);
-        let seen = bare * max(cloud_gap(q), 0.14 * grey * under_clouds()) * smoothstep(0., 0.2, open);
+        let seen = bare * max(cloud_gap(q), 0.14 * grey * under_clouds()) * smoothstep(0., 0.2, skylit);
         light += share * seen;
-        around += share * open * bare;
-        shaded += share * open * (1. - bare);
+        around += share * skylit * bare;
+        shaded += share * skylit * (1. - bare);
         let away = ray.reach * a * a;
         let far = stride * smoothstep(30., 120., away) * exp(-away / 380.);
         if grey > 0. { shafts += far * smoothstep(0.10, 0.7, seen) * slit(q); }
