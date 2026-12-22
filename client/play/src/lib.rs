@@ -28,6 +28,7 @@ mod base_state;
 pub mod bench;
 mod blocks;
 mod bucket_use;
+pub mod build_tool;
 mod camera_view;
 mod chests;
 mod chests_api;

@@ -278,6 +278,7 @@ impl Play {
             Key::KeyR => self.open_interact(),
             Key::KeyV => self.open_wheel(),
             Key::KeyP => self.open_palette(),
+            Key::KeyB | Key::KeyG | Key::KeyH | Key::KeyJ => self.build_key(key),
             Key::F2 => self.shot = true,
             Key::F7 => self.toggle_look_panel(),
             // 在搜索框里打字时 C 只是一个字母。

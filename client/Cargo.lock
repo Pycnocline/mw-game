@@ -2444,6 +2444,7 @@ dependencies = [
  "mw-diet",
  "mw-factory-host",
  "mw-fluidfield",
+ "mw-gear",
  "mw-genome",
  "mw-items",
  "mw-logistics",

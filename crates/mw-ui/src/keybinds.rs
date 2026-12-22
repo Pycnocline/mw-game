@@ -63,10 +63,18 @@ pub enum Action {
     Wheel,
     /// 动作搜索，默认 P。
     Palette,
+    /// 框选记角（潜行时清除），默认 B。
+    SelectCorner,
+    /// 把选区记成蓝图，默认 G。
+    BlueprintCopy,
+    /// 按蓝图放置，默认 H。
+    BlueprintPaste,
+    /// 把复制的配方套给选区里的机器，默认 J。
+    ApplyRecipe,
 }
 
 /// 动作、界面名称的 i18n 键和默认键。
-pub const ACTIONS: [(Action, &str, &str); 38] = [
+pub const ACTIONS: [(Action, &str, &str); 42] = [
     (Action::Forward, "key.action.forward", "KeyW"),
     (Action::Back, "key.action.back", "KeyS"),
     (Action::Left, "key.action.left", "KeyA"),
@@ -105,6 +113,10 @@ pub const ACTIONS: [(Action, &str, &str); 38] = [
     (Action::Interact, "key.action.interact", "KeyR"),
     (Action::Wheel, "key.action.wheel", "KeyV"),
     (Action::Palette, "key.action.palette", "KeyP"),
+    (Action::SelectCorner, "key.action.select_corner", "KeyB"),
+    (Action::BlueprintCopy, "key.action.blueprint_copy", "KeyG"),
+    (Action::BlueprintPaste, "key.action.blueprint_paste", "KeyH"),
+    (Action::ApplyRecipe, "key.action.apply_recipe", "KeyJ"),
 ];
 
 /// 当前键位。

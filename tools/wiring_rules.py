@@ -166,7 +166,7 @@ WIRING = {
     "mw-pack-host": ("apps/mw-pack-host", {"mw-runtime"}),
     "mw-play": ("client/play", {
         "glam", "mw-actions", "mw-combat", "mw-content", "mw-core", "mw-crops", "mw-diet", "mw-factory-host", "mw-rehearsal", "mw-fluidfield",
-        "mw-genome", "mw-items", "mw-logistics", "mw-machine",
+        "mw-gear", "mw-genome", "mw-items", "mw-logistics", "mw-machine",
         "mw-mod-actors", "mw-mod-blocks", "mw-mod-combat", "mw-mod-containers", "mw-mod-diet", "mw-mod-drops",
         "mw-mod-economy", "mw-mod-environment", "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-husbandry", "mw-mod-logistics",
         "mw-mod-machine", "mw-mod-physics", "mw-mod-player", "mw-mod-power",

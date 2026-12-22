@@ -21,6 +21,7 @@ impl VoxelGame {
         notes: &mut Vec<String>,
     ) -> bool {
         let mut survival = survival;
+        self.run_build(out, survival.as_deref_mut(), notes);
         let hit = out.target.filter(|_| input.use_pressed || input.use_held);
         let Some(hit) = hit else {
             if !input.use_held {

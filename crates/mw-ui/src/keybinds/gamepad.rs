@@ -143,6 +143,10 @@ fn action_id(action: Action) -> String {
         Action::Interact => "interact",
         Action::Wheel => "wheel",
         Action::Palette => "palette",
+        Action::SelectCorner => "select_corner",
+        Action::BlueprintCopy => "blueprint_copy",
+        Action::BlueprintPaste => "blueprint_paste",
+        Action::ApplyRecipe => "apply_recipe",
     };
     static_name.to_string()
 }

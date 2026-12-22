@@ -95,6 +95,36 @@ pub fn stall_cubes(stalls: &[(mw_world::BlockPos, mw_play::stall_marks::StallKin
         .collect()
 }
 
+/// 沿方框的十二条棱摆小点，标出框选和蓝图的范围。
+pub fn outline_cubes(min: [i32; 3], max: [i32; 3]) -> Vec<Cube> {
+    let lo = min.map(|v| v as f32);
+    let hi = max.map(|v| v as f32 + 1.);
+    let mut out = Vec::new();
+    for axis in 0..3 {
+        let (u, v) = ((axis + 1) % 3, (axis + 2) % 3);
+        let steps = ((hi[axis] - lo[axis]) * 2.) as u32;
+        for corner in [
+            [lo[u], lo[v]],
+            [lo[u], hi[v]],
+            [hi[u], lo[v]],
+            [hi[u], hi[v]],
+        ] {
+            for i in 0..=steps {
+                let mut center = [0.; 3];
+                center[axis] = lo[axis] + i as f32 * 0.5;
+                (center[u], center[v]) = (corner[0], corner[1]);
+                out.push(Cube {
+                    center,
+                    size: [0.07; 3],
+                    color: 0x7fe0ff,
+                    glow: 1.,
+                });
+            }
+        }
+    }
+    out
+}
+
 /// 游戏里的天气画面：换天气时慢慢过渡，并记着相机周围哪里能淋到雨。
 #[derive(Default)]
 pub struct WeatherView {

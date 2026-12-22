@@ -2,7 +2,7 @@
 
 use super::{Instant, Play};
 use mw_ui::UiAction;
-use winit::{event_loop::ActiveEventLoop, window::CursorGrabMode};
+use winit::{event_loop::ActiveEventLoop, keyboard::KeyCode as Key, window::CursorGrabMode};
 
 impl Play {
     pub(super) fn grab(&mut self, on: bool) {
@@ -202,6 +202,9 @@ impl Play {
         marks.extend(cargo);
         #[cfg(feature = "factory")]
         marks.extend(super::view::stall_cubes(&self.game.stall_marks()));
+        if let Some((min, max)) = self.game.build_outline() {
+            marks.extend(super::view::outline_cubes(min, max));
+        }
         let player = self.game.player();
         let (feet, cfg) = (player.body.pos, &player.cfg);
         if self.overlay.view != mw_player::ViewMode::First {
@@ -215,6 +218,29 @@ impl Play {
             marks.extend(dm::hitbox(feet, cfg.radius, cfg.height, eye));
         }
         marks
+    }
+
+    /// B 记角（潜行时清除）、G 复制、H 粘贴、J 批量套配方。开着窗口时不认。
+    pub(super) fn build_key(&mut self, key: Key) {
+        use mw_play::build_tool::BuildCommand as C;
+        if self.vui.ui.typing() || self.vui.ui.open() {
+            return;
+        }
+        if self.net.is_some() {
+            self.push_notice(mw_ui::i18n::tr_args(
+                "desk.net.cmd_unsupported",
+                &[("cmd", "blueprint")],
+            ));
+            return;
+        }
+        let command = match key {
+            Key::KeyB if self.keys.contains(&Key::ShiftLeft) => C::Clear,
+            Key::KeyB => C::Corner,
+            Key::KeyG => C::Copy,
+            Key::KeyH => C::Paste,
+            _ => C::ApplyRecipe,
+        };
+        self.game.request_build(command);
     }
 
     /// 生存模式下推进开局目标。

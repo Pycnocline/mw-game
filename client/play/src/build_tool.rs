@@ -1,0 +1,193 @@
+//! 框选与蓝图的玩家操作：记两个角，复制、粘贴、批量套配方。
+//!
+//! 界面层只发 [`BuildCommand`]，下一帧在拿得到准星和背包的地方执行。
+
+mod blueprint_api;
+
+use crate::game::VoxelGame;
+use crate::survival::Survival;
+pub use blueprint_api::{PasteReport, MAX_BLUEPRINT_CELLS};
+use mw_gear::tools_blueprint_projection_later::{Blueprint, Selection};
+use mw_player::FrameOutput;
+use mw_world::BlockPos;
+
+/// 设置最多重试几帧；过了还认不出就放弃。
+const MAX_TRIES: u8 = 120;
+
+/// 玩家按键发出的一条操作。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BuildCommand {
+    /// 把准星指着的格记为一个角。已有两个角时重新开始。
+    Corner,
+    /// 丢掉选区和蓝图。
+    Clear,
+    /// 把选区记成蓝图。
+    Copy,
+    /// 在准星指着的面外侧按蓝图放一份。
+    Paste,
+    /// 把扳手复制的配方套给选区里的机器。
+    ApplyRecipe,
+}
+
+/// 框选工具的状态。
+#[derive(Default)]
+pub(crate) struct BuildTool {
+    queued: Option<BuildCommand>,
+    corners: Vec<BlockPos>,
+    blueprint: Option<Blueprint>,
+    /// 准星指着的面外侧那一格。
+    place_at: Option<BlockPos>,
+    /// 还没套上的设置：格、文字、已试帧数。
+    pub(crate) pending: Vec<(BlockPos, String, u8)>,
+}
+
+fn note(notes: &mut Vec<String>, key: &str) {
+    notes.push(crate::i18n::tr(key));
+}
+
+impl VoxelGame {
+    /// 排下一条框选操作，下一帧执行。
+    pub fn request_build(&mut self, command: BuildCommand) {
+        self.build.queued = Some(command);
+    }
+
+    /// 要画出来的框（最小角、最大角）：当前选区；没有选区而手里有蓝图时，是粘贴会占的范围。
+    pub fn build_outline(&self) -> Option<([i32; 3], [i32; 3])> {
+        let tool = &self.build;
+        if let Some(&a) = tool.corners.first() {
+            let b = tool.corners.get(1).copied().unwrap_or(a);
+            let area = Selection::from_markers([a.x, a.y, a.z], [b.x, b.y, b.z]);
+            return Some((area.min, area.max));
+        }
+        let (bp, at) = (tool.blueprint.as_ref()?, tool.place_at?);
+        let min = [at.x, at.y, at.z];
+        let max = [0, 1, 2].map(|i| min[i] + bp.size[i] as i32 - 1);
+        Some((min, max))
+    }
+
+    pub(crate) fn run_build(
+        &mut self,
+        out: &FrameOutput,
+        survival: Option<&mut Survival<'_>>,
+        notes: &mut Vec<String>,
+    ) {
+        for (at, line, tries) in std::mem::take(&mut self.build.pending) {
+            if !self.apply_setting(at, &line) && tries < MAX_TRIES {
+                self.build.pending.push((at, line, tries + 1));
+            }
+        }
+        let cell = out
+            .target
+            .map(|h| BlockPos::new(h.cell.x, h.cell.y, h.cell.z));
+        self.build.place_at = out.target.map(|h| {
+            let n = h.normal.to_array();
+            BlockPos::new(h.cell.x + n[0], h.cell.y + n[1], h.cell.z + n[2])
+        });
+        let Some(command) = self.build.queued.take() else {
+            return;
+        };
+        match command {
+            BuildCommand::Corner => {
+                let Some(cell) = cell else {
+                    return note(notes, "play.build.no_target");
+                };
+                if self.build.corners.len() >= 2 {
+                    self.build.corners.clear();
+                }
+                self.build.corners.push(cell);
+                note(notes, "play.build.corner");
+            }
+            BuildCommand::Clear => {
+                self.build.corners.clear();
+                self.build.blueprint = None;
+                note(notes, "play.build.cleared");
+            }
+            BuildCommand::Copy => self.copy_selection(notes),
+            BuildCommand::Paste => self.paste_here(survival, notes),
+            BuildCommand::ApplyRecipe => self.apply_to_selection(notes),
+        }
+    }
+
+    fn selected(&self) -> Option<(BlockPos, BlockPos)> {
+        match self.build.corners[..] {
+            [a, b] => Some((a, b)),
+            _ => None,
+        }
+    }
+
+    fn copy_selection(&mut self, notes: &mut Vec<String>) {
+        let Some((a, b)) = self.selected() else {
+            return note(notes, "play.build.need_corners");
+        };
+        if blueprint_api::cell_count(a, b) > blueprint_api::MAX_BLUEPRINT_CELLS {
+            return note(notes, "play.build.too_big");
+        }
+        let Some(bp) = self.blueprint_copy(a, b) else {
+            return note(notes, "play.build.empty");
+        };
+        let count = bp.cells.iter().filter(|&&c| c > 0).count().to_string();
+        notes.push(crate::i18n::tr_args(
+            "play.build.copied",
+            &[("count", &count)],
+        ));
+        self.build.blueprint = Some(bp);
+        self.build.corners.clear();
+    }
+
+    fn paste_here(&mut self, survival: Option<&mut Survival<'_>>, notes: &mut Vec<String>) {
+        let Some(bp) = self.build.blueprint.take() else {
+            return note(notes, "play.build.no_blueprint");
+        };
+        if let Some(at) = self.build.place_at {
+            let report = self.blueprint_paste(&bp, at, survival);
+            let (placed, skipped) = (
+                report.placed.to_string(),
+                (report.blocked + report.unsupported).to_string(),
+            );
+            notes.push(crate::i18n::tr_args(
+                "play.build.pasted",
+                &[("placed", &placed), ("skipped", &skipped)],
+            ));
+            if !report.missing.is_empty() {
+                let list: Vec<String> = report
+                    .missing
+                    .iter()
+                    .map(|(name, n)| format!("{name} ×{n}"))
+                    .collect();
+                notes.push(crate::i18n::tr_args(
+                    "play.build.missing",
+                    &[("list", &list.join(" "))],
+                ));
+            }
+        } else {
+            note(notes, "play.build.no_target");
+        }
+        self.build.blueprint = Some(bp);
+    }
+
+    #[cfg(feature = "factory")]
+    fn apply_to_selection(&mut self, notes: &mut Vec<String>) {
+        let Some((a, b)) = self.selected() else {
+            return note(notes, "play.build.need_corners");
+        };
+        let Some(setup) = self.copied_recipe else {
+            return note(notes, "play.build.no_recipe");
+        };
+        if blueprint_api::cell_count(a, b) > blueprint_api::MAX_BLUEPRINT_CELLS {
+            return note(notes, "play.build.too_big");
+        }
+        let (done, refused) = self.apply_setup_in(a, b, setup);
+        notes.push(crate::i18n::tr_args(
+            "play.build.applied",
+            &[
+                ("done", &done.to_string()),
+                ("refused", &refused.to_string()),
+            ],
+        ));
+    }
+
+    #[cfg(not(feature = "factory"))]
+    fn apply_to_selection(&mut self, notes: &mut Vec<String>) {
+        note(notes, "play.build.no_recipe");
+    }
+}
