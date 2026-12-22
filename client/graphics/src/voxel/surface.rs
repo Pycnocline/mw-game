@@ -33,14 +33,16 @@ pub struct Surface {
 impl Surface {
     pub fn new(map: Option<Vec<u8>>, texel: u32, blocks: u32, glow: Glow) -> Self {
         let map = map.unwrap_or_default();
+        let glows = map.chunks_exact(4).any(|p| p[2] > 0);
         Self {
             // 没有材质图时这几项不起作用，统一成一个值，免得相同的图被分成两层。
             texel: if map.is_empty() { 0 } else { texel.max(1) },
             blocks: if map.is_empty() { 0 } else { blocks.max(1) },
-            emission: if map.is_empty() {
-                0
-            } else {
+            // 发光倍数只乘在发光的像素上。
+            emission: if glows {
                 pack_emission(glow.emission)
+            } else {
+                0
             },
             translucency: (glow.translucency.clamp(0., 1.) * 255.).round() as u8,
             soaks: glow.soaks,
