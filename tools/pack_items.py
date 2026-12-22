@@ -222,6 +222,11 @@ def base_shape_icons(t):
         out[material + "_stairs"] = shape(tex, slab, ((0, 8, 8), (16, 16, 16)))
     for name in ("stool", "lantern"):
         out[name] = iso_parts(props[name]["parts"]["boxes"], t.__getitem__, t["planks"].width)
+    ties = tuple(((2, 0, z), (14, 1, z + 2)) for z in (2, 7, 12))
+    for key, metal in (("rail", "bar_iron"), ("rail_booster", "carpet_orange")):
+        out[key] = shape(metal, ((4, 1, 0), (6, 3, 16)), ((10, 1, 0), (12, 3, 16)), *ties)
+    out["cart"] = shape("bar_iron", ((2, 2, 3), (14, 4, 13)), ((2, 4, 3), (14, 10, 5)), ((2, 4, 11), (14, 10, 13)),
+                        ((2, 4, 5), (4, 10, 11)), ((12, 4, 5), (14, 10, 11)))
     out["fence_wood"] = shape("ladder_rail", ((2, 0, 6), (5, 16, 10)), ((11, 0, 6), (14, 16, 10)),
                               ((0, 4, 7), (16, 7, 9)), ((0, 10, 7), (16, 13, 9)))
     out["fence_gate_wood"] = shape("ladder_rail", ((0, 0, 6), (2, 16, 10)), ((14, 0, 6), (16, 16, 10)),

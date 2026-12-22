@@ -125,7 +125,7 @@ impl VoxelGame {
         crate::drawer_use::depth_kit_use(self, input, survival, &mut out);
         if !used_door {
             bucket_use(self, input, survival, &mut out);
-            crate::vehicles::boat_use(self, input, survival, &mut out);
+            crate::vehicles::vehicle_use(self, input, survival, &mut out);
         }
         out
     }

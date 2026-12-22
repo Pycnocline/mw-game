@@ -3,6 +3,7 @@
 use super::super::tests::remote;
 use super::*;
 use crate::remote_life::RemoteActor;
+use mw_transport::BOAT_KIND;
 use mw_world::{environment::Environment, Chunk, ChunkPos};
 
 #[test]

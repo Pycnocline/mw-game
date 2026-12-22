@@ -6,6 +6,27 @@
    "category": "tool",
    "max_stack": 1,
    "color": 11567194
+  },
+  {
+   "key": "rail",
+   "name": "铁轨",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9079434
+  },
+  {
+   "key": "rail_booster",
+   "name": "加速铁轨",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15105570
+  },
+  {
+   "key": "cart",
+   "name": "矿车",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 7763574
   }
  ],
  "recipes": [
@@ -21,6 +42,55 @@
    },
    "output": {
     "item": "boat",
+    "count": 1
+   }
+  },
+  {
+   "id": "rail",
+   "station": "workbench",
+   "shape": [
+    "I I",
+    "ISI",
+    "I I"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "S": "stick"
+   },
+   "output": {
+    "item": "rail",
+    "count": 16
+   }
+  },
+  {
+   "id": "rail_booster",
+   "station": "workbench",
+   "shape": [
+    "C C",
+    "CSC",
+    "C C"
+   ],
+   "key": {
+    "C": "copper_ingot",
+    "S": "stick"
+   },
+   "output": {
+    "item": "rail_booster",
+    "count": 6
+   }
+  },
+  {
+   "id": "cart",
+   "station": "workbench",
+   "shape": [
+    "I I",
+    "III"
+   ],
+   "key": {
+    "I": "iron_ingot"
+   },
+   "output": {
+    "item": "cart",
     "count": 1
    }
   }

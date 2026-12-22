@@ -33,7 +33,11 @@ fn actor_bytes(host: &Wildlife) -> Vec<(&'static str, Vec<u8>)> {
 fn legacy_registry() -> Registry {
     let mut builder = mw_runtime::RegistryBuilder::default();
     builder.kind(ACTOR_KIND);
-    let kinds = [WANDERER.into(), mw_transport::BOAT_KIND.into()];
+    let kinds = [
+        WANDERER.into(),
+        mw_transport::BOAT_KIND.into(),
+        mw_transport::CART_KIND.into(),
+    ];
     builder.ids(ACTOR_KIND, kinds).unwrap();
     builder.freeze().unwrap()
 }
@@ -109,8 +113,8 @@ fn ticks_match_the_raw_engines_for_any_step_size() {
     assert_eq!(fine.env.env().to_bytes(), legacy_env(&[1000], false));
     assert_eq!(fine.actors.clock_ms(), 1000);
     // 旧实现：直接在台账上整数推进。
-    // 种类号按名称次序：小船在游走者之前。
-    let kind = mw_runtime::Handle(1);
+    // 种类号按名称次序：小船与矿车在游走者之前。
+    let kind = mw_runtime::Handle(2);
     let specs = std::collections::BTreeMap::from([(kind, WANDERER_SPEC)]);
     let mut book = mw_runtime::ActorBook::new();
     for i in 0..3 {

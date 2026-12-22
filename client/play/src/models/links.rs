@@ -9,6 +9,9 @@ pub fn conduit_group(name: &str) -> u8 {
     if name.starts_with("base:fence_") {
         return FENCE_GROUP;
     }
+    if name.starts_with("base:rail") {
+        return RAIL_GROUP;
+    }
     if let Some(Piece::Wire(color)) = signal_wire(name) {
         return SIGNAL_GROUP + color;
     }
@@ -44,6 +47,9 @@ pub(super) fn link_signals(registry: &mut Registry) -> Result<(), String> {
     }
     Ok(())
 }
+
+/// 铁轨自成一组：两种铁轨互相接上。
+const RAIL_GROUP: u8 = 29;
 
 /// 栅栏的连接组，避开管线用的低位。
 const FENCE_GROUP: u8 = 30;

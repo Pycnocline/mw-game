@@ -23,6 +23,11 @@ pub(crate) fn build_registry(packs: &[Box<dyn GameplayPack>]) -> Result<BuiltAct
         tile_block: crate::vehicles::BOAT_TILE,
     });
     regs.push(ActorTypeReg {
+        kind: crate::vehicles::CART_KIND,
+        spec: crate::vehicles::CART_SPEC,
+        tile_block: crate::vehicles::CART_TILE,
+    });
+    regs.push(ActorTypeReg {
         kind: crate::village::VILLAGER_KIND,
         spec: crate::village::VILLAGER_SPEC,
         tile_block: crate::village::VILLAGER_TILE,

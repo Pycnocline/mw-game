@@ -1087,6 +1087,10 @@
       "texture": "item/carpet_yellow"
     },
     {
+      "key": "base:cart",
+      "texture": "item/cart"
+    },
+    {
       "key": "base:casing_t1",
       "texture": "item/parcel"
     },
@@ -5929,6 +5933,14 @@
     {
       "key": "base:rack_unit_process_8",
       "texture": "item/rack_unit_process_8"
+    },
+    {
+      "key": "base:rail",
+      "texture": "item/rail"
+    },
+    {
+      "key": "base:rail_booster",
+      "texture": "item/rail_booster"
     },
     {
       "key": "base:raw_fish",

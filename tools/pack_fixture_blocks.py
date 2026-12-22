@@ -124,9 +124,16 @@ def deck(*runs):
     return entry("planks", *[box(*r, "planks") for r in runs])
 
 
+def rail(metal):
+    """Flat track: a sleeper in the middle, then rails and sleepers toward each neighboring rail."""
+    return _base(entry(metal, core=[box(3, 0, 3, 13, 1, 13, RAIL), box(5, 1, 5, 11, 2, 11, metal)],
+                       arm=[box(13, 0, 3, 16, 1, 13, RAIL), box(8, 1, 5, 16, 2, 6, metal), box(8, 1, 10, 16, 2, 11, metal)]))
+
+
 def fixture_blocks():
     """Entries without the base: prefix."""
     b = {
+        "rail": rail("bar_iron"), "rail_booster": rail("carpet_orange"),
         "fence_wood": _base(fence("ladder_rail", "ladder_rail", "dark_wood")), "fence_steel": fence("bar_steel", "bar_steel", "bar_iron"),
         "scaffold": scaffold(), "trellis": trellis(), "barricade": barricade(),
         "boardwalk_plank": deck((0, 14, 0, 16, 16, 5), (0, 14, 5.5, 16, 16, 10.5), (0, 14, 11, 16, 16, 16)),

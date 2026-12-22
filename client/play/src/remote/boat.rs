@@ -1,17 +1,18 @@
-//! 联机的船：放、上、下、收只发命令，由服务端裁决；划船在本机算，服务端按乘坐者位置挪船。
+//! 联机的载具：放、上、下、收只发命令，由服务端裁决；驾驶在本机算，服务端按乘坐者位置挪动。
 
 use super::{RemoteCmd, Tell};
 use crate::pack_dispatch::MELEE_COOLDOWN_MS;
 use crate::survival::Survival;
 use crate::VoxelGame;
 use mw_player::{FrameInput, FrameOutput as PlayerOutput};
-use mw_transport::{BOAT_ITEM, BOAT_KIND};
+use mw_transport::{item_of, BOAT_ITEM, CART_ITEM};
 
 /// 命令里的操作号，与服务端一致。
 pub(crate) const PLACE: u8 = 0;
 pub(crate) const BOARD: u8 = 1;
 pub(crate) const LEAVE: u8 = 2;
 pub(crate) const TAKE: u8 = 3;
+pub(crate) const PLACE_CART: u8 = 4;
 
 impl VoxelGame {
     pub(crate) fn push_remote_boat(&mut self, op: u8, id: u64) {
@@ -32,7 +33,7 @@ impl VoxelGame {
         let dir = self.player.look.direction().to_array();
         let aimed = self
             .hit_actor(out.camera.eye.to_array(), dir, self.player.cfg.reach)
-            .filter(|h| h.kind_name == BOAT_KIND)
+            .filter(|h| item_of(&h.kind_name).is_some())
             .filter(|h| out.target.is_none_or(|bt| bt.distance > h.distance));
         if let Some(hit) = aimed {
             if input.use_pressed {
@@ -45,20 +46,19 @@ impl VoxelGame {
             }
             return false;
         }
-        let holding = survival.is_some_and(|s| {
-            s.inv
-                .held()
-                .is_some_and(|h| s.items.get(h.item).key == BOAT_ITEM)
+        let held = survival.and_then(|s| {
+            let key = s.items.get(s.inv.held()?.item).key.as_str();
+            [BOAT_ITEM, CART_ITEM].into_iter().find(|&k| k == key)
         });
-        if !input.use_pressed || !holding {
+        let Some(item) = held.filter(|_| input.use_pressed) else {
             return false;
-        }
-        let Some(feet) = crate::vehicles::boat_spot(self, out.camera.eye, out.target) else {
+        };
+        let Some(feet) = crate::vehicles::place_spot(self, item, out.camera.eye, out.target) else {
             return false;
         };
         let pos_mm = feet.to_array().map(|v| (v * 1000.0).round() as i32);
         self.push_remote_use(RemoteCmd::Boat {
-            op: PLACE,
+            op: if item == CART_ITEM { PLACE_CART } else { PLACE },
             id: 0,
             pos_mm,
         });

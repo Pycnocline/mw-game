@@ -1,4 +1,4 @@
-//! 船的命令：放置扣手持的船，收回放进背包，上下船只改内存里的乘坐关系。
+//! 载具命令：放置扣手持物，收回放进背包，上下车只改内存里的乘坐关系。
 
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::handoff::Ledger;
@@ -10,29 +10,38 @@ use mw_journal::Handoff;
 use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerRead, PlayerStage};
 use mw_runtime::action::{Domain, ResKey};
 use mw_session::{Digest, OpId, PlayerId};
-use mw_transport::BOAT_ITEM;
+use mw_transport::{item_of, BOAT_KIND, CART_KIND};
 use mw_world::{BlockPos, ChunkPos, CHUNK_SIZE};
 
-/// 触达余量：玩家与船的位姿各有一刻的滞后，船身本身也有宽度。
+/// 触达余量：玩家与载具的位姿各有一刻的滞后，载具本身也有宽度。
 const REACH_SLACK: f32 = 2.0;
+
+/// `at` 所在格往下 `down` 处的方块名。
+fn block_below(st: &AuthorityState, at: [f32; 3], down: f32) -> Option<&str> {
+    let (_, terrain) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID)?;
+    let c = [at[0], at[1] - down, at[2]].map(|v| v.floor() as i32);
+    let p = BlockPos::new(c[0], c[1], c[2]);
+    let id = terrain.chunks.get(&p.chunk())?.get(p.local());
+    st.block_names.get(id.0 as usize).map(String::as_str)
+}
 
 /// 这个船底位置下面是不是水。
 pub(super) fn afloat(st: &AuthorityState, feet: [f32; 3]) -> bool {
-    let Some((_, terrain)) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
-        return false;
-    };
-    [0.0, 0.5].into_iter().any(|down| {
-        let c = [feet[0], feet[1] - down, feet[2]].map(|v| v.floor() as i32);
-        let p = BlockPos::new(c[0], c[1], c[2]);
-        terrain.chunks.get(&p.chunk()).is_some_and(|chunk| {
-            st.block_names
-                .get(chunk.get(p.local()).0 as usize)
-                .is_some_and(|n| n.starts_with("base:water"))
+    [0.0, 0.5]
+        .into_iter()
+        .any(|d| block_below(st, feet, d).is_some_and(|n| n.starts_with("base:water")))
+}
+
+/// 这个车底位置是不是在铁轨上（上下坡时车底会比轨面高出不到一格）。
+pub(super) fn on_rail(st: &AuthorityState, feet: [f32; 3]) -> bool {
+    [0.0, 1.0].into_iter().any(|d| {
+        block_below(st, feet, d).is_some_and(|n| {
+            n == mw_sandbox::rail::RAIL_BLOCK || n == mw_sandbox::rail::BOOSTER_BLOCK
         })
     })
 }
 
-pub(super) fn run_boat(
+pub(super) fn run_vehicle(
     st: &mut AuthorityState,
     ticket: &[u8; 32],
     who: (PlayerId, OpId, Digest),
@@ -56,11 +65,15 @@ fn apply(
     };
     st.ensure_player(player, ticket, now)?;
     let feet = st.player_position(player).context("not placed yet")?;
-    let at = if op == 0 {
-        pos_mm
-    } else {
-        st.wildlife.boat_pose(id).context("no such boat")?.pos_mm
+    let (kind, at) = match op {
+        0 => (BOAT_KIND.to_owned(), pos_mm),
+        4 => (CART_KIND.to_owned(), pos_mm),
+        _ => {
+            let (kind, pose) = st.wildlife.vehicle(id).context("no such vehicle")?;
+            (kind, pose.pos_mm)
+        }
     };
+    let item = item_of(&kind).context("not a vehicle")?;
     if op != 2 {
         let dist = (0..3)
             .map(|k| (at[k] as f32 / 1000.0 - feet[k]).powi(2))
@@ -85,23 +98,27 @@ fn apply(
                 .is_some_and(|f| (0..3).all(|k| (f[k] - at[k] as f32 / 1000.0).abs() < 3.0))
     });
     match op {
-        0 => {
+        0 | 4 => {
             let spot = at.map(|v| v as f32 / 1000.0);
-            ensure!(
-                super::presence::clear(st, ticket, spot, spot),
-                "spot is occupied"
-            );
-            change_item(st, who, false, &receipt)?;
-            st.wildlife.spawn_boat(at, 0).context("spawn refused")?;
+            let fits = if kind == CART_KIND {
+                on_rail(st, spot)
+            } else {
+                super::presence::clear(st, ticket, spot, spot)
+            };
+            ensure!(fits, "cannot place here");
+            change_item(st, who, item, false, &receipt)?;
+            st.wildlife
+                .spawn_vehicle(&kind, at, 0)
+                .context("spawn refused")?;
         }
         1 => {
-            ensure!(!taken, "boat is taken");
+            ensure!(!taken, "vehicle is taken");
             st.wildlife.set_rider(player.0, Some(id));
         }
         2 => st.wildlife.set_rider(player.0, None),
         _ => {
-            ensure!(!taken, "boat is taken");
-            change_item(st, who, true, &receipt)?;
+            ensure!(!taken, "vehicle is taken");
+            change_item(st, who, item, true, &receipt)?;
             st.wildlife.set_rider(player.0, None);
             st.wildlife.despawn(id);
         }
@@ -109,10 +126,11 @@ fn apply(
     Ok(receipt)
 }
 
-/// 生存模式下扣掉或放回一条船并记日志；创造模式不动背包。
+/// 生存模式下扣掉或放回一件载具物品并记日志；创造模式不动背包。
 fn change_item(
     st: &mut AuthorityState,
     who: (PlayerId, OpId, u64, Digest),
+    item: &str,
     give: bool,
     receipt: &CommandReceipt,
 ) -> Result<()> {
@@ -124,9 +142,9 @@ fn change_item(
     }
     if !give {
         let held = core.active().held().map(|s| snap.registry().get(s.item));
-        ensure!(held.is_some_and(|d| d.key == BOAT_ITEM), "no boat in hand");
+        ensure!(held.is_some_and(|d| d.key == item), "item not in hand");
     }
-    let key = ResKey::plain(BOAT_ITEM.to_owned());
+    let key = ResKey::plain(item.to_owned());
     let intent = Intent {
         player: player.0,
         expect_rev: None,

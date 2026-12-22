@@ -1,9 +1,10 @@
-//! 船在服务端就是一个常驻生物个体；乘坐关系只在内存里。
+//! 船与矿车在服务端就是常驻生物个体；乘坐关系只在内存里。
 
 use super::{ActorOp, ActorsRead, Wildlife};
 use mw_runtime::{ActorDelta, ActorPose, ActorSpec, Residency};
 use mw_transport::{
-    heading_from_motion, BOAT_HALF_WIDTH_MM, BOAT_HEIGHT_MM, BOAT_KIND, BOAT_SEAT_UP,
+    heading_from_motion, item_of, BOAT_HALF_WIDTH_MM, BOAT_HEIGHT_MM, BOAT_SEAT_UP,
+    CART_HALF_WIDTH_MM, CART_HEIGHT_MM, CART_KIND,
 };
 
 pub(super) const BOAT_SPEC: ActorSpec = ActorSpec {
@@ -13,27 +14,34 @@ pub(super) const BOAT_SPEC: ActorSpec = ActorSpec {
     residency: Residency::Persistent,
 };
 
-/// 一次位姿上报里船最多跟着走多远（格），超出视为被传送走了。
+pub(super) const CART_SPEC: ActorSpec = ActorSpec {
+    half_width_mm: CART_HALF_WIDTH_MM,
+    height_mm: CART_HEIGHT_MM,
+    speed_mm_s: 0,
+    residency: Residency::Persistent,
+};
+
+/// 一次位姿上报里载具最多跟着走多远（格），超出视为被传送走了。
 const MAX_HOP: f32 = 4.0;
 
 impl Wildlife {
-    /// 活动中的船的位姿。
-    pub(in crate::authority) fn boat_pose(&self, id: u64) -> Option<ActorPose> {
+    /// 活动中的载具：种类名与位姿。
+    pub(in crate::authority) fn vehicle(&self, id: u64) -> Option<(String, ActorPose)> {
         let names = self.actors.names();
-        self.actors
-            .book()
-            .active()
-            .find(|r| r.id == id && names.name(r.kind) == Some(BOAT_KIND))
-            .map(|r| r.pose)
+        let rec = self.actors.book().active().find(|r| r.id == id)?;
+        let kind = names.name(rec.kind)?;
+        item_of(kind)?;
+        Some((kind.to_owned(), rec.pose))
     }
 
-    pub(in crate::authority) fn spawn_boat(
+    pub(in crate::authority) fn spawn_vehicle(
         &mut self,
+        kind: &str,
         pos_mm: [i32; 3],
         yaw_mdeg: i32,
     ) -> Option<u64> {
         let op = ActorOp::SpawnWith {
-            kind: BOAT_KIND.to_owned(),
+            kind: kind.to_owned(),
             pos_mm,
             residency: Residency::Persistent,
         };
@@ -54,40 +62,46 @@ impl Wildlife {
         Some(id)
     }
 
-    /// 坐着这条船的玩家。
-    pub(in crate::authority) fn riders_of(&self, boat: u64) -> Vec<u64> {
+    /// 坐着这辆载具的玩家。
+    pub(in crate::authority) fn riders_of(&self, id: u64) -> Vec<u64> {
         self.riders
             .iter()
-            .filter_map(|(&p, &b)| (b == boat).then_some(p))
+            .filter_map(|(&p, &b)| (b == id).then_some(p))
             .collect()
     }
 
-    pub(in crate::authority) fn set_rider(&mut self, player: u64, boat: Option<u64>) {
-        match boat {
+    pub(in crate::authority) fn set_rider(&mut self, player: u64, id: Option<u64>) {
+        match id {
             Some(b) => self.riders.insert(player, b),
             None => self.riders.remove(&player),
         };
     }
 
-    /// 乘坐者的位姿通过校验后把船挪过去。`water` 判断某个船底位置是否浮在水上：
-    /// 上岸只能蹭很小的步子，这样下船瞬间的位姿不会把船拖到岸上。
+    /// 乘坐者的位姿通过校验后把载具挪过去。`water` 与 `rail` 判断某个车底位置是否浮在水上、
+    /// 在铁轨上：船上岸只能蹭很小的步子，矿车离了铁轨不动，这样下车瞬间的位姿不会把它拖走。
     pub(in crate::authority) fn follow_rider(
         &mut self,
         player: u64,
         feet: [f32; 3],
         water: impl Fn([f32; 3]) -> bool,
+        rail: impl Fn([f32; 3]) -> bool,
     ) {
         let Some(&id) = self.riders.get(&player) else {
             return;
         };
-        let Some(old) = self.boat_pose(id) else {
+        let Some((kind, old)) = self.vehicle(id) else {
             self.riders.remove(&player);
             return;
         };
         let to = [feet[0], feet[1] - BOAT_SEAT_UP, feet[2]];
         let [dx, dy, dz]: [f32; 3] = std::array::from_fn(|i| to[i] - old.pos_mm[i] as f32 / 1000.0);
         let hop = dx.hypot(dz);
-        if hop > MAX_HOP || dy.abs() > MAX_HOP || (hop > 0.2 && !water(to)) {
+        let held = if kind == CART_KIND {
+            rail(to)
+        } else {
+            hop <= 0.2 || water(to)
+        };
+        if hop > MAX_HOP || dy.abs() > MAX_HOP || !held {
             return;
         }
         let pose = ActorPose {
