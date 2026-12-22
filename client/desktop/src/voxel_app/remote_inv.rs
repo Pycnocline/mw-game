@@ -261,6 +261,8 @@ impl Play {
     }
 }
 
+#[cfg(all(test, feature = "farm"))]
+mod farm_live;
 #[cfg(test)]
 mod tests {
     use super::*;

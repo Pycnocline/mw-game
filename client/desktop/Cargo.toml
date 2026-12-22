@@ -65,4 +65,7 @@ gilrs = { version = "0.11", optional = true }
 mw-runtime = { path = "../../crates/mw-runtime", optional = true }
 
 [dev-dependencies]
+mw-network = { path = "../../network", default-features = false, features = ["farm"] }
+tempfile = "3"
+tokio = { version = "1", features = ["rt-multi-thread"] }
 mw-rehearsal = { path = "../../crates/mw-rehearsal" }
