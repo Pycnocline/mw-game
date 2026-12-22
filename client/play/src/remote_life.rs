@@ -47,6 +47,9 @@ pub(crate) struct RemoteLife {
     /// 服务端最近回来的管里在途货位置。
     #[cfg(feature = "factory")]
     pub(crate) cargo: Vec<mw_factory_host::CargoMark>,
+    /// 服务端最近一次回的机器进出面。
+    #[cfg(feature = "factory")]
+    pub(crate) faces: Vec<mw_factory_host::FaceMark>,
     /// 这份在途货收到的时刻，插值用。
     #[cfg(feature = "factory")]
     pub(crate) cargo_at: Option<std::time::Instant>,

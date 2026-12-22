@@ -3,7 +3,11 @@
 //! 只给纯整数位置和按物品名定的颜色，画成什么样由桌面客户端决定。
 
 use crate::game::VoxelGame;
-pub use mw_factory_host::{item_color, CargoMark as PipeCargo};
+pub use mw_factory_host::{item_color, CargoMark as PipeCargo, FaceMark};
+pub use mw_machine::{FaceMode, FACE_STEPS};
+
+/// 单机只画这么远（格）以内机器的进出面。
+const FACE_RADIUS: i32 = 24;
 
 impl VoxelGame {
     /// 现在管里所有在途货。联机时是最近一次服务端回来的位置；没有工厂线时为空。
@@ -19,12 +23,24 @@ impl VoxelGame {
             .unwrap_or_default()
     }
 
-    /// 联机：存下服务端回来的在途货位置，下一帧画出来。
-    pub fn set_remote_pipe_cargo(&mut self, marks: Vec<PipeCargo>) {
+    /// 联机：存下服务端回来的在途货位置和机器进出面，下一帧画出来。
+    pub fn set_remote_marks(&mut self, cargo: Vec<PipeCargo>, faces: Vec<FaceMark>) {
         if let Some(life) = &mut self.remote_life {
-            life.cargo = marks;
+            life.cargo = cargo;
+            life.faces = faces;
             life.cargo_at = Some(std::time::Instant::now());
         }
+    }
+
+    /// 附近改过进出面的机器：单机读本机工厂线，联机用服务端回的。
+    pub fn face_marks(&mut self) -> Vec<FaceMark> {
+        if let Some(life) = &self.remote_life {
+            return life.faces.clone();
+        }
+        let at = self.player().body.pos.floor().as_ivec3();
+        self.industry()
+            .map(|i| i.face_marks([at.x, at.y, at.z], FACE_RADIUS))
+            .unwrap_or_default()
     }
 }
 

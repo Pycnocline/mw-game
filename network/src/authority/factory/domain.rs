@@ -154,6 +154,15 @@ impl FactoryHost {
         self.state.industry.pipe_cargo_marks()
     }
 
+    /// 中心附近改过进出面的机器。
+    pub(in crate::authority) fn face_marks(
+        &self,
+        center: [i32; 3],
+        radius: i32,
+    ) -> Vec<mw_factory_host::FaceMark> {
+        self.state.industry.face_marks(center, radius)
+    }
+
     /// 一格管件现有的设置文本行，和窗口回显同一套。
     pub(in crate::authority) fn config_lines(&self, pos: mw_world::BlockPos) -> Vec<String> {
         self.state.industry.config_of(pos)

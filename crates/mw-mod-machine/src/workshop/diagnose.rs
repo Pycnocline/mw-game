@@ -27,6 +27,14 @@ impl Workshop {
             .collect()
     }
 
+    /// 附近改过进出面的机器和它的面设置打包值，按坐标排序。
+    pub fn faces_near(&self, center: BlockPos, radius: i32) -> Vec<(BlockPos, u16)> {
+        self.near(center, radius)
+            .filter_map(|p| Some((p, self.read_machine(p, |m| m.faces())?)))
+            .filter(|&(_, faces)| faces != 0)
+            .collect()
+    }
+
     /// 附近是否有机器正在生产。
     pub fn any_running_near(&self, center: BlockPos, radius: i32) -> bool {
         self.near(center, radius)

@@ -73,7 +73,7 @@ pub use dimension_api::main_dimension_slug;
 #[cfg(feature = "factory")]
 pub use mw_mod_structure::kiln_bricks;
 #[cfg(feature = "factory")]
-pub use pipe_cargo::{item_color, PipeCargo};
+pub use pipe_cargo::{item_color, FaceMark, FaceMode, PipeCargo, FACE_STEPS};
 mod dimension_clock;
 mod dimension_landing;
 mod dimension_make;

@@ -12,8 +12,8 @@ impl Worker {
             return;
         };
         let center = pose.feet.map(|v| v.floor() as i32);
-        if let Ok(marks) = self.client.fetch_pipe_cargo(self.cfg.mode, center).await {
-            self.emit(SessionEvent::PipeCargo(marks));
+        if let Ok((marks, faces)) = self.client.fetch_pipe_cargo(self.cfg.mode, center).await {
+            self.emit(SessionEvent::PipeCargo(marks, faces));
         }
     }
 }

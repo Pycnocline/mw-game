@@ -31,6 +31,11 @@ pub enum FaceMode {
 impl FaceMode {
     const ALL: [Self; 4] = [Self::Both, Self::In, Self::Out, Self::Closed];
 
+    /// 打包值里某个面的设置。
+    pub fn of(faces: u16, face: usize) -> Self {
+        Self::ALL[usize::from((faces >> (2 * face)) & 3)]
+    }
+
     pub fn accepts(self) -> bool {
         matches!(self, Self::Both | Self::In)
     }
@@ -47,7 +52,7 @@ impl FaceMode {
 
 impl Machine {
     pub fn face_mode(&self, face: usize) -> FaceMode {
-        FaceMode::ALL[usize::from((self.faces >> (2 * face)) & 3)]
+        FaceMode::of(self.faces, face)
     }
 
     pub fn set_face_mode(&mut self, face: usize, mode: FaceMode) {

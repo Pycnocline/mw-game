@@ -26,6 +26,7 @@ mod drive;
 mod drive_chests;
 mod endgame_drain;
 mod endgame_state;
+mod face_mark;
 pub mod frequency;
 mod fuel;
 mod industry;
@@ -70,6 +71,7 @@ pub use camera_view::camera_volume;
 pub use cargo_mark::{item_color, CargoMark};
 pub use chest_sync::{ChestSource, ChestSync, SourceSlot, WriteBack};
 pub use domains::{ENDGAME_SITE, RESOLVER, SMELTER_IO, THERMAL, VAULT_TOWER};
+pub use face_mark::FaceMark;
 pub use fuel::GeneratorFuel;
 pub use industry::Industry;
 pub use machine_window::{

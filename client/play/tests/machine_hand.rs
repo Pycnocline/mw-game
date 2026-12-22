@@ -77,6 +77,9 @@ mod aim {
         assert_eq!(out.opened, None, "扳手切面时不开窗口");
         // 视线朝下，点到的是顶面（面号 2）。
         assert_eq!(faces(&mut g), 1 << 4);
+        let shown = g.face_marks();
+        let shown: Vec<_> = shown.iter().map(|m| (m.cell, m.faces)).collect();
+        assert_eq!(shown, [([at.x, at.y, at.z], 1 << 4)], "画面读得到改过的面");
         click.movement.sneak = true;
         g.frame_with(&click, 0.016, &mut s);
         g.industry()

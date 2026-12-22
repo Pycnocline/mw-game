@@ -95,6 +95,30 @@ pub fn stall_cubes(stalls: &[(mw_world::BlockPos, mw_play::stall_marks::StallKin
         .collect()
 }
 
+/// 改过的进出面贴一块色片：蓝只进、橙只出、红关闭。进出都行的面不贴。
+#[cfg(feature = "factory")]
+pub fn face_cubes(marks: &[mw_play::FaceMark]) -> Vec<Cube> {
+    use mw_play::{FaceMode, FACE_STEPS};
+    let mut out = Vec::new();
+    for m in marks {
+        for (face, step) in FACE_STEPS.iter().enumerate() {
+            let color = match FaceMode::of(m.faces, face) {
+                FaceMode::Both => continue,
+                FaceMode::In => 0x4aa8ff,
+                FaceMode::Out => 0xff8a1e,
+                FaceMode::Closed => 0xff4a3c,
+            };
+            out.push(Cube {
+                center: std::array::from_fn(|i| m.cell[i] as f32 + 0.5 + step[i] as f32 * 0.51),
+                size: std::array::from_fn(|i| if step[i] == 0 { 0.34 } else { 0.03 }),
+                color,
+                glow: 1.,
+            });
+        }
+    }
+    out
+}
+
 /// 沿方框的十二条棱摆小点，标出框选和蓝图的范围。
 pub fn outline_cubes(min: [i32; 3], max: [i32; 3]) -> Vec<Cube> {
     let lo = min.map(|v| v as f32);
