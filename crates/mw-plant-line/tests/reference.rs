@@ -20,13 +20,20 @@ fn recipe(id: u32, inputs: &[(u32, u32)], out: u32, ms: u64, power: u64) -> Reci
     }
 }
 
-fn recipes() -> [Recipe; 4] {
+fn recipes() -> [Recipe; 6] {
+    let mut melt = recipe(5, &[(10, 1)], 23, 250, 4);
+    melt.fluids.outputs = vec![(1, 150), (2, 900)];
+    let mut cast = recipe(6, &[], 24, 150, 1);
+    cast.fluids.inputs = vec![(1, 100), (3, 70)];
     [
         recipe(1, &[(10, 1)], 20, 200, 3),
         recipe(2, &[(10, 2), (11, 1)], 21, 350, 5),
         recipe(3, &[(11, 3)], 20, 150, 0),
         // 吃前几道的产物，厂内接着加工。
         recipe(4, &[(20, 3)], 22, 100, 2),
+        // 一批同时出固体和两种流体，其中一种厂内后道接着用。
+        melt,
+        cast,
     ]
 }
 
@@ -54,7 +61,7 @@ fn random_scenarios_match_the_reference() {
             match rng.below(8) {
                 0 => {
                     let at = [rng.below(12) as i32, 0, 0];
-                    let r = &recipes[rng.below(4) as usize];
+                    let r = &recipes[rng.below(6) as usize];
                     let id = fast.add_device(at, "tool", r, 0).unwrap();
                     slow.add_device(at, id, r);
                 }
@@ -63,13 +70,19 @@ fn random_scenarios_match_the_reference() {
                     assert_eq!(fast.remove_device(at), slow.remove_device(at));
                 }
                 2 => {
-                    let (res, n) = (Res::Item(10 + rng.below(2) as u32), rng.below(30));
+                    let (res, n) = match rng.below(3) {
+                        2 => (Res::Fluid(3), rng.below(900)),
+                        i => (Res::Item(10 + i as u32), rng.below(30)),
+                    };
                     fast.offer(res, n);
                     slow.offer(res, n);
                 }
                 3 => {
                     conditions.power = rng.below(40);
                     conditions.open = Default::default();
+                    let made = [Res::Item(20), Res::Item(23), Res::Fluid(2)];
+                    let stuck = made.into_iter().filter(|_| rng.below(4) == 0);
+                    conditions.held = stuck.collect();
                     for (id, _) in fast.groups() {
                         if rng.below(4) == 0 {
                             continue;

@@ -457,6 +457,67 @@
    "fields": {
     "role": "product"
    }
+  },
+  {
+   "id": "base:plant_terminal_steel",
+   "kind": "block",
+   "fields": {
+    "role": "terminal",
+    "hall": "steel"
+   }
+  },
+  {
+   "id": "base:plant_exhaust",
+   "kind": "block",
+   "fields": {
+    "role": "exhaust",
+    "amount": 1
+   }
+  },
+  {
+   "id": "base:steel_coke_oven_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:coke"
+   }
+  },
+  {
+   "id": "base:steel_blast_furnace_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "hall_device",
+    "makes": "molten_iron"
+   }
+  },
+  {
+   "id": "base:steel_converter_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "hall_device",
+    "makes": "molten_steel"
+   }
+  },
+  {
+   "id": "base:steel_strand_caster_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:ingot_steel"
+   }
+  },
+  {
+   "id": "base:steel_rolling_mill_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:plate_steel"
+   }
   }
  ]
 }

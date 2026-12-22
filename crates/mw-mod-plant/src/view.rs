@@ -17,8 +17,10 @@ pub enum PortKind {
 
 /// 宿主对出入口实物的访问。
 pub trait HallIo {
-    /// 取走进料口里至多 `max` 个（件或毫升），返回取到的物料。
-    fn pull(&mut self, port: BlockPos, max: u64) -> Vec<(Res, u64)>;
+    /// 取走进料口里至多 `max` 件（流体按 [`Res::per_piece`] 折算），返回取到的物料；每种物料还不超过 `room` 给出的数。
+    fn pull(&mut self, port: BlockPos, max: u64, room: &dyn Fn(Res) -> u64) -> Vec<(Res, u64)>;
+    /// 这个出料口收不收这种固体货；此刻满着也算收。
+    fn takes(&mut self, port: BlockPos, res: Res) -> bool;
     /// 向出料口放货，返回实际放下的数量。
     fn push(&mut self, port: BlockPos, res: Res, n: u64) -> u64;
 }

@@ -6,11 +6,12 @@ import re
 
 from pack_groves import DYES, shades
 from pack_palette import RAMPS
+from pack_plant_rules import PLANT_RULES
 from pack_tech_rules import RULES as TABLE
 from pack_tech_looks import FORMS, cloth, front, side, top, wool
 
 RULES = [(re.compile(pattern), *look.split()) for pattern, look in
-         (line.rsplit(" | ", 1) for line in TABLE.strip().splitlines())]
+         (line.rsplit(" | ", 1) for line in (PLANT_RULES.rstrip() + TABLE).strip().splitlines())]
 # Shapes of these belong to the small-fixture models; only the surface is set here.
 PLAIN = {"button": "stone", "lever": "stone", "wireless_lever": "stone", "pressure_plate_wood": "planks", "pressure_plate_steel": "tech_hull_top"}
 CARPETS = {"black": RAMPS["coal"], "blue": shades(DYES["blue"]), "green": shades(DYES["green"]), "orange": shades(DYES["orange"]),

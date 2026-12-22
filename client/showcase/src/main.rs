@@ -13,8 +13,8 @@ use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
 use mw_showcase::{
     apiary, coverage, ctx, disposal, drawer_hub, drawers, factory, farm, fauna, fluid_cells,
-    garden, kiln, lines, mega, nuclear, plants, reactors, report, routing, smelting, sorting,
-    vacuum, vault, wells,
+    garden, kiln, lines, mega, nuclear, plants, reactors, report, routing, running_hall, smelting,
+    sorting, vacuum, vault, wells,
 };
 use mw_stream::StreamConfig;
 use mw_worldgen::FLAT_PRESET;
@@ -112,6 +112,7 @@ fn run() -> Result<bool, String> {
     let mut burners = plants::build(&mut game)?;
     let mut atoms = reactors::build(&mut game)?;
     let mut station = nuclear::build(&mut game)?;
+    let mut halls = running_hall::build_all(&mut game)?;
     let mut particles = mw_showcase::endgame::build(&mut game)?;
     let mut tower = mw_showcase::tower::build(&mut game)?;
     let mut resolver = mw_showcase::resolver::build(&mut game)?;
@@ -183,6 +184,7 @@ fn run() -> Result<bool, String> {
     burners.lines.extend(plants::verify(&mut game)?);
     atoms.lines.extend(reactors::verify(&mut game)?);
     station.lines.extend(nuclear::verify(&mut game)?);
+    running_hall::verify_all(&mut game, &mut halls)?;
     // 这两个分区都要推进游戏时间，放前面会改变冶炼分区核对时的炉况。
     router.lines.extend(routing::verify(&mut game)?);
     locked.lines.extend(mw_showcase::locks::verify(&mut game)?);
@@ -209,7 +211,7 @@ fn run() -> Result<bool, String> {
     game.save()?;
     lap("save2");
     drop(game);
-    let zones = [
+    let mut zones = vec![
         zone,
         fluids,
         bees,
@@ -241,6 +243,7 @@ fn run() -> Result<bool, String> {
         genes,
         big,
     ];
+    zones.extend(halls);
     let pending: Vec<String> = cov
         .pending
         .iter()

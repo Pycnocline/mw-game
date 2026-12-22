@@ -90,6 +90,11 @@ impl Inventory {
         self.default_cap
     }
 
+    /// 这种物品最多放多少；没单独设过就是缺省容量。
+    pub fn capacity(&self, item: ItemId) -> u32 {
+        self.slots.get(item).map_or(self.default_cap, |s| s.cap)
+    }
+
     pub fn set_capacity(&mut self, item: ItemId, cap: u32) {
         self.slot(item).cap = cap;
     }

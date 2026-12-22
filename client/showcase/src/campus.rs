@@ -2,9 +2,10 @@
 //!
 //! 数据由 `tools/gen_campus_*.py` 生成。`view` 行是机位（名称、眼睛坐标、偏航、俯仰、时刻），
 //! `= 方块名` 之后每行是一个长方体的两角 `x y z x y z`；y=0 是地面那一层。
+//! [`running_hall`] 里的样板厂房例外：它们通了电、正在运转，不是纯造型。
 //! 存档目录里另放一份 `campus-views.txt`，截图工具按它取景。
 
-use crate::ctx;
+use crate::{ctx, running_hall};
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
@@ -95,7 +96,8 @@ fn place(game: &mut VoxelGame, plan: &Plan<'_>) -> Result<usize, String> {
     Ok(count)
 }
 
-fn build(text: &str, dir: &Path) -> Result<usize, String> {
+/// 在 `dir` 开一局超平坦的新世界，玩家悬空。
+pub(crate) fn open(dir: &Path) -> Result<VoxelGame, String> {
     let cfg = StreamConfig {
         radius_h: 3,
         radius_v: 2,
@@ -112,6 +114,11 @@ fn build(text: &str, dir: &Path) -> Result<usize, String> {
         FLAT_PRESET,
     )?;
     ctx::hover(&mut game);
+    Ok(game)
+}
+
+fn build(text: &str, dir: &Path) -> Result<usize, String> {
+    let mut game = open(dir)?;
     let plan = parse(text)?;
     let count = place(&mut game, &plan)?;
     if let Some(view) = plan.views.first() {
@@ -126,8 +133,22 @@ fn build(text: &str, dir: &Path) -> Result<usize, String> {
     Ok(count)
 }
 
+/// 正在运转的一座样板厂房。
+fn build_running(sample: &running_hall::Sample, dir: &Path) -> Result<(), String> {
+    let mut game = open(dir)?;
+    let report = sample.build(&mut game)?;
+    if report.failed() {
+        return Err(report.lines.join("；"));
+    }
+    game.save()?;
+    std::fs::write(dir.join(VIEWS_FILE), sample.views).map_err(|e| e.to_string())
+}
+
 /// 在 `out` 下为每座选中的厂区各建一个存档目录；`which` 是标识或 `all`。
 pub fn build_named(which: &str, out: &Path) -> Result<(), String> {
+    if let Some(sample) = running_hall::ALL.iter().find(|s| s.id == which) {
+        return build_running(sample, &out.join(which));
+    }
     let picked = ALL.iter().filter(|c| which == "all" || c.0 == which);
     let mut any = false;
     for (slug, text) in picked {
@@ -142,7 +163,8 @@ pub fn build_named(which: &str, out: &Path) -> Result<(), String> {
     if any {
         return Ok(());
     }
-    let names = ALL.map(|c| c.0).join("、");
+    let running = running_hall::ALL.map(|s| s.id);
+    let names = [&ALL.map(|c| c.0)[..], &running].concat().join("、");
     Err(format!("没有厂区 {which}，可选：all、{names}"))
 }
 

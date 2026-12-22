@@ -191,10 +191,16 @@ impl PlantSite {
 
     /// 全部实物出入口。
     pub fn item_ports(&self) -> impl Iterator<Item = (BlockPos, crate::PortKind)> + '_ {
-        let ports = self.halls.values().flat_map(|h| h.ports.iter());
-        ports
-            .filter(|(_, &k)| k != crate::PortKind::Power)
-            .map(|(&p, &k)| (p, k))
+        self.ports_by_hall().map(|(pos, kind, _)| (pos, kind))
+    }
+
+    /// 全部实物出入口，连同所在厂房的种类。
+    pub(crate) fn ports_by_hall(
+        &self,
+    ) -> impl Iterator<Item = (BlockPos, crate::PortKind, usize)> + '_ {
+        let halls = self.halls.values();
+        let ports = halls.flat_map(|h| h.ports.iter().map(|(&p, &k)| (p, k, h.kind)));
+        ports.filter(|&(_, k, _)| k != crate::PortKind::Power)
     }
 
     /// 重算嵌套层数与各层开工洁净度。

@@ -19,6 +19,8 @@ pub struct Conditions {
     /// 允许开工的工位组与单批实际产出；未列出的组不开新批，在制批次照常。
     /// 产出为空表示按配方标称。
     pub open: BTreeMap<GroupId, Vec<(Res, u64)>>,
+    /// 出料口外面堵着的货：留在待发里，不耽误别的货出门。
+    pub held: BTreeSet<Res>,
 }
 
 /// 一间厂房的工位组与物料账。
@@ -31,7 +33,7 @@ pub struct Line {
     pub intake: Port,
     /// 出口合计吞吐。
     pub output: Port,
-    /// 每种产物的出库缓冲上限。
+    /// 每种产物的出库缓冲上限，按件；流体按 [`Res::per_piece`] 折算。
     pub buffer: u64,
     /// 厂内有工位组要用的料。产出这些料时直接进库存，不走出料口。
     pub(crate) consumed: BTreeSet<Res>,
@@ -173,6 +175,7 @@ impl Line {
             &mut ledger.inbound,
             &mut ledger.stock,
             self.intake,
+            &BTreeSet::new(),
             &mut self.intake_credit,
             TICK_MS,
         );
@@ -188,6 +191,7 @@ impl Line {
             &mut ledger.ready,
             &mut ledger.delivered,
             self.output,
+            &conditions.held,
             &mut self.output_credit,
             TICK_MS,
         );

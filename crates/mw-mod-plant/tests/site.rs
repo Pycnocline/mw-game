@@ -25,8 +25,8 @@ fn fills_up_then_produces_and_reacts_to_doors_and_holes() {
     io.stock = 2;
     run(&world, &mut site, &mut io, 89_000);
     assert_eq!((site.view(TERM).unwrap().busy, io.got.len()), (0, 0));
-    run(&world, &mut site, &mut io, 6_000);
-    // 90% 开工，每批 6 片，两批。
+    run(&world, &mut site, &mut io, 9_000);
+    // 90% 开工，每批 6 片，两批；做完再装车送到出料口。
     assert_eq!(io.got.get(&Res::Item(20)), Some(&12));
     // 料用完了，停在缺料上。
     let stall = site.view(TERM).unwrap().stall;
@@ -100,4 +100,22 @@ fn removing_the_terminal_returns_the_stock() {
     // 90% 起每批 6 片。
     assert_eq!(back + made / 6, 9);
     assert_eq!(site.view(TERM), None);
+}
+
+/// 炼钢的设备摆进洁净厂房不算数，换回本厂的设备才开工。
+#[test]
+fn a_device_from_another_kind_of_hall_does_not_count() {
+    let (mut world, mut site) = built();
+    for z in [1, 3] {
+        world.set(&mut site, p(2, 0, z), FOREIGN);
+    }
+    let mut io = Io {
+        stock: 100,
+        ..Io::default()
+    };
+    run(&world, &mut site, &mut io, 120_000);
+    assert_eq!((io.stock, io.got.len()), (100, 0));
+    world.set(&mut site, p(2, 0, 1), TOOL);
+    run(&world, &mut site, &mut io, 20_000);
+    assert!(io.got.values().sum::<u64>() > 0);
 }

@@ -173,6 +173,14 @@ impl FactoryHost {
     }
 
     /// 管里所有在途货的画面位置。
+    pub(in crate::authority) fn cart_marks(
+        &self,
+        center: [i32; 3],
+        radius: i32,
+    ) -> Vec<mw_factory_host::CartMark> {
+        self.state.cart_marks(center, radius)
+    }
+
     pub(in crate::authority) fn pipe_cargo(&self) -> Vec<mw_factory_host::CargoMark> {
         self.state.industry.pipe_cargo_marks()
     }

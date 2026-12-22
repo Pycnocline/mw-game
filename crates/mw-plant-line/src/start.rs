@@ -11,13 +11,18 @@ use crate::progress::push;
 type Open = (DeviceKey, GroupId, Vec<(Res, u64)>);
 
 impl Line {
+    /// 一种货的缓冲上限。
+    fn limit(&self, res: Res) -> u64 {
+        self.buffer.saturating_mul(res.per_piece())
+    }
+
     /// 这批产物里有厂内自用的料，而库存已经堆到上限。
     fn glut(&self, outputs: &[(Res, u64)]) -> bool {
         let full = |res| {
             self.ledger
                 .stock
                 .get(res)
-                .is_some_and(|&n| n >= self.buffer)
+                .is_some_and(|&n| n >= self.limit(*res))
         };
         outputs
             .iter()
@@ -34,7 +39,7 @@ impl Line {
         for &(res, k) in outputs {
             let used = self.ledger.ready.get(&res).copied().unwrap_or(0)
                 + self.ledger.reserved.get(&res).copied().unwrap_or(0);
-            n = n.min(self.buffer.saturating_sub(used) / k.max(1));
+            n = n.min(self.limit(res).saturating_sub(used) / k.max(1));
         }
         n
     }
@@ -107,7 +112,7 @@ impl Line {
         for (res, k) in space {
             let used = self.ledger.ready.get(&res).copied().unwrap_or(0)
                 + self.ledger.reserved.get(&res).copied().unwrap_or(0);
-            rounds = rounds.min(self.buffer.saturating_sub(used) / k.max(1));
+            rounds = rounds.min(self.limit(res).saturating_sub(used) / k.max(1));
         }
         if rounds == u64::MAX {
             0

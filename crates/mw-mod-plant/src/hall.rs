@@ -4,15 +4,16 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use mw_enclosure::{Formed, RoomId};
 use mw_plant_hall::{chips_per_batch, Air, Assessment, Capability};
-use mw_plant_line::{Conditions, Line, Port, Res, Stock, TICK_MS};
+use mw_plant_line::{Conditions, Line, Port, Stock, TICK_MS};
 use mw_world::BlockPos;
 
 use crate::catalog::{Catalog, Part};
+use crate::haul::{Floor, Haul, LOAD};
 use crate::survey::Survey;
 use crate::view::{HallIo, PortKind};
 
-/// 每个进料口或出料口每秒通过量（暂定）。
-pub(crate) const PORT_RATE: u64 = 64;
+/// 每个进料口或出料口每秒通过的件数，流体按每百毫升一件折算（暂定）。
+pub(crate) const PORT_RATE: u64 = LOAD;
 /// 每种产物的厂内出库缓冲（暂定）。
 pub(crate) const BUFFER: u64 = 4096;
 /// 过滤风量每这么多点耗一单位电（暂定）。
@@ -31,6 +32,8 @@ pub(crate) struct Hall {
     pub open_doors: BTreeSet<BlockPos>,
     pub air: Air,
     pub line: Line,
+    /// 厂内在路上的货。
+    pub haul: Haul,
     /// 读档后等设备装好再接回的生产状态。
     pub saved_line: Option<Vec<u8>>,
     /// 上一刻实得电力，只用来说明停工原因；还没推进过为 `None`。
@@ -64,6 +67,7 @@ impl Hall {
             open_doors: BTreeSet::new(),
             air: Air::default(),
             line: Line::new(Port::default(), Port::default(), BUFFER),
+            haul: Haul::default(),
             saved_line: None,
             power: None,
             stale: false,
@@ -86,7 +90,11 @@ impl Hall {
     /// 终端拆掉时厂内的全部实物。读档后还没等到设备的，先按设备表接回生产状态再清点。
     pub fn dismantle(mut self, catalog: &Catalog) -> Stock {
         self.restore_line(catalog);
-        self.line.dismantle()
+        let mut out = self.line.dismantle();
+        for (res, n) in self.haul.goods() {
+            *out.entry(res).or_default() += n;
+        }
+        out
     }
 
     /// 接回存档里的生产状态。设备已经拆掉的批次把投料退回库存，不丢。
@@ -188,30 +196,26 @@ impl Hall {
             let supply = assessment.supply(&formed.interior, sealed, powered);
             self.air.advance(TICK_MS, supply);
         }
-        // 进料口一刻能交的量不超过吞吐的一秒份额，余下的留在口里。
-        let waiting: u64 = self.line.ledger.inbound.values().sum();
-        let mut room = self.line.intake.per_second.saturating_sub(waiting);
-        for (&pos, _) in self.ports.iter().filter(|(_, &k)| k == PortKind::In) {
-            for (res, n) in io.pull(pos, room) {
-                room = room.saturating_sub(n);
-                self.line.offer(res, n);
-            }
-        }
-        let conditions = self.conditions(catalog, checking, power);
+        let floor = Floor {
+            catalog,
+            ports: &self.ports,
+            devices: &self.devices,
+        };
+        self.haul
+            .arrive(&floor, self.formed.is_some(), &mut self.line, io);
+        // 哪种产物在口外堵住，就只把哪种留在厂内的出库缓冲里，满了才停掉做它的设备。
+        let outlets = floor.ports(PortKind::Out).count() as u64;
+        self.line.output.per_second = outlets * PORT_RATE;
+        let mut conditions = self.conditions(catalog, checking, power);
+        let delivered = self.line.ledger.delivered.iter();
+        let stuck = delivered.filter(|(r, &n)| n >= outlets * PORT_RATE * r.per_piece());
+        conditions.held = stuck.map(|(&r, _)| r).collect();
         self.line.advance(TICK_MS, &conditions);
-        let outs = self.ports.iter().filter(|(_, &k)| k == PortKind::Out);
-        for (&pos, _) in outs {
-            let waiting: Vec<(Res, u64)> = self
-                .line
-                .ledger
-                .delivered
-                .iter()
-                .map(|(&r, &n)| (r, n))
-                .collect();
-            for (res, n) in waiting {
-                let put = io.push(pos, res, n);
-                self.line.collect(res, put);
-            }
-        }
+        let floor = Floor {
+            catalog,
+            ports: &self.ports,
+            devices: &self.devices,
+        };
+        self.haul.dispatch(&floor, &mut self.line, io);
     }
 }

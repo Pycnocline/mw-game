@@ -67,7 +67,9 @@ pub use {
     crate::fluid_pipes::FluidPipes,
     crate::frequency::{FrequencyWindow, POUCH},
     crate::labeler_use::{LabelRequest, LABELER_ITEM},
-    crate::pipe_cargo::{item_color, FaceMark, FaceMode, PipeCargo, FACE_STEPS},
+    crate::pipe_cargo::{
+        item_color, CartMark, FaceMark, FaceMode, PipeCargo, WorkshopMarks, FACE_STEPS,
+    },
     crate::pipes::{FilterError, Pipes},
     crate::production_api::ProductionSnapshot,
     crate::registry_setup::station_book,

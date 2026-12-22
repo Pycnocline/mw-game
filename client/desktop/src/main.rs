@@ -2,6 +2,8 @@
 mod audit;
 mod bench;
 mod block_icons;
+#[cfg(feature = "factory")]
+mod cart_cubes;
 mod debug_marks;
 mod diag;
 mod extensions;

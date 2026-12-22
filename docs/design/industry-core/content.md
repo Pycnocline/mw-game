@@ -179,5 +179,12 @@
 | base:plant_housing | 设备白壳 | — | 厂房设备的外罩 | circuits |
 | base:hot_steel | 红热钢坯 | — | 刚出连铸机的钢坯，会发光 | circuits |
 | base:cooling_steel | 降温钢坯 | — | 轧制后慢慢变暗的钢坯 | circuits |
+| base:plant_terminal_steel | 炼钢厂房终端 | — | 围合厂房的终端，排风够了就开工 | circuits |
+| base:plant_exhaust | 厂房排风扇 | — | 嵌在外壳里排走热气和烟尘 | circuits |
+| base:steel_coke_oven_t3 | 焦炉 | t3 | 厂房内设备，煤炼成焦炭，同时出煤气 | circuits |
+| base:steel_blast_furnace_t3 | 高炉 | t3 | 厂房内设备，铁矿和焦炭炼成铁水，出炉渣和煤气 | circuits |
+| base:steel_converter_t3 | 转炉 | t3 | 厂房内设备，铁水吹氧炼成钢水 | circuits |
+| base:steel_strand_caster_t3 | 连铸机 | t3 | 厂房内设备，钢水连续浇成钢锭 | circuits |
+| base:steel_rolling_mill_t3 | 热轧机 | t3 | 厂房内设备，钢锭轧成钢板 | circuits |
 
 > **已确认取舍**：本类清单中标“待拍板”的项，按 [内容清单已确认取舍](../confirmed-decisions.md) 处理。

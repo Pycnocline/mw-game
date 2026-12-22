@@ -4,7 +4,7 @@
 //! `MW_UPSCALE=own:67` 用自研的时域放大、每边按 67% 绘制，`general` 是通用的，比例 100 只抗锯齿；
 //! 逗号隔开几种就各拍一遍，文件名后面加上算法和比例。
 //! `MW_STEPS=24` 先平移加转头走这么多帧再到机位，最后四帧各存一张（`路径-3.png` 到 `路径-0.png`），看移动时的画质；
-//! 站定后再拍 `路径.png`。
+//! 站定后再拍 `路径.png`。`MW_CARTS=3` 先让世界接着运转，等厂房里同时有这么多辆搬运车在跑（最多一分钟）。
 
 use super::view;
 use glam::Vec3;
@@ -12,7 +12,7 @@ use mw_graphics::voxel::pack::Tier;
 use mw_graphics::{Quality, Renderer, UpscaleMethod};
 use mw_play::{Vista, VistaView, VoxelGame};
 use mw_player::FrameInput;
-use mw_scene::scene::Frame;
+use mw_scene::scene::{Cube, Frame};
 use mw_scene::voxel::{mood::Mood, rain::RainCover};
 use mw_stream::{LodRing, StreamConfig};
 use std::path::{Path, PathBuf};
@@ -22,6 +22,8 @@ use std::time::{Duration, Instant};
 const LOAD_LIMIT: Duration = Duration::from_secs(900);
 /// 连续这么多帧没有新网格才算加载完。
 const CALM: u32 = 30;
+/// 一辆搬运车画成几块。
+const PER_CART: usize = 5;
 /// 能不能淋到雨每帧只算几行，拍之前先把一圈都算完。
 const RAIN_WARM: usize = 8;
 
@@ -147,11 +149,21 @@ pub fn shoot(
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(0);
+    let wanted = std::env::var("MW_CARTS").ok();
+    let wanted = wanted.and_then(|v| v.parse().ok()).unwrap_or(0);
+    for _ in 0..3_600 {
+        if carts(&game).len() >= wanted * PER_CART {
+            break;
+        }
+        let mut out = game.frame(&FrameInput::default(), 1. / 60.);
+        view::upload(&mut gpu, &mut game, &mut out);
+    }
+    let cubes = carts(&game);
     let mut shoot = |quality: Quality, tag: &str| {
         gpu.set_quality(quality);
         take(
             &mut gpu,
-            at,
+            (at, &cubes),
             size,
             steps,
             quality.temporal,
@@ -179,10 +191,21 @@ fn tagged(path: &Path, tag: &str) -> PathBuf {
     path.with_file_name(format!("{name}{tag}.png"))
 }
 
+/// 厂房里正在跑的搬运车，照定格那一刻的位置画。
+#[cfg(feature = "factory")]
+fn carts(game: &VoxelGame) -> Vec<Cube> {
+    crate::cart_cubes::cart_cubes(&game.carts())
+}
+
+#[cfg(not(feature = "factory"))]
+fn carts(_: &VoxelGame) -> Vec<Cube> {
+    Vec::new()
+}
+
 /// 用一种画质拍完：先走动（可选），再站定拍一张。
 fn take(
     gpu: &mut Renderer,
-    at: &VistaView,
+    (at, cubes): (&VistaView, &[Cube]),
     size: [u32; 2],
     steps: u32,
     temporal: bool,
@@ -195,7 +218,7 @@ fn take(
             let file = tagged(path, &format!("-{left}"));
             draw(
                 gpu,
-                at,
+                (at, cubes),
                 size,
                 (left as f32, SETTLED + 1 + left),
                 if left < KEPT { &file } else { path },
@@ -205,15 +228,15 @@ fn take(
     // 离屏时只有要存图才真的画，所以热身的几帧也存，随后被盖掉。
     // 时域放大要攒够样本，静止多画几帧；别的画法一帧就够。
     for ahead in (1..=if temporal { SETTLED } else { 0 }).rev() {
-        draw(gpu, at, size, (0., ahead), path)?;
+        draw(gpu, (at, cubes), size, (0., ahead), path)?;
     }
-    draw(gpu, at, size, (0., 0), path)
+    draw(gpu, (at, cubes), size, (0., 0), path)
 }
 
 /// 离机位还有 `left` 帧、离最后一张还有 `ahead` 帧时的画面。风一直在吹，最后一张总在第 0 秒。
 fn draw(
     gpu: &mut Renderer,
-    at: &VistaView,
+    (at, cubes): (&VistaView, &[Cube]),
     size: [u32; 2],
     (left, ahead): (f32, u32),
     save: &Path,
@@ -236,7 +259,7 @@ fn draw(
         up: Vec3::Y,
         seconds: ahead as f32 / -60.,
         landscape: &[],
-        structures: &[],
+        structures: cubes,
         revision: 1,
         moving: &[],
         fov: 0.,

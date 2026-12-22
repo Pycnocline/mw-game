@@ -18776,6 +18776,16 @@
       },
       "model": "faces"
     },
+    "base:plant_exhaust": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_wind_steel",
+        "side": "tech_hull_port_wind_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:plant_filter_t1": {
       "emission": 0.35,
       "faces": {
@@ -18828,6 +18838,16 @@
     "base:plant_siding": {
       "faces": {
         "all": "factory_plant_siding"
+      },
+      "model": "faces"
+    },
+    "base:plant_terminal_steel": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_heat_copper",
+        "side": "tech_hull_machine_heat_copper",
+        "up": "tech_hull_top"
       },
       "model": "faces"
     },
@@ -38105,6 +38125,56 @@
         "front": "plant_port_fluid_in_front",
         "side": "plant_port_fluid_in_side",
         "up": "plant_port_fluid_in_top"
+      },
+      "model": "faces"
+    },
+    "base:steel_blast_furnace_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t3",
+        "front": "tech_hull_control_ore_amber_t3",
+        "side": "tech_hull_control_ore_amber_t3",
+        "up": "tech_hull_top_t3"
+      },
+      "model": "faces"
+    },
+    "base:steel_coke_oven_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t3",
+        "front": "tech_hull_control_flame_amber_t3",
+        "side": "tech_hull_control_flame_amber_t3",
+        "up": "tech_hull_top_t3"
+      },
+      "model": "faces"
+    },
+    "base:steel_converter_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t3",
+        "front": "tech_hull_control_ore_copper_t3",
+        "side": "tech_hull_control_ore_copper_t3",
+        "up": "tech_hull_top_t3"
+      },
+      "model": "faces"
+    },
+    "base:steel_rolling_mill_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t3",
+        "front": "tech_hull_control_press_glow_t3",
+        "side": "tech_hull_control_press_glow_t3",
+        "up": "tech_hull_top_t3"
+      },
+      "model": "faces"
+    },
+    "base:steel_strand_caster_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t3",
+        "front": "tech_hull_control_caster_amber_t3",
+        "side": "tech_hull_control_caster_amber_t3",
+        "up": "tech_hull_top_t3"
       },
       "model": "faces"
     },

@@ -1,0 +1,86 @@
+//! 整厂测试的公共部分：单机与服务端共用的 `FactoryState`，加一块空地。
+#![allow(dead_code)]
+
+use mw_factory_host::FactoryState;
+use mw_machine::Machine;
+use mw_mod_logistics::site::Containers;
+use mw_save::DirStore;
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+
+pub struct Hall {
+    pub reg: Registry,
+    pub world: World,
+    pub state: FactoryState,
+    pub chests: Containers,
+    pub now: u64,
+}
+
+impl Hall {
+    pub fn open(store: Option<&mut DirStore>) -> Self {
+        let mut reg = Registry::new();
+        mw_machine::register_machine_blocks(&mut reg).unwrap();
+        mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
+        mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
+        for name in mw_mod_structure::KILN_BLOCKS {
+            reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
+        }
+        let (items, recipes) = mw_content::default_items().unwrap();
+        let (state, now) = FactoryState::open(&reg, items, &recipes, 1, store).unwrap();
+        let mut world = World::new();
+        world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
+        world.drain_events();
+        let chests = Containers::new(&reg, 64);
+        Self {
+            reg,
+            world,
+            state,
+            chests,
+            now,
+        }
+    }
+
+    pub fn put(&mut self, at: BlockPos, name: &str) {
+        let id = self.reg.lookup(&format!("base:{name}")).unwrap();
+        self.world.set_block(at, id);
+    }
+
+    /// 从 (1,1,1) 到 `far` 围一个盒子，外壳按坐标轮着用 `walls`。
+    pub fn shell(&mut self, far: BlockPos, walls: &[&str]) {
+        for x in 1..=far.x {
+            for y in 1..=far.y {
+                for z in 1..=far.z {
+                    let edge = |v, end| v == 1 || v == end;
+                    if edge(x, far.x) || edge(y, far.y) || edge(z, far.z) {
+                        let wall = walls[(x + y + z) as usize % walls.len()];
+                        self.put(BlockPos::new(x, y, z), wall);
+                    }
+                }
+            }
+        }
+    }
+
+    pub fn flush(&mut self) {
+        let events = self.world.drain_events();
+        let back = self.state.on_events(&self.world, &events, &mut self.chests);
+        assert!(back.is_empty(), "{back:?}");
+    }
+
+    pub fn item(&self, key: &str) -> u32 {
+        self.state.industry.items().id(key).unwrap().0
+    }
+
+    pub fn run(&mut self, ms: u64) {
+        for _ in 0..ms / 50 {
+            self.flush();
+            self.state.advance(50).unwrap();
+            self.now += 50;
+        }
+    }
+
+    /// 某个出料口里有几件。
+    pub fn output(&self, at: BlockPos, key: &str) -> u32 {
+        let id = self.item(key);
+        let read = |m: &Machine| m.output.count(id);
+        self.state.industry.read_machine(at, read).unwrap()
+    }
+}

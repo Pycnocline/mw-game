@@ -191,7 +191,7 @@ incinerator | pearl machine flame crystal
 infusion_arm | stone carved hand violet
 infusion_frame | stone carved rune_c violet
 infusion_table | stone table rune_a violet
-inline_filter|inline_recipe_filter|plant_filter | hull port filter violet
+inline_filter|inline_recipe_filter | hull port filter violet
 inline_regulator|pipe_check | hull port diode violet
 inline_splitter | hull port split violet
 instability_indicator|essence_meter | stone carved gauge crystal
@@ -228,12 +228,11 @@ phase_frame|plasma_turbine_casing | hull shell bricks violet
 pipe_direct | hull port arrow_right violet
 pipe_.*|transfer_(retriever) | hull port arrow_in violet
 transfer_node_fluid|port_(supply|fluid_multi) | hull port drop teal
-plant_terminal_wafer|wafer_stepper | hull machine wafer glow
-wafer_saw|sawmill | pearl machine saw steel
 plasma_tank | hull port tank violet
 plasma_.* | hull machine atom violet
 port_(exhaust|void) | hull port wind steel
 projection_marker | hull machine grid gold
+sawmill | pearl machine saw steel
 pump_rig|pump_unit.* | pearl machine pump water
 pumped_station_controller | hull control level_up water
 relay_(port|reader) | hull port link glow

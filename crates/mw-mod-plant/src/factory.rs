@@ -95,12 +95,15 @@ impl Ports<'_> {
 }
 
 impl HallIo for Ports<'_> {
-    fn pull(&mut self, port: BlockPos, max: u64) -> Vec<(Res, u64)> {
+    fn pull(&mut self, port: BlockPos, max: u64, room: &dyn Fn(Res) -> u64) -> Vec<(Res, u64)> {
+        let room = |res| u32::try_from(room(res)).unwrap_or(u32::MAX);
         self.with(port, |m| {
             let mut left = u32::try_from(max).unwrap_or(u32::MAX);
             let mut out = Vec::new();
             for (item, have) in m.input.items() {
-                let n = m.input.extract(item, have.min(left));
+                let n = m
+                    .input
+                    .extract(item, have.min(left).min(room(Res::Item(item))));
                 left -= n;
                 if n > 0 {
                     out.push((Res::Item(item), u64::from(n)));
@@ -108,12 +111,25 @@ impl HallIo for Ports<'_> {
             }
             for tank in &m.tanks_in {
                 let mut tank = tank.write().unwrap_or_else(|e| e.into_inner());
-                if let Some((fluid, n)) = tank.drain(left) {
-                    left -= n;
+                let Some((fluid, _)) = tank.contents() else {
+                    continue;
+                };
+                let res = Res::Fluid(fluid);
+                let piece = res.per_piece() as u32;
+                let most = left.saturating_mul(piece);
+                if let Some((fluid, n)) = tank.drain(room(res).min(most)) {
+                    left -= n.div_ceil(piece);
                     out.push((Res::Fluid(fluid), u64::from(n)));
                 }
             }
             out
+        })
+    }
+
+    fn takes(&mut self, port: BlockPos, res: Res) -> bool {
+        self.with(port, |m| match res {
+            Res::Item(item) => m.output.capacity(item) > 0,
+            Res::Fluid(_) => !m.tanks_out.is_empty(),
         })
     }
 
@@ -239,20 +255,21 @@ impl PlantFactory {
         self.open_ports();
     }
 
-    /// 口机器默认不收任何物品，按设备表开出进料与出料的容量。
+    /// 物品口默认不收任何物品，按本厂的设备开出进料与出料的容量；流体口只走流体。
     fn open_ports(&self) {
-        let devices = &self.site.catalog().devices;
-        for (pos, kind) in self.site.item_ports() {
+        let catalog = self.site.catalog();
+        for (pos, kind, hall) in self.site.ports_by_hall() {
             Ports(&self.ports).with(pos, |m| {
-                for d in devices {
-                    if kind == PortKind::In {
-                        for &(item, _) in &d.recipe.inputs {
-                            m.input.set_capacity(item, PORT_CAP);
-                        }
-                    } else {
-                        for &(item, _) in &d.recipe.outputs {
-                            m.output.set_capacity(item, PORT_CAP);
-                        }
+                if !m.tanks_in.is_empty() || !m.tanks_out.is_empty() {
+                    return;
+                }
+                for d in catalog.devices.iter().filter(|d| d.hall == hall) {
+                    let (side, goods) = match kind {
+                        PortKind::In => (&mut m.input, &d.recipe.inputs),
+                        _ => (&mut m.output, &d.recipe.outputs),
+                    };
+                    for &(item, _) in goods {
+                        side.set_capacity(item, PORT_CAP);
                     }
                 }
             });

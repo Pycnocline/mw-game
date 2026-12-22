@@ -48,6 +48,7 @@ fn catalog() -> Catalog {
             needs: Vec::new(),
         }],
         devices: vec![DeviceSpec {
+            hall: 0,
             model: "etcher".into(),
             recipe: Recipe {
                 id: 1,
@@ -62,12 +63,15 @@ fn catalog() -> Catalog {
     }
 }
 
-/// 进料口的料取不完，出料口来者不拒。
+/// 进料口的料取不完（厂房备够了就不再取），出料口来者不拒。
 struct Io;
 
 impl HallIo for Io {
-    fn pull(&mut self, _port: BlockPos, max: u64) -> Vec<(Res, u64)> {
-        vec![(Res::Item(10), max)]
+    fn pull(&mut self, _port: BlockPos, max: u64, room: &dyn Fn(Res) -> u64) -> Vec<(Res, u64)> {
+        vec![(Res::Item(10), max.min(room(Res::Item(10))))]
+    }
+    fn takes(&mut self, _port: BlockPos, _res: Res) -> bool {
+        true
     }
     fn push(&mut self, _port: BlockPos, _res: Res, n: u64) -> u64 {
         n

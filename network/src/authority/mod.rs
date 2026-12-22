@@ -8,6 +8,7 @@ mod block_table;
 mod boundary;
 mod boundary_dims;
 mod cargo_query;
+mod cart_codec;
 mod chat;
 mod chat_hub;
 mod chest_query;
@@ -145,6 +146,7 @@ pub use wildlife::{WildActor, WildlifeClient, WildlifeLimits, WildlifeView};
 
 pub(crate) use cargo_query::CARGO_REQUEST;
 pub use cargo_query::{decode_marks, encode_marks, MAX_MARKS};
+pub use cart_codec::{decode_carts, encode_carts, MAX_CARTS};
 pub use chat::{
     validate_chat_text, ChatBatch, ChatKind, ChatMessage, ChatSendAck, MAX_CHAT_BYTES,
     MAX_CHAT_HISTORY, MAX_CHAT_POLL,
@@ -166,8 +168,8 @@ pub(crate) use handshake::REQUIREMENTS_REQUEST;
 pub use inv_query::InvSnapshot;
 pub(crate) use inv_query::INV_REQUEST;
 pub use mw_crew::Order as CrewOrder;
-pub use mw_factory_host::CargoMark;
 pub use mw_factory_host::FaceMark;
+pub use mw_factory_host::{CargoMark, CartMark, WorkshopMarks};
 pub use mw_mod_vitals::DamageSource as DeathCause;
 pub use mw_runtime::{
     PackManifest, PackRequirements, RequiredPack, RequirementMismatch, SemVer, ENGINE_VERSION,

@@ -77,7 +77,7 @@ impl Play {
                     }
                 }
                 #[cfg(feature = "factory")]
-                SessionEvent::PipeCargo(cargo, faces) => self.game.set_remote_marks(cargo, faces),
+                SessionEvent::PipeCargo(marks) => self.game.set_remote_marks(marks),
                 #[cfg(feature = "factory")]
                 SessionEvent::MachineContents { pos, data, .. } => {
                     self.on_machine_contents(pos, data)

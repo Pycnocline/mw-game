@@ -156,7 +156,7 @@ impl FactoryState {
         let powerplants = PowerPlantSite::install(&mut industry.shop.factory, registry, ids);
         let pumped = PumpedSite::install(&mut industry.shop.factory, registry);
         let endgame = EndgameSite::install(&mut industry.shop.factory, registry);
-        let catalog = crate::plant_catalog::catalog(registry, &industry);
+        let catalog = crate::plants::catalog(registry, &industry);
         let plant = PlantFactory::install(&mut industry.shop.factory, catalog);
         let resolvers = crate::endgame_state::install_resolvers(&mut industry, registry);
         let drills = crate::endgame_state::install_drills(&mut industry, registry);

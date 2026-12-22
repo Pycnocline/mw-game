@@ -1152,6 +1152,90 @@
    ]
   },
   {
+   "block": "base:port_fluid_out_t1",
+   "station": "smelter_port",
+   "tier": 1,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_out": [
+    2000
+   ]
+  },
+  {
+   "block": "base:port_fluid_out_t2",
+   "station": "smelter_port",
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_out": [
+    4000
+   ]
+  },
+  {
+   "block": "base:port_fluid_out_t3",
+   "station": "smelter_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_out": [
+    6000
+   ]
+  },
+  {
+   "block": "base:port_fluid_out_t4",
+   "station": "smelter_port",
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_out": [
+    8000
+   ]
+  },
+  {
+   "block": "base:port_fluid_out_t5",
+   "station": "smelter_port",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_out": [
+    10000
+   ]
+  },
+  {
+   "block": "base:port_fluid_out_t6",
+   "station": "smelter_port",
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_out": [
+    12000
+   ]
+  },
+  {
+   "block": "base:port_fluid_out_t7",
+   "station": "smelter_port",
+   "tier": 7,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_out": [
+    14000
+   ]
+  },
+  {
    "block": "base:star_forge_fuel_port",
    "station": "smelter_port",
    "tier": 3,
