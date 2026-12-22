@@ -104,7 +104,7 @@ impl LoadingScreen {
         out.text(
             p.x + PAD,
             y,
-            &self.state.phase_text(),
+            self.state.phase_text(),
             TEXT_SIZE,
             TEXT,
             Align::Left,
