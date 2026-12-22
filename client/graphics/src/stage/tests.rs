@@ -40,7 +40,7 @@ fn building_never_blocks_and_then_switches() {
     let p = Passes::new(&s.device);
     let mut stage = Stage::new(&s.device, size, s.output(), &p.layouts);
     stage.set_quality(ON);
-    if Shared::missing(&s.device, s.backend).is_some() {
+    if upscale::missing(&s.device, s.backend).is_some() {
         return;
     }
     advance(&mut stage, &s, &p, s.backend);

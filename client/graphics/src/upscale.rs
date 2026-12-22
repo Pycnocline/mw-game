@@ -3,6 +3,8 @@ use wgpu::*;
 
 mod dilate;
 pub mod shared;
+#[cfg(target_os = "macos")]
+mod system;
 
 pub use shared::Shared;
 
@@ -33,5 +35,35 @@ pub trait Upscaler: Send {
     fn resize(&mut self, queue: &Queue, render: [u32; 2], display: [u32; 2]);
 
     /// 记录放大命令，结果写进 `result`。出错时不得已记录半截命令。
-    fn record(&mut self, encoder: &mut CommandEncoder, inputs: &Inputs<'_>) -> Result<(), String>;
+    ///
+    /// 有的算法只能写进自己的命令缓冲，这时把它返回；调用方须把它排在 `encoder`
+    /// 已录内容之后、后续内容之前提交。
+    fn record(
+        &mut self,
+        encoder: &mut CommandEncoder,
+        inputs: &Inputs<'_>,
+    ) -> Result<Option<CommandBuffer>, String>;
+}
+
+/// 这台设备为什么用不了时域放大；`None` 表示有算法可用。
+pub fn missing(device: &Device, backend: Backend) -> Option<&'static str> {
+    #[cfg(target_os = "macos")]
+    if backend == Backend::Metal {
+        return system::System::missing(device);
+    }
+    Shared::missing(device, backend)
+}
+
+/// 按图形后端选一种算法并备好。先用 [`missing`] 确认可用。
+pub fn create(
+    device: &Device,
+    queue: &Queue,
+    backend: Backend,
+) -> Result<Box<dyn Upscaler>, String> {
+    #[cfg(target_os = "macos")]
+    if backend == Backend::Metal {
+        return Ok(Box::new(system::System::new(device)?));
+    }
+    debug_assert_eq!(backend, Backend::Vulkan);
+    Ok(Box::new(Shared::new(device, queue)?))
 }

@@ -6,7 +6,7 @@ use crate::blit::Blit;
 use crate::motion::Motion;
 use crate::pipeline::{Output, PassLayouts, PassSet};
 use crate::targets::{Targets, WIDE};
-use crate::upscale::{shared::SMALLEST, Shared, Upscaler};
+use crate::upscale::{self, shared::SMALLEST, Upscaler};
 use crate::view::History;
 use crate::voxel::pack::ShaderPack;
 use crate::voxel::pipeline_set::{Layouts, PipelineSet};
@@ -144,11 +144,11 @@ impl Stage {
             return None;
         }
         if matches!(self.temporal, Temporal::Off) {
-            if let Some(why) = Shared::missing(device, backend) {
+            if let Some(why) = upscale::missing(device, backend) {
                 self.fail(why.into());
                 return None;
             }
-            self.temporal = Temporal::Building(spawn(device, queue, recipe()));
+            self.temporal = Temporal::Building(spawn(device, queue, backend, recipe()));
         }
         let Temporal::Building(job) = &self.temporal else {
             return None;
@@ -230,12 +230,12 @@ const TEMPORAL: Output = Output {
     samples: 1,
 };
 
-fn spawn(device: &Device, queue: &Queue, recipe: Recipe) -> Receiver<Built> {
+fn spawn(device: &Device, queue: &Queue, backend: Backend, recipe: Recipe) -> Receiver<Built> {
     let (send, receive) = std::sync::mpsc::channel();
     let (device, queue) = (device.clone(), queue.clone());
     let work = move || {
         // 渲染器可能已经关掉，或玩家又改了设置，没人收也没关系。
-        let _ = send.send(build(&device, &queue, recipe));
+        let _ = send.send(build(&device, &queue, backend, recipe));
     };
     // 线程开不出来时发送端随之丢掉，接收端会报“意外退出”。
     if let Err(e) = std::thread::Builder::new()
@@ -247,9 +247,9 @@ fn spawn(device: &Device, queue: &Queue, recipe: Recipe) -> Receiver<Built> {
     receive
 }
 
-fn build(device: &Device, queue: &Queue, recipe: Recipe) -> Built {
+fn build(device: &Device, queue: &Queue, backend: Backend, recipe: Recipe) -> Built {
     // 先试超分本身，不行就不必编译其余管线。
-    let upscaler = Box::new(Shared::new(device, queue)?);
+    let upscaler = upscale::create(device, queue, backend)?;
     let scope = device.push_error_scope(ErrorFilter::Validation);
     let passes = recipe.passes.build(device, TEMPORAL);
     let motion = Motion::new(device);

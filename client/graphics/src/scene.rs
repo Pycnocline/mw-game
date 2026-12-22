@@ -23,12 +23,14 @@ use wgpu::*;
 
 impl Renderer {
     /// 把场景画到 `target`。界面随后叠加在上面，不经过放大。
+    /// 返回要在 `encoder` 之前按顺序提交的命令缓冲。
     pub(crate) fn scene(
         &mut self,
         encoder: &mut CommandEncoder,
         frame: &Frame<'_>,
         target: &TextureView,
-    ) {
+    ) -> Vec<CommandBuffer> {
+        let mut earlier = Vec::new();
         let step = self.begin_view(frame);
         let lens = Lens::new(frame, self.screen.size);
         let steady = lens.view_proj();
@@ -41,7 +43,7 @@ impl Renderer {
         self.main_pass(encoder, frame, &view, step.is_some(), target);
         // 绘制分辨率上的后处理插在这里，读写 `targets.scene`。
         let wide = step.is_some();
-        let upscaled = step.is_some_and(|s| self.upscale(encoder, &lens, &s));
+        let upscaled = step.is_some_and(|s| self.upscale(encoder, &mut earlier, &lens, &s));
         // 窗口分辨率上的后处理插在这里，读 `finished`。
         let t = &self.stage.targets;
         let finished = match &t.temporal {
@@ -57,6 +59,7 @@ impl Renderer {
         if let Some(v) = &mut self.voxel {
             v.finish_frame();
         }
+        earlier
     }
 
     /// 推进画质切换并备好贴图；走时域超分时返回这一帧的抖动与重投影。
@@ -215,7 +218,13 @@ impl Renderer {
     }
 
     /// 写运动信息并放大。返回结果是否可用；不可用时这一帧直接拉伸，之后改用普通放大。
-    fn upscale(&mut self, encoder: &mut CommandEncoder, lens: &Lens, step: &Step) -> bool {
+    fn upscale(
+        &mut self,
+        encoder: &mut CommandEncoder,
+        earlier: &mut Vec<CommandBuffer>,
+        lens: &Lens,
+        step: &Step,
+    ) -> bool {
         let s = &self.screen;
         let delta_ms = self.stage.frame_ms();
         let sharpness = self.stage.quality().sharpness;
@@ -253,7 +262,14 @@ impl Renderer {
             reset: step.reset,
         };
         match kit.upscaler.record(encoder, &inputs) {
-            Ok(()) => true,
+            Ok(None) => true,
+            Ok(Some(own)) => {
+                // 已录的部分先收尾，后面的内容录进新的编码器。
+                let rest = s.device.create_command_encoder(&Default::default());
+                earlier.push(std::mem::replace(encoder, rest).finish());
+                earlier.push(own);
+                true
+            }
             Err(why) => {
                 self.stage.fail(why);
                 false
@@ -261,3 +277,6 @@ impl Renderer {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

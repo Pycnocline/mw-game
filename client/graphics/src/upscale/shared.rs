@@ -140,7 +140,11 @@ impl Upscaler for Shared {
         self.scratch = Scratch::new(&self.device, render);
     }
 
-    fn record(&mut self, encoder: &mut CommandEncoder, i: &Inputs<'_>) -> Result<(), String> {
+    fn record(
+        &mut self,
+        encoder: &mut CommandEncoder,
+        i: &Inputs<'_>,
+    ) -> Result<Option<CommandBuffer>, String> {
         let [render_size, upscale_size] = self.sizes;
         let own = &self.scratch;
         self.dilate
@@ -176,7 +180,8 @@ impl Upscaler for Shared {
         };
         self.context
             .dispatch(&mut self.view, encoder, &info)
-            .map_err(|e| e.to_string())
+            .map_err(|e| e.to_string())?;
+        Ok(None)
     }
 }
 
