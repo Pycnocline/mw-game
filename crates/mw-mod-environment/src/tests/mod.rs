@@ -3,7 +3,9 @@
 use crate::*;
 use mw_runtime::action::Stage as _;
 use mw_runtime::{Domain, Reject, Scope, System};
-use mw_world::environment::{Environment, TimeOfDay, WeatherRegistry, WEATHER_RAIN};
+use mw_world::environment::{
+    Environment, TimeOfDay, WeatherRegistry, WEATHER_HOLD_MS, WEATHER_RAIN,
+};
 
 const DAY: u64 = 1_200_000;
 const SEED: u64 = 42;
@@ -155,17 +157,18 @@ fn stacked_applies_see_earlier_stage() {
 }
 
 #[test]
-fn encoding_is_byte_compatible_with_single_player_v1() {
+fn encoding_is_byte_compatible_with_single_player_save() {
     let mut s = fresh();
     advance(&mut s, 90_000);
     run(&mut s, Op::SetWeather(WEATHER_RAIN.into())).unwrap();
     let sys = EnvironmentSystem::new(s.clone());
     let mut expected = Vec::new();
     expected.extend_from_slice(b"MWEN");
-    expected.extend_from_slice(&1u32.to_le_bytes());
+    expected.extend_from_slice(&2u32.to_le_bytes());
     expected.extend_from_slice(&DAY.to_le_bytes());
     expected.extend_from_slice(&90_000u64.to_le_bytes());
     expected.extend_from_slice(&(TimeOfDay::Day.phase_ms(DAY)).to_le_bytes());
+    expected.extend_from_slice(&(90_000 + WEATHER_HOLD_MS).to_le_bytes());
     expected.extend_from_slice(&(WEATHER_RAIN.len() as u32).to_le_bytes());
     expected.extend_from_slice(WEATHER_RAIN.as_bytes());
     assert_eq!(sys.save(), expected);
@@ -205,6 +208,7 @@ fn stage_codec_roundtrip_and_rejects_garbage() {
         solar_offset_ms: Some(-5),
         weather: Some("base:rain".into()),
         frozen: Some(true),
+        weather_hold_until_ms: Some(77),
     };
     assert_eq!(EnvironmentStage::decode(&st.encode()).unwrap(), st);
     assert!(EnvironmentStage::default().is_empty());

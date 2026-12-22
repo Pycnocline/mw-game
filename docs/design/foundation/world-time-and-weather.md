@@ -34,24 +34,24 @@
 
 底座不认识具体玩法包，天气以开放注册表接入：
 
-- `WeatherSpec` 描述稳定标识（`namespace:path`）、天空光扣减（`0..=15`）、降水强度（`0..=100`）、润湿程度（`0..=100`）、是否雷暴、是否允许白天入睡以及自然轮换权重 `weight`。
+- `WeatherSpec` 描述稳定标识（`namespace:path`）、天空光扣减（`0..=15`）、降水强度（`0..=100`）、润湿程度（`0..=100`）、是否雷暴、是否允许白天入睡。
 - `WeatherRegistry::new()` 内置三项基础天气：`base:clear`、`base:rain`、`base:thunder`。
 - 玩法包或内容包可通过 `register(spec)` 登记新天气（如酸雨、沙暴等）。注册时校验 `namespace:path` 格式、拒绝重复标识并校验数值上限。
 
-### 2.3 确定性窗口轮换
+### 2.3 自然天气周期
 
-- `WEATHER_WINDOW_MS = 60_000`。
-- `advance_to(sim_ms, seed, reg)` 仅在 `sim_ms > self.sim_ms` 时推进；跨过窗口边界时，以纯整数 SplitMix64 哈希 `(seed, window_index)` 在 `weight > 0` 的候选天气（按标识字典序排列）中加权抽取。
-- 结果不依赖上一个天气、墙钟或线程调度：单步快进到 `T` 与分段多次 `advance_to` 到 `T` 得到的 `sim_ms`、相位与天气完全一致。同一窗口内手工 `set_weather` 会保留至下一窗口边界。
+- 降雨与雷暴各走一条时间线（`environment::natural_span`），开局为晴。两场之间间隔 10 到 150 分钟；一场雨持续 10 到 20 分钟，一次雷暴 3 到 13 分钟。雷暴只在与降雨重叠时出现，长期约 16% 的时间有雨、约 1.4% 打雷。
+- 结果只取决于世界种子与时刻。时间线按 100 个默认昼夜分段抽取，查询任意时刻的开销有上限。自然轮换只含内置三项，玩法包登记的天气只能显式设置。
+- 单步快进到 `T` 与分段多次 `advance_to` 到 `T` 得到的状态完全一致。手动 `set_weather` 保持 `WEATHER_HOLD_MS`（20 分钟）后回到自然周期。
 
 ### 2.4 睡觉跳夜
 
-`try_sleep_to_dawn(reg)` 在 `is_night()` 为真或当前天气 `allow_sleep == true` 时成功：仅向前推进 `solar_offset_ms` 至下一次日出并返回跳过的视觉毫秒数，`sim_ms` 保持不变。晴朗白天拒绝入睡并返回错误说明。
+`try_sleep_to_dawn(reg)` 在 `is_night()` 为真或当前天气 `allow_sleep == true` 时成功：仅向前推进 `solar_offset_ms` 至下一次日出并返回跳过的视觉毫秒数，`sim_ms` 保持不变。晴朗白天拒绝入睡并返回错误说明。睡醒时雨和雷暴停止，并按手动天气同样保持 20 分钟。
 
 ### 2.5 只读快照与二进制编解码
 
 - `EnvironmentView` 提供给渲染、光照、音效、玩法包消费的只读快照，包含时间相位、是否夜晚、天气标识与环境参数。若已保存的天气所属扩展包未加载，快照退回 `base:clear` 的安全参数并保留原标识字符串。
-- `Environment::to_bytes` / `from_bytes` 使用小端固定头（魔数 `MWEN`、版本号 `1`）编码 `day_length_ms`、`sim_ms`、`solar_offset_ms` 与 `weather` 标识字符串；解码时校验魔数、版本、长度上限、尾部多余字节、`day_length_ms` 边界与 `namespace:path` 格式。
+- `Environment::to_bytes` / `from_bytes` 使用小端固定头（魔数 `MWEN`、版本号 `2`）编码 `day_length_ms`、`sim_ms`、`solar_offset_ms`、天气保持时刻与 `weather` 标识字符串；解码时校验魔数、版本、长度上限、尾部多余字节、`day_length_ms` 边界与 `namespace:path` 格式。版本 `1`（没有保持时刻）仍可读取。
 
 ## 3. 拆分计划（3 个 PR）
 

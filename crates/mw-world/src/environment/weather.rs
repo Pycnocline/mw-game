@@ -1,9 +1,8 @@
-//! 天气规格、开放注册表与确定性窗口抽取。
+//! 天气规格与开放注册表。
 
+use super::cycle::natural_span;
 use std::collections::HashMap;
 
-/// 天气确定性轮换窗口长度：60 秒（60,000 毫秒）。
-pub const WEATHER_WINDOW_MS: u64 = 60_000;
 /// 内置天气：晴朗。
 pub const WEATHER_CLEAR: &str = "base:clear";
 /// 内置天气：降雨。
@@ -26,8 +25,6 @@ pub struct WeatherSpec {
     pub thunder: bool,
     /// 是否允许在白天入睡跳过至黎明。
     pub allow_sleep: bool,
-    /// 自然轮换相对权重；`0` 表示仅通过显式设置进入。
-    pub weight: u32,
 }
 
 /// 天气注册表：内置晴、雨、雷三项，并向玩法包开放扩展。
@@ -51,9 +48,9 @@ impl WeatherRegistry {
             index: HashMap::new(),
         };
         let builtins = [
-            (WEATHER_CLEAR, 0, 0, 0, false, false, 70),
-            (WEATHER_RAIN, 3, 60, 80, false, false, 22),
-            (WEATHER_THUNDER, 6, 100, 100, true, true, 8),
+            (WEATHER_CLEAR, 0, 0, 0, false, false),
+            (WEATHER_RAIN, 3, 60, 80, false, false),
+            (WEATHER_THUNDER, 6, 100, 100, true, true),
         ];
         for b in builtins {
             let _ = reg.register(WeatherSpec {
@@ -63,7 +60,6 @@ impl WeatherRegistry {
                 wetness: b.3,
                 thunder: b.4,
                 allow_sleep: b.5,
-                weight: b.6,
             });
         }
         reg
@@ -90,16 +86,10 @@ impl WeatherRegistry {
         self.index.get(id).map(|&i| &self.specs[i])
     }
 
-    /// 查询某一游戏时刻的自然天气，初始窗口为晴朗。显式改天气的窗口由宿主
-    /// 使用实际环境快照覆盖，后续窗口继续按相同种子与注册表抽取。
+    /// 查询某一游戏时刻的自然天气。自然轮换只含内置三项，其他已登记天气只能
+    /// 显式设置。手动设置或睡觉后的保持期由宿主用实际环境快照覆盖。
     pub fn natural_at(&self, seed: u64, sim_ms: u64) -> Option<&WeatherSpec> {
-        let window = sim_ms / WEATHER_WINDOW_MS;
-        let id = if window == 0 {
-            WEATHER_CLEAR
-        } else {
-            pick_weather(seed, window, self)?
-        };
-        self.get(id)
+        self.get(natural_span(seed, sim_ms).id)
     }
 
     /// 按登记顺序返回全部天气规格。
@@ -127,29 +117,4 @@ pub(crate) fn valid_id(id: &str) -> bool {
             && b.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_')
     };
     id.split_once(':').is_some_and(|(ns, p)| ok(ns) && ok(p))
-}
-
-fn splitmix64(mut x: u64) -> u64 {
-    x = x.wrapping_add(0x9E37_79B9_7F4A_7C15);
-    x = (x ^ (x >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-    x = (x ^ (x >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-    x ^ (x >> 31)
-}
-
-pub(crate) fn pick_weather(seed: u64, window: u64, reg: &WeatherRegistry) -> Option<&str> {
-    let mut cands: Vec<&WeatherSpec> = reg.all().iter().filter(|s| s.weight > 0).collect();
-    if cands.is_empty() {
-        return None;
-    }
-    cands.sort_by(|a, b| a.id.cmp(&b.id));
-    let total: u128 = cands.iter().map(|s| s.weight as u128).sum();
-    let mut pick = (splitmix64(seed ^ splitmix64(window)) as u128) % total;
-    for spec in cands {
-        let w = spec.weight as u128;
-        if pick < w {
-            return Some(&spec.id);
-        }
-        pick -= w;
-    }
-    None
 }

@@ -3,17 +3,19 @@
 //! 模拟时钟 `sim_ms` 与视觉太阳偏移 `solar_offset_ms` 解耦：
 //! `/time set` 与睡觉仅修改 `solar_offset_ms`，绝不改动 `sim_ms`。
 
+mod cycle;
 mod weather;
 
-pub use weather::{
-    WeatherRegistry, WeatherSpec, WEATHER_CLEAR, WEATHER_RAIN, WEATHER_THUNDER, WEATHER_WINDOW_MS,
-};
+pub use cycle::{natural_span, WeatherSpan, RAIN_SPELL_MS, THUNDER_SPELL_MS, WEATHER_GAP_MS};
+pub use weather::{WeatherRegistry, WeatherSpec, WEATHER_CLEAR, WEATHER_RAIN, WEATHER_THUNDER};
 
 /// 默认一昼夜长度：20 分钟（1,200,000 毫秒）。
 pub const DEFAULT_DAY_MS: u64 = 1_200_000;
 
 const MAGIC: [u8; 4] = *b"MWEN";
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
+/// 手动设天气或睡觉放晴后保持的时长，之后回到自然周期。
+pub const WEATHER_HOLD_MS: u64 = RAIN_SPELL_MS.1;
 const MAX_ID_LEN: usize = 128;
 const MAX_DAY_MS: u64 = i64::MAX as u64;
 
@@ -83,6 +85,7 @@ pub struct Environment {
     day_length_ms: u64,
     sim_ms: u64,
     solar_offset_ms: i64,
+    weather_hold_until_ms: u64,
     weather: String,
 }
 
@@ -96,6 +99,7 @@ impl Environment {
             day_length_ms,
             sim_ms: 0,
             solar_offset_ms: 0,
+            weather_hold_until_ms: 0,
             weather: WEATHER_CLEAR.into(),
         })
     }
@@ -130,17 +134,22 @@ impl Environment {
             || p >= TimeOfDay::Sunset.phase_ms(self.day_length_ms)
     }
 
+    /// 当前天气保持到的模拟时刻；早于它时自然周期不改天气。
+    pub fn weather_hold_until_ms(&self) -> u64 {
+        self.weather_hold_until_ms
+    }
+
     /// 当前天气标识。
     pub fn weather(&self) -> &str {
         &self.weather
     }
 
-    /// 显式切换天气；标识必须在注册表中存在。
+    /// 显式切换天气；标识必须在注册表中存在。保持 [`WEATHER_HOLD_MS`] 后回到自然周期。
     pub fn set_weather(&mut self, id: &str, reg: &WeatherRegistry) -> Result<(), String> {
         if reg.get(id).is_none() {
             return Err(format!("未知天气标识：{id}"));
         }
-        self.weather = id.to_owned();
+        self.hold_weather(id);
         Ok(())
     }
 
@@ -150,9 +159,13 @@ impl Environment {
     }
 
     /// 尝试睡觉至下一次日出；仅在夜晚或允许入睡的天气中成功，且不修改 `sim_ms`。
+    /// 睡醒时雨和雷暴停止。
     pub fn try_sleep_to_dawn(&mut self, reg: &WeatherRegistry) -> Result<u64, &'static str> {
         if !self.is_night() && !reg.get(&self.weather).is_some_and(|w| w.allow_sleep) {
             return Err("只能在夜晚或允许入睡的天气中睡觉");
+        }
+        if self.weather != WEATHER_CLEAR {
+            self.hold_weather(WEATHER_CLEAR);
         }
         Ok(self.shift_to(
             TimeOfDay::Sunrise.phase_ms(self.day_length_ms) as i128,
@@ -160,16 +173,17 @@ impl Environment {
         ))
     }
 
-    /// 推进模拟时钟至 `sim_ms`；跨天气窗口时按纯整数哈希确定性切换天气。
+    /// 推进模拟时钟至 `sim_ms`；保持期结束后按种子决定的自然周期切换天气。
     pub fn advance_to(&mut self, sim_ms: u64, seed: u64, reg: &WeatherRegistry) {
         if sim_ms <= self.sim_ms {
             return;
         }
-        let (prev, next) = (self.sim_ms / WEATHER_WINDOW_MS, sim_ms / WEATHER_WINDOW_MS);
         self.sim_ms = sim_ms;
-        if next > prev {
-            if let Some(id) = weather::pick_weather(seed, next, reg) {
-                self.weather = id.to_owned();
+        if sim_ms >= self.weather_hold_until_ms {
+            if let Some(spec) = reg.natural_at(seed, sim_ms) {
+                if spec.id != self.weather {
+                    self.weather.clone_from(&spec.id);
+                }
             }
         }
     }
@@ -195,12 +209,13 @@ impl Environment {
     /// 编码为确定性小端字节序列。
     pub fn to_bytes(&self) -> Vec<u8> {
         let id = self.weather.as_bytes();
-        let mut out = Vec::with_capacity(36 + id.len());
+        let mut out = Vec::with_capacity(44 + id.len());
         out.extend_from_slice(&MAGIC);
         out.extend_from_slice(&VERSION.to_le_bytes());
         for v in [self.day_length_ms, self.sim_ms, self.solar_offset_ms as u64] {
             out.extend_from_slice(&v.to_le_bytes());
         }
+        out.extend_from_slice(&self.weather_hold_until_ms.to_le_bytes());
         out.extend_from_slice(&(id.len() as u32).to_le_bytes());
         out.extend_from_slice(id);
         out
@@ -209,9 +224,21 @@ impl Environment {
     /// 从小端字节序列还原并校验边界与标识格式。
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, String> {
         let (h, rest) = bytes.split_at_checked(36).ok_or("环境数据长度不足")?;
-        if h[0..4] != MAGIC || u32::from_le_bytes([h[4], h[5], h[6], h[7]]) != VERSION {
+        let version = u32::from_le_bytes([h[4], h[5], h[6], h[7]]);
+        if h[0..4] != MAGIC || !(1..=VERSION).contains(&version) {
             return Err("环境数据魔数或版本不匹配".into());
         }
+        // 版本 1 没有保持时刻。
+        let (hold, len, rest) = if version == 1 {
+            (0, [h[32], h[33], h[34], h[35]], rest)
+        } else {
+            let (tail, rest) = rest.split_at_checked(8).ok_or("环境数据长度不足")?;
+            let mut hold = [0; 8];
+            hold[..4].copy_from_slice(&h[32..36]);
+            hold[4..].copy_from_slice(&tail[..4]);
+            let len = [tail[4], tail[5], tail[6], tail[7]];
+            (u64::from_le_bytes(hold), len, rest)
+        };
         let u64_at = |o: usize| -> Result<u64, String> {
             h[o..o + 8]
                 .try_into()
@@ -222,7 +249,7 @@ impl Environment {
         if day_length_ms == 0 || day_length_ms > MAX_DAY_MS {
             return Err(format!("无效昼夜长度：{day_length_ms}"));
         }
-        let id_len = u32::from_le_bytes([h[32], h[33], h[34], h[35]]) as usize;
+        let id_len = u32::from_le_bytes(len) as usize;
         if id_len > MAX_ID_LEN || rest.len() != id_len {
             return Err("天气标识长度无效或存在多余字节".into());
         }
@@ -236,8 +263,14 @@ impl Environment {
             day_length_ms,
             sim_ms: u64_at(16)?,
             solar_offset_ms: u64_at(24)? as i64,
+            weather_hold_until_ms: hold,
             weather,
         })
+    }
+
+    fn hold_weather(&mut self, id: &str) {
+        self.weather = id.to_owned();
+        self.weather_hold_until_ms = self.sim_ms.saturating_add(WEATHER_HOLD_MS);
     }
 
     fn shift_to(&mut self, target: i128, force_forward: bool) -> u64 {

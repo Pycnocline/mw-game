@@ -5,7 +5,7 @@ use mw_play::{TimeOfDay, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
 use mw_world::environment::{
-    Environment, WeatherRegistry, WEATHER_CLEAR, WEATHER_RAIN, WEATHER_THUNDER, WEATHER_WINDOW_MS,
+    Environment, WeatherRegistry, WEATHER_CLEAR, WEATHER_RAIN, WEATHER_THUNDER,
 };
 use mw_world::BlockPos;
 use std::path::PathBuf;
@@ -63,12 +63,12 @@ fn weather_advances_deterministically_and_persists_across_reopen() {
     let reg = WeatherRegistry::new();
     let saved_view = {
         let mut g = VoxelGame::open(Some(d.clone()), seed, cfg()).unwrap();
-        // 推进超过一个天气窗口（60,000 ms），验证结果与纯 Environment 一致。
+        // 逐帧推进一分钟多，验证结果与纯 Environment 一致。
         for _ in 0..650 {
             g.frame(&FrameInput::default(), 0.1);
         }
         let view = g.environment_view();
-        assert!(view.sim_ms >= WEATHER_WINDOW_MS);
+        assert!(view.sim_ms >= 60_000);
 
         let mut expected = Environment::new(view.day_length_ms).unwrap();
         expected.advance_to(view.sim_ms, seed as u64, &reg);

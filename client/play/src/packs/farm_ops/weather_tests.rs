@@ -1,11 +1,23 @@
-//! 种子 5 的头三个窗口为晴、雨、晴。小麦每阶段需要 9091 毫秒。
+//! 开局一段晴天，之后是种子 5 的第一场雨。小麦每阶段需要 9091 毫秒。
 //! 期望值沿用旧单机实现的手算结果，现在由 `mw-mod-farm` 按读数结算。
 use super::support::{field, Field, POS};
 use crate::packs::farm_site::pos_of;
 use mw_crops::{Block as CropBlock, PlotState};
-use mw_world::environment::{Environment, WeatherRegistry, DEFAULT_DAY_MS, WEATHER_RAIN};
+use mw_world::environment::{
+    natural_span, Environment, WeatherRegistry, DEFAULT_DAY_MS, WEATHER_CLEAR, WEATHER_RAIN,
+};
 
 const SEED: i64 = 5;
+
+/// 第一场雨的首毫秒与雨停的首毫秒。
+fn first_rain() -> (u64, u64) {
+    let start = natural_span(SEED as u64, 0).until_ms;
+    let mut end = start;
+    while natural_span(SEED as u64, end).id != WEATHER_CLEAR {
+        end = natural_span(SEED as u64, end).until_ms;
+    }
+    (start, end)
+}
 
 fn grow(f: &mut Field, view_ms: u64, to: u64, irrigation: bool, manual_rain: bool) {
     let registry = WeatherRegistry::new();
@@ -21,38 +33,49 @@ fn grow(f: &mut Field, view_ms: u64, to: u64, irrigation: bool, manual_rain: boo
 
 #[test]
 fn rain_starts_at_the_boundary_even_after_a_dry_save() {
+    let (rain, _) = first_rain();
     let mut cell = field(0, None);
-    grow(&mut cell, 0, 59_999, false, false);
+    grow(&mut cell, 0, rain - 1, false, false);
     assert_eq!(cell.state(), PlotState::Blocked(CropBlock::Dry));
     assert_eq!(cell.cell().nutrient, 100);
     let mut cell = cell.reload();
-    grow(&mut cell, 59_999, 60_000, false, false);
+    grow(&mut cell, rain - 1, rain, false, false);
     assert_eq!(
         cell.state(),
         PlotState::Growing {
             stage: 1,
-            due_ms: 69_091
+            due_ms: rain + 9_091
         }
     );
     assert_eq!(cell.cell().nutrient, 99);
     let once = cell.bytes();
-    grow(&mut cell, 60_000, 60_000, false, false);
+    grow(&mut cell, rain, rain, false, false);
     assert_eq!(cell.bytes(), once);
     let mut one = field(0, None);
-    grow(&mut one, 0, 60_000, false, false);
+    grow(&mut one, 0, rain, false, false);
     assert_eq!(cell.bytes(), one.bytes());
 }
 
 #[test]
 fn skipped_rain_between_clear_skies_matches_frames_and_returning_to_a_chunk() {
+    let (rain, dry) = first_rain();
+    let later = dry + 5_000;
     let mut one = field(10, None);
-    grow(&mut one, 10, 125_000, false, false);
+    grow(&mut one, 10, later, false, false);
     assert_eq!(one.state(), PlotState::Mature);
     assert_eq!(one.cell().nutrient, 96);
     let mut sliced = field(10, None);
     let mut start = 10;
     for end in [
-        321, 59_999, 60_000, 65_000, 69_091, 80_123, 119_999, 120_000, 125_000,
+        321,
+        rain - 1,
+        rain,
+        rain + 5_000,
+        rain + 9_091,
+        rain + 20_123,
+        dry - 1,
+        dry,
+        later,
     ] {
         grow(&mut sliced, start, end, false, false);
         sliced = sliced.reload();
@@ -62,21 +85,23 @@ fn skipped_rain_between_clear_skies_matches_frames_and_returning_to_a_chunk() {
     let mut away = field(10, None);
     grow(&mut away, 10, 345, false, false);
     let mut away = away.reload();
-    grow(&mut away, 125_000, 125_000, false, false);
+    grow(&mut away, later, later, false, false);
     assert_eq!(away.bytes(), one.bytes());
 }
 
 #[test]
 fn stage_due_at_dry_boundary_waits_without_charging_nutrients() {
-    let mut one = field(101_818, None);
-    grow(&mut one, 101_818, 125_000, false, false);
+    let (_, dry) = first_rain();
+    let start = dry - 2 * 9_091;
+    let mut one = field(start, None);
+    grow(&mut one, start, dry + 5_000, false, false);
     assert_eq!(one.state(), PlotState::Blocked(CropBlock::Dry));
     assert_eq!(one.cell().stage, 2);
     assert_eq!(one.cell().nutrient, 98);
-    let mut sliced = field(101_818, None);
-    grow(&mut sliced, 101_818, 119_999, false, false);
-    grow(&mut sliced, 119_999, 120_000, false, false);
-    grow(&mut sliced, 120_000, 125_000, false, false);
+    let mut sliced = field(start, None);
+    grow(&mut sliced, start, dry - 1, false, false);
+    grow(&mut sliced, dry - 1, dry, false, false);
+    grow(&mut sliced, dry, dry + 5_000, false, false);
     assert_eq!(sliced.bytes(), one.bytes());
 }
 

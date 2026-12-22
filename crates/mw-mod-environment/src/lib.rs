@@ -1,6 +1,6 @@
 //! 环境域：时间与天气的唯一写者，状态域 `base:environment` v1。
 //!
-//! 载荷与单机 `environment` v1（`mw_save::EnvironmentSave`，即
+//! 载荷与单机 `environment` 存档（`mw_save::EnvironmentSave`，即
 //! `mw_world::environment::Environment::to_bytes`）逐字节相同，两种宿主互读。
 //! 天气推进、设时、睡眠跳夜的规则全部来自 `mw-world::environment`，本包只做接线。
 //!

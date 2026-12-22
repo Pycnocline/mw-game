@@ -123,11 +123,17 @@ impl Domain for EnvironmentDomain {
                 stage.solar_offset_ms = Some(env.solar_offset_ms());
                 stage.weather = Some(env.weather().to_owned());
             }
-            Op::SetTime { .. } | Op::SkipNight => {
+            Op::SetTime { .. } => stage.solar_offset_ms = Some(env.solar_offset_ms()),
+            Op::SkipNight => {
                 stage.solar_offset_ms = Some(env.solar_offset_ms());
+                stage.weather = Some(env.weather().to_owned());
+                stage.weather_hold_until_ms = Some(env.weather_hold_until_ms());
             }
             Op::FreezeDaylight(_) => stage.frozen = Some(frozen),
-            Op::SetWeather(_) => stage.weather = Some(env.weather().to_owned()),
+            Op::SetWeather(_) => {
+                stage.weather = Some(env.weather().to_owned());
+                stage.weather_hold_until_ms = Some(env.weather_hold_until_ms());
+            }
         }
         Ok(())
     }

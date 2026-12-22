@@ -1,6 +1,7 @@
 use mw_world::environment::{
-    Environment, TimeOfDay, WeatherRegistry, WeatherSpec, DEFAULT_DAY_MS, WEATHER_CLEAR,
-    WEATHER_RAIN, WEATHER_THUNDER, WEATHER_WINDOW_MS,
+    natural_span, Environment, TimeOfDay, WeatherRegistry, WeatherSpec, DEFAULT_DAY_MS,
+    RAIN_SPELL_MS, THUNDER_SPELL_MS, WEATHER_CLEAR, WEATHER_GAP_MS, WEATHER_HOLD_MS, WEATHER_RAIN,
+    WEATHER_THUNDER,
 };
 
 #[test]
@@ -67,7 +68,7 @@ fn sleep_rules_for_night_thunder_and_clear_day() {
 fn advance_to_matches_single_and_segmented_steps() {
     let reg = WeatherRegistry::new();
     let seed = 0xDEAD_BEEF_1234_5678;
-    let target = WEATHER_WINDOW_MS * 27 + 19_500;
+    let target = 40_000_000;
 
     let mut single = Environment::new(DEFAULT_DAY_MS).expect("valid");
     single.advance_to(target, seed, &reg);
@@ -98,7 +99,6 @@ fn custom_weather_registration_and_validation() {
         wetness: 95,
         thunder: false,
         allow_sleep: true,
-        weight: 10,
     };
     reg.register(acid.clone()).expect("register custom weather");
     assert_eq!(reg.len(), 4);
@@ -122,7 +122,6 @@ fn custom_weather_registration_and_validation() {
             wetness: 0,
             thunder: false,
             allow_sleep: false,
-            weight: 1,
         };
         assert!(reg.register(spec).is_err(), "should reject {bad_id}");
     }
@@ -133,7 +132,6 @@ fn custom_weather_registration_and_validation() {
         wetness: 0,
         thunder: false,
         allow_sleep: false,
-        weight: 1,
     };
     assert!(reg.register(bad_light).is_err());
     let bad_rain = WeatherSpec {
@@ -143,7 +141,6 @@ fn custom_weather_registration_and_validation() {
         wetness: 0,
         thunder: false,
         allow_sleep: false,
-        weight: 1,
     };
     assert!(reg.register(bad_rain).is_err());
     let bad_wet = WeatherSpec {
@@ -153,7 +150,6 @@ fn custom_weather_registration_and_validation() {
         wetness: 101,
         thunder: false,
         allow_sleep: false,
-        weight: 1,
     };
     assert!(reg.register(bad_wet).is_err());
 }
@@ -177,7 +173,7 @@ fn binary_roundtrip_and_malformed_bytes() {
     bad_magic[0] = b'X';
     assert!(Environment::from_bytes(&bad_magic).is_err());
     let mut bad_ver = bytes.clone();
-    bad_ver[4..8].copy_from_slice(&2u32.to_le_bytes());
+    bad_ver[4..8].copy_from_slice(&3u32.to_le_bytes());
     assert!(Environment::from_bytes(&bad_ver).is_err());
     let mut trailing = bytes.clone();
     trailing.push(0);
@@ -186,4 +182,73 @@ fn binary_roundtrip_and_malformed_bytes() {
     zero_day[8..16].copy_from_slice(&0u64.to_le_bytes());
     assert!(Environment::from_bytes(&zero_day).is_err());
     assert!(Environment::new(0).is_err());
+}
+
+#[test]
+fn natural_weather_is_mostly_clear_with_long_spells() {
+    const STEP: u64 = 10_000;
+    const TOTAL: u64 = 40_000_000_000;
+    let (mut wet, mut thunder) = (0u64, 0u64);
+    let mut at = 0;
+    while at < TOTAL {
+        let span = natural_span(42, at);
+        assert!(span.from_ms <= at && at < span.until_ms);
+        let len = span.until_ms.min(TOTAL) - at;
+        if span.id != WEATHER_CLEAR {
+            wet += len;
+        }
+        if span.id == WEATHER_THUNDER {
+            thunder += len;
+        }
+        at = span.until_ms.max(at + STEP);
+    }
+    // 平均间隔 80 分钟、一场雨 15 分钟，雨约占 15/95；雷暴再乘 8/88。
+    let percent = |v: u64| v as f64 * 100.0 / TOTAL as f64;
+    assert!((13.0..19.0).contains(&percent(wet)), "{}", percent(wet));
+    assert!(
+        (0.8..2.2).contains(&percent(thunder)),
+        "{}",
+        percent(thunder)
+    );
+    // 开局至少一个最短间隔内无雨，第一场雨长度在范围内。
+    let first = natural_span(42, 0);
+    assert_eq!((first.id, first.from_ms), (WEATHER_CLEAR, 0));
+    assert!((WEATHER_GAP_MS.0..=WEATHER_GAP_MS.1).contains(&first.until_ms));
+    let mut end = first.until_ms;
+    while natural_span(42, end).id != WEATHER_CLEAR {
+        end = natural_span(42, end).until_ms;
+    }
+    assert!((RAIN_SPELL_MS.0..=RAIN_SPELL_MS.1).contains(&(end - first.until_ms)));
+    const { assert!(THUNDER_SPELL_MS.1 < RAIN_SPELL_MS.1) };
+}
+
+#[test]
+fn manual_weather_holds_then_returns_and_sleeping_stops_rain() {
+    let reg = WeatherRegistry::new();
+    let mut env = Environment::new(DEFAULT_DAY_MS).expect("valid");
+    env.set_weather(WEATHER_RAIN, &reg).expect("rain");
+    env.advance_to(WEATHER_HOLD_MS - 1, 42, &reg);
+    assert_eq!(env.weather(), WEATHER_RAIN);
+    assert_eq!(Environment::from_bytes(&env.to_bytes()), Ok(env.clone()));
+    env.advance_to(WEATHER_HOLD_MS, 42, &reg);
+    assert_eq!(env.weather(), natural_span(42, WEATHER_HOLD_MS).id);
+
+    // 自然降雨中睡觉：放晴，这场雨剩下的部分不再回来。
+    let rain_start = natural_span(42, 0).until_ms;
+    env.advance_to(rain_start, 42, &reg);
+    assert_ne!(env.weather(), WEATHER_CLEAR);
+    env.set_time_of_day(TimeOfDay::Night.phase_ms(DEFAULT_DAY_MS));
+    env.try_sleep_to_dawn(&reg).expect("night");
+    assert_eq!(env.weather(), WEATHER_CLEAR);
+    env.advance_to(rain_start + RAIN_SPELL_MS.0 - 1, 42, &reg);
+    assert_eq!(env.weather(), WEATHER_CLEAR);
+}
+
+#[test]
+fn version_one_bytes_still_load() {
+    let env = Environment::new(DEFAULT_DAY_MS).expect("valid");
+    let mut old = env.to_bytes();
+    old[4..8].copy_from_slice(&1u32.to_le_bytes());
+    old.drain(32..40);
+    assert_eq!(Environment::from_bytes(&old), Ok(env));
 }

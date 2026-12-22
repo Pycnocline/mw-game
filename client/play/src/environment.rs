@@ -3,7 +3,7 @@
 //! 环境状态由 `mw-mod-environment` 的 [`EnvironmentState`] 独占：每帧推进、`/time`、冻结昼夜、
 //! `/weather` 与睡觉跳夜都经 [`Op`] 走核对与提交。权威模拟时钟 `sim_ms` 来自
 //! `LocalWorld::now_ms()`（整数毫秒）；设时、冻结与跳夜只改 `solar_offset_ms`，绝不改动 `sim_ms`。
-//! 存档仍是单机 `environment` v1（与域载荷逐字节相同），冻结标志不入档。
+//! 单机 `environment` 存档与域载荷逐字节相同，冻结标志不入档。
 //!
 //! 全部维度共用这一个环境（`dimensions.md` 第 3 节允许各维度各持一份，单机暂不拆）。
 //! `env` 是只读镜像：每次提交后从域状态刷新，读取路径与远程局（远端直接写镜像）共用它。
