@@ -87,6 +87,7 @@ impl Play {
             shaders,
             weather: Default::default(),
             moving: Default::default(),
+            hand: Default::default(),
             start: Instant::now(),
             locked: false,
             mouse: Vec2::ZERO,

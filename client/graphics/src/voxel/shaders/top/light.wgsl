@@ -68,6 +68,7 @@ fn dulled(c: vec3<f32>) -> vec3<f32> {
         c += material_direct(skin, v, g.sun.xyz, sun * sunlit(shadow_place(world, face), world) * ground_shade(world));
     }
     c += lamps.light * ao;
+    c += skin.albedo * held_light(world, skin.n, lit.y) * ao;
     c += lamps.rest * ao * skin_f0(skin) * mat.z * mat.z * LAMP_SHINE;
     c += skin.albedo * shining(lit.z);
     return vec4(into_sky(c, to / select(1., LOFTY_CLEAR, code == LOFTY)), 1.);

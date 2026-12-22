@@ -19,6 +19,7 @@ mod flow;
 mod flow_pad;
 mod framegen;
 mod gamepad;
+mod hand;
 mod input;
 mod keymap_file;
 mod life;
@@ -64,6 +65,7 @@ struct Play {
     shaders: shaders::Shaders,
     weather: view::WeatherView,
     moving: crate::moving::Moving,
+    hand: crate::hand::Hand,
     start: Instant,
     locked: bool,
     mouse: Vec2,
@@ -161,6 +163,8 @@ impl Play {
         self.update_look(&out, input.movement.sneak);
         let cargo = self.cargo_marks();
         let raw = self.egui_input();
+        let camera = self.camera_view(&out);
+        self.update_hand(&out, &input, camera, dt);
         let perf = (
             self.present.as_str(),
             self.display.frame_ms,

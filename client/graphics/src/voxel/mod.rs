@@ -97,6 +97,8 @@ struct Globals {
     /// 以视点为原点，见 [`crate::view::Lens::eye_proj`]。
     eye_proj: [f32; 16],
     inv_eye_proj: [f32; 16],
+    /// xyz 手里亮着的东西在哪里，w 它的亮度 0..1（方块光级除以 15），0 为没有。
+    held: [f32; 4],
 }
 
 pub struct VoxelRenderer {
@@ -143,6 +145,8 @@ pub struct VoxelRenderer {
     prepare_times: [std::time::Duration; 4],
     shadow: Option<shadow::Shadow>,
     shadow_on: bool,
+    /// 手里拿着的光源：世界坐标和亮度 0..1。每帧由调用方给，亮度 0 时画面和没有它一样。
+    pub hand_lamp: [f32; 4],
     /// Distance where fog starts and ends, in blocks.
     pub fog: [f32; 2],
     /// Optional sky override derived from the authoritative environment snapshot.
@@ -233,6 +237,7 @@ impl VoxelRenderer {
             last_stats: VoxelStats::default(),
             prepare_times: Default::default(),
             fog: [90., 150.],
+            hand_lamp: [0.; 4],
             sky_override: None,
             rain: rain::Rain::default(),
             energy: Default::default(),

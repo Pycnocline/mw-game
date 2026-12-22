@@ -203,6 +203,10 @@ impl Heavens {
         }
     }
 
+    pub fn block(&self) -> &Buffer {
+        &self.block
+    }
+
     pub fn daylight(&self) -> Option<&Daylight> {
         self.now.as_ref().map(|(_, day)| day)
     }

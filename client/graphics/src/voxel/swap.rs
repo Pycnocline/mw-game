@@ -42,6 +42,11 @@ impl VoxelRenderer {
         self.pack.tier
     }
 
+    /// 这一帧的全局量和最高档的天空与主光，给叠在画面上的东西受光。
+    pub(crate) fn light_buffers(&self) -> (&Buffer, &Buffer) {
+        (&self.globals, self.heavens.block())
+    }
+
     /// 正在用的包能用哪些功能。
     pub(crate) fn caps(&self) -> pack::Caps {
         self.pack.caps()

@@ -15,6 +15,7 @@ mod far_view;
 mod frame_bench;
 mod gameui;
 mod gpu_bench;
+mod hand;
 #[cfg(feature = "lab")]
 mod lab;
 mod moving;

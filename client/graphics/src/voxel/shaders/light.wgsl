@@ -1,6 +1,8 @@
 // 方块受光与空气：把顶点给出的天光、灯光和直射光合起来，再按距离融进天色。
 fn shade(i: Out, tex: vec4<f32>) -> vec3<f32> {
     var light = i.ambient;
+    let held = held_level(i.world);
+    if held > 0. { light += lamp_colour(held); }
     // 背着太阳的面和夜里不用查阴影。
     if i.sun.r > 0. { light += i.sun * sunlit(i.shadow, i.world); }
     // 岩浆、灯这类自己发光的方块比周围亮一截。

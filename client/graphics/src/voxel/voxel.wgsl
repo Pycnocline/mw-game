@@ -18,6 +18,7 @@ struct Globals {
     // exact thousands of blocks from the world origin.
     eye_proj: mat4x4<f32>,
     inv_eye_proj: mat4x4<f32>,
+    held: vec4<f32>,  // xyz 手里亮着的东西，w 亮度 0..1
 }
 @group(0) @binding(0) var<uniform> g: Globals;
 @group(1) @binding(0) var tiles: texture_2d_array<f32>;
@@ -157,9 +158,11 @@ fn encode(c: vec3<f32>) -> vec4<f32> {
 }
 
 fn shade(i: Out, tex: vec4<f32>) -> vec3<f32> {
-    let level = max(i.light.y, i.light.x * 0.92);
+    // 手里的光源离眼睛很近，用到眼睛的距离算。
+    let block = max(i.light.x, g.held.w - i.dist / 15.);
+    let level = max(i.light.y, block * 0.92);
     let lit = mix(0.07, 1., pow(level, 1.35));
-    let warm = vec3(1., 0.93, 0.82) * i.light.x + vec3(1.) * (1. - i.light.x);
+    let warm = vec3(1., 0.93, 0.82) * block + vec3(1.) * (1. - block);
     let colour = tex.rgb * lit * i.shade * mix(vec3(1.), warm, 0.5);
     let f = smoothstep(g.range.x, g.range.y, i.dist);
     return mix(colour, g.fog.rgb, f);

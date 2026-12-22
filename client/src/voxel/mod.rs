@@ -15,6 +15,7 @@ pub mod energy;
 pub mod finishes;
 pub mod frustum;
 pub mod glow;
+pub mod held;
 pub mod lamps;
 pub mod light;
 pub mod mesh;

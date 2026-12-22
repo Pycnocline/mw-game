@@ -135,6 +135,16 @@ fn direct_sun(facing: f32, sky: f32) -> vec3<f32> {
     return sun_colour * facing * height * g.sun.w * sun_through() * smoothstep(0.35, 0.95, sky);
 }
 
+// 方块光 `block`（0..1）是什么颜色、多亮。
+fn lamp_colour(block: f32) -> vec3<f32> {
+    if on(FX_LAMP) {
+        // 离灯越远越红，近处偏黄白。
+        let b2 = block * block;
+        return vec3(1.55, 0.95, 0.42) * vec3(b2, b2 * mix(1., block, 0.65), b2 * block);
+    }
+    return vec3(1.0, 0.86, 0.68) * block * block;
+}
+
 // 天光与灯光。`side` 是面朝天空的程度，`block` 是方块光 0..1，`ao` 是遮蔽。
 fn ambient_light(side: f32, sky: f32, block: f32, ao: f32) -> vec3<f32> {
     let sky_colour = mix(mix(g.horizon.rgb, g.zenith.rgb, 0.45), vec3(0.62, 0.48, 0.66), g.zenith.w * 0.6);
@@ -143,13 +153,7 @@ fn ambient_light(side: f32, sky: f32, block: f32, ao: f32) -> vec3<f32> {
         + vec3(0.24, 0.26, 0.29) * g.shadow.w;
     let night = vec3(0.042, 0.058, 0.105);
     let sky_light = (day_sky * g.sun.w + night) * sky * sky * side;
-    var lamp = vec3(1.0, 0.86, 0.68) * block * block;
-    if on(FX_LAMP) {
-        // 离灯越远越红，近处偏黄白。
-        let b2 = block * block;
-        lamp = vec3(1.55, 0.95, 0.42) * vec3(b2, b2 * mix(1., block, 0.65), b2 * block);
-    }
-    return (sky_light + lamp + vec3(0.006, 0.007, 0.010)) * ao;
+    return (sky_light + lamp_colour(block) + vec3(0.006, 0.007, 0.010)) * ao;
 }
 
 // 阴影图坐标。沿法线推开一个纹素，避免自己挡自己。

@@ -21,13 +21,21 @@ fn surrounding(n: vec3<f32>, lit: vec4<f32>, ao: f32) -> vec3<f32> {
 // 几何贴图里存的发光换回亮度。
 fn shining(stored: f32) -> f32 { return select(0., stored * stored * 64., on(FX_LAMP)); }
 
+// 手里的光源比这里原有的灯光亮出的部分；背着它的面暗一些。
+fn held_light(world: vec3<f32>, n: vec3<f32>, baked: f32) -> vec3<f32> {
+    let held = held_level(world);
+    if held <= baked { return vec3(0.); }
+    let facing = 0.45 + 0.55 * max(dot(n, normalize(g.held.xyz - world)), 0.);
+    return (lamp_light(held) - lamp_light(baked)) * facing;
+}
+
 // `lit` 是天光、方块光、发光、透光，`ao` 是遮蔽。
 fn received(world: vec3<f32>, n: vec3<f32>, lit: vec4<f32>, ao: f32) -> vec3<f32> {
     var facing = max(dot(n, g.sun.xyz), 0.);
     if on(FX_LEAVES) { facing = mix(facing, 0.75, 0.5 * lit.w); }
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。
     let sun = day.main_light.rgb * facing * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, 0.35);
-    var light = surrounding(n, lit, ao);
+    var light = surrounding(n, lit, ao) + held_light(world, n, lit.y) * ao;
     if sun.r + sun.b > 1e-5 { light += sun * sunlit(shadow_place(world, n), world) * ground_shade(world); }
     return light;
 }
