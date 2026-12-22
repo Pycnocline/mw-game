@@ -9,7 +9,7 @@ use crate::ctx::{advance_ms, goto, settle};
 use crate::factory::PLACE_Y;
 use crate::ZoneReport;
 use mw_items::PlayerInv;
-use mw_play::{VoxelGame, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK};
+use mw_play::{parse_take, VoxelGame, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK};
 use mw_world::{BlockPos, BlockRegistry};
 
 const ORIGIN_X: i32 = 250;
@@ -38,6 +38,9 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
             continue;
         };
         game.set_block(pos, id);
+        if pos == industrial() {
+            power(game)?;
+        }
         settle(game, 5);
         let cmds: &[(&str, &str)] = if pos == wood() {
             &[
@@ -47,7 +50,6 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
             ]
         } else {
             &[
-                ("apiary", "power 10"),
                 ("apiary", "module add sieve"),
                 ("apiary", "queen field field"),
             ]
@@ -67,6 +69,31 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
         Err(e) => format!("FAIL 蜂个体往返：{e}"),
     });
     Ok(report)
+}
+
+fn generator() -> BlockPos {
+    BlockPos::new(ORIGIN_X + 1, PLACE_Y - 1, ORIGIN_Z + 3)
+}
+
+/// 工业蜂场脚下铺线缆，旁边放一台烧煤发电机。
+fn power(game: &mut VoxelGame) -> Result<(), String> {
+    let p = industrial();
+    for (pos, name) in [
+        (generator(), "base:generator"),
+        (BlockPos::new(p.x, p.y - 1, p.z), "base:cable"),
+    ] {
+        let id = game.registry().lookup(name);
+        game.set_block(pos, id.ok_or(format!("缺少方块 {name}"))?);
+    }
+    settle(game, 5);
+    if let Some(ind) = game.industry() {
+        for _ in 0..8 {
+            if ind.add_fuel(generator(), "coal", 8) == 0 {
+                break;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// 取一只雌蜂后代进空背包再放回，后代数应复原。
@@ -90,14 +117,23 @@ fn offspring(game: &mut VoxelGame) -> Result<usize, String> {
     Ok(game.apiary_view(wood()).ok_or("没有站点")?.offspring.len())
 }
 
+/// 蜂箱里还没出货的加上出货盘里的件数。
 fn count(game: &mut VoxelGame, pos: BlockPos, item: &str) -> Option<u32> {
-    Some(
-        game.apiary_view(pos)?
-            .outputs
-            .get(item)
-            .copied()
-            .unwrap_or(0),
-    )
+    let held = game
+        .apiary_view(pos)?
+        .outputs
+        .get(item)
+        .copied()
+        .unwrap_or(0);
+    let name = item.strip_prefix("base:").unwrap_or(item);
+    let shelf: u32 = game
+        .site_page_at(pos)?
+        .actions
+        .iter()
+        .filter_map(|a| parse_take(&a.key))
+        .filter_map(|(i, n)| (i == name).then_some(n))
+        .sum();
+    Some(held + shelf)
 }
 
 /// 核对两座蜂箱的产出，读档后再调一次同样成立。

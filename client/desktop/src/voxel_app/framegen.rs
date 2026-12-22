@@ -1,8 +1,9 @@
-//! 插帧实验的装配：按开关装卸生成器，统计每秒的真实帧和送出帧。
+//! 插帧的装配：按开关装卸生成器，统计每秒的真实帧和送出帧。
 
-use mw_graphics::framegen::Presented;
+use super::shaders::report;
+use super::Play;
+use mw_graphics::framegen::{Extrapolator, Presented};
 use mw_graphics::Renderer;
-use mw_lab_framegen::Extrapolator;
 use std::cell::RefCell;
 use std::time::{Duration, Instant};
 
@@ -44,8 +45,8 @@ thread_local! {
     static RATE: RefCell<Rate> = RefCell::default();
 }
 
-/// 按开关装上或撤掉插帧。已经装着就不动，免得换别的实验时画面断一下。
-pub fn apply(on: bool, gpu: &mut Renderer) -> Result<(), String> {
+/// 按开关装上或撤掉插帧。已经装着就不动，免得改别的画质选项时画面断一下。
+fn apply(on: bool, gpu: &mut Renderer) -> Result<(), String> {
     if !on {
         gpu.remove_frame_generator();
         return Ok(());
@@ -56,8 +57,44 @@ pub fn apply(on: bool, gpu: &mut Renderer) -> Result<(), String> {
     gpu.set_frame_generator(|device| Box::new(Extrapolator::new(device)))
 }
 
-/// F3 里的一段：每秒的真实帧和送出帧。没开插帧时为 `None`。
-pub fn line(gpu: &Renderer) -> Option<String> {
+impl Play {
+    /// 按设置装上或撤掉插帧。
+    pub(super) fn apply_generation(&mut self) {
+        let on = self.vui.ui.ui.settings.upscale.generating();
+        if let Err(why) = apply(on, &mut self.gpu) {
+            self.stop_generating(&why);
+        }
+    }
+
+    /// 插帧中途出错时关掉。
+    pub(super) fn watch_generation(&mut self) {
+        if !self.vui.ui.ui.settings.upscale.generating() {
+            return;
+        }
+        if let Some(why) = self.gpu.frame_generation_problem().map(str::to_owned) {
+            self.stop_generating(&why);
+        }
+    }
+
+    /// 插帧用不了：关掉设置并告诉玩家，超分不动。
+    fn stop_generating(&mut self, why: &str) {
+        report(why);
+        self.gpu.remove_frame_generator();
+        self.vui.ui.ui.settings.upscale.generate = false;
+        self.save_settings_now();
+        self.set_notice(mw_ui::i18n::tr("desk.framegen.failed"));
+    }
+}
+
+/// 在 F3 的 `line` 后面接上每秒的真实帧和送出帧。没开插帧时原样返回。
+pub(super) fn after(line: String, gpu: &Renderer) -> String {
+    match sent(gpu) {
+        Some(sent) => format!("{line} · {sent}"),
+        None => line,
+    }
+}
+
+fn sent(gpu: &Renderer) -> Option<String> {
     let count = gpu.presented()?;
     let [real, sent] = RATE.with_borrow_mut(|r| r.sample(Instant::now(), count))?;
     Some(mw_ui::i18n::tr_args(

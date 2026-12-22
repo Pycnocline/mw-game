@@ -21,6 +21,7 @@ mod chip_board_recipes;
 mod comb_recipes;
 mod component_recipes;
 mod controller_recipes;
+mod convert;
 mod cooler;
 mod drawer_recipes;
 mod extra_items;
@@ -40,8 +41,9 @@ mod tool_recipes;
 pub use alloy_recipes::{alloy_recipes, ALLOYER_STATION};
 pub use balance::{
     assembled_cost, cooler as cooler_balance, energy_for, energy_for_time,
-    smelter as smelter_balance, station_balance, warm_return as warm_return_balance, AssembledCost,
-    StationBalance, PROVISIONAL_PREFIX, STATION_BALANCE, STEP_MS, UPGRADE_PARTS,
+    press_line as press_line_balance, smelter as smelter_balance, station_balance,
+    warm_return as warm_return_balance, AssembledCost, StationBalance, PROVISIONAL_PREFIX,
+    STATION_BALANCE, STEP_MS, UPGRADE_PARTS,
 };
 pub use battery_recipes::battery_recipes;
 pub use charge_recipes::charge_recipes;
@@ -73,74 +75,6 @@ pub const HAND_STATION: &str = "hand";
 /// 把 `base:foo` 形式的分片标识转成物品表键 `foo`。
 pub fn item_key(id: &str) -> &str {
     id.split_once(':').map_or(id, |(_, key)| key)
-}
-
-fn amount(list: &Value, known: &impl Fn(&str) -> bool) -> Result<Vec<(String, u64)>, &'static str> {
-    let rows = list.as_array().ok_or("配方格式不符")?;
-    let mut out = Vec::with_capacity(rows.len());
-    for row in rows {
-        let pair = row.as_array().filter(|p| p.len() == 2);
-        let (Some(id), Some(n)) = (
-            pair.and_then(|p| p[0].as_str()),
-            pair.and_then(|p| p[1].as_u64()),
-        ) else {
-            return Err("配方格式不符");
-        };
-        if n == 0 {
-            return Err("数量为 0");
-        }
-        let key = item_key(id);
-        if !known(key) {
-            return Err("引用了未登记物品");
-        }
-        out.push((canonical_key(key).to_owned(), n));
-    }
-    Ok(out)
-}
-
-/// 转换后的配方：工位、输入、单一产出、工时、能耗（徒手为 0）、是否暂定。
-type Converted = (String, Vec<(String, u64)>, (String, u64), u64, u64, bool);
-
-fn convert(recipe: &Value, known: &impl Fn(&str) -> bool) -> Result<Converted, &'static str> {
-    let obj = recipe.as_object().ok_or("配方格式不符")?;
-    if obj.keys().any(|k| {
-        !matches!(
-            k.as_str(),
-            "inputs" | "outputs" | "machine" | "ms" | "time_ms"
-        )
-    }) {
-        return Err("带附加规则字段");
-    }
-    // 机器配方的能耗与默认工时来自暂定平衡表；表里没有的工位不接入。
-    let machine = match obj.get("machine") {
-        None | Some(Value::Null) => None,
-        Some(Value::String(m)) => Some(station_balance(item_key(m)).ok_or("工位无暂定平衡")?),
-        Some(_) => return Err("配方格式不符"),
-    };
-    let station = machine.map_or(HAND_STATION, |b| b.station).to_owned();
-    let inputs = amount(obj.get("inputs").ok_or("配方格式不符")?, known)?;
-    let mut outputs = amount(obj.get("outputs").ok_or("配方格式不符")?, known)?;
-    if inputs.is_empty() {
-        return Err("没有输入");
-    }
-    if outputs.len() != 1 {
-        return Err("多产出");
-    }
-    let given = obj.get("ms").or(obj.get("time_ms"));
-    let time = match (given, machine) {
-        (Some(v), _) => v.as_u64().ok_or("配方格式不符")?,
-        (None, Some(b)) => b.default_ms,
-        (None, None) => 0,
-    };
-    let energy = machine.map_or(0, |b| energy_for(b, time));
-    Ok((
-        station,
-        inputs,
-        outputs.remove(0),
-        time,
-        energy,
-        machine.is_some(),
-    ))
 }
 
 /// 读取 `groups` 中的分片，把 `item` 条目追加为物品行，把能解析的配方追加为配方行。
@@ -232,7 +166,7 @@ pub fn append_shard_items(
             continue;
         };
         for r in list {
-            let (station, inputs, out, time, energy, prov) = match convert(r, &is_known) {
+            let (station, inputs, out, time, energy, prov) = match convert::convert(r, &is_known) {
                 Ok(v) => v,
                 Err(why) => {
                     *report.recipes_skipped.entry(why).or_default() += 1;

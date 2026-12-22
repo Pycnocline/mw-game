@@ -20,7 +20,7 @@ gamepad = ["dep:gilrs"]
 # 标题菜单的功能试玩场景。场景用到全部玩法包。
 trials = ["factory", "vault", "farm", "husbandry", "combat", "dep:mw-trials"]
 # 实验版：单独的存档根和实验开关。默认不编译。
-lab = ["dep:mw-lab", "dep:mw-lab-framegen", "dep:mw-lab-occlusion", "dep:mw-lab-radiance"]
+lab = ["dep:mw-lab", "dep:mw-lab-occlusion", "dep:mw-lab-radiance"]
 factory = ["mw-play/factory", "dep:mw-machine-ui", "dep:mw-program"]
 vault = ["mw-play/vault", "factory"]
 farm = ["mw-play/farm"]
@@ -50,7 +50,6 @@ mw-horizon = { path = "../horizon" }
 mw-uipaint = { path = "../uipaint" }
 mw-keymap = { path = "../../crates/mw-keymap" }
 mw-lab = { path = "../../crates/mw-lab", optional = true }
-mw-lab-framegen = { path = "../lab/framegen", optional = true }
 mw-lab-occlusion = { path = "../lab/occlusion", optional = true }
 mw-lab-radiance = { path = "../lab/radiance", optional = true }
 mw-ui = { path = "../../crates/mw-ui" }

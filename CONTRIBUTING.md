@@ -101,7 +101,6 @@ python3 -B -m unittest discover -s tools
 | `mw-keymap` | 无 |
 | `mw-lab` | 无 |
 | `mw-lab-occlusion` | `mw-graphics`、`wgpu`、`bytemuck` |
-| `mw-lab-framegen` | `mw-graphics`、`wgpu`、`bytemuck`，仅测试可引用 `mw-scene`、`egui`、`glam` 与 `png` |
 | `mw-lab-horizon` | `mw-graphics`、`wgpu`、`bytemuck` |
 | `mw-lab-radiance` | `mw-graphics`、`wgpu`、`bytemuck` |
 | `mw-ui` | `mw-filter`、`mw-core`、`mw-items`、`mw-keymap`，仅测试可引用 `mw-sandbox` |
