@@ -14,15 +14,23 @@ pub(super) struct Logged(Option<u64>);
 
 impl AuthorityState {
     /// 成功操作先落日志。没有日志（测试宿主）时直接放行。失败则调用方不得提交。
+    ///
+    /// 重放先把工厂推进到记录的时刻再重做，所以时刻一律换成世界时钟：调用方手里的多是开服以来的
+    /// 真实时间，和世界时钟差多少，机器就会少做或多做多少，取走成品的记录便重做不了。
     pub(super) fn log_applied(&mut self, op: &AppliedOp<'_>) -> Result<Logged> {
+        let now_ms = self.world.now_ms();
         match self.handoff.as_mut() {
-            Some(log) => Ok(Logged(Some(log.applied(op)?))),
+            Some(log) => Ok(Logged(Some(log.applied(&AppliedOp {
+                now_ms,
+                ..op.clone()
+            })?))),
             None => Ok(Logged(None)),
         }
     }
 
     /// 日志已写但世界提交失败：写作废标记，恢复时跳过该条。
-    pub(super) fn void_logged(&mut self, logged: Logged, player: PlayerId, op: OpId, now: u64) {
+    pub(super) fn void_logged(&mut self, logged: Logged, player: PlayerId, op: OpId, _now: u64) {
+        let now = self.world.now_ms();
         if let (Some(log), Logged(Some(seq))) = (self.handoff.as_mut(), logged) {
             // 作废标记写不进去时服务无法保证重放正确，停在这里比悄悄继续安全。
             log.voided(player.0, op.0, now, seq)
@@ -36,8 +44,9 @@ impl AuthorityState {
         player: PlayerId,
         op: OpId,
         digest: Digest,
-        now: u64,
+        _now: u64,
     ) -> Result<()> {
+        let now = self.world.now_ms();
         if let Some(log) = self.handoff.as_mut() {
             if let Err(e) = log.sealed(player.0, op.0, now, digest) {
                 self.sessions.abort(player, op);

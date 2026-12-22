@@ -27,6 +27,7 @@ pub(super) enum Ledger {
 }
 
 /// 一条成功操作的描述。
+#[derive(Clone)]
 pub(super) struct AppliedOp<'a> {
     pub(super) player: u64,
     pub(super) op: u64,
