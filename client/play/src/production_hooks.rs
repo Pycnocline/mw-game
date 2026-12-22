@@ -182,6 +182,7 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
                     chests: &mut p.base.chests,
                     ports: p.base.locks.ports().clone(),
                     vacuum: f.registry.lookup(mw_factory_host::VACUUM_BLOCK),
+                    furnaces: Some(&mut p.base.furnaces),
                 },
             );
             // 设备部件按成形与运转状态换外观，写进世界后的方块事件下一刻喂回工厂。

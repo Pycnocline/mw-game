@@ -34,6 +34,7 @@ fn a_hub_feeds_only_cabinets_in_range_that_already_hold_the_kind() {
         chests: &mut chests,
         ports: Default::default(),
         vacuum: None,
+        furnaces: None,
     };
     assert!(a.is_chest_block(&world, hub));
     let (_, store) = a.chest_endpoint(&world, hub).unwrap();
@@ -85,6 +86,7 @@ fn a_relay_next_to_the_hub_reaches_six_cells_further() {
         chests: &mut chests,
         ports: Default::default(),
         vacuum: None,
+        furnaces: None,
     };
     let (_, store) = a.chest_endpoint(&world, hub).unwrap();
     assert_eq!(store.write().unwrap().give(Stack { item: 3, count: 5 }), 5);
@@ -97,6 +99,7 @@ fn a_take(chests: &mut Chests, world: &World, hub: BlockPos) -> Option<Stack> {
         chests,
         ports: Default::default(),
         vacuum: None,
+        furnaces: None,
     };
     let (_, store) = a.chest_endpoint(world, hub).unwrap();
     let out = store.write().unwrap().take(10, &|_| true);

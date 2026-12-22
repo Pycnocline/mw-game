@@ -134,6 +134,7 @@ impl PlayState {
             chests: &mut self.base.chests,
             ports: self.base.locks.ports().clone(),
             vacuum: registry.lookup(mw_factory_host::VACUUM_BLOCK),
+            furnaces: Some(&mut self.base.furnaces),
         };
         crate::factory_state::into_base_drops(factory.on_events_with_chests(
             world,

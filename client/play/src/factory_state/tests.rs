@@ -21,6 +21,7 @@ fn vacuum_is_a_real_chest_but_not_a_pipe_endpoint() {
         chests: &mut chests,
         ports: Default::default(),
         vacuum: Some(vacuum),
+        furnaces: None,
     };
     adapter.vacuum_chest(&world, at);
     assert!(adapter.chest_identity(at).is_some());

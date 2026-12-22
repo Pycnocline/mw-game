@@ -7,8 +7,8 @@
 use crate::industry::Industry;
 use crate::FactoryState;
 use mw_controller::{Controller, Store};
-use mw_machine::Dropped;
-use mw_mod_logistics::site::{open_store, ChestAccess, Containers};
+use mw_machine::{Dropped, Factory};
+use mw_mod_logistics::site::{open_device, open_store, ChestAccess, Containers};
 use mw_world::{
     BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, World, WorldEvent, CHUNK_SIZE,
 };
@@ -147,11 +147,13 @@ impl Industry {
             let factory = &self.shop.factory;
             if std::mem::take(&mut unit.stale) {
                 unit.reach = discover(world, at, cable, |p| {
-                    factory.machines.machine_at(p).is_some() || chests.is_chest_block(world, p)
+                    factory.machines.machine_at(p).is_some()
+                        || chests.is_chest_block(world, p)
+                        || chests.is_device_block(world, p)
                 });
                 // 先把箱子句柄开出来，推迟执行的宿主才能在执行前填上内容。
                 for (&target, &peer) in &unit.reach {
-                    open_store(factory, chests, world, target, peer, None);
+                    open(factory, chests, world, target, peer, None);
                 }
             }
         }
@@ -177,7 +179,7 @@ impl Industry {
             let reach = &unit.reach;
             let mut resolve = |target: BlockPos| -> Option<Store> {
                 let peer = *reach.get(&target)?;
-                open_store(factory, chests, world, target, peer, Some(count))
+                open(factory, chests, world, target, peer, Some(count))
             };
             unit.controller.advance(ms, &mut resolve, &mut budget);
         }
@@ -195,6 +197,21 @@ impl FactoryState {
     pub fn tick_controllers(&mut self, world: &World, containers: &mut Containers) {
         self.industry.tick_controllers(world, containers);
     }
+}
+
+/// 打开一个连上的目标：专用设备走设备句柄，其余同管线端点。
+fn open<C: ChestAccess>(
+    factory: &Factory,
+    chests: &mut C,
+    world: &World,
+    target: BlockPos,
+    peer: BlockPos,
+    source: Option<u32>,
+) -> Option<Store> {
+    if chests.is_device_block(world, target) {
+        return open_device(chests, world, target, peer);
+    }
+    open_store(factory, chests, world, target, peer, source)
 }
 
 /// 从控制器出发沿线缆广搜，返回挨着线缆或控制器的设备。

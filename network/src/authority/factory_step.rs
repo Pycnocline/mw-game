@@ -35,6 +35,9 @@ impl AuthorityState {
         match self.factory.as_mut() {
             Some(f) => {
                 f.set_raining(raining);
+                for pos in f.furnaces_to_catch_up() {
+                    self.chests.catch_up(pos, now);
+                }
                 if f.step_chests(snap, &self.chunk_revs, now, &mut self.chests.containers)? {
                     self.chests.mark_external();
                 }
@@ -72,6 +75,9 @@ impl AuthorityState {
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("missing terrain snapshot")?
             .1;
+        for pos in f.furnaces_to_catch_up() {
+            self.chests.catch_up(pos, ms);
+        }
         let changed = f.step_chests(snap, &self.chunk_revs, ms, &mut self.chests.containers)?;
         f.replay_pulses();
         if changed {

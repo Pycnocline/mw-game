@@ -106,7 +106,27 @@ impl Containers {
     }
 }
 
+impl Containers {
+    /// 登记一种控制器专用设备，句柄由 `open` 按坐标给出。
+    pub fn set_device(&mut self, block: BlockId, open: super::containers::DeviceOpen) {
+        self.device = Some((block, open));
+    }
+}
+
 impl ChestAccess for Containers {
+    fn is_device_block(&self, world: &World, pos: BlockPos) -> bool {
+        self.device
+            .as_ref()
+            .is_some_and(|(block, _)| world.block(pos) == Some(*block))
+    }
+
+    fn device_endpoint(&mut self, world: &World, pos: BlockPos) -> Option<Shared<dyn ItemStore>> {
+        if !self.is_device_block(world, pos) {
+            return None;
+        }
+        self.device.as_mut().map(|(_, open)| open(pos))
+    }
+
     fn ports(&self) -> Option<&mw_logistics::logistics_x_later::Ports> {
         Some(&self.tanks.ports)
     }

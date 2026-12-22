@@ -94,9 +94,21 @@ pub(crate) struct ChestsAdapter<'a> {
     /// 管线取放前核对的设备授权。
     pub ports: mw_logistics::logistics_x_later::Ports,
     pub vacuum: Option<BlockId>,
+    /// 控制器能接的单机熔炉。
+    pub furnaces: Option<&'a mut crate::furnaces::Furnaces>,
 }
 
 impl ChestAccess for ChestsAdapter<'_> {
+    fn is_device_block(&self, world: &World, pos: BlockPos) -> bool {
+        self.furnaces
+            .as_ref()
+            .is_some_and(|f| f.is_furnace(world, pos))
+    }
+
+    fn device_endpoint(&mut self, world: &World, pos: BlockPos) -> Option<Shared<dyn ItemStore>> {
+        self.furnaces.as_mut()?.device(world, pos)
+    }
+
     fn ports(&self) -> Option<&mw_logistics::logistics_x_later::Ports> {
         Some(&self.ports)
     }

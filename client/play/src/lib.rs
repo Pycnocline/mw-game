@@ -74,6 +74,8 @@ pub mod first_line;
 mod fluid_pipes;
 #[cfg(feature = "factory")]
 mod frequency;
+#[cfg(feature = "factory")]
+mod furnace_device;
 mod furnaces;
 mod furnaces_api;
 mod furnaces_save;

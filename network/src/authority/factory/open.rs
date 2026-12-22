@@ -4,10 +4,12 @@ use super::{chunks, clock, domain, rehearsal, sites, FactoryHost};
 use anyhow::{anyhow, Result};
 use mw_factory_host::FactoryState;
 use mw_items::{ItemRegistry, RecipeRegistry};
+use mw_mod_containers::FurnaceRules;
 use mw_mod_logistics::site::Containers;
 use mw_save::DirStore;
-use mw_world::{Registry, World};
+use mw_world::{BlockRegistry, Registry, World};
 use std::collections::{BTreeMap, VecDeque};
+use std::sync::Arc;
 
 impl FactoryHost {
     /// 按装配计划开服：计划里没有机器包时为 `None`。物品与配方表按计划另建一份，编号与玩家背包用的一致。
@@ -59,6 +61,7 @@ impl FactoryHost {
         now_ms: u64,
     ) -> Result<Option<Self>> {
         let mut store = store;
+        let rules = FurnaceRules::new(&items, recipes);
         let (state, industrial_ms) =
             match FactoryState::open(registry, items, recipes, seed, store.as_deref_mut()) {
                 Ok(v) => v,
@@ -84,7 +87,12 @@ impl FactoryHost {
             chests_seen: Default::default(),
             origin: rehearsal::Origin::new(registry, seed),
             vault: None,
+            furnaces: Default::default(),
         };
+        if let Some(block) = registry.lookup("base:furnace") {
+            host.furnaces
+                .install(&mut host.containers, block, Arc::new(rules));
+        }
         if let Some(store) = store {
             host.load_returns(store)?;
             host.state

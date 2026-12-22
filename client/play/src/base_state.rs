@@ -56,6 +56,11 @@ impl BaseState {
         chests.pairs = crate::chests_convert::pairs(&recipes);
         let mut furnaces = Furnaces::new(registry);
         furnaces.guards = chests.guards.clone();
+        #[cfg(feature = "factory")]
+        {
+            let rules = mw_mod_containers::FurnaceRules::new(&items, &recipes);
+            furnaces.device_rules = Some((items.clone(), Arc::new(rules)));
+        }
         let mut disposals = Default::default();
         let mut locks = Default::default();
         if let Some(saving) = saving.as_deref_mut() {

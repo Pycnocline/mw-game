@@ -285,4 +285,14 @@ impl<C: ChestAccess> ChestAccess for WithTrays<'_, C> {
     fn buffer_tier(&self, block: BlockId) -> Option<u8> {
         self.chests.buffer_tier(block)
     }
+    fn is_device_block(&self, world: &World, pos: BlockPos) -> bool {
+        self.chests.is_device_block(world, pos)
+    }
+    fn device_endpoint(
+        &mut self,
+        world: &World,
+        pos: BlockPos,
+    ) -> Option<Arc<RwLock<dyn ItemStore>>> {
+        self.chests.device_endpoint(world, pos)
+    }
 }

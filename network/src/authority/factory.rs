@@ -37,6 +37,8 @@ pub(super) struct FactoryHost {
     /// 拍预演快照时带给浏览器的装配信息。
     origin: rehearsal::Origin,
     vault: Option<vault::ServerVault>,
+    /// 控制器接着的熔炉。
+    furnaces: furnaces::Furnaces,
 }
 
 impl FactoryHost {
@@ -73,6 +75,11 @@ impl FactoryHost {
         self.state.take_block_edits(&self.mirror)
     }
 
+    /// 下一步控制器可能动到的熔炉，调用方先把它们补算到当前时刻。
+    pub(super) fn furnaces_to_catch_up(&mut self) -> Vec<[i32; 3]> {
+        self.furnaces.begin()
+    }
+
     /// 工厂状态，只读。
     pub(super) fn state(&self) -> &mw_factory_host::FactoryState {
         &self.state
@@ -106,8 +113,10 @@ impl FactoryHost {
             .advance(dt)
             .map_err(|e| anyhow!("factory advance {e}"))?;
         self.state.craft_sites(&self.mirror, &mut self.containers);
+        self.furnaces.refresh(server);
         self.state
             .tick_controllers(&self.mirror, &mut self.containers);
+        let cooked = self.furnaces.write_back(server);
         self.tick_vault(dt);
         let back = self
             .sync_chests
@@ -121,7 +130,7 @@ impl FactoryHost {
         }
         // 在箱子写回之后搬，免得被工厂的旧内容盖掉。
         let moved = self.tick_vault_ports(dt, server);
-        Ok(back.touched || moved)
+        Ok(back.touched || cooked || moved)
     }
 
     /// 宿主每刻调用：同步地形、喂事件、推进到服务端当前游戏时间。不借箱子，测试用。
@@ -169,6 +178,7 @@ pub(super) mod chest_source;
 mod chunks;
 mod clock;
 mod domain;
+mod furnaces;
 pub(super) mod link;
 mod open;
 mod rehearsal;

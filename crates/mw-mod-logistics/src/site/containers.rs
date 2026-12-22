@@ -12,7 +12,7 @@ use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent}
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
-pub use super::chest_access::ChestAccess;
+pub use super::chest_access::{ChestAccess, DeviceOpen};
 
 /// 普通箱子的格数。
 pub const CHEST_SLOTS: usize = 27;
@@ -89,6 +89,8 @@ pub struct Containers {
     /// 各箱子方块和它的格数；注册表里没有的型号不在其中。
     kinds: Vec<(BlockId, usize)>,
     pub(super) vacuum: Option<BlockId>,
+    /// 宿主提供的控制器专用设备：方块编号和按坐标开句柄的函数。
+    pub(super) device: Option<(BlockId, super::chest_access::DeviceOpen)>,
     /// 联柜器方块。
     pub(super) hub: Option<BlockId>,
     pub(super) relay: Option<BlockId>,
@@ -116,6 +118,7 @@ impl Containers {
             vacuum: registry.lookup("base:chest_vacuum"),
             hub: registry.lookup("base:drawer_hub"),
             relay: registry.lookup("base:drawer_hub_relay"),
+            device: None,
             hubs_seen: Default::default(),
             kinds: CHEST_KINDS
                 .iter()

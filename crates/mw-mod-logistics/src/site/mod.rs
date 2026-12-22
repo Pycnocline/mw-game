@@ -21,12 +21,12 @@ mod transit;
 
 pub use buffers::Buffers;
 pub use conduits::{Conduits, LabelerAction};
-pub use containers::{ChestAccess, Containers, CHEST_SLOTS};
+pub use containers::{ChestAccess, Containers, DeviceOpen, CHEST_SLOTS};
 pub use covers::{
     CoverCfg, CoverError, CoverLinks, Covers, FaceKey, MeterMode, SignalSource, FACES,
     METER_INTERVAL_MS, WHITELIST_MAX,
 };
-pub use endpoint::open_store;
+pub use endpoint::{open_device, open_store};
 pub use fluid_pipes::FluidPipes;
 pub use inline::{
     Inline, InlineCfg, InlineKind, RecipeInputs, INLINE_INTERVAL_MS, REGULATOR_INTERVAL_MS,
