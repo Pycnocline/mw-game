@@ -19,7 +19,6 @@ use mw_runtime::{action::Stage, Domain, RawCmd};
 use mw_session::{OpId, PlayerId};
 use std::collections::BTreeSet;
 
-/// 重放结果，供启动日志与测试核对。
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(super) struct Replayed {
     /// 重做的记录数。
@@ -79,7 +78,6 @@ pub(super) fn recover(st: &mut AuthorityState, applied_upto: u64) -> Result<Repl
             }
         }
     }
-    // 日志里最后一条记录或心跳是工厂至少推进到的时刻。
     out.factory_ms = records.iter().map(|r| r.now_ms).max().unwrap_or(0);
     st.replay_factory_to(out.factory_ms)?;
     if out.redone > 0 {
@@ -182,6 +180,8 @@ fn redo(
             }
         } else if split_qualified(&d.name)?.0 == super::factory::card::DOMAIN {
             super::factory::card::redo(st, &d.name, &d.stage, d.post_rev)?;
+        } else if split_qualified(&d.name)?.0 == super::area::DOMAIN {
+            super::area::redo(st, &d.name, &d.stage, d.post_rev)?;
         } else if split_qualified(&d.name)?.0 == super::circuit_chip::DOMAIN {
             super::circuit_chip::redo(st, &d.name, &d.stage, d.post_rev)?;
         } else if split_qualified(&d.name)?.0 == super::factory::link::DOMAIN {
