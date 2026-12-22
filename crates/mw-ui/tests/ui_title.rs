@@ -44,6 +44,7 @@ fn the_title_offers_every_entry_and_reports_choices() {
         vec![TitleAction::CreateWorld {
             seed_text: String::new(),
             profile: WorldProfileKind::Stable,
+            flat: false,
             packs: PackSelection::default(),
         }]
     );
@@ -87,6 +88,7 @@ fn the_create_page_hands_over_the_typed_seed() {
         vec![TitleAction::CreateWorld {
             seed_text: "春分 42".into(),
             profile: WorldProfileKind::Stable,
+            flat: false,
             packs: PackSelection::default(),
         }]
     );
@@ -105,6 +107,7 @@ fn escape_leaves_the_create_page_and_clears_the_input() {
         vec![TitleAction::CreateWorld {
             seed_text: String::new(),
             profile: WorldProfileKind::Stable,
+            flat: false,
             packs: PackSelection::default(),
         }],
         "再次打开时上次输入已清空"
@@ -138,6 +141,7 @@ fn create_page_toggles_world_profile_and_resets_to_stable() {
         vec![TitleAction::CreateWorld {
             seed_text: String::new(),
             profile: WorldProfileKind::Test,
+            flat: false,
             packs: PackSelection::default(),
         }]
     );
@@ -148,6 +152,7 @@ fn create_page_toggles_world_profile_and_resets_to_stable() {
         vec![TitleAction::CreateWorld {
             seed_text: String::new(),
             profile: WorldProfileKind::Stable,
+            flat: false,
             packs: PackSelection::default(),
         }]
     );
@@ -177,6 +182,7 @@ fn create_page_toggles_packs_supports_empty_and_couples_vault_factory() {
         vec![TitleAction::CreateWorld {
             seed_text: String::new(),
             profile: WorldProfileKind::Stable,
+            flat: false,
             packs: PackSelection::sandbox_only(),
         }]
     );
@@ -188,6 +194,7 @@ fn create_page_toggles_packs_supports_empty_and_couples_vault_factory() {
         vec![TitleAction::CreateWorld {
             seed_text: String::new(),
             profile: WorldProfileKind::Stable,
+            flat: false,
             packs: PackSelection::default(),
         }]
     );
@@ -203,7 +210,7 @@ fn sandbox_host_has_no_pack_controls_or_hidden_focus_stops() {
     assert!(!list
         .texts()
         .any(|x| x == "可选玩法包" || x.contains(": 启用")));
-    for key in [Key::Up, Key::Up, Key::Enter, Key::Down] {
+    for key in [Key::Up, Key::Up, Key::Up, Key::Enter, Key::Down, Key::Down] {
         assert!(t.event(&UiEvent::Key(key)).is_empty());
     }
     assert_eq!(
@@ -211,6 +218,7 @@ fn sandbox_host_has_no_pack_controls_or_hidden_focus_stops() {
         vec![TitleAction::CreateWorld {
             seed_text: String::new(),
             profile: WorldProfileKind::Test,
+            flat: false,
             packs: PackSelection::sandbox_only(),
         }]
     );

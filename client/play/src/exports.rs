@@ -61,6 +61,7 @@ pub use mw_vitals::DamageSource;
 pub use mw_world::environment::{EnvironmentView, TimeOfDay, WeatherRegistry};
 pub use mw_worldgen::seed_from_text;
 pub use mw_worldgen::vista::{View as VistaView, Vista};
+pub use mw_worldgen::FLAT_PRESET;
 #[cfg(feature = "factory")]
 pub use {
     crate::arrow_use::ARROW_ITEM,

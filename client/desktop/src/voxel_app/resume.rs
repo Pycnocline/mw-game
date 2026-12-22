@@ -28,7 +28,7 @@ impl App {
                 None,
                 self.tier,
                 false,
-                false,
+                None,
             ) {
                 Ok(mut play) => {
                     let mut notes = Vec::new();

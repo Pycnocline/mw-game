@@ -73,8 +73,9 @@ pub enum Launch {
         profile: mw_play::WorldProfile,
         packs: Option<mw_ui::PackSelection>,
         is_new: bool,
-        /// 新建时选了废城探险固定地图。已有存档按存档里钉选的预设打开。
-        expedition: bool,
+        /// 新建时选的生成器预设（超平坦、废城探险固定地图），`None` 是普通地形。
+        /// 已有存档按存档里钉选的预设打开。
+        preset: Option<&'static str>,
     },
     Continue {
         candidates: Vec<PathBuf>,
@@ -135,10 +136,8 @@ impl App {
                 profile,
                 packs,
                 is_new,
-                expedition,
-            } => match Play::open(
-                shell, dir, seed, profile, packs, self.tier, is_new, expedition,
-            ) {
+                preset,
+            } => match Play::open(shell, dir, seed, profile, packs, self.tier, is_new, preset) {
                 Ok(play) => self.scene = Some(Scene::Play(Box::new(play))),
                 Err((shell, err)) => self.back_to_title(events, shell, err),
             },

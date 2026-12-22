@@ -134,6 +134,8 @@ pub enum TitleAction {
         seed_text: String,
         /// 新建世界选定的配置类型。
         profile: WorldProfileKind,
+        /// 地形是否选了超平坦。废城探险的固定地图恒为 `false`。
+        flat: bool,
         /// 新建世界选定的可选玩法包开关。
         packs: PackSelection,
     },

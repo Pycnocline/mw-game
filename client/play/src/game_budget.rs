@@ -126,6 +126,23 @@ impl VoxelGame {
         preset: &str,
     ) -> Result<Self, String> {
         let budget = serial_budget(cfg.threads);
+        Self::open_with_preset_and_budget(
+            models, save_dir, seed, cfg, profile, packs, budget, preset,
+        )
+    }
+
+    /// 同 [`Self::open_with_preset`]，另指定本次会话的线程预算。
+    #[allow(clippy::too_many_arguments)]
+    pub fn open_with_preset_and_budget(
+        models: &Models,
+        save_dir: Option<PathBuf>,
+        seed: i64,
+        cfg: StreamConfig,
+        profile: WorldProfile,
+        packs: PackConfig,
+        budget: ThreadBudget,
+        preset: &str,
+    ) -> Result<Self, String> {
         let policy = mw_runtime::MissingPackPolicy::KeepDormant;
         let selection = Some((packs, policy));
         Self::open_configured(

@@ -69,24 +69,26 @@ fn gamepad_only_creates_a_new_world_from_title_even_with_existing_save() {
     assert!(press_btn(&mut adapter, &mut stick, PadButton::South, &mut title).is_empty());
     assert!(title.is_text_editing());
 
-    // 焦点顺序：0=世界类型，1..=5=玩法包，6=创建，7=返回；首次右方向键落在 6=创建。
-    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // None -> 6(创建)
-    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 6 -> 7(返回)
-    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 7 -> 0(模式)
+    // 焦点顺序：0=世界类型，1=地形，2..=6=玩法包，7=创建，8=返回；首次右方向键落在 7=创建。
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // None -> 7(创建)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 7 -> 8(返回)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 8 -> 0(模式)
     press_btn(&mut adapter, &mut stick, PadButton::South, &mut title); // 切换为测试模式
-    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 0 -> 1(工厂)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 0 -> 1(地形)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 1 -> 2(工厂)
     press_btn(&mut adapter, &mut stick, PadButton::South, &mut title); // 关闭工厂与库网
-    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 1 -> 2(库网)
-    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 2 -> 3(农耕)
-    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 3 -> 4(畜牧)
-    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 4 -> 5(战斗)
-    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 5 -> 6(创建)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 2 -> 3(库网)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 3 -> 4(农耕)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 4 -> 5(畜牧)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 5 -> 6(战斗)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 6 -> 7(创建)
     let out = press_btn(&mut adapter, &mut stick, PadButton::South, &mut title);
     assert_eq!(
         out,
         vec![TitleAction::CreateWorld {
             seed_text: String::new(),
             profile: WorldProfileKind::Test,
+            flat: false,
             packs: PackSelection {
                 factory: false,
                 vault: false,

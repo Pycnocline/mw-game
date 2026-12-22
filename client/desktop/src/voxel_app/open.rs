@@ -20,17 +20,12 @@ impl Play {
         packs: Option<mw_ui::PackSelection>,
         tier: mw_graphics::voxel::pack::Tier,
         is_new: bool,
-        expedition: bool,
+        preset: Option<&'static str>,
     ) -> Result<Self, (Shell, String)> {
         let existed = world.as_ref().is_some_and(|d| d.exists());
         let settings = crate::storage::load_settings().0;
         crate::storage::apply_locale(&settings.locale);
         let mut radius_h = 0;
-        #[cfg(feature = "factory")]
-        let preset = expedition.then_some(mw_play::EXPEDITION_PRESET);
-        // 固定地图随工厂内容编译，纯底座构建里没有这个预设。
-        #[cfg(not(feature = "factory"))]
-        let preset: Option<&str> = expedition.then_some("").and(None);
         let setup = (|| -> Result<_, String> {
             let (models, problems) = crate::voxel_pack::models();
             problems.iter().for_each(|p| eprintln!("{p}"));
@@ -151,13 +146,14 @@ fn open_game(
     };
     match packs {
         Some(sel) => match preset {
-            Some(preset) => VoxelGame::open_with_preset(
+            Some(preset) => VoxelGame::open_with_preset_and_budget(
                 models,
                 world,
                 seed,
                 view_cfg,
                 profile,
                 flags(sel),
+                budget,
                 preset,
             ),
             None => VoxelGame::open_with_packs_and_budget(

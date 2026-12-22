@@ -34,7 +34,7 @@ impl App {
         let tier = if trial.top_tier { Tier::Top } else { self.tier };
         let profile = mw_play::WorldProfile::stable();
         let seed = fresh_seed();
-        match Play::open(shell, Some(dir), seed, profile, None, tier, false, false) {
+        match Play::open(shell, Some(dir), seed, profile, None, tier, false, None) {
             Ok(mut play) => {
                 play.enter_trial(trial);
                 self.scene = Some(Scene::Play(Box::new(play)));
