@@ -1,5 +1,5 @@
 name: 客户端快检
-# 轻量：只在 Linux 上对客户端工作区做 clippy（含全部目标），再跑除桌面外各包的测试（mw-play 汇总所有接线 PR 的数量与顺序断言，
+# 轻量：只在 Linux 上对客户端工作区做 clippy（含全部目标），再跑客户端各包的测试（mw-play 汇总所有接线 PR 的数量与顺序断言，
 # 以前只在“正式发版”里才跑，接线 PR 漏改断言没人发现）。全工作区测试与三平台打包仍在“正式发版”里。
 on:
   push:
@@ -77,11 +77,11 @@ jobs:
       - name: clippy
         working-directory: client
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      # 联机窗口接线的界面测试（如 voxel_ui::tests::tank）只在发版工作流里跑过，这里补上。
-      # tile_layers_keep_headroom：默认内容的贴图层数快到显卡上限时在这里报错。
-      - name: 桌面界面、网页订单与贴图层数余量（全功能 mw-desktop）
+      # 桌面测试都不开窗口、不用显卡，全部在这里跑：窗口接线、物品图标、点选框、贴图层数余量等。
+      # 以前只挑几组跑，漏掉的测试在主干上失败也没人发现。
+      - name: 桌面测试（全功能 mw-desktop）
         working-directory: client
-        run: cargo test -p mw-desktop --locked --bin mw-game -- voxel_ui tile_layers web_console::tests_orders --nocapture
+        run: cargo test -p mw-desktop --locked
       # 和桌面共用音频、字体和图形依赖，玩法任务无需再安装桌面开发包。
       - name: 图形、音频输出和界面绘制测试
         working-directory: client

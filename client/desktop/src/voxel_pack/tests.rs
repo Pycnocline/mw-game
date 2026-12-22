@@ -41,7 +41,7 @@ fn check_headroom(set: &TileSet) {
     );
 }
 
-/// 贴图大片透明、画出来本来就占满整格的方块（玻璃、网格窗、栅闸）。
+/// 贴图大片透明、画出来本来就占满整格的方块（玻璃、厂房幕墙与桁架、网格窗、栅闸）。
 const FULL_FRAMES: [&str; 13] = [
     "base:deco_glass",
     "base:deco_void_glass_block",
@@ -73,6 +73,7 @@ fn see_through_blocks_have_fitted_pick_boxes() {
             holes * 10 > t.px.len() / 4
         })
     };
+    let mut oversized = Vec::new();
     for (name, entry) in root["blocks"].as_object().unwrap() {
         if entry.get("parts").is_some() {
             continue;
@@ -88,11 +89,15 @@ fn see_through_blocks_have_fitted_pick_boxes() {
             .filter_map(|(_, f)| f.as_str().or_else(|| f["texture"].as_str()))
             .any(clear);
         // 看得穿又不是整框的方块要给出形状（parts 或 cross），否则选框比外观大。
-        assert!(
-            !see_through || FULL_FRAMES.contains(&name.as_str()) || name.starts_with("base:leaves"),
-            "{name} 外观小于整格，却按整格点选"
-        );
+        if see_through && !FULL_FRAMES.contains(&name.as_str()) && !name.starts_with("base:leaves")
+        {
+            oversized.push(name.as_str());
+        }
     }
+    assert!(
+        oversized.is_empty(),
+        "外观小于整格，却按整格点选：{oversized:?}"
+    );
 }
 
 #[test]
