@@ -241,27 +241,27 @@ mod tests {
         let sun = Vec3::new(0.2, 0.95, 0.1).normalize();
         let vp = |e: Vec3, _s: Vec3| Mat4::from_translation(e);
 
-        assert!(cache.update(true, eye, sun, vp).0);
+        assert!(cache.update(true, false, eye, sun, vp).0);
         assert_eq!(cache.redraws(), 1);
 
         // 范围外上传不置脏。
         apply_shadow_invalidation(&mut cache, ChunkChange::Uploaded([20, 4, 20]));
-        assert!(!cache.update(true, eye, sun, vp).0);
+        assert!(!cache.update(true, false, eye, sun, vp).0);
         assert_eq!(cache.redraws(), 1);
 
         // 范围内上传触发置脏重绘。
         apply_shadow_invalidation(&mut cache, ChunkChange::Uploaded([1, 4, 0]));
-        assert!(cache.update(true, eye, sun, vp).0);
+        assert!(cache.update(true, false, eye, sun, vp).0);
         assert_eq!(cache.redraws(), 2);
 
         // 范围内移除触发置脏重绘。
         apply_shadow_invalidation(&mut cache, ChunkChange::Removed([1, 4, 0]));
-        assert!(cache.update(true, eye, sun, vp).0);
+        assert!(cache.update(true, false, eye, sun, vp).0);
         assert_eq!(cache.redraws(), 3);
 
         // clear() 全量置脏重绘。
         apply_shadow_invalidation(&mut cache, ChunkChange::Cleared);
-        assert!(cache.update(true, eye, sun, vp).0);
+        assert!(cache.update(true, false, eye, sun, vp).0);
         assert_eq!(cache.redraws(), 4);
     }
 }

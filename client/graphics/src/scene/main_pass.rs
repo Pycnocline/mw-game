@@ -55,9 +55,12 @@ impl Renderer {
             let first = culler.first(&s.device, &s.queue, encoder, &input);
             Some((v, culler, input, first))
         });
+        // 天空只画在带着查询集的通道里。
+        let queries = voxels.and_then(|v| v.sky_queries());
         let mut pass = match culled {
             None => {
-                let mut pass = begin_scene(images, encoder, single, true, true, keep_depth);
+                let mut pass =
+                    begin_scene(images, encoder, single, true, true, keep_depth, queries);
                 fixed.draw(&mut pass, voxels.is_none());
                 if let Some(v) = voxels {
                     v.draw(&mut pass, timer);
@@ -65,7 +68,7 @@ impl Renderer {
                 pass
             }
             Some((v, culler, input, first)) => {
-                let mut pass = begin_scene(images, encoder, single, true, false, true);
+                let mut pass = begin_scene(images, encoder, single, true, false, true, queries);
                 fixed.draw(&mut pass, false);
                 v.draw_opaque(&mut pass, Some(&first));
                 drop(pass);
@@ -75,7 +78,8 @@ impl Renderer {
                     samples: images.depth.texture.sample_count(),
                 };
                 let second = culler.second(&s.device, &s.queue, encoder, &input, &depth);
-                let mut pass = begin_scene(images, encoder, single, false, true, keep_depth);
+                let mut pass =
+                    begin_scene(images, encoder, single, false, true, keep_depth, queries);
                 v.draw_opaque(&mut pass, Some(&second));
                 v.draw_rest(&mut pass, timer);
                 pass
@@ -88,6 +92,9 @@ impl Renderer {
             }
         }
         drop(pass);
+        if let Some(v) = voxels {
+            v.resolve_sky(encoder);
+        }
         for (_, effect) in &mut self.effects {
             let inputs = SceneInputs {
                 color: single,
@@ -129,6 +136,7 @@ fn begin_scene<'e>(
     clear: bool,
     last: bool,
     keep_depth: bool,
+    queries: Option<&'e QuerySet>,
 ) -> RenderPass<'e> {
     let keep = |kept: bool| {
         if kept {
@@ -160,6 +168,7 @@ fn begin_scene<'e>(
             },
         })],
         depth_stencil_attachment: depth,
+        occlusion_query_set: queries,
         ..Default::default()
     })
 }

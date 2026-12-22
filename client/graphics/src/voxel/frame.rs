@@ -37,11 +37,12 @@ impl VoxelRenderer {
         ];
         let mut light = [Mat4::IDENTITY; 2];
         for (i, (on, radius, size)) in maps.into_iter().enumerate() {
+            let busy = i > 0 && self.casters[0].dirty;
             let layer = &mut self.casters[i];
             (layer.dirty, light[i]) =
                 layer
                     .cache
-                    .update(on, eye, Vec3::from(sky.sun_dir), |e, s| {
+                    .update(on, busy, eye, Vec3::from(sky.sun_dir), |e, s| {
                         shadow_matrix(e, s, radius, size)
                     });
         }
@@ -168,7 +169,7 @@ impl VoxelRenderer {
             self.dynamic.draw(pass);
         }
         mark(pass, crate::gpu_timer::OPAQUE_END);
-        self.draw_sky(pass);
+        self.sky_probe.around(pass, |pass| self.draw_sky(pass));
         mark(pass, crate::gpu_timer::SKY_END);
         self.bind(pass, &self.active().translucent);
         batch::record_plan(

@@ -236,3 +236,38 @@ fn far_ground_is_shaded_on_the_high_tier_and_never_falsely_dark() {
         }
     }
 }
+
+/// 盖住整个画面时云图改画粗的，露出天空后换回来。
+#[test]
+fn cloud_sheet_coarsens_while_no_sky_is_on_screen() {
+    let Some(mut r) = open(&ShaderPack::builtin_high()) else {
+        return;
+    };
+    let mut floor = MeshPart::default();
+    slab(&mut floor, 2., [-200., -200., 200., 200.], 0, 0);
+    let (v, device) = r.voxels().expect("区块");
+    v.upload(
+        device,
+        &[ChunkMesh {
+            key: [0; 3],
+            revision: 2,
+            opaque: floor,
+            translucent: MeshPart::default(),
+        }],
+    );
+    let sheet = |r: &mut Renderer| r.voxels().expect("区块").0.cloud_sheet_size();
+    let fine = Some([80, 54]);
+    for _ in 0..3 {
+        shot(&mut r, Effects::ALL, 0.5, Vec3::new(0.2, -1., 0.));
+    }
+    let mut hidden = sheet(&mut r);
+    for _ in 0..12 {
+        shot(&mut r, Effects::ALL, 0.5, Vec3::new(0.2, -1., 0.));
+        hidden = sheet(&mut r);
+    }
+    assert_eq!(hidden, Some([20, 14]), "朝下看地面没有天空");
+    for _ in 0..6 {
+        shot(&mut r, Effects::ALL, 0.5, Vec3::new(0.2, 1., 0.));
+    }
+    assert_eq!(sheet(&mut r), fine);
+}

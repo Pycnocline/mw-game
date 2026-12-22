@@ -9,6 +9,9 @@ mod noise;
 
 /// 云图的格式：已乘覆盖率的显示颜色和覆盖率。
 pub(super) const SHEET: TextureFormat = TextureFormat::Rgba16Float;
+/// 云图比画面缩小几倍：平时，与看不到天空时。
+const SCALE: u32 = 3;
+const HIDDEN_SCALE: u32 = 12;
 /// 第 3 组里云占的编号，从这里开始连续四个。
 const FIRST: u32 = 2;
 
@@ -144,6 +147,22 @@ impl Clouds {
 }
 
 impl VoxelRenderer {
+    /// 当前云图的尺寸；没画过云时为 `None`。供诊断和测试。
+    pub fn cloud_sheet_size(&self) -> Option<[u32; 2]> {
+        let sheet = self.shadow.as_ref()?.clouds.sheet.as_ref()?;
+        Some(sheet.0)
+    }
+
+    /// 天空查询所在的渲染通道要带的查询集。
+    pub(crate) fn sky_queries(&self) -> Option<&QuerySet> {
+        self.sky_probe.set()
+    }
+
+    /// 主通道结束后调用。
+    pub(crate) fn resolve_sky(&self, encoder: &mut CommandEncoder) {
+        self.sky_probe.resolve(encoder);
+    }
+
     /// 画这一帧的云图，在 `prepare` 之后、主通道之前调用。`size` 是绘制尺寸。
     pub(crate) fn draw_clouds(
         &mut self,
@@ -151,13 +170,16 @@ impl VoxelRenderer {
         encoder: &mut CommandEncoder,
         size: [u32; 2],
     ) {
+        self.sky_probe.disarm();
         if !self.effects.has(Effects::CLOUDS) || self.pipelines.clouds.is_none() {
             return;
         }
         let Some(shadow) = &mut self.shadow else {
             return;
         };
-        let small = size.map(|v| v.div_ceil(3));
+        // 画面里一直没露出天空时只画很粗的云图；刚露出来的那几帧也有云可取。
+        let hidden = self.sky_probe.begin_frame(device);
+        let small = size.map(|v| v.div_ceil(if hidden { HIDDEN_SCALE } else { SCALE }));
         if shadow.clouds.sheet.as_ref().is_none_or(|s| s.0 != small) {
             shadow.clouds.sheet = Some((small, sheet(device, small)));
             self.layouts.bind_shadow(device, shadow);
