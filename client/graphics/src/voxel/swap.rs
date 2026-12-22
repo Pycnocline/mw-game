@@ -42,6 +42,11 @@ impl VoxelRenderer {
         self.pack.tier
     }
 
+    /// 打开渲染器时想用的着色器没能启用的原因，给客户端写日志和提示玩家。
+    pub fn fallback(&self) -> Option<&str> {
+        self.fallback.as_deref()
+    }
+
     /// 这一帧的全局量和最高档的天空与主光，给叠在画面上的东西受光。
     pub(crate) fn light_buffers(&self) -> (&Buffer, &Buffer) {
         (&self.globals, self.heavens.block())

@@ -12,7 +12,8 @@ trace = ["mw-trace/record"]
 [dependencies]
 mw-trace = { path = "../../crates/mw-trace" }
 mw-scene.workspace = true
-wgpu = "29.0.4"
+# naga-ir 导出校验器给 `shader_check` 用，不另加依赖。
+wgpu = { version = "29.0.4", features = ["naga-ir"] }
 egui-wgpu = "0.34.3"
 egui.workspace = true
 bytemuck = {version="1", features=["derive"]}

@@ -8,11 +8,14 @@
 //! - [`boxes`]：带自己形状的方块（机器、火把等）；
 //! - [`slab`]：把图标按像素挤出厚度的工具和物品；
 //! - [`arm`]：手臂和手套。
+//! - [`flames`]：火把之类手里会动的火苗。
 mod arm;
+mod flame;
 mod motion;
 mod slab;
 
 pub use arm::{arm, ARM_IMAGES};
+pub use flame::{flames, Flame, Sway};
 pub use motion::{HandMotion, Input, Pose};
 pub use slab::{slab, Grip, SLAB_SIZE};
 
@@ -96,7 +99,7 @@ pub fn boxes(boxes: &[BoxSpec], image: &dyn Fn(&BoxSpec, usize) -> u16) -> Vec<Q
         .min()
         .unwrap_or(0);
     let mut out = Vec::with_capacity(boxes.len() * 6);
-    for b in boxes {
+    for b in boxes.iter().filter(|b| !b.flame) {
         let at = |p: [u8; 3]| {
             let shifted = [
                 f32::from(p[0]) - UNITS / 2.,

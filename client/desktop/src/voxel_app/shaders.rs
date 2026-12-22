@@ -1,7 +1,7 @@
 //! 光影档位、渲染比例与超分。
 //!
-//! 光影档位：开局按设置或启动参数选，游戏里改设置当场换。最高档显存不够时退回高档，
-//! 其余的出错时退回标准档，都会提示。
+//! 光影档位：开局按设置或启动参数选，游戏里改设置当场换。启用不了时临时用低一档
+//! （最高、高、低、标准）并提示；保存的档位不改，下次启动照原样再试。
 
 use super::Play;
 use crate::voxel_view as view;
@@ -13,7 +13,7 @@ use mw_ui::settings::{self, Settings, ShaderTier};
 /// 所以要记住设置本身的值，改别的选项时才不会把它换掉。
 pub(super) struct Shaders {
     setting: ShaderTier,
-    /// 开局时设置里的档位没能启用，实际用的是这一档。
+    /// 开局时想用的档位没能启用，实际用的是这一档，还没告诉玩家。
     settled: Option<ShaderTier>,
     /// 最高档在多少像素的窗口下确认过显存够用。
     roomy: u64,
@@ -42,18 +42,24 @@ pub(super) fn report(e: &str) {
     eprintln!("{e}");
 }
 
-/// 换到 `want`，不行就往下退：最高档退到高档，再不行用标准档。返回实际用上的。
-/// `room` 查最高档的显存够不够。
+/// `want` 启用不了时依次退到哪几档；标准档兜底。
+fn steps(want: ShaderTier) -> &'static [ShaderTier] {
+    use ShaderTier::{High, Low, Standard, Top};
+    match want {
+        Top => &[Top, High, Low, Standard],
+        High => &[High, Low, Standard],
+        Low => &[Low, Standard],
+        Standard => &[Standard],
+    }
+}
+
+/// 换到 `want`，不行就一档档往下退。返回实际用上的。`room` 查最高档的显存够不够。
 fn settle(
     gpu: &mut Renderer,
     want: ShaderTier,
     room: impl Fn(&Renderer) -> Result<(), String>,
 ) -> ShaderTier {
-    let steps: &[ShaderTier] = match want {
-        ShaderTier::Top => &[ShaderTier::Top, ShaderTier::High],
-        _ => &[want],
-    };
-    for &step in steps {
+    for &step in steps(want) {
         let fits = match step {
             ShaderTier::Top => room(gpu),
             _ => Ok(()),
@@ -63,10 +69,17 @@ fn settle(
             Err(e) => report(&e),
         }
     }
-    if let Err(e) = view::set_shaders(gpu, Tier::Baseline) {
-        report(&e);
-    }
     ShaderTier::Standard
+}
+
+/// 渲染器的着色器档位在设置里叫什么。
+fn named(tier: Tier) -> ShaderTier {
+    match tier {
+        Tier::Baseline => ShaderTier::Standard,
+        Tier::Low => ShaderTier::Low,
+        Tier::High => ShaderTier::High,
+        Tier::Top => ShaderTier::Top,
+    }
 }
 
 /// 设置里的超分方式对应渲染器的哪种算法。
@@ -86,8 +99,12 @@ impl Shaders {
         forced: Tier,
         setting: ShaderTier,
     ) -> Result<Self, String> {
-        let chosen = forced == Tier::Baseline;
-        let mut want = if chosen { tier(setting) } else { forced };
+        let mut want = if forced == Tier::Baseline {
+            tier(setting)
+        } else {
+            forced
+        };
+        let asked = want;
         // 先看显存再建，建到一半才发现不够就来不及退了。
         let room = match want {
             Tier::Top => gpu.room_for_top(),
@@ -100,19 +117,21 @@ impl Shaders {
         for line in view::enable(gpu, &game.tile_blocks(), &game.tile_names(), want)? {
             eprintln!("{line}");
         }
+        if let Some(e) = gpu.voxels().and_then(|(v, _)| v.fallback()) {
+            report(e);
+        }
         crate::far_view::reset(gpu);
         #[cfg(feature = "lab")]
         crate::lab::apply(gpu, game);
-        let mut got = gpu.voxels().map(|(v, _)| v.tier());
-        if want == Tier::Top && got != Some(want) {
-            view::set_shaders(gpu, Tier::High).unwrap_or_else(|e| report(&e));
-            got = gpu.voxels().map(|(v, _)| v.tier());
+        let mut got = gpu.voxels().map_or(Tier::Baseline, |(v, _)| v.tier());
+        // 渲染器自己只会退到标准档，这里从想用的下一档开始再试。
+        if got != want {
+            let next = steps(named(want)).get(1).copied();
+            if let Some(next) = next {
+                got = tier(settle(gpu, next, Renderer::room_for_top));
+            }
         }
-        // 启动参数指定的没能启用时，不动玩家的设置。
-        let settled = (chosen && got != Some(tier(setting))).then_some(match got {
-            Some(Tier::High) => ShaderTier::High,
-            _ => ShaderTier::Standard,
-        });
+        let settled = (got != asked).then(|| named(got));
         Ok(Self {
             setting,
             settled,
@@ -136,17 +155,15 @@ impl Play {
             self.shaders.setting = want;
         }
         if let Some(got) = settled {
-            self.keep_shaders(got);
+            self.tell_fallback(got);
         }
     }
 
-    /// 想用的档位没能启用：把设置改成实际用的 `got`，并告诉玩家。
-    fn keep_shaders(&mut self, got: ShaderTier) {
-        self.shaders.setting = got;
-        self.vui.ui.ui.settings.shaders = got;
-        self.save_settings_now();
+    /// 想用的档位没能启用，告诉玩家暂时用的是 `got`。保存的设置不动。
+    fn tell_fallback(&mut self, got: ShaderTier) {
         self.set_notice(mw_ui::i18n::tr(match got {
             ShaderTier::High => "desk.shaders.top_failed",
+            ShaderTier::Low => "desk.shaders.failed_low",
             _ => "desk.shaders.failed",
         }));
     }
@@ -167,7 +184,7 @@ impl Play {
             report(&e);
             let got = settle(&mut self.gpu, ShaderTier::High, Renderer::room_for_top);
             if self.shaders.setting == ShaderTier::Top {
-                self.keep_shaders(got);
+                self.tell_fallback(got);
             }
             return;
         }
@@ -260,22 +277,4 @@ impl Play {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use mw_graphics::voxel::{pack::ShaderPack, textures::TileSet};
-
-    #[test]
-    fn the_top_tier_falls_back_to_high_without_room() {
-        let Ok(mut gpu) = Renderer::offscreen([64, 64], false) else {
-            return;
-        };
-        gpu.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin())
-            .expect("着色器包");
-        let on = |gpu: &mut Renderer| gpu.voxels().map(|(v, _)| v.tier());
-        let full = |_: &Renderer| Err("装不下".to_owned());
-        assert_eq!(settle(&mut gpu, ShaderTier::Top, full), ShaderTier::High);
-        assert_eq!(on(&mut gpu), Some(Tier::High));
-        let got = settle(&mut gpu, ShaderTier::Top, Renderer::room_for_top);
-        assert_eq!((got, on(&mut gpu)), (ShaderTier::Top, Some(Tier::Top)));
-    }
-}
+mod tests;

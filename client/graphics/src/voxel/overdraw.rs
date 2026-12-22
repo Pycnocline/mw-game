@@ -26,6 +26,12 @@ pub(crate) struct Counter {
     clear: RenderPipeline,
 }
 
+/// 计数管线的着色器：当前这套包后面接计数的片元。
+pub(super) fn source(pack: &ShaderPack, varying: &str) -> String {
+    let tail = include_str!("shaders/count.wgsl").replace("VARYING", varying);
+    format!("{}{tail}", pack.source)
+}
+
 /// 一条计数管线怎么画。
 struct Way<'a> {
     entries: (&'a str, &'a str),
@@ -43,10 +49,9 @@ impl Counter {
         } else {
             ("Out", "vs", "part_vs", "vs")
         };
-        let tail = include_str!("shaders/count.wgsl").replace("VARYING", varying);
         let module = device.create_shader_module(ShaderModuleDescriptor {
             label: Some("peek count"),
-            source: ShaderSource::Wgsl(format!("{}{tail}", pack.source).into()),
+            source: ShaderSource::Wgsl(source(pack, varying).into()),
         });
         let make = |way: Way<'_>| {
             let constants = [("holes", f64::from(u8::from(way.holes)))];

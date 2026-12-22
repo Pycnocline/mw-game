@@ -46,6 +46,19 @@ pub fn pyramid_source(multisampled: bool) -> String {
     )
 }
 
+/// 不随深度贴图类型变的三份：剔除、第一遍、逐级缩小。
+pub fn fixed_sources() -> [String; 3] {
+    [
+        include_str!("shaders/cull.wgsl").into(),
+        include_str!("shaders/first.wgsl").into(),
+        concat!(
+            include_str!("shaders/pyramid.wgsl"),
+            include_str!("shaders/down.wgsl")
+        )
+        .into(),
+    ]
+}
+
 fn group(
     device: &Device,
     of: &ComputePipeline,
@@ -75,25 +88,10 @@ fn level_binding(buffer: &Buffer) -> BindingResource<'_> {
 
 impl Pipelines {
     pub fn new(device: &Device) -> Self {
-        let cull = module(
-            device,
-            "occlusion cull",
-            include_str!("shaders/cull.wgsl").into(),
-        );
-        let first = module(
-            device,
-            "occlusion first",
-            include_str!("shaders/first.wgsl").into(),
-        );
-        let down = module(
-            device,
-            "occlusion down",
-            concat!(
-                include_str!("shaders/pyramid.wgsl"),
-                include_str!("shaders/down.wgsl")
-            )
-            .into(),
-        );
+        let [cull, first, down] = fixed_sources();
+        let cull = module(device, "occlusion cull", cull);
+        let first = module(device, "occlusion first", first);
+        let down = module(device, "occlusion down", down);
         let single = module(device, "occlusion reduce", pyramid_source(false));
         let multi = module(device, "occlusion reduce msaa", pyramid_source(true));
         Self {
@@ -212,4 +210,27 @@ fn dynamic_pipeline(
         compilation_options: Default::default(),
         cache: None,
     })
+}
+
+#[cfg(test)]
+mod shader_tests {
+    use mw_graphics::shader_check::{unlisted, validate};
+    use std::path::Path;
+
+    #[test]
+    fn every_shader_is_valid() {
+        let sources: Vec<String> = super::fixed_sources()
+            .into_iter()
+            .chain([false, true].map(super::pyramid_source))
+            .collect();
+        for (i, source) in sources.iter().enumerate() {
+            validate(source).unwrap_or_else(|e| panic!("第 {i} 份：\n{e}"));
+        }
+        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let missing = unlisted(&src, &sources).expect("读源码目录");
+        assert!(
+            missing.is_empty(),
+            "这些着色器没有登记到清单里：{missing:?}"
+        );
+    }
 }

@@ -6,7 +6,7 @@ use crate::targets::{MOTION, REACTIVE};
 use mw_scene::voxel::rain::{RainCover, SIDE};
 use wgpu::*;
 
-const SOURCE: &str = concat!(
+pub(super) const SOURCE: &str = concat!(
     include_str!("shaders/frame.wgsl"),
     include_str!("shaders/rain.wgsl")
 );

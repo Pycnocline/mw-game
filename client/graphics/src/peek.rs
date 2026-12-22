@@ -9,6 +9,16 @@ use wgpu::*;
 
 mod show;
 
+#[cfg(test)]
+pub(crate) fn shader_sources() -> Vec<(String, String)> {
+    let names = ["peek", "peek 多重采样"];
+    names
+        .map(str::to_owned)
+        .into_iter()
+        .zip(show::sources())
+        .collect()
+}
+
 /// 能看的画面，按一帧里产生的先后排列。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Peek {

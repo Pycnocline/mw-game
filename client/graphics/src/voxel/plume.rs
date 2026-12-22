@@ -5,7 +5,7 @@ use crate::pipeline::{Output, DEPTH};
 use mw_scene::voxel::plume::{Plume, PlumeFade};
 use wgpu::*;
 
-const SOURCE: &str = concat!(
+pub(super) const SOURCE: &str = concat!(
     include_str!("shaders/frame.wgsl"),
     include_str!("shaders/plume.wgsl")
 );

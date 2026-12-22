@@ -6,7 +6,7 @@ mod assets;
 
 use assets::{Assets, Thing};
 use glam::{Mat3, Mat4, Vec3};
-use mw_graphics::viewmodel::{HandFrame, HandLight, HandVertex};
+use mw_graphics::viewmodel::{HandFrame, HandLight, HandVertex, FLAME_IMAGE};
 use mw_graphics::Renderer;
 use mw_items::{ItemRegistry, ItemStack};
 use mw_play::VoxelGame;
@@ -46,6 +46,7 @@ pub struct Hand {
     images: Vec<mw_graphics::voxel::compose::Image>,
     vertices: Vec<HandVertex>,
     sun: f32,
+    sway: held::Sway,
 }
 
 /// 物品对应的键，空手是 0。
@@ -76,11 +77,24 @@ impl Hand {
         let Some((_, thing)) = &self.thing else {
             return gpu.set_hand(None);
         };
+        let forward = view.forward.normalize_or(Vec3::NEG_Z);
+        let right = forward.cross(view.up).normalize_or(Vec3::X);
+        let up = right.cross(forward);
+        let view_to_world = Mat3::from_cols(right, up, -forward);
         self.vertices.clear();
         let mut images = 0;
         if let Some(t) = thing {
-            push(&mut self.vertices, &t.quads, pose.hand * t.local, 0);
+            let place = pose.hand * t.local;
+            push(&mut self.vertices, &t.quads, place, 0);
             images = t.images.len() as u32;
+            push_flames(
+                &mut self.vertices,
+                t,
+                place,
+                view_to_world.transpose() * Vec3::Y,
+                &mut self.sway,
+                view.input.dt,
+            );
         }
         let arm = pose.hand * arm_turn(thing.is_none());
         push(&mut self.vertices, &held::arm(), arm, images);
@@ -90,14 +104,11 @@ impl Hand {
         let open = game.sun_reaches(view.eye, sun);
         self.sun += (open - self.sun) * (1. - (-10. * view.input.dt).exp());
         let [sky, block_light] = game.hand_light_at(view.eye);
-        let forward = view.forward.normalize_or(Vec3::NEG_Z);
-        let right = forward.cross(view.up).normalize_or(Vec3::X);
-        let up = right.cross(forward);
         gpu.set_hand(Some(HandFrame {
             vertices: &self.vertices,
             key: pose.key,
             images: &self.images,
-            view_to_world: Mat3::from_cols(right, up, -forward),
+            view_to_world,
             light: HandLight {
                 sky,
                 block: block_light.max(glow),
@@ -125,6 +136,34 @@ impl Hand {
         self.images = thing.as_ref().map_or_else(Vec::new, |t| t.images.clone());
         self.images.extend(assets.arm());
         self.thing = Some((key, thing));
+        self.sway = Default::default();
+    }
+}
+
+/// 手里东西上的火苗。`up` 是世界的上方在视图里的方向。
+fn push_flames(
+    out: &mut Vec<HandVertex>,
+    thing: &Thing,
+    place: Mat4,
+    up: Vec3,
+    sway: &mut held::Sway,
+    dt: f32,
+) {
+    let Some((first, _)) = thing.flames.first() else {
+        return;
+    };
+    let bend = sway.step(place.transform_point3(Vec3::from(first.foot)), up, dt);
+    for (order, (flame, tone)) in thing.flames.iter().enumerate() {
+        for q in flame.cards(place, up, bend, order) {
+            for k in [0, 1, 2, 0, 2, 3] {
+                out.push(HandVertex {
+                    pos: q.pos[k],
+                    normal: *tone,
+                    uv: q.uv[k],
+                    image: FLAME_IMAGE,
+                });
+            }
+        }
     }
 }
 

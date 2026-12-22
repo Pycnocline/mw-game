@@ -21,6 +21,7 @@ use std::path::Path;
 
 pub const BUILTIN: &str = concat!(
     include_str!("voxel.wgsl"),
+    include_str!("shaders/flame_shape.wgsl"),
     include_str!("shaders/flame.wgsl")
 );
 /// 低档和高档由各效果的文件拼成。天空和方块着色共用，最后一个文件给出这一档自己的
@@ -31,6 +32,7 @@ macro_rules! shared_with {
             include_str!("shaders/frame.wgsl"),
             include_str!("shaders/sky.wgsl"),
             include_str!("shaders/surface.wgsl"),
+            include_str!("shaders/flame_shape.wgsl"),
             include_str!("shaders/flame.wgsl"),
             include_str!("shaders/light.wgsl"),
             include_str!("shaders/water.wgsl"),

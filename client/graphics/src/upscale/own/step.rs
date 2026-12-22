@@ -1,6 +1,11 @@
 //! 自研超分里的一步全屏绘制。
 use wgpu::*;
 
+/// 公共部分拼在每一步的着色器前面。
+pub(super) fn assemble(body: &str) -> String {
+    [include_str!("common.wgsl"), body].concat()
+}
+
 /// 一条全屏管线；公共的参数布局自动拼在着色器前面。
 pub struct Step {
     pipeline: RenderPipeline,
@@ -8,7 +13,7 @@ pub struct Step {
 
 impl Step {
     pub fn new(device: &Device, label: &str, body: &str, targets: &[TextureFormat]) -> Self {
-        let source = [include_str!("common.wgsl"), body].concat();
+        let source = assemble(body);
         let module = device.create_shader_module(ShaderModuleDescriptor {
             label: Some(label),
             source: ShaderSource::Wgsl(source.into()),

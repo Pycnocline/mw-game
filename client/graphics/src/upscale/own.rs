@@ -13,6 +13,17 @@ use crate::pipeline::Output;
 use crate::targets::{texture, WIDE};
 use bytemuck::{Pod, Zeroable};
 use step::Step;
+
+#[cfg(test)]
+pub(super) fn shader_sources() -> Vec<(String, String)> {
+    [
+        ("own/prepare", include_str!("own/prepare.wgsl")),
+        ("own/resolve", include_str!("own/resolve.wgsl")),
+        ("own/sharpen", include_str!("own/sharpen.wgsl")),
+    ]
+    .map(|(name, body)| (name.to_owned(), step::assemble(body)))
+    .into()
+}
 use wgpu::*;
 
 /// 上一帧视线深度的格式。

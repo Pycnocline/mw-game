@@ -155,7 +155,7 @@ impl Shafts {
 }
 
 /// 按深度采样数改写着色器源码。
-fn source(samples: u32) -> String {
+pub(crate) fn source(samples: u32) -> String {
     if samples > 1 {
         SOURCE
             .replace(DEPTH_DECL, DEPTH_DECL_MS)

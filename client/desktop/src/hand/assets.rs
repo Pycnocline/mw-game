@@ -22,6 +22,8 @@ pub struct Thing {
     pub images: Vec<Image>,
     /// 东西自己在手里的朝向和大小。
     pub local: Mat4,
+    /// 手里会动的火苗和各自的底色。
+    pub flames: Vec<(held::Flame, [f32; 3])>,
 }
 
 pub struct Assets {
@@ -97,6 +99,13 @@ impl Assets {
             let quads = held::boxes(&boxes, &|b, face| {
                 names.binary_search(&b.faces[face].as_str()).unwrap_or(0) as u16
             });
+            let flames = held::flames(&boxes, &|b| {
+                names.binary_search(&b.faces[4].as_str()).unwrap_or(0) as u16
+            });
+            let flames = flames
+                .into_iter()
+                .map(|f| (f, average(&images[usize::from(f.image)])))
+                .collect();
             // 细的东西（火把之类）按原比例缩小后看不清，放大一些。
             let thin = quads
                 .iter()
@@ -111,6 +120,7 @@ impl Assets {
                 quads,
                 images,
                 local,
+                flames,
             });
         }
         let images = (0..6)
@@ -123,6 +133,7 @@ impl Assets {
                 * Mat4::from_rotation_x(0.12)
                 * Mat4::from_rotation_y(0.72)
                 * Mat4::from_scale(Vec3::splat(0.8)),
+            flames: Vec::new(),
         })
     }
 
@@ -154,7 +165,20 @@ fn flat_thing(image: Image) -> Thing {
         quads,
         images: vec![image],
         local: turn * lean,
+        flames: Vec::new(),
     }
+}
+
+/// 整张图的平均色，火苗拿它当底色（世界里取的是最小一级贴图）。
+fn average(image: &Image) -> [f32; 3] {
+    let n = (image.px.len() / 4).max(1) as f32;
+    let sum = image.px.chunks_exact(4).fold([0.; 3], |mut sum, p| {
+        for k in 0..3 {
+            sum[k] += f32::from(p[k]);
+        }
+        sum
+    });
+    sum.map(|v| v / n / 255.)
 }
 
 fn flat([r, g, b]: [u8; 3]) -> Image {

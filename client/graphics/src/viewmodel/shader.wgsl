@@ -62,7 +62,8 @@ struct Out {
 }
 
 @vertex fn vs(i: In) -> Out {
-    let n = mat3x3(hand.right.xyz, hand.up.xyz, hand.back.xyz) * i.normal;
+    var n = mat3x3(hand.right.xyz, hand.up.xyz, hand.back.xyz) * i.normal;
+    if (i.image & FLAME_IMAGE) != 0u { n = i.normal; }
     return Out(hand.proj * vec4(i.pos, 1.), n, i.uv, i.image);
 }
 
@@ -147,7 +148,16 @@ fn film_curve(seen: vec3<f32>) -> vec3<f32> {
     return clamp(grey + (y - grey) / 0.95, vec3(0.), vec3(1.));
 }
 
+// 图层编号带这一位的是火苗面片：法线那一栏放的是底色，只发光。
+const FLAME_IMAGE = 0x80000000u;
+
 @fragment fn fs(i: Out) -> @location(0) vec4<f32> {
+    if (i.image & FLAME_IMAGE) != 0u {
+        let seed = floor(i.uv.x) * 7.1;
+        let f = flame_shape(i.uv, i.normal, seed, g.eye_time.w % 3600. + seed);
+        if f.a <= 0. { discard; }
+        return vec4(f.rgb, 1.);
+    }
     let tex = textureSample(images, nearest, i.uv, i.image).rgb;
     let n = normalize(i.normal);
     let seen = textureLoad(exposure, vec2(0), 0).r;

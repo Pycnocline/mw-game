@@ -9,6 +9,11 @@ mod bench;
 mod dilate;
 mod own;
 pub mod shared;
+
+#[cfg(test)]
+pub(crate) fn shader_sources() -> Vec<(String, String)> {
+    own::shader_sources()
+}
 #[cfg(target_os = "macos")]
 mod system;
 #[cfg(not(target_os = "macos"))]

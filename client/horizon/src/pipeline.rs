@@ -92,3 +92,23 @@ impl Pipeline {
         }
     }
 }
+
+#[cfg(test)]
+mod shader_tests {
+    use mw_graphics::shader_check::{unlisted, validate};
+    use std::path::Path;
+
+    #[test]
+    fn every_shader_is_valid() {
+        let sources: Vec<String> = [1, 4].map(super::source).into();
+        for (i, source) in sources.iter().enumerate() {
+            validate(source).unwrap_or_else(|e| panic!("第 {i} 份：\n{e}"));
+        }
+        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let missing = unlisted(&src, &sources).expect("读源码目录");
+        assert!(
+            missing.is_empty(),
+            "这些着色器没有登记到清单里：{missing:?}"
+        );
+    }
+}

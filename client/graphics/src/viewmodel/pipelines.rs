@@ -3,6 +3,12 @@ use super::{HandVertex, Uniform, IMAGE};
 use crate::voxel::compose::Image;
 use wgpu::*;
 
+/// 手的着色器：火苗的形状和世界里的同一份。
+pub(crate) const SOURCE: &str = concat!(
+    include_str!("../voxel/shaders/flame_shape.wgsl"),
+    include_str!("shader.wgsl")
+);
+
 pub(super) const LAYER: TextureFormat = TextureFormat::Rgba8Unorm;
 pub(super) const SAMPLES: u32 = 4;
 
@@ -64,7 +70,10 @@ pub(super) fn texture(
 impl Kit {
     pub fn new(device: &Device, window: TextureFormat) -> Self {
         let model = {
-            let module = device.create_shader_module(include_wgsl!("shader.wgsl"));
+            let module = device.create_shader_module(ShaderModuleDescriptor {
+                label: Some("hand"),
+                source: ShaderSource::Wgsl(SOURCE.into()),
+            });
             let attributes =
                 vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x2, 3 => Uint32];
             device.create_render_pipeline(&RenderPipelineDescriptor {

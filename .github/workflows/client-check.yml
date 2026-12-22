@@ -87,9 +87,11 @@ jobs:
         working-directory: client
         run: cargo test -p mw-trials --locked
       # 和桌面共用音频、字体和图形依赖，玩法任务无需再安装桌面开发包。
-      - name: 图形、音频输出和界面绘制测试
+      - name: 图形（含全部着色器校验）、音频输出和界面绘制测试
         working-directory: client
-        run: cargo test --locked -p mw-graphics -p mw-audio-out -p mw-uipaint
+        run: >-
+          cargo test --locked -p mw-graphics -p mw-horizon -p mw-lab-occlusion -p mw-lab-radiance
+          -p mw-audio-out -p mw-uipaint
       - name: clippy（纯底座 mw-desktop）
         working-directory: client
         run: cargo clippy -p mw-desktop --no-default-features --all-targets --locked -- -D warnings

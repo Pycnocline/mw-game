@@ -7,6 +7,9 @@
 mod layer;
 mod pipelines;
 
+#[cfg(test)]
+pub(crate) use pipelines::SOURCE;
+
 use crate::voxel::compose::Image;
 use crate::voxel::pack::Tier;
 use crate::Renderer;
@@ -19,6 +22,9 @@ use wgpu::*;
 pub const HAND_FOV: f32 = 68.;
 /// 贴图统一的边长，不同边长的按最近邻缩放。
 const IMAGE: u32 = 64;
+
+/// [`HandVertex::image`] 带这一位时画火苗：`uv` 同世界里的火苗面片，`normal` 放底色。
+pub const FLAME_IMAGE: u32 = 1 << 31;
 
 /// 视图空间（+X 右，+Y 上，-Z 前）里的一个顶点。
 #[repr(C)]

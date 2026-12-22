@@ -25,10 +25,16 @@ pub(super) struct Window {
     pub far: f32,
 }
 
+/// 单采样和多重采样两份源码。
+pub(super) fn sources() -> [String; 2] {
+    let source = include_str!("../peek.wgsl");
+    let many = source.replace("texture_2d<f32>", "texture_multisampled_2d<f32>");
+    [source.to_owned(), many]
+}
+
 impl Screen {
     pub fn new(device: &Device, format: TextureFormat) -> Self {
-        let source = include_str!("../peek.wgsl");
-        let many = source.replace("texture_2d<f32>", "texture_multisampled_2d<f32>");
+        let [source, many] = sources();
         let make = |source: &str, multisampled: bool| {
             let module = device.create_shader_module(ShaderModuleDescriptor {
                 label: Some("peek"),
@@ -90,7 +96,7 @@ impl Screen {
             })
         };
         Self {
-            pipelines: [make(source, false), make(&many, true)],
+            pipelines: [make(&source, false), make(&many, true)],
             how: device.create_buffer(&BufferDescriptor {
                 label: Some("peek"),
                 size: std::mem::size_of::<How>() as u64,
