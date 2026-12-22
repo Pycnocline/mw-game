@@ -77,7 +77,14 @@ impl FactoryRead for FactoryView<'_> {
             return sites.is_some_and(|s| s.pressable(at(pos), key));
         }
         if parse_valve(spec).is_some() {
-            return self.state.powerplants.kind_at(at(pos)) == Some(PlantKind::Turbine);
+            let kind = self.state.powerplants.kind_at(at(pos));
+            return matches!(
+                kind,
+                Some(PlantKind::Turbine | PlantKind::Pool | PlantKind::GrandTurbine)
+            );
+        }
+        if mw_mod_factory::parse_charge(spec).is_some() {
+            return self.state.storage.charges_from_any(at(pos)).is_some();
         }
         if mw_mod_camera::parse_spec(spec).is_some() {
             return self.state.camera_configurable(at(pos), spec);
@@ -162,7 +169,15 @@ impl FactoryState {
                 }
                 if let Some(ml_s) = parse_valve(&op.item) {
                     if !self.powerplants.set_valve(at(op.pos), ml_s) {
-                        return Err(format!("{:?} 处不是汽轮机", op.pos));
+                        return Err(format!("{:?} 处不是汽轮机或大堆芯", op.pos));
+                    }
+                    done.push(1);
+                    continue;
+                }
+                if let Some(any) = mw_mod_factory::parse_charge(&op.item) {
+                    let factory = &mut self.industry.shop.factory;
+                    if !self.storage.set_charge_from_any(factory, at(op.pos), any) {
+                        return Err(format!("{:?} 处不是成形的储能阵列", op.pos));
                     }
                     done.push(1);
                     continue;

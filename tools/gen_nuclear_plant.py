@@ -6,13 +6,13 @@
 每行是一段沿 x 的连续格：`y z 起点 长度 方块`。堆芯与小汽轮机照 mw-structure 里的蓝图摆。
 """
 
-import math
 from pathlib import Path
 
 from gen_nuclear_plant_parts import (
-    AIR, BASE, BLUE, GLASS, GRATE, HOT, PANEL, RAIL, ROOF, STEEL, TRIM, WALL,
-    box, cells, disc, drum, gate, lamp_post, lattice_stack, put, shell, stairs, walls)
-from gen_nuclear_plant_pipes import connect
+    AIR, ASPHALT, BASE, COLUMN, CONCRETE, GLASS, GRATE, HOT, PANEL, RAIL, ROOF, STEEL, TRIM, TRUSS,
+    box, cells, disc, gate, lamp_post, lattice_stack, put, shell, stairs, walls)
+from gen_nuclear_plant_pipes import big_loop, connect, small_loops
+from gen_nuclear_plant_units import grand_turbine, pool, storage
 from gen_nuclear_plant_yard import switchyard, water_side, yard
 
 OUT = Path(__file__).resolve().parent.parent / "client/showcase/data/nuclear_plant.txt"
@@ -29,11 +29,11 @@ TURBINES = [x for x in range(-70, 71, 10) if abs(x) > 16]
 
 
 def ground():
-    box(-122, 0, 40, 122, 0, 48, ROOF)
+    box(-122, 0, 40, 122, 0, 48, ASPHALT)
     for x in (-68, 68):
-        box(x - 3, 0, -92, x + 3, 0, 40, ROOF)
-    box(-122, 0, -92, 122, 0, -86, ROOF)
-    box(-4, 0, 48, 4, 0, 78, ROOF)
+        box(x - 3, 0, -92, x + 3, 0, 40, ASPHALT)
+    box(-122, 0, -92, 122, 0, -86, ASPHALT)
+    box(-4, 0, 48, 4, 0, 78, ASPHALT)
     for x in range(-120, 121, 8):
         box(x, 0, 44, x + 2, 0, 44, TRIM)
     box(-64, 0, -84, 64, 0, 39, "stone")
@@ -51,8 +51,9 @@ def turbine_hall():
         box(x + 6, 26, 17, x + 9, 27, 22, STEEL)
     for x in range(-78, 79, 8):  # 屋架
         for z in (3, 36):
-            box(x, 1, z, x, 23, z, STEEL)
-        box(x, 23, 3, x, 23, 36, STEEL)
+            box(x, 1, z, x, 23, z, COLUMN)
+        box(x, 23, 3, x, 23, 36, TRUSS)
+        box(x, 24, 3, x, 24, 36, TRUSS)
         for z in (9, 19, 29):
             put(x, 22, z, PANEL)
     for z in (4, 5, 34, 35):  # 两侧走道
@@ -72,29 +73,6 @@ def turbine_hall():
         box(x, 20, 4, x + 2, 20, 35, HOT)
         box(x, 18, 22, x + 2, 19, 25, STEEL)
         box(x + 1, 14, 24, x + 1, 17, 24, RAIL)
-
-
-def grand_train(x0, s):
-    """大机组：高压缸、三级低压缸、发电机与励磁机，长 58 格，`s` 是朝向。"""
-    def d(a, b, r, block, ends=STEEL):
-        drum(*sorted((x0 + s * a, x0 + s * b)), 6, 24, r, block, ends)
-    box(x0, 1, 20, x0 + s * 58, 2, 28, BASE)
-    box(x0, 3, 21, x0 + s * 58, 3, 27, WALL)
-    d(0, 58, 1.2, HOT, HOT)
-    d(2, 8, 3.2, "line_casing_t5")
-    for a in (11, 21, 31):
-        d(a, a + 7, 4.4, TRIM)
-        for k in (2, 5):
-            d(a + k, a + k, 4.8, STEEL)
-        for k in (3, 4):  # 观察窗，里面是发光的叶轮
-            for z in (20, 28):
-                box(x0 + s * (a + k), 5, z, x0 + s * (a + k), 7, z, GLASS)
-                put(x0 + s * (a + k), 6, z + (1 if z == 20 else -1), BLUE)
-        box(x0 + s * (a + 2), 11, 24, x0 + s * (a + 5), 12, 24, HOT)
-    d(41, 52, 3.6, "line_casing_t5", HOT)
-    d(54, 56, 2.2, STEEL)
-    box(x0 + s * 5, 13, 24, x0 + s * 35, 13, 24, HOT)  # 跨接汽管
-    box(x0 + s * 5, 9, 24, x0 + s * 5, 13, 24, HOT)
 
 
 def real_turbines():
@@ -135,38 +113,10 @@ def control_room():
         box(x, 1, 16, x, 9, 16, STEEL)
 
 
-def reactor_pool(cx, cz):
-    """中央竖井水池：二十格深，池底堆芯发蓝光。"""
-    for y in range(-22, 1):
-        disc(cx, y, cz, 10.4, TRIM, 8.6)
-        disc(cx, y, cz, 8.6, "water")
-    disc(cx, -23, cz, 10.4, TRIM)
-    for y in (-22, -21, -20, -19):
-        disc(cx, y, cz, 4.6, BLUE if y % 2 else STEEL)
-    for k in range(12):
-        a = math.radians(30 * k)
-        x, z = round(cx + 8.3 * math.cos(a)), round(cz + 8.3 * math.sin(a))
-        for y in range(-20, 0, 1):
-            put(x, y, z, BLUE)
-    disc(cx, 1, cz, 10.4, STEEL, 9.4)
-    disc(cx, 2, cz, 10.4, RAIL, 9.4)
-    disc(cx, 0, cz, 12.4, PANEL, 11.4)
-    box(cx - 12, 4, cz - 1, cx + 12, 4, cz + 1, GRATE)  # 换料桥
-    for z in (cz - 1, cz + 1):
-        box(cx - 12, 5, z, cx + 12, 5, z, RAIL)
-    for x in (cx - 12, cx + 12):
-        box(x, 1, cz - 1, x, 3, cz + 1, STEEL)
-    for i in range(4):
-        box(cx - 16 + i, 1 + i, cz, cx - 16 + i, 1 + i, cz, BASE)
-        box(cx + 16 - i, 1 + i, cz, cx + 16 - i, 1 + i, cz, BASE)
-    box(cx, -8, cz, cx, 25, cz, STEEL)
-    box(cx - 1, 6, cz - 1, cx + 1, 8, cz + 1, HOT)
-
-
 def fission_core(x, z):
     """现有的裂变堆芯多方块，七乘七，抬在一层台座上。"""
     box(x - 1, 0, z - 1, x + 7, 0, z + 7, PANEL)
-    box(x, 0, z, x + 6, 0, z + 6, WALL)
+    box(x, 0, z, x + 6, 0, z + 6, CONCRETE)
     box(x, 1, z, x + 6, 1, z + 6, "fission_core_casing_t3")
     walls(x, 2, z, x + 6, 3, z + 6, "fission_core_casing_t3")
     for i in range(1, 6):
@@ -195,7 +145,6 @@ def reactor_building(cx):
     for dx in (-22, 19):  # 四角楼梯间与通风塔
         for z in (z0 + 1, z1 - 4):
             shell(cx + dx, z, cx + dx + 3, z + 3, 22, 27, pitch=3)
-    reactor_pool(cx, cz)
     for dx, z in CORES:
         fission_core(cx + dx, z)
     for z, r in ((z0 + 2, z0 + 4), (z1 - 2, z1 - 4)):  # 环廊
@@ -227,8 +176,8 @@ def reactor_building(cx):
 
 
 def write():
-    """空气格不写：样板建在平地上，本来就是空的。"""
-    rows = sorted((y, z, x, key) for (x, y, z), key in cells.items() if key != AIR)
+    """地面以上的空气格不写：样板建在平地上，本来就是空的；挖下去的池子要写。"""
+    rows = sorted((y, z, x, key) for (x, y, z), key in cells.items() if key != AIR or y <= 0)
     out = []
     for y, z, x, key in rows:
         last = out[-1] if out else None
@@ -245,17 +194,22 @@ def main():
     ground()
     turbine_hall()
     real_turbines()
-    grand_train(-8, -1)
-    grand_train(8, 1)
+    grands = [grand_turbine(s) for s in (-1, 1)]
+    for s in (-1, 1):
+        storage(s)
     control_room()
     for cx in UNITS:
         reactor_building(cx)
+    pools = [pool(cx, s) for cx, s in zip(UNITS, (-1, 1))]
     lattice_stack(0, -68, 104)
     water_side()
     switchyard()
     yard()
     corners = sorted((cx + dx, z) for cx in UNITS for dx, z in CORES)
-    pipes = connect(corners, FED)
+    big = [big_loop(s, p, g) for s, p, g in zip((-1, 1), pools, grands)]
+    ports = [p for (steam, water, _), (inlets, drains) in zip(pools, grands)
+             for p in (*steam, *water, *inlets, *drains)]
+    pipes = connect([*big, small_loops(corners, FED)], ports)
     PIPES.write_text("".join(
         f"{kind} {' '.join(map(str, a + b))}\n" for kind, a, b, _ in pipes), encoding="utf-8")
     print([n for *_, n in pipes])

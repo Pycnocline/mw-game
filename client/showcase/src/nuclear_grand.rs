@@ -1,0 +1,133 @@
+//! 核电站样板里的大设备：两座池式大堆芯，各推动一套整机汽轮机组，电存进机组旁的储能阵列。
+//!
+//! 位置都从方块数据里认控制器得来，管道的方向由 `nuclear_loop` 定；这里装燃料、装水、核对。
+//! 三分钟的实测：管道跑满后每套机组每秒往阵列里存 13,000 到 14,000 单位，上限是 14,400。
+
+use crate::ctx::{goto, settle};
+use crate::nuclear::{count_line, CENTER};
+use crate::nuclear_loop::{fed, fill_tank};
+use crate::plants::off;
+use mw_play::VoxelGame;
+use mw_world::BlockPos;
+
+const POOL: &str = "pool_core_controller_t6";
+const TURBINE: &str = "grand_turbine_controller_t6";
+const TANK: &str = "mass_tank_t3";
+const ARRAY: &str = "storage_array_controller";
+/// 储能阵列紧挨控制器的能量口，几个口共用一份存量。
+const STORE_PORT: [i32; 3] = [0, 0, -1];
+/// 厂区里各有几个，数据改动后对不上就说明造型脚本漏摆了。
+const PAIRS: usize = 2;
+const TANKS: usize = 8;
+const MAINS: usize = 8;
+/// 新燃料棒的入口，相对控制器，按堆芯朝北写。
+const FRESH: [i32; 3] = [-2, 0, 18];
+/// 一层格架靠外的一格，也相对控制器。
+const GRID: [i32; 3] = [4, -11, 9];
+/// 满盘 64 件组件，每件 9 根。
+const RODS: u32 = 576;
+/// 每个水罐装满。一成蒸汽不回水，满功率时每罐每秒约少 800 毫升，够用五个多小时。
+const WATER_ML: u32 = 16_384_000;
+
+/// 大设备的位置。
+#[derive(Default)]
+pub(crate) struct Grand {
+    pools: Vec<BlockPos>,
+    turbines: Vec<BlockPos>,
+    tanks: Vec<BlockPos>,
+    arrays: Vec<BlockPos>,
+}
+
+/// 大堆芯里的一格：厂区左半边的那座朝南摆，和朝北的相差半圈。
+fn cell(pool: BlockPos, [x, y, z]: [i32; 3]) -> BlockPos {
+    match pool.x < CENTER.x {
+        true => off(pool, [-x, y, -z]),
+        false => off(pool, [x, y, z]),
+    }
+}
+
+/// 走到跟前看这一格有没有换上运转外观。
+fn is_lit(game: &mut VoxelGame, at: BlockPos) -> Result<bool, String> {
+    goto(game, at)?;
+    settle(game, 2);
+    let lines = crate::looks::check(game, &[("", at)]);
+    Ok(lines.iter().all(|l| l.starts_with("ok")))
+}
+
+/// 一个能量口所属储能的存量（毫单位）。
+fn stored(game: &mut VoxelGame, port: BlockPos) -> Option<u64> {
+    let factory = &game.industry()?.shop.factory;
+    let store = factory.power.site_store(port)?;
+    Some(factory.plant.grid().stored(store))
+}
+
+impl Grand {
+    /// 读数据时记下认得的方块。
+    pub(crate) fn note(&mut self, name: &str, at: BlockPos) {
+        match name {
+            POOL => self.pools.push(at),
+            TURBINE => self.turbines.push(at),
+            TANK => self.tanks.push(at),
+            ARRAY => self.arrays.push(at),
+            _ => {}
+        }
+    }
+
+    /// 数据里的数目对不对。
+    pub(crate) fn counts(&self) -> Result<Vec<String>, String> {
+        Ok(vec![
+            count_line("数据里的大堆芯", self.pools.len(), PAIRS),
+            count_line("数据里的整机汽轮机组", self.turbines.len(), PAIRS),
+            count_line("数据里的大堆芯水罐", self.tanks.len(), TANKS),
+            count_line("数据里的主蒸汽管", fed("main")?, MAINS),
+        ])
+    }
+
+    /// 给水罐装水，让储能阵列也收汽轮机的电，给堆芯装满一盘燃料。返回出错的说明。
+    pub(crate) fn start(&self, game: &mut VoxelGame) -> Result<Vec<String>, String> {
+        let mut bad = Vec::new();
+        for &at in &self.tanks {
+            if !fill_tank(game, at, WATER_ML)? {
+                bad.push(format!("FAIL 大堆芯的水罐 {at:?} 装不进水"));
+            }
+        }
+        for &at in &self.arrays {
+            goto(game, at)?;
+            settle(game, 2);
+            if !game.set_array_charge(at, true) {
+                bad.push(format!("FAIL 储能阵列 {at:?} 没有成形"));
+            }
+        }
+        for &pool in &self.pools {
+            goto(game, pool)?;
+            settle(game, 2);
+            let ind = game.industry().ok_or("工业未装配")?;
+            let rod = ind.items().id("fission_rod_fresh").map(|i| i.0);
+            let rod = rod.ok_or("缺少物品 fission_rod_fresh")?;
+            let put = ind.with_machine(cell(pool, FRESH), |m| m.input.insert(rod, RODS));
+            if put != Some(RODS) {
+                bad.push(format!("FAIL 大堆芯只装进 {put:?} 根燃料棒"));
+            }
+        }
+        Ok(bad)
+    }
+
+    /// 堆芯在运转、格架发光，机组发的电存进了储能阵列。
+    pub(crate) fn check(&self, game: &mut VoxelGame, when: &str) -> Result<Vec<String>, String> {
+        let (mut running, mut glowing, mut charged) = (0, 0, 0);
+        for &pool in &self.pools {
+            running += usize::from(is_lit(game, pool)?);
+            glowing += usize::from(is_lit(game, cell(pool, GRID))?);
+        }
+        for &array in &self.arrays {
+            goto(game, array)?;
+            settle(game, 2);
+            charged += usize::from(stored(game, off(array, STORE_PORT)).is_some_and(|mu| mu > 0));
+        }
+        Ok(vec![
+            count_line(&format!("{when}在运转的大堆芯"), running, PAIRS),
+            count_line(&format!("{when}发光的燃料格架"), glowing, PAIRS),
+            count_line(&format!("{when}存进大机组电的储能阵列"), charged, PAIRS),
+        ])
+    }
+}

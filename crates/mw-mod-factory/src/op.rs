@@ -118,6 +118,23 @@ pub fn parse_rule(item: &str) -> Option<(Option<u8>, &str)> {
     Some((exit, rule))
 }
 
+/// 储能阵列充电来源的前缀：`charge:any` 收全部来源，`charge:free` 只收富余的免费能量，作用在控制器上。
+pub const CHARGE_PREFIX: &str = "charge:";
+
+/// 充电来源的设置文本。
+pub fn charge_item(any: bool) -> String {
+    format!("{CHARGE_PREFIX}{}", if any { "any" } else { "free" })
+}
+
+/// [`charge_item`] 的逆：不是这种编码为 `None`。
+pub fn parse_charge(item: &str) -> Option<bool> {
+    match item.strip_prefix(CHARGE_PREFIX)? {
+        "any" => Some(true),
+        "free" => Some(false),
+        _ => None,
+    }
+}
+
 /// 汽轮机进汽阀的前缀：`valve:<毫升/秒>`，作用在汽轮机控制器上。
 pub const VALVE_PREFIX: &str = "valve:";
 

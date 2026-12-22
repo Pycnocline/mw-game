@@ -2,8 +2,11 @@
 
 import math
 
-WALL, TRIM, ROOF, BASE = "concrete", "snow", "deep_stone", "vault_slate_brick"
-STEEL, GLASS, HOT, COLD = "metal_block", "glass", "copper_block", "line_casing_t1"
+# 墙板、壁柱、屋顶、玻璃、立柱和桁架用各工厂通用的厂房件，塔和地面用混凝土与玄武岩。
+WALL, TRIM, ROOF, GLASS = "plant_wall", "plant_housing", "plant_roof", "plant_glass"
+COLUMN, TRUSS = "plant_column", "plant_truss"
+CONCRETE, ASPHALT, BASE = "concrete", "cooled_basalt", "vault_slate_brick"
+STEEL, HOT, COLD = "metal_block", "copper_block", "line_casing_t1"
 GRATE, RAIL, PANEL, LAMP = "floor_grate", "fence_steel", "vault_panel_lit_bright", "exp_lamp_on"
 BLUE, AIR = "deco_resolver_ring_lamp", "air"
 cells = {}
@@ -68,7 +71,7 @@ def shell(x0, z0, x1, z1, y0, h, bands=(), pitch=8):
     box(x0, h + 1, z0, x1, h + 1, z1, ROOF)
     walls(x0, h + 1, z0, x1, h + 2, z1, TRIM)
     if y0 == 1:
-        box(x0 + 1, 0, z0 + 1, x1 - 1, 0, z1 - 1, WALL)
+        box(x0 + 1, 0, z0 + 1, x1 - 1, 0, z1 - 1, CONCRETE)
 
 
 def gate(x, z, half, h, along_x=True):
@@ -102,14 +105,14 @@ def lattice_stack(cx, cz, h):
     for k in range(3):
         for y in range(1, top + 4):
             x, _, z = leg(k, min(y, top))
-            box(x, y, z, x + (y < h * 0.4), y, z, STEEL)
+            box(x, y, z, x + (y < h * 0.4), y, z, COLUMN)
         for y in range(1, top, 10):
             up = min(y + 10, top)
-            line(leg(k, y), leg((k + 1) % 3, up), RAIL)
-            line(leg((k + 1) % 3, y), leg(k, up), RAIL)
+            line(leg(k, y), leg((k + 1) % 3, up), TRUSS)
+            line(leg((k + 1) % 3, y), leg(k, up), TRUSS)
             line(leg(k, up), leg((k + 1) % 3, up), STEEL)
     for y in range(1, h + 1):
-        disc(cx, y, cz, 3.3, HOT if y > h - 4 or y % 16 < 2 else WALL, 2.0)
+        disc(cx, y, cz, 3.3, HOT if y > h - 4 or y % 16 < 2 else CONCRETE, 2.0)
     for y in (top, h - 6):
         disc(cx, y, cz, 5.4, GRATE, 3.3)
         for k in range(8):
@@ -130,7 +133,7 @@ def cooling_tower(cx, cz, h=58, base=23, neck=13.5):
                     continue
                 turn = math.degrees(math.atan2(dz, dx)) % 18
                 if y > 7:
-                    put(cx + dx, y, cz + dz, TRIM if y > h - 3 or y == 8 else WALL)
+                    put(cx + dx, y, cz + dz, TRIM if y > h - 3 or y == 8 else CONCRETE)
                 elif abs(turn - 9 - (y - 4) * 1.6) < 3.2 or abs(turn - 9 + (y - 4) * 1.6) < 3.2:
                     put(cx + dx, y, cz + dz, TRIM)
     disc(cx, 0, cz, base - 1, "water")

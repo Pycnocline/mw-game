@@ -1,16 +1,19 @@
-//! 核电站样板厂区：约十三万格、能走进去的整座厂区，八座裂变堆芯和十二台小汽轮机在厂房里发电。
+//! 核电站样板厂区：约十二万格、能走进去的整座厂区，两座池式大堆芯各带一套整机汽轮机组，
+//! 另有八座裂变堆芯和十二台小汽轮机。
 //!
 //! 造型在 `data/nuclear_plant.txt`，由 `tools/gen_nuclear_plant.py` 生成，不要手改。每行是一段
-//! 沿 x 的连续格：`y z 起点 长度 方块`，偏移相对 [`CENTER`]。两套大机组、水池和冷却塔目前只是外形。
-//! 八座堆芯各用自己多余的热给一台汽轮机供汽（见 `nuclear_loop`），另外四台备用，用完灌进去的蒸汽就停。
+//! 沿 x 的连续格：`y z 起点 长度 方块`，偏移相对 [`CENTER`]。冷却塔和开关站目前只是外形。
+//! 大堆芯与大机组见 `nuclear_grand`。八座小堆芯各用自己多余的热给一台小汽轮机供汽（见 `nuclear_loop`），
+//! 另外四台备用，用完灌进去的蒸汽就停。
 
 use crate::ctx::{advance_ms, goto, put, revive, settle};
+use crate::nuclear_grand::Grand;
 use crate::nuclear_loop;
 use crate::plants::{block, buffered, off};
 use crate::port_tanks::pour;
 use crate::ZoneReport;
 use mw_play::VoxelGame;
-use mw_world::{BlockId, BlockPos};
+use mw_world::{BlockId, BlockPos, AIR};
 use std::collections::BTreeMap;
 
 const DATA: &str = include_str!("../data/nuclear_plant.txt");
@@ -52,10 +55,18 @@ fn row(line: &str) -> Option<([i32; 4], &str)> {
     Some((head, parts.next()?))
 }
 
-/// 读出全部方块；同时记下两种控制器的位置。
-fn plan(game: &VoxelGame) -> Result<(Chunks, Vec<BlockPos>, Vec<BlockPos>), String> {
-    let (mut chunks, mut cores, mut turbines) = (Chunks::new(), Vec::new(), Vec::new());
-    let mut ids: BTreeMap<&str, BlockId> = BTreeMap::new();
+/// 数据里的全部方块，和各种控制器的位置。
+#[derive(Default)]
+struct Plan {
+    chunks: Chunks,
+    cores: Vec<BlockPos>,
+    turbines: Vec<BlockPos>,
+    grand: Grand,
+}
+
+fn plan(game: &VoxelGame) -> Result<Plan, String> {
+    let mut plan = Plan::default();
+    let mut ids = BTreeMap::from([("air", AIR)]);
     for line in DATA.lines() {
         let ([y, z, x, len], name) = row(line).ok_or(format!("核电站数据有坏行：{line}"))?;
         let id = match ids.get(name) {
@@ -65,15 +76,15 @@ fn plan(game: &VoxelGame) -> Result<(Chunks, Vec<BlockPos>, Vec<BlockPos>), Stri
         for x in x..x + len {
             let at = off(CENTER, [x, y, z]);
             let key = [at.x, at.y, at.z].map(|v| v.div_euclid(CHUNK));
-            chunks.entry(key).or_default().push((at, id));
+            plan.chunks.entry(key).or_default().push((at, id));
             match name {
-                CORE => cores.push(at),
-                TURBINE => turbines.push(at),
-                _ => {}
+                CORE => plan.cores.push(at),
+                TURBINE => plan.turbines.push(at),
+                _ => plan.grand.note(name, at),
             }
         }
     }
-    Ok((chunks, cores, turbines))
+    Ok(plan)
 }
 
 /// 这台汽轮机有没有堆芯供汽：进汽口外面是不是接着管道。
@@ -112,7 +123,7 @@ fn readings(game: &mut VoxelGame, cores: &[BlockPos], turbines: &[BlockPos]) -> 
     out
 }
 
-fn count_line(what: &str, good: usize, all: usize) -> String {
+pub(crate) fn count_line(what: &str, good: usize, all: usize) -> String {
     let mark = if good == all && all > 0 { "ok" } else { "FAIL" };
     format!("{mark} {what} {good}/{all}")
 }
@@ -131,16 +142,21 @@ fn lit(game: &mut VoxelGame, what: &str, cores: &[BlockPos]) -> Result<String, S
 
 /// 铺好整座厂区，灌汽后推进游戏时间。
 pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
-    let (chunks, cores, turbines) = plan(game)?;
+    let Plan {
+        chunks,
+        cores,
+        turbines,
+        grand,
+    } = plan(game)?;
     let cells: usize = chunks.values().map(Vec::len).sum();
     let mut report = ZoneReport {
         id: "nuclear".into(),
         center: [CENTER.x, CENTER.y + 1, CENTER.z + 82],
-        title: format!("核电站样板厂区，{cells} 格，坐标在南大门外；八座堆芯发电，多余的热烧蒸汽推动八台小汽轮机，另有四台备用"),
+        title: format!("核电站样板厂区，{cells} 格，坐标在南大门外；两座发蓝光的大堆芯水池各推动一套五十四格长的汽轮机组，电存进旁边的储能阵列；另有八座小堆芯和十二台小汽轮机"),
         lines: vec![
             count_line("数据里的堆芯", cores.len(), CORES),
             count_line("数据里的汽轮机", turbines.len(), TURBINES),
-            count_line("数据里的蒸汽管", nuclear_loop::fed()?, CORES),
+            count_line("数据里的蒸汽管", nuclear_loop::fed("steam")?, CORES),
         ],
     };
     for ([cx, cy, cz], blocks) in &chunks {
@@ -169,7 +185,11 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
     report
         .lines
         .extend(nuclear_loop::start(game, CENTER, &cores)?);
-    nuclear_loop::run_both_halves(game, CENTER, WARM_MS)?;
+    report.lines.extend(grand.counts()?);
+    report.lines.extend(grand.start(game)?);
+    for stand in [nuclear_loop::SMALL, nuclear_loop::BIG] {
+        nuclear_loop::run_both_halves(game, CENTER, stand, WARM_MS)?;
+    }
     let now = readings(game, &cores, &turbines);
     let (atom, steam) = now.split_at(cores.len());
     let live = |v: &[u64]| v.iter().filter(|n| **n > 0).count();
@@ -178,12 +198,18 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
         count_line("在发电的汽轮机", live(steam), turbines.len()),
     ]);
     report.lines.push(lit(game, "亮起运转外观的堆芯", &cores)?);
+    report.lines.extend(grand.check(game, "")?);
     Ok(report)
 }
 
 /// 读档后堆芯要还在运转，存下的电要还在；汽轮机再灌一次蒸汽要能接着发。
 pub fn verify(game: &mut VoxelGame) -> Result<Vec<String>, String> {
-    let (_, cores, turbines) = plan(game)?;
+    let Plan {
+        cores,
+        turbines,
+        grand,
+        ..
+    } = plan(game)?;
     for &at in cores.iter().chain(&turbines) {
         goto(game, at)?;
         settle(game, 2);
@@ -196,7 +222,9 @@ pub fn verify(game: &mut VoxelGame) -> Result<Vec<String>, String> {
             lines.push(format!("FAIL 读档后{e}"));
         }
     }
-    nuclear_loop::run_both_halves(game, CENTER, WARM_MS)?;
+    for stand in [nuclear_loop::SMALL, nuclear_loop::BIG] {
+        nuclear_loop::run_both_halves(game, CENTER, stand, WARM_MS)?;
+    }
     let after = readings(game, &cores, &turbines);
     // 堆芯的缓冲可能早已充满，满了不再增加，只要存下的电没丢。
     let kept = (0..cores.len()).filter(|&i| after[i] > 0 && after[i] >= before[i]);
@@ -206,5 +234,6 @@ pub fn verify(game: &mut VoxelGame) -> Result<Vec<String>, String> {
         count_line("读档后继续发电的汽轮机", more.count(), turbines.len()),
     ]);
     lines.push(lit(game, "读档后亮起运转外观的堆芯", &cores)?);
+    lines.extend(grand.check(game, "读档后")?);
     Ok(lines)
 }

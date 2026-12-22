@@ -1,7 +1,7 @@
 """核电站样板厂区的外围：冷却塔与循环水泵房、开关站、办公楼、储罐和废料贮存场。"""
 
 from gen_nuclear_plant_parts import (
-    AIR, COLD, HOT, PANEL, RAIL, ROOF, STEEL, box, cooling_tower, disc, drum, gate, put,
+    AIR, ASPHALT, COLD, COLUMN, HOT, PANEL, RAIL, STEEL, TRUSS, box, cooling_tower, disc, drum, gate, put,
     shell, tank, walls)
 
 
@@ -28,7 +28,7 @@ def water_side():
 
 
 def switchyard():
-    box(-104, 0, 52, -20, 0, 74, ROOF)
+    box(-104, 0, 52, -20, 0, 74, ASPHALT)
     walls(-105, 1, 51, -19, 2, 75, RAIL)
     box(-64, 1, 51, -58, 2, 51, AIR)
     for x in range(-98, -24, 18):
@@ -41,8 +41,8 @@ def switchyard():
             box(x + dx, 9, 58, x + dx, 12, 58, "cable_t5")
         for z in (53, 72):
             for dx in (-3, 8):
-                box(x + dx, 1, z, x + dx, 15, z, STEEL)
-            box(x - 3, 14, z, x + 8, 14, z, STEEL)
+                box(x + dx, 1, z, x + dx, 15, z, COLUMN)
+            box(x - 3, 14, z, x + 8, 14, z, TRUSS)
 
 
 def yard():

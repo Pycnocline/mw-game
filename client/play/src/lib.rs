@@ -20,6 +20,8 @@ mod bucket_use;
 pub mod build_tool;
 mod camera_view;
 pub mod casting;
+#[cfg(feature = "factory")]
+mod charge_api;
 mod chests;
 mod chests_api;
 mod chests_convert;

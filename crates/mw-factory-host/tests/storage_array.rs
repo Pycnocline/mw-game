@@ -7,7 +7,7 @@
 use mw_factory_host::FactoryState;
 use mw_machine::{SiteKind, SiteSpec};
 use mw_mod_logistics::site::Containers;
-use mw_power::SourceKind;
+use mw_power::{ChargeMode, SourceKind};
 use mw_save::{ChunkStore, DirStore};
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, WorldEvent, AIR};
 
@@ -273,4 +273,28 @@ fn ports_on_separate_cables_stay_separate_and_share_the_charge() {
     let segment = |i: usize| g.topology().segment_of[g.spec().stores[i].port.node];
     assert_ne!(segment(a), segment(b));
     assert_eq!((g.stored(a), g.stored(b)), (98_000, 98_000));
+}
+
+/// 充电来源默认只收免费能量；改成全部来源后存量不变，读档后设置还在。
+#[test]
+fn the_charge_source_is_a_setting_that_keeps_the_stock_and_is_saved() {
+    let mode = |s: &Site| {
+        let f = &s.state.industry.shop.factory;
+        let i = f.power.site_store(at([0, 0, 1])).unwrap();
+        f.plant.grid().spec().stores[i].charge
+    };
+    let mut s = Site::open(None);
+    s.build("array_cell_t3", "structure_shell_t3");
+    s.fill(5_000_000);
+    assert_eq!(mode(&s), ChargeMode::FreeOnly);
+    let f = &mut s.state.industry.shop.factory;
+    assert!(s.state.storage.set_charge_from_any(f, O, true));
+    assert_eq!(mode(&s), ChargeMode::Any);
+    assert_eq!(s.store().map(|v| v.2), Some(5_000_000));
+    let saved = s.state.storage.save(&s.state.industry.shop.factory);
+    let mut r = Site::open(None);
+    r.state.storage.load(&saved).unwrap();
+    r.build("array_cell_t3", "structure_shell_t3");
+    assert_eq!(mode(&r), ChargeMode::Any);
+    assert_eq!(r.store().map(|v| v.2), Some(5_000_000));
 }
