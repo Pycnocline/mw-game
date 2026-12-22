@@ -27,12 +27,12 @@ impl Vista {
     pub fn view(self) -> View {
         // 眼睛离地高度、偏右多少度、俯仰、时刻、天气、视距。
         let (lift, right, pitch, hours, weather, chunks) = match self {
-            Vista::LampRoom => (0.6, 0., 13., 21.5, "clear", (20, 3)),
+            Vista::LampRoom => (0.6, 0., 13., 18.3, "clear", (20, 3)),
             Vista::LanternPond => (0., 8., 7., 16.6, "rain", (12, 3)),
             Vista::GoldenVillage => (1.62, 3., 6., 17.6, "clear", (32, 6)),
             Vista::RedHeadland => (1.62, 6., -3., 17.5, "clear", (24, 4)),
             Vista::RainValley => (1.62, 6., 3., 15.6, "rain", (32, 4)),
-            Vista::DawnMeadow => (1.62, 10., 1., 17.2, "rain", (20, 3)),
+            Vista::DawnMeadow => (1.62, 20., 1., 17.2, "rain", (20, 3)),
             Vista::MistyRiver => (1.62, 14., -9., 8.2, "clear", (24, 4)),
             Vista::MoonCove => (1.62, 12., 0., 4.9, "clear", (24, 4)),
         };
