@@ -10,6 +10,7 @@ from wiring_rules import WIRING
 APPS = {
     "mw-audio": ("client/audio", set()),
     "mw-audio-out": ("client/audio-out", {"mw-audio", "rodio"}),
+    "mw-autoplay": ("client/autoplay", {"glam", "mw-items", "mw-play", "mw-player", "mw-stream", "mw-world"}),
     "mw-chat": ("client/chat", {"mw-core"}),
     "mw-console-server": ("apps/mw-console-server", {"mw-console-gateway"}),
     "mw-demo": ("apps/mw-demo", {"mw-machine", "serde", "serde_json"}),
@@ -84,6 +85,7 @@ TEST_ONLY = {
 }
 
 CLIENT_RUNTIME = {
+    "mw-autoplay",
     "mw-desktop",
     "mw-graphics",
     "mw-inspector",

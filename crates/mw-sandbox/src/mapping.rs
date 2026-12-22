@@ -50,9 +50,26 @@ pub const RENAMED: [(&str, &str, bool); 33] = [
 ];
 
 /// `(方块名, 掉落物品名)`：生存模式破坏时不掉自身对应物品的方块。
-pub const DROP_OVERRIDES: [(&str, &str); 2] = [
+///
+/// 各地貌带的地表只是换了外观的泥土，挖下来都归成泥土：走几个地方就攒十来种只差颜色的土，
+/// 一种占一格，背包很快就满。
+pub const DROP_OVERRIDES: [(&str, &str); 16] = [
     ("base:stone", "cobble"),
     ("base:specialty_red_crystal", "item_red_crystal"),
+    ("base:biome_surface_lavender", "dirt"),
+    ("base:biome_surface_blossom", "dirt"),
+    ("base:biome_surface_redwood", "dirt"),
+    ("base:biome_surface_rain", "dirt"),
+    ("base:biome_surface_grove", "dirt"),
+    ("base:biome_surface_birch", "dirt"),
+    ("base:biome_surface_golden", "dirt"),
+    ("base:biome_surface_highland", "dirt"),
+    ("base:biome_surface_riverbank", "dirt"),
+    ("base:biome_surface_wetland", "dirt"),
+    ("base:biome_surface_dry_steppe", "dirt"),
+    ("base:biome_surface_boreal", "dirt"),
+    ("base:biome_surface_snow_ridge", "dirt"),
+    ("base:biome_surface_gravel_flat", "gravel"),
 ];
 
 /// 能藏着野生麦种的草。
@@ -170,6 +187,18 @@ pub fn block_for_item(blocks: &dyn BlockRegistry, item: &str) -> Option<String> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_biome_surface_drops_plain_soil() {
+        let (items, _) = crate::builtin().unwrap();
+        for i in items.ids() {
+            let key = &items.get(i).key;
+            if key.starts_with("biome_surface_") {
+                let drop = drop_for_block(&items, &format!("base:{key}"));
+                assert!(matches!(drop.as_deref(), Some("dirt" | "gravel")), "{key}");
+            }
+        }
+    }
 
     #[test]
     fn table_is_unambiguous() {

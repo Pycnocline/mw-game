@@ -1,0 +1,18 @@
+[package]
+name = "mw-autoplay"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.92"
+publish.workspace = true
+
+[[bin]]
+name = "mw-autoplay"
+path = "src/main.rs"
+
+[dependencies]
+mw-play = { path = "../play" }
+mw-player = { path = "../../crates/mw-player" }
+mw-items = { path = "../../crates/mw-items" }
+mw-stream = { path = "../stream" }
+mw-world = { path = "../../crates/mw-world" }
+glam.workspace = true

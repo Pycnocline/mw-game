@@ -1669,6 +1669,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-autoplay"
+version = "0.2.0"
+dependencies = [
+ "glam 0.29.3",
+ "mw-items",
+ "mw-play",
+ "mw-player",
+ "mw-stream",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-camera"
 version = "0.2.0"
 
