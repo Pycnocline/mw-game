@@ -121,7 +121,8 @@ impl VoxelUi {
             }
             UiAction::VaultPutHeld => {
                 let held = self.ui.with_survival(|s| s.inv.held());
-                if let Some(stack) = held {
+                // 网络按种类记数：带附加数据的（盘、卡、用过的工具）存进去会丢内容，不收。
+                if let Some(stack) = held.filter(|s| s.data.is_none()) {
                     let put = game.vault_put_item(pos, stack.item.0, stack.count);
                     if put > 0 {
                         self.ui.with_survival(|s| {

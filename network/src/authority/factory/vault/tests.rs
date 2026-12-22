@@ -216,3 +216,39 @@ fn replaying_a_logged_order_runs_it_once_and_aligns_the_revision() {
     redo(&mut st, &bad.name, &bad.stage, bad.post).unwrap();
     assert_eq!(current_rev(&mut st, &bad.name).unwrap(), 2);
 }
+
+fn bag(st: &AuthorityState, item: &str) -> u32 {
+    let id = st.players.registry().id(item).unwrap();
+    let core = st.players.core(ME).unwrap();
+    core.inv(mw_mod_player::Mode::Survival).inv.count(id)
+}
+
+#[test]
+fn taking_and_storing_over_the_wire_moves_goods_between_bag_and_network() {
+    let (_dir, mut st) = server();
+    let take = |qty| VaultOp::Take {
+        item: "plank".into(),
+        qty,
+    };
+    assert!(send(&mut st, 1, take(9)).is_err(), "网络里只有 8 个");
+    assert_eq!(planks(&mut st), 8);
+    send(&mut st, 2, take(5)).unwrap();
+    assert_eq!((planks(&mut st), bag(&st, "plank")), (3, 5));
+    let put = |item: &str, qty| VaultOp::Put {
+        slot: 0,
+        item: item.into(),
+        qty,
+    };
+    assert!(
+        send(&mut st, 3, put("stick", 1)).is_err(),
+        "格里不是这种物品"
+    );
+    assert!(
+        send(&mut st, 4, put("plank", 6)).is_err(),
+        "背包里只有 5 个"
+    );
+    assert_eq!(planks(&mut st), 3);
+    send(&mut st, 5, put("plank", 2)).unwrap();
+    assert_eq!((planks(&mut st), bag(&st, "plank")), (5, 3));
+    assert_eq!(st.factory.as_ref().unwrap().vault_rev(), 2);
+}

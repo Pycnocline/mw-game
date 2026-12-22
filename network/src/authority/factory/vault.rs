@@ -158,7 +158,7 @@ pub(in crate::authority) fn current_rev(st: &mut AuthorityState, name: &str) -> 
 
 /// 重放用：按记录重新执行一次写操作。
 ///
-/// 订单只在库网与机器之间搬运，做不成时什么都没动，所以只记一行并把修订对齐，不拒绝开服。
+/// 这里只动库网（背包一侧由玩家域自己重放）。做不成时库网没动，记一行并把修订对齐，不拒绝开服。
 pub(in crate::authority) fn redo(
     st: &mut AuthorityState,
     name: &str,
