@@ -41,13 +41,11 @@ impl Play {
                 self.apply_quality();
             }
             WindowEvent::RedrawRequested => self.draw(events)?,
-            // 安卓的返回键没有物理键码：关掉当前窗口，或打开暂停菜单。
+            // 安卓的返回键没有物理键码，由界面当 Esc 处理；这里只放开按着的手指。
             WindowEvent::KeyboardInput { event, .. }
                 if event.logical_key == Key::Named(NamedKey::BrowserBack) =>
             {
-                if event.state == ElementState::Pressed && !event.repeat {
-                    self.touch_key(mw_ui::Key::Escape);
-                }
+                self.touch.clear();
             }
             WindowEvent::KeyboardInput { event, .. } => self.keyboard(event),
             WindowEvent::Touch(touch) => self.touch_event(touch),

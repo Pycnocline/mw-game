@@ -1,3 +1,4 @@
+use crate::fingers::Fingers;
 use egui::{Event, Key as K, Modifiers, MouseWheelUnit, PointerButton, Pos2};
 use mw_ui::{Button, Key, UiEvent};
 
@@ -91,6 +92,7 @@ pub struct Translator {
     pub keys: KeyMap,
     scale: f32,
     last_press: Option<(f64, Pos2)>,
+    fingers: Fingers,
 }
 
 fn number(key: K) -> Option<u8> {
@@ -116,6 +118,7 @@ impl Translator {
             keys: KeyMap::default(),
             scale: scale.max(0.5),
             last_press: None,
+            fingers: Fingers::default(),
         }
     }
 
@@ -131,7 +134,7 @@ impl Translator {
             x: p.x / scale,
             y: p.y / scale,
         };
-        for ev in events {
+        for ev in &self.fingers.rewrite(events, time) {
             match ev {
                 Event::PointerMoved(p) => out.push(at(*p)),
                 Event::PointerButton {
@@ -225,7 +228,8 @@ impl Translator {
 
     fn key(&self, key: K, repeat: bool, mods: Modifiers, typing: bool) -> Option<UiEvent> {
         let mapped = match key {
-            K::Escape if !repeat => Key::Escape,
+            // 安卓的返回键与 Esc 相同：关掉当前窗口，或打开暂停菜单。
+            K::Escape | K::BrowserBack if !repeat => Key::Escape,
             K::Backspace => Key::Backspace,
             K::Tab if !repeat => Key::Tab,
             K::Enter if !repeat => Key::Enter,

@@ -33,6 +33,8 @@ pub struct TitleScene {
     /// 选中的试玩场景；提示画出来一帧之后才开始搭。
     pub(super) trial: Option<&'static str>,
     input: super::binds::InputState,
+    /// 正在打字：手机上要叫出软键盘。
+    ime: bool,
 }
 
 impl TitleScene {
@@ -75,6 +77,7 @@ impl TitleScene {
             notice,
             trial: None,
             input: Default::default(),
+            ime: false,
             shell,
         })
     }
@@ -88,6 +91,9 @@ impl TitleScene {
     }
 
     pub fn into_shell(self) -> Shell {
+        if self.ime {
+            self.shell.window.set_ime_allowed(false);
+        }
         self.shell
     }
 
@@ -138,6 +144,20 @@ impl TitleScene {
             }
             let (input, time) = c.input(|i| (i.events.clone(), i.time));
             let typing = self.title.is_text_editing();
+            // 软键盘被收起后，再点一下输入框要能重新叫出来。
+            let tapped = input.iter().any(|e| {
+                matches!(
+                    e,
+                    egui::Event::Touch {
+                        phase: egui::TouchPhase::End,
+                        ..
+                    }
+                )
+            });
+            if typing != self.ime || typing && tapped {
+                self.ime = typing;
+                self.shell.window.set_ime_allowed(typing);
+            }
             for ev in self
                 .translator
                 .translate(&input, time, typing)

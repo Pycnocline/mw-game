@@ -19,7 +19,11 @@ impl Play {
                 TouchPhase::Started => self.mouse_button(MouseButton::Left, true),
                 TouchPhase::Moved => {}
                 TouchPhase::Ended | TouchPhase::Cancelled => {
-                    self.mouse_button(MouseButton::Left, false)
+                    self.mouse_button(MouseButton::Left, false);
+                    // 正在打字时软键盘可能被收起过，点一下重新叫出来。
+                    if self.ime {
+                        self.window.set_ime_allowed(true);
+                    }
                 }
             }
             return;
@@ -56,7 +60,7 @@ impl Play {
         }
     }
 
-    /// 按下界面键：开背包、暂停或关掉当前窗口。安卓的返回键也走这里。
+    /// 按下界面键：开背包、暂停或关掉当前窗口。
     pub(in crate::voxel_app) fn touch_key(&mut self, key: UiKey) {
         self.touch.clear();
         self.pad_ui.push(UiEvent::Key(key));
