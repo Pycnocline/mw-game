@@ -1,8 +1,9 @@
-//! 单机的漏斗推进：搬运规则在 `mw_mod_containers::hopper`，这里只接本地的箱子和熔炉表，
-//! 并按游戏时间的周期边界把熔炼和搬运交错推进，使结果与帧率无关。
+//! 单机的漏斗与合成器推进：规则在 `mw_mod_containers`，这里只接本地的箱子和熔炉表，
+//! 并按游戏时间把熔炼、搬运和收到信号的合成交错推进。
 
 use crate::base_state::BaseState;
 use mw_items::ItemStack;
+use mw_mod_containers::crafter::{craft_at, CRAFTER_BLOCK};
 use mw_mod_containers::hopper::{port, spout, step_hoppers, HopperWorld, Port, HOPPER_PERIOD_MS};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, World, WorldEvent};
 use std::collections::{BTreeMap, BTreeSet};
@@ -87,7 +88,10 @@ impl HopperWorld for Local<'_> {
     }
 }
 
-/// 新放下的漏斗立刻建出空容器，没开过窗口也能吸料。
+/// 合成器刚收到信号的时刻（游戏毫秒）和位置，按时刻升序。
+pub(crate) type Pulses = Vec<(u64, [i32; 3])>;
+
+/// 新放下的漏斗和合成器立刻建出空容器，没开过窗口也能吸料。
 pub(crate) fn on_events(
     base: &mut BaseState,
     world: &World,
@@ -98,48 +102,57 @@ pub(crate) fn on_events(
         let WorldEvent::BlockChanged { pos, .. } = *event else {
             continue;
         };
-        if name_at(world, registry, pos).and_then(spout).is_some() {
+        let name = name_at(world, registry, pos);
+        if name.and_then(spout).is_some() || name == Some(CRAFTER_BLOCK) {
             base.chests.chest_at(world, pos);
         }
     }
 }
 
-/// 把熔炉和漏斗从 `from_ms` 推进到 `to_ms`，返回是否有内容变化。
+/// 把熔炉、漏斗和合成器从 `from_ms` 推进到 `to_ms`，返回是否有内容变化。
 pub(crate) fn advance(
     base: &mut BaseState,
     world: &World,
     registry: &dyn BlockRegistry,
     (from_ms, to_ms): (u64, u64),
 ) -> bool {
+    let later = base.crafter_pulses.partition_point(|p| p.0 <= to_ms);
+    let pulses: Pulses = base.crafter_pulses.drain(..later).collect();
     // 没跨过周期边界的步子不扫箱子表。
     let slots = from_ms / HOPPER_PERIOD_MS + 1..=to_ms / HOPPER_PERIOD_MS;
-    if slots.is_empty() {
-        return base
-            .furnaces
-            .step(&base.items, &base.recipes, to_ms - from_ms);
-    }
-    let hoppers: Vec<[i32; 3]> = base
-        .chests
-        .entries()
-        .keys()
-        .filter(|&&p| name_at(world, registry, p).and_then(spout).is_some())
-        .map(|p| [p.x, p.y, p.z])
-        .collect();
-    let (mut at, mut changed) = (from_ms, false);
+    let hoppers: Vec<[i32; 3]> = if slots.is_empty() {
+        Vec::new()
+    } else {
+        base.chests
+            .entries()
+            .keys()
+            .filter(|&&p| name_at(world, registry, p).and_then(spout).is_some())
+            .map(|p| [p.x, p.y, p.z])
+            .collect()
+    };
+    // (时刻, 是合成吗, 位置)：同一时刻先搬运后合成。
+    let mut due: Vec<(u64, bool, [i32; 3])> = pulses.iter().map(|&(t, p)| (t, true, p)).collect();
     if !hoppers.is_empty() {
-        for slot in slots {
-            let next = slot * HOPPER_PERIOD_MS;
-            changed |= base.furnaces.step(&base.items, &base.recipes, next - at);
-            at = next;
-            let items = base.items.clone();
-            let mut local = Local {
-                base: &mut *base,
-                world,
-                registry,
-                at_ms: at,
-            };
-            changed |= step_hoppers(&mut local, &hoppers, &items);
-        }
+        due.extend(slots.map(|n| (n * HOPPER_PERIOD_MS, false, [0; 3])));
+    }
+    due.sort_unstable();
+    let (mut at, mut changed) = (from_ms, false);
+    for (when, crafting, pos) in due {
+        let next = when.max(at);
+        changed |= base.furnaces.step(&base.items, &base.recipes, next - at);
+        at = next;
+        let (items, recipes) = (base.items.clone(), base.recipes.clone());
+        let mut local = Local {
+            base: &mut *base,
+            world,
+            registry,
+            at_ms: when,
+        };
+        changed |= if crafting {
+            craft_at(&mut local, pos, &items, &recipes)
+        } else {
+            step_hoppers(&mut local, &hoppers, &items)
+        };
     }
     changed |= base.furnaces.step(&base.items, &base.recipes, to_ms - at);
     changed

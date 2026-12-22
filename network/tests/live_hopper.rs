@@ -137,3 +137,42 @@ async fn a_powered_hopper_moves_nothing() -> Result<()> {
     }
     Ok(())
 }
+
+/// 旁边的拉杆接通着开服：合成器收到一次信号做一份，下面的漏斗把成品送进箱子。
+#[tokio::test]
+async fn powered_crafter_crafts_once_and_the_hopper_takes_it() -> Result<()> {
+    const CRAFTER: [i32; 3] = [4, 2, 0];
+    const UNDER: [i32; 3] = [4, 1, 0];
+    const BOX: [i32; 3] = [4, 0, 0];
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    let reg = items();
+    let mut all = seeded();
+    let mut slots = vec![None; 10];
+    slots[0] = Some(ItemStack::new(reg.id("log").unwrap(), 3));
+    all.insert(CRAFTER, Chest::from_slots(slots, reg.clone()));
+    all.insert(UNDER, Chest::from_slots(vec![None; 5], reg.clone()));
+    all.insert(BOX, Chest::from_slots(vec![None; 27], reg.clone()));
+    let blocks = make_save_placed(
+        &dir,
+        Some(&all.encode().unwrap()),
+        &[],
+        &[
+            (CRAFTER, "base:crafter"),
+            (UNDER, "base:hopper_floor"),
+            (BOX, "base:chest"),
+            ([4, 3, 0], "base:lever_on"),
+        ],
+    )?;
+    let mut grants = AuthorityGrants::new();
+    grants.grant(hash_ticket(&[41; 32]), PlayerId(7), 1, POS)?;
+    let auth = AuthorityService::open(AuthorityConfig::new(&dir, grants))?;
+    for _ in 0..300 {
+        auth.tick()?;
+    }
+    auth.save_at_boundary(&dir)?;
+    let all = stored(&dir, &blocks)?;
+    assert_eq!(held(&all, CRAFTER, "log"), Some(2));
+    assert_eq!(held(&all, BOX, "plank"), Some(4));
+    Ok(())
+}

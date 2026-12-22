@@ -1356,6 +1356,13 @@
    "category": "material",
    "max_stack": 64,
    "color": 15255690
+  },
+  {
+   "key": "crafter",
+   "name": "自动合成器",
+   "category": "device",
+   "max_stack": 64,
+   "color": 12034958
   }
   ]
 }

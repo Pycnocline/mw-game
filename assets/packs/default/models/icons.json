@@ -1771,6 +1771,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:crafter",
+      "texture": "item/crafter"
+    },
+    {
       "key": "base:cream",
       "texture": "item/parcel"
     },

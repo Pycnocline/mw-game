@@ -4,12 +4,13 @@
 //! 本周期刚到的那件要到下个周期才能再走，所以一件货一个周期最多走一格。
 //! 宿主经 [`HopperWorld`] 提供方块、槽位与归属，本模块不读地形、不记时间。
 
+use crate::crafter::{CRAFTER_BLOCK, CRAFTER_OUTPUT};
 use crate::{fuel_burn_ms, FURNACE_FUEL_SLOT, FURNACE_OUTPUT_SLOT};
 use mw_items::{ItemRegistry, ItemStack};
 use std::collections::BTreeMap;
 
 mod staged;
-pub use staged::hopper_stage;
+pub use staged::{craft_stage, hopper_stage};
 
 /// 漏斗的格数。
 pub const HOPPER_SLOTS: usize = 5;
@@ -46,12 +47,16 @@ pub enum Port {
     Store,
     /// 熔炉：只从输出槽取；朝下送进原料槽，横着送进燃料槽。
     Furnace,
+    /// 自动合成器：只从成品格取；只补进已经摆了同种物品的合成格，先补最少的。
+    Crafter,
 }
 
 /// 方块名对应的搬运种类；不能对接返回 `None`。
 pub fn port(name: &str) -> Option<Port> {
     if name == "base:furnace" {
         Some(Port::Furnace)
+    } else if name == CRAFTER_BLOCK {
+        Some(Port::Crafter)
     } else {
         (STORES.contains(&name) || HOPPER_BLOCKS.contains(&name)).then_some(Port::Store)
     }
@@ -124,7 +129,12 @@ fn transfer(
         return false;
     };
     for i in 0..a.len() {
-        if source == Port::Furnace && i != FURNACE_OUTPUT_SLOT as usize {
+        let locked = match source {
+            Port::Store => false,
+            Port::Furnace => i != FURNACE_OUTPUT_SLOT as usize,
+            Port::Crafter => i != CRAFTER_OUTPUT,
+        };
+        if locked {
             continue;
         }
         let Some(stack) = a[i] else { continue };
@@ -157,6 +167,15 @@ pub fn room(
     let fuel = FURNACE_FUEL_SLOT as usize;
     let range = match kind {
         Port::Store => 0..slots.len(),
+        Port::Crafter => {
+            let cap = items.max_stack(stack.item);
+            let grid = slots.iter().take(CRAFTER_OUTPUT).enumerate();
+            return grid
+                .filter_map(|(j, s)| Some((j, (*s)?)))
+                .filter(|(_, s)| s.same_kind(stack) && s.count < cap)
+                .min_by_key(|(j, s)| (s.count, *j))
+                .map(|(j, _)| j);
+        }
         Port::Furnace if down => 0..fuel.min(slots.len()),
         Port::Furnace => {
             fuel_burn_ms(&items.get(stack.item).key)?;

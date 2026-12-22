@@ -7313,6 +7313,14 @@
         ]
       }
     },
+    "base:crafter": {
+      "faces": {
+        "down": "iron_block",
+        "side": "iron_block",
+        "up": "workbench_top"
+      },
+      "model": "faces"
+    },
     "base:crafting_crate": {
       "emission": 0.35,
       "faces": {

@@ -55,6 +55,11 @@ impl CircuitHost {
         self.site.held_every(period_ms).into_iter().collect()
     }
 
+    /// 最近一次推进里各时刻刚收到信号的方块。
+    pub(super) fn rises(&self) -> Vec<(u64, Cell)> {
+        self.site.rises()
+    }
+
     pub(super) fn site_mut(&mut self) -> &mut Site {
         &mut self.site
     }

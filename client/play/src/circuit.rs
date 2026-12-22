@@ -117,15 +117,17 @@ impl Circuits {
         }
     }
 
-    /// 告诉漏斗在这次推进越过的各个搬运时刻有没有被停住。
+    /// 告诉漏斗在这次推进越过的各个搬运时刻有没有被停住，告诉合成器何时刚收到信号。
     fn tell_hoppers(&self, simulation: &mut Host) {
         let mut held = self.site.held_every(HOPPER_PERIOD_MS);
         held.retain(|(_, cells)| !cells.is_empty());
-        if held.is_empty() && simulation.state().base.hopper_stops.is_empty() {
+        let rises = self.site.rises();
+        if held.is_empty() && rises.is_empty() && simulation.state().base.hopper_stops.is_empty() {
             return;
         }
         if let Some(state) = simulation.edit(crate::base_state::FURNACES_ID) {
             state.base.hopper_stops = held.into_iter().collect();
+            state.base.crafter_pulses.extend(rises);
         }
     }
 

@@ -6,6 +6,7 @@
 //!
 //! - [`Containers`]：容器状态，实现只读视图 [`ContainersRead`]。
 //! - [`ContainersDomain`]：实现 [`mw_runtime::action::Domain`]，意图见 [`Intent`]。
+//! - [`crafter`]：自动合成器收到信号做一份的规则。
 //! - [`hopper`]：漏斗的搬运规则，单机与服务端只经它搬运；宿主提供方块、槽位和归属。
 //! - [`ContainersStage`]：绝对写入的暂存差量，[`commit`] 对已核对的修订不可失败。
 //! - [`Containers::encode`] / [`Containers::decode`]：`chests` v4 字节编码（不含熔炉）。
@@ -17,6 +18,7 @@
 mod changes;
 mod chest;
 mod convert;
+pub mod crafter;
 pub mod disposal;
 mod domain;
 mod furnace;

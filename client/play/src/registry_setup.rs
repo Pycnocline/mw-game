@@ -116,6 +116,7 @@ pub(crate) fn build_with(
     mw_sandbox::bed::register_bed_block(&mut registry)?;
     mw_sandbox::charge::register_charge_blocks(&mut registry)?;
     mw_sandbox::hopper::register_hopper_blocks(&mut registry)?;
+    mw_sandbox::crafter::register_crafter_block(&mut registry)?;
     mw_sandbox::construction::register_construction_blocks(&mut registry)?;
     mw_circuit::register_blocks(&mut registry)?;
     mw_sandbox::campfire::register_campfire_blocks(&mut registry)?;

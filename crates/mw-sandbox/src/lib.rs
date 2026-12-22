@@ -8,6 +8,7 @@ pub mod campfire;
 pub mod casting_bed;
 pub mod charge;
 pub mod construction;
+pub mod crafter;
 pub mod doors;
 pub mod fishing;
 pub mod hopper;

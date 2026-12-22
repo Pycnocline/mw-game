@@ -43,3 +43,14 @@ impl Site {
         out
     }
 }
+
+impl Site {
+    /// 最近一次推进里受控方块从没信号变成有信号的时刻（游戏毫秒），按时刻升序。
+    pub fn rises(&self) -> Vec<(u64, Cell)> {
+        let changes = self.trace.changes.iter();
+        changes
+            .filter(|c| c.2 == 0)
+            .map(|c| (c.0 * STEP_MS, c.1))
+            .collect()
+    }
+}

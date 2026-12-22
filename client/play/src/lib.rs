@@ -84,6 +84,8 @@ mod game_interact;
 mod game_step;
 mod game_stream;
 mod hopper;
+/// 合成器窗口的格数：3×3 合成格加一个成品格。
+pub use mw_mod_containers::crafter::CRAFTER_SLOTS;
 mod horn;
 mod host;
 #[cfg(feature = "factory")]

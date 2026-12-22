@@ -28,6 +28,13 @@ pub(super) struct FurnaceSim {
     pub(super) dirty: bool,
 }
 
+impl FurnaceSim {
+    /// 装上的配方表。
+    pub(super) fn recipes(&self) -> Option<&RecipeRegistry> {
+        self.recipes.as_deref()
+    }
+}
+
 impl ChestHost {
     /// 装上配方表，并把已有熔炉的起算时间定在 `now_ms`。
     pub(super) fn with_sim(mut self, recipes: Arc<RecipeRegistry>, now_ms: u64) -> Self {

@@ -51,6 +51,9 @@ def small_models():
     out["pressure_plate_steel"] = entry([box([1, 0, 1], [15, 1, 15], "plate")], "plate")
     out["wireless_lever"] = lever("glass")
     out.update(hoppers())
+    # The auto crafter is a base block too: a bench top on a metal body.
+    out["crafter"] = {"model": "faces", "faces": {"up": "workbench_top", "down": "iron_block",
+                                                  "side": "iron_block"}}
     return out
 
 

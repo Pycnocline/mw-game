@@ -1001,6 +1001,7 @@ item.iron_axe = Iron Axe
 item.village_invite = Villager Invitation
 item.shears = Shears
 item.iron_shovel = Iron Shovel
+item.crafter = Auto Crafter
 item.hopper = Hopper
 item.signal_wire = Signal Wire
 item.lever = Lever

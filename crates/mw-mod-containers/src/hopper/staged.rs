@@ -1,8 +1,9 @@
-//! 在 [`Containers`] 上跑一个漏斗周期，结果写成暂存差量，供服务端记日志后提交。
+//! 在 [`Containers`] 上跑一个漏斗周期或一批合成，结果写成暂存差量，供服务端记日志后提交。
 
 use super::{step_hoppers, HopperWorld, HOPPER_SLOTS};
+use crate::crafter::craft_at;
 use crate::{Containers, ContainersStage, Write};
-use mw_items::ItemStack;
+use mw_items::{ItemStack, RecipeRegistry};
 use std::collections::BTreeMap;
 
 struct Overlay<'a, N, H> {
@@ -60,16 +61,42 @@ pub fn hopper_stage<'a>(
     };
     let items = state.items().clone();
     step_hoppers(&mut world, &hoppers, &items);
-    let mut stage = ContainersStage::default();
-    for (pos, slots) in world.changed {
-        let Some(chest) = state.get(pos) else {
-            continue;
-        };
-        let image = slots
-            .iter()
-            .map(|s| s.map(|s| (chest.key_of(&s), s.count)))
-            .collect();
-        stage.put(pos, Write::Image(image));
+    world.finish()
+}
+
+/// `cells` 里的合成器各做一份的差量。
+pub fn craft_stage<'a>(
+    state: &'a Containers,
+    name: impl Fn([i32; 3]) -> Option<&'a str>,
+    cells: &[[i32; 3]],
+    recipes: &RecipeRegistry,
+) -> ContainersStage {
+    let mut world = Overlay {
+        state,
+        name,
+        halted: |_| false,
+        changed: BTreeMap::new(),
+    };
+    let items = state.items().clone();
+    for &pos in cells {
+        craft_at(&mut world, pos, &items, recipes);
     }
-    stage
+    world.finish()
+}
+
+impl<N, H> Overlay<'_, N, H> {
+    fn finish(self) -> ContainersStage {
+        let mut stage = ContainersStage::default();
+        for (pos, slots) in self.changed {
+            let Some(chest) = self.state.get(pos) else {
+                continue;
+            };
+            let image = slots
+                .iter()
+                .map(|s| s.map(|s| (chest.key_of(&s), s.count)))
+                .collect();
+            stage.put(pos, Write::Image(image));
+        }
+        stage
+    }
 }
