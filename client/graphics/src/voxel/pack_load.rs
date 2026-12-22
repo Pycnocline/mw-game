@@ -26,16 +26,15 @@ pub struct Pack {
 }
 
 fn decode(path: &Path) -> Result<Image, String> {
-    let file = fs::File::open(path).map_err(|e| format!("{}：{e}", path.display()))?;
+    let err = |e: String| format!("{}：{e}", path.display());
+    let file = fs::File::open(path).map_err(|e| err(e.to_string()))?;
     let mut decoder = png::Decoder::new(std::io::BufReader::new(file));
     decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
-    let mut reader = decoder
-        .read_info()
-        .map_err(|e| format!("{}：{e}", path.display()))?;
+    let mut reader = decoder.read_info().map_err(|e| err(e.to_string()))?;
     let mut buf = vec![0; reader.output_buffer_size()];
     let info = reader
         .next_frame(&mut buf)
-        .map_err(|e| format!("{}：{e}", path.display()))?;
+        .map_err(|e| err(e.to_string()))?;
     let data = &buf[..info.buffer_size()];
     let px: Vec<u8> = match info.color_type {
         png::ColorType::Rgba => data.to_vec(),
@@ -48,17 +47,11 @@ fn decode(path: &Path) -> Result<Image, String> {
             .flat_map(|p| [p[0], p[0], p[0], p[1]])
             .collect(),
         png::ColorType::Grayscale => data.iter().flat_map(|&g| [g, g, g, 255]).collect(),
-        png::ColorType::Indexed => return Err(format!("{}：调色板图像未展开", path.display())),
+        png::ColorType::Indexed => return Err(err("调色板图像未展开".into())),
     };
-    Image::new(info.width, info.height, px)
-        .ok_or_else(|| format!("{}：图像尺寸不符", path.display()))
+    Image::new(info.width, info.height, px).ok_or_else(|| err("图像尺寸不符".into()))
 }
 
-fn pngs(dir: &Path) -> HashMap<String, Image> {
-    pngs_named(dir, "")
-}
-
-/// Like [`pngs`], with `prefix` put in front of every texture name.
 fn pngs_named(dir: &Path, prefix: &str) -> HashMap<String, Image> {
     let Ok(entries) = fs::read_dir(dir) else {
         return HashMap::new();
@@ -138,7 +131,7 @@ pub fn load_dir(dir: &Path) -> Result<Pack, String> {
         fs::read_to_string(dir.join(f)).map_err(|e| format!("{}/{f}：{e}", dir.display()))
     };
     // Block textures by plain name, item icons as `item/<name>`.
-    let mut textures = pngs(&dir.join("textures/block"));
+    let mut textures = pngs_named(&dir.join("textures/block"), "");
     let surfaces = take_surfaces(&mut textures);
     textures.extend(pngs_named(&dir.join("textures/item"), "item/"));
     Ok(Pack {
@@ -150,18 +143,28 @@ pub fn load_dir(dir: &Path) -> Result<Pack, String> {
         },
         textures,
         surfaces,
-        colormaps: pngs(&dir.join("colormaps")),
+        colormaps: pngs_named(&dir.join("colormaps"), ""),
     })
 }
 
 /// Packs in override order, the last one wins.
 pub struct PackStack {
     packs: Vec<Pack>,
+    default_pack: Option<Pack>,
 }
 
 impl PackStack {
     pub fn new(packs: Vec<Pack>) -> Self {
-        Self { packs }
+        Self {
+            packs,
+            default_pack: None,
+        }
+    }
+
+    /// 内置默认包：玩家包缺少 `item/` 图标时回退到这里。
+    pub fn with_default_pack(mut self, pack: Pack) -> Self {
+        self.default_pack = Some(pack);
+        self
     }
 
     pub fn block(&self, name: &str) -> Option<&BlockLook> {
@@ -169,7 +172,14 @@ impl PackStack {
     }
 
     pub fn texture(&self, name: &str) -> Option<&Image> {
-        self.packs.iter().rev().find_map(|p| p.textures.get(name))
+        let hit = self.packs.iter().rev().find_map(|p| p.textures.get(name));
+        hit.or_else(|| {
+            self.default_pack
+                .as_ref()
+                .filter(|_| name.starts_with("item/"))?
+                .textures
+                .get(name)
+        })
     }
 
     /// The surface map drawn for the color texture in use. A pack that replaces the color
@@ -197,7 +207,12 @@ impl PackStack {
     /// up to it. Leaf clumps and grass cover 2x2 blocks, so with them a small-tile stack
     /// doubles its layers and every texel keeps the same size in the world.
     pub fn tile_size(&self) -> u32 {
-        let base = self.base_size();
+        let base = self
+            .packs
+            .iter()
+            .map(|p| p.manifest.tile_size)
+            .max()
+            .unwrap_or(16);
         let clumps = self
             .packs
             .iter()
@@ -207,14 +222,6 @@ impl PackStack {
         } else {
             base
         }
-    }
-
-    fn base_size(&self) -> u32 {
-        self.packs
-            .iter()
-            .map(|p| p.manifest.tile_size)
-            .max()
-            .unwrap_or(16)
     }
 
     fn tint(&self, tint: Tint, climate: (f32, f32)) -> [u8; 3] {
