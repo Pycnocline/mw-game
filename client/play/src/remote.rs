@@ -19,6 +19,7 @@ mod quick;
 mod respawn;
 mod spawn;
 mod uses;
+mod village;
 
 use crate::admin::Admin;
 use crate::blocks::Hotbar;

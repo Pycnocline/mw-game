@@ -31,6 +31,7 @@ mw-mod-husbandry = { path = "../crates/mw-mod-husbandry", optional = true }
 mw-mod-combat = { path = "../crates/mw-mod-combat", optional = true }
 mw-mod-economy = { path = "../crates/mw-mod-economy" }
 mw-mod-waypoints = { path = "../crates/mw-mod-waypoints" }
+mw-village = { path = "../crates/mw-village" }
 anyhow = "1"
 quinn = { version = "0.11.12", default-features = false, features = ["runtime-tokio", "rustls-aws-lc-rs"] }
 rcgen = { version = "0.14.7", default-features = false, features = ["aws_lc_rs", "pem"] }
@@ -44,12 +45,14 @@ mw-console-gateway = { path = "../crates/mw-console-gateway" }
 mw-map = { path = "../crates/mw-map" }
 mw-map-world = { path = "../crates/mw-map-world" }
 mw-maptile = { path = "../crates/mw-maptile" }
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 mw-session = { path = "../crates/mw-session" }
 mw-journal = { path = "../crates/mw-journal" }
 mw-wire = { path = "../crates/mw-wire" }
 mw-worldgen = { path = "../crates/mw-worldgen" }
 mw-ruins = { path = "../crates/mw-ruins" }
+mw-hamlet = { path = "../crates/mw-hamlet" }
 mw-world = { path = "../crates/mw-world" }
 mw-save = { path = "../crates/mw-save" }
 mw-runtime = { path = "../crates/mw-runtime" }

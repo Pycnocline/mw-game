@@ -48,7 +48,18 @@ impl Worker {
             }
         }
         if let Some(view) = self.wildlife.view() {
+            let villagers = view.actors.iter().any(|a| a.kind == "base:villager");
             self.emit(SessionEvent::Wildlife(view));
+            if villagers {
+                self.sync_village().await;
+            }
+        }
+    }
+
+    /// 取村庄记录。取不到就等下一轮，连接问题由生物同步处理。
+    async fn sync_village(&mut self) {
+        if let Ok(data) = self.client.fetch_village(self.cfg.mode).await {
+            self.emit(SessionEvent::Village(data));
         }
     }
 }

@@ -1004,6 +1004,14 @@ name = "mw-gridstore"
 version = "0.2.0"
 
 [[package]]
+name = "mw-hamlet"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-headless"
 version = "0.2.0"
 dependencies = [

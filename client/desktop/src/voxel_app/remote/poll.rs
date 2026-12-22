@@ -62,6 +62,7 @@ impl Play {
                 SessionEvent::Inventory { creative, data, .. } => {
                     self.remote_inv.offer(creative, data)
                 }
+                SessionEvent::Village(data) => self.game.adopt_village(&data),
                 SessionEvent::ChestContents { pos, data, .. } => {
                     let pos = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
                     let Some(open) = self.remote_inv.chest_arrived(pos, self.vui.open_box_pos())

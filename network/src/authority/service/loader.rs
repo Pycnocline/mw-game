@@ -2,9 +2,10 @@
 
 use anyhow::{ensure, Context, Result};
 use mw_save::DirStore;
-use mw_world::{BlockId, BlockRegistry, Chunk, ChunkPos, Registry};
+use mw_world::{BlockDef, BlockId, BlockRegistry, Chunk, ChunkPos, Registry};
 use mw_worldgen::versioning::{read_pin, GeneratorCatalog, DEFAULT_PRESET};
 use mw_worldgen::{decode_overrides, restore_world, Palette, SerialDispatch, WorldGen};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 /// 一个维度的区块来源：先读该维度存档里的区块，没有就按钉选的生成器生成。
@@ -45,6 +46,18 @@ impl Loader {
         }
         let mut original = Registry::new();
         let palette = Palette::register(&mut original).map_err(anyhow::Error::msg)?;
+        // 小村用到的几种方块不在调色板里，按名字补进生成器的编号表；缺哪种就不建村。
+        for name in mw_hamlet::BLOCKS.into_iter().skip(1) {
+            if original.lookup(name).is_none() && registry.lookup(name).is_some() {
+                original
+                    .register(BlockDef::solid(name, 1))
+                    .map_err(anyhow::Error::msg)?;
+            }
+        }
+        let hamlet_ids: BTreeMap<&str, BlockId> = mw_hamlet::BLOCKS
+            .into_iter()
+            .filter_map(|n| original.lookup(n).map(|id| (n, id)))
+            .collect();
         let mut remap = Vec::new();
         for i in 0..original.len() {
             let name = &original
@@ -78,9 +91,13 @@ impl Loader {
         catalog
             .register(1, move |seed, preset| {
                 match preset {
-                    DEFAULT_PRESET => Ok(mw_ruins::dress_home(
-                        restore_world(seed, palette.clone(), overrides.clone()),
+                    DEFAULT_PRESET => Ok(mw_hamlet::dress(
+                        mw_ruins::dress_home(
+                            restore_world(seed, palette.clone(), overrides.clone()),
+                            preset,
+                        ),
                         preset,
+                        |n| hamlet_ids.get(n).copied(),
                     )),
                     // 展示世界等单机存档钉选的超平坦预设，服务端同样能续生成。
                     mw_worldgen::FLAT_PRESET => {

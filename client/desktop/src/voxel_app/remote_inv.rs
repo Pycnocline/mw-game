@@ -92,6 +92,17 @@ fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
         RemoteCmd::Boat { op, id, pos_mm } => SessionCmd::Boat { op, id, pos_mm },
         RemoteCmd::Vehicle { op, id, pos } => SessionCmd::Vehicle { op, id, pos },
         RemoteCmd::Crew { post, order } => SessionCmd::Crew { post, order },
+        RemoteCmd::Village {
+            op,
+            id,
+            pos_mm,
+            offer,
+        } => SessionCmd::Village {
+            op,
+            id,
+            pos_mm,
+            offer,
+        },
         RemoteCmd::FeedHound { actor_id } => SessionCmd::FeedHound { actor_id },
         RemoteCmd::Inv {
             kind,

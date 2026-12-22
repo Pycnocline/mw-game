@@ -23,6 +23,8 @@ pub(crate) struct UtilityState {
     pub(crate) casting: Option<BlockPos>,
     /// 本帧右键找的村民，等界面取走。
     pub(crate) trading: Option<u64>,
+    /// 下一次查附近小村的游戏时刻。
+    pub(crate) hamlet_check_ms: u64,
     /// 正在变色的篝火。
     pub(crate) flames: Vec<crate::bucket_use::campfire::Burning>,
 }

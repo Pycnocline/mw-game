@@ -72,7 +72,11 @@ impl VoxelGame {
         if self.pick_remote_light(out.action, out.target, held) {
             out.action = None;
         }
-        let used = boat || self.pick_remote_use(out.action);
+        let villager = self.pick_remote_villager(&input, &out, survival.as_deref());
+        if villager {
+            out.action = None;
+        }
+        let used = boat || villager || self.pick_remote_use(out.action);
         let used = used
             || matches!(out.action, Some(UseAction::Use(c))
                 if self.pick_remote_chip(BlockPos::new(c.x, c.y, c.z), &mut notes));

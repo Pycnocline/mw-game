@@ -15,8 +15,7 @@ use mw_mod_containers::{ContainersStage, CONTAINERS_ID};
 use mw_mod_environment::EnvironmentStage;
 use mw_mod_factory::FACTORY_ID;
 use mw_mod_player::{PlayerDomain, PlayerStage};
-use mw_runtime::action::Stage;
-use mw_runtime::{Domain, RawCmd};
+use mw_runtime::{action::Stage, Domain, RawCmd};
 use mw_session::{OpId, PlayerId};
 use std::collections::BTreeSet;
 
@@ -27,9 +26,8 @@ pub(super) struct Replayed {
     pub(super) redone: usize,
     /// 已含而跳过的记录数。
     pub(super) skipped: usize,
-    /// 重建的封存数。
+    /// 重建的封存数与被作废的记录数。
     pub(super) sealed: usize,
-    /// 被作废的记录数。
     pub(super) voided: usize,
     /// 重放结束时工厂被推进到的游戏毫秒（日志里最晚的记录或心跳）；没有记录为 0。
     pub(super) factory_ms: u64,
@@ -158,6 +156,8 @@ fn redo(
             if st.diets.stable_rev(rec.player) != d.post_rev {
                 bail!("domain {} redone to revision {}", d.name, d.post_rev);
             }
+        } else if d.name == super::wildlife::village::DOMAIN {
+            st.wildlife.village = super::wildlife::village::Village::decode(&d.stage)?;
         } else if d.name == ENV_JOURNAL_DOMAIN {
             let stage = EnvironmentStage::decode(&d.stage)
                 .map_err(|e| anyhow!("environment stage: {e}"))?;

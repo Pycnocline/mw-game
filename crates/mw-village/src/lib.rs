@@ -16,3 +16,20 @@ pub use ledger::{Ledger, Quote, TradeError};
 pub use offer::{CatalogError, Gate, Offer, OfferBook, Side, OFFERS_JSON};
 pub use resident::{Post, Profession, Resident};
 pub use state::{Member, VillageState, DOMAIN};
+
+/// 村民的生物种类名。单机与服务端登记同一个。
+pub const VILLAGER_KIND: &str = "base:villager";
+/// 邀请村民住下的物品。
+pub const INVITE_ITEM: &str = "village_invite";
+
+/// 按背包里的金属判断玩家走到了哪个时代（游戏里还没有时代记录）。
+pub fn era_of(has: impl Fn(&str) -> bool) -> u8 {
+    let any = |keys: &[&str]| keys.iter().any(|k| has(k));
+    if any(&["iron_ingot", "iron_pick", "iron_axe", "iron_shovel"]) {
+        2
+    } else if any(&["bronze_pick", "bronze_axe", "bronze_shovel", "copper_ingot"]) {
+        1
+    } else {
+        0
+    }
+}

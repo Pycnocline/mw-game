@@ -114,6 +114,7 @@ mw-bench = { path = "crates/mw-bench" }
 mw-keymap = { path = "crates/mw-keymap" }
 mw-ui = { path = "crates/mw-ui" }
 mw-ruins = { path = "crates/mw-ruins" }
+mw-hamlet = { path = "crates/mw-hamlet" }
 mw-machine-ui = { path = "crates/mw-machine-ui" }
 mw-oredist = { path = "crates/mw-oredist" }
 mw-world = { path = "crates/mw-world" }

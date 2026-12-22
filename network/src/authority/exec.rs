@@ -87,6 +87,9 @@ pub(super) fn execute_command(
         AuthorityCommand::Attack { .. } => {
             super::exec_attack::run_attack(st, ticket, (player, op, digest), cmd, now)
         }
+        AuthorityCommand::Village { .. } => {
+            super::exec_village::run_village(st, ticket, (player, op, digest), cmd, now)
+        }
         AuthorityCommand::Boat { .. } => {
             super::exec_vehicle::run_vehicle(st, ticket, (player, op, digest), cmd, now)
         }

@@ -2,7 +2,7 @@
 
 use crate::{Ledger, OfferBook, Profession, Quote, Resident, Side, TradeError};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// 本包的存档域。
 pub const DOMAIN: &str = "village";
@@ -33,6 +33,9 @@ pub struct VillageState {
     /// 累计入住过几位，决定下一位的行当和名字。
     arrived: u64,
     members: BTreeMap<u64, Member>,
+    /// 已经住进过村民的小村（按生成单元记）。
+    #[serde(default)]
+    founded: BTreeSet<[i64; 2]>,
 }
 
 impl VillageState {
@@ -60,6 +63,16 @@ impl VillageState {
                 ledger,
             },
         );
+    }
+
+    /// 这座小村还没住过人时记下来并返回真；每座只住一次。
+    pub fn found(&mut self, cell: [i64; 2]) -> bool {
+        self.founded.insert(cell)
+    }
+
+    /// 这座小村住过人没有。
+    pub fn is_founded(&self, cell: [i64; 2]) -> bool {
+        self.founded.contains(&cell)
     }
 
     /// 村民离开。

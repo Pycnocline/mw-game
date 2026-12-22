@@ -1061,6 +1061,14 @@ name = "mw-gridstore"
 version = "0.2.0"
 
 [[package]]
+name = "mw-hamlet"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-husbandry"
 version = "0.2.0"
 dependencies = [
@@ -1489,6 +1497,7 @@ dependencies = [
  "mw-crew",
  "mw-factory-host",
  "mw-fleet",
+ "mw-hamlet",
  "mw-items",
  "mw-journal",
  "mw-map",
@@ -1530,12 +1539,14 @@ dependencies = [
  "mw-telemetry",
  "mw-transport",
  "mw-vault-host",
+ "mw-village",
  "mw-wire",
  "mw-world",
  "mw-worldgen",
  "quinn",
  "rcgen",
  "rustls",
+ "serde",
  "serde_json",
  "tempfile",
  "tokio",
@@ -1856,6 +1867,14 @@ version = "0.2.0"
 dependencies = [
  "mw-motion",
  "rapier3d",
+]
+
+[[package]]
+name = "mw-village"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -82,6 +82,8 @@ pub enum SessionEvent {
     },
     /// 可见生物和权威环境。
     Wildlife(WildlifeView),
+    /// 本人眼里的村庄（村民记录与工分）的编码，视野里有村民时随生物一起取。
+    Village(Vec<u8>),
     /// 周围的载具，每秒约二十次。
     Vehicles(mw_network::authority::VehicleFrame),
     /// 玩家附近管里的货、机器进出面和厂房搬运车，每次都是完整的一份。

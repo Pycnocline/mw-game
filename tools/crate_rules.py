@@ -85,6 +85,7 @@ CRATES = {
     "mw-ring": ("crates/mw-ring", set()),
     "mw-rites": ("crates/mw-rites", {"serde", "serde_json"}),
     "mw-ruins": ("crates/mw-ruins", {"mw-world", "mw-worldgen"}),
+    "mw-hamlet": ("crates/mw-hamlet", {"mw-world", "mw-worldgen"}),
     "mw-runtime": ("crates/mw-runtime", {"mw-migrate", "mw-save", "mw-telemetry", "rayon"}),
     "mw-sandbox": ("crates/mw-sandbox", {"mw-items", "mw-world"}),
     "mw-save": ("crates/mw-save", {"mw-world"}),

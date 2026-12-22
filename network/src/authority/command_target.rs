@@ -18,6 +18,7 @@ impl AuthorityCommand {
             | Self::Eat { .. }
             | Self::Attack { .. }
             | Self::Boat { .. }
+            | Self::Village { .. }
             | Self::Vehicle { .. }
             | Self::FeedHound { .. }
             | Self::Craft { .. }
@@ -44,7 +45,11 @@ impl AuthorityCommand {
     pub fn receipt_target_ok(&self, chunk: ChunkPos) -> bool {
         matches!(
             self,
-            Self::Pickup { .. } | Self::Attack { .. } | Self::Boat { .. } | Self::Vehicle { .. }
+            Self::Pickup { .. }
+                | Self::Attack { .. }
+                | Self::Boat { .. }
+                | Self::Vehicle { .. }
+                | Self::Village { .. }
         ) || chunk == self.chunk_pos()
     }
 
@@ -65,6 +70,7 @@ impl AuthorityCommand {
             | Self::Eat { .. }
             | Self::Attack { .. }
             | Self::Boat { .. }
+            | Self::Village { .. }
             | Self::Vehicle { .. }
             | Self::FeedHound { .. }
             | Self::Craft { .. }

@@ -98,6 +98,7 @@ impl AuthorityCommand {
                 put_pos(&mut out, pos_mm);
                 Ok(out)
             }
+            Self::Village { .. } => self.encode_village(),
             Self::Vehicle { op, id, pos } => {
                 let mut out = vec![24, *op];
                 out.extend_from_slice(&id.to_le_bytes());
@@ -286,6 +287,7 @@ impl AuthorityCommand {
                 })
             }
             23 => super::circuit_chip::decode_command(input),
+            26 => Self::decode_village(input),
             other => bail!("unknown authority command tag {other}"),
         }
     }
