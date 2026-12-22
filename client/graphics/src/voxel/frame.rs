@@ -29,12 +29,22 @@ impl VoxelRenderer {
         self.shadow_on = self.shadow.is_some()
             && self.effects.has(super::effects::Effects::SHADOW)
             && sun_casts_shadows(sky.sun_dir);
-        let (shadow_dirty, light_vp) =
-            self.shadow_cache
-                .update(self.shadow_on, eye, Vec3::from(sky.sun_dir), |e, s| {
-                    shadow_matrix(e, s, shadow_radius, shadow_size)
-                });
-        self.shadow_dirty = shadow_dirty;
+        let far_on = self.shadow_on && self.shadow.as_ref().is_some_and(|s| s.has_far);
+        let (far_size, far_radius) = super::shadow::FAR;
+        let maps = [
+            (self.shadow_on, shadow_radius, shadow_size),
+            (far_on, far_radius, far_size),
+        ];
+        let mut light = [Mat4::IDENTITY; 2];
+        for (i, (on, radius, size)) in maps.into_iter().enumerate() {
+            let layer = &mut self.casters[i];
+            (layer.dirty, light[i]) =
+                layer
+                    .cache
+                    .update(on, eye, Vec3::from(sky.sun_dir), |e, s| {
+                        shadow_matrix(e, s, radius, size)
+                    });
+        }
         let globals = Globals {
             view_proj: view.raster.to_cols_array(),
             inv_view_proj: view.raster.inverse().to_cols_array(),
@@ -49,13 +59,15 @@ impl VoxelRenderer {
             ],
             zenith: f(sky.zenith, sky.dusk),
             horizon: f(sky.horizon, 0.),
-            light_vp: light_vp.to_cols_array(),
+            light_vp: light[0].to_cols_array(),
             shadow: [
                 f32::from(self.shadow_on),
                 1. / shadow_size as f32,
                 shadow_radius,
                 sky.overcast,
             ],
+            far_vp: light[1].to_cols_array(),
+            far: [f32::from(far_on), 1. / far_size as f32, far_radius, 0.],
         };
         queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&globals));
         let mut times = [Duration::ZERO; 4];
@@ -105,7 +117,7 @@ impl VoxelRenderer {
             arena_v,
             arena_i,
         )
-        .with_shadow_redraws(self.shadow_cache.redraws());
+        .with_shadow_redraws(self.casters.iter().map(|c| c.cache.redraws()).sum());
         self.select_shadow_casters(device, queue, eye);
     }
 

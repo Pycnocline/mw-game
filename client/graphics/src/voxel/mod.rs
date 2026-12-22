@@ -29,6 +29,7 @@ mod select;
 mod select_tests;
 pub mod shadow;
 mod shadow_cache;
+mod shadow_layer;
 mod stats;
 pub mod textures;
 
@@ -37,7 +38,7 @@ pub use stats::VoxelStats;
 
 use crate::pipeline::Output;
 use arena::Arena;
-use batch::{BatchPlan, DrawIndexedIndirectArgs};
+use batch::DrawIndexedIndirectArgs;
 use chunk_table::ChunkTable;
 use dynamic::DynamicRing;
 use gpu_buf::GrowBuffer;
@@ -48,8 +49,6 @@ use wgpu::*;
 
 /// Initial capacity hint for the growable chunk origins buffer (no longer truncates draws).
 pub const INITIAL_DRAWN_CAP: usize = 4096;
-/// Most chunks drawn into the shadow map; the nearest win.
-pub const MAX_SHADOW: usize = 1024;
 /// One chunk origin (xyz + pad) per draw in the origins storage buffer.
 const ORIGIN_BYTES: u64 = 16;
 /// Byte size of one indirect indexed draw command.
@@ -68,29 +67,27 @@ struct Globals {
     horizon: [f32; 4],
     light_vp: [f32; 16],
     shadow: [f32; 4],
+    far_vp: [f32; 16],
+    far: [f32; 4],
 }
 
 // 不支持间接执行的设备也不能创建带 INDIRECT 用途的缓冲。
 struct IndirectBuffers {
-    shadow: GrowBuffer,
     opaque: GrowBuffer,
     translucent: GrowBuffer,
 }
 
+/// 能放下 `count` 条绘制命令的间接参数缓冲，不够时自己变大。
+fn indirect_buffer(device: &Device, label: &'static str, count: u64) -> GrowBuffer {
+    let usage = BufferUsages::INDIRECT | BufferUsages::COPY_DST;
+    GrowBuffer::new(device, label, INDIRECT_BYTES * count, usage)
+}
+
 impl IndirectBuffers {
     fn new(device: &Device) -> Self {
-        let buffer = |label, count| {
-            GrowBuffer::new(
-                device,
-                label,
-                INDIRECT_BYTES * count,
-                BufferUsages::INDIRECT | BufferUsages::COPY_DST,
-            )
-        };
         Self {
-            shadow: buffer("shadow indirect", MAX_SHADOW as u64),
-            opaque: buffer("opaque indirect", INITIAL_DRAWN_CAP as u64),
-            translucent: buffer("translucent indirect", 1024),
+            opaque: indirect_buffer(device, "opaque indirect", INITIAL_DRAWN_CAP as u64),
+            translucent: indirect_buffer(device, "translucent indirect", 1024),
         }
     }
 }
@@ -107,12 +104,8 @@ pub struct VoxelRenderer {
     globals: Buffer,
     origins: GrowBuffer,
     origin_layout: BindGroupLayout,
-    /// 投射阴影的区块由近到远，与它们的批计划；和主画面共用 `origins`。
-    shadow_order: select::NearFar,
-    shadow_plan: BatchPlan,
-    shadow_heads: Vec<u32>,
-    shadow_cache: shadow_cache::ShadowCache,
-    shadow_dirty: bool,
+    /// 近处、远处两张阴影图各自的投射体。
+    casters: [shadow_layer::ShadowLayer; 2],
     dynamic_origin_group: BindGroup,
     dynamic: DynamicRing,
     groups: [BindGroup; 3],
@@ -191,11 +184,7 @@ impl VoxelRenderer {
                 origin_usage,
             ),
             origin_layout: b.origin_layout,
-            shadow_order: select::NearFar::default(),
-            shadow_heads: Vec::new(),
-            shadow_plan: BatchPlan::default(),
-            shadow_cache: shadow_cache::ShadowCache::default(),
-            shadow_dirty: false,
+            casters: shadow_layer::ShadowLayer::pair(device, mdi),
             dynamic_origin_group: b.dynamic_origin_group,
             dynamic: DynamicRing::new(device),
             layers: layers.table,
@@ -240,7 +229,7 @@ impl VoxelRenderer {
         // 时域超分那套还是旧包的，等重新编译。
         self.wide = None;
         // 新的阴影图是空的，下一帧重画。
-        self.shadow_cache = shadow_cache::ShadowCache::default();
+        self.casters.iter_mut().for_each(|c| c.cache.reset());
         Ok(())
     }
 

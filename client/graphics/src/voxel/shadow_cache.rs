@@ -8,12 +8,36 @@ pub const HYSTERESIS_BLOCKS: f32 = 1.0;
 /// 太阳方向角度变化重绘阈值（弧度，约 0.23°）。
 pub const SUN_ANGLE_THRESHOLD_RAD: f32 = 0.004;
 
-/// 判定区块变更是否落入阴影范围的半径（与阴影投射体筛选一致）。
-pub const SHADOW_REACH: f32 = super::shadow::RADIUS + 14.0;
+/// 多久重画一次：近处紧跟相机和方块变化，远处少画几次。
+#[derive(Clone, Copy, Debug)]
+struct Rules {
+    /// 相机滞回缓冲框半宽（格）。
+    hysteresis: f32,
+    /// 太阳转过多少弧度重画。
+    sun_angle: f32,
+    /// 判定区块变更是否落入阴影范围的半径（与阴影投射体筛选一致）。
+    reach: f32,
+    /// 只因区块变更而重画时，与上次至少隔多少帧。边走边载入区块时不至于每帧重画。
+    rest: u32,
+}
+
+impl Default for Rules {
+    fn default() -> Self {
+        Self {
+            hysteresis: HYSTERESIS_BLOCKS,
+            sun_angle: SUN_ANGLE_THRESHOLD_RAD,
+            reach: super::shadow::RADIUS + 14.0,
+            rest: 0,
+        }
+    }
+}
 
 /// 阴影图缓存状态：追踪上次重绘时的锚点相机、太阳方向、矩阵与范围内脏标志。
 #[derive(Clone, Debug, Default)]
 pub struct ShadowCache {
+    rules: Rules,
+    /// 距上次重画多少帧。
+    age: u32,
     valid: bool,
     last_shadow_on: bool,
     anchor_eye: Vec3,
@@ -24,6 +48,29 @@ pub struct ShadowCache {
 }
 
 impl ShadowCache {
+    /// 近处阴影图的规则。
+    pub fn near() -> Self {
+        Self::default()
+    }
+
+    /// 远处阴影图的规则：纹素大三倍，走出几格、太阳多转一点都看不出来。
+    pub fn far() -> Self {
+        Self {
+            rules: Rules {
+                hysteresis: 8.0,
+                sun_angle: 2.0 * SUN_ANGLE_THRESHOLD_RAD,
+                reach: super::shadow::FAR.1 + 14.0,
+                rest: 20,
+            },
+            ..Self::default()
+        }
+    }
+
+    /// 换了阴影图或着色器包：下一帧必须重画。
+    pub fn reset(&mut self) {
+        self.valid = false;
+    }
+
     /// 通知某区块已上传/替换/移除；仅当其中心位于阴影范围内时置脏。
     pub fn mark_chunk_changed(&mut self, key: [i32; 3]) {
         if !self.valid || !self.last_shadow_on {
@@ -32,7 +79,7 @@ impl ShadowCache {
         }
         let centre =
             Vec3::new(key[0] as f32, key[1] as f32, key[2] as f32) * 16.0 + Vec3::splat(8.0);
-        if centre.distance_squared(self.anchor_eye) <= SHADOW_REACH * SHADOW_REACH {
+        if centre.distance_squared(self.anchor_eye) <= self.rules.reach * self.rules.reach {
             self.chunks_dirty = true;
         }
     }
@@ -61,16 +108,16 @@ impl ShadowCache {
             return (false, Mat4::IDENTITY);
         }
         let sun_norm = sun_dir.try_normalize().unwrap_or(sun_dir);
-        let moved_out = (eye.x - self.anchor_eye.x).abs() > HYSTERESIS_BLOCKS
-            || (eye.y - self.anchor_eye.y).abs() > HYSTERESIS_BLOCKS
-            || (eye.z - self.anchor_eye.z).abs() > HYSTERESIS_BLOCKS;
+        self.age = self.age.saturating_add(1);
+        let moved_out = (eye - self.anchor_eye).abs().max_element() > self.rules.hysteresis;
+        let chunks_dirty = self.chunks_dirty && self.age > self.rules.rest;
         let sun_moved =
-            sun_norm.dot(self.last_sun_dir).clamp(-1.0, 1.0).acos() > SUN_ANGLE_THRESHOLD_RAD;
-        let redraw =
-            !self.valid || !self.last_shadow_on || self.chunks_dirty || moved_out || sun_moved;
+            sun_norm.dot(self.last_sun_dir).clamp(-1.0, 1.0).acos() > self.rules.sun_angle;
+        let redraw = !self.valid || !self.last_shadow_on || chunks_dirty || moved_out || sun_moved;
         if redraw {
             let vp = build_vp(eye, sun_dir);
             self.valid = true;
+            self.age = 0;
             self.last_shadow_on = true;
             self.anchor_eye = eye;
             self.last_sun_dir = sun_norm;
@@ -169,5 +216,29 @@ mod tests {
         assert_eq!(vp_on, fake_vp(eye2, sun1));
         assert_eq!(vp_on, cache.cached_light_vp());
         assert_eq!(cache.redraws(), 5);
+    }
+
+    #[test]
+    fn the_far_map_waits_between_chunk_changes_but_never_drops_one() {
+        let mut cache = ShadowCache::far();
+        let (eye, sun) = (Vec3::new(8.0, 64.0, 8.0), Vec3::new(0.2, 0.95, 0.1));
+        assert!(cache.update(true, eye, sun, fake_vp).0);
+        // 每帧都有新区块：隔够帧数才重画一次。
+        let mut frames = Vec::new();
+        for frame in 1..=60 {
+            cache.mark_chunk_changed([10, 4, 0]);
+            if cache.update(true, eye, sun, fake_vp).0 {
+                frames.push(frame);
+            }
+        }
+        assert_eq!(frames, [21, 42]);
+        // 最后一次变更不会漏掉。
+        assert!((0..21).any(|_| cache.update(true, eye, sun, fake_vp).0));
+        assert!(!(0..40).any(|_| cache.update(true, eye, sun, fake_vp).0));
+        // 走几步不重画，走远了立刻重画。
+        assert!(!cache.update(true, eye + Vec3::X * 7.0, sun, fake_vp).0);
+        assert!(cache.update(true, eye + Vec3::X * 9.0, sun, fake_vp).0);
+        cache.reset();
+        assert!(cache.update(true, eye + Vec3::X * 9.0, sun, fake_vp).0);
     }
 }

@@ -202,3 +202,37 @@ fn rain_falls_only_under_open_sky() {
         assert!(dry == rain(0., false, Effects::ALL), "雨停后还有雨丝");
     }
 }
+
+/// 近处阴影图照不到的地方：高档仍有影子，低档算作全亮，不会整片误判成背光。
+#[test]
+fn far_ground_is_shaded_on_the_high_tier_and_never_falsely_dark() {
+    let far = |x: i32| {
+        let mut opaque = MeshPart::default();
+        slab(&mut opaque, 1., [0., 0., 16., 16.], 0, 0);
+        slab(&mut opaque, 7., [4., 4., 12., 12.], 0, 0);
+        ChunkMesh {
+            key: [x, 0, 0],
+            revision: 1,
+            opaque,
+            translucent: MeshPart::default(),
+        }
+    };
+    for pack in [ShaderPack::builtin_low(), ShaderPack::builtin_high()] {
+        let Some(mut r) = open(&pack) else { return };
+        // 太阳低的时候，一侧的地面沿光线方向超出近处阴影图的深度范围。
+        for x in [-6, 6] {
+            let (v, device) = r.voxels().expect("区块");
+            v.clear();
+            v.upload(device, &[far(x)]);
+            let look = Vec3::new(x as f32, -0.4, 0.8);
+            let with = shot(&mut r, Effects::ALL, 0.3, look);
+            let without = shot(&mut r, Effects::ALL.without(Effects::SHADOW), 0.3, look);
+            assert_eq!(
+                with != without,
+                pack.tier == Tier::High,
+                "{:?} {x}",
+                pack.tier
+            );
+        }
+    }
+}

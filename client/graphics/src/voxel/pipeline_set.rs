@@ -25,6 +25,8 @@ pub(crate) struct PipelineSet {
     pub sky: RenderPipeline,
     /// 只写深度的阴影管线，低档和高档才有。
     pub shadow: Option<RenderPipeline>,
+    /// 同上，画远处那张，内置高档才有。
+    pub far_shadow: Option<RenderPipeline>,
     /// 画云图，内置高档才有。
     pub clouds: Option<RenderPipeline>,
 }
@@ -66,7 +68,13 @@ impl Layouts {
     pub fn shadow_map(&self, device: &Device, queue: &Queue, pack: &ShaderPack) -> Option<Shadow> {
         let area = pack.tier.shadow_map()?;
         let clouds = Clouds::new(device, queue, pack.linear());
-        Some(super::shadow::create(device, &self.shadow, area, clouds))
+        Some(super::shadow::create(
+            device,
+            &self.shadow,
+            area,
+            pack.linear(),
+            clouds,
+        ))
     }
 
     /// 云图换了尺寸后重建第 3 组。
@@ -90,6 +98,7 @@ impl Layouts {
         let world = if shadowed { &self.shadowed } else { &self.base };
         // 立体云的天空要读云图，它在第 3 组。
         let sky = if pack.linear() { world } else { &self.sky };
+        let depth_only = |entry| super::shadow::pipeline(device, &module, &self.base, entry);
         let make = |label, layout, vs, fs, blend: bool, sky: bool| {
             device.create_render_pipeline(&RenderPipelineDescriptor {
                 label: Some(label),
@@ -138,7 +147,8 @@ impl Layouts {
             clouds: pack
                 .linear()
                 .then(|| cloud_pipeline(device, &module, world)),
-            shadow: shadowed.then(|| super::shadow::pipeline(device, &module, &self.base)),
+            shadow: shadowed.then(|| depth_only("shadow_vs")),
+            far_shadow: pack.linear().then(|| depth_only("far_shadow_vs")),
         };
         match pollster::block_on(validation.pop()) {
             Some(e) => Err(e.to_string()),

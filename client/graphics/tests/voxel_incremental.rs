@@ -140,7 +140,14 @@ fn incremental_updates_draw_the_same_picture_as_a_fresh_renderer() {
                 live.voxels().unwrap().0.remove(key);
                 world.remove(&key);
             }
-            let eye = Vec3::new((step / 2) as f32 * 3., 6., 30.);
+            // 每次移动都超出远处阴影图的缓冲框，两边才以同一个位置为中心。
+            let eye = Vec3::new((step / 2) as f32 * 9., 6., 30.);
+            if tier == Tier::High {
+                // 远处的影子在区块变更后最多晚二十帧更新，等它跟上再比。
+                for _ in 0..21 {
+                    shoot(&mut live, eye, &dir.join("live.png"));
+                }
+            }
             let got = shoot(&mut live, eye, &dir.join("live.png"));
             let mut whole = open(compat, tier).unwrap();
             let all: Vec<_> = world.values().cloned().collect();

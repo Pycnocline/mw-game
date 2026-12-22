@@ -3,11 +3,17 @@ use super::clouds::{self, Clouds};
 use crate::pipeline::DEPTH;
 use wgpu::*;
 
-/// Largest half-width in blocks any tier covers; see [`Tier::shadow_map`](super::pack::Tier::shadow_map).
+/// Largest half-width in blocks any tier's near map covers; see [`Tier::shadow_map`](super::pack::Tier::shadow_map).
 pub const RADIUS: f32 = 64.;
+/// 远处阴影图的边长（纹素）和覆盖半径（格），只有内置高档有。
+pub const FAR: (u32, f32) = (2048, 192.);
 
 pub struct Shadow {
     pub view: TextureView,
+    /// 远处阴影图；没有这一层时是一张 1×1 的占位贴图。
+    pub far_view: TextureView,
+    /// 有没有远处这一层。
+    pub has_far: bool,
     sampler: Sampler,
     /// 立体云的贴图，和阴影图绑在同一组。
     pub(super) clouds: Clouds,
@@ -21,17 +27,19 @@ pub struct Shadow {
 }
 
 pub(super) fn layout(device: &Device) -> BindGroupLayout {
-    let own = [
-        BindGroupLayoutEntry {
-            binding: 0,
-            visibility: ShaderStages::FRAGMENT,
-            ty: BindingType::Texture {
-                sample_type: TextureSampleType::Depth,
-                view_dimension: TextureViewDimension::D2,
-                multisampled: false,
-            },
-            count: None,
+    let map = |binding| BindGroupLayoutEntry {
+        binding,
+        visibility: ShaderStages::FRAGMENT,
+        ty: BindingType::Texture {
+            sample_type: TextureSampleType::Depth,
+            view_dimension: TextureViewDimension::D2,
+            multisampled: false,
         },
+        count: None,
+    };
+    let own = [
+        map(0),
+        map(6),
         BindGroupLayoutEntry {
             binding: 1,
             visibility: ShaderStages::FRAGMENT,
@@ -46,28 +54,36 @@ pub(super) fn layout(device: &Device) -> BindGroupLayout {
     })
 }
 
-/// Depth texture and the group that samples it.
+fn depth_map(device: &Device, label: &str, size: u32) -> TextureView {
+    device
+        .create_texture(&TextureDescriptor {
+            label: Some(label),
+            size: Extent3d {
+                width: size,
+                height: size,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: TextureDimension::D2,
+            format: DEPTH,
+            usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        })
+        .create_view(&TextureViewDescriptor::default())
+}
+
+/// Depth textures and the group that samples them. `has_far` 时另建远处那张。
 pub(super) fn create(
     device: &Device,
     layout: &BindGroupLayout,
     (size, radius): (u32, f32),
+    has_far: bool,
     clouds: Clouds,
 ) -> Shadow {
-    let texture = device.create_texture(&TextureDescriptor {
-        label: Some("voxel shadow map"),
-        size: Extent3d {
-            width: size,
-            height: size,
-            depth_or_array_layers: 1,
-        },
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: TextureDimension::D2,
-        format: DEPTH,
-        usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING,
-        view_formats: &[],
-    });
-    let view = texture.create_view(&TextureViewDescriptor::default());
+    let view = depth_map(device, "voxel shadow map", size);
+    let far_size = if has_far { FAR.0 } else { 1 };
+    let far_view = depth_map(device, "voxel far shadow map", far_size);
     let sampler = device.create_sampler(&SamplerDescriptor {
         mag_filter: FilterMode::Linear,
         min_filter: FilterMode::Linear,
@@ -76,9 +92,11 @@ pub(super) fn create(
         address_mode_v: AddressMode::ClampToEdge,
         ..Default::default()
     });
-    let [group, cloud_group] = groups(device, layout, &view, &sampler, &clouds);
+    let [group, cloud_group] = groups(device, layout, [&view, &far_view], &sampler, &clouds);
     Shadow {
         view,
+        far_view,
+        has_far,
         sampler,
         clouds,
         group,
@@ -91,7 +109,7 @@ pub(super) fn create(
 fn groups(
     device: &Device,
     layout: &BindGroupLayout,
-    view: &TextureView,
+    [near, far]: [&TextureView; 2],
     sampler: &Sampler,
     clouds: &Clouds,
 ) -> [BindGroup; 2] {
@@ -99,7 +117,11 @@ fn groups(
         let own = [
             BindGroupEntry {
                 binding: 0,
-                resource: BindingResource::TextureView(view),
+                resource: BindingResource::TextureView(near),
+            },
+            BindGroupEntry {
+                binding: 6,
+                resource: BindingResource::TextureView(far),
             },
             BindGroupEntry {
                 binding: 1,
@@ -118,23 +140,24 @@ fn groups(
 impl Shadow {
     /// 云图换了尺寸后重建绑定。
     pub(super) fn rebind(&mut self, device: &Device, layout: &BindGroupLayout) {
-        [self.group, self.cloud_group] =
-            groups(device, layout, &self.view, &self.sampler, &self.clouds);
+        let views = [&self.view, &self.far_view];
+        [self.group, self.cloud_group] = groups(device, layout, views, &self.sampler, &self.clouds);
     }
 }
 
-/// Depth-only pipeline that fills the shadow map.
+/// Depth-only pipeline that fills a shadow map; `entry` picks which one.
 pub(super) fn pipeline(
     device: &Device,
     module: &ShaderModule,
     layout: &PipelineLayout,
+    entry: &str,
 ) -> RenderPipeline {
     device.create_render_pipeline(&RenderPipelineDescriptor {
         label: Some("voxel shadow"),
         layout: Some(layout),
         vertex: VertexState {
             module,
-            entry_point: Some("shadow_vs"),
+            entry_point: Some(entry),
             buffers: &[super::pipeline_set::VERTICES],
             compilation_options: Default::default(),
         },
@@ -173,76 +196,5 @@ impl super::VoxelRenderer {
             globals: &self.globals,
             shadow: &shadow.view,
         })
-    }
-
-    /// Picks chunks near the viewer that may cast shadows into view, sorts them
-    /// by arena page for batched rendering, and uploads the indirect args. Origins
-    /// are shared with the main pass and already written by `prepare`.
-    pub(super) fn select_shadow_casters(
-        &mut self,
-        device: &Device,
-        queue: &Queue,
-        eye: glam::Vec3,
-    ) {
-        if !self.shadow_on {
-            self.shadow_plan.clear();
-            return;
-        }
-        if !self.shadow_dirty {
-            return;
-        }
-        let radius = self.shadow.as_ref().map_or(RADIUS, |s| s.radius);
-        let reach = (radius + 14.) * (radius + 14.);
-        let table = &self.chunks;
-        let near = (0..table.len() as u32).filter(|&slot| {
-            table.chunk(slot).opaque.is_some()
-                && super::select::distance_sq(table, slot, eye) <= reach
-        });
-        self.shadow_order.sort(table, eye, near);
-        self.shadow_order.truncate(super::MAX_SHADOW);
-        super::select::plan_opaque(
-            table,
-            &self.shadow_order,
-            &mut self.shadow_heads,
-            &mut self.shadow_plan,
-        );
-        if let Some(args) = &mut self.indirect {
-            args.shadow
-                .write_bytes(device, queue, bytemuck::cast_slice(&self.shadow_plan.cmds));
-        }
-    }
-
-    /// Renders the sun shadow map when dirty, batched by arena page.
-    /// Call before the main pass; skips cleanly when clean, baseline tier, or sun too low.
-    pub fn draw_shadow(&self, encoder: &mut CommandEncoder) {
-        if !(self.shadow_on && self.shadow_dirty) {
-            return;
-        }
-        let (Some(shadow), Some(pipeline)) = (&self.shadow, &self.pipelines.shadow) else {
-            return;
-        };
-        let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
-            label: Some("voxel shadow"),
-            color_attachments: &[],
-            depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
-                view: &shadow.view,
-                depth_ops: Some(Operations {
-                    load: LoadOp::Clear(1.),
-                    store: StoreOp::Store,
-                }),
-                stencil_ops: None,
-            }),
-            ..Default::default()
-        });
-        pass.set_pipeline(pipeline);
-        pass.set_bind_group(0, &self.groups[0], &[]);
-        pass.set_bind_group(1, &self.groups[1], &[]);
-        pass.set_bind_group(2, &self.groups[2], &[]);
-        super::batch::record_plan(
-            &mut pass,
-            &self.arena,
-            &self.shadow_plan,
-            self.indirect.as_ref().map(|args| args.shadow.buffer()),
-        );
     }
 }

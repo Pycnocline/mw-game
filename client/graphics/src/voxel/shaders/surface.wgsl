@@ -1,6 +1,6 @@
 // 各档共用的方块着色：直射光、天光、灯火暖光、水面和雾。
 // 每档自己的文件提供三个函数，档位之间只差在这里：
-//   sunlit(s)                      太阳照到多少，s 是阴影图坐标
+//   sunlit(s, world)               太阳照到多少，s 是阴影图坐标，world 是世界位置
 //   cloud_layer(at, dir, back)     沿视线叠上云
 //   mirrored_clouds(at, dir, back) 水面里看到的云，可以更省
 // 空气里的光柱不在这里算，见 ../../shafts.wgsl。
@@ -10,6 +10,7 @@
 @group(2) @binding(0) var<storage, read> origins: array<vec4<f32>>;
 @group(3) @binding(0) var shadow_map: texture_depth_2d;
 @group(3) @binding(1) var shadow_cmp: sampler_comparison;
+@group(3) @binding(6) var far_map: texture_depth_2d;
 
 struct In {
     @location(0) pos: vec3<f32>,
@@ -45,11 +46,19 @@ const NORMALS = array<vec3<f32>, 6>(
 // 天光从上方来，朝下的面最暗；东西与南北略有差别，方块的棱才看得清。
 const SKY_SIDE = array<f32, 6>(0.72, 0.72, 1.0, 0.42, 0.60, 0.60);
 
-@vertex fn shadow_vs(i: In, @builtin(instance_index) inst: u32) -> @builtin(position) vec4<f32> {
+fn seen_by_sun(i: In, inst: u32, light: mat4x4<f32>) -> vec4<f32> {
     // 阴影图不是每帧重画，这里不加随风摆动，免得影子和树叶错开。
     // 叶簇不进阴影图：这一步没有透明测试，画进去会投出整块方形影子。
     if ((i.a.w >> 2u) & CARD) == CARD { return vec4(2., 2., 2., 1.); }
-    return g.light_vp * vec4(i.pos + origins[inst].xyz, 1.);
+    return light * vec4(i.pos + origins[inst].xyz, 1.);
+}
+
+@vertex fn shadow_vs(i: In, @builtin(instance_index) inst: u32) -> @builtin(position) vec4<f32> {
+    return seen_by_sun(i, inst, g.light_vp);
+}
+
+@vertex fn far_shadow_vs(i: In, @builtin(instance_index) inst: u32) -> @builtin(position) vec4<f32> {
+    return seen_by_sun(i, inst, g.far_vp);
 }
 
 @vertex fn vs(i: In, @builtin(instance_index) inst: u32) -> Out {
@@ -112,7 +121,7 @@ const SKY_SIDE = array<f32, 6>(0.72, 0.72, 1.0, 0.42, 0.60, 0.60);
 fn shade(i: Out, tex: vec4<f32>) -> vec3<f32> {
     var light = i.ambient;
     // 背着太阳的面和夜里不用查阴影。
-    if i.sun.r > 0. { light += i.sun * sunlit(i.shadow); }
+    if i.sun.r > 0. { light += i.sun * sunlit(i.shadow, i.world); }
     // 岩浆、灯这类自己发光的方块比周围亮一截。
     let glow = select(1., 1.6, (i.flags & EMISSIVE) != 0u && on(FX_LAMP));
     return to_linear(tex.rgb) * light * glow;
@@ -130,7 +139,8 @@ fn haze(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
 
 // 阴影图边缘淡出成全亮，不留一道线。
 fn shadow_edge(s: vec3<f32>) -> f32 {
-    return smoothstep(0.85, 1., max(abs(s.x - 0.5), abs(s.y - 0.5)) * 2.);
+    // 沿光线方向也有尽头，超出的地方图里没有东西可比。
+    return max(smoothstep(0.85, 1., max(abs(s.x - 0.5), abs(s.y - 0.5)) * 2.), smoothstep(0.95, 1., s.z));
 }
 
 @fragment fn opaque(i: Out) -> @location(0) vec4<f32> {
@@ -162,7 +172,7 @@ fn shadow_edge(s: vec3<f32>) -> f32 {
         // 洞里的水看不到天，反光按天光减掉。
         let graze = (1. - facing) * (1. - facing);
         let mirror = (0.04 + 0.96 * graze * graze) * i.sky * i.sky;
-        let glint = pow(max(dot(r, g.sun.xyz), 0.), 350.) * sunlit(i.shadow) * smoothstep(0.02, 0.1, g.sun.y) * sun_through();
+        let glint = pow(max(dot(r, g.sun.xyz), 0.), 350.) * sunlit(i.shadow, i.world) * smoothstep(0.02, 0.1, g.sun.y) * sun_through();
         var mirrored = sky_glow(r);
         // 俯看时反光很弱，云的倒影看不出来，省掉。
         if mirror > 0.06 { mirrored = mirrored_clouds(w, r, mirrored); }

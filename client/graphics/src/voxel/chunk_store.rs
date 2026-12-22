@@ -10,6 +10,7 @@ use std::collections::HashSet;
 use wgpu::*;
 
 /// 区块存储变更事件，统一路由到阴影缓存置脏逻辑。
+#[derive(Clone, Copy)]
 pub(super) enum ChunkChange {
     Uploaded([i32; 3]),
     Removed([i32; 3]),
@@ -35,6 +36,13 @@ fn upload_part(
 }
 
 impl VoxelRenderer {
+    /// 近处、远处两张阴影图各自判断要不要重画。
+    fn shadow_changed(&mut self, change: ChunkChange) {
+        for layer in &mut self.casters {
+            apply_shadow_invalidation(&mut layer.cache, change);
+        }
+    }
+
     /// Adds or replaces chunks whose revision changed; unchanged ones are skipped.
     pub fn upload(&mut self, device: &Device, meshes: &[ChunkMesh]) {
         for m in meshes {
@@ -64,7 +72,7 @@ impl VoxelRenderer {
                 ),
             };
             self.chunks.insert(m.key, chunk);
-            apply_shadow_invalidation(&mut self.shadow_cache, ChunkChange::Uploaded(m.key));
+            self.shadow_changed(ChunkChange::Uploaded(m.key));
         }
     }
 
@@ -83,7 +91,7 @@ impl VoxelRenderer {
     pub fn remove(&mut self, key: [i32; 3]) {
         self.free_slices(key);
         if self.chunks.remove(&key).is_some() {
-            apply_shadow_invalidation(&mut self.shadow_cache, ChunkChange::Removed(key));
+            self.shadow_changed(ChunkChange::Removed(key));
         }
     }
 
@@ -100,7 +108,7 @@ impl VoxelRenderer {
             self.remove(k);
         }
         self.dynamic.clear();
-        apply_shadow_invalidation(&mut self.shadow_cache, ChunkChange::Cleared);
+        self.shadow_changed(ChunkChange::Cleared);
     }
 
     pub fn has_chunks(&self) -> bool {
