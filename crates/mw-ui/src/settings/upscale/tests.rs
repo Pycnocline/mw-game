@@ -60,15 +60,14 @@ fn automatic_scale_follows_the_client_and_survives_saving() {
 #[test]
 fn the_method_is_kept_by_name_but_needs_its_library() {
     let mut s = Settings::default();
-    s.toggle(Field::UpscaleMethod);
     assert_eq!(s.upscale.method(), UpscaleMethod::Own);
-    assert!(s.to_json().contains("\"own\""));
+    s.toggle(Field::UpscaleMethod);
+    assert_eq!(s.upscale.method, UpscaleMethod::General, "没有库文件时跳过");
+    assert!(s.to_json().contains("\"general\""));
     assert_eq!(
         Settings::from_json(&s.to_json()).unwrap().upscale,
         s.upscale
     );
-    s.toggle(Field::UpscaleMethod);
-    assert_eq!(s.upscale.method, UpscaleMethod::General, "没有库文件时跳过");
 
     s.upscale.xess_installed = true;
     s.toggle(Field::UpscaleMethod);
@@ -76,13 +75,13 @@ fn the_method_is_kept_by_name_but_needs_its_library() {
     assert!(s.to_json().contains("xess_sr"));
     let mut back = Settings::from_json(&s.to_json()).unwrap();
     assert_eq!(back.upscale.method, UpscaleMethod::XessSr);
-    assert_eq!(back.upscale.method(), UpscaleMethod::General);
+    assert_eq!(back.upscale.method(), UpscaleMethod::Own);
     back.upscale.xess_installed = true;
     assert_eq!(back.upscale.method(), UpscaleMethod::XessSr);
     back.toggle(Field::UpscaleMethod);
     assert_eq!(back.upscale.method, UpscaleMethod::General);
     let s = Settings::from_json(r#"{"upscale": {"method": "later"}}"#).unwrap();
-    assert_eq!(s.upscale.method, UpscaleMethod::General);
+    assert_eq!(s.upscale.method, UpscaleMethod::Own);
 }
 
 #[test]

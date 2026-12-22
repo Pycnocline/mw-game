@@ -62,7 +62,7 @@ impl Default for Tracing {
             reach: 112.,
             rough: 0.6,
             rays: 2,
-            lamps: 2,
+            lamps: 3,
         }
     }
 }

@@ -10,14 +10,14 @@ const STEPS: u8 = (SCALE.1 - SCALE.0) / SCALE.2 + 1;
 /// 降低渲染比例时是否默认打开超分。macOS 的实现还没有真机验证，先由玩家自己打开。
 const AUTO: bool = !cfg!(target_os = "macos");
 
-/// 时域超分用哪种算法。存盘用名字，认不出的名字按通用算法。
+/// 时域超分用哪种算法。存盘用名字，认不出的名字按自研的。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", from = "String")]
 pub enum UpscaleMethod {
     /// 各家显卡都能用的算法。
-    #[default]
     General,
-    /// 自研的，按方块世界定制；静止画面更清楚，通用算法用不了的电脑也能用。
+    /// 自研的，按方块世界定制；静止画面更清楚，也更快，通用算法用不了的电脑也能用。
+    #[default]
     Own,
     /// XeSS-SR，要玩家自己把库文件放到游戏旁边。
     XessSr,
@@ -26,9 +26,9 @@ pub enum UpscaleMethod {
 impl From<String> for UpscaleMethod {
     fn from(name: String) -> Self {
         match name.as_str() {
-            "own" => Self::Own,
+            "general" => Self::General,
             "xess_sr" => Self::XessSr,
-            _ => Self::General,
+            _ => Self::Own,
         }
     }
 }
@@ -72,7 +72,7 @@ impl Default for UpscaleSettings {
             needs_smoothing: false,
             temporal: None,
             sharpness: 0.3,
-            method: UpscaleMethod::General,
+            method: UpscaleMethod::Own,
             generate: false,
             xess_installed: false,
         }
@@ -92,12 +92,12 @@ impl UpscaleSettings {
         self.temporal.unwrap_or(self.needs_smoothing || lowered)
     }
 
-    /// 该用的算法：库文件不在时按通用算法，选择仍然保留。
+    /// 该用的算法：库文件不在时按自研的，选择仍然保留。
     /// 替玩家打开抗锯齿时用自研的，它在哪种显卡上都能用。
     pub fn method(&self) -> UpscaleMethod {
         match self.method {
             _ if self.temporal.is_none() && self.needs_smoothing => UpscaleMethod::Own,
-            UpscaleMethod::XessSr if !self.xess_installed => UpscaleMethod::General,
+            UpscaleMethod::XessSr if !self.xess_installed => UpscaleMethod::Own,
             method => method,
         }
     }
