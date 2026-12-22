@@ -50,6 +50,9 @@ pub(crate) struct RemoteLife {
     /// 服务端最近一次回的机器进出面。
     #[cfg(feature = "factory")]
     pub(crate) faces: Vec<mw_factory_host::FaceMark>,
+    /// 认控制器方块用的蓝图表，第一次空手右键时建。
+    #[cfg(feature = "factory")]
+    pub(crate) controllers: Option<Option<mw_mod_structure::StructureSite>>,
     /// 这份在途货收到的时刻，插值用。
     #[cfg(feature = "factory")]
     pub(crate) cargo_at: Option<std::time::Instant>,

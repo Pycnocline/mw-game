@@ -62,6 +62,11 @@ impl Structures {
         self.tracked.get(&controller).map(|t| &t.last)
     }
 
+    /// Whether some blueprint takes this block as its controller.
+    pub fn is_controller(&self, block: BlockId) -> bool {
+        self.by_block.contains_key(&block)
+    }
+
     /// Controllers being followed, in position order.
     pub fn controllers(&self) -> impl Iterator<Item = BlockPos> + '_ {
         self.tracked.keys().copied()

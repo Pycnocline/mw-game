@@ -176,6 +176,11 @@ impl StructureSite {
         matches!(self.0.state(pos), Some(Check::Formed(_)))
     }
 
+    /// 这种方块是不是某张蓝图的控制器。
+    pub fn is_controller(&self, block: BlockId) -> bool {
+        self.0.is_controller(block)
+    }
+
     /// 未成形控制器的逐格清单，见 [`Structures::plan`]。
     pub fn plan(&self, pos: BlockPos) -> Option<Vec<crate::PlanCell>> {
         self.0.plan(pos)

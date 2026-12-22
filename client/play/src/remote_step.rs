@@ -70,6 +70,17 @@ impl VoxelGame {
             let ms = (dt.max(0.) * 1000.) as u32;
             self.tick_remote_eating(&input, survival.as_deref(), ms);
         }
+        // 空手点没搭完的多方块控制器：和单机一样开清单。
+        #[cfg(feature = "factory")]
+        if let Some(hit) = out
+            .target
+            .filter(|_| input.use_pressed && out.action.is_none() && held.is_none())
+        {
+            let at = BlockPos::new(hit.cell.x, hit.cell.y, hit.cell.z);
+            if self.controller_here(at) {
+                ask.opened = Some(at);
+            }
+        }
         #[cfg(feature = "factory")]
         if pouch {
             ask.opened = Some(crate::POUCH);

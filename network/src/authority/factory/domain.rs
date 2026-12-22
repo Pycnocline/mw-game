@@ -104,6 +104,10 @@ impl FactoryHost {
                 page.add_stock(&self.state.site_tray(at));
                 Some(page.encode())
             })
+            .or_else(|| {
+                let plan = self.state.structures.plan(at)?;
+                Some(mw_factory_host::PlanSheet::new(&plan).encode())
+            })
     }
 
     pub(in crate::authority) fn is_frequency_chest(

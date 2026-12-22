@@ -21,6 +21,8 @@ const TICKET: [u8; 32] = [61; 32];
 const AT: ChunkPos = ChunkPos::new(0, 0, 0);
 /// 粉碎机所在坐标，与玩家出生点同区块、视线畅通。
 const MACHINE: [i32; 3] = [2, 1, 1];
+/// 没搭完的窑体控制器。
+const KILN: [i32; 3] = [4, 1, 1];
 
 fn plan_ids() -> Vec<mw_runtime::PackManifest> {
     mw_packs::builtin()
@@ -56,6 +58,8 @@ fn make_save(dir: &Path) -> Result<Registry> {
     chunk.set(LocalPos::new(0, 0, 0), BlockId(1));
     let crusher = blocks.lookup("base:crusher").expect("crusher block");
     chunk.set(LocalPos::new(2, 1, 1), crusher);
+    let ctrl = blocks.lookup("base:kiln_ctrl").expect("kiln controller");
+    chunk.set(LocalPos::new(4, 1, 1), ctrl);
     store.begin_batch();
     store.put(AT, &chunk);
     let mut modules = mw_runtime::ModuleSet::new();
@@ -183,6 +187,28 @@ async fn window_commands_survive_crash_replay_and_boundary_saves() -> Result<()>
     assert_eq!((ore(&w), rev3), (4, rev1));
     assert!(insert(&up, 4, 6, rev3).await.is_ok());
     assert_eq!(ore(&window(&up).await?.1), 10, "背包里的 10 件全部转入机器");
+    up.handle.abort();
+    Ok(())
+}
+
+/// 联机查没搭完的控制器，服务端回搭建清单。
+#[tokio::test]
+async fn an_unfinished_controller_answers_with_its_build_list() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    make_save(&dir)?;
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let up = start(&dir, &id).await?;
+    up.client.fetch_spawn(Mode::Tcp).await?;
+    settle(&up);
+    let (_, snap) = up.client.fetch_machine(Mode::Tcp, KILN).await?;
+    let sheet = mw_factory_host::PlanSheet::decode(&snap.data.expect("控制器有清单"))
+        .map_err(|e| anyhow::anyhow!(e))?;
+    assert!(sheet.need.iter().any(|&(_, n)| n > 0), "还缺方块");
+    assert!(sheet
+        .cells
+        .iter()
+        .any(|c| c.0 == mw_world::BlockPos::new(4, 1, 1)));
     up.handle.abort();
     Ok(())
 }
