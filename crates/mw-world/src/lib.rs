@@ -31,6 +31,7 @@ mod light_rows;
 mod links;
 pub mod loader;
 pub mod lod;
+mod lod_trunk;
 pub mod lod_view;
 mod memory;
 pub mod mesh;
