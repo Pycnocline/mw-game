@@ -1,13 +1,14 @@
-//! 取窗口画面之前，先等显卡把积下的帧画到只剩一两帧。
+//! 取窗口画面之前，先看显卡积下的帧画完没有；没画完就跳过这一帧。
 //!
 //! 图形库取画面时最多等一秒，等不到就当显卡已经丢失，之后什么都画不了。
-//! 手机上第一次用到某个着色器时，一帧可能要画好几秒，所以先在这里等，这里不限时间。
+//! 手机上第一次用到某个着色器时，一帧可能要画好几秒，所以先在这里确认。
+//! 每次只等一小会儿：一直等的话收不到操作，系统会以为程序死了。
 use std::sync::{Arc, Mutex, OnceLock};
-use std::time::{Duration, Instant};
-use wgpu::{Device, PollType, SubmissionIndex};
+use std::time::Duration;
+use wgpu::{Device, PollError, PollType, SubmissionIndex};
 
-/// 等一帧超过这么久，说明显卡正忙不过来，把后面那帧也等完。
-const SLOW: Duration = Duration::from_millis(100);
+/// 一次最多等这么久。等满了还没画完，说明显卡忙不过来，后面那帧也要画完才继续。
+const PATIENCE: Duration = Duration::from_millis(100);
 
 #[derive(Default)]
 pub struct Backlog {
@@ -33,14 +34,16 @@ impl Backlog {
         *frames = [frames[1].take(), Some(index)];
     }
 
-    /// 等到最多只剩上一帧没画完；显卡很慢时连上一帧也等。
-    pub fn settle(&self, device: &Device) {
+    /// 最多只剩上一帧没画完时为真，可以接着画。为假时跳过这一帧，下次再问。
+    pub fn settled(&self, device: &Device) -> bool {
         let [old, last] = &mut *self.frames.lock().unwrap();
-        let start = Instant::now();
-        wait(device, old.take());
-        if start.elapsed() > SLOW {
-            wait(device, last.take());
+        let Some(index) = old.take() else { return true };
+        if done(device, index.clone()) {
+            return true;
         }
+        // 挪走上一帧、等它画完才放行，免得刚追上又积下来。
+        *old = Some(last.take().unwrap_or(index));
+        false
     }
 
     pub fn lost(&self) -> Option<&str> {
@@ -48,12 +51,11 @@ impl Backlog {
     }
 }
 
-fn wait(device: &Device, index: Option<SubmissionIndex>) {
-    if index.is_some() {
-        // 出错时显卡已经丢失，接下来取画面会报出来。
-        let _ = device.poll(PollType::Wait {
-            submission_index: index,
-            timeout: None,
-        });
-    }
+/// 等 `index` 画完，最多等 [`PATIENCE`]。出别的错时显卡已经丢失，接下来取画面会报出来。
+fn done(device: &Device, index: SubmissionIndex) -> bool {
+    let waited = device.poll(PollType::Wait {
+        submission_index: Some(index),
+        timeout: Some(PATIENCE),
+    });
+    !matches!(waited, Err(PollError::Timeout))
 }

@@ -105,8 +105,8 @@ impl Screen {
             return Ok(None);
         };
         // 桌面显卡用不着等，免得影响高刷新率。
-        if cfg!(target_os = "android") {
-            self.backlog.settle(&self.device);
+        if cfg!(target_os = "android") && !self.backlog.settled(&self.device) {
+            return Ok(None);
         }
         use CurrentSurfaceTexture as Frame;
         match surface.get_current_texture() {
