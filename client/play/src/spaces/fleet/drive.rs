@@ -21,6 +21,7 @@ impl VoxelGame {
         }
         self.check_driver(&mut input);
         self.click_core(&mut input, notices);
+        self.use_kit(&mut input, survival.as_deref_mut(), notices);
         let Some(yard) = self.dim.spaces.yard.as_mut() else {
             return input;
         };

@@ -17,7 +17,7 @@ impl VoxelGame {
         // 死着时输入全部作废，只保留视角转动，与单机一致。
         let mut input = self.ride(self.gate_input(*input), dt);
         let mut notes = std::mem::take(&mut self.life.pending_notices);
-        input = self.remote_drive(input, dt, &mut notes);
+        input = self.remote_drive(input, dt, survival.as_deref_mut(), &mut notes);
         let mut hand = Hand::Main;
         let held = match survival.as_deref_mut() {
             Some(s) => {

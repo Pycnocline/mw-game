@@ -69,6 +69,7 @@ TEST_ONLY = {
     "mw-migrate": {"mw-world"},
     "mw-mod-worldext": {"serde_json"},
     "mw-net": {"glam", "mw-play", "mw-player", "mw-save", "mw-scene", "mw-stream", "tempfile"},
+    "mw-packs": {"mw-vehicle-plan"},
     "mw-pathfind": {"mw-logistics"},
     "mw-player": {"mw-ring", "mw-space"},
     "mw-player-db": {"mw-items", "mw-session", "mw-world"},

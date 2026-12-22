@@ -18,6 +18,7 @@ from pack_campfire import campfire_tiles
 from pack_casting import casting_tiles
 from pack_command_blocks import command_tiles
 from pack_vehicle_blocks import vehicle_tiles
+from pack_vehicle_kits import vehicle_kit_icons
 from pack_expedition_blocks import expedition_tiles
 from pack_rack import rack_icons, rack_tiles
 from pack_building_blocks import building_tiles
@@ -150,6 +151,7 @@ def generate(out, size=16, repaint=None):
     native = {**kit_icons(size), **native_icons(size, FLUID_COLORS)}  # drawn at the target size; they replace the 16-native versions
     if size > TILE:  # a turned arm texture is only clean with room to rotate
         native.update(conduit_icons(icon_tiles))
+    native.update(vehicle_kit_icons(size))
     native.update(food_icons(size, shard_item_keys()))  # foods: outlined, saturated, any size
     for name in native:
         drawn.pop(name, None)

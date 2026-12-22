@@ -163,7 +163,7 @@ impl AuthorityState {
             .step(&Land(terrain), &mut decks.spaces, &yard.catalog, now);
         yard.drivers.retain(|k, _| yard.fleet.core(*k).is_some());
         if !(out.lost.is_empty() && out.gone.is_empty() && out.split.is_empty()) {
-            self.commit_decks(None, &ChunkEdits::new())?;
+            self.commit_decks(None, &ChunkEdits::new(), None)?;
             self.spill(&out.lost)?;
         }
         if now % CLEAR_EVERY_MS < u64::from(self.world.tick_ms()) {
@@ -222,7 +222,7 @@ impl AuthorityState {
         let cleared = yard
             .fleet
             .clear_wrecks(&mut world, &mut decks.spaces, &yard.catalog, &free);
-        self.commit_decks(None, &landed(&world, &cleared.moved))?;
+        self.commit_decks(None, &landed(&world, &cleared.moved), None)?;
         self.spill(&cleared.lost)
     }
 
@@ -266,7 +266,7 @@ impl AuthorityState {
         world: &World,
         moved: &[Moved],
     ) -> Result<()> {
-        self.commit_decks(Some(cause), &landed(world, moved))
+        self.commit_decks(Some(cause), &landed(world, moved), None)
     }
 }
 

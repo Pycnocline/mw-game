@@ -16,6 +16,7 @@
 #![forbid(unsafe_code)]
 
 mod catalog;
+mod deploy;
 mod edit;
 mod fleet;
 mod gather;
@@ -32,6 +33,7 @@ mod seen;
 pub use catalog::{
     Catalog, BURNER, CORE, ENGINE, ENVELOPE, FIN, GYRO, PROPELLER, ROTOR, WHEEL, WING,
 };
+pub use deploy::Kit;
 pub use fleet::{Fleet, Lost};
 pub use gather::{Stop, MOST};
 pub use heading::Heading;

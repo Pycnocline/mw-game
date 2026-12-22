@@ -84,3 +84,6 @@ mw-mod-survey = { workspace = true, optional = true }
 mw-mod-waypoints = { workspace = true, optional = true }
 mw-mod-thermal = { workspace = true, optional = true }
 mw-mod-worldext = { workspace = true, optional = true }
+
+[dev-dependencies]
+mw-vehicle-plan.workspace = true

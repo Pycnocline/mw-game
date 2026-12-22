@@ -78,13 +78,13 @@ pub enum SessionCmd {
         /// 放置点（毫米）。
         pos_mm: [i32; 3],
     },
-    /// 载具的出发、上、下、停。见 [`AuthorityCommand::Vehicle`]。
+    /// 载具的出发、上、下、停和放下整车。见 [`AuthorityCommand::Vehicle`]。
     Vehicle {
         /// 操作号。
         op: u8,
-        /// 载具编号。
+        /// 载具编号，放下整车时是朝向。
         id: u32,
-        /// 出发时核心的坐标。
+        /// 出发时核心的坐标，或放下整车的位置。
         pos: [i32; 3],
     },
     /// 指挥台上的工程命令。见 [`AuthorityCommand::Crew`]。
