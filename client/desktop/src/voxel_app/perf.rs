@@ -31,7 +31,8 @@ pub struct PerfScene {
 }
 
 impl PerfScene {
-    pub fn new(shell: Shell, compat: bool) -> Self {
+    pub fn new(mut shell: Shell, compat: bool) -> Self {
+        super::backdrop::clear_world_residuals(&mut shell.gpu);
         let (settings, _) = storage::load_settings();
         storage::apply_locale(&settings.locale);
         let scale = crate::gameui::start_scale(settings.gui_scale);

@@ -77,6 +77,7 @@ impl Renderer {
     /// 给出这一帧第一人称的手；`None` 或空网格就不画。每帧在 [`Renderer::draw`] 之前调用。
     pub fn set_hand(&mut self, frame: Option<HandFrame<'_>>) {
         self.hand.count = 0;
+        self.hand.pending = None;
         let Some(f) = frame.filter(|f| !f.vertices.is_empty() && !f.images.is_empty()) else {
             return;
         };
@@ -140,5 +141,40 @@ impl Renderer {
                 targets,
             },
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::voxel::{pack::ShaderPack, textures::TileSet};
+
+    #[test]
+    fn set_hand_none_clears_count_and_pending_uniform() {
+        let Ok(mut gpu) = Renderer::offscreen([64, 64], false) else {
+            return;
+        };
+        gpu.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin())
+            .expect("着色器包");
+        let verts = [HandVertex {
+            pos: [0.0, 0.0, -1.0],
+            normal: [0.0, 0.0, 1.0],
+            uv: [0.0, 0.0],
+            image: 0,
+        }; 3];
+        let images = [Image::new(2, 2, vec![255; 16]).expect("测试贴图")];
+        gpu.set_hand(Some(HandFrame {
+            vertices: &verts,
+            key: 1,
+            images: &images,
+            view_to_world: Mat3::IDENTITY,
+            light: HandLight::default(),
+        }));
+        assert_eq!(gpu.hand.count, 3);
+        assert!(gpu.hand.pending.is_some());
+
+        gpu.set_hand(None);
+        assert_eq!(gpu.hand.count, 0);
+        assert!(gpu.hand.pending.is_none());
     }
 }

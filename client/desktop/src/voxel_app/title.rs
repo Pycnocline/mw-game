@@ -46,7 +46,8 @@ impl TitleScene {
         Self::new_with_notice(shell, None)
     }
 
-    pub fn new_with_notice(shell: Shell, extra: Option<String>) -> Result<Self, String> {
+    pub fn new_with_notice(mut shell: Shell, extra: Option<String>) -> Result<Self, String> {
+        super::backdrop::clear_world_residuals(&mut shell.gpu);
         let (settings, problem) = storage::load_settings();
         storage::apply_locale(&settings.locale);
         if let Some(p) = &problem {
@@ -254,10 +255,19 @@ impl TitleScene {
         }
         let seconds = self.start.elapsed().as_secs_f32();
         self.shell.gpu.time_of_day = 0.3 + seconds / DAY_SECONDS;
-        let turn = seconds * 0.05;
+        let (eye, forward) = match self.shell.backdrop {
+            Some(backdrop) => (backdrop.eye, backdrop.forward_at(seconds)),
+            None => {
+                let turn = seconds * super::backdrop::TURN_SPEED;
+                (
+                    super::backdrop::DEFAULT_EYE,
+                    Vec3::new(turn.sin(), super::backdrop::DEFAULT_PITCH, turn.cos()),
+                )
+            }
+        };
         let frame = Frame {
-            eye: Vec3::new(0., 12., 0.),
-            forward: Vec3::new(turn.sin(), 0.08, turn.cos()),
+            eye,
+            forward,
             up: Vec3::Y,
             seconds,
             landscape: &[],

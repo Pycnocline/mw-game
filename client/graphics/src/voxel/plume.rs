@@ -141,6 +141,12 @@ impl VoxelRenderer {
         self.plumes.mouths = shown.collect();
     }
 
+    /// 立即清空所有白汽及其淡出状态（退出世界返回标题或性能页时用）。
+    pub fn clear_plumes(&mut self) {
+        self.plumes.fade = Default::default();
+        self.plumes.mouths.clear();
+    }
+
     /// 备好这一帧的管线和数据，格式变了才重建。
     pub(crate) fn prepare_plumes(&mut self, device: &Device, output: Output) {
         if self.plumes.mouths.is_empty() {
@@ -170,5 +176,35 @@ impl VoxelRenderer {
             pass.set_bind_group(0, &parts.group, &[]);
             pass.draw(0..4, 0..count);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::voxel::{pack::ShaderPack, textures::TileSet};
+    use crate::Renderer;
+
+    #[test]
+    fn clear_plumes_drops_fade_and_mouths_immediately() {
+        let Ok(mut gpu) = Renderer::offscreen([64, 64], false) else {
+            return;
+        };
+        gpu.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin())
+            .expect("着色器包");
+        let (voxels, _) = gpu.voxels().expect("voxel renderer");
+        voxels.set_plumes(
+            &[Plume {
+                mouth: [0.0, 80.0, 0.0],
+                radius: 4.0,
+                strength: 1.0,
+            }],
+            1.0,
+        );
+        assert!(!voxels.plumes.mouths.is_empty());
+
+        voxels.clear_plumes();
+        assert!(voxels.plumes.mouths.is_empty());
+        assert_eq!(voxels.plumes.fade.shown().count(), 0);
     }
 }

@@ -4,6 +4,7 @@ use crate::game::VoxelGame;
 use glam::{Quat, Vec3};
 use mw_player::VoxelView;
 use mw_space_store::SpaceKey;
+use mw_world::BlockRegistry;
 
 /// 往后退时每隔多远查一格。
 const STEP: f32 = 0.1;
@@ -91,9 +92,48 @@ impl VoxelGame {
             .spaces
             .clear(&self.registry, self.driving(), eye, to)
     }
+
+    /// 世界坐标 `world` 周围 3×3×3 局部格内是否落在任何附着空间（大环/载具/转子）的阻挡方块里。
+    pub fn space_blocks_near(&self, world: Vec3) -> bool {
+        self.dim.spaces.blocks_near(&self.registry, world)
+    }
 }
 
 impl SpaceHost {
+    fn blocks_near(&self, registry: &mw_world::Registry, p: Vec3) -> bool {
+        if self.quiet() {
+            return false;
+        }
+        let at = p.as_dvec3().to_array();
+        for near in self.nearby(self.now_ms) {
+            let local = Vec3::from(near.placed.point_in(at).map(|v| v as f32));
+            if !local.is_finite() {
+                continue;
+            }
+            let base = local.floor().as_ivec3();
+            for dy in -1..=1 {
+                for dz in -1..=1 {
+                    for dx in -1..=1 {
+                        let id = near.space.get(mw_world::BlockPos::new(
+                            base.x + dx,
+                            base.y + dy,
+                            base.z + dz,
+                        ));
+                        if id == mw_world::AIR {
+                            continue;
+                        }
+                        if registry
+                            .def(id)
+                            .is_some_and(|d| d.solid || d.liquid || d.fluid.is_some() || d.visible)
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        false
+    }
     fn clear(
         &self,
         registry: &mw_world::Registry,

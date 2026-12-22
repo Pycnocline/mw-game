@@ -40,6 +40,9 @@ impl VoxelRenderer {
     /// 镜头是不是在水里，每帧给一次。只有最高档用。
     pub fn set_submerged(&mut self, over: Option<Submerged>) {
         self.water.over = over;
+        if over.is_none() {
+            self.water.sunk = None;
+        }
     }
 
     pub(in crate::voxel) fn is_sunk(&self) -> bool {
@@ -81,5 +84,33 @@ impl VoxelRenderer {
         pass.set_bind_group(2, &water.groups[1], &[]);
         pass.draw(0..3, 0..1);
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::voxel::{pack::ShaderPack, textures::TileSet};
+    use crate::Renderer;
+    use mw_scene::voxel::submerged::Submerged;
+
+    #[test]
+    fn set_submerged_none_clears_over_and_sunk() {
+        let Ok(mut gpu) = Renderer::offscreen([64, 64], false) else {
+            return;
+        };
+        gpu.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin())
+            .expect("着色器包");
+        let (voxels, _) = gpu.voxels().expect("voxel renderer");
+        voxels.set_submerged(Some(Submerged {
+            surface: 63.0,
+            sky: 1.0,
+            lamp: 0.0,
+        }));
+        voxels.water.sunk = Some([63.0, 1.0, 0.0, 0.0]);
+        assert!(voxels.is_sunk());
+
+        voxels.set_submerged(None);
+        assert!(voxels.water.over.is_none());
+        assert!(!voxels.is_sunk());
     }
 }

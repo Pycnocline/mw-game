@@ -1,7 +1,10 @@
 //! 窗口外壳：创建窗口和渲染器，在标题界面与游戏局之间切换。
 
 pub use super::seed::{fresh_seed, seed_from_input};
-use super::{loading::LoadingScene, pacer::Pacer, perf::PerfScene, title::TitleScene, Play};
+use super::{
+    backdrop::TitleBackdrop, loading::LoadingScene, pacer::Pacer, perf::PerfScene,
+    title::TitleScene, Play,
+};
 use mw_graphics::Renderer;
 use std::{path::PathBuf, sync::Arc};
 use winit::{
@@ -18,6 +21,8 @@ pub struct Shell {
     pub gui: egui_winit::State,
     pub gpu: Renderer,
     pub(super) pacer: Pacer,
+    /// 最近一次退出世界时计算的安全背景视角；首次启动前为 `None`（纯天空默认视角）。
+    pub(super) backdrop: Option<TitleBackdrop>,
 }
 
 impl Shell {
@@ -61,6 +66,7 @@ impl Shell {
             gui,
             gpu,
             pacer,
+            backdrop: None,
         })
     }
 }
