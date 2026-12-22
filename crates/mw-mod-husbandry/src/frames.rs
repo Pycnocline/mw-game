@@ -51,6 +51,9 @@ impl Frames {
             .filter(|f| f.expiry() > t)
             .collect()
     }
+    pub(crate) fn ids(&self, t: u64) -> Vec<String> {
+        self.active(t).iter().map(|f| f.frame.id().into()).collect()
+    }
     /// 下一个蜂框失效时刻。
     pub(crate) fn next_expiry(&self, after: u64) -> Option<u64> {
         self.fitted

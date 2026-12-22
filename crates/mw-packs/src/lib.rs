@@ -30,6 +30,8 @@ mod farm;
 mod gate;
 #[cfg(feature = "husbandry")]
 mod husbandry;
+#[cfg(feature = "husbandry")]
+pub use mw_mod_husbandry::{HusbandrySnapshot as ApiaryView, APIARY_SITES_ID};
 mod intent;
 #[cfg(feature = "logistics")]
 mod logistics;

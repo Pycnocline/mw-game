@@ -5,7 +5,6 @@ use mw_genome::{Gene, Genome};
 use mw_husbandry::{Hive, HiveEvent, Pen, PenEvent, Pod, Queen, Trough};
 use mw_runtime::{Context, System, Wake};
 use std::{collections::BTreeMap, sync::Arc};
-
 /// 仅通知已入库的产物。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Produced(pub String, pub u32);
@@ -275,6 +274,8 @@ impl System for HusbandrySystem {
             medium: self.medium,
             energy: self.energy,
             progress: self.progress,
+            frames: self.frames.ids(self.now),
+            industrial: false, // 站点宿主按箱型改写
             life: self.house.life_left(),
             offspring: self.offspring.clone(),
             outputs: self.outputs.clone(),

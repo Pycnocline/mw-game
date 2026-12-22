@@ -29,6 +29,8 @@ pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
             &mw_packs::DEVICE_PROBES,
             registry,
         );
+        sites.watch_stock::<mw_packs::ApiaryView>(mw_packs::APIARY_SITES_ID);
+        sites.watch_power::<mw_packs::ApiaryView>(mw_packs::APIARY_SITES_ID);
         sites.watch_stock::<mw_packs::FarmDeviceView>(mw_packs::FARM_DEVICES_ID);
         sites.watch_stock::<mw_packs::FarmManagerView>(mw_packs::FARM_MANAGER_ID);
         sites.watch_stock::<mw_packs::GreenhouseView>(mw_packs::GREENHOUSE_STATION_ID);
