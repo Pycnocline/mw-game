@@ -132,3 +132,33 @@ fn inline_settings_survive_a_save_and_go_with_the_block() {
     back.feed();
     assert!(!back.state.industry.inline.has(DEVICE));
 }
+
+#[test]
+fn a_rule_picks_the_filtered_items_and_survives_a_save() {
+    let mut s = open("inline_filter", &[EAST]);
+    // 显示名里带“矿”的放行。
+    let spec = mw_mod_factory::rule_item(None, "white;all;name=矿");
+    assert!(s.state.industry.configurable(DEVICE, &spec));
+    s.state.industry.configure(DEVICE, &spec).unwrap();
+    s.feed();
+    give(&mut s, "coal", 5);
+    give(&mut s, "copper_ore", 3);
+    s.run(&[50], 2000);
+    assert_eq!(held(&mut s, EAST, "copper_ore"), 3);
+    assert_eq!(held(&mut s, EAST, "coal"), 0);
+    let mut mem = cover_common::Mem::default();
+    s.state.industry.save_transit(&mut mem).unwrap();
+    let mut back = open("inline_filter", &[EAST]);
+    back.state.industry.load_transit(&mut mem).unwrap();
+    back.world.drain_events();
+    place(&mut back, UP, "chest", 0);
+    assert_eq!(
+        back.state.industry.config_of(DEVICE),
+        ["inline:allow:", "rule:in:white;all;name=矿"]
+    );
+    give(&mut back, "coal", 1);
+    give(&mut back, "copper_ore", 1);
+    back.run(&[50], 2000);
+    assert_eq!(held(&mut back, EAST, "copper_ore"), 1);
+    assert_eq!(held(&mut back, EAST, "coal"), 0);
+}

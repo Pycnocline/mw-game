@@ -141,3 +141,31 @@ fn online_the_window_shows_what_the_server_has_set() {
         [mw_ui::FormField::Number { value: 9, .. }]
     ));
 }
+
+#[test]
+fn the_inline_filter_takes_rule_cards_like_a_filter_pipe() {
+    let mut g = game();
+    let at = place(&mut g, "base:inline_filter");
+    let mut vui = VoxelUi::new(&g).unwrap();
+    vui.open_sorter(&mut g, at);
+    assert!(matches!(vui.ui.ui.screen, mw_ui::Screen::List(_)));
+    let rule = "white;all;name=锭".to_owned();
+    let choice = mw_ui::ListChoice {
+        rows: vec![Vec::new()],
+        rules: vec![Some(rule.clone())],
+    };
+    vui.apply_lists(&mut g, choice);
+    assert_eq!(
+        g.pipe_config(at),
+        ["inline:allow:".to_owned(), format!("rule:in:{rule}")]
+    );
+    // 手选名单盖掉规则。
+    vui.open_sorter(&mut g, at);
+    let coal = vui.ui.items().id("coal").unwrap();
+    let choice = mw_ui::ListChoice {
+        rows: vec![vec![coal]],
+        rules: vec![None],
+    };
+    vui.apply_lists(&mut g, choice);
+    assert_eq!(g.pipe_config(at), ["inline:allow:coal"]);
+}

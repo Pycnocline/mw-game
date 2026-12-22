@@ -4,7 +4,7 @@
 use super::cards::{TagCard, WearCard};
 use crate::store::ItemStore;
 use crate::{ItemId, Stack};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Items the inline filter whitelist holds.
 pub const INLINE_WHITELIST_MAX: usize = 9;
@@ -24,6 +24,8 @@ pub struct ItemFacts<'a> {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct InlineFilter {
     whitelist: Vec<ItemId>,
+    /// Items a rule picked out; replaces the whitelist and has no size limit.
+    selected: Option<BTreeSet<ItemId>>,
     /// Inserted tag card, if any.
     pub tag_card: Option<TagCard>,
     /// Inserted wear card, if any.
@@ -43,10 +45,20 @@ impl InlineFilter {
         true
     }
 
+    /// Passes exactly `items` (the result of a rule) instead of the whitelist.
+    /// An empty set passes nothing.
+    pub fn select(&mut self, items: impl IntoIterator<Item = ItemId>) {
+        self.selected = Some(items.into_iter().collect());
+    }
+
     /// Whether `item` passes. An empty whitelist passes every item, like an
     /// empty tag filter; a wear card stops items without durability.
     pub fn passes(&self, item: ItemId, facts: ItemFacts) -> bool {
-        (self.whitelist.is_empty() || self.whitelist.contains(&item))
+        let listed = match &self.selected {
+            Some(set) => set.contains(&item),
+            None => self.whitelist.is_empty() || self.whitelist.contains(&item),
+        };
+        listed
             && self
                 .tag_card
                 .as_ref()

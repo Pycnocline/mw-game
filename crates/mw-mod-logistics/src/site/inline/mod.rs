@@ -60,6 +60,8 @@ const KINDS: [(&str, InlineKind); 4] = [
 pub struct InlineCfg {
     /// 白名单物品编号，空表示全部放行（过滤与调节方块）。
     pub allow: Vec<u32>,
+    /// 过滤方块的规则原文。有它时 `allow` 是宿主按规则判定出的全部物品，没有项数上限。
+    pub rule: Option<String>,
     /// 调节方块每次放行的件数。
     pub counts: BTreeMap<u32, u32>,
     /// 分配方块各出口的份额，不足的出口按 1。
@@ -118,6 +120,14 @@ impl Inline {
     /// 一格的设置；没设过是默认值。
     pub fn cfg(&self, pos: BlockPos) -> InlineCfg {
         self.cfg.get(&pos).cloned().unwrap_or_default()
+    }
+
+    /// 设了规则的格子与规则原文，读档后宿主据此重新判定。
+    pub fn rules(&self) -> Vec<(BlockPos, String)> {
+        self.cfg
+            .iter()
+            .filter_map(|(&p, c)| Some((p, c.rule.clone()?)))
+            .collect()
     }
 
     /// 记着的直插方块格。

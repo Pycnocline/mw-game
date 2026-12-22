@@ -10,6 +10,8 @@ pub(crate) enum InlineEdit {
     Allow(Vec<u32>),
     Count(u32, u32),
     Share(Vec<u8>),
+    /// 规则原文与判定出的物品。
+    Rule(String, Vec<u32>),
 }
 
 /// 过滤与调节方块白名单的上限、每个出口的份额范围。
@@ -50,6 +52,7 @@ impl Industry {
                 matches!(kind, Some(InlineKind::Filter | InlineKind::Regulator))
                     && ids.len() <= ALLOW_MAX
             }
+            InlineEdit::Rule(..) => kind == Some(InlineKind::Filter),
             InlineEdit::Count(..) => kind == Some(InlineKind::Regulator),
             InlineEdit::Share(shares) => {
                 kind == Some(InlineKind::Splitter)
@@ -69,7 +72,8 @@ impl Industry {
         }
         let mut cfg = self.inline.cfg(cell);
         match edit {
-            InlineEdit::Allow(ids) => cfg.allow = ids,
+            InlineEdit::Allow(ids) => (cfg.allow, cfg.rule) = (ids, None),
+            InlineEdit::Rule(text, ids) => (cfg.allow, cfg.rule) = (ids, Some(text)),
             InlineEdit::Count(item, 0) => {
                 cfg.counts.remove(&item);
             }
@@ -82,12 +86,29 @@ impl Industry {
         Ok(())
     }
 
+    /// 读档后按当前物品表重新判定各条规则。读不懂的那一条丢掉，那一格回到全部放行。
+    pub(crate) fn load_inline_rules(&mut self) {
+        for (cell, text) in self.inline.rules() {
+            let mut cfg = self.inline.cfg(cell);
+            match self.select_items(&text) {
+                Ok(ids) => cfg.allow = ids,
+                Err(e) => {
+                    eprintln!("{cell:?} 的直插规则已丢弃：{e}");
+                    cfg.rule = None;
+                }
+            }
+            self.inline.set(cell, cfg);
+        }
+    }
+
     /// 一格直插方块现有的设置，用 [`Industry::configure`] 的文本编码。
     pub(crate) fn inline_config_of(&self, cell: BlockPos) -> Vec<String> {
         let items = self.items();
         let key = |i: u32| items.get(mw_items::ItemId(i)).key.as_str();
         let cfg = self.inline.cfg(cell);
-        let allow = cfg.allow.iter().map(|&i| key(i)).collect();
+        // 按规则设的名单可能有几千项，回显规则原文，不展开。
+        let listed: &[u32] = if cfg.rule.is_some() { &[] } else { &cfg.allow };
+        let allow = listed.iter().map(|&i| key(i)).collect();
         let mut out = match self.inline.known_kind(cell) {
             Some(InlineKind::Filter | InlineKind::Regulator) => {
                 vec![inline_item(&InlineWant::Allow(allow))]
@@ -97,6 +118,9 @@ impl Industry {
             }
             _ => Vec::new(),
         };
+        if let Some(rule) = &cfg.rule {
+            out.push(mw_mod_factory::rule_item(None, rule));
+        }
         for (&item, &n) in &cfg.counts {
             out.push(inline_item(&InlineWant::Count(key(item), n)));
         }

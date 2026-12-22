@@ -12,8 +12,13 @@ impl Inline {
             let at = format!("{} {} {}", pos.x, pos.y, pos.z);
             out.push_str(&format!("{at} at\n"));
             if let Some(cfg) = self.cfg.get(&pos) {
-                for &item in &cfg.allow {
-                    out.push_str(&format!("{at} allow {}\n", key(item)));
+                // 按规则设的只存原文，读档后重新判定。
+                if let Some(rule) = &cfg.rule {
+                    out.push_str(&format!("{at} rule {rule}\n"));
+                } else {
+                    for &item in &cfg.allow {
+                        out.push_str(&format!("{at} allow {}\n", key(item)));
+                    }
                 }
                 for (&item, n) in &cfg.counts {
                     out.push_str(&format!("{at} count {} {n}\n", key(item)));
@@ -51,6 +56,9 @@ impl Inline {
                 ["allow", k] => {
                     let item = item(k)?;
                     self.cfg.entry(pos).or_default().allow.push(item);
+                }
+                ["rule", ..] => {
+                    self.cfg.entry(pos).or_default().rule = Some(rest[1..].join(" "));
                 }
                 ["count", k, n] => {
                     let (item, n) = (item(k)?, n.parse().map_err(|_| bad())?);

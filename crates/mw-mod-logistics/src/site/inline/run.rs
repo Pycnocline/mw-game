@@ -150,6 +150,10 @@ impl PowerClient for SharedRuns {
 
 fn filter_of(cfg: &InlineCfg) -> InlineFilter {
     let mut filter = InlineFilter::default();
+    if cfg.rule.is_some() {
+        filter.select(cfg.allow.iter().copied());
+        return filter;
+    }
     for &item in &cfg.allow {
         filter.allow(item);
     }

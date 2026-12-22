@@ -103,6 +103,9 @@ impl Industry {
                     && exit < mw_mod_logistics::site::MAX_EXITS
                     && ids.len() <= mw_mod_logistics::site::MAX_ITEMS
             }
+            Ok(Parsed::Rule(slot, text, ids)) if self.inline.has(cell) => {
+                slot == ENTRY_SLOT && self.inline_fits(cell, &InlineEdit::Rule(text, ids))
+            }
             Ok(Parsed::Rule(slot, ..)) => {
                 self.pipes.has_cell(cell)
                     && (slot == ENTRY_SLOT || slot < mw_mod_logistics::site::MAX_EXITS)
@@ -128,6 +131,9 @@ impl Industry {
         match self.parse_config(spec)? {
             Parsed::Filter(ids) => self.pipes.set_filter(cell, &ids),
             Parsed::List(exit, ids) => self.pipes.set_list(cell, exit, &ids),
+            Parsed::Rule(ENTRY_SLOT, text, ids) if self.inline.has(cell) => {
+                return self.configure_inline(cell, InlineEdit::Rule(text, ids));
+            }
             Parsed::Rule(slot, text, ids) => self.pipes.set_rule(cell, slot, &text, &ids),
             Parsed::Limit(cap) => self.pipes.set_limit(cell, cap),
             Parsed::Node(kits) => self.pipes.set_node_kits(cell, kits),
