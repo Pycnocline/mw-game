@@ -1,7 +1,7 @@
 //! 培养罐和实验室共享站点仓库、分路限功率，批次输入由规则库一次扣除。
 //! 操作后跟 x y z。place 建站，inoculate 菌种，stock/take 物品 数量，power 罐瓦数 实验室瓦数，
-//! temp 温度，nutrient 开关。实验命令 sample 品种 工作性 温适 位点，inject 同前再加等位基因，
-//! acclimate 品种 工作性 温适，mutagen 双亲各三项，grow 三项 性别，incubate 菌种。
+//! temp 温度，nutrient 开关。实验个体是蜂（十六进制基因组，记作 g）：sample g 位点，inject g 位点 性状，
+//! acclimate g 位点，mutagen 母 父，grow 各位点性状 性别，incubate 菌种。collect 序号 返回基因组字节。
 #![warn(missing_docs)]
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
@@ -107,7 +107,7 @@ impl Station {
         for (_, out) in l.done {
             match out {
                 Done::Sample { locus, allele } => {
-                    self.bank.register(&self.r.schema, locus, allele);
+                    self.bank.register(self.r.schema, locus, allele);
                 }
                 Done::Genome(g) => self.genomes.push(g),
                 Done::Strain(id) => self.io.credit(id, 1),
@@ -178,7 +178,7 @@ impl Site for Station {
                 }
                 let g = self.genomes.remove(i);
                 let mut e = mw_genome::Enc::new();
-                mw_genome::write_genome(&mut e, &self.r.schema, &g);
+                mw_genome::write_genome(&mut e, self.r.schema, &g);
                 return Ok(e.finish());
             }
             _ => {
@@ -211,7 +211,7 @@ impl Site for Station {
             vat_stall: self.vat_stall.clone(),
             lab_stall: self.lab_stall.clone(),
             busy: self.lab.queued() != 0,
-            bank: self.bank.progress(&self.r.schema),
+            bank: self.bank.progress(self.r.schema),
             genomes: self.genomes.clone(),
             stock: self.io.stock.clone(),
             energy: self.energy,

@@ -28,7 +28,7 @@ impl SiteView for Site {
 }
 
 fn rules() -> BeeRules {
-    BeeRules::from_json(include_str!("../data/bees.json")).unwrap()
+    BeeRules::from_json(mw_husbandry::BEE_DATA).unwrap()
 }
 fn short(id: &str) -> &str {
     match id {
