@@ -198,6 +198,15 @@ pub fn pack_sites() -> PackSites {
             mw_runtime::sites::world_link::collect::<mw_mod_magic::TransmuteView>,
         ));
     }
+    #[cfg(feature = "magic")]
+    {
+        modules.add(mw_mod_magic::ResearchSiteModule);
+        sites.push(PackSite {
+            block: mw_mod_magic::RESEARCH_BLOCK,
+            target: mw_mod_magic::DESK_ID,
+            place_args: "",
+        });
+    }
     PackSites {
         modules,
         sites,

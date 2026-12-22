@@ -4,7 +4,7 @@
 //! 联机按按钮发 `Configure` 命令，设置文本是 `site:<按钮键>`。
 
 use super::machine::{KIND_CONFIGURE, KIND_INSERT, KIND_TAKE};
-use super::{MachineCmd, VoxelUi};
+use super::{site_research, MachineCmd, VoxelUi};
 use mw_play::{SitePage, SiteValue, VoxelGame};
 use mw_ui::i18n::{tr, tr_args};
 use mw_ui::machine::Tone;
@@ -18,7 +18,7 @@ fn tone(value: &SiteValue) -> Tone {
     };
     match key.as_ref() {
         "stalled" | "placed_bad" => Tone::Blocked,
-        "busy" | "running" | "placed_ok" => Tone::Running,
+        "busy" | "running" | "placed_ok" | "research_ready" => Tone::Running,
         "zone_none" => Tone::Waiting,
         _ => Tone::Quiet,
     }
@@ -69,13 +69,7 @@ impl VoxelUi {
         let rows = page
             .rows
             .iter()
-            .map(|(key, value)| {
-                let value = match value {
-                    SiteValue::Text(t) => t.clone(),
-                    SiteValue::Key(k) => tr(&format!("ui.site.value.{k}")),
-                };
-                tr_args(&format!("ui.site.row.{key}"), &[("v", &value)])
-            })
+            .map(|(key, value)| site_research::row(key, value))
             .collect();
         let items = self.ui.items();
         let buttons = page
@@ -89,7 +83,7 @@ impl VoxelUi {
                     let name = name.unwrap_or_else(|| item.to_owned());
                     tr_args(label, &[("item", &name), ("n", &n.to_string())])
                 }
-                None => tr(&format!("ui.site.act.{}", a.key)),
+                None => site_research::button(&a.key),
             })
             .collect();
         self.site_at = Some(OpenSite {
@@ -111,6 +105,16 @@ impl VoxelUi {
             remote,
         } = self.site_at.clone()?;
         let action = actions.get(index)?;
+        if action.key == "register" || action.key.starts_with("unlock:") {
+            let failed = self.press_research(game, &action.key);
+            // 联机页面每秒重新查询；单机这里直接重读。
+            if !remote {
+                if let Some(page) = game.site_page_at(pos) {
+                    self.show_site(pos, &page, false);
+                }
+            }
+            return failed;
+        }
         if let Some((_, item, n)) = transfer(&action.key) {
             let put = mw_play::parse_put(&action.key).is_some();
             if remote {

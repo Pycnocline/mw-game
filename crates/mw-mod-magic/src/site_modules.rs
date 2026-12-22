@@ -6,6 +6,19 @@ use crate::{
 };
 use mw_runtime::{BuildError, Builder, Module};
 
+/// 研究台方块的占位站点模块。
+pub struct ResearchSiteModule;
+impl Module for ResearchSiteModule {
+    fn id(&self) -> &'static str {
+        crate::DESK_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        b.system(mw_runtime::sites::Sites::<crate::ResearchDesk>::new(
+            b.seed(),
+        ))
+    }
+}
+
 /// 一级与二级注谐台方块。
 pub const TABLE_BLOCKS: [&str; 2] = ["base:infusion_table_t1", "base:infusion_table_t2"];
 

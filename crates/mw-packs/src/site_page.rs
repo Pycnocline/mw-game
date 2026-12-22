@@ -9,6 +9,8 @@ mod expedition;
 mod farm;
 #[cfg(feature = "farm")]
 mod greenhouse;
+#[cfg(feature = "magic")]
+mod research;
 mod wire;
 
 use mw_runtime::World;
@@ -85,6 +87,8 @@ pub fn has_site_page(block: &str) -> bool {
         b if farm::is_block(b) => true,
         #[cfg(feature = "blocks")]
         b if expedition::is_block(b) => true,
+        #[cfg(feature = "magic")]
+        mw_mod_magic::RESEARCH_BLOCK => true,
         _ => {
             let _ = block;
             false
@@ -104,6 +108,10 @@ pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
     }
     #[cfg(feature = "blocks")]
     if let Some(page) = expedition::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "magic")]
+    if let Some(page) = research::page(sim, pos) {
         return Some(page);
     }
     let _ = (sim, pos);

@@ -10,6 +10,7 @@
 mod base_spectra;
 mod brew;
 mod codec;
+mod desk;
 mod distill;
 mod gates;
 mod gear;
@@ -39,6 +40,7 @@ mod transmute;
 mod tuning;
 
 pub use brew::{BrewCauldron, BrewView, BREW_ID};
+pub use desk::{ResearchDesk, DESK_ID};
 pub use distill::{DistillView, HerbDistillery, DISTILL_ID};
 pub use gates::{required_research, UNLOCKS};
 pub use gear::{MagicGear, MagicGearModule, PlayerGear, GEAR_ID};
@@ -55,9 +57,9 @@ pub use research::{research_need, TeamResearch, RESEARCH_ID};
 pub use rite_altar::{AltarView, RiteAltar, ALTAR_ID};
 pub use site_modules::{
     BrewCauldronModule, DistillModule, EssenceStoreModule, InfusionTableModule, ResearchDeskModule,
-    RiteAltarModule, SlowTransmuterModule, ALTAR_BLOCK, BENCH_BLOCK, BREW_BLOCK, DISTILL_BLOCK,
-    PIPE_BLOCKS, PORT_BLOCKS, RESEARCH_BLOCK, STORE_BLOCK, TABLE_BLOCKS, TANK_BLOCKS,
-    TRANSMUTER_BLOCK,
+    ResearchSiteModule, RiteAltarModule, SlowTransmuterModule, ALTAR_BLOCK, BENCH_BLOCK,
+    BREW_BLOCK, DISTILL_BLOCK, PIPE_BLOCKS, PORT_BLOCKS, RESEARCH_BLOCK, STORE_BLOCK, TABLE_BLOCKS,
+    TANK_BLOCKS, TRANSMUTER_BLOCK,
 };
 pub use store::{EssenceStore, StoreView, STORE_ID};
 pub use table::{InfusionTable, TableView, TABLE_ID};

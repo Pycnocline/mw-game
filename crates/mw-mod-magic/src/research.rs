@@ -61,6 +61,31 @@ impl TeamResearch {
         self.research.total()
     }
 
+    /// 样本谐谱合计里数量不为零的（谐质，数量）。
+    pub fn total_parts(&self) -> Vec<(&'static str, u32)> {
+        let total = self.research.total();
+        Essence::ALL
+            .iter()
+            .filter(|&&e| total[e] > 0)
+            .map(|&e| (e.key(), total[e]))
+            .collect()
+    }
+
+    /// 解锁 `id` 还缺的（谐质，数量），够了为空；未知研究项为 `None`。
+    pub fn shortfall(&self, id: &str) -> Option<Vec<(&'static str, u32)>> {
+        let (_, parts) = RESEARCH_NEEDS.iter().find(|(r, _)| *r == id)?;
+        let total = self.research.total();
+        Some(
+            parts
+                .iter()
+                .filter_map(|&(key, need)| {
+                    let have = total[Essence::from_key(key)?];
+                    (need > have).then(|| (key, need - have))
+                })
+                .collect(),
+        )
+    }
+
     /// 研究项是否已解锁。
     pub fn is_unlocked(&self, id: &str) -> bool {
         self.research.is_unlocked(id)

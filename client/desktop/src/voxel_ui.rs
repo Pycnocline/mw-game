@@ -21,6 +21,8 @@ mod route;
 #[cfg(feature = "factory")]
 mod site;
 #[cfg(feature = "factory")]
+mod site_research;
+#[cfg(feature = "factory")]
 mod sorter;
 #[cfg(feature = "factory")]
 mod structure;

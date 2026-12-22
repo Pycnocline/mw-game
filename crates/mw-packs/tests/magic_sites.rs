@@ -46,7 +46,11 @@ fn essence_terminal_is_bound_and_modules_build() {
     #[cfg(feature = "culture")]
     assert_ne!(packs.sites[0].block, "base:essence_terminal");
     // 研究台不绑站点：研究是团队共享的世界级系统。
-    assert!(packs.sites.iter().all(|s| s.block != "base:research_desk"));
+    // 研究台只绑占位站点（给站点页认坐标）；研究进度仍不绑方块。
+    assert!(packs
+        .sites
+        .iter()
+        .all(|s| s.target != "base:research_store"));
     assert!(packs.modules.build(WorldConfig::default()).is_ok());
 }
 
