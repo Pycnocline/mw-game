@@ -80,7 +80,8 @@ pub use {
     crate::structure_view::{CellState, PlanCell, PlanSheet},
     mw_actions::factory::{decode_bind, BIND_KEY, PROGRAM_KEY},
     mw_factory_host::{
-        filter_item, list_item, parse_rule, recipe_item, rule_item, use_notice_key, valve_item,
+        camera_volume, filter_item, list_item, parse_rule, recipe_item, rule_item, use_notice_key,
+        valve_item, CameraActor, CameraActorKind, CameraScene, CameraView, CameraVolume,
         GeneratorFuel, GeneratorWindow, Industry, MachineWindow, MissingRow, PipeWindow, RecipeRow,
         TankCell, TankWindow, WindowState, FILTER_PREFIX, LIST_PREFIX,
     },

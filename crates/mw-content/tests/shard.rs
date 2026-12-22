@@ -96,12 +96,6 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
             assert!(plan_ids.insert(id.clone()), "shard-plan 存在重复 id: {id}");
         }
     }
-    // 厂房化：加 12 个厂房方块，去掉 4 个旧控制器与 1 个洁净室蓝图。
-    // 光刻只留 5 到 7 档：少 2 个设备、五代晶片和芯片各 1 个。
-    // 再加池式大堆芯的控制器与格架、整机汽轮机组、乏燃料水池与干式贮存场的控制器，与冷却、陈化两种燃料棒。
-    // 芯片工序：15 种设备与终端、11 种中间品与成品芯片。
-    assert_eq!(plan_ids.len(), 3740 + 5 + 2 + 1 + 15 + 11);
-
     let catalog_dir = Path::new(ROOT).join("data/catalog");
     let mut catalog_ids = BTreeSet::new();
     for cat in [

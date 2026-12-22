@@ -71,7 +71,9 @@ impl Drives {
     }
 
     /// Join each source that found no cable to the nearest terminal it can turn
-    /// that found none either. `loose` are the terminals without a cable.
+    /// that found none either. `loose` are the terminals without a cable. A source
+    /// left without a machine helps turn one that already has a drive, so a
+    /// stopped wheel never keeps a turning one off the machine between them.
     pub(super) fn couple(
         &self,
         loose: &BTreeSet<BlockPos>,
@@ -80,6 +82,7 @@ impl Drives {
     ) -> BTreeSet<BlockPos> {
         let mut driven = BTreeSet::new();
         let mut taken = BTreeSet::new();
+        let mut spare = Vec::new();
         let sources = self.at.iter().filter(|(_, &p)| p == Part::Source);
         for drive in sources.map(|(p, _)| p).filter(|p| loose.contains(p)) {
             // Any cell of a machine that takes several leads to its main cell.
@@ -91,6 +94,18 @@ impl Drives {
                 attach.insert(machine, node);
                 taken.insert(machine);
                 driven.insert(*drive);
+            } else {
+                spare.push(*drive);
+            }
+        }
+        for drive in spare {
+            let next = self.reach(drive, |n| {
+                let n = bodies.home(n).unwrap_or(n);
+                taken.contains(&n).then_some(n)
+            });
+            if let Some(&node) = next.and_then(|m| attach.get(&m)) {
+                attach.insert(drive, node);
+                driven.insert(drive);
             }
         }
         driven
@@ -154,6 +169,14 @@ impl CableMap {
     /// a gearbox or source touches, and the ones a shaft points at.
     pub fn turned_cells(&self, turning: impl Fn(BlockPos) -> bool) -> BTreeSet<BlockPos> {
         self.drives.turned(turning)
+    }
+
+    /// Whether a water wheel or wind hub touches `pos`.
+    pub fn touches_source(&self, pos: BlockPos) -> bool {
+        let part = |f: Face| self.drives.at.get(&pos.neighbor(f));
+        Face::ALL
+            .into_iter()
+            .any(|f| part(f) == Some(&Part::Source))
     }
 
     /// Whether `block` turns, passes on or turns rotation.

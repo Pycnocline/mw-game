@@ -172,6 +172,7 @@ impl Client {
                 yaw: d.yaw,
                 pitch: d.pitch,
             }),
+            lift: None,
         });
         self.session.set_pose(pose);
         self.session.ask_vehicles(game.vehicle_ask());

@@ -4,8 +4,9 @@ use super::handoff::{split_output, Ledger};
 use super::srv_cmd::{ServerCommandOutcome, ServerCommandReceipt};
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
-use crate::web::{Feed, Shared, WebReceipt};
+use crate::web::{actor, Feed, Shared, WebReceipt};
 use anyhow::{anyhow, Result};
+use mw_camera::ActorKind;
 use mw_journal::Record;
 use mw_session::PlayerId;
 use std::net::SocketAddr;
@@ -54,8 +55,19 @@ impl AuthorityState {
         if let Some(feed) = self.srv_world.web.as_mut() {
             feed.tick(&snap.chunks, &players);
             if let Some(factory) = &self.factory {
-                let feet: Vec<_> = players.iter().map(|&(_, p)| p).collect();
-                feed.publish_cameras(factory.state(), factory.clock_ms(), &snap.chunks, &feet);
+                // 别的维度里的玩家和生物不进主世界的画面。
+                let here = players
+                    .iter()
+                    .filter(|(id, _)| self.dims.current(*id).dim == self.cur_dim)
+                    .map(|&(_, p)| actor(p, ActorKind::Player));
+                let actors: Vec<_> = here
+                    .chain(
+                        self.wildlife
+                            .active_feet()
+                            .map(|p| actor(p, ActorKind::Creature(0))),
+                    )
+                    .collect();
+                feed.publish_cameras(factory.state(), factory.clock_ms(), &snap.chunks, &actors);
             }
         }
         self.run_web_jobs();
