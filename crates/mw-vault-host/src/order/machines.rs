@@ -3,7 +3,8 @@
 use std::collections::BTreeSet;
 
 use super::JOB;
-use crate::vault::VaultNet;
+use crate::VaultNet;
+use mw_factory_host::FactoryState as Factory;
 use mw_items::{ItemId, ItemRegistry};
 use mw_machine::{Block, MachineView, Status};
 use mw_power::Wait;
@@ -15,8 +16,6 @@ use mw_vault::media::Medium;
 use mw_vault::vault::Stock;
 use mw_vault_site::Providers;
 use mw_world::{BlockAccess, BlockPos};
-
-pub(crate) type Factory = crate::factory_state::FactoryState;
 
 const AROUND: [[i32; 3]; 6] = [
     [1, 0, 0],
@@ -150,44 +149,46 @@ impl Endpoints for Machines<'_> {
     }
 }
 
-/// 全部订单按游戏时间走一步：推进引擎、送料收料、把放不下的再试一次。
-pub(crate) fn tick(
-    net: &mut VaultNet,
-    mut factory: Option<&mut Factory>,
-    world: &dyn BlockAccess,
-    items: &ItemRegistry,
-    dt_ms: u64,
-) {
-    if net.orders.list.is_empty() {
-        return;
-    }
-    let mut orders = std::mem::take(&mut net.orders);
-    let providers = net.providers.clone();
-    let mut busy: BTreeSet<MachineId> = orders
-        .list
-        .iter()
-        .flat_map(|o| o.dispatch.holding(&o.engine))
-        .collect();
-    for o in &mut orders.list {
-        let live = o
-            .engine
-            .job(JOB)
-            .is_some_and(|j| j.state == State::Running || !j.flights.is_empty());
-        if !live && o.engine.overflow.is_empty() {
-            continue;
+impl VaultNet {
+    /// 全部订单按游戏时间走一步：推进引擎、送料收料、把放不下的再试一次。
+    pub fn tick_orders(
+        &mut self,
+        mut factory: Option<&mut Factory>,
+        world: &dyn BlockAccess,
+        items: &ItemRegistry,
+        dt_ms: u64,
+    ) {
+        if self.orders.list.is_empty() {
+            return;
         }
-        let Some(mut stock) = net.stock(o.term) else {
-            continue;
-        };
-        retry_overflow(&mut o.engine.overflow, &mut stock);
-        o.engine.advance(o.engine.now_ms() + dt_ms, &mut stock);
-        let mine: BTreeSet<MachineId> = o.dispatch.holding(&o.engine).collect();
-        let others = busy.difference(&mine).copied().collect();
-        let mut ends = Machines::new(factory.as_deref_mut(), world, &providers, items, others);
-        o.dispatch.tick(&mut o.engine, &mut ends, &mut stock);
-        busy.extend(o.dispatch.holding(&o.engine));
+        let mut orders = std::mem::take(&mut self.orders);
+        let providers = self.providers.clone();
+        let mut busy: BTreeSet<MachineId> = orders
+            .list
+            .iter()
+            .flat_map(|o| o.dispatch.holding(&o.engine))
+            .collect();
+        for o in &mut orders.list {
+            let live = o
+                .engine
+                .job(JOB)
+                .is_some_and(|j| j.state == State::Running || !j.flights.is_empty());
+            if !live && o.engine.overflow.is_empty() {
+                continue;
+            }
+            let Some(mut stock) = self.stock(o.term) else {
+                continue;
+            };
+            retry_overflow(&mut o.engine.overflow, &mut stock);
+            o.engine.advance(o.engine.now_ms() + dt_ms, &mut stock);
+            let mine: BTreeSet<MachineId> = o.dispatch.holding(&o.engine).collect();
+            let others = busy.difference(&mine).copied().collect();
+            let mut ends = Machines::new(factory.as_deref_mut(), world, &providers, items, others);
+            o.dispatch.tick(&mut o.engine, &mut ends, &mut stock);
+            busy.extend(o.dispatch.holding(&o.engine));
+        }
+        self.orders = orders;
     }
-    net.orders = orders;
 }
 
 fn retry_overflow(

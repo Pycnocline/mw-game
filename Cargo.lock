@@ -1574,6 +1574,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-vault-host"
+version = "0.2.0"
+dependencies = [
+ "mw-factory-host",
+ "mw-items",
+ "mw-machine",
+ "mw-mod-vault",
+ "mw-power",
+ "mw-save",
+ "mw-vault",
+ "mw-vault-site",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-vault-site"
 version = "0.2.0"
 dependencies = [

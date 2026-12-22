@@ -112,7 +112,7 @@ impl PlayState {
         let _ = seed;
         #[cfg(feature = "vault")]
         let vault = if config.enable_vault {
-            Some(crate::vault::VaultNet::open(registry, saving, &base.items))
+            Some(crate::vault::open(registry, saving, &base.items))
         } else {
             None
         };

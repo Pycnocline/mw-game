@@ -176,8 +176,6 @@ mod vault_drive;
 #[cfg(feature = "vault")]
 mod vault_region;
 #[cfg(feature = "vault")]
-mod vault_suspects;
-#[cfg(feature = "vault")]
 mod vault_tools;
 mod view_distance;
 #[cfg(all(test, feature = "factory"))]

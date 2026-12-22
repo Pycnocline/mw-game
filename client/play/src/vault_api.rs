@@ -12,7 +12,10 @@ impl VoxelGame {
     /// 终端上看到的条目。终端不在线或库网未启用时为 `None`。
     pub fn vault_entries(&mut self, term: BlockPos, view: &Terminal) -> Option<Vec<Entry>> {
         let p = self.dim.simulation.edit(mw_mod_vault::VAULT_ID)?;
-        p.vault.as_mut()?.entries(term, view, &p.base.items)
+        let items = &p.base.items;
+        p.vault
+            .as_mut()?
+            .entries(term, view, &|m, k| crate::vault::display_name(items, m, k))
     }
 
     /// 存入终端所在的网络，返回存入量，装不下的留在手上。库网未启用时返回 `None`。

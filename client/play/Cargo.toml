@@ -32,7 +32,7 @@ factory = [
     "mw-packs/research",
 ]
 # 库网配方依赖工厂材料与设备（见 docs/guides/content-registration.md）。
-vault = ["factory", "dep:mw-mod-vault", "dep:mw-vault", "dep:mw-vault-site", "mw-packs/vault"]
+vault = ["factory", "dep:mw-mod-vault", "dep:mw-vault", "dep:mw-vault-site", "dep:mw-vault-host", "mw-packs/vault"]
 farm = ["dep:mw-crops", "dep:mw-genome", "dep:mw-mod-farm", "mw-packs/farm"]
 husbandry = ["dep:mw-mod-husbandry", "mw-packs/husbandry"]
 combat = ["dep:mw-combat", "dep:mw-mod-combat", "dep:mw-mod-economy", "mw-packs/combat", "mw-packs/economy"]
@@ -83,6 +83,7 @@ mw-fluidfield = { path = "../../crates/mw-fluidfield", optional = true }
 mw-mod-vault = { path = "../../crates/mw-mod-vault", optional = true }
 mw-vault = { path = "../../crates/mw-vault", optional = true }
 mw-vault-site = { path = "../../crates/mw-vault-site", optional = true }
+mw-vault-host = { path = "../../crates/mw-vault-host", optional = true }
 mw-crops = { path = "../../crates/mw-crops", optional = true }
 mw-mod-farm = { path = "../../crates/mw-mod-farm", optional = true }
 mw-genome = { path = "../../crates/mw-genome", optional = true }

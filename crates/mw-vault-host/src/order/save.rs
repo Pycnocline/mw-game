@@ -1,6 +1,7 @@
 //! 订单列表的存档：每张订单的终端、产物和引擎、送料记录。
 
-use super::{ItemNames, Order, Orders};
+use super::{Order, Orders};
+use crate::ItemNames;
 use mw_items::{ItemId, ItemRegistry};
 use mw_vault::card::CardBook;
 use mw_vault::codec::Names;

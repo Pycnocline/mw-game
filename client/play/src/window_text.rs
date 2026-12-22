@@ -65,7 +65,10 @@ pub fn status_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
             return crate::i18n::tr("play.factory.pumped.unformed");
         }
         let (now, max) = (p.stored_units.to_string(), p.max_units.to_string());
-        return crate::i18n::tr_args("play.factory.pumped.stored", &[("now", &now), ("max", &max)]);
+        return crate::i18n::tr_args(
+            "play.factory.pumped.stored",
+            &[("now", &now), ("max", &max)],
+        );
     }
     if let Some(power) = w.meter {
         let now = power.to_string();

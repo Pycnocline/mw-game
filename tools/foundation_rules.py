@@ -8,9 +8,9 @@ DATA_ROOTS = {"mw-world", "mw-worldgen", "mw-items"}
 EXTENSIONS = {"mw-machine", "mw-logistics", "mw-power", "mw-vault", "mw-vault-site", "mw-content"}
 RUNTIME = "mw-runtime"
 # 编排层：可依赖底座、接线模块与规则库，自身不得被接线模块或规则库引用。
-ORCHESTRATION = {"mw-actions", "mw-packs", "mw-factory-host", "mw-rehearsal"}
-# 离线预演把工厂宿主整个搬到浏览器，是唯一叠在其他编排层之上的编排层。
-STACKED = {"mw-rehearsal": {"mw-factory-host", "mw-packs"}}
+ORCHESTRATION = {"mw-actions", "mw-packs", "mw-factory-host", "mw-vault-host", "mw-rehearsal"}
+# 叠在其他编排层之上的只有两处：离线预演把工厂宿主整个搬到浏览器，库网订单要给工厂机器送料。
+STACKED = {"mw-rehearsal": {"mw-factory-host", "mw-packs"}, "mw-vault-host": {"mw-factory-host"}}
 RUNTIME_SUPPORT = {"mw-save", "mw-migrate", "mw-telemetry"}
 HOST_SERVICES = {"mw-bench", "mw-session", "mw-console-gateway"}
 TIMING_TOOLS = {"mw-telemetry", "mw-bench"}

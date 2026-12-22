@@ -169,7 +169,7 @@ WIRING = {
         "mw-mod-structure", "mw-mod-terrain", "mw-mod-vault", "mw-mod-vitals",
         "mw-pack-host", "mw-packs", "mw-player", "mw-player-store", "mw-power", "mw-migrate", "mw-runtime",
         "mw-sandbox",
-        "mw-save", "mw-scene", "mw-stream", "mw-vault", "mw-vault-site",
+        "mw-save", "mw-scene", "mw-stream", "mw-vault", "mw-vault-host", "mw-vault-site",
         "mw-vitals", "mw-world", "mw-worldgen",
     }),
     "mw-network": ("network", {
