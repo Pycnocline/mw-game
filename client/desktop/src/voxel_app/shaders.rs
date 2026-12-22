@@ -23,6 +23,8 @@ pub(super) struct Shaders {
     refusal_shown: bool,
     /// 这次运行里超分用不了，“自动”比例不再降，否则只剩发糊的普通放大。
     unavailable: bool,
+    /// “自动”渲染比例的判断。
+    auto: super::auto_scale::AutoScale,
 }
 
 /// 设置里的档位对应哪一档着色器。
@@ -76,21 +78,6 @@ pub(super) fn method(settings: &Settings) -> UpscaleMethod {
     }
 }
 
-/// 窗口像素多过它（介于 2K 和 4K 之间），“自动”比例才降。
-const MANY_PIXELS: u64 = 6_000_000;
-
-/// “自动”渲染比例，百分比：高档以上、像素又多时按每边三分之二绘制，靠超分补回细节。
-/// macOS 的超分还没有真机验证，不降。
-fn auto_scale([w, h]: [u32; 2], tier: Tier, upscaling: bool) -> u8 {
-    let heavy = matches!(tier, Tier::High | Tier::Top);
-    let many = u64::from(w) * u64::from(h) > MANY_PIXELS;
-    if heavy && many && upscaling && !cfg!(target_os = "macos") {
-        67
-    } else {
-        100
-    }
-}
-
 impl Shaders {
     /// 打开体素渲染器。想用的档位不可用时渲染器自己会用标准档。
     pub(super) fn start(
@@ -130,6 +117,7 @@ impl Shaders {
             setting,
             settled,
             roomy: 0,
+            auto: Default::default(),
             warned: false,
             refusal_shown: false,
             unavailable: false,
@@ -198,7 +186,7 @@ impl Play {
         let tier = self.gpu.voxels().map_or(Tier::Baseline, |(v, _)| v.tier());
         let size = self.window.inner_size().into();
         let s = &mut self.vui.ui.ui.settings;
-        s.upscale.auto_scale = auto_scale(size, tier, !self.shaders.unavailable);
+        s.upscale.auto_scale = (self.shaders.auto).choose(size, tier, !self.shaders.unavailable);
         // 最高档没有多重采样，玩家没选过时替他打开时域抗锯齿。
         s.upscale.needs_smoothing = tier == Tier::Top;
         let u = s.upscale;
@@ -221,6 +209,12 @@ impl Play {
         let automatic = settings.upscale.scale.is_none();
         if automatic && !self.shaders.unavailable && self.gpu.render_size().1.is_some() {
             self.shaders.unavailable = true;
+            self.apply_quality();
+            return;
+        }
+        // 玩家自己选了比例时的耗时说明不了原生分辨率有多慢。
+        let slow = |ms| automatic && self.shaders.auto.observe(ms);
+        if self.gpu.gpu_ms().is_some_and(slow) {
             self.apply_quality();
             return;
         }
@@ -283,16 +277,5 @@ mod tests {
         assert_eq!(on(&mut gpu), Some(Tier::High));
         let got = settle(&mut gpu, ShaderTier::Top, Renderer::room_for_top);
         assert_eq!((got, on(&mut gpu)), (ShaderTier::Top, Some(Tier::Top)));
-    }
-
-    #[test]
-    fn automatic_scale_drops_only_for_many_pixels_on_heavy_tiers() {
-        let low = if cfg!(target_os = "macos") { 100 } else { 67 };
-        let (uhd, qhd) = ([3840, 2160], [2560, 1440]);
-        assert_eq!(auto_scale(uhd, Tier::High, true), low);
-        assert_eq!(auto_scale(uhd, Tier::Top, true), low);
-        assert_eq!(auto_scale(uhd, Tier::Low, true), 100);
-        assert_eq!(auto_scale(qhd, Tier::High, true), 100);
-        assert_eq!(auto_scale(uhd, Tier::High, false), 100, "超分用不了");
     }
 }

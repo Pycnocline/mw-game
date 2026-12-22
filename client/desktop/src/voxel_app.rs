@@ -9,6 +9,7 @@ use shell::Shell;
 use std::{collections::HashSet, path::PathBuf, sync::Arc, time::Instant};
 use winit::{event_loop::ActiveEventLoop, keyboard::KeyCode as Key, window::Window};
 
+mod auto_scale;
 mod background;
 mod binds;
 mod command;
