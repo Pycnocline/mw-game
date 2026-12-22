@@ -27,4 +27,11 @@ impl VoxelGame {
     pub fn view_distance(&self) -> i32 {
         self.dim.streamer.view_radius()
     }
+
+    /// 玩家周围加载到多低（方块）。更低的地面没有真方块，要由远景画。
+    pub fn loaded_floor(&self) -> i32 {
+        let here = self.player.body.pos.y.floor() as i32;
+        let layer = here.div_euclid(mw_world::CHUNK_SIZE) - self.dim.streamer.view_radii().1;
+        layer * mw_world::CHUNK_SIZE
+    }
 }

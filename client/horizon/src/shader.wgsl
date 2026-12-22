@@ -9,7 +9,7 @@ struct Frame {
     sky_up: vec4<f32>,   // 最高档：天光落在朝上和朝四周的白面上的亮度
     sky_side: vec4<f32>,
     main_light: vec4<f32>,
-    detail: vec4<f32>,   // x 画到多远（格），y 追踪停在第几层（越大越粗），z 每像素最多走几步
+    detail: vec4<f32>,   // x 画到多远（格），y 追踪停在第几层（越大越粗），z 每像素最多走几步，w 近处方块覆盖到多低
 }
 @group(0) @binding(4) var sky_mirror: texture_2d<f32>;
 @group(0) @binding(5) var sky_sampler: sampler;
@@ -32,7 +32,7 @@ struct Ground { found: bool, cell: vec2<i32>, normal: vec3<f32>, flat_distance: 
 fn far(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
     // 近处已经画了东西的像素不动。
     if (depth_at(vec2<i32>(at.xy)) < 1.0) { discard; }
-    let hit = trace(at.xy, vec2<f32>(depth_size()));
+    let hit = trace(at.xy, vec2<f32>(depth_size()), true);
     if (!hit.found) { discard; }
     return shade(hit);
 }
@@ -46,7 +46,8 @@ struct Lit {
 @fragment
 fn far_top(@builtin(position) at: vec4<f32>) -> Lit {
     let size = vec2<f32>(u.sky_up.w, u.sky_side.w);
-    var hit = trace(at.xy, size);
+    // 这里和真方块比深度，不能画进它们管的范围，否则会和脚下的地面叠在一起。
+    var hit = trace(at.xy, size, false);
     let reach = u.detail.x * u.field.z;
     // 高度场之外只接着画海面，一直铺到天边。
     if (!hit.found || hit.flat_distance > reach) { hit = open_sea(at.xy, size, reach); }
@@ -94,7 +95,21 @@ fn view_ray(at: vec2<f32>, size: vec2<f32>) -> vec3<f32> {
     return normalize(through.xyz / through.w);
 }
 
-fn trace(at: vec2<f32>, size: vec2<f32>) -> Ground {
+// 从视线上多远开始追踪：近处的真方块管到水平距离 eye.w、高度 detail.w，先出哪一边就从哪里起。
+// `fill` 是只画没有真方块的像素，那里可以补上还没载入的近处。
+fn begin(dir: vec3<f32>, flat_len: f32, o: vec2<f32>, d: vec2<f32>, fill: bool) -> f32 {
+    var t = u.eye.w / flat_len;
+    if (dir.y < 0.0) { t = min(t, max(u.eye.y - u.detail.w, 0.0) / -dir.y); }
+    // 起点已经钻进地下，而镜头在地面之上：真方块还没载入，从镜头处找起，免得拿起点那一格顶替。
+    let buried = u.eye.y + dir.y * t < ground(o + d * t);
+    return select(t, 0.0, fill && buried && u.eye.y > ground(o));
+}
+
+fn ground(p: vec2<f32>) -> f32 {
+    return textureLoad(heights, clamp(vec2<i32>(floor(p)), vec2<i32>(0), vec2<i32>(i32(SIZE) - 1)), 0).r;
+}
+
+fn trace(at: vec2<f32>, size: vec2<f32>, fill: bool) -> Ground {
     let miss = Ground(false, vec2<i32>(0), vec3<f32>(0.0), 0.0, 0.0, vec3<f32>(0.0));
     let dir = view_ray(at, size);
     let flat_len = max(length(dir.xz), 1e-4);
@@ -103,7 +118,7 @@ fn trace(at: vec2<f32>, size: vec2<f32>) -> Ground {
     var d = dir.xz / u.field.z;
     d = select(d, vec2<f32>(1e-7), abs(d) < vec2<f32>(1e-7));
     let ahead = step(vec2<f32>(0.0), d);
-    var t = u.eye.w / flat_len;
+    var t = begin(dir, flat_len, o, d, fill);
     var level = max(4, i32(u.detail.y));
     var side = -1;
     for (var i = 0; i < i32(u.detail.z); i++) {

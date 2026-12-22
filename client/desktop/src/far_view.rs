@@ -180,6 +180,7 @@ fn frame(game: &VoxelGame) {
         let mut inbox = state.feed.borrow_mut();
         // 留一圈重叠：边上的区块还没出网格时由远景顶上。
         inbox.near = ((radius - 1).max(1) * 16) as f32;
+        inbox.floor = Some(game.loaded_floor() as f32 + 16.);
         inbox.fog = fog_range(radius);
         if let Ok(field) = state.ready.try_recv() {
             inbox.field = Some(field);
