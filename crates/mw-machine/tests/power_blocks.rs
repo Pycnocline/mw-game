@@ -104,7 +104,8 @@ impl Rig {
         terminals.extend(self.power.positions());
         let net = self.cables.network(&terminals);
         self.ents.rewire(&mut self.plant, &net);
-        self.power.rewire(self.plant.grid_mut(), &net);
+        self.power
+            .rewire(self.plant.grid_mut(), &net, &Default::default());
     }
 }
 
