@@ -23,9 +23,14 @@ struct Planar {
 // 没有东西挡着的反射光线当作在这么远处碰上。
 const OPEN_SKY = 2000.;
 
+// 灯在水里的倒影按多亮的灯算（开方后的倍数）。画面上的灯为了看清花纹压得不刺眼，
+// 照这个亮度倒映、再被波纹打散，就淹没在天光里了。
+const LAMP_LIFT = 1.7;
+
 // 画倒影用的几何：和 solid_fs 一样，只是去掉水面这一边的部分。
 @fragment fn planar_fs(i: Solid) -> Layers {
-    let seen = solid_layers(i);
+    var seen = solid_layers(i);
+    seen.light.z = min(seen.light.z * LAMP_LIFT, 1.);
     let to = from_eye(i.clip.xy * vec2(lens.right.w, lens.down.w), i.clip.z);
     // 往水面那一侧多留一个半像素，远处的水边才不会漏出一线天；远处的深度也分不清这么小的高低。
     let lap = 1.5 * length(lens.down.xyz) * lens.down.w * ahead_of(i.clip.z);
