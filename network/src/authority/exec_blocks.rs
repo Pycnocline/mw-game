@@ -100,7 +100,13 @@ fn commit(
         let id = terrain.chunks.get(&p.chunk())?.get(p.local());
         names.get(id.0 as usize).cloned()
     };
-    let writes = interact(&name_at, at, ctx).context("nothing to do")?;
+    let circuit = name_at(at)
+        .and_then(|n| mw_circuit::Piece::parse(&n))
+        .and_then(mw_circuit::activate);
+    let writes = match circuit {
+        Some(next) => vec![(at, next.name())],
+        None => interact(&name_at, at, ctx).context("nothing to do")?,
+    };
     let placed = terrain.placements;
     let mut lines = Vec::with_capacity(writes.len());
     let mut touched = Vec::with_capacity(writes.len());

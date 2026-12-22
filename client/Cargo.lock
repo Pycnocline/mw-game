@@ -1581,6 +1581,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-circuit"
+version = "0.2.0"
+dependencies = [
+ "mw-sandbox",
+ "mw-save",
+ "mw-signal",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-claims"
 version = "0.2.0"
 dependencies = [
@@ -2344,6 +2354,7 @@ dependencies = [
  "aws-lc-rs",
  "mw-actions",
  "mw-camera",
+ "mw-circuit",
  "mw-console-gateway",
  "mw-crashdump",
  "mw-factory-host",
@@ -2460,6 +2471,7 @@ version = "0.2.0"
 dependencies = [
  "glam",
  "mw-actions",
+ "mw-circuit",
  "mw-combat",
  "mw-command",
  "mw-content",
@@ -2652,6 +2664,10 @@ dependencies = [
  "mw-world",
  "mw-worldgen",
 ]
+
+[[package]]
+name = "mw-signal"
+version = "0.2.0"
 
 [[package]]
 name = "mw-stream"

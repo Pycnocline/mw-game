@@ -42,6 +42,7 @@ pub(super) fn host_with_crusher(reg: &Registry, store: Option<&mut DirStore>) ->
     let mut chunk = Chunk::filled(AIR);
     chunk.set(POS.local(), reg.lookup("base:crusher").unwrap());
     let snap = TerrainSnapshot {
+        log: Default::default(),
         placements: 0,
         chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
     };
@@ -155,6 +156,7 @@ fn the_revision_is_saved_with_the_domains_and_survives_reopen() {
     assert!(host.take_resume().is_empty());
     host.step(
         &TerrainSnapshot {
+            log: Default::default(),
             placements: 0,
             chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), {
                 let mut c = Chunk::filled(AIR);

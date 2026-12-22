@@ -1,9 +1,13 @@
 //! 实时权威服务端使用的地形系统：以稳定方块名受理放置命令并输出只读快照。
 
 pub(super) mod bulk;
+mod log;
 mod mount;
+mod place_line;
+pub use log::{TerrainEvent, TerrainLog};
 use mw_runtime::{BuildError, Builder, Context, Module, Reader, Stage, System, Wake, Writer};
-use mw_world::{BlockId, Chunk, ChunkPos, LocalPos, NameTable, CHUNK_SIZE, CHUNK_VOLUME};
+use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, LocalPos, NameTable, CHUNK_SIZE, CHUNK_VOLUME};
+use place_line::parse_place;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 实时权威地形模块与系统的稳定标识。
@@ -16,26 +20,8 @@ pub struct TerrainSnapshot {
     pub placements: u64,
     /// 当前已加载且可授权同步的区块集合。
     pub chunks: BTreeMap<ChunkPos, Chunk>,
-}
-
-fn parse_place(line: &str) -> Result<(i32, i32, i32, &str), String> {
-    let mut parts = line.split_ascii_whitespace();
-    let op = parts.next().ok_or("地形命令不能为空")?;
-    if op != "place" {
-        return Err(format!("未知地形命令：{op}"));
-    }
-    let mut coord = |axis: &str| -> Result<i32, String> {
-        parts
-            .next()
-            .and_then(|s| s.parse().ok())
-            .ok_or_else(|| format!("缺少或非法坐标 {axis}"))
-    };
-    let (x, y, z) = (coord("x")?, coord("y")?, coord("z")?);
-    let block = parts.next().ok_or("缺少方块名称")?;
-    if parts.next().is_some() {
-        return Err("地形命令包含多余参数".into());
-    }
-    Ok((x, y, z, block))
+    /// 最近的变化，供按变化推进的宿主补读。不进存档。
+    pub log: TerrainLog,
 }
 
 /// 将 [`TerrainSystem`] 装配进 `mw_runtime::World` 的模块入口。
@@ -62,6 +48,7 @@ impl Module for TerrainModule {
             chunks: self.chunks.clone(),
             placements: 0,
             snapshot_dirty: BTreeSet::new(),
+            fresh: Vec::new(),
         })
     }
 }
@@ -72,6 +59,8 @@ pub struct TerrainSystem {
     chunks: BTreeMap<ChunkPos, Chunk>,
     placements: u64,
     snapshot_dirty: BTreeSet<ChunkPos>,
+    /// 还没并进快照的变化。
+    fresh: Vec<TerrainEvent>,
 }
 
 impl TerrainSystem {
@@ -105,7 +94,15 @@ impl TerrainSystem {
             y.rem_euclid(CHUNK_SIZE) as u8,
             z.rem_euclid(CHUNK_SIZE) as u8,
         );
-        chunk.set(local, block);
+        let old = chunk.set(local, block);
+        if old != block {
+            let at = BlockPos::new(x, y, z);
+            self.fresh.push(TerrainEvent::Edited {
+                at,
+                old,
+                new: block,
+            });
+        }
         self.placements = next_placements;
         self.snapshot_dirty.insert(pos);
         let mut out = Vec::with_capacity(20);
@@ -178,6 +175,7 @@ impl TerrainSystem {
             chunks,
             placements,
             snapshot_dirty: BTreeSet::new(),
+            fresh: Vec::new(),
         })
     }
 }
@@ -247,11 +245,13 @@ impl System for TerrainSystem {
         TerrainSnapshot {
             placements: self.placements,
             chunks: self.chunks.clone(),
+            log: TerrainLog::default(),
         }
     }
 
     fn refresh_snapshot(&mut self, previous: &mut TerrainSnapshot) {
         previous.placements = self.placements;
+        previous.log.append(&mut self.fresh);
         for pos in std::mem::take(&mut self.snapshot_dirty) {
             if let Some(chunk) = self.chunks.get(&pos) {
                 previous.chunks.insert(pos, chunk.clone());

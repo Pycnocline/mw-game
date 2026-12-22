@@ -26,6 +26,9 @@ const BOARD: [i32; 3] = [1, 1, 2 + 1];
 const SOURCE: [i32; 3] = [2, 1, 4];
 const WIRE: [i32; 3] = [3, 1, 4];
 const LAMP: [i32; 3] = [4, 1, 4];
+/// 拉杆、信号线与信号灯排成一行，灯要靠电路隔着线点亮。
+const LEVER: [i32; 3] = [1, 2, 1];
+const SIGNAL_LAMP: [i32; 3] = [1, 2, 3];
 
 fn make_save(dir: &Path) -> Result<Registry> {
     let names = [
@@ -43,6 +46,11 @@ fn make_save(dir: &Path) -> Result<Registry> {
         "base:vault_wire_straight_r1",
         "base:vault_lamp",
         "base:vault_lamp_lit",
+        "base:lever",
+        "base:lever_on",
+        "base:signal_wire",
+        "base:signal_lamp",
+        "base:signal_lamp_on",
     ];
     let mut blocks = Registry::new();
     for n in names {
@@ -74,6 +82,10 @@ fn make_save(dir: &Path) -> Result<Registry> {
     put(SOURCE, "base:vault_source");
     put(WIRE, "base:vault_wire_straight");
     put(LAMP, "base:vault_lamp");
+    put([1, 1, 1], "base:stone");
+    put(LEVER, "base:lever");
+    put([1, 2, 2], "base:signal_wire");
+    put(SIGNAL_LAMP, "base:signal_lamp");
     store.begin_batch();
     store.put(ChunkPos::new(0, 0, 0), &chunk);
     store.flush()?;
@@ -134,6 +146,20 @@ async fn the_server_toggles_rotates_and_chisels_only_with_its_own_conditions() -
     click(c, 8, CRACKED).await?;
     u.auth.save_at_boundary(&dir)?;
     assert_eq!(on_disk(CRACKED)?, "base:air");
+
+    // 拉杆只换自己一格，灯由服务端的电路在之后的刻里点亮。
+    click(c, 9, LEVER).await?;
+    let mut lamp = String::new();
+    for _ in 0..100 {
+        u.auth.tick()?;
+        u.auth.save_at_boundary(&dir)?;
+        lamp = on_disk(SIGNAL_LAMP)?;
+        if lamp == "base:signal_lamp_on" {
+            break;
+        }
+    }
+    assert_eq!(lamp, "base:signal_lamp_on");
+    assert_eq!(on_disk(LEVER)?, "base:lever_on");
     u.handle.abort();
     Ok(())
 }

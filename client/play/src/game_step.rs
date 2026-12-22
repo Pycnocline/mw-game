@@ -131,9 +131,7 @@ impl VoxelGame {
         if !used_block {
             if let Some(UseAction::Use(cell)) = out.action {
                 let p = pos(cell);
-                used_block = self.life_toggle_door(p)
-                    || self.use_openable(p, survival.as_deref(), &mut use_notes)
-                    || self.use_puzzle(p, survival.as_deref(), &mut use_notes);
+                used_block = self.use_state_block(p, survival.as_deref(), &mut use_notes);
                 if !used_block {
                     used_block = self.use_bed(p, &mut use_notes);
                 }
@@ -213,6 +211,7 @@ impl VoxelGame {
         let events = self.dim.streamer.world_mut().drain_events();
         self.dim.actors.on_world_events(&events);
         self.dim.actors.step_frame(time);
+        self.step_circuit(&events, time.to);
         {
             let mut io = fx.io(survival.as_deref_mut());
             self.dispatch_step_ctx(&events, time, &mut io);

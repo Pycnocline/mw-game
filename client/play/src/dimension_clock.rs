@@ -87,6 +87,8 @@ impl VoxelGame {
                     runs_when_parked,
                 );
             });
+            let now = inst.simulation.now_ms();
+            inst.circuit.advance_parked(now);
         }
     }
 

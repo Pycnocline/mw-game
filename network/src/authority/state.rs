@@ -64,6 +64,7 @@ pub(super) struct AuthorityState {
     dim_spawns: BTreeMap<mw_worldgen::dimension::DimensionId, [i64; 3]>,
     loaders: BTreeMap<mw_worldgen::dimension::DimensionId, Arc<super::service::loader::Loader>>,
     pub(super) dirty_chunks: BTreeSet<ChunkPos>,
+    pub(super) circuit: super::circuit::CircuitHost,
     publish_dirty: BTreeSet<ChunkPos>,
     published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
     pub(super) active_players: BTreeMap<PlayerId, u64>,
@@ -172,6 +173,7 @@ pub(super) fn build_state(
         cfg.wildlife,
         &super::pack_wire::actor_kinds(&packs.plan),
     )?;
+    let circuit = super::circuit::CircuitHost::open(&mut store, &block_names)?;
     let combat = super::combat::open(
         &packs.plan,
         &mut store,
@@ -252,6 +254,7 @@ pub(super) fn build_state(
             dim_spawns: BTreeMap::new(),
             loaders: BTreeMap::new(),
             dirty_chunks: BTreeSet::new(),
+            circuit,
             publish_dirty: BTreeSet::new(),
             published_drops,
             active_players: BTreeMap::new(),

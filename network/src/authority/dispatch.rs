@@ -6,7 +6,7 @@ use super::command::{AuthorityCommand, CommandReceipt};
 use super::dim_route::{issuer_dim, tick_extra};
 use super::exec::execute_command;
 use super::exec_srv::execute_server_command;
-use super::roster::{RosterSnapshot, MAX_ROSTER_PLAYERS};
+use super::roster::{roster_snapshot, RosterSnapshot};
 use super::srv_cmd::{ServerCommand, ServerCommandReceipt};
 use super::state::{refresh_publications, AuthorityState};
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
@@ -16,8 +16,6 @@ use mw_world::ChunkPos;
 use std::path::PathBuf;
 use std::sync::mpsc;
 use tokio::sync::oneshot;
-
-const ROSTER_TTL_MS: u64 = 15_000;
 
 pub(super) enum SimRequest {
     Mount(Box<super::state::Mount>),
@@ -102,6 +100,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
                 .step_world()
                 .and_then(|_| st.wildlife.tick(st.world.tick_ms().into()))
                 .and_then(|_| st.step_physics())
+                .and_then(|_| st.step_circuit())
                 .and_then(|_| st.tick_life())
                 .and_then(|_| st.step_farm())
                 .and_then(|_| st.step_husbandry())
@@ -281,20 +280,4 @@ fn wildlife_reply(st: &mut AuthorityState, query: super::wildlife::Query) -> Res
         None => issuer_dim(st, query.ticket()),
     };
     st.in_dim(&dim, |st| st.wildlife.reply(&st.grants, query))?
-}
-
-pub(super) fn roster_snapshot(st: &mut AuthorityState) -> RosterSnapshot {
-    let now = st.started.elapsed().as_millis() as u64;
-    st.active_players
-        .retain(|_, last| now.saturating_sub(*last) <= ROSTER_TTL_MS);
-    let players = st
-        .active_players
-        .keys()
-        .copied()
-        .take(MAX_ROSTER_PLAYERS)
-        .collect();
-    RosterSnapshot {
-        revision: st.next_scene_rev.saturating_sub(1),
-        players,
-    }
 }

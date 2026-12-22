@@ -19,6 +19,7 @@ RENDER = {"opaque", "cutout", "translucent"}
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 TWO_WIDE = re.compile(r"_(clump|sward)$")  # how a layer without blocks.json names its 2x2-block sheets
 KEY = re.compile(r"^[a-z0-9_]+(:[a-z0-9_]+)?$")
+BLOCK_KEY = re.compile(r"^[a-z0-9_]+(:[a-z0-9_]+){0,2}$")  # base:name:east names a facing
 
 
 def sheets_of(spec):
@@ -52,7 +53,7 @@ def face_textures(face):
 
 
 def check_block(pack, key, spec, tile, errors, templates=None):
-    if not KEY.fullmatch(key):
+    if not BLOCK_KEY.fullmatch(key):
         errors.append(f"block key '{key}' must be lowercase with optional namespace")
     model = spec.get("model")
     if model not in MODELS:

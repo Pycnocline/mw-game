@@ -104,6 +104,7 @@ mod hub_store;
 pub use frequency::{FrequencyWindow, POUCH};
 #[cfg(feature = "factory")]
 pub use structure_view::PlanCell;
+mod circuit;
 mod game;
 mod game_budget;
 mod game_edit;
@@ -279,10 +280,6 @@ pub use registry_setup::default_items;
 pub use registry_setup::station_book;
 pub use saving_meta::SaveNotice;
 pub use survival::{Bindings, Hand, Mode, Survival};
-#[cfg(feature = "factory")]
-pub use tank_api::fluid_label;
-#[cfg(feature = "factory")]
-pub use tanks::{Cell, Tanks, COLUMN_MAX};
 #[cfg(feature = "vault")]
 pub use vault::{disk_for, order::*, pattern::*, VaultNet};
 #[cfg(feature = "vault")]

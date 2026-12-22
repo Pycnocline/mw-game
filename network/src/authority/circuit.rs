@@ -1,0 +1,130 @@
+//! 信号电路的权威接线：按地形流水把方块变化报给电路，每刻推进，再把外观写回地形。规则在 `mw-circuit`。
+//!
+//! 写回与设备外观走同一条路（先写交接日志）。电路状态自己存一个域，与区块同一批次提交；
+//! 崩溃后从上个存档点的状态继续，并按重放后的方块对账。
+
+use super::state::AuthorityState;
+use super::terrain::{TerrainEvent, TerrainSnapshot, TERRAIN_ID};
+use anyhow::{anyhow, Result};
+use mw_circuit::{Cell, Piece, Pieces, Site, DOMAIN};
+use mw_save::StateStore;
+use mw_world::{BlockPos, Chunk, ChunkPos, CHUNK_SIZE};
+
+/// 一个维度的信号电路。
+#[derive(Default)]
+pub(super) struct CircuitHost {
+    site: Site,
+    pieces: Pieces,
+    /// 地形流水读到第几条；还没看过现有区块时为空。
+    seen: Option<u64>,
+}
+
+fn corner(c: ChunkPos) -> Cell {
+    [c.x, c.y, c.z].map(|v| v * CHUNK_SIZE)
+}
+
+impl CircuitHost {
+    /// 读当前作用域的电路；域损坏则拒绝开服，与其他状态域一致。
+    pub(super) fn open(store: &mut dyn StateStore, names: &[String]) -> Result<Self> {
+        let site = match store.read_state(DOMAIN)? {
+            Some(bytes) => Site::load(&bytes).map_err(|e| anyhow!("{DOMAIN}: {e}"))?,
+            None => Site::new(),
+        };
+        Ok(Self {
+            site,
+            pieces: Pieces::new(names.iter().map(String::as_str)),
+            seen: None,
+        })
+    }
+
+    pub(super) fn save(&mut self, store: &mut dyn StateStore) -> Result<()> {
+        match self.site.save() {
+            Some(bytes) => store.write_state(DOMAIN, &bytes)?,
+            None => store.remove_state(DOMAIN)?,
+        }
+        Ok(())
+    }
+
+    fn mount(&mut self, at: ChunkPos, chunk: &Chunk) {
+        let any = chunk.present().any(|id| self.pieces.get(id).is_some());
+        if !any && self.site.is_empty() {
+            return;
+        }
+        let min = corner(at);
+        let mut present: Vec<(Cell, Piece)> = Vec::new();
+        if any {
+            for (p, id) in chunk.iter() {
+                if let Some(piece) = self.pieces.get(id) {
+                    let local = [p.x, p.y, p.z].map(i32::from);
+                    present.push((std::array::from_fn(|k| min[k] + local[k]), piece));
+                }
+            }
+        }
+        self.site.load_chunk(min, CHUNK_SIZE, &present);
+    }
+
+    /// 补读上次以来的地形变化。
+    fn observe(&mut self, terrain: &TerrainSnapshot) {
+        let end = terrain.log.end();
+        match self.seen.and_then(|seq| terrain.log.since(seq)) {
+            Some(events) => {
+                for e in events {
+                    match e {
+                        TerrainEvent::Edited { at, old, new } => {
+                            let (old, new) = (self.pieces.get(old), self.pieces.get(new));
+                            if old.is_some() || new.is_some() {
+                                self.site.edit([at.x, at.y, at.z], new);
+                            }
+                        }
+                        // 装入后又移出的区块不在快照里，随后就有移出的那一条。
+                        TerrainEvent::Mounted(at) => {
+                            if let Some(chunk) = terrain.chunks.get(&at) {
+                                self.mount(at, chunk);
+                            }
+                        }
+                        TerrainEvent::Dropped(at) => {
+                            self.site.unload_chunk(corner(at), CHUNK_SIZE);
+                        }
+                    }
+                }
+            }
+            None => {
+                self.site.unload_all();
+                for (&at, chunk) in &terrain.chunks {
+                    self.mount(at, chunk);
+                }
+            }
+        }
+        self.seen = Some(end);
+    }
+}
+
+impl AuthorityState {
+    /// 当前维度的电路推进到现在。
+    pub(super) fn step_circuit(&mut self) -> Result<()> {
+        let feet: Vec<Cell> = self
+            .online_positions()
+            .iter()
+            .filter(|(id, _)| self.dims.current(*id).dim == self.cur_dim)
+            .map(|(_, f)| f.map(|v| v.floor() as i32))
+            .collect();
+        let now = self.world.now_ms();
+        let Some((_, terrain)) = self.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
+            return Ok(());
+        };
+        let host = &mut self.circuit;
+        host.observe(terrain);
+        let writes = host.site.advance(now, &feet).writes;
+        if writes.is_empty() {
+            return Ok(());
+        }
+        let edits = writes
+            .iter()
+            .filter_map(|&(c, p)| Some((BlockPos::new(c[0], c[1], c[2]), host.pieces.id(p)?)))
+            .collect();
+        if !self.land_block_edits(edits) {
+            self.circuit.site.recheck(writes.into_iter().map(|w| w.0));
+        }
+        Ok(())
+    }
+}

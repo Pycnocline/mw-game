@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 
 fn empty() -> TerrainSnapshot {
     TerrainSnapshot {
+        log: Default::default(),
         placements: 0,
         chunks: BTreeMap::new(),
     }

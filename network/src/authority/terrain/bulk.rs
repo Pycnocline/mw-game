@@ -48,8 +48,16 @@ impl TerrainSystem {
         let placements = self.placements.checked_add(total).ok_or("放置计数溢出")?;
         for (pos, cells) in edits {
             let chunk = self.chunks.get_mut(&pos).ok_or("区块未加载")?;
+            let origin = pos.origin();
             for (at, id) in cells {
-                chunk.set(at, id);
+                let old = chunk.set(at, id);
+                if old != id {
+                    self.fresh.push(TerrainEvent::Edited {
+                        at: origin.offset([at.x, at.y, at.z].map(i32::from)),
+                        old,
+                        new: id,
+                    });
+                }
             }
             self.snapshot_dirty.insert(pos);
         }

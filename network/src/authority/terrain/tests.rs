@@ -55,6 +55,7 @@ fn refresh_snapshot_matches_full_snapshot_byte_for_byte() {
         chunks: sample_chunks(),
         placements: 0,
         snapshot_dirty: BTreeSet::new(),
+        fresh: Vec::new(),
     };
     let mut incremental = sys.snapshot();
     assert_eq!(incremental, sys.snapshot());
@@ -65,6 +66,9 @@ fn refresh_snapshot_matches_full_snapshot_byte_for_byte() {
     sys.refresh_snapshot(&mut incremental);
 
     let full = sys.snapshot();
+    // 流水只在增量快照里，不属于地形状态。
+    assert_eq!(incremental.log.end(), 3);
+    incremental.log = Default::default();
     assert_eq!(incremental, full);
     assert!(sys.snapshot_dirty.is_empty());
 
@@ -81,6 +85,7 @@ fn placement_overflow_does_not_mutate_chunk() {
         chunks: sample_chunks(),
         placements: u64::MAX,
         snapshot_dirty: BTreeSet::new(),
+        fresh: Vec::new(),
     };
     let err = sys.place(1, 2, 3, "base:stone").unwrap_err();
     assert!(err.contains("溢出"), "{err}");
@@ -153,12 +158,14 @@ fn bulk_writes_match_text_and_are_host_only() {
         chunks: sample_chunks(),
         placements: 0,
         snapshot_dirty: BTreeSet::new(),
+        fresh: Vec::new(),
     };
     let mut bulk = TerrainSystem {
         names: sample_names(),
         chunks: sample_chunks(),
         placements: 0,
         snapshot_dirty: BTreeSet::new(),
+        fresh: Vec::new(),
     };
     let sets = [
         ([1, 2, 3], BlockId(1)),
@@ -180,6 +187,17 @@ fn bulk_writes_match_text_and_are_host_only() {
     bulk.command_as(HOST_WRITER, 0, &payload).unwrap();
     assert_eq!(bulk.snapshot(), text.snapshot());
     assert_eq!(bulk.snapshot_dirty, text.snapshot_dirty);
+    // 流水也逐条记下（成批写入按区块排，同一格的先后不变），电路才看得到。
+    let by_cell = |sys: &TerrainSystem| {
+        let mut log = sys.fresh.clone();
+        log.sort_by_key(|e| match e {
+            TerrainEvent::Edited { at, .. } => (at.x, at.y, at.z),
+            other => panic!("{other:?}"),
+        });
+        log
+    };
+    assert_eq!(by_cell(&bulk), by_cell(&text));
+    assert_eq!(bulk.fresh.len(), sets.len());
 
     let before = bulk.snapshot();
     for bad in [([999, 0, 0], BlockId(1)), ([1, 1, 1], BlockId(3))] {

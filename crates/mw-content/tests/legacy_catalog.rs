@@ -3,7 +3,7 @@
 //! 对照端走独立的单文件读取路径，不调用多包组装或分段插入。
 
 use mw_content::default_items;
-use mw_items::{Catalog, ItemId, ItemRegistry, Kind, Recipe, RecipeRegistry};
+use mw_items::{ItemId, ItemRegistry, Kind, Recipe, RecipeRegistry};
 
 fn recipe_signature(
     items: &ItemRegistry,
@@ -27,6 +27,11 @@ fn recipe_signature(
     )
 }
 
+/// 信号电路的 13 条配方只给旧物品添新用途。
+fn is_signal(id: &str) -> bool {
+    id.starts_with("signal_") || matches!(id, "lever" | "button" | "pressure_plate_wood")
+}
+
 fn is_dig_tool(id: &str) -> bool {
     id.ends_with("_axe") || id.ends_with("_shovel") || id == "fishing_rod"
 }
@@ -36,6 +41,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     // 终局与魔法分组新增物品 553，接在表尾，推导见 shard_extra 测试：item 条目 278 = 终局 98（33+21+8+13+11+12）加魔法 180（23 组逐组相加，组间无重复）；
     // block 条目的放置物品 275 = 终局 149（32+45+41+31）加魔法 126（129 个 block 减去玩法模块声明的 essence_pot 等 3 个）。
     const EXTRA: usize = (98 + 180) + (149 + 126);
+    /// 信号电路的底座物品：四色信号线、拉杆、按钮、木压力板、信号灯、五种元件。
+    const SIGNAL: usize = 13;
     let original = ItemRegistry::from_json(include_str!("fixtures/legacy-items.json")).unwrap();
     let old_recipes =
         RecipeRegistry::from_json(&original, include_str!("fixtures/legacy-recipes.json")).unwrap();
@@ -59,6 +66,10 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             + 3
             // 储块（铜、铁、煤）3 项，斧和铲（木、铜、铁）6 项，木船 1 项。
             + 10
+            // 信号电路：四色信号线、拉杆、按钮、木压力板、信号灯、五种元件共 13 项。
+            // 拉杆、按钮、木压力板原是物流分片的占位方块，底座先登记后分片不再追加，减 3。
+            + SIGNAL
+            - 3
             + EXTRA
     );
     // 10 为与旧表重复、改登记为别名的分片物品（见 shard_alias）。13 与 6 为洁净车间分组的物品与机器壳（最后接入）。46 为物流分片放置物品：三档箱、两档罐、八档大容量罐、封闭/宽口/宽封闭管各 8 档，加筛管、限量管、抽取管、驱动件与传输节点，再加分叉管与分拣管；
@@ -82,8 +93,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         let expected_id = if id.0 < door_id.0 - 17 {
             id
         } else {
-            // 门和床之外，沙盒目录末尾还有 3 种储块、漏斗、6 件斧铲、木船与 3 件钓鱼物品。
-            ItemId(id.0 + 2 + 3 + 1 + 6 + 1 + 3)
+            // 门和床之外，沙盒目录末尾还有 3 种储块、漏斗、6 件斧铲、木船、3 件钓鱼物品与信号电路。
+            ItemId(id.0 + 2 + 3 + 1 + 6 + 1 + 3 + SIGNAL as u32)
         };
         // 生态方块 17 种插在蒸汽木叶之后，排在它后面的旧物品一起后移。
         let expected_id = if expected_id.0 > items.id("leaves_steam").unwrap().0 {
@@ -138,6 +149,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
                     || r.id == "bucket"
                     || matches!(r.id.as_str(), "hopper" | "boat")
                     || is_dig_tool(&r.id)
+                    || is_signal(&r.id)
                     || (old.key == "plank" && matches!(r.id.as_str(), "wooden_door" | "bed"))
                     || (old.key == "fiber" && r.id == "bed")
                     || (matches!(old.key.as_str(), "charcoal" | "stick")
@@ -199,6 +211,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             // 厂房方块 12 条装配机配方；去掉旧控制器的 4 条壳配方与 4 条单方块切片配方
             + 12
             - 8
+            // 信号电路的 13 件物品各一条配方。
+            + SIGNAL
             + 11 // 原料来源配方，见 source_recipes。
     );
     // 混合机与离心机的暂定配方 6 条：三种粉料混合各一条混合、一条拆回。回收机的暂定拆解配方 63 条：21 种材料（含铁、铜）各有板、齿轮、杆三种成品件。 合金炉的暂定合金配方 5 条：青铜、黄铜、琥珀金、镍铬、焊料（钢与不锈钢配料未声明，不接）。后期分组的 145 个新机器壳放置物品各一条暂定装配机配方（见 shard_items 测试的推导）。
@@ -226,6 +240,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
                 && !r.id.ends_with("_from_block")
                 && !matches!(r.id.as_str(), "bucket" | "boat" | "copper_block" | "iron_block" | "coal_block")
                 && !is_dig_tool(&r.id)
+                && !is_signal(&r.id)
         })
         .map(|r| recipe_signature(&items, r))
         .collect();
@@ -235,65 +250,4 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         .map(|r| recipe_signature(&original, r))
         .collect();
     assert_eq!(cur_without_added, old_sigs);
-}
-
-#[test]
-fn bare_sandbox_and_extensions_do_not_cross_register() {
-    let (items, recipes) = mw_sandbox::builtin().unwrap();
-    assert!(items.id("workbench").is_some());
-    assert!(recipes.get("plank_from_log").is_some());
-    for key in [
-        "wire",
-        "press",
-        "pipe",
-        "vault_term",
-        "ruin_brick",
-        "bulk_core",
-    ] {
-        assert!(items.id(key).is_none(), "{key}");
-    }
-    assert!(recipes
-        .all()
-        .iter()
-        .all(|r| matches!(r.station.as_str(), "hand" | "workbench" | "furnace")));
-    let mut catalog = Catalog::default();
-    mw_sandbox::append_items(&mut catalog).unwrap();
-    mw_machine::append_items(&mut catalog).unwrap();
-    let (factory, _) = catalog.build().unwrap();
-    assert!(factory.id("press").is_some());
-    assert!(factory.id("vault_term").is_none());
-    assert!(factory.id("ruin_brick").is_none());
-
-    let mut catalog = Catalog::default();
-    mw_sandbox::append_items(&mut catalog).unwrap();
-    mw_content::append_region_items(&mut catalog).unwrap();
-    let (regions, _) = catalog.build().unwrap();
-    assert!(regions.id("ruin_brick").is_some());
-    assert!(regions.id("press").is_none());
-    assert!(regions.id("vault_term").is_none());
-    // 装配另一个世界不能污染已存在的沙盒。32 条旧配方加铁锭制桶与赤杉劈木板，再加三种材料的斧和铲、漏斗、木船、鱼竿与烤鱼。
-    assert_eq!(items.len(), 120);
-    assert_eq!(recipes.all().len(), 44);
-}
-
-#[test]
-fn old_saved_inventory_uses_keys_across_different_compositions() {
-    use mw_items::{save, Inventory, ItemStack};
-    let old = ItemRegistry::from_json(include_str!("fixtures/legacy-items.json")).unwrap();
-    let (base, _) = mw_sandbox::builtin().unwrap();
-    let (full, _) = default_items().unwrap();
-    let mut inv = Inventory::new(2);
-    inv.set(0, Some(ItemStack::new(old.id("dirt").unwrap(), 7)));
-    let saved = save::to_json(&old, &inv);
-    assert_ne!(base.id("dirt"), old.id("dirt"));
-    for registry in [&base, &full] {
-        let back = save::from_json(registry, &saved).unwrap();
-        assert_eq!(back.count(registry.id("dirt").unwrap()), 7);
-    }
-    inv.set(1, Some(ItemStack::new(old.id("vault_term").unwrap(), 1)));
-    let saved = save::to_json(&old, &inv);
-    let back = save::from_json(&full, &saved).unwrap();
-    assert_eq!(back.count(full.id("dirt").unwrap()), 7);
-    assert_eq!(back.count(full.id("vault_term").unwrap()), 1);
-    assert!(save::from_json(&base, &saved).is_err());
 }

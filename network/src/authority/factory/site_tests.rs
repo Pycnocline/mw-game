@@ -20,6 +20,7 @@ fn host_with_terminal(placed: bool) -> (FactoryHost, mw_world::BlockId) {
         chunk.set(TERMINAL.local(), block);
     }
     let snap = TerrainSnapshot {
+        log: Default::default(),
         placements: 0,
         chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
     };
@@ -95,6 +96,7 @@ fn a_sap_tap_reads_its_neighbours_through_the_host() {
             chunk.set(TERMINAL.offset([1, 0, 0]).local(), log);
         }
         let snap = TerrainSnapshot {
+            log: Default::default(),
             placements: 0,
             chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
         };
@@ -124,6 +126,7 @@ fn a_rain_catcher_hears_the_weather_from_the_host() {
     let mut chunk = Chunk::filled(AIR);
     chunk.set(TERMINAL.local(), block);
     let snap = TerrainSnapshot {
+        log: Default::default(),
         placements: 0,
         chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
     };

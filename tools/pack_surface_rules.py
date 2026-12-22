@@ -36,8 +36,8 @@ RULES = [(re.compile(p), kind) for p, kind in (
     # light
     (r"torch|torch_flame|furnace_fire|lamp_glow|deco_glow_stone|vault_glass_lit|vault_panel_lit_(bright|dark)|cable_t\d_glow|vault_line_light(_[a-z]+)?_glow"
      r"|realm_gate_core", glowing(120, 0.35)),
-    (r"(industrial|deco|deco_crystal|deco_star|deco_resolver_ring|vault_crystal)_lamp|lamp_(red|green|white|grow)|exp_lamp_on", lamp(190)),
-    (r"lamp_off|exp_lamp_off", flat(190)),
+    (r"(industrial|deco|deco_crystal|deco_star|deco_resolver_ring|vault_crystal)_lamp|lamp_(red|green|white|grow)|exp_lamp_on|signal_l(ed|amp)_(on|busy)", lamp(190)),
+    (r"lamp_off|exp_lamp_off|signal_l(ed|amp)", flat(190)),
     # crystals
     (r"crystal_seed|deco_crystal_block|vault_(crystal|prism)_[a-z]+|specialty_red_crystal", grain(24, 225, 3)),
     # plants
@@ -51,7 +51,9 @@ RULES = [(re.compile(p), kind) for p, kind in (
     # tubes
     (r"(cable|pipe|fluid_pipe)_t\d_(rail|cube|core|arm)|tube_ring_t\d|vault_line_(light|trunk)(_[a-z]+)?_(rail|arm|core|cube)", flat(180)),
     (r"(fluid_)?pipe_t\d_glow|vault_line_trunk(_[a-z]+)?_glow", flat(230)),
+    (r"signal_wire(_[a-z]+)?", flat(120)),
     # machines
+    (r"signal_(case|top_[a-z0-9_]+)", shell(150, lit=False)),
     (r"solar_panel_t1_top", flat(235)),
     (r"plant_(core|coil|controller)_(front|side|top)|exp_(depot|locker|pump)", shell(150, lit=False)),
     (r"furnace_front|smelting_furnace_t1_front", hearth(80)),

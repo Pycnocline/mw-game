@@ -31,6 +31,7 @@ fn registry() -> Registry {
 
 fn snapshot(chunk: &Chunk) -> TerrainSnapshot {
     TerrainSnapshot {
+        log: Default::default(),
         placements: 0,
         chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk.clone())]),
     }

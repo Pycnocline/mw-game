@@ -14,6 +14,7 @@ fn host_with_sorter() -> FactoryHost {
     let mut chunk = Chunk::filled(AIR);
     chunk.set(POS.local(), reg.lookup("base:pipe_sorter").unwrap());
     let snap = TerrainSnapshot {
+        log: Default::default(),
         placements: 0,
         chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
     };

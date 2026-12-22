@@ -1,5 +1,6 @@
 //! 实时权威服务端在线玩家列表查询（`MWL1`）的规范编码与解码。
 
+use super::state::AuthorityState;
 use anyhow::{ensure, Context, Result};
 use mw_session::PlayerId;
 
@@ -51,5 +52,25 @@ impl RosterSnapshot {
             players.push(PlayerId(id));
         }
         Ok(Self { revision, players })
+    }
+}
+
+/// 多久没有动静就不再列出。
+const ROSTER_TTL_MS: u64 = 15_000;
+
+/// 当前在线名单。
+pub(super) fn roster_snapshot(st: &mut AuthorityState) -> RosterSnapshot {
+    let now = st.started.elapsed().as_millis() as u64;
+    st.active_players
+        .retain(|_, last| now.saturating_sub(*last) <= ROSTER_TTL_MS);
+    let players = st
+        .active_players
+        .keys()
+        .copied()
+        .take(MAX_ROSTER_PLAYERS)
+        .collect();
+    RosterSnapshot {
+        revision: st.next_scene_rev.saturating_sub(1),
+        players,
     }
 }

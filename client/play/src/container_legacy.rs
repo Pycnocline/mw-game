@@ -144,6 +144,10 @@ mod tests {
             // 底座的斧、铲和木船同样在旧表之外。
             const TOOLS: &str = "wooden_axe wooden_shovel copper_axe copper_shovel \
                 iron_axe iron_shovel boat";
+            // 信号电路的物品也是冻结之后新增的。
+            const SIGNAL: &str = "signal_wire signal_wire_blue signal_wire_green \
+                signal_wire_yellow lever button pressure_plate_wood signal_lamp signal_inverter \
+                signal_delay signal_gate signal_compare signal_latch";
             // 钓鱼三件同样在旧表之外。
             const FISHING: [&str; 3] = ["fishing_rod", "raw_fish", "cooked_fish"];
             // 生态方块同样是冻结之后新增的。
@@ -158,6 +162,7 @@ mod tests {
                     || BIOME.split_whitespace().any(|b| b == k)
                     || TOOLS.split_whitespace().any(|t| t == k)
                     || k == "hopper"
+                    || SIGNAL.split_whitespace().any(|t| t == k)
                     || "sapling_oak sapling_birch sapling_pine sapling_steam"
                         .split_whitespace()
                         .any(|t| t == k)
@@ -168,7 +173,7 @@ mod tests {
             let foods = 5 * usize::from(mask & 4 != 0) + 2 * usize::from(mask & 8 != 0);
             assert_eq!(
                 all.len() - keys.len(),
-                STORAGE.len() + 17 + 7 + 1 + FISHING.len() + foods,
+                STORAGE.len() + 17 + 7 + 1 + FISHING.len() + 13 + foods,
                 "组合 {mask}"
             );
             // 冻结的旧顺序是前缀；工厂开启时其后追加 507+13 个工业分片物品（含洁净车间，减去 10 个与旧表重复而改作别名的）、225+6 个机器壳放置物品、
@@ -183,7 +188,8 @@ mod tests {
             let extra = if mask & 1 != 0 {
                 (507 + 13 + 56 + 45 + 107 + 46 + 223 + 189 - 10)
                     + (225 + 6 + 1 + 145)
-                    + (51 + 44 + 49 + 91 + 54 + 91)
+                    // 减 3：拉杆、按钮、木压力板已由底座登记，算在上面的 13 件里。
+                    + (51 + 44 + 49 + 91 + 54 + 91 - 3)
                     + 2
                     // 混合粉物品：玻璃配料、硅还原混料、硫煤混粉。
                     + 3
@@ -242,7 +248,7 @@ mod tests {
             mw_world::NameTable::from_names(vec!["base:chest".into(), "base:chest_iron".into()]);
         let mut old = Legacy::new(&meta);
         assert_eq!(old.resolve(12, &items).unwrap(), items.id("wire").unwrap());
-        assert_eq!(old.resolve(175, &items).unwrap().0, 208);
+        assert_eq!(old.resolve(175, &items).unwrap().0, 221);
         meta.names = mw_world::NameTable::from_names(vec![
             "base:chest_iron".into(),
             mw_sandbox::doors::WOODEN_DOOR_LOWER_CLOSED.into(),

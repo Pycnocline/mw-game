@@ -52,6 +52,7 @@ fn locked_fluid_line_uses_the_window_tanks_and_resumes_from_the_same_stock() {
     );
     chunk.set(dst.local(), tank);
     let snap = TerrainSnapshot {
+        log: Default::default(),
         placements: 0,
         chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
     };

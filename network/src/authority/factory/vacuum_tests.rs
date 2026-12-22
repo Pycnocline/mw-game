@@ -128,7 +128,7 @@ fn sample(st: &mut AuthorityState, free: u32) {
 fn order_capacity_and_shared_drop() {
     let mut st = server(&[B, A], 50, 1);
     sample(&mut st, 1);
-    let before = crate::authority::dispatch::roster_snapshot(&mut st).revision;
+    let before = crate::authority::roster::roster_snapshot(&mut st).revision;
     spawn(&mut st, 1300, 0, 5, 0);
     spawn(&mut st, 5500, 1, 2, 0);
     spawn(&mut st, 12500, 1, 7, 0);
@@ -142,14 +142,14 @@ fn order_capacity_and_shared_drop() {
     assert_eq!(drops(&st).drops[0].count, 7);
     assert_eq!(st.chests.rev(), 2);
     assert_eq!(
-        crate::authority::dispatch::roster_snapshot(&mut st).revision,
+        crate::authority::roster::roster_snapshot(&mut st).revision,
         before + 2
     );
     for _ in 0..10 {
         step(&mut st);
     }
     assert_eq!(
-        crate::authority::dispatch::roster_snapshot(&mut st).revision,
+        crate::authority::roster::roster_snapshot(&mut st).revision,
         before + 2,
         "空拍不刷窗口"
     );

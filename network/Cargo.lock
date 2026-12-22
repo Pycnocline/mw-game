@@ -650,6 +650,16 @@ name = "mw-camera"
 version = "0.2.0"
 
 [[package]]
+name = "mw-circuit"
+version = "0.2.0"
+dependencies = [
+ "mw-sandbox",
+ "mw-save",
+ "mw-signal",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-combat"
 version = "0.2.0"
 dependencies = [
@@ -1253,6 +1263,7 @@ dependencies = [
  "aws-lc-rs",
  "mw-actions",
  "mw-camera",
+ "mw-circuit",
  "mw-console-gateway",
  "mw-crashdump",
  "mw-factory-host",
@@ -1472,6 +1483,10 @@ dependencies = [
 
 [[package]]
 name = "mw-session"
+version = "0.2.0"
+
+[[package]]
+name = "mw-signal"
 version = "0.2.0"
 
 [[package]]

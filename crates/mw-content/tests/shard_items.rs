@@ -111,8 +111,8 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
     const EXTRA: usize = (98 + 180) + (149 + 126);
     // 旧表 354 项加遗迹登记的 2 项（见 legacy_catalog），再加分片物品。
     // 另加沙盒目录里的 3 种储块。
-    // 再加生态方块 17 种、斧和铲 6 件、漏斗、木船，以及钓鱼 3 件。
-    let old = 354 + 2 + 3 + 17 + 6 + 1 + 1 + 3;
+    // 再加生态方块 17 种、斧和铲 6 件、漏斗、木船，以及钓鱼 3 件、信号电路 13 件。
+    let old = 354 + 2 + 3 + 17 + 6 + 1 + 1 + 3 + 13;
     // 机器壳的放置物品接在分片物品之后：233 个机器壳方块（另有洁净车间 6 个、手摇发电机 1 个），其中 8 个已有同名物品。
     // 后期分组：145 个新机器壳放置物品（147 减 electrolyzer_t1、water_pump_t1）、44 个物流占位方块的放置物品。
     // 生物类后期分组的 54 个占位方块（场地 23、机器 31）也各有放置物品，接在工具类之后。
@@ -122,7 +122,8 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
         old + items.len()
             + 1
             + (233 + 6 + 1 - 8 + 145 + 12 - 4)
-            + (51 + 44 + 49 + 91 + 54 + 91)
+            // 减 3：拉杆、按钮、木压力板改由底座登记，物流分片不再追加。
+            + (51 + 44 + 49 + 91 + 54 + 91 - 3)
             + 2
             + 3
             + EXTRA
@@ -170,7 +171,8 @@ fn report_counts_match_independent_tallies() {
     // 厂房化：加 12 个厂房方块，去掉 4 个旧微型洁净舱控制器。
     assert_eq!(r.shell_items_added, 225 + 6 + 1 + 145 + 12 - 4);
     // 物流方块放置物品：51 + 44 + 49 + 91 + 54，另加生物类首期 14 个分组的 91 个占位方块。
-    assert_eq!(r.logistics_items_added, 51 + 44 + 49 + 91 + 54 + 91);
+    // 减 3：拉杆、按钮、木压力板已由底座登记。
+    assert_eq!(r.logistics_items_added, 51 + 44 + 49 + 91 + 54 + 91 - 3);
     assert_eq!(r.materials_skipped, wired_entries("material").len());
     assert_eq!(r.blocks_skipped, wired_entries("block").len());
     // 徒手配方 30 条（#1427）。机器配方按分片目录统计：压碎机 140、成型机 42、车床 24、

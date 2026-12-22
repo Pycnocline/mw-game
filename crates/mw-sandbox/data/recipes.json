@@ -669,6 +669,217 @@
     "item": "cooked_fish",
     "count": 1
    }
+  },
+  {
+   "id": "signal_wire",
+   "station": "workbench",
+   "shape": [
+    "III"
+   ],
+   "key": {
+    "I": "copper_ingot"
+   },
+   "output": {
+    "item": "signal_wire",
+    "count": 8
+   }
+  },
+  {
+   "id": "lever",
+   "station": "hand",
+   "shape": [
+    "S",
+    "C"
+   ],
+   "key": {
+    "S": "stick",
+    "C": "cobble"
+   },
+   "output": {
+    "item": "lever",
+    "count": 1
+   }
+  },
+  {
+   "id": "button",
+   "station": "hand",
+   "shapeless": [
+    "stone"
+   ],
+   "output": {
+    "item": "button",
+    "count": 1
+   }
+  },
+  {
+   "id": "pressure_plate_wood",
+   "station": "hand",
+   "shape": [
+    "PP"
+   ],
+   "key": {
+    "P": "plank"
+   },
+   "output": {
+    "item": "pressure_plate_wood",
+    "count": 1
+   }
+  },
+  {
+   "id": "signal_lamp",
+   "station": "workbench",
+   "shape": [
+    " G ",
+    "GTG",
+    " C "
+   ],
+   "key": {
+    "G": "glass",
+    "T": "torch",
+    "C": "copper_ingot"
+   },
+   "output": {
+    "item": "signal_lamp",
+    "count": 1
+   }
+  },
+  {
+   "id": "signal_inverter",
+   "station": "workbench",
+   "shape": [
+    "WCW",
+    "PPP"
+   ],
+   "key": {
+    "C": "copper_ingot",
+    "P": "stone",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "signal_inverter",
+    "count": 1
+   }
+  },
+  {
+   "id": "signal_delay",
+   "station": "workbench",
+   "shape": [
+    "WWC",
+    "PPP"
+   ],
+   "key": {
+    "C": "copper_ingot",
+    "P": "stone",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "signal_delay",
+    "count": 1
+   }
+  },
+  {
+   "id": "signal_gate",
+   "station": "workbench",
+   "shape": [
+    "CWC",
+    "PPP"
+   ],
+   "key": {
+    "C": "copper_ingot",
+    "P": "stone",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "signal_gate",
+    "count": 1
+   }
+  },
+  {
+   "id": "signal_compare",
+   "station": "workbench",
+   "shape": [
+    " W ",
+    "CWC",
+    "PPP"
+   ],
+   "key": {
+    "C": "copper_ingot",
+    "P": "stone",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "signal_compare",
+    "count": 1
+   }
+  },
+  {
+   "id": "signal_latch",
+   "station": "workbench",
+   "shape": [
+    "CWC",
+    "CWC",
+    "PPP"
+   ],
+   "key": {
+    "C": "copper_ingot",
+    "P": "stone",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "signal_latch",
+    "count": 1
+   }
+  },
+  {
+   "id": "signal_wire_blue",
+   "station": "workbench",
+   "shape": [
+    "WWW",
+    "WDW",
+    "WWW"
+   ],
+   "key": {
+    "W": "signal_wire",
+    "D": "bloom_blue"
+   },
+   "output": {
+    "item": "signal_wire_blue",
+    "count": 8
+   }
+  },
+  {
+   "id": "signal_wire_green",
+   "station": "workbench",
+   "shape": [
+    "WWW",
+    "WDW",
+    "WWW"
+   ],
+   "key": {
+    "W": "signal_wire",
+    "D": "fiber"
+   },
+   "output": {
+    "item": "signal_wire_green",
+    "count": 8
+   }
+  },
+  {
+   "id": "signal_wire_yellow",
+   "station": "workbench",
+   "shape": [
+    "WWW",
+    "WDW",
+    "WWW"
+   ],
+   "key": {
+    "W": "signal_wire",
+    "D": "bloom_gold"
+   },
+   "output": {
+    "item": "signal_wire_yellow",
+    "count": 8
+   }
   }
  ]
 }

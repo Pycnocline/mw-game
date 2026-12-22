@@ -9,8 +9,7 @@ use mw_runtime::{ModuleSet, WorldConfig};
 use mw_session::{Admit, Digest, OpId, Phase, PlayerId};
 use mw_vault_host::{disk_stack, written_card, PatternDraft, RackUse};
 use mw_vault_host::{Carried, DraftNames, GearOp};
-use mw_world::NameTable;
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, World};
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, NameTable, World};
 use std::sync::Arc;
 
 const ME: PlayerId = PlayerId(7);
@@ -66,6 +65,7 @@ fn racks_survive_a_server_reopen() {
     chunk.set(line.local(), reg.lookup("base:vault_line_light").unwrap());
     chunk.set(term.local(), reg.lookup("base:vault_term").unwrap());
     let snap = crate::authority::terrain::TerrainSnapshot {
+        log: Default::default(),
         placements: 0,
         chunks: [(ChunkPos::new(0, 0, 0), chunk)].into(),
     };

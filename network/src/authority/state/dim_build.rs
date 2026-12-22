@@ -112,6 +112,9 @@ fn build_slot(
             host.wildlife,
         )
     })?;
+    let circuit = store.in_dimension(&slug, |s| {
+        crate::authority::circuit::CircuitHost::open(s, &st.block_names)
+    })?;
     // 容器在该维度的命名空间里读写；新维度没有旧版记录，不需要迁移元数据。
     let chests = store
         .in_dimension(&slug, |s| {
@@ -138,6 +141,7 @@ fn build_slot(
         Arc::new(RwLock::new(BTreeMap::new())),
         chests,
         wildlife,
+        circuit,
         factory,
     ))
 }

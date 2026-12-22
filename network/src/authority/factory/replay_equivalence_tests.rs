@@ -33,6 +33,7 @@ fn snapshot() -> TerrainSnapshot {
         chunk.set(at.local(), reg.lookup(name).unwrap());
     }
     TerrainSnapshot {
+        log: Default::default(),
         placements: 0,
         chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
     }

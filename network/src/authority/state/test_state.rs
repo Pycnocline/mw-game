@@ -45,6 +45,11 @@ impl AuthorityState {
                 Default::default(),
             )
             .unwrap(),
+            circuit: super::super::circuit::CircuitHost::open(
+                &mut mw_runtime::MemoryStore::default(),
+                blocks.names(),
+            )
+            .unwrap(),
             farm: None,
             husbandry: None,
             combat: None,

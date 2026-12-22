@@ -38,7 +38,7 @@ PACKAGES = {
     "mw-filter": ("crates/mw-filter", set()), "mw-script": ("crates/mw-script", {"mw-filter", "mlua"}), "mw-program": ("crates/mw-program", {"mw-filter"}), "mw-controller": ("crates/mw-controller", {"mw-filter", "mw-logistics", "mw-program", "mw-world"}), "mw-logistics": ("crates/mw-logistics", {"mw-world", "mw-power", "mw-payload"}),
     "mw-pathfind": ("crates/mw-pathfind", set()),
     "mw-vault": ("crates/mw-vault", {"mw-items", "mw-world", "mw-worldgen", "serde_json", "mw-zone"}),
-    "mw-sandbox": ("crates/mw-sandbox", {"mw-items", "mw-world"}),
+    "mw-sandbox": ("crates/mw-sandbox", {"mw-items", "mw-world"}), "mw-signal": ("crates/mw-signal", set()), "mw-circuit": ("crates/mw-circuit", {"mw-sandbox", "mw-save", "mw-signal", "mw-world"}),
     "mw-culture": ("crates/mw-culture", {"mw-genome", "serde", "serde_json"}),
     "mw-console": ("crates/mw-console", {"serde", "serde_json"}),
     "mw-endgame": ("crates/mw-endgame", set()),
@@ -106,7 +106,7 @@ PACKAGES = {
         "mw-world", "serde_json", "winit", "gilrs",
     }),
 }
-TEST_ONLY = {"mw-lab-framegen": {"mw-scene", "egui", "glam", "png"}, "mw-headless": {"mw-factory-host", "mw-logistics", "mw-zone"}, "mw-ruins": {"serde_json"}, "mw-mod-worldext": {"serde_json"}, "mw-endgame": {"mw-content", "serde_json"}, "mw-magic": {"mw-content", "serde_json"}, "mw-thermal": {"mw-content"}, "mw-power": {"mw-content"}, "mw-structure": {"mw-content"}, "mw-reactor": {"mw-content"}, "mw-player-store": {"mw-world"}, "mw-player-db": {"mw-items", "mw-session", "mw-world"}, "mw-pathfind": {"mw-logistics"}, "mw-migrate": {"mw-world"}, "mw-machine": {"mw-industry"}, "mw-factory-host": {"mw-content", "mw-mod-research"}, "mw-rehearsal": {"mw-logistics", "mw-mod-structure"}, "mw-desktop": {"mw-rehearsal"}, "mw-machine-ui": {"mw-power", "mw-sandbox"},
+TEST_ONLY = {"mw-lab-framegen": {"mw-scene", "egui", "glam", "png"}, "mw-headless": {"mw-factory-host", "mw-logistics", "mw-signal", "mw-zone"}, "mw-ruins": {"serde_json"}, "mw-mod-worldext": {"serde_json"}, "mw-endgame": {"mw-content", "serde_json"}, "mw-magic": {"mw-content", "serde_json"}, "mw-thermal": {"mw-content"}, "mw-power": {"mw-content"}, "mw-structure": {"mw-content"}, "mw-reactor": {"mw-content"}, "mw-player-store": {"mw-world"}, "mw-player-db": {"mw-items", "mw-session", "mw-world"}, "mw-pathfind": {"mw-logistics"}, "mw-migrate": {"mw-world"}, "mw-machine": {"mw-industry"}, "mw-factory-host": {"mw-content", "mw-mod-research"}, "mw-rehearsal": {"mw-logistics", "mw-mod-structure"}, "mw-desktop": {"mw-rehearsal"}, "mw-machine-ui": {"mw-power", "mw-sandbox"},
              "mw-ui": {"mw-sandbox"}, "mw-uipaint": {"mw-sandbox"}, "mw-stream": {"mw-worldgen"}, "mw-save": {"mw-worldgen"},
              "mw-net": {"glam", "mw-play", "mw-save", "mw-scene", "mw-stream", "tempfile"}}
 CLIENT_RUNTIME = {"mw-graphics", "mw-lab-framegen", "mw-lab-horizon", "mw-lab-occlusion", "mw-lab-radiance", "mw-desktop", "mw-net", "mw-stream", "mw-play", "mw-uipaint", "mw-showcase"}

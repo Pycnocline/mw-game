@@ -167,7 +167,7 @@ WIRING = {
     "mw-play": ("client/play", {
         "glam", "mw-actions", "mw-combat", "mw-command", "mw-content", "mw-core", "mw-crops", "mw-diet", "mw-factory-host", "mw-rehearsal", "mw-fluidfield",
         "mw-gear", "mw-genome", "mw-items", "mw-logistics", "mw-machine",
-        "mw-mod-actors", "mw-mod-blocks", "mw-mod-combat", "mw-mod-containers", "mw-mod-diet", "mw-mod-drops",
+        "mw-mod-actors", "mw-circuit", "mw-mod-blocks", "mw-mod-combat", "mw-mod-containers", "mw-mod-diet", "mw-mod-drops",
         "mw-mod-economy", "mw-mod-environment", "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-husbandry", "mw-mod-logistics",
         "mw-mod-machine", "mw-mod-physics", "mw-mod-player", "mw-mod-power",
         "mw-mod-structure", "mw-mod-terrain", "mw-mod-vault", "mw-mod-vitals",
@@ -178,7 +178,7 @@ WIRING = {
     }),
     "mw-network": ("network", {
         "anyhow", "aws-lc-rs", "mw-actions", "mw-camera", "mw-factory-host", "mw-vault-host", "mw-rehearsal", "mw-items", "mw-journal", "mw-mod-factory", "mw-mod-logistics", "mw-mod-actors", "mw-mod-containers", "mw-mod-diet",
-        "mw-mod-blocks", "mw-mod-combat", "mw-mod-economy", "mw-mod-waypoints",
+        "mw-circuit", "mw-mod-blocks", "mw-mod-combat", "mw-mod-economy", "mw-mod-waypoints",
         "mw-mod-drops", "mw-mod-environment", "mw-mod-farm", "mw-mod-husbandry", "mw-mod-physics",
         "mw-mod-player", "mw-mod-terrain", "mw-mod-vitals",
         "mw-pack-host", "mw-packs",

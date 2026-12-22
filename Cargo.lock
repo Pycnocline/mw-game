@@ -540,6 +540,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-circuit"
+version = "0.2.0"
+dependencies = [
+ "mw-sandbox",
+ "mw-save",
+ "mw-signal",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-claims"
 version = "0.2.0"
 dependencies = [
@@ -844,6 +854,7 @@ dependencies = [
  "mw-power",
  "mw-runtime",
  "mw-save",
+ "mw-signal",
  "mw-survey",
  "mw-telemetry",
  "mw-world",
@@ -1659,6 +1670,10 @@ dependencies = [
  "serde",
  "serde_json",
 ]
+
+[[package]]
+name = "mw-signal"
+version = "0.2.0"
 
 [[package]]
 name = "mw-simulator"

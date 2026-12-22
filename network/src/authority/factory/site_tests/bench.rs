@@ -41,6 +41,7 @@ fn a_bench_consumes_server_chest_items_and_stores_the_product_once() {
         chunk.set(at.local(), id);
     }
     let snap = TerrainSnapshot {
+        log: Default::default(),
         placements: 0,
         chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
     };

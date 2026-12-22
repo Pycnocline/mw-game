@@ -1,5 +1,6 @@
 """Small blocks that used to show as full machine shells: saplings, carpets, buttons, levers, plates.
 
+The wooden plate, button and lever are signal parts, see `pack_signal_blocks`.
 Saplings are crossed planes, the rest are boxes in 1/16 units. Mirrors `mw_mod_blocks::small::SMALL`;
 none of them collides. Final art is the art owner's: replace textures, keep the geometry.
 """
@@ -45,10 +46,7 @@ def small_models():
     for color in CARPETS:
         tex = f"carpet_{color}"
         out[tex] = entry([box([0, 0, 0], [16, 1, 16], tex)], tex)
-    for key, tex in (("pressure_plate_wood", "planks"), ("pressure_plate_steel", "plate")):
-        out[key] = entry([box([1, 0, 1], [15, 1, 15], tex)], tex)
-    out["button"] = entry([box([5, 0, 6], [11, 2, 10], "planks")], "planks")
-    out["lever"] = lever("planks")
+    out["pressure_plate_steel"] = entry([box([1, 0, 1], [15, 1, 15], "plate")], "plate")
     out["wireless_lever"] = lever("glass")
     out.update(hoppers())
     return out

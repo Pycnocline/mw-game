@@ -16,6 +16,7 @@ fn host_with_tanks() -> FactoryHost {
     let above = mw_world::BlockPos::new(POS.x, POS.y + 1, POS.z);
     chunk.set(above.local(), tank);
     let snap = TerrainSnapshot {
+        log: Default::default(),
         placements: 0,
         chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
     };

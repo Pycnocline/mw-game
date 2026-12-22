@@ -32,6 +32,8 @@ pub struct DimensionInstance {
     pub(crate) actors: ActorsState,
     /// 箱子域的页账本。
     pub(crate) chest_pages: mw_save::paged::PageLedger,
+    /// 信号电路，远程局为空。
+    pub(crate) circuit: crate::circuit::Circuits,
 }
 
 impl DimensionInstance {
@@ -65,6 +67,7 @@ impl DimensionInstance {
             ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of);
         Ok(Self {
             chest_pages: Default::default(),
+            circuit: crate::circuit::Circuits::open(registry, saving.as_deref()),
             streamer,
             simulation: Host::Local(Box::new(simulation)),
             physics,
@@ -91,6 +94,7 @@ impl DimensionInstance {
             ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of);
         Ok(Self {
             chest_pages: Default::default(),
+            circuit: Default::default(),
             streamer,
             physics: Physics::fresh(simulation.now_ms()),
             simulation,

@@ -62,6 +62,7 @@ fn replay_never_moves_the_clock_back() {
     let mut host = host_with_crusher(&reg, None);
     host.step(
         &crate::authority::terrain::TerrainSnapshot {
+            log: Default::default(),
             placements: 0,
             chunks: Default::default(),
         },

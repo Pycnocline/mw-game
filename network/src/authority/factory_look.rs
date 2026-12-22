@@ -21,9 +21,9 @@ impl AuthorityState {
         self.land_block_edits(edits);
     }
 
-    /// 把一批“某格换成某方块”写进当前维度的地形，先写交接日志；写不成只记一行，调用方下一刻重来。
+    /// 把一批“某格换成某方块”写进当前维度的地形，先写交接日志；写不成记一行并返回假，由调用方重来。
     /// 战斗的路障被打垮也走这里。
-    pub(super) fn land_block_edits(&mut self, edits: Vec<(BlockPos, mw_world::BlockId)>) {
+    pub(super) fn land_block_edits(&mut self, edits: Vec<(BlockPos, mw_world::BlockId)>) -> bool {
         let mut lines = Vec::new();
         let mut chunks = BTreeSet::new();
         for (pos, id) in edits {
@@ -38,11 +38,11 @@ impl AuthorityState {
             ));
         }
         if lines.is_empty() {
-            return;
+            return true;
         }
         let payload = lines.join("\n").into_bytes();
         let Some(rev) = self.world.revision(TERRAIN_ID) else {
-            return;
+            return false;
         };
         let (op, now) = (rev + 1, self.world.now_ms());
         let part = self.world_part(TERRAIN_ID, (FACTORY_WRITER, op), &payload);
@@ -57,7 +57,7 @@ impl AuthorityState {
             Ok(l) => l,
             Err(e) => {
                 eprintln!("mw-network: 设备外观写日志失败，下一刻重试：{e:?}");
-                return;
+                return false;
             }
         };
         let sent = self.world.submit(RawCmd {
@@ -68,10 +68,14 @@ impl AuthorityState {
             payload,
         });
         match sent {
-            Ok(_) => chunks.into_iter().for_each(|c| self.mark_chunk_dirty(c)),
+            Ok(_) => {
+                chunks.into_iter().for_each(|c| self.mark_chunk_dirty(c));
+                true
+            }
             Err(e) => {
                 self.void_logged(logged, who.0, who.1, now);
                 eprintln!("mw-network: 设备外观写入被拒，下一刻重试：{e:?}");
+                false
             }
         }
     }

@@ -8,6 +8,7 @@ impl TerrainSystem {
         match action {
             0 if r.is_empty() => {
                 self.chunks.remove(&p);
+                self.fresh.push(TerrainEvent::Dropped(p));
             }
             1 => {
                 let mut chunk = Chunk::default();
@@ -25,6 +26,7 @@ impl TerrainSystem {
                     return Err("不得替换驻留中的地形".into());
                 }
                 self.chunks.insert(p, chunk);
+                self.fresh.push(TerrainEvent::Mounted(p));
             }
             _ => return Err("无效的地形操作".into()),
         }

@@ -955,6 +955,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:button",
+      "texture": "item/button"
+    },
+    {
       "key": "base:cable",
       "texture": "item/cable"
     },
@@ -4131,6 +4135,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:lever",
+      "texture": "item/lever"
+    },
+    {
       "key": "base:life_orb_t1",
       "texture": "item/parcel"
     },
@@ -5415,6 +5423,10 @@
       "texture": "item/press"
     },
     {
+      "key": "base:pressure_plate_wood",
+      "texture": "item/pressure_plate_wood"
+    },
+    {
       "key": "base:primal_alloy_dust",
       "texture": "item/iron_dust"
     },
@@ -6445,6 +6457,46 @@
     {
       "key": "base:sigil_water",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:signal_compare",
+      "texture": "item/signal_compare"
+    },
+    {
+      "key": "base:signal_delay",
+      "texture": "item/signal_delay"
+    },
+    {
+      "key": "base:signal_gate",
+      "texture": "item/signal_gate"
+    },
+    {
+      "key": "base:signal_inverter",
+      "texture": "item/signal_inverter"
+    },
+    {
+      "key": "base:signal_lamp",
+      "texture": "item/signal_lamp"
+    },
+    {
+      "key": "base:signal_latch",
+      "texture": "item/signal_latch"
+    },
+    {
+      "key": "base:signal_wire",
+      "texture": "item/signal_wire"
+    },
+    {
+      "key": "base:signal_wire_blue",
+      "texture": "item/signal_wire_blue"
+    },
+    {
+      "key": "base:signal_wire_green",
+      "texture": "item/signal_wire_green"
+    },
+    {
+      "key": "base:signal_wire_yellow",
+      "texture": "item/signal_wire_yellow"
     },
     {
       "key": "base:silk_thread",

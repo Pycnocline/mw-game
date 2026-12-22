@@ -19,6 +19,7 @@ from pack_frontier import frontier_blocks
 from pack_props import prop_blocks
 from pack_ruins import ruin_blocks
 from pack_shell_blocks import shell_blocks
+from pack_signal_blocks import signal_blocks
 from pack_small_models import small_models
 from pack_steam import steam_blocks
 from pack_steam_parts import steam_templates
@@ -171,6 +172,7 @@ def blocks():
             for level in range(1, 8):
                 b[f"{fluid}_flow{level}"] = dict(b[fluid])
     b.update(small_models())  # saplings, carpets, buttons, levers and plates replace their shells
+    b.update(signal_blocks())
     return {"base:" + k: v for k, v in sorted(b.items())}
 
 

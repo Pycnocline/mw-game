@@ -27,6 +27,7 @@ pub(super) fn save_extra_dims(
                     }
                 }
                 st.wildlife.save(s)?;
+                st.circuit.save(s)?;
                 if let Some(f) = st.factory.as_mut() {
                     f.save(s)?;
                 }

@@ -32,6 +32,8 @@ pub(in crate::authority) struct DimSlot {
     pub(super) chests: crate::authority::chests::ChestHost,
     /// 该维度的生物、环境与物理。
     pub(super) wildlife: crate::authority::wildlife::Wildlife,
+    /// 该维度的信号电路。
+    pub(super) circuit: crate::authority::circuit::CircuitHost,
     /// 该维度的工厂线：机器按坐标属于所在维度，各维度有自己的工厂状态与域修订。
     pub(super) factory: Option<crate::authority::factory::FactoryHost>,
 }
@@ -42,6 +44,7 @@ impl DimSlot {
         publications: Pubs,
         chests: crate::authority::chests::ChestHost,
         wildlife: crate::authority::wildlife::Wildlife,
+        circuit: crate::authority::circuit::CircuitHost,
         factory: Option<crate::authority::factory::FactoryHost>,
     ) -> Self {
         Self {
@@ -57,6 +60,7 @@ impl DimSlot {
             publications,
             chests,
             wildlife,
+            circuit,
             factory,
         }
     }
@@ -77,6 +81,7 @@ impl AuthorityState {
         swap(&mut self.publications, &mut slot.publications);
         swap(&mut self.chests, &mut slot.chests);
         swap(&mut self.wildlife, &mut slot.wildlife);
+        swap(&mut self.circuit, &mut slot.circuit);
         swap(&mut self.factory, &mut slot.factory);
     }
 

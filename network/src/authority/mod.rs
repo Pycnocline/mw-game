@@ -16,6 +16,9 @@ mod chests_furnace;
 mod chests_legacy;
 mod chests_migrate;
 mod chests_view;
+mod circuit;
+#[cfg(test)]
+mod circuit_tests;
 mod client;
 mod client_cargo;
 mod client_chat;

@@ -68,6 +68,8 @@ python3 -B -m unittest discover -s tools
 | `mw-crops` | `mw-genome` |
 | `mw-steward` | 无 |
 | `mw-filter` | 无 |
+| `mw-signal` | 无 |
+| `mw-circuit` | `mw-sandbox`、`mw-save`、`mw-signal`、`mw-world` |
 | `mw-program` | `mw-filter` |
 | `mw-controller` | `mw-filter`、`mw-logistics`、`mw-program`、`mw-world` |
 | `mw-script` | `mw-filter`、第三方 `mlua`（内含 Luau） |

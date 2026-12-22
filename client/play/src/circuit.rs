@@ -1,0 +1,160 @@
+//! 信号电路的单机接线：右键电路方块，把世界的方块变化报给电路，再写回外观。规则在 `mw-circuit`。
+//!
+//! 联机时整套电路在服务端运行，本端只看到换过的方块。停放的维度照常运算，见 `dimension_clock`。
+
+use crate::game::VoxelGame;
+use crate::saving::Saving;
+use crate::survival::Survival;
+use mw_circuit::{Cell, Piece, Pieces, Site};
+use mw_save::StateStore;
+use mw_stream::ChunkStreamer;
+use mw_world::{BlockAccess, BlockPos, Registry, WorldEvent, CHUNK_SIZE};
+use std::sync::Arc;
+
+/// 一个维度的信号电路，连同这一局的电路方块编号。
+#[derive(Default)]
+pub(crate) struct Circuits {
+    site: Site,
+    pieces: Arc<Pieces>,
+}
+
+fn cell(p: BlockPos) -> Cell {
+    [p.x, p.y, p.z]
+}
+
+fn corner(c: mw_world::ChunkPos) -> Cell {
+    [c.x, c.y, c.z].map(|v| v * CHUNK_SIZE)
+}
+
+impl Circuits {
+    /// 读本维度的电路；没有存档就从空电路开始。读不出时记一行，由载入的方块重建接线。
+    pub(crate) fn open(registry: &Registry, saving: Option<&Saving>) -> Self {
+        let read = saving.map(|s| s.with_store(|st| st.read_state(mw_circuit::DOMAIN)));
+        let site = match read {
+            Some(Ok(Some(bytes))) => Site::load(&bytes),
+            Some(Err(e)) => Err(e.to_string()),
+            _ => Ok(Site::new()),
+        };
+        Self {
+            site: site.unwrap_or_else(|e| {
+                eprintln!("存档里的信号电路读不出：{e}，按方块重建");
+                Site::new()
+            }),
+            pieces: Arc::new(Pieces::of_registry(registry)),
+        }
+    }
+
+    /// 写本维度的状态域，没有电路就删掉。
+    pub(crate) fn save(&mut self, store: &mut dyn StateStore) -> Result<(), String> {
+        match self.site.save() {
+            Some(bytes) => store.write_state(mw_circuit::DOMAIN, &bytes),
+            None => store.remove_state(mw_circuit::DOMAIN),
+        }
+        .map_err(|e| e.to_string())
+    }
+
+    /// 报告世界的变化。
+    fn note(&mut self, world: &mw_world::World, events: &[WorldEvent]) {
+        for e in events {
+            match *e {
+                WorldEvent::BlockChanged { pos, old, new } => {
+                    let (old, new) = (self.pieces.get(old), self.pieces.get(new));
+                    if old.is_some() || new.is_some() {
+                        self.site.edit(cell(pos), new);
+                    }
+                }
+                WorldEvent::ChunkLoaded(at) => {
+                    let Some(chunk) = world.chunk(at) else {
+                        continue;
+                    };
+                    let any = chunk.present().any(|id| self.pieces.get(id).is_some());
+                    if !any && self.site.is_empty() {
+                        continue;
+                    }
+                    let min = corner(at);
+                    let present: Vec<(Cell, Piece)> = any
+                        .then(|| chunk.iter())
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|(p, id)| {
+                            let at = [p.x, p.y, p.z].map(i32::from);
+                            let at = std::array::from_fn(|k| min[k] + at[k]);
+                            Some((at, self.pieces.get(id)?))
+                        })
+                        .collect();
+                    self.site.load_chunk(min, CHUNK_SIZE, &present);
+                }
+                WorldEvent::ChunkUnloaded(at) => self.site.unload_chunk(corner(at), CHUNK_SIZE),
+            }
+        }
+    }
+
+    /// 停放的维度：只运算，外观等玩家回来再换，免得攒下没人处理的世界事件。
+    pub(crate) fn advance_parked(&mut self, now_ms: u64) {
+        self.site.advance_unseen(now_ms);
+    }
+
+    /// 推进到 `now_ms`，把外观写回世界。
+    pub(crate) fn advance(
+        &mut self,
+        streamer: &mut ChunkStreamer,
+        registry: &Registry,
+        feet: &[Cell],
+        now_ms: u64,
+    ) {
+        for (at, piece) in self.site.advance(now_ms, feet).writes {
+            let pos = BlockPos::new(at[0], at[1], at[2]);
+            let Some(id) = self.pieces.id(piece) else {
+                continue;
+            };
+            let world = streamer.world_mut();
+            if world.block(pos).is_some() && world.set_block_with(pos, id, registry).is_some() {
+                // 立即记下，不等下一帧的事件报回来。
+                self.site.edit(at, Some(piece));
+            } else {
+                self.site.recheck([at]);
+            }
+        }
+    }
+}
+
+impl VoxelGame {
+    /// 右键换状态的方块：木门、电路、开合件、谜题与实用方块，依次试。
+    pub(crate) fn use_state_block(
+        &mut self,
+        at: BlockPos,
+        survival: Option<&Survival<'_>>,
+        notes: &mut Vec<String>,
+    ) -> bool {
+        self.life_toggle_door(at)
+            || self.use_circuit(at)
+            || self.use_openable(at, survival, notes)
+            || self.use_puzzle(at, survival, notes)
+    }
+
+    /// 右键 `at`：是能右键的电路方块则换过去并返回真。
+    fn use_circuit(&mut self, at: BlockPos) -> bool {
+        let pieces = self.dim.circuit.pieces.clone();
+        let now = self.dim.streamer.world().block(at);
+        let next = now.and_then(|id| pieces.get(id));
+        let Some(id) = next
+            .and_then(mw_circuit::activate)
+            .and_then(|p| pieces.id(p))
+        else {
+            return false;
+        };
+        let reg = self.registry.clone();
+        self.dim.streamer.world_mut().set_block_with(at, id, &*reg);
+        self.dim.streamer.mark_interactive(at);
+        true
+    }
+
+    /// 每帧一次：报告这一帧的方块变化，再推进到 `now_ms`。
+    pub(crate) fn step_circuit(&mut self, events: &[WorldEvent], now_ms: u64) {
+        let feet = self.player.body.pos.to_array().map(|v| v.floor() as i32);
+        let dim = &mut self.dim;
+        dim.circuit.note(dim.streamer.world(), events);
+        dim.circuit
+            .advance(&mut dim.streamer, &self.registry, &[feet], now_ms);
+    }
+}
