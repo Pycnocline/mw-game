@@ -38,17 +38,16 @@ impl MachineFace {
         }
     }
 
-    /// 这个面此刻放不放这一向；机器不在了当放行，反正什么也做不了。
-    fn open(&self, out: bool) -> bool {
+    /// 这个面此刻放不放这一向。调用方传入已经锁住的机器：取放是热路径，
+    /// 单为查设置再锁一次会让整厂明显变慢。
+    fn open(&self, machine: &Machine, out: bool) -> bool {
         let Some(side) = self.side else { return true };
-        self.machine.upgrade().is_none_or(|m| {
-            let mode = m.read().unwrap_or_else(|e| e.into_inner()).face_mode(side);
-            if out {
-                mode.gives()
-            } else {
-                mode.accepts()
-            }
-        })
+        let mode = machine.face_mode(side);
+        if out {
+            mode.gives()
+        } else {
+            mode.accepts()
+        }
     }
 
     fn priority(&self) -> impl Iterator<Item = ItemId> + '_ {
@@ -84,27 +83,27 @@ impl crate::Factory {
 
 impl ItemStore for MachineFace {
     fn give(&mut self, stack: Stack) -> u32 {
-        if !self.open(false) {
+        let Some(machine) = self.machine.upgrade() else {
+            return 0;
+        };
+        let mut machine = machine.write().unwrap_or_else(|e| e.into_inner());
+        if !self.open(&machine, false) {
             return 0;
         }
-        self.machine.upgrade().map_or(0, |m| {
-            let n = m
-                .write()
-                .unwrap_or_else(|e| e.into_inner())
-                .insert(stack.item, stack.count);
-            if n > 0 {
-                self.notice.changed();
-            }
-            n
-        })
+        let n = machine.insert(stack.item, stack.count);
+        drop(machine);
+        if n > 0 {
+            self.notice.changed();
+        }
+        n
     }
 
     fn take(&mut self, max: u32, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
-        if !self.open(true) {
-            return None;
-        }
         let machine = self.machine.upgrade()?;
         let mut machine = machine.write().unwrap_or_else(|e| e.into_inner());
+        if !self.open(&machine, true) {
+            return None;
+        }
         for item in self.priority().filter(|&i| filter(i)) {
             let count = machine.extract(item, max);
             if count > 0 {
@@ -116,14 +115,14 @@ impl ItemStore for MachineFace {
     }
 
     fn take_any(&mut self, max: u32) -> Option<Stack> {
-        if !self.open(true) {
-            return None;
-        }
         if self.catalog_end == 0 {
             return self.take(max, &|_| true);
         }
         let machine = self.machine.upgrade()?;
         let mut machine = machine.write().unwrap_or_else(|e| e.into_inner());
+        if !self.open(&machine, true) {
+            return None;
+        }
         let (item, count) = machine.output.take_first(self.catalog_end, max)?;
         self.notice.changed();
         Some(Stack { item, count })
@@ -136,11 +135,11 @@ impl ItemStore for MachineFace {
     }
 
     fn peek(&self, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
-        if !self.open(true) {
-            return None;
-        }
         let machine = self.machine.upgrade()?;
         let machine = machine.read().unwrap_or_else(|e| e.into_inner());
+        if !self.open(&machine, true) {
+            return None;
+        }
         self.priority()
             .filter(|&i| filter(i))
             .map(|item| Stack {
