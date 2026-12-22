@@ -129,3 +129,28 @@ fn line_clear_checks_the_wall_between_endpoints_only() {
     assert!(line_clear(&Walled, eye(6_500), eye(4_500)), "墙在线外");
     assert!(line_clear(&Flat { light: 0 }, eye(6_500), eye(0)));
 }
+
+#[test]
+fn melee_does_not_reach_players_on_another_level() {
+    let g = Flat { light: 0 };
+    let player = |feet_mm: i64| {
+        [Target {
+            key: 3,
+            pos_mm: [0, 0],
+            eye_y_mm: feet_mm + 1_620,
+        }]
+    };
+    let mob = at(1_000, 0);
+    // 怪站在 5 米高处。同一层、跳起来一格都打得到。
+    for feet in [5_000, 6_000] {
+        let mut host = open_empty(1);
+        let out = host.step_ai(2_000, 0, &[(1, mob)], &player(feet), &g);
+        assert_eq!(out.hits.len(), 1, "脚在 {feet}");
+    }
+    // 差三格够不着；差三十格连追都不追。
+    let mut host = open_empty(1);
+    let out = host.step_ai(2_000, 0, &[(1, mob)], &player(8_000), &g);
+    assert!(out.hits.is_empty());
+    let out = host.step_ai(2_000, 0, &[(1, mob)], &player(35_000), &g);
+    assert!(out.hits.is_empty() && out.frozen.is_empty());
+}

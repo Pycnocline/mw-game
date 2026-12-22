@@ -124,5 +124,23 @@ fn shaped(
     if cells.iter().all(Option::is_none) {
         return Err(DataError(format!("配方 {id} 的形状没有任何配料")));
     }
-    Ok(Kind::Shaped { w, h, cells })
+    Ok(trim(w, cells))
+}
+
+/// 去掉四周的空行空列。合成格匹配前也会去掉，两边不一致的配方永远合不出来。
+fn trim(w: usize, cells: Vec<Option<ItemId>>) -> Kind {
+    let used = |x: usize, y: usize| cells[y * w + x].is_some();
+    let h = cells.len() / w;
+    let xs: Vec<usize> = (0..w).filter(|&x| (0..h).any(|y| used(x, y))).collect();
+    let ys: Vec<usize> = (0..h).filter(|&y| (0..w).any(|x| used(x, y))).collect();
+    let span = |v: &[usize]| v.first().copied().unwrap_or(0)..v.last().map_or(0, |e| e + 1);
+    let (xs, ys) = (span(&xs), span(&ys));
+    Kind::Shaped {
+        w: xs.len(),
+        h: ys.len(),
+        cells: ys
+            .flat_map(|y| xs.clone().map(move |x| y * w + x))
+            .map(|i| cells[i])
+            .collect(),
+    }
 }

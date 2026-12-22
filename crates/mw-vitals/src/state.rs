@@ -136,6 +136,7 @@ impl Vitals {
         let invulnerable = self.invulnerable;
         *self = Self::new(self.cfg.clone());
         self.invulnerable = invulnerable;
+        self.invuln_ms = self.cfg.respawn_invuln_ms;
     }
 
     // 同一轮内没有时间流逝。进入无敌期、死亡或触及保护下限后，余下同源伤害也无效。

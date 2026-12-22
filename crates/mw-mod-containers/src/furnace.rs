@@ -35,7 +35,7 @@ pub fn fuel_burn_ms(key: &str) -> Option<u64> {
     match key {
         "coal" => Some(32_000),
         "charcoal" => Some(24_000),
-        "log" | "log_birch" | "log_pine" | "log_steam" => Some(12_000),
+        "log" | "log_birch" | "log_pine" | "log_redwood" | "log_steam" => Some(12_000),
         "plank" => Some(6_000),
         "stick" => Some(2_000),
         _ => None,

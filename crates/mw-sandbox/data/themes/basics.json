@@ -691,6 +691,70 @@
    "energy": 0
   },
   {
+   "id": "smelt_charcoal_birch",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "log_birch",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "charcoal",
+    "count": 1
+   },
+   "time_ms": 4000,
+   "energy": 0
+  },
+  {
+   "id": "smelt_charcoal_pine",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "log_pine",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "charcoal",
+    "count": 1
+   },
+   "time_ms": 4000,
+   "energy": 0
+  },
+  {
+   "id": "smelt_charcoal_redwood",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "log_redwood",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "charcoal",
+    "count": 1
+   },
+   "time_ms": 4000,
+   "energy": 0
+  },
+  {
+   "id": "smelt_charcoal_steam",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "log_steam",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "charcoal",
+    "count": 1
+   },
+   "time_ms": 4000,
+   "energy": 0
+  },
+  {
    "id": "torch_from_charcoal",
    "station": "hand",
    "shape": [

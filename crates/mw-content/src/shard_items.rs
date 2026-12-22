@@ -25,6 +25,7 @@ mod drawer_recipes;
 mod extra_items;
 mod farm_recipes;
 mod groups;
+mod hand_recipes;
 mod mix_recipes;
 mod ore_recipes;
 mod pack_owned;
@@ -243,12 +244,9 @@ pub fn append_shard_items(
             }
             let prefix = if prov { PROVISIONAL_PREFIX } else { "shard_" };
             let id = format!("{prefix}{}_{}", out.0, recipes.len());
-            let ins: Vec<Value> = inputs
-                .iter()
-                .map(|(k, n)| json!({"item": k, "count": n}))
-                .collect();
-            recipes.push(json!({"id": id, "station": station,
-                "output": {"item": out.0, "count": out.1}, "inputs": ins, "time_ms": time, "energy": energy}));
+            recipes.push(hand_recipes::row(
+                &id, &station, &inputs, &out, time, energy,
+            ));
         }
     }
     // 机器壳放置物品的暂定配方，接在机器配方之后；引用物品以追加后的整张表为准。

@@ -12,6 +12,8 @@ use mw_runtime::ActorPose;
 
 /// 远程敌怪的眼高（毫米），视线从这里出发。
 const ARCHER_EYE_MM: i64 = 1_500;
+/// 近战够得着的高低差，毫米：上下差一格半以内。
+const MELEE_RISE_MM: i64 = 1_800;
 
 /// 一名可被追击的玩家，水平位置以毫米计。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -108,11 +110,16 @@ impl CombatHost {
             let Some((dist_sq, key, dx, dz, eye_y)) = near.min_by_key(|&(d, k, ..)| (d, k)) else {
                 continue;
             };
-            if dist_sq > MOB_AGGRO_RADIUS_MM * MOB_AGGRO_RADIUS_MM {
+            // 高低也要算：隔着几层地面的怪既不追，也打不着。
+            let rise = (eye_y - i64::from(pose.pos_mm[1]) - ARCHER_EYE_MM).abs();
+            if dist_sq > MOB_AGGRO_RADIUS_MM * MOB_AGGRO_RADIUS_MM || rise > MOB_AGGRO_RADIUS_MM {
                 continue;
             }
             // 震荡者贴到触及圈就自爆：不伤玩家，把附近的生物震开，自己消失。
-            if mob_is_shocker && dist_sq <= MOB_ATTACK_RADIUS_MM * MOB_ATTACK_RADIUS_MM {
+            if mob_is_shocker
+                && dist_sq <= MOB_ATTACK_RADIUS_MM * MOB_ATTACK_RADIUS_MM
+                && rise <= MELEE_RISE_MM
+            {
                 let live = live_poses(mobs, &out);
                 let burst = self.shock_burst(now_ms, id, &pose, &live, g);
                 out.poses.extend(burst.moved.iter().copied());
@@ -123,16 +130,16 @@ impl CombatHost {
             let dist = (dist_sq as f64).sqrt().max(1.0);
             // 前进为 1、后退为 -1、原地为 0：近战一路贴上去，远程保持在射程内的舒适距离。
             // 远程敌怪的视线：眼睛到眼睛之间有固体就看不见玩家，不射击，只会设法靠近。
-            let sees = !archer
-                || line_clear(
-                    g,
-                    [
-                        i64::from(pose.pos_mm[0]),
-                        i64::from(pose.pos_mm[1]) + ARCHER_EYE_MM,
-                        i64::from(pose.pos_mm[2]),
-                    ],
-                    [t_x(&pose, dx), eye_y, t_z(&pose, dz)],
-                );
+            // 近战也要看得见才打得到，不能隔墙伤人；追人时不管看不看得见。
+            let sees = line_clear(
+                g,
+                [
+                    i64::from(pose.pos_mm[0]),
+                    i64::from(pose.pos_mm[1]) + ARCHER_EYE_MM,
+                    i64::from(pose.pos_mm[2]),
+                ],
+                [t_x(&pose, dx), eye_y, t_z(&pose, dz)],
+            );
             let heading: i64 = if !archer {
                 i64::from(dist > 1_200.0)
             } else if !sees || dist > ARCHER_HOLD_MAX_MM as f64 {
@@ -202,6 +209,7 @@ impl CombatHost {
                 out.poses.push((id, next));
             }
             if sees
+                && (archer || rise <= MELEE_RISE_MM)
                 && dist_sq <= reach_mm * reach_mm
                 && now_ms >= last_attack_ms.saturating_add(cooldown_ms)
             {

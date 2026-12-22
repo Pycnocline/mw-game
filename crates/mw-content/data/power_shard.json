@@ -73,7 +73,11 @@
     "items": {
      "coal": 600,
      "charcoal": 480,
-     "log": 180
+     "log": 180,
+     "log_birch": 180,
+     "log_pine": 180,
+     "log_redwood": 180,
+     "log_steam": 180
     }
    }
   },
@@ -88,7 +92,11 @@
     "items": {
      "coal": 800,
      "charcoal": 640,
-     "log": 240
+     "log": 240,
+     "log_birch": 240,
+     "log_pine": 240,
+     "log_redwood": 240,
+     "log_steam": 240
     }
    }
   },

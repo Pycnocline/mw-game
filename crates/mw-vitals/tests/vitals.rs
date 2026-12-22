@@ -175,6 +175,8 @@ fn death_is_final_until_respawn_and_save_text_round_trips() {
         .is_empty());
     v.respawn();
     assert!(!v.is_dead() && v.health() == 20 && v.air_ms() == 15_000);
+    // 刚重生有几秒不受伤，等它过去再挨打。
+    v.tick(&Surroundings::default(), 5_000);
     v.apply_damage(DamageSource::Mob(0), 7);
     let text = v.to_text();
     let mut w = Vitals::default();
@@ -241,4 +243,17 @@ fn long_regeneration_includes_the_partial_interval_and_caps_at_max_health() {
     limited.restore("1 1");
     limited.tick(&env, u32::MAX);
     assert_eq!(limited.health(), limited.max_health());
+}
+
+#[test]
+fn a_fresh_respawn_is_safe_for_five_seconds() {
+    let mut v = Vitals::new(VitalsConfig::default());
+    v.apply_damage(DamageSource::Fall, 99);
+    assert!(v.is_dead());
+    v.respawn();
+    assert!(v.apply_damage(DamageSource::Mob(1), 2).is_none());
+    v.tick(&Surroundings::default(), 4_999);
+    assert!(v.apply_damage(DamageSource::Mob(1), 2).is_none());
+    v.tick(&Surroundings::default(), 1);
+    assert!(v.apply_damage(DamageSource::Mob(1), 2).is_some());
 }

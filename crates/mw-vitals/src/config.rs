@@ -21,6 +21,8 @@ pub struct VitalsConfig {
     pub void_damage: u32,
     /// 受伤后的无敌时间，期间的非命令伤害无效。
     pub invuln_ms: u32,
+    /// 刚重生的无敌时间，够从守在重生点的敌怪中间跑开。
+    pub respawn_invuln_ms: u32,
     /// 摔落不受伤的最大高度，方块。
     pub safe_fall: f32,
     /// 受伤后多久开始自然回复。
@@ -49,6 +51,7 @@ impl Default for VitalsConfig {
             void_interval_ms: 500,
             void_damage: 4,
             invuln_ms: 500,
+            respawn_invuln_ms: 5_000,
             safe_fall: 3.0,
             regen_delay_ms: 4_000,
             regen_interval_ms: 1_500,
