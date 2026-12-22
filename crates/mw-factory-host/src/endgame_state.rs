@@ -1,6 +1,8 @@
 //! 终局设备站点（收集器、储能塔、解析炉）的装配与读写档。
 
-use crate::domains::{load_domain, BULK_DRILL, ENDGAME_SITE, RESOLVER, STAR_FORGE, VAULT_TOWER};
+use crate::domains::{
+    load_domain, BULK_DRILL, BULK_FURNACE, ENDGAME_SITE, RESOLVER, STAR_FORGE, VAULT_TOWER,
+};
 use crate::industry::Industry;
 use crate::FactoryState;
 use mw_mod_endgame_site::{
@@ -85,6 +87,10 @@ impl FactoryState {
         load_domain(store, BULK_DRILL, "批量钻机状态", |b| {
             self.drills.load(b)
         });
+        load_domain(store, BULK_FURNACE, "并行熔炉状态", |b| {
+            self.bulk_furnaces.load(b)
+        });
+        self.bulk_furnaces.relink(&mut self.industry.shop.factory);
         load_domain(store, STAR_FORGE, "恒星熔炉状态", |b| {
             self.star_forges.load(b)
         });
@@ -99,6 +105,7 @@ impl FactoryState {
             (RESOLVER, self.resolvers.save()),
             (BULK_DRILL, self.drills.save(factory)),
             (STAR_FORGE, self.star_forges.save()),
+            (BULK_FURNACE, self.bulk_furnaces.save()),
         ] {
             if let Err(e) = store.write_state(domain, &bytes) {
                 failed.push(format!("{domain}：{e}"));

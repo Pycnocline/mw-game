@@ -98,7 +98,8 @@ pub fn register_extra_blocks(
     }
     // 批量钻机不在分片里，跟着终局分组接在占位方块之后。
     if groups.iter().any(|g| g.name == DRILL_GROUP) {
-        for key in crate::endgame_recipes::DRILL_KEYS {
+        use crate::endgame_recipes::{BULK_FURNACE_KEYS, DRILL_KEYS};
+        for key in DRILL_KEYS.into_iter().chain(BULK_FURNACE_KEYS) {
             let id = format!("base:{key}");
             if reg.lookup(&id).is_none() {
                 let def = slots.solid(&id, TextureLayout::Cube)?;

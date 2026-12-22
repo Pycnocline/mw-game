@@ -18,6 +18,7 @@ impl PartialEq for Machine {
         self.recipe_block == other.recipe_block
             && self.tier == other.tier
             && self.slots == other.slots
+            && self.bulk == other.bulk
             && self.port == other.port
             && self.input == other.input
             && self.output == other.output

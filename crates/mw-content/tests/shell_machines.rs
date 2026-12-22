@@ -176,7 +176,9 @@ fn recipe_split_follows_machine_families() {
             .split(' ')
             .map(String::from),
     );
-    want_mapped.extend((1..=3).map(|t| format!("bulk_drill_t{t}")));
+    for kind in ["bulk_drill", "bulk_furnace"] {
+        want_mapped.extend((1..=3).map(|t| format!("{kind}_t{t}")));
+    }
     let resolver = "sample_port output_port medium_in medium_out medium_mixer";
     want_mapped.extend(resolver.split(' ').map(|k| format!("resolver_{k}")));
     want_mapped.insert("hot_medium_cooler".into()); // 以上是解析炉的口与配套
@@ -252,7 +254,7 @@ fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
     // 只装旧方块的宿主只跳过映射里的壳。38 台加工机含洗选机、分离机、熔炉与冷却器，另有光伏、电池、洁净车间、装配线、无配方口与终局机器。
     assert_eq!(
         c.skipped_blocks().len(),
-        38 + 2 + 2 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10 + 5 + 6 + 6 + 3 + 3
+        38 + 2 + 2 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10 + 5 + 6 + 6 + 3 + 3 + 3
     );
 }
 

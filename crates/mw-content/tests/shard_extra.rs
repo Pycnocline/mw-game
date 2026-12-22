@@ -144,8 +144,8 @@ fn blocks_register_after_existing_ones_and_skip_known() {
     let base = reg.len();
     let first = register_extra_blocks(&mut reg, ENDGAME_GROUPS).unwrap();
     let second = register_extra_blocks(&mut reg, MAGIC_GROUPS).unwrap();
-    assert_eq!((first.len(), second.len()), (152, 126));
-    assert_eq!(reg.len(), base + 152 + 126);
+    assert_eq!((first.len(), second.len()), (156, 126));
+    assert_eq!(reg.len(), base + 156 + 126);
     let blocks = extra_blocks(ENDGAME_GROUPS).unwrap();
     assert_eq!(reg.lookup(&blocks[0].id).unwrap().0 as usize, base);
     // 重复调用不再登记。

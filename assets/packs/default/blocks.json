@@ -1817,6 +1817,42 @@
       },
       "model": "faces"
     },
+    "base:bulk_furnace_casing": {
+      "faces": {
+        "all": "tech_hull_shell_amber"
+      },
+      "model": "faces"
+    },
+    "base:bulk_furnace_t1": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t1",
+        "front": "tech_hull_control_flame_amber_t1",
+        "side": "tech_hull_control_flame_amber_t1",
+        "up": "tech_hull_top_t1"
+      },
+      "model": "faces"
+    },
+    "base:bulk_furnace_t2": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t2",
+        "front": "tech_hull_control_flame_amber_t2",
+        "side": "tech_hull_control_flame_amber_t2",
+        "up": "tech_hull_top_t2"
+      },
+      "model": "faces"
+    },
+    "base:bulk_furnace_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t3",
+        "front": "tech_hull_control_flame_amber_t3",
+        "side": "tech_hull_control_flame_amber_t3",
+        "up": "tech_hull_top_t3"
+      },
+      "model": "faces"
+    },
     "base:bulk_packer": {
       "emission": 0.35,
       "faces": {

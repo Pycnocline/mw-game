@@ -1,3 +1,4 @@
+use crate::bulk::scaled;
 use crate::gate::GateRef;
 use crate::inventory::Inventory;
 use crate::recipe::{FluidId, ItemId, Mode, Recipe};
@@ -74,6 +75,8 @@ pub struct Machine {
     pub(crate) warm_ms: u64,
     /// Set by the host's switch, never saved: the host derives it from its own state.
     pub(crate) paused: bool,
+    /// 一批最多并成几份配方，见 [`Machine::set_bulk`]；不入档，宿主按自己的状态设定。
+    pub(crate) bulk: u32,
 }
 
 impl Machine {
@@ -108,6 +111,7 @@ impl Machine {
             warmup_ms: 0,
             warm_ms: 0,
             paused: false,
+            bulk: 1,
         }
     }
 
@@ -201,10 +205,13 @@ impl Machine {
             self.batches.general().reserve_exact(1);
         }
         for _ in 0..n {
-            for &(item, k) in &order.recipe.inputs {
+            let runs = self.bulk_runs(&order);
+            let inputs = scaled(&order.recipe.inputs, runs);
+            let outputs = scaled(&order.recipe.outputs, runs);
+            for &(item, k) in &inputs {
                 self.input.extract(item, k);
             }
-            for &(item, k) in &order.recipe.outputs {
+            for &(item, k) in &outputs {
                 self.output.reserve(item, k);
             }
             let fluid_out = self.take_fluids(&order.recipe);
@@ -218,13 +225,13 @@ impl Machine {
                 min_tier: order.recipe.min_tier,
                 mode,
                 progress_ms: 0,
-                inputs: order.recipe.inputs.clone(),
-                outputs: order.recipe.outputs.clone(),
+                inputs,
+                outputs,
                 fluid_in: order.recipe.fluids.inputs.clone(),
                 fluid_out,
             });
             self.next_seq += 1;
-            order.remaining -= 1;
+            order.remaining -= u64::from(runs);
         }
         self.order = Some(order);
     }

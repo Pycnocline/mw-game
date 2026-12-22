@@ -220,6 +220,8 @@ ore_complex_controller | hull control ore copper
 outage_recorder | hull machine lines crystal
 particle_array_cell|particle_collector | hull port atom glow
 bulk_drill | hull control ore amber
+bulk_furnace | hull control flame amber
+bulk_furnace_casing | hull shell bricks amber
 particle_array_controller | hull control atom glow
 particle_array_output|resolver_(medium_out|output_port) | hull port arrow_out glow
 phase_frame|plasma_turbine_casing | hull shell bricks violet

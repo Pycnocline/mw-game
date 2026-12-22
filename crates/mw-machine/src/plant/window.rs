@@ -23,6 +23,7 @@ impl Machine {
     // None 表示不能独立推进，Some(None) 表示没有用电请求。
     pub(super) fn request_window(&self, id: usize) -> Option<Option<Request>> {
         if self.slots != 1
+            || self.bulk != 1
             || self.gate.is_some()
             || !self.tanks_in.is_empty()
             || !self.tanks_out.is_empty()

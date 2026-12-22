@@ -160,7 +160,7 @@ impl Station {
 }
 
 fn fit(m: &Machine, recipe: &Recipe) -> u64 {
-    let mut n = AUTO_BATCHES;
+    let mut n = AUTO_BATCHES.saturating_mul(u64::from(m.bulk()));
     for &(item, k) in &recipe.inputs {
         n = n.min(u64::from(m.input.count(item) / k.max(1)));
         if n == 0 {

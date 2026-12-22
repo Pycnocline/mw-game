@@ -72,6 +72,32 @@ const DRILL_RECIPES: [(&str, [(&str, u64); 2]); 3] = [
         [("bulk_drill_t2", 4), ("dense_core_quartz", 1)],
     ),
 ];
+/// 三档并行熔炉控制器与机壳的物品与方块键。
+pub const BULK_FURNACE_KEYS: [&str; 4] = [
+    "bulk_furnace_t1",
+    "bulk_furnace_t2",
+    "bulk_furnace_t3",
+    "bulk_furnace_casing",
+];
+/// 并行熔炉的暂定装配配方，每项 `(产出, 配料)`。
+const BULK_FURNACE_RECIPES: [(&str, [(&str, u64); 2]); 4] = [
+    (
+        "bulk_furnace_t1",
+        [("dense_core_nickel", 1), ("dense_core_zinc", 1)],
+    ),
+    (
+        "bulk_furnace_t2",
+        [("bulk_furnace_t1", 4), ("dense_core_tin", 1)],
+    ),
+    (
+        "bulk_furnace_t3",
+        [("bulk_furnace_t2", 4), ("dense_core_gold", 1)],
+    ),
+    (
+        "bulk_furnace_casing",
+        [("iron_ingot", 16), ("copper_ingot", 8)],
+    ),
+];
 
 /// 批量钻机的放置物品行（暂定新方块，方块由终局包登记）。
 pub fn bulk_drill_item_rows() -> Vec<Value> {
@@ -149,7 +175,7 @@ pub fn endgame_recipes() -> Result<Vec<Value>, DataError> {
         }));
     }
     if let Some(b) = station_balance(DRILL_STATION) {
-        for (made, inputs) in DRILL_RECIPES {
+        for (made, inputs) in DRILL_RECIPES.iter().chain(&BULK_FURNACE_RECIPES).copied() {
             out.push(json!({
                 "id": format!("{PROVISIONAL_PREFIX}endgame_{made}"),
                 "station": DRILL_STATION,
@@ -163,12 +189,30 @@ pub fn endgame_recipes() -> Result<Vec<Value>, DataError> {
     Ok(out)
 }
 
+/// 并行熔炉的物品行。
+pub fn bulk_furnace_item_rows() -> Vec<Value> {
+    [
+        "并行熔炉一型",
+        "并行熔炉二型",
+        "并行熔炉三型",
+        "并行熔炉机壳",
+    ]
+    .iter()
+    .zip(BULK_FURNACE_KEYS)
+    .map(|(name, key)| {
+        json!({"key": key, "name": name, "category": "device", "max_stack": 64,
+                   "color": 9_211_020})
+    })
+    .collect()
+}
+
 /// 把终局机器配方追加到物品表；终局物品须已先追加。返回追加的配方数。
 pub fn append_endgame_recipes(catalog: &mut Catalog) -> Result<usize, DataError> {
     let recipes = endgame_recipes()?;
     let n = recipes.len();
     let mut items = basalt_item_rows();
     items.extend(bulk_drill_item_rows());
+    items.extend(bulk_furnace_item_rows());
     catalog.append(
         &json!({ "items": items }).to_string(),
         &json!({ "recipes": recipes }).to_string(),
