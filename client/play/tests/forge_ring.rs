@@ -1,6 +1,6 @@
 #![cfg(feature = "factory")]
 //! 熔星炉整机：成形后外环自动能走；从平台沿楼梯塔上桥、踏上环、绕炉心一圈、再回到桥上；
-//! 存档重开环还在，拆掉控制器环就收走。
+//! 存档重开环还在，拆掉控制器、人也离开后环就收走。
 use glam::{Vec2, Vec3};
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_player::{FrameInput, MoveInput};
@@ -231,7 +231,13 @@ fn walk_from_the_platform_onto_the_ring_and_all_the_way_round() {
     );
     assert_eq!(game.clear_rings(), 0, "熔星炉的环不归命令拆");
     game.set_block(AT, AIR).unwrap();
-    wait(&mut game, "拆掉控制器后收走环", |g| {
+    for _ in 0..60 {
+        game.frame(&FrameInput::default(), DT);
+    }
+    assert!(game.on_space().is_some(), "人还站着，环不能从脚下消失");
+    let ground = spot(-4.5, 36.0);
+    game.teleport(Vec3::new(ground.x, AT.y as f32, ground.y));
+    wait(&mut game, "人走后收走环", |g| {
         g.ring_landing().is_none()
     });
     drop(game);

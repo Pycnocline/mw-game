@@ -56,14 +56,7 @@ impl VoxelGame {
         };
         let ctx = self.placement_ctx(hit, &out.camera);
         let block = self.registry.placement(block, &ctx);
-        let host = &self.dim.spaces;
-        let fits = if host.rings.contains_key(&key) {
-            mw_forge_ring::takes(&*self.registry, block)
-        } else {
-            let yard = host.yard.as_ref();
-            yard.is_some_and(|y| y.takes(&*self.registry, block))
-        };
-        if !fits {
+        if !self.dim.spaces.accepts(&*self.registry, key, block) {
             return false;
         }
         let Some(face) = face_of(hit.normal) else {

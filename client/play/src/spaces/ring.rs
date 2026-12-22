@@ -91,6 +91,7 @@ impl SpaceHost {
         self.ids.remove(&key);
         self.owners.remove(&key);
         self.rings.remove(&key);
+        self.strays = true;
     }
 
     /// 拆掉全部独立的大环，返回拆了几座。熔星炉的环跟着熔星炉走，不在此列。

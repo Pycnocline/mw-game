@@ -110,8 +110,10 @@ fn apply(
     let snap = st.players.snap(player, Some(feet));
     let rules = st.place_rules();
     // 里面的东西记在口袋坐标，给规则看时换成格子坐标，改完再换回去。
-    let pouch = |p: [i32; 3]| {
-        let at = pocket(key, BlockPos::new(p[0], p[1], p[2]));
+    let wrap = cells.wrap();
+    let pouch = |[x, y, z]: [i32; 3]| {
+        let at = BlockPos::new(x, y, z);
+        let at = pocket(key, wrap.map_or(at, |w| w.fold(at)));
         [at.x, at.y, at.z]
     };
     let boxes = st.chests.snap_as(pouch(pos), pos, st.world.now_ms());
@@ -187,7 +189,9 @@ fn check_ring_put(
 ) -> Result<()> {
     let blocks = st.physics_blocks()?;
     let (_, space) = st.decks.ring(key).context("没有这座环")?;
-    ensure!(st.block_table.ring_takes(block), "这种方块还不能放在环上");
+    let cargo = st.block_table.spec(block).is_some_and(|s| carries(&s));
+    let fits = cargo || st.block_table.ring_takes(block);
+    ensure!(fits, "这种方块还不能放在环上");
     ensure!(can_stand(space, &*blocks, at, block), "这里放不稳");
     let crowded = st.riders(key.0).into_iter().any(|(who, feet)| {
         let [x, y, z] = near([at.x, at.y, at.z], feet);

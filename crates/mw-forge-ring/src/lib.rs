@@ -1,11 +1,12 @@
 //! 熔星炉外面能走人的大环：摆在哪、怎么转、铺什么方块。单机和服务端共用，两边长得一样。
 //!
 //! 环心、朝向由控制器的位置和朝向算出，角度只看游戏时间，所以不用存，也不用商量。
-//! 本包只算和铺，什么时候放上、什么时候收走由宿主定。
+//! 本包只算和铺，由宿主放上和收走；控制器拆掉后环还要不要留见 [`Orphans`]。
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
 mod deck;
+mod orphans;
 
 use mw_motion::{Drive, Quat, Seat};
 use mw_ring::RingShape;
@@ -15,6 +16,7 @@ use mw_structure::star_forge_blueprint::STAR_FORGE_CORE;
 pub use mw_structure::star_forge_blueprint::STAR_FORGE_ID;
 pub use mw_structure::Facing;
 use mw_world::{BlockId, BlockPos, BlockRegistry, Shape};
+pub use orphans::Orphans;
 
 /// 转一圈多少秒。中线约每秒 2 格，从静止的登环桥上踏得上去。
 pub const LAP_SECONDS: f64 = 240.0;
@@ -78,6 +80,8 @@ pub fn furnish(space: &mut Space, registry: &dyn BlockRegistry) -> Result<(), St
 }
 
 /// 这种方块能不能放在环上：会流、会落、要后台运转的，以及多盒子模型（机器、管线）都还不行。
+///
+/// 箱子、熔炉和工作台由宿主另外放行，因为里面的东西归宿主保管。
 #[must_use]
 pub fn takes(registry: &dyn BlockRegistry, block: BlockId) -> bool {
     registry.def(block).is_some_and(|d| {

@@ -20,6 +20,7 @@ mod walk;
 
 pub use aim::SpaceAim;
 pub use draw::{SpaceDraws, SpaceFrame};
+pub(crate) use fleet::DeckFeet;
 pub use fleet::{preset::PRESETS, DeckPose};
 pub use remote::RemoteDecks;
 pub use ring::RingPlan;
@@ -61,6 +62,8 @@ pub(crate) struct SpaceHost {
     ids: BTreeMap<SpaceKey, SpaceId>,
     /// 属于某座熔星炉的大环，值是控制器位置。
     owners: BTreeMap<SpaceKey, BlockPos>,
+    /// 控制器拆掉了、还没收走的大环。
+    orphans: mw_forge_ring::Orphans,
     /// 上次核对时工厂结构的变化次数，没变就不用再核对。
     #[cfg(feature = "factory")]
     structures_seen: Option<u64>,

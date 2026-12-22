@@ -1,4 +1,4 @@
-//! 载具上的箱子和熔炉：规则与地上的相同，只是触达距离按载具格子里的眼位核对。
+//! 载具和大环上的箱子和熔炉：规则与地上的相同，只是触达距离按那里的格子坐标核对。
 use super::bridge::{open_boxes, sync_box};
 use super::run::Done;
 use super::snapshot::{SpecTable, TerrainSnap};
@@ -30,7 +30,7 @@ pub(super) fn exec(
     };
     let at = BlockPos::new(pos[0], pos[1], pos[2]);
     let (key, cell) = pocketed(at)?;
-    let eye = f.decks.iter().find(|d| d.0 == key).map(|d| d.1);
+    let eye = f.decks.iter().find(|d| d.key == key).map(|d| d.near(cell));
     Some(match eye {
         Some(eye) if op.kind <= LAST_MOVE => {
             let real = stand(players, eye, now_ms);

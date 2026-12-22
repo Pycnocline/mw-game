@@ -1,4 +1,4 @@
-//! 载具上的箱子、熔炉和工作台：出发时内容跟着走，车上能打开，停车放回原样，撞碎了掉出来。
+//! 载具和大环上的箱子、熔炉和工作台：出发时内容跟着走，车上能打开，停车放回原样，撞碎了掉出来。
 //!
 //! 内容仍归底座的箱子表和熔炉表，只是换到口袋坐标，见 `crate::pockets`。
 use crate::base_state::{CHESTS_ID, FURNACES_ID};
@@ -75,15 +75,21 @@ impl VoxelGame {
         }
     }
 
-    /// 右键了载具上的一格，能打开就记下来，由这一帧的结果交给界面。
-    pub(super) fn open_aboard(&mut self, key: SpaceKey, cell: BlockPos) -> bool {
+    /// 这一格的口袋。大环上同一格有许多种写法，先归到一圈以内。
+    fn pouch(&self, key: SpaceKey, cell: BlockPos) -> BlockPos {
+        let space = self.dim.spaces.spaces.get(key);
+        pocket(key, space.map_or(cell, |s| s.normalize(cell)))
+    }
+
+    /// 右键了载具或大环上的一格，能打开就记下来，由这一帧的结果交给界面。
+    pub(in crate::spaces) fn open_aboard(&mut self, key: SpaceKey, cell: BlockPos) -> bool {
         let Some(block) = self.space_block(key, cell) else {
             return false;
         };
         let Some(cargo) = self.dim.spaces.yard.as_ref().map(|y| &y.cargo) else {
             return false;
         };
-        let at = pocket(key, cell);
+        let at = self.pouch(key, cell);
         let opened = if cargo.bench == Some(block) {
             Some(Opened::Bench)
         } else if cargo.furnace == Some(block) {
@@ -132,7 +138,7 @@ impl VoxelGame {
         survival: Option<&Survival<'_>>,
     ) -> bool {
         let base = &self.dim.simulation.state().base;
-        let mut tagged = pockets::peek(&base.chests, &base.furnaces, pocket(key, cell));
+        let mut tagged = pockets::peek(&base.chests, &base.furnaces, self.pouch(key, cell));
         tagged.retain(|s| s.data.is_some());
         if tagged.is_empty() {
             return true;
@@ -147,7 +153,7 @@ impl VoxelGame {
 
     /// 取走载具一格里装的全部东西。
     pub(in crate::spaces) fn unpack(&mut self, key: SpaceKey, cell: BlockPos) -> Vec<ItemStack> {
-        self.take_pocket(pocket(key, cell))
+        self.take_pocket(self.pouch(key, cell))
     }
 
     fn take_pocket(&mut self, at: BlockPos) -> Vec<ItemStack> {

@@ -101,6 +101,7 @@ impl Decks {
         ensure!(self.rings.contains_key(&key), "没有这座环");
         let space = self.spaces.get_mut(key).context("没有这座环")?;
         space.set(at, block).context("超出环的范围")?;
+        self.orphans.touched(key);
         let above = at.offset([0, 1, 0]);
         let top = space.get(above);
         if top != AIR && !can_stand(&*space, blocks, above, top) {

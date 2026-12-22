@@ -2,6 +2,8 @@
 use super::SpaceHost;
 use glam::Vec3;
 use mw_player::{raycast, Hit, WorldView};
+use mw_ring::RingShape;
+use mw_space::Grid;
 use mw_space_store::SpaceKey;
 use mw_world::{BlockPos, Registry};
 
@@ -15,6 +17,22 @@ pub(super) struct Aim {
     /// 眼睛和视线，坐标是载具的。
     pub eye: Vec3,
     pub way: Vec3,
+}
+
+/// 玩家在一个附着空间的格子里的脚底位置；站在外面时按眼睛换算，已减去眼高。
+#[derive(Clone, Copy)]
+pub(crate) struct DeckFeet {
+    pub key: SpaceKey,
+    pub feet: [f64; 3],
+    grid: Grid,
+}
+
+impl DeckFeet {
+    /// 同一位置离 `cell` 最近的写法。大环绕一圈回到原处，直接相减会差出整圈。
+    pub fn near(&self, cell: BlockPos) -> [f64; 3] {
+        let mid = [cell.x, cell.y, cell.z].map(|v| f64::from(v) + 0.5);
+        self.grid.near(self.feet, mid)
+    }
 }
 
 impl SpaceHost {
@@ -40,16 +58,26 @@ impl SpaceHost {
         near.min_by(|a, b| a.hit.distance.total_cmp(&b.hit.distance))
     }
 
-    /// 眼睛在每辆载具格子里的什么位置，减去眼高，核对触达距离用。
-    pub(crate) fn decks(&self, eye: Vec3) -> Vec<(SpaceKey, [f64; 3])> {
+    /// 玩家在每辆载具和脚下大环的格子里的什么位置，核对触达距离用。
+    pub(crate) fn decks(&self, eye: Vec3) -> Vec<DeckFeet> {
         let up = f64::from(mw_player::PlayerConfig::default().eye_height);
         let fleet = self.yard.as_ref().map(|y| &y.fleet);
         let near = fleet.into_iter().flat_map(|f| {
             f.keys().filter_map(|key| {
                 let [x, y, z] = f.shown(key)?.point_in(eye.as_dvec3().to_array());
-                Some((key, [x, y - up, z]))
+                Some(DeckFeet {
+                    key,
+                    feet: [x, y - up, z],
+                    grid: Grid::Straight,
+                })
             })
         });
-        near.collect()
+        let ring = self.rider.current().filter(|k| self.rings.contains_key(k));
+        let ring = ring.zip(self.stash).map(|(key, stash)| DeckFeet {
+            key,
+            feet: stash.inner.pos.as_dvec3().to_array(),
+            grid: Grid::Ring(RingShape::standard()),
+        });
+        near.chain(ring).collect()
     }
 }

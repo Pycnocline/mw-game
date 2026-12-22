@@ -19,7 +19,9 @@ pub(crate) struct Guess {
 }
 
 impl Playback {
-    /// 先把 `at` 画成 `block`。没有这辆载具，或那一格还在等上一次的结果时返回假，什么也不做。
+    /// 先把 `at` 画成 `block`。没有这辆载具，或那一格本来就是它时返回假，什么也不做。
+    ///
+    /// 那一格还在等上一次的结果时接着改：命令按次序到服务端，退回时一起退到服务端认的样子。
     pub fn guess(
         &mut self,
         spaces: &mut Spaces,
@@ -27,18 +29,24 @@ impl Playback {
         at: BlockPos,
         block: BlockId,
     ) -> bool {
-        if self.guesses.iter().any(|g| (g.key, g.at) == (key, at)) {
-            return false;
-        }
-        let Some(truth) = spaces.get_mut(key).and_then(|s| s.set(at, block)) else {
+        let Some(before) = spaces.get_mut(key).and_then(|s| s.set(at, block)) else {
             return false;
         };
+        if before == block {
+            return false;
+        }
+        let until = self.latest + PATIENCE;
+        let waiting = |g: &&mut Guess| (g.key, g.at) == (key, at);
+        if let Some(g) = self.guesses.iter_mut().find(waiting) {
+            (g.shown, g.until) = (block, until);
+            return true;
+        }
         self.guesses.push(Guess {
             key,
             at,
-            truth,
+            truth: before,
             shown: block,
-            until: self.latest + PATIENCE,
+            until,
         });
         true
     }

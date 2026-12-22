@@ -18,8 +18,8 @@ pub(crate) struct Frame<'a> {
     pub terrain_events: &'a [WorldEvent],
     pub dt: f32,
     pub eye: glam::Vec3,
-    /// 眼睛在每辆载具格子里的位置，已减去眼高。
-    pub decks: Vec<(mw_space_store::SpaceKey, [f64; 3])>,
+    /// 玩家在每个够得着的附着空间里的位置。
+    pub decks: Vec<crate::spaces::DeckFeet>,
     #[cfg_attr(not(feature = "vault"), allow(dead_code))]
     pub action: Option<UseAction>,
     #[cfg_attr(not(feature = "vault"), allow(dead_code))]

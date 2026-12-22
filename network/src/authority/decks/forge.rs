@@ -1,10 +1,10 @@
-//! 熔星炉的环：整机成形就放上，控制器拆掉就收走。和单机同一套规则，见 `mw-forge-ring`。
+//! 熔星炉的环：整机成形就放上，控制器拆掉、上面又没有玩家盖的东西时收走。和单机同一套规则，见 `mw-forge-ring`。
 use super::Decks;
 use crate::authority::state::AuthorityState;
 use anyhow::{anyhow, ensure, Context, Result};
 use mw_forge_ring::{encode_owner, furnish, wrap, Facing, Forge};
 use mw_space_store::SpaceKey;
-use mw_space_walk::encode_ring;
+use mw_space_walk::{encode_ring, Ring};
 use mw_world::{BlockPos, BlockRegistry};
 use std::sync::Arc;
 
@@ -16,16 +16,19 @@ impl AuthorityState {
         };
         let (changes, list) = factory.star_forges();
         if self.decks.structures_seen == Some(changes) {
-            return;
+            drop(list);
+            return self.drop_orphans();
         }
         let tracked: Vec<_> = list.collect();
         self.decks.structures_seen = Some(changes);
-        self.decks.drop_ownerless(&tracked, |at| factory.knows(at));
+        self.decks.find_orphans(&tracked, |at| factory.knows(at));
         self.decks.forges = tracked
             .iter()
             .filter(|(_, _, formed)| *formed)
             .map(|&(controller, facing, _)| Forge { controller, facing })
             .collect();
+        self.decks.reseat();
+        self.drop_orphans();
         let missing = self.decks.ringless();
         if missing.is_empty() {
             return;
@@ -39,20 +42,51 @@ impl AuthorityState {
             eprintln!("mw-network: 熔星炉的环放不上：{e:#}");
         }
     }
+
+    fn drop_orphans(&mut self) {
+        if self.decks.orphans.is_empty() {
+            return;
+        }
+        let blocks = match self.physics_blocks() {
+            Ok(blocks) => blocks,
+            Err(e) => return eprintln!("mw-network: 环收不走：{e:#}"),
+        };
+        let mut orphans = std::mem::take(&mut self.decks.orphans);
+        let ridden = |key: SpaceKey| !self.riders(key.0).is_empty();
+        let due = orphans.take_due(&self.decks.spaces, &*blocks, ridden);
+        self.decks.orphans = orphans;
+        due.into_iter().for_each(|key| self.decks.forget_ring(key));
+    }
 }
 
 impl Decks {
-    /// 收走控制器已经没了的环。控制器所在的区块没载入时不知道还在不在，先留着。
-    pub(super) fn drop_ownerless(
+    /// 记下控制器已经没了的环。控制器所在的区块没载入时不知道还在不在，先留着。
+    pub(super) fn find_orphans(
         &mut self,
         tracked: &[(BlockPos, Facing, bool)],
         known: impl Fn(BlockPos) -> bool,
     ) {
-        let gone: Vec<SpaceKey> = (self.owners.iter())
+        let orphans = (self.owners.iter())
             .filter(|(_, at)| !tracked.iter().any(|(p, ..)| p == *at) && known(**at))
-            .map(|(&key, _)| key)
-            .collect();
-        gone.into_iter().for_each(|key| self.forget_ring(key));
+            .map(|(&key, _)| key);
+        self.orphans.set(orphans);
+    }
+
+    /// 换了朝向重搭的熔星炉，留下来的环跟着转过去。
+    pub(super) fn reseat(&mut self) {
+        for forge in &self.forges {
+            let mut owned = self.owners.iter();
+            let Some((key, _)) = owned.find(|(_, at)| **at == forge.controller) else {
+                continue;
+            };
+            let ring = forge.ring();
+            if self.rings.insert(*key, ring) == Some(ring) {
+                continue;
+            }
+            if let Some(space) = self.spaces.get_mut(*key) {
+                space.set_note(ring_note(&ring, Some(forge.controller)));
+            }
+        }
     }
 
     /// 成形了还没有环的。
@@ -71,9 +105,7 @@ impl Decks {
         }
         let ring = forge.ring();
         // 载具和环共用一份存档，读档要靠附加数据认出这是谁的环。
-        let mut note = encode_ring(&ring, None);
-        note.extend(encode_owner(forge.controller));
-        space.set_note(note);
+        space.set_note(ring_note(&ring, Some(forge.controller)));
         space.take_changes();
         self.rings.insert(key, ring);
         self.owners.insert(key, forge.controller);
@@ -91,13 +123,7 @@ impl Decks {
     ) -> impl Iterator<Item = (u32, [f64; 3], u64, Vec<u8>)> + '_ {
         let all = self.rings.iter();
         all.map(|(key, ring)| {
-            let mut note = encode_ring(ring, None);
-            note.extend(
-                self.owners
-                    .get(key)
-                    .into_iter()
-                    .flat_map(|at| encode_owner(*at)),
-            );
+            let note = ring_note(ring, self.owners.get(key).copied());
             (key.0, ring.seat.at, self.ring_revision(*key), note)
         })
     }
@@ -119,4 +145,11 @@ impl Decks {
         self.packed.insert(key, bytes.clone());
         Ok(bytes)
     }
+}
+
+/// 一座环的摆放、转动和归属，存档和网络都用它。
+fn ring_note(ring: &Ring, owner: Option<BlockPos>) -> Vec<u8> {
+    let mut note = encode_ring(ring, None);
+    note.extend(owner.into_iter().flat_map(encode_owner));
+    note
 }

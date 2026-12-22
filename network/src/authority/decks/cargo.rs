@@ -1,4 +1,4 @@
-//! 载具上的箱子和熔炉。内容仍归容器域，只是记在口袋坐标（`mw_fleet::pocket`）。
+//! 载具和大环上的箱子和熔炉。内容仍归容器域，只是记在口袋坐标（`mw_fleet::pocket`）。
 //!
 //! 方块搬家时内容跟着搬，和方块的变化写在同一条日志里；撞碎的掉出来，断开的跟着断下来的那辆走。
 use super::journal::Cause;
@@ -41,14 +41,14 @@ fn elders(split: &[(SpaceKey, SpaceKey)], key: SpaceKey) -> impl Iterator<Item =
 }
 
 impl Decks {
-    /// 口袋坐标此刻在主世界哪里。
+    /// 载具上的口袋坐标此刻在主世界哪里。
     pub(in crate::authority) fn pocket_point(&self, at: [i32; 3]) -> Option<[f64; 3]> {
         let (key, cell) = pocketed(BlockPos::new(at[0], at[1], at[2]))?;
         let pose = self.yard.as_ref()?.fleet.pose(key)?;
         Some(pose.point_out(raw(cell).map(|v| f64::from(v) + 0.5)))
     }
 
-    /// 主世界的一点换成 `key` 的坐标。
+    /// 主世界的一点换成载具 `key` 的坐标。
     pub(in crate::authority) fn point_in(&self, key: SpaceKey, at: [f64; 3]) -> Option<[f64; 3]> {
         Some(self.yard.as_ref()?.fleet.pose(key)?.point_in(at))
     }
@@ -57,7 +57,7 @@ impl Decks {
     pub(in crate::authority) fn pocket_cell(&self, at: [i32; 3]) -> Option<(SpaceKey, BlockPos)> {
         let (key, cell) = pocketed(BlockPos::new(at[0], at[1], at[2]))?;
         // 刚断出来的那辆还没有修订，所以直接看空间。
-        let space = self.spaces.get(key).filter(|s| s.wrap().is_none())?;
+        let space = self.spaces.get(key)?;
         (space.get(cell) != AIR).then_some((key, cell))
     }
 }

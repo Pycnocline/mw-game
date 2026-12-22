@@ -1,9 +1,27 @@
 //! 在附着空间里挖和放。只认不需要后台运转的普通方块。
+use super::SpaceHost;
 use crate::game::VoxelGame;
 use crate::survival::{Hand, Mode, Survival};
 use mw_player::{FrameInput, FrameOutput, MiningEvent, UseAction};
 use mw_space_store::SpaceKey;
 use mw_world::{can_harvest, can_stand, BlockId, BlockPos, BlockRegistry, AIR};
+
+impl SpaceHost {
+    /// 能不能把这种方块放在 `key` 上。
+    pub(super) fn accepts(
+        &self,
+        registry: &dyn BlockRegistry,
+        key: SpaceKey,
+        block: BlockId,
+    ) -> bool {
+        let yard = self.yard.as_ref();
+        if self.rings.contains_key(&key) {
+            mw_forge_ring::takes(registry, block) || yard.is_some_and(|y| y.carries(block))
+        } else {
+            yard.is_some_and(|y| y.takes(registry, block))
+        }
+    }
+}
 
 impl VoxelGame {
     pub(super) fn edit_space(
@@ -15,6 +33,9 @@ impl VoxelGame {
         survival: Option<&mut Survival<'_>>,
         notices: &mut Vec<String>,
     ) {
+        if matches!(out.mining, MiningEvent::Break(_)) || out.action.is_some() {
+            self.dim.spaces.orphans.touched(key);
+        }
         if let MiningEvent::Break(c) = out.mining {
             self.dig_space(key, BlockPos::new(c.x, c.y, c.z), input, survival, notices);
         } else if let (Some(UseAction::Place(c)), Some(hit), (Some(block), hand)) =
@@ -100,13 +121,7 @@ impl VoxelGame {
         mut survival: Option<&mut Survival<'_>>,
         notices: &mut Vec<String>,
     ) {
-        let yard = self.dim.spaces.yard.as_ref();
-        let vehicle = yard.filter(|y| y.fleet.pose(key).is_some());
-        let fits = vehicle.map_or_else(
-            || mw_forge_ring::takes(&*self.registry, block),
-            |y| y.takes(&*self.registry, block),
-        );
-        if !fits {
+        if !self.dim.spaces.accepts(&*self.registry, key, block) {
             notices.push(crate::i18n::tr("play.space.not_yet"));
             return;
         }

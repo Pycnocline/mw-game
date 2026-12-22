@@ -1,13 +1,14 @@
 //! 两个真实客户端连一台真实服务端：两边都看到熔星炉的环，一人走上去，另一人看着他跟着环转；
 //! 他在环上挖一格、补上、再挖开，另一人看得到，服务端没存盘就重开也还在。
 mod rig;
+mod trunk;
 
 use super::*;
-use mw_net::{Mode, PlayerId};
+use mw_net::Mode;
 use mw_network::authority::{hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService};
 use mw_network::{identity::Identity, Server};
 use mw_player::{FrameInput, MoveInput};
-use mw_world::{BlockId, AIR};
+use mw_world::{BlockId, ChunkPos, AIR};
 use rig::{area, build, Client, DT};
 use std::path::Path;
 
@@ -48,13 +49,16 @@ struct Host {
 
 impl Host {
     fn open(home: &Path) -> Self {
-        let mut grants = AuthorityGrants::new();
+        let mut access = String::from("revision 1\nallow 1 give\n");
         for me in [1, 2] {
-            for pos in area() {
-                let ticket = hash_ticket(&[me; 32]);
-                grants.grant(ticket, PlayerId(me.into()), 1, pos).unwrap();
+            let ticket = hash_ticket(&[me; 32]).map(|b| format!("{b:02x}")).concat();
+            for ChunkPos { x, y, z } in area() {
+                access.push_str(&format!("{ticket} {me} 1 {x} {y} {z}\n"));
             }
         }
+        let list = home.join("access");
+        std::fs::write(&list, access).unwrap();
+        let grants = AuthorityGrants::from_access_file(&list).unwrap().1;
         let cfg = AuthorityConfig::from_saved(home.join("save"), grants);
         let auth = AuthorityService::open(cfg).unwrap();
         let id = Identity::load_or_create(&home.join("id")).unwrap();
@@ -146,19 +150,26 @@ fn two_players_walk_and_build_on_the_turning_ring() {
 fn dig_and_fill(pair: &mut [Client; 2]) -> (u32, BlockPos) {
     let space = pair[0].game.deck_pose().unwrap().space;
     // 登上来的地方是圆边，不能改，先走到甲板上。
-    let level = FrameInput {
-        movement: MoveInput {
-            forward: 1.0,
+    // 护栏每 32 格里占第 4 到 15 格，登上来正对着哪一段看环转到了哪，先横着挪到缺口前。
+    let level = |c: &mut Client| {
+        let along = c.game.deck_pose().unwrap().feet[0];
+        let off = (24.0 - along + 16.0).rem_euclid(32.0) - 16.0;
+        let step = |go: bool| if go { 1.0 } else { 0.0 };
+        FrameInput {
+            movement: MoveInput {
+                forward: step(off.abs() < 1.0),
+                right: step(off.abs() > 0.3) * off.signum(),
+                ..Default::default()
+            },
             ..Default::default()
-        },
-        ..Default::default()
+        }
     };
     // 截面每 40 列里前 21 列是甲板，其余是圆边。
     let deck = |c: &Client| {
         let [_, h, s] = c.game.deck_pose().unwrap().feet;
         (0.0..0.5).contains(&h) && (4.0..17.0).contains(&s.rem_euclid(40.0))
     };
-    run(pair, "走上甲板", 60, |_| level, |pair| deck(&pair[0]));
+    run(pair, "走上甲板", 60, level, |pair| deck(&pair[0]));
     // 视线压到脚前一两格。
     let tilt = |c: &mut Client| {
         let off = c.game.deck_pose().unwrap().pitch + 1.0;
@@ -187,11 +198,8 @@ fn dig_and_fill(pair: &mut [Client; 2]) -> (u32, BlockPos) {
     let changed = before.iter().zip(&after).find(|(a, b)| a != b);
     let (&(at, old), &(_, hole)) = changed.unwrap();
     assert!(old != AIR && hole == AIR);
-    run(pair, "另一人看到缺口", 10, still, |pair| {
-        pair[1].cell(space, at) == Some(AIR)
-    });
-
-    // 挖下来的进了背包，正好拿它补回去。
+    // 挖下来的一进背包就拿它补回去。这时挖的那一下往往还没等到服务端给的新样子，
+    // 补的这一下不能因此丢掉，所以只点一次。
     run(pair, "挖下的到手", 10, still, |pair| {
         pair[0].bag.held().is_some()
     });
@@ -211,6 +219,7 @@ fn dig_and_fill(pair: &mut [Client; 2]) -> (u32, BlockPos) {
     wait(pair, 3);
     assert!(pair.iter().all(|c| c.cell(space, at) == Some(old)));
     assert!(pair[0].bag.held().is_none(), "没扣东西");
+    trunk::store_and_dig(pair, space, at);
     // 再挖开，留着缺口等重开。
     run(
         pair,

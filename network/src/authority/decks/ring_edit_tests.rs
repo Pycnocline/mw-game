@@ -87,7 +87,7 @@ fn a_rebuilt_forge_does_not_get_its_old_ring_back() {
         decks.set_on_ring(key, HOLE, AIR, &blocks).unwrap();
         log.extend(decks.take_deltas());
         last = Some((key, decks.spaces.get(key).unwrap().cells().len()));
-        decks.drop_ownerless(&[], |_| true);
+        decks.lose_forge(&blocks);
         assert!(decks.take_deltas().is_empty());
     }
     let mut fresh = Decks::default();

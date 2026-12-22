@@ -4,7 +4,7 @@ use crate::game::VoxelGame;
 use crate::survival::{Hand, Survival};
 use glam::{IVec3, Vec3};
 use mw_player::{
-    Carried, FrameInput, FrameOutput, Medium, MiningEvent, Player, VoxelView, WorldView,
+    Carried, FrameInput, FrameOutput, Medium, MiningEvent, Player, UseAction, VoxelView, WorldView,
 };
 use mw_space_walk::Rider;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry};
@@ -130,6 +130,9 @@ impl VoxelGame {
         let seen = out.target;
         if let Some(key) = current {
             self.dim.spaces.note_aim(key, &out);
+            if let Some(UseAction::Use(c)) = out.action {
+                self.open_aboard(key, BlockPos::new(c.x, c.y, c.z));
+            }
             if self.remote_life.is_none() {
                 let own = survival.as_deref_mut();
                 self.edit_space(key, &out, input, held, own, notices);

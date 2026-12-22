@@ -31,6 +31,12 @@ impl Wrap {
         })
     }
 
+    /// 把坐标归到一圈以内。
+    #[must_use]
+    pub fn fold(self, p: BlockPos) -> BlockPos {
+        BlockPos::new(p.x.rem_euclid(self.x), p.y, p.z.rem_euclid(self.z))
+    }
+
     pub(crate) fn sizes(self) -> [i32; 2] {
         [self.x, self.z]
     }
@@ -84,10 +90,7 @@ impl Space {
     /// 把坐标归到一圈以内。普通空间原样返回。
     #[must_use]
     pub fn normalize(&self, p: BlockPos) -> BlockPos {
-        match self.wrap {
-            Some(w) => BlockPos::new(p.x.rem_euclid(w.x), p.y, p.z.rem_euclid(w.z)),
-            None => p,
-        }
+        self.wrap.map_or(p, |w| w.fold(p))
     }
 
     fn normalize_chunk(&self, p: ChunkPos) -> ChunkPos {

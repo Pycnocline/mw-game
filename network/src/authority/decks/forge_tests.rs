@@ -55,11 +55,61 @@ fn a_ring_comes_and_goes_with_its_controller() {
     assert!(again.take_deltas().is_empty(), "没改过的环不进日志");
 
     // 还在、只是暂时不成形，或者区块没载入：都留着。
-    decks.drop_ownerless(&[(forge.controller, forge.facing, false)], |_| true);
-    decks.drop_ownerless(&[], |_| false);
-    assert_eq!(decks.rings().count(), 1);
-    decks.drop_ownerless(&[], |_| true);
+    decks.find_orphans(&[(forge.controller, forge.facing, false)], |_| true);
+    assert!(decks.orphans.is_empty());
+    decks.find_orphans(&[], |_| false);
+    assert!(decks.orphans.is_empty());
+    decks.lose_forge(&blocks);
     assert_eq!(decks.rings().count(), 0);
     assert!(decks.packed(sent, &names).is_err());
     assert!(decks.at(sent, 0).is_none());
+}
+
+impl Decks {
+    /// 控制器拆掉了，环上没有人。
+    pub(super) fn lose_forge(&mut self, blocks: &dyn BlockRegistry) {
+        self.find_orphans(&[], |_| true);
+        self.sweep(blocks);
+    }
+
+    fn sweep(&mut self, blocks: &dyn BlockRegistry) {
+        let due = self.orphans.take_due(&self.spaces, blocks, |_| false);
+        due.into_iter().for_each(|key| self.forget_ring(key));
+    }
+}
+
+#[test]
+fn a_ring_with_buildings_outlives_its_controller() {
+    let blocks = block_registry(NAMES).unwrap();
+    let forge = |facing| Forge {
+        controller: BlockPos::new(8, 70, 58),
+        facing,
+    };
+    let mut decks = Decks::default();
+    let key = decks.raise(forge(Facing::North), &blocks).unwrap();
+    let lamp = blocks.lookup("base:deco_star_lamp").unwrap();
+    let at = BlockPos::new(20, 0, 10);
+    decks.set_on_ring(key, at, lamp, &blocks).unwrap();
+    decks.lose_forge(&blocks);
+    assert_eq!(decks.rings().count(), 1);
+
+    // 换个朝向在原地重搭：还是这座环，跟着转过去，不再等着收走。
+    let turned = forge(Facing::East);
+    decks.find_orphans(&[(turned.controller, turned.facing, true)], |_| true);
+    decks.forges = vec![turned];
+    decks.reseat();
+    assert!(decks.orphans.is_empty() && decks.ringless().is_empty());
+    let note = decks.spaces.get(key).unwrap().note();
+    assert_eq!(decode_ring(note).unwrap().0, turned.ring());
+
+    // 盖的拆光了，有人站着时先留着，人走了才收。只挖过的地方不算盖过。
+    decks.lose_forge(&blocks);
+    let hole = BlockPos::new(20, -1, 10);
+    for p in [at, hole] {
+        decks.set_on_ring(key, p, mw_world::AIR, &blocks).unwrap();
+    }
+    let stays = decks.orphans.take_due(&decks.spaces, &blocks, |_| true);
+    assert!(stays.is_empty());
+    decks.sweep(&blocks);
+    assert_eq!(decks.rings().count(), 0);
 }

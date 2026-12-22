@@ -16,6 +16,7 @@ mod sight;
 pub(super) use cargo::Opened;
 pub use online::DeckPose;
 pub(super) use outside::hide;
+pub(crate) use sight::DeckFeet;
 
 use super::SpaceHost;
 use crate::game::VoxelGame;
@@ -83,6 +84,11 @@ impl Yard {
     /// 认领读出来的载具，返回读不懂的。
     pub fn restore(&mut self, spaces: &Spaces) -> Vec<SpaceKey> {
         self.fleet.restore(spaces, &self.catalog)
+    }
+
+    /// 这种方块能不能带着里面的东西离开主世界，载具和大环上都一样。
+    pub fn carries(&self, block: BlockId) -> bool {
+        self.cargo.takes(block)
     }
 
     /// 能不能在载具上放这种方块。

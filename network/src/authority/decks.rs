@@ -52,6 +52,8 @@ pub(super) struct Decks {
     structures_seen: Option<u64>,
     /// 打包好的方块，有人要时才打。
     packed: BTreeMap<SpaceKey, Arc<Vec<u8>>>,
+    /// 控制器拆掉了、还没收走的环。
+    orphans: mw_forge_ring::Orphans,
     /// 每座环改过哪些格子。
     ring_logs: BTreeMap<SpaceKey, ring_edit::Log>,
     /// 日志或存档里已经有的环。

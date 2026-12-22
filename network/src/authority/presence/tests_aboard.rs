@@ -41,6 +41,7 @@ pub(super) fn rig(walls: &[[i32; 3]], blocks: &[[i32; 3]]) -> Result<Rig> {
     let names = Arc::new(NameTable::from_names(vec![
         "base:air".into(),
         "base:stone".into(),
+        "base:chest".into(),
     ]));
     let positions: Vec<_> = chunks.keys().copied().collect();
     let mut modules = ModuleSet::new();

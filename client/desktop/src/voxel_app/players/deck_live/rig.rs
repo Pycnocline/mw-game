@@ -88,6 +88,8 @@ pub(super) struct Client {
     items: std::sync::Arc<ItemRegistry>,
     /// 服务端给的背包。
     pub(super) bag: PlayerInv,
+    /// 最近一次右键打开的箱子。
+    pub(super) opened: Option<BlockPos>,
 }
 
 impl Client {
@@ -131,6 +133,7 @@ impl Client {
             corrections: 0,
             items,
             bag: PlayerInv::new(),
+            opened: None,
         }
     }
 
@@ -177,6 +180,11 @@ impl Client {
                 SessionEvent::Inventory { data, .. } => {
                     self.bag = mw_play::decode_server_inventory(&self.items, &data).unwrap();
                 }
+                SessionEvent::ChestContents { pos, data, .. } => {
+                    let at = BlockPos::new(pos[0], pos[1], pos[2]);
+                    self.game.install_remote_chest(at, &data.unwrap()).unwrap();
+                }
+                SessionEvent::ChestQueryFailed { error, .. } => eprintln!("打不开：{error}"),
                 SessionEvent::CommandErr { error, .. } => eprintln!("被拒：{error}"),
                 _ => {}
             }
@@ -190,6 +198,10 @@ impl Client {
         for note in out.notices {
             eprintln!("提示：{note}");
         }
+        if let Some(at) = out.chest {
+            self.opened = Some(at);
+            self.look_inside(at);
+        }
         for cmd in self.game.remote_use_cmds() {
             if let RemoteCmd::Deck(edit) = cmd {
                 self.session.send(SessionCmd::Deck(edit));
@@ -198,6 +210,18 @@ impl Client {
         self.session.ask_vehicles(self.game.vehicle_ask());
         self.peers.send(&self.game, Some(&self.session));
         self.session.set_loaded_chunks(self.game.loaded_chunks());
+    }
+
+    /// 向服务端要一次箱子的内容。
+    pub(super) fn look_inside(&self, at: BlockPos) {
+        self.session.query_chest([at.x, at.y, at.z]);
+    }
+
+    /// 箱子里一共几件；内容还没到时为 `None`。
+    pub(super) fn inside(&mut self, at: BlockPos) -> Option<u32> {
+        let chest = self.game.chest_at(at)?;
+        let chest = chest.read().unwrap();
+        Some(chest.slots().iter().flatten().map(|s| s.count).sum())
     }
 
     /// 脚下那座环上的一格。
