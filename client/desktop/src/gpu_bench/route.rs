@@ -53,7 +53,7 @@ impl Bench<'_> {
             }
             let mut out = self.game.frame(&FrameInput::default(), 0.);
             let quiet = out.meshes.is_empty();
-            crate::far_view::sync(self.gpu, self.game);
+            crate::top_effects::sync(self.gpu, self.game);
             view::upload(self.gpu, self.game, &mut out);
             let s = self.game.stats();
             let busy = s.generating + s.meshing + s.lighting > 0;
@@ -77,7 +77,7 @@ impl Bench<'_> {
     fn draw(&mut self, s: &Station, frame: usize, shot: Option<&Path>) -> Result<Sample, String> {
         self.place(s, frame);
         let mut out = self.game.frame(&FrameInput::default(), 0.);
-        crate::far_view::sync(self.gpu, self.game);
+        crate::top_effects::sync(self.gpu, self.game);
         view::upload(self.gpu, self.game, &mut out);
         let size = self.now.as_ref().map_or([1, 1], |c| c.size);
         let ctx = egui::Context::default();

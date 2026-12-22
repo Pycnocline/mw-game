@@ -14,6 +14,7 @@ mod extensions;
 mod far_view;
 mod frame_bench;
 mod gameui;
+mod global_light;
 mod gpu_bench;
 mod hand;
 #[cfg(feature = "lab")]
@@ -26,6 +27,7 @@ mod storage;
 mod survival;
 #[cfg(feature = "factory")]
 mod tag_palette;
+mod top_effects;
 mod trace;
 mod voxel_app;
 #[cfg(feature = "vault")]

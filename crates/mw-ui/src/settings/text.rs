@@ -52,6 +52,7 @@ impl Settings {
             },
             Field::Vsync => on_off(self.vsync),
             Field::Glow => on_off(self.glow),
+            Field::GlobalLight => on_off(self.global_light),
             Field::DepthBlur => on_off(self.depth_blur),
             Field::Shaders => crate::i18n::tr(self.shaders.label_key()),
             Field::GroundCover => crate::i18n::tr(self.ground_cover.label_key()),

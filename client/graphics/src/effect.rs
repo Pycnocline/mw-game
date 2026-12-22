@@ -96,7 +96,7 @@ pub trait SceneEffect {
     ) {
     }
 
-    /// 本帧 [`Self::light`] 备好的间接受光贴图：半分辨率、`Rgba16Float`，rgb 是线性的间接受光
+    /// 本帧 [`Self::light`] 备好的间接受光贴图：绘制尺寸缩小整数倍（除完进上去）、`Rgba16Float`，rgb 是线性的间接受光
     /// （不含本表面颜色），a 是那个点沿视线方向的格数，0 表示没有。打光着色器按深度放大它。
     fn indirect(&self) -> Option<&TextureView> {
         None

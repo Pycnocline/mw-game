@@ -26,6 +26,7 @@ mod machines;
 mod mirror;
 mod rigs;
 mod ring;
+mod rooms;
 mod spots;
 mod vehicles;
 mod vista;
@@ -76,7 +77,7 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
         game.set_weather(&weather)?;
         view::WeatherView::default().update(gpu, game, out.camera.eye, 0.);
     }
-    crate::far_view::ready(gpu, game);
+    crate::top_effects::ready(gpu, game);
     let lift = env::var("MW_LIFT").ok().and_then(|v| v.parse().ok());
     let ctx = egui::Context::default();
     let raw = egui::RawInput {

@@ -16,11 +16,6 @@ pub const EXPERIMENTS: &[Experiment] = &[
         summary: "显卡判断区块是否被挡住，挡住的不画。需要支持间接多绘的显卡。",
     },
     Experiment {
-        id: "radiance-cascades",
-        title: "间接光",
-        summary: "阳光和灯光在方块之间反弹。很吃显卡。",
-    },
-    Experiment {
         id: "far-horizon",
         title: "超远视距",
         summary: "能看到两公里外的地形轮廓。远处的树是估出来的轮廓，不显示建筑。",

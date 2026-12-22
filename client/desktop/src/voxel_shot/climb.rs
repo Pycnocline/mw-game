@@ -59,7 +59,7 @@ pub fn run(path: &Path, plan: &str, compat: bool, tier: Tier, time: f32) -> Resu
             }
             std::thread::sleep(Duration::from_millis(2));
         }
-        crate::far_view::ready(&mut gpu, game);
+        crate::top_effects::ready(&mut gpu, game);
         let eye = game.player().body.pos + Vec3::Y * 1.6;
         let down = Vec3::new(0.3, -1., 0.).normalize();
         reel.shoot(game, &mut gpu, [eye, down, Vec3::X], &[])

@@ -75,6 +75,8 @@ pub struct Settings {
     pub glow: bool,
     /// 景深，只在最高档光影下起作用。拍照用，默认关。
     pub depth_blur: bool,
+    /// 光追全局光照，只有最高档光影有。
+    pub global_light: bool,
     /// 渲染比例与超分。
     pub upscale: UpscaleSettings,
     /// 界面风格与明暗。
@@ -137,6 +139,7 @@ impl Default for Settings {
             ground_cover: GroundCover::default(),
             glow: false,
             depth_blur: false,
+            global_light: true,
             upscale: UpscaleSettings::default(),
             appearance: Appearance::default(),
             fps_cap: 0,

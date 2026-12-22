@@ -120,7 +120,7 @@ impl Shaders {
         if let Some(e) = gpu.voxels().and_then(|(v, _)| v.fallback()) {
             report(e);
         }
-        crate::far_view::reset(gpu);
+        crate::top_effects::reset(gpu);
         #[cfg(feature = "lab")]
         crate::lab::apply(gpu, game);
         let mut got = gpu.voxels().map_or(Tier::Baseline, |(v, _)| v.tier());
@@ -191,6 +191,14 @@ impl Play {
         self.shaders.roomy = pixels;
     }
 
+    /// 按过 F3+J 后写明全局光照现在开没开。
+    pub(super) fn tell_light_flip(&mut self) {
+        let setting = self.vui.ui.ui.settings.global_light;
+        if let Some(key) = crate::global_light::take_notice(&mut self.gpu, setting) {
+            self.set_notice(mw_ui::i18n::tr(key));
+        }
+    }
+
     /// 光晕、渲染比例和超分交给渲染器。需要的管线在后台编译，编好前先用普通放大。
     pub(super) fn apply_quality(&mut self) {
         if let Err(e) = self.gpu.set_glow(self.vui.ui.ui.settings.glow) {
@@ -198,6 +206,8 @@ impl Play {
             self.vui.ui.ui.settings.glow = false;
             self.set_notice(mw_ui::i18n::tr("desk.glow.failed"));
         }
+        let traced = self.vui.ui.ui.settings.global_light;
+        crate::global_light::set(traced.then(Default::default));
         self.gpu.set_depth_blur(self.vui.ui.ui.settings.depth_blur);
         // 按实际启用的档位算，启动参数指定的也算在内。
         let tier = self.gpu.voxels().map_or(Tier::Baseline, |(v, _)| v.tier());

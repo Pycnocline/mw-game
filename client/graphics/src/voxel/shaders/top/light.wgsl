@@ -63,13 +63,17 @@ fn turfy(s: Skin) -> f32 {
     // 云洞里的草坡被漫开的光照成一片，不是一片片草叶各亮各的。
     if lit.w > 0. { skin.n = normalize(skin.n + vec3(0., 1.6 * day.cloud.w * (1. - under_clouds()), 0.)); }
     let ahead = ahead_of(textureLoad(depth_map, p, 0));
-    // 顶点带来的遮蔽只有四级、只认整格方块；近处的由逐像素的补上。
-    var ao = shape.z;
+    let traced = indirect_light(at.xy, ahead);
+    // 顶点带来的遮蔽只有四级、只管一格；光追算过大处以后它只留一半，近处交给逐像素的。
+    var ao = mix(shape.z, sqrt(shape.z), traced.a);
     if lit.w <= 0. { ao = min(ao, contact(to, v, face, ahead, at.xy)); }
     let lamps = near_lamps(skin, v, to, face, lit.y, at.xy);
     // 倒影里的屋子按全部灯光算，照到面上的扣掉逐盏算过的那部分。
-    let room = surrounding(skin.n, lit, ao)
-        + indirect_light(at.xy, ahead);
+    // 光追按面的朝向给出天光，凹凸的那点差别按天空的明暗补上。
+    let sky = sky_on(skin.n);
+    let tilt = clamp(bright_of(sky) / max(bright_of(sky_on(face)), 1e-4), 0.5, 1.5);
+    let room = surrounding(skin.n, vec4(0., lit.yzw), ao)
+        + (sky * lit.x * lit.x * (1. - traced.a) + traced.rgb * tilt) * ao;
     let around = room - (lamp_light(lit.y) - lamps.rest) * ao;
     var c = material_ambient(skin, v, around, mirrored(skin, face, to, v, lit, ao, room));
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。

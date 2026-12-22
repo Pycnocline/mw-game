@@ -72,6 +72,7 @@ impl Overlay {
                 Key::KeyG => self.show_chunks = !self.show_chunks,
                 Key::KeyB => self.show_hitbox = !self.show_hitbox,
                 Key::KeyP => self.gpu_export.request(),
+                Key::KeyJ => crate::global_light::flip(),
                 Key::KeyI => self.pin.toggle(),
                 Key::KeyV => self.peek.step(1),
                 Key::KeyC => self.peek.step(-1),

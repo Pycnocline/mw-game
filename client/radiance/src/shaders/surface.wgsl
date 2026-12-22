@@ -1,4 +1,7 @@
-// 从深度还原像素处的表面点和轴向法线。`depth_at` 由拼接时按采样数生成。
+// 从深度还原像素处的表面点和轴向法线。
+@group(0) @binding(1) var depth: texture_depth_2d;
+fn depth_at(p: vec2<i32>) -> f32 { return textureLoad(depth, p, 0); }
+
 struct Surface { found: bool, at: vec3<f32>, normal: vec3<f32> }
 
 fn step_along(p: vec2<i32>, axis: vec2<i32>, here: vec3<f32>) -> vec3<f32> {

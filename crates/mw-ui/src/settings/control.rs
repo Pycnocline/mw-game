@@ -57,6 +57,7 @@ impl Settings {
             Field::Vsync
                 | Field::Glow
                 | Field::DepthBlur
+                | Field::GlobalLight
                 | Field::Upscale
                 | Field::UpscaleMethod
                 | Field::FrameGen
@@ -83,6 +84,7 @@ impl Settings {
         match f {
             Field::Vsync => self.vsync = !self.vsync,
             Field::Glow => self.glow = !self.glow,
+            Field::GlobalLight => self.global_light = !self.global_light,
             Field::DepthBlur => self.depth_blur = !self.depth_blur,
             Field::Upscale => self.upscale.toggle(),
             Field::UpscaleMethod => self.upscale.toggle_method(),
@@ -140,6 +142,7 @@ impl Settings {
             Field::MuteUnfocused => self.audio.mute_unfocused as u8 as f32,
             Field::Vsync => self.vsync as u8 as f32,
             Field::Glow => self.glow as u8 as f32,
+            Field::GlobalLight => self.global_light as u8 as f32,
             Field::DepthBlur => self.depth_blur as u8 as f32,
             Field::Shaders => self.shaders.fraction(),
             Field::GroundCover => self.ground_cover.fraction(),
@@ -225,6 +228,7 @@ impl Settings {
             Field::ChunkThreads => self.chunk_threads = threads_at(t),
             Field::Vsync
             | Field::Glow
+            | Field::GlobalLight
             | Field::DepthBlur
             | Field::ShowFps
             | Field::BushyLeaves

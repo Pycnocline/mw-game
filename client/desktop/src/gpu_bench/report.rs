@@ -125,6 +125,7 @@ pub(super) fn label(pass: &str) -> &str {
         "opaque" => "不透明",
         "sky" => "天空",
         "light" => "打光",
+        "global light" => "全局光照",
         "waves" => "波形",
         "glass" => "水下玻璃",
         "water" => "水面",

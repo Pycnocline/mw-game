@@ -1,4 +1,4 @@
-//! 半分辨率的间接受光贴图，两张轮换：一张写本帧，一张是上一帧。
+//! 缩小的间接受光贴图，两张轮换：一张写本帧，一张是上一帧。
 use wgpu::*;
 
 pub struct Screen {
@@ -8,8 +8,8 @@ pub struct Screen {
 }
 
 impl Screen {
-    pub fn new(device: &Device, full: [u32; 2]) -> Self {
-        let size = full.map(|v| v.div_ceil(2));
+    pub fn new(device: &Device, full: [u32; 2], shrink: u32) -> Self {
+        let size = full.map(|v| v.div_ceil(shrink));
         let make = || {
             device
                 .create_texture(&TextureDescriptor {
@@ -23,7 +23,9 @@ impl Screen {
                     sample_count: 1,
                     dimension: TextureDimension::D2,
                     format: TextureFormat::Rgba16Float,
-                    usage: TextureUsages::STORAGE_BINDING | TextureUsages::TEXTURE_BINDING,
+                    usage: TextureUsages::STORAGE_BINDING
+                        | TextureUsages::TEXTURE_BINDING
+                        | TextureUsages::COPY_SRC,
                     view_formats: &[],
                 })
                 .create_view(&TextureViewDescriptor::default())
@@ -35,8 +37,8 @@ impl Screen {
         }
     }
 
-    pub fn fits(&self, full: [u32; 2]) -> bool {
-        self.size == full.map(|v| v.div_ceil(2))
+    pub fn fits(&self, full: [u32; 2], shrink: u32) -> bool {
+        self.size == full.map(|v| v.div_ceil(shrink))
     }
 
     pub fn size(&self) -> [u32; 2] {

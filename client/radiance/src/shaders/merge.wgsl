@@ -58,6 +58,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         let x = (vec3<f32>(info.xyz) + 0.5) * spacing(LEVEL);
         far = farther(first_probe(LEVEL) + probe, x, vec2<u32>(dir % g.x, dir / g.x));
     }
-    let known = max(f32(count > 0u), far.a);
-    merged[at] = vec4<f32>(own + through * far.rgb, known);
+    // 穿过去的那部分要是远处没有数据，就只按看清的部分算，不能当成一片黑。
+    let known = 1.0 - through * (1.0 - far.a);
+    merged[at] = vec4<f32>((own + through * far.rgb) / max(known, 1e-4), known);
 }

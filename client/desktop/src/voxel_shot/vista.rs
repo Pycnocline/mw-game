@@ -6,6 +6,7 @@
 //! `MW_STEPS=24` 先平移加转头走这么多帧再到机位，最后四帧各存一张（`路径-3.png` 到 `路径-0.png`），看移动时的画质；
 //! 站定后再拍 `路径.png`。`MW_TURN=3` 改成每帧转 3 度。
 //! `MW_FILM=200:60` 连拍 200 帧、每秒 60 帧，时间照常走，存成 `路径-000.png` 起；后面再接三项是每秒前进几格、转几度、比机位高几格。
+//! `MW_GI=0` 关掉全局光照，`MW_GI=射线数:步数:缩小倍数` 换细致程度；
 //! `MW_TRACE=0` 关掉体素光追，`MW_TRACE=96:2:2` 走 96 步、倒影每像素两条射线、两盏没有阴影图的灯查遮挡。
 //! `MW_MIRROR=1` 或方块名在机位四周搭一个倒影对照用的小院，`MW_MIRROR=lamps` 搭一间灯很多的暗屋。
 //! `MW_CARTS=3` 先让世界接着运转，等厂房里同时有这么多辆搬运车在跑（最多一分钟）。
@@ -18,6 +19,7 @@ use mw_graphics::voxel::pack::Tier;
 use mw_graphics::{Quality, Renderer, UpscaleMethod};
 use mw_play::{Vista, VistaView, VoxelGame};
 use mw_player::FrameInput;
+use mw_radiance::Detail;
 use mw_scene::scene::Cube;
 use mw_scene::voxel::{mood::Mood, rain::RainCover};
 use mw_stream::{LodRing, StreamConfig};
@@ -45,6 +47,20 @@ fn size() -> Result<[u32; 2], String> {
     text.split_once('x')
         .and_then(|(w, h)| Some([w.parse().ok()?, h.parse().ok()?]))
         .ok_or_else(|| format!("MW_SIZE 的格式应为 宽x高：{text}"))
+}
+
+/// `MW_GI=射线数:步数:缩小倍数`，后两个可以不写；射线数 0 关掉，不设用默认。
+fn global_light() -> Option<Option<Detail>> {
+    let text = std::env::var("MW_GI").ok()?;
+    let mut parts = text.split(':').map(|v| v.parse().ok());
+    let mut next = |usual| parts.next().flatten().unwrap_or(usual);
+    let usual = Detail::default();
+    let detail = Detail {
+        rays: next(usual.rays),
+        steps: next(usual.steps),
+        shrink: next(usual.shrink),
+    };
+    Some((detail.rays > 0).then_some(detail))
 }
 
 /// `MW_TRACE=步数:射线数:灯数`，步数 0 关掉，后两个可以不写；不设用默认。
@@ -136,6 +152,9 @@ pub fn shoot(
     if let Some(tracing) = tracing() {
         gpu.set_tracing(tracing);
     }
+    if let Some(detail) = global_light() {
+        crate::global_light::set(detail);
+    }
     gpu.set_glow(std::env::var_os("MW_GLOW").is_some())?;
     gpu.set_depth_blur(std::env::var_os("MW_BLUR").is_some());
     let cfg = StreamConfig {
@@ -170,8 +189,8 @@ pub fn shoot(
         load(&mut game, &mut gpu, at)?;
     }
     // 最高档的远景在后台线程算，等它到了再拍。它按线程记着，连拍几处时先丢掉上一处的。
-    crate::far_view::reset(&mut gpu);
-    crate::far_view::ready(&mut gpu, &game);
+    crate::top_effects::reset(&mut gpu);
+    crate::top_effects::ready(&mut gpu, &game);
     let eye = Vec3::from(at.eye);
     let mut weather = view::WeatherView::default();
     for _ in 0..RAIN_WARM {

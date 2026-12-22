@@ -4,7 +4,6 @@
 //! `--lab-import 世界目录` 把一个现有世界复制进实验版。这些开关和性能测试在游戏里的实验页也能点。
 
 pub mod bench;
-mod radiance_feed;
 
 use mw_graphics::Renderer;
 use mw_lab::{Session, EXPERIMENTS};
@@ -124,11 +123,6 @@ pub fn apply(gpu: &mut Renderer, game: &VoxelGame) {
         gpu.remove_chunk_culler();
     } else if let Err(why) = gpu.set_chunk_culler(|device| Box::new(Occlusion::new(device))) {
         eprintln!("遮挡剔除用不了：{why}");
-        s.session.fail(id, why);
-    }
-    let id = mw_lab_radiance::ID;
-    if let Err(why) = radiance_feed::apply(s.session.active(id), gpu) {
-        eprintln!("间接光用不了：{why}");
         s.session.fail(id, why);
     }
     crate::far_view::force(s.session.active(mw_horizon::ID));

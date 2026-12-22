@@ -1,5 +1,5 @@
-// 第五步：半分辨率下对周围探针插值得到受光，按上一帧的相机找回历史值混合。
-// 输出 rgb＝间接受光（线性，不含本表面颜色），a＝沿视线方向的格数；没有表面时 a 为 0。
+// 第五步：缩小的画面上对周围探针插值得到受光，按上一帧的相机找回历史值混合。
+// 输出 rgb＝天光加间接受光（线性，不含本表面颜色），a＝沿视线方向的格数；没有表面时 a 为 0。
 @group(0) @binding(2) var<storage, read> keys: array<u32>;
 @group(0) @binding(3) var<storage, read> values: array<u32>;
 @group(0) @binding(12) var<storage, read> lit: array<vec4<f32>>;
@@ -43,7 +43,7 @@ fn before(at: vec3<f32>) -> vec4<f32> {
     if (any(uv < vec2<f32>(0.0)) || any(uv >= vec2<f32>(1.0))) {
         return vec4<f32>(0.0);
     }
-    let q = (uv * vec2<f32>(u.size) - 0.5) * 0.5;
+    let q = (uv * vec2<f32>(u.size) - 0.5) / f32(u.limits.x);
     let base = vec2<i32>(floor(q));
     let f = q - floor(q);
     let edge = vec2<i32>(textureDimensions(history)) - 1;
@@ -67,7 +67,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     if (any(id.xy >= textureDimensions(out))) {
         return;
     }
-    let s = surface(q * 2);
+    let s = surface(q * i32(u.limits.x));
     if (!s.found) {
         textureStore(out, q, vec4<f32>(0.0));
         return;

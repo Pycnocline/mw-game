@@ -2,6 +2,7 @@
 //! 相机背后有树叶、木板、砖、一盏灯，还有栅栏、台阶和半砖。墙里该映出背后这些画面外的东西。
 //! `MW_MIRROR=hut` 改搭一间遗迹入口那样的暗屋：砖墙、地砖天花板、地上嵌着发光的遗迹门，只有右手边开一个门洞，
 //! 看从亮处进屋以后暗处画得对不对。
+//! 写 `window`、`cave`、`colors` 搭看全局光照的三处，见 [`super::rooms`]。
 //! 写 `lamps` 改搭一间封顶的暗屋：地上一排排柱子，顶上二十四盏灯，看柱子有没有影子。
 
 use glam::{IVec3, Vec3};
@@ -39,13 +40,19 @@ pub fn build(game: &mut VoxelGame, at: &VistaView) -> Result<bool, String> {
         IVec3::Z * out.z.signum() as i32
     };
     let right = IVec3::new(-ahead.z, 0, ahead.x);
-    let front = if wall == "lamps" { DEEP } else { FRONT };
+    let front = match wall {
+        "lamps" | "cave" => DEEP,
+        _ => FRONT,
+    };
     for f in -BACK..=front {
         for s in -SIDE..=SIDE {
             for y in -1..HIGH {
                 let name = match wall {
                     "hut" => hut(f, s, y),
                     "lamps" => hall(f, s, y),
+                    "window" => super::rooms::window(f, s, y),
+                    "cave" => super::rooms::cave(f, s, y),
+                    "colors" => super::rooms::colors(f, s, y),
                     _ => plan(f, s, y, wall),
                 };
                 let id = game.registry().lookup(name);

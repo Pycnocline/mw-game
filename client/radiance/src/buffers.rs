@@ -1,6 +1,6 @@
 //! 探针哈希表、方向格和受光缓冲。容量固定，和 `common.wgsl` 里的常量一致。
-use glam::Vec3;
-use mw_graphics::effect::FrameInputs;
+use crate::Detail;
+use mw_graphics::effect::{FrameInputs, GeometryInputs};
 use wgpu::*;
 
 /// 每级哈希表的项数。
@@ -26,28 +26,20 @@ struct Uniforms {
     stride: u32,
     prev_eye_proj: [f32; 16],
     prev_eye: [f32; 4],
-    /// rgb 是照到命中点的直射光；a 为 1 表示结果交给最高档打光。
     sun_color: [f32; 4],
+    /// 天光球谐系数。
+    sky: [[f32; 4]; 9],
+    /// 受光贴图缩小几倍，一条射线最多走几步，后两个不用。
+    limits: [u32; 4],
 }
 
-/// 每帧最多发这么多条射线。也保证了单个方向格的计数装得进 16 位。
-const RAY_BUDGET: u32 = 65535;
+/// 每帧最多发这么多条射线：单个方向格的计数只有 16 位。
+pub const MOST_RAYS: u32 = 65535;
 
 /// 一条射线管的像素块边长。
-pub fn stride(size: [u32; 2]) -> u32 {
+pub fn stride(size: [u32; 2], budget: u32) -> u32 {
     let rays = |s: u32| size[0].div_ceil(s) * size[1].div_ceil(s);
-    (2..64).find(|&s| rays(s) <= RAY_BUDGET).unwrap_or(64)
-}
-
-/// 照到命中点的主光。
-#[derive(Clone, Copy)]
-pub struct Sun {
-    pub toward: Vec3,
-    /// 大于 0 才算直射。
-    pub up: f32,
-    pub color: Vec3,
-    /// 结果交给最高档打光：单位按正午白色方块为 1，发光方块不重复算直射。
-    pub top: bool,
+    (2..64).find(|&s| rays(s) <= budget).unwrap_or(64)
 }
 
 /// 一帧的相机，留给下一帧找回历史值。
@@ -55,6 +47,8 @@ pub struct Sun {
 pub struct Camera {
     eye_proj: [f32; 16],
     eye: [f32; 4],
+    /// `eye` 减过的渲染原点，x、z，格。
+    origin: [i32; 2],
 }
 
 impl Camera {
@@ -62,7 +56,18 @@ impl Camera {
         Self {
             eye_proj: scene.eye_proj.to_cols_array(),
             eye: scene.eye.extend(0.).to_array(),
+            origin: scene.origin,
         }
+    }
+
+    /// 换成减去 `origin` 的坐标，渲染原点挪动的那一帧才对得上。
+    /// 探针的键按 1024 格循环，能整除原点的步长，不用跟着换。
+    pub fn seen_from(mut self, origin: [i32; 2]) -> Self {
+        for (axis, at) in [(0, 0), (2, 1)] {
+            self.eye[axis] += self.origin[at].wrapping_sub(origin[at]) as f32;
+        }
+        self.origin = origin;
+        self
     }
 }
 
@@ -128,22 +133,26 @@ impl Buffers {
         &self,
         queue: &Queue,
         encoder: &mut CommandEncoder,
-        scene: &FrameInputs,
-        frame: u32,
-        previous: Camera,
-        sun: Sun,
+        geometry: &GeometryInputs<'_>,
+        (frame, previous): (u32, Camera),
+        detail: Detail,
     ) {
+        let (scene, day) = (&geometry.frame, geometry.daylight);
+        // 命中点大多在画面外，查不到云影图，阳光按平均云量算。
+        let sun = day.main_on_average();
         let uniforms = Uniforms {
             eye_proj: scene.eye_proj.to_cols_array(),
             inv_eye_proj: scene.eye_proj.inverse().to_cols_array(),
             eye: scene.eye.extend(0.).to_array(),
-            sun: sun.toward.extend(sun.up).to_array(),
+            sun: day.main.dir.extend(sun.max_element()).to_array(),
             size: scene.size,
             frame,
-            stride: stride(scene.size),
+            stride: stride(scene.size, detail.rays),
             prev_eye_proj: previous.eye_proj,
             prev_eye: previous.eye,
-            sun_color: sun.color.extend(f32::from(u8::from(sun.top))).to_array(),
+            sun_color: sun.extend(0.).to_array(),
+            sky: day.sky.map(|c| c.extend(0.).to_array()),
+            limits: [detail.shrink, detail.steps, 0, 0],
         };
         queue.write_buffer(&self.uniforms, 0, bytemuck::bytes_of(&uniforms));
         for buffer in [&self.keys, &self.counters, &self.probes, &self.bins] {
@@ -165,12 +174,23 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_moved_origin_keeps_the_last_camera_in_place() {
+        let last = Camera {
+            eye_proj: [0.; 16],
+            eye: [6200., 70., -10., 0.],
+            origin: [0, 4096],
+        };
+        assert_eq!(last.seen_from([0, 4096]).eye, last.eye);
+        assert_eq!(last.seen_from([4096, 0]).eye, [2104., 70., 4086., 0.]);
+    }
+
+    #[test]
     fn rays_stay_within_budget_at_any_size() {
         for size in [[640, 360], [1715, 965], [1920, 1080], [3840, 2160]] {
-            let s = stride(size);
-            assert!(size[0].div_ceil(s) * size[1].div_ceil(s) <= RAY_BUDGET);
+            let s = stride(size, MOST_RAYS);
+            assert!(size[0].div_ceil(s) * size[1].div_ceil(s) <= MOST_RAYS);
         }
-        assert_eq!(stride([640, 360]), 2);
-        assert_eq!(stride([3840, 2160]), 12);
+        assert_eq!(stride([640, 360], MOST_RAYS), 2);
+        assert_eq!(stride([3840, 2160], MOST_RAYS), 12);
     }
 }

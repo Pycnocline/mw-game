@@ -10,8 +10,8 @@ const FIXED = 256.0;
 fn table_key(at: u32) -> u32 { return keys[at]; }
 fn table_value(at: u32) -> u32 { return values[at]; }
 
-// 上一帧的第 0 级探针给命中点补上再次反弹的光。
-fn bounced(x: vec3<f32>, normal: vec3<f32>) -> vec3<f32> {
+// 命中点收到的天光和再次反弹的光，取上一帧的第 0 级探针；那里没有探针时按格子的天光等级 `sky` 算。
+fn bounced(x: vec3<f32>, normal: vec3<f32>, sky: f32) -> vec3<f32> {
     let v = vec3<i32>(floor(x + normal * 0.5));
     let key = probe_key(v);
     var slot = home(key);
@@ -29,7 +29,7 @@ fn bounced(x: vec3<f32>, normal: vec3<f32>) -> vec3<f32> {
         }
         slot = (slot + 1u) & (TABLE - 1u);
     }
-    return vec3<f32>(0.0);
+    return sky_on(normal) * sky * sky;
 }
 
 fn face_of(n: vec3<f32>) -> u32 {
@@ -38,20 +38,40 @@ fn face_of(n: vec3<f32>) -> u32 {
     return select(5u, 4u, n.z > 0.0);
 }
 
+// 灯光，和打光着色器的 `lamp_light` 是同一条公式。
+fn lamp_light(block: f32) -> vec3<f32> {
+    let away = (1.0 - block) * 15.0;
+    let near = smoothstep(0.0, 0.2, block) / (1.0 + 0.6 * away * away);
+    return vec3<f32>(0.72, 0.38, 0.155) * vec3<f32>(near, near * mix(0.75, 1.0, near), near * mix(0.5, 1.0, near));
+}
+
+// 射线什么也没碰到：看见的是天。走到头的那一格天光越弱，说明再往前越可能被挡住。
+// 走出了有数据的范围时，按出发那一格算。
+fn open_sky(from_cell: vec3<i32>, end: vec3<f32>, dir: vec3<f32>) -> vec3<f32> {
+    let there = vec3<i32>(floor(end));
+    let sky = light_in(select(from_cell, there, written(there >> vec3<u32>(4u)))).x;
+    return sky_from(dir) * sky * sky;
+}
+
+// 射线碰到的面往回照多亮：它收到的阳光、天光、灯光和上一帧弹来的光，乘上它自己的颜色。
+// 发光的方块不算自己发的光：那是直射，打光时已经逐盏算过。
 fn radiance(at: vec3<f32>, hit: Hit) -> vec3<f32> {
-    let color = albedo(hit.cell);
-    let glow = f32(emission(hit.cell)) / 15.0;
-    let facing = max(0.0, dot(hit.normal, u.sun.xyz));
-    var direct = vec3<f32>(0.0);
-    if (u.sun.w > 0.0 && facing > 0.0) {
+    var lit = light_in(vec3<i32>(floor(at + hit.normal * 0.5)));
+    // 台阶一类挡光的方块自己那格是黑的，从格子中间的面往外走一整格才出得去。
+    if (shaped(hit.cell) && all(lit == vec2<f32>(0.0))) {
+        lit = light_in(vec3<i32>(floor(at + hit.normal)));
+    }
+    var light = lamp_light(lit.y) + bounced(at, hit.normal, lit.x);
+    let facing = dot(hit.normal, u.sun.xyz);
+    // 天光传不到的地方太阳也照不到，和打光时一样。
+    let open = smoothstep(0.35, 0.95, lit.x);
+    if (u.sun.w > 0.0 && facing > 0.0 && open > 0.0) {
         let shadow = march(at + hit.normal * 0.01, u.sun.xyz, 32.0);
-        if (!solid(shadow.cell)) {
-            direct = u.sun_color.rgb * facing;
+        if (!struck(shadow)) {
+            light += u.sun_color.rgb * facing * open;
         }
     }
-    // 最高档的打光已经按方块光算了灯的直射，这里再加就重复了。
-    let lamp = select(color * glow * 4.0, vec3<f32>(0.0), u.sun_color.a > 0.5);
-    return color * (direct + bounced(at, hit.normal)) + lamp;
+    return albedo(hit.cell) * light;
 }
 
 fn hash(v: u32) -> f32 {
@@ -99,7 +119,9 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     let hit = march(origin, dir, reach(2u));
     var band = 2u;
     var light = vec3<f32>(0.0);
-    if (solid(hit.cell)) {
+    if (!struck(hit)) {
+        light = open_sky(vec3<i32>(floor(s.at + s.normal * 0.5)), origin + dir * reach(2u), dir);
+    } else {
         light = radiance(origin + dir * hit.t, hit);
         band = select(select(2u, 1u, hit.t <= reach(1u)), 0u, hit.t <= reach(0u));
     }

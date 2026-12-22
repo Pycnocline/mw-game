@@ -120,6 +120,7 @@ impl Play {
         // 插帧测试不带出这个世界。
         self.overlay.gen_test.stop();
         self.apply_quality();
+        crate::global_light::forget_flip();
         self.invalidate_snapshot();
         Shell {
             window: self.window,
@@ -150,7 +151,8 @@ impl Play {
         self.try_open_command(input.use_pressed && !input.movement.sneak, &out);
         self.tick_command(dt, &out);
         self.tick_crew(dt);
-        crate::far_view::sync(&mut self.gpu, &self.game);
+        crate::top_effects::sync(&mut self.gpu, &self.game);
+        self.tell_light_flip();
         view::upload(&mut self.gpu, &mut self.game, &mut out);
         self.on_life(&out, dt);
         self.holding = out.holding.clone();

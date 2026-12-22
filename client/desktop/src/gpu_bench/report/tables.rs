@@ -84,12 +84,13 @@ fn mean_p99(x: Summary) -> String {
 }
 
 /// 帧预算表的步骤，和它包含的绘制步骤。
-const BUDGET: [(&str, &[&str]); 6] = [
+const BUDGET: [(&str, &[&str]); 7] = [
     ("阴影图", &["shadow", "shadow_far"]),
     ("不透明方块", &["opaque"]),
     ("天空与云", &["clouds", "sky"]),
     ("水、玻璃、雨", &["translucent"]),
     ("光柱", &["shafts"]),
+    ("全局光照", &["global light"]),
     ("光晕、曝光、曲线", &["post"]),
 ];
 

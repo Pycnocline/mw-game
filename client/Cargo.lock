@@ -1935,7 +1935,6 @@ dependencies = [
  "mw-keymap",
  "mw-lab",
  "mw-lab-occlusion",
- "mw-lab-radiance",
  "mw-machine-ui",
  "mw-map",
  "mw-map-world",
@@ -1946,6 +1945,7 @@ dependencies = [
  "mw-play",
  "mw-player",
  "mw-program",
+ "mw-radiance",
  "mw-rehearsal",
  "mw-runtime",
  "mw-save",
@@ -2211,16 +2211,6 @@ name = "mw-lab-occlusion"
 version = "0.2.0"
 dependencies = [
  "bytemuck",
- "mw-graphics",
- "wgpu",
-]
-
-[[package]]
-name = "mw-lab-radiance"
-version = "0.2.0"
-dependencies = [
- "bytemuck",
- "glam 0.29.3",
  "mw-graphics",
  "wgpu",
 ]
@@ -2937,6 +2927,18 @@ version = "0.2.0"
 dependencies = [
  "mw-rack",
  "mw-world",
+]
+
+[[package]]
+name = "mw-radiance"
+version = "0.2.0"
+dependencies = [
+ "bytemuck",
+ "egui",
+ "glam 0.29.3",
+ "mw-graphics",
+ "mw-scene",
+ "wgpu",
 ]
 
 [[package]]

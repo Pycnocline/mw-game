@@ -24,7 +24,7 @@ fn level_color(ms: f32) -> Color32 {
 
 /// 绘制步骤的显示名；词条里没有的新步骤直接用原名。
 fn pass_name(name: &str) -> String {
-    let key = format!("desk.probe.pass.{name}");
+    let key = format!("desk.probe.pass.{}", name.replace(' ', "_"));
     let text = tr(&key);
     if text == key {
         name.to_owned()
