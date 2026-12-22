@@ -12,15 +12,19 @@ from pathlib import Path
 from gen_nuclear_plant_parts import (
     AIR, BASE, BLUE, GLASS, GRATE, HOT, PANEL, RAIL, ROOF, STEEL, TRIM, WALL,
     box, cells, disc, drum, gate, lamp_post, lattice_stack, put, shell, stairs, walls)
+from gen_nuclear_plant_pipes import connect
 from gen_nuclear_plant_yard import switchyard, water_side, yard
 
 OUT = Path(__file__).resolve().parent.parent / "client/showcase/data/nuclear_plant.txt"
+PIPES = OUT.with_name("nuclear_plant_pipes.txt")
 UNITS = (-36, 36)  # 两座反应堆大楼的中心 x
 CORES = ((-19, -45), (13, -45), (-19, -17), (13, -17))  # 每座楼里四座堆芯的西北角（相对楼中心）
-# 堆芯井布局：8 根互不相邻的燃料棒，每根 12 热/秒，共 96；10 块散热片吸走 100，堆壳不升温。
-# 出力：四角的棒各贴 1 块慢化块（25），其余四根各贴 2 块（30），合计 220 单位/秒。
-WELL = ("RMRMR", "SSSSS", "MRMRM", "SSSSS", "RMRMR")
+# 堆芯井布局：棋盘式的 13 根燃料棒互不相邻，每根 12 热/秒，共 156；6 块散热片吸走 60，余下 96 热/秒
+# 交给蒸汽口（上限 100），出 192 毫升/秒蒸汽，刚好喂一台铁叶轮汽轮机。
+# 出力：四角和两侧中间 6 根各贴 1 块慢化块（25），其余 7 根各贴 2 块（30），合计 360 单位/秒。
+WELL = ("RMRMR", "SRSRS", "RMRMR", "SRSRS", "RMRMR")
 WELL_BLOCKS = {"R": "fission_fuel_rod", "M": "fission_moderator", "S": "fission_heat_sink"}
+FED = (-60, -50, -30, -20, 20, 30, 50, 60)  # 接着堆芯蒸汽的八台，另外四台备用
 TURBINES = [x for x in range(-70, 71, 10) if abs(x) > 16]
 
 
@@ -250,6 +254,11 @@ def main():
     water_side()
     switchyard()
     yard()
+    corners = sorted((cx + dx, z) for cx in UNITS for dx, z in CORES)
+    pipes = connect(corners, FED)
+    PIPES.write_text("".join(
+        f"{kind} {' '.join(map(str, a + b))}\n" for kind, a, b, _ in pipes), encoding="utf-8")
+    print([n for *_, n in pipes])
     print(write())
 
 

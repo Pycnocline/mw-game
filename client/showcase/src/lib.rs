@@ -54,6 +54,7 @@ pub mod magic_team;
 pub mod mega;
 pub mod mega_grid;
 pub mod nuclear;
+pub mod nuclear_loop;
 pub mod plants;
 mod port_tanks;
 pub mod reactors;
