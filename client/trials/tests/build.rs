@@ -7,13 +7,14 @@ use mw_world::{BlockPos, BlockRegistry};
 use mw_worldgen::FLAT_SURFACE;
 
 /// 存盘后应当还在的标志方块：场景、相对地面的坐标、方块名。
-const LANDMARKS: [(&str, [i32; 3], &str); 10] = [
+const LANDMARKS: [(&str, [i32; 3], &str); 11] = [
     ("vehicles", [-30, 0, -26], "base:water"),
     ("blast", [0, 1, -18], "base:tnt"),
     ("blast_1k", [0, 1, -55], "base:tnt"),
     ("blast_10k", [0, 1, -70], "base:tnt"),
     ("blast_50k", [0, 1, -90], "base:tnt"),
     ("console", [0, 1, -3], "base:command_post"),
+    ("storage", [-7, 1, -6], "base:vault_wireless_point"),
     ("sky_towers", [-52, 1, 0], "base:lift_pad"),
     ("sky_towers", [-52, 273, 0], "base:lift_pad"),
     ("voyage", [0, 1, -7], "base:voyage_console"),

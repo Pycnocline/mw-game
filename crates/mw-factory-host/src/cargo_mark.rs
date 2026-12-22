@@ -27,8 +27,31 @@ const PALETTE: [u32; 8] = [
     0xe8c547, 0x6bb8e8, 0xe87a6b, 0x7fd68a, 0xc58be8, 0xe8a24a, 0xd9d9d9, 0x5fd6c9,
 ];
 
-/// 物品名到颜色，FNV-1a 取模，换物品表顺序也不变。
+/// 常见材料按本色画，名字里带前面这些词的就算；靠前的优先。
+const NATURAL: [(&str, u32); 12] = [
+    ("coal", 0x35353a),
+    ("copper", 0xd97b4a),
+    ("iron", 0xd6d6de),
+    ("tin", 0xb9ccd6),
+    ("gold", 0xf0c434),
+    ("cobble", 0xb8ad97),
+    ("stone", 0xaca89c),
+    ("gravel", 0x8f877d),
+    ("sand", 0xddcc8e),
+    ("dirt", 0x7d5434),
+    ("plank", 0xb98a55),
+    ("log", 0x7a5a36),
+];
+
+/// 物品名到颜色。常见材料用本色，其余按 FNV-1a 取模，换物品表顺序也不变。
 pub fn item_color(key: &str) -> u32 {
+    // 按下划线分词比较，"tin" 不会认到 "tiny" 上。
+    let natural = NATURAL
+        .iter()
+        .find(|(word, _)| key.split('_').any(|part| part == *word));
+    if let Some(&(_, color)) = natural {
+        return color;
+    }
     let mut h: u32 = 0x811c_9dc5;
     for b in key.bytes() {
         h = (h ^ u32::from(b)).wrapping_mul(0x0100_0193);
