@@ -1,6 +1,6 @@
 //! 间接光实验的装配：算每种方块的颜色与发光，把相机周围加载和改动的区块送进体素网格。
 
-use mw_graphics::grid::{cell, CELLS, SPAN};
+use mw_graphics::grid::{cell, Material, CELLS, SPAN};
 use mw_graphics::voxel::textures::TileSet;
 use mw_graphics::Renderer;
 use mw_lab_radiance::{Feed, Radiance};
@@ -101,12 +101,14 @@ fn average(tiles: &TileSet, layer: usize) -> [u8; 3] {
     sum.map(|v| (v / count.max(1)) as u8)
 }
 
-/// 整格不透明方块按顶面颜色进网格，发光方块按灯色进，其余当空气。
-fn table(game: &VoxelGame) -> Vec<u32> {
+/// 按方块编号排列的格编码和材质表。整格不透明方块按顶面颜色进网格，发光方块按灯色进，
+/// 其余当空气。材质编号是方块编号加一，0 留给空气。
+fn table(game: &VoxelGame) -> (Vec<u32>, Vec<Material>) {
     let blocks = game.tile_blocks();
     let (tiles, _) = crate::voxel_pack::tiles(&blocks, &game.tile_names());
     let registry = game.registry();
-    let mut out = vec![0; registry.len()];
+    let mut cells = vec![0; registry.len()];
+    let mut materials = vec![Material::default(); registry.len() + 1];
     for (name, faces) in &blocks {
         let Some(id) = registry.lookup(name) else {
             continue;
@@ -114,16 +116,26 @@ fn table(game: &VoxelGame) -> Vec<u32> {
         let Some(def) = registry.def(id) else {
             continue;
         };
-        let value = if def.emission > 0 {
-            cell(def.emission_color, def.emission)
+        let material = if def.emission > 0 {
+            Material {
+                albedo: def.emission_color,
+                emission: def.emission,
+            }
         } else if def.opaque && def.visible {
-            cell(average(&tiles, usize::from(faces[2])), 0)
+            Material {
+                albedo: average(&tiles, usize::from(faces[2])),
+                emission: 0,
+            }
         } else {
-            0
+            continue;
         };
-        out[id.0 as usize] = value;
+        let Ok(number) = u16::try_from(id.0 + 1) else {
+            continue;
+        };
+        cells[id.0 as usize] = cell(number, 0, 0);
+        materials[usize::from(number)] = material;
     }
-    out
+    (cells, materials)
 }
 
 /// 装上或撤掉间接光。已经装着就不动。
@@ -142,9 +154,11 @@ pub fn apply(on: bool, gpu: &mut Renderer, game: &VoxelGame) -> Result<(), Strin
         gpu.set_scene_effect(mw_lab_radiance::ID, |device| {
             Box::new(Radiance::new(device, own))
         })?;
+        let (table, materials) = table(game);
+        feed.set_materials(materials);
         let mut new = State {
             feed,
-            table: table(game),
+            table,
             pending: VecDeque::new(),
             queued: BTreeSet::new(),
             center: chunk_of(game),

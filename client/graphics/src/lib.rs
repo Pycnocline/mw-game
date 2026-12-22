@@ -12,6 +12,7 @@ pub mod grid;
 mod hud_cache;
 mod hud_pass;
 mod hud_sync;
+pub mod lights;
 mod motion;
 mod pipeline;
 pub mod players;

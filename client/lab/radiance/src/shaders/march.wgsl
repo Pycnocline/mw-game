@@ -1,6 +1,8 @@
-// 在体素网格里沿射线步进；整块为空的区块一步跨过。
-@group(0) @binding(6) var<storage, read> tags: array<vec4<i32>>;
+// 在体素网格里沿射线步进；空区块和区块里空的 4×4×4 小块一步跨过。
+struct Slot { chunk: vec3<i32>, filled: i32, mask: vec4<u32> }
+@group(0) @binding(6) var<storage, read> slots: array<Slot>;
 @group(0) @binding(7) var<storage, read> cells: array<u32>;
+@group(0) @binding(18) var<storage, read> materials: array<vec2<u32>>;
 
 const SPAN = vec3<i32>(16, 8, 16);
 
@@ -12,16 +14,23 @@ fn slot_of(chunk: vec3<i32>) -> i32 {
 fn cell_at(v: vec3<i32>) -> u32 {
     let chunk = v >> vec3<u32>(4u);
     let slot = slot_of(chunk);
-    let tag = tags[slot];
-    if (tag.w == 0 || any(tag.xyz != chunk)) {
+    let held = slots[slot];
+    if (held.filled == 0 || any(held.chunk != chunk)) {
         return 0u;
     }
     let l = v & vec3<i32>(15);
     return cells[slot * 4096 + l.x + l.z * 16 + l.y * 256];
 }
 
-// 第 15 位是占用位；更高的位存别的信息，不能拿整格是否为 0 判断。
-fn solid(cell: u32) -> bool { return (cell & 0x8000u) != 0u; }
+// 低 16 位是材质编号，0 是空气；更高的位是光照，不能拿整格是否为 0 判断。
+fn solid(cell: u32) -> bool { return (cell & 0xffffu) != 0u; }
+fn emission(cell: u32) -> u32 { return (materials[cell & 0xffffu].x >> 24u) & 15u; }
+
+fn block_filled(slot: i32, v: vec3<i32>) -> bool {
+    let b = vec3<u32>(v & vec3<i32>(15)) >> vec3<u32>(2u);
+    let bit = b.x + b.z * 4u + b.y * 16u;
+    return (slots[slot].mask[bit >> 5u] & (1u << (bit & 31u))) != 0u;
+}
 
 struct Hit { t: f32, cell: u32, normal: vec3<f32> }
 
@@ -35,10 +44,12 @@ fn march(origin: vec3<f32>, d: vec3<f32>, limit: f32) -> Hit {
         let p = origin + dir * (t + 0.001);
         let v = vec3<i32>(floor(p));
         let chunk = v >> vec3<u32>(4u);
-        let tag = tags[slot_of(chunk)];
+        let slot = slot_of(chunk);
         var size = 1.0;
-        if (tag.w == 0 || any(tag.xyz != chunk)) {
+        if (slots[slot].filled == 0 || any(slots[slot].chunk != chunk)) {
             size = 16.0;
+        } else if (!block_filled(slot, v)) {
+            size = 4.0;
         } else {
             let cell = cell_at(v);
             if (solid(cell)) {
@@ -57,6 +68,6 @@ fn march(origin: vec3<f32>, d: vec3<f32>, limit: f32) -> Hit {
 }
 
 fn albedo(cell: u32) -> vec3<f32> {
-    let c = vec3<f32>(vec3<u32>(cell & 31u, (cell >> 5u) & 31u, (cell >> 10u) & 31u)) / 31.0;
+    let c = unpack4x8unorm(materials[cell & 0xffffu].x).rgb;
     return pow(c, vec3<f32>(2.2));
 }

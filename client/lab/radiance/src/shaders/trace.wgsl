@@ -40,7 +40,7 @@ fn face_of(n: vec3<f32>) -> u32 {
 
 fn radiance(at: vec3<f32>, hit: Hit) -> vec3<f32> {
     let color = albedo(hit.cell);
-    let glow = f32((hit.cell >> 16u) & 15u) / 15.0;
+    let glow = f32(emission(hit.cell)) / 15.0;
     let facing = max(0.0, dot(hit.normal, u.sun.xyz));
     var direct = vec3<f32>(0.0);
     if (u.sun.w > 0.0 && facing > 0.0) {

@@ -197,7 +197,7 @@ impl Pipelines {
                 3 => b.values.as_entire_binding(),
                 4 => b.counters.as_entire_binding(),
                 5 => b.probes.as_entire_binding(),
-                6 => grid.tags().as_entire_binding(),
+                6 => grid.slots().as_entire_binding(),
                 7 => grid.cells().as_entire_binding(),
                 8 => b.bins.as_entire_binding(),
                 9 => b.previous.as_entire_binding(),
@@ -209,6 +209,7 @@ impl Pipelines {
                 15 => BindingResource::TextureView(screen.current()),
                 16 => b.near.as_entire_binding(),
                 17 => b.args.as_entire_binding(),
+                18 => grid.materials().as_entire_binding(),
                 _ => b.lit.as_entire_binding(),
             }
         };
@@ -231,13 +232,16 @@ impl Pipelines {
             |p: &ComputePipeline, bindings: &[u32]| group(p.get_bind_group_layout(0), bindings);
         Groups {
             insert: of(&self.insert, &[0, 1, 2, 3, 4, 5]),
-            trace: of(&self.trace, &[0, 1, 2, 3, 6, 7, 8, 9, 10]),
+            trace: of(&self.trace, &[0, 1, 2, 3, 6, 7, 8, 9, 10, 18]),
             merge: [0, 1, 2].map(|i| of(&self.merge[i], &[5, 8, 11, 16])),
             args: of(&self.args, &[4, 17]),
             neighbors: [0, 1].map(|i| of(&self.neighbors[i], &[2, 3, 5, 16])),
             irradiance: of(&self.irradiance, &[5, 9, 10, 11, 12]),
             resolve: of(&self.resolve, &[0, 1, 2, 3, 12, 13, 14]),
-            composite: group(self.composite.get_bind_group_layout(0), &[0, 1, 6, 7, 15]),
+            composite: group(
+                self.composite.get_bind_group_layout(0),
+                &[0, 1, 6, 7, 15, 18],
+            ),
         }
     }
 }

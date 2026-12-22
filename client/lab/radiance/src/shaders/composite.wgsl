@@ -37,7 +37,7 @@ fn add(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
     }
     let cell = cell_at(vec3<i32>(floor(s.at - s.normal * 0.5)));
     // 空气没有反照率；发光方块自己已经够亮，不再往上叠。
-    if (!solid(cell) || ((cell >> 16u) & 15u) != 0u) {
+    if (!solid(cell) || emission(cell) != 0u) {
         discard;
     }
     let dist = distance(s.at, u.eye.xyz);
