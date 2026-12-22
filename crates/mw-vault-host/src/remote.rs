@@ -181,7 +181,11 @@ impl VaultNet {
             |k: u32| ((k as usize) < items.len()).then(|| items.get(ItemId(k)).key.clone());
         let name = |m: Medium, k: u32| match m {
             Medium::Item => key_of(k).unwrap_or_default(),
-            Medium::Fluid => k.to_string(),
+            Medium::Fluid => factory
+                .as_deref()
+                .and_then(|f| f.industry.fluid_key(k))
+                // 编号在前，登记名在后，客户端没有工厂的液体表也能显示名字。
+                .map_or_else(|| k.to_string(), |key| format!("{k}:{key}")),
         };
         let entries = self.entries(term, &Terminal::default(), &name)?;
         let mut lines: Vec<RemoteLine> = entries

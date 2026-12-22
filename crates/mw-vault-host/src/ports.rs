@@ -3,8 +3,9 @@
 //! 导入口把邻格容器里的物品收进网络（熔炉只收输出槽）。导出口只送指定的那一种物品：
 //! 手持物品右键指定，再用同一种右键取消。容器的认法、熔炉进哪个槽和容器锁都沿用漏斗的规则。
 //! 按游戏时间每 [`PORT_PERIOD_MS`] 毫秒一拍，一个口一拍最多搬 [`PORT_BATCH`] 件（暂定值）。
-//! 带耐久或附加数据的物品不搬，网络只按种类记数。
+//! 带耐久或附加数据的物品不搬，网络只按种类记数。液体部分见 `fluid_ports`。
 
+use crate::fluid_ports::Tanked;
 use crate::VaultNet;
 use mw_items::{ItemId, ItemRegistry, ItemStack};
 use mw_mod_containers::hopper::{port, room, HopperWorld, Port};
@@ -22,10 +23,10 @@ pub const PORT_PERIOD_MS: u64 = 500;
 pub const PORT_BATCH: u32 = 4;
 /// 一次调用最多补跑的拍数，停顿更久的部分不补。
 const MAX_CATCH_UP: u64 = 20;
-const VERSION: u8 = 1;
+const VERSION: u8 = 2;
 const IMPORT: &str = "base:vault_port_in";
 const EXPORT: &str = "base:vault_port_out";
-const SIDES: [[i32; 3]; 6] = [
+pub(crate) const SIDES: [[i32; 3]; 6] = [
     [0, -1, 0],
     [0, 1, 0],
     [-1, 0, 0],
@@ -53,6 +54,8 @@ pub enum PortUse {
 pub(crate) struct Ports {
     /// 导出口指定的物品。
     filters: BTreeMap<BlockPos, ItemId>,
+    /// 导出口指定的液体编号。
+    pub(crate) fluids: BTreeMap<BlockPos, u32>,
     carry_ms: u64,
     /// 网络里的接口位置，按拓扑版本缓存。
     at: (u64, Vec<BlockPos>),
@@ -64,6 +67,7 @@ impl Ports {
         for event in events {
             if let WorldEvent::BlockChanged { pos, .. } = *event {
                 self.filters.remove(&pos);
+                self.fluids.remove(&pos);
             }
         }
     }
@@ -74,6 +78,10 @@ impl Ports {
         w.u32(self.filters.len() as u32);
         for (pos, &item) in &self.filters {
             w.pos(*pos).str(&items.get(item).key);
+        }
+        w.u32(self.fluids.len() as u32);
+        for (pos, &fluid) in &self.fluids {
+            w.pos(*pos).u32(fluid);
         }
         w.finish()
     }
@@ -91,6 +99,10 @@ impl Ports {
             if let Some(item) = items.id(key) {
                 out.filters.insert(pos, item);
             }
+        }
+        for _ in 0..r.u32()? {
+            let pos = r.pos()?;
+            out.fluids.insert(pos, r.u32()?);
         }
         Ok(out)
     }
@@ -122,6 +134,7 @@ impl VaultNet {
         world: &mut dyn HopperWorld,
         items: &ItemRegistry,
         dt_ms: u64,
+        mut tanks: Option<Tanked<'_>>,
     ) -> bool {
         self.ports.carry_ms += dt_ms;
         let beats = self.ports.carry_ms / PORT_PERIOD_MS;
@@ -135,8 +148,18 @@ impl VaultNet {
             for &pos in &at {
                 let here = [pos.x, pos.y, pos.z];
                 match world.block_name(here) {
-                    Some(IMPORT) => moved |= self.import(pos, world, items),
-                    Some(EXPORT) => moved |= self.export(pos, world, items),
+                    Some(IMPORT) => {
+                        moved |= self.import(pos, world, items);
+                        if let Some(t) = tanks.as_mut() {
+                            moved |= self.import_fluid(pos, world, t);
+                        }
+                    }
+                    Some(EXPORT) => {
+                        moved |= self.export(pos, world, items);
+                        if let Some(t) = tanks.as_mut() {
+                            moved |= self.export_fluid(pos, world, t);
+                        }
+                    }
                     _ => {}
                 }
             }

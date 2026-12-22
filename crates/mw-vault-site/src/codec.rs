@@ -59,7 +59,11 @@ fn write_disk(o: &mut Out, d: &Store, name_of: &dyn Fn(Key) -> Option<String>) {
     o.u64(d.limits.total);
     o.u8(d.priority as u8);
     o.u8(u8::from(d.read_only));
-    let named = |k: Key| name_of(k).map(|n| (k, n));
+    // 液体的键是工厂的液体编号，原样记；物品记登记名。
+    let named = |k: Key| match d.medium {
+        Medium::Item => name_of(k).map(|n| (k, n)),
+        Medium::Fluid => Some((k, k.to_string())),
+    };
     let wl: Vec<_> = d
         .whitelist
         .iter()
@@ -98,6 +102,10 @@ fn read_disk(
     };
     let mut disk = Store::new(medium, limits).with_priority(i.u8()? as i8);
     disk.read_only = i.u8()? != 0;
+    let key_of = |n: &str| match medium {
+        Medium::Item => key_of(n),
+        Medium::Fluid => n.parse().ok(),
+    };
     let has_wl = i.u8()? != 0;
     let mut wl = Vec::new();
     for _ in 0..i.u32()? {

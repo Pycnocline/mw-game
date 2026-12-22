@@ -86,13 +86,15 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
             registry: f.registry,
             at_ms: 0,
         };
-        let moved = vault.tick_ports(&mut local, &items, t.to - t.from);
+        let tanks = p.factory.as_mut().map(|state| (state, world));
+        let moved = vault.tick_ports(&mut local, &items, t.to - t.from, tanks);
         f.times.lap("ports");
         let Some(mut s) = f.survival.take() else {
             f.times.lap("disks");
             return moved;
         };
-        let notice = f.disk_round(vault, &mut s, f.action, f.target, f.pressed);
+        let tanks = p.factory.as_mut();
+        let notice = f.disk_round(vault, tanks, &mut s, f.action, f.target, f.pressed);
         let changed = moved || notice.is_some();
         f.notices.extend(notice);
         f.survival = Some(s);

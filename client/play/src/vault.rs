@@ -26,6 +26,14 @@ pub(crate) fn open(
     vault
 }
 
+/// 液体编号的显示名；查不到时写编号。
+pub(crate) fn fluid_display(factory: Option<&mw_factory_host::FactoryState>, id: u32) -> String {
+    match factory.and_then(|f| f.industry.fluid_key(id)) {
+        Some(key) => crate::look_factory::fluid_name(key).unwrap_or_else(|| key.to_owned()),
+        None => format!("#{id}"),
+    }
+}
+
 /// 终端上一项的显示名。
 pub(crate) fn display_name(items: &ItemRegistry, medium: Medium, key: Key) -> String {
     match medium {

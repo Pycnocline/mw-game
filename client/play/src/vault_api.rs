@@ -13,9 +13,19 @@ impl VoxelGame {
     pub fn vault_entries(&mut self, term: BlockPos, view: &Terminal) -> Option<Vec<Entry>> {
         let p = self.dim.simulation.edit(mw_mod_vault::VAULT_ID)?;
         let items = &p.base.items;
-        p.vault
-            .as_mut()?
-            .entries(term, view, &|m, k| crate::vault::display_name(items, m, k))
+        let factory = p.factory.as_ref();
+        p.vault.as_mut()?.entries(term, view, &|m, k| match m {
+            Medium::Fluid => crate::vault::fluid_display(factory, k),
+            Medium::Item => crate::vault::display_name(items, m, k),
+        })
+    }
+
+    /// 挨着储罐的导出口换下一种要送的液体，含义同 `VaultNet::cycle_port_fluid`。
+    pub fn cycle_port_fluid(&mut self, port: BlockPos) -> Option<Option<u32>> {
+        let p = self.dim.simulation.edit(mw_mod_vault::VAULT_ID)?;
+        let state = p.factory.as_mut()?;
+        let world = self.dim.streamer.world();
+        p.vault.as_mut()?.cycle_port_fluid(port, (state, world))
     }
 
     /// 存入终端所在的网络，返回存入量，装不下的留在手上。库网未启用时返回 `None`。

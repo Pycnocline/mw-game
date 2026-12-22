@@ -10,6 +10,7 @@ impl crate::production::Frame<'_> {
     pub(crate) fn disk_round(
         &mut self,
         vault: &mut VaultNet,
+        factory: Option<&mut mw_factory_host::FactoryState>,
         s: &mut crate::survival::Survival<'_>,
         action: Option<mw_player::UseAction>,
         target: Option<mw_player::Hit>,
@@ -29,7 +30,11 @@ impl crate::production::Frame<'_> {
             .map(|h| BlockPos::new(h.cell.x, h.cell.y, h.cell.z));
         let from_block = on_block.and_then(|at| {
             rack_use(vault, s, at)
-                .or_else(|| port_use(vault, s, self.streamer.world(), self.registry, at))
+                .or_else(|| {
+                    let world = self.streamer.world();
+                    fluid_port_use(vault, factory, s, world, self.registry, at)
+                        .or_else(|| port_use(vault, s, world, self.registry, at))
+                })
                 .or_else(|| {
                     crate::vault_region::region_use(self.streamer.world_mut(), self.registry, s, at)
                 })
@@ -113,6 +118,29 @@ fn grouped(n: u64) -> String {
         out.push(c);
     }
     out
+}
+
+/// 空手右键挨着储罐的导出口：换下一种要送的液体。
+fn fluid_port_use(
+    vault: &mut VaultNet,
+    factory: Option<&mut mw_factory_host::FactoryState>,
+    s: &crate::survival::Survival<'_>,
+    world: &mw_world::World,
+    registry: &dyn mw_world::BlockRegistry,
+    pos: BlockPos,
+) -> Option<String> {
+    let name = registry.def(world.block(pos)?)?.name.as_str();
+    if name != "base:vault_port_out" || s.inv.held().is_some() {
+        return None;
+    }
+    let factory = factory?;
+    Some(match vault.cycle_port_fluid(pos, (&mut *factory, world))? {
+        Some(fluid) => {
+            let fluid = crate::vault::fluid_display(Some(factory), fluid);
+            crate::i18n::tr_args("play.vault.port_fluid_set", &[("fluid", &fluid)])
+        }
+        None => crate::i18n::tr("play.vault.port_fluid_off"),
+    })
 }
 
 /// 玩家右键导入口或导出口：手持物品指定导出种类，不消耗手上的物品。

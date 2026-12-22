@@ -21,8 +21,13 @@ impl VoxelGame {
             .filter(|&(_, fluid, ..)| if fluid { f.fluids } else { f.items })
             .filter_map(|(key, fluid, count, craftable)| {
                 let (id, name) = if fluid {
-                    let id: u32 = key.parse().ok()?;
-                    (id, format!("#{id}"))
+                    let (id, fluid_key) = key.split_once(':').unwrap_or((key, ""));
+                    let id: u32 = id.parse().ok()?;
+                    let name = match fluid_key {
+                        "" => format!("#{id}"),
+                        k => crate::look_factory::fluid_name(k).unwrap_or_else(|| k.to_owned()),
+                    };
+                    (id, name)
                 } else {
                     let id = items.id(key)?;
                     (id.0, crate::i18n::item_def_name(items.get(id)))

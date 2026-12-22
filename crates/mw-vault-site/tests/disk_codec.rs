@@ -23,7 +23,7 @@ fn a_disk_round_trips_with_its_contents_and_settings() {
 
 #[test]
 fn unknown_names_are_dropped_and_counted_and_garbage_is_an_error() {
-    let mut d = Store::disk(Medium::Fluid, 1).unwrap();
+    let mut d = Store::disk(Medium::Item, 1).unwrap();
     d.insert(5, 10);
     let bytes = encode_disk(&d, &name);
     let none = |_: &str| None;
@@ -31,4 +31,14 @@ fn unknown_names_are_dropped_and_counted_and_garbage_is_an_error() {
     assert_eq!((back.used(), dropped), (0, 1));
     assert!(decode_disk(&bytes[..3], &key).is_err());
     assert!(decode_disk(&[], &key).is_err());
+}
+
+#[test]
+fn fluid_keys_are_stored_as_numbers_not_item_names() {
+    let mut d = Store::disk(Medium::Fluid, 1).unwrap();
+    d.insert(7, 1_234);
+    // 液体编号不经过物品名互查，查不到名字也不丢。
+    let bytes = encode_disk(&d, &|_| None);
+    let (back, dropped) = decode_disk(&bytes, &|_| None).unwrap();
+    assert_eq!((back.count(7), dropped), (1_234, 0));
 }
