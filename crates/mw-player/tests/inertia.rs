@@ -128,3 +128,88 @@ fn flowing_water_carries_a_resting_body() {
     run(&mut b, &w, MoveInput::default(), 1.0);
     assert!((b.vel.x - 1.2).abs() < 0.05 && b.pos.x > 1.0, "{}", b.vel.x);
 }
+
+struct TiltedField {
+    ground: Surface,
+    down: Vec3,
+}
+
+impl VoxelView for TiltedField {
+    fn medium(&self, c: IVec3) -> Medium {
+        if c.y < 0 {
+            Medium::Solid
+        } else {
+            Medium::Air
+        }
+    }
+
+    fn surface(&self, _: IVec3) -> Surface {
+        self.ground
+    }
+
+    fn down(&self) -> Vec3 {
+        self.down
+    }
+}
+
+#[test]
+fn slope_threshold_follows_surface_friction_and_zero_load_has_no_impulse() {
+    use mw_physics::ContactState;
+    let c = PlayerConfig::default();
+    let tilt = |deg: f32| {
+        let r = deg.to_radians();
+        Vec3::new(-r.sin(), -r.cos(), 0.0)
+    };
+    let step_ground = |ground: Surface, down: Vec3| {
+        let w = TiltedField { ground, down };
+        let mut b = body(0.0);
+        b.on_ground = true;
+        b.step(&w, &c, 0.0, &MoveInput::default(), DT);
+        b
+    };
+
+    // 普通地面（μs=0.90）：20° 静摩擦锁住，45° 打滑；同 20° 换成冰面（μs=0.12）打滑。
+    let plain_20 = step_ground(Surface::Plain, tilt(20.0));
+    assert_eq!(
+        plain_20.contact.as_ref().unwrap().state,
+        ContactState::Static
+    );
+    assert!(plain_20.vel.x.abs() < 1e-6);
+
+    let plain_45 = step_ground(Surface::Plain, tilt(45.0));
+    assert_eq!(
+        plain_45.contact.as_ref().unwrap().state,
+        ContactState::Sliding
+    );
+    assert!(plain_45.vel.x < 0.0);
+
+    let ice_20 = step_ground(Surface::Ice, tilt(20.0));
+    assert_eq!(
+        ice_20.contact.as_ref().unwrap().state,
+        ContactState::Sliding
+    );
+    assert!(ice_20.vel.x < 0.0);
+
+    // 零法向载荷（重力方向朝上）时不产生摩擦冲量。
+    let unloaded = step_ground(Surface::Plain, Vec3::Y);
+    let contact = unloaded.contact.as_ref().unwrap();
+    assert_eq!(contact.state, ContactState::None);
+    assert_eq!(contact.friction_impulse, [0.0; 3]);
+}
+
+#[test]
+fn walk_release_stops_monotonically_without_sign_oscillation() {
+    let w = dry(Surface::Plain);
+    let c = PlayerConfig::default();
+    let mut b = body(0.0);
+    run(&mut b, &w, forward(false), 1.0);
+    let mut prev = b.vel.z;
+    assert!(prev < 0.0);
+    for _ in 0..120 {
+        b.step(&w, &c, 0.0, &MoveInput::default(), DT);
+        assert!(b.vel.z <= 0.0, "越零反向：{prev} -> {}", b.vel.z);
+        assert!(b.vel.z >= prev - 1e-6, "未单调减速：{prev} -> {}", b.vel.z);
+        prev = b.vel.z;
+    }
+    assert_eq!(prev, 0.0);
+}

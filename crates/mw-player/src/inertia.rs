@@ -1,24 +1,32 @@
 //! 水平惯性：这一步结束时身体带着多快的水平速度。
 //!
-//! 边界：只根据上一步的速度、想走的速度和脚下的环境给出新速度，不移动身体、不做碰撞。
-//! 数值都在 [`PlayerConfig`] 里。爆炸、下车等外力直接加到 [`crate::Body::vel`] 上，
-//! 之后由这里的摩擦和阻力慢慢消掉。
+//! 地面接触通过 [`mw_physics::contact::solve_contact`] 统一受库仑静/动摩擦锥约束，
+//! 不再叠加旧的地面刹车倍率；空气阻力、游泳和攀爬保持独立路径。
 
 use crate::body::toward;
 use crate::config::PlayerConfig;
-use crate::voxel::Surface;
-use glam::Vec2;
+use glam::{Vec2, Vec3};
+use mw_physics::contact::{
+    normal_load_from_accel, resolve_material_pair, solve_contact, ContactInput,
+};
+use mw_physics::{ContactResult, MaterialId};
 
 /// 身体此刻靠什么改变速度。
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub(crate) enum Footing {
     /// 在水里，带着水流的速度。
     Water(Vec2),
-    /// 站在地上。
-    Ground(Surface),
+    /// 站在地上，经库仑接触与摩擦求解。
+    Ground {
+        material: MaterialId,
+        speed_scale: f32,
+        normal: Vec3,
+        down: Vec3,
+        gravity: f32,
+    },
     /// 抓着梯子。
     Ladder,
-    /// 悬空，或脚下斜得站不住。
+    /// 悬空。
     Air,
 }
 
@@ -29,10 +37,14 @@ pub(crate) struct Walk {
     pub wish: Vec2,
     /// 想走多快。
     pub speed: f32,
-    pub crouching: bool,
 }
 
-pub(crate) fn horizontal(c: &PlayerConfig, w: Walk, on: Footing, dt: f32) -> Vec2 {
+pub(crate) fn horizontal(
+    c: &PlayerConfig,
+    w: Walk,
+    on: Footing,
+    dt: f32,
+) -> (Vec2, Option<ContactResult>) {
     let moving = w.speed > 1e-3 && w.wish != Vec2::ZERO;
     let target = if moving { w.wish * w.speed } else { Vec2::ZERO };
     // 比想走的还快（松手、疾跑转步行、被炸飞落地）时靠阻力减速，否则靠自己蹬。
@@ -44,34 +56,100 @@ pub(crate) fn horizontal(c: &PlayerConfig, w: Walk, on: Footing, dt: f32) -> Vec
             } else {
                 c.water_friction
             };
-            toward(w.vel, target + current, rate * dt)
+            (toward(w.vel, target + current, rate * dt), None)
         }
-        Footing::Ground(surface) => {
-            let feel = c.surface(surface);
-            let rate = if slowing {
-                let crouch = if w.crouching { c.crouch_brake } else { 1.0 };
-                c.ground_friction * feel.friction * crouch
-            } else {
-                c.ground_accel * feel.accel
-            };
-            toward(w.vel, target * feel.speed, rate * dt)
-        }
+        Footing::Ground {
+            material,
+            speed_scale,
+            normal,
+            down,
+            gravity,
+        } => solve_ground(
+            c,
+            w,
+            moving,
+            material,
+            speed_scale,
+            normal,
+            down,
+            gravity,
+            dt,
+        ),
         Footing::Ladder => {
             let rate = if slowing {
                 c.ground_friction
             } else {
                 c.ground_accel
             };
-            toward(w.vel, target, rate * dt)
+            (toward(w.vel, target, rate * dt), None)
         }
         Footing::Air => {
             // 起跳时多快就保持多快，方向键只能小幅修正，不能越修越快。
             if !moving {
-                return toward(w.vel, Vec2::ZERO, c.air_drag * dt);
+                return (toward(w.vel, Vec2::ZERO, c.air_drag * dt), None);
             }
             let cap = w.vel.length().max(w.speed);
             let next = w.vel + w.wish * (c.air_accel * dt);
-            next.clamp_length_max(cap)
+            (next.clamp_length_max(cap), None)
         }
     }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn solve_ground(
+    c: &PlayerConfig,
+    w: Walk,
+    moving: bool,
+    material: MaterialId,
+    speed_scale: f32,
+    normal: Vec3,
+    down: Vec3,
+    gravity: f32,
+    dt: f32,
+) -> (Vec2, Option<ContactResult>) {
+    let g_vec = down * gravity;
+    let normal_load =
+        normal_load_from_accel(1.0, g_vec.to_array(), normal.to_array()).unwrap_or(0.0);
+    let player_id = MaterialId("base:player".to_owned());
+    let ground_def = c.surface_material(&material);
+    let overrides = c.material_overrides();
+    let effective = resolve_material_pair(
+        &player_id,
+        c.player_material,
+        &material,
+        ground_def,
+        &overrides,
+    )
+    .unwrap_or(ground_def);
+
+    // 重力在接触切平面上的外部冲量。
+    let g_t = g_vec - normal * g_vec.dot(normal);
+    let ext_t = g_t * dt;
+
+    // 主动行走意图先受腿部最大加速度限制；松手制动时无额外倍率，直接受抓地摩擦锥限制。
+    let want = if moving {
+        let cap = w.wish * (w.speed * speed_scale);
+        toward(w.vel, cap, c.ground_accel * dt)
+    } else {
+        Vec2::ZERO
+    };
+    let rel_v = Vec3::new(w.vel.x - want.x, 0.0, w.vel.y - want.y);
+    let input = ContactInput {
+        contacting: true,
+        mass: 1.0,
+        dt,
+        normal_local: normal.to_array(),
+        normal_load,
+        rel_vel_local: rel_v.to_array(),
+        external_tangent_impulse: ext_t.to_array(),
+        material_a: player_id,
+        material_b: material,
+        effective,
+    };
+    let Ok(res) = solve_contact(&input) else {
+        return (w.vel + Vec2::new(ext_t.x, ext_t.z), None);
+    };
+    let fric = Vec3::from(res.friction_impulse);
+    let next = Vec2::new(w.vel.x + ext_t.x + fric.x, w.vel.y + ext_t.z + fric.z);
+    (next, Some(res))
 }

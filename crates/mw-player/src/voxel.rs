@@ -3,6 +3,7 @@
 
 use crate::collide::Aabb;
 use glam::{IVec3, Vec2, Vec3};
+use mw_physics::MaterialId;
 use mw_world::HarvestReq;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -21,6 +22,20 @@ pub enum Surface {
     Sand,
     Mud,
     Snow,
+}
+
+impl Surface {
+    /// 对应统一的稳定物理材质标识（`namespace:name`）。
+    pub fn material_id(self) -> MaterialId {
+        let id = match self {
+            Self::Plain => "base:plain",
+            Self::Ice => "base:ice",
+            Self::Sand => "base:sand",
+            Self::Mud => "base:mud",
+            Self::Snow => "base:snow",
+        };
+        MaterialId(id.to_owned())
+    }
 }
 
 /// 弯过的格子（例如大环的表皮）在真实空间里的样子。
@@ -44,6 +59,11 @@ pub trait VoxelView {
     /// 踩在这一格上的手感。
     fn surface(&self, _cell: IVec3) -> Surface {
         Surface::Plain
+    }
+
+    /// 踩在这一格上的物理材质标识，默认由 [`Self::surface`] 映射。
+    fn material(&self, cell: IVec3) -> MaterialId {
+        self.surface(cell).material_id()
     }
 
     /// 这一格流水推人的速度（x、z 方向，格每秒）。静水为零。

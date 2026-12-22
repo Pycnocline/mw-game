@@ -2,6 +2,7 @@
 
 use crate::cruise::CruiseConfig;
 use crate::voxel::Surface;
+use mw_physics::{MaterialDef, MaterialId, MaterialPairOverride};
 
 /// 一种地面相对普通地面的手感，三项都是倍率。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -48,12 +49,12 @@ pub struct PlayerConfig {
     pub crouch_speed: f32,
     pub ground_accel: f32,
     pub ground_friction: f32,
-    /// 潜行时刹车的倍率，方便停准。
-    pub crouch_brake: f32,
     pub ice: SurfaceFeel,
     pub sand: SurfaceFeel,
     pub mud: SurfaceFeel,
     pub snow: SurfaceFeel,
+    /// 玩家脚底与支撑面配对时的默认材质参数。
+    pub player_material: MaterialDef,
     pub air_accel: f32,
     pub air_drag: f32,
     // 重力与跳跃
@@ -121,11 +122,15 @@ impl Default for PlayerConfig {
             crouch_speed: 1.4,
             ground_accel: 28.0,
             ground_friction: 24.0,
-            crouch_brake: 1.6,
             ice: feel(0.25, 0.12, 1.0),
             sand: feel(0.8, 1.6, 0.85),
             mud: feel(0.7, 2.0, 0.75),
             snow: feel(0.85, 1.2, 0.9),
+            player_material: MaterialDef {
+                static_friction: 0.90,
+                kinetic_friction: 0.75,
+                restitution: 0.0,
+            },
             air_accel: 18.0,
             air_drag: 1.0,
             gravity: 32.0,
@@ -173,5 +178,56 @@ impl PlayerConfig {
             Surface::Mud => self.mud,
             Surface::Snow => self.snow,
         }
+    }
+
+    /// 地面稳定材质标识对应的默认物理材质声明。
+    pub fn surface_material(&self, id: &MaterialId) -> MaterialDef {
+        match id.as_str() {
+            "base:ice" => MaterialDef {
+                static_friction: 0.12,
+                kinetic_friction: 0.09,
+                restitution: 0.0,
+            },
+            "base:sand" => MaterialDef {
+                static_friction: 1.30,
+                kinetic_friction: 1.20,
+                restitution: 0.0,
+            },
+            "base:mud" => MaterialDef {
+                static_friction: 1.60,
+                kinetic_friction: 1.50,
+                restitution: 0.0,
+            },
+            "base:snow" => MaterialDef {
+                static_friction: 1.00,
+                kinetic_friction: 0.90,
+                restitution: 0.0,
+            },
+            _ => MaterialDef {
+                static_friction: 0.90,
+                kinetic_friction: 0.75,
+                restitution: 0.0,
+            },
+        }
+    }
+
+    /// 玩家鞋底与标准地面材质的显式配对覆盖表。
+    ///
+    /// `base:plain` 走默认 `sqrt` 配对公式；其余标准地面使用显式覆盖，
+    /// 未登记的扩展材质回退到默认 `sqrt` 配对。
+    pub fn material_overrides(&self) -> Vec<MaterialPairOverride> {
+        let player = MaterialId("base:player".to_owned());
+        ["base:ice", "base:sand", "base:mud", "base:snow"]
+            .into_iter()
+            .map(|name| {
+                let id = MaterialId(name.to_owned());
+                let effective = self.surface_material(&id);
+                MaterialPairOverride {
+                    pair: (player.clone(), id),
+                    effective,
+                    source_pack: "base".to_owned(),
+                }
+            })
+            .collect()
     }
 }

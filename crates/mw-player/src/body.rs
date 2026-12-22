@@ -6,9 +6,10 @@ use crate::config::PlayerConfig;
 use crate::cruise::Drive;
 use crate::inertia::{horizontal, Footing, Walk};
 use crate::input::MoveInput;
-use crate::movement::{grips, move_horizontal, stride};
+use crate::movement::{move_horizontal, stride};
 use crate::voxel::VoxelView;
 use glam::{Vec2, Vec3};
+use mw_physics::ContactResult;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Landing {
@@ -55,6 +56,8 @@ pub struct Body {
     pub can_fly: bool,
     /// 本帧飞行的速度指令，由 [`crate::Cruise`] 给出。
     pub drive: Drive,
+    /// 最近一次地面接触与摩擦求解结果（非地面时为 `None`）。
+    pub contact: Option<ContactResult>,
     pub(crate) apex_y: f32,
     coyote: f32,
     buffer: f32,
@@ -93,6 +96,7 @@ impl Body {
             flying: false,
             can_fly: false,
             drive: Drive::default(),
+            contact: None,
             apex_y: pos.y,
             coyote: 0.0,
             buffer: 0.0,
@@ -162,9 +166,15 @@ impl Body {
         let footing = if self.in_liquid {
             let at = (self.pos + Vec3::Y * 0.4).floor().as_ivec3();
             Footing::Water(v.current(at) * c.current_push)
-        } else if self.on_ground && grips(down) {
+        } else if self.on_ground {
             let under = (self.pos - Vec3::Y * 0.05).floor().as_ivec3();
-            Footing::Ground(v.surface(under))
+            Footing::Ground {
+                material: v.material(under),
+                speed_scale: c.surface(v.surface(under)).speed,
+                normal: Vec3::Y,
+                down,
+                gravity: c.gravity,
+            }
         } else if ladder {
             Footing::Ladder
         } else {
@@ -174,12 +184,15 @@ impl Body {
             vel: Vec2::new(self.vel.x, self.vel.z),
             wish,
             speed,
-            crouching: self.crouching,
         };
-        let h = horizontal(c, walk, footing, dt);
-        // 站得住的坡上由摩擦抵消斜向的重力，其余情况顺着真正的下方滑。
-        let held = self.in_liquid || (self.on_ground && grips(down));
-        let pull = if held { 0.0 } else { c.gravity * dt };
+        let (h, contact) = horizontal(c, walk, footing, dt);
+        self.contact = contact;
+        // 地面分支已在库仑接触求解中计入重力切向分量，其余自由状态继续受水平重力分量驱动。
+        let pull = if self.in_liquid || self.on_ground {
+            0.0
+        } else {
+            c.gravity * dt
+        };
         self.vel.x = h.x + down.x * pull;
         self.vel.z = h.y + down.z * pull;
 

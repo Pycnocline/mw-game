@@ -164,9 +164,11 @@ fn tilted(degrees: f64) -> impl Fn(f64) -> Pose {
 
 #[test]
 fn steep_decks_slide_and_gentle_ones_hold() {
-    for (degrees, slides) in [(20.0, false), (45.0, true)] {
+    // 库仑摩擦在 20° 坡上的净减速度为 g*(μk*cos20° - sin20°) ≈ 11.61，
+    // 比旧路径忽略下滑分量的 24.0 更慢，因此先等落地滑行刹停再核对静摩擦锁住。
+    for (degrees, slides, settle) in [(20.0, false, 60), (45.0, true, 45)] {
         let mut s = Scene::car(tilted(degrees), Vec3::new(0.0, 24.0, 0.0));
-        for _ in 0..45 {
+        for _ in 0..settle {
             s.frame(MoveInput::default());
         }
         assert_eq!(s.rider.current(), Some(s.key), "{degrees} 度");
@@ -176,7 +178,7 @@ fn steep_decks_slide_and_gentle_ones_hold() {
         }
         let moved = start.x - s.player.body.pos.x;
         assert_eq!(moved > 0.3, slides, "{degrees} 度滑了 {moved}");
-        assert!(slides || moved.abs() < 1e-3);
+        assert!(slides || moved.abs() < 1e-3, "{degrees} 度滑了 {moved}");
     }
 }
 

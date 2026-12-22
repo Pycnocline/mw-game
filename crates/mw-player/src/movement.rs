@@ -11,11 +11,6 @@ pub struct Slide {
     pub blocked: [bool; 2],
 }
 
-/// 地面多斜还站得住：重力偏离格子正下方不超过约 35 度。
-pub(crate) fn grips(down: Vec3) -> bool {
-    down.y < -0.82
-}
-
 /// 一步的水平位移，折算成格子坐标。直格子原样返回。
 pub(crate) fn stride<V: VoxelView + ?Sized>(v: &V, pos: Vec3, vel: Vec3, dt: f32) -> Vec2 {
     let pace = v.bend().map_or(Vec3::ONE, |b| b.pace(pos));
