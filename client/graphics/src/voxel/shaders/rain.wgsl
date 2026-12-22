@@ -8,7 +8,8 @@ struct Rain {
 @group(0) @binding(1) var<uniform> rain: Rain;
 
 const SIDE = 32;
-const BOX = vec3(24., 20., 24.);
+// 水平边长能整除 4096：渲染原点每次挪 4096 格的倍数，雨滴和水花不会换地方。
+const BOX = vec3(25.6, 20., 25.6);
 const SPEED = 19.;
 const LENGTH = 0.75;
 const HALF_WIDTH = 0.007;

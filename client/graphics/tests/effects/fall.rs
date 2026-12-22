@@ -22,7 +22,7 @@ fn rain_falls_only_under_open_sky() {
                 |_| 0.,
                 |_, _| kind,
             );
-            r.voxels().expect("区块").0.set_rain(amount, &cover);
+            r.voxels().expect("区块").0.set_rain(amount, &cover, 0.);
             shot(&mut r, effects, 0.42, look)
         };
         let snow = fall(1., false, Effects::ALL, Precipitation::Snow);

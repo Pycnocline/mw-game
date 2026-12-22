@@ -208,7 +208,11 @@ impl Play {
         }
         let traced = self.vui.ui.ui.settings.global_light;
         crate::global_light::set(traced.then(Default::default));
-        self.gpu.set_depth_blur(self.vui.ui.ui.settings.depth_blur);
+        self.gpu
+            .set_depth_blur(match self.vui.ui.ui.settings.depth_blur {
+                true => mw_graphics::DepthBlur::Background,
+                false => mw_graphics::DepthBlur::Off,
+            });
         // 按实际启用的档位算，启动参数指定的也算在内。
         let tier = self.gpu.voxels().map_or(Tier::Baseline, |(v, _)| v.tier());
         let size = self.window.inner_size().into();

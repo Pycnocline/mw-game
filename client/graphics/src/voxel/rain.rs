@@ -1,6 +1,6 @@
 //! 雨：主通道最后画的雨丝和水花，各档光影共用。没下雨时不建管线，也不画。
 //! 着色器在 `shaders/rain.wgsl`；各列能淋到哪里由调用方给，见 [`mw_scene::voxel::rain`]。
-use super::{effects::Effects, VoxelRenderer};
+use super::{effects::Effects, pack::Tier, VoxelRenderer};
 use crate::pipeline::{Output, DEPTH};
 use crate::targets::{MOTION, REACTIVE};
 use mw_scene::voxel::rain::{RainCover, SIDE};
@@ -11,7 +11,7 @@ pub(super) const SOURCE: &str = concat!(
     include_str!("shaders/rain.wgsl")
 );
 /// 最大的雨画多少个实例，其中五分之一是水花。
-const DROPS: f32 = 9000.;
+const DROPS: f32 = 10240.;
 /// 风把雨丝吹斜的比例，沿 x 和 z。
 const WIND: [f32; 2] = [0.09, 0.05];
 
@@ -38,6 +38,25 @@ struct Parts {
     group: BindGroup,
     color: Option<(Output, RenderPipeline)>,
     mask: Option<RenderPipeline>,
+}
+
+/// 雨云从哪个高度到哪个高度，格，和各档云的着色器一致。标准档不画云层，没有云上云下。
+fn rain_cloud(tier: Tier) -> Option<[f32; 2]> {
+    match tier {
+        Tier::Baseline => None,
+        Tier::Low => Some([192., 197.]),
+        // 高档以上的云顶高低不平，铺满天的那层幕到这里为止。
+        Tier::High | Tier::Top => Some([250., 352.]),
+    }
+}
+
+/// 镜头在 `height` 格高时雨还剩几成：钻进云里逐渐变稀，出了云顶就没有。
+fn rain_left(tier: Tier, height: f32) -> f32 {
+    let Some([low, high]) = rain_cloud(tier) else {
+        return 1.;
+    };
+    let t = ((height - low) / (high - low)).clamp(0., 1.);
+    1. - t * t * (3. - 2. * t)
 }
 
 impl Rain {
@@ -149,8 +168,9 @@ impl Parts {
 
 impl VoxelRenderer {
     /// 这一帧下多大的雨（0..=1），以及各列能淋到哪里。0 表示不下。
-    pub fn set_rain(&mut self, amount: f32, cover: &RainCover) {
-        self.rain.amount = amount.clamp(0., 1.);
+    /// `height` 是镜头的高度，格；在云层上面时头顶没有雨。
+    pub fn set_rain(&mut self, amount: f32, cover: &RainCover, height: f32) {
+        self.rain.amount = amount.clamp(0., 1.) * rain_left(self.tier(), height);
         if self.rain.count() == 0 {
             return;
         }
@@ -233,3 +253,6 @@ impl Parts {
         queue.write_buffer(&self.buffer, 0, bytemuck::bytes_of(&data));
     }
 }
+
+#[cfg(test)]
+mod tests;

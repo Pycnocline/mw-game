@@ -156,7 +156,7 @@ pub fn shoot(
         crate::global_light::set(detail);
     }
     gpu.set_glow(std::env::var_os("MW_GLOW").is_some())?;
-    gpu.set_depth_blur(std::env::var_os("MW_BLUR").is_some());
+    gpu.set_depth_blur(super::depth_blur());
     let cfg = StreamConfig {
         radius_h: at.chunks.0,
         radius_v: at.chunks.1,
@@ -204,7 +204,7 @@ pub fn shoot(
     view::set_spectacles(&mut gpu, &game, 0.);
     if at.dry {
         if let Some((voxels, _)) = gpu.voxels() {
-            voxels.set_rain(0., &RainCover::default());
+            voxels.set_rain(0., &RainCover::default(), 0.);
         }
     }
     if let Some(film) = film::Film::from_env()? {

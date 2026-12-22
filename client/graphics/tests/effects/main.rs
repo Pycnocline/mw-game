@@ -165,7 +165,7 @@ fn high_only_effects_follow_every_sample_count_and_quality() {
                 |_| 0.,
                 |_, _| Default::default(),
             );
-            r.voxels().expect("区块").0.set_rain(1., &cover);
+            r.voxels().expect("区块").0.set_rain(1., &cover, 0.);
             // 超分要多帧累积，每次从同样多的历史帧之后比较。
             let mut settled = |effects, time| {
                 r.set_quality(Quality {

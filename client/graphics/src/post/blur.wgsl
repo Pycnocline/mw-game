@@ -16,12 +16,13 @@
 struct Blur {
     near: f32,     // 近裁剪面，方块
     far: f32,      // 远裁剪面，方块
-    aperture: f32, // 距离倒数每差 1，虚化半径大多少
+    aperture: f32, // 焦点后面的东西，距离倒数每差 1，虚化半径大多少
     widest: f32,   // 半径上限
     adapt: f32,    // 这一帧向新焦点靠多少，1 为立刻到位
     samples: f32,  // 圆盘里取多少个点
     line: f32,     // 半分辨率一行有多高
     aspect: f32,   // 画面宽除以高
+    front: f32,    // 同 aperture，管焦点前面的，0 为始终清楚
 }
 
 struct Out { @builtin(position) clip: vec4<f32>, @location(0) uv: vec2<f32> }
@@ -45,8 +46,19 @@ fn nearness(uv: vec2<f32>) -> f32 {
 }
 
 fn radius(close: f32) -> f32 {
-    let c = (close - textureLoad(focus, vec2(0), 0).r) * blur.aperture;
+    let ahead = close - textureLoad(focus, vec2(0), 0).r;
+    let c = ahead * select(blur.aperture, blur.front, ahead > 0.);
     return sign(c) * clamp(abs(c) - CLEAR, 0., blur.widest);
+}
+
+/// 这一点和紧挨着的八点里最近的那个。
+fn nearest(uv: vec2<f32>) -> f32 {
+    let step = 1. / vec2<f32>(textureDimensions(depth));
+    var close = 0.;
+    for (var k = 0; k < 9; k++) {
+        close = max(close, nearness(uv + (vec2(f32(k % 3), f32(k / 3)) - 1.) * step));
+    }
+    return close;
 }
 
 fn luma(c: vec3<f32>) -> f32 { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
@@ -119,7 +131,9 @@ struct Layers { @location(0) behind: vec4<f32>, @location(1) front: vec4<f32> }
 
 @fragment fn lay(i: Out) -> @location(0) vec4<f32> {
     let sharp = textureSampleLevel(image, smooth_sampler, i.uv, 0.).rgb;
-    let c = abs(radius(nearness(i.uv))) / blur.line;
+    // 抗锯齿后的颜色和深度在轮廓上会错开一个像素。紧挨着虚掉的前景也算虚，
+    // 不然那一条清楚的原色会留在外面，成了一圈细黑线。
+    let c = max(abs(radius(nearness(i.uv))), radius(nearest(i.uv))) / blur.line;
     let back = textureSampleLevel(behind, smooth_sampler, i.uv, 0.).rgb;
     let over = textureSampleLevel(front, smooth_sampler, i.uv, 0.);
     // 焦点前的像素由前景层盖住，盖不满的地方露出身后的颜色。

@@ -73,7 +73,7 @@ pub struct Settings {
     pub ground_cover: GroundCover,
     /// 光晕与自动曝光，只在高档光影下起作用。真机耗时量过之前默认关。
     pub glow: bool,
-    /// 景深，只在最高档光影下起作用。拍照用，默认关。
+    /// 景深，只在最高档光影下起作用：只虚焦点后面的背景，手边的东西始终清楚。默认关。
     pub depth_blur: bool,
     /// 光追全局光照，只有最高档光影有。
     pub global_light: bool,

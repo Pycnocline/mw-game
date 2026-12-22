@@ -248,7 +248,7 @@ impl WeatherView {
         if let Some((voxels, _)) = gpu.voxels() {
             voxels.sky_override = Some(SkyState::with_weather(&env, now));
             let rain = if self.dry { 0. } else { now.rain };
-            voxels.set_rain(rain, &self.cover);
+            voxels.set_rain(rain, &self.cover, eye.y);
         }
     }
 }

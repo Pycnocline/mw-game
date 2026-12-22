@@ -68,8 +68,8 @@ pub struct Shot<'a> {
     /// 单采样深度，尺寸不限。
     pub depth: &'a TextureView,
     pub far: f32,
-    /// 光圈是平时的几倍，越小越不虚。
-    pub open: f32,
+    /// 焦点后面和前面的东西各虚到平时的几倍，0 为始终清楚。
+    pub open: [f32; 2],
     /// 结果的尺寸。
     pub size: [u32; 2],
     pub delta_ms: f32,
@@ -121,7 +121,7 @@ impl Blur {
             }),
             values: device.create_buffer(&BufferDescriptor {
                 label: Some("depth blur"),
-                size: 32,
+                size: 48,
                 usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             }),
@@ -160,12 +160,13 @@ impl Blur {
         let values = [
             NEAR,
             shot.far,
-            APERTURE * shot.open,
+            APERTURE * shot.open[0],
             WIDEST,
             adapt,
             self.detail.samples.max(1) as f32,
             1. / half[1] as f32,
             width / height,
+            APERTURE * shot.open[1],
         ];
         queue.write_buffer(&self.values, 0, bytemuck::cast_slice(&values));
         if self.sheets.as_ref().is_none_or(|s| s.size != shot.size) {

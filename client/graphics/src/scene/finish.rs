@@ -2,6 +2,7 @@
 use crate::motion::Movers;
 use crate::post::blur::{Blur, Detail, Shot};
 use crate::post::Look;
+use crate::shading::DepthBlur;
 use crate::upscale::Inputs;
 use crate::view::{Lens, Step, NEAR};
 use crate::voxel::effects::Effects;
@@ -48,7 +49,7 @@ impl Renderer {
             // 离屏截图只画一两帧，曝光直接到位，结果才可重复。
             post.reset();
         }
-        let color = if film && self.depth_blur {
+        let color = if film && self.depth_blur != DepthBlur::Off {
             let blur = post
                 .blur
                 .get_or_insert_with(|| Blur::new(&s.device, Detail::BEST));
@@ -59,7 +60,12 @@ impl Renderer {
                 color: &image.view,
                 depth: sunk.as_ref().unwrap_or(&t.depth.view),
                 far,
-                open: if sunk.is_some() { 0.3 } else { 1. },
+                open: match (&sunk, self.depth_blur) {
+                    (Some(_), DepthBlur::Photo) => [0.3, 0.3],
+                    (Some(_), _) => [0.3, 0.],
+                    (None, DepthBlur::Photo) => [1., 1.],
+                    (None, _) => [1., 0.],
+                },
                 size: s.size,
                 delta_ms,
             };

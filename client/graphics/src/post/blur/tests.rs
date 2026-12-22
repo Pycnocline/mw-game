@@ -11,22 +11,27 @@ const EDGE: u32 = 200;
 const FAR: f32 = 2048.;
 /// 画出左红右绿的条纹，深度按两边的距离写。
 const SCENE: &str = "
-override left: f32; override right: f32; override edge: f32; override near: f32; override far: f32;
+override left: f32; override right: f32; override edge: f32; override near: f32; override far: f32; override slip: f32;
 @vertex fn vs(@builtin(vertex_index) k: u32) -> @builtin(position) vec4<f32> {
     return vec4(vec2(f32((k << 1u) & 2u), f32(k & 2u)) * 2. - 1., 0., 1.);
 }
 struct Out { @location(0) color: vec4<f32>, @builtin(frag_depth) depth: f32 }
 @fragment fn fs(@builtin(position) p: vec4<f32>) -> Out {
     let first = p.x < edge;
+    let behind = select(right, left, p.x < edge - slip);
     let v = f32(u32(p.x) / 4u % 2u) + 0.1;
-    let d = select(right, left, first);
-    let z = far / (far - near) * (1. - near / d);
+    let z = far / (far - near) * (1. - near / behind);
     return Out(select(vec4(0., v, 0., 1.), vec4(v, 0., 0., 1.), first), z);
 }";
 
 /// 左右两块离镜头 `left`、`right` 格时，中间一行每个像素的红和绿。
 /// 前一半是原图，后一半是虚化后的。
 fn shoot(left: f32, right: f32) -> Option<[Vec<[f32; 2]>; 2]> {
+    shoot_with(left, right, [1., 1.], 0)
+}
+
+/// 同 [`shoot`]，另给焦点后面和前面各虚几倍，深度的分界比颜色的靠左 `slip` 个像素。
+fn shoot_with(left: f32, right: f32, open: [f32; 2], slip: u32) -> Option<[Vec<[f32; 2]>; 2]> {
     let size = [SIDE, SIDE];
     let s = Screen::open(None, size, false, Method::General).ok()?;
     let device = &s.device;
@@ -47,6 +52,7 @@ fn shoot(left: f32, right: f32) -> Option<[Vec<[f32; 2]>; 2]> {
         ("edge", f64::from(EDGE)),
         ("near", f64::from(NEAR)),
         ("far", f64::from(FAR)),
+        ("slip", f64::from(slip)),
     ];
     let options = PipelineCompilationOptions {
         constants: &constants,
@@ -102,7 +108,7 @@ fn shoot(left: f32, right: f32) -> Option<[Vec<[f32; 2]>; 2]> {
         color: &views[0],
         depth: &views[1],
         far: FAR,
-        open: 1.,
+        open,
         size,
         delta_ms: 16.,
     };
@@ -181,6 +187,30 @@ fn a_near_thing_blurs_over_the_wall_behind_it() {
     assert!(contrast(&after[300..380], 1) > 0.98 * contrast(&before[300..380], 1));
     assert!(after[edge + 2][0] > 0.05, "{:?}", after[edge + 2]);
     assert!(after[edge + 24][0] < 1e-3);
+}
+
+/// 玩的时候看着远处，手边的东西也清楚。
+#[test]
+fn near_things_stay_sharp_while_playing() {
+    let Some([before, after]) = shoot_with(1., FAR, [1., 0.], 0) else {
+        return;
+    };
+    for (a, b) in before.iter().zip(&after) {
+        assert!((a[0] - b[0]).abs() < 2e-3 && (a[1] - b[1]).abs() < 2e-3);
+    }
+}
+
+/// 颜色和深度错开一个像素时，虚掉的东西外面不留一条清楚的边。
+#[test]
+fn a_blurred_outline_leaves_no_thin_line() {
+    let Some([before, after]) = shoot_with(1., 12., [1., 1.], 1) else {
+        return;
+    };
+    let edge = EDGE as usize;
+    assert!(before[edge - 1][0] > 1.);
+    let around = (after[edge - 3][0] + after[edge + 1][0]) / 2.;
+    let line = after[edge - 1][0];
+    assert!((line - around).abs() < 0.08, "{line} {around}");
 }
 
 /// 远处虚了，不会渗到焦点上的东西里。
