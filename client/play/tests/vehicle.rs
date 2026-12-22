@@ -176,6 +176,11 @@ fn launch_drive_walk_edit_save_and_park() {
     run(&mut game, &mut s, &click(false), 1);
     assert_eq!(cells(&game), 1, "放在甲板上");
     run(&mut game, &mut s, &idle, 5);
+    // 站在甲板上对着车上的方块，信息卡照样有。
+    let card = game
+        .look_aimed(None, false, None)
+        .expect("甲板上的方块有信息");
+    assert_eq!(card.lines[0], "木板");
     let dig = FrameInput {
         attack_held: true,
         ..idle
@@ -187,6 +192,21 @@ fn launch_drive_walk_edit_save_and_park() {
         }
     }
     assert_eq!(cells(&game), 0);
+
+    // 下了车站在旁边的地上平视车身，也有信息卡。
+    let stood_on = game.player().body.pos;
+    let beside = at(&game);
+    game.player_mut()
+        .teleport(Vec3::new(5.0, beside[1] as f32 - 1.62, beside[2] as f32));
+    game.player_mut().look.yaw = -std::f32::consts::FRAC_PI_2;
+    game.player_mut().look.pitch = 0.0;
+    let out = game.frame_with(&idle, DT, &mut s);
+    let card = game
+        .look_aimed(out.target, false, None)
+        .expect("车外看车身");
+    assert!(card.lines[1].starts_with("base:"), "{:?}", card.lines);
+    game.player_mut().teleport(stood_on);
+    run(&mut game, &mut s, &idle, 30);
 
     // 存档再开，车还在原处，格子没少。
     run(&mut game, &mut s, &idle, 30);

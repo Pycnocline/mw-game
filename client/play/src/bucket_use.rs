@@ -45,10 +45,20 @@ pub(crate) fn first_fluid(
     eye: [f32; 3],
     dir: [f32; 3],
 ) -> Option<(BlockPos, bool)> {
+    first_fluid_within(game, eye, dir, REACH)
+}
+
+/// 同 [`first_fluid`]，只找 `reach` 格以内的。
+pub(crate) fn first_fluid_within(
+    game: &VoxelGame,
+    eye: [f32; 3],
+    dir: [f32; 3],
+    reach: f32,
+) -> Option<(BlockPos, bool)> {
     let reg = game.registry();
     let mut last = None;
     let mut t = 0.0;
-    while t <= REACH {
+    while t <= reach {
         let p = BlockPos::new(
             (eye[0] + dir[0] * t).floor() as i32,
             (eye[1] + dir[1] * t).floor() as i32,

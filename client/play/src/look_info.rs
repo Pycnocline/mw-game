@@ -7,7 +7,7 @@ use crate::dropped::item_def;
 use crate::game::VoxelGame;
 use crate::look_extra::{module_of, LookLine, LookTarget};
 use mw_player::Hit;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockId, BlockPos, BlockRegistry};
 
 /// 要显示的几行字，第一行是标题。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -34,27 +34,9 @@ impl VoxelGame {
         let hit = hit?;
         let pos = self.machine_home(BlockPos::new(hit.cell.x, hit.cell.y, hit.cell.z));
         let block = self.block(pos)?;
-        let (id, break_ms, flags, harvest) = {
-            let reg = self.registry();
-            let def = reg.def(block)?;
-            let flags = block_flags(
-                reg.is_solid(block),
-                reg.is_opaque(block),
-                reg.is_usable(block),
-                reg.is_liquid(block),
-            );
-            (def.name.clone(), def.break_ms, flags, def.harvest)
-        };
-        let item = self.bindings().item_of(block);
+        let (title, id, item, mut rows) = self.block_rows(block, held)?;
+        #[cfg(feature = "factory")]
         let items = &self.dim.simulation.state().base.items;
-        let title = item
-            .and_then(|i| item_def(items, i.0))
-            .map_or_else(|| readable_name(&id), crate::i18n::item_def_name);
-        let mut rows = vec![
-            LookLine::detail(mining_line(break_ms)),
-            LookLine::detail(flags),
-        ];
-        rows.extend(crate::look_harvest::harvest_line(harvest, held));
         #[cfg(feature = "factory")]
         rows.extend(self.factory_machine_lines(pos, items));
         #[cfg(feature = "factory")]
@@ -67,7 +49,45 @@ impl VoxelGame {
         rows.extend(self.factory_readout_line(pos));
         rows.extend(self.look_pack_block(pos, &id));
         rows.extend(self.look.lines(&LookTarget { pos, id: &id }));
-        Some(compose(title, item.map(|i| i.0), &id, rows, expand))
+        Some(compose(title, item, &id, rows, expand))
+    }
+
+    /// 只由方块种类决定的部分：标题、id、图标和通用行。主世界与附着空间共用。
+    fn block_rows(
+        &self,
+        block: BlockId,
+        held: Option<mw_world::MiningTool>,
+    ) -> Option<(String, String, Option<u32>, Vec<LookLine>)> {
+        let reg = self.registry();
+        let def = reg.def(block)?;
+        let flags = block_flags(
+            reg.is_solid(block),
+            reg.is_opaque(block),
+            reg.is_usable(block),
+            reg.is_liquid(block),
+        );
+        let item = self.bindings().item_of(block).map(|i| i.0);
+        let items = &self.dim.simulation.state().base.items;
+        let title = item
+            .and_then(|i| item_def(items, i))
+            .map_or_else(|| readable_name(&def.name), crate::i18n::item_def_name);
+        let mut rows = vec![
+            LookLine::detail(mining_line(def.break_ms)),
+            LookLine::detail(flags),
+        ];
+        rows.extend(crate::look_harvest::harvest_line(def.harvest, held));
+        Some((title, def.name.clone(), item, rows))
+    }
+
+    /// 不在主世界里的一个方块（载具、转动结构上的）：没有机器和容器状态可读。
+    pub(crate) fn look_block(
+        &self,
+        block: BlockId,
+        expand: bool,
+        held: Option<mw_world::MiningTool>,
+    ) -> Option<LookInfo> {
+        let (title, id, item, rows) = self.block_rows(block, held)?;
+        Some(compose(title, item, &id, rows, expand))
     }
 
     /// 准星指着的掉落物；射线 `eye` + `dir` 在 `reach` 格内擦过掉落物时返回。
@@ -134,14 +154,21 @@ impl VoxelGame {
         expand: bool,
     ) -> Option<LookInfo> {
         let hit = self.hit_actor(eye, dir, reach)?;
-        let rows = self.look_pack_actor(hit.id, &hit.kind_name);
-        let title = readable_name(&hit.kind_name);
+        let mut rows = self.look_pack_actor(hit.id, &hit.kind_name);
+        let title = self.actor_title(&hit.kind_name).unwrap_or_else(|| {
+            // 战斗包第一行就是名字，提上来当标题。
+            if rows.is_empty() {
+                readable_name(&hit.kind_name)
+            } else {
+                rows.remove(0).text
+            }
+        });
         Some(compose(title, None, &hit.kind_name, rows, expand))
     }
 }
 
 /// 把标题、id 和各行拼成面板的行：标题，“id · 来源”，简要行，展开时再加详细行。
-fn compose(
+pub(crate) fn compose(
     title: String,
     icon: Option<u32>,
     id: &str,

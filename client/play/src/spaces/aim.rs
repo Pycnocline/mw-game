@@ -12,6 +12,7 @@ use mw_world::{BlockPos, AIR};
 pub(super) struct Target {
     key: SpaceKey,
     cell: [i32; 3],
+    distance: f32,
     crack: Option<f32>,
 }
 
@@ -45,6 +46,7 @@ impl SpaceHost {
         self.target = out.target.map(|hit| Target {
             key,
             cell: hit.cell.to_array(),
+            distance: hit.distance,
             crack: match out.mining {
                 MiningEvent::Progress { fraction, .. } => Some(fraction),
                 _ => None,
@@ -54,10 +56,28 @@ impl SpaceHost {
 }
 
 impl VoxelGame {
+    /// 瞄准着的附着空间方块和它离眼睛多远。
+    pub(crate) fn aimed_space_block(&self) -> Option<(mw_world::BlockId, f32)> {
+        let host = &self.dim.spaces;
+        let Target {
+            key,
+            cell,
+            distance,
+            ..
+        } = host.target?;
+        let block = host
+            .spaces
+            .get(key)?
+            .get(BlockPos::new(cell[0], cell[1], cell[2]));
+        (block != AIR).then_some((block, distance))
+    }
+
     /// 玩家站在附着空间上时瞄准的那一格。主世界里的目标在每帧结果的 `target` 里。
     pub fn space_aim(&self) -> Option<SpaceAim> {
         let host = &self.dim.spaces;
-        let Target { key, cell, crack } = host.target?;
+        let Target {
+            key, cell, crack, ..
+        } = host.target?;
         let space = host.spaces.get(key)?;
         let at = BlockPos::new(cell[0], cell[1], cell[2]);
         // 刚挖掉的一格不再画框。

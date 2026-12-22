@@ -9,15 +9,15 @@ use mw_world::{BlockPos, BlockRegistry};
 use std::time::Duration;
 
 impl Play {
-    /// 算出本帧的准星信息卡交给界面。面板关着时没有卡；掉落物比目标方块近时显示掉落物。
+    /// 算出本帧的准星信息卡交给界面。面板关着时没有卡；对着什么由 `look_aimed` 决定。
     /// 按住 Shift（`expand`）展开详细行。顺便把“物品高级提示”开关同步给界面。
     pub(super) fn update_look(&mut self, out: &FrameOutput, expand: bool) {
         self.note_looked_at(out);
         self.overlay.pin.update(&mut self.game, out.target);
         let settings = &self.vui.ui.ui.settings;
         mw_ui::tips::set_advanced(settings.advanced_tips);
-        // 指挥台俯视时没有准星，不出信息面板。
-        let card = (settings.look_panel && !self.command.active())
+        // 指挥台俯视时没有准星，F1 藏掉界面时也不出信息面板。
+        let card = (settings.look_panel && self.overlay.shown && !self.command.active())
             .then(|| self.look_card(out, expand))
             .flatten();
         self.vui.ui.ui.set_look(card);
@@ -43,14 +43,8 @@ impl Play {
     }
 
     fn look_card(&mut self, out: &FrameOutput, expand: bool) -> Option<LookCard> {
-        let eye = out.camera.eye.to_array();
-        let dir = self.game.player().look.direction().to_array();
-        let reach = out.target.map_or(6.0, |h| h.distance);
         let held = self.vui.ui.with_survival(|s| mw_play::held_mining_tool(s));
-        let info = self
-            .game
-            .look_drop(eye, dir, reach, expand)
-            .or_else(|| self.game.look_info_held(out.target, expand, held))?;
+        let info = self.game.look_aimed(out.target, expand, held)?;
         #[cfg_attr(not(feature = "factory"), allow(unused_mut))]
         let mut lines = info.lines;
         #[cfg(feature = "factory")]
