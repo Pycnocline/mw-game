@@ -14,7 +14,7 @@ fn class_key(kind: ToolKind) -> &'static str {
 
 /// 方块没有采集门槛时不出这一行。
 pub(crate) fn harvest_line(req: Option<HarvestReq>, held: Option<MiningTool>) -> Option<LookLine> {
-    let req = req?;
+    let req = req.filter(|r| r.min_tier > 0)?;
     let class = class_key(req.kind);
     let check = harvest_check(
         class,

@@ -49,6 +49,7 @@ pub fn break_spec_from(
     let def = blocks.def(id)?;
     let (tool, min_tier) = def
         .harvest
+        .filter(|h| h.min_tier > 0)
         .map_or((None, 0), |h| (Some(h.kind), h.min_tier));
     let container = match def.name.strip_prefix("base:") {
         Some("furnace") => Some(ContainerKind::Furnace),

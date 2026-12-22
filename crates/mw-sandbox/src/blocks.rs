@@ -84,6 +84,12 @@ impl BasicGroup {
             if let Some((level, color)) = *light {
                 (def.emission, def.emission_color) = (level, color);
             }
+            if names[0] == "base:planks" {
+                def.harvest = Some(HarvestReq {
+                    kind: ToolKind::Axe,
+                    min_tier: 0,
+                });
+            }
             match look {
                 Look::Cube => {}
                 Look::Rock => {

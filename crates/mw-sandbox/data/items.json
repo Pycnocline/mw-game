@@ -808,6 +808,84 @@
    "category": "block",
    "max_stack": 64,
    "color": 2829104
+  },
+  {
+   "key": "wooden_axe",
+   "name": "木斧",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 11831894,
+   "tool": {
+    "kind": "axe",
+    "tier": 1,
+    "speed_pct": 200,
+    "max_durability": 60
+   }
+  },
+  {
+   "key": "wooden_shovel",
+   "name": "木铲",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 11831894,
+   "tool": {
+    "kind": "shovel",
+    "tier": 1,
+    "speed_pct": 200,
+    "max_durability": 60
+   }
+  },
+  {
+   "key": "copper_axe",
+   "name": "铜斧",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 14850658,
+   "tool": {
+    "kind": "axe",
+    "tier": 2,
+    "speed_pct": 350,
+    "max_durability": 140
+   }
+  },
+  {
+   "key": "copper_shovel",
+   "name": "铜铲",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 14850658,
+   "tool": {
+    "kind": "shovel",
+    "tier": 2,
+    "speed_pct": 350,
+    "max_durability": 140
+   }
+  },
+  {
+   "key": "iron_axe",
+   "name": "铁斧",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 13817564,
+   "tool": {
+    "kind": "axe",
+    "tier": 3,
+    "speed_pct": 550,
+    "max_durability": 280
+   }
+  },
+  {
+   "key": "iron_shovel",
+   "name": "铁铲",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 13817564,
+   "tool": {
+    "kind": "shovel",
+    "tier": 3,
+    "speed_pct": 550,
+    "max_durability": 280
+   }
   }
  ]
 }

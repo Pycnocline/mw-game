@@ -102,6 +102,31 @@ def pick(size, head):
     return c.image()
 
 
+def _haft(c):
+    w = RAMPS["wood"]
+    c.line((3, 13.5), (11, 5.5), 1.4, w[2])
+    c.line((2.6, 13), (10.6, 5), 0.5, w[4])
+    c.line((3.5, 14), (11.5, 6), 0.4, w[0])
+
+
+def axe(size, head):
+    h, c = _r(head), Canvas(size)
+    _haft(c)
+    c.poly([(7, 4), (10, 1.5), (12, 3), (13.5, 5), (11, 7.5), (10.5, 5.5), (9, 5)], h[3])
+    c.poly([(7, 4), (10, 1.5), (12, 3), (9.6, 3.4)], h[4])
+    c.poly([(13.5, 5), (11, 7.5), (10.8, 6), (12.4, 4.6)], h[1])
+    return c.image()
+
+
+def shovel(size, head):
+    h, c = _r(head), Canvas(size)
+    _haft(c)
+    c.poly([(9, 4.5), (11.5, 2), (14, 2), (14, 4.5), (11.5, 7)], h[3])
+    c.poly([(9, 4.5), (11.5, 2), (14, 2), (11.8, 3.2)], h[4])
+    c.poly([(14, 2), (14, 4.5), (11.5, 7), (12, 5)], h[1])
+    return c.image()
+
+
 def dust(size, metal):
     """A small heap with a few bright grains on the lit slope."""
     r, c = _r(metal), Canvas(size)
@@ -212,7 +237,11 @@ def kit_icons(size):
                       f"{metal}_rod": rod(size, metal)})
         icons[metal + "_ingot"] = ingot(size, metal)
         icons[metal + "_pick"] = pick(size, metal)
+        icons[metal + "_axe"] = axe(size, metal)
+        icons[metal + "_shovel"] = shovel(size, metal)
     icons["wooden_pick"] = pick(size, "wood")
+    icons["wooden_axe"] = axe(size, "wood")
+    icons["wooden_shovel"] = shovel(size, "wood")
     return icons
 
 

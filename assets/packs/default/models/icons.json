@@ -271,6 +271,10 @@
       "texture": "item/cooling_rack"
     },
     {
+      "key": "base:copper_axe",
+      "texture": "item/copper_axe"
+    },
+    {
       "key": "base:copper_block",
       "texture": "item/copper_block"
     },
@@ -297,6 +301,10 @@
     {
       "key": "base:copper_rod",
       "texture": "item/copper_rod"
+    },
+    {
+      "key": "base:copper_shovel",
+      "texture": "item/copper_shovel"
     },
     {
       "key": "base:crusher",
@@ -1071,6 +1079,10 @@
       "texture": "item/ice_shard"
     },
     {
+      "key": "base:iron_axe",
+      "texture": "item/iron_axe"
+    },
+    {
       "key": "base:iron_block",
       "texture": "item/iron_block"
     },
@@ -1097,6 +1109,10 @@
     {
       "key": "base:iron_rod",
       "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:iron_shovel",
+      "texture": "item/iron_shovel"
     },
     {
       "key": "base:iron_tube",
@@ -2535,12 +2551,20 @@
       "texture": "item/wire_drawer_t1"
     },
     {
+      "key": "base:wooden_axe",
+      "texture": "item/wooden_axe"
+    },
+    {
       "key": "base:wooden_door",
       "texture": "item/wooden_door"
     },
     {
       "key": "base:wooden_pick",
       "texture": "item/wooden_pick"
+    },
+    {
+      "key": "base:wooden_shovel",
+      "texture": "item/wooden_shovel"
     },
     {
       "key": "base:workbench",

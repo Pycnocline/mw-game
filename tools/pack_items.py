@@ -120,6 +120,29 @@ def pick(head):
     return img
 
 
+def haft():
+    img = new_tile()
+    for i in range(2, 12):
+        img.putpixel((i, 15 - i), RAMPS["wood"][3])
+    return img
+
+
+def axe(head):
+    img, c = haft(), RAMPS[head]
+    for y, xs in ((2, range(10, 12)), (3, range(9, 14)), (4, range(9, 14)), (5, range(11, 14)), (6, range(11, 13))):
+        for x in xs:
+            img.putpixel((x, y), c[4] if y < 3 else c[3] if y < 5 else c[1])
+    return img
+
+
+def shovel(head):
+    img, c = haft(), RAMPS[head]
+    for y, xs in ((1, range(12, 14)), (2, range(11, 15)), (3, range(10, 15)), (4, range(10, 14)), (5, range(11, 13))):
+        for x in xs:
+            img.putpixel((x, y), c[4] if y < 3 else c[3] if y < 4 else c[1])
+    return img
+
+
 def wooden_door():
     """Hand-drawn 16x16 wooden door with recessed panels, hinges and dark handle."""
     w, b, k = RAMPS["wood"], RAMPS["bark"], RAMPS["coal"]
@@ -210,6 +233,9 @@ def item_icons(tiles):
         "gear": gear(), "wire": wire(), "circuit": circuit(),
         "wooden_pick": pick("wood"), "copper_pick": pick("copper"), "iron_pick": pick("iron"),
         "wooden_door": wooden_door(),
+        "wooden_axe": axe("wood"), "copper_axe": axe("copper"), "iron_axe": axe("iron"),
+        "wooden_shovel": shovel("wood"), "copper_shovel": shovel("copper"),
+        "iron_shovel": shovel("iron"),
         "bed": bed_icon(),
     }
     icons.update(survival_icons(t))

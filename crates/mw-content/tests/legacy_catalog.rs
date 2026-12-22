@@ -27,10 +27,13 @@ fn recipe_signature(
     )
 }
 
+fn is_dig_tool(id: &str) -> bool {
+    id.ends_with("_axe") || id.ends_with("_shovel")
+}
+
 #[test]
 fn default_pack_retains_every_item_recipe_and_reverse_index() {
-    // 终局与魔法分组新增物品 553，接在表尾，推导见 shard_extra 测试：
-    // item 条目 278 = 终局 98（33+21+8+13+11+12）加魔法 180（23 组逐组相加，组间无重复）；
+    // 终局与魔法分组新增物品 553，接在表尾，推导见 shard_extra 测试：item 条目 278 = 终局 98（33+21+8+13+11+12）加魔法 180（23 组逐组相加，组间无重复）；
     // block 条目的放置物品 275 = 终局 149（32+45+41+31）加魔法 126（129 个 block 减去玩法模块声明的 essence_pot 等 3 个）。
     const EXTRA: usize = (98 + 180) + (149 + 126);
     let original = ItemRegistry::from_json(include_str!("fixtures/legacy-items.json")).unwrap();
@@ -56,8 +59,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             + 3
             // 空电池：一至三级各一种，充电垫把它充成满电池。
             + 3
-            // 储块：铜、铁、煤。
-            + 3
+            // 储块（铜、铁、煤）3 项，斧和铲（木、铜、铁）6 项。
+            + 9
             + EXTRA
     );
     // 10 为与旧表重复、改登记为别名的分片物品（见 shard_alias）。13 与 6 为洁净车间分组的物品与机器壳（最后接入）。46 为物流分片放置物品：三档箱、两档罐、八档大容量罐、封闭/宽口/宽封闭管各 8 档，加筛管、限量管、抽取管、驱动件与传输节点，再加分叉管与分拣管；
@@ -68,8 +71,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     // 工具类后期分组（31 个 tools-*-later，后 15 个 + 前 16 个）新增：107 + 46 为其 item 条目（前 16 个分组：区域建造器 5、炮台 4、外观 1 与 2、蓝图 3、领地 2、背囊 4、灯具 5、标线 12、指南 1、敌对生物 7），49 + 91 为其 block 条目（前 16 个分组：门 21、区域建造器 4、炮台 8、外观 3 与 2、蓝图 1、栈道 22、领地 4、兑换 1、展示 17、灯具 8）（占位整格方块，放置物品同名）。
     // 生物类后期分组里的 block 条目（场地 23、机器 31，共 54）同样登记为占位整格方块，放置物品同名，接在工具类之后。
     // 生物类首期 14 个分组（bio-breeding-genome 至 bio-wild-flora）新增：189 为其 item 条目（194 减去归属玩法包的 milk、egg、fodder、seed_wheat、produce_wheat 五项，按分片 kind 为 item 逐组计数）；
-    // 91 为其 block 条目（93 减去归属玩法包的 trough、pen_fence），登记为占位整格方块，放置物品同名，接在生物类后期 54 之后。
-    // 2 为冷却器配套的热锭物品：热铁锭、热铜锭。最后的 1 为手摇发电机的放置物品（最后接入的分组）。
+    // 91 为其 block 条目（93 减去归属玩法包的 trough、pen_fence），登记为占位整格方块，放置物品同名，接在生物类后期 54 之后。2 为冷却器配套的热锭物品：热铁锭、热铜锭。最后的 1 为手摇发电机的放置物品（最后接入的分组）。
     let door_id = items.id("wooden_door").unwrap();
     assert_eq!(items.get(door_id).name, "木门");
     assert_eq!(items.get(door_id).max_stack, 16);
@@ -82,8 +84,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         let expected_id = if id.0 < door_id.0 - 17 {
             id
         } else {
-            // 门和床之外，沙盒目录末尾还有 3 种储块。
-            ItemId(id.0 + 2 + 3)
+            // 门和床之外，沙盒目录末尾还有 3 种储块与 6 件斧铲。
+            ItemId(id.0 + 2 + 3 + 6)
         };
         // 生态方块 17 种插在蒸汽木叶之后，排在它后面的旧物品一起后移。
         let expected_id = if expected_id.0 > items.id("leaves_steam").unwrap().0 {
@@ -136,6 +138,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
                     || matches!(r.id.as_str(), "copper_block" | "iron_block" | "coal_block")
                     // 桶改用铁锭，归底座配方表。
                     || r.id == "bucket"
+                    || is_dig_tool(&r.id)
                     || (old.key == "plank" && matches!(r.id.as_str(), "wooden_door" | "bed"))
                     || (old.key == "fiber" && r.id == "bed")
                     || (matches!(old.key.as_str(), "charcoal" | "stick")
@@ -190,20 +193,17 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             + 4
             // 手持工具的暂定配方：线缆钳 1 条
             + 1
-            // 储块 6 条：铜、铁、煤各压一条、拆一条
-            + 6
+            // 储块 6 条（铜、铁、煤各压拆一条），斧和铲 6 条。
+            + 12
             // 创造电源是壳之一，但只能从创造物品栏取得，不给合成配方：少 1 条
             - 1
             // 厂房方块 12 条装配机配方；去掉旧控制器的 4 条壳配方与 4 条单方块切片配方
             + 12
             - 8
     );
-    // 混合机与离心机的暂定配方 6 条：三种粉料混合各一条混合、一条拆回。
-    // 回收机的暂定拆解配方 63 条：21 种材料（含铁、铜）各有板、齿轮、杆三种成品件。
-    // 合金炉的暂定合金配方 5 条：青铜、黄铜、琥珀金、镍铬、焊料（钢与不锈钢配料未声明，不接）。
-    // 后期分组的 145 个新机器壳放置物品各一条暂定装配机配方（见 shard_items 测试的推导）。
-    // 机器壳放置物品每个一条暂定配方：233 个减去旧表已有的 8 个，加洁净车间的 6 个；
-    // 手摇发电机的放置物品也有一条暂定配方，共 1 条。
+    // 混合机与离心机的暂定配方 6 条：三种粉料混合各一条混合、一条拆回。回收机的暂定拆解配方 63 条：21 种材料（含铁、铜）各有板、齿轮、杆三种成品件。
+    // 合金炉的暂定合金配方 5 条：青铜、黄铜、琥珀金、镍铬、焊料（钢与不锈钢配料未声明，不接）。后期分组的 145 个新机器壳放置物品各一条暂定装配机配方（见 shard_items 测试的推导）。
+    // 机器壳放置物品每个一条暂定配方：233 个减去旧表已有的 8 个，加洁净车间的 6 个；手摇发电机的放置物品也有一条暂定配方，共 1 条。
     // 另有洁净车间的切片与制芯片配方 4 档各 2 条，共 8；冶炼线暂定机器配方 5 条（洗选 2、分离 1、熔炼 2）。
     let door_recipe = recipes.get("wooden_door").expect("wooden_door recipe");
     assert_eq!(door_recipe.station, "workbench");
@@ -226,6 +226,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
                 // 储块的压制与拆回。
                 && !r.id.ends_with("_from_block")
                 && !matches!(r.id.as_str(), "bucket" | "copper_block" | "iron_block" | "coal_block")
+                && !is_dig_tool(&r.id)
         })
         .map(|r| recipe_signature(&items, r))
         .collect();
@@ -271,10 +272,9 @@ fn bare_sandbox_and_extensions_do_not_cross_register() {
     assert!(regions.id("ruin_brick").is_some());
     assert!(regions.id("press").is_none());
     assert!(regions.id("vault_term").is_none());
-    // 装配另一个世界不能污染已存在的沙盒。
-    // 32 条旧配方加铁锭制桶与赤杉劈木板。
-    assert_eq!(items.len(), 109);
-    assert_eq!(recipes.all().len(), 34);
+    // 装配另一个世界不能污染已存在的沙盒。32 条旧配方加铁锭制桶与赤杉劈木板，再加三种材料的斧和铲。
+    assert_eq!(items.len(), 115);
+    assert_eq!(recipes.all().len(), 40);
 }
 
 #[test]

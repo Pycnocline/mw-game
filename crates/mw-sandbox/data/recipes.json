@@ -153,6 +153,108 @@
    }
   },
   {
+   "id": "wooden_axe",
+   "station": "workbench",
+   "shape": [
+    "PP ",
+    "PS ",
+    " S "
+   ],
+   "key": {
+    "P": "plank",
+    "S": "stick"
+   },
+   "output": {
+    "item": "wooden_axe",
+    "count": 1
+   }
+  },
+  {
+   "id": "wooden_shovel",
+   "station": "workbench",
+   "shape": [
+    " P ",
+    " S ",
+    " S "
+   ],
+   "key": {
+    "P": "plank",
+    "S": "stick"
+   },
+   "output": {
+    "item": "wooden_shovel",
+    "count": 1
+   }
+  },
+  {
+   "id": "copper_axe",
+   "station": "workbench",
+   "shape": [
+    "II ",
+    "IS ",
+    " S "
+   ],
+   "key": {
+    "I": "copper_ingot",
+    "S": "stick"
+   },
+   "output": {
+    "item": "copper_axe",
+    "count": 1
+   }
+  },
+  {
+   "id": "copper_shovel",
+   "station": "workbench",
+   "shape": [
+    " I ",
+    " S ",
+    " S "
+   ],
+   "key": {
+    "I": "copper_ingot",
+    "S": "stick"
+   },
+   "output": {
+    "item": "copper_shovel",
+    "count": 1
+   }
+  },
+  {
+   "id": "iron_axe",
+   "station": "workbench",
+   "shape": [
+    "II ",
+    "IS ",
+    " S "
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "S": "stick"
+   },
+   "output": {
+    "item": "iron_axe",
+    "count": 1
+   }
+  },
+  {
+   "id": "iron_shovel",
+   "station": "workbench",
+   "shape": [
+    " I ",
+    " S ",
+    " S "
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "S": "stick"
+   },
+   "output": {
+    "item": "iron_shovel",
+    "count": 1
+   }
+  },
+  {
    "id": "furnace",
    "station": "workbench",
    "shape": [

@@ -2,6 +2,11 @@
 
 use mw_world::{HarvestReq, ToolKind};
 
+/// 只让挖得更快、不设门槛的顺手工具。
+const fn easier(kind: ToolKind) -> Option<HarvestReq> {
+    Some(HarvestReq { kind, min_tier: 0 })
+}
+
 const fn pick(min_tier: u8) -> Option<HarvestReq> {
     Some(HarvestReq {
         kind: ToolKind::Pickaxe,
@@ -16,6 +21,11 @@ pub(crate) fn harvest_req(name: &str) -> Option<HarvestReq> {
         | "volcanic_glass" | "ore_coal" | "ore_copper" | "ore_tin" | "ore_sulfur" => pick(1),
         "ore_iron" | "ore_zinc" | "ore_quartz" => pick(2),
         "ore_nickel" => pick(3),
+        "dirt" | "grass" | "topsoil_loam" | "sand" | "red_sand" | "gravel" | "snow" | "clay" => {
+            easier(ToolKind::Shovel)
+        }
+        "log" => easier(ToolKind::Axe),
+        _ if name.starts_with("log_") => easier(ToolKind::Axe),
         _ => None,
     }
 }
@@ -59,8 +69,15 @@ mod tests {
             let id = reg.lookup(&format!("base:ore_{name}")).unwrap();
             assert_eq!(req(id), expect, "ore_{name}");
         }
-        for id in [p.dirt, p.grass, p.sand, p.gravel, p.snow, p.log, p.leaves] {
-            assert_eq!(req(id), None, "{}", reg.def(id).unwrap().name);
+        for id in [p.dirt, p.grass, p.sand, p.gravel, p.snow] {
+            assert_eq!(
+                req(id),
+                easier(ToolKind::Shovel),
+                "{}",
+                reg.def(id).unwrap().name
+            );
         }
+        assert_eq!(req(p.log), easier(ToolKind::Axe));
+        assert_eq!(req(p.leaves), None);
     }
 }

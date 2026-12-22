@@ -14,6 +14,7 @@ pub enum ToolKind {
 }
 
 /// 方块的采集门槛：需要对应工具类别与最低等级才能按正常速度挖掘并掉落。
+/// `min_tier` 为 0 表示只是顺手工具：拿对了更快，拿错或空手照常挖、照常掉落。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct HarvestReq {
     /// 要求的工具类别。
@@ -62,6 +63,7 @@ pub fn effective_break_ms(
                 let ms = (u64::from(base_ms) * 100) / speed;
                 Some(ms.max(u64::from(MIN_BREAK_MS)) as u32)
             }
+            _ if r.min_tier == 0 => Some(base_ms),
             _ => Some(base_ms.saturating_mul(WRONG_TOOL_PENALTY_PCT) / 100),
         },
         None => Some(base_ms),
@@ -72,6 +74,39 @@ pub fn effective_break_ms(
 pub fn can_harvest(req: Option<HarvestReq>, tool: Option<MiningTool>) -> bool {
     match req {
         None => true,
-        Some(r) => tool.is_some_and(|t| t.kind == r.kind && t.tier >= r.min_tier),
+        Some(r) => {
+            r.min_tier == 0 || tool.is_some_and(|t| t.kind == r.kind && t.tier >= r.min_tier)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 最低等级 0 的顺手工具：拿对了加速，拿错或空手照原速且照常掉落。
+    #[test]
+    fn preferred_tool_speeds_up_without_gating() {
+        let req = Some(HarvestReq {
+            kind: ToolKind::Shovel,
+            min_tier: 0,
+        });
+        let tool = |kind| {
+            Some(MiningTool {
+                kind,
+                tier: 1,
+                speed_pct: 200,
+            })
+        };
+        assert_eq!(
+            effective_break_ms(500, req, tool(ToolKind::Shovel)),
+            Some(250)
+        );
+        assert_eq!(
+            effective_break_ms(500, req, tool(ToolKind::Pickaxe)),
+            Some(500)
+        );
+        assert_eq!(effective_break_ms(500, req, None), Some(500));
+        assert!(can_harvest(req, None));
     }
 }
