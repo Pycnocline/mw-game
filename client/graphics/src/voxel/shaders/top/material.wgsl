@@ -43,11 +43,18 @@ fn foliage(albedo: vec3<f32>, through: vec3<f32>, along: f32) -> vec3<f32> {
     return max(((albedo + through) * spread + through * along) * (2. / 3.), vec3(0.));
 }
 
+// 叶片反射的颜色。透过去的光不再反射回来，越薄反射越少。
+fn leaf_shown(s: Skin) -> vec3<f32> { return s.albedo * (1. - 0.35 * s.thin); }
+
 // 光穿过叶片会被多吸收一次，颜色更浓。反射和透射加起来不超过照进来的光。
 fn leaf_light(s: Skin) -> vec3<f32> {
     let top = max(max(s.albedo.r, s.albedo.g), max(s.albedo.b, 1e-3));
-    let rich = s.albedo * sqrt(s.albedo / top);
-    return min(rich * s.thin * 3.2, (1. - s.albedo) * 0.7);
+    let rich = s.albedo * sqrt(s.albedo / top) * s.thin * 3.2;
+    let room = (1. - leaf_shown(s)) * 0.7;
+    let part = room / max(rich, vec3(1e-4));
+    // 三个通道一起缩小能保住颜色，各自截断则更亮，但最亮的通道截得最狠，粉花会透出绿光。各取一半。
+    let kept = rich * min(min(part.r, part.g), min(part.b, 1.));
+    return mix(min(rich, room), kept, 0.5);
 }
 
 // 粗糙的非金属表面坑洼多，斜着的反光大半又被旁边的坑洼挡住。
@@ -66,9 +73,10 @@ fn material_direct(s: Skin, v: vec3<f32>, l: vec3<f32>, light: vec3<f32>) -> vec
         // 薄薄一层还会让光几乎不拐弯地穿过来，逆光时叶尖和花瓣特别亮。
         let ahead = max(along, 0.);
         let a4 = ahead * ahead * ahead * ahead;
-        let clump = foliage(s.albedo, through, along) + through * a4 * a4 * 2.5;
+        let shown = leaf_shown(s);
+        let clump = foliage(shown, through, along) + through * a4 * a4 * 2.5;
         // 一半按整丛算，一半按这片叶子自己的朝向算，画面里仍分得出一片片叶子。
-        let blade = s.albedo * max(nl, 0.) + through * max(-nl, 0.);
+        let blade = shown * max(nl, 0.) + through * max(-nl, 0.);
         body = mix(blade, clump, 0.6);
     }
     // 正对着太阳看透光的叶子时，两个方向正好相反。
@@ -107,7 +115,7 @@ fn material_ambient(s: Skin, v: vec3<f32>, around: vec3<f32>, mirror: vec3<f32>)
     let f0 = skin_f0(s);
     let seen = reflectance(max(s.rough, LEAST_ROUGH), facing_eye(s, v));
     let gloss = (f0 * seen.x + seen.y) * rebounds(f0, seen) * unblocked(s) * select(1., 0.4, s.thin > 0.);
-    let body = s.albedo + select(vec3(0.), leaf_light(s) * 0.9, s.thin > 0.);
+    let body = select(s.albedo, leaf_shown(s) + leaf_light(s) * 0.9, s.thin > 0.);
     return body * (1. - s.metal) * (1. - gloss) * around + gloss * mirror;
 }
 

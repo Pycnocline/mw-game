@@ -125,7 +125,7 @@ fn solid_layers(i: Solid) -> Layers {
             let tilt = (fine.xy * 255. - 128.) / 127.;
             let rise = sqrt(max(1. - dot(tilt, tilt), 0.));
             n = normalize(unit_or_zero(f.u) * tilt.x + unit_or_zero(f.v) * tilt.y + n * max(rise, 0.05));
-            if steep > 0. && dot(wall, wall) > 0. { n = normalize(mix(n, normalize(wall), steep)); }
+            if steep > 0. && dot(wall, wall) > 0. { n = normalize(mix(n, normalize(wall), steep * 0.7)); }
         }
     }
     // 叶面有一层蜡，没有材质图时也比泥土光滑。
@@ -156,8 +156,8 @@ fn solid_layers(i: Solid) -> Layers {
         // 草尖和花穗又薄又没有别的叶子挡着，透过来的光最多。
         thin = min(thin * mix(0.35, 1.7, smoothstep(0.1, 0.9, high)), 1.);
     }
-    // 缝里照不到多少天光，侧壁还要再减一半，凹凸在阴影里也看得出来。
-    let gap = fine.w * fine.w * (1. - 0.5 * steep);
+    // 缝里照不到多少天光，侧壁还要再减一些，凹凸在阴影里也看得出来。
+    let gap = fine.w * fine.w * (1. - 0.25 * steep);
     o.shape = vec4(fold(n), ao * gap, sun);
     let told = select(0., sqrt(PLAIN_GLOW / 64.), (i.flags & EMISSIVE) != 0u);
     let glow = select(skin.b, told, skin.a == 0.);
