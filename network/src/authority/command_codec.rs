@@ -92,6 +92,12 @@ impl AuthorityCommand {
                 out.extend_from_slice(&actor_id.to_le_bytes());
                 Ok(out)
             }
+            Self::Boat { op, id, pos_mm } => {
+                let mut out = vec![21, *op];
+                out.extend_from_slice(&id.to_le_bytes());
+                put_pos(&mut out, pos_mm);
+                Ok(out)
+            }
             Self::FeedHound { actor_id } => {
                 let mut out = vec![9];
                 out.extend_from_slice(&actor_id.to_le_bytes());
@@ -241,6 +247,14 @@ impl AuthorityCommand {
                 Ok(Self::Vault {
                     pos: read_pos(&input[..12])?,
                     op: mw_vault_host::VaultOp::decode(&input[12..]).map_err(anyhow::Error::msg)?,
+                })
+            }
+            21 => {
+                ensure!(input.len() == 21 && input[0] <= 3, "bad boat command");
+                Ok(Self::Boat {
+                    op: input[0],
+                    id: u64::from_le_bytes(input[1..9].try_into()?),
+                    pos_mm: read_pos(&input[9..])?,
                 })
             }
             other => bail!("unknown authority command tag {other}"),

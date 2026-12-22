@@ -58,6 +58,15 @@ pub enum SessionCmd {
         /// 工作犬编号。
         actor_id: u64,
     },
+    /// 船的放置与上、下、收。见 [`AuthorityCommand::Boat`]。
+    Boat {
+        /// 操作号。
+        op: u8,
+        /// 实体编号。
+        id: u64,
+        /// 放置点（毫米）。
+        pos_mm: [i32; 3],
+    },
     /// 右键状态方块（开合、转导线、凿裂纹面）。
     Interact {
         /// 被点击方块的世界坐标。
@@ -173,6 +182,7 @@ impl SessionCmd {
                 expect_rev,
             },
             Self::Attack { actor_id } => AuthorityCommand::Attack { actor_id },
+            Self::Boat { op, id, pos_mm } => AuthorityCommand::Boat { op, id, pos_mm },
             Self::Interact { pos } => AuthorityCommand::Interact { pos },
             Self::FeedHound { actor_id } => AuthorityCommand::FeedHound { actor_id },
             Self::Inv {

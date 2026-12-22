@@ -1,5 +1,6 @@
 //! 实时服的底座生物与天气。仅模拟线程推进和存档，网络线程只递交授权请求。
 mod admin;
+mod boats;
 mod client;
 mod domain;
 #[cfg(feature = "combat")]
@@ -61,6 +62,8 @@ pub(super) struct Wildlife {
     streams: Streams,
     loaded: BTreeSet<ChunkPos>,
     physics: physics::PhysicsHost,
+    /// 正在乘船的玩家与船的编号。只在内存里，重启后都算下了船。
+    riders: std::collections::BTreeMap<u64, u64>,
 }
 
 /// 读本世界的三个旧生物域，缺的域交给解码当作没存过。
@@ -98,9 +101,13 @@ impl Wildlife {
         limits: WildlifeLimits,
         kinds: &[(&str, ActorSpec)],
     ) -> Result<Self> {
-        let all: Vec<(&str, ActorSpec)> = std::iter::once((WANDERER, WANDERER_SPEC))
-            .chain(kinds.iter().copied())
-            .collect();
+        let all: Vec<(&str, ActorSpec)> = [
+            (mw_transport::BOAT_KIND, boats::BOAT_SPEC),
+            (WANDERER, WANDERER_SPEC),
+        ]
+        .into_iter()
+        .chain(kinds.iter().copied())
+        .collect();
         let template = ActorsState::new(seed as u64, &all).map_err(anyhow::Error::msg)?;
         let raw = read_actor_group(store)?;
         let mut actors =
@@ -156,6 +163,7 @@ impl Wildlife {
             streams,
             loaded: BTreeSet::new(),
             physics: physics::PhysicsHost::open(store, now)?,
+            riders: Default::default(),
         };
         for &pos in positions {
             host.load(pos);

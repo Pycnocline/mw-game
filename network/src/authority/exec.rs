@@ -87,6 +87,9 @@ pub(super) fn execute_command(
         AuthorityCommand::Attack { .. } => {
             super::exec_attack::run_attack(st, ticket, (player, op, digest), cmd, now)
         }
+        AuthorityCommand::Boat { .. } => {
+            super::exec_boat::run_boat(st, ticket, (player, op, digest), cmd, now)
+        }
         AuthorityCommand::FeedHound { .. } => {
             super::exec_attack::run_feed(st, ticket, (player, op, digest), cmd, now)
         }

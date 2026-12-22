@@ -80,6 +80,16 @@ pub enum AuthorityCommand {
         /// 工作犬的生物编号。
         actor_id: u64,
     },
+    /// 船：`op` 0 在 `pos_mm` 放一条（扣手持物），1 上船，2 下船，3 收回背包。
+    /// 划船由客户端算，服务端按乘坐者通过校验的位姿挪船。
+    Boat {
+        /// 操作号。
+        op: u8,
+        /// 船的实体编号，放置时为 0。
+        id: u64,
+        /// 放置点（毫米），其余操作为零。
+        pos_mm: [i32; 3],
+    },
     /// 箱包互转或光标点选箱格，作用于发令玩家与目标容器。
     ///
     /// `kind`：0 取出整份、1 放入手持、2 左键点选箱格、3 右键点选箱格、4 从光标放下 `count` 件。
@@ -196,6 +206,7 @@ impl AuthorityCommand {
             | Self::Pickup { .. }
             | Self::Eat { .. }
             | Self::Attack { .. }
+            | Self::Boat { .. }
             | Self::FeedHound { .. }
             | Self::Craft { .. }
             | Self::GridClear
@@ -217,7 +228,10 @@ impl AuthorityCommand {
 
     /// 回执里的目标区块是否与本命令相符。拾取的区块只有服务端知道，客户端不核对。
     pub fn receipt_target_ok(&self, chunk: ChunkPos) -> bool {
-        matches!(self, Self::Pickup { .. } | Self::Attack { .. }) || chunk == self.chunk_pos()
+        matches!(
+            self,
+            Self::Pickup { .. } | Self::Attack { .. } | Self::Boat { .. }
+        ) || chunk == self.chunk_pos()
     }
 
     /// 需要区块写权限的目标区块；只改自己背包的命令没有。
@@ -236,6 +250,7 @@ impl AuthorityCommand {
             | Self::Pickup { .. }
             | Self::Eat { .. }
             | Self::Attack { .. }
+            | Self::Boat { .. }
             | Self::FeedHound { .. }
             | Self::Craft { .. }
             | Self::GridClear

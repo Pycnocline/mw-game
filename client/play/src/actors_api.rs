@@ -43,7 +43,9 @@ impl VoxelGame {
     /// 取回用于渲染与拾取的插值生物实例列表。
     pub fn actor_instances(&self, alpha: f32) -> Vec<ActorRenderInstance> {
         if let Some(state) = &self.remote_life {
-            return state.instances(alpha);
+            let mut all = state.instances(alpha);
+            self.place_ridden_boat(&mut all);
+            return all;
         }
         self.dim.actors.instances(alpha)
     }

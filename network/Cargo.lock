@@ -1310,6 +1310,7 @@ dependencies = [
  "mw-save",
  "mw-session",
  "mw-telemetry",
+ "mw-transport",
  "mw-vault-host",
  "mw-wire",
  "mw-world",
@@ -1543,6 +1544,14 @@ version = "0.2.0"
 [[package]]
 name = "mw-trace"
 version = "0.2.0"
+
+[[package]]
+name = "mw-transport"
+version = "0.2.0"
+dependencies = [
+ "glam",
+ "mw-player",
+]
 
 [[package]]
 name = "mw-vault"

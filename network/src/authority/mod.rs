@@ -57,6 +57,7 @@ mod exec_act;
 mod exec_act_commit;
 mod exec_attack;
 mod exec_blocks;
+mod exec_boat;
 mod exec_craft;
 mod exec_factory;
 mod exec_intent;

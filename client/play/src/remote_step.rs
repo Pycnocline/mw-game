@@ -15,7 +15,7 @@ impl VoxelGame {
     ) -> (FrameOutput, bool) {
         self.times.begin();
         // 死着时输入全部作废，只保留视角转动，与单机一致。
-        let mut input = self.gate_input(*input);
+        let mut input = self.ride(self.gate_input(*input), dt);
         let mut main_hand = true;
         let held = match survival.as_deref_mut() {
             Some(s) => {
@@ -55,10 +55,14 @@ impl VoxelGame {
         if self.pick_remote_feed(&input, &out, holding) {
             out.action = None;
         }
+        let boat = self.pick_remote_boat(&input, &out, survival.as_deref());
+        if boat {
+            out.action = None;
+        }
         if self.pick_remote_light(out.action, out.target, held) {
             out.action = None;
         }
-        let used = self.pick_remote_use(out.action);
+        let used = boat || self.pick_remote_use(out.action);
         // 门铃没有状态，只在本机提示。
         let mut notes = Vec::new();
         let used = used

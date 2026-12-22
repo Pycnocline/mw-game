@@ -89,6 +89,7 @@ fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
     match cmd {
         RemoteCmd::Pickup { drop_id } => SessionCmd::Pickup { drop_id },
         RemoteCmd::Attack { actor_id } => SessionCmd::Attack { actor_id },
+        RemoteCmd::Boat { op, id, pos_mm } => SessionCmd::Boat { op, id, pos_mm },
         RemoteCmd::FeedHound { actor_id } => SessionCmd::FeedHound { actor_id },
         RemoteCmd::Inv {
             kind,

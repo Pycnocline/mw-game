@@ -2445,6 +2445,7 @@ dependencies = [
  "mw-save",
  "mw-session",
  "mw-telemetry",
+ "mw-transport",
  "mw-vault-host",
  "mw-wire",
  "mw-world",

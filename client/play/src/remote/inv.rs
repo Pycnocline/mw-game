@@ -64,6 +64,15 @@ pub enum RemoteCmd {
         /// 按键。
         button: u8,
     },
+    /// 船的放置（`op` 0）、上（1）、下（2）、收（3）。
+    Boat {
+        /// 操作号。
+        op: u8,
+        /// 船的实体编号，放置时为 0。
+        id: u64,
+        /// 放置点（毫米），其余操作为零。
+        pos_mm: [i32; 3],
+    },
     /// 箱包互转或光标点选箱格。
     Container {
         /// 容器方块坐标。
@@ -136,6 +145,8 @@ pub enum Tell {
     Respawn,
     /// 名单切换由服务端确认，客户端不预测箱内样品。
     VacuumCard,
+    /// 上船：被拒时提示原因并让本机下来。
+    Board,
     /// 使用方块（工厂命令）：被拒时不提示；成功时按回执里的编码提示结果。
     Use,
 }
@@ -148,6 +159,8 @@ impl RemoteCmd {
                 Tell::Fail
             }
             Self::Sleep { .. } => Tell::Slept,
+            Self::Boat { op: 1, .. } => Tell::Board,
+            Self::Boat { op: 0 | 3, .. } => Tell::Fail,
             Self::VacuumCard { .. } => Tell::VacuumCard,
             Self::Respawn => Tell::Respawn,
             _ => Tell::Quiet,

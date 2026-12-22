@@ -8,35 +8,32 @@ use crate::output::FrameOutput;
 use crate::survival::{Mode, Survival};
 use glam::Vec3;
 use mw_items::ItemStack;
-use mw_player::{FrameInput, VoxelView, WorldView};
+use mw_player::{FrameInput, Hit, VoxelView, WorldView};
 use mw_runtime::{ActorPose, ActorSpec, Residency};
-use mw_transport::{Boat, BoatDrive, BoatParams};
+use mw_scene::voxel::actors::ActorRenderInstance;
+use mw_transport::{Boat, BoatDrive, BoatParams, BOAT_HALF_WIDTH_MM, BOAT_HEIGHT_MM, BOAT_SEAT_UP};
 use std::collections::BTreeMap;
 
-/// 小船的生物种类名。
-pub const BOAT_KIND: &str = "base:boat";
-/// 小船的物品标识，写在基础沙盒的 items.json。
-pub const BOAT_ITEM: &str = "boat";
+pub use mw_transport::{BOAT_ITEM, BOAT_KIND};
 /// 画船用的方块贴图。
 pub(crate) const BOAT_TILE: &str = "base:planks";
 pub(crate) const BOAT_SPEC: ActorSpec = ActorSpec {
-    half_width_mm: 700,
-    height_mm: 550,
+    half_width_mm: BOAT_HALF_WIDTH_MM,
+    height_mm: BOAT_HEIGHT_MM,
     speed_mm_s: 0,
     residency: Residency::Persistent,
 };
 
-/// 坐在船里时脚底比船底高多少、视点比脚底高多少。
-const SEAT_UP: f32 = 0.1;
+/// 坐在船里时视点比脚底高多少。
 const SEAT_EYE: f32 = 1.1;
 
 #[derive(Default)]
 pub(crate) struct Vehicles {
-    riding: Option<u64>,
+    pub(crate) riding: Option<u64>,
     /// 上一帧潜行键是否按着：按下的那一下才下船。
-    sneak_down: bool,
+    pub(crate) sneak_down: bool,
     /// 各条船的运动状态，按实体编号。
-    boats: BTreeMap<u64, Boat>,
+    pub(crate) boats: BTreeMap<u64, Boat>,
 }
 
 /// 实体朝向（0 朝 +z）与玩家朝向（0 朝 -z）互换。
@@ -54,7 +51,7 @@ fn pose(b: &Boat) -> ActorPose {
 }
 
 fn seat(b: &Boat) -> Vec3 {
-    b.pos + Vec3::Y * SEAT_UP
+    b.pos + Vec3::Y * BOAT_SEAT_UP
 }
 
 impl VoxelGame {
@@ -75,8 +72,11 @@ impl VoxelGame {
 
     /// 坐上 `id` 号船。
     pub fn board(&mut self, id: u64) -> bool {
-        if self.boat(id).is_none() || self.remote_life.is_some() {
+        if self.boat(id).is_none() {
             return false;
+        }
+        if self.remote_life.is_some() {
+            self.push_remote_boat(crate::remote::boat::BOARD, id);
         }
         self.vehicles.riding = Some(id);
         // 上船那一下可能正按着潜行，要松开再按才下船。
@@ -94,6 +94,9 @@ impl VoxelGame {
             return;
         };
         self.player.set_seat(None);
+        if self.remote_life.is_some() {
+            self.push_remote_boat(crate::remote::boat::LEAVE, id);
+        }
         let Some(b) = self.boat(id) else { return };
         let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
         let free = |p: Vec3| {
@@ -114,8 +117,8 @@ impl VoxelGame {
     }
 
     /// 船的当前状态：内存里没有就按台账位姿补一份静止的。
-    fn boat(&mut self, id: u64) -> Option<Boat> {
-        let rec = self.dim.actors.record(id)?;
+    pub(crate) fn boat(&mut self, id: u64) -> Option<Boat> {
+        let rec = self.actor_record(id)?;
         if self.dim.actors.kind_name(rec.kind) != Some(BOAT_KIND) {
             return None;
         }
@@ -147,13 +150,17 @@ impl VoxelGame {
         }
         self.vehicles.sneak_down = sneak;
 
-        let ids: Vec<u64> = self
-            .dim
-            .actors
-            .active_iter()
-            .filter(|r| self.dim.actors.kind_name(r.kind) == Some(BOAT_KIND))
-            .map(|r| r.id)
-            .collect();
+        // 联机时别人的船由服务端推送，本机只推进自己坐的那条。
+        let ids: Vec<u64> = match self.remote_life {
+            Some(_) => self.vehicles.riding.into_iter().collect(),
+            None => self
+                .dim
+                .actors
+                .active_iter()
+                .filter(|r| self.dim.actors.kind_name(r.kind) == Some(BOAT_KIND))
+                .map(|r| r.id)
+                .collect(),
+        };
         self.vehicles.boats.retain(|id, _| ids.contains(id));
         let params = BoatParams::default();
         for id in ids {
@@ -181,6 +188,20 @@ impl VoxelGame {
             }
         }
         input
+    }
+
+    /// 联机时自己坐的船按本机状态画，不等服务端回传。
+    pub(crate) fn place_ridden_boat(&self, all: &mut [ActorRenderInstance]) {
+        let Some(id) = self.vehicles.riding else {
+            return;
+        };
+        let Some(b) = self.vehicles.boats.get(&id) else {
+            return;
+        };
+        for a in all.iter_mut().filter(|a| a.id == id) {
+            a.pos = b.pos.to_array();
+            a.yaw = flip_yaw(b.yaw);
+        }
     }
 
     /// 左键收船：船回到背包（装不下就掉在脚边）。
@@ -223,22 +244,9 @@ pub(crate) fn boat_use(
     if !holding {
         return;
     }
-    let eye = out.camera.eye.to_array();
-    let dir = game.player().look.direction().to_array();
-    let water = crate::bucket_use::first_fluid(game, eye, dir);
-    let feet = match (water, out.target) {
-        (Some((p, _)), _) => Vec3::new(p.x as f32 + 0.5, p.y as f32 + 0.75, p.z as f32 + 0.5),
-        (None, Some(hit)) if hit.normal.y > 0 => {
-            hit.adjacent().as_vec3() + Vec3::new(0.5, 0.0, 0.5)
-        }
-        _ => return,
-    };
-    // 船身占的地方要空着。
-    let shape = Boat::new(feet, 0.0).aabb(&BoatParams::default());
-    let view = WorldView::new(game.dim.streamer.world(), &*game.registry);
-    if mw_player::collide::any_solid(&view, &shape) {
+    let Some(feet) = boat_spot(game, out.camera.eye, out.target) else {
         return;
-    }
+    };
     let yaw = game.player().look.yaw;
     if game.spawn_boat(feet, yaw).is_none() || survival.mode == Mode::Creative {
         return;
@@ -251,4 +259,20 @@ pub(crate) fn boat_use(
         });
         survival.inv.inv.set(slot, left);
     }
+}
+
+/// 视线能放船的位置：水面上，或点中方块的顶面；船身占的地方要空着。
+pub(crate) fn boat_spot(game: &VoxelGame, eye: Vec3, target: Option<Hit>) -> Option<Vec3> {
+    let dir = game.player().look.direction().to_array();
+    let water = crate::bucket_use::first_fluid(game, eye.to_array(), dir);
+    let feet = match (water, target) {
+        (Some((p, _)), _) => Vec3::new(p.x as f32 + 0.5, p.y as f32 + 0.75, p.z as f32 + 0.5),
+        (None, Some(hit)) if hit.normal.y > 0 => {
+            hit.adjacent().as_vec3() + Vec3::new(0.5, 0.0, 0.5)
+        }
+        _ => return None,
+    };
+    let shape = Boat::new(feet, 0.0).aabb(&BoatParams::default());
+    let view = WorldView::new(game.dim.streamer.world(), &*game.registry);
+    (!mw_player::collide::any_solid(&view, &shape)).then_some(feet)
 }

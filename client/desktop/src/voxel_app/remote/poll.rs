@@ -109,9 +109,7 @@ impl Play {
                     // 背包与拾取没有画面预测；抢拾失败很常见，不打扰玩家。
                     // 进食、开门、睡觉被拒时说明原因。
                     let tell = self.remote_inv.take_tell(prediction);
-                    if tell == Tell::Respawn {
-                        self.game.remote_respawn_refused();
-                    }
+                    self.game.remote_refused(tell);
                     if self.remote_inv.settle(prediction) {
                         // 右键没有处理者的方块也会发使用命令，被拒是常事，不提示。
                         if !matches!(tell, Tell::Quiet | Tell::Use) {
