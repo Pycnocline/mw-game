@@ -53,6 +53,14 @@ fn item_order_matches_direct_calls() {
         }
     }
 
+    // 魔法生存配方紧跟魔法分片物品。
+    direct
+        .append(
+            r#"{"items":[]}"#,
+            include_str!("../../../crates/mw-packs/data/magic_recipes.json"),
+        )
+        .unwrap();
+
     // 方块状态包的探头物品接在全部后期物品之后。
     mw_packs::camera::append_item(&mut direct).unwrap();
     mw_packs::command_post::append_item(&mut direct).unwrap();

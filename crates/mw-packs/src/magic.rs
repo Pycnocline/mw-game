@@ -22,6 +22,11 @@ impl PackContent for Magic {
         catalog: &mut Catalog,
         known: &ItemRegistry,
     ) -> Result<(), DataError> {
-        append_extra_items(catalog, known, MAGIC_GROUPS).map(drop)
+        append_extra_items(catalog, known, MAGIC_GROUPS)?;
+        // 生存配方（原料按时代归位，待平衡）；物品已由分片登记。
+        catalog.append(
+            r#"{"items":[]}"#,
+            include_str!("../data/magic_recipes.json"),
+        )
     }
 }
