@@ -3,9 +3,10 @@
 use crate::machine_window::{
     GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState,
 };
+use crate::MeterReadout;
 use mw_mod_storage::PumpedReadout;
 
-const VERSION: u8 = 6;
+const VERSION: u8 = 7;
 
 fn put_str(out: &mut Vec<u8>, s: &str) {
     out.extend((s.len() as u16).to_le_bytes());
@@ -62,7 +63,11 @@ impl MachineWindow {
             out.extend(v.to_le_bytes());
         }
         out.push(u8::from(self.meter.is_some()));
-        out.extend(self.meter.unwrap_or(0).to_le_bytes());
+        let reading = self.meter.unwrap_or_default();
+        out.extend(reading.power.to_le_bytes());
+        for v in reading.totals {
+            out.extend(v.to_le_bytes());
+        }
         let rows = self.outages.as_deref().unwrap_or_default();
         out.push(u8::from(self.outages.is_some()));
         out.push(rows.len() as u8);
@@ -151,10 +156,13 @@ impl MachineWindow {
             _ => return Err("阀门标记不对".into()),
         };
         let has_meter = r.u8()?;
-        let power = r.u64()?;
+        let reading = MeterReadout {
+            power: r.u64()?,
+            totals: [r.u64()?, r.u64()?, r.u64()?, r.u64()?],
+        };
         let meter = match has_meter {
             0 => None,
-            1 => Some(power),
+            1 => Some(reading),
             _ => return Err("计量表标记不对".into()),
         };
         let outages = r.outages()?;

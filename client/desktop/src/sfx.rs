@@ -10,6 +10,7 @@ use mw_player::MiningEvent;
 use mw_world::{BlockPos, BlockRegistry};
 
 mod backend;
+mod horn;
 mod weather;
 
 use backend::AudioBackend;
@@ -33,6 +34,7 @@ pub struct Sfx {
     dig_timer: f32,
     dig_surface: Surface,
     weather: weather::WeatherSound,
+    horn: horn::HornSound,
 }
 
 impl Default for Sfx {
@@ -85,6 +87,7 @@ impl Sfx {
             dig_timer: 0.0,
             dig_surface: Surface::Stone,
             weather: weather::WeatherSound::default(),
+            horn: horn::HornSound::default(),
         }
     }
 
@@ -157,6 +160,7 @@ impl Sfx {
             dig_timer: 0.0,
             dig_surface: Surface::Stone,
             weather: weather::WeatherSound::default(),
+            horn: horn::HornSound::default(),
         }
     }
 
@@ -179,6 +183,10 @@ impl Sfx {
         self.mixer.set_listener(Some(eye));
         // 雨雷是环境声，不分方位，不随位置衰减。
         for cue in self.weather.update(&out.environment, dt) {
+            self.emit(cue);
+        }
+        let near = || game.sounding_horn_near(eye, horn::RADIUS);
+        if let Some(cue) = self.horn.update(dt, eye, near) {
             self.emit(cue);
         }
         let moved = self

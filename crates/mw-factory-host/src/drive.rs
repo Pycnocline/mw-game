@@ -23,6 +23,7 @@ impl FactoryState {
         out.extend(self.industry.apply(world, events));
         self.outage
             .apply(&self.industry.shop.factory, world, events);
+        self.meter_log.apply(&self.industry.shop.factory, events);
         self.structures.apply(world, events);
         self.alarms.apply(world, events);
         if let Some(sites) = &mut self.sites {

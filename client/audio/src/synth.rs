@@ -33,6 +33,9 @@ pub fn placeholder(key: &str) -> Clip {
 
 /// 同一个音效名的第 `variant` 个变体：噪声种子不同，听起来不单调。
 pub fn placeholder_variant(key: &str, variant: u32) -> Clip {
+    if key == "horn" {
+        return horn();
+    }
     let (head, tail) = key.split_once('.').unwrap_or((key, ""));
     // 低通系数：越大越亮。
     let bright = match tail {
@@ -83,6 +86,26 @@ pub fn placeholder_variant(key: &str, variant: u32) -> Clip {
                 0.0
             };
             (low * 1.6 + hum * 0.6) * env * 0.8
+        })
+        .collect();
+    Clip {
+        rate: RATE,
+        samples,
+    }
+}
+
+/// 蜂鸣器提示音：高低两个音各 0.25 秒，带一点奇次泛音，两头淡入淡出。
+fn horn() -> Clip {
+    let each = (0.25 * RATE as f32) as usize;
+    let samples = [660.0f32, 520.0]
+        .into_iter()
+        .flat_map(|f| {
+            (0..each).map(move |i| {
+                let t = i as f32 / each as f32;
+                let env = (t * 25.0).min(1.0) * ((1.0 - t) * 25.0).min(1.0);
+                let a = std::f32::consts::TAU * f * i as f32 / RATE as f32;
+                (a.sin() + (3.0 * a).sin() / 3.0) * env * 0.5
+            })
         })
         .collect();
     Clip {

@@ -3,6 +3,7 @@
 use crate::blueprints::structure_blueprints;
 use crate::domains::{PLANT_HALLS, POWERPLANTS, SMELTER_IO, STORAGE, THERMAL};
 use crate::industry::Industry;
+use crate::meter_log::MeterLog;
 use crate::outage::OutageSite;
 use crate::residency;
 use crate::source::Source;
@@ -53,6 +54,8 @@ pub struct FactoryState {
     pub resolvers: ResolverSite,
     /// 断电记录仪。
     pub(crate) outage: OutageSite,
+    /// 电网计量表的时段累计。
+    pub(crate) meter_log: MeterLog,
     /// 站点型玩法模块（实验室、蜂场等）的宿主，装配后才有。
     pub sites: Option<crate::SiteHost>,
     /// 监控探头接在电网上的用电口，放下第一个探头时才挂上。
@@ -157,6 +160,7 @@ impl FactoryState {
                 vault_towers: VaultSite::new(registry),
                 resolvers,
                 outage: OutageSite::new(registry),
+                meter_log: MeterLog::default(),
                 sites: None,
                 camera_loads: Default::default(),
                 pending,
@@ -217,6 +221,7 @@ impl FactoryState {
         }
         self.load_endgame(store);
         self.load_outage(store);
+        self.load_meters(store);
         self.load_pumped(store);
         if let Some(sites) = &mut self.sites {
             if let Err(e) = sites.load(store) {
@@ -266,6 +271,7 @@ impl FactoryState {
         }
         self.save_endgame(store, &mut failed);
         self.save_outage(store, &mut failed);
+        self.save_meters(store, &mut failed);
         self.save_pumped(store, &mut failed);
         if let Some(sites) = &self.sites {
             if let Err(e) = sites.save(store) {

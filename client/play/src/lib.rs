@@ -98,6 +98,7 @@ mod game_edit_finish;
 mod game_interact;
 mod game_step;
 mod game_stream;
+mod horn;
 mod host;
 mod hunger;
 pub mod i18n;

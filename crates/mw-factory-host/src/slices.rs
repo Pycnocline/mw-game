@@ -1,4 +1,6 @@
-//! 有断电记录仪时，把工厂推进按游戏整秒切片并在每个边界采样；没有时原样一步走完。
+//! 有断电记录仪或计量表时，把工厂推进按游戏时间切片并采样；都没有时原样一步走完。
+//!
+//! 记录仪在整秒边界（`…000`）采样，计量表在整秒的最后一毫秒（`…999`）采样。
 
 use crate::FactoryState;
 
@@ -9,17 +11,27 @@ impl FactoryState {
         dt_ms: u64,
         mut step: impl FnMut(&mut Self, u64) -> Result<(), String>,
     ) -> Result<(), String> {
-        if !self.outage.is_active() {
+        let outage = self.outage.is_active();
+        let meters = self.meter_log.is_active(&self.industry.shop.factory);
+        if !outage && !meters {
             return step(self, dt_ms);
         }
         let mut now = self.industry.now_ms();
         let target = now.saturating_add(dt_ms);
         loop {
-            let boundary = (now / 1000).saturating_add(1).saturating_mul(1000);
-            let to = boundary.min(target);
+            let second = now / 1000 * 1000;
+            let boundary = second.saturating_add(1000);
+            let last = second.saturating_add(999);
+            let stop = if meters && now < last { last } else { boundary };
+            let to = stop.min(target);
             step(self, to - now)?;
-            if to == boundary && to > now {
-                self.outage.sample(&self.industry.shop.factory, to);
+            if to > now {
+                if meters && to % 1000 == 999 {
+                    self.meter_log.sample(&self.industry.shop.factory);
+                }
+                if outage && to == boundary {
+                    self.outage.sample(&self.industry.shop.factory, to);
+                }
             }
             if to >= target {
                 return Ok(());

@@ -48,6 +48,11 @@ impl CableMap {
     pub fn is_meter_at(&self, pos: BlockPos) -> bool {
         self.meters.at.contains(&pos)
     }
+
+    /// Positions of the grid meters currently known, in a stable order.
+    pub fn meter_positions(&self) -> impl Iterator<Item = BlockPos> + '_ {
+        self.meters.at.iter().copied()
+    }
 }
 
 impl Factory {

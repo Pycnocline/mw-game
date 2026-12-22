@@ -3,7 +3,7 @@
 use super::generator::layout as generator_layout;
 use mw_items::{Inventory, ItemId, ItemRegistry};
 use mw_machine_ui::{fill, layout, recipe_pick, totals, IN_SLOTS, OUT_SLOTS};
-use mw_play::window_text::{outage_lines, pumped_lines, status_text};
+use mw_play::window_text::{meter_lines, outage_lines, pumped_lines, status_text};
 use mw_play::{MachineWindow, WindowState};
 use mw_ui::i18n::{item_def_name, tr_args};
 use mw_ui::machine::{MachineModel, MachineSpec, ROW_HEIGHT};
@@ -86,6 +86,7 @@ impl Adapter {
         let mut slots = Inventory::new(IN_SLOTS + OUT_SLOTS);
         let mut lines = outage_lines(win);
         lines.extend(pumped_lines(win));
+        lines.extend(meter_lines(win));
         let (spec, shown_in, shown_out, fuels, gauges) = match (shape, &win.generator) {
             _ if readout_only(win) => {
                 let spec = MachineSpec {

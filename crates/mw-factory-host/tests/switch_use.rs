@@ -97,7 +97,7 @@ fn a_grid_meter_opens_a_window_with_only_a_reading() {
     state.industry.apply(&world, &events);
     assert!(state.industry.is_meter(at));
     let window = state.machine_window(at, 7).expect("window");
-    assert_eq!(window.meter, Some(0));
+    assert_eq!(window.meter.map(|m| m.power), Some(0));
     assert!(window.inputs.is_empty() && window.recipes.is_empty());
     let back = mw_factory_host::MachineWindow::decode(&window.encode()).unwrap();
     assert_eq!(back, window);

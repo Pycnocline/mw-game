@@ -33,6 +33,8 @@ impl FactoryState {
         out.extend(self.industry.apply(world, machine_events));
         self.outage
             .apply(&self.industry.shop.factory, world, machine_events);
+        self.meter_log
+            .apply(&self.industry.shop.factory, machine_events);
         self.structures
             .apply_filtered(world, device_events, machine_events);
         self.alarms.apply(world, device_events);

@@ -100,6 +100,11 @@ impl VoxelGame {
                 .into_iter()
                 .map(LookLine::detail),
         );
+        rows.extend(
+            crate::window_text::meter_lines(&w)
+                .into_iter()
+                .map(LookLine::detail),
+        );
         if w.meter.is_some() || w.outages.is_some() || w.pumped.is_some() {
             return rows;
         }
