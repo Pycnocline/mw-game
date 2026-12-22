@@ -1,6 +1,6 @@
 //! 机器窗口顶部的状态条：色块加一句话，说明在做什么或为什么停。
 
-use crate::draw::{Align, DrawList, Rect};
+use crate::draw::{Align, Color, DrawList, Rect};
 use crate::theme::*;
 use crate::widgets::tooltip;
 
@@ -33,6 +33,16 @@ fn clipped(text: &str, width: f32) -> (String, bool) {
     (text.to_owned(), false)
 }
 
+/// 色块颜色；安静的状态不画色块（状态条上用次要文字色）。
+pub(crate) fn color(tone: Tone) -> Option<Color> {
+    match tone {
+        Tone::Running => Some(GOOD),
+        Tone::Waiting => Some(ENERGY),
+        Tone::Blocked => Some(WARN),
+        Tone::Quiet => None,
+    }
+}
+
 pub(crate) fn draw(
     out: &mut DrawList,
     bar: Rect,
@@ -41,13 +51,8 @@ pub(crate) fn draw(
     pointer: (f32, f32),
     screen: (f32, f32),
 ) {
-    let color = match tone {
-        Tone::Running => GOOD,
-        Tone::Waiting => ENERGY,
-        Tone::Blocked => WARN,
-        Tone::Quiet => TEXT_DIM,
-    };
-    out.fill(Rect::new(bar.x, bar.y, 5.0, bar.h), color);
+    let mark = color(tone).unwrap_or(TEXT_DIM);
+    out.fill(Rect::new(bar.x, bar.y, 5.0, bar.h), mark);
     let (short, cut) = clipped(text, bar.w - 10.0);
     out.text(
         bar.x + 10.0,

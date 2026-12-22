@@ -4,6 +4,7 @@ mod adapter;
 mod generator;
 mod meter;
 mod remote;
+mod storage;
 
 pub use remote::MachineCmd;
 pub(super) use remote::RemoteMachine;
@@ -19,7 +20,10 @@ use mw_world::BlockPos;
 
 impl VoxelUi {
     pub(super) fn open_machine(&mut self, game: &mut VoxelGame, pos: BlockPos) {
-        if self.open_generator(game, pos) || self.open_meter(game, pos) {
+        if self.open_generator(game, pos)
+            || self.open_meter(game, pos)
+            || self.open_storage(game, pos)
+        {
             return;
         }
         let name = title(game, pos);
@@ -51,6 +55,12 @@ impl VoxelUi {
         }
         if game.industry().is_some_and(|i| i.is_generator(pos)) {
             return self.run_generator(game, ctx, raw, extra, pos);
+        }
+        if game
+            .industry()
+            .is_some_and(|i| i.storage_status(pos).is_some())
+        {
+            return self.run_storage(game, ctx, raw, extra, pos);
         }
         let name = title(game, pos);
         let valve = game

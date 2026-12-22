@@ -103,6 +103,13 @@ impl Ui {
         self.screen = Screen::Site(Box::new(screen));
     }
 
+    /// 给开着的站点页逐行标状态性质。
+    pub fn mark_site_rows(&mut self, tones: Vec<crate::machine::Tone>) {
+        if let Screen::Site(page) = &mut self.screen {
+            page.set_tones(tones);
+        }
+    }
+
     /// 站点页是否开着。
     pub fn site_open(&self) -> bool {
         matches!(self.screen, Screen::Site(_))

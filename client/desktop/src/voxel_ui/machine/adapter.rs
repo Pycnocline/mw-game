@@ -1,12 +1,15 @@
 //! 联机机器窗口的适配：把服务端的 [`MachineWindow`] 摆成格子，并算出画完后的差额。
 
+mod look;
+
 use super::generator::layout as generator_layout;
+use look::{readout, readout_layout, tone};
 use mw_items::{Inventory, ItemId, ItemRegistry};
 use mw_machine_ui::{fill, layout, recipe_pick, totals, IN_SLOTS, OUT_SLOTS};
 use mw_play::window_text::{meter_lines, outage_lines, pumped_lines, status_text};
 use mw_play::{MachineWindow, WindowState};
 use mw_ui::i18n::{item_def_name, tr_args};
-use mw_ui::machine::{MachineModel, MachineSpec, Tone, ROW_HEIGHT};
+use mw_ui::machine::{MachineModel, MachineSpec, Tone};
 use mw_ui::machine_recipe::RecipePick;
 use mw_ui::machine_valve::ValveSetting;
 use std::collections::BTreeMap;
@@ -69,24 +72,6 @@ pub(super) struct Adapter {
     pub(super) valve_set: Option<u64>,
 }
 
-fn tone(win: &MachineWindow) -> Tone {
-    match (win.state, win.reason) {
-        _ if win.generator.is_some() || readout_only(win) => Tone::Quiet,
-        (WindowState::Running, _) => Tone::Running,
-        (WindowState::Paused, _) | (WindowState::Idle, 2 | 4 | 5) => Tone::Blocked,
-        (WindowState::Idle, 6) => Tone::Quiet,
-        (WindowState::Idle, _) => Tone::Waiting,
-    }
-}
-
-fn readout(duration_ms: u64) -> String {
-    if duration_ms == 0 {
-        return mw_ui::i18n::tr("ui.machine.readout_idle");
-    }
-    let secs = format!("{:.1}", duration_ms as f64 / 1000.0);
-    tr_args("ui.machine.readout_time", &[("secs", &secs)])
-}
-
 fn ids(items: &ItemRegistry, stacks: &[(String, u32)]) -> Vec<(u32, u32)> {
     stacks
         .iter()
@@ -110,19 +95,8 @@ impl Adapter {
         lines.extend(meter_lines(win));
         let (spec, shown_in, shown_out, fuels, gauges) = match (shape, &win.generator) {
             _ if readout_only(win) => {
-                let spec = MachineSpec {
-                    title: name.to_owned(),
-                    height: 24.0_f32.max(lines.len() as f32 * ROW_HEIGHT),
-                    slots: Vec::new(),
-                    gauges: Vec::new(),
-                };
-                (
-                    spec,
-                    BTreeMap::new(),
-                    BTreeMap::new(),
-                    Vec::new(),
-                    [(0, 1); 2],
-                )
+                let (spec, gauges) = readout_layout(name, &lines, win);
+                (spec, BTreeMap::new(), BTreeMap::new(), Vec::new(), gauges)
             }
             (Shape::Machine, _) | (_, None) => {
                 let shown_in = fill(items, &mut slots, 0..IN_SLOTS, ids(items, &win.inputs));

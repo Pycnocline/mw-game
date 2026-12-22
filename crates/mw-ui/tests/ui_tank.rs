@@ -9,11 +9,13 @@ fn rows() -> Vec<TankRow> {
             label: "水 · 5000 / 12000 毫升".into(),
             fill: 5.0 / 12.0,
             marked: true,
+            color: mw_ui::draw::Color::rgb(0x2f6fd0),
         },
         TankRow {
             label: "空 · 容量 12000 毫升".into(),
             fill: 0.0,
             marked: false,
+            color: mw_ui::draw::Color::rgb(0),
         },
     ]
 }

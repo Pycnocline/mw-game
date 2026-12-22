@@ -58,6 +58,15 @@ ui.machine.readout_time = 每批 {secs} 秒
 ui.machine.gen_running = 发电中
 ui.machine.gen_no_fuel = 缺燃料：往格子里放燃料
 ui.machine.gen_standby = 待机：电网暂时不需要
+ui.machine.store_charging = 充电中
+ui.machine.store_discharging = 放电中
+ui.machine.store_empty = 电量放空了
+ui.machine.store_full = 已充满
+ui.machine.store_idle = 待机：没有充放电
+ui.machine.store_leak = 自放电 {n} 单位每秒
+ui.machine.store_eta_full = 按现在的速度 {time} 后充满
+ui.machine.store_eta_empty = 按现在的速度 {time} 后放空
+ui.machine.store_gauge = 电量
 ui.machine.recipe_auto_tip = 按库存里有的料自动选配方
 
 ui.label.title = 管线标签 {tag}

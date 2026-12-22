@@ -58,6 +58,15 @@ ui.machine.readout_time = {secs} s per batch
 ui.machine.gen_running = Generating
 ui.machine.gen_no_fuel = Out of fuel: put fuel in the slot
 ui.machine.gen_standby = Standby: grid does not need power
+ui.machine.store_charging = Charging
+ui.machine.store_discharging = Discharging
+ui.machine.store_empty = Empty
+ui.machine.store_full = Fully charged
+ui.machine.store_idle = Idle: no charge or discharge
+ui.machine.store_leak = Leak {n} units/s
+ui.machine.store_eta_full = Full in {time} at this rate
+ui.machine.store_eta_empty = Empty in {time} at this rate
+ui.machine.store_gauge = Charge
 ui.machine.recipe_auto_tip = Picks a recipe from what is in the machine
 
 ui.label.title = Conduit Label {tag}

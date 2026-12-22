@@ -7,8 +7,22 @@ use super::machine::{KIND_CONFIGURE, KIND_INSERT, KIND_TAKE};
 use super::{MachineCmd, VoxelUi};
 use mw_play::{SitePage, SiteValue, VoxelGame};
 use mw_ui::i18n::{tr, tr_args};
+use mw_ui::machine::Tone;
 use mw_ui::UiAction;
 use mw_world::BlockPos;
+
+/// 状态词决定行首色块；数字和清单不标。
+fn tone(value: &SiteValue) -> Tone {
+    let SiteValue::Key(key) = value else {
+        return Tone::Quiet;
+    };
+    match key.as_ref() {
+        "stalled" | "placed_bad" => Tone::Blocked,
+        "busy" | "running" | "placed_ok" => Tone::Running,
+        "zone_none" => Tone::Waiting,
+        _ => Tone::Quiet,
+    }
+}
 
 /// 搬东西的按钮：文案键、物品名、件数。
 fn transfer(key: &str) -> Option<(&'static str, &str, u32)> {
@@ -85,6 +99,8 @@ impl VoxelUi {
         });
         let title = tr(&format!("ui.site.title.{}", page.kind));
         self.ui.ui.open_site(title, rows, buttons);
+        let tones = page.rows.iter().map(|(_, value)| tone(value)).collect();
+        self.ui.ui.mark_site_rows(tones);
     }
 
     /// 站点页按钮：发命令并刷新页面，失败时返回给玩家看的提示。

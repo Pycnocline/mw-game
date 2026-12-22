@@ -6,6 +6,7 @@
 use crate::action::UiAction;
 use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
+use crate::machine::Tone;
 use crate::theme::*;
 use crate::widgets::{button, panel};
 
@@ -17,6 +18,8 @@ const GAP: f32 = 4.0;
 pub struct SiteScreen {
     title: String,
     rows: Vec<String>,
+    /// 每行状态的性质；缺省或 [`Tone::Quiet`] 的行不画色块。
+    tones: Vec<Tone>,
     buttons: Vec<String>,
     rect: Rect,
     size: (f32, f32),
@@ -38,11 +41,16 @@ impl SiteScreen {
         Self {
             title,
             rows,
+            tones: Vec::new(),
             buttons,
             rect,
             size,
             pointer: (0.0, 0.0),
         }
+    }
+
+    pub(crate) fn set_tones(&mut self, tones: Vec<Tone>) {
+        self.tones = tones;
     }
 
     pub(crate) fn keep_pointer(&mut self, old: &Self) {
@@ -86,7 +94,13 @@ impl SiteScreen {
         panel(out, self.rect, &self.title);
         for (i, row) in self.rows.iter().enumerate() {
             let y = self.rect.y + 28.0 + i as f32 * ROW_H;
-            out.text(self.rect.x + PAD, y, row, TEXT_SIZE, TEXT, Align::Left);
+            let mut x = self.rect.x + PAD;
+            let tone = self.tones.get(i).copied().unwrap_or_default();
+            if let Some(color) = crate::machine_status::color(tone) {
+                out.fill(Rect::new(x, y + 1.0, 5.0, TEXT_SIZE), color);
+                x += 10.0;
+            }
+            out.text(x, y, row, TEXT_SIZE, TEXT, Align::Left);
         }
         let close = crate::i18n::tr("ui.label.close");
         let labels = self.buttons.iter().chain(std::iter::once(&close));

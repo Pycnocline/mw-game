@@ -4,7 +4,7 @@
 //! 玩家看着的那一格）和一行合计，只负责画出来；Esc、回车或点“关闭”都只关页，不产生设置。
 
 use crate::action::UiAction;
-use crate::draw::{Align, DrawList, Rect};
+use crate::draw::{Align, Color, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
 use crate::widgets::{button, panel};
@@ -15,10 +15,12 @@ pub struct TankRow {
     pub label: String,
     pub fill: f32,
     pub marked: bool,
+    /// 液体颜色。
+    pub color: Color,
 }
 
 const WIDTH: f32 = 300.0;
-const ROW_H: f32 = 30.0;
+const ROW_H: f32 = 36.0;
 const BAR_H: f32 = 8.0;
 
 pub struct TankScreen {
@@ -33,7 +35,7 @@ pub struct TankScreen {
 impl TankScreen {
     /// `rows` 自上而下排列（外壳把连柱反过来给，最上面的罐在最上）；`total` 是合计一行。
     pub fn new(size: (f32, f32), title: String, rows: Vec<TankRow>, total: String) -> Self {
-        let h = 28.0 + rows.len() as f32 * ROW_H + 24.0 + 26.0 + 2.0 * PAD;
+        let h = 28.0 + rows.len() as f32 * ROW_H + 24.0 + BAR_H + 26.0 + 2.0 * PAD;
         let rect = Rect::new(
             ((size.0 - WIDTH) / 2.0).floor().max(0.0),
             ((size.1 - h) / 2.0).floor().max(0.0),
@@ -79,6 +81,21 @@ impl TankScreen {
         vec![]
     }
 
+    /// 合计条：按每格的液体颜色从左到右接起来，一格占总长的等分。
+    fn draw_total(&self, out: &mut DrawList, y: f32) {
+        let bar = Rect::new(self.rect.x + PAD, y, self.rect.w - 2.0 * PAD, BAR_H);
+        out.fill(bar, PANEL_EDGE);
+        let share = bar.w / self.rows.len().max(1) as f32;
+        let mut x = bar.x;
+        for row in self.rows.iter().rev() {
+            let w = share * row.fill.clamp(0.0, 1.0);
+            if w > 0.0 {
+                out.fill(Rect::new(x, bar.y, w, bar.h), row.color);
+                x += w;
+            }
+        }
+    }
+
     pub fn draw(&self, out: &mut DrawList) {
         out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
         panel(out, self.rect, &self.title);
@@ -98,7 +115,7 @@ impl TankScreen {
             out.fill(bar, PANEL_EDGE);
             let fill = row.fill.clamp(0.0, 1.0);
             if fill > 0.0 {
-                out.fill(Rect::new(bar.x, bar.y, bar.w * fill, bar.h), GOOD);
+                out.fill(Rect::new(bar.x, bar.y, bar.w * fill, bar.h), row.color);
             }
         }
         let y = self.rect.y + 28.0 + self.rows.len() as f32 * ROW_H + 4.0;
@@ -110,6 +127,7 @@ impl TankScreen {
             TEXT_DIM,
             Align::Left,
         );
+        self.draw_total(out, y + TEXT_SIZE + 6.0);
         let close = self.close_button();
         button(
             out,

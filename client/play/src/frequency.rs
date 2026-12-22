@@ -20,6 +20,7 @@ impl VoxelGame {
                 f.industry.is_machine(p)
                     || f.industry.is_generator(p)
                     || f.industry.is_meter(p)
+                    || f.industry.storage_status(p).is_some()
                     || f.is_outage_recorder(p)
                     || f.pumped_at(p).is_some()
                     || self.is_frequency_chest(p)

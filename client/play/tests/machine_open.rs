@@ -182,4 +182,28 @@ mod aim {
         let chosen = ind.read_machine(at, |machine| machine.recipe_choice());
         assert_eq!(chosen.flatten(), Some(id));
     }
+
+    /// 右键储能柜有窗口可开。
+    #[test]
+    fn right_clicking_a_battery_asks_for_its_window() {
+        let (items, _) = default_items().unwrap();
+        let mut g = VoxelGame::new(7, cfg()).unwrap();
+        let mut inv = PlayerInv::new();
+        inv.sync(&items);
+        let mut s = Survival {
+            inv: &mut inv,
+            items: &items,
+            mode: Mode::Survival,
+        };
+        let at = aim_down(&mut g, &mut s);
+        g.set_block(at, g.registry().lookup("base:battery").unwrap());
+        g.frame_with(&FrameInput::default(), 0.016, &mut s);
+        assert!(g.industry().unwrap().storage_status(at).is_some());
+        let click = FrameInput {
+            use_pressed: true,
+            ..FrameInput::default()
+        };
+        let out = g.frame_with(&click, 0.016, &mut s);
+        assert_eq!(out.opened, Some(at));
+    }
 }

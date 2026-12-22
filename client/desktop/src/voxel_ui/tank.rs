@@ -5,9 +5,23 @@
 
 use super::VoxelUi;
 use mw_play::{fluid_label, TankWindow, VoxelGame};
+use mw_ui::draw::Color;
 use mw_ui::i18n::{tr, tr_args};
 use mw_ui::{TankRow, UiAction};
 use mw_world::BlockPos;
+
+/// 液体在液量条上的颜色；没单独定的用青色。
+fn fluid_color(key: &str) -> Color {
+    Color::rgb(match key {
+        "water" => 0x2f6fd0,
+        "crude_oil" => 0x4a3b33,
+        "light_oil" | "naphtha" => 0xc99a3a,
+        "light_gas" | "hydrogen" => 0xb9c4d6,
+        "oxygen" => 0x8fd3e8,
+        k if k.starts_with("enriched_fuel") => 0x7bbf3a,
+        _ => 0x3aa89a,
+    })
+}
 
 impl VoxelUi {
     /// 单机右键储罐：读本机连柱并开页。那里没有工厂线时什么也不开。
@@ -50,6 +64,7 @@ impl VoxelUi {
                         c.amount as f32 / c.capacity as f32
                     },
                     marked: i == usize::from(win.at),
+                    color: fluid_color(c.fluid.as_deref().unwrap_or("")),
                 }
             })
             .collect();
