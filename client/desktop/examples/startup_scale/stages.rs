@@ -169,6 +169,8 @@ fn upload(mut set: TileSet) -> Result<(), String> {
     Ok(())
 }
 
+const SCREEN_ICONS: usize = 100;
+
 /// 界面首帧：读图标、开背包和配方页、画出来。
 fn ui(
     work: &Path,
@@ -176,8 +178,14 @@ fn ui(
     recipes: &mw_items::RecipeRegistry,
 ) -> Result<(), String> {
     let ctx = egui::Context::default();
-    stage("界面图标读盘、解码、上传", || {
-        mw_uipaint::PackIcons::load(&ctx, &[work.to_path_buf()], items)
+    // 图标用到才读：记开局登记加第一屏（约一百个图标）。
+    stage("界面图标登记与第一屏读取", || {
+        let icons = mw_uipaint::PackIcons::load(&ctx, &[work.to_path_buf()], items);
+        items
+            .ids()
+            .take(SCREEN_ICONS)
+            .filter(|&id| icons.has(id))
+            .count()
     });
     let data = Data { items, recipes };
     let mut inv = PlayerInv::new();

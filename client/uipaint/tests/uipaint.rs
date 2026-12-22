@@ -196,11 +196,20 @@ mod pack {
             .count()
     }
 
+    /// 把每个物品的图标都用一次。
+    fn read_all(icons: &PackIcons, items: &mw_items::ItemRegistry) {
+        items.ids().for_each(|id| {
+            icons.has(id);
+        });
+    }
+
     #[test]
     fn default_pack_icons_load_and_missing_ones_fall_back() {
         let (items, _) = builtin().unwrap();
         let ctx = Context::default();
-        let (icons, problems) = PackIcons::load(&ctx, &[default_pack()], &items);
+        let icons = PackIcons::load(&ctx, &[default_pack()], &items);
+        read_all(&icons, &items);
+        let problems = icons.take_problems();
         assert!(problems.is_empty(), "{problems:?}");
         assert_eq!(icons.loaded(), with_icon_file(&items));
         let textured = |key: &str| {
@@ -214,7 +223,7 @@ mod pack {
                 && textured("copper_ingot")
                 && textured("iron_ingot")
         );
-        let (none, _) = PackIcons::load(&ctx, &[], &items);
+        let none = PackIcons::load(&ctx, &[], &items);
         let log = items.id("log").unwrap();
         assert!(
             !shapes_for(&none, log)
@@ -238,7 +247,9 @@ mod pack {
         )
         .unwrap();
         let ctx = Context::default();
-        let (icons, problems) = PackIcons::load(&ctx, &[default_pack(), dir.clone()], &items);
+        let icons = PackIcons::load(&ctx, &[default_pack(), dir.clone()], &items);
+        read_all(&icons, &items);
+        let problems = icons.take_problems();
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(problems.len(), 1, "{problems:?}");
         assert!(problems[0].contains("coal.png"));
@@ -247,7 +258,8 @@ mod pack {
             with_icon_file(&items),
             "损坏的覆盖图标退回前一个包里的同名图标"
         );
-        let (none, _) = PackIcons::load(&ctx, &[], &items);
+        let none = PackIcons::load(&ctx, &[], &items);
+        read_all(&none, &items);
         assert_eq!(none.loaded(), 0);
     }
 }

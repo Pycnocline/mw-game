@@ -24,7 +24,7 @@ pub struct GameUi {
     actions: Vec<UiAction>,
     extra_events: Vec<UiEvent>,
     translator: Translator,
-    icons: Option<Box<dyn IconSource>>,
+    icons: Option<PackIcons>,
     /// 绘制命令没变时沿用上一帧的图形；命令列表的内存也来回复用。
     painted: PaintCache,
     list: DrawList,
@@ -220,19 +220,25 @@ impl GameUi {
             self.actions.extend(got);
         }
         if self.icons.is_none() {
-            let (mut icons, problems) =
-                PackIcons::load(ctx, &crate::voxel_pack::stack_dirs(), &self.items);
-            problems.iter().for_each(|p| eprintln!("材质包图标：{p}"));
+            let mut icons = PackIcons::load(ctx, &crate::voxel_pack::stack_dirs(), &self.items);
             match crate::block_icons::BlockIcons::load() {
-                Ok(blocks) => icons.fill(ctx, &self.items, &|name| {
+                Ok(blocks) => icons.fill(move |name| {
                     let icon = blocks.draw(&format!("base:{name}"))?;
                     Some((icon.width as usize, icon.px))
                 }),
                 Err(e) => eprintln!("方块图标：{e}"),
             }
-            self.icons = Some(Box::new(icons));
+            self.icons = Some(icons);
         }
-        let icons = self.icons.as_deref().unwrap_or(&FlatIcons);
+        let icons: &dyn IconSource = match &self.icons {
+            Some(icons) => {
+                for problem in icons.take_problems() {
+                    eprintln!("材质包图标：{problem}");
+                }
+                icons
+            }
+            None => &FlatIcons,
+        };
         self.list.cmds.clear();
         let shown = machine.as_deref();
         self.ui
