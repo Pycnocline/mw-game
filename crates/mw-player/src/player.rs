@@ -51,6 +51,8 @@ pub struct Player {
     use_latch: Option<HoldMode>,
     jump_tap: DoubleTap,
     sprint: Sprint,
+    /// 乘坐中的座位：脚底位置与视点高度。有座位时不做身体物理。
+    seat: Option<(Vec3, f32)>,
     prev_pos: Vec3,
     prev_eye: f32,
 }
@@ -67,6 +69,7 @@ impl Player {
             use_latch: None,
             jump_tap: DoubleTap::default(),
             sprint: Sprint::default(),
+            seat: None,
             prev_pos: pos,
             prev_eye: body.eye_height,
             body,
@@ -90,6 +93,19 @@ impl Player {
         self.body.apex_y = feet.y;
         self.prev_pos = feet;
         self.prev_eye = self.body.eye_height;
+    }
+
+    /// 坐到载具上（脚底位置、视点高度）或离开。坐着时身体跟着座位走，不受重力和移动输入影响；
+    /// 宿主每帧用新位置再设一次。
+    pub fn set_seat(&mut self, seat: Option<(Vec3, f32)>) {
+        self.seat = seat;
+        if let Some((feet, eye)) = seat {
+            self.body.eye_height = eye;
+            self.teleport(feet);
+            let b = &mut self.body;
+            (b.on_ground, b.in_liquid, b.head_in_liquid) = (true, false, false);
+            (b.crouching, b.sprinting, b.flying, b.fov_boost) = (false, false, false, 0.0);
+        }
     }
 
     pub fn camera(&self) -> Camera {
@@ -133,7 +149,7 @@ impl Player {
 
         let steps = self.clock.advance(frame_dt);
         let mut report = StepReport::default();
-        for _ in 0..steps {
+        for _ in 0..if self.seat.is_some() { 0 } else { steps } {
             self.prev_pos = self.body.pos;
             self.prev_eye = self.body.eye_height;
             report.merge(

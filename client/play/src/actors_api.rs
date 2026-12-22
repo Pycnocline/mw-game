@@ -50,7 +50,9 @@ impl VoxelGame {
 
     /// 对当前活跃生物执行 AABB 射线命中检测。
     pub fn hit_actor(&self, eye: [f32; 3], dir: [f32; 3], reach: f32) -> Option<ActorHit> {
-        let instances = self.actor_instances(1.0);
+        let mut instances = self.actor_instances(1.0);
+        // 坐着的那条船不挡自己的准星。
+        instances.retain(|a| Some(a.id) != self.riding());
         raycast_actors(eye, dir, reach, &instances)
     }
 

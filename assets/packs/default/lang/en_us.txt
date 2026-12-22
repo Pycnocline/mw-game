@@ -905,6 +905,7 @@ item.zinc_ore = Zinc Ore
 item.nickel_ore = Nickel Ore
 item.sulfur = Sulfur
 item.quartz = Quartz
+item.boat = Wooden Boat
 item.bucket = Bucket
 item.bucket_water = Water Bucket
 item.bucket_lava = Lava Bucket

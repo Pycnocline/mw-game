@@ -1,5 +1,4 @@
 //! 体素世界里的一局游戏：世界生成、区块流式加载、玩家和方块编辑串成每帧一次的调用。
-//!
 //! 本包不含窗口、输入设备和 GPU。默认启用 `factory` 和 `vault` 玩法包；关闭后仍是可建世界、采集、合成、建造、使用箱子和存读档的纯方块沙盒。
 
 mod access;
@@ -70,6 +69,7 @@ mod tool_use;
 mod vacuum;
 #[cfg(feature = "factory")]
 mod valve_api;
+pub mod vehicles;
 pub use dimension_api::main_dimension_slug;
 #[cfg(feature = "factory")]
 pub use mw_mod_structure::kiln_bricks;

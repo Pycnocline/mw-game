@@ -10,6 +10,7 @@ use crate::voxel::actor_humanoid::{push_humanoid, ActorSkin};
 use crate::voxel::actors::ActorRenderInstance;
 use crate::voxel::drops::push_box;
 use crate::voxel::mesh::ChunkMesh;
+use crate::voxel::vehicle_mesh::{push_boat, BOAT_KIND};
 use crate::voxel::CHUNK;
 use std::collections::BTreeMap;
 
@@ -50,6 +51,10 @@ pub fn actor_meshes(actors: &[ActorDraw], revision: u64) -> Vec<ChunkMesh> {
             a.pos[2] - origin[2],
         ];
         let light = [d.block_light, d.sky_light];
+        if a.kind_name == BOAT_KIND {
+            push_boat(&mut mesh.opaque, feet, a, d.tile, light);
+            continue;
+        }
         if let Some(skin) = &d.skin {
             push_humanoid(&mut mesh.opaque, feet, a, skin, light);
             continue;

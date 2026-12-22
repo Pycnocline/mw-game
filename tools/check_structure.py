@@ -86,7 +86,7 @@ PACKAGES = {
     "mw-runtime": ("crates/mw-runtime", {"mw-save", "mw-migrate", "mw-telemetry", "rayon"}),
     "mw-rehearsal": ("crates/mw-rehearsal", {"mw-content", "mw-factory-host", "mw-items", "mw-machine", "mw-mod-logistics", "mw-packs", "mw-runtime", "mw-sandbox", "mw-save", "mw-world"}), "mw-rehearsal-web": ("apps/mw-rehearsal-web", {"mw-rehearsal", "serde_json"}), **WIRING,
     "mw-scene": ("client", {"mw-machine", "mw-player", "mw-world", "glam", "serde", "serde_json"}),
-    "mw-player": ("crates/mw-player", {"glam", "mw-world"}),
+    "mw-player": ("crates/mw-player", {"glam", "mw-world"}), "mw-transport": ("crates/mw-transport", {"glam", "mw-player"}),
     "mw-chat": ("client/chat", {"mw-core"}),
     "mw-camera": ("crates/mw-camera", set()), "mw-map": ("crates/mw-map", set()), "mw-seed-preview": ("apps/mw-seed-preview", {"mw-map", "mw-map-world", "mw-maptile", "mw-world", "mw-worldgen"}), "mw-map-world": ("crates/mw-map-world", {"mw-map", "mw-world"}), "mw-maptile": ("crates/mw-maptile", {"mw-map"}),
     "mw-hudlayout": ("client/hudlayout", set()), "mw-vitals": ("crates/mw-vitals", set()),

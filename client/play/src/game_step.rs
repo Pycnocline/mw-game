@@ -34,7 +34,7 @@ impl VoxelGame {
         let player_ms = u32::try_from(dt_ms).unwrap_or(u32::MAX);
         self.settle_landing();
         self.settle_teleport();
-        let mut input = self.gate_input(*input);
+        let mut input = self.ride(self.gate_input(*input), dt);
         let mut notices = std::mem::take(&mut self.life.pending_notices);
         let mut pack_drops = Vec::new();
         let mut pending_damage = Vec::new();

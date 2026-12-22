@@ -174,7 +174,7 @@ WIRING = {
         "mw-pack-host", "mw-packs", "mw-player", "mw-player-store", "mw-power", "mw-migrate", "mw-runtime",
         "mw-sandbox",
         "mw-save", "mw-scene", "mw-stream", "mw-trace", "mw-vault", "mw-vault-host", "mw-vault-site",
-        "mw-vitals", "mw-world", "mw-worldgen",
+        "mw-vitals", "mw-world", "mw-worldgen", "mw-transport",
     }),
     "mw-network": ("network", {
         "anyhow", "aws-lc-rs", "mw-actions", "mw-camera", "mw-factory-host", "mw-vault-host", "mw-rehearsal", "mw-items", "mw-journal", "mw-mod-factory", "mw-mod-logistics", "mw-mod-actors", "mw-mod-containers", "mw-mod-diet",

@@ -905,6 +905,7 @@ item.zinc_ore = 锌矿
 item.nickel_ore = 镍矿
 item.sulfur = 硫磺
 item.quartz = 石英
+item.boat = 木船
 item.bucket = 桶
 item.bucket_water = 水桶
 item.bucket_lava = 熔岩桶

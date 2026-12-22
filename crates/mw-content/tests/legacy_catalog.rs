@@ -53,13 +53,12 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             + (225 + 6 + 145)
             + (51 + 44 + 49 + 91 + 54 + 91)
             + 2
-            + 1
-            // 混合粉物品：玻璃配料、硅还原混料、硫煤混粉。
+            + 1 // 3 为混合粉物品。
             + 3
             // 空电池：一至三级各一种，充电垫把它充成满电池。
             + 3
-            // 储块（铜、铁、煤）3 项，斧和铲（木、铜、铁）6 项。
-            + 9
+            // 储块（铜、铁、煤）3 项，斧和铲（木、铜、铁）6 项，木船 1 项。
+            + 10
             + EXTRA
     );
     // 10 为与旧表重复、改登记为别名的分片物品（见 shard_alias）。13 与 6 为洁净车间分组的物品与机器壳（最后接入）。46 为物流分片放置物品：三档箱、两档罐、八档大容量罐、封闭/宽口/宽封闭管各 8 档，加筛管、限量管、抽取管、驱动件与传输节点，再加分叉管与分拣管；
@@ -83,8 +82,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         let expected_id = if id.0 < door_id.0 - 17 {
             id
         } else {
-            // 门和床之外，沙盒目录末尾还有 3 种储块、漏斗与 6 件斧铲。
-            ItemId(id.0 + 2 + 3 + 1 + 6)
+            // 门和床之外，沙盒目录末尾还有 3 种储块、漏斗、6 件斧铲与木船。
+            ItemId(id.0 + 2 + 3 + 1 + 6 + 1)
         };
         // 生态方块 17 种插在蒸汽木叶之后，排在它后面的旧物品一起后移。
         let expected_id = if expected_id.0 > items.id("leaves_steam").unwrap().0 {
@@ -117,8 +116,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             .filter(|r| !r.id.ends_with("_from_block"))
             // 赤杉原木同样劈成木板。
             .filter(|r| r.id != "plank_from_redwood")
-            // 桶改用铁锭的底座配方。
-            .filter(|r| r.id != "bucket")
+            // 桶改用铁锭的底座配方；木船是底座后加的配方。
+            .filter(|r| !matches!(r.id.as_str(), "bucket" | "boat"))
             .map(|r| recipe_signature(&items, r))
             .collect();
         let old_makers: Vec<_> = old_recipes
@@ -137,7 +136,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
                     || matches!(r.id.as_str(), "copper_block" | "iron_block" | "coal_block")
                     // 桶改用铁锭，归底座配方表。
                     || r.id == "bucket"
-                    || r.id == "hopper"
+                    || matches!(r.id.as_str(), "hopper" | "boat")
                     || is_dig_tool(&r.id)
                     || (old.key == "plank" && matches!(r.id.as_str(), "wooden_door" | "bed"))
                     || (old.key == "fiber" && r.id == "bed")
@@ -181,8 +180,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     );
     assert_eq!(
         recipes.all().len(),
-        // 三个 1：赤杉原木劈木板、铁锭制桶（夹具里去掉了旧的铁板桶配方）、漏斗。
-        1 + 1 + 1 + old_recipes.all().len() + 3 + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5 + 63 + 6 + 5 - 4
+        // 四个 1：赤杉原木劈木板、铁锭制桶（夹具里去掉了旧的铁板桶配方）、漏斗、木船。
+        1 + 1 + 1 + 1 + old_recipes.all().len() + 3 + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5 + 63 + 6 + 5 - 4
             // 四种组件七档各一条装配机、一条组件线配方，再加首件菌种样本 1 条
             + 4 * 7 * 2 + 1
             // 蜂巢离心 17 条里产出已登记的 14 条（乳白蜂巢出鲜奶、油润蜂巢出植物油、酒香蜂巢出乙醇，三者的产出未登记，见 comb_recipes 测试）
@@ -225,7 +224,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
                 && !r.id.starts_with("shardm_")
                 // 储块的压制与拆回。
                 && !r.id.ends_with("_from_block")
-                && !matches!(r.id.as_str(), "bucket" | "copper_block" | "iron_block" | "coal_block")
+                && !matches!(r.id.as_str(), "bucket" | "boat" | "copper_block" | "iron_block" | "coal_block")
                 && !is_dig_tool(&r.id)
         })
         .map(|r| recipe_signature(&items, r))
@@ -272,9 +271,9 @@ fn bare_sandbox_and_extensions_do_not_cross_register() {
     assert!(regions.id("ruin_brick").is_some());
     assert!(regions.id("press").is_none());
     assert!(regions.id("vault_term").is_none());
-    // 装配另一个世界不能污染已存在的沙盒。32 条旧配方加铁锭制桶与赤杉劈木板，再加三种材料的斧和铲、漏斗。
-    assert_eq!(items.len(), 116);
-    assert_eq!(recipes.all().len(), 41);
+    // 装配另一个世界不能污染已存在的沙盒。32 条旧配方加铁锭制桶与赤杉劈木板，再加三种材料的斧和铲、漏斗和木船。
+    assert_eq!(items.len(), 117);
+    assert_eq!(recipes.all().len(), 42);
 }
 
 #[test]

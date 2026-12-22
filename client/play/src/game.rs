@@ -21,6 +21,7 @@ use std::sync::Arc;
 /// 一局可玩体素世界的宿主。不装工厂或库网时仍可作为完整方块沙盒运行。
 pub struct VoxelGame {
     pub(crate) remote_edits: Option<crate::remote::Edits>,
+    pub(crate) vehicles: crate::vehicles::Vehicles,
     /// 活动维度的实例；其余维度停放在 `dims` 里。
     pub(crate) dim: DimensionInstance,
     /// 维度实例表。
@@ -195,6 +196,7 @@ impl VoxelGame {
         life.respawn_bed = opened.respawn_bed;
         Self {
             remote_edits: None,
+            vehicles: Default::default(),
             utility: Default::default(),
             dim,
             dims,
@@ -291,6 +293,7 @@ impl VoxelGame {
         crate::drawer_use::depth_kit_use(self, input, survival, &mut out);
         if !used_door {
             bucket_use(self, input, survival, &mut out);
+            crate::vehicles::boat_use(self, input, survival, &mut out);
         }
         out
     }

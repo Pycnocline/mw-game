@@ -591,6 +591,21 @@
    }
   },
   {
+   "id": "boat",
+   "station": "workbench",
+   "shape": [
+    "P P",
+    "PPP"
+   ],
+   "key": {
+    "P": "plank"
+   },
+   "output": {
+    "item": "boat",
+    "count": 1
+   }
+  },
+  {
    "id": "bucket",
    "station": "workbench",
    "shape": [

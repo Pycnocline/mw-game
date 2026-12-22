@@ -799,6 +799,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:boat",
+      "texture": "item/boat"
+    },
+    {
       "key": "base:bog_flower",
       "texture": "item/bog_flower"
     },

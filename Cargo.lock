@@ -1695,6 +1695,14 @@ name = "mw-trace"
 version = "0.2.0"
 
 [[package]]
+name = "mw-transport"
+version = "0.2.0"
+dependencies = [
+ "glam",
+ "mw-player",
+]
+
+[[package]]
 name = "mw-ui"
 version = "0.2.0"
 dependencies = [

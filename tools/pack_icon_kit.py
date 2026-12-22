@@ -127,6 +127,17 @@ def shovel(size, head):
     return c.image()
 
 
+def boat(size):
+    w, c = RAMPS["wood"], Canvas(size)
+    c.poly([(1.5, 7), (14.5, 7), (12, 12.5), (4, 12.5)], w[2])
+    c.poly([(1.5, 7), (14.5, 7), (13.8, 8.4), (2.2, 8.4)], w[4])
+    c.poly([(3, 10.5), (13, 10.5), (12, 12.5), (4, 12.5)], w[1])
+    c.line((3, 9.5), (13, 9.5), 0.4, w[0])
+    c.line((5, 4), (11, 10), 0.9, w[3])
+    c.poly([(3.5, 2), (6, 3.5), (5, 5), (3, 3.5)], w[4])
+    return c.image()
+
+
 def dust(size, metal):
     """A small heap with a few bright grains on the lit slope."""
     r, c = _r(metal), Canvas(size)
@@ -227,7 +238,7 @@ def kit_icons(size):
     icons = {"stick": stick(size), "gear": gear(size), "wire": wire(size), "circuit": circuit(size),
              "coal": lump(size, "coal"), "charcoal": lump(size, "bark"),
              "sulfur": lump(size, "sulfur"), "quartz": lump(size, "quartz"),
-             "bucket": bucket(size), "plate": plate(size, "iron"), "iron_tube": tube(size, "iron")}
+             "bucket": bucket(size), "boat": boat(size), "plate": plate(size, "iron"), "iron_tube": tube(size, "iron")}
     for name, liquid in BUCKET_LIQUIDS.items():
         icons[name] = bucket(size, liquid)
     for metal in ("copper", "iron", "tin", "zinc", "nickel"):

@@ -21,6 +21,7 @@ pub mod shadow;
 pub mod skirt;
 pub mod sky;
 pub mod slots;
+pub mod vehicle_mesh;
 pub mod vertex;
 pub mod world_mesh;
 
