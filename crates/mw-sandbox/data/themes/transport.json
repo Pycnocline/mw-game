@@ -27,6 +27,13 @@
    "category": "tool",
    "max_stack": 1,
    "color": 7763574
+  },
+  {
+   "key": "saddle",
+   "name": "鞍",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 9127187
   }
  ],
  "recipes": [
@@ -91,6 +98,22 @@
    },
    "output": {
     "item": "cart",
+    "count": 1
+   }
+  },
+  {
+   "id": "saddle",
+   "station": "workbench",
+   "shape": [
+    "FFF",
+    "FIF"
+   ],
+   "key": {
+    "F": "fiber",
+    "I": "iron_ingot"
+   },
+   "output": {
+    "item": "saddle",
     "count": 1
    }
   }

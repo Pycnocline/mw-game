@@ -6391,6 +6391,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:saddle",
+      "texture": "item/saddle"
+    },
+    {
       "key": "base:salt",
       "texture": "item/salt"
     },

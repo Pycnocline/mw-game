@@ -39,6 +39,7 @@ fn legacy_registry() -> Registry {
         mw_transport::CART_KIND,
         mw_crew::DRONE_KIND,
         mw_crew::TRUCK_KIND,
+        mw_transport::MOUNT_KIND,
     ]
     .map(Into::into);
     builder.ids(ACTOR_KIND, kinds).unwrap();
@@ -116,8 +117,8 @@ fn ticks_match_the_raw_engines_for_any_step_size() {
     assert_eq!(fine.env.env().to_bytes(), legacy_env(&[1000], false));
     assert_eq!(fine.actors.clock_ms(), 1000);
     // 旧实现：直接在台账上整数推进。
-    // 种类号按名称次序：小船、矿车和两种工程单位都在游走者之前。
-    let kind = mw_runtime::Handle(4);
+    // 种类号按名称次序：载具、工程单位和坐骑都在游走者之前。
+    let kind = mw_runtime::Handle(5);
     let specs = std::collections::BTreeMap::from([(kind, WANDERER_SPEC)]);
     let mut book = mw_runtime::ActorBook::new();
     for i in 0..3 {

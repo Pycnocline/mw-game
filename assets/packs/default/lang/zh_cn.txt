@@ -1049,6 +1049,7 @@ item.boat = 木船
 item.rail = 铁轨
 item.rail_booster = 加速铁轨
 item.cart = 矿车
+item.saddle = 鞍
 item.bucket = 桶
 item.bucket_water = 水桶
 item.bucket_lava = 熔岩桶

@@ -58,6 +58,10 @@ pub(in crate::authority) mod plan {
 }
 
 impl AuthorityState {
+    pub(in crate::authority) fn saddle_target(&self, _: u64) -> Option<[i32; 3]> {
+        None
+    }
+
     pub(in crate::authority) fn step_husbandry(&mut self) -> Result<()> {
         Ok(())
     }

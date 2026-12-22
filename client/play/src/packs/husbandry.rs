@@ -11,7 +11,9 @@ use glam::IVec3;
 use mw_items::{Catalog, DataError, ItemRegistry};
 use mw_mod_husbandry::host::{hunt_yield, HusbandryHost, TroughUse, RAW_MEAT_ITEM};
 use mw_runtime::local::Interval;
+use mw_runtime::Residency;
 use mw_runtime::StateStore;
+use mw_transport::{MOUNT_HOST_KIND, MOUNT_KIND, SADDLE_ITEM};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World, WorldEvent};
 
 /// 畜牧包在共享注册表里的内容声明，与服务端同一份。
@@ -148,6 +150,27 @@ impl GameplayPack for HusbandryPack {
         }
         let [x, y, z] = rec.pose.pos_mm.map(|v| v.div_euclid(1_000));
         if ctx.drop_by_key(BlockPos::new(x, y, z), RAW_MEAT_ITEM, meat) {
+            ctx.actors.remove(actor_id);
+        }
+        InteractionOutcome::Consumed
+    }
+
+    fn on_use_actor(&mut self, actor_id: u64, ctx: &mut PackContext<'_>) -> InteractionOutcome {
+        // 手持鞍对野生奶畜：鞍扣一件，牲畜换成可以骑的坐骑。
+        if ctx.held_key() != Some(SADDLE_ITEM) || self.host.penned(actor_id) {
+            return InteractionOutcome::Ignored;
+        }
+        let Some(rec) = ctx.actors.record(actor_id) else {
+            return InteractionOutcome::Ignored;
+        };
+        if ctx.actors.kind_name(rec.kind) != Some(MOUNT_HOST_KIND) || !ctx.consume_held(1) {
+            return InteractionOutcome::Ignored;
+        }
+        if ctx
+            .actors
+            .spawn_kind(MOUNT_KIND, rec.pose.pos_mm, Some(Residency::Persistent))
+            .is_some()
+        {
             ctx.actors.remove(actor_id);
         }
         InteractionOutcome::Consumed

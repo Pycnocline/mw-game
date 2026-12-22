@@ -1,4 +1,4 @@
-//! 载具命令：放置扣手持物，收回放进背包，上下车只改内存里的乘坐关系。
+//! 载具命令：放置与上鞍扣手持物，收回放进背包，上下车只改内存里的乘坐关系。
 
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::handoff::Ledger;
@@ -10,7 +10,7 @@ use mw_journal::Handoff;
 use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerRead, PlayerStage};
 use mw_runtime::action::{Domain, ResKey};
 use mw_session::{Digest, OpId, PlayerId};
-use mw_transport::{item_of, BOAT_KIND, CART_KIND};
+use mw_transport::{item_of, BOAT_KIND, CART_KIND, MOUNT_HOST_KIND, MOUNT_KIND};
 use mw_world::{BlockPos, ChunkPos, CHUNK_SIZE};
 
 /// 触达余量：玩家与载具的位姿各有一刻的滞后，载具本身也有宽度。
@@ -68,6 +68,10 @@ fn apply(
     let (kind, at) = match op {
         0 => (BOAT_KIND.to_owned(), pos_mm),
         4 => (CART_KIND.to_owned(), pos_mm),
+        5 => {
+            let at = st.saddle_target(id).context("cannot saddle this animal")?;
+            (MOUNT_KIND.to_owned(), at)
+        }
         _ => {
             let (kind, pose) = st.wildlife.vehicle(id).context("no such vehicle")?;
             (kind, pose.pos_mm)
@@ -111,6 +115,13 @@ fn apply(
                 .spawn_vehicle(&kind, at, 0)
                 .context("spawn refused")?;
         }
+        5 => {
+            change_item(st, who, item, false, &receipt)?;
+            st.wildlife
+                .spawn_vehicle(&kind, at, 0)
+                .context("spawn refused")?;
+            st.wildlife.despawn(id);
+        }
         1 => {
             ensure!(!taken, "vehicle is taken");
             st.wildlife.set_rider(player.0, Some(id));
@@ -121,6 +132,10 @@ fn apply(
             change_item(st, who, item, true, &receipt)?;
             st.wildlife.set_rider(player.0, None);
             st.wildlife.despawn(id);
+            if kind == MOUNT_KIND {
+                // 取下鞍，牲畜还在原处；没装畜牧包时这个种类不存在，什么也不生成。
+                st.wildlife.spawn_kind(MOUNT_HOST_KIND, at);
+            }
         }
     }
     Ok(receipt)

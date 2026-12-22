@@ -4,8 +4,8 @@ use crate::game::VoxelGame;
 use glam::{IVec3, Vec3};
 use mw_player::{FrameInput, WorldView};
 use mw_transport::{
-    Boat, BoatDrive, BoatParams, Cart, CartDrive, CartParams, Heading, Rail, RailView,
-    BOAT_SEAT_UP, CART_SEAT_UP,
+    Boat, BoatDrive, BoatParams, Cart, CartDrive, CartParams, Heading, Mount, MountDrive,
+    MountParams, Rail, RailView, BOAT_SEAT_UP, CART_SEAT_UP, MOUNT_SEAT_UP,
 };
 use mw_world::{BlockPos, BlockRegistry};
 
@@ -13,6 +13,7 @@ use mw_world::{BlockPos, BlockRegistry};
 pub(crate) enum Motion {
     Boat(Boat),
     Cart(Cart),
+    Mount(Mount),
 }
 
 impl Motion {
@@ -20,6 +21,7 @@ impl Motion {
         match self {
             Self::Boat(b) => b.pos,
             Self::Cart(c) => c.pos(),
+            Self::Mount(m) => m.pos,
         }
     }
 
@@ -28,6 +30,7 @@ impl Motion {
         match self {
             Self::Boat(b) => b.yaw,
             Self::Cart(c) => c.yaw(),
+            Self::Mount(m) => m.yaw,
         }
     }
 
@@ -36,6 +39,7 @@ impl Motion {
         let up = match self {
             Self::Boat(_) => BOAT_SEAT_UP,
             Self::Cart(_) => CART_SEAT_UP,
+            Self::Mount(_) => MOUNT_SEAT_UP,
         };
         self.pos() + Vec3::Y * up
     }
@@ -90,6 +94,15 @@ pub(crate) fn advance(
                 flip,
             };
             c.step(&Rails(game), &CartParams::default(), drive, dt);
+        }
+        Motion::Mount(m) => {
+            let view = WorldView::new(game.dim.streamer.world(), &*game.registry);
+            let drive = MountDrive {
+                throttle: forward,
+                turn: right,
+                jump: input.is_some_and(|i| i.movement.jump),
+            };
+            m.step(&view, &MountParams::default(), drive, dt);
         }
     }
 }

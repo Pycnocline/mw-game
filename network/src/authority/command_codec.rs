@@ -257,7 +257,7 @@ impl AuthorityCommand {
                 })
             }
             21 => {
-                ensure!(input.len() == 21 && input[0] <= 4, "bad boat command");
+                ensure!(input.len() == 21 && input[0] <= 5, "bad boat command");
                 Ok(Self::Boat {
                     op: input[0],
                     id: u64::from_le_bytes(input[1..9].try_into()?),

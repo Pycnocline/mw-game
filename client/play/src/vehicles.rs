@@ -13,13 +13,16 @@ use mw_player::{FrameInput, VoxelView, WorldView};
 use mw_runtime::{ActorPose, ActorSpec, Residency};
 use mw_scene::voxel::actors::ActorRenderInstance;
 use mw_transport::{
-    item_of, Boat, BOAT_HALF_WIDTH_MM, BOAT_HEIGHT_MM, CART_HALF_WIDTH_MM, CART_HEIGHT_MM,
+    item_of, Boat, Mount, BOAT_HALF_WIDTH_MM, BOAT_HEIGHT_MM, CART_HALF_WIDTH_MM, CART_HEIGHT_MM,
+    MOUNT_HALF_WIDTH_MM, MOUNT_HEIGHT_MM,
 };
 use std::collections::BTreeMap;
 
 pub(crate) mod motion;
 mod place;
-pub use mw_transport::{BOAT_ITEM, BOAT_KIND, CART_ITEM, CART_KIND};
+pub use mw_transport::{
+    BOAT_ITEM, BOAT_KIND, CART_ITEM, CART_KIND, MOUNT_HOST_KIND, MOUNT_KIND, SADDLE_ITEM,
+};
 pub(crate) use place::{place_spot, vehicle_use};
 
 /// 画船用的方块贴图。
@@ -35,6 +38,15 @@ pub(crate) const BOAT_SPEC: ActorSpec = ActorSpec {
 pub(crate) const CART_SPEC: ActorSpec = ActorSpec {
     half_width_mm: CART_HALF_WIDTH_MM,
     height_mm: CART_HEIGHT_MM,
+    speed_mm_s: 0,
+    residency: Residency::Persistent,
+};
+
+/// 画坐骑用的方块贴图。
+pub(crate) const MOUNT_TILE: &str = "base:dirt";
+pub(crate) const MOUNT_SPEC: ActorSpec = ActorSpec {
+    half_width_mm: MOUNT_HALF_WIDTH_MM,
+    height_mm: MOUNT_HEIGHT_MM,
     speed_mm_s: 0,
     residency: Residency::Persistent,
 };
@@ -85,6 +97,11 @@ impl VoxelGame {
         self.spawn_vehicle(CART_KIND, Motion::Cart(cart))
     }
 
+    /// 在 `feet` 放一只上好鞍的坐骑（`yaw` 按玩家朝向）。联机时返回 `None`。
+    pub fn spawn_mount(&mut self, feet: Vec3, yaw: f32) -> Option<u64> {
+        self.spawn_vehicle(MOUNT_KIND, Motion::Mount(Mount::new(feet, yaw)))
+    }
+
     fn spawn_vehicle(&mut self, kind: &str, m: Motion) -> Option<u64> {
         let id = self.spawn_actor_kind(kind, pose(&m).pos_mm, None)?;
         self.dim.actors.set_actor_next_turn_ms(id, u64::MAX);
@@ -105,6 +122,11 @@ impl VoxelGame {
         // 上车那一下可能正按着潜行或后退，要松开再按才算。
         self.vehicles.sneak_down = true;
         self.vehicles.back_down = true;
+        // 坐骑听缰绳：上去时转到骑手看的方向。
+        let look = self.player.look.yaw;
+        if let Some(Motion::Mount(m)) = self.vehicles.motions.get_mut(&id) {
+            m.yaw = look;
+        }
         if let Some(m) = self.motion(id) {
             self.player.teleport(m.seat());
             self.player.set_seat(Some((m.seat(), SEAT_EYE)));
@@ -153,6 +175,8 @@ impl VoxelGame {
         let yaw = flip_yaw((rec.pose.yaw_mdeg as f32 / 1000.0).to_radians());
         let m = if kind == CART_KIND {
             Motion::Cart(cart_at(self, pos, yaw)?)
+        } else if kind == MOUNT_KIND {
+            Motion::Mount(Mount::new(pos, yaw))
         } else {
             Motion::Boat(Boat::new(pos, yaw))
         };
@@ -243,6 +267,10 @@ impl VoxelGame {
         };
         self.dim.actors.remove_actor(id);
         self.vehicles.motions.remove(&id);
+        // 取下鞍，牲畜还在原处。没装畜牧包时这个种类不存在，什么也不生成。
+        if item_of(MOUNT_KIND) == Some(key) {
+            self.spawn_actor_kind(MOUNT_HOST_KIND, rec.pose.pos_mm, None);
+        }
         let Some(s) = survival.filter(|s| s.mode == Mode::Survival) else {
             return;
         };

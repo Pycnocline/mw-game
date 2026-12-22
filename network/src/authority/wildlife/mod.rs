@@ -115,6 +115,7 @@ impl Wildlife {
             (mw_transport::CART_KIND, vehicles::CART_SPEC),
             (mw_crew::DRONE_KIND, crew::DRONE_SPEC),
             (mw_crew::TRUCK_KIND, crew::TRUCK_SPEC),
+            (mw_transport::MOUNT_KIND, vehicles::MOUNT_SPEC),
             (WANDERER, WANDERER_SPEC),
         ]
         .into_iter()

@@ -22,11 +22,25 @@ pub const CART_HEIGHT_MM: i32 = 600;
 /// 坐在矿车里时脚底比车底高多少。
 pub const CART_SEAT_UP: f32 = 0.1;
 
+/// 上了鞍的坐骑的生物种类名。
+pub const MOUNT_KIND: &str = "base:mount";
+/// 能上鞍的野生牲畜种类（畜牧玩法包登记）；取下鞍后变回它。
+pub const MOUNT_HOST_KIND: &str = "base:animal_dairy";
+/// 鞍的物品标识。
+pub const SADDLE_ITEM: &str = "saddle";
+/// 坐骑实体的半宽，毫米。
+pub const MOUNT_HALF_WIDTH_MM: i32 = 450;
+/// 坐骑实体的高度，毫米。
+pub const MOUNT_HEIGHT_MM: i32 = 1_100;
+/// 骑手脚底比坐骑脚底高多少。
+pub const MOUNT_SEAT_UP: f32 = 1.1;
+
 /// 载具种类对应的物品标识；不是载具时返回 `None`。
 pub fn item_of(kind: &str) -> Option<&'static str> {
     match kind {
         BOAT_KIND => Some(BOAT_ITEM),
         CART_KIND => Some(CART_ITEM),
+        MOUNT_KIND => Some(SADDLE_ITEM),
         _ => None,
     }
 }

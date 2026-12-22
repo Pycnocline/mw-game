@@ -5,7 +5,7 @@ use crate::pack_dispatch::MELEE_COOLDOWN_MS;
 use crate::survival::Survival;
 use crate::VoxelGame;
 use mw_player::{FrameInput, FrameOutput as PlayerOutput};
-use mw_transport::{item_of, BOAT_ITEM, CART_ITEM};
+use mw_transport::{item_of, BOAT_ITEM, CART_ITEM, MOUNT_HOST_KIND, SADDLE_ITEM};
 
 /// 命令里的操作号，与服务端一致。
 pub(crate) const PLACE: u8 = 0;
@@ -13,6 +13,7 @@ pub(crate) const BOARD: u8 = 1;
 pub(crate) const LEAVE: u8 = 2;
 pub(crate) const TAKE: u8 = 3;
 pub(crate) const PLACE_CART: u8 = 4;
+pub(crate) const SADDLE: u8 = 5;
 
 impl VoxelGame {
     pub(crate) fn push_remote_boat(&mut self, op: u8, id: u64) {
@@ -23,7 +24,7 @@ impl VoxelGame {
         });
     }
 
-    /// 对着船按键是上船或收船；手持船右键是放船。返回这次按键是否已有去处。
+    /// 对着载具按键是上去或收起；手持船或矿车右键是放下，手持鞍对牲畜右键是上鞍。返回这次按键是否已有去处。
     pub(crate) fn pick_remote_boat(
         &mut self,
         input: &FrameInput,
@@ -31,11 +32,24 @@ impl VoxelGame {
         survival: Option<&Survival<'_>>,
     ) -> bool {
         let dir = self.player.look.direction().to_array();
-        let aimed = self
+        let actor = self
             .hit_actor(out.camera.eye.to_array(), dir, self.player.cfg.reach)
-            .filter(|h| item_of(&h.kind_name).is_some())
             .filter(|h| out.target.is_none_or(|bt| bt.distance > h.distance));
-        if let Some(hit) = aimed {
+        let holding = |item: &str| {
+            survival.is_some_and(|s| {
+                s.inv
+                    .held()
+                    .is_some_and(|h| s.items.get(h.item).key == item)
+            })
+        };
+        if let Some(hit) = actor.as_ref().filter(|h| h.kind_name == MOUNT_HOST_KIND) {
+            let saddle = input.use_pressed && holding(SADDLE_ITEM);
+            if saddle {
+                self.push_remote_boat(SADDLE, hit.id);
+            }
+            return saddle;
+        }
+        if let Some(hit) = actor.filter(|h| item_of(&h.kind_name).is_some()) {
             if input.use_pressed {
                 self.board(hit.id);
                 return true;
