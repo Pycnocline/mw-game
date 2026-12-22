@@ -237,6 +237,14 @@ impl Body {
             }
         }
 
+        // 滑翔：离地下落时限住下落速度、朝视线水平前进，坠落高度从当前位置重新算。
+        if let Some((fall, forward)) = c.glide {
+            if !was_ground && !self.in_liquid && !ladder && self.vel.y < 0.0 {
+                self.vel = Vec3::new(s * forward, self.vel.y.max(-fall), -co * forward);
+                self.apex_y = self.pos.y;
+            }
+        }
+
         let dy = self.vel.y * dt;
         let ay = sweep(v, &self.aabb(c), 1, dy);
         self.pos.y += ay;

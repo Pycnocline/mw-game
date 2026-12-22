@@ -1,12 +1,14 @@
 //! 实用方块的宿主适配：升降台、弹跳垫、门铃。薄适配，规则在 `mw-mod-blocks::utility`。
 //!
-//! 升降台与弹跳垫按帧看玩家脚下，门铃走右键。保险箱、疗养垫、滑翔翼、海绵与液位显示板暂未接。
+//! 升降台与弹跳垫按帧看玩家脚下，门铃、海绵与液位显示板走右键。保险箱与疗养垫暂未接。
 //! 联机时位移照常由本机发起，服务端在位姿核对里认可升降台的跨层移动。
 
 use crate::game::VoxelGame;
 use glam::Vec3;
 use mw_items::tools_utility_blocks_later::{bounce_land, Lift};
-use mw_mod_blocks::utility::{lift_to, pad_under, BOUNCE_PAD, DESK_BELL, LIFT_PAD};
+#[cfg(feature = "factory")]
+use mw_mod_blocks::utility::FLUID_GAUGE;
+use mw_mod_blocks::utility::{lift_to, pad_under, soak, BOUNCE_PAD, DESK_BELL, LIFT_PAD, SPONGE};
 use mw_player::{Landing, StepReport};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry};
 
@@ -98,7 +100,48 @@ impl VoxelGame {
 }
 
 impl VoxelGame {
-    /// 右键门铃（发声）；是则返回真。
+    /// 液位显示板读的储罐：六个邻格里第一个。
+    #[cfg(feature = "factory")]
+    pub(crate) fn gauge_target(&self, at: BlockPos) -> Option<BlockPos> {
+        let gauge = self.block(at).and_then(|id| self.registry.def(id))?;
+        if gauge.name.strip_prefix("base:") != Some(FLUID_GAUGE) {
+            return None;
+        }
+        [
+            [0, -1, 0],
+            [1, 0, 0],
+            [-1, 0, 0],
+            [0, 0, 1],
+            [0, 0, -1],
+            [0, 1, 0],
+        ]
+        .into_iter()
+        .map(|d| at.offset(d))
+        .find(|&p| self.is_tank_at(p))
+    }
+
+    /// 右键干海绵：吸走周围水源。
+    fn use_sponge(&mut self, at: BlockPos) -> bool {
+        let reg = self.registry.clone();
+        let world = self.dim.streamer.world();
+        let name_at = |p| {
+            world
+                .block(p)
+                .and_then(|id| reg.def(id).map(|d| d.name.clone()))
+        };
+        let Some(writes) = soak(&name_at, at) else {
+            return false;
+        };
+        for (p, name) in writes {
+            if let Some(id) = reg.lookup(&name) {
+                self.dim.streamer.world_mut().set_block_with(p, id, &*reg);
+                self.dim.streamer.mark_interactive(p);
+            }
+        }
+        true
+    }
+
+    /// 右键门铃（发声）或干海绵（吸水）；有响应返回真。
     pub(crate) fn use_utility(&mut self, at: BlockPos, notes: &mut Vec<String>) -> bool {
         let Some(name) = self
             .dim
@@ -115,6 +158,7 @@ impl VoxelGame {
                 notes.push(crate::i18n::tr("play.utility.bell"));
                 true
             }
+            Some(SPONGE) => self.use_sponge(at),
             _ => false,
         }
     }

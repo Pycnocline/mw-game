@@ -1,12 +1,24 @@
 //! 穿戴中的饰品对玩法的影响。数值规则在 `mw-gear`，这里只把结果交给玩家移动和生命。
 
 use crate::{Survival, VoxelGame};
+use mw_items::tools_utility_blocks_later::{
+    GLIDER_FALL_MILLI_PER_SEC, GLIDER_FORWARD_MILLI_PER_SEC,
+};
+
+/// 滑翔翼的（下落，水平）速度，格每秒。
+const GLIDE: (f32, f32) = (
+    GLIDER_FALL_MILLI_PER_SEC as f32 / 1000.0,
+    GLIDER_FORWARD_MILLI_PER_SEC as f32 / 1000.0,
+);
 
 impl VoxelGame {
     /// 按当前饰品设置移动倍率，每帧在玩家移动之前调用。
     pub(crate) fn wear_effects(&mut self, survival: Option<&Survival<'_>>) {
         self.player.cfg.gear_scale =
             survival.map_or(1.0, |s| s.inv.loadout(s.items).speed(1000) as f32 / 1000.0);
+        self.player.cfg.glide = survival
+            .and_then(|s| s.inv.held().map(|h| s.items.get(h.item).key == "glider"))
+            .and_then(|held| held.then_some(GLIDE));
         #[cfg(feature = "factory")]
         if survival.is_some_and(|s| s.inv.loadout(s.items).shielded()) {
             self.life.shield.get_or_insert_with(Default::default);

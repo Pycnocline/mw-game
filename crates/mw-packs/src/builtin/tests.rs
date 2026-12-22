@@ -132,9 +132,10 @@ fn open_variants_are_appended_after_every_placeholder() {
     assert_eq!(end + 1, with.len());
     assert_eq!(crate::register_frequency_chest(&mut with).unwrap(), 0);
     let names = mw_mod_blocks::open_blocks();
-    // 依次是谜题状态方块、监控探头、指挥台与工程仓、废城地图方块、通用机柜、载具部件，“开”状态在它们之前。
+    // 依次是谜题状态方块、湿海绵、监控探头、指挥台与工程仓、废城地图方块、通用机柜、载具部件，“开”状态在它们之前。
     let len = with.len()
         - mw_mod_blocks::puzzles::state_blocks().len()
+        - 1 // 湿海绵
         - usize::from(mw_mod_camera::FACINGS)
         - 2 // 指挥台与工程仓
         - crate::expedition::BLOCKS.len()

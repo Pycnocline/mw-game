@@ -237,3 +237,23 @@ fn trajectory_is_independent_of_frame_rate() {
         "{a:?} {b:?} {c:?}"
     );
 }
+
+#[test]
+fn gliding_caps_the_fall_and_lands_softly() {
+    let w = GridView::flat();
+    let c = PlayerConfig {
+        glide: Some((2.0, 8.0)),
+        ..PlayerConfig::default()
+    };
+    let mut b = Body::new(Vec3::new(0.5, 10.0, 0.5), &c);
+    run(&mut b, &w, &c, MoveInput::default(), 1.0);
+    // 朝向 0 是 -z。
+    assert!((b.vel.y + 2.0).abs() < 1e-3, "下落限到 2：{}", b.vel.y);
+    assert!((b.vel.z + 8.0).abs() < 1e-3, "水平 8：{}", b.vel.z);
+    let mut landing = None;
+    for _ in 0..600 {
+        landing = landing.or(b.step(&w, &c, 0.0, &MoveInput::default(), DT).landed);
+    }
+    let l = landing.expect("落地");
+    assert!(l.fall < 0.1, "滑翔落地不算坠落：{}", l.fall);
+}

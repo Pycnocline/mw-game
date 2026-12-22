@@ -1,6 +1,6 @@
 # tools-utility-blocks-later 分片
 
-实用方块后期组的 8 个条目（方块 6、流体 1、物品 1）。规则见 `mw_items::tools_utility_blocks_later`，测试见 `crates/mw-items/tests/tools_utility_blocks_later.rs`。
+实用方块后期组的 8 个条目（方块 7、物品 1）。规则见 `mw_items::tools_utility_blocks_later`，测试见 `crates/mw-items/tests/tools_utility_blocks_later.rs`。
 
 ## 字段表
 
@@ -24,6 +24,12 @@
 - 滑翔翼：速度按毫格每秒算，随调用方给的每秒刻数换算成每刻位移，整数向下取整。
 - 海绵：半径按欧氏距离理解；吸水按由近到远、同距按 (y, x, z) 顺序，吸满即变湿。
 - 弹跳垫：潜行时穿过，视为不触发弹跳与免伤（说明列只写“潜行穿过”）。
+
+## 接线取舍（暂定，待平衡）
+
+- 海绵改为右键吸水（不在放下时自动吸），吸满 64 个水源换成湿海绵，吸不满保持干燥可再用；熔炉烘干 4 秒。
+- 滑翔翼手持且下落时生效，只在本机算移动与坠落。
+- 液位显示板右键打开相邻储罐的页面（下、四周、上的第一个）；流向未显示。
 
 ## 待设计（说明列未给出，不编造）
 

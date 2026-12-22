@@ -6,7 +6,7 @@
 use crate::openable::{find, has_collision, Phase, SALOON_KEY};
 use crate::puzzles::{plan_chisel, plan_rotate, CRACKED, CROSS, WIRES};
 use crate::toggle::{plan_toggle, Outcome, UseCtx};
-use crate::utility::{BOUNCE_PAD, DESK_BELL, LIFT_PAD};
+use crate::utility::{soak, BOUNCE_PAD, DESK_BELL, LIFT_PAD, SPONGE};
 use mw_world::BlockPos;
 
 /// 宿主传入的权威条件。
@@ -35,7 +35,7 @@ pub fn interactive(name: &str) -> bool {
                 .strip_prefix(*w)
                 .is_some_and(|r| matches!(r, "_r1" | "_r2" | "_r3"))
     };
-    key == CROSS || CRACKED.contains(&key) || WIRES.iter().any(wire)
+    key == SPONGE || key == CROSS || CRACKED.contains(&key) || WIRES.iter().any(wire)
 }
 
 /// 右键开合或凿开被拒时给玩家的原因；能做成或与本模块无关时为 `None`。
@@ -76,6 +76,9 @@ pub fn interact(
             (Outcome::Opened | Outcome::Closed, Some(next)) => Some(vec![(at, next)]),
             _ => None,
         };
+    }
+    if name.strip_prefix("base:") == Some(SPONGE) {
+        return soak(name_at, at);
     }
     if plan_chisel(&name, ctx.has_pickaxe) {
         return Some(vec![(at, "base:air".to_owned())]);

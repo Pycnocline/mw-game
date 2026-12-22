@@ -73,6 +73,7 @@ impl PackContent for Blocks {
         }
         register_utility(registry)?;
         register_puzzles(registry)?;
+        register_wet_sponge(registry)?;
         crate::camera::register_block(registry)?;
         crate::command_post::register_block(registry)?;
         crate::expedition::register_blocks(registry)?;
@@ -86,6 +87,7 @@ impl PackContent for Blocks {
         _known: &ItemRegistry,
     ) -> Result<(), DataError> {
         crate::camera::append_item(catalog)?;
+        append_wet_sponge(catalog)?;
         crate::command_post::append_item(catalog)?;
         crate::rack::append_items(catalog)?;
         crate::vehicle::append_items(catalog)
@@ -94,6 +96,16 @@ impl PackContent for Blocks {
     fn finish_items(&self, catalog: &mut Catalog) -> Result<(), DataError> {
         crate::vehicle::eras::finish(catalog)
     }
+}
+
+/// 湿海绵物品与熔炉烘干配方（耗时待平衡）。
+fn append_wet_sponge(catalog: &mut Catalog) -> Result<(), DataError> {
+    let items = r#"{"items": [{"key": "wet_sponge", "name": "湿海绵", "category": "block",
+        "max_stack": 64, "color": 9474120}]}"#;
+    let recipes = r#"{"recipes": [{"id": "dry_sponge", "station": "furnace",
+        "inputs": [{"item": "wet_sponge", "count": 1}], "time_ms": 4000, "energy": 0,
+        "output": {"item": "sponge", "count": 1}}]}"#;
+    catalog.append(items, recipes)
 }
 
 /// 宝库谜题：导线与裂纹表面可右键使用，导线块与灯换成真实外形，末尾追加朝向与通电状态。
@@ -150,16 +162,33 @@ fn register_puzzles(registry: &mut Registry) -> Result<(), String> {
     Ok(())
 }
 
+/// 湿海绵：末尾追加的方块，沿用海绵的定义。
+fn register_wet_sponge(registry: &mut Registry) -> Result<(), String> {
+    let name = format!("base:{}", utility::WET_SPONGE);
+    let dry = registry
+        .lookup(&format!("base:{}", utility::SPONGE))
+        .and_then(|id| registry.def(id).cloned());
+    if let (None, Some(mut def)) = (registry.lookup(&name), dry) {
+        def.name = name;
+        def.usable = false;
+        registry.register(def)?;
+    }
+    Ok(())
+}
+
 /// 实用方块：升降台与弹跳垫是踩得上去的薄板，门铃可右键使用。
 fn register_utility(registry: &mut Registry) -> Result<(), String> {
     for (key, usable, solid) in [
         (utility::LIFT_PAD, false, true),
         (utility::BOUNCE_PAD, false, true),
         (utility::DESK_BELL, true, false),
+        (utility::SPONGE, true, true),
+        (utility::FLUID_GAUGE, true, true),
     ] {
         if let Some(id) = registry.lookup(&format!("base:{key}")) {
             registry.update(id, |d| {
-                d.opaque = false;
+                // 海绵与显示板仍是整格外形，照常遮挡。
+                d.opaque &= key == utility::SPONGE || key == utility::FLUID_GAUGE;
                 d.solid = solid;
                 d.usable = usable;
             })?;

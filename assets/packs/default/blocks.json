@@ -14134,6 +14134,16 @@
       "render": "cutout",
       "texture": "flower_yellow"
     },
+    "base:fluid_gauge": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_gauge_amber",
+        "side": "tech_hull_machine_gauge_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:fluid_pipe": {
       "arm": "fluid_pipe_t0_arm",
       "core": "fluid_pipe_t0_core",
@@ -47403,6 +47413,15 @@
         "front": "tech_pearl_machine_rain_frost",
         "side": "tech_pearl_machine_rain_frost",
         "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
+    "base:wet_sponge": {
+      "faces": {
+        "down": "sponge",
+        "front": "sponge",
+        "side": "sponge",
+        "up": "dirt"
       },
       "model": "faces"
     },

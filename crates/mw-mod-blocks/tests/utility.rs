@@ -48,3 +48,32 @@ fn a_pad_is_found_in_the_feet_cell_or_the_cell_below() {
     assert_eq!(found(7), None);
     assert_eq!(pad_under(&w, &reg, BlockPos::new(1, 5, 1), LIFT_PAD), None);
 }
+
+#[test]
+fn sponge_takes_sources_within_four_cells_and_turns_wet_when_full() {
+    use mw_mod_blocks::utility::soak;
+    let at = mw_world::BlockPos::new(0, 0, 0);
+    // x 从 -4 到 4 共 9 格里除海绵自己都是水源；(4,1,0) 距离平方 17，超出半径 4。
+    let name = |p: mw_world::BlockPos| {
+        let n = if p == at {
+            "base:sponge"
+        } else if (p.y == 0 && p.z == 0 && p.x.abs() <= 4) || (p.x, p.y, p.z) == (4, 1, 0) {
+            "base:water"
+        } else {
+            "base:air"
+        };
+        Some(n.to_owned())
+    };
+    let writes = soak(&name, at).unwrap();
+    assert_eq!(writes.len(), 8, "8 个水源换成空气，不满 64 保持干燥");
+    assert!(writes.iter().all(|(_, n)| n == "base:air"));
+    // 整片水：半径 4 内远多于 64 格，吸满 64 个并换成湿海绵。
+    let sea =
+        |p: mw_world::BlockPos| Some(if p == at { "base:sponge" } else { "base:water" }.to_owned());
+    let writes = soak(&sea, at).unwrap();
+    assert_eq!(writes.len(), 65);
+    assert_eq!(writes[64], (at, "base:wet_sponge".to_owned()));
+    let dry =
+        |p: mw_world::BlockPos| Some(if p == at { "base:sponge" } else { "base:air" }.to_owned());
+    assert!(soak(&dry, at).is_none());
+}

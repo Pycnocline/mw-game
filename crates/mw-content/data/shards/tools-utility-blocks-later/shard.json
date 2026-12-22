@@ -37,7 +37,7 @@
   },
   {
    "id": "base:fluid_gauge",
-   "kind": "fluid",
+   "kind": "block",
    "tier": 1,
    "fields": {
     "mount": "wall_plate_beside_tank",

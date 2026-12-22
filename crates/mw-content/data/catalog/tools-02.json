@@ -1193,11 +1193,14 @@
         "base:fluid_gauge"
       ],
       "name": "液位显示板",
-      "kind": "fluid",
+      "kind": "block",
       "tier": "t1",
       "role": "贴在罐旁的墙板，显示相邻罐的存量与流向；只读",
       "origin": "utility-blocks",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:fluid_gauge"
+      ]
     },
     {
       "file": "content-extra-build",

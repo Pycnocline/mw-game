@@ -182,7 +182,7 @@ geothermal_.* | brass port heat crystal
 grain_bin | timber carved seed gold
 grid_diode | hull port diode amber
 grid_label|tier_plaque | hull machine tag amber
-grid_meter|readout_plate|reservoir_gauge | hull machine gauge amber
+grid_meter|readout_plate|reservoir_gauge|fluid_gauge | hull machine gauge amber
 grindstone | stone carved ring steel
 guard_turret|turret_wall | hull machine target crystal
 herb_distillery | timber carved flask tubegreen

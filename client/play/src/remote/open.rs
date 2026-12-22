@@ -56,8 +56,8 @@ impl VoxelGame {
             ask.furnace = Some(at);
         } else if self.registry.lookup("base:workbench") == Some(id) {
             ask.bench = true;
-        } else if self.tank_here(at) {
-            ask.tank = Some(at);
+        } else if let Some(tank) = self.tank_here(at).then_some(at).or_else(|| self.gauge(at)) {
+            ask.tank = Some(tank);
         } else if self.vault_here(id) {
             ask.vault = Some(at);
         } else if self.registry.is_usable(id) || self.site_here(id) {
@@ -92,6 +92,19 @@ impl VoxelGame {
         {
             let _ = id;
             false
+        }
+    }
+
+    /// 液位显示板读的储罐。
+    fn gauge(&self, at: BlockPos) -> Option<BlockPos> {
+        #[cfg(feature = "factory")]
+        {
+            self.gauge_target(at)
+        }
+        #[cfg(not(feature = "factory"))]
+        {
+            let _ = at;
+            None
         }
     }
 
