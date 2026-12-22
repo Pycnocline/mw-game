@@ -49,7 +49,7 @@ fn prefixed(label: &str) -> &'static str {
     } else if starts(&["egui", "hud"]) {
         "hud"
     } else if starts(&[
-        "cloud", "upscale", "own ", "dilate", "post", "rain", "sky ", "air ", "wave",
+        "cloud", "upscale", "own ", "dilate", "peek", "post", "rain", "sky ", "air ", "wave",
     ]) {
         "effects"
     } else if starts(&["voxel grid", "lab ", "radiance", "horizon", "occlusion"]) {

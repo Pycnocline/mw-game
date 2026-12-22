@@ -27,12 +27,14 @@ mod lamp_maps;
 pub mod layers;
 mod mirror;
 mod motion;
+pub(crate) mod overdraw;
 pub mod pack;
 pub mod pack_load;
 #[cfg(test)]
 mod pack_load_tests;
 mod pack_tiles;
 pub(crate) mod parts;
+mod peeks;
 pub(crate) mod pipeline_set;
 mod pipelines;
 mod quads;

@@ -119,11 +119,12 @@ fn read(game: &mut VoxelGame, cell: IVec3) -> Vec<String> {
 }
 
 impl Overlay {
-    /// 开发者面板：F6 探针和钉住的方块。
+    /// 开发者面板：F6 探针、中间画面的说明和钉住的方块。
     pub(super) fn draw_tools(&self, p: &Painter, screen: Rect) {
         if self.probe_panel {
             self.draw_probe(p, screen);
         }
+        self.draw_peek(p, screen);
         let Some(cell) = self.pin.cell else {
             return;
         };

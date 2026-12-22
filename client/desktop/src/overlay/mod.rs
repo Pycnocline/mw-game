@@ -29,6 +29,7 @@ mod map_full;
 mod map_source;
 mod map_store;
 mod net_draw;
+mod peek;
 mod persist;
 mod pin;
 mod points_io;
@@ -69,6 +70,8 @@ pub struct Overlay {
     pub time_hold: time_hold::TimeHold,
     /// F3+I 钉住一个方块看状态。
     pub pin: pin::Pin,
+    /// F3+V、F3+C、F3+O 看中间画面。
+    pub peek: peek::Peeker,
     /// F6 开发者探针面板。
     pub probe_panel: bool,
     /// 命令想放进系统剪贴板的文字，由窗口循环取走。
@@ -119,6 +122,7 @@ impl Overlay {
             gpu_export: Default::default(),
             time_hold: Default::default(),
             pin: Default::default(),
+            peek: Default::default(),
             chat: Chat::default(),
             clock: DayClock::default(),
             waypoints: PlayerView::new(points_io::SOLO, &main_slug, cfg!(feature = "claims")),

@@ -136,6 +136,10 @@ impl Clouds {
         }
     }
 
+    pub fn sheet(&self) -> Option<&TextureView> {
+        self.sheet.as_ref().map(|(_, view)| view)
+    }
+
     pub fn shade(&self) -> Option<&TextureView> {
         self.shade.as_ref()
     }

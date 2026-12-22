@@ -60,7 +60,7 @@ pub(crate) struct Layouts {
     /// 第 0 组：全局量、镜头和天空。
     pub(super) globals: BindGroupLayout,
     sky: PipelineLayout,
-    base: PipelineLayout,
+    pub(super) base: PipelineLayout,
     shadowed: PipelineLayout,
     shadow: BindGroupLayout,
     lighting: PipelineLayout,

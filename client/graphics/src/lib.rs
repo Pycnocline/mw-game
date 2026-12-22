@@ -16,6 +16,7 @@ mod hud_sync;
 pub mod lights;
 mod memory;
 mod motion;
+pub mod peek;
 mod pipeline;
 pub mod players;
 mod post;
@@ -72,6 +73,7 @@ pub struct Renderer {
     generation: Option<framegen::Generation>,
     generation_problem: Option<String>,
     shots: capture::Shots,
+    peek: peek::Peeking,
     /// 离屏且不存图时画进这里，只有基准会用到。
     scratch: Option<Texture>,
     /// Time of day, 0 = midnight, 0.5 = noon. Drives sky, fog and skylight.
@@ -126,6 +128,7 @@ impl Renderer {
             generation: None,
             generation_problem: None,
             shots: Default::default(),
+            peek: Default::default(),
             scratch: None,
             time_of_day: 0.45,
             revision: None,

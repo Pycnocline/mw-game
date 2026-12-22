@@ -102,6 +102,7 @@ struct Play {
 
 impl Play {
     fn into_shell(mut self) -> Shell {
+        self.gpu.set_peek(None);
         self.invalidate_snapshot();
         Shell {
             window: self.window,
@@ -186,6 +187,7 @@ impl Play {
         };
         let avatars = self.peers.avatars(&self.game, eye);
         self.gpu.set_players(&avatars);
+        self.overlay.peek.apply(&mut self.gpu);
         let (overlay, command) = (&self.overlay, &self.command);
         let cut = self.game.cutaway();
         let full = timed("ui", || {

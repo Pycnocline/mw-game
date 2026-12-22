@@ -156,6 +156,11 @@ impl ShaderPack {
         }
     }
 
+    /// 是不是随程序带的。
+    pub fn is_builtin(&self) -> bool {
+        self.builtin
+    }
+
     /// 渲染器能为这个包做哪些事。
     pub fn caps(&self) -> Caps {
         match self.tier {

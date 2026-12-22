@@ -53,6 +53,7 @@ impl Renderer {
         if let Some(t) = &self.screen.timer {
             t.mark(encoder, "post");
         }
+        self.draw_peek(encoder, target, lens.far);
         if let Some(v) = &mut self.voxel {
             v.finish_frame();
         }

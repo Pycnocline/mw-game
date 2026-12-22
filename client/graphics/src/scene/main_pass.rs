@@ -84,7 +84,11 @@ impl Renderer {
         let shafts = voxels.and_then(|v| v.shaft_source());
         let single = images.scene.as_ref().map_or(target, |i| &i.view);
         let deferred = voxels.filter(|v| v.caps().deferred);
-        let keep_depth = wide || deferred.is_some() || shafts.is_some() || !self.effects.is_empty();
+        let keep_depth = wide
+            || deferred.is_some()
+            || shafts.is_some()
+            || !self.effects.is_empty()
+            || self.peek.on();
         let mut culled = voxels.zip(self.culler.as_mut()).and_then(|(v, culler)| {
             let input = v.cull_frame(view.raster, frame.eye)?;
             let first = culler.first(&s.device, &s.queue, encoder, &input);
