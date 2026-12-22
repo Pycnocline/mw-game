@@ -71,7 +71,7 @@ def blocks():
     b = {
         "stone": cube("stone"), "rock": cube("stone"), "basalt": cube("basalt"),
         "rubble": cube("rubble"), "dirt": cube("dirt"), "sand": cube("sand") | {"soaks": True},
-        "gravel": cube("gravel"), "snow": cube("snow"), "planks": cube("planks"),
+        "gravel": cube("gravel"), "snow": cube("snow"), "snow_layer": cube("snow"), "planks": cube("planks"),
         "copper_block": cube("copper_block"), "iron_block": cube("iron_block"), "coal_block": cube("coal_block"),
         "cobble": cube("rubble"),
         "plate": cube("plate"),

@@ -7075,7 +7075,8 @@
         "side": "tech_pearl_machine_fan_teal_t1",
         "up": "tech_pearl_top_t1"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "sling_spinner"
     },
     "base:centrifuge_t2": {
       "emission": 0.35,
@@ -7085,7 +7086,8 @@
         "side": "tech_pearl_machine_fan_teal_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "basket_spinner"
     },
     "base:centrifuge_t3": {
       "emission": 0.35,
@@ -7095,7 +7097,8 @@
         "side": "tech_pearl_machine_fan_teal_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "hung_centrifuge"
     },
     "base:centrifuge_t4": {
       "emission": 0.35,
@@ -7105,7 +7108,8 @@
         "side": "tech_pearl_machine_fan_teal_t4",
         "up": "tech_pearl_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "decanter"
     },
     "base:ceramic_tile": {
       "faces": {
@@ -9348,7 +9352,8 @@
         "side": "crusher_side",
         "up": "crusher_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "stamp_mill"
     },
     "base:crusher_t3": {
       "emission": 0.35,
@@ -9358,7 +9363,8 @@
         "side": "crusher_side",
         "up": "crusher_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "jaw_crusher"
     },
     "base:crusher_t4": {
       "emission": 0.35,
@@ -9368,7 +9374,8 @@
         "side": "crusher_side",
         "up": "crusher_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "ball_mill"
     },
     "base:crusher_t5": {
       "emission": 0.35,
@@ -9378,7 +9385,8 @@
         "side": "crusher_side",
         "up": "crusher_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "grinding_mill"
     },
     "base:crystal_puller_t5": {
       "emission": 0.35,
@@ -14517,7 +14525,8 @@
           "top": "former_t1_top"
         },
         "template": "machine"
-      }
+      },
+      "rig": "screw_press_bronze"
     },
     "base:former_t2": {
       "emission": 0.35,
@@ -14527,7 +14536,8 @@
         "side": "former_t1_side",
         "up": "former_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "screw_press_iron"
     },
     "base:former_t3": {
       "emission": 0.35,
@@ -14537,7 +14547,8 @@
         "side": "former_t1_side",
         "up": "former_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "cam_press"
     },
     "base:former_t4": {
       "emission": 0.35,
@@ -14547,7 +14558,8 @@
         "side": "former_t1_side",
         "up": "former_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "roll_former"
     },
     "base:former_t5": {
       "emission": 0.35,
@@ -14557,7 +14569,8 @@
         "side": "former_t1_side",
         "up": "former_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "tube_mill"
     },
     "base:forming_controller_t2": {
       "emission": 0.35,
@@ -17750,7 +17763,8 @@
           "top": "lathe_t1_top"
         },
         "template": "machine"
-      }
+      },
+      "rig": "small_lathe_bronze"
     },
     "base:lathe_t2": {
       "emission": 0.35,
@@ -17760,7 +17774,8 @@
         "side": "lathe_t1_side",
         "up": "lathe_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "small_lathe_iron"
     },
     "base:lathe_t3": {
       "emission": 0.35,
@@ -17781,7 +17796,8 @@
         "side": "lathe_t1_side",
         "up": "lathe_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "turning_centre"
     },
     "base:lathe_t5": {
       "emission": 0.35,
@@ -17791,7 +17807,8 @@
         "side": "lathe_t1_side",
         "up": "lathe_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "vertical_lathe"
     },
     "base:lathe_wand": {
       "emission": 0.35,
@@ -19240,7 +19257,8 @@
         "side": "tech_pearl_machine_mix_teal_t1",
         "up": "tech_pearl_top_t1"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "mixing_tub"
     },
     "base:mixer_t2": {
       "emission": 0.35,
@@ -19250,7 +19268,8 @@
         "side": "tech_pearl_machine_mix_teal_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "tumbler"
     },
     "base:mixer_t3": {
       "emission": 0.35,
@@ -19260,7 +19279,8 @@
         "side": "tech_pearl_machine_mix_teal_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "edge_runner"
     },
     "base:mixer_t4": {
       "emission": 0.35,
@@ -19270,7 +19290,8 @@
         "side": "tech_pearl_machine_mix_teal_t4",
         "up": "tech_pearl_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "v_blender"
     },
     "base:mod_bench": {
       "emission": 0.35,
@@ -22963,7 +22984,8 @@
         "side": "tech_pearl_machine_trash_steel_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "scrap_baler"
     },
     "base:recycler_t3": {
       "emission": 0.35,
@@ -22973,7 +22995,8 @@
         "side": "tech_pearl_machine_trash_steel_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "scrap_shear"
     },
     "base:recycler_t4": {
       "emission": 0.35,
@@ -22983,7 +23006,8 @@
         "side": "tech_pearl_machine_trash_steel_t4",
         "up": "tech_pearl_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "shredder"
     },
     "base:recycler_t5": {
       "emission": 0.35,
@@ -22993,7 +23017,8 @@
         "side": "tech_pearl_machine_trash_steel_t5",
         "up": "tech_pearl_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "recycling_line"
     },
     "base:red_sand": {
       "faces": {
@@ -25276,7 +25301,8 @@
         "side": "tech_pearl_machine_split_copper_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "magnet_drum"
     },
     "base:separator_t4": {
       "emission": 0.35,
@@ -25286,7 +25312,8 @@
         "side": "tech_pearl_machine_split_copper_t4",
         "up": "tech_pearl_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "belt_separator"
     },
     "base:separator_t5": {
       "emission": 0.35,
@@ -25296,7 +25323,8 @@
         "side": "tech_pearl_machine_split_copper_t5",
         "up": "tech_pearl_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "ring_magnet"
     },
     "base:separator_t6": {
       "emission": 0.35,
@@ -25306,7 +25334,8 @@
         "side": "tech_pearl_machine_split_copper_t6",
         "up": "tech_pearl_top_t6"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "ring_magnet"
     },
     "base:server_room_controller_t2": {
       "emission": 0.35,
@@ -46888,7 +46917,8 @@
         "side": "tech_pearl_machine_wash_water_t1",
         "up": "tech_pearl_top_t1"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "wash_cradle"
     },
     "base:washer_t2": {
       "emission": 0.35,
@@ -46898,7 +46928,8 @@
         "side": "tech_pearl_machine_wash_water_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "log_washer"
     },
     "base:washer_t3": {
       "emission": 0.35,
@@ -46908,7 +46939,8 @@
         "side": "tech_pearl_machine_wash_water_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "trommel"
     },
     "base:washer_t4": {
       "emission": 0.35,
@@ -46918,7 +46950,8 @@
         "side": "tech_pearl_machine_wash_water_t4",
         "up": "tech_pearl_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "flotation_bank"
     },
     "base:water": {
       "animation": "water",
@@ -47435,7 +47468,8 @@
           "top": "wire_drawer_t1_top"
         },
         "template": "machine"
-      }
+      },
+      "rig": "wire_bench_bronze"
     },
     "base:wire_drawer_t2": {
       "emission": 0.35,
@@ -47445,7 +47479,8 @@
         "side": "wire_drawer_t1_side",
         "up": "wire_drawer_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "wire_bench_iron"
     },
     "base:wire_drawer_t3": {
       "emission": 0.35,
@@ -47455,7 +47490,8 @@
         "side": "wire_drawer_t1_side",
         "up": "wire_drawer_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "bull_block"
     },
     "base:wire_drawer_t4": {
       "emission": 0.35,
@@ -47465,7 +47501,8 @@
         "side": "wire_drawer_t1_side",
         "up": "wire_drawer_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "multi_block"
     },
     "base:wire_drawer_t5": {
       "emission": 0.35,
@@ -47475,7 +47512,8 @@
         "side": "wire_drawer_t1_side",
         "up": "wire_drawer_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "wire_line"
     },
     "base:wireless_lever": {
       "faces": {

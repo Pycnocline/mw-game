@@ -195,6 +195,9 @@ def tiles():
         "lamp_amber": _flat(R["amber"][1], R["amber"][2]), "lamp_red": _flat(R["crystal"][1], R["crystal"][2]),
         "ore": _base(R["iron"], 23, 2), "ingot": _base(R["tin"], 24, .3, 3), "puff": _flat((238, 240, 244, 255)),
         "smoke": _base(R["coal"], 25, 1, 3), "ceramic": _base(R["quartz"], 26, .2, 3),
+        "water": _base(ramp("#1d4a63", "#2a6580", "#3a809a", "#55a0b5", "#8cc8d4"), 30, .6, 3),
+        "slurry": _base(ramp("#3a2b20", "#523d2c", "#6b513a", "#836648", "#a08260"), 31, .8, 2),
+        "froth": _base(ramp("#8d9088", "#a9ada2", "#c2c6ba", "#d8dbd0", "#eef0e8"), 32, 1.4),
         "void": _base(R["violet"], 27, .5, 1),
     }
     return {"rig_" + k: v for k, v in out.items()}

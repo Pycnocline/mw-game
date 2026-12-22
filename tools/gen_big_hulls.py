@@ -10,16 +10,19 @@ from pathlib import Path
 import pack_rigs_assembly
 import pack_rigs_battery
 import pack_rigs_chip
+import pack_rigs_heavy
 import pack_rigs_iron
 import pack_rigs_mill
 import pack_rigs_package
+import pack_rigs_sorting
 import pack_rigs_steelworks
 
 OUT = Path(__file__).resolve().parent.parent / "crates/mw-machine/data/big_hulls.txt"
 RIGS = {**pack_rigs_mill.RIGS, **pack_rigs_iron.RIGS, **pack_rigs_steelworks.RIGS, **pack_rigs_chip.RIGS, **pack_rigs_package.RIGS, **pack_rigs_assembly.RIGS,
-        **pack_rigs_battery.RIGS}
+        **pack_rigs_battery.RIGS, **pack_rigs_heavy.RIGS, **pack_rigs_sorting.RIGS}
 PIECES = ("mill_furnace", "mill_stand", "mill_cooling", "mill_coiler", "works_blast_furnace", "works_hot_stoves", "works_converter", "works_slab_caster", "works_coke_ovens",
-          *pack_rigs_chip.RIGS, *pack_rigs_package.RIGS, *pack_rigs_assembly.RIGS, *pack_rigs_battery.RIGS)
+          *pack_rigs_chip.RIGS, *pack_rigs_package.RIGS, *pack_rigs_assembly.RIGS, *pack_rigs_battery.RIGS, *pack_rigs_heavy.RIGS, *pack_rigs_sorting.RIGS)
+TURNING = {*pack_rigs_heavy.RIGS, *pack_rigs_sorting.RIGS}  # drums that spin in place take cells too
 B = 16
 FINE = 4  # samples along each side of a cell
 STEP = 3  # `mw_world::body::REACH`
@@ -86,11 +89,19 @@ def joined(taken, home):
     return taken
 
 
-def cells(rig):
-    """The taken cells, joined into one body with the home cell at the front, bottom, middle."""
+def turns_in_place(group):
+    """Whether the group only spins, and is there while the machine stands still too."""
+    return all("spin" in op for op in group.get("ops", [])) and "idle" in group.get("when", ["idle"])
+
+
+def cells(rig, turning=False):
+    """The taken cells, joined into one body with the home cell at the front, bottom, middle.
+    With `turning`, drums that spin in place take their cells as well, so nobody walks through them."""
     size = rig["size"]
     share, floor = {}, {}
     solids = [s for g in rig["groups"] if not g.get("ops") and "when" not in g for s in g["solids"]]
+    if turning:
+        solids += [s for g in rig["groups"] if g.get("ops") and turns_in_place(g) for s in g["solids"] if "drum" in s]
     for s in solids:
         lo, hi = extent(s)
         for x in range(max(0, int(lo[0] // B)), min(size[0], math.ceil(hi[0] / B))):
@@ -110,7 +121,7 @@ def cells(rig):
 
 def draw(name):
     rig = RIGS[name]()
-    taken = cells(rig)
+    taken = cells(rig, name in TURNING)
     w, h, d = rig["size"]
     rows = [f"{name} {w} {h} {d}"]
     for y in range(h):

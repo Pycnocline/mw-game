@@ -38,30 +38,39 @@ pub(super) fn early(game: &mut VoxelGame) {
 }
 
 /// `MW_DEMO=assembly`：在玩家南边摆出足尺寸的机器人总装线和真空熔炼炉，接上电、放好料开起来。
+/// `MW_BLOCKS=crusher_t5:-10,lathe_t5:6` 换成别的机器，冒号后面是主格在玩家东边几格。
 pub(super) fn assembly(game: &mut VoxelGame) {
-    let at = yard(game, [-16, 22], 12, [-14, 18]);
-    let homes = [("assembler_t5", -6), ("alloyer_t5", 9)].map(|(name, x)| {
+    let list = std::env::var("MW_BLOCKS").unwrap_or("assembler_t5:-6,alloyer_t5:9".into());
+    let at = yard(game, [-30, 30], 14, [-14, 20]);
+    let mut homes = Vec::new();
+    for (name, x) in list.split(',').filter_map(|one| one.split_once(':')) {
+        let Ok(x) = x.parse() else {
+            eprintln!("看不懂位置 {name}:{x}");
+            continue;
+        };
         let home = at.offset([x, 0, 6]);
         put(game, name, home);
+        // 创造电源默认四档，五档机器再点一下升上去；更低档的接上就会烧，只看造型。
+        let top = name.ends_with("_t5");
         put(game, "cable_t5", home.offset([0, 0, -1]));
         put(game, "creative_source", home.offset([1, 0, -1]));
-        home
-    });
+        homes.push((home, top));
+    }
     #[cfg(feature = "factory")]
-    feed(game, homes);
-    #[cfg(not(feature = "factory"))]
-    let _ = homes;
+    feed(game, &homes);
 }
 
-/// 每台机器选第一条配方，放进几份料；旁边的电源调到五档。
+/// 每台机器选第一条配方，放进几份料；五档机器旁边的电源也调到五档。
 #[cfg(feature = "factory")]
-fn feed(game: &mut VoxelGame, homes: [BlockPos; 2]) {
+fn feed(game: &mut VoxelGame, homes: &[(BlockPos, bool)]) {
     game.frame(&Default::default(), 0.05);
     let Some(ind) = game.industry() else {
         return;
     };
-    for home in homes {
-        ind.use_block(home.offset([1, 0, -1]));
+    for &(home, top) in homes {
+        if top {
+            ind.use_block(home.offset([1, 0, -1]));
+        }
         let Some(recipe) = ind.shop.recipes_at(home).first().cloned() else {
             continue;
         };
