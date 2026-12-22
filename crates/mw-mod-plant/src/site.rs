@@ -3,7 +3,6 @@
 use std::collections::BTreeMap;
 
 use mw_enclosure::{Limits, RoomId, Rooms, Verdict};
-use mw_plant_hall::{depths, inner_minimum};
 use mw_plant_line::{Stock, TICK_MS};
 use mw_world::{BlockAccess, BlockPos, WorldEvent, AIR, CHUNK_SIZE};
 
@@ -101,6 +100,10 @@ impl PlantSite {
                 _ => {}
             }
         }
+        if !gone.is_empty() {
+            // 管事的终端拆了，同一间里的下一个接手。
+            self.rank();
+        }
         self.rooms.revisit(world);
         // 小厂房当场清点完；大的只登记，留给每刻的份额，免得一次卡住。
         for hall in self.halls.values_mut() {
@@ -108,6 +111,7 @@ impl PlantSite {
             let now = if cells <= SMALL { u64::MAX } else { 0 };
             hall.refresh(world, &self.catalog, now);
         }
+        self.hand_over();
         gone
     }
 
@@ -162,6 +166,7 @@ impl PlantSite {
         for hall in self.halls.values_mut() {
             left = left.saturating_sub(hall.refresh(world, &self.catalog, left));
         }
+        self.hand_over();
     }
 
     /// 按检测结论更新各厂房的形状。
@@ -205,41 +210,6 @@ impl PlantSite {
         ports.filter(|&(_, k, _)| k != crate::PortKind::Power)
     }
 
-    /// 重算嵌套层数与各层开工洁净度。
-    pub(crate) fn rank(&mut self) {
-        let formed: Vec<_> = self
-            .halls
-            .iter()
-            .filter_map(|(&p, h)| Some((p, h.kind, &h.formed.as_ref()?.interior)))
-            .collect();
-        let rooms: Vec<_> = formed.iter().map(|f| f.2).collect();
-        let layers = depths(&rooms);
-        let halls = &self.catalog.halls;
-        let own = |kind: usize| halls.get(kind).map_or(0, |h| h.min_cleanliness);
-        let mut order: Vec<usize> = (0..formed.len()).collect();
-        order.sort_by_key(|&i| layers[i]);
-        let mut ranked = Vec::new();
-        for i in order {
-            let outer: Vec<u8> = ranked
-                .iter()
-                .filter(|&&(j, _)| mw_plant_hall::depths(&[rooms[i], rooms[j]])[0] == 2)
-                .map(|&(_, need)| need)
-                .collect();
-            ranked.push((i, inner_minimum(own(formed[i].1), &outer)));
-        }
-        let result: Vec<(BlockPos, usize, u8)> = ranked
-            .into_iter()
-            .map(|(i, need)| (formed[i].0, layers[i], need))
-            .collect();
-        for (pos, depth, required) in result {
-            if let Some(hall) = self.halls.get_mut(&pos) {
-                hall.dirty |= hall.depth != depth;
-                hall.depth = depth;
-                hall.required = required;
-            }
-        }
-    }
-
     /// 某终端当前的满载用电。
     pub fn demand(&self, terminal: BlockPos) -> u64 {
         self.halls.get(&terminal).map_or(0, Hall::demand)
@@ -265,7 +235,7 @@ impl PlantSite {
     pub fn hall_at(&self, pos: BlockPos) -> Option<BlockPos> {
         let inside = self.halls.iter().filter(|(_, h)| {
             let formed = h.formed.as_ref();
-            formed.is_some_and(|f| f.interior.contains(pos))
+            h.yields_to.is_none() && formed.is_some_and(|f| f.interior.contains(pos))
         });
         inside.max_by_key(|(_, h)| h.depth).map(|(&p, _)| p)
     }

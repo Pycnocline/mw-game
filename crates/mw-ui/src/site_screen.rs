@@ -18,6 +18,8 @@ const BTN_H: f32 = 26.0;
 const GAP: f32 = 4.0;
 /// 行很多时至少显示这么多行。
 const MIN_ROWS: usize = 4;
+/// 有分层图时先给文字留这么多行，其余给图。
+const ROWS_BY_DIAGRAM: usize = 8;
 /// 按钮超过这么多时排成两列，窗口加宽。
 const ONE_COLUMN: usize = 10;
 const WIDE: f32 = 460.0;
@@ -30,12 +32,24 @@ fn columns(buttons: usize) -> usize {
     }
 }
 
+/// `room` 高里显示几行；放不下时留一行给“第几行 / 共几行”。
+fn rows_in(room: f32, rows: usize) -> usize {
+    let fit = (room / ROW_H).max(0.0) as usize;
+    if rows <= fit {
+        rows
+    } else {
+        fit.saturating_sub(1).max(MIN_ROWS).min(rows)
+    }
+}
+
 pub struct SiteScreen {
     title: String,
     rows: Vec<String>,
     /// 每行状态的性质；缺省或 [`Tone::Quiet`] 的行不画色块。
     tones: Vec<Tone>,
     layers: Vec<Layer>,
+    /// 分层图一格画多大。
+    cell: f32,
     buttons: Vec<String>,
     rect: Rect,
     /// 一屏显示的行数，以及第一行的序号。
@@ -55,13 +69,7 @@ impl SiteScreen {
         } else {
             WIDTH
         };
-        let fit = ((size.1 - fixed) / ROW_H).max(0.0) as usize;
-        // 放不下时留一行给“第几行 / 共几行”。
-        let shown = if rows.len() <= fit {
-            rows.len()
-        } else {
-            fit.saturating_sub(1).max(MIN_ROWS)
-        };
+        let shown = rows_in(size.1 - fixed, rows.len());
         let lines = shown + usize::from(shown < rows.len());
         let h = fixed + lines as f32 * ROW_H;
         let rect = Rect::new(
@@ -75,6 +83,7 @@ impl SiteScreen {
             rows,
             tones: Vec::new(),
             layers: Vec::new(),
+            cell: 0.0,
             buttons,
             rect,
             shown,
@@ -89,10 +98,19 @@ impl SiteScreen {
     }
 
     /// 在文字行和按钮之间放一张分层图，窗口跟着变高并保持居中。
+    /// 图太大就缩小，再放不下就少显示几行文字，按钮始终留在屏幕里。
     pub(crate) fn set_layers(&mut self, layers: Vec<Layer>) {
-        let extra = site_diagram::height(&layers, self.rect.w - 2.0 * PAD);
+        let text = self.rows_bottom() - self.rect.y - 28.0;
+        let room = self.size.1 - (self.rect.h - text) - PAD;
+        let least = self.rows.len().min(ROWS_BY_DIAGRAM + 1) as f32 * ROW_H;
+        let width = self.rect.w - 2.0 * PAD;
+        self.cell = site_diagram::fit(&layers, width, room - least);
+        let extra = site_diagram::height(&layers, width, self.cell);
         self.layers = layers;
-        self.rect.h += extra + PAD;
+        self.shown = rows_in(room - extra, self.rows.len());
+        self.first = self.first.min(self.rows.len() - self.shown);
+        let shrunk = text - (self.rows_bottom() - self.rect.y - 28.0);
+        self.rect.h += extra + PAD - shrunk;
         self.rect.y = ((self.size.1 - self.rect.h) / 2.0).floor().max(0.0);
     }
 
@@ -118,7 +136,7 @@ impl SiteScreen {
     pub fn button_rect(&self, i: usize) -> Rect {
         let mut top = self.rows_bottom() + PAD;
         if !self.layers.is_empty() {
-            top += site_diagram::height(&self.layers, self.rect.w - 2.0 * PAD) + PAD;
+            top += site_diagram::height(&self.layers, self.rect.w - 2.0 * PAD, self.cell) + PAD;
         }
         let n = self.buttons.len();
         let cols = columns(n);
@@ -190,7 +208,13 @@ impl SiteScreen {
             out.text(x, y, &text, TEXT_SIZE, TEXT, Align::Right);
         }
         let origin = (self.rect.x + PAD, self.rows_bottom() + PAD);
-        site_diagram::draw(out, &self.layers, origin, self.rect.w - 2.0 * PAD);
+        site_diagram::draw(
+            out,
+            &self.layers,
+            origin,
+            self.rect.w - 2.0 * PAD,
+            self.cell,
+        );
         let close = crate::i18n::tr("ui.label.close");
         let labels = self.buttons.iter().chain(std::iter::once(&close));
         for (i, label) in labels.enumerate() {
@@ -207,59 +231,4 @@ impl SiteScreen {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn click(s: &mut SiteScreen, r: Rect) -> Vec<UiAction> {
-        s.event(&UiEvent::Move {
-            x: r.x + 1.0,
-            y: r.y + 1.0,
-        });
-        s.event(&UiEvent::Press {
-            button: Button::Left,
-            shift: false,
-        })
-    }
-
-    #[test]
-    fn long_pages_fit_the_screen_and_scroll() {
-        let rows: Vec<String> = (0..40).map(|i| i.to_string()).collect();
-        let new = || SiteScreen::new((800.0, 600.0), "t".into(), rows.clone(), Vec::new());
-        let mut s = new();
-        assert!(s.rect.h <= 600.0 && s.shown < 40);
-        s.event(&UiEvent::Scroll(100));
-        assert_eq!(s.first, 40 - s.shown);
-        let mut again = new();
-        again.keep_pointer(&s);
-        assert_eq!(again.first, s.first);
-        s.event(&UiEvent::Key(Key::Up));
-        assert_eq!(s.first, 39 - s.shown);
-    }
-
-    #[test]
-    fn buttons_report_their_index_and_the_last_one_closes() {
-        let mut s = SiteScreen::new(
-            (800.0, 600.0),
-            "t".into(),
-            vec!["r".into()],
-            vec!["a".into(), "b".into()],
-        );
-        let (second, close) = (s.button_rect(1), s.button_rect(2));
-        assert_eq!(click(&mut s, second), [UiAction::SitePress(1)]);
-        assert_eq!(click(&mut s, close), [UiAction::Closed]);
-    }
-
-    #[test]
-    fn many_buttons_take_two_columns_and_stay_on_screen() {
-        let buttons: Vec<String> = (0..25).map(|i| i.to_string()).collect();
-        let mut s = SiteScreen::new((1280.0, 720.0), "t".into(), vec!["r".into(); 7], buttons);
-        let close = s.button_rect(25);
-        assert!(close.y + close.h <= 720.0);
-        let (left, right) = (s.button_rect(0), s.button_rect(1));
-        assert!(left.y == right.y && right.x > left.x + left.w);
-        assert!(close.w > left.w);
-        let last = s.button_rect(24);
-        assert_eq!(click(&mut s, last), [UiAction::SitePress(24)]);
-        assert_eq!(click(&mut s, close), [UiAction::Closed]);
-    }
-}
+mod tests;

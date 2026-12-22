@@ -1,5 +1,6 @@
 //! 服务端工程单位：挖填与物料守恒、权限、停工、广播、存档与崩溃恢复。
 mod build;
+mod hall;
 mod restart;
 mod rights;
 mod stress;
@@ -50,11 +51,16 @@ const SLOTS: usize = 27;
 /// `side`² 个区块的平地：y=15 是最高一层泥土，下面是石头，上面一层区块是空气。
 /// 1 号玩家能改全部区块，站在指挥台边；2 号只能改原点那一列。
 fn host(side: i32) -> AuthorityState {
+    host_with(side, &NAMES)
+}
+
+/// 同 [`host`]，方块表换成 `blocks`，开头须是 [`NAMES`]。
+fn host_with(side: i32, blocks: &[&str]) -> AuthorityState {
     let table = |v: &[&str]| {
         let names = v.iter().map(|n| format!("base:{n}")).collect();
         Arc::new(NameTable::from_names(names))
     };
-    let (names, items) = (table(&NAMES), table(&["cobble", "stone"]));
+    let (names, items) = (table(blocks), table(&["cobble", "stone"]));
     let mut ground = Chunk::filled(STONE);
     for i in 0..256 {
         ground.set(
@@ -269,32 +275,4 @@ fn units_are_shown_while_working_and_never_saved() {
     run_out(&mut st, P, 600);
     run(&mut st, 100);
     assert_eq!(units(&st), (0, 0), "收工后撤下");
-}
-
-/// 崩溃后从开局重放日志：地形和工程仓都和崩溃前一样，一件不多一件不少。
-#[test]
-fn a_crash_replays_to_the_same_ground_and_stock() {
-    let dir = tempfile::tempdir().unwrap();
-    let mut st = host(1);
-    st.handoff = Some(HandoffLog::open(dir.path()).unwrap());
-    send(&mut st, P, 1, work([8, 8], [11, 11], Job::Dig(3))).unwrap();
-    run(&mut st, 60);
-    let dug = 48 - st.crew_remaining(P);
-    assert!(dug > 5, "{dug}");
-    drop(st.handoff.take());
-    let mut back = host(1);
-    back.handoff = Some(HandoffLog::open(dir.path()).unwrap());
-    recover(&mut back, 0).unwrap();
-    let cells = |st: &AuthorityState| -> Vec<_> {
-        let area = (0..16 * 16 * 32).map(|i| [i % 16, i / 256, i / 16 % 16]);
-        area.map(|p| st.block_at(p)).collect()
-    };
-    assert_eq!(cells(&back), cells(&st));
-    let kept = |st: &AuthorityState| stock(st, "dirt") + stock(st, "cobble");
-    assert_eq!((kept(&back), kept(&st)), (dug as u32, dug as u32));
-    assert_eq!(
-        back.world.revision(TERRAIN_ID),
-        st.world.revision(TERRAIN_ID)
-    );
-    assert_eq!(back.crew_remaining(P), 0, "没存过盘就没有任务");
 }

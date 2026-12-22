@@ -5,8 +5,8 @@ use mw_mod_plant::{HallView, Stall};
 use mw_plant_line::Res;
 use mw_world::{BlockPos, World, WorldEvent};
 
-use crate::plants::REACTOR_HALL;
-use crate::FactoryState;
+use crate::plants::{terminal_block, REACTOR_HALL};
+use crate::{FactoryState, HALL_PRINTS};
 
 impl FactoryState {
     /// 喂厂房事件（每刻都要调用，重检按游戏时间推进）。拆终端返回厂内实物。
@@ -39,6 +39,16 @@ impl FactoryState {
     /// 某个厂房终端的状态。
     pub fn plant_view(&self, terminal: BlockPos) -> Option<HallView> {
         self.plant.site.view(terminal)
+    }
+
+    /// 某个厂房终端能用的图纸的稳定键。
+    pub fn plant_prints(&self, terminal: BlockPos) -> Vec<&'static str> {
+        let kind = self.plant.site.kind(terminal);
+        let block = kind.and_then(terminal_block);
+        let all = HALL_PRINTS.iter();
+        all.filter(|p| Some(p.terminal_block) == block)
+            .map(|p| p.id)
+            .collect()
     }
 
     /// `pos` 所在的厂房终端；嵌套时取最里层，不在成形的厂房里为 `None`。

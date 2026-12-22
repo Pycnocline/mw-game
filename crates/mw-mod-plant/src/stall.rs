@@ -15,6 +15,9 @@ impl Hall {
         if checking {
             return Some(Stall::Checking);
         }
+        if let Some(owner) = self.yields_to {
+            return Some(Stall::Shared(owner));
+        }
         if !assessment.missing.is_empty() {
             return Some(Stall::Conditions);
         }

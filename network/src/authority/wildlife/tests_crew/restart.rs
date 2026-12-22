@@ -68,3 +68,31 @@ fn a_damaged_record_is_dropped_not_fatal() {
     back.save(&mut again).unwrap();
     assert_eq!(again.read_state(CREWS_DOMAIN).unwrap().unwrap(), [0; 4]);
 }
+
+/// 崩溃后从开局重放日志：地形和工程仓都和崩溃前一样，一件不多一件不少。
+#[test]
+fn a_crash_replays_to_the_same_ground_and_stock() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut st = host(1);
+    st.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+    send(&mut st, P, 1, work([8, 8], [11, 11], Job::Dig(3))).unwrap();
+    run(&mut st, 60);
+    let dug = 48 - st.crew_remaining(P);
+    assert!(dug > 5, "{dug}");
+    drop(st.handoff.take());
+    let mut back = host(1);
+    back.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+    recover(&mut back, 0).unwrap();
+    let cells = |st: &AuthorityState| -> Vec<_> {
+        let area = (0..16 * 16 * 32).map(|i| [i % 16, i / 256, i / 16 % 16]);
+        area.map(|p| st.block_at(p)).collect()
+    };
+    assert_eq!(cells(&back), cells(&st));
+    let kept = |st: &AuthorityState| stock(st, "dirt") + stock(st, "cobble");
+    assert_eq!((kept(&back), kept(&st)), (dug as u32, dug as u32));
+    assert_eq!(
+        back.world.revision(TERRAIN_ID),
+        st.world.revision(TERRAIN_ID)
+    );
+    assert_eq!(back.crew_remaining(P), 0, "没存过盘就没有任务");
+}

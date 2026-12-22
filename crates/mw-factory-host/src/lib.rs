@@ -35,6 +35,7 @@ mod endgame_state;
 mod face_mark;
 pub mod frequency;
 mod fuel;
+mod hall_print;
 mod industry;
 mod inline_host;
 mod machine_window;
@@ -93,6 +94,7 @@ pub use core_sample::{core_sample, CORE_SAMPLE_COUNT};
 pub use domains::{ENDGAME_SITE, RESOLVER, SMELTER_IO, THERMAL, VAULT_TOWER};
 pub use face_mark::FaceMark;
 pub use fuel::GeneratorFuel;
+pub use hall_print::{hall_prints_of, hall_turn, HallPlan, HallPrint, PrintCell, HALL_PRINTS};
 pub use industry::Industry;
 pub use machine_window::{
     GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState,

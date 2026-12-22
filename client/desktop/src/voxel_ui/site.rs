@@ -24,6 +24,7 @@ fn tone(value: &SiteValue) -> Tone {
         | "plant_door"
         | "plant_power"
         | "plant_empty"
+        | "plant_shared"
         | "plant_output"
         | "station_steam_blocked"
         | "station_condensate_blocked"
@@ -71,8 +72,13 @@ const ONE_CLICK: &str = "megabuild";
 impl OpenSite {
     /// 搭建清单：只带一个搭建按钮。
     pub(super) fn one_click(pos: BlockPos) -> Self {
+        Self::one_button(pos, ONE_CLICK.into())
+    }
+
+    /// 只带一个按钮的清单页，按钮的键是 `key`。
+    pub(super) fn one_button(pos: BlockPos, key: String) -> Self {
         let action = mw_play::SiteAction {
-            key: ONE_CLICK.into(),
+            key: key.into(),
             target: "".into(),
             op: "".into(),
             args: "".into(),
@@ -182,6 +188,12 @@ impl VoxelUi {
         self.ui.ui.mark_site_rows(tones);
     }
 
+    /// 开着的页面上键为 `key` 的按钮是第几个。
+    pub(crate) fn site_button(&self, key: &str) -> Option<usize> {
+        let mut actions = self.site_at.as_ref()?.actions.iter();
+        actions.position(|a| &*a.key == key)
+    }
+
     /// 站点页按钮：发命令并刷新页面，失败时返回给玩家看的提示。
     pub fn press_site(&mut self, game: &mut VoxelGame, index: usize) -> Option<String> {
         let OpenSite {
@@ -192,21 +204,14 @@ impl VoxelUi {
         } = self.site_at.clone()?;
         let action = actions.get(index)?;
         if action.key == ONE_CLICK {
-            // 联机由服务端核对权限和材料，结果从公告里来。
-            if game.request_crew([pos.x, pos.y, pos.z], mw_crew::Order::Build) {
-                return None;
-            }
-            let creative = self.ui.with_survival(|s| s.mode) == mw_play::Mode::Creative;
-            let count = if creative {
-                game.megabuild_start(pos)
-            } else {
-                let Some(depot) = game.find_depot([pos.x, pos.y, pos.z]) else {
-                    return Some(tr("desk.vui.structure.no_depot"));
-                };
-                game.megabuild_haul(pos, depot)
-            };
-            let count = count.to_string();
-            return Some(tr_args("desk.vui.structure.building", &[("n", &count)]));
+            return self.press_build(game, pos);
+        }
+        if let Some(id) = mw_play::parse_print(&action.key) {
+            self.open_print(game, pos, id);
+            return None;
+        }
+        if let Some(said) = self.press_raise(game, pos, &action.key) {
+            return said;
         }
         if let Some(failed) = self.press_station(game, &action.key, &actions, remote) {
             // 联机页面每秒重新查询；单机这里直接重读。

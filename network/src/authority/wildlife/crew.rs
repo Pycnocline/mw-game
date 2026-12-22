@@ -61,6 +61,11 @@ pub(in crate::authority) struct Ground {
 }
 
 impl Ground {
+    /// 存档方块表上的方块规则。
+    pub(in crate::authority) fn blocks(&self) -> &dyn BlockRegistry {
+        &*self.blocks
+    }
+
     /// 地形或普通建材的整块：能挖，也能当填方材料。能右键使用的一律当设备，不碰。
     fn is_plain(&self, block: BlockId) -> bool {
         let def = self.blocks.def(block);

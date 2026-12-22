@@ -5,7 +5,7 @@ use crate::running_hall::{Sample, ALL};
 /// 占的范围：[西, 北, 东, 南]。
 fn footprint(s: &Sample) -> [i32; 4] {
     let yard = s.yard.iter().flat_map(|&(a, b, _)| [a, b]);
-    let cells = [[0; 3], s.last]
+    let cells = [[0; 3], s.print().last]
         .into_iter()
         .chain(s.parts.iter().map(|p| p.0))
         .chain(yard);

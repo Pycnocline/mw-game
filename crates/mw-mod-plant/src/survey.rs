@@ -205,9 +205,18 @@ impl Hall {
             self.assessment = Some(evaluate(hall, &formed.interior, &points, self.depth));
         }
         self.providers = found.providers;
-        let ours = |i: &usize| catalog.devices.get(*i).is_some_and(|d| d.hall == self.kind);
+        let owner = self.yields_to.is_none();
+        let ours = |i: &usize| {
+            catalog
+                .devices
+                .get(*i)
+                .is_some_and(|d| owner && d.hall == self.kind)
+        };
         found.devices.retain(|_, i| ours(i));
         self.sync_devices(catalog, found.devices);
+        if !owner {
+            found.ports.clear();
+        }
         let count = |k| found.ports.values().filter(|&&v| v == k).count() as u64;
         self.line.intake.per_second = count(PortKind::In) * PORT_RATE;
         self.line.output.per_second = count(PortKind::Out) * PORT_RATE;

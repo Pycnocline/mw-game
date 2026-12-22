@@ -6,6 +6,11 @@ use mw_world::BlockPos;
 use crate::site::{checking, PlantSite};
 
 impl PlantSite {
+    /// `terminal` 处的终端管哪种厂房，值是 `Catalog::halls` 的下标；那里没有终端为 `None`。
+    pub fn kind(&self, terminal: BlockPos) -> Option<usize> {
+        self.halls.get(&terminal).map(|h| h.kind)
+    }
+
     /// `pos` 在不在名为 `hall_type` 的厂房里，并且这间厂房成形、条件齐全。嵌套时哪一层合格都算。
     /// 这类厂房里还有没检测完的、一时说不准时返回 `None`，由调用方沿用上次的结论。
     pub fn qualifies(&self, pos: BlockPos, hall_type: &str) -> Option<bool> {

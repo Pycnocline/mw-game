@@ -91,15 +91,15 @@ impl VoxelGame {
     /// 创造模式：把 `controller` 处缺的格子排进队列直接铺，返回格数。
     /// 同时只搭一座，新的顶掉旧的。
     pub fn megabuild_start(&mut self, controller: BlockPos) -> usize {
-        self.megabuild_queue(controller, None)
+        self.megabuild_structure(controller, None)
     }
 
     /// 生存模式：派 `depot` 处的飞行机搭建，材料从工程仓和附近箱子扣。返回格数。
     pub fn megabuild_haul(&mut self, controller: BlockPos, depot: [i32; 3]) -> usize {
-        self.megabuild_queue(controller, Some(depot))
+        self.megabuild_structure(controller, Some(depot))
     }
 
-    fn megabuild_queue(&mut self, controller: BlockPos, depot: Option<[i32; 3]>) -> usize {
+    fn megabuild_structure(&mut self, controller: BlockPos, depot: Option<[i32; 3]>) -> usize {
         let Some(cells) = self.structure_plan(controller) else {
             return 0;
         };
@@ -109,6 +109,11 @@ impl VoxelGame {
                 .filter(|c| !c.ok)
                 .filter_map(|c| Some((c.pos, *c.expected.first()?))),
         );
+        self.megabuild_queue(plan, depot)
+    }
+
+    /// 把一份清单排进队列，返回格数；顶掉没搭完的上一座。
+    pub(crate) fn megabuild_queue(&mut self, plan: BuildPlan, depot: Option<[i32; 3]>) -> usize {
         let count = plan.cells().len();
         self.megabuild_abort();
         let mut queue = Queue::default();

@@ -34,6 +34,11 @@ const SEALED_PREFIXES: [&str; 5] = [
 /// 门；开着的那种外观名字后面加 `_open`。
 const DOORS: [&str; 3] = ["cleanroom_door", "door_shutter", "door_steel"];
 
+/// 是不是普通的墙或门；换成别的密封方块也不影响厂房。
+pub(crate) fn is_plain_shell(name: &str) -> bool {
+    WALLS.contains(&name) || DOORS.contains(&name)
+}
+
 /// 逐个交出共用部件的方块名与作用。
 pub(super) fn parts(mut put: impl FnMut(&str, Part)) {
     for wall in WALLS {

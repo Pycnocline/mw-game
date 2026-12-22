@@ -18,8 +18,10 @@ use mw_plant_hall::{HallType, Need};
 use mw_world::{BlockId, BlockRegistry};
 
 use crate::Industry;
+use std::collections::BTreeSet;
 
 pub(crate) use nuclear::REACTOR_HALL;
+pub(crate) use shared::is_plain_shell;
 
 /// 全部工厂。下标就是厂房类型编号。
 const PLANTS: [&Plant; 6] = [
@@ -112,6 +114,18 @@ impl Step {
             }],
         })
     }
+}
+
+/// 厂房类型编号对应的终端方块，不带 `base:`。
+pub(crate) fn terminal_block(hall: usize) -> Option<&'static str> {
+    PLANTS.get(hall).map(|p| p.terminal)
+}
+
+/// 方块表里能当厂房外壳的全部方块：墙、门、过滤单元和出入口。
+pub(crate) fn sealing_blocks(blocks: &dyn BlockRegistry) -> BTreeSet<BlockId> {
+    let mut out = BTreeSet::new();
+    shared::parts(|name, _| out.extend(blocks.lookup(&format!("base:{name}"))));
+    out
 }
 
 /// 按方块名与当前物品表装配对照表。

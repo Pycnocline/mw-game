@@ -14,7 +14,8 @@ use anyhow::Result;
 use mw_construct::{BuildPlan, JobId, Queue, Site, Supply};
 use mw_crew::{Haul, Stall};
 use mw_session::PlayerId;
-use mw_world::{BlockId, BlockPos};
+use mw_world::body::{cells_of, fill_block, Body, Cell};
+use mw_world::{BlockId, BlockPos, BlockRegistry};
 use std::sync::Arc;
 
 /// 一趟运多少格；创造模式不扣料，一趟多铺些。
@@ -117,6 +118,28 @@ impl View<'_> {
             && !self.st.boxed(at)
             && inside(&self.people, pos) == 0
     }
+}
+
+impl View<'_> {
+    /// 整机除主格外要占的格子都空着、也都归下令者改；单格方块总是放得下。
+    fn body_fits(&self, home: BlockPos, block: BlockId) -> bool {
+        let free = |b| self.ground.gives_way(b);
+        cells_of(&*self.ground.blocks, home, block).all(|p| self.block(p).is_some_and(free))
+    }
+}
+
+/// 整机主格以外各格要放的占位方块；图纸和清单里只列主格。
+fn fills(
+    blocks: &PhysicsBlocks,
+    home: BlockPos,
+    block: BlockId,
+) -> impl Iterator<Item = (BlockPos, BlockId)> + '_ {
+    let cells: &[Cell] = match blocks.body(block) {
+        Some(Body::Home(cells)) => cells,
+        _ => &[],
+    };
+    let cells = cells.iter();
+    cells.filter_map(move |c| Some((home.offset(c.at), fill_block(blocks, c.link)?)))
 }
 
 impl Site for View<'_> {
@@ -226,6 +249,7 @@ impl Yard<'_> {
             .filter(|(at, want)| {
                 let now = view.block(*at);
                 now.is_some_and(|now| now != *want && view.replaceable(now))
+                    && view.body_fits(*at, *want)
             })
             .copied()
             .collect();
@@ -249,7 +273,10 @@ impl Yard<'_> {
             };
             drawn = taken;
         }
-        let set: Vec<_> = cells.iter().map(|(p, b)| ([p.x, p.y, p.z], *b)).collect();
+        let blocks = &*self.ground.blocks;
+        let parts = cells.iter().flat_map(|&(p, b)| fills(blocks, p, b));
+        let all = parts.chain(cells.iter().copied());
+        let set: Vec<_> = all.map(|(p, b)| ([p.x, p.y, p.z], b)).collect();
         // 放下的是箱子就同时建好空容器。
         self.st
             .chests

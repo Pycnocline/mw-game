@@ -32,6 +32,8 @@ pub enum Stall {
     Open,
     /// 正在检测成形。
     Checking,
+    /// 同一间里已经有一个同种终端在管，这一个闲着。
+    Shared(BlockPos),
     /// 条件不足，见 [`HallView::missing`]。
     Conditions,
     /// 门开着，洁净度掉到开工线以下。

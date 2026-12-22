@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use mw_machine::Recipe;
 
 use crate::group::{DeviceKey, Group, GroupId};
-use crate::ledger::{add, flow, take, Ledger, Port, Res};
+use crate::ledger::{add, flow, take, Ledger, Port, Res, Stock};
 use crate::progress::progress;
 
 /// 游戏刻长度。
@@ -100,6 +100,17 @@ impl Line {
     /// 交给入口。
     pub fn offer(&mut self, res: Res, n: u64) {
         add(&mut self.ledger.inbound, res, n);
+    }
+
+    /// 接过别处交来的实物：厂内有工位组要的进库存，其余等着出厂。
+    pub fn absorb(&mut self, goods: Stock) {
+        for (res, n) in goods {
+            let to = match self.consumed.contains(&res) {
+                true => &mut self.ledger.stock,
+                false => &mut self.ledger.ready,
+            };
+            add(to, res, n);
+        }
     }
 
     /// 宿主取走已交付的货。

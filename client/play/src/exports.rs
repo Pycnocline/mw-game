@@ -72,6 +72,7 @@ pub use {
     crate::expedition::EXPEDITION_PRESET,
     crate::fluid_pipes::FluidPipes,
     crate::frequency::{FrequencyWindow, POUCH},
+    crate::hall_print::parse_print,
     crate::labeler_use::{LabelRequest, LABELER_ITEM},
     crate::pipe_cargo::{
         item_color, CartMark, FaceMark, FaceMode, PipeCargo, WorkshopMarks, FACE_STEPS,
@@ -86,8 +87,8 @@ pub use {
     mw_factory_host::{
         camera_volume, filter_item, list_item, parse_rule, recipe_item, rule_item, use_notice_key,
         valve_item, CameraActor, CameraActorKind, CameraScene, CameraView, CameraVolume,
-        GeneratorFuel, GeneratorWindow, Industry, MachineWindow, MissingRow, PipeWindow, RecipeRow,
-        TankCell, TankWindow, WindowState, FILTER_PREFIX, LIST_PREFIX,
+        GeneratorFuel, GeneratorWindow, HallPrint, Industry, MachineWindow, MissingRow, PipeWindow,
+        RecipeRow, TankCell, TankWindow, WindowState, FILTER_PREFIX, HALL_PRINTS, LIST_PREFIX,
     },
     mw_logistics::tag_look::{TagLook, NAME_MAX},
     mw_mod_structure::kiln_bricks,

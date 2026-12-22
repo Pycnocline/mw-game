@@ -34,6 +34,8 @@ pub(crate) struct Hall {
     pub open_doors: BTreeSet<BlockPos>,
     pub air: Air,
     pub line: Line,
+    /// 同一间里管事的另一个终端；有它在，这个终端不管设备和出入口。
+    pub yields_to: Option<BlockPos>,
     /// 厂内在路上的货。
     pub haul: Haul,
     /// 地面机器人走的过道。
@@ -73,6 +75,7 @@ impl Hall {
             open_doors: BTreeSet::new(),
             air: Air::default(),
             line: Line::new(Port::default(), Port::default(), BUFFER),
+            yields_to: None,
             haul: Haul::default(),
             aisles: Aisles::default(),
             crew: Crew::default(),
@@ -98,9 +101,18 @@ impl Hall {
     /// 终端拆掉时厂内的全部实物。读档后还没等到设备的，先按设备表接回生产状态再清点。
     pub fn dismantle(mut self, catalog: &Catalog) -> Stock {
         self.restore_line(catalog);
+        self.empty_out()
+    }
+
+    /// 交出厂内的全部实物，生产线清空。
+    pub fn empty_out(&mut self) -> Stock {
         let mut out = self.line.dismantle();
         for (res, n) in self.haul.goods() {
             *out.entry(res).or_default() += n;
+        }
+        if !out.is_empty() {
+            self.line = Line::new(Port::default(), Port::default(), BUFFER);
+            self.haul.trips.clear();
         }
         out
     }
@@ -153,7 +165,7 @@ impl Hall {
 
     /// 满载用电：过滤加全部设备。
     pub fn demand(&self) -> u64 {
-        if self.formed.is_none() {
+        if self.formed.is_none() || self.yields_to.is_some() {
             return 0;
         }
         let devices = self.line.groups().map(|(_, g)| g.devices() * g.power());
