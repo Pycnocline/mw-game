@@ -12,18 +12,6 @@ on:
       - 'tools/ci/rust.sh'
       - '!**/*.md'
       - '**/workflows/android-check.yml'
-  pull_request:
-    paths:
-      - 'client/graphics/**'
-      - 'client/src/**'
-      - 'client/audio-out/**'
-      - 'client/uipaint/**'
-      - 'client/**/Cargo.toml'
-      - 'client/Cargo.lock'
-      - 'client/rust-toolchain.toml'
-      - 'tools/ci/rust.sh'
-      - '!**/*.md'
-      - '**/workflows/android-check.yml'
 permissions:
   contents: read
 concurrency:

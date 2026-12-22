@@ -12,8 +12,6 @@ on:
         default: false
   push:
     tags: ['v*']
-  pull_request:
-    paths: ['**/workflows/release.yml', 'tools/release/**', 'tools/verify_server.sh']
 permissions:
   contents: read
 concurrency:

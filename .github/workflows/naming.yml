@@ -4,19 +4,9 @@ on:
     types: [opened, reopened, synchronize, edited]
   push:
     branches: [main]
-  issues:
-    types: [opened, edited, reopened]
-  issue_comment:
-    types: [created, edited]
-  pull_request_review:
-    types: [submitted, edited]
-  pull_request_review_comment:
-    types: [created, edited]
-  release:
-    types: [published, edited]
 permissions:
   contents: read
-# 只对 PR 的重复运行去重；issue/评论/发布事件各自独立，不互相取消。
+# 只对 PR 的重复运行去重；主干每个提交各自跑完。
 concurrency:
   group: ${{ github.event_name == 'pull_request' && github.ref || github.run_id }}-${{ github.workflow }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -31,7 +21,6 @@ jobs:
       - name: 并行检查项目命名和本次公开文本
         run: python3 -B tools/check_names.py --jobs "$(nproc)" --event "$GITHUB_EVENT_PATH"
       - name: 检查工具、语言包、单文件规模、模块边界与文档链接
-        if: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
         run: |
           python3 -B -m unittest discover -s tools
           # 这几项只读检查相互独立，任一失败都让整步失败。

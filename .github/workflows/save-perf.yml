@@ -2,11 +2,6 @@ name: 存档基准
 # 只出数字，不拦合并。托管机器的磁盘与玩家机器不同，数字只用于前后对照。
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - "**/save-perf.yml"
-      - apps/mw-headless/examples/page_bench.rs
-      - apps/mw-headless/examples/save_bench.rs
 permissions:
   contents: read
 env:

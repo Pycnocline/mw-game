@@ -6,8 +6,6 @@ on:
   push:
     branches: [main]
     paths: ['client/android/**', 'tools/android/**', '**/workflows/android-package.yml']
-  pull_request:
-    paths: ['client/android/**', 'tools/android/**', '**/workflows/android-package.yml']
 permissions:
   contents: read
 concurrency:

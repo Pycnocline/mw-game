@@ -116,6 +116,8 @@ def inspect_files(paths, *, root, rules):
         elif automation and label.startswith("workflows/"):
             # 工作流只豁免运行器预置的令牌、提交号、分支引用、工作流名、事件名、运行号等上下文引用（用于缓存键与并发组）和 $XXXX_ 开头的变量，其余正文仍检查。
             text = re.sub(r"\$\{\{[^}]*\b[a-z]+\.(?:token|sha|ref|workflow|event_name|run_id)\b[^}]*\}\}|\$\{?[A-Z]+_[A-Z]+\b", "", text)
+            # 运行结束事件与仓库名是平台固定的字段名。
+            text = re.sub(r"\b[a-z]+\.(?:event\.workflow_run\.\w+|repository(?:_owner)?)\b", "", text)
         messages.extend(findings(label, text, match))
     return messages
 
