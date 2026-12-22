@@ -10,6 +10,7 @@ use std::collections::BTreeSet;
 
 use serde_json::{json, Value};
 
+use super::balance::press_line::{press_line_part, STAND_PERCENT};
 use super::balance::{assembled_cost, energy_for_time, PROVISIONAL_PREFIX, UPGRADE_PARTS};
 use crate::content_shell::SHELL_JSON;
 use crate::data::Tier1;
@@ -227,6 +228,18 @@ fn assembled(key: &str) -> Value {
         "time_ms": c.time_ms, "energy": energy_for_time(c.time_ms)})
 }
 
+/// 五档压板机是压板线的主机架，造价同一台加装机架，不从四档压板机升级。
+fn line_stand(key: &str) -> Option<Value> {
+    let inputs = (key == "press_t5").then(|| press_line_part(STAND_PERCENT))?;
+    let time_ms = assembled_cost(5).time_ms;
+    Some(
+        json!({"id": format!("{PROVISIONAL_PREFIX}shell_{key}"), "station": "assembler",
+        "output": {"item": key, "count": 1},
+        "inputs": inputs.map(|(item, count)| json!({"item": item, "count": count})),
+        "time_ms": time_ms, "energy": energy_for_time(time_ms)}),
+    )
+}
+
 /// 为 `shells` 里的每个机器壳放置物品生成一条配方。`exists` 判断物品键是否已登记。
 pub fn shell_recipes(
     shells: &[String],
@@ -238,6 +251,11 @@ pub fn shell_recipes(
     for key in shells {
         // 创造电源不可合成，只能从创造物品栏取得。
         if key == CREATIVE_ONLY {
+            continue;
+        }
+        if let Some(r) = line_stand(key) {
+            count.assembler += 1;
+            out.push(r);
             continue;
         }
         let on_bench = wheel(key);
