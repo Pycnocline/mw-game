@@ -42,6 +42,8 @@ impl VoxelGame {
     }
 
     fn save_with(&mut self, durable: bool) -> Result<(), String> {
+        // 染了色的篝火先变回来，存档里只有平常的火。
+        self.settle_flames();
         if self.saving.is_none() || !self.dims.has_parked() {
             return self.save_main_view(durable, None);
         }

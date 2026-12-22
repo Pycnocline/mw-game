@@ -56,8 +56,8 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 6
             // 农耕包的四种树苗。
             + 4 * usize::from(farm)
-            // 漏斗；鱼竿、生鱼、烤鱼。
-            + 4
+            // 漏斗；鱼竿、生鱼、烤鱼；篝火。
+            + 5
             // 生态方块：七种地表、赤杉原木、四种树叶、三种花、垂藤、海草。
             + 17
             + 245
@@ -107,6 +107,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 4 // 充电垫配方（一档 1、三档 3）
             + 1 // 赤杉原木锯木板
             + 1 // 漏斗
+            + 1 // 篝火
             + (4 * 7 * 2 + 1) // 四种组件七档的装配机与组件线配方，再加首件菌种样本
             + 1 // 线缆钳的暂定配方
             + 23 // 通用机柜与 22 种部件的暂定配方

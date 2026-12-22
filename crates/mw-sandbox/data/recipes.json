@@ -880,6 +880,22 @@
     "item": "signal_wire_yellow",
     "count": 8
    }
+  },
+  {
+   "id": "campfire",
+   "station": "hand",
+   "shape": [
+    "SS",
+    "PP"
+   ],
+   "key": {
+    "S": "stick",
+    "P": "plank"
+   },
+   "output": {
+    "item": "campfire",
+    "count": 1
+   }
   }
  ]
 }

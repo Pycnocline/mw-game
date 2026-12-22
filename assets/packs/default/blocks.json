@@ -2215,6 +2215,1878 @@
       "feature": "factory",
       "model": "faces"
     },
+    "base:campfire": {
+      "emission": 0.35,
+      "faces": {
+        "all": "campfire_flame"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              5,
+              0,
+              0
+            ],
+            "to": [
+              11,
+              3,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              5,
+              0,
+              13
+            ],
+            "to": [
+              11,
+              3,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              0,
+              0,
+              5
+            ],
+            "to": [
+              3,
+              3,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              13,
+              0,
+              5
+            ],
+            "to": [
+              16,
+              3,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              2,
+              0,
+              2
+            ],
+            "to": [
+              5,
+              2,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              11,
+              0,
+              2
+            ],
+            "to": [
+              14,
+              2,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              2,
+              0,
+              11
+            ],
+            "to": [
+              5,
+              2,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              11,
+              0,
+              11
+            ],
+            "to": [
+              14,
+              2,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "log_side"
+            },
+            "from": [
+              3,
+              0,
+              5
+            ],
+            "to": [
+              13,
+              2,
+              7
+            ]
+          },
+          {
+            "faces": {
+              "all": "log_side"
+            },
+            "from": [
+              3,
+              0,
+              9
+            ],
+            "to": [
+              13,
+              2,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "log_side"
+            },
+            "from": [
+              5,
+              2,
+              3
+            ],
+            "to": [
+              7,
+              4,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "log_side"
+            },
+            "from": [
+              9,
+              2,
+              3
+            ],
+            "to": [
+              11,
+              4,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame"
+            },
+            "from": [
+              6.5,
+              4,
+              6.5
+            ],
+            "to": [
+              9.5,
+              13,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame"
+            },
+            "from": [
+              7,
+              13,
+              7
+            ],
+            "to": [
+              8.5,
+              16,
+              8.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame"
+            },
+            "from": [
+              4.5,
+              3,
+              5.5
+            ],
+            "to": [
+              6.5,
+              9,
+              7.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame"
+            },
+            "from": [
+              5,
+              9,
+              6
+            ],
+            "to": [
+              6,
+              11,
+              7
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame"
+            },
+            "from": [
+              9.5,
+              3,
+              8.5
+            ],
+            "to": [
+              11.5,
+              10,
+              10.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame"
+            },
+            "from": [
+              10,
+              10,
+              9
+            ],
+            "to": [
+              11,
+              12.5,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame"
+            },
+            "from": [
+              8.5,
+              3,
+              4.5
+            ],
+            "to": [
+              10.5,
+              7.5,
+              6.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame"
+            },
+            "from": [
+              5.5,
+              3,
+              9.5
+            ],
+            "to": [
+              7.5,
+              8,
+              11.5
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:campfire_copper": {
+      "emission": 0.35,
+      "faces": {
+        "all": "campfire_flame_copper"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              5,
+              0,
+              0
+            ],
+            "to": [
+              11,
+              3,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              5,
+              0,
+              13
+            ],
+            "to": [
+              11,
+              3,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              0,
+              0,
+              5
+            ],
+            "to": [
+              3,
+              3,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              13,
+              0,
+              5
+            ],
+            "to": [
+              16,
+              3,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              2,
+              0,
+              2
+            ],
+            "to": [
+              5,
+              2,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              11,
+              0,
+              2
+            ],
+            "to": [
+              14,
+              2,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              2,
+              0,
+              11
+            ],
+            "to": [
+              5,
+              2,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              11,
+              0,
+              11
+            ],
+            "to": [
+              14,
+              2,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "log_side"
+            },
+            "from": [
+              3,
+              0,
+              5
+            ],
+            "to": [
+              13,
+              2,
+              7
+            ]
+          },
+          {
+            "faces": {
+              "all": "log_side"
+            },
+            "from": [
+              3,
+              0,
+              9
+            ],
+            "to": [
+              13,
+              2,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "log_side"
+            },
+            "from": [
+              5,
+              2,
+              3
+            ],
+            "to": [
+              7,
+              4,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "log_side"
+            },
+            "from": [
+              9,
+              2,
+              3
+            ],
+            "to": [
+              11,
+              4,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_copper"
+            },
+            "from": [
+              6.5,
+              4,
+              6.5
+            ],
+            "to": [
+              9.5,
+              13,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_copper"
+            },
+            "from": [
+              7,
+              13,
+              7
+            ],
+            "to": [
+              8.5,
+              16,
+              8.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_copper"
+            },
+            "from": [
+              4.5,
+              3,
+              5.5
+            ],
+            "to": [
+              6.5,
+              9,
+              7.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_copper"
+            },
+            "from": [
+              5,
+              9,
+              6
+            ],
+            "to": [
+              6,
+              11,
+              7
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_copper"
+            },
+            "from": [
+              9.5,
+              3,
+              8.5
+            ],
+            "to": [
+              11.5,
+              10,
+              10.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_copper"
+            },
+            "from": [
+              10,
+              10,
+              9
+            ],
+            "to": [
+              11,
+              12.5,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_copper"
+            },
+            "from": [
+              8.5,
+              3,
+              4.5
+            ],
+            "to": [
+              10.5,
+              7.5,
+              6.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_copper"
+            },
+            "from": [
+              5.5,
+              3,
+              9.5
+            ],
+            "to": [
+              7.5,
+              8,
+              11.5
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:campfire_iron": {
+      "emission": 0.35,
+      "faces": {
+        "all": "campfire_flame_iron"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              5,
+              0,
+              0
+            ],
+            "to": [
+              11,
+              3,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              5,
+              0,
+              13
+            ],
+            "to": [
+              11,
+              3,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              0,
+              0,
+              5
+            ],
+            "to": [
+              3,
+              3,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              13,
+              0,
+              5
+            ],
+            "to": [
+              16,
+              3,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              2,
+              0,
+              2
+            ],
+            "to": [
+              5,
+              2,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              11,
+              0,
+              2
+            ],
+            "to": [
+              14,
+              2,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              2,
+              0,
+              11
+            ],
+            "to": [
+              5,
+              2,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              11,
+              0,
+              11
+            ],
+            "to": [
+              14,
+              2,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "log_side"
+            },
+            "from": [
+              3,
+              0,
+              5
+            ],
+            "to": [
+              13,
+              2,
+              7
+            ]
+          },
+          {
+            "faces": {
+              "all": "log_side"
+            },
+            "from": [
+              3,
+              0,
+              9
+            ],
+            "to": [
+              13,
+              2,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "log_side"
+            },
+            "from": [
+              5,
+              2,
+              3
+            ],
+            "to": [
+              7,
+              4,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "log_side"
+            },
+            "from": [
+              9,
+              2,
+              3
+            ],
+            "to": [
+              11,
+              4,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_iron"
+            },
+            "from": [
+              6.5,
+              4,
+              6.5
+            ],
+            "to": [
+              9.5,
+              13,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_iron"
+            },
+            "from": [
+              7,
+              13,
+              7
+            ],
+            "to": [
+              8.5,
+              16,
+              8.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_iron"
+            },
+            "from": [
+              4.5,
+              3,
+              5.5
+            ],
+            "to": [
+              6.5,
+              9,
+              7.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_iron"
+            },
+            "from": [
+              5,
+              9,
+              6
+            ],
+            "to": [
+              6,
+              11,
+              7
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_iron"
+            },
+            "from": [
+              9.5,
+              3,
+              8.5
+            ],
+            "to": [
+              11.5,
+              10,
+              10.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_iron"
+            },
+            "from": [
+              10,
+              10,
+              9
+            ],
+            "to": [
+              11,
+              12.5,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_iron"
+            },
+            "from": [
+              8.5,
+              3,
+              4.5
+            ],
+            "to": [
+              10.5,
+              7.5,
+              6.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_iron"
+            },
+            "from": [
+              5.5,
+              3,
+              9.5
+            ],
+            "to": [
+              7.5,
+              8,
+              11.5
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:campfire_nickel": {
+      "emission": 0.35,
+      "faces": {
+        "all": "campfire_flame_nickel"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              5,
+              0,
+              0
+            ],
+            "to": [
+              11,
+              3,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              5,
+              0,
+              13
+            ],
+            "to": [
+              11,
+              3,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              0,
+              0,
+              5
+            ],
+            "to": [
+              3,
+              3,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              13,
+              0,
+              5
+            ],
+            "to": [
+              16,
+              3,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              2,
+              0,
+              2
+            ],
+            "to": [
+              5,
+              2,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              11,
+              0,
+              2
+            ],
+            "to": [
+              14,
+              2,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              2,
+              0,
+              11
+            ],
+            "to": [
+              5,
+              2,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              11,
+              0,
+              11
+            ],
+            "to": [
+              14,
+              2,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "log_side"
+            },
+            "from": [
+              3,
+              0,
+              5
+            ],
+            "to": [
+              13,
+              2,
+              7
+            ]
+          },
+          {
+            "faces": {
+              "all": "log_side"
+            },
+            "from": [
+              3,
+              0,
+              9
+            ],
+            "to": [
+              13,
+              2,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "log_side"
+            },
+            "from": [
+              5,
+              2,
+              3
+            ],
+            "to": [
+              7,
+              4,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "log_side"
+            },
+            "from": [
+              9,
+              2,
+              3
+            ],
+            "to": [
+              11,
+              4,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_nickel"
+            },
+            "from": [
+              6.5,
+              4,
+              6.5
+            ],
+            "to": [
+              9.5,
+              13,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_nickel"
+            },
+            "from": [
+              7,
+              13,
+              7
+            ],
+            "to": [
+              8.5,
+              16,
+              8.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_nickel"
+            },
+            "from": [
+              4.5,
+              3,
+              5.5
+            ],
+            "to": [
+              6.5,
+              9,
+              7.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_nickel"
+            },
+            "from": [
+              5,
+              9,
+              6
+            ],
+            "to": [
+              6,
+              11,
+              7
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_nickel"
+            },
+            "from": [
+              9.5,
+              3,
+              8.5
+            ],
+            "to": [
+              11.5,
+              10,
+              10.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_nickel"
+            },
+            "from": [
+              10,
+              10,
+              9
+            ],
+            "to": [
+              11,
+              12.5,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_nickel"
+            },
+            "from": [
+              8.5,
+              3,
+              4.5
+            ],
+            "to": [
+              10.5,
+              7.5,
+              6.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_nickel"
+            },
+            "from": [
+              5.5,
+              3,
+              9.5
+            ],
+            "to": [
+              7.5,
+              8,
+              11.5
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:campfire_tin": {
+      "emission": 0.35,
+      "faces": {
+        "all": "campfire_flame_tin"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              5,
+              0,
+              0
+            ],
+            "to": [
+              11,
+              3,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              5,
+              0,
+              13
+            ],
+            "to": [
+              11,
+              3,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              0,
+              0,
+              5
+            ],
+            "to": [
+              3,
+              3,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              13,
+              0,
+              5
+            ],
+            "to": [
+              16,
+              3,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              2,
+              0,
+              2
+            ],
+            "to": [
+              5,
+              2,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              11,
+              0,
+              2
+            ],
+            "to": [
+              14,
+              2,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              2,
+              0,
+              11
+            ],
+            "to": [
+              5,
+              2,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              11,
+              0,
+              11
+            ],
+            "to": [
+              14,
+              2,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "log_side"
+            },
+            "from": [
+              3,
+              0,
+              5
+            ],
+            "to": [
+              13,
+              2,
+              7
+            ]
+          },
+          {
+            "faces": {
+              "all": "log_side"
+            },
+            "from": [
+              3,
+              0,
+              9
+            ],
+            "to": [
+              13,
+              2,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "log_side"
+            },
+            "from": [
+              5,
+              2,
+              3
+            ],
+            "to": [
+              7,
+              4,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "log_side"
+            },
+            "from": [
+              9,
+              2,
+              3
+            ],
+            "to": [
+              11,
+              4,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_tin"
+            },
+            "from": [
+              6.5,
+              4,
+              6.5
+            ],
+            "to": [
+              9.5,
+              13,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_tin"
+            },
+            "from": [
+              7,
+              13,
+              7
+            ],
+            "to": [
+              8.5,
+              16,
+              8.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_tin"
+            },
+            "from": [
+              4.5,
+              3,
+              5.5
+            ],
+            "to": [
+              6.5,
+              9,
+              7.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_tin"
+            },
+            "from": [
+              5,
+              9,
+              6
+            ],
+            "to": [
+              6,
+              11,
+              7
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_tin"
+            },
+            "from": [
+              9.5,
+              3,
+              8.5
+            ],
+            "to": [
+              11.5,
+              10,
+              10.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_tin"
+            },
+            "from": [
+              10,
+              10,
+              9
+            ],
+            "to": [
+              11,
+              12.5,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_tin"
+            },
+            "from": [
+              8.5,
+              3,
+              4.5
+            ],
+            "to": [
+              10.5,
+              7.5,
+              6.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_tin"
+            },
+            "from": [
+              5.5,
+              3,
+              9.5
+            ],
+            "to": [
+              7.5,
+              8,
+              11.5
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:campfire_zinc": {
+      "emission": 0.35,
+      "faces": {
+        "all": "campfire_flame_zinc"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              5,
+              0,
+              0
+            ],
+            "to": [
+              11,
+              3,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              5,
+              0,
+              13
+            ],
+            "to": [
+              11,
+              3,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              0,
+              0,
+              5
+            ],
+            "to": [
+              3,
+              3,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              13,
+              0,
+              5
+            ],
+            "to": [
+              16,
+              3,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              2,
+              0,
+              2
+            ],
+            "to": [
+              5,
+              2,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              11,
+              0,
+              2
+            ],
+            "to": [
+              14,
+              2,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              2,
+              0,
+              11
+            ],
+            "to": [
+              5,
+              2,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "rubble"
+            },
+            "from": [
+              11,
+              0,
+              11
+            ],
+            "to": [
+              14,
+              2,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "log_side"
+            },
+            "from": [
+              3,
+              0,
+              5
+            ],
+            "to": [
+              13,
+              2,
+              7
+            ]
+          },
+          {
+            "faces": {
+              "all": "log_side"
+            },
+            "from": [
+              3,
+              0,
+              9
+            ],
+            "to": [
+              13,
+              2,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "log_side"
+            },
+            "from": [
+              5,
+              2,
+              3
+            ],
+            "to": [
+              7,
+              4,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "log_side"
+            },
+            "from": [
+              9,
+              2,
+              3
+            ],
+            "to": [
+              11,
+              4,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_zinc"
+            },
+            "from": [
+              6.5,
+              4,
+              6.5
+            ],
+            "to": [
+              9.5,
+              13,
+              9.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_zinc"
+            },
+            "from": [
+              7,
+              13,
+              7
+            ],
+            "to": [
+              8.5,
+              16,
+              8.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_zinc"
+            },
+            "from": [
+              4.5,
+              3,
+              5.5
+            ],
+            "to": [
+              6.5,
+              9,
+              7.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_zinc"
+            },
+            "from": [
+              5,
+              9,
+              6
+            ],
+            "to": [
+              6,
+              11,
+              7
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_zinc"
+            },
+            "from": [
+              9.5,
+              3,
+              8.5
+            ],
+            "to": [
+              11.5,
+              10,
+              10.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_zinc"
+            },
+            "from": [
+              10,
+              10,
+              9
+            ],
+            "to": [
+              11,
+              12.5,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_zinc"
+            },
+            "from": [
+              8.5,
+              3,
+              4.5
+            ],
+            "to": [
+              10.5,
+              7.5,
+              6.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "campfire_flame_zinc"
+            },
+            "from": [
+              5.5,
+              3,
+              9.5
+            ],
+            "to": [
+              7.5,
+              8,
+              11.5
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
     "base:candle": {
       "emission": 0.35,
       "faces": {

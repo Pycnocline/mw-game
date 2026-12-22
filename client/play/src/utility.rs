@@ -17,6 +17,8 @@ pub(crate) struct UtilityState {
     sneaking: bool,
     /// 抛出去还没收回的鱼竿。
     pub(crate) cast: Option<crate::bucket_use::fishing::Cast>,
+    /// 正在变色的篝火。
+    pub(crate) flames: Vec<crate::bucket_use::campfire::Burning>,
 }
 
 /// 站稳后脚底比薄板顶高出的距离，格。

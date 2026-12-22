@@ -141,9 +141,9 @@ mod tests {
             const STORAGE: [&str; 3] = ["copper_block", "iron_block", "coal_block"];
             // 后加的食物同样在旧表之外。
             const FOODS: [&str; 3] = ["bread", "raw_meat", "cooked_egg"];
-            // 底座的斧、铲和木船同样在旧表之外。
+            // 底座的斧、铲、木船和篝火同样在旧表之外。
             const TOOLS: &str = "wooden_axe wooden_shovel copper_axe copper_shovel \
-                iron_axe iron_shovel boat";
+                iron_axe iron_shovel boat campfire";
             // 信号电路的物品也是冻结之后新增的。
             const SIGNAL: &str = "signal_wire signal_wire_blue signal_wire_green \
                 signal_wire_yellow lever button pressure_plate_wood signal_lamp signal_inverter \
@@ -173,7 +173,7 @@ mod tests {
             let foods = 5 * usize::from(mask & 4 != 0) + 2 * usize::from(mask & 8 != 0);
             assert_eq!(
                 all.len() - keys.len(),
-                STORAGE.len() + 17 + 7 + 1 + FISHING.len() + 13 + foods,
+                STORAGE.len() + 17 + 8 + 1 + FISHING.len() + 13 + foods,
                 "组合 {mask}"
             );
             // 冻结的旧顺序是前缀；工厂开启时其后追加 507+13 个工业分片物品（含洁净车间，减去 10 个与旧表重复而改作别名的）、225+6 个机器壳放置物品、
@@ -248,7 +248,7 @@ mod tests {
             mw_world::NameTable::from_names(vec!["base:chest".into(), "base:chest_iron".into()]);
         let mut old = Legacy::new(&meta);
         assert_eq!(old.resolve(12, &items).unwrap(), items.id("wire").unwrap());
-        assert_eq!(old.resolve(175, &items).unwrap().0, 221);
+        assert_eq!(old.resolve(175, &items).unwrap().0, 222);
         meta.names = mw_world::NameTable::from_names(vec![
             "base:chest_iron".into(),
             mw_sandbox::doors::WOODEN_DOOR_LOWER_CLOSED.into(),

@@ -9,7 +9,7 @@ use mw_items::ItemRegistry;
 use mw_world::BlockRegistry;
 
 /// `(方块名, 物品名, 能否反向放置)`：名字不同或只掉落不放置的对应。
-pub const RENAMED: [(&str, &str, bool); 27] = [
+pub const RENAMED: [(&str, &str, bool); 32] = [
     // 树苗只能经农耕包种在泥土或草地上，不能当普通方块放。
     ("base:sapling_oak", "sapling_oak", false),
     ("base:sapling_birch", "sapling_birch", false),
@@ -28,6 +28,12 @@ pub const RENAMED: [(&str, &str, bool); 27] = [
     ("base:ore_quartz", "quartz", false),
     // 挖花草得到的东西：灌木出浆果，草类出植物纤维。没有对应物品的花和蘑菇暂时没有掉落。
     ("base:torch_floor", "torch", true),
+    // 变了火色的篝火拆下来还是篝火。
+    ("base:campfire_copper", "campfire", false),
+    ("base:campfire_tin", "campfire", false),
+    ("base:campfire_zinc", "campfire", false),
+    ("base:campfire_iron", "campfire", false),
+    ("base:campfire_nickel", "campfire", false),
     ("base:shrub", "berry", false),
     ("base:grass_tuft", "fiber", false),
     ("base:tall_grass", "fiber", false),

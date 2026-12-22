@@ -1024,6 +1024,13 @@
    "category": "block",
    "max_stack": 64,
    "color": 6989690
+  },
+  {
+   "key": "campfire",
+   "name": "篝火",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15900234
   }
  ]
 }

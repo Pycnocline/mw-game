@@ -1007,6 +1007,10 @@
       "texture": "item/cactus_flower"
     },
     {
+      "key": "base:campfire",
+      "texture": "item/campfire"
+    },
+    {
       "key": "base:canister_copper",
       "texture": "item/parcel"
     },

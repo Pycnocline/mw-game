@@ -38,8 +38,8 @@ fn bare_sandbox_and_extensions_do_not_cross_register() {
     assert!(regions.id("press").is_none());
     assert!(regions.id("vault_term").is_none());
     // 装配另一个世界不能污染已存在的沙盒。32 条旧配方加铁锭制桶与赤杉劈木板，再加三种材料的斧和铲、漏斗，信号电路物品与配方各 13。
-    assert_eq!(items.len(), 120 + 13);
-    assert_eq!(recipes.all().len(), 44 + 13);
+    assert_eq!(items.len(), 120 + 13 + 1);
+    assert_eq!(recipes.all().len(), 44 + 13 + 1);
 }
 
 #[test]
