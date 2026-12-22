@@ -1,8 +1,9 @@
-//! 盘和工艺卡的联机操作：插盘取盘、写卡、放卡取卡。
+//! 盘、工艺卡和机柜的联机操作：插盘取盘、写卡、放卡取卡、机柜插拔。
 //!
 //! 每个操作分两步：[`VaultNet::gear_bag`] 只读地核对并给出背包要交出和收到什么，
 //! [`VaultNet::gear_apply`] 改库网。日志里记的是带上物品内容的操作，重放只靠它自己。
 
+mod cabinet;
 mod carried;
 mod wire;
 
@@ -49,7 +50,7 @@ impl DraftNames {
     }
 }
 
-/// 盘和卡的操作。盘架操作作用在盘架格上，其余作用在终端格上。
+/// 盘、卡和机柜的操作。盘架与机柜操作作用在那一格上，其余作用在终端格上。
 ///
 /// 客户端只给背包格号；`disk`、`stack` 留空，由服务端按该格内容填写。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -93,6 +94,15 @@ pub enum GearOp {
         /// 卡位序号。
         card: u8,
     },
+    /// 点机柜的一个插槽：手上的部件装得进就装，否则把插槽拆空。
+    CabinetClick {
+        /// 整柜自下而上的插槽序号。
+        socket: u8,
+        /// 手上物品所在的背包格。
+        slot: Option<u16>,
+        /// 手上物品的内容，服务端填写；空名表示空手。
+        part: Carried,
+    },
 }
 
 /// 一次操作里背包的变化。
@@ -100,8 +110,8 @@ pub enum GearOp {
 pub struct BagMove {
     /// 从第几格交出一件什么。
     pub take: Option<(u16, Carried)>,
-    /// 收到一件什么。
-    pub give: Option<Carried>,
+    /// 收到些什么，每项一件。
+    pub give: Vec<Carried>,
 }
 
 /// 核对时要看的环境。
@@ -144,6 +154,7 @@ impl VaultNet {
     pub fn gear_target(&mut self, pos: BlockPos, op: &GearOp) -> bool {
         match op {
             GearOp::RackInsert { .. } | GearOp::RackEject { .. } => self.is_rack(pos),
+            GearOp::CabinetClick { .. } => self.cabinet(pos).is_some(),
             _ => self.is_terminal(pos) && self.site().online(pos),
         }
     }
@@ -174,12 +185,12 @@ impl VaultNet {
             }
             GearOp::RackEject { bay } => {
                 let stack = disk_stack(items, self.racks().disk(pos, usize::from(*bay))?)?;
-                out.give = Some(Carried::of(items, stack));
+                out.give.push(Carried::of(items, stack));
             }
             GearOp::CardWrite { draft, blank } => {
                 let draft = draft.resolve(items)?;
                 let card = written_card(items, env.recipes, &draft)?;
-                out.give = Some(Carried::of(items, card));
+                out.give.push(Carried::of(items, card));
                 match blank {
                     Some(slot) => out.take = Some((*slot, Carried::plain(BLANK))),
                     None => {
@@ -213,7 +224,10 @@ impl VaultNet {
             }
             GearOp::CardEject { provider, card } => {
                 let bytes = self.card_at(pos, at(*provider), *card)??.to_vec();
-                out.give = Some(Carried::of(items, card_stack(items, bytes)?));
+                out.give.push(Carried::of(items, card_stack(items, bytes)?));
+            }
+            GearOp::CabinetClick { socket, slot, part } => {
+                return self.cabinet_bag(pos, usize::from(*socket), *slot, part, items);
             }
         }
         Some(out)
@@ -261,6 +275,9 @@ impl VaultNet {
                 let provider = at(*provider);
                 matches!(self.card_at(pos, provider, *card), Some(Some(_)))
                     && self.providers.take(provider, usize::from(*card)).is_some()
+            }
+            GearOp::CabinetClick { socket, part, .. } => {
+                self.cabinet_click(pos, usize::from(*socket), part, items)
             }
         }
     }

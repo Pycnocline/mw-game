@@ -38,5 +38,5 @@ pub use order::{OrderState, OrderView, PlanRow, PlanView};
 pub use ports::{PortUse, PORT_BATCH, PORT_PERIOD_MS};
 pub use providers::{CardView, ProviderView};
 pub use remote::{RemoteLine, RemoteOrder, TerminalView, MAX_LINES};
-pub use remote_page::{Named, RemoteCard, RemoteDisk, RemotePage, RemoteProvider};
+pub use remote_page::{Named, RemoteCabinet, RemoteCard, RemoteDisk, RemotePage, RemoteProvider};
 pub use remote_plan::{PlanAsk, RemotePlan, RemotePlanRow};

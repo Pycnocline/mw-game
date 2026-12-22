@@ -80,6 +80,7 @@ impl VoxelUi {
                 | Screen::Drive(_)
                 | Screen::Pattern(_)
                 | Screen::Providers(_)
+                | Screen::Cabinet(_)
         ) {
             self.online_terminal.open = None;
             self.online_terminal.plan = None;

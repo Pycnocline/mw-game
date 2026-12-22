@@ -97,3 +97,34 @@ fn racks_holding_disks_cannot_be_broken_and_stay_loaded() {
     assert!(!host.vault_holds(rack));
     assert_eq!(host.vault_chunks(), Some([ChunkPos::new(0, 0, 0)].into()));
 }
+
+/// 机柜：手持部件点空插槽装进去，空手点把整台拆回背包；没拆空的机柜拆不掉。
+#[test]
+fn cabinet_parts_move_between_bag_and_socket_over_the_wire() {
+    let (_dir, mut st) = server();
+    let cabinet = [3, 2, 1];
+    for part in ["rack_server", "rack_cpu_t1"] {
+        let stage = st.players.plan_give(ME, part, 1).unwrap();
+        st.players.commit_player(ME, stage, 0);
+    }
+    let click = |slot| GearOp::CabinetClick {
+        socket: 0,
+        slot,
+        part: Carried::default(),
+    };
+    for (n, part) in [(1, "rack_server"), (2, "rack_cpu_t1")] {
+        let slot = slot_of(&st, part);
+        assert!(gear(&mut st, n, cabinet, click(Some(slot))));
+        assert_eq!(bag(&st, part), 0);
+    }
+    let view = st.factory.as_mut().unwrap().vault_view(cabinet, None);
+    let Some(RemotePage::Cabinet(page)) = view.and_then(|v| v.page) else {
+        panic!("应当是机柜窗口");
+    };
+    assert_eq!(page.slots[0][0].as_deref(), Some("rack_server"));
+    assert!(st.factory.as_mut().unwrap().vault_holds(cabinet));
+    assert!(gear(&mut st, 3, cabinet, click(None)));
+    assert_eq!((bag(&st, "rack_server"), bag(&st, "rack_cpu_t1")), (1, 1));
+    assert!(!st.factory.as_mut().unwrap().vault_holds(cabinet));
+    assert!(!gear(&mut st, 4, cabinet, click(None)), "空插槽空手点");
+}

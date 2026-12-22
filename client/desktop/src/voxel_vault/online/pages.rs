@@ -1,10 +1,12 @@
-//! 联机的盘架、编码终端和供料终端：内容来自服务端，动作发成盘卡命令。
+//! 联机的盘架、机柜、编码终端和供料终端：内容来自服务端，动作发成盘卡命令。
 
 use crate::voxel_ui::VoxelUi;
 use mw_items::{ItemId, PlayerInv};
 use mw_net::{Carried, DraftNames, GearOp, RemotePage, TerminalView, VaultOp};
 use mw_play::VoxelGame;
-use mw_ui::{CardGroup, CardRow, DriveDisk, PatternCells, PatternStatus, UiAction};
+use mw_ui::{
+    CabinetData, CabinetPart, CardGroup, CardRow, DriveDisk, PatternCells, PatternStatus, UiAction,
+};
 
 fn disks(game: &VoxelGame, page: &RemotePage) -> Option<Vec<Option<DriveDisk>>> {
     let RemotePage::Drive(list) = page else {
@@ -57,6 +59,29 @@ fn groups(game: &VoxelGame, page: &RemotePage) -> Option<Vec<CardGroup>> {
     )
 }
 
+fn cabinet(game: &VoxelGame, page: &RemotePage) -> Option<CabinetData> {
+    let RemotePage::Cabinet(c) = page else {
+        return None;
+    };
+    let part = |name: &Option<String>| {
+        let id = game.items().id(name.as_ref()?)?;
+        Some(CabinetPart {
+            item: id.0,
+            name: mw_play::i18n::item_def_name(game.items().get(id)),
+        })
+    };
+    Some(CabinetData {
+        slots: c
+            .slots
+            .iter()
+            .map(|parts| parts.iter().map(part).collect())
+            .collect(),
+        units: c.units,
+        order_slots: c.order_slots,
+        power: c.power,
+    })
+}
+
 /// 背包里第一张空白卡所在的格。
 fn blank_slot(game: &VoxelGame, inv: &PlayerInv) -> Option<usize> {
     let blank = game.items().id("vault_rcard_blank")?;
@@ -97,6 +122,8 @@ impl VoxelUi {
             self.ui.ui.open_drive(d);
         } else if let Some(g) = groups(game, page) {
             self.ui.ui.open_providers(g);
+        } else if let Some(c) = cabinet(game, page) {
+            self.ui.ui.open_cabinet(c);
         } else if let RemotePage::Encoder { blanks } = page {
             let status = PatternStatus {
                 blanks: *blanks,
@@ -116,6 +143,8 @@ impl VoxelUi {
             self.ui.ui.set_drive_disks(d);
         } else if let Some(g) = groups(game, &page) {
             self.ui.ui.set_card_groups(g);
+        } else if let Some(c) = cabinet(game, &page) {
+            self.ui.ui.set_cabinet(c);
         } else {
             self.online_terminal.pattern.blanks = self.blanks(game);
             let status = self.online_terminal.pattern.clone();
@@ -171,7 +200,7 @@ impl VoxelUi {
         self.pattern_status(game, cells, "");
     }
 
-    /// 这三种窗口的动作。返回是否处理过。
+    /// 这几种窗口的动作。返回是否处理过。
     pub(super) fn online_page_action(
         &mut self,
         game: &VoxelGame,
@@ -210,6 +239,11 @@ impl VoxelUi {
                         stack: Carried::default(),
                     })
             }
+            UiAction::CabinetClick { slot } => Some(GearOp::CabinetClick {
+                socket: *slot as u8,
+                slot: held,
+                part: Carried::default(),
+            }),
             UiAction::PatternTake { group, slot } => {
                 provider(self, *group).map(|provider| GearOp::CardEject {
                     provider,

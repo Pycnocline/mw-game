@@ -103,32 +103,47 @@ fn key(c: Carried) -> ResKey {
 }
 
 /// 一件进、一件出合成一次背包操作，这样腾出的格子能接住换回来的东西。
-fn gear_op(moved: BagMove) -> Option<Op> {
-    Some(match (moved.take, moved.give) {
-        (Some((slot, take)), Some(give)) => Op::Exchange {
+/// 只收不交时逐件发放（机柜里拆下的服务器有好几件）。
+fn gear_ops(moved: BagMove) -> Vec<Op> {
+    let BagMove { take, mut give } = moved;
+    let Some((slot, take)) = take else {
+        return give
+            .into_iter()
+            .map(|c| Op::Give {
+                key: key(c),
+                count: 1,
+            })
+            .collect();
+    };
+    vec![match give.pop() {
+        Some(back) => Op::Exchange {
             slot: Some(slot),
             key: key(take),
-            returned: vec![key(give)],
+            returned: vec![key(back)],
         },
-        (Some((slot, take)), None) => Op::TakeSlot {
+        None => Op::TakeSlot {
             slot,
             key: key(take),
             count: 1,
         },
-        (None, Some(give)) => Op::Give {
-            key: key(give),
-            count: 1,
-        },
-        (None, None) => return None,
-    })
+    }]
 }
 
-/// 插盘和放卡：物品内容以服务端背包那一格为准，客户端给的一概不用。
+/// 插盘、放卡和点机柜：物品内容以服务端背包那一格为准，客户端给的一概不用。
 fn fill_carried(st: &AuthorityState, player: PlayerId, action: &VaultOp) -> Result<VaultOp> {
     let mut out = action.clone();
     let (slot, to) = match &mut out {
         VaultOp::Gear(GearOp::RackInsert { slot, disk, .. }) => (*slot, disk),
         VaultOp::Gear(GearOp::CardInsert { slot, stack, .. }) => (*slot, stack),
+        VaultOp::Gear(GearOp::CabinetClick { slot, part, .. }) => {
+            // 空格就是空手。
+            let held = slot.and_then(|s| st.players.held_in(player, s));
+            if held.is_none() {
+                *slot = None;
+            }
+            *part = held.unwrap_or_default();
+            return Ok(out);
+        }
         _ => return Ok(out),
     };
     *to = st
@@ -171,10 +186,11 @@ fn bag_stage(
             let moved = host
                 .vault_gear_bag(pos, gear)
                 .ok_or_else(|| anyhow!("做不了这个操作"))?;
-            match gear_op(moved) {
-                Some(op) => op,
-                None => return Ok(None),
+            let ops = gear_ops(moved);
+            if ops.is_empty() {
+                return Ok(None);
             }
+            return st.players.plan_all(player, ops).map(Some);
         }
     };
     st.players.plan(player, op, None).map(Some)

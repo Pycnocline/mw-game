@@ -132,6 +132,23 @@ impl Players {
         Ok(stage)
     }
 
+    /// 几步背包操作记进同一份差量，任何一步做不成整份作废。
+    pub(super) fn plan_all(&self, player: PlayerId, ops: Vec<Op>) -> Result<PlayerStage> {
+        let mut stage = PlayerStage::default();
+        for op in ops {
+            let intent = Intent {
+                player: player.0,
+                expect_rev: None,
+                op,
+            };
+            let checked = PlayerDomain::check(&self.state, &intent)
+                .map_err(|r| anyhow!("rejected: {r:?}"))?;
+            PlayerDomain::apply(&self.state, &mut stage, &checked.plan)
+                .map_err(|r| anyhow!("rejected: {r:?}"))?;
+        }
+        Ok(stage)
+    }
+
     /// 提交已核对的差量（不可失败），返回该玩家的新修订。
     pub(super) fn commit_player(
         &mut self,

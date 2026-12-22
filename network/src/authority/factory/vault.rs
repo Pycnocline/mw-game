@@ -97,7 +97,7 @@ impl FactoryHost {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
         let v = self.vault.as_mut()?;
         let page = v.net.remote_page(at, &v.items, &self.mirror, &v.blocks);
-        if let Some(RemotePage::Drive(_)) = page {
+        if let Some(RemotePage::Drive(_) | RemotePage::Cabinet(_)) = page {
             return Some(TerminalView {
                 page,
                 ..TerminalView::default()

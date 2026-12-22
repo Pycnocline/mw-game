@@ -1,11 +1,14 @@
 //! 联机终端页之外的三种窗口内容：盘架、工艺卡编码终端和供料终端。
 
 use crate::{disk_stack, VaultNet};
+pub use cabinet::RemoteCabinet;
 use mw_items::{ItemId, ItemRegistry};
 use mw_save::{Reader, Writer};
 use mw_vault::media::Medium;
 use mw_vault_site::SLOTS;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry};
+
+mod cabinet;
 
 const MAX_NAME: usize = 64;
 /// 一份供料终端内容最多带的组数。
@@ -62,6 +65,8 @@ pub enum RemotePage {
     },
     /// 供料终端。
     Providers(Vec<RemoteProvider>),
+    /// 机柜。
+    Cabinet(RemoteCabinet),
 }
 
 fn text(r: &mut Reader<'_>) -> Result<String, String> {
@@ -96,6 +101,7 @@ fn get_named(r: &mut Reader<'_>) -> Result<Named, String> {
 impl RemotePage {
     pub(crate) fn write(&self, w: &mut Writer) {
         match self {
+            Self::Cabinet(c) => c.write(w),
             Self::Drive(disks) => {
                 w.u32(0).u32(disks.len() as u32);
                 for disk in disks {
@@ -167,6 +173,7 @@ impl RemotePage {
                 }
                 Self::Providers(groups)
             }
+            3 => Self::Cabinet(RemoteCabinet::read(r)?),
             _ => return Err("未知库网窗口".into()),
         })
     }
@@ -196,6 +203,15 @@ impl VaultNet {
                 })
                 .collect();
             return Some(RemotePage::Drive(disks));
+        }
+        if let Some(view) = self.cabinet(pos) {
+            let totals = self.cabinet_totals(pos);
+            return Some(RemotePage::Cabinet(RemoteCabinet {
+                slots: view.slots.iter().map(crate::slot_items).collect(),
+                units: totals.units,
+                order_slots: totals.slots,
+                power: totals.power,
+            }));
         }
         let name = &blocks.def(world.block(pos)?)?.name;
         if !self.site().online(pos) {
@@ -249,31 +265,4 @@ impl VaultNet {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn every_window_survives_the_wire() {
-        let card = RemoteCard {
-            inputs: vec![("plank".into(), 2)],
-            outputs: vec![("stick".into(), 4)],
-        };
-        let group = RemoteProvider {
-            pos: [-1, 2, -3],
-            block: "base:vault_assembler".into(),
-            cards: vec![Some(card), None],
-        };
-        for page in [
-            RemotePage::Drive(vec![None]),
-            RemotePage::Encoder { blanks: 3 },
-            RemotePage::Providers(vec![group]),
-        ] {
-            let mut w = Writer::new();
-            page.write(&mut w);
-            let bytes = w.finish();
-            let mut r = Reader::new(&bytes);
-            assert_eq!(RemotePage::read(&mut r), Ok(page));
-            assert!(r.is_empty());
-        }
-    }
-}
+mod tests;

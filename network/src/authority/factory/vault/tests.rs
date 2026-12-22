@@ -1,5 +1,4 @@
 //! 服务端库网：存档往返、终端查询、下单撤单与重放。
-
 use super::*;
 use crate::authority::command::{AuthorityCommand, CommandReceipt};
 use crate::authority::exec_vault::run_vault_cmd;
@@ -16,11 +15,11 @@ const ME: PlayerId = PlayerId(7);
 const TERM: [i32; 3] = [3, 1, 1];
 
 fn plan() -> PackPlan {
-    let ids = ["machine", "logistics", "structure", "power", "vault"];
+    let ids = "machine logistics structure power vault blocks";
     let ordered = mw_packs::builtin()
         .manifests()
         .into_iter()
-        .filter(|m| ids.contains(&m.id))
+        .filter(|m| ids.split(' ').any(|i| i == m.id))
         .collect();
     PackPlan { ordered }
 }
@@ -104,6 +103,7 @@ fn server() -> (tempfile::TempDir, AuthorityState) {
         ([2, 1, 1], "base:vault_line_light"),
         (TERM, "base:vault_term"),
         ([2, 2, 1], "base:vault_assembler"),
+        ([3, 2, 1], "base:rack_cabinet"),
     ];
     let at = |p: [i32; 3]| BlockPos::new(p[0], p[1], p[2]);
     let mut world = World::new();

@@ -109,6 +109,12 @@ impl VaultNet {
         racked.site.totals(&racked.catalog, [pos], |_| true)
     }
 
+    /// 名为 `item` 的部件现在能否插进整柜第 `slot` 个插槽。
+    pub(crate) fn cabinet_fits(&self, pos: BlockPos, slot: usize, item: &str) -> bool {
+        Part::from_item(item)
+            .is_some_and(|part| self.racked.site.clone().insert(pos, slot, part).is_ok())
+    }
+
     /// 把名为 `item` 的一件部件插进整柜第 `slot` 个插槽。成功返回 `true`，调用方扣掉这件物品。
     pub fn cabinet_insert(&mut self, pos: BlockPos, slot: usize, item: &str) -> bool {
         let Some(part) = Part::from_item(item) else {

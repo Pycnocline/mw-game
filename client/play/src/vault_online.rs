@@ -48,9 +48,12 @@ impl VoxelGame {
         out
     }
 
-    /// 这个方块在联机局里右键是否向服务端要库网窗口。
+    /// 这个方块在联机局里右键是否向服务端要库网窗口（终端、盘架、机柜）。
     pub(crate) fn online_terminal_at(&self, id: mw_world::BlockId) -> bool {
+        // 机柜按朝向有几个方块状态，认第一个。
+        let id = self.registry().state(id).map_or(id, |s| s.first);
         [
+            "base:rack_cabinet",
             "base:vault_term",
             "base:vault_term_craft",
             "base:vault_term_card",
