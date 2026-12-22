@@ -1,5 +1,6 @@
 //! 空气里的雾有多浓。清晨和雨天浓，正午薄；贴着水面和谷底最浓，往上很快散开。纯计算。
 use super::sky::SkyState;
+use glam::Vec3;
 
 /// 雾最浓的高度：海面，也是河谷和低地的高度。
 const FLOOR: f32 = 63.;
@@ -14,6 +15,10 @@ pub struct Mist {
     pub floor: f32,
     /// 低处的雾每往上这么多格，浓度降到 1/e。
     pub depth: f32,
+    /// 清晨和雨天厚厚的一层霾，漫过山腰，天边也罩得住。
+    pub haze: f32,
+    /// 霾每往上这么多格，浓度降到 1/e。
+    pub haze_depth: f32,
 }
 
 fn smooth(a: f32, b: f32, x: f32) -> f32 {
@@ -25,22 +30,30 @@ impl Mist {
     pub fn of(sky: &SkyState) -> Self {
         let [east, height, _] = sky.sun_dir;
         // 夜里凉下来才起雾，日出后一两个小时散掉；傍晚只有一点。
-        let near_horizon = smooth(-0.35, 0., height) * (1. - smooth(0.2, 0.75, height));
-        let morning = near_horizon * smooth(-0.2, 0.2, east);
-        let evening = near_horizon - morning;
+        let risen = smooth(-0.35, 0., height);
+        let morning = risen * (1. - smooth(0.45, 0.9, height)) * smooth(-0.2, 0.2, east);
+        let evening = risen * (1. - smooth(0.2, 0.75, height)) * (1. - smooth(-0.2, 0.2, east));
         let night = 1. - smooth(-0.35, 0., height);
         let (wet, storm) = (sky.overcast.clamp(0., 1.), sky.storm.clamp(0., 1.));
         Self {
-            even: 0.0005 + 0.0004 * morning + 0.0016 * wet + 0.0012 * storm,
-            low: 0.0010 + 0.0130 * morning + 0.0022 * evening + 0.0016 * night + 0.0014 * wet,
+            even: 0.0005 + 0.0016 * wet + 0.0012 * storm,
+            low: 0.0010 + 0.0080 * morning + 0.0022 * evening + 0.0016 * night + 0.0014 * wet,
             floor: FLOOR,
             depth: 13. + 9. * wet,
+            haze: 0.0055 * morning * (1. - wet) + 0.0022 * wet,
+            haze_depth: 80. - 40. * wet,
         }
+    }
+
+    /// 日光穿过晨霾后偏金，乘到直射光上。雨天的霾不带颜色。
+    pub fn gilded(&self, light: Vec3, overcast: f32) -> Vec3 {
+        light * Vec3::new(1.04, 0.90, 0.66).powf(self.haze / 0.0055 * (1. - overcast))
     }
 
     /// 高度 `y` 处每格挡掉的光。着色器里有同一条公式。
     pub fn at(&self, y: f32) -> f32 {
-        self.even + self.low * (-(y - self.floor).max(0.) / self.depth).exp()
+        let up = (y - self.floor).max(0.);
+        self.even + self.low * (-up / self.depth).exp() + self.haze * (-up / self.haze_depth).exp()
     }
 }
 
@@ -65,9 +78,19 @@ mod tests {
     fn mist_lies_in_the_valleys() {
         let m = at(0.27);
         assert_eq!(m.at(40.), m.at(FLOOR));
-        assert!(m.at(120.) < 0.15 * m.at(FLOOR));
+        // 霾漫过山腰，按公式这里约是谷底的四分之一。
+        assert!(m.at(120.) < 0.3 * m.at(FLOOR));
         // 正午两百格外的山仍看得清。
         assert!((-at(0.5).at(100.) * 200.).exp() > 0.85);
+    }
+
+    #[test]
+    fn morning_haze_gilds_the_sun_and_noon_does_not() {
+        let gild = |m: Mist, wet| m.gilded(Vec3::ONE, wet);
+        let morning = gild(at(0.32), 0.);
+        assert!(morning.x > 1.2 * morning.z, "{morning}");
+        assert_eq!(gild(at(0.5), 0.), Vec3::ONE);
+        assert_eq!(gild(at(0.32), 1.), Vec3::ONE);
     }
 
     #[test]

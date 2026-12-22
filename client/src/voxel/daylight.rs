@@ -45,6 +45,8 @@ pub struct Daylight {
     pub overcast: f32,
     /// 天空、日光和云的颜色补浓几倍；太阳越低越浓，见 [`richness`]。
     pub rich: f32,
+    /// 天空、日光和云再乘上的颜色；平时是白，见 [`blush`]。
+    pub blush: Vec3,
 }
 
 fn luma(c: Vec3) -> f32 {
@@ -56,6 +58,16 @@ fn richness(height: f32) -> f32 {
     let t = 1. - ((height - 0.05) / 0.45).clamp(0., 1.);
     let up = ((height + 0.2) / 0.2).clamp(0., 1.);
     1.22 + 0.5 * t * t * up
+}
+
+/// 太阳只剩几度高时，低空的尘埃把黄绿光也滤掉，天边由金转红，蓝天偏紫。
+fn blush(height: f32) -> Vec3 {
+    let ease = |x: f32| {
+        let t = x.clamp(0., 1.);
+        t * t * (3. - 2. * t)
+    };
+    let low = ease((0.13 - height) / 0.10) * ease((height + 0.16) / 0.12);
+    Vec3::ONE.lerp(Vec3::new(1., 0.32, 0.36), low)
 }
 
 /// 不改亮度，只把颜色拉浓。
@@ -75,6 +87,7 @@ impl Daylight {
         // 月亮大致在太阳对面，偏开一些，免得总是满天正中。
         let moon = shine((-dir + Vec3::new(0., 0., 0.35)).normalize(), MOON);
         let rich = richness(dir.y);
+        let blush = blush(dir.y);
         let overcast = state.overcast.clamp(0., 1.);
         let thick = state.storm.clamp(0., 1.);
         let kept = THROUGH_CLOUD + (THROUGH_STORM - THROUGH_CLOUD) * thick;
@@ -91,18 +104,19 @@ impl Daylight {
         let rise = lead.body.dir.y.max(LOWEST);
         let main = Body {
             dir: flat * (1. - rise * rise).max(0.).sqrt() + Vec3::Y * rise,
-            light: enrich(lead.ground, rich) * open,
+            light: enrich(lead.ground, rich) * blush * open,
         };
-        let cloud = enrich(above(&lead), rich);
+        let cloud = enrich(above(&lead), rich) * blush;
         let bodies = [sun.body, moon.body];
         Self {
-            sky: gather(air, &bodies, main, overcast, state.storm),
+            sky: gather(air, &bodies, main, overcast, state.storm).map(|c| c * blush),
             sun,
             moon,
             main,
             cloud,
             overcast,
             rich,
+            blush,
         }
     }
 
@@ -224,6 +238,17 @@ mod tests {
         assert!(night.main.dir.abs_diff_eq(night.moon.body.dir, 1e-5));
         assert!(night.main.light.z > night.main.light.x);
         assert!((0.005..0.05).contains(&luma(night.main.light)));
+    }
+
+    #[test]
+    fn only_the_last_few_degrees_turn_the_sun_from_gold_to_red() {
+        let green = |time: f32| {
+            let light = at(time).cloud;
+            light.y / light.x
+        };
+        assert_eq!(at(17.2 / 24.).blush, Vec3::ONE);
+        assert_eq!(at(0.5).blush, Vec3::ONE);
+        assert!(green(17.8 / 24.) < 0.6 * green(17.4 / 24.));
     }
 
     #[test]

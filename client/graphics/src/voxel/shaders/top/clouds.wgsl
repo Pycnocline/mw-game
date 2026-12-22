@@ -69,8 +69,14 @@ fn mass_depth_to_sun(at: vec3<f32>, steps: i32) -> f32 {
     return sum * CLOUD_THICK;
 }
 
+// 厚云把日光搅成冷灰；太阳贴近地平线时仍透出暖色。
+fn through_grey(light: vec3<f32>) -> vec3<f32> {
+    let grey = dot(light, vec3(0.2126, 0.7152, 0.0722)) * vec3(0.86, 1., 1.16);
+    return mix(light, grey, 0.8 * day.cloud.w * smoothstep(0.15, 0.5, g.sun.y));
+}
+
 fn cloud_sun() -> vec3<f32> {
-    return day.cloud.rgb * (1. - 0.35 * day.cloud.w) * (1. - 0.75 * day.weather.x);
+    return through_grey(day.cloud.rgb) * (1. - 0.35 * day.cloud.w) * (1. - 0.75 * day.weather.x);
 }
 
 // 高处的薄云。`above` 是天光。
@@ -127,8 +133,9 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
     let far = min(max(a, b), near + 1100.);
     if far <= near || near > 16000. { return high; }
     // 阴天的云底晒不到天光，偏暗偏蓝。
-    let below = (sky_on(vec3(0., -1., 0.)) * 0.7 + above * 0.3) * mix(vec3(1.), vec3(0.36, 0.46, 0.60), day.cloud.w);
-    let sun = cloud_sun();
+    let below = (sky_on(vec3(0., -1., 0.)) * 0.7 + above * 0.3) * mix(vec3(1.), vec3(0.28, 0.40, 0.56), day.cloud.w);
+    // 阴天只有太阳附近的云透亮，离得远的沉下去。
+    let sun = cloud_sun() * mix(1., 0.2 + 0.7 * smoothstep(0.45, 0.98, c), day.cloud.w);
     let stride = (far - near) / f32(steps);
     var light = vec3(0.);
     var clear = 1.;

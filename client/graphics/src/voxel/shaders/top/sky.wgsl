@@ -19,7 +19,7 @@ fn sky_toward(dir: vec3<f32>) -> vec3<f32> {
     let uv = vec2(atan2(dir.z, dir.x) / 6.2831853 + 0.5, sqrt(asin(up) / 1.5707963));
     let real = textureSampleLevel(panorama, panorama_sampler, uv, 0.).rgb;
     // 色调曲线会冲淡颜色，这里先补浓一些，不改亮度。
-    let open = max(mix(vec3(dot(real, vec3(0.2126, 0.7152, 0.0722))), real, day.weather.w), vec3(0.));
+    let open = max(mix(vec3(dot(real, vec3(0.2126, 0.7152, 0.0722))), real, day.weather.w), vec3(0.)) * day.blush.rgb;
     let grey = sky_on(vec3(0., 1., 0.)) * (1.0 + 0.45 * up);
     return mix(open, grey, 0.96 * day.cloud.w);
 }
@@ -71,7 +71,8 @@ fn into_sky(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
     let amount = smoothstep(g.range.x, g.range.y, d);
     if amount <= 0. { return c; }
     let dir = to / d;
-    return mix(c, sky_toward(vec3(dir.x, max(dir.y, 0.02), dir.z)), amount);
+    // 融进带云的天空：阴天的天边是云的颜色，不是云后面的天。
+    return mix(c, sky_mirror(normalize(vec3(dir.x, max(dir.y, 0.03), dir.z)), 0.), amount);
 }
 
 @fragment fn heavens_fs(s: Sky) -> @location(0) vec4<f32> {

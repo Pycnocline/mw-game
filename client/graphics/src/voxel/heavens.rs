@@ -37,6 +37,8 @@ struct Block {
     night: [f32; 4],
     mist: [f32; 4],
     weather: [f32; 4],
+    haze: [f32; 4],
+    blush: [f32; 4],
     sky: [[f32; 4]; 9],
 }
 
@@ -54,11 +56,13 @@ impl Block {
             sun_light: with(day.sun.body.light, led_by_sun),
             moon: with(day.moon.body.dir, MOON_RADIUS),
             moon_light: with(day.moon.body.light, dark),
-            main_light: with(day.main.light, day.strength()),
+            main_light: with(mist.gilded(day.main.light, day.overcast), day.strength()),
             cloud: with(day.cloud, day.overcast),
             night: with(Daylight::night(), 0.),
             mist: [mist.even, mist.low, mist.floor, mist.depth],
             weather: [sky.storm, 0., 0., day.rich],
+            haze: [mist.haze, mist.haze_depth, 0., 0.],
+            blush: with(day.blush, 0.),
             sky: day.sky.map(|c| with(c, 0.)),
         }
     }
