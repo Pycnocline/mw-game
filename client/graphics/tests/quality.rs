@@ -73,6 +73,7 @@ fn the_interface_stays_native_through_every_switch() {
         scale,
         temporal,
         sharpness: 0.5,
+        ..Quality::default()
     };
     let steps = [
         (0.5, false),

@@ -1,6 +1,7 @@
 use crate::device_select::{pick_mode, supports_mdi, OPTIONAL_FEATURES};
 use crate::pipeline::{Output, DEPTH};
 use crate::upscale::shared::{FEATURES as UPSCALE, STORAGE_TEXTURES};
+use crate::upscale::{open_device, Method, Source};
 use wgpu::*;
 
 /// 显卡与图形后端的详细参数，供诊断工具记录。不依赖任何遥测库。
@@ -26,7 +27,8 @@ pub struct Screen {
     pub size: [u32; 2],
     pub format: TextureFormat,
     pub samples: u32,
-    pub backend: Backend,
+    /// 这台设备能用的超分算法。
+    pub upscalers: Source,
     surface: Option<(Surface<'static>, SurfaceConfiguration)>,
     /// Present modes the surface supports, for choosing among them later.
     modes: Vec<PresentMode>,
@@ -37,6 +39,7 @@ impl Screen {
         target: Option<SurfaceTarget<'static>>,
         size: [u32; 2],
         compat: bool,
+        method: Method,
     ) -> Result<Self, String> {
         let backends = if cfg!(target_os = "macos") {
             Backends::METAL
@@ -65,7 +68,7 @@ impl Screen {
                 info.device_type != DeviceType::DiscreteGpu,
             )
         });
-        let (adapter, device, queue) = choices
+        let (adapter, device, queue, upscalers) = choices
             .into_iter()
             .find_map(|adapter| {
                 // 方块贴图一块一层放进纹理数组，默认的 256 层不够用，按显卡能给的来要，
@@ -91,8 +94,8 @@ impl Screen {
                     },
                     ..DeviceDescriptor::default()
                 };
-                match pollster::block_on(adapter.request_device(&desc)) {
-                    Ok((device, queue)) => Some((adapter, device, queue)),
+                match open_device(&adapter, &desc, method) {
+                    Ok((device, queue, source)) => Some((adapter, device, queue, source)),
                     Err(e) => {
                         eprintln!("设备初始化失败 {e}");
                         None
@@ -192,7 +195,7 @@ impl Screen {
             size,
             format,
             samples,
-            backend: info.backend,
+            upscalers,
             surface,
             modes,
         })

@@ -46,6 +46,7 @@ fn last_frame(detached: bool) -> Option<Vec<u8>> {
         scale: 0.5,
         temporal: true,
         sharpness: 0.,
+        ..Default::default()
     });
     let name = format!("mw-order-{}-{detached}.png", std::process::id());
     let path = std::env::temp_dir().join(name);

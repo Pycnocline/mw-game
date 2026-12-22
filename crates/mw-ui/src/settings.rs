@@ -11,7 +11,7 @@ mod upscale;
 pub use appearance::{Appearance, UiBrightness, UiStyle};
 pub use fields::{Field, FIELDS, FPS_CAPS};
 pub use shaders::ShaderTier;
-pub use upscale::UpscaleSettings;
+pub use upscale::{UpscaleMethod, UpscaleSettings};
 
 use serde::{Deserialize, Serialize};
 

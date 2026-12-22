@@ -25,7 +25,8 @@ fn corners_are_hashed_from_integers() {
 /// including negative and far-drifted coordinates.
 #[test]
 fn noise_is_continuous_across_cell_borders() {
-    let Ok(screen) = crate::device::Screen::open(None, [4, 3], true) else {
+    let Ok(screen) = crate::device::Screen::open(None, [4, 3], true, crate::UpscaleMethod::General)
+    else {
         eprintln!("no graphics device, test skipped");
         return;
     };

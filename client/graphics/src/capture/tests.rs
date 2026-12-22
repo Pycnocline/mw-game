@@ -52,7 +52,8 @@ fn a_written_png_reads_back_the_same_pixels() {
 /// path: copy, map without waiting, worker thread, PNG with RGBA channels.
 #[test]
 fn a_bgra_frame_is_saved_without_blocking_the_caller() {
-    let Ok(screen) = crate::device::Screen::open(None, [4, 3], true) else {
+    let Ok(screen) = crate::device::Screen::open(None, [4, 3], true, crate::UpscaleMethod::General)
+    else {
         eprintln!("no graphics device, test skipped");
         return;
     };

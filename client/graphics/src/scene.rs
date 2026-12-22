@@ -72,7 +72,7 @@ impl Renderer {
         let offscreen = s.present_mode().is_none();
         let ready = self
             .stage
-            .advance(&s.device, &s.queue, s.backend, recipe, offscreen);
+            .advance(&s.device, &s.queue, &s.upscalers, recipe, offscreen);
         if let (Some(set), Some(v)) = (ready, &mut self.voxel) {
             v.set_wide_pipelines(set);
         }

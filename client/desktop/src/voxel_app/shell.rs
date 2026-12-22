@@ -35,7 +35,8 @@ impl Shell {
         let window = Arc::new(events.create_window(attrs).map_err(|e| e.to_string())?);
         let dark = window.theme() == Some(winit::window::Theme::Dark);
         crate::storage::SYSTEM_DARK.store(dark, std::sync::atomic::Ordering::Relaxed);
-        let gpu = Renderer::window(window.clone(), window.inner_size().into(), compat)?;
+        let method = super::shaders::method(&crate::storage::load_settings().0);
+        let gpu = Renderer::window(window.clone(), window.inner_size().into(), compat, method)?;
         crate::probe::attach_gpu(&gpu);
         let ctx = egui::Context::default();
         crate::storage::fonts(&ctx);

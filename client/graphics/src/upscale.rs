@@ -1,10 +1,15 @@
 //! 时域放大的统一接口。每种算法是一个实现，换算法不影响场景、运动通道和界面。
+#[cfg(not(target_os = "macos"))]
+use std::sync::Arc;
+use std::sync::Mutex;
 use wgpu::*;
 
 mod dilate;
 pub mod shared;
 #[cfg(target_os = "macos")]
 mod system;
+#[cfg(not(target_os = "macos"))]
+mod xess;
 
 pub use shared::Shared;
 
@@ -45,25 +50,127 @@ pub trait Upscaler: Send {
     ) -> Result<Option<CommandBuffer>, String>;
 }
 
-/// 这台设备为什么用不了时域放大；`None` 表示有算法可用。
-pub fn missing(device: &Device, backend: Backend) -> Option<&'static str> {
-    #[cfg(target_os = "macos")]
-    if backend == Backend::Metal {
-        return system::System::missing(device);
-    }
-    Shared::missing(device, backend)
+/// 玩家选的放大算法。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Method {
+    /// 各家显卡通用的，或系统自带的。
+    #[default]
+    General,
+    /// 厂商的 XeSS-SR；用不了时自动改用通用的。
+    XessSr,
 }
 
-/// 按图形后端选一种算法并备好。先用 [`missing`] 确认可用。
+/// 编译线程与渲染线程不能同时直接用图形队列时，靠它错开。
+static QUEUE: Mutex<()> = Mutex::new(());
+
+/// 这台设备能用哪些算法，创建设备时就定下了。
+#[derive(Clone)]
+pub struct Source {
+    pub backend: Backend,
+    #[cfg(not(target_os = "macos"))]
+    xess: Option<Arc<xess::Library>>,
+    /// 想用厂商算法却没能准备好的原因。
+    pub refused: Option<String>,
+}
+
+impl Source {
+    pub fn general(backend: Backend) -> Self {
+        Self {
+            backend,
+            #[cfg(not(target_os = "macos"))]
+            xess: None,
+            refused: None,
+        }
+    }
+
+    /// 设备是否已按厂商算法的要求创建。
+    #[cfg(not(target_os = "macos"))]
+    fn vendor(&self) -> Option<&Arc<xess::Library>> {
+        self.xess.as_ref()
+    }
+
+    #[cfg(target_os = "macos")]
+    fn vendor(&self) -> Option<&std::convert::Infallible> {
+        None
+    }
+
+    /// 实际会用的算法。
+    fn method(&self, wanted: Method) -> Method {
+        match (wanted, self.vendor()) {
+            (Method::XessSr, Some(_)) => Method::XessSr,
+            _ => Method::General,
+        }
+    }
+}
+
+/// 游戏旁边有没有厂商算法的库文件。
+pub fn xess_installed() -> bool {
+    #[cfg(not(target_os = "macos"))]
+    return xess::installed();
+    #[cfg(target_os = "macos")]
+    false
+}
+
+/// 创建图形设备。选了厂商算法就按它的要求创建；不行则照常创建，并留下原因。
+pub fn open_device(
+    adapter: &Adapter,
+    desc: &DeviceDescriptor<'_>,
+    method: Method,
+) -> Result<(Device, Queue, Source), RequestDeviceError> {
+    let mut source = Source::general(adapter.get_info().backend);
+    #[cfg(not(target_os = "macos"))]
+    if method == Method::XessSr {
+        let tried = xess::Library::load()
+            .and_then(|library| Ok((xess::open(adapter, desc, &library)?, library)));
+        match tried {
+            Ok(((device, queue), library)) => {
+                source.xess = Some(Arc::new(library));
+                return Ok((device, queue, source));
+            }
+            Err(why) => source.refused = Some(why),
+        }
+    }
+    #[cfg(target_os = "macos")]
+    if method == Method::XessSr {
+        source.refused = Some("这个系统没有 XeSS-SR".into());
+    }
+    if let Some(why) = &source.refused {
+        eprintln!("改用通用超分：{why}");
+    }
+    let (device, queue) = pollster::block_on(adapter.request_device(desc))?;
+    Ok((device, queue, source))
+}
+
+/// 这台设备为什么用不了时域放大；`None` 表示有算法可用。
+pub fn missing(device: &Device, source: &Source, method: Method) -> Option<&'static str> {
+    if source.method(method) == Method::XessSr {
+        return None;
+    }
+    #[cfg(target_os = "macos")]
+    if source.backend == Backend::Metal {
+        return system::System::missing(device);
+    }
+    Shared::missing(device, source.backend)
+}
+
+/// 选一种算法并备好，连同实际选中的一起返回。先用 [`missing`] 确认可用。
 pub fn create(
     device: &Device,
     queue: &Queue,
-    backend: Backend,
-) -> Result<Box<dyn Upscaler>, String> {
-    #[cfg(target_os = "macos")]
-    if backend == Backend::Metal {
-        return Ok(Box::new(system::System::new(device)?));
+    source: &Source,
+    method: Method,
+) -> Result<(Box<dyn Upscaler>, Method), String> {
+    #[cfg(not(target_os = "macos"))]
+    if let (Method::XessSr, Some(library)) = (method, source.vendor()) {
+        let made = xess::Xess::new(device, library.clone());
+        return Ok((Box::new(made), Method::XessSr));
     }
-    debug_assert_eq!(backend, Backend::Vulkan);
-    Ok(Box::new(Shared::new(device, queue)?))
+    let _ = method;
+    #[cfg(target_os = "macos")]
+    if source.backend == Backend::Metal {
+        return Ok((Box::new(system::System::new(device)?), Method::General));
+    }
+    debug_assert_eq!(source.backend, Backend::Vulkan);
+    let _queue = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
+    Ok((Box::new(Shared::new(device, queue)?), Method::General))
 }

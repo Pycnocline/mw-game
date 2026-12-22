@@ -17,6 +17,7 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::BushyLeaves),
             Cell::Field(Field::RenderScale),
             Cell::Field(Field::Upscale),
+            Cell::Field(Field::UpscaleMethod),
             Cell::Field(Field::Sharpness),
             Cell::Field(Field::Vsync),
             Cell::Field(Field::FpsCap),

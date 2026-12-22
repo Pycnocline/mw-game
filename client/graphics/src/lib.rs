@@ -31,6 +31,7 @@ use pipeline::Passes;
 pub use stage::Quality;
 use std::path::Path;
 use std::time::{Duration, Instant};
+pub use upscale::{xess_installed, Method as UpscaleMethod};
 pub use voxel::VoxelStats;
 use wgpu::*;
 
@@ -58,12 +59,15 @@ pub struct Renderer {
 }
 
 impl Renderer {
+    /// 打开窗口。厂商超分算法要在创建设备时准备，所以 `method` 在这里就要给；
+    /// 准备不成时照常打开，原因见 [`Renderer::upscale_refused`]。
     pub fn window(
         target: impl Into<SurfaceTarget<'static>>,
         size: [u32; 2],
         compat: bool,
+        method: UpscaleMethod,
     ) -> Result<Self, String> {
-        Self::new(Screen::open(Some(target.into()), size, compat)?)
+        Self::new(Screen::open(Some(target.into()), size, compat, method)?)
     }
 
     /// Screenshots finished or failed since the last call; never waits. Call once a frame.
@@ -72,7 +76,7 @@ impl Renderer {
     }
 
     pub fn offscreen(size: [u32; 2], compat: bool) -> Result<Self, String> {
-        Self::new(Screen::open(None, size, compat)?)
+        Self::new(Screen::open(None, size, compat, UpscaleMethod::General)?)
     }
 
     fn new(screen: Screen) -> Result<Self, String> {

@@ -39,6 +39,8 @@ pub enum Field {
     RenderScale,
     /// 时域超分开关。
     Upscale,
+    /// 超分算法。
+    UpscaleMethod,
     /// 超分锐化。
     Sharpness,
     /// 帧率上限（0 为不限）。
@@ -83,7 +85,7 @@ pub enum Field {
 pub const FPS_CAPS: [u32; 9] = [30, 60, 90, 120, 144, 165, 240, 360, 0];
 
 /// 设置字段与界面标签键（语言包里的 `settings.field.*`）。
-pub const FIELDS: [(Field, &str); 38] = [
+pub const FIELDS: [(Field, &str); 39] = [
     (Field::RenderDistance, "settings.field.render_distance"),
     (Field::DetailDistance, "settings.field.detail_distance"),
     (Field::Fov, "settings.field.fov"),
@@ -102,6 +104,7 @@ pub const FIELDS: [(Field, &str); 38] = [
     (Field::BushyLeaves, "settings.field.bushy_leaves"),
     (Field::RenderScale, "settings.field.render_scale"),
     (Field::Upscale, "settings.field.upscale"),
+    (Field::UpscaleMethod, "settings.field.upscale_method"),
     (Field::Sharpness, "settings.field.sharpness"),
     (Field::FpsCap, "settings.field.fps_cap"),
     (Field::ShowFps, "settings.field.show_fps"),

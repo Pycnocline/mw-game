@@ -136,6 +136,7 @@ pub fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         scale,
         temporal,
         sharpness: 0.,
+        ..Quality::default()
     };
     let modes = [
         ("native", quality(1., false)),

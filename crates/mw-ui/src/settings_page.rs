@@ -94,7 +94,9 @@ impl SettingsPage {
     }
 
     fn entries(&self, s: &Settings) -> Vec<Entry> {
-        let mut out: Vec<Entry> = self.cells().iter().copied().map(Entry::Cell).collect();
+        let listed = |c: &Cell| !matches!(c, Cell::Field(f) if !s.upscale.lists(*f));
+        let cells = self.cells().iter().copied().filter(listed);
+        let mut out: Vec<Entry> = cells.map(Entry::Cell).collect();
         if is_audio_tab(self.tab) {
             out.push(Entry::Device(None));
             for name in &self.audio_devices {

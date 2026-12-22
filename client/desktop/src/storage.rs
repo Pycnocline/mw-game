@@ -88,6 +88,7 @@ pub fn load_settings() -> (mw_ui::Settings, Option<String>) {
     let (mut settings, problem) = read_settings();
     crate::extensions::build().install(settings.keys.keymap_mut());
     fill_appearance(&mut settings.appearance);
+    settings.upscale.xess_installed = mw_graphics::xess_installed();
     (settings, problem)
 }
 

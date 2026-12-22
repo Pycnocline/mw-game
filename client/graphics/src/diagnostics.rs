@@ -1,5 +1,5 @@
 //! 渲染器诊断与运行期控制接口。
-use crate::{DrawTimes, GpuReport, Quality, Renderer, VoxelStats};
+use crate::{DrawTimes, GpuReport, Quality, Renderer, UpscaleMethod, VoxelStats};
 
 impl Renderer {
     /// 最近一帧 `draw` 各阶段的 CPU 耗时。
@@ -45,6 +45,17 @@ impl Renderer {
     /// 上一帧是否真的走了时域超分；还在后台编译、用不了或窗口太小时为假。
     pub fn upscaling(&self) -> bool {
         self.stage.targets.temporal.is_some()
+    }
+
+    /// 上一帧用的超分算法；没走时域超分时为 `None`。
+    pub fn upscale_method(&self) -> Option<UpscaleMethod> {
+        self.stage.method()
+    }
+
+    /// 选了厂商算法却改用通用算法的原因。
+    pub fn upscale_refused(&self) -> Option<&str> {
+        let early = self.screen.upscalers.refused.as_deref();
+        early.or_else(|| self.stage.refused())
     }
 
     /// 当前呈现模式名；离屏渲染没有。

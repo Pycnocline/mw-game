@@ -39,10 +39,10 @@ fn image(s: &Screen, format: TextureFormat, size: [u32; 2], extra: TextureUsages
 /// 竖直渐变沿水平方向移动，画面其实不变。历史取错位置时会混进画面外的黑色。
 #[test]
 fn history_is_read_from_the_right_place() {
-    let Ok(s) = Screen::open(None, DISPLAY, false) else {
+    let Ok(s) = Screen::open(None, DISPLAY, false, crate::UpscaleMethod::General) else {
         return;
     };
-    if let Some(why) = Shared::missing(&s.device, s.backend) {
+    if let Some(why) = Shared::missing(&s.device, s.upscalers.backend) {
         eprintln!("跳过：{why}");
         return;
     }

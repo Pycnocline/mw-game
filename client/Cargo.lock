@@ -1804,10 +1804,12 @@ dependencies = [
 name = "mw-graphics"
 version = "0.2.0"
 dependencies = [
+ "ash",
  "bytemuck",
  "egui",
  "egui-wgpu",
  "glam",
+ "libloading",
  "mw-scene",
  "objc2 0.6.5",
  "objc2-foundation 0.3.2",

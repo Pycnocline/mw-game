@@ -6,13 +6,15 @@ use crate::blit::Blit;
 use crate::motion::Motion;
 use crate::pipeline::{Output, PassLayouts, PassSet};
 use crate::targets::{Targets, WIDE};
-use crate::upscale::{self, shared::SMALLEST, Upscaler};
+use crate::upscale::{self, shared::SMALLEST, Method, Source, Upscaler};
 use crate::view::History;
 use crate::voxel::pack::ShaderPack;
 use crate::voxel::pipeline_set::{Layouts, PipelineSet};
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Instant;
 use wgpu::*;
+
+mod build;
 
 /// 场景的画质选择。界面始终按窗口原生分辨率绘制，不受影响。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -23,6 +25,8 @@ pub struct Quality {
     pub temporal: bool,
     /// 时域超分的锐化强度，0 到 1。
     pub sharpness: f32,
+    /// 时域超分用哪种算法；设备没有为它准备好时用通用的。
+    pub method: Method,
 }
 
 impl Quality {
@@ -34,6 +38,7 @@ impl Quality {
         Self {
             scale: or(self.scale, 1.).clamp(Self::MIN_SCALE, 1.),
             temporal: self.temporal,
+            method: self.method,
             sharpness: or(self.sharpness, 0.).clamp(0., 1.),
         }
     }
@@ -45,6 +50,7 @@ impl Default for Quality {
             scale: 1.,
             temporal: false,
             sharpness: 0.3,
+            method: Method::General,
         }
     }
 }
@@ -54,6 +60,8 @@ pub struct Kit {
     pub passes: PassSet,
     pub motion: Motion,
     pub upscaler: Box<dyn Upscaler>,
+    /// `upscaler` 实际是哪种算法。
+    pub method: Method,
 }
 
 type Built = Result<(Kit, Option<PipelineSet>), String>;
@@ -81,6 +89,8 @@ pub struct Stage {
     pub history: History,
     output: Output,
     temporal: Temporal,
+    /// 厂商算法中途失败的原因；有值时改用通用算法。
+    refused: Option<String>,
     last: Option<Instant>,
 }
 
@@ -94,6 +104,7 @@ impl Stage {
             history: History::default(),
             output,
             temporal: Temporal::Off,
+            refused: None,
             last: None,
         }
     }
@@ -103,8 +114,11 @@ impl Stage {
     }
 
     pub fn set_quality(&mut self, quality: Quality) {
-        self.quality = quality.clamped();
-        if !self.quality.temporal {
+        let quality = quality.clamped();
+        let switched = quality.method != self.quality.method;
+        self.quality = quality;
+        if !self.quality.temporal || switched {
+            self.refused = None;
             // 连同历史贴图一起放掉；再打开时重新编译，期间画面照常。
             self.temporal = Temporal::Off;
         }
@@ -124,8 +138,27 @@ impl Stage {
         }
     }
 
-    /// 不再使用时域超分，改用普通放大。
+    /// 厂商算法中途失败、已改用通用算法的原因。
+    pub fn refused(&self) -> Option<&str> {
+        self.refused.as_deref()
+    }
+
+    /// 本帧用的算法；没走时域超分时为 `None`。
+    pub fn method(&self) -> Option<Method> {
+        match &self.temporal {
+            Temporal::Ready(kit) if self.targets.temporal.is_some() => Some(kit.method),
+            _ => None,
+        }
+    }
+
+    /// 当前算法不能再用：厂商算法改用通用的，通用的改用普通放大。
     pub fn fail(&mut self, why: String) {
+        if matches!(&self.temporal, Temporal::Ready(kit) if kit.method != Method::General) {
+            eprintln!("改用通用超分：{why}");
+            self.refused = Some(why);
+            self.restart();
+            return;
+        }
         eprintln!("超分不可用，改用普通放大：{why}");
         self.temporal = Temporal::Failed(why);
     }
@@ -136,7 +169,7 @@ impl Stage {
         &mut self,
         device: &Device,
         queue: &Queue,
-        backend: Backend,
+        source: &Source,
         recipe: impl FnOnce() -> Recipe,
         wait: bool,
     ) -> Option<PipelineSet> {
@@ -144,11 +177,16 @@ impl Stage {
             return None;
         }
         if matches!(self.temporal, Temporal::Off) {
-            if let Some(why) = upscale::missing(device, backend) {
+            let method = match self.refused {
+                Some(_) => Method::General,
+                None => self.quality.method,
+            };
+            if let Some(why) = upscale::missing(device, source, method) {
                 self.fail(why.into());
                 return None;
             }
-            self.temporal = Temporal::Building(spawn(device, queue, backend, recipe()));
+            self.temporal =
+                Temporal::Building(build::spawn(device, queue, (source, method), recipe()));
         }
         let Temporal::Building(job) = &self.temporal else {
             return None;
@@ -229,44 +267,6 @@ const TEMPORAL: Output = Output {
     format: WIDE,
     samples: 1,
 };
-
-fn spawn(device: &Device, queue: &Queue, backend: Backend, recipe: Recipe) -> Receiver<Built> {
-    let (send, receive) = std::sync::mpsc::channel();
-    let (device, queue) = (device.clone(), queue.clone());
-    let work = move || {
-        // 渲染器可能已经关掉，或玩家又改了设置，没人收也没关系。
-        let _ = send.send(build(&device, &queue, backend, recipe));
-    };
-    // 线程开不出来时发送端随之丢掉，接收端会报“意外退出”。
-    if let Err(e) = std::thread::Builder::new()
-        .name("upscale pipelines".into())
-        .spawn(work)
-    {
-        eprintln!("无法启动编译线程：{e}");
-    }
-    receive
-}
-
-fn build(device: &Device, queue: &Queue, backend: Backend, recipe: Recipe) -> Built {
-    // 先试超分本身，不行就不必编译其余管线。
-    let upscaler = upscale::create(device, queue, backend)?;
-    let scope = device.push_error_scope(ErrorFilter::Validation);
-    let passes = recipe.passes.build(device, TEMPORAL);
-    let motion = Motion::new(device);
-    if let Some(e) = pollster::block_on(scope.pop()) {
-        return Err(e.to_string());
-    }
-    let voxels = recipe
-        .voxels
-        .map(|(layouts, pack)| layouts.build(device, &pack, TEMPORAL))
-        .transpose()?;
-    let kit = Kit {
-        passes,
-        motion,
-        upscaler,
-    };
-    Ok((kit, voxels))
-}
 
 #[cfg(test)]
 mod tests;
