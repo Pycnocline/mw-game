@@ -41,9 +41,9 @@ impl Default for MapFeed {
 }
 
 impl MapFeed {
-    /// 标记这一帧可能变了的列并重读一批，返回内容有变的列数。
+    /// 标记这一帧可能变了的列并重读一批，返回内容有变的列。
     /// 中间漏过帧（地图关着、刚换维度）时整个方形重读。
-    pub fn step(&mut self, game: &VoxelGame, cache: &mut MapCache) -> usize {
+    pub fn step(&mut self, game: &VoxelGame, cache: &mut MapCache) -> Vec<(i32, i32)> {
         let at = game.player().body.pos.floor().as_ivec3();
         let src = Blocks(game);
         let (frame, events) = game.frame_events();
@@ -101,7 +101,7 @@ mod tests {
         let above = BlockPos::new(x, old.height + i32::from(old.water) + 5, z);
         game.set_block(above, stone).unwrap();
         game.frame(&Default::default(), 1. / 60.);
-        assert_eq!(feed.step(&game, &mut cache), 1);
+        assert_eq!(feed.step(&game, &mut cache), [(x, z)]);
         assert_eq!(cache.get(x, z).unwrap().height, above.y);
 
         // 地图关着的几帧里有改动，再打开时也要跟上。

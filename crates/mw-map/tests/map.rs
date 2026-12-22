@@ -16,7 +16,7 @@ impl MapSource for Hills {
 fn explore(c: &mut MapCache, src: &dyn MapSource, center: (i32, i32), radius: i32) -> usize {
     let mut sweep = Sweep::new(radius);
     sweep.aim(center, 0);
-    c.refresh(&mut sweep, src, usize::MAX)
+    c.refresh(&mut sweep, src, usize::MAX).len()
 }
 
 #[test]

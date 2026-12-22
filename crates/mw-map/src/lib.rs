@@ -11,6 +11,7 @@
 pub mod cache;
 pub mod column;
 pub mod coords;
+pub mod follow;
 pub mod overlay;
 pub mod palette;
 pub mod region;
@@ -21,6 +22,7 @@ pub mod view;
 pub use cache::MapCache;
 pub use column::{Column, MapSource};
 pub use coords::{parse_coords, CoordSpan};
+pub use follow::FollowMap;
 pub use overlay::{MarkerKind, OverlayMarker};
 pub use palette::color_of;
 pub use region::{region_of, Region, RegionPos, REGION};

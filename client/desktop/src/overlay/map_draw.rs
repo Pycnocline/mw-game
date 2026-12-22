@@ -3,7 +3,7 @@
 use super::hud::HudInfo;
 use super::{Overlay, MINI_PX};
 use egui::{epaint::PathShape, Align2, Color32, FontId, Painter, Pos2, Rect, Stroke, StrokeKind};
-use mw_map::{render, Image, Viewport};
+use mw_map::{FollowMap, Image, MapCache, Viewport};
 use mw_ui::i18n::tr;
 
 const MARGIN: f32 = 36.;
@@ -53,20 +53,37 @@ impl MapState {
     }
 }
 
-#[derive(Default)]
 pub struct Gfx {
     mini: Option<egui::TextureHandle>,
+    mini_map: FollowMap,
     pub(super) full: Option<egui::TextureHandle>,
-    mini_key: (i32, i32),
     pub(super) full_key: (i32, i32, i32, u32, u32),
-    mini_dirty: bool,
     pub(super) full_dirty: bool,
 }
 
+impl Default for Gfx {
+    fn default() -> Self {
+        Self {
+            mini: None,
+            mini_map: FollowMap::new((MINI_PX, MINI_PX)),
+            full: None,
+            full_key: Default::default(),
+            full_dirty: false,
+        }
+    }
+}
+
 impl Gfx {
+    /// 整份缓存换过了：两张图都整张重画。
     pub fn mark_dirty(&mut self) {
-        self.mini_dirty = true;
+        self.mini_map.invalidate();
         self.full_dirty = true;
+    }
+
+    /// 缓存里这些列变了：小地图只补这些列，全屏地图下次整张重画。
+    pub fn columns_changed(&mut self, cache: &MapCache, changed: &[(i32, i32)]) {
+        self.mini_map.patch(cache, changed);
+        self.full_dirty |= !changed.is_empty();
     }
 }
 
@@ -152,13 +169,11 @@ impl Overlay {
             mw_hudlayout::Layer::Hud,
             super::stage::to_layout(rect.expand(3.)),
         );
-        let key = (info.pos.x.floor() as i32, info.pos.z.floor() as i32);
         {
-            let mut g = self.gfx.borrow_mut();
-            if g.mini.is_none() || g.mini_dirty || g.mini_key != key {
-                let view = Viewport::new((info.pos.x, info.pos.z), 1., (MINI_PX, MINI_PX));
-                upload(ctx, &mut g.mini, "mw-minimap", &render(&self.cache, &view));
-                (g.mini_key, g.mini_dirty) = (key, false);
+            let g = &mut *self.gfx.borrow_mut();
+            let center = (info.pos.x, info.pos.z);
+            if let Some(img) = g.mini_map.follow(&self.cache, center) {
+                upload(ctx, &mut g.mini, "mw-minimap", img);
             }
             if let Some(t) = &g.mini {
                 p.rect_filled(rect.expand(3.), 4., Color32::from_black_alpha(190));

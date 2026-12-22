@@ -16,10 +16,41 @@ pub struct MapCache {
     changed: BTreeSet<RegionPos>,
 }
 
+/// 连着读相邻的列：记住上一次所在的区域，换区域时才查表。
+pub(crate) struct Reader<'a> {
+    cache: &'a MapCache,
+    at: RegionPos,
+    region: Option<&'a Region>,
+}
+
+impl Reader<'_> {
+    pub fn get(&mut self, x: i32, z: i32) -> Option<Column> {
+        let at = region_of(x, z);
+        if at != self.at {
+            self.at = at;
+            self.region = self.cache.region(at);
+        }
+        self.region?.get(x, z)
+    }
+}
+
 impl MapCache {
+    pub(crate) fn reader(&self) -> Reader<'_> {
+        let at = (0, 0);
+        Reader {
+            cache: self,
+            at,
+            region: self.region(at),
+        }
+    }
+
+    fn region(&self, at: RegionPos) -> Option<&Region> {
+        self.regions.get(&at).map(|r| &**r)
+    }
+
     /// 读取 (x, z) 处已缓存的列。
     pub fn get(&self, x: i32, z: i32) -> Option<Column> {
-        self.regions.get(&region_of(x, z))?.get(x, z)
+        self.region(region_of(x, z))?.get(x, z)
     }
 
     /// 已缓存的列数。
@@ -58,15 +89,22 @@ impl MapCache {
             .collect()
     }
 
-    /// 按 `sweep` 的待刷新名单读最多 `budget` 列。没加载的列保留旧记录。返回内容有变的列数。
-    pub fn refresh(&mut self, sweep: &mut Sweep, src: &dyn MapSource, budget: usize) -> usize {
-        let mut changed = 0;
+    /// 按 `sweep` 的待刷新名单读最多 `budget` 列。没加载的列保留旧记录。返回内容有变的列。
+    pub fn refresh(
+        &mut self,
+        sweep: &mut Sweep,
+        src: &dyn MapSource,
+        budget: usize,
+    ) -> Vec<(i32, i32)> {
+        let mut changed = Vec::new();
         for _ in 0..budget {
             let Some((x, z)) = sweep.next() else {
                 break;
             };
             if let Some(column) = src.column(x, z, sweep.near_y()) {
-                changed += usize::from(self.insert(x, z, column));
+                if self.insert(x, z, column) {
+                    changed.push((x, z));
+                }
             }
         }
         changed
