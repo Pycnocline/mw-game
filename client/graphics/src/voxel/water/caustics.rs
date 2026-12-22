@@ -55,7 +55,7 @@ fn net() -> Vec<f32> {
             ];
             let d = border(&centres, p);
             // 细亮的芯，外面一圈淡淡的晕。
-            0.22 + 2.6 * (-(d / 0.055).powi(2)).exp() + 0.9 * (-d / 0.16).exp()
+            0.3 + 2. * (-(d / 0.042).powi(2)).exp() + 0.45 * (-d / 0.12).exp()
         })
         .collect();
     let mean = out.iter().sum::<f32>() / out.len() as f32;

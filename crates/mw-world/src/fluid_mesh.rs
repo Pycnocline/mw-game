@@ -8,16 +8,17 @@ use crate::fluid::level_height;
 use crate::fluid_def::FluidInfo;
 use crate::mesh::{ChunkMesh, MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE};
 
-/// `home` 这个区块看到的 `pos`。邻区块按 [`crate::CoarseView`] 读作空气时，这里仍读真实方块。
-fn seen(s: &Sampler, pos: BlockPos, home: ChunkPos) -> BlockId {
+/// `home` 这个区块看到的 `pos`，还没载入时为 `None`。邻区块按 [`crate::CoarseView`] 读作空气时，
+/// 这里仍读真实方块。
+fn seen(s: &Sampler, pos: BlockPos, home: ChunkPos) -> Option<BlockId> {
     match s.block(pos) {
-        AIR if pos.chunk() != home => s.world.real_block(pos).unwrap_or(AIR),
-        id => id,
+        AIR if pos.chunk() != home => s.world.real_block(pos),
+        id => Some(id),
     }
 }
 
 fn same(s: &Sampler, pos: BlockPos, home: ChunkPos, kind: u8) -> Option<FluidInfo> {
-    let id = seen(s, pos, home);
+    let id = seen(s, pos, home)?;
     s.registry.fluid(id).filter(|f| f.kind == kind)
 }
 
@@ -64,7 +65,12 @@ pub(crate) fn mesh_cell(
     let tint = s.tint.at(pos);
     for (fi, &face) in Face::ALL.iter().enumerate() {
         let front = pos.neighbor(face);
-        let n = seen(s, front, pos.chunk());
+        let n = match seen(s, front, pos.chunk()) {
+            Some(n) => n,
+            None if matches!(face, Face::PosY | Face::NegY) => AIR,
+            // 加载范围的边上不画侧面：那边多半还是水，画了就是立在海面上的一道黑线。
+            None => continue,
+        };
         if s.registry.is_opaque(n) || same(s, front, pos.chunk(), info.kind).is_some() {
             continue;
         }

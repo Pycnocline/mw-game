@@ -11,6 +11,7 @@ use crate::block::{BlockId, BlockRegistry, AIR, WHITE};
 use crate::coords::{BlockPos, ChunkPos, Face, CHUNK_SIZE};
 use crate::face::{emit_quad, FaceInfo};
 use crate::finish::{face_texture, MeshDetail};
+use crate::lod_liquid;
 use crate::mesh::{ChunkMesh, ChunkMesher, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE};
 use crate::world::BlockAccess;
 
@@ -27,7 +28,7 @@ const CROWN_PILLAR: i32 = 2; // 树冠下面最多补几格柱子
 const MAX: usize = CHUNK_SIZE as usize; // 粗格最多每边 16 个（step=1）
 
 /// 一格的面信息、是否半透明（决定输出到哪一组），以及顶面要下沉的方块数。
-/// 液面不一定落在粗格的上沿，下沉量让粗网格的水面与细网格同高。
+/// 液面不一定落在粗格的上沿，下沉量让粗网格的水面与细网格同高，侧面的上沿也跟着降。
 type Cell = Option<(FaceInfo, bool, u8)>;
 
 /// 粗网格生成器。`step` 必须是能整除区块边长的 2 的幂（2、4、8）；1 等价于不合并。
@@ -199,10 +200,15 @@ impl ChunkMesher for LodMesher {
                         };
                         let first = target.vertices.len();
                         emit_quad(target, c, face, &info, w as i32, h as i32);
+                        let heights = target.vertices[first..].iter().map(|v| v.pos[1]);
+                        let edge = heights.fold(f32::MIN, f32::max);
                         for vert in &mut target.vertices[first..] {
+                            let upper = vert.pos[1] >= edge;
                             vert.pos = vert.pos.map(|x| x * s as f32);
                             vert.uv = vert.uv.map(|x| x * s as f32);
-                            vert.pos[1] -= f32::from(drop);
+                            if upper {
+                                vert.pos[1] -= f32::from(drop);
+                            }
                         }
                     }
                 }
@@ -233,8 +239,18 @@ impl LodMesher {
         if registry.is_opaque(nid) || (translucent && nid == id) {
             return None;
         }
-        let drop = if face == Face::PosY && registry.is_liquid(id) {
-            self.liquid_drop(world, cell, id)
+        let liquid = registry.is_liquid(id);
+        if liquid && nv[1] == 0 && lod_liquid::unloaded(world, nb, self.step) {
+            return None;
+        }
+        let above = [cell[0], cell[1] + 1, cell[2]];
+        let surface = match face {
+            Face::PosY => liquid,
+            Face::NegY => false,
+            _ => liquid && self.cell_block(world, registry, cache, above) != id,
+        };
+        let drop = if surface {
+            lod_liquid::drop(world, cell, id, self.step)
         } else {
             0
         };
@@ -243,22 +259,6 @@ impl LodMesher {
             self.cell_block(world, registry, cache, [nb[0], nb[1] - 1, nb[2]])
         });
         Some((info, translucent, drop))
-    }
-
-    /// 粗格里最高的同种液体格距格顶有几格：粗格顶面比真实液面高出的方块数。
-    fn liquid_drop(&self, world: &dyn BlockAccess, cell: [i32; 3], id: BlockId) -> u8 {
-        let s = self.step;
-        for dy in (0..s).rev() {
-            for dz in 0..s {
-                for dx in 0..s {
-                    let p = BlockPos::new(cell[0] * s + dx, cell[1] * s + dy, cell[2] * s + dz);
-                    if world.block(p) == Some(id) {
-                        return (s - 1 - dy) as u8;
-                    }
-                }
-            }
-        }
-        0
     }
 }
 
